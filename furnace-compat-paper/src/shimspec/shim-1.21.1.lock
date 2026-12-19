@@ -1214,6 +1214,7 @@ F	net/minecraft/world/entity/LivingEntity	swinging	Z	1	-
 F	net/minecraft/world/entity/LivingEntity	swingingArm	Lnet/minecraft/world/InteractionHand;	1	-
 F	net/minecraft/world/entity/LivingEntity	useItem	Lnet/minecraft/world/item/ItemStack;	4	-
 F	net/minecraft/world/entity/LivingEntity	useItemRemaining	I	1	-
+F	net/minecraft/world/entity/LivingEntity	walkAnimation	Lnet/minecraft/world/entity/WalkAnimationState;	17	-
 F	net/minecraft/world/entity/LivingEntity	xxa	F	1	-
 F	net/minecraft/world/entity/LivingEntity	yBodyRot	F	1	-
 F	net/minecraft/world/entity/LivingEntity	yBodyRotO	F	1	-
@@ -1222,6 +1223,7 @@ F	net/minecraft/world/entity/LivingEntity	yHeadRotO	F	1	-
 F	net/minecraft/world/entity/LivingEntity	yya	F	1	-
 F	net/minecraft/world/entity/LivingEntity	zza	F	1	-
 M	net/minecraft/world/entity/LivingEntity	animateHurt	(F)V	1	-
+M	net/minecraft/world/entity/LivingEntity	calculateEntityAnimation	(Z)V	1	-
 M	net/minecraft/world/entity/LivingEntity	getBrain	()Lnet/minecraft/world/entity/ai/Brain;	1	()Lnet/minecraft/world/entity/ai/Brain<*>;
 M	net/minecraft/world/entity/LivingEntity	getLastHurtByMob	()Lnet/minecraft/world/entity/LivingEntity;	1	-
 M	net/minecraft/world/entity/LivingEntity	getUsedItemHand	()Lnet/minecraft/world/InteractionHand;	1	-
@@ -1231,6 +1233,7 @@ M	net/minecraft/world/entity/LivingEntity	isUsingItem	()Z	1	-
 M	net/minecraft/world/entity/LivingEntity	startUsingItem	(Lnet/minecraft/world/InteractionHand;)V	1	-
 M	net/minecraft/world/entity/LivingEntity	startUsingItem	(Lnet/minecraft/world/InteractionHand;Z)V	1	-
 M	net/minecraft/world/entity/LivingEntity	stopUsingItem	()V	1	-
+M	net/minecraft/world/entity/LivingEntity	updateWalkAnimation	(F)V	4	-
 C	net/minecraft/world/entity/Marker	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/Marker	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/Mob	1057	net/minecraft/world/entity/LivingEntity	net/minecraft/world/entity/EquipmentUser,net/minecraft/world/entity/Leashable,net/minecraft/world/entity/Targeting	-	-	paper-server-1.21.1
@@ -1315,6 +1318,16 @@ M	net/minecraft/world/entity/TamableAnimal	setTame	(ZZ)V	1	-
 C	net/minecraft/world/entity/Targeting	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/TraceableEntity	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/VariantHolder	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+C	net/minecraft/world/entity/WalkAnimationState	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/WalkAnimationState
+M	net/minecraft/world/entity/WalkAnimationState	<init>	()V	1	-
+M	net/minecraft/world/entity/WalkAnimationState	isMoving	()Z	1	-
+M	net/minecraft/world/entity/WalkAnimationState	position	()F	1	-
+M	net/minecraft/world/entity/WalkAnimationState	position	(F)F	1	-
+M	net/minecraft/world/entity/WalkAnimationState	setSpeed	(F)V	1	-
+M	net/minecraft/world/entity/WalkAnimationState	speed	()F	1	-
+M	net/minecraft/world/entity/WalkAnimationState	speed	(F)F	1	-
+M	net/minecraft/world/entity/WalkAnimationState	update	(FF)V	1	-
 C	net/minecraft/world/entity/ai/Brain	33	java/lang/Object	-	<E:Lnet/minecraft/world/entity/LivingEntity;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/Brain
 F	net/minecraft/world/entity/ai/Brain	lastScheduleUpdate	J	2	-
@@ -2098,6 +2111,8 @@ F	net/minecraft/world/entity/animal/AbstractSchoolingFish	schoolSize	I	1	-
 C	net/minecraft/world/entity/animal/Animal	1057	net/minecraft/world/entity/AgeableMob	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/Animal	breedItem	Lnet/minecraft/world/item/ItemStack;	1	-
 F	net/minecraft/world/entity/animal/Animal	loveCause	Ljava/util/UUID;	1	-
+M	net/minecraft/world/entity/animal/Animal	finalizeSpawnChildFromBreeding	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;)V	1	-
+M	net/minecraft/world/entity/animal/Animal	finalizeSpawnChildFromBreeding	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;I)V	1	-
 M	net/minecraft/world/entity/animal/Animal	spawnChildFromBreeding	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;)V	1	-
 C	net/minecraft/world/entity/animal/Bee	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/NeutralMob,net/minecraft/world/entity/animal/FlyingAnimal	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/Bee	hivePos	Lnet/minecraft/core/BlockPos;	1	-
@@ -2888,6 +2903,9 @@ C	net/minecraft/world/inventory/MenuConstructor	1537	java/lang/Object	-	-	-	pape
 A	net/minecraft/world/inventory/MenuConstructor	Ljava/lang/FunctionalInterface;
 C	net/minecraft/world/inventory/MenuType	33	java/lang/Object	net/minecraft/world/flag/FeatureElement	<T:Lnet/minecraft/world/inventory/AbstractContainerMenu;>Ljava/lang/Object;Lnet/minecraft/world/flag/FeatureElement;	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/MerchantMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/PlayerEnderChestContainer	33	net/minecraft/world/SimpleContainer	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/inventory/PlayerEnderChestContainer
+M	net/minecraft/world/inventory/PlayerEnderChestContainer	<init>	(Lnet/minecraft/world/entity/player/Player;)V	1	-
 C	net/minecraft/world/inventory/RecipeBookMenu	1057	net/minecraft/world/inventory/AbstractContainerMenu	-	<I::Lnet/minecraft/world/item/crafting/RecipeInput;R::Lnet/minecraft/world/item/crafting/Recipe<TI;>;>Lnet/minecraft/world/inventory/AbstractContainerMenu;	-	paper-server-1.21.1
 M	net/minecraft/world/inventory/RecipeBookMenu	clearCraftingContent	()V	1025	-
 M	net/minecraft/world/inventory/RecipeBookMenu	fillCraftSlotsStackedContents	(Lnet/minecraft/world/entity/player/StackedContents;)V	1025	-

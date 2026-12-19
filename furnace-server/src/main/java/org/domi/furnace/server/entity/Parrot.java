@@ -22,7 +22,12 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Parrot")
-public class Parrot extends TamableAnimal {
+public class Parrot extends TamableAnimal implements FlyingAnimal {
+
+    /** FlyingAnimal.isFlying: 땅에 닿지 않았다. */
+    @Override
+    public boolean isFlying() { return !onGround(); }
+
 
     /** 바닐라는 낙하 처리를 비운다(날아다니는 몹은 착지 입자·낙하 거리·HIT_GROUND 가 없다). */
     @Override

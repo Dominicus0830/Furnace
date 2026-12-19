@@ -89,6 +89,7 @@ public final class ServerSave implements AutoCloseable {
         try {
             // 월드 목록도 부른 스레드(/save-all 이면 전역)에서 뜬다 — 추가 월드 내리기(전역에서 목록에서 뗌)와 순서가 정해진다(검토 R2)
             worlds = List.copyOf(hooks.worlds());
+            for (World w : worlds) w.fireWorldSave();   // Paper: 각 차원 ServerLevel.save 맨 앞
             players = hooks.requestPlayerSaves();
             hooks.snapshotLevelData();
         } catch (RuntimeException e) {
@@ -116,6 +117,7 @@ public final class ServerSave implements AutoCloseable {
      * 플레이어는 저장하지 않는다. 다른 저장과 같은 줄에서 차례로 돈다.
      */
     public CompletableFuture<Void> saveWorld(World w) {
+        w.fireWorldSave();
         CompletableFuture<Void> out = new CompletableFuture<>();
         try {
             execTracked(() -> {

@@ -237,6 +237,9 @@ public interface GameEvents {
 
     default void chunkLoad(String dimension, int cx, int cz) {}
 
+    /** 월드 저장 시작(Paper ServerLevel.save 맨 앞). */
+    default void worldSave(String dimension) {}
+
     /** 새 청크의 ChunkPopulateEvent(엔티티까지 불러온 직후). */
     default void chunkPopulate(String dimension, int cx, int cz) {}
 

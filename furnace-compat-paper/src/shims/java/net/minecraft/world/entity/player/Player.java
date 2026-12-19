@@ -61,6 +61,25 @@ class Player {
     /** 호환 모듈 전용 — 이 플레이어의 인벤토리를 만든다(서버 하위 클래스가 고른다). */
     protected Inventory furnaceCreateInventory() { return new Inventory(this); }
 
+    private volatile net.minecraft.world.inventory.PlayerEnderChestContainer furnaceEnderChest;
+
+    /** 바닐라 getEnderChestInventory: 접속한 플레이어는 서버 엔더 상자에 묶인 칸, 월드에 없는 플레이어는 제 27칸. 플레이어마다 같은 객체. */
+    public net.minecraft.world.inventory.PlayerEnderChestContainer getEnderChestInventory() {
+        var c = furnaceEnderChest;
+        if (c == null) {
+            synchronized (this) {
+                c = furnaceEnderChest;
+                if (c == null) furnaceEnderChest = c = furnaceCreateEnderChest();
+            }
+        }
+        return c;
+    }
+
+    /** 호환 모듈 전용 — 이 플레이어의 엔더 상자 칸을 만든다(서버 하위 클래스가 고른다). */
+    protected net.minecraft.world.inventory.PlayerEnderChestContainer furnaceCreateEnderChest() {
+        return new net.minecraft.world.inventory.PlayerEnderChestContainer(this);
+    }
+
     @Override
     public CraftHumanEntity getBukkitEntity() { return (CraftHumanEntity) super.getBukkitEntity(); }
 

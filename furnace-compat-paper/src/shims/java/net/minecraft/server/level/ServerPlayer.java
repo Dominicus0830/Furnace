@@ -66,6 +66,12 @@ class ServerPlayer {
                 : net.minecraft.world.entity.player.Inventory.furnaceLive(this, getBukkitEntity().furnaceHandle());
     }
 
+    @Override
+    protected net.minecraft.world.inventory.PlayerEnderChestContainer furnaceCreateEnderChest() {
+        return furnaceDetached ? super.furnaceCreateEnderChest()
+                : new org.domi.furnace.compat.nms.NmsPlayerEnderChest(this, () -> getBukkitEntity().furnaceHandle());
+    }
+
     /** 맞춘 마지막 서버 창(같은 객체면 다시 만들지 않는다). */
     private Object menuToken;
 
@@ -173,8 +179,9 @@ class ServerPlayer {
             }
             var owner = value.furnacePortPlayer();
             if (owner == null) {
-                furnaceSetContainerMenuRaw(value);
-                return;
+                // 플러그인이 AbstractContainerMenu 를 직접 상속해 만든 창: 서버 창으로 붙인다(설계 6장 — Paper 는 이 필드로 매 틱 동기·유효성 판정을 돈다)
+                org.domi.furnace.compat.nms.NmsPluginMenus.drive(this, value);
+                owner = handle;
             }
             if (owner != handle) {
                 throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#containerMenu", "the window belongs to another player");
@@ -188,7 +195,7 @@ class ServerPlayer {
 
     /**
      * Paper {@code initMenu}: 그 창에 이 플레이어 연결의 슬롯 리스너·동기화기를 붙인다(첫 {@code container_set_content} — 서버가 창을 열 때와 같은 순서).
-     * 서버 창(보기·플러그인이 NMS 로 만든 짝)만 — 서버 창이 없는 플러그인 창은 아직 UnsupportedNmsCall(설계 6장).
+     * 서버 창이 없는 플러그인 창(AbstractContainerMenu 직접 상속)은 먼저 서버 창으로 붙인다(설계 6장).
      */
     public void initMenu(net.minecraft.world.inventory.AbstractContainerMenu menu) {
         java.util.Objects.requireNonNull(menu, "menu");
@@ -197,9 +204,7 @@ class ServerPlayer {
         }
         var handle = getBukkitEntity().furnaceHandle();
         var owner = menu.furnacePortPlayer();
-        if (owner == null) {
-            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#initMenu", "a window a plugin made directly from AbstractContainerMenu is not a server window yet");
-        }
+        if (owner == null) owner = org.domi.furnace.compat.nms.NmsPluginMenus.drive(this, menu).owner();
         if (owner != handle) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#initMenu", "the window belongs to another player");
         try {
             org.domi.furnace.compat.nms.NmsPluginMenus.port().initMenu(handle, menu.furnacePortContainerId());

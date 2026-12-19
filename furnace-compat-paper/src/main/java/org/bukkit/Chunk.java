@@ -22,6 +22,16 @@ public interface Chunk extends PersistentDataHolder {
     boolean isLoaded();
 
     /** Paper: 이 청크의 블록 엔티티(스냅샷). 로드되지 않았으면 빈 배열(Paper 는 불러온다). 이 청크를 가진 region 스레드에서만. */
+    /** Paper: 최대 높이 포함 사본(바이옴·빛 없음). */
+    default ChunkSnapshot getChunkSnapshot() { return getChunkSnapshot(true, false, false); }
+
+    default ChunkSnapshot getChunkSnapshot(boolean includeMaxblocky, boolean includeBiome, boolean includeBiomeTempRain) {
+        return getChunkSnapshot(includeMaxblocky, includeBiome, includeBiomeTempRain, true);
+    }
+
+    /** 이 청크의 읽기 전용 사본. 청크가 로드되지 않았으면 UnsupportedFeature(동기로 불러오지 않는다). */
+    ChunkSnapshot getChunkSnapshot(boolean includeMaxblocky, boolean includeBiome, boolean includeBiomeTempRain, boolean includeLightData);
+
     default org.bukkit.block.BlockState[] getTileEntities() { return getTileEntities(true); }
 
     /** Paper: useSnapshot 이면 사본 상태, 아니면 살아 있는 상태. */

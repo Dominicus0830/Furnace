@@ -12,6 +12,38 @@ class LivingEntity {
 
     public float getMaxHealth() { return (float) getBukkitEntity().getMaxHealth(); }
 
+    /** 걷기 애니메이션 상태(한 번 만든다 — 바닐라 {@code walkAnimation} 필드처럼 같은 객체). */
+    private volatile net.minecraft.world.entity.WalkAnimationState furnaceWalk;
+
+    /**
+     * 호환 모듈 전용(필드 리다이렉트 {@code walkAnimation}): 서버 생물의 걷기 애니메이션 상태에 묶인 보기. 접속한 플레이어는 서버가 이 상태를 한 번도 갱신하지 않으므로
+     * (바닐라 ServerPlayer 도 같다) 바닐라 그대로의 제 객체다. 월드 밖 생물은 보기의 호출이 UnsupportedNmsCall.
+     */
+    public net.minecraft.world.entity.WalkAnimationState furnaceWalkField() {
+        var w = furnaceWalk;
+        if (w == null) {
+            synchronized (this) {
+                w = furnaceWalk;
+                if (w == null) furnaceWalk = w = furnaceIsConnectedPlayer() ? new net.minecraft.world.entity.WalkAnimationState() : new org.domi.furnace.compat.nms.NmsLinkedWalkAnimation(this);
+            }
+        }
+        return w;
+    }
+
+    /** 바닐라 {@code calculateEntityAnimation}: 서버 생물이 지난 틱 이후 움직인 거리로 걷기 애니메이션을 갱신한다(접속한 플레이어는 이전 위치가 아직 안 이어져 UnsupportedNmsCall). */
+    public void calculateEntityAnimation(boolean flying) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#calculateEntityAnimation");
+        if (furnaceIsConnectedPlayer()) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LivingEntity#calculateEntityAnimation", "the previous position (xo, yo, zo) of a connected player is not linked yet");
+        furnaceWalkEdit("LivingEntity#calculateEntityAnimation", "calc", flying ? 1.0F : 0.0F, 0.0F);
+    }
+
+    /** 바닐라 {@code updateWalkAnimation}: 서버 생물은 그 종류의 식(낙타·개구리 포함)으로, 접속한 플레이어는 기본 식(min(거리×4, 1), 0.4)으로 제 상태를 갱신한다. */
+    protected void updateWalkAnimation(float distance) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#updateWalkAnimation");
+        if (furnaceIsConnectedPlayer()) furnaceWalkField().update(Math.min(distance * 4.0F, 1.0F), 0.4F);
+        else furnaceWalkEdit("LivingEntity#updateWalkAnimation", "updateWalk", distance, 0.0F);
+    }
+
     /** 바닐라처럼 0 과 최대 체력 사이로 자른다. */
     public void setHealth(float health) {
         float max = getMaxHealth();

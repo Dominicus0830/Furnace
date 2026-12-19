@@ -1,7 +1,12 @@
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Firework. getFireworkMeta·setFireworkMeta 는 FireworkMeta 클래스가 들어오면 더한다. */
+/** Paper 1.21.1 Firework. */
 public interface Firework extends Projectile {
+
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.inventory.meta.FireworkMeta getFireworkMeta();
+
+    void setFireworkMeta(@org.jetbrains.annotations.NotNull org.bukkit.inventory.meta.FireworkMeta meta);
 
     boolean setAttachedTo(@org.jetbrains.annotations.Nullable LivingEntity entity);
 

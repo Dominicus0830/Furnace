@@ -48,14 +48,14 @@ class SchemaPacketBridgeTest {
                 if (t == null || (t.typed() && !t.fieldBacked()) || d.custom() || !packets.isReadable(t)) continue;
                 (SchemaPacketBridge.supports(d) ? bridged : missing).add(d.wireName());
             }
-            // 다리 없는 종류는 값 shim 이 아직 빈 껍데기다(BlockEntityType·MessageSignature.Packed·ChatType.Bound·GlobalPos·MenuType·ServerLinks.UntrustedEntry)
+            // 다리 없는 종류는 값 shim 이 아직 빈 껍데기다(BlockEntityType·MessageSignature.Packed·ChatType.Bound·GlobalPos·ServerLinks.UntrustedEntry)
             // merchant_offers·update_tags 는 E5 에서 서버 범용 코덱이 읽게 됐으나(손 코덱) 아직 다리가 없다
-            assertEquals(Set.of("block_entity_data", "delete_chat", "disguised_chat", "login", "merchant_offers", "open_screen", "respawn", "server_links",
+            assertEquals(Set.of("block_entity_data", "delete_chat", "disguised_chat", "login", "merchant_offers", "respawn", "server_links",
                     "update_tags"), missing,
                     "다리 " + bridged.size() + "종: " + bridged);
-            // game·common 66(set_score 는 E4c-2 숫자 형식 shim 으로) + cookie_request·pong_response(play 연결로도 나가는 cookie·ping 단계)
-            assertEquals(68, bridged.size(), bridged.toString());
-            assertTrue(bridged.containsAll(Set.of("cookie_request", "pong_response", "set_score")), bridged.toString());
+            // game·common 67(set_score 는 E4c-2 숫자 형식 shim 으로, open_screen 은 MenuType 등록 이름으로) + cookie_request·pong_response(play 연결로도 나가는 cookie·ping 단계)
+            assertEquals(69, bridged.size(), bridged.toString());
+            assertTrue(bridged.containsAll(Set.of("cookie_request", "pong_response", "set_score", "open_screen")), bridged.toString());
         }
     }
 
@@ -189,7 +189,8 @@ class SchemaPacketBridgeTest {
         assertTrue(SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "award_stats").orElseThrow()).contains("stats map"));
         assertTrue(SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "player_info_update").orElseThrow()).contains("hand codec")
                 || SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "player_info_update").orElseThrow()).contains("typed record"));
-        assertTrue(SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "open_screen").orElseThrow()).contains("empty shell"));
+        assertTrue(SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "block_entity_data").orElseThrow()).contains("empty shell"));
+        assertEquals(null, SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "open_screen").orElseThrow()));
         assertEquals(null, SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "set_health").orElseThrow()));
     }
 
