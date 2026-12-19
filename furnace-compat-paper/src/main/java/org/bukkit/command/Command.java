@@ -141,6 +141,15 @@ public abstract class Command {
 
     public String getPermissionMessage() { return permissionMessage; }
 
+    /** Paper: 권한이 없을 때 보낼 글의 Component 형(없으면 null). */
+    public net.kyori.adventure.text.Component permissionMessage() {
+        return permissionMessage == null ? null : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(permissionMessage);
+    }
+
+    public void permissionMessage(net.kyori.adventure.text.Component permissionMessage) {
+        this.permissionMessage = permissionMessage == null ? null : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(permissionMessage);
+    }
+
     public String getDescription() { return description; }
 
     public String getUsage() { return usageMessage; }
