@@ -263,4 +263,23 @@ class NmsEntitySettersTest {
             on(() -> { stand.getBukkitEntity().remove(); return null; });
         }
     }
+
+    /** 접속한 플레이어의 moveTo 는 바닐라처럼 서버 쪽 좌표·각도만 바꾸고(패킷 없음), discard 는 연결을 끊는다. */
+    @Test
+    void connectedPlayerMoveToAndDiscard() {
+        var nms = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+        var from = tp.player().location();
+        var mover = new Thread(() -> nms.moveTo(from.x() + 0.5, from.y(), from.z() + 0.5, 90.0F, 10.0F));   // 비 틱 스레드: 주인 region 이 대신 한다
+        mover.start();
+        while (mover.isAlive()) server.tick(1);
+        var after = tp.player().location();
+        assertEquals(from.x() + 0.5, after.x(), 1.0e-9, "서버 쪽 플레이어 위치가 바뀐다");
+        assertEquals(90.0F, after.yaw(), "각도도 바뀐다");
+        var other = server.join("Discarded");
+        server.tick(3);
+        var h = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(other.player())).getHandle();
+        h.discard();   // 접속 끊기는 어느 스레드에서든 된다
+        server.tick(3);
+        assertEquals("disconnect", other.disconnectReason(), "discard 한 플레이어는 연결이 끊긴다");
+    }
 }
