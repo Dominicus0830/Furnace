@@ -48,6 +48,17 @@ public final class ItemNbtCodec {
         return list;
     }
 
+    /** 독서대 저장 꼴의 Book 항목 — 없거나 이상하면 EMPTY(바닐라 load 처럼 그 책만 없는 것으로). */
+    public static ItemStack readBook(NbtCompound blockEntity) {
+        if (!blockEntity.contains("Book")) return ItemStack.EMPTY;
+        try {
+            ItemStack s = read(blockEntity.getCompound("Book"));
+            return s == null ? ItemStack.EMPTY : s;
+        } catch (RuntimeException bad) {
+            return ItemStack.EMPTY;
+        }
+    }
+
     /** 항목 하나(ItemStack.parseOptional) — 아이템이 없으면 null. */
     static ItemStack read(NbtCompound e) {
         String id = e.getString("id");
