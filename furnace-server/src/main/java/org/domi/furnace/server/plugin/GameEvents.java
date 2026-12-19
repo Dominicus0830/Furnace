@@ -629,6 +629,18 @@ public interface GameEvents {
     /** 발사기가 아이템 개체를 던지기 직전: 처리기가 고친 값을 돌려준다. null 이면 취소. */
     default Dispensed blockDispense(String dimension, Pos pos, Dispensed what) { return what; }
 
+    /** 발사기 칸 내보내기 직전 이벤트(BlockPreDispenseEvent)를 듣는 처리기가 있는가. */
+    default boolean wantsBlockPreDispense() { return false; }
+
+    /** 내보내기 직전: false 면 취소(아무것도 안 한다). */
+    default boolean blockPreDispense(String dimension, Pos pos, ItemStack stack, int slot) { return true; }
+
+    /** 빈 발사기 실패 이벤트(BlockFailedDispenseEvent)를 듣는 처리기가 있는가. */
+    default boolean wantsBlockFailedDispense() { return false; }
+
+    /** 실패 소리를 내기 직전: 돌려준 값이 false 면 소리·게임 이벤트를 건너뛴다. */
+    default boolean blockFailedDispense(String dimension, Pos pos) { return true; }
+
     /** 발사기 갑옷 입히기 이벤트를 듣는 처리기가 있는가. */
     default boolean wantsBlockDispenseArmor() { return false; }
 

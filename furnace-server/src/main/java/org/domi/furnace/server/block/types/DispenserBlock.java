@@ -42,7 +42,9 @@ public class DispenserBlock extends BaseEntityBlock {
     protected void dispenseFrom(BlockLevel level, int state, Pos pos) {
         if (!(level.getBlockEntity(pos) instanceof DispenserBlockEntity be) || be instanceof DropperBlockEntity) return;   // 바닐라: 경고만
         int slot = be.getRandomSlot(level);
+        var events = level.gameEvents();
         if (slot < 0) {
+            if (!events.blockFailedDispense(level.dimension(), pos)) return;   // Paper BlockFailedDispenseEvent#shouldPlayEffect(false)
             level.levelEvent(null, 1001, pos, 0);
             level.gameEvent("minecraft:block_activate", pos, null, be.blockState());
             return;
@@ -50,6 +52,7 @@ public class DispenserBlock extends BaseEntityBlock {
         BlockSource source = new BlockSource(level, pos, state, be, slot);
         ItemStack stack = be.items[slot];
         DispenseItemBehavior b = getDispenseMethod(level, stack);
+        if (b != DispenseItemBehavior.NOOP && !events.blockPreDispense(level.dimension(), pos, stack, slot)) return;   // Paper BlockPreDispenseEvent 취소
         if (b != DispenseItemBehavior.NOOP) setSlot(be, slot, b.dispense(source, stack), level);
     }
 

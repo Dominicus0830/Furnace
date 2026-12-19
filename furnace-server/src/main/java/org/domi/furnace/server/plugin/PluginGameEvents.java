@@ -203,6 +203,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wStructureGrow;
     private final EventBusImpl.Flag wFertilize;
     private final EventBusImpl.Flag wBlockDispenseArmor;
+    private final EventBusImpl.Flag wBlockPreDispense, wBlockFailedDispense;
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
@@ -343,6 +344,8 @@ public final class PluginGameEvents implements GameEvents {
         wStructureGrow = b.flag(org.domi.furnace.api.event.world.StructureGrowEvent.class);
         wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
         wBlockDispenseArmor = b.flag(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class);
+        wBlockPreDispense = b.flag(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class);
+        wBlockFailedDispense = b.flag(org.domi.furnace.api.event.block.BlockFailedDispenseEvent.class);
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
@@ -1649,6 +1652,24 @@ public final class PluginGameEvents implements GameEvents {
                 what.vx(), what.vy(), what.vz()));
         if (ev.isCancelled()) return null;
         return new Dispensed(ApiConvert.item(ev.item()), ev.velocityX(), ev.velocityY(), ev.velocityZ());
+    }
+
+    @Override
+    public boolean wantsBlockPreDispense() { return wBlockPreDispense.on(); }
+
+    @Override
+    public boolean blockPreDispense(String dimension, org.domi.furnace.server.block.Pos pos, ItemStack stack, int slot) {
+        if (!wBlockPreDispense.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.block.BlockPreDispenseEvent(dimension, bp(pos), ApiConvert.item(stack, items()), slot)).isCancelled();
+    }
+
+    @Override
+    public boolean wantsBlockFailedDispense() { return wBlockFailedDispense.on(); }
+
+    @Override
+    public boolean blockFailedDispense(String dimension, org.domi.furnace.server.block.Pos pos) {
+        if (!wBlockFailedDispense.on()) return true;
+        return bus().call(new org.domi.furnace.api.event.block.BlockFailedDispenseEvent(dimension, bp(pos))).playEffect();
     }
 
     @Override

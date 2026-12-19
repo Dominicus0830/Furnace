@@ -21,6 +21,7 @@ public class DropperBlock extends DispenserBlock {
         if (!(level.getBlockEntity(pos) instanceof DropperBlockEntity be)) return;   // 바닐라: 경고만
         int slot = be.getRandomSlot(level);
         if (slot < 0) {
+            if (!level.gameEvents().blockFailedDispense(level.dimension(), pos)) return;
             level.levelEvent(null, 1001, pos, 0);
             return;
         }
@@ -30,6 +31,7 @@ public class DropperBlock extends DispenserBlock {
         HopperBlockEntity.Inv target = HopperBlockEntity.getContainerAt(level, pos.relative(dir));
         ItemStack rest;
         if (target == null) {
+            if (!level.gameEvents().blockPreDispense(level.dimension(), pos, stack, slot)) return;   // Paper: 앞에 용기가 없을 때만
             rest = DispenseBehaviors.DEFAULT.dispense(new BlockSource(level, pos, state, be, slot), stack);
         } else {
             // HopperBlockEntity.addItem(공급기, 앞 용기, 하나, 반대 면): 다 들어가면 하나 줄인다
