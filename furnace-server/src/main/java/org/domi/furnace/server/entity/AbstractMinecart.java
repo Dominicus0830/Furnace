@@ -181,6 +181,8 @@ public abstract class AbstractMinecart extends Entity {
     public boolean hurtBy(Damage source, float amount, Targetable attacker) {
         if (isRemoved()) return true;
         if (isInvulnerableTo(source)) return false;
+        amount = level.gameEvents().vehicleDamage(this, attacker, amount);   // Paper VehicleDamageEvent: 취소(NaN)면 피해 없음
+        if (Float.isNaN(amount)) return false;
         setHurtDir(-getHurtDir());
         setHurtTime(10);
         markHurt();
@@ -188,8 +190,12 @@ public abstract class AbstractMinecart extends Entity {
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);   // VehicleEntity.hurt: source.getEntity()
         boolean creative = attacker instanceof Player p && p.vitals().isCreative();
         if ((creative || !(getDamage() > 40.0F)) && !shouldSourceDestroy(source)) {
-            if (creative) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
+            if (creative) {
+                if (!level.gameEvents().vehicleDestroy(this, attacker)) { setDamage(40.0F); return true; }   // Paper VehicleDestroyEvent
+                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
+            }
         } else {
+            if (!level.gameEvents().vehicleDestroy(this, attacker)) { setDamage(40.0F); return true; }
             destroy(source, attacker);
         }
         return true;

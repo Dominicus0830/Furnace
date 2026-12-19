@@ -202,16 +202,17 @@ class TotemAndProtectionTest {
         assertEquals(20f - 10f * 0.8f * 0.84f, v.health(), 1.0e-4f);
     }
 
-    /** 내구도 1 남은 철 흉갑이 이 피해로 깨지면 깨진 뒤(방어 0)로 계산한다. */
+    /** 내구도 1 남은 철 흉갑이 이 피해로 깨져도 경감은 깨지기 전 방어로 한다(Paper — 단계 값을 이벤트 시점에 정한다). */
     @Test
-    void armorBreakingHitUsesArmorAfterBreak() {
+    void armorBreakingHitUsesArmorBeforeBreak() {
         ItemStack chest = item("minecraft:iron_chestplate", 1);
         chest = ItemTools.withDamage(chest, ItemTools.maxDamage(chest) - 1);
         player.inventory().set(6, chest);
         assertEquals(6f, player.armorValue(), 0.0f);
         v.hurt(DamageType.byKey("cactus"), 10f);
         assertTrue(player.inventory().get(6).isEmpty(), "깨짐");
-        assertEquals(10f, v.health(), 1.0e-4f, "방어 0 으로 계산 → 경감 없음");
+        // Paper: 단계 값은 이벤트 시점(깨지기 전 방어 6)으로 정하고 내구도는 actuallyHurt 에서 깎는다 — 바닐라는 깨진 뒤 방어 0 으로 계산
+        assertEquals(20f - CombatRules.getDamageAfterAbsorb(10f, 6f, 0f), v.health(), 1.0e-4f, "깨지기 전 방어 6 으로 경감");
         assertTrue(sawEvent(50), "가슴 칸 깨짐 이벤트");
     }
 

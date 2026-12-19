@@ -29,6 +29,52 @@ class AttributeInstance {
     private final org.domi.furnace.api.entity.LivingEntity entity;
     private final org.domi.furnace.api.entity.attribute.Attribute furnace;
 
+    // ---- 엔티티에 붙지 않은(바닐라 생성자로 만든) 속성: 값만 든다. 바닐라 AttributeInstance 와 같은 계산·같은 순서로 onDirty 를 부른다.
+    private final java.util.Map<AttributeModifier.Operation, java.util.Map<ResourceLocation, AttributeModifier>> detachedByOperation = new java.util.EnumMap<>(AttributeModifier.Operation.class);
+    private final java.util.Map<ResourceLocation, AttributeModifier> detachedById = new java.util.HashMap<>();
+    private final java.util.Map<ResourceLocation, AttributeModifier> detachedPermanent = new java.util.HashMap<>();
+    private double detachedBase;
+    private java.util.function.Consumer<AttributeInstance> onDirty;
+
+    /** 바닐라 생성자: 기본값에서 시작하고, 값이 바뀔 때마다 onDirty 를 부른다. 서버 엔티티와 이어지지 않는다(플러그인이 계산용으로 쓴다). */
+    public AttributeInstance(Holder<Attribute> attribute, java.util.function.Consumer<AttributeInstance> onDirty) {
+        this.attribute = java.util.Objects.requireNonNull(attribute, "attribute");
+        this.entity = null;
+        this.furnace = null;
+        this.onDirty = java.util.Objects.requireNonNull(onDirty, "onDirty");
+        this.detachedBase = attribute.value().getDefaultValue();
+    }
+
+    private java.util.Map<ResourceLocation, AttributeModifier> detachedOps(AttributeModifier.Operation op) {
+        return detachedByOperation.computeIfAbsent(op, o -> new java.util.HashMap<>());
+    }
+
+    private void detachedDirty() { onDirty.accept(this); }
+
+    private double detachedValue() {
+        double d = detachedBase;
+        for (AttributeModifier m : detachedOps(AttributeModifier.Operation.ADD_VALUE).values()) d += m.amount();
+        double e = d;
+        for (AttributeModifier m : detachedOps(AttributeModifier.Operation.ADD_MULTIPLIED_BASE).values()) e += d * m.amount();
+        for (AttributeModifier m : detachedOps(AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL).values()) e *= 1.0 + m.amount();
+        return attribute.value().sanitizeValue(e);
+    }
+
+    private void detachedAdd(AttributeModifier m) {
+        if (detachedById.putIfAbsent(m.id(), m) != null) throw new IllegalArgumentException("Modifier is already applied on this attribute!");
+        detachedOps(m.operation()).put(m.id(), m);
+        detachedDirty();
+    }
+
+    private boolean detachedRemove(ResourceLocation id) {
+        AttributeModifier m = detachedById.remove(id);
+        if (m == null) return false;
+        detachedOps(m.operation()).remove(id);
+        detachedPermanent.remove(id);
+        detachedDirty();
+        return true;
+    }
+
     private AttributeInstance(Holder<Attribute> attribute, org.domi.furnace.api.entity.LivingEntity entity, org.domi.furnace.api.entity.attribute.Attribute furnace) {
         this.attribute = attribute;
         this.entity = entity;
@@ -43,9 +89,16 @@ class AttributeInstance {
 
     public Holder<Attribute> getAttribute() { return attribute; }
 
-    public double getBaseValue() { return read(org.domi.furnace.api.entity.attribute.AttributeInstance::baseValue, h -> h.baseValue()); }
+    public double getBaseValue() { return entity == null ? detachedBase : read(org.domi.furnace.api.entity.attribute.AttributeInstance::baseValue, h -> h.baseValue()); }
 
     public void setBaseValue(double value) {
+        if (entity == null) {
+            if (value != detachedBase) {
+                detachedBase = value;
+                detachedDirty();
+            }
+            return;
+        }
         write(i -> {
             i.setBaseValue(value);
             return null;
@@ -53,10 +106,11 @@ class AttributeInstance {
     }
 
     /** 바닐라: 수정자까지 합쳐 범위로 자른 값. */
-    public double getValue() { return read(org.domi.furnace.api.entity.attribute.AttributeInstance::value, h -> h.value()); }
+    public double getValue() { return entity == null ? detachedValue() : read(org.domi.furnace.api.entity.attribute.AttributeInstance::value, h -> h.value()); }
 
     /** 바닐라: 달려 있는 수정자 전부(바꿀 수 없는 사본). */
     public Set<AttributeModifier> getModifiers() {
+        if (entity == null) return java.util.Collections.unmodifiableSet(new LinkedHashSet<>(detachedById.values()));
         var list = read(org.domi.furnace.api.entity.attribute.AttributeInstance::modifiers, h -> h.modifiers());
         Set<AttributeModifier> out = new LinkedHashSet<>();
         for (var m : list) out.add(nms(m));
@@ -72,6 +126,10 @@ class AttributeInstance {
 
     /** 바닐라: 같은 id 가 있으면 IllegalArgumentException("Modifier is already applied on this attribute!"). 저장하지 않는다. */
     public void addTransientModifier(AttributeModifier modifier) {
+        if (entity == null) {
+            detachedAdd(modifier);
+            return;
+        }
         var m = furnace(modifier);
         write(i -> {
             i.addTransientModifier(m);
@@ -84,6 +142,14 @@ class AttributeInstance {
 
     /** 바닐라: 같은 id 가 있으면 바꾼다(저장하지 않는다). */
     public void addOrUpdateTransientModifier(AttributeModifier modifier) {
+        if (entity == null) {   // 바닐라 그대로: 처음 값이 같은 객체면 아무것도 안 한다
+            AttributeModifier old = detachedById.put(modifier.id(), modifier);
+            if (modifier != old) {
+                detachedOps(modifier.operation()).put(modifier.id(), modifier);
+                detachedDirty();
+            }
+            return;
+        }
         var m = furnace(modifier);
         write(i -> {
             i.removeModifier(m.id());
@@ -94,6 +160,11 @@ class AttributeInstance {
 
     /** 바닐라: 같은 id 가 있으면 IllegalArgumentException. 엔티티와 함께 저장된다. */
     public void addPermanentModifier(AttributeModifier modifier) {
+        if (entity == null) {
+            detachedAdd(modifier);
+            detachedPermanent.put(modifier.id(), modifier);
+            return;
+        }
         var m = furnace(modifier);
         write(i -> {
             i.addModifier(m);
@@ -106,6 +177,12 @@ class AttributeInstance {
 
     /** 바닐라: 같은 id 가 있으면 바꾼다(저장된다). */
     public void addOrReplacePermanentModifier(AttributeModifier modifier) {
+        if (entity == null) {
+            detachedRemove(modifier.id());
+            detachedAdd(modifier);
+            detachedPermanent.put(modifier.id(), modifier);
+            return;
+        }
         var m = furnace(modifier);
         write(i -> {
             i.setModifier(m);
@@ -117,12 +194,17 @@ class AttributeInstance {
 
     /** 바닐라: 그 id 의 수정자를 뗀다. 있었으면 true. */
     public boolean removeModifier(ResourceLocation id) {
+        if (entity == null) return detachedRemove(id);
         String key = id.toString();
         return write(i -> i.removeModifier(key), () -> hasModifier(id));
     }
 
     /** 바닐라: 모든 수정자를 뗀다. */
     public void removeModifiers() {
+        if (entity == null) {
+            for (AttributeModifier m : new java.util.ArrayList<>(detachedById.values())) detachedRemove(m.id());
+            return;
+        }
         write(i -> {
             i.clearModifiers();
             return null;

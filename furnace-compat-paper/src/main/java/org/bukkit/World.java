@@ -64,6 +64,9 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     default Block getBlockAt(Location location) { return getBlockAt(location.getBlockX(), location.getBlockY(), location.getBlockZ()); }
 
+    /** Paper: adventure Keyed#key — getKey() 와 같다. */
+    default net.kyori.adventure.key.Key key() { return getKey(); }
+
     Chunk getChunkAt(int x, int z);
 
     /** Paper: 플러그인 청크 티켓 걸기(반경 2). 새로 걸렸으면 true. */

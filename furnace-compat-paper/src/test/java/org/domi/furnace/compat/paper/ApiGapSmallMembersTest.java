@@ -41,4 +41,20 @@ class ApiGapSmallMembersTest {
     void effectColorIsTheVanillaValue() {
         assertEquals(0x33EBFF, PotionEffectType.SPEED.getColor().asRGB());
     }
+
+    @Test
+    void visibleByDefaultRoundTrips() {
+        var tp = server.join("Viewer");
+        server.tick(3);
+        var p = (org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player());
+        var loc = tp.player().location();
+        var at = new org.domi.furnace.api.world.BlockPos((int) Math.floor(loc.x()) + 3, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 3);
+        var w = p.getWorld();
+        var z = server.onRegion(at, () -> w.spawnEntity(new org.bukkit.Location(w, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.ZOMBIE));
+        assertTrue(server.onRegion(at, z::isVisibleByDefault));
+        server.onRegion(at, () -> { z.setVisibleByDefault(false); return null; });
+        assertFalse(server.onRegion(at, z::isVisibleByDefault));
+        server.onRegion(at, () -> { z.setVisibleByDefault(true); return null; });
+        assertTrue(server.onRegion(at, z::isVisibleByDefault));
+    }
 }

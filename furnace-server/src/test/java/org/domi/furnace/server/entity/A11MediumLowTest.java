@@ -402,8 +402,8 @@ class A11MediumLowTest {
         iron.inventory().set(5, new ItemStack(
                 org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:iron_helmet"), 1));
         iron.vitals().hurt(anvil, 8.0F);
-        // hurtHelmet(8): max(1, 8/4) = 2, 이어 actuallyHurt 의 방어구 내구 감소(6 → 6/4 = 1.5 → 1): 합 3
-        assertEquals(3, ItemTools.damage(iron.inventory().get(5)), "투구 내구도 2(hurtHelmet) + 1(방어구 감소)");
+        // Paper actuallyHurt: hurtHelmet(최종 피해 ≈ 5.9): max(1, 5.9/4 → 1) = 1, 이어 방어구 내구 감소(BASE+HARD_HAT = 6 → 6/4 = 1.5 → 1): 합 2
+        assertEquals(2, ItemTools.damage(iron.inventory().get(5)), "투구 내구도 1(hurtHelmet, 최종 피해로) + 1(방어구 감소)");
     }
 
     private static final class DamageTypes {
