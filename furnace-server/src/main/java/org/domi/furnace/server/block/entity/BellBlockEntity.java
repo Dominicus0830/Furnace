@@ -30,6 +30,8 @@ public class BellBlockEntity extends BlockEntity {
 
     public BellBlockEntity(Pos pos, int state) { super("minecraft:bell", pos, state); }
 
+    public boolean resonating() { return resonating; }
+
     @Override public boolean isValid(int state) { return B.block(state) == BELL; }
 
     @Override public boolean ticking() { return true; }
