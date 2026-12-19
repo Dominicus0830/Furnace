@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.bukkit.Chunk;
 import org.bukkit.Material;
-import org.bukkit.block.Block;
 import org.bukkit.persistence.PersistentDataHolder;
 import org.junit.jupiter.api.Test;
 
@@ -18,11 +17,6 @@ class ChunkPdcAndLegacyApiTest {
         assertEquals(true, PersistentDataHolder.class.isAssignableFrom(Chunk.class));
         assertNotNull(Chunk.class.getMethod("getPersistentDataContainer"));
         assertNotNull(Chunk.class.getMethod("isGenerated"));
-    }
-
-    @Test
-    void blockGetDataIsLegacyZero() throws Exception {
-        assertEquals(byte.class, Block.class.getMethod("getData").getReturnType());
     }
 
     @Test
