@@ -64,6 +64,9 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     default Block getBlockAt(Location location) { return getBlockAt(location.getBlockX(), location.getBlockY(), location.getBlockZ()); }
 
+    /** Paper: adventure Keyed#key — getKey() 와 같다. */
+    default net.kyori.adventure.key.Key key() { return getKey(); }
+
     Chunk getChunkAt(int x, int z);
 
     /** Paper: generate=false 면 만들지 않는다. Furnace 는 어느 쪽이든 청크를 동기로 불러오지 않고 좌표 핸들을 돌려준다({@link #getChunkAt(int, int)} 와 같다). */

@@ -253,6 +253,32 @@ public final class FurnaceTestServer implements AutoCloseable {
         for (int i = 0; i < n; i++) tickOnce();
     }
 
+    /**
+     * 조건이 참이 될 때까지 틱을 돈다(벽시계 {@code timeoutMillis} 안에서). 틱 수를 못 박는 대신 상태를 기다릴 때 쓴다 —
+     * 부하가 큰 CI 에서 접속 직후 플레이어가 아직 region 에 붙기 전이면 정해진 틱 수로는 모자란다.
+     * 시간이 다 되면 IllegalStateException(조건 설명 {@code what} 포함).
+     */
+    public void tickUntil(java.util.function.BooleanSupplier condition, String what) {
+        checkOpen();
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(options.timeoutMillis);
+        while (!condition.getAsBoolean()) {
+            if (System.nanoTime() - deadline > 0) throw new IllegalStateException("condition not met within " + options.timeoutMillis + "ms: " + what);
+            tickOnce();
+            LockSupport.parkNanos(1_000_000L);   // 다른 스레드(청크 생성·연결)가 일할 틈
+        }
+    }
+
+    /** 접속한 모든 플레이어가 region 에서 처음 틱될 때까지 틱을 돈다(접속 직후 부하로 아직 안 붙었으면 그만큼만 더 돈다). */
+    public void awaitPlayersTicking() {
+        tickUntil(() -> {
+            for (TestPlayer p : players()) {
+                var sp = core.playerByName(p.name());
+                if (sp != null && sp.ownerRegion == null) return false;
+            }
+            return true;
+        }, "joined player attached to a region");
+    }
+
     private void tickOnce() {
         if (global.isOwnerThread() || org.domi.furnace.server.world.Regionizer.isRegionWorkerThread()) {
             throw new IllegalStateException("call tick() from the test thread (it cannot wait inside a server thread)");

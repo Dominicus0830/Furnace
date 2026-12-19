@@ -25,6 +25,7 @@ final class Mappings {
         registerOther();
         registerInventory();
         PaperEventMappings.register();
+        PlayerEntityEventMappings.register();
         InventoryResultMappings.register();
         registerEntityInteract();
         registerInteractAndBlocks();
@@ -746,16 +747,6 @@ final class Mappings {
     }
 
     /** Furnace vanilla 피해 종류(minecraft:fall 등) → Bukkit DamageCause. 모르는 것은 CUSTOM. */
-    /** Furnace 피해 이벤트의 피해 종류 키·원인 엔티티·직접 엔티티로 Paper DamageSource 를 만든다(모르는 종류는 generic). */
-    static org.bukkit.damage.DamageSource damageSource(org.domi.furnace.api.event.entity.EntityDamageEvent f) {
-        org.bukkit.NamespacedKey key = f.cause() == null ? null : org.bukkit.NamespacedKey.fromString(f.cause());
-        org.bukkit.damage.DamageType type = key == null ? null : org.bukkit.Registry.DAMAGE_TYPE.get(key);
-        var b = org.bukkit.damage.DamageSource.builder(type != null ? type : org.bukkit.damage.DamageType.GENERIC);
-        if (f.causingEntity() != null) b.withCausingEntity(Compat.entity(f.causingEntity()));
-        if (f.directEntity() != null) b.withDirectEntity(Compat.entity(f.directEntity()));
-        return b.build();
-    }
-
     static DamageCause cause(String type) {
         String k = type == null ? "" : type.substring(type.indexOf(':') + 1);
         return switch (k) {
@@ -846,17 +837,23 @@ final class Mappings {
         // EntityDamageByEntityEvent 는 EntityDamageEvent 의 처리기 목록을 나눠 쓴다(Bukkit) — 짝도 하나이고, 때린 엔티티가 있으면 하위 이벤트를 만든다.
         // damager 는 Paper 처럼 직접 맞힌 엔티티(화살·TNT·때린 몹), Furnace 가 직접 엔티티 없이 주인만 알리면 주인.
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityDamageEvent.class, org.bukkit.event.entity.EntityDamageEvent.class,
+                // 단계 값(DamageModifier)은 서버가 Paper 식으로 정해 이벤트에 실은 값, 식은 서버 단계 식(DamageModifiers).
                 f -> {
                     var target = Compat.entity(f.entity());
                     var source = f.directEntity() != null ? f.directEntity() : f.causingEntity();
-                    var ds = damageSource(f);
-                    if (source == null) return new org.bukkit.event.entity.EntityDamageEvent(target, cause(f.cause()), ds, f.damage());
-                    return new org.bukkit.event.entity.EntityDamageByEntityEvent(Compat.entity(source), target, byEntityCause(f.cause(), source), ds, f.damage());
+                    var mods = f.hasModifiers() ? DamageModifiers.living(f.preview(), f.modifiers()) : DamageModifiers.base(f.damage());
+                    var ds = DamageModifiers.source(f);
+                    if (source == null) return new org.bukkit.event.entity.EntityDamageEvent(target, cause(f.cause()), ds, mods.values, mods.functions);
+                    return new org.bukkit.event.entity.EntityDamageByEntityEvent(Compat.entity(source), target, byEntityCause(f.cause(), source), ds,
+                            mods.values, mods.functions, false);
                 },
                 (f, b) -> {
-                    if ((float) b.getDamage() != f.damage()) f.setDamage((float) b.getDamage());
+                    // 단계 값은 Bukkit 이벤트가 이미 Paper 규칙으로 옮긴 그대로 넘긴다(서버는 그 합으로 피해를 끝낸다)
+                    if (f.hasModifiers()) f.setModifiers(b.furnaceModifiers());
+                    else if ((float) b.getDamage() != f.damage()) f.setDamage((float) b.getDamage());
                 }, (f, b) -> {
-                    if ((float) b.getDamage() != f.damage()) b.setDamage(f.damage());
+                    if (f.hasModifiers()) b.furnaceSetModifiers(f.modifiers());
+                    else if ((float) b.getDamage() != f.damage()) b.setDamage(f.damage());
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerInteractEntityEvent.class, org.bukkit.event.player.PlayerInteractEntityEvent.class,
                 f -> new org.bukkit.event.player.PlayerInteractEntityEvent(p(f.player()), Compat.entity(f.target()),
