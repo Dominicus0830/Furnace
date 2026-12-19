@@ -102,3 +102,13 @@ ref net.minecraft.world.inventory.ContainerLevelAccess
 # 엔티티 선택자 손 조각(EntitySelector)의 바닐라 생성자·필드가 받는 범위 형(2026-12-19)
 ref net.minecraft.advancements.critereon.MinMaxBounds
 ref net.minecraft.advancements.critereon.MinMaxBounds$Doubles
+  ANY
+# 선택자 읽개 손 조각(EntitySelectorParser)의 필드 형과 기본값
+ref net.minecraft.advancements.critereon.MinMaxBounds$Ints
+  ANY
+ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
+  ANY
+ref net.minecraft.world.LockCode
+  <init>(Ljava/lang/String;)V
+  key()Ljava/lang/String;
+  NO_LOCK

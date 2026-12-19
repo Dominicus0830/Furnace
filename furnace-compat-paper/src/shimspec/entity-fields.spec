@@ -280,9 +280,6 @@ ref net.minecraft.world.entity.boss.enderdragon.phases.DragonDeathPhase
   <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonHoverPhase
   <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
-# 드래곤 길찾기 열린 집합(EnderDragon.openSet 손 필드가 만든다 — 힙 몸통은 Paper 것)
-ref net.minecraft.world.level.pathfinder.BinaryHeap
-  <init>()V
 # 단계 관리자(EnderDragon.getPhaseManager 가 돌려준다 — 서버 단계에 묶인 손 몸통, 단계 객체는 NmsLinkedPhase)
 class net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager
 ref net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstance

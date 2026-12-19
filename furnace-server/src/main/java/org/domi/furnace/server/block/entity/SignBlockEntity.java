@@ -79,13 +79,31 @@ public class SignBlockEntity extends BlockEntity {
 
     /** updateSignText: 밀랍이 아니고 편집 허락을 받은 플레이어만. 줄마다 기존 스타일을 지키고 글자를 바꾼다. */
     public void updateSignText(UUID player, boolean filtering, boolean front, List<String> lines, BlockLevel lv) {
+        updateSignText(player, null, filtering, front, lines, lv);
+    }
+
+    /** who 가 있으면 Paper 처럼 새 글을 만든 뒤 플러그인 SignChangeEvent 를 부른다(취소면 글 그대로, 바뀐 줄만 덮어씀). */
+    public void updateSignText(UUID player, org.domi.furnace.server.entity.Player who, boolean filtering, boolean front, List<String> lines, BlockLevel lv) {
         if (!isWaxed && player.equals(playerWhoMayEdit) && lv != null) {
-            updateText(t -> setMessages(filtering, lines, t), front, lv);
+            updateText(t -> {
+                SignText n = setMessages(filtering, lines, t);
+                return who == null ? n : afterSignChange(who, filtering, front, t, n, lv);
+            }, front, lv);
             setAllowedPlayerEditor(null);
             lv.sendBlockUpdated(pos);
         } else {
             LOG.warn("Player {} just tried to change non-editable sign", player);
         }
+    }
+
+    private SignText afterSignChange(org.domi.furnace.server.entity.Player who, boolean filtering, boolean front, SignText old, SignText n, BlockLevel lv) {
+        List<Text> now = List.of(n.messages(filtering));
+        List<Text> out = lv.gameEvents().signChange(who, lv.dimension(), pos, front, now);
+        if (out == null) return old;
+        for (int i = 0; i < out.size() && i < now.size(); i++) {
+            if (!java.util.Objects.equals(now.get(i), out.get(i))) n = n.setMessage(i, out.get(i));
+        }
+        return n;
     }
 
     public boolean updateText(UnaryOperator<SignText> f, boolean front, BlockLevel lv) { return setText(f.apply(text(front)), front, lv); }

@@ -334,6 +334,9 @@ public interface GameEvents {
     /** 리스폰 지점 변경 값. pos 가 null 이면 지운다. notification 이 null 이면 알리지 않는다. */
     record SpawnChange(String dimension, int[] pos, float angle, boolean forced, boolean notifyPlayer, org.domi.furnace.api.text.Text notification) {}
 
+    /** 엔더 드래곤이 단계를 바꾸기 직전(Paper EnderDragonChangePhaseEvent). 돌려주는 값은 플러그인이 정한 새 단계 번호, 취소면 -1. */
+    default int dragonChangePhase(Entity dragon, int current, int newPhase) { return newPhase; }
+
     /** 엔티티 자세가 바뀌기 직전(Paper Entity#setPose 의 EntityPoseChangeEvent, 취소 없음). pose 는 바닐라 Pose 번호. */
     default void entityPoseChange(Entity e, int pose) {}
 
@@ -515,6 +518,15 @@ public interface GameEvents {
 
     /** 퇴비통에 퇴비 아이템을 넣기 직전: who 가 있으면 EntityCompostItemEvent, 없으면 CompostItemEvent. 돌려줌: -1 취소, 0 단계 안 오름, 1 단계 오름. */
     default int compostItem(org.domi.furnace.server.entity.Rider who, String dimension, Pos pos, ItemStack stack, boolean willRaise) { return willRaise ? 1 : 0; }
+
+    /** 구조물(나무) 자람 이벤트를 듣는 처리기가 있는가. */
+    default boolean wantsStructureGrow() { return false; }
+
+    /** 나무가 놓이기 직전: blocks 는 {x,y,z,상태}. 처리기가 고친 목록을 돌려준다. null 이면 취소(아무것도 안 놓임). */
+    default java.util.List<long[]> structureGrow(String dimension, Pos origin, String treeType, boolean bonemeal, Player who, java.util.List<long[]> blocks) { return blocks; }
+
+    /** 표지판 글을 바꾼 직후(적용 전): 처리기가 줄을 바꾼 목록을 돌려준다. null 이면 취소(글 그대로). 구독자가 없으면 lines 그대로. */
+    default java.util.List<org.domi.furnace.api.text.Text> signChange(Player who, String dimension, Pos pos, boolean front, java.util.List<org.domi.furnace.api.text.Text> lines) { return lines; }
 
     /** 잠 카운터가 100 에 닿는 틱(깊이 잠듦): false 면 취소(카운터를 Integer.MIN_VALUE 로 보낸다). */
     default boolean playerDeepSleep(Player p) { return true; }

@@ -65,6 +65,7 @@
 | `ExplosionPrimeEvent` | `SERVER_DRIVEN` | - | 폭발(크리퍼는 도화선·점화가 꺼지고 남음, TNT 수레는 불이 꺼짐, TNT·불덩이·해골은 그래도 사라짐 — Paper) |
 | `CreeperPowerEvent` | `SERVER_DRIVEN` | - | 크리퍼 충전 |
 | `CreeperIgniteEvent` | `SERVER_DRIVEN` | - | 크리퍼 점화 |
+| `EnderDragonChangePhaseEvent` | `SERVER_DRIVEN` | - | 엔더 드래곤 단계 바뀜(취소·새 단계 바꾸기) |
 | `PigZombieAngerEvent` | `SERVER_DRIVEN` | - | 좀비 피글린 화남 |
 | `ProjectileHitEvent` | `SERVER_DRIVEN` | - | 적중(계속 난다) |
 | `InventoryClickEvent` | `CLIENT_PREDICTED` | 열린 창 전체 + 커서(`CraftItemEvent` 포함) | 모든 칸, 커서 |
@@ -95,6 +96,8 @@
 | `PlayerSpawnChangeEvent` | `SERVER_DRIVEN` | - | 리스폰 지점(취소는 뒤따르는 PlayerSetSpawnEvent 로 옮겨 간다) |
 | `PlayerSetSpawnEvent` | `SERVER_DRIVEN` | - | 리스폰 지점·알림 메시지 |
 | `PlayerDeepSleepEvent` | `SERVER_DRIVEN` | - | 깊이 잠들기(잠 카운터 100 도달) |
+| `StructureGrowEvent` | `SERVER_DRIVEN` | - | 묘목 자연 성장(취소하면 묘목 그대로, 블록 목록을 빼거나 바꿀 수 있다; 뼛가루 경로는 아직 없음) |
+| `SignChangeEvent` | `SERVER_DRIVEN` | - | 표지판 글(취소하면 그대로) |
 | `EntityCompostItemEvent` | `SERVER_DRIVEN` | - | 퇴비 아이템, 퇴비통 단계 |
 | `PlayerBedEnterEvent` | `SERVER_DRIVEN` | - | 잠자기, 침대 점유. (리스폰 지점은 바닐라처럼 이벤트 앞 단계에서 이미 정해진다. Paper 처럼 못 자는 이유(`result`)가 있어도 불리고, `useBed` ALLOW 는 그 이유를 무시하고 잠든다) |
 | `PlayerPickupExperienceEvent` | `SERVER_DRIVEN` | - | 경험치 구슬 줍기, 취소하면 구슬·경험치·대기 시간이 그대로 |

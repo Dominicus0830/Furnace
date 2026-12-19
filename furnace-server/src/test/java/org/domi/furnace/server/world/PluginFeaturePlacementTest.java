@@ -262,4 +262,32 @@ class PluginFeaturePlacementTest {
         w.setSeed(77L);
         assertEquals(new Random(77L).nextInt(), r.nextInt(), "setSeed 도 플러그인 Random 에");
     }
+
+    @Test
+    void gatedPlacementCanCancelDropCellsOrChangeStates() throws Exception {
+        Pos c = new Pos(24, 250, 88);
+        onRegion(l -> {
+            ground(l, c, "minecraft:dirt");
+            List<String> before = dump(l, c, 6, 12);
+            var birch = l.configuredFeature("minecraft:birch");
+            List<long[]>[] seen = new List[1];
+            // 취소: 월드 그대로, 거짓
+            assertFalse(l.placeFeature(birch, c, new LegacyRandomSource(5L), cap -> { seen[0] = cap; return null; }));
+            assertTrue(seen[0].size() > 5);
+            assertEquals(before, dump(l, c, 6, 12));
+            // 첫 칸(원점 통나무)을 빼고 둘째 칸을 흙으로 바꿔서 통과
+            assertTrue(l.placeFeature(birch, c, new LegacyRandomSource(5L), cap -> {
+                var out = new java.util.ArrayList<>(cap);
+                out.remove(0);
+                long[] second = out.get(0).clone();
+                second[3] = B.defaultState("minecraft:dirt");
+                out.set(0, second);
+                return out;
+            }));
+            long[] first = seen[0].get(0), second = seen[0].get(1);
+            assertTrue(B.isAir(l.getBlockState(new Pos((int) first[0], (int) first[1], (int) first[2]))), "뺀 칸은 그대로");
+            assertEquals(B.defaultState("minecraft:dirt"), l.getBlockState(new Pos((int) second[0], (int) second[1], (int) second[2])));
+            return null;
+        });
+    }
 }
