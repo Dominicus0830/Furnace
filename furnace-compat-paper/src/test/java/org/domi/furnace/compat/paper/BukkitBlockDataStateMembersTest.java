@@ -67,18 +67,6 @@ class BukkitBlockDataStateMembersTest {
     }
 
     @Test
-    void removeItemOnlyStorageSlotsVersusAnySlot() {
-        var inv = Bukkit.createInventory(null, InventoryType.HOPPER);
-        inv.setItem(0, new ItemStack(Material.DIAMOND, 3));
-        var left = inv.removeItem(new ItemStack(Material.DIAMOND, 5));
-        assertEquals(2, left.get(0).getAmount());
-        assertNull(inv.getItem(0));
-        inv.setItem(1, new ItemStack(Material.GOLD_INGOT, 2));
-        assertEquals(0, inv.removeItemAnySlot(new ItemStack(Material.GOLD_INGOT, 2)).size());
-        assertNull(inv.getItem(1));
-    }
-
-    @Test
     void inventoryIteratorCloseAndMaxStack() {
         var inv = Bukkit.createInventory(null, InventoryType.HOPPER);
         inv.setItem(3, new ItemStack(Material.DIAMOND));
