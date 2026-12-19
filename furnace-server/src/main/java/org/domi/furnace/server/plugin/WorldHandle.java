@@ -1404,6 +1404,24 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public Optional<int[]> bellStateNow(BlockPos pos) {
+        var level = ownedLevelAt(pos, "bellStateNow(" + pos + ")");
+        if (level == null || !(level.getBlockEntity(new Pos(pos.x(), pos.y(), pos.z())) instanceof org.domi.furnace.server.block.entity.BellBlockEntity be)) return Optional.empty();
+        return Optional.of(new int[] {be.shaking ? 1 : 0, be.ticks, be.resonating() ? 1 : 0});
+    }
+
+    @Override
+    public boolean ringBellNow(BlockPos pos, int sourceEntityId, String face) {
+        var level = ownedLevelAt(pos, "ringBellNow(" + pos + ")");
+        if (level == null) return false;
+        var p = new Pos(pos.x(), pos.y(), pos.z());
+        if (!(org.domi.furnace.server.block.BlockBehaviors.of(level.getBlockState(p)) instanceof org.domi.furnace.server.block.types.BellBlock bell)) return false;
+        Object source = sourceEntityId < 0 ? null : world.entityIndex().get(sourceEntityId);
+        int dir = face == null ? -1 : org.domi.furnace.server.block.Dir.byName(face);
+        return bell.attemptToRing(source, level, p, dir);
+    }
+
+    @Override
     public Optional<Boolean> lidOpenNow(BlockPos pos) {
         var level = ownedLevelAt(pos, "lidOpenNow(" + pos + ")");
         if (level == null || !(level.getBlockEntity(new Pos(pos.x(), pos.y(), pos.z())) instanceof org.domi.furnace.server.block.entity.OpenersBlockEntity be)) return Optional.empty();
