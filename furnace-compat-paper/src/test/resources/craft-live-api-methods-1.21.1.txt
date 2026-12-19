@@ -45,7 +45,7 @@ org/bukkit/craftbukkit/block/CraftBanner 43 4c75cbddb14396cc
 org/bukkit/craftbukkit/block/CraftBarrel 63 354dccee7b6501e8
 org/bukkit/craftbukkit/block/CraftBeacon 46 7d54ad55aeb263f9
 org/bukkit/craftbukkit/block/CraftBed 32 1d2224c2524bad0d
-org/bukkit/craftbukkit/block/CraftBeehive 33 a46278982f4c048e
+org/bukkit/craftbukkit/block/CraftBeehive 40 69b430bef39d5d7a
 org/bukkit/craftbukkit/block/CraftBell 38 c4ba675aa26f4d8d
 org/bukkit/craftbukkit/block/CraftBlastFurnace 51 4c0719eaecf07d45
 org/bukkit/craftbukkit/block/CraftBlock 70 508d810cecc0cc3a
