@@ -473,6 +473,25 @@ public final class ShimControlProbe {
                 pm.getCurrentPhase().doServerTick();
                 var hoverTarget = pm.getCurrentPhase().getFlyTargetLocation();
                 check(out, "hover tick sets flyTarget", true, hoverTarget != null && hoverTarget.x == sDragon.x());
+                // EnderDragon.openSet(private final): 바닐라 생성자처럼 빈 힙이 들어 있다
+                try {
+                    var f = net.minecraft.world.entity.boss.enderdragon.EnderDragon.class.getDeclaredField("openSet");
+                    f.setAccessible(true);
+                    var heap = f.get(dragon);
+                    check(out, "openSet is a BinaryHeap", "net.minecraft.world.level.pathfinder.BinaryHeap", heap == null ? "null" : heap.getClass().getName());
+                    check(out, "openSet starts empty", true, (boolean) heap.getClass().getMethod("isEmpty").invoke(heap));
+                } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+                // 구체 단계 클래스: 플러그인이 캐스트하는 하위 클래스이고 고유 메서드는 서버 단계로 간다
+                var strafe = pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER);
+                check(out, "strafe phase is the vanilla subclass", true, strafe instanceof net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase);
+                ((net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase) strafe).setTarget(chicken);
+                // StrafePlayer.setTarget 은 서버에 읽는 칸이 없어 던지지 않는 것만 본다(위 호출)
+                check(out, "charge phase is the vanilla subclass", true, pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER) instanceof net.minecraft.world.entity.boss.enderdragon.phases.DragonChargePlayerPhase);
+                ((net.minecraft.world.entity.boss.enderdragon.phases.DragonChargePlayerPhase) pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER)).setTarget(new net.minecraft.world.phys.Vec3(1, 2, 3));
+                var sChargeTarget = ((org.domi.furnace.server.entity.DragonPhase.ChargingPlayer) sDragon.getPhaseManager().getPhase(org.domi.furnace.server.entity.DragonPhase.CHARGING_PLAYER)).getFlyTargetLocation();
+                check(out, "charge setTarget reaches server", "1.0,2.0,3.0", sChargeTarget.x() + "," + sChargeTarget.y() + "," + sChargeTarget.z());
+                ((net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingFlamingPhase) pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING)).resetFlameCount();
+                check(out, "all eleven phases are distinct subclasses", 11L, java.util.stream.IntStream.range(0, 11).mapToObj(n -> pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.getById(n)).getClass()).distinct().count());
                 // Mob.bodyArmorItem: 서버 몹의 body 칸
                 check(out, "bodyArmorItem starts empty", true, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
                 FieldRedirects.set$Mob$bodyArmorItem(chicken, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:leather_horse_armor", 1, java.util.Map.of(), java.util.Set.of()), 1));

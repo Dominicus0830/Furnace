@@ -6,6 +6,18 @@ package net.minecraft.world.entity.boss.enderdragon;
  */
 class EnderDragon {
 
+    /** 바닐라 {@code openSet}(private final): 길찾기 열린 집합. 생성자 안에서 새 힙을 만든다(Paper 몸통과 같다). */
+    private final net.minecraft.world.level.pathfinder.BinaryHeap openSet = furnaceNewHeap();
+
+    /** 껍데기 jar 없는 가벼운 빌드에서는 힙 틀이 던진다 — 그때는 null 로 둔다(진짜 서버는 늘 껍데기 jar 가 앞에 실린다). */
+    private static net.minecraft.world.level.pathfinder.BinaryHeap furnaceNewHeap() {
+        try {
+            return new net.minecraft.world.level.pathfinder.BinaryHeap();
+        } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall thin) {
+            return null;
+        }
+    }
+
     private volatile net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager furnacePhaseManager;
 
     public net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager getPhaseManager() {
