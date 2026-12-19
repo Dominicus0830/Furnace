@@ -60,7 +60,9 @@ public class SnowGolem extends AbstractGolem implements RangedAttackMob {
     protected void aiStep() {
         super.aiStep();
         Pos pos = blockPosition();
-        if (BiomeTags.is(level.biomeAt(pos.x(), pos.y(), pos.z()), "minecraft:snow_golem_melts")) hurt(new Damage("on_fire", true, false, false), 1.0F);
+        if (BiomeTags.is(level.biomeAt(pos.x(), pos.y(), pos.z()), "minecraft:snow_golem_melts")) {
+            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.flags(org.domi.furnace.server.entity.damage.DamageContext.MELTING), () -> hurt(new Damage("on_fire", true, false, false), 1.0F));   // Paper melting()
+        }
         if (!level.gameRule("mobGriefing")) return;
         int snow = B.defaultState(B.id("minecraft:snow"));
         for (int i = 0; i < 4; i++) {

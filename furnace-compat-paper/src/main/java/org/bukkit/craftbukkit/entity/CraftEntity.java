@@ -507,6 +507,12 @@ public class CraftEntity implements Entity {
     public void setGlowing(boolean flag) { EntityStates.write(handle, EntityState.class, s -> s.setGlowingTag(flag), "Entity#setGlowing"); }
 
     @Override
+    public void playEffect(org.bukkit.EntityEffect type) {
+        if (type == null) throw new IllegalArgumentException("Type cannot be null");
+        if (type.getApplicable().isInstance(this)) stWrite(s -> s.playEntityEvent(type.getData()), "Entity#playEffect");
+    }
+
+    @Override
     public boolean isVisibleByDefault() { return org.domi.furnace.api.Furnace.server().entityViews().isVisibleByDefault(handle); }
 
     @Override

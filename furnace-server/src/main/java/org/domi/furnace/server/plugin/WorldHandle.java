@@ -1404,6 +1404,21 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public Optional<Boolean> lidOpenNow(BlockPos pos) {
+        var level = ownedLevelAt(pos, "lidOpenNow(" + pos + ")");
+        if (level == null || !(level.getBlockEntity(new Pos(pos.x(), pos.y(), pos.z())) instanceof org.domi.furnace.server.block.entity.OpenersBlockEntity be)) return Optional.empty();
+        return Optional.of(be.apiOpened);
+    }
+
+    @Override
+    public boolean setLidOpenNow(BlockPos pos, boolean open) {
+        var level = ownedLevelAt(pos, "setLidOpenNow(" + pos + ")");
+        if (level == null || !(level.getBlockEntity(new Pos(pos.x(), pos.y(), pos.z())) instanceof org.domi.furnace.server.block.entity.OpenersBlockEntity be)) return false;
+        if (open) be.apiOpen(level); else be.apiClose(level);
+        return true;
+    }
+
+    @Override
     public boolean spawnerActivatedNow(BlockPos pos, int requiredPlayerRange) {
         var level = ownedLevelAt(pos, "spawnerActivatedNow(" + pos + ")");
         return level != null && level.hasNearbyAlivePlayerThatAffectsSpawning(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, requiredPlayerRange);

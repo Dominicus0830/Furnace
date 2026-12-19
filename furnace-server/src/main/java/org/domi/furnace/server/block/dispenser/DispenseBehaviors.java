@@ -50,6 +50,19 @@ public final class DispenseBehaviors {
     private static final Prop LIT = B.prop("lit"), HONEY_LEVEL = B.prop("honey_level"), SHAPE = B.prop("shape"), ROTATION = B.prop("rotation");
 
     /** DispenserBlock.getDispenseMethod: 등록된 동작, 없으면 기본. */
+    /** ArmorItem.dispenseArmor(source, stack, self): BlockDispenseArmorEvent 를 거쳐 입힌다. 입혔으면(또는 다른 동작이 돌았으면) 남은 스택, 아니면 null. */
+    static ItemStack armorFor(BlockSource s, Pos target, ItemStack stack, DispenseItemBehavior self) {
+        if (!(s.level() instanceof ChunkLevel cl)) return null;
+        var ge = cl.gameEvents();
+        if (!ge.wantsBlockDispenseArmor()) return DispenserEquip.dispenseArmor(cl, target, stack);
+        return DispenserEquip.dispenseArmor(cl, target, stack, (e, one) -> ge.blockDispenseArmor(cl.dimension(), s.pos(), e, one), item -> {
+            DispenseItemBehavior other = get(item);
+            if (other == DispenseItemBehavior.NOOP || (self != null && other == self)) return false;
+            other.dispense(s, item);
+            return true;
+        });
+    }
+
     public static DispenseItemBehavior get(ItemStack stack) {
         String n = ItemTools.itemName(stack);
         DispenseItemBehavior b = REGISTRY.get(n);
@@ -126,7 +139,7 @@ public final class DispenseBehaviors {
         DispenseItemBehavior armor = new DefaultDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
-                ItemStack r = s.level() instanceof ChunkLevel cl ? DispenserEquip.dispenseArmor(cl, s.front(), stack) : null;
+                ItemStack r = armorFor(s, s.front(), stack, this);
                 return r != null ? r : super.execute(s, stack);
             }
         };
@@ -285,7 +298,7 @@ public final class DispenseBehaviors {
         DispenseItemBehavior head = new OptionalDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
-                ItemStack r = s.level() instanceof ChunkLevel cl ? DispenserEquip.dispenseArmor(cl, s.front(), stack) : null;
+                ItemStack r = armorFor(s, s.front(), stack, null);
                 setSuccess(r != null);
                 return r != null ? r : stack;
             }
@@ -305,7 +318,7 @@ public final class DispenseBehaviors {
                     setSuccess(true);
                     return stack.withCount(stack.count() - 1);
                 }
-                ItemStack r = s.level() instanceof ChunkLevel cl ? DispenserEquip.dispenseArmor(cl, p, stack) : null;
+                ItemStack r = armorFor(s, p, stack, null);
                 setSuccess(r != null);
                 return r != null ? r : stack;
             }
@@ -321,7 +334,7 @@ public final class DispenseBehaviors {
                     setSuccess(true);
                     return stack.withCount(stack.count() - 1);
                 }
-                ItemStack r = s.level() instanceof ChunkLevel cl ? DispenserEquip.dispenseArmor(cl, p, stack) : null;
+                ItemStack r = armorFor(s, p, stack, null);
                 setSuccess(r != null);
                 return r != null ? r : stack;
             }

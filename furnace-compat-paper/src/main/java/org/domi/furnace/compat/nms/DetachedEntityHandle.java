@@ -351,7 +351,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         for (String n : new String[] {"onGround", "inWater", "inRain", "inBubbleColumn", "inLava", "underWater", "inPowderSnow", "ticksLived", "fallDistance", "portalCooldown",
                 "ticksFrozen", "spawnOrigin", "spawnOriginWorld", "freezeLocked", "fireImmuneTicks", "visualFire", "persistent", "bbWidth", "bbHeight", "motionDirection", "sneaking", "ignoresPistonPush", "isInvisible"}) POLICY.put(ev + n, Policy.READ);
         for (String n : new String[] {"setTicksLived", "setFallDistance", "setPortalCooldown", "setTicksFrozen", "setFreezeLocked", "setVisualFire", "setInvisible", "setPersistent",
-                "setRotation", "setSneaking"}) POLICY.put(ev + n, Policy.WRITE);
+                "setRotation", "setSneaking", "playEntityEvent"}) POLICY.put(ev + n, Policy.WRITE);
         String lvk = "LivingValues#";
         for (String n : new String[] {"air", "maxAir", "noDamageTicks", "maxNoDamageTicks", "lastDamage", "killer", "gliding", "swimming", "sleeping", "climbing", "jumping",
                 "canPickupItems", "canBreatheUnderwater", "shieldBlockingDelay", "frictionState", "usingItem", "blocking",

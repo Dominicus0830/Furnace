@@ -1164,6 +1164,21 @@ M	net/minecraft/world/entity/HumanoidArm	getOpposite	()Lnet/minecraft/world/enti
 M	net/minecraft/world/entity/HumanoidArm	getSerializedName	()Ljava/lang/String;	1	-
 C	net/minecraft/world/entity/Interaction	33	net/minecraft/world/entity/Entity	net/minecraft/world/entity/Attackable,net/minecraft/world/entity/Targeting	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/Interaction	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/ItemBasedSteering	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ItemBasedSteering
+F	net/minecraft/world/entity/ItemBasedSteering	boostTime	I	1	-
+F	net/minecraft/world/entity/ItemBasedSteering	boosting	Z	1	-
+M	net/minecraft/world/entity/ItemBasedSteering	<init>	(Lnet/minecraft/network/syncher/SynchedEntityData;Lnet/minecraft/network/syncher/EntityDataAccessor;Lnet/minecraft/network/syncher/EntityDataAccessor;)V	1	(Lnet/minecraft/network/syncher/SynchedEntityData;Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;)V
+M	net/minecraft/world/entity/ItemBasedSteering	addAdditionalSaveData	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
+M	net/minecraft/world/entity/ItemBasedSteering	boost	(Lnet/minecraft/util/RandomSource;)Z	1	-
+M	net/minecraft/world/entity/ItemBasedSteering	boostFactor	()F	1	-
+M	net/minecraft/world/entity/ItemBasedSteering	boostTimeTotal	()I	1	-
+M	net/minecraft/world/entity/ItemBasedSteering	hasSaddle	()Z	1	-
+M	net/minecraft/world/entity/ItemBasedSteering	onSynced	()V	1	-
+M	net/minecraft/world/entity/ItemBasedSteering	readAdditionalSaveData	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
+M	net/minecraft/world/entity/ItemBasedSteering	setBoostTicks	(I)V	1	-
+M	net/minecraft/world/entity/ItemBasedSteering	setSaddle	(Z)V	1	-
+M	net/minecraft/world/entity/ItemBasedSteering	tickBoost	()V	1	-
 C	net/minecraft/world/entity/ItemSteerable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/Leashable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/LerpingModel	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -2083,6 +2098,7 @@ F	net/minecraft/world/entity/animal/AbstractSchoolingFish	schoolSize	I	1	-
 C	net/minecraft/world/entity/animal/Animal	1057	net/minecraft/world/entity/AgeableMob	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/Animal	breedItem	Lnet/minecraft/world/item/ItemStack;	1	-
 F	net/minecraft/world/entity/animal/Animal	loveCause	Ljava/util/UUID;	1	-
+M	net/minecraft/world/entity/animal/Animal	spawnChildFromBreeding	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;)V	1	-
 C	net/minecraft/world/entity/animal/Bee	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/NeutralMob,net/minecraft/world/entity/animal/FlyingAnimal	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/Bee	hivePos	Lnet/minecraft/core/BlockPos;	1	-
 F	net/minecraft/world/entity/animal/Bee	numCropsGrownSincePollination	I	1	-
@@ -2150,6 +2166,7 @@ M	net/minecraft/world/entity/animal/Panda	<init>	(Lnet/minecraft/world/entity/En
 C	net/minecraft/world/entity/animal/Parrot	33	net/minecraft/world/entity/animal/ShoulderRidingEntity	net/minecraft/world/entity/VariantHolder,net/minecraft/world/entity/animal/FlyingAnimal	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/animal/Parrot	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Parrot;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/Pig	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/ItemSteerable,net/minecraft/world/entity/Saddleable	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/animal/Pig	steering	Lnet/minecraft/world/entity/ItemBasedSteering;	17	-
 M	net/minecraft/world/entity/animal/Pig	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Pig;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/PolarBear	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/NeutralMob	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/PolarBear	persistentAngerTarget	Ljava/util/UUID;	2	-
@@ -2489,6 +2506,7 @@ M	net/minecraft/world/entity/monster/Spider	<init>	(Lnet/minecraft/world/entity/
 C	net/minecraft/world/entity/monster/Stray	33	net/minecraft/world/entity/monster/AbstractSkeleton	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/monster/Stray	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Stray;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Strider	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/ItemSteerable,net/minecraft/world/entity/Saddleable	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/monster/Strider	steering	Lnet/minecraft/world/entity/ItemBasedSteering;	17	-
 M	net/minecraft/world/entity/monster/Strider	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Strider;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Vex	33	net/minecraft/world/entity/monster/Monster	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/Vex	DATA_FLAGS_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
@@ -2960,6 +2978,10 @@ C	net/minecraft/world/item/HoeItem	33	net/minecraft/world/item/DiggerItem	-	-	-	
 C	net/minecraft/world/item/HoneyBottleItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/HoneycombItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/SignApplicator	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/InkSacItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/SignApplicator	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/Instrument	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/world/item/Instrument	soundEvent	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/sounds/SoundEvent;>;
+R	net/minecraft/world/item/Instrument	useDuration	I	-
+R	net/minecraft/world/item/Instrument	range	F	-
 C	net/minecraft/world/item/InstrumentItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/Item	33	java/lang/Object	net/minecraft/world/flag/FeatureElement,net/minecraft/world/level/ItemLike	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/Item	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/item/Item;>;
@@ -2969,6 +2991,11 @@ C	net/minecraft/world/item/ItemNameBlockItem	33	net/minecraft/world/item/BlockIt
 C	net/minecraft/world/item/ItemStackLinkedSet	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/item/ItemStackLinkedSet
 F	net/minecraft/world/item/ItemStackLinkedSet	TYPE_AND_TAG	Lit/unimi/dsi/fastutil/Hash$Strategy;	25	Lit/unimi/dsi/fastutil/Hash$Strategy<-Lnet/minecraft/world/item/ItemStack;>;
+C	net/minecraft/world/item/JukeboxSong	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/world/item/JukeboxSong	soundEvent	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/sounds/SoundEvent;>;
+R	net/minecraft/world/item/JukeboxSong	description	Lnet/minecraft/network/chat/Component;	-
+R	net/minecraft/world/item/JukeboxSong	lengthInSeconds	F	-
+R	net/minecraft/world/item/JukeboxSong	comparatorOutput	I	-
 C	net/minecraft/world/item/KnowledgeBookItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/LeadItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/LingeringPotionItem	33	net/minecraft/world/item/ThrowablePotionItem	-	-	-	paper-server-1.21.1

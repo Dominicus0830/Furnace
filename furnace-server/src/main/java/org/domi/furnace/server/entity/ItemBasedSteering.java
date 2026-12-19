@@ -52,6 +52,25 @@ public final class ItemBasedSteering {
         data.set(boostTimeId, ticks);
     }
 
+    /** 바닐라 공개 필드 {@code boosting} 쓰기(NMS 호환 보기). */
+    public void setBoosting(boolean v) { boosting = v; }
+
+    /** 바닐라 공개 필드 {@code boostTime} 읽기(NMS 호환 보기). */
+    public int boostTime() { return boostTime; }
+
+    /** 바닐라 {@code onSynced}: 가속 중으로 놓고 경과를 0 으로. */
+    public void onSynced() {
+        boosting = true;
+        boostTime = 0;
+    }
+
+    /** NMS 보기의 boost: 난수는 부르는 쪽이 이미 뽑았다 — 가속 중이면 거짓, 아니면 시작하고 총 시간을 정한다. */
+    public boolean boostWithTotal(int total) {
+        if (boosting) return false;
+        setBoostTicks(total);
+        return true;
+    }
+
     /** Paper setCurrentBoostTicks 의 마지막 쓰기(검사는 부르는 쪽). */
     public void setBoostTime(int v) { boostTime = v; }
 

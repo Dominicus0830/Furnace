@@ -195,6 +195,12 @@ public final class NmsEntityFields {
     /** {@code bodyArmorItem} 쓰기: 서버 몹의 body 칸을 소리 없이 바꾼다. */
     public static void bodyArmorItem(net.minecraft.world.entity.Mob self, net.minecraft.world.item.ItemStack value) { self.furnaceBodyArmorWrite(value); }
 
+    /** Paper {@code Pig.steering}(public final): 막대 가속 상태 — 서버 돼지의 ItemBasedSteering 에 묶인 보기(돼지마다 같은 객체). */
+    public static net.minecraft.world.entity.ItemBasedSteering steering(net.minecraft.world.entity.animal.Pig self) { return self.furnaceSteeringField(); }
+
+    /** Paper {@code Strider.steering}(public final): 막대 가속 상태 — 서버 스트라이더의 ItemBasedSteering 에 묶인 보기. */
+    public static net.minecraft.world.entity.ItemBasedSteering steering(net.minecraft.world.entity.monster.Strider self) { return self.furnaceSteeringField(); }
+
     /** Paper {@code AbstractVillager.inventory}: 주민의 가방(8칸) — 서버 몹의 칸에 묶인 보기(몹마다 같은 객체). */
     public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.npc.AbstractVillager self) { return self.furnaceInventoryField(() -> 8); }
 

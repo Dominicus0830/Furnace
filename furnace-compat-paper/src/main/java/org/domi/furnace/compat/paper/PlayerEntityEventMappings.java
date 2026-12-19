@@ -86,6 +86,10 @@ final class PlayerEntityEventMappings {
                     var now = CompatItems.toFurnace(b.getItemStack());
                     if (!now.equals(f.item())) f.setItem(now);
                 });
+        // Bukkit FoodLevelChangeEvent(플레이어): 먹기·굶주림으로 허기가 바뀌기 직전. 새 수치를 바꿀 수 있고 취소하면 그대로다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerFoodLevelChangeEvent.class, org.bukkit.event.entity.FoodLevelChangeEvent.class,
+                f -> new org.bukkit.event.entity.FoodLevelChangeEvent(p(f.player()), f.foodLevel(), f.item() == null ? null : CompatItems.copyOf(f.item())),
+                (f, b) -> { if (b.getFoodLevel() != f.foodLevel()) f.setFoodLevel(b.getFoodLevel()); });
         // Bukkit PlayerBedLeaveEvent: 침대에서 일어남(취소 없음). 스폰 지점 설정 플래그는 1.15 부터 쓰이지 않는다(CraftBukkit 도 true 로 부른다)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerBedLeaveEvent.class, org.bukkit.event.player.PlayerBedLeaveEvent.class,
                 f -> new org.bukkit.event.player.PlayerBedLeaveEvent(p(f.player()), Compat.block(f.world(), f.bed()), true), (f, b) -> {});

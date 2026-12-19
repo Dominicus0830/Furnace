@@ -592,7 +592,15 @@ public final class PlayerVitals {
     public synchronized void currentMoveY(double y) { moveY = y; }
 
     /** 이번 이동의 착지 블록이 위를 향한 점적석 끝(석순 tip)인가 — 이름만으로는 모르므로 Region 이 상태를 보고 알려 준다. */
-    public synchronized void landingStalagmite(boolean v) { landingStalagmite = v; }
+    public synchronized void landingStalagmite(boolean v) { landingStalagmite(v ? new org.domi.furnace.server.block.Pos(0, 0, 0) : null); }
+
+    /** 같은 알림에 석순 칸까지(Paper stalagmite().directBlock — 플러그인 EntityDamageByBlockEvent 의 블록). 아니면 null. */
+    public synchronized void landingStalagmite(org.domi.furnace.server.block.Pos pos) {
+        landingStalagmite = pos != null;
+        landingStalagmitePos = pos;
+    }
+
+    private org.domi.furnace.server.block.Pos landingStalagmitePos;
 
     /** 지난 onMove 에서 블록 fallOn 이 불렸나(땅에 닿았고 낙하 거리가 0 보다 컸다) — Region 이 블록 쪽 fallOn(거북 알)을 부른다. */
     public synchronized boolean landedOnLastMove() { return landed; }
@@ -742,6 +750,13 @@ public final class PlayerVitals {
     /** 1.21 FoodProperties: saturation 은 이미 최종 포화량. */
     public synchronized void eatFood(int nutrition, float saturation) { food.add(nutrition, saturation); }
 
+    /** Paper FoodData.eat: FoodLevelChangeEvent(허기 + 영양)를 먼저 부르고, 취소가 아니면 이벤트의 수치와 지금 수치의 차이만큼 더한다. */
+    public synchronized void eatFood(int nutrition, float saturation, ItemStack stack) {
+        int old = food.foodLevel();
+        int lvl = env.gameEvents().foodLevelChange(player, nutrition + old, stack);
+        if (lvl != Integer.MIN_VALUE) food.add(lvl - old, saturation);
+    }
+
     public synchronized void eat(int nutrition, float saturationModifier) { food.eat(nutrition, saturationModifier); }
 
     /** 바닐라 Player.causeFoodExhaustion: 무적 능력이면 무시. */
@@ -831,15 +846,18 @@ public final class PlayerVitals {
      * 방향: 직접 엔티티가 투사체면 -hurtKnockbackDirection, 아니면 (직접 엔티티 또는 원인) 위치 − 자기 위치, 둘 다 없으면 (0, 0).
      */
     public boolean hurtWithBaseKnockback(DamageType type, float amount, Targetable attacker, Shields.Source shield, Entity direct) {
-        boolean r = hurt(type, amount, attacker, shield);
+        // 직접 엔티티(투사체)는 플러그인 피해 이벤트의 직접 엔티티(Paper damager)로도 넘긴다
+        boolean r = direct != null ? hurtVia(type, amount, attacker, shield, direct) : hurt(type, amount, attacker, shield);
         if (lastHurtFresh && !type.noKnockback()) {
             if (direct instanceof Projectile pr) {
                 double[] d = pr.hurtKnockbackDirection(player);
                 player.knockback(0.4, -d[0], -d[1]);
                 indicateDamage(-d[0], -d[1]);
             } else {
-                Targetable src = direct instanceof Targetable dt ? dt : attacker;
-                double dx = src == null ? 0.0 : src.x() - player.x(), dz = src == null ? 0.0 : src.z() - player.z();
+                // getSourcePosition: 직접 엔티티 위치, 없으면 원인 위치(직접 때린 몹)
+                double sx = direct != null ? direct.x() : attacker != null ? attacker.x() : Double.NaN;
+                double sz = direct != null ? direct.z() : attacker != null ? attacker.z() : Double.NaN;
+                double dx = Double.isNaN(sx) ? 0.0 : sx - player.x(), dz = Double.isNaN(sz) ? 0.0 : sz - player.z();
                 player.knockback(0.4, dx, dz);
                 indicateDamage(dx, dz);
             }
@@ -919,6 +937,8 @@ public final class PlayerVitals {
             var calc = events.playerDamageCalc(player, type.key(), causing, direct, before, absorption, preview.rules(m));
             org.domi.furnace.server.entity.damage.ServerDamagePreview.applyCalc(calc, m, before);
         }
+        // Paper actuallyHurt 머리: 원인이 플레이어면 PlayerAttackEntityCooldownResetEvent → 그 플레이어의 공격 쿨다운 초기화(처리기는 잠금 밖에서)
+        if (causing instanceof Player ap && !isInvulnerableTo(type)) ap.resetAttackCooldownByDamage(events, player);
         boolean died;
         boolean newHurt;
         float amountAfter;
@@ -1410,6 +1430,7 @@ public final class PlayerVitals {
                        boolean inWaterNow, boolean eyeInWater, String climbable, String landingBlock, boolean waterOnPath) {
         float fallDamage = 0;
         DamageType fallType;
+        org.domi.furnace.server.block.Pos stalagmite;
         synchronized (this) {
             landedFallDistance = 0.0f;
             fallDamageType = DamageType.FALL;
@@ -1421,10 +1442,15 @@ public final class PlayerVitals {
             if (waterOnPath && fallDistance != 0.0f && dx * dx + dy * dy + dz * dz >= 1.0) fallDistance = 0.0f;
             if (landingBlock != null) fallDamage = checkFallDamage(dy, onGround, inWaterNow, landingBlock, sneaking);
             fallType = fallDamageType;
+            stalagmite = landingStalagmitePos;
         }
         // 바닐라 fallOn → causeFallDamage → hurt 는 낙하 거리를 초기화하기 전에 일어난다(전투 기록이 낙하 거리를 본다).
         flushStats();   // jump·fall_one_cm 은 피해(damage_taken)보다 먼저
-        if (fallDamage > 0) hurt(fallType, fallDamage);
+        if (fallDamage > 0) {
+            final float fd = fallDamage;
+            if (fallType != DamageType.FALL && stalagmite != null) org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.sharedBlock(stalagmite), () -> hurt(fallType, fd));
+            else hurt(fallType, fallDamage);
+        }
         synchronized (this) {
             if (landingBlock != null && onGround) {
                 fallDistance = 0.0f;
@@ -1916,6 +1942,7 @@ public final class PlayerVitals {
         public void heal(float amount, boolean fastRegen) { PlayerVitals.this.heal(amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED, fastRegen); }
         // 틱 잠금 밖에서 피해를 줘야 사망 처리(패킷·메시지)가 잠금을 오래 쥐지 않는다 — 그래도 순서는 같은 틱 안이다.
         public void starve() { pendingStarve = true; }
+        public int foodLevelChange(int newLevel) { return env.gameEvents().foodLevelChange(player, newLevel, null); }
     };
     private boolean pendingStarve;
 

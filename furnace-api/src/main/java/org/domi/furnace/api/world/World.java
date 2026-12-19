@@ -583,6 +583,12 @@ public interface World {
      */
     default NbtCompound spawnerSnapshotNow(BlockPos pos, NbtCompound snapshot, NbtCompound nextEntity) { throw new UnsupportedOperationException("spawnerSnapshotNow"); }
 
+    /** 상자·통·엔더 상자·셜커 상자의 플러그인 열림 표시(Paper Lidded#isOpen). 그런 블록 엔티티가 아니면 비어 있다. 소유 region 스레드에서. */
+    default Optional<Boolean> lidOpenNow(BlockPos pos) { throw new UnsupportedOperationException("lidOpenNow"); }
+
+    /** Paper Lidded#open/close: 소리·열림 상태를 내고 표시를 바꾼다. 그런 블록 엔티티가 없으면 false. 소유 region 스레드에서. */
+    default boolean setLidOpenNow(BlockPos pos, boolean open) { throw new UnsupportedOperationException("setLidOpenNow"); }
+
     /**
      * 소유 스레드에서 블록 엔티티 NBT 를 통째로 싣는다(/data 쓰기와 같은 길로 loadWithComponents, setChanged, 클라이언트 갱신 순서이며, 위치 키는 그 칸으로 맞춘다).
      * 블록 엔티티가 없거나 로드되지 않았으면 false. 그 칸을 가진 region 스레드에서만(아니면 ThreadOwnershipException).

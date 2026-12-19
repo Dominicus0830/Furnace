@@ -146,9 +146,11 @@ public class ConduitBlockEntity extends BlockEntity {
             // 차이: 다른 region 으로 넘어간 대상은 이 스레드가 건드리지 않고 놓는다(바닐라는 같은 레벨이라 계속 쫓는다 — 8칸 안이라 경계 근처에서만).
             destroyTarget = null;
         }
-        if (destroyTarget != null) {
-            level.playSound(null, destroyTarget.x(), destroyTarget.y(), destroyTarget.z(), "minecraft:block.conduit.attack.target", "blocks", 1.0F, 1.0F);
-            destroyTarget.hurt(MAGIC, 4.0F);
+        // Paper: magic().directBlock(level, pos) 로 때리고, 피해가 들어갔을 때만 그 뒤에 소리(바닐라는 소리 먼저, 늘)
+        LivingEntity t = destroyTarget;
+        if (t != null && org.domi.furnace.server.entity.damage.DamageContext.run(
+                org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos), () -> t.hurt(MAGIC, 4.0F))) {
+            level.playSound(null, t.x(), t.y(), t.z(), "minecraft:block.conduit.attack.target", "blocks", 1.0F, 1.0F);
         }
         if (before != destroyTarget) level.sendBlockUpdated(pos);
     }

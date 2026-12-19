@@ -176,8 +176,7 @@ public class Zombie extends Monster {
         if (hit) {
             float f = level.getCurrentDifficultyAt(blockPosition()).effectiveDifficulty();
             if (getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && isOnFire() && random.nextFloat() < f * 0.3F) {
-                if (t instanceof Entity e) e.igniteForSeconds(2 * (int) f);
-                else if (t instanceof Player pl) pl.igniteForSecondsLater(2 * (int) f);
+                Combust.byEntity(level, t, this, 2 * (int) f);   // Paper EntityCombustByEntityEvent(좀비, 대상)
             }
         }
         return hit;

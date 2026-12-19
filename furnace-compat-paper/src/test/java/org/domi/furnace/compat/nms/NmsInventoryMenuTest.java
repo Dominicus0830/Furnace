@@ -368,4 +368,16 @@ class NmsInventoryMenuTest {
             prev = next;
         }
     }
+
+    @Test
+    void itemStackSetItemKeepsCountAndPopTimeIsCopied() {
+        ItemStack stack = new ItemStack(Items.STONE, 5);
+        stack.setPopTime(7);
+        stack.setItem(Items.DIRT);
+        assertSame(Items.DIRT, stack.getItem(), "종류만 바뀐다");
+        assertEquals(5, stack.getCount(), "개수는 그대로");
+        assertEquals(7, stack.getPopTime());
+        assertEquals(7, stack.copy().getPopTime(), "바닐라 copy 가 popTime 을 옮긴다");
+        assertThrows(IllegalStateException.class, () -> ItemStack.EMPTY.setItem(Items.DIRT));
+    }
 }

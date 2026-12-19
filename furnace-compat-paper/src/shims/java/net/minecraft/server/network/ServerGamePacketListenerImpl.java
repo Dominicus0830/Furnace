@@ -37,4 +37,14 @@ class ServerGamePacketListenerImpl {
         java.util.Objects.requireNonNull(packet, "packet");
         player.furnaceCloseMenu(reason, false, true, true);
     }
+
+    /**
+     * 바닐라(Paper internalTeleport 로 넘김): 이벤트 없이 위치·각도를 정하고 클라이언트에 보정 위치를 보낸다(월드는 바꾸지 않는다 — 좌표만).
+     * NaN 이면 바닐라처럼 오류. 죽었거나 연결 없는 플레이어는 서버가 무시한다.
+     */
+    public void teleport(org.bukkit.Location dest) {
+        java.util.Objects.requireNonNull(dest, "dest");
+        if (Float.isNaN(dest.getYaw()) || Float.isNaN(dest.getPitch())) throw new IllegalArgumentException("Yaw/pitch is NaN");
+        org.domi.furnace.compat.nms.NmsChunks.bridge().playerCorrectNow(player.getBukkitEntity().furnaceHandle(), dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch());
+    }
 }

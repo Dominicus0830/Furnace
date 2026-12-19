@@ -17,6 +17,24 @@ public final class EntityDamageEvent extends EntityEvent implements Cancellable,
     private DamagePreview preview;
     /** 생물 피해의 단계 값 8칸(DamagePreview 칸 순서), 아니면 null. BASE 칸이 damage 다. 서버가 준 배열을 그대로 고친다. */
     private double[] modifiers;
+    private String damagerWorld;
+    private org.domi.furnace.api.world.Location damageLocation;
+    private org.domi.furnace.api.world.BlockPos damagerBlock;
+    private org.domi.furnace.api.world.BlockPos damagerStatePos;
+    private org.domi.furnace.api.world.BlockData damagerState;
+    private Entity customDamager;
+    private int flags;
+
+    /** {@link #withSource} 의 표시: 휩쓸기 공격. */
+    public static final int SWEEP = 1;
+    /** 치명타(근접·화살). */
+    public static final int CRITICAL = 2;
+    /** 독 효과 피해. */
+    public static final int POISON = 4;
+    /** 눈 골렘이 녹는 피해. */
+    public static final int MELTING = 8;
+    /** 피해 종류가 #is_explosion 태그에 든다. */
+    public static final int EXPLOSION = 16;
 
     @Override
     public boolean isCancelled() { return cancelled; }
@@ -130,4 +148,54 @@ public final class EntityDamageEvent extends EntityEvent implements Cancellable,
         if (modifiers != null) DamagePreview.rebase(preview, modifiers, damage);
         else this.damage = damage;
     }
+
+    /**
+     * 서버 전용: 피해를 준 블록과 이벤트용 때린 엔티티·표시(Paper DamageSource 의 directBlock·directBlockState·customEventDamager·sweep·critical·poison·melting).
+     * block 은 그 블록이 있는 칸(없으면 null), statePos·state 는 이미 사라진 블록의 상태(침대·정박기 폭발, 없으면 null).
+     */
+    public EntityDamageEvent withSource(String world, org.domi.furnace.api.world.BlockPos block, org.domi.furnace.api.world.BlockPos statePos,
+                                        org.domi.furnace.api.world.BlockData state, Entity customDamager, int flags) {
+        this.damagerWorld = world;
+        this.damagerBlock = block;
+        this.damagerStatePos = statePos;
+        this.damagerState = state;
+        this.customDamager = customDamager;
+        this.flags = flags;
+        return this;
+    }
+
+    /** 서버 전용: 피해의 명시 위치(바닐라 DamageSource 의 damageSourcePosition — 침대·리스폰 정박기 폭발 중심, /damage … at). */
+    public EntityDamageEvent withLocation(org.domi.furnace.api.world.Location location) {
+        this.damageLocation = location;
+        return this;
+    }
+
+    /** 피해의 명시 위치(Paper DamageSource.getDamageLocation — 직접 엔티티 위치로 대신하지 않는다). 없으면 null. */
+    public org.domi.furnace.api.world.Location damageLocation() { return damageLocation; }
+
+    /** 피해를 준 블록의 월드(블록·블록 상태가 있을 때). */
+    public String damagerWorld() { return damagerWorld; }
+
+    /** 피해를 준 블록 칸(선인장, 달콤한 열매 덤불, 마그마, 모닥불, 석순, 전달체, 용암). 없으면 null. */
+    public org.domi.furnace.api.world.BlockPos damagerBlock() { return damagerBlock; }
+
+    /** 터져 사라진 블록의 칸(침대·리스폰 정박기 폭발). 없으면 null. */
+    public org.domi.furnace.api.world.BlockPos damagerStatePos() { return damagerStatePos; }
+
+    /** 터져 사라진 블록의 상태(침대·리스폰 정박기 폭발). 없으면 null. */
+    public org.domi.furnace.api.world.BlockData damagerState() { return damagerState; }
+
+    /** 피해를 준 쪽으로 알릴 엔티티가 직접 엔티티와 다를 때(번개, 주인 없는 위더 해골·소환사 송곳니, 엔더 진주 낙하). 없으면 null. */
+    public Entity customDamager() { return customDamager; }
+
+    public boolean isSweep() { return (flags & SWEEP) != 0; }
+
+    public boolean isCritical() { return (flags & CRITICAL) != 0; }
+
+    public boolean isPoison() { return (flags & POISON) != 0; }
+
+    public boolean isMelting() { return (flags & MELTING) != 0; }
+
+    /** 피해 종류가 폭발(#is_explosion: 폭발, 플레이어 폭발, 폭죽, 리스폰 지점 폭발)이다. */
+    public boolean isExplosion() { return (flags & EXPLOSION) != 0; }
 }

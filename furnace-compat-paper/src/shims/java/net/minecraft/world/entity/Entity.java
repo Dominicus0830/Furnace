@@ -162,6 +162,17 @@ class Entity {
         return d != null ? d.removed : discarded || !f().isValid();
     }
 
+    /**
+     * 접속한 플레이어를 지운다. 서버 플레이어는 월드 엔티티 목록이 아니라 접속 처리기가 쥐고 있어 월드에서만 떼어 낼 수 없다 — 이유가 "내보냄"
+     * (DISCARDED·KILLED)이면 연결을 끊는다(Paper 에선 월드에서 빠진 채 연결만 남는 어중간한 상태가 돼 곧 끊긴다). 청크 내림·차원 이동 이유는 서버가
+     * 스스로 처리하므로 아무 일도 하지 않는다. 이미 접속이 끊겼으면 아무 일 없다.
+     */
+    private static void furnaceRemovePlayer(org.domi.furnace.api.entity.Player p, RemovalReason reason) {
+        if (reason == RemovalReason.UNLOADED_TO_CHUNK || reason == RemovalReason.UNLOADED_WITH_PLAYER || reason == RemovalReason.CHANGED_DIMENSION) return;
+        if (!p.isOnline()) return;
+        p.kick(org.domi.furnace.api.text.Text.translatable("disconnect.disconnected"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.PLUGIN);
+    }
+
     /** 이 shim 의 {@link #discard} 가 엔티티를 지웠다(스냅샷은 그 뒤에도 살아 있는 값이다). */
     private volatile boolean discarded;
 
@@ -212,8 +223,9 @@ class Entity {
             return;
         }
         var h = f();
-        if (h instanceof org.domi.furnace.api.entity.Player) {
-            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Entity#discard", "discarding a player entity is not supported - kick the player instead");
+        if (h instanceof org.domi.furnace.api.entity.Player p) {
+            furnaceRemovePlayer(p, RemovalReason.DISCARDED);
+            return;
         }
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, "Entity#discard", () -> {
@@ -254,8 +266,9 @@ class Entity {
             return;
         }
         var h = f();
-        if (h instanceof org.domi.furnace.api.entity.Player) {
-            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Entity#remove", "removing a player entity is not supported - kick the player instead");
+        if (h instanceof org.domi.furnace.api.entity.Player p) {
+            furnaceRemovePlayer(p, reason);
+            return;
         }
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, "Entity#remove", () -> {
@@ -293,8 +306,9 @@ class Entity {
             return;
         }
         var h = f();
-        if (h instanceof org.domi.furnace.api.entity.Player) {
-            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Entity#remove", "removing a player entity is not supported - kick the player instead");
+        if (h instanceof org.domi.furnace.api.entity.Player p) {
+            furnaceRemovePlayer(p, reason);
+            return;
         }
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, "Entity#remove", () -> {
@@ -529,15 +543,43 @@ class Entity {
         var h = f();
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         boolean player = h instanceof org.domi.furnace.api.entity.Player;
-        if (player && !(op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveWithoutId)) {
+        if (player && !(op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveWithoutId
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StartRiding
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.EjectPassengers)) {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }
         try {
-            return player ? b.entityEditNow(h, op) : org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, what, () -> b.entityEditNow(h, op));
+            if (player) return furnacePlayerEdit(what, h, op);
+            return org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, what, () -> b.entityEditNow(h, op));
         } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException wrongThread) {
             throw wrongThread;
         } catch (IllegalArgumentException | IllegalStateException refused) {
             throw new UnsupportedNmsCall(what, String.valueOf(refused.getMessage()));
+        }
+    }
+
+    /**
+     * 접속한 플레이어에 대한 조작: 플레이어를 가진 region 스레드면 곧바로, 아니면 비 틱 스레드가 그 region 에 맡기고 기다린다(틱 스레드가 다른 region 을
+     * 기다리면 교착이라 그때는 주인 검사 예외 그대로).
+     */
+    private static Object furnacePlayerEdit(String what, org.domi.furnace.api.entity.Entity h, org.domi.furnace.api.internal.ChunkInternals.EntityEdit op) {
+        var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
+        if (op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveWithoutId) return b.entityEditNow(h, op);
+        try {
+            return b.entityEditNow(h, op);
+        } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException notOwner) {
+            if (org.domi.furnace.compat.thread.PrimaryThread.isPrimary() || org.domi.furnace.api.Furnace.server().scheduler().isTickThread()) throw notOwner;
+            try {
+                return org.domi.furnace.api.internal.Internals.get().withEntity(h, Object.class, ignored -> b.entityEditNow(h, op))
+                        .get(org.domi.furnace.compat.nms.NmsOwner.WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                throw new UnsupportedNmsCall(what, "interrupted while waiting for the owning region of the player");
+            } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException ex) {
+                throw new UnsupportedNmsCall(what, "the owning region of the player did not finish: " + ex);
+            }
         }
     }
 
@@ -578,6 +620,16 @@ class Entity {
     /** 호환 모듈 전용: 드래곤 단계 조작 중 대상·벡터를 싣는 것(setTarget·setTargetVec). 규칙은 {@link #furnaceDragonPhaseEdit} 와 같다. */
     public Object furnaceDragonPhaseEdit(String what, String op, int id, java.util.UUID target, double[] vec) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnDragonPhase(op, id, target, vec));
+    }
+
+    /** 호환 모듈 전용(손 {@code Animal#spawnChildFromBreeding}): 서버 동물의 번식 하나(op 는 EntityEdit.OnBreed). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceBreedEdit(String what, String op, java.util.UUID partner) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBreed(op, partner));
+    }
+
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedSteering}): 서버 돼지·스트라이더 막대 가속 상태의 조작 하나(op 는 EntityEdit.OnSteering). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceSteeringEdit(String what, String op, int value) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSteering(op, value));
     }
 
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedAnger}): 서버 워든 분노 관리의 조작 하나(op 는 EntityEdit.OnAnger). 규칙은 {@link #furnaceNavEdit} 와 같다. */
@@ -1153,8 +1205,9 @@ class Entity {
             absMoveTo(x, y, z, yRot, xRot);
             return;
         }
-        if (f() instanceof org.domi.furnace.api.entity.Player) {
-            throw new UnsupportedNmsCall("Entity#moveTo", "moving a player this way would not tell the client - use the Bukkit teleport");
+        if (f() instanceof org.domi.furnace.api.entity.Player) {   // 바닐라: 좌표·각도만 바꾸고 클라이언트에는 알리지 않는다(Paper CraftPlayer 도 그대로 부른다)
+            furnaceEdit("Entity#moveTo", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel(x, y, z, yRot, xRot));
+            return;
         }
         getBukkitEntity().teleport(new org.bukkit.Location(getBukkitEntity().getWorld(), x, y, z, yRot, xRot));
     }

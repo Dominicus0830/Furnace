@@ -584,6 +584,8 @@ public abstract non-sealed class Entity implements Rider {
         if (isInLava()) {
             lavaHurt();
             fallDistance *= 0.5F;
+        } else {
+            lastLavaContact = null;   // Paper
         }
         checkBelowWorld();
         setSharedFlagOnFire(remainingFireTicks > 0);
@@ -1043,14 +1045,36 @@ public abstract non-sealed class Entity implements Rider {
 
     protected void onBelowWorld() { discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.OUT_OF_WORLD); }
 
+    /** Paper Entity.lastLavaContact: 마지막 유체 훑기에서 닿은 용암 칸(훑는 순서로 마지막), 용암 밖이면 null. 용암 피해의 블록이다. */
+    private Pos lastLavaContact;
+
     public void lavaHurt() {
         if (!fireImmune()) {
-            igniteForSeconds(15.0F);
-            if (hurt(Damage.LAVA, 4.0F)) playSound("minecraft:entity.generic.burn", 0.4F, 2.0F + random.nextFloat() * 0.4F);
+            // Paper: 생물이 아직 불붙지 않았으면 EntityCombustByBlockEvent(용암 칸, 15초), 아니면 이벤트 없이 15초
+            if (this instanceof LivingEntity && remainingFireTicks <= 0) {
+                float d = Combust.event(level, this, 15.0F, null, lastLavaContact, true);
+                if (!Float.isNaN(d)) igniteForSeconds(d, false);
+            } else {
+                igniteForSeconds(15.0F, false);
+            }
+            // Paper: lava().directBlock(level, lastLavaContact) — 칸을 모르면(용암 가마솥) 블록 없는 EntityDamageByBlockEvent
+            boolean hurt = lastLavaContact == null ? hurt(Damage.LAVA, 4.0F)
+                    : org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(lastLavaContact), () -> hurt(Damage.LAVA, 4.0F));
+            if (hurt) playSound("minecraft:entity.generic.burn", 0.4F, 2.0F + random.nextFloat() * 0.4F);
         }
     }
 
-    public final void igniteForSeconds(float seconds) { igniteForTicks(floor(seconds * 20.0F)); }
+    /** Paper igniteForSeconds(초): EntityCombustEvent(블록·엔티티 없는 것)를 부르고, 취소가 아니면 그 시간만큼 붙인다. */
+    public final void igniteForSeconds(float seconds) { igniteForSeconds(seconds, true); }
+
+    /** Paper igniteForSeconds(초, callEvent): callEvent 가 거짓이면 이미 이벤트를 부른 자리다. */
+    public final void igniteForSeconds(float seconds, boolean callEvent) {
+        if (callEvent) {
+            seconds = Combust.event(level, this, seconds, null, null, false);
+            if (Float.isNaN(seconds)) return;
+        }
+        igniteForTicks(floor(seconds * 20.0F));
+    }
 
     public void igniteForTicks(int ticks) { if (remainingFireTicks < ticks) setRemainingFireTicks(ticks); }
 
@@ -1190,6 +1214,19 @@ public abstract non-sealed class Entity implements Rider {
     /** 때린 쪽이 있는 피해(플레이어가 액자·그림을 칠 때). 기본은 hurt. */
     public boolean hurtBy(Damage source, float amount, Targetable attacker) { return hurt(source, amount); }
 
+    /**
+     * Paper CraftEventFactory.handleNonLivingEntityDamageEvent: 생물이 아닌 엔티티 피해 이벤트(BASE 하나)를 부르고, 취소됐거나
+     * (cancelOnZero 이고 처리기 뒤 피해가 0)이면 true. startCancelled 면 처음부터 취소된 채로 부른다(Paper 보이지 않는 갑옷 거치대).
+     * 직접 엔티티는 부른 쪽이 DamageContext 로 건 것, 없으면 원인 엔티티.
+     */
+    protected final boolean nonLivingDamageCancelled(Damage source, float amount, Targetable attacker, boolean cancelOnZero, boolean startCancelled) {
+        if (level == null) return startCancelled;
+        Rider causing = attacker instanceof Rider r ? r : null;
+        Rider direct = this instanceof LivingEntity le && le.directCause() != null ? le.directCause() : causing;
+        float d = level.gameEvents().nonLivingDamage(this, source.type(), amount, causing, direct, startCancelled);
+        return Float.isNaN(d) || cancelOnZero && d == 0.0F;
+    }
+
     /** 직접 원인 엔티티(투사체)가 있는 피해. 기본은 hurtBy(직접 원인을 보는 엔티티가 재정의). */
     public boolean hurtByVia(Damage source, float amount, Targetable attacker, Entity direct) { return hurtBy(source, amount, attacker); }
 
@@ -1210,8 +1247,13 @@ public abstract non-sealed class Entity implements Rider {
     /** Entity.thunderHit: 번개에 맞으면 불이 붙고(이미 붙었으면 시간 연장) 5 피해. */
     public void thunderHit(ChunkLevel level, LightningBolt bolt) {
         remainingFireTicks++;
-        if (remainingFireTicks == 0) igniteForSeconds(8.0F);
-        hurt(new Damage("lightning_bolt", false, false, false), 5.0F);
+        if (remainingFireTicks == 0) {
+            // Paper EntityCombustByEntityEvent(번개, 8초): 취소면 +1 을 되돌린다
+            float d = Combust.event(level, this, 8.0F, bolt, null, false);
+            if (Float.isNaN(d)) setRemainingFireTicks(remainingFireTicks - 1);
+            else igniteForSeconds(d, false);
+        }
+        org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(bolt), () -> hurt(new Damage("lightning_bolt", false, false, false), 5.0F));   // Paper customEventDamager(번개)
     }
 
     /** causeFallDamage: 기본 엔티티는 낙하 피해를 받지 않고, 승객에게 넘긴다(fall_damage_immune 종류는 넘기지 않는다). */
@@ -2093,21 +2135,26 @@ public abstract non-sealed class Entity implements Rider {
     public double fluidHeight(boolean water) { return water ? waterHeight : lavaHeight; }
 
     /** updateFluidHeightAndDoFluidPushing(tag, speed): 걸친 유체 칸의 높이를 재고 흐름 쪽으로 민다. */
-    private final double[] fluidScratch = new double[4];
+    private final double[] fluidScratch = new double[7];
 
     public boolean updateFluidHeightAndDoFluidPushing(boolean water, double speed) {
         if (touchingUnloadedChunk()) return false;
         double[] out = fluidScratch;
         boolean found = scanFluid(level, bb, water, isPushedByFluid(), isPlayer(), vx, vz, speed, out);
         if (out[0] != 0.0 || out[1] != 0.0 || out[2] != 0.0) setDeltaMovement(vx + out[0], vy + out[1], vz + out[2]);
-        if (water) waterHeight = out[3];
-        else lavaHeight = out[3];
+        if (water) {
+            waterHeight = out[3];
+        } else {
+            lavaHeight = out[3];
+            if (!Double.isNaN(out[4])) lastLavaContact = new Pos((int) out[4], (int) out[5], (int) out[6]);   // Paper: 찾았을 때만 바꾼다
+        }
         return found;
     }
 
     /**
      * Entity.updateFluidHeightAndDoFluidPushing 의 계산(touchingUnloadedChunk 검사는 부른 쪽): 몸통을 0.001 줄여 걸친 유체 칸의 가장 높은 표면(높이)과
      * 흐름 평균을 잰다. out = {속도에 더할 dx, dy, dz, 유체 높이}. 반환 = 유체에 닿았는가. 몹·플레이어(서버 물리 그림자)가 함께 쓴다.
+     * out 이 7칸 이상이면 out[4..6] 에 닿은 용암 칸 중 훑는 순서로 마지막 칸(Paper lastLavaContact, 물이거나 없으면 NaN)을 쓴다.
      */
     public static boolean scanFluid(ChunkLevel level, AABB bb, boolean water, boolean pushed, boolean player, double vx, double vz, double speed, double[] out) {
         AABB box = bb.deflate(0.001);
@@ -2116,6 +2163,8 @@ public abstract non-sealed class Entity implements Rider {
         boolean found = false;
         double fx = 0, fy = 0, fz = 0;
         int count = 0;
+        boolean lava = !water && out.length >= 7;
+        if (lava) out[4] = out[5] = out[6] = Double.NaN;
         for (int bx = x0; bx < x1; bx++) {
             for (int by = y0; by < y1; by++) {
                 for (int bz = z0; bz < z1; bz++) {
@@ -2125,6 +2174,11 @@ public abstract non-sealed class Entity implements Rider {
                     double top = (float) by + FluidTicker.height(fluid, level, p);
                     if (top >= box.minY()) {
                         found = true;
+                        if (lava) {
+                            out[4] = bx;
+                            out[5] = by;
+                            out[6] = bz;
+                        }
                         height = Math.max(top - box.minY(), height);
                         if (pushed) {
                             double[] flow = FluidTicker.flow(level, p, fluid);

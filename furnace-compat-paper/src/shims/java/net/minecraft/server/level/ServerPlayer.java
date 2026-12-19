@@ -224,6 +224,25 @@ class ServerPlayer {
         return org.domi.furnace.compat.nms.NmsChunks.bridge().nextContainerCounterNow(getBukkitEntity().furnaceHandle());
     }
 
+    /**
+     * 바닐라 {@code disconnect}(접속 끊김 정리): 탄 것을 모두 내리고 → 플레이어를 탄 것이면 내리고 → 자고 있으면 깨운다({@code stopSleepInBed(true, false)}).
+     * 서버 접속 자체는 끊지 않는다(바닐라도 정리만 한다).
+     */
+    public void disconnect() {
+        ejectPassengers();
+        if (isPassenger() && getVehicle() instanceof ServerPlayer) stopRiding();
+        stopSleepInBed(true, false);
+    }
+
+    /**
+     * Paper {@code stopSleepInBed(wakeImmediately, updateLevelList)}: 자고 있지 않으면 아무것도 안 한다. 자고 있으면 침대 떠나기 이벤트·퍼덕임(깨우기 동작)·
+     * 깨우기는 서버가 한 번에 하고(updateLevelList 면 그 차원의 자는 사람 수를 다시 센다), 월드에 없는 플레이어는 잘 수 없어 할 일이 없다.
+     */
+    public void stopSleepInBed(boolean wakeImmediately, boolean updateLevelList) {
+        if (furnaceDetached || !getBukkitEntity().isSleeping()) return;
+        getBukkitEntity().wakeup(updateLevelList);
+    }
+
     /** 호환 모듈 전용 — 바닐라 생성자로 만든, 월드에 없는 플레이어인가. */
     public boolean furnaceDetached() { return furnaceDetached; }
 
