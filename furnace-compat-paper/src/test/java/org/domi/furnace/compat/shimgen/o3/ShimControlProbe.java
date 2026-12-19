@@ -439,6 +439,13 @@ public final class ShimControlProbe {
                 check(out, "viewScale set", 2.5D, (double) getVs.invoke());
                 setVs.invoke(1.0D);
                 } catch (Throwable t) { throw new AssertionError(t); }
+                // EnderDragonPhase: 단계 표(바닐라 clinit 의 create() 11번)
+                try {
+                    var pc = Class.forName("net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase");
+                    check(out, "dragon phase count", 11, (int) pc.getMethod("getCount").invoke(null));
+                    check(out, "dragon phase toString", "Hover (#10)", pc.getMethod("getById", int.class).invoke(null, 10).toString());
+                    check(out, "dragon phase out of range falls back", "HoldingPattern (#0)", pc.getMethod("getById", int.class).invoke(null, 99).toString());
+                } catch (Throwable t) { throw new AssertionError(t); }
                 // Mob.bodyArmorItem: 서버 몹의 body 칸
                 check(out, "bodyArmorItem starts empty", true, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
                 FieldRedirects.set$Mob$bodyArmorItem(chicken, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:leather_horse_armor", 1, java.util.Map.of(), java.util.Set.of()), 1));

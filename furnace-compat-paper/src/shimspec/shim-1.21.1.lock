@@ -2248,6 +2248,35 @@ F	net/minecraft/world/entity/boss/enderdragon/EnderDragon	inWall	Z	1	-
 F	net/minecraft/world/entity/boss/enderdragon/EnderDragon	oFlapTime	F	1	-
 F	net/minecraft/world/entity/boss/enderdragon/EnderDragon	posPointer	I	1	-
 M	net/minecraft/world/entity/boss/enderdragon/EnderDragon	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	1057	java/lang/Object	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance
+C	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase	1057	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase
+C	net/minecraft/world/entity/boss/enderdragon/phases/DragonChargePlayerPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonChargePlayerPhase
+C	net/minecraft/world/entity/boss/enderdragon/phases/DragonDeathPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonDeathPhase
+C	net/minecraft/world/entity/boss/enderdragon/phases/DragonHoldingPatternPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonHoldingPatternPhase
+C	net/minecraft/world/entity/boss/enderdragon/phases/DragonHoverPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonHoverPhase
+C	net/minecraft/world/entity/boss/enderdragon/phases/DragonLandingApproachPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonLandingApproachPhase
+C	net/minecraft/world/entity/boss/enderdragon/phases/DragonLandingPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonLandingPhase
+C	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance
+C	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingAttackingPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingAttackingPhase
+C	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingFlamingPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingFlamingPhase
+C	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingScanningPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingScanningPhase
+C	net/minecraft/world/entity/boss/enderdragon/phases/DragonStrafePlayerPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonStrafePlayerPhase
+C	net/minecraft/world/entity/boss/enderdragon/phases/DragonTakeoffPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonTakeoffPhase
+C	net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase	33	java/lang/Object	-	<T::Lnet/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/world/entity/boss/wither/WitherBoss	33	net/minecraft/world/entity/monster/Monster	net/minecraft/world/entity/PowerableMob,net/minecraft/world/entity/monster/RangedAttackMob	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/boss/wither/WitherBoss	destroyBlocksTick	I	2	-
 M	net/minecraft/world/entity/boss/wither/WitherBoss	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/boss/wither/WitherBoss;>;Lnet/minecraft/world/level/Level;)V

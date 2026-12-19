@@ -246,6 +246,20 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
   inWall:Z => server read=owner write
   oFlapTime:F => server read=owner write
   posPointer:I => server read=owner write
+# 드래곤 단계 표(EnderDragonPhase 손 몸통)가 단계 클래스를 이름으로 든다 — 단계 객체의 몸통은 전체 껍데기에서
+ref net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance
+ref net.minecraft.world.entity.boss.enderdragon.phases.DragonHoldingPatternPhase
+ref net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase
+ref net.minecraft.world.entity.boss.enderdragon.phases.DragonLandingApproachPhase
+ref net.minecraft.world.entity.boss.enderdragon.phases.DragonLandingPhase
+ref net.minecraft.world.entity.boss.enderdragon.phases.DragonTakeoffPhase
+ref net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingFlamingPhase
+ref net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingScanningPhase
+ref net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingAttackingPhase
+ref net.minecraft.world.entity.boss.enderdragon.phases.DragonChargePlayerPhase
+ref net.minecraft.world.entity.boss.enderdragon.phases.DragonDeathPhase
+ref net.minecraft.world.entity.boss.enderdragon.phases.DragonHoverPhase
+class net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase
 class net.minecraft.world.entity.item.FallingBlockEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_START_POS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.item.FallingBlockEntity.class, "DATA_START_POS")
