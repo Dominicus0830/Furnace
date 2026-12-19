@@ -26,15 +26,18 @@ public class SaplingBlock extends BushBlock implements BonemealableBlock {
 
     @Override
     public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
-        if (level.getMaxLocalRawBrightness(pos.above()) >= 9 && random.nextFloat() < (100 / (100.0f * 7))) advanceTree(level, pos, state, random);
+        if (level.getMaxLocalRawBrightness(pos.above()) >= 9 && random.nextFloat() < (100 / (100.0f * 7))) advanceTree(level, pos, state, random, true);
     }
 
     /** advanceTree: 0 단계면 1 로(플래그 4), 아니면 나무를 키운다. */
-    public void advanceTree(BlockLevel level, Pos pos, int state, RandomSource random) {
+    public void advanceTree(BlockLevel level, Pos pos, int state, RandomSource random) { advanceTree(level, pos, state, random, false); }
+
+    /** fireEvent: 자연 성장(무작위 틱)이면 StructureGrowEvent 를 부른다. 뼛가루 경로는 아직 부르지 않는다. */
+    public void advanceTree(BlockLevel level, Pos pos, int state, RandomSource random, boolean fireEvent) {
         if (STAGE.intValue(state) == 0) {
             level.setBlock(pos, STAGE.cycle(state), 4);
         } else {
-            TreeGrower.growTree(grower, level, pos, state, random);
+            TreeGrower.growTree(grower, level, pos, state, random, fireEvent);
         }
     }
 
