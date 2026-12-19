@@ -1795,6 +1795,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EXPERIENCE_LEVEL, EXPERIENCE_TOTAL, EXPERIENCE_PROGRESS -> throw new IllegalArgumentException("only a player has experience: " + e);
             case AFFECTS_SPAWNING -> throw new IllegalArgumentException("only a player has affectsSpawning: " + e);
             case SWINGING_ARM -> living(e, "swingingArm").swingingArmIndex();
+            case BEE_HIVE_POS -> posArray(bee(e).getHivePos());
+            case BEE_FLOWER_POS -> posArray(bee(e).getSavedFlowerPos());
+            case USE_ITEM -> apiItem(living(e, "useItem").useItemRaw());
+            case USE_ITEM_REMAINING -> living(e, "useItemRemaining").useItemRemaining;
             case PICKUP_ITEM -> apiItem(arrow(e).pickupItemRaw());
             case BREED_ITEM -> {
                 var b = animal(e).breedItem();
@@ -1831,10 +1835,24 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
             case EXPERIENCE_LEVEL, EXPERIENCE_TOTAL, EXPERIENCE_PROGRESS -> throw new IllegalArgumentException("only a player has experience: " + e);
             case AFFECTS_SPAWNING -> throw new IllegalArgumentException("only a player has affectsSpawning: " + e);
+            case BEE_HIVE_POS -> bee(e).setHivePos(posOf((int[]) f.value()));
+            case BEE_FLOWER_POS -> bee(e).setSavedFlowerPos(posOf((int[]) f.value()));
+            case USE_ITEM -> living(e, "useItem").setUseItemRaw(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
+            case USE_ITEM_REMAINING -> living(e, "useItemRemaining").useItemRemaining = (Integer) f.value();
             case PICKUP_ITEM -> arrow(e).setPickupItemStack(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
             case BREED_ITEM -> animal(e).setBreedItem(((org.domi.furnace.api.item.ItemStack) f.value()).isEmpty() ? null : ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
         }
     }
+
+    private static org.domi.furnace.server.entity.Bee bee(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.Bee b) return b;
+        throw new IllegalArgumentException("not a bee: " + e);
+    }
+
+    private static int[] posArray(org.domi.furnace.server.block.Pos p) { return p == null ? null : new int[] {p.x(), p.y(), p.z()}; }
+
+    /** 빈 배열은 없음(null). */
+    private static org.domi.furnace.server.block.Pos posOf(int[] a) { return a == null || a.length == 0 ? null : new org.domi.furnace.server.block.Pos(a[0], a[1], a[2]); }
 
     private static org.domi.furnace.server.entity.AbstractArrow arrow(org.domi.furnace.server.entity.Entity e) {
         if (e instanceof org.domi.furnace.server.entity.AbstractArrow a) return a;
@@ -2672,6 +2690,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case FLUID_HEIGHT -> new double[] {sp.motion().fluidHeight(true), sp.motion().fluidHeight(false)};
             case FLUID_ON_EYES -> new boolean[] {sp.motion().eyeInWater(), sp.motion().eyeInLava()};
             case AFFECTS_SPAWNING -> sp.affectsSpawning();
+            case BEE_HIVE_POS, BEE_FLOWER_POS -> throw new IllegalArgumentException("a player is not a bee");
+            case USE_ITEM -> sp.usingHand < 0 ? org.domi.furnace.api.item.ItemStack.EMPTY : apiItem(sp.inventory().get(sp.usingHand == 0 ? sp.inventory().heldWindowSlot() : 45));
+            case USE_ITEM_REMAINING -> sp.usingHand < 0 ? 0 : sp.usingTicks;
             case EXPERIENCE_LEVEL -> sp.vitals().xpLevel();
             case EXPERIENCE_TOTAL -> sp.vitals().xpTotal();
             case EXPERIENCE_PROGRESS -> sp.vitals().xpProgress();
@@ -2699,6 +2720,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
             case AFFECTS_SPAWNING -> sp.affectsSpawning((Boolean) value);
+            case BEE_HIVE_POS, BEE_FLOWER_POS -> throw new IllegalArgumentException("a player is not a bee");
+            case USE_ITEM -> { }   // 플레이어가 쓰는 아이템은 쓰는 손의 아이템이다(바닐라도 틱마다 손과 맞춘다)
+            case USE_ITEM_REMAINING -> { if (sp.usingHand >= 0) sp.usingTicks = (Integer) value; }
             case EXPERIENCE_LEVEL -> v.setXpLevelRaw((Integer) value);
             case EXPERIENCE_TOTAL -> v.setXpTotalRaw((Integer) value);
             case EXPERIENCE_PROGRESS -> v.setXpProgressRaw((Float) value);

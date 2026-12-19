@@ -67,6 +67,8 @@ class net.minecraft.world.entity.animal.frog.Tadpole  owner=org.domi.furnace.com
 class net.minecraft.world.entity.animal.allay.Allay  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   duplicationCooldown:J => server read=owner write
 class net.minecraft.world.entity.animal.Bee  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  hivePos => org.domi.furnace.compat.nms.NmsEntityFields.hivePos read=owner write
+  savedFlowerPos => org.domi.furnace.compat.nms.NmsEntityFields.savedFlowerPos read=owner write
   rollAmount:F => server read=owner write
   timeSinceSting:I => server read=owner write
   numCropsGrownSincePollination:I => server read=owner write

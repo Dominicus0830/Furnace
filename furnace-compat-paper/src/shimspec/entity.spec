@@ -147,6 +147,8 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   DATA_HEALTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_HEALTH_ID")
   DATA_LIVING_ENTITY_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_LIVING_ENTITY_FLAGS")
   # <<< 엔티티 데이터 칸 상수
+  useItem => org.domi.furnace.compat.nms.NmsEntityFields.useItem read=owner write
+  useItemRemaining => org.domi.furnace.compat.nms.NmsEntityFields.useItemRemaining read=owner write
   yya:F => server read=owner write
   swingingArm => org.domi.furnace.compat.nms.NmsEntityFields.swingingArm read=owner write
   drops => org.domi.furnace.compat.nms.NmsEntityFields.drops read=any write
