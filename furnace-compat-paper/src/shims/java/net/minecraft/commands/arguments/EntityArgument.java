@@ -32,8 +32,8 @@ class EntityArgument {
         return this.parse(reader, allowSelectors, false);
     }
 
-    /** Paper: 권한 넘기기(overridePermissions)는 선택자 허락과 같은 뜻으로만 쓰인다 — 허락 판단은 서버 선택자가 실행 때 다시 한다. */
+    /** Paper: 선택자 허락은 allowSelectors 만 보고, 권한 넘기기면 실행 때 선택자 권한을 다시 보지 않는다(usesSelector 거짓). */
     public EntitySelector parse(StringReader reader, boolean allowSelectors, boolean overridePermissions) throws CommandSyntaxException {
-        return org.domi.furnace.compat.nms.NmsSelectors.parse(reader, this.single, this.playersOnly, allowSelectors || overridePermissions);
+        return org.domi.furnace.compat.nms.NmsSelectors.parse(reader, this.single, this.playersOnly, allowSelectors, overridePermissions);
     }
 }

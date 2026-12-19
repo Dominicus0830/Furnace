@@ -49,6 +49,18 @@ public final class Snbt {
         return new Prefix(c, p.i);
     }
 
+    /** {@link #readValue} 결과: 읽은 태그 값과 그 뒤 첫 글자 위치. */
+    public record ValuePrefix(Object value, int end) {}
+
+    /** 바닐라 TagParser(StringReader).readValue 처럼 from 부터 공백을 건너 태그 하나만 읽고, 그 뒤 글자는 남긴다. 틀리면 {@link SnbtParseException}. */
+    public static ValuePrefix readValue(String s, int from) {
+        java.util.Objects.requireNonNull(s, "snbt");
+        Snbt p = new Snbt(s);
+        p.i = from;
+        Object v = p.value();
+        return new ValuePrefix(v, p.i);
+    }
+
     private SnbtParseException error(String msg) { return new SnbtParseException(msg + " at position " + i + ": " + context(), i, msg); }
 
     private String context() {
