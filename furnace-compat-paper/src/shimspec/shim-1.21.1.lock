@@ -3482,7 +3482,14 @@ C	net/minecraft/world/level/block/entity/SkullBlockEntity	33	net/minecraft/world
 C	net/minecraft/world/level/block/entity/SmokerBlockEntity	33	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SpawnerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/Spawner	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/StructureBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/StructureBlockEntity	author	Ljava/lang/String;	1	-
+F	net/minecraft/world/level/block/entity/StructureBlockEntity	metaData	Ljava/lang/String;	1	-
+F	net/minecraft/world/level/block/entity/StructureBlockEntity	mode	Lnet/minecraft/world/level/block/state/properties/StructureMode;	1	-
 F	net/minecraft/world/level/block/entity/StructureBlockEntity	powered	Z	2	-
+F	net/minecraft/world/level/block/entity/StructureBlockEntity	rotation	Lnet/minecraft/world/level/block/Rotation;	1	-
+F	net/minecraft/world/level/block/entity/StructureBlockEntity	structureName	Lnet/minecraft/resources/ResourceLocation;	2	-
+F	net/minecraft/world/level/block/entity/StructureBlockEntity	structurePos	Lnet/minecraft/core/BlockPos;	1	-
+F	net/minecraft/world/level/block/entity/StructureBlockEntity	structureSize	Lnet/minecraft/core/Vec3i;	1	-
 C	net/minecraft/world/level/block/entity/StructureBlockEntity$UpdateType	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/block/entity/StructureBlockEntity$UpdateType;>;	16409	paper-server-1.21.1
 E	net/minecraft/world/level/block/entity/StructureBlockEntity$UpdateType	4
 F	net/minecraft/world/level/block/entity/StructureBlockEntity$UpdateType	LOAD_AREA	Lnet/minecraft/world/level/block/entity/StructureBlockEntity$UpdateType;	16409	-

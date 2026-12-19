@@ -218,6 +218,29 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void structureBlockValueFieldsReachTheServerObject() {
+        BlockPos p = new BlockPos(baseX + 18, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.STRUCTURE_BLOCK.defaultBlockState(), 2 | 16));
+        var be = (net.minecraft.world.level.block.entity.StructureBlockEntity) on(p, () -> level.getBlockEntity(p));
+        run(p, () -> {
+            org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$structureSize(be, new net.minecraft.core.Vec3i(3, 4, 5));
+            org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$structureName(be, net.minecraft.resources.ResourceLocation.parse("test:house"));
+            org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$author(be, "me");
+            org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$mode(be, net.minecraft.world.level.block.state.properties.StructureMode.SAVE);
+            org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$rotation(be, net.minecraft.world.level.block.Rotation.CLOCKWISE_90);
+        });
+        var server = (org.domi.furnace.server.block.entity.StructureBlockEntity) on(p, () -> serverLevel(p).getBlockEntity(pos(p)));
+        assertEquals(java.util.List.of(3, 4, 5), on(p, () -> java.util.List.of(server.structureSize()[0], server.structureSize()[1], server.structureSize()[2])));
+        assertEquals("test:house", on(p, () -> server.getStructureName()));
+        assertEquals("me", on(p, () -> server.author()));
+        assertEquals(org.domi.furnace.server.block.entity.StructureBlockEntity.Mode.SAVE, on(p, () -> server.mode()));
+        assertEquals(1, (int) on(p, () -> server.rotation()));
+        assertEquals(new net.minecraft.core.Vec3i(3, 4, 5), on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$StructureBlockEntity$structureSize(be)));
+        assertEquals("test:house", on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$StructureBlockEntity$structureName(be)).toString());
+        assertEquals(net.minecraft.world.level.block.Rotation.CLOCKWISE_90, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$StructureBlockEntity$rotation(be)));
+    }
+
+    @Test
     void removedBlockEntityKeepsItsOwnObjectAndCreatesNothing() {
         BlockPos p = new BlockPos(baseX + 10, Y, baseZ + 8);
         BlockEntity be = comparator(p);
