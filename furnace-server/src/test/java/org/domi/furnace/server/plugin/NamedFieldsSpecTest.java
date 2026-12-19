@@ -20,7 +20,8 @@ class NamedFieldsSpecTest {
 
     private static final List<String> SERVER_PACKAGES = List.of(
             "org.domi.furnace.server.entity.ai.control.", "org.domi.furnace.server.entity.ai.navigation.",
-            "org.domi.furnace.server.entity.ai.behavior.", "org.domi.furnace.server.entity.ai.brain.", "org.domi.furnace.server.entity.ai.sensing.");
+            "org.domi.furnace.server.entity.ai.behavior.", "org.domi.furnace.server.entity.ai.brain.", "org.domi.furnace.server.entity.ai.sensing.",
+            "org.domi.furnace.server.block.entity.");
 
     /** 서버 필드가 아니라 보기가 만드는 객체 필드(읽기 전용) — 서버에 같은 이름 칸이 있는지만 본다. */
     private static final java.util.Set<String> VIEW_BUILT = java.util.Set.of("Brain#sensors");

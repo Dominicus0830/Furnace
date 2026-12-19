@@ -2820,6 +2820,7 @@ F	net/minecraft/world/entity/vehicle/MinecartHopper	enabled	Z	2	-
 M	net/minecraft/world/entity/vehicle/MinecartHopper	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/MinecartHopper;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/vehicle/MinecartSpawner	33	net/minecraft/world/entity/vehicle/AbstractMinecart	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/vehicle/MinecartSpawner	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/MinecartSpawner;>;Lnet/minecraft/world/level/Level;)V
+M	net/minecraft/world/entity/vehicle/MinecartSpawner	getSpawner	()Lnet/minecraft/world/level/BaseSpawner;	1	-
 C	net/minecraft/world/entity/vehicle/MinecartTNT	33	net/minecraft/world/entity/vehicle/AbstractMinecart	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/vehicle/MinecartTNT	fuse	I	1	-
 M	net/minecraft/world/entity/vehicle/MinecartTNT	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/MinecartTNT;>;Lnet/minecraft/world/level/Level;)V
@@ -3074,6 +3075,23 @@ M	net/minecraft/world/item/trading/MerchantOffer	shouldRewardExp	()Z	1	-
 C	net/minecraft/world/item/trading/MerchantOffers	33	java/util/ArrayList	-	Ljava/util/ArrayList<Lnet/minecraft/world/item/trading/MerchantOffer;>;	-	paper-server-1.21.1
 Q	net/minecraft/world/item/trading/MerchantOffers
 M	net/minecraft/world/item/trading/MerchantOffers	<init>	()V	1	-
+C	net/minecraft/world/level/BaseSpawner	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/BaseSpawner
+F	net/minecraft/world/level/BaseSpawner	maxNearbyEntities	I	1	-
+F	net/minecraft/world/level/BaseSpawner	maxSpawnDelay	I	1	-
+F	net/minecraft/world/level/BaseSpawner	minSpawnDelay	I	1	-
+F	net/minecraft/world/level/BaseSpawner	requiredPlayerRange	I	1	-
+F	net/minecraft/world/level/BaseSpawner	spawnCount	I	1	-
+F	net/minecraft/world/level/BaseSpawner	spawnDelay	I	1	-
+F	net/minecraft/world/level/BaseSpawner	spawnRange	I	1	-
+M	net/minecraft/world/level/BaseSpawner	<init>	()V	1	-
+M	net/minecraft/world/level/BaseSpawner	broadcastEvent	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)V	1025	-
+M	net/minecraft/world/level/BaseSpawner	delay	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V	1	-
+M	net/minecraft/world/level/BaseSpawner	isNearPlayer	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z	1	-
+M	net/minecraft/world/level/BaseSpawner	load	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/nbt/CompoundTag;)V	1	-
+M	net/minecraft/world/level/BaseSpawner	save	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	1	-
+M	net/minecraft/world/level/BaseSpawner	serverTick	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V	1	-
+M	net/minecraft/world/level/BaseSpawner	setEntityId	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)V
 C	net/minecraft/world/level/BlockAndTintGetter	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/BlockGetter	1537	java/lang/Object	net/minecraft/world/level/LevelHeightAccessor	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/ChunkPos	33	java/lang/Object	-	-	-	paper-server-1.21.1

@@ -1194,6 +1194,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (player == null) throw new IllegalArgumentException("no entity " + sight.target() + " in the mob's level");
                 return mob.hasLineOfSight(player);
             }
+            case EntityEdit.OnSpawner sp -> {
+                return spawnerOp(e, sp);
+            }
             case EntityEdit.OnAnger a -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Warden warden)) throw new IllegalArgumentException("not a warden: " + e);
                 var anger = warden.angerManagement();
@@ -2100,6 +2103,26 @@ final class ChunkInternalsImpl implements ChunkInternals {
         else throw new IllegalArgumentException("sit pose on an entity that cannot sit: " + e.type().name());
     }
 
+    /** 스포너 수레 조작(EntityEdit.OnSpawner): 수레의 BaseSpawner 에 바닐라 같은 이름 메서드·필드. */
+    private static Object spawnerOp(org.domi.furnace.server.entity.Entity e, EntityEdit.OnSpawner sp) {
+        if (!(e instanceof org.domi.furnace.server.entity.MinecartSpawner cart)) throw new IllegalArgumentException("not a spawner minecart: " + e.type().name());
+        var spawner = cart.spawner();
+        var pos = new org.domi.furnace.server.block.Pos(sp.x(), sp.y(), sp.z());
+        switch (sp.op()) {
+            case "getInt" -> { return spawner.intValue(sp.key()); }
+            case "setInt" -> spawner.setIntValue(sp.key(), sp.value());
+            case "near" -> { return spawner.isNearPlayer(cart.level(), pos); }
+            case "setEntityId" -> spawner.setEntityId(sp.text(), cart.level(), cart.level().random(), pos);
+            case "delay" -> spawner.resetTimer(cart.level(), pos);
+            case "tick" -> spawner.serverTick(cart.level(), pos);
+            case "broadcast" -> cart.broadcastEntityEvent((byte) sp.value());
+            case "save" -> { return ApiNbt.toApi(spawner.save(new org.domi.furnace.server.net.io.nbt.NbtCompound())); }
+            case "load" -> spawner.load(ApiNbt.toServer(sp.tag()));
+            default -> throw new IllegalArgumentException("spawner op " + sp.op());
+        }
+        return null;
+    }
+
     /** 몹 종류별 NMS 설정(EntityEdit.MobCall): 슬라임 크기·길들임·벌 구르기. */
     private static void mobCall(org.domi.furnace.server.entity.Entity e, EntityEdit.MobCall mc) {
         switch (mc.op()) {
@@ -2162,6 +2185,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), c.gameTime());   // 재생: 부른 때 월드의 시간(샌드박스 시간은 0)
             case EntityEdit.SitPose sp -> sitPose(e, sp);
             case EntityEdit.MobCall mc -> mobCall(e, mc);
+            case EntityEdit.OnSpawner sp -> spawnerOp(e, sp);
             case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> setData(e, id, d);
             case EntityOp.GoalPin g -> goalOp(e, g);
