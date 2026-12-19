@@ -709,6 +709,7 @@ final class BodyCopies {
         }
         // 쓰는 쪽을 부르는 곳: 자기 클래스 초기화(그 자리도 조각 안이어야 함)나 다른 쓰는 쪽만
         ArrayDeque<String> todo = new ArrayDeque<>(writers);
+        Set<String> bootWriters = new LinkedHashSet<>();
         MethodNode cl = null;
         for (MethodNode mn : pc.methods) if (mn.name.equals("<clinit>")) cl = mn;
         while (ok && !todo.isEmpty()) {
@@ -716,12 +717,29 @@ final class BodyCopies {
             for (String c : jarIndex().callers.getOrDefault(n + "#" + w, Set.of())) {
                 int h = c.indexOf('#');
                 String cc = c.substring(0, h), cm = c.substring(h + 1);
+                // 바닐라 Bootstrap.bootStrap 이 시작 때 한 번 부르는 등록 메서드: 껍데기에는 부트스트랩이 없어 아무도 안 부르니, 정적 초기화 끝에서 한 번 부른 것으로 본다
+                // (바닐라도 서버가 쓰기 전에 늘 부트스트랩이 끝나 있다 — 쓰는 쪽이 보는 값이 같다)
+                if (!cc.equals(n) && c.equals("net/minecraft/server/Bootstrap#bootStrap()V") && w.equals("bootStrap()V")) { bootWriters.add(w); continue; }
                 if (!cc.equals(n)) { ok = false; why = "called from another class: " + w + " by " + c; break; }
                 if (cm.startsWith("<clinit>")) continue;
                 if (writers.add(cm)) todo.add(cm);
             }
         }
         Set<Key> group = new LinkedHashSet<>();
+        if (ok && !bootWriters.isEmpty()) {
+            Key bk = new Key(n, "<clinit>", "#1000000");
+            MethodNode bm = new MethodNode(Opcodes.ASM9, Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+            bm.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, n, "bootStrap", "()V", false));
+            bm.instructions.add(new InsnNode(Opcodes.RETURN));
+            bm.maxStack = 0;
+            slices.put(bk, bm);
+            sliceFields.put(bk, List.of());
+            clinitStack.merge(n, 2, Math::max);
+            alive.add(bk);
+            mutableGroup.put(bk, Set.of(slice));
+            group.add(bk);
+            effectSlices++;
+        }
         if (ok && cl != null) {
             for (AbstractInsnNode in : cl.instructions) {
                 boolean w = clinitWrites.contains(in);
