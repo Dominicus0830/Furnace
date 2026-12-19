@@ -324,6 +324,11 @@ public interface BlockLevel {
      */
     default boolean placeFeature(LevelFeature feature, Pos pos, RandomSource random) { return false; }
 
+    /** placeFeature 에 "적용 전 확인" 을 붙인다: gate 는 쓴 칸 {x,y,z,상태} 를 받아 고친 목록(null=취소, 아무것도 안 놓고 false)을 돌려준다. */
+    default boolean placeFeature(LevelFeature feature, Pos pos, RandomSource random, java.util.function.UnaryOperator<java.util.List<long[]>> gate) {
+        return placeFeature(feature, pos, random);
+    }
+
     /** Level.getBiome(pos) 의 바이옴 id(확대 지터 포함). 모르면 null. */
     default String biomeAt(int x, int y, int z) { return null; }
 

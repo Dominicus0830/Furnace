@@ -184,6 +184,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBeaconActivated;
     private final EventBusImpl.Flag wSheepDyeWool;
     private final EventBusImpl.Flag wSignChange;
+    private final EventBusImpl.Flag wStructureGrow;
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
@@ -304,6 +305,7 @@ public final class PluginGameEvents implements GameEvents {
         wBeaconActivated = b.flag(BeaconActivatedEvent.class);
         wSheepDyeWool = b.flag(SheepDyeWoolEvent.class);
         wSignChange = b.flag(SignChangeEvent.class);
+        wStructureGrow = b.flag(org.domi.furnace.api.event.world.StructureGrowEvent.class);
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
@@ -1389,6 +1391,23 @@ public final class PluginGameEvents implements GameEvents {
         var loc = new Location(turtle.level().dimension(), pos.x(), pos.y(), pos.z());
         var ev = bus().call(new org.domi.furnace.api.event.entity.TurtleLayEggEvent(EntityHandle.of(host, turtle), loc, eggs));
         return ev.isCancelled() ? 0 : ev.eggCount();
+    }
+
+    @Override
+    public boolean wantsStructureGrow() { return wStructureGrow.on(); }
+
+    @Override
+    public java.util.List<long[]> structureGrow(String dimension, org.domi.furnace.server.block.Pos origin, String treeType, boolean bonemeal, Player who,
+                                                java.util.List<long[]> blocks) {
+        if (!wStructureGrow.on()) return blocks;
+        var reg = host.core().world().blockRegistry();
+        var snaps = new java.util.ArrayList<BlockSnapshot>(blocks.size());
+        for (long[] w : blocks) snaps.add(new BlockSnapshot(dimension, new BlockPos((int) w[0], (int) w[1], (int) w[2]), ApiConvert.block((int) w[3], reg)));
+        var ev = bus().call(new org.domi.furnace.api.event.world.StructureGrowEvent(dimension, bp(origin), treeType, bonemeal, who == null ? null : host.player(who), snaps));
+        if (ev.isCancelled()) return null;
+        var out = new java.util.ArrayList<long[]>();
+        for (BlockSnapshot s : ev.blocks()) out.add(new long[] {s.pos().x(), s.pos().y(), s.pos().z(), ApiConvert.stateId(s.data(), reg)});
+        return out;
     }
 
     @Override

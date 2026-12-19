@@ -1892,6 +1892,12 @@ public abstract class ChunkLevel implements BlockLevel {
                 && org.domi.furnace.server.world.LiveFeatures.place(this, h, pos, random, featureSeed());
     }
 
+    @Override
+    public boolean placeFeature(LevelFeature feature, Pos pos, RandomSource random, java.util.function.UnaryOperator<java.util.List<long[]>> gate) {
+        return feature instanceof org.domi.furnace.server.world.LiveFeatures.Handle h
+                && org.domi.furnace.server.world.LiveFeatures.placeGated(this, h, pos, random, featureSeed(), gate);
+    }
+
     /**
      * 플러그인 나무 생성(Paper generateTree): configured feature 를 주어진 난수로 놓는다. 모르는 id 면 null,
      * 구현되지 않은(Noop) feature 면 UnsupportedOperationException. apply 가 거짓이면 쓴 칸만 돌려준다.

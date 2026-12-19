@@ -127,6 +127,35 @@ public final class LiveFeatures {
         return r.placed();
     }
 
+    private static final ThreadLocal<java.util.function.UnaryOperator<List<long[]>>> GATE = new ThreadLocal<>();
+
+    /**
+     * place 에 적용 전 확인을 붙인다(Paper captureTreeGeneration + StructureGrowEvent): 쓴 칸이 하나라도 있으면 gate 가 목록을 보고
+     * 고친 목록을 돌려주고(빠진 칸은 원래대로, 바뀐 칸은 그 상태로), null 이면 월드를 안 바꾸고 false.
+     */
+    public static boolean placeGated(ChunkLevel level, Handle h, Pos pos, RandomSource random, long worldSeed,
+                                     java.util.function.UnaryOperator<List<long[]>> gate) {
+        GATE.set(gate);
+        try {
+            return place(level, h, pos, random, worldSeed);
+        } finally {
+            GATE.remove();
+        }
+    }
+
+    /** gate 가 돌려준 목록대로 사본 격자를 고친다(빠진 칸은 월드 값으로, 바뀐 칸은 새 상태로). */
+    private static void applyGate(int cx, int cz, int size, int radius, ChunkColumn[] live, ChunkColumn[] copy, List<long[]> captured, List<long[]> out) {
+        Map<Long, Integer> want = new java.util.HashMap<>();
+        for (long[] w : out) want.put(new Pos((int) w[0], (int) w[1], (int) w[2]).asLong(), (int) w[3]);
+        for (long[] w : captured) {
+            int x = (int) w[0], y = (int) w[1], z = (int) w[2];
+            int i = index(cx, cz, size, radius, x >> 4, z >> 4);
+            Integer s = want.get(new Pos(x, y, z).asLong());
+            int target = s == null ? live[i].getBlock(x & 15, y, z & 15) : s;
+            if (target != copy[i].getBlock(x & 15, y, z & 15)) copy[i].setBlock(x & 15, y, z & 15, target);
+        }
+    }
+
     /**
      * 놓은 결과. placed 는 feature 의 반환값(닿지 못한 청크가 있으면 false), writes 는 {x, y, z, 마지막 상태}를 칸마다 처음 쓴 차례로
      * (바뀌지 않은 쓰기도 남는다 — CraftBukkit captureTreeGeneration 의 capturedBlockStates 와 같은 모양).
@@ -281,6 +310,16 @@ public final class LiveFeatures {
         }
         boolean placed = body.test(view);
         if (view.missingAccess() > 0) return Placement.NONE;
+        var gate = apply ? GATE.get() : null;
+        if (gate != null) {
+            List<long[]> cap = captured(cx, cz, size, RADIUS, live, copy, writes);
+            if (!cap.isEmpty()) {
+                GATE.remove();
+                List<long[]> out = gate.apply(cap);
+                if (out == null) return new Placement(false, List.of());
+                applyGate(cx, cz, size, RADIUS, live, copy, cap, out);
+            }
+        }
         if (apply) {
             commit(level, cx, cz, size, RADIUS, live, copy, writes);
             updateShapeAtEdge(level, edges, 3);
