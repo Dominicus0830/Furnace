@@ -241,6 +241,7 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
   DATA_PHASE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.boss.enderdragon.EnderDragon.class, "DATA_PHASE")
   # <<< 엔티티 데이터 칸 상수
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
+  getPhaseManager -> @hand read=owner
   dragonDeathTime:I => server read=owner write
   flapTime:F => server read=owner write
   inWall:Z => server read=owner write
@@ -248,6 +249,8 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
   posPointer:I => server read=owner write
 # 드래곤 단계 표(EnderDragonPhase 손 몸통)가 단계 클래스를 이름으로 든다 — 단계 객체의 몸통은 전체 껍데기에서
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance
+  getPhase
+  isSitting
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonHoldingPatternPhase
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonLandingApproachPhase
@@ -259,6 +262,10 @@ ref net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingAttackingPha
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonChargePlayerPhase
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonDeathPhase
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonHoverPhase
+# 단계 관리자(EnderDragon.getPhaseManager 가 돌려준다 — 서버 단계에 묶인 손 몸통, 단계 객체는 NmsLinkedPhase)
+class net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager
+ref net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstance
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 class net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase
 class net.minecraft.world.entity.item.FallingBlockEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)

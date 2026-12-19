@@ -79,6 +79,7 @@ public final class ShimControlProbe {
             at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
             Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5), cowMob = spawn(EntityType.COW, 14.5), horseMob = spawn(EntityType.HORSE, 16.5), beeSpawned = spawn(EntityType.BEE, 20.5);
+            var dragon = (net.minecraft.world.entity.boss.enderdragon.EnderDragon) spawn(EntityType.ENDER_DRAGON, 12.5);
             server.tick(2);
             on(() -> {
                 var s = serverMob(chicken);
@@ -446,6 +447,21 @@ public final class ShimControlProbe {
                     check(out, "dragon phase toString", "Hover (#10)", pc.getMethod("getById", int.class).invoke(null, 10).toString());
                     check(out, "dragon phase out of range falls back", "HoldingPattern (#0)", pc.getMethod("getById", int.class).invoke(null, 99).toString());
                 } catch (Throwable t) { throw new AssertionError(t); }
+                // EnderDragon.getPhaseManager: 같은 객체, 처음은 HOVERING(바닐라 생성자), setPhase 는 서버 드래곤을 바꾸고 단계 객체는 단계마다 하나
+                var sDragon = Internals.get().entityNow(((CraftEntity) dragon.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.EnderDragon.class);
+                var pm = dragon.getPhaseManager();
+                check(out, "phase manager same object", true, pm == dragon.getPhaseManager());
+                check(out, "dragon phase starts hover", "Hover (#10)", pm.getCurrentPhase().getPhase().toString());
+                check(out, "hover phase counts as sitting (vanilla DragonHoverPhase)", true, pm.getCurrentPhase().isSitting());
+                pm.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING);
+                check(out, "server phase after setPhase", 6, sDragon.getPhaseManager().getCurrentPhase().id());
+                check(out, "dragon phase after setPhase", "SittingScanning (#6)", pm.getCurrentPhase().getPhase().toString());
+                check(out, "dragon phase now sitting", true, pm.getCurrentPhase().isSitting());
+                check(out, "dragon phase same instance per phase", true, pm.getCurrentPhase() == pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING));
+                check(out, "other phase sitting by id", true, pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING).isSitting());
+                check(out, "other phase not sitting by id", false, pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF).isSitting());
+                sDragon.getPhaseManager().setPhase(org.domi.furnace.server.entity.DragonPhase.CHARGING_PLAYER);
+                check(out, "dragon phase follows server", "ChargingPlayer (#8)", pm.getCurrentPhase().getPhase().toString());
                 // Mob.bodyArmorItem: 서버 몹의 body 칸
                 check(out, "bodyArmorItem starts empty", true, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
                 FieldRedirects.set$Mob$bodyArmorItem(chicken, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:leather_horse_armor", 1, java.util.Map.of(), java.util.Set.of()), 1));
