@@ -58,6 +58,15 @@ final class PlayerEntityEventMappings {
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le && Compat.entity(f.item()) instanceof org.bukkit.entity.Item it
                         ? new org.bukkit.event.entity.EntityPickupItemEvent(le, it, f.remaining()) : null,
                 (f, b) -> {});
+        // Bukkit HangingBreakEvent·HangingBreakByEntityEvent: 부순 엔티티가 있으면 ByEntity(하위) 이벤트, 같은 목록에 묶인다. 취소하면 부서지지 않는다
+        EventBridge.reg(org.domi.furnace.api.event.hanging.HangingBreakEvent.class, org.bukkit.event.hanging.HangingBreakEvent.class,
+                f -> {
+                    if (!(Compat.entity(f.hanging()) instanceof org.bukkit.entity.Hanging h)) return null;
+                    var cause = org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.valueOf(f.cause().name());
+                    return f.remover() == null ? new org.bukkit.event.hanging.HangingBreakEvent(h, cause)
+                            : new org.bukkit.event.hanging.HangingBreakByEntityEvent(h, Compat.entity(f.remover()), cause);
+                },
+                (f, b) -> {});
         // Bukkit PlayerBedLeaveEvent: 침대에서 일어남(취소 없음). 스폰 지점 설정 플래그는 1.15 부터 쓰이지 않는다(CraftBukkit 도 true 로 부른다)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerBedLeaveEvent.class, org.bukkit.event.player.PlayerBedLeaveEvent.class,
                 f -> new org.bukkit.event.player.PlayerBedLeaveEvent(p(f.player()), Compat.block(f.world(), f.bed()), true), (f, b) -> {});

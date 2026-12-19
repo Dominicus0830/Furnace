@@ -123,6 +123,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPlayerPickupItem;
     private final EventBusImpl.Flag wPlayerAttemptPickupItem;
     private final EventBusImpl.Flag wEntityPickupItem;
+    private final EventBusImpl.Flag wHangingBreak;
     private final EventBusImpl.Flag wCraftItem;
     private final EventBusImpl.Flag wInventoryClick;
     private final EventBusImpl.Flag wInventoryOpen;
@@ -246,6 +247,7 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerPickupItem = b.flag(PlayerPickupItemEvent.class);
         wPlayerAttemptPickupItem = b.flag(org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent.class);
         wEntityPickupItem = b.flag(org.domi.furnace.api.event.entity.EntityPickupItemEvent.class);
+        wHangingBreak = b.flag(org.domi.furnace.api.event.hanging.HangingBreakEvent.class);
         wCraftItem = b.flag(CraftItemEvent.class);
         wInventoryClick = b.flag(InventoryClickEvent.class);
         wInventoryOpen = b.flag(InventoryOpenEvent.class);
@@ -589,6 +591,14 @@ public final class PluginGameEvents implements GameEvents {
 
     @Override
     public boolean wantsBlockPlace() { return wBlockPlace.on(); }
+
+    @Override
+    public boolean hangingBreak(org.domi.furnace.server.entity.HangingEntity hanging, org.domi.furnace.api.event.hanging.HangingBreakEvent.Cause cause,
+                                org.domi.furnace.server.entity.Targetable remover) {
+        if (!wHangingBreak.on()) return true;
+        org.domi.furnace.api.entity.Entity r = remover instanceof Player p ? host.player(p) : remover instanceof Entity e ? EntityHandle.of(host, e) : null;
+        return !bus().call(new org.domi.furnace.api.event.hanging.HangingBreakEvent(EntityHandle.of(host, hanging), cause, r)).isCancelled();
+    }
 
     @Override
     public PickupVerdict playerAttemptPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, int remaining) {

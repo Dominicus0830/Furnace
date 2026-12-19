@@ -99,6 +99,7 @@ class EventBridgeTest {
             var turtle = server.await(server.overworld().spawnEntity("minecraft:turtle", p.location()));
             // 크리퍼 이벤트는 크리퍼 핸들이 필요하다(이 시험은 틱을 돌리지 않아 다가와 터지지 않는다)
             var creeper = server.await(server.overworld().spawnEntity("minecraft:creeper", to));
+            var frame = server.await(server.overworld().spawnEntity("minecraft:item_frame", p.location()));
             var lootCart = server.await(server.overworld().spawnEntity("minecraft:chest_minecart", to));   // 다시 채우기 이벤트의 용기
             var piglin = server.await(server.overworld().spawnEntity("minecraft:zombified_piglin", to));
             var enderDragon = server.await(server.overworld().spawnEntity("minecraft:ender_dragon", to));
@@ -266,6 +267,7 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerPickupItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickupItemEvent(p,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:stone"), itemEntity, 0));
             fire.put(org.bukkit.event.entity.EntityPickupItemEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPickupItemEvent(p, itemEntity, 0));
+            fire.put(org.bukkit.event.hanging.HangingBreakEvent.class, () -> new org.domi.furnace.api.event.hanging.HangingBreakEvent(frame, org.domi.furnace.api.event.hanging.HangingBreakEvent.Cause.PHYSICS, null));
             fire.put(org.bukkit.event.player.PlayerBedLeaveEvent.class, () -> new org.domi.furnace.api.event.player.PlayerBedLeaveEvent(p, w, bp));
             fire.put(org.bukkit.event.world.StructureGrowEvent.class, () -> new org.domi.furnace.api.event.world.StructureGrowEvent(w, bp, "TREE", false, null,
                     java.util.List.of(new org.domi.furnace.api.world.BlockSnapshot(w, bp, org.domi.furnace.api.world.BlockData.AIR))));

@@ -140,6 +140,10 @@ public interface GameEvents {
         public static final PickupVerdict PROCEED = new PickupVerdict(false, true);
     }
 
+    /** 걸이 엔티티(그림·액자·끈 매듭)가 부서지기 직전(Paper HangingBreakEvent). remover 는 부순 쪽(없으면 null). false 면 취소. */
+    default boolean hangingBreak(org.domi.furnace.server.entity.HangingEntity hanging, org.domi.furnace.api.event.hanging.HangingBreakEvent.Cause cause,
+                                 org.domi.furnace.server.entity.Targetable remover) { return true; }
+
     /** Paper PlayerAttemptPickupItemEvent: 줍기 지연이 끝난 바닥 아이템에 닿을 때(인벤토리가 가득 차도) 부른다. */
     default PickupVerdict playerAttemptPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, int remaining) { return PickupVerdict.PROCEED; }
 

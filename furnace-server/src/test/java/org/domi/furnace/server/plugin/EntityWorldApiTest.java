@@ -487,6 +487,35 @@ class EntityWorldApiTest {
         assertEquals(-1, out[3], "Paper: 한 개도 못 넣으면 줍기 지연이 -1");
     }
 
+    /** Paper HangingBreakEvent: 맞아서 부서질 때 원인 ENTITY·부순 쪽, 취소하면 그대로, 취소하지 않으면 부서진다. */
+    @Test
+    void hangingBreakEventCancelKeepsFrameAndCarriesRemover() throws Exception {
+        var bus = host.eventsImpl();
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        boolean[] cancel = {true};
+        bus.subscribe(plugin, org.domi.furnace.api.event.hanging.HangingBreakEvent.class, e -> {
+            log.add(e.cause() + ":" + (e.remover() != null));
+            e.setCancelled(cancel[0]);
+        });
+        Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "C", new ConcurrentEmbeddedChannel());
+        p.inventory(new PlayerInventory());
+        p.applyMove(8.5, -60, 8.5, 0, 0, true);
+        Object[] out = core.world().submitAtChunk(C00, r -> {
+            r.adopt(p);
+            var level = r.level();
+            var frame = new org.domi.furnace.server.entity.ItemFrame(level, level.nextEntityId(), new org.domi.furnace.server.block.Pos(9, -60, 9), 2, false);
+            level.addFreshEntity(frame);
+            frame.skipAttackInteraction(p);
+            boolean keptWhenCancelled = !frame.isRemoved();
+            cancel[0] = false;
+            frame.skipAttackInteraction(p);
+            return new Object[] {keptWhenCancelled, frame.isRemoved()};
+        }).get(30, TimeUnit.SECONDS);
+        assertEquals(true, out[0], "취소하면 액자가 남는다");
+        assertEquals(true, out[1], "취소하지 않으면 부서진다");
+        assertEquals(List.of("ENTITY:true", "ENTITY:true"), log);
+    }
+
     /** /give 의 가짜 아이템(줍는 연출)은 CraftBukkit 처럼 PlayerDropItemEvent 를 부르지 않는다(SPIGOT-2942). */
     @Test
     void giveFakeDropDoesNotFireDropEvent() throws Exception {
