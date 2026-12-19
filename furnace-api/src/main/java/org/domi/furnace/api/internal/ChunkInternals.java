@@ -1017,6 +1017,9 @@ public interface ChunkInternals {
     /** 바닐라 {@code ServerPlayer.nextContainerCounter}: 서버가 창을 열 때 쓰는 그 번호표를 하나 올려 준다(1..100 순환). 메뉴 잠금 안에서. */
     default int nextContainerCounterNow(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("nextContainerCounterNow"); }
 
+    /** 바닐라 {@code ServerGamePacketListenerImpl#teleport(Location)}(Paper internalTeleport): 이벤트 없이 좌표·각도를 정하고 클라이언트에 보정 위치를 보낸다. */
+    default void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch) { throw new UnsupportedOperationException("playerCorrectNow"); }
+
     /**
      * 창의 모습(바닐라 {@code containerMenu}·{@code inventoryMenu} — NMS shim). {@code containerId} 가 -1 이면 지금 열린 창(없으면 인벤토리 창), 0 이면 인벤토리 창,
      * 그 밖이면 지금 열린 창이 그 번호일 때만(아니면 IllegalStateException). {@code type} 은 minecraft:menu 이름(인벤토리 창은 null),
