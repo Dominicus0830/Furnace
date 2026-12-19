@@ -307,6 +307,9 @@ public class FieldProof {
 
     /** {결과("증명"|"못함"), 근거 또는 이유, 쓰기 허용("w"|"")} */
     static String[] prove(String nms, String fname, String desc, String alias, boolean write) {
+        // 블록 엔티티(2026-12-19): 서버 block/entity 패키지 클래스를 넓은 규칙(상위 선언 포함·엔티티 하위 검사 없음)으로 증명한다
+        if (nms.startsWith("net/minecraft/world/level/block/entity/"))
+            return core(nms, fname, desc, "org/domi/furnace/server/block/entity/" + (alias.isEmpty() ? simple(nms) : alias), write, true);
         return core(nms, fname, desc, SERVER_ENTITY + (alias.isEmpty() ? simple(nms) : alias), write, false);
     }
 
