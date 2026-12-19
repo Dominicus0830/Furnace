@@ -30,8 +30,14 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
     private final MenuType<?> menuType;
     private ItemStack carried = ItemStack.EMPTY;
     private int stateId;
-    /** 서버가 연 창의 보기면 그 끈(번호 0 인벤토리 창은 하위 클래스가 따로 쥔다), 아니면 null. */
+    /** 서버가 연 창의 보기면 그 끈(번호 0 인벤토리 창은 하위 클래스가 따로 쥔다), 아니면 null. 플러그인이 NMS 로 만든 모루는 짝(음수 열쇠)의 끈. */
     private final org.domi.furnace.compat.nms.NmsMenus.Mirror mirror;
+    /** CraftBukkit {@code checkReachable} 필드 리다이렉트 거울(값은 늘 NmsPluginMenus.checkReachable — 서버 창이 있으면 그 값). */
+    public boolean checkReachable;
+    /** 서버 창이 없는 플러그인 창의 checkReachable(CraftBukkit 처음 값 참). */
+    private boolean furnaceCheckReachable = true;
+    /** Paper {@code title}: 한 번만 정한다. */
+    private net.minecraft.network.chat.Component title;
 
     protected AbstractContainerMenu(MenuType<?> menuType, int containerId) {
         this.menuType = menuType;
@@ -61,6 +67,25 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
 
     @Override
     public int furnacePortContainerId() { return mirror == null ? containerId : mirror.live().containerId(); }
+
+    /** 호환 모듈 전용 — 플러그인이 NMS 로 만든 창의 짝(서버 창이 있고 음수 열쇠로 찾는다)인가. */
+    public final boolean furnacePaired() { return mirror != null && mirror.live().containerId() < -1; }
+
+    /** 호환 모듈 전용 — 서버 창이 없는 플러그인 창의 checkReachable(필드 리다이렉트 대상이 쓴다). */
+    public final boolean furnaceCheckReachableRaw() { return furnaceCheckReachable; }
+
+    public final void furnaceSetCheckReachableRaw(boolean value) { this.furnaceCheckReachable = value; }
+
+    /** Paper: 창 제목(정하지 않았으면 빈 글). */
+    public final net.minecraft.network.chat.Component getTitle() {
+        return title == null ? net.minecraft.network.chat.Component.literal("") : title;
+    }
+
+    /** Paper: 한 번만 정할 수 있다(두 번째는 IllegalStateException "Title already set"). */
+    public final void setTitle(net.minecraft.network.chat.Component title) {
+        if (this.title != null) throw new IllegalStateException("Title already set");
+        this.title = title;
+    }
 
     protected Slot addSlot(Slot slot) {
         slot.index = slots.size();
