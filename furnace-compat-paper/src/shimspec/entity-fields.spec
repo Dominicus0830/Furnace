@@ -251,6 +251,10 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance
   getPhase
   isSitting
+  doServerTick
+  getFlySpeed
+  getTurnSpeed
+  getFlyTargetLocation
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonHoldingPatternPhase
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonLandingApproachPhase
@@ -266,6 +270,12 @@ ref net.minecraft.world.entity.boss.enderdragon.phases.DragonHoverPhase
 class net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager
 ref net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstance
   <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
+  doServerTick
+  begin
+  end
+  getFlySpeed
+  getTurnSpeed
+  getFlyTargetLocation
 class net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase
 class net.minecraft.world.entity.item.FallingBlockEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)

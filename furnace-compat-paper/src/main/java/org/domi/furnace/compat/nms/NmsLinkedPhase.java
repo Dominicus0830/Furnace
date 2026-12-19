@@ -26,4 +26,22 @@ public final class NmsLinkedPhase extends AbstractDragonPhaseInstance {
     public EnderDragonPhase getPhase() {
         return EnderDragonPhase.getById(id);
     }
+
+    private Object edit(String what, String op) { return owner.furnaceDragonPhaseEdit("DragonPhaseInstance#" + what, op, id); }
+
+    @Override public void doServerTick() { edit("doServerTick", "tick"); }
+
+    @Override public void begin() { edit("begin", "begin"); }
+
+    @Override public void end() { edit("end", "end"); }
+
+    @Override public float getFlySpeed() { return (Float) edit("getFlySpeed", "flySpeed"); }
+
+    @Override public float getTurnSpeed() { return (Float) edit("getTurnSpeed", "turnSpeed"); }
+
+    @Override
+    public net.minecraft.world.phys.Vec3 getFlyTargetLocation() {
+        var v = (double[]) edit("getFlyTargetLocation", "flyTarget");
+        return v == null ? null : new net.minecraft.world.phys.Vec3(v[0], v[1], v[2]);
+    }
 }

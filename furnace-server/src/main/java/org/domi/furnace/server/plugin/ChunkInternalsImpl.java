@@ -1220,6 +1220,15 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     case "id" -> phases.getCurrentPhase().id();
                     case "sitting" -> phases.getPhase(d.id()).isSitting();
                     case "set" -> { phases.setPhase(d.id()); yield null; }
+                    case "tick" -> { phases.getPhase(d.id()).doServerTick(); yield null; }
+                    case "begin" -> { phases.getPhase(d.id()).begin(); yield null; }
+                    case "end" -> { phases.getPhase(d.id()).end(); yield null; }
+                    case "flySpeed" -> phases.getPhase(d.id()).getFlySpeed();
+                    case "turnSpeed" -> phases.getPhase(d.id()).getTurnSpeed();
+                    case "flyTarget" -> {
+                        var v = phases.getPhase(d.id()).getFlyTargetLocation();
+                        yield v == null ? null : new double[] {v.x(), v.y(), v.z()};
+                    }
                     default -> throw new IllegalArgumentException("unknown dragon phase op " + d.op());
                 };
             }

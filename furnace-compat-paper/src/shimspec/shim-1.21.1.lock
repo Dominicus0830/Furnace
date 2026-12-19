@@ -2251,6 +2251,12 @@ M	net/minecraft/world/entity/boss/enderdragon/EnderDragon	getPhaseManager	()Lnet
 C	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	1057	java/lang/Object	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance
 M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	<init>	(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V	1	-
+M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	begin	()V	1	-
+M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	doServerTick	()V	1	-
+M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	end	()V	1	-
+M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	getFlySpeed	()F	1	-
+M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	getFlyTargetLocation	()Lnet/minecraft/world/phys/Vec3;	1	-
+M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	getTurnSpeed	()F	1	-
 C	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase	1057	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase
 C	net/minecraft/world/entity/boss/enderdragon/phases/DragonChargePlayerPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
@@ -2267,7 +2273,11 @@ C	net/minecraft/world/entity/boss/enderdragon/phases/DragonLandingPhase	33	net/m
 Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonLandingPhase
 C	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance
+M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	doServerTick	()V	1025	-
+M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	getFlySpeed	()F	1025	-
+M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	getFlyTargetLocation	()Lnet/minecraft/world/phys/Vec3;	1025	-
 M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	getPhase	()Lnet/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase;	1025	()Lnet/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase<+Lnet/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance;>;
+M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	getTurnSpeed	()F	1025	-
 M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	isSitting	()Z	1025	-
 C	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingAttackingPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingAttackingPhase

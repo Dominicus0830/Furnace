@@ -462,6 +462,17 @@ public final class ShimControlProbe {
                 check(out, "other phase not sitting by id", false, pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF).isSitting());
                 sDragon.getPhaseManager().setPhase(org.domi.furnace.server.entity.DragonPhase.CHARGING_PLAYER);
                 check(out, "dragon phase follows server", "ChargingPlayer (#8)", pm.getCurrentPhase().getPhase().toString());
+                // 단계 객체의 속도·비행 목표는 서버 단계의 같은 값
+                var sCharge = sDragon.getPhaseManager().getCurrentPhase();
+                check(out, "phase flySpeed", sCharge.getFlySpeed(), pm.getCurrentPhase().getFlySpeed());
+                check(out, "phase turnSpeed", sCharge.getTurnSpeed(), pm.getCurrentPhase().getTurnSpeed());
+                var sTarget = sCharge.getFlyTargetLocation();
+                var target = pm.getCurrentPhase().getFlyTargetLocation();
+                check(out, "phase flyTarget presence", sTarget == null, target == null);
+                pm.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING);
+                pm.getCurrentPhase().doServerTick();
+                var hoverTarget = pm.getCurrentPhase().getFlyTargetLocation();
+                check(out, "hover tick sets flyTarget", true, hoverTarget != null && hoverTarget.x == sDragon.x());
                 // Mob.bodyArmorItem: 서버 몹의 body 칸
                 check(out, "bodyArmorItem starts empty", true, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
                 FieldRedirects.set$Mob$bodyArmorItem(chicken, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:leather_horse_armor", 1, java.util.Map.of(), java.util.Set.of()), 1));
