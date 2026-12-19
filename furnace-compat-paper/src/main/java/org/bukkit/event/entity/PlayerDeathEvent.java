@@ -1,5 +1,7 @@
 package org.bukkit.event.entity;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import java.util.List;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -57,6 +59,11 @@ public class PlayerDeathEvent extends EntityDeathEvent {
     public String getDeathMessage() { return deathMessage; }
 
     public void setDeathMessage(String deathMessage) { this.deathMessage = deathMessage; }
+
+    /** Paper: 같은 메시지의 Component 형(없으면 null). */
+    public @org.jetbrains.annotations.Nullable Component deathMessage() { return deathMessage == null ? null : LegacyComponentSerializer.legacySection().deserialize(deathMessage); }
+
+    public void deathMessage(@org.jetbrains.annotations.Nullable Component message) { deathMessage = message == null ? null : LegacyComponentSerializer.legacySection().serialize(message); }
 
     public boolean getKeepInventory() { return keepInventory; }
 

@@ -1,6 +1,6 @@
 # T-264 Craft API classes: live (non-abstract, non-shell) API methods - count and sha256/16 of the sorted set. Only grows.
 # Rewrite: ./gradlew -PskipOracle=true :furnace-compat-paper:fullShellsTest -Dfurnace.craftLive.write=true (only after checking nothing went away)
-org/bukkit/craftbukkit/CraftChunk 14 a335d07e1dda4e6b
+org/bukkit/craftbukkit/CraftChunk 20 7c0a6ac21c6eaac1
 org/bukkit/craftbukkit/CraftChunkSnapshot 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftJukeboxSong 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftLootTable 3 f194764577ad1c53
@@ -48,12 +48,12 @@ org/bukkit/craftbukkit/block/CraftBed 28 a008b3c33584bb12
 org/bukkit/craftbukkit/block/CraftBeehive 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftBell 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftBlastFurnace 47 6e5981b8377799d9
-org/bukkit/craftbukkit/block/CraftBlock 68 39b21cf6f9b0fcad
+org/bukkit/craftbukkit/block/CraftBlock 69 2d5566b973a2e0cb
 org/bukkit/craftbukkit/block/CraftBlockEntityState 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftBlockState 25 3af9dbe7209ae909
 org/bukkit/craftbukkit/block/CraftBlockType 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/block/CraftBrewingStand 43 84b2508f408a48f3
-org/bukkit/craftbukkit/block/CraftBrushableBlock 33 cf239de41f7cb164
+org/bukkit/craftbukkit/block/CraftBrushableBlock 35 086705ec2488f60e
 org/bukkit/craftbukkit/block/CraftCalibratedSculkSensor 30 16c64e5434956b18
 org/bukkit/craftbukkit/block/CraftCampfire 38 6fc8566b7d2cdf3f
 org/bukkit/craftbukkit/block/CraftChest 57 80f4c3a0186fc35d
@@ -74,7 +74,7 @@ org/bukkit/craftbukkit/block/CraftEndPortal 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftEnderChest 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftFurnace 47 6e5981b8377799d9
 org/bukkit/craftbukkit/block/CraftFurnaceFurnace 47 6e5981b8377799d9
-org/bukkit/craftbukkit/block/CraftHangingSign 38 0172ea33f0eadfe0
+org/bukkit/craftbukkit/block/CraftHangingSign 41 3f9962abbad63c52
 org/bukkit/craftbukkit/block/CraftHopper 58 82aa4c591c3e51eb
 org/bukkit/craftbukkit/block/CraftJigsaw 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftJukebox 26 16ad227cf745ff60
@@ -84,12 +84,12 @@ org/bukkit/craftbukkit/block/CraftMovingPiston 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftSculkCatalyst 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftSculkSensor 30 16c64e5434956b18
 org/bukkit/craftbukkit/block/CraftSculkShrieker 26 16ad227cf745ff60
-org/bukkit/craftbukkit/block/CraftShulkerBox 56 f83aca975bb487a4
-org/bukkit/craftbukkit/block/CraftSign 38 0172ea33f0eadfe0
+org/bukkit/craftbukkit/block/CraftShulkerBox 57 806dfde3b3056ddc
+org/bukkit/craftbukkit/block/CraftSign 41 3f9962abbad63c52
 org/bukkit/craftbukkit/block/CraftSkull 41 6c6f3df1fa63a430
 org/bukkit/craftbukkit/block/CraftSmoker 47 6e5981b8377799d9
 org/bukkit/craftbukkit/block/CraftStructureBlock 26 16ad227cf745ff60
-org/bukkit/craftbukkit/block/CraftSuspiciousSand 33 cf239de41f7cb164
+org/bukkit/craftbukkit/block/CraftSuspiciousSand 35 086705ec2488f60e
 org/bukkit/craftbukkit/block/CraftTrialSpawner 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftTrialSpawnerConfiguration 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/block/CraftVault 26 16ad227cf745ff60
@@ -341,7 +341,7 @@ org/bukkit/craftbukkit/block/impl/CraftWeatheringCopperTrapDoor 0 e3b0c44298fc1c
 org/bukkit/craftbukkit/block/impl/CraftWeepingVines 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/block/impl/CraftWitherSkull 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/block/impl/CraftWitherSkullWall 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/block/sign/CraftSignSide 7 83ecfd4706931091
+org/bukkit/craftbukkit/block/sign/CraftSignSide 10 8910ef61eb1006c6
 org/bukkit/craftbukkit/boss/CraftBossBar 19 299a10e916eb377d
 org/bukkit/craftbukkit/boss/CraftDragonBattle 16 c99d3fabaf637d62
 org/bukkit/craftbukkit/boss/CraftKeyedBossbar 20 bcfee639389d5e6a

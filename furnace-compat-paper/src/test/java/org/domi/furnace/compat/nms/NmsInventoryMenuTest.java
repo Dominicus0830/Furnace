@@ -355,4 +355,17 @@ class NmsInventoryMenuTest {
         assertEquals(2 * per, total, "두 스레드가 동시에 넣어도 하나도 잃거나 겹치지 않는다");
         clear();
     }
+
+    @Test
+    void nextContainerCounterCyclesOneToHundredLikeVanilla() {
+        ServerPlayer handle = bukkit.getHandle();
+        int first = handle.nextContainerCounter();
+        assertTrue(first >= 1 && first <= 100);
+        int prev = first;
+        for (int i = 0; i < 205; i++) {
+            int next = handle.nextContainerCounter();
+            assertEquals(prev % 100 + 1, next, "1..100 순환, 0 은 인벤토리 창이라 건너뛴다");
+            prev = next;
+        }
+    }
 }

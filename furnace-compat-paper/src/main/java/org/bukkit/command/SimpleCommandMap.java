@@ -152,6 +152,9 @@ public class SimpleCommandMap implements CommandMap {
     @Override
     public Map<String, Command> getKnownCommands() { return knownCommands; }
 
+    /** Paper: 알려진 명령 이름들이 가리키는 명령 모음(knownCommands.values()). */
+    public java.util.Collection<Command> getCommands() { return java.util.Collections.unmodifiableCollection(knownCommands.values()); }
+
     /**
      * Paper: commands.yml 의 aliases 를 명령으로 올린다(없는 명령을 가리키거나 공백이 든 이름은 알리고 건너뛴다). 이미 있는 이름은 덮어써서 가장 앞선다.
      * 대상이 비면 그 별칭 이름을 지운다.

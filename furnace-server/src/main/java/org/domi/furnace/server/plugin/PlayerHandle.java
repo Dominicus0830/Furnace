@@ -1296,10 +1296,13 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
      * 가면 도착(목적 월드 region 에 들어간 뒤)에 참으로, 갈 수 없어 되돌리면 거짓으로 끝난다(Paper teleportAsync 처럼).
      */
     @Override
-    public java.util.concurrent.CompletableFuture<Boolean> teleport(Location to) {
-        if (to.world().equals(p.dimension()) && !p.worldTeleportBusy()) return java.util.concurrent.CompletableFuture.completedFuture(teleportNow(to));
+    public java.util.concurrent.CompletableFuture<Boolean> teleport(Location to) { return teleport(to, "PLUGIN"); }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> teleport(Location to, String cause) {
+        if (to.world().equals(p.dimension()) && !p.worldTeleportBusy()) return java.util.concurrent.CompletableFuture.completedFuture(teleportNow(to, cause));
         var f = new java.util.concurrent.CompletableFuture<Boolean>();
-        if (!teleportToWorld(to, f::complete)) f.complete(false);
+        if (!teleportToWorld(to, cause, f::complete)) f.complete(false);
         return f;
     }
 
@@ -1309,15 +1312,18 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
      * 걸려 있거나 가는 중이면 같은 월드 텔레포트도 그 뒤에 건다 — Paper 는 둘 다 그 자리에서 해 마지막 호출의 자리가 남는다.
      */
     @Override
-    public boolean teleportNow(Location to) {
-        if (!to.world().equals(p.dimension()) || p.worldTeleportBusy()) return teleportToWorld(to, ok -> { });
-        return p.pluginTeleport(to.x(), to.y(), to.z(), to.yaw(), to.pitch());
+    public boolean teleportNow(Location to) { return teleportNow(to, "PLUGIN"); }
+
+    @Override
+    public boolean teleportNow(Location to, String cause) {
+        if (!to.world().equals(p.dimension()) || p.worldTeleportBusy()) return teleportToWorld(to, cause, ok -> { });
+        return p.pluginTeleport(to.x(), to.y(), to.z(), to.yaw(), to.pitch(), cause);
     }
 
-    private boolean teleportToWorld(Location to, java.util.function.Consumer<Boolean> done) {
+    private boolean teleportToWorld(Location to, String cause, java.util.function.Consumer<Boolean> done) {
         var target = host.core().world(to.world());
         if (target == null || target.isUnloaded()) return false;   // Paper: 월드가 없으면 Location 을 만들 수 없다
-        return p.pluginTeleportToWorld(target, to.x(), to.y(), to.z(), to.yaw(), to.pitch(), done);
+        return p.pluginTeleportToWorld(target, to.x(), to.y(), to.z(), to.yaw(), to.pitch(), cause, done);
     }
 
     private volatile EntitySchedulerImpl entityScheduler;

@@ -95,6 +95,13 @@ class NmsCommandDispatcherTest {
                             CommandProbe.LOG.add("one:" + e.getBukkitEntity().getName());
                             return 1;
                         })));
+                    // 손 조각이 읽는 바닐라 인자 값(2편): 차원은 자원 이름, 시간은 틱 수(바닐라 단위 표·최솟값 오류)
+                    d.register(lit("nmsdim").then(RequiredArgumentBuilder.<CommandSourceStack, net.minecraft.resources.ResourceLocation>argument("d", net.minecraft.commands.arguments.DimensionArgument.dimension())
+                        .then(RequiredArgumentBuilder.<CommandSourceStack, Integer>argument("t", net.minecraft.commands.arguments.TimeArgument.time(20))
+                        .executes(ctx -> {
+                            CommandProbe.LOG.add("dim:" + ctx.getArgument("d", net.minecraft.resources.ResourceLocation.class) + ":" + ctx.getArgument("t", Integer.class));
+                            return 1;
+                        }))));
                     // 서버 명령 노드에 자식 붙이기(바닐라 addChild 합치기)
                     d.getRoot().getChild("say").addChild(lit("nmschild").executes(ctx -> { CommandProbe.LOG.add("child"); return 1; }).build());
                 }
@@ -239,6 +246,22 @@ class NmsCommandDispatcherTest {
             // 자동완성은 서버의 바닐라 엔티티 인자 그대로(같은 형의 /kill 과 같다)
             assertEquals(complete(server, "kill "), complete(server, "nmssel "));
             assertEquals(complete(server, "kill A"), complete(server, "nmssel A"));
+        }
+    }
+
+    @Test
+    void nmsDimensionAndTimeArgumentsCarryVanillaValues() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            CommandProbe.reset();
+            lines(server, "nmsdim the_nether 2s");
+            assertTrue(CommandProbe.LOG.contains("dim:minecraft:the_nether:40"), CommandProbe.LOG.toString());
+            lines(server, "nmsdim minecraft:overworld 0.5d");
+            assertTrue(CommandProbe.LOG.contains("dim:minecraft:overworld:12000"), CommandProbe.LOG.toString());
+            // 최솟값(20틱)보다 작으면 바닐라 읽기 오류
+            assertTrue(lines(server, "nmsdim the_end 5t").get(0).startsWith("The tick count must not be less than 20, found 5"), lines(server, "nmsdim the_end 5t").toString());
+            assertTrue(lines(server, "nmsdim the_end 5q").get(0).startsWith("Invalid unit"), lines(server, "nmsdim the_end 5q").toString());
+            // 자동완성은 서버의 바닐라 시간 인자(단위)
+            assertEquals(complete(server, "time add 5"), complete(server, "nmsdim the_end 5"));
         }
     }
 }

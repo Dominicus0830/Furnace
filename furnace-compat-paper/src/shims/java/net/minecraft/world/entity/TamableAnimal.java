@@ -18,6 +18,14 @@ class TamableAnimal {
         furnaceSitPose("TamableAnimal#setInSittingPose", sit, fireEvent);
     }
 
+    /** Paper setTame(tame, applyTamingSideEffects): 길들임 깃발을 바꾸고 부수 효과(체력·속성)를 건다. 월드 밖은 기록·재생. */
+    public void setTame(boolean tame, boolean applyTamingSideEffects) {
+        NmsEntityOwner.write(this, "TamableAnimal#setTame");
+        var op = new EntityEdit.MobCall("tame", 0, tame, applyTamingSideEffects);
+        if (furnaceNotInWorld()) furnaceDetachedOp("TamableAnimal#setTame", op);
+        else furnaceEditOf("TamableAnimal#setTame", op);
+    }
+
     private void furnaceSitPose(String what, boolean sit, boolean fireEvent) {
         var op = new EntityEdit.SitPose(sit, fireEvent);
         if (furnaceNotInWorld()) {

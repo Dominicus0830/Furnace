@@ -79,6 +79,7 @@ public final class ShimControlProbe {
             at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
             Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5), cowMob = spawn(EntityType.COW, 14.5), horseMob = spawn(EntityType.HORSE, 16.5), beeSpawned = spawn(EntityType.BEE, 20.5);
+            Mob slimeMob = spawn(EntityType.SLIME, 22.5), catMob = spawn(EntityType.CAT, 24.5);
             var dragon = (net.minecraft.world.entity.boss.enderdragon.EnderDragon) spawn(EntityType.ENDER_DRAGON, 12.5);
             server.tick(2);
             on(() -> {
@@ -473,14 +474,10 @@ public final class ShimControlProbe {
                 pm.getCurrentPhase().doServerTick();
                 var hoverTarget = pm.getCurrentPhase().getFlyTargetLocation();
                 check(out, "hover tick sets flyTarget", true, hoverTarget != null && hoverTarget.x == sDragon.x());
-                // EnderDragon.openSet(private final): 바닐라 생성자처럼 빈 힙이 들어 있다
-                try {
-                    var f = net.minecraft.world.entity.boss.enderdragon.EnderDragon.class.getDeclaredField("openSet");
-                    f.setAccessible(true);
-                    var heap = f.get(dragon);
-                    check(out, "openSet is a BinaryHeap", "net.minecraft.world.level.pathfinder.BinaryHeap", heap == null ? "null" : heap.getClass().getName());
-                    check(out, "openSet starts empty", true, (boolean) heap.getClass().getMethod("isEmpty").invoke(heap));
-                } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+                // 단계 객체 onHurt: 앉은 단계는 화살을 막고(0), 직접 맞힌 엔티티가 없으면 피해량 그대로
+                var sitScan = pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING);
+                check(out, "phase onHurt keeps amount without a direct entity", 5.0F, sitScan.onHurt(level.damageSources().generic(), 5.0F));
+                check(out, "sitting phase absorbs arrows", 0.0F, sitScan.onHurt(level.damageSources().arrow((net.minecraft.world.entity.projectile.AbstractArrow) arrow, null), 5.0F));
                 // 구체 단계 클래스: 플러그인이 캐스트하는 하위 클래스이고 고유 메서드는 서버 단계로 간다
                 var strafe = pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER);
                 check(out, "strafe phase is the vanilla subclass", true, strafe instanceof net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase);
@@ -614,6 +611,15 @@ public final class ShimControlProbe {
                 FieldRedirects.set$PathNavigation$maxDistanceToWaypoint(ownNav, 2.0F);
                 check(out, "own maxDistanceToWaypoint after set", 2.0F, FieldRedirects.get$PathNavigation$maxDistanceToWaypoint(ownNav));
                 check(out, "server nav untouched", 0.75F, serverField(s.getNavigation(), sNav, "maxDistanceToWaypoint"));
+                // 몹 종류별 설정(MobCall): 슬라임 크기·고양이 길들임·벌 구르기가 서버 몹에 닿는다
+                ((net.minecraft.world.entity.monster.Slime) slimeMob).setSize(3, true);
+                check(out, "server slime size", 3, ((org.domi.furnace.server.entity.Slime) serverMob(slimeMob)).getSize());
+                ((net.minecraft.world.entity.animal.Cat) catMob).setTame(true, false);
+                check(out, "server cat tame", true, ((org.domi.furnace.server.entity.TamableAnimal) serverMob(catMob)).isTame());
+                ((net.minecraft.world.entity.animal.Cat) catMob).setTame(false, false);
+                check(out, "server cat untame", false, ((org.domi.furnace.server.entity.TamableAnimal) serverMob(catMob)).isTame());
+                ((net.minecraft.world.entity.animal.Bee) beeSpawned).setRolling(true);
+                check(out, "server bee rolling", true, ((org.domi.furnace.server.entity.Bee) serverMob(beeSpawned)).isRolling());
                 return null;
             });
         } catch (Throwable t) {

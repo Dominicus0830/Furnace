@@ -52,4 +52,14 @@ class NmsCommandsShellTest {
                     p.getMethod("selectors").invoke(null));
         });
     }
+
+    @Test
+    void paperArgumentHelpersReadTheRemainingVanillaArguments() throws Exception {
+        withProbe(p -> {
+            p.getMethod("join", String.class).invoke(null, "Ana");
+            assertEquals("profile=[Ana];profiles=[Ana];profileErr=Unknown selector type '@x' at position 1: @<--[HERE];dimension=world;message=hi Ana and a@b"
+                    + ";anchor=EYES;anchorErr=Invalid entity anchor position nose at position 0: <--[HERE];time=72000,30;timeErr=Invalid unit at position 2: 5x<--[HERE]"
+                    + ";timeMin=The tick count must not be less than 100, found 1 at position 2: 1t<--[HERE];style=true,false", p.getMethod("arguments").invoke(null));
+        });
+    }
 }

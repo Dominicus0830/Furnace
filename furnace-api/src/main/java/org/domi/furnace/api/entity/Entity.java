@@ -113,6 +113,15 @@ public interface Entity {
      */
     default boolean teleportNow(Location to) { throw new UnsupportedOperationException("teleportNow"); }
 
+    /**
+     * 원인(Bukkit TeleportCause 이름)을 실어 옮긴다. 플레이어의 PlayerTeleportEvent 가 이 원인을 담는다.
+     * 원인이 없는 {@link #teleport(Location)} 는 Paper 처럼 "PLUGIN" 이다. 플레이어가 아닌 엔티티는 원인을 쓰지 않는다.
+     */
+    default CompletableFuture<Boolean> teleport(Location to, String cause) { return teleport(to); }
+
+    /** {@link #teleportNow(Location)} 에 원인을 실은 판. */
+    default boolean teleportNow(Location to, String cause) { return teleportNow(to); }
+
     /** 엔티티를 지운다. 플레이어는 UnsupportedOperationException 으로 완료한다. 이미 없으면 false. */
     CompletableFuture<Boolean> remove();
 

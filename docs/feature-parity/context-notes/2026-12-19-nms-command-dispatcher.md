@@ -57,3 +57,15 @@
   (parse 가 `EntitySelectorParser#parse` 에 막힘), `DimensionArgument`·`EntityAnchorArgument`(옛 손 조각이 던짐), `StyleArgument`(껍데기), `TimeArgument`(단위 표 정적 초기화가 빠져 "Invalid unit"),
   `ComponentArgument`·블록·아이템 인자(등록 조회 `CommandBuildContext`/`HolderLookup.Provider` 필요).
 
+
+## NMS 인자 값 3편 (2026-12-19)
+- 조사(전체 껍데기에서 형마다 parse + Paper 꺼내기): 문자 덩어리·블록 상태는 이미 됨. 막힌 까닭은 넷 — 선택자 읽개(`EntitySelectorParser#parse` ← 옵션 표 비어 있음),
+  옛 손 조각이 던짐(차원·시선 기준), 몸통 복사가 정적 초기화의 표 채우기(put)를 안 옮김(시간 단위 표), 손 `Style` 이 Furnace 값이라 Paper Style 코덱 없음.
+- `EntitySelectorParser` 손 조각: 필드는 Paper 와 같게 전부(손 클래스엔 Paper 필드가 안 온다 — 게터·세터 몸통 복사용), `parse(Z)` 만 손. 앞머리 오류(@ 허락·빠진 종류·
+  모르는 종류 a·e·n·p·r·s 밖)는 Paper 정적 상수를 이름으로 읽어 같은 객체로 던진다 — `MessageArgument.parseText` 가 `e.getType()` 이 그 두 상수인지로 "a@b" 같은 글을
+  건너뛴다. 나머지는 서버 선택자 읽개(`NmsSelectors.parse`). Paper 대로 허락은 allowSelectors 만, 권한 넘기기면 usesSelector 거짓(실행 때 선택자 권한 안 봄).
+- 시간: 단위 표·보기 목록·parse 를 손 조각에(오류 상수는 이름으로). 시선 기준: `Anchor.getByName`·parse. 차원: `ResourceLocation.read`. 글자 모양: 서버 style 읽개 →
+  `Style.fromFurnace`. `Component.translatableEscape`(바닐라 정적) 추가, `TagParser.readValue`(+`Snbt.readValue`) 추가 — 아이템 인자의 부품 값·NBT 인자 몸통 복사가 기다리던 것.
+- 아이템 인자는 이제 ItemParser 가 돌지만 `ItemStack.get(DataComponentType container)` 에서 막힘(shim 부품 값 변환 없음). 블록·아이템 조건은 옛 손 조각이 던진다. 다음 묶음.
+- 시험: `NmsCommandsShellTest.paperArgumentHelpersReadTheRemainingVanillaArguments`(전체 껍데기), `NmsCommandDispatcherTest.nmsDimensionAndTimeArgumentsCarryVanillaValues`.
+  메시지의 선택자는 플레이어 표시 이름을 주인 스레드에서 읽어, 시험은 다른 스레드에서 부르고 `server.tick` 을 돌린다.
