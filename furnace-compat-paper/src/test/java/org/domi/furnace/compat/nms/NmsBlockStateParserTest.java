@@ -257,4 +257,16 @@ class NmsBlockStateParserTest {
             assertEquals(t[1], out, t[0]);
         }
     }
+
+    /** TagParser(StringReader).readValue(아이템 인자의 부품 값·NBT 인자): 태그 하나를 읽고 커서는 그 뒤, 틀리면 Brigadier 오류. */
+    @Test
+    void tagParserReadsOneValueOfAnyKind() throws Exception {
+        StringReader in = new StringReader("[I;1,2] rest");
+        assertEquals("[I;1,2]", new TagParser(in).readValue().toString());
+        assertEquals(" rest", in.getRemaining());
+        in = new StringReader("'a b'");
+        assertEquals("\"a b\"", new TagParser(in).readValue().toString());
+        CommandSyntaxException x = assertThrows(CommandSyntaxException.class, () -> new TagParser(new StringReader("{a:")).readValue());
+        assertEquals(3, x.getCursor());
+    }
 }

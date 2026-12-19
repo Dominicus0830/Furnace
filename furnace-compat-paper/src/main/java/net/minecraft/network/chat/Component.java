@@ -113,6 +113,15 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
 
     static MutableComponent translatable(String key, Object... args) { return MutableComponent.translatable(key, null, args); }
 
+    /** 바닐라: 수·참거짓·글·문자 덩어리가 아닌 인자는 글자로 바꿔 넣는다(인자 배열을 그 자리에서 고친다). */
+    static MutableComponent translatableEscape(String key, Object... args) {
+        for (int i = 0; i < args.length; i++) {
+            Object o = args[i];
+            if (!(o instanceof Number || o instanceof Boolean || o instanceof String || o instanceof Component)) args[i] = String.valueOf(o);
+        }
+        return translatable(key, args);
+    }
+
     static MutableComponent translatableWithFallback(String key, String fallback) { return MutableComponent.translatable(key, fallback, new Object[0]); }
 
     static MutableComponent translatableWithFallback(String key, String fallback, Object... args) { return MutableComponent.translatable(key, fallback, args); }

@@ -6,9 +6,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 차원 명령 인자(Mojang 이름 shim): {@code DimensionArgument.dimension()} 은 명령 라이브러리가 "이 인자는 차원이다"라는 표시로 건네는 값이다.
- * Furnace 에는 Brigadier 명령 분배기가 없어(명령은 Bukkit 식 분배) 이 인자로 문장을 읽는 길이 없다 — {@link #parse} 는 UnsupportedNmsCall 이다.
- * 제안 목록은 바닐라처럼 명령 원천이 있어야 하는데 그것도 없어 Brigadier 기본(제안 없음)을 따른다.
+ * 차원 명령 인자(Mojang 이름 shim): 읽기는 바닐라처럼 자원 이름 하나({@link ResourceLocation#read}). 꺼내기({@code getDimension})·제안·오류 상수는 Paper 몸통.
+ * 하나만 만들어 돌려준다(상태 없는 인자라 바닐라의 매번 새 객체와 관측이 같다).
  */
 class DimensionArgument {
 
@@ -20,6 +19,6 @@ class DimensionArgument {
 
     @Override
     public ResourceLocation parse(StringReader reader) throws CommandSyntaxException {
-        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("DimensionArgument#parse", "Furnace has no Brigadier command dispatcher (commands use the Bukkit dispatcher)");
+        return ResourceLocation.read(reader);
     }
 }
