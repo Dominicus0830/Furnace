@@ -471,8 +471,8 @@ public interface World {
         throw new UnsupportedOperationException("blockEntityPositionsNow");
     }
 
-    /** Paper CraftWorld#unloadChunk: 로드된 청크를 지금 내린다(save=false 면 저장 없이). 구독자·티켓·플레이어 시야가 붙잡고 있으면 false, 이미 없으면 true. 청크 소유 스레드에서. */
-    default boolean unloadChunkNow(int chunkX, int chunkZ, boolean save) {
+    /** Paper CraftWorld#unloadChunk: 로드된 청크를 지금 내린다(항상 저장 — Paper 와 같다). 구독자·티켓·플레이어 시야가 붙잡고 있으면 false, 이미 없으면 true. 청크 소유 스레드에서. */
+    default boolean unloadChunkNow(int chunkX, int chunkZ) {
         throw new UnsupportedOperationException("unloadChunkNow");
     }
 

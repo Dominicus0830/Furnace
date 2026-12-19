@@ -420,9 +420,9 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
-    public boolean unloadChunkNow(int chunkX, int chunkZ, boolean save) {
+    public boolean unloadChunkNow(int chunkX, int chunkZ) {
         Region r = ownedRegion(new BlockPos(chunkX << 4, 0, chunkZ << 4), "unloadChunkNow(" + chunkX + "," + chunkZ + ")");
-        return r == null || r.unloadChunkNow(chunkX, chunkZ, save);
+        return r == null || r.unloadChunkNow(chunkX, chunkZ);
     }
 
     @Override

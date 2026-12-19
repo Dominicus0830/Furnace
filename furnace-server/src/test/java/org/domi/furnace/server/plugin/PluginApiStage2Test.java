@@ -262,10 +262,10 @@ class PluginApiStage2Test {
         core.world().submitAtChunk(c, r -> r.chunkAtBlocking(c)).get(30, TimeUnit.SECONDS);
         assertTrue(w.chunkAt(2, 2).isLoaded());
         // 소유 스레드가 아니면 ThreadOwnershipException
-        assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> w.unloadChunkNow(2, 2, true));
-        assertTrue(this.<Boolean>at(c, r -> w.unloadChunkNow(2, 2, false)));
+        assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> w.unloadChunkNow(2, 2));
+        assertTrue(this.<Boolean>at(c, r -> w.unloadChunkNow(2, 2)));
         assertFalse(w.chunkAt(2, 2).isLoaded());
-        assertTrue(this.<Boolean>at(c, r -> w.unloadChunkNow(2, 2, true)));   // 이미 내려가 있으면 true
+        assertTrue(this.<Boolean>at(c, r -> w.unloadChunkNow(2, 2)));   // 이미 내려가 있으면 true
     }
 
     @Test

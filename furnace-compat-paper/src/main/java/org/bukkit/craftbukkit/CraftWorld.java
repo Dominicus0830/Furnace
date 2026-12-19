@@ -475,7 +475,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
-    public boolean unloadChunk(int x, int z, boolean save) { return handle.unloadChunkNow(x, z, save); }
+    public boolean unloadChunk(int x, int z, boolean save) { return handle.unloadChunkNow(x, z); }   // Paper 1.21.1: save=false 여도 변경이 저장된다(실측)
 
     @Override
     public boolean unloadChunkRequest(int x, int z) { return true; }   // 서버는 틱마다 유휴 청크를 내린다(티켓 없는 로드는 유예 뒤 퇴출)

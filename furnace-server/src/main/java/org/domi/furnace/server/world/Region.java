@@ -1461,29 +1461,27 @@ public final class Region {
         long deadline = saveDeadline;
         for (long key : drop) {
             if (System.nanoTime() > deadline || world.ioBackedUp()) break;   // 내리지 않고 다음 틱에(레인 역압 포함)
-            evictChunk(key, true);
+            evictChunk(key);
         }
     }
 
-    /** 청크 하나를 내린다(저장 포함 — save 가 false 면 저장 없이 버린다). 유휴 정리·플러그인 unloadChunk 가 같이 쓴다. */
-    private void evictChunk(long key, boolean save) {
+    /** 청크 하나를 저장하고 내린다. 유휴 정리·플러그인 unloadChunk 가 같이 쓴다. */
+    private void evictChunk(long key) {
         int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
         ChunkPos cp = new ChunkPos(cx, cz);
         ChunkColumn col = world.loadedChunk(cx, cz);
         if (col != null) {
             if (level != null) {   // 엔티티는 저장한 뒤 내린다(UNLOADED_TO_CHUNK)
                 var root = level.chunkEntitiesForSave(col, cx, cz, true);
-                if (root != null && save) world.saveEntitiesAsync(cx, cz, root);
+                if (root != null) world.saveEntitiesAsync(cx, cz, root);
             }
-            if (save) savePoi(cx, cz, col);
+            savePoi(cx, cz, col);
             unloadMirror(cx, cz, col);   // 거울을 맞추고 떼어 낸 뒤 저장 판단(N2b-4, D3 경고)
             for (var be : col.blockEntities().values()) be.setRemoved();   // 틱 목록에서 빠진다(다시 불러오면 새로 만든다)
             // 예약 틱이 남아 있으면 바뀐 게 없어도 저장한다(내리면 사라지므로)
             if (writeChunkTicks(cx, cz, col, true) || col.dirty()) {
-                if (save) {
-                    if (level != null) level.settleLightForSave(cx, cz);
-                    world.saveChunkAsync(ChunkSnapshot.forSave(cx, cz, col), col);
-                }
+                if (level != null) level.settleLightForSave(cx, cz);
+                world.saveChunkAsync(ChunkSnapshot.forSave(cx, cz, col), col);
                 col.clearDirty();
             }
             world.removeChunk(cx, cz);
@@ -1500,15 +1498,15 @@ public final class Region {
 
     /**
      * Paper CraftWorld#unloadChunk(x, z, save): 로드된 청크를 지금 내린다. 다른 곳이 붙잡고 있으면(구독자·티켓·플레이어 시야·로드 중) 내리지 않고 false.
-     * 이미 없으면 true. save 가 false 면 저장하지 않는다. 소유 스레드에서만 부른다.
+     * 이미 없으면 true. 저장은 항상 한다(Paper 1.21.1 은 save=false 로 내려도 변경을 저장한다 — 러너 실측). 소유 스레드에서만 부른다.
      */
-    public boolean unloadChunkNow(int cx, int cz, boolean save) {
+    public boolean unloadChunkNow(int cx, int cz) {
         long key = Regionizer.chunkKey(cx, cz);
         if (!present.contains(key)) return true;
         ChunkPos cp = new ChunkPos(cx, cz);
         if (!world.subscribers(cp).isEmpty() || world.loadingChunk(key) != null || world.ticketed(key) || heldByPlayerTicket(cp)) return false;
         if (level != null && !level.asyncLight()) level.runLightUpdates();
-        evictChunk(key, save);
+        evictChunk(key);
         return true;
     }
 
