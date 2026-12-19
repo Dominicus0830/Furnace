@@ -1249,6 +1249,26 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     default -> throw new IllegalArgumentException("unknown dragon phase op " + d.op());
                 };
             }
+            case EntityEdit.OnSteering st -> {
+                org.domi.furnace.server.entity.ItemBasedSteering s = e instanceof org.domi.furnace.server.entity.Pig p ? p.steering()
+                        : e instanceof org.domi.furnace.server.entity.Strider sd ? sd.steering() : null;
+                if (s == null) throw new IllegalArgumentException("not a pig or strider: " + e);
+                return switch (st.op()) {
+                    case "boosting" -> s.isBoosting();
+                    case "setBoosting" -> { s.setBoosting(st.value() != 0); yield null; }
+                    case "boostTime" -> s.boostTime();
+                    case "setBoostTime" -> { s.setBoostTime(st.value()); yield null; }
+                    case "boost" -> s.boostWithTotal(st.value());
+                    case "tick" -> { s.tickBoost(); yield null; }
+                    case "factor" -> s.boostFactor();
+                    case "total" -> s.totalBoostTicks();
+                    case "setTicks" -> { s.setBoostTicks(st.value()); yield null; }
+                    case "saddle" -> s.hasSaddle();
+                    case "setSaddle" -> { s.setSaddle(st.value() != 0); yield null; }
+                    case "onSynced" -> { s.onSynced(); yield null; }
+                    default -> throw new IllegalArgumentException("unknown steering op " + st.op());
+                };
+            }
             case EntityEdit.OnRaid ignored -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Raider raider)) throw new IllegalArgumentException("not a raider: " + e);
                 var raid = raider.getCurrentRaid();

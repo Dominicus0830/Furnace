@@ -1352,6 +1352,18 @@ public interface ChunkInternals {
             public OnDragonPhase(String op, int id, java.util.UUID target, double[] vec) { this(op, id, target, vec, null); }
         }
 
+        /**
+         * 돼지·스트라이더의 막대 가속 상태({@code Pig.steering}·{@code Strider.steering} 의 NMS 보기가 쓴다 — 서버 ItemBasedSteering 하나). op:
+         * {@code boosting}(Boolean)·{@code setBoosting}(value 0/1)·{@code boostTime}(Integer)·{@code setBoostTime}(value) 은 바닐라 공개 필드 읽기·쓰기,
+         * {@code boost}(value=새 총 시간: 가속 중이면 false, 아니면 시작하고 총 시간을 정해 true — Boolean), {@code tick}(tickBoost, null), {@code factor}(boostFactor, Float),
+         * {@code total}(boostTimeTotal, Integer), {@code setTicks}(setBoostTicks(value), null), {@code saddle}(hasSaddle, Boolean), {@code setSaddle}(value 0/1, null),
+         * {@code onSynced}(boosting=true·boostTime=0, null). 돼지·스트라이더가 아니면 IllegalArgumentException, 모르는 op 도 같다.
+         */
+        record OnSteering(String op, int value) implements EntityEdit {
+            public OnSteering { java.util.Objects.requireNonNull(op, "op"); }
+            public OnSteering(String op) { this(op, 0); }
+        }
+
         /** 습격자가 속한 습격({@code Raider.raid} — 읽기 전용): 돌려줌 {@code org.domi.furnace.api.world.RaidInfo}, 습격 밖이면 null. 습격자가 아니면 IllegalArgumentException. */
         record OnRaid() implements EntityEdit {}
 
