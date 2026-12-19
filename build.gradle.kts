@@ -45,8 +45,8 @@ subprojects {
         val tmp = layout.buildDirectory.dir("test-tmp/$name")
         doFirst { val f = tmp.get().asFile; f.deleteRecursively(); f.mkdirs() }
         jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Djava.io.tmpdir=" + tmp.get().asFile.absolutePath) })
-        // 시험이 실패해도 지우도록 finalizer 태스크로 지운다(doLast 는 실패하면 안 돈다)
-        finalizedBy(tasks.register("removeTmpAfter${name.replaceFirstChar { it.uppercase() }}") { doLast { tmp.get().asFile.deleteRecursively() } })
+        // 실패하면 doLast 가 안 도는데, 남은 폴더는 같은 작업의 다음 실행 doFirst 가 지우고 /tmp 가 아니라 빌드 폴더 안이라 inode 를 오래 잡지 않는다
+        doLast { tmp.get().asFile.deleteRecursively() }
     }
     // T-160: 시험이 실패하면 단언 메시지·기대값/실제값·스택을 콘솔(=CI 로그)에 그대로 남긴다.
     // 기본값(SHORT)은 "AssertionFailedError at X.java:227" 한 줄뿐이라 CI 에서만 가끔 실패하는 시험의 원인을 볼 수 없었다.
