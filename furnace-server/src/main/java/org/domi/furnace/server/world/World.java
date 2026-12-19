@@ -1365,6 +1365,9 @@ public final class World {
     @org.domi.furnace.server.port.PortAnyThread
     public org.domi.furnace.server.block.LevelServices levelServices() { return levelServices; }
 
+    /** Paper ServerLevel.save 맨 앞의 WorldSaveEvent. 부른 스레드에서 부른다(전역·플러그인 스레드). */
+    public void fireWorldSave() { levelServices.gameEvents().worldSave(dimension()); }
+
     public void levelServices(org.domi.furnace.server.block.LevelServices s) { this.levelServices = s; }
 
     private volatile WorldDifficulty difficultyState;

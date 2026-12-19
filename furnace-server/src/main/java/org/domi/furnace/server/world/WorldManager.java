@@ -839,6 +839,7 @@ public final class WorldManager {
                 if (!hooks.beforeUnload(w, save)) return false;
                 if (!w.playersHere().isEmpty() || w.incomingTravels() > 0) return false;   // 알림 처리기가 누군가 들여보냈다
                 if (!state.compareAndSet(0, 1)) return false;
+                if (save) w.fireWorldSave();   // Paper CraftServer.unloadWorld: WorldUnloadEvent 뒤 ServerLevel.save 맨 앞
                 try {
                     dimensions.unregister(w);
                 } finally {

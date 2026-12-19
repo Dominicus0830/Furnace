@@ -1452,6 +1452,61 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public Optional<org.domi.furnace.api.world.ChunkCapture> chunkCaptureNow(int chunkX, int chunkZ, boolean includeLight) {
+        var origin = new BlockPos(chunkX << 4, 0, chunkZ << 4);
+        Region r = ownedRegion(origin, "chunkCaptureNow(" + chunkX + "," + chunkZ + ")");
+        var level = ownedLevelAt(origin, "chunkCaptureNow(" + chunkX + "," + chunkZ + ")");
+        if (r == null || level == null || !r.chunkLoaded(new ChunkPos(chunkX, chunkZ))) return Optional.empty();
+        int minY = world.dimensionType().minY(), height = world.dimensionType().maxY() - minY;
+        int[] blocks = new int[height * 256];
+        List<org.domi.furnace.api.world.BlockData> palette = new ArrayList<>();
+        java.util.Map<Integer, Integer> index = new java.util.HashMap<>();
+        byte[] sky = includeLight ? new byte[blocks.length] : null, blk = includeLight ? new byte[blocks.length] : null;
+        int[] highest = new int[256];
+        boolean[] empty = new boolean[height >> 4];
+        java.util.Arrays.fill(empty, true);
+        int airState = level.getBlockState(new Pos(chunkX << 4, minY, chunkZ << 4));
+        int bx = chunkX << 4, bz = chunkZ << 4;
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) {
+                highest[z * 16 + x] = level.getWorldSurfaceHeight(bx + x, bz + z) - 1;
+                for (int yy = 0; yy < height; yy++) {
+                    int y = minY + yy, i = (yy * 16 + z) * 16 + x;
+                    int state = r.getBlock(bx + x, y, bz + z);
+                    Integer pi = index.get(state);
+                    if (pi == null) {
+                        pi = palette.size();
+                        index.put(state, pi);
+                        palette.add(ApiConvert.block(state, world.blockRegistry()));
+                    }
+                    blocks[i] = pi;
+                    if (!palette.get(pi).type().endsWith("air")) empty[yy >> 4] = false;
+                    if (includeLight) {
+                        var pos = new Pos(bx + x, y, bz + z);
+                        sky[i] = (byte) level.getSkyLight(pos);
+                        blk[i] = (byte) level.getBlockLight(pos);
+                    }
+                }
+            }
+        }
+        List<String> biomes = new ArrayList<>();
+        java.util.Map<String, Integer> biomeIndex = new java.util.HashMap<>();
+        int[] biomeIds = new int[(height >> 2) * 16];
+        for (int cy = 0; cy < height >> 2; cy++) {
+            for (int cz = 0; cz < 4; cz++) {
+                for (int cx = 0; cx < 4; cx++) {
+                    String name = biomeName(r.noiseBiomeIdAtBlock(bx + cx * 4, minY + cy * 4, bz + cz * 4));
+                    biomeIds[(cy * 4 + cz) * 4 + cx] = biomeIndex.computeIfAbsent(String.valueOf(name), n -> {
+                        biomes.add(n);
+                        return biomes.size() - 1;
+                    });
+                }
+            }
+        }
+        return Optional.of(new org.domi.furnace.api.world.ChunkCapture(minY, height, blocks, palette, sky, blk, highest, biomeIds, biomes, empty));
+    }
+
+    @Override
     public boolean spawnerActivatedNow(BlockPos pos, int requiredPlayerRange) {
         var level = ownedLevelAt(pos, "spawnerActivatedNow(" + pos + ")");
         return level != null && level.hasNearbyAlivePlayerThatAffectsSpawning(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, requiredPlayerRange);
