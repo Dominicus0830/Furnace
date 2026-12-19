@@ -279,6 +279,9 @@ public class FieldProof {
         return nameDesc.substring(0, p) + "/" + Type.getArgumentTypes(nameDesc.substring(p)).length;
     }
 
+    /** 짝 이름 정규화: 서버 블록 엔티티는 NBT 읽기를 load(태그) 한 곳에 둔다 — Paper loadAdditional(태그, 조회) 의 짝(2026-12-19). */
+    static String pairName(String nameArity) { return nameArity.equals("loadAdditional/2") ? "load/1" : nameArity; }
+
     static String fid(Map<String, Cls> m, Acc x) {
         String d = decl(m, x.owner(), x.name());
         return d == null ? null : d + "." + x.name();
@@ -367,7 +370,7 @@ public class FieldProof {
             for (String s : ws.keySet()) {
                 String so = s.substring(0, s.indexOf('#'));
                 if (!paperOf.getOrDefault(so, Set.of()).contains(owner)) continue;
-                if (!nameArity(s.substring(s.indexOf('#') + 1)).equals(nameArity(md))) continue;
+                if (!pairName(nameArity(s.substring(s.indexOf('#') + 1))).equals(pairName(nameArity(md)))) continue;
                 if (hit != null) return no("서버 짝 쓰기 메서드가 둘 이상: " + m);
                 hit = s;
             }
