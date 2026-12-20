@@ -6,11 +6,20 @@ enum GameType {
 
     private final int id;
     private final String name;
+    /** 바닐라: translatable("selectWorld.gameMode." + name) / translatable("gameMode." + name). */
+    private final net.minecraft.network.chat.Component shortName;
+    private final net.minecraft.network.chat.Component longName;
 
     GameType(int id, String name) {
         this.id = id;
         this.name = name;
+        this.shortName = net.minecraft.network.chat.Component.translatable("selectWorld.gameMode." + name);
+        this.longName = net.minecraft.network.chat.Component.translatable("gameMode." + name);
     }
+
+    public net.minecraft.network.chat.Component getLongDisplayName() { return longName; }
+
+    public net.minecraft.network.chat.Component getShortDisplayName() { return shortName; }
 
     public int getId() { return id; }
 
