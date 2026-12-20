@@ -146,4 +146,36 @@ class DispenserEventTest {
         assertEquals("minecraft:golden_helmet", org.domi.furnace.server.item.ItemTools.itemName(stand.getItemBySlot(org.domi.furnace.server.entity.EquipmentSlot.HEAD)));
         assertEquals(1, be.items[0].count());
     }
+
+    @Test
+    void preDispenseCancelKeepsStackAndFailedDispenseCanSilenceEffect() {
+        boolean[] cancel = {true};
+        boolean[] effect = {false};
+        int[] seenSlot = {-1}, failed = {0};
+        var l = new DispenserBlockTest.Lvl() {
+            @Override public GameEvents gameEvents() {
+                return new GameEvents() {
+                    @Override public boolean blockPreDispense(String d, Pos p, org.domi.furnace.server.entity.ItemStack s, int slot) { seenSlot[0] = slot; return !cancel[0]; }
+                    @Override public boolean blockFailedDispense(String d, Pos p) { failed[0]++; return effect[0]; }
+                };
+            }
+        };
+        var be = DispenserBlockTest.place(l, "dispenser", "east");
+        l.setBlock(DispenserBlockTest.POS.relative(Dir.EAST).below(), B.defaultState("minecraft:stone"), 3);
+        be.items[3] = DispenserBlockTest.item("stick", 2);
+
+        DispenserBlockTest.fire(l);   // 취소: 아무것도 안 내보낸다
+        assertEquals(3, seenSlot[0]);
+        assertEquals(2, be.items[3].count());
+        assertEquals(0, DispenserBlockTest.entities(l, ItemEntity.class).size());
+
+        cancel[0] = false;
+        DispenserBlockTest.fire(l);   // 통과: 하나 던진다
+        assertEquals(1, be.items[3].count());
+        assertEquals(1, DispenserBlockTest.entities(l, ItemEntity.class).size());
+
+        DispenserBlockTest.fire(l);   // 마지막 하나
+        DispenserBlockTest.fire(l);   // 비었다: 실패 이벤트가 불린다(효과를 끄면 아무 일도 없다)
+        assertEquals(1, failed[0]);
+    }
 }
