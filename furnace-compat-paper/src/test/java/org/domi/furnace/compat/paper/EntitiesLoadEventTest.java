@@ -29,9 +29,11 @@ class EntitiesLoadEventTest {
             server.join("Dana");
             // 접속한 플레이어 둘레 청크가 비동기로 불러와진다 — 불러온 청크가 나오고 한동안 더 안 늘 때까지
             int last = -1, still = 0;
+            // SEEN 에는 접속 이벤트 같은 다른 것도 들어오므로 청크 불러옴 이벤트만 센다(안 그러면 청크가 오기 전에 멈춘 것으로 본다)
             for (int i = 0; i < 400 && still < 20; i++) {
                 server.tick(1);
-                int now = RecorderPlugin.SEEN.size();
+                if (RecorderPlugin.SEEN.isEmpty()) Thread.sleep(2);
+                int now = (int) RecorderPlugin.SEEN.stream().filter(e -> e instanceof org.bukkit.event.world.ChunkLoadEvent).count();
                 still = now == last && now > 0 ? still + 1 : 0;
                 last = now;
             }
