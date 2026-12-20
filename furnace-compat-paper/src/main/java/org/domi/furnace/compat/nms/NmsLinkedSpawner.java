@@ -131,13 +131,13 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
         if (cart.furnaceSpawnerDetached()) return localNext;
         CompoundTag t = savedTag();
         if (!t.contains("SpawnData", 10)) return emptyData();
-        return net.minecraft.world.level.SpawnData.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, t.getCompound("SpawnData")).result()
+        return NmsSpawnCodecs.parseData(t.getCompound("SpawnData"))
                 .orElseGet(NmsLinkedSpawner::emptyData);
     }
 
     /** 칸 쓰기({@code spawner.nextSpawnData = data}, {@code setNextSpawnData}): 코덱으로 태그로 바꿔 서버에 넣는다. */
     public void setNextData(net.minecraft.world.level.SpawnData data, BlockPos pos) {
-        var tag = net.minecraft.world.level.SpawnData.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, data).result()
+        var tag = NmsSpawnCodecs.encodeData(data)
                 .orElseThrow(() -> new IllegalArgumentException("spawn data cannot be encoded: " + data));
         if (cart.furnaceSpawnerDetached()) localNext = data;
         cart.furnaceSpawnerEdit(KEY + "nextSpawnData", new OnSpawner("setNext", null, 0, pos.getX(), pos.getY(), pos.getZ(), null, ((CompoundTag) tag).furnace()));
@@ -149,12 +149,12 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
         CompoundTag t = savedTag();
         net.minecraft.nbt.Tag list = t.get("SpawnPotentials");
         if (list == null) return net.minecraft.util.random.SimpleWeightedRandomList.empty();
-        return net.minecraft.world.level.SpawnData.LIST_CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, list).result()
+        return NmsSpawnCodecs.parseList(list)
                 .orElseGet(net.minecraft.util.random.SimpleWeightedRandomList::empty);
     }
 
     public void setPotentials(net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> list) {
-        var tag = net.minecraft.world.level.SpawnData.LIST_CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, list).result()
+        var tag = NmsSpawnCodecs.encodeList(list)
                 .orElseThrow(() -> new IllegalArgumentException("spawn potentials cannot be encoded"));
         if (cart.furnaceSpawnerDetached()) localPotentials = list;
         var holder = new CompoundTag();
