@@ -66,8 +66,7 @@ public class Mooshroom extends Cow {
             return true;
         }
         if (name.equals("minecraft:shears") && readyForShearing()) {
-            shearToCow(p, hand, held);
-            return true;
+            return shearToCow(p, hand, held);
         }
         if (mushroomType().equals("brown") && ItemTags.is(held, "minecraft:small_flowers")) {
             if (stewEffects != null) return true;   // 이미 가지고 있으면 연기 입자만
@@ -100,7 +99,8 @@ public class Mooshroom extends Cow {
 
     public boolean readyForShearing() { return isAlive() && !isBaby(); }
 
-    private void shearToCow(Player p, int hand, ItemStack held) {
+    private boolean shearToCow(Player p, int hand, ItemStack held) {
+        if (!level.gameEvents().playerShearEntity(p, this, held, hand)) return false;
         shear("players");
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);   // 바닐라: shear 뒤 플레이어가 원인
         var inv = p.inventory();
@@ -108,6 +108,7 @@ public class Mooshroom extends Cow {
         var actor = new org.domi.furnace.server.block.PlayerActor(p, hand == 0 ? held : ItemStack.EMPTY, hand == 1 ? held : ItemStack.EMPTY, 0);
         org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level, actor, hand, held, 1);
         if (actor.handChanged(hand)) inv.set(ws, actor.itemInHand(hand));
+        return true;
     }
 
     /** Shearable.shear(source): 소리 → 소로 바뀌고 버섯 5개. */

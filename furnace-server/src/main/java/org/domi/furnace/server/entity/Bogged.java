@@ -37,6 +37,7 @@ public class Bogged extends AbstractSkeleton {
     @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         if (!held.isEmpty() && ItemTools.itemName(held).equals("minecraft:shears") && readyForShearing()) {
+            if (!level.gameEvents().playerShearEntity(p, this, held, hand)) return false;
             shear("players");
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);
             var inv = p.inventory();
