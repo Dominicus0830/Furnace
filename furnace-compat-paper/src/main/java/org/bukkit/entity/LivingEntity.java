@@ -73,6 +73,21 @@ public interface LivingEntity extends Entity, io.papermc.paper.entity.Frictional
     /** Paper 1.21.1: 이 엔티티가 그 장비 칸을 쓸 수 있는가(바닐라 LivingEntity.canUseSlot). */
     boolean canUseEquipmentSlot(org.bukkit.inventory.EquipmentSlot slot);
 
+    /** Paper: 시선 방향 maxDistance(1~120) 안에서 처음 맞는 엔티티(블록에 가리면 null). */
+    default org.bukkit.entity.Entity getTargetEntity(int maxDistance) { return getTargetEntity(maxDistance, false); }
+
+    org.bukkit.entity.Entity getTargetEntity(int maxDistance, boolean ignoreBlocks);
+
+    @Deprecated(forRemoval = true)
+    default com.destroystokyo.paper.entity.TargetEntityInfo getTargetEntityInfo(int maxDistance) { return getTargetEntityInfo(maxDistance, false); }
+
+    @Deprecated(forRemoval = true)
+    com.destroystokyo.paper.entity.TargetEntityInfo getTargetEntityInfo(int maxDistance, boolean ignoreBlocks);
+
+    default org.bukkit.util.RayTraceResult rayTraceEntities(int maxDistance) { return rayTraceEntities(maxDistance, false); }
+
+    org.bukkit.util.RayTraceResult rayTraceEntities(int maxDistance, boolean ignoreBlocks);
+
     /** Paper: 두뇌 기억 읽기(등록되지 않았거나 비었으면 null). 몹이 아닌 생물은 늘 null. */
     <T> T getMemory(org.bukkit.entity.memory.MemoryKey<T> memoryKey);
 
