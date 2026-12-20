@@ -1093,7 +1093,7 @@ final class Mappings {
     private static void registerLogin() {
         EventBridge.reg(org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.class, org.bukkit.event.player.AsyncPlayerPreLoginEvent.class,
                 f -> new org.bukkit.event.player.AsyncPlayerPreLoginEvent(f.name(), f.address(), f.address(), f.uniqueId(),
-                        f.connection() != null && f.connection().isTransferred(), hostname(f.connection())),
+                        f.connection() != null && f.connection().isTransferred(), org.bukkit.Bukkit.createProfile(f.uniqueId(), f.name()), hostname(f.connection())),
                 (f, b) -> {
                     var r = org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.Result.valueOf(b.getLoginResult().name());
                     if (r == org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED) {

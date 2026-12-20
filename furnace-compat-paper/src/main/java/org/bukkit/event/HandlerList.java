@@ -134,5 +134,5 @@ public class HandlerList {
         return out;
     }
 
-    public static List<HandlerList> getHandlerLists() { return new ArrayList<>(ALL); }
+    public static ArrayList<HandlerList> getHandlerLists() { return new ArrayList<>(ALL); }
 }

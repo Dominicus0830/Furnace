@@ -715,6 +715,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      */
     default java.util.Set<Long> sentChunkKeys() { throw new UnsupportedOperationException("sentChunkKeys"); }
 
+    /** 이 플레이어가 던져 둔 낚시찌의 UUID, 없으면 null(Paper getFishHook). */
+    default java.util.UUID fishHook() { return null; }
+
     /** 레시피 북에 있는 레시피 키 전부(Paper getDiscoveredRecipes). */
     default java.util.Set<String> discoveredRecipes() { throw new UnsupportedOperationException("discoveredRecipes"); }
 
