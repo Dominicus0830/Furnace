@@ -315,6 +315,62 @@ public final class NmsBlockFields {
         return v;
     }
 
+    /** 바닐라 FlowerPotBlock.POTTED_BY_CONTENT(생성자가 넣는 내용물 → 화분 표, 빈 화분은 공기): 화분 블록마다 정의 인자 potted. */
+    public static java.util.Map<Block, Block> pottedByContent() {
+        return new NmsLazyMap<>(() -> {
+            java.util.Map<Block, Block> m = new java.util.HashMap<>();
+            for (Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK)
+                if (b instanceof net.minecraft.world.level.block.FlowerPotBlock pot) m.put(potted(pot), b);
+            return m;
+        });
+    }
+
+    /** 바닐라 InfestedBlock.BLOCK_BY_HOST_BLOCK(생성자가 넣는 숙주 → 감염 블록 표, 같음 비교). */
+    public static java.util.Map<Block, Block> infestedByHost() {
+        return new NmsLazyMap<>(() -> {
+            java.util.Map<Block, Block> m = new java.util.IdentityHashMap<>();
+            for (Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK)
+                if (b instanceof net.minecraft.world.level.block.InfestedBlock) m.put(hostBlock(b), b);
+            return m;
+        });
+    }
+
+    /** 바닐라 DropExperienceBlock.xpRange: 정의 인자 experience(수 하나 = 고정, 묶음 = minecraft:uniform 범위). */
+    public static net.minecraft.util.valueproviders.IntProvider xpRange(Block self) {
+        if (self instanceof net.minecraft.world.level.block.SculkBlock) return net.minecraft.util.valueproviders.ConstantInt.of(1);   // 바닐라 SculkBlock 생성자 상수(정의 인자 없음)
+        String type = NmsBlockStates.bridge().blockParam(stateId(self), "experience/type");
+        if (type == null) return net.minecraft.util.valueproviders.ConstantInt.of(Integer.parseInt(param(self, "experience")));
+        if (!type.equals("minecraft:uniform")) throw new IllegalStateException("unknown experience provider " + type + " of " + self);
+        return net.minecraft.util.valueproviders.UniformInt.of(Integer.parseInt(param(self, "experience/min_inclusive")),
+                Integer.parseInt(param(self, "experience/max_inclusive")));
+    }
+
+    /** 바닐라 PistonBaseBlock.isSticky: 정의 인자 sticky. */
+    public static boolean pistonSticky(Block self) { return Boolean.parseBoolean(param(self, "sticky")); }
+
+    /** 바닐라 LayeredCauldronBlock.precipitationType: 정의 인자 precipitation(rain·snow). */
+    public static net.minecraft.world.level.biome.Biome.Precipitation precipitation(Block self) {
+        String n = param(self, "precipitation");
+        for (var p : net.minecraft.world.level.biome.Biome.Precipitation.values()) if (p.name().toLowerCase(java.util.Locale.ROOT).equals(n)) return p;
+        throw new IllegalStateException("unknown precipitation " + n + " of " + self);
+    }
+
+    /** 바닐라 FlowerBlock.suspiciousStewEffects: 정의 인자 suspicious_stew_effects 의 효과·길이(길이 없으면 코덱 기본 160틱), 차례 그대로. */
+    public static net.minecraft.world.item.component.SuspiciousStewEffects stewEffects(Block self) {
+        var bridge = NmsBlockStates.bridge();
+        java.util.List<net.minecraft.world.item.component.SuspiciousStewEffects.Entry> out = new java.util.ArrayList<>();
+        for (int i = 0; ; i++) {
+            String id = bridge.blockParam(stateId(self), "suspicious_stew_effects/" + i + "/id");
+            if (id == null) break;
+            String d = bridge.blockParam(stateId(self), "suspicious_stew_effects/" + i + "/duration");
+            var effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(net.minecraft.resources.ResourceLocation.parse(id))
+                    .orElseThrow(() -> new IllegalStateException("unknown effect " + id + " of " + self));
+            out.add(new net.minecraft.world.item.component.SuspiciousStewEffects.Entry(effect, d == null ? 160 : Integer.parseInt(d)));
+        }
+        if (out.isEmpty()) throw new IllegalStateException("flower " + self + " has no suspicious stew effects");
+        return new net.minecraft.world.item.component.SuspiciousStewEffects(out);
+    }
+
     /** 바닐라 BlockStateBase.isRandomlyTicking 캐시: 블록 동작의 isRandomlyTicking(state) 값(서버 블록 동작 표). */
     public static boolean stateRandomlyTicking(BlockBehaviour.BlockStateBase self) { return self.isRandomlyTicking(); }
 }

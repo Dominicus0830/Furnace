@@ -15,7 +15,7 @@ import net.minecraft.world.level.ItemLike;
 
 /**
  * 재료(바닐라 1.21.1 Ingredient — 값 목록 {@link Value}: 아이템 하나 또는 태그). {@link #test} 는 바닐라와 같다: 비었으면 빈 스택만, 아니면 아이템 종류가 같으면
- * 맞다(Paper 의 {@link #exact} 면 컴포넌트까지). 코덱·쌓기 번호·스트림 코덱은 바닐라 서버 안에 있어 껍데기로 남는다(부르면 {@code UnsupportedNmsCall}).
+ * 맞다(Paper 의 {@link #exact} 면 컴포넌트까지). 코덱·스트림 코덱은 바닐라 서버 안에 있어 껍데기로 남는다(부르면 {@code UnsupportedNmsCall}).
  */
 public final class Ingredient implements Predicate<ItemStack> {
 
@@ -23,6 +23,8 @@ public final class Ingredient implements Predicate<ItemStack> {
 
     private final Value[] values;
     public ItemStack[] itemStacks;
+    /** Paper {@code getStackingIds} 가 처음 부를 때 채우는 쌓기 번호 캐시(몸통 복사가 그대로 쓴다). */
+    private it.unimi.dsi.fastutil.ints.IntList stackingIds;
     /** Paper: 참이면 {@link #test} 가 컴포넌트까지 본다(CraftBukkit 의 정확한 재료). */
     public boolean exact;
 

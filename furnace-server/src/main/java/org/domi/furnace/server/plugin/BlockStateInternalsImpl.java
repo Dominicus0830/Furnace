@@ -129,6 +129,16 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
         if (b < 0) return null;
         com.google.gson.JsonElement v = org.domi.furnace.server.block.Blocks.get().params(b);
         for (String part : name.split("/")) {
+            if (v != null && v.isJsonArray()) {   // 목록은 0부터 센 번호로 들어간다(suspicious_stew_effects/0/id)
+                int i;
+                try {
+                    i = Integer.parseInt(part);
+                } catch (NumberFormatException e) {
+                    return null;
+                }
+                v = i >= 0 && i < v.getAsJsonArray().size() ? v.getAsJsonArray().get(i) : null;
+                continue;
+            }
             if (v == null || !v.isJsonObject()) return null;
             v = v.getAsJsonObject().get(part);
         }

@@ -33,6 +33,16 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      */
     default boolean setRespawnPoint(org.domi.furnace.api.world.Location at, boolean forced) { throw new UnsupportedOperationException("setRespawnPoint"); }
 
+    /**
+     * 리스폰 지점을 까닭·알림 지정으로 바꾼다(Paper {@code ServerPlayer#setRespawnPosition} 와 같은 순서: 알림 계산 → PlayerSpawnChangeEvent →
+     * PlayerSetSpawnEvent → 알림 보내기 → 값 쓰기). pos 가 null 이면 지운다(오버월드·0·강제 아님). 처리기가 취소하면 false.
+     * @param dimension 차원 키("minecraft:overworld" 꼴), @param pos 칸 좌표 {x, y, z} 또는 null
+     */
+    default boolean setRespawnPosition(String dimension, int[] pos, float angle, boolean forced, boolean sendMessage,
+                                       org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause cause) {
+        throw new UnsupportedOperationException("setRespawnPosition");
+    }
+
     @Override
     UUID uniqueId();
 

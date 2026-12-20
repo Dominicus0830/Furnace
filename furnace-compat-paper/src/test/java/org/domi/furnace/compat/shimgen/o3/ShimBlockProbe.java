@@ -547,6 +547,76 @@ public final class ShimBlockProbe {
     }
 
     /**
+     * 블록·아이템 생성자가 정하는 값(12-20, NmsBlockFields·NmsItemFields 리다이렉트와 정적 표): 꽃의 수상한 스튜 효과, 경험치 범위, 끈끈이 피스톤, 가마솥 날씨,
+     * 화분 내용물 표, 감염 블록 숙주, 색별 염료. 공개 접근자가 있으면 그것으로, 없으면 {@link #ctorField} 로 읽는다. 줄마다 "이름\t값".
+     */
+    public static String ctorParamFields() throws Exception {
+        StringBuilder out = new StringBuilder();
+        Class<?> flower = Class.forName("net.minecraft.world.level.block.FlowerBlock", true, LOADER);
+        Class<?> xp = Class.forName("net.minecraft.world.level.block.DropExperienceBlock", true, LOADER);
+        Class<?> piston = Class.forName("net.minecraft.world.level.block.piston.PistonBaseBlock", true, LOADER);
+        Class<?> cauldron = Class.forName("net.minecraft.world.level.block.LayeredCauldronBlock", true, LOADER);
+        Class<?> pot = Class.forName("net.minecraft.world.level.block.FlowerPotBlock", true, LOADER);
+        Class<?> infested = Class.forName("net.minecraft.world.level.block.InfestedBlock", true, LOADER);
+        java.lang.reflect.Method stew = flower.getMethod("getSuspiciousEffects");
+        java.lang.reflect.Method compatible = infested.getMethod("isCompatibleHostBlock", BlockState.class);
+        java.lang.reflect.Method infestedOf = infested.getMethod("infestedStateByHost", BlockState.class);
+        for (Object o : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            Block b = (Block) o;
+            String key = String.valueOf(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b));
+            if (flower.isInstance(b)) out.append(key).append("\tstew=").append(cell(() -> {
+                StringBuilder s = new StringBuilder();
+                Object effects = stew.invoke(b);
+                for (Object e : (java.util.List<?>) effects.getClass().getMethod("effects").invoke(effects)) {
+                    Object holder = e.getClass().getMethod("effect").invoke(e);
+                    s.append(holder.getClass().getMethod("unwrapKey").invoke(holder)).append('*').append(e.getClass().getMethod("duration").invoke(e)).append(' ');
+                }
+                return s;
+            })).append('\n');
+            if (xp.isInstance(b)) out.append(key).append("\txp=").append(cell(() -> {
+                Object p = ctorField(b, xp, "xpRange", "xpRange");
+                return p.getClass().getSimpleName() + "[" + p.getClass().getMethod("getMinValue").invoke(p) + ".." + p.getClass().getMethod("getMaxValue").invoke(p) + "]";
+            })).append('\n');
+            if (piston.isInstance(b)) out.append(key).append("\tsticky=").append(cell(() -> ctorField(b, piston, "isSticky", "pistonSticky"))).append('\n');
+            if (cauldron.isInstance(b)) out.append(key).append("\tprecipitation=").append(cell(() -> ((Enum<?>) ctorField(b, cauldron, "precipitationType", "precipitation")).name())).append('\n');
+            BlockState st = b.defaultBlockState();
+            out.append(key).append("\tinfested=").append(cell(() -> {
+                try {
+                    return compatible.invoke(null, st) + " " + ((Boolean) compatible.invoke(null, st) ? infestedOf.invoke(null, st) : "-");
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    return "THREW:" + e.getCause();
+                }
+            })).append('\n');
+        }
+        java.lang.reflect.Field potted = pot.getDeclaredField("POTTED_BY_CONTENT");
+        potted.setAccessible(true);
+        java.util.TreeSet<String> pots = new java.util.TreeSet<>();
+        for (var e : ((java.util.Map<?, ?>) potted.get(null)).entrySet()) pots.add(e.getKey() + "->" + e.getValue());
+        out.append("POTTED_BY_CONTENT\t").append(pots).append('\n');
+        Class<?> dyeItem = Class.forName("net.minecraft.world.item.DyeItem", true, LOADER);
+        Class<?> dyeColor = Class.forName("net.minecraft.world.item.DyeColor", true, LOADER);
+        java.lang.reflect.Method byColor = dyeItem.getMethod("byColor", dyeColor);
+        for (Object c : dyeColor.getEnumConstants()) out.append("dye ").append(((Enum<?>) c).name()).append('\t').append(cell(() -> byColor.invoke(null, c))).append('\n');
+        Class<?> items = Class.forName("net.minecraft.world.item.Items", true, LOADER);
+        Class<?> itemLike = Class.forName("net.minecraft.world.level.ItemLike", true, LOADER);
+        Object like = java.lang.reflect.Array.newInstance(itemLike, 3);
+        java.lang.reflect.Array.set(like, 0, items.getField("DIRT").get(null));
+        java.lang.reflect.Array.set(like, 1, items.getField("STONE").get(null));
+        java.lang.reflect.Array.set(like, 2, items.getField("OAK_PLANKS").get(null));
+        Class<?> ingredient = Class.forName("net.minecraft.world.item.crafting.Ingredient", true, LOADER);
+        Object ing = ingredient.getMethod("of", like.getClass()).invoke(null, like);
+        out.append("stackingIds\t").append(cell(() -> ingredient.getMethod("getStackingIds").invoke(ing))).append('\n');
+        return out.toString();
+    }
+
+    /** shim 쪽: 리다이렉트된 생성자 필드는 껍데기 필드가 비어 있어 그 리다이렉트 대상(NmsBlockFields)을 그대로 부른다. */
+    static Object ctorField(Block b, Class<?> owner, String field, String target) throws Exception {
+        for (java.lang.reflect.Method m : Class.forName("org.domi.furnace.compat.nms.NmsBlockFields", true, LOADER).getMethods())
+            if (m.getName().equals(target) && m.getParameterCount() == 1) return m.invoke(null, b);
+        throw new NoSuchMethodException(target);
+    }
+
+    /**
      * 블록 상태가 만들 때 잡아 두는 값(12-20, NmsBlockStateFields 리다이렉트): 상태마다 큰 충돌 모양·악기·부서짐 입자·질식·시야 막음·발광(빈 세계 원점).
      * 줄마다 "상태 번호\t값 …". 두 쪽 다 반사로 불러 같은 몸통을 쓴다.
      */

@@ -63,6 +63,9 @@ class net.minecraft.world.level.block.entity.SmokerBlockEntity
 class net.minecraft.world.level.block.entity.SignBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   playerWhoMayEdit:Ljava/util/UUID; => server port write
+  frontText:Lnet/minecraft/world/level/block/entity/SignText; => org.domi.furnace.compat.nms.NmsSignTexts.frontText port write   # 서버 표지판 앞면(저장 꼴 NBT 로, 12-20)
+  backText:Lnet/minecraft/world/level/block/entity/SignText; => org.domi.furnace.compat.nms.NmsSignTexts.backText port write   # 서버 표지판 뒷면
+  isWaxed:Z => org.domi.furnace.compat.nms.NmsSignTexts.waxed port write   # 서버 표지판 밀랍
 class net.minecraft.world.level.block.entity.HangingSignBlockEntity
 class net.minecraft.world.level.block.entity.HopperBlockEntity
   cooldownTime:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.hopperCooldown port write   # 서버 블록 엔티티의 같은 이름 정수 필드
@@ -97,3 +100,10 @@ class net.minecraft.world.level.block.entity.StructureBlockEntity$UpdateType
   SCAN_AREA
 class net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity
 class net.minecraft.world.level.block.entity.vault.VaultBlockEntity
+# 표지판 면 값(불변, 12-20): Paper 껍데기가 이긴다 — 표지판 필드 리다이렉트의 형식
+ref net.minecraft.world.level.block.entity.SignText
+  <init>()V
+  <init>([Lnet/minecraft/network/chat/Component;[Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/item/DyeColor;Z)V
+  getMessages
+  getColor
+  hasGlowingText()Z

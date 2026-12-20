@@ -45,6 +45,16 @@ public final class NmsItemFields {
         });
     }
 
+    /** 바닐라 DyeItem.ITEM_BY_COLOR(생성자가 넣는 색 → 염료 표, EnumMap). */
+    public static java.util.Map<net.minecraft.world.item.DyeColor, net.minecraft.world.item.DyeItem> dyeByColor() {
+        return new NmsLazyMap<>(() -> {
+            java.util.Map<net.minecraft.world.item.DyeColor, net.minecraft.world.item.DyeItem> m = new java.util.EnumMap<>(net.minecraft.world.item.DyeColor.class);
+            for (Item i : net.minecraft.core.registries.BuiltInRegistries.ITEM)
+                if (i instanceof net.minecraft.world.item.DyeItem dye) m.put(dyeColor(i), dye);
+            return m;
+        });
+    }
+
     /** 바닐라 DyeItem.dyeColor: {@code <색>_dye}. */
     public static net.minecraft.world.item.DyeColor dyeColor(Item self) {
         String p = path(self);
