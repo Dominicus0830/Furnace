@@ -27,6 +27,9 @@ public final class CompatTrialSpawnerConfiguration implements TrialSpawnerConfig
         int getRequiredPlayerRange();
 
         void setRequiredPlayerRange(int range);
+
+        /** 블록 엔티티 NBT 사본의 뿌리(다음 스폰 데이터 spawn_data 가 사는 곳). */
+        NbtCompound root();
     }
 
     public CompatTrialSpawnerConfiguration(NbtCompound compound, TrialSpawnerOwner owner) {
@@ -80,6 +83,46 @@ public final class CompatTrialSpawnerConfiguration implements TrialSpawnerConfig
         NbtCompound data = new NbtCompound().putCompound("entity", new NbtCompound().putString("id", type.getKey().toString()));
         raw.putList("spawn_potentials", NbtList.of(new NbtCompound().putCompound("data", data).putInt("weight", 1)));
     }
+
+    @Override
+    public org.bukkit.entity.EntitySnapshot getSpawnedEntity() {
+        NbtList p = raw.getList("spawn_potentials");
+        return p.isEmpty() ? null : SpawnerEntries.snapshot(p.getCompound(0).getCompound("data").getCompound("entity"));
+    }
+
+    @Override
+    public void setSpawnedEntity(org.bukkit.entity.EntitySnapshot snapshot) { setSpawnedEntity(snapshot, null, null); }
+
+    @Override
+    public void setSpawnedEntity(org.bukkit.block.spawner.SpawnerEntry entry) {
+        com.google.common.base.Preconditions.checkArgument(entry != null, "Entry cannot be null");
+        setSpawnedEntity(entry.getSnapshot(), entry.getSpawnRule(), entry.getEquipment());
+    }
+
+    private void setSpawnedEntity(org.bukkit.entity.EntitySnapshot s, org.bukkit.block.spawner.SpawnRule r, org.bukkit.block.spawner.SpawnerEntry.Equipment e) {
+        if (s == null) owner.root().remove("spawn_data");
+        SpawnerEntries.setSpawnedEntity(owner.root(), "spawn_data", raw, "spawn_potentials", s, r, e);
+        if (s == null) owner.root().remove("spawn_data");
+    }
+
+    @Override
+    public void addPotentialSpawn(org.bukkit.entity.EntitySnapshot snapshot, int weight, org.bukkit.block.spawner.SpawnRule spawnRule) {
+        SpawnerEntries.addPotentialSpawn(raw, "spawn_potentials", snapshot, weight, spawnRule, null);
+    }
+
+    @Override
+    public void addPotentialSpawn(org.bukkit.block.spawner.SpawnerEntry entry) {
+        com.google.common.base.Preconditions.checkArgument(entry != null, "Entry cannot be null");
+        SpawnerEntries.addPotentialSpawn(raw, "spawn_potentials", entry.getSnapshot(), entry.getSpawnWeight(), entry.getSpawnRule(), entry.getEquipment());
+    }
+
+    @Override
+    public void setPotentialSpawns(java.util.Collection<org.bukkit.block.spawner.SpawnerEntry> entries) {
+        SpawnerEntries.setPotentialSpawns(raw, "spawn_potentials", entries);
+    }
+
+    @Override
+    public java.util.List<org.bukkit.block.spawner.SpawnerEntry> getPotentialSpawns() { return SpawnerEntries.getPotentialSpawns(raw, "spawn_potentials"); }
 
     @Override public float getBaseSpawnsBeforeCooldown() { return totalMobs; }
 

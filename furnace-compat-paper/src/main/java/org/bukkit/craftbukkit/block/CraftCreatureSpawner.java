@@ -178,6 +178,45 @@ public class CraftCreatureSpawner extends CraftBlockEntityState implements org.b
     @Override
     public void setSpawnRange(int spawnRange) { this.spawnRange = spawnRange; }
 
+    // ---- EntitySnapshot·SpawnerEntry 판(NBT SpawnData·SpawnPotentials)
+
+    @Override
+    public org.bukkit.entity.EntitySnapshot getSpawnedEntity() { return org.domi.furnace.compat.paper.SpawnerEntries.getSpawnedEntity(snapshotNbt(), "SpawnData"); }
+
+    @Override
+    public void setSpawnedEntity(org.bukkit.entity.EntitySnapshot snapshot) { setSpawnedEntity(snapshot, null, null); }
+
+    @Override
+    public void setSpawnedEntity(org.bukkit.block.spawner.SpawnerEntry entry) {
+        com.google.common.base.Preconditions.checkArgument(entry != null, "Entry cannot be null");
+        setSpawnedEntity(entry.getSnapshot(), entry.getSpawnRule(), entry.getEquipment());
+    }
+
+    private void setSpawnedEntity(org.bukkit.entity.EntitySnapshot s, org.bukkit.block.spawner.SpawnRule r, org.bukkit.block.spawner.SpawnerEntry.Equipment e) {
+        org.domi.furnace.compat.paper.SpawnerEntries.setSpawnedEntity(snapshotNbt(), "SpawnData", snapshotNbt(), "SpawnPotentials", s, r, e);
+    }
+
+    @Override
+    public void addPotentialSpawn(org.bukkit.entity.EntitySnapshot snapshot, int weight, org.bukkit.block.spawner.SpawnRule spawnRule) {
+        org.domi.furnace.compat.paper.SpawnerEntries.addPotentialSpawn(snapshotNbt(), "SpawnPotentials", snapshot, weight, spawnRule, null);
+    }
+
+    @Override
+    public void addPotentialSpawn(org.bukkit.block.spawner.SpawnerEntry entry) {
+        com.google.common.base.Preconditions.checkArgument(entry != null, "Entry cannot be null");
+        org.domi.furnace.compat.paper.SpawnerEntries.addPotentialSpawn(snapshotNbt(), "SpawnPotentials", entry.getSnapshot(), entry.getSpawnWeight(), entry.getSpawnRule(), entry.getEquipment());
+    }
+
+    @Override
+    public void setPotentialSpawns(java.util.Collection<org.bukkit.block.spawner.SpawnerEntry> entries) {
+        org.domi.furnace.compat.paper.SpawnerEntries.setPotentialSpawns(snapshotNbt(), "SpawnPotentials", entries);
+    }
+
+    @Override
+    public java.util.List<org.bukkit.block.spawner.SpawnerEntry> getPotentialSpawns() {
+        return org.domi.furnace.compat.paper.SpawnerEntries.getPotentialSpawns(snapshotNbt(), "SpawnPotentials");
+    }
+
     // ---- Paper PaperSharedSpawnerLogic: 사본 스포너를 진짜 월드·칸으로 돌린다(이벤트·갱신은 진짜 칸에) — 그 칸의 region 스레드에서
 
     private org.domi.furnace.api.world.World liveWorld() { return org.domi.furnace.compat.paper.Compat.furnace().world(dimension()); }
