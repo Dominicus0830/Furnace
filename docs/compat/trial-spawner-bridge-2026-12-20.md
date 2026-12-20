@@ -18,8 +18,18 @@ Paper `TrialSpawner` 는 **final** 이라 BaseSpawner 처럼 하위 클래스 �
    주고받고(서버 `TrialSpawnerConfig.save`·`load` — 기본값은 빠진다, 바닐라 코덱 optionalFieldOf 와 같다), 보기 손잡이가 Paper 코덱(`NmsTrialCodecs`, DFU 라
    따로 떼고 CompatLinkTest 건너뛰기)으로 레코드와 오간다. 서버 값이 그대로면 같은 레코드 객체, 대입하면 서버가 실은 값과 그 레코드를 짝지어 기억한다.
    살아난 몸통: getConfig·getNormalConfig·getOminousConfig·getOminousConfigForSerialization·TrialSpawnerData.reset 등(5,102 → 5,097).
-3. **데이터**(`data`, Paper `TrialSpawnerData` — 뿌리 9): 이것도 할당 보기. `cooldownEndsAt`·`nextMobSpawnsAt`·`totalMobsSpawned` 는 bound,
-   `detectedPlayers`·`currentMobs`(final Set<UUID>)는 서버 집합의 살아 있는 보기, `nextSpawnData`·`ejectingLootTable` 은 코덱 변환.
-   서버 키 `TrialSpawnerData#…` 를 `NamedBlockEntityFields.inner` 에 더한다.
-4. **상태·감지**(`stateAccessor`·`playerDetector`·`entitySelector`): stateAccessor 는 블록 엔티티 보기 자신(Paper 와 같다),
-   플레이어 감지는 서버 상수(PLAYERS·INCLUDING_CREATIVE_PLAYERS)와 Paper 상수의 짝 표.
+3. **데이터**(`data`, Paper `TrialSpawnerData`) — **완료(3·4단계 PR)**: 또 하나의 할당 보기(`TrialSpawnerData` 는 ref 줄 — class 줄이면 "손 shim 의 인스턴스 필드"로
+   봐 나머지 Paper 몸통이 죽는다). `cooldownEndsAt`·`nextMobSpawnsAt`·`totalMobsSpawned` 는 bound, `detectedPlayers`·`currentMobs` 는 살아 있는 UUID 집합 보기
+   (`NmsUuidSetView` — 읽기는 서버 집합 사본, 바꾸기는 새 내용을 서버에), `nextSpawnData` 는 Paper SpawnData 코덱 + 쓰기 통과 태그(`NmsLinkedSpawner.watched` —
+   Paper getOrCreateNextSpawnData 는 칸에 넣은 뒤 다시 읽어 돌려주고 setEntityId 가 그 태그를 고친다), `ejectingLootTable` 은 이름 ↔ ResourceKey.
+   서버가 쓰지 않는 칸(spin·oSpin·displayEntity)과 위치 시드 캐시 dispensing 은 보기 자기 필드(명세 선언 줄).
+4. **상태·감지** — **완료(3·4단계 PR)**: stateAccessor 는 블록 엔티티 보기 자신, entitySelector 는 Paper 가 늘 넘기는 SELECT_FROM_LEVEL(서버엔 칸 없음 —
+   NamedFieldsSpecTest 의 VIEW_ONLY), playerDetector 는 서버 PLAYERS·INCLUDING_CREATIVE_PLAYERS ↔ Paper NO_CREATIVE_PLAYERS·INCLUDING_CREATIVE_PLAYERS.
+   그 밖의 감지(시험용 SHEEP·플러그인 람다)는 서버가 못 해서 UnsupportedNmsCall.
+   플러그인이 new 로 만든 TrialSpawner·TrialSpawnerData 는 묶이지 않아 자기 필드로 돈다(Paper 생성자·코덱이 살아난다).
+   던지는 메서드 5,097 → 5,079.
+
+## 남은 것
+- spawnMob(Entity.spawnedViaMobSpawner 필드), tickServer·tickAndGetNext(spawnMob 에 막힘), applyOminous·resetAfterBecomingOminous(Mob.dropPreservedEquipment),
+  emitParticles(TrialSpawnerState.particleEmission) — 엔티티 갈래의 뿌리.
+- 월드 밖 블록 엔티티의 보기(저장 꼴 편집 — 스포너 블록 4단계와 같은 길).

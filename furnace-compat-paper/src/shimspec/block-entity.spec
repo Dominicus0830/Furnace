@@ -108,6 +108,27 @@ class net.minecraft.world.level.block.entity.trialspawner.TrialSpawner
   overridePeacefulAndMobSpawnRule:Z => bound port write
   normalConfig:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig; => bound port write   # 2단계: 서버 설정 저장 꼴 ↔ Paper 코덱 레코드
   ominousConfig:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig; => bound port write
+  data:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData; => bound port   # 3단계: 서버 데이터에 묶인 할당 보기(늘 같은 객체)
+  stateAccessor:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner$StateAccessor; => bound port   # 4단계: 블록 엔티티 보기 자신
+  playerDetector:Lnet/minecraft/world/level/block/entity/trialspawner/PlayerDetector; => bound port write   # 서버 두 감지 ↔ 같은 이름 Paper 상수
+  entitySelector:Lnet/minecraft/world/level/block/entity/trialspawner/PlayerDetector$EntitySelector; => bound port   # Paper 가 늘 넘기는 SELECT_FROM_LEVEL
+# 시련 스포너 데이터(3단계): 시각·개수는 서버 필드, 집합은 살아 있는 UUID 집합 보기, Optional 칸은 코덱·이름 변환(NmsTrialSpawners.DataHandle)
+ref net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerData
+  cooldownEndsAt:J => bound port write
+  nextMobSpawnsAt:J => bound port write
+  totalMobsSpawned:I => bound port write
+  detectedPlayers:Ljava/util/Set; => bound port
+  currentMobs:Ljava/util/Set; => bound port
+  nextSpawnData:Ljava/util/Optional; => bound port write
+  ejectingLootTable:Ljava/util/Optional; => bound port write
+  # 서버가 쓰지 않는 칸(클라이언트 회전·표시 몹)과 나눠 줄 아이템 늦은 캐시는 보기 자기 필드(Paper 처음 값 0·null, 캐시는 위치 시드라 같은 값)
+  displayEntity:Lnet/minecraft/world/entity/Entity;
+  dispensing:Lnet/minecraft/util/random/SimpleWeightedRandomList;
+  spin:D
+  oSpin:D
+# 시련 스포너 플레이어 감지·엔티티 고르기(4단계): 상수는 전체 껍데기의 Paper 값(NmsTrialSpawners 가 반사로 읽는다)
+ref net.minecraft.world.level.block.entity.trialspawner.PlayerDetector
+ref net.minecraft.world.level.block.entity.trialspawner.PlayerDetector$EntitySelector
 # 시련 스포너 설정 레코드(2단계): Paper 코덱으로 서버 저장 꼴과 오간다(NmsTrialCodecs)
 ref net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerConfig
   CODEC
