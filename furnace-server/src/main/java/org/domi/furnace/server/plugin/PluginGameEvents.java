@@ -1114,13 +1114,13 @@ public final class PluginGameEvents implements GameEvents {
             float yield = explosion.interactionName().equals("DESTROY_WITH_DECAY") ? 1.0F / explosion.radius() : 1.0F;
             cancelled = bus().call(new BlockExplodeEvent(dimension, center, blockType, list, explosion.causedBy(), yield, explosion.interactionName())).isCancelled();
         }
-        if (cancelled) return false;
+        // Paper: 취소돼도 폭발 목록은 이벤트 목록으로 바뀐다(Explosion.getToBlow 로 보인다 — 블록은 부수지 않는다)
         blocks.clear();
         java.util.Set<BlockPos> seen = new java.util.HashSet<>();
         for (BlockPos b : list) {
             if (b != null && seen.add(b)) blocks.add(new org.domi.furnace.server.block.Pos(b.x(), b.y(), b.z()));
         }
-        return true;
+        return !cancelled;
     }
 
     @Override

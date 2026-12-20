@@ -275,7 +275,8 @@ public final class MapData {
         for (Holding h : carriedBy) h.markColorsDirty(x, y);
     }
 
-    private void setDecorationsDirty() {
+    /** 바닐라 setDecorationsDirty(): 저장 표시 + 들고 있는 사람 모두에게 표식을 다시 보내게 한다. */
+    public synchronized void setDecorationsDirty() {
         setDirty();
         for (Holding h : carriedBy) h.markDecorationsDirty();
     }
@@ -331,10 +332,36 @@ public final class MapData {
         return false;
     }
 
+    /** 바닐라 trackedDecorationCount(세는 표식 수). */
+    public synchronized int trackedDecorationCount() { return trackedDecorationCount; }
+
+    /** 공개 맵 decorations.put(id, d) 그대로(바닐라 직접 쓰기 — 개수·저장·보내기 표시 없음). 있던 표식을 돌려준다. */
+    public synchronized Decoration putDecorationRaw(String id, Decoration d) { return decorations.put(id, d); }
+
+    /** 공개 맵 decorations.remove(id) 그대로. */
+    public synchronized Decoration removeDecorationRaw(String id) { return decorations.remove(id); }
+
+    /** 공개 맵 decorations.clear() 그대로. */
+    public synchronized void clearDecorationsRaw() { decorations.clear(); }
+
+    /**
+     * 바닐라 locked() 사본을 둔 뒤 그 사본이 가진 표식·깃발·개수를 옮긴다(locked 는 bannerMarkers·decorations·trackedDecorationCount 를 복사하고 setDirty).
+     * 이 지도의 것을 모두 바꾼다.
+     */
+    public synchronized void adoptMarkers(Map<String, Decoration> decos, List<Banner> banners, int trackedCount) {
+        decorations.clear();
+        decorations.putAll(decos);
+        bannerMarkers.clear();
+        for (Banner b : banners) bannerMarkers.put(b.key(), b);
+        trackedDecorationCount = trackedCount;
+        setDirty();
+    }
+
     /** isTrackedCountOverLimit(256). */
     public synchronized boolean isTrackedCountOverLimit(int limit) { return trackedDecorationCount >= limit; }
 
-    private void removeDecoration(String id) {
+    /** 바닐라 removeDecoration(id): 지우고 세는 표식이면 개수를 줄이고 보내기 표시. */
+    public synchronized void removeDecoration(String id) {
         Decoration d = decorations.remove(id);
         if (d != null && d.type().trackCount()) trackedDecorationCount--;
         setDecorationsDirty();
