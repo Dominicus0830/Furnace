@@ -58,7 +58,11 @@ public final class NmsBlockFields {
     public static net.minecraft.resources.ResourceKey<?> drops(BlockBehaviour self) {
         String id = NmsBlockStates.bridge().blockLootTable(stateId(self));
         if (id == null) throw new IllegalStateException("no loot table for " + self);
-        // Registries.LOOT_TABLE 은 껍데기 멤버라 손 코드가 이름으로 못 부른다 — 열쇠는 내부 표로 같은 객체가 된다
+        return lootTable(id);
+    }
+
+    /** 전리품 표 열쇠. Registries.LOOT_TABLE 은 껍데기 멤버라 손 코드가 이름으로 못 부른다 — 열쇠는 내부 표로 같은 객체가 된다. */
+    static net.minecraft.resources.ResourceKey<?> lootTable(String id) {
         return net.minecraft.resources.ResourceKey.create(LOOT_TABLE, net.minecraft.resources.ResourceLocation.parse(id));
     }
 

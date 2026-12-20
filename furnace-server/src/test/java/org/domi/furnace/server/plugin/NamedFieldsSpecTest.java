@@ -25,11 +25,17 @@ class NamedFieldsSpecTest {
             "org.domi.furnace.server.entity.");   // BaseSpawner(스포너 수레), ItemBasedSteering(돼지·스트라이더 막대 가속, 2026-12-19)
 
     private static final java.util.Set<String> WRITABLE_VIEW_BUILT = java.util.Set.of("BaseSpawner#nextSpawnData", "BaseSpawner#spawnPotentials",
-            "TrialSpawner#normalConfig", "TrialSpawner#ominousConfig");
+            "TrialSpawner#normalConfig", "TrialSpawner#ominousConfig",
+            "TrialSpawnerData#nextSpawnData", "TrialSpawnerData#ejectingLootTable", "TrialSpawner#playerDetector");
 
     /** 서버 필드가 아니라 보기가 만드는 객체 필드(읽기 전용) — 서버에 같은 이름 칸이 있는지만 본다. */
     private static final java.util.Set<String> VIEW_BUILT = java.util.Set.of("Brain#sensors", "BaseSpawner#nextSpawnData", "BaseSpawner#spawnPotentials",
-            "TrialSpawner#normalConfig", "TrialSpawner#ominousConfig");
+            "TrialSpawner#normalConfig", "TrialSpawner#ominousConfig", "TrialSpawner#data",
+            "TrialSpawnerData#detectedPlayers", "TrialSpawnerData#currentMobs", "TrialSpawnerData#nextSpawnData", "TrialSpawnerData#ejectingLootTable",
+            "TrialSpawner#stateAccessor", "TrialSpawner#playerDetector");
+
+    /** 서버에 칸이 없고 보기가 Paper 의 늘 같은 값을 주는 칸(읽기 전용) — 시련 스포너 엔티티 고르기(Paper 블록 엔티티가 늘 SELECT_FROM_LEVEL). */
+    private static final java.util.Set<String> VIEW_ONLY = java.util.Set.of("TrialSpawner#entitySelector");
 
     private static final Map<Character, Class<?>> PRIMS = Map.of('Z', boolean.class, 'B', byte.class, 'C', char.class, 'S', short.class,
             'I', int.class, 'J', long.class, 'F', float.class, 'D', double.class);
@@ -62,6 +68,10 @@ class NamedFieldsSpecTest {
                     String desc = head.substring(head.indexOf(':') + 1);
                     String simple = cls.substring(cls.lastIndexOf('.') + 1);
                     String where = f.getFileName() + ": " + simple + "#" + name;
+                    if (VIEW_ONLY.contains(simple + "#" + name)) {
+                        if (List.of(rhs).contains("write")) problems.add(where + " — 보기만의 칸은 읽기 전용");
+                        continue;
+                    }
                     Class<?> server = serverClass(simple);
                     if (server == null) { problems.add(where + " — 서버에 같은 이름 클래스가 없다"); continue; }
                     java.lang.reflect.Field fld;

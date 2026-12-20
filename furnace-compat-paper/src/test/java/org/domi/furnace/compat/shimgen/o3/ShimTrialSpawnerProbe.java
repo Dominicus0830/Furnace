@@ -114,6 +114,46 @@ public final class ShimTrialSpawnerProbe {
         check(out, "bukkit sees spawn range", 7, after.getNormalConfiguration().getSpawnRange());
         check(out, "bukkit sees delay", 55, after.getNormalConfiguration().getDelay());
 
+        // 3단계 데이터: 늘 같은 보기, 값은 서버 데이터(저장 꼴로 확인)
+        Object data = call(spawner, "getData");
+        check(out, "same data view", true, data == call(spawner, "getData"));
+        Object dataHandle = call(Class.forName("org.domi.furnace.compat.nms.NmsBoundCalls"), "view", data);
+        @SuppressWarnings("unchecked") java.util.Set<java.util.UUID> detected =
+                (java.util.Set<java.util.UUID>) call(dataHandle, "furnaceBoundField", "TrialSpawnerData#detectedPlayers");
+        java.util.UUID u1 = new java.util.UUID(1, 2), u2 = new java.util.UUID(3, 4);
+        check(out, "add player", true, detected.add(u1));
+        check(out, "add again", false, detected.add(u1));
+        detected.add(u2);
+        check(out, "set size", 2, detected.size());
+        call(dataHandle, "furnaceSetBoundField", "TrialSpawnerData#totalMobsSpawned", 5);
+        call(dataHandle, "furnaceSetBoundField", "TrialSpawnerData#cooldownEndsAt", 12345L);
+        net.minecraft.nbt.CompoundTag saved = (net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess());
+        check(out, "saved players", 2, saved.getList("registered_players", 11).size());
+        check(out, "saved total mobs", 5, saved.getInt("total_mobs_spawned"));
+        check(out, "saved cooldown", 12345L, saved.getLong("cooldown_ends_at"));
+        for (java.util.Iterator<java.util.UUID> it = detected.iterator(); it.hasNext(); ) if (it.next().equals(u1)) it.remove();
+        check(out, "iterator remove", java.util.Set.of(u2), new java.util.HashSet<>(detected));
+        // Paper 몸통이 묶인 필드로 돈다: 다 죽은 현재 몹(없음)·쿨다운 끝 시각
+        check(out, "all current mobs died", true, call(data, "haveAllCurrentMobsDied"));
+        // 다음 스폰 데이터: Paper setEntityId 가 고친 태그가 서버에 닿는다(쓰기 통과)
+        call(be, "setEntityId", net.minecraft.world.entity.EntityType.ZOMBIE, net.minecraft.util.RandomSource.create(1));
+        net.minecraft.nbt.CompoundTag after2 = (net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess());
+        check(out, "spawn data entity id", "minecraft:zombie", after2.getCompound("spawn_data").getCompound("entity").getString("id"));
+        Object next = call(dataHandle, "furnaceBoundField", "TrialSpawnerData#nextSpawnData");
+        check(out, "same next spawn data", true, next == call(dataHandle, "furnaceBoundField", "TrialSpawnerData#nextSpawnData"));
+        // 4단계: 상태 접근은 블록 엔티티, 감지는 Paper 상수
+        check(out, "state accessor is the block entity", true, call(spawner, "getState") == call(be, "getState"));
+        Class<?> det = Class.forName("net.minecraft.world.level.block.entity.trialspawner.PlayerDetector");
+        check(out, "player detector", det.getField("NO_CREATIVE_PLAYERS").get(null), call(spawner, "getPlayerDetector"));
+        call(spawner, "setPlayerDetector", det.getField("INCLUDING_CREATIVE_PLAYERS").get(null));
+        check(out, "player detector set", det.getField("INCLUDING_CREATIVE_PLAYERS").get(null), call(spawner, "getPlayerDetector"));
+        try {
+            call(spawner, "setPlayerDetector", det.getField("SHEEP").get(null));
+            out.add("SHEEP detector should be unsupported");
+        } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+            // 서버에 양 감지가 없다
+        }
+
         // NMS removeOminous: 블록 상태를 끄고 서버 필드도 끈다
         call(spawner, "removeOminous", level, pos);
         check(out, "bukkit sees ominous off", false, ((TrialSpawner) b.getState()).isOminous());

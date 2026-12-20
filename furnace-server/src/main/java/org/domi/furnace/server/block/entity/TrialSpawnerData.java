@@ -60,6 +60,45 @@ public class TrialSpawnerData {
 
     public Optional<String> ejectingLootTable() { return ejectingLootTable; }
 
+    // ------------------------------------------------------------------ 호환 NMS 보기(바닐라 필드 대입처럼 값만 바꾼다, 2026-12-20)
+
+    /** 다음 스폰 데이터의 저장 꼴(바닐라 SpawnData 코덱과 같은 키, 없으면 null). */
+    public NbtCompound nextSpawnDataSaved() { return nextSpawnData.map(SpawnData::save).orElse(null); }
+
+    /** 다음 스폰 데이터를 저장 꼴로 바꾼다(null 이면 비움, 해석 못 하면 IllegalArgumentException). */
+    public void setNextSpawnDataSaved(NbtCompound saved) {
+        if (saved == null) {
+            nextSpawnData = Optional.empty();
+            return;
+        }
+        SpawnData d = SpawnData.parse(saved);
+        if (d == null) throw new IllegalArgumentException("not a spawn data: " + saved);
+        nextSpawnData = Optional.of(d);
+    }
+
+    /** 배출할 전리품 표 이름(null 이면 비움, 이름이 틀리면 IllegalArgumentException). */
+    public void setEjectingLootTable(String id) {
+        if (id == null) {
+            ejectingLootTable = Optional.empty();
+            return;
+        }
+        String n = BaseSpawner.normalizeId(id);
+        if (n == null) throw new IllegalArgumentException("not a resource name: " + id);
+        ejectingLootTable = Optional.of(n);
+    }
+
+    /** 감지한 플레이어 집합 내용을 바꾼다(집합 객체는 그대로 — 바닐라 final 필드). */
+    public void replaceDetectedPlayers(java.util.Collection<UUID> ids) {
+        detectedPlayers.clear();
+        detectedPlayers.addAll(ids);
+    }
+
+    /** 현재 몹 집합 내용을 바꾼다(집합 객체는 그대로). */
+    public void replaceCurrentMobs(java.util.Collection<UUID> ids) {
+        currentMobs.clear();
+        currentMobs.addAll(ids);
+    }
+
     /** reset: 등록 플레이어·카운터·쿨다운·다음 SpawnData 를 비운다(배출 전리품 표는 남긴다). */
     public void reset() {
         detectedPlayers.clear();
