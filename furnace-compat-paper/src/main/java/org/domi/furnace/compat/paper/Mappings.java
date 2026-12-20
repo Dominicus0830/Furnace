@@ -102,6 +102,10 @@ final class Mappings {
                 f -> new org.bukkit.event.player.PlayerResourcePackStatusEvent(p(f.player()), f.id(),
                         org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.valueOf(f.status().name())),
                 (f, b) -> {});
+        // Paper ServerPlayer.updateOptions: 언어가 바뀌면 새 값을 적용하기 전에
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerLocaleChangeEvent.class, org.bukkit.event.player.PlayerLocaleChangeEvent.class,
+                f -> new org.bukkit.event.player.PlayerLocaleChangeEvent(p(f.player()), f.locale()),
+                (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerJoinEvent.class, org.bukkit.event.player.PlayerJoinEvent.class,
                 f -> new org.bukkit.event.player.PlayerJoinEvent(p(f.player()), Compat.legacy(f.joinMessage())),
                 (f, b) -> pushText(b.getJoinMessage(), f.joinMessage(), t -> f.joinMessage(t)),

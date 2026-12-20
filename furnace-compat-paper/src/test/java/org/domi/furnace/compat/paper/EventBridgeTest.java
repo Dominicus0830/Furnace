@@ -423,6 +423,7 @@ class EventBridgeTest {
             // 리소스 팩 응답(Paper PlayerResourcePackStatusEvent)
             fire.put(org.bukkit.event.player.PlayerResourcePackStatusEvent.class, () -> new org.domi.furnace.api.event.player.PlayerResourcePackStatusEvent(p,
                     java.util.UUID.randomUUID(), org.domi.furnace.api.net.ResourcePackStatus.DOWNLOADED));
+            fire.put(org.bukkit.event.player.PlayerLocaleChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLocaleChangeEvent(p, "ko_kr"));
             // 지우기 알림(Paper EntityRemoveEvent)
             fire.put(org.bukkit.event.entity.EntityRemoveEvent.class, () -> new org.domi.furnace.api.event.entity.EntityRemoveEvent(pig,
                     org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN));

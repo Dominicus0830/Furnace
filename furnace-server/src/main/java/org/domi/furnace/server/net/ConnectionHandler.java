@@ -1248,6 +1248,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         this.clientAllowsListing = listing;
         Player p = this.player;
         if (p != null) {
+            // Paper ServerPlayer.updateOptions: 새 값을 적용하기 전에, 언어가 바뀐 때만
+            var core = login.core;
+            if (!locale.equals(p.locale()) && core != null && core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerLocaleChangeEvent.class)) {
+                core.events().call(new org.domi.furnace.api.event.player.PlayerLocaleChangeEvent(core.plugins().player(p), locale));
+            }
             p.locale(clientLocale);
             p.clientViewDistance(clientViewDistance);
             p.viewDistance(effectiveViewDistance());   // 게임 중 렌더거리 변경 반영
