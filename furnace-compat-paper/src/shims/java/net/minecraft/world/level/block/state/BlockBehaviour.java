@@ -42,6 +42,25 @@ class BlockBehaviour {
         private byte randomlyTicking;   // 0 = 아직 모름, 1 = 아니오, 2 = 예(경합해도 결과가 같다)
         private net.minecraft.world.phys.shapes.VoxelShape shape;   // 처음 물을 때 채운다(경합해도 값이 같다)
 
+        /** Paper 필드 거울(값 없음 — 읽기는 NmsBlockStateFields, block-core2.spec 의 상태 생성자·initCache 값 줄). */
+        private final BlockBehaviour.StatePredicate isSuffocating;
+        { isSuffocating = null; }
+        private final BlockBehaviour.StatePredicate isViewBlocking;
+        { isViewBlocking = null; }
+        private final BlockBehaviour.StatePredicate emissiveRendering;
+        { emissiveRendering = null; }
+        private final net.minecraft.world.level.block.state.properties.NoteBlockInstrument instrument;
+        { instrument = null; }
+        private final boolean spawnTerrainParticles;
+        { spawnTerrainParticles = false; }
+        protected boolean shapeExceedsCube;
+        private boolean isConditionallyFullOpaque;
+        private int opacityIfCached;
+        private boolean emptyCollisionShape;
+
+        /** Paper: createCraftBlockData 가 처음 부를 때 채우는 BlockData 캐시(진짜 필드 — Paper 몸통이 그대로 읽고 쓴다). */
+        private org.bukkit.craftbukkit.block.data.CraftBlockData cachedCraftBlockData;
+
         /** 바닐라 private final 이지만 Paper 가 열어 FAWE 가 필드로 읽는다. 블록 파괴 시간(-1 = 못 부순다). */
         public final float destroySpeed;
 
