@@ -4,81 +4,341 @@ import java.net.InetAddress;
 import java.util.UUID;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.NotNull;
 
 /**
- * 인증이 끝난 뒤 접속을 받기 전(비동기 스레드). Bukkit·Paper 1.21.1 과 같은 이름·기본값(ALLOWED, 빈 사유).
- * Paper 의 Adventure(kickMessage(Component))·PlayerProfile 멤버는 없다 — 부르면 NoSuchMethodError.
+ * Stores details for players attempting to log in.
+ * <p>
+ * This event is asynchronous, and not run using main thread.
+ * <p>
+ * When this event is fired, the player's locale is not
+ * available. Therefore, any translatable component will be
+ * rendered with the default locale, {@link java.util.Locale#US}.
+ * <p>
+ * Consider rendering any translatable yourself with {@link net.kyori.adventure.translation.GlobalTranslator#render}
+ * if the client's language is known.
  */
 public class AsyncPlayerPreLoginEvent extends Event {
-
     private static final HandlerList handlers = new HandlerList();
     private Result result;
-    private String message;
-    private final String name;
+    private net.kyori.adventure.text.Component message; // Paper
     private final InetAddress ipAddress;
-    private final InetAddress rawAddress;
-    private final String hostname;
-    private final UUID uniqueId;
+    private com.destroystokyo.paper.profile.PlayerProfile profile; // Paper
+    private final InetAddress rawAddress; // Paper
+    private final String hostname; // Paper
     private final boolean transferred;
 
     @Deprecated
-    public AsyncPlayerPreLoginEvent(String name, InetAddress ipAddress) { this(name, ipAddress, null); }
+    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress) {
+        this(name, ipAddress, null);
+    }
 
     @Deprecated
-    public AsyncPlayerPreLoginEvent(String name, InetAddress ipAddress, UUID uniqueId) { this(name, ipAddress, uniqueId, false); }
-
-    public AsyncPlayerPreLoginEvent(String name, InetAddress ipAddress, UUID uniqueId, boolean transferred) {
-        this(name, ipAddress, ipAddress, uniqueId, transferred, "");
+    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId) {
+        this(name, ipAddress, uniqueId, false);
     }
 
-    public AsyncPlayerPreLoginEvent(String name, InetAddress ipAddress, InetAddress rawAddress, UUID uniqueId, boolean transferred, String hostname) {
+    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId, boolean transferred) {
+        // Paper start
+        this(name, ipAddress, uniqueId, transferred, org.bukkit.Bukkit.createProfile(uniqueId, name));
+    }
+
+    @Deprecated(forRemoval = true)
+    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile) {
+        this(name, ipAddress, ipAddress, uniqueId, transferred, profile);
+    }
+
+    @Deprecated(forRemoval = true)
+    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final InetAddress rawAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile) {
+        this(name, ipAddress, rawAddress, uniqueId, transferred, profile, "");
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final InetAddress rawAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile, @NotNull String hostname) {
+        // Paper end
         super(true);
         this.result = Result.ALLOWED;
-        this.message = "";
-        this.name = name;
+        this.message = net.kyori.adventure.text.Component.empty(); // Paper
+        this.profile = profile;
         this.ipAddress = ipAddress;
-        this.rawAddress = rawAddress;
-        this.uniqueId = uniqueId;
+        this.rawAddress = rawAddress; // Paper
+        this.hostname = hostname; // Paper
         this.transferred = transferred;
-        this.hostname = hostname;
     }
 
-    public Result getLoginResult() { return result; }
-
-    public void setLoginResult(Result result) { this.result = result; }
-
-    public String getKickMessage() { return message; }
-
-    public void setKickMessage(String message) { this.message = message; }
-
-    public void allow() {
-        result = Result.ALLOWED;
-        message = "";
+    /**
+     * Gets the current result of the login, as an enum
+     *
+     * @return Current Result of the login
+     */
+    @NotNull
+    public Result getLoginResult() {
+        return result;
     }
 
-    public void disallow(Result result, String message) {
+    /**
+     * Gets the current result of the login, as an enum
+     *
+     * @return Current Result of the login
+     * @see #getLoginResult()
+     * @deprecated This method uses a deprecated enum from {@link
+     *     PlayerPreLoginEvent}
+     */
+    @Deprecated
+    @NotNull
+    public PlayerPreLoginEvent.Result getResult() {
+        return result == null ? null : result.old();
+    }
+
+    /**
+     * Sets the new result of the login, as an enum
+     *
+     * @param result New result to set
+     */
+    public void setLoginResult(@NotNull final Result result) {
+        this.result = result;
+    }
+
+    /**
+     * Sets the new result of the login, as an enum
+     *
+     * @param result New result to set
+     * @see #setLoginResult(Result)
+     * @deprecated This method uses a deprecated enum from {@link
+     *     PlayerPreLoginEvent}
+     */
+    @Deprecated
+    public void setResult(@NotNull final PlayerPreLoginEvent.Result result) {
+        this.result = result == null ? null : Result.valueOf(result.name());
+    }
+
+    // Paper start
+    /**
+     * Gets the current kick message that will be used if getResult() !=
+     * Result.ALLOWED
+     *
+     * @return Current kick message
+     */
+    @NotNull
+    public net.kyori.adventure.text.Component kickMessage() {
+        return message;
+    }
+
+    /**
+     * Sets the kick message to display if getResult() != Result.ALLOWED
+     *
+     * @param message New kick message
+     */
+    public void kickMessage(@NotNull final net.kyori.adventure.text.Component message) {
+        this.message = message;
+    }
+
+    /**
+     * Disallows the player from logging in, with the given reason
+     *
+     * @param result New result for disallowing the player
+     * @param message Kick message to display to the user
+     */
+    public void disallow(@NotNull final Result result, @NotNull final net.kyori.adventure.text.Component message) {
         this.result = result;
         this.message = message;
     }
 
-    public String getName() { return name; }
+    /**
+     * Disallows the player from logging in, with the given reason
+     *
+     * @param result New result for disallowing the player
+     * @param message Kick message to display to the user
+     * @deprecated This method uses a deprecated enum from {@link
+     *     PlayerPreLoginEvent}
+     * @see #disallow(Result, String)
+     */
+    @Deprecated
+    public void disallow(@NotNull final PlayerPreLoginEvent.Result result, @NotNull final net.kyori.adventure.text.Component message) {
+        this.result = result == null ? null : Result.valueOf(result.name());
+        this.message = message;
+    }
+    // Paper end
+    /**
+     * Gets the current kick message that will be used if getResult() !=
+     * Result.ALLOWED
+     *
+     * @return Current kick message
+     * @deprecated in favour of {@link #kickMessage()}
+     */
+    @NotNull
+    @Deprecated // Paper
+    public String getKickMessage() {
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(this.message); // Paper
+    }
 
-    public InetAddress getAddress() { return ipAddress; }
+    /**
+     * Sets the kick message to display if getResult() != Result.ALLOWED
+     *
+     * @param message New kick message
+     * @deprecated in favour of {@link #kickMessage(net.kyori.adventure.text.Component)}
+     */
+    @Deprecated // Paper
+    public void setKickMessage(@NotNull final String message) {
+        this.message = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(message); // Paper
+    }
 
-    /** 프록시 포워딩 전 실제 소켓 주소(Paper). Furnace 는 포워딩한 주소와 같은 값을 준다. */
-    public InetAddress getRawAddress() { return rawAddress; }
+    /**
+     * Allows the player to log in
+     */
+    public void allow() {
+        result = Result.ALLOWED;
+        message = net.kyori.adventure.text.Component.empty(); // Paper
+    }
 
-    /** 클라이언트가 접속에 쓴 주소 "호스트:포트"(Paper). */
-    public String getHostname() { return hostname; }
+    /**
+     * Disallows the player from logging in, with the given reason
+     *
+     * @param result New result for disallowing the player
+     * @param message Kick message to display to the user
+     * @deprecated in favour of {@link #disallow(org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result, net.kyori.adventure.text.Component)}
+     */
+    @Deprecated // Paper
+    public void disallow(@NotNull final Result result, @NotNull final String message) {
+        this.result = result;
+        this.message = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(message); // Paper
+    }
 
-    public UUID getUniqueId() { return uniqueId; }
+    /**
+     * Disallows the player from logging in, with the given reason
+     *
+     * @param result New result for disallowing the player
+     * @param message Kick message to display to the user
+     * @see #disallow(Result, String)
+     * @deprecated This method uses a deprecated enum from {@link
+     *     PlayerPreLoginEvent}
+     */
+    @Deprecated
+    public void disallow(@NotNull final PlayerPreLoginEvent.Result result, @NotNull final String message) {
+        this.result = result == null ? null : Result.valueOf(result.name());
+        this.message = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(message); // Paper
+    }
 
-    public boolean isTransferred() { return transferred; }
+    /**
+     * Gets the player's name.
+     *
+     * @return the player's name
+     */
+    @NotNull
+    public String getName() {
+        return profile.getName(); // Paper
+    }
 
+    /**
+     * Gets the player IP address.
+     *
+     * @return The IP address
+     */
+    @NotNull
+    public InetAddress getAddress() {
+        return ipAddress;
+    }
+
+    /**
+     * Gets the player's unique ID.
+     *
+     * @return The unique ID
+     */
+    @NotNull
+    public UUID getUniqueId() {
+        return profile.getId(); // Paper
+    }
+
+    // Paper start
+    /**
+     * Gets the PlayerProfile of the player logging in
+     * @return The Profile
+     */
+    @NotNull
+    public com.destroystokyo.paper.profile.PlayerProfile getPlayerProfile() {
+        return profile;
+    }
+
+    /**
+     * Changes the PlayerProfile the player will login as
+     * @param profile The profile to use
+     */
+    public void setPlayerProfile(@NotNull com.destroystokyo.paper.profile.PlayerProfile profile) {
+        this.profile = profile;
+    }
+
+    /**
+     * Gets the raw address of the player logging in
+     * @return The address
+     */
+    @NotNull
+    public InetAddress getRawAddress() {
+        return rawAddress;
+    }
+
+    /**
+     * Gets the hostname that the player used to connect to the server, or
+     * blank if unknown
+     *
+     * @return The hostname
+     */
+    @NotNull
+    public String getHostname() {
+        return hostname;
+    }
+    // Paper end
+
+    /**
+     * Gets if this connection has been transferred from another server.
+     *
+     * @return true if the connection has been transferred
+     */
+    public boolean isTransferred() {
+        return transferred;
+    }
+
+    @NotNull
     @Override
-    public HandlerList getHandlers() { return handlers; }
+    public HandlerList getHandlers() {
+        return handlers;
+    }
 
-    public static HandlerList getHandlerList() { return handlers; }
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
 
-    public enum Result { ALLOWED, KICK_FULL, KICK_BANNED, KICK_WHITELIST, KICK_OTHER }
+    /**
+     * Basic kick reasons for communicating to plugins
+     */
+    public enum Result {
+
+        /**
+         * The player is allowed to log in
+         */
+        ALLOWED,
+        /**
+         * The player is not allowed to log in, due to the server being full
+         */
+        KICK_FULL,
+        /**
+         * The player is not allowed to log in, due to them being banned
+         */
+        KICK_BANNED,
+        /**
+         * The player is not allowed to log in, due to them not being on the
+         * white list
+         */
+        KICK_WHITELIST,
+        /**
+         * The player is not allowed to log in, for reasons undefined
+         */
+        KICK_OTHER;
+
+        @Deprecated
+        @NotNull
+        private PlayerPreLoginEvent.Result old() {
+            return PlayerPreLoginEvent.Result.valueOf(name());
+        }
+    }
 }

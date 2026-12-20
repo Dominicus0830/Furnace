@@ -181,4 +181,8 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
     org.bukkit.entity.Entity releaseLeftShoulderEntity();
 
     org.bukkit.entity.Entity releaseRightShoulderEntity();
+
+    /** Paper: 이 플레이어가 던져 둔 낚시찌(없으면 null). */
+    @org.jetbrains.annotations.Nullable
+    FishHook getFishHook();
 }

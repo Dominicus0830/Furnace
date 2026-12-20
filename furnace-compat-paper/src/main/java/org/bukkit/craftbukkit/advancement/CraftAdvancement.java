@@ -29,8 +29,6 @@ public class CraftAdvancement implements Advancement {
 
     private static Advancements api() { return Compat.furnace().advancements(); }
 
-    /** 과제 id(minecraft:story/root). */
-    public String key() { return key; }
 
     private Advancements.Info info() { return Objects.requireNonNull(api().get(key), () -> "Advancement not loaded: " + key); }
 

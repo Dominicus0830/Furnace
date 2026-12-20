@@ -247,6 +247,13 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
     @Override
     public Set<PermissionAttachmentInfo> getEffectivePermissions() { return perm.getEffectivePermissions(); }
 
+    @Override
+    public org.bukkit.entity.FishHook getFishHook() {
+        if (!(furnaceHandle() instanceof org.domi.furnace.api.entity.Player p)) return null;
+        java.util.UUID id = p.fishHook();
+        return id == null ? null : (org.bukkit.entity.FishHook) org.bukkit.Bukkit.getEntity(id);
+    }
+
     private org.domi.furnace.api.entity.Player recipePlayer() {
         if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player p) return p;
         throw new org.domi.furnace.compat.paper.UnsupportedFeature("HumanEntity#recipes", "only players have a recipe book in Furnace");

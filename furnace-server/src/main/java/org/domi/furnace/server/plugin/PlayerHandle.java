@@ -1553,6 +1553,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public java.util.UUID fishHook() {
+        var h = p.fishing;
+        return h == null || h.isRemoved() ? null : h.uuid();
+    }
+
+    @Override
     public java.util.Set<String> discoveredRecipes() {
         java.util.Set<String> out = new java.util.LinkedHashSet<>();
         for (var id : p.recipeBook().knownRecipes()) out.add(id.toString());
