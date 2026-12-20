@@ -4912,20 +4912,35 @@ final class ChunkInternalsImpl implements ChunkInternals {
             if (q.causing() != null && host.internals().entityNow(q.causing(), Object.class) instanceof org.domi.furnace.server.entity.Targetable t) causing = t;
             e.withCausingExact(causing);
         }
-        switch (q.damageType()) {
-            case "minecraft:explosion", "minecraft:player_explosion" -> { }
-            case "minecraft:bad_respawn_point" -> e.badRespawnPoint(null, 0.0F);
-            default -> throw new IllegalArgumentException("Level#explode: explosion damage type " + q.damageType());
+        if (q.damage() != null) {
+            var d = q.damage();
+            var src = new org.domi.furnace.server.entity.damage.DamageSource(explosionDamageType(d.type()),
+                    rider(d.causing(), "Level#explode"), rider(d.direct(), "Level#explode"), d.position());
+            int state = d.state() == null ? 0 : ApiConvert.stateId(d.state(), lv.world().blockRegistry());
+            Pos block = d.block() == null ? null : new Pos(d.block().x(), d.block().y(), d.block().z());
+            Pos statePos = d.statePos() == null ? null : new Pos(d.statePos().x(), d.statePos().y(), d.statePos().z());
+            var damager = d.customDamager() == null ? null : host.internals().entityNow(d.customDamager(), Object.class) instanceof org.domi.furnace.server.entity.Entity en ? en : null;
+            // DamageCommand.hurt 처럼 직접 엔티티·명시 위치도 피해 이벤트에 싣는다(생물이 아닌 대상은 hurt 가 받지 못한다)
+            e.withDamageSource(src, new org.domi.furnace.server.entity.damage.DamageContext.Extras(block, state == 0 ? null : statePos, state, damager,
+                    src.direct(), d.flags(), false, d.position()));
+        } else {
+            switch (q.damageType()) {
+                case "minecraft:explosion", "minecraft:player_explosion" -> { }
+                case "minecraft:bad_respawn_point" -> e.badRespawnPoint(null, 0.0F);
+                default -> throw new IllegalArgumentException("Level#explode: explosion damage type " + q.damageType());
+            }
         }
         var calc = q.calculator() == null ? null : explosionCalculator(q.calculator());
         if (q.sendPackets()) {
-            Integer small = org.domi.furnace.server.item.ItemContext.id("minecraft:particle_type", q.smallParticle());
-            Integer large = org.domi.furnace.server.item.ItemContext.id("minecraft:particle_type", q.largeParticle());
-            if (small == null || large == null) throw new IllegalArgumentException("Level#explode: unknown particle " + q.smallParticle() + " / " + q.largeParticle());
-            if (org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", q.sound()) == null) {
-                throw new IllegalArgumentException("Level#explode: unregistered sound event " + q.sound());
+            var blocks = lv.world().blockRegistry();
+            var items = lv.world().itemRegistry();
+            var small = ApiEffects.particleOf(q.smallParticle(), blocks, items);
+            var large = ApiEffects.particleOf(q.largeParticle(), blocks, items);
+            var snd = q.sound();
+            if (!snd.direct() && org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", snd.name()) == null) {
+                throw new IllegalArgumentException("Level#explode: unregistered sound event " + snd.name());
             }
-            e.withCalculator(calc, small, large, q.sound());
+            e.withCalculator(calc, small, large, snd.name(), snd.direct(), snd.fixedRange());
         } else {
             if (calc != null) e.withCalculator(calc, 22, 21, "minecraft:entity.generic.explode");   // 입자·소리는 패킷에만 쓰인다
             e.levelExplodeOnly();
@@ -4937,6 +4952,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var hit = new java.util.LinkedHashMap<org.domi.furnace.api.entity.Player, double[]>();
         e.hitPlayers().forEach((p, v) -> hit.put(host.player(p), v.clone()));
         return new ExplosionResult(e.wasCanceled(), toBlow, hit);
+    }
+
+    /** 피해 종류 이름 → 서버 피해 종류(모르는 이름이면 바닐라 레지스트리처럼 실패). */
+    private static org.domi.furnace.server.entity.damage.DamageType explosionDamageType(String key) {
+        var t = org.domi.furnace.server.entity.damage.DamageType.find(key);
+        if (t == null) throw new IllegalArgumentException("Level#explode: unknown damage type " + key);
+        return t;
     }
 
     /** 플러그인 계산기 되부르기 → 서버 계산기(바닐라 계산기 몸통을 그대로 — 덮지 않은 것은 바닐라 기본). */

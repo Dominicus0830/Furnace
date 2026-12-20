@@ -1,4 +1,4 @@
-// 월드젠 레지스트리(설정된 지형지물·배치된 지형지물·구조물) 항목 목록 — 클래스패스 worldgen JSON 에서 처음 물을 때 한 번 만든다(NMS 호환 shim 용).
+// 월드젠 레지스트리(설정된 지형지물·배치된 지형지물·구조물·설정된 카버·바이옴) 항목 목록·JSON 글 — 클래스패스 worldgen JSON 에서 처음 물을 때 한 번 만든다(NMS 호환 shim 용).
 package org.domi.furnace.server.world.gen;
 
 import com.google.gson.JsonElement;
@@ -26,10 +26,13 @@ import java.util.stream.Stream;
 public final class WorldgenIndex {
 
     private static final String BASE = "worldgen/1.21.1/worldgen/";
+    // 설정된 카버는 노이즈·밀도 함수처럼 worldgen/ 밖(서버 카버 OverworldCarvers 가 읽는 자리)
     private static final Map<String, String> DIRS = Map.of(
-            "minecraft:worldgen/configured_feature", "configured_feature",
-            "minecraft:worldgen/placed_feature", "placed_feature",
-            "minecraft:worldgen/structure", "structure");
+            "minecraft:worldgen/configured_feature", BASE + "configured_feature",
+            "minecraft:worldgen/placed_feature", BASE + "placed_feature",
+            "minecraft:worldgen/structure", BASE + "structure",
+            "minecraft:worldgen/configured_carver", "worldgen/1.21.1/configured_carver",
+            "minecraft:worldgen/biome", BASE + "biome");
     private static final Map<String, Map<String, String>> CACHE = new ConcurrentHashMap<>();
 
     private WorldgenIndex() {}
@@ -44,17 +47,34 @@ public final class WorldgenIndex {
         return CACHE.computeIfAbsent(dir, WorldgenIndex::load);
     }
 
+    /**
+     * 항목 하나의 JSON 글(서버 생성기가 읽는 내장 1.21.1 데이터 그대로). 레지스트리는 위 다섯과 minecraft:worldgen/biome·configured_carver.
+     * 모르는 레지스트리·없는 항목이면 null.
+     */
+    public static String json(String registry, String id) {
+        String dir = DIRS.get(registry);
+        if (dir == null || id == null) return null;
+        int colon = id.indexOf(':');
+        if (colon >= 0 && !id.startsWith("minecraft:")) return null;   // 내장 데이터는 minecraft 이름뿐
+        String path = colon >= 0 ? id.substring(colon + 1) : id;
+        try (var in = WorldgenIndex.class.getClassLoader().getResourceAsStream(dir + "/" + path + ".json")) {
+            return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            throw new java.io.UncheckedIOException(ex);
+        }
+    }
+
     private static Map<String, String> load(String dir) {
         ClassLoader cl = WorldgenIndex.class.getClassLoader();
-        List<String> ids = listIds(cl, BASE + dir);
+        List<String> ids = listIds(cl, dir);
         Collections.sort(ids);
         Map<String, String> out = new LinkedHashMap<>();
         for (String id : ids) {
-            try (var in = cl.getResourceAsStream(BASE + dir + "/" + id + ".json")) {
+            try (var in = cl.getResourceAsStream(dir + "/" + id + ".json")) {
                 if (in == null) continue;
                 try (Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
                     JsonElement e = JsonParser.parseReader(r);
-                    out.put("minecraft:" + id, field(e, dir.equals("placed_feature") ? "feature" : "type"));
+                    out.put("minecraft:" + id, dir.endsWith("/biome") ? "" : field(e, dir.endsWith("/placed_feature") ? "feature" : "type"));
                 }
             } catch (IOException ex) {
                 throw new java.io.UncheckedIOException(ex);

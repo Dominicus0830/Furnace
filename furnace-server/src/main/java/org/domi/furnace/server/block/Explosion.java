@@ -20,6 +20,7 @@ import org.domi.furnace.server.entity.Mob;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.damage.DamageType;
 import org.domi.furnace.server.net.protocol.play.ExplodePacket;
+import org.domi.furnace.server.net.protocol.play.ParticleOptions;
 
 @VanillaPort("net.minecraft.world.level.Explosion")
 public final class Explosion {
@@ -77,14 +78,36 @@ public final class Explosion {
         resistanceOverride = resistance;
         return this;
     }
-    private int smallParticle = 22, largeParticle = 21;
+    private ParticleOptions smallParticle = new ParticleOptions.Simple("minecraft:explosion"), largeParticle = new ParticleOptions.Simple("minecraft:explosion_emitter");
     private String soundName = "minecraft:entity.generic.explode";
+    /** 소리가 직접 정의 홀더(Holder.direct)면 참 — 레지스트리 번호 대신 이름(과 고정 범위)을 싣는다. */
+    private boolean soundDirect;
+    private Float soundFixedRange;
 
+    /** 입자는 옵션 없는 종류 번호(particle_types 순서). */
     public Explosion withCalculator(Calculator c, int small, int large, String sound) {
+        List<String> names = ParticleOptions.Registry.names();
+        return withCalculator(c, new ParticleOptions.Simple(names.get(small)), new ParticleOptions.Simple(names.get(large)), sound, false, null);
+    }
+
+    /** 입자(옵션 포함)와 소리 홀더(direct 면 직접 정의: 이름 + 고정 범위, null 이면 가변 범위). */
+    public Explosion withCalculator(Calculator c, ParticleOptions small, ParticleOptions large, String sound, boolean direct, Float fixedRange) {
         calculator = c;
         smallParticle = small;
         largeParticle = large;
         soundName = sound;
+        soundDirect = direct;
+        soundFixedRange = fixedRange;
+        return this;
+    }
+
+    /** 바닐라 폭발 꼴이 아닌 피해 출처(플러그인 DamageSource 그대로) — 모든 대상이 이것으로 맞는다. extras 는 Paper 덧붙임(피해 이벤트용). */
+    private org.domi.furnace.server.entity.damage.DamageSource customDamage;
+    private org.domi.furnace.server.entity.damage.DamageContext.Extras customExtras;
+
+    public Explosion withDamageSource(org.domi.furnace.server.entity.damage.DamageSource src, org.domi.furnace.server.entity.damage.DamageContext.Extras extras) {
+        customDamage = src;
+        customExtras = extras;
         return this;
     }
 
@@ -205,10 +228,19 @@ public final class Explosion {
         this.radius = radius;
         this.fire = fire;
         this.interaction = interaction;
+        // Paper Explosion 생성자: 감쇠 폭발이면 1/반지름, 아니면 1(반지름은 0 아래로 내려가지 않는다)
+        this.yield = interaction == BlockInteraction.DESTROY_WITH_DECAY ? 1.0F / Math.max(radius, 0.0F) : 1.0F;
         this.playerSource = false;
     }
 
     public float radius() { return radius; }
+
+    /** Paper Explosion.yield: 블록 드롭 비율. 1 아래면 드롭 전리품에 폭발 반경 1/yield 를 싣는다(폭발 이벤트가 바꿀 수 있다). */
+    private float yield;
+
+    public float yield() { return yield; }
+
+    public void setYield(float yield) { this.yield = yield; }
 
     /** 블록 처리 방식 이름(KEEP·DESTROY·DESTROY_WITH_DECAY·TRIGGER_BLOCK) — 플러그인 BlockExplodeEvent 가 읽는다. */
     public String interactionName() { return interaction.name(); }
@@ -310,11 +342,16 @@ public final class Explosion {
             if (excludeSourceFromDamage && p == sourcePlayer) continue;
             double[] kb = affect(p.x(), p.y(), p.eyeY(), p.z(), p.boundingBox(), f2, p);
             if (kb == null) continue;
+            // Paper: (세기 × 계산기 배수) × (1 − 폭발 밀림 저항) — 플레이어도 LivingEntity 라 저항이 곱해진다(마법 부여 폭발 보호 등)
             double pm = kb[3] * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
+            pm *= 1.0 - org.domi.furnace.server.entity.PlayerAttributes.value(p, Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);
             double[] vec = {kb[0] * pm, kb[1] * pm, kb[2] * pm};
-            if (!p.vitals().isSpectator()) p.addVelocityNoImpulse(vec[0], vec[1], vec[2]);   // 바닐라: 대상(관전자 제외)의 deltaMovement 에 더한다(패킷과 같은 벡터)
-            if (!p.vitals().isSpectator() && (!p.vitals().isCreative() || !p.vitals().isFlying())) hitPlayers.put(p, vec);
-            if (!p.vitals().isSpectator()) p.vitals().onExplosionHit(source);   // 관전자는 ignoreExplosion 이라 대상이 아니다
+            if (p.vitals().isSpectator()) continue;   // 관전자는 ignoreExplosion 이라 밀림·이벤트·맞은 목록 대상이 아니다
+            // Paper: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 취소면 0, 바꾸면 그 벡터를 더하고 맞은 플레이어 목록(패킷)에도 그 벡터
+            vec = knockbackEvent(p, pm, p.motion().velocity(), vec);
+            p.addVelocityNoImpulse(vec[0], vec[1], vec[2]);   // 바닐라: 대상의 deltaMovement 에 더한다(패킷과 같은 벡터)
+            if (!p.vitals().isCreative() || !p.vitals().isFlying()) hitPlayers.put(p, vec);
+            p.vitals().onExplosionHit(source);
         }
     }
 
@@ -322,10 +359,43 @@ public final class Explosion {
         if (e.ignoreExplosion()) return;
         double[] kb = affect(e.x(), e.y(), e.eyeYForExplosion(), e.z(), e.boundingBox(), f2, e);
         if (kb == null) return;
+        // Paper 곱하는 순서: 세기 × 계산기 배수, 그다음 생물이면 × (1 − 폭발 밀림 저항)
         double m = kb[3];
-        if (e instanceof LivingEntity le) m *= 1.0 - le.attributeValue(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);
         if (calculator != null) m *= calculator.knockbackMultiplier(e);
-        e.setDeltaMovement(e.vx() + kb[0] * m, e.vy() + kb[1] * m, e.vz() + kb[2] * m);
+        double[] vec = {kb[0] * m, kb[1] * m, kb[2] * m};
+        if (e instanceof LivingEntity le) {
+            m *= 1.0 - le.attributeValue(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);
+            vec = new double[] {kb[0] * m, kb[1] * m, kb[2] * m};
+            // Paper: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 취소면 0, 바꾸면 그 벡터
+            vec = knockbackEvent(le, m, new double[] {e.vx(), e.vy(), e.vz()}, vec);
+        }
+        e.setDeltaMovement(e.vx() + vec[0], e.vy() + vec[1], e.vz() + vec[2]);
+    }
+
+    /**
+     * Paper CraftEventFactory.callEntityKnockbackEvent(…, EXPLOSION, force, vec): Bukkit 이벤트가 최종 속도(지금 + vec)를 들고, 그 뒤 더할 벡터를 (최종 − 지금)으로
+     * 다시 구한다 — 구독자가 없어도 늘 거치는 그 덧셈·뺄셈을 그대로 한다(비트까지 같게). 취소면 0 벡터.
+     */
+    private double[] knockbackEvent(org.domi.furnace.server.entity.Rider target, double force, double[] velocity, double[] vec) {
+        double[] round = {(velocity[0] + vec[0]) - velocity[0], (velocity[1] + vec[1]) - velocity[1], (velocity[2] + vec[2]) - velocity[2]};
+        return level.gameEvents().entityKnockback(target, knockbackSource(), knockbackDamager(), "EXPLOSION", force, velocity, round);
+    }
+
+    /** Paper 밀림 이벤트의 Bukkit 쪽 원인(EntityKnockbackByEntityEvent#getSourceEntity): 폭발한 엔티티. */
+    private org.domi.furnace.server.entity.Rider knockbackSource() { return source != null ? source : sourcePlayer; }
+
+    /** Paper 밀림 이벤트의 Paper 쪽 원인(getHitBy): 피해 출처의 원인 엔티티, 없으면 폭발한 엔티티. */
+    private org.domi.furnace.server.entity.Rider knockbackDamager() {
+        org.domi.furnace.server.entity.Rider causing;
+        if (customDamage != null) {
+            causing = customDamage.causing();
+        } else if (damageType == DamageType.BAD_RESPAWN_POINT) {
+            causing = null;
+        } else {
+            var t = causingExact || causingOverride != null ? causingOverride : indirectSourceEntity();
+            causing = t instanceof org.domi.furnace.server.entity.Rider r ? r : null;
+        }
+        return causing != null ? causing : knockbackSource();
     }
 
     /** 대상 하나에 피해를 주고 [방향 x, y, z, 밀림 세기]를 돌려준다(범위 밖이면 null). */
@@ -375,21 +445,39 @@ public final class Explosion {
     }
 
     private void hurtTargetNow(Object t, float damage) {
-        org.domi.furnace.server.entity.Targetable attacker = causingExact || causingOverride != null ? causingOverride
-                : source instanceof Mob m ? m : (source instanceof org.domi.furnace.server.entity.PrimedTnt tnt && tnt.getOwner() instanceof Mob m2 ? m2 : null);
-        Entity.Damage dmg = damageType == DamageType.BAD_RESPAWN_POINT ? BAD_RESPAWN_POINT_DAMAGE : Entity.Damage.EXPLOSION;
+        if (customDamage != null) {
+            hurtCustom(t, damage);
+            return;
+        }
+        // 바닐라 DamageSources.explosion(this) = explosion(직접 원인, getIndirectSourceEntity): 원인을 따로 주지 않았으면 간접 원인(TNT 주인·생물·투사체의 생물 주인)
+        org.domi.furnace.server.entity.Targetable attacker = causingExact || causingOverride != null ? causingOverride : indirectSourceEntity();
+        // explosion(direct, causing): 둘 다 있으면 player_explosion(죽음 문구 death.attack.explosion.player)
+        DamageType type = damageType == DamageType.EXPLOSION && (source != null || sourcePlayer != null) && attacker != null ? DamageType.PLAYER_EXPLOSION : damageType;
+        Entity.Damage dmg = type == DamageType.BAD_RESPAWN_POINT ? BAD_RESPAWN_POINT_DAMAGE : type == DamageType.PLAYER_EXPLOSION ? PLAYER_EXPLOSION_DAMAGE : Entity.Damage.EXPLOSION;
         if (t instanceof org.domi.furnace.server.entity.EnderDragonPart part) {
             part.hurtVia(dmg, damage, attacker, source);
         } else if (t instanceof LivingEntity le) {
             le.hurtByVia(dmg, damage, attacker, source);
         } else if (t instanceof Player p) {
-            p.vitals().hurtVia(damageType, damage, attacker, p.shieldSource(damageType.key(), attacker, source), source);   // 원인 위치 = 폭발 원인 엔티티
+            p.vitals().hurtVia(type, damage, attacker, p.shieldSource(type.key(), attacker, source), source);   // 원인 위치 = 폭발 원인 엔티티
         } else if (t instanceof Entity e) {
             e.hurt(dmg, damage);
         }
     }
 
+    /** 바닐라 entity.hurt(this.damageSource, …) 그대로: 대상 종류마다 서버 피해 입구(DamageCommand.hurt 와 같은 꼴), Paper 덧붙임은 피해 이벤트에만. */
+    private void hurtCustom(Object t, float damage) {
+        var src = customDamage;
+        org.domi.furnace.server.entity.damage.DamageContext.run(customExtras, () -> {
+            if (t instanceof org.domi.furnace.server.entity.EnderDragonPart part) return part.hurtVia(Entity.Damage.of(src.type()), damage, src.attacker(), src.directEntity());
+            if (t instanceof Player p) return p.vitals().hurt(src, damage);
+            if (t instanceof LivingEntity le) return le.hurtBySource(src, damage);
+            return t instanceof Entity e && e.hurtBy(Entity.Damage.of(src.type()), damage, src.attacker());
+        });
+    }
+
     private static final Entity.Damage BAD_RESPAWN_POINT_DAMAGE = new Entity.Damage("bad_respawn_point", false, true, false);
+    private static final Entity.Damage PLAYER_EXPLOSION_DAMAGE = new Entity.Damage("player_explosion", false, true, false);
 
     /** Explosion.finalizeExplosion(particles): 소리·패킷, 블록 부수기·불. */
     public void finalizeExplosion(boolean particles) {
@@ -400,7 +488,18 @@ public final class Explosion {
         boolean breaking = destroy && interaction != BlockInteraction.TRIGGER_BLOCK;
         // 바닐라는 interactsWithBlocks 면 TRIGGER_BLOCK(윈드 차지)도 섞은 뒤 onExplosionHit 을 부른다.
         // 바닐라는 섞은 뒤 패킷을 보낸다(ServerLevel.explode) — 패킷은 난수를 쓰지 않으므로 앞당겨도 난수 순서는 같다
-        if (destroy) shuffle(toBlow, level.random());
+        if (destroy) {
+            shuffle(toBlow, level.random());
+            // Paper(CraftBukkit) finalizeExplosion: 섞은 목록을 뒤에서부터 훑어 공기가 아닌 칸만 모은 목록을 폭발 이벤트에 주고, 구독자가 없어도
+            // 이벤트 뒤 toBlow 를 그 목록으로 바꾼다 — 부수기·드롭·패킷·불은 이 목록으로 한다(공기였던 칸에는 불이 붙지 않는다)
+            List<Pos> paper = new ArrayList<>(toBlow.size());
+            for (int i = toBlow.size() - 1; i >= 0; i--) {
+                Pos p = toBlow.get(i);
+                if (!BlockInfo.get().isAir(level.getBlockState(p))) paper.add(p);
+            }
+            toBlow.clear();
+            toBlow.addAll(paper);
+        }
         // 플러그인 EntityExplodeEvent/BlockExplodeEvent(CraftBukkit 처럼 섞은 뒤): 목록을 고치거나, 취소하면 블록·불·패킷 모두 없음
         if (destroy && !level.gameEvents().explode(level.dimension(), source, sourcePlayer, x, y, z,
                 explodedState != 0 ? explodedState : level.getBlockState(new Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))), toBlow, this)) {
@@ -409,14 +508,14 @@ public final class Explosion {
             return;
         }
         // 패킷: 4096(64칸) 안 플레이어들
-        int sound = org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", soundName);
+        int sound = soundDirect ? -1 : org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", soundName);
         if (serverLevelExplode) level.forEachPlayer(p -> {
             double dx = p.x() - x, dy = p.y() - y, dz = p.z() - z;
             if (dx * dx + dy * dy + dz * dz < 4096.0) {
                 double[] kb = hitPlayers.get(p);
                 // 바닐라 ServerLevel.explode: KEEP 이면 clearToBlow() 뒤에 보내 빈 목록. 입자는 small·large 를 그대로 보내고 클라이언트가 고른다
                 p.send(new ExplodePacket(x, y, z, radius, destroy ? new ArrayList<>(toBlow) : new ArrayList<>(), kb == null ? 0 : (float) kb[0], kb == null ? 0 : (float) kb[1],
-                        kb == null ? 0 : (float) kb[2], interaction.ordinal(), smallParticle, largeParticle, sound));
+                        kb == null ? 0 : (float) kb[2], interaction.ordinal(), smallParticle, largeParticle, sound, soundName, soundFixedRange));
             }
         });
         if (interaction == BlockInteraction.TRIGGER_BLOCK) {
@@ -433,7 +532,7 @@ public final class Explosion {
                 BlockBehavior b = BlockBehaviors.of(state);
                 if (b.dropFromExplosion() && !interactionTriggerOnly()) {
                     Object be = level.getBlockEntity(pos);
-                    Float rad = interaction == BlockInteraction.DESTROY_WITH_DECAY ? radius : null;
+                    Float rad = yield < 1.0F ? 1.0F / yield : null;   // Paper BlockBehaviour.onExplosionHit: yield < 1 일 때만 EXPLOSION_RADIUS = 1/yield
                     org.domi.furnace.server.block.types.BeehiveBlock.onExplodedBy(source, be, state, level);   // 바닐라 BeehiveBlock.getDrops 의 this_entity 검사
                     for (ItemStack s : b.getDrops(state, level, pos, be, null, ItemStack.EMPTY, rad)) addOrAppendStack(drops, s, pos);
                 }

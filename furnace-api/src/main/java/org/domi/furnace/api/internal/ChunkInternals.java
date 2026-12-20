@@ -2732,15 +2732,34 @@ public interface ChunkInternals {
      * @param source 폭발 원인 엔티티(Explosion.source, null 가능)
      * @param causingSet 참이면 피해 원인을 {@code causing} 으로 정한다(플러그인이 넘긴 DamageSource 의 getEntity — null 도 값), 거짓이면 서버 기본
      * @param blockInteraction Explosion.BlockInteraction 이름
-     * @param damageType 피해 종류("minecraft:explosion"·"minecraft:player_explosion"·"minecraft:bad_respawn_point")
-     * @param smallParticle·largeParticle 옵션 없는 입자 종류 이름, sound 소리 이벤트 이름 — {@code sendPackets} 일 때만 쓴다
+     * @param damageType 피해 종류("minecraft:explosion"·"minecraft:player_explosion"·"minecraft:bad_respawn_point") — {@code damage} 가 있으면 쓰지 않는다
+     * @param damage 바닐라 폭발 꼴이 아닌 피해 출처(플러그인이 넘긴 DamageSource 그대로, 모든 대상이 이것으로 맞는다). null 이면 {@code damageType} 꼴
+     * @param smallParticle·largeParticle 폭발 패킷의 입자(옵션 포함), sound 소리 — {@code sendPackets} 일 때만 쓴다
      * @param sendPackets 참이면 바닐라 ServerLevel#explode(64칸 안 플레이어에게 폭발 패킷, KEEP 이면 목록 비우기), 거짓이면 Level#explode 몸통(패킷 없음)
      * @param calculator 플러그인 계산기(null 이면 바닐라처럼 원인 엔티티 기준 계산기)
      */
     record ExplosionRequest(org.domi.furnace.api.entity.Entity source, boolean causingSet, org.domi.furnace.api.entity.Entity causing,
                             double x, double y, double z, float radius, boolean fire, String blockInteraction, String damageType,
-                            boolean excludeSourceFromDamage, String smallParticle, String largeParticle, String sound, boolean sendPackets,
+                            ExplosionDamage damage, boolean excludeSourceFromDamage, org.domi.furnace.api.particle.Particle smallParticle,
+                            org.domi.furnace.api.particle.Particle largeParticle, ExplosionSound sound, boolean sendPackets,
                             ExplosionCalculator calculator) {}
+
+    /**
+     * 폭발 피해 출처(Paper DamageSource 그대로).
+     * @param type 피해 종류 이름("minecraft:…")
+     * @param causing getEntity(원인), direct getDirectEntity(직접), position 명시 위치(없으면 null)
+     * @param block Paper directBlock 칸(없으면 null), statePos·state Paper directBlockState 의 칸·블록 상태(없으면 null)
+     * @param customDamager Paper customEventDamager(직접 엔티티와 다를 때만, 아니면 null)
+     * @param flags Paper 표시: 1 휩쓸기, 2 치명타, 4 독, 8 녹음
+     */
+    record ExplosionDamage(String type, org.domi.furnace.api.entity.Entity causing, org.domi.furnace.api.entity.Entity direct, double[] position,
+                           org.domi.furnace.api.world.BlockPos block, org.domi.furnace.api.world.BlockPos statePos,
+                           org.domi.furnace.api.world.BlockData state, org.domi.furnace.api.entity.Entity customDamager, int flags) {}
+
+    /**
+     * 폭발 패킷의 소리(바닐라 Holder&lt;SoundEvent&gt;): direct 가 거짓이면 레지스트리 참조(번호), 참이면 직접 정의(이름 + 고정 범위, 없으면 null = 가변 범위).
+     */
+    record ExplosionSound(String name, boolean direct, Float fixedRange) {}
 
     /** 폭발 결과: 취소 여부(Paper wasCanceled), 터진 칸 목록(Explosion.toBlow — 끝난 뒤의 값), 맞은 플레이어와 밀림 벡터(Explosion.hitPlayers). */
     record ExplosionResult(boolean canceled, List<org.domi.furnace.api.world.BlockPos> toBlow,

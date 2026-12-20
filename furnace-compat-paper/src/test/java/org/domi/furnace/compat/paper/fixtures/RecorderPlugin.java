@@ -183,6 +183,11 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
 
     @EventHandler public void on(org.bukkit.event.entity.ItemDespawnEvent e) { rec(e); }
 
+    @SuppressWarnings("removal")
+    @EventHandler public void on(org.bukkit.event.entity.EntityKnockbackEvent e) { rec(e); }
+
+    @EventHandler public void on(io.papermc.paper.event.entity.EntityKnockbackEvent e) { rec(e); }
+
     @EventHandler public void on(org.bukkit.event.entity.ItemMergeEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.entity.EntityTransformEvent e) { rec(e); }

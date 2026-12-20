@@ -62,6 +62,11 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public Optional<String> worldgenJson(String registry, String id) {
+        return Optional.ofNullable(org.domi.furnace.server.world.gen.WorldgenIndex.json(normalize(registry), id == null ? null : normalize(id)));
+    }
+
+    @Override
     public Optional<org.domi.furnace.api.registry.WolfVariant> wolfVariant(String key) {
         return Optional.ofNullable(org.domi.furnace.server.entity.Wolf.definition(normalize(key)));
     }

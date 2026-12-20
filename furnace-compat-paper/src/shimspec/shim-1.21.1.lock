@@ -778,6 +778,47 @@ M	net/minecraft/util/random/WeightedRandomList	unwrap	()Ljava/util/List;	1	()Lja
 C	net/minecraft/util/thread/BlockableEventLoop	1057	java/lang/Object	net/minecraft/util/profiling/metrics/ProfilerMeasured,net/minecraft/util/thread/ProcessorHandle,java/util/concurrent/Executor	<R::Ljava/lang/Runnable;>Ljava/lang/Object;Lnet/minecraft/util/profiling/metrics/ProfilerMeasured;Lnet/minecraft/util/thread/ProcessorHandle<TR;>;Ljava/util/concurrent/Executor;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ProcessorHandle	1537	java/lang/Object	java/lang/AutoCloseable	<Msg:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ReentrantBlockableEventLoop	1057	net/minecraft/util/thread/BlockableEventLoop	-	<R::Ljava/lang/Runnable;>Lnet/minecraft/util/thread/BlockableEventLoop<TR;>;	-	paper-server-1.21.1
+C	net/minecraft/util/valueproviders/BiasedToBottomInt	33	net/minecraft/util/valueproviders/IntProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/valueproviders/BiasedToBottomInt
+M	net/minecraft/util/valueproviders/BiasedToBottomInt	getMaxValue	()I	1	-
+M	net/minecraft/util/valueproviders/BiasedToBottomInt	getMinValue	()I	1	-
+M	net/minecraft/util/valueproviders/BiasedToBottomInt	of	(II)Lnet/minecraft/util/valueproviders/BiasedToBottomInt;	9	-
+M	net/minecraft/util/valueproviders/BiasedToBottomInt	sample	(Lnet/minecraft/util/RandomSource;)I	1	-
+C	net/minecraft/util/valueproviders/ClampedInt	33	net/minecraft/util/valueproviders/IntProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/valueproviders/ClampedInt
+M	net/minecraft/util/valueproviders/ClampedInt	getMaxValue	()I	1	-
+M	net/minecraft/util/valueproviders/ClampedInt	getMinValue	()I	1	-
+M	net/minecraft/util/valueproviders/ClampedInt	of	(Lnet/minecraft/util/valueproviders/IntProvider;II)Lnet/minecraft/util/valueproviders/ClampedInt;	9	-
+M	net/minecraft/util/valueproviders/ClampedInt	sample	(Lnet/minecraft/util/RandomSource;)I	1	-
+C	net/minecraft/util/valueproviders/ClampedNormalFloat	33	net/minecraft/util/valueproviders/FloatProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/valueproviders/ClampedNormalFloat
+M	net/minecraft/util/valueproviders/ClampedNormalFloat	of	(FFFF)Lnet/minecraft/util/valueproviders/ClampedNormalFloat;	9	-
+C	net/minecraft/util/valueproviders/ClampedNormalInt	33	net/minecraft/util/valueproviders/IntProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/valueproviders/ClampedNormalInt
+M	net/minecraft/util/valueproviders/ClampedNormalInt	getMaxValue	()I	1	-
+M	net/minecraft/util/valueproviders/ClampedNormalInt	getMinValue	()I	1	-
+M	net/minecraft/util/valueproviders/ClampedNormalInt	of	(FFII)Lnet/minecraft/util/valueproviders/ClampedNormalInt;	9	-
+M	net/minecraft/util/valueproviders/ClampedNormalInt	sample	(Lnet/minecraft/util/RandomSource;)I	1	-
+C	net/minecraft/util/valueproviders/ConstantFloat	33	net/minecraft/util/valueproviders/FloatProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/valueproviders/ConstantFloat
+M	net/minecraft/util/valueproviders/ConstantFloat	of	(F)Lnet/minecraft/util/valueproviders/ConstantFloat;	9	-
+C	net/minecraft/util/valueproviders/FloatProvider	1057	java/lang/Object	net/minecraft/util/valueproviders/SampledFloat	-	-	paper-server-1.21.1
+Q	net/minecraft/util/valueproviders/FloatProvider
+C	net/minecraft/util/valueproviders/IntProvider	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/util/valueproviders/SampledFloat	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/valueproviders/SampledFloat
+C	net/minecraft/util/valueproviders/TrapezoidFloat	33	net/minecraft/util/valueproviders/FloatProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/valueproviders/TrapezoidFloat
+M	net/minecraft/util/valueproviders/TrapezoidFloat	of	(FFF)Lnet/minecraft/util/valueproviders/TrapezoidFloat;	9	-
+C	net/minecraft/util/valueproviders/UniformFloat	33	net/minecraft/util/valueproviders/FloatProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/valueproviders/UniformFloat
+M	net/minecraft/util/valueproviders/UniformFloat	of	(FF)Lnet/minecraft/util/valueproviders/UniformFloat;	9	-
+C	net/minecraft/util/valueproviders/WeightedListInt	33	net/minecraft/util/valueproviders/IntProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/valueproviders/WeightedListInt
+M	net/minecraft/util/valueproviders/WeightedListInt	<init>	(Lnet/minecraft/util/random/SimpleWeightedRandomList;)V	1	(Lnet/minecraft/util/random/SimpleWeightedRandomList<Lnet/minecraft/util/valueproviders/IntProvider;>;)V
+M	net/minecraft/util/valueproviders/WeightedListInt	getMaxValue	()I	1	-
+M	net/minecraft/util/valueproviders/WeightedListInt	getMinValue	()I	1	-
+M	net/minecraft/util/valueproviders/WeightedListInt	sample	(Lnet/minecraft/util/RandomSource;)I	1	-
 C	net/minecraft/world/BossEvent	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/Clearable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/Container	1537	java/lang/Object	net/minecraft/world/Clearable	-	-	paper-server-1.21.1
@@ -2338,7 +2379,9 @@ M	net/minecraft/world/entity/animal/horse/ZombieHorse	<init>	(Lnet/minecraft/wor
 C	net/minecraft/world/entity/animal/sniffer/Sniffer	33	net/minecraft/world/entity/animal/Animal	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/animal/sniffer/Sniffer	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Animal;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/boss/EnderDragonPart	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
-Q	net/minecraft/world/entity/boss/EnderDragonPart
+F	net/minecraft/world/entity/boss/EnderDragonPart	name	Ljava/lang/String;	17	-
+F	net/minecraft/world/entity/boss/EnderDragonPart	parentMob	Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;	17	-
+F	net/minecraft/world/entity/boss/EnderDragonPart	size	Lnet/minecraft/world/entity/EntityDimensions;	18	-
 C	net/minecraft/world/entity/boss/enderdragon/EndCrystal	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/boss/enderdragon/EndCrystal	time	I	1	-
 M	net/minecraft/world/entity/boss/enderdragon/EndCrystal	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/boss/enderdragon/EndCrystal;>;Lnet/minecraft/world/level/Level;)V
@@ -2351,6 +2394,7 @@ F	net/minecraft/world/entity/boss/enderdragon/EnderDragon	oFlapTime	F	1	-
 F	net/minecraft/world/entity/boss/enderdragon/EnderDragon	posPointer	I	1	-
 M	net/minecraft/world/entity/boss/enderdragon/EnderDragon	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/boss/enderdragon/EnderDragon	getPhaseManager	()Lnet/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhaseManager;	1	-
+M	net/minecraft/world/entity/boss/enderdragon/EnderDragon	getSubEntities	()[Lnet/minecraft/world/entity/boss/EnderDragonPart;	1	-
 C	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	1057	java/lang/Object	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance
 M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	<init>	(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V	1	-
@@ -4192,6 +4236,8 @@ Q	net/minecraft/world/level/levelgen/GenerationStep
 C	net/minecraft/world/level/levelgen/GenerationStep$Carving	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/levelgen/GenerationStep$Carving;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1
 Q	net/minecraft/world/level/levelgen/GenerationStep$Carving
 E	net/minecraft/world/level/levelgen/GenerationStep$Carving	2
+F	net/minecraft/world/level/levelgen/GenerationStep$Carving	AIR	Lnet/minecraft/world/level/levelgen/GenerationStep$Carving;	16409	-
+F	net/minecraft/world/level/levelgen/GenerationStep$Carving	LIQUID	Lnet/minecraft/world/level/levelgen/GenerationStep$Carving;	16409	-
 C	net/minecraft/world/level/levelgen/GenerationStep$Decoration	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1
 Q	net/minecraft/world/level/levelgen/GenerationStep$Decoration
 E	net/minecraft/world/level/levelgen/GenerationStep$Decoration	11
@@ -4284,6 +4330,11 @@ M	net/minecraft/world/level/levelgen/ThreadSafeLegacyRandomSource	forkPositional
 M	net/minecraft/world/level/levelgen/ThreadSafeLegacyRandomSource	next	(I)I	1	-
 M	net/minecraft/world/level/levelgen/ThreadSafeLegacyRandomSource	nextGaussian	()D	1	-
 M	net/minecraft/world/level/levelgen/ThreadSafeLegacyRandomSource	setSeed	(J)V	1	-
+C	net/minecraft/world/level/levelgen/VerticalAnchor	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/VerticalAnchor
+M	net/minecraft/world/level/levelgen/VerticalAnchor	aboveBottom	(I)Lnet/minecraft/world/level/levelgen/VerticalAnchor;	9	-
+M	net/minecraft/world/level/levelgen/VerticalAnchor	absolute	(I)Lnet/minecraft/world/level/levelgen/VerticalAnchor;	9	-
+M	net/minecraft/world/level/levelgen/VerticalAnchor	belowTop	(I)Lnet/minecraft/world/level/levelgen/VerticalAnchor;	9	-
 C	net/minecraft/world/level/levelgen/WorldOptions	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/levelgen/WorldOptions	DEMO_OPTIONS	Lnet/minecraft/world/level/levelgen/WorldOptions;	25	-
 M	net/minecraft/world/level/levelgen/WorldOptions	<init>	(JZZ)V	1	-
@@ -4319,6 +4370,50 @@ C	net/minecraft/world/level/levelgen/blending/Blender	33	java/lang/Object	-	-	-	
 Q	net/minecraft/world/level/levelgen/blending/Blender
 C	net/minecraft/world/level/levelgen/blending/BlendingData	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/levelgen/blending/BlendingData
+C	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	1537	java/lang/Object	java/util/function/BiPredicate	Ljava/lang/Object;Ljava/util/function/BiPredicate<Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/core/BlockPos;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	allOf	(Ljava/util/List;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	(Ljava/util/List<Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;>;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	alwaysTrue	()Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	-
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	anyOf	(Ljava/util/List;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	(Ljava/util/List<Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;>;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	hasSturdyFace	(Lnet/minecraft/core/Vec3i;Lnet/minecraft/core/Direction;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	-
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	insideWorld	(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	-
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	matchesBlocks	(Lnet/minecraft/core/Vec3i;Ljava/util/List;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	(Lnet/minecraft/core/Vec3i;Ljava/util/List<Lnet/minecraft/world/level/block/Block;>;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	matchesFluids	(Lnet/minecraft/core/Vec3i;Ljava/util/List;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	(Lnet/minecraft/core/Vec3i;Ljava/util/List<Lnet/minecraft/world/level/material/Fluid;>;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	matchesTag	(Lnet/minecraft/core/Vec3i;Lnet/minecraft/tags/TagKey;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	(Lnet/minecraft/core/Vec3i;Lnet/minecraft/tags/TagKey<Lnet/minecraft/world/level/block/Block;>;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	not	(Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	-
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	replaceable	(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	-
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	solid	(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	-
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	unobstructed	(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	-
+M	net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	wouldSurvive	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	9	-
+C	net/minecraft/world/level/levelgen/carver/CanyonCarverConfiguration	33	net/minecraft/world/level/levelgen/carver/CarverConfiguration	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/carver/CanyonCarverConfiguration
+M	net/minecraft/world/level/levelgen/carver/CanyonCarverConfiguration	<init>	(FLnet/minecraft/world/level/levelgen/heightproviders/HeightProvider;Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/world/level/levelgen/VerticalAnchor;Lnet/minecraft/world/level/levelgen/carver/CarverDebugSettings;Lnet/minecraft/core/HolderSet;Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/world/level/levelgen/carver/CanyonCarverConfiguration$CanyonShapeConfiguration;)V	1	(FLnet/minecraft/world/level/levelgen/heightproviders/HeightProvider;Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/world/level/levelgen/VerticalAnchor;Lnet/minecraft/world/level/levelgen/carver/CarverDebugSettings;Lnet/minecraft/core/HolderSet<Lnet/minecraft/world/level/block/Block;>;Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/world/level/levelgen/carver/CanyonCarverConfiguration$CanyonShapeConfiguration;)V
+C	net/minecraft/world/level/levelgen/carver/CanyonCarverConfiguration$CanyonShapeConfiguration	33	java/lang/Object	-	-	9	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/carver/CanyonCarverConfiguration$CanyonShapeConfiguration
+M	net/minecraft/world/level/levelgen/carver/CanyonCarverConfiguration$CanyonShapeConfiguration	<init>	(Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/util/valueproviders/FloatProvider;ILnet/minecraft/util/valueproviders/FloatProvider;FF)V	1	-
+C	net/minecraft/world/level/levelgen/carver/CarverConfiguration	33	net/minecraft/world/level/levelgen/feature/configurations/ProbabilityFeatureConfiguration	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/carver/CarverConfiguration
+C	net/minecraft/world/level/levelgen/carver/CarverDebugSettings	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/carver/CarverDebugSettings
+F	net/minecraft/world/level/levelgen/carver/CarverDebugSettings	DEFAULT	Lnet/minecraft/world/level/levelgen/carver/CarverDebugSettings;	25	-
+M	net/minecraft/world/level/levelgen/carver/CarverDebugSettings	getAirState	()Lnet/minecraft/world/level/block/state/BlockState;	1	-
+M	net/minecraft/world/level/levelgen/carver/CarverDebugSettings	getBarrierState	()Lnet/minecraft/world/level/block/state/BlockState;	1	-
+M	net/minecraft/world/level/levelgen/carver/CarverDebugSettings	getLavaState	()Lnet/minecraft/world/level/block/state/BlockState;	1	-
+M	net/minecraft/world/level/levelgen/carver/CarverDebugSettings	getWaterState	()Lnet/minecraft/world/level/block/state/BlockState;	1	-
+M	net/minecraft/world/level/levelgen/carver/CarverDebugSettings	of	(ZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/levelgen/carver/CarverDebugSettings;	9	-
+C	net/minecraft/world/level/levelgen/carver/CaveCarverConfiguration	33	net/minecraft/world/level/levelgen/carver/CarverConfiguration	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/carver/CaveCarverConfiguration
+M	net/minecraft/world/level/levelgen/carver/CaveCarverConfiguration	<init>	(FLnet/minecraft/world/level/levelgen/heightproviders/HeightProvider;Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/world/level/levelgen/VerticalAnchor;Lnet/minecraft/world/level/levelgen/carver/CarverDebugSettings;Lnet/minecraft/core/HolderSet;Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/util/valueproviders/FloatProvider;)V	1	(FLnet/minecraft/world/level/levelgen/heightproviders/HeightProvider;Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/world/level/levelgen/VerticalAnchor;Lnet/minecraft/world/level/levelgen/carver/CarverDebugSettings;Lnet/minecraft/core/HolderSet<Lnet/minecraft/world/level/block/Block;>;Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/util/valueproviders/FloatProvider;)V
+C	net/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver	65585	java/lang/Record	-	<WC:Lnet/minecraft/world/level/levelgen/carver/CarverConfiguration;>Ljava/lang/Record;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver
+R	net/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver	worldCarver	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	Lnet/minecraft/world/level/levelgen/carver/WorldCarver<TWC;>;
+R	net/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver	config	Lnet/minecraft/world/level/levelgen/carver/CarverConfiguration;	TWC;
+M	net/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver	<init>	(Lnet/minecraft/world/level/levelgen/carver/WorldCarver;Lnet/minecraft/world/level/levelgen/carver/CarverConfiguration;)V	1	(Lnet/minecraft/world/level/levelgen/carver/WorldCarver<TWC;>;TWC;)V
+C	net/minecraft/world/level/levelgen/carver/WorldCarver	1057	java/lang/Object	-	<C:Lnet/minecraft/world/level/levelgen/carver/CarverConfiguration;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/carver/WorldCarver
+F	net/minecraft/world/level/levelgen/carver/WorldCarver	CANYON	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	25	Lnet/minecraft/world/level/levelgen/carver/WorldCarver<Lnet/minecraft/world/level/levelgen/carver/CanyonCarverConfiguration;>;
+F	net/minecraft/world/level/levelgen/carver/WorldCarver	CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	25	Lnet/minecraft/world/level/levelgen/carver/WorldCarver<Lnet/minecraft/world/level/levelgen/carver/CaveCarverConfiguration;>;
+F	net/minecraft/world/level/levelgen/carver/WorldCarver	NETHER_CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	25	Lnet/minecraft/world/level/levelgen/carver/WorldCarver<Lnet/minecraft/world/level/levelgen/carver/CaveCarverConfiguration;>;
 C	net/minecraft/world/level/levelgen/feature/CoralClawFeature	33	net/minecraft/world/level/levelgen/feature/CoralFeature	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/CoralFeature	1057	net/minecraft/world/level/levelgen/feature/Feature	-	Lnet/minecraft/world/level/levelgen/feature/Feature<Lnet/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration;>;	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/CoralMushroomFeature	33	net/minecraft/world/level/levelgen/feature/CoralFeature	-	-	-	paper-server-1.21.1
@@ -4329,6 +4424,83 @@ C	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration
 C	net/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration	33	java/lang/Object	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration	INSTANCE	Lnet/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration;	25	-
 M	net/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration	<init>	()V	1	-
+C	net/minecraft/world/level/levelgen/feature/configurations/ProbabilityFeatureConfiguration	33	java/lang/Object	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/feature/configurations/ProbabilityFeatureConfiguration
+C	net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight	33	net/minecraft/world/level/levelgen/heightproviders/HeightProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight
+M	net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight	of	(Lnet/minecraft/world/level/levelgen/VerticalAnchor;Lnet/minecraft/world/level/levelgen/VerticalAnchor;I)Lnet/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight;	9	-
+C	net/minecraft/world/level/levelgen/heightproviders/ConstantHeight	33	net/minecraft/world/level/levelgen/heightproviders/HeightProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/heightproviders/ConstantHeight
+M	net/minecraft/world/level/levelgen/heightproviders/ConstantHeight	of	(Lnet/minecraft/world/level/levelgen/VerticalAnchor;)Lnet/minecraft/world/level/levelgen/heightproviders/ConstantHeight;	9	-
+C	net/minecraft/world/level/levelgen/heightproviders/HeightProvider	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/heightproviders/HeightProvider
+C	net/minecraft/world/level/levelgen/heightproviders/TrapezoidHeight	33	net/minecraft/world/level/levelgen/heightproviders/HeightProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/heightproviders/TrapezoidHeight
+M	net/minecraft/world/level/levelgen/heightproviders/TrapezoidHeight	of	(Lnet/minecraft/world/level/levelgen/VerticalAnchor;Lnet/minecraft/world/level/levelgen/VerticalAnchor;I)Lnet/minecraft/world/level/levelgen/heightproviders/TrapezoidHeight;	9	-
+C	net/minecraft/world/level/levelgen/heightproviders/UniformHeight	33	net/minecraft/world/level/levelgen/heightproviders/HeightProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/heightproviders/UniformHeight
+M	net/minecraft/world/level/levelgen/heightproviders/UniformHeight	of	(Lnet/minecraft/world/level/levelgen/VerticalAnchor;Lnet/minecraft/world/level/levelgen/VerticalAnchor;)Lnet/minecraft/world/level/levelgen/heightproviders/UniformHeight;	9	-
+C	net/minecraft/world/level/levelgen/heightproviders/VeryBiasedToBottomHeight	33	net/minecraft/world/level/levelgen/heightproviders/HeightProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/heightproviders/VeryBiasedToBottomHeight
+M	net/minecraft/world/level/levelgen/heightproviders/VeryBiasedToBottomHeight	of	(Lnet/minecraft/world/level/levelgen/VerticalAnchor;Lnet/minecraft/world/level/levelgen/VerticalAnchor;I)Lnet/minecraft/world/level/levelgen/heightproviders/VeryBiasedToBottomHeight;	9	-
+C	net/minecraft/world/level/levelgen/heightproviders/WeightedListHeight	33	net/minecraft/world/level/levelgen/heightproviders/HeightProvider	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/heightproviders/WeightedListHeight
+M	net/minecraft/world/level/levelgen/heightproviders/WeightedListHeight	<init>	(Lnet/minecraft/util/random/SimpleWeightedRandomList;)V	1	(Lnet/minecraft/util/random/SimpleWeightedRandomList<Lnet/minecraft/world/level/levelgen/heightproviders/HeightProvider;>;)V
+C	net/minecraft/world/level/levelgen/placement/BiomeFilter	33	net/minecraft/world/level/levelgen/placement/PlacementFilter	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/BiomeFilter
+M	net/minecraft/world/level/levelgen/placement/BiomeFilter	biome	()Lnet/minecraft/world/level/levelgen/placement/BiomeFilter;	9	-
+C	net/minecraft/world/level/levelgen/placement/BlockPredicateFilter	33	net/minecraft/world/level/levelgen/placement/PlacementFilter	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/BlockPredicateFilter
+M	net/minecraft/world/level/levelgen/placement/BlockPredicateFilter	forPredicate	(Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;)Lnet/minecraft/world/level/levelgen/placement/BlockPredicateFilter;	9	-
+C	net/minecraft/world/level/levelgen/placement/CarvingMaskPlacement	33	net/minecraft/world/level/levelgen/placement/PlacementModifier	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/CarvingMaskPlacement
+M	net/minecraft/world/level/levelgen/placement/CarvingMaskPlacement	forStep	(Lnet/minecraft/world/level/levelgen/GenerationStep$Carving;)Lnet/minecraft/world/level/levelgen/placement/CarvingMaskPlacement;	9	-
+C	net/minecraft/world/level/levelgen/placement/CountOnEveryLayerPlacement	131105	net/minecraft/world/level/levelgen/placement/PlacementModifier	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/CountOnEveryLayerPlacement
+A	net/minecraft/world/level/levelgen/placement/CountOnEveryLayerPlacement	Ljava/lang/Deprecated;
+M	net/minecraft/world/level/levelgen/placement/CountOnEveryLayerPlacement	of	(Lnet/minecraft/util/valueproviders/IntProvider;)Lnet/minecraft/world/level/levelgen/placement/CountOnEveryLayerPlacement;	9	-
+C	net/minecraft/world/level/levelgen/placement/CountPlacement	33	net/minecraft/world/level/levelgen/placement/RepeatingPlacement	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/CountPlacement
+M	net/minecraft/world/level/levelgen/placement/CountPlacement	of	(Lnet/minecraft/util/valueproviders/IntProvider;)Lnet/minecraft/world/level/levelgen/placement/CountPlacement;	9	-
+C	net/minecraft/world/level/levelgen/placement/EnvironmentScanPlacement	33	net/minecraft/world/level/levelgen/placement/PlacementModifier	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/EnvironmentScanPlacement
+M	net/minecraft/world/level/levelgen/placement/EnvironmentScanPlacement	scanningFor	(Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;I)Lnet/minecraft/world/level/levelgen/placement/EnvironmentScanPlacement;	9	-
+C	net/minecraft/world/level/levelgen/placement/FixedPlacement	33	net/minecraft/world/level/levelgen/placement/PlacementModifier	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/FixedPlacement
+M	net/minecraft/world/level/levelgen/placement/FixedPlacement	of	([Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/levelgen/placement/FixedPlacement;	137	-
+C	net/minecraft/world/level/levelgen/placement/HeightRangePlacement	33	net/minecraft/world/level/levelgen/placement/PlacementModifier	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/HeightRangePlacement
+M	net/minecraft/world/level/levelgen/placement/HeightRangePlacement	of	(Lnet/minecraft/world/level/levelgen/heightproviders/HeightProvider;)Lnet/minecraft/world/level/levelgen/placement/HeightRangePlacement;	9	-
+C	net/minecraft/world/level/levelgen/placement/HeightmapPlacement	33	net/minecraft/world/level/levelgen/placement/PlacementModifier	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/HeightmapPlacement
+M	net/minecraft/world/level/levelgen/placement/HeightmapPlacement	onHeightmap	(Lnet/minecraft/world/level/levelgen/Heightmap$Types;)Lnet/minecraft/world/level/levelgen/placement/HeightmapPlacement;	9	-
+C	net/minecraft/world/level/levelgen/placement/InSquarePlacement	33	net/minecraft/world/level/levelgen/placement/PlacementModifier	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/InSquarePlacement
+M	net/minecraft/world/level/levelgen/placement/InSquarePlacement	spread	()Lnet/minecraft/world/level/levelgen/placement/InSquarePlacement;	9	-
+C	net/minecraft/world/level/levelgen/placement/NoiseBasedCountPlacement	33	net/minecraft/world/level/levelgen/placement/RepeatingPlacement	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/NoiseBasedCountPlacement
+M	net/minecraft/world/level/levelgen/placement/NoiseBasedCountPlacement	of	(IDD)Lnet/minecraft/world/level/levelgen/placement/NoiseBasedCountPlacement;	9	-
+C	net/minecraft/world/level/levelgen/placement/NoiseThresholdCountPlacement	33	net/minecraft/world/level/levelgen/placement/RepeatingPlacement	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/NoiseThresholdCountPlacement
+M	net/minecraft/world/level/levelgen/placement/NoiseThresholdCountPlacement	of	(DII)Lnet/minecraft/world/level/levelgen/placement/NoiseThresholdCountPlacement;	9	-
+C	net/minecraft/world/level/levelgen/placement/PlacementFilter	1057	net/minecraft/world/level/levelgen/placement/PlacementModifier	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/PlacementFilter
+C	net/minecraft/world/level/levelgen/placement/PlacementModifier	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/PlacementModifier
+C	net/minecraft/world/level/levelgen/placement/RandomOffsetPlacement	33	net/minecraft/world/level/levelgen/placement/PlacementModifier	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/RandomOffsetPlacement
+M	net/minecraft/world/level/levelgen/placement/RandomOffsetPlacement	of	(Lnet/minecraft/util/valueproviders/IntProvider;Lnet/minecraft/util/valueproviders/IntProvider;)Lnet/minecraft/world/level/levelgen/placement/RandomOffsetPlacement;	9	-
+C	net/minecraft/world/level/levelgen/placement/RarityFilter	33	net/minecraft/world/level/levelgen/placement/PlacementFilter	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/RarityFilter
+M	net/minecraft/world/level/levelgen/placement/RarityFilter	onAverageOnceEvery	(I)Lnet/minecraft/world/level/levelgen/placement/RarityFilter;	9	-
+C	net/minecraft/world/level/levelgen/placement/RepeatingPlacement	1057	net/minecraft/world/level/levelgen/placement/PlacementModifier	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/RepeatingPlacement
+C	net/minecraft/world/level/levelgen/placement/SurfaceRelativeThresholdFilter	33	net/minecraft/world/level/levelgen/placement/PlacementFilter	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/SurfaceRelativeThresholdFilter
+M	net/minecraft/world/level/levelgen/placement/SurfaceRelativeThresholdFilter	of	(Lnet/minecraft/world/level/levelgen/Heightmap$Types;II)Lnet/minecraft/world/level/levelgen/placement/SurfaceRelativeThresholdFilter;	9	-
+C	net/minecraft/world/level/levelgen/placement/SurfaceWaterDepthFilter	33	net/minecraft/world/level/levelgen/placement/PlacementFilter	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/placement/SurfaceWaterDepthFilter
+M	net/minecraft/world/level/levelgen/placement/SurfaceWaterDepthFilter	forMaxDepth	(I)Lnet/minecraft/world/level/levelgen/placement/SurfaceWaterDepthFilter;	9	-
 C	net/minecraft/world/level/levelgen/structure/BoundingBox	33	java/lang/Object	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	(IIIIII)V	1	-
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	(Lnet/minecraft/core/BlockPos;)V	1	-

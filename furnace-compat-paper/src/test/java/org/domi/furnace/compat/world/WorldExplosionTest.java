@@ -33,4 +33,31 @@ class WorldExplosionTest {
             assertFalse(server.onRegion(pos, () -> w.getBlockAt(5, 64, 5).getType()) == Material.STONE);
         }
     }
+
+    /** Paper Explosion.explode: 플레이어 밀림도 (1 − 폭발 밀림 저항) 을 곱한다(LivingEntity) — 폭발 패킷의 밀림 벡터로 본다. */
+    @Test
+    void playerKnockbackUsesExplosionKnockbackResistance() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().start()) {
+            Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
+            var tp = server.join("Dana");
+            server.tick(2);
+            var w = Bukkit.getWorlds().get(0);
+            var loc = tp.player().location();
+            var pos = new BlockPos((int) Math.floor(loc.x()), (int) Math.floor(loc.y()), (int) Math.floor(loc.z()));
+            var at = new Location(w, loc.x() + 1.5, loc.y() + 0.5, loc.z());
+            tp.clearReceived();
+            assertTrue(server.onRegion(pos, () -> w.createExplosion(at, 2f, false, false)));
+            var first = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, p -> true);
+            assertTrue(first.knockbackX() < 0f, "pushed away from the center: " + first);
+
+            server.execute("attribute Dana minecraft:generic.explosion_knockback_resistance base set 1");
+            server.tick(2);
+            tp.clearReceived();
+            assertTrue(server.onRegion(pos, () -> w.createExplosion(at, 2f, false, false)));
+            var resisted = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, p -> true);
+            assertEquals(0f, resisted.knockbackX(), 0f);
+            assertEquals(0f, resisted.knockbackY(), 0f);
+            assertEquals(0f, resisted.knockbackZ(), 0f);
+        }
+    }
 }

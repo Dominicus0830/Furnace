@@ -350,6 +350,15 @@ public interface GameEvents {
     // ------------------------------------------------------------------ 3단계: 엔티티·블록·서버
 
     /**
+     * 생물(플레이어 포함)이 밀리기 직전(Paper callEntityKnockbackEvent). cause 는 Paper EntityKnockbackEvent.Cause 이름, velocity 는 지금 속도, knockback 은 더할 벡터.
+     * 실제로 더할 벡터를 돌려준다(취소면 0 벡터, 구독자가 없으면 knockback 그대로).
+     */
+    default double[] entityKnockback(org.domi.furnace.server.entity.Rider target, org.domi.furnace.server.entity.Rider attacker,
+                                     org.domi.furnace.server.entity.Rider damager, String cause, double force, double[] velocity, double[] knockback) {
+        return knockback;
+    }
+
+    /**
      * 폭발이 블록을 부수기 직전. 원인(source 또는 sourcePlayer)이 없으면 BlockExplodeEvent(중심 칸·blockState). blocks 를 그 자리에서 고친다. false 면 취소.
      */
     default boolean explode(String dimension, Entity source, Player sourcePlayer, double x, double y, double z, int blockState,
