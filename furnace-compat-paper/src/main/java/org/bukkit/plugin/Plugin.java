@@ -15,6 +15,10 @@ public interface Plugin extends TabExecutor, io.papermc.paper.plugin.lifecycle.e
 
     File getDataFolder();
 
+    /** Paper: 모든 플러그인이 같은 위임 로더를 돌려준다(오래된 API). */
+    @Deprecated(forRemoval = true)
+    PluginLoader getPluginLoader();
+
     PluginDescriptionFile getDescription();
 
     /** Paper: 플러그인 설명(plugin.yml 플러그인은 PluginDescriptionFile 그대로). */

@@ -26,6 +26,11 @@ public final class PluginInit {
         this.loader = loader;
     }
 
+    /** 서버 없이 만드는 플러그인(시험용 JavaPlugin 4인자 생성자)의 환경: 주인 어댑터가 없다. */
+    public static PluginInit manual(PluginDescriptionFile description, Logger logger, File dataFolder, File jar, ClassLoader loader) {
+        return new PluginInit(null, description, logger, dataFolder, jar, loader);
+    }
+
     /** 이 스레드가 지금 만드는 플러그인의 환경(JavaPlugin 생성자 전용). 없으면 null. */
     public static PluginInit take() {
         PluginInit i = PENDING.get();

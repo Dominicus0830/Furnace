@@ -56,8 +56,27 @@ public abstract class JavaPlugin extends PluginBase {
         this.configFile = new File(i.dataFolder(), "config.yml");
     }
 
+    /** Paper 시험용 초기화 생성자: 서버가 만든 플러그인에서는 쓸 수 없다. */
+    @Deprecated(forRemoval = true)
+    protected JavaPlugin(final JavaPluginLoader loader, final PluginDescriptionFile description, final File dataFolder, final File file) {
+        if (PluginLoaders.of(this.getClass().getClassLoader()) != null) {
+            throw new IllegalStateException("Cannot use initialization constructor at runtime");
+        }
+        this.init = PluginInit.manual(description, java.util.logging.Logger.getLogger(description.getName()), dataFolder, file, this.getClass().getClassLoader());
+        this.configFile = new File(dataFolder, "config.yml");
+    }
+
     @Override
     public final File getDataFolder() { return init.dataFolder(); }
+
+    /** Paper: 모든 플러그인이 같은 위임 로더를 돌려준다. */
+    @Override
+    @Deprecated(forRemoval = true)
+    public final org.bukkit.plugin.PluginLoader getPluginLoader() { return LoaderHolder.INSTANCE; }
+
+    private static final class LoaderHolder {
+        static final org.bukkit.plugin.PluginLoader INSTANCE = new io.papermc.paper.plugin.manager.DummyBukkitPluginLoader();
+    }
 
     @Override
     public final PluginDescriptionFile getDescription() { return init.description(); }
@@ -149,7 +168,7 @@ public abstract class JavaPlugin extends PluginBase {
     public final Server getServer() { return Bukkit.getServer(); }
 
     @Override
-    public final boolean isEnabled() { return init.owner().isEnabled(); }
+    public final boolean isEnabled() { return init.owner() != null && init.owner().isEnabled(); }
 
     @Override
     public final boolean isNaggable() { return naggable; }
