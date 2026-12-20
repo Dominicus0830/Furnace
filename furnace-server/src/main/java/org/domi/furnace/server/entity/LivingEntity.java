@@ -1199,15 +1199,28 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected boolean checkTotemDeathProtection(Damage source) {
         if (DamageType.keyHasTag(source.type(), "bypasses_invulnerability")) return false;
         ItemStack used = null;
+        EquipmentSlot usedSlot = null;
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND}) {
             ItemStack s = getItemBySlot(slot);
             if (!s.isEmpty() && "minecraft:totem_of_undying".equals(org.domi.furnace.server.item.ItemTools.itemName(s))) {
                 used = s;   // 바닐라: 줄이기 전 스택 복사
-                updateItemSlot(slot, s.withCount(s.count() - 1));   // shrink(1): 제자리
+                usedSlot = slot;
                 break;
             }
         }
-        if (used == null) return false;
+        // Paper EntityResurrectEvent: 토템이 없으면 처음부터 취소된 채 불리고, 취소되면 되살아나지 않는다. 토템은 이벤트 뒤에 줄인다
+        if (!level.gameEvents().entityResurrect(this, used == null ? -1 : usedSlot == EquipmentSlot.MAINHAND ? 0 : 1)) return false;
+        if (used != null) updateItemSlot(usedSlot, used.withCount(used.count() - 1));   // shrink(1): 제자리
+        if (used == null) {
+            // 토템 없이 되살아남(처리기가 취소를 풀었다): 아래 효과만 적용한다
+            setHealth(1.0F);
+            removeAllEffects(EntityPotionEffectEvent.Cause.TOTEM);
+            addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.REGENERATION, 900, 1), EntityPotionEffectEvent.Cause.TOTEM);
+            addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.ABSORPTION, 100, 1), EntityPotionEffectEvent.Cause.TOTEM);
+            addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.FIRE_RESISTANCE, 800, 0), EntityPotionEffectEvent.Cause.TOTEM);
+            broadcastEntityEvent((byte) 35);
+            return true;
+        }
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH);   // btn:g 토템 사용
         setHealth(1.0F);
         removeAllEffects(EntityPotionEffectEvent.Cause.TOTEM);

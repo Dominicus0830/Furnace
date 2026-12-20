@@ -217,7 +217,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wAttackCooldownReset;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -375,6 +375,7 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerLinksSend = b.flag(org.domi.furnace.api.event.player.PlayerLinksSendEvent.class);
         wPlayerLaunchProjectile = b.flag(org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent.class);
         wPlayerElytraBoost = b.flag(org.domi.furnace.api.event.player.PlayerElytraBoostEvent.class);
+        wEntityResurrect = b.flag(org.domi.furnace.api.event.entity.EntityResurrectEvent.class);
         wPlayerShearEntity = b.flag(org.domi.furnace.api.event.player.PlayerShearEntityEvent.class);
         wPlayerArmSwing = b.flag(org.domi.furnace.api.event.player.PlayerArmSwingEvent.class);
         wPlayerStatisticIncrement = b.flag(org.domi.furnace.api.event.player.PlayerStatisticIncrementEvent.class);
@@ -1061,6 +1062,22 @@ public final class PluginGameEvents implements GameEvents {
         if (!wPlayerLaunchProjectile.on()) return LAUNCH_DEFAULT;
         var ev = bus().call(new org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent(host.player(p), ApiConvert.item(stack, items()), EntityHandle.of(host, projectile)));
         return new Launch(ev.isCancelled(), ev.consumeItem());
+    }
+
+    private static org.domi.furnace.api.entity.Hand resurrectHand(int hand) {
+        return hand < 0 ? null : hand == 0 ? org.domi.furnace.api.entity.Hand.MAIN_HAND : org.domi.furnace.api.entity.Hand.OFF_HAND;
+    }
+
+    @Override
+    public boolean entityResurrect(Entity e, int hand) {
+        if (!wEntityResurrect.on()) return hand >= 0;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityResurrectEvent(EntityHandle.of(host, e), resurrectHand(hand))).isCancelled();
+    }
+
+    @Override
+    public boolean playerResurrect(Player p, int hand) {
+        if (!wEntityResurrect.on()) return hand >= 0;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityResurrectEvent(host.player(p), resurrectHand(hand))).isCancelled();
     }
 
     @Override
