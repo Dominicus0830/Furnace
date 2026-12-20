@@ -655,6 +655,12 @@ public interface GameEvents {
     /** 알을 놓기 직전: preCancelled(이미 드래곤을 잡은 적 있음)면 취소된 채 부른다. 놓아도 되면 true. 처리기가 없으면 preCancelled 의 반대. */
     default boolean dragonEggForm(String dimension, Pos pos, int oldState, int newState, boolean preCancelled) { return !preCancelled; }
 
+    /** 블록이 다른 블록(물·피스톤)에게 부서질 때 이벤트(BlockBreakBlockEvent)를 듣는 처리기가 있는가. */
+    default boolean wantsBlockBreakBlock() { return false; }
+
+    /** 드롭(처리기가 목록을 바꿀 수 있다)과 경험치를 정한 뒤 놓기 전: 처리기가 바꾼 경험치를 돌려준다. 없으면 그대로. */
+    default int blockBreakBlock(String dimension, Pos pos, Pos source, java.util.List<ItemStack> drops, int exp) { return exp; }
+
     /** 발사기 칸 내보내기 직전 이벤트(BlockPreDispenseEvent)를 듣는 처리기가 있는가. */
     default boolean wantsBlockPreDispense() { return false; }
 

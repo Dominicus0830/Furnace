@@ -172,7 +172,7 @@ public final class FluidTicker {
         int newFluid = getNewLiquid(level, below, belowState, water);
         if (canSpreadTo(level, pos, bs, Dir.DOWN, below, belowState, level.getFluidState(below), Fluids.type(newFluid))) {
             if (!level.gameEvents().blockFromTo(level.dimension(), pos, bs, below, Dir.DOWN)) return;   // 플러그인 BlockFromToEvent 취소(옆으로도 안 흐른다, CraftBukkit)
-            spreadTo(level, below, belowState, Dir.DOWN, newFluid, water);
+            spreadTo(level, pos, below, belowState, Dir.DOWN, newFluid, water);
             if (sourceNeighborCount(level, pos, water) >= 3) spreadToSides(level, pos, state, bs, water);
         } else if (Fluids.isSource(state) || !isWaterHole(level, Fluids.type(newFluid), pos, bs, below, belowState, water)) {
             spreadToSides(level, pos, state, bs, water);
@@ -191,7 +191,7 @@ public final class FluidTicker {
             int ns = level.getBlockState(np);
             if (canSpreadTo(level, pos, bs, dir, np, ns, level.getFluidState(np), Fluids.type(f))
                     && level.gameEvents().blockFromTo(level.dimension(), pos, bs, np, dir)) {   // 플러그인 BlockFromToEvent
-                spreadTo(level, np, ns, dir, f, water);
+                spreadTo(level, pos, np, ns, dir, f, water);
             }
         }
     }
@@ -343,7 +343,7 @@ public final class FluidTicker {
     }
 
     /** spreadTo: 유체를 담는 블록이면 placeLiquid, 아니면 (공기가 아니면 부수기 전 처리 후) 유체 블록으로. 용암이 아래 물을 만나면 돌. */
-    private static void spreadTo(BlockLevel level, Pos pos, int state, int dir, int fluidState, boolean water) {
+    private static void spreadTo(BlockLevel level, Pos source, Pos pos, int state, int dir, int fluidState, boolean water) {
         if (!water && dir == Dir.DOWN && Fluids.isWater(level.getFluidState(pos))) {   // LavaFluid.spreadTo
             if (B.behavior(state) instanceof LiquidBlock) level.setBlock(pos, B.defaultState(STONE), 3);
             fizz(level, pos);
@@ -353,16 +353,16 @@ public final class FluidTicker {
         if (b.isLiquidContainer(state)) {
             b.placeLiquid(level, pos, state, fluidState);
         } else {
-            if (!B.isAir(state)) beforeDestroyingBlock(level, pos, state, water);
+            if (!B.isAir(state)) beforeDestroyingBlock(level, source, pos, state, water);
             level.setBlock(pos, Fluids.createLegacyBlock(fluidState), 3);
         }
     }
 
     /** beforeDestroyingBlock: 물은 그 블록 드롭(블록 엔티티 포함), 용암은 치익 소리(levelEvent 1501). */
-    private static void beforeDestroyingBlock(BlockLevel level, Pos pos, int state, boolean water) {
+    private static void beforeDestroyingBlock(BlockLevel level, Pos source, Pos pos, int state, boolean water) {
         if (water) {
             Object be = B.INFO.hasBlockEntity(state) ? level.getBlockEntity(pos) : null;
-            level.dropResources(state, pos, be, null, ItemStack.EMPTY);
+            level.dropResourcesFromSource(state, pos, be, source);   // Paper: BlockBreakBlockEvent
         } else {
             fizz(level, pos);
         }

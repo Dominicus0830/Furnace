@@ -123,6 +123,22 @@ final class BlockWorldMappings {
                 f -> Compat.entity(f.raider()) instanceof org.bukkit.entity.Raider r
                         ? new io.papermc.paper.event.block.BellRevealRaiderEvent(Compat.block(f.world(), f.pos()), r) : null,
                 (f, b) -> {});
+        // Paper BlockBreakBlockEvent: 물·피스톤이 블록을 부술 때 드롭 목록·경험치를 처리기가 바꾼다.
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockBreakBlockEvent.class, io.papermc.paper.event.block.BlockBreakBlockEvent.class,
+                f -> {
+                    var drops = new java.util.ArrayList<org.bukkit.inventory.ItemStack>(f.drops().size());
+                    for (var d : f.drops()) drops.add(CompatItems.copyOf(d));
+                    var ev = new io.papermc.paper.event.block.BlockBreakBlockEvent(Compat.block(f.world(), f.pos()), Compat.block(f.world(), f.source()), drops);
+                    ev.setExpToDrop(f.expToDrop());
+                    return ev;
+                },
+                (f, b) -> {
+                    var keep = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>(b.getDrops().size());
+                    for (var d : b.getDrops()) keep.add(CompatItems.toFurnace(d));
+                    f.drops().clear();
+                    f.drops().addAll(keep);
+                    f.setExpToDrop(b.getExpToDrop());
+                });
         // Paper BlockPreDispenseEvent·BlockFailedDispenseEvent(발사기 내보내기 직전·실패 소리 직전)
         EventBridge.reg(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class, io.papermc.paper.event.block.BlockPreDispenseEvent.class,
                 f -> new io.papermc.paper.event.block.BlockPreDispenseEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item()), f.slot()),

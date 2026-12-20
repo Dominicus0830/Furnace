@@ -207,7 +207,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wStructureGrow;
     private final EventBusImpl.Flag wFertilize;
     private final EventBusImpl.Flag wBlockDispenseArmor;
-    private final EventBusImpl.Flag wBlockPreDispense, wBlockFailedDispense;
+    private final EventBusImpl.Flag wBlockPreDispense, wBlockFailedDispense, wBlockBreakBlock;
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
@@ -355,6 +355,7 @@ public final class PluginGameEvents implements GameEvents {
         wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
         wBlockDispenseArmor = b.flag(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class);
         wBlockPreDispense = b.flag(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class);
+        wBlockBreakBlock = b.flag(org.domi.furnace.api.event.block.BlockBreakBlockEvent.class);
         wBlockFailedDispense = b.flag(org.domi.furnace.api.event.block.BlockFailedDispenseEvent.class);
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
@@ -1728,6 +1729,21 @@ public final class PluginGameEvents implements GameEvents {
         String f = face < 0 || face >= FACES.length ? null : FACES[face];
         var ev = bus().call(new org.domi.furnace.api.event.block.TargetHitEvent(dimension, bp(pos), EntityHandle.of(host, projectile), f, power));
         return ev.isCancelled() ? -1 : ev.signalStrength();
+    }
+
+    @Override
+    public boolean wantsBlockBreakBlock() { return wBlockBreakBlock.on(); }
+
+    @Override
+    public int blockBreakBlock(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.Pos source,
+                               java.util.List<ItemStack> drops, int exp) {
+        if (!wBlockBreakBlock.on()) return exp;
+        var api = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>(drops.size());
+        for (ItemStack d : drops) api.add(ApiConvert.item(d, items()));
+        var ev = bus().call(new org.domi.furnace.api.event.block.BlockBreakBlockEvent(dimension, bp(pos), bp(source), api, exp));
+        drops.clear();
+        for (var d : ev.drops()) drops.add(ApiConvert.item(d));
+        return ev.expToDrop();
     }
 
     @Override

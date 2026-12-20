@@ -531,6 +531,21 @@ public interface BlockLevel {
         b.spawnAfterBreak(state, this, pos, tool, dropExperience);
     }
 
+    /**
+     * Paper Block.dropResources(state, level, pos, blockEntity, source): 물이 흘러들거나 피스톤이 밀어 부술 때.
+     * 드롭 목록 → 경험치 표본(getExpDrop) → BlockBreakBlockEvent → 드롭 놓기 → spawnAfterBreak(…, false) → popExperience.
+     */
+    default void dropResourcesFromSource(int state, Pos pos, Object blockEntity, Pos source) {
+        BlockBehavior b = BlockBehaviors.of(state);
+        java.util.List<ItemStack> drops = new java.util.ArrayList<>(b.getDrops(state, this, pos, blockEntity, null, ItemStack.EMPTY));
+        int exp = b.expDrop(state, this, pos, ItemStack.EMPTY);
+        org.domi.furnace.server.plugin.GameEvents ge = gameEvents();
+        if (ge.wantsBlockBreakBlock()) exp = ge.blockBreakBlock(dimension(), pos, source, drops, exp);
+        for (ItemStack s : drops) popResource(pos, s);
+        b.spawnAfterBreak(state, this, pos, ItemStack.EMPTY, false);
+        if (exp > 0) popExperience(pos, exp);
+    }
+
     /** Block.dropResources(state, level, pos). */
     default void dropResources(int state, Pos pos) { dropResources(state, pos, null, null, ItemStack.EMPTY); }
 

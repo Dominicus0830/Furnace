@@ -191,7 +191,7 @@ public class PistonBaseBlock extends DirectionalBlock {
             Pos p = toDestroy.get(k);
             int s = level.getBlockState(p);
             Object be = B.INFO.hasBlockEntity(s) ? level.getBlockEntity(p) : null;
-            level.dropResources(s, p, be, null, ItemStack.EMPTY);
+            level.dropResourcesFromSource(s, p, be, pos);   // Paper: BlockBreakBlockEvent
             level.setBlock(p, B.defaultState("minecraft:air"), 18);
             level.gameEvent("minecraft:block_destroy", p, null, s);
             // addDestroyBlockEffect 는 클라이언트 쪽(서버 Level 은 아무것도 안 한다)
