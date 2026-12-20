@@ -522,4 +522,68 @@ public final class NmsEntityFields {
     public static void setNamed(net.minecraft.world.entity.Entity self, String key, Object value) {
         self.furnaceSetNamedField(key, key, value);
     }
+    // 같은 이름 서버 필드 직접 연결(필드 짝 증명 대상 아님)
+    public static boolean abstractHurtingProjectileIsIncendiary(net.minecraft.world.entity.projectile.AbstractHurtingProjectile self) { return (Boolean) named(self, "AbstractHurtingProjectile#isIncendiary"); }
+
+    public static void abstractHurtingProjectileIsIncendiary(net.minecraft.world.entity.projectile.AbstractHurtingProjectile self, boolean value) { setNamed(self, "AbstractHurtingProjectile#isIncendiary", value); }
+
+    public static float abstractHurtingProjectileBukkitYield(net.minecraft.world.entity.projectile.AbstractHurtingProjectile self) { return (Float) named(self, "AbstractHurtingProjectile#bukkitYield"); }
+
+    public static void abstractHurtingProjectileBukkitYield(net.minecraft.world.entity.projectile.AbstractHurtingProjectile self, float value) { setNamed(self, "AbstractHurtingProjectile#bukkitYield", value); }
+
+    public static boolean allayForceDancing(net.minecraft.world.entity.animal.allay.Allay self) { return (Boolean) named(self, "Allay#forceDancing"); }
+
+    public static void allayForceDancing(net.minecraft.world.entity.animal.allay.Allay self, boolean value) { setNamed(self, "Allay#forceDancing", value); }
+
+    public static int experienceOrbValue(net.minecraft.world.entity.ExperienceOrb self) { return (Integer) named(self, "ExperienceOrb#value"); }
+
+    public static void experienceOrbValue(net.minecraft.world.entity.ExperienceOrb self, int value) { setNamed(self, "ExperienceOrb#value", value); }
+
+    public static float enderDragonYRotA(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return (Float) named(self, "EnderDragon#yRotA"); }
+
+    public static void enderDragonYRotA(net.minecraft.world.entity.boss.enderdragon.EnderDragon self, float value) { setNamed(self, "EnderDragon#yRotA", value); }
+
+    public static float enderDragonSittingDamageReceived(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return (Float) named(self, "EnderDragon#sittingDamageReceived"); }
+
+    public static void enderDragonSittingDamageReceived(net.minecraft.world.entity.boss.enderdragon.EnderDragon self, float value) { setNamed(self, "EnderDragon#sittingDamageReceived", value); }
+
+    public static boolean fallingBlockEntityForceTickAfterTeleportToDuplicate(net.minecraft.world.entity.item.FallingBlockEntity self) { return (Boolean) named(self, "FallingBlockEntity#forceTickAfterTeleportToDuplicate"); }
+
+    public static void fallingBlockEntityForceTickAfterTeleportToDuplicate(net.minecraft.world.entity.item.FallingBlockEntity self, boolean value) { setNamed(self, "FallingBlockEntity#forceTickAfterTeleportToDuplicate", value); }
+
+    public static double abstractMinecartMaxSpeed(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#maxSpeed"); }
+
+    public static void abstractMinecartMaxSpeed(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#maxSpeed", value); }
+
+    public static boolean parrotPartyParrot(net.minecraft.world.entity.animal.Parrot self) { return (Boolean) named(self, "Parrot#partyParrot"); }
+
+    public static void parrotPartyParrot(net.minecraft.world.entity.animal.Parrot self, boolean value) { setNamed(self, "Parrot#partyParrot", value); }
+
+    public static int witchUsingTime(net.minecraft.world.entity.monster.Witch self) { return (Integer) named(self, "Witch#usingTime"); }
+
+    public static void witchUsingTime(net.minecraft.world.entity.monster.Witch self, int value) { setNamed(self, "Witch#usingTime", value); }
+
+    public static boolean entityPersist(net.minecraft.world.entity.Entity self) { return (Boolean) named(self, "Entity#persist"); }
+
+    public static void entityPersist(net.minecraft.world.entity.Entity self, boolean value) { setNamed(self, "Entity#persist", value); }
+
+    public static long entityActivatedTick(net.minecraft.world.entity.Entity self) { return (Long) named(self, "Entity#activatedTick"); }
+
+    public static void entityActivatedTick(net.minecraft.world.entity.Entity self, long value) { setNamed(self, "Entity#activatedTick", value); }
+
+    public static boolean livingEntityDiscardFriction(net.minecraft.world.entity.LivingEntity self) { return (Boolean) named(self, "LivingEntity#discardFriction"); }
+
+    public static void livingEntityDiscardFriction(net.minecraft.world.entity.LivingEntity self, boolean value) { setNamed(self, "LivingEntity#discardFriction", value); }
+
+    public static boolean armorStandCanTick(net.minecraft.world.entity.decoration.ArmorStand self) { return (Boolean) named(self, "ArmorStand#canTick"); }
+
+    public static void armorStandCanTick(net.minecraft.world.entity.decoration.ArmorStand self, boolean value) { setNamed(self, "ArmorStand#canTick", value); }
+
+    public static boolean armorStandCanMove(net.minecraft.world.entity.decoration.ArmorStand self) { return (Boolean) named(self, "ArmorStand#canMove"); }
+
+    public static void armorStandCanMove(net.minecraft.world.entity.decoration.ArmorStand self, boolean value) { setNamed(self, "ArmorStand#canMove", value); }
+
+    public static long armorStandLastHit(net.minecraft.world.entity.decoration.ArmorStand self) { return (Long) named(self, "ArmorStand#lastHit"); }
+
+    public static void armorStandLastHit(net.minecraft.world.entity.decoration.ArmorStand self, long value) { setNamed(self, "ArmorStand#lastHit", value); }
 }
