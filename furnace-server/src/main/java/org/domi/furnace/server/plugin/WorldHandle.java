@@ -420,6 +420,12 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public boolean unloadChunkNow(int chunkX, int chunkZ) {
+        Region r = ownedRegion(new BlockPos(chunkX << 4, 0, chunkZ << 4), "unloadChunkNow(" + chunkX + "," + chunkZ + ")");
+        return r == null || r.unloadChunkNow(chunkX, chunkZ);
+    }
+
+    @Override
     public void editWorldPersistentData(java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
         java.util.Objects.requireNonNull(edit, "edit");
         world.editBukkitValues(tag -> edit.accept(new NbtPersistentData(tag, false)));

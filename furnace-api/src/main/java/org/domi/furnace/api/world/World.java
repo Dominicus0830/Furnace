@@ -471,6 +471,11 @@ public interface World {
         throw new UnsupportedOperationException("blockEntityPositionsNow");
     }
 
+    /** Paper CraftWorld#unloadChunk: 로드된 청크를 지금 내린다(항상 저장 — Paper 와 같다). 구독자·티켓·플레이어 시야가 붙잡고 있으면 false, 이미 없으면 true. 청크 소유 스레드에서. */
+    default boolean unloadChunkNow(int chunkX, int chunkZ) {
+        throw new UnsupportedOperationException("unloadChunkNow");
+    }
+
     /** Paper World#getPersistentDataContainer 의 살아 있는 쪽: 월드 PDC 를 어느 스레드에서든 고친다(오버월드·추가 월드는 level.dat BukkitValues 로 저장). */
     default void editWorldPersistentData(java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
         throw new UnsupportedOperationException("editWorldPersistentData");

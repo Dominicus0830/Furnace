@@ -76,6 +76,12 @@ public final class CraftChunk implements Chunk {
     public boolean load() { return load(true); }
 
     @Override
+    public boolean unload(boolean save) { return getWorld().unloadChunk(x, z, save); }
+
+    @Override
+    public boolean unload() { return unload(true); }
+
+    @Override
     public org.bukkit.entity.Entity[] getEntities() {
         var w = furnace();
         if (!w.isChunkLoaded(x, z)) return new org.bukkit.entity.Entity[0];

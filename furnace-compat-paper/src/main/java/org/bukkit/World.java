@@ -199,6 +199,18 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     boolean isChunkLoaded(int x, int z);
 
+    /** Paper: 그 청크를 내린다(저장). */
+    default boolean unloadChunk(Chunk chunk) { return unloadChunk(chunk.getX(), chunk.getZ()); }
+
+    /** Paper: unloadChunk(x, z, true). */
+    default boolean unloadChunk(int x, int z) { return unloadChunk(x, z, true); }
+
+    /** Paper: 청크를 지금 내린다. 다른 곳이 붙잡고 있으면 false, 이미 내려가 있으면 true. 청크 소유 스레드에서. */
+    boolean unloadChunk(int x, int z, boolean save);
+
+    /** Paper: 청크 내리기를 요청한다(서버가 틱에서 유휴 청크를 내린다). 이미 없거나 요청했으면 true. */
+    boolean unloadChunkRequest(int x, int z);
+
     /** Paper: 청크가 로드돼 있는가(Chunk 의 좌표로). */
     default boolean isChunkLoaded(Chunk chunk) { return isChunkLoaded(chunk.getX(), chunk.getZ()); }
 

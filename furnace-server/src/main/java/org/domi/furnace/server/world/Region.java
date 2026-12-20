@@ -1461,34 +1461,53 @@ public final class Region {
         long deadline = saveDeadline;
         for (long key : drop) {
             if (System.nanoTime() > deadline || world.ioBackedUp()) break;   // 내리지 않고 다음 틱에(레인 역압 포함)
-            int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
-            ChunkPos cp = new ChunkPos(cx, cz);
-            ChunkColumn col = world.loadedChunk(cx, cz);
-            if (col != null) {
-                if (level != null) {   // 엔티티는 저장한 뒤 내린다(UNLOADED_TO_CHUNK)
-                    var root = level.chunkEntitiesForSave(col, cx, cz, true);
-                    if (root != null) world.saveEntitiesAsync(cx, cz, root);
-                }
-                savePoi(cx, cz, col);
-                unloadMirror(cx, cz, col);   // 거울을 맞추고 떼어 낸 뒤 저장 판단(N2b-4, D3 경고)
-                for (var be : col.blockEntities().values()) be.setRemoved();   // 틱 목록에서 빠진다(다시 불러오면 새로 만든다)
-                // 예약 틱이 남아 있으면 바뀐 게 없어도 저장한다(내리면 사라지므로)
-                if (writeChunkTicks(cx, cz, col, true) || col.dirty()) {
-                    if (level != null) level.settleLightForSave(cx, cz);
-                    world.saveChunkAsync(ChunkSnapshot.forSave(cx, cz, col), col);
-                    col.clearDirty();
-                }
-                world.removeChunk(cx, cz);
-                // 이벤트 처리기 안의 조회·예약(scheduleTick 의 청크 있음 검사)이 내린 청크를 캐시로 보지 않게 먼저 비운다
-                if (level != null) level.chunkUnloaded();
-                world.levelServices().gameEvents().chunkUnload(world.dimension(), cx, cz);   // 플러그인 ChunkUnloadEvent
-            }
-            if (level != null) level.raids().park(cx, cz);   // 중심 청크가 내려간 습격은 저장소로
-            if (level != null) level.chunkUnloaded();
-            evictGrace.remove(cp);
-            dirtyChunks.remove(cp);
-            rz().release(this, cx, cz);
+            evictChunk(key);
         }
+    }
+
+    /** 청크 하나를 저장하고 내린다. 유휴 정리·플러그인 unloadChunk 가 같이 쓴다. */
+    private void evictChunk(long key) {
+        int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
+        ChunkPos cp = new ChunkPos(cx, cz);
+        ChunkColumn col = world.loadedChunk(cx, cz);
+        if (col != null) {
+            if (level != null) {   // 엔티티는 저장한 뒤 내린다(UNLOADED_TO_CHUNK)
+                var root = level.chunkEntitiesForSave(col, cx, cz, true);
+                if (root != null) world.saveEntitiesAsync(cx, cz, root);
+            }
+            savePoi(cx, cz, col);
+            unloadMirror(cx, cz, col);   // 거울을 맞추고 떼어 낸 뒤 저장 판단(N2b-4, D3 경고)
+            for (var be : col.blockEntities().values()) be.setRemoved();   // 틱 목록에서 빠진다(다시 불러오면 새로 만든다)
+            // 예약 틱이 남아 있으면 바뀐 게 없어도 저장한다(내리면 사라지므로)
+            if (writeChunkTicks(cx, cz, col, true) || col.dirty()) {
+                if (level != null) level.settleLightForSave(cx, cz);
+                world.saveChunkAsync(ChunkSnapshot.forSave(cx, cz, col), col);
+                col.clearDirty();
+            }
+            world.removeChunk(cx, cz);
+            // 이벤트 처리기 안의 조회·예약(scheduleTick 의 청크 있음 검사)이 내린 청크를 캐시로 보지 않게 먼저 비운다
+            if (level != null) level.chunkUnloaded();
+            world.levelServices().gameEvents().chunkUnload(world.dimension(), cx, cz);   // 플러그인 ChunkUnloadEvent
+        }
+        if (level != null) level.raids().park(cx, cz);   // 중심 청크가 내려간 습격은 저장소로
+        if (level != null) level.chunkUnloaded();
+        evictGrace.remove(cp);
+        dirtyChunks.remove(cp);
+        rz().release(this, cx, cz);
+    }
+
+    /**
+     * Paper CraftWorld#unloadChunk(x, z, save): 로드된 청크를 지금 내린다. 다른 곳이 붙잡고 있으면(구독자·티켓·플레이어 시야·로드 중) 내리지 않고 false.
+     * 이미 없으면 true. 저장은 항상 한다(Paper 1.21.1 은 save=false 로 내려도 변경을 저장한다 — 러너 실측). 소유 스레드에서만 부른다.
+     */
+    public boolean unloadChunkNow(int cx, int cz) {
+        long key = Regionizer.chunkKey(cx, cz);
+        if (!present.contains(key)) return true;
+        ChunkPos cp = new ChunkPos(cx, cz);
+        if (!world.subscribers(cp).isEmpty() || world.loadingChunk(key) != null || world.ticketed(key) || heldByPlayerTicket(cp)) return false;
+        if (level != null && !level.asyncLight()) level.runLightUpdates();
+        evictChunk(key);
+        return true;
     }
 
     /** 그 청크의 예약 틱을 청크 NBT(block_ticks·fluid_ticks)에 쓴다. 예약이 있었는가. remove 면 레벨에서 꺼낸다. */
