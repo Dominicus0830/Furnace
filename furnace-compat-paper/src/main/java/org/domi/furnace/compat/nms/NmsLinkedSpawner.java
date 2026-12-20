@@ -4,7 +4,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.MinecartSpawner;
 import net.minecraft.world.level.BaseSpawner;
 import net.minecraft.world.level.Level;
 import org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSpawner;
@@ -24,10 +23,30 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
     private static final java.util.Map<String, Integer> DEFAULTS = java.util.Map.of(
             "Delay", 20, "MinSpawnDelay", 200, "MaxSpawnDelay", 800, "SpawnCount", 4, "MaxNearbyEntities", 6, "RequiredPlayerRange", 16, "SpawnRange", 4);
 
-    private final MinecartSpawner cart;
+    /** 이 스포너를 가진 쪽(수레·스포너 블록 엔티티)이 하는 일. */
+    public interface Host {
+        /** 서버 스포너가 아직 없어(월드 밖 수레) 이 보기가 칸 값을 들고 조작을 기록하는가. */
+        boolean detached();
+
+        /** 스포너 조작 하나(op 는 EntityEdit.OnSpawner). */
+        Object edit(String what, OnSpawner op);
+    }
+
+    public static NmsLinkedSpawner of(java.util.function.BooleanSupplier detached, java.util.function.BiFunction<String, OnSpawner, Object> edit) {
+        return new NmsLinkedSpawner(new Host() {
+            @Override public boolean detached() { return detached.getAsBoolean(); }
+
+            @Override public Object edit(String what, OnSpawner op) { return edit.apply(what, op); }
+        });
+    }
+
+    /** 떨어진 스포너 블록 엔티티 저장 꼴의 정수 칸 기본값(저장 키 → Paper 초기값). */
+    static int defaultOf(String storeKey) { return DEFAULTS.get(storeKey); }
+
+    private final Host cart;
     private final ConcurrentHashMap<String, Integer> local = new ConcurrentHashMap<>();
 
-    public NmsLinkedSpawner(MinecartSpawner cart) {
+    private NmsLinkedSpawner(Host cart) {
         super();
         this.cart = cart;
     }
@@ -46,15 +65,15 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
     }
 
     @Override
-    public boolean furnaceBound() { return cart != null; }
+    public boolean furnaceBound() { return true; }
 
     @Override
     public Object furnaceBoundField(String key) {
         if (key.equals(KEY + "nextSpawnData")) return nextData();
         if (key.equals(KEY + "spawnPotentials")) return potentials();
         String k = storeKey(key);
-        if (cart.furnaceSpawnerDetached()) return local.getOrDefault(k, DEFAULTS.get(k));
-        return cart.furnaceSpawnerEdit(key, new OnSpawner("getInt", k, 0));
+        if (cart.detached()) return local.getOrDefault(k, DEFAULTS.get(k));
+        return cart.edit(key, new OnSpawner("getInt", k, 0));
     }
 
     @Override
@@ -70,11 +89,11 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
         }
         String k = storeKey(key);
         int v = (Integer) value;
-        if (cart.furnaceSpawnerDetached()) local.put(k, v);
-        cart.furnaceSpawnerEdit(key, new OnSpawner("setInt", k, v));
+        if (cart.detached()) local.put(k, v);
+        cart.edit(key, new OnSpawner("setInt", k, v));
     }
 
-    private Object edit(String what, OnSpawner op) { return cart.furnaceSpawnerEdit(KEY + what, op); }
+    private Object edit(String what, OnSpawner op) { return cart.edit(KEY + what, op); }
 
     @Override
     public boolean isNearPlayer(Level level, BlockPos pos) {
@@ -100,7 +119,7 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
 
     @Override
     public CompoundTag save(CompoundTag tag) {
-        var saved = (org.domi.furnace.api.nbt.NbtCompound) cart.furnaceSpawnerEdit(KEY + "save", new OnSpawner("save", null, 0));
+        var saved = (org.domi.furnace.api.nbt.NbtCompound) cart.edit(KEY + "save", new OnSpawner("save", null, 0));
         var from = CompoundTag.fromFurnace(saved);
         for (String k : from.getAllKeys()) tag.put(k, from.get(k));
         return tag;
@@ -158,7 +177,7 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
 
     /** 바닐라 {@code nextSpawnData}: 서버 스포너의 다음 스폰 데이터를 Paper 코덱으로 바꾼 값(없으면 빈 스폰 데이터 — Paper 의 처음 값). 서버 값이 그대로면 같은 객체. */
     public synchronized net.minecraft.world.level.SpawnData nextData() {
-        if (cart.furnaceSpawnerDetached()) {
+        if (cart.detached()) {
             if (curNext == null) curNext = watchedNext(emptyData());
             return curNext;
         }
@@ -176,7 +195,7 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
                 .orElseThrow(() -> new IllegalArgumentException("spawn data cannot be encoded: " + data));
         var w = watchedNext(data);
         synchronized (this) { curNext = w; }
-        cart.furnaceSpawnerEdit(KEY + "nextSpawnData", new OnSpawner("setNext", null, 0, pos.getX(), pos.getY(), pos.getZ(), null, ((CompoundTag) tag).furnace()));
+        cart.edit(KEY + "nextSpawnData", new OnSpawner("setNext", null, 0, pos.getX(), pos.getY(), pos.getZ(), null, ((CompoundTag) tag).furnace()));
         refreshNextTag();
     }
 
@@ -184,19 +203,19 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
     private void pushNext(net.minecraft.world.level.SpawnData data) {
         var tag = NmsSpawnCodecs.encodeData(data).orElse(null);
         if (tag == null) return;
-        cart.furnaceSpawnerEdit(KEY + "nextSpawnData", new OnSpawner("setNext", null, 0, 0, 0, 0, null, ((CompoundTag) tag).furnace()));
+        cart.edit(KEY + "nextSpawnData", new OnSpawner("setNext", null, 0, 0, 0, 0, null, ((CompoundTag) tag).furnace()));
         refreshNextTag();
     }
 
     private void refreshNextTag() {
-        if (cart.furnaceSpawnerDetached()) return;
+        if (cart.detached()) return;
         var cur = serverNextTag();
         synchronized (this) { curNextTag = cur; }
     }
 
     /** 바닐라 {@code spawnPotentials}: 서버 스포너의 후보 목록을 Paper 코덱으로 바꾼 값. 서버 값이 그대로면 같은 객체. */
     public synchronized net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> potentials() {
-        if (cart.furnaceSpawnerDetached()) {
+        if (cart.detached()) {
             if (curPotentials == null) curPotentials = net.minecraft.util.random.SimpleWeightedRandomList.empty();
             return curPotentials;
         }
@@ -248,11 +267,11 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
     private void sendPotentials(net.minecraft.nbt.Tag tag) {
         var holder = new CompoundTag();
         holder.put("SpawnPotentials", tag);
-        cart.furnaceSpawnerEdit(KEY + "spawnPotentials", new OnSpawner("setPotentials", null, 0, 0, 0, 0, null, holder.furnace()));
+        cart.edit(KEY + "spawnPotentials", new OnSpawner("setPotentials", null, 0, 0, 0, 0, null, holder.furnace()));
     }
 
     private void refreshPotentialsTag() {
-        if (cart.furnaceSpawnerDetached()) return;
+        if (cart.detached()) return;
         var cur = serverPotentialsTag();
         synchronized (this) { curPotentialsTag = cur; }
     }

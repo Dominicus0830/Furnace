@@ -17,7 +17,7 @@ class MinecartSpawner {
         if (s == null) {
             synchronized (this) {
                 s = furnaceSpawner;
-                if (s == null) furnaceSpawner = s = new org.domi.furnace.compat.nms.NmsLinkedSpawner(this);
+                if (s == null) furnaceSpawner = s = org.domi.furnace.compat.nms.NmsLinkedSpawner.of(this::furnaceSpawnerDetached, this::furnaceSpawnerEdit);
             }
         }
         return s;

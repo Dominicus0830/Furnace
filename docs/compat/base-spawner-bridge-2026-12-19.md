@@ -26,3 +26,7 @@
 ## 5. 확인할 함정
 - `NamedFieldsSpecTest`·필드 짝 증명 관문: 서버 정수 필드가 패키지 비공개라 `OnSpawner` 로 가야 한다(직접 `=> server` 줄 불가).
 - 서버 `SpawnData` 에는 `equipment` 가 원본 객체로만 있어 `EquipmentTable` 변환은 서버 쪽 해석 구조 확인이 먼저다.
+
+## 6. 진행(2026-12-20)
+- 1·2단계: PR 1178·1210. **3단계**(PR 1224): `NmsWatchedTags`(쓰기 통과 `CompoundTag`) — `nextSpawnData`·`spawnPotentials` 가 돌려준 `entityToSpawn` 태그를 고치면(중첩 묶음 포함) 서버 스포너에 통째로 되쓴다. 서버 값이 그대로면 같은 `SpawnData` 객체, 바뀐 뒤의 옛 객체는 끊어진 사본(되쓰지 않는다). 한계: `ListTag` 안 묶음 수정, `put` 한 뒤 플러그인이 계속 쥔 원래 묶음 수정은 반영 안 됨.
+- **4단계**: `SpawnerBlockEntity.getSpawner()` — 같은 `NmsLinkedSpawner`(`Host` 로 수레·블록 엔티티 공용). 월드의 보기는 `ChunkInternals.blockSpawnerOpNow` 로 서버 블록 엔티티의 스포너에(주인 region), 떨어진 것은 `NmsDetachedSpawners` 가 든 저장 꼴을 읽고 고친다(정수 칸·다음 스폰 데이터·후보·save/load; 근처 플레이어·틱·지연·종류·이벤트는 UnsupportedNmsCall). 넣으면(`addAndRegisterBlockEntity`) 서버로 간다. 다음 스폰 데이터를 바꾸면 서버가 블록 갱신을 보낸다(바닐라 setNextSpawnData 와 같음).

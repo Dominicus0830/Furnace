@@ -922,6 +922,19 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public Object blockSpawnerOpNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnSpawner op) {
+        if (!(blockEntity instanceof org.domi.furnace.server.block.entity.SpawnerBlockEntity sbe)) {
+            throw new IllegalArgumentException("not a spawner block entity: " + blockEntity);
+        }
+        RegionLevel lv = ownedLevel(world, sbe.pos().x(), sbe.pos().z(), "SpawnerBlockEntity#getSpawner");
+        if (lv == null) throw new IllegalArgumentException("the chunk of the spawner at " + sbe.pos() + " is not loaded");
+        var at = sbe.pos();
+        // 다음 스폰 데이터를 바꾸면 블록 갱신을 보내므로 그 칸은 늘 이 블록 엔티티의 칸이다(쓰기 통과 태그는 칸을 모른다)
+        if (op.op().equals("setNext")) op = new EntityEdit.OnSpawner(op.op(), op.key(), op.value(), at.x(), at.y(), at.z(), op.text(), op.tag());
+        return spawnerOn(sbe.spawner(), lv, op, event -> sbe.spawner().broadcastEvent(lv, at, event));
+    }
+
+    @Override
     public Object blockEntityNamedFieldNow(Object blockEntity, String key) { return NamedBlockEntityFields.read(serverBlockEntity(blockEntity, key), key); }
 
     @Override
@@ -2186,19 +2199,24 @@ final class ChunkInternalsImpl implements ChunkInternals {
     /** 스포너 수레 조작(EntityEdit.OnSpawner): 수레의 BaseSpawner 에 바닐라 같은 이름 메서드·필드. */
     private static Object spawnerOp(org.domi.furnace.server.entity.Entity e, EntityEdit.OnSpawner sp) {
         if (!(e instanceof org.domi.furnace.server.entity.MinecartSpawner cart)) throw new IllegalArgumentException("not a spawner minecart: " + e.type().name());
-        var spawner = cart.spawner();
+        return spawnerOn(cart.spawner(), cart.level(), sp, event -> cart.broadcastEntityEvent((byte) event));
+    }
+
+    /** 스포너 조작 하나를 BaseSpawner 에 한다(수레·스포너 블록 엔티티 공용). broadcast 는 {@code op=broadcast} 일 때 부르는 이벤트 내보내기. */
+    private static Object spawnerOn(org.domi.furnace.server.block.entity.BaseSpawner spawner, org.domi.furnace.server.block.ChunkLevel level,
+                                    EntityEdit.OnSpawner sp, java.util.function.IntConsumer broadcast) {
         var pos = new org.domi.furnace.server.block.Pos(sp.x(), sp.y(), sp.z());
         switch (sp.op()) {
             case "getInt" -> { return spawner.intValue(sp.key()); }
             case "setInt" -> spawner.setIntValue(sp.key(), sp.value());
-            case "near" -> { return spawner.isNearPlayer(cart.level(), pos); }
-            case "setEntityId" -> spawner.setEntityId(sp.text(), cart.level(), cart.level().random(), pos);
-            case "delay" -> spawner.resetTimer(cart.level(), pos);
-            case "tick" -> spawner.serverTick(cart.level(), pos);
-            case "broadcast" -> cart.broadcastEntityEvent((byte) sp.value());
+            case "near" -> { return spawner.isNearPlayer(level, pos); }
+            case "setEntityId" -> spawner.setEntityId(sp.text(), level, level.random(), pos);
+            case "delay" -> spawner.resetTimer(level, pos);
+            case "tick" -> spawner.serverTick(level, pos);
+            case "broadcast" -> broadcast.accept(sp.value());
             case "save" -> { return ApiNbt.toApi(spawner.save(new org.domi.furnace.server.net.io.nbt.NbtCompound())); }
             case "load" -> spawner.load(ApiNbt.toServer(sp.tag()));
-            case "setNext" -> { return spawner.setNextSpawnDataTag(cart.level(), pos, ApiNbt.toServer(sp.tag())); }
+            case "setNext" -> { return spawner.setNextSpawnDataTag(level, pos, ApiNbt.toServer(sp.tag())); }
             case "setPotentials" -> {
                 var list = ApiNbt.toServer(sp.tag()).tags().get("SpawnPotentials");
                 if (!(list instanceof org.domi.furnace.server.net.io.nbt.NbtList l)) throw new IllegalArgumentException("SpawnPotentials list missing");

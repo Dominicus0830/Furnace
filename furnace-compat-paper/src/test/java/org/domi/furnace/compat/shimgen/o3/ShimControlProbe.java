@@ -905,6 +905,52 @@ public final class ShimControlProbe {
                     spwn.load(level, nmsAt, load);
                     check(out, "spawner load", 77, sc.spawner().intValue("Delay"));
                 }
+                // 스포너 블록 엔티티의 getSpawner(4단계): 월드 안은 서버 스포너, 월드 밖은 든 저장 꼴
+                {
+                    var reg = level.registryAccess();
+                    var bp = new net.minecraft.core.BlockPos(at.x() + 3, at.y() + 3, at.z());
+                    level.setBlock(bp, net.minecraft.world.level.block.Blocks.SPAWNER.defaultBlockState(), 3);
+                    var be = (net.minecraft.world.level.block.entity.SpawnerBlockEntity) level.getBlockEntity(bp);
+                    var bsp = be.getSpawner();
+                    check(out, "block spawner same view", true, bsp == be.getSpawner());
+                    check(out, "block spawner default count", 4, FieldRedirects.get$BaseSpawner$spawnCount(bsp));
+                    FieldRedirects.set$BaseSpawner$spawnCount(bsp, 9);
+                    check(out, "block spawner write to server", (short) 9, be.saveWithoutMetadata(reg).getShort("SpawnCount"));
+                    bsp.setEntityId(EntityType.ZOMBIE, level, level.getRandom(), bp);
+                    check(out, "block spawner entity id", "minecraft:zombie", be.saveWithoutMetadata(reg).getCompound("SpawnData").getCompound("entity").getString("id"));
+                    var live = FieldRedirects.get$BaseSpawner$nextSpawnData(bsp);
+                    live.entityToSpawn().putString("id", "minecraft:witch");
+                    check(out, "block spawner entityToSpawn edit reached server", "minecraft:witch",
+                            be.saveWithoutMetadata(reg).getCompound("SpawnData").getCompound("entity").getString("id"));
+                    check(out, "block spawner near player", true, bsp.isNearPlayer(level, bp));
+
+                    // 월드 밖: 칸 값·다음 스폰 데이터는 저장 꼴에, 넣으면 서버로 간다
+                    var bp2 = new net.minecraft.core.BlockPos(at.x() + 5, at.y() + 3, at.z());
+                    var freshSpawner = new net.minecraft.world.level.block.entity.SpawnerBlockEntity(bp2, net.minecraft.world.level.block.Blocks.SPAWNER.defaultBlockState());
+                    var dsp = freshSpawner.getSpawner();
+                    check(out, "detached block spawner same view", true, dsp == freshSpawner.getSpawner());
+                    check(out, "detached block spawner default delay", 20, FieldRedirects.get$BaseSpawner$spawnDelay(dsp));
+                    check(out, "detached block spawner default min", 200, FieldRedirects.get$BaseSpawner$minSpawnDelay(dsp));
+                    FieldRedirects.set$BaseSpawner$minSpawnDelay(dsp, 50);
+                    FieldRedirects.set$BaseSpawner$spawnRange(dsp, 7);
+                    check(out, "detached block spawner read back", 50, FieldRedirects.get$BaseSpawner$minSpawnDelay(dsp));
+                    FieldRedirects.get$BaseSpawner$nextSpawnData(dsp).entityToSpawn().putString("id", "minecraft:husk");
+                    check(out, "detached block spawner saved", "minecraft:husk",
+                            freshSpawner.saveWithoutMetadata(reg).getCompound("SpawnData").getCompound("entity").getString("id"));
+                    try {
+                        dsp.isNearPlayer(level, bp2);
+                        out.add("detached block spawner isNearPlayer must be refused");
+                    } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                        // 서버 스포너가 없다
+                    }
+                    level.setBlock(bp2, net.minecraft.world.level.block.Blocks.SPAWNER.defaultBlockState(), 3);
+                    level.getChunkAt(bp2).addAndRegisterBlockEntity(freshSpawner);
+                    check(out, "attached block spawner min", (short) 50, freshSpawner.saveWithoutMetadata(reg).getShort("MinSpawnDelay"));
+                    check(out, "attached block spawner range", (short) 7, freshSpawner.saveWithoutMetadata(reg).getShort("SpawnRange"));
+                    check(out, "attached block spawner husk", "minecraft:husk", freshSpawner.saveWithoutMetadata(reg).getCompound("SpawnData").getCompound("entity").getString("id"));
+                    FieldRedirects.set$BaseSpawner$spawnCount(dsp, 8);
+                    check(out, "attached block spawner write to server", (short) 8, freshSpawner.saveWithoutMetadata(reg).getShort("SpawnCount"));
+                }
                 return null;
             });
         } catch (Throwable t) {

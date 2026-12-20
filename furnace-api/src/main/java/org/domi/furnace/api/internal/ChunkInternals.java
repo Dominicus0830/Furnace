@@ -545,6 +545,15 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("blockEntityNamedFieldNow");
     }
 
+    /**
+     * 주인 스레드. 스포너 블록 엔티티({@link #blockEntityNow} 가 준 서버 객체)의 {@code BaseSpawner} 에 {@link EntityEdit.OnSpawner} 조작 하나를 한다 — 수레와 같은 op
+     * ({@code getInt}·{@code setInt}·{@code near}·{@code setEntityId}·{@code delay}·{@code tick}·{@code broadcast}(블록 이벤트)·{@code save}·{@code load}·{@code setNext}·{@code setPotentials}).
+     * 스포너 블록 엔티티가 아니면 IllegalArgumentException.
+     */
+    default Object blockSpawnerOpNow(World world, Object blockEntity, EntityEdit.OnSpawner op) {
+        throw new UnsupportedOperationException("blockSpawnerOpNow");
+    }
+
     /** {@link #blockEntityNamedFieldNow} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(저장 표시·패킷 없음). final 필드·형이 다른 값은 IllegalArgumentException. */
     default void blockEntitySetNamedFieldNow(Object blockEntity, String key, Object value) {
         throw new UnsupportedOperationException("blockEntitySetNamedFieldNow");

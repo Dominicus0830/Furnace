@@ -579,6 +579,11 @@ class ChunkAccess {
         }, false);
     }
 
+    /** 호환 모듈 전용 — 스포너 블록 엔티티 보기의 스포너 조작 하나(EntityEdit.OnSpawner)를 서버 블록 엔티티의 스포너에 한다(주인 region 에서 기다림). */
+    public Object furnaceBlockSpawnerOp(net.minecraft.world.level.block.entity.BlockEntity view, String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSpawner op) {
+        return furnaceBlockEntityField(view, what, h -> NmsChunks.bridge().blockSpawnerOpNow(furnaceWorld, h, op));
+    }
+
     private org.domi.furnace.api.nbt.NbtCompound furnaceSaveOwned(net.minecraft.world.level.block.entity.BlockEntity view) {
         furnaceMirror.ownerSyncIfDirty();   // 이 스레드·다른 스레드의 앞선 블록 엔티티 일지(지우기·싣기)를 먼저
         Object h = furnaceBindNow(furnaceWorld, view);
