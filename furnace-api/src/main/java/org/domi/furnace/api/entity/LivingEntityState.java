@@ -77,6 +77,15 @@ public interface LivingEntityState extends EntityState, LivingValues {
     /** 몹의 PersistenceRequired 를 !remove 로(Paper setRemoveWhenFarAway). 몹이 아니면 아무 일도 없다. */
     default void setRemoveWhenFarAway(boolean remove) {}
 
+    /** 바닐라 generic 피해를 받을 때 나는 소리 이름("minecraft:entity.pig.hurt"), 없으면 null(Paper LivingEntity#getHurtSound). */
+    default String hurtSound() { throw new UnsupportedOperationException("hurtSound"); }
+
+    /** 죽을 때 소리 이름, 없으면 null(Paper LivingEntity#getDeathSound). */
+    default String deathSound() { throw new UnsupportedOperationException("deathSound"); }
+
+    /** 낙하 소리 이름: big=false 작은 것(떨어진 높이 4 이하), true 큰 것(Paper getFallDamageSoundSmall·Big). */
+    default String fallSound(boolean big) { throw new UnsupportedOperationException("fallSound"); }
+
     /** 이 엔티티가 그 칸을 쓸 수 있는가(바닐라 LivingEntity.canUseSlot — 생물 기본 false, 몹·갑옷 거치대는 body 만 빼고, 늑대·말·라마는 모두). 칸 이름은 {@link #equipment(String)} 와 같다. */
     default boolean canUseSlot(String slot) { throw new UnsupportedOperationException("canUseSlot"); }
 

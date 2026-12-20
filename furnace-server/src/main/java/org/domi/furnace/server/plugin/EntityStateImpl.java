@@ -734,6 +734,24 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         }
 
         @Override
+        public String hurtSound() {
+            check();
+            return le.hurtSoundOfGeneric();
+        }
+
+        @Override
+        public String deathSound() {
+            check();
+            return le.deathSoundName();
+        }
+
+        @Override
+        public String fallSound(boolean big) {
+            check();
+            return le.fallSounds()[big ? 1 : 0];
+        }
+
+        @Override
         public boolean canUseSlot(String slot) {
             check();
             return org.domi.furnace.server.entity.DispenserEquip.canUseSlot(le, slot(slot));

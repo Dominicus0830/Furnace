@@ -230,6 +230,36 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public <T> void setMemory(org.bukkit.entity.memory.MemoryKey<T> memoryKey, T memoryValue) { org.domi.furnace.compat.paper.CompatMemories.set(furnaceHandle(), memoryKey, memoryValue); }
 
+    // ---- 소리(Paper: 바닐라 getHurtSound(generic)·getDeathSound·getFallSounds). 플레이어는 상태 손잡이가 없어 바닐라 Player 의 소리 이름을 쓴다.
+
+    private static org.bukkit.Sound soundOf(String name) { return name == null ? null : org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(name)); }
+
+    @Override
+    public org.bukkit.Sound getHurtSound() {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return soundOf("minecraft:entity.player.hurt");
+        return soundOf(EntityStates.read(furnaceHandle(), LivingEntityState.class, LivingEntityState::hurtSound, null, "LivingEntity#getHurtSound"));
+    }
+
+    @Override
+    public org.bukkit.Sound getDeathSound() {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return soundOf("minecraft:entity.player.death");
+        return soundOf(EntityStates.read(furnaceHandle(), LivingEntityState.class, LivingEntityState::deathSound, null, "LivingEntity#getDeathSound"));
+    }
+
+    private org.bukkit.Sound fall(boolean big) {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return soundOf(big ? "minecraft:entity.player.big_fall" : "minecraft:entity.player.small_fall");
+        return soundOf(EntityStates.read(furnaceHandle(), LivingEntityState.class, s -> s.fallSound(big), null, "LivingEntity#getFallDamageSound"));
+    }
+
+    @Override
+    public org.bukkit.Sound getFallDamageSound(int fallHeight) { return fall(fallHeight > 4); }
+
+    @Override
+    public org.bukkit.Sound getFallDamageSoundSmall() { return fall(false); }
+
+    @Override
+    public org.bukkit.Sound getFallDamageSoundBig() { return fall(true); }
+
     /** Paper: getHandle().canUseSlot(CraftEquipmentSlot.getNMS(slot)). 플레이어는 상태 손잡이가 없어 바닐라 Player.canUseSlot(body 만 불가)을 그대로 쓴다. */
     @Override
     public boolean canUseEquipmentSlot(org.bukkit.inventory.EquipmentSlot slot) {
