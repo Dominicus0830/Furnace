@@ -143,7 +143,13 @@ class NmsBlockPlaceTest {
         var pos = tp.awaitPacket(PacketTypes.Clientbound.PLAYER_POSITION, p -> p.x() == x && p.z() == z);
         assertNotNull(pos);
         assertEquals(45f, pos.yRot());
-        assertThrows(IllegalArgumentException.class, () -> player.connection.teleport(new org.bukkit.Location(bukkit.getWorld(), 0, 0, 0, Float.NaN, 0f)));
+        // Paper internalTeleport: NaN 각도는 예외가 아니라 0 으로(바이트코드 isNaN → fconst_0)
+        tp.clearReceived();
+        player.connection.teleport(new org.bukkit.Location(bukkit.getWorld(), x + 1, y, z, Float.NaN, Float.NaN));
+        server.tick(3);
+        var nan = tp.awaitPacket(PacketTypes.Clientbound.PLAYER_POSITION, p -> p.x() == x + 1);
+        assertEquals(0f, nan.yRot());
+        assertEquals(0f, nan.xRot());
     }
 
     /** 바닐라: 블록 변경 방송(레벨 틱)이 연결 틱의 ack 보다 먼저다 — 클라이언트는 ack 를 받을 때 이미 서버 블록을 안다. */
