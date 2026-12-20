@@ -90,7 +90,7 @@ public interface BlockStateInternals {
 
     /**
      * 그 상태의 블록 정의 인자(바닐라 블록 정의 보고서의 값 — potted·fluid 등). 없거나 모르는 번호면 null. 고정 표.
-     * 이름에 {@code /} 가 있으면 묶음 안으로 들어간다({@code base_state/Name}).
+     * 이름에 {@code /} 가 있으면 묶음 안으로 들어간다({@code base_state/Name}). 목록은 0부터 센 번호로({@code suspicious_stew_effects/0/id}).
      */
     String blockParam(int stateId, String name);
 
