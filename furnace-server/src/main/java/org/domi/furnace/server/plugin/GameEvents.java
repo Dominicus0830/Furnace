@@ -327,6 +327,9 @@ public interface GameEvents {
     /** 아이템으로 발사체를 던질 때(월드에 넣기 전). stack 은 손에 든 아이템(줄이기 전). 구독자가 없으면 LAUNCH_DEFAULT. */
     default Launch playerLaunchProjectile(Player p, ItemStack stack, Entity projectile) { return LAUNCH_DEFAULT; }
 
+    /** 플레이어가 가위로 개체를 깎기 직전(Paper PlayerShearEntityEvent). hand 0 주 손, 1 보조 손. false 면 취소(깎지 않고 가위도 안 닳는다). */
+    default boolean playerShearEntity(Player p, Entity target, ItemStack tool, int hand) { return true; }
+
     /** 겉날개 비행 중 폭죽 부스트(월드에 넣기 전). hand 0 주 손, 1 보조 손. */
     default Launch playerElytraBoost(Player p, ItemStack stack, Entity firework, int hand) { return LAUNCH_DEFAULT; }
 
