@@ -179,6 +179,97 @@ class VirtualChannelTest {
         }
     }
 
+    /** 보낸 결과를 적는 보내기 알림(바닐라 PacketSendListener). */
+    private static final class Recorder implements net.minecraft.network.PacketSendListener {
+        final List<String> calls = java.util.Collections.synchronizedList(new ArrayList<>());
+        final Packet<?> fallback;
+
+        Recorder(Packet<?> fallback) { this.fallback = fallback; }
+
+        @Override public void onSuccess() { calls.add("success"); }
+
+        @Override public Packet<?> onFailure() {
+            calls.add("failure");
+            return fallback;
+        }
+    }
+
+    @Test
+    void sendWithAListenerReportsTheResultLikeVanilla() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            TestPlayer p = server.join("Listen");
+            server.tick(2);
+            p.flushReceived();
+            p.clearReceived();
+            ServerPlayer handle = ((CraftPlayer) Bukkit.getPlayer("Listen")).getHandle();
+
+            // 1) 라이브러리 없음: 바로 나가고 성공 알림
+            Recorder ok = new Recorder(null);
+            handle.connection.send(new ClientboundSetTimePacket(21L, 22L, true), ok);
+            assertEquals(List.of("success"), ok.calls);
+            // 2) 바꿀 수 없는 패킷: 실패 알림이 준 패킷이 대신 나가고, 오류는 플러그인에 그대로
+            Recorder bad = new Recorder(new ClientboundSetTimePacket(31L, 32L, true));
+            Packet<?> custom = new Packet<net.minecraft.network.PacketListener>() {};
+            org.junit.jupiter.api.Assertions.assertThrows(UnsupportedNmsCall.class, () -> handle.connection.send(custom, bad));
+            assertEquals(List.of("failure"), bad.calls);
+            server.tick(1);
+            p.flushReceived();
+            assertEquals(List.of("ClientboundSetTimePacket[gameTime=21, dayTime=22]", "ClientboundSetTimePacket[gameTime=31, dayTime=32]"),
+                    p.received(PacketTypes.Clientbound.SET_TIME).stream().map(Object::toString).toList());
+
+            // 3) 라이브러리가 이벤트 루프를 감쌌으면 작업이 실행된 뒤(써진 뒤) 알림
+            p.clearReceived();
+            Connection c = connectionOf("Listen");
+            install(c, r -> r);
+            Recorder later = new Recorder(null);
+            c.send(new ClientboundSetTimePacket(41L, 42L, true), later, false);
+            server.tick(1);
+            p.flushReceived();
+            assertEquals(List.of("success"), later.calls);
+            assertEquals(1, p.received(PacketTypes.Clientbound.SET_TIME).size());
+            // 취소된 패킷은 알림이 없다(바닐라: 써지지 않은 패킷의 future 는 끝나지 않는다)
+            install(c, r -> null);
+            Recorder dropped = new Recorder(null);
+            c.send(new ClientboundSetTimePacket(51L, 52L, true), dropped);
+            server.tick(1);
+            assertEquals(List.of(), dropped.calls);
+        }
+    }
+
+    @Test
+    void disconnectAsyncKicksOnTheMainThreadAndMarksTheDisconnectProcessed() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            TestPlayer p = server.join("Async");
+            server.tick(2);
+            ServerPlayer handle = ((CraftPlayer) Bukkit.getPlayer("Async")).getHandle();
+            var listener = handle.connection;
+            AtomicReference<String> kicked = new AtomicReference<>();
+            Bukkit.getPluginManager().registerEvent(org.bukkit.event.player.PlayerKickEvent.class, new org.bukkit.event.Listener() {},
+                    org.bukkit.event.EventPriority.NORMAL, (l, e) -> {
+                        var k = (org.bukkit.event.player.PlayerKickEvent) e;
+                        kicked.set(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(k.reason())
+                                + (Bukkit.isPrimaryThread() ? "" : " (off main)"));
+                    }, Bukkit.getPluginManager().getPlugin("Vc"));
+            assertFalse(NmsServerFields.processedDisconnect(listener), "접속 중에는 끊김 처리 전");
+            Thread t = new Thread(() -> listener.disconnectAsync(net.minecraft.network.chat.Component.literal("bye async"),
+                    org.bukkit.event.player.PlayerKickEvent.Cause.PLUGIN));
+            t.start();
+            t.join();   // 비동기 스레드에서는 맡기고 바로 돌아온다
+            long until = System.nanoTime() + 5_000_000_000L;
+            while (!NmsServerFields.processedDisconnect(listener) && System.nanoTime() < until) {
+                server.tick();
+                Thread.sleep(10);
+            }
+            assertTrue(NmsServerFields.processedDisconnect(listener), "끊긴 뒤에는 끊김 처리가 끝났다");
+            assertFalse(p.isConnected(), "내보내졌다");
+            assertEquals("bye async", kicked.get(), "내보내기 이벤트의 사유");
+            // 끊김 처리가 끝난 접속에는 보내지 않는다(Paper send)
+            Recorder none = new Recorder(null);
+            listener.send(new ClientboundSetTimePacket(1L, 2L, true), none);
+            assertEquals(List.of(), none.calls);
+        }
+    }
+
     @Test
     void channelClosesWhenThePlayerLeaves() throws Exception {
         try (FurnaceTestServer server = start()) {

@@ -19,6 +19,15 @@ public final class NmsServerFields {
     /** {@code ServerCommonPacketListenerImpl.server}. */
     public static MinecraftServer packetListenerServer(ServerCommonPacketListenerImpl self) { return MinecraftServer.getServer(); }
 
+    /**
+     * {@code ServerCommonPacketListenerImpl.processedDisconnect}: 이 접속의 끊김 처리가 끝났는가(Paper 는 onDisconnect 첫머리에서 켠다).
+     * 서버는 연결이 닫히면 퇴장 처리(퇴장 이벤트·저장)를 하고 끊긴 이유를 남긴다 — 이유가 있으면 처리된 것이다.
+     */
+    public static boolean processedDisconnect(ServerCommonPacketListenerImpl self) {
+        var c = self.furnacePlayer().connection();
+        return c != null && c.quitReason() != null;
+    }
+
     /** {@code CommandSourceStack.server}. */
     public static MinecraftServer stackServer(CommandSourceStack self) { return MinecraftServer.getServer(); }
 
