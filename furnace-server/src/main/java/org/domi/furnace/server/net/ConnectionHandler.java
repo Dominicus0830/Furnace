@@ -1735,6 +1735,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         this.player = p;
         // 서버가 플레이어를 옮긴다(엔더 진주 등): 어느 스레드에서 불러도 IO 스레드에서 한다.
         p.teleporter(t -> runTeleport(ctx, () -> {
+            if (t.length == 11) { teleportPlayerFlagged(ctx, t); return; }   // Player.relativeCorrectTo: 축별 상대 깃발
             if (t.length == 8) { teleportPlayerRelative(ctx, t[0], t[1], t[2], t[5], t[6], t[7]); return; }   // Player.teleportRelative
             if (t.length >= 5) { iyaw = (float) t[3]; ipitch = (float) t[4]; }
             teleportPlayer(ctx, t[0], t[1], t[2]);
@@ -4639,6 +4640,26 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         correctionTpId = ++teleportId;
         send(ctx, new SyncPlayerPosition(dx, dy, dz, 0.0F, 0.0F, SyncPlayerPosition.RELATIVE_ALL, correctionTpId));
         p.pushTeleport(x, y, z);
+        publishInput(p);
+    }
+
+    /**
+     * ServerGamePacketListenerImpl.internalTeleport(…, Set&lt;RelativeMovement&gt;): 수락 위치(t[0..4])는 절대, 패킷에는 요청한 값(t[5..9])과
+     * 상대 축 비트(t[10])를 그대로 보낸다.
+     */
+    private void teleportPlayerFlagged(ChannelHandlerContext ctx, double[] t) {
+        Player p = this.player;
+        if (p == null || p.isDisconnected()) return;
+        p.clearMoves();
+        ix = t[0];
+        iy = t[1];
+        iz = t[2];
+        iyaw = (float) t[3];
+        ipitch = (float) t[4];
+        ig = false;
+        correctionTpId = ++teleportId;
+        send(ctx, new SyncPlayerPosition(t[5], t[6], t[7], (float) t[8], (float) t[9], (int) t[10], correctionTpId));
+        p.pushTeleport(ix, iy, iz);
         publishInput(p);
     }
 

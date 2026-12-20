@@ -1345,13 +1345,13 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public boolean teleportNow(Location to, String cause, int flags) {
         if (!to.world().equals(p.dimension()) || p.worldTeleportBusy()) return teleportToWorld(to, cause, flags, ok -> { });
-        return p.pluginTeleport(to.x(), to.y(), to.z(), to.yaw(), to.pitch(), cause, flags);
+        return p.pluginTeleport(to.x(), to.y(), to.z(), to.yaw(), to.pitch(), cause, flags, host.core()::world);
     }
 
     private boolean teleportToWorld(Location to, String cause, int flags, java.util.function.Consumer<Boolean> done) {
         var target = host.core().world(to.world());
         if (target == null || target.isUnloaded()) return false;   // Paper: 월드가 없으면 Location 을 만들 수 없다
-        return p.pluginTeleportToWorld(target, to.x(), to.y(), to.z(), to.yaw(), to.pitch(), cause, flags, done);
+        return p.pluginTeleportToWorld(target, to.x(), to.y(), to.z(), to.yaw(), to.pitch(), cause, flags, done, host.core()::world);
     }
 
     private volatile EntitySchedulerImpl entityScheduler;

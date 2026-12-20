@@ -112,6 +112,18 @@ public interface GameEvents {
     default boolean playerMove(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
                                double tx, double ty, double tz, float tyaw, float tpitch) { return true; }
 
+    /** playerMove 의 결과: 취소했는가, 처리기가 도착 위치를 바꿨으면 그 위치(없으면 null). */
+    record MoveResult(boolean cancelled, TeleportTarget to) {}
+
+    /**
+     * playerMove 와 같되 처리기가 setTo 로 바꾼 도착 위치도 돌려준다(CraftBukkit handleMovePlayer: 취소면 from 으로 되돌리고,
+     * 바꿨으면 그 자리로 teleport(UNKNOWN) 한 뒤 이 패킷 처리를 끝낸다).
+     */
+    default MoveResult playerMoveResult(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
+                                        double tx, double ty, double tz, float tyaw, float tpitch) {
+        return new MoveResult(!playerMove(p, fx, fy, fz, fyaw, fpitch, tx, ty, tz, tyaw, tpitch), null);
+    }
+
     /**
      * 점프 패킷(서버가 아는 땅 + 패킷 공중 + 위로). 허용이면 null, 취소면 되돌아갈 {x, y, z, yaw, pitch}(처리기가 from 을 바꿨으면 그 값).
      * 점프 속도를 쓰지 않는다. 플레이어의 region 스레드에서.
@@ -147,6 +159,17 @@ public interface GameEvents {
     /** 원인을 아는 다른 월드 텔레포트. */
     default boolean playerTeleport(Player p, String dimension, double x, double y, double z, float yaw, float pitch, String cause) {
         return playerTeleport(p, dimension, x, y, z, yaw, pitch);
+    }
+
+    /**
+     * 플러그인 teleport 의 PlayerTeleportEvent 를 부르고 이벤트가 정한 도착 위치를 돌려준다(Paper CraftPlayer#teleport 는 통과 뒤 event.getTo() 로 간다).
+     * 취소했거나 도착 위치를 비웠으면 null. 도착 차원이 현재와 다르면 다른 월드 텔레포트다. relativeFlags 는 Entity.TP_RELATIVE_* 비트.
+     */
+    default TeleportTarget playerTeleportTarget(Player p, String dimension, double x, double y, double z, float yaw, float pitch, String cause, int relativeFlags) {
+        boolean ok = dimension.equals(p.dimension())
+                ? playerTeleport(p, x, y, z, yaw, pitch, cause, relativeFlags)
+                : playerTeleport(p, dimension, x, y, z, yaw, pitch, cause);
+        return ok ? new TeleportTarget(dimension, x, y, z, yaw, pitch) : null;
     }
 
     /** BlockLockCheckEvent 구독자가 있는가 — 없으면 호출하는 쪽이 알림 글·이벤트를 만들지 않는다. */

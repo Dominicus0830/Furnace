@@ -9,7 +9,7 @@ import org.domi.furnace.api.world.Location;
 public final class PlayerTeleportEvent extends PlayerEvent implements Cancellable {
 
     private final Location from;
-    private final Location to;
+    private Location to;
     private final String cause;
     private final int relativeFlags;
     private boolean cancelled;
@@ -46,4 +46,7 @@ public final class PlayerTeleportEvent extends PlayerEvent implements Cancellabl
     public Location from() { return from; }
 
     public Location to() { return to; }
+
+    /** 도착 위치를 바꾼다(Paper PlayerMoveEvent#setTo). null 이면 옮기지 않는다. 다른 월드로 바꿔도 그 월드로 간다. */
+    public void to(Location to) { this.to = to; }
 }

@@ -819,7 +819,7 @@ class EventBridgeTest {
             RecorderPlugin.SEEN.clear();
             server.api().events().call(new org.domi.furnace.api.event.player.PlayerMoveEvent(p, new Location("minecraft:overworld", 0, 64, 0), new Location("minecraft:overworld", 1, 64, 0)));
             var mv = only(org.bukkit.event.player.PlayerMoveEvent.class);
-            assertThrows(UnsupportedFeature.class, () -> ((org.bukkit.event.player.PlayerMoveEvent) mv).setTo(((org.bukkit.event.player.PlayerMoveEvent) mv).getFrom()));
+            assertThrows(UnsupportedFeature.class, () -> ((org.bukkit.event.player.PlayerMoveEvent) mv).setFrom(((org.bukkit.event.player.PlayerMoveEvent) mv).getTo()));   // setTo 는 이제 된다(TeleportFlagTest)
             RecorderPlugin.SEEN.clear();
             server.api().events().call(new org.domi.furnace.api.event.player.AsyncChatEvent(p, "x", Text.text("x")));
             var chat = (org.bukkit.event.player.AsyncPlayerChatEvent) only(org.bukkit.event.player.AsyncPlayerChatEvent.class);
