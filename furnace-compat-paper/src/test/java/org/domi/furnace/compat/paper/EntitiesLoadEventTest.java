@@ -27,6 +27,8 @@ class EntitiesLoadEventTest {
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
             server.join("Dana");
+            // 접속 위치(무작위)의 둘레가 이미 시작 때 불러와져 있으면 새로 불러올 청크가 없을 수 있다 — 멀리 있는 청크를 하나 직접 불러 늘 이벤트가 나게 한다
+            server.loadChunk(2000, 2000);
             // 접속한 플레이어 둘레 청크가 비동기로 불러와진다 — 불러온 청크가 나오고 한동안 더 안 늘 때까지
             // 틱 수가 아니라 실제 시간으로 기다린다(느린 러너에서는 틱이 청크 읽기보다 훨씬 빨리 지나가 400틱이 금방 끝난다):
             // 불러온 청크 수가 0.5초 동안 안 늘고 청크 로드·엔티티 이벤트 수가 같아질 때까지(둘은 다른 스레드에서 와 어느 쪽이 앞설 수 있다), 최대 240초(과부하 러너에서 청크가 60초 안에 안 뜬 적이 있다).
