@@ -3764,6 +3764,20 @@ F	net/minecraft/world/level/block/entity/BeaconBlockEntity	lockKey	Lnet/minecraf
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	name	Lnet/minecraft/network/chat/Component;	1	-
 C	net/minecraft/world/level/block/entity/BedBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BeehiveBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/BeehiveBlockEntity	maxBees	I	1	-
+F	net/minecraft/world/level/block/entity/BeehiveBlockEntity	savedFlowerPos	Lnet/minecraft/core/BlockPos;	1	-
+F	net/minecraft/world/level/block/entity/BeehiveBlockEntity	stored	Ljava/util/List;	2	Ljava/util/List<Lnet/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData;>;
+C	net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData	32	java/lang/Object	-	-	10	paper-server-1.21.1
+Q	net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData
+F	net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData	exitTickCounter	I	2	-
+F	net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData	occupant	Lnet/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant;	18	-
+F	net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData	ticksInHive	I	2	-
+C	net/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant
+R	net/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant	entityData	Lnet/minecraft/world/item/component/CustomData;	-
+R	net/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant	ticksInHive	I	-
+R	net/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant	minTicksInHive	I	-
+F	net/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant;>;
 C	net/minecraft/world/level/block/entity/BellBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BellBlockEntity	lastRingTimestamp	J	2	-
 C	net/minecraft/world/level/block/entity/BlastFurnaceBlockEntity	33	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	-	-	-	paper-server-1.21.1

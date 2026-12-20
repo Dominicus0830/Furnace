@@ -1518,7 +1518,10 @@ final class BodyCopies {
             d.dead("calls a member missing from the shim world", owner + "#" + name + desc);
             return;
         }
-        if ((f.access & Opcodes.ACC_PRIVATE) != 0 && !f.owner.equals(self.owner()) && !sameNest(self.owner(), f.owner)) {
+        // => bound 리다이렉트 필드(2026-12-20, 벌집 BeeData): 바깥 클래스의 비공개 필드 접근도 공개 접근자로 간다(아래 거울 갈래)
+        RedirectFieldChecks.Redirect pr = redirectOf.get(f.owner + "." + name + ":" + desc);
+        boolean viaBound = pr != null && pr.bound() && pr.accessors() != null && mirrors.contains(f.owner + "." + name + ":" + desc);
+        if ((f.access & Opcodes.ACC_PRIVATE) != 0 && !f.owner.equals(self.owner()) && !sameNest(self.owner(), f.owner) && !viaBound) {
             d.dead("private member of another class (no nest attributes in shells)", f.owner + "#" + name + desc);
             return;
         }
@@ -1563,7 +1566,7 @@ final class BodyCopies {
             // 생성자 쓰기는 상위 생성자 호출 앞일 수 있어 막지만, => bound 의 남(하위 클래스) 생성자 쓰기는 상위 클래스 필드라 늘 그 뒤다
             boolean ctorPut = op == Opcodes.PUTFIELD && self.name().equals("<init>") && !(r != null && r.bound() && !self.owner().equals(r.decl()));
             if (m != null && r.accessors() != null && !ctorPut) {
-                String md = op == Opcodes.GETFIELD ? "(L" + r.decl() + ";)" + r.desc() : "(L" + r.decl() + ";" + r.desc() + ")V";
+                String md = op == Opcodes.GETFIELD ? "(L" + r.selfType() + ";)" + r.desc() : "(L" + r.selfType() + ";" + r.desc() + ")V";
                 d.acc.put(owner + "." + name + ":" + desc + "|" + op, new String[] {m, md, "static", r.accessors()});
                 viaRedirectCount++;
                 return;
@@ -1678,7 +1681,10 @@ final class BodyCopies {
             d.dead("field missing from the shim world", what);
             return;
         }
-        if ((f.access & Opcodes.ACC_PRIVATE) != 0 && !f.owner.equals(self.owner()) && !sameNest(self.owner(), f.owner)) {
+        // => bound 리다이렉트 필드(2026-12-20, 벌집 BeeData): 바깥 클래스의 비공개 필드 접근도 공개 접근자로 간다(아래 거울 갈래)
+        RedirectFieldChecks.Redirect pr = redirectOf.get(f.owner + "." + name + ":" + desc);
+        boolean viaBound = pr != null && pr.bound() && pr.accessors() != null && mirrors.contains(f.owner + "." + name + ":" + desc);
+        if ((f.access & Opcodes.ACC_PRIVATE) != 0 && !f.owner.equals(self.owner()) && !sameNest(self.owner(), f.owner) && !viaBound) {
             d.dead("private field of another class (no nest attributes in shells)", what);
             return;
         }

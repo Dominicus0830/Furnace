@@ -211,6 +211,51 @@ public class BeehiveBlockEntity extends BlockEntity {
 
     public void storeBee(Occupant o) { stored.add(new BeeData(o)); }
 
+    // ------------------------------------------------------------------ 호환 NMS 보기(2026-12-20): 담긴 벌 목록의 살아 있는 보기
+
+    /** 담긴 벌들(서버 BeeData 객체 — 보기가 벌마다 묶는 손잡이, 목록 순서 그대로의 사본). */
+    public List<Object> storedTokens() { return new ArrayList<>(stored); }
+
+    /**
+     * 목록을 새 내용으로 바꾼다(바닐라 목록 add·remove·set·clear 의 결과). 원소는 지금 목록에 있던 서버 BeeData(그대로 다시 넣는다) 또는
+     * 새 벌 {occupant 저장 꼴, ticksInHive, exitTickCounter}. 목록 객체는 그대로다.
+     */
+    public void replaceStored(List<?> entries) {
+        List<BeeData> next = new ArrayList<>(entries.size());
+        for (Object e : entries) {
+            if (e instanceof BeeData d) next.add(d);
+            else if (e instanceof Object[] a && a.length == 3 && a[0] instanceof NbtCompound t && a[1] instanceof Integer ticks && a[2] instanceof Integer exit) {
+                Occupant o = Occupant.load(t);
+                if (o == null) throw new IllegalArgumentException("not a bee occupant: " + t);
+                BeeData d = new BeeData(o);
+                d.ticksInHive = ticks;
+                d.exitTickCounter = exit;
+                next.add(d);
+            } else throw new IllegalArgumentException("not a stored bee: " + e);
+        }
+        stored.clear();
+        stored.addAll(next);
+    }
+
+    /** 벌 하나의 값 {ticksInHive, exitTickCounter, occupant 저장 꼴}(목록에서 나간 벌도 — 바닐라 객체는 그대로 남는다). */
+    public static Object[] beeValues(Object token) {
+        BeeData d = (BeeData) token;
+        return new Object[] {d.ticksInHive, d.exitTickCounter, d.occupant.save()};
+    }
+
+    /** 벌 하나의 정수 칸 대입(바닐라 필드 대입처럼 값만). */
+    public static void setBeeValue(Object token, String field, int value) {
+        BeeData d = (BeeData) token;
+        switch (field) {
+            case "ticksInHive" -> d.ticksInHive = value;
+            case "exitTickCounter" -> d.exitTickCounter = value;
+            default -> throw new IllegalArgumentException("BeeData has no int field " + field);
+        }
+    }
+
+    /** 꽃 위치 대입(바닐라 공개 필드 savedFlowerPos — null 이면 없음). */
+    public void savedFlowerPos(Pos p) { savedFlowerPos = p; }
+
     /** releaseOccupant: 밤·비거나 앞이 막혔으면 비상이 아닌 한 못 나온다. 나오면 앞면 바깥(막혔으면 가운데)에 놓는다. */
     private static boolean releaseOccupant(BlockLevel level, Pos pos, int state, Occupant occupant, List<Entity> out, BeeReleaseStatus status, Pos flowerPos) {
         return releaseOccupant(level, pos, state, occupant, out, status, flowerPos, false);

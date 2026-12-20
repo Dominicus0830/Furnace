@@ -266,10 +266,17 @@ public final class NmsSymbols {
      * 리다이렉트 한 줄: 선언 클래스·이름·서술자·Paper 접근 플래그, 접근자 클래스와 읽기·쓰기 정적 메서드(쓰기가 없으면 setter null).
      * 읽기 {@code getter(Ldecl;)desc}, 쓰기 {@code setter(Ldecl;desc)V}.
      */
-    record FieldRedirect(String decl, String name, String desc, int access, String accessor, String getter, String setter) {
-        String getterDesc() { return "(L" + decl + ";)" + desc; }
+    record FieldRedirect(String decl, String name, String desc, int access, String accessor, String getter, String setter, boolean objectSelf) {
+        FieldRedirect(String decl, String name, String desc, int access, String accessor, String getter, String setter) {
+            this(decl, name, desc, access, accessor, getter, setter, false);
+        }
 
-        String setterDesc() { return "(L" + decl + ";" + desc + ")V"; }
+        /** 접근자의 self 형(공개가 아닌 선언 클래스면 Object — 색인 열한째 칸 object-self). */
+        String selfType() { return objectSelf ? "java/lang/Object" : decl; }
+
+        String getterDesc() { return "(L" + selfType() + ";)" + desc; }
+
+        String setterDesc() { return "(L" + selfType() + ";" + desc + ")V"; }
     }
 
     /** 플러그인 jar 클래스의 머리(필드 해석용): 상위·인터페이스·선언 필드 전부("이름 서술자", private 포함). 이름은 shim 이름공간으로 바꾼 뒤. */
@@ -313,7 +320,8 @@ public final class NmsSymbols {
                         if (l.isBlank()) continue;
                         String[] f = l.strip().split("\t");
                         if (f.length < 7) throw new IllegalStateException("bad field redirect index line: " + l);
-                        FieldRedirect fr = new FieldRedirect(f[0], f[1], f[2], Integer.parseInt(f[3]), f[4], f[5], f[6].equals("-") ? null : f[6]);
+                        FieldRedirect fr = new FieldRedirect(f[0], f[1], f[2], Integer.parseInt(f[3]), f[4], f[5], f[6].equals("-") ? null : f[6],
+                                f.length >= 11 && f[10].equals("object-self"));
                         by.put(f[0] + ' ' + f[1] + ' ' + f[2], fr);
                         keys.add(f[1] + ' ' + f[2]);
                         names.add(f[1]);

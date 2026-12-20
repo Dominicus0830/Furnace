@@ -45,6 +45,46 @@ public final class NamedBlockEntityFields {
         return null;
     }
 
+    /**
+     * 벌집 칸 쓰기(2026-12-20, 호환 NMS 벌집 보기): {@code stored} 는 새 목록(서버 BeeData 또는 {API NBT, 정수, 정수}), {@code savedFlowerPos} 는 int[3]·null,
+     * {@code BeeData#ticksInHive}·{@code #exitTickCounter} 는 {서버 BeeData, Integer}, {@code BeeData#read} 는 {서버 BeeData, Object[3] 받을 칸} — 받을 칸에
+     * {ticksInHive, exitTickCounter, occupant 저장 꼴 API NBT}를 채운다(벌 객체 하나를 그 칸의 주인 스레드에서 읽는 길). 그런 칸이 아니면 거짓.
+     */
+    private static boolean writeHive(org.domi.furnace.server.block.entity.BeehiveBlockEntity hive, String key, Object value) {
+        switch (key) {
+            case "BeehiveBlockEntity#stored" -> {
+                if (!(value instanceof java.util.List<?> l)) throw new IllegalArgumentException(key + " takes a list: " + value);
+                java.util.List<Object> conv = new java.util.ArrayList<>(l.size());
+                for (Object e : l) conv.add(e instanceof Object[] a && a.length == 3 && a[0] instanceof org.domi.furnace.api.nbt.NbtCompound t
+                        ? new Object[] {ApiNbt.toServer(t), a[1], a[2]} : e);
+                hive.replaceStored(conv);
+                return true;
+            }
+            case "BeehiveBlockEntity#savedFlowerPos" -> {
+                if (value != null && !(value instanceof int[] a && a.length == 3)) throw new IllegalArgumentException(key + " takes int[3] or null: " + value);
+                int[] a = (int[]) value;
+                hive.savedFlowerPos(a == null ? null : new org.domi.furnace.server.block.Pos(a[0], a[1], a[2]));
+                return true;
+            }
+            case "BeeData#ticksInHive", "BeeData#exitTickCounter" -> {
+                if (!(value instanceof Object[] a && a.length == 2 && a[1] instanceof Integer v)) throw new IllegalArgumentException(key + " takes {bee, int}: " + value);
+                org.domi.furnace.server.block.entity.BeehiveBlockEntity.setBeeValue(a[0], key.substring(key.indexOf('#') + 1), v);
+                return true;
+            }
+            case "BeeData#read" -> {
+                if (!(value instanceof Object[] a && a.length == 2 && a[1] instanceof Object[] out && out.length == 3)) throw new IllegalArgumentException(key + " takes {bee, Object[3]}: " + value);
+                Object[] v = org.domi.furnace.server.block.entity.BeehiveBlockEntity.beeValues(a[0]);
+                out[0] = v[0];
+                out[1] = v[1];
+                out[2] = ApiNbt.toApi((org.domi.furnace.server.net.io.nbt.NbtCompound) v[2]);
+                return true;
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
+
     /** 시련 스포너 데이터의 객체 칸(집합은 UUID 목록, 다음 스폰 데이터는 저장 꼴 API NBT, 배출 전리품 표는 이름) 쓰기. 그런 칸이 아니면 거짓. */
     @SuppressWarnings("unchecked")
     private static boolean writeData(org.domi.furnace.server.block.entity.TrialSpawnerData d, String key, Object value) {
@@ -84,6 +124,13 @@ public final class NamedBlockEntityFields {
 
     /** 읽기(그 칸의 주인 스레드에서, 떨어진 것은 아무 스레드). */
     public static Object read(BlockEntity be, String key) {
+        if (be instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity hive) {
+            if (key.equals("BeehiveBlockEntity#stored")) return hive.storedTokens();
+            if (key.equals("BeehiveBlockEntity#savedFlowerPos")) {
+                var p = hive.savedFlowerPos();
+                return p == null ? null : new int[] {p.x(), p.y(), p.z()};
+            }
+        }
         Object in = inner(be, key);
         if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && isConfig(key))
             return ApiNbt.toApi((key.endsWith("#normalConfig") ? ts.getNormalConfig() : ts.getOminousConfig()).save());
@@ -112,6 +159,7 @@ public final class NamedBlockEntityFields {
 
     /** 쓰기. */
     public static void write(BlockEntity be, String key, Object value) {
+        if (be instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity hive && writeHive(hive, key, value)) return;
         Object in = inner(be, key);
         if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && isConfig(key)) {
             if (!(value instanceof org.domi.furnace.api.nbt.NbtCompound tag)) throw new IllegalArgumentException(key + " takes the saved config compound: " + value);

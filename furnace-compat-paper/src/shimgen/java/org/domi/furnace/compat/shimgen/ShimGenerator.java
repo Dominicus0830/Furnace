@@ -47,6 +47,9 @@ public final class ShimGenerator {
      * 접근자는 {@link #FIELD_REDIRECTS} 의 정적 메서드 {@code get$…(Decl)T}·{@code set$…(Decl,T)V}.
      */
     public static final String FIELD_REDIRECTS_INDEX = "META-INF/furnace/field-redirects.tsv";
+
+    /** 리다이렉트 색인 열한째 칸: 접근자의 self 가 Object(선언 클래스가 공개가 아니라 이름을 못 쓴다 — => bound 만). */
+    public static final String OBJECT_SELF = "object-self";
     /** 묶인 보기 메서드 색인(명세 {@code -> @bound} 줄): 클래스(내부 이름)·이름·서술자 — 전체 껍데기 빌드가 그 몸통 앞에 머리를 붙인다(BoundCalls). */
     public static final String BOUND_CALLS_INDEX = "META-INF/furnace/bound-calls.tsv";
 
@@ -891,7 +894,10 @@ public final class ShimGenerator {
         ShimLock.Member f = b.lock();
         String what = f.owner() + "#" + f.name();
         if (f.kind() != 'F') { problems.add(m.where() + ": => redirects fields only: " + what); return; }
-        if ((lock.classes.get(f.owner()).effectiveAccess() & 0x0001) == 0) problems.add(m.where() + ": the accessor class cannot name " + f.owner() + " (not public) - redirect fields of public classes only");
+        // 공개가 아닌 클래스(2026-12-20, 벌집 BeeData)는 => bound 만: 접근자가 그 형을 이름으로 못 써 self 를 Object 로 받는다(색인 열한째 칸 object-self)
+        if ((lock.classes.get(f.owner()).effectiveAccess() & 0x0001) == 0 && !ShimSpec.isBoundField(m.target())) {
+            problems.add(m.where() + ": the accessor class cannot name " + f.owner() + " (not public) - redirect fields of public classes only (or => bound)");
+        }
         if ((f.access() & 0x0008) != 0) problems.add(m.where() + ": => redirects instance fields only (static fields take = value or the link trap): " + what);
         if ((f.access() & 0x4000) != 0) problems.add(m.where() + ": an enum constant cannot be redirected: " + what);
         // long·double·float 필드도 된다(PR F): Field.setLong·setDouble 걸개는 값을 지역 변수 한 칸에 두는 꼴(NmsClassTransformer.ReflectionRewriter.FIELD_WIDE_SETS)
@@ -979,17 +985,23 @@ public final class ShimGenerator {
                         continue;
                     }
                     String bk = JavaTypes.simple(n).replace('.', '$') + "#" + f.name();
-                    String cls = JavaTypes.source(n) + ".class";
+                    // 공개가 아닌 선언 클래스: 클래스 리터럴 대신 이진 이름(NmsBoundFields 가 self 의 상위 사슬에서 찾는다), self 는 Object
+                    boolean objectSelf = (lock.classes.get(n).effectiveAccess() & 0x0001) == 0;
+                    String cls = objectSelf ? "\"" + n.replace('/', '.') + "\"" : JavaTypes.source(n) + ".class";
+                    if (objectSelf) {
+                        int at = sb.lastIndexOf("(" + self + " self) {\n");
+                        sb.replace(at, at + self.length() + 1, "(Object");
+                    }
                     sb.append("        return (").append(bb).append(") org.domi.furnace.compat.nms.NmsBoundFields.named(self, ").append(cls).append(", \"").append(f.name())
                             .append("\", \"").append(bk).append("\");\n    }\n");
                     if (s.write()) {
-                        sb.append("    public static void set$").append(stem).append('(').append(self).append(" self, ").append(type).append(" v) {\n");
+                        sb.append("    public static void set$").append(stem).append('(').append(objectSelf ? "Object" : self).append(" self, ").append(type).append(" v) {\n");
                         sb.append("        if (self == null) throw new NullPointerException(\"Cannot assign field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
                         sb.append("        org.domi.furnace.compat.nms.NmsBoundFields.setNamed(self, ").append(cls).append(", \"").append(f.name()).append("\", \"").append(bk)
                                 .append("\", v);\n    }\n");
                     }
                     index.add(String.join("\t", n, f.name(), f.desc(), Integer.toString(f.access() & 0xFFFF), FIELD_REDIRECTS, "get$" + stem, s.write() ? "set$" + stem : "-",
-                            s.kind().token, s.write() ? "port" : "-", ShimSpec.BOUND_FIELD));
+                            s.kind().token, s.write() ? "port" : "-", ShimSpec.BOUND_FIELD) + (objectSelf ? "\t" + OBJECT_SELF : ""));
                     continue;
                 }
                 boolean goal = ShimSpec.isGoalField(s.target());
