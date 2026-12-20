@@ -1834,7 +1834,13 @@ public interface ChunkInternals {
         /** {@code Animal.breedItem}: 사랑 모드로 만든 먹이({@code org.domi.furnace.api.item.ItemStack}, 없으면 null). 읽고 쓸 수 있다(Paper 의 공개 필드). */
         BREED_ITEM(org.domi.furnace.api.item.ItemStack.class),
         /** {@code AbstractArrow.pickupItemStack}: 줍는 아이템(저장된 값 그대로, 빈 스택 가능; 읽고 쓸 수 있다). */
-        PICKUP_ITEM(org.domi.furnace.api.item.ItemStack.class);
+        PICKUP_ITEM(org.domi.furnace.api.item.ItemStack.class),
+        /** {@code Entity.xo}: 지난 틱 시작 때의 X(접속한 플레이어는 서버 틱 시작 자리 — 필드만 바꾼다). */
+        OLD_X(Double.class),
+        /** {@code Entity.yo}: 지난 틱 시작 때의 Y. */
+        OLD_Y(Double.class),
+        /** {@code Entity.zo}: 지난 틱 시작 때의 Z. */
+        OLD_Z(Double.class);
 
         private final Class<?> type;
 

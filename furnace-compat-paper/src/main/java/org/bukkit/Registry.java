@@ -39,7 +39,7 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 엔티티 종류(UNKNOWN 은 없다). */
     Registry<EntityType> ENTITY_TYPE = new SimpleRegistry<>(EntityType.class, t -> t != EntityType.UNKNOWN);
     /** 재료(블록·아이템). */
-    Registry<Material> MATERIAL = new SimpleRegistry<>(Material.class);
+    Registry<Material> MATERIAL = new SimpleRegistry<>(Material.class, m -> !m.isLegacy());
     /** 주민 직업(바닐라 고정 목록). */
     Registry<org.bukkit.entity.Villager.Profession> VILLAGER_PROFESSION = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Villager.Profession.class, org.domi.furnace.compat.paper.EntityVariantValues.VILLAGER_PROFESSION, null,

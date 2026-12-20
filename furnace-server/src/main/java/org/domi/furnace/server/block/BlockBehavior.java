@@ -85,10 +85,15 @@ public class BlockBehavior {
     /**
      * Block.playerDestroy(level, player, pos, state, blockEntity, tool): 플레이어가 부순 뒤(칸은 이미 지워짐) — 통계 mined·허기 0.005·드롭.
      */
-    public void playerDestroy(BlockLevel level, BlockActor player, Pos pos, int state, Object blockEntity, ItemStack tool) {
+    public final void playerDestroy(BlockLevel level, BlockActor player, Pos pos, int state, Object blockEntity, ItemStack tool) {
+        playerDestroy(level, player, pos, state, blockEntity, tool, true, true);
+    }
+
+    /** Paper Block.playerDestroy(…, includeDrops, includeExp): BlockBreakEvent 의 setDropItems 가 includeDrops, 경험치는 이벤트 값으로 따로 뽑아 includeExp 가 꺼진다. */
+    public void playerDestroy(BlockLevel level, BlockActor player, Pos pos, int state, Object blockEntity, ItemStack tool, boolean includeDrops, boolean includeExp) {
         player.awardStat("minecraft:mined:" + name());
         player.causeFoodExhaustion(0.005F);
-        level.dropResources(state, pos, blockEntity, player, tool);
+        if (includeDrops) level.dropResources(state, pos, blockEntity, player, tool, includeExp);
     }
 
     /** Block.dropFromExplosion: 폭발이 부술 때 전리품을 떨구는가. */

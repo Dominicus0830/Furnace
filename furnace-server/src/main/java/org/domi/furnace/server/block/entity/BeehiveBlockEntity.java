@@ -139,7 +139,14 @@ public class BeehiveBlockEntity extends BlockEntity {
 
     public boolean isEmpty() { return stored.isEmpty(); }
 
-    public boolean isFull() { return stored.size() == MAX_OCCUPANTS; }
+    /** Paper BeehiveBlockEntity.maxBees(Bukkit.MaxEntities 로 저장). 기본 3. */
+    private int maxBees = MAX_OCCUPANTS;
+
+    public int maxBees() { return maxBees; }
+
+    public void maxBees(int n) { this.maxBees = n; }
+
+    public boolean isFull() { return stored.size() == maxBees; }
 
     public int getOccupantCount() { return stored.size(); }
 
@@ -161,9 +168,12 @@ public class BeehiveBlockEntity extends BlockEntity {
         }
     }
 
-    private List<Entity> releaseAllOccupants(BlockLevel level, int state, BeeReleaseStatus status) {
+    private List<Entity> releaseAllOccupants(BlockLevel level, int state, BeeReleaseStatus status) { return releaseAllOccupants(level, state, status, false); }
+
+    /** Paper releaseBees(state, status, force): force 면 밤·비여도 내보낸다(막힌 앞은 그대로 못 나온다). */
+    public List<Entity> releaseAllOccupants(BlockLevel level, int state, BeeReleaseStatus status, boolean force) {
         List<Entity> list = new ArrayList<>();
-        stored.removeIf(d -> releaseOccupant(level, pos, state, d.toOccupant(), list, status, savedFlowerPos));
+        stored.removeIf(d -> releaseOccupant(level, pos, state, d.toOccupant(), list, status, savedFlowerPos, force));
         if (!list.isEmpty()) super.setChanged(level);
         return list;
     }
@@ -173,7 +183,7 @@ public class BeehiveBlockEntity extends BlockEntity {
 
     /** addOccupant(entity): 3마리 미만이면 태운 것을 내리고 담는다. 꽃 위치를 넘겨받고(벌집에 없거나 1/2), 소리·게임 이벤트, 엔티티는 없앤다. */
     public void addOccupant(BlockLevel level, Entity e) {
-        if (stored.size() >= MAX_OCCUPANTS) return;
+        if (stored.size() >= maxBees) return;
         Entity.stopRidingForced(e);
         e.ejectPassengers();
         storeBee(Occupant.of(e));
@@ -192,8 +202,12 @@ public class BeehiveBlockEntity extends BlockEntity {
 
     /** releaseOccupant: 밤·비거나 앞이 막혔으면 비상이 아닌 한 못 나온다. 나오면 앞면 바깥(막혔으면 가운데)에 놓는다. */
     private static boolean releaseOccupant(BlockLevel level, Pos pos, int state, Occupant occupant, List<Entity> out, BeeReleaseStatus status, Pos flowerPos) {
+        return releaseOccupant(level, pos, state, occupant, out, status, flowerPos, false);
+    }
+
+    private static boolean releaseOccupant(BlockLevel level, Pos pos, int state, Occupant occupant, List<Entity> out, BeeReleaseStatus status, Pos flowerPos, boolean force) {
         if (!(level instanceof ChunkLevel cl)) return false;
-        if ((cl.isNight() || cl.isRaining()) && status != BeeReleaseStatus.EMERGENCY) return false;
+        if (!force && (cl.isNight() || cl.isRaining()) && status != BeeReleaseStatus.EMERGENCY) return false;
         int dir = Dir.byName(FACING.valueName(state));
         Pos front = pos.relative(dir);
         int fs = level.getBlockState(front);
@@ -305,6 +319,7 @@ public class BeehiveBlockEntity extends BlockEntity {
             }
         }
         savedFlowerPos = tag.tags().get("flower_pos") instanceof int[] a && a.length == 3 ? new Pos(a[0], a[1], a[2]) : null;
+        if (tag.tags().get("Bukkit.MaxEntities") instanceof Number n) maxBees = n.intValue();   // Paper: 있을 때만 읽는다
     }
 
     @Override
@@ -313,5 +328,6 @@ public class BeehiveBlockEntity extends BlockEntity {
         for (BeeData d : stored) list.add(d.toOccupant().save());
         tag.putList("bees", list);
         if (savedFlowerPos != null) tag.putIntArray("flower_pos", new int[] {savedFlowerPos.x(), savedFlowerPos.y(), savedFlowerPos.z()});
+        tag.putInt("Bukkit.MaxEntities", maxBees);   // Paper: 항상 쓴다
     }
 }

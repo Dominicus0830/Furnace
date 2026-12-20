@@ -104,6 +104,18 @@ public final class CraftItemStack extends ItemStack {
         return new CraftItemStack(nonEmpty(asNMSCopy(original)));
     }
 
+    /** Paper {@code getItemMeta(NMS)}: 그 스택의 메타 사본(빈 스택·공기는 null). */
+    public static org.bukkit.inventory.meta.ItemMeta getItemMeta(net.minecraft.world.item.ItemStack item) {
+        if (item == null || item.isEmpty()) return null;
+        return asCraftMirror(item).getItemMeta();
+    }
+
+    /** Paper {@code setItemMeta(NMS, meta)}: 메타를 그 NMS 스택에 제자리로 적용한다(적용할 수 없는 종류·빈 스택이면 false). */
+    public static boolean setItemMeta(net.minecraft.world.item.ItemStack item, org.bukkit.inventory.meta.ItemMeta meta) {
+        if (item == null || item.isEmpty()) return false;
+        return asCraftMirror(item).setItemMeta(meta);
+    }
+
     public static CraftItemStack asNewCraftStack(Item item) { return asNewCraftStack(item, 1); }
 
     /** 종류와 개수로 새 CraftItemStack(공기이거나 개수 0 이면 빈 스택). */

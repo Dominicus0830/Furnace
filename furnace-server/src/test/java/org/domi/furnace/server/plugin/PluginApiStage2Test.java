@@ -256,6 +256,25 @@ class PluginApiStage2Test {
     }
 
     @Test
+    void beehiveReleaseNowLetsTheStoredBeesOutEvenAtNight() throws Exception {
+        var w = api();
+        var nest = new BlockPos(13, -59, 7);
+        assertTrue(await(w.setBlock(nest, BlockData.of("bee_nest"))));
+        var bee = new org.domi.furnace.api.nbt.NbtCompound().putString("id", "minecraft:bee");
+        var occupant = new org.domi.furnace.api.nbt.NbtCompound().putCompound("entity_data", bee).putInt("ticks_in_hive", 0).putInt("min_ticks_in_hive", 600);
+        var nbt = new org.domi.furnace.api.nbt.NbtCompound().putList("bees", org.domi.furnace.api.nbt.NbtList.of(occupant)).putInt("Bukkit.MaxEntities", 4);
+        assertTrue(this.<Boolean>at(C00, r -> w.setBlockEntityNbtNow(nest, nbt)));
+        var saved = this.<java.util.Optional<org.domi.furnace.api.nbt.NbtCompound>>at(C00, r -> w.blockEntityNbtNow(nest)).orElseThrow();
+        assertEquals(4, saved.getInt("Bukkit.MaxEntities"));   // Paper: 한도를 저장한다
+        assertEquals(1, saved.getList("bees").size());
+        var ids = this.<java.util.Optional<List<java.util.UUID>>>at(C00, r -> w.beehiveReleaseNow(nest)).orElseThrow();
+        assertEquals(1, ids.size());
+        var after = this.<java.util.Optional<org.domi.furnace.api.nbt.NbtCompound>>at(C00, r -> w.blockEntityNbtNow(nest)).orElseThrow();
+        assertEquals(0, after.getList("bees").size());
+        assertTrue(await(w.setBlock(nest, BlockData.of("air"))));
+    }
+
+    @Test
     void chunkPersistentDataNowEditsOnOwnerThread() throws Exception {
         var w = api();
         // 소유 스레드에서 곧바로 고치면 같은 값이 읽힌다(Paper Chunk#getPersistentDataContainer)
@@ -267,6 +286,16 @@ class PluginApiStage2Test {
         // 소유 스레드가 아니면 ThreadOwnershipException
         assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> w.editChunkPersistentDataNow(0, 0, pdc -> fail("돌면 안 된다")));
         assertTrue(await(w.chunkAt(0, 0).editPersistentData(pdc -> pdc.remove("test:now"))));
+    }
+
+    @Test
+    void worldPersistentDataEditsFromAnyThreadAndLandsInLevelDat() throws Exception {
+        var w = api();
+        w.editWorldPersistentData(pdc -> pdc.set("test:world", PersistentDataType.STRING, "w1"));   // 소유 스레드 아님 — Paper 처럼 아무 스레드
+        assertEquals("w1", core.levelData().bukkitValues().tags().get("test:world"));
+        assertEquals("w1", core.levelData().toNbt(0L).getCompound("BukkitValues").tags().get("test:world"));
+        w.editWorldPersistentData(pdc -> pdc.remove("test:world"));
+        assertFalse(core.levelData().toNbt(0L).contains("BukkitValues"));
     }
 
     @Test

@@ -96,6 +96,24 @@ public class CraftEntity implements Entity {
     @Override
     public UUID getUniqueId() { return handle.uniqueId(); }
 
+    @Override
+    public org.bukkit.entity.SpawnCategory getSpawnCategory() {
+        return switch (handle.spawnCategory().name()) {
+            case "MONSTER" -> org.bukkit.entity.SpawnCategory.MONSTER;
+            case "CREATURE" -> org.bukkit.entity.SpawnCategory.ANIMAL;
+            case "AMBIENT" -> org.bukkit.entity.SpawnCategory.AMBIENT;
+            case "AXOLOTLS" -> org.bukkit.entity.SpawnCategory.AXOLOTL;
+            case "UNDERGROUND_WATER_CREATURE" -> org.bukkit.entity.SpawnCategory.WATER_UNDERGROUND_CREATURE;
+            case "WATER_CREATURE" -> org.bukkit.entity.SpawnCategory.WATER_ANIMAL;
+            case "WATER_AMBIENT" -> org.bukkit.entity.SpawnCategory.WATER_AMBIENT;
+            case "MISC" -> org.bukkit.entity.SpawnCategory.MISC;
+            default -> org.bukkit.entity.SpawnCategory.MISC;
+        };
+    }
+
+    @Override
+    public String getScoreboardEntryName() { return this instanceof org.bukkit.entity.Player p ? p.getName() : getUniqueId().toString(); }
+
     /** Paper: 처음 월드에 들어간 자리(아직이면 null). 월드는 저장된 UID(Paper.OriginWorld)가 있으면 그 월드, 없으면 지금 월드. */
     @Override
     public Location getOrigin() {
