@@ -224,6 +224,22 @@ public final class BiomeFeatureData {
         }
     }
 
+    /** 바로 적은(이름 없는) configured feature JSON 글로 configured feature 를 만든다(NMS 호환). 데이터가 없으면 null. */
+    public ConfiguredFeature configuredFeatureFromJson(String json) {
+        if (loader == null) return null;
+        synchronized (loader) {
+            return loader.parseConfiguredPublic(com.google.gson.JsonParser.parseString(json).getAsJsonObject());
+        }
+    }
+
+    /** 바로 적은(이름 없는) placed feature JSON 글로 placed feature 를 만든다(NMS 호환: 설정 안의 하위 지형지물 놓기). 데이터가 없으면 null. */
+    public PlacedFeature placedFeatureFromJson(String json) {
+        if (loader == null) return null;
+        synchronized (loader) {
+            return loader.parseInlinePlacedFeaturePublic(com.google.gson.JsonParser.parseString(json));
+        }
+    }
+
     /**
      * id 로 configured feature 를 얻는다(/place feature 용). 데이터가 없으면 null, 미구현 타입이면 {@link NoopFeature}(또는 null).
      */
@@ -368,6 +384,8 @@ public final class BiomeFeatureData {
         }
 
         ConfiguredFeature parseConfiguredPublic(JsonObject json) { return parseConfigured(json); }
+
+        PlacedFeature parseInlinePlacedFeaturePublic(JsonElement json) { return parseInlinePlacedFeature(json); }
 
         ConfiguredFeature configuredFeature(String id) {
             ConfiguredFeature cached = configuredCache.get(id);

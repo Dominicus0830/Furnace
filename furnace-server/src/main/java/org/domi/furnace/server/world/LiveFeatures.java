@@ -65,7 +65,13 @@ public final class LiveFeatures {
         String key = "c:" + id;
         Handle h = cache(data).get(key);
         if (h != null) return h;
-        ConfiguredFeature f = data.configuredFeatureById(id);
+        ConfiguredFeature f;
+        try {
+            // "{" 로 시작하면 이름 없는 configured feature 의 JSON 글(NMS 호환)
+            f = id.startsWith("{") ? data.configuredFeatureFromJson(id) : data.configuredFeatureById(id);
+        } catch (RuntimeException e) {
+            return null;   // 데이터 없음
+        }
         if (f == null) return null;
         h = new Handle(f, null, !FeatureSupport.containsNoop(f));
         cache(data).put(key, h);
@@ -79,7 +85,8 @@ public final class LiveFeatures {
         if (h != null) return h;
         PlacedFeature f;
         try {
-            f = data.placedFeatureById(id);
+            // "{" 로 시작하면 이름 없는 placed feature 의 JSON 글(설정 안에 바로 적은 하위 지형지물 — NMS 호환)
+            f = id.startsWith("{") ? data.placedFeatureFromJson(id) : data.placedFeatureById(id);
         } catch (RuntimeException e) {
             return null;   // 데이터 없음
         }

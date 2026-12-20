@@ -113,3 +113,14 @@ ref net.minecraft.world.level.levelgen.carver.WorldCarver
   CANYON
 ref net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver
   <init>
+# 2단계(2026-12-20): 지형지물 설정 — 무작위 조각(꽃 목록·뼛가루 꽃)과 하위 지형지물을 내놓는 선택기 셋
+ref net.minecraft.world.level.levelgen.feature.configurations.RandomPatchConfiguration
+  <init>
+ref net.minecraft.world.level.levelgen.feature.WeightedPlacedFeature
+  <init>
+ref net.minecraft.world.level.levelgen.feature.configurations.RandomFeatureConfiguration
+  <init>
+ref net.minecraft.world.level.levelgen.feature.configurations.SimpleRandomFeatureConfiguration
+  <init>
+ref net.minecraft.world.level.levelgen.feature.configurations.RandomBooleanFeatureConfiguration
+  <init>

@@ -38,6 +38,12 @@ import net.minecraft.world.level.levelgen.carver.CanyonCarverConfiguration;
 import net.minecraft.world.level.levelgen.carver.CarverDebugSettings;
 import net.minecraft.world.level.levelgen.carver.CaveCarverConfiguration;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
+import net.minecraft.world.level.levelgen.feature.WeightedPlacedFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.RandomBooleanFeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.RandomFeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.RandomPatchConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.SimpleRandomFeatureConfiguration;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import net.minecraft.world.level.levelgen.heightproviders.BiasedToBottomHeight;
 import net.minecraft.world.level.levelgen.heightproviders.ConstantHeight;
@@ -58,6 +64,7 @@ import net.minecraft.world.level.levelgen.placement.HeightmapPlacement;
 import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
 import net.minecraft.world.level.levelgen.placement.NoiseBasedCountPlacement;
 import net.minecraft.world.level.levelgen.placement.NoiseThresholdCountPlacement;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.RandomOffsetPlacement;
 import net.minecraft.world.level.levelgen.placement.RarityFilter;
@@ -311,6 +318,46 @@ final class NmsWorldgenJson {
             case "air" -> GenerationStep.Carving.AIR;
             case "liquid" -> GenerationStep.Carving.LIQUID;
             default -> throw new IllegalArgumentException("unknown carving step " + name);
+        };
+    }
+
+    // ------------------------------------------------------------------ 지형지물 설정(2단계, 2026-12-20)
+
+    /** 설정을 옮기는 종류: 무작위 조각(꽃 셋)과 하위 지형지물을 내놓는 선택기 셋(바닐라 getFeatures 를 덮는 설정은 이 셋뿐 — 1.21.1 javap). */
+    static final java.util.Set<String> CONFIG_TYPES = java.util.Set.of(
+            "minecraft:flower", "minecraft:no_bonemeal_flower", "minecraft:random_patch",
+            "minecraft:random_selector", "minecraft:simple_random_selector", "minecraft:random_boolean_selector");
+
+    /** 바닐라에서 하위 지형지물을 내놓는 설정의 종류. */
+    static final java.util.Set<String> SELECTOR_TYPES = java.util.Set.of(
+            "minecraft:random_selector", "minecraft:simple_random_selector", "minecraft:random_boolean_selector");
+
+    /**
+     * 설정된 지형지물 JSON 의 {@code config} 를 Paper 설정으로(바닐라 코덱의 이름·기본값 그대로). {@code placed} 는 하위 배치된 지형지물
+     * (이름 또는 바로 적은 것)을 손잡이로 바꾼다. {@link #CONFIG_TYPES} 밖의 종류는 IllegalArgumentException.
+     */
+    static FeatureConfiguration featureConfig(String type, JsonObject c,
+            java.util.function.Function<JsonElement, net.minecraft.core.Holder<PlacedFeature>> placed,
+            java.util.function.Function<JsonElement, HolderSet<PlacedFeature>> placedSet) {
+        return switch (type) {
+            // RandomPatchConfiguration.CODEC: tries(양수, 128) · xz_spread(0 이상, 7) · y_spread(0 이상, 3) · feature
+            case "minecraft:flower", "minecraft:no_bonemeal_flower", "minecraft:random_patch" -> new RandomPatchConfiguration(
+                    c.has("tries") ? c.get("tries").getAsInt() : 128,
+                    c.has("xz_spread") ? c.get("xz_spread").getAsInt() : 7,
+                    c.has("y_spread") ? c.get("y_spread").getAsInt() : 3,
+                    placed.apply(c.get("feature")));
+            case "minecraft:random_selector" -> {
+                List<WeightedPlacedFeature> features = new ArrayList<>();
+                for (JsonElement w : c.getAsJsonArray("features")) {
+                    JsonObject o = w.getAsJsonObject();
+                    features.add(new WeightedPlacedFeature(placed.apply(o.get("feature")), o.get("chance").getAsFloat()));
+                }
+                yield new RandomFeatureConfiguration(List.copyOf(features), placed.apply(c.get("default")));
+            }
+            case "minecraft:simple_random_selector" -> new SimpleRandomFeatureConfiguration(placedSet.apply(c.get("features")));
+            case "minecraft:random_boolean_selector" -> new RandomBooleanFeatureConfiguration(
+                    placed.apply(c.get("feature_true")), placed.apply(c.get("feature_false")));
+            default -> throw new IllegalArgumentException("the configuration of " + type + " is not translated");
         };
     }
 

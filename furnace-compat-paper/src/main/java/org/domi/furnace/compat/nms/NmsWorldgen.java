@@ -43,15 +43,21 @@ public final class NmsWorldgen {
             var g = server.gameRegistries();
 
             NmsMappedRegistry<ConfiguredFeature<?, ?>> cf = new NmsMappedRegistry<>(Registries.CONFIGURED_FEATURE);
-            for (Map.Entry<String, String> e : g.worldgen("minecraft:worldgen/configured_feature").entrySet()) {
-                cf.add(ResourceLocation.parse(e.getKey()), new ConfiguredFeature<>(Feature.byType(e.getValue()), null));
+            for (Map.Entry<String, String> e : g.worldgen(CONFIGURED).entrySet()) {
+                String id = e.getKey();
+                cf.add(ResourceLocation.parse(id), serverConfigured(e.getValue(), "ConfiguredFeature(" + id + ")#config",
+                        () -> configOf(json(g, CONFIGURED, id))));
             }
 
             NmsMappedRegistry<PlacedFeature> pf = new NmsMappedRegistry<>(Registries.PLACED_FEATURE);
             for (Map.Entry<String, String> e : g.worldgen("minecraft:worldgen/placed_feature").entrySet()) {
-                Holder<ConfiguredFeature<?, ?>> target = e.getValue().isEmpty() ? null : cf.getHolder(ResourceLocation.parse(e.getValue())).orElse(null);
-                if (target == null) target = Holder.direct(new ConfiguredFeature<>(Feature.byType("minecraft:unknown"), null));   // 직접 적은 지형지물
                 String id = e.getKey();
+                Holder<ConfiguredFeature<?, ?>> target = e.getValue().isEmpty() ? null : cf.getHolder(ResourceLocation.parse(e.getValue())).orElse(null);
+                if (target == null) {   // 설정된 지형지물을 바로 적은 배치된 지형지물
+                    JsonElement f = json(g, PLACED, id).get("feature");
+                    target = f != null && f.isJsonObject() ? Holder.direct(inlineConfigured(f.getAsJsonObject()))
+                            : Holder.direct(new ConfiguredFeature<>(Feature.byType("minecraft:unknown"), null));
+                }
                 pf.add(ResourceLocation.parse(id), new PlacedFeature(target, placementOf(id)));
             }
 
@@ -72,6 +78,7 @@ public final class NmsWorldgen {
 
     // ------------------------------------------------------------------ 바이옴 장식 다리(2026-12-20)
 
+    private static final String CONFIGURED = "minecraft:worldgen/configured_feature";
     private static final String PLACED = "minecraft:worldgen/placed_feature";
     private static final String CARVER = "minecraft:worldgen/configured_carver";
     private static final String BIOME = "minecraft:worldgen/biome";
@@ -172,19 +179,80 @@ public final class NmsWorldgen {
         });
     }
 
-    /** 바이옴 JSON 안에 직접 적은 배치된 지형지물(설정된 지형지물도 직접 적었으면 종류만 아는 직접 손잡이 — 기존 레지스트리 규칙과 같다). */
+    /**
+     * 바로 적은(이름 없는) 배치된 지형지물 — 바이옴 JSON·설정 안의 하위 지형지물. 설정된 지형지물도 바로 적었으면 {@link #inlineConfigured}.
+     * 만든 객체의 JSON 글을 기억해 {@link PlacedFeature#place} 가 서버에 그 글로 놓게 한다({@link #inlineJson}).
+     */
     private static PlacedFeature inlinePlaced(JsonObject json) {
         JsonElement f = json.get("feature");
         Holder<ConfiguredFeature<?, ?>> target = f.isJsonPrimitive()
                 ? configuredFeatures().getHolder(ResourceLocation.parse(f.getAsString())).map(h -> (Holder<ConfiguredFeature<?, ?>>) h).orElse(null)
-                : null;
-        if (target == null) {
-            String type = f.isJsonObject() && f.getAsJsonObject().has("type") ? f.getAsJsonObject().get("type").getAsString() : "minecraft:unknown";
-            target = Holder.direct(new ConfiguredFeature<>(Feature.byType(type), null));
-        }
+                : Holder.direct(inlineConfigured(f.getAsJsonObject()));
+        if (target == null) throw new IllegalArgumentException("unknown configured feature " + f);
         JsonArray placement = json.has("placement") ? json.getAsJsonArray("placement") : new JsonArray();
-        return new PlacedFeature(target, new LazyList<>("PlacedFeature#placement(inline)", () -> NmsWorldgenJson.placement(placement)));
+        PlacedFeature p = new PlacedFeature(target, new LazyList<>("PlacedFeature#placement(inline)", () -> NmsWorldgenJson.placement(placement)));
+        INLINE_JSON.put(p, json.toString());
+        return p;
     }
+
+    /** 바로 적은(이름 없는) 설정된 지형지물 — 종류와(옮기는 종류면) 처음 읽을 때 만드는 설정. JSON 글을 기억한다. */
+    private static ConfiguredFeature<?, ?> inlineConfigured(JsonObject json) {
+        String type = json.has("type") ? json.get("type").getAsString() : "minecraft:unknown";
+        ConfiguredFeature<?, ?> c = serverConfigured(type, "ConfiguredFeature(inline " + type + ")#config", () -> configOf(json));
+        INLINE_JSON.put(c, json.toString());
+        return c;
+    }
+
+    /**
+     * 서버 데이터의 설정된 지형지물 하나. 설정을 옮기는 종류({@link NmsWorldgenJson#CONFIG_TYPES})는 처음 읽을 때 만들고, 나머지는 설정 없이
+     * 종류만 둔다 — 그 종류의 설정은 바닐라에서 하위 지형지물을 내놓지 않으므로 getFeatures 는 자기 하나다.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static ConfiguredFeature<?, ?> serverConfigured(String type, String what, java.util.function.Supplier<JsonObject> config) {
+        Feature feature = Feature.byType(type);
+        boolean leaf = !NmsWorldgenJson.SELECTOR_TYPES.contains(type);
+        if (!NmsWorldgenJson.CONFIG_TYPES.contains(type)) return ConfiguredFeature.furnaceServer(feature, null, leaf);
+        java.util.function.Supplier<net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration> lazy = () -> {
+            try {
+                return NmsWorldgenJson.featureConfig(type, config.get(), NmsWorldgen::placedHolder, NmsWorldgen::placedSet);
+            } catch (UnsupportedNmsCall e) {
+                throw e;
+            } catch (RuntimeException | LinkageError e) {
+                throw unavailable(what, e);
+            }
+        };
+        return ConfiguredFeature.furnaceServer(feature, (java.util.function.Supplier) lazy, leaf);
+    }
+
+    private static JsonObject configOf(JsonObject configured) {
+        return configured.has("config") ? configured.getAsJsonObject("config") : new JsonObject();
+    }
+
+    /** 하위 배치된 지형지물 하나(바닐라 PlacedFeature.CODEC: 이름 → 레지스트리 손잡이, 바로 적은 것 → 직접 손잡이). */
+    private static Holder<PlacedFeature> placedHolder(JsonElement e) {
+        if (e.isJsonPrimitive()) {
+            String id = e.getAsString();
+            return placedFeatures().getHolder(ResourceLocation.parse(id)).map(h -> (Holder<PlacedFeature>) h)
+                    .orElseThrow(() -> new IllegalArgumentException("unknown placed feature " + id));
+        }
+        return Holder.direct(inlinePlaced(e.getAsJsonObject()));
+    }
+
+    /** 하위 배치된 지형지물 묶음(바닐라 PlacedFeature.LIST_CODEC: 태그 "#…", 목록, 하나). */
+    private static HolderSet<PlacedFeature> placedSet(JsonElement e) {
+        if (e.isJsonPrimitive() && e.getAsString().startsWith("#")) {
+            return placedFeatures().getOrCreateTag(net.minecraft.tags.TagKey.create(Registries.PLACED_FEATURE, ResourceLocation.parse(e.getAsString().substring(1))));
+        }
+        java.util.List<Holder<PlacedFeature>> holders = new java.util.ArrayList<>();
+        for (JsonElement x : e.isJsonArray() ? e.getAsJsonArray() : single(e)) holders.add(placedHolder(x));
+        return HolderSet.direct(holders);
+    }
+
+    /** 바로 적은 배치된·설정된 지형지물 객체 → 그 JSON 글(같은 객체만 — 값이 같은 다른 객체는 모른다). 약한 열쇠라 객체가 버려지면 같이 사라진다. */
+    private static final java.util.Map<Object, String> INLINE_JSON = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** 서버 데이터에서 바로 적힌 지형지물이면 그 JSON 글(서버 {@code FeatureInternals#placeNow} 가 받는 꼴), 아니면 null. */
+    public static String inlineJson(Object feature) { return feature == null ? null : INLINE_JSON.get(feature); }
 
     private static JsonArray single(JsonElement e) {
         JsonArray a = new JsonArray();
