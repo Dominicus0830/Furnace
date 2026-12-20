@@ -16,6 +16,8 @@ class net.minecraft.world.entity.projectile.Projectile  owner=org.domi.furnace.c
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
 class net.minecraft.world.entity.projectile.AbstractHurtingProjectile  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   accelerationPower:D => server read=owner write
+  isIncendiary:Z => server read=owner write
+  bukkitYield:F => server read=owner write
 class net.minecraft.world.entity.monster.SpellcasterIllager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   spellCastingTickCount:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 열거형 — 서버 상수 이름으로 오감, 12-06)
@@ -66,6 +68,7 @@ class net.minecraft.world.entity.animal.frog.Tadpole  owner=org.domi.furnace.com
   age:I => server read=owner write
 class net.minecraft.world.entity.animal.allay.Allay  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   duplicationCooldown:J => server read=owner write
+  forceDancing:Z => server read=owner write
 class net.minecraft.world.entity.animal.Bee  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   setRolling(Z)V -> @hand write
   hivePos => org.domi.furnace.compat.nms.NmsEntityFields.hivePos read=owner write
@@ -157,6 +160,7 @@ class net.minecraft.world.entity.ExperienceOrb  owner=org.domi.furnace.compat.nm
   age:I => server read=owner write
   count:I => server read=owner write
   health:I => server read=owner write
+  value:I => server read=owner write
 class net.minecraft.world.entity.projectile.EyeOfEnder  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   tz:D => server read=owner write
   tx:D => server read=owner write
@@ -254,6 +258,8 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
   inWall:Z => server read=owner write
   oFlapTime:F => server read=owner write
   posPointer:I => server read=owner write
+  yRotA:F => server read=owner write
+  sittingDamageReceived:F => server read=owner write
 # 드래곤 단계 표(EnderDragonPhase 손 몸통)가 단계 클래스를 이름으로 든다 — 단계 객체의 몸통은 전체 껍데기에서
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance
   getPhase
@@ -312,6 +318,7 @@ class net.minecraft.world.entity.item.FallingBlockEntity  owner=org.domi.furnace
   fallDamageMax:I => server read=owner write
   fallDamagePerDistance:F => server read=owner write
   hurtEntities:Z => server read=owner write
+  forceTickAfterTeleportToDuplicate:Z => server read=owner write
 class net.minecraft.world.entity.monster.EnderMan  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   lastStareSound:I => server=Enderman read=owner write
@@ -392,6 +399,7 @@ class net.minecraft.world.entity.vehicle.AbstractMinecart  owner=org.domi.furnac
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   flipped:Z => server read=owner write
   onRails:Z => server read=owner write
+  maxSpeed:D => server read=owner write
 class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ID_COMMAND_NAME = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.vehicle.MinecartCommandBlock.class, "DATA_ID_COMMAND_NAME")
@@ -508,3 +516,7 @@ ref net.minecraft.util.random.SimpleWeightedRandomList
 ref net.minecraft.util.random.SimpleWeightedRandomList$Builder
   add(Ljava/lang/Object;I)Lnet/minecraft/util/random/SimpleWeightedRandomList$Builder;
   build
+class net.minecraft.world.entity.animal.Parrot  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  partyParrot:Z => server read=owner write
+class net.minecraft.world.entity.monster.Witch  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  usingTime:I => server read=owner write
