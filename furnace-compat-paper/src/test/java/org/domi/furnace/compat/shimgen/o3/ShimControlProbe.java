@@ -828,7 +828,16 @@ public final class ShimControlProbe {
                     FieldRedirects.set$LivingEntity$shieldBlockingDelay(pl, 7);
                     check(out, "player shieldBlockingDelay", 7, FieldRedirects.get$LivingEntity$shieldBlockingDelay(pl));
                     FieldRedirects.set$LivingEntity$shieldBlockingDelay(pl, 5);
+                    check(out, "player maxAirTicks default", 300, FieldRedirects.get$Entity$maxAirTicks(pl));
+                    FieldRedirects.set$Entity$maxAirTicks(pl, 400);
+                    check(out, "player maxAirTicks set", 400, FieldRedirects.get$Entity$maxAirTicks(pl));
+                    FieldRedirects.set$Entity$maxAirTicks(pl, 300);
                 }
+                // 최대 공기 maxAirTicks(필드 리다이렉트): 안 바꿨으면 종류 기본값, 쓰면 서버 값이 바뀐다
+                check(out, "maxAirTicks default", 300, FieldRedirects.get$Entity$maxAirTicks(catMob));
+                FieldRedirects.set$Entity$maxAirTicks(catMob, 450);
+                check(out, "maxAirTicks read back", 450, FieldRedirects.get$Entity$maxAirTicks(catMob));
+                check(out, "server maxAirTicks", 450, serverMob(catMob).maxAirSupplyNow());
                 // 스포너 블록 엔티티의 getSpawner(4단계): 월드 밖은 자기 내용, 월드에 놓이면 서버 스포너
                 {
                     var bpos = new net.minecraft.core.BlockPos(at.x(), at.y() + 2, at.z());

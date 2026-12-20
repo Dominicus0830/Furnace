@@ -1171,6 +1171,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), e.level().gameTime());   // 월드 안: 그 월드의 지금 시간
             case EntityEdit.SitPose sp -> sitPose(e, sp);
             case EntityEdit.MobCall mc -> mobCall(e, mc);
+            case EntityEdit.OwnerCall oc -> ownerCall(e, oc);
             case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> {
                 return setData(e, e.type().name(), d);   // 바뀌었는가(같은 값이면 바닐라처럼 아무것도 안 하고 거짓)
@@ -1898,6 +1899,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case HURT_MARKED -> e.hurtMarked;
             case DELTA_MOVEMENT -> new double[] {e.vx(), e.vy(), e.vz()};
             case SUPPORTING_BLOCK -> supportingBlock(e);
+            case MAX_AIR -> e.maxAirSupplyNow();
             case FLUID_HEIGHT -> new double[] {e.fluidHeight(true), e.fluidHeight(false)};
             case FLUID_ON_EYES -> new boolean[] {e.isEyeInWater(), e.isEyeInLava()};
             case EXPERIENCE_LEVEL, EXPERIENCE_TOTAL, EXPERIENCE_PROGRESS -> throw new IllegalArgumentException("only a player has experience: " + e);
@@ -1941,6 +1943,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 double[] v = (double[]) f.value();
                 e.setDeltaMovement(v[0], v[1], v[2]);
             }
+            case MAX_AIR -> e.maxAirTicks = (Integer) f.value();
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
@@ -2248,6 +2251,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
     }
 
+    /** 발사체 주인(EntityEdit.OwnerCall): 레벨에서 UUID 로 찾아 바닐라 setOwner 를 부른다. 못 찾으면 UUID 만 적고 다음 틱에 서버가 다시 찾는다. */
+    private static void ownerCall(org.domi.furnace.server.entity.Entity e, EntityEdit.OwnerCall oc) {
+        if (!(e instanceof org.domi.furnace.server.entity.Projectile p)) throw new IllegalArgumentException("owner on a non-projectile: " + e.type().name());
+        var arrow = oc.arrow() ? e instanceof org.domi.furnace.server.entity.AbstractArrow aa ? aa : null : null;
+        if (oc.arrow() && arrow == null) throw new IllegalArgumentException("arrow owner on a non-arrow: " + e.type().name());
+        if (p.level().getTargetableByUuid(oc.owner()) instanceof org.domi.furnace.server.entity.Targetable t) {
+            if (arrow != null) arrow.setOwner(t, oc.resetPickup()); else p.setOwner(t);
+        } else {
+            p.setOwnerUuid(oc.owner());
+        }
+    }
+
     /** 낙타 자세 조작(EntityEdit.CamelPose). */
     private static void camelPose(org.domi.furnace.server.entity.Entity e, int action, long gameTime) {
         if (!(e instanceof org.domi.furnace.server.entity.Camel camel)) throw new IllegalArgumentException("camel pose on an entity that is not a camel: " + e.type().name());
@@ -2291,6 +2306,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), c.gameTime());   // 재생: 부른 때 월드의 시간(샌드박스 시간은 0)
             case EntityEdit.SitPose sp -> sitPose(e, sp);
             case EntityEdit.MobCall mc -> mobCall(e, mc);
+            case EntityEdit.OwnerCall oc -> ownerCall(e, oc);
             case EntityEdit.OnSpawner sp -> spawnerOp(e, sp);
             case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> setData(e, id, d);
@@ -2886,6 +2902,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case HURT_DURATION -> v.hurtDuration();
             case HURT_MARKED -> sp.isHurtMarked();
             case DELTA_MOVEMENT -> sp.motion().velocity();   // 서버 물리 그림자의 공개 사본(어느 스레드에서든)
+            case MAX_AIR -> sp.vitals().maxAir();
             case SUPPORTING_BLOCK -> {
                 var pos = sp.motion().supportingBlockPos();
                 yield pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()};
@@ -2925,6 +2942,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 double[] d = (double[]) value;
                 sp.setDeltaMovement(d[0], d[1], d[2]);
             }
+            case MAX_AIR -> sp.vitals().setMaxAir((Integer) value);
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
@@ -3620,6 +3638,87 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var d = org.domi.furnace.server.map.MapStore.get(mapId);
         var out = new java.util.LinkedHashMap<String, MapCursorInfo>();
         if (d != null) for (var e : d.decorations().entrySet()) out.put(e.getKey(), cursorInfo(e.getValue()));
+        return out;
+    }
+
+    @Override
+    public Object mapEdit(int mapId, MapEdit edit) {
+        var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        if (d == null) return null;
+        switch (edit) {
+            case MapEdit.PutRaw e -> {
+                var old = d.putDecorationRaw(e.key(), decoration(e.decoration()));
+                return old == null ? null : cursorInfo(old);
+            }
+            case MapEdit.RemoveRaw e -> {
+                var old = d.removeDecorationRaw(e.key());
+                return old == null ? null : cursorInfo(old);
+            }
+            case MapEdit.ClearRaw e -> d.clearDecorationsRaw();
+            case MapEdit.Add e -> d.addDecoration(org.domi.furnace.server.map.MapDecorationType.byName(e.type()), e.dayTime(), e.key(), e.x(), e.z(),
+                    e.rotation(), e.name());
+            case MapEdit.Remove e -> d.removeDecoration(e.key());
+            case MapEdit.DecorationsDirty e -> d.setDecorationsDirty();
+            case MapEdit.ToggleBanner e -> {
+                // 바닐라 toggleBanner: MapBanner.fromWorld(level, pos)(깃발 블록 엔티티가 없으면 null) + 레벨 시각
+                var col = column(e.world(), e.x() >> 4, e.z() >> 4, "MapItemSavedData#toggleBanner");
+                var banner = col == null ? null : mapBannerAt(col, e.x(), e.y(), e.z());
+                return d.toggleBanner(e.x(), e.z(), banner, handle(e.world()).handle().dayTime());
+            }
+            case MapEdit.CheckBanners e -> {
+                // 바닐라 checkBanners: 그 열의 깃발마다 MapBanner.fromWorld(level, pos) 와 같지 않으면 지운다(청크가 없으면 fromWorld 도 null)
+                var w = e.world();
+                d.checkBanners((pos, banner) -> {
+                    var col = column(w, pos[0] >> 4, pos[2] >> 4, "MapItemSavedData#checkBanners");
+                    return col != null && banner.equals(mapBannerAt(col, pos[0], pos[1], pos[2]));
+                }, e.x(), e.z());
+            }
+            case MapEdit.RemovedFromFrame e -> d.removedFromFrame(e.x(), e.y(), e.z(), e.entityId());
+            case MapEdit.TickCarriedBy e -> {
+                var p = serverPlayer(e.player(), "MapItemSavedData#tickCarriedBy");
+                var stack = ApiConvert.item(e.stack());
+                int[] f = e.frame();
+                var frame = f == null ? null : new org.domi.furnace.server.map.MapData.Frame(f[0], f[1], f[2], f[3], f[4]);
+                var world = host.core().world(p.dimension());
+                Long dayTime = world == null ? null : world.dayTime();   // 바닐라 addDecoration(…, player.level(), …) 의 레벨 시각
+                d.tickCarriedBy(p, stack, mapId, frame, dayTime, org.domi.furnace.server.map.MapItems.markers(stack));
+            }
+            case MapEdit.Adopt e -> {
+                var decos = new java.util.LinkedHashMap<String, org.domi.furnace.server.map.MapData.Decoration>();
+                for (var en : e.decorations().entrySet()) decos.put(en.getKey(), decoration(en.getValue()));
+                var banners = new java.util.ArrayList<org.domi.furnace.server.map.MapData.Banner>();
+                for (var b : e.banners()) {
+                    banners.add(new org.domi.furnace.server.map.MapData.Banner(b.x(), b.y(), b.z(), b.color(),
+                            b.name() == null ? null : org.domi.furnace.server.item.FlatText.stable(b.name())));
+                }
+                d.adoptMarkers(decos, banners, e.trackedCount());
+            }
+        }
+        return null;
+    }
+
+    /** 바닐라 MapBanner.fromWorld: 그 칸에 깃발 블록 엔티티가 있으면 그 색·이름의 깃발(없으면 null). */
+    private static org.domi.furnace.server.map.MapData.Banner mapBannerAt(ChunkColumn col, int x, int y, int z) {
+        if (y < col.minY() || y > col.maxY()) return null;
+        return col.blockEntityAt(x, y, z) instanceof org.domi.furnace.server.block.entity.BannerBlockEntity be
+                ? new org.domi.furnace.server.map.MapData.Banner(x, y, z, be.baseColor(), be.customName) : null;
+    }
+
+    @Override
+    public int mapTrackedCount(int mapId) {
+        var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        return d == null ? 0 : d.trackedDecorationCount();
+    }
+
+    @Override
+    public List<MapBannerInfo> mapBanners(int mapId) {
+        var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        var out = new java.util.ArrayList<MapBannerInfo>();
+        if (d != null) {
+            for (var b : d.banners()) {
+                out.add(new MapBannerInfo(b.x(), b.y(), b.z(), b.color(), b.nameJson() == null ? null : org.domi.furnace.server.item.FlatText.parse(b.nameJson())));
+            }
+        }
         return out;
     }
 
@@ -4781,5 +4880,101 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 public LootEntity directEntity() { return direct; }
             };
         }
+    }
+
+    // ---- 폭발 결과 다리(NMS Level#explode — 2026-12-20) ----
+
+    @Override
+    public String explosionBlockInteraction(org.domi.furnace.api.world.World world, String interaction) {
+        handle(world);   // Furnace 월드인지 확인(게임 규칙은 서버 전체 값)
+        var rules = host.core().gameRules();
+        return org.domi.furnace.server.block.ChunkLevel.destroyType(interaction, rules::getBoolean).name();
+    }
+
+    @Override
+    public ExplosionResult explodeNow(org.domi.furnace.api.world.World world, ExplosionRequest q) {
+        int bx = (int) Math.floor(q.x()), bz = (int) Math.floor(q.z());
+        RegionLevel lv = ownedLevel(world, bx, bz, "Level#explode");
+        if (lv == null) throw new IllegalStateException("Level#explode: the chunk at " + bx + ", " + bz + " is not loaded");
+        org.domi.furnace.server.entity.Entity srcEntity = null;
+        Player srcPlayer = null;
+        if (q.source() != null) {
+            Object internal = host.internals().entityNow(q.source(), Object.class);
+            if (internal instanceof Player p) srcPlayer = p;
+            else srcEntity = (org.domi.furnace.server.entity.Entity) internal;
+        }
+        var e = new org.domi.furnace.server.block.Explosion(lv, srcEntity, q.x(), q.y(), q.z(), q.radius(), q.fire(),
+                org.domi.furnace.server.block.Explosion.BlockInteraction.valueOf(q.blockInteraction()))
+                .excludeSourceFromDamage(q.excludeSourceFromDamage());
+        if (srcPlayer != null) e.withSourcePlayer(srcPlayer);
+        if (q.causingSet()) {
+            org.domi.furnace.server.entity.Targetable causing = null;
+            if (q.causing() != null && host.internals().entityNow(q.causing(), Object.class) instanceof org.domi.furnace.server.entity.Targetable t) causing = t;
+            e.withCausingExact(causing);
+        }
+        switch (q.damageType()) {
+            case "minecraft:explosion", "minecraft:player_explosion" -> { }
+            case "minecraft:bad_respawn_point" -> e.badRespawnPoint(null, 0.0F);
+            default -> throw new IllegalArgumentException("Level#explode: explosion damage type " + q.damageType());
+        }
+        var calc = q.calculator() == null ? null : explosionCalculator(q.calculator());
+        if (q.sendPackets()) {
+            Integer small = org.domi.furnace.server.item.ItemContext.id("minecraft:particle_type", q.smallParticle());
+            Integer large = org.domi.furnace.server.item.ItemContext.id("minecraft:particle_type", q.largeParticle());
+            if (small == null || large == null) throw new IllegalArgumentException("Level#explode: unknown particle " + q.smallParticle() + " / " + q.largeParticle());
+            if (org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", q.sound()) == null) {
+                throw new IllegalArgumentException("Level#explode: unregistered sound event " + q.sound());
+            }
+            e.withCalculator(calc, small, large, q.sound());
+        } else {
+            if (calc != null) e.withCalculator(calc, 22, 21, "minecraft:entity.generic.explode");   // 입자·소리는 패킷에만 쓰인다
+            e.levelExplodeOnly();
+        }
+        e.explode();
+        e.finalizeExplosion(false);
+        List<BlockPos> toBlow = new ArrayList<>(e.toBlow().size());
+        for (Pos p : e.toBlow()) toBlow.add(new BlockPos(p.x(), p.y(), p.z()));
+        var hit = new java.util.LinkedHashMap<org.domi.furnace.api.entity.Player, double[]>();
+        e.hitPlayers().forEach((p, v) -> hit.put(host.player(p), v.clone()));
+        return new ExplosionResult(e.wasCanceled(), toBlow, hit);
+    }
+
+    /** 플러그인 계산기 되부르기 → 서버 계산기(바닐라 계산기 몸통을 그대로 — 덮지 않은 것은 바닐라 기본). */
+    private org.domi.furnace.server.block.Explosion.Calculator explosionCalculator(ExplosionCalculator c) {
+        int o = c.overrides();
+        return new org.domi.furnace.server.block.Explosion.Calculator() {
+            @Override public boolean full() { return true; }
+
+            @Override
+            public float resistanceAt(Pos pos, int state, int fluid) {
+                if ((o & ExplosionCalculator.RESISTANCE) == 0) return org.domi.furnace.server.block.Explosion.baseResistance(state, fluid);
+                Float r = c.blockResistance(pos.x(), pos.y(), pos.z());
+                return r == null ? Float.NaN : r;
+            }
+
+            @Override
+            public boolean shouldBlockExplode(Pos pos, int state, float power) {
+                return (o & ExplosionCalculator.BLOCK_EXPLODE) == 0 || c.shouldBlockExplode(pos.x(), pos.y(), pos.z(), power);
+            }
+
+            @Override
+            public boolean shouldDamageTarget(Object target) {
+                return (o & ExplosionCalculator.DAMAGE_ENTITY) == 0 || c.shouldDamageEntity(explosionTarget(target));
+            }
+
+            @Override
+            public float knockbackMultiplier(Object target) {
+                return (o & ExplosionCalculator.KNOCKBACK) == 0 ? 1.0F : c.knockbackMultiplier(explosionTarget(target));
+            }
+
+            @Override
+            public float damageAmount(Object target, int part, float vanilla) {
+                return (o & ExplosionCalculator.DAMAGE_AMOUNT) == 0 ? vanilla : c.entityDamageAmount(explosionTarget(target), part);
+            }
+        };
+    }
+
+    private org.domi.furnace.api.entity.Entity explosionTarget(Object target) {
+        return target instanceof Player p ? host.player(p) : EntityHandle.of(host, (org.domi.furnace.server.entity.Entity) target);
     }
 }

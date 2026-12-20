@@ -137,6 +137,7 @@ class CancelContractTest {
         TABLE.put("ItemDespawnEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemEntityEventsTest#despawnEventCancelResetsAgeAndMergeEventCancelKeepsBothStacks"));
         TABLE.put("ItemMergeEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemEntityEventsTest#despawnEventCancelResetsAgeAndMergeEventCancelKeepsBothStacks"));
         TABLE.put("EntityTransformEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemEntityEventsTest#transformEventCancelKeepsTheOldMobAndReasonFollowsTheCause"));
+        TABLE.put("EntityShootBowEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ShootBowEventTest#shootBowEventCanCancelTheArrowButTheAmmoStaysSpent"));
         TABLE.put("TargetHitEvent", new Entry(Kind.SERVER_DRIVEN, "entity.TargetHitEventTest#eventSeesPowerAndCancelOrChangeIsApplied"));
         TABLE.put("BellRingEvent", new Entry(Kind.SERVER_DRIVEN, "block.BellRingEventTest#cancelledRingMakesNoSoundAndReportsFalse"));
         TABLE.put("BellRevealRaiderEvent", new Entry(Kind.SERVER_DRIVEN, "block.BellRingEventTest#cancelledRingMakesNoSoundAndReportsFalse"));

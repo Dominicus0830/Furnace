@@ -2117,15 +2117,18 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /** ExplosionInteraction → BlockInteraction (게임 규칙 반영). kind: NONE, BLOCK, MOB, TNT, TRIGGER. */
-    public Explosion.BlockInteraction destroyType(String kind) {
+    public Explosion.BlockInteraction destroyType(String kind) { return destroyType(kind, this::gameRule); }
+
+    /** {@link #destroyType(String)} 의 몸통: gameRule 은 참거짓 게임 규칙 읽기(NMS Level#explode 다리가 서버 규칙으로 부른다). */
+    public static Explosion.BlockInteraction destroyType(String kind, java.util.function.Predicate<String> gameRule) {
         return switch (kind) {
             case "NONE" -> Explosion.BlockInteraction.KEEP;
-            case "BLOCK" -> gameRule("blockExplosionDropDecay") ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
-            case "MOB" -> gameRule("mobGriefing")
-                    ? (gameRule("mobExplosionDropDecay") ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY)
+            case "BLOCK" -> gameRule.test("blockExplosionDropDecay") ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
+            case "MOB" -> gameRule.test("mobGriefing")
+                    ? (gameRule.test("mobExplosionDropDecay") ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY)
                     : Explosion.BlockInteraction.KEEP;
             case "STANDARD" -> Explosion.BlockInteraction.DESTROY;
-            case "TNT" -> gameRule("tntExplosionDropDecay") ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
+            case "TNT" -> gameRule.test("tntExplosionDropDecay") ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
             default -> Explosion.BlockInteraction.TRIGGER_BLOCK;
         };
     }

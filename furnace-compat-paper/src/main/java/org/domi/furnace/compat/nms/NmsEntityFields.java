@@ -352,6 +352,11 @@ public final class NmsEntityFields {
         if (value == null || value.equals(inBlockState(self))) return;
         throw new UnsupportedNmsCall("Entity#inBlockState", "the block an entity stands in is worked out by the server and cannot be assigned");
     }
+    /** Paper {@code Entity.maxAirTicks}: 최대 공기(안 바꿨으면 종류 기본값, 서버 값 그대로). */
+    public static int maxAirTicks(net.minecraft.world.entity.Entity self) { return (Integer) self.furnaceField("Entity#maxAirTicks", EntityField.MAX_AIR); }
+
+    /** {@code maxAirTicks} 쓰기(Paper 대입): 서버 엔티티는 그 값으로 바꾼다(NBT Bukkit.MaxAirSupply 로도 저장). 플레이어도 같다(서버 PlayerVitals). */
+    public static void maxAirTicks(net.minecraft.world.entity.Entity self, int value) { self.furnaceSetField("Entity#maxAirTicks", EntityField.MAX_AIR, value); }
 
     /** 바닐라 {@code Entity.mainSupportingBlockPos}: 발이 얹힌 블록 칸(없으면 비어 있음). 서버 이동 계산의 값이다. */
     public static java.util.Optional<net.minecraft.core.BlockPos> mainSupportingBlockPos(net.minecraft.world.entity.Entity self) {

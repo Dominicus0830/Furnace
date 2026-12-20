@@ -188,6 +188,42 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public boolean isCollidable() { return EntityStates.read(furnaceHandle(), LivingEntityState.class, LivingEntityState::isCollidable, true, "LivingEntity#isCollidable"); }
 
+    // ---- 시선 엔티티(Paper CraftLivingEntity.rayTraceEntity — 서버 쪽 판정은 World#targetEntityNow)
+
+    /** Paper: 엔티티를 먼저 찾고, 블록을 무시하지 않으면 블록 맞은 점이 엔티티보다 같거나 가까울 때 null(못 맞춘 블록 광선은 끝점까지의 거리). */
+    private org.domi.furnace.api.world.EntityRayHit rayTraceEntity(int maxDistance, boolean ignoreBlocks) {
+        var world = org.domi.furnace.compat.paper.Compat.world(furnaceHandle().location().world());
+        var hit = ((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle().targetEntityNow(furnaceHandle(), maxDistance);
+        if (hit.isEmpty()) return null;
+        var h = hit.get();
+        if (!ignoreBlocks) {
+            var eye = getEyeLocation();
+            var blocks = rayTraceBlocks(maxDistance, org.bukkit.FluidCollisionMode.NEVER);
+            double blockSq = blocks != null ? eye.toVector().distanceSquared(blocks.getHitPosition()) : (double) maxDistance * maxDistance;
+            double entitySq = eye.toVector().distanceSquared(new org.bukkit.util.Vector(h.x(), h.y(), h.z()));
+            if (blockSq <= entitySq) return null;
+        }
+        return h;
+    }
+
+    @Override
+    public org.bukkit.entity.Entity getTargetEntity(int maxDistance, boolean ignoreBlocks) {
+        var h = rayTraceEntity(maxDistance, ignoreBlocks);
+        return h == null ? null : org.domi.furnace.compat.paper.Compat.entity(h.entity());
+    }
+
+    @Override
+    public com.destroystokyo.paper.entity.TargetEntityInfo getTargetEntityInfo(int maxDistance, boolean ignoreBlocks) {
+        var h = rayTraceEntity(maxDistance, ignoreBlocks);
+        return h == null ? null : new com.destroystokyo.paper.entity.TargetEntityInfo(org.domi.furnace.compat.paper.Compat.entity(h.entity()), new org.bukkit.util.Vector(h.x(), h.y(), h.z()));
+    }
+
+    @Override
+    public org.bukkit.util.RayTraceResult rayTraceEntities(int maxDistance, boolean ignoreBlocks) {
+        var h = rayTraceEntity(maxDistance, ignoreBlocks);
+        return h == null ? null : new org.bukkit.util.RayTraceResult(new org.bukkit.util.Vector(h.x(), h.y(), h.z()), org.domi.furnace.compat.paper.Compat.entity(h.entity()));
+    }
+
     @Override
     public <T> T getMemory(org.bukkit.entity.memory.MemoryKey<T> memoryKey) { return org.domi.furnace.compat.paper.CompatMemories.get(furnaceHandle(), memoryKey); }
 

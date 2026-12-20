@@ -75,4 +75,32 @@ class EntityApiGapPart2Test {
         var m = org.bukkit.entity.Player.class.getMethod("isChunkSent", org.bukkit.Chunk.class);
         assertTrue(m.isDefault());
     }
+
+    @Test
+    void targetEntityFollowsPaperRayRules() {
+        // 청크 경계(z=0)를 가로지르는 고정 좌표: 시선 주인 z=-3.5, 가까운 것 z=0.5, 먼 것 z=4.5
+        int bx = 15;
+        var at = new BlockPos(bx, origin.y(), 0);
+        server.loadChunk(at.chunkX(), -1);
+        server.loadChunk(at.chunkX(), 0);
+        var viewer = (LivingEntity) server.onRegion(at, () -> world.spawnEntity(new Location(world, bx + 0.5, origin.y(), -3.5, 0f, 0f), EntityType.ZOMBIE));
+        var near = (LivingEntity) server.onRegion(at, () -> world.spawnEntity(new Location(world, bx + 0.5, origin.y(), 0.5), EntityType.ZOMBIE));
+        var far = (LivingEntity) server.onRegion(at, () -> world.spawnEntity(new Location(world, bx + 0.5, origin.y(), 4.5), EntityType.ZOMBIE));
+        server.onRegion(at, () -> {
+            viewer.setAI(false);
+            near.setAI(false);
+            far.setAI(false);
+            var got = viewer.getTargetEntity(20, true);
+            assertEquals(near, got, "viewer=" + viewer.getLocation() + " near=" + near.getLocation() + " far=" + far.getLocation() + " got=" + (got == null ? null : got.getLocation())
+                   );   // 가장 가까운 것
+            assertNull(viewer.getTargetEntity(2, true));               // 사거리 밖
+            var ray = viewer.rayTraceEntities(20, true);
+            assertEquals(near, ray.getHitEntity());
+            assertTrue(ray.getHitPosition().getZ() > -0.5 && ray.getHitPosition().getZ() < 0.5, "맞은 지점 " + ray.getHitPosition());
+            assertEquals(near, viewer.getTargetEntityInfo(20, true).getEntity());
+            assertThrows(IllegalArgumentException.class, () -> viewer.getTargetEntity(0, true));
+            assertThrows(IllegalArgumentException.class, () -> viewer.getTargetEntity(121, true));
+            return null;
+        });
+    }
 }

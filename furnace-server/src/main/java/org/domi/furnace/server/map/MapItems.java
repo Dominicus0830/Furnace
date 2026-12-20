@@ -70,7 +70,7 @@ public final class MapItems {
     }
 
     /** 스택의 map_decorations → 표식 목록(없으면 빈 맵). */
-    static Map<String, MapData.Marker> markers(ItemStack stack) {
+    public static Map<String, MapData.Marker> markers(ItemStack stack) {
         if (!(ItemTools.component(stack, DECORATIONS) instanceof Map<?, ?> m) || m.isEmpty()) return Map.of();
         Map<String, MapData.Marker> out = new LinkedHashMap<>();
         for (var e : m.entrySet()) {

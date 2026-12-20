@@ -313,6 +313,9 @@ public final class RangedWeapons {
      * shoot: 퍼짐 각을 개수로 나눠 가운데·왼쪽·오른쪽 순으로(0, −d, +d, …) 발사체를 만들고 쏜 뒤 월드에 넣고, 발마다 무기 내구도
      * (폭죽 3, 화살 1). 무기가 부서지면 멈춘다.
      */
+    /** shoot 이 EntityShootBowEvent 취소로 멈췄다(발사체는 버려지고 탄약은 소비된 채 — 돌려놓지 않는다). */
+    static final int SHOT_CANCELLED = -1;
+
     static int shoot(ChunkLevel level, BlockActor actor, Player p, int hand, ItemStack weapon, List<ItemStack> list, float speed,
             float inaccuracy, boolean crit) {
         int launched = 0;
@@ -329,6 +332,8 @@ public final class RangedWeapons {
             Projectile proj = createProjectile(level, p, weapon, ammo, crit, crossbow);
             if (crossbow) crossbowShootProjectile(level, p, proj, i, speed, inaccuracy, angle);
             else proj.shootFromRotation(p.pitch(), p.yaw() + angle, 0.0F, speed, inaccuracy, p.knownMovement(), p.onGround());
+            // Paper ProjectileWeaponItem.shoot: 발사체를 쏜 뒤 EntityShootBowEvent(활만 — 쇠뇌는 따로), 취소면 발사체를 버리고 끝낸다(탄약은 이미 소비된 채)
+            if (!crossbow && !level.gameEvents().entityShootBow(p, weapon, ammo, proj, hand, speed)) return SHOT_CANCELLED;
             if (!level.addFreshEntity(proj)) continue;   // 플러그인이 발사를 취소: 이 발은 내구도도 쓰지 않는다
             launched++;
             BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), crossbow && isFirework(ammo) ? 3 : 1);

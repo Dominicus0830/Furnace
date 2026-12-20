@@ -16,7 +16,6 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 피해 출처 만들기(Paper 1.21.1 DamageSources 와 같은 메서드·형식). 엔티티가 없는 출처는 만들 때 한 번 만들어 두고 같은 객체를 돌려준다(바닐라와 같다 —
  * 그래서 {@code sweep()} 처럼 자기를 고치는 Paper 메서드를 그 객체에 부르면 공유 객체가 바뀐다. Paper 도 그렇다).
- * {@code explosion(Explosion)} 은 호환 계층 Explosion 에 폭발 원인 읽기가 아직 없어 손 구현하지 않았다(껍데기가 던진다).
  */
 public class DamageSources {
 
@@ -174,6 +173,11 @@ public class DamageSources {
 
     public DamageSource explosion(Entity source, Entity attacker) {
         return source(attacker != null && source != null ? DamageTypes.PLAYER_EXPLOSION : DamageTypes.EXPLOSION, source, attacker);
+    }
+
+    /** 바닐라: 폭발의 직접 원인(폭발 엔티티)과 간접 원인(TNT 주인·생물·투사체의 생물 주인)으로 만든 폭발 피해. */
+    public DamageSource explosion(net.minecraft.world.level.Explosion explosion) {
+        return explosion(explosion.getDirectSourceEntity(), explosion.getIndirectSourceEntity());
     }
 
     public DamageSource sonicBoom(Entity attacker) { return source(DamageTypes.SONIC_BOOM, attacker); }
