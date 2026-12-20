@@ -152,8 +152,8 @@ class ServerPlayer {
 
     /**
      * Paper {@code setCamera(entity)}: 관전 시점을 그 엔티티로(null·자기 자신이면 자기 시점). Start/StopSpectatingEntityEvent(취소하면 그대로)·대상 자리로 보정
-     * 텔레포트(SPECTATE)·카메라 패킷은 서버 {@code Region.setCamera} 가 Paper 순서로 한다. 서버가 이 플레이어를 가진 region 스레드에서 처리하므로 끝은 한 틱
-     * 뒤일 수 있다(호출 직후 {@code camera} 필드가 아직 옛 값일 수 있음). 월드 밖 플레이어는 관전할 수 없어 아무것도 하지 않는다.
+     * 텔레포트(SPECTATE)·카메라 패킷은 서버 {@code Region.setCamera} 가 Paper 순서로 한다. 이 플레이어를 가진 region 스레드에서 부르면 Paper 처럼 그 자리에서 바로
+     * 반영된다. 다른 스레드에서 부르면 서버가 그 region 에 넘겨 처리한다(끝은 그 뒤). 월드 밖 플레이어는 관전할 수 없어 아무것도 하지 않는다.
      */
     public void setCamera(net.minecraft.world.entity.Entity entity) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#setCamera");

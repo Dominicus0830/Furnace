@@ -96,12 +96,12 @@ public final class PlayerFieldsProbe {
                     () -> pigAt.getWorld().spawnEntity(pigAt, org.bukkit.entity.EntityType.PIG));
             server.tick(2);
             var pigHandle = ((org.bukkit.craftbukkit.entity.CraftEntity) pig).getHandle();
-            sp.setCamera(pigHandle);
-            server.tick(3);
-            check(out, "camera set", pigHandle, FieldRedirects.get$ServerPlayer$camera(sp));
-            sp.setCamera(null);
-            server.tick(3);
-            check(out, "camera reset", sp, FieldRedirects.get$ServerPlayer$camera(sp));
+            var playerAt = new org.domi.furnace.api.world.BlockPos(bukkitPlayer.getLocation().getBlockX(), bukkitPlayer.getLocation().getBlockY(), bukkitPlayer.getLocation().getBlockZ());
+            // 플레이어를 가진 region 스레드에서 부르면 Paper 처럼 바로 반영된다(호출 직후 camera 필드가 새 값)
+            var immediate = server.onRegion(playerAt, () -> { sp.setCamera(pigHandle); return FieldRedirects.get$ServerPlayer$camera(sp); });
+            check(out, "camera set (immediate)", pigHandle, immediate);
+            var back = server.onRegion(playerAt, () -> { sp.setCamera(null); return FieldRedirects.get$ServerPlayer$camera(sp); });
+            check(out, "camera reset (immediate)", sp, back);
             // PlayerList.setUsingWhiteList(2026-12-20): 서버 허용 목록 켜짐을 바꾼다(필드 보기가 그 값을 비춘다)
             var plist = ms.getPlayerList();
             plist.setUsingWhiteList(true);
