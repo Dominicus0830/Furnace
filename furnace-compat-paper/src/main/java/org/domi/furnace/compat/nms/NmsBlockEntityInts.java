@@ -33,6 +33,11 @@ public final class NmsBlockEntityInts {
 
     public static void hopperCooldown(BlockEntity be, int v) { set(be, "HopperBlockEntity#cooldownTime", "TransferCooldown", v); }
 
+    // 벌집 최대 벌 수(Paper 추가 칸 — 서버 Bukkit API 설정 메서드도 쓰므로 짝 증명이 안 된다). 떨어진 것은 Bukkit.MaxEntities, 없으면 서버 load 처럼 3
+    public static int beehiveMaxBees(BlockEntity be) { return get(be, "BeehiveBlockEntity#maxBees", "Bukkit.MaxEntities", 3); }
+
+    public static void beehiveMaxBees(BlockEntity be, int v) { set(be, "BeehiveBlockEntity#maxBees", "Bukkit.MaxEntities", v); }
+
     public static int bookshelfSlot(BlockEntity be) { return get(be, "ChiseledBookShelfBlockEntity#lastInteractedSlot", "last_interacted_slot", 0); }
 
     public static void bookshelfSlot(BlockEntity be, int v) { set(be, "ChiseledBookShelfBlockEntity#lastInteractedSlot", "last_interacted_slot", v); }

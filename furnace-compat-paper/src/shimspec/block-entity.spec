@@ -19,7 +19,7 @@ class net.minecraft.world.level.block.entity.BedBlockEntity
 class net.minecraft.world.level.block.entity.BeehiveBlockEntity
   # 담긴 벌·꽃 위치(12-20): 서버 벌 목록의 살아 있는 보기(원소는 서버 벌에 묶인 BeeData), 꽃 위치는 서버 값
   stored:Ljava/util/List; => org.domi.furnace.compat.nms.NmsBeehive.stored port write
-  maxBees:I => server port write   # Paper 추가 칸(Bukkit.MaxEntities) — 서버 벌집의 같은 이름 필드
+  maxBees:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.beehiveMaxBees port write   # Paper 추가 칸(Bukkit.MaxEntities) — 서버 벌집의 같은 이름 필드(서버 설정 메서드도 써서 짝 증명 대신 손 대상)
   savedFlowerPos:Lnet/minecraft/core/BlockPos; => org.domi.furnace.compat.nms.NmsBeehive.savedFlowerPos port write
 # 담긴 벌 하나(Paper BeeData — 나가기 칸 exitTickCounter 는 Paper 추가): 서버 BeeData 에 묶인 할당 보기(NmsBeehive)
 ref net.minecraft.world.level.block.entity.BeehiveBlockEntity$BeeData
