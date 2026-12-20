@@ -63,6 +63,33 @@ class Player {
 
     private volatile net.minecraft.world.inventory.PlayerEnderChestContainer furnaceEnderChest;
 
+    /** 바닐라 {@code drop(stack, includeThrower)} = {@code drop(stack, false, includeThrower)}. */
+    public net.minecraft.world.entity.item.ItemEntity drop(net.minecraft.world.item.ItemStack stack, boolean includeThrower) { return drop(stack, false, includeThrower); }
+
+    /** Paper {@code drop(stack, dropAround, includeThrower)} = 플러그인 이벤트를 부르는 {@code drop(…, true)}. */
+    public net.minecraft.world.entity.item.ItemEntity drop(net.minecraft.world.item.ItemStack stack, boolean dropAround, boolean includeThrower) { return drop(stack, dropAround, includeThrower, true); }
+
+    /**
+     * 바닐라·Paper {@code drop(stack, dropAround, includeThrower, callEvent)}: 눈 높이에서 던져 월드에 넣은 아이템 엔티티(빈 스택·플러그인이 PlayerDropItemEvent 를
+     * 취소하면 null — 서버가 든 칸으로 되돌린다). 서버의 {@code Region#playerDrop} 을 그대로 쓴다(난수 순서·통계·줍기 지연 40 포함). 그 자리의 주인 region 에서 돈다.
+     * 월드에 없는 플레이어는 던질 월드가 없어 UnsupportedNmsCall.
+     */
+    public net.minecraft.world.entity.item.ItemEntity drop(net.minecraft.world.item.ItemStack stack, boolean dropAround, boolean includeThrower, boolean callEvent) {
+        if (!(getBukkitEntity() instanceof org.bukkit.craftbukkit.entity.CraftPlayer cp) || !cp.isOnline()) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Player#drop", "a player that is not in a world has nowhere to throw the item");
+        }
+        if (stack.isEmpty()) return null;
+        var self = cp.furnaceHandle();
+        var world = ((org.bukkit.craftbukkit.CraftWorld) cp.getWorld()).furnaceHandle();
+        var value = stack.furnaceValue();
+        var loc = cp.getLocation();
+        var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
+        var h = org.domi.furnace.compat.nms.NmsOwner.call(world, loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), "Player#drop",
+                () -> b.dropItemNow(world, self, value, dropAround, includeThrower, callEvent));
+        if (h == null) return null;
+        return (net.minecraft.world.entity.item.ItemEntity) ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(h)).getHandle();
+    }
+
     /** 바닐라 getEnderChestInventory: 접속한 플레이어는 서버 엔더 상자에 묶인 칸, 월드에 없는 플레이어는 제 27칸. 플레이어마다 같은 객체. */
     public net.minecraft.world.inventory.PlayerEnderChestContainer getEnderChestInventory() {
         var c = furnaceEnderChest;
