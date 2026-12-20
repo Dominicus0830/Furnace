@@ -9,7 +9,8 @@ import org.domi.furnace.server.block.entity.BlockEntity;
 
 /**
  * 필드 리다이렉트의 {@code server} 대상(블록 엔티티): 호환 명세가 고른 바닐라 블록 엔티티 원시형 인스턴스 필드를 서버 블록 엔티티의 같은 이름 필드로 읽고 쓴다.
- * 손 대상(구조 블록 등, 2026-12-19)은 원시형 밖의 값도 읽는다: 문자열, 정수 배열(사본으로 오간다), 서버 {@code ResourceId}(문자열로, 비었으면 null), 열거형(상수 이름 문자열로).
+ * 손 대상(구조 블록 등, 2026-12-19)은 원시형 밖의 값도 읽는다: 문자열, 정수 배열(사본으로 오간다), 서버 {@code ResourceId}(문자열로, 비었으면 null), 열거형(상수 이름 문자열로),
+ * 표지판 면 {@code SignText}(저장 꼴 API NBT 로 — 바닐라 SignText 코덱과 같은 키, 2026-12-20).
  * key {@code "바닐라단순클래스이름#필드"} — 서버 클래스 이름은 바닐라와 다를 수 있어(화로 셋 → FurnaceBlockEntity) 실제 객체의 클래스에서 위로 같은 이름 필드를 찾는다.
  * 원시형과 불변 UUID 만 잇는다. 쓰기는 바닐라 필드 대입처럼 값만 바꾼다(부수 효과 없음). 스레드 규칙은 부르는 쪽(호환 ChunkAccess — 그 칸의 주인 스레드)이 지킨다.
  */
@@ -19,7 +20,9 @@ public final class NamedBlockEntityFields {
 
     private static boolean plain(Class<?> t) { return t.isPrimitive() || t == java.util.UUID.class || t == String.class || t == int[].class; }
 
-    private static boolean converted(Class<?> t) { return t == org.domi.furnace.server.data.ResourceId.class || t.isEnum(); }
+    private static boolean converted(Class<?> t) {
+        return t == org.domi.furnace.server.data.ResourceId.class || t.isEnum() || t == org.domi.furnace.server.block.entity.SignText.class;
+    }
 
     /** (서버 클래스, 필드 이름) → 자리. 없는 필드는 {@link #NONE}. */
     private static final ClassValue<ConcurrentHashMap<String, Slot>> SLOTS = new ClassValue<>() {
@@ -38,6 +41,7 @@ public final class NamedBlockEntityFields {
         if (v instanceof int[] a) return a.clone();
         if (v instanceof Enum<?> e) return e.name();
         if (v != null && s.type == org.domi.furnace.server.data.ResourceId.class) return v.toString();
+        if (v instanceof org.domi.furnace.server.block.entity.SignText t) return ApiNbt.toApi(t.save());
         return v;
     }
 
@@ -56,6 +60,13 @@ public final class NamedBlockEntityFields {
             Object id = value == null ? null : org.domi.furnace.server.data.ResourceId.tryParse((String) value);
             if (value != null && id == null) throw new IllegalArgumentException(key + " is not a resource name: " + value);
             s.handle.set(be, id);
+            return;
+        }
+        if (s.type == org.domi.furnace.server.block.entity.SignText.class) {
+            if (!(value instanceof org.domi.furnace.api.nbt.NbtCompound tag)) throw new IllegalArgumentException(key + " takes a sign text compound: " + value);
+            var text = org.domi.furnace.server.block.entity.SignText.load(ApiNbt.toServer(tag));
+            if (text == null) throw new IllegalArgumentException(key + " is not a sign text: " + tag);
+            s.handle.set(be, text);
             return;
         }
         if (s.type == int[].class) {
