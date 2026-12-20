@@ -191,6 +191,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.entity.ItemMergeEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.entity.EntityTransformEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EntityResurrectEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.entity.EntityShootBowEvent e) { rec(e); }
 
@@ -213,6 +214,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(io.papermc.paper.event.player.PlayerArmSwingEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerLinksSendEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerShearEntityEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerElytraBoostEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.world.GenericGameEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerPostRespawnEvent e) { rec(e); }

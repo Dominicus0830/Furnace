@@ -922,7 +922,11 @@ public final class CraftServer implements Server {
     public boolean hasWhitelist() { return f().access().isWhitelistEnabled(); }
 
     @Override
-    public void setWhitelist(boolean value) { f().access().setWhitelistEnabled(value); }
+    /** Paper {@code PlayerList#setUsingWhiteList}: 이벤트(결과는 안 본다)를 낸 뒤 켜고 끈다. */
+    public void setWhitelist(boolean value) {
+        getPluginManager().callEvent(new com.destroystokyo.paper.event.server.WhitelistToggleEvent(value));
+        f().access().setWhitelistEnabled(value);
+    }
 
     @Override
     public boolean isWhitelistEnforced() { return settings().enforceWhitelist(); }

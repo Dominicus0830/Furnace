@@ -87,6 +87,27 @@ public final class PlayerFieldsProbe {
             check(out, "stack entity set", sp, asPlayer.getEntity());
             check(out, "stack entity sender", sp.getBukkitEntity(), asPlayer.getBukkitSender());
             check(out, "stack with perm", 4, FieldRedirects.get$CommandSourceStack$permissionLevel(asPlayer.withPermission(4)));
+            // setCamera(2026-12-20): 관전 시점 설정·되돌리기를 서버 Region.setCamera 가 한다(대상 자리 보정 텔레포트·카메라 패킷). 한 틱 안에 끝난다.
+            var bukkitPlayer = sp.getBukkitEntity();
+            bukkitPlayer.setGameMode(org.bukkit.GameMode.SPECTATOR);
+            server.tick(2);
+            var pigAt = bukkitPlayer.getLocation().add(3, 0, 0);
+            var pig = server.onRegion(new org.domi.furnace.api.world.BlockPos(pigAt.getBlockX(), pigAt.getBlockY(), pigAt.getBlockZ()),
+                    () -> pigAt.getWorld().spawnEntity(pigAt, org.bukkit.entity.EntityType.PIG));
+            server.tick(2);
+            var pigHandle = ((org.bukkit.craftbukkit.entity.CraftEntity) pig).getHandle();
+            var playerAt = new org.domi.furnace.api.world.BlockPos(bukkitPlayer.getLocation().getBlockX(), bukkitPlayer.getLocation().getBlockY(), bukkitPlayer.getLocation().getBlockZ());
+            // 플레이어를 가진 region 스레드에서 부르면 Paper 처럼 바로 반영된다(호출 직후 camera 필드가 새 값)
+            var immediate = server.onRegion(playerAt, () -> { sp.setCamera(pigHandle); return FieldRedirects.get$ServerPlayer$camera(sp); });
+            check(out, "camera set (immediate)", pigHandle, immediate);
+            var back = server.onRegion(playerAt, () -> { sp.setCamera(null); return FieldRedirects.get$ServerPlayer$camera(sp); });
+            check(out, "camera reset (immediate)", sp, back);
+            // PlayerList.setUsingWhiteList(2026-12-20): 서버 허용 목록 켜짐을 바꾼다(필드 보기가 그 값을 비춘다)
+            var plist = ms.getPlayerList();
+            plist.setUsingWhiteList(true);
+            check(out, "whitelist on", true, FieldRedirects.get$PlayerList$doWhiteList(plist));
+            plist.setUsingWhiteList(false);
+            check(out, "whitelist off", false, FieldRedirects.get$PlayerList$doWhiteList(plist));
             if (sp.connection.player != sp) out.add("listener player");
             if (FieldRedirects.get$ServerPlayer$textFilter(sp) == null) out.add("textFilter");
             if (FieldRedirects.get$ServerPlayer$chatSession(sp) != null) out.add("chatSession");

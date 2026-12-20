@@ -327,6 +327,18 @@ public interface GameEvents {
     /** 아이템으로 발사체를 던질 때(월드에 넣기 전). stack 은 손에 든 아이템(줄이기 전). 구독자가 없으면 LAUNCH_DEFAULT. */
     default Launch playerLaunchProjectile(Player p, ItemStack stack, Entity projectile) { return LAUNCH_DEFAULT; }
 
+    /** 플레이어가 가위로 개체를 깎기 직전(Paper PlayerShearEntityEvent). hand 0 주 손, 1 보조 손. false 면 취소(깎지 않고 가위도 안 닳는다). */
+    default boolean playerShearEntity(Player p, Entity target, ItemStack tool, int hand) { return true; }
+
+    /**
+     * 치명상으로 죽기 직전 되살아남 여부(Paper EntityResurrectEvent). hand 는 토템을 든 손(0 주, 1 보조, -1 토템 없음). 토템이 없으면 이벤트가 처음부터 취소된 채 불린다.
+     * true 면 되살아난다(-1 인데 true 면 토템 없이). 구독자가 없으면 토템이 있을 때만 true.
+     */
+    default boolean entityResurrect(Entity e, int hand) { return hand >= 0; }
+
+    /** 플레이어 판(Paper EntityResurrectEvent). 규칙은 entityResurrect 와 같다. */
+    default boolean playerResurrect(Player p, int hand) { return hand >= 0; }
+
     /** 겉날개 비행 중 폭죽 부스트(월드에 넣기 전). hand 0 주 손, 1 보조 손. */
     default Launch playerElytraBoost(Player p, ItemStack stack, Entity firework, int hand) { return LAUNCH_DEFAULT; }
 

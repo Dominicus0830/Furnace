@@ -1145,15 +1145,32 @@ public final class PlayerVitals {
         if (type.bypassesInvulnerability()) return false;
         PlayerInventory inv = player.inventory();
         ItemStack used = null;
+        int usedWs = -1;
         for (int ws : new int[] {inv.heldWindowSlot(), 45}) {
             ItemStack s = inv.get(ws);
             if (!s.isEmpty() && "minecraft:totem_of_undying".equals(org.domi.furnace.server.item.ItemTools.itemName(s))) {
                 used = s;   // 바닐라: 줄이기 전 스택 복사(개수 그대로)
-                inv.set(ws, s.withCount(s.count() - 1));
+                usedWs = ws;
                 break;
             }
         }
-        if (used == null) return false;
+        var lvl = player.currentLevel;
+        // Paper EntityResurrectEvent: 토템이 없으면 처음부터 취소된 채 불린다. 토템은 이벤트 뒤에 줄인다
+        boolean proceed = lvl != null ? lvl.gameEvents().playerResurrect(player, used == null ? -1 : usedWs == 45 ? 1 : 0) : used != null;
+        if (!proceed) return false;
+        if (used == null) {
+            // 토템 없이 되살아남(처리기가 취소를 풀었다): 통계·발전과제·게임 이벤트 없이 효과만
+            synchronized (this) { setHealthRaw(1.0f); }
+            removeAllEffects(Cause.TOTEM);
+            addEffect(new MobEffectInstance(MobEffect.REGENERATION, 900, 1), Cause.TOTEM);
+            addEffect(new MobEffectInstance(MobEffect.ABSORPTION, 100, 1), Cause.TOTEM);
+            addEffect(new MobEffectInstance(MobEffect.FIRE_RESISTANCE, 800, 0), Cause.TOTEM);
+            Packet ev0 = new EntityEvent(player.entityId(), (byte) 35);
+            player.send(ev0);
+            env.broadcastToTrackers(player.entityId(), ev0);
+            return true;
+        }
+        inv.set(usedWs, used.withCount(used.count() - 1));
         player.awardStat("minecraft:used:minecraft:totem_of_undying", 1);
         var adv = player.advancements();
         if (adv != null) adv.trigger("minecraft:used_totem", org.domi.furnace.server.ServerCore.lootStackOf(used));
