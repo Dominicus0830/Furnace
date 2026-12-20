@@ -288,6 +288,23 @@ class NmsFeaturePlaceTest {
     }
 
     @Test
+    void inlineFeatureJsonIsPlacedByTheServer() {
+        // 설정 안에 바로 적은 하위 지형지물(뼛가루 꽃 자리: flower_plain 의 무작위 조각 안 placed feature) — 이름이 없어 JSON 글로 서버에 놓는다
+        var cfg = com.google.gson.JsonParser.parseString(server.api().gameRegistries()
+                .worldgenJson("minecraft:worldgen/configured_feature", "minecraft:flower_plain").orElseThrow()).getAsJsonObject();
+        var inner = cfg.getAsJsonObject("config").getAsJsonObject("feature");
+        BlockPos at = fresh();
+        assertTrue(owner(() -> org.domi.furnace.compat.nms.NmsFeatures.place(true, inner.toString(), "test", level, generator, RandomSource.create(5L), at)));
+        String flower = owner(() -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock()).toString());
+        assertTrue(inner.toString().contains("\"" + flower + "\""), "plains flower placed: " + flower);
+        // 바로 적은 설정된 지형지물도(설정된 쪽 표)
+        BlockPos at2 = fresh();
+        assertTrue(owner(() -> org.domi.furnace.compat.nms.NmsFeatures.place(false, inner.getAsJsonObject("feature").toString(), "test", level, generator,
+                RandomSource.create(5L), at2)));
+        assertFalse(owner(() -> level.getBlockState(at2).isAir()));
+    }
+
+    @Test
     void unsupportedCasesFailHonestly() {
         BlockPos at = fresh();
         // 레지스트리 밖의 객체

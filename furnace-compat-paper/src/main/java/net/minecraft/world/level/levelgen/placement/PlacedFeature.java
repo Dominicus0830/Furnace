@@ -7,18 +7,18 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 /**
  * 배치된 지형지물(Mojang 이름 shim, N2b-6). 바닐라와 같은 레코드: 가리키는 설정된 지형지물 손잡이({@link #feature()})와 배치 조건({@link #placement()}).
  * 레지스트리 항목의 배치 조건은 서버 내장 JSON 을 Paper 객체로 옮긴 것이다({@code NmsWorldgenJson} — 처음 읽을 때 만든다).
- * {@link #place} 는 서버의 지형 생성 코드로 놓는다(T-211) — 레지스트리에 있는 것만 된다. 나머지 멤버(코덱·placeWithBiomeCheck)는 Paper 몸통이다.
+ * {@link #place} 는 서버의 지형 생성 코드로 놓는다(T-211) — 레지스트리 항목과 서버 데이터에 바로 적힌 것(하위 지형지물)만 된다. 나머지 멤버(코덱·placeWithBiomeCheck)는 Paper 몸통이다.
  */
 public record PlacedFeature(Holder<ConfiguredFeature<?, ?>> feature, List<PlacementModifier> placement) {
 
     /**
      * 바닐라 PlacedFeature#place(level, generator, random, origin): top feature 없이 배치 조건을 거쳐 놓는다 — 바이옴 거르기가 들어 있으면 바닐라처럼
-     * IllegalStateException. 레지스트리 밖의 객체는 {@link org.domi.furnace.compat.nms.UnsupportedNmsCall}.
+     * IllegalStateException. 플러그인이 만든 객체는 {@link org.domi.furnace.compat.nms.UnsupportedNmsCall}.
      */
     public boolean place(net.minecraft.world.level.WorldGenLevel level, net.minecraft.world.level.chunk.ChunkGenerator generator,
                          net.minecraft.util.RandomSource random, net.minecraft.core.BlockPos origin) {
         var key = org.domi.furnace.compat.nms.NmsWorldgen.placedFeatures().getKey(this);
-        return org.domi.furnace.compat.nms.NmsFeatures.place(true, key == null ? null : key.toString(), "PlacedFeature#place",
+        return org.domi.furnace.compat.nms.NmsFeatures.place(true, key != null ? key.toString() : org.domi.furnace.compat.nms.NmsWorldgen.inlineJson(this), "PlacedFeature#place",
                 level, generator, random, origin);
     }
 
