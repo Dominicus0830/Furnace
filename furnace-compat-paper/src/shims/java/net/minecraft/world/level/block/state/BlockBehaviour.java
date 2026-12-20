@@ -168,6 +168,39 @@ class BlockBehaviour {
         private net.minecraft.world.phys.shapes.VoxelShape collisionShape;   // 캐시 있는 상태만, 처음 물을 때 채운다(경합해도 값이 같다)
         private int sturdyBits = -1;   // 캐시 있는 상태만, 바닐라 Cache.faceSturdy(-1 = 아직 모름)
 
+        private byte skylightDown;   // 0 = 아직 모름, 1 = 거짓, 2 = 참(캐시 있는 상태만 — 바닐라 Cache.propagatesSkylightDown)
+        private net.minecraft.world.phys.shapes.VoxelShape[] occlusionFaces;   // 캐시 있고 가릴 수 있는 상태만(바닐라 Cache.occlusionShapes)
+
+        /** Paper(Moonrise): {@code cache != null} — 캐시는 동적 모양이 아닌 블록의 상태에만 있다. */
+        public final boolean moonrise$hasCache() { return furnaceCached(); }
+
+        /** 바닐라: 캐시 있으면 빈 세계(EmptyBlockGetter·ZERO)에서 블록에 한 번 물은 값, 없으면 그 칸에 묻는다. */
+        public boolean propagatesSkylightDown(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+            if (!furnaceCached()) return org.domi.furnace.compat.nms.NmsBlockStateCache.propagatesSkylightDownAt(asState(), level, pos);
+            byte b = skylightDown;
+            if (b == 0) skylightDown = b = org.domi.furnace.compat.nms.NmsBlockStateCache.propagatesSkylightDown(asState()) ? (byte) 2 : (byte) 1;
+            return b == 2;
+        }
+
+        /** 바닐라 getOcclusionShape(level, pos): 블록에 묻는다(기본은 getShape). */
+        public net.minecraft.world.phys.shapes.VoxelShape getOcclusionShape(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+            return org.domi.furnace.compat.nms.NmsBlockStateCache.occlusionShapeAt(asState(), level, pos);
+        }
+
+        /** 바닐라: 캐시 occlusionShapes 가 있으면(캐시 있고 canOcclude) 그 면 모양, 아니면 그 칸 가림 모양의 면. */
+        public net.minecraft.world.phys.shapes.VoxelShape getFaceOcclusionShape(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
+                                                                                net.minecraft.core.Direction direction) {
+            if (furnaceCached() && canOcclude()) {
+                var faces = occlusionFaces;
+                if (faces == null) occlusionFaces = faces = org.domi.furnace.compat.nms.NmsBlockStateCache.occlusionFaces(asState());
+                return faces[direction.ordinal()];
+            }
+            return org.domi.furnace.compat.nms.NmsBlockStateCache.faceOf(getOcclusionShape(level, pos), direction);
+        }
+
+        /** 바닐라: 힘줌 속성이나 충돌 모양 크기로 정해진 legacySolid(서버 상태 표의 같은 값). */
+        private boolean calculateSolid() { return isSolid(); }
+
         /** 바닐라: 캐시(BlockStateBase.Cache)가 있는 상태인가 — 블록이 hasDynamicShape 이 아니면 있다. 캐시 값은 서버가 바닐라에서 뽑은 빈 세계 값이다. */
         private boolean furnaceCached() { return (flagBits() & org.domi.furnace.api.internal.BlockStateInternals.DYNAMIC_SHAPE) == 0; }
 
