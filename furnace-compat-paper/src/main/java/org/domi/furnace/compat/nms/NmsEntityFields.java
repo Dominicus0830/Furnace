@@ -364,6 +364,17 @@ public final class NmsEntityFields {
         return p == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(p[0], p[1], p[2]));
     }
 
+    /** Paper {@code Entity.lastLavaContact}: 마지막으로 닿은 용암 칸(용암 밖이면 null). 서버 값이다. */
+    public static net.minecraft.core.BlockPos lastLavaContact(net.minecraft.world.entity.Entity self) {
+        int[] p = (int[]) self.furnaceField("Entity#lastLavaContact", EntityField.LAST_LAVA_CONTACT);
+        return p == null ? null : new net.minecraft.core.BlockPos(p[0], p[1], p[2]);
+    }
+
+    /** {@code lastLavaContact} 쓰기(Paper 대입): 서버 값을 그 칸으로 바꾼다(null 이면 비움). */
+    public static void lastLavaContact(net.minecraft.world.entity.Entity self, net.minecraft.core.BlockPos value) {
+        self.furnaceSetField("Entity#lastLavaContact", EntityField.LAST_LAVA_CONTACT, value == null ? new int[0] : new int[] {value.getX(), value.getY(), value.getZ()});
+    }
+
     /** {@code mainSupportingBlockPos} 쓰기: 서버 이동 계산이 정하는 값이라 같은 값만 받는다(다른 값은 UnsupportedNmsCall). */
     public static void mainSupportingBlockPos(net.minecraft.world.entity.Entity self, java.util.Optional<net.minecraft.core.BlockPos> value) {
         if (value != null && value.equals(mainSupportingBlockPos(self))) return;

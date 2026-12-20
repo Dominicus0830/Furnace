@@ -20,6 +20,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** Paper Entity.lastLavaContact: 마지막 용암 훑기에서 닿은 칸(용암 피해의 블록), 용암 밖이면 null. 소유 region 스레드만. */
     org.domi.furnace.server.block.Pos lastLavaContact;
 
+    public org.domi.furnace.server.block.Pos lastLavaContactPos() { return lastLavaContact; }
+
+    public void setLastLavaContactPos(org.domi.furnace.server.block.Pos p) { lastLavaContact = p; }
+
     private Targetable lastHurtByMob, lastHurtMob;
     private int combatTicks, lastHurtByMobTimestamp, lastHurtMobTimestamp;
 

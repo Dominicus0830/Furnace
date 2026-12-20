@@ -360,6 +360,14 @@ public final class ShimControlProbe {
                     // 서버가 정한다
                 }
 
+                // Entity.lastLavaContact: 서버 값(처음엔 null), 쓰면 서버 칸이 바뀌고 null 로 비운다
+                check(out, "lastLavaContact start", null, FieldRedirects.get$Entity$lastLavaContact(chicken));
+                FieldRedirects.set$Entity$lastLavaContact(chicken, new net.minecraft.core.BlockPos(4, 5, 6));
+                check(out, "lastLavaContact set", new net.minecraft.core.BlockPos(4, 5, 6), FieldRedirects.get$Entity$lastLavaContact(chicken));
+                check(out, "lastLavaContact server", new org.domi.furnace.server.block.Pos(4, 5, 6), s.lastLavaContactPos());
+                FieldRedirects.set$Entity$lastLavaContact(chicken, null);
+                check(out, "lastLavaContact cleared", null, FieldRedirects.get$Entity$lastLavaContact(chicken));
+
                 // Entity.fluidHeight: 걸친 유체 높이 표(수정 불가), collisionLoadChunks 는 늘 거짓
                 var fh = FieldRedirects.get$Entity$fluidHeight(chicken);
                 check(out, "fluidHeight water", s.fluidHeight(true), fh.getDouble(net.minecraft.tags.FluidTags.WATER));
