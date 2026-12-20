@@ -79,6 +79,26 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
      */
     private final java.util.function.Supplier<net.minecraft.util.profiling.ProfilerFiller> profiler = () -> net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
 
+    /** Paper 칸: getBlockRandomPos 가 쓰는 선형 합동 상태(바닐라와 같이 처음 값은 무작위). */
+    protected int randValue = net.minecraft.util.RandomSource.create().nextInt();
+    /** Paper 칸: nextSubTickCount 의 세는 값(0 부터). */
+    private long subTickCount;
+
+    /** 바닐라 getBlockRandomPos: 상태를 한 번 돌리고 (x+16칸, y+mask, z+16칸) 안의 칸을 준다. */
+    public BlockPos getBlockRandomPos(int x, int y, int z, int mask) {
+        this.randValue = this.randValue * 3 + 1013904223;
+        int i = this.randValue >> 2;
+        return new BlockPos(x + (i & 15), y + (i >> 16 & mask), z + (i >> 8 & 15));
+    }
+
+    /** Paper getChunkEntities: 그 청크가 올라와 있으면 안의 Bukkit 엔티티들(안 올라와 있으면 빈 배열 — 청크를 올리지 않는다). */
+    public org.bukkit.entity.Entity[] getChunkEntities(int chunkX, int chunkZ) {
+        return world.getChunkAt(chunkX, chunkZ).getEntities();
+    }
+
+    /** 바닐라 nextSubTickCount. */
+    public long nextSubTickCount() { return this.subTickCount++; }
+
     public boolean captureBlockStates = false;
     public boolean captureTreeGeneration = false;
     public java.util.Map<BlockPos, org.bukkit.craftbukkit.block.CraftBlockState> capturedBlockStates =
