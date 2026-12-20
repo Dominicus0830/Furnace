@@ -376,6 +376,15 @@ public interface GameEvents {
     /** 찬 양동이를 붓기 직전(Paper PlayerBucketEmptyEvent, 놓을 칸을 정한 뒤·월드를 바꾸기 전). target 은 붓는 칸, clicked 는 시선이 맞은 블록. */
     default BucketEmpty bucketEmpty(Player p, String dimension, Pos target, Pos clicked, int face, int hand, ItemStack bucket) { return BUCKET_EMPTY_DEFAULT; }
 
+    /**
+     * 플레이어 아이템이 깎이기 직전(Paper PlayerItemDamageEvent, 내구성으로 줄인 뒤·깎기 전). damage 는 줄인 뒤, original 은 줄이기 전.
+     * 반환: 플러그인이 바꾼 피해량, 취소하면 -1(Paper 처럼 호출자가 인벤토리를 다시 보낸다).
+     */
+    default int playerItemDamage(Player p, ItemStack item, int damage, int original) { return damage; }
+
+    /** 플레이어 아이템이 부서질 때, 칸의 마지막 한 개를 줄이기 직전(Paper PlayerItemBreakEvent). item 은 내구가 최대에 이른 모습. */
+    default void playerItemBreak(Player p, ItemStack item) {}
+
     /** 압력판을 밟은 플레이어(Paper PlayerInteractEvent PHYSICAL): false 면 그 플레이어는 누르지 않은 것으로 센다. state 는 판의 블록 상태. */
     default boolean playerPhysicalInteract(Player p, Pos pos, int state) { return true; }
 

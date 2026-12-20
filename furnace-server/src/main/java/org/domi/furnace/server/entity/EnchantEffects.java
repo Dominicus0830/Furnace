@@ -61,11 +61,12 @@ public final class EnchantEffects {
 
     /**
      * ItemStack.hurtAndBreak(amount, level, owner, onBreak): 내구성 확률로 줄이고(레벨 난수) 깎고, 다 닳으면 하나 줄인다.
-     * 반환: 새 스택, 부서졌는지는 {@code broke} 로.
+     * 반환: 새 스택, 부서졌는지는 {@code broke} 로. holder 가 플레이어면 Paper 의 PlayerItemDamageEvent·PlayerItemBreakEvent 를 부른다.
      */
-    static ItemStack hurtStack(ChunkLevel level, ItemStack stack, int amount, boolean[] broke) {
+    static ItemStack hurtStack(ChunkLevel level, Object holder, ItemStack stack, int amount, boolean[] broke) {
         if (!ItemTools.isDamageable(stack)) return stack;
         if (amount > 0) {
+            int original = amount;
             int unbreaking = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
             if (unbreaking > 0) {
                 boolean armor = ItemContext.isInTag("minecraft:item", "minecraft:enchantable/armor", stack.itemId());
@@ -75,11 +76,13 @@ public final class EnchantEffects {
                 for (int j = 0; j < amount; j++) if (level.random().nextFloat() < chance) removed++;
                 amount -= removed;
             }
+            amount = ItemDamage.fire(level == null ? org.domi.furnace.server.plugin.GameEvents.NONE : level.gameEvents(), holder, stack, amount, original);   // Paper PlayerItemDamageEvent
             if (amount <= 0) return stack;
         }
         int newDamage = ItemTools.damage(stack) + amount;
         ItemStack damaged = ItemTools.withDamage(stack, newDamage);
         if (newDamage >= ItemTools.maxDamage(stack)) {
+            ItemDamage.broken(level == null ? org.domi.furnace.server.plugin.GameEvents.NONE : level.gameEvents(), holder, damaged);   // Paper PlayerItemBreakEvent
             broke[0] = true;
             return damaged.withCount(damaged.count() - 1);
         }
@@ -90,7 +93,7 @@ public final class EnchantEffects {
     static void damageEquipment(ChunkLevel level, Targetable owner, EquipmentSlot slot, ItemStack stack, int amount) {
         if (owner instanceof Player p && p.vitals().instabuild()) return;   // hasInfiniteMaterials
         boolean[] broke = {false};
-        ItemStack result = hurtStack(level, stack, amount, broke);
+        ItemStack result = hurtStack(level, owner, stack, amount, broke);
         if (owner instanceof Player p) {
             int ws = windowSlot(p, slot);
             if (ws < 0) return;

@@ -305,6 +305,7 @@ public final class BlockBreaking {
     public static void hurtAndBreak(BlockLevel level, BlockActor player, int hand, ItemStack stack, int amount) {
         if (!ItemTools.isDamageable(stack) || player.instabuild()) return;
         if (amount > 0) {
+            int original = amount;
             int unbreaking = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
             if (unbreaking > 0) {
                 boolean armor = org.domi.furnace.server.item.ItemContext.isInTag("minecraft:item", "minecraft:enchantable/armor", stack.itemId());
@@ -314,12 +315,15 @@ public final class BlockBreaking {
                 for (int j = 0; j < amount; j++) if (level.random().nextFloat() < chance) removed++;
                 amount -= removed;
             }
+            // Paper PlayerItemDamageEvent: 내구성으로 줄인 뒤(0 이어도), 깎기 전
+            amount = org.domi.furnace.server.entity.ItemDamage.fire(level.gameEvents(), player.handle(), stack, amount, original);
             if (amount <= 0) return;
         }
         int newDamage = ItemTools.damage(stack) + amount;
         ItemStack damaged = ItemTools.withDamage(stack, newDamage);
         org.domi.furnace.server.entity.AdvTriggers.durability(player.handle(), stack, newDamage);   // 바닐라: 깎기 전 스택으로 item_durability_changed
         if (newDamage >= ItemTools.maxDamage(stack)) {
+            org.domi.furnace.server.entity.ItemDamage.broken(level.gameEvents(), player.handle(), damaged);   // Paper PlayerItemBreakEvent
             player.setItemInHand(hand, damaged.withCount(damaged.count() - 1));
             player.onEquippedItemBroken(hand, stack);
         } else {

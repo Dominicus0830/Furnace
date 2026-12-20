@@ -217,7 +217,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wAttackCooldownReset;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -380,6 +380,8 @@ public final class PluginGameEvents implements GameEvents {
         wHangingPlace = b.flag(org.domi.furnace.api.event.hanging.HangingPlaceEvent.class);
         wBucketFill = b.flag(org.domi.furnace.api.event.player.PlayerBucketFillEvent.class);
         wBucketEmpty = b.flag(org.domi.furnace.api.event.player.PlayerBucketEmptyEvent.class);
+        wPlayerItemDamage = b.flag(org.domi.furnace.api.event.player.PlayerItemDamageEvent.class);
+        wPlayerItemBreak = b.flag(org.domi.furnace.api.event.player.PlayerItemBreakEvent.class);
         wEntityResurrect = b.flag(org.domi.furnace.api.event.entity.EntityResurrectEvent.class);
         wPlayerShearEntity = b.flag(org.domi.furnace.api.event.player.PlayerShearEntityEvent.class);
         wPlayerArmSwing = b.flag(org.domi.furnace.api.event.player.PlayerArmSwingEvent.class);
@@ -1135,6 +1137,19 @@ public final class PluginGameEvents implements GameEvents {
         var left = e.item();
         if (left != null && left.equals(plain)) return BUCKET_EMPTY_DEFAULT;   // Paper: 기본 빈 양동이 그대로면 바닐라 결과
         return new BucketEmpty(false, true, left == null || left.isEmpty() ? ItemStack.EMPTY : ApiConvert.item(left, items()));
+    }
+
+    @Override
+    public int playerItemDamage(Player p, ItemStack item, int damage, int original) {
+        if (!wPlayerItemDamage.on()) return damage;
+        var e = bus().call(new org.domi.furnace.api.event.player.PlayerItemDamageEvent(host.player(p), ApiConvert.item(item, items()), damage, original));
+        return e.isCancelled() ? -1 : Math.max(0, e.damage());
+    }
+
+    @Override
+    public void playerItemBreak(Player p, ItemStack item) {
+        if (!wPlayerItemBreak.on()) return;
+        bus().call(new org.domi.furnace.api.event.player.PlayerItemBreakEvent(host.player(p), ApiConvert.item(item, items())));
     }
 
     private static org.domi.furnace.api.entity.Hand resurrectHand(int hand) {
