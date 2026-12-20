@@ -404,6 +404,9 @@ public interface GameEvents {
     /** 플레이어가 활로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). force 는 발사 속도. false 면 취소(발사체는 버려진다). */
     default boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) { return true; }
 
+    /** 몹(해골류)이 활로 쏜 화살을 월드에 넣기 직전(Paper EntityShootBowEvent, 주 손). false 면 취소(화살은 버려지고 소리도 없다). */
+    default boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, float force) { return true; }
+
     /** 몹이 다른 몹으로 바뀌기 직전(Paper EntityTransformEvent, reason 은 CraftBukkit SpawnReason 이름과 같은 이름). false 면 취소. */
     default boolean entityTransform(Entity from, Entity to, String reason) { return true; }
 
