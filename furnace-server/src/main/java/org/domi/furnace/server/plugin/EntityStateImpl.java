@@ -734,6 +734,12 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         }
 
         @Override
+        public boolean canUseSlot(String slot) {
+            check();
+            return org.domi.furnace.server.entity.DispenserEquip.canUseSlot(le, slot(slot));
+        }
+
+        @Override
         public org.domi.furnace.api.item.ItemStack equipment(String slot) {
             check();
             return ApiConvert.item(le.getItemBySlot(slot(slot)), host.core().world().itemRegistry());

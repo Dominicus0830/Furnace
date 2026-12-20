@@ -142,6 +142,21 @@ public enum EntityType implements Keyed, org.bukkit.Translatable, net.kyori.adve
         return NamespacedKey.minecraft(name().toLowerCase(Locale.ROOT));
     }
 
+    /** Paper 1.21.1: Bukkit.getUnsafe().hasDefaultEntityAttributes(key) 로 넘긴다(UNKNOWN 은 키가 없어 null — Paper 도 그 값을 그대로 넘긴다). */
+    public boolean hasDefaultAttributes() {
+        return org.bukkit.Bukkit.getUnsafe().hasDefaultEntityAttributes(this == UNKNOWN ? null : getKey());
+    }
+
+    /** Paper 1.21.1: Bukkit.getUnsafe().getDefaultEntityAttributes(key) — 기본 속성이 없으면 IllegalArgumentException. */
+    public org.bukkit.attribute.Attributable getDefaultAttributes() {
+        return org.bukkit.Bukkit.getUnsafe().getDefaultEntityAttributes(this == UNKNOWN ? null : getKey());
+    }
+
+    /** Paper 1.21.1: Bukkit.getDataPackManager().isEnabledByFeature(this, world). */
+    public boolean isEnabledByFeature(org.bukkit.World world) {
+        return org.bukkit.Bukkit.getDataPackManager().isEnabledByFeature(this, world);
+    }
+
     /** Bukkit 옛 이름(키의 경로 부분, 예 "zombie"). UNKNOWN 은 null. 패킷 라이브러리가 NMS 종류와 잇는 데 쓴다. */
     @Deprecated
     public String getName() { return this == UNKNOWN ? null : name().toLowerCase(Locale.ROOT); }

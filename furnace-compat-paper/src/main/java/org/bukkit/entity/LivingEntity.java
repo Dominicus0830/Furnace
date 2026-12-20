@@ -70,6 +70,9 @@ public interface LivingEntity extends Entity, io.papermc.paper.entity.Frictional
 
     boolean isCollidable();
 
+    /** Paper 1.21.1: 이 엔티티가 그 장비 칸을 쓸 수 있는가(바닐라 LivingEntity.canUseSlot). */
+    boolean canUseEquipmentSlot(org.bukkit.inventory.EquipmentSlot slot);
+
     /** 지금 자세의 눈 높이(웅크리면 낮다). */
     double getEyeHeight();
 
