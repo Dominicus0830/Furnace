@@ -1,6 +1,42 @@
-// 생성됨: tools/compat/gen-bukkit-block-state-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.block;
 
-/** Paper 1.21.1 TrialSpawner 의 형(종류 가르기용). 메서드는 아직 없다. */
+import java.util.Collection;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.spawner.TrialSpawnerConfiguration;
+
+/** Paper 1.21.1 TrialSpawner: 시련 생성기 블록 상태. */
 public interface TrialSpawner extends TileState {
+
+    int getCooldownLength();
+
+    void setCooldownLength(int ticks);
+
+    int getRequiredPlayerRange();
+
+    void setRequiredPlayerRange(int range);
+
+    Collection<Player> getTrackedPlayers();
+
+    boolean isTrackingPlayer(Player player);
+
+    void startTrackingPlayer(Player player);
+
+    void stopTrackingPlayer(Player player);
+
+    Collection<Entity> getTrackedEntities();
+
+    boolean isTrackingEntity(Entity entity);
+
+    void startTrackingEntity(Entity entity);
+
+    void stopTrackingEntity(Entity entity);
+
+    boolean isOminous();
+
+    void setOminous(boolean ominous);
+
+    TrialSpawnerConfiguration getNormalConfiguration();
+
+    TrialSpawnerConfiguration getOminousConfiguration();
 }
