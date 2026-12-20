@@ -261,6 +261,44 @@ public final class BiomeDecorationProbe {
             // 6. Paper GrassBlock#performBonemeal(꽃 갈래 1/8 — 꽃 목록 첫째의 무작위 조각 하위를 서버가 놓는다): 풀 위에 꽃이 핀다
             bonemeal(server, lookup, out);
 
+            // 8. 3단계: 지형지물 종류는 Paper 레지스트리의 같은 객체(Feature.ORE 등), 나머지 설정은 Paper 설정 코덱으로 — 다시 쓴 JSON 이
+            //    서버 JSON 을 Paper 코덱으로 푼 것과 같다. 화석은 처리 목록 레지스트리가 없어 UnsupportedNmsCall. 이름 없는 지형지물은 Paper 코덱으로 쓴 글을 서버에 넘긴다
+            net.minecraft.core.Registry<Object> featureRegistry = staticField("net.minecraft.core.registries.BuiltInRegistries", "FEATURE");
+            Codec<Object> direct = staticField("net.minecraft.world.level.levelgen.feature.ConfiguredFeature", "DIRECT_CODEC");
+            int decoded = 0;
+            for (ResourceLocation id : configured.keySet()) {
+                JsonObject src = json(server, CONFIGURED, id.toString());
+                ConfiguredFeature<?, ?> mine = configured.get(id);
+                String type = src.get("type").getAsString();
+                check(out, id + " feature is Paper's", featureRegistry.get(ResourceLocation.parse(type)), mine.feature());
+                if (type.equals("minecraft:fossil")) {
+                    String r;
+                    try {
+                        mine.config();
+                        r = "returned";
+                    } catch (Throwable t) {
+                        r = t.getClass().getSimpleName();
+                    }
+                    check(out, id + " config", "UnsupportedNmsCall", r);
+                    continue;
+                }
+                Object paper = direct.parse(ops, src).getOrThrow();
+                check(out, id + " config", direct.encodeStart(ops, paper).getOrThrow(), direct.encodeStart(ops, mine).getOrThrow());
+                decoded++;
+            }
+            check(out, "configs decoded", true, decoded > 180);
+            Object moss = configured.get(ResourceLocation.parse("minecraft:moss_patch")).config();
+            @SuppressWarnings("unchecked")
+            Holder<PlacedFeature> mossVegetation = (Holder<PlacedFeature>) moss.getClass().getField("vegetationFeature").get(moss);
+            String mossJson = NmsWorldgen.inlineJson(mossVegetation.value());
+            check(out, "decoded inline placed feature is written for the server", true, mossJson != null && mossJson.contains("minecraft:moss_vegetation"));
+            ConfiguredFeature<?, ?> iron = configured.get(ResourceLocation.parse("minecraft:ore_iron"));
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            ConfiguredFeature<?, ?> pluginMade = new ConfiguredFeature(iron.feature(), iron.config());
+            check(out, "plugin-made configured feature is written for the server",
+                    direct.encodeStart(ops, direct.parse(ops, json(server, CONFIGURED, "minecraft:ore_iron")).getOrThrow()).getOrThrow().toString(),
+                    NmsWorldgen.inlineJson(pluginMade));
+
             // 7. 정의가 없는 바이옴 키는 EMPTY(서버도 장식하지 않는다) — 내장 데이터에 없는 이름으로 확인
             check(out, "unknown biome json", true, server.api().gameRegistries().worldgenJson("minecraft:worldgen/biome", "furnace_test:none").isEmpty());
         } finally {

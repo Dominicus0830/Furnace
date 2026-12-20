@@ -5,8 +5,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfigur
 /**
  * 설정된 지형지물(Mojang 이름 shim, N2b-6). 바닐라 record: 지형지물 종류({@link #feature()})와 설정({@link #config()}).
  * 서버 레지스트리·바이옴 JSON 에서 온 항목({@link #furnaceServer})은 설정을 처음 읽을 때 서버 JSON 에서 Paper 객체로 옮긴다
- * (2026-12-20 2단계: 무작위 조각·꽃·선택기 세 종류). 옮기지 않는 종류는 {@link #config()} 가 null 이지만, 바닐라에서 하위 지형지물이 없는
- * 설정이라 {@link #getFeatures()} 는 자기 하나로 바닐라와 같다.
+ * (무작위 조각·꽃·선택기는 손 번역기, 나머지는 Paper 설정 코덱 — 코덱 라이브러리가 없는 서버에서는 {@link #config()} 가 UnsupportedNmsCall).
+ * 선택기 셋이 아닌 종류는 바닐라에서 하위 지형지물이 없는 설정이라 {@link #getFeatures()} 는 설정을 읽지 않고 자기 하나다.
  * {@link #place} 는 서버의 지형 생성 코드로 놓는다(T-211, {@link org.domi.furnace.compat.nms.NmsFeatures}) — 레지스트리 항목과 서버 데이터에 바로 적힌 것(하위 지형지물)만 된다.
  */
 public final class ConfiguredFeature<FC extends FeatureConfiguration, F extends Feature<FC>> {
@@ -62,9 +62,10 @@ public final class ConfiguredFeature<FC extends FeatureConfiguration, F extends 
      * 종류는 하위가 없는 설정이라 자기 하나다. 설정이 null 인 플러그인 객체는 바닐라도 못 답해(NPE) {@link org.domi.furnace.compat.nms.UnsupportedNmsCall}.
      */
     public java.util.stream.Stream<ConfiguredFeature<?, ?>> getFeatures() {
+        if (config != null) return java.util.stream.Stream.concat(java.util.stream.Stream.of(this), config.getFeatures());
+        if (furnaceLeaf) return java.util.stream.Stream.of(this);   // 설정을 읽지 않아도 바닐라와 같다(하위 없는 설정)
         FC c = config();
         if (c != null) return java.util.stream.Stream.concat(java.util.stream.Stream.of(this), c.getFeatures());
-        if (furnaceLeaf) return java.util.stream.Stream.of(this);
         throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ConfiguredFeature#getFeatures", "this configured feature has no configuration");
     }
 

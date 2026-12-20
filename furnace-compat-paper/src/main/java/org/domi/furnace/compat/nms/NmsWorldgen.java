@@ -46,7 +46,7 @@ public final class NmsWorldgen {
             for (Map.Entry<String, String> e : g.worldgen(CONFIGURED).entrySet()) {
                 String id = e.getKey();
                 cf.add(ResourceLocation.parse(id), serverConfigured(e.getValue(), "ConfiguredFeature(" + id + ")#config",
-                        () -> configOf(json(g, CONFIGURED, id))));
+                        () -> json(g, CONFIGURED, id)));
             }
 
             NmsMappedRegistry<PlacedFeature> pf = new NmsMappedRegistry<>(Registries.PLACED_FEATURE);
@@ -198,23 +198,30 @@ public final class NmsWorldgen {
     /** 바로 적은(이름 없는) 설정된 지형지물 — 종류와(옮기는 종류면) 처음 읽을 때 만드는 설정. JSON 글을 기억한다. */
     private static ConfiguredFeature<?, ?> inlineConfigured(JsonObject json) {
         String type = json.has("type") ? json.get("type").getAsString() : "minecraft:unknown";
-        ConfiguredFeature<?, ?> c = serverConfigured(type, "ConfiguredFeature(inline " + type + ")#config", () -> configOf(json));
+        ConfiguredFeature<?, ?> c = serverConfigured(type, "ConfiguredFeature(inline " + type + ")#config", () -> json);
         INLINE_JSON.put(c, json.toString());
         return c;
     }
 
     /**
-     * 서버 데이터의 설정된 지형지물 하나. 설정을 옮기는 종류({@link NmsWorldgenJson#CONFIG_TYPES})는 처음 읽을 때 만들고, 나머지는 설정 없이
-     * 종류만 둔다 — 그 종류의 설정은 바닐라에서 하위 지형지물을 내놓지 않으므로 getFeatures 는 자기 하나다.
+     * 서버 데이터의 설정된 지형지물 하나(설정은 처음 읽을 때). 무작위 조각·선택기({@link NmsWorldgenJson#CONFIG_TYPES})는 손 번역기 — 하위 배치된
+     * 지형지물의 JSON 을 기억해 서버가 놓게 한다. 나머지 종류는 Paper 의 설정 코덱으로 푼다(Paper 가 같은 JSON 을 읽는 그 코덱 — 코덱 라이브러리
+     * DataFixerUpper 가 붙은 서버에서만. 없으면 설정은 {@link UnsupportedNmsCall}). 선택기 셋이 아닌 종류는 바닐라에서 하위 지형지물이 없어
+     * getFeatures 는 설정 없이 자기 하나다.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static ConfiguredFeature<?, ?> serverConfigured(String type, String what, java.util.function.Supplier<JsonObject> config) {
+    private static ConfiguredFeature<?, ?> serverConfigured(String type, String what, java.util.function.Supplier<JsonObject> configured) {
         Feature feature = Feature.byType(type);
         boolean leaf = !NmsWorldgenJson.SELECTOR_TYPES.contains(type);
-        if (!NmsWorldgenJson.CONFIG_TYPES.contains(type)) return ConfiguredFeature.furnaceServer(feature, null, leaf);
+        boolean hand = NmsWorldgenJson.CONFIG_TYPES.contains(type);
         java.util.function.Supplier<net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration> lazy = () -> {
+            if (!hand && !NmsDfu.visible()) {
+                throw new UnsupportedNmsCall(what, "reading the configuration of " + type
+                        + " needs the DataFixerUpper library, which the server attaches only when a plugin uses it");
+            }
             try {
-                return NmsWorldgenJson.featureConfig(type, config.get(), NmsWorldgen::placedHolder, NmsWorldgen::placedSet);
+                return hand ? NmsWorldgenJson.featureConfig(type, configOf(configured.get()), NmsWorldgen::placedHolder, NmsWorldgen::placedSet)
+                        : NmsFeatureCodecs.decodeConfig(feature, configured.get());
             } catch (UnsupportedNmsCall e) {
                 throw e;
             } catch (RuntimeException | LinkageError e) {
@@ -251,8 +258,23 @@ public final class NmsWorldgen {
     /** 바로 적은 배치된·설정된 지형지물 객체 → 그 JSON 글(같은 객체만 — 값이 같은 다른 객체는 모른다). 약한 열쇠라 객체가 버려지면 같이 사라진다. */
     private static final java.util.Map<Object, String> INLINE_JSON = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
-    /** 서버 데이터에서 바로 적힌 지형지물이면 그 JSON 글(서버 {@code FeatureInternals#placeNow} 가 받는 꼴), 아니면 null. */
-    public static String inlineJson(Object feature) { return feature == null ? null : INLINE_JSON.get(feature); }
+    /**
+     * 서버에 넘길 JSON 글(서버 {@code FeatureInternals#placeNow} 가 받는 꼴): 서버 데이터에 바로 적힌 지형지물이면 그 글, 아니면 코덱 라이브러리가
+     * 있을 때 Paper 코덱으로 쓴 글. 쓸 수 없으면 null.
+     */
+    public static String inlineJson(Object feature) {
+        if (feature == null) return null;
+        String json = INLINE_JSON.get(feature);
+        if (json != null || !NmsDfu.visible()) return json;
+        // 서버가 이름을 모르는 다른 객체(Paper 코덱으로 푼 설정 속 하위 지형지물, 플러그인이 만든 것): Paper 코덱으로 써 본다
+        try {
+            if (feature instanceof PlacedFeature p) return NmsFeatureCodecs.encodePlaced(p);
+            if (feature instanceof ConfiguredFeature<?, ?> c) return NmsFeatureCodecs.encodeConfigured(c);
+        } catch (LinkageError e) {
+            NmsDfu.markBroken(e);
+        }
+        return null;
+    }
 
     private static JsonArray single(JsonElement e) {
         JsonArray a = new JsonArray();
