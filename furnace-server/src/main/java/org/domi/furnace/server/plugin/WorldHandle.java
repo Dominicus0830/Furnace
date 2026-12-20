@@ -1523,6 +1523,45 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public org.domi.furnace.api.world.ChunkCapture emptyChunkCapture(int chunkX, int chunkZ, boolean includeBiome) {
+        int minY = world.dimensionType().minY(), height = world.dimensionType().maxY() - minY;
+        int[] blocks = new int[height * 256];
+        List<org.domi.furnace.api.world.BlockData> palette = List.of(org.domi.furnace.api.world.BlockData.AIR);
+        byte[] sky = new byte[blocks.length], blk = new byte[blocks.length];
+        if (world.dimensionType().hasSkyLight()) java.util.Arrays.fill(sky, (byte) 15);
+        int[] highest = new int[256];
+        java.util.Arrays.fill(highest, minY - 1);
+        boolean[] empty = new boolean[height >> 4];
+        java.util.Arrays.fill(empty, true);
+        List<String> biomes = new ArrayList<>();
+        int[] biomeIds = new int[(height >> 2) * 16];
+        if (!includeBiome) {
+            biomes.add("minecraft:plains");
+        } else {
+            List<String> names = biomeNames();
+            java.util.Map<Integer, Integer> index = new java.util.HashMap<>();
+            for (int cy = 0; cy < height >> 2; cy++) {
+                for (int cz = 0; cz < 4; cz++) {
+                    for (int cx = 0; cx < 4; cx++) {
+                        int id;
+                        try {
+                            id = world.worldSource().noiseBiome((chunkX << 2) + cx, (minY >> 2) + cy, (chunkZ << 2) + cz);
+                        } catch (UnsupportedOperationException e) {
+                            id = names.indexOf("minecraft:plains");
+                        }
+                        String name = id >= 0 && id < names.size() ? names.get(id) : "minecraft:plains";
+                        biomeIds[(cy * 4 + cz) * 4 + cx] = index.computeIfAbsent(id, k -> {
+                            biomes.add(name);
+                            return biomes.size() - 1;
+                        });
+                    }
+                }
+            }
+        }
+        return new org.domi.furnace.api.world.ChunkCapture(minY, height, blocks, palette, sky, blk, highest, biomeIds, biomes, empty);
+    }
+
+    @Override
     public boolean spawnerActivatedNow(BlockPos pos, int requiredPlayerRange) {
         var level = ownedLevelAt(pos, "spawnerActivatedNow(" + pos + ")");
         return level != null && level.hasNearbyAlivePlayerThatAffectsSpawning(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, requiredPlayerRange);

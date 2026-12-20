@@ -72,6 +72,9 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** Paper: generate=false 면 만들지 않는다. Furnace 는 어느 쪽이든 청크를 동기로 불러오지 않고 좌표 핸들을 돌려준다({@link #getChunkAt(int, int)} 와 같다). */
     default Chunk getChunkAt(int x, int z, boolean generate) { return getChunkAt(x, z); }
 
+    /** Paper: 빈 청크 사본(공기·하늘빛 가득). includeBiome·includeBiomeTempRain 이면 생성기 바이옴. 청크를 불러오지 않는다. */
+    org.bukkit.ChunkSnapshot getEmptyChunkSnapshot(int x, int z, boolean includeBiome, boolean includeBiomeTempRain);
+
     /** Paper: 플러그인 청크 티켓 걸기(반경 2). 새로 걸렸으면 true. */
     boolean addPluginChunkTicket(int x, int z, org.bukkit.plugin.Plugin plugin);
 

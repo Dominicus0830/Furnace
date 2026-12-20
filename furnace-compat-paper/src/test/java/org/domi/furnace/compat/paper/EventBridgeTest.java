@@ -138,6 +138,9 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerExpCooldownChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent(p, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PLUGIN));
             fire.put(org.bukkit.event.player.PlayerExpChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpChangeEvent(p, 7));
             fire.put(org.bukkit.event.block.BlockBreakEvent.class, () -> new org.domi.furnace.api.event.block.BlockBreakEvent(w, new BlockPos(1, 64, 2), "minecraft:stone", p));
+            fire.put(io.papermc.paper.event.block.BlockPreDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockPreDispenseEvent(w, new BlockPos(1, 64, 2),
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:stick"), 3));
+            fire.put(io.papermc.paper.event.block.BlockFailedDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockFailedDispenseEvent(w, new BlockPos(1, 64, 2)));
             fire.put(org.bukkit.event.block.BlockDropItemEvent.class, () -> new org.domi.furnace.api.event.block.BlockDropItemEvent(w, new BlockPos(1, 64, 2),
                     org.domi.furnace.api.world.BlockData.of("minecraft:stone"), p, new java.util.ArrayList<>()));
             fire.put(org.bukkit.event.entity.EntityDamageEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDamageEvent(p, "minecraft:fall", 3f));

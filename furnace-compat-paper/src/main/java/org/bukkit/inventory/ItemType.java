@@ -17,4 +17,25 @@ public interface ItemType extends Keyed {
 
     /** Paper: 그 칸에 드는 기본 속성 수정자. 불변. */
     com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot);
+
+    /** Paper: 개수 1 아이템. */
+    default ItemStack createItemStack() { return createItemStack(1); }
+
+    /** Paper: 개수 지정 아이템. */
+    default ItemStack createItemStack(int amount) { return new ItemStack(asMaterial(), amount); }
+
+    /** Paper: 짝 블록이 있나(블록 아이템). */
+    default boolean hasBlockType() { return asMaterial().isBlock(); }
+
+    /** Paper: 짝 블록 종류. 없으면 IllegalStateException. */
+    default org.bukkit.block.BlockType getBlockType() {
+        if (!hasBlockType()) throw new IllegalStateException("The item type " + getKey() + " has no corresponding block type");
+        return asMaterial().asBlockType();
+    }
+
+    /** Paper: 기본 rarity 컴포넌트(없으면 COMMON). */
+    default ItemRarity getItemRarity() {
+        String r = org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().defaultItemRarity(getKey().toString());
+        return r == null ? ItemRarity.COMMON : ItemRarity.valueOf(r.toUpperCase(java.util.Locale.ROOT));
+    }
 }

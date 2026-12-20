@@ -74,6 +74,13 @@ final class BlockWorldMappings {
                     return new org.bukkit.event.world.EntitiesLoadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), list);
                 },
                 (f, b) -> {});
+        // Paper BlockPreDispenseEvent·BlockFailedDispenseEvent(발사기 내보내기 직전·실패 소리 직전)
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class, io.papermc.paper.event.block.BlockPreDispenseEvent.class,
+                f -> new io.papermc.paper.event.block.BlockPreDispenseEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item()), f.slot()),
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockFailedDispenseEvent.class, io.papermc.paper.event.block.BlockFailedDispenseEvent.class,
+                f -> new io.papermc.paper.event.block.BlockFailedDispenseEvent(Compat.block(f.world(), f.pos())),
+                (f, b) -> f.setPlayEffect(b.shouldPlayEffect()));
         // BlockDispenseArmorEvent(Bukkit BlockDispenseEvent 하위): 입을 생물과 아이템. 처리기가 아이템을 바꿀 수 있다.
         EventBridge.reg(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class, org.bukkit.event.block.BlockDispenseArmorEvent.class,
                 f -> Compat.entity(f.target()) instanceof org.bukkit.entity.LivingEntity le
