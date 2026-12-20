@@ -187,6 +187,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBlockFade;
     private final EventBusImpl.Flag wBlockDestroy;
     private final EventBusImpl.Flag wBlockDropItem;
+    private final EventBusImpl.Flag wTargetHit;
     private final EventBusImpl.Flag wEntitiesUnload;
     private final EventBusImpl.Flag wPrepareItemEnchant;
     private final EventBusImpl.Flag wEnchantItem;
@@ -329,6 +330,7 @@ public final class PluginGameEvents implements GameEvents {
         wBlockFade = b.flag(BlockFadeEvent.class);
         wBlockDestroy = b.flag(org.domi.furnace.api.event.block.BlockDestroyEvent.class);
         wEntitiesUnload = b.flag(org.domi.furnace.api.event.world.EntitiesUnloadEvent.class);
+        wTargetHit = b.flag(org.domi.furnace.api.event.block.TargetHitEvent.class);
         wBlockDropItem = b.flag(org.domi.furnace.api.event.block.BlockDropItemEvent.class);
         wPrepareItemEnchant = b.flag(PrepareItemEnchantEvent.class);
         wEnchantItem = b.flag(EnchantItemEvent.class);
@@ -1665,6 +1667,17 @@ public final class PluginGameEvents implements GameEvents {
                 what.vx(), what.vy(), what.vz()));
         if (ev.isCancelled()) return null;
         return new Dispensed(ApiConvert.item(ev.item()), ev.velocityX(), ev.velocityY(), ev.velocityZ());
+    }
+
+    @Override
+    public boolean wantsTargetHit() { return wTargetHit.on(); }
+
+    @Override
+    public int targetHit(org.domi.furnace.server.entity.Projectile projectile, String dimension, org.domi.furnace.server.block.Pos pos, int face, int power) {
+        if (!wTargetHit.on()) return power;
+        String f = face < 0 || face >= FACES.length ? null : FACES[face];
+        var ev = bus().call(new org.domi.furnace.api.event.block.TargetHitEvent(dimension, bp(pos), EntityHandle.of(host, projectile), f, power));
+        return ev.isCancelled() ? -1 : ev.signalStrength();
     }
 
     @Override
