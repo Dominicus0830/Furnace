@@ -75,4 +75,22 @@ class EntityApiGapPart2Test {
         var m = org.bukkit.entity.Player.class.getMethod("isChunkSent", org.bukkit.Chunk.class);
         assertTrue(m.isDefault());
     }
+
+    @Test
+    void soundGettersFollowVanillaTables() {
+        var zombie = (LivingEntity) owner(() -> world.spawnEntity(new Location(world, origin.x() + 9.5, origin.y(), origin.z() + 0.5), EntityType.ZOMBIE));
+        owner(() -> {
+            assertEquals(org.bukkit.Sound.ENTITY_ZOMBIE_HURT, zombie.getHurtSound());
+            assertEquals(org.bukkit.Sound.ENTITY_ZOMBIE_DEATH, zombie.getDeathSound());
+            assertEquals(org.bukkit.Sound.ENTITY_HOSTILE_SMALL_FALL, zombie.getFallDamageSound(4));      // 4 칸까지 작은 소리
+            assertEquals(org.bukkit.Sound.ENTITY_HOSTILE_BIG_FALL, zombie.getFallDamageSound(5));
+            assertEquals(org.bukkit.Sound.ENTITY_HOSTILE_SMALL_FALL, zombie.getFallDamageSoundSmall());
+            assertEquals(org.bukkit.Sound.ENTITY_HOSTILE_BIG_FALL, zombie.getFallDamageSoundBig());
+            return null;
+        });
+        var p = Compat.player(tp.player());
+        assertEquals(org.bukkit.Sound.ENTITY_PLAYER_HURT, p.getHurtSound());
+        assertEquals(org.bukkit.Sound.ENTITY_PLAYER_DEATH, p.getDeathSound());
+        assertEquals(org.bukkit.Sound.ENTITY_PLAYER_BIG_FALL, p.getFallDamageSound(10));
+    }
 }

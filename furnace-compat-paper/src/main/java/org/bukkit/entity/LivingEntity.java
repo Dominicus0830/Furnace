@@ -70,6 +70,19 @@ public interface LivingEntity extends Entity, io.papermc.paper.entity.Frictional
 
     boolean isCollidable();
 
+    /** Paper: generic 피해를 받을 때 나는 소리(없으면 null). */
+    org.bukkit.Sound getHurtSound();
+
+    /** Paper: 죽을 때 소리(없으면 null). */
+    org.bukkit.Sound getDeathSound();
+
+    /** Paper: 떨어진 높이(칸)에 맞는 낙하 소리 — 4 칸 넘으면 큰 소리. */
+    org.bukkit.Sound getFallDamageSound(int fallHeight);
+
+    org.bukkit.Sound getFallDamageSoundSmall();
+
+    org.bukkit.Sound getFallDamageSoundBig();
+
     /** Paper 1.21.1: 이 엔티티가 그 장비 칸을 쓸 수 있는가(바닐라 LivingEntity.canUseSlot). */
     boolean canUseEquipmentSlot(org.bukkit.inventory.EquipmentSlot slot);
 
