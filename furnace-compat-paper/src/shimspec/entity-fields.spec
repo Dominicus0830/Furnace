@@ -247,6 +247,8 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
   # <<< 엔티티 데이터 칸 상수
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   getPhaseManager -> @hand read=owner
+  # 부위 여덟(머리·목·몸통·꼬리 셋·날개 둘) — 서버 부위에 묶인 EnderDragonPart, 같은 배열 객체
+  getSubEntities -> @hand read=owner
   dragonDeathTime:I => server read=owner write
   flapTime:F => server read=owner write
   inWall:Z => server read=owner write

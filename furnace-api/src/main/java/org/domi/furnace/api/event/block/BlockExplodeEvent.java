@@ -41,8 +41,11 @@ public final class BlockExplodeEvent extends BlockEvent implements Cancellable, 
         this.result = result;
     }
 
-    /** 부서진 블록이 드롭을 남길 확률(1.0 = 전부). DESTROY_WITH_DECAY 폭발은 1/반지름. 서버는 이 값을 바꿔도 적용하지 않는다. */
+    /** 블록이 부서질 때 남는 비율(DESTROY_WITH_DECAY 는 1/반지름, 그 밖은 1). 1 아래면 부서진 블록 드롭이 1/yield 반경 폭발처럼 줄어든다(Paper). */
     public float yield() { return yield; }
+
+    /** Paper setYield: 서버가 이 값으로 드롭을 정한다(1 이상이면 줄지 않는다). */
+    public void setYield(float yield) { this.yield = yield; }
 
     /** 폭발이 블록을 다루는 방식 이름(KEEP, DESTROY, DESTROY_WITH_DECAY, TRIGGER_BLOCK). */
     public String result() { return result; }

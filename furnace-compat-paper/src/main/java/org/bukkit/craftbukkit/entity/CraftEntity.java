@@ -231,6 +231,17 @@ public class CraftEntity implements Entity {
     @Override
     public boolean isDead() { return !isValid(); }
 
+    /** Paper isInWorld: 월드에 붙어 있으면 true(죽는 중이라도 지워지기 전까지). */
+    @Override
+    public boolean isInWorld() {
+        if (!EntityStates.live(handle)) return handle.isValid();
+        try {
+            return EntityStates.read(handle, EntityState.class, EntityState::isValid, false, "Entity#isInWorld");
+        } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException | UnsupportedFeature raced) {
+            return handle.isValid();
+        }
+    }
+
     /** 소유 스레드면 지금 이름, 아니면(또는 상태 손잡이가 없는 플레이어면) 핸들 시점 이름. */
     @Override
     public String getCustomName() {

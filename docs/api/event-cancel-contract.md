@@ -108,10 +108,11 @@
 | `StructureGrowEvent` | `SERVER_DRIVEN` | - | 묘목 성장(자연 성장·뼛가루·발사기 뼛가루; 취소하면 묘목 그대로, 블록 목록을 빼거나 바꿀 수 있다) |
 | `BlockDropItemEvent` | `SERVER_DRIVEN` | - | 플레이어가 블록을 부수고 떨어질 아이템이 정해진 뒤 월드에 넣기 전(취소하면 아무것도 안 떨어진다; 목록에서 빼면 그 아이템만 안 떨어진다; BlockBreakEvent 에서 dropItems 를 끄면 부르지 않는다) |
 | `BlockPreDispenseEvent` | `SERVER_DRIVEN` | - | 발사기·공급기가 고른 칸을 내보내기 직전(취소하면 아무것도 안 내보내고 스택도 그대로, 실패 소리도 없다; 공급기는 앞에 용기가 없을 때만 부른다) |
+| `EntityKnockbackEvent` | `SERVER_DRIVEN` | - | 생물(플레이어 포함)이 밀리기 직전(지금은 폭발 밀림만; 취소하면 밀리지 않고 폭발 패킷의 밀림도 0, 벡터를 바꾸면 그 벡터) |
 | `ItemDespawnEvent` | `SERVER_DRIVEN` | - | 바닥 아이템이 나이가 차 사라지기 직전(취소하면 나이를 0 으로 되돌려 처음부터 센다) |
 | `ItemMergeEvent` | `SERVER_DRIVEN` | - | 바닥 아이템 둘이 합쳐지기 직전(취소하면 개수도 나이도 그대로) |
 | `EntityTransformEvent` | `SERVER_DRIVEN` | - | 몹이 다른 몹으로 바뀌기 직전(좀비류·주민·돼지·호글린·해골 등; 취소하면 옛 몹이 그대로 남고, 장비는 Paper 처럼 이미 새 몹으로 옮겨진 뒤다) |
-| `EntityShootBowEvent` | `SERVER_DRIVEN` | - | 플레이어가 활로 쏜 화살을 월드에 넣기 직전(취소하면 발사체를 버리고 쏜 화살은 Paper 처럼 이미 소비된 채; 쇠뇌·몹은 아직 안 부른다) |
+| `EntityShootBowEvent` | `SERVER_DRIVEN` | - | 플레이어가 활로 쏜 화살을 월드에 넣기 직전(취소하면 발사체를 버리고 쏜 화살은 Paper 처럼 이미 소비된 채; 해골류 몹도 부른다(주 손, force 0.8); 쇠뇌는 아직 안 부른다) |
 | `TargetHitEvent` | `SERVER_DRIVEN` | - | 투사체가 과녁 블록에 맞아 신호 세기를 정한 뒤 켜기 앞(취소하면 신호도 통계·발전 과제도 없다; 세기를 바꾸면 그 세기로 켜지고 발전 과제에도 그 값) |
 | `BellRingEvent` | `SERVER_DRIVEN` | - | 종이 울리기 직전(플레이어·투사체·레드스톤 신호; 취소하면 소리·흔들림·통계 없음) |
 | `BellRevealRaiderEvent` | `SERVER_DRIVEN` | - | 종이 울려 습격자 하나를 빛나게 하기 직전(취소하면 그 습격자만 빛나지 않는다; 일괄 거르기는 BellResonateEvent 목록) |

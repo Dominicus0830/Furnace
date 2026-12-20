@@ -1,4 +1,4 @@
-// 활 쏘기 EntityShootBowEvent(Paper): 쏜 뒤 월드에 넣기 전에 불리고, 취소하면 발사체를 버리며 쏜 화살은 이미 소비된 채다(Paper 와 같다).
+// 활 쏘기 EntityShootBowEvent(Paper, 플레이어 활·해골): 쏜 뒤 월드에 넣기 전에 불리고, 취소하면 발사체를 버리며 쏜 화살은 이미 소비된 채다(Paper 와 같다).
 package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,6 +30,10 @@ class ShootBowEventTest {
             return new GameEvents() {
                 @Override public boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
                     log.add(projectile.getClass().getSimpleName() + ":" + force + ":" + hand);
+                    return !cancel;
+                }
+                @Override public boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, float force) {
+                    log.add("mob:" + shooter.getClass().getSimpleName() + ":" + force);
                     return !cancel;
                 }
             };
@@ -71,5 +75,25 @@ class ShootBowEventTest {
         assertEquals(2, level.log.size());
         assertEquals(3, arrows(p), "취소해도 쏜 화살은 소비된 채(Paper)");
         assertEquals(1, level.entities().tickSnapshot().stream().filter(e -> e instanceof Arrow).count(), "취소한 발사체는 월드에 없다");
+    }
+
+    @Test
+    void skeletonShotFiresTheEventAndCancelDropsTheArrow() {
+        var level = new Lvl();
+        var sk = new Skeleton(level, level.nextEntityId());
+        sk.moveTo(0.5, -60, 0.5, 0, 0);
+        sk.setItemSlot(EquipmentSlot.MAINHAND, Mob.stackOf("minecraft:bow"));
+        level.addFreshEntity(sk);
+        var target = new Zombie(level, level.nextEntityId());
+        target.moveTo(8.5, -60, 0.5, 0, 0);
+        level.addFreshEntity(target);
+        sk.performRangedAttack(target, 1.0F);
+        assertEquals(List.of("mob:Skeleton:0.8"), level.log);
+        long shot = level.entities().tickSnapshot().stream().filter(e -> e instanceof Arrow).count();
+        assertEquals(1, shot);
+        level.cancel = true;
+        sk.performRangedAttack(target, 1.0F);
+        assertEquals(2, level.log.size());
+        assertEquals(shot, level.entities().tickSnapshot().stream().filter(e -> e instanceof Arrow).count(), "취소하면 화살이 늘지 않는다");
     }
 }

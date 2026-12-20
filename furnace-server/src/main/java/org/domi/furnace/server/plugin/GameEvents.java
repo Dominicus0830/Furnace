@@ -350,6 +350,15 @@ public interface GameEvents {
     // ------------------------------------------------------------------ 3단계: 엔티티·블록·서버
 
     /**
+     * 생물(플레이어 포함)이 밀리기 직전(Paper callEntityKnockbackEvent). cause 는 Paper EntityKnockbackEvent.Cause 이름, velocity 는 지금 속도, knockback 은 더할 벡터.
+     * 실제로 더할 벡터를 돌려준다(취소면 0 벡터, 구독자가 없으면 knockback 그대로).
+     */
+    default double[] entityKnockback(org.domi.furnace.server.entity.Rider target, org.domi.furnace.server.entity.Rider attacker,
+                                     org.domi.furnace.server.entity.Rider damager, String cause, double force, double[] velocity, double[] knockback) {
+        return knockback;
+    }
+
+    /**
      * 폭발이 블록을 부수기 직전. 원인(source 또는 sourcePlayer)이 없으면 BlockExplodeEvent(중심 칸·blockState). blocks 를 그 자리에서 고친다. false 면 취소.
      */
     default boolean explode(String dimension, Entity source, Player sourcePlayer, double x, double y, double z, int blockState,
@@ -403,6 +412,9 @@ public interface GameEvents {
 
     /** 플레이어가 활로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). force 는 발사 속도. false 면 취소(발사체는 버려진다). */
     default boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) { return true; }
+
+    /** 몹(해골류)이 활로 쏜 화살을 월드에 넣기 직전(Paper EntityShootBowEvent, 주 손). false 면 취소(화살은 버려지고 소리도 없다). */
+    default boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, float force) { return true; }
 
     /** 몹이 다른 몹으로 바뀌기 직전(Paper EntityTransformEvent, reason 은 CraftBukkit SpawnReason 이름과 같은 이름). false 면 취소. */
     default boolean entityTransform(Entity from, Entity to, String reason) { return true; }

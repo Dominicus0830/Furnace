@@ -193,6 +193,19 @@ class BlockStateOracleTest {
                 System.out.println("[block-state-oracle] state offsets: " + vOff.split("\n").length + " same=" + vOff.equals(sOff));
                 assertTrue(vOff.split("\n").length > 1000 && !vOff.contains("THREW") && vOff.contains("true "), "vanilla offsets coverage");
                 assertEquals(vOff, sOff, "state offsets and block required features");
+                // 블록·아이템 생성자가 정하는 값(스튜 효과·경험치·끈끈이·가마솥 날씨 리다이렉트, 화분·감염·염료 정적 표): 같아야 한다
+                List<String> vCtor = List.of(v.call("ctorParamFields").split("\n")), sCtor = List.of(s.call("ctorParamFields").split("\n"));
+                List<String> ctorDiff = new ArrayList<>();
+                for (int i = 0; i < Math.max(vCtor.size(), sCtor.size()); i++) {
+                    String a = i < vCtor.size() ? vCtor.get(i) : "-", b = i < sCtor.size() ? sCtor.get(i) : "-";
+                    if (!a.equals(b) && ctorDiff.size() < 20) ctorDiff.add("vanilla=" + a + " shim=" + b);
+                }
+                System.out.println("[block-state-oracle] ctor param fields: " + vCtor.size() + " differ=" + ctorDiff.size());
+                assertTrue(vCtor.stream().noneMatch(l -> l.contains("THREW")), "vanilla ctor param fields resolve");
+                assertTrue(vCtor.stream().filter(l -> l.contains("\tstew=Optional") || l.contains("\txp=") || l.contains("\tsticky=true") || l.contains("\tprecipitation=SNOW")).count() >= 14 + 16 + 1 + 1,
+                        "ctor param coverage");
+                assertTrue(vCtor.stream().anyMatch(l -> l.startsWith("stackingIds\t[")), "stacking ids line");
+                assertEquals(List.of(), ctorDiff, "block and item constructor values that differ between vanilla and shim");
                 // 상태가 만들 때 잡아 두는 값(NmsBlockStateFields 리다이렉트 — 큰 충돌 모양·악기·입자·질식·시야·발광): 모든 상태에서 같아야 한다
                 List<String> vInit = List.of(v.call("stateInitFields").split("\n")), sInit = List.of(s.call("stateInitFields").split("\n"));
                 List<String> initDiff = new ArrayList<>();

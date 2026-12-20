@@ -134,6 +134,7 @@ class CancelContractTest {
         TABLE.put("BlockDispenseEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#blockDispenseEventCanCancelOrChangeItemAndVelocity"));
         TABLE.put("BlockDropItemEvent", new Entry(Kind.SERVER_DRIVEN, "block.BlockBreakDropControlTest#cancelledDropEventSpawnsNothingAndZeroExpPopsNothing"));
         TABLE.put("BlockPreDispenseEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#preDispenseCancelKeepsStackAndFailedDispenseCanSilenceEffect"));
+        TABLE.put("EntityKnockbackEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "explosionKnockbackEventChangesOrCancelsThePush"));
         TABLE.put("ItemDespawnEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemEntityEventsTest#despawnEventCancelResetsAgeAndMergeEventCancelKeepsBothStacks"));
         TABLE.put("ItemMergeEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemEntityEventsTest#despawnEventCancelResetsAgeAndMergeEventCancelKeepsBothStacks"));
         TABLE.put("EntityTransformEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemEntityEventsTest#transformEventCancelKeepsTheOldMobAndReasonFollowsTheCause"));

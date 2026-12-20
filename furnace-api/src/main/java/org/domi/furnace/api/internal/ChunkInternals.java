@@ -1830,7 +1830,7 @@ public interface ChunkInternals {
         DELTA_MOVEMENT(double[].class),
         /** {@code Entity.mainSupportingBlockPos}: {@code int[] {x, y, z}} 또는 null(읽기 전용 — 지지 블록은 서버 이동 계산이 정한다). */
         SUPPORTING_BLOCK(int[].class),
-        /** Paper {@code Entity.maxAirTicks}: 최대 공기(플러그인이 안 바꿨으면 종류 기본값). 플레이어는 늘 300 이고 다른 값은 쓸 수 없다. */
+        /** Paper {@code Entity.maxAirTicks}: 최대 공기(플러그인이 안 바꿨으면 종류 기본값). 플레이어도 같다(PlayerVitals). */
         MAX_AIR(Integer.class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
         FLUID_HEIGHT(double[].class),
@@ -1867,7 +1867,13 @@ public interface ChunkInternals {
         /** {@code Entity.yo}: 지난 틱 시작 때의 Y. */
         OLD_Y(Double.class),
         /** {@code Entity.zo}: 지난 틱 시작 때의 Z. */
-        OLD_Z(Double.class);
+        OLD_Z(Double.class),
+        /** {@code LivingEntity.shieldBlockingDelay}: 방패를 든 뒤 막기 시작까지 틱(플러그인이 바꿀 수 있다). 생물만 — 아니면 IllegalArgumentException. */
+        SHIELD_DELAY(Integer.class),
+        /** {@code Entity.eyeHeight}: 지금 몸 크기의 눈높이(읽기 전용 — 자세·크기가 정한다). */
+        EYE_HEIGHT(Float.class),
+        /** {@code Entity.inBlockState}: 발이 있는 칸의 블록 상태 번호(읽기 전용 — 서버가 틱마다 다시 구한다). 플레이어는 서버 틱이 구한 값, 아직 틱 전이면 -1. */
+        IN_BLOCK_STATE(Integer.class);
 
         private final Class<?> type;
 
@@ -2726,15 +2732,34 @@ public interface ChunkInternals {
      * @param source 폭발 원인 엔티티(Explosion.source, null 가능)
      * @param causingSet 참이면 피해 원인을 {@code causing} 으로 정한다(플러그인이 넘긴 DamageSource 의 getEntity — null 도 값), 거짓이면 서버 기본
      * @param blockInteraction Explosion.BlockInteraction 이름
-     * @param damageType 피해 종류("minecraft:explosion"·"minecraft:player_explosion"·"minecraft:bad_respawn_point")
-     * @param smallParticle·largeParticle 옵션 없는 입자 종류 이름, sound 소리 이벤트 이름 — {@code sendPackets} 일 때만 쓴다
+     * @param damageType 피해 종류("minecraft:explosion"·"minecraft:player_explosion"·"minecraft:bad_respawn_point") — {@code damage} 가 있으면 쓰지 않는다
+     * @param damage 바닐라 폭발 꼴이 아닌 피해 출처(플러그인이 넘긴 DamageSource 그대로, 모든 대상이 이것으로 맞는다). null 이면 {@code damageType} 꼴
+     * @param smallParticle·largeParticle 폭발 패킷의 입자(옵션 포함), sound 소리 — {@code sendPackets} 일 때만 쓴다
      * @param sendPackets 참이면 바닐라 ServerLevel#explode(64칸 안 플레이어에게 폭발 패킷, KEEP 이면 목록 비우기), 거짓이면 Level#explode 몸통(패킷 없음)
      * @param calculator 플러그인 계산기(null 이면 바닐라처럼 원인 엔티티 기준 계산기)
      */
     record ExplosionRequest(org.domi.furnace.api.entity.Entity source, boolean causingSet, org.domi.furnace.api.entity.Entity causing,
                             double x, double y, double z, float radius, boolean fire, String blockInteraction, String damageType,
-                            boolean excludeSourceFromDamage, String smallParticle, String largeParticle, String sound, boolean sendPackets,
+                            ExplosionDamage damage, boolean excludeSourceFromDamage, org.domi.furnace.api.particle.Particle smallParticle,
+                            org.domi.furnace.api.particle.Particle largeParticle, ExplosionSound sound, boolean sendPackets,
                             ExplosionCalculator calculator) {}
+
+    /**
+     * 폭발 피해 출처(Paper DamageSource 그대로).
+     * @param type 피해 종류 이름("minecraft:…")
+     * @param causing getEntity(원인), direct getDirectEntity(직접), position 명시 위치(없으면 null)
+     * @param block Paper directBlock 칸(없으면 null), statePos·state Paper directBlockState 의 칸·블록 상태(없으면 null)
+     * @param customDamager Paper customEventDamager(직접 엔티티와 다를 때만, 아니면 null)
+     * @param flags Paper 표시: 1 휩쓸기, 2 치명타, 4 독, 8 녹음
+     */
+    record ExplosionDamage(String type, org.domi.furnace.api.entity.Entity causing, org.domi.furnace.api.entity.Entity direct, double[] position,
+                           org.domi.furnace.api.world.BlockPos block, org.domi.furnace.api.world.BlockPos statePos,
+                           org.domi.furnace.api.world.BlockData state, org.domi.furnace.api.entity.Entity customDamager, int flags) {}
+
+    /**
+     * 폭발 패킷의 소리(바닐라 Holder&lt;SoundEvent&gt;): direct 가 거짓이면 레지스트리 참조(번호), 참이면 직접 정의(이름 + 고정 범위, 없으면 null = 가변 범위).
+     */
+    record ExplosionSound(String name, boolean direct, Float fixedRange) {}
 
     /** 폭발 결과: 취소 여부(Paper wasCanceled), 터진 칸 목록(Explosion.toBlow — 끝난 뒤의 값), 맞은 플레이어와 밀림 벡터(Explosion.hitPlayers). */
     record ExplosionResult(boolean canceled, List<org.domi.furnace.api.world.BlockPos> toBlow,

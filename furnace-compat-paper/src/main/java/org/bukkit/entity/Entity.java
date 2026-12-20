@@ -76,6 +76,9 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
 
     boolean isValid();
 
+    /** Paper: 월드에 붙어 있는지(죽는 중이어도 지워지기 전까지 true). */
+    default boolean isInWorld() { return isValid(); }
+
     boolean isDead();
 
     /** 웅크리기 키를 누르고 있는가(Paper Entity#isSneaking = 바닐라 isShiftKeyDown). 몹은 setSneaking 으로만 켜진다. */
