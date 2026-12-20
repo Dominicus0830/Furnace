@@ -127,3 +127,8 @@ class net.minecraft.world.level.LevelReader = world.World kind=level
   hasChunksAt(IIIIII)Z -> hasChunksAt check=any
   hasChunksAt(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Z -> hasChunksAtPos check=any
 
+# ChunkAccess 의 머문 시간·저장 표시(kind=chunk, 2026-12-20): 바닐라(Paper) 필드 inhabitedTime 읽기·쓰기 = 서버 청크 칼럼의 같은 값. isUnsaved = 저장할 변경이 있는가(Paper 는 청크 PDC 변경도 더하는데 Furnace 에는 아직 청크 PDC 가 없어 dirty 만 본다 — 가정, PDC 를 만들 때 함께 맞춘다)
+class net.minecraft.world.level.chunk.ChunkAccess = world.ChunkColumn kind=chunk
+  incrementInhabitedTime(J)V -> incrementInhabitedTime check=pos
+  setInhabitedTime(J)V -> setInhabitedTime check=pos
+  isUnsaved()Z -> isUnsaved check=pos

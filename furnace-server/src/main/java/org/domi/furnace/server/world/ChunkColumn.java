@@ -974,6 +974,15 @@ public final class ChunkColumn {
 
     public void inhabitedTime(long t) { this.inhabitedTime = t; }
 
+    /** 바닐라 ChunkAccess#setInhabitedTime. 소유 스레드에서만(이식 줄 kind=chunk 가 주인 region 으로 넘긴다). */
+    public void setInhabitedTime(long t) { this.inhabitedTime = t; }
+
+    /** 바닐라 ChunkAccess#incrementInhabitedTime(틱마다 Region 이 1 올리는 것과 같은 식). */
+    public void incrementInhabitedTime(long t) { this.inhabitedTime += t; }
+
+    /** 바닐라(Paper) ChunkAccess#isUnsaved: 저장할 변경이 있는가 — Furnace 는 dirty 가 그 뜻이다. */
+    public boolean isUnsaved() { return dirty; }
+
     public java.util.Map<Long, org.domi.furnace.server.block.entity.BlockEntity> blockEntities() {
         return blockEntities;
     }

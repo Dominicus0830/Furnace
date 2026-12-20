@@ -21,6 +21,8 @@ class net.minecraft.world.level.border.BorderStatus
   SHRINKING
   STATIONARY
 class net.minecraft.world.level.border.WorldBorder
+# 블렌딩 자료(옛 판 청크 이어 붙이기) — Furnace 는 옛 판 청크를 받지 않아 늘 없다(ChunkAccess#getBlendingData 의 반환 형식)
+ref net.minecraft.world.level.levelgen.blending.BlendingData
 class net.minecraft.world.level.chunk.ChunkAccess
 class net.minecraft.world.level.chunk.ChunkGenerator
   fillFromNoise                                            # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 생성기를 부른다)

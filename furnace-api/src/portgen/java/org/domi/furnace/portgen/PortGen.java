@@ -143,6 +143,7 @@ public final class PortGen {
             case PLAYER -> List.of(new Arg(PLAYER, "self"));
             case LEVEL -> List.of(new Arg(WORLD, "self"));
             case BLOCKENTITY -> List.of(new Arg("Object", "self"), new Arg(WORLD, "selfW"), new Arg("int", "selfX"), new Arg("int", "selfY"), new Arg("int", "selfZ"));
+            case CHUNK -> List.of(new Arg(WORLD, "selfW"), new Arg("int", "selfX"), new Arg("int", "selfZ"));   // 월드 + 청크 첫 칸의 블록 x·z
             case VALUE -> List.of(new Arg("Object", "self"));   // 짝 열쇠(서버 객체 또는 그것을 가진 api 월드)
             case RECORD -> List.of(new Arg(c.value().neutral(), "self"));   // 값 레코드 복사본
             case MENU -> List.of(new Arg(PLAYER, "selfP"), new Arg("int", "selfId"));   // 창의 주인 플레이어 핸들 + 창 번호
@@ -342,6 +343,11 @@ public final class PortGen {
                     x = "selfX";
                     y = "selfY";
                     z = "selfZ";
+                } else if (recv == Recv.CHUNK) {
+                    level = "selfW";
+                    x = "selfX";
+                    y = "0";
+                    z = "selfZ";
                 } else {
                     int ps = indexOf(m, Kind.POS);
                     level = recv == Recv.LEVEL ? "self" : "a" + indexOf(m, Kind.LEVEL);
@@ -403,6 +409,7 @@ public final class PortGen {
             case LEVEL -> pos ? "PortKinds.level(lv, " + srv + ", " + w + ")"
                     : c.server().equals("block.LevelServices") ? "PortKinds.serverWorld(self, " + w + ").levelServices()" : "PortKinds.serverWorld(self, " + w + ")";
             case BLOCKENTITY -> "PortKinds.blockEntity(lv, self, selfX, selfY, selfZ, " + srv + ", " + w + ")";
+            case CHUNK -> "PortKinds.chunk(lv, selfX, selfZ, " + srv + ", " + w + ")";
             case VALUE -> "PortKinds.value(self, " + srv + ", " + w + ")";   // 스스로 잠그는 값 객체(any)
             case MENU -> "PortKinds.menu(mn, " + srv + ", " + w + ")";   // 메뉴 잠금 안에서 찾은 서버 창이 그 줄의 서버 클래스인가
             case ITEM -> throw new IllegalStateException(m.where());
@@ -579,6 +586,13 @@ public final class PortGen {
                 call.add("self$.world()");
                 call.add("self$.x()");
                 call.add("self$.y()");
+                call.add("self$.z()");
+            }
+            case CHUNK -> {
+                // 월드 + 청크 첫 칸의 블록 좌표(그 순간 값) — 서버가 그 청크의 주인 region 에서 청크 칼럼을 받는다
+                b.append("            Peers.ChunkRef self$ = Peers.chunk(self, ").append(w).append(");\n");
+                call.add("self$.world()");
+                call.add("self$.x()");
                 call.add("self$.z()");
             }
             case VALUE -> call.add("Peers.value(self, " + w + ")");
