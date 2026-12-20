@@ -29,7 +29,7 @@ class EntitiesLoadEventTest {
             server.join("Dana");
             // 접속한 플레이어 둘레 청크가 비동기로 불러와진다 — 불러온 청크가 나오고 한동안 더 안 늘 때까지
             // 틱 수가 아니라 실제 시간으로 기다린다(느린 러너에서는 틱이 청크 읽기보다 훨씬 빨리 지나가 400틱이 금방 끝난다):
-            // 불러온 청크 수가 0.5초 동안 안 늘고 청크마다 엔티티 이벤트가 따라온 상태가 될 때까지, 최대 60초.
+            // 불러온 청크 수가 0.5초 동안 안 늘고 청크 로드·엔티티 이벤트 수가 같아질 때까지(둘은 다른 스레드에서 와 어느 쪽이 앞설 수 있다), 최대 60초.
             int last = -1;
             long stableSince = System.nanoTime(), deadline = System.nanoTime() + 60_000_000_000L;
             while (System.nanoTime() < deadline) {
@@ -37,7 +37,7 @@ class EntitiesLoadEventTest {
                 Thread.sleep(2);
                 int now = (int) RecorderPlugin.SEEN.stream().filter(e -> e instanceof org.bukkit.event.world.ChunkLoadEvent).count();
                 long ents = RecorderPlugin.SEEN.stream().filter(e -> e instanceof org.bukkit.event.world.EntitiesLoadEvent).count();
-                if (now != last || now == 0 || ents < now) { stableSince = System.nanoTime(); last = now; }
+                if (now != last || now == 0 || ents != now) { stableSince = System.nanoTime(); last = now; }
                 else if (System.nanoTime() - stableSince > 500_000_000L) break;
             }
             var snap = java.util.List.copyOf(RecorderPlugin.SEEN);   // 한 번에 찍은 사본(청크 로드는 계속 이어질 수 있다)
