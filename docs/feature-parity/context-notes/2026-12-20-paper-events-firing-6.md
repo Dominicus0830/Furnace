@@ -3,3 +3,7 @@
 - EntityShootBowEvent: Paper 는 shootProjectile 뒤 addFreshEntity 앞에서 부르고, 취소하면 발사체를 없애고 쏜 화살은 이미 소비된 채다. 플레이어 활(RangedWeapons.shoot)·해골류(AbstractSkeleton.performRangedAttack, 소리는 추가 뒤)만. 쇠뇌는 consumeItem 설계가 필요해 아직 안 함.
 - PlayerShearEntityEvent: Paper 4곳(양·버섯소·눈사람·보그드) 모두 readyForShearing 뒤 shear 앞에서 부름(javap 확인). 취소는 PASS 라 가위도 안 닳는다. 깎기 전리품 목록(drops) 바꾸기는 서버가 안 읽어 호환 이벤트에는 빈 목록을 넘긴다.
 - EntitiesLoadEventTest 는 청크 로드·엔티티 이벤트가 다른 스레드에서 와 간헐 실패 — containsAll 로 완화했고, 느린 러너에서 60초 안에 청크가 안 뜨는 드문 경우는 재실행으로 지나간다.
+
+- EntityResurrectEvent: Paper 는 토템이 없어도(손 null) 불리고 그때는 처음부터 취소된다 — 처리기가 풀면 토템 없이 되살아난다(통계·발전과제·게임 이벤트는 토템 있을 때만). 토템 shrink 는 이벤트 뒤. Furnace 이벤트도 hand==null 이면 취소 상태로 만들어 다리의 showCancel 이 Bukkit 쪽에 보인다.
+- HangingPlaceEvent: Paper HangingEntityItem.useOn 은 survives 뒤, 소리·gameEvent·addFreshEntity 앞에서 부르고 취소는 FAIL. 그림·액자만(끈 매듭은 이 이벤트 없음). TestLevel 은 y=-61 이하가 땅이라 시험 블록은 y=-60.
+- EntityAirChangeEvent 는 미룸: Paper 는 Entity.setAirSupply 매번(valid 일 때) 부르는데 플레이어 공기는 PlayerVitals 잠금 안에서 바뀌어 잠금 밖 호출 설계가 필요하다.

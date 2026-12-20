@@ -852,6 +852,10 @@ public final class ItemUse {
             org.domi.furnace.server.entity.EntityStackConfig.updateCustomEntityTag(player, entity, data);   // HangingEntityItem: entity_data 만(이름은 안 입힌다)
         }
         if (!entity.survives()) return InteractionResult.CONSUME;
+        // Paper HangingPlaceEvent: 붙을 수 있는지 확인한 뒤 소리·월드 넣기 앞. 취소하면 FAIL
+        if (!cl.gameEvents().hangingPlace(entity, player.handle() instanceof org.domi.furnace.server.entity.Player pl ? pl : null, cl.dimension(), hit.pos(), face, hand, stack)) {
+            return InteractionResult.FAIL;
+        }
         if (!cl.addFreshEntity(entity)) {
             player.resyncHands();
             return InteractionResult.FAIL;

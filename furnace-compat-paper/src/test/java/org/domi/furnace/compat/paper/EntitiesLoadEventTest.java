@@ -29,9 +29,9 @@ class EntitiesLoadEventTest {
             server.join("Dana");
             // 접속한 플레이어 둘레 청크가 비동기로 불러와진다 — 불러온 청크가 나오고 한동안 더 안 늘 때까지
             // 틱 수가 아니라 실제 시간으로 기다린다(느린 러너에서는 틱이 청크 읽기보다 훨씬 빨리 지나가 400틱이 금방 끝난다):
-            // 불러온 청크 수가 0.5초 동안 안 늘고 청크 로드·엔티티 이벤트 수가 같아질 때까지(둘은 다른 스레드에서 와 어느 쪽이 앞설 수 있다), 최대 60초.
+            // 불러온 청크 수가 0.5초 동안 안 늘고 청크 로드·엔티티 이벤트 수가 같아질 때까지(둘은 다른 스레드에서 와 어느 쪽이 앞설 수 있다), 최대 240초(과부하 러너에서 청크가 60초 안에 안 뜬 적이 있다).
             int last = -1;
-            long stableSince = System.nanoTime(), deadline = System.nanoTime() + 60_000_000_000L;
+            long stableSince = System.nanoTime(), deadline = System.nanoTime() + 240_000_000_000L;
             while (System.nanoTime() < deadline) {
                 server.tick(1);
                 Thread.sleep(2);

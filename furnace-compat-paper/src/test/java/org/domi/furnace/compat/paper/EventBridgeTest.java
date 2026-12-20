@@ -308,6 +308,8 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerPickupItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickupItemEvent(p,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:stone"), itemEntity, 0));
             fire.put(org.bukkit.event.entity.EntityPickupItemEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPickupItemEvent(p, itemEntity, 0));
+            fire.put(org.bukkit.event.hanging.HangingPlaceEvent.class, () -> new org.domi.furnace.api.event.hanging.HangingPlaceEvent(frame, p, "minecraft:overworld",
+                    new org.domi.furnace.api.world.BlockPos(0, 64, 0), "east", org.domi.furnace.api.entity.Hand.MAIN_HAND, org.domi.furnace.api.item.ItemStack.of("minecraft:item_frame")));
             fire.put(org.bukkit.event.hanging.HangingBreakEvent.class, () -> new org.domi.furnace.api.event.hanging.HangingBreakEvent(frame, org.domi.furnace.api.event.hanging.HangingBreakEvent.Cause.PHYSICS, null));
             fire.put(org.bukkit.event.vehicle.VehicleDamageEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleDamageEvent(lootCart, p, 1.0));
             fire.put(org.bukkit.event.vehicle.VehicleDestroyEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleDestroyEvent(lootCart, null));
