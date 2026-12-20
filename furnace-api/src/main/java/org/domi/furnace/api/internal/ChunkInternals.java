@@ -2779,4 +2779,27 @@ public interface ChunkInternals {
 
     /** 그 월드에서 폭발을 바로 일으킨다(바닐라 explode + finalizeExplosion). 폭발 중심 청크를 가진 region 스레드에서만. */
     default ExplosionResult explodeNow(World world, ExplosionRequest request) { throw new UnsupportedOperationException("explodeNow"); }
+
+    /**
+     * 발사기 동작 다리(2026-12-20, 호환 계층의 DispenserBlock.DISPENSER_REGISTRY 용). 플러그인이 등록한 동작이 서버 발사기 대신 불린다.
+     * world·pos 는 발사기 칸, slot 은 지금 쏘는 칸(모르면 -1), 돌려주는 값은 그 칸에 남길 스택이다. 발사기를 가진 region 스레드에서 불린다.
+     */
+    @FunctionalInterface
+    interface DispenseHook {
+        org.domi.furnace.api.item.ItemStack dispense(World world, org.domi.furnace.api.world.BlockPos pos, int slot, org.domi.furnace.api.item.ItemStack stack);
+    }
+
+    /** 그 아이템(예: "minecraft:arrow")의 발사기 동작을 서버 등록에서 바꾼다(플러그인 registerBehavior). 아무 스레드. */
+    default void registerDispense(String itemKey, DispenseHook hook) { throw new UnsupportedOperationException("registerDispense"); }
+
+    /** 그 아이템의 발사기 등록을 서버 기본으로 되돌린다(registerBehavior 로 얹은 것을 뗀다). 아무 스레드. */
+    default void unregisterDispense(String itemKey) { throw new UnsupportedOperationException("unregisterDispense"); }
+
+    /**
+     * 서버의 지금 동작(플러그인이 얹은 것 포함)으로 그 칸의 발사기가 stack 을 내보낸 결과(그 칸에 남길 스택)를 돌려준다.
+     * slot 이 음수면 발사기 안에서 같은 스택이 든 칸을 찾고, 없으면 칸 없이 돈다. 발사기를 가진 region 스레드에서만. 발사기가 아니면 UnsupportedOperationException.
+     */
+    default org.domi.furnace.api.item.ItemStack dispenseNow(World world, org.domi.furnace.api.world.BlockPos pos, int slot, org.domi.furnace.api.item.ItemStack stack) {
+        throw new UnsupportedOperationException("dispenseNow");
+    }
 }

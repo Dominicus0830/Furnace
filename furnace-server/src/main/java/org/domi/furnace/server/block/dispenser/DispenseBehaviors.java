@@ -47,6 +47,15 @@ public final class DispenseBehaviors {
 
     private static final Map<String, DispenseItemBehavior> REGISTRY = new HashMap<>();
 
+    /** 플러그인(호환 계층의 DispenserBlock.registerBehavior)이 얹은 동작 — 바닐라 DISPENSER_REGISTRY.put 이 같은 아이템의 앞 값을 덮는 것과 같다. 어느 스레드에서나 읽는다. */
+    private static final Map<String, DispenseItemBehavior> PLUGIN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 그 아이템("minecraft:arrow")의 동작을 바꾼다(앞의 것을 덮는다). */
+    public static void registerPlugin(String itemKey, DispenseItemBehavior b) { PLUGIN.put(itemKey, b); }
+
+    /** 얹은 동작을 뗀다(서버 기본으로 돌아간다). */
+    public static void unregisterPlugin(String itemKey) { PLUGIN.remove(itemKey); }
+
     private static final Prop LIT = B.prop("lit"), HONEY_LEVEL = B.prop("honey_level"), SHAPE = B.prop("shape"), ROTATION = B.prop("rotation");
 
     /** DispenserBlock.getDispenseMethod: 등록된 동작, 없으면 기본. */
@@ -65,7 +74,9 @@ public final class DispenseBehaviors {
 
     public static DispenseItemBehavior get(ItemStack stack) {
         String n = ItemTools.itemName(stack);
-        DispenseItemBehavior b = REGISTRY.get(n);
+        DispenseItemBehavior b = PLUGIN.isEmpty() ? null : PLUGIN.get(n);
+        if (b != null) return b;
+        b = REGISTRY.get(n);
         if (b != null) return b;
         if (n.endsWith("_spawn_egg")) return SPAWN_EGG;   // SpawnEggItem.eggs() 전부
         return DEFAULT;

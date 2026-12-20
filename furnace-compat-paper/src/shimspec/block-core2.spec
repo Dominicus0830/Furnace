@@ -38,6 +38,8 @@ ref net.minecraft.world.level.block.SupportType
 class net.minecraft.world.level.block.FlowerPotBlock
   potted:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.potted pure
   POTTED_BY_CONTENT = org.domi.furnace.compat.nms.NmsBlockFields.pottedByContent()   # 내용물 → 화분(Paper 는 생성자가 채운다 — 레지스트리에서 처음 쓸 때 짠다, 12-20)
+class net.minecraft.world.level.block.DispenserBlock
+  DISPENSER_REGISTRY = org.domi.furnace.compat.nms.NmsDispenserRegistry.create()   # 아이템 → 발사기 동작: 플러그인 put 은 서버 발사기에 후크로, get 은 서버 동작 감싸개(12-20)
 class net.minecraft.world.level.block.LiquidBlock
   fluid:Lnet/minecraft/world/level/material/FlowingFluid; => NmsBlockFields.fluid pure
 class net.minecraft.world.level.block.GrowingPlantBlock
