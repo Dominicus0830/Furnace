@@ -150,6 +150,17 @@ class ServerPlayer {
                 org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.valueOf(cause.name()));
     }
 
+    /**
+     * Paper {@code setCamera(entity)}: 관전 시점을 그 엔티티로(null·자기 자신이면 자기 시점). Start/StopSpectatingEntityEvent(취소하면 그대로)·대상 자리로 보정
+     * 텔레포트(SPECTATE)·카메라 패킷은 서버 {@code Region.setCamera} 가 Paper 순서로 한다. 서버가 이 플레이어를 가진 region 스레드에서 처리하므로 끝은 한 틱
+     * 뒤일 수 있다(호출 직후 {@code camera} 필드가 아직 옛 값일 수 있음). 월드 밖 플레이어는 관전할 수 없어 아무것도 하지 않는다.
+     */
+    public void setCamera(net.minecraft.world.entity.Entity entity) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#setCamera");
+        if (furnaceDetached) return;
+        getBukkitEntity().furnaceHandle().setSpectatorTarget(entity == null || entity == this ? null : entity.getBukkitEntity().furnaceHandle());
+    }
+
     /** Paper: 이벤트 없이 창의 removed(커서·격자 돌려주기) → 동기 상태를 인벤토리 창에 넘기고 인벤토리 창으로. 클라이언트에는 알리지 않는다. */
     public void doCloseContainer() {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#doCloseContainer");
