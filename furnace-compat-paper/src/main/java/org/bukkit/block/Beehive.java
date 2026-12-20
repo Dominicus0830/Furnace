@@ -2,8 +2,8 @@ package org.bukkit.block;
 
 import org.bukkit.Location;
 
-/** Paper 1.21.1 Beehive: 벌집·벌통. 꽃 위치·진정 상태. 벌 목록(EntityBlockStorage)은 아직 없다. */
-public interface Beehive extends EntityBlockStorage {
+/** Paper 1.21.1 Beehive: 벌집·벌통. 꽃 위치·진정 상태. 벌 목록은 EntityBlockStorage. */
+public interface Beehive extends EntityBlockStorage<org.bukkit.entity.Bee> {
 
     /** 벌들이 향할 꽃 위치(없으면 null). */
     Location getFlower();

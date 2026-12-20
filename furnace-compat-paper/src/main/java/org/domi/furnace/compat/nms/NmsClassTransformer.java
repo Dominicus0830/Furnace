@@ -632,6 +632,11 @@ public final class NmsClassTransformer implements ClassTransformer {
                             return;
                         }
                     }
+                    if (opcode == Opcodes.INVOKESTATIC && mname.equals("values") && ApiRenames.reroutesValues(owner, desc)) {
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, ApiRenames.INTERNAL, "valuesMaterial", desc, false);
+                        changed[1] = true;
+                        return;
+                    }
                     if (opcode == Opcodes.INVOKESTATIC && mname.equals("valueOf") && ApiRenames.reroutesValueOf(owner, desc)) {
                         super.visitMethodInsn(Opcodes.INVOKESTATIC, ApiRenames.INTERNAL, ApiRenames.valueOfName(owner), desc, false);
                         changed[1] = true;

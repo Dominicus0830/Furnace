@@ -82,26 +82,20 @@ public final class CraftMagicNumbers implements UnsafeValues {
         throw new UnsupportedFeature("UnsafeValues#getDataVersion", "there is no data version table for Minecraft " + minecraftVersion);
     }
 
-    /**
-     * Paper CraftLegacy.toLegacy: 옛 상수면 그대로, 아니면 대응하는 LEGACY_ 상수. Furnace 는 LEGACY_ 상수가 없어(Material.isLegacy 는 늘 false) 옛 상수로 바꿀 수 없다 —
-     * 조용히 현재 상수를 돌려주면 옛 플러그인이 틀린 값을 믿으니 알린다.
-     */
+    /** Paper CraftLegacy.toLegacy: 옛 상수면 그대로, 아니면 대응하는 LEGACY_ 상수(러너가 Paper 에서 뽑은 표). */
     @Override
-    public Material toLegacy(Material material) {
-        if (material == null) return null;
-        throw new UnsupportedFeature("UnsafeValues#toLegacy", "Furnace has no LEGACY_ Material constants");
-    }
+    public Material toLegacy(Material material) { return org.domi.furnace.compat.paper.LegacyMaterials.toLegacy(material); }
 
-    /** Paper CraftLegacy.fromLegacy(Material): 옛 상수가 아니면 그대로(Furnace 의 Material 은 모두 지금 상수). */
+    /** Paper CraftLegacy.fromLegacy(Material): 현대 상수면 그대로, 옛 상수면 대응하는 현대 상수(데이터 0 근사 — LegacyMaterials 설명). */
     @Override
-    public Material fromLegacy(Material material) { return material; }
+    public Material fromLegacy(Material material) { return org.domi.furnace.compat.paper.LegacyMaterials.fromLegacy(material); }
 
-    /** Paper CraftLegacy.fromLegacy(MaterialData): 아이템 형이 옛 상수가 아니면 그 형 그대로. */
+    /** Paper CraftLegacy.fromLegacy(MaterialData): 아이템 형이 옛 상수면 현대 상수로(데이터 값은 안 본다 — 근사). */
     @Override
     public Material fromLegacy(org.bukkit.material.MaterialData material) { return fromLegacy(material, false); }
 
     @Override
-    public Material fromLegacy(org.bukkit.material.MaterialData material, boolean itemPriority) { return material.getItemType(); }
+    public Material fromLegacy(org.bukkit.material.MaterialData material, boolean itemPriority) { return fromLegacy(material.getItemType()); }
 
     /** Paper: CraftBlockData.fromData(CraftMagicNumbers.getBlock(material, data)) — 옛 데이터 값은 지원하지 않아 0 이 아니면 한 번 알리고 기본 상태. */
     @Override

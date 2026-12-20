@@ -142,6 +142,13 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     public String type() { return type; }
 
     @Override
+    public org.domi.furnace.api.worldgen.SpawnCategory spawnCategory() {
+        String key = org.domi.furnace.server.entity.spawn.EntityMeta.category(type).key();
+        for (var c : org.domi.furnace.api.worldgen.SpawnCategory.values()) if (c.key().equals(key)) return c;
+        return org.domi.furnace.api.worldgen.SpawnCategory.MISC;
+    }
+
+    @Override
     public Location location() { return location; }
 
     @Override

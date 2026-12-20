@@ -70,6 +70,7 @@ class ApiValueTypesTest {
         union.addAll(items);
         Set<String> mats = new TreeSet<>();
         for (Material m : Material.values()) {
+            if (m.isLegacy()) continue;
             String k = m.name().toLowerCase();
             mats.add(k);
             assertEquals(blocks.contains(k), m.isBlock(), k);

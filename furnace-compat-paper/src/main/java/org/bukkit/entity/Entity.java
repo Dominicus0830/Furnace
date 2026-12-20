@@ -26,6 +26,14 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
 
     UUID getUniqueId();
 
+    /** Paper: 이 종류의 자연 스폰 분류. */
+    @org.jetbrains.annotations.NotNull
+    SpawnCategory getSpawnCategory();
+
+    /** Paper: 점수판에서 이 엔티티를 가리키는 이름(플레이어는 이름, 나머지는 UUID 글). */
+    @org.jetbrains.annotations.NotNull
+    String getScoreboardEntryName();
+
     /** 네트워크 엔티티 id(Paper 와 같다 — 패킷이 이 엔티티를 가리키는 번호). */
     int getEntityId();
 

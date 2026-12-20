@@ -1486,15 +1486,478 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
     ZOMBIE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
     ZOMBIE_VILLAGER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
     ZOMBIE_WALL_HEAD(true, false, 64, 0, 96, 1.0F, 1.0F, 0.6F),
-    ZOMBIFIED_PIGLIN_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F);
-
-    /** Paper 의 옛(1.13 전) 상수 이름 앞붙이. Furnace 의 Material 에는 LEGACY_ 상수가 없다. */
+    ZOMBIFIED_PIGLIN_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
+    // ----- Legacy Separator (Paper 1.21.1 의 LEGACY_* 463개; 표는 tools/compat/data/legacy-material-constants.tsv) -----
+    LEGACY_AIR(0, 0, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_STONE(1, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_GRASS(2, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_DIRT(3, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_COBBLESTONE(4, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_WOOD(5, 64, 0, org.bukkit.material.Wood.class, true),
+    LEGACY_SAPLING(6, 64, 0, org.bukkit.material.Sapling.class, true),
+    LEGACY_BEDROCK(7, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_WATER(8, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_STATIONARY_WATER(9, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_LAVA(10, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_STATIONARY_LAVA(11, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_SAND(12, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_GRAVEL(13, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_GOLD_ORE(14, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_IRON_ORE(15, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_COAL_ORE(16, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_LOG(17, 64, 0, org.bukkit.material.Tree.class, true),
+    LEGACY_LEAVES(18, 64, 0, org.bukkit.material.Leaves.class, true),
+    LEGACY_SPONGE(19, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_GLASS(20, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_LAPIS_ORE(21, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_LAPIS_BLOCK(22, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_DISPENSER(23, 64, 0, org.bukkit.material.Dispenser.class, true),
+    LEGACY_SANDSTONE(24, 64, 0, org.bukkit.material.Sandstone.class, true),
+    LEGACY_NOTE_BLOCK(25, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BED_BLOCK(26, 64, 0, org.bukkit.material.Bed.class, true),
+    LEGACY_POWERED_RAIL(27, 64, 0, org.bukkit.material.PoweredRail.class, true),
+    LEGACY_DETECTOR_RAIL(28, 64, 0, org.bukkit.material.DetectorRail.class, true),
+    LEGACY_PISTON_STICKY_BASE(29, 64, 0, org.bukkit.material.PistonBaseMaterial.class, true),
+    LEGACY_WEB(30, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_LONG_GRASS(31, 64, 0, org.bukkit.material.LongGrass.class, true),
+    LEGACY_DEAD_BUSH(32, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PISTON_BASE(33, 64, 0, org.bukkit.material.PistonBaseMaterial.class, true),
+    LEGACY_PISTON_EXTENSION(34, 64, 0, org.bukkit.material.PistonExtensionMaterial.class, true),
+    LEGACY_WOOL(35, 64, 0, org.bukkit.material.Wool.class, true),
+    LEGACY_PISTON_MOVING_PIECE(36, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_YELLOW_FLOWER(37, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_RED_ROSE(38, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BROWN_MUSHROOM(39, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_RED_MUSHROOM(40, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_GOLD_BLOCK(41, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_IRON_BLOCK(42, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_DOUBLE_STEP(43, 64, 0, org.bukkit.material.Step.class, true),
+    LEGACY_STEP(44, 64, 0, org.bukkit.material.Step.class, true),
+    LEGACY_BRICK(45, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_TNT(46, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BOOKSHELF(47, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_MOSSY_COBBLESTONE(48, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_OBSIDIAN(49, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_TORCH(50, 64, 0, org.bukkit.material.Torch.class, true),
+    LEGACY_FIRE(51, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_MOB_SPAWNER(52, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_WOOD_STAIRS(53, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_CHEST(54, 64, 0, org.bukkit.material.Chest.class, true),
+    LEGACY_REDSTONE_WIRE(55, 64, 0, org.bukkit.material.RedstoneWire.class, true),
+    LEGACY_DIAMOND_ORE(56, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_DIAMOND_BLOCK(57, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_WORKBENCH(58, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CROPS(59, 64, 0, org.bukkit.material.Crops.class, true),
+    LEGACY_SOIL(60, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_FURNACE(61, 64, 0, org.bukkit.material.Furnace.class, true),
+    LEGACY_BURNING_FURNACE(62, 64, 0, org.bukkit.material.Furnace.class, true),
+    LEGACY_SIGN_POST(63, 64, 0, org.bukkit.material.Sign.class, true),
+    LEGACY_WOODEN_DOOR(64, 64, 0, org.bukkit.material.Door.class, true),
+    LEGACY_LADDER(65, 64, 0, org.bukkit.material.Ladder.class, true),
+    LEGACY_RAILS(66, 64, 0, org.bukkit.material.Rails.class, true),
+    LEGACY_COBBLESTONE_STAIRS(67, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_WALL_SIGN(68, 64, 0, org.bukkit.material.Sign.class, true),
+    LEGACY_LEVER(69, 64, 0, org.bukkit.material.Lever.class, true),
+    LEGACY_STONE_PLATE(70, 64, 0, org.bukkit.material.PressurePlate.class, true),
+    LEGACY_IRON_DOOR_BLOCK(71, 64, 0, org.bukkit.material.Door.class, true),
+    LEGACY_WOOD_PLATE(72, 64, 0, org.bukkit.material.PressurePlate.class, true),
+    LEGACY_REDSTONE_ORE(73, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_GLOWING_REDSTONE_ORE(74, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_REDSTONE_TORCH_OFF(75, 64, 0, org.bukkit.material.RedstoneTorch.class, true),
+    LEGACY_REDSTONE_TORCH_ON(76, 64, 0, org.bukkit.material.RedstoneTorch.class, true),
+    LEGACY_STONE_BUTTON(77, 64, 0, org.bukkit.material.Button.class, true),
+    LEGACY_SNOW(78, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_ICE(79, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_SNOW_BLOCK(80, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CACTUS(81, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CLAY(82, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_SUGAR_CANE_BLOCK(83, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_JUKEBOX(84, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_FENCE(85, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PUMPKIN(86, 64, 0, org.bukkit.material.Pumpkin.class, true),
+    LEGACY_NETHERRACK(87, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_SOUL_SAND(88, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_GLOWSTONE(89, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PORTAL(90, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_JACK_O_LANTERN(91, 64, 0, org.bukkit.material.Pumpkin.class, true),
+    LEGACY_CAKE_BLOCK(92, 64, 0, org.bukkit.material.Cake.class, true),
+    LEGACY_DIODE_BLOCK_OFF(93, 64, 0, org.bukkit.material.Diode.class, true),
+    LEGACY_DIODE_BLOCK_ON(94, 64, 0, org.bukkit.material.Diode.class, true),
+    LEGACY_STAINED_GLASS(95, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_TRAP_DOOR(96, 64, 0, org.bukkit.material.TrapDoor.class, true),
+    LEGACY_MONSTER_EGGS(97, 64, 0, org.bukkit.material.MonsterEggs.class, true),
+    LEGACY_SMOOTH_BRICK(98, 64, 0, org.bukkit.material.SmoothBrick.class, true),
+    LEGACY_HUGE_MUSHROOM_1(99, 64, 0, org.bukkit.material.Mushroom.class, true),
+    LEGACY_HUGE_MUSHROOM_2(100, 64, 0, org.bukkit.material.Mushroom.class, true),
+    LEGACY_IRON_FENCE(101, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_THIN_GLASS(102, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_MELON_BLOCK(103, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PUMPKIN_STEM(104, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_MELON_STEM(105, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_VINE(106, 64, 0, org.bukkit.material.Vine.class, true),
+    LEGACY_FENCE_GATE(107, 64, 0, org.bukkit.material.Gate.class, true),
+    LEGACY_BRICK_STAIRS(108, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_SMOOTH_STAIRS(109, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_MYCEL(110, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_WATER_LILY(111, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_NETHER_BRICK(112, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_NETHER_FENCE(113, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_NETHER_BRICK_STAIRS(114, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_NETHER_WARTS(115, 64, 0, org.bukkit.material.NetherWarts.class, true),
+    LEGACY_ENCHANTMENT_TABLE(116, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BREWING_STAND(117, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CAULDRON(118, 64, 0, org.bukkit.material.Cauldron.class, true),
+    LEGACY_ENDER_PORTAL(119, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_ENDER_PORTAL_FRAME(120, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_ENDER_STONE(121, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_DRAGON_EGG(122, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_REDSTONE_LAMP_OFF(123, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_REDSTONE_LAMP_ON(124, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_WOOD_DOUBLE_STEP(125, 64, 0, org.bukkit.material.Wood.class, true),
+    LEGACY_WOOD_STEP(126, 64, 0, org.bukkit.material.WoodenStep.class, true),
+    LEGACY_COCOA(127, 64, 0, org.bukkit.material.CocoaPlant.class, true),
+    LEGACY_SANDSTONE_STAIRS(128, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_EMERALD_ORE(129, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_ENDER_CHEST(130, 64, 0, org.bukkit.material.EnderChest.class, true),
+    LEGACY_TRIPWIRE_HOOK(131, 64, 0, org.bukkit.material.TripwireHook.class, true),
+    LEGACY_TRIPWIRE(132, 64, 0, org.bukkit.material.Tripwire.class, true),
+    LEGACY_EMERALD_BLOCK(133, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_SPRUCE_WOOD_STAIRS(134, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_BIRCH_WOOD_STAIRS(135, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_JUNGLE_WOOD_STAIRS(136, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_COMMAND(137, 64, 0, org.bukkit.material.Command.class, true),
+    LEGACY_BEACON(138, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_COBBLE_WALL(139, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_FLOWER_POT(140, 64, 0, org.bukkit.material.FlowerPot.class, true),
+    LEGACY_CARROT(141, 64, 0, org.bukkit.material.Crops.class, true),
+    LEGACY_POTATO(142, 64, 0, org.bukkit.material.Crops.class, true),
+    LEGACY_WOOD_BUTTON(143, 64, 0, org.bukkit.material.Button.class, true),
+    LEGACY_SKULL(144, 64, 0, org.bukkit.material.Skull.class, true),
+    LEGACY_ANVIL(145, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_TRAPPED_CHEST(146, 64, 0, org.bukkit.material.Chest.class, true),
+    LEGACY_GOLD_PLATE(147, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_IRON_PLATE(148, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_REDSTONE_COMPARATOR_OFF(149, 64, 0, org.bukkit.material.Comparator.class, true),
+    LEGACY_REDSTONE_COMPARATOR_ON(150, 64, 0, org.bukkit.material.Comparator.class, true),
+    LEGACY_DAYLIGHT_DETECTOR(151, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_REDSTONE_BLOCK(152, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_QUARTZ_ORE(153, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_HOPPER(154, 64, 0, org.bukkit.material.Hopper.class, true),
+    LEGACY_QUARTZ_BLOCK(155, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_QUARTZ_STAIRS(156, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_ACTIVATOR_RAIL(157, 64, 0, org.bukkit.material.PoweredRail.class, true),
+    LEGACY_DROPPER(158, 64, 0, org.bukkit.material.Dispenser.class, true),
+    LEGACY_STAINED_CLAY(159, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_STAINED_GLASS_PANE(160, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_LEAVES_2(161, 64, 0, org.bukkit.material.Leaves.class, true),
+    LEGACY_LOG_2(162, 64, 0, org.bukkit.material.Tree.class, true),
+    LEGACY_ACACIA_STAIRS(163, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_DARK_OAK_STAIRS(164, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_SLIME_BLOCK(165, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BARRIER(166, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_IRON_TRAPDOOR(167, 64, 0, org.bukkit.material.TrapDoor.class, true),
+    LEGACY_PRISMARINE(168, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_SEA_LANTERN(169, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_HAY_BLOCK(170, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CARPET(171, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_HARD_CLAY(172, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_COAL_BLOCK(173, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PACKED_ICE(174, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_DOUBLE_PLANT(175, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_STANDING_BANNER(176, 64, 0, org.bukkit.material.Banner.class, true),
+    LEGACY_WALL_BANNER(177, 64, 0, org.bukkit.material.Banner.class, true),
+    LEGACY_DAYLIGHT_DETECTOR_INVERTED(178, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_RED_SANDSTONE(179, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_RED_SANDSTONE_STAIRS(180, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_DOUBLE_STONE_SLAB2(181, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_STONE_SLAB2(182, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_SPRUCE_FENCE_GATE(183, 64, 0, org.bukkit.material.Gate.class, true),
+    LEGACY_BIRCH_FENCE_GATE(184, 64, 0, org.bukkit.material.Gate.class, true),
+    LEGACY_JUNGLE_FENCE_GATE(185, 64, 0, org.bukkit.material.Gate.class, true),
+    LEGACY_DARK_OAK_FENCE_GATE(186, 64, 0, org.bukkit.material.Gate.class, true),
+    LEGACY_ACACIA_FENCE_GATE(187, 64, 0, org.bukkit.material.Gate.class, true),
+    LEGACY_SPRUCE_FENCE(188, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BIRCH_FENCE(189, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_JUNGLE_FENCE(190, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_DARK_OAK_FENCE(191, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_ACACIA_FENCE(192, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_SPRUCE_DOOR(193, 64, 0, org.bukkit.material.Door.class, true),
+    LEGACY_BIRCH_DOOR(194, 64, 0, org.bukkit.material.Door.class, true),
+    LEGACY_JUNGLE_DOOR(195, 64, 0, org.bukkit.material.Door.class, true),
+    LEGACY_ACACIA_DOOR(196, 64, 0, org.bukkit.material.Door.class, true),
+    LEGACY_DARK_OAK_DOOR(197, 64, 0, org.bukkit.material.Door.class, true),
+    LEGACY_END_ROD(198, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CHORUS_PLANT(199, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CHORUS_FLOWER(200, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PURPUR_BLOCK(201, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PURPUR_PILLAR(202, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PURPUR_STAIRS(203, 64, 0, org.bukkit.material.Stairs.class, true),
+    LEGACY_PURPUR_DOUBLE_SLAB(204, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PURPUR_SLAB(205, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_END_BRICKS(206, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BEETROOT_BLOCK(207, 64, 0, org.bukkit.material.Crops.class, true),
+    LEGACY_GRASS_PATH(208, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_END_GATEWAY(209, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_COMMAND_REPEATING(210, 64, 0, org.bukkit.material.Command.class, true),
+    LEGACY_COMMAND_CHAIN(211, 64, 0, org.bukkit.material.Command.class, true),
+    LEGACY_FROSTED_ICE(212, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_MAGMA(213, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_NETHER_WART_BLOCK(214, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_RED_NETHER_BRICK(215, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BONE_BLOCK(216, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_STRUCTURE_VOID(217, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_OBSERVER(218, 64, 0, org.bukkit.material.Observer.class, true),
+    LEGACY_WHITE_SHULKER_BOX(219, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_ORANGE_SHULKER_BOX(220, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_MAGENTA_SHULKER_BOX(221, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_LIGHT_BLUE_SHULKER_BOX(222, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_YELLOW_SHULKER_BOX(223, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_LIME_SHULKER_BOX(224, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PINK_SHULKER_BOX(225, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_GRAY_SHULKER_BOX(226, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_SILVER_SHULKER_BOX(227, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CYAN_SHULKER_BOX(228, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PURPLE_SHULKER_BOX(229, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BLUE_SHULKER_BOX(230, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BROWN_SHULKER_BOX(231, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_GREEN_SHULKER_BOX(232, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_RED_SHULKER_BOX(233, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BLACK_SHULKER_BOX(234, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_WHITE_GLAZED_TERRACOTTA(235, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_ORANGE_GLAZED_TERRACOTTA(236, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_MAGENTA_GLAZED_TERRACOTTA(237, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_LIGHT_BLUE_GLAZED_TERRACOTTA(238, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_YELLOW_GLAZED_TERRACOTTA(239, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_LIME_GLAZED_TERRACOTTA(240, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PINK_GLAZED_TERRACOTTA(241, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_GRAY_GLAZED_TERRACOTTA(242, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_SILVER_GLAZED_TERRACOTTA(243, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CYAN_GLAZED_TERRACOTTA(244, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PURPLE_GLAZED_TERRACOTTA(245, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BLUE_GLAZED_TERRACOTTA(246, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BROWN_GLAZED_TERRACOTTA(247, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_GREEN_GLAZED_TERRACOTTA(248, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_RED_GLAZED_TERRACOTTA(249, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BLACK_GLAZED_TERRACOTTA(250, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CONCRETE(251, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CONCRETE_POWDER(252, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_STRUCTURE_BLOCK(255, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_IRON_SPADE(256, 1, 250, org.bukkit.material.MaterialData.class, false),
+    LEGACY_IRON_PICKAXE(257, 1, 250, org.bukkit.material.MaterialData.class, false),
+    LEGACY_IRON_AXE(258, 1, 250, org.bukkit.material.MaterialData.class, false),
+    LEGACY_FLINT_AND_STEEL(259, 1, 64, org.bukkit.material.MaterialData.class, false),
+    LEGACY_APPLE(260, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BOW(261, 1, 384, org.bukkit.material.MaterialData.class, false),
+    LEGACY_ARROW(262, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_COAL(263, 64, 0, org.bukkit.material.Coal.class, false),
+    LEGACY_DIAMOND(264, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_IRON_INGOT(265, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_INGOT(266, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_IRON_SWORD(267, 1, 250, org.bukkit.material.MaterialData.class, false),
+    LEGACY_WOOD_SWORD(268, 1, 59, org.bukkit.material.MaterialData.class, false),
+    LEGACY_WOOD_SPADE(269, 1, 59, org.bukkit.material.MaterialData.class, false),
+    LEGACY_WOOD_PICKAXE(270, 1, 59, org.bukkit.material.MaterialData.class, false),
+    LEGACY_WOOD_AXE(271, 1, 59, org.bukkit.material.MaterialData.class, false),
+    LEGACY_STONE_SWORD(272, 1, 131, org.bukkit.material.MaterialData.class, false),
+    LEGACY_STONE_SPADE(273, 1, 131, org.bukkit.material.MaterialData.class, false),
+    LEGACY_STONE_PICKAXE(274, 1, 131, org.bukkit.material.MaterialData.class, false),
+    LEGACY_STONE_AXE(275, 1, 131, org.bukkit.material.MaterialData.class, false),
+    LEGACY_DIAMOND_SWORD(276, 1, 1561, org.bukkit.material.MaterialData.class, false),
+    LEGACY_DIAMOND_SPADE(277, 1, 1561, org.bukkit.material.MaterialData.class, false),
+    LEGACY_DIAMOND_PICKAXE(278, 1, 1561, org.bukkit.material.MaterialData.class, false),
+    LEGACY_DIAMOND_AXE(279, 1, 1561, org.bukkit.material.MaterialData.class, false),
+    LEGACY_STICK(280, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BOWL(281, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_MUSHROOM_SOUP(282, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_SWORD(283, 1, 32, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_SPADE(284, 1, 32, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_PICKAXE(285, 1, 32, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_AXE(286, 1, 32, org.bukkit.material.MaterialData.class, false),
+    LEGACY_STRING(287, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_FEATHER(288, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SULPHUR(289, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_WOOD_HOE(290, 1, 59, org.bukkit.material.MaterialData.class, false),
+    LEGACY_STONE_HOE(291, 1, 131, org.bukkit.material.MaterialData.class, false),
+    LEGACY_IRON_HOE(292, 1, 250, org.bukkit.material.MaterialData.class, false),
+    LEGACY_DIAMOND_HOE(293, 1, 1561, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_HOE(294, 1, 32, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SEEDS(295, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_WHEAT(296, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BREAD(297, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_LEATHER_HELMET(298, 1, 55, org.bukkit.material.MaterialData.class, false),
+    LEGACY_LEATHER_CHESTPLATE(299, 1, 80, org.bukkit.material.MaterialData.class, false),
+    LEGACY_LEATHER_LEGGINGS(300, 1, 75, org.bukkit.material.MaterialData.class, false),
+    LEGACY_LEATHER_BOOTS(301, 1, 65, org.bukkit.material.MaterialData.class, false),
+    LEGACY_CHAINMAIL_HELMET(302, 1, 165, org.bukkit.material.MaterialData.class, false),
+    LEGACY_CHAINMAIL_CHESTPLATE(303, 1, 240, org.bukkit.material.MaterialData.class, false),
+    LEGACY_CHAINMAIL_LEGGINGS(304, 1, 225, org.bukkit.material.MaterialData.class, false),
+    LEGACY_CHAINMAIL_BOOTS(305, 1, 195, org.bukkit.material.MaterialData.class, false),
+    LEGACY_IRON_HELMET(306, 1, 165, org.bukkit.material.MaterialData.class, false),
+    LEGACY_IRON_CHESTPLATE(307, 1, 240, org.bukkit.material.MaterialData.class, false),
+    LEGACY_IRON_LEGGINGS(308, 1, 225, org.bukkit.material.MaterialData.class, false),
+    LEGACY_IRON_BOOTS(309, 1, 195, org.bukkit.material.MaterialData.class, false),
+    LEGACY_DIAMOND_HELMET(310, 1, 363, org.bukkit.material.MaterialData.class, false),
+    LEGACY_DIAMOND_CHESTPLATE(311, 1, 528, org.bukkit.material.MaterialData.class, false),
+    LEGACY_DIAMOND_LEGGINGS(312, 1, 495, org.bukkit.material.MaterialData.class, false),
+    LEGACY_DIAMOND_BOOTS(313, 1, 429, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_HELMET(314, 1, 77, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_CHESTPLATE(315, 1, 112, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_LEGGINGS(316, 1, 105, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_BOOTS(317, 1, 91, org.bukkit.material.MaterialData.class, false),
+    LEGACY_FLINT(318, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_PORK(319, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GRILLED_PORK(320, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_PAINTING(321, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLDEN_APPLE(322, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SIGN(323, 16, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_WOOD_DOOR(324, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BUCKET(325, 16, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_WATER_BUCKET(326, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_LAVA_BUCKET(327, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_MINECART(328, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SADDLE(329, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_IRON_DOOR(330, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_REDSTONE(331, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SNOW_BALL(332, 16, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BOAT(333, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_LEATHER(334, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_MILK_BUCKET(335, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_CLAY_BRICK(336, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_CLAY_BALL(337, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SUGAR_CANE(338, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_PAPER(339, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BOOK(340, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SLIME_BALL(341, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_STORAGE_MINECART(342, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_POWERED_MINECART(343, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_EGG(344, 16, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_COMPASS(345, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_FISHING_ROD(346, 1, 64, org.bukkit.material.MaterialData.class, false),
+    LEGACY_WATCH(347, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GLOWSTONE_DUST(348, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RAW_FISH(349, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_COOKED_FISH(350, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_INK_SACK(351, 64, 0, org.bukkit.material.Dye.class, false),
+    LEGACY_BONE(352, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SUGAR(353, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_CAKE(354, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BED(355, 1, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_DIODE(356, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_COOKIE(357, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_MAP(358, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SHEARS(359, 1, 238, org.bukkit.material.MaterialData.class, false),
+    LEGACY_MELON(360, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_PUMPKIN_SEEDS(361, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_MELON_SEEDS(362, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RAW_BEEF(363, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_COOKED_BEEF(364, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RAW_CHICKEN(365, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_COOKED_CHICKEN(366, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_ROTTEN_FLESH(367, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_ENDER_PEARL(368, 16, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BLAZE_ROD(369, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GHAST_TEAR(370, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_NUGGET(371, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_NETHER_STALK(372, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_POTION(373, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GLASS_BOTTLE(374, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SPIDER_EYE(375, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_FERMENTED_SPIDER_EYE(376, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BLAZE_POWDER(377, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_MAGMA_CREAM(378, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BREWING_STAND_ITEM(379, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CAULDRON_ITEM(380, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_EYE_OF_ENDER(381, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SPECKLED_MELON(382, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_MONSTER_EGG(383, 64, 0, org.bukkit.material.SpawnEgg.class, false),
+    LEGACY_EXP_BOTTLE(384, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_FIREBALL(385, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BOOK_AND_QUILL(386, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_WRITTEN_BOOK(387, 16, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_EMERALD(388, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_ITEM_FRAME(389, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_FLOWER_POT_ITEM(390, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CARROT_ITEM(391, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_POTATO_ITEM(392, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BAKED_POTATO(393, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_POISONOUS_POTATO(394, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_EMPTY_MAP(395, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLDEN_CARROT(396, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SKULL_ITEM(397, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CARROT_STICK(398, 1, 25, org.bukkit.material.MaterialData.class, false),
+    LEGACY_NETHER_STAR(399, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_PUMPKIN_PIE(400, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_FIREWORK(401, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_FIREWORK_CHARGE(402, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_ENCHANTED_BOOK(403, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_REDSTONE_COMPARATOR(404, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_NETHER_BRICK_ITEM(405, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_QUARTZ(406, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_EXPLOSIVE_MINECART(407, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_HOPPER_MINECART(408, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_PRISMARINE_SHARD(409, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_PRISMARINE_CRYSTALS(410, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RABBIT(411, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_COOKED_RABBIT(412, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RABBIT_STEW(413, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RABBIT_FOOT(414, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RABBIT_HIDE(415, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_ARMOR_STAND(416, 16, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_IRON_BARDING(417, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_BARDING(418, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_DIAMOND_BARDING(419, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_LEASH(420, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_NAME_TAG(421, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_COMMAND_MINECART(422, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_MUTTON(423, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_COOKED_MUTTON(424, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BANNER(425, 16, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_END_CRYSTAL(426, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SPRUCE_DOOR_ITEM(427, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_BIRCH_DOOR_ITEM(428, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_JUNGLE_DOOR_ITEM(429, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_ACACIA_DOOR_ITEM(430, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_DARK_OAK_DOOR_ITEM(431, 64, 0, org.bukkit.material.MaterialData.class, true),
+    LEGACY_CHORUS_FRUIT(432, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_CHORUS_FRUIT_POPPED(433, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BEETROOT(434, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BEETROOT_SEEDS(435, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BEETROOT_SOUP(436, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_DRAGONS_BREATH(437, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SPLASH_POTION(438, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SPECTRAL_ARROW(439, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_TIPPED_ARROW(440, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_LINGERING_POTION(441, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SHIELD(442, 1, 336, org.bukkit.material.MaterialData.class, false),
+    LEGACY_ELYTRA(443, 1, 431, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BOAT_SPRUCE(444, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BOAT_BIRCH(445, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BOAT_JUNGLE(446, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BOAT_ACACIA(447, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_BOAT_DARK_OAK(448, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_TOTEM(449, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_SHULKER_SHELL(450, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_IRON_NUGGET(452, 64, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_KNOWLEDGE_BOOK(453, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GOLD_RECORD(2256, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_GREEN_RECORD(2257, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RECORD_3(2258, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RECORD_4(2259, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RECORD_5(2260, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RECORD_6(2261, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RECORD_7(2262, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RECORD_8(2263, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RECORD_9(2264, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RECORD_10(2265, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RECORD_11(2266, 1, 0, org.bukkit.material.MaterialData.class, false),
+    LEGACY_RECORD_12(2267, 1, 0, org.bukkit.material.MaterialData.class, false);
+    /** Paper 의 옛(1.13 전) 상수 이름 앞붙이. 옛 상수는 현대 상수 뒤에 있다. */
     public static final String LEGACY_PREFIX = "LEGACY_";
 
     private static final Map<String, Material> BY_KEY = new HashMap<>();
 
     static {
-        for (Material m : values()) BY_KEY.put(m.name().toLowerCase(Locale.ROOT), m);
+        for (Material m : values()) if (!m.legacy) BY_KEY.put(m.name().toLowerCase(Locale.ROOT), m);
     }
 
     private final boolean block;
@@ -1503,6 +1966,12 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
     private final int maxDurability;
     private final int flags;
     private final float hardness, blastResistance, slipperiness;
+    /** 옛 상수의 번호(현대 상수는 -1). */
+    private final int legacyId;
+    private final boolean legacy;
+    /** 옛 상수의 MaterialData 클래스(현대 상수는 null). */
+    private final Class<? extends org.bukkit.material.MaterialData> dataClass;
+    private java.lang.reflect.Constructor<? extends org.bukkit.material.MaterialData> dataCtor;
 
     private static final int SOLID = 1, FLAMMABLE = 2, BURNABLE = 4, OCCLUDING = 8, GRAVITY = 16, TRANSPARENT = 32, COLLISION = 64,
             INTERACTABLE = 128, EDIBLE = 256, ITEM_KEY_BLOCK = 512;
@@ -1516,6 +1985,26 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
         this.hardness = hardness;
         this.blastResistance = blastResistance;
         this.slipperiness = slipperiness;
+        this.legacyId = -1;
+        this.legacy = false;
+        this.dataClass = null;
+    }
+
+    /** 옛 상수(LEGACY_*): 번호·최대 개수·내구도·MaterialData 클래스·블록 여부(Paper 가 같은 값을 준다). */
+    Material(int id, int maxStack, int maxDurability, Class<?> data, boolean block) {
+        this.block = block;
+        this.item = true;
+        this.maxStack = maxStack;
+        this.maxDurability = maxDurability;
+        this.flags = 0;
+        this.hardness = 0F;
+        this.blastResistance = 0F;
+        this.slipperiness = 0.6F;
+        this.legacyId = id;
+        this.legacy = true;
+        @SuppressWarnings("unchecked")
+        Class<? extends org.bukkit.material.MaterialData> d = (Class<? extends org.bukkit.material.MaterialData>) data;
+        this.dataClass = d;
     }
 
     /** 한 칸에 쌓는 최대 개수(아이템이 아니면 64). */
@@ -1587,13 +2076,16 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
      * 옛(1.13 전) 상수인가 — Paper 는 이름이 LEGACY_ 로 시작하는 상수만 참. Furnace 는 LEGACY_ 상수를 두지 않아 늘 false
      * (Paper 의 지금 상수와 같은 답이다).
      */
-    public boolean isLegacy() { return false; }
+    public boolean isLegacy() { return legacy; }
 
     /** 음반인가(Paper: 아이템이 jukebox_playable 을 가짐). 1.21.1 바닐라에서 그 구성 요소를 가진 아이템은 MUSIC_DISC_* 뿐이다. */
     public boolean isRecord() { return item && name().startsWith("MUSIC_DISC_"); }
 
     @Override
-    public NamespacedKey getKey() { return NamespacedKey.minecraft(name().toLowerCase(Locale.ROOT)); }
+    public NamespacedKey getKey() {
+        if (legacy) throw new IllegalArgumentException("Cannot get key of Legacy Material");
+        return NamespacedKey.minecraft(name().toLowerCase(Locale.ROOT));
+    }
 
     /** 이름("STONE", "minecraft:stone", "stone")으로 찾는다. 없으면 null. */
     public static Material matchMaterial(String name) {
@@ -1604,17 +2096,52 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
     }
 
     /** Paper: getMaterial(name, legacyName). 옛 이름 표가 없어 legacyName 은 상수 이름 찾기와 같다. */
-    public static Material getMaterial(String name, boolean legacyName) { return getMaterial(name); }
+    public static Material getMaterial(String name, boolean legacyName) {
+        if (legacyName) {
+            if (!name.startsWith(LEGACY_PREFIX)) name = LEGACY_PREFIX + name;
+            Material match = getMaterial(name);
+            return match == null ? null : org.domi.furnace.compat.paper.LegacyMaterials.fromLegacy(match);
+        }
+        return getMaterial(name);
+    }
 
     /** Paper: adventure Keyed#key — getKey() 와 같다. */
     public net.kyori.adventure.key.Key key() { return getKey(); }
 
     /** Paper: matchMaterial(name, legacyName). 옛 이름 표가 없어 legacyName 은 지금 이름 찾기와 같다(지금 Material 만 있다). */
-    public static Material matchMaterial(String name, boolean legacyName) { return matchMaterial(name); }
+    public static Material matchMaterial(String name, boolean legacyName) {
+        if (!legacyName) return matchMaterial(name);
+        if (name == null) throw new IllegalArgumentException("Name cannot be null");
+        String filtered = name;
+        if (filtered.startsWith("minecraft:")) filtered = filtered.substring("minecraft:".length());
+        filtered = filtered.toUpperCase(Locale.ROOT).replaceAll("\\s+", "_").replaceAll("\\W", "");
+        return getMaterial(filtered, true);
+    }
 
     /** Paper: 레거시 데이터 값은 레거시 Material 에만 뜻이 있다 — 지금 상수는 IllegalArgumentException("Cannot get new data of Modern Material"). */
     @Deprecated
-    public org.bukkit.material.MaterialData getNewData(byte raw) { throw new IllegalArgumentException("Cannot get new data of Modern Material"); }
+    public org.bukkit.material.MaterialData getNewData(byte raw) {
+        if (!legacy) throw new IllegalArgumentException("Cannot get new data of Modern Material");
+        try {
+            java.lang.reflect.Constructor<? extends org.bukkit.material.MaterialData> c = dataCtor;
+            if (c == null) dataCtor = c = dataClass.getConstructor(Material.class, byte.class);
+            return c.newInstance(this, raw);
+        } catch (java.lang.reflect.InvocationTargetException ex) {
+            Throwable t = ex.getCause();
+            if (t instanceof RuntimeException r) throw r;
+            if (t instanceof Error e) throw e;
+            throw new AssertionError(t);
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError(ex);
+        }
+    }
+
+    /** Paper: 옛 상수의 MaterialData 클래스. 현대 상수는 IllegalArgumentException("Cannot get data class of Modern Material"). */
+    @Deprecated
+    public Class<? extends org.bukkit.material.MaterialData> getData() {
+        if (!legacy) throw new IllegalArgumentException("Cannot get data class of Modern Material");
+        return dataClass;
+    }
 
     /** Paper: 대응하는 블록 종류(Registry.BLOCK), 블록이 아니면 null. */
     @org.jetbrains.annotations.ApiStatus.Internal
@@ -1632,7 +2159,10 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
 
     /** Paper: 옛(LEGACY_) 상수만 번호가 있다 — 지금 상수는 IllegalArgumentException("Cannot get ID of Modern Material"). */
     @Deprecated
-    public int getId() { throw new IllegalArgumentException("Cannot get ID of Modern Material"); }
+    public int getId() {
+        if (!legacy) throw new IllegalArgumentException("Cannot get ID of Modern Material");
+        return legacyId;
+    }
 
     /** 손에 들고 쓰면 반응하는 블록인가(Paper CraftBlockType: 블록 클래스가 useWithoutItem·useItemOn 을 재정의). 블록이 아니면 거짓. */
     public boolean isInteractable() { return (flags & INTERACTABLE) != 0; }

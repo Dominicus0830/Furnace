@@ -329,7 +329,7 @@ class BukkitEffectsTest {
 
     @Test
     void materialLegacyAndRecordFlags() {
-        for (org.bukkit.Material m : org.bukkit.Material.values()) assertFalse(m.isLegacy(), m.name());   // LEGACY_ 상수가 없다
+        for (org.bukkit.Material m : org.bukkit.Material.values()) assertEquals(m.name().startsWith("LEGACY_"), m.isLegacy(), m.name());   // LEGACY_ 상수만 옛 것
         assertEquals("LEGACY_", org.bukkit.Material.LEGACY_PREFIX);
         assertTrue(org.bukkit.Material.MUSIC_DISC_CAT.isRecord());
         assertTrue(org.bukkit.Material.MUSIC_DISC_CREATOR_MUSIC_BOX.isRecord());
