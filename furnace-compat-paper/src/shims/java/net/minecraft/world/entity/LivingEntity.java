@@ -243,6 +243,18 @@ class LivingEntity {
     /** Paper {@code LivingEntity.drops}: dropAllDeathLoot 가 모으는 임시 목록(서버와 무관한 Paper 쪽 상태라 엔티티마다 제 목록을 쥔다). */
     private volatile java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity> furnaceDrops = new java.util.ArrayList<>();
 
+    /** Paper {@code LivingEntity.clearEquipmentSlots}(기본 true)·{@code clearedEquipmentSlots}(빈 집합)의 저장 칸 — 서버와 무관한 Paper 쪽 상태. */
+    private volatile boolean furnaceClearEquipmentSlots = true;
+    private volatile java.util.Set<net.minecraft.world.entity.EquipmentSlot> furnaceClearedEquipmentSlots = new java.util.HashSet<>();
+
+    public boolean furnaceClearEquipmentSlotsField() { return furnaceClearEquipmentSlots; }
+
+    public void furnaceSetClearEquipmentSlotsField(boolean value) { furnaceClearEquipmentSlots = value; }
+
+    public java.util.Set<net.minecraft.world.entity.EquipmentSlot> furnaceClearedEquipmentSlotsField() { return furnaceClearedEquipmentSlots; }
+
+    public void furnaceSetClearedEquipmentSlotsField(java.util.Set<net.minecraft.world.entity.EquipmentSlot> value) { furnaceClearedEquipmentSlots = value; }
+
     /** 호환 모듈 전용({@code drops} 필드 읽기): 이 엔티티의 같은 목록 객체. */
     public java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity> furnaceDropsField() { return furnaceDrops; }
 

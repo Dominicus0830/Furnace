@@ -1350,6 +1350,8 @@ F	net/minecraft/world/entity/LivingEntity	DATA_LIVING_ENTITY_FLAGS	Lnet/minecraf
 F	net/minecraft/world/entity/LivingEntity	absorptionAmount	F	2	-
 F	net/minecraft/world/entity/LivingEntity	attackAnim	F	1	-
 F	net/minecraft/world/entity/LivingEntity	brain	Lnet/minecraft/world/entity/ai/Brain;	4	Lnet/minecraft/world/entity/ai/Brain<*>;
+F	net/minecraft/world/entity/LivingEntity	clearEquipmentSlots	Z	4	-
+F	net/minecraft/world/entity/LivingEntity	clearedEquipmentSlots	Ljava/util/Set;	4	Ljava/util/Set<Lnet/minecraft/world/entity/EquipmentSlot;>;
 F	net/minecraft/world/entity/LivingEntity	collides	Z	1	-
 F	net/minecraft/world/entity/LivingEntity	dead	Z	4	-
 F	net/minecraft/world/entity/LivingEntity	deathTime	I	1	-
@@ -2601,6 +2603,7 @@ C	net/minecraft/world/entity/item/ItemEntity	33	net/minecraft/world/entity/Entit
 F	net/minecraft/world/entity/item/ItemEntity	age	I	1	-
 F	net/minecraft/world/entity/item/ItemEntity	bobOffs	F	17	-
 F	net/minecraft/world/entity/item/ItemEntity	cachedThrower	Lnet/minecraft/world/entity/Entity;	2	-
+F	net/minecraft/world/entity/item/ItemEntity	canMobPickup	Z	1	-
 F	net/minecraft/world/entity/item/ItemEntity	despawnRate	I	2	-
 F	net/minecraft/world/entity/item/ItemEntity	health	I	1	-
 F	net/minecraft/world/entity/item/ItemEntity	pickupDelay	I	1	-

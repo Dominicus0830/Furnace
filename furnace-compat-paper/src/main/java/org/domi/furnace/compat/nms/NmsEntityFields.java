@@ -528,6 +528,16 @@ public final class NmsEntityFields {
     /** {@code drops} 쓰기: 목록 통째 바꾸기. */
     public static void drops(net.minecraft.world.entity.LivingEntity self, java.util.ArrayList value) { self.furnaceSetDropsField(value); }
 
+    /** Paper {@code LivingEntity.clearEquipmentSlots}(protected, 기본 true): 죽을 때 장비 칸을 비울지 — 서버와 무관한 Paper 쪽 상태. */
+    public static boolean clearEquipmentSlots(net.minecraft.world.entity.LivingEntity self) { return self.furnaceClearEquipmentSlotsField(); }
+
+    public static void clearEquipmentSlots(net.minecraft.world.entity.LivingEntity self, boolean value) { self.furnaceSetClearEquipmentSlotsField(value); }
+
+    /** Paper {@code LivingEntity.clearedEquipmentSlots}: 죽음 전리품이 비운 장비 칸(엔티티마다 같은 집합 객체). */
+    public static java.util.Set clearedEquipmentSlots(net.minecraft.world.entity.LivingEntity self) { return self.furnaceClearedEquipmentSlotsField(); }
+
+    public static void clearedEquipmentSlots(net.minecraft.world.entity.LivingEntity self, java.util.Set value) { self.furnaceSetClearedEquipmentSlotsField(value); }
+
     /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
     public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
 

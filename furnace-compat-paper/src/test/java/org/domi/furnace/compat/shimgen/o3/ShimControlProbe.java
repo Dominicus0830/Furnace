@@ -379,6 +379,10 @@ public final class ShimControlProbe {
                 FieldRedirects.set$Entity$invulnerableTime(chicken, 7);
                 check(out, "invulnerableTime set", 7, s.invulnerableTime);
 
+                // LivingEntity.clearEquipmentSlots(기본 true)·clearedEquipmentSlots(빈 집합): Paper 쪽 상태
+                check(out, "clearEquipmentSlots default", true, FieldRedirects.get$LivingEntity$clearEquipmentSlots(chicken));
+                check(out, "clearedEquipmentSlots default", true, FieldRedirects.get$LivingEntity$clearedEquipmentSlots(chicken).isEmpty());
+
                 // Evoker.wololoTarget: 서버 목표 양(처음엔 null, null 쓰기도 통과)
                 var evoker = (net.minecraft.world.entity.monster.Evoker) EntityType.EVOKER.create(level);
                 check(out, "wololoTarget start", null, FieldRedirects.get$Evoker$wololoTarget(evoker));
