@@ -29,6 +29,9 @@ class BlockState {
         }
     }
 
+    /** Paper: getBukkitMaterial 이 처음 부를 때 채우는 Material 캐시(진짜 필드 — Paper 몸통이 그대로 읽고 쓴다). */
+    org.bukkit.Material cachedMaterial;
+
     /** 호환 모듈 전용 — 블록 shim 이 상태 표를 만들 때만 쓴다. */
     public BlockState(Block owner, Map<Property<?>, Comparable<?>> values, int furnaceStateId) { super(owner, values, furnaceStateId); }
 

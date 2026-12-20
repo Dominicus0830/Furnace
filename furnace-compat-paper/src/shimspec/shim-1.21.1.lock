@@ -3787,10 +3787,19 @@ F	net/minecraft/world/level/block/state/BlockBehaviour	requiredFeatures	Lnet/min
 F	net/minecraft/world/level/block/state/BlockBehaviour	soundType	Lnet/minecraft/world/level/block/SoundType;	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	speedFactor	F	20	-
 C	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	1057	net/minecraft/world/level/block/state/StateHolder	-	Lnet/minecraft/world/level/block/state/StateHolder<Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;>;	1033	paper-server-1.21.1
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	emissiveRendering	Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	emptyCollisionShape	Z	2	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	ignitedByLava	Z	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	instrument	Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument;	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isConditionallyFullOpaque	Z	2	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isRandomlyTicking	Z	2	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isSuffocating	Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isViewBlocking	Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	liquid	Z	131090	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	offsetFunction	Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction;	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	opacityIfCached	I	2	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	shapeExceedsCube	Z	4	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	spawnTerrainParticles	Z	18	-
 C	net/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
 Q	net/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction
 M	net/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction	evaluate	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;	1025	-

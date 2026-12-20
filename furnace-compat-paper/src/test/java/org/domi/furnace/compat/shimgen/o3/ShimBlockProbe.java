@@ -547,6 +547,36 @@ public final class ShimBlockProbe {
     }
 
     /**
+     * 블록 상태가 만들 때 잡아 두는 값(12-20, NmsBlockStateFields 리다이렉트): 상태마다 큰 충돌 모양·악기·부서짐 입자·질식·시야 막음·발광(빈 세계 원점).
+     * 줄마다 "상태 번호\t값 …". 두 쪽 다 반사로 불러 같은 몸통을 쓴다.
+     */
+    public static String stateInitFields() throws Exception {
+        Object empty = Class.forName("net.minecraft.world.level.EmptyBlockGetter", true, LOADER).getField("INSTANCE").get(null);
+        Class<?> base = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase", true, LOADER);
+        Class<?> getter = Class.forName("net.minecraft.world.level.BlockGetter", true, LOADER);
+        java.lang.reflect.Method[] plain = {base.getMethod("hasLargeCollisionShape"), base.getMethod("instrument"), base.getMethod("shouldSpawnTerrainParticles")};
+        java.lang.reflect.Method[] atOrigin = {base.getMethod("isSuffocating", getter, BlockPos.class), base.getMethod("isViewBlocking", getter, BlockPos.class),
+            base.getMethod("emissiveRendering", getter, BlockPos.class)};
+        StringBuilder out = new StringBuilder();
+        for (Object b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            int i = 0;
+            for (Object st : states((Block) b)) {
+                out.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((Block) b)).append('#').append(i++).append('\t').append(cell(() -> {
+                    StringBuilder s = new StringBuilder();
+                    try {
+                        for (java.lang.reflect.Method m : plain) s.append(m.invoke(st)).append(' ');
+                        for (java.lang.reflect.Method m : atOrigin) s.append(m.invoke(st, empty, BlockPos.ZERO)).append(' ');
+                    } catch (java.lang.reflect.InvocationTargetException e) {
+                        return "THREW:" + e.getCause();
+                    }
+                    return s;
+                })).append('\n');
+            }
+        }
+        return out.toString();
+    }
+
+    /**
      * 엔티티 종류 고정 값(12-05, NmsEntityTypeFields 리다이렉트·손 설명 메서드): 종류마다 크기·붙는 점·추적·스폰 상자·위험 블록·설명·전리품 표·기능 집합.
      * 두 쪽 다 반사로 불러 같은 몸통을 쓴다.
      */
