@@ -87,6 +87,12 @@ public final class PlayerFieldsProbe {
             check(out, "stack entity set", sp, asPlayer.getEntity());
             check(out, "stack entity sender", sp.getBukkitEntity(), asPlayer.getBukkitSender());
             check(out, "stack with perm", 4, FieldRedirects.get$CommandSourceStack$permissionLevel(asPlayer.withPermission(4)));
+            // PlayerList.setUsingWhiteList(2026-12-20): 서버 허용 목록 켜짐을 바꾼다(필드 보기가 그 값을 비춘다)
+            var plist = ms.getPlayerList();
+            plist.setUsingWhiteList(true);
+            check(out, "whitelist on", true, FieldRedirects.get$PlayerList$doWhiteList(plist));
+            plist.setUsingWhiteList(false);
+            check(out, "whitelist off", false, FieldRedirects.get$PlayerList$doWhiteList(plist));
             if (sp.connection.player != sp) out.add("listener player");
             if (FieldRedirects.get$ServerPlayer$textFilter(sp) == null) out.add("textFilter");
             if (FieldRedirects.get$ServerPlayer$chatSession(sp) != null) out.add("chatSession");

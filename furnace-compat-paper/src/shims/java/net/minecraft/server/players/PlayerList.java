@@ -41,6 +41,9 @@ class PlayerList {
         return p != null ? ((CraftPlayer) p).getHandle() : null;
     }
 
+    /** Paper: WhitelistToggleEvent 를 내고(결과는 안 본다) 허용 목록 사용을 켜고 끈다 — Bukkit setWhitelist 와 같은 길. */
+    public void setUsingWhiteList(boolean value) { CraftServer.INSTANCE.setWhitelist(value); }
+
     public int getPlayerCount() { return CraftServer.INSTANCE.getOnlinePlayers().size(); }
 
     public int getMaxPlayers() { return CraftServer.INSTANCE.getMaxPlayers(); }
