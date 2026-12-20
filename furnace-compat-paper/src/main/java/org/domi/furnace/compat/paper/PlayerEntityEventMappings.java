@@ -67,6 +67,13 @@ final class PlayerEntityEventMappings {
                             : new org.bukkit.event.hanging.HangingBreakByEntityEvent(h, Compat.entity(f.remover()), cause);
                 },
                 (f, b) -> {});
+        // Bukkit HangingPlaceEvent: 월드에 넣기 전 걸이 엔티티·클릭한 블록과 면·손·아이템. 취소하면 놓지 않는다
+        EventBridge.reg(org.domi.furnace.api.event.hanging.HangingPlaceEvent.class, org.bukkit.event.hanging.HangingPlaceEvent.class,
+                f -> Compat.entity(f.hanging()) instanceof org.bukkit.entity.Hanging h
+                        ? new org.bukkit.event.hanging.HangingPlaceEvent(h, f.player() == null ? null : p(f.player()), Compat.block(f.world(), f.block()),
+                                Mappings.face(f.blockFace()), f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND,
+                                CompatItems.copyOf(f.item())) : null,
+                (f, b) -> {});
         // Bukkit VehicleDamageEvent·VehicleDestroyEvent: 피해량은 바꿀 수 있고(취소면 피해 없음), 부수기를 취소하면 피해량이 40 으로 고정된다
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class, org.bukkit.event.vehicle.VehicleDamageEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v

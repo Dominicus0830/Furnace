@@ -339,6 +339,9 @@ public interface GameEvents {
     /** 플레이어 판(Paper EntityResurrectEvent). 규칙은 entityResurrect 와 같다. */
     default boolean playerResurrect(Player p, int hand) { return hand >= 0; }
 
+    /** 그림·액자를 걸기 직전(Paper HangingPlaceEvent, 붙을 수 있는지 확인한 뒤·월드에 넣기 전). player 는 플레이어가 아니면 null, clicked 는 클릭한 블록, face 는 클릭한 면. false 면 취소. */
+    default boolean hangingPlace(Entity hanging, Player player, String dimension, Pos clicked, int face, int hand, ItemStack item) { return true; }
+
     /** 겉날개 비행 중 폭죽 부스트(월드에 넣기 전). hand 0 주 손, 1 보조 손. */
     default Launch playerElytraBoost(Player p, ItemStack stack, Entity firework, int hand) { return LAUNCH_DEFAULT; }
 
