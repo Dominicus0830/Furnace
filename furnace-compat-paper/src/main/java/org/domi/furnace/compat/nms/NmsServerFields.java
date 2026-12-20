@@ -28,6 +28,35 @@ public final class NmsServerFields {
         return c != null && c.quitReason() != null;
     }
 
+    /** 그 접속의 keep-alive 상태(서버 판정에 쓰는 값). 접속이 이미 없으면 던진다 — Paper 의 칸이 사라진 처리기와 달리 값이 없다. */
+    private static org.domi.furnace.api.internal.Internals.KeepAlive keepAlive(ServerCommonPacketListenerImpl self) {
+        var k = org.domi.furnace.api.Furnace.server().internals().keepAlive(self.furnacePlayer());
+        if (k == null) throw new IllegalStateException("no server connection for " + self.furnacePlayer().name());
+        return k;
+    }
+
+    /** {@code ServerCommonPacketListenerImpl.keepAliveTime}: 마지막 keep-alive 를 보낸 시각(Util.getMillis 밀리초). 쓰면 다음 보내기·시간 초과 판정이 그 시각부터 잰다. */
+    public static long keepAliveTime(ServerCommonPacketListenerImpl self) { return keepAlive(self).time(); }
+
+    public static void keepAliveTime(ServerCommonPacketListenerImpl self, long value) { keepAlive(self).time(value); }
+
+    /** {@code ServerCommonPacketListenerImpl.keepAlivePending}: 답을 기다리는 중인가. */
+    public static boolean keepAlivePending(ServerCommonPacketListenerImpl self) { return keepAlive(self).pending(); }
+
+    public static void keepAlivePending(ServerCommonPacketListenerImpl self, boolean value) { keepAlive(self).pending(value); }
+
+    /** {@code ServerCommonPacketListenerImpl.keepAliveChallenge}: 기다리는 답의 값(이 값과 같은 답만 받는다). */
+    public static long keepAliveChallenge(ServerCommonPacketListenerImpl self) { return keepAlive(self).challenge(); }
+
+    public static void keepAliveChallenge(ServerCommonPacketListenerImpl self, long value) { keepAlive(self).challenge(value); }
+
+    /** {@code ServerCommonPacketListenerImpl.latency}: 평활한 지연(밀리초) — 탭 목록 지연과 같은 값. */
+    public static int listenerLatency(ServerCommonPacketListenerImpl self) { return self.furnacePlayer().ping(); }
+
+    public static void listenerLatency(ServerCommonPacketListenerImpl self, int value) {
+        org.domi.furnace.api.Furnace.server().internals().setLatency(self.furnacePlayer(), value);
+    }
+
     /** {@code CommandSourceStack.server}. */
     public static MinecraftServer stackServer(CommandSourceStack self) { return MinecraftServer.getServer(); }
 

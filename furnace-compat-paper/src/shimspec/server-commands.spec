@@ -106,6 +106,11 @@ class net.minecraft.server.network.ServerCommonPacketListenerImpl
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.packetListenerServer pure
   # 끊김 처리가 끝났는가(2026-12-20): 서버 연결이 닫혀 퇴장 처리가 된 것
   processedDisconnect:Z => org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect read=any
+  # keep-alive(2026-12-20): 서버 연결이 판정에 쓰는 값 그대로(서버 쪽 volatile, 아무 스레드) — 쓰면 다음 보내기·시간 초과 판정에 든다
+  keepAliveTime:J => org.domi.furnace.compat.nms.NmsServerFields.keepAliveTime port write
+  keepAlivePending:Z => org.domi.furnace.compat.nms.NmsServerFields.keepAlivePending port write
+  keepAliveChallenge:J => org.domi.furnace.compat.nms.NmsServerFields.keepAliveChallenge port write
+  latency:I => org.domi.furnace.compat.nms.NmsServerFields.listenerLatency port write
 class net.minecraft.server.network.ServerConnectionListener
 class net.minecraft.server.network.ServerGamePacketListenerImpl
   chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.listenerChatSession read=any

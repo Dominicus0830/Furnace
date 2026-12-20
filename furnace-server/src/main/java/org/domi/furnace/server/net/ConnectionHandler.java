@@ -100,8 +100,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private final EntityIdAllocator idAllocator;
 
     private volatile ChannelHandlerContext ctx;
-    private final AtomicBoolean awaitingKeepAlive = new AtomicBoolean(false);
-    private volatile long lastKeepAliveId;
+    /** keep-alive 시각·기다림·도전값(Paper 접속 처리기와 같은 값 — 플러그인이 바꾸면 판정에 든다). */
+    final KeepAliveState keepAlive = new KeepAliveState();
+    /** 잡아 둔 판정 차례(값이 바뀌어 다시 잡으면 옛 것은 건너뛴다). 0 이면 아직 시작 전. */
+    private final java.util.concurrent.atomic.AtomicInteger keepAliveGen = new java.util.concurrent.atomic.AtomicInteger();
+    private volatile boolean keepAliveStarted, keepAliveKicking;
 
     private volatile ConnectionState state = ConnectionState.HANDSHAKE;   // volatile: 플러그인 PlayerConnection.phase() 가 다른 스레드에서 읽는다
     /** 플러그인이 보는 이 연결(접속 단계 이벤트·Player.connection() 이 같은 객체). */
@@ -2119,10 +2122,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE -> { // Keep Alive (serverbound)
                 long echoed = frame.readLong();
                 // 바닐라 handleKeepAlive: 기다리는 중이고 id 가 같을 때만 받는다 — 아니면(보낸 적 없는 id·이미 답한 id) 시간 초과로 끊는다.
-                if (awaitingKeepAlive.get() && echoed == lastKeepAliveId) {
-                    awaitingKeepAlive.set(false);
+                if (keepAlive.pending() && echoed == keepAlive.challenge()) {
+                    // Paper handleKeepAlive: 지연 = 지금 − 보낸 시각(밀리초), 평활은 Player.recordLatency
                     Player lp = player;
-                    if (lp != null) lp.recordLatency((int) Math.max(0, (System.nanoTime() - echoed) / 1_000_000L));
+                    if (lp != null) lp.recordLatency((int) (KeepAliveState.millis() - keepAlive.time()));
+                    keepAlive.pending(false);   // 다음 보낼 때를 다시 잡는다
                 } else {
                     kickWithCause(ctx, Text.translatable("disconnect.timeout"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.TIMEOUT, org.domi.furnace.api.net.QuitReason.TIMED_OUT);
                 }
@@ -5272,26 +5276,51 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     private void scheduleKeepAlive() {
-        // 타이밍은 global 스케줄러로(설계 결정), 실제 전송/검사는 채널 eventLoop로 되돌림.
-        // 바닐라 keepConnectionAlive 는 Util.getMillis() 로 15초를 잰다(벽시계) — /tick rate 가 낮아도 클라이언트가 시간 초과로 끊기지 않게
-        org.domi.furnace.server.sched.GlobalThread.executeAfterMillis(scheduler.global(), () -> {
-            if (ctx == null || !ctx.channel().isActive()) return;
-            ctx.channel().eventLoop().execute(this::sendKeepAlive);
-        }, 15_000);
+        keepAliveStarted = true;
+        keepAlive.onChange(() -> rearmKeepAlive(0));
+        rearmKeepAlive(0);
     }
 
-    private void sendKeepAlive() {
-        if (awaitingKeepAlive.get()) {
-            log.info(Lang.t("net.keepalive-timeout", playerName));
-            // 15초 무응답 — Paper 는 PlayerKickEvent(TIMEOUT)를 내고, 플러그인이 취소하면 다음 주기에 다시 검사한다
-            kickWithCause(ctx, Text.translatable("disconnect.timeout"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.TIMEOUT,
-                    org.domi.furnace.api.net.QuitReason.TIMED_OUT, this::scheduleKeepAlive);
-            return;
+    /**
+     * 다음 판정을 잡는다. 타이밍은 global 스케줄러로(설계 결정), 실제 전송/검사는 채널 eventLoop로 되돌림.
+     * 바닐라 keepConnectionAlive 는 Util.getMillis() 로 잰다(벽시계) — /tick rate 가 낮아도 클라이언트가 시간 초과로 끊기지 않게.
+     * Paper 는 틱마다 보지만 여기서는 식이 참이 되는 시각에 한 번 본다 — 플러그인이 값을 바꾸면 다시 잡으므로 결과가 같다.
+     */
+    private void rearmKeepAlive(long minDelayMs) {
+        if (!keepAliveStarted || keepAliveKicking) return;
+        int gen = keepAliveGen.incrementAndGet();
+        long delay = Math.max(minDelayMs, keepAlive.delayToNextCheck(KeepAliveState.millis()));
+        org.domi.furnace.server.sched.GlobalThread.executeAfterMillis(scheduler.global(), () -> {
+            ChannelHandlerContext c = ctx;
+            if (c == null || !c.channel().isActive() || keepAliveGen.get() != gen) return;
+            c.channel().eventLoop().execute(() -> { if (keepAliveGen.get() == gen) checkKeepAlive(); });
+        }, delay);
+    }
+
+    /** Paper keepConnectionAlive: 15초가 지났으면 기다리는 중일 때 한도(기본 30초)를 넘으면 끊고, 아니면 새 것을 보낸다. */
+    private void checkKeepAlive() {
+        long now = KeepAliveState.millis();
+        long elapsed = now - keepAlive.time();
+        if (elapsed >= KeepAliveState.INTERVAL_MS) {
+            if (keepAlive.pending()) {
+                if (quitReason.get() != null) return;   // 끊김 처리가 이미 됐다(processedDisconnect)
+                if (elapsed >= KeepAliveState.LIMIT_MS) {
+                    log.info(Lang.t("net.keepalive-timeout", playerName));
+                    // Paper 는 PlayerKickEvent(TIMEOUT)를 내고, 플러그인이 취소하면 다음 틱에 다시 검사한다
+                    keepAliveKicking = true;
+                    kickWithCause(ctx, Text.translatable("disconnect.timeout"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.TIMEOUT,
+                            org.domi.furnace.api.net.QuitReason.TIMED_OUT, () -> {
+                                keepAliveKicking = false;
+                                rearmKeepAlive(50);
+                            });
+                    return;
+                }
+            } else {
+                keepAlive.sent(now);
+                send(ctx, new KeepAliveClientbound(now));
+            }
         }
-        lastKeepAliveId = System.nanoTime();
-        awaitingKeepAlive.set(true);
-        send(ctx, new KeepAliveClientbound(lastKeepAliveId));
-        scheduleKeepAlive(); // 다음 주기 재예약
+        rearmKeepAlive(0);
     }
 
     /** 응답 패킷 전송: [VarInt id][body] 프레임으로 인코딩 → FrameEncoder가 길이 prefix. */

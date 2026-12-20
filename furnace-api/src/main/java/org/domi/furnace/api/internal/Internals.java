@@ -296,6 +296,25 @@ public interface Internals {
     /** {@link #chatSession} 의 값: 세션 번호와 공개 키(만료 시각, X.509 RSA 키, Mojang 키 서명 — 사본). */
     record ChatSession(java.util.UUID sessionId, java.time.Instant expiresAt, java.security.PublicKey key, byte[] keySignature) {}
 
+    /**
+     * <b>호환 어댑터 전용</b>: 그 플레이어 연결의 keep-alive 상태(바닐라·Paper {@code ServerCommonPacketListenerImpl} 의 keepAliveTime·keepAlivePending·keepAliveChallenge).
+     * 서버가 보내기·시간 초과 판정에 쓰는 값 그 자체라, 바꾸면 다음 판정에 든다. 접속이 없으면 null. 아무 스레드.
+     */
+    default KeepAlive keepAlive(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("keepAlive"); }
+
+    /** {@link #keepAlive} 의 값. 시각은 바닐라 {@code Util.getMillis} 와 같은 단조 밀리초, 도전값은 보낸 시각과 같은 수. */
+    interface KeepAlive {
+        long time();
+        void time(long millis);
+        boolean pending();
+        void pending(boolean value);
+        long challenge();
+        void challenge(long value);
+    }
+
+    /** <b>호환 어댑터 전용</b>: 플레이어 지연(밀리초)을 바로 정한다(바닐라 접속 처리기 latency 칸 쓰기 — 탭 목록 지연 갱신이 이 값을 보낸다). */
+    default void setLatency(org.domi.furnace.api.entity.Player player, int millis) { throw new UnsupportedOperationException("setLatency"); }
+
     /** <b>호환 어댑터 전용</b>: server.properties 의 white-list 만 저장한다(바닐라 {@code DedicatedServer#storeUsingWhiteList} — 지금 켜짐 여부는 그대로). */
     default void storeWhiteList(boolean value) { throw new UnsupportedOperationException("storeWhiteList"); }
 
