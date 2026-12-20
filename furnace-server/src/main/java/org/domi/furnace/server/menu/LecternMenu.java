@@ -47,6 +47,9 @@ public class LecternMenu extends AbstractContainerMenu {
             case 2 -> { setData(0, be.page() + 1); return true; }
             case 3 -> {
                 if (!player.mayBuild()) return false;
+                var entity = player.entityPlayer();
+                if (entity != null && !entity.vitals().env().gameEvents().playerTakeLecternBook(entity, entity.dimension(),
+                        new org.domi.furnace.server.block.Pos(blockPos[0], blockPos[1], blockPos[2]))) return false;   // Paper PlayerTakeLecternBookEvent 취소: 책이 남는다
                 ItemStack book = lectern.removeNoUpdate(0);
                 lectern.setChanged();
                 if (!player.addToInventory(book).isEmpty()) player.drop(book, false);   // Inventory.add 실패하면 던진다

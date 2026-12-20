@@ -14,3 +14,8 @@
 ## PlayerArmorChangeEvent (Paper 1.21.1 javap, LivingEntity.collectEquipmentChanges)
 - 플레이어일 때 방어구 칸(HUMANOID_ARMOR: 머리·가슴·다리·발)이 지난번과 달라진 걸 알아챈 자리에서 `PlayerArmorChangeEvent(player, SlotType.valueOf(slot.name()), 옛 asBukkitCopy, 새)` 를 부른다(취소 없음). 지난 값은 처음에 빈 칸이라 접속 직후 첫 동기에 입은 방어구마다 불린다(Paper 도 같다고 javap 로 읽음 — 접속 때 따로 지난 값을 채우는 코드를 못 찾음, 실제 접속 시험은 안 함).
 - Furnace: `Player.equipmentChanges()`(syncEquipment 의 일부, region 틱)에서 부른다. 같음 판정은 기존 `equals`(Paper 는 `ItemStack.matches` 에 가까운 equipmentHasChanged)라 개수만 바뀐 경우는 방어구엔 해당 없음(방어구는 1개).
+
+## PlayerTakeLecternBookEvent (Paper 1.21.1 javap, LecternMenu.clickMenuButton 3)
+- Paper: 버튼 3 → `player.mayBuild()` 확인 → `PlayerTakeLecternBookEvent(player, lectern 블록 상태)` → 취소면 false(책 그대로) → 책 빼서 인벤토리에 넣고 못 넣으면 던짐. Furnace `menu/LecternMenu` 의 같은 자리에서 `entityPlayer().vitals().env().gameEvents().playerTakeLecternBook(…)` (메뉴 쪽엔 region 문맥이 없는 시험도 있어 플레이어의 env 로 간다).
+- 같은 메뉴의 쪽 넘기기(PlayerLecternPageChangeEvent)·책 놓기(PlayerInsertLecternBookEvent)는 아직. 시험 `LecternTakeBookEventTest`(+ 다른 패키지 시험용 `entity/TestPlayers`).
+- 호환: 독서대 상태는 블록 소유 스레드에서만 읽혀 EventBridgeTest 가 그 칸 스케줄러에서 부른다.

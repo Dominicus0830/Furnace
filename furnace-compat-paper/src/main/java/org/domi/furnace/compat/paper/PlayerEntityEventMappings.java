@@ -105,6 +105,10 @@ final class PlayerEntityEventMappings {
                 f -> new com.destroystokyo.paper.event.player.PlayerArmorChangeEvent(p(f.player()),
                         com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.SlotType.valueOf(f.slot().name()), CompatItems.copyOf(f.oldItem()), CompatItems.copyOf(f.newItem())),
                 (f, b) -> {});
+        // Bukkit PlayerTakeLecternBookEvent: 독서대 책 꺼내기 직전. 취소하면 책이 남는다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent.class, org.bukkit.event.player.PlayerTakeLecternBookEvent.class,
+                f -> Compat.block(f.world(), f.lectern()).getState() instanceof org.bukkit.block.Lectern l ? new org.bukkit.event.player.PlayerTakeLecternBookEvent(p(f.player()), l) : null,
+                (f, b) -> {});
         // Bukkit VehicleUpdateEvent·VehicleMoveEvent: 보트·수레가 움직인 뒤(수레는 틱 시작, 보트는 지난 틱 끝 위치와 견준 from)
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleUpdateEvent.class, org.bukkit.event.vehicle.VehicleUpdateEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v ? new org.bukkit.event.vehicle.VehicleUpdateEvent(v) : null, (f, b) -> {});
