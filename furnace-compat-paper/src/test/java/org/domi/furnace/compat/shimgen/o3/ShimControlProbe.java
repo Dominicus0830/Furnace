@@ -875,6 +875,31 @@ public final class ShimControlProbe {
                     check(out, "spawner potentials id", "minecraft:husk", ((net.minecraft.world.level.SpawnData) ((net.minecraft.util.random.WeightedEntry.Wrapper<?>) pots.get(0)).data()).entityToSpawn().getString("id"));
                     spwn.setNextSpawnData(level, nmsAt, new net.minecraft.world.level.SpawnData(husk, java.util.Optional.empty(), java.util.Optional.empty()));
                     check(out, "spawner setNextSpawnData", "minecraft:husk", FieldRedirects.get$BaseSpawner$nextSpawnData(spwn).entityToSpawn().getString("id"));
+                    // 3단계: 받은 태그를 고치면 서버 스포너에 되쓴다(쓰기 통과 태그)
+                    var live = FieldRedirects.get$BaseSpawner$nextSpawnData(spwn);
+                    check(out, "spawner nextSpawnData same object", true, live == FieldRedirects.get$BaseSpawner$nextSpawnData(spwn));
+                    live.entityToSpawn().putString("id", "minecraft:witch");
+                    check(out, "spawner entityToSpawn edit reached server", "minecraft:witch",
+                            spwn.save(new net.minecraft.nbt.CompoundTag()).getCompound("SpawnData").getCompound("entity").getString("id"));
+                    check(out, "spawner entityToSpawn edit same object after", true, live == FieldRedirects.get$BaseSpawner$nextSpawnData(spwn));
+                    var inner = new net.minecraft.nbt.CompoundTag();
+                    inner.putInt("A", 1);
+                    live.entityToSpawn().put("Inner", inner);
+                    live.entityToSpawn().getCompound("Inner").putInt("A", 3);
+                    check(out, "spawner nested edit reached server", 3,
+                            spwn.save(new net.minecraft.nbt.CompoundTag()).getCompound("SpawnData").getCompound("entity").getCompound("Inner").getInt("A"));
+                    live.entityToSpawn().remove("Inner");
+                    check(out, "spawner remove reached server", false,
+                            spwn.save(new net.minecraft.nbt.CompoundTag()).getCompound("SpawnData").getCompound("entity").contains("Inner"));
+                    // 서버가 값을 바꾸면(setNextSpawnData) 옛 객체는 끊어진다
+                    spwn.setNextSpawnData(level, nmsAt, new net.minecraft.world.level.SpawnData(husk, java.util.Optional.empty(), java.util.Optional.empty()));
+                    live.entityToSpawn().putString("id", "minecraft:ghast");
+                    check(out, "spawner stale data not written", "minecraft:husk",
+                            spwn.save(new net.minecraft.nbt.CompoundTag()).getCompound("SpawnData").getCompound("entity").getString("id"));
+                    var entries = FieldRedirects.get$BaseSpawner$spawnPotentials(spwn);
+                    ((net.minecraft.world.level.SpawnData) ((net.minecraft.util.random.WeightedEntry.Wrapper<?>) entries.unwrap().get(0)).data()).entityToSpawn().putString("id", "minecraft:drowned");
+                    check(out, "spawner potentials edit reached server", "minecraft:drowned",
+                            ((net.minecraft.world.level.SpawnData) ((net.minecraft.util.random.WeightedEntry.Wrapper<?>) FieldRedirects.get$BaseSpawner$spawnPotentials(spwn).unwrap().get(0)).data()).entityToSpawn().getString("id"));
                     var load = new net.minecraft.nbt.CompoundTag();
                     load.putShort("Delay", (short) 77);
                     spwn.load(level, nmsAt, load);
