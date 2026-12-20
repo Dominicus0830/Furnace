@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -125,6 +126,8 @@ class NmsChunkInternalsPathsTest {
         assertTrue(chunk.blockEntities.size() >= 1);
         assertEquals(chunk.getBlockEntitiesPos(), chunk.blockEntities.keySet());
         assertThrows(UnsupportedOperationException.class, () -> chunk.blockEntities.put(chest, null), "읽기 전용 보기");
+        assertNull(chunk.getBlendingData(), "옛 판 청크를 받지 않아 블렌딩 자료가 없다");
+        assertFalse(chunk.isOldNoiseGeneration());
         long inhabited = chunk.getInhabitedTime();
         assertTrue(inhabited >= 0, "아무 스레드(테스트 스레드는 주인이 아니다)에서 읽힌다");
         assertEquals(inhabited, on(chunk::getInhabitedTime) , "주인 스레드와 같은 값(틱 사이)");

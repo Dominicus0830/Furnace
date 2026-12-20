@@ -158,6 +158,14 @@ class ChunkAccess {
      */
     public net.minecraft.world.level.levelgen.BelowZeroRetrogen getBelowZeroRetrogen() { return null; }
 
+    /**
+     * 바닐라 ChunkAccess#getBlendingData: 옛 판 지형과 이어 붙일 자료. Furnace 는 옛 판 청크(DataVersion&lt;3945)를 받지 않아 청크에 그런 자료가 없다 — 늘 null,
+     * {@link #isOldNoiseGeneration} 도 늘 거짓(바닐라는 blendingData != null).
+     */
+    public net.minecraft.world.level.levelgen.blending.BlendingData getBlendingData() { return null; }
+
+    public boolean isOldNoiseGeneration() { return getBlendingData() != null; }
+
     public ChunkStatus getPersistedStatus() { return ChunkStatus.FULL; }
 
     /**
