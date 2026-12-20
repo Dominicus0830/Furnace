@@ -211,6 +211,9 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     boolean isChunkSent(long chunkKey);
 
+    /** Paper 1.21.1: 그 청크의 키로 {@link #isChunkSent(long)}. */
+    default boolean isChunkSent(org.bukkit.Chunk chunk) { return isChunkSent(chunk.getChunkKey()); }
+
     int getExpCooldown();
 
     /** Paper: 쿨다운을 바꾼다(PlayerExpCooldownChangeEvent PLUGIN 이 불려 값을 바꿀 수 있다). */

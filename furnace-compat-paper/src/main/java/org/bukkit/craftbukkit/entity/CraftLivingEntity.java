@@ -188,6 +188,23 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public boolean isCollidable() { return EntityStates.read(furnaceHandle(), LivingEntityState.class, LivingEntityState::isCollidable, true, "LivingEntity#isCollidable"); }
 
+    /** Paper: getHandle().canUseSlot(CraftEquipmentSlot.getNMS(slot)). 플레이어는 상태 손잡이가 없어 바닐라 Player.canUseSlot(body 만 불가)을 그대로 쓴다. */
+    @Override
+    public boolean canUseEquipmentSlot(org.bukkit.inventory.EquipmentSlot slot) {
+        java.util.Objects.requireNonNull(slot, "slot");
+        String name = switch (slot) {
+            case HAND -> "mainhand";
+            case OFF_HAND -> "offhand";
+            case FEET -> "feet";
+            case LEGS -> "legs";
+            case CHEST -> "chest";
+            case HEAD -> "head";
+            case BODY -> "body";
+        };
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return slot != org.bukkit.inventory.EquipmentSlot.BODY;
+        return EntityStates.read(furnaceHandle(), LivingEntityState.class, st -> st.canUseSlot(name), false, "LivingEntity#canUseEquipmentSlot");
+    }
+
     // ---- 눈 높이(Paper CraftLivingEntity — 지금 자세의 눈높이)
 
     @Override

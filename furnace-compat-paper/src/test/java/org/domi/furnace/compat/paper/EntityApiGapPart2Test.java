@@ -1,0 +1,78 @@
+package org.domi.furnace.compat.paper;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.function.Supplier;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.inventory.EquipmentSlot;
+import org.domi.furnace.api.world.BlockPos;
+import org.domi.furnace.test.FurnaceTestServer;
+import org.domi.furnace.test.TestPlayer;
+import org.junit.jupiter.api.*;
+
+/** Paper 1.21.1 EntityType 기본 속성·기능 플래그, LivingEntity#canUseEquipmentSlot, Player#isChunkSent(Chunk). */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class EntityApiGapPart2Test {
+
+    FurnaceTestServer server;
+    TestPlayer tp;
+    World world;
+    BlockPos origin;
+
+    @BeforeAll
+    void start() {
+        server = FurnaceTestServer.builder().failFast(false).start();
+        Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
+        tp = server.join("McGap2");
+        server.tick(3);
+        var loc = tp.player().location();
+        origin = new BlockPos((int) Math.floor(loc.x()), -20, (int) Math.floor(loc.z()));
+        server.loadChunk(origin.chunkX(), origin.chunkZ());
+        world = Compat.world(server.overworld());
+    }
+
+    @AfterAll
+    void stop() { server.close(); }
+
+    <T> T owner(Supplier<T> task) { return server.onRegion(origin, task); }
+
+    @Test
+    void entityTypeDefaultAttributesAndFeatures() {
+        assertTrue(EntityType.ZOMBIE.hasDefaultAttributes());
+        assertFalse(EntityType.ARROW.hasDefaultAttributes());
+        assertEquals(10.0, EntityType.PIG.getDefaultAttributes().getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue());
+        assertThrows(IllegalArgumentException.class, EntityType.ARROW::getDefaultAttributes);
+        assertTrue(EntityType.PIG.isEnabledByFeature(world));
+        assertThrows(IllegalArgumentException.class, () -> EntityType.UNKNOWN.isEnabledByFeature(world));
+    }
+
+    @Test
+    void canUseEquipmentSlotFollowsVanillaOverrides() {
+        var wolf = (LivingEntity) owner(() -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), EntityType.WOLF));
+        var zombie = (LivingEntity) owner(() -> world.spawnEntity(new Location(world, origin.x() + 2.5, origin.y(), origin.z() + 0.5), EntityType.ZOMBIE));
+        var stand = (LivingEntity) owner(() -> world.spawnEntity(new Location(world, origin.x() + 4.5, origin.y(), origin.z() + 0.5), EntityType.ARMOR_STAND));
+        owner(() -> {
+            assertTrue(wolf.canUseEquipmentSlot(EquipmentSlot.BODY));          // 늑대 갑옷
+            assertTrue(zombie.canUseEquipmentSlot(EquipmentSlot.HEAD));
+            assertFalse(zombie.canUseEquipmentSlot(EquipmentSlot.BODY));        // Mob: body 만 불가
+            assertTrue(stand.canUseEquipmentSlot(EquipmentSlot.OFF_HAND));
+            assertFalse(stand.canUseEquipmentSlot(EquipmentSlot.BODY));
+            return null;
+        });
+    }
+
+    @Test
+    void playerCanUseEverySlotButBodyAndChunkSentOverload() throws Exception {
+        var p = Compat.player(tp.player());
+        assertTrue(p.canUseEquipmentSlot(EquipmentSlot.HEAD));
+        assertFalse(p.canUseEquipmentSlot(EquipmentSlot.BODY));
+        // 읽기 자체는 region 스레드 대기라 시험 스레드에서 못 부른다 — 겹쳐 쓴 메서드가 아니라 기본 메서드로 있는지만 본다
+        var m = org.bukkit.entity.Player.class.getMethod("isChunkSent", org.bukkit.Chunk.class);
+        assertTrue(m.isDefault());
+    }
+}

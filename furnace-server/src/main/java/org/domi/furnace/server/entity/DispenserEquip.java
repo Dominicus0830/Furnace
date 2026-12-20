@@ -44,7 +44,7 @@ public final class DispenserEquip {
     }
 
     /** canUseSlot: 생물 기본 false, 몹·거치대·플레이어는 몸통 칸만 빼고, 늑대·말·라마는 모두. */
-    static boolean canUseSlot(Object e, EquipmentSlot slot) {
+    public static boolean canUseSlot(Object e, EquipmentSlot slot) {
         if (e instanceof Wolf || e instanceof Horse || e instanceof Llama) return true;
         if (e instanceof Mob || e instanceof ArmorStand || e instanceof Player) return slot != EquipmentSlot.BODY;
         return false;

@@ -77,6 +77,9 @@ public interface LivingEntityState extends EntityState, LivingValues {
     /** 몹의 PersistenceRequired 를 !remove 로(Paper setRemoveWhenFarAway). 몹이 아니면 아무 일도 없다. */
     default void setRemoveWhenFarAway(boolean remove) {}
 
+    /** 이 엔티티가 그 칸을 쓸 수 있는가(바닐라 LivingEntity.canUseSlot — 생물 기본 false, 몹·갑옷 거치대는 body 만 빼고, 늑대·말·라마는 모두). 칸 이름은 {@link #equipment(String)} 와 같다. */
+    default boolean canUseSlot(String slot) { throw new UnsupportedOperationException("canUseSlot"); }
+
     /** 장비 칸의 아이템(칸 이름은 바닐라 mainhand·offhand·feet·legs·chest·head·body, 바닐라 getItemBySlot). */
     default org.domi.furnace.api.item.ItemStack equipment(String slot) { throw new UnsupportedOperationException("equipment"); }
 
