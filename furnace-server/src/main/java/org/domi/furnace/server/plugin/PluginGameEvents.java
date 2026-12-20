@@ -158,6 +158,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wProjectileHit;
     private final EventBusImpl.Flag wEntityTame;
     private final EventBusImpl.Flag wItemDespawn;
+    private final EventBusImpl.Flag wEntityTransform;
     private final EventBusImpl.Flag wItemMerge;
     private final EventBusImpl.Flag wEntityToggleSit;
     private final EventBusImpl.Flag wEntityPoseChange;
@@ -301,6 +302,7 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerBedLeave = b.flag(PlayerBedLeaveEvent.class);
         wProjectileHit = b.flag(ProjectileHitEvent.class);
         wEntityTame = b.flag(EntityTameEvent.class);
+        wEntityTransform = b.flag(org.domi.furnace.api.event.entity.EntityTransformEvent.class);
         wItemDespawn = b.flag(org.domi.furnace.api.event.entity.ItemDespawnEvent.class);
         wItemMerge = b.flag(org.domi.furnace.api.event.entity.ItemMergeEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
@@ -1150,6 +1152,18 @@ public final class PluginGameEvents implements GameEvents {
         if (!wEntityBreakDoor.on()) return true;
         return !bus().call(new org.domi.furnace.api.event.entity.EntityBreakDoorEvent((org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, who),
                 dimension, bp(pos), data(oldState), data(newState))).isCancelled();
+    }
+
+    @Override
+    public boolean entityTransform(Entity from, Entity to, String reason) {
+        if (!wEntityTransform.on()) return true;
+        org.domi.furnace.api.event.entity.EntityTransformEvent.Reason r;
+        try {
+            r = org.domi.furnace.api.event.entity.EntityTransformEvent.Reason.valueOf(reason);
+        } catch (IllegalArgumentException e) {
+            r = org.domi.furnace.api.event.entity.EntityTransformEvent.Reason.UNKNOWN;
+        }
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityTransformEvent(EntityHandle.of(host, from), EntityHandle.of(host, to), r)).isCancelled();
     }
 
     @Override

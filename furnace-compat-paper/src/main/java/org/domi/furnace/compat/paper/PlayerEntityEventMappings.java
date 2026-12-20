@@ -112,6 +112,16 @@ final class PlayerEntityEventMappings {
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Item it && Compat.entity(f.target()) instanceof org.bukkit.entity.Item target
                         ? new org.bukkit.event.entity.ItemMergeEvent(it, target) : null,
                 (f, b) -> {});
+        // Bukkit EntityTransformEvent: 새 몹은 아직 월드에 없다. 취소하면 옛 몹이 그대로 남는다
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityTransformEvent.class, org.bukkit.event.entity.EntityTransformEvent.class,
+                f -> {
+                    var from = Compat.entity(f.entity());
+                    var to = Compat.entity(f.transformedEntity());
+                    if (from == null || to == null) return null;
+                    return new org.bukkit.event.entity.EntityTransformEvent(from, java.util.List.of(to),
+                            org.bukkit.event.entity.EntityTransformEvent.TransformReason.valueOf(f.reason().name()));
+                },
+                (f, b) -> {});
         // Bukkit PlayerBedLeaveEvent: 침대에서 일어남(취소 없음). 스폰 지점 설정 플래그는 1.15 부터 쓰이지 않는다(CraftBukkit 도 true 로 부른다)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerBedLeaveEvent.class, org.bukkit.event.player.PlayerBedLeaveEvent.class,
                 f -> new org.bukkit.event.player.PlayerBedLeaveEvent(p(f.player()), Compat.block(f.world(), f.bed()), true), (f, b) -> {});
