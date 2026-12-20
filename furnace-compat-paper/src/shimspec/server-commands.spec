@@ -55,6 +55,8 @@ class net.minecraft.server.MinecraftServer
   nextTickTimeNanos:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTimeNanos pure
   lastTick:J => org.domi.furnace.compat.nms.NmsServerState.lastTick pure
   commandStorage:Lnet/minecraft/world/level/storage/CommandStorage; => org.domi.furnace.compat.nms.NmsServerState.commandStorage pure
+  # 다시 읽히는 데이터(2026-12-20): 서버 데이터 팩 자원·레시피·발전 과제·함수·명령을 비추는 묶음(NmsServerResources)
+  resources:Lnet/minecraft/server/MinecraftServer$ReloadableResources; => org.domi.furnace.compat.nms.NmsServerResources.resources pure
 class net.minecraft.server.ServerInfo
 class net.minecraft.server.ServerTickRateManager
 class net.minecraft.world.TickRateManager

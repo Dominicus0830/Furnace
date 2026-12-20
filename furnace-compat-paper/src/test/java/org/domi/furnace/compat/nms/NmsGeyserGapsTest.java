@@ -88,7 +88,7 @@ class NmsGeyserGapsTest {
         var codec = DataComponents.BUNDLE_CONTENTS.streamCodec();
         codec.encode(c, new RawComponentValue("[{id:\"minecraft:stone\",count:2}]"));
         assertArrayEquals(new byte[] {1, 2, 1, 0, 0}, bytes(c));
-        RawComponentValue back = codec.decode(c);
+        RawComponentValue back = (RawComponentValue) codec.decode(c);
         assertTrue(back.snbt().contains("minecraft:stone"));
         assertEquals(0, c.readableBytes());
     }
@@ -131,7 +131,7 @@ class NmsGeyserGapsTest {
         exp.writeByte(8).writeShort(10).writeBytes("loot_table".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         exp.writeShort(table.length).writeBytes(table).writeByte(0);
         assertArrayEquals(bytes(exp), w);
-        RawComponentValue back = loot.decode(e);
+        RawComponentValue back = (RawComponentValue) loot.decode(e);
         assertTrue(back.snbt().contains("simple_dungeon") && back.snbt().contains("5"));
         assertEquals(0, e.readableBytes());
     }

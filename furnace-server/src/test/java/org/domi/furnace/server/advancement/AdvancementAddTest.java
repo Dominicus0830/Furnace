@@ -28,7 +28,7 @@ class AdvancementAddTest {
         float netherX = m.get(ResourceId.parse("minecraft:nether/root")).display().x();
         byte[] netherBytes = m.encoded(ResourceId.parse("minecraft:nether/root"));
 
-        AdvancementManager added = m.withAdded(m.parse(id, JsonParser.parseString(CHILD)), items[0]);
+        AdvancementManager added = m.withAdded(m.parse(id, JsonParser.parseString(CHILD)), JsonParser.parseString(CHILD), items[0]);
 
         assertNull(m.get(id));
         assertEquals(m.treeSize() + 1, added.treeSize());
@@ -49,7 +49,7 @@ class AdvancementAddTest {
         AdvancementManager m = VanillaAdvancementsTest.vanilla(null, items);
         ResourceId id = ResourceId.parse("test:orphan");
         String orphan = "{\"parent\":\"test:nope\",\"criteria\":{\"never\":{\"trigger\":\"minecraft:impossible\"}}}";
-        AdvancementManager added = m.withAdded(m.parse(id, JsonParser.parseString(orphan)), items[0]);
+        AdvancementManager added = m.withAdded(m.parse(id, JsonParser.parseString(orphan)), JsonParser.parseString(orphan), items[0]);
         assertNotNull(added.get(id));
         assertNull(added.node(id));
         assertEquals(m.treeSize(), added.treeSize());

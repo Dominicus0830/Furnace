@@ -9,6 +9,15 @@ public class CraftShapelessRecipe extends ShapelessRecipe implements CraftRecipe
 
     public CraftShapelessRecipe(NamespacedKey key, ItemStack result) { super(key, result); }
 
+    /** Paper: NMS 레시피가 만든 Bukkit 보기(ShapelessRecipe.toBukkitRecipe) — 원래 NMS 레시피를 쥔다. */
+    @SuppressWarnings("unused")
+    private net.minecraft.world.item.crafting.ShapelessRecipe recipe;
+
+    public CraftShapelessRecipe(NamespacedKey key, ItemStack result, net.minecraft.world.item.crafting.ShapelessRecipe recipe) {
+        this(key, result);
+        this.recipe = recipe;
+    }
+
     public static CraftShapelessRecipe fromBukkitRecipe(ShapelessRecipe recipe) {
         if (recipe instanceof CraftShapelessRecipe craft) return craft;
         CraftShapelessRecipe ret = new CraftShapelessRecipe(recipe.getKey(), recipe.getResult());

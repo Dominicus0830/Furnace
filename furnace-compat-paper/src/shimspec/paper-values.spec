@@ -14,7 +14,13 @@ ref net.minecraft.stats.RecipeBookSettings
   setOpen(Lnet/minecraft/world/inventory/RecipeBookType;Z)V
   isFiltering(Lnet/minecraft/world/inventory/RecipeBookType;)Z
   setFiltering(Lnet/minecraft/world/inventory/RecipeBookType;Z)V
+# 레시피 관리자(2026-12-20): 서버 레시피 표를 비추는 하위 클래스(NmsRecipeManager)가 부르는 생성자와 서버로 보내는 쓰기
 ref net.minecraft.world.item.crafting.RecipeManager
+  <init>
+  addRecipe
+  removeRecipe
+  clearRecipes
+  replaceRecipes
 ref net.minecraft.tags.TagNetworkSerialization
 ref net.minecraft.tags.TagNetworkSerialization$NetworkPayload
 # 폭발(2026-12-20 폭발 결과 다리): 손 Level#explode 가 Paper 생성자로 폭발 객체를 만들고 서버 결과(터진 칸·맞은 플레이어·취소)를 채운다
@@ -72,5 +78,9 @@ ref net.minecraft.advancements.CriterionProgress
   isDone()Z
   getObtained()Ljava/time/Instant;
   serializeToNetwork(Lnet/minecraft/network/FriendlyByteBuf;)V
-# PlayerAdvancements.reload 의 인자 형식(과제 표는 서버 것이라 손 몸통은 인자를 쓰지 않는다)
+# PlayerAdvancements.reload 의 인자 형식(과제 표는 서버 것이라 손 몸통은 인자를 쓰지 않는다). 2026-12-20: 서버 과제 표를 비추는 하위 클래스(NmsAdvancementManager)가 덮는 것
 ref net.minecraft.server.ServerAdvancementManager
+  <init>
+  get
+  tree()Lnet/minecraft/advancements/AdvancementTree;
+  getAllAdvancements
