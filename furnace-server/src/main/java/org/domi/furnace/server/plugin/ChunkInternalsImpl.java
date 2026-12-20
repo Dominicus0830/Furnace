@@ -1923,6 +1923,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case OLD_X -> e.xo;
             case OLD_Y -> e.yo;
             case OLD_Z -> e.zo;
+            case SHIELD_DELAY -> living(e, "shieldBlockingDelay").shieldBlockingDelay;
+            case EYE_HEIGHT -> e.eyeHeight();
+            case IN_BLOCK_STATE -> e.inBlockState();
             case ATTACHED_POS -> {
                 var pos = hanging(e).attachedPos();
                 yield new int[] {pos.x(), pos.y(), pos.z()};
@@ -1947,6 +1950,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case OLD_X -> e.xo = (Double) f.value();
             case OLD_Y -> e.yo = (Double) f.value();
             case OLD_Z -> e.zo = (Double) f.value();
+            case SHIELD_DELAY -> living(e, "shieldBlockingDelay").shieldBlockingDelay = (Integer) f.value();
+            case EYE_HEIGHT -> throw new UnsupportedOperationException("eyeHeight follows the pose and size");
+            case IN_BLOCK_STATE -> throw new UnsupportedOperationException("inBlockState is read-only");
             case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
@@ -2896,7 +2902,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case HURT_DURATION -> v.hurtDuration();
             case HURT_MARKED -> sp.isHurtMarked();
             case DELTA_MOVEMENT -> sp.motion().velocity();   // 서버 물리 그림자의 공개 사본(어느 스레드에서든)
-            case MAX_AIR -> 300;   // 바닐라 Player.getMaxAirSupply
+            case MAX_AIR -> sp.vitals().maxAir();
             case SUPPORTING_BLOCK -> {
                 var pos = sp.motion().supportingBlockPos();
                 yield pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()};
@@ -2913,6 +2919,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case OLD_X -> sp.motion().oldX();
             case OLD_Y -> sp.motion().oldY();
             case OLD_Z -> sp.motion().oldZ();
+            case SHIELD_DELAY -> sp.vitals().shieldBlockingDelay();
+            case EYE_HEIGHT -> sp.eyeHeight();
+            case IN_BLOCK_STATE -> sp.motion().inBlockState();
             case ATTACHED_POS -> throw new IllegalArgumentException("a player is not a block-attached entity");
             case SWINGING_ARM -> sp.swingingArmIndex();
             case TRADING_PLAYER -> throw new IllegalArgumentException("a player is not a merchant");
@@ -2933,7 +2942,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 double[] d = (double[]) value;
                 sp.setDeltaMovement(d[0], d[1], d[2]);
             }
-            case MAX_AIR -> throw new UnsupportedOperationException("a player's maximum air is the vanilla 300 and cannot be changed");
+            case MAX_AIR -> sp.vitals().setMaxAir((Integer) value);
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
@@ -2947,6 +2956,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case OLD_X -> sp.motion().setOldX((Double) value);
             case OLD_Y -> sp.motion().setOldY((Double) value);
             case OLD_Z -> sp.motion().setOldZ((Double) value);
+            case SHIELD_DELAY -> sp.vitals().setShieldBlockingDelay((Integer) value);
+            case EYE_HEIGHT -> throw new UnsupportedOperationException("eyeHeight follows the pose and size");
+            case IN_BLOCK_STATE -> throw new UnsupportedOperationException("inBlockState is read-only");
             case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");

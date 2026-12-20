@@ -1830,7 +1830,7 @@ public interface ChunkInternals {
         DELTA_MOVEMENT(double[].class),
         /** {@code Entity.mainSupportingBlockPos}: {@code int[] {x, y, z}} 또는 null(읽기 전용 — 지지 블록은 서버 이동 계산이 정한다). */
         SUPPORTING_BLOCK(int[].class),
-        /** Paper {@code Entity.maxAirTicks}: 최대 공기(플러그인이 안 바꿨으면 종류 기본값). 플레이어는 늘 300 이고 다른 값은 쓸 수 없다. */
+        /** Paper {@code Entity.maxAirTicks}: 최대 공기(플러그인이 안 바꿨으면 종류 기본값). 플레이어도 같다(PlayerVitals). */
         MAX_AIR(Integer.class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
         FLUID_HEIGHT(double[].class),
@@ -1867,7 +1867,13 @@ public interface ChunkInternals {
         /** {@code Entity.yo}: 지난 틱 시작 때의 Y. */
         OLD_Y(Double.class),
         /** {@code Entity.zo}: 지난 틱 시작 때의 Z. */
-        OLD_Z(Double.class);
+        OLD_Z(Double.class),
+        /** {@code LivingEntity.shieldBlockingDelay}: 방패를 든 뒤 막기 시작까지 틱(플러그인이 바꿀 수 있다). 생물만 — 아니면 IllegalArgumentException. */
+        SHIELD_DELAY(Integer.class),
+        /** {@code Entity.eyeHeight}: 지금 몸 크기의 눈높이(읽기 전용 — 자세·크기가 정한다). */
+        EYE_HEIGHT(Float.class),
+        /** {@code Entity.inBlockState}: 발이 있는 칸의 블록 상태 번호(읽기 전용 — 서버가 틱마다 다시 구한다). 플레이어는 서버 틱이 구한 값, 아직 틱 전이면 -1. */
+        IN_BLOCK_STATE(Integer.class);
 
         private final Class<?> type;
 

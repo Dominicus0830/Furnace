@@ -80,6 +80,11 @@ public final class PlayerMotion implements MotionBody {
 
     public double oldY() { return Double.isNaN(oldY) ? p.y() : oldY; }
 
+    /** 서버 틱이 구한 발 칸의 블록 상태 번호(바닐라 getInBlockState 캐시) — 어느 스레드에서든 읽는다. 아직 틱 전이면 -1. */
+    private volatile int inBlockState = -1;
+
+    public int inBlockState() { return inBlockState; }
+
     public double oldZ() { return Double.isNaN(oldZ) ? p.z() : oldZ; }
 
     public void setOldX(double v) { oldX = v; }
@@ -477,6 +482,7 @@ public final class PlayerMotion implements MotionBody {
         if (!level.hasChunksAt(x0, z0, x1, z1)) return;
         boolean slid = false;
         int feet = level.getBlockState(new Pos(Entity.floor(sx), Entity.floor(sy), Entity.floor(sz)));   // getInBlockState
+        inBlockState = feet;
         for (int bx = x0; bx <= x1; bx++) for (int by = y0; by <= y1; by++) for (int bz = z0; bz <= z1; bz++) {
             var pos = new Pos(bx, by, bz);
             int st = level.getBlockState(pos);
