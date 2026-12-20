@@ -1290,6 +1290,14 @@ public interface ChunkInternals {
         }
 
         /**
+         * 발사체 주인 정하기: {@code Projectile#setOwner(entity)}(arrow 거짓) 와 {@code AbstractArrow#setOwner(entity, resetPickup)}(arrow 참 — 주인이 플레이어이고
+         * resetPickup 이면 줍기 금지를 허용으로). 발사체가 아니거나 arrow 인데 화살이 아니면 IllegalArgumentException. 주인을 못 찾으면 UUID 만 적는다. 돌려줌: null.
+         */
+        record OwnerCall(java.util.UUID owner, boolean arrow, boolean resetPickup) implements EntityEdit, EntityOp {
+            public OwnerCall { java.util.Objects.requireNonNull(owner, "owner"); }
+        }
+
+        /**
          * 바닐라·Paper {@code Entity#setPose}(pose 는 바닐라 Pose 번호): 고정 자세({@code fixedPose})면 그대로, 같은 자세면 아무것도 안 하고,
          * 아니면 플러그인 EntityPoseChangeEvent 를 낸 뒤 바꾼다. 돌려줌: null.
          */
@@ -1822,6 +1830,8 @@ public interface ChunkInternals {
         DELTA_MOVEMENT(double[].class),
         /** {@code Entity.mainSupportingBlockPos}: {@code int[] {x, y, z}} 또는 null(읽기 전용 — 지지 블록은 서버 이동 계산이 정한다). */
         SUPPORTING_BLOCK(int[].class),
+        /** Paper {@code Entity.maxAirTicks}: 최대 공기(플러그인이 안 바꿨으면 종류 기본값). 플레이어는 늘 300 이고 다른 값은 쓸 수 없다. */
+        MAX_AIR(Integer.class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
         FLUID_HEIGHT(double[].class),
         /** {@code Player.experienceLevel}: 경험치 레벨(플레이어만; 필드만 바꾼다 — 진행도·총량·패킷은 건드리지 않는다, 바닐라 필드 대입과 같다). */

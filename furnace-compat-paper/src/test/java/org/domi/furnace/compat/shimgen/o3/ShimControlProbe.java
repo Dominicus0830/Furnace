@@ -815,6 +815,11 @@ public final class ShimControlProbe {
                 check(out, "server cat untame", false, ((org.domi.furnace.server.entity.TamableAnimal) serverMob(catMob)).isTame());
                 ((net.minecraft.world.entity.animal.Bee) beeSpawned).setRolling(true);
                 check(out, "server bee rolling", true, ((org.domi.furnace.server.entity.Bee) serverMob(beeSpawned)).isRolling());
+                // 최대 공기 maxAirTicks(필드 리다이렉트): 안 바꿨으면 종류 기본값, 쓰면 서버 값이 바뀐다
+                check(out, "maxAirTicks default", 300, FieldRedirects.get$Entity$maxAirTicks(catMob));
+                FieldRedirects.set$Entity$maxAirTicks(catMob, 450);
+                check(out, "maxAirTicks read back", 450, FieldRedirects.get$Entity$maxAirTicks(catMob));
+                check(out, "server maxAirTicks", 450, serverMob(catMob).maxAirSupplyNow());
                 // 스포너 블록 엔티티의 getSpawner(4단계): 월드 밖은 자기 내용, 월드에 놓이면 서버 스포너
                 {
                     var bpos = new net.minecraft.core.BlockPos(at.x(), at.y() + 2, at.z());
