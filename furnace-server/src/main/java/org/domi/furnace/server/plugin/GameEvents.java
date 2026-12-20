@@ -401,6 +401,12 @@ public interface GameEvents {
     /** 좀비류가 문을 부수기 직전(Paper callEntityBreakDoorEvent — EntityChangeBlockEvent 의 하위). false 면 취소. */
     default boolean entityBreakDoor(String dimension, LivingEntity who, Pos pos, int oldState, int newState) { return true; }
 
+    /** 바닥 아이템이 나이가 차 사라지기 직전(Paper ItemDespawnEvent). false 면 취소(나이를 0 으로 되돌린다). */
+    default boolean itemDespawn(Entity item) { return true; }
+
+    /** 바닥 아이템 둘이 합쳐지기 직전(Paper ItemMergeEvent, src 는 없어질 쪽). false 면 취소. */
+    default boolean itemMerge(Entity src, Entity dest) { return true; }
+
     /** 길들이기 직전. false 면 실패. */
     default boolean entityTame(Entity e, Player owner) { return true; }
 
@@ -463,6 +469,11 @@ public interface GameEvents {
 
     /** 번식 직전(child 는 아직 월드 밖). false 면 취소. */
     default boolean entityBreed(Entity child, LivingEntity mother, LivingEntity father, Player breeder) { return true; }
+
+    /** 번식 직전 Paper 형: 경험치 xp 를 미리 뽑아 넘기고 bredWith(먹이, null 가능)를 싣는다. 취소면 -1, 아니면 처리기가 정한 경험치. */
+    default int entityBreed(Entity child, LivingEntity mother, LivingEntity father, Player breeder, ItemStack bredWith, int xp) {
+        return entityBreed(child, mother, father, breeder) ? xp : -1;
+    }
 
     /** 공격 대상 변경 결과: 취소가 아니면 정할 대상(처리기가 바꿨을 수 있다, null = 대상 없음). */
     record TargetOutcome(boolean cancelled, org.domi.furnace.server.entity.Targetable target) {}

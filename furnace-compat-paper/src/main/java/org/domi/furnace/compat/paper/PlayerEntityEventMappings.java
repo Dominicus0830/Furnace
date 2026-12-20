@@ -90,6 +90,28 @@ final class PlayerEntityEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerFoodLevelChangeEvent.class, org.bukkit.event.entity.FoodLevelChangeEvent.class,
                 f -> new org.bukkit.event.entity.FoodLevelChangeEvent(p(f.player()), f.foodLevel(), f.item() == null ? null : CompatItems.copyOf(f.item())),
                 (f, b) -> { if (b.getFoodLevel() != f.foodLevel()) f.setFoodLevel(b.getFoodLevel()); });
+        // Bukkit EntityTameEvent: 길들이기 확률에 성공한 뒤. 취소하면 실패(연기 입자)
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityTameEvent.class, org.bukkit.event.entity.EntityTameEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le && f.owner() != null
+                        ? new org.bukkit.event.entity.EntityTameEvent(le, p(f.owner())) : null,
+                (f, b) -> {});
+        // Bukkit EntityBreedEvent: 새끼는 아직 월드 밖이다. 경험치는 Paper 처럼 이벤트 앞에 뽑아 처리기가 바꿀 수 있고, 취소하면 새끼도 쿨다운도 없다
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityBreedEvent.class, org.bukkit.event.entity.EntityBreedEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity child
+                        && Compat.entity(f.mother()) instanceof org.bukkit.entity.LivingEntity mother
+                        && Compat.entity(f.father()) instanceof org.bukkit.entity.LivingEntity father
+                        ? new org.bukkit.event.entity.EntityBreedEvent(child, mother, father, f.breeder() == null ? null : p(f.breeder()),
+                                f.bredWith() == null || f.bredWith().isEmpty() ? null : CompatItems.copyOf(f.bredWith()), f.experience()) : null,
+                (f, b) -> { if (b.getExperience() != f.experience()) f.setExperience(b.getExperience()); },
+                (f, b) -> { if (b.getExperience() != f.experience()) b.setExperience(f.experience()); });
+        // Bukkit ItemDespawnEvent·ItemMergeEvent(Paper 와 같은 자리): 사라지기 직전(취소하면 나이를 0 으로), 합치기 직전(entity=없어질 쪽, target=늘어나는 쪽)
+        EventBridge.reg(org.domi.furnace.api.event.entity.ItemDespawnEvent.class, org.bukkit.event.entity.ItemDespawnEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Item it ? new org.bukkit.event.entity.ItemDespawnEvent(it, it.getLocation()) : null,
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.ItemMergeEvent.class, org.bukkit.event.entity.ItemMergeEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Item it && Compat.entity(f.target()) instanceof org.bukkit.entity.Item target
+                        ? new org.bukkit.event.entity.ItemMergeEvent(it, target) : null,
+                (f, b) -> {});
         // Bukkit PlayerBedLeaveEvent: 침대에서 일어남(취소 없음). 스폰 지점 설정 플래그는 1.15 부터 쓰이지 않는다(CraftBukkit 도 true 로 부른다)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerBedLeaveEvent.class, org.bukkit.event.player.PlayerBedLeaveEvent.class,
                 f -> new org.bukkit.event.player.PlayerBedLeaveEvent(p(f.player()), Compat.block(f.world(), f.bed()), true), (f, b) -> {});

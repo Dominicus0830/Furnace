@@ -121,13 +121,17 @@ public abstract class Animal extends AgeableMob {
             child.setBaby(true);
             child.moveTo(x(), y(), z(), 0.0F, 0.0F);
             // 플러그인 EntityBreedEvent 취소: 새끼도 쿨다운도 없이(사랑 상태 유지 — CraftBukkit 과 같다)
+            // Paper 는 경험치(1~7)를 이벤트 앞에 뽑아 처리기가 바꿀 수 있게 한다 — 처리기가 있을 때만 앞당겨 뽑는다(취소돼도 난수는 소비된 채, Paper 와 같다)
             var ge = level.gameEvents();
+            int xp = -1;
             if (ge.has(org.domi.furnace.api.event.entity.EntityBreedEvent.class)) {
                 Player breeder = loveCausePlayer();
                 if (breeder == null) breeder = partner.loveCausePlayer();
-                if (!ge.entityBreed(child, this, partner, breeder)) return;
+                xp = ge.entityBreed(child, this, partner, breeder, breedItem, random.nextInt(7) + 1);
+                if (xp < 0) return;
             }
-            finalizeBreeding(level, partner, child);
+            if (xp >= 0) finalizeBreeding(level, partner, child, child.uuid(), xp);
+            else finalizeBreeding(level, partner, child);
             level.addFreshEntity(child.spawnReason("BREEDING"));
         }
     }

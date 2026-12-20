@@ -447,6 +447,32 @@ class PluginApiStage3Test {
     }
 
     @Test
+    void breedEventCarriesFoodAndExperienceAndHandlerCanChangeIt() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(EntityBreedEvent.class, e -> {
+            log.add(e.bredWith() == null ? "null" : e.bredWith().type());
+            e.setExperience(5);
+        });
+        int[] res = at(r -> {
+            var level = r.level();
+            Cow a = new Cow(level, level.nextEntityId());
+            a.moveTo(8, -60, 8, 0, 0);
+            Cow b = new Cow(level, level.nextEntityId());
+            b.moveTo(9, -60, 8, 0, 0);
+            level.addFreshEntity(a);
+            level.addFreshEntity(b);
+            a.setInLove(null, B.stack("minecraft:wheat", 1));
+            b.setInLove(null);
+            a.spawnChildFromBreeding(level, b);
+            int xp = 0;
+            for (var o : level.getEntitiesOfClass(ExperienceOrb.class, org.domi.furnace.server.entity.AABB.of(0, -70, 0, 20, -50, 20), t -> true)) xp += o.value();
+            return new int[] {xp};
+        });
+        assertEquals(List.of("minecraft:wheat"), log, "사랑 모드로 만든 먹이가 실린다");
+        assertEquals(5, res[0], "처리기가 바꾼 경험치로 구슬이 나온다");
+    }
+
+    @Test
     void targetEventFiresOnChangeOnlyAndCancelKeepsOldTarget() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         boolean[] cancel = {false};
