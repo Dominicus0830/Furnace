@@ -289,6 +289,30 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void bannerBeaconSkullNameFieldsReachTheServerBlockEntity() {
+        BlockPos p = new BlockPos(baseX + 28, Y, baseZ + 8);
+        BlockPos q = new BlockPos(baseX + 30, Y, baseZ + 8);
+        BlockPos r = new BlockPos(baseX + 32, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.WHITE_BANNER.defaultBlockState(), 2 | 16));
+        run(q, () -> level.setBlock(q, Blocks.BEACON.defaultBlockState(), 2 | 16));
+        run(r, () -> level.setBlock(r, Blocks.SKELETON_SKULL.defaultBlockState(), 2 | 16));
+        var banner = (net.minecraft.world.level.block.entity.BannerBlockEntity) on(p, () -> level.getBlockEntity(p));
+        var beacon = (net.minecraft.world.level.block.entity.BeaconBlockEntity) on(q, () -> level.getBlockEntity(q));
+        var skull = (net.minecraft.world.level.block.entity.SkullBlockEntity) on(r, () -> level.getBlockEntity(r));
+        var sBanner = (org.domi.furnace.server.block.entity.BannerBlockEntity) serverLevel(p).getBlockEntity(pos(p));
+        var sBeacon = (org.domi.furnace.server.block.entity.BeaconBlockEntity) serverLevel(q).getBlockEntity(pos(q));
+        assertEquals(null, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BannerBlockEntity$name(banner)), "no banner name");
+        run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BannerBlockEntity$name(banner, net.minecraft.network.chat.Component.literal("Flag")));
+        assertTrue(on(p, () -> sBanner.customName).contains("Flag"), "server banner name follows the field write");
+        run(q, () -> sBeacon.customName = "{\"text\":\"Lamp\"}");
+        assertEquals("Lamp", on(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BeaconBlockEntity$name(beacon).getString()));
+        run(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BeaconBlockEntity$lockKey(beacon, new net.minecraft.world.LockCode("key")));
+        assertEquals("key", on(q, () -> sBeacon.lock), "server beacon lock follows the field write");
+        run(r, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$SkullBlockEntity$customName(skull, net.minecraft.network.chat.Component.literal("Head")));
+        assertEquals("Head", on(r, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$SkullBlockEntity$customName(skull).getString()));
+    }
+
+    @Test
     void detachedContainerNameAndLockKeyAreKeptInItsSavedForm() {
         BlockPos p = new BlockPos(baseX + 26, Y, baseZ + 8);
         var d = new net.minecraft.world.level.block.entity.ChestBlockEntity(p, Blocks.CHEST.defaultBlockState());
