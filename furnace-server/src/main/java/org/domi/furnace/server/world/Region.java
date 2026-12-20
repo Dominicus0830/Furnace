@@ -1471,6 +1471,10 @@ public final class Region {
         ChunkPos cp = new ChunkPos(cx, cz);
         ChunkColumn col = world.loadedChunk(cx, cz);
         if (col != null) {
+            var unloadEvents = world.levelServices().gameEvents();
+            if (level != null && col.entitiesLoaded() && unloadEvents.wantsEntitiesUnload()) {   // Paper LevelChunk.unload: 엔티티를 저장·내리기 앞, ChunkUnloadEvent 앞
+                unloadEvents.entitiesUnload(world.dimension(), cx, cz, new java.util.ArrayList<>(level.entities().inChunk(cx, cz)));
+            }
             if (level != null) {   // 엔티티는 저장한 뒤 내린다(UNLOADED_TO_CHUNK)
                 var root = level.chunkEntitiesForSave(col, cx, cz, true);
                 if (root != null) world.saveEntitiesAsync(cx, cz, root);

@@ -249,6 +249,11 @@ public interface GameEvents {
     /** 그 청크의 엔티티가 모두 불러와진 직후(Paper 는 비어 있어도 부른다). */
     default void entitiesLoad(String dimension, int cx, int cz, java.util.List<org.domi.furnace.server.entity.Entity> loaded) {}
 
+    /** 청크가 내려가기 전, 그 청크의 엔티티(Paper 는 비어 있어도 부른다). 엔티티를 저장하고 내리기 앞이다. */
+    default boolean wantsEntitiesUnload() { return false; }
+
+    default void entitiesUnload(String dimension, int cx, int cz, java.util.List<org.domi.furnace.server.entity.Entity> unloading) {}
+
     /** newChunk: 저장된 청크를 읽은 것이 아니라 이번에 생성기가 만든 청크. 기본은 3인자 판을 부른다. */
     default void chunkLoad(String dimension, int cx, int cz, boolean newChunk) { chunkLoad(dimension, cx, cz); }
 

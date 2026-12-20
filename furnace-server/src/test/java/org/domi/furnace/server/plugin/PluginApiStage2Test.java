@@ -269,6 +269,20 @@ class PluginApiStage2Test {
     }
 
     @Test
+    void unloadingAChunkFiresEntitiesUnloadBeforeChunkUnload() throws Exception {
+        var w = api();
+        var c = new ChunkPos(3, 3);
+        core.world().submitAtChunk(c, r -> r.chunkAtBlocking(c)).get(30, TimeUnit.SECONDS);
+        UUID cow = at(c, r -> spawnCow(r, 3 * 16 + 3, 3 * 16 + 3).uuid());
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        host.eventsImpl().subscribe(plugin, org.domi.furnace.api.event.world.EntitiesUnloadEvent.class,
+                e -> log.add("entities:" + e.chunkX() + "," + e.chunkZ() + ":" + e.entities().stream().anyMatch(x -> x.uniqueId().equals(cow))));
+        host.eventsImpl().subscribe(plugin, org.domi.furnace.api.event.world.ChunkUnloadEvent.class, e -> log.add("chunk"));
+        assertTrue(this.<Boolean>at(c, r -> w.unloadChunkNow(3, 3)));
+        assertEquals(List.of("entities:3,3:true", "chunk"), log, "엔티티 내림이 먼저, 그 청크의 엔티티가 담겨 온다");
+    }
+
+    @Test
     void beehiveReleaseNowLetsTheStoredBeesOutEvenAtNight() throws Exception {
         var w = api();
         var nest = new BlockPos(13, -59, 7);
