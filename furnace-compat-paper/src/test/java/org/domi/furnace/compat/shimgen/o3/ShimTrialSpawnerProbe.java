@@ -1,0 +1,99 @@
+package org.domi.furnace.compat.shimgen.o3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import org.bukkit.Bukkit;
+import org.bukkit.Difficulty;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.TrialSpawner;
+import org.bukkit.craftbukkit.CraftServer;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.domi.furnace.compat.CompatTestPlugin;
+import org.domi.furnace.test.FurnaceTestServer;
+
+/**
+ * 시련 스포너 묶인 보기(2026-12-20 1단계) — 전체 껍데기 쪽. {@link TrialSpawnerShellTest} 가 전체 껍데기 로더에 올려 부른다.
+ * NMS TrialSpawnerBlockEntity 의 trialSpawner 보기가 서버 시련 스포너의 요구 거리·쿨다운·불길함·평화 규칙 무시를 읽고 쓰는지 본다.
+ */
+public final class ShimTrialSpawnerProbe {
+    private ShimTrialSpawnerProbe() {}
+
+    static void check(List<String> out, String what, Object expected, Object actual) {
+        if (!Objects.equals(expected, actual)) out.add(what + ": expected <" + expected + "> but was <" + actual + ">");
+    }
+
+    /** 얇은 껍데기로 컴파일하므로 Paper 몸통 메서드는 이름·인자 수로 찾아 부른다(정적이면 self 는 클래스). */
+    static Object call(Object self, String name, Object... args) throws Exception {
+        boolean isStatic = self instanceof Class<?>;
+        for (Class<?> c = isStatic ? (Class<?>) self : self.getClass(); c != null; c = c.getSuperclass()) {
+            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                if (!m.getName().equals(name) || m.getParameterCount() != args.length || m.isSynthetic() || m.isBridge()) continue;
+                m.setAccessible(true);
+                try {
+                    return m.invoke(isStatic ? null : self, args);
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    throw e.getCause() instanceof Exception x ? x : new RuntimeException(e.getCause());
+                }
+            }
+        }
+        throw new NoSuchMethodException(self + "#" + name + "/" + args.length);
+    }
+
+    public static List<String> run() throws Exception {
+        FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
+        List<String> out = new ArrayList<>();
+        try {
+            Bukkit.setServer(CraftServer.INSTANCE);
+            World w = Bukkit.getWorlds().get(0);
+            server.loadChunk(0, 0);
+            server.onRegion(new org.domi.furnace.api.world.BlockPos(3, 120, 3), () -> {
+                try {
+                    inRegion(out, w);
+                } catch (Exception e) {
+                    out.add("threw " + e);
+                }
+                return null;
+            });
+            server.tick(1);
+        } finally {
+            server.close();
+        }
+        return out;
+    }
+
+    /** 그 칸의 region 스레드에서. */
+    static void inRegion(List<String> out, World w) throws Exception {
+        org.bukkit.block.Block b = w.getBlockAt(3, 120, 3);
+        b.setType(Material.TRIAL_SPAWNER);
+        TrialSpawner ts = (TrialSpawner) b.getState();
+        ts.setRequiredPlayerRange(9);
+        ts.setCooldownLength(1234);
+        ts.setOminous(true);
+        ts.update(true);
+
+        ServerLevel level = ((CraftWorld) w).getHandle();
+        BlockPos pos = new BlockPos(3, 120, 3);
+        Object be = level.getBlockEntity(pos);
+        Object spawner = call(be, "getTrialSpawner");
+        check(out, "same view", true, spawner == call(be, "getTrialSpawner"));
+        check(out, "required player range", 9, call(spawner, "getRequiredPlayerRange"));
+        check(out, "target cooldown length", 1234, call(spawner, "getTargetCooldownLength"));
+        // 서버는 틱에서 블록 상태로 불길함을 맞춘다 — 아직 틱 전이라 거짓
+        check(out, "not ominous before tick", false, call(spawner, "isOminous"));
+
+        // 평화로움에서는 못 뽑다가, 평화 규칙 무시를 켜면 뽑는다(서버 필드)
+        w.setDifficulty(Difficulty.PEACEFUL);
+        check(out, "peaceful blocks spawning", false, call(spawner, "canSpawnInLevel", level));
+        call(spawner, "overridePeacefulAndMobSpawnRule");
+        check(out, "override allows spawning", true, call(spawner, "canSpawnInLevel", level));
+
+        // NMS removeOminous: 블록 상태를 끄고 서버 필드도 끈다
+        call(spawner, "removeOminous", level, pos);
+        check(out, "bukkit sees ominous off", false, ((TrialSpawner) b.getState()).isOminous());
+        check(out, "nms ominous off", false, call(spawner, "isOminous"));
+    }
+}
