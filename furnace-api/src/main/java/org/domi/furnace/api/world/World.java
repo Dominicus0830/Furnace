@@ -209,6 +209,13 @@ public interface World {
     default List<Entity> nearbyEntitiesNow(Location center, double radius) { throw new UnsupportedOperationException("nearbyEntitiesNow"); }
 
     /**
+     * viewer 의 눈에서 시선 방향으로 maxDistance(1~120) 칸 안에서 처음 맞는 엔티티(Paper LivingEntity#getTargetEntity 의 서버 쪽).
+     * 관전자가 아니고 맞출 수 있는(isPickable) 엔티티·플레이어만 보고, 투사체는 맞춤 반경 1 칸을 더해 본다. 상자 안에서 시작하면 그 엔티티는 맞지 않는다.
+     * viewer 를 가진 region 스레드에서만 된다(아니면 ThreadOwnershipException). 범위 밖 maxDistance 는 IllegalArgumentException.
+     */
+    default Optional<EntityRayHit> targetEntityNow(Entity viewer, int maxDistance) { throw new UnsupportedOperationException("targetEntityNow"); }
+
+    /**
      * box 와 충돌 상자가 겹치는(경계만 닿는 것은 제외) 엔티티와 플레이어(바닐라 Level.getEntities(null, box)).
      *
      * <p>region 스레드에서는 지금 스레드가 돌리는 region 의 엔티티만 본다. 상자 가운데가 어디든, 상자가 아무리 커도 예외 없이 남의 region 엔티티는 빠진다.
