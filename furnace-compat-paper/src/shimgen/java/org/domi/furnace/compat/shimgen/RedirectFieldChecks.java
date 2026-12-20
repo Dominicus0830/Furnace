@@ -25,10 +25,13 @@ import org.objectweb.asm.Opcodes;
 public final class RedirectFieldChecks {
 
     /** 리다이렉트 한 줄(색인의 앞 세 칸). */
-    public record Redirect(String decl, String name, String desc, String accessors, String getter, String setter, boolean bound) {
-        public Redirect(String decl, String name, String desc) { this(decl, name, desc, null, null, null, false); }
+    public record Redirect(String decl, String name, String desc, String accessors, String getter, String setter, boolean bound, boolean objectSelf) {
+        public Redirect(String decl, String name, String desc) { this(decl, name, desc, null, null, null, false, false); }
 
-        public Redirect(String decl, String name, String desc, String accessors, String getter, String setter) { this(decl, name, desc, accessors, getter, setter, false); }
+        public Redirect(String decl, String name, String desc, String accessors, String getter, String setter) { this(decl, name, desc, accessors, getter, setter, false, false); }
+
+        /** 접근자의 self 형(공개가 아닌 선언 클래스면 Object — 색인 열한째 칸 object-self). */
+        public String selfType() { return objectSelf ? "java/lang/Object" : decl; }
     }
 
     private RedirectFieldChecks() {}
@@ -41,7 +44,8 @@ public final class RedirectFieldChecks {
             String[] f = l.strip().split("\t");
             // 색인 칸: 선언·이름·서술자·접근 플래그·접근자 클래스·읽기 메서드·쓰기 메서드(없으면 -)
             // 열째 칸 bound(2026-12-16): 껍데기 필드가 자기 값의 자리(묶인 보기만 서버) — 선언 클래스 생성자의 쓰기는 거울 쓰기가 아니다
-            out.add(f.length >= 7 ? new Redirect(f[0], f[1], f[2], f[4], f[5], f[6].equals("-") ? null : f[6], f.length >= 10 && f[9].equals(ShimSpec.BOUND_FIELD))
+            out.add(f.length >= 7 ? new Redirect(f[0], f[1], f[2], f[4], f[5], f[6].equals("-") ? null : f[6], f.length >= 10 && f[9].equals(ShimSpec.BOUND_FIELD),
+                    f.length >= 11 && f[10].equals(ShimGenerator.OBJECT_SELF))
                     : new Redirect(f[0], f[1], f[2]));
         }
         return out;

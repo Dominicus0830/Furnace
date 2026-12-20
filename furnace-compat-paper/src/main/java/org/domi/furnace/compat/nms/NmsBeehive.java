@@ -1,0 +1,205 @@
+package org.domi.furnace.compat.nms;
+
+import java.lang.reflect.Field;
+import java.util.AbstractList;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import org.domi.furnace.api.nbt.NbtCompound;
+
+/**
+ * 필드 리다이렉트 대상(block-entity.spec 의 벌집 줄, 2026-12-20): 바닐라 BeehiveBlockEntity 의 {@code stored}(담긴 벌 목록)와 {@code savedFlowerPos}.
+ * <ul>
+ *   <li>{@code stored} 는 서버 벌 목록의 살아 있는 보기다(블록 엔티티마다 같은 객체). 원소는 서버 BeeData 하나에 묶인 Paper BeeData 할당 보기
+ *       (같은 서버 벌이면 같은 객체) — 필드 {@code ticksInHive}·{@code exitTickCounter} 는 서버 벌의 칸, {@code occupant} 는 서버 벌의 저장 꼴을
+ *       Paper Occupant 코덱으로 바꾼 레코드(서버에서 final). 목록을 바꾸면(add·remove·set·clear) 새 내용을 서버에 넣고, 플러그인·Paper 몸통이
+ *       new 로 만든 BeeData 를 넣으면 그 객체를 새로 생긴 서버 벌에 묶는다(그 뒤 그 객체의 칸이 서버 벌로 간다 — 바닐라에서 목록에 넣은 객체가
+ *       그대로 틱되는 것과 같다).</li>
+ *   <li>{@code savedFlowerPos} 는 서버 꽃 위치(없으면 null).</li>
+ * </ul>
+ * 읽고 쓰기는 {@link NmsBlockEntityFields}(그 칸의 주인 스레드 규칙, 월드 밖 블록 엔티티는 아직 잇지 않음).
+ */
+public final class NmsBeehive {
+
+    private NmsBeehive() {}
+
+    private static final String STORED = "BeehiveBlockEntity#stored";
+
+    private static final Map<BlockEntity, List<Object>> VIEWS = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** 서버 벌 → 묶인 Paper BeeData(서버 벌이 버려지면 같이 사라진다). */
+    private static final Map<Object, Object> BEES = Collections.synchronizedMap(new WeakHashMap<>());
+
+    public static List<Object> stored(BlockEntity self) { return VIEWS.computeIfAbsent(self, Stored::new); }
+
+    /**
+     * {@code stored = 목록} 대입(Paper loadAdditional·applyImplicitComponents 의 {@code Lists.newArrayList()}): 서버 벌 목록을 그 목록의 내용으로 바꾼다.
+     * 필드는 계속 같은 보기다 — 대입한 목록 객체를 나중에 고쳐도 벌집에 닿지 않는다(Paper 몸통은 대입 뒤 늘 필드로 다시 읽는다).
+     */
+    public static void stored(BlockEntity self, List<Object> list) {
+        List<Object> view = stored(self);
+        if (list == view) return;
+        List<Object> copy = new ArrayList<>(list);   // list 가 보기 자신의 하위 목록일 수도 있다
+        view.clear();
+        view.addAll(copy);
+    }
+
+    public static BlockPos savedFlowerPos(BlockEntity self) {
+        int[] p = (int[]) NmsBlockEntityFields.named(self, "BeehiveBlockEntity#savedFlowerPos");
+        return p == null ? null : new BlockPos(p[0], p[1], p[2]);
+    }
+
+    public static void savedFlowerPos(BlockEntity self, BlockPos pos) {
+        NmsBlockEntityFields.setNamed(self, "BeehiveBlockEntity#savedFlowerPos", pos == null ? null : new int[] {pos.getX(), pos.getY(), pos.getZ()});
+    }
+
+    private static Class<?> beeDataClass() {
+        try {
+            return Class.forName("net.minecraft.world.level.block.entity.BeehiveBlockEntity$BeeData", true, NmsBeehive.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Paper BeeData 의 자기 필드(묶이지 않은 객체 — new 로 만든 것)를 읽는다. */
+    private static Object own(Object bee, String name) {
+        try {
+            Field f = beeDataClass().getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(bee);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** 서버 벌에 묶인 Paper BeeData(같은 서버 벌이면 같은 객체). */
+    private static Object view(BlockEntity be, Object token) {
+        synchronized (BEES) {
+            Object v = BEES.get(token);
+            if (v == null) {
+                v = NmsBoundBehaviors.allocate(beeDataClass());
+                NmsBoundCalls.bind(v, new Bee(be, token));
+                BEES.put(token, v);
+            }
+            return v;
+        }
+    }
+
+    /** 담긴 벌 목록 보기. */
+    private static final class Stored extends AbstractList<Object> {
+        private final BlockEntity be;
+
+        Stored(BlockEntity be) { this.be = be; }
+
+        @SuppressWarnings("unchecked")
+        private List<Object> tokens() { return (List<Object>) NmsBlockEntityFields.named(be, STORED); }
+
+        @Override
+        public Object get(int index) { return view(be, tokens().get(index)); }
+
+        @Override
+        public int size() { return tokens().size(); }
+
+        @Override
+        public void add(int index, Object bee) {
+            List<Object> l = tokens();
+            if (index < 0 || index > l.size()) throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + l.size());
+            l.add(index, entry(bee));
+            put(l, index, bee);
+            modCount++;
+        }
+
+        @Override
+        public Object set(int index, Object bee) {
+            List<Object> l = tokens();
+            Object old = view(be, l.get(index));
+            l.set(index, entry(bee));
+            put(l, index, bee);
+            return old;
+        }
+
+        @Override
+        public Object remove(int index) {
+            List<Object> l = tokens();
+            Object old = view(be, l.remove(index));
+            NmsBlockEntityFields.setNamed(be, STORED, l);
+            modCount++;
+            return old;
+        }
+
+        @Override
+        public void clear() {
+            NmsBlockEntityFields.setNamed(be, STORED, new ArrayList<>());
+            modCount++;
+        }
+
+        /** 넣은 객체를 서버 목록의 원소로: 묶인 보기면 그 서버 벌, 아니면 새 벌 {occupant 저장 꼴, ticksInHive, exitTickCounter}. */
+        private Object entry(Object bee) {
+            if (!beeDataClass().isInstance(bee)) throw new ClassCastException(String.valueOf(bee));
+            if (NmsBoundCalls.view(bee) instanceof Bee b) return b.token;
+            Object occupant = own(bee, "occupant");
+            NbtCompound saved = ((CompoundTag) NmsBeeCodecs.encodeOccupant(occupant)
+                    .orElseThrow(() -> new IllegalArgumentException("bee occupant does not encode: " + occupant))).furnace();
+            return new Object[] {saved, own(bee, "ticksInHive"), own(bee, "exitTickCounter")};
+        }
+
+        /** 새 내용을 넣고, 새로 넣은 객체를 그 자리의 새 서버 벌에 묶는다. */
+        private void put(List<Object> l, int index, Object bee) {
+            NmsBlockEntityFields.setNamed(be, STORED, l);
+            if (!(NmsBoundCalls.view(bee) instanceof Bee)) {
+                Object token = tokens().get(index);
+                NmsBoundCalls.bind(bee, new Bee(be, token));
+                BEES.put(token, bee);
+            }
+        }
+    }
+
+    /** 서버 벌 하나로 가는 손잡이. */
+    private static final class Bee implements NmsBoundView {
+        private final BlockEntity be;
+        final Object token;
+        /** occupant 레코드(서버에서 final — 처음 읽을 때 한 번 만든다). */
+        private volatile Object occupant;
+
+        Bee(BlockEntity be, Object token) {
+            this.be = be;
+            this.token = token;
+        }
+
+        @Override
+        public boolean furnaceBound() { return true; }
+
+        private Object[] read() {
+            Object[] out = new Object[3];
+            NmsBlockEntityFields.setNamed(be, "BeeData#read", new Object[] {token, out});
+            return out;
+        }
+
+        @Override
+        public Object furnaceBoundField(String key) {
+            switch (key) {
+                case "BeeData#ticksInHive": return read()[0];
+                case "BeeData#exitTickCounter": return read()[1];
+                case "BeeData#occupant": {
+                    Object o = occupant;
+                    if (o == null) {
+                        NbtCompound saved = (NbtCompound) read()[2];
+                        o = NmsBeeCodecs.parseOccupant(CompoundTag.fromFurnace(saved))
+                                .orElseThrow(() -> new IllegalStateException("server bee does not parse: " + saved));
+                        occupant = o;
+                    }
+                    return o;
+                }
+                default: throw new IllegalArgumentException(key);
+            }
+        }
+
+        @Override
+        public void furnaceSetBoundField(String key, Object value) { NmsBlockEntityFields.setNamed(be, key, new Object[] {token, value}); }
+    }
+}

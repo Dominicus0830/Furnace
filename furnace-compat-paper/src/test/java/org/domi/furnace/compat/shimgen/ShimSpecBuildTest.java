@@ -161,8 +161,11 @@ class ShimSpecBuildTest {
                 : sm.target().substring(0, sm.target().lastIndexOf('.')).replace('.', '/');
         String tName = server ? "named" : sm.target().substring(sm.target().lastIndexOf('.') + 1);
         List<String> out = new ArrayList<>();
-        String gk = "M get$" + stem + " (L" + n + ";)" + f.desc();
-        String sk = "M set$" + stem + " (L" + n + ";" + f.desc() + ")V";
+        // 공개가 아닌 선언 클래스(색인 열한째 칸 object-self)면 접근자의 self 는 Object
+        boolean objectSelf = idx.lines().anyMatch(l -> l.startsWith(n + "\t" + f.name() + "\t" + f.desc() + "\t") && l.endsWith("\t" + ShimGenerator.OBJECT_SELF));
+        String selfT = objectSelf ? "java/lang/Object" : n;
+        String gk = "M get$" + stem + " (L" + selfT + ";)" + f.desc();
+        String sk = "M set$" + stem + " (L" + selfT + ";" + f.desc() + ")V";
         String owner = sc.owner() == null ? null : sc.owner().replace('.', '/');
         boolean port = sm.kind() == ShimSpec.Kind.PORT;
         checkAccessor(acc, gk, sm.kind() == ShimSpec.Kind.READ_OWNER ? owner + ".read" : resolvedTarget(target, tName), out);

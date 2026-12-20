@@ -58,6 +58,16 @@ public final class NmsBoundFields {
         }
     }
 
+    /** 공개가 아닌 선언 클래스(접근자가 이름을 못 쓴다 — 색인 object-self): 이진 이름으로 self 의 상위 사슬에서 찾는다. */
+    public static Object named(Object self, String decl, String name, String key) { return named(self, declared(self, decl), name, key); }
+
+    public static void setNamed(Object self, String decl, String name, String key, Object value) { setNamed(self, declared(self, decl), name, key, value); }
+
+    private static Class<?> declared(Object self, String decl) {
+        for (Class<?> c = self.getClass(); c != null; c = c.getSuperclass()) if (c.getName().equals(decl)) return c;
+        throw new ClassCastException(self.getClass().getName() + " is not a " + decl);
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object enumConstant(Class<?> type, String name) { return Enum.valueOf((Class) type, name); }
 

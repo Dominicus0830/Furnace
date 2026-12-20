@@ -92,8 +92,13 @@ final class NmsFieldMirrors {
             try {
                 Class<?> acc = accessorClass(fr.accessor().replace('/', '.'), c);
                 MethodHandles.Lookup l = MethodHandles.publicLookup();
-                MethodHandle g = l.findStatic(acc, fr.getter(), MethodType.methodType(f.getType(), c));
-                MethodHandle st = fr.setter() == null ? null : l.findStatic(acc, fr.setter(), MethodType.methodType(void.class, c, f.getType()));
+                Class<?> self = fr.objectSelf() ? Object.class : c;   // 공개가 아닌 선언 클래스는 접근자가 Object 로 받는다
+                MethodHandle g = l.findStatic(acc, fr.getter(), MethodType.methodType(f.getType(), self));
+                MethodHandle st = fr.setter() == null ? null : l.findStatic(acc, fr.setter(), MethodType.methodType(void.class, self, f.getType()));
+                if (fr.objectSelf()) {
+                    g = g.asType(MethodType.methodType(f.getType(), c));
+                    if (st != null) st = st.asType(MethodType.methodType(void.class, c, f.getType()));
+                }
                 out.put(fr.name(), new Mirror(fr, f.getType(), g, st, null));
             } catch (ReflectiveOperationException | LinkageError e) {
                 // 접근자를 못 찾으면 이 필드의 리플렉션만 실패한다(거울 기본값을 조용히 주지 않는다) — 같은 클래스의 다른 필드는 그대로

@@ -32,7 +32,7 @@ class NamedFieldsSpecTest {
     private static final java.util.Set<String> VIEW_BUILT = java.util.Set.of("Brain#sensors", "BaseSpawner#nextSpawnData", "BaseSpawner#spawnPotentials",
             "TrialSpawner#normalConfig", "TrialSpawner#ominousConfig", "TrialSpawner#data",
             "TrialSpawnerData#detectedPlayers", "TrialSpawnerData#currentMobs", "TrialSpawnerData#nextSpawnData", "TrialSpawnerData#ejectingLootTable",
-            "TrialSpawner#stateAccessor", "TrialSpawner#playerDetector");
+            "TrialSpawner#stateAccessor", "TrialSpawner#playerDetector", "BeeData#occupant");
 
     /** 서버에 칸이 없고 보기가 Paper 의 늘 같은 값을 주는 칸(읽기 전용) — 시련 스포너 엔티티 고르기(Paper 블록 엔티티가 늘 SELECT_FROM_LEVEL). */
     private static final java.util.Set<String> VIEW_ONLY = java.util.Set.of("TrialSpawner#entitySelector");
@@ -66,13 +66,15 @@ class NamedFieldsSpecTest {
                     String head = t.substring(0, arrow).trim();
                     String name = head.substring(0, head.indexOf(':'));
                     String desc = head.substring(head.indexOf(':') + 1);
-                    String simple = cls.substring(cls.lastIndexOf('.') + 1);
+                    // 안쪽 클래스는 가장 안쪽 이름(생성기 열쇠와 같다 — BeehiveBlockEntity$BeeData → BeeData)
+                    String binary = cls.substring(cls.lastIndexOf('.') + 1);
+                    String simple = binary.substring(binary.lastIndexOf('$') + 1);
                     String where = f.getFileName() + ": " + simple + "#" + name;
                     if (VIEW_ONLY.contains(simple + "#" + name)) {
                         if (List.of(rhs).contains("write")) problems.add(where + " — 보기만의 칸은 읽기 전용");
                         continue;
                     }
-                    Class<?> server = serverClass(simple);
+                    Class<?> server = serverClass(binary);
                     if (server == null) { problems.add(where + " — 서버에 같은 이름 클래스가 없다"); continue; }
                     java.lang.reflect.Field fld;
                     try {
