@@ -21,12 +21,14 @@ class TeleportFlagTest {
     org.bukkit.craftbukkit.entity.CraftPlayer p;
     org.domi.furnace.api.world.BlockPos at;
     org.bukkit.World w;
+    org.domi.furnace.test.TestPlayer tpl;
 
     @BeforeAll
     void start() {
         server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(org.domi.furnace.compat.CompatTestPlugin.class).start();
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         var tp = server.join("Flag");
+        tpl = tp;
         server.tick(3);
         p = (org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player());
         var loc = tp.player().location();
@@ -75,5 +77,42 @@ class TeleportFlagTest {
         assertNotNull(server.onRegion(at, zombie::getVehicle));
         assertTrue(server.onRegion(at, () -> zombie.teleport(to, PlayerTeleportEvent.TeleportCause.PLUGIN)));
         assertNull(server.onRegion(at, zombie::getVehicle));
+    }
+
+    @Test
+    void relativeAxesGoToClientAsPerAxisFlags() {
+        tpl.clearReceived();
+        double x0 = p.getLocation().getX(), y0 = p.getLocation().getY(), z0 = p.getLocation().getZ();
+        assertTrue(p.teleport(new Location(w, 2.0, y0 + 5.0, z0 + 1.0, 30f, 10f), PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.Relative.X, TeleportFlag.Relative.Z));
+        server.tick(2);
+        tpl.flushReceived();
+        var pk = tpl.received(org.domi.furnace.api.packet.PacketTypes.Clientbound.PLAYER_POSITION).stream()
+                .filter(q -> q.x() == 2.0).findFirst().orElseThrow();
+        assertEquals(java.util.EnumSet.of(org.domi.furnace.api.packet.clientbound.ClientboundPlayerPositionPacket.Relative.X,
+                org.domi.furnace.api.packet.clientbound.ClientboundPlayerPositionPacket.Relative.Z), pk.relative(), "X·Z 만 상대, Y·회전은 절대");
+        assertEquals(y0 + 5.0, pk.y(), 1e-6);
+        assertEquals(30f, pk.yRot());
+        assertEquals(x0 + 2.0, p.getLocation().getX(), 1e-6);
+        assertEquals(y0 + 5.0, p.getLocation().getY(), 1e-6);
+    }
+
+    @Test
+    void handlerSetToDecidesDestination() {
+        var sub = server.api().events().subscribe(server.plugin(org.domi.furnace.compat.CompatTestPlugin.class), org.domi.furnace.api.event.player.PlayerTeleportEvent.class,
+                org.domi.furnace.api.event.EventPriority.HIGH, false, e -> {
+                    if ("COMMAND".equals(e.cause())) e.to(new org.domi.furnace.api.world.Location(e.to().world(), 10.5, 70.0, 10.5, 0f, 0f));
+                });
+        assertTrue(p.teleport(new Location(w, 50.5, 80.0, 50.5), PlayerTeleportEvent.TeleportCause.COMMAND));
+        server.tick(2);
+        assertEquals(10.5, p.getLocation().getX(), 1e-6);
+        assertEquals(70.0, p.getLocation().getY(), 1e-6);
+    }
+
+    @Test
+    void bukkitTeleportEventAcceptsSetTo() {
+        var ev = new PlayerTeleportEvent(p, new Location(w, 0, 0, 0), new Location(w, 1, 1, 1), PlayerTeleportEvent.TeleportCause.PLUGIN);
+        ev.setTo(new Location(w, 5, 6, 7));
+        assertEquals(5.0, ev.getTo().getX());
+        assertThrows(UnsupportedFeature.class, () -> new org.bukkit.event.player.PlayerMoveEvent(p, new Location(w, 0, 0, 0), new Location(w, 1, 1, 1)).setTo(new Location(w, 2, 2, 2)));
     }
 }

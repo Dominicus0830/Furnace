@@ -2909,29 +2909,65 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
      * RELATIVE_* 축은 목적지 값이 지금 값에 더하는 변위다(이벤트의 to 는 요청한 값 그대로 — Paper 도 그렇다).
      */
     public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch, String cause, int flags) {
-        boolean retainVehicle = (flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE) != 0;
+        return pluginTeleport(x, y, z, yaw, pitch, cause, flags, null);
+    }
+
+    /**
+     * 위와 같고, 이벤트가 도착 위치를 다른 월드로 바꾸면(Paper: event.getTo() 의 월드가 다르면 respawn 가지) worlds 로 월드를 찾아 다른 월드 가지로 간다.
+     * worlds 가 null 이거나 월드를 못 찾으면 false.
+     */
+    public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch, String cause, int flags,
+                                  java.util.function.Function<String, org.domi.furnace.server.world.World> worlds) {
         if (isDisconnected() || !hasTeleporter() || vitals().health() <= 0.0F) return false;   // 죽은 플레이어는 이벤트 없이 false(CraftPlayer#teleport)
         int rel = flags & (org.domi.furnace.api.entity.Entity.TP_RELATIVE_X | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z
                 | org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW | org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH);
-        if (!vitals().env().gameEvents().playerTeleport(this, x, y, z, yaw, pitch, cause, rel)) return false;
-        // CraftPlayer#teleport: 이벤트가 통과한 뒤 열린 창(상자·플러그인 메뉴 등)을 TELEPORT 사유로 닫는다(RETAIN_OPEN_INVENTORY 면 닫지 않는다) — 바닐라 이동 경로는 닫지 않는다.
+        // CraftPlayer#teleport: PlayerTeleportEvent 를 부르고 통과하면 event.getTo() 로 간다(처리기가 setTo 로 바꾼 자리). 상대 축 집합은 요청한 그대로.
+        var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw, pitch, cause, rel);
+        if (t == null) return false;
+        if (!t.dimension().equals(dimension())) {
+            var target = worlds == null ? null : worlds.apply(t.dimension());
+            if (target == null || target.isUnloaded()) return false;
+            return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, ok -> { });
+        }
+        return sameWorldAfterEvent(t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, rel);
+    }
+
+    /**
+     * 같은 월드 가지의 이벤트 통과 뒤(CraftPlayer#teleport): 열린 창을 TELEPORT 사유로 닫고(RETAIN_OPEN_INVENTORY 면 닫지 않는다 — 바닐라 이동 경로는
+     * 닫지 않는다), 탈것에서 내리고 깨운 뒤 internalTeleport 로 보정 텔레포트를 보낸다. 상대 축은 값이 지금 값에 더하는 변위이고 클라이언트에는 그 축의
+     * 상대 깃발과 변위 그대로 간다(수락 위치는 서버가 깬·내린 뒤의 지금 위치에 더해 정한다).
+     */
+    private boolean sameWorldAfterEvent(double x, double y, double z, float yaw, float pitch, int flags, int rel) {
+        boolean retainVehicle = (flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE) != 0;
         var ih = inventoryHost();
         var open = containerMenu;
         if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY) == 0 && ih != null && hasOpenContainer()) {
             ih.closeContainerFromAnyThread(open, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.TELEPORT);
         }
-        final double tx = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_X) != 0 ? x() + x : x;
-        final double ty = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y) != 0 ? y() + y : y;
-        final double tz = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z) != 0 ? z() + z : z;
-        final float tyaw = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW) != 0 ? yaw() + yaw : yaw;
-        final float tpitch = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH) != 0 ? pitch() + pitch : pitch;
         Runnable go = () -> {
             if (!retainVehicle && vehicle != null) stopRiding();
-            correctTo(tx, ty, tz, tyaw, tpitch);
+            relativeCorrectTo(x, y, z, yaw, pitch, rel);
         };
         if (vehicle != null && !retainVehicle) runOnOwner(go);
         else if (!wakeThen(go)) go.run();
         return true;
+    }
+
+    /**
+     * ServerGamePacketListenerImpl.internalTeleport(x, y, z, yaw, pitch, Set&lt;RelativeMovement&gt;): rel(Entity.TP_RELATIVE_* 비트)의 축은 지금 값에
+     * 더해 수락 위치를 정하고, 클라이언트에는 원래 값과 그 축의 상대 깃발을 보낸다. 소유 스레드 규칙은 {@link #correctTo} 와 같다.
+     */
+    public void relativeCorrectTo(double x, double y, double z, float yaw, float pitch, int rel) {
+        if (rel == 0) { correctTo(x, y, z, yaw, pitch); return; }
+        var t = teleporter;
+        if (t == null) return;
+        boolean rx = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_X) != 0, ry = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y) != 0,
+                rz = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z) != 0, ryaw = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW) != 0,
+                rpitch = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH) != 0;
+        // 11칸: 수락 위치(x,y,z,yaw,pitch) · 보낼 값(x,y,z,yaw,pitch) · RelativeMovement 비트(X=1 Y=2 Z=4 Y_ROT=8 X_ROT=16)
+        t.accept(new double[] {
+                rx ? x() + x : x, ry ? y() + y : y, rz ? z() + z : z, ryaw ? yaw() + yaw : yaw, rpitch ? pitch() + pitch : pitch,
+                x, y, z, yaw, pitch, rel >> 3});
     }
 
     // ------------------------------------------------------------------ 플러그인 다른 월드 텔레포트(Paper CraftPlayer#teleport 의 다른 월드 가지)
@@ -2964,10 +3000,35 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** flags(Entity.TP_*): 다른 월드로는 탈것·승객을 데리고 못 간다(Paper), RETAIN_OPEN_INVENTORY 면 열린 창을 닫지 않는다. 상대 좌표는 다른 월드에 쓰지 않는다. */
     public boolean pluginTeleportToWorld(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, String cause,
                                          int flags, java.util.function.Consumer<Boolean> done) {
+        return pluginTeleportToWorld(target, x, y, z, yaw, pitch, cause, flags, done, null);
+    }
+
+    /** worlds: 처리기가 도착 월드를 바꿨을 때 찾는 곳(null 이면 바꾼 월드로는 못 가 false). */
+    public boolean pluginTeleportToWorld(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, String cause,
+                                         int flags, java.util.function.Consumer<Boolean> done,
+                                         java.util.function.Function<String, org.domi.furnace.server.world.World> worlds) {
         var wt = worldTeleporter;
         if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE) != 0 && vehicle != null) return false;
         if (isDisconnected() || wt == null || vitals().health() <= 0.0F) return false;
-        if (!vitals().env().gameEvents().playerTeleport(this, target.dimension(), x, y, z, yaw, pitch, cause)) return false;
+        var t = vitals().env().gameEvents().playerTeleportTarget(this, target.dimension(), x, y, z, yaw, pitch, cause, 0);
+        if (t == null) return false;
+        if (t.dimension().equals(target.dimension())) return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, done);
+        // 처리기가 도착 월드를 다른 곳으로 바꿨다 — 그 월드로(현재 월드면 같은 월드 가지로)
+        if (t.dimension().equals(dimension())) {
+            boolean ok = sameWorldAfterEvent(t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, 0);
+            done.accept(ok);
+            return ok;
+        }
+        var redirected = worlds == null ? null : worlds.apply(t.dimension());
+        if (redirected == null || redirected.isUnloaded()) return false;
+        return worldTeleportAfterEvent(redirected, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, done);
+    }
+
+    /** 다른 월드 가지의 이벤트 통과 뒤: 열린 창을 닫고 연결에 옮기기를 맡긴다. */
+    private boolean worldTeleportAfterEvent(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, int flags,
+                                            java.util.function.Consumer<Boolean> done) {
+        var wt = worldTeleporter;
+        if (wt == null) return false;
         var ih = inventoryHost();
         var open = containerMenu;
         if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY) == 0 && ih != null && hasOpenContainer()) ih.closeContainerFromAnyThread(open, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.TELEPORT);

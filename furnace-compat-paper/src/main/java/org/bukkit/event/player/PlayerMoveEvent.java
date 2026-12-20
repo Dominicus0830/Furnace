@@ -26,6 +26,9 @@ public class PlayerMoveEvent extends PlayerEvent implements Cancellable {
         throw new org.domi.furnace.compat.paper.UnsupportedFeature("PlayerMoveEvent#setTo", "the move event can only be cancelled (to change the destination, cancel and teleport)");
     }
 
+    /** PlayerTeleportEvent 처럼 도착 칸 바꾸기를 이어 둔 하위 이벤트만 쓴다. */
+    void storeTo(Location to) { this.to = to; }
+
     public void setFrom(Location from) {
         throw new org.domi.furnace.compat.paper.UnsupportedFeature("PlayerMoveEvent#setFrom", "the origin of a move event cannot be changed");
     }

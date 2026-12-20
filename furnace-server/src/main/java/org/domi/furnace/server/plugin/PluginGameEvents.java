@@ -647,6 +647,16 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public TeleportTarget playerTeleportTarget(Player p, String dimension, double x, double y, double z, float yaw, float pitch, String cause, int relativeFlags) {
+        if (!wPlayerTeleport.on()) return new TeleportTarget(dimension, x, y, z, yaw, pitch);
+        var ev = bus().call(new PlayerTeleportEvent(host.player(p), new Location(p.dimension(), p.x(), p.y(), p.z(), p.yaw(), p.pitch()),
+                new Location(dimension, x, y, z, yaw, pitch), cause, relativeFlags));
+        Location t = ev.to();
+        if (ev.isCancelled() || t == null) return null;
+        return new TeleportTarget(t.world(), t.x(), t.y(), t.z(), t.yaw(), t.pitch());
+    }
+
+    @Override
     public boolean wantsBlockLockCheck() { return wBlockLockCheck.on(); }
 
     @Override

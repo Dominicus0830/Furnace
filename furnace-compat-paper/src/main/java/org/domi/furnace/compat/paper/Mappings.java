@@ -146,8 +146,14 @@ final class Mappings {
                     if (v.getX() != f.vx() || v.getY() != f.vy() || v.getZ() != f.vz()) f.setVelocity(v.getX(), v.getY(), v.getZ());
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerTeleportEvent.class, org.bukkit.event.player.PlayerTeleportEvent.class,
-                f -> new org.bukkit.event.player.PlayerTeleportEvent(p(f.player()), Compat.location(f.from()), Compat.location(f.to()), teleportCause(f.cause()), relativeFlagSet(f.relativeFlags())), (f, b) -> {});
-        // 엔드 관문으로 건너는 플레이어: Paper PlayerTeleportEndGatewayEvent(PlayerTeleportEvent 의 처리기 목록을 같이 쓴다). PlayerTeleportEvent 처럼 취소만 돌려받는다(setTo 는 호환 계층이 아직 지원 안 함)
+                f -> new org.bukkit.event.player.PlayerTeleportEvent(p(f.player()), Compat.location(f.from()), Compat.location(f.to()), teleportCause(f.cause()), relativeFlagSet(f.relativeFlags())), (f, b) -> {
+                    var to = b.getTo() == null ? null : Compat.location(b.getTo());
+                    if (!java.util.Objects.equals(to, f.to())) f.to(to);
+                }, (f, b) -> {
+                    var cur = Compat.location(f.to());
+                    if (!java.util.Objects.equals(cur, b.getTo() == null ? null : Compat.location(b.getTo()))) b.setTo(cur);
+                });
+        // 엔드 관문으로 건너는 플레이어: Paper PlayerTeleportEndGatewayEvent(PlayerTeleportEvent 의 처리기 목록을 같이 쓴다). PlayerTeleportEvent 처럼 취소만 돌려받는다(setTo 는 아직 지원 안 함 — 호출하면 UnsupportedFeature)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerTeleportEndGatewayEvent.class, com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class,
                 f -> {
                     var gateway = endGateway(f.from().world(), f.gateway());

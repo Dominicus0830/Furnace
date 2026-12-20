@@ -38,6 +38,12 @@ public class PlayerTeleportEvent extends PlayerMoveEvent {
     }
     // Paper end
 
+    /** 도착 위치를 바꾼다 — 서버가 그 자리로 보낸다(Paper CraftPlayer#teleport 는 통과 뒤 event.getTo()). */
+    @Override
+    public void setTo(@Nullable final Location to) {
+        storeTo(to);
+    }
+
     /**
      * Gets the cause of this teleportation event
      *

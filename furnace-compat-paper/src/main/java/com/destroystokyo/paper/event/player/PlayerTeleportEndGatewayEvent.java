@@ -27,4 +27,10 @@ public class PlayerTeleportEndGatewayEvent extends PlayerTeleportEvent {
     public EndGateway getGateway() {
         return this.gateway;
     }
+
+    /** 엔드 관문 이동은 도착 칸을 처리기가 못 바꾼다(Furnace 관문 이벤트는 취소만 받는다). */
+    @Override
+    public void setTo(final Location to) {
+        throw new org.domi.furnace.compat.paper.UnsupportedFeature("PlayerTeleportEndGatewayEvent#setTo", "the end gateway teleport can only be cancelled");
+    }
 }
