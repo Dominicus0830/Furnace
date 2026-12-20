@@ -572,6 +572,7 @@ M	net/minecraft/server/level/ServerPlayer	closeContainer	()V	1	-
 M	net/minecraft/server/level/ServerPlayer	closeContainer	(Lorg/bukkit/event/inventory/InventoryCloseEvent$Reason;)V	1	-
 M	net/minecraft/server/level/ServerPlayer	closeUnloadedInventory	(Lorg/bukkit/event/inventory/InventoryCloseEvent$Reason;)V	1	-
 M	net/minecraft/server/level/ServerPlayer	doCloseContainer	()V	1	-
+M	net/minecraft/server/level/ServerPlayer	setCamera	(Lnet/minecraft/world/entity/Entity;)V	1	-
 M	net/minecraft/server/level/ServerPlayer	setRespawnPosition	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/BlockPos;FZZLcom/destroystokyo/paper/event/player/PlayerSetSpawnEvent$Cause;)Z	1	(Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/Level;>;Lnet/minecraft/core/BlockPos;FZZLcom/destroystokyo/paper/event/player/PlayerSetSpawnEvent$Cause;)Z
 C	net/minecraft/server/level/ServerPlayerGameMode	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ServerPlayerGameMode	level	Lnet/minecraft/server/level/ServerLevel;	1	-

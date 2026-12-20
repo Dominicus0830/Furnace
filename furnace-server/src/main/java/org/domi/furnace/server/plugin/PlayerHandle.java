@@ -673,6 +673,20 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         String dim = at.dimensionKey();
         double x = at.x(), y = at.y(), z = at.z();
         var done = new java.util.concurrent.CompletableFuture<Void>();
+        // Paper 처럼 바로 반영: 이 플레이어를 가진 region 스레드에서 부르면 큐에 넣지 않고 그 자리에서(setCamera 직후 getCamera 가 새 값)
+        var world = host.core().world(p.dimension());
+        if (world != null) {
+            var cp = org.domi.furnace.server.world.ChunkPos.ofBlock(p.x(), p.z());
+            var mine = world.regionizer().ownerOf(cp.x(), cp.z());
+            if (mine != null && mine.ownsPlayer(p)) {
+                try {
+                    mine.setCamera(p, cam, dim, x, y, z, () -> done.complete(null));
+                } catch (Throwable t) {
+                    done.completeExceptionally(t);
+                }
+                return done;
+            }
+        }
         runOnPlayerRegion(region -> {
             try {
                 region.setCamera(p, cam, dim, x, y, z, () -> done.complete(null));
