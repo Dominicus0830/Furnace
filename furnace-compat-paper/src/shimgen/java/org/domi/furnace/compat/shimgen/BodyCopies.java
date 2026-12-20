@@ -128,6 +128,7 @@ final class BodyCopies {
         final Map<String, String[]> acc = new HashMap<>();   // 이 몸통에서 접근자로 바꿀 필드 접근("소유.이름:서술자|op" → {이름, 서술자})
         boolean namesRecord;                             // 몸통이 java/lang/Record 를 형식으로 적는다(상위 생성자 호출 제외)
         String namesLooseRecord;                         // 몸통이 적는 "Record 를 상속 안 한 레코드 shim"(하나만 기억)
+        boolean viewGuard;                               // 플러그인이 만든 바닐라 창의 필드를 쓴다 — 서버 창 보기면 던지는 가드를 앞에 끼운다(ServerViewMenus)
 
         void dead(String why, String on) {
             if (dead == null) {
@@ -138,6 +139,8 @@ final class BodyCopies {
     }
 
     private final FullShells g;
+    /** 플러그인이 만든 바닐라 창 클래스(2026-12-21). */
+    private final ServerViewMenus menus;
     private final Map<String, byte[]> out;
     private final ZipFile paper;
     private ZipFile vanilla;   // null 이면 VANILLA_BODIED 꾸러미는 옮기지 않는다
@@ -175,6 +178,7 @@ final class BodyCopies {
 
     private BodyCopies(FullShells g, Map<String, byte[]> out, ZipFile paper) {
         this.g = g;
+        this.menus = new ServerViewMenus(g.existing::bytesOf);
         this.out = out;
         this.paper = paper;
         for (RedirectFieldChecks.Redirect r : g.existing.redirects()) {
@@ -1595,6 +1599,7 @@ final class BodyCopies {
         d.needCtorsOf.addAll(t.needCtorsOf);
         d.lambdas.addAll(t.lambdas);
         d.acc.putAll(t.acc);
+        d.viewGuard |= t.viewGuard;
     }
 
     int viaAccessorCount;
@@ -1718,6 +1723,30 @@ final class BodyCopies {
             RedirectFieldChecks.Redirect br = redirectOf.get(f.owner + "." + name + ":" + desc);
             if (op == Opcodes.PUTFIELD && br != null && br.bound() && self.name().equals("<init>") && self.owner().equals(f.owner)) return;
             d.dead("field redirect mirror (the value lives on the server object)", f.owner + "." + name + ":" + desc);
+            return;
+        }
+        if (menus.is(f.owner)) {
+            // 플러그인이 만든 바닐라 창(2026-12-21, ServerViewMenus): 합치기가 더한 Paper 필드. 값은 Paper 생성자가 넣고 서버 창 보기에서는 비어 있다 —
+            // 이 클래스(·하위)와 그 안쪽 클래스의 몸통만 쓰고(안쪽 객체는 Paper 생성자 안에서만 생긴다), 이 클래스 인스턴스 메서드는 보기 가드를 받는다
+            boolean own = menus.within(self.owner(), f.owner);
+            if (!own && !self.owner().startsWith(f.owner + "$")) {
+                d.dead("instance field of a menu class whose objects can be server window views, used from another class", what);
+                return;
+            }
+            if (own && !self.name().equals("<init>") && !self.name().startsWith(LAMBDA_PREFIX)) {
+                MethodNode pm = paperMethod(self);
+                if (pm != null && (pm.access & Opcodes.ACC_STATIC) == 0) d.viewGuard = true;
+            }
+            d.needCtorsOf.add(f.owner);
+            for (String k : m.shellMethods) {
+                if (!k.startsWith("<init>(") || k.startsWith("<init>(" + SHIM_CTOR)) continue;
+                Key c = new Key(f.owner, "<init>", k.substring(6));
+                if (!alive.contains(c) && !deps.containsKey(c)) {
+                    d.dead("instance field of a class whose constructor cannot be copied", c.id());
+                    return;
+                }
+                if (!c.equals(self)) d.needs.add(c);
+            }
             return;
         }
         if (m.generated) {
@@ -2242,6 +2271,7 @@ final class BodyCopies {
                     MethodVisitor mv = cv.visitMethod(access, name, descriptor, signature, exceptions);
                     MethodInsnNode cut = alwaysThrowCut(k);
                     if (cut != null) emitCut(mv, n, paperMethod(k), deps.get(k).acc, cut);
+                    else if (deps.get(k).viewGuard) emitGuarded(mv, n, paperMethod(k), deps.get(k).acc);
                     else emit(mv, n, paperMethod(k), deps.get(k).acc);
                     return null;   // 던지는 몸통·@NmsShellMember 는 버린다
                 }
@@ -2468,6 +2498,30 @@ final class BodyCopies {
         for (TryCatchBlockNode tc : copy.tryCatchBlocks) tc.accept(mv);
         mv.visitMaxs(copy.maxStack, copy.maxLocals);
         mv.visitEnd();
+    }
+
+    /**
+     * 플러그인이 만든 바닐라 창의 필드를 쓰는 인스턴스 메서드(2026-12-21, ServerViewMenus): 맨 앞에 "서버 창 보기면 껍데기처럼 던지기"를 끼우고 Paper 몸통을 잇는다.
+     * 끼운 곳의 프레임은 첫 프레임 앞이라 처음 지역 변수와 같다(F_SAME) — Paper 몸통의 첫 명령 자리에 이미 프레임이 있으면 그것이 같은 자리를 맡는다.
+     */
+    int viewGuards;
+
+    private void emitGuarded(MethodVisitor mv, String owner, MethodNode mn, Map<String, String[]> acc) {
+        MethodNode copy = new MethodNode(Opcodes.ASM9, mn.access, mn.name, mn.desc, mn.signature, null);
+        mn.accept(renamer(owner, copy, acc));
+        boolean frameAtStart = false;
+        for (AbstractInsnNode in = copy.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (in instanceof FrameNode) { frameAtStart = true; break; }
+            if (in.getOpcode() >= 0) break;
+        }
+        mv.visitCode();
+        String up = menus.handSuper(owner, mn.name + mn.desc) == null ? null : model(owner).superName;
+        ServerViewMenus.guard(mv, owner, mn.name, mn.desc, !frameAtStart, up);
+        copy.instructions.accept(mv);
+        for (TryCatchBlockNode tc : copy.tryCatchBlocks) tc.accept(mv);
+        mv.visitMaxs(Math.max(copy.maxStack, up == null ? 1 : ServerViewMenus.superCallStack(mn.desc)), copy.maxLocals);
+        mv.visitEnd();
+        viewGuards++;
     }
 
     private static MethodVisitor renamer(String owner, MethodVisitor copy, Map<String, String[]> viaAccessor) {
@@ -2934,7 +2988,7 @@ final class BodyCopies {
     String summary() {
         return "body copies: " + (copiedShells + copiedMerged) + " methods (" + copiedShells + " in shells, " + copiedMerged + " merged into hand shims, "
                 + copiedLambdas + " lambda bodies) of " + candidates + " throwing candidates; " + copiedStatics + " static field values of " + staticCandidates
-                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer (" + effectSlices + " writer-call statements); " + viaAccessorCount + " field accesses via accessors; " + viaRedirectCount + " via field redirects; " + viaChainCount + " via field chains; " + paperDiffers + " analysed bodies use Paper-only API; " + copiedBridges + " erasure bridges copied; " + copiedEnumConsts + " enum constants built by Paper constructors";
+                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer (" + effectSlices + " writer-call statements); " + viaAccessorCount + " field accesses via accessors; " + viaRedirectCount + " via field redirects; " + viaChainCount + " via field chains; " + paperDiffers + " analysed bodies use Paper-only API; " + copiedBridges + " erasure bridges copied; " + copiedEnumConsts + " enum constants built by Paper constructors; " + viewGuards + " plugin-built menu bodies behind the server window view guard";
     }
 
     private Set<String> rootsOf(Key k, Map<Key, Set<String>> memo, Set<Key> stack) {

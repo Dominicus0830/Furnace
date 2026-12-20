@@ -120,7 +120,9 @@ public final class CompatInventories {
         String key = fp.openContainerType();
         if (key == null) key = "minecraft:player";
         InventoryType t = type(key, -1);
-        int top = key.equals("minecraft:player") ? 5 : t.getDefaultSize();
+        // 서버 창에 붙은 플러그인 창(Paper 생성자로 만든 ChestMenu 등)은 그 창의 칸 수 — 9칸 상자 창이 기본 27칸으로 보이지 않게
+        int top = key.equals("minecraft:player") ? 5
+                : made != null && made.furnaceDrivenLink() != null ? topSize(key, made.slots.size()) : t.getDefaultSize();
         String titleKey = fp.openContainerTitleKey();   // 블록 창: Paper 는 번역 키 제목을 그대로 낸다
         return typedView(p, t, null, top, key, titleKey != null ? titleKey : t.getDefaultTitle(), null, Extras.NONE, fp.openMerchantLink());
     }
