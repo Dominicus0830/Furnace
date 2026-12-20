@@ -44,6 +44,19 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "the receiver is not a block entity: " + typeOf(self));
     }
 
+    /** chunk 받는 쪽: 월드와 청크 첫 칸의 블록 x·z(그 순간 값). */
+    public record ChunkRef(World world, int x, int z) {}
+
+    /** chunk 받는 쪽: 서버 월드에 붙은 청크 보기(ChunkAccess·LevelChunk). 서버가 그 청크의 주인 region 에서 청크 칼럼을 찾고, 로드돼 있지 않으면 거절한다. */
+    public static ChunkRef chunk(Object self, String what) {
+        if (self instanceof net.minecraft.world.level.chunk.ChunkAccess c) {
+            var p = c.getPos();
+            return new ChunkRef(c.furnaceWorld(), p.x << 4, p.z << 4);
+        }
+        if (self == null) throw new NullPointerException(what + ": chunk is null");
+        throw new UnsupportedNmsCall(what, "the receiver is not a chunk: " + typeOf(self));
+    }
+
     /**
      * entity 받는 쪽: 월드에 있는 엔티티의 Furnace 핸들(서버가 그 주인 스레드에서 서버 엔티티를 찾는다). 아직 월드에 없는 엔티티는 서버 엔티티가 없어
      * (넣을 때 서버가 만든다) 정직하게 UnsupportedNmsCall.

@@ -48,6 +48,7 @@ public final class PortSpec {
      *   <li>level — 레벨 자신(api World). pos: 첫 BlockPos 칸의 주인 region 레벨이 받는다. any: 서버 월드·월드 서비스의 스레드 안전 값만(서버 클래스
      *       {@code world.World}·{@code block.LevelServices}).</li>
      *   <li>blockentity — 월드에 있는 블록 엔티티(짝 + 월드 + 제 자리). 검사 pos: 제 자리 칸의 주인 region 에서 서버 블록 엔티티를 받는다.</li>
+     *   <li>chunk — 월드에 로드된 청크 보기(ChunkAccess·LevelChunk, api 월드 + 청크 좌표). 검사 pos: 그 청크의 주인 region 에서 서버 청크 칼럼을 받는다.</li>
      *   <li>value:v2 — 숨은 상태를 서버 객체 하나가 들고 스스로 잠그는 값 객체(설계 4.2 V2, 첫 줄은 월드 경계). shim 이 짝 열쇠(서버 객체, 또는 그 객체를
      *       가진 api 월드)를 내고 서버가 그 객체를 찾는다. 검사 any 만(서버 클래스는 {@link #VALUE_SERVER}, 부르는 서버 메서드는 {@code @PortAnyThread}).</li>
      *   <li>menu — 서버가 연 창의 보기(shim 이 플레이어 핸들 + 창 번호를 낸다). 서버가 그 플레이어의 창을 찾아 줄의 서버 클래스인지 확인한다. 검사 menu(첫 판은
@@ -60,6 +61,8 @@ public final class PortSpec {
         CHILD("child", Set.of(Check.ENTITY)),
         LEVEL("level", Set.of(Check.POS, Check.ANY)),
         BLOCKENTITY("blockentity", Set.of(Check.POS)),
+        /** 월드에 로드된 청크 보기(api 월드 + 청크 좌표). 검사 pos: 그 청크의 주인 region 에서 서버 청크 칼럼(world.ChunkColumn)이 받는다. 레벨 인자는 받지 않는다. */
+        CHUNK("chunk", Set.of(Check.POS)),
         /**
          * 플레이어(api Player 핸들 → 서버 {@code entity.Player}). 검사 entity: 플레이어 주인 region 스레드에서(엔티티와 같은 규칙, 끊긴 플레이어는 남은 객체로 바로).
          * 줄 표지 menulock: 주인 스레드로 먼저 넘긴 뒤 그 플레이어 메뉴 잠금을 쥐고 부른다(설계 6.1 R1 — 잠근 채 다른 스레드를 기다리지 않는다).
@@ -146,7 +149,7 @@ public final class PortSpec {
     static final String SOUND_TYPE = "net/minecraft/sounds/SoundEvent";
 
     /** 받는 쪽 kind(머리줄 kind=). 인스턴스 줄을 받는 것은 {@link Recv} 의 것뿐. */
-    static final Set<String> CLASS_KINDS = Set.of("block", "state", "menu", "slot", "container", "data", "blockentity", "entity", "child", "level", "player", "item", "value");
+    static final Set<String> CLASS_KINDS = Set.of("block", "state", "menu", "slot", "container", "data", "blockentity", "chunk", "entity", "child", "level", "player", "item", "value");
 
     /** 머리줄 하나. nms·server 는 점 이름(server 는 org.domi.furnace.server. 뒤). */
     public record Cls(String where, String nms, String server, String kind, Set<String> flags, List<Member> members, String via, ValueDef value) {
@@ -576,6 +579,8 @@ public final class PortSpec {
                 if (recv == Recv.LEVEL) {
                     // 받는 쪽이 레벨이다 — 첫 BlockPos 칸의 주인 region 레벨이 받는다
                     if (poses == 0 || levels != 0) problems.add(w + ": check=pos on kind=level needs a BlockPos and no other level argument (the receiver is the level)");
+                } else if (recv == Recv.CHUNK) {
+                    if (levels != 0) problems.add(w + ": check=pos on kind=chunk takes no level argument (the chunk's own level and position are used)");
                 } else if (recv == Recv.BLOCKENTITY) {
                     // 받는 쪽 제 자리가 칸이다 — 다른 레벨을 받는 줄은 그 레벨이 받는 쪽 레벨과 같다는 보장이 없어 아직 받지 않는다
                     if (levels != 0) problems.add(w + ": check=pos on kind=blockentity takes no level argument (the block entity's own level and position are used)");
@@ -652,6 +657,7 @@ public final class PortSpec {
             case PLAYER -> "P";
             case LEVEL -> "W";
             case BLOCKENTITY -> "OWIII";
+            case CHUNK -> "WII";
             case VALUE -> "O";
             case RECORD -> "V" + c.value().nms();
             case MENU -> "PI";

@@ -141,6 +141,19 @@ public final class PortKinds {
     }
 
     /**
+     * chunk 받는 쪽(그 청크의 주인 region 스레드에서): 받는 쪽 레벨이 가진 로드된 청크 칼럼. 로드돼 있지 않거나(내려간 청크의 shim) 줄의 서버 클래스가 아니면 PortRefused.
+     * 청크를 만들거나 올리지 않는다(바닐라 getChunk 가 아니라 이미 가진 것만).
+     */
+    public static <T> T chunk(BlockLevel lv, int x, int z, Class<T> type, String what) {
+        if (!(lv instanceof org.domi.furnace.server.block.ChunkLevel cl)) {
+            throw new PortRefused(what, "the region level is a " + lv.getClass().getSimpleName() + ", which has no chunk columns");
+        }
+        Object col = cl.listenerChunk(x >> 4, z >> 4);
+        if (type.isInstance(col)) return type.cast(col);
+        throw new PortRefused(what, "chunk " + (x >> 4) + ", " + (z >> 4) + " is not loaded on this server (found " + (col == null ? "nothing" : col.getClass().getSimpleName()) + ")");
+    }
+
+    /**
      * value:v2 받는 쪽(설계 4.2 V2 — 스스로 잠그는 서버 값 객체, check=any): 짝 열쇠가 그 서버 클래스면 그 객체, 이 서버의 api 월드면 그 월드가 든 값 객체
      * (월드 경계 — 바닐라 Level.getWorldBorder 처럼 월드마다 하나). 그 밖이면 PortRefused. 새 값 클래스는 PortSpec.VALUE_SERVER 와 여기 찾기를 함께 늘린다.
      */
