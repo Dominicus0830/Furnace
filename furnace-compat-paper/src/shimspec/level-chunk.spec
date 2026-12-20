@@ -143,3 +143,14 @@ ref net.minecraft.world.entity.boss.EnderDragonPart
 # 습격(ServerLevel.raids — 설계 level-shim-roots-design 1.2): 서버 습격을 비추는 손 보기. 틱·파도·저장은 서버(부르면 H7 덫)
 class net.minecraft.world.entity.raid.Raid
 class net.minecraft.world.entity.raid.Raids
+# 지도 깃발 표식(MapItemSavedData#getBanners 가 서버 깃발 목록으로 만든다 — 지도 표식 쓰기 다리 2026-12-20)
+ref net.minecraft.world.level.saveddata.maps.MapBanner
+  <init>(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/DyeColor;Ljava/util/Optional;)V
+# 폭발 원인 종류(Level#explode 인자 — 폭발 결과 다리 2026-12-20): 서버 게임 규칙으로 블록 처리 방식을 정한다
+ref net.minecraft.world.level.Level$ExplosionInteraction
+  NONE
+  BLOCK
+  MOB
+  TNT
+  TRIGGER
+  STANDARD

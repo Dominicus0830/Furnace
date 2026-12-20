@@ -31,6 +31,27 @@ public final class Explosion {
         default Float blockResistance(int state) { return null; }
         default boolean shouldDamageEntity(Entity e) { return true; }
         default float knockbackMultiplier(Object e) { return 1.0F; }
+
+        /**
+         * 바닐라 계산기 몸통을 그대로 따르는가(플러그인이 넘긴 ExplosionDamageCalculator — NMS 폭발 다리). 참이면 저항·터짐·피해 판정·피해량을 아래
+         * 메서드로 정하고, 원인 엔티티 기준 저항(EntityBasedExplosionDamageCalculator)은 쓰지 않는다. 플레이어도 shouldDamageTarget 으로 판정한다.
+         */
+        default boolean full() { return false; }
+        /** full 일 때: 그 칸의 저항(NaN = Optional.empty). */
+        default float resistanceAt(Pos pos, int state, int fluid) { return baseResistance(state, fluid); }
+        /** full 일 때: 그 칸이 터지는가(바닐라 기본 계산기는 늘 참). */
+        default boolean shouldBlockExplode(Pos pos, int state, float power) { return true; }
+        /** full 일 때: 그 대상(엔티티·플레이어, 드래곤 부위면 드래곤)이 피해를 받는가. */
+        default boolean shouldDamageTarget(Object target) { return true; }
+        /** full 일 때: 피해량. vanilla 는 바닐라 기본 계산기 값, part 는 드래곤 부위 번호(아니면 -1). */
+        default float damageAmount(Object target, int part, float vanilla) { return vanilla; }
+    }
+
+    /** 바닐라 ExplosionDamageCalculator#getBlockExplosionResistance 기본: 공기이고 유체 없으면 empty(NaN), 아니면 블록·유체 저항 중 큰 것. */
+    public static float baseResistance(int state, int fluid) {
+        if (BlockInfo.get().isAir(state) && Fluids.isEmpty(fluid)) return Float.NaN;
+        float block = BlockInfo.get().explosionResistance(Blocks.get().blockOf(state));
+        return Math.max(block, Fluids.isEmpty(fluid) ? 0.0F : 100.0F);   // 물·용암 폭발 저항 100
     }
 
     /** 윈드 차지 계산기: 피해 없음, 막는 블록만 저항을 가지고 나머지는 광선이 감쇠하지 않는다. */
@@ -93,6 +114,29 @@ public final class Explosion {
         causingOverride = c;
         return this;
     }
+
+    /** 피해 원인을 그대로 정한다(null 도 값 — 플러그인이 넘긴 DamageSource 의 getEntity). */
+    private boolean causingExact;
+
+    public Explosion withCausingExact(org.domi.furnace.server.entity.Targetable c) {
+        causingOverride = c;
+        causingExact = true;
+        return this;
+    }
+
+    /**
+     * 참(기본)이면 바닐라 ServerLevel#explode: 64칸 안 플레이어에게 폭발 패킷을 보내고 KEEP 이면 끝난 뒤 목록을 비운다.
+     * 거짓이면 Level#explode 몸통만(패킷 없음, 목록 그대로) — 플러그인이 Level 의 입자 인자판을 직접 부른 경우.
+     */
+    private boolean serverLevelExplode = true;
+
+    public Explosion levelExplodeOnly() {
+        serverLevelExplode = false;
+        return this;
+    }
+
+    /** 바닐라 Explosion.getHitPlayers: 맞은 플레이어와 밀림 벡터(explode 뒤). */
+    public Map<Player, double[]> hitPlayers() { return hitPlayers; }
 
     public Explosion withSourcePlayer(Player p) {
         sourcePlayer = p;
@@ -196,16 +240,16 @@ public final class Explosion {
 
     private static double lerp(double t, double a, double b) { return a + t * (b - a); }
 
+    /** 그 칸의 폭발 저항. NaN 이면 바닐라 Optional.empty(광선이 줄지 않는다). */
     private float blockResistance(Pos pos, int state, int fluid) {
         if (resistancePos != null && resistancePos.equals(pos)) return resistanceOverride;
-        if (BlockInfo.get().isAir(state) && Fluids.isEmpty(fluid)) return -1.0F;
+        if (calculator != null && calculator.full()) return calculator.resistanceAt(pos, state, fluid);
+        if (BlockInfo.get().isAir(state) && Fluids.isEmpty(fluid)) return Float.NaN;
         if (calculator != null) {
             Float r = calculator.blockResistance(state);
-            if (r != null) return r < -1.0F ? -1.0F : r;   // 윈드: 저항 없는 블록은 감쇠하지 않는다
+            if (r != null) return r < -1.0F ? Float.NaN : r;   // 윈드: 저항 없는 블록은 감쇠하지 않는다
         }
-        float block = BlockInfo.get().explosionResistance(Blocks.get().blockOf(state));
-        float f = Fluids.isEmpty(fluid) ? 0.0F : 100.0F;   // 물·용암 폭발 저항 100
-        float r = Math.max(block, f);
+        float r = baseResistance(state, fluid);
         // EntityBasedExplosionDamageCalculator: 원인 엔티티가 있으면 그 엔티티가 저항을 고친다(TNT 수레의 레일)
         return source != null ? source.blockExplosionResistance(level, pos, state, r) : r;
     }
@@ -235,7 +279,7 @@ public final class Explosion {
                             int state = level.getBlockState(pos);
                             int fluid = level.getFluidState(pos);
                             float res = blockResistance(pos, state, fluid);
-                            if (res >= 0.0F) f -= (res + 0.3F) * 0.3F;
+                            if (!Float.isNaN(res)) f -= (res + 0.3F) * 0.3F;
                             if (f > 0.0F && shouldBlockExplode(pos, state, f)) {
                                 set.add(new VanillaPos(pos));
                             }
@@ -302,13 +346,20 @@ public final class Explosion {
         double d10 = (1.0 - dist) * seen;
         float damage = (float) ((d10 * d10 + d10) / 2.0 * 7.0 * f2 + 1.0);
         Object dmgTarget = target instanceof org.domi.furnace.server.entity.EnderDragonPart part ? part.parent : target;   // 파트는 부모 종류로 판정
-        if (calculator == null || !(dmgTarget instanceof Entity te) || calculator.shouldDamageEntity(te)) {
+        if (calculator != null && calculator.full()) {
+            // 플러그인 계산기(바닐라·Paper 몸통): 플레이어도 같은 판정, 피해량도 계산기가 정한다
+            if (calculator.shouldDamageTarget(dmgTarget)) {
+                int part = target instanceof org.domi.furnace.server.entity.EnderDragonPart p ? p.id() - p.parent.id() - 1 : -1;
+                hurtTarget(target, calculator.damageAmount(dmgTarget, part, damage));
+            }
+        } else if (calculator == null || !(dmgTarget instanceof Entity te) || calculator.shouldDamageEntity(te)) {
             if (!(calculator != null && target instanceof Player)) hurtTarget(target, damage);
         }
         return new double[] {dx, dy, dz, d10};
     }
 
     protected boolean shouldBlockExplode(Pos pos, int state, float power) {
+        if (calculator != null && calculator.full()) return calculator.shouldBlockExplode(pos, state, power);
         return calculator != null || source == null || source.shouldBlockExplode(level, pos, state, power);
     }
 
@@ -324,7 +375,7 @@ public final class Explosion {
     }
 
     private void hurtTargetNow(Object t, float damage) {
-        org.domi.furnace.server.entity.Targetable attacker = causingOverride != null ? causingOverride
+        org.domi.furnace.server.entity.Targetable attacker = causingExact || causingOverride != null ? causingOverride
                 : source instanceof Mob m ? m : (source instanceof org.domi.furnace.server.entity.PrimedTnt tnt && tnt.getOwner() instanceof Mob m2 ? m2 : null);
         Entity.Damage dmg = damageType == DamageType.BAD_RESPAWN_POINT ? BAD_RESPAWN_POINT_DAMAGE : Entity.Damage.EXPLOSION;
         if (t instanceof org.domi.furnace.server.entity.EnderDragonPart part) {
@@ -353,13 +404,13 @@ public final class Explosion {
         // 플러그인 EntityExplodeEvent/BlockExplodeEvent(CraftBukkit 처럼 섞은 뒤): 목록을 고치거나, 취소하면 블록·불·패킷 모두 없음
         if (destroy && !level.gameEvents().explode(level.dimension(), source, sourcePlayer, x, y, z,
                 explodedState != 0 ? explodedState : level.getBlockState(new Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))), toBlow, this)) {
-            toBlow.clear();
+            // Paper: 취소돼도 목록은 이벤트의 블록 목록으로 바꾼 뒤 멈춘다(Explosion.getToBlow 로 보인다)
             wasCanceled = true;
             return;
         }
         // 패킷: 4096(64칸) 안 플레이어들
         int sound = org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", soundName);
-        level.forEachPlayer(p -> {
+        if (serverLevelExplode) level.forEachPlayer(p -> {
             double dx = p.x() - x, dy = p.y() - y, dz = p.z() - z;
             if (dx * dx + dy * dy + dz * dz < 4096.0) {
                 double[] kb = hitPlayers.get(p);
@@ -402,7 +453,7 @@ public final class Explosion {
             }
         }
         // 바닐라는 finalizeExplosion 뒤 KEEP 이면 목록을 비운다(그래서 KEEP + 불은 비우기 전 목록으로 불을 놓는다)
-        if (!destroy) toBlow.clear();
+        if (!destroy && serverLevelExplode) toBlow.clear();
     }
 
     /** BlockState.isSolidRender: 가리는 블록이고 가림 모양이 꽉 찬 상자. */

@@ -434,4 +434,17 @@ class ServerLevel {
         for (ServerPlayer p : players()) if (p.getUUID().equals(uuid)) return p;
         return null;
     }
+
+    /**
+     * 바닐라·Paper ServerLevel#explode: 레벨 몸통과 같은 폭발에 더해 64칸 안 플레이어에게 폭발 패킷을 보내고, 블록을 건드리지 않는 폭발이면 끝난 뒤 목록을 비운다
+     * (취소된 폭발은 둘 다 없음). 서버 폭발이 한다({@link org.domi.furnace.compat.nms.NmsExplosions}).
+     */
+    public net.minecraft.world.level.Explosion explode(Entity entity, net.minecraft.world.damagesource.DamageSource damageSource,
+            net.minecraft.world.level.ExplosionDamageCalculator behavior, double x, double y, double z, float power, boolean createFire,
+            Level.ExplosionInteraction explosionSourceType, net.minecraft.core.particles.ParticleOptions particle,
+            net.minecraft.core.particles.ParticleOptions emitterParticle, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> soundEvent,
+            java.util.function.Consumer<net.minecraft.world.level.Explosion> configurator) {
+        return org.domi.furnace.compat.nms.NmsExplosions.explode(this, entity, damageSource, behavior, x, y, z, power, createFire, explosionSourceType,
+                particle, emitterParticle, soundEvent, configurator, true);
+    }
 }

@@ -2514,6 +2514,63 @@ public interface ChunkInternals {
     /** 그 번호 지도의 표식(이름 → 표식, 바닐라 MapItemSavedData.decorations 순서). 없으면 빈 맵. */
     default java.util.Map<String, MapCursorInfo> mapDecorations(int mapId) { return java.util.Map.of(); }
 
+    /** 지도 깃발 표식 하나(바닐라 MapBanner): 위치, 색 이름(DyeColor 이름 white…), 이름(없으면 null). */
+    record MapBannerInfo(int x, int y, int z, String color, org.domi.furnace.api.text.Text name) {}
+
+    /**
+     * 지도 표식 쓰기 한 가지(바닐라 MapItemSavedData 의 표식·깃발·액자·들고 있는 사람 쓰기). 서버 지도에 바로 닿는다. {@link #mapEdit} 가 받는다.
+     * 이름(key)은 바닐라 decorations 맵의 열쇠(플레이어 이름, frame-&lt;번호&gt;, banner-x,y,z …)다.
+     */
+    sealed interface MapEdit {
+        /** 공개 맵 decorations.put(key, d) 그대로 — 개수 세기·저장 표시·보내기 표시를 하지 않는다(바닐라 직접 쓰기와 같다). 돌려줌: 있던 표식 또는 null. */
+        record PutRaw(String key, MapCursorInfo decoration) implements MapEdit {}
+
+        /** 공개 맵 decorations.remove(key) 그대로. 돌려줌: 있던 표식 또는 null. */
+        record RemoveRaw(String key) implements MapEdit {}
+
+        /** 공개 맵 decorations.clear() 그대로. */
+        record ClearRaw() implements MapEdit {}
+
+        /**
+         * 바닐라 addDecoration(type, level, key, x, z, rotation, name): 월드 좌표를 지도 칸으로 바꿔 넣는다(지도 밖 처리·개수 세기·보내기 표시 포함).
+         * type 은 표식 종류 이름(minecraft:player), dayTime 은 레벨이 주어졌을 때 그 레벨 시각(네더 지도 회전, 레벨 없으면 null).
+         */
+        record Add(String type, Long dayTime, String key, double x, double z, double rotation, org.domi.furnace.api.text.Text name) implements MapEdit {}
+
+        /** 바닐라 removeDecoration(key): 지우고 개수를 줄이고 보내기 표시. */
+        record Remove(String key) implements MapEdit {}
+
+        /** 바닐라 setDecorationsDirty(): 저장 표시 + 들고 있는 사람 모두에게 표식을 다시 보내게 한다. */
+        record DecorationsDirty() implements MapEdit {}
+
+        /** 바닐라 toggleBanner(level, pos): 그 칸의 깃발 블록 엔티티를 월드에서 읽어 표식을 넣거나 뺀다. 그 칸 청크의 주인 스레드. 돌려줌 Boolean. */
+        record ToggleBanner(World world, int x, int y, int z) implements MapEdit {}
+
+        /** 바닐라 checkBanners(level, x, z): 그 열의 깃발 표식 중 월드에서 사라진(달라진) 것을 지운다. 그 칸 청크의 주인 스레드. */
+        record CheckBanners(World world, int x, int z) implements MapEdit {}
+
+        /** 바닐라 removedFromFrame(pos, entityId): 액자 표식과 액자 기록을 지운다. */
+        record RemovedFromFrame(int x, int y, int z, int entityId) implements MapEdit {}
+
+        /**
+         * 바닐라 tickCarriedBy(player, stack): 들고 있는 사람 등록·위치 표식 갱신·스택의 map_decorations 표식 더하기. frame 은 그 스택이 걸린 액자
+         * {x, y, z, 방향*90, 엔티티 번호}(걸려 있지 않으면 null). 그 플레이어의 주인 스레드.
+         */
+        record TickCarriedBy(org.domi.furnace.api.entity.Player player, org.domi.furnace.api.item.ItemStack stack, int[] frame) implements MapEdit {}
+
+        /** 바닐라 locked() 사본을 {@link #mapPut} 으로 둔 뒤 함께 옮길 표식·깃발·개수(바닐라 locked 가 복사하는 값). */
+        record Adopt(java.util.Map<String, MapCursorInfo> decorations, List<MapBannerInfo> banners, int trackedCount) implements MapEdit {}
+    }
+
+    /** 그 번호 지도에 표식 쓰기를 한다(돌려주는 값은 각 쓰기 설명). 없는 지도면 null. */
+    default Object mapEdit(int mapId, MapEdit edit) { throw new UnsupportedOperationException("mapEdit"); }
+
+    /** 그 번호 지도의 세는 표식 수(바닐라 trackedDecorationCount). 없는 지도면 0. 아무 스레드. */
+    default int mapTrackedCount(int mapId) { throw new UnsupportedOperationException("mapTrackedCount"); }
+
+    /** 그 번호 지도의 깃발 표식(바닐라 getBanners — bannerMarkers 값). 없는 지도면 빈 목록. 아무 스레드. */
+    default List<MapBannerInfo> mapBanners(int mapId) { throw new UnsupportedOperationException("mapBanners"); }
+
     /** 그 번호 지도를 보내는 그림을 플러그인 그리기 도구로 바꾼다. null 이면 바닐라 그림으로 되돌린다. */
     default void mapSetRenderer(int mapId, MapRenderer renderer) { throw new UnsupportedOperationException("mapSetRenderer"); }
 
@@ -2610,4 +2667,60 @@ public interface ChunkInternals {
 
     /** 바닐라 PlayerAdvancements.stopListening: 그 플레이어의 트리거 리스너를 모두 뗀다(다시 붙이는 것은 reload). */
     default void advancementsStopListening(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("advancementsStopListening"); }
+
+    // ---- 폭발 결과 다리(NMS Level#explode — 2026-12-20) ----
+
+    /**
+     * 바닐라 Level#explode 의 ExplosionInteraction 이름(NONE·BLOCK·MOB·TNT·TRIGGER·STANDARD) → 이 월드 게임 규칙으로 정한 Explosion.BlockInteraction 이름
+     * (KEEP·DESTROY·DESTROY_WITH_DECAY·TRIGGER_BLOCK). 아무 스레드.
+     */
+    default String explosionBlockInteraction(World world, String interaction) { throw new UnsupportedOperationException("explosionBlockInteraction"); }
+
+    /**
+     * 플러그인이 넘긴 바닐라 ExplosionDamageCalculator 되부르기. 폭발이 도는 그 스레드에서 부른다. {@link #overrides} 에 켠 것만 부르고
+     * 나머지는 서버가 바닐라 기본 계산기(ExplosionDamageCalculator 몸통)대로 한다.
+     */
+    interface ExplosionCalculator {
+        int RESISTANCE = 1, BLOCK_EXPLODE = 2, DAMAGE_ENTITY = 4, KNOCKBACK = 8, DAMAGE_AMOUNT = 16;
+
+        /** 플러그인 계산기가 직접 정하는 것(위 비트의 합). */
+        int overrides();
+
+        /** getBlockExplosionResistance: 그 칸의 폭발 저항. null 이면 Optional.empty(광선이 줄지 않는다). */
+        Float blockResistance(int x, int y, int z);
+
+        /** shouldBlockExplode: 광선 힘 power 가 남은 그 칸이 터지는가. */
+        boolean shouldBlockExplode(int x, int y, int z, float power);
+
+        /** shouldDamageEntity: 그 엔티티(플레이어 포함)가 피해를 받는가. */
+        boolean shouldDamageEntity(org.domi.furnace.api.entity.Entity target);
+
+        /** getKnockbackMultiplier: 밀림 배수. */
+        float knockbackMultiplier(org.domi.furnace.api.entity.Entity target);
+
+        /** getEntityDamageAmount: 피해량. part 가 0 이상이면 그 엔더 드래곤(target)의 부위 번호(바닐라 subEntities 순서) 하나가 맞았다. */
+        float entityDamageAmount(org.domi.furnace.api.entity.Entity target, int part);
+    }
+
+    /**
+     * 폭발 하나(바닐라 Explosion 생성자 인자 + Paper excludeSourceFromDamage).
+     * @param source 폭발 원인 엔티티(Explosion.source, null 가능)
+     * @param causingSet 참이면 피해 원인을 {@code causing} 으로 정한다(플러그인이 넘긴 DamageSource 의 getEntity — null 도 값), 거짓이면 서버 기본
+     * @param blockInteraction Explosion.BlockInteraction 이름
+     * @param damageType 피해 종류("minecraft:explosion"·"minecraft:player_explosion"·"minecraft:bad_respawn_point")
+     * @param smallParticle·largeParticle 옵션 없는 입자 종류 이름, sound 소리 이벤트 이름 — {@code sendPackets} 일 때만 쓴다
+     * @param sendPackets 참이면 바닐라 ServerLevel#explode(64칸 안 플레이어에게 폭발 패킷, KEEP 이면 목록 비우기), 거짓이면 Level#explode 몸통(패킷 없음)
+     * @param calculator 플러그인 계산기(null 이면 바닐라처럼 원인 엔티티 기준 계산기)
+     */
+    record ExplosionRequest(org.domi.furnace.api.entity.Entity source, boolean causingSet, org.domi.furnace.api.entity.Entity causing,
+                            double x, double y, double z, float radius, boolean fire, String blockInteraction, String damageType,
+                            boolean excludeSourceFromDamage, String smallParticle, String largeParticle, String sound, boolean sendPackets,
+                            ExplosionCalculator calculator) {}
+
+    /** 폭발 결과: 취소 여부(Paper wasCanceled), 터진 칸 목록(Explosion.toBlow — 끝난 뒤의 값), 맞은 플레이어와 밀림 벡터(Explosion.hitPlayers). */
+    record ExplosionResult(boolean canceled, List<org.domi.furnace.api.world.BlockPos> toBlow,
+                           java.util.Map<org.domi.furnace.api.entity.Player, double[]> hitPlayers) {}
+
+    /** 그 월드에서 폭발을 바로 일으킨다(바닐라 explode + finalizeExplosion). 폭발 중심 청크를 가진 region 스레드에서만. */
+    default ExplosionResult explodeNow(World world, ExplosionRequest request) { throw new UnsupportedOperationException("explodeNow"); }
 }

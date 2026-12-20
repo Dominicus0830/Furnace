@@ -692,4 +692,17 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
 
     @Override
     public String toString() { return getClass().getSimpleName() + "[" + world.getName() + "]"; }
+
+    /**
+     * 바닐라·Paper Level#explode 몸통(입자 인자판 — 다른 판은 이것이나 ServerLevel 판으로 이어진다): 폭발 객체를 만들고 설정기를 부른 뒤
+     * 서버 폭발이 계산·부수기·이벤트를 하고 결과(터진 칸·맞은 플레이어·취소)를 채운다. 이 판은 패킷을 보내지 않는다(바닐라도 ServerLevel 판만 보낸다).
+     */
+    public net.minecraft.world.level.Explosion explode(net.minecraft.world.entity.Entity entity, net.minecraft.world.damagesource.DamageSource damageSource,
+            net.minecraft.world.level.ExplosionDamageCalculator behavior, double x, double y, double z, float power, boolean createFire,
+            ExplosionInteraction explosionSourceType, boolean particles, net.minecraft.core.particles.ParticleOptions particle,
+            net.minecraft.core.particles.ParticleOptions emitterParticle, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> soundEvent,
+            java.util.function.Consumer<net.minecraft.world.level.Explosion> configurator) {
+        return org.domi.furnace.compat.nms.NmsExplosions.explode(this, entity, damageSource, behavior, x, y, z, power, createFire, explosionSourceType,
+                particle, emitterParticle, soundEvent, configurator, false);
+    }
 }
