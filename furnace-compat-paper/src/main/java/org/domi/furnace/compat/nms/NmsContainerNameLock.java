@@ -24,35 +24,62 @@ public final class NmsContainerNameLock {
     /** 바닐라 LockCode.NO_LOCK — 얇은 껍데기(일반 시험)에서는 정적 값이 비어 있어 같은 값(빈 열쇠)을 새로 만든다. */
     private static LockCode noLock() { return LockCode.NO_LOCK != null ? LockCode.NO_LOCK : new LockCode(""); }
 
-    public static LockCode lockKey(BlockEntity be) {
-        String key = inWorld(be) ? (String) NmsBlockEntityFields.named(be, LOCK) : be.furnaceDetachedSave().getString("Lock");
-        return key == null || key.isEmpty() ? noLock() : new LockCode(key);
+    public static LockCode lockKey(BlockEntity be) { return lock(be, LOCK, "Lock"); }
+
+    public static void lockKey(BlockEntity be, LockCode code) { setLock(be, code, LOCK, "Lock"); }
+
+    public static Component name(BlockEntity be) { return nameOf(be, NAME, "CustomName"); }
+
+    public static void name(BlockEntity be, Component name) { setName(be, name, NAME, "CustomName"); }
+
+    /** 배너(BannerBlockEntity.name, 서버 customName JSON). */
+    public static Component bannerName(BlockEntity be) { return nameOf(be, "BannerBlockEntity#customName", "CustomName"); }
+
+    public static void bannerName(BlockEntity be, Component name) { setName(be, name, "BannerBlockEntity#customName", "CustomName"); }
+
+    /** 신호기(BeaconBlockEntity.name·lockKey, 서버 customName·lock). */
+    public static Component beaconName(BlockEntity be) { return nameOf(be, "BeaconBlockEntity#customName", "CustomName"); }
+
+    public static void beaconName(BlockEntity be, Component name) { setName(be, name, "BeaconBlockEntity#customName", "CustomName"); }
+
+    public static LockCode beaconLockKey(BlockEntity be) { return lock(be, "BeaconBlockEntity#lock", "Lock"); }
+
+    public static void beaconLockKey(BlockEntity be, LockCode code) { setLock(be, code, "BeaconBlockEntity#lock", "Lock"); }
+
+    /** 머리(SkullBlockEntity.customName, 저장 꼴 키는 소문자 custom_name). */
+    public static Component skullName(BlockEntity be) { return nameOf(be, "SkullBlockEntity#customName", "custom_name"); }
+
+    public static void skullName(BlockEntity be, Component name) { setName(be, name, "SkullBlockEntity#customName", "custom_name"); }
+
+    private static LockCode lock(BlockEntity be, String key, String tag) {
+        String v = inWorld(be) ? (String) NmsBlockEntityFields.named(be, key) : be.furnaceDetachedSave().getString(tag);
+        return v == null || v.isEmpty() ? noLock() : new LockCode(v);
     }
 
-    public static void lockKey(BlockEntity be, LockCode code) {
-        String key = code == null || code.key().isEmpty() ? null : code.key();
+    private static void setLock(BlockEntity be, LockCode code, String key, String tag) {
+        String v = code == null || code.key().isEmpty() ? null : code.key();
         if (inWorld(be)) {
-            NmsBlockEntityFields.setNamed(be, LOCK, key);
+            NmsBlockEntityFields.setNamed(be, key, v);
             return;
         }
         NbtCompound n = be.furnaceDetachedSave();
-        if (key == null) n.remove("Lock"); else n.putString("Lock", key);
+        if (v == null) n.remove(tag); else n.putString(tag, v);
         be.furnaceDetachedLoad(n);
     }
 
-    public static Component name(BlockEntity be) {
-        String json = inWorld(be) ? (String) NmsBlockEntityFields.named(be, NAME) : be.furnaceDetachedSave().getString("CustomName");
+    private static Component nameOf(BlockEntity be, String key, String tag) {
+        String json = inWorld(be) ? (String) NmsBlockEntityFields.named(be, key) : be.furnaceDetachedSave().getString(tag);
         return json == null || json.isEmpty() ? null : Component.Serializer.fromJson(json, null);
     }
 
-    public static void name(BlockEntity be, Component name) {
+    private static void setName(BlockEntity be, Component name, String key, String tag) {
         String json = name == null ? null : Component.Serializer.toJson(name, null);
         if (inWorld(be)) {
-            NmsBlockEntityFields.setNamed(be, NAME, json);
+            NmsBlockEntityFields.setNamed(be, key, json);
             return;
         }
         NbtCompound n = be.furnaceDetachedSave();
-        if (json == null) n.remove("CustomName"); else n.putString("CustomName", json);
+        if (json == null) n.remove(tag); else n.putString(tag, json);
         be.furnaceDetachedLoad(n);
     }
 }

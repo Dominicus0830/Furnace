@@ -3126,6 +3126,16 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public org.domi.furnace.api.entity.Entity dropItemNow(org.domi.furnace.api.world.World world, org.domi.furnace.api.entity.Player player,
+                                                          org.domi.furnace.api.item.ItemStack stack, boolean dropAround, boolean includeThrower, boolean callEvent) {
+        var p = serverPlayer(player, "Player#drop");
+        Region r = ownedLoaded(world, (int) Math.floor(p.x()) >> 4, (int) Math.floor(p.z()) >> 4, "Player#drop");
+        if (r == null) return null;
+        var ie = r.playerDrop(p, ApiConvert.item(stack), dropAround, includeThrower, callEvent);
+        return ie == null ? null : EntityHandle.of(host, ie);
+    }
+
+    @Override
     public boolean correctToolForDrops(org.domi.furnace.api.item.ItemStack tool, int stateId) {
         if (tool == null || tool.isEmpty() || stateId < 0 || stateId >= org.domi.furnace.server.block.Blocks.get().stateCount()) return false;
         return org.domi.furnace.server.item.ItemTools.isCorrectToolForDrops(ApiConvert.item(tool), stateId);

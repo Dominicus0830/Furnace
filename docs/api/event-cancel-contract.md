@@ -110,6 +110,7 @@
 | `BlockPreDispenseEvent` | `SERVER_DRIVEN` | - | 발사기·공급기가 고른 칸을 내보내기 직전(취소하면 아무것도 안 내보내고 스택도 그대로, 실패 소리도 없다; 공급기는 앞에 용기가 없을 때만 부른다) |
 | `ItemDespawnEvent` | `SERVER_DRIVEN` | - | 바닥 아이템이 나이가 차 사라지기 직전(취소하면 나이를 0 으로 되돌려 처음부터 센다) |
 | `ItemMergeEvent` | `SERVER_DRIVEN` | - | 바닥 아이템 둘이 합쳐지기 직전(취소하면 개수도 나이도 그대로) |
+| `EntityTransformEvent` | `SERVER_DRIVEN` | - | 몹이 다른 몹으로 바뀌기 직전(좀비류·주민·돼지·호글린·해골 등; 취소하면 옛 몹이 그대로 남고, 장비는 Paper 처럼 이미 새 몹으로 옮겨진 뒤다) |
 | `TargetHitEvent` | `SERVER_DRIVEN` | - | 투사체가 과녁 블록에 맞아 신호 세기를 정한 뒤 켜기 앞(취소하면 신호도 통계·발전 과제도 없다; 세기를 바꾸면 그 세기로 켜지고 발전 과제에도 그 값) |
 | `BellRingEvent` | `SERVER_DRIVEN` | - | 종이 울리기 직전(플레이어·투사체·레드스톤 신호; 취소하면 소리·흔들림·통계 없음) |
 | `BellRevealRaiderEvent` | `SERVER_DRIVEN` | - | 종이 울려 습격자 하나를 빛나게 하기 직전(취소하면 그 습격자만 빛나지 않는다; 일괄 거르기는 BellResonateEvent 목록) |

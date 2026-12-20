@@ -290,6 +290,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
                 }
             }
         }
+        if (!level.gameEvents().entityTransform(this, target, spawnReason)) return null;   // Paper EntityTransformEvent 취소(장비는 이미 옮겨진 채, Paper 와 같다)
         level.addFreshEntity(target);
         if (isPassenger()) {   // 탄 채로 바뀌면 새 몹이 그 탈것에 탄다
             Entity v = vehicle();

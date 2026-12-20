@@ -289,6 +289,53 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void bannerBeaconSkullNameFieldsReachTheServerBlockEntity() {
+        BlockPos p = new BlockPos(baseX + 28, Y, baseZ + 8);
+        BlockPos q = new BlockPos(baseX + 30, Y, baseZ + 8);
+        BlockPos r = new BlockPos(baseX + 32, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.WHITE_BANNER.defaultBlockState(), 2 | 16));
+        run(q, () -> level.setBlock(q, Blocks.BEACON.defaultBlockState(), 2 | 16));
+        run(r, () -> level.setBlock(r, Blocks.SKELETON_SKULL.defaultBlockState(), 2 | 16));
+        var banner = (net.minecraft.world.level.block.entity.BannerBlockEntity) on(p, () -> level.getBlockEntity(p));
+        var beacon = (net.minecraft.world.level.block.entity.BeaconBlockEntity) on(q, () -> level.getBlockEntity(q));
+        var skull = (net.minecraft.world.level.block.entity.SkullBlockEntity) on(r, () -> level.getBlockEntity(r));
+        var sBanner = (org.domi.furnace.server.block.entity.BannerBlockEntity) serverLevel(p).getBlockEntity(pos(p));
+        var sBeacon = (org.domi.furnace.server.block.entity.BeaconBlockEntity) serverLevel(q).getBlockEntity(pos(q));
+        assertEquals(null, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BannerBlockEntity$name(banner)), "no banner name");
+        run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BannerBlockEntity$name(banner, net.minecraft.network.chat.Component.literal("Flag")));
+        assertTrue(on(p, () -> sBanner.customName).contains("Flag"), "server banner name follows the field write");
+        run(q, () -> sBeacon.customName = "{\"text\":\"Lamp\"}");
+        assertEquals("Lamp", on(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BeaconBlockEntity$name(beacon).getString()));
+        run(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BeaconBlockEntity$lockKey(beacon, new net.minecraft.world.LockCode("key")));
+        assertEquals("key", on(q, () -> sBeacon.lock), "server beacon lock follows the field write");
+        run(r, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$SkullBlockEntity$customName(skull, net.minecraft.network.chat.Component.literal("Head")));
+        assertEquals("Head", on(r, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$SkullBlockEntity$customName(skull).getString()));
+    }
+
+    @Test
+    void intFieldsFollowTheServerBlockEntity() {
+        BlockPos p = new BlockPos(baseX + 34, Y, baseZ + 8);
+        BlockPos q = new BlockPos(baseX + 36, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.HOPPER.defaultBlockState(), 2 | 16));
+        run(q, () -> level.setBlock(q, Blocks.CRAFTER.defaultBlockState(), 2 | 16));
+        var hopper = (net.minecraft.world.level.block.entity.HopperBlockEntity) on(p, () -> level.getBlockEntity(p));
+        var crafter = (net.minecraft.world.level.block.entity.CrafterBlockEntity) on(q, () -> level.getBlockEntity(q));
+        var sHopper = (org.domi.furnace.server.block.entity.HopperBlockEntity) serverLevel(p).getBlockEntity(pos(p));
+        assertEquals(-1, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$HopperBlockEntity$cooldownTime(hopper)));
+        run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$HopperBlockEntity$cooldownTime(hopper, 5));
+        assertEquals(5, on(p, () -> sHopper.cooldownTime), "server hopper follows the field write");
+        run(p, () -> sHopper.cooldownTime = 3);
+        assertEquals(3, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$HopperBlockEntity$cooldownTime(hopper)));
+        assertEquals(0, on(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$CrafterBlockEntity$craftingTicksRemaining(crafter)));
+        run(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$CrafterBlockEntity$craftingTicksRemaining(crafter, 6));
+        assertEquals(6, on(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$CrafterBlockEntity$craftingTicksRemaining(crafter)));
+        var d = new net.minecraft.world.level.block.entity.HopperBlockEntity(new BlockPos(baseX + 38, Y, baseZ + 8), Blocks.HOPPER.defaultBlockState());
+        assertEquals(-1, org.domi.furnace.compat.nms.NmsBlockEntityInts.hopperCooldown(d));
+        org.domi.furnace.compat.nms.NmsBlockEntityInts.hopperCooldown(d, 7);
+        assertEquals(7, org.domi.furnace.compat.nms.NmsBlockEntityInts.hopperCooldown(d));
+    }
+
+    @Test
     void detachedContainerNameAndLockKeyAreKeptInItsSavedForm() {
         BlockPos p = new BlockPos(baseX + 26, Y, baseZ + 8);
         var d = new net.minecraft.world.level.block.entity.ChestBlockEntity(p, Blocks.CHEST.defaultBlockState());

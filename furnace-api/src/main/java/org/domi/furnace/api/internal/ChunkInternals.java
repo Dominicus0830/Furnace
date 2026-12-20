@@ -1078,6 +1078,15 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("causeFoodExhaustionNow");
     }
 
+    /**
+     * 바닐라 {@code Player#drop(stack, dropAround, includeThrower)}(Paper 는 callEvent 도 받는다): 눈 높이 - 0.3 에서 줍기 지연 40 으로 던져 월드에 넣고 그 아이템 엔티티를 돌려준다
+     * (빈 스택이거나 PlayerDropItemEvent 취소면 null — 취소하면 든 칸·인벤토리로 되돌린다). 그 플레이어 자리의 주인 region 에서만(아니면 ThreadOwnershipException).
+     */
+    default org.domi.furnace.api.entity.Entity dropItemNow(World world, org.domi.furnace.api.entity.Player player, org.domi.furnace.api.item.ItemStack stack,
+                                                          boolean dropAround, boolean includeThrower, boolean callEvent) {
+        throw new UnsupportedOperationException("dropItemNow");
+    }
+
     /** 바닐라 {@code ItemStack#isCorrectToolForDrops(state)}: 그 도구의 Tool 규칙이 이 블록 상태(상태 번호)를 맞는 도구로 치는가. 고정 표 — 아무 스레드. */
     default boolean correctToolForDrops(org.domi.furnace.api.item.ItemStack tool, int stateId) {
         throw new UnsupportedOperationException("correctToolForDrops");

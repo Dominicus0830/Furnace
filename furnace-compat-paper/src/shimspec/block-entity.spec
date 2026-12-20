@@ -8,9 +8,13 @@ class net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
   cookSpeedMultiplier:D => server=FurnaceBlockEntity port write
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.BannerBlockEntity
+  name:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.bannerName port write   # 서버 배너의 이름(customName JSON)
 class net.minecraft.world.level.block.entity.BarrelBlockEntity
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.BeaconBlockEntity
+  levels:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.beaconLevels port write   # 서버 블록 엔티티의 같은 이름 정수 필드
+  name:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.beaconName port write   # 서버 신호기의 이름(customName JSON)
+  lockKey:Lnet/minecraft/world/LockCode; => org.domi.furnace.compat.nms.NmsContainerNameLock.beaconLockKey port write   # 서버 신호기의 열쇠 글자(lock)
 class net.minecraft.world.level.block.entity.BedBlockEntity
 class net.minecraft.world.level.block.entity.BeehiveBlockEntity
 class net.minecraft.world.level.block.entity.BellBlockEntity
@@ -29,6 +33,7 @@ class net.minecraft.world.level.block.entity.ChestBlockEntity
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.TrappedChestBlockEntity
 class net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity
+  lastInteractedSlot:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.bookshelfSlot port write   # 서버 블록 엔티티의 같은 이름 정수 필드
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.CommandBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
@@ -42,6 +47,7 @@ class net.minecraft.world.level.block.entity.ComparatorBlockEntity
   output:I => server port write
 class net.minecraft.world.level.block.entity.ConduitBlockEntity
 class net.minecraft.world.level.block.entity.CrafterBlockEntity
+  craftingTicksRemaining:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.crafterTicks port write   # 서버 블록 엔티티의 같은 이름 정수 필드
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.DaylightDetectorBlockEntity
 class net.minecraft.world.level.block.entity.DecoratedPotBlockEntity
@@ -59,6 +65,7 @@ class net.minecraft.world.level.block.entity.SignBlockEntity
   playerWhoMayEdit:Ljava/util/UUID; => server port write
 class net.minecraft.world.level.block.entity.HangingSignBlockEntity
 class net.minecraft.world.level.block.entity.HopperBlockEntity
+  cooldownTime:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.hopperCooldown port write   # 서버 블록 엔티티의 같은 이름 정수 필드
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.JukeboxBlockEntity
 class net.minecraft.world.level.block.entity.LecternBlockEntity
@@ -69,6 +76,7 @@ class net.minecraft.world.level.block.entity.SculkShriekerBlockEntity
 class net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity
   itemStacks:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.SkullBlockEntity
+  customName:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.skullName port write   # 서버 머리의 이름(customName JSON)
 class net.minecraft.world.level.block.entity.SpawnerBlockEntity
   getSpawner -> @hand read=any   # 스포너 보기(NmsLinkedSpawner — 월드에 놓이면 서버 스포너, 월드 밖은 자기 내용, 2026-12-20)
 class net.minecraft.world.level.block.entity.StructureBlockEntity
