@@ -2335,7 +2335,9 @@ M	net/minecraft/world/entity/animal/horse/ZombieHorse	<init>	(Lnet/minecraft/wor
 C	net/minecraft/world/entity/animal/sniffer/Sniffer	33	net/minecraft/world/entity/animal/Animal	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/animal/sniffer/Sniffer	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Animal;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/boss/EnderDragonPart	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
-Q	net/minecraft/world/entity/boss/EnderDragonPart
+F	net/minecraft/world/entity/boss/EnderDragonPart	name	Ljava/lang/String;	17	-
+F	net/minecraft/world/entity/boss/EnderDragonPart	parentMob	Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;	17	-
+F	net/minecraft/world/entity/boss/EnderDragonPart	size	Lnet/minecraft/world/entity/EntityDimensions;	18	-
 C	net/minecraft/world/entity/boss/enderdragon/EndCrystal	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/boss/enderdragon/EndCrystal	time	I	1	-
 M	net/minecraft/world/entity/boss/enderdragon/EndCrystal	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/boss/enderdragon/EndCrystal;>;Lnet/minecraft/world/level/Level;)V
@@ -2348,6 +2350,7 @@ F	net/minecraft/world/entity/boss/enderdragon/EnderDragon	oFlapTime	F	1	-
 F	net/minecraft/world/entity/boss/enderdragon/EnderDragon	posPointer	I	1	-
 M	net/minecraft/world/entity/boss/enderdragon/EnderDragon	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/boss/enderdragon/EnderDragon	getPhaseManager	()Lnet/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhaseManager;	1	-
+M	net/minecraft/world/entity/boss/enderdragon/EnderDragon	getSubEntities	()[Lnet/minecraft/world/entity/boss/EnderDragonPart;	1	-
 C	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	1057	java/lang/Object	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance
 M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	<init>	(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V	1	-

@@ -49,9 +49,12 @@
 - yield: Paper 생성자처럼 DESTROY_WITH_DECAY 면 1/반경, 아니면 1. 이벤트가 바꾼 yield 를 받아 드롭의 EXPLOSION_RADIUS 를 1/yield(yield < 1 일 때만)로 쓴다.
 - 플레이어 밀림에도 (1 − explosion_knockback_resistance) 를 곱한다. 곱하는 순서도 Paper(세기 × 계산기 배수 × (1 − 저항)).
 
-### 아직 남은 차이(기록만)
+- 밀림 이벤트: Paper 처럼 생물(플레이어 포함) 폭발 밀림마다 새 API `EntityKnockbackEvent`(EXPLOSION)를 부른다. 원인 둘은 Paper 와 같게 — Bukkit 쪽은 폭발한 엔티티,
+  Paper 쪽은 피해 출처의 원인(없으면 폭발한 엔티티). 구독자가 없어도 Paper 가 늘 거치는 (지금 속도 + 벡터) − 지금 속도 계산을 그대로 해 비트까지 같다.
+  호환은 Bukkit·Paper 처리기 목록마다 짝 하나씩(`KnockbackMappings`). Paper 는 Bukkit 처리기를 다 부른 뒤 Paper 처리기를 부르지만, 이 다리는 두 목록을 우선순위 순으로
+  섞어 부른다(값과 취소는 같은 Furnace 이벤트를 나눠 써서 결과는 같다). Paper 월드 설정 disableExplosionKnockback 은 Furnace 에 없다(기본값 거짓과 같다).
+- 드래곤 부위: `EnderDragonPart` 를 ref 에서 손 조각으로 바꿔 `EnderDragon#getSubEntities` 가 서버 부위에 묶인 부위 객체 여덟(같은 배열)을 준다.
+  `CraftEnderDragonPart#getHandle` 도 Paper 처럼 그 부위 객체다(전에는 본체 종류의 shim 을 새로 만들었다). 폭발 계산기의 getEntityDamageAmount 는 부위가 맞으면 그 객체로 불린다.
 
-- Paper 는 생물 폭발 밀림마다 EntityKnockbackEvent(EXPLOSION) 를 부르고, 플레이어는 월드 설정 disableExplosionKnockback 을 본다 — 서버 폭발은 아직 이 이벤트를 부르지 않는다.
-- 드래곤 부위가 맞았는데 플러그인 계산기가 getEntityDamageAmount 를 덮었으면 부위 NMS 객체가 아직 없어 UnsupportedNmsCall(엔티티 갈래 몫).
 - 남은 폭발 던짐(엔티티·블록 갈래 뿌리): PrimedTnt#explode(usedPortal 필드), Creeper#explodeCreeper(spawnLingeringCloud), TntBlock#explode(PrimedTnt 생성자),
   Explosion#explode·finalizeExplosion 을 따로 부르는 길(moonrise ExplosionBlockCache — 서버 폭발은 늘 둘을 한 번에 하고 패킷을 보낸다), 블록 onExplosionHit 들.

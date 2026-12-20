@@ -346,9 +346,12 @@ public final class Explosion {
             double pm = kb[3] * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
             pm *= 1.0 - org.domi.furnace.server.entity.PlayerAttributes.value(p, Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);
             double[] vec = {kb[0] * pm, kb[1] * pm, kb[2] * pm};
-            if (!p.vitals().isSpectator()) p.addVelocityNoImpulse(vec[0], vec[1], vec[2]);   // 바닐라: 대상(관전자 제외)의 deltaMovement 에 더한다(패킷과 같은 벡터)
-            if (!p.vitals().isSpectator() && (!p.vitals().isCreative() || !p.vitals().isFlying())) hitPlayers.put(p, vec);
-            if (!p.vitals().isSpectator()) p.vitals().onExplosionHit(source);   // 관전자는 ignoreExplosion 이라 대상이 아니다
+            if (p.vitals().isSpectator()) continue;   // 관전자는 ignoreExplosion 이라 밀림·이벤트·맞은 목록 대상이 아니다
+            // Paper: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 취소면 0, 바꾸면 그 벡터를 더하고 맞은 플레이어 목록(패킷)에도 그 벡터
+            vec = knockbackEvent(p, pm, p.motion().velocity(), vec);
+            p.addVelocityNoImpulse(vec[0], vec[1], vec[2]);   // 바닐라: 대상의 deltaMovement 에 더한다(패킷과 같은 벡터)
+            if (!p.vitals().isCreative() || !p.vitals().isFlying()) hitPlayers.put(p, vec);
+            p.vitals().onExplosionHit(source);
         }
     }
 
@@ -359,8 +362,40 @@ public final class Explosion {
         // Paper 곱하는 순서: 세기 × 계산기 배수, 그다음 생물이면 × (1 − 폭발 밀림 저항)
         double m = kb[3];
         if (calculator != null) m *= calculator.knockbackMultiplier(e);
-        if (e instanceof LivingEntity le) m *= 1.0 - le.attributeValue(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);
-        e.setDeltaMovement(e.vx() + kb[0] * m, e.vy() + kb[1] * m, e.vz() + kb[2] * m);
+        double[] vec = {kb[0] * m, kb[1] * m, kb[2] * m};
+        if (e instanceof LivingEntity le) {
+            m *= 1.0 - le.attributeValue(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);
+            vec = new double[] {kb[0] * m, kb[1] * m, kb[2] * m};
+            // Paper: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 취소면 0, 바꾸면 그 벡터
+            vec = knockbackEvent(le, m, new double[] {e.vx(), e.vy(), e.vz()}, vec);
+        }
+        e.setDeltaMovement(e.vx() + vec[0], e.vy() + vec[1], e.vz() + vec[2]);
+    }
+
+    /**
+     * Paper CraftEventFactory.callEntityKnockbackEvent(…, EXPLOSION, force, vec): Bukkit 이벤트가 최종 속도(지금 + vec)를 들고, 그 뒤 더할 벡터를 (최종 − 지금)으로
+     * 다시 구한다 — 구독자가 없어도 늘 거치는 그 덧셈·뺄셈을 그대로 한다(비트까지 같게). 취소면 0 벡터.
+     */
+    private double[] knockbackEvent(org.domi.furnace.server.entity.Rider target, double force, double[] velocity, double[] vec) {
+        double[] round = {(velocity[0] + vec[0]) - velocity[0], (velocity[1] + vec[1]) - velocity[1], (velocity[2] + vec[2]) - velocity[2]};
+        return level.gameEvents().entityKnockback(target, knockbackSource(), knockbackDamager(), "EXPLOSION", force, velocity, round);
+    }
+
+    /** Paper 밀림 이벤트의 Bukkit 쪽 원인(EntityKnockbackByEntityEvent#getSourceEntity): 폭발한 엔티티. */
+    private org.domi.furnace.server.entity.Rider knockbackSource() { return source != null ? source : sourcePlayer; }
+
+    /** Paper 밀림 이벤트의 Paper 쪽 원인(getHitBy): 피해 출처의 원인 엔티티, 없으면 폭발한 엔티티. */
+    private org.domi.furnace.server.entity.Rider knockbackDamager() {
+        org.domi.furnace.server.entity.Rider causing;
+        if (customDamage != null) {
+            causing = customDamage.causing();
+        } else if (damageType == DamageType.BAD_RESPAWN_POINT) {
+            causing = null;
+        } else {
+            var t = causingExact || causingOverride != null ? causingOverride : indirectSourceEntity();
+            causing = t instanceof org.domi.furnace.server.entity.Rider r ? r : null;
+        }
+        return causing != null ? causing : knockbackSource();
     }
 
     /** 대상 하나에 피해를 주고 [방향 x, y, z, 밀림 세기]를 돌려준다(범위 밖이면 null). */

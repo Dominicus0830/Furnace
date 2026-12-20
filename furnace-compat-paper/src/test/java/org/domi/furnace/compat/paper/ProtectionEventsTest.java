@@ -233,6 +233,50 @@ class ProtectionEventsTest {
         return l.get(0);
     }
 
+    /**
+     * Paper callEntityKnockbackEvent: Bukkit 이벤트(원인 엔티티가 있으면 ByEntity)는 최종 속도를, Paper 이벤트(때린 엔티티가 없으면 기본)는 더할 벡터를 고친다.
+     * 둘의 고침이 서버의 더할 벡터로 합쳐지고, 어느 쪽이 취소해도 서버가 취소한다.
+     */
+    @Test
+    @SuppressWarnings("removal")
+    void knockbackEventsEditTheVectorAndCancelReachTheServer() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
+            var dana = server.join("Dana").player();
+            server.tick(2);
+            var bus = server.api().events();
+            var pig = (org.domi.furnace.api.entity.LivingEntity) server.await(server.overworld().spawnEntity("minecraft:pig", dana.location()));
+            var pos = new BlockPos((int) Math.floor(pig.location().x()), (int) Math.floor(pig.location().y()), (int) Math.floor(pig.location().z()));
+            RecorderPlugin.ACTIONS.put("EntityKnockbackByEntityEvent", e -> {
+                var k = (org.bukkit.event.entity.EntityKnockbackByEntityEvent) e;
+                k.setFinalKnockback(k.getFinalKnockback().add(new org.bukkit.util.Vector(0, 1, 0)));
+            });
+            RecorderPlugin.ACTIONS.put("EntityKnockbackEvent", e -> {
+                var k = (io.papermc.paper.event.entity.EntityKnockbackEvent) e;
+                var v = k.getKnockback();
+                k.setKnockback(new org.bukkit.util.Vector(5, v.getY(), v.getZ()));
+            });
+            var Cause = org.domi.furnace.api.event.entity.EntityKnockbackEvent.Cause.EXPLOSION;
+            var ev = server.onRegion(pos, () -> bus.call(new org.domi.furnace.api.event.entity.EntityKnockbackEvent(pig, pig, null, Cause, 0.75,
+                    new double[] {1, 2, 3}, new double[] {0.5, 0.25, -0.5})));
+            assertFalse(ev.isCancelled());
+            assertEquals(List.of(5.0, 1.25, -0.5), java.util.Arrays.stream(ev.knockback()).boxed().toList(), "두 고침이 합쳐진다");
+            var bukkit = only(org.bukkit.event.entity.EntityKnockbackByEntityEvent.class);
+            assertEquals(org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.EXPLOSION, bukkit.getCause());
+            assertEquals(0.75, bukkit.getForce(), 0.0);
+            assertEquals(pig.uniqueId(), bukkit.getSourceEntity().getUniqueId());
+            assertEquals(new org.bukkit.util.Vector(0.5, 0.25, -0.5), bukkit.getKnockback(), "원래 벡터는 그대로 보인다");
+            var paper = only(io.papermc.paper.event.entity.EntityKnockbackEvent.class);
+            assertEquals(io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, paper.getCause());
+
+            // Paper 이벤트가 취소하면 서버도 취소
+            RecorderPlugin.reset();
+            RecorderPlugin.ACTIONS.put("EntityKnockbackEvent", e -> ((org.bukkit.event.Cancellable) e).setCancelled(true));
+            var cancelled = server.onRegion(pos, () -> bus.call(new org.domi.furnace.api.event.entity.EntityKnockbackEvent(pig, pig, null, Cause, 0.75,
+                    new double[] {1, 2, 3}, new double[] {0.5, 0.25, -0.5})));
+            assertTrue(cancelled.isCancelled());
+        }
+    }
+
     @Test
     void entityExplodeShowsFieldsAndBlockListEditsAndCancelReachTheServer() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {

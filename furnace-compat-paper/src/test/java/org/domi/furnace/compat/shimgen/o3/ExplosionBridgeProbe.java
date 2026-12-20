@@ -36,6 +36,7 @@ import org.domi.furnace.test.FurnaceTestServer;
  *   <li>플러그인 계산기가 shouldBlockExplode 를 덮으면 서버 폭발이 되불러 아무 칸도 터지지 않는다.</li>
  *   <li>폭발 꼴이 아닌 피해 출처는 그 출처 그대로 대상이 맞는다(바닐라 entity.hurt(this.damageSource, …)).</li>
  *   <li>옵션 있는 입자·직접 정의 소리는 바닐라 코덱대로 폭발 패킷에 실린다.</li>
+ *   <li>드래곤 부위가 맞으면 계산기가 그 부위 객체(EnderDragonPart, 부모 = 드래곤)로 불린다.</li>
  * </ul>
  */
 public final class ExplosionBridgeProbe {
@@ -149,6 +150,35 @@ public final class ExplosionBridgeProbe {
             check(out, "packet large particle", org.domi.furnace.api.particle.Particle.of("minecraft:explosion_emitter"), pkt.largeParticles());
             check(out, "packet direct sound", true, pkt.directSound());
             check(out, "packet sound range", 32.0F, pkt.soundRange());
+
+            // 7. 드래곤 부위가 맞으면 계산기의 getEntityDamageAmount 가 그 부위(EnderDragonPart) 객체로 불린다(바닐라 Level.getEntities 가 부위도 준다)
+            var dragonAt = new org.domi.furnace.api.world.Location(tp.player().location().world(), loc.x() - 20, loc.y() + 10, loc.z() + 20, 0f, 0f);
+            var dragonApi = server.await(server.overworld().spawnEntity("minecraft:ender_dragon", dragonAt));
+            server.tick(2);
+            var dragon = (net.minecraft.world.entity.boss.enderdragon.EnderDragon) ((org.bukkit.craftbukkit.entity.CraftEntity) Compat.entity(dragonApi)).getHandle();
+            List<String> hits = new java.util.concurrent.CopyOnWriteArrayList<>();
+            ExplosionDamageCalculator partCalc = new ExplosionDamageCalculator() {
+                @Override
+                public float getEntityDamageAmount(Explosion explosion, Entity entity) {
+                    if (entity instanceof net.minecraft.world.entity.boss.EnderDragonPart part) {
+                        hits.add(part.name + (part.parentMob == dragon ? "" : "!parent"));
+                    } else {
+                        hits.add(entity.getClass().getSimpleName());
+                    }
+                    return 0.0F;
+                }
+            };
+            var dl = dragonApi.location();
+            on(() -> level.explode(null, null, partCalc, dl.x(), dl.y() + 1.0, dl.z(), 6.0F, false,
+                    Level.ExplosionInteraction.NONE, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, ex -> { }));
+            check(out, "dragon body hit", true, hits.contains("EnderDragon"));
+            check(out, "dragon head part hit with its parent", true, hits.contains("head"));
+            check(out, "every part knows its dragon", false, hits.stream().anyMatch(h -> h.endsWith("!parent")));
+            var parts = on(dragon::getSubEntities);
+            check(out, "same parts array", true, parts == on(dragon::getSubEntities));
+            check(out, "part order", List.of("head", "neck", "body", "tail", "tail", "tail", "wing", "wing"),
+                    java.util.Arrays.stream(parts).map(pt -> pt.name).toList());
+            check(out, "part handle is the part", true, ((org.bukkit.craftbukkit.entity.CraftEntity) parts[0].getBukkitEntity()).getHandle() == parts[0]);
         } catch (Throwable t) {
             out.add("probe failed: " + t);
             var sw = new java.io.StringWriter();

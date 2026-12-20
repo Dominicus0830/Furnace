@@ -304,6 +304,36 @@ class PluginApiStage3Test {
         assertTrue(kept);
     }
 
+    /** Paper Explosion.explode: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 바꾸면 그 벡터, 취소하면 밀리지 않는다. 원인 둘은 폭발 엔티티(Bukkit)·피해 원인 없으면 폭발 엔티티(Paper). */
+    @Test
+    void explosionKnockbackEventChangesOrCancelsThePush() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.entity.EntityKnockbackEvent.class, e -> {
+            log.add(e.cause() + ":" + e.entity().type() + ":" + (e.attacker() == null ? "-" : e.attacker().type()) + ":" + (e.damager() == null ? "-" : e.damager().type()));
+            if (e.knockback()[0] > 0) e.setKnockback(0.0, 2.0, 0.0);   // 동쪽 소: 위로만
+            else e.setCancelled(true);                                  // 서쪽 소: 취소
+        });
+        double[][] v = at(r -> {
+            var level = r.level();
+            Cow east = new Cow(level, level.nextEntityId());
+            east.moveTo(11.5, -50, 8.5, 0, 0);
+            level.addFreshEntity(east);
+            Cow west = new Cow(level, level.nextEntityId());
+            west.moveTo(5.5, -50, 8.5, 0, 0);
+            level.addFreshEntity(west);
+            Cow tnt = new Cow(level, level.nextEntityId());   // 폭발 엔티티(밀림 대상에서 빠지지 않게 다른 자리)
+            tnt.moveTo(8.5, -40, 8.5, 0, 0);
+            level.addFreshEntity(tnt);
+            east.setDeltaMovement(0, 0, 0);
+            west.setDeltaMovement(0, 0, 0);
+            level.explode(tnt, 8.5, -49.5, 8.5, 2.0F, false, Explosion.BlockInteraction.KEEP);
+            return new double[][] {{east.vx(), east.vy(), east.vz()}, {west.vx(), west.vy(), west.vz()}};
+        });
+        assertEquals(List.of("EXPLOSION:minecraft:cow:minecraft:cow:minecraft:cow", "EXPLOSION:minecraft:cow:minecraft:cow:minecraft:cow"), log);
+        assertArrayEquals(new double[] {0.0, 2.0, 0.0}, v[0], 0.0);
+        assertArrayEquals(new double[] {0.0, 0.0, 0.0}, v[1], 0.0);
+    }
+
     // ------------------------------------------------------------------ 투사체 적중
 
     @Test

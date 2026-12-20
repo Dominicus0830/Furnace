@@ -32,6 +32,7 @@ final class Mappings {
         registerLogin();
         WorldChangeMappings.register();
         BlockWorldMappings.register();
+        KnockbackMappings.register();
     }
 
     private static final java.util.Map<Object, String> FORMAT_BASE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());

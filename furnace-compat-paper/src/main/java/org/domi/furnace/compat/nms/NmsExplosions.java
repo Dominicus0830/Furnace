@@ -204,11 +204,10 @@ public final class NmsExplosions {
 
         @Override
         public float entityDamageAmount(org.domi.furnace.api.entity.Entity target, int part) {
-            if (part >= 0) {
-                throw new UnsupportedNmsCall("ExplosionDamageCalculator#getEntityDamageAmount",
-                        "an ender dragon part hit by an explosion is not exposed as an NMS entity yet");
-            }
-            return calculator.getEntityDamageAmount(explosion, nms(target));
+            Entity e = nms(target);
+            // 바닐라: 드래곤 부위가 맞으면 그 부위(EnderDragonPart) 객체로 부른다
+            if (part >= 0) e = ((net.minecraft.world.entity.boss.enderdragon.EnderDragon) e).getSubEntities()[part];
+            return calculator.getEntityDamageAmount(explosion, e);
         }
     }
 }

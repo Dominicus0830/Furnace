@@ -160,6 +160,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wItemDespawn;
     private final EventBusImpl.Flag wEntityShootBow;
     private final EventBusImpl.Flag wEntityTransform;
+    private final EventBusImpl.Flag wEntityKnockback;
     private final EventBusImpl.Flag wItemMerge;
     private final EventBusImpl.Flag wEntityToggleSit;
     private final EventBusImpl.Flag wEntityPoseChange;
@@ -306,6 +307,7 @@ public final class PluginGameEvents implements GameEvents {
         wEntityTransform = b.flag(org.domi.furnace.api.event.entity.EntityTransformEvent.class);
         wEntityShootBow = b.flag(org.domi.furnace.api.event.entity.EntityShootBowEvent.class);
         wItemDespawn = b.flag(org.domi.furnace.api.event.entity.ItemDespawnEvent.class);
+        wEntityKnockback = b.flag(org.domi.furnace.api.event.entity.EntityKnockbackEvent.class);
         wItemMerge = b.flag(org.domi.furnace.api.event.entity.ItemMergeEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
         wEntityPoseChange = b.flag(EntityPoseChangeEvent.class);
@@ -1124,6 +1126,16 @@ public final class PluginGameEvents implements GameEvents {
             if (b != null) blocks.add(new org.domi.furnace.server.block.Pos(b.x(), b.y(), b.z()));
         }
         return !cancelled;
+    }
+
+    @Override
+    public double[] entityKnockback(org.domi.furnace.server.entity.Rider target, org.domi.furnace.server.entity.Rider attacker,
+                                    org.domi.furnace.server.entity.Rider damager, String cause, double force, double[] velocity, double[] knockback) {
+        if (!wEntityKnockback.on()) return knockback;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityKnockbackEvent((org.domi.furnace.api.entity.LivingEntity) api(target),
+                attacker == null ? null : api(attacker), damager == null ? null : api(damager),
+                org.domi.furnace.api.event.entity.EntityKnockbackEvent.Cause.valueOf(cause), force, velocity, knockback));
+        return ev.isCancelled() ? new double[] {0.0, 0.0, 0.0} : ev.knockback();
     }
 
     @Override
