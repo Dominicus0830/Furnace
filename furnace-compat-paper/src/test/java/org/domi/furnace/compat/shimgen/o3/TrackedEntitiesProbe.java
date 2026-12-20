@@ -47,8 +47,10 @@ public final class TrackedEntitiesProbe {
             var bob = server.join("Bob");
             server.tick(2);
             CraftPlayer a = (CraftPlayer) Bukkit.getPlayer(alice.uuid()), b = (CraftPlayer) Bukkit.getPlayer(bob.uuid());
-            b.teleport(b.getLocation().clone().add(2000, 0, 2000));
-            server.tick(5);
+            Location far = b.getLocation().clone().add(2000, 0, 2000);
+            b.teleport(far);
+            // 비동기 순간이동이 끝날 때까지(고정 틱 수에 기대면 느린 러너에서 Bob 이 아직 가까이 있다)
+            until(server, () -> Math.abs(b.getLocation().getX() - far.getX()) < 16);
             Location at = a.getLocation().clone().add(2, 0, 0);
             BlockPos pos = new BlockPos(at.getBlockX(), at.getBlockY(), at.getBlockZ());
             var pig = server.onRegion(pos, () -> at.getWorld().spawnEntity(at, EntityType.PIG));
@@ -56,6 +58,7 @@ public final class TrackedEntitiesProbe {
             server.tick(3);
 
             ChunkMap map = ((CraftWorld) a.getWorld()).getHandle().getChunkSource().chunkMap;
+            until(server, () -> { var x = get(server, pos, map, pig.getEntityId()); return x != null && x.seenBy.contains(a.getHandle().connection); });
             ChunkMap.TrackedEntity t = get(server, pos, map, pig.getEntityId());
             notNull(out, t, "a pig in the world is tracked");
             eq(out, Set.of(a.getHandle().connection), Set.copyOf(t.seenBy), "near player sees it, far player does not");
@@ -90,6 +93,12 @@ public final class TrackedEntitiesProbe {
             var pig = server.onRegion(pos, () -> at.getWorld().spawnEntity(at, EntityType.PIG));
             server.tick(3);
             ChunkMap map = ((CraftWorld) a.getWorld()).getHandle().getChunkSource().chunkMap;
+            until(server, () -> {
+                var x = get(server, pos, map, pig.getEntityId());
+                var y = get(server, pos, map, b.getEntityId());
+                var c = a.getHandle().connection;
+                return x != null && y != null && x.seenBy.contains(c) && y.seenBy.contains(c);
+            });
             ChunkMap.TrackedEntity t = get(server, pos, map, pig.getEntityId());
             ChunkMap.TrackedEntity tb = get(server, pos, map, b.getEntityId());
             var conn = a.getHandle().connection;
@@ -152,7 +161,7 @@ public final class TrackedEntitiesProbe {
             // 주변 플레이어가 바뀌면(새 플레이어) Paper 추적기가 다시 본다 — 붙잡힌 Bob 이 다시 보인다
             alice.clearReceived();
             var carol = server.join("Carol");
-            server.tick(5);
+            until(server, () -> tb.seenBy.contains(conn));
             alice.sync();
             yes(out, tb.seenBy.contains(conn), "a new player nearby changes the neighbourhood - Bob is tracked again");
             yes(out, spawned(alice, b.getEntityId()));
@@ -163,6 +172,11 @@ public final class TrackedEntitiesProbe {
     /** 추적 보기를 엔티티 주인 region 에서 찾는다(처음 만드는 serverEntity 가 엔티티를 읽는다 — NMS 엔티티 읽기 규칙). */
     private static ChunkMap.TrackedEntity get(FurnaceTestServer server, BlockPos pos, ChunkMap map, int id) {
         return server.onRegion(pos, () -> map.entityMap.get(id));
+    }
+
+    /** 조건이 참이 될 때까지 틱을 돌린다(최대 400틱). 시간 초과는 뒤의 단언이 잡는다. */
+    private static void until(FurnaceTestServer server, java.util.function.BooleanSupplier cond) {
+        for (int i = 0; i < 400 && !cond.getAsBoolean(); i++) server.tick(1);
     }
 
     private static boolean removed(org.domi.furnace.test.TestPlayer p, int id) {
