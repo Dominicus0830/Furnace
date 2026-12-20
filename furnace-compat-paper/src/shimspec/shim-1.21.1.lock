@@ -991,6 +991,7 @@ F	net/minecraft/world/entity/Entity	id	I	2	-
 F	net/minecraft/world/entity/Entity	inBlockState	Lnet/minecraft/world/level/block/state/BlockState;	2	-
 F	net/minecraft/world/entity/Entity	inWorld	Z	1	-
 F	net/minecraft/world/entity/Entity	invulnerable	Z	2	-
+F	net/minecraft/world/entity/Entity	invulnerableTime	I	1	-
 F	net/minecraft/world/entity/Entity	isInPowderSnow	Z	1	-
 F	net/minecraft/world/entity/Entity	lastCrystalSoundPlayTick	I	2	-
 F	net/minecraft/world/entity/Entity	lastLavaContact	Lnet/minecraft/core/BlockPos;	1	-
@@ -1300,6 +1301,7 @@ C	net/minecraft/world/entity/ExperienceOrb	33	net/minecraft/world/entity/Entity	
 F	net/minecraft/world/entity/ExperienceOrb	age	I	2	-
 F	net/minecraft/world/entity/ExperienceOrb	count	I	1	-
 F	net/minecraft/world/entity/ExperienceOrb	health	I	2	-
+F	net/minecraft/world/entity/ExperienceOrb	sourceEntityId	Ljava/util/UUID;	1	-
 F	net/minecraft/world/entity/ExperienceOrb	value	I	1	-
 M	net/minecraft/world/entity/ExperienceOrb	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/ExperienceOrb;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/FlyingMob	1057	net/minecraft/world/entity/Mob	-	-	-	paper-server-1.21.1
@@ -1392,11 +1394,13 @@ C	net/minecraft/world/entity/Marker	33	net/minecraft/world/entity/Entity	-	-	-	p
 M	net/minecraft/world/entity/Marker	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/Mob	1057	net/minecraft/world/entity/LivingEntity	net/minecraft/world/entity/EquipmentUser,net/minecraft/world/entity/Leashable,net/minecraft/world/entity/Targeting	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/Mob	ambientSoundTime	I	1	-
+F	net/minecraft/world/entity/Mob	armorDropChances	[F	17	-
 F	net/minecraft/world/entity/Mob	armorItems	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 F	net/minecraft/world/entity/Mob	aware	Z	1	-
 F	net/minecraft/world/entity/Mob	bodyArmorItem	Lnet/minecraft/world/item/ItemStack;	2	-
 F	net/minecraft/world/entity/Mob	bodyRotationControl	Lnet/minecraft/world/entity/ai/control/BodyRotationControl;	18	-
 F	net/minecraft/world/entity/Mob	goalSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;	1	-
+F	net/minecraft/world/entity/Mob	handDropChances	[F	17	-
 F	net/minecraft/world/entity/Mob	handItems	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 F	net/minecraft/world/entity/Mob	jumpControl	Lnet/minecraft/world/entity/ai/control/JumpControl;	4	-
 F	net/minecraft/world/entity/Mob	lookControl	Lnet/minecraft/world/entity/ai/control/LookControl;	4	-

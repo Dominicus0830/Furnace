@@ -168,6 +168,24 @@ public final class NmsEntityFields {
         self.furnaceSetField("Evoker#wololoTarget", EntityField.EVOKER_WOLOLO_TARGET, value == null ? new java.util.UUID(0L, 0L) : value.getUUID());
     }
 
+    /** Paper {@code Entity.invulnerableTime}: 피해 뒤 무적 시간(서버 값 — 생물이 아닌 엔티티는 0, 0 이 아닌 값 쓰기는 거절). */
+    public static int invulnerableTime(net.minecraft.world.entity.Entity self) { return (Integer) self.furnaceField("Entity#invulnerableTime", EntityField.INVULNERABLE_TIME); }
+
+    public static void invulnerableTime(net.minecraft.world.entity.Entity self, int value) { self.furnaceSetField("Entity#invulnerableTime", EntityField.INVULNERABLE_TIME, value); }
+
+    /** Paper {@code ExperienceOrb.sourceEntityId}: 구슬을 만든 엔티티의 UUID(서버 값). */
+    public static java.util.UUID sourceEntityId(net.minecraft.world.entity.ExperienceOrb self) { return (java.util.UUID) self.furnaceField("ExperienceOrb#sourceEntityId", EntityField.EXP_SOURCE_ENTITY_ID); }
+
+    public static void sourceEntityId(net.minecraft.world.entity.ExperienceOrb self, java.util.UUID value) {
+        self.furnaceSetField("ExperienceOrb#sourceEntityId", EntityField.EXP_SOURCE_ENTITY_ID, value == null ? new java.util.UUID(0L, 0L) : value);
+    }
+
+    /** Paper {@code Mob.handDropChances}(public final): 서버 몹의 손 드롭 확률 배열 그대로(원소 쓰기가 서버를 바꾼다). */
+    public static float[] handDropChances(net.minecraft.world.entity.Mob self) { return (float[]) self.furnaceField("Mob#handDropChances", EntityField.HAND_DROP_CHANCES); }
+
+    /** Paper {@code Mob.armorDropChances}(public final): 서버 몹의 방어구 드롭 확률 배열 그대로. */
+    public static float[] armorDropChances(net.minecraft.world.entity.Mob self) { return (float[]) self.furnaceField("Mob#armorDropChances", EntityField.ARMOR_DROP_CHANCES); }
+
     /** Paper {@code Raider.raid}: 속한 습격(서버 습격자의 현재 습격 — 레벨의 습격 보기에서 같은 객체, 없으면 null). */
     public static net.minecraft.world.entity.raid.Raid raid(net.minecraft.world.entity.raid.Raider self) {
         var info = self.furnaceRaidEdit("Raider#raid");

@@ -165,6 +165,7 @@ class net.minecraft.world.entity.ExperienceOrb  owner=org.domi.furnace.compat.nm
   count:I => server read=owner write
   health:I => server read=owner write
   value => org.domi.furnace.compat.nms.NmsEntityFields.experienceOrbValue read=owner write
+  sourceEntityId => org.domi.furnace.compat.nms.NmsEntityFields.sourceEntityId read=owner write
 class net.minecraft.world.entity.projectile.EyeOfEnder  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   tz:D => server read=owner write
   tx:D => server read=owner write
