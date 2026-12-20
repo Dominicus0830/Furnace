@@ -106,6 +106,11 @@ class net.minecraft.world.level.block.entity.trialspawner.TrialSpawner
   targetCooldownLength:I => bound port write
   isOminous:Z => bound port write
   overridePeacefulAndMobSpawnRule:Z => bound port write
+  normalConfig:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig; => bound port write   # 2단계: 서버 설정 저장 꼴 ↔ Paper 코덱 레코드
+  ominousConfig:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig; => bound port write
+# 시련 스포너 설정 레코드(2단계): Paper 코덱으로 서버 저장 꼴과 오간다(NmsTrialCodecs)
+ref net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerConfig
+  CODEC
 class net.minecraft.world.level.block.entity.vault.VaultBlockEntity
 # 표지판 면 값(불변, 12-20): Paper 껍데기가 이긴다 — 표지판 필드 리다이렉트의 형식
 ref net.minecraft.world.level.block.entity.SignText

@@ -14,9 +14,10 @@ Paper `TrialSpawner` 는 **final** 이라 BaseSpawner 처럼 하위 클래스 �
   removeOminous, TrialSpawnerState 의 두 메서드(+람다). 던지는 메서드 5,111 → 5,102.
 
 ## 남은 단계
-2. **설정**(`normalConfig`·`ominousConfig`, Paper `TrialSpawnerConfig` 레코드 — 뿌리 15): 서버 설정을 저장 꼴(`normal_config`·`ominous_config`)로 받아
-   Paper 코덱(`TrialSpawnerConfig.CODEC`)으로 레코드를 만든다(NmsSpawnCodecs 처럼 DFU 를 쓰는 클래스는 따로 떼고 CompatLinkTest 건너뛰기 목록에).
-   쓰기는 레코드를 코덱으로 저장 꼴로 바꿔 서버에 싣는다. 서버 값이 그대로면 같은 레코드 객체를 돌려준다(표지판·스포너와 같은 기억).
+2. **설정**(`normalConfig`·`ominousConfig`, Paper `TrialSpawnerConfig` 레코드) — **완료(2단계 PR)**: 서버 `NamedBlockEntityFields` 가 설정을 저장 꼴 API NBT 로
+   주고받고(서버 `TrialSpawnerConfig.save`·`load` — 기본값은 빠진다, 바닐라 코덱 optionalFieldOf 와 같다), 보기 손잡이가 Paper 코덱(`NmsTrialCodecs`, DFU 라
+   따로 떼고 CompatLinkTest 건너뛰기)으로 레코드와 오간다. 서버 값이 그대로면 같은 레코드 객체, 대입하면 서버가 실은 값과 그 레코드를 짝지어 기억한다.
+   살아난 몸통: getConfig·getNormalConfig·getOminousConfig·getOminousConfigForSerialization·TrialSpawnerData.reset 등(5,102 → 5,097).
 3. **데이터**(`data`, Paper `TrialSpawnerData` — 뿌리 9): 이것도 할당 보기. `cooldownEndsAt`·`nextMobSpawnsAt`·`totalMobsSpawned` 는 bound,
    `detectedPlayers`·`currentMobs`(final Set<UUID>)는 서버 집합의 살아 있는 보기, `nextSpawnData`·`ejectingLootTable` 은 코덱 변환.
    서버 키 `TrialSpawnerData#…` 를 `NamedBlockEntityFields.inner` 에 더한다.

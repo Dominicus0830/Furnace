@@ -71,6 +71,7 @@ class CompatLinkTest {
             if (n.equals("org.domi.furnace.compat.nms.NmsServices") || n.startsWith("org.domi.furnace.compat.nms.NmsSessionService")
                     || n.startsWith("org.domi.furnace.compat.nms.NmsServicesKeySet") || n.startsWith("org.domi.furnace.compat.nms.NmsProfileRepository")) continue;
             if (n.equals("org.domi.furnace.compat.nms.NmsSpawnCodecs")) continue;   // DFU 의 DynamicOps 를 직접 씀 — NmsLinkedSpawner 가 스폰 데이터를 부를 때만 올라간다
+            if (n.equals("org.domi.furnace.compat.nms.NmsTrialCodecs")) continue;   // DFU 의 DynamicOps 를 직접 씀 — 시련 스포너 설정을 부를 때만 올라간다
             if (n.equals("org.domi.furnace.compat.nms.NmsStateCodec")) continue;   // DataFixerUpper 의 MapCodec 을 상속 — NmsDfu.visible() 일 때만 올린다
             // DataFixerUpper 의 Codec 을 구현(5e-2) — BlockState.CODEC 은 NmsDfu.visible() 일 때만, 나머지는 DFU 를 쓰는 플러그인이 부를 때만 올린다
             if (n.equals("org.domi.furnace.compat.nms.NmsCodecs") || n.startsWith("org.domi.furnace.compat.nms.NmsCodecs$")) continue;
