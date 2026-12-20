@@ -815,6 +815,20 @@ public final class ShimControlProbe {
                 check(out, "server cat untame", false, ((org.domi.furnace.server.entity.TamableAnimal) serverMob(catMob)).isTame());
                 ((net.minecraft.world.entity.animal.Bee) beeSpawned).setRolling(true);
                 check(out, "server bee rolling", true, ((org.domi.furnace.server.entity.Bee) serverMob(beeSpawned)).isRolling());
+                // 눈높이·발 칸 블록 상태·방패 지연(필드 리다이렉트): 서버 값을 읽고, 지연은 쓰면 서버가 바뀐다
+                check(out, "eyeHeight", ((org.domi.furnace.server.entity.Entity) serverMob(catMob)).eyeHeight(), FieldRedirects.get$Entity$eyeHeight(catMob));
+                check(out, "inBlockState", net.minecraft.world.level.block.Block.stateById(((org.domi.furnace.server.entity.Entity) serverMob(catMob)).inBlockState()),
+                        FieldRedirects.get$Entity$inBlockState(catMob));
+                check(out, "shieldBlockingDelay default", 5, FieldRedirects.get$LivingEntity$shieldBlockingDelay(catMob));
+                FieldRedirects.set$LivingEntity$shieldBlockingDelay(catMob, 9);
+                check(out, "server shieldBlockingDelay", 9, ((org.domi.furnace.server.entity.LivingEntity) serverMob(catMob)).shieldBlockingDelay);
+                {   // 접속한 플레이어: 서버 몸 값(눈높이)·생명 값(방패 지연)이 같다
+                    var pl = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+                    check(out, "player eyeHeight", 1.62F, FieldRedirects.get$Entity$eyeHeight(pl));
+                    FieldRedirects.set$LivingEntity$shieldBlockingDelay(pl, 7);
+                    check(out, "player shieldBlockingDelay", 7, FieldRedirects.get$LivingEntity$shieldBlockingDelay(pl));
+                    FieldRedirects.set$LivingEntity$shieldBlockingDelay(pl, 5);
+                }
                 // 스포너 블록 엔티티의 getSpawner(4단계): 월드 밖은 자기 내용, 월드에 놓이면 서버 스포너
                 {
                     var bpos = new net.minecraft.core.BlockPos(at.x(), at.y() + 2, at.z());

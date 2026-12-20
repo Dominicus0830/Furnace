@@ -1921,6 +1921,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case OLD_X -> e.xo;
             case OLD_Y -> e.yo;
             case OLD_Z -> e.zo;
+            case SHIELD_DELAY -> living(e, "shieldBlockingDelay").shieldBlockingDelay;
+            case EYE_HEIGHT -> e.eyeHeight();
+            case IN_BLOCK_STATE -> e.inBlockState();
             case ATTACHED_POS -> {
                 var pos = hanging(e).attachedPos();
                 yield new int[] {pos.x(), pos.y(), pos.z()};
@@ -1944,6 +1947,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case OLD_X -> e.xo = (Double) f.value();
             case OLD_Y -> e.yo = (Double) f.value();
             case OLD_Z -> e.zo = (Double) f.value();
+            case SHIELD_DELAY -> living(e, "shieldBlockingDelay").shieldBlockingDelay = (Integer) f.value();
+            case EYE_HEIGHT -> throw new UnsupportedOperationException("eyeHeight follows the pose and size");
+            case IN_BLOCK_STATE -> throw new UnsupportedOperationException("inBlockState is read-only");
             case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
@@ -2896,6 +2902,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case OLD_X -> sp.motion().oldX();
             case OLD_Y -> sp.motion().oldY();
             case OLD_Z -> sp.motion().oldZ();
+            case SHIELD_DELAY -> sp.vitals().shieldBlockingDelay();
+            case EYE_HEIGHT -> sp.eyeHeight();
+            case IN_BLOCK_STATE -> sp.motion().inBlockState();
             case ATTACHED_POS -> throw new IllegalArgumentException("a player is not a block-attached entity");
             case SWINGING_ARM -> sp.swingingArmIndex();
             case TRADING_PLAYER -> throw new IllegalArgumentException("a player is not a merchant");
@@ -2929,6 +2938,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case OLD_X -> sp.motion().setOldX((Double) value);
             case OLD_Y -> sp.motion().setOldY((Double) value);
             case OLD_Z -> sp.motion().setOldZ((Double) value);
+            case SHIELD_DELAY -> sp.vitals().setShieldBlockingDelay((Integer) value);
+            case EYE_HEIGHT -> throw new UnsupportedOperationException("eyeHeight follows the pose and size");
+            case IN_BLOCK_STATE -> throw new UnsupportedOperationException("inBlockState is read-only");
             case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");

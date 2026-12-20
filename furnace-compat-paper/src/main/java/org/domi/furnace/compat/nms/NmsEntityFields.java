@@ -325,6 +325,34 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("Entity#dimensions", "the body size follows the server entity and cannot be assigned - change pose or size instead");
     }
 
+    /** Paper {@code LivingEntity.shieldBlockingDelay}: 방패를 든 뒤 막기 시작까지 틱(서버 값 그대로, 플레이어도 같다). */
+    public static int shieldBlockingDelay(net.minecraft.world.entity.LivingEntity self) { return (Integer) self.furnaceField("LivingEntity#shieldBlockingDelay", EntityField.SHIELD_DELAY); }
+
+    public static void shieldBlockingDelay(net.minecraft.world.entity.LivingEntity self, int value) { self.furnaceSetField("LivingEntity#shieldBlockingDelay", EntityField.SHIELD_DELAY, value); }
+
+    /** 바닐라 {@code Entity.eyeHeight}: 지금 몸 크기의 눈높이. 자세·크기가 정하는 값이라 같은 값만 쓸 수 있다. */
+    public static float eyeHeight(net.minecraft.world.entity.Entity self) { return (Float) self.furnaceField("Entity#eyeHeight", EntityField.EYE_HEIGHT); }
+
+    public static void eyeHeight(net.minecraft.world.entity.Entity self, float value) {
+        if (value == eyeHeight(self)) return;
+        throw new UnsupportedNmsCall("Entity#eyeHeight", "the eye height follows the pose and size of the server entity and cannot be assigned");
+    }
+
+    /**
+     * Paper {@code Entity.inBlockState}: 발이 있는 칸의 블록 상태(서버가 틱마다 다시 구하는 캐시). 읽으면 지금 값, 쓰기는 캐시를 비우는 null 이나 같은 값만 받는다
+     * (바닐라 몸통은 이동 때 null 로 비운다 — 서버는 스스로 비운다). 접속한 플레이어는 서버 틱이 구한 값, 첫 틱 전이면 UnsupportedNmsCall.
+     */
+    public static net.minecraft.world.level.block.state.BlockState inBlockState(net.minecraft.world.entity.Entity self) {
+        int id = (Integer) self.furnaceField("Entity#inBlockState", EntityField.IN_BLOCK_STATE);
+        if (id < 0) throw new UnsupportedNmsCall("Entity#inBlockState", "the server has not worked out the block this player stands in yet (it does on the first tick)");
+        return net.minecraft.world.level.block.Block.stateById(id);
+    }
+
+    public static void inBlockState(net.minecraft.world.entity.Entity self, net.minecraft.world.level.block.state.BlockState value) {
+        if (value == null || value.equals(inBlockState(self))) return;
+        throw new UnsupportedNmsCall("Entity#inBlockState", "the block an entity stands in is worked out by the server and cannot be assigned");
+    }
+
     /** 바닐라 {@code Entity.mainSupportingBlockPos}: 발이 얹힌 블록 칸(없으면 비어 있음). 서버 이동 계산의 값이다. */
     public static java.util.Optional<net.minecraft.core.BlockPos> mainSupportingBlockPos(net.minecraft.world.entity.Entity self) {
         int[] p = (int[]) self.furnaceField("Entity#mainSupportingBlockPos", EntityField.SUPPORTING_BLOCK);
