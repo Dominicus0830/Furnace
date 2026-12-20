@@ -401,6 +401,9 @@ public interface GameEvents {
     /** 좀비류가 문을 부수기 직전(Paper callEntityBreakDoorEvent — EntityChangeBlockEvent 의 하위). false 면 취소. */
     default boolean entityBreakDoor(String dimension, LivingEntity who, Pos pos, int oldState, int newState) { return true; }
 
+    /** 플레이어가 활로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). force 는 발사 속도. false 면 취소(발사체는 버려진다). */
+    default boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) { return true; }
+
     /** 몹이 다른 몹으로 바뀌기 직전(Paper EntityTransformEvent, reason 은 CraftBukkit SpawnReason 이름과 같은 이름). false 면 취소. */
     default boolean entityTransform(Entity from, Entity to, String reason) { return true; }
 
