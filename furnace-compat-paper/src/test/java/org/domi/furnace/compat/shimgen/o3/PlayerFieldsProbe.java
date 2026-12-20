@@ -59,6 +59,34 @@ public final class PlayerFieldsProbe {
             check(out, "respawn angle", 90.0F, FieldRedirects.get$ServerPlayer$respawnAngle(sp));
             check(out, "respawn forced", true, FieldRedirects.get$ServerPlayer$respawnForced(sp));
             check(out, "respawn dim", net.minecraft.world.level.Level.OVERWORLD, FieldRedirects.get$ServerPlayer$respawnDimension(sp));
+            // NMS setRespawnPosition: 서버 PlayerVitals 가 값을 쓰고 차원도 바뀐다(2026-12-20). 지우면 오버월드·0·강제 아님.
+            var nether = net.minecraft.world.level.Level.NETHER;
+            check(out, "setRespawnPosition ok", true, sp.setRespawnPosition(nether, new net.minecraft.core.BlockPos(3, 64, 9), 45.0F, false, false,
+                    com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.UNKNOWN));
+            check(out, "nms respawn pos", new net.minecraft.core.BlockPos(3, 64, 9), FieldRedirects.get$ServerPlayer$respawnPosition(sp));
+            check(out, "nms respawn dim", nether, FieldRedirects.get$ServerPlayer$respawnDimension(sp));
+            check(out, "nms respawn angle", 45.0F, FieldRedirects.get$ServerPlayer$respawnAngle(sp));
+            check(out, "nms respawn forced", false, FieldRedirects.get$ServerPlayer$respawnForced(sp));
+            sp.setRespawnPosition(net.minecraft.world.level.Level.OVERWORLD, null, 0.0F, false, false, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.UNKNOWN);
+            check(out, "nms respawn cleared pos", null, FieldRedirects.get$ServerPlayer$respawnPosition(sp));
+            check(out, "nms respawn cleared dim", net.minecraft.world.level.Level.OVERWORLD, FieldRedirects.get$ServerPlayer$respawnDimension(sp));
+            // 공개 CommandSourceStack 생성자(2026-12-20): 출처·좌표·시선·월드·권한·이름을 직접 정한다. 서버 출처는 콘솔, 실행 엔티티가 있으면 그 엔티티.
+            var ms = net.minecraft.server.MinecraftServer.getServer();
+            var pos = new net.minecraft.world.phys.Vec3(1.5, 64.0, -2.5);
+            var rot = new net.minecraft.world.phys.Vec2(10.0F, 20.0F);
+            var plain = new net.minecraft.commands.CommandSourceStack(ms, pos, rot, ms.overworld(), 3, "probe", net.minecraft.network.chat.Component.literal("probe"), ms, null);
+            check(out, "stack pos", pos, plain.getPosition());
+            check(out, "stack rot", rot, plain.getRotation());
+            check(out, "stack level", ms.overworld(), plain.getLevel());
+            check(out, "stack entity", null, plain.getEntity());
+            check(out, "stack source", ms, FieldRedirects.get$CommandSourceStack$source(plain));
+            check(out, "stack name", "probe", FieldRedirects.get$CommandSourceStack$textName(plain));
+            check(out, "stack perm", 3, FieldRedirects.get$CommandSourceStack$permissionLevel(plain));
+            if (!(plain.getBukkitSender() instanceof org.bukkit.command.ConsoleCommandSender)) out.add("stack console sender " + plain.getBukkitSender());
+            var asPlayer = new net.minecraft.commands.CommandSourceStack(ms, pos, rot, ms.overworld(), 2, "pl", net.minecraft.network.chat.Component.literal("pl"), ms, sp);
+            check(out, "stack entity set", sp, asPlayer.getEntity());
+            check(out, "stack entity sender", sp.getBukkitEntity(), asPlayer.getBukkitSender());
+            check(out, "stack with perm", 4, FieldRedirects.get$CommandSourceStack$permissionLevel(asPlayer.withPermission(4)));
             if (sp.connection.player != sp) out.add("listener player");
             if (FieldRedirects.get$ServerPlayer$textFilter(sp) == null) out.add("textFilter");
             if (FieldRedirects.get$ServerPlayer$chatSession(sp) != null) out.add("chatSession");
