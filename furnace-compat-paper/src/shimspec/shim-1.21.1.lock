@@ -3754,7 +3754,17 @@ C	net/minecraft/world/level/block/entity/SculkShriekerBlockEntity	33	net/minecra
 C	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	net/minecraft/world/WorldlyContainer	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	itemStacks	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 C	net/minecraft/world/level/block/entity/SignBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/commands/CommandSource	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/SignBlockEntity	backText	Lnet/minecraft/world/level/block/entity/SignText;	2	-
+F	net/minecraft/world/level/block/entity/SignBlockEntity	frontText	Lnet/minecraft/world/level/block/entity/SignText;	2	-
+F	net/minecraft/world/level/block/entity/SignBlockEntity	isWaxed	Z	2	-
 F	net/minecraft/world/level/block/entity/SignBlockEntity	playerWhoMayEdit	Ljava/util/UUID;	1	-
+C	net/minecraft/world/level/block/entity/SignText	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/entity/SignText
+M	net/minecraft/world/level/block/entity/SignText	<init>	()V	1	-
+M	net/minecraft/world/level/block/entity/SignText	<init>	([Lnet/minecraft/network/chat/Component;[Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/item/DyeColor;Z)V	1	-
+M	net/minecraft/world/level/block/entity/SignText	getColor	()Lnet/minecraft/world/item/DyeColor;	1	-
+M	net/minecraft/world/level/block/entity/SignText	getMessages	(Z)[Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/world/level/block/entity/SignText	hasGlowingText	()Z	1	-
 C	net/minecraft/world/level/block/entity/SkullBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/SkullBlockEntity	customName	Lnet/minecraft/network/chat/Component;	2	-
 C	net/minecraft/world/level/block/entity/SmokerBlockEntity	33	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	-	-	-	paper-server-1.21.1
