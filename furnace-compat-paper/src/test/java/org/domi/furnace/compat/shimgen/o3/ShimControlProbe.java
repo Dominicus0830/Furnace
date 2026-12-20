@@ -368,6 +368,12 @@ public final class ShimControlProbe {
                 FieldRedirects.set$Entity$lastLavaContact(chicken, null);
                 check(out, "lastLavaContact cleared", null, FieldRedirects.get$Entity$lastLavaContact(chicken));
 
+                // Evoker.wololoTarget: 서버 목표 양(처음엔 null, null 쓰기도 통과)
+                var evoker = (net.minecraft.world.entity.monster.Evoker) EntityType.EVOKER.create(level);
+                check(out, "wololoTarget start", null, FieldRedirects.get$Evoker$wololoTarget(evoker));
+                FieldRedirects.set$Evoker$wololoTarget(evoker, null);
+                check(out, "wololoTarget cleared", null, FieldRedirects.get$Evoker$wololoTarget(evoker));
+
                 // Entity.fluidHeight: 걸친 유체 높이 표(수정 불가), collisionLoadChunks 는 늘 거짓
                 var fh = FieldRedirects.get$Entity$fluidHeight(chicken);
                 check(out, "fluidHeight water", s.fluidHeight(true), fh.getDouble(net.minecraft.tags.FluidTags.WATER));

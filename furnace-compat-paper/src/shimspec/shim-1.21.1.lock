@@ -2642,6 +2642,7 @@ F	net/minecraft/world/entity/monster/Endermite	life	I	1	-
 M	net/minecraft/world/entity/monster/Endermite	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Endermite;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Enemy	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/monster/Evoker	33	net/minecraft/world/entity/monster/SpellcasterIllager	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/monster/Evoker	wololoTarget	Lnet/minecraft/world/entity/animal/Sheep;	2	-
 M	net/minecraft/world/entity/monster/Evoker	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Evoker;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Ghast	33	net/minecraft/world/entity/FlyingMob	net/minecraft/world/entity/monster/Enemy	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/Ghast	explosionPower	I	2	-

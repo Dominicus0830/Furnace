@@ -1844,6 +1844,8 @@ public interface ChunkInternals {
         SUPPORTING_BLOCK(int[].class),
         /** Paper {@code Entity.lastLavaContact}: 마지막으로 닿은 용암 칸 {@code int[] {x, y, z}} 또는 null(읽기), 쓰기는 같은 꼴(비우려면 빈 배열). */
         LAST_LAVA_CONTACT(int[].class),
+        /** Paper {@code Evoker.wololoTarget}: 목표 양의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0) — SetField 는 null 을 못 받는다). */
+        EVOKER_WOLOLO_TARGET(java.util.UUID.class),
         /** Paper {@code Entity.maxAirTicks}: 최대 공기(플러그인이 안 바꿨으면 종류 기본값). 플레이어도 같다(PlayerVitals). */
         MAX_AIR(Integer.class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */

@@ -157,6 +157,17 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("AbstractVillager#tradingPlayer", "the trading player follows the open trade window and cannot be assigned");
     }
 
+    /** Paper {@code Evoker.wololoTarget}: 목표 양(서버 값 — 같은 월드에서 UUID 로 찾는다, 없으면 null). */
+    public static net.minecraft.world.entity.animal.Sheep wololoTarget(net.minecraft.world.entity.monster.Evoker self) {
+        java.util.UUID id = (java.util.UUID) self.furnaceField("Evoker#wololoTarget", EntityField.EVOKER_WOLOLO_TARGET);
+        return id != null && self.level() instanceof net.minecraft.server.level.ServerLevel l && l.getEntity(id) instanceof net.minecraft.world.entity.animal.Sheep s ? s : null;
+    }
+
+    /** {@code wololoTarget} 쓰기(Paper 대입): 서버 목표 양을 그 양으로 바꾼다(null 이면 비움). */
+    public static void wololoTarget(net.minecraft.world.entity.monster.Evoker self, net.minecraft.world.entity.animal.Sheep value) {
+        self.furnaceSetField("Evoker#wololoTarget", EntityField.EVOKER_WOLOLO_TARGET, value == null ? new java.util.UUID(0L, 0L) : value.getUUID());
+    }
+
     /** Paper {@code Raider.raid}: 속한 습격(서버 습격자의 현재 습격 — 레벨의 습격 보기에서 같은 객체, 없으면 null). */
     public static net.minecraft.world.entity.raid.Raid raid(net.minecraft.world.entity.raid.Raider self) {
         var info = self.furnaceRaidEdit("Raider#raid");
