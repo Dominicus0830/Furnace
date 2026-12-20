@@ -104,15 +104,12 @@ class ServerGamePacketListenerImpl {
     /** RelativeMovement 집합 → Furnace 의 Entity.TP_RELATIVE_* 비트. */
     private static int relativeBits(java.util.Set<net.minecraft.world.entity.RelativeMovement> relative) {
         int bits = 0;
-        for (var m : relative) {
-            switch (m) {
-                case X -> bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_X;
-                case Y -> bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y;
-                case Z -> bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z;
-                case Y_ROT -> bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW;
-                case X_ROT -> bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH;
-            }
-        }
+        // switch 는 쓰지 않는다 — 열거형 switch 는 합성 클래스(…$1)를 만들어 서명 관문의 "없는 형식" 차이가 된다
+        if (relative.contains(net.minecraft.world.entity.RelativeMovement.X)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_X;
+        if (relative.contains(net.minecraft.world.entity.RelativeMovement.Y)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y;
+        if (relative.contains(net.minecraft.world.entity.RelativeMovement.Z)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z;
+        if (relative.contains(net.minecraft.world.entity.RelativeMovement.Y_ROT)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW;
+        if (relative.contains(net.minecraft.world.entity.RelativeMovement.X_ROT)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH;
         return bits;
     }
 }
