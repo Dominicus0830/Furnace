@@ -39,6 +39,7 @@ class PluginLoaderMembersTest {
         PluginLoader pl = plugin.getPluginLoader();
         assertNotNull(pl);
         assertSame(pl, plugin.getPluginLoader());
+        assertNotNull(plugin.getLog4JLogger());
         assertTrue(loader.getPluginFileFilters()[0].matcher("a.jar").find());
         assertFalse(loader.getPluginFileFilters()[0].matcher("a.txt").find());
         assertThrows(IllegalArgumentException.class, () -> new JavaPluginLoader(null));

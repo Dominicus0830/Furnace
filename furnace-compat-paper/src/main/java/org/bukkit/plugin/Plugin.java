@@ -68,6 +68,12 @@ public interface Plugin extends TabExecutor, io.papermc.paper.plugin.lifecycle.e
 
     default org.slf4j.Logger getSLF4JLogger() { return org.slf4j.LoggerFactory.getLogger(getLogger().getName()); }
 
+    /** Paper: log4j 로거(오래된 API, getSLF4JLogger 를 쓰라는 표시). */
+    @Deprecated
+    default org.apache.logging.log4j.Logger getLog4JLogger() {
+        return org.apache.logging.log4j.LogManager.getLogger(getLogger().getName());
+    }
+
     String getName();
 
     /** 서버 설정이 이 플러그인을 월드 생성기로 고를 때(bukkit.yml·WorldCreator#generator(String)) 줄 생성기. 기본 없음. */
