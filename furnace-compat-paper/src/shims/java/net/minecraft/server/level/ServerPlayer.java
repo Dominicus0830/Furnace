@@ -138,6 +138,18 @@ class ServerPlayer {
         furnaceCloseMenu(reason, true, false);
     }
 
+    /**
+     * Paper {@code setRespawnPosition(dim, pos, angle, forced, sendMessage, cause)}: 알림 계산 → PlayerSpawnChangeEvent → PlayerSetSpawnEvent → 알림 → 값 쓰기를
+     * 서버 플레이어({@code PlayerVitals})가 같은 순서로 한다. 처리기가 취소하면 false. 필드(respawn*)는 서버 값을 비추므로 따로 쓰지 않는다.
+     */
+    public boolean setRespawnPosition(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, net.minecraft.core.BlockPos pos,
+                                      float angle, boolean forced, boolean sendMessage, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause cause) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#setRespawnPosition");
+        return getBukkitEntity().furnaceHandle().setRespawnPosition(dimension.location().toString(),
+                pos == null ? null : new int[] {pos.getX(), pos.getY(), pos.getZ()}, angle, forced, sendMessage,
+                org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.valueOf(cause.name()));
+    }
+
     /** Paper: 이벤트 없이 창의 removed(커서·격자 돌려주기) → 동기 상태를 인벤토리 창에 넘기고 인벤토리 창으로. 클라이언트에는 알리지 않는다. */
     public void doCloseContainer() {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#doCloseContainer");
