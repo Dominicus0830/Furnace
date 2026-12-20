@@ -122,6 +122,8 @@ class CancelContractTest {
         TABLE.put("EntityInteractEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PressurePlateInteractEventTest#cancelledEntityDoesNotPressThePlate"));
         TABLE.put("InventoryPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, "world.PickupItemEventTest#cancelLeavesTheItemOnTheGround"));
         TABLE.put("HangingPlaceEvent", new Entry(Kind.SERVER_DRIVEN, "block.HangingPlaceEventTest#cancelKeepsTheFrameOutOfTheWorldAndTheItem"));
+        TABLE.put("PlayerBucketFillEvent", new Entry(Kind.SERVER_DRIVEN, "block.BucketEventTest#fillCancelKeepsWaterAndCanChangeTheFilledItem"));
+        TABLE.put("PlayerBucketEmptyEvent", new Entry(Kind.SERVER_DRIVEN, "block.BucketEventTest#emptyCancelKeepsWorldAndBucket"));
         TABLE.put("EntityResurrectEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ResurrectEventTest#handlerCanReviveWithoutATotemOrBlockTheTotem"));
         TABLE.put("PlayerShearEntityEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ShearEventTest#cancelKeepsTheWoolAndTheShears"));
         TABLE.put("PlayerElytraBoostEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PluginApiStage3Test#elytraBoostEventCanCancelOrKeepTheItem"));

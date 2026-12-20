@@ -217,7 +217,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wAttackCooldownReset;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -378,6 +378,8 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerElytraBoost = b.flag(org.domi.furnace.api.event.player.PlayerElytraBoostEvent.class);
         wEntityInteract = b.flag(org.domi.furnace.api.event.entity.EntityInteractEvent.class);
         wHangingPlace = b.flag(org.domi.furnace.api.event.hanging.HangingPlaceEvent.class);
+        wBucketFill = b.flag(org.domi.furnace.api.event.player.PlayerBucketFillEvent.class);
+        wBucketEmpty = b.flag(org.domi.furnace.api.event.player.PlayerBucketEmptyEvent.class);
         wEntityResurrect = b.flag(org.domi.furnace.api.event.entity.EntityResurrectEvent.class);
         wPlayerShearEntity = b.flag(org.domi.furnace.api.event.player.PlayerShearEntityEvent.class);
         wPlayerArmSwing = b.flag(org.domi.furnace.api.event.player.PlayerArmSwingEvent.class);
@@ -1109,6 +1111,30 @@ public final class PluginGameEvents implements GameEvents {
         return !bus().call(new org.domi.furnace.api.event.hanging.HangingPlaceEvent(EntityHandle.of(host, hanging), player == null ? null : host.player(player), dimension,
                 new BlockPos(clicked.x(), clicked.y(), clicked.z()), FACES[face], hand == 0 ? org.domi.furnace.api.entity.Hand.MAIN_HAND : org.domi.furnace.api.entity.Hand.OFF_HAND,
                 ApiConvert.item(item, items()))).isCancelled();
+    }
+
+    private static org.domi.furnace.api.entity.Hand handOf(int hand) {
+        return hand == 0 ? org.domi.furnace.api.entity.Hand.MAIN_HAND : org.domi.furnace.api.entity.Hand.OFF_HAND;
+    }
+
+    @Override
+    public ItemStack bucketFill(Player p, String dimension, org.domi.furnace.server.block.Pos pos, int face, int hand, ItemStack bucket, ItemStack filled) {
+        if (!wBucketFill.on()) return filled;
+        var api = ApiConvert.item(filled, items());
+        var e = new org.domi.furnace.api.event.player.PlayerBucketFillEvent(host.player(p), dimension, bp(pos), bp(pos), FACES[face], handOf(hand), ApiConvert.item(bucket, items()), api);
+        if (bus().call(e).isCancelled()) return null;
+        return e.item().equals(api) ? filled : ApiConvert.item(e.item(), items());
+    }
+
+    @Override
+    public BucketEmpty bucketEmpty(Player p, String dimension, org.domi.furnace.server.block.Pos target, org.domi.furnace.server.block.Pos clicked, int face, int hand, ItemStack bucket) {
+        if (!wBucketEmpty.on()) return BUCKET_EMPTY_DEFAULT;
+        var plain = org.domi.furnace.api.item.ItemStack.of("minecraft:bucket");
+        var e = new org.domi.furnace.api.event.player.PlayerBucketEmptyEvent(host.player(p), dimension, bp(target), bp(clicked), FACES[face], handOf(hand), ApiConvert.item(bucket, items()), plain);
+        if (bus().call(e).isCancelled()) return new BucketEmpty(true, false, null);
+        var left = e.item();
+        if (left != null && left.equals(plain)) return BUCKET_EMPTY_DEFAULT;   // Paper: 기본 빈 양동이 그대로면 바닐라 결과
+        return new BucketEmpty(false, true, left == null || left.isEmpty() ? ItemStack.EMPTY : ApiConvert.item(left, items()));
     }
 
     private static org.domi.furnace.api.entity.Hand resurrectHand(int hand) {

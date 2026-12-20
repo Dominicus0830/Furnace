@@ -404,13 +404,24 @@ public final class ItemUse {
         if (empty) {
             int state = level.getBlockState(pos);
             if (BucketPickup.is(state)) {
+                String preview = BucketPickup.pickupItem(player, state);
+                if (preview == null) return Holder.fail(stack);
+                // Paper PlayerBucketFillEvent: 뜬 결과를 미리 알아낸 뒤, 월드를 바꾸기 전에
+                ItemStack given = null;
+                if (player.handle() instanceof org.domi.furnace.server.entity.Player pl) {
+                    given = level.gameEvents().bucketFill(pl, level.dimension(), pos, dir, hand, stack, stack(preview));
+                    if (given == null) {
+                        player.resyncHands();
+                        return Holder.fail(stack);
+                    }
+                }
                 String filled = BucketPickup.pickupBlock(player, level, pos, state);
                 if (filled != null) {
                     player.awardStat("minecraft:used:minecraft:bucket");
                     level.playSound(player, player.x(), player.y(), player.z(), BucketPickup.pickupSound(state), "players", 1.0F, 1.0F);
                     level.gameEvent("minecraft:fluid_pickup", pos, player, -1);
                     ItemStack filledStack = stack(filled);
-                    ItemStack result = player.createFilledResult(stack, filledStack);
+                    ItemStack result = player.createFilledResult(stack, given != null ? given : filledStack);
                     player.trigger("minecraft:filled_bucket", pos, filledStack);
                     return Holder.success(result);
                 }
@@ -420,23 +431,45 @@ public final class ItemUse {
         int state = level.getBlockState(pos);
         Pos target = B.behavior(state).isLiquidContainer(state) && Fluids.isWater(content) ? pos : rel;
         String mob = mobBucketType(name(stack));
-        if (emptyContents(level, player, content, target, hit, mobBucketSound(mob))) {
+        var ctx = new EmptyCtx(pos, dir, hand, stack);
+        if (emptyContents(level, player, content, target, hit, mobBucketSound(mob), ctx)) {
             if (mob != null) checkExtraContent(level, player, stack, target, mob);
             player.trigger("minecraft:placed_block", target, stack);
             player.awardStat("minecraft:used:" + name(stack));
-            ItemStack emptyBucket = player.instabuild() ? stack : stack("minecraft:bucket");
+            // getEmptySuccessItem: PlayerBucketEmptyEvent 가 손에 남길 것을 바꿨으면 그대로
+            ItemStack emptyBucket = ctx.replaced ? ctx.left : player.instabuild() ? stack : stack("minecraft:bucket");
             return Holder.success(player.createFilledResult(stack, emptyBucket));
         }
         return Holder.fail(stack);
     }
 
+    /** 붓는 쪽 문맥(PlayerBucketEmptyEvent 용): 시선이 맞은 블록·면·손·양동이, 그리고 플러그인이 정한 "손에 남길 것". 발사기는 null. */
+    private static final class EmptyCtx {
+        final Pos clicked;
+        final int face, hand;
+        final ItemStack bucket;
+        boolean replaced;
+        ItemStack left = ItemStack.EMPTY;
+        EmptyCtx(Pos clicked, int face, int hand, ItemStack bucket) { this.clicked = clicked; this.face = face; this.hand = hand; this.bucket = bucket; }
+    }
+
     /** BucketItem.emptyContents: 비었거나 유체로 바뀔 수 있거나 담을 수 있으면 붓고, 아니면 맞은 면 앞 칸으로 한 번 더. */
-    private static boolean emptyContents(BlockLevel level, BlockActor player, int content, Pos pos, Clip.Result hit, String mobSound) {
+    private static boolean emptyContents(BlockLevel level, BlockActor player, int content, Pos pos, Clip.Result hit, String mobSound, EmptyCtx ctx) {
         int state = level.getBlockState(pos);
         BlockBehavior b = B.behavior(state);
         boolean replaceable = b.canBeReplaced(state, Fluids.type(content));
         boolean ok = B.isAir(state) || replaceable || b.isLiquidContainer(state) && b.canPlaceLiquid(player, level, pos, state, Fluids.type(content));
-        if (!ok) return hit != null && emptyContents(level, player, content, hit.pos().relative(hit.face()), null, mobSound);
+        if (ok && ctx != null && player != null && player.handle() instanceof org.domi.furnace.server.entity.Player pl) {
+            // Paper PlayerBucketEmptyEvent: 놓을 수 있는 칸을 정한 뒤 월드를 바꾸기 전
+            var r = level.gameEvents().bucketEmpty(pl, level.dimension(), pos, ctx.clicked, ctx.face, ctx.hand, ctx.bucket);
+            if (r.cancelled()) {
+                player.resyncHands();
+                return false;
+            }
+            ctx.replaced = r.replaced();
+            ctx.left = r.left();
+        }
+        if (!ok) return hit != null && emptyContents(level, player, content, hit.pos().relative(hit.face()), null, mobSound, ctx);
         if (level.ultraWarm() && Fluids.isWater(content)) {
             RandomSource r = level.random();
             level.playSound(player, pos, "minecraft:block.fire.extinguish", "blocks", 0.5F, 2.6F + (r.nextFloat() - r.nextFloat()) * 0.8F);
@@ -485,7 +518,7 @@ public final class ItemUse {
     /** 발사기용 몹 양동이: 물을 붓고(소리만 몹 양동이 것) 몹을 되살린다. 붓지 못하면 false. */
     public static boolean emptyMobBucketContents(BlockLevel level, ItemStack stack, Pos pos) {
         String mob = mobBucketType(name(stack));
-        if (mob == null || !emptyContents(level, null, Fluids.WATER_SOURCE, pos, null, mobBucketSound(mob))) return false;
+        if (mob == null || !emptyContents(level, null, Fluids.WATER_SOURCE, pos, null, mobBucketSound(mob), null)) return false;
         checkExtraContent(level, null, stack, pos, mob);
         return true;
     }
@@ -578,7 +611,7 @@ public final class ItemUse {
     }
 
     /** 발사기용: BucketItem.emptyContents(null, level, pos, null) — 붓는 생물·맞은 면 없이. */
-    public static boolean emptyBucketContents(BlockLevel level, int content, Pos pos) { return emptyContents(level, null, content, pos, null, null); }
+    public static boolean emptyBucketContents(BlockLevel level, int content, Pos pos) { return emptyContents(level, null, content, pos, null, null, null); }
 
     /** HoneycombItem.getWaxed(state): 밀랍 칠한 블록(속성 그대로), 없으면 -1. */
     public static int waxed(int state) {

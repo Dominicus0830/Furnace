@@ -138,6 +138,8 @@
 | `EntityInteractEvent` | `SERVER_DRIVEN` | - | (없음, 압력판만) |
 | `InventoryPickupItemEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `HangingPlaceEvent` | `SERVER_DRIVEN` | - | (없음) |
+| `PlayerBucketFillEvent` | `SERVER_DRIVEN` | - | (없음) |
+| `PlayerBucketEmptyEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `EntityResurrectEvent` | `SERVER_DRIVEN` | - | (없음, 토템이 없으면 처음부터 취소된 채 불리고 취소를 풀면 토템 없이 산다) |
 | `PlayerShearEntityEvent` | `SERVER_DRIVEN` | - | (없음, 깎기 전리품 목록은 미지원) |
 | `PlayerElytraBoostEvent` | `SERVER_DRIVEN` | - | 아이템 소모 여부 |

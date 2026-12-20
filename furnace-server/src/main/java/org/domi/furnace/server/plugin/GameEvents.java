@@ -365,6 +365,17 @@ public interface GameEvents {
     /** 그림·액자를 걸기 직전(Paper HangingPlaceEvent, 붙을 수 있는지 확인한 뒤·월드에 넣기 전). player 는 플레이어가 아니면 null, clicked 는 클릭한 블록, face 는 클릭한 면. false 면 취소. */
     default boolean hangingPlace(Entity hanging, Player player, String dimension, Pos clicked, int face, int hand, ItemStack item) { return true; }
 
+    /** 빈 양동이로 유체를 뜨기 직전(Paper PlayerBucketFillEvent, 뜰 수 있는지 확인한 뒤·월드를 바꾸기 전). 취소하면 null, 아니면 손에 줄 채운 양동이(플러그인이 바꿀 수 있다). */
+    default ItemStack bucketFill(Player p, String dimension, Pos pos, int face, int hand, ItemStack bucket, ItemStack filled) { return filled; }
+
+    /** bucketEmpty 의 결과: 취소했는지, 손에 남길 아이템을 플러그인이 정했는지(replaced), 정했다면 그 아이템(없으면 빈 칸). */
+    record BucketEmpty(boolean cancelled, boolean replaced, ItemStack left) {}
+
+    BucketEmpty BUCKET_EMPTY_DEFAULT = new BucketEmpty(false, false, null);
+
+    /** 찬 양동이를 붓기 직전(Paper PlayerBucketEmptyEvent, 놓을 칸을 정한 뒤·월드를 바꾸기 전). target 은 붓는 칸, clicked 는 시선이 맞은 블록. */
+    default BucketEmpty bucketEmpty(Player p, String dimension, Pos target, Pos clicked, int face, int hand, ItemStack bucket) { return BUCKET_EMPTY_DEFAULT; }
+
     /** 압력판을 밟은 플레이어(Paper PlayerInteractEvent PHYSICAL): false 면 그 플레이어는 누르지 않은 것으로 센다. state 는 판의 블록 상태. */
     default boolean playerPhysicalInteract(Player p, Pos pos, int state) { return true; }
 

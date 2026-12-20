@@ -74,6 +74,15 @@ final class PlayerEntityEventMappings {
                                 Mappings.face(f.blockFace()), f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND,
                                 CompatItems.copyOf(f.item())) : null,
                 (f, b) -> {});
+        // Bukkit PlayerBucketFillEvent·PlayerBucketEmptyEvent: 뜨기·붓기 직전. 취소하면 월드가 그대로고, getItemStack 으로 손에 줄/남길 아이템을 바꾼다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerBucketFillEvent.class, org.bukkit.event.player.PlayerBucketFillEvent.class,
+                f -> new org.bukkit.event.player.PlayerBucketFillEvent(p(f.player()), Compat.block(f.world(), f.block()), Compat.block(f.world(), f.clickedBlock()),
+                        Mappings.face(f.blockFace()), CompatItems.material(f.bucket().type()), CompatItems.copyOf(f.item()), hand(f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND)),
+                (f, b) -> f.setItem(CompatItems.toFurnace(b.getItemStack())));
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerBucketEmptyEvent.class, org.bukkit.event.player.PlayerBucketEmptyEvent.class,
+                f -> new org.bukkit.event.player.PlayerBucketEmptyEvent(p(f.player()), Compat.block(f.world(), f.block()), Compat.block(f.world(), f.clickedBlock()),
+                        Mappings.face(f.blockFace()), CompatItems.material(f.bucket().type()), CompatItems.copyOf(f.item()), hand(f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND)),
+                (f, b) -> f.setItem(CompatItems.toFurnace(b.getItemStack())));
         // Bukkit VehicleDamageEvent·VehicleDestroyEvent: 피해량은 바꿀 수 있고(취소면 피해 없음), 부수기를 취소하면 피해량이 40 으로 고정된다
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class, org.bukkit.event.vehicle.VehicleDamageEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
