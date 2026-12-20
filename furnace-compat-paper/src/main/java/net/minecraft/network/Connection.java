@@ -146,17 +146,50 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             PacketDelivery.deliver(l.furnacePlayer(), packet);
             return;
         }
-        channel.eventLoop().execute(new Send(this, packet));
+        channel.eventLoop().execute(new Send(this, packet, null));
+    }
+
+    /** 바닐라: 보내고 결과를 알린다({@link #send(Packet, PacketSendListener, boolean)}). */
+    public void send(Packet<?> packet, PacketSendListener listener) { send(packet, listener, true); }
+
+    /**
+     * 바닐라: 패킷을 보내고, 써지면 {@code listener.onSuccess()}, 못 써지면 {@code listener.onFailure()} 가 준 패킷(있으면)을 대신 보낸다.
+     * {@code flush} 는 바닐라에서 소켓 비우기를 미루는 힌트다 — Furnace 는 서버 묶음 규칙으로 내보내므로 패킷과 순서는 같다.
+     * 패킷 라이브러리가 보내기를 취소하면(작업이 패킷을 쓰지 않으면) 바닐라처럼 알림이 없다.
+     */
+    public void send(Packet<?> packet, PacketSendListener listener, boolean flush) {
+        if (listener == null) {
+            send(packet);
+            return;
+        }
+        if (packet == null) return;
+        if (!(packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l)) {
+            throw new UnsupportedNmsCall("Connection#send", "this connection has no server-side handler to send with");
+        }
+        if (channel == virtual) {
+            try {
+                PacketDelivery.deliver(l.furnacePlayer(), packet);
+            } catch (RuntimeException e) {
+                Packet<?> fallback = listener.onFailure();
+                if (fallback != null) PacketDelivery.deliver(l.furnacePlayer(), fallback);
+                throw e;
+            }
+            listener.onSuccess();
+            return;
+        }
+        channel.eventLoop().execute(new Send(this, packet, listener));
     }
 
     /** 이 패킷을 이 연결에서 실제로 내보내는 작업. 패킷 라이브러리가 필드를 읽고 바꿀 수 있게 이름 있는 클래스·비 final 필드다. */
     private static final class Send implements Runnable {
         private final Connection connection;
         private Packet<?> packet;
+        private final PacketSendListener listener;
 
-        Send(Connection connection, Packet<?> packet) {
+        Send(Connection connection, Packet<?> packet, PacketSendListener listener) {
             this.connection = connection;
             this.packet = packet;
+            this.listener = listener;
         }
 
         @Override
@@ -169,6 +202,17 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
                 f = connection.channel.writeAndFlush(p);
             } finally {
                 SENDING.remove();
+            }
+            if (listener != null) {   // 바닐라 doSendPacket: 결과에 따라 알림, 실패면 대신 보낼 패킷
+                PacketSendListener l = listener;
+                f.addListener(done -> {
+                    if (done.isSuccess()) {
+                        l.onSuccess();
+                    } else {
+                        Packet<?> fallback = l.onFailure();
+                        if (fallback != null) connection.channel.writeAndFlush(fallback);
+                    }
+                });
             }
             // 끝 처리기는 그 자리에서 끝낸다 — 실패는 호출한 플러그인에 던진다(취소돼 아직 안 끝난 경우는 아무것도 안 한다)
             if (f.isDone() && !f.isSuccess()) {

@@ -107,6 +107,8 @@ class net.minecraft.server.level.TicketType
 class net.minecraft.server.level.progress.ChunkProgressListener
 class net.minecraft.server.network.ServerCommonPacketListenerImpl
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.packetListenerServer pure
+  # 끊김 처리가 끝났는가(2026-12-20): 서버 연결이 닫혀 퇴장 처리가 된 것
+  processedDisconnect:Z => org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect read=any
 class net.minecraft.server.network.ServerConnectionListener
 class net.minecraft.server.network.ServerGamePacketListenerImpl
   chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.listenerChatSession read=any

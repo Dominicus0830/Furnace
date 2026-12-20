@@ -35,6 +35,15 @@ class ServerCommonPacketListenerImpl {
         connection.send(packet);
     }
 
+    /**
+     * 바닐라: 패킷을 보내고 결과를 알린다 — 써지면 {@code onSuccess}, 못 써지면 {@code onFailure} 가 준 패킷을 대신 보낸다({@link net.minecraft.network.Connection#send(Packet, net.minecraft.network.PacketSendListener)}).
+     * Paper 처럼 끊김 처리가 끝난 접속이면 아무것도 하지 않는다.
+     */
+    public void send(Packet<?> packet, net.minecraft.network.PacketSendListener listener) {
+        if (packet == null || org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect(this)) return;
+        connection.send(packet, listener);
+    }
+
     /** 호환 모듈 전용: 접속이 끝났다 — 연결의 가상 채널을 닫는다. */
     public void compatDisconnected() { connection.disconnected(); }
 
@@ -59,6 +68,34 @@ class ServerCommonPacketListenerImpl {
     public void disconnect(net.kyori.adventure.text.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
         f().kick(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
                 net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(reason)), furnaceCause(cause));
+    }
+
+    /** Paper: 끊는 이유 묶음으로 끊는다(이유 글만 클라이언트에 간다 — 보고서 경로·버그 링크는 단일 플레이 화면용). 끊김 처리가 끝났으면 아무것도 안 한다. */
+    public void disconnect(net.minecraft.network.DisconnectionDetails details, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        if (org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect(this)) return;
+        disconnect(details.reason(), cause);
+    }
+
+    /**
+     * Paper disconnectAsync: 틱 스레드면 바로 끊고, 아니면 끊기를 주 스레드(전역)에 맡기고 바로 돌아온다(내보내기 이벤트는 그 스레드에서 난다).
+     */
+    public void disconnectAsync(net.minecraft.network.DisconnectionDetails details, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        var server = org.domi.furnace.api.Furnace.server();
+        if (org.domi.furnace.compat.thread.PrimaryThread.isPrimary() || server.scheduler().isTickThread()) {
+            disconnect(details, cause);
+            return;
+        }
+        server.scheduler().global().execute(() -> disconnect(details, cause));
+    }
+
+    /** Paper disconnectAsync(글, 원인). */
+    public void disconnectAsync(Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        disconnectAsync(new net.minecraft.network.DisconnectionDetails(reason, java.util.Optional.empty(), java.util.Optional.empty()), cause);   // 바닐라 1인자 생성자와 같다
+    }
+
+    /** Paper disconnectAsync(adventure 글, 원인): Paper 처럼 NMS 글로 옮겨 맡긴다. */
+    public void disconnectAsync(net.kyori.adventure.text.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        disconnectAsync(io.papermc.paper.adventure.PaperAdventure.asVanilla(reason), cause);
     }
 
     private static org.domi.furnace.api.event.player.PlayerKickEvent.Cause furnaceCause(org.bukkit.event.player.PlayerKickEvent.Cause cause) {

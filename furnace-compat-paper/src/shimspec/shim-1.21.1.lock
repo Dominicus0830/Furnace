@@ -248,8 +248,19 @@ F	net/minecraft/network/ConnectionProtocol	HANDSHAKING	Lnet/minecraft/network/Co
 F	net/minecraft/network/ConnectionProtocol	LOGIN	Lnet/minecraft/network/ConnectionProtocol;	16409	-
 F	net/minecraft/network/ConnectionProtocol	PLAY	Lnet/minecraft/network/ConnectionProtocol;	16409	-
 F	net/minecraft/network/ConnectionProtocol	STATUS	Lnet/minecraft/network/ConnectionProtocol;	16409	-
+C	net/minecraft/network/DisconnectionDetails	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/DisconnectionDetails
+R	net/minecraft/network/DisconnectionDetails	reason	Lnet/minecraft/network/chat/Component;	-
+R	net/minecraft/network/DisconnectionDetails	report	Ljava/util/Optional;	Ljava/util/Optional<Ljava/nio/file/Path;>;
+R	net/minecraft/network/DisconnectionDetails	bugReportLink	Ljava/util/Optional;	Ljava/util/Optional<Ljava/net/URI;>;
+M	net/minecraft/network/DisconnectionDetails	<init>	(Lnet/minecraft/network/chat/Component;Ljava/util/Optional;Ljava/util/Optional;)V	1	(Lnet/minecraft/network/chat/Component;Ljava/util/Optional<Ljava/nio/file/Path;>;Ljava/util/Optional<Ljava/net/URI;>;)V
+M	net/minecraft/network/DisconnectionDetails	reason	()Lnet/minecraft/network/chat/Component;	1	-
 C	net/minecraft/network/FriendlyByteBuf	33	io/netty/buffer/ByteBuf	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/PacketListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/network/PacketSendListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/PacketSendListener
+M	net/minecraft/network/PacketSendListener	onFailure	()Lnet/minecraft/network/protocol/Packet;	1	()Lnet/minecraft/network/protocol/Packet<*>;
+M	net/minecraft/network/PacketSendListener	onSuccess	()V	1	-
 C	net/minecraft/network/ProtocolInfo	1537	java/lang/Object	-	<T::Lnet/minecraft/network/PacketListener;>Ljava/lang/Object;	-	paper-server-1.21.1
 M	net/minecraft/network/ProtocolInfo	bundlerInfo	()Lnet/minecraft/network/protocol/BundlerInfo;	1025	-
 M	net/minecraft/network/ProtocolInfo	codec	()Lnet/minecraft/network/codec/StreamCodec;	1025	()Lnet/minecraft/network/codec/StreamCodec<Lio/netty/buffer/ByteBuf;Lnet/minecraft/network/protocol/Packet<-TT;>;>;
@@ -610,6 +621,7 @@ C	net/minecraft/server/level/ThreadedLevelLightEngine	33	net/minecraft/world/lev
 C	net/minecraft/server/level/TicketType	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/server/level/progress/ChunkProgressListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/ServerCommonPacketListenerImpl	1057	java/lang/Object	net/minecraft/network/protocol/common/ServerCommonPacketListener,org/bukkit/craftbukkit/entity/CraftPlayer$TransferCookieConnection	-	-	paper-server-1.21.1
+F	net/minecraft/server/network/ServerCommonPacketListenerImpl	processedDisconnect	Z	1	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	server	Lnet/minecraft/server/MinecraftServer;	20	-
 C	net/minecraft/server/network/ServerConnectionListener	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/ServerGamePacketListenerImpl	33	net/minecraft/server/network/ServerCommonPacketListenerImpl	net/minecraft/network/protocol/game/ServerGamePacketListener,net/minecraft/server/network/ServerPlayerConnection,net/minecraft/network/TickablePacketListener	-	-	paper-server-1.21.1
