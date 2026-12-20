@@ -623,6 +623,10 @@ public interface GameEvents {
                                     org.domi.furnace.server.block.entity.HopperBlockEntity.Inv destination, double dx, double dy, double dz,
                                     ItemStack item, boolean initiatorIsSource) { return item; }
 
+    /** 깔때기가 땅의 아이템 엔티티를 빨아들이기 직전(Paper InventoryPickupItemEvent). 좌표는 깔때기를 찾은 자리. false 면 취소. */
+    default boolean inventoryPickupItem(String dimension, org.domi.furnace.server.block.entity.HopperBlockEntity.Inv inventory, double x, double y, double z,
+                                        org.domi.furnace.server.entity.ItemEntity item) { return true; }
+
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 블록 번짐·형성·소멸(그 블록의 region 스레드)
 
     /** 눈·얼음·흑요석·콘크리트처럼 블록이 만들어지기 직전(pos 의 oldState 가 newState 로). false 면 취소. */

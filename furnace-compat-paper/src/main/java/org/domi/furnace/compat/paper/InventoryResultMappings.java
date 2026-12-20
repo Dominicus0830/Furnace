@@ -41,6 +41,7 @@ final class InventoryResultMappings {
         registerEnchant();
         registerBrew();
         registerMove();
+        registerPickup();
     }
 
     // ------------------------------------------------------------------ 제작
@@ -373,6 +374,14 @@ final class InventoryResultMappings {
             MOVE_SYNC.computeIfAbsent(f, e -> new java.util.concurrent.atomic.AtomicReference<>()).set(new Synced(bukkit, stamp, held));
         }
         return same;
+    }
+
+    private static void registerPickup() {
+        // Bukkit InventoryPickupItemEvent: 깔때기 용기와 땅의 아이템. 취소하면 빨아들이지 않는다
+        EventBridge.reg(org.domi.furnace.api.event.inventory.InventoryPickupItemEvent.class, org.bukkit.event.inventory.InventoryPickupItemEvent.class,
+                f -> Compat.entity(f.item()) instanceof org.bukkit.entity.Item it
+                        ? new org.bukkit.event.inventory.InventoryPickupItemEvent(container(f.inventory(), f.location()), it) : null,
+                (f, b) -> {});
     }
 
     private static void registerMove() {

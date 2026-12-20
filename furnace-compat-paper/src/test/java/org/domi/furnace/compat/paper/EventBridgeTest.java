@@ -344,6 +344,10 @@ class EventBridgeTest {
                     org.domi.furnace.api.entity.MobEffect.of("minecraft:speed", 200, 0), true));
             fire.put(org.bukkit.event.block.CampfireStartEvent.class, () -> new org.domi.furnace.api.event.inventory.CampfireStartEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_campfire_cooking", 600));
+            var pickupItem = server.await(server.overworld().spawnEntity("minecraft:item", p.location()));
+            fire.put(org.bukkit.event.inventory.InventoryPickupItemEvent.class, () -> new org.domi.furnace.api.event.inventory.InventoryPickupItemEvent(
+                    new org.domi.furnace.api.inventory.InventorySnapshot("minecraft:hopper", java.util.Collections.nCopies(5, org.domi.furnace.api.item.ItemStack.EMPTY)),
+                    new Location(w, 1.5, 64.5, 2.5), pickupItem));
             fire.put(org.bukkit.event.inventory.InventoryMoveItemEvent.class, () -> new org.domi.furnace.api.event.inventory.InventoryMoveItemEvent(
                     new org.domi.furnace.api.inventory.InventorySnapshot("minecraft:chest", java.util.Collections.nCopies(27, org.domi.furnace.api.item.ItemStack.EMPTY)),
                     new Location(w, 1.5, 65.5, 2.5),
