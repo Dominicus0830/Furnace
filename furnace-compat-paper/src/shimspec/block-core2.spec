@@ -27,6 +27,7 @@ ref net.minecraft.world.level.block.SupportType
 # 블록 하위 클래스 필드(12-05): 블록 객체는 블록 표가 ShimCtor 로 만들어 Paper 생성자가 채우는 필드가 비어 있다 — 서버 블록 정의 값으로 잇는다
 class net.minecraft.world.level.block.FlowerPotBlock
   potted:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.potted pure
+  POTTED_BY_CONTENT = org.domi.furnace.compat.nms.NmsBlockFields.pottedByContent()   # 내용물 → 화분(Paper 는 생성자가 채운다 — 레지스트리에서 처음 쓸 때 짠다, 12-20)
 class net.minecraft.world.level.block.LiquidBlock
   fluid:Lnet/minecraft/world/level/material/FlowingFluid; => NmsBlockFields.fluid pure
 class net.minecraft.world.level.block.GrowingPlantBlock
@@ -50,6 +51,9 @@ class net.minecraft.world.level.block.StainedGlassPaneBlock
   color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
 class net.minecraft.world.level.block.InfestedBlock
   hostBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.hostBlock pure
+  BLOCK_BY_HOST_BLOCK = org.domi.furnace.compat.nms.NmsBlockFields.infestedByHost()   # 숙주 → 감염 블록(12-20)
+  HOST_TO_INFESTED_STATES = new java.util.IdentityHashMap<>()   # Paper 처럼 빈 표에서 시작해 Paper 몸통이 처음 물을 때 채우는 캐시
+  INFESTED_TO_HOST_STATES = new java.util.IdentityHashMap<>()
 class net.minecraft.world.level.block.ConcretePowderBlock
   concrete:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.concrete pure
 class net.minecraft.world.level.block.CoralBlock
@@ -58,6 +62,18 @@ class net.minecraft.world.level.block.CoralFanBlock
   deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
 class net.minecraft.world.level.block.CoralPlantBlock
   deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
+# 4차(12-20): 정의 인자로 정해지는 생성자 필드
+ref net.minecraft.world.level.biome.Biome$Precipitation   # 가마솥 날씨 필드 형식 — Paper 껍데기가 이긴다
+ref net.minecraft.world.item.component.SuspiciousStewEffects   # 꽃의 수상한 스튜 효과 — Paper 껍데기가 이긴다
+ref net.minecraft.world.item.component.SuspiciousStewEffects$Entry
+class net.minecraft.world.level.block.DropExperienceBlock
+  xpRange:Lnet/minecraft/util/valueproviders/IntProvider; => NmsBlockFields.xpRange pure
+class net.minecraft.world.level.block.piston.PistonBaseBlock
+  isSticky:Z => NmsBlockFields.pistonSticky pure
+class net.minecraft.world.level.block.FlowerBlock
+  suspiciousStewEffects:Lnet/minecraft/world/item/component/SuspiciousStewEffects; => NmsBlockFields.stewEffects pure
+class net.minecraft.world.level.block.LayeredCauldronBlock
+  precipitationType:Lnet/minecraft/world/level/biome/Biome$Precipitation; => NmsBlockFields.precipitation pure
 class net.minecraft.world.level.block.CoralWallFanBlock
   deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
 class net.minecraft.world.level.block.TripWireBlock

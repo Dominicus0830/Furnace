@@ -3004,6 +3004,7 @@ C	net/minecraft/world/item/DiscFragmentItem	33	net/minecraft/world/item/Item	-	-
 C	net/minecraft/world/item/DispensibleContainerItem	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/DoubleHighBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/DyeItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/SignApplicator	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/DyeItem	ITEM_BY_COLOR	Ljava/util/Map;	26	Ljava/util/Map<Lnet/minecraft/world/item/DyeColor;Lnet/minecraft/world/item/DyeItem;>;
 F	net/minecraft/world/item/DyeItem	dyeColor	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/item/EggItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ElytraItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
@@ -3100,6 +3101,13 @@ R	net/minecraft/world/item/component/ResolvableProfile	name	Ljava/util/Optional;
 R	net/minecraft/world/item/component/ResolvableProfile	id	Ljava/util/Optional;	Ljava/util/Optional<Ljava/util/UUID;>;
 R	net/minecraft/world/item/component/ResolvableProfile	properties	Lcom/mojang/authlib/properties/PropertyMap;	-
 R	net/minecraft/world/item/component/ResolvableProfile	gameProfile	Lcom/mojang/authlib/GameProfile;	-
+C	net/minecraft/world/item/component/SuspiciousStewEffects	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/component/SuspiciousStewEffects
+R	net/minecraft/world/item/component/SuspiciousStewEffects	effects	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/world/item/component/SuspiciousStewEffects$Entry;>;
+C	net/minecraft/world/item/component/SuspiciousStewEffects$Entry	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/world/item/component/SuspiciousStewEffects$Entry
+R	net/minecraft/world/item/component/SuspiciousStewEffects$Entry	effect	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/effect/MobEffect;>;
+R	net/minecraft/world/item/component/SuspiciousStewEffects$Entry	duration	I	-
 C	net/minecraft/world/item/component/TooltipProvider	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/component/Unbreakable	65585	java/lang/Record	net/minecraft/world/item/component/TooltipProvider	-	-	paper-server-1.21.1
 R	net/minecraft/world/item/component/Unbreakable	showInTooltip	Z	-
@@ -3258,6 +3266,9 @@ R	net/minecraft/world/level/WorldDataConfiguration	enabledFeatures	Lnet/minecraf
 F	net/minecraft/world/level/WorldDataConfiguration	DEFAULT	Lnet/minecraft/world/level/WorldDataConfiguration;	25	-
 C	net/minecraft/world/level/WorldGenLevel	1537	java/lang/Object	net/minecraft/world/level/ServerLevelAccessor	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/biome/Biome	49	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/biome/Biome$Precipitation	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/biome/Biome$Precipitation;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1
+Q	net/minecraft/world/level/biome/Biome$Precipitation
+E	net/minecraft/world/level/biome/Biome$Precipitation	3
 C	net/minecraft/world/level/biome/BiomeManager	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/biome/BiomeManager$NoiseBiomeSource	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
 C	net/minecraft/world/level/biome/BiomeResolver	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -3401,6 +3412,7 @@ F	net/minecraft/world/level/block/DoorBlock	type	Lnet/minecraft/world/level/bloc
 C	net/minecraft/world/level/block/DoublePlantBlock	33	net/minecraft/world/level/block/BushBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DragonEggBlock	33	net/minecraft/world/level/block/FallingBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DropExperienceBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/DropExperienceBlock	xpRange	Lnet/minecraft/util/valueproviders/IntProvider;	18	-
 C	net/minecraft/world/level/block/DropperBlock	33	net/minecraft/world/level/block/DispenserBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/EnchantingTableBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/EndGatewayBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/Portal	-	-	paper-server-1.21.1
@@ -3423,7 +3435,9 @@ F	net/minecraft/world/level/block/FireBlock	burnOdds	Lit/unimi/dsi/fastutil/obje
 F	net/minecraft/world/level/block/FireBlock	igniteOdds	Lit/unimi/dsi/fastutil/objects/Object2IntMap;	17	Lit/unimi/dsi/fastutil/objects/Object2IntMap<Lnet/minecraft/world/level/block/Block;>;
 C	net/minecraft/world/level/block/FletchingTableBlock	33	net/minecraft/world/level/block/CraftingTableBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FlowerBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/SuspiciousEffectHolder	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/FlowerBlock	suspiciousStewEffects	Lnet/minecraft/world/item/component/SuspiciousStewEffects;	18	-
 C	net/minecraft/world/level/block/FlowerPotBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/FlowerPotBlock	POTTED_BY_CONTENT	Ljava/util/Map;	26	Ljava/util/Map<Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/Block;>;
 F	net/minecraft/world/level/block/FlowerPotBlock	potted	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/FrogspawnBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FrostedIceBlock	33	net/minecraft/world/level/block/IceBlock	-	-	-	paper-server-1.21.1
@@ -3453,6 +3467,9 @@ C	net/minecraft/world/level/block/HorizontalDirectionalBlock	1057	net/minecraft/
 C	net/minecraft/world/level/block/HugeMushroomBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/IceBlock	33	net/minecraft/world/level/block/HalfTransparentBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/InfestedBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/InfestedBlock	BLOCK_BY_HOST_BLOCK	Ljava/util/Map;	26	Ljava/util/Map<Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/Block;>;
+F	net/minecraft/world/level/block/InfestedBlock	HOST_TO_INFESTED_STATES	Ljava/util/Map;	26	Ljava/util/Map<Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;>;
+F	net/minecraft/world/level/block/InfestedBlock	INFESTED_TO_HOST_STATES	Ljava/util/Map;	26	Ljava/util/Map<Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;>;
 F	net/minecraft/world/level/block/InfestedBlock	hostBlock	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/InfestedRotatedPillarBlock	33	net/minecraft/world/level/block/InfestedBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/IronBarsBlock	33	net/minecraft/world/level/block/CrossCollisionBlock	-	-	-	paper-server-1.21.1
@@ -3464,6 +3481,7 @@ C	net/minecraft/world/level/block/LadderBlock	33	net/minecraft/world/level/block
 C	net/minecraft/world/level/block/LanternBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/LavaCauldronBlock	33	net/minecraft/world/level/block/AbstractCauldronBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/LayeredCauldronBlock	33	net/minecraft/world/level/block/AbstractCauldronBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/LayeredCauldronBlock	precipitationType	Lnet/minecraft/world/level/biome/Biome$Precipitation;	18	-
 C	net/minecraft/world/level/block/LeavesBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/LecternBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/LeverBlock	33	net/minecraft/world/level/block/FaceAttachedHorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
@@ -3774,6 +3792,7 @@ F	net/minecraft/world/level/block/entity/vault/VaultState	INACTIVE	Lnet/minecraf
 F	net/minecraft/world/level/block/entity/vault/VaultState	UNLOCKING	Lnet/minecraft/world/level/block/entity/vault/VaultState;	16409	-
 C	net/minecraft/world/level/block/piston/MovingPistonBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/piston/PistonBaseBlock	33	net/minecraft/world/level/block/DirectionalBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/piston/PistonBaseBlock	isSticky	Z	18	-
 C	net/minecraft/world/level/block/piston/PistonHeadBlock	33	net/minecraft/world/level/block/DirectionalBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/state/BlockBehaviour	1057	java/lang/Object	net/minecraft/world/flag/FeatureElement	-	-	paper-server-1.21.1
@@ -4836,6 +4855,7 @@ H	net/minecraft/world/level/block/ChangeOverTimeBlock	getChanceModifier	()F	1025
 H	net/minecraft/world/level/block/ChangeOverTimeBlock	getNext	(Lnet/minecraft/world/level/block/state/BlockState;)Ljava/util/Optional;	1025	(Lnet/minecraft/world/level/block/state/BlockState;)Ljava/util/Optional<Lnet/minecraft/world/level/block/state/BlockState;>;
 H	net/minecraft/world/level/block/LiquidBlockContainer	canPlaceLiquid	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/Fluid;)Z	1025	-
 H	net/minecraft/world/level/block/LiquidBlockContainer	placeLiquid	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)Z	1025	-
+H	net/minecraft/world/level/block/SuspiciousEffectHolder	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	1025	-
 H	net/minecraft/world/level/block/entity/Hopper	getLevelX	()D	1025	-
 H	net/minecraft/world/level/block/entity/Hopper	getLevelY	()D	1025	-
 H	net/minecraft/world/level/block/entity/Hopper	getLevelZ	()D	1025	-
