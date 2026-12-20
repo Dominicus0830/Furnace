@@ -1176,6 +1176,13 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, float force) {
+        if (!wEntityShootBow.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityShootBowEvent(EntityHandle.of(host, shooter), ApiConvert.item(bow, items()), ApiConvert.item(ammo, items()),
+                EntityHandle.of(host, projectile), true, force)).isCancelled();
+    }
+
+    @Override
     public boolean itemDespawn(Entity item) {
         if (!wItemDespawn.on()) return true;
         return !bus().call(new org.domi.furnace.api.event.entity.ItemDespawnEvent(EntityHandle.of(host, item))).isCancelled();
