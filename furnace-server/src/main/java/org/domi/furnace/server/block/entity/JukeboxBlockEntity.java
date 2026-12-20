@@ -127,6 +127,15 @@ public class JukeboxBlockEntity extends BlockEntity {
         }
     }
 
+    /** Paper tryForcePlaySong: 음반의 노래를 처음부터 틀기(음반이 노래가 아니면 아무것도 안 한다). */
+    public void tryForcePlaySong(BlockLevel level) {
+        JukeboxSongs.Song s = JukeboxSongs.of(item);
+        if (s != null) startPlaying(level, s);
+    }
+
+    /** Paper JukeboxSongPlayer.stop: 재생 중이면 멈춘다(음반은 그대로). */
+    public void stopSong(BlockLevel level) { stopPlaying(level, level.getBlockState(pos)); }
+
     /** 바닐라 popOutTheItem: 음반을 비우고 칸 위(0.5, 1.01, 0.5 ± 0.35 난수 float 3번 x,y,z)에 아이템 엔티티로 내보낸다. */
     public void popOutTheItem(BlockLevel level) {
         if (item.isEmpty()) return;

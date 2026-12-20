@@ -59,6 +59,23 @@ public final class ItemNbtCodec {
         }
     }
 
+    /** 주크박스 저장 꼴의 RecordItem — 없거나 이상하면 EMPTY. */
+    public static ItemStack readRecord(NbtCompound blockEntity) {
+        if (!blockEntity.contains("RecordItem")) return ItemStack.EMPTY;
+        try {
+            ItemStack s = read(blockEntity.getCompound("RecordItem"));
+            return s == null ? ItemStack.EMPTY : s;
+        } catch (RuntimeException bad) {
+            return ItemStack.EMPTY;
+        }
+    }
+
+    /** RecordItem 을 쓴다(빈 스택이면 지운다 — 바닐라 saveAdditional 은 비면 쓰지 않는다). */
+    public static void writeRecord(NbtCompound blockEntity, ItemStack s) {
+        if (s == null || s.isEmpty()) blockEntity.remove("RecordItem");
+        else blockEntity.putCompound("RecordItem", write(s));
+    }
+
     /** 항목 하나(ItemStack.parseOptional) — 아이템이 없으면 null. */
     static ItemStack read(NbtCompound e) {
         String id = e.getString("id");
