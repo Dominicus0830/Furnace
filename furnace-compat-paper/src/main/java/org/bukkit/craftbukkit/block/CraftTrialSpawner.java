@@ -32,6 +32,8 @@ public class CraftTrialSpawner extends org.bukkit.craftbukkit.block.CraftBlockEn
             @Override public int getRequiredPlayerRange() { return CraftTrialSpawner.this.getRequiredPlayerRange(); }
 
             @Override public void setRequiredPlayerRange(int range) { CraftTrialSpawner.this.setRequiredPlayerRange(range); }
+
+            @Override public NbtCompound root() { return snapshotNbt(); }
         };
         NbtCompound normal = n.getCompound("normal_config");
         // 바닐라 load: 불길한 설정은 일반 설정 위에 덮어쓴다(normal.copy().merge(ominous))

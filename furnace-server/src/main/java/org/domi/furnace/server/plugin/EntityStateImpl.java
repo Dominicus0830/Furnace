@@ -3595,6 +3595,18 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             if (writable()) s.setNextEntity(e.level(), e.blockPosition(), ApiNbt.toServer(entity));
         }
 
+        @Override
+        public org.domi.furnace.api.nbt.NbtCompound minecartSpawnerNbt() {
+            check();
+            return ApiNbt.toApi(spawnerCart().save(new org.domi.furnace.server.net.io.nbt.NbtCompound()));
+        }
+
+        @Override
+        public void setMinecartSpawnerNbt(org.domi.furnace.api.nbt.NbtCompound tag) {
+            var s = spawnerCart();
+            if (writable()) s.load(ApiNbt.toServer(tag));
+        }
+
         @Override public boolean minecartSpawnerActivated() { check(); return spawnerCart().isNearPlayer(e.level(), e.blockPosition()); }
         @Override public void resetMinecartSpawnerTimer() { var s = spawnerCart(); if (writable()) s.resetTimer(e.level(), e.blockPosition()); }
 

@@ -6,7 +6,6 @@ import org.domi.furnace.compat.paper.EntityStates;
 
 /**
  * SPAWNER_MINECART 의 감싸개(Paper CraftMinecartMobSpawner). 값은 서버 수레의 BaseSpawner 필드를 그대로 읽고 쓴다(범위 검사는 Paper 와 같은 두 setter 만).
- * EntitySnapshot·SpawnerEntry 판(getSpawnedEntity·addPotentialSpawn 등)은 그 형이 아직 없어 빠진다.
  */
 final class CraftMinecartMobSpawner extends org.bukkit.craftbukkit.entity.CraftMinecart implements org.bukkit.entity.minecart.SpawnerMinecart, org.bukkit.craftbukkit.spawner.PaperSharedSpawnerLogic {
 
@@ -70,6 +69,55 @@ final class CraftMinecartMobSpawner extends org.bukkit.craftbukkit.entity.CraftM
     public void setSpawnedItem(org.bukkit.inventory.ItemStack itemStack) {
         var tag = org.domi.furnace.compat.paper.ItemNbtCodec.spawnedItemEntity(itemStack);
         EntityStates.write(furnaceHandle(), V, s -> s.setMinecartSpawnedEntity(tag), "SpawnerMinecart#setSpawnedItem");
+    }
+
+    // ---- EntitySnapshot·SpawnerEntry 판: 스포너 저장 꼴(SpawnData·SpawnPotentials)을 읽고 고쳐 되싣는다
+
+    private org.domi.furnace.api.nbt.NbtCompound nbt() {
+        return EntityStates.read(furnaceHandle(), V, VehicleState::minecartSpawnerNbt, new org.domi.furnace.api.nbt.NbtCompound(), "SpawnerMinecart#spawnerNbt");
+    }
+
+    private void edit(java.util.function.Consumer<org.domi.furnace.api.nbt.NbtCompound> change) {
+        var tag = nbt();
+        change.accept(tag);
+        EntityStates.write(furnaceHandle(), V, s -> s.setMinecartSpawnerNbt(tag), "SpawnerMinecart#setSpawnerNbt");
+    }
+
+    @Override
+    public org.bukkit.entity.EntitySnapshot getSpawnedEntity() { return org.domi.furnace.compat.paper.SpawnerEntries.getSpawnedEntity(nbt(), "SpawnData"); }
+
+    @Override
+    public void setSpawnedEntity(org.bukkit.entity.EntitySnapshot snapshot) { setSpawnedEntity(snapshot, null, null); }
+
+    @Override
+    public void setSpawnedEntity(org.bukkit.block.spawner.SpawnerEntry entry) {
+        com.google.common.base.Preconditions.checkArgument(entry != null, "Entry cannot be null");
+        setSpawnedEntity(entry.getSnapshot(), entry.getSpawnRule(), entry.getEquipment());
+    }
+
+    private void setSpawnedEntity(org.bukkit.entity.EntitySnapshot s, org.bukkit.block.spawner.SpawnRule r, org.bukkit.block.spawner.SpawnerEntry.Equipment e) {
+        edit(t -> org.domi.furnace.compat.paper.SpawnerEntries.setSpawnedEntity(t, "SpawnData", t, "SpawnPotentials", s, r, e));
+    }
+
+    @Override
+    public void addPotentialSpawn(org.bukkit.entity.EntitySnapshot snapshot, int weight, org.bukkit.block.spawner.SpawnRule spawnRule) {
+        edit(t -> org.domi.furnace.compat.paper.SpawnerEntries.addPotentialSpawn(t, "SpawnPotentials", snapshot, weight, spawnRule, null));
+    }
+
+    @Override
+    public void addPotentialSpawn(org.bukkit.block.spawner.SpawnerEntry entry) {
+        com.google.common.base.Preconditions.checkArgument(entry != null, "Entry cannot be null");
+        edit(t -> org.domi.furnace.compat.paper.SpawnerEntries.addPotentialSpawn(t, "SpawnPotentials", entry.getSnapshot(), entry.getSpawnWeight(), entry.getSpawnRule(), entry.getEquipment()));
+    }
+
+    @Override
+    public void setPotentialSpawns(java.util.Collection<org.bukkit.block.spawner.SpawnerEntry> entries) {
+        edit(t -> org.domi.furnace.compat.paper.SpawnerEntries.setPotentialSpawns(t, "SpawnPotentials", entries));
+    }
+
+    @Override
+    public java.util.List<org.bukkit.block.spawner.SpawnerEntry> getPotentialSpawns() {
+        return org.domi.furnace.compat.paper.SpawnerEntries.getPotentialSpawns(nbt(), "SpawnPotentials");
     }
 
     @Override

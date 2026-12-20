@@ -164,6 +164,12 @@ public interface VehicleState extends EntityState, LeashableState {
     /** 다음 스폰 데이터를 이 엔티티 태그로(빛 조건 없음, 장비는 이전 것 — Paper setSpawnedItem). */
     default void setMinecartSpawnedEntity(org.domi.furnace.api.nbt.NbtCompound entity) { throw new UnsupportedOperationException("setMinecartSpawnedEntity"); }
 
+    /** 스포너 저장 꼴 사본(SpawnData·SpawnPotentials 와 정수 값들, 바닐라 BaseSpawner.save). */
+    default org.domi.furnace.api.nbt.NbtCompound minecartSpawnerNbt() { throw new UnsupportedOperationException("minecartSpawnerNbt"); }
+
+    /** 스포너 저장 꼴을 싣는다(바닐라 BaseSpawner.load — 들어 있는 키만 바뀐다). */
+    default void setMinecartSpawnerNbt(org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("setMinecartSpawnerNbt"); }
+
     /** 근처에 스폰을 일으키는 살아 있는 플레이어가 있는지(바닐라 isNearPlayer, 수레 칸 기준). */
     default boolean minecartSpawnerActivated() { throw new UnsupportedOperationException("minecartSpawnerActivated"); }
 
