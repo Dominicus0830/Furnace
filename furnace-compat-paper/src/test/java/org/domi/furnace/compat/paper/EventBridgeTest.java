@@ -294,6 +294,8 @@ class EventBridgeTest {
                     new double[] {0, 0, 0}, new double[] {0.5, 0.25, 0}));
             fire.put(org.bukkit.event.entity.ItemDespawnEvent.class, () -> new org.domi.furnace.api.event.entity.ItemDespawnEvent(itemEntity));
             fire.put(org.bukkit.event.entity.ItemMergeEvent.class, () -> new org.domi.furnace.api.event.entity.ItemMergeEvent(itemEntity, itemEntity));
+            fire.put(org.bukkit.event.entity.EntityResurrectEvent.class, () -> new org.domi.furnace.api.event.entity.EntityResurrectEvent(pig,
+                    org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(org.bukkit.event.entity.EntityTransformEvent.class, () -> new org.domi.furnace.api.event.entity.EntityTransformEvent(pig, pig,
                     org.domi.furnace.api.event.entity.EntityTransformEvent.Reason.LIGHTNING));
             fire.put(org.bukkit.event.entity.EntityShootBowEvent.class, () -> new org.domi.furnace.api.event.entity.EntityShootBowEvent(p, org.domi.furnace.api.item.ItemStack.of("minecraft:bow"),

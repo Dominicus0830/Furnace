@@ -122,6 +122,12 @@ final class PlayerEntityEventMappings {
                             org.bukkit.event.entity.EntityTransformEvent.TransformReason.valueOf(f.reason().name()));
                 },
                 (f, b) -> {});
+        // Bukkit EntityResurrectEvent: 토템이 없으면 처음부터 취소된 채(취소 상태는 다리가 Bukkit 쪽에 보인다). 손은 없으면 null
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityResurrectEvent.class, org.bukkit.event.entity.EntityResurrectEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le
+                        ? new org.bukkit.event.entity.EntityResurrectEvent(le, f.hand() == null ? null
+                                : f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND) : null,
+                (f, b) -> {});
         // Bukkit EntityShootBowEvent: 발사체는 아직 월드에 없다. force 는 Paper 처럼 발사 속도. 취소하면 발사체를 버린다
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityShootBowEvent.class, org.bukkit.event.entity.EntityShootBowEvent.class,
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity shooter && Compat.entity(f.projectile()) instanceof org.bukkit.entity.Entity proj
