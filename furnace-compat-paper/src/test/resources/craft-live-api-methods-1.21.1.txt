@@ -1,6 +1,6 @@
 # T-264 Craft API classes: live (non-abstract, non-shell) API methods - count and sha256/16 of the sorted set. Only grows.
 # Rewrite: ./gradlew -PskipOracle=true :furnace-compat-paper:fullShellsTest -Dfurnace.craftLive.write=true (only after checking nothing went away)
-org/bukkit/craftbukkit/CraftChunk 23 a83ac0a139eb804e
+org/bukkit/craftbukkit/CraftChunk 25 5cf13a207a4e5695
 org/bukkit/craftbukkit/CraftChunkSnapshot 17 8cd55804720af49e
 org/bukkit/craftbukkit/CraftJukeboxSong 3 8b4a7e1503c06d7b
 org/bukkit/craftbukkit/CraftLootTable 4 ab0ba08f58cfb0db
@@ -27,7 +27,7 @@ org/bukkit/craftbukkit/CraftServerLinks 8 c5aaf594a9851387
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 4 8d15f2843fdd4dc4
 org/bukkit/craftbukkit/CraftServerTickManager 13 478025dac1776754
 org/bukkit/craftbukkit/CraftSoundGroup 7 7c4c6bfa0a421b8c
-org/bukkit/craftbukkit/CraftWorld 312 a7a204d15db6dcbd
+org/bukkit/craftbukkit/CraftWorld 316 ccc12c70084c3214
 org/bukkit/craftbukkit/CraftWorld$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorld$4 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorldBorder 20 8829d9da53d8f064
@@ -63,7 +63,7 @@ org/bukkit/craftbukkit/block/CraftComparator 30 9e822b628b86f5ed
 org/bukkit/craftbukkit/block/CraftConduit 30 9e822b628b86f5ed
 org/bukkit/craftbukkit/block/CraftContainer 39 76a5941d1dda6137
 org/bukkit/craftbukkit/block/CraftCrafter 60 7e0933d2dec52883
-org/bukkit/craftbukkit/block/CraftCreatureSpawner 51 4bce48e1d222431d
+org/bukkit/craftbukkit/block/CraftCreatureSpawner 58 06fe3069b5c2a16b
 org/bukkit/craftbukkit/block/CraftDaylightDetector 30 9e822b628b86f5ed
 org/bukkit/craftbukkit/block/CraftDecoratedPot 37 f55ae37ef44f32d6
 org/bukkit/craftbukkit/block/CraftDispenser 60 7e0933d2dec52883
@@ -77,7 +77,7 @@ org/bukkit/craftbukkit/block/CraftFurnaceFurnace 51 4c0719eaecf07d45
 org/bukkit/craftbukkit/block/CraftHangingSign 45 1115b915d1661340
 org/bukkit/craftbukkit/block/CraftHopper 62 79c5e783586b86a1
 org/bukkit/craftbukkit/block/CraftJigsaw 30 9e822b628b86f5ed
-org/bukkit/craftbukkit/block/CraftJukebox 30 9e822b628b86f5ed
+org/bukkit/craftbukkit/block/CraftJukebox 43 6c085914fcfd93b5
 org/bukkit/craftbukkit/block/CraftLectern 34 aa718309aba98d51
 org/bukkit/craftbukkit/block/CraftLootable 60 7e0933d2dec52883
 org/bukkit/craftbukkit/block/CraftMovingPiston 30 9e822b628b86f5ed
@@ -90,7 +90,7 @@ org/bukkit/craftbukkit/block/CraftSkull 45 d9034dcee406c14e
 org/bukkit/craftbukkit/block/CraftSmoker 51 4c0719eaecf07d45
 org/bukkit/craftbukkit/block/CraftStructureBlock 30 9e822b628b86f5ed
 org/bukkit/craftbukkit/block/CraftSuspiciousSand 39 5d40bff814a2cb6c
-org/bukkit/craftbukkit/block/CraftTrialSpawner 30 9e822b628b86f5ed
+org/bukkit/craftbukkit/block/CraftTrialSpawner 46 47ceadb545f861a1
 org/bukkit/craftbukkit/block/CraftTrialSpawnerConfiguration 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/block/CraftVault 30 9e822b628b86f5ed
 org/bukkit/craftbukkit/block/banner/CraftPatternType 7 2f8faf7d41c40040
@@ -461,7 +461,7 @@ org/bukkit/craftbukkit/entity/CraftMinecartCommand 171 2e9e56cb091c0c90
 org/bukkit/craftbukkit/entity/CraftMinecartContainer 187 38e7965dd691207e
 org/bukkit/craftbukkit/entity/CraftMinecartFurnace 170 f4b1475985db82b9
 org/bukkit/craftbukkit/entity/CraftMinecartHopper 192 23a08fa2aa1b47ba
-org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner 183 4fb2b136a34f53ac
+org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner 190 b0cc287d06429205
 org/bukkit/craftbukkit/entity/CraftMinecartRideable 164 e6eb4c64171fb2a8
 org/bukkit/craftbukkit/entity/CraftMinecartTNT 170 c04a5f820e413b47
 org/bukkit/craftbukkit/entity/CraftMob 302 638649b6143bc07d
@@ -579,7 +579,7 @@ org/bukkit/craftbukkit/inventory/CraftInventoryEnchanting 40 1adbdb2d98d5f848
 org/bukkit/craftbukkit/inventory/CraftInventoryFurnace 45 36a1dee163a67b1d
 org/bukkit/craftbukkit/inventory/CraftInventoryGrindstone 42 e101535af54cfe4d
 org/bukkit/craftbukkit/inventory/CraftInventoryHorse 40 07896c7896093cec
-org/bukkit/craftbukkit/inventory/CraftInventoryJukebox 35 16e989f9aca8d23a
+org/bukkit/craftbukkit/inventory/CraftInventoryJukebox 39 e84b1f041a2610f7
 org/bukkit/craftbukkit/inventory/CraftInventoryLectern 35 16e989f9aca8d23a
 org/bukkit/craftbukkit/inventory/CraftInventoryLlama 38 cdfbdff0adf3bb24
 org/bukkit/craftbukkit/inventory/CraftInventoryLoom 36 2303dfcdd7ca3c8d
