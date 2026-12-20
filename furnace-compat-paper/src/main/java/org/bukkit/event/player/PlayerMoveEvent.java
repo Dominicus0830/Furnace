@@ -21,13 +21,8 @@ public class PlayerMoveEvent extends PlayerEvent implements Cancellable {
 
     public Location getTo() { return to; }
 
-    /** 도착 칸 바꾸기는 Furnace 이동 이벤트가 아직 받지 않는다 — 취소(되돌리기)만 된다. */
-    public void setTo(Location to) {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("PlayerMoveEvent#setTo", "the move event can only be cancelled (to change the destination, cancel and teleport)");
-    }
-
-    /** PlayerTeleportEvent 처럼 도착 칸 바꾸기를 이어 둔 하위 이벤트만 쓴다. */
-    void storeTo(Location to) { this.to = to; }
+    /** 도착 위치를 바꾼다 — 취소하지 않으면 서버가 그 자리로 텔레포트(UNKNOWN)시킨다(Paper PlayerMoveEvent#setTo). */
+    public void setTo(Location to) { this.to = to; }
 
     public void setFrom(Location from) {
         throw new org.domi.furnace.compat.paper.UnsupportedFeature("PlayerMoveEvent#setFrom", "the origin of a move event cannot be changed");

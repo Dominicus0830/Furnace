@@ -1898,7 +1898,14 @@ public final class Region {
         double fx = p.moveEventX(), fy = p.moveEventY(), fz = p.moveEventZ();
         float fyaw = p.moveEventYaw(), fpitch = p.moveEventPitch();
         p.moveEventBase(m.x(), m.y(), m.z(), toYaw, toPitch);
-        if (world.levelServices().gameEvents().playerMove(p, fx, fy, fz, fyaw, fpitch, m.x(), m.y(), m.z(), toYaw, toPitch)) return true;
+        var res = world.levelServices().gameEvents().playerMoveResult(p, fx, fy, fz, fyaw, fpitch, m.x(), m.y(), m.z(), toYaw, toPitch);
+        if (!res.cancelled() && res.to() == null) return true;
+        if (!res.cancelled()) {
+            // 처리기가 setTo 로 도착 위치를 바꿨다(CraftBukkit): 그 자리로 텔레포트(원인 UNKNOWN)하고 이 패킷 처리는 여기서 끝낸다
+            var t = res.to();
+            p.pluginTeleport(t.x(), t.y(), t.z(), t.yaw(), t.pitch(), "UNKNOWN", 0, world::otherWorld);
+            return false;
+        }
         // 플러그인 PlayerMoveEvent 취소: 검증기가 이미 옮긴 서버 위치를 기준 자리로 되돌리고 보정 텔레포트
         p.moveEventBase(fx, fy, fz, fyaw, fpitch);
         p.applyMove(fx, fy, fz, org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(fyaw), org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(fpitch), prev != null ? prev.onGround() : p.onGround());

@@ -132,7 +132,13 @@ final class Mappings {
                     FORMAT_BASE.put(b, b.getFormat());   // 이 전달에서 서식이 바뀌었는지는 이 값과 견준다(다른 처리기가 정한 renderer 를 낡은 서식으로 덮지 않게)
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerMoveEvent.class, org.bukkit.event.player.PlayerMoveEvent.class,
-                f -> new org.bukkit.event.player.PlayerMoveEvent(p(f.player()), Compat.location(f.from()), Compat.location(f.to())), (f, b) -> {});
+                f -> new org.bukkit.event.player.PlayerMoveEvent(p(f.player()), Compat.location(f.from()), Compat.location(f.to())), (f, b) -> {
+                    var to = b.getTo() == null ? null : Compat.location(b.getTo());
+                    if (!java.util.Objects.equals(to, f.to())) f.to(to);
+                }, (f, b) -> {
+                    var cur = Compat.location(f.to());
+                    if (!java.util.Objects.equals(cur, b.getTo() == null ? null : Compat.location(b.getTo()))) b.setTo(cur);
+                });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerJumpEvent.class, com.destroystokyo.paper.event.player.PlayerJumpEvent.class,
                 f -> new com.destroystokyo.paper.event.player.PlayerJumpEvent(p(f.player()), Compat.location(f.from()), Compat.location(f.to())),
                 (f, b) -> {   // 처리기가 setFrom 으로 바꾼 자리는 취소 때 되돌아갈 곳, setTo 는 값만 저장
@@ -153,13 +159,19 @@ final class Mappings {
                     var cur = Compat.location(f.to());
                     if (!java.util.Objects.equals(cur, b.getTo() == null ? null : Compat.location(b.getTo()))) b.setTo(cur);
                 });
-        // 엔드 관문으로 건너는 플레이어: Paper PlayerTeleportEndGatewayEvent(PlayerTeleportEvent 의 처리기 목록을 같이 쓴다). PlayerTeleportEvent 처럼 취소만 돌려받는다(setTo 는 아직 지원 안 함 — 호출하면 UnsupportedFeature)
+        // 엔드 관문으로 건너는 플레이어: Paper PlayerTeleportEndGatewayEvent(PlayerTeleportEvent 의 처리기 목록을 같이 쓴다). 취소와 setTo(같은 월드의 좌표·방향, null 은 취소)를 돌려받는다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerTeleportEndGatewayEvent.class, com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class,
                 f -> {
                     var gateway = endGateway(f.from().world(), f.gateway());
                     return gateway == null ? null : new com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent(p(f.player()),
                             Compat.location(f.from()), Compat.location(f.to()), gateway);
-                }, (f, b) -> {});
+                }, (f, b) -> {
+                    var to = b.getTo() == null ? null : Compat.location(b.getTo());
+                    if (!java.util.Objects.equals(to, f.to())) f.to(to);
+                }, (f, b) -> {
+                    var cur = Compat.location(f.to());
+                    if (!java.util.Objects.equals(cur, b.getTo() == null ? null : Compat.location(b.getTo()))) b.setTo(cur);
+                });
         // Paper CraftEntity#teleport: 플레이어가 아닌 엔티티의 텔레포트. 처리기가 to 를 바꾸거나 비우면 Furnace 로 돌려준다(null 은 취소와 같다)
         // 엔드 관문으로 건너는 엔티티는 Paper EntityTeleportEndGatewayEvent(EntityTeleportEvent 의 처리기 목록을 같이 쓴다)
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityTeleportEvent.class, org.bukkit.event.entity.EntityTeleportEvent.class,

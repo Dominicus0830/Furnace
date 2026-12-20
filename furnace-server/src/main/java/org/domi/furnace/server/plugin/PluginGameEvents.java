@@ -593,6 +593,19 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public MoveResult playerMoveResult(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
+                                       double tx, double ty, double tz, float tyaw, float tpitch) {
+        if (!wPlayerMove.on()) return new MoveResult(false, null);
+        String w = p.dimension();
+        var to = new Location(w, tx, ty, tz, tyaw, tpitch);
+        var ev = bus().call(new PlayerMoveEvent(host.player(p), new Location(w, fx, fy, fz, fyaw, fpitch), to));
+        Location t = ev.to();
+        if (ev.isCancelled() || t == null) return new MoveResult(true, null);
+        if (t.equals(to)) return new MoveResult(false, null);
+        return new MoveResult(false, new TeleportTarget(t.world(), t.x(), t.y(), t.z(), t.yaw(), t.pitch()));
+    }
+
+    @Override
     public double[] playerJump(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
                                double tx, double ty, double tz, float tyaw, float tpitch) {
         if (!wPlayerJump.on()) return null;

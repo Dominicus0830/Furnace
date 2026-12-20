@@ -113,6 +113,19 @@ class TeleportFlagTest {
         var ev = new PlayerTeleportEvent(p, new Location(w, 0, 0, 0), new Location(w, 1, 1, 1), PlayerTeleportEvent.TeleportCause.PLUGIN);
         ev.setTo(new Location(w, 5, 6, 7));
         assertEquals(5.0, ev.getTo().getX());
-        assertThrows(UnsupportedFeature.class, () -> new org.bukkit.event.player.PlayerMoveEvent(p, new Location(w, 0, 0, 0), new Location(w, 1, 1, 1)).setTo(new Location(w, 2, 2, 2)));
+        var mv = new org.bukkit.event.player.PlayerMoveEvent(p, new Location(w, 0, 0, 0), new Location(w, 1, 1, 1));
+        mv.setTo(new Location(w, 2, 2, 2));
+        assertEquals(2.0, mv.getTo().getX());
+    }
+
+    @Test
+    void moveEventSetToTeleportsThere() {
+        var sub = server.api().events().subscribe(server.plugin(org.domi.furnace.compat.CompatTestPlugin.class), org.domi.furnace.api.event.player.PlayerMoveEvent.class,
+                org.domi.furnace.api.event.EventPriority.HIGH, false, e -> e.to(new org.domi.furnace.api.world.Location(e.to().world(), 30.5, e.to().y(), 30.5, 0f, 0f)));
+        var loc = p.getLocation();
+        tpl.moveTo(loc.getX() + 3.0, loc.getY(), loc.getZ(), true);
+        server.tick(4);
+        assertEquals(30.5, p.getLocation().getX(), 1e-6, "setTo 로 바꾼 자리로 텔레포트");
+        sub.unsubscribe();
     }
 }
