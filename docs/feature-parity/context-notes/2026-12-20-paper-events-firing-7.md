@@ -5,3 +5,8 @@
 - 비플레이어 생물은 Paper 가 `EntityDamageItemEvent` 를 부른다(이번엔 안 함, 서버 hurtAndBreak 가 몹 쪽도 같은 경로라 다음에 이어 붙이면 됨). 발사기(entity null)는 이벤트 없음.
 - Furnace 는 hurtAndBreak 복사본이 네 곳이라 모두 맞춤: `BlockBreaking.hurtAndBreak`(도구·무기·가위 등 BlockActor), `Shields.hurtAndBreak`(방패·겉날개), `EnchantEffects.hurtStack`(가시 등 갑옷). 공통 자리는 `entity/ItemDamage`(fire/broken). `DispenseBehaviors.hurtAndBreak` 은 주인이 없어 안 부름(Paper 와 같다).
 - 시험: `ItemDamageEventTest`(바꾸기·취소·0, 마지막 한 개만 부서짐), 호환 EventBridgeTest·RecorderPlugin, CancelContractTest 표.
+
+## VehicleUpdateEvent · VehicleMoveEvent (Paper 1.21.1 javap, Boat.tick·AbstractMinecart.tick)
+- 둘 다 틱 끝쪽에서 부른다. 수레: 틱 시작 때 x/y/z/yRot/xRot 을 담아 두고, `setRot` 뒤(밀치기·물 처리 앞)에서 VehicleUpdateEvent, 위치·방향이 하나라도 다르면(Location.equals: double/float 비트 비교) VehicleMoveEvent(from=시작, to=지금). 보트: 움직임(`move`) 뒤·`tickBubbleColumn` 앞에서 Update, `lastLocation`(지난 틱 같은 자리에서 저장, 첫 틱엔 null)과 다르면 Move 후 lastLocation 갱신.
+- Furnace: `GameEvents.vehicleTracked/vehicleUpdate/vehicleMove`. 구독자가 없으면(`vehicleTracked()==false`) 위치 비교도 안 한다(수레·보트 틱 비용 0). 보트는 `lastTracked` 를 구독자가 있을 때만 채운다(Paper 는 늘 채움 — 중간에 구독자가 생기면 첫 틱엔 Move 가 안 불리는 작은 차이).
+- 시험 `VehicleMoveEventTest`: 수레는 첫 틱에 자리를 잡으며 y 가 바뀌어 Move 가 불린다(Paper 도 같다고 가정 — 시험은 시작 위치와 from 의 일치만 단언).

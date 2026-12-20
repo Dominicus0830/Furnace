@@ -227,6 +227,8 @@ public abstract class AbstractMinecart extends Entity {
 
     @Override
     public void tick() {
+        double fx = x(), fy = y(), fz = z();   // Paper VehicleMoveEvent: 틱 시작 위치·방향
+        float fyaw = yRot(), fpitch = xRot();
         if (getHurtTime() > 0) setHurtTime(getHurtTime() - 1);
         if (getDamage() > 0.0F) setDamage(getDamage() - 1.0F);
         checkBelowWorld();
@@ -257,6 +259,13 @@ public abstract class AbstractMinecart extends Entity {
         }
         setYRot(yRot() % 360.0F);   // setRot
         setXRot(xRot() % 360.0F);
+        var events = level.gameEvents();
+        if (events.vehicleTracked()) {   // Paper: setRot 뒤 VehicleUpdateEvent, 위치·방향이 달라졌으면 VehicleMoveEvent
+            events.vehicleUpdate(this);
+            if (Double.doubleToLongBits(fx) != Double.doubleToLongBits(x()) || Double.doubleToLongBits(fy) != Double.doubleToLongBits(y())
+                    || Double.doubleToLongBits(fz) != Double.doubleToLongBits(z()) || Float.floatToIntBits(fyaw) != Float.floatToIntBits(yRot())
+                    || Float.floatToIntBits(fpitch) != Float.floatToIntBits(xRot())) events.vehicleMove(this, fx, fy, fz, fyaw, fpitch);
+        }
         AABB box = boundingBox().inflate(0.2F, 0.0, 0.2F);
         if (getMinecartType() == Type.RIDEABLE && vx() * vx() + vz() * vz() > 0.01) {
             List<Entity> list = level.getEntities(this, box, en -> !en.isSpectator() && en.isPushable());

@@ -202,6 +202,9 @@ public class Boat extends Entity implements Leashable, HardCollider {
 
     // ------------------------------------------------------------------ 틱
 
+    /** Paper Boat.lastLocation: 지난 틱 움직임 뒤 위치·방향(구독자가 있을 때만 채운다). */
+    private double[] lastTracked;
+
     @Override
     public void tick() {
         oldStatus = status;
@@ -219,6 +222,15 @@ public class Boat extends Entity implements Leashable, HardCollider {
             move(MOVER_SELF, vx(), vy(), vz());
         } else {
             setDeltaMovement(0.0, 0.0, 0.0);
+        }
+        var events = level.gameEvents();
+        if (events.vehicleTracked()) {   // Paper: 움직임 뒤 VehicleUpdateEvent, 지난 틱 끝 위치(첫 틱엔 없음)와 달라졌으면 VehicleMoveEvent
+            events.vehicleUpdate(this);
+            if (lastTracked != null && (Double.doubleToLongBits(lastTracked[0]) != Double.doubleToLongBits(x()) || Double.doubleToLongBits(lastTracked[1]) != Double.doubleToLongBits(y())
+                    || Double.doubleToLongBits(lastTracked[2]) != Double.doubleToLongBits(z()) || (float) lastTracked[3] != yRot() || (float) lastTracked[4] != xRot())) {
+                events.vehicleMove(this, lastTracked[0], lastTracked[1], lastTracked[2], (float) lastTracked[3], (float) lastTracked[4]);
+            }
+            lastTracked = new double[] {x(), y(), z(), yRot(), xRot()};
         }
         tickBubbleColumn();
         for (int i = 0; i <= 1; i++) {
