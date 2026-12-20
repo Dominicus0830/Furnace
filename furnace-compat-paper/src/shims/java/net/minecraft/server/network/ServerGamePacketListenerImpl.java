@@ -38,13 +38,81 @@ class ServerGamePacketListenerImpl {
         player.furnaceCloseMenu(reason, false, true, true);
     }
 
-    /**
-     * 바닐라(Paper internalTeleport 로 넘김): 이벤트 없이 위치·각도를 정하고 클라이언트에 보정 위치를 보낸다(월드는 바꾸지 않는다 — 좌표만).
-     * NaN 이면 바닐라처럼 오류. 죽었거나 연결 없는 플레이어는 서버가 무시한다.
-     */
+    /** Paper: 이벤트 없이 위치·각도를 정한다(월드는 바꾸지 않는다 — 좌표만). 절대 좌표 텔레포트. */
     public void teleport(org.bukkit.Location dest) {
         java.util.Objects.requireNonNull(dest, "dest");
-        if (Float.isNaN(dest.getYaw()) || Float.isNaN(dest.getPitch())) throw new IllegalArgumentException("Yaw/pitch is NaN");
-        org.domi.furnace.compat.nms.NmsChunks.bridge().playerCorrectNow(player.getBukkitEntity().furnaceHandle(), dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch());
+        internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch(), java.util.Collections.emptySet());
+    }
+
+    /** Paper: 원인 UNKNOWN 으로 아래를 부른다(결과는 버린다). */
+    public void teleport(double x, double y, double z, float yaw, float pitch) {
+        teleport(x, y, z, yaw, pitch, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.UNKNOWN);
+    }
+
+    /** Paper: 상대 축 없이 원인만 준 판. */
+    public boolean teleport(double x, double y, double z, float yaw, float pitch, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
+        return teleport(x, y, z, yaw, pitch, java.util.Collections.emptySet(), cause);
+    }
+
+    /** Paper: 원인 UNKNOWN 으로 아래를 부른다(결과는 버린다). */
+    public void teleport(double x, double y, double z, float yaw, float pitch, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative) {
+        teleport(x, y, z, yaw, pitch, relative, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.UNKNOWN);
+    }
+
+    /**
+     * Paper 몸통: 지금 자리와 같으면 이벤트 없이 internalTeleport 만 하고 false. 아니면 PlayerTeleportEvent(상대 축은 요청한 그대로)를 부르고, 취소됐거나
+     * 처리기가 도착 위치를 바꿨으면 그 위치(취소면 출발 자리)의 좌표·각도로 — 상대 축 집합은 그대로 — internalTeleport 한다. 취소가 아니면 true.
+     */
+    public boolean teleport(double x, double y, double z, float yaw, float pitch, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative,
+                            org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
+        var cp = player.getBukkitEntity();
+        var handle = cp.furnaceHandle();
+        org.bukkit.Location from = cp.getLocation();
+        org.bukkit.Location to = new org.bukkit.Location(cp.getWorld(), x, y, z, yaw, pitch);
+        if (from.equals(to)) {
+            internalTeleport(x, y, z, yaw, pitch, relative);
+            return false;
+        }
+        double[] r = org.domi.furnace.compat.nms.NmsChunks.bridge().playerTeleportEventNow(handle, x, y, z, yaw, pitch, relativeBits(relative), cause.name());
+        if (r == null) {   // 취소: Paper 는 그래도 출발 자리로 보정 텔레포트를 보낸다
+            x = from.getX();
+            y = from.getY();
+            z = from.getZ();
+            yaw = from.getYaw();
+            pitch = from.getPitch();
+        } else {   // 처리기가 setTo 로 바꿨으면 그 값(같으면 그대로)
+            x = r[0];
+            y = r[1];
+            z = r[2];
+            yaw = (float) r[3];
+            pitch = (float) r[4];
+        }
+        internalTeleport(x, y, z, yaw, pitch, relative);
+        return r != null;
+    }
+
+    /**
+     * Paper internalTeleport: NaN 각도는 0 으로. 클라이언트에는 요청한 값과 그 축의 상대 깃발이 그대로 가고, 서버 위치는 상대 축을 지금 값에 더해 정한다.
+     * 이벤트는 부르지 않는다.
+     */
+    public void internalTeleport(double x, double y, double z, float yaw, float pitch, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative) {
+        if (Float.isNaN(yaw)) yaw = 0.0F;
+        if (Float.isNaN(pitch)) pitch = 0.0F;
+        org.domi.furnace.compat.nms.NmsChunks.bridge().playerCorrectNow(player.getBukkitEntity().furnaceHandle(), x, y, z, yaw, pitch, relativeBits(relative));
+    }
+
+    /** RelativeMovement 집합 → Furnace 의 Entity.TP_RELATIVE_* 비트. */
+    private static int relativeBits(java.util.Set<net.minecraft.world.entity.RelativeMovement> relative) {
+        int bits = 0;
+        for (var m : relative) {
+            switch (m) {
+                case X -> bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_X;
+                case Y -> bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y;
+                case Z -> bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z;
+                case Y_ROT -> bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW;
+                case X_ROT -> bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH;
+            }
+        }
+        return bits;
     }
 }

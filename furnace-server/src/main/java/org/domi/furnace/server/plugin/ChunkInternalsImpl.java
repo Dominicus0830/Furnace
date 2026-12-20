@@ -3061,6 +3061,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch, int relative) {
+        serverPlayer0(player).relativeCorrectTo(x, y, z, yaw, pitch, relative);
+    }
+
+    @Override
+    public double[] playerTeleportEventNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch, int relative, String cause) {
+        var p = serverPlayer0(player);
+        var t = p.vitals().env().gameEvents().playerTeleportTarget(p, p.dimension(), x, y, z, yaw, pitch, cause, relative);
+        return t == null ? null : new double[] {t.x(), t.y(), t.z(), t.yaw(), t.pitch()};
+    }
+
+    @Override
     public MenuLook menuLookNow(org.domi.furnace.api.entity.Player player, int containerId) {
         var p = serverPlayer(player, "containerMenu");
         try (var menuHeld = p.menuLock().hold()) {

@@ -1029,6 +1029,18 @@ public interface ChunkInternals {
     default void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch) { throw new UnsupportedOperationException("playerCorrectNow"); }
 
     /**
+     * Paper {@code internalTeleport(x, y, z, yaw, pitch, Set<RelativeMovement>)}: 이벤트 없이 보정 텔레포트. relative 는 {@code Entity.TP_RELATIVE_*} 비트 —
+     * 그 축의 값은 지금 값에 더하는 변위이고 클라이언트에도 그 축의 상대 깃발과 변위 그대로 간다.
+     */
+    default void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch, int relative) { throw new UnsupportedOperationException("playerCorrectNow"); }
+
+    /**
+     * Paper {@code ServerGamePacketListenerImpl#teleport(…, Set<RelativeMovement>, TeleportCause)} 의 이벤트 부분: PlayerTeleportEvent(원인 이름·상대 비트)를
+     * 부르고 취소됐으면 null, 아니면 이벤트가 정한 {x, y, z, yaw, pitch}(처리기가 setTo 로 바꿨으면 그 값 — 월드는 보지 않는다). 아무 스레드.
+     */
+    default double[] playerTeleportEventNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch, int relative, String cause) { throw new UnsupportedOperationException("playerTeleportEventNow"); }
+
+    /**
      * 창의 모습(바닐라 {@code containerMenu}·{@code inventoryMenu} — NMS shim). {@code containerId} 가 -1 이면 지금 열린 창(없으면 인벤토리 창), 0 이면 인벤토리 창,
      * 그 밖이면 지금 열린 창이 그 번호일 때만(아니면 IllegalStateException). {@code type} 은 minecraft:menu 이름(인벤토리 창은 null),
      * {@code playerIndex[i]} 는 i 번 칸이 플레이어 인벤토리 칸이면 그 Inventory 번호(0..40), 창이 가진 컨테이너 칸이면 -1.
