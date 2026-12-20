@@ -56,6 +56,21 @@ class UnsafeItemDefaultsApiTest {
     }
 
     @Test
+    void itemTypeStackBlockAndRarity() {
+        var stone = Material.STONE.asItemType();
+        assertEquals(new ItemStack(Material.STONE, 1), stone.createItemStack());
+        assertEquals(5, stone.createItemStack(5).getAmount());
+        assertTrue(stone.hasBlockType());
+        assertEquals(Material.STONE.asBlockType(), stone.getBlockType());
+        var apple = Material.APPLE.asItemType();
+        assertTrue(!apple.hasBlockType());
+        assertThrows(IllegalStateException.class, apple::getBlockType);
+        assertEquals(org.bukkit.inventory.ItemRarity.COMMON, stone.getItemRarity());
+        assertEquals(org.bukkit.inventory.ItemRarity.EPIC, Material.DRAGON_EGG.asItemType().getItemRarity());
+        assertEquals(org.bukkit.inventory.ItemRarity.RARE, Material.GOLDEN_APPLE.asItemType().getItemRarity());
+    }
+
+    @Test
     void armorDefaultsComeFromTheItemCode() {
         var m = Material.DIAMOND_CHESTPLATE.getDefaultAttributeModifiers(EquipmentSlot.CHEST);
         assertModifier(m.get(Attribute.GENERIC_ARMOR).iterator().next(), "minecraft:armor.chestplate", 8.0, EquipmentSlotGroup.CHEST);

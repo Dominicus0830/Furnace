@@ -60,4 +60,20 @@ class BukkitChunkSnapshotTest {
         assertEquals("ChunkSnapshot created without light data. Please call getSnapshot with includeLightData=true",
                 assertThrows(IllegalStateException.class, () -> snap.getBlockSkyLight(1, 1, 1)).getMessage());
     }
+
+    @Test
+    void emptySnapshotIsAirWithFullSkyLight() {
+        var world = Bukkit.getWorld("world") != null ? Bukkit.getWorlds().get(0) : Bukkit.getWorlds().get(0);
+        ChunkSnapshot snap = world.getEmptyChunkSnapshot(900, -900, true, false);
+        assertEquals(900, snap.getX());
+        assertEquals(org.bukkit.Material.AIR, snap.getBlockType(3, 10, 3));
+        assertEquals(15, snap.getBlockSkyLight(3, 10, 3));
+        assertEquals(0, snap.getBlockEmittedLight(3, 10, 3));
+        assertEquals(-65, snap.getHighestBlockYAt(3, 3));
+        assertTrue(snap.isSectionEmpty(5));
+        assertTrue(snap.getBiome(3, 10, 3) != null);
+        assertThrows(IllegalStateException.class, () -> snap.getRawBiomeTemperature(3, 3));
+        var noBiome = world.getEmptyChunkSnapshot(900, -900, false, false);
+        assertThrows(IllegalStateException.class, () -> noBiome.getBiome(3, 3));
+    }
 }

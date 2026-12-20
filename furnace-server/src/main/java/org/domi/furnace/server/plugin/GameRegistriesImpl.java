@@ -28,6 +28,13 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public String defaultItemRarity(String item) {
+        Integer id = item == null ? null : org.domi.furnace.server.item.ItemContext.id("minecraft:item", normalize(item));
+        if (id == null || id <= 0) return null;
+        return org.domi.furnace.server.item.ItemTools.component(new org.domi.furnace.server.entity.ItemStack(id, 1), "minecraft:rarity") instanceof String r ? r : null;
+    }
+
+    @Override
     public List<org.domi.furnace.api.registry.EffectAttributeModifier> mobEffectAttributeModifiers(String effect) {
         var e = effect == null ? null : org.domi.furnace.server.effect.MobEffect.byName(normalize(effect));
         if (e == null) return List.of();

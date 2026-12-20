@@ -610,6 +610,12 @@ public interface World {
     default Optional<ChunkCapture> chunkCaptureNow(int chunkX, int chunkZ, boolean includeLight) { throw new UnsupportedOperationException("chunkCaptureNow"); }
 
     /**
+     * 빈 청크 사본(Paper World#getEmptyChunkSnapshot): 블록은 모두 공기, 하늘빛은 하늘이 있는 차원이면 15·아니면 0, 블록빛 0, 높이는 minY - 1.
+     * includeBiome 이면 생성기가 그 칸에 정하는 바이옴(아니면 plains 하나). 청크를 불러오지 않으며 아무 스레드.
+     */
+    default ChunkCapture emptyChunkCapture(int chunkX, int chunkZ, boolean includeBiome) { throw new UnsupportedOperationException("emptyChunkCapture"); }
+
+    /**
      * 소유 스레드에서 블록 엔티티 NBT 를 통째로 싣는다(/data 쓰기와 같은 길로 loadWithComponents, setChanged, 클라이언트 갱신 순서이며, 위치 키는 그 칸으로 맞춘다).
      * 블록 엔티티가 없거나 로드되지 않았으면 false. 그 칸을 가진 region 스레드에서만(아니면 ThreadOwnershipException).
      */
