@@ -616,13 +616,13 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     /** Paper: 바닐라 상대 이동 표시를 API 상대 표시로 바꾼다(위치 X·Y·Z, 각도 X_ROT=PITCH·Y_ROT=YAW). */
     public static io.papermc.paper.entity.TeleportFlag.Relative toApiRelativeFlag(net.minecraft.world.entity.RelativeMovement relativeMovement) {
-        return switch (relativeMovement) {
-            case X -> io.papermc.paper.entity.TeleportFlag.Relative.X;
-            case Y -> io.papermc.paper.entity.TeleportFlag.Relative.Y;
-            case Z -> io.papermc.paper.entity.TeleportFlag.Relative.Z;
-            case X_ROT -> io.papermc.paper.entity.TeleportFlag.Relative.PITCH;
-            case Y_ROT -> io.papermc.paper.entity.TeleportFlag.Relative.YAW;
-        };
+        // enum switch 는 합성 클래스(CraftPlayer$N)를 만들어 Paper 의 익명 클래스 번호와 어긋나므로 비교로 쓴다.
+        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.X) return io.papermc.paper.entity.TeleportFlag.Relative.X;
+        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.Y) return io.papermc.paper.entity.TeleportFlag.Relative.Y;
+        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.Z) return io.papermc.paper.entity.TeleportFlag.Relative.Z;
+        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.X_ROT) return io.papermc.paper.entity.TeleportFlag.Relative.PITCH;
+        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.Y_ROT) return io.papermc.paper.entity.TeleportFlag.Relative.YAW;
+        throw new MatchException(null, null);
     }
 
     /** Paper unlistedEntities: 이 플레이어의 탭 목록에서 뺀 플레이어. */
