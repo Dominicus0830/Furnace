@@ -40,10 +40,10 @@ public final class AdvancementManager {
     private final Map<ResourceId, JsonElement> sources = new LinkedHashMap<>();
     /** 플러그인이 더한 과제(UnsafeValues.loadAdvancement), 더한 차례. */
     private final Set<ResourceId> added = new LinkedHashSet<>();
-    private volatile org.domi.furnace.api.internal.Internals.DataSources sourceView;
+    private volatile org.domi.furnace.server.data.JsonSources sourceView;
 
     /** 원문 한 벌(이 매니저마다 한 객체 — 다시 읽기·더하기는 새 매니저라 새 객체). */
-    public org.domi.furnace.api.internal.Internals.DataSources sources() {
+    public org.domi.furnace.server.data.JsonSources sources() {
         var v = sourceView;
         if (v == null) {
             synchronized (this) {
@@ -54,7 +54,7 @@ public final class AdvancementManager {
                     int fromPacks = order.size();
                     for (ResourceId id : added) order.add(id.toString());
                     for (var e : sources.entrySet()) json.put(e.getKey().toString(), e.getValue().toString());
-                    sourceView = v = new org.domi.furnace.api.internal.Internals.DataSources(List.copyOf(order), fromPacks, Collections.unmodifiableMap(json));
+                    sourceView = v = new org.domi.furnace.server.data.JsonSources(List.copyOf(order), fromPacks, Collections.unmodifiableMap(json));
                 }
             }
         }

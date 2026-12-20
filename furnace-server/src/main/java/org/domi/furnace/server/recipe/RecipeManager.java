@@ -69,7 +69,7 @@ public final class RecipeManager {
 
         /** 데이터 팩 파일에서 읽은 레시피의 원문(플러그인이 더하거나 바꾼 id 는 없다). */
         final Map<ResourceId, JsonObject> json;
-        private volatile org.domi.furnace.api.internal.Internals.DataSources sourceView;
+        private volatile org.domi.furnace.server.data.JsonSources sourceView;
 
         State(Map<ResourceId, Recipe> byName, RecipeContext ctx, Map<ResourceId, JsonObject> json) {
             this.byName = byName;
@@ -113,7 +113,7 @@ public final class RecipeManager {
      * 지금 표의 원문 한 벌(NMS RecipeManager 다리가 Paper 코덱으로 다시 읽는다): 표 순서의 id 전부와, 데이터 팩 파일에서 읽은 레시피의 원문.
      * 표가 바뀌기 전까지 같은 객체.
      */
-    public org.domi.furnace.api.internal.Internals.DataSources sources() {
+    public org.domi.furnace.server.data.JsonSources sources() {
         State st = state;
         var v = st.sourceView;
         if (v == null) {
@@ -125,7 +125,7 @@ public final class RecipeManager {
                     for (var e : st.json.entrySet()) json.put(e.getKey().toString(), e.getValue().toString());
                     int fromPacks = 0;   // 앞에서부터 원문이 있는(데이터 팩에서 읽은) 레시피 수
                     while (fromPacks < order.size() && json.containsKey(order.get(fromPacks))) fromPacks++;
-                    st.sourceView = v = new org.domi.furnace.api.internal.Internals.DataSources(List.copyOf(order), fromPacks,
+                    st.sourceView = v = new org.domi.furnace.server.data.JsonSources(List.copyOf(order), fromPacks,
                             java.util.Collections.unmodifiableMap(json));
                 }
             }

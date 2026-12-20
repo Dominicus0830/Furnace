@@ -858,18 +858,32 @@ public final class InternalsImpl implements Internals {
 
     // ------------------------------------------------------------------ 다시 읽히는 데이터 원문(NMS MinecraftServer.resources 다리)
 
+    /** 서버 원문 한 벌과 그걸 옮긴 API 값(서버 쪽이 같은 객체면 같은 값을 돌려준다). */
+    private record SourcesPair(org.domi.furnace.server.data.JsonSources from, DataSources to) {}
+
+    private volatile SourcesPair advancementPair, recipePair;
+
+    private static SourcesPair pair(SourcesPair last, org.domi.furnace.server.data.JsonSources s) {
+        if (last != null && last.from == s) return last;
+        return new SourcesPair(s, new DataSources(s.order(), s.fromPacks(), s.json()));
+    }
+
     @Override
     public DataSources advancementSources() {
         var m = host.core().dataPacks();
         var a = m == null ? null : m.advancements();
-        return a == null ? null : a.sources();
+        if (a == null) return null;
+        var p = advancementPair = pair(advancementPair, a.sources());
+        return p.to;
     }
 
     @Override
     public DataSources recipeSources() {
         var m = host.core().dataPacks();
         var r = m == null ? null : m.recipes();
-        return r == null ? null : r.sources();
+        if (r == null) return null;
+        var p = recipePair = pair(recipePair, r.sources());
+        return p.to;
     }
 
     /** 마지막으로 만든 자원 보기(같은 서버 자원 관리자면 같은 객체). */
