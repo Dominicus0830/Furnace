@@ -16,3 +16,4 @@
 - Fill: BucketItem.use 가 뜰 수 있는 블록이면 pickupBlock 을 월드에 대지 않고 먼저 결과 아이템만 얻고(DummyGeneratorAccess), 그 결과 아이템 한 개짜리 스택을 event.getItemStack 으로 준다. block 과 blockClicked 는 둘 다 시선이 맞은 칸. 취소=updateInventory+FAIL. 이벤트가 바꾼 아이템이 createFilledResult 에 들어간다. Furnace 는 `BucketPickup.pickupItem`(순수)을 나눠 같은 순서로 맞췄다.
 - Empty: emptyContents 가 놓을 수 있는 칸(공기·교체 가능·액체 담는 블록)을 정한 뒤 플레이어일 때만 부른다(발사기·player==null 은 안 부름). block=붓는 칸, blockClicked=시선이 맞은 칸(되돌이 칸에서도 그대로). event.getItemStack 기본은 빈 양동이 1개, 그게 같으면 바닐라 결과(크리에이티브는 그대로 둠), 다르면 그 아이템이 손에 남고(null 이면 빈 칸) 취소=updateInventory+false.
 - 안 한 것: canBuild(보호 플러그인용 영역 검사)는 서버에 없다. Paper 는 불리는 시점이 같다.
+- 함정: 한 Furnace 이벤트가 Bukkit 이벤트 둘(밀림 Bukkit·Paper)로 갈리면, 두 처리기가 이어지는 순서는 플러그인 클래스의 @EventHandler 메서드 순서(JVM)를 따른다. RecorderPlugin 에 처리기를 더하자 순서가 뒤집혀 ProtectionEventsTest 의 "원래 벡터 그대로" 단언이 깨졌다(Paper 는 Bukkit 이벤트가 먼저). 시험은 순서에 안 기대게 고쳤고, 호환 계층이 Bukkit→Paper 순서를 보장하게 하는 건 별도 일.

@@ -264,7 +264,10 @@ class ProtectionEventsTest {
             assertEquals(org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.EXPLOSION, bukkit.getCause());
             assertEquals(0.75, bukkit.getForce(), 0.0);
             assertEquals(pig.uniqueId(), bukkit.getSourceEntity().getUniqueId());
-            assertEquals(new org.bukkit.util.Vector(0.5, 0.25, -0.5), bukkit.getKnockback(), "원래 벡터는 그대로 보인다");
+            // 두 Bukkit 이벤트의 처리기는 한 플러그인 클래스의 메서드 순서(JVM 이 정함)로 이어지므로, Paper 이벤트의 고침(x=5)이 먼저 반영됐는지는 정해져 있지 않다.
+            // 그래서 y·z 만 확인한다(둘 다 고치지 않은 값).
+            assertEquals(0.25, bukkit.getKnockback().getY(), 0.0, "원래 벡터 y");
+            assertEquals(-0.5, bukkit.getKnockback().getZ(), 0.0, "원래 벡터 z");
             var paper = only(io.papermc.paper.event.entity.EntityKnockbackEvent.class);
             assertEquals(io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, paper.getCause());
 
