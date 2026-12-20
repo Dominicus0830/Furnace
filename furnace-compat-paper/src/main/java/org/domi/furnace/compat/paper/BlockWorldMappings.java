@@ -100,6 +100,29 @@ final class BlockWorldMappings {
                     return e;
                 },
                 (f, b) -> {});
+        // BellRingEvent(Paper 는 deprecated 하위 클래스를 만들어 부른다, 처리기 목록은 Bukkit 것): 취소하면 울리지 않는다.
+        EventBridge.reg(org.domi.furnace.api.event.block.BellRingEvent.class, org.bukkit.event.block.BellRingEvent.class,
+                f -> new io.papermc.paper.event.block.BellRingEvent(Compat.block(f.world(), f.pos()), Mappings.face(f.direction()),
+                        f.entity() == null ? null : Compat.entity(f.entity())),
+                (f, b) -> {});
+        // BellResonateEvent: 빛나게 할 습격자 목록(빼면 빛나지 않는다).
+        EventBridge.reg(org.domi.furnace.api.event.block.BellResonateEvent.class, org.bukkit.event.block.BellResonateEvent.class,
+                f -> {
+                    var list = new java.util.ArrayList<org.bukkit.entity.LivingEntity>();
+                    for (var e : f.resonated()) if (Compat.entity(e) instanceof org.bukkit.entity.LivingEntity le) list.add(le);
+                    return new org.bukkit.event.block.BellResonateEvent(Compat.block(f.world(), f.pos()), list);
+                },
+                (f, b) -> {
+                    var keep = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>();
+                    for (var le : b.getResonatedEntities()) if (le instanceof org.bukkit.craftbukkit.entity.CraftEntity ce) keep.add(ce.furnaceHandle());
+                    f.resonated().clear();
+                    f.resonated().addAll(keep);
+                });
+        // Paper BellRevealRaiderEvent: 습격자 하나마다, 취소하면 그 습격자만 빛나지 않는다.
+        EventBridge.reg(org.domi.furnace.api.event.block.BellRevealRaiderEvent.class, io.papermc.paper.event.block.BellRevealRaiderEvent.class,
+                f -> Compat.entity(f.raider()) instanceof org.bukkit.entity.Raider r
+                        ? new io.papermc.paper.event.block.BellRevealRaiderEvent(Compat.block(f.world(), f.pos()), r) : null,
+                (f, b) -> {});
         // Paper BlockPreDispenseEvent·BlockFailedDispenseEvent(발사기 내보내기 직전·실패 소리 직전)
         EventBridge.reg(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class, io.papermc.paper.event.block.BlockPreDispenseEvent.class,
                 f -> new io.papermc.paper.event.block.BlockPreDispenseEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item()), f.slot()),

@@ -285,6 +285,12 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
 
     @EventHandler public void on(org.bukkit.event.world.SpawnChangeEvent e) { rec(e); }
 
+    @EventHandler public void on(org.bukkit.event.block.BellRingEvent e) { rec(e); }
+
+    @EventHandler public void on(org.bukkit.event.block.BellResonateEvent e) { rec(e); }
+
+    @EventHandler public void on(io.papermc.paper.event.block.BellRevealRaiderEvent e) { rec(e); }
+
     @EventHandler public void on(io.papermc.paper.event.block.DragonEggFormEvent e) { rec(e); }
 
     @EventHandler public void on(io.papermc.paper.event.block.TargetHitEvent e) { rec(e); }

@@ -634,6 +634,15 @@ public interface GameEvents {
     /** 발사기가 아이템 개체를 던지기 직전: 처리기가 고친 값을 돌려준다. null 이면 취소. */
     default Dispensed blockDispense(String dimension, Pos pos, Dispensed what) { return what; }
 
+    /** 종 울리기 직전(BellRingEvent): false 면 취소. ringer 는 울린 엔티티(없으면 null), dir 은 울리는 방향. */
+    default boolean bellRing(String dimension, Pos pos, int dir, Object ringer) { return true; }
+
+    /** 종이 습격자를 빛나게 하기 직전(BellResonateEvent): 처리기가 거른 목록을 돌려준다. */
+    default java.util.List<org.domi.furnace.server.entity.LivingEntity> bellResonate(String dimension, Pos pos, java.util.List<org.domi.furnace.server.entity.LivingEntity> raiders) { return raiders; }
+
+    /** 습격자 하나를 빛나게 하기 직전(BellRevealRaiderEvent): false 면 그 습격자는 건너뛴다. */
+    default boolean bellRevealRaider(String dimension, Pos pos, org.domi.furnace.server.entity.LivingEntity raider) { return true; }
+
     /** 과녁 블록 맞음 이벤트(TargetHitEvent)를 듣는 처리기가 있는가. */
     default boolean wantsTargetHit() { return false; }
 

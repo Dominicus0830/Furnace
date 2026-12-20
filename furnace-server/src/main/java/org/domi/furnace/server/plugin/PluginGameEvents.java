@@ -188,6 +188,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBlockDestroy;
     private final EventBusImpl.Flag wBlockDropItem;
     private final EventBusImpl.Flag wTargetHit;
+    private final EventBusImpl.Flag wBellRing, wBellResonate, wBellReveal;
     private final EventBusImpl.Flag wDragonEggForm;
     private final EventBusImpl.Flag wEntitiesUnload;
     private final EventBusImpl.Flag wPrepareItemEnchant;
@@ -332,6 +333,9 @@ public final class PluginGameEvents implements GameEvents {
         wBlockDestroy = b.flag(org.domi.furnace.api.event.block.BlockDestroyEvent.class);
         wEntitiesUnload = b.flag(org.domi.furnace.api.event.world.EntitiesUnloadEvent.class);
         wDragonEggForm = b.flag(org.domi.furnace.api.event.block.DragonEggFormEvent.class);
+        wBellRing = b.flag(org.domi.furnace.api.event.block.BellRingEvent.class);
+        wBellResonate = b.flag(org.domi.furnace.api.event.block.BellResonateEvent.class);
+        wBellReveal = b.flag(org.domi.furnace.api.event.block.BellRevealRaiderEvent.class);
         wTargetHit = b.flag(org.domi.furnace.api.event.block.TargetHitEvent.class);
         wBlockDropItem = b.flag(org.domi.furnace.api.event.block.BlockDropItemEvent.class);
         wPrepareItemEnchant = b.flag(PrepareItemEnchantEvent.class);
@@ -1680,6 +1684,39 @@ public final class PluginGameEvents implements GameEvents {
         var ev = new org.domi.furnace.api.event.block.DragonEggFormEvent(dimension, bp(pos), data(oldState), data(newState));
         ev.setCancelled(preCancelled);
         return !bus().call(ev).isCancelled();
+    }
+
+    @Override
+    public boolean bellRing(String dimension, org.domi.furnace.server.block.Pos pos, int dir, Object ringer) {
+        if (!wBellRing.on()) return true;
+        org.domi.furnace.api.entity.Entity who = ringer instanceof Player p ? host.player(p) : ringer instanceof Entity e ? EntityHandle.of(host, e) : null;
+        String d = dir < 0 || dir >= FACES.length ? "north" : FACES[dir];
+        return !bus().call(new org.domi.furnace.api.event.block.BellRingEvent(dimension, bp(pos), d, who)).isCancelled();
+    }
+
+    @Override
+    public java.util.List<org.domi.furnace.server.entity.LivingEntity> bellResonate(String dimension, org.domi.furnace.server.block.Pos pos,
+            java.util.List<org.domi.furnace.server.entity.LivingEntity> raiders) {
+        if (!wBellResonate.on()) return raiders;
+        var handles = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>(raiders.size());
+        var byId = new java.util.HashMap<java.util.UUID, org.domi.furnace.server.entity.LivingEntity>();
+        for (var e : raiders) {
+            handles.add(EntityHandle.of(host, e));
+            byId.put(e.uuid(), e);
+        }
+        bus().call(new org.domi.furnace.api.event.block.BellResonateEvent(dimension, bp(pos), handles));
+        var out = new java.util.ArrayList<org.domi.furnace.server.entity.LivingEntity>(handles.size());
+        for (var h : handles) {
+            var e = h == null ? null : byId.get(h.uniqueId());
+            if (e != null && !out.contains(e)) out.add(e);
+        }
+        return out;
+    }
+
+    @Override
+    public boolean bellRevealRaider(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.entity.LivingEntity raider) {
+        if (!wBellReveal.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.block.BellRevealRaiderEvent(dimension, bp(pos), EntityHandle.of(host, raider))).isCancelled();
     }
 
     @Override

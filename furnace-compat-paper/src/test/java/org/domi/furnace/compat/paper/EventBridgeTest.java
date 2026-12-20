@@ -103,6 +103,7 @@ class EventBridgeTest {
             var lootCart = server.await(server.overworld().spawnEntity("minecraft:chest_minecart", to));   // 다시 채우기 이벤트의 용기
             var piglin = server.await(server.overworld().spawnEntity("minecraft:zombified_piglin", to));
             var enderDragon = server.await(server.overworld().spawnEntity("minecraft:ender_dragon", to));
+            var pillager = server.await(server.overworld().spawnEntity("minecraft:pillager", to));
             var targetProj = server.await(server.overworld().spawnEntity("minecraft:snowball", p.location()));
             Map<Class<?>, Supplier<org.domi.furnace.api.event.Event>> fire = new java.util.LinkedHashMap<>();
             fire.put(org.bukkit.event.player.PlayerChannelEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChannelEvent(p, "mod:a",
@@ -146,6 +147,9 @@ class EventBridgeTest {
             fire.put(io.papermc.paper.event.block.TargetHitEvent.class, () -> new org.domi.furnace.api.event.block.TargetHitEvent(w, new BlockPos(1, 64, 2), targetProj, "north", 9));
             fire.put(io.papermc.paper.event.block.DragonEggFormEvent.class, () -> new org.domi.furnace.api.event.block.DragonEggFormEvent(w, new BlockPos(1, 64, 2),
                     org.domi.furnace.api.world.BlockData.of("minecraft:air"), org.domi.furnace.api.world.BlockData.of("minecraft:dragon_egg")));
+            fire.put(org.bukkit.event.block.BellRingEvent.class, () -> new org.domi.furnace.api.event.block.BellRingEvent(w, new BlockPos(1, 64, 2), "north", p));
+            fire.put(org.bukkit.event.block.BellResonateEvent.class, () -> new org.domi.furnace.api.event.block.BellResonateEvent(w, new BlockPos(1, 64, 2), new java.util.ArrayList<>()));
+            fire.put(io.papermc.paper.event.block.BellRevealRaiderEvent.class, () -> new org.domi.furnace.api.event.block.BellRevealRaiderEvent(w, new BlockPos(1, 64, 2), pillager));
             fire.put(org.bukkit.event.world.SpawnChangeEvent.class, () -> new org.domi.furnace.api.event.world.SpawnChangeEvent(w,
                     new org.domi.furnace.api.world.Location(w, 1, 64, 2, 0f, 0f)));
             fire.put(org.bukkit.event.block.BlockDropItemEvent.class, () -> new org.domi.furnace.api.event.block.BlockDropItemEvent(w, new BlockPos(1, 64, 2),

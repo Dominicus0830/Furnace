@@ -135,6 +135,8 @@ class CancelContractTest {
         TABLE.put("BlockDropItemEvent", new Entry(Kind.SERVER_DRIVEN, "block.BlockBreakDropControlTest#cancelledDropEventSpawnsNothingAndZeroExpPopsNothing"));
         TABLE.put("BlockPreDispenseEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#preDispenseCancelKeepsStackAndFailedDispenseCanSilenceEffect"));
         TABLE.put("TargetHitEvent", new Entry(Kind.SERVER_DRIVEN, "entity.TargetHitEventTest#eventSeesPowerAndCancelOrChangeIsApplied"));
+        TABLE.put("BellRingEvent", new Entry(Kind.SERVER_DRIVEN, "block.BellRingEventTest#cancelledRingMakesNoSoundAndReportsFalse"));
+        TABLE.put("BellRevealRaiderEvent", new Entry(Kind.SERVER_DRIVEN, "block.BellRingEventTest#cancelledRingMakesNoSoundAndReportsFalse"));
         TABLE.put("BlockDispenseArmorEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#dispenseArmorEventCancelDropsItemAndChangedItemKeepsStack"));
         TABLE.put("BlockFertilizeEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#dispenserBoneMealGrowsThroughCaptureAndFertilizeEventCanCancel"));
         TABLE.put("StructureGrowEvent", new Entry(Kind.SERVER_DRIVEN, "world.PluginFeaturePlacementTest#gatedPlacementCanCancelDropCellsOrChangeStates"));

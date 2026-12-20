@@ -75,6 +75,8 @@ public class BellBlock extends BaseEntityBlock {
     public boolean attemptToRing(Object source, BlockLevel level, Pos pos, int dir) {
         if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.BellBlockEntity bell) {
             if (dir < 0) dir = facing(level.getBlockState(pos));
+            Object ringer = source instanceof BlockActor ba ? ba.handle() : source;
+            if (!level.gameEvents().bellRing(level.dimension(), pos, dir, ringer)) return false;   // Paper BellRingEvent 취소
             bell.onHit(level, dir);
             level.playSound(null, pos, "minecraft:block.bell.use", "blocks", 2.0F, 1.0F);
             level.gameEventFrom("minecraft:block_change", pos, source, -1);
