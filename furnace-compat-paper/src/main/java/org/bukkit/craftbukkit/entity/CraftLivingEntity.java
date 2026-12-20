@@ -188,6 +188,12 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public boolean isCollidable() { return EntityStates.read(furnaceHandle(), LivingEntityState.class, LivingEntityState::isCollidable, true, "LivingEntity#isCollidable"); }
 
+    @Override
+    public <T> T getMemory(org.bukkit.entity.memory.MemoryKey<T> memoryKey) { return org.domi.furnace.compat.paper.CompatMemories.get(furnaceHandle(), memoryKey); }
+
+    @Override
+    public <T> void setMemory(org.bukkit.entity.memory.MemoryKey<T> memoryKey, T memoryValue) { org.domi.furnace.compat.paper.CompatMemories.set(furnaceHandle(), memoryKey, memoryValue); }
+
     /** Paper: getHandle().canUseSlot(CraftEquipmentSlot.getNMS(slot)). 플레이어는 상태 손잡이가 없어 바닐라 Player.canUseSlot(body 만 불가)을 그대로 쓴다. */
     @Override
     public boolean canUseEquipmentSlot(org.bukkit.inventory.EquipmentSlot slot) {
