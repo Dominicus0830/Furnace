@@ -103,6 +103,7 @@ class EventBridgeTest {
             var lootCart = server.await(server.overworld().spawnEntity("minecraft:chest_minecart", to));   // 다시 채우기 이벤트의 용기
             var piglin = server.await(server.overworld().spawnEntity("minecraft:zombified_piglin", to));
             var enderDragon = server.await(server.overworld().spawnEntity("minecraft:ender_dragon", to));
+            var targetProj = server.await(server.overworld().spawnEntity("minecraft:snowball", p.location()));
             Map<Class<?>, Supplier<org.domi.furnace.api.event.Event>> fire = new java.util.LinkedHashMap<>();
             fire.put(org.bukkit.event.player.PlayerChannelEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChannelEvent(p, "mod:a",
                     org.domi.furnace.api.event.player.PlayerChannelEvent.Action.REGISTER));
@@ -142,6 +143,7 @@ class EventBridgeTest {
                     org.domi.furnace.api.item.ItemStack.of("minecraft:stick"), 3));
             fire.put(io.papermc.paper.event.block.BlockFailedDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockFailedDispenseEvent(w, new BlockPos(1, 64, 2)));
             fire.put(org.bukkit.event.world.EntitiesUnloadEvent.class, () -> new org.domi.furnace.api.event.world.EntitiesUnloadEvent(w, 3, 4, java.util.List.of()));
+            fire.put(io.papermc.paper.event.block.TargetHitEvent.class, () -> new org.domi.furnace.api.event.block.TargetHitEvent(w, new BlockPos(1, 64, 2), targetProj, "north", 9));
             fire.put(org.bukkit.event.world.SpawnChangeEvent.class, () -> new org.domi.furnace.api.event.world.SpawnChangeEvent(w,
                     new org.domi.furnace.api.world.Location(w, 1, 64, 2, 0f, 0f)));
             fire.put(org.bukkit.event.block.BlockDropItemEvent.class, () -> new org.domi.furnace.api.event.block.BlockDropItemEvent(w, new BlockPos(1, 64, 2),

@@ -22,7 +22,19 @@ public class TargetBlock extends BlockBehavior {
     public void onProjectileHit(BlockLevel level, int state, org.domi.furnace.server.entity.Projectile.Hit hit,
                                 org.domi.furnace.server.entity.Projectile projectile) {
         int duration = projectile instanceof org.domi.furnace.server.entity.AbstractArrow ? 20 : 8;
-        int power = updateRedstoneOutput(level, state, hit.blockPos(), hit.face(), hit.x(), hit.y(), hit.z(), duration);
+        var events = level.gameEvents();
+        int power;
+        if (events.wantsTargetHit()) {   // Paper: 세기를 정한 뒤 TargetHitEvent — 취소면 신호도 발전 과제도 없다, 바꾼 세기로 켜고 발전 과제에도 그 값
+            power = events.targetHit(projectile, level.dimension(), hit.blockPos(), hit.face(),
+                    getRedstoneStrength(hit.face(), hit.x(), hit.y(), hit.z()));
+            if (power < 0) return;
+            if (!level.hasScheduledTick(hit.blockPos(), B.block(state))) {
+                level.setBlock(hit.blockPos(), POWER.withInt(state, power), 3);
+                level.scheduleTick(hit.blockPos(), B.block(state), duration);
+            }
+        } else {
+            power = updateRedstoneOutput(level, state, hit.blockPos(), hit.face(), hit.x(), hit.y(), hit.z(), duration);
+        }
         if (projectile.getOwner() instanceof org.domi.furnace.server.entity.Player p) {
             p.awardStat("minecraft:target_hit", 1);
             var snap = org.domi.furnace.server.entity.KillCredit.lootOf(projectile);

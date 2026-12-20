@@ -108,6 +108,7 @@
 | `StructureGrowEvent` | `SERVER_DRIVEN` | - | 묘목 성장(자연 성장·뼛가루·발사기 뼛가루; 취소하면 묘목 그대로, 블록 목록을 빼거나 바꿀 수 있다) |
 | `BlockDropItemEvent` | `SERVER_DRIVEN` | - | 플레이어가 블록을 부수고 떨어질 아이템이 정해진 뒤 월드에 넣기 전(취소하면 아무것도 안 떨어진다; 목록에서 빼면 그 아이템만 안 떨어진다; BlockBreakEvent 에서 dropItems 를 끄면 부르지 않는다) |
 | `BlockPreDispenseEvent` | `SERVER_DRIVEN` | - | 발사기·공급기가 고른 칸을 내보내기 직전(취소하면 아무것도 안 내보내고 스택도 그대로, 실패 소리도 없다; 공급기는 앞에 용기가 없을 때만 부른다) |
+| `TargetHitEvent` | `SERVER_DRIVEN` | - | 투사체가 과녁 블록에 맞아 신호 세기를 정한 뒤 켜기 앞(취소하면 신호도 통계·발전 과제도 없다; 세기를 바꾸면 그 세기로 켜지고 발전 과제에도 그 값) |
 | `BlockDispenseArmorEvent` | `SERVER_DRIVEN` | - | 발사기가 앞 생물에게 갑옷을 입히기 직전(취소하면 입히지 않고 아이템을 던진다; 아이템을 바꾸면 스택은 줄지 않고 바뀐 아이템의 다른 발사 동작이 있으면 그것이 대신 돈다) |
 | `BlockFertilizeEvent` | `SERVER_DRIVEN` | - | 뼛가루(플레이어·발사기)가 자라게 한 블록 목록(취소하면 아무것도 안 바뀌고 뼛가루는 이미 줄어 있다; 나무면 StructureGrowEvent 와 같은 목록) |
 | `SignChangeEvent` | `SERVER_DRIVEN` | - | 표지판 글(취소하면 그대로) |

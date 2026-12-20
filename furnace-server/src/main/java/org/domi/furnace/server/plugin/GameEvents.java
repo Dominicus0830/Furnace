@@ -634,6 +634,12 @@ public interface GameEvents {
     /** 발사기가 아이템 개체를 던지기 직전: 처리기가 고친 값을 돌려준다. null 이면 취소. */
     default Dispensed blockDispense(String dimension, Pos pos, Dispensed what) { return what; }
 
+    /** 과녁 블록 맞음 이벤트(TargetHitEvent)를 듣는 처리기가 있는가. */
+    default boolean wantsTargetHit() { return false; }
+
+    /** 신호를 정한 뒤 켜기 앞: 처리기가 바꾼 신호 세기, 취소면 -1. */
+    default int targetHit(org.domi.furnace.server.entity.Projectile projectile, String dimension, Pos pos, int face, int power) { return power; }
+
     /** 발사기 칸 내보내기 직전 이벤트(BlockPreDispenseEvent)를 듣는 처리기가 있는가. */
     default boolean wantsBlockPreDispense() { return false; }
 
