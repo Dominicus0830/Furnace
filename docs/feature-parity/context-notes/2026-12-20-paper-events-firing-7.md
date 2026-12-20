@@ -10,3 +10,7 @@
 - 둘 다 틱 끝쪽에서 부른다. 수레: 틱 시작 때 x/y/z/yRot/xRot 을 담아 두고, `setRot` 뒤(밀치기·물 처리 앞)에서 VehicleUpdateEvent, 위치·방향이 하나라도 다르면(Location.equals: double/float 비트 비교) VehicleMoveEvent(from=시작, to=지금). 보트: 움직임(`move`) 뒤·`tickBubbleColumn` 앞에서 Update, `lastLocation`(지난 틱 같은 자리에서 저장, 첫 틱엔 null)과 다르면 Move 후 lastLocation 갱신.
 - Furnace: `GameEvents.vehicleTracked/vehicleUpdate/vehicleMove`. 구독자가 없으면(`vehicleTracked()==false`) 위치 비교도 안 한다(수레·보트 틱 비용 0). 보트는 `lastTracked` 를 구독자가 있을 때만 채운다(Paper 는 늘 채움 — 중간에 구독자가 생기면 첫 틱엔 Move 가 안 불리는 작은 차이).
 - 시험 `VehicleMoveEventTest`: 수레는 첫 틱에 자리를 잡으며 y 가 바뀌어 Move 가 불린다(Paper 도 같다고 가정 — 시험은 시작 위치와 from 의 일치만 단언).
+
+## PlayerArmorChangeEvent (Paper 1.21.1 javap, LivingEntity.collectEquipmentChanges)
+- 플레이어일 때 방어구 칸(HUMANOID_ARMOR: 머리·가슴·다리·발)이 지난번과 달라진 걸 알아챈 자리에서 `PlayerArmorChangeEvent(player, SlotType.valueOf(slot.name()), 옛 asBukkitCopy, 새)` 를 부른다(취소 없음). 지난 값은 처음에 빈 칸이라 접속 직후 첫 동기에 입은 방어구마다 불린다(Paper 도 같다고 javap 로 읽음 — 접속 때 따로 지난 값을 채우는 코드를 못 찾음, 실제 접속 시험은 안 함).
+- Furnace: `Player.equipmentChanges()`(syncEquipment 의 일부, region 틱)에서 부른다. 같음 판정은 기존 `equals`(Paper 는 `ItemStack.matches` 에 가까운 equipmentHasChanged)라 개수만 바뀐 경우는 방어구엔 해당 없음(방어구는 1개).
