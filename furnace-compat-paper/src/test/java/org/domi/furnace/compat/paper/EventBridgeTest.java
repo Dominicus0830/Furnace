@@ -257,6 +257,8 @@ class EventBridgeTest {
             var launchRocket = server.await(server.overworld().spawnEntity("minecraft:firework_rocket", p.location()));
             fire.put(com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent(p,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:snowball"), launchSnow));
+            fire.put(org.bukkit.event.player.PlayerShearEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerShearEntityEvent(p, launchSnow,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:shears"), org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(com.destroystokyo.paper.event.player.PlayerElytraBoostEvent.class, () -> new org.domi.furnace.api.event.player.PlayerElytraBoostEvent(p,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:firework_rocket"), launchRocket, org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(org.bukkit.event.player.PlayerLinksSendEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLinksSendEvent(p,
