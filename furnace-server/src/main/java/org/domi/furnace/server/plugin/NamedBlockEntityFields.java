@@ -34,8 +34,19 @@ public final class NamedBlockEntityFields {
 
     private NamedBlockEntityFields() {}
 
+    /**
+     * 블록 엔티티가 품은 바닐라 객체의 필드(2026-12-20): key 가 {@code TrialSpawner#…} 면 시련 스포너 블록 엔티티의 TrialSpawner 객체에서
+     * 같은 이름 필드를 읽고 쓴다({@link NamedFields} — 그 클래스에 선언된 원시형·열거형 필드). 아니면 null.
+     */
+    private static Object inner(BlockEntity be, String key) {
+        if (key.startsWith("TrialSpawner#") && be instanceof org.domi.furnace.server.block.entity.TrialSpawnerBlockEntity t) return t.trialSpawner();
+        return null;
+    }
+
     /** 읽기(그 칸의 주인 스레드에서, 떨어진 것은 아무 스레드). */
     public static Object read(BlockEntity be, String key) {
+        Object in = inner(be, key);
+        if (in != null) return NamedFields.read(in, key);
         Slot s = slot(be, key);
         Object v = s.handle.get(be);
         if (v instanceof int[] a) return a.clone();
@@ -47,6 +58,11 @@ public final class NamedBlockEntityFields {
 
     /** 쓰기. */
     public static void write(BlockEntity be, String key, Object value) {
+        Object in = inner(be, key);
+        if (in != null) {
+            NamedFields.write(in, key, value);
+            return;
+        }
         Slot s = slot(be, key);
         if (!s.writable) throw new IllegalArgumentException(key + " is final");
         if (s.type.isEnum()) {

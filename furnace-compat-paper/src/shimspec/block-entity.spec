@@ -99,6 +99,13 @@ class net.minecraft.world.level.block.entity.StructureBlockEntity$UpdateType
   LOAD_AREA
   SCAN_AREA
 class net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity
+  trialSpawner:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner; => org.domi.furnace.compat.nms.NmsTrialSpawners.trialSpawner port   # 서버 시련 스포너에 묶인 보기(12-20 1단계)
+# 시련 스포너(12-20 1단계, 설계 docs/compat/trial-spawner-bridge-2026-12-20.md): 묶인 보기는 정수·참거짓 필드를 서버 시련 스포너에서 읽고 쓴다
+class net.minecraft.world.level.block.entity.trialspawner.TrialSpawner
+  requiredPlayerRange:I => bound port write
+  targetCooldownLength:I => bound port write
+  isOminous:Z => bound port write
+  overridePeacefulAndMobSpawnRule:Z => bound port write
 class net.minecraft.world.level.block.entity.vault.VaultBlockEntity
 # 표지판 면 값(불변, 12-20): Paper 껍데기가 이긴다 — 표지판 필드 리다이렉트의 형식
 ref net.minecraft.world.level.block.entity.SignText
