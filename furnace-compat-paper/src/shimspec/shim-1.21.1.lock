@@ -871,6 +871,7 @@ C	net/minecraft/world/WorldlyContainer	1537	java/lang/Object	net/minecraft/world
 C	net/minecraft/world/WorldlyContainerHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/AgeableMob	1057	net/minecraft/world/entity/PathfinderMob	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/AgeableMob	age	I	4	-
+F	net/minecraft/world/entity/AgeableMob	ageLocked	Z	1	-
 F	net/minecraft/world/entity/AgeableMob	forcedAge	I	4	-
 F	net/minecraft/world/entity/AgeableMob	forcedAgeTimer	I	4	-
 C	net/minecraft/world/entity/AreaEffectCloud	33	net/minecraft/world/entity/Entity	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.1
@@ -1317,6 +1318,7 @@ M	net/minecraft/world/entity/Marker	<init>	(Lnet/minecraft/world/entity/EntityTy
 C	net/minecraft/world/entity/Mob	1057	net/minecraft/world/entity/LivingEntity	net/minecraft/world/entity/EquipmentUser,net/minecraft/world/entity/Leashable,net/minecraft/world/entity/Targeting	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/Mob	ambientSoundTime	I	1	-
 F	net/minecraft/world/entity/Mob	armorItems	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
+F	net/minecraft/world/entity/Mob	aware	Z	1	-
 F	net/minecraft/world/entity/Mob	bodyArmorItem	Lnet/minecraft/world/item/ItemStack;	2	-
 F	net/minecraft/world/entity/Mob	bodyRotationControl	Lnet/minecraft/world/entity/ai/control/BodyRotationControl;	18	-
 F	net/minecraft/world/entity/Mob	goalSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;	1	-
@@ -2238,6 +2240,8 @@ C	net/minecraft/world/entity/animal/FrogVariant	65585	java/lang/Record	-	-	-	pap
 R	net/minecraft/world/entity/animal/FrogVariant	texture	Lnet/minecraft/resources/ResourceLocation;	-
 C	net/minecraft/world/entity/animal/IronGolem	33	net/minecraft/world/entity/animal/AbstractGolem	net/minecraft/world/entity/NeutralMob	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/IronGolem	DATA_FLAGS_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
+F	net/minecraft/world/entity/animal/IronGolem	attackAnimationTick	I	2	-
+F	net/minecraft/world/entity/animal/IronGolem	offerFlowerTick	I	2	-
 F	net/minecraft/world/entity/animal/IronGolem	persistentAngerTarget	Ljava/util/UUID;	2	-
 F	net/minecraft/world/entity/animal/IronGolem	remainingPersistentAngerTime	I	2	-
 M	net/minecraft/world/entity/animal/IronGolem	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/IronGolem;>;Lnet/minecraft/world/level/Level;)V
@@ -2267,6 +2271,7 @@ F	net/minecraft/world/entity/animal/PolarBear	remainingPersistentAngerTime	I	2	-
 F	net/minecraft/world/entity/animal/PolarBear	warningSoundTicks	I	2	-
 M	net/minecraft/world/entity/animal/PolarBear	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/PolarBear;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/Pufferfish	33	net/minecraft/world/entity/animal/AbstractFish	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/animal/Pufferfish	deflateTimer	I	0	-
 F	net/minecraft/world/entity/animal/Pufferfish	inflateCounter	I	0	-
 M	net/minecraft/world/entity/animal/Pufferfish	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Pufferfish;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/Rabbit	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/VariantHolder	-	-	paper-server-1.21.1
@@ -2339,6 +2344,7 @@ F	net/minecraft/world/entity/animal/frog/ShootTongue	calculatePathCounter	I	2	-
 F	net/minecraft/world/entity/animal/frog/ShootTongue	eatAnimationTimer	I	2	-
 C	net/minecraft/world/entity/animal/frog/Tadpole	33	net/minecraft/world/entity/animal/AbstractFish	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/frog/Tadpole	age	I	1	-
+F	net/minecraft/world/entity/animal/frog/Tadpole	ageLocked	Z	1	-
 M	net/minecraft/world/entity/animal/frog/Tadpole	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/AbstractFish;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/goat/Goat	33	net/minecraft/world/entity/animal/Animal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/goat/Goat	DATA_HAS_LEFT_HORN	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
@@ -2353,6 +2359,7 @@ F	net/minecraft/world/entity/animal/horse/AbstractHorse	canGallop	Z	4	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	eatingCounter	I	2	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	gallopSoundCounter	I	4	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	inventory	Lnet/minecraft/world/SimpleContainer;	1	-
+F	net/minecraft/world/entity/animal/horse/AbstractHorse	maxDomestication	I	1	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	mouthCounter	I	2	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	sprintCounter	I	1	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	standAnim	F	2	-
@@ -2365,6 +2372,7 @@ M	net/minecraft/world/entity/animal/horse/Donkey	<init>	(Lnet/minecraft/world/en
 C	net/minecraft/world/entity/animal/horse/Horse	33	net/minecraft/world/entity/animal/horse/AbstractHorse	net/minecraft/world/entity/VariantHolder	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/animal/horse/Horse	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/horse/Horse;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/horse/Llama	33	net/minecraft/world/entity/animal/horse/AbstractChestedHorse	net/minecraft/world/entity/VariantHolder,net/minecraft/world/entity/monster/RangedAttackMob	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/animal/horse/Llama	didSpit	Z	0	-
 M	net/minecraft/world/entity/animal/horse/Llama	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/horse/Llama;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/horse/Mule	33	net/minecraft/world/entity/animal/horse/AbstractChestedHorse	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/animal/horse/Mule	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/horse/Mule;>;Lnet/minecraft/world/level/Level;)V
@@ -2457,6 +2465,7 @@ M	net/minecraft/world/entity/boss/enderdragon/phases/DragonTakeoffPhase	<init>	(
 C	net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase	33	java/lang/Object	-	<T::Lnet/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhaseManager	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/boss/wither/WitherBoss	33	net/minecraft/world/entity/monster/Monster	net/minecraft/world/entity/PowerableMob,net/minecraft/world/entity/monster/RangedAttackMob	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/boss/wither/WitherBoss	canPortal	Z	2	-
 F	net/minecraft/world/entity/boss/wither/WitherBoss	destroyBlocksTick	I	2	-
 M	net/minecraft/world/entity/boss/wither/WitherBoss	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/boss/wither/WitherBoss;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/decoration/ArmorStand	33	net/minecraft/world/entity/LivingEntity	-	-	-	paper-server-1.21.1
@@ -2517,6 +2526,7 @@ F	net/minecraft/world/entity/item/PrimedTnt	owner	Lnet/minecraft/world/entity/Li
 M	net/minecraft/world/entity/item/PrimedTnt	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/item/PrimedTnt;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/AbstractIllager	1057	net/minecraft/world/entity/raid/Raider	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/monster/AbstractSkeleton	1057	net/minecraft/world/entity/monster/Monster	net/minecraft/world/entity/monster/RangedAttackMob	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/monster/AbstractSkeleton	shouldBurnInDay	Z	2	-
 C	net/minecraft/world/entity/monster/Blaze	33	net/minecraft/world/entity/monster/Monster	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/Blaze	allowedHeightOffset	F	2	-
 F	net/minecraft/world/entity/monster/Blaze	nextHeightOffsetChangeTick	I	2	-
@@ -2566,6 +2576,7 @@ M	net/minecraft/world/entity/monster/MagmaCube	<init>	(Lnet/minecraft/world/enti
 C	net/minecraft/world/entity/monster/Monster	1057	net/minecraft/world/entity/PathfinderMob	net/minecraft/world/entity/monster/Enemy	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/monster/PatrollingMonster	1057	net/minecraft/world/entity/monster/Monster	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/monster/Phantom	33	net/minecraft/world/entity/FlyingMob	net/minecraft/world/entity/monster/Enemy	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/monster/Phantom	shouldBurnInDay	Z	2	-
 M	net/minecraft/world/entity/monster/Phantom	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Phantom;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Pillager	33	net/minecraft/world/entity/monster/AbstractIllager	net/minecraft/world/entity/monster/CrossbowAttackMob,net/minecraft/world/entity/npc/InventoryCarrier	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/monster/Pillager	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Pillager;>;Lnet/minecraft/world/level/Level;)V
@@ -2585,9 +2596,11 @@ C	net/minecraft/world/entity/monster/Silverfish	33	net/minecraft/world/entity/mo
 M	net/minecraft/world/entity/monster/Silverfish	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Silverfish;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Skeleton	33	net/minecraft/world/entity/monster/AbstractSkeleton	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/Skeleton	DATA_STRAY_CONVERSION_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
+F	net/minecraft/world/entity/monster/Skeleton	conversionTime	I	1	-
 F	net/minecraft/world/entity/monster/Skeleton	inPowderSnowTime	I	1	-
 M	net/minecraft/world/entity/monster/Skeleton	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Skeleton;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Slime	33	net/minecraft/world/entity/Mob	net/minecraft/world/entity/monster/Enemy	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/monster/Slime	canWander	Z	2	-
 F	net/minecraft/world/entity/monster/Slime	wasOnGround	Z	2	-
 M	net/minecraft/world/entity/monster/Slime	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Slime;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/monster/Slime	setSize	(IZ)V	1	-
@@ -2820,6 +2833,7 @@ F	net/minecraft/world/entity/projectile/FishingHook	biting	Z	2	-
 F	net/minecraft/world/entity/projectile/FishingHook	currentState	Lnet/minecraft/world/entity/projectile/FishingHook$FishHookState;	1	-
 F	net/minecraft/world/entity/projectile/FishingHook	fishAngle	F	1	-
 F	net/minecraft/world/entity/projectile/FishingHook	life	I	2	-
+F	net/minecraft/world/entity/projectile/FishingHook	luck	I	18	-
 F	net/minecraft/world/entity/projectile/FishingHook	nibble	I	2	-
 F	net/minecraft/world/entity/projectile/FishingHook	openWater	Z	2	-
 F	net/minecraft/world/entity/projectile/FishingHook	outOfWaterTime	I	1	-
@@ -2894,6 +2908,7 @@ M	net/minecraft/world/entity/schedule/ScheduleBuilder	changeActivityAt	(ILnet/mi
 C	net/minecraft/world/entity/vehicle/AbstractMinecart	1057	net/minecraft/world/entity/vehicle/VehicleEntity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/vehicle/AbstractMinecart	flipped	Z	2	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecart	onRails	Z	2	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart	slowWhenEmpty	Z	1	-
 C	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	1057	net/minecraft/world/entity/vehicle/AbstractMinecart	net/minecraft/world/entity/vehicle/ContainerEntity	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	lootTableSeed	J	1	-
 M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	clearContent	()V	1	-
