@@ -187,6 +187,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBlockFade;
     private final EventBusImpl.Flag wBlockDestroy;
     private final EventBusImpl.Flag wBlockDropItem;
+    private final EventBusImpl.Flag wEntitiesUnload;
     private final EventBusImpl.Flag wPrepareItemEnchant;
     private final EventBusImpl.Flag wEnchantItem;
     private final EventBusImpl.Flag wPrepareAnvil;
@@ -327,6 +328,7 @@ public final class PluginGameEvents implements GameEvents {
         wBlockSpread = b.flag(BlockSpreadEvent.class);
         wBlockFade = b.flag(BlockFadeEvent.class);
         wBlockDestroy = b.flag(org.domi.furnace.api.event.block.BlockDestroyEvent.class);
+        wEntitiesUnload = b.flag(org.domi.furnace.api.event.world.EntitiesUnloadEvent.class);
         wBlockDropItem = b.flag(org.domi.furnace.api.event.block.BlockDropItemEvent.class);
         wPrepareItemEnchant = b.flag(PrepareItemEnchantEvent.class);
         wEnchantItem = b.flag(EnchantItemEvent.class);
@@ -844,6 +846,17 @@ public final class PluginGameEvents implements GameEvents {
         var handles = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>(loaded.size());
         for (var e : loaded) handles.add(EntityHandle.of(host, e));
         bus().call(new org.domi.furnace.api.event.world.EntitiesLoadEvent(dimension, cx, cz, handles));
+    }
+
+    @Override
+    public boolean wantsEntitiesUnload() { return wEntitiesUnload.on(); }
+
+    @Override
+    public void entitiesUnload(String dimension, int cx, int cz, java.util.List<org.domi.furnace.server.entity.Entity> unloading) {
+        if (!wEntitiesUnload.on()) return;
+        var handles = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>(unloading.size());
+        for (var e : unloading) handles.add(EntityHandle.of(host, e));
+        bus().call(new org.domi.furnace.api.event.world.EntitiesUnloadEvent(dimension, cx, cz, handles));
     }
 
     @Override

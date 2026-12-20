@@ -141,6 +141,7 @@ class EventBridgeTest {
             fire.put(io.papermc.paper.event.block.BlockPreDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockPreDispenseEvent(w, new BlockPos(1, 64, 2),
                     org.domi.furnace.api.item.ItemStack.of("minecraft:stick"), 3));
             fire.put(io.papermc.paper.event.block.BlockFailedDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockFailedDispenseEvent(w, new BlockPos(1, 64, 2)));
+            fire.put(org.bukkit.event.world.EntitiesUnloadEvent.class, () -> new org.domi.furnace.api.event.world.EntitiesUnloadEvent(w, 3, 4, java.util.List.of()));
             fire.put(org.bukkit.event.world.SpawnChangeEvent.class, () -> new org.domi.furnace.api.event.world.SpawnChangeEvent(w,
                     new org.domi.furnace.api.world.Location(w, 1, 64, 2, 0f, 0f)));
             fire.put(org.bukkit.event.block.BlockDropItemEvent.class, () -> new org.domi.furnace.api.event.block.BlockDropItemEvent(w, new BlockPos(1, 64, 2),

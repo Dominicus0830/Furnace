@@ -78,6 +78,14 @@ final class BlockWorldMappings {
                     return new org.bukkit.event.world.EntitiesLoadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), list);
                 },
                 (f, b) -> {});
+        // EntitiesUnloadEvent: 청크가 내려가기 전(비어 있어도).
+        EventBridge.reg(org.domi.furnace.api.event.world.EntitiesUnloadEvent.class, org.bukkit.event.world.EntitiesUnloadEvent.class,
+                f -> {
+                    var list = new java.util.ArrayList<org.bukkit.entity.Entity>();
+                    for (var e : f.entities()) list.add(Compat.entity(e));
+                    return new org.bukkit.event.world.EntitiesUnloadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), list);
+                },
+                (f, b) -> {});
         // Paper BlockPreDispenseEvent·BlockFailedDispenseEvent(발사기 내보내기 직전·실패 소리 직전)
         EventBridge.reg(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class, io.papermc.paper.event.block.BlockPreDispenseEvent.class,
                 f -> new io.papermc.paper.event.block.BlockPreDispenseEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item()), f.slot()),
