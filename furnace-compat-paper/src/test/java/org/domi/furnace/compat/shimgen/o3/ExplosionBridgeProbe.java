@@ -23,7 +23,6 @@ import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.domi.furnace.compat.CompatTestPlugin;
-import org.domi.furnace.compat.nms.UnsupportedNmsCall;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.test.FurnaceTestServer;
 
@@ -35,7 +34,8 @@ import org.domi.furnace.test.FurnaceTestServer;
  *   <li>블록을 건드리지 않는(NONE) 폭발: ServerLevel 판은 끝난 뒤 목록을 비우고, Level 의 입자 인자판은 목록을 그대로 둔다. 둘 다 블록은 그대로.</li>
  *   <li>가까운 플레이어는 맞은 플레이어 목록(getHitPlayers)에 밀림 벡터와 함께 들어간다.</li>
  *   <li>플러그인 계산기가 shouldBlockExplode 를 덮으면 서버 폭발이 되불러 아무 칸도 터지지 않는다.</li>
- *   <li>폭발 꼴이 아닌 피해 출처는 아무것도 하기 전에 UnsupportedNmsCall.</li>
+ *   <li>폭발 꼴이 아닌 피해 출처는 그 출처 그대로 대상이 맞는다(바닐라 entity.hurt(this.damageSource, …)).</li>
+ *   <li>옵션 있는 입자·직접 정의 소리는 바닐라 코덱대로 폭발 패킷에 실린다.</li>
  * </ul>
  */
 public final class ExplosionBridgeProbe {
@@ -118,20 +118,37 @@ public final class ExplosionBridgeProbe {
             check(out, "calculator toBlow empty", true, e5.getToBlow().isEmpty());
             check(out, "calculator center kept", false, air(c5));
 
-            // 5. 폭발 꼴이 아닌 피해 출처는 아무것도 하기 전에 거절한다
+            // 5. 폭발 꼴이 아닌 피해 출처(magic): 바닐라 entity.hurt(this.damageSource, …) 처럼 그 출처로 맞고, 블록도 부서진다
             BlockPos c6 = new BlockPos(px - 12, py + 5, pz - 12);
             fillDirt(c6);
-            String refused = on(() -> {
-                try {
-                    level.explode(null, level.damageSources().generic(), null, c6.getX() + 0.5, c6.getY() + 0.5, c6.getZ() + 0.5, 2.0F, false,
-                            Level.ExplosionInteraction.TNT, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, ex -> { });
-                    return "no exception";
-                } catch (UnsupportedNmsCall expected) {
-                    return "refused";
-                }
+            var pigAt = new org.domi.furnace.api.world.Location(tp.player().location().world(), c6.getX() + 0.5, c6.getY() + 2, c6.getZ() + 0.5, 0f, 0f);
+            var pig = server.await(server.overworld().spawnEntity("minecraft:pig", pigAt));
+            var bukkitPig = (org.bukkit.entity.LivingEntity) Compat.entity(pig);
+            double before = on(bukkitPig::getHealth);
+            List<String> pigCauses = new java.util.concurrent.CopyOnWriteArrayList<>();
+            var sub = server.api().events().subscribe(server.plugin(CompatTestPlugin.class), org.domi.furnace.api.event.entity.EntityDamageEvent.class, ev -> {
+                if (ev.entity().uniqueId().equals(pig.uniqueId())) pigCauses.add(ev.cause());
             });
-            check(out, "generic damage refused", "refused", refused);
-            check(out, "refused explosion kept blocks", false, air(c6));
+            Explosion e6 = on(() -> level.explode(null, level.damageSources().magic(), null, c6.getX() + 0.5, c6.getY() + 1.5, c6.getZ() + 0.5, 2.0F, false,
+                    Level.ExplosionInteraction.TNT, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, ex -> { }));
+            check(out, "magic damage explosion not canceled", false, e6.wasCanceled);
+            check(out, "magic damage explosion broke blocks", true, air(c6));
+            check(out, "pig hurt by the magic explosion", true, on(bukkitPig::getHealth) < before);
+            sub.unsubscribe();
+            check(out, "pig damage type", List.of("minecraft:magic"), pigCauses);
+
+            // 6. 옵션 있는 입자(먼지)·직접 정의 소리(고정 범위): 바닐라 코덱대로 폭발 패킷에 실린다
+            tp.clearReceived();
+            var dust = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0F, 0.0F, 0.0F), 2.0F);
+            var direct = net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createFixedRangeEvent(
+                    net.minecraft.resources.ResourceLocation.parse("myplugin:boom"), 32.0F));
+            on(() -> level.explode(null, null, null, loc.x() + 3.5, loc.y() + 0.5, loc.z(), 1.0F, false,
+                    Level.ExplosionInteraction.NONE, dust, ParticleTypes.EXPLOSION_EMITTER, direct, ex -> { }));
+            var pkt = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, x -> x.sound().equals("myplugin:boom"));
+            check(out, "packet small particle", new org.domi.furnace.api.particle.Particle.Dust(1.0F, 0.0F, 0.0F, 2.0F), pkt.smallParticles());
+            check(out, "packet large particle", org.domi.furnace.api.particle.Particle.of("minecraft:explosion_emitter"), pkt.largeParticles());
+            check(out, "packet direct sound", true, pkt.directSound());
+            check(out, "packet sound range", 32.0F, pkt.soundRange());
         } catch (Throwable t) {
             out.add("probe failed: " + t);
             var sw = new java.io.StringWriter();

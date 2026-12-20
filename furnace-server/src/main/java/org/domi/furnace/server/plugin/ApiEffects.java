@@ -55,6 +55,29 @@ public final class ApiEffects {
         };
     }
 
+    /** API 입자(엔티티 데이터·폭발 패킷 꼴) → 와이어 옵션. 모르는 종류·블록·아이템이면 IllegalArgumentException. */
+    public static ParticleOptions particleOf(org.domi.furnace.api.particle.Particle p, BlockRegistry blocks, ItemRegistry items) {
+        java.util.Objects.requireNonNull(p, "particle");
+        if (!ParticleOptions.Registry.has(p.type())) throw new IllegalArgumentException("unknown particle type: " + p.type());
+        return switch (p) {
+            case org.domi.furnace.api.particle.Particle.Simple s -> new ParticleOptions.Simple(s.type());
+            case org.domi.furnace.api.particle.Particle.Block bl -> new ParticleOptions.Block(bl.type(), ApiConvert.stateId(bl.block(), blocks));
+            case org.domi.furnace.api.particle.Particle.Dust d -> new ParticleOptions.Dust(d.red(), d.green(), d.blue(), d.scale());
+            case org.domi.furnace.api.particle.Particle.DustTransition d ->
+                    new ParticleOptions.DustTransition(d.fromRed(), d.fromGreen(), d.fromBlue(), d.toRed(), d.toGreen(), d.toBlue(), d.scale());
+            case org.domi.furnace.api.particle.Particle.Color c -> new ParticleOptions.Color(c.argb());
+            case org.domi.furnace.api.particle.Particle.Item i -> new ParticleOptions.Item(ApiConvert.item(i.item(), items));
+            case org.domi.furnace.api.particle.Particle.SculkCharge s -> new ParticleOptions.SculkCharge(s.roll());
+            case org.domi.furnace.api.particle.Particle.Shriek s -> new ParticleOptions.Shriek(s.delay());
+            case org.domi.furnace.api.particle.Particle.Vibration v -> switch (v.destination()) {
+                case org.domi.furnace.api.particle.Particle.Vibration.BlockDestination bd ->
+                        ParticleOptions.Vibration.toBlock(bd.pos().x(), bd.pos().y(), bd.pos().z(), v.arrivalTicks());
+                case org.domi.furnace.api.particle.Particle.Vibration.EntityDestination ed ->
+                        ParticleOptions.Vibration.toEntity(ed.entityId(), ed.yOffset(), v.arrivalTicks());
+            };
+        };
+    }
+
     // Vector3f.fromRGB24 과 같은 나눗셈(0~255 → 0~1)
     private static float r(int rgb) { return ((rgb >> 16) & 0xFF) / 255.0F; }
 

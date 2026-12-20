@@ -7,7 +7,6 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -28,8 +27,9 @@ import org.domi.furnace.compat.paper.Compat;
  * 폭발 계산·블록 부수기·이벤트·패킷은 서버 폭발({@link ChunkInternals#explodeNow})이 하고 그 결과(터진 칸 목록·맞은 플레이어와 밀림·취소)를 폭발 객체에 채운다.
  * <p>플러그인이 넘긴 계산기는 덮어쓴 메서드만 서버가 되부르고(폭발이 도는 그 스레드), 나머지는 서버가 바닐라 기본 계산기대로 한다 —
  * 계산기를 넘기지 않으면 바닐라처럼 원인 엔티티 기준 계산기(EntityBasedExplosionDamageCalculator)를 서버가 쓴다.
- * <p>피해 출처는 바닐라가 폭발에 만드는 꼴(explosion·player_explosion: 직접 원인 = 폭발 엔티티, bad_respawn_point: 원인 없음)만 받는다 — 다른 꼴은 서버 폭발이
- * 그대로 낼 수 없어 {@link UnsupportedNmsCall}(아무것도 하기 전에).
+ * <p>피해 출처: 바닐라가 폭발에 만드는 꼴(explosion·player_explosion·bad_respawn_point)은 서버 폭발이 스스로 만들고, 다른 꼴(다른 종류·직접 엔티티·명시 위치·
+ * Paper 직접 블록·블록 상태·이벤트용 때린 엔티티·표시)은 그대로 넘겨 모든 대상이 그것으로 맞는다(바닐라 entity.hurt(this.damageSource, …)).
+ * 폭발 패킷의 입자는 옵션까지, 소리는 레지스트리 참조·직접 정의(고정 범위) 모두 바닐라 코덱대로 싣는다.
  */
 public final class NmsExplosions {
 
@@ -46,22 +46,23 @@ public final class NmsExplosions {
         var bridge = NmsChunks.bridge();
         var world = level.getWorld().furnaceHandle();
         Explosion.BlockInteraction blockInteraction = Explosion.BlockInteraction.valueOf(bridge.explosionBlockInteraction(world, interaction.name()));
-        // 패킷에 실리는 입자·소리는 폭발 전에 확인한다(서버 폭발 패킷은 옵션 없는 입자와 레지스트리 소리만 싣는다)
-        String smallName = null, largeName = null, soundName = null;
+        // 패킷에 실리는 입자·소리는 폭발 전에 바꾼다(못 바꾸는 입자면 아무것도 하기 전에 실패)
+        org.domi.furnace.api.particle.Particle smallApi = null, largeApi = null;
+        ChunkInternals.ExplosionSound soundApi = null;
         if (serverLevel) {
-            smallName = particle(small, at);
-            largeName = particle(large, at);
-            soundName = sound.unwrapKey().map(k -> k.location().toString())
-                    .orElseThrow(() -> new UnsupportedNmsCall(at, "a direct (unregistered) explosion sound is not sent by the server explosion packet"));
+            smallApi = NmsParticles.toApi(small, at);
+            largeApi = NmsParticles.toApi(large, at);
+            soundApi = sound(sound, at);
         }
         Explosion explosion = new Explosion(level, source, damageSource, calculator, x, y, z, power, fire, blockInteraction, small, large, sound);
         if (configurator != null) configurator.accept(explosion);
         // 바닐라 생성자와 같은 피해 출처(null 이면 그 폭발의 직접·간접 원인)
         DamageSource ds = damageSource != null ? damageSource : level.damageSources().explosion(explosion);
-        String damageType = damageType(ds, source, at);
-        Entity causing = damageType.equals("minecraft:bad_respawn_point") ? null : ds.getEntity();
-        var request = new ChunkInternals.ExplosionRequest(api(source), true, api(causing), x, y, z, power, fire, blockInteraction.name(), damageType,
-                explosion.excludeSourceFromDamage, smallName, largeName, soundName, serverLevel,
+        String damageType = vanillaDamageType(ds, source);
+        ChunkInternals.ExplosionDamage damage = damageType == null ? damage(ds) : null;
+        Entity causing = damageType == null || damageType.equals("minecraft:bad_respawn_point") ? null : ds.getEntity();
+        var request = new ChunkInternals.ExplosionRequest(api(source), damageType != null, api(causing), x, y, z, power, fire, blockInteraction.name(),
+                damageType, damage, explosion.excludeSourceFromDamage, smallApi, largeApi, soundApi, serverLevel,
                 calculator == null ? null : Calculator.of(calculator, explosion, level));
         ChunkInternals.ExplosionResult result = bridge.explodeNow(world, request);
         explosion.wasCanceled = result.canceled();
@@ -74,33 +75,53 @@ public final class NmsExplosions {
         return explosion;
     }
 
-    /** 옵션 없는 입자 종류 이름(서버 폭발 패킷이 싣는 꼴). */
-    private static String particle(ParticleOptions p, String at) {
-        if (!(p instanceof SimpleParticleType s)) {
-            throw new UnsupportedNmsCall(at, "explosion particles with options are not sent by the server explosion packet: " + p);
+    /** 바닐라 Holder<SoundEvent> 코덱 꼴: 레지스트리 참조면 이름(번호로 실림), 직접 정의면 이름 + 고정 범위. */
+    private static ChunkInternals.ExplosionSound sound(Holder<SoundEvent> sound, String at) {
+        if (sound == null) throw new NullPointerException(at + ": null explosion sound");
+        var key = sound.unwrapKey();
+        if (key.isPresent()) {
+            var loc = key.get().location();
+            if (!net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.containsKey(loc)) {
+                throw new IllegalArgumentException(at + ": can't find id for '" + loc + "' in registry minecraft:sound_event");
+            }
+            return new ChunkInternals.ExplosionSound(loc.toString(), false, null);
         }
-        return NmsParticles.name(s, at);
+        SoundEvent e = sound.value();
+        return new ChunkInternals.ExplosionSound(e.getLocation().toString(), true, SchemaPacketBridge.fixedRange(e).orElse(null));
     }
 
-    /** 바닐라가 폭발에 만드는 피해 출처 꼴인지 보고 그 종류 이름을 돌려준다. */
-    private static String damageType(DamageSource ds, Entity source, String at) {
-        if (ds.getDirectBlock() != null || ds.getDirectBlockState() != null || ds.getCustomEventDamager() != ds.getDirectEntity()) {
-            throw new UnsupportedNmsCall(at, "explosion damage sources with Paper block or custom damager data are not carried to the server explosion");
+    /**
+     * 바닐라가 폭발에 만드는 꼴(서버 폭발이 스스로 만드는 출처와 같다)이면 그 종류 이름, 아니면 null(플러그인 출처를 그대로 넘긴다):
+     * explosion·player_explosion 은 직접 원인 = 폭발 엔티티이고 원인 엔티티가 있을 때만 player_explosion, bad_respawn_point 는 원인 없음 — 셋 다 Paper 덧붙임 없음.
+     */
+    private static String vanillaDamageType(DamageSource ds, Entity source) {
+        if (ds.getDirectBlock() != null || ds.getDirectBlockState() != null || ds.getCustomEventDamager() != ds.getDirectEntity()
+                || ds.isSweep() || ds.isCritical() || ds.isPoison() || ds.isMelting() || ds.sourcePositionRaw() != null) {
+            return null;
         }
         if (ds.is(DamageTypes.BAD_RESPAWN_POINT)) {
-            if (ds.getDirectEntity() != null || ds.getEntity() != null) throw new UnsupportedNmsCall(at, "bad_respawn_point explosion damage with an entity");
-            return "minecraft:bad_respawn_point";
+            return ds.getDirectEntity() == null && ds.getEntity() == null ? "minecraft:bad_respawn_point" : null;
         }
         boolean player = ds.is(DamageTypes.PLAYER_EXPLOSION);
-        if (!player && !ds.is(DamageTypes.EXPLOSION)) {
-            throw new UnsupportedNmsCall(at, "explosion damage of type " + ds.typeHolder().unwrapKey().map(k -> k.location().toString()).orElse("<direct>")
-                    + " is not carried to the server explosion");
-        }
-        // 서버 폭발의 직접 원인은 늘 폭발 엔티티다(바닐라 explosion(source, causing) 꼴)
-        if (ds.getDirectEntity() != source || player != (source != null && ds.getEntity() != null)) {
-            throw new UnsupportedNmsCall(at, "explosion damage whose direct entity is not the exploding entity is not carried to the server explosion");
-        }
+        if (!player && !ds.is(DamageTypes.EXPLOSION)) return null;
+        if (ds.getDirectEntity() != source || player != (source != null && ds.getEntity() != null)) return null;
         return player ? "minecraft:player_explosion" : "minecraft:explosion";
+    }
+
+    /** 플러그인 피해 출처 그대로(종류·원인·직접·명시 위치 + Paper 직접 블록·블록 상태·이벤트용 때린 엔티티·표시). */
+    private static ChunkInternals.ExplosionDamage damage(DamageSource ds) {
+        String type = ds.typeHolder().unwrapKey().map(k -> k.location().toString())
+                .orElseThrow(() -> new IllegalArgumentException("Level#explode: damage type " + ds.type().msgId() + " is not registered"));
+        Vec3 pos = ds.sourcePositionRaw();
+        var block = ds.getDirectBlock();
+        var state = ds.getDirectBlockState();
+        Entity damager = ds.getCustomEventDamager() != ds.getDirectEntity() ? ds.getCustomEventDamager() : null;
+        int flags = (ds.isSweep() ? 1 : 0) | (ds.isCritical() ? 2 : 0) | (ds.isPoison() ? 4 : 0) | (ds.isMelting() ? 8 : 0);
+        return new ChunkInternals.ExplosionDamage(type, api(ds.getEntity()), api(ds.getDirectEntity()), pos == null ? null : new double[] {pos.x, pos.y, pos.z},
+                block == null ? null : new org.domi.furnace.api.world.BlockPos(block.getX(), block.getY(), block.getZ()),
+                state == null ? null : new org.domi.furnace.api.world.BlockPos(state.getX(), state.getY(), state.getZ()),
+                state == null ? null : org.domi.furnace.api.world.BlockData.parse(state.getBlockData().getAsString()),
+                api(damager), flags);
     }
 
     private static org.domi.furnace.api.entity.Entity api(Entity e) {

@@ -20,6 +20,7 @@ import org.domi.furnace.server.entity.Mob;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.damage.DamageType;
 import org.domi.furnace.server.net.protocol.play.ExplodePacket;
+import org.domi.furnace.server.net.protocol.play.ParticleOptions;
 
 @VanillaPort("net.minecraft.world.level.Explosion")
 public final class Explosion {
@@ -77,14 +78,36 @@ public final class Explosion {
         resistanceOverride = resistance;
         return this;
     }
-    private int smallParticle = 22, largeParticle = 21;
+    private ParticleOptions smallParticle = new ParticleOptions.Simple("minecraft:explosion"), largeParticle = new ParticleOptions.Simple("minecraft:explosion_emitter");
     private String soundName = "minecraft:entity.generic.explode";
+    /** 소리가 직접 정의 홀더(Holder.direct)면 참 — 레지스트리 번호 대신 이름(과 고정 범위)을 싣는다. */
+    private boolean soundDirect;
+    private Float soundFixedRange;
 
+    /** 입자는 옵션 없는 종류 번호(particle_types 순서). */
     public Explosion withCalculator(Calculator c, int small, int large, String sound) {
+        List<String> names = ParticleOptions.Registry.names();
+        return withCalculator(c, new ParticleOptions.Simple(names.get(small)), new ParticleOptions.Simple(names.get(large)), sound, false, null);
+    }
+
+    /** 입자(옵션 포함)와 소리 홀더(direct 면 직접 정의: 이름 + 고정 범위, null 이면 가변 범위). */
+    public Explosion withCalculator(Calculator c, ParticleOptions small, ParticleOptions large, String sound, boolean direct, Float fixedRange) {
         calculator = c;
         smallParticle = small;
         largeParticle = large;
         soundName = sound;
+        soundDirect = direct;
+        soundFixedRange = fixedRange;
+        return this;
+    }
+
+    /** 바닐라 폭발 꼴이 아닌 피해 출처(플러그인 DamageSource 그대로) — 모든 대상이 이것으로 맞는다. extras 는 Paper 덧붙임(피해 이벤트용). */
+    private org.domi.furnace.server.entity.damage.DamageSource customDamage;
+    private org.domi.furnace.server.entity.damage.DamageContext.Extras customExtras;
+
+    public Explosion withDamageSource(org.domi.furnace.server.entity.damage.DamageSource src, org.domi.furnace.server.entity.damage.DamageContext.Extras extras) {
+        customDamage = src;
+        customExtras = extras;
         return this;
     }
 
@@ -319,7 +342,9 @@ public final class Explosion {
             if (excludeSourceFromDamage && p == sourcePlayer) continue;
             double[] kb = affect(p.x(), p.y(), p.eyeY(), p.z(), p.boundingBox(), f2, p);
             if (kb == null) continue;
+            // Paper: (세기 × 계산기 배수) × (1 − 폭발 밀림 저항) — 플레이어도 LivingEntity 라 저항이 곱해진다(마법 부여 폭발 보호 등)
             double pm = kb[3] * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
+            pm *= 1.0 - org.domi.furnace.server.entity.PlayerAttributes.value(p, Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);
             double[] vec = {kb[0] * pm, kb[1] * pm, kb[2] * pm};
             if (!p.vitals().isSpectator()) p.addVelocityNoImpulse(vec[0], vec[1], vec[2]);   // 바닐라: 대상(관전자 제외)의 deltaMovement 에 더한다(패킷과 같은 벡터)
             if (!p.vitals().isSpectator() && (!p.vitals().isCreative() || !p.vitals().isFlying())) hitPlayers.put(p, vec);
@@ -331,9 +356,10 @@ public final class Explosion {
         if (e.ignoreExplosion()) return;
         double[] kb = affect(e.x(), e.y(), e.eyeYForExplosion(), e.z(), e.boundingBox(), f2, e);
         if (kb == null) return;
+        // Paper 곱하는 순서: 세기 × 계산기 배수, 그다음 생물이면 × (1 − 폭발 밀림 저항)
         double m = kb[3];
-        if (e instanceof LivingEntity le) m *= 1.0 - le.attributeValue(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);
         if (calculator != null) m *= calculator.knockbackMultiplier(e);
+        if (e instanceof LivingEntity le) m *= 1.0 - le.attributeValue(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);
         e.setDeltaMovement(e.vx() + kb[0] * m, e.vy() + kb[1] * m, e.vz() + kb[2] * m);
     }
 
@@ -384,6 +410,10 @@ public final class Explosion {
     }
 
     private void hurtTargetNow(Object t, float damage) {
+        if (customDamage != null) {
+            hurtCustom(t, damage);
+            return;
+        }
         // 바닐라 DamageSources.explosion(this) = explosion(직접 원인, getIndirectSourceEntity): 원인을 따로 주지 않았으면 간접 원인(TNT 주인·생물·투사체의 생물 주인)
         org.domi.furnace.server.entity.Targetable attacker = causingExact || causingOverride != null ? causingOverride : indirectSourceEntity();
         // explosion(direct, causing): 둘 다 있으면 player_explosion(죽음 문구 death.attack.explosion.player)
@@ -398,6 +428,17 @@ public final class Explosion {
         } else if (t instanceof Entity e) {
             e.hurt(dmg, damage);
         }
+    }
+
+    /** 바닐라 entity.hurt(this.damageSource, …) 그대로: 대상 종류마다 서버 피해 입구(DamageCommand.hurt 와 같은 꼴), Paper 덧붙임은 피해 이벤트에만. */
+    private void hurtCustom(Object t, float damage) {
+        var src = customDamage;
+        org.domi.furnace.server.entity.damage.DamageContext.run(customExtras, () -> {
+            if (t instanceof org.domi.furnace.server.entity.EnderDragonPart part) return part.hurtVia(Entity.Damage.of(src.type()), damage, src.attacker(), src.directEntity());
+            if (t instanceof Player p) return p.vitals().hurt(src, damage);
+            if (t instanceof LivingEntity le) return le.hurtBySource(src, damage);
+            return t instanceof Entity e && e.hurtBy(Entity.Damage.of(src.type()), damage, src.attacker());
+        });
     }
 
     private static final Entity.Damage BAD_RESPAWN_POINT_DAMAGE = new Entity.Damage("bad_respawn_point", false, true, false);
@@ -432,14 +473,14 @@ public final class Explosion {
             return;
         }
         // 패킷: 4096(64칸) 안 플레이어들
-        int sound = org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", soundName);
+        int sound = soundDirect ? -1 : org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", soundName);
         if (serverLevelExplode) level.forEachPlayer(p -> {
             double dx = p.x() - x, dy = p.y() - y, dz = p.z() - z;
             if (dx * dx + dy * dy + dz * dz < 4096.0) {
                 double[] kb = hitPlayers.get(p);
                 // 바닐라 ServerLevel.explode: KEEP 이면 clearToBlow() 뒤에 보내 빈 목록. 입자는 small·large 를 그대로 보내고 클라이언트가 고른다
                 p.send(new ExplodePacket(x, y, z, radius, destroy ? new ArrayList<>(toBlow) : new ArrayList<>(), kb == null ? 0 : (float) kb[0], kb == null ? 0 : (float) kb[1],
-                        kb == null ? 0 : (float) kb[2], interaction.ordinal(), smallParticle, largeParticle, sound));
+                        kb == null ? 0 : (float) kb[2], interaction.ordinal(), smallParticle, largeParticle, sound, soundName, soundFixedRange));
             }
         });
         if (interaction == BlockInteraction.TRIGGER_BLOCK) {

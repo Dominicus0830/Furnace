@@ -30,19 +30,28 @@
 - 플러그인 계산기: `ExplosionDamageCalculator` 하위 클래스가 덮은 메서드만(반사로 선언 클래스 확인, 클래스마다 한 번) 서버가 그 스레드에서 되부른다.
   계산기를 넘기면 바닐라처럼 원인 엔티티 기준 저항을 쓰지 않고 플레이어도 shouldDamageEntity 로 판정한다(서버 `Calculator.full()` 길).
   드래곤 부위가 맞았는데 getEntityDamageAmount 를 덮었으면 부위 NMS 객체가 아직 없어 UnsupportedNmsCall.
-- 피해 출처: 바닐라가 폭발에 만드는 꼴만 받는다 — explosion·player_explosion(직접 원인 = 폭발 엔티티, 종류는 바닐라 규칙과 맞아야 함), bad_respawn_point(엔티티 없음).
-  Paper 블록·이벤트 가해자 표시가 있거나 다른 종류면 아무것도 하기 전에 UnsupportedNmsCall. null 이면 바닐라처럼 `explosion(폭발)`(이번에 손으로 채움 — 원래 던졌다).
-- 패킷 판에서 옵션 있는 입자·레지스트리에 없는 소리는 서버 폭발 패킷이 못 실어 UnsupportedNmsCall(폭발 전에).
+- 피해 출처: 바닐라가 폭발에 만드는 꼴(explosion·player_explosion·bad_respawn_point)은 서버 폭발이 스스로 만든다. 다른 꼴(다른 종류·다른 직접 엔티티·명시 위치·
+  Paper 직접 블록·블록 상태·이벤트용 때린 엔티티·휩쓸기·치명타·독·녹음 표시)은 `ExplosionDamage` 로 그대로 넘기고 서버 `Explosion.withDamageSource` 가
+  모든 대상을 그 출처로 때린다(바닐라 `entity.hurt(this.damageSource, …)`, 대상 종류별 입구는 DamageCommand.hurt 와 같은 꼴, Paper 덧붙임은 DamageContext.Extras 로 피해 이벤트에).
+  null 이면 바닐라처럼 `explosion(폭발)`.
+- 패킷 판: 입자는 옵션까지(`ApiEffects.particleOf` — 엔티티 데이터와 같은 변환), 소리는 바닐라 Holder 코덱대로 레지스트리 참조(번호+1)·직접 정의(0 + 이름 + 고정 범위)를 싣는다.
+  레지스트리에 없는 참조 소리는 바닐라처럼 실패(번호 없음).
 - 취소: Paper 는 취소돼도 목록을 이벤트 블록 목록으로 바꾼 뒤 멈춘다 → 서버 `PluginGameEvents.explode` 가 취소 때도 목록을 바꾸고 Explosion 은 비우지 않게 고쳤다
   (서버 안에서 취소 뒤 목록을 읽는 곳은 없어 다른 동작은 같다).
 - 시험 `ExplosionBridgeShimTest`(fullShellsTest — Explosion 은 ref 클래스라 일반 test 에서 못 만든다).
 
-### 찾은 기존 차이(이 다리 밖, 기록만)
+### Paper 와 다르던 것 — 고침(2026-12-20, 코디네이터 확정·도미니코 위임: Paper≠바닐라면 Paper)
 
-- Paper 는 폭발 이벤트에 넘기는 블록 목록을 **공기 아닌 칸만, 뒤에서부터** 만들고 구독자가 없어도 그 목록으로 toBlow 를 바꾼다(`finalizeExplosion` 바이트코드).
-  그래서 Paper 에서는 부수기·드롭 순서가 거꾸로이고, 불은 원래 블록이 있던 칸에만 붙는다. 서버는 바닐라처럼 섞은 목록 그대로다(공기 칸 포함).
-- 서버 폭발 피해 종류는 늘 explosion 이다(바닐라·Paper 는 직접·간접 원인이 다 있으면 player_explosion — 죽음 문구가 다르다).
-- Paper 이벤트가 고친 yield(드롭 확률)는 서버 폭발에 전해지지 않는다(DESTROY_WITH_DECAY 만 1/반지름).
-- 서버 Explosion 의 플레이어 밀림에 explosion_knockback_resistance 속성이 곱해지지 않는다(바닐라는 플레이어도 LivingEntity 라 곱한다).
+- 블록 목록: Paper `finalizeExplosion` 처럼 섞은 뒤 **뒤에서부터 공기 아닌 칸만** 남긴 목록으로 toBlow 를 바꾼다(구독자 유무와 무관). 부수기·드롭 순서가 거꾸로가 되고
+  불은 원래 블록이 있던 칸에만 붙는다. 이벤트 목록 되채우기는 Paper 처럼 중복을 빼지 않는다. 호환 Bukkit 목록은 서버 목록 그대로(뒤집기·거르기 없앰).
+  11-13 노트(t040a)의 "바닐라 순서 유지"를 뒤집는다.
+- 피해 종류: 직접 원인(폭발 엔티티 또는 원인 플레이어)과 간접 원인이 다 있으면 player_explosion(DamageSources.explosion(direct, causing)). 플레이어가 붙인 TNT 죽음 문구가 바뀐다.
+- yield: Paper 생성자처럼 DESTROY_WITH_DECAY 면 1/반경, 아니면 1. 이벤트가 바꾼 yield 를 받아 드롭의 EXPLOSION_RADIUS 를 1/yield(yield < 1 일 때만)로 쓴다.
+- 플레이어 밀림에도 (1 − explosion_knockback_resistance) 를 곱한다. 곱하는 순서도 Paper(세기 × 계산기 배수 × (1 − 저항)).
+
+### 아직 남은 차이(기록만)
+
+- Paper 는 생물 폭발 밀림마다 EntityKnockbackEvent(EXPLOSION) 를 부르고, 플레이어는 월드 설정 disableExplosionKnockback 을 본다 — 서버 폭발은 아직 이 이벤트를 부르지 않는다.
+- 드래곤 부위가 맞았는데 플러그인 계산기가 getEntityDamageAmount 를 덮었으면 부위 NMS 객체가 아직 없어 UnsupportedNmsCall(엔티티 갈래 몫).
 - 남은 폭발 던짐(엔티티·블록 갈래 뿌리): PrimedTnt#explode(usedPortal 필드), Creeper#explodeCreeper(spawnLingeringCloud), TntBlock#explode(PrimedTnt 생성자),
   Explosion#explode·finalizeExplosion 을 따로 부르는 길(moonrise ExplosionBlockCache — 서버 폭발은 늘 둘을 한 번에 하고 패킷을 보낸다), 블록 onExplosionHit 들.
