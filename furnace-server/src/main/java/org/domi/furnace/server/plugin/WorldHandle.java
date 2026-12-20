@@ -1774,6 +1774,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         var old = world.defaultSpawn();
         if (old.x() == x && old.y() == y && old.z() == z && old.yaw() == angle) return true;
         world.defaultSpawn(new org.domi.furnace.server.world.SpawnPoint(x, y, z, angle));   // level.dat 에는 WorldManager 가 저장 때 옮긴다
+        core().fireSpawnChange(world.dimension(), old);
         var pkt = new org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition(x, y, z, angle);
         for (var p : core().players()) p.send(pkt);   // 바닐라 setDefaultSpawnPos: broadcastAll
         return true;

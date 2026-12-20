@@ -62,6 +62,10 @@ final class BlockWorldMappings {
         // WorldSaveEvent: 월드 저장 시작.
         EventBridge.reg(org.domi.furnace.api.event.world.WorldSaveEvent.class, org.bukkit.event.world.WorldSaveEvent.class,
                 f -> Compat.world(f.world()) == null ? null : new org.bukkit.event.world.WorldSaveEvent(Compat.world(f.world())), (f, b) -> {});
+        // SpawnChangeEvent: 월드 스폰이 바뀐 직후(이전 위치가 따라온다).
+        EventBridge.reg(org.domi.furnace.api.event.world.SpawnChangeEvent.class, org.bukkit.event.world.SpawnChangeEvent.class,
+                f -> Compat.world(f.world()) == null ? null : new org.bukkit.event.world.SpawnChangeEvent(Compat.world(f.world()), Compat.location(f.previousLocation())),
+                (f, b) -> {});
         // ChunkPopulateEvent: 새 청크의 엔티티까지 불러온 직후.
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkPopulateEvent.class, org.bukkit.event.world.ChunkPopulateEvent.class,
                 f -> new org.bukkit.event.world.ChunkPopulateEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ())),

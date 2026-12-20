@@ -1631,6 +1631,15 @@ public final class ServerCore {
         return !isUnderSpawnProtection(x, z, p) && (own != null ? own : border).isWithinBounds(x, z);
     }
 
+    /** Paper SpawnChangeEvent: 스폰을 바꾼 직후(접속자에게 알리기 앞). previous 는 바뀌기 전 스폰. */
+    public void fireSpawnChange(String dimension, org.domi.furnace.server.world.SpawnPoint previous) {
+        if (pluginHost == null) return;
+        var bus = events();
+        if (!bus.hasSubscribers(org.domi.furnace.api.event.world.SpawnChangeEvent.class)) return;
+        bus.call(new org.domi.furnace.api.event.world.SpawnChangeEvent(dimension,
+                new org.domi.furnace.api.world.Location(dimension, previous.x(), previous.y(), previous.z(), previous.yaw(), 0f)));
+    }
+
     /** 바닐라 ServerLevel.setDefaultSpawnPos: 바뀌었으면 level.dat 에 남기고 모두에게 알린다. */
     public void setWorldSpawn(int x, int y, int z, float angle) {
         var old = world.defaultSpawn();
@@ -1645,6 +1654,7 @@ public final class ServerCore {
         world.defaultSpawn(spawn);
         // 네더·엔드는 공유 스폰(DerivedLevelData — 오버월드 것)이라 따라간다. 따로 level.dat 을 가진 추가 월드는 자기 스폰을 유지한다.
         for (World w : worlds()) if (w != world && !w.isExtraWorld()) w.defaultSpawn(spawn);
+        fireSpawnChange(world.dimension(), old);
         var pkt = new org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition(x, y, z, angle);
         for (Player p : players()) p.send(pkt);
     }
