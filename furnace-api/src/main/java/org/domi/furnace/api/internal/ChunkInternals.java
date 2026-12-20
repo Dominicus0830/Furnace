@@ -1339,7 +1339,7 @@ public interface ChunkInternals {
          * {@code setInt}(key 칸에 value, 검사 없이 필드 대입 — 바닐라와 같다, null), {@code near}(x,y,z 칸 가운데 {@code isNearPlayer}, Boolean),
          * {@code setEntityId}(text 엔티티 종류 이름을 다음 스폰 데이터에, null), {@code delay}(바닐라 {@code delay}: 다음 지연 뽑기·후보 고르기·이벤트 1, null),
          * {@code tick}(x,y,z 칸에서 {@code serverTick}, null), {@code broadcast}(value 번 엔티티 이벤트, null), {@code save}(스포너 태그를 만들어 돌려줌, NbtCompound),
-         * {@code load}(tag 를 읽음, null). 스포너 수레가 아니면 IllegalArgumentException, 모르는 op·key 도 같다.
+         * {@code load}(tag 를 읽음, null), {@code setNext}(tag 는 코덱 꼴 스폰 데이터 — 다음 스폰 데이터를 바꾼다, 틀린 꼴이면 false·성공이면 true), {@code setPotentials}(tag 의 SpawnPotentials 목록으로 후보를 바꾼다, 같은 돌려줌). 스포너 수레가 아니면 IllegalArgumentException, 모르는 op·key 도 같다.
          */
         record OnSpawner(String op, String key, int value, int x, int y, int z, String text, org.domi.furnace.api.nbt.NbtCompound tag) implements EntityEdit, EntityOp {
             public OnSpawner { java.util.Objects.requireNonNull(op, "op"); }

@@ -857,6 +857,24 @@ public final class ShimControlProbe {
                     spwn.delay(level, nmsAt);
                     int d = sc.spawner().intValue("Delay");
                     check(out, "spawner delay in range", true, d >= 50 && d < 800);
+                    // 객체 칸: nextSpawnData·spawnPotentials 읽기·쓰기(Paper 코덱으로 서버 스포너와 오간다)
+                    var nextData = FieldRedirects.get$BaseSpawner$nextSpawnData(spwn);
+                    check(out, "spawner nextSpawnData id", "minecraft:zombie", nextData.entityToSpawn().getString("id"));
+                    var skeleton = new net.minecraft.nbt.CompoundTag();
+                    skeleton.putString("id", "minecraft:skeleton");
+                    FieldRedirects.set$BaseSpawner$nextSpawnData(spwn, new net.minecraft.world.level.SpawnData(skeleton, java.util.Optional.empty(), java.util.Optional.empty()));
+                    check(out, "spawner nextSpawnData write", "minecraft:skeleton", FieldRedirects.get$BaseSpawner$nextSpawnData(spwn).entityToSpawn().getString("id"));
+                    check(out, "spawner nextSpawnData write reached server", "minecraft:skeleton",
+                            spwn.save(new net.minecraft.nbt.CompoundTag()).getCompound("SpawnData").getCompound("entity").getString("id"));
+                    var husk = new net.minecraft.nbt.CompoundTag();
+                    husk.putString("id", "minecraft:husk");
+                    FieldRedirects.set$BaseSpawner$spawnPotentials(spwn, net.minecraft.util.random.SimpleWeightedRandomList.single(
+                            new net.minecraft.world.level.SpawnData(husk, java.util.Optional.empty(), java.util.Optional.empty())));
+                    var pots = FieldRedirects.get$BaseSpawner$spawnPotentials(spwn).unwrap();
+                    check(out, "spawner potentials size", 1, pots.size());
+                    check(out, "spawner potentials id", "minecraft:husk", ((net.minecraft.world.level.SpawnData) ((net.minecraft.util.random.WeightedEntry.Wrapper<?>) pots.get(0)).data()).entityToSpawn().getString("id"));
+                    spwn.setNextSpawnData(level, nmsAt, new net.minecraft.world.level.SpawnData(husk, java.util.Optional.empty(), java.util.Optional.empty()));
+                    check(out, "spawner setNextSpawnData", "minecraft:husk", FieldRedirects.get$BaseSpawner$nextSpawnData(spwn).entityToSpawn().getString("id"));
                     var load = new net.minecraft.nbt.CompoundTag();
                     load.putShort("Delay", (short) 77);
                     spwn.load(level, nmsAt, load);

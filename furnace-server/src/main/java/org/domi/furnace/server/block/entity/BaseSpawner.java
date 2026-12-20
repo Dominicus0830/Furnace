@@ -299,6 +299,28 @@ public abstract class BaseSpawner {
     /** onEventTriggered: 1 이면 참(서버에서는 아무것도 바꾸지 않는다). */
     public boolean onEventTriggered(int type) { return type == 1; }
 
+    /** Paper {@code setNextSpawnData(level, pos, data)}: 코덱 꼴(entity·custom_spawn_rules·equipment)의 태그로 다음 스폰 데이터를 바꾼다. 틀린 꼴이면 false(바꾸지 않는다). */
+    public boolean setNextSpawnDataTag(BlockLevel level, Pos pos, NbtCompound tag) {
+        SpawnData d = SpawnData.parse(tag);
+        if (d == null) return false;
+        setNextSpawnData(level, pos, d);
+        return true;
+    }
+
+    /** Paper {@code spawnPotentials = list}: {@code [{data, weight}]} 꼴의 목록으로 후보를 바꾼다. 틀린 꼴이면 false(바꾸지 않는다). */
+    public boolean setSpawnPotentialsTag(NbtList l) {
+        List<Weighted> list = new ArrayList<>();
+        if (l.size() > 0 && l.elementType() != NbtIo.TAG_COMPOUND) return false;
+        for (Object o : l.items()) {
+            if (!(o instanceof NbtCompound c) || !(c.tags().get("weight") instanceof Number w) || w.intValue() < 0) return false;
+            SpawnData d = SpawnData.parse(c.tags().get("data"));
+            if (d == null) return false;
+            list.add(new Weighted(d, w.intValue()));
+        }
+        spawnPotentials = list;
+        return true;
+    }
+
     public void load(NbtCompound tag) {
         // Paper(Mob-Spawner-API-Enhancements): short 를 넘는 지연은 Paper.* int 키에 — 바닐라 저장물에는 없는 키라 바닐라 동작은 그대로
         spawnDelay = tag.contains("Paper.Delay") ? tag.getInt("Paper.Delay") : tag.getShort("Delay");

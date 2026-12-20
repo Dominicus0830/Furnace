@@ -28,12 +28,12 @@ class MinecartSpawner {
 
     /**
      * 호환 모듈 전용: 수레 스포너의 조작 하나(op 는 EntityEdit.OnSpawner). 월드에 있으면 서버가 하고, 월드 밖이면 값을 바꾸는 조작({@code setInt}·{@code setEntityId}·
-     * {@code delay}·{@code load})은 기록해 넣을 때 재생하고 나머지는 UnsupportedNmsCall.
+     * {@code delay}·{@code load}·{@code setNext}·{@code setPotentials})은 기록해 넣을 때 재생하고 나머지는 UnsupportedNmsCall.
      */
     public Object furnaceSpawnerEdit(String what, OnSpawner op) {
         if (!furnaceNotInWorld()) return furnaceEditOf(what, op);
         switch (op.op()) {
-            case "setInt", "setEntityId", "delay", "load" -> {
+            case "setInt", "setEntityId", "delay", "load", "setNext", "setPotentials" -> {
                 furnaceDetachedOp(what, op);
                 return null;
             }

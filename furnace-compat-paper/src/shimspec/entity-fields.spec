@@ -451,6 +451,9 @@ ref net.minecraft.world.level.BaseSpawner
   maxNearbyEntities:I => bound port write
   requiredPlayerRange:I => bound port write
   spawnRange:I => bound port write
+  nextSpawnData:Lnet/minecraft/world/level/SpawnData; => bound port write
+  spawnPotentials:Lnet/minecraft/util/random/SimpleWeightedRandomList; => bound port write
+  setNextSpawnData
   isNearPlayer
   setEntityId
   delay
@@ -478,3 +481,20 @@ ref net.minecraft.world.entity.ItemBasedSteering
   hasSaddle
   boosting:Z => bound port write
   boostTime:I => bound port write
+# 스포너의 값 클래스(Paper 코덱으로 서버 스포너 데이터와 오간다)
+ref net.minecraft.world.level.SpawnData
+  CODEC
+  LIST_CODEC
+  entityToSpawn()Lnet/minecraft/nbt/CompoundTag;
+ref net.minecraft.world.level.SpawnData$CustomSpawnRules
+ref net.minecraft.util.InclusiveRange
+ref net.minecraft.world.entity.EquipmentTable
+ref net.minecraft.util.random.Weight
+ref net.minecraft.util.random.WeightedEntry
+ref net.minecraft.util.random.WeightedEntry$Wrapper
+  data()Ljava/lang/Object;
+ref net.minecraft.util.random.WeightedRandomList
+  unwrap
+ref net.minecraft.util.random.SimpleWeightedRandomList
+  empty
+  single
