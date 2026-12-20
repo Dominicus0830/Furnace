@@ -26,9 +26,6 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
 
     private final MinecartSpawner cart;
     private final ConcurrentHashMap<String, Integer> local = new ConcurrentHashMap<>();
-    /** 월드 밖 수레의 객체 칸(처음은 Paper 기본값: 빈 스폰 데이터·빈 후보 목록). */
-    private volatile net.minecraft.world.level.SpawnData localNext = emptyData();
-    private volatile net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> localPotentials = net.minecraft.util.random.SimpleWeightedRandomList.empty();
 
     public NmsLinkedSpawner(MinecartSpawner cart) {
         super();
@@ -115,6 +112,9 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
     }
 
     // ------------------------------------------------------------------ 객체 칸 (nextSpawnData·spawnPotentials)
+    // 바닐라는 스포너가 SpawnData 객체를 그대로 쥐고 있어 플러그인이 받은 entityToSpawn 태그를 고치면 스포너가 바뀐다.
+    // 여기서는 받은 객체를 한 번 만들어 두고(서버 값이 그대로면 같은 객체) 그 태그를 쓰기 통과 태그(NmsWatchedTags)로 만들어,
+    // 고칠 때마다 서버 스포너에 통째로 되쓴다. 객체가 더는 현재 값이 아니면(바꿔 끼워졌거나 서버가 새로 뽑았으면) 끊어진 사본이라 되쓰지 않는다.
 
     /** Paper {@code new SpawnData()} (빈 태그·규칙 없음·장비 없음). */
     private static net.minecraft.world.level.SpawnData emptyData() {
@@ -126,40 +126,135 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
         return CompoundTag.fromFurnace(saved);
     }
 
-    /** 바닐라 {@code nextSpawnData}: 서버 스포너의 다음 스폰 데이터를 Paper 코덱으로 바꾼 값(없으면 빈 스폰 데이터 — Paper 의 처음 값). */
-    public net.minecraft.world.level.SpawnData nextData() {
-        if (cart.furnaceSpawnerDetached()) return localNext;
+    /** 현재 값으로 내준 스폰 데이터(월드 안이면 서버 값과 같은 동안, 월드 밖이면 칸 값) — 쓰기 통과 태그를 가진다. */
+    private net.minecraft.world.level.SpawnData curNext;
+    /** {@link #curNext} 를 만들 때(또는 마지막으로 되썼을 때) 서버 스포너가 가진 SpawnData 태그(없으면 null). */
+    private net.minecraft.nbt.Tag curNextTag;
+    private net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> curPotentials;
+    private net.minecraft.nbt.Tag curPotentialsTag;
+
+    private net.minecraft.nbt.Tag serverNextTag() {
         CompoundTag t = savedTag();
-        if (!t.contains("SpawnData", 10)) return emptyData();
-        return NmsSpawnCodecs.parseData(t.getCompound("SpawnData"))
-                .orElseGet(NmsLinkedSpawner::emptyData);
+        return t.contains("SpawnData", 10) ? t.get("SpawnData") : null;
+    }
+
+    private net.minecraft.nbt.Tag serverPotentialsTag() { return savedTag().get("SpawnPotentials"); }
+
+    /** 스폰 데이터의 태그를 쓰기 통과 태그로 바꾼 새 스폰 데이터(고치면 {@code onChange}). */
+    private static net.minecraft.world.level.SpawnData watched(net.minecraft.world.level.SpawnData d, java.util.function.Consumer<net.minecraft.world.level.SpawnData> onChange) {
+        var self = new net.minecraft.world.level.SpawnData[1];
+        self[0] = new net.minecraft.world.level.SpawnData(NmsWatchedTags.watch(d.entityToSpawn(), () -> { if (self[0] != null) onChange.accept(self[0]); }), d.customSpawnRules(), d.equipment());
+        return self[0];
+    }
+
+    private net.minecraft.world.level.SpawnData watchedNext(net.minecraft.world.level.SpawnData d) {
+        return watched(d, self -> {
+            synchronized (this) {
+                if (curNext != self) return;
+            }
+            pushNext(self);
+        });
+    }
+
+    /** 바닐라 {@code nextSpawnData}: 서버 스포너의 다음 스폰 데이터를 Paper 코덱으로 바꾼 값(없으면 빈 스폰 데이터 — Paper 의 처음 값). 서버 값이 그대로면 같은 객체. */
+    public synchronized net.minecraft.world.level.SpawnData nextData() {
+        if (cart.furnaceSpawnerDetached()) {
+            if (curNext == null) curNext = watchedNext(emptyData());
+            return curNext;
+        }
+        var cur = serverNextTag();
+        if (curNext != null && java.util.Objects.equals(cur, curNextTag)) return curNext;
+        var parsed = cur == null ? emptyData() : NmsSpawnCodecs.parseData(cur).orElseGet(NmsLinkedSpawner::emptyData);
+        curNext = watchedNext(parsed);
+        curNextTag = cur;
+        return curNext;
     }
 
     /** 칸 쓰기({@code spawner.nextSpawnData = data}, {@code setNextSpawnData}): 코덱으로 태그로 바꿔 서버에 넣는다. */
     public void setNextData(net.minecraft.world.level.SpawnData data, BlockPos pos) {
         var tag = NmsSpawnCodecs.encodeData(data)
                 .orElseThrow(() -> new IllegalArgumentException("spawn data cannot be encoded: " + data));
-        if (cart.furnaceSpawnerDetached()) localNext = data;
+        var w = watchedNext(data);
+        synchronized (this) { curNext = w; }
         cart.furnaceSpawnerEdit(KEY + "nextSpawnData", new OnSpawner("setNext", null, 0, pos.getX(), pos.getY(), pos.getZ(), null, ((CompoundTag) tag).furnace()));
+        refreshNextTag();
     }
 
-    /** 바닐라 {@code spawnPotentials}: 서버 스포너의 후보 목록을 Paper 코덱으로 바꾼 값. */
-    public net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> potentials() {
-        if (cart.furnaceSpawnerDetached()) return localPotentials;
-        CompoundTag t = savedTag();
-        net.minecraft.nbt.Tag list = t.get("SpawnPotentials");
-        if (list == null) return net.minecraft.util.random.SimpleWeightedRandomList.empty();
-        return NmsSpawnCodecs.parseList(list)
-                .orElseGet(net.minecraft.util.random.SimpleWeightedRandomList::empty);
+    /** 쓰기 통과 태그가 바뀌었을 때: 지금 모양을 서버에 되쓴다(월드 밖이면 기록 — 마지막 것이 이긴다). */
+    private void pushNext(net.minecraft.world.level.SpawnData data) {
+        var tag = NmsSpawnCodecs.encodeData(data).orElse(null);
+        if (tag == null) return;
+        cart.furnaceSpawnerEdit(KEY + "nextSpawnData", new OnSpawner("setNext", null, 0, 0, 0, 0, null, ((CompoundTag) tag).furnace()));
+        refreshNextTag();
+    }
+
+    private void refreshNextTag() {
+        if (cart.furnaceSpawnerDetached()) return;
+        var cur = serverNextTag();
+        synchronized (this) { curNextTag = cur; }
+    }
+
+    /** 바닐라 {@code spawnPotentials}: 서버 스포너의 후보 목록을 Paper 코덱으로 바꾼 값. 서버 값이 그대로면 같은 객체. */
+    public synchronized net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> potentials() {
+        if (cart.furnaceSpawnerDetached()) {
+            if (curPotentials == null) curPotentials = net.minecraft.util.random.SimpleWeightedRandomList.empty();
+            return curPotentials;
+        }
+        var cur = serverPotentialsTag();
+        if (curPotentials != null && java.util.Objects.equals(cur, curPotentialsTag)) return curPotentials;
+        var parsed = cur == null ? net.minecraft.util.random.SimpleWeightedRandomList.<net.minecraft.world.level.SpawnData>empty()
+                : NmsSpawnCodecs.parseList(cur).orElseGet(net.minecraft.util.random.SimpleWeightedRandomList::empty);
+        curPotentials = watchedList(parsed);
+        curPotentialsTag = cur;
+        return curPotentials;
+    }
+
+    /** 후보 목록의 각 스폰 데이터 태그를 쓰기 통과 태그로 바꾼 새 목록(어느 것을 고쳐도 목록 전체를 되쓴다). */
+    @SuppressWarnings("unchecked")
+    private net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> watchedList(
+            net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> list) {
+        var result = new net.minecraft.util.random.SimpleWeightedRandomList[1];
+        var builder = net.minecraft.util.random.SimpleWeightedRandomList.<net.minecraft.world.level.SpawnData>builder();
+        for (Object o : list.unwrap()) {
+            var e = (net.minecraft.util.random.WeightedEntry.Wrapper<?>) o;
+            var w = watched((net.minecraft.world.level.SpawnData) e.data(), d -> {
+                synchronized (this) {
+                    if (curPotentials != result[0]) return;
+                }
+                pushPotentials((net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData>) result[0]);
+            });
+            builder.add(w, e.getWeight().asInt());
+        }
+        result[0] = builder.build();
+        return (net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData>) result[0];
     }
 
     public void setPotentials(net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> list) {
         var tag = NmsSpawnCodecs.encodeList(list)
                 .orElseThrow(() -> new IllegalArgumentException("spawn potentials cannot be encoded"));
-        if (cart.furnaceSpawnerDetached()) localPotentials = list;
+        var w = watchedList(list);
+        synchronized (this) { curPotentials = w; }
+        sendPotentials(tag);
+        refreshPotentialsTag();
+    }
+
+    private void pushPotentials(net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> list) {
+        var tag = NmsSpawnCodecs.encodeList(list).orElse(null);
+        if (tag == null) return;
+        sendPotentials(tag);
+        refreshPotentialsTag();
+    }
+
+    private void sendPotentials(net.minecraft.nbt.Tag tag) {
         var holder = new CompoundTag();
         holder.put("SpawnPotentials", tag);
         cart.furnaceSpawnerEdit(KEY + "spawnPotentials", new OnSpawner("setPotentials", null, 0, 0, 0, 0, null, holder.furnace()));
+    }
+
+    private void refreshPotentialsTag() {
+        if (cart.furnaceSpawnerDetached()) return;
+        var cur = serverPotentialsTag();
+        synchronized (this) { curPotentialsTag = cur; }
     }
 
     @Override

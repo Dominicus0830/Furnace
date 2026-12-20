@@ -754,12 +754,19 @@ F	net/minecraft/util/profiling/metrics/MetricCategory	TICK_LOOP	Lnet/minecraft/u
 C	net/minecraft/util/profiling/metrics/ProfilerMeasured	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/random/SimpleWeightedRandomList	33	net/minecraft/util/random/WeightedRandomList	-	<E:Ljava/lang/Object;>Lnet/minecraft/util/random/WeightedRandomList<Lnet/minecraft/util/random/WeightedEntry$Wrapper<TE;>;>;	-	paper-server-1.21.1
 Q	net/minecraft/util/random/SimpleWeightedRandomList
+M	net/minecraft/util/random/SimpleWeightedRandomList	builder	()Lnet/minecraft/util/random/SimpleWeightedRandomList$Builder;	9	<E:Ljava/lang/Object;>()Lnet/minecraft/util/random/SimpleWeightedRandomList$Builder<TE;>;
 M	net/minecraft/util/random/SimpleWeightedRandomList	empty	()Lnet/minecraft/util/random/SimpleWeightedRandomList;	9	<E:Ljava/lang/Object;>()Lnet/minecraft/util/random/SimpleWeightedRandomList<TE;>;
 M	net/minecraft/util/random/SimpleWeightedRandomList	single	(Ljava/lang/Object;)Lnet/minecraft/util/random/SimpleWeightedRandomList;	9	<E:Ljava/lang/Object;>(TE;)Lnet/minecraft/util/random/SimpleWeightedRandomList<TE;>;
+C	net/minecraft/util/random/SimpleWeightedRandomList$Builder	33	java/lang/Object	-	<E:Ljava/lang/Object;>Ljava/lang/Object;	9	paper-server-1.21.1
+Q	net/minecraft/util/random/SimpleWeightedRandomList$Builder
+M	net/minecraft/util/random/SimpleWeightedRandomList$Builder	add	(Ljava/lang/Object;I)Lnet/minecraft/util/random/SimpleWeightedRandomList$Builder;	1	(TE;I)Lnet/minecraft/util/random/SimpleWeightedRandomList$Builder<TE;>;
+M	net/minecraft/util/random/SimpleWeightedRandomList$Builder	build	()Lnet/minecraft/util/random/SimpleWeightedRandomList;	1	()Lnet/minecraft/util/random/SimpleWeightedRandomList<TE;>;
 C	net/minecraft/util/random/Weight	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/util/random/Weight
+M	net/minecraft/util/random/Weight	asInt	()I	1	-
 C	net/minecraft/util/random/WeightedEntry	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/util/random/WeightedEntry
+M	net/minecraft/util/random/WeightedEntry	getWeight	()Lnet/minecraft/util/random/Weight;	1025	-
 C	net/minecraft/util/random/WeightedEntry$Wrapper	65585	java/lang/Record	net/minecraft/util/random/WeightedEntry	<T:Ljava/lang/Object;>Ljava/lang/Record;Lnet/minecraft/util/random/WeightedEntry;	25	paper-server-1.21.1
 Q	net/minecraft/util/random/WeightedEntry$Wrapper
 R	net/minecraft/util/random/WeightedEntry$Wrapper	data	Ljava/lang/Object;	TT;
@@ -3235,7 +3242,9 @@ R	net/minecraft/world/level/SpawnData	customSpawnRules	Ljava/util/Optional;	Ljav
 R	net/minecraft/world/level/SpawnData	equipment	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/world/entity/EquipmentTable;>;
 F	net/minecraft/world/level/SpawnData	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/world/level/SpawnData;>;
 F	net/minecraft/world/level/SpawnData	LIST_CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/util/random/SimpleWeightedRandomList<Lnet/minecraft/world/level/SpawnData;>;>;
+M	net/minecraft/world/level/SpawnData	customSpawnRules	()Ljava/util/Optional;	1	()Ljava/util/Optional<Lnet/minecraft/world/level/SpawnData$CustomSpawnRules;>;
 M	net/minecraft/world/level/SpawnData	entityToSpawn	()Lnet/minecraft/nbt/CompoundTag;	1	-
+M	net/minecraft/world/level/SpawnData	equipment	()Ljava/util/Optional;	1	()Ljava/util/Optional<Lnet/minecraft/world/entity/EquipmentTable;>;
 C	net/minecraft/world/level/SpawnData$CustomSpawnRules	65585	java/lang/Record	-	-	25	paper-server-1.21.1
 Q	net/minecraft/world/level/SpawnData$CustomSpawnRules
 R	net/minecraft/world/level/SpawnData$CustomSpawnRules	blockLightLimit	Lnet/minecraft/util/InclusiveRange;	Lnet/minecraft/util/InclusiveRange<Ljava/lang/Integer;>;

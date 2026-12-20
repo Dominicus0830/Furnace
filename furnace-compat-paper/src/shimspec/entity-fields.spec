@@ -486,11 +486,15 @@ ref net.minecraft.world.level.SpawnData
   CODEC
   LIST_CODEC
   entityToSpawn()Lnet/minecraft/nbt/CompoundTag;
+  customSpawnRules()Ljava/util/Optional;
+  equipment()Ljava/util/Optional;
 ref net.minecraft.world.level.SpawnData$CustomSpawnRules
 ref net.minecraft.util.InclusiveRange
 ref net.minecraft.world.entity.EquipmentTable
 ref net.minecraft.util.random.Weight
+  asInt
 ref net.minecraft.util.random.WeightedEntry
+  getWeight
 ref net.minecraft.util.random.WeightedEntry$Wrapper
   data()Ljava/lang/Object;
 ref net.minecraft.util.random.WeightedRandomList
@@ -498,3 +502,7 @@ ref net.minecraft.util.random.WeightedRandomList
 ref net.minecraft.util.random.SimpleWeightedRandomList
   empty
   single
+  builder
+ref net.minecraft.util.random.SimpleWeightedRandomList$Builder
+  add(Ljava/lang/Object;I)Lnet/minecraft/util/random/SimpleWeightedRandomList$Builder;
+  build
