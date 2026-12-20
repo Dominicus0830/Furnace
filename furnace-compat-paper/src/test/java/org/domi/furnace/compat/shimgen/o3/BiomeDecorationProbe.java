@@ -262,7 +262,7 @@ public final class BiomeDecorationProbe {
             bonemeal(server, lookup, out);
 
             // 8. 3단계: 지형지물 종류는 Paper 레지스트리의 같은 객체(Feature.ORE 등), 나머지 설정은 Paper 설정 코덱으로 — 다시 쓴 JSON 이
-            //    서버 JSON 을 Paper 코덱으로 푼 것과 같다. 화석은 처리 목록 레지스트리가 없어 UnsupportedNmsCall. 이름 없는 지형지물은 Paper 코덱으로 쓴 글을 서버에 넘긴다
+            //    서버 JSON 을 Paper 코덱으로 푼 것과 같다(화석은 처리 목록 레지스트리로). 이름 없는 지형지물은 Paper 코덱으로 쓴 글을 서버에 넘긴다
             net.minecraft.core.Registry<Object> featureRegistry = staticField("net.minecraft.core.registries.BuiltInRegistries", "FEATURE");
             Codec<Object> direct = staticField("net.minecraft.world.level.levelgen.feature.ConfiguredFeature", "DIRECT_CODEC");
             int decoded = 0;
@@ -271,22 +271,25 @@ public final class BiomeDecorationProbe {
                 ConfiguredFeature<?, ?> mine = configured.get(id);
                 String type = src.get("type").getAsString();
                 check(out, id + " feature is Paper's", featureRegistry.get(ResourceLocation.parse(type)), mine.feature());
-                if (type.equals("minecraft:fossil")) {
-                    String r;
-                    try {
-                        mine.config();
-                        r = "returned";
-                    } catch (Throwable t) {
-                        r = t.getClass().getSimpleName();
-                    }
-                    check(out, id + " config", "UnsupportedNmsCall", r);
-                    continue;
-                }
                 Object paper = direct.parse(ops, src).getOrThrow();
                 check(out, id + " config", direct.encodeStart(ops, paper).getOrThrow(), direct.encodeStart(ops, mine).getOrThrow());
                 decoded++;
             }
-            check(out, "configs decoded", true, decoded > 180);
+            check(out, "configs decoded", configured.keySet().size(), decoded);
+            // 처리 목록 레지스트리(화석이 이름으로 가리킨다): 서버 JSON 전부를 Paper 코덱으로 — 다시 쓴 JSON 이 같다
+            var processorLists = NmsWorldgen.processorLists();
+            Codec<Object> processorCodec = staticField("net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType", "DIRECT_CODEC");
+            check(out, "processor list ids", server.api().gameRegistries().worldgen("minecraft:worldgen/processor_list").keySet().stream().sorted().toList(),
+                    processorLists.keySet().stream().map(ResourceLocation::toString).sorted().toList());
+            for (ResourceLocation id : processorLists.keySet()) {
+                JsonObject src = json(server, "minecraft:worldgen/processor_list", id.toString());
+                check(out, id + " processors", processorCodec.encodeStart(ops, processorCodec.parse(ops, src).getOrThrow()).getOrThrow(),
+                        processorCodec.encodeStart(ops, processorLists.get(id)).getOrThrow());
+            }
+            Object fossil = configured.get(ResourceLocation.parse("minecraft:fossil_coal")).config();
+            Holder<?> rot = (Holder<?>) fossil.getClass().getField("fossilProcessors").get(fossil);
+            check(out, "fossil processors", "minecraft:fossil_rot", rot.unwrapKey().map(k -> k.location().toString()).orElse("?"));
+            check(out, "fossil processors value is the registry's", processorLists.get(ResourceLocation.parse("minecraft:fossil_rot")), rot.value());
             Object moss = configured.get(ResourceLocation.parse("minecraft:moss_patch")).config();
             @SuppressWarnings("unchecked")
             Holder<PlacedFeature> mossVegetation = (Holder<PlacedFeature>) moss.getClass().getField("vegetationFeature").get(moss);

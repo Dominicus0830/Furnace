@@ -117,6 +117,50 @@ public final class NmsWorldgen {
         }
     }
 
+    /** 바닐라 {@code Registries.PROCESSOR_LIST}(손 Registries 에는 없는 칸 — 같은 이름의 키). */
+    public static final net.minecraft.resources.ResourceKey<Registry<Object>> PROCESSOR_LIST =
+            net.minecraft.resources.ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("worldgen/processor_list"));
+
+    private static final String PROCESSORS = "minecraft:worldgen/processor_list";
+
+    private record Processors(Furnace server, NmsMappedRegistry<Object> registry) {}
+
+    private static volatile Processors processors;
+
+    /**
+     * 구조물 처리 목록 레지스트리(바닐라 {@code worldgen/processor_list} — 화석 설정·구조물 조각이 이름으로 가리킨다): 서버 내장 JSON 을 Paper 코덱으로
+     * 푼 {@code StructureProcessorList}, 이름 순. 처리기 종류가 수십 가지라 손으로 옮기지 않고 Paper 코덱을 쓴다 — 코덱 라이브러리(DataFixerUpper)가
+     * 없는 서버에서 값을 읽으면 {@link UnsupportedNmsCall}. 이름 목록은 늘 있다.
+     */
+    public static Registry<Object> processorLists() {
+        var server = Furnace.server();
+        Processors c = processors;
+        if (c != null && c.server == server) return c.registry;
+        synchronized (NmsWorldgen.class) {
+            c = processors;
+            if (c != null && c.server == server) return c.registry;
+            NmsMappedRegistry<Object> r = new NmsMappedRegistry<>(PROCESSOR_LIST);
+            var g = server.gameRegistries();
+            r.fillOnFirstRead(reg -> {
+                if (!NmsDfu.visible()) {
+                    throw new UnsupportedNmsCall("Registry(worldgen/processor_list)",
+                            "reading structure processor lists needs the DataFixerUpper library, which the server attaches only when a plugin uses it");
+                }
+                for (String id : g.worldgen(PROCESSORS).keySet()) {
+                    Object value;
+                    try {
+                        value = NmsFeatureCodecs.decodeProcessorList(json(g, PROCESSORS, id));
+                    } catch (RuntimeException | LinkageError e) {
+                        throw unavailable("StructureProcessorList(" + id + ")", e);
+                    }
+                    reg.add(ResourceLocation.parse(id), value);
+                }
+            });
+            processors = c = new Processors(server, r);
+            return r;
+        }
+    }
+
     /** 배치된 지형지물 하나의 배치 조건 — 처음 읽을 때 서버 JSON 의 {@code placement} 를 옮긴다. */
     private static java.util.List<PlacementModifier> placementOf(String id) {
         var g = Furnace.server().gameRegistries();

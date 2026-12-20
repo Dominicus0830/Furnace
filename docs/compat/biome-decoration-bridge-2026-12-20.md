@@ -57,20 +57,21 @@ JSON(배치 조건은 Paper 코덱으로 다시 쓴 것)과, 들판 꽃 목록�
 
 ## 3-1. 3단계 — 나머지 설정 값 (같은 날 이어서)
 
-실험: 서버 설정된 지형지물 JSON 전부를 Paper 의 `ConfiguredFeature.DIRECT_CODEC` 으로 전체 껍데기에서 풀어 보니 화석(처리 목록 레지스트리가 없다) 하나만
-빼고 모두 풀렸다. 서버 JSON 은 Paper 가 같은 코덱으로 읽는 데이터 팩 그대로라, 남은 종류(나무 줄기·잎·뿌리 배치기, 장식기, 블록 상태 공급자, 광석
+실험: 서버 설정된 지형지물 JSON 전부를 Paper 의 `ConfiguredFeature.DIRECT_CODEC` 으로 전체 껍데기에서 풀어 보니 화석(처리 목록 레지스트리가 없었다) 하나만
+빼고 모두 풀렸다. 화석은 처리 목록 레지스트리를 채워 풀린다(아래 표). 서버 JSON 은 Paper 가 같은 코덱으로 읽는 데이터 팩 그대로라, 남은 종류(나무 줄기·잎·뿌리 배치기, 장식기, 블록 상태 공급자, 광석
 규칙 등 수십 가지)를 손으로 옮기는 대신 **Paper 의 설정 코덱으로 푼다**(`NmsFeatureCodecs.decodeConfig` — 그 종류의 `Feature#configuredCodec`).
 
 | 무엇 | 어떻게 |
 |---|---|
 | 지형지물 종류 객체 | `Feature.byType` 이 전체 껍데기의 Paper 레지스트리(`BuiltInRegistries.FEATURE`) 객체를 준다 — 전에는 서버 항목의 종류가 `Feature.ORE` 등과 다른 객체라 `==` 가 틀렸다. 레지스트리가 없으면(일반 시험·코덱 라이브러리 없는 서버 — Paper 상수도 null) 이름만 아는 객체 |
 | 나머지 설정 값 | DataFixerUpper 가 붙은 서버: Paper 코덱. 없으면 `config()` 가 `UnsupportedNmsCall`(전에는 null). `getFeatures` 는 선택기 셋이 아니면 설정을 읽지 않는다 |
+| 처리 목록 레지스트리 | `worldgen/processor_list`: 서버 내장 JSON(`GameRegistries.worldgenJson`, 서버 `WorldgenIndex` 에 폴더 추가)을 Paper `StructureProcessorType.DIRECT_CODEC` 으로(`NmsWorldgen.processorLists`, 처음 읽을 때). 이름 목록은 늘, 값은 코덱 라이브러리가 있을 때 |
 | 서버가 이름을 모르는 지형지물 놓기 | 코덱으로 푼 설정 속 하위 지형지물·플러그인이 만든 객체: Paper 코덱(`DIRECT_CODEC`)으로 JSON 을 써서 서버에 넘긴다(`NmsWorldgen.inlineJson`). 쓸 수 없는 것(레지스트리 밖 종류)은 전처럼 `UnsupportedNmsCall` |
 
 정답기(`BiomeDecorationShellTest` 8번): 설정된 지형지물 전부에서 종류 객체가 Paper 레지스트리의 것과 같고, 설정을 Paper 코덱으로 다시 쓴 JSON 이 서버
-JSON 을 Paper 코덱으로 푼 것과 같다(화석은 `UnsupportedNmsCall`). 이끼 조각의 하위 지형지물·플러그인이 만든 철광석이 서버에 넘길 JSON 으로 써진다.
+JSON 을 Paper 코덱으로 푼 것과 같다(화석 포함). 처리 목록 전부도 같고, 화석의 처리 목록 손잡이는 레지스트리 값이다. 이끼 조각의 하위 지형지물·플러그인이 만든 철광석이 서버에 넘길 JSON 으로 써진다.
 
-남은 것: 화석 설정(처리 목록 레지스트리), 코덱 라이브러리 없는 서버의 나머지 설정 값, 플러그인 고유 지형지물 종류 놓기.
+남은 것: 코덱 라이브러리 없는 서버의 나머지 설정 값, 플러그인 고유 지형지물 종류 놓기.
 
 ## 4. 함정
 

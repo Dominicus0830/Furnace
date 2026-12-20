@@ -44,6 +44,20 @@ final class NmsFeatureCodecs {
         return cf.config();
     }
 
+    /** 처리 목록 JSON({@code {"processors": […]}}) → Paper {@code StructureProcessorList}(StructureProcessorType.DIRECT_CODEC). */
+    @SuppressWarnings("unchecked")
+    static Object decodeProcessorList(JsonObject json) {
+        Codec<Object> codec;
+        try {
+            codec = (Codec<Object>) Class.forName("net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType", true,
+                    NmsFeatureCodecs.class.getClassLoader()).getField("DIRECT_CODEC").get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("the Paper structure processor codec is not loaded", e);
+        }
+        if (codec == null) throw new IllegalStateException("the Paper structure processor codec is not loaded");
+        return codec.parse(ops(), json).getOrThrow(IllegalArgumentException::new);
+    }
+
     /** 배치된 지형지물을 Paper 코덱(PlacedFeature.DIRECT_CODEC)으로 JSON 글로. 쓸 수 없으면(레지스트리 밖 종류 등) null. */
     static String encodePlaced(PlacedFeature placed) { return encode(PlacedFeature.class, "DIRECT_CODEC", placed); }
 
