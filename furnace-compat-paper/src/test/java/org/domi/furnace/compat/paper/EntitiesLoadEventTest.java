@@ -48,7 +48,8 @@ class EntitiesLoadEventTest {
                 if (e instanceof org.bukkit.event.world.EntitiesLoadEvent c) entities.merge(c.getChunk().getX() + "," + c.getChunk().getZ(), 1, Integer::sum);
             }
             assertFalse(loads.isEmpty(), "청크가 불러와졌어야 한다");
-            assertEquals(loads.keySet(), entities.keySet(), "청크마다 EntitiesLoadEvent 가 온다(비어 있어도)");
+            // 두 이벤트는 다른 스레드에서 와 사본을 찍는 순간 엔티티 이벤트가 먼저 보이는 청크가 있을 수 있다 — 불러온 청크마다 엔티티 이벤트가 온 것만 본다
+            assertTrue(entities.keySet().containsAll(loads.keySet()), "청크마다 EntitiesLoadEvent 가 온다(비어 있어도): " + loads.keySet() + " / " + entities.keySet());
             var populated = new java.util.TreeMap<String, Integer>();
             var created = new java.util.TreeSet<String>();
             for (var e : snap) {
