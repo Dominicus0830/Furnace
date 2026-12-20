@@ -1,0 +1,58 @@
+// 바닥 아이템 이벤트(Paper ItemDespawnEvent·ItemMergeEvent): 사라지기 직전·합치기 직전에 불리고, 취소하면 나이를 0 으로 되돌리거나 합치지 않는다.
+package org.domi.furnace.server.entity;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.domi.furnace.server.block.B;
+import org.domi.furnace.server.plugin.GameEvents;
+import org.junit.jupiter.api.Test;
+
+class ItemEntityEventsTest {
+
+    private static ItemEntity item(DimensionTestLevel level, double x, int count) {
+        var it = new ItemEntity(level, level.nextEntityId(), x, -60, 8, B.stack("minecraft:stick", count));
+        level.addFreshEntity(it);
+        return it;
+    }
+
+    @Test
+    void despawnEventCancelResetsAgeAndMergeEventCancelKeepsBothStacks() {
+        var level = new DimensionTestLevel("minecraft:overworld");
+        boolean[] cancel = {true};
+        List<String> log = new ArrayList<>();
+        level.events = new GameEvents() {
+            @Override public boolean itemDespawn(Entity item) { log.add("despawn"); return !cancel[0]; }
+            @Override public boolean itemMerge(Entity src, Entity dest) { log.add("merge:" + (src == dest)); return !cancel[0]; }
+        };
+
+        // 사라짐: 나이가 차기 직전에서 한 틱 → 이벤트, 취소면 나이 0 으로 되돌리고 남는다
+        var a = item(level, 8.5, 3);
+        a.setAge(5999);
+        a.inactiveTick();
+        assertEquals(List.of("despawn"), log);
+        assertFalse(a.isRemoved());
+        assertEquals(0, a.age());
+        // 취소하지 않으면 사라진다
+        cancel[0] = false;
+        a.setAge(5999);
+        a.inactiveTick();
+        assertTrue(a.isRemoved());
+
+        // 합치기: 취소면 둘 다 그대로, 아니면 합쳐진다
+        log.clear();
+        cancel[0] = true;
+        var b = item(level, 8.5, 3);
+        var c = item(level, 8.6, 4);
+        b.mergeWithNeighbours();
+        c.mergeWithNeighbours();
+        assertFalse(log.isEmpty(), "합치기 이벤트가 불렸다");
+        assertEquals(3, b.getItem().count());
+        assertEquals(4, c.getItem().count());
+        cancel[0] = false;
+        b.mergeWithNeighbours();
+        assertEquals(7, b.getItem().count() + c.getItem().count() - (b.isRemoved() ? b.getItem().count() : 0) - (c.isRemoved() ? c.getItem().count() : 0), "한쪽으로 합쳐졌다");
+        assertTrue(b.isRemoved() ^ c.isRemoved());
+    }
+}

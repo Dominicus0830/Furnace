@@ -281,6 +281,11 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerItemConsumeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerItemConsumeEvent(p, org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), true));
             fire.put(org.bukkit.event.player.PlayerSwapHandItemsEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSwapHandItemsEvent(p,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), org.domi.furnace.api.item.ItemStack.of("minecraft:stick")));
+            fire.put(org.bukkit.event.entity.EntityTameEvent.class, () -> new org.domi.furnace.api.event.entity.EntityTameEvent(pig, p));
+            fire.put(org.bukkit.event.entity.EntityBreedEvent.class, () -> new org.domi.furnace.api.event.entity.EntityBreedEvent(pig,
+                    (org.domi.furnace.api.entity.LivingEntity) pig, (org.domi.furnace.api.entity.LivingEntity) pig, p, org.domi.furnace.api.item.ItemStack.of("minecraft:carrot"), 3));
+            fire.put(org.bukkit.event.entity.ItemDespawnEvent.class, () -> new org.domi.furnace.api.event.entity.ItemDespawnEvent(itemEntity));
+            fire.put(org.bukkit.event.entity.ItemMergeEvent.class, () -> new org.domi.furnace.api.event.entity.ItemMergeEvent(itemEntity, itemEntity));
             fire.put(org.bukkit.event.entity.EntityMountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityMountEvent(pig, lootCart));
             fire.put(org.bukkit.event.entity.EntityDismountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDismountEvent(pig, lootCart, true));
             fire.put(org.bukkit.event.vehicle.VehicleEnterEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleEnterEvent(lootCart, pig));

@@ -152,7 +152,7 @@ public final class ItemEntity extends Entity {
         hasImpulse |= updateInWaterStateAndDoFluidPushing();
         double ddx = vx() - pvx, ddy = vy() - pvy, ddz = vz() - pvz;
         if (ddx * ddx + ddy * ddy + ddz * ddz > 0.01) hasImpulse = true;
-        if (age >= despawnRate) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+        if (age >= despawnRate) despawnOrReset();
     }
 
     /** Spigot·Paper ItemEntity.inactiveTick: 줍기 지연·나이만 세고 다 되면 사라진다. */
@@ -160,7 +160,16 @@ public final class ItemEntity extends Entity {
     public void inactiveTick() {
         if (pickupDelay > 0 && pickupDelay != INFINITE_PICKUP_DELAY) pickupDelay--;
         if (age != INFINITE_LIFETIME) age++;
-        if (age >= despawnRate) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+        if (age >= despawnRate) despawnOrReset();
+    }
+
+    /** Paper: 나이가 차면 ItemDespawnEvent 를 부르고, 취소면 나이를 0 으로 되돌려 사라지지 않는다. */
+    private void despawnOrReset() {
+        if (!level.gameEvents().itemDespawn(this)) {
+            age = 0;
+            return;
+        }
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     private void setUnderwaterMovement() {
@@ -175,7 +184,7 @@ public final class ItemEntity extends Entity {
      * mergeWithNeighbours: 상자는 Spigot 식 inflate(r, r - 0.5, r)(merge-radius.item, T-122). 기본 0.5 는 바닐라 inflate(0.5, 0.0, 0.5) 와 같다.
      * 합치는 방향(Spigot 의 "늘 이쪽으로")은 tryToMerge 가 item-merge.always-into-ticking 으로 고른다.
      */
-    private void mergeWithNeighbours() {
+    void mergeWithNeighbours() {
         if (!isMergable()) return;
         double r = org.domi.furnace.server.config.EntityHandleSettings.current().itemMerge();
         for (ItemEntity other : level.getEntitiesOfClass(ItemEntity.class, sortedInflate(boundingBox(), r, r - 0.5, r), e -> e != this && e.isMergable())) {
@@ -211,6 +220,7 @@ public final class ItemEntity extends Entity {
     }
 
     private static void merge(ItemEntity dest, ItemStack destStack, ItemEntity src, ItemStack srcStack) {
+        if (!dest.level.gameEvents().itemMerge(src, dest)) return;   // Paper ItemMergeEvent(없어질 쪽, 늘어나는 쪽) 취소
         int n = Math.min(Math.min(ItemStackCodecs.maxStackSize(destStack), 64) - destStack.count(), srcStack.count());
         dest.setItem(destStack.withCount(destStack.count() + n));
         ItemStack left = srcStack.withCount(srcStack.count() - n);

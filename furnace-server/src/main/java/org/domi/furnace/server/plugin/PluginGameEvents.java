@@ -157,6 +157,8 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPlayerBedLeave;
     private final EventBusImpl.Flag wProjectileHit;
     private final EventBusImpl.Flag wEntityTame;
+    private final EventBusImpl.Flag wItemDespawn;
+    private final EventBusImpl.Flag wItemMerge;
     private final EventBusImpl.Flag wEntityToggleSit;
     private final EventBusImpl.Flag wEntityPoseChange;
     private final EventBusImpl.Flag wDragonChangePhase;
@@ -299,6 +301,8 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerBedLeave = b.flag(PlayerBedLeaveEvent.class);
         wProjectileHit = b.flag(ProjectileHitEvent.class);
         wEntityTame = b.flag(EntityTameEvent.class);
+        wItemDespawn = b.flag(org.domi.furnace.api.event.entity.ItemDespawnEvent.class);
+        wItemMerge = b.flag(org.domi.furnace.api.event.entity.ItemMergeEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
         wEntityPoseChange = b.flag(EntityPoseChangeEvent.class);
         wDragonChangePhase = b.flag(org.domi.furnace.api.event.entity.EnderDragonChangePhaseEvent.class);
@@ -1149,6 +1153,18 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public boolean itemDespawn(Entity item) {
+        if (!wItemDespawn.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.ItemDespawnEvent(EntityHandle.of(host, item))).isCancelled();
+    }
+
+    @Override
+    public boolean itemMerge(Entity src, Entity dest) {
+        if (!wItemMerge.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.ItemMergeEvent(EntityHandle.of(host, src), EntityHandle.of(host, dest))).isCancelled();
+    }
+
+    @Override
     public boolean entityTame(Entity e, Player owner) {
         if (!wEntityTame.on()) return true;
         return !bus().call(new EntityTameEvent(EntityHandle.of(host, e), host.player(owner))).isCancelled();
@@ -1233,10 +1249,12 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean entityBreed(Entity child, LivingEntity mother, LivingEntity father, Player breeder) {
-        if (!wEntityBreed.on()) return true;
-        return !bus().call(new EntityBreedEvent(EntityHandle.of(host, child), (org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, mother),
-                (org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, father), breeder == null ? null : host.player(breeder))).isCancelled();
+    public int entityBreed(Entity child, LivingEntity mother, LivingEntity father, Player breeder, ItemStack bredWith, int xp) {
+        if (!wEntityBreed.on()) return xp;
+        var ev = bus().call(new EntityBreedEvent(EntityHandle.of(host, child), (org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, mother),
+                (org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, father), breeder == null ? null : host.player(breeder),
+                bredWith == null ? null : ApiConvert.item(bredWith, items()), xp));
+        return ev.isCancelled() ? -1 : ev.experience();
     }
 
     @Override
