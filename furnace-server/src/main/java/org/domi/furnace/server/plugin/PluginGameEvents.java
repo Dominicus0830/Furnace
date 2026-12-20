@@ -217,7 +217,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wAttackCooldownReset;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -376,6 +376,7 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerLinksSend = b.flag(org.domi.furnace.api.event.player.PlayerLinksSendEvent.class);
         wPlayerLaunchProjectile = b.flag(org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent.class);
         wPlayerElytraBoost = b.flag(org.domi.furnace.api.event.player.PlayerElytraBoostEvent.class);
+        wEntityInteract = b.flag(org.domi.furnace.api.event.entity.EntityInteractEvent.class);
         wHangingPlace = b.flag(org.domi.furnace.api.event.hanging.HangingPlaceEvent.class);
         wEntityResurrect = b.flag(org.domi.furnace.api.event.entity.EntityResurrectEvent.class);
         wPlayerShearEntity = b.flag(org.domi.furnace.api.event.player.PlayerShearEntityEvent.class);
@@ -1087,6 +1088,19 @@ public final class PluginGameEvents implements GameEvents {
         if (!wPlayerLaunchProjectile.on()) return LAUNCH_DEFAULT;
         var ev = bus().call(new org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent(host.player(p), ApiConvert.item(stack, items()), EntityHandle.of(host, projectile)));
         return new Launch(ev.isCancelled(), ev.consumeItem());
+    }
+
+    @Override
+    public boolean playerPhysicalInteract(Player p, org.domi.furnace.server.block.Pos pos, int state) {
+        if (!wPlayerInteract.on()) return true;
+        var block = new BlockSnapshot(p.dimension(), new BlockPos(pos.x(), pos.y(), pos.z()), ApiConvert.block(state, host.core().world().blockRegistry()));
+        return !bus().call(new PlayerInteractEvent(host.player(p), PlayerInteractEvent.Action.PHYSICAL, null, block, null, true)).isCancelled();
+    }
+
+    @Override
+    public boolean entityInteract(String dimension, Entity e, org.domi.furnace.server.block.Pos pos) {
+        if (!wEntityInteract.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityInteractEvent(EntityHandle.of(host, e), dimension, new BlockPos(pos.x(), pos.y(), pos.z()))).isCancelled();
     }
 
     @Override

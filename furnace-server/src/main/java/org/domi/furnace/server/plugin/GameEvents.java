@@ -365,6 +365,12 @@ public interface GameEvents {
     /** 그림·액자를 걸기 직전(Paper HangingPlaceEvent, 붙을 수 있는지 확인한 뒤·월드에 넣기 전). player 는 플레이어가 아니면 null, clicked 는 클릭한 블록, face 는 클릭한 면. false 면 취소. */
     default boolean hangingPlace(Entity hanging, Player player, String dimension, Pos clicked, int face, int hand, ItemStack item) { return true; }
 
+    /** 압력판을 밟은 플레이어(Paper PlayerInteractEvent PHYSICAL): false 면 그 플레이어는 누르지 않은 것으로 센다. state 는 판의 블록 상태. */
+    default boolean playerPhysicalInteract(Player p, Pos pos, int state) { return true; }
+
+    /** 압력판을 밟은 플레이어 아닌 엔티티(Paper EntityInteractEvent): false 면 그 엔티티는 누르지 않은 것으로 센다. */
+    default boolean entityInteract(String dimension, Entity e, Pos pos) { return true; }
+
     /** 겉날개 비행 중 폭죽 부스트(월드에 넣기 전). hand 0 주 손, 1 보조 손. */
     default Launch playerElytraBoost(Player p, ItemStack stack, Entity firework, int hand) { return LAUNCH_DEFAULT; }
 

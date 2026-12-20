@@ -119,6 +119,7 @@ class CancelContractTest {
         TABLE.put("PlayerTeleportEndGatewayEvent", new Entry(Kind.SERVER_DRIVEN, "world.EndGatewayWorldTravelTest#playerGatewayEventCanRedirectOrCancelTheArrival"));
         TABLE.put("GenericGameEvent", new Entry(Kind.SERVER_DRIVEN, "world.gameevent.GenericGameEventHookTest#handlerCanShrinkTheRadiusOrCancelTheEvent"));
         TABLE.put("PlayerLaunchProjectileEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PluginApiStage3Test#launchEventCanCancelOrKeepTheItem"));
+        TABLE.put("EntityInteractEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PressurePlateInteractEventTest#cancelledEntityDoesNotPressThePlate"));
         TABLE.put("InventoryPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, "world.PickupItemEventTest#cancelLeavesTheItemOnTheGround"));
         TABLE.put("HangingPlaceEvent", new Entry(Kind.SERVER_DRIVEN, "block.HangingPlaceEventTest#cancelKeepsTheFrameOutOfTheWorldAndTheItem"));
         TABLE.put("EntityResurrectEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ResurrectEventTest#handlerCanReviveWithoutATotemOrBlockTheTotem"));

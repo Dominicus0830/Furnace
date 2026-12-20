@@ -9,3 +9,5 @@
 - EntityAirChangeEvent 는 미룸: Paper 는 Entity.setAirSupply 매번(valid 일 때) 부르는데 플레이어 공기는 PlayerVitals 잠금 안에서 바뀌어 잠금 밖 호출 설계가 필요하다.
 
 - InventoryPickupItemEvent: Paper 는 HopperBlockEntity.addItem(container, itemEntity) 맨 앞에서 부르고(구독자 있을 때만) 취소하면 false — 블록 깔때기·깔때기 수레 모두 이 길이다. Furnace 도 addItem(Inv, ItemEntity, x, y, z) 맨 앞(좌표는 깔때기 기준 좌표, 호환이 용기 위치로 씀). 취소해도 suckInItems 는 다음 아이템을 본다(Paper 와 같다).
+
+- EntityInteractEvent·PlayerInteractEvent(PHYSICAL): Paper PressurePlateBlock/WeightedPressurePlateBlock.getSignalStrength 는 꺼진 판(getSignalForState==0)일 때만 엔티티마다 플레이어는 PHYSICAL(방향·아이템·손 null → 방향 SELF), 그 밖은 EntityInteractEvent 를 부르고 취소된 것은 건너뛴다. 일반 판은 첫 취소 안 된 엔티티에서 15 로 끝(이후 엔티티엔 안 부름), 무게 판은 전부 부른다. Furnace 는 BlockLevel.countTriggeringEntities 오버로드로 옮겼다. 순서는 엔티티 목록 → 플레이어(Paper 는 한 목록, 플레이어와 섞인 순서는 다를 수 있다). 덫줄(전이 때만)·버튼(화살)·밭·거북 알·큰 점적잎·붉은돌 광석·문 목표는 아직 — 각각 시점이 달라 다음 묶음.

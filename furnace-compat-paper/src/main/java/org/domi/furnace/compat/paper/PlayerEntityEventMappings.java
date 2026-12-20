@@ -135,6 +135,11 @@ final class PlayerEntityEventMappings {
                         ? new org.bukkit.event.entity.EntityResurrectEvent(le, f.hand() == null ? null
                                 : f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND) : null,
                 (f, b) -> {});
+        // Bukkit EntityInteractEvent: 플레이어가 아닌 엔티티가 압력판을 밟을 때. 취소하면 누르지 않은 것으로 센다
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityInteractEvent.class, org.bukkit.event.entity.EntityInteractEvent.class,
+                f -> Compat.entity(f.entity()) != null
+                        ? new org.bukkit.event.entity.EntityInteractEvent(Compat.entity(f.entity()), Compat.block(f.world(), f.block())) : null,
+                (f, b) -> {});
         // Bukkit EntityShootBowEvent: 발사체는 아직 월드에 없다. force 는 Paper 처럼 발사 속도. 취소하면 발사체를 버린다
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityShootBowEvent.class, org.bukkit.event.entity.EntityShootBowEvent.class,
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity shooter && Compat.entity(f.projectile()) instanceof org.bukkit.entity.Entity proj

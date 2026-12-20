@@ -22,6 +22,6 @@ public class PressurePlateBlock extends BasePressurePlateBlock {
 
     @Override
     protected int signalStrength(BlockLevel level, Pos pos) {
-        return countOnPlate(level, pos, !type.plateSensitivityEverything()) > 0 ? 15 : 0;   // EVERYTHING(나무) 은 모든 엔티티, MOBS(돌) 는 생물
+        return countOnPlate(level, pos, !type.plateSensitivityEverything(), true) > 0 ? 15 : 0;   // EVERYTHING(나무) 은 모든 엔티티, MOBS(돌) 는 생물
     }
 }

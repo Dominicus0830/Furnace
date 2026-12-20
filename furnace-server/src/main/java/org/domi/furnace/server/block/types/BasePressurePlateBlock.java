@@ -43,9 +43,15 @@ public abstract class BasePressurePlateBlock extends BlockBehavior {
     /** 판 위 감지 상자(Block.box(1, 0, 1, 15, 4, 15)). */
     protected static final double[] TOUCH = {0.0625, 0.0, 0.0625, 0.9375, 0.25, 0.9375};
 
-    protected static int countOnPlate(BlockLevel level, Pos pos, boolean livingOnly) {
+    /**
+     * 판 위 엔티티 수. 판이 꺼져 있는 동안(눌리려는 순간)에만 Paper 처럼 엔티티마다 플레이어는 PHYSICAL 상호작용, 그 밖은 EntityInteractEvent 를 불러 취소된 것을 뺀다.
+     * stopAtFirst: 일반 압력판은 첫 한 명에서 멈추고, 무게 압력판은 모두 센다.
+     */
+    protected int countOnPlate(BlockLevel level, Pos pos, boolean livingOnly, boolean stopAtFirst) {
+        int state = level.getBlockState(pos);
+        boolean fire = signalForState(state) == 0;
         return level.countTriggeringEntities(pos.x() + TOUCH[0], pos.y() + TOUCH[1], pos.z() + TOUCH[2],
-                pos.x() + TOUCH[3], pos.y() + TOUCH[4], pos.z() + TOUCH[5], livingOnly);
+                pos.x() + TOUCH[3], pos.y() + TOUCH[4], pos.z() + TOUCH[5], livingOnly, fire ? pos : null, state, stopAtFirst);
     }
 
     /** entityInside: 꺼져 있을 때 엔티티가 닿으면 checkPressed. */

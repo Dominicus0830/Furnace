@@ -12,11 +12,13 @@ import org.domi.furnace.api.world.BlockSnapshot;
 public final class PlayerInteractEvent extends PlayerEvent implements Cancellable {
 
     public enum Action {
-        RIGHT_CLICK_BLOCK, RIGHT_CLICK_AIR, LEFT_CLICK_BLOCK, LEFT_CLICK_AIR;
+        RIGHT_CLICK_BLOCK, RIGHT_CLICK_AIR, LEFT_CLICK_BLOCK, LEFT_CLICK_AIR,
+        /** 압력판·덫줄 같은 블록을 밟음(Paper Action.PHYSICAL). 손·아이템·면이 없다. */
+        PHYSICAL;
 
         public boolean isLeftClick() { return this == LEFT_CLICK_BLOCK || this == LEFT_CLICK_AIR; }
 
-        public boolean isRightClick() { return !isLeftClick(); }
+        public boolean isRightClick() { return this == RIGHT_CLICK_BLOCK || this == RIGHT_CLICK_AIR; }
     }
 
     private final Action action;
