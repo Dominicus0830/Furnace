@@ -1108,19 +1108,20 @@ public final class PluginGameEvents implements GameEvents {
         boolean cancelled;
         if (byEntity) {
             org.domi.furnace.api.entity.Entity who = source != null ? EntityHandle.of(host, source) : host.player(sourcePlayer);
-            float yield = explosion.interactionName().equals("DESTROY_WITH_DECAY") ? 1.0F / explosion.radius() : 1.0F;
-            cancelled = bus().call(new EntityExplodeEvent(who, new Location(dimension, x, y, z, 0f, 0f), list, explosion.cause(), yield, explosion.interactionName())).isCancelled();
+            var ev = bus().call(new EntityExplodeEvent(who, new Location(dimension, x, y, z, 0f, 0f), list, explosion.cause(), explosion.yield(), explosion.interactionName()));
+            cancelled = ev.isCancelled();
+            explosion.setYield(ev.yield());   // Paper: 이벤트가 바꾼 yield 가 드롭에 쓰인다
         } else {
             var center = new BlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
             String blockType = ApiConvert.block(blockState, host.core().world().blockRegistry()).type();
-            float yield = explosion.interactionName().equals("DESTROY_WITH_DECAY") ? 1.0F / explosion.radius() : 1.0F;
-            cancelled = bus().call(new BlockExplodeEvent(dimension, center, blockType, list, explosion.causedBy(), yield, explosion.interactionName())).isCancelled();
+            var ev = bus().call(new BlockExplodeEvent(dimension, center, blockType, list, explosion.causedBy(), explosion.yield(), explosion.interactionName()));
+            cancelled = ev.isCancelled();
+            explosion.setYield(ev.yield());
         }
-        // Paper: 취소돼도 폭발 목록은 이벤트 목록으로 바뀐다(Explosion.getToBlow 로 보인다 — 블록은 부수지 않는다)
+        // Paper: 취소돼도 폭발 목록은 이벤트 목록 그대로 바뀐다(겹친 칸도 걸러 내지 않는다 — Explosion.getToBlow 로 보인다, 취소면 블록은 부수지 않는다)
         blocks.clear();
-        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
         for (BlockPos b : list) {
-            if (b != null && seen.add(b)) blocks.add(new org.domi.furnace.server.block.Pos(b.x(), b.y(), b.z()));
+            if (b != null) blocks.add(new org.domi.furnace.server.block.Pos(b.x(), b.y(), b.z()));
         }
         return !cancelled;
     }

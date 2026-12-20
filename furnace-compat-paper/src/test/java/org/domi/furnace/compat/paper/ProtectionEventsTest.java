@@ -243,13 +243,13 @@ class ProtectionEventsTest {
             var at = new org.domi.furnace.api.world.Location(W, 5.5, 64, 5.5, 0f, 0f);
             var a = new BlockPos(5, 64, 5);
             var b = new BlockPos(6, 64, 5);
-            var air = new BlockPos(7, 64, 5);
             var c = new BlockPos(8, 64, 5);
-            for (String sb : List.of("5 64 5 minecraft:stone", "6 64 5 minecraft:stone", "7 64 5 minecraft:air", "8 64 5 minecraft:stone")) server.execute("setblock " + sb);
+            for (String sb : List.of("5 64 5 minecraft:stone", "6 64 5 minecraft:stone", "8 64 5 minecraft:stone")) server.execute("setblock " + sb);
             server.tick(2);
 
             // 목록의 칸 종류를 읽으므로 폭발 이벤트처럼 그 칸의 region 스레드에서 부른다
-            var ev = server.onRegion(a, () -> bus.call(new org.domi.furnace.api.event.entity.EntityExplodeEvent(pig, at, new ArrayList<>(List.of(a, b, air)),
+            // 서버 폭발이 이미 Paper 꼴(뒤에서부터·공기 뺌)로 만든 목록 — Bukkit 목록은 같은 순서
+            var ev = server.onRegion(a, () -> bus.call(new org.domi.furnace.api.event.entity.EntityExplodeEvent(pig, at, new ArrayList<>(List.of(b, a)),
                     org.domi.furnace.api.event.cause.CauseChain.NONE, 0.25f, "DESTROY_WITH_DECAY")));
             assertFalse(ev.isCancelled());
             var x = only(org.bukkit.event.entity.EntityExplodeEvent.class);
@@ -257,9 +257,9 @@ class ProtectionEventsTest {
             assertEquals(0.25f, x.getYield(), 0f);
             assertEquals(ExplosionResult.DESTROY_WITH_DECAY, x.getExplosionResult());
             assertEquals(5.5, x.getLocation().getX(), 0.0);
-            assertEquals(2, x.blockList().size(), "공기 칸은 Bukkit 목록에서 빠진다(Paper)");
-            assertEquals(b.x(), x.blockList().get(0).getX(), "뒤에서부터(Paper)");
-            assertEquals(List.of(a, b, air), ev.blocks(), "고치지 않았으면 서버 목록은 그대로");
+            assertEquals(2, x.blockList().size());
+            assertEquals(b.x(), x.blockList().get(0).getX(), "서버 목록 순서 그대로");
+            assertEquals(List.of(b, a), ev.blocks(), "고치지 않았으면 서버 목록은 그대로");
 
             // 목록을 고치면(빼기·넣기) 서버가 그 목록을 따른다 — Bukkit 순서로 교체
             RecorderPlugin.reset();
@@ -270,7 +270,7 @@ class ProtectionEventsTest {
             });
             var list = new ArrayList<>(List.of(a, b));
             var after = server.onRegion(a, () -> bus.call(new org.domi.furnace.api.event.entity.EntityExplodeEvent(pig, at, list, org.domi.furnace.api.event.cause.CauseChain.NONE, 1f, "DESTROY")));
-            assertEquals(List.of(a, c), after.blocks());
+            assertEquals(List.of(b, c), after.blocks(), "맨 앞(a)을 빼고 c 를 넣음");
             assertFalse(after.isCancelled());
 
             // 취소(WorldGuard 처럼 터진 자리를 보호) → 서버도 취소

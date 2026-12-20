@@ -205,10 +205,19 @@ public final class Explosion {
         this.radius = radius;
         this.fire = fire;
         this.interaction = interaction;
+        // Paper Explosion 생성자: 감쇠 폭발이면 1/반지름, 아니면 1(반지름은 0 아래로 내려가지 않는다)
+        this.yield = interaction == BlockInteraction.DESTROY_WITH_DECAY ? 1.0F / Math.max(radius, 0.0F) : 1.0F;
         this.playerSource = false;
     }
 
     public float radius() { return radius; }
+
+    /** Paper Explosion.yield: 블록 드롭 비율. 1 아래면 드롭 전리품에 폭발 반경 1/yield 를 싣는다(폭발 이벤트가 바꿀 수 있다). */
+    private float yield;
+
+    public float yield() { return yield; }
+
+    public void setYield(float yield) { this.yield = yield; }
 
     /** 블록 처리 방식 이름(KEEP·DESTROY·DESTROY_WITH_DECAY·TRIGGER_BLOCK) — 플러그인 BlockExplodeEvent 가 읽는다. */
     public String interactionName() { return interaction.name(); }
@@ -375,21 +384,24 @@ public final class Explosion {
     }
 
     private void hurtTargetNow(Object t, float damage) {
-        org.domi.furnace.server.entity.Targetable attacker = causingExact || causingOverride != null ? causingOverride
-                : source instanceof Mob m ? m : (source instanceof org.domi.furnace.server.entity.PrimedTnt tnt && tnt.getOwner() instanceof Mob m2 ? m2 : null);
-        Entity.Damage dmg = damageType == DamageType.BAD_RESPAWN_POINT ? BAD_RESPAWN_POINT_DAMAGE : Entity.Damage.EXPLOSION;
+        // 바닐라 DamageSources.explosion(this) = explosion(직접 원인, getIndirectSourceEntity): 원인을 따로 주지 않았으면 간접 원인(TNT 주인·생물·투사체의 생물 주인)
+        org.domi.furnace.server.entity.Targetable attacker = causingExact || causingOverride != null ? causingOverride : indirectSourceEntity();
+        // explosion(direct, causing): 둘 다 있으면 player_explosion(죽음 문구 death.attack.explosion.player)
+        DamageType type = damageType == DamageType.EXPLOSION && (source != null || sourcePlayer != null) && attacker != null ? DamageType.PLAYER_EXPLOSION : damageType;
+        Entity.Damage dmg = type == DamageType.BAD_RESPAWN_POINT ? BAD_RESPAWN_POINT_DAMAGE : type == DamageType.PLAYER_EXPLOSION ? PLAYER_EXPLOSION_DAMAGE : Entity.Damage.EXPLOSION;
         if (t instanceof org.domi.furnace.server.entity.EnderDragonPart part) {
             part.hurtVia(dmg, damage, attacker, source);
         } else if (t instanceof LivingEntity le) {
             le.hurtByVia(dmg, damage, attacker, source);
         } else if (t instanceof Player p) {
-            p.vitals().hurtVia(damageType, damage, attacker, p.shieldSource(damageType.key(), attacker, source), source);   // 원인 위치 = 폭발 원인 엔티티
+            p.vitals().hurtVia(type, damage, attacker, p.shieldSource(type.key(), attacker, source), source);   // 원인 위치 = 폭발 원인 엔티티
         } else if (t instanceof Entity e) {
             e.hurt(dmg, damage);
         }
     }
 
     private static final Entity.Damage BAD_RESPAWN_POINT_DAMAGE = new Entity.Damage("bad_respawn_point", false, true, false);
+    private static final Entity.Damage PLAYER_EXPLOSION_DAMAGE = new Entity.Damage("player_explosion", false, true, false);
 
     /** Explosion.finalizeExplosion(particles): 소리·패킷, 블록 부수기·불. */
     public void finalizeExplosion(boolean particles) {
@@ -400,7 +412,18 @@ public final class Explosion {
         boolean breaking = destroy && interaction != BlockInteraction.TRIGGER_BLOCK;
         // 바닐라는 interactsWithBlocks 면 TRIGGER_BLOCK(윈드 차지)도 섞은 뒤 onExplosionHit 을 부른다.
         // 바닐라는 섞은 뒤 패킷을 보낸다(ServerLevel.explode) — 패킷은 난수를 쓰지 않으므로 앞당겨도 난수 순서는 같다
-        if (destroy) shuffle(toBlow, level.random());
+        if (destroy) {
+            shuffle(toBlow, level.random());
+            // Paper(CraftBukkit) finalizeExplosion: 섞은 목록을 뒤에서부터 훑어 공기가 아닌 칸만 모은 목록을 폭발 이벤트에 주고, 구독자가 없어도
+            // 이벤트 뒤 toBlow 를 그 목록으로 바꾼다 — 부수기·드롭·패킷·불은 이 목록으로 한다(공기였던 칸에는 불이 붙지 않는다)
+            List<Pos> paper = new ArrayList<>(toBlow.size());
+            for (int i = toBlow.size() - 1; i >= 0; i--) {
+                Pos p = toBlow.get(i);
+                if (!BlockInfo.get().isAir(level.getBlockState(p))) paper.add(p);
+            }
+            toBlow.clear();
+            toBlow.addAll(paper);
+        }
         // 플러그인 EntityExplodeEvent/BlockExplodeEvent(CraftBukkit 처럼 섞은 뒤): 목록을 고치거나, 취소하면 블록·불·패킷 모두 없음
         if (destroy && !level.gameEvents().explode(level.dimension(), source, sourcePlayer, x, y, z,
                 explodedState != 0 ? explodedState : level.getBlockState(new Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))), toBlow, this)) {
@@ -433,7 +456,7 @@ public final class Explosion {
                 BlockBehavior b = BlockBehaviors.of(state);
                 if (b.dropFromExplosion() && !interactionTriggerOnly()) {
                     Object be = level.getBlockEntity(pos);
-                    Float rad = interaction == BlockInteraction.DESTROY_WITH_DECAY ? radius : null;
+                    Float rad = yield < 1.0F ? 1.0F / yield : null;   // Paper BlockBehaviour.onExplosionHit: yield < 1 일 때만 EXPLOSION_RADIUS = 1/yield
                     org.domi.furnace.server.block.types.BeehiveBlock.onExplodedBy(source, be, state, level);   // 바닐라 BeehiveBlock.getDrops 의 this_entity 검사
                     for (ItemStack s : b.getDrops(state, level, pos, be, null, ItemStack.EMPTY, rad)) addOrAppendStack(drops, s, pos);
                 }
