@@ -88,6 +88,24 @@ class BeeTest {
     }
 
     @Test
+    void failedExitWaitsHalfTheStayLikePaper() {
+        // Paper: 나가려다 막히면 나가기 칸을 최소 머무름(600)의 절반으로 되돌린다 — 앞이 열려도 300 틱을 더 기다린다. 나이는 계속 는다.
+        var level = new PatrolSpawnerTest.PatrolLevel(7);
+        var be = placeHive(level, 0);
+        level.setBlock(HIVE.south(), REG.stateIdOrAir("minecraft:stone", Map.of()), 3);
+        be.storeBee(occupant(600, false));
+        be.tick(level);   // 600 > 600 아님
+        be.tick(level);   // 601 > 600: 막혀서 실패 → 300
+        assertEquals(1, be.getOccupantCount());
+        level.setBlock(HIVE.south(), REG.stateIdOrAir("minecraft:air", Map.of()), 3);
+        for (int i = 0; i < 301; i++) be.tick(level);   // 300..600: 아직 아님
+        assertEquals(1, be.getOccupantCount(), "실패 뒤 최소 머무름의 절반을 다시 센다");
+        assertEquals(600 + 2 + 301, be.getBees().get(0).ticksInHive(), "나이는 매 틱 는다");
+        be.tick(level);   // 601 > 600
+        assertEquals(0, be.getOccupantCount());
+    }
+
+    @Test
     void honeyDeliveryRaisesLevel() {
         var level = new PatrolSpawnerTest.PatrolLevel(11);
         var be = placeHive(level, 4);

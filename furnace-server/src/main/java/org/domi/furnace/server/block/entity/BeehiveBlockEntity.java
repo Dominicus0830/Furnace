@@ -94,17 +94,28 @@ public class BeehiveBlockEntity extends BlockEntity {
         }
     }
 
-    /** BeeData: 담긴 벌 하나 — 들어온 뒤 지난 틱을 센다. */
+    /**
+     * BeeData: 담긴 벌 하나 — 들어온 뒤 지난 틱을 센다. Paper 는 나갈 때를 따로 센다(exitTickCounter, 처음엔 ticksInHive): 나가려다 못 나가면
+     * 그 칸을 최소 머무름의 절반으로 되돌려 매 틱 다시 시도하지 않는다. 나이(ticksInHive)는 그대로 늘어 저장된다(Paper 1.21.1 바이트코드).
+     */
     static final class BeeData {
         private final Occupant occupant;
+        private int exitTickCounter;
         private int ticksInHive;
 
         BeeData(Occupant o) {
             this.occupant = o;
             this.ticksInHive = o.ticksInHive();
+            this.exitTickCounter = this.ticksInHive;
         }
 
-        boolean tick() { return ticksInHive++ > occupant.minTicksInHive(); }
+        boolean tick() {
+            ticksInHive++;
+            return exitTickCounter++ > occupant.minTicksInHive();
+        }
+
+        /** 나가기에 실패했을 때(Paper): 최소 머무름의 절반부터 다시 센다. */
+        void exitFailed() { exitTickCounter = occupant.minTicksInHive() / 2; }
 
         Occupant toOccupant() { return new Occupant(occupant.entityData(), ticksInHive, occupant.minTicksInHive()); }
 
@@ -256,6 +267,8 @@ public class BeehiveBlockEntity extends BlockEntity {
                 if (releaseOccupant(level, pos, state, d.toOccupant(), null, st, savedFlowerPos)) {
                     changed = true;
                     it.remove();
+                } else {
+                    d.exitFailed();
                 }
             }
         }
