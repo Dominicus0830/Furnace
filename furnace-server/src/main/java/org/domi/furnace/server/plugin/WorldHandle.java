@@ -1434,6 +1434,48 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return bell.attemptToRing(source, level, p, dir);
     }
 
+    private org.domi.furnace.server.block.entity.JukeboxBlockEntity jukeboxAt(org.domi.furnace.server.world.RegionLevel level, BlockPos pos) {
+        return level != null && level.getBlockEntity(new Pos(pos.x(), pos.y(), pos.z())) instanceof org.domi.furnace.server.block.entity.JukeboxBlockEntity jb ? jb : null;
+    }
+
+    @Override
+    public Optional<Boolean> jukeboxPlayingNow(BlockPos pos) {
+        var jb = jukeboxAt(ownedLevelAt(pos, "jukeboxPlayingNow(" + pos + ")"), pos);
+        return jb == null ? Optional.empty() : Optional.of(jb.isPlaying());
+    }
+
+    @Override
+    public boolean jukeboxStartNow(BlockPos pos) {
+        var level = ownedLevelAt(pos, "jukeboxStartNow(" + pos + ")");
+        var jb = jukeboxAt(level, pos);
+        if (jb == null || jb.theItem().isEmpty() || jb.isPlaying()) return false;
+        jb.tryForcePlaySong(level);
+        return true;
+    }
+
+    @Override
+    public void jukeboxStopNow(BlockPos pos) {
+        var level = ownedLevelAt(pos, "jukeboxStopNow(" + pos + ")");
+        var jb = jukeboxAt(level, pos);
+        if (jb != null) jb.stopSong(level);
+    }
+
+    @Override
+    public void jukeboxRefreshNow(BlockPos pos) {
+        var level = ownedLevelAt(pos, "jukeboxRefreshNow(" + pos + ")");
+        var jb = jukeboxAt(level, pos);
+        if (jb != null) jb.setTheItem(jb.theItem(), level);
+    }
+
+    @Override
+    public boolean jukeboxEjectNow(BlockPos pos) {
+        var level = ownedLevelAt(pos, "jukeboxEjectNow(" + pos + ")");
+        var jb = jukeboxAt(level, pos);
+        if (jb == null || jb.theItem().isEmpty()) return false;
+        jb.popOutTheItem(level);
+        return true;
+    }
+
     @Override
     public Optional<Boolean> lidOpenNow(BlockPos pos) {
         var level = ownedLevelAt(pos, "lidOpenNow(" + pos + ")");

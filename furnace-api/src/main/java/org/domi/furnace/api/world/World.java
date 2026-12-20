@@ -599,6 +599,21 @@ public interface World {
     /** Paper CraftBell#ring: BellBlock.attemptToRing. face 는 north/south/east/west/up/down, null 이면 종이 보는 쪽. sourceEntityId 가 음수면 원인 엔티티 없음. 종이 없으면 false. */
     default boolean ringBellNow(BlockPos pos, int sourceEntityId, String face) { throw new UnsupportedOperationException("ringBellNow"); }
 
+    /** Paper CraftJukebox#isPlaying: 음반 재생 중인가. 주크박스가 없으면 비어 있다. 소유 region 스레드에서. */
+    default Optional<Boolean> jukeboxPlayingNow(BlockPos pos) { throw new UnsupportedOperationException("jukeboxPlayingNow"); }
+
+    /** Paper CraftJukebox#startPlaying: 음반이 있고 재생 중이 아니면 노래를 틀고 true(노래가 아닌 음반이어도 true). 아니면 false. */
+    default boolean jukeboxStartNow(BlockPos pos) { throw new UnsupportedOperationException("jukeboxStartNow"); }
+
+    /** Paper CraftJukebox#stopPlaying: 재생을 멈춘다(음반은 그대로). 주크박스가 없으면 아무 일도 없다. */
+    default void jukeboxStopNow(BlockPos pos) { throw new UnsupportedOperationException("jukeboxStopNow"); }
+
+    /** Paper CraftJukebox#update 뒤 setTheItem(getTheItem()): 지금 음반으로 재생 상태를 다시 맞춘다(노래면 처음부터 틀고 아니면 멈춘다). */
+    default void jukeboxRefreshNow(BlockPos pos) { throw new UnsupportedOperationException("jukeboxRefreshNow"); }
+
+    /** Paper CraftJukebox#eject: 음반이 있으면 칸 위로 내보내고 true. */
+    default boolean jukeboxEjectNow(BlockPos pos) { throw new UnsupportedOperationException("jukeboxEjectNow"); }
+
     /** 상자·통·엔더 상자·셜커 상자의 플러그인 열림 표시(Paper Lidded#isOpen). 그런 블록 엔티티가 아니면 비어 있다. 소유 region 스레드에서. */
     default Optional<Boolean> lidOpenNow(BlockPos pos) { throw new UnsupportedOperationException("lidOpenNow"); }
 
