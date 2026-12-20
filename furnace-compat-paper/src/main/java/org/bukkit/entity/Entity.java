@@ -30,6 +30,17 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     @org.jetbrains.annotations.NotNull
     SpawnCategory getSpawnCategory();
 
+    /**
+     * Paper: 이 엔티티를 지금 클라이언트에 보내고 있는(추적하는) 플레이어들. 비어 있을 수 있다.
+     */
+    @org.jetbrains.annotations.NotNull
+    java.util.Set<Player> getTrackedBy();
+
+    /** Paper: 추적 범위 안의 플레이어들. */
+    @Deprecated
+    @org.jetbrains.annotations.NotNull
+    java.util.Set<Player> getTrackedPlayers();
+
     /** Paper: 점수판에서 이 엔티티를 가리키는 이름(플레이어는 이름, 나머지는 UUID 글). */
     @org.jetbrains.annotations.NotNull
     String getScoreboardEntryName();

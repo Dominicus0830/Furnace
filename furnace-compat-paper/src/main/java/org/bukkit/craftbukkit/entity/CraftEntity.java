@@ -112,6 +112,19 @@ public class CraftEntity implements Entity {
     }
 
     @Override
+    public java.util.Set<org.bukkit.entity.Player> getTrackedBy() {
+        java.util.Set<org.bukkit.entity.Player> out = new java.util.LinkedHashSet<>();
+        for (java.util.UUID id : org.domi.furnace.api.internal.Internals.get().trackingPlayers(furnaceHandle())) {
+            org.bukkit.entity.Player p = org.bukkit.Bukkit.getPlayer(id);
+            if (p != null) out.add(p);
+        }
+        return java.util.Collections.unmodifiableSet(out);
+    }
+
+    @Override
+    public java.util.Set<org.bukkit.entity.Player> getTrackedPlayers() { return getTrackedBy(); }
+
+    @Override
     public String getScoreboardEntryName() { return this instanceof org.bukkit.entity.Player p ? p.getName() : getUniqueId().toString(); }
 
     /** Paper: 처음 월드에 들어간 자리(아직이면 null). 월드는 저장된 UID(Paper.OriginWorld)가 있으면 그 월드, 없으면 지금 월드. */
