@@ -46,6 +46,16 @@ public interface HolderSet<T> extends Iterable<Holder<T>> {
 
     static <T> Direct<T> direct(List<? extends Holder<T>> holders) { return new Direct<>(List.copyOf(holders)); }
 
+    /** 바닐라: 값마다 손잡이를 꺼내 바로 담은 묶음(예: {@code Block::builtInRegistryHolder}). */
+    static <E, T> Direct<T> direct(java.util.function.Function<E, Holder<T>> mapper, java.util.Collection<E> values) {
+        return direct(values.stream().map(mapper).toList());
+    }
+
+    @SafeVarargs
+    static <E, T> Direct<T> direct(java.util.function.Function<E, Holder<T>> mapper, E... values) {
+        return direct(mapper, List.of(values));
+    }
+
     abstract class ListBacked<T> implements HolderSet<T> {
 
         protected abstract List<Holder<T>> contents();

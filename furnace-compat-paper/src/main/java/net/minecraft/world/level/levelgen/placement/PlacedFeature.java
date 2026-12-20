@@ -1,20 +1,15 @@
 package net.minecraft.world.level.levelgen.placement;
 
+import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 
 /**
- * 배치된 지형지물(Mojang 이름 shim, N2b-6). 바닐라 record 의 {@link #feature()}(가리키는 설정된 지형지물 손잡이)만 있다 —
- * 배치 조건({@code placement()})은 없다(PlacementModifier shim 이 없다). {@link #place} 는 서버의 지형 생성 코드로 놓는다(T-211) — 레지스트리에 있는 것만 된다.
+ * 배치된 지형지물(Mojang 이름 shim, N2b-6). 바닐라와 같은 레코드: 가리키는 설정된 지형지물 손잡이({@link #feature()})와 배치 조건({@link #placement()}).
+ * 레지스트리 항목의 배치 조건은 서버 내장 JSON 을 Paper 객체로 옮긴 것이다({@code NmsWorldgenJson} — 처음 읽을 때 만든다).
+ * {@link #place} 는 서버의 지형 생성 코드로 놓는다(T-211) — 레지스트리에 있는 것만 된다. 나머지 멤버(코덱·placeWithBiomeCheck)는 Paper 몸통이다.
  */
-public final class PlacedFeature {
-
-    private final Holder<ConfiguredFeature<?, ?>> feature;
-
-    /** 호환 모듈 전용 — 레지스트리 shim 이 만든다. */
-    public PlacedFeature(Holder<ConfiguredFeature<?, ?>> feature) { this.feature = feature; }
-
-    public Holder<ConfiguredFeature<?, ?>> feature() { return feature; }
+public record PlacedFeature(Holder<ConfiguredFeature<?, ?>> feature, List<PlacementModifier> placement) {
 
     /**
      * 바닐라 PlacedFeature#place(level, generator, random, origin): top feature 없이 배치 조건을 거쳐 놓는다 — 바이옴 거르기가 들어 있으면 바닐라처럼
@@ -26,6 +21,9 @@ public final class PlacedFeature {
         return org.domi.furnace.compat.nms.NmsFeatures.place(true, key == null ? null : key.toString(), "PlacedFeature#place",
                 level, generator, random, origin);
     }
+
+    /** 바닐라: 가리키는 설정된 지형지물의 {@link ConfiguredFeature#getFeatures()}. */
+    public java.util.stream.Stream<ConfiguredFeature<?, ?>> getFeatures() { return feature.value().getFeatures(); }
 
     @Override
     public String toString() { return "Placed " + feature; }
