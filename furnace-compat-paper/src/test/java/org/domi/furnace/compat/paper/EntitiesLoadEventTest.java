@@ -34,7 +34,9 @@ class EntitiesLoadEventTest {
                 server.tick(1);
                 if (RecorderPlugin.SEEN.isEmpty()) Thread.sleep(2);
                 int now = (int) RecorderPlugin.SEEN.stream().filter(e -> e instanceof org.bukkit.event.world.ChunkLoadEvent).count();
-                still = now == last && now > 0 ? still + 1 : 0;
+                // 마지막 청크의 엔티티는 디스크를 기다려 늦게 올 수 있다 — 청크마다 엔티티 이벤트가 따라올 때까지는 안정으로 보지 않는다(느린 러너)
+                long ents = RecorderPlugin.SEEN.stream().filter(e -> e instanceof org.bukkit.event.world.EntitiesLoadEvent).count();
+                still = now == last && now > 0 && ents >= now ? still + 1 : 0;
                 last = now;
             }
             var snap = java.util.List.copyOf(RecorderPlugin.SEEN);   // 한 번에 찍은 사본(청크 로드는 계속 이어질 수 있다)
