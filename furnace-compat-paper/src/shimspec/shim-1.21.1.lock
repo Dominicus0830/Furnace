@@ -572,6 +572,7 @@ M	net/minecraft/server/level/ServerPlayer	closeContainer	()V	1	-
 M	net/minecraft/server/level/ServerPlayer	closeContainer	(Lorg/bukkit/event/inventory/InventoryCloseEvent$Reason;)V	1	-
 M	net/minecraft/server/level/ServerPlayer	closeUnloadedInventory	(Lorg/bukkit/event/inventory/InventoryCloseEvent$Reason;)V	1	-
 M	net/minecraft/server/level/ServerPlayer	doCloseContainer	()V	1	-
+M	net/minecraft/server/level/ServerPlayer	setCamera	(Lnet/minecraft/world/entity/Entity;)V	1	-
 M	net/minecraft/server/level/ServerPlayer	setRespawnPosition	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/BlockPos;FZZLcom/destroystokyo/paper/event/player/PlayerSetSpawnEvent$Cause;)Z	1	(Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/Level;>;Lnet/minecraft/core/BlockPos;FZZLcom/destroystokyo/paper/event/player/PlayerSetSpawnEvent$Cause;)Z
 C	net/minecraft/server/level/ServerPlayerGameMode	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ServerPlayerGameMode	level	Lnet/minecraft/server/level/ServerLevel;	1	-
@@ -3872,8 +3873,48 @@ C	net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity	33	net/minecra
 C	net/minecraft/world/level/block/entity/TheEndPortalBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/TrappedChestBlockEntity	33	net/minecraft/world/level/block/entity/ChestBlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/TrialSpawnerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/Spawner,net/minecraft/world/level/block/entity/trialspawner/TrialSpawner$StateAccessor	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/TrialSpawnerBlockEntity	trialSpawner	Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner;	1	-
+C	net/minecraft/world/level/block/entity/trialspawner/PlayerDetector	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/entity/trialspawner/PlayerDetector
+C	net/minecraft/world/level/block/entity/trialspawner/PlayerDetector$EntitySelector	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+Q	net/minecraft/world/level/block/entity/trialspawner/PlayerDetector$EntitySelector
 C	net/minecraft/world/level/block/entity/trialspawner/TrialSpawner	49	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawner	data	Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData;	18	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawner	entitySelector	Lnet/minecraft/world/level/block/entity/trialspawner/PlayerDetector$EntitySelector;	18	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawner	isOminous	Z	1	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawner	normalConfig	Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig;	1	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawner	ominousConfig	Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig;	1	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawner	overridePeacefulAndMobSpawnRule	Z	2	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawner	playerDetector	Lnet/minecraft/world/level/block/entity/trialspawner/PlayerDetector;	2	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawner	requiredPlayerRange	I	1	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawner	stateAccessor	Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner$StateAccessor;	17	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawner	targetCooldownLength	I	1	-
 C	net/minecraft/world/level/block/entity/trialspawner/TrialSpawner$StateAccessor	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+C	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig
+R	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig	spawnRange	I	-
+R	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig	totalMobs	F	-
+R	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig	simultaneousMobs	F	-
+R	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig	totalMobsAddedPerPlayer	F	-
+R	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig	simultaneousMobsAddedPerPlayer	F	-
+R	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig	ticksBetweenSpawn	I	-
+R	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig	spawnPotentialsDefinition	Lnet/minecraft/util/random/SimpleWeightedRandomList;	Lnet/minecraft/util/random/SimpleWeightedRandomList<Lnet/minecraft/world/level/SpawnData;>;
+R	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig	lootTablesToEject	Lnet/minecraft/util/random/SimpleWeightedRandomList;	Lnet/minecraft/util/random/SimpleWeightedRandomList<Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;>;
+R	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig	itemsToDropWhenOminous	Lnet/minecraft/resources/ResourceKey;	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig;>;
+C	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData	cooldownEndsAt	J	4	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData	currentMobs	Ljava/util/Set;	17	Ljava/util/Set<Ljava/util/UUID;>;
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData	detectedPlayers	Ljava/util/Set;	17	Ljava/util/Set<Ljava/util/UUID;>;
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData	dispensing	Lnet/minecraft/util/random/SimpleWeightedRandomList;	2	Lnet/minecraft/util/random/SimpleWeightedRandomList<Lnet/minecraft/world/item/ItemStack;>;
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData	displayEntity	Lnet/minecraft/world/entity/Entity;	4	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData	ejectingLootTable	Ljava/util/Optional;	4	Ljava/util/Optional<Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;>;
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData	nextMobSpawnsAt	J	4	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData	nextSpawnData	Ljava/util/Optional;	1	Ljava/util/Optional<Lnet/minecraft/world/level/SpawnData;>;
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData	oSpin	D	4	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData	spin	D	4	-
+F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData	totalMobsSpawned	I	4	-
 C	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerState	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerState;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
 E	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerState	6
 F	net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerState	ACTIVE	Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerState;	16409	-

@@ -89,6 +89,12 @@ public final class TrialSpawner {
 
     public TrialSpawnerConfig getOminousConfig() { return ominousConfig; }
 
+    /** 바닐라 공개 필드 normalConfig 대입(호환 NMS 보기, 부수 효과 없음). */
+    public void setNormalConfig(TrialSpawnerConfig c) { normalConfig = java.util.Objects.requireNonNull(c); }
+
+    /** 바닐라 공개 필드 ominousConfig 대입(호환 NMS 보기, 부수 효과 없음). */
+    public void setOminousConfig(TrialSpawnerConfig c) { ominousConfig = java.util.Objects.requireNonNull(c); }
+
     public boolean isOminous() { return isOminous; }
 
     public int getRequiredPlayerRange() { return requiredPlayerRange; }

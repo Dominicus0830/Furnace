@@ -156,7 +156,7 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
     private net.minecraft.nbt.Tag serverPotentialsTag() { return savedTag().get("SpawnPotentials"); }
 
     /** 스폰 데이터의 태그를 쓰기 통과 태그로 바꾼 새 스폰 데이터(고치면 {@code onChange}). */
-    private static net.minecraft.world.level.SpawnData watched(net.minecraft.world.level.SpawnData d, java.util.function.Consumer<net.minecraft.world.level.SpawnData> onChange) {
+    static net.minecraft.world.level.SpawnData watched(net.minecraft.world.level.SpawnData d, java.util.function.Consumer<net.minecraft.world.level.SpawnData> onChange) {
         var self = new net.minecraft.world.level.SpawnData[1];
         self[0] = new net.minecraft.world.level.SpawnData(NmsWatchedTags.watch(d.entityToSpawn(), () -> { if (self[0] != null) onChange.accept(self[0]); }), d.customSpawnRules(), d.equipment());
         return self[0];
