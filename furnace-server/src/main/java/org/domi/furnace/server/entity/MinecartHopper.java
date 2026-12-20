@@ -49,7 +49,7 @@ public class MinecartHopper extends AbstractMinecartContainer implements org.dom
         if (org.domi.furnace.server.block.entity.HopperBlockEntity.suckInItems(level, this)) return true;
         var inv = hopperInv(level);
         for (ItemEntity ie : level.getEntitiesOfClass(ItemEntity.class, boundingBox().inflate(0.25, 0.0, 0.25), Entity::isAlive)) {
-            if (org.domi.furnace.server.block.entity.HopperBlockEntity.addItem(inv, ie)) return true;
+            if (org.domi.furnace.server.block.entity.HopperBlockEntity.addItem(inv, ie, levelX(), levelY(), levelZ())) return true;
         }
         return false;
     }

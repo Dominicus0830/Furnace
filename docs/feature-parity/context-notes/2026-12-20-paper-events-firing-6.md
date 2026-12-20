@@ -7,3 +7,5 @@
 - EntityResurrectEvent: Paper 는 토템이 없어도(손 null) 불리고 그때는 처음부터 취소된다 — 처리기가 풀면 토템 없이 되살아난다(통계·발전과제·게임 이벤트는 토템 있을 때만). 토템 shrink 는 이벤트 뒤. Furnace 이벤트도 hand==null 이면 취소 상태로 만들어 다리의 showCancel 이 Bukkit 쪽에 보인다.
 - HangingPlaceEvent: Paper HangingEntityItem.useOn 은 survives 뒤, 소리·gameEvent·addFreshEntity 앞에서 부르고 취소는 FAIL. 그림·액자만(끈 매듭은 이 이벤트 없음). TestLevel 은 y=-61 이하가 땅이라 시험 블록은 y=-60.
 - EntityAirChangeEvent 는 미룸: Paper 는 Entity.setAirSupply 매번(valid 일 때) 부르는데 플레이어 공기는 PlayerVitals 잠금 안에서 바뀌어 잠금 밖 호출 설계가 필요하다.
+
+- InventoryPickupItemEvent: Paper 는 HopperBlockEntity.addItem(container, itemEntity) 맨 앞에서 부르고(구독자 있을 때만) 취소하면 false — 블록 깔때기·깔때기 수레 모두 이 길이다. Furnace 도 addItem(Inv, ItemEntity, x, y, z) 맨 앞(좌표는 깔때기 기준 좌표, 호환이 용기 위치로 씀). 취소해도 suckInItems 는 다음 아이템을 본다(Paper 와 같다).

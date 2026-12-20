@@ -121,7 +121,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         if (!isOnCooldown() && B.is(state, HOPPER) && enabled(state)) {
             boolean moved = false;
             if (!self.isEmpty()) moved = ejectItems(level, state, self);
-            if (!inventoryFull()) moved |= suckThis != null ? addItem(self, suckThis) : suckInItems(level, this);
+            if (!inventoryFull()) moved |= suckThis != null ? addItem(self, suckThis, levelX(), levelY(), levelZ()) : suckInItems(level, this);
             if (moved) {
                 setCooldown(MOVE_ITEM_SPEED);
                 setChanged(level);
@@ -201,7 +201,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         boolean blocked = hopper.isGridAligned() && B.isCollisionShapeFullBlock(state) && !B.isTag(state, "minecraft:does_not_block_hoppers");
         if (!blocked) {
             for (ItemEntity ie : getItemsAtAndAbove(level, hopper)) {
-                if (addItem(self, ie)) return true;
+                if (addItem(self, ie, hopper.levelX(), hopper.levelY(), hopper.levelZ())) return true;
             }
         }
         return false;
@@ -231,8 +231,12 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         return false;
     }
 
-    /** addItem(container, itemEntity): 아이템 엔티티의 스택을 넣고, 다 들어가면 엔티티를 지운다. */
-    public static boolean addItem(Inv container, ItemEntity ie) {
+    /**
+     * addItem(container, itemEntity): 아이템 엔티티의 스택을 넣고, 다 들어가면 엔티티를 지운다. Paper InventoryPickupItemEvent 를 맨 앞에서 부르고
+     * 취소하면 false. (x, y, z) 는 용기를 찾은 자리(깔때기의 기준 좌표).
+     */
+    public static boolean addItem(Inv container, ItemEntity ie, double x, double y, double z) {
+        if (!ie.level().gameEvents().inventoryPickupItem(ie.level().dimension(), container, x, y, z, ie)) return false;
         boolean all = false;
         ItemStack rest = addItem(null, container, ie.getItem(), -1);
         if (rest.isEmpty()) {

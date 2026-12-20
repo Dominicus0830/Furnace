@@ -229,6 +229,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.block.CampfireStartEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.inventory.InventoryMoveItemEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.inventory.InventoryPickupItemEvent e) { rec(e); }
 
     /** PlayerDeathEvent 도 여기로 온다(Bukkit 에서 같은 HandlerList). */
     @EventHandler public void on(org.bukkit.event.entity.EntityDeathEvent e) { rec(e); }

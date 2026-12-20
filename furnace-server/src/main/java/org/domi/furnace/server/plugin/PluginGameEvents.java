@@ -186,7 +186,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPrepareItemCraft;
     private final EventBusImpl.Flag wFurnaceBurn;
     private final EventBusImpl.Flag wFurnaceSmelt;
-    private final EventBusImpl.Flag wInventoryMoveItem;
+    private final EventBusImpl.Flag wInventoryMoveItem, wInventoryPickupItem;
     private final EventBusImpl.Flag wBlockForm;
     private final EventBusImpl.Flag wBlockSpread;
     private final EventBusImpl.Flag wBlockFade;
@@ -337,6 +337,7 @@ public final class PluginGameEvents implements GameEvents {
         wFurnaceBurn = b.flag(FurnaceBurnEvent.class);
         wFurnaceSmelt = b.flag(FurnaceSmeltEvent.class);
         wInventoryMoveItem = b.flag(InventoryMoveItemEvent.class);
+        wInventoryPickupItem = b.flag(org.domi.furnace.api.event.inventory.InventoryPickupItemEvent.class);
         wBlockForm = b.flag(BlockFormEvent.class);
         wBlockSpread = b.flag(BlockSpreadEvent.class);
         wBlockFade = b.flag(BlockFadeEvent.class);
@@ -1531,6 +1532,14 @@ public final class PluginGameEvents implements GameEvents {
         var ev = bus().call(new InventoryMoveItemEvent(snapshot(source), new Location(dimension, sx, sy, sz), snapshot(destination),
                 new Location(dimension, dx, dy, dz), given, initiatorIsSource));
         return ev.isCancelled() ? null : fromApi(ev.item(), given, item);
+    }
+
+    @Override
+    public boolean inventoryPickupItem(String dimension, org.domi.furnace.server.block.entity.HopperBlockEntity.Inv inventory, double x, double y, double z,
+                                       org.domi.furnace.server.entity.ItemEntity item) {
+        if (!wInventoryPickupItem.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.inventory.InventoryPickupItemEvent(snapshot(inventory), new Location(dimension, x, y, z),
+                EntityHandle.of(host, item))).isCancelled();
     }
 
     private org.domi.furnace.api.inventory.InventorySnapshot snapshot(org.domi.furnace.server.block.entity.HopperBlockEntity.Inv inv) {
