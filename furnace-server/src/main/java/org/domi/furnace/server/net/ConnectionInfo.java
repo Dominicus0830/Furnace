@@ -116,4 +116,7 @@ final class ConnectionInfo implements PlayerConnection {
 
     @Override
     public String toString() { return "PlayerConnection#" + id + (name != null ? "(" + name + ")" : ""); }
+
+    /** 이 연결의 keep-alive 상태(NMS 접속 처리기 다리가 읽고 쓴다). */
+    KeepAliveState keepAlive() { return handler.keepAlive; }
 }

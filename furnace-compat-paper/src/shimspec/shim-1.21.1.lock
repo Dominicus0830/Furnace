@@ -621,6 +621,10 @@ C	net/minecraft/server/level/ThreadedLevelLightEngine	33	net/minecraft/world/lev
 C	net/minecraft/server/level/TicketType	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/server/level/progress/ChunkProgressListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/ServerCommonPacketListenerImpl	1057	java/lang/Object	net/minecraft/network/protocol/common/ServerCommonPacketListener,org/bukkit/craftbukkit/entity/CraftPlayer$TransferCookieConnection	-	-	paper-server-1.21.1
+F	net/minecraft/server/network/ServerCommonPacketListenerImpl	keepAliveChallenge	J	2	-
+F	net/minecraft/server/network/ServerCommonPacketListenerImpl	keepAlivePending	Z	2	-
+F	net/minecraft/server/network/ServerCommonPacketListenerImpl	keepAliveTime	J	2	-
+F	net/minecraft/server/network/ServerCommonPacketListenerImpl	latency	I	2	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	processedDisconnect	Z	1	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	server	Lnet/minecraft/server/MinecraftServer;	20	-
 C	net/minecraft/server/network/ServerConnectionListener	33	java/lang/Object	-	-	-	paper-server-1.21.1

@@ -172,6 +172,42 @@ class ConnectionGapsTest {
         }
     }
 
+    @Test
+    void keepAliveValuesWrittenByAPluginDriveTheServerCheck() throws Exception {
+        try (TestClient c = TestClient.join(port, "KaPlug")) {
+            Player p = awaitPlayer("KaPlug");
+            KeepAliveState k = KeepAliveState.of(p.connection());
+            assertNotNull(k);
+            assertFalse(k.pending());
+            // 플러그인이 보낸 시각을 15초 앞으로 돌리면(Paper keepAliveTime 쓰기) 서버가 바로 새 것을 보낸다 — 도전값 = 보낸 시각(밀리초)
+            k.time(KeepAliveState.millis() - KeepAliveState.INTERVAL_MS);
+            long challenge = c.await(org.domi.furnace.server.net.protocol.play.KeepAliveClientbound.ID).readLong();
+            assertTrue(k.pending());
+            assertEquals(k.challenge(), challenge);
+            assertEquals(k.time(), challenge);
+            c.write(0x18, b -> b.writeLong(challenge));
+            for (int i = 0; i < 100 && k.pending(); i++) Thread.sleep(20);
+            assertFalse(k.pending(), "맞는 답이면 기다림이 풀린다");
+            // 기다리는 중 한도(Paper 기본 30초)를 넘긴 시각을 쓰면 시간 초과로 끊는다
+            k.pending(true);
+            k.time(KeepAliveState.millis() - KeepAliveState.LIMIT_MS);
+            ByteBuf d = c.await(0x1D);
+            assertTrue(new String(ByteBufUtil2.bytes(d), StandardCharsets.UTF_8).contains("disconnect.timeout"));
+        }
+    }
+
+    @Test
+    void keepAliveWaitsForPapersLimitBeforeTimingOut() {
+        KeepAliveState k = new KeepAliveState();
+        long t = k.time();
+        assertEquals(KeepAliveState.INTERVAL_MS, k.delayToNextCheck(t));
+        assertEquals(0, k.delayToNextCheck(t + KeepAliveState.INTERVAL_MS));   // 보낼 때
+        k.sent(t);
+        assertEquals(KeepAliveState.LIMIT_MS - KeepAliveState.INTERVAL_MS, k.delayToNextCheck(t + KeepAliveState.INTERVAL_MS));
+        assertEquals(0, k.delayToNextCheck(t + KeepAliveState.LIMIT_MS));      // 끊을 때
+        assertEquals(30_000L, KeepAliveState.LIMIT_MS);                         // paper.playerconnection.keepalive 기본 30초
+    }
+
     // ------------------------------------------------------------ A01-05·06 디코드 실패
 
     @Test

@@ -388,6 +388,26 @@ public final class InternalsImpl implements Internals {
         return new ChatSession(s.sessionId(), k.expiresAt(), k.key(), k.keySignature().clone());
     }
 
+    @Override
+    public KeepAlive keepAlive(org.domi.furnace.api.entity.Player player) {
+        if (!(player instanceof PlayerHandle ph)) return null;
+        var k = org.domi.furnace.server.net.KeepAliveState.of(ph.handle().connection());
+        if (k == null) return null;
+        return new KeepAlive() {
+            @Override public long time() { return k.time(); }
+            @Override public void time(long millis) { k.time(millis); }
+            @Override public boolean pending() { return k.pending(); }
+            @Override public void pending(boolean value) { k.pending(value); }
+            @Override public long challenge() { return k.challenge(); }
+            @Override public void challenge(long value) { k.challenge(value); }
+        };
+    }
+
+    @Override
+    public void setLatency(org.domi.furnace.api.entity.Player player, int millis) {
+        if (player instanceof PlayerHandle ph) ph.handle().setLatencyMs(millis);
+    }
+
     private org.domi.furnace.server.players.StoredUserList<?, ?> storedList(String list) {
         var l = host.core().lists();
         return switch (list) {
