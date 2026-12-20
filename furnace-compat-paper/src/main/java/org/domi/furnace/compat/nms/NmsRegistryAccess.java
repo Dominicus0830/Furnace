@@ -20,7 +20,7 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
     private static final java.util.List<ResourceKey<? extends Registry<?>>> KEYS = java.util.List.of(
             Registries.BLOCK, Registries.ITEM, Registries.ENTITY_TYPE, Registries.FLUID, Registries.SOUND_EVENT, Registries.MOB_EFFECT, Registries.MAP_DECORATION_TYPE,
             Registries.VILLAGER_TYPE, Registries.VILLAGER_PROFESSION, Registries.CAT_VARIANT, Registries.FROG_VARIANT, Registries.WOLF_VARIANT, Registries.PAINTING_VARIANT, Registries.DAMAGE_TYPE, Registries.ENCHANTMENT,
-            Registries.BIOME, Registries.CONFIGURED_FEATURE, Registries.PLACED_FEATURE, Registries.STRUCTURE, Registries.CONFIGURED_CARVER,
+            Registries.BIOME, Registries.CONFIGURED_FEATURE, Registries.PLACED_FEATURE, Registries.STRUCTURE, Registries.CONFIGURED_CARVER, NmsWorldgen.PROCESSOR_LIST,
             Registries.ATTRIBUTE, Registries.DATA_COMPONENT_TYPE, Registries.BLOCK_ENTITY_TYPE, Registries.CHUNK_STATUS, Registries.POINT_OF_INTEREST_TYPE);
 
     /** 다시 읽히는 층(바닐라 RegistryLayer.RELOADABLE — 서버 registryAccess 에 함께 보인다, {@link NmsLootRegistries}). */
@@ -54,6 +54,7 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             case "minecraft:worldgen/placed_feature" -> NmsWorldgen.placedFeatures();
             case "minecraft:worldgen/structure" -> NmsWorldgen.structures();
             case "minecraft:worldgen/configured_carver" -> NmsWorldgen.configuredCarvers();
+            case "minecraft:worldgen/processor_list" -> NmsWorldgen.processorLists();
             // 바닐라 서버 묶음의 STATIC 층은 내장 레지스트리 전부다 — 호환 계층에 있는 내장 레지스트리는 모두 여기서도 보인다(T-264 P4)
             case "minecraft:attribute" -> BuiltInRegistries.ATTRIBUTE;
             case "minecraft:data_component_type" -> BuiltInRegistries.DATA_COMPONENT_TYPE;

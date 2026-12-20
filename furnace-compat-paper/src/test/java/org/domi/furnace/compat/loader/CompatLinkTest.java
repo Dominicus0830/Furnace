@@ -71,6 +71,7 @@ class CompatLinkTest {
             if (n.equals("org.domi.furnace.compat.nms.NmsServices") || n.startsWith("org.domi.furnace.compat.nms.NmsSessionService")
                     || n.startsWith("org.domi.furnace.compat.nms.NmsServicesKeySet") || n.startsWith("org.domi.furnace.compat.nms.NmsProfileRepository")) continue;
             if (n.equals("org.domi.furnace.compat.nms.NmsSpawnCodecs")) continue;   // DFU 의 DynamicOps 를 직접 씀 — NmsLinkedSpawner 가 스폰 데이터를 부를 때만 올라간다
+            if (n.equals("org.domi.furnace.compat.nms.NmsFeatureCodecs")) continue;   // DFU 의 DynamicOps·Codec 을 직접 씀 — 코덱 라이브러리가 보일 때만 지형지물 설정을 풀며 올라간다
             if (n.equals("org.domi.furnace.compat.nms.NmsTrialCodecs")) continue;   // DFU 의 DynamicOps 를 직접 씀 — 시련 스포너 설정을 부를 때만 올라간다
             if (n.equals("org.domi.furnace.compat.nms.NmsBeeCodecs")) continue;   // DFU 의 DynamicOps 를 직접 씀 — 벌집 벌을 부를 때만 올라간다
             if (n.equals("org.domi.furnace.compat.nms.NmsStateCodec")) continue;   // DataFixerUpper 의 MapCodec 을 상속 — NmsDfu.visible() 일 때만 올린다

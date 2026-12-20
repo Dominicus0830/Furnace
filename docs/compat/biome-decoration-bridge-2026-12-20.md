@@ -33,18 +33,45 @@
 (`OverworldBiomes` 36, `PlacementUtils` 7, `EndBiomes`·`NetherBiomes` …)과 `BiomeGenerationSettings` 5·`PlacedFeature` 4·`PlainBuilder.build`·
 `FixedBiomeSource`/`CheckerboardColumnBiomeSource.codec`·`FlatLevelGeneratorSettings.adjustGenerationSettings`·`GrassBlock.performBonemeal`.
 
-## 3. 아직 없는 것 (2단계 — 설정된 지형지물의 설정 값)
+## 3. 2단계 — 설정된 지형지물의 설정 값 (같은 날 이어서)
 
-레지스트리의 설정된 지형지물은 지금도 설정(`config()`)이 null 이다(종류만 안다). 그래서
+바닐라 1.21.1 에서 `FeatureConfiguration#getFeatures` 를 덮는 설정은 셋뿐이다(javap): `RandomFeatureConfiguration`(random_selector),
+`SimpleRandomFeatureConfiguration`(simple_random_selector), `RandomBooleanFeatureConfiguration`(random_boolean_selector). 나머지 설정은 모두 빈 하위다
+(무작위 조각·식생 조각·뿌리 체계도 하위를 내놓지 않는다). 그래서
 
-- `ConfiguredFeature.getFeatures()`(→ `PlacedFeature.getFeatures`, `BiomeGenerationSettings.getFlowerFeatures`)는 `UnsupportedNmsCall`.
-  빈 하위로 답하면 바이옴 꽃 목록이 거짓으로 빈다.
-- `GrassBlock.performBonemeal` 은 8번에 7번(풀 장식, 레지스트리의 `grass_bonemeal` → 서버 배치)은 되고, 1번(바이옴 꽃)은 꽃 목록에서 `UnsupportedNmsCall`.
+| 무엇 | 어떻게 |
+|---|---|
+| 서버 항목의 설정 값 | `ConfiguredFeature.furnaceServer(종류, 설정 공급자, leaf)`: 무작위 조각 셋(`flower`·`no_bonemeal_flower`·`random_patch`)과 선택기 셋은 처음 읽을 때 서버 JSON 을 Paper 설정으로(`NmsWorldgenJson.featureConfig` — 코덱 이름·기본값 128/7/3 그대로) |
+| `getFeatures` | 설정이 있으면 바닐라(자기 + 설정의 하위). 설정을 옮기지 않는 종류는 바닐라에서 하위가 없는 설정이라 자기 하나. 설정이 null 인 플러그인 객체만 `UnsupportedNmsCall` |
+| `getFlowerFeatures` | 위로 Paper 몸통 그대로 — 들판은 `flower_plain` 하나 |
+| 바로 적은 하위 지형지물 놓기 | 번역기가 만든 객체 → JSON 글을 약한 열쇠 표(`NmsWorldgen.inlineJson`)에 둔다. `PlacedFeature/ConfiguredFeature#place` 가 이름이 없으면 그 글을 `placeNow` 에 넘기고, 서버(`LiveFeatures`)는 "{" 로 시작하는 id 를 JSON 으로 푼다(`BiomeFeatureData.placedFeatureFromJson`·`configuredFeatureFromJson`) |
+| `GrassBlock.performBonemeal` | Paper 몸통 그대로: 8번에 1번 꽃 목록 첫째의 무작위 조각 하위 → 위 길로 서버가 놓는다 |
 
-2단계 계획: 하위 지형지물이 있는 설정(무작위 조각 `random_patch`·`flower`·`no_bonemeal_flower`, `random_selector`, `simple_random_selector`,
-`random_boolean_selector`, 식생 조각, 뿌리 체계)부터 같은 번역기 방식으로 Paper 설정 객체를 만들고, JSON 안에 바로 적은(이름 없는) 배치된 지형지물의
-`place` 를 서버가 JSON 으로 받아 놓게 한다(지금 서버 `placeNow` 는 레지스트리 이름만 받는다). 나무·광석 등 나머지 설정은 그다음(블록 상태 공급자·
-나무 줄기/잎 배치기·장식기까지 같은 방식).
+정답기(`BiomeDecorationShellTest`): 설정된 지형지물 전부의 `getFeatures` 차례를 JSON 에서 바닐라 규칙으로 센 것과, 무작위 조각 설정 값·하위 배치 조건을
+JSON(배치 조건은 Paper 코덱으로 다시 쓴 것)과, 들판 꽃 목록을 견주고, Paper 뼛가루 몸통이 풀 위에 꽃을 피우는지 본다. 바로 적은 JSON 놓기는 일반 시험
+`NmsFeaturePlaceTest#inlineFeatureJsonIsPlacedByTheServer`.
+
+같이 고친 것: `NmsFeatures` 가 레벨의 `ensureCanWrite`·`blockUpdated`·`addFreshEntity` 정의 클래스를 `Class#getMethod` 로 찾았는데, 전체 껍데기
+`ServerLevel` 은 메서드 전부를 반사하다 서명 속 Paper 의존(`alternate.current.wire.WireHandler`)이 없어 `NoClassDefFoundError` — 서버 레벨에 NMS 로
+지형지물을 놓는 길이 실서버(전체 껍데기)에서 늘 깨졌다. 클래스마다 `getDeclaredMethod`, 걸리면 클래스 파일(ASM)에서 이름·서술자로 찾는다.
+
+## 3-1. 3단계 — 나머지 설정 값 (같은 날 이어서)
+
+실험: 서버 설정된 지형지물 JSON 전부를 Paper 의 `ConfiguredFeature.DIRECT_CODEC` 으로 전체 껍데기에서 풀어 보니 화석(처리 목록 레지스트리가 없었다) 하나만
+빼고 모두 풀렸다. 화석은 처리 목록 레지스트리를 채워 풀린다(아래 표). 서버 JSON 은 Paper 가 같은 코덱으로 읽는 데이터 팩 그대로라, 남은 종류(나무 줄기·잎·뿌리 배치기, 장식기, 블록 상태 공급자, 광석
+규칙 등 수십 가지)를 손으로 옮기는 대신 **Paper 의 설정 코덱으로 푼다**(`NmsFeatureCodecs.decodeConfig` — 그 종류의 `Feature#configuredCodec`).
+
+| 무엇 | 어떻게 |
+|---|---|
+| 지형지물 종류 객체 | `Feature.byType` 이 전체 껍데기의 Paper 레지스트리(`BuiltInRegistries.FEATURE`) 객체를 준다 — 전에는 서버 항목의 종류가 `Feature.ORE` 등과 다른 객체라 `==` 가 틀렸다. 레지스트리가 없으면(일반 시험·코덱 라이브러리 없는 서버 — Paper 상수도 null) 이름만 아는 객체 |
+| 나머지 설정 값 | DataFixerUpper 가 붙은 서버: Paper 코덱. 없으면 `config()` 가 `UnsupportedNmsCall`(전에는 null). `getFeatures` 는 선택기 셋이 아니면 설정을 읽지 않는다 |
+| 처리 목록 레지스트리 | `worldgen/processor_list`: 서버 내장 JSON(`GameRegistries.worldgenJson`, 서버 `WorldgenIndex` 에 폴더 추가)을 Paper `StructureProcessorType.DIRECT_CODEC` 으로(`NmsWorldgen.processorLists`, 처음 읽을 때). 이름 목록은 늘, 값은 코덱 라이브러리가 있을 때 |
+| 서버가 이름을 모르는 지형지물 놓기 | 코덱으로 푼 설정 속 하위 지형지물·플러그인이 만든 객체: Paper 코덱(`DIRECT_CODEC`)으로 JSON 을 써서 서버에 넘긴다(`NmsWorldgen.inlineJson`). 쓸 수 없는 것(레지스트리 밖 종류)은 전처럼 `UnsupportedNmsCall` |
+
+정답기(`BiomeDecorationShellTest` 8번): 설정된 지형지물 전부에서 종류 객체가 Paper 레지스트리의 것과 같고, 설정을 Paper 코덱으로 다시 쓴 JSON 이 서버
+JSON 을 Paper 코덱으로 푼 것과 같다(화석 포함). 처리 목록 전부도 같고, 화석의 처리 목록 손잡이는 레지스트리 값이다. 이끼 조각의 하위 지형지물·플러그인이 만든 철광석이 서버에 넘길 JSON 으로 써진다.
+
+남은 것: 코덱 라이브러리 없는 서버의 나머지 설정 값, 플러그인 고유 지형지물 종류 놓기.
 
 ## 4. 함정
 

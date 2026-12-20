@@ -4657,12 +4657,31 @@ C	net/minecraft/world/level/levelgen/feature/CoralMushroomFeature	33	net/minecra
 C	net/minecraft/world/level/levelgen/feature/CoralTreeFeature	33	net/minecraft/world/level/levelgen/feature/CoralFeature	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/Feature	1057	java/lang/Object	-	<FC::Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/TreeFeature	33	net/minecraft/world/level/levelgen/feature/Feature	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/levelgen/feature/WeightedPlacedFeature	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/feature/WeightedPlacedFeature
+M	net/minecraft/world/level/levelgen/feature/WeightedPlacedFeature	<init>	(Lnet/minecraft/core/Holder;F)V	1	(Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;>;F)V
 C	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration	33	java/lang/Object	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration	INSTANCE	Lnet/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration;	25	-
 M	net/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration	<init>	()V	1	-
 C	net/minecraft/world/level/levelgen/feature/configurations/ProbabilityFeatureConfiguration	33	java/lang/Object	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/levelgen/feature/configurations/ProbabilityFeatureConfiguration
+C	net/minecraft/world/level/levelgen/feature/configurations/RandomBooleanFeatureConfiguration	33	java/lang/Object	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/feature/configurations/RandomBooleanFeatureConfiguration
+M	net/minecraft/world/level/levelgen/feature/configurations/RandomBooleanFeatureConfiguration	<init>	(Lnet/minecraft/core/Holder;Lnet/minecraft/core/Holder;)V	1	(Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;>;Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;>;)V
+C	net/minecraft/world/level/levelgen/feature/configurations/RandomFeatureConfiguration	33	java/lang/Object	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/feature/configurations/RandomFeatureConfiguration
+M	net/minecraft/world/level/levelgen/feature/configurations/RandomFeatureConfiguration	<init>	(Ljava/util/List;Lnet/minecraft/core/Holder;)V	1	(Ljava/util/List<Lnet/minecraft/world/level/levelgen/feature/WeightedPlacedFeature;>;Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;>;)V
+C	net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfiguration	65585	java/lang/Record	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfiguration
+R	net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfiguration	tries	I	-
+R	net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfiguration	xzSpread	I	-
+R	net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfiguration	ySpread	I	-
+R	net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfiguration	feature	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;>;
+M	net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfiguration	<init>	(IIILnet/minecraft/core/Holder;)V	1	(IIILnet/minecraft/core/Holder<Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;>;)V
+C	net/minecraft/world/level/levelgen/feature/configurations/SimpleRandomFeatureConfiguration	33	java/lang/Object	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/feature/configurations/SimpleRandomFeatureConfiguration
+M	net/minecraft/world/level/levelgen/feature/configurations/SimpleRandomFeatureConfiguration	<init>	(Lnet/minecraft/core/HolderSet;)V	1	(Lnet/minecraft/core/HolderSet<Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;>;)V
 C	net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight	33	net/minecraft/world/level/levelgen/heightproviders/HeightProvider	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight
 M	net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight	of	(Lnet/minecraft/world/level/levelgen/VerticalAnchor;Lnet/minecraft/world/level/levelgen/VerticalAnchor;I)Lnet/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight;	9	-

@@ -146,7 +146,7 @@ public final class NmsFeatures {
 
             @Override
             public void addEntity(String entityType, double x, double y, double z) {
-                if (level instanceof net.minecraft.world.level.Level || declares(level, "addFreshEntity", net.minecraft.world.entity.Entity.class)) {
+                if (level instanceof net.minecraft.world.level.Level || declares(level, "addFreshEntity", boolean.class, net.minecraft.world.entity.Entity.class)) {
                     throw new LevelFailure(new UnsupportedNmsCall("addFreshEntity(" + entityType + ")",
                             "the level (" + level.getClass().getName() + ") takes entities, and the server does not hand NMS entity objects to plugin levels"));
                 }
@@ -198,13 +198,10 @@ public final class NmsFeatures {
 
             @Override
             public void blockUpdated(int x, int y, int z, int stateId) {
-                java.lang.reflect.Method m;
-                try {
-                    m = level.getClass().getMethod("blockUpdated", BlockPos.class, net.minecraft.world.level.block.Block.class);
-                } catch (NoSuchMethodException e) {
-                    throw new IllegalStateException(e);
-                }
-                if (m.getDeclaringClass() != net.minecraft.world.level.LevelAccessor.class) {
+                Class<?> owner = declaringClass(level.getClass(), "blockUpdated",
+                        java.lang.invoke.MethodType.methodType(void.class, BlockPos.class, net.minecraft.world.level.block.Block.class));
+                if (owner == null) throw new IllegalStateException("no blockUpdated on " + level.getClass().getName());
+                if (owner != net.minecraft.world.level.LevelAccessor.class) {
                     throw new LevelFailure(new UnsupportedNmsCall("blockUpdated",
                             "the level (" + level.getClass().getName() + ") updates neighbours on blockUpdated, which a placement through it cannot replay in the same order"));
                 }
@@ -213,21 +210,70 @@ public final class NmsFeatures {
         };
     }
 
-    /** 그 레벨 클래스가 이 공개 메서드를 가졌는가(바닐라 기본이 없는 메서드 — 있으면 레벨이 직접 정의했다). */
     /** 플러그인 레벨이 이 메서드를 직접 가졌나 — LevelWriter 기본(바닐라처럼 false 만 돌려줌)은 안 가진 것으로 본다. */
-    private static boolean declares(Object level, String name, Class<?>... params) {
-        try {
-            return level.getClass().getMethod(name, params).getDeclaringClass() != net.minecraft.world.level.LevelWriter.class;
-        } catch (NoSuchMethodException e) {
-            return false;
-        }
+    private static boolean declares(Object level, String name, Class<?> returns, Class<?>... params) {
+        Class<?> owner = declaringClass(level.getClass(), name, java.lang.invoke.MethodType.methodType(returns, params));
+        return owner != null && owner != net.minecraft.world.level.LevelWriter.class;
     }
 
     private static boolean overridesEnsureCanWrite(WorldGenLevel level) {
+        Class<?> owner = declaringClass(level.getClass(), "ensureCanWrite", java.lang.invoke.MethodType.methodType(boolean.class, BlockPos.class));
+        if (owner == null) throw new IllegalStateException("no ensureCanWrite on " + level.getClass().getName());
+        return owner != WorldGenLevel.class;
+    }
+
+    /**
+     * 가상 호출이 고를 메서드를 정의한 클래스(없으면 null): 상위 클래스 사슬에서 가장 가까운 정의, 없으면 가장 구체적인 인터페이스 기본 메서드.
+     * Class#getMethod 는 클래스의 메서드 전부를 반사 객체로 만들다가 서명에 든 다른 클래스를 읽는다 — 전체 껍데기 ServerLevel 은 Paper 의존
+     * (Alternate Current 의 WireHandler 등)이 없어 NoClassDefFoundError 가 나므로 클래스마다 따로 본다({@link #declaresDirectly}).
+     */
+    private static Class<?> declaringClass(Class<?> type, String name, java.lang.invoke.MethodType mt) {
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            if (!c.isInterface() && declaresDirectly(c, name, mt)) return c;
+        }
+        java.util.List<Class<?>> found = new java.util.ArrayList<>();
+        java.util.Set<Class<?>> seen = new java.util.HashSet<>();
+        java.util.ArrayDeque<Class<?>> todo = new java.util.ArrayDeque<>();
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) todo.addAll(java.util.List.of(c.getInterfaces()));
+        if (type.isInterface()) todo.add(type);
+        while (!todo.isEmpty()) {
+            Class<?> i = todo.poll();
+            if (!seen.add(i)) continue;
+            if (declaresDirectly(i, name, mt)) found.add(i);
+            todo.addAll(java.util.List.of(i.getInterfaces()));
+        }
+        for (Class<?> f : found) {
+            boolean mostSpecific = true;
+            for (Class<?> g : found) if (g != f && f.isAssignableFrom(g)) mostSpecific = false;
+            if (mostSpecific) return f;
+        }
+        return null;
+    }
+
+    /** 그 클래스가 이 메서드를 직접 선언했나. 반사가 서명 밖 의존(없는 Paper 클래스)에 걸리면 클래스 파일에서 이름·서술자로 찾는다. */
+    private static boolean declaresDirectly(Class<?> c, String name, java.lang.invoke.MethodType mt) {
         try {
-            return level.getClass().getMethod("ensureCanWrite", BlockPos.class).getDeclaringClass() != WorldGenLevel.class;
+            c.getDeclaredMethod(name, mt.parameterArray());
+            return true;
         } catch (NoSuchMethodException e) {
-            throw new IllegalStateException(e);
+            return false;
+        } catch (LinkageError e) {
+            String desc = mt.toMethodDescriptorString();
+            ClassLoader loader = c.getClassLoader() == null ? ClassLoader.getSystemClassLoader() : c.getClassLoader();
+            try (var in = loader.getResourceAsStream(c.getName().replace('.', '/') + ".class")) {
+                if (in == null) throw e;
+                boolean[] hit = {false};
+                new org.objectweb.asm.ClassReader(in).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                    @Override
+                    public org.objectweb.asm.MethodVisitor visitMethod(int access, String n, String d, String sig, String[] ex) {
+                        if (n.equals(name) && d.equals(desc)) hit[0] = true;
+                        return null;
+                    }
+                }, org.objectweb.asm.ClassReader.SKIP_CODE);
+                return hit[0];
+            } catch (java.io.IOException io) {
+                throw new IllegalStateException(io);
+            }
         }
     }
 

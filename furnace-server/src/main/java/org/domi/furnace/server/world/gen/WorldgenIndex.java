@@ -32,7 +32,8 @@ public final class WorldgenIndex {
             "minecraft:worldgen/placed_feature", BASE + "placed_feature",
             "minecraft:worldgen/structure", BASE + "structure",
             "minecraft:worldgen/configured_carver", "worldgen/1.21.1/configured_carver",
-            "minecraft:worldgen/biome", BASE + "biome");
+            "minecraft:worldgen/biome", BASE + "biome",
+            "minecraft:worldgen/processor_list", BASE + "processor_list");
     private static final Map<String, Map<String, String>> CACHE = new ConcurrentHashMap<>();
 
     private WorldgenIndex() {}
@@ -48,7 +49,7 @@ public final class WorldgenIndex {
     }
 
     /**
-     * 항목 하나의 JSON 글(서버 생성기가 읽는 내장 1.21.1 데이터 그대로). 레지스트리는 위 다섯과 minecraft:worldgen/biome·configured_carver.
+     * 항목 하나의 JSON 글(서버 생성기가 읽는 내장 1.21.1 데이터 그대로). 레지스트리는 DIRS 의 것(설정된·배치된 지형지물·구조물·카버·바이옴·처리 목록).
      * 모르는 레지스트리·없는 항목이면 null.
      */
     public static String json(String registry, String id) {
