@@ -1171,6 +1171,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), e.level().gameTime());   // 월드 안: 그 월드의 지금 시간
             case EntityEdit.SitPose sp -> sitPose(e, sp);
             case EntityEdit.MobCall mc -> mobCall(e, mc);
+            case EntityEdit.OwnerCall oc -> ownerCall(e, oc);
             case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> {
                 return setData(e, e.type().name(), d);   // 바뀌었는가(같은 값이면 바닐라처럼 아무것도 안 하고 거짓)
@@ -1898,6 +1899,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case HURT_MARKED -> e.hurtMarked;
             case DELTA_MOVEMENT -> new double[] {e.vx(), e.vy(), e.vz()};
             case SUPPORTING_BLOCK -> supportingBlock(e);
+            case MAX_AIR -> e.maxAirSupplyNow();
             case FLUID_HEIGHT -> new double[] {e.fluidHeight(true), e.fluidHeight(false)};
             case FLUID_ON_EYES -> new boolean[] {e.isEyeInWater(), e.isEyeInLava()};
             case EXPERIENCE_LEVEL, EXPERIENCE_TOTAL, EXPERIENCE_PROGRESS -> throw new IllegalArgumentException("only a player has experience: " + e);
@@ -1938,6 +1940,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 double[] v = (double[]) f.value();
                 e.setDeltaMovement(v[0], v[1], v[2]);
             }
+            case MAX_AIR -> e.maxAirTicks = (Integer) f.value();
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
@@ -2242,6 +2245,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
     }
 
+    /** 발사체 주인(EntityEdit.OwnerCall): 레벨에서 UUID 로 찾아 바닐라 setOwner 를 부른다. 못 찾으면 UUID 만 적고 다음 틱에 서버가 다시 찾는다. */
+    private static void ownerCall(org.domi.furnace.server.entity.Entity e, EntityEdit.OwnerCall oc) {
+        if (!(e instanceof org.domi.furnace.server.entity.Projectile p)) throw new IllegalArgumentException("owner on a non-projectile: " + e.type().name());
+        var arrow = oc.arrow() ? e instanceof org.domi.furnace.server.entity.AbstractArrow aa ? aa : null : null;
+        if (oc.arrow() && arrow == null) throw new IllegalArgumentException("arrow owner on a non-arrow: " + e.type().name());
+        if (p.level().getTargetableByUuid(oc.owner()) instanceof org.domi.furnace.server.entity.Targetable t) {
+            if (arrow != null) arrow.setOwner(t, oc.resetPickup()); else p.setOwner(t);
+        } else {
+            p.setOwnerUuid(oc.owner());
+        }
+    }
+
     /** 낙타 자세 조작(EntityEdit.CamelPose). */
     private static void camelPose(org.domi.furnace.server.entity.Entity e, int action, long gameTime) {
         if (!(e instanceof org.domi.furnace.server.entity.Camel camel)) throw new IllegalArgumentException("camel pose on an entity that is not a camel: " + e.type().name());
@@ -2285,6 +2300,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), c.gameTime());   // 재생: 부른 때 월드의 시간(샌드박스 시간은 0)
             case EntityEdit.SitPose sp -> sitPose(e, sp);
             case EntityEdit.MobCall mc -> mobCall(e, mc);
+            case EntityEdit.OwnerCall oc -> ownerCall(e, oc);
             case EntityEdit.OnSpawner sp -> spawnerOp(e, sp);
             case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> setData(e, id, d);
@@ -2880,6 +2896,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case HURT_DURATION -> v.hurtDuration();
             case HURT_MARKED -> sp.isHurtMarked();
             case DELTA_MOVEMENT -> sp.motion().velocity();   // 서버 물리 그림자의 공개 사본(어느 스레드에서든)
+            case MAX_AIR -> 300;   // 바닐라 Player.getMaxAirSupply
             case SUPPORTING_BLOCK -> {
                 var pos = sp.motion().supportingBlockPos();
                 yield pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()};
@@ -2916,6 +2933,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 double[] d = (double[]) value;
                 sp.setDeltaMovement(d[0], d[1], d[2]);
             }
+            case MAX_AIR -> throw new UnsupportedOperationException("a player's maximum air is the vanilla 300 and cannot be changed");
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");

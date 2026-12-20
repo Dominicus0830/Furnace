@@ -325,6 +325,12 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("Entity#dimensions", "the body size follows the server entity and cannot be assigned - change pose or size instead");
     }
 
+    /** Paper {@code Entity.maxAirTicks}: 최대 공기(안 바꿨으면 종류 기본값, 서버 값 그대로). */
+    public static int maxAirTicks(net.minecraft.world.entity.Entity self) { return (Integer) self.furnaceField("Entity#maxAirTicks", EntityField.MAX_AIR); }
+
+    /** {@code maxAirTicks} 쓰기(Paper 대입): 서버 엔티티는 그 값으로 바꾼다(NBT Bukkit.MaxAirSupply 로도 저장). 플레이어는 300 만 받는다. */
+    public static void maxAirTicks(net.minecraft.world.entity.Entity self, int value) { self.furnaceSetField("Entity#maxAirTicks", EntityField.MAX_AIR, value); }
+
     /** 바닐라 {@code Entity.mainSupportingBlockPos}: 발이 얹힌 블록 칸(없으면 비어 있음). 서버 이동 계산의 값이다. */
     public static java.util.Optional<net.minecraft.core.BlockPos> mainSupportingBlockPos(net.minecraft.world.entity.Entity self) {
         int[] p = (int[]) self.furnaceField("Entity#mainSupportingBlockPos", EntityField.SUPPORTING_BLOCK);
