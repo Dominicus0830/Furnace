@@ -4999,4 +4999,36 @@ final class ChunkInternalsImpl implements ChunkInternals {
     private org.domi.furnace.api.entity.Entity explosionTarget(Object target) {
         return target instanceof Player p ? host.player(p) : EntityHandle.of(host, (org.domi.furnace.server.entity.Entity) target);
     }
+
+    // ------------------------------------------------------------------ 발사기 동작(호환 계층 DISPENSER_REGISTRY 다리)
+
+    @Override
+    public void registerDispense(String itemKey, DispenseHook hook) {
+        org.domi.furnace.server.block.dispenser.DispenseBehaviors.registerPlugin(itemKey, (source, stack) -> {
+            WorldHandle h = host.worldHandle(source.level().dimension());
+            var pos = source.pos();
+            var items = h.handle().itemRegistry();
+            var out = hook.dispense(h, new BlockPos(pos.x(), pos.y(), pos.z()), source.slot(), ApiConvert.item(stack, items));
+            return out == null ? stack : ApiConvert.item(out, items);
+        });
+    }
+
+    @Override
+    public void unregisterDispense(String itemKey) { org.domi.furnace.server.block.dispenser.DispenseBehaviors.unregisterPlugin(itemKey); }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack dispenseNow(org.domi.furnace.api.world.World world, BlockPos pos, int slot, org.domi.furnace.api.item.ItemStack stack) {
+        Region r = ownedLoaded(world, pos.x() >> 4, pos.z() >> 4, "DispenseItemBehavior#dispense");
+        if (r == null) throw new IllegalStateException("chunk not loaded: " + pos);
+        var level = r.level();
+        Pos p = new Pos(pos.x(), pos.y(), pos.z());
+        if (!(level.getBlockEntity(p) instanceof org.domi.furnace.server.block.entity.DispenserBlockEntity be)) throw new UnsupportedOperationException("not a dispenser: " + pos);
+        var items = handle(world).handle().itemRegistry();
+        var in = ApiConvert.item(stack, items);
+        int s = slot;
+        if (s < 0) for (int i = 0; i < be.items.length; i++) if (be.items[i].equals(in)) { s = i; break; }
+        var source = new org.domi.furnace.server.block.dispenser.BlockSource(level, p, level.getBlockState(p), be, s);
+        var out = org.domi.furnace.server.block.dispenser.DispenseBehaviors.get(in).dispense(source, in);
+        return ApiConvert.item(out, items);
+    }
 }

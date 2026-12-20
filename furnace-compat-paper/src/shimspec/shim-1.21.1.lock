@@ -3629,6 +3629,7 @@ C	net/minecraft/world/level/block/DiodeBlock	1057	net/minecraft/world/level/bloc
 C	net/minecraft/world/level/block/DirectionalBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DirtPathBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DispenserBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/DispenserBlock	DISPENSER_REGISTRY	Ljava/util/Map;	25	-
 C	net/minecraft/world/level/block/DoorBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/DoorBlock	type	Lnet/minecraft/world/level/block/state/properties/BlockSetType;	18	-
 C	net/minecraft/world/level/block/DoublePlantBlock	33	net/minecraft/world/level/block/BushBlock	-	-	-	paper-server-1.21.1

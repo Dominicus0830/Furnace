@@ -56,6 +56,7 @@ public class DefaultDispenseItemBehavior implements DispenseItemBehavior {
     protected ItemStack consumeWithRemainder(BlockSource source, ItemStack stack, ItemStack remainder) {
         ItemStack rest = stack.withCount(stack.count() - 1);
         if (rest.isEmpty()) return remainder;
+        if (source.slot() < 0) return rest;   // 플러그인이 칸 없이 부른 동작(DISPENSER_REGISTRY.get(item).dispense): 남은 것을 넣을 칸이 없다
         source.blockEntity().items[source.slot()] = rest;   // 바닐라는 같은 스택 객체를 줄인 채 넣는다
         ItemStack left = source.blockEntity().insertItem(remainder, source.level());
         if (!left.isEmpty()) {
