@@ -401,6 +401,9 @@ public interface GameEvents {
     /** 좀비류가 문을 부수기 직전(Paper callEntityBreakDoorEvent — EntityChangeBlockEvent 의 하위). false 면 취소. */
     default boolean entityBreakDoor(String dimension, LivingEntity who, Pos pos, int oldState, int newState) { return true; }
 
+    /** 몹이 다른 몹으로 바뀌기 직전(Paper EntityTransformEvent, reason 은 CraftBukkit SpawnReason 이름과 같은 이름). false 면 취소. */
+    default boolean entityTransform(Entity from, Entity to, String reason) { return true; }
+
     /** 바닥 아이템이 나이가 차 사라지기 직전(Paper ItemDespawnEvent). false 면 취소(나이를 0 으로 되돌린다). */
     default boolean itemDespawn(Entity item) { return true; }
 

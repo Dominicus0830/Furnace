@@ -55,4 +55,27 @@ class ItemEntityEventsTest {
         assertEquals(7, b.getItem().count() + c.getItem().count() - (b.isRemoved() ? b.getItem().count() : 0) - (c.isRemoved() ? c.getItem().count() : 0), "한쪽으로 합쳐졌다");
         assertTrue(b.isRemoved() ^ c.isRemoved());
     }
+
+    @Test
+    void transformEventCancelKeepsTheOldMobAndReasonFollowsTheCause() {
+        var level = new DimensionTestLevel("minecraft:overworld");
+        boolean[] cancel = {true};
+        List<String> log = new ArrayList<>();
+        level.events = new GameEvents() {
+            @Override public boolean entityTransform(Entity from, Entity to, String reason) {
+                log.add(reason + ":" + (from != to) + ":" + to.isRemoved());
+                return !cancel[0];
+            }
+        };
+        var zombie = new Zombie(level, level.nextEntityId());
+        zombie.moveTo(8, -60, 8, 0, 0);
+        level.addFreshEntity(zombie);
+        assertNull(zombie.convertTo(new Drowned(level, level.nextEntityId()), true, "DROWNED"), "취소하면 null");
+        assertFalse(zombie.isRemoved(), "옛 몹이 남는다");
+        assertEquals(List.of("DROWNED:true:false"), log);
+        cancel[0] = false;
+        var drowned = zombie.convertTo(new Drowned(level, level.nextEntityId()), true, "DROWNED");
+        assertNotNull(drowned);
+        assertTrue(zombie.isRemoved());
+    }
 }
