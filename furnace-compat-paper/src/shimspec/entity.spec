@@ -15,6 +15,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   # 렌더 거리 배율(static, 서버는 읽지 않는다 — 바닐라 clinit 의 1.0)
   viewScale = 1.0D
   tags => org.domi.furnace.compat.nms.NmsEntityTags.tags read=owner
+  persist => org.domi.furnace.compat.nms.NmsEntityFields.entityPersist read=owner write
+  activatedTick => org.domi.furnace.compat.nms.NmsEntityFields.entityActivatedTick read=owner write
   valid => org.domi.furnace.compat.nms.NmsEntityFields.valid read=any write
   inWorld => org.domi.furnace.compat.nms.NmsEntityFields.inWorld read=any write
   dimensions => org.domi.furnace.compat.nms.NmsEntityFields.dimensions read=owner write
@@ -155,6 +157,7 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   # <<< 엔티티 데이터 칸 상수
   useItem => org.domi.furnace.compat.nms.NmsEntityFields.useItem read=owner write
   shieldBlockingDelay => org.domi.furnace.compat.nms.NmsEntityFields.shieldBlockingDelay read=owner write
+  discardFriction => org.domi.furnace.compat.nms.NmsEntityFields.livingEntityDiscardFriction read=owner write
   useItemRemaining => org.domi.furnace.compat.nms.NmsEntityFields.useItemRemaining read=owner write
   yya:F => server read=owner write
   swingingArm => org.domi.furnace.compat.nms.NmsEntityFields.swingingArm read=owner write
@@ -289,6 +292,9 @@ class net.minecraft.world.entity.decoration.ArmorStand  owner=org.domi.furnace.c
   <init>(Lnet/minecraft/world/level/Level;DDD)V -> @hand
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   disabledSlots:I => server read=owner write
+  canTick => org.domi.furnace.compat.nms.NmsEntityFields.armorStandCanTick read=owner write
+  canMove => org.domi.furnace.compat.nms.NmsEntityFields.armorStandCanMove read=owner write
+  lastHit => org.domi.furnace.compat.nms.NmsEntityFields.armorStandLastHit read=owner write
 class net.minecraft.world.entity.AreaEffectCloud  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   duration:I => server read=owner write
   <init>(Lnet/minecraft/world/level/Level;DDD)V -> @hand

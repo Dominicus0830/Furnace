@@ -838,6 +838,11 @@ public final class ShimControlProbe {
                 FieldRedirects.set$Entity$maxAirTicks(catMob, 450);
                 check(out, "maxAirTicks read back", 450, FieldRedirects.get$Entity$maxAirTicks(catMob));
                 check(out, "server maxAirTicks", 450, serverMob(catMob).maxAirSupplyNow());
+                // 같은 이름 서버 필드(엔티티 기본): persist 는 서버 값
+                check(out, "persist default", true, FieldRedirects.get$Entity$persist(catMob));
+                FieldRedirects.set$Entity$persist(catMob, false);
+                check(out, "server persist", false, ((org.domi.furnace.server.entity.Entity) serverMob(catMob)).persist);
+                FieldRedirects.set$Entity$persist(catMob, true);
                 // 이름 같은 서버 필드 잇기: 슬라임 canWander(쓰면 서버 몹이 바뀐다)
                 check(out, "slime canWander default", true, FieldRedirects.get$Slime$canWander((net.minecraft.world.entity.monster.Slime) slimeMob));
                 FieldRedirects.set$Slime$canWander((net.minecraft.world.entity.monster.Slime) slimeMob, false);
