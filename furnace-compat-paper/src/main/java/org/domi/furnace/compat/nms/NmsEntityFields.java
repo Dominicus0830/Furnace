@@ -325,10 +325,37 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("Entity#dimensions", "the body size follows the server entity and cannot be assigned - change pose or size instead");
     }
 
+    /** Paper {@code LivingEntity.shieldBlockingDelay}: 방패를 든 뒤 막기 시작까지 틱(서버 값 그대로, 플레이어도 같다). */
+    public static int shieldBlockingDelay(net.minecraft.world.entity.LivingEntity self) { return (Integer) self.furnaceField("LivingEntity#shieldBlockingDelay", EntityField.SHIELD_DELAY); }
+
+    public static void shieldBlockingDelay(net.minecraft.world.entity.LivingEntity self, int value) { self.furnaceSetField("LivingEntity#shieldBlockingDelay", EntityField.SHIELD_DELAY, value); }
+
+    /** 바닐라 {@code Entity.eyeHeight}: 지금 몸 크기의 눈높이. 자세·크기가 정하는 값이라 같은 값만 쓸 수 있다. */
+    public static float eyeHeight(net.minecraft.world.entity.Entity self) { return (Float) self.furnaceField("Entity#eyeHeight", EntityField.EYE_HEIGHT); }
+
+    public static void eyeHeight(net.minecraft.world.entity.Entity self, float value) {
+        if (value == eyeHeight(self)) return;
+        throw new UnsupportedNmsCall("Entity#eyeHeight", "the eye height follows the pose and size of the server entity and cannot be assigned");
+    }
+
+    /**
+     * Paper {@code Entity.inBlockState}: 발이 있는 칸의 블록 상태(서버가 틱마다 다시 구하는 캐시). 읽으면 지금 값, 쓰기는 캐시를 비우는 null 이나 같은 값만 받는다
+     * (바닐라 몸통은 이동 때 null 로 비운다 — 서버는 스스로 비운다). 접속한 플레이어는 서버 틱이 구한 값, 첫 틱 전이면 UnsupportedNmsCall.
+     */
+    public static net.minecraft.world.level.block.state.BlockState inBlockState(net.minecraft.world.entity.Entity self) {
+        int id = (Integer) self.furnaceField("Entity#inBlockState", EntityField.IN_BLOCK_STATE);
+        if (id < 0) throw new UnsupportedNmsCall("Entity#inBlockState", "the server has not worked out the block this player stands in yet (it does on the first tick)");
+        return net.minecraft.world.level.block.Block.stateById(id);
+    }
+
+    public static void inBlockState(net.minecraft.world.entity.Entity self, net.minecraft.world.level.block.state.BlockState value) {
+        if (value == null || value.equals(inBlockState(self))) return;
+        throw new UnsupportedNmsCall("Entity#inBlockState", "the block an entity stands in is worked out by the server and cannot be assigned");
+    }
     /** Paper {@code Entity.maxAirTicks}: 최대 공기(안 바꿨으면 종류 기본값, 서버 값 그대로). */
     public static int maxAirTicks(net.minecraft.world.entity.Entity self) { return (Integer) self.furnaceField("Entity#maxAirTicks", EntityField.MAX_AIR); }
 
-    /** {@code maxAirTicks} 쓰기(Paper 대입): 서버 엔티티는 그 값으로 바꾼다(NBT Bukkit.MaxAirSupply 로도 저장). 플레이어는 300 만 받는다. */
+    /** {@code maxAirTicks} 쓰기(Paper 대입): 서버 엔티티는 그 값으로 바꾼다(NBT Bukkit.MaxAirSupply 로도 저장). 플레이어도 같다(서버 PlayerVitals). */
     public static void maxAirTicks(net.minecraft.world.entity.Entity self, int value) { self.furnaceSetField("Entity#maxAirTicks", EntityField.MAX_AIR, value); }
 
     /** 바닐라 {@code Entity.mainSupportingBlockPos}: 발이 얹힌 블록 칸(없으면 비어 있음). 서버 이동 계산의 값이다. */
@@ -495,4 +522,48 @@ public final class NmsEntityFields {
     public static void setNamed(net.minecraft.world.entity.Entity self, String key, Object value) {
         self.furnaceSetNamedField(key, key, value);
     }
+    // 필드 짝 증명이 못 잡는 같은 이름 서버 필드: 서버 NamedFields 로 직접 연결
+    public static boolean ageableMobAgeLocked(net.minecraft.world.entity.AgeableMob self) { return (Boolean) named(self, "AgeableMob#ageLocked"); }
+
+    public static void ageableMobAgeLocked(net.minecraft.world.entity.AgeableMob self, boolean value) { setNamed(self, "AgeableMob#ageLocked", value); }
+
+    public static boolean tadpoleAgeLocked(net.minecraft.world.entity.animal.frog.Tadpole self) { return (Boolean) named(self, "Tadpole#ageLocked"); }
+
+    public static void tadpoleAgeLocked(net.minecraft.world.entity.animal.frog.Tadpole self, boolean value) { setNamed(self, "Tadpole#ageLocked", value); }
+
+    public static int abstractHorseMaxDomestication(net.minecraft.world.entity.animal.horse.AbstractHorse self) { return (Integer) named(self, "AbstractHorse#maxDomestication"); }
+
+    public static void abstractHorseMaxDomestication(net.minecraft.world.entity.animal.horse.AbstractHorse self, int value) { setNamed(self, "AbstractHorse#maxDomestication", value); }
+
+    public static int pufferfishDeflateTimer(net.minecraft.world.entity.animal.Pufferfish self) { return (Integer) named(self, "Pufferfish#deflateTimer"); }
+
+    public static void pufferfishDeflateTimer(net.minecraft.world.entity.animal.Pufferfish self, int value) { setNamed(self, "Pufferfish#deflateTimer", value); }
+
+    public static boolean witherBossCanPortal(net.minecraft.world.entity.boss.wither.WitherBoss self) { return (Boolean) named(self, "WitherBoss#canPortal"); }
+
+    public static void witherBossCanPortal(net.minecraft.world.entity.boss.wither.WitherBoss self, boolean value) { setNamed(self, "WitherBoss#canPortal", value); }
+
+    public static boolean llamaDidSpit(net.minecraft.world.entity.animal.horse.Llama self) { return (Boolean) named(self, "Llama#didSpit"); }
+
+    public static void llamaDidSpit(net.minecraft.world.entity.animal.horse.Llama self, boolean value) { setNamed(self, "Llama#didSpit", value); }
+
+    public static int ironGolemOfferFlowerTick(net.minecraft.world.entity.animal.IronGolem self) { return (Integer) named(self, "IronGolem#offerFlowerTick"); }
+
+    public static void ironGolemOfferFlowerTick(net.minecraft.world.entity.animal.IronGolem self, int value) { setNamed(self, "IronGolem#offerFlowerTick", value); }
+
+    public static int ironGolemAttackAnimationTick(net.minecraft.world.entity.animal.IronGolem self) { return (Integer) named(self, "IronGolem#attackAnimationTick"); }
+
+    public static void ironGolemAttackAnimationTick(net.minecraft.world.entity.animal.IronGolem self, int value) { setNamed(self, "IronGolem#attackAnimationTick", value); }
+
+    public static int skeletonConversionTime(net.minecraft.world.entity.monster.Skeleton self) { return (Integer) named(self, "Skeleton#conversionTime"); }
+
+    public static void skeletonConversionTime(net.minecraft.world.entity.monster.Skeleton self, int value) { setNamed(self, "Skeleton#conversionTime", value); }
+
+    public static boolean abstractMinecartSlowWhenEmpty(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Boolean) named(self, "AbstractMinecart#slowWhenEmpty"); }
+
+    public static void abstractMinecartSlowWhenEmpty(net.minecraft.world.entity.vehicle.AbstractMinecart self, boolean value) { setNamed(self, "AbstractMinecart#slowWhenEmpty", value); }
+
+    public static boolean mobAware(net.minecraft.world.entity.Mob self) { return (Boolean) named(self, "Mob#aware"); }
+
+    public static void mobAware(net.minecraft.world.entity.Mob self, boolean value) { setNamed(self, "Mob#aware", value); }
 }

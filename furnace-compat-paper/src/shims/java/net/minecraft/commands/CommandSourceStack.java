@@ -57,13 +57,71 @@ class CommandSourceStack {
     private net.minecraft.commands.CommandSource sourceOv;
     private boolean silentOv;
 
-    private final CommandSender sender;
+    /** 보낸이를 감싼 출처의 Bukkit 보낸이. 공개 생성자로 만든 출처는 null — {@link #sender()} 가 출처 객체에서 풀어 준다. */
+    private CommandSender sender;
     /** 서버가 준 실행 자리(보낸이만 감싼 것이면 null). */
     private final org.domi.furnace.api.command.CommandSourceView view;
 
     private CommandSourceStack(CommandSender sender, org.domi.furnace.api.command.CommandSourceView view) {
-        this.sender = java.util.Objects.requireNonNull(sender, "sender");
+        this.sender = sender;
         this.view = view;
+    }
+
+    /**
+     * Paper/바닐라 공개 생성자: 출력 대상·위치·시선·월드·권한 단계·이름·표시 이름·실행 엔티티를 직접 정한 출처(플러그인이 NMS 디스패처로 명령을 돌릴 때 만든다).
+     * 값은 with* 와 같은 덮어쓰기 칸에 넣는다 — 보낸이는 출처 객체에서 풀린다({@link #sender()}).
+     */
+    public CommandSourceStack(net.minecraft.commands.CommandSource source, net.minecraft.world.phys.Vec3 position, net.minecraft.world.phys.Vec2 rotation,
+                              net.minecraft.server.level.ServerLevel level, int permission, String textName, Component displayName,
+                              net.minecraft.server.MinecraftServer server, net.minecraft.world.entity.Entity entity) {
+        this(source, position, rotation, level, permission, textName, displayName, server, entity, false,
+                (net.minecraft.commands.CommandResultCallback) staticOf(net.minecraft.commands.CommandResultCallback.class, "EMPTY"),
+                net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET,
+                (net.minecraft.commands.CommandSigningContext) staticOf(net.minecraft.commands.CommandSigningContext.class, "ANONYMOUS"),
+                immediateChainer());
+    }
+
+    protected CommandSourceStack(net.minecraft.commands.CommandSource source, net.minecraft.world.phys.Vec3 position, net.minecraft.world.phys.Vec2 rotation,
+                                 net.minecraft.server.level.ServerLevel level, int permission, String textName, Component displayName,
+                                 net.minecraft.server.MinecraftServer server, net.minecraft.world.entity.Entity entity, boolean silent,
+                                 net.minecraft.commands.CommandResultCallback callback, net.minecraft.commands.arguments.EntityAnchorArgument.Anchor anchor,
+                                 net.minecraft.commands.CommandSigningContext signingContext, net.minecraft.util.TaskChainer chainer) {
+        this.sender = null;
+        this.view = null;
+        this.sourceOv = source;
+        this.posOv = position;
+        this.rotOv = rotation;
+        this.levelOv = level;
+        this.permOv = permission;
+        this.nameOv = textName;
+        this.displayOv = displayName;
+        this.entityOvSet = true;
+        this.entityOv = entity;
+        this.silentOv = silent;
+        this.resultCallback = callback;
+        this.anchor = anchor;
+        this.signingContext = signingContext;
+        this.chatMessageChainer = chainer;
+    }
+
+    /**
+     * 이 출처의 Bukkit 보낸이. 보낸이를 감싼 출처는 그 보낸이, 공개 생성자로 만든 출처는 Paper 의 {@code source.getBukkitSender(stack)} 처럼 출처 객체에서 푼다:
+     * 실행 엔티티·엔티티 출처는 그 엔티티, 서버 출처는 콘솔. 그 밖(NULL·플러그인이 만든 출처)은 출처가 직접 답한다(없으면 거절).
+     */
+    private CommandSender sender() {
+        if (sender != null) return sender;
+        if (entityOv != null) return entityOv.getBukkitEntity();
+        var src = sourceOv;
+        if (src instanceof net.minecraft.world.entity.Entity se) return se.getBukkitEntity();
+        if (src instanceof net.minecraft.server.MinecraftServer) return org.bukkit.craftbukkit.CraftServer.INSTANCE.getConsoleSender();
+        try {
+            var viaSource = src == null ? null : (CommandSender) src.getClass().getMethod("getBukkitSender", CommandSourceStack.class).invoke(src, this);
+            if (viaSource != null) return viaSource;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            // 출처가 답하지 않는다(NULL 등) — 아래에서 거절
+        }
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CommandSourceStack.getBukkitSender",
+                "the command source " + (src == null ? "null" : src.getClass().getName()) + " has no Bukkit sender here");
     }
 
     private CommandSourceStack(CommandSourceStack o) {
@@ -96,7 +154,7 @@ class CommandSourceStack {
     private int permission() { return permOv != null ? permOv : org.domi.furnace.compat.nms.NmsServerFields.stackPermissionLevel(this); }
 
     /** 호환 모듈 전용 — 그 보낸이로 실행하는 명령 출처. */
-    public static CommandSourceStack furnaceOf(CommandSender sender) { return new CommandSourceStack(sender, null); }
+    public static CommandSourceStack furnaceOf(CommandSender sender) { return new CommandSourceStack(java.util.Objects.requireNonNull(sender, "sender"), null); }
 
     /** 호환 모듈 전용 — 서버가 준 실행 자리로 만든 명령 출처(Paper Brigadier 명령의 출처). */
     public static CommandSourceStack furnaceOf(org.domi.furnace.api.command.CommandSourceView view) {
@@ -108,7 +166,7 @@ class CommandSourceStack {
 
     /** Paper 가 더한 메서드: 이 출처의 Bukkit 보낸이. */
     @Override
-    public CommandSender getBukkitSender() { return sender; }
+    public CommandSender getBukkitSender() { return sender(); }
 
     @Override
     public CommandSourceStack getHandle() { return this; }
@@ -260,10 +318,25 @@ class CommandSourceStack {
      * 바닐라: 이 출처에 시스템 메시지를 보낸다. 플레이어는 채팅에 그대로(글 꾸밈·클릭·호버 포함), 콘솔·명령 블록은 평문(서버 언어로 번역한 글)으로 받는다.
      */
     public void sendSystemMessage(Component message) {
+        if (sender == null && sourceOv != null) {   // 공개 생성자 출처: 바닐라처럼 출력 대상(출처 객체)이 받는다 — NULL 은 버린다, 플러그인 출처는 자기 메서드로
+            try {
+                sourceOv.getClass().getMethod("sendSystemMessage", Component.class).invoke(sourceOv, message);
+                return;
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                if (e.getCause() instanceof RuntimeException re) throw re;
+                if (e.getCause() instanceof Error er) throw er;
+                throw new IllegalStateException(e.getCause());
+            } catch (ReflectiveOperationException | LinkageError noMethod) {
+                // 전체 껍데기가 없는 클래스패스 — 아래 보낸이 길로
+            }
+        }
+        var sender = sender();
         if (sender instanceof org.bukkit.craftbukkit.entity.CraftPlayer cp) cp.getHandle().sendSystemMessage(message);
         else sender.sendMessage(message.getString());
     }
 
     @Override
-    public String toString() { return "CommandSourceStack{" + sender.getName() + "}"; }
+    public String toString() { return "CommandSourceStack{" + (sender != null ? sender.getName() : textNameForString()) + "}"; }
+
+    private String textNameForString() { return nameOv; }
 }

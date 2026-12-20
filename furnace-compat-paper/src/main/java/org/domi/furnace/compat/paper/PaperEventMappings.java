@@ -68,6 +68,12 @@ final class PaperEventMappings {
                         ? new com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent(p(f.player()), CompatItems.copyOf(f.item()), pr) : null,
                 (f, b) -> f.consumeItem(b.shouldConsume()),
                 (f, b) -> b.setShouldConsume(f.consumeItem()));
+        // Paper PlayerShearEntityEvent: 깎기 직전, 손 · 취소 (깎기 전리품 목록은 Paper 기본 목록을 비운 채 넘긴다 — 아직 서버가 안 읽는다)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerShearEntityEvent.class, org.bukkit.event.player.PlayerShearEntityEvent.class,
+                f -> new org.bukkit.event.player.PlayerShearEntityEvent(p(f.player()), Compat.entity(f.entity()), CompatItems.copyOf(f.item()),
+                        f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND,
+                        new java.util.ArrayList<>()),
+                (f, b) -> { });
         // Paper PlayerElytraBoostEvent: 월드에 넣기 전 폭죽, 손, 취소·아이템 소모 여부
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerElytraBoostEvent.class, com.destroystokyo.paper.event.player.PlayerElytraBoostEvent.class,
                 f -> Compat.entity(f.firework()) instanceof org.bukkit.entity.Firework fw

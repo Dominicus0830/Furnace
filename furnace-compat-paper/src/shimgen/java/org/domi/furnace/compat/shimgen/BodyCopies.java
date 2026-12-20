@@ -902,7 +902,8 @@ final class BodyCopies {
         return -1;
     }
 
-    private record JarIndex(Map<String, Set<String>> fieldUsers, Map<String, Set<String>> callers, Set<String> staticPuts, Set<String> clinitPuts, Map<String, Set<String>> writers) {}
+    private record JarIndex(Map<String, Set<String>> fieldUsers, Map<String, Set<String>> callers, Set<String> staticPuts, Set<String> clinitPuts, Map<String, Set<String>> writers,
+            Set<String> nonDefaultPuts) {}
 
     /** Paper 어디서도(초기화 포함) 넣지 않고 상수 값도 없는 정적 필드 — Paper 의 값은 늘 JVM 기본값(0·false·null)이라 껍데기 필드와 같다. */
     private boolean neverWritten(String owner, String name, String desc) {
@@ -912,6 +913,23 @@ final class BodyCopies {
         for (var f : pc.fields) if (f.name.equals(name) && f.desc.equals(desc)) return f.value == null && (f.access & Opcodes.ACC_STATIC) != 0;
         return false;
     }
+    /** 인자 없이 JVM 기본값(0·false·null)을 쌓는 명령. */
+    private static final Set<Integer> DEFAULT_PUSH = Set.of(Opcodes.ACONST_NULL, Opcodes.ICONST_0, Opcodes.LCONST_0, Opcodes.FCONST_0, Opcodes.DCONST_0);
+
+    /**
+     * Paper jar 어디서든(초기화 포함) 넣는 값이 늘 JVM 기본값인 정적 필드(12-20, {@code DispenserBlock.eventFired} 처럼 되돌리기만 하고 다른 값을 넣는 곳이 없는 깃발) —
+     * Paper 에서도 값이 영영 기본값이라 껍데기 필드의 기본값과 같다. 상수 값(ConstantValue)·final 필드는 뺀다.
+     */
+    private boolean onlyDefaultWritten(String owner, String name, String desc) {
+        String key = owner + "." + name + ":" + desc;
+        if (!jarIndex().staticPuts.contains(key) || jarIndex().nonDefaultPuts.contains(key)) return false;
+        ClassNode pc = paperNode(owner);
+        if (pc == null) return false;
+        for (var f : pc.fields)
+            if (f.name.equals(name) && f.desc.equals(desc)) return f.value == null && (f.access & (Opcodes.ACC_STATIC | Opcodes.ACC_FINAL)) == Opcodes.ACC_STATIC;
+        return false;
+    }
+
     /**
      * 초기화(<clinit>)가 값을 넣지 않고 상수 값도 없는 정적 필드(메서드가 나중에 바꾸는 상태) — Paper 의 처음 값은 JVM 기본값이라 껍데기 필드와 같다.
      * 바꾸는 메서드가 모두 Paper 안의 다른 메서드에게 불려야 한다(StrongholdPieces.resetPieces 처럼 Paper 코드가 스스로 상태를 세우는 것) —
@@ -955,6 +973,7 @@ final class BodyCopies {
         Map<String, Set<String>> fu = new HashMap<>(), ca = new HashMap<>();
         Set<String> sp = new HashSet<>(), cp = new HashSet<>();
         Map<String, Set<String>> wr = new HashMap<>();   // 정적 필드 → <clinit> 밖에서 넣는 메서드("클래스#이름서술자")
+        Set<String> nd = new HashSet<>();   // 기본값(0·false·null) 상수가 아닌 값을 넣는 곳이 있는 정적 필드
         var en = paper.entries();
         while (en.hasMoreElements()) {
             ZipEntry e = en.nextElement();
@@ -972,10 +991,43 @@ final class BodyCopies {
                     public MethodVisitor visitMethod(int access, String mName, String mDesc, String signature, String[] exceptions) {
                         String site = cls + "#" + mName + mDesc;
                         return new MethodVisitor(Opcodes.ASM9) {
+                            int last = -1;   // 바로 앞 명령이 인자 없는 명령이면 그 opcode, 아니면(이름표·다른 명령) -1
+
+                            @Override
+                            public void visitInsn(int opcode) { last = opcode; }
+
+                            @Override
+                            public void visitLabel(org.objectweb.asm.Label l) { last = -1; }
+
+                            @Override
+                            public void visitIntInsn(int opcode, int operand) { last = -1; }
+
+                            @Override
+                            public void visitVarInsn(int opcode, int var) { last = -1; }
+
+                            @Override
+                            public void visitTypeInsn(int opcode, String type) { last = -1; }
+
+                            @Override
+                            public void visitJumpInsn(int opcode, org.objectweb.asm.Label l) { last = -1; }
+
+                            @Override
+                            public void visitIincInsn(int var, int inc) { last = -1; }
+
+                            @Override
+                            public void visitTableSwitchInsn(int min, int max, org.objectweb.asm.Label dflt, org.objectweb.asm.Label... labels) { last = -1; }
+
+                            @Override
+                            public void visitLookupSwitchInsn(org.objectweb.asm.Label dflt, int[] keys, org.objectweb.asm.Label[] labels) { last = -1; }
+
+                            @Override
+                            public void visitMultiANewArrayInsn(String desc, int dims) { last = -1; }
+
                             @Override
                             public void visitFieldInsn(int opcode, String owner, String name, String desc) {
                                 fu.computeIfAbsent(owner + "." + name + ":" + desc, x -> new HashSet<>()).add(cls);
                                 if (opcode == Opcodes.PUTSTATIC) {
+                                    if (!DEFAULT_PUSH.contains(last)) nd.add(owner + "." + name + ":" + desc);
                                     sp.add(owner + "." + name + ":" + desc);
                                     if (mName.equals("<clinit>")) cp.add(owner + "." + name + ":" + desc);
                                     else wr.computeIfAbsent(owner + "." + name + ":" + desc, x -> new HashSet<>()).add(site);
@@ -984,16 +1036,19 @@ final class BodyCopies {
 
                             @Override
                             public void visitMethodInsn(int opcode, String owner, String name, String desc, boolean itf) {
+                                last = -1;
                                 ca.computeIfAbsent(owner + "#" + name + desc, x -> new HashSet<>()).add(site);
                             }
 
                             @Override
                             public void visitInvokeDynamicInsn(String name, String desc, org.objectweb.asm.Handle bsm, Object... args) {
+                                last = -1;
                                 for (Object a : args) handle(a);
                             }
 
                             @Override
                             public void visitLdcInsn(Object v) {
+                                last = -1;
                                 handle(v);
                             }
 
@@ -1001,6 +1056,7 @@ final class BodyCopies {
                                 if (!(a instanceof org.objectweb.asm.Handle h)) return;
                                 if (h.getTag() <= Opcodes.H_PUTSTATIC) fu.computeIfAbsent(h.getOwner() + "." + h.getName() + ":" + h.getDesc(), x -> new HashSet<>()).add(cls);
                                 if (h.getTag() == Opcodes.H_PUTSTATIC) {
+                                    nd.add(h.getOwner() + "." + h.getName() + ":" + h.getDesc());
                                     sp.add(h.getOwner() + "." + h.getName() + ":" + h.getDesc());
                                     cp.add(h.getOwner() + "." + h.getName() + ":" + h.getDesc());   // 핸들로 넣는 곳은 어디서든 초기 값을 장담 못 한다
                                 }
@@ -1013,7 +1069,7 @@ final class BodyCopies {
                 throw new java.io.UncheckedIOException(x);
             }
         }
-        return jarIndex = new JarIndex(fu, ca, sp, cp, wr);
+        return jarIndex = new JarIndex(fu, ca, sp, cp, wr, nd);
     }
 
     /** 담긴 것이 바뀌는 형식(모음·동시성·원자 카운터·ThreadLocal·StringBuilder). */
@@ -1644,7 +1700,7 @@ final class BodyCopies {
             else if (m.shellFields.contains(name + ":" + desc) && !bootstrapTrigger(self)) {
                 Key s = fieldSlice.get(f.owner + "." + name + ":" + desc);
                 if (s == null || !(alive.contains(s) || deps.containsKey(s))) {
-                    if (!neverWritten(f.owner, name, desc) && !defaultInitialized(f.owner, name, desc, m)) d.dead("static field without a value", f.owner + "." + name + ":" + desc);
+                    if (!neverWritten(f.owner, name, desc) && !defaultInitialized(f.owner, name, desc, m) && !onlyDefaultWritten(f.owner, name, desc)) d.dead("static field without a value", f.owner + "." + name + ":" + desc);
                 }
                 else if (!s.equals(self)) d.needs.add(s);
             }

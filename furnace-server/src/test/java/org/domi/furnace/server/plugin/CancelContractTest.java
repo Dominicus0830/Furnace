@@ -119,6 +119,7 @@ class CancelContractTest {
         TABLE.put("PlayerTeleportEndGatewayEvent", new Entry(Kind.SERVER_DRIVEN, "world.EndGatewayWorldTravelTest#playerGatewayEventCanRedirectOrCancelTheArrival"));
         TABLE.put("GenericGameEvent", new Entry(Kind.SERVER_DRIVEN, "world.gameevent.GenericGameEventHookTest#handlerCanShrinkTheRadiusOrCancelTheEvent"));
         TABLE.put("PlayerLaunchProjectileEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PluginApiStage3Test#launchEventCanCancelOrKeepTheItem"));
+        TABLE.put("PlayerShearEntityEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ShearEventTest#cancelKeepsTheWoolAndTheShears"));
         TABLE.put("PlayerElytraBoostEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PluginApiStage3Test#elytraBoostEventCanCancelOrKeepTheItem"));
         TABLE.put("PlayerArmSwingEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PluginApiStage2Test#armSwingEventCanCancelTheSwing"));
         TABLE.put("PlayerStatisticIncrementEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerVitalsTest#statisticIncrementEventCanCancelTheIncrease"));
@@ -134,6 +135,7 @@ class CancelContractTest {
         TABLE.put("BlockDispenseEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#blockDispenseEventCanCancelOrChangeItemAndVelocity"));
         TABLE.put("BlockDropItemEvent", new Entry(Kind.SERVER_DRIVEN, "block.BlockBreakDropControlTest#cancelledDropEventSpawnsNothingAndZeroExpPopsNothing"));
         TABLE.put("BlockPreDispenseEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#preDispenseCancelKeepsStackAndFailedDispenseCanSilenceEffect"));
+        TABLE.put("EntityKnockbackEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "explosionKnockbackEventChangesOrCancelsThePush"));
         TABLE.put("ItemDespawnEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemEntityEventsTest#despawnEventCancelResetsAgeAndMergeEventCancelKeepsBothStacks"));
         TABLE.put("ItemMergeEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemEntityEventsTest#despawnEventCancelResetsAgeAndMergeEventCancelKeepsBothStacks"));
         TABLE.put("EntityTransformEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemEntityEventsTest#transformEventCancelKeepsTheOldMobAndReasonFollowsTheCause"));

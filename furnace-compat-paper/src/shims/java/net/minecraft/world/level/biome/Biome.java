@@ -6,7 +6,7 @@ import net.minecraft.resources.ResourceKey;
 /**
  * 바이옴 shim(Mojang 이름, N2a): 청크 섹션의 바이옴 칸({@code Holder<Biome>})이 가리키는 값. 기후(온도·강수량)와 색({@link BiomeSpecialEffects})은
  * 만들 때 서버의 바이옴 데이터(플러그인 정의가 먼저, 없으면 바닐라 JSON)에서 한 번 읽는다 — 같은 키가 다시 정의돼도 이 값은 그대로다(가정: 바이옴 정의는
- * 서버를 다시 켜야 바뀐다). 생성 설정·스폰·바이옴 안 소리는 없다(없는 멤버 — 호출 위치에서 실패). 같은 바이옴은 같은 객체다.
+ * 서버를 다시 켜야 바뀐다). 생성 설정은 서버 내장 바이옴 JSON 의 장식·카버다. 같은 바이옴은 같은 객체다.
  *
  * <p>첫 비정적 필드는 바닐라처럼 {@code climateSettings} 다 — 플러그인(squaremap)이 이 필드와 그 값의 float 접근자 순서를 리플렉션으로 읽는다.
  */
@@ -156,8 +156,21 @@ class Biome {
 
     public BiomeGenerationSettings getGenerationSettings() {
         BiomeGenerationSettings g = generationSettings;
-        if (g == null) generationSettings = g = new BiomeGenerationSettings(key == null ? null : key.location().toString());
+        if (g == null) generationSettings = g = furnaceGenerationSettings();
         return g;
+    }
+
+    /**
+     * 레지스트리 바이옴의 생성 설정: 서버 생성기가 쓰는 내장 바이옴 JSON 의 장식·카버(바닐라 코덱이 읽은 것과 같은 묶음). 서버에 정의가 없는 바이옴
+     * (플러그인이 키로만 만든 것)은 서버도 장식하지 않으므로 EMPTY.
+     */
+    private BiomeGenerationSettings furnaceGenerationSettings() {
+        ResourceKey<Biome> k = key;
+        if (k == null) return BiomeGenerationSettings.EMPTY;
+        String id = k.location().toString();
+        var features = org.domi.furnace.compat.nms.NmsWorldgen.biomeFeatures(id);
+        var carvers = org.domi.furnace.compat.nms.NmsWorldgen.biomeCarvers(id);
+        return features == null || carvers == null ? BiomeGenerationSettings.EMPTY : new BiomeGenerationSettings(carvers, features);
     }
 
     public boolean hasPrecipitation() { return climateSettings.hasPrecipitation(); }

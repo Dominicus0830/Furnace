@@ -138,6 +138,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         return p.vitals().setRespawnPosition(at.world(), new int[] {at.blockX(), at.blockY(), at.blockZ()}, at.yaw(), forced, false, cause);
     }
 
+    @Override
+    public boolean setRespawnPosition(String dimension, int[] pos, float angle, boolean forced, boolean sendMessage,
+                                      org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause cause) {
+        return p.vitals().setRespawnPosition(dimension, pos, angle, forced, sendMessage, cause);
+    }
+
     /** 리스폰 자리를 보는 동기 대기 한도(주인 region 이 멈췄거나 서버가 멈출 때 영원히 서 있지 않게). */
     private static final long RESPAWN_LOOKUP_SECONDS = 30;
 

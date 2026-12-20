@@ -30,7 +30,12 @@ class ExplosionVanillaRandomTest {
         final RandomSource rnd;
         final List<String> sounds = new ArrayList<>();
 
+        /** 0 이 아니면 모든 칸을 이 블록 상태로 읽는다(광선 계산 뒤에 켜서 Paper 목록 단계를 본다). */
+        int solidView;
+
         SeededLevel(long seed) { rnd = RandomSource.create(seed); }
+
+        @Override public int getBlockState(Pos p) { return solidView != 0 ? solidView : super.getBlockState(p); }
 
         @Override public RandomSource random() { return rnd; }
 
@@ -86,6 +91,13 @@ class ExplosionVanillaRandomTest {
         return list;
     }
 
+    /** Paper(CraftBukkit) finalizeExplosion: 섞은 목록을 뒤에서부터 훑어 공기가 아닌 칸만 남긴다(isAir 는 칸마다 시험이 정한다). */
+    static List<BP> paperBlockList(List<BP> shuffled, java.util.function.Predicate<BP> air) {
+        List<BP> out = new ArrayList<>(shuffled.size());
+        for (int i = shuffled.size() - 1; i >= 0; i--) if (!air.test(shuffled.get(i))) out.add(shuffled.get(i));
+        return out;
+    }
+
     private static List<BP> asBp(List<Pos> l) {
         List<BP> out = new ArrayList<>(l.size());
         for (Pos p : l) out.add(new BP(p.x(), p.y(), p.z()));
@@ -103,7 +115,8 @@ class ExplosionVanillaRandomTest {
         Random model = new Random(seed);
         List<BP> expected = vanillaToBlow(model, x, y, z, radius);
         assertTrue(expected.size() > 1000, "장면이 섞기를 충분히 시험한다");
-        assertEquals(expected, asBp(e.toBlow()), "섞은 뒤 부술 칸 순서가 바닐라와 같다");
+        // 공중 폭발: Paper 는 공기 칸을 목록에서 뺀다(순서는 아래 윈드 차지 시험이 블록 칸으로 본다)
+        assertEquals(paperBlockList(expected, bp -> true), asBp(e.toBlow()), "공기만 있으면 부술 칸이 없다(Paper)");
         // 바닐라 서버는 소리에 레벨 난수를 쓰지 않는다 → 폭발 뒤 다음 난수가 같다
         assertEquals(model.nextInt(), level.random().nextInt(), "폭발 뒤 레벨 난수 상태가 바닐라와 같다");
     }
@@ -134,12 +147,17 @@ class ExplosionVanillaRandomTest {
         double x = 8.5, y = 100.5, z = 8.5;
         float radius = 1.2F;
         SeededLevel level = new SeededLevel(seed);
-        Explosion e = level.explode(null, x, y, z, radius, new Explosion.WindCalculator(null), 0, 0, "minecraft:entity.wind_charge.wind_burst");
+        Explosion e = new Explosion(level, null, x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK)
+                .withCalculator(new Explosion.WindCalculator(null), 0, 0, "minecraft:entity.wind_charge.wind_burst");
+        e.explode();
+        // 광선은 공중에서, 섞은 뒤의 Paper 목록 단계는 모든 칸이 돌인 것으로 본다 — 목록이 섞은 순서를 뒤집은 것인지 본다
+        level.solidView = org.domi.furnace.server.block.B.defaultState(org.domi.furnace.server.block.B.id("minecraft:stone"));
+        e.finalizeExplosion(false);
 
         Random model = new Random(seed);
         List<BP> expected = vanillaToBlow(model, x, y, z, radius);
         assertTrue(expected.size() > 1);
-        assertEquals(expected, asBp(e.toBlow()));
+        assertEquals(paperBlockList(expected, bp -> false), asBp(e.toBlow()), "섞은 목록을 뒤에서부터(Paper)");
         assertEquals(model.nextInt(), level.random().nextInt());
     }
 

@@ -111,6 +111,12 @@ public interface GameRegistries {
     default java.util.Map<String, String> worldgen(String registry) { throw new UnsupportedOperationException("worldgen"); }
 
     /**
+     * 월드젠 항목 하나의 JSON 글 — 서버 생성기가 장식·카버에 쓰는 내장 데이터 그대로(레지스트리 minecraft:worldgen/biome · configured_feature ·
+     * placed_feature · configured_carver · structure). 없는 항목·모르는 레지스트리면 empty. NMS 호환용(바이옴 생성 설정·배치 조건).
+     */
+    default java.util.Optional<String> worldgenJson(String registry, String id) { throw new UnsupportedOperationException("worldgenJson"); }
+
+    /**
      * 늑대 변종(minecraft:wolf_variant) 항목의 정의. 데이터 팩·플러그인이 낸 정의, 바닐라 항목은 바닐라 값. 레지스트리에 없는 키면 empty.
      * biomes 는 정의에 적힌 꼴 그대로다(태그면 "#…" 하나). NMS 호환용.
      */

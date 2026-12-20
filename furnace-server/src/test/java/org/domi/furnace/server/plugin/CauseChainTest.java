@@ -217,7 +217,8 @@ class CauseChainTest {
             return null;
         });
         assertTrue(log.contains("minecraft:cow|minecraft:thrown|minecraft:snowball:damage,minecraft:zombie:shoot"), log.toString());
-        assertTrue(log.stream().anyMatch(l -> l.startsWith("minecraft:cow|minecraft:explosion|minecraft:tnt:damage,minecraft:player:ignite")), log.toString());
+        // 바닐라 explosion(TNT, 주인 플레이어): 직접·간접 원인이 다 있어 player_explosion
+        assertTrue(log.stream().anyMatch(l -> l.startsWith("minecraft:cow|minecraft:player_explosion|minecraft:tnt:damage,minecraft:player:ignite")), log.toString());
     }
 
     // ------------------------------------------------------------------ 블록 폭발

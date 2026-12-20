@@ -257,6 +257,8 @@ class EventBridgeTest {
             var launchRocket = server.await(server.overworld().spawnEntity("minecraft:firework_rocket", p.location()));
             fire.put(com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent(p,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:snowball"), launchSnow));
+            fire.put(org.bukkit.event.player.PlayerShearEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerShearEntityEvent(p, launchSnow,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:shears"), org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(com.destroystokyo.paper.event.player.PlayerElytraBoostEvent.class, () -> new org.domi.furnace.api.event.player.PlayerElytraBoostEvent(p,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:firework_rocket"), launchRocket, org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(org.bukkit.event.player.PlayerLinksSendEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLinksSendEvent(p,
@@ -284,6 +286,12 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.entity.EntityTameEvent.class, () -> new org.domi.furnace.api.event.entity.EntityTameEvent(pig, p));
             fire.put(org.bukkit.event.entity.EntityBreedEvent.class, () -> new org.domi.furnace.api.event.entity.EntityBreedEvent(pig,
                     (org.domi.furnace.api.entity.LivingEntity) pig, (org.domi.furnace.api.entity.LivingEntity) pig, p, org.domi.furnace.api.item.ItemStack.of("minecraft:carrot"), 3));
+            fire.put(org.bukkit.event.entity.EntityKnockbackEvent.class, () -> new org.domi.furnace.api.event.entity.EntityKnockbackEvent(
+                    (org.domi.furnace.api.entity.LivingEntity) pig, null, null, org.domi.furnace.api.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, 0.5,
+                    new double[] {0, 0, 0}, new double[] {0.5, 0.25, 0}));
+            fire.put(io.papermc.paper.event.entity.EntityKnockbackEvent.class, () -> new org.domi.furnace.api.event.entity.EntityKnockbackEvent(
+                    (org.domi.furnace.api.entity.LivingEntity) pig, null, null, org.domi.furnace.api.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, 0.5,
+                    new double[] {0, 0, 0}, new double[] {0.5, 0.25, 0}));
             fire.put(org.bukkit.event.entity.ItemDespawnEvent.class, () -> new org.domi.furnace.api.event.entity.ItemDespawnEvent(itemEntity));
             fire.put(org.bukkit.event.entity.ItemMergeEvent.class, () -> new org.domi.furnace.api.event.entity.ItemMergeEvent(itemEntity, itemEntity));
             fire.put(org.bukkit.event.entity.EntityTransformEvent.class, () -> new org.domi.furnace.api.event.entity.EntityTransformEvent(pig, pig,

@@ -138,8 +138,12 @@ ref net.minecraft.world.level.pathfinder.PathTypeCache
 ref net.minecraft.world.level.pathfinder.WalkNodeEvaluator
   <init>
   getPathTypeFromState
-# EntityLookup#getEntitiesWithoutDragonParts 가 거른다
-ref net.minecraft.world.entity.boss.EnderDragonPart
+# EntityLookup#getEntitiesWithoutDragonParts 가 거른다. EnderDragon#getSubEntities 가 서버 부위에 묶인 객체를 준다(2026-12-20, 폭발 계산기 되부르기 —
+# 위치·상자는 부위 핸들 DragonPartHandle, 이름·크기는 바닐라 EnderDragon 생성자의 부위 표). 나머지 몸통은 전체 껍데기(몸통 복사)
+class net.minecraft.world.entity.boss.EnderDragonPart  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  name = @hand
+  parentMob = @hand
+  size = @hand
 # 습격(ServerLevel.raids — 설계 level-shim-roots-design 1.2): 서버 습격을 비추는 손 보기. 틱·파도·저장은 서버(부르면 H7 덫)
 class net.minecraft.world.entity.raid.Raid
 class net.minecraft.world.entity.raid.Raids
