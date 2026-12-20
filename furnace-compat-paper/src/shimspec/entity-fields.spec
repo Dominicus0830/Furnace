@@ -7,7 +7,7 @@ class net.minecraft.world.entity.AgeableMob  owner=org.domi.furnace.compat.nms.N
   forcedAge:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   forcedAgeTimer:I => server read=owner write
-  ageLocked:Z => server read=owner write
+  ageLocked => org.domi.furnace.compat.nms.NmsEntityFields.ageableMobAgeLocked read=owner write
 class net.minecraft.world.entity.projectile.Projectile  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   hasBeenShot:Z => server read=owner write
   leftOwner:Z => server read=owner write
@@ -65,7 +65,7 @@ class net.minecraft.world.entity.monster.hoglin.Hoglin  owner=org.domi.furnace.c
   timeInOverworld:I => server read=owner write
 class net.minecraft.world.entity.animal.frog.Tadpole  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   age:I => server read=owner write
-  ageLocked:Z => server read=owner write
+  ageLocked => org.domi.furnace.compat.nms.NmsEntityFields.tadpoleAgeLocked read=owner write
 class net.minecraft.world.entity.animal.allay.Allay  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   duplicationCooldown:J => server read=owner write
 class net.minecraft.world.entity.animal.Bee  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -125,7 +125,7 @@ class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furn
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   eatingCounter:I => server read=owner write
   temper:I => server read=owner write
-  maxDomestication:I => server read=owner write
+  maxDomestication => org.domi.furnace.compat.nms.NmsEntityFields.abstractHorseMaxDomestication read=owner write
 class net.minecraft.world.entity.animal.Wolf  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   shakeAnim:F => server read=owner write
   isShaking:Z => server read=owner write
@@ -144,7 +144,7 @@ class net.minecraft.world.entity.animal.Rabbit  owner=org.domi.furnace.compat.nm
   wasOnGround:Z => server read=owner write
 class net.minecraft.world.entity.animal.Pufferfish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   inflateCounter:I => server read=owner write
-  deflateTimer:I => server read=owner write
+  deflateTimer => org.domi.furnace.compat.nms.NmsEntityFields.pufferfishDeflateTimer read=owner write
 class net.minecraft.world.entity.animal.Panda  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   onBackAmountO:F => server read=owner write
   rollAmountO:F => server read=owner write
@@ -203,7 +203,7 @@ class net.minecraft.world.entity.projectile.ShulkerBullet  owner=org.domi.furnac
   flightSteps:I => server read=owner write
 class net.minecraft.world.entity.boss.wither.WitherBoss  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   destroyBlocksTick:I => server read=owner write
-  canPortal:Z => server read=owner write
+  canPortal => org.domi.furnace.compat.nms.NmsEntityFields.witherBossCanPortal read=owner write
 class net.minecraft.world.entity.boss.enderdragon.EndCrystal  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   time:I => server read=owner write
 class net.minecraft.world.entity.animal.TropicalFish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -236,7 +236,7 @@ class net.minecraft.world.entity.animal.Animal  owner=org.domi.furnace.compat.nm
   finalizeSpawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;)V -> @hand write
   finalizeSpawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;I)V -> @hand write
 class net.minecraft.world.entity.animal.horse.Llama  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  didSpit:Z => server read=owner write
+  didSpit => org.domi.furnace.compat.nms.NmsEntityFields.llamaDidSpit read=owner write
 class net.minecraft.world.entity.animal.IronGolem  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.animal.IronGolem.class, "DATA_FLAGS_ID")
@@ -244,8 +244,8 @@ class net.minecraft.world.entity.animal.IronGolem  owner=org.domi.furnace.compat
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   persistentAngerTarget:Ljava/util/UUID; => server read=owner write
   remainingPersistentAngerTime:I => server read=owner write
-  offerFlowerTick:I => server read=owner write
-  attackAnimationTick:I => server read=owner write
+  offerFlowerTick => org.domi.furnace.compat.nms.NmsEntityFields.ironGolemOfferFlowerTick read=owner write
+  attackAnimationTick => org.domi.furnace.compat.nms.NmsEntityFields.ironGolemAttackAnimationTick read=owner write
 class net.minecraft.world.entity.animal.MushroomCow  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   lastLightningBoltUUID:Ljava/util/UUID; => server=Mooshroom read=owner write
@@ -341,7 +341,7 @@ class net.minecraft.world.entity.monster.Skeleton  owner=org.domi.furnace.compat
   # <<< 엔티티 데이터 칸 상수
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   inPowderSnowTime:I => server read=owner write
-  conversionTime:I => server read=owner write
+  conversionTime => org.domi.furnace.compat.nms.NmsEntityFields.skeletonConversionTime read=owner write
 class net.minecraft.world.entity.monster.Slime  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   setSize(IZ)V -> @hand write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
@@ -403,7 +403,7 @@ class net.minecraft.world.entity.vehicle.AbstractMinecart  owner=org.domi.furnac
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   flipped:Z => server read=owner write
   onRails:Z => server read=owner write
-  slowWhenEmpty:Z => server read=owner write
+  slowWhenEmpty => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartSlowWhenEmpty read=owner write
 class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ID_COMMAND_NAME = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.vehicle.MinecartCommandBlock.class, "DATA_ID_COMMAND_NAME")
