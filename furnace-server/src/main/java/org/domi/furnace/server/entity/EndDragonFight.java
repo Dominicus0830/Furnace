@@ -101,7 +101,7 @@ public final class EndDragonFight {
             pendingExitPortal = null;
             pendingEgg = false;
             if (active != null) spawnExitPortal(active);
-            if (egg) placeEgg();
+            if (egg) placeEgg(pendingEggPre);
         }
         setBarVisible(!dragonKilled);
         if (++ticksSinceLastPlayerScan >= 20) {
@@ -239,9 +239,13 @@ public final class EndDragonFight {
         setBarVisible(false);
         spawnExitPortal(true);
         spawnNewGateway();
-        if (!previouslyKilled) {
-            if (podiumChunksLoaded()) placeEgg();
-            else pendingEgg = true;
+        // Paper: 이미 잡은 적이 있으면 취소된 채 DragonEggFormEvent 를 부른다(처리기가 풀면 놓는다) — 처리기가 없으면 바닐라처럼 아무것도 안 한다
+        if (!previouslyKilled || level.gameEvents().wantsDragonEggForm()) {
+            if (podiumChunksLoaded()) placeEgg(previouslyKilled);
+            else {
+                pendingEgg = true;
+                pendingEggPre = previouslyKilled;
+            }
         }
         previouslyKilled = true;
         dragonKilled = true;
@@ -329,11 +333,13 @@ public final class EndDragonFight {
 
     /** 받침대 청크가 없어 미룬 spawnExitPortal 의 active(null = 없음, 마지막 호출이 이긴다)와 알. */
     private Boolean pendingExitPortal;
-    private boolean pendingEgg;
+    private boolean pendingEgg, pendingEggPre;
 
-    private void placeEgg() {
+    /** 알을 놓는다. preCancelled: 이미 드래곤을 잡은 적이 있어 Paper 가 이벤트를 취소해 둔 채 부르는 경우. */
+    private void placeEgg(boolean preCancelled) {
         Pos p = new Pos(origin.x(), level.getMotionBlockingHeight(origin.x(), origin.z()), origin.z());
-        level.setBlock(p, B.defaultState("minecraft:dragon_egg"), 3);
+        int egg = B.defaultState("minecraft:dragon_egg");
+        if (level.gameEvents().dragonEggForm(level.dimension(), p, level.getBlockState(p), egg, preCancelled)) level.setBlock(p, egg, 3);
     }
 
     public void spawnExitPortal(boolean active) {

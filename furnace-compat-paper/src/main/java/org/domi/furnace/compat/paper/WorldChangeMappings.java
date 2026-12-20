@@ -162,7 +162,7 @@ final class WorldChangeMappings {
                             f.blocks().isEmpty() ? facing : facing.getOppositeFace());
                 }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.block.BlockFormEvent.class, org.bukkit.event.block.BlockFormEvent.class,
-                f -> f instanceof org.domi.furnace.api.event.block.BlockSpreadEvent ? null
+                f -> f instanceof org.domi.furnace.api.event.block.BlockSpreadEvent || f instanceof org.domi.furnace.api.event.block.DragonEggFormEvent ? null
                         : new org.bukkit.event.block.BlockFormEvent(Compat.block(f.world(), f.pos()), BlockStateSnapshots.of(f.world(), f.pos(), f.newData())),
                 (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.block.BlockSpreadEvent.class, org.bukkit.event.block.BlockSpreadEvent.class,

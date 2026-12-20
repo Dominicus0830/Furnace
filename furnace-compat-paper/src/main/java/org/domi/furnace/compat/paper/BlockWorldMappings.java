@@ -91,6 +91,15 @@ final class BlockWorldMappings {
                 f -> Compat.entity(f.projectile()) instanceof org.bukkit.entity.Projectile pr
                         ? new io.papermc.paper.event.block.TargetHitEvent(pr, Compat.block(f.world(), f.pos()), Mappings.face(f.face()), f.signalStrength()) : null,
                 (f, b) -> f.setSignalStrength(b.getSignalStrength()));
+        // Paper DragonEggFormEvent(BlockFormEvent 하위, 처리기 목록이 따로): 이미 잡은 적이 있으면 취소된 채 온다. 취소 여부가 오간다.
+        EventBridge.reg(org.domi.furnace.api.event.block.DragonEggFormEvent.class, io.papermc.paper.event.block.DragonEggFormEvent.class,
+                f -> {
+                    var e = new io.papermc.paper.event.block.DragonEggFormEvent(Compat.block(f.world(), f.pos()),
+                            BlockStateSnapshots.of(f.world(), f.pos(), f.newData()), new org.bukkit.craftbukkit.boss.CraftDragonBattle(f.world()));
+                    e.setCancelled(f.isCancelled());
+                    return e;
+                },
+                (f, b) -> {});
         // Paper BlockPreDispenseEvent·BlockFailedDispenseEvent(발사기 내보내기 직전·실패 소리 직전)
         EventBridge.reg(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class, io.papermc.paper.event.block.BlockPreDispenseEvent.class,
                 f -> new io.papermc.paper.event.block.BlockPreDispenseEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item()), f.slot()),

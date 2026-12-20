@@ -188,6 +188,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBlockDestroy;
     private final EventBusImpl.Flag wBlockDropItem;
     private final EventBusImpl.Flag wTargetHit;
+    private final EventBusImpl.Flag wDragonEggForm;
     private final EventBusImpl.Flag wEntitiesUnload;
     private final EventBusImpl.Flag wPrepareItemEnchant;
     private final EventBusImpl.Flag wEnchantItem;
@@ -330,6 +331,7 @@ public final class PluginGameEvents implements GameEvents {
         wBlockFade = b.flag(BlockFadeEvent.class);
         wBlockDestroy = b.flag(org.domi.furnace.api.event.block.BlockDestroyEvent.class);
         wEntitiesUnload = b.flag(org.domi.furnace.api.event.world.EntitiesUnloadEvent.class);
+        wDragonEggForm = b.flag(org.domi.furnace.api.event.block.DragonEggFormEvent.class);
         wTargetHit = b.flag(org.domi.furnace.api.event.block.TargetHitEvent.class);
         wBlockDropItem = b.flag(org.domi.furnace.api.event.block.BlockDropItemEvent.class);
         wPrepareItemEnchant = b.flag(PrepareItemEnchantEvent.class);
@@ -1667,6 +1669,17 @@ public final class PluginGameEvents implements GameEvents {
                 what.vx(), what.vy(), what.vz()));
         if (ev.isCancelled()) return null;
         return new Dispensed(ApiConvert.item(ev.item()), ev.velocityX(), ev.velocityY(), ev.velocityZ());
+    }
+
+    @Override
+    public boolean wantsDragonEggForm() { return wDragonEggForm.on(); }
+
+    @Override
+    public boolean dragonEggForm(String dimension, org.domi.furnace.server.block.Pos pos, int oldState, int newState, boolean preCancelled) {
+        if (!wDragonEggForm.on()) return !preCancelled;
+        var ev = new org.domi.furnace.api.event.block.DragonEggFormEvent(dimension, bp(pos), data(oldState), data(newState));
+        ev.setCancelled(preCancelled);
+        return !bus().call(ev).isCancelled();
     }
 
     @Override

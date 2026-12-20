@@ -640,6 +640,12 @@ public interface GameEvents {
     /** 신호를 정한 뒤 켜기 앞: 처리기가 바꾼 신호 세기, 취소면 -1. */
     default int targetHit(org.domi.furnace.server.entity.Projectile projectile, String dimension, Pos pos, int face, int power) { return power; }
 
+    /** 끝 드래곤 알 생성 이벤트(DragonEggFormEvent)를 듣는 처리기가 있는가. */
+    default boolean wantsDragonEggForm() { return false; }
+
+    /** 알을 놓기 직전: preCancelled(이미 드래곤을 잡은 적 있음)면 취소된 채 부른다. 놓아도 되면 true. 처리기가 없으면 preCancelled 의 반대. */
+    default boolean dragonEggForm(String dimension, Pos pos, int oldState, int newState, boolean preCancelled) { return !preCancelled; }
+
     /** 발사기 칸 내보내기 직전 이벤트(BlockPreDispenseEvent)를 듣는 처리기가 있는가. */
     default boolean wantsBlockPreDispense() { return false; }
 
