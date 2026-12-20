@@ -460,6 +460,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 체력 비율 값을 정하고 켠다(Paper setHealthScale). 속성·체력 패킷을 바로 다시 보낸다. 0 이하면 IllegalArgumentException. */
     default void setHealthScale(double scale) { throw new UnsupportedOperationException("setHealthScale"); }
 
+    /** 체력 비율 표시를 지금 상태로 다시 보낸다(Paper updateScaledHealth): 최대 체력 속성(비율이면 비율 값)을 포함한 속성 묶음과 체력 패킷. */
+    default void updateScaledHealth() { throw new UnsupportedOperationException("updateScaledHealth"); }
+
     /** 체력 비율을 켜고 끈다(Paper setHealthScaled). 바뀌면 속성·체력 패킷을 바로 다시 보낸다. */
     default void setHealthScaled(boolean scaled) { throw new UnsupportedOperationException("setHealthScaled"); }
 

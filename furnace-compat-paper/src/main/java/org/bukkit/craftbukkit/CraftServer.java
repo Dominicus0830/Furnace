@@ -1160,6 +1160,12 @@ public final class CraftServer implements Server {
     @Deprecated
     public boolean shouldSendChatPreviews() { return false; }
 
+    /** Paper: bukkit.yml settings.query-plugins(기본 true) — Furnace 는 bukkit.yml 이 없어 기본값. 쿼리 응답에 플러그인 목록을 싣는가. */
+    public boolean getQueryPlugins() { return true; }
+
+    /** Paper: 접속자 목록(DedicatedPlayerList). 늘 같은 shim 이다. */
+    public net.minecraft.server.dedicated.DedicatedPlayerList getHandle() { return DedicatedServer.INSTANCE.getPlayerList(); }
+
     // Furnace 는 bukkit.yml 이 없어 settings.* 는 Paper 기본값이다.
     @Override
     public String getUpdateFolder() { return "update"; }
