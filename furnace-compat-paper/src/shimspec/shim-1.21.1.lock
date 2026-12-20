@@ -2974,6 +2974,11 @@ C	net/minecraft/world/inventory/BlastFurnaceMenu	33	net/minecraft/world/inventor
 C	net/minecraft/world/inventory/BrewingStandMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CartographyTableMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/ChestMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/ContainerData	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/inventory/ContainerData
+M	net/minecraft/world/inventory/ContainerData	get	(I)I	1025	-
+M	net/minecraft/world/inventory/ContainerData	getCount	()I	1025	-
+M	net/minecraft/world/inventory/ContainerData	set	(II)V	1025	-
 C	net/minecraft/world/inventory/ContainerLevelAccess	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/inventory/ContainerLevelAccess
 M	net/minecraft/world/inventory/ContainerLevelAccess	evaluate	(Ljava/util/function/BiFunction;)Ljava/util/Optional;	1025	<T:Ljava/lang/Object;>(Ljava/util/function/BiFunction<Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;TT;>;)Ljava/util/Optional<TT;>;
@@ -3766,7 +3771,13 @@ C	net/minecraft/world/level/block/WoolCarpetBlock	33	net/minecraft/world/level/b
 F	net/minecraft/world/level/block/WoolCarpetBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	1057	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/WorldlyContainer,net/minecraft/world/inventory/RecipeCraftingHolder,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	cookSpeedMultiplier	D	1	-
+F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	cookingProgress	I	1	-
+F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	cookingTotalTime	I	1	-
+F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	dataAccess	Lnet/minecraft/world/inventory/ContainerData;	20	-
+F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	fuelCache	Ljava/util/Map;	74	Ljava/util/Map<Lnet/minecraft/world/item/Item;Ljava/lang/Integer;>;
 F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	items	Lnet/minecraft/core/NonNullList;	4	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
+F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	litDuration	I	0	-
+F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	litTime	I	1	-
 C	net/minecraft/world/level/block/entity/BannerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Nameable	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BannerBlockEntity	name	Lnet/minecraft/network/chat/Component;	1	-
 C	net/minecraft/world/level/block/entity/BarrelBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	-	-	-	paper-server-1.21.1

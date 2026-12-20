@@ -6,7 +6,19 @@ class net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity
 class net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   cookSpeedMultiplier:D => server=FurnaceBlockEntity port write
+  # 태우기·굽기 정수(12-20): 서버 화로의 같은 이름 필드 — 서버 틱이 도우미로 나뉘어 짝 증명(FieldProof)이 안 돼 손 대상(NmsBlockEntityInts)
+  litTime:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.furnaceLitTime port write
+  litDuration:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.furnaceLitDuration port write
+  cookingProgress:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.furnaceCookingProgress port write
+  cookingTotalTime:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.furnaceCookingTotalTime port write
+  dataAccess:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsFurnaceData.dataAccess port   # 창 숫자 4칸 보기(위 네 필드로 읽고 씀)
+  fuelCache = null   # 연료 표 늦은 캐시 — Paper 도 처음엔 null, 처음 getFuel 이 짠다
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
+# 화로 창 숫자 칸(12-20): 화로 dataAccess 보기 NmsFurnaceData 가 구현한다
+ref net.minecraft.world.inventory.ContainerData
+  get
+  set
+  getCount
 class net.minecraft.world.level.block.entity.BannerBlockEntity
   name:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.bannerName port write   # 서버 배너의 이름(customName JSON)
 class net.minecraft.world.level.block.entity.BarrelBlockEntity
