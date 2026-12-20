@@ -29,6 +29,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.zip.ZipEntry;
@@ -1337,10 +1338,15 @@ final class BodyCopies {
                 return d;
             }
         }
-        for (TryCatchBlockNode tc : mn.tryCatchBlocks) if (tc.type != null) needClass(d, tc.type);
+        MethodInsnNode cut = alwaysThrowCut(k);
+        if (cut == null) for (TryCatchBlockNode tc : mn.tryCatchBlocks) if (tc.type != null) needClass(d, tc.type);
         AbstractInsnNode skip = null;
         for (AbstractInsnNode in : mn.instructions) {
             if (d.dead != null) break;
+            if (cut != null && in == cut) {
+                method(d, k, cut.getOpcode(), cut.owner, cut.name, cut.desc);
+                break;   // 그 뒤는 닿지 않는다 — emitCut 이 잘라 낸다
+            }
             if (in == skip) continue;   // 필드 사슬(@NmsFieldChain)로 손 메서드가 맡은 부름
             if (in instanceof FieldInsnNode f0) {
                 AbstractInsnNode c = fieldChain(d, k, f0);
@@ -1661,6 +1667,10 @@ final class BodyCopies {
             for (String k : m.shellMethods) {
                 if (!k.startsWith("<init>(") || k.startsWith("<init>(" + SHIM_CTOR)) continue;
                 Key c = new Key(f.owner, "<init>", k.substring(6));
+                if (alwaysThrowCut(c) != null) {
+                    d.dead("instance field of a class whose constructor always throws (objects come from the server table)", c.id());
+                    return;
+                }
                 if (!alive.contains(c) && !deps.containsKey(c)) {
                     d.dead("instance field of a class whose constructor cannot be copied", c.id());
                     return;
@@ -2168,7 +2178,9 @@ final class BodyCopies {
                     Key k = want.get(name + descriptor);
                     if (k == null) return super.visitMethod(access, name, descriptor, signature, exceptions);
                     MethodVisitor mv = cv.visitMethod(access, name, descriptor, signature, exceptions);
-                    emit(mv, n, paperMethod(k), deps.get(k).acc);
+                    MethodInsnNode cut = alwaysThrowCut(k);
+                    if (cut != null) emitCut(mv, n, paperMethod(k), deps.get(k).acc, cut);
+                    else emit(mv, n, paperMethod(k), deps.get(k).acc);
                     return null;   // 던지는 몸통·@NmsShellMember 는 버린다
                 }
 
@@ -2327,6 +2339,62 @@ final class BodyCopies {
         cl.tryCatchBlocks.add(new TryCatchBlockNode(start, end, handler, "java/lang/Throwable"));
         if (at == null) cl.instructions.add(tmp.instructions);
         else cl.instructions.insertBefore(at, tmp.instructions);
+    }
+
+    /**
+     * 늘 던지는 생성자(2026-12-20): 상위·this 생성자 부름 {@code cut} 까지만 옮기고 그 뒤를 "닿지 않음" 던지기로 바꾼다. 상위 생성자가 늘 던지므로 뒤는 Paper 에서도
+     * 돌지 않는다 — 껍데기에 없는 필드·멤버(하위 아이템 필드 등)를 적은 꼬리가 검증·연결에 끼지 않게 잘라 낸다. javac 생성자의 상위 부름 앞에는 뒤로 가는 분기·예외
+     * 구간이 없으므로 앞쪽 프레임은 그대로 맞다.
+     */
+    private static void emitCut(MethodVisitor mv, String owner, MethodNode mn, Map<String, String[]> acc, MethodInsnNode cut) {
+        MethodNode head = new MethodNode(Opcodes.ASM9, mn.access, mn.name, mn.desc, mn.signature, null);
+        int at = mn.instructions.indexOf(cut);
+        for (int i = 0; i <= at; i++) mn.instructions.get(i).accept(head);
+        MethodNode copy = new MethodNode(Opcodes.ASM9, mn.access, mn.name, mn.desc, mn.signature, null);
+        head.accept(renamer(owner, copy, acc));
+        mv.visitCode();
+        copy.instructions.accept(mv);
+        mv.visitTypeInsn(Opcodes.NEW, "java/lang/IllegalStateException");
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitLdcInsn("unreachable: the super constructor always throws");
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/IllegalStateException", "<init>", "(Ljava/lang/String;)V", false);
+        mv.visitInsn(Opcodes.ATHROW);
+        mv.visitMaxs(Math.max(mn.maxStack, 3), mn.maxLocals);
+        mv.visitEnd();
+    }
+
+    /**
+     * 손 shim 의 늘 던지는 생성자: 새 블록·아이템 종류. Paper 도 서버가 뜬 뒤에는 얼린 레지스트리의 createIntrusiveHolder 에서 던지고, 손 생성자도 같은 호출 뒤
+     * 늘 던진다(조각 Block.java·Item.java). 블록·아이템 객체는 서버 표가 ShimCtor 생성자로 만든다.
+     */
+    static final Set<String> ALWAYS_THROW_CTORS = Set.of(
+            "net/minecraft/world/item/Item#<init>(Lnet/minecraft/world/item/Item$Properties;)V",
+            "net/minecraft/world/level/block/Block#<init>(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V");
+
+    private final Map<Key, Optional<MethodInsnNode>> cutMemo = new HashMap<>();
+
+    /** 생성자 k 의 첫 this·상위 생성자 부름이 늘 던지는 생성자(바로 또는 같은 꼴의 사슬)면 그 부름 명령, 아니면 null. */
+    MethodInsnNode alwaysThrowCut(Key k) {
+        if (!k.name().equals("<init>") || ALWAYS_THROW_CTORS.contains(k.id()) || isSlice(k) || isCtorFill(k)) return null;
+        Optional<MethodInsnNode> m = cutMemo.get(k);
+        if (m != null) return m.orElse(null);
+        cutMemo.put(k, Optional.empty());   // 사슬이 돌면 아님
+        MethodInsnNode r = null;
+        ClassNode cn = paperNode(k.owner());
+        MethodNode mn = cn == null ? null : paperMethod(k);
+        if (mn != null) {
+            Set<String> made = new HashSet<>();
+            for (AbstractInsnNode in : mn.instructions) {
+                if (in instanceof TypeInsnNode ti && ti.getOpcode() == Opcodes.NEW) made.add(ti.desc);
+                if (!(in instanceof MethodInsnNode mi) || mi.getOpcode() != Opcodes.INVOKESPECIAL || !mi.name.equals("<init>")) continue;
+                if (made.contains(mi.owner) || !(mi.owner.equals(cn.superName) || mi.owner.equals(cn.name))) continue;
+                Key t = new Key(mi.owner, "<init>", mi.desc);
+                if (ALWAYS_THROW_CTORS.contains(t.id()) || alwaysThrowCut(t) != null) r = mi;
+                break;
+            }
+        }
+        cutMemo.put(k, Optional.ofNullable(r));
+        return r;
     }
 
     /** Paper 몸통을 그대로(프레임 포함, 디버그 정보 없이) 쓴다. 같은 클래스의 합성 람다 이름만 바꾼다. */

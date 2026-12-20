@@ -3038,6 +3038,8 @@ C	net/minecraft/world/item/InstrumentItem	33	net/minecraft/world/item/Item	-	-	-
 C	net/minecraft/world/item/Item	33	java/lang/Object	net/minecraft/world/flag/FeatureElement,net/minecraft/world/level/ItemLike	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/Item	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/item/Item;>;
 F	net/minecraft/world/item/Item	craftingRemainingItem	Lnet/minecraft/world/item/Item;	18	-
+C	net/minecraft/world/item/Item$Properties	33	java/lang/Object	-	-	9	paper-server-1.21.1
+Q	net/minecraft/world/item/Item$Properties
 C	net/minecraft/world/item/ItemFrameItem	33	net/minecraft/world/item/HangingEntityItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ItemNameBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ItemStackLinkedSet	33	java/lang/Object	-	-	-	paper-server-1.21.1

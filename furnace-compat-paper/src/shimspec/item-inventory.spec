@@ -23,6 +23,8 @@ class net.minecraft.stats.ServerRecipeBook
 class net.minecraft.world.item.Item
   builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.item pure   # 바닐라 등록 손잡이 — ITEM 의 같은 이름
   craftingRemainingItem:Lnet/minecraft/world/item/Item; => NmsItemFields.craftingRemainingItem pure   # 제작 뒤 남는 아이템(양동이·유리병, 없으면 null)
+# 아이템 속성 묶음(2026-12-20): 손 Item(Properties) 생성자의 인자 형식 — Paper 처럼 얼린 ITEM 레지스트리에서 던진다(조각 Item.java)
+ref net.minecraft.world.item.Item$Properties
 class net.minecraft.world.item.AirItem
   block:Lnet/minecraft/world/level/block/Block; => NmsItemFields.block pure
 class net.minecraft.world.item.StandingAndWallBlockItem
