@@ -4146,6 +4146,31 @@ public abstract class ChunkLevel implements BlockLevel {
         return n[0];
     }
 
+    @Override
+    public int countTriggeringEntities(double x0, double y0, double z0, double x1, double y1, double z1, boolean livingOnly, Pos plate, int plateState, boolean stopAtFirst) {
+        if (plate == null) return countTriggeringEntities(x0, y0, z0, x1, y1, z1, livingOnly);
+        AABB box = new AABB(x0, y0, z0, x1, y1, z1);
+        var events = gameEvents();
+        int n = 0;
+        for (var e : entities.getEntities(null, box, en -> !en.isIgnoringBlockTriggers() && !en.isSpectator() && (!livingOnly || en.isLiving()))) {
+            if (!events.entityInteract(dimension(), e, plate)) continue;
+            n++;
+            if (stopAtFirst) return n;
+        }
+        var players = new java.util.ArrayList<org.domi.furnace.server.entity.Player>();
+        services().forEachPlayer(p -> {
+            if (p.isDisconnected() || p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
+            double h = p.bbHeight();
+            if (box.intersects(p.x() - 0.3, p.y(), p.z() - 0.3, p.x() + 0.3, p.y() + h, p.z() + 0.3)) players.add(p);
+        });
+        for (var p : players) {
+            if (!events.playerPhysicalInteract(p, plate, plateState)) continue;
+            n++;
+            if (stopAtFirst) return n;
+        }
+        return n;
+    }
+
     /** hasChunksAt(minX, minZ, maxX, maxZ) — 블록 좌표. */
     public boolean hasChunksAt(int minX, int minZ, int maxX, int maxZ) {
         for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {

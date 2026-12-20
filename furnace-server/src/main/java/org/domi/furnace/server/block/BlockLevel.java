@@ -43,6 +43,14 @@ public interface BlockLevel {
      */
     default int countTriggeringEntities(double x0, double y0, double z0, double x1, double y1, double z1, boolean livingOnly) { return 0; }
 
+    /**
+     * 압력판 판: 위와 같되 plate 가 null 이 아니면 센 엔티티마다 Paper 처럼 플레이어는 PlayerInteractEvent(PHYSICAL), 그 밖은 EntityInteractEvent 를 불러
+     * 취소된 것은 세지 않는다. stopAtFirst 면 첫 취소 안 된 엔티티에서 멈춘다(일반 압력판), 아니면 모두 불러 센다(무게 압력판). 순서는 엔티티 목록 → 플레이어.
+     */
+    default int countTriggeringEntities(double x0, double y0, double z0, double x1, double y1, double z1, boolean livingOnly, Pos plate, int plateState, boolean stopAtFirst) {
+        return countTriggeringEntities(x0, y0, z0, x1, y1, z1, livingOnly);
+    }
+
     /** Level.getEntitiesOfClass(AbstractArrow, 상자) 의 첫 화살(없으면 null) — 화살로 눌리는 버튼. */
     default Object firstArrowIn(double x0, double y0, double z0, double x1, double y1, double z1) { return null; }
 

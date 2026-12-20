@@ -27,7 +27,7 @@ public class WeightedPressurePlateBlock extends BasePressurePlateBlock {
 
     @Override
     protected int signalStrength(BlockLevel level, Pos pos) {
-        int n = Math.min(countOnPlate(level, pos, false), maxWeight);
+        int n = Math.min(countOnPlate(level, pos, false, false), maxWeight);
         if (n <= 0) return 0;
         float f = (float) Math.min(maxWeight, n) / (float) maxWeight;
         return (int) Math.ceil(f * 15.0F);

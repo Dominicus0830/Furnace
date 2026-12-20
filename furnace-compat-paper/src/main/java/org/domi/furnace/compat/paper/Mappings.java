@@ -1035,8 +1035,10 @@ final class Mappings {
                     var item = f.item() == null || f.item().isEmpty() ? null : CompatItems.copyOf(f.item());   // CraftBukkit: 빈 손이면 null
                     var clicked = f.clickedBlock();
                     org.bukkit.block.Block block = clicked == null ? null : Compat.block(clicked.world(), clicked.pos());
-                    var bf = clicked == null ? org.bukkit.block.BlockFace.SOUTH : face(f.blockFace());   // CraftBukkit: 공기 클릭의 면은 SOUTH
-                    var hand = f.isMainHand() ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND;
+                    boolean physical = f.action() == org.domi.furnace.api.event.player.PlayerInteractEvent.Action.PHYSICAL;
+                    var bf = physical ? org.bukkit.block.BlockFace.SELF   // Paper PHYSICAL: 방향 null → SELF
+                            : clicked == null ? org.bukkit.block.BlockFace.SOUTH : face(f.blockFace());   // CraftBukkit: 공기 클릭의 면은 SOUTH
+                    var hand = physical ? null : f.isMainHand() ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND;
                     return new org.bukkit.event.player.PlayerInteractEvent(p(f.player()), action, item, block, bf, hand);
                 },
                 (f, b) -> {}, (f, b) -> {}, Mappings::interactCancelled, Mappings::showInteractCancelled);
