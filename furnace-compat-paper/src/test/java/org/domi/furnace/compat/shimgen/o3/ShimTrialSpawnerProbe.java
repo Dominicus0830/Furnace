@@ -73,6 +73,8 @@ public final class ShimTrialSpawnerProbe {
         ts.setRequiredPlayerRange(9);
         ts.setCooldownLength(1234);
         ts.setOminous(true);
+        ts.getNormalConfiguration().setBaseSpawnsBeforeCooldown(9.5f);
+        ts.getNormalConfiguration().setDelay(77);
         ts.update(true);
 
         ServerLevel level = ((CraftWorld) w).getHandle();
@@ -90,6 +92,27 @@ public final class ShimTrialSpawnerProbe {
         check(out, "peaceful blocks spawning", false, call(spawner, "canSpawnInLevel", level));
         call(spawner, "overridePeacefulAndMobSpawnRule");
         check(out, "override allows spawning", true, call(spawner, "canSpawnInLevel", level));
+
+        // 2단계 설정: 서버 설정이 Paper 레코드로, 같은 값이면 같은 객체
+        Object normal = call(spawner, "getNormalConfig");
+        check(out, "same config object", true, normal == call(spawner, "getNormalConfig"));
+        check(out, "config total mobs", 9.5f, call(normal, "totalMobs"));
+        check(out, "config ticks between spawn", 77, call(normal, "ticksBetweenSpawn"));
+        check(out, "config spawn range default", 4, call(normal, "spawnRange"));
+        Object ominous = call(spawner, "getOminousConfig");
+        check(out, "ominous config default", 6.0f, call(ominous, "totalMobs"));
+        check(out, "getConfig is normal", true, call(spawner, "getConfig") == normal);
+        // 필드 대입(플러그인 PUTFIELD 가 가는 손잡이): 새 레코드가 서버에 실리고, 읽으면 그 객체
+        Class<?> cfg = normal.getClass();
+        java.lang.reflect.Constructor<?> ctor = cfg.getDeclaredConstructors()[0];
+        Object changed = ctor.newInstance(7, 3f, 2f, 2f, 1f, 55, call(normal, "spawnPotentialsDefinition"), call(normal, "lootTablesToEject"),
+                call(normal, "itemsToDropWhenOminous"));
+        Object handle = call(Class.forName("org.domi.furnace.compat.nms.NmsBoundCalls"), "view", spawner);
+        call(handle, "furnaceSetBoundField", "TrialSpawner#normalConfig", changed);
+        check(out, "assigned config object", true, call(spawner, "getNormalConfig") == changed);
+        TrialSpawner after = (TrialSpawner) b.getState();
+        check(out, "bukkit sees spawn range", 7, after.getNormalConfiguration().getSpawnRange());
+        check(out, "bukkit sees delay", 55, after.getNormalConfiguration().getDelay());
 
         // NMS removeOminous: 블록 상태를 끄고 서버 필드도 끈다
         call(spawner, "removeOminous", level, pos);

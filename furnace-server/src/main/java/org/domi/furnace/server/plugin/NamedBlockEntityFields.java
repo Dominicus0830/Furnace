@@ -43,9 +43,14 @@ public final class NamedBlockEntityFields {
         return null;
     }
 
+    /** 시련 스포너 설정 칸(저장 꼴 API NBT 로 오간다 — 서버 TrialSpawnerConfig save·load, 바닐라 코덱과 같은 키). */
+    private static boolean isConfig(String key) { return key.equals("TrialSpawner#normalConfig") || key.equals("TrialSpawner#ominousConfig"); }
+
     /** 읽기(그 칸의 주인 스레드에서, 떨어진 것은 아무 스레드). */
     public static Object read(BlockEntity be, String key) {
         Object in = inner(be, key);
+        if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && isConfig(key))
+            return ApiNbt.toApi((key.endsWith("#normalConfig") ? ts.getNormalConfig() : ts.getOminousConfig()).save());
         if (in != null) return NamedFields.read(in, key);
         Slot s = slot(be, key);
         Object v = s.handle.get(be);
@@ -59,6 +64,13 @@ public final class NamedBlockEntityFields {
     /** 쓰기. */
     public static void write(BlockEntity be, String key, Object value) {
         Object in = inner(be, key);
+        if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && isConfig(key)) {
+            if (!(value instanceof org.domi.furnace.api.nbt.NbtCompound tag)) throw new IllegalArgumentException(key + " takes the saved config compound: " + value);
+            var c = org.domi.furnace.server.block.entity.TrialSpawnerConfig.load(ApiNbt.toServer(tag));
+            if (key.endsWith("#normalConfig")) ts.setNormalConfig(c);
+            else ts.setOminousConfig(c);
+            return;
+        }
         if (in != null) {
             NamedFields.write(in, key, value);
             return;
