@@ -586,4 +586,48 @@ public final class NmsEntityFields {
     public static long armorStandLastHit(net.minecraft.world.entity.decoration.ArmorStand self) { return (Long) named(self, "ArmorStand#lastHit"); }
 
     public static void armorStandLastHit(net.minecraft.world.entity.decoration.ArmorStand self, long value) { setNamed(self, "ArmorStand#lastHit", value); }
+    // 필드 짝 증명이 못 잡는 같은 이름 서버 필드: 서버 NamedFields 로 직접 연결
+    public static boolean ageableMobAgeLocked(net.minecraft.world.entity.AgeableMob self) { return (Boolean) named(self, "AgeableMob#ageLocked"); }
+
+    public static void ageableMobAgeLocked(net.minecraft.world.entity.AgeableMob self, boolean value) { setNamed(self, "AgeableMob#ageLocked", value); }
+
+    public static boolean tadpoleAgeLocked(net.minecraft.world.entity.animal.frog.Tadpole self) { return (Boolean) named(self, "Tadpole#ageLocked"); }
+
+    public static void tadpoleAgeLocked(net.minecraft.world.entity.animal.frog.Tadpole self, boolean value) { setNamed(self, "Tadpole#ageLocked", value); }
+
+    public static int abstractHorseMaxDomestication(net.minecraft.world.entity.animal.horse.AbstractHorse self) { return (Integer) named(self, "AbstractHorse#maxDomestication"); }
+
+    public static void abstractHorseMaxDomestication(net.minecraft.world.entity.animal.horse.AbstractHorse self, int value) { setNamed(self, "AbstractHorse#maxDomestication", value); }
+
+    public static int pufferfishDeflateTimer(net.minecraft.world.entity.animal.Pufferfish self) { return (Integer) named(self, "Pufferfish#deflateTimer"); }
+
+    public static void pufferfishDeflateTimer(net.minecraft.world.entity.animal.Pufferfish self, int value) { setNamed(self, "Pufferfish#deflateTimer", value); }
+
+    public static boolean witherBossCanPortal(net.minecraft.world.entity.boss.wither.WitherBoss self) { return (Boolean) named(self, "WitherBoss#canPortal"); }
+
+    public static void witherBossCanPortal(net.minecraft.world.entity.boss.wither.WitherBoss self, boolean value) { setNamed(self, "WitherBoss#canPortal", value); }
+
+    public static boolean llamaDidSpit(net.minecraft.world.entity.animal.horse.Llama self) { return (Boolean) named(self, "Llama#didSpit"); }
+
+    public static void llamaDidSpit(net.minecraft.world.entity.animal.horse.Llama self, boolean value) { setNamed(self, "Llama#didSpit", value); }
+
+    public static int ironGolemOfferFlowerTick(net.minecraft.world.entity.animal.IronGolem self) { return (Integer) named(self, "IronGolem#offerFlowerTick"); }
+
+    public static void ironGolemOfferFlowerTick(net.minecraft.world.entity.animal.IronGolem self, int value) { setNamed(self, "IronGolem#offerFlowerTick", value); }
+
+    public static int ironGolemAttackAnimationTick(net.minecraft.world.entity.animal.IronGolem self) { return (Integer) named(self, "IronGolem#attackAnimationTick"); }
+
+    public static void ironGolemAttackAnimationTick(net.minecraft.world.entity.animal.IronGolem self, int value) { setNamed(self, "IronGolem#attackAnimationTick", value); }
+
+    public static int skeletonConversionTime(net.minecraft.world.entity.monster.Skeleton self) { return (Integer) named(self, "Skeleton#conversionTime"); }
+
+    public static void skeletonConversionTime(net.minecraft.world.entity.monster.Skeleton self, int value) { setNamed(self, "Skeleton#conversionTime", value); }
+
+    public static boolean abstractMinecartSlowWhenEmpty(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Boolean) named(self, "AbstractMinecart#slowWhenEmpty"); }
+
+    public static void abstractMinecartSlowWhenEmpty(net.minecraft.world.entity.vehicle.AbstractMinecart self, boolean value) { setNamed(self, "AbstractMinecart#slowWhenEmpty", value); }
+
+    public static boolean mobAware(net.minecraft.world.entity.Mob self) { return (Boolean) named(self, "Mob#aware"); }
+
+    public static void mobAware(net.minecraft.world.entity.Mob self, boolean value) { setNamed(self, "Mob#aware", value); }
 }

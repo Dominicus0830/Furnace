@@ -843,6 +843,11 @@ public final class ShimControlProbe {
                 FieldRedirects.set$Entity$persist(catMob, false);
                 check(out, "server persist", false, ((org.domi.furnace.server.entity.Entity) serverMob(catMob)).persist);
                 FieldRedirects.set$Entity$persist(catMob, true);
+                // 이름 같은 서버 필드 잇기: 슬라임 canWander(쓰면 서버 몹이 바뀐다)
+                check(out, "slime canWander default", true, FieldRedirects.get$Slime$canWander((net.minecraft.world.entity.monster.Slime) slimeMob));
+                FieldRedirects.set$Slime$canWander((net.minecraft.world.entity.monster.Slime) slimeMob, false);
+                check(out, "server slime canWander", false, ((org.domi.furnace.server.entity.Slime) serverMob(slimeMob)).canWander());
+                FieldRedirects.set$Slime$canWander((net.minecraft.world.entity.monster.Slime) slimeMob, true);
                 // 스포너 블록 엔티티의 getSpawner(4단계): 월드 밖은 자기 내용, 월드에 놓이면 서버 스포너
                 {
                     var bpos = new net.minecraft.core.BlockPos(at.x(), at.y() + 2, at.z());
