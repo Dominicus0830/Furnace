@@ -21,9 +21,10 @@ public final class ApiRenames {
     static final String ENCHANTMENT = "org/bukkit/enchantments/Enchantment";
     static final String POTION_EFFECT_TYPE = "org/bukkit/potion/PotionEffectType";
     static final String ATTRIBUTE = "org/bukkit/attribute/Attribute";
+    static final String MATERIAL = "org/bukkit/Material";
 
     /** 변환기가 클래스를 열어 볼지 고르는 바이트 열(상수 풀에 이 이름이 있어야 바꿀 것이 있다). */
-    static final String[] OWNERS = {ITEM_FLAG, PARTICLE, BIOME, ENTITY_TYPE, POTION_TYPE, ENCHANTMENT, POTION_EFFECT_TYPE, ATTRIBUTE};
+    static final String[] OWNERS = {ITEM_FLAG, PARTICLE, BIOME, ENTITY_TYPE, POTION_TYPE, ENCHANTMENT, POTION_EFFECT_TYPE, ATTRIBUTE, MATERIAL};
 
     /** 1.20.5 아이템 설명 숨김 표시. */
     private static final Map<String, String> ITEM_FLAG_RENAMES = Map.of("HIDE_POTION_EFFECTS", "HIDE_ADDITIONAL_TOOLTIP");
@@ -97,7 +98,7 @@ public final class ApiRenames {
     /** valueOf 다리가 있는 열거형 → 다리 메서드 이름. */
     private static final Map<String, String> VALUE_OF = Map.of(
             ITEM_FLAG, "valueOfItemFlag", PARTICLE, "valueOfParticle", BIOME, "valueOfBiome", ENTITY_TYPE, "valueOfEntityType",
-            POTION_TYPE, "valueOfPotionType", ATTRIBUTE, "valueOfAttribute");
+            POTION_TYPE, "valueOfPotionType", ATTRIBUTE, "valueOfAttribute", MATERIAL, "valueOfMaterial");
 
     /** getByName(String) 다리가 있는 형 → 다리 메서드 이름(Paper FieldRename 의 getByName_*). */
     private static final Map<String, String> GET_BY_NAME = Map.of(
@@ -116,6 +117,20 @@ public final class ApiRenames {
     }
 
     static String valueOfName(String owner) { return VALUE_OF.get(owner); }
+
+    /** {@code Material.values()} 는 옛(LEGACY_) 상수를 뺀 현대 상수만 돌려준다(Paper Commodore 가 현대 플러그인에 하는 다리). */
+    static boolean reroutesValues(String owner, String desc) { return MATERIAL.equals(owner) && desc.equals("()[Lorg/bukkit/Material;"); }
+
+    /** {@code Material.values()} 다리 — 옛 상수를 뺀 새 배열. */
+    public static org.bukkit.Material[] valuesMaterial() {
+        return java.util.Arrays.stream(org.bukkit.Material.values()).filter(m -> !m.isLegacy()).toArray(org.bukkit.Material[]::new);
+    }
+
+    /** {@code Material.valueOf} 다리 — 옛 상수 이름은 없는 이름으로 본다. */
+    public static org.bukkit.Material valueOfMaterial(String name) {
+        if (name != null && name.startsWith(org.bukkit.Material.LEGACY_PREFIX)) throw new IllegalArgumentException("No enum constant org.bukkit.Material." + name);
+        return org.bukkit.Material.valueOf(name);
+    }
 
     static boolean reroutesGetByName(String owner, String desc) {
         return GET_BY_NAME.containsKey(owner) && desc.equals("(Ljava/lang/String;)L" + owner + ";");

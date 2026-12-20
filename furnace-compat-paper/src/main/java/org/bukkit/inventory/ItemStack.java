@@ -26,6 +26,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     private final ItemSlot slot;
     private volatile io.papermc.paper.persistence.PersistentDataContainerView pdcView;
+    private org.bukkit.material.MaterialData data = null;
 
     /** 호환 모듈 전용 — 칸에 붙은 스택. */
     public ItemStack(ItemSlot slot) { this.slot = Objects.requireNonNull(slot, "slot"); }
@@ -76,6 +77,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     public ItemStack(ItemStack stack) {
         this(CompatItems.copySlot(Objects.requireNonNull(stack, "Cannot copy null stack")));
+        this.data = stack.data;   // Paper: this.data = stack.getData() — 이미 정해진 값만 옮기고, 아니면 읽을 때 같은 값으로 만든다
     }
 
     /** 호환 모듈 전용 — 지금 값(Furnace 쪽 불변 스택). */
@@ -148,6 +150,33 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     public ItemStack subtract(int qty) {
         setAmount(Math.max(0, getAmount() - qty));
         return this;
+    }
+
+    /**
+     * Paper: 이 스택의 MaterialData. 옛 상수가 있는 종류면 처음 읽을 때 {@code toLegacy(type).getNewData(durability)} 로 만든다.
+     */
+    @Deprecated(forRemoval = true, since = "1.13")
+    public org.bukkit.material.MaterialData getData() {
+        Material mat = org.bukkit.Bukkit.getUnsafe().toLegacy(getType());
+        if (data == null && mat != null && mat.getData() != null) {
+            data = mat.getNewData((byte) this.getDurability());
+        }
+        return data;
+    }
+
+    /** Paper: 이 종류의 MaterialData 클래스(또는 MaterialData 자체)만 받는다. */
+    @Deprecated(forRemoval = true, since = "1.13")
+    public void setData(org.bukkit.material.MaterialData data) {
+        if (data == null) {
+            this.data = null;
+        } else {
+            Material mat = org.bukkit.Bukkit.getUnsafe().toLegacy(getType());
+            if ((data.getClass() == mat.getData()) || (data.getClass() == org.bukkit.material.MaterialData.class)) {
+                this.data = data;
+            } else {
+                throw new IllegalArgumentException("Provided data is not of type " + mat.getData().getName() + ", found " + data.getClass().getName());
+            }
+        }
     }
 
     public short getDurability() { return (short) slot.get().damage(); }

@@ -46,6 +46,9 @@ public interface Entity {
     /** 핸들을 만든 시점에 살아 있었는가. */
     boolean isValid();
 
+    /** 이 종류의 자연 스폰 분류(바닐라 EntityType.getCategory). 모르는 종류는 MISC. */
+    default org.domi.furnace.api.worldgen.SpawnCategory spawnCategory() { return org.domi.furnace.api.worldgen.SpawnCategory.MISC; }
+
     default World world() { return Furnace.server().world(location().world()); }
 
     /** 핸들 시점 위치를 가진 region 의 스케줄러. 엔티티가 그 region 을 벗어나도 작업은 그 자리의 region 에서 돈다. 엔티티를 따라가려면 entityScheduler() 를 쓴다. */

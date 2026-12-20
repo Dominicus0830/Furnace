@@ -186,6 +186,18 @@ public final class ShimControlProbe {
                 check(out, "player walkAnimation starts at rest", false, playerWalk.isMoving());
                 playerWalk.update(1.0F, 0.5F);
                 check(out, "player walkAnimation own state", 0.5F, playerWalk.speed());
+                // 접속한 플레이어의 xo·yo·zo(틱 시작 자리)와 calculateEntityAnimation
+                double playerX = playerShell.getX();
+                check(out, "player xo readable", true, Double.isFinite(FieldRedirects.get$Entity$xo(playerShell)));
+                FieldRedirects.set$Entity$xo(playerShell, playerX - 0.5);
+                FieldRedirects.set$Entity$zo(playerShell, playerShell.getZ());
+                check(out, "player xo write read back", playerX - 0.5, FieldRedirects.get$Entity$xo(playerShell));
+                try {
+                    net.minecraft.world.entity.LivingEntity.class.getMethod("calculateEntityAnimation", boolean.class).invoke(playerShell, false);
+                    check(out, "player calculateEntityAnimation", 0.5F + (Math.min(0.5F * 4.0F, 1.0F) - 0.5F) * 0.4F, playerWalk.speed());
+                } catch (ReflectiveOperationException e) {
+                    out.add("player calculateEntityAnimation failed: " + e);
+                }
                 // Animal.spawnChildFromBreeding: 서버 번식 그대로 — 새끼 한 마리, 부모 쿨다운 6000·사랑 해제
                 var breedA = (org.domi.furnace.server.entity.Animal) serverMob(cowA);
                 var breedB = (org.domi.furnace.server.entity.Animal) serverMob(cowB);

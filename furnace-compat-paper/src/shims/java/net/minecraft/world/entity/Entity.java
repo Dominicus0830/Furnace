@@ -938,7 +938,11 @@ class Entity {
         if (d != null) {
             synchronized (d) { return d.session().namedField(key); }
         }
-        if (f() instanceof org.domi.furnace.api.entity.Player) throw new UnsupportedNmsCall(what, "this field of a connected player is not linked yet");
+        if (f() instanceof org.domi.furnace.api.entity.Player) {
+            var old = furnaceOldPosField(key);   // xo·yo·zo: 서버 플레이어 모션이 틱 시작 자리를 들고 있다
+            if (old == null) throw new UnsupportedNmsCall(what, "this field of a connected player is not linked yet");
+            return furnaceField(what, old);
+        }
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.GetNamedField(key));
     }
 
@@ -986,8 +990,23 @@ class Entity {
 
     /** 호환 모듈 전용: {@link #furnaceNamedField} 의 쓰기(월드 밖은 기록했다가 넣을 때 재생). */
     public void furnaceSetNamedField(String what, String key, Object value) {
-        if (detached == null && f() instanceof org.domi.furnace.api.entity.Player) throw new UnsupportedNmsCall(what, "this field of a connected player is not linked yet");
+        if (detached == null && f() instanceof org.domi.furnace.api.entity.Player) {
+            var old = furnaceOldPosField(key);
+            if (old == null) throw new UnsupportedNmsCall(what, "this field of a connected player is not linked yet");
+            furnaceSetField(what, old, value);
+            return;
+        }
         furnaceSet(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetNamedField(key, value));
+    }
+
+    /** 접속한 플레이어도 잇는 이름 필드: {@code Entity#xo·yo·zo}(지난 틱 시작 자리). 나머지는 null. */
+    private static org.domi.furnace.api.internal.ChunkInternals.EntityField furnaceOldPosField(String key) {
+        return switch (key) {
+            case "Entity#xo" -> org.domi.furnace.api.internal.ChunkInternals.EntityField.OLD_X;
+            case "Entity#yo" -> org.domi.furnace.api.internal.ChunkInternals.EntityField.OLD_Y;
+            case "Entity#zo" -> org.domi.furnace.api.internal.ChunkInternals.EntityField.OLD_Z;
+            default -> null;
+        };
     }
 
     /** 바닐라 {@code Entity#getDeltaMovement}: 엔티티의 지금 속도(사본). */

@@ -21,6 +21,19 @@ public final class BlockBreaking {
         /** 파괴 직전 허가(Paper BlockBreakEvent) — 거짓이면 부수지 않고 블록을 되돌려 보낸다. */
         default boolean allowBreak(BlockLevel level, Pos pos, int state) { return true; }
 
+        /**
+         * BlockBreakEvent 나 BlockDropItemEvent 구독자가 있는가. 있으면 Paper 순서로 부순다: 경험치를 이벤트 앞에 뽑고, 떨구는 아이템을 모아 두었다가
+         * 이벤트를 거친 뒤 월드에 넣고, 경험치는 이벤트가 정한 값으로 따로 뽑는다. 없으면 바닐라 순서 그대로다(경험치 난수 차례가 다르다).
+         */
+        default boolean controlsBreak() { return false; }
+
+        /** controlsBreak 일 때의 파괴 직전 이벤트: 허가 여부와 드롭·경험치 조절(exp 는 이벤트에 미리 담을 기본 경험치). */
+        default BreakDecision decideBreak(BlockLevel level, Pos pos, int state, int exp) { return new BreakDecision(allowBreak(level, pos, state), true, exp); }
+
+        /** 부순 뒤 모아 둔 아이템에 대한 BlockDropItemEvent: 월드에 넣을 아이템만 돌려준다(취소면 빈 목록). oldState 는 부수기 전 상태. */
+        default java.util.List<org.domi.furnace.server.entity.ItemEntity> dropItems(BlockLevel level, Pos pos, int oldState,
+                                                                                java.util.List<org.domi.furnace.server.entity.ItemEntity> items) { return items; }
+
         /** 그 칸을 지금 region 이 만질 수 있는가(다른 region 칸이면 지연 파괴를 미룬다). */
         default boolean owns(Pos pos) { return true; }
 
@@ -33,6 +46,9 @@ public final class BlockBreaking {
         /** 부수기를 도중에 그만둠(BlockDamageAbortEvent). */
         default void blockDamageAbort(BlockLevel level, Pos pos) {}
     }
+
+    /** BlockBreakEvent 가 정한 것: 허가, setDropItems, 떨굴 경험치. */
+    public record BreakDecision(boolean allowed, boolean dropItems, int exp) {}
 
     private int gameTicks;
     private boolean isDestroyingBlock;
@@ -196,24 +212,49 @@ public final class BlockBreaking {
             return false;
         }
         if (player.blockActionRestricted(level, pos)) return false;
-        if (!host.allowBreak(level, pos, state)) {
+        boolean control = host.controlsBreak();
+        BreakDecision decision;
+        if (control) {
+            // Paper: 크리에이티브가 아니고 맞는 도구면 이벤트에 미리 경험치를 담는다(getExpDrop 의 난수는 취소돼도 쓴 것이다)
+            int exp = !player.isCreative() && player.hasCorrectToolForDrops(B.defaultState(B.block(state)))
+                    ? block.expDrop(state, level, pos, hand) : 0;
+            decision = host.decideBreak(level, pos, state, exp);
+        } else {
+            decision = new BreakDecision(host.allowBreak(level, pos, state), true, 0);
+        }
+        if (!decision.allowed()) {
             host.sendBlockUpdate(level, pos);
             return false;
         }
-        int willState = block.playerWillDestroy(level, pos, state, player);
-        boolean removed = level.removeBlock(pos, false);
-        if (removed) block.destroy(level, pos, willState);
-        if (player.isCreative()) return true;
-        ItemStack tool = player.itemInHand(BlockActor.MAIN_HAND);
-        boolean correct = player.hasCorrectToolForDrops(willState);
-        mineBlock(level, player, willState, pos, tool);
-        if (removed && correct) {
-            java.util.UUID prev = level.setExperienceTrigger(player.uuid());   // Paper popExperience(…, player): 구슬 원인은 부순 플레이어
-            try {
-                block.playerDestroy(level, player, pos, willState, blockEntity, tool);
-            } finally {
-                level.setExperienceTrigger(prev);
+        java.util.List<org.domi.furnace.server.entity.ItemEntity> captured = control ? new java.util.ArrayList<>() : null;
+        java.util.List<org.domi.furnace.server.entity.ItemEntity> prevCapture = control ? level.setCaptureDrops(captured) : null;
+        boolean removed;
+        try {
+            int willState = block.playerWillDestroy(level, pos, state, player);
+            removed = level.removeBlock(pos, false);
+            if (removed) block.destroy(level, pos, willState);
+            if (!player.isCreative()) {
+                ItemStack tool = player.itemInHand(BlockActor.MAIN_HAND);
+                boolean correct = player.hasCorrectToolForDrops(willState);
+                mineBlock(level, player, willState, pos, tool);
+                if (removed && correct) {
+                    java.util.UUID prev = level.setExperienceTrigger(player.uuid());   // Paper popExperience(…, player): 구슬 원인은 부순 플레이어
+                    try {
+                        if (control) block.playerDestroy(level, player, pos, willState, blockEntity, tool, decision.dropItems(), false);
+                        else block.playerDestroy(level, player, pos, willState, blockEntity, tool);
+                    } finally {
+                        level.setExperienceTrigger(prev);
+                    }
+                }
             }
+        } finally {
+            if (control) level.setCaptureDrops(prevCapture);
+        }
+        if (control) {
+            if (decision.dropItems()) {   // 드롭을 껐으면 모아 둔 것(상자 쏟아짐 등)도 버린다 — Paper 와 같다
+                for (var e : host.dropItems(level, pos, state, captured)) level.addCapturedDrop(e);
+            }
+            if (removed && decision.exp() > 0) level.popExperience(pos, decision.exp(), player.uuid());
         }
         return true;
     }

@@ -80,6 +80,7 @@ public final class ServerCore {
         bindBorderEvents(world);
         org.domi.furnace.server.map.MapStore.install(world.worldDir());   // 지도 저장 데이터(world/data/map_N.dat) 읽기
         this.levelData = levelData;
+        world.bukkitValuesOwner(levelData);   // Paper PrimaryLevelData: 오버월드 PDC 는 level.dat
         this.scheduler = scheduler;
         // 전역 지연 작업은 서버 틱으로 센다(A14-04). 운영 서버는 scheduledTick0 이 틱마다 낸다(driveByServerTicks). 서버 박동이 없는 시험은
         // 대체 박동이 rate/20 씩, sprint 중에는 sprint 틱마다 하나(tickSprint)

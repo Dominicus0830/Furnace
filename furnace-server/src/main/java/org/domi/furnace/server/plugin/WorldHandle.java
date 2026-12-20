@@ -420,6 +420,12 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public void editWorldPersistentData(java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
+        java.util.Objects.requireNonNull(edit, "edit");
+        world.editBukkitValues(tag -> edit.accept(new NbtPersistentData(tag, false)));
+    }
+
+    @Override
     public boolean editChunkPersistentDataNow(int chunkX, int chunkZ, java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
         java.util.Objects.requireNonNull(edit, "edit");
         var level = ownedLevelAt(new BlockPos(chunkX << 4, 0, chunkZ << 4), "editChunkPersistentDataNow(" + chunkX + "," + chunkZ + ")");
@@ -1443,6 +1449,16 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         var p = new Pos(pos.x(), pos.y(), pos.z());
         if (level == null || !(level.getBlockEntity(p) instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity be)) return Optional.empty();
         return Optional.of(be.isSedated(level));
+    }
+
+    @Override
+    public Optional<java.util.List<java.util.UUID>> beehiveReleaseNow(BlockPos pos) {
+        var level = ownedLevelAt(pos, "beehiveReleaseNow(" + pos + ")");
+        var p = new Pos(pos.x(), pos.y(), pos.z());
+        if (level == null || !(level.getBlockEntity(p) instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity be)) return Optional.empty();
+        var out = new java.util.ArrayList<java.util.UUID>();
+        for (var e : be.releaseAllOccupants(level, level.getBlockState(p), org.domi.furnace.server.block.entity.BeehiveBlockEntity.BeeReleaseStatus.BEE_RELEASED, true)) out.add(e.uuid());
+        return Optional.of(out);
     }
 
     @Override
