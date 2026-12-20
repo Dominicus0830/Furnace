@@ -2,14 +2,13 @@ package net.minecraft.world.item;
 
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.world.level.ItemLike;
 import org.bukkit.Material;
 
 /**
  * 아이템 종류 shim(Mojang 이름, H6 최소 표면). 같은 레지스트리 키는 같은 객체라 바닐라처럼 {@code ==} 로 비교할 수 있다.
  * 레지스트리({@code BuiltInRegistries.ITEM}·{@code Items.*}, N0)의 값도 이 객체다.
  */
-public class Item implements net.minecraft.world.flag.FeatureElement, ItemLike {
+class Item {
 
     private static final ConcurrentHashMap<String, Item> BY_KEY = new ConcurrentHashMap<>();
 
@@ -25,6 +24,17 @@ public class Item implements net.minecraft.world.flag.FeatureElement, ItemLike {
     protected Item(org.domi.furnace.compat.nms.ShimCtor tag) {
         if (tag == null || !(tag.payload() instanceof String k)) throw new IllegalStateException("items are created by Item.byKey only");
         this.key = k;
+    }
+
+    /**
+     * 바닐라·Paper 생성자 Item(Properties). Paper 는 맨 처음 {@code BuiltInRegistries.ITEM.createIntrusiveHolder(this)} 를 부르는데, 서버가 뜬 뒤에는
+     * ITEM 레지스트리가 얼어 있어 "This registry can't create intrusive holders" 로 던진다 — 같은 레지스트리 호출로 같은 예외(속성은 그 뒤에야 읽으므로 null 이어도
+     * 같은 예외다). 클래스 초기화 중(Paper 는 만드는 때)에도 아이템 종류는 서버 아이템 표가 정하므로 표 밖 새 아이템은 만들 수 없다고 던진다.
+     * 하위 아이템 생성자(Paper 몸통 복사)는 상위 생성자 호출까지만 옮겨지고 여기로 올라온다(BodyCopies 의 늘 던지는 생성자).
+     */
+    public Item(Item.Properties properties) {
+        net.minecraft.core.registries.BuiltInRegistries.ITEM.createIntrusiveHolder(this);
+        throw new IllegalStateException("items come from the server item table; a new item type cannot be made");
     }
 
     /** 호환 모듈 전용 — 레지스트리 키(minecraft:stone)의 종류. */
@@ -58,12 +68,6 @@ public class Item implements net.minecraft.world.flag.FeatureElement, ItemLike {
 
     /** 바닐라 Item.byBlock: 블록 아이템이 없으면 공기(벽 횃불 → 횃불). */
     public static Item byBlock(net.minecraft.world.level.block.Block block) { return block.asItem(); }
-
-    /** 필드 리다이렉트 거울(명세 => 줄, 손 shim 이라 직접 선언): 반사 신원뿐 — 값은 늘 FieldRedirects 접근자(NmsRegistryHolders.item)로. */
-    private final net.minecraft.core.Holder.Reference<Item> builtInRegistryHolder;
-    { builtInRegistryHolder = null; }
-    private final Item craftingRemainingItem;   // 필드 리다이렉트 거울(값은 늘 NmsItemFields.craftingRemainingItem)
-    { craftingRemainingItem = null; }
 
     public net.minecraft.core.Holder.Reference<Item> builtInRegistryHolder() {
         return net.minecraft.core.registries.BuiltInRegistries.ITEM.getHolder(net.minecraft.resources.ResourceLocation.parse(key)).orElseThrow();

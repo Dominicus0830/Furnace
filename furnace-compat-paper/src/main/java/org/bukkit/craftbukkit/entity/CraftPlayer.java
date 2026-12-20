@@ -592,6 +592,39 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override public void setHealthScaled(boolean scale) { handle.setHealthScaled(scale); }
 
+    /** Paper: 비율을 켠 플레이어에게 최대 체력 속성을 비율 값으로 바꿔 속성 묶음과 체력을 다시 보낸다(서버가 한 번에 한다). */
+    public void updateScaledHealth() { handle.updateScaledHealth(); }
+
+    /** Paper: 보낼 속성 묶음에서 최대 체력을 빼고, 비율이면 비율 값(아니면 진짜 최대 체력)으로 새 최대 체력 속성을 넣는다. 비율 꺼짐·강제 아님이면 그대로. */
+    public void injectScaledMaxHealth(java.util.Collection<net.minecraft.world.entity.ai.attributes.AttributeInstance> collection, boolean force) {
+        if (!isHealthScaled() && !force) return;
+        for (var attribute : collection) {
+            if (attribute.getAttribute() == net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH) {
+                collection.remove(attribute);
+                break;
+            }
+        }
+        var dummy = new net.minecraft.world.entity.ai.attributes.AttributeInstance(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, attribute -> {});
+        double healthMod = isHealthScaled() ? getHealthScale() : getMaxHealth();
+        if (healthMod >= Float.MAX_VALUE || healthMod <= 0) {
+            healthMod = 20; // Reset health
+            getServer().getLogger().warning(getName() + " tried to crash the server with a large health attribute");
+        }
+        dummy.setBaseValue(healthMod);
+        collection.add(dummy);
+    }
+
+    /** Paper: 바닐라 상대 이동 표시를 API 상대 표시로 바꾼다(위치 X·Y·Z, 각도 X_ROT=PITCH·Y_ROT=YAW). */
+    public static io.papermc.paper.entity.TeleportFlag.Relative toApiRelativeFlag(net.minecraft.world.entity.RelativeMovement relativeMovement) {
+        // enum switch 는 합성 클래스(CraftPlayer$N)를 만들어 Paper 의 익명 클래스 번호와 어긋나므로 비교로 쓴다.
+        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.X) return io.papermc.paper.entity.TeleportFlag.Relative.X;
+        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.Y) return io.papermc.paper.entity.TeleportFlag.Relative.Y;
+        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.Z) return io.papermc.paper.entity.TeleportFlag.Relative.Z;
+        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.X_ROT) return io.papermc.paper.entity.TeleportFlag.Relative.PITCH;
+        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.Y_ROT) return io.papermc.paper.entity.TeleportFlag.Relative.YAW;
+        throw new MatchException(null, null);
+    }
+
     /** Paper unlistedEntities: 이 플레이어의 탭 목록에서 뺀 플레이어. */
     private final java.util.Set<java.util.UUID> unlistedEntities = java.util.concurrent.ConcurrentHashMap.newKeySet();
 

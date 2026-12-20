@@ -1,0 +1,75 @@
+// 활 쏘기 EntityShootBowEvent(Paper): 쏜 뒤 월드에 넣기 전에 불리고, 취소하면 발사체를 버리며 쏜 화살은 이미 소비된 채다(Paper 와 같다).
+package org.domi.furnace.server.entity;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.domi.furnace.server.block.BlockPlacementTest;
+import org.domi.furnace.server.block.PlayerActor;
+import org.domi.furnace.server.item.ItemContext;
+import org.domi.furnace.server.plugin.GameEvents;
+import org.domi.furnace.server.world.GameMode;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ShootBowEventTest {
+
+    @BeforeEach
+    void install() throws Exception {
+        assumeTrue(org.domi.furnace.server.recipe.TestRecipes.manager() != null);
+    }
+
+    private static ItemStack stack(String name, int n) { return new ItemStack(ItemContext.id("minecraft:item", name), n); }
+
+    static final class Lvl extends BlockPlacementTest.TestLevel {
+        boolean cancel;
+        final List<String> log = new ArrayList<>();
+        @Override public GameEvents gameEvents() {
+            return new GameEvents() {
+                @Override public boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
+                    log.add(projectile.getClass().getSimpleName() + ":" + force + ":" + hand);
+                    return !cancel;
+                }
+            };
+        }
+    }
+
+    private static int arrows(Player p) {
+        int n = 0;
+        for (int i = 0; i < 46; i++) { var s = p.inventory().get(i); if (!s.isEmpty() && s.itemId() == ItemContext.id("minecraft:item", "minecraft:arrow")) n += s.count(); }
+        return n;
+    }
+
+    private static Player shooter(Lvl level, List<Entity> out) {
+        var p = new Player(9, java.util.UUID.randomUUID(), "Alex", new org.domi.furnace.server.ConcurrentEmbeddedChannel());
+        p.vitals().env(new PlayerVitalsTest.TestEnv());
+        p.vitals().loadGameTypes(null, GameMode.SURVIVAL, false);
+        p.applyMove(0.5, -60, 0.5, 0, 0, true);
+        p.applyMove(0.5, -60, 0.5, 0, 0, true);
+        p.inventory().setSelected(0);
+        p.inventory().set(p.inventory().heldWindowSlot(), stack("bow", 1));
+        p.inventory().set(p.inventory().heldWindowSlot() + 1, stack("arrow", 5));
+        return p;
+    }
+
+    @Test
+    void shootBowEventCanCancelTheArrowButTheAmmoStaysSpent() {
+        var level = new Lvl();
+        var p = shooter(level, null);
+        var actor = new PlayerActor(p, p.inventory().get(p.inventory().heldWindowSlot()), ItemStack.EMPTY, 0);
+        int before = arrows(p);
+        assertEquals(5, before);
+        RangedWeapons.bowRelease(level, actor, p, 0, RangedWeapons.BOW_USE_TICKS - 20);
+        assertEquals(1, level.log.size());
+        assertTrue(level.log.get(0).startsWith("Arrow:3.0:0"), "힘 1 이면 속도 3: " + level.log.get(0));
+        assertEquals(4, arrows(p));
+
+        level.cancel = true;
+        RangedWeapons.bowRelease(level, actor, p, 0, RangedWeapons.BOW_USE_TICKS - 20);
+        assertEquals(2, level.log.size());
+        assertEquals(3, arrows(p), "취소해도 쏜 화살은 소비된 채(Paper)");
+        assertEquals(1, level.entities().tickSnapshot().stream().filter(e -> e instanceof Arrow).count(), "취소한 발사체는 월드에 없다");
+    }
+}

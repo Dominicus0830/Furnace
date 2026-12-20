@@ -878,6 +878,7 @@ F	net/minecraft/world/entity/Entity	invulnerable	Z	2	-
 F	net/minecraft/world/entity/Entity	isInPowderSnow	Z	1	-
 F	net/minecraft/world/entity/Entity	lastCrystalSoundPlayTick	I	2	-
 F	net/minecraft/world/entity/Entity	mainSupportingBlockPos	Ljava/util/Optional;	1	Ljava/util/Optional<Lnet/minecraft/core/BlockPos;>;
+F	net/minecraft/world/entity/Entity	maxAirTicks	I	1	-
 F	net/minecraft/world/entity/Entity	moveDist	F	1	-
 F	net/minecraft/world/entity/Entity	noPhysics	Z	1	-
 F	net/minecraft/world/entity/Entity	onGround	Z	1	-
@@ -3038,6 +3039,8 @@ C	net/minecraft/world/item/InstrumentItem	33	net/minecraft/world/item/Item	-	-	-
 C	net/minecraft/world/item/Item	33	java/lang/Object	net/minecraft/world/flag/FeatureElement,net/minecraft/world/level/ItemLike	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/Item	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/item/Item;>;
 F	net/minecraft/world/item/Item	craftingRemainingItem	Lnet/minecraft/world/item/Item;	18	-
+C	net/minecraft/world/item/Item$Properties	33	java/lang/Object	-	-	9	paper-server-1.21.1
+Q	net/minecraft/world/item/Item$Properties
 C	net/minecraft/world/item/ItemFrameItem	33	net/minecraft/world/item/HangingEntityItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ItemNameBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ItemStackLinkedSet	33	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -3205,6 +3208,13 @@ F	net/minecraft/world/level/EmptyBlockGetter	INSTANCE	Lnet/minecraft/world/level
 C	net/minecraft/world/level/EntityGetter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/Explosion	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/Explosion
+F	net/minecraft/world/level/Explosion	excludeSourceFromDamage	Z	1	-
+F	net/minecraft/world/level/Explosion	wasCanceled	Z	1	-
+M	net/minecraft/world/level/Explosion	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/Holder;)V	1	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/Holder<Lnet/minecraft/sounds/SoundEvent;>;)V
+M	net/minecraft/world/level/Explosion	getDirectSourceEntity	()Lnet/minecraft/world/entity/Entity;	1	-
+M	net/minecraft/world/level/Explosion	getHitPlayers	()Ljava/util/Map;	1	()Ljava/util/Map<Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/phys/Vec3;>;
+M	net/minecraft/world/level/Explosion	getIndirectSourceEntity	()Lnet/minecraft/world/entity/LivingEntity;	1	-
+M	net/minecraft/world/level/Explosion	getToBlow	()Ljava/util/List;	1	()Ljava/util/List<Lnet/minecraft/core/BlockPos;>;
 C	net/minecraft/world/level/Explosion$BlockInteraction	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/Explosion$BlockInteraction;>;	16409	paper-server-1.21.1
 Q	net/minecraft/world/level/Explosion$BlockInteraction
 E	net/minecraft/world/level/Explosion$BlockInteraction	4
@@ -3212,6 +3222,14 @@ F	net/minecraft/world/level/Explosion$BlockInteraction	DESTROY	Lnet/minecraft/wo
 F	net/minecraft/world/level/Explosion$BlockInteraction	DESTROY_WITH_DECAY	Lnet/minecraft/world/level/Explosion$BlockInteraction;	16409	-
 F	net/minecraft/world/level/Explosion$BlockInteraction	KEEP	Lnet/minecraft/world/level/Explosion$BlockInteraction;	16409	-
 F	net/minecraft/world/level/Explosion$BlockInteraction	TRIGGER_BLOCK	Lnet/minecraft/world/level/Explosion$BlockInteraction;	16409	-
+C	net/minecraft/world/level/ExplosionDamageCalculator	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/ExplosionDamageCalculator
+M	net/minecraft/world/level/ExplosionDamageCalculator	<init>	()V	1	-
+M	net/minecraft/world/level/ExplosionDamageCalculator	getBlockExplosionResistance	(Lnet/minecraft/world/level/Explosion;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)Ljava/util/Optional;	1	(Lnet/minecraft/world/level/Explosion;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)Ljava/util/Optional<Ljava/lang/Float;>;
+M	net/minecraft/world/level/ExplosionDamageCalculator	getEntityDamageAmount	(Lnet/minecraft/world/level/Explosion;Lnet/minecraft/world/entity/Entity;)F	1	-
+M	net/minecraft/world/level/ExplosionDamageCalculator	getKnockbackMultiplier	(Lnet/minecraft/world/entity/Entity;)F	1	-
+M	net/minecraft/world/level/ExplosionDamageCalculator	shouldBlockExplode	(Lnet/minecraft/world/level/Explosion;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;F)Z	1	-
+M	net/minecraft/world/level/ExplosionDamageCalculator	shouldDamageEntity	(Lnet/minecraft/world/level/Explosion;Lnet/minecraft/world/entity/Entity;)Z	1	-
 C	net/minecraft/world/level/GameRules	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/GameType	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/GameType;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
 E	net/minecraft/world/level/GameType	4
@@ -3223,6 +3241,15 @@ C	net/minecraft/world/level/ItemLike	1537	java/lang/Object	-	-	-	paper-server-1.
 C	net/minecraft/world/level/Level	1057	java/lang/Object	net/minecraft/world/level/LevelAccessor,java/lang/AutoCloseable	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/Level	levelData	Lnet/minecraft/world/level/storage/WritableLevelData;	17	-
 F	net/minecraft/world/level/Level	pvpMode	Z	1	-
+C	net/minecraft/world/level/Level$ExplosionInteraction	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/Level$ExplosionInteraction;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1
+Q	net/minecraft/world/level/Level$ExplosionInteraction
+E	net/minecraft/world/level/Level$ExplosionInteraction	6
+F	net/minecraft/world/level/Level$ExplosionInteraction	BLOCK	Lnet/minecraft/world/level/Level$ExplosionInteraction;	16409	-
+F	net/minecraft/world/level/Level$ExplosionInteraction	MOB	Lnet/minecraft/world/level/Level$ExplosionInteraction;	16409	-
+F	net/minecraft/world/level/Level$ExplosionInteraction	NONE	Lnet/minecraft/world/level/Level$ExplosionInteraction;	16409	-
+F	net/minecraft/world/level/Level$ExplosionInteraction	STANDARD	Lnet/minecraft/world/level/Level$ExplosionInteraction;	16409	-
+F	net/minecraft/world/level/Level$ExplosionInteraction	TNT	Lnet/minecraft/world/level/Level$ExplosionInteraction;	16409	-
+F	net/minecraft/world/level/Level$ExplosionInteraction	TRIGGER	Lnet/minecraft/world/level/Level$ExplosionInteraction;	16409	-
 C	net/minecraft/world/level/LevelAccessor	1537	java/lang/Object	net/minecraft/world/level/CommonLevelAccessor,net/minecraft/world/level/LevelTimeAccess	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/LevelHeightAccessor	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/LevelReader	1537	java/lang/Object	net/minecraft/world/level/BlockAndTintGetter,net/minecraft/world/level/CollisionGetter,net/minecraft/world/level/SignalGetter,net/minecraft/world/level/biome/BiomeManager$NoiseBiomeSource	-	-	paper-server-1.21.1
@@ -3806,10 +3833,19 @@ F	net/minecraft/world/level/block/state/BlockBehaviour	requiredFeatures	Lnet/min
 F	net/minecraft/world/level/block/state/BlockBehaviour	soundType	Lnet/minecraft/world/level/block/SoundType;	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	speedFactor	F	20	-
 C	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	1057	net/minecraft/world/level/block/state/StateHolder	-	Lnet/minecraft/world/level/block/state/StateHolder<Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;>;	1033	paper-server-1.21.1
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	emissiveRendering	Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	emptyCollisionShape	Z	2	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	ignitedByLava	Z	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	instrument	Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument;	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isConditionallyFullOpaque	Z	2	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isRandomlyTicking	Z	2	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isSuffocating	Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isViewBlocking	Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	liquid	Z	131090	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	offsetFunction	Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction;	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	opacityIfCached	I	2	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	shapeExceedsCube	Z	4	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	spawnTerrainParticles	Z	18	-
 C	net/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
 Q	net/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction
 M	net/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction	evaluate	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;	1025	-
@@ -4398,6 +4434,12 @@ Q	net/minecraft/world/level/pathfinder/WalkNodeEvaluator
 M	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	<init>	()V	1	-
 M	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getPathTypeFromState	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/PathType;	12	-
 C	net/minecraft/world/level/saveddata/SavedData	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/saveddata/maps/MapBanner	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/saveddata/maps/MapBanner
+R	net/minecraft/world/level/saveddata/maps/MapBanner	pos	Lnet/minecraft/core/BlockPos;	-
+R	net/minecraft/world/level/saveddata/maps/MapBanner	color	Lnet/minecraft/world/item/DyeColor;	-
+R	net/minecraft/world/level/saveddata/maps/MapBanner	name	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/network/chat/Component;>;
+M	net/minecraft/world/level/saveddata/maps/MapBanner	<init>	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/DyeColor;Ljava/util/Optional;)V	1	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/DyeColor;Ljava/util/Optional<Lnet/minecraft/network/chat/Component;>;)V
 C	net/minecraft/world/level/saveddata/maps/MapDecoration	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/level/saveddata/maps/MapDecoration	type	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/saveddata/maps/MapDecorationType;>;
 R	net/minecraft/world/level/saveddata/maps/MapDecoration	x	B	-

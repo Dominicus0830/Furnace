@@ -158,6 +158,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wProjectileHit;
     private final EventBusImpl.Flag wEntityTame;
     private final EventBusImpl.Flag wItemDespawn;
+    private final EventBusImpl.Flag wEntityShootBow;
     private final EventBusImpl.Flag wEntityTransform;
     private final EventBusImpl.Flag wItemMerge;
     private final EventBusImpl.Flag wEntityToggleSit;
@@ -303,6 +304,7 @@ public final class PluginGameEvents implements GameEvents {
         wProjectileHit = b.flag(ProjectileHitEvent.class);
         wEntityTame = b.flag(EntityTameEvent.class);
         wEntityTransform = b.flag(org.domi.furnace.api.event.entity.EntityTransformEvent.class);
+        wEntityShootBow = b.flag(org.domi.furnace.api.event.entity.EntityShootBowEvent.class);
         wItemDespawn = b.flag(org.domi.furnace.api.event.entity.ItemDespawnEvent.class);
         wItemMerge = b.flag(org.domi.furnace.api.event.entity.ItemMergeEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
@@ -1114,13 +1116,13 @@ public final class PluginGameEvents implements GameEvents {
             float yield = explosion.interactionName().equals("DESTROY_WITH_DECAY") ? 1.0F / explosion.radius() : 1.0F;
             cancelled = bus().call(new BlockExplodeEvent(dimension, center, blockType, list, explosion.causedBy(), yield, explosion.interactionName())).isCancelled();
         }
-        if (cancelled) return false;
+        // Paper: 취소돼도 폭발 목록은 이벤트 목록으로 바뀐다(Explosion.getToBlow 로 보인다 — 블록은 부수지 않는다)
         blocks.clear();
         java.util.Set<BlockPos> seen = new java.util.HashSet<>();
         for (BlockPos b : list) {
             if (b != null && seen.add(b)) blocks.add(new org.domi.furnace.server.block.Pos(b.x(), b.y(), b.z()));
         }
-        return true;
+        return !cancelled;
     }
 
     @Override
@@ -1164,6 +1166,13 @@ public final class PluginGameEvents implements GameEvents {
             r = org.domi.furnace.api.event.entity.EntityTransformEvent.Reason.UNKNOWN;
         }
         return !bus().call(new org.domi.furnace.api.event.entity.EntityTransformEvent(EntityHandle.of(host, from), EntityHandle.of(host, to), r)).isCancelled();
+    }
+
+    @Override
+    public boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
+        if (!wEntityShootBow.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityShootBowEvent(host.player(p), ApiConvert.item(bow, items()), ApiConvert.item(ammo, items()),
+                EntityHandle.of(host, projectile), hand == 0, force)).isCancelled();
     }
 
     @Override

@@ -835,6 +835,56 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return o instanceof org.domi.furnace.server.entity.Player p ? host.player(p) : EntityHandle.of(host, (org.domi.furnace.server.entity.Entity) o);
     }
 
+    /** Paper LivingEntity.getTargetEntity(int) 패치 그대로: 시선 상자 안 후보를 AABB.clip 으로 훑어 가장 가까운(같으면 먼저 나온) 것. */
+    @Override
+    public java.util.Optional<org.domi.furnace.api.world.EntityRayHit> targetEntityNow(Entity viewer, int maxDistance) {
+        if (maxDistance < 1 || maxDistance > 120) throw new IllegalArgumentException("maxDistance must be between 1-120");
+        Object internal = host.internals().entityNow(viewer, Object.class);
+        if (!(internal instanceof org.domi.furnace.server.entity.Targetable self)) return java.util.Optional.empty();
+        double[] dir;
+        if (internal instanceof org.domi.furnace.server.entity.Player p) dir = org.domi.furnace.server.block.Clip.viewVector(p.pitch(), p.yaw());
+        else {
+            var v = ((org.domi.furnace.server.entity.Entity) internal).getViewVector(1.0F);
+            dir = new double[] {v.x(), v.y(), v.z()};
+        }
+        double sx = self.x(), sy = self.eyeY(), sz = self.z();
+        double ex = sx + dir[0] * maxDistance, ey = sy + dir[1] * maxDistance, ez = sz + dir[2] * maxDistance;
+        var box = self.boundingBox().expandTowards(dir[0] * maxDistance, dir[1] * maxDistance, dir[2] * maxDistance).inflate(1.0, 1.0, 1.0);
+        // entitiesInBoxNow 와 같은 길: 상자와 겹치는 region 들(이 스레드가 볼 수 있는 것)의 엔티티와 플레이어
+        List<Region> regions = regionsForBox(new org.domi.furnace.api.world.Aabb(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), "targetEntityNow");
+        double best = 0.0;
+        Object hitObj = null;
+        double hx = 0, hy = 0, hz = 0;
+        java.util.List<Object> candidates = new ArrayList<>();
+        for (Region r : regions) {
+            if (r.level() == null) continue;
+            for (var e : r.level().getEntities(null, box, null)) {
+                if (e != internal && !e.isRemoved() && !e.isSpectator() && e.isPickable()) candidates.add(e);
+            }
+            for (var p : r.players().values()) {
+                if (p != internal && !p.isDisconnected() && !p.isSpectator() && p.isPickable() && p.boundingBox().intersects(box)) candidates.add(p);
+            }
+        }
+        for (Object c : candidates) {
+            var cbb = c instanceof org.domi.furnace.server.entity.Player pl ? pl.boundingBox() : ((org.domi.furnace.server.entity.Entity) c).boundingBox();
+            // Entity.getPickRadius: 투사체는 맞출 수 있을 때 1, 그 밖은 0
+            double inflation = c instanceof org.domi.furnace.server.entity.Projectile pr && pr.isPickable() ? 1.0 : 0.0;
+            double[] hit = cbb.inflate(inflation, inflation, inflation).clip(sx, sy, sz, ex, ey, ez);
+            if (hit == null) continue;
+            double d = (hit[0] - sx) * (hit[0] - sx) + (hit[1] - sy) * (hit[1] - sy) + (hit[2] - sz) * (hit[2] - sz);
+            if (d < best || best == 0.0) {
+                hitObj = c;
+                best = d;
+                hx = hit[0];
+                hy = hit[1];
+                hz = hit[2];
+            }
+        }
+        if (hitObj == null) return java.util.Optional.empty();
+        Entity api = hitObj instanceof org.domi.furnace.server.entity.Player p ? host.player(p) : EntityHandle.of(host, (org.domi.furnace.server.entity.Entity) hitObj);
+        return java.util.Optional.of(new org.domi.furnace.api.world.EntityRayHit(api, hx, hy, hz));
+    }
+
     @Override
     public List<Entity> entitiesInBoxNow(org.domi.furnace.api.world.Aabb box) {
         if (!Double.isFinite(box.minX() + box.minY() + box.minZ() + box.maxX() + box.maxY() + box.maxZ())) return List.of();

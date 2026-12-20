@@ -288,6 +288,8 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.entity.ItemMergeEvent.class, () -> new org.domi.furnace.api.event.entity.ItemMergeEvent(itemEntity, itemEntity));
             fire.put(org.bukkit.event.entity.EntityTransformEvent.class, () -> new org.domi.furnace.api.event.entity.EntityTransformEvent(pig, pig,
                     org.domi.furnace.api.event.entity.EntityTransformEvent.Reason.LIGHTNING));
+            fire.put(org.bukkit.event.entity.EntityShootBowEvent.class, () -> new org.domi.furnace.api.event.entity.EntityShootBowEvent(p, org.domi.furnace.api.item.ItemStack.of("minecraft:bow"),
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:arrow"), pig, true, 3.0F));
             fire.put(org.bukkit.event.entity.EntityMountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityMountEvent(pig, lootCart));
             fire.put(org.bukkit.event.entity.EntityDismountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDismountEvent(pig, lootCart, true));
             fire.put(org.bukkit.event.vehicle.VehicleEnterEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleEnterEvent(lootCart, pig));

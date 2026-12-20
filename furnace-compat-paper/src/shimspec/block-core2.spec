@@ -16,6 +16,16 @@ class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
   liquid:Z => NmsBlockFields.stateLiquid pure
   isRandomlyTicking:Z => NmsBlockFields.stateRandomlyTicking pure
   offsetFunction:Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction; => NmsBlockFields.stateOffsetFunction pure   # 블록 속성의 어긋남 함수(없으면 null)
+  # 상태 생성자·initCache 값(2026-12-20): 블록 속성 묶음과 서버가 뽑은 빈 세계 캐시 값으로 다시 계산(NmsBlockStateFields)
+  isSuffocating:Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate; => org.domi.furnace.compat.nms.NmsBlockStateFields.isSuffocating pure
+  isViewBlocking:Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate; => org.domi.furnace.compat.nms.NmsBlockStateFields.isViewBlocking pure
+  emissiveRendering:Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate; => org.domi.furnace.compat.nms.NmsBlockStateFields.emissiveRendering pure
+  instrument:Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument; => org.domi.furnace.compat.nms.NmsBlockStateFields.instrument pure
+  spawnTerrainParticles:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.spawnTerrainParticles pure
+  shapeExceedsCube:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.shapeExceedsCube pure
+  isConditionallyFullOpaque:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.isConditionallyFullOpaque pure
+  opacityIfCached:I => org.domi.furnace.compat.nms.NmsBlockStateFields.opacityIfCached pure
+  emptyCollisionShape:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.emptyCollisionShape pure
 class net.minecraft.world.level.block.state.BlockState
 
 # 받침 종류(바닐라 SupportType — 상수마다 몸통이 있는 추상 열거형): 손 BlockStateBase#isFaceSturdy 가 이름으로 받는다. 실행 때는 껍데기(몸통 복사)가 이긴다(12-05).

@@ -206,6 +206,17 @@ class BlockStateOracleTest {
                         "ctor param coverage");
                 assertTrue(vCtor.stream().anyMatch(l -> l.startsWith("stackingIds\t[")), "stacking ids line");
                 assertEquals(List.of(), ctorDiff, "block and item constructor values that differ between vanilla and shim");
+                // 상태가 만들 때 잡아 두는 값(NmsBlockStateFields 리다이렉트 — 큰 충돌 모양·악기·입자·질식·시야·발광): 모든 상태에서 같아야 한다
+                List<String> vInit = List.of(v.call("stateInitFields").split("\n")), sInit = List.of(s.call("stateInitFields").split("\n"));
+                List<String> initDiff = new ArrayList<>();
+                for (int i = 0; i < Math.max(vInit.size(), sInit.size()); i++) {
+                    String a = i < vInit.size() ? vInit.get(i) : "-", b = i < sInit.size() ? sInit.get(i) : "-";
+                    if (!a.equals(b) && initDiff.size() < 20) initDiff.add("vanilla=" + a + " shim=" + b);
+                }
+                System.out.println("[block-state-oracle] state init fields: " + vInit.size() + " differ=" + initDiff.size());
+                assertTrue(vInit.size() > 20_000 && vInit.stream().noneMatch(l -> l.contains("THREW")), "vanilla state init fields coverage");
+                assertTrue(vInit.stream().anyMatch(l -> l.contains("true")), "some state has a true init field");
+                assertEquals(List.of(), initDiff, "block state init fields that differ between vanilla and shim");
                 // 엔티티 종류 고정 값(NmsEntityTypeFields 리다이렉트 위로 복사된 Paper 몸통 + 손 설명·전리품 표): 종류마다 같아야 한다
                 String vType = v.call("entityTypes"), sType = s.call("entityTypes");
                 System.out.println("[block-state-oracle] entity types: " + vType.split("\n").length + " same=" + vType.equals(sType));

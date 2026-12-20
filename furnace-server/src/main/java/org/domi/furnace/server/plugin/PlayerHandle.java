@@ -732,6 +732,8 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         pushScaledHealth();
     }
 
+    @Override public void updateScaledHealth() { pushScaledHealth(); }
+
     /** Paper updateScaledHealth: 최대 체력 속성(비율이면 비율 값, 아니면 진짜 최대 체력·수정자 없음)을 포함한 속성 묶음과 체력 패킷을 바로 보낸다. */
     private void pushScaledHealth() {
         onOwner(() -> {

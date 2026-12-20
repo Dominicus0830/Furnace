@@ -29,6 +29,12 @@ public abstract class Projectile extends Entity {
         }
     }
 
+    /** 주인을 UUID 로만 정한다(그 주인이 이 레벨에 없을 때): 캐시를 비워 다음에 서버가 UUID 로 다시 찾는다(바닐라 ownerUUID 대입 + cachedOwner 비움). */
+    public void setOwnerUuid(UUID id) {
+        ownerUUID = id;
+        owner = null;
+    }
+
     public UUID ownerUuid() { return ownerUUID; }
 
     /** ProjectileDeflection: NONE 튕기지 않음, AIM 튕긴 쪽의 시선(단위), REVERSE 반대로 반 속도·방향 170~190도 틀기, BREEZE 브리즈 튕김 소리 + REVERSE. */

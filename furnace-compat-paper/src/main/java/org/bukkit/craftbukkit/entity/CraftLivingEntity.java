@@ -188,11 +188,77 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public boolean isCollidable() { return EntityStates.read(furnaceHandle(), LivingEntityState.class, LivingEntityState::isCollidable, true, "LivingEntity#isCollidable"); }
 
+    // ---- 시선 엔티티(Paper CraftLivingEntity.rayTraceEntity — 서버 쪽 판정은 World#targetEntityNow)
+
+    /** Paper: 엔티티를 먼저 찾고, 블록을 무시하지 않으면 블록 맞은 점이 엔티티보다 같거나 가까울 때 null(못 맞춘 블록 광선은 끝점까지의 거리). */
+    private org.domi.furnace.api.world.EntityRayHit rayTraceEntity(int maxDistance, boolean ignoreBlocks) {
+        var world = org.domi.furnace.compat.paper.Compat.world(furnaceHandle().location().world());
+        var hit = ((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle().targetEntityNow(furnaceHandle(), maxDistance);
+        if (hit.isEmpty()) return null;
+        var h = hit.get();
+        if (!ignoreBlocks) {
+            var eye = getEyeLocation();
+            var blocks = rayTraceBlocks(maxDistance, org.bukkit.FluidCollisionMode.NEVER);
+            double blockSq = blocks != null ? eye.toVector().distanceSquared(blocks.getHitPosition()) : (double) maxDistance * maxDistance;
+            double entitySq = eye.toVector().distanceSquared(new org.bukkit.util.Vector(h.x(), h.y(), h.z()));
+            if (blockSq <= entitySq) return null;
+        }
+        return h;
+    }
+
+    @Override
+    public org.bukkit.entity.Entity getTargetEntity(int maxDistance, boolean ignoreBlocks) {
+        var h = rayTraceEntity(maxDistance, ignoreBlocks);
+        return h == null ? null : org.domi.furnace.compat.paper.Compat.entity(h.entity());
+    }
+
+    @Override
+    public com.destroystokyo.paper.entity.TargetEntityInfo getTargetEntityInfo(int maxDistance, boolean ignoreBlocks) {
+        var h = rayTraceEntity(maxDistance, ignoreBlocks);
+        return h == null ? null : new com.destroystokyo.paper.entity.TargetEntityInfo(org.domi.furnace.compat.paper.Compat.entity(h.entity()), new org.bukkit.util.Vector(h.x(), h.y(), h.z()));
+    }
+
+    @Override
+    public org.bukkit.util.RayTraceResult rayTraceEntities(int maxDistance, boolean ignoreBlocks) {
+        var h = rayTraceEntity(maxDistance, ignoreBlocks);
+        return h == null ? null : new org.bukkit.util.RayTraceResult(new org.bukkit.util.Vector(h.x(), h.y(), h.z()), org.domi.furnace.compat.paper.Compat.entity(h.entity()));
+    }
+
     @Override
     public <T> T getMemory(org.bukkit.entity.memory.MemoryKey<T> memoryKey) { return org.domi.furnace.compat.paper.CompatMemories.get(furnaceHandle(), memoryKey); }
 
     @Override
     public <T> void setMemory(org.bukkit.entity.memory.MemoryKey<T> memoryKey, T memoryValue) { org.domi.furnace.compat.paper.CompatMemories.set(furnaceHandle(), memoryKey, memoryValue); }
+
+    // ---- 소리(Paper: 바닐라 getHurtSound(generic)·getDeathSound·getFallSounds). 플레이어는 상태 손잡이가 없어 바닐라 Player 의 소리 이름을 쓴다.
+
+    private static org.bukkit.Sound soundOf(String name) { return name == null ? null : org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(name)); }
+
+    @Override
+    public org.bukkit.Sound getHurtSound() {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return soundOf("minecraft:entity.player.hurt");
+        return soundOf(EntityStates.read(furnaceHandle(), LivingEntityState.class, LivingEntityState::hurtSound, null, "LivingEntity#getHurtSound"));
+    }
+
+    @Override
+    public org.bukkit.Sound getDeathSound() {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return soundOf("minecraft:entity.player.death");
+        return soundOf(EntityStates.read(furnaceHandle(), LivingEntityState.class, LivingEntityState::deathSound, null, "LivingEntity#getDeathSound"));
+    }
+
+    private org.bukkit.Sound fall(boolean big) {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return soundOf(big ? "minecraft:entity.player.big_fall" : "minecraft:entity.player.small_fall");
+        return soundOf(EntityStates.read(furnaceHandle(), LivingEntityState.class, s -> s.fallSound(big), null, "LivingEntity#getFallDamageSound"));
+    }
+
+    @Override
+    public org.bukkit.Sound getFallDamageSound(int fallHeight) { return fall(fallHeight > 4); }
+
+    @Override
+    public org.bukkit.Sound getFallDamageSoundSmall() { return fall(false); }
+
+    @Override
+    public org.bukkit.Sound getFallDamageSoundBig() { return fall(true); }
 
     /** Paper: getHandle().canUseSlot(CraftEquipmentSlot.getNMS(slot)). 플레이어는 상태 손잡이가 없어 바닐라 Player.canUseSlot(body 만 불가)을 그대로 쓴다. */
     @Override

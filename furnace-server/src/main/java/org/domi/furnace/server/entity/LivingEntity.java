@@ -896,6 +896,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     protected String getHurtSound(Damage source) { return null; }
 
+    /** Paper CraftLivingEntity#getHurtSound(): 바닐라 generic 피해로 getHurtSound 를 부른 소리 이름(없으면 null). */
+    public final String hurtSoundOfGeneric() { return getHurtSound(new Damage("minecraft:generic", false, false, false)); }
+
+    /** Paper CraftLivingEntity#getDeathSound(): 죽을 때 소리 이름(없으면 null). */
+    public final String deathSoundName() { return getDeathSound(); }
+
     protected String getDeathSound() { return null; }
 
     protected String getAmbientSound() { return null; }

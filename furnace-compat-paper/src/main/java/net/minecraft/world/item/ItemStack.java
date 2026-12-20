@@ -55,6 +55,27 @@ public final class ItemStack {
 
     private Item item;
     private int count;
+    /**
+     * Paper 와 같은 이름·형식의 필드: 이 스택을 담은 엔티티(액자·떨어진 아이템). isFramed·getFrame·get/setEntityRepresentation 은 Paper 몸통이 이 필드를 쓴다.
+     * 사본(copy)은 물려받지 않는다(바닐라와 같다).
+     */
+    private net.minecraft.world.entity.Entity entityRepresentation;
+
+    /** 바닐라 isFramed(): 이 스택을 담은 엔티티가 액자인가. */
+    public boolean isFramed() { return entityRepresentation instanceof net.minecraft.world.entity.decoration.ItemFrame; }
+
+    /** 바닐라 setEntityRepresentation(entity): 빈 스택이 아니면 담은 엔티티를 적는다. */
+    public void setEntityRepresentation(net.minecraft.world.entity.Entity entity) {
+        if (!isEmpty()) entityRepresentation = entity;
+    }
+
+    /** 바닐라 getFrame(): 담은 액자(없으면 null). */
+    public net.minecraft.world.entity.decoration.ItemFrame getFrame() {
+        return entityRepresentation instanceof net.minecraft.world.entity.decoration.ItemFrame ? (net.minecraft.world.entity.decoration.ItemFrame) getEntityRepresentation() : null;
+    }
+
+    /** 바닐라 getEntityRepresentation(): 빈 스택이 아니면 담은 엔티티. */
+    public net.minecraft.world.entity.Entity getEntityRepresentation() { return !isEmpty() ? entityRepresentation : null; }
     private Map<String, String> components;
     private Set<String> removed;
     /** 접속한 플레이어의 손 칸에 묶인 보기면 값이 있다({@link #liveHand}) — 바꾸면 그 칸에 되쓴다. */
