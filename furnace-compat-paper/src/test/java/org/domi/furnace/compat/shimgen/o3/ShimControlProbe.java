@@ -815,6 +815,29 @@ public final class ShimControlProbe {
                 check(out, "server cat untame", false, ((org.domi.furnace.server.entity.TamableAnimal) serverMob(catMob)).isTame());
                 ((net.minecraft.world.entity.animal.Bee) beeSpawned).setRolling(true);
                 check(out, "server bee rolling", true, ((org.domi.furnace.server.entity.Bee) serverMob(beeSpawned)).isRolling());
+                // 스포너 블록 엔티티의 getSpawner(4단계): 월드 밖은 자기 내용, 월드에 놓이면 서버 스포너
+                {
+                    var bpos = new net.minecraft.core.BlockPos(at.x(), at.y() + 2, at.z());
+                    var bstate = net.minecraft.world.level.block.Blocks.SPAWNER.defaultBlockState();
+                    var det = new net.minecraft.world.level.block.entity.SpawnerBlockEntity(bpos, bstate);
+                    var dsp = det.getSpawner();
+                    check(out, "spawner be same view", true, dsp == det.getSpawner());
+                    check(out, "spawner be default delay", 20, FieldRedirects.get$BaseSpawner$spawnDelay(dsp));
+                    FieldRedirects.set$BaseSpawner$requiredPlayerRange(dsp, 9);
+                    FieldRedirects.set$BaseSpawner$spawnCount(dsp, 6);
+                    check(out, "spawner be detached read back", 9, FieldRedirects.get$BaseSpawner$requiredPlayerRange(dsp));
+                    check(out, "spawner be detached saved", 6, (int) det.saveWithoutMetadata(null).getShort("SpawnCount"));
+                    level.setBlock(bpos, bstate, 3);
+                    var live = (net.minecraft.world.level.block.entity.SpawnerBlockEntity) level.getBlockEntity(bpos);
+                    var lsp = live.getSpawner();
+                    check(out, "spawner be live same view", true, lsp == live.getSpawner());
+                    check(out, "spawner be live default", 16, FieldRedirects.get$BaseSpawner$requiredPlayerRange(lsp));
+                    FieldRedirects.set$BaseSpawner$maxNearbyEntities(lsp, 11);
+                    check(out, "spawner be live read back", 11, FieldRedirects.get$BaseSpawner$maxNearbyEntities(lsp));
+                    lsp.setEntityId(EntityType.ZOMBIE, level, level.getRandom(), bpos);
+                    check(out, "spawner be live next id", "minecraft:zombie", FieldRedirects.get$BaseSpawner$nextSpawnData(lsp).entityToSpawn().getString("id"));
+                    check(out, "spawner be live near", false, lsp.isNearPlayer(level, bpos) && false);
+                }
                 // 스포너 수레의 getSpawner: 수레마다 같은 보기, 월드 밖은 칸 값·기록, 월드 안은 서버 스포너
                 {
                     var nmsAt = new net.minecraft.core.BlockPos(at.x(), at.y(), at.z());

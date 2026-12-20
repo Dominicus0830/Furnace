@@ -545,6 +545,14 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("blockEntityNamedFieldNow");
     }
 
+    /**
+     * 주인 스레드: 스포너 블록 엔티티의 BaseSpawner 조작 하나(getSpawner 보기 — 수레의 {@link EntityEdit.OnSpawner} 와 같은 op, 위치는 블록의 칸).
+     * 스포너 블록 엔티티가 아니면 IllegalArgumentException.
+     */
+    default Object blockEntitySpawnerOpNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnSpawner op) {
+        throw new UnsupportedOperationException("blockEntitySpawnerOpNow");
+    }
+
     /** {@link #blockEntityNamedFieldNow} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(저장 표시·패킷 없음). final 필드·형이 다른 값은 IllegalArgumentException. */
     default void blockEntitySetNamedFieldNow(Object blockEntity, String key, Object value) {
         throw new UnsupportedOperationException("blockEntitySetNamedFieldNow");

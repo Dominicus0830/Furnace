@@ -24,12 +24,27 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
     private static final java.util.Map<String, Integer> DEFAULTS = java.util.Map.of(
             "Delay", 20, "MinSpawnDelay", 200, "MaxSpawnDelay", 800, "SpawnCount", 4, "MaxNearbyEntities", 6, "RequiredPlayerRange", 16, "SpawnRange", 4);
 
-    private final MinecartSpawner cart;
+    /** 이 스포너가 달린 곳(스포너 수레·스포너 블록 엔티티)이 해 주는 일: 월드 밖인가, 조작 하나를 서버에(월드 밖이면 그곳 규칙대로) 보내기. */
+    public interface Host {
+        boolean furnaceSpawnerDetached();
+
+        Object furnaceSpawnerEdit(String what, OnSpawner op);
+    }
+
+    private final Host cart;
     private final ConcurrentHashMap<String, Integer> local = new ConcurrentHashMap<>();
 
     public NmsLinkedSpawner(MinecartSpawner cart) {
+        this(new Host() {
+            @Override public boolean furnaceSpawnerDetached() { return cart.furnaceSpawnerDetached(); }
+
+            @Override public Object furnaceSpawnerEdit(String what, OnSpawner op) { return cart.furnaceSpawnerEdit(what, op); }
+        });
+    }
+
+    public NmsLinkedSpawner(Host host) {
         super();
-        this.cart = cart;
+        this.cart = host;
     }
 
     private static String storeKey(String key) {

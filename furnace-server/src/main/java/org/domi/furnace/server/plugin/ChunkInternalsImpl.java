@@ -2186,19 +2186,24 @@ final class ChunkInternalsImpl implements ChunkInternals {
     /** 스포너 수레 조작(EntityEdit.OnSpawner): 수레의 BaseSpawner 에 바닐라 같은 이름 메서드·필드. */
     private static Object spawnerOp(org.domi.furnace.server.entity.Entity e, EntityEdit.OnSpawner sp) {
         if (!(e instanceof org.domi.furnace.server.entity.MinecartSpawner cart)) throw new IllegalArgumentException("not a spawner minecart: " + e.type().name());
-        var spawner = cart.spawner();
         var pos = new org.domi.furnace.server.block.Pos(sp.x(), sp.y(), sp.z());
+        return spawnerBody(cart.spawner(), cart.level(), pos, v -> cart.broadcastEntityEvent((byte) v), sp);
+    }
+
+    /** 스포너 보기의 조작 하나(수레·스포너 블록 공통). 위치는 수레면 조작이 싣고, 블록이면 그 블록의 칸. */
+    private static Object spawnerBody(org.domi.furnace.server.block.entity.BaseSpawner spawner, org.domi.furnace.server.block.ChunkLevel level,
+                                      org.domi.furnace.server.block.Pos pos, java.util.function.IntConsumer broadcast, EntityEdit.OnSpawner sp) {
         switch (sp.op()) {
             case "getInt" -> { return spawner.intValue(sp.key()); }
             case "setInt" -> spawner.setIntValue(sp.key(), sp.value());
-            case "near" -> { return spawner.isNearPlayer(cart.level(), pos); }
-            case "setEntityId" -> spawner.setEntityId(sp.text(), cart.level(), cart.level().random(), pos);
-            case "delay" -> spawner.resetTimer(cart.level(), pos);
-            case "tick" -> spawner.serverTick(cart.level(), pos);
-            case "broadcast" -> cart.broadcastEntityEvent((byte) sp.value());
+            case "near" -> { return spawner.isNearPlayer(level, pos); }
+            case "setEntityId" -> spawner.setEntityId(sp.text(), level, level.random(), pos);
+            case "delay" -> spawner.resetTimer(level, pos);
+            case "tick" -> spawner.serverTick(level, pos);
+            case "broadcast" -> broadcast.accept(sp.value());
             case "save" -> { return ApiNbt.toApi(spawner.save(new org.domi.furnace.server.net.io.nbt.NbtCompound())); }
             case "load" -> spawner.load(ApiNbt.toServer(sp.tag()));
-            case "setNext" -> { return spawner.setNextSpawnDataTag(cart.level(), pos, ApiNbt.toServer(sp.tag())); }
+            case "setNext" -> { return spawner.setNextSpawnDataTag(level, pos, ApiNbt.toServer(sp.tag())); }
             case "setPotentials" -> {
                 var list = ApiNbt.toServer(sp.tag()).tags().get("SpawnPotentials");
                 if (!(list instanceof org.domi.furnace.server.net.io.nbt.NbtList l)) throw new IllegalArgumentException("SpawnPotentials list missing");
@@ -2207,6 +2212,15 @@ final class ChunkInternalsImpl implements ChunkInternals {
             default -> throw new IllegalArgumentException("spawner op " + sp.op());
         }
         return null;
+    }
+
+    @Override
+    public Object blockEntitySpawnerOpNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnSpawner op) {
+        if (!(blockEntity instanceof org.domi.furnace.server.block.entity.SpawnerBlockEntity be))
+            throw new IllegalArgumentException("not a spawner block entity: " + blockEntity);
+        RegionLevel lv = ownedLevel(world, be.pos().x(), be.pos().z(), "SpawnerBlockEntity#getSpawner");
+        if (lv == null) throw new IllegalArgumentException("the spawner is not owned by this thread");
+        return spawnerBody(be.spawner(), lv, be.pos(), v -> be.spawner().broadcastEvent(lv, be.pos(), v), op);
     }
 
     /** 몹 종류별 NMS 설정(EntityEdit.MobCall): 슬라임 크기·길들임·벌 구르기. */

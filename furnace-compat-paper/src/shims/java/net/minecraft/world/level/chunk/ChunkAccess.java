@@ -549,6 +549,11 @@ class ChunkAccess {
         });
     }
 
+    /** 호환 모듈 전용 — 스포너 블록 엔티티 보기의 BaseSpawner 조작 하나(getSpawner 보기, op 는 EntityEdit.OnSpawner). 스레드 규칙은 {@link #furnaceBlockEntityNamedField} 와 같다. */
+    public Object furnaceBlockEntitySpawnerOp(net.minecraft.world.level.block.entity.BlockEntity view, String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSpawner op) {
+        return furnaceBlockEntityField(view, what, h -> NmsChunks.bridge().blockEntitySpawnerOpNow(furnaceWorld, h, op));
+    }
+
     private Object furnaceBlockEntityField(net.minecraft.world.level.block.entity.BlockEntity view, String what,
                                            java.util.function.Function<Object, Object> op) {
         var p = view.getBlockPos();
