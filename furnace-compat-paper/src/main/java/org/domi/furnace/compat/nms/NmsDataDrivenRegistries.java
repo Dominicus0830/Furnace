@@ -1,0 +1,106 @@
+package org.domi.furnace.compat.nms;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import org.domi.furnace.api.Furnace;
+
+/**
+ * 값 클래스가 Paper 몸통에만 있는 데이터 팩 레지스트리(2026-12-20): 깃발 무늬·갑옷 장식 재료·장식 무늬·주크박스 음악.
+ * 항목 순서는 서버가 클라에 보내는 순서({@code entries}), 값은 서버가 받아들인 정의 JSON({@code definitionJson})을 그 값 클래스의
+ * {@code DIRECT_CODEC} 으로 읽은 것 — Paper 가 데이터 팩을 읽을 때와 같은 코덱이다. 아이템 코덱(예: 깃발 무늬 구성요소가 붙은 발전 과제 아이콘)이
+ * 이 레지스트리를 찾는다. 값 클래스가 없는 얇은 호환 모듈에서는 레지스트리가 없다(바닐라 {@code Missing registry}).
+ * 서버가 정의 JSON 을 갖지 않은 항목이 있으면(바닐라 데이터 없이 띄운 시험 서버) 레지스트리가 없는 것으로 본다.
+ * 정의는 서버 시작 때 고정되므로 보통 한 번 만들지만, 항목 목록이 바뀌면(정의 설치 전에 불렸을 때) 다시 만든다.
+ */
+public final class NmsDataDrivenRegistries {
+
+    private NmsDataDrivenRegistries() {}
+
+    /** 레지스트리 이름 → 값 클래스(그 클래스의 DIRECT_CODEC 으로 정의를 읽는다). */
+    static final Map<String, String> VALUE_CLASSES = Map.of(
+            "minecraft:banner_pattern", "net.minecraft.world.level.block.entity.BannerPattern",
+            "minecraft:trim_material", "net.minecraft.world.item.armortrim.TrimMaterial",
+            "minecraft:trim_pattern", "net.minecraft.world.item.armortrim.TrimPattern",
+            "minecraft:jukebox_song", "net.minecraft.world.item.JukeboxSong");
+
+    /** registries() 순서(바닐라 RegistryDataLoader.WORLDGEN_REGISTRIES 의 이 넷 순서). */
+    static final List<String> ORDER = List.of("minecraft:trim_pattern", "minecraft:trim_material", "minecraft:banner_pattern", "minecraft:jukebox_song");
+
+    private record Synced(Furnace server, List<String> ids, Registry<Object> registry) {
+        boolean current(Furnace s, List<String> now) { return server == s && ids.equals(now); }
+    }
+
+    private static final Map<String, Synced> CACHE = new ConcurrentHashMap<>();
+
+    /** 그 레지스트리(값 클래스가 없으면 empty). */
+    public static Optional<Registry<Object>> registry(String name) {
+        String valueClass = VALUE_CLASSES.get(name);
+        if (valueClass == null || !Lib.hasCodec(valueClass)) return Optional.empty();
+        Furnace server = Furnace.server();
+        var regs = server.gameRegistries();
+        List<String> ids = regs.entries(name);
+        Synced c = CACHE.get(name);
+        if (c != null && c.current(server, ids)) return Optional.of(c.registry());
+        synchronized (NmsDataDrivenRegistries.class) {
+            c = CACHE.get(name);
+            if (c != null && c.current(server, ids)) return Optional.of(c.registry());
+            Registry<Object> r = Lib.build(name, valueClass, ids, regs);
+            if (r == null) return Optional.empty();
+            CACHE.put(name, new Synced(server, ids, r));
+            return Optional.of(r);
+        }
+    }
+
+    /** DFU 를 만지는 몸통 — DFU 가 붙은 뒤에만 링크된다(CompatLinkTest). */
+    static final class Lib {
+
+        private Lib() {}
+
+        static boolean hasCodec(String valueClass) { return codec(valueClass) != null; }
+
+        /** 정의 JSON 을 값 클래스 코덱으로 읽은 레지스트리. 서버가 정의를 갖지 않은 항목이 있으면 null. */
+        static Registry<Object> build(String name, String valueClass, List<String> ids, org.domi.furnace.api.registry.GameRegistries regs) {
+            com.mojang.serialization.Codec<Object> codec = codec(valueClass);
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            NmsMappedRegistry<Object> r = new NmsMappedRegistry<>((ResourceKey) ResourceKey.createRegistryKey(ResourceLocation.parse(name)));
+            var ops = net.minecraft.resources.RegistryOps.create(jsonOps(), net.minecraft.core.RegistryAccess.SERVER);
+            for (String id : ids) {
+                var def = regs.definitionJson(name, id);
+                // 서버가 바닐라 데이터를 못 읽어 정의 없이 내장 동기화 값만 든 경우(시험 서버 등): 값을 만들 수 없으니 레지스트리가 없는 것으로 둔다
+                if (def.isEmpty()) return null;
+                Object value = codec.parse(ops, com.google.gson.JsonParser.parseString(def.get()))
+                        .getOrThrow(e -> new IllegalStateException("Failed to read " + name + " " + id + ": " + e));
+                r.add(ResourceLocation.parse(id), value);
+            }
+            return r;
+        }
+
+        /** DFU JsonOps.INSTANCE — 호환 모듈은 DFU 대역(JsonOps 없음)으로 컴파일하므로 실행 때 붙은 진짜 DFU 에서 반사로 읽는다. */
+        @SuppressWarnings("unchecked")
+        static com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> jsonOps() {
+            try {
+                return (com.mojang.serialization.DynamicOps<com.google.gson.JsonElement>) Class.forName("com.mojang.serialization.JsonOps", true,
+                        NmsDataDrivenRegistries.class.getClassLoader()).getField("INSTANCE").get(null);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("DFU JsonOps is not on the class path", e);
+            }
+        }
+
+        @SuppressWarnings("unchecked")
+        private static com.mojang.serialization.Codec<Object> codec(String valueClass) {
+            try {
+                Class<?> c = Class.forName(valueClass, true, NmsDataDrivenRegistries.class.getClassLoader());
+                return (com.mojang.serialization.Codec<Object>) c.getField("DIRECT_CODEC").get(null);
+            } catch (ClassNotFoundException | NoSuchFieldException e) {
+                return null;
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(valueClass + ".DIRECT_CODEC", e);
+            }
+        }
+    }
+}

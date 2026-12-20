@@ -57,6 +57,9 @@ public final class ResourceManager implements AutoCloseable {
 
     public Set<String> namespaces() { return byNamespace.keySet(); }
 
+    /** 켜진 팩 이름(아래→위, 바닐라 listPacks 순서). */
+    public List<String> packIds() { return packs.stream().map(PackResources::packId).toList(); }
+
     /** 가장 위의 리소스. filter 에 걸리면 그 아래는 보지 않는다. */
     public Optional<Resource> getResource(ResourceId id) {
         List<Entry> es = byNamespace.get(id.namespace());

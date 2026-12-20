@@ -196,9 +196,10 @@ final class ShimSpec {
                 if (!t.startsWith("class ") && !curRef) throw err(file, no, "only import, class or ref lines start at column 0: " + t);
                 String[] w = t.substring(curRef ? 4 : 6).strip().split("\\s+");
                 curName = w[0];
-                // ref 줄은 Paper 의 바닐라 몸통이 부르는 Paper 시간 측정 형식(co.aikar.timings)도 틀로 받는다 — 손 클래스가 그 형식을 구현한다
-                if (!curName.startsWith("net.minecraft.") && !(curRef && curName.startsWith("co.aikar.timings."))) {
-                    throw err(file, no, "the spec covers net.minecraft classes only (ref lines also co.aikar.timings): " + curName);
+                // ref 줄은 Paper 의 바닐라 몸통이 부르는 Paper 시간 측정 형식(co.aikar.timings)도 틀로 받는다 — 손 클래스가 그 형식을 구현한다.
+                // Paper 서버가 바닐라 클래스 사슬에 끼운 Paper 클래스(io.papermc.paper — 예: 레시피의 RecipeBookExactChoiceRecipe)도 틀로 받는다(2026-12-20)
+                if (!curName.startsWith("net.minecraft.") && !(curRef && (curName.startsWith("co.aikar.timings.") || curName.startsWith("io.papermc.paper.")))) {
+                    throw err(file, no, "the spec covers net.minecraft classes only (ref lines also co.aikar.timings, io.papermc.paper): " + curName);
                 }
                 curOwner = null;
                 for (int i = 1; i < w.length; i++) {

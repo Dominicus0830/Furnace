@@ -9,6 +9,15 @@ public class CraftShapedRecipe extends ShapedRecipe implements CraftRecipe {
 
     public CraftShapedRecipe(NamespacedKey key, ItemStack result) { super(key, result); }
 
+    /** Paper: NMS 레시피가 만든 Bukkit 보기(ShapedRecipe.toBukkitRecipe) — 원래 NMS 레시피를 쥔다. */
+    @SuppressWarnings("unused")
+    private net.minecraft.world.item.crafting.ShapedRecipe recipe;
+
+    public CraftShapedRecipe(NamespacedKey key, ItemStack result, net.minecraft.world.item.crafting.ShapedRecipe recipe) {
+        this(key, result);
+        this.recipe = recipe;
+    }
+
     public static CraftShapedRecipe fromBukkitRecipe(ShapedRecipe recipe) {
         if (recipe instanceof CraftShapedRecipe craft) return craft;
         CraftShapedRecipe ret = new CraftShapedRecipe(recipe.getKey(), recipe.getResult());

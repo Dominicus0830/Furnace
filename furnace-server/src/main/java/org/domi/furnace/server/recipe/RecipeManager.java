@@ -67,8 +67,13 @@ public final class RecipeManager {
         final List<SmithingEntry> smithing;
         final Map<String, List<CookingEntry>> cooking;
 
-        State(Map<ResourceId, Recipe> byName, RecipeContext ctx) {
+        /** 데이터 팩 파일에서 읽은 레시피의 원문(플러그인이 더하거나 바꾼 id 는 없다). */
+        final Map<ResourceId, JsonObject> json;
+        private volatile org.domi.furnace.api.internal.Internals.DataSources sourceView;
+
+        State(Map<ResourceId, Recipe> byName, RecipeContext ctx, Map<ResourceId, JsonObject> json) {
             this.byName = byName;
+            this.json = json;
             // 바닐라 byType(CRAFTING) — 레시피 맵 순서 그대로(getRecipeFor 가 첫 일치를 고르므로 순서가 결과를 정한다)
             List<CraftingEntry> c = new ArrayList<>();
             for (var e : byName.entrySet()) if (e.getValue().isCrafting()) c.add(new CraftingEntry(e.getKey(), e.getValue()));
@@ -104,6 +109,30 @@ public final class RecipeManager {
     private volatile State state;
     private final RecipeContext ctx;
 
+    /**
+     * 지금 표의 원문 한 벌(NMS RecipeManager 다리가 Paper 코덱으로 다시 읽는다): 표 순서의 id 전부와, 데이터 팩 파일에서 읽은 레시피의 원문.
+     * 표가 바뀌기 전까지 같은 객체.
+     */
+    public org.domi.furnace.api.internal.Internals.DataSources sources() {
+        State st = state;
+        var v = st.sourceView;
+        if (v == null) {
+            synchronized (st) {
+                if ((v = st.sourceView) == null) {
+                    List<String> order = new ArrayList<>(st.byName.size());
+                    for (ResourceId id : st.byName.keySet()) order.add(id.toString());
+                    Map<String, String> json = new LinkedHashMap<>();
+                    for (var e : st.json.entrySet()) json.put(e.getKey().toString(), e.getValue().toString());
+                    int fromPacks = 0;   // 앞에서부터 원문이 있는(데이터 팩에서 읽은) 레시피 수
+                    while (fromPacks < order.size() && json.containsKey(order.get(fromPacks))) fromPacks++;
+                    st.sourceView = v = new org.domi.furnace.api.internal.Internals.DataSources(List.copyOf(order), fromPacks,
+                            java.util.Collections.unmodifiableMap(json));
+                }
+            }
+        }
+        return v;
+    }
+
     public record CookingEntry(ResourceId id, Recipe.Cooking recipe) { }
     private final Recipe.TrimData trims;
 
@@ -111,10 +140,10 @@ public final class RecipeManager {
 
     public record StonecuttingEntry(ResourceId id, Recipe.Stonecutting recipe) { }
 
-    private RecipeManager(Map<ResourceId, Recipe> byName, RecipeContext ctx, Recipe.TrimData trims) {
+    private RecipeManager(Map<ResourceId, Recipe> byName, RecipeContext ctx, Recipe.TrimData trims, Map<ResourceId, JsonObject> json) {
         this.trims = trims;
         this.ctx = ctx;
-        this.state = new State(byName, ctx);
+        this.state = new State(byName, ctx, json);
     }
 
     /**
@@ -127,7 +156,10 @@ public final class RecipeManager {
         List<ResourceId> removed = new ArrayList<>();
         for (ResourceId id : remove) if (next.remove(id) != null) removed.add(id);
         next.putAll(add);
-        state = new State(next, ctx);
+        Map<ResourceId, JsonObject> json = new HashMap<>(state.json);
+        json.keySet().removeAll(removed);
+        json.keySet().removeAll(add.keySet());
+        state = new State(next, ctx, json);
         return removed;
     }
 
@@ -145,15 +177,17 @@ public final class RecipeManager {
             }
         }
         Map<ResourceId, Recipe> byName = new LinkedHashMap<>();
+        Map<ResourceId, JsonObject> json = new HashMap<>();
         for (var e : prepared.entrySet()) {
             try {
                 byName.put(e.getKey(), Recipe.parse(e.getValue(), ctx));
+                json.put(e.getKey(), e.getValue());
             } catch (RuntimeException ex) {
                 log.error("Parsing error loading recipe {}", e.getKey(), ex);
             }
         }
         log.info("Loaded {} recipes", byName.size());
-        return new RecipeManager(byName, ctx, loadTrims(rm));
+        return new RecipeManager(byName, ctx, loadTrims(rm), json);
     }
 
     /** 데이터 팩의 trim_material(ingredient)·trim_pattern(template_item)을 읽는다. */

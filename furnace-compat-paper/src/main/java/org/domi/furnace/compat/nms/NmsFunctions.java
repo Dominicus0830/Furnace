@@ -46,6 +46,9 @@ public final class NmsFunctions {
         }
     }
 
+    /** 함수 라이브러리({@code ReloadableServerResources.getFunctionLibrary} — 관리자와 같은 객체). */
+    public static ServerFunctionLibrary library(MinecraftServer self) { return ((Manager) functionManager(self)).library; }
+
     /** 명령 출처 → 서버가 아는 실행 자리(보낸 쪽·월드·좌표·시선·실행 엔티티). */
     static CommandSourceView where(CommandSourceStack s) {
         var sender = Compat.furnaceSender(s.getBukkitSender());
@@ -132,7 +135,13 @@ public final class NmsFunctions {
     /** 서버 함수 관리자를 비추는 {@code ServerFunctionManager}: 서버 함수는 서버 관리자로 돌린다. */
     public static final class Manager extends ServerFunctionManager {
 
-        Manager(MinecraftServer server, Library library) { super(server, library); }
+        /** 이 관리자의 라이브러리({@code MinecraftServer.resources} 묶음도 같은 객체를 준다). */
+        final Library library;
+
+        Manager(MinecraftServer server, Library library) {
+            super(server, library);
+            this.library = library;
+        }
 
         /**
          * 바닐라 execute: 인자 없이 인스턴스화해 실행 — 서버 관리자로(같은 명령 큐·같은 함수 이벤트). 함수 본문은 서버가 들고 있으므로

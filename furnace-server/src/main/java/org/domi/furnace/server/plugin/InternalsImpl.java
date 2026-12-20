@@ -855,4 +855,68 @@ public final class InternalsImpl implements Internals {
                     return done;
                 });
     }
+
+    // ------------------------------------------------------------------ 다시 읽히는 데이터 원문(NMS MinecraftServer.resources 다리)
+
+    @Override
+    public DataSources advancementSources() {
+        var m = host.core().dataPacks();
+        var a = m == null ? null : m.advancements();
+        return a == null ? null : a.sources();
+    }
+
+    @Override
+    public DataSources recipeSources() {
+        var m = host.core().dataPacks();
+        var r = m == null ? null : m.recipes();
+        return r == null ? null : r.sources();
+    }
+
+    /** 마지막으로 만든 자원 보기(같은 서버 자원 관리자면 같은 객체). */
+    private volatile ResourcesView resourcesView;
+
+    @Override
+    public DataResources dataResources() {
+        var m = host.core().dataPacks();
+        var rm = m == null ? null : m.resources();
+        if (rm == null) return null;
+        var v = resourcesView;
+        if (v == null || v.rm != rm) resourcesView = v = new ResourcesView(rm);
+        return v;
+    }
+
+    /** 서버 자원 관리자 보기 — id 는 바닐라 ResourceLocation 꼴 글. */
+    private record ResourcesView(org.domi.furnace.server.data.ResourceManager rm) implements DataResources {
+        private static org.domi.furnace.server.data.ResourceId id(String s) { return org.domi.furnace.server.data.ResourceId.parse(s); }
+
+        private static Resource res(org.domi.furnace.server.data.ResourceManager.Resource r) {
+            return new Resource(r.packId(), r.open()::get);
+        }
+
+        @Override
+        public java.util.List<String> packIds() { return rm.packIds(); }
+
+        @Override
+        public java.util.Set<String> namespaces() { return java.util.Collections.unmodifiableSet(rm.namespaces()); }
+
+        @Override
+        public java.util.Optional<Resource> resource(String id) { return rm.getResource(id(id)).map(ResourcesView::res); }
+
+        @Override
+        public java.util.List<Resource> stack(String id) { return rm.getResourceStack(id(id)).stream().map(ResourcesView::res).toList(); }
+
+        @Override
+        public java.util.Map<String, Resource> list(String dir, java.util.function.Predicate<String> accept) {
+            java.util.Map<String, Resource> out = new java.util.LinkedHashMap<>();
+            rm.listResources(dir, r -> accept.test(r.toString())).forEach((k, v) -> out.put(k.toString(), res(v)));
+            return out;
+        }
+
+        @Override
+        public java.util.Map<String, java.util.List<Resource>> listStacks(String dir, java.util.function.Predicate<String> accept) {
+            java.util.Map<String, java.util.List<Resource>> out = new java.util.LinkedHashMap<>();
+            rm.listResourceStacks(dir, r -> accept.test(r.toString())).forEach((k, v) -> out.put(k.toString(), v.stream().map(ResourcesView::res).toList()));
+            return out;
+        }
+    }
 }
