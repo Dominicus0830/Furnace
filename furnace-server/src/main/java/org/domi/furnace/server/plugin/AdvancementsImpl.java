@@ -59,7 +59,7 @@ final class AdvancementsImpl implements Advancements {
         } catch (RuntimeException e) {
             throw new com.google.gson.JsonParseException(e.getMessage());
         }
-        var added = dp.advancements().withAdded(a, dp.network());
+        var added = dp.advancements().withAdded(a, element, dp.network());
         dp.replaceAdvancements(added);
         var file = bukkitFile(id);
         if (file != null) {

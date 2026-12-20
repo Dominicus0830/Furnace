@@ -118,7 +118,8 @@ public final class NmsPackRepository extends PackRepository {
         public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) { return new Opened(location.id()); }
     }
 
-    private record Opened(String packId) implements PackResources {
+    /** 연 팩(이름만 — 자원은 서버가 읽는다). 자원 보기({@link NmsResourceManager})의 출처로도 쓴다. */
+    record Opened(String packId) implements PackResources {
         @Override
         public void close() {}
     }

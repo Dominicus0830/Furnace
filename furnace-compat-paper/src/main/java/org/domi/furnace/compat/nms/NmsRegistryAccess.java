@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceKey;
  * 서버의 레지스트리 묶음 shim({@link RegistryAccess#SERVER}, N2b-6). 키 이름으로 {@link Registry} 를 꺼낸다 —
  * 블록·아이템·유체·소리·상태 효과·지도 표시 종류·주민 종류·직업·고양이/개구리 무늬(내장), 늑대·그림 무늬(데이터 팩, {@link NmsVariants}), 피해 형식(데이터 팩, {@link NmsDamageTypes}), 마법 부여(데이터 팩, {@link NmsEnchantments}), 바이옴({@link NmsBiomes}), 설정된/배치된 지형지물·구조물·설정된 카버({@link NmsWorldgen}),
  * 그 밖의 내장 레지스트리(속성·데이터 성분·블록 엔티티 종류·청크 단계·관심 지점 — 바닐라처럼 내장 레지스트리 전부가 보인다),
- * 다시 읽히는 전리품 표·조건·아이템 수정자({@link NmsLootRegistries}).
+ * 다시 읽히는 전리품 표·조건·아이템 수정자({@link NmsLootRegistries}), 값 클래스가 Paper 몸통에만 있는 데이터 팩 레지스트리({@link NmsDataDrivenRegistries}).
  * 그 밖의 키는 비어 있다({@code registryOrThrow} 는 바닐라 문구 {@code Missing registry: …} 로 던진다).
  */
 public final class NmsRegistryAccess implements RegistryAccess.Frozen {
@@ -61,6 +61,8 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             case "minecraft:chunk_status" -> BuiltInRegistries.CHUNK_STATUS;
             case "minecraft:point_of_interest_type" -> BuiltInRegistries.POINT_OF_INTEREST_TYPE;
             case "minecraft:loot_table", "minecraft:predicate", "minecraft:item_modifier" -> NmsLootRegistries.registry(key.location().toString());
+            case "minecraft:banner_pattern", "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:jukebox_song" ->
+                    NmsDataDrivenRegistries.registry(key.location().toString()).orElse(null);
             default -> builtIn().get(key.location().toString());
         };
         return Optional.ofNullable((Registry<E>) r);
@@ -91,7 +93,11 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
 
     @Override
     public Stream<RegistryEntry<?>> registries() {
-        return Stream.concat(KEYS.stream(), RELOADABLE.stream()).<RegistryEntry<?>>map(this::entry);
+        // 값 클래스가 Paper 몸통에만 있는 데이터 팩 레지스트리는 전체 껍데기에서만 있다(NmsDataDrivenRegistries)
+        Stream<ResourceKey<? extends Registry<?>>> dataDriven = NmsDataDrivenRegistries.ORDER.stream()
+                .filter(n -> NmsDataDrivenRegistries.registry(n).isPresent())
+                .map(n -> ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.parse(n)));
+        return Stream.of(KEYS.stream(), dataDriven, RELOADABLE.stream()).flatMap(x -> x).<RegistryEntry<?>>map(this::entry);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

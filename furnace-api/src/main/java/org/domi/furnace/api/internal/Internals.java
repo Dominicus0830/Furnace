@@ -539,4 +539,45 @@ public interface Internals {
     default java.util.concurrent.CompletableFuture<Void> reloadDataPacks(java.util.Collection<String> ids, boolean plugin) {
         throw new UnsupportedOperationException("reloadDataPacks");
     }
+
+    // ------------------------------------------------------------------ 다시 읽히는 데이터 원문(2026-12-20, NMS MinecraftServer.resources 다리)
+
+    /**
+     * 서버 데이터 한 벌의 원문: {@code order} 는 서버 표 순서의 id 전부, 그 앞 {@code fromPacks} 개는 데이터 팩 파일에서 한꺼번에 읽은 것이고
+     * 나머지는 그 뒤 플러그인이 더하거나 바꾼 차례다. {@code json} 은 원문 JSON 이 있는 id 만(id → JSON 글 — 원문이 없으면 플러그인이 API 값으로 더한 것).
+     * 표가 같으면 같은 객체를 돌려주고, 다시 읽기·더하기·빼기 뒤에는 새 객체다(호환 계층이 같은 객체인지로 보기를 다시 만든다).
+     */
+    record DataSources(java.util.List<String> order, int fromPacks, java.util.Map<String, String> json) {}
+
+    /** 지금 발전 과제 원문(데이터 팩 파일과 플러그인이 더한 과제 — 모두 원문이 있다). 서버에 데이터 팩이 없으면 null. */
+    default DataSources advancementSources() { throw new UnsupportedOperationException("advancementSources"); }
+
+    /** 지금 레시피 원문: 데이터 팩 파일에서 읽은 레시피만 원문이 있다(플러그인이 더한 레시피는 {@code recipes()} API 값). 서버에 데이터 팩이 없으면 null. */
+    default DataSources recipeSources() { throw new UnsupportedOperationException("recipeSources"); }
+
+    /** 지금 데이터 팩 자원(바닐라 {@code MinecraftServer.getResourceManager}) — 다시 읽을 때마다 새 객체. 서버에 데이터 팩이 없으면 null. */
+    default DataResources dataResources() { throw new UnsupportedOperationException("dataResources"); }
+
+    /** 켜진 데이터 팩 위의 자원 조회(바닐라 MultiPackResourceManager). id 는 {@code 이름공간:경로}(경로에 폴더·확장자 포함). */
+    interface DataResources {
+        /** 자원 하나: 낸 팩과 열기. */
+        record Resource(String packId, java.util.concurrent.Callable<java.io.InputStream> open) {}
+
+        /** 켜진 팩(아래 = 먼저 읽는 팩부터). */
+        java.util.List<String> packIds();
+
+        java.util.Set<String> namespaces();
+
+        /** 가장 위 팩의 자원. */
+        java.util.Optional<Resource> resource(String id);
+
+        /** 같은 id 의 자원 전부(아래 → 위). */
+        java.util.List<Resource> stack(String id);
+
+        /** 폴더 아래 자원(가장 위의 것), id 순. 폴더가 '/' 로 끝나면 IllegalArgumentException(바닐라 문구). */
+        java.util.Map<String, Resource> list(String dir, java.util.function.Predicate<String> accept);
+
+        /** 폴더 아래 자원 스택, id 순. */
+        java.util.Map<String, java.util.List<Resource>> listStacks(String dir, java.util.function.Predicate<String> accept);
+    }
 }

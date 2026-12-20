@@ -19,12 +19,12 @@ jar cloud-paper-2.0.1.jar default classes=38 prefilter-hit=3 changed=1 refused=0
 jar cloud-paper-2.0.1.jar versioned classes=38 prefilter-hit=3 changed=1 refused=0 a05fbe896050d938
 jar commandapi-bukkit-core-12.1.0.jar default classes=155 prefilter-hit=7 changed=1 refused=0 87107c1247cb1a36
 jar commandapi-bukkit-core-12.1.0.jar versioned classes=155 prefilter-hit=7 changed=1 refused=0 7a5a2d1fce5e51d5
-jar commandapi-bukkit-plugin-10.1.2.jar default classes=308 prefilter-hit=37 changed=31 refused=0 0e03301e688d9be0
-jar commandapi-bukkit-plugin-10.1.2.jar versioned classes=308 prefilter-hit=37 changed=34 refused=0 54db4b92d85376ab
+jar commandapi-bukkit-plugin-10.1.2.jar default classes=308 prefilter-hit=37 changed=31 refused=0 d8ba45712f685b63
+jar commandapi-bukkit-plugin-10.1.2.jar versioned classes=308 prefilter-hit=37 changed=34 refused=0 9bef254b174314be
 jar commodore-2.2.jar default classes=12 prefilter-hit=3 changed=5 refused=0 6d29b85ca1fea821
 jar commodore-2.2.jar versioned classes=12 prefilter-hit=3 changed=5 refused=0 9dec1b52b9b7947d
 jar fastboard-2.2.2.jar default classes=8 prefilter-hit=2 changed=3 refused=0 7d27a0d994894f9a
 jar fastboard-2.2.2.jar versioned classes=8 prefilter-hit=2 changed=3 refused=0 54db80b4c34ed12a
 jar helper-5.6.14.jar default classes=1197 prefilter-hit=24 changed=27 refused=0 db2c2dc66cb91bde
 jar helper-5.6.14.jar versioned classes=1197 prefilter-hit=24 changed=40 refused=0 cfec5d4459d8fd52
-TOTAL 3f53d2caba395dbe lines=28
+TOTAL bd1a3407ede3c235 lines=28

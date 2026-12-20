@@ -20,6 +20,8 @@ M	co/aikar/timings/TimingHandler	startTiming	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	startTimingIfSync	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	stopTiming	()V	1	-
 M	co/aikar/timings/TimingHandler	stopTimingIfSync	()V	1	-
+C	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe	1057	java/lang/Object	net/minecraft/world/item/crafting/Recipe	<C::Lnet/minecraft/world/item/crafting/RecipeInput;>Ljava/lang/Object;Lnet/minecraft/world/item/crafting/Recipe<TC;>;	-	paper-server-1.21.1
+Q	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe
 C	net/minecraft/CrashReportCategory	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/CrashReportCategory
 M	net/minecraft/CrashReportCategory	<init>	(Ljava/lang/String;)V	1	-
@@ -51,6 +53,11 @@ C	net/minecraft/advancements/AdvancementHolder	65585	java/lang/Record	-	-	-	pape
 R	net/minecraft/advancements/AdvancementHolder	id	Lnet/minecraft/resources/ResourceLocation;	-
 R	net/minecraft/advancements/AdvancementHolder	value	Lnet/minecraft/advancements/Advancement;	-
 X	net/minecraft/advancements/AdvancementHolder	equals,hashCode,toString
+C	net/minecraft/advancements/AdvancementNode	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/advancements/AdvancementNode
+M	net/minecraft/advancements/AdvancementNode	holder	()Lnet/minecraft/advancements/AdvancementHolder;	1	-
+M	net/minecraft/advancements/AdvancementNode	parent	()Lnet/minecraft/advancements/AdvancementNode;	1	-
+M	net/minecraft/advancements/AdvancementNode	root	()Lnet/minecraft/advancements/AdvancementNode;	1	-
 C	net/minecraft/advancements/AdvancementProgress	33	java/lang/Object	java/lang/Comparable	Ljava/lang/Object;Ljava/lang/Comparable<Lnet/minecraft/advancements/AdvancementProgress;>;	-	paper-server-1.21.1
 Q	net/minecraft/advancements/AdvancementProgress
 M	net/minecraft/advancements/AdvancementProgress	<init>	()V	1	-
@@ -75,6 +82,12 @@ R	net/minecraft/advancements/AdvancementRewards	experience	I	-
 R	net/minecraft/advancements/AdvancementRewards	loot	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;>;
 R	net/minecraft/advancements/AdvancementRewards	recipes	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/resources/ResourceLocation;>;
 R	net/minecraft/advancements/AdvancementRewards	function	Ljava/util/Optional;	-
+C	net/minecraft/advancements/AdvancementTree	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/advancements/AdvancementTree
+M	net/minecraft/advancements/AdvancementTree	<init>	()V	1	-
+M	net/minecraft/advancements/AdvancementTree	addAll	(Ljava/util/Collection;)V	1	(Ljava/util/Collection<Lnet/minecraft/advancements/AdvancementHolder;>;)V
+M	net/minecraft/advancements/AdvancementTree	get	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/AdvancementNode;	1	-
+M	net/minecraft/advancements/AdvancementTree	roots	()Ljava/lang/Iterable;	1	()Ljava/lang/Iterable<Lnet/minecraft/advancements/AdvancementNode;>;
 C	net/minecraft/advancements/AdvancementType	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/advancements/AdvancementType;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
 Q	net/minecraft/advancements/AdvancementType
 E	net/minecraft/advancements/AdvancementType	3
@@ -100,6 +113,9 @@ M	net/minecraft/advancements/DisplayInfo	getY	()F	1	-
 M	net/minecraft/advancements/DisplayInfo	isHidden	()Z	1	-
 M	net/minecraft/advancements/DisplayInfo	shouldAnnounceChat	()Z	1	-
 M	net/minecraft/advancements/DisplayInfo	shouldShowToast	()Z	1	-
+C	net/minecraft/advancements/TreeNodePosition	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/advancements/TreeNodePosition
+M	net/minecraft/advancements/TreeNodePosition	run	(Lnet/minecraft/advancements/AdvancementNode;)V	9	-
 C	net/minecraft/advancements/critereon/MinMaxBounds	1537	java/lang/Object	-	<T:Ljava/lang/Number;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/advancements/critereon/MinMaxBounds
 C	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	65585	java/lang/Record	net/minecraft/advancements/critereon/MinMaxBounds	Ljava/lang/Record;Lnet/minecraft/advancements/critereon/MinMaxBounds<Ljava/lang/Double;>;	25	paper-server-1.21.1
@@ -392,6 +408,7 @@ F	net/minecraft/server/MinecraftServer	port	I	2	-
 F	net/minecraft/server/MinecraftServer	preventProxyConnections	Z	2	-
 F	net/minecraft/server/MinecraftServer	profiler	Lnet/minecraft/util/profiling/ProfilerFiller;	2	-
 F	net/minecraft/server/MinecraftServer	pvp	Z	2	-
+F	net/minecraft/server/MinecraftServer	resources	Lnet/minecraft/server/MinecraftServer$ReloadableResources;	1	-
 F	net/minecraft/server/MinecraftServer	running	Z	66	-
 F	net/minecraft/server/MinecraftServer	serverThread	Ljava/lang/Thread;	17	-
 F	net/minecraft/server/MinecraftServer	services	Lnet/minecraft/server/Services;	20	-
@@ -402,6 +419,14 @@ F	net/minecraft/server/MinecraftServer	stopped	Z	2	-
 F	net/minecraft/server/MinecraftServer	tickCount	I	2	-
 F	net/minecraft/server/MinecraftServer	tickTimesNanos	[J	18	-
 F	net/minecraft/server/MinecraftServer	ticksUntilAutosave	I	2	-
+C	net/minecraft/server/MinecraftServer$ReloadableResources	65585	java/lang/Record	java/lang/AutoCloseable	-	25	paper-server-1.21.1
+Q	net/minecraft/server/MinecraftServer$ReloadableResources
+R	net/minecraft/server/MinecraftServer$ReloadableResources	resourceManager	Lnet/minecraft/server/packs/resources/CloseableResourceManager;	-
+R	net/minecraft/server/MinecraftServer$ReloadableResources	managers	Lnet/minecraft/server/ReloadableServerResources;	-
+M	net/minecraft/server/MinecraftServer$ReloadableResources	<init>	(Lnet/minecraft/server/packs/resources/CloseableResourceManager;Lnet/minecraft/server/ReloadableServerResources;)V	1	-
+M	net/minecraft/server/MinecraftServer$ReloadableResources	close	()V	1	-
+M	net/minecraft/server/MinecraftServer$ReloadableResources	managers	()Lnet/minecraft/server/ReloadableServerResources;	1	-
+M	net/minecraft/server/MinecraftServer$ReloadableResources	resourceManager	()Lnet/minecraft/server/packs/resources/CloseableResourceManager;	1	-
 C	net/minecraft/server/PlayerAdvancements	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/ReloadableServerRegistries	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/ReloadableServerRegistries
@@ -412,8 +437,13 @@ M	net/minecraft/server/ReloadableServerRegistries$Holder	get	()Lnet/minecraft/co
 M	net/minecraft/server/ReloadableServerRegistries$Holder	getKeys	(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Collection;	1	(Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<*>;>;)Ljava/util/Collection<Lnet/minecraft/resources/ResourceLocation;>;
 M	net/minecraft/server/ReloadableServerRegistries$Holder	getLootTable	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/level/storage/loot/LootTable;	1	(Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;)Lnet/minecraft/world/level/storage/loot/LootTable;
 M	net/minecraft/server/ReloadableServerRegistries$Holder	lookup	()Lnet/minecraft/core/HolderGetter$Provider;	1	-
+C	net/minecraft/server/ReloadableServerResources	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/ServerAdvancementManager	33	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/ServerAdvancementManager
+M	net/minecraft/server/ServerAdvancementManager	<init>	(Lnet/minecraft/core/HolderLookup$Provider;)V	1	-
+M	net/minecraft/server/ServerAdvancementManager	get	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/AdvancementHolder;	1	-
+M	net/minecraft/server/ServerAdvancementManager	getAllAdvancements	()Ljava/util/Collection;	1	()Ljava/util/Collection<Lnet/minecraft/advancements/AdvancementHolder;>;
+M	net/minecraft/server/ServerAdvancementManager	tree	()Lnet/minecraft/advancements/AdvancementTree;	1	-
 C	net/minecraft/server/ServerFunctionLibrary	33	java/lang/Object	net/minecraft/server/packs/resources/PreparableReloadListener	-	-	paper-server-1.21.1
 Q	net/minecraft/server/ServerFunctionLibrary
 M	net/minecraft/server/ServerFunctionLibrary	<init>	(ILcom/mojang/brigadier/CommandDispatcher;)V	1	(ILcom/mojang/brigadier/CommandDispatcher<Lnet/minecraft/commands/CommandSourceStack;>;)V
@@ -632,8 +662,31 @@ M	net/minecraft/server/packs/repository/PackRepository	setSelected	(Ljava/util/C
 C	net/minecraft/server/packs/repository/PackSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/packs/repository/RepositorySource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/server/packs/repository/RepositorySource	Ljava/lang/FunctionalInterface;
+C	net/minecraft/server/packs/resources/CloseableResourceManager	1537	java/lang/Object	net/minecraft/server/packs/resources/ResourceManager,java/lang/AutoCloseable	-	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/resources/CloseableResourceManager
+M	net/minecraft/server/packs/resources/CloseableResourceManager	close	()V	1025	-
+C	net/minecraft/server/packs/resources/IoSupplier	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/resources/IoSupplier
+A	net/minecraft/server/packs/resources/IoSupplier	Ljava/lang/FunctionalInterface;
+M	net/minecraft/server/packs/resources/IoSupplier	get	()Ljava/lang/Object;	1025	()TT;
 C	net/minecraft/server/packs/resources/PreparableReloadListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/packs/resources/PreparableReloadListener
+C	net/minecraft/server/packs/resources/Resource	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/resources/Resource
+M	net/minecraft/server/packs/resources/Resource	<init>	(Lnet/minecraft/server/packs/PackResources;Lnet/minecraft/server/packs/resources/IoSupplier;)V	1	(Lnet/minecraft/server/packs/PackResources;Lnet/minecraft/server/packs/resources/IoSupplier<Ljava/io/InputStream;>;)V
+M	net/minecraft/server/packs/resources/Resource	open	()Ljava/io/InputStream;	1	-
+M	net/minecraft/server/packs/resources/Resource	sourcePackId	()Ljava/lang/String;	1	-
+C	net/minecraft/server/packs/resources/ResourceManager	1537	java/lang/Object	net/minecraft/server/packs/resources/ResourceProvider	-	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/resources/ResourceManager
+M	net/minecraft/server/packs/resources/ResourceManager	getNamespaces	()Ljava/util/Set;	1025	()Ljava/util/Set<Ljava/lang/String;>;
+M	net/minecraft/server/packs/resources/ResourceManager	getResourceStack	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/List;	1025	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/List<Lnet/minecraft/server/packs/resources/Resource;>;
+M	net/minecraft/server/packs/resources/ResourceManager	listPacks	()Ljava/util/stream/Stream;	1025	()Ljava/util/stream/Stream<Lnet/minecraft/server/packs/PackResources;>;
+M	net/minecraft/server/packs/resources/ResourceManager	listResourceStacks	(Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Map;	1025	(Ljava/lang/String;Ljava/util/function/Predicate<Lnet/minecraft/resources/ResourceLocation;>;)Ljava/util/Map<Lnet/minecraft/resources/ResourceLocation;Ljava/util/List<Lnet/minecraft/server/packs/resources/Resource;>;>;
+M	net/minecraft/server/packs/resources/ResourceManager	listResources	(Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Map;	1025	(Ljava/lang/String;Ljava/util/function/Predicate<Lnet/minecraft/resources/ResourceLocation;>;)Ljava/util/Map<Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/Resource;>;
+C	net/minecraft/server/packs/resources/ResourceProvider	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/resources/ResourceProvider
+A	net/minecraft/server/packs/resources/ResourceProvider	Ljava/lang/FunctionalInterface;
+M	net/minecraft/server/packs/resources/ResourceProvider	getResource	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	1025	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional<Lnet/minecraft/server/packs/resources/Resource;>;
 C	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener	1057	net/minecraft/server/packs/resources/SimplePreparableReloadListener	-	Lnet/minecraft/server/packs/resources/SimplePreparableReloadListener<Ljava/util/Map<Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonElement;>;>;	-	paper-server-1.21.1
 Q	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener
 C	net/minecraft/server/packs/resources/SimplePreparableReloadListener	1057	java/lang/Object	net/minecraft/server/packs/resources/PreparableReloadListener	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/server/packs/resources/PreparableReloadListener;	-	paper-server-1.21.1
@@ -3199,6 +3252,14 @@ R	net/minecraft/world/item/component/SuspiciousStewEffects$Entry	duration	I	-
 C	net/minecraft/world/item/component/TooltipProvider	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/component/Unbreakable	65585	java/lang/Record	net/minecraft/world/item/component/TooltipProvider	-	-	paper-server-1.21.1
 R	net/minecraft/world/item/component/Unbreakable	showInTooltip	Z	-
+C	net/minecraft/world/item/crafting/AbstractCookingRecipe	1057	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe	net/minecraft/world/item/crafting/Recipe	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/AbstractCookingRecipe
+C	net/minecraft/world/item/crafting/BlastingRecipe	33	net/minecraft/world/item/crafting/AbstractCookingRecipe	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/BlastingRecipe
+M	net/minecraft/world/item/crafting/BlastingRecipe	<init>	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/CookingBookCategory;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;FI)V	1	-
+C	net/minecraft/world/item/crafting/CampfireCookingRecipe	33	net/minecraft/world/item/crafting/AbstractCookingRecipe	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/CampfireCookingRecipe
+M	net/minecraft/world/item/crafting/CampfireCookingRecipe	<init>	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/CookingBookCategory;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;FI)V	1	-
 C	net/minecraft/world/item/crafting/CookingBookCategory	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/item/crafting/CookingBookCategory;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
 Q	net/minecraft/world/item/crafting/CookingBookCategory
 E	net/minecraft/world/item/crafting/CookingBookCategory	3
@@ -3222,6 +3283,39 @@ X	net/minecraft/world/item/crafting/RecipeHolder	equals,hashCode,toString
 C	net/minecraft/world/item/crafting/RecipeInput	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/crafting/RecipeManager	33	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/item/crafting/RecipeManager
+M	net/minecraft/world/item/crafting/RecipeManager	<init>	(Lnet/minecraft/core/HolderLookup$Provider;)V	1	-
+M	net/minecraft/world/item/crafting/RecipeManager	addRecipe	(Lnet/minecraft/world/item/crafting/RecipeHolder;)V	1	(Lnet/minecraft/world/item/crafting/RecipeHolder<*>;)V
+M	net/minecraft/world/item/crafting/RecipeManager	clearRecipes	()V	1	-
+M	net/minecraft/world/item/crafting/RecipeManager	removeRecipe	(Lnet/minecraft/resources/ResourceLocation;)Z	1	-
+M	net/minecraft/world/item/crafting/RecipeManager	replaceRecipes	(Ljava/lang/Iterable;)V	1	(Ljava/lang/Iterable<Lnet/minecraft/world/item/crafting/RecipeHolder<*>;>;)V
+C	net/minecraft/world/item/crafting/ShapedRecipe	33	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe	net/minecraft/world/item/crafting/CraftingRecipe	Lio/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe<Lnet/minecraft/world/item/crafting/CraftingInput;>;Lnet/minecraft/world/item/crafting/CraftingRecipe;	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/ShapedRecipe
+M	net/minecraft/world/item/crafting/ShapedRecipe	<init>	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/CraftingBookCategory;Lnet/minecraft/world/item/crafting/ShapedRecipePattern;Lnet/minecraft/world/item/ItemStack;)V	1	-
+C	net/minecraft/world/item/crafting/ShapedRecipePattern	49	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/ShapedRecipePattern
+M	net/minecraft/world/item/crafting/ShapedRecipePattern	of	(Ljava/util/Map;[Ljava/lang/String;)Lnet/minecraft/world/item/crafting/ShapedRecipePattern;	137	(Ljava/util/Map<Ljava/lang/Character;Lnet/minecraft/world/item/crafting/Ingredient;>;[Ljava/lang/String;)Lnet/minecraft/world/item/crafting/ShapedRecipePattern;
+C	net/minecraft/world/item/crafting/ShapelessRecipe	33	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe	net/minecraft/world/item/crafting/CraftingRecipe	Lio/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe<Lnet/minecraft/world/item/crafting/CraftingInput;>;Lnet/minecraft/world/item/crafting/CraftingRecipe;	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/ShapelessRecipe
+M	net/minecraft/world/item/crafting/ShapelessRecipe	<init>	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/CraftingBookCategory;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/NonNullList;)V	1	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/CraftingBookCategory;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/crafting/Ingredient;>;)V
+C	net/minecraft/world/item/crafting/SingleItemRecipe	1057	java/lang/Object	net/minecraft/world/item/crafting/Recipe	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/SingleItemRecipe
+C	net/minecraft/world/item/crafting/SmeltingRecipe	33	net/minecraft/world/item/crafting/AbstractCookingRecipe	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/SmeltingRecipe
+M	net/minecraft/world/item/crafting/SmeltingRecipe	<init>	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/CookingBookCategory;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;FI)V	1	-
+C	net/minecraft/world/item/crafting/SmithingRecipe	1537	java/lang/Object	net/minecraft/world/item/crafting/Recipe	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/SmithingRecipe
+C	net/minecraft/world/item/crafting/SmithingTransformRecipe	33	java/lang/Object	net/minecraft/world/item/crafting/SmithingRecipe	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/SmithingTransformRecipe
+M	net/minecraft/world/item/crafting/SmithingTransformRecipe	<init>	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;Z)V	1	-
+C	net/minecraft/world/item/crafting/SmithingTrimRecipe	33	java/lang/Object	net/minecraft/world/item/crafting/SmithingRecipe	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/SmithingTrimRecipe
+M	net/minecraft/world/item/crafting/SmithingTrimRecipe	<init>	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Z)V	1	-
+C	net/minecraft/world/item/crafting/SmokingRecipe	33	net/minecraft/world/item/crafting/AbstractCookingRecipe	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/SmokingRecipe
+M	net/minecraft/world/item/crafting/SmokingRecipe	<init>	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/CookingBookCategory;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;FI)V	1	-
+C	net/minecraft/world/item/crafting/StonecutterRecipe	33	net/minecraft/world/item/crafting/SingleItemRecipe	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/StonecutterRecipe
+M	net/minecraft/world/item/crafting/StonecutterRecipe	<init>	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V	1	-
 C	net/minecraft/world/item/trading/ItemCost	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/item/trading/ItemCost
 R	net/minecraft/world/item/trading/ItemCost	item	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;
