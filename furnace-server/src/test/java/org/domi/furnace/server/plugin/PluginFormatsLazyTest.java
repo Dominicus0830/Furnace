@@ -4,6 +4,7 @@ package org.domi.furnace.server.plugin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.URL;
@@ -211,15 +212,19 @@ class PluginFormatsLazyTest {
     }
 
     @Test
-    void spigotNamedNmsPluginFetchesMappingsByDefaultAndStillLoadsWhenItFails() throws Exception {
+    void spigotNamedNmsPluginGetsTheBundledMappingsByDefaultEvenOffline() throws Exception {
         Path dir = tmp.resolve("plugins");
         bukkitJar(dir.resolve(PluginBootstrapper.BUKKIT_FOLDER).resolve("b.jar"), true);
         RecordingFormat rec = new RecordingFormat();
         boot = PluginBootstrapper.bootstrap(dir, defaultsOffline(), PluginFormats.of(List.of(rec)), ServerLibraries.DEFAULT);
         assertTrue(boot.spigotMappingsTried(), "기본(download)이라 따로 켜지 않아도 받으려 한다");
-        assertEquals(List.of("Beta"), boot.prepared().stream().map(p -> p.description().name()).toList(), "받지 못해도 플러그인은 올린다(그 NMS 호출만 실패)");
+        assertEquals(List.of("Beta"), boot.prepared().stream().map(p -> p.description().name()).toList(), "플러그인은 올라간다");
         assertFalse(rec.settings.get(0).containsKey(PluginBootstrapper.SPIGOT_MAPPING_FILES), "대응표 경로는 설정으로 미리 넘기지 않는다(어댑터가 필요하다고 할 때만 묻는다)");
-        assertEquals(java.util.Collections.singletonList(null), rec.askedFiles, "어댑터가 물었고, 준비 못 한 대응표는 null 로 답한다");
+        assertEquals(1, rec.askedFiles.size(), "어댑터가 물었다");
+        String joined = rec.askedFiles.get(0);
+        assertNotNull(joined, "오프라인이어도 jar 에 실린 대응표를 푼 세 파일을 준다");
+        assertEquals(3, joined.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator)).length);
+        assertTrue(joined.contains("bundled"), joined);
         assertEquals(List.of(), boot.failures());
     }
 

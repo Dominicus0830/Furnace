@@ -1077,6 +1077,18 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
+    public java.util.Collection<org.bukkit.Material> getInfiniburn() {
+        String tag = switch (handle.dimensionType()) {
+            case "minecraft:overworld" -> "infiniburn_overworld";
+            case "minecraft:the_nether" -> "infiniburn_nether";
+            case "minecraft:the_end" -> "infiniburn_end";
+            default -> throw new UnsupportedFeature("World#getInfiniburn(" + handle.dimensionType() + ")", "the infiniburn tag of a dimension type made by a plugin is not exposed yet");
+        };
+        var t = org.bukkit.Bukkit.getTag(org.bukkit.Tag.REGISTRY_BLOCKS, NamespacedKey.minecraft(tag), org.bukkit.Material.class);
+        return t == null ? new java.util.HashSet<>() : new java.util.HashSet<>(t.getValues());   // Paper: getTagOrEmpty 를 HashSet 으로
+    }
+
+    @Override
     public int getMinHeight() {
         return switch (handle.dimensionType()) {
             case "minecraft:overworld" -> -64;

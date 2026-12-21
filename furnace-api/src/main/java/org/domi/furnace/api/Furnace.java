@@ -51,6 +51,9 @@ public interface Furnace {
     /** 전리품 상자 다시 채우기 설정(Paper lootables.*). 서버가 알려 주지 않으면 Paper 기본값. */
     default org.domi.furnace.api.world.LootableRules lootableRules() { return org.domi.furnace.api.world.LootableRules.PAPER_DEFAULT; }
 
+    /** 데이터 팩 전리품 표를 굴리거나 상자를 채운다({@link org.domi.furnace.api.loot.LootTables}). */
+    default org.domi.furnace.api.loot.LootTables lootTables() { throw new UnsupportedOperationException("lootTables"); }
+
     String version();
 
     /** "1.21.1". */
@@ -171,8 +174,14 @@ public interface Furnace {
     /** 서버가 저장하는 이름 붙은 보스바(/bossbar). 서버가 주지 않으면 UnsupportedOperationException. */
     default org.domi.furnace.api.bossbar.ServerBossBars serverBossBars() { throw new UnsupportedOperationException("serverBossBars"); }
 
+    /** 점수판 팀·플레이어별 점수판({@link org.domi.furnace.api.scoreboard.Scoreboards}). */
+    default org.domi.furnace.api.scoreboard.Scoreboards scoreboards() { throw new UnsupportedOperationException("scoreboards"); }
+
     /** 서버 틱 제어(/tick 과 같은 상태). 서버가 주지 않으면 UnsupportedOperationException. */
     default org.domi.furnace.api.world.TickControl tickControl() { throw new UnsupportedOperationException("tickControl"); }
+
+    /** 지도 만들기·칠하기·사람별 그림({@link org.domi.furnace.api.map.Maps}). */
+    default org.domi.furnace.api.map.Maps maps() { throw new UnsupportedOperationException("maps"); }
 
     CommandSender console();
 
@@ -190,6 +199,12 @@ public interface Furnace {
 
     /** 레시피 레지스트리(데이터 팩 + 플러그인). */
     org.domi.furnace.api.recipe.RecipeRegistry recipes();
+
+    /** 플러그인 양조 레시피({@link org.domi.furnace.api.recipe.BrewingRecipes}). */
+    default org.domi.furnace.api.recipe.BrewingRecipes brewing() { throw new UnsupportedOperationException("brewing"); }
+
+    /** 아이템별 발사기 동작({@link org.domi.furnace.api.item.DispenseBehaviors}). */
+    default org.domi.furnace.api.item.DispenseBehaviors dispenseBehaviors() { throw new UnsupportedOperationException("dispenseBehaviors"); }
 
     FurnaceScheduler scheduler();
 

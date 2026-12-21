@@ -642,6 +642,9 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** 이 월드에 켜진 기능 플래그(Paper). */
     java.util.Set<FeatureFlag> getFeatureFlags();
 
+    /** 이 차원 종류의 영원히 타는 블록(infiniburn 태그) 모음(Paper). */
+    java.util.Collection<org.bukkit.Material> getInfiniburn();
+
     int getMinHeight();
 
     int getMaxHeight();

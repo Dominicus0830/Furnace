@@ -927,6 +927,8 @@ class EventBridgeTest {
             tp.close();
             server.tick(3);
             assertEquals(1, seen(org.bukkit.event.player.PlayerQuitEvent.class).size());
+            assertEquals(org.bukkit.event.player.PlayerQuitEvent.QuitReason.DISCONNECTED,
+                    ((org.bukkit.event.player.PlayerQuitEvent) seen(org.bukkit.event.player.PlayerQuitEvent.class).get(0)).getReason());
         }
     }
 }

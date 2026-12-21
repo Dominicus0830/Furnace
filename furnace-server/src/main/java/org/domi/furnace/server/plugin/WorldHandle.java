@@ -865,6 +865,33 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return !e.wasCanceled();
     }
 
+    /** 공개 API 폭발: createExplosionNow 와 같은 길에 규칙(full 계산기 — 다리 NMS 폭발과 같은 자리)을 얹고 결과를 돌려준다. */
+    @Override
+    public org.domi.furnace.api.world.ExplosionOutcome explodeNow(org.domi.furnace.api.world.ExplosionSpec spec) {
+        ChunkPos cp = ChunkPos.ofBlock(spec.x(), spec.z());
+        Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "explodeNow");
+        if (r == null) throw new IllegalStateException("the chunk is not loaded: " + cp);
+        var level = r.level();
+        org.domi.furnace.server.entity.Entity srcEntity = null;
+        org.domi.furnace.server.entity.Player srcPlayer = null;
+        if (spec.source() != null) {
+            Object internal = host.internals().entityNow(spec.source(), Object.class);
+            if (internal instanceof org.domi.furnace.server.entity.Player p) srcPlayer = p;
+            else srcEntity = (org.domi.furnace.server.entity.Entity) internal;
+        }
+        var e = new org.domi.furnace.server.block.Explosion(level, srcEntity, spec.x(), spec.y(), spec.z(), spec.power(), spec.fire(),
+                level.destroyType(spec.interaction().name())).excludeSourceFromDamage(spec.excludeSource());
+        if (srcPlayer != null) e.withSourcePlayer(srcPlayer);
+        if (spec.rules() != null) e.withCalculator(ExplosionRulesCalculator.of(host, spec.rules()), 22, 21, "minecraft:entity.generic.explode");
+        e.explode();
+        e.finalizeExplosion(true);
+        List<BlockPos> blown = new ArrayList<>(e.toBlow().size());
+        for (var p : e.toBlow()) blown.add(new BlockPos(p.x(), p.y(), p.z()));
+        var hit = new java.util.LinkedHashMap<org.domi.furnace.api.entity.Player, org.domi.furnace.api.math.Vector3d>();
+        e.hitPlayers().forEach((p, v) -> hit.put(host.player(p), new org.domi.furnace.api.math.Vector3d(v[0], v[1], v[2])));
+        return new org.domi.furnace.api.world.ExplosionOutcome(e.wasCanceled(), List.copyOf(blown), java.util.Collections.unmodifiableMap(hit));
+    }
+
     /** 소유 스레드에서: 구 안의 엔티티와 플레이어. */
     private List<Entity> nearbyOn(Region r, Location center, double radius) {
         double r2 = radius * radius;

@@ -111,7 +111,7 @@ final class Mappings {
                 (f, b) -> pushText(b.getJoinMessage(), f.joinMessage(), t -> f.joinMessage(t)),
                 (f, b) -> pullText(f.joinMessage(), b.getJoinMessage(), b::setJoinMessage));
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerQuitEvent.class, org.bukkit.event.player.PlayerQuitEvent.class,
-                f -> new org.bukkit.event.player.PlayerQuitEvent(p(f.player()), Compat.legacy(f.quitMessage())),
+                f -> new org.bukkit.event.player.PlayerQuitEvent(p(f.player()), Compat.legacy(f.quitMessage()), quitReason(f.reason())),
                 (f, b) -> pushText(b.getQuitMessage(), f.quitMessage(), t -> f.quitMessage(t)),
                 (f, b) -> pullText(f.quitMessage(), b.getQuitMessage(), b::setQuitMessage));
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerKickEvent.class, org.bukkit.event.player.PlayerKickEvent.class,
@@ -584,7 +584,8 @@ final class Mappings {
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkLoadEvent.class, org.bukkit.event.world.ChunkLoadEvent.class,
                 f -> new org.bukkit.event.world.ChunkLoadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), f.newChunk()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkUnloadEvent.class, org.bukkit.event.world.ChunkUnloadEvent.class,
-                f -> new org.bukkit.event.world.ChunkUnloadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ())), (f, b) -> {});
+                f -> new org.bukkit.event.world.ChunkUnloadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), f.saveChunk()),
+                (f, b) -> f.saveChunk(b.isSaveChunk()));
     }
 
     private static void registerOther() {
@@ -905,6 +906,16 @@ final class Mappings {
     }
 
     /** PlayerKickEvent#getLeaveMessage 의 기본값("§e이름 left the game"). */
+    /** Paper QuitReason 에는 서버 종료가 없다(종료 때는 DISCONNECTED). */
+    private static org.bukkit.event.player.PlayerQuitEvent.QuitReason quitReason(org.domi.furnace.api.net.QuitReason r) {
+        return switch (r) {
+            case KICKED -> org.bukkit.event.player.PlayerQuitEvent.QuitReason.KICKED;
+            case TIMED_OUT -> org.bukkit.event.player.PlayerQuitEvent.QuitReason.TIMED_OUT;
+            case ERRONEOUS_STATE -> org.bukkit.event.player.PlayerQuitEvent.QuitReason.ERRONEOUS_STATE;
+            case DISCONNECTED, SERVER_SHUTDOWN -> org.bukkit.event.player.PlayerQuitEvent.QuitReason.DISCONNECTED;
+        };
+    }
+
     private static String defaultLeaveMessage(org.domi.furnace.api.entity.Player player) { return "§e" + player.name() + " left the game"; }
 
     /**
