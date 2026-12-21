@@ -381,8 +381,9 @@ class NmsEntitySubclassTest {
             var player = Bukkit.getPlayer("Seats");
             g.scale = 1.0F;
             float h1 = health(g);
+            int c1 = g.calls;   // 틱 동안 다른 피해(햇빛 불 등)도 같은 재정의를 지난다
             on(() -> { bukkit.damage(2.0, player); return null; });
-            assertEquals(3, g.calls);
+            assertEquals(c1 + 1, g.calls);
             assertNotNull(g.last.getEntity(), "원인 엔티티");
             assertEquals(player.getUniqueId(), g.last.getEntity().getUUID());
             assertNotNull(g.last.furnaceOrigin(), "서버가 만든 출처");
