@@ -25,7 +25,9 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
     public static final int QUICKCRAFT_HEADER_END = 2;
     public static final int CARRIED_SLOT_SIZE = Integer.MAX_VALUE;
 
+    @org.domi.furnace.compat.nms.NmsLinkedField
     public final NonNullList<Slot> slots = NonNullList.create();
+    @org.domi.furnace.compat.nms.NmsLinkedField
     public final int containerId;
     private final MenuType<?> menuType;
     private ItemStack carried = ItemStack.EMPTY;

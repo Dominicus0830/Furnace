@@ -16,6 +16,7 @@ class ItemCombinerMenu {
 
     protected final ContainerLevelAccess access;
     protected final net.minecraft.world.entity.player.Player player;
+    @org.domi.furnace.compat.nms.NmsLinkedField
     protected final net.minecraft.world.Container inputSlots;
 
     /** 생성기 전용: 서버가 연 창의 보기(바닐라 종류 클래스 AnvilMenu·SmithingMenu 의 객체). */

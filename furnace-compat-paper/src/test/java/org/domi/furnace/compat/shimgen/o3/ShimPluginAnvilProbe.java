@@ -93,6 +93,11 @@ public final class ShimPluginAnvilProbe {
             FieldRedirects.set$Player$containerMenu(sp, gui);
             sp.initMenu(gui);
             check(out, "gui id", id, gui.containerId);
+            // Paper 몸통 findSlot(slots 연결 필드 읽기, 2026-12-21): 단축 칸 0 은 모루 3칸 + 가방 27칸 뒤
+            check(out, "gui findSlot", java.util.OptionalInt.of(30),
+                    AbstractContainerMenu.class.getMethod("findSlot", Container.class, int.class).invoke(gui, sp.getInventory(), 0));
+            check(out, "inventory menu findSlot", java.util.OptionalInt.of(36),
+                    AbstractContainerMenu.class.getMethod("findSlot", Container.class, int.class).invoke(FieldRedirects.get$Player$inventoryMenu(sp), sp.getInventory(), 0));
             check(out, "gui open", true, FieldRedirects.get$Player$containerMenu(sp) == gui);
             check(out, "gui type", InventoryType.ANVIL, p.getOpenInventory().getTopInventory().getType());
             check(out, "gui top equals", gui.getBukkitView().getTopInventory(), p.getOpenInventory().getTopInventory());
