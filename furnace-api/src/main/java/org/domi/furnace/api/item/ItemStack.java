@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Consumer;
+import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.api.persistence.PersistentDataContainer;
 import org.domi.furnace.api.persistence.PersistentDataView;
 
@@ -106,4 +107,24 @@ public record ItemStack(String type, int amount, Map<String, String> components,
      * 바뀐 것이 없으면 이 스택 그대로를 돌려준다. custom_data 의 다른 값은 건드리지 않는다.
      */
     public ItemStack withPersistentData(Consumer<PersistentDataContainer> edit) { return ItemSupport.get().editPersistentData(this, edit); }
+
+    // ------------------------------------------------------------------ 저장 꼴(아무 스레드)
+
+    /** 저장용 NBT({@code {id, count, components, DataVersion}}). 판이 올라가도 {@link #fromNbt} 가 데이터 픽서로 고쳐 읽는다. 빈 스택이면 IllegalArgumentException. */
+    public NbtCompound toNbt() { return ItemSupport.get().toNbt(this); }
+
+    /** {@link #toNbt} 의 반대. 더 새 판이거나 읽을 수 없으면 IllegalArgumentException. */
+    public static ItemStack fromNbt(NbtCompound tag) { return ItemSupport.get().fromNbt(tag); }
+
+    /** 압축 바이트(Paper {@code serializeAsBytes} 와 같은 꼴 — Paper 서버와 주고받아도 된다). DB 칸·파일에 넣기 좋다. */
+    public byte[] toBytes() { return ItemSupport.get().toBytes(this); }
+
+    /** {@link #toBytes} 의 반대. */
+    public static ItemStack fromBytes(byte[] bytes) { return ItemSupport.get().fromBytes(bytes); }
+
+    /** JSON 으로 옮길 값(Map·List·String·Boolean·수만, Paper {@code serializeItemAsJson} 과 같은 모양). Gson·Jackson 으로 그대로 쓸 수 있다. */
+    public Map<String, Object> toJson() { return ItemSupport.get().toJson(this); }
+
+    /** {@link #toJson} 의 반대. */
+    public static ItemStack fromJson(Map<String, Object> json) { return ItemSupport.get().fromJson(json); }
 }

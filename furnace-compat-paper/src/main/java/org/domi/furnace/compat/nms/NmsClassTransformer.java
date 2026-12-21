@@ -148,7 +148,10 @@ public final class NmsClassTransformer implements ClassTransformer {
     public byte[] transform(ClassFiles files, String className, byte[] bytes) {
         String hay = latin1(bytes);   // 문턱 조각 찾기는 이 한 벌로(복사 한 번)
         boolean names = options.versionedPackage() && contains(hay, NAME_READS);
-        if (!contains(hay, NEEDLES) && !names && !mayRedirect(hay, bytes)) return null;
+        // Spigot 이름 jar 는 NMS 이름이 없는 일반 도우미 클래스(예: Reflex.getMethod(Class, String, ...))도 이름을 문자열로 받아 리플렉션하므로
+        // Paper 의 ReflectionRemapper 처럼 Class 멤버 호출을 모두 연다(런타임에 NMS 클래스일 때만 바꾸고 나머지는 이름 그대로)
+        boolean spigotMembers = spigot != null;
+        if (!contains(hay, NEEDLES) && !names && !mayRedirect(hay, bytes) && !(spigotMembers && callsRewrittenReflection(bytes))) return null;
         boolean members = contains(hay, NMS_HINTS);
         ClassReader reader = new ClassReader(bytes);
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
@@ -202,7 +205,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         }
         // Field.setLong·setDouble 걸개는 값(범주 2)을 지역 변수 하나에 잠시 둔다 — 그 메서드의 원래 maxLocals 뒤 칸(이름·서술자는 이름을 바꾼 뒤)
         Map<String, Integer> wideLocals = symbols.hasRedirects() && callsWideFieldSet(bytes) ? maxLocals(reader, remapper) : null;
-        ClassVisitor chain = new ReflectionRewriter(writer, changed, plugin, members, names, symbols.hasRedirects(), wideLocals);
+        ClassVisitor chain = new ReflectionRewriter(writer, changed, plugin, members, spigotMembers, names, symbols.hasRedirects(), wideLocals);
         chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads.with(files));
         if (pre != null) pre.accept(chain);
         else reader.accept(new ClassRemapper(chain, remapper), 0);
@@ -505,6 +508,8 @@ public final class NmsClassTransformer implements ClassTransformer {
         private final boolean[] changed;
         private final String plugin;
         private final boolean members;
+        /** Spigot 이름 jar — Class 멤버 다리를 NMS 이름 문턱 없이 단다. */
+        private final boolean classMembers;
         private final boolean names;
         /** 필드 리다이렉트가 있다 — Field.get*·set*·Lookup 필드 핸들 걸개를 NMS 이름 문턱 없이 단다(설계 4.4). */
         private final boolean redirect;
@@ -514,12 +519,13 @@ public final class NmsClassTransformer implements ClassTransformer {
         /** Field.setLong·setDouble 이 있는 클래스의 메서드별 원래 maxLocals(없으면 null — 그 호출이 없다). */
         private final Map<String, Integer> wideLocals;
 
-        ReflectionRewriter(ClassVisitor next, boolean[] changed, String plugin, boolean members, boolean names, boolean redirect,
+        ReflectionRewriter(ClassVisitor next, boolean[] changed, String plugin, boolean members, boolean classMembers, boolean names, boolean redirect,
                 Map<String, Integer> wideLocals) {
             super(Opcodes.ASM9, next);
             this.changed = changed;
             this.plugin = plugin;
             this.members = members;
+            this.classMembers = classMembers;
             this.names = names;
             this.redirect = redirect;
             this.wideLocals = wideLocals;
@@ -685,7 +691,7 @@ public final class NmsClassTransformer implements ClassTransformer {
                         }
                     }
                     if (opcode == Opcodes.INVOKEVIRTUAL && owner.equals("java/lang/Class")) {
-                        if (members && CLASS_MEMBER_BRIDGES.contains(mname)) {
+                        if ((members || classMembers) && CLASS_MEMBER_BRIDGES.contains(mname)) {
                             bridge(REFLECT, mname, "(Ljava/lang/Class;" + desc.substring(1, desc.indexOf(')')) + S + desc.substring(desc.indexOf(')')));
                             return;
                         }

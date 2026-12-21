@@ -963,9 +963,11 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public void chunkUnload(String dimension, int cx, int cz) {
-        if (!wChunkUnload.on()) return;
-        bus().call(new ChunkUnloadEvent(dimension, cx, cz));
+    public boolean chunkUnload(String dimension, int cx, int cz) {
+        if (!wChunkUnload.on()) return true;
+        var e = new ChunkUnloadEvent(dimension, cx, cz);
+        bus().call(e);
+        return e.saveChunk();
     }
 
     // ------------------------------------------------------------------ 3단계: 플레이어

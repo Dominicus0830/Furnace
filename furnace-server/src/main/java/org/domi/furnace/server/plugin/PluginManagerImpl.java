@@ -440,6 +440,8 @@ public final class PluginManagerImpl implements PluginManager {
         host.removeAttachments(p);
         host.removeChannels(p);
         host.recipes().removeAll(p);
+        host.brewing().removeAll(p);   // 양조 레시피
+        host.dispenseBehaviors().removeAll(p);   // 발사기 동작
         host.gameRules().unregisterAll(p);
         host.difficulty().unregisterAll(p);
         org.domi.furnace.server.loot.EnchantmentToggles.removeOwner(p.name());   // 이 플러그인이 끈 마법부여

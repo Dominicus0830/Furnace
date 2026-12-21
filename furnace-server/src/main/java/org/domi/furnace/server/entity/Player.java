@@ -212,7 +212,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
          * 블록에 매인 바닐라 창(제작대·모루 등)을 (x,y,z) 칸 것으로 연다 — 연결 스레드에서 이뤄지고, 열렸으면(InventoryOpenEvent 가 안 막았으면) done 이 true.
          * force 면 열린 창은 거리·블록 검사를 하지 않는다(CraftBukkit checkReachable=false). 어느 스레드에서든.
          */
-        default void openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force,
+        default void openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force, org.domi.furnace.api.text.Text title,
                 java.util.concurrent.CompletableFuture<Boolean> done) { done.complete(false); }
 
         /** 열린 플러그인 Menu 의 제목을 바꾼다(같은 창 번호로 화면을 다시 열고 내용을 다시 보낸다). 연결 스레드에서 불러야 한다. */

@@ -29,6 +29,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   maxAirTicks => org.domi.furnace.compat.nms.NmsEntityFields.maxAirTicks read=owner write
   invulnerableTime => org.domi.furnace.compat.nms.NmsEntityFields.invulnerableTime read=owner write
   lastLavaContact => org.domi.furnace.compat.nms.NmsEntityFields.lastLavaContact read=owner write
+  removalReason => org.domi.furnace.compat.nms.NmsEntityFields.entityRemovalReason read=owner write
   portalProcess => org.domi.furnace.compat.nms.NmsEntityFields.portalProcess read=owner write
   fluidOnEyes => org.domi.furnace.compat.nms.NmsEntityFields.fluidOnEyes read=owner
   collisionLoadChunks => org.domi.furnace.compat.nms.NmsEntityFields.collisionLoadChunks read=any write
@@ -155,6 +156,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   invulnerable:Z => server read=owner write
   wasEyeInWater:Z => server read=owner write
 class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  lastClimbablePos => org.domi.furnace.compat.nms.NmsEntityFields.lastClimbablePos read=owner write
+  frictionState => org.domi.furnace.compat.nms.NmsEntityFields.frictionState read=owner write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ARROW_COUNT_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_ARROW_COUNT_ID")
   DATA_HEALTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_HEALTH_ID")
@@ -222,6 +225,7 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   affectsSpawning => org.domi.furnace.compat.nms.NmsEntityFields.affectsSpawning read=owner write
   experienceLevel => org.domi.furnace.compat.nms.NmsEntityFields.experienceLevel read=owner write
   totalExperience => org.domi.furnace.compat.nms.NmsEntityFields.totalExperience read=owner write
+  sleepCounter => org.domi.furnace.compat.nms.NmsEntityFields.sleepCounter read=owner write
   experienceProgress => org.domi.furnace.compat.nms.NmsEntityFields.experienceProgress read=owner write
   inventoryMenu => org.domi.furnace.compat.nms.NmsEntityFields.inventoryMenu read=any
   abilities:Lnet/minecraft/world/entity/player/Abilities; => NmsEntityFields.abilities read=any

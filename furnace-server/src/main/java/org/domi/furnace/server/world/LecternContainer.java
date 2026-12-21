@@ -11,7 +11,15 @@ public final class LecternContainer implements Container {
 
     private final LecternBlockEntity be;
 
-    public LecternContainer(LecternBlockEntity be) { this.be = be; }
+    /** 블록 없이 연 창(Paper MenuType#create)의 책 선반 — 월드의 블록을 건드리지 않고 거리 검사도 없다. */
+    private final boolean detached;
+
+    public LecternContainer(LecternBlockEntity be) { this(be, false); }
+
+    public LecternContainer(LecternBlockEntity be, boolean detached) {
+        this.be = be;
+        this.detached = detached;
+    }
 
     public LecternBlockEntity blockEntity() { return be; }
 
@@ -37,12 +45,17 @@ public final class LecternContainer implements Container {
 
     /** onBookItemRemoved: 쪽 0, 블록 상태 has_book=false(신호 끔). */
     private void removeBook() {
+        if (detached) {
+            be.setBook(ItemStack.EMPTY, null);
+            return;
+        }
         Region r = MenuBlockContext.current();
         be.setBook(ItemStack.EMPTY, r == null ? null : r.level());
         if (r != null) LecternBlock.resetBookState(null, r.level(), be.pos(), r.level().getBlockState(be.pos()), false);
     }
 
     @Override public void setChanged() {
+        if (detached) return;
         Region r = MenuBlockContext.current();
         if (r != null) r.markBlockEntityChanged(be);
     }
@@ -50,6 +63,7 @@ public final class LecternContainer implements Container {
     @Override public int maxStackSize() { return 1; }
 
     @Override public boolean stillValid(MenuPlayer player) {
+        if (detached) return true;
         var p = be.pos();
         return !be.isRemoved() && player.distanceToSqr(p.x() + 0.5, p.y() + 0.5, p.z() + 0.5) <= 64.0;
     }

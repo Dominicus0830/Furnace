@@ -80,6 +80,26 @@ public interface ItemSupport {
     /** {@link #encodeComponentValue} 의 반대: {@code bytes} 의 위치부터 값 하나를 읽어(버퍼의 위치·한도는 바꾸지 않는다) 저장 꼴 SNBT 와 읽은 바이트 수를 준다. 잘못된 바이트면 IllegalArgumentException. */
     ItemComponentWireValue decodeComponentValue(String component, java.nio.ByteBuffer bytes);
 
+    // ------------------------------------------------------------------ 스택 저장 꼴(DB·파일·다른 서버로 옮기기)
+
+    /** 바닐라 {@code ItemStack.save} 꼴 {@code {id, count, components}} 에 {@code DataVersion} 을 붙인 NBT. 빈 스택이면 IllegalArgumentException. */
+    default NbtCompound toNbt(ItemStack stack) { throw new UnsupportedOperationException("toNbt"); }
+
+    /** {@link #toNbt} 의 반대. {@code DataVersion} 이 옛것이면 데이터 픽서를 거치고, 없으면 지금 판으로 본다. 더 새 판이거나 읽을 수 없으면 IllegalArgumentException. */
+    default ItemStack fromNbt(NbtCompound tag) { throw new UnsupportedOperationException("fromNbt"); }
+
+    /** {@link #toNbt} 를 gzip NBT 바이트로 — Paper {@code ItemStack#serializeAsBytes} 와 같은 바이트라 서로 읽힌다. */
+    default byte[] toBytes(ItemStack stack) { throw new UnsupportedOperationException("toBytes"); }
+
+    /** {@link #toBytes} 의 반대(Paper {@code deserializeBytes} 가 만든 바이트도 읽는다). 규칙은 {@link #fromNbt} 와 같다. */
+    default ItemStack fromBytes(byte[] bytes) { throw new UnsupportedOperationException("fromBytes"); }
+
+    /** 바닐라 {@code ItemStack.CODEC} + JsonOps 꼴(Paper {@code serializeItemAsJson} 과 같다)에 {@code DataVersion} 을 붙인 값. 빈 스택이면 IllegalArgumentException. */
+    default Map<String, Object> toJson(ItemStack stack) { throw new UnsupportedOperationException("toJson"); }
+
+    /** {@link #toJson} 의 반대. {@code DataVersion} 규칙은 {@link #fromNbt} 와 같다. */
+    default ItemStack fromJson(Map<String, Object> json) { throw new UnsupportedOperationException("fromJson"); }
+
     // ------------------------------------------------------------------ 설치
 
     static ItemSupport get() {
