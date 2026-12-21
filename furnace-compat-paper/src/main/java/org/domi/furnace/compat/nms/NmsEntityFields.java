@@ -706,6 +706,30 @@ public final class NmsEntityFields {
 
     public static void skeletonConversionTime(net.minecraft.world.entity.monster.Skeleton self, int value) { setNamed(self, "Skeleton#conversionTime", value); }
 
+    public static double abstractMinecartDerailedX(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#derailedX"); }
+
+    public static void abstractMinecartDerailedX(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#derailedX", value); }
+
+    public static double abstractMinecartDerailedY(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#derailedY"); }
+
+    public static void abstractMinecartDerailedY(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#derailedY", value); }
+
+    public static double abstractMinecartDerailedZ(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#derailedZ"); }
+
+    public static void abstractMinecartDerailedZ(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#derailedZ", value); }
+
+    public static double abstractMinecartFlyingX(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#flyingX"); }
+
+    public static void abstractMinecartFlyingX(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#flyingX", value); }
+
+    public static double abstractMinecartFlyingY(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#flyingY"); }
+
+    public static void abstractMinecartFlyingY(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#flyingY", value); }
+
+    public static double abstractMinecartFlyingZ(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#flyingZ"); }
+
+    public static void abstractMinecartFlyingZ(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#flyingZ", value); }
+
     public static boolean abstractMinecartSlowWhenEmpty(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Boolean) named(self, "AbstractMinecart#slowWhenEmpty"); }
 
     public static void abstractMinecartSlowWhenEmpty(net.minecraft.world.entity.vehicle.AbstractMinecart self, boolean value) { setNamed(self, "AbstractMinecart#slowWhenEmpty", value); }
