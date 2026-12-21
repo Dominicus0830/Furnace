@@ -405,13 +405,6 @@ public final class World {
     /** 로드된 청크 수(테스트·모니터링). */
     public int loadedChunkCount() { return chunks.size(); }
 
-    /** 로드된 청크의 블록 엔티티 수(Paper getTileEntityCount). 아무 스레드, 최근 값. */
-    public int blockEntityCount() {
-        int n = 0;
-        for (ChunkColumn c : chunks.values()) n += c.blockEntities().size();
-        return n;
-    }
-
     /** mapKey 의 역(홀수 곱의 곱셈 역원, 뉴턴법). */
     private static final long MAP_KEY_INVERSE;
     static {

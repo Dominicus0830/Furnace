@@ -276,7 +276,7 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** Paper: 틱 목록에 든 블록 엔티티 수. */
     int getTickableTileEntityCount();
 
-    /** Paper: 틱 받는 청크 수(Furnace 는 로드된 청크 수). */
+    /** Paper: 틱 받는 청크 수(FullChunkStatus ≥ BLOCK_TICKING). */
     int getChunkCount();
 
     /** Paper: 상자 범위와 겹치는 청크 전부(x 바깥, z 안쪽 순). */

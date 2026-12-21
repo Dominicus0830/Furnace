@@ -437,7 +437,7 @@ public interface World {
     }
 
     /**
-     * 블록 엔티티 수 {로드된 청크의 블록 엔티티 전부, 틱 목록에 든 것}(Paper getTileEntityCount·getTickableTileEntityCount).
+     * {틱 받는 청크 수, 그 청크들의 블록 엔티티 수, 블록 엔티티 틱 목록 크기}(Paper getChunkCount·getTileEntityCount·getTickableTileEntityCount).
      * region 마다 자기 몫을 세어 합친다(틱 순간이 섞일 수 있다).
      */
     default CompletableFuture<int[]> blockEntityCounts() {
