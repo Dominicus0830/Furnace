@@ -15,7 +15,7 @@ import org.domi.furnace.api.text.serializer.JsonTextSerializer;
  * 바닐라 {@code CommandBlockEntity.getCommandBlock()}(2026-12-21): 블록 엔티티마다 같은 객체. 바닐라 {@code BaseCommandBlock} 의 필드 일곱 칸(명세 {@code => bound})은
  * 월드에 놓인 블록 엔티티면 그 칸의 서버 명령 블록으로(주인 스레드 규칙은 블록 엔티티 저장과 같다), 월드 밖이면 자기 저장 꼴 NBT 로 돈다
  * ({@link CommandBlockEntity#furnaceDetachedSave} — 넣을 때 그 내용이 그대로 실린다). 메서드 몸통은 껍데기의 Paper 몸통이다(저장·읽기·이름·출력).
- * Paper 의 익명 하위 클래스와 같게 위치·유효성·갱신은 블록 엔티티에서 읽는다. 보낸이(Bukkit)는 아직 연결 안 됐다 — 명령 실행은 서버가 하므로 쓰이지 않는다.
+ * Paper 의 익명 하위 클래스와 같게 위치·유효성·갱신은 블록 엔티티에서 읽는다. Bukkit 보낸이는 Paper 처럼 {@code CraftBlockCommandSender}.
  */
 public final class NmsLinkedCommandBlock extends BaseCommandBlock implements NmsBoundView {
 
@@ -116,7 +116,7 @@ public final class NmsLinkedCommandBlock extends BaseCommandBlock implements Nms
 
     @Override
     public org.bukkit.command.CommandSender getBukkitSender(net.minecraft.commands.CommandSourceStack wrapper) {
-        throw new UnsupportedNmsCall("CommandBlockEntity#getCommandBlock", "the Bukkit sender of a linked command block is not connected yet");
+        return new org.bukkit.craftbukkit.command.CraftBlockCommandSender(wrapper, entity());
     }
 
     @Override
