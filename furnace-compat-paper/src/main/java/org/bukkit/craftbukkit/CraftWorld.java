@@ -384,17 +384,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
-        return spawn0(location, clazz, null, reason, true);
-    }
-
-    @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason,
-            java.util.function.Consumer<? super T> function) {
-        return spawn0(location, clazz, function, reason, true);
-    }
-
-    @Override
     public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
         return spawn0(location, clazz, function, reason, true);
