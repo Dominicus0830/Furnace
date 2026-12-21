@@ -394,6 +394,9 @@ public interface GameEvents {
     /**
      * 독서대 쪽 넘기기 버튼(이전·다음)을 누른 뒤, 쪽을 바꾸기 전(Paper PlayerLecternPageChangeEvent). right 면 다음 쪽. 반환: 갈 쪽, 취소하면 {@link #PAGE_CHANGE_CANCELLED}.
      */
+    /** Paper EntityDamageItemEvent(플레이어가 아닌 살아 있는 개체): 줄인 뒤 피해량 → 실제 피해량(0 이하면 안 깎는다), 취소면 -1. */
+    default int entityDamageItem(org.domi.furnace.server.entity.Entity e, org.domi.furnace.server.entity.ItemStack item, int damage) { return damage; }
+
     /** Paper EntityToggleGlideEvent·EntityToggleSwimEvent: 상태가 바뀌기 직전. 취소(거짓)면 바꾸지 않는다. */
     default boolean playerToggleGlide(Player p, boolean gliding) { return true; }
 

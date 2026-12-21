@@ -38,3 +38,6 @@
 ## 활공·헤엄 전환 (EntityToggleGlideEvent·EntityToggleSwimEvent)
 - Paper: 활공은 Player.startFallFlying(취소하면 켰다 꺼 깃발 다시 보냄)·stopFallFlying(취소하면 아무것도 안 함)·LivingEntity.updateFallFlying(값이 바뀔 때만)·travel 의 땅 닿음/창조 비행 해제(깃발이 켜져 있을 때만). 헤엄은 Entity.setSwimming 이 살아 있는 LivingEntity 의 값이 바뀔 때만. 취소하면 그대로.
 - Furnace: 플레이어는 ElytraFlight.toggleGlide·PlayerPose, 몹은 Entity.setSwimming(LivingEntity). 몹 활공은 서버에 없다(깃발만 API 로 쓸 수 있음 — 이벤트 없음).
+
+## 플레이어가 아닌 개체의 아이템 내구도 (EntityDamageItemEvent)
+- Paper ItemStack.hurtAndBreak: 플레이어는 PlayerItemDamageEvent, 그 밖의 살아 있는 개체(holder≠null)는 EntityDamageItemEvent(개체, 아이템, 내구성으로 줄인 피해량). 취소면 끝, 피해량을 바꾸면 그 값(0 이하면 안 깎음). ItemDamage.fire 가 holder 종류로 갈라 부른다.

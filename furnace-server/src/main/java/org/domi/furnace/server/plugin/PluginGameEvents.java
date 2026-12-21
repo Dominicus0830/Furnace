@@ -217,7 +217,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wAttackCooldownReset;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook, wLecternPageChange, wInsertLecternBook, wPlayerTrade, wPlayerPurchase, wPlayerFailMove, wToggleGlide, wToggleSwim;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook, wLecternPageChange, wInsertLecternBook, wPlayerTrade, wPlayerPurchase, wPlayerFailMove, wToggleGlide, wToggleSwim, wEntityDamageItem;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -387,6 +387,7 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerArmorChange = b.flag(org.domi.furnace.api.event.player.PlayerArmorChangeEvent.class);
         wPlayerTakeLecternBook = b.flag(org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent.class);
         wLecternPageChange = b.flag(org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.class);
+        wEntityDamageItem = b.flag(org.domi.furnace.api.event.entity.EntityDamageItemEvent.class);
         wToggleGlide = b.flag(org.domi.furnace.api.event.entity.EntityToggleGlideEvent.class);
         wToggleSwim = b.flag(org.domi.furnace.api.event.entity.EntityToggleSwimEvent.class);
         wPlayerFailMove = b.flag(org.domi.furnace.api.event.player.PlayerFailMoveEvent.class);
@@ -1166,6 +1167,13 @@ public final class PluginGameEvents implements GameEvents {
         var left = e.item();
         if (left != null && left.equals(plain)) return BUCKET_EMPTY_DEFAULT;   // Paper: 기본 빈 양동이 그대로면 바닐라 결과
         return new BucketEmpty(false, true, left == null || left.isEmpty() ? ItemStack.EMPTY : ApiConvert.item(left, items()));
+    }
+
+    @Override
+    public int entityDamageItem(Entity e, ItemStack item, int damage) {
+        if (!wEntityDamageItem.on()) return damage;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityDamageItemEvent(EntityHandle.of(host, e), ApiConvert.item(item, items()), damage));
+        return ev.isCancelled() ? -1 : Math.max(0, ev.damage());
     }
 
     @Override

@@ -87,4 +87,19 @@ class ItemDamageEventTest {
         assertEquals(List.of("damage:1/1"), level.log, "두 개째가 남으면 부서짐 이벤트가 없다");
         assertEquals(1, two.itemInHand(0).count());
     }
+
+    @Test
+    void entityDamageItemCancelAndChange() {
+        var pig = new Pig(new DimensionTestLevel(org.domi.furnace.server.block.types.EndPortalBlock.OVERWORLD), 5);
+        int[] mode = {0};   // 0 그대로, 1 취소, 2 피해량 7
+        var events = new GameEvents() {
+            @Override public int entityDamageItem(Entity e, ItemStack item, int damage) { return mode[0] == 1 ? -1 : mode[0] == 2 ? 7 : damage; }
+        };
+        var tool = pickaxe(1, 0);
+        assertEquals(3, ItemDamage.fire(events, pig, tool, 3, 3));
+        mode[0] = 1;
+        assertEquals(-1, ItemDamage.fire(events, pig, tool, 3, 3));
+        mode[0] = 2;
+        assertEquals(7, ItemDamage.fire(events, pig, tool, 3, 3));
+    }
 }

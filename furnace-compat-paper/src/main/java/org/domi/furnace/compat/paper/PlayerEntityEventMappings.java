@@ -90,6 +90,11 @@ final class PlayerEntityEventMappings {
                 (f, b) -> { if (b.getDamage() != f.damage()) b.setDamage(f.damage()); });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerItemBreakEvent.class, org.bukkit.event.player.PlayerItemBreakEvent.class,
                 f -> new org.bukkit.event.player.PlayerItemBreakEvent(p(f.player()), CompatItems.copyOf(f.item())), (f, b) -> {});
+        // Paper EntityDamageItemEvent: 플레이어가 아닌 개체의 아이템 내구도 깎기(피해량은 바꿀 수 있다)
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityDamageItemEvent.class, io.papermc.paper.event.entity.EntityDamageItemEvent.class,
+                f -> new io.papermc.paper.event.entity.EntityDamageItemEvent(Compat.entity(f.entity()), CompatItems.copyOf(f.item()), f.damage()),
+                (f, b) -> { if (b.getDamage() != f.damage()) f.setDamage(b.getDamage()); },
+                (f, b) -> { if (b.getDamage() != f.damage()) b.setDamage(f.damage()); });
         // Bukkit VehicleDamageEvent·VehicleDestroyEvent: 피해량은 바꿀 수 있고(취소면 피해 없음), 부수기를 취소하면 피해량이 40 으로 고정된다
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class, org.bukkit.event.vehicle.VehicleDamageEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
