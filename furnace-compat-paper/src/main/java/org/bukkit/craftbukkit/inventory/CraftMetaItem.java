@@ -107,6 +107,8 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
         if (kind == MetaKind.COLORABLE_ARMOR) return new CraftMetaColorableArmor(work, flags, pdc);
         if (kind == MetaKind.FIREWORK) return new CraftMetaFirework(work, flags, pdc);
         if (kind == MetaKind.FIREWORK_EFFECT) return new CraftMetaCharge(work, flags, pdc);
+        if (kind == MetaKind.BOOK) return new CraftMetaBook(work, flags, pdc);
+        if (kind == MetaKind.BOOK_SIGNED) return new CraftMetaBookSigned(work, flags, pdc);
         return new CraftMetaItem(work, flags, pdc);
     }
 

@@ -123,6 +123,35 @@ final class PlayerEntityEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent.class, org.bukkit.event.player.PlayerTakeLecternBookEvent.class,
                 f -> Compat.block(f.world(), f.lectern()).getState() instanceof org.bukkit.block.Lectern l ? new org.bukkit.event.player.PlayerTakeLecternBookEvent(p(f.player()), l) : null,
                 (f, b) -> {});
+        // Bukkit PlayerEditBookEvent: 깃펜 책 저장·서명 직전(Paper handleEditBookEvent). 칸은 핫바만(보조 손은 -1), 새 메타는 고친 뒤의 책이다.
+        // 서명이면 쪽은 글 그대로(Component.literal)라 문자열 § 서식을 풀지 않는다. 처리기가 바꾼 쪽·제목·서명 여부가 그대로 저장된다.
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerEditBookEvent.class, org.bukkit.event.player.PlayerEditBookEvent.class,
+                f -> {
+                    org.bukkit.inventory.ItemStack oldBook = new org.bukkit.inventory.ItemStack(org.bukkit.Material.WRITABLE_BOOK);
+                    org.bukkit.inventory.meta.BookMeta prev = (org.bukkit.inventory.meta.BookMeta) oldBook.getItemMeta();
+                    prev.setPages(f.previousPages());
+                    boolean signing = f.isSigning();
+                    org.bukkit.inventory.ItemStack newBook = new org.bukkit.inventory.ItemStack(signing ? org.bukkit.Material.WRITTEN_BOOK : org.bukkit.Material.WRITABLE_BOOK);
+                    org.bukkit.inventory.meta.BookMeta next = (org.bukkit.inventory.meta.BookMeta) newBook.getItemMeta();
+                    if (signing) {
+                        next.setTitle(f.title());
+                        next.setAuthor(p(f.player()).getName());
+                        next.setGeneration(org.bukkit.inventory.meta.BookMeta.Generation.ORIGINAL);
+                        for (String page : f.pages()) next.addPages(net.kyori.adventure.text.Component.text(page));
+                    } else {
+                        next.setPages(f.pages());
+                    }
+                    return new org.bukkit.event.player.PlayerEditBookEvent(p(f.player()), f.slot() <= 8 ? f.slot() : -1, prev, next, signing);
+                },
+                (f, b) -> {
+                    org.bukkit.inventory.meta.BookMeta m = b.getNewBookMeta();
+                    var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+                    java.util.List<String> pages = new java.util.ArrayList<>();
+                    if (b.isSigning()) for (net.kyori.adventure.text.Component c : m.pages()) pages.add(plain.serialize(c));
+                    else pages.addAll(m.getPages());
+                    f.setPages(pages);
+                    f.setTitle(b.isSigning() ? (m.hasTitle() ? m.getTitle() : "") : null);
+                });
         // Paper PlayerLecternPageChangeEvent: 독서대 이전/다음 쪽 버튼. newPage 를 바꾸면 그 쪽으로 간다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.class, io.papermc.paper.event.player.PlayerLecternPageChangeEvent.class,
                 f -> Compat.block(f.world(), f.lectern()).getState() instanceof org.bukkit.block.Lectern l

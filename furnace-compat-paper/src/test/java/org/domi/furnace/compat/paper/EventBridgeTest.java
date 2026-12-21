@@ -404,6 +404,7 @@ class EventBridgeTest {
                     org.domi.furnace.api.world.BlockData.AIR));
             fire.put(org.bukkit.event.block.MoistureChangeEvent.class, () -> new org.domi.furnace.api.event.block.BlockMoistureChangeEvent(w, bp, stoneData,
                     org.domi.furnace.api.world.BlockData.AIR));
+            fire.put(org.bukkit.event.player.PlayerEditBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerEditBookEvent(p, 0, List.of("a"), List.of("b"), null));
             fire.put(org.bukkit.event.block.CauldronLevelChangeEvent.class, () -> new org.domi.furnace.api.event.block.BlockCauldronLevelChangeEvent(w, bp, stoneData,
                     org.domi.furnace.api.world.BlockData.AIR, null, "UNKNOWN"));
             fire.put(com.destroystokyo.paper.event.block.BlockDestroyEvent.class, () -> new org.domi.furnace.api.event.block.BlockDestroyEvent(w, bp, stoneData,

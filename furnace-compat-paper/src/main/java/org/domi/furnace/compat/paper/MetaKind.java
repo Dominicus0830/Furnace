@@ -76,6 +76,18 @@ public enum MetaKind {
         boolean appliesTo(String itemType) { return itemType.equals("minecraft:firework_star"); }
     },
 
+    /** 깃펜 책: 쪽(Paper BOOK). */
+    BOOK("BOOK", Set.of("minecraft:writable_book_content")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:writable_book"); }
+    },
+
+    /** 서명된 책: 제목·저자·세대·쪽(Paper BOOK_SIGNED). */
+    BOOK_SIGNED("BOOK_SIGNED", Set.of("minecraft:written_book_content")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:written_book"); }
+    },
+
     /** 가죽 투구·갑옷·바지·신발·늑대 갑옷: 염색 색과 장식(Paper COLORABLE_ARMOR). */
     COLORABLE_ARMOR("COLORABLE_ARMOR", Set.of("minecraft:dyed_color", "minecraft:trim")) {
         @Override
