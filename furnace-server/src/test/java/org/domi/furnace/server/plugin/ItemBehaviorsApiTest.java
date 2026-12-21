@@ -177,4 +177,44 @@ class ItemBehaviorsApiTest {
         assertTrue(api.unregister(a, "diamond"));
         assertNull(ItemBehaviorHooks.get(), "다 떼면 입구가 비어 바닐라만 돈다");
     }
+
+    @Test
+    void hurtMineAndInventoryTickReachTheBehaviour() throws Exception {
+        List<String> seen = new ArrayList<>();
+        host.itemBehaviors().register(a, "stick", new ItemBehavior() {
+            @Override public void hurtEnemy(org.domi.furnace.api.entity.Player attacker, org.domi.furnace.api.entity.Entity target, org.domi.furnace.api.item.ItemStack weapon) {
+                seen.add("hurt " + target.type() + " " + weapon.type());
+            }
+            @Override public void mineBlock(org.domi.furnace.api.entity.Player player, org.domi.furnace.api.world.World world, org.domi.furnace.api.world.BlockPos pos,
+                                            org.domi.furnace.api.world.BlockData block, org.domi.furnace.api.item.ItemStack tool) {
+                seen.add("mine " + world.dimension() + " " + pos + " " + block.type());
+            }
+            @Override public void inventoryTick(org.domi.furnace.api.entity.Player player, org.domi.furnace.api.item.ItemStack stack, int slot, boolean selected) {
+                seen.add("tick " + slot + " " + selected);
+                if (slot == 40) throw new IllegalStateException("boom");   // 경고만, 다른 칸·다음 틱은 계속
+            }
+        });
+        PlayerInventory inv = new PlayerInventory();
+        inv.set(36, B.stack("minecraft:stick", 1));   // 단축 칸 0(든 칸)
+        inv.set(10, B.stack("minecraft:dirt", 1));    // 동작 없음
+        inv.set(45, B.stack("minecraft:stick", 2));   // 왼손
+        Player p = player(inv);
+        core.world().submitAtChunk(C00, r -> {
+            r.adopt(p);
+            var level = r.level();
+            var cow = new org.domi.furnace.server.entity.Cow(level, level.nextEntityId());
+            cow.moveTo(8, -50, 8, 0, 0);
+            level.addFreshEntity(cow);
+            var hooks = ItemBehaviorHooks.get();
+            hooks.hurtEnemy(p, cow, inv.get(36));
+            hooks.mineBlock(level, new BreakerActor(p, inv.get(36), ItemStack.EMPTY, ItemStack.EMPTY, 0, false, 36), new Pos(1, 2, 3),
+                    B.defaultState("minecraft:stone"), inv.get(36));
+            hooks.inventoryTick(p);
+            hooks.inventoryTick(p);
+            return null;
+        }).get(30, TimeUnit.SECONDS);
+        assertEquals(List.of("hurt minecraft:cow minecraft:stick",
+                "mine minecraft:overworld " + new org.domi.furnace.api.world.BlockPos(1, 2, 3) + " minecraft:stone",
+                "tick 0 true", "tick 40 false", "tick 0 true", "tick 40 false"), seen);
+    }
 }
