@@ -32,11 +32,14 @@ public final class PluginMerchant implements Merchant {
 
     /** Paper processTrade: 사용 횟수 + 1, 거래한 플레이어 자리에 경험치 구슬(값은 거래 경험치). */
     @Override
-    public void notifyTrade(MerchantOffer offer) {
-        offer.increaseUses();
+    public void notifyTrade(MerchantOffer offer) { processTrade(offer, true, true); }
+
+    @Override
+    public void processTrade(MerchantOffer offer, boolean rewardExp, boolean increaseUses) {
+        if (increaseUses) offer.increaseUses();
         MenuPlayer p = tradingPlayer;
         var ep = p == null ? null : p.entityPlayer();
-        if (ep != null && ep.currentLevel != null && offer.shouldRewardExp()) {
+        if (rewardExp && ep != null && ep.currentLevel != null && offer.shouldRewardExp()) {
             var level = ep.currentLevel;
             level.addFreshEntity(new org.domi.furnace.server.entity.ExperienceOrb(level, level.nextEntityId(), ep.x(), ep.y(), ep.z(), offer.xp(),
                     org.domi.furnace.server.entity.ExperienceOrb.VILLAGER_TRADE, org.domi.furnace.server.entity.ExperienceOrb.uuidOf(ep), null));

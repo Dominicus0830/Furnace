@@ -761,9 +761,13 @@ public final class Villager extends AgeableMob implements Merchant, InventoryCar
 
     /** AbstractVillager.notifyTrade: 사용 횟수 + 주변 소리 시계 되돌림 → rewardTradeXp(경험치·레벨업 대기·구슬 하나). 발전 과제 villager_trade 는 MerchantMenu 가 건다. */
     @Override
-    public void notifyTrade(MerchantOffer offer) {
-        offer.increaseUses();
+    public void notifyTrade(MerchantOffer offer) { processTrade(offer, true, true); }
+
+    @Override
+    public void processTrade(MerchantOffer offer, boolean rewardExp, boolean increaseUses) {
+        if (increaseUses) offer.increaseUses();
         resetAmbientSoundTime();
+        if (!rewardExp) return;
         int xp = 3 + random.nextInt(4);
         villagerXp += offer.xp();
         lastTradedPlayer = tradingPlayer == null ? null : tradingPlayer.entityPlayer();

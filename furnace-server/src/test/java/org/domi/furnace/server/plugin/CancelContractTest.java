@@ -126,6 +126,14 @@ class CancelContractTest {
         TABLE.put("PlayerBucketEmptyEvent", new Entry(Kind.SERVER_DRIVEN, "block.BucketEventTest#emptyCancelKeepsWorldAndBucket"));
         TABLE.put("PlayerItemDamageEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemDamageEventTest#cancelKeepsTheToolAndHandlerCanChangeDamage"));
         TABLE.put("PlayerTakeLecternBookEvent", new Entry(Kind.SERVER_DRIVEN, "menu.LecternTakeBookEventTest#cancelKeepsTheBookOnTheLectern"));
+        TABLE.put("PlayerLecternPageChangeEvent", new Entry(Kind.SERVER_DRIVEN, "menu.LecternPageEventTest#cancelKeepsThePage"));
+        TABLE.put("EntityToggleGlideEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ToggleGlideSwimEventTest#cancelledGlideStaysOff"));
+        TABLE.put("EntityToggleSwimEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ToggleGlideSwimEventTest#cancelledSwimStaysOff"));
+        TABLE.put("EntityDamageItemEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemDamageEventTest#entityDamageItemCancelAndChange"));
+        TABLE.put("FireworkExplodeEvent", new Entry(Kind.SERVER_DRIVEN, "entity.FireworkExplodeEventTest#cancelKeepsTheRocketFlying"));
+        TABLE.put("PlayerTradeEvent", new Entry(Kind.SERVER_DRIVEN, "menu.MerchantTradeEventTest#cancelKeepsPaymentAndDropsResult"));
+        TABLE.put("PlayerPurchaseEvent", new Entry(Kind.SERVER_DRIVEN, "menu.MerchantTradeEventTest#cancelKeepsPaymentAndDropsResult"));
+        TABLE.put("PlayerInsertLecternBookEvent", new Entry(Kind.SERVER_DRIVEN, "block.LecternInsertBookEventTest#cancelLeavesLecternEmptyAndHandUntouched"));
         TABLE.put("EntityResurrectEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ResurrectEventTest#handlerCanReviveWithoutATotemOrBlockTheTotem"));
         TABLE.put("PlayerShearEntityEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ShearEventTest#cancelKeepsTheWoolAndTheShears"));
         TABLE.put("PlayerElytraBoostEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PluginApiStage3Test#elytraBoostEventCanCancelOrKeepTheItem"));

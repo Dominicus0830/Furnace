@@ -140,6 +140,14 @@
 | `HangingPlaceEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `PlayerItemDamageEvent` | `SERVER_DRIVEN` | - | (없음, 피해량을 0 이하로 만들면 안 깎인다) |
 | `PlayerTakeLecternBookEvent` | `SERVER_DRIVEN` | - | (없음) |
+| `PlayerLecternPageChangeEvent` | `SERVER_DRIVEN` | - | (없음, newPage 로 갈 쪽을 바꿈) |
+| `EntityToggleGlideEvent` | `SERVER_DRIVEN` | - | (없음, 취소하면 활공 상태가 그대로) |
+| `EntityToggleSwimEvent` | `SERVER_DRIVEN` | - | (없음, 취소하면 헤엄 상태가 그대로) |
+| `EntityDamageItemEvent` | `SERVER_DRIVEN` | - | (없음, 피해량을 0 이하로 만들면 안 깎인다) |
+| `FireworkExplodeEvent` | `SERVER_DRIVEN` | - | (없음, 취소하면 터지지 않고 계속 날아간다) |
+| `PlayerTradeEvent` | `SERVER_DRIVEN` | - | (없음, 취소하면 결과가 사라지고 지불 재료는 그대로) |
+| `PlayerPurchaseEvent` | `SERVER_DRIVEN` | - | (없음, 플러그인 상인용) |
+| `PlayerInsertLecternBookEvent` | `SERVER_DRIVEN` | - | (없음, 책을 바꾸면 그 책이 놓임) |
 | `PlayerBucketFillEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `PlayerBucketEmptyEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `EntityResurrectEvent` | `SERVER_DRIVEN` | - | (없음, 토템이 없으면 처음부터 취소된 채 불리고 취소를 풀면 토템 없이 산다) |

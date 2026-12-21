@@ -4,6 +4,7 @@
 // 바닐라와 다른 점은 docs/feature-parity/context-notes.md 2026-10-31 항목.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.plugin.GameEvents;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.block.BlockInfo;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -141,9 +142,12 @@ public final class PlayerMoveValidator {
             if (!level.gameRule("disableElytraMovementCheck") || !fallFlying) {
                 float r = fallFlying ? 300.0F : 100.0F;
                 if (pp - o > (double) (r * (float) q)) {
-                    log.warn("{} moved too quickly! {},{},{}", p.name(), l, m, n);
-                    reject(p, i, j, k, p.yaw(), p.pitch());
-                    return false;
+                    int fm = failMove(level, p, GameEvents.FAIL_MOVED_TOO_QUICKLY, d, e, f, g, h, true);   // Paper PlayerFailMoveEvent: 허용하면 검사를 넘어간다
+                    if ((fm & GameEvents.FAIL_ALLOWED) == 0) {
+                        if ((fm & GameEvents.FAIL_LOG) != 0) log.warn("{} moved too quickly! {},{},{}", p.name(), l, m, n);
+                        reject(p, i, j, k, p.yaw(), p.pitch());
+                        return false;
+                    }
                 }
             }
         }
@@ -182,11 +186,16 @@ public final class PlayerMoveValidator {
         pp = l * l + m * m + n * n;
         boolean wrongly = false;
         if (pp > 0.0625 && mode != GameMode.CREATIVE && mode != GameMode.SPECTATOR) {
-            wrongly = true;
-            log.warn("{} moved wrongly!", p.name());
+            int fm = failMove(level, p, GameEvents.FAIL_MOVED_WRONGLY, d, e, f, g, h, true);
+            if ((fm & GameEvents.FAIL_ALLOWED) == 0) {
+                wrongly = true;
+                if ((fm & GameEvents.FAIL_LOG) != 0) log.warn("{} moved wrongly!", p.name());
+            }
         }
         // noCollision(player, 옛 상자): 바닐라는 player.move 뒤라 보더 가까움·블록 문맥 발 높이(비계·가루눈)를 옮긴 자리(mv)에서 본다
-        if (noPhysics || (!wrongly || !level.noCollision(p, mv[0], mv[1], mv[2], oldBox)) && !isPlayerCollidingWithAnythingNew(level, p, oldBox, mv, d, e, f)) {
+        boolean bad = !noPhysics && (wrongly && level.noCollision(p, mv[0], mv[1], mv[2], oldBox) || isPlayerCollidingWithAnythingNew(level, p, oldBox, mv, d, e, f));
+        if (bad && (failMove(level, p, GameEvents.FAIL_CLIPPED_INTO_BLOCK, d, e, f, g, h, false) & GameEvents.FAIL_ALLOWED) != 0) bad = false;   // Paper: 허용하면 그대로 받아들인다
+        if (!bad) {
             p.applyMove(d, e, f, g, h, packetOnGround);
             p.motion().packetOnGround(packetOnGround);   // ③ player.onGround = packet.isOnGround()
             boolean autoSpin = p.autoSpinAttackTicks > 0;
@@ -201,6 +210,13 @@ public final class PlayerMoveValidator {
         }
         reject(p, i, j, k, g, h);
         return false;
+    }
+
+    /** Paper fireFailMove: from 은 이동 이벤트 기준(없으면 지금 자리), to 는 패킷이 말한 자리. 결과는 GameEvents.FAIL_* 비트. */
+    private static int failMove(ChunkLevel level, Player p, int reason, double tx, double ty, double tz, float tyaw, float tpitch, boolean log) {
+        boolean base = p.moveEventBaseSet();
+        return level.gameEvents().playerFailMove(p, reason, base ? p.moveEventX() : p.x(), base ? p.moveEventY() : p.y(), base ? p.moveEventZ() : p.z(),
+                base ? p.moveEventYaw() : p.yaw(), base ? p.moveEventPitch() : p.pitch(), tx, ty, tz, tyaw, tpitch, log);
     }
 
     /** teleport(x,y,z,yRot,xRot): 서버 위치를 되돌리고 연결에 텔레포트 패킷을 시킨다. 확인이 올 때까지 대기열의 검증 패킷은 버린다. */

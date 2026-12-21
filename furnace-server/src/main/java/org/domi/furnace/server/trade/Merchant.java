@@ -17,6 +17,9 @@ public interface Merchant {
     /** 거래가 이뤄졌다(사용 횟수 증가 등). */
     void notifyTrade(MerchantOffer offer);
 
+    /** Paper AbstractVillager.processTrade: 플러그인 이벤트가 정한 대로 사용 횟수와 경험치를 따로 처리한다. */
+    default void processTrade(MerchantOffer offer, boolean rewardExp, boolean increaseUses) { notifyTrade(offer); }
+
     /** 결과 칸이 바뀌었다(주민이 소리 낸다). */
     void notifyTradeUpdated(ItemStack stack);
 

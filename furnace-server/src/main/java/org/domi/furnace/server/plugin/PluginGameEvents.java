@@ -217,7 +217,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wAttackCooldownReset;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook, wLecternPageChange, wInsertLecternBook, wPlayerTrade, wPlayerPurchase, wPlayerFailMove, wToggleGlide, wToggleSwim, wEntityDamageItem, wStopUsingItem, wRiptide, wFireworkExplode;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -386,6 +386,17 @@ public final class PluginGameEvents implements GameEvents {
         wVehicleMove = b.flag(org.domi.furnace.api.event.vehicle.VehicleMoveEvent.class);
         wPlayerArmorChange = b.flag(org.domi.furnace.api.event.player.PlayerArmorChangeEvent.class);
         wPlayerTakeLecternBook = b.flag(org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent.class);
+        wLecternPageChange = b.flag(org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.class);
+        wFireworkExplode = b.flag(org.domi.furnace.api.event.entity.FireworkExplodeEvent.class);
+        wRiptide = b.flag(org.domi.furnace.api.event.player.PlayerRiptideEvent.class);
+        wStopUsingItem = b.flag(org.domi.furnace.api.event.player.PlayerStopUsingItemEvent.class);
+        wEntityDamageItem = b.flag(org.domi.furnace.api.event.entity.EntityDamageItemEvent.class);
+        wToggleGlide = b.flag(org.domi.furnace.api.event.entity.EntityToggleGlideEvent.class);
+        wToggleSwim = b.flag(org.domi.furnace.api.event.entity.EntityToggleSwimEvent.class);
+        wPlayerFailMove = b.flag(org.domi.furnace.api.event.player.PlayerFailMoveEvent.class);
+        wPlayerTrade = b.flag(org.domi.furnace.api.event.player.PlayerTradeEvent.class);
+        wPlayerPurchase = b.flag(org.domi.furnace.api.event.player.PlayerPurchaseEvent.class);
+        wInsertLecternBook = b.flag(org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent.class);
         wEntityResurrect = b.flag(org.domi.furnace.api.event.entity.EntityResurrectEvent.class);
         wPlayerShearEntity = b.flag(org.domi.furnace.api.event.player.PlayerShearEntityEvent.class);
         wPlayerArmSwing = b.flag(org.domi.furnace.api.event.player.PlayerArmSwingEvent.class);
@@ -1162,9 +1173,103 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public boolean fireworkExplode(Entity firework) {
+        if (!wFireworkExplode.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.FireworkExplodeEvent(EntityHandle.of(host, firework))).isCancelled();
+    }
+
+    @Override
+    public void playerRiptide(Player p, ItemStack item, float vx, float vy, float vz) {
+        if (!wRiptide.on()) return;
+        bus().call(new org.domi.furnace.api.event.player.PlayerRiptideEvent(host.player(p), ApiConvert.item(item, items()), vx, vy, vz));
+    }
+
+    @Override
+    public void playerStopUsingItem(Player p, ItemStack item, int ticksHeldFor) {
+        if (!wStopUsingItem.on()) return;
+        bus().call(new org.domi.furnace.api.event.player.PlayerStopUsingItemEvent(host.player(p), ApiConvert.item(item, items()), ticksHeldFor));
+    }
+
+    @Override
+    public int entityDamageItem(Entity e, ItemStack item, int damage) {
+        if (!wEntityDamageItem.on()) return damage;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityDamageItemEvent(EntityHandle.of(host, e), ApiConvert.item(item, items()), damage));
+        return ev.isCancelled() ? -1 : Math.max(0, ev.damage());
+    }
+
+    @Override
+    public boolean playerToggleGlide(Player p, boolean gliding) {
+        if (!wToggleGlide.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityToggleGlideEvent(host.player(p), gliding)).isCancelled();
+    }
+
+    @Override
+    public boolean playerToggleSwim(Player p, boolean swimming) {
+        if (!wToggleSwim.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityToggleSwimEvent(host.player(p), swimming)).isCancelled();
+    }
+
+    @Override
+    public boolean entityToggleSwim(Entity e, boolean swimming) {
+        if (!wToggleSwim.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityToggleSwimEvent(EntityHandle.of(host, e), swimming)).isCancelled();
+    }
+
+    @Override
+    public int playerFailMove(Player p, int reason, double fx, double fy, double fz, float fyaw, float fpitch,
+                              double tx, double ty, double tz, float tyaw, float tpitch, boolean log) {
+        if (!wPlayerFailMove.on()) return log ? FAIL_LOG : 0;
+        var kind = reason == FAIL_MOVED_TOO_QUICKLY ? org.domi.furnace.api.event.player.PlayerFailMoveEvent.Reason.MOVED_TOO_QUICKLY
+                : reason == FAIL_MOVED_WRONGLY ? org.domi.furnace.api.event.player.PlayerFailMoveEvent.Reason.MOVED_WRONGLY
+                : org.domi.furnace.api.event.player.PlayerFailMoveEvent.Reason.CLIPPED_INTO_BLOCK;
+        var e = bus().call(new org.domi.furnace.api.event.player.PlayerFailMoveEvent(host.player(p), kind, fx, fy, fz, fyaw, fpitch, tx, ty, tz, tyaw, tpitch, log));
+        return (e.allowed() ? FAIL_ALLOWED : 0) | (e.logWarning() ? FAIL_LOG : 0);
+    }
+
+    @Override
+    public TradeDecision playerTrade(Player p, org.domi.furnace.server.trade.Merchant merchant, org.domi.furnace.server.trade.MerchantOffer offer) {
+        if (merchant instanceof Entity ent && (merchant instanceof org.domi.furnace.server.entity.Villager || merchant instanceof org.domi.furnace.server.entity.WanderingTrader)) {
+            if (!wPlayerTrade.on()) return null;
+            var e = bus().call(new org.domi.furnace.api.event.player.PlayerTradeEvent(host.player(p), EntityHandle.of(host, ent),
+                    EntityHandle.MerchantHandle.toApi(offer, items()), true, true));
+            return tradeDecision(e.isCancelled(), e.rewardExp(), e.increaseUses(), e.replacedTrade(), e.editedTrade());
+        }
+        if (merchant instanceof org.domi.furnace.server.trade.PluginMerchant) {
+            if (!wPlayerPurchase.on()) return null;
+            var e = bus().call(new org.domi.furnace.api.event.player.PlayerPurchaseEvent(host.player(p), EntityHandle.MerchantHandle.toApi(offer, items()), false, true));
+            return tradeDecision(e.isCancelled(), e.rewardExp(), e.increaseUses(), e.replacedTrade(), e.editedTrade());
+        }
+        return null;
+    }
+
+    private TradeDecision tradeDecision(boolean cancelled, boolean rewardExp, boolean increaseUses,
+                                        org.domi.furnace.api.entity.MerchantRecipe replaced, org.domi.furnace.api.entity.MerchantRecipe edited) {
+        return new TradeDecision(cancelled, rewardExp, increaseUses,
+                replaced == null ? null : EntityHandle.MerchantHandle.toServer(replaced, items()),
+                edited == null ? null : EntityHandle.MerchantHandle.toServer(edited, items()));
+    }
+
+    @Override
     public boolean playerTakeLecternBook(Player p, String dimension, org.domi.furnace.server.block.Pos pos) {
         if (!wPlayerTakeLecternBook.on()) return true;
         return !bus().call(new org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent(host.player(p), dimension, bp(pos))).isCancelled();
+    }
+
+    @Override
+    public int playerLecternPageChange(Player p, String dimension, org.domi.furnace.server.block.Pos pos, ItemStack book, boolean right, int oldPage, int newPage) {
+        if (!wLecternPageChange.on()) return newPage;
+        var e = bus().call(new org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent(host.player(p), dimension, bp(pos), ApiConvert.item(book, items()),
+                right ? org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.Direction.RIGHT : org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.Direction.LEFT, oldPage, newPage));
+        return e.isCancelled() ? PAGE_CHANGE_CANCELLED : e.newPage();
+    }
+
+    @Override
+    public ItemStack playerInsertLecternBook(Player p, String dimension, org.domi.furnace.server.block.Pos pos, ItemStack book) {
+        if (!wInsertLecternBook.on()) return book;
+        var api = ApiConvert.item(book, items());
+        var e = bus().call(new org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent(host.player(p), dimension, bp(pos), api));
+        if (e.isCancelled()) return null;
+        return e.book().equals(api) ? book : ApiConvert.item(e.book(), items());
     }
 
     @Override

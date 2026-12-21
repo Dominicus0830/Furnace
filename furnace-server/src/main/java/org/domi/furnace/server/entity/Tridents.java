@@ -93,6 +93,7 @@ public final class Tridents {
             j *= spin / mm;
             k *= spin / mm;
             l *= spin / mm;
+            level.gameEvents().playerRiptide(p, cur, j, k, l);   // Paper PlayerRiptideEvent: 밀기 전
             p.addDeltaMovement((double) j, (double) k, (double) l);
             p.startAutoSpinAttack(SPIN_TICKS, SPIN_DAMAGE, cur);
             if (p.onGround()) p.runOnOwnerOrNow(() -> p.motion().moveOnce(level, 0.0, 1.1999999F, 0.0));   // TridentItem: 땅이면 move(SELF, (0, 1.2, 0))

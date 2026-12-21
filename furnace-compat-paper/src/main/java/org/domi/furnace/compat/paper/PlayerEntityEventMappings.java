@@ -90,6 +90,20 @@ final class PlayerEntityEventMappings {
                 (f, b) -> { if (b.getDamage() != f.damage()) b.setDamage(f.damage()); });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerItemBreakEvent.class, org.bukkit.event.player.PlayerItemBreakEvent.class,
                 f -> new org.bukkit.event.player.PlayerItemBreakEvent(p(f.player()), CompatItems.copyOf(f.item())), (f, b) -> {});
+        // Paper EntityDamageItemEvent: 플레이어가 아닌 개체의 아이템 내구도 깎기(피해량은 바꿀 수 있다)
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityDamageItemEvent.class, io.papermc.paper.event.entity.EntityDamageItemEvent.class,
+                f -> new io.papermc.paper.event.entity.EntityDamageItemEvent(Compat.entity(f.entity()), CompatItems.copyOf(f.item()), f.damage()),
+                (f, b) -> { if (b.getDamage() != f.damage()) f.setDamage(b.getDamage()); },
+                (f, b) -> { if (b.getDamage() != f.damage()) b.setDamage(f.damage()); });
+        // Paper PlayerStopUsingItemEvent: 쓰던 아이템을 놓을 때(취소 없음)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerStopUsingItemEvent.class, io.papermc.paper.event.player.PlayerStopUsingItemEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerStopUsingItemEvent(p(f.player()), CompatItems.copyOf(f.item()), f.ticksHeldFor()), (f, b) -> {});
+        // Bukkit PlayerRiptideEvent: 급류 삼지창 돌진 직전(취소 없음)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerRiptideEvent.class, org.bukkit.event.player.PlayerRiptideEvent.class,
+                f -> new org.bukkit.event.player.PlayerRiptideEvent(p(f.player()), CompatItems.copyOf(f.item()), new org.bukkit.util.Vector(f.velocityX(), f.velocityY(), f.velocityZ())), (f, b) -> {});
+        // Bukkit FireworkExplodeEvent: 불꽃 로켓이 터지기 직전(취소하면 안 터진다)
+        EventBridge.reg(org.domi.furnace.api.event.entity.FireworkExplodeEvent.class, org.bukkit.event.entity.FireworkExplodeEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Firework fw ? new org.bukkit.event.entity.FireworkExplodeEvent(fw) : null, (f, b) -> {});
         // Bukkit VehicleDamageEvent·VehicleDestroyEvent: 피해량은 바꿀 수 있고(취소면 피해 없음), 부수기를 취소하면 피해량이 40 으로 고정된다
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class, org.bukkit.event.vehicle.VehicleDamageEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
@@ -109,6 +123,40 @@ final class PlayerEntityEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent.class, org.bukkit.event.player.PlayerTakeLecternBookEvent.class,
                 f -> Compat.block(f.world(), f.lectern()).getState() instanceof org.bukkit.block.Lectern l ? new org.bukkit.event.player.PlayerTakeLecternBookEvent(p(f.player()), l) : null,
                 (f, b) -> {});
+        // Paper PlayerLecternPageChangeEvent: 독서대 이전/다음 쪽 버튼. newPage 를 바꾸면 그 쪽으로 간다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.class, io.papermc.paper.event.player.PlayerLecternPageChangeEvent.class,
+                f -> Compat.block(f.world(), f.lectern()).getState() instanceof org.bukkit.block.Lectern l
+                        ? new io.papermc.paper.event.player.PlayerLecternPageChangeEvent(p(f.player()), l, CompatItems.copyOf(f.book()),
+                                io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.valueOf(f.direction().name()), f.oldPage(), f.newPage()) : null,
+                (f, b) -> f.setNewPage(b.getNewPage()));
+        // Paper PlayerInsertLecternBookEvent: 독서대에 책 놓기 직전. 책을 바꾸면 그 책이 놓인다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent.class, io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerInsertLecternBookEvent(p(f.player()), Compat.block(f.world(), f.lectern()), CompatItems.copyOf(f.book())),
+                (f, b) -> f.setBook(CompatItems.toFurnace(b.getBook())));
+        // Paper PlayerTradeEvent·PlayerPurchaseEvent: 거래 결과를 가져가기 직전. 취소·경험치·사용 횟수 처리(setTrade 는 새 거래로 처리, 받은 거래 객체를 고치면 상인의 그 거래가 바뀐다)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerTradeEvent.class, io.papermc.paper.event.player.PlayerTradeEvent.class,
+                f -> Compat.entity(f.villager()) instanceof org.bukkit.entity.AbstractVillager v
+                        ? new io.papermc.paper.event.player.PlayerTradeEvent(p(f.player()), v, new LiveMerchantRecipe(r -> f.editTrade(LiveMerchantRecipe.toFurnace(r)), f.trade()), f.rewardExp(), f.increaseUses()) : null,
+                (f, b) -> { f.setRewardExp(b.isRewardingExp()); f.setIncreaseUses(b.willIncreaseTradeUses());
+                    if (!(b.getTrade() instanceof LiveMerchantRecipe)) f.setTrade(LiveMerchantRecipe.toFurnace(b.getTrade())); });
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerPurchaseEvent.class, io.papermc.paper.event.player.PlayerPurchaseEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerPurchaseEvent(p(f.player()), new LiveMerchantRecipe(r -> f.editTrade(LiveMerchantRecipe.toFurnace(r)), f.trade()), f.rewardExp(), f.increaseUses()),
+                (f, b) -> { f.setRewardExp(b.isRewardingExp()); f.setIncreaseUses(b.willIncreaseTradeUses());
+                    if (!(b.getTrade() instanceof LiveMerchantRecipe)) f.setTrade(LiveMerchantRecipe.toFurnace(b.getTrade())); });
+        // Paper PlayerFailMoveEvent: 이동 패킷이 서버 검사에 걸렸을 때. setAllowed(true)면 그 검사를 건너뛴다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerFailMoveEvent.class, io.papermc.paper.event.player.PlayerFailMoveEvent.class,
+                f -> {
+                    var bp = p(f.player());
+                    return new io.papermc.paper.event.player.PlayerFailMoveEvent(bp, io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.valueOf(f.reason().name()), f.allowed(), f.logWarning(),
+                            new org.bukkit.Location(bp.getWorld(), f.fromX(), f.fromY(), f.fromZ(), f.fromYaw(), f.fromPitch()),
+                            new org.bukkit.Location(bp.getWorld(), f.toX(), f.toY(), f.toZ(), f.toYaw(), f.toPitch()));
+                },
+                (f, b) -> { f.setAllowed(b.isAllowed()); f.setLogWarning(b.getLogWarning()); });
+        // Bukkit EntityToggleGlideEvent·EntityToggleSwimEvent: 활공·헤엄 상태가 바뀌기 직전(취소하면 그대로)
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityToggleGlideEvent.class, org.bukkit.event.entity.EntityToggleGlideEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le ? new org.bukkit.event.entity.EntityToggleGlideEvent(le, f.gliding()) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityToggleSwimEvent.class, org.bukkit.event.entity.EntityToggleSwimEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le ? new org.bukkit.event.entity.EntityToggleSwimEvent(le, f.swimming()) : null, (f, b) -> {});
         // Bukkit VehicleUpdateEvent·VehicleMoveEvent: 보트·수레가 움직인 뒤(수레는 틱 시작, 보트는 지난 틱 끝 위치와 견준 from)
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleUpdateEvent.class, org.bukkit.event.vehicle.VehicleUpdateEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v ? new org.bukkit.event.vehicle.VehicleUpdateEvent(v) : null, (f, b) -> {});

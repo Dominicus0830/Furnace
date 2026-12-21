@@ -392,6 +392,51 @@ public interface GameEvents {
     default boolean playerTakeLecternBook(Player p, String dimension, org.domi.furnace.server.block.Pos pos) { return true; }
 
     /**
+     * 독서대 쪽 넘기기 버튼(이전·다음)을 누른 뒤, 쪽을 바꾸기 전(Paper PlayerLecternPageChangeEvent). right 면 다음 쪽. 반환: 갈 쪽, 취소하면 {@link #PAGE_CHANGE_CANCELLED}.
+     */
+    /** Paper PlayerStopUsingItemEvent: 오래 쓰던 아이템을 놓을 때(놓기 처리 전, 취소 없음). */
+    default void playerStopUsingItem(Player p, ItemStack item, int ticksHeldFor) {}
+
+    /** Paper PlayerRiptideEvent: 급류 돌진 직전(밀기 전, 취소 없음). */
+    default void playerRiptide(Player p, ItemStack item, float vx, float vy, float vz) {}
+
+    /** Bukkit FireworkExplodeEvent: 불꽃 로켓이 터지기 직전. 취소(거짓)면 터지지 않는다. */
+    default boolean fireworkExplode(org.domi.furnace.server.entity.Entity firework) { return true; }
+
+    /** Paper EntityDamageItemEvent(플레이어가 아닌 살아 있는 개체): 줄인 뒤 피해량 → 실제 피해량(0 이하면 안 깎는다), 취소면 -1. */
+    default int entityDamageItem(org.domi.furnace.server.entity.Entity e, org.domi.furnace.server.entity.ItemStack item, int damage) { return damage; }
+
+    /** Paper EntityToggleGlideEvent·EntityToggleSwimEvent: 상태가 바뀌기 직전. 취소(거짓)면 바꾸지 않는다. */
+    default boolean playerToggleGlide(Player p, boolean gliding) { return true; }
+
+    default boolean playerToggleSwim(Player p, boolean swimming) { return true; }
+
+    default boolean entityToggleSwim(org.domi.furnace.server.entity.Entity e, boolean swimming) { return true; }
+
+    int FAIL_MOVED_TOO_QUICKLY = 1, FAIL_MOVED_WRONGLY = 2, FAIL_CLIPPED_INTO_BLOCK = 3;
+    int FAIL_ALLOWED = 1, FAIL_LOG = 2;
+
+    /** Paper fireFailMove(PlayerFailMoveEvent): 이동 검사에 걸렸을 때. 반환은 FAIL_ALLOWED(검사 무시)·FAIL_LOG(경고 기록) 비트, 기본은 허용 안 함+log 인자 그대로. */
+    default int playerFailMove(Player p, int reason, double fx, double fy, double fz, float fyaw, float fpitch,
+                               double tx, double ty, double tz, float tyaw, float tpitch, boolean log) { return log ? FAIL_LOG : 0; }
+
+    /** 거래 결과 가져가기 이벤트의 결과(Paper PlayerPurchaseEvent): 취소 여부와 경험치·사용 횟수 처리. */
+    record TradeDecision(boolean cancelled, boolean rewardExp, boolean increaseUses,
+                         org.domi.furnace.server.trade.MerchantOffer replacement, org.domi.furnace.server.trade.MerchantOffer edited) {
+        public TradeDecision(boolean cancelled, boolean rewardExp, boolean increaseUses) { this(cancelled, rewardExp, increaseUses, null, null); }
+    }
+
+    /** Paper MerchantResultSlot.onTake: 거래 결과를 가져가기 직전. null 이면 이벤트 없이 기본 처리(rewardExp 는 주민이면 참, 플러그인 상인이면 거짓). */
+    default TradeDecision playerTrade(Player p, org.domi.furnace.server.trade.Merchant merchant, org.domi.furnace.server.trade.MerchantOffer offer) { return null; }
+
+    int PAGE_CHANGE_CANCELLED = Integer.MIN_VALUE;
+
+    default int playerLecternPageChange(Player p, String dimension, org.domi.furnace.server.block.Pos pos, ItemStack book, boolean right, int oldPage, int newPage) { return newPage; }
+
+    /** 책을 독서대에 올리기 직전(Paper PlayerInsertLecternBookEvent, 한 권 복사본). 반환: 올릴 책(플러그인이 바꿀 수 있다), 취소하면 null. */
+    default ItemStack playerInsertLecternBook(Player p, String dimension, org.domi.furnace.server.block.Pos pos, ItemStack book) { return book; }
+
+    /**
      * 플레이어 아이템이 깎이기 직전(Paper PlayerItemDamageEvent, 내구성으로 줄인 뒤·깎기 전). damage 는 줄인 뒤, original 은 줄이기 전.
      * 반환: 플러그인이 바꾼 피해량, 취소하면 -1(Paper 처럼 호출자가 인벤토리를 다시 보낸다).
      */

@@ -43,8 +43,18 @@ public class LecternMenu extends AbstractContainerMenu {
             return true;
         }
         switch (id) {
-            case 1 -> { setData(0, be.page() - 1); return true; }
-            case 2 -> { setData(0, be.page() + 1); return true; }
+            case 1, 2 -> {
+                boolean right = id == 2;
+                int page = be.page(), to = right ? page + 1 : page - 1;
+                var entity = player.entityPlayer();
+                if (entity != null) {   // Paper PlayerLecternPageChangeEvent: 취소면 false, newPage 를 바꿀 수 있다
+                    to = entity.vitals().env().gameEvents().playerLecternPageChange(entity, entity.dimension(),
+                            new org.domi.furnace.server.block.Pos(blockPos[0], blockPos[1], blockPos[2]), book(), right, page, to);
+                    if (to == org.domi.furnace.server.plugin.GameEvents.PAGE_CHANGE_CANCELLED) return false;
+                }
+                setData(0, to);
+                return true;
+            }
             case 3 -> {
                 if (!player.mayBuild()) return false;
                 var entity = player.entityPlayer();

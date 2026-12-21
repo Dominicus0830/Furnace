@@ -327,6 +327,27 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerArmorChangeEvent(p,
                     org.domi.furnace.api.event.player.PlayerArmorChangeEvent.Slot.HEAD, org.domi.furnace.api.item.ItemStack.of("minecraft:air"), org.domi.furnace.api.item.ItemStack.of("minecraft:iron_helmet")));
             fire.put(org.bukkit.event.player.PlayerTakeLecternBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent(p, "minecraft:overworld", lecternPos));
+            fire.put(io.papermc.paper.event.player.PlayerLecternPageChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent(p, "minecraft:overworld", lecternPos,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:writable_book"), org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.Direction.RIGHT, 0, 1));
+            fire.put(io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent(p, "minecraft:overworld", lecternPos,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:writable_book")));
+            fire.put(io.papermc.paper.event.player.PlayerFailMoveEvent.class, () -> new org.domi.furnace.api.event.player.PlayerFailMoveEvent(p,
+                    org.domi.furnace.api.event.player.PlayerFailMoveEvent.Reason.MOVED_WRONGLY, 0, 64, 0, 0f, 0f, 1, 64, 1, 0f, 0f, true));
+            fire.put(org.bukkit.event.entity.EntityToggleGlideEvent.class, () -> new org.domi.furnace.api.event.entity.EntityToggleGlideEvent(p, true));
+            fire.put(org.bukkit.event.entity.EntityToggleSwimEvent.class, () -> new org.domi.furnace.api.event.entity.EntityToggleSwimEvent(p, true));
+            fire.put(io.papermc.paper.event.entity.EntityDamageItemEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDamageItemEvent(pig,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:iron_sword"), 1));
+            fire.put(io.papermc.paper.event.player.PlayerStopUsingItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStopUsingItemEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:bow"), 12));
+            fire.put(org.bukkit.event.player.PlayerRiptideEvent.class, () -> new org.domi.furnace.api.event.player.PlayerRiptideEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:trident"), 1.0, 0.5, 0.0));
+            var rocket = server.await(server.overworld().spawnEntity("minecraft:firework_rocket", to));
+            fire.put(org.bukkit.event.entity.FireworkExplodeEvent.class, () -> new org.domi.furnace.api.event.entity.FireworkExplodeEvent(rocket));
+            var tradeRecipe = new org.domi.furnace.api.entity.MerchantRecipe(org.domi.furnace.api.item.ItemStack.of("minecraft:emerald"), org.domi.furnace.api.item.ItemStack.EMPTY,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), 0, 8, 1, 0.05f, true);
+            var trader = server.await(server.overworld().spawnEntity("minecraft:villager", to));
+            fire.put(io.papermc.paper.event.player.PlayerTradeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTradeEvent(p, trader, tradeRecipe, true, true));
+            fire.put(io.papermc.paper.event.player.PlayerPurchaseEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPurchaseEvent(p, tradeRecipe, false, true));
             fire.put(org.bukkit.event.vehicle.VehicleUpdateEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleUpdateEvent(lootCart));
             fire.put(org.bukkit.event.vehicle.VehicleMoveEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleMoveEvent(lootCart,
                     new org.domi.furnace.api.world.Location("minecraft:overworld", 0, 64, 0), new org.domi.furnace.api.world.Location("minecraft:overworld", 1, 64, 0)));
@@ -486,7 +507,9 @@ class EventBridgeTest {
                 else if (en.getKey() == com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class) {
                     var ev = en.getValue().get();
                     server.await(server.overworld().scheduler(gwPos).submit(() -> bus.call(ev)));
-                } else if (en.getKey() == org.bukkit.event.player.PlayerTakeLecternBookEvent.class) {   // 독서대 상태는 칸 소유 스레드에서만 읽힌다
+                } else if (en.getKey() == org.bukkit.event.player.PlayerTakeLecternBookEvent.class
+                        || en.getKey() == io.papermc.paper.event.player.PlayerLecternPageChangeEvent.class
+                        || en.getKey() == io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class) {   // 독서대 상태는 칸 소유 스레드에서만 읽힌다
                     var ev = en.getValue().get();
                     server.await(server.overworld().scheduler(lecternPos).submit(() -> bus.call(ev)));
                 } else bus.call(en.getValue().get());

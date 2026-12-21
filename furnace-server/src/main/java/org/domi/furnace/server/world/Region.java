@@ -2415,6 +2415,8 @@ public final class Region {
     public void handleReleaseUsing(Player p) {
         world.assertOwns(this);
         if (p.usingHand >= 0 && players.containsKey(p.entityId())) {
+            var using = breakerActor(p).itemInHand(p.usingHand);
+            if (!using.isEmpty()) level().gameEvents().playerStopUsingItem(p, using, org.domi.furnace.server.entity.MobItemUse.duration(using) - p.usingTicks);   // Paper PlayerStopUsingItemEvent
             var actor = breakerActor(p);
             if (org.domi.furnace.server.entity.RangedWeapons.usesRelease(actor.itemInHand(p.usingHand))) {
                 org.domi.furnace.server.entity.RangedWeapons.release(level(), actor, p);
