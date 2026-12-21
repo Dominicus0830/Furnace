@@ -916,7 +916,7 @@ public final class PluginManagerImpl implements PluginManager {
 
         /** libraries jar(순서대로 — URLClassLoader 와 같은 순서)에서 찾아 변환기를 거친다. 바꿀 것이 없으면 URLClassLoader 그대로. */
         private Class<?> findLibrary(String name, String path) throws ClassNotFoundException {
-            for (Path lib : libraries) {
+            for (Path lib : searchedJars()) {
                 java.util.jar.JarFile jf;
                 java.util.jar.JarEntry entry;
                 byte[] raw;
@@ -938,6 +938,26 @@ public final class PluginManagerImpl implements PluginManager {
                 }
             }
             return super.findClass(name);
+        }
+
+        /**
+         * 변환기를 거칠 라이브러리 jar 들: 자동 로딩이 받아 둔 것 + 플러그인이 실행 중에 이 로더의 클래스패스에 더한 jar 파일(Libby 같은 라이브러리 내려받기
+         * 도우미가 {@code addURL} 로 붙인다 — Paper 는 그런 jar 도 이름 바꾸기를 거친다). 순서는 URLClassLoader 와 같다.
+         */
+        private List<Path> searchedJars() {
+            URL[] urls = getURLs();
+            if (urls.length <= 1 + libraries.size()) return libraries;
+            List<Path> all = new ArrayList<>(libraries);
+            for (URL u : urls) {
+                if (u.equals(jarUrl) || !"file".equals(u.getProtocol()) || !u.getPath().endsWith(".jar")) continue;
+                try {
+                    Path p = Path.of(u.toURI());
+                    if (!all.contains(p)) all.add(p);
+                } catch (java.net.URISyntaxException | RuntimeException ignored) {
+                    // 경로로 바꿀 수 없는 주소는 URLClassLoader 에 맡긴다
+                }
+            }
+            return all;
         }
 
         /** 다 읽어야 서명자를 알 수 있다(JarEntry.getCodeSigners). */

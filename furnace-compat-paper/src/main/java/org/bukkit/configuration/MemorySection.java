@@ -255,10 +255,28 @@ public class MemorySection implements ConfigurationSection {
         return getConfigurationSection(path);
     }
 
+    /** 맵 값에 든 설정 구역(Bukkit 은 그대로 담는다)을 맵으로 풀어 트리가 받는 값만 남긴다. */
+    private static Map<?, ?> plainValues(Map<?, ?> map) {
+        Map<Object, Object> out = new java.util.LinkedHashMap<>();
+        for (Map.Entry<?, ?> e : map.entrySet()) out.put(e.getKey(), plainValue(e.getValue()));
+        return out;
+    }
+
+    private static Object plainValue(Object v) {
+        if (v instanceof ConfigurationSection cs) return plainValues(cs.getValues(false));
+        if (v instanceof Map<?, ?> m) return plainValues(m);
+        if (v instanceof java.util.List<?> l) {
+            java.util.List<Object> out = new java.util.ArrayList<>(l.size());
+            for (Object o : l) out.add(plainValue(o));
+            return out;
+        }
+        return v;
+    }
+
     @Override
     public ConfigurationSection createSection(String path, Map<?, ?> map) {
         if (!custom()) {
-            dSet(path, ConfigSection.fromMap(map));
+            dSet(path, ConfigSection.fromMap(plainValues(map)));
             return getConfigurationSection(path);
         }
         // 사용자 지정 구분자: Paper 처럼 맵 키도 그 구분자로 쪼개 넣는다

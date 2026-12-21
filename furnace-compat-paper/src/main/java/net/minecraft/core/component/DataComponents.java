@@ -58,12 +58,14 @@ public final class DataComponents {
     public static final DataComponentType<Object> BUNDLE_CONTENTS = paperValue("minecraft:bundle_contents", "net.minecraft.world.item.component.BundleContents");
     public static final DataComponentType<Object> CONTAINER = paperValue("minecraft:container", "net.minecraft.world.item.component.ItemContainerContents");
     public static final DataComponentType<Object> CONTAINER_LOOT = paperValue("minecraft:container_loot", "net.minecraft.world.item.component.SeededContainerLoot");
+    // 방어구 장식(2026-12-21): Paper 값 클래스(ArmorTrim)를 그 코덱으로 저장 꼴과 주고받는다.
+    public static final DataComponentType<Object> TRIM = paperValue("minecraft:trim", "net.minecraft.world.item.armortrim.ArmorTrim");
 
     private static final java.util.concurrent.ConcurrentHashMap<String, DataComponentType<?>> BY_KEY = new java.util.concurrent.ConcurrentHashMap<>();
 
     static {
         for (DataComponentType<?> t : new DataComponentType<?>[] {CUSTOM_DATA, MAX_STACK_SIZE, MAX_DAMAGE, DAMAGE, REPAIR_COST, CUSTOM_NAME, ITEM_NAME,
-                CUSTOM_MODEL_DATA, UNBREAKABLE, LORE, PROFILE, BUNDLE_CONTENTS, CONTAINER, CONTAINER_LOOT}) {
+                CUSTOM_MODEL_DATA, UNBREAKABLE, LORE, PROFILE, BUNDLE_CONTENTS, CONTAINER, CONTAINER_LOOT, TRIM}) {
             BY_KEY.put(t.furnaceKey(), t);
         }
     }

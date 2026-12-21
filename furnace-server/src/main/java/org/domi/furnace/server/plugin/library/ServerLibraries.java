@@ -133,6 +133,10 @@ public final class ServerLibraries {
                     List.of("org/apache/commons/codec/"), List.of()),
             // Paper 1.21.1 이 서버 jar 에 싣는 maven-artifact(버전 비교 ComparableVersion 등, Paper 라이브러리 로더가 쓴다)와 그 의존 plexus-utils.
             // FancyHolograms·FancyNpcs 가 업데이트 확인에 그대로 쓴다(2026-12-21 실측)
+            // Paper 1.21.1 이 서버 jar 에 싣는 lz4-java(net.jpountz — XXHashFactory·LZ4Factory). 자기 해시·압축에 쓰는 플러그인이 그대로 쓴다(ItemsAdder 2026-12-21 실측)
+            new Group("lz4-java", "LZ4 and xxHash (lz4-java, shipped by Paper)", List.of(
+                    new Artifact("org.lz4:lz4-java:1.8.0", "d74a3334fb35195009b338a951f918203d6bbca3d1d359033dc33edd1cadc9ef", C)),
+                    List.of("net/jpountz/"), List.of()),
             new Group("maven-artifact", "Apache Maven Artifact (version comparison, shipped by Paper)", List.of(
                     new Artifact("org.apache.maven:maven-artifact:3.9.6", "ad7a0fb408f8e47585ccc0d0011e0b501d93bfc9888d369bbd4a043d19475073", C),
                     new Artifact("org.codehaus.plexus:plexus-utils:3.5.1", "86e0255d4c879c61b4833ed7f13124e8bb679df47debb127326e7db7dd49a07b", C)),
