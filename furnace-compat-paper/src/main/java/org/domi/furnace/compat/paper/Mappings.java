@@ -584,7 +584,8 @@ final class Mappings {
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkLoadEvent.class, org.bukkit.event.world.ChunkLoadEvent.class,
                 f -> new org.bukkit.event.world.ChunkLoadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), f.newChunk()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkUnloadEvent.class, org.bukkit.event.world.ChunkUnloadEvent.class,
-                f -> new org.bukkit.event.world.ChunkUnloadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ())), (f, b) -> {});
+                f -> new org.bukkit.event.world.ChunkUnloadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), f.saveChunk()),
+                (f, b) -> f.saveChunk(b.isSaveChunk()));
     }
 
     private static void registerOther() {
