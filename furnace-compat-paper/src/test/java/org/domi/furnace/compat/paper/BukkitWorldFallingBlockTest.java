@@ -68,4 +68,26 @@ class BukkitWorldFallingBlockTest {
         java.util.Collection<?> found = server.onRegion(origin, () -> world.getEntitiesByClass(new Class[] {FallingBlock.class, FallingBlock.class}));
         assertTrue(found.contains(fb));
     }
+
+    @Test
+    void forceLoadAndExplosionOverloads() {
+        int cx = origin.chunkX(), cz = origin.chunkZ();
+        assertFalse(world.isChunkForceLoaded(cx, cz));
+        world.setChunkForceLoaded(cx, cz, true);
+        assertTrue(world.isChunkForceLoaded(cx, cz));
+        assertTrue(world.getForceLoadedChunks().stream().anyMatch(c -> c.getX() == cx && c.getZ() == cz));
+        world.setChunkForceLoaded(cx, cz, false);
+        assertFalse(world.isChunkForceLoaded(cx, cz));
+        assertTrue(world.getForceLoadedChunks().isEmpty());
+        Location at = new Location(world, origin.x() + 0.5, origin.y() + 5, origin.z() + 0.5);
+        assertTrue(server.onRegion(origin, () -> world.createExplosion(null, at, 0f, false, false)));
+        assertTrue(server.onRegion(origin, () -> world.createExplosion(null, at, 0f)));
+    }
+
+    @Test
+    void playNoteAndSeeingChunk() {
+        Location at = new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5);
+        server.onRegion(origin, () -> { world.playNote(at, org.bukkit.Instrument.PIANO, new org.bukkit.Note(5)); return null; });
+        assertTrue(world.getPlayersSeeingChunk(1_000_000, 1_000_000).isEmpty());
+    }
 }

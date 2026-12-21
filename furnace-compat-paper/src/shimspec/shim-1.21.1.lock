@@ -2979,19 +2979,33 @@ C	net/minecraft/world/entity/projectile/FireworkRocketEntity	33	net/minecraft/wo
 F	net/minecraft/world/entity/projectile/FireworkRocketEntity	DATA_ATTACHED_TO_TARGET	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/util/OptionalInt;>;
 F	net/minecraft/world/entity/projectile/FireworkRocketEntity	DATA_ID_FIREWORKS_ITEM	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/world/item/ItemStack;>;
 F	net/minecraft/world/entity/projectile/FireworkRocketEntity	DATA_SHOT_AT_ANGLE	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
+F	net/minecraft/world/entity/projectile/FireworkRocketEntity	attachedToEntity	Lnet/minecraft/world/entity/LivingEntity;	1	-
 F	net/minecraft/world/entity/projectile/FireworkRocketEntity	life	I	1	-
 F	net/minecraft/world/entity/projectile/FireworkRocketEntity	lifetime	I	1	-
 M	net/minecraft/world/entity/projectile/FireworkRocketEntity	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/FireworkRocketEntity;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/projectile/FishingHook	33	net/minecraft/world/entity/projectile/Projectile	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/projectile/FishingHook	DATA_HOOKED_ENTITY	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;
+F	net/minecraft/world/entity/projectile/FishingHook	applyLure	Z	1	-
 F	net/minecraft/world/entity/projectile/FishingHook	biting	Z	2	-
 F	net/minecraft/world/entity/projectile/FishingHook	currentState	Lnet/minecraft/world/entity/projectile/FishingHook$FishHookState;	1	-
 F	net/minecraft/world/entity/projectile/FishingHook	fishAngle	F	1	-
+F	net/minecraft/world/entity/projectile/FishingHook	hookedIn	Lnet/minecraft/world/entity/Entity;	1	-
 F	net/minecraft/world/entity/projectile/FishingHook	life	I	2	-
 F	net/minecraft/world/entity/projectile/FishingHook	luck	I	18	-
+F	net/minecraft/world/entity/projectile/FishingHook	lureSpeed	I	18	-
+F	net/minecraft/world/entity/projectile/FishingHook	maxLureAngle	F	1	-
+F	net/minecraft/world/entity/projectile/FishingHook	maxLureTime	I	1	-
+F	net/minecraft/world/entity/projectile/FishingHook	maxWaitTime	I	1	-
+F	net/minecraft/world/entity/projectile/FishingHook	minLureAngle	F	1	-
+F	net/minecraft/world/entity/projectile/FishingHook	minLureTime	I	1	-
+F	net/minecraft/world/entity/projectile/FishingHook	minWaitTime	I	1	-
 F	net/minecraft/world/entity/projectile/FishingHook	nibble	I	2	-
 F	net/minecraft/world/entity/projectile/FishingHook	openWater	Z	2	-
 F	net/minecraft/world/entity/projectile/FishingHook	outOfWaterTime	I	1	-
+F	net/minecraft/world/entity/projectile/FishingHook	rainInfluenced	Z	1	-
+F	net/minecraft/world/entity/projectile/FishingHook	skyInfluenced	Z	1	-
+F	net/minecraft/world/entity/projectile/FishingHook	timeUntilHooked	I	1	-
+F	net/minecraft/world/entity/projectile/FishingHook	timeUntilLured	I	1	-
 M	net/minecraft/world/entity/projectile/FishingHook	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/FishingHook;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/projectile/FishingHook$FishHookState	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/projectile/FishingHook$FishHookState;>;	16409	paper-server-1.21.1
 Q	net/minecraft/world/entity/projectile/FishingHook$FishHookState

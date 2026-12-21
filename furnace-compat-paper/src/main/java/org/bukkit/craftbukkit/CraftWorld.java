@@ -293,6 +293,22 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
+    public boolean isChunkForceLoaded(int x, int z) { return handle.isChunkForced(x, z); }
+
+    @Override
+    public void setChunkForceLoaded(int x, int z, boolean forced) {
+        warnUnsafeChunk("forceloading a faraway chunk", x, z);
+        handle.setChunkForced(x, z, forced);
+    }
+
+    @Override
+    public java.util.Collection<org.bukkit.Chunk> getForceLoadedChunks() {
+        java.util.Set<org.bukkit.Chunk> out = new java.util.HashSet<>();
+        for (long k : handle.forcedChunkKeys()) out.add(getChunkAt((int) k, (int) (k >> 32)));
+        return java.util.Collections.unmodifiableCollection(out);
+    }
+
+    @Override
     public org.bukkit.entity.FallingBlock spawnFallingBlock(org.bukkit.Location location, org.bukkit.block.data.BlockData data) throws IllegalArgumentException {
         com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
         com.google.common.base.Preconditions.checkArgument(data != null, "BlockData cannot be null");
@@ -530,6 +546,22 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public boolean isChunkLoaded(int x, int z) { return handle.isChunkLoaded(x, z); }
+
+    @Override
+    public void loadChunk(Chunk chunk) { loadChunk(chunk.getX(), chunk.getZ()); }
+
+    @Override
+    public void loadChunk(int x, int z) { loadChunk(x, z, true); }
+
+    /** Paper CraftWorld#loadChunk: 동기로 올린다. 소유 스레드로 넘겨 기다린다(최대 60초). */
+    @Override
+    public boolean loadChunk(int x, int z, boolean generate) {
+        warnUnsafeChunk("loading a faraway chunk", x, z);
+        return isChunkLoaded(x, z) || awaitFor(handle.loadChunkAsync(x, z, generate), 60);
+    }
+
+    @Override
+    public boolean isChunkInUse(int x, int z) { return isChunkLoaded(x, z); }
 
     @Override
     public boolean refreshChunk(int x, int z) { return handle.refreshChunk(x, z); }

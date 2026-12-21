@@ -721,6 +721,30 @@ public final class NmsEntityFields {
 
     public static void skeletonConversionTime(net.minecraft.world.entity.monster.Skeleton self, int value) { setNamed(self, "Skeleton#conversionTime", value); }
 
+    public static double abstractMinecartDerailedX(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#derailedX"); }
+
+    public static void abstractMinecartDerailedX(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#derailedX", value); }
+
+    public static double abstractMinecartDerailedY(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#derailedY"); }
+
+    public static void abstractMinecartDerailedY(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#derailedY", value); }
+
+    public static double abstractMinecartDerailedZ(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#derailedZ"); }
+
+    public static void abstractMinecartDerailedZ(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#derailedZ", value); }
+
+    public static double abstractMinecartFlyingX(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#flyingX"); }
+
+    public static void abstractMinecartFlyingX(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#flyingX", value); }
+
+    public static double abstractMinecartFlyingY(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#flyingY"); }
+
+    public static void abstractMinecartFlyingY(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#flyingY", value); }
+
+    public static double abstractMinecartFlyingZ(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#flyingZ"); }
+
+    public static void abstractMinecartFlyingZ(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#flyingZ", value); }
+
     public static boolean abstractMinecartSlowWhenEmpty(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Boolean) named(self, "AbstractMinecart#slowWhenEmpty"); }
 
     public static void abstractMinecartSlowWhenEmpty(net.minecraft.world.entity.vehicle.AbstractMinecart self, boolean value) { setNamed(self, "AbstractMinecart#slowWhenEmpty", value); }
@@ -754,5 +778,82 @@ public final class NmsEntityFields {
 
     public static void fallingBlockEntityBlockState(net.minecraft.world.entity.item.FallingBlockEntity self, net.minecraft.world.level.block.state.BlockState value) {
         setNamed(self, "FallingBlockEntity#blockState", net.minecraft.world.level.block.Block.getId(java.util.Objects.requireNonNull(value, "blockState")));
+    }
+
+    // 낚시찌 Paper 조절 값·입질 타이머: 서버 낚시찌의 같은 이름 필드(lureSpeed 는 바닐라처럼 final — 읽기만)
+    public static boolean fishingHookApplyLure(net.minecraft.world.entity.projectile.FishingHook self) { return (Boolean) named(self, "FishingHook#applyLure"); }
+
+    public static void fishingHookApplyLure(net.minecraft.world.entity.projectile.FishingHook self, boolean value) { setNamed(self, "FishingHook#applyLure", value); }
+
+    public static int fishingHookLureSpeed(net.minecraft.world.entity.projectile.FishingHook self) { return (Integer) named(self, "FishingHook#lureSpeed"); }
+
+    public static float fishingHookMaxLureAngle(net.minecraft.world.entity.projectile.FishingHook self) { return (Float) named(self, "FishingHook#maxLureAngle"); }
+
+    public static void fishingHookMaxLureAngle(net.minecraft.world.entity.projectile.FishingHook self, float value) { setNamed(self, "FishingHook#maxLureAngle", value); }
+
+    public static int fishingHookMaxLureTime(net.minecraft.world.entity.projectile.FishingHook self) { return (Integer) named(self, "FishingHook#maxLureTime"); }
+
+    public static void fishingHookMaxLureTime(net.minecraft.world.entity.projectile.FishingHook self, int value) { setNamed(self, "FishingHook#maxLureTime", value); }
+
+    public static int fishingHookMaxWaitTime(net.minecraft.world.entity.projectile.FishingHook self) { return (Integer) named(self, "FishingHook#maxWaitTime"); }
+
+    public static void fishingHookMaxWaitTime(net.minecraft.world.entity.projectile.FishingHook self, int value) { setNamed(self, "FishingHook#maxWaitTime", value); }
+
+    public static float fishingHookMinLureAngle(net.minecraft.world.entity.projectile.FishingHook self) { return (Float) named(self, "FishingHook#minLureAngle"); }
+
+    public static void fishingHookMinLureAngle(net.minecraft.world.entity.projectile.FishingHook self, float value) { setNamed(self, "FishingHook#minLureAngle", value); }
+
+    public static int fishingHookMinLureTime(net.minecraft.world.entity.projectile.FishingHook self) { return (Integer) named(self, "FishingHook#minLureTime"); }
+
+    public static void fishingHookMinLureTime(net.minecraft.world.entity.projectile.FishingHook self, int value) { setNamed(self, "FishingHook#minLureTime", value); }
+
+    public static int fishingHookMinWaitTime(net.minecraft.world.entity.projectile.FishingHook self) { return (Integer) named(self, "FishingHook#minWaitTime"); }
+
+    public static void fishingHookMinWaitTime(net.minecraft.world.entity.projectile.FishingHook self, int value) { setNamed(self, "FishingHook#minWaitTime", value); }
+
+    public static boolean fishingHookRainInfluenced(net.minecraft.world.entity.projectile.FishingHook self) { return (Boolean) named(self, "FishingHook#rainInfluenced"); }
+
+    public static void fishingHookRainInfluenced(net.minecraft.world.entity.projectile.FishingHook self, boolean value) { setNamed(self, "FishingHook#rainInfluenced", value); }
+
+    public static boolean fishingHookSkyInfluenced(net.minecraft.world.entity.projectile.FishingHook self) { return (Boolean) named(self, "FishingHook#skyInfluenced"); }
+
+    public static void fishingHookSkyInfluenced(net.minecraft.world.entity.projectile.FishingHook self, boolean value) { setNamed(self, "FishingHook#skyInfluenced", value); }
+
+    public static int fishingHookTimeUntilHooked(net.minecraft.world.entity.projectile.FishingHook self) { return (Integer) named(self, "FishingHook#timeUntilHooked"); }
+
+    public static void fishingHookTimeUntilHooked(net.minecraft.world.entity.projectile.FishingHook self, int value) { setNamed(self, "FishingHook#timeUntilHooked", value); }
+
+    public static int fishingHookTimeUntilLured(net.minecraft.world.entity.projectile.FishingHook self) { return (Integer) named(self, "FishingHook#timeUntilLured"); }
+
+    public static void fishingHookTimeUntilLured(net.minecraft.world.entity.projectile.FishingHook self, int value) { setNamed(self, "FishingHook#timeUntilLured", value); }
+
+    /** Paper {@code FishingHook.hookedIn}: 걸린 엔티티(서버 값의 UUID 를 레벨에서 찾는다 — 없거나 월드 밖이면 null). */
+    public static net.minecraft.world.entity.Entity fishingHookHookedIn(net.minecraft.world.entity.projectile.FishingHook self) {
+        net.minecraft.world.entity.Entity[] held = new net.minecraft.world.entity.Entity[1];
+        if (self.furnaceDetachedRef("FishingHook#hookedIn", held)) return held[0];   // 월드 밖: 넣은 객체 그대로(Paper 필드)
+        java.util.UUID id = (java.util.UUID) self.furnaceField("FishingHook#hookedIn", EntityField.HOOKED_IN);
+        if (id == null) return null;
+        return self.level() instanceof net.minecraft.server.level.ServerLevel l ? l.getEntity(id) : null;
+    }
+
+    /** {@code hookedIn} 쓰기: 바닐라 대입처럼 서버 값만 바꾼다(서버가 그 region 에서 못 찾는 엔티티는 null 이 된다). null 은 비움. 월드 밖이면 객체도 기억한다. */
+    public static void fishingHookHookedIn(net.minecraft.world.entity.projectile.FishingHook self, net.minecraft.world.entity.Entity value) {
+        self.furnaceSetField("FishingHook#hookedIn", EntityField.HOOKED_IN, value == null ? new java.util.UUID(0L, 0L) : value.getUUID());
+        self.furnaceRememberDetachedRef("FishingHook#hookedIn", value);
+    }
+
+    /** Paper {@code FireworkRocketEntity.attachedToEntity}: 붙은 생물(서버 값의 UUID 를 레벨에서 찾는다 — 없으면 null). */
+    public static net.minecraft.world.entity.LivingEntity fireworkRocketEntityAttachedToEntity(net.minecraft.world.entity.projectile.FireworkRocketEntity self) {
+        net.minecraft.world.entity.Entity[] held = new net.minecraft.world.entity.Entity[1];
+        if (self.furnaceDetachedRef("FireworkRocketEntity#attachedToEntity", held)) return (net.minecraft.world.entity.LivingEntity) held[0];
+        java.util.UUID id = (java.util.UUID) self.furnaceField("FireworkRocketEntity#attachedToEntity", EntityField.FIREWORK_ATTACHED_TO);
+        if (id == null) return null;
+        return self.level() instanceof net.minecraft.server.level.ServerLevel l && l.getEntity(id) instanceof net.minecraft.world.entity.LivingEntity le ? le : null;
+    }
+
+    /** {@code attachedToEntity} 쓰기: 바닐라 대입처럼 서버 값만(동기화 값은 Paper 몸통이 따로 쓴다). null 은 뗌. */
+    public static void fireworkRocketEntityAttachedToEntity(net.minecraft.world.entity.projectile.FireworkRocketEntity self, net.minecraft.world.entity.LivingEntity value) {
+        self.furnaceSetField("FireworkRocketEntity#attachedToEntity", EntityField.FIREWORK_ATTACHED_TO, value == null ? new java.util.UUID(0L, 0L) : value.getUUID());
+        self.furnaceRememberDetachedRef("FireworkRocketEntity#attachedToEntity", value);
     }
 }

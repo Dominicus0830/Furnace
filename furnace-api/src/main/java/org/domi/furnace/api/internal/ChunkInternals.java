@@ -1949,6 +1949,10 @@ public interface ChunkInternals {
         PICKUP_ITEM(org.domi.furnace.api.item.ItemStack.class),
         /** {@code AbstractArrow.firedFromWeapon}: 쏜 무기(없으면 빈 스택 — SetField 는 null 을 못 받아 빈 스택이 "무기 없음"; 서버도 빈 무기와 없는 무기를 같게 다룬다). 읽고 쓸 수 있다. */
         FIRED_FROM_WEAPON(org.domi.furnace.api.item.ItemStack.class),
+        /** {@code FishingHook.hookedIn}: 걸린 엔티티의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0)) — 낚시찌와 같은 월드의 엔티티만. 필드만 바꾼다. */
+        HOOKED_IN(java.util.UUID.class),
+        /** {@code FireworkRocketEntity.attachedToEntity}: 붙은 생물의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0)) — 로켓과 같은 region 이 보는 생물만. 필드만 바꾼다. */
+        FIREWORK_ATTACHED_TO(java.util.UUID.class),
         /** {@code Entity.xo}: 지난 틱 시작 때의 X(접속한 플레이어는 서버 틱 시작 자리 — 필드만 바꾼다). */
         OLD_X(Double.class),
         /** {@code Entity.yo}: 지난 틱 시작 때의 Y. */

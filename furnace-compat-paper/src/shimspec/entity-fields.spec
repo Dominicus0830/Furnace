@@ -387,6 +387,7 @@ class net.minecraft.world.entity.projectile.FireworkRocketEntity  owner=org.domi
   DATA_SHOT_AT_ANGLE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.projectile.FireworkRocketEntity.class, "DATA_SHOT_AT_ANGLE")
   # <<< 엔티티 데이터 칸 상수
   life => org.domi.furnace.compat.nms.NmsEntityFields.fireworkRocketEntityLife read=owner write
+  attachedToEntity => org.domi.furnace.compat.nms.NmsEntityFields.fireworkRocketEntityAttachedToEntity read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   lifetime:I => server read=owner write
 class net.minecraft.world.entity.projectile.FishingHook  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -402,7 +403,20 @@ class net.minecraft.world.entity.projectile.FishingHook  owner=org.domi.furnace.
   outOfWaterTime:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 열거형 — 서버 상수 이름으로 오감, 12-06)
   currentState:Lnet/minecraft/world/entity/projectile/FishingHook$FishHookState; => server read=owner write
+  applyLure => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookApplyLure read=owner write
   luck:I => server read=owner
+  lureSpeed => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookLureSpeed read=owner
+  maxLureAngle => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookMaxLureAngle read=owner write
+  maxLureTime => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookMaxLureTime read=owner write
+  maxWaitTime => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookMaxWaitTime read=owner write
+  minLureAngle => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookMinLureAngle read=owner write
+  minLureTime => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookMinLureTime read=owner write
+  minWaitTime => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookMinWaitTime read=owner write
+  rainInfluenced => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookRainInfluenced read=owner write
+  skyInfluenced => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookSkyInfluenced read=owner write
+  timeUntilHooked => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookTimeUntilHooked read=owner write
+  timeUntilLured => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookTimeUntilLured read=owner write
+  hookedIn => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookHookedIn read=owner write
 class net.minecraft.world.entity.raid.Raider  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   IS_CELEBRATING = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.raid.Raider.class, "IS_CELEBRATING")
@@ -416,13 +430,13 @@ class net.minecraft.world.entity.vehicle.AbstractMinecart  owner=org.domi.furnac
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   flipped:Z => server read=owner write
   onRails:Z => server read=owner write
-  # 탈선·공중 감속 계수는 서버 수레 필드, 보간 목표 속도는 서버에 대응이 없어 껍데기 자기 칸(2026-12-21, 수레 생성자 몸통이 쓴다)
-  derailedX:D => server read=owner write
-  derailedY:D => server read=owner write
-  derailedZ:D => server read=owner write
-  flyingX:D => server read=owner write
-  flyingY:D => server read=owner write
-  flyingZ:D => server read=owner write
+  # 탈선·공중 감속 계수는 서버 수레 필드(이름 접근자 — 서버에 Paper setDerailedVelocityMod 같은 쓰기 메서드 짝이 없어 필드 짝 증명이 못 한다), 보간 목표 속도는 서버에 대응이 없어 껍데기 자기 칸(2026-12-21, 수레 생성자 몸통이 쓴다)
+  derailedX => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartDerailedX read=owner write
+  derailedY => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartDerailedY read=owner write
+  derailedZ => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartDerailedZ read=owner write
+  flyingX => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingX read=owner write
+  flyingY => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingY read=owner write
+  flyingZ => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingZ read=owner write
   targetDeltaMovement => org.domi.furnace.compat.nms.NmsPaperEntityValues.abstractMinecartTargetDeltaMovement read=owner write
   maxSpeed => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartMaxSpeed read=owner write
   slowWhenEmpty => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartSlowWhenEmpty read=owner write

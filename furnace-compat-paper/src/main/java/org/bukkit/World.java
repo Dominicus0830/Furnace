@@ -97,6 +97,34 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
      */
     Entity spawnEntity(Location loc, EntityType type);
 
+    /** Paper: /forceload 로 붙잡은 청크인가. */
+    boolean isChunkForceLoaded(int x, int z);
+
+    /** Paper: 청크를 붙잡거나 놓는다(바닐라 setChunkForced). */
+    void setChunkForceLoaded(int x, int z, boolean forced);
+
+    /** Paper: 붙잡은 청크 전부(읽기 전용 사본). */
+    @NotNull
+    Collection<Chunk> getForceLoadedChunks();
+
+    /** Paper CraftWorld#playNote: 악기 소리를 RECORDS 분류·음량 3.0·음 높이로 낸다. */
+    default void playNote(@NotNull Location loc, @NotNull Instrument instrument, @NotNull Note note) {
+        playSound(loc, instrument.getSound(), SoundCategory.RECORDS, 3.0f, note.getPitch());
+    }
+
+    /** Paper: 그 청크가 불러져 있고 플레이어에게 보내졌으면 그 플레이어들(읽기 전용). */
+    @NotNull
+    default Collection<org.bukkit.entity.Player> getPlayersSeeingChunk(int x, int z) {
+        if (!isChunkLoaded(x, z)) return java.util.Collections.emptySet();
+        long key = org.bukkit.Chunk.getChunkKey(x, z);
+        java.util.Set<org.bukkit.entity.Player> out = new java.util.HashSet<>();
+        for (org.bukkit.entity.Player p : getPlayers()) if (p.isChunkSent(key)) out.add(p);
+        return java.util.Collections.unmodifiableSet(out);
+    }
+
+    @NotNull
+    default Collection<org.bukkit.entity.Player> getPlayersSeeingChunk(@NotNull Chunk chunk) { return getPlayersSeeingChunk(chunk.getX(), chunk.getZ()); }
+
     /** Paper: 칸을 바꾸지 않고 (x, y, z) 그대로 떨어지는 블록을 만든다(time = 1, 스폰 원인 CUSTOM). */
     @NotNull
     org.bukkit.entity.FallingBlock spawnFallingBlock(@NotNull Location location, @NotNull org.bukkit.block.data.BlockData data) throws IllegalArgumentException;
@@ -220,6 +248,33 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     }
 
     boolean isChunkLoaded(int x, int z);
+
+    /** Paper: ChunkPos.asLong 키(x 가 아래 32비트)로 청크를 얻는다. */
+    default Chunk getChunkAt(long chunkKey) { return getChunkAt(chunkKey, true); }
+
+    /** Paper: ChunkPos.asLong 키로 청크를 얻는다(generate 를 {@link #getChunkAt(int, int, boolean)} 에 넘김). */
+    default Chunk getChunkAt(long chunkKey, boolean generate) { return getChunkAt((int) chunkKey, (int) (chunkKey >> 32), generate); }
+
+    /** Paper: 청크를 불러온다(없으면 만든다). */
+    void loadChunk(Chunk chunk);
+
+    /** Paper: loadChunk(x, z, true). */
+    void loadChunk(int x, int z);
+
+    /** Paper: 청크를 불러온다. generate=false 면 이미 저장된 청크만. 불러왔으면 true. */
+    boolean loadChunk(int x, int z, boolean generate);
+
+    /** Paper CraftWorld: 불러온 청크는 쓰이는 중으로 본다. */
+    boolean isChunkInUse(int x, int z);
+
+    /** Paper: 상자 범위와 겹치는 청크 전부(x 바깥, z 안쪽 순). */
+    default Collection<Chunk> getIntersectingChunks(org.bukkit.util.BoundingBox box) {
+        int minX = (int) Math.floor(box.getMinX()) >> 4, maxX = (int) Math.floor(box.getMaxX()) >> 4;
+        int minZ = (int) Math.floor(box.getMinZ()) >> 4, maxZ = (int) Math.floor(box.getMaxZ()) >> 4;
+        java.util.List<Chunk> out = new java.util.ArrayList<>((maxX - minX + 1) * (maxZ - minZ + 1));
+        for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) out.add(getChunkAt(x, z));
+        return out;
+    }
 
     /** Paper: 그 청크를 내린다(저장). */
     default boolean unloadChunk(Chunk chunk) { return unloadChunk(chunk.getX(), chunk.getZ()); }
@@ -597,6 +652,19 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     boolean createExplosion(Location loc, float power, boolean setFire, boolean breakBlocks, Entity source);
 
     boolean createExplosion(Entity source, Location loc, float power, boolean setFire, boolean breakBlocks, boolean excludeSourceFromDamage);
+
+    /** Paper: 원인 위치에서, 불 켬·블록 부숨·원인은 피해에서 뺌(setFire 기본 true). */
+    default boolean createExplosion(Entity source, float power) { return createExplosion(source, source.getLocation(), power, true, true); }
+
+    default boolean createExplosion(Entity source, float power, boolean setFire) { return createExplosion(source, source.getLocation(), power, setFire, true); }
+
+    default boolean createExplosion(Entity source, float power, boolean setFire, boolean breakBlocks) { return createExplosion(source, source.getLocation(), power, setFire, breakBlocks); }
+
+    default boolean createExplosion(Entity source, Location loc, float power) { return createExplosion(source, loc, power, true, true); }
+
+    default boolean createExplosion(Entity source, Location loc, float power, boolean setFire) { return createExplosion(source, loc, power, setFire, true); }
+
+    default boolean createExplosion(Entity source, Location loc, float power, boolean setFire, boolean breakBlocks) { return createExplosion(source, loc, power, setFire, breakBlocks, true); }
 
     /** 하드코어 월드인가(Paper CraftWorld#isHardcore). */
     boolean isHardcore();

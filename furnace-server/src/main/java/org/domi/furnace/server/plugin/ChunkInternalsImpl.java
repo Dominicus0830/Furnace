@@ -1945,6 +1945,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case USE_ITEM -> apiItem(living(e, "useItem").useItemRaw());
             case USE_ITEM_REMAINING -> living(e, "useItemRemaining").useItemRemaining;
             case PICKUP_ITEM -> apiItem(arrow(e).pickupItemRaw());
+            case HOOKED_IN -> BrainValues.uuidOf(hook(e).hookedIn());
+            case FIREWORK_ATTACHED_TO -> BrainValues.uuidOf(rocket(e).attachedTo());
             case FIRED_FROM_WEAPON -> {
                 var w = arrow(e).getWeaponItem();
                 yield w == null ? org.domi.furnace.api.item.ItemStack.EMPTY : apiItem(w);
@@ -2019,12 +2021,40 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case USE_ITEM -> living(e, "useItem").setUseItemRaw(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
             case USE_ITEM_REMAINING -> living(e, "useItemRemaining").useItemRemaining = (Integer) f.value();
             case PICKUP_ITEM -> arrow(e).setPickupItemStack(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
+            case FIREWORK_ATTACHED_TO -> {
+                java.util.UUID id = (java.util.UUID) f.value();
+                Object t = null;
+                if (!new java.util.UUID(0L, 0L).equals(id)) {
+                    // 이 region 이 못 보는 생물(아직 월드 밖·다른 월드)은 붙지 않는다 — 서버는 다른 곳의 객체를 쥐지 않는다
+                    t = e.level().getTargetableByUuid(id);
+                    if (!(t instanceof org.domi.furnace.server.entity.Player) && !(t instanceof org.domi.furnace.server.entity.LivingEntity)) t = null;
+                }
+                rocket(e).setAttachedToField(t);
+            }
+            case HOOKED_IN -> {
+                java.util.UUID id = (java.util.UUID) f.value();
+                Object t = null;
+                if (!new java.util.UUID(0L, 0L).equals(id)) {
+                    t = e.level().getTargetableByUuid(id);   // 이 region 이 못 보는 엔티티는 null(위 로켓과 같다)
+                }
+                hook(e).setHookedInField(t);
+            }
             case FIRED_FROM_WEAPON -> {
                 var w = (org.domi.furnace.api.item.ItemStack) f.value();
                 arrow(e).setFiredFromWeapon(w.isEmpty() ? null : ApiConvert.item(w));
             }
             case BREED_ITEM -> animal(e).setBreedItem(((org.domi.furnace.api.item.ItemStack) f.value()).isEmpty() ? null : ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
         }
+    }
+
+    private static org.domi.furnace.server.entity.FireworkRocketEntity rocket(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.FireworkRocketEntity r) return r;
+        throw new IllegalArgumentException("not a firework rocket: " + e);
+    }
+
+    private static org.domi.furnace.server.entity.FishingHook hook(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.FishingHook h) return h;
+        throw new IllegalArgumentException("not a fishing hook: " + e);
     }
 
     private static org.domi.furnace.server.entity.Bee bee(org.domi.furnace.server.entity.Entity e) {
@@ -3156,6 +3186,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case TRADING_PLAYER -> throw new IllegalArgumentException("a player is not a merchant");
             case BREED_ITEM -> throw new IllegalArgumentException("a player is not an animal");
             case PICKUP_ITEM, FIRED_FROM_WEAPON -> throw new IllegalArgumentException("a player is not an arrow");
+            case HOOKED_IN -> throw new IllegalArgumentException("a player is not a fishing hook");
+            case FIREWORK_ATTACHED_TO -> throw new IllegalArgumentException("a player is not a firework rocket");
         };
     }
 
@@ -3198,6 +3230,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
             case BREED_ITEM -> throw new IllegalArgumentException("a player is not an animal");
             case PICKUP_ITEM, FIRED_FROM_WEAPON -> throw new IllegalArgumentException("a player is not an arrow");
+            case HOOKED_IN -> throw new IllegalArgumentException("a player is not a fishing hook");
+            case FIREWORK_ATTACHED_TO -> throw new IllegalArgumentException("a player is not a firework rocket");
         }
     }
 
