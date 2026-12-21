@@ -974,6 +974,7 @@ F	net/minecraft/world/entity/Entity	DATA_POSE	Lnet/minecraft/network/syncher/Ent
 F	net/minecraft/world/entity/Entity	DATA_SHARED_FLAGS_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
 F	net/minecraft/world/entity/Entity	activatedImmunityTick	J	1	-
 F	net/minecraft/world/entity/Entity	activatedTick	J	1	-
+F	net/minecraft/world/entity/Entity	blocksBuilding	Z	1	-
 F	net/minecraft/world/entity/Entity	boardingCooldown	I	4	-
 F	net/minecraft/world/entity/Entity	collisionLoadChunks	Z	1	-
 F	net/minecraft/world/entity/Entity	crystalSoundIntensity	F	2	-
@@ -3018,10 +3019,17 @@ M	net/minecraft/world/entity/schedule/ScheduleBuilder	<init>	(Lnet/minecraft/wor
 M	net/minecraft/world/entity/schedule/ScheduleBuilder	build	()Lnet/minecraft/world/entity/schedule/Schedule;	1	-
 M	net/minecraft/world/entity/schedule/ScheduleBuilder	changeActivityAt	(ILnet/minecraft/world/entity/schedule/Activity;)Lnet/minecraft/world/entity/schedule/ScheduleBuilder;	1	-
 C	net/minecraft/world/entity/vehicle/AbstractMinecart	1057	net/minecraft/world/entity/vehicle/VehicleEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/vehicle/AbstractMinecart	derailedX	D	2	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart	derailedY	D	2	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart	derailedZ	D	2	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecart	flipped	Z	2	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart	flyingX	D	2	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart	flyingY	D	2	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart	flyingZ	D	2	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecart	maxSpeed	D	1	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecart	onRails	Z	2	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecart	slowWhenEmpty	Z	1	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart	targetDeltaMovement	Lnet/minecraft/world/phys/Vec3;	2	-
 C	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	1057	net/minecraft/world/entity/vehicle/AbstractMinecart	net/minecraft/world/entity/vehicle/ContainerEntity	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	lootTableSeed	J	1	-
 M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	clearContent	()V	1	-

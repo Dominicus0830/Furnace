@@ -637,6 +637,28 @@ class Entity {
     /** 호환 모듈 전용(손 {@code Animal#spawnChildFromBreeding}): 서버 동물의 번식 하나(op 는 EntityEdit.OnBreed). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceBreedEdit(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBreed op) { return furnaceEdit(what, op); }
 
+    /** 서버에 대응 값이 없는 Paper 필드의 자기 칸(키별 값, NmsPaperEntityValues). */
+    private volatile java.util.concurrent.ConcurrentHashMap<String, Object> furnacePaperValues;
+
+    /** 호환 모듈 전용: 서버에 대응이 없는 Paper 필드 값(없으면 null). */
+    public Object furnacePaperValue(String key) {
+        var m = furnacePaperValues;
+        return m == null ? null : m.get(key);
+    }
+
+    /** 호환 모듈 전용: 서버에 대응이 없는 Paper 필드 값 쓰기. */
+    public void furnaceSetPaperValue(String key, Object value) {
+        var m = furnacePaperValues;
+        if (m == null) {
+            synchronized (this) {
+                m = furnacePaperValues;
+                if (m == null) furnacePaperValues = m = new java.util.concurrent.ConcurrentHashMap<>();
+            }
+        }
+        if (value == null) m.remove(key);
+        else m.put(key, value);
+    }
+
     /** 명령 블록 수레의 getCommandBlock 보기(수레마다 같은 객체 — 월드에 들어가며 해시가 바뀌는 엔티티라 맵 열쇠로 못 쓴다). */
     private volatile Object furnaceCommandBlockView;
 
