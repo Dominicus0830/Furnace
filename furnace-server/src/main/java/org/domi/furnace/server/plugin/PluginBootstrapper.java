@@ -399,6 +399,7 @@ public final class PluginBootstrapper {
     /** plugins/ 의 jar 를 모두 읽어 켜는 순서로 늘어놓는다(시작·전체 다시 읽기). 읽을 수 없는 jar·같은 이름·빠진 의존은 로그를 남기고 뺀다. */
     List<Candidate> scanOrdered() {
         Map<String, Candidate> byName = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        Map<String, Candidate> paperNames = new HashMap<>();   // Paper ModernPluginLoadingStrategy 의 providerMap(이름은 put, provides 는 putIfAbsent)
         for (Path jar : scanJars()) {
             Candidate c;
             try {
@@ -418,6 +419,18 @@ public final class PluginBootstrapper {
             if (prev != null) {
                 log.error("Ambiguous plugin name `{}' for files `{}' and `{}' in `{}'", d.name(), prev.file(), jar, dir.getFileName());
                 failures.add(d.name());
+                continue;
+            }
+            // Paper 는 다른 플러그인이 provides 로 먼저 잡은 이름을 진짜 이름이 덮어도 둘 다 올린다(오류 줄만 남긴다)
+            Candidate replaced = paperNames.put(d.name(), c);
+            if (replaced != null) {
+                log.error("Ambiguous plugin name '{}' for files '{}' and '{}' in '{}'", d.name(), jar, replaced.file(), dir.getFileName());
+            }
+            for (String provided : d.provides()) {
+                Candidate other = paperNames.putIfAbsent(provided, c);
+                if (other != null) {
+                    log.warn("`{}' is provided by both `{}' and `{}'", provided, d.name(), other.description().name());
+                }
             }
         }
         return order(byName);
@@ -533,14 +546,14 @@ public final class PluginBootstrapper {
     private List<Candidate> order(Map<String, Candidate> byName) {
         Map<String, Candidate> ok = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         ok.putAll(byName);
-        // 필수 의존이 없는 플러그인을 (연쇄적으로) 뺀다
+        // 필수 의존이 없는 플러그인을 (연쇄적으로) 뺀다. 다른 플러그인이 provides 로 내놓는 이름도 의존을 채운다(Paper MetaDependencyTree)
         boolean changed = true;
         while (changed) {
             changed = false;
             for (var it = ok.values().iterator(); it.hasNext(); ) {
                 Candidate c = it.next();
                 List<String> missing = new ArrayList<>();
-                for (String dep : c.description().depend()) if (!ok.containsKey(dep)) missing.add(dep);
+                for (String dep : c.description().depend()) if (resolveName(ok, dep, c) == null) missing.add(dep);
                 if (!missing.isEmpty()) {
                     log.error("Could not load '{}' in folder '{}': Unknown/missing dependency plugins: {}. Please download and install these plugins to run '{}'.",
                             dir.relativize(c.file()), dir.getFileName(), missing, c.description().name());
@@ -555,10 +568,10 @@ public final class PluginBootstrapper {
         for (Candidate c : ok.values()) {
             String n = c.description().name().toLowerCase(Locale.ROOT);
             Set<String> req = before.computeIfAbsent(n, k -> new HashSet<>());
-            for (String d : c.description().depend()) req.add(d.toLowerCase(Locale.ROOT));
-            for (String d : c.description().softDepend()) if (ok.containsKey(d)) req.add(d.toLowerCase(Locale.ROOT));
+            for (String d : c.description().depend()) req.add(orderKey(ok, d, c));
+            for (String d : c.description().softDepend()) if (resolveName(ok, d, c) != null) req.add(orderKey(ok, d, c));
             for (String lb : c.description().loadBefore()) {
-                if (ok.containsKey(lb)) before.computeIfAbsent(lb.toLowerCase(Locale.ROOT), k -> new HashSet<>()).add(n);
+                if (resolveName(ok, lb, c) != null) before.computeIfAbsent(orderKey(ok, lb, c), k -> new HashSet<>()).add(n);
             }
         }
         List<Candidate> out = new ArrayList<>();
@@ -567,8 +580,13 @@ public final class PluginBootstrapper {
         for (Candidate c : ok.values()) remaining.put(c.description().name().toLowerCase(Locale.ROOT), c);
         while (!remaining.isEmpty()) {
             String pick = null;
-            for (String n : remaining.keySet()) {
-                if (done.containsAll(before.getOrDefault(n, Set.of()))) {
+            // 같은 이름을 provides 로 내놓는 플러그인(FAWE 의 WorldEdit)은 진짜 그 이름 플러그인이 올라간 뒤로 미룬다 —
+            // 다른 플러그인이 클래스를 빌릴 때 getPlugin(이름)이 주는 쪽의 클래스를 먼저 만나게 한다(Paper 는 디렉터리 순서에 맡긴다). 미룰 수 없으면 그대로 고른다
+            for (int pass = 0; pass < 2 && pick == null; pass++) {
+                for (Map.Entry<String, Candidate> e : remaining.entrySet()) {
+                    String n = e.getKey();
+                    if (!done.containsAll(before.getOrDefault(n, Set.of()))) continue;
+                    if (pass == 0 && waitsForNamed(e.getValue(), remaining)) continue;
                     pick = n;
                     break;
                 }
@@ -586,6 +604,32 @@ public final class PluginBootstrapper {
         return out;
     }
 
+    /** 켜는 순서 키(소문자 이름)로 쓸 이름: 진짜 이름이면 그 이름, provides 로만 있으면 내놓는 플러그인의 이름. */
+    private static String orderKey(Map<String, Candidate> ok, String name, Candidate self) {
+        Candidate r = resolveName(ok, name, self);
+        return (r != null ? r.description().name() : name).toLowerCase(Locale.ROOT);
+    }
+
+    /** 이름을 가진 플러그인(없으면 provides 로 내놓는 첫 플러그인, 자기 자신은 제외). 못 찾으면 null. */
+    private static Candidate resolveName(Map<String, Candidate> ok, String name, Candidate self) {
+        Candidate real = ok.get(name);
+        if (real != null) return real;
+        for (Candidate c : ok.values()) {
+            if (c == self) continue;
+            for (String p : c.description().provides()) if (p.equalsIgnoreCase(name)) return c;
+        }
+        return null;
+    }
+
+    /** c 가 provides 로 내놓는 이름의 진짜 주인이 아직 올라가지 않은 채 남아 있는가. */
+    private static boolean waitsForNamed(Candidate c, Map<String, Candidate> remaining) {
+        for (String p : c.description().provides()) {
+            Candidate real = remaining.get(p.toLowerCase(Locale.ROOT));
+            if (real != null && real != c) return true;
+        }
+        return false;
+    }
+
     // ------------------------------------------------------------------ 부트스트랩
 
     private Prepared prepare(Candidate c) {
@@ -595,7 +639,7 @@ public final class PluginBootstrapper {
             return null;
         }
         List<String> failed = new ArrayList<>();
-        for (String dep : d.depend()) if (find(dep) == null) failed.add(dep);
+        for (String dep : d.depend()) if (find(dep) == null && !providedByPrepared(dep)) failed.add(dep);
         if (!failed.isEmpty()) {
             log.error("Could not load '{}' in folder '{}': {}", dir.relativize(c.file()), dir.getFileName(), Lang.t("plugin.load.dependency-failed", failed));
             failures.add(d.name());
@@ -1028,6 +1072,12 @@ public final class PluginBootstrapper {
     Prepared find(String name) {
         for (Prepared p : prepared) if (p.description().name().equalsIgnoreCase(name)) return p;
         return null;
+    }
+
+    /** 이미 준비된 플러그인 중 provides 로 그 이름을 내놓는 것이 있는가. */
+    private boolean providedByPrepared(String name) {
+        for (Prepared p : prepared) for (String x : p.description().provides()) if (x.equalsIgnoreCase(name)) return true;
+        return false;
     }
 
     /** {@link #findInOthers} 와 같은 순서로 다른 플러그인 jar(와 그 libraries)의 클래스 파일만 읽는다 — 정의하지 않는다(변환기용). */
