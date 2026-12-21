@@ -95,6 +95,12 @@ final class PlayerEntityEventMappings {
                 f -> new io.papermc.paper.event.entity.EntityDamageItemEvent(Compat.entity(f.entity()), CompatItems.copyOf(f.item()), f.damage()),
                 (f, b) -> { if (b.getDamage() != f.damage()) f.setDamage(b.getDamage()); },
                 (f, b) -> { if (b.getDamage() != f.damage()) b.setDamage(f.damage()); });
+        // Paper PlayerStopUsingItemEvent: 쓰던 아이템을 놓을 때(취소 없음)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerStopUsingItemEvent.class, io.papermc.paper.event.player.PlayerStopUsingItemEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerStopUsingItemEvent(p(f.player()), CompatItems.copyOf(f.item()), f.ticksHeldFor()), (f, b) -> {});
+        // Bukkit PlayerRiptideEvent: 급류 삼지창 돌진 직전(취소 없음)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerRiptideEvent.class, org.bukkit.event.player.PlayerRiptideEvent.class,
+                f -> new org.bukkit.event.player.PlayerRiptideEvent(p(f.player()), CompatItems.copyOf(f.item()), new org.bukkit.util.Vector(f.velocityX(), f.velocityY(), f.velocityZ())), (f, b) -> {});
         // Bukkit VehicleDamageEvent·VehicleDestroyEvent: 피해량은 바꿀 수 있고(취소면 피해 없음), 부수기를 취소하면 피해량이 40 으로 고정된다
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class, org.bukkit.event.vehicle.VehicleDamageEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v

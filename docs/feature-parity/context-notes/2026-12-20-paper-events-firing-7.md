@@ -42,3 +42,7 @@
 
 ## 플레이어가 아닌 개체의 아이템 내구도 (EntityDamageItemEvent)
 - Paper ItemStack.hurtAndBreak: 플레이어는 PlayerItemDamageEvent, 그 밖의 살아 있는 개체(holder≠null)는 EntityDamageItemEvent(개체, 아이템, 내구성으로 줄인 피해량). 취소면 끝, 피해량을 바꾸면 그 값(0 이하면 안 깎음). ItemDamage.fire 가 holder 종류로 갈라 부른다.
+
+## 쓰기 놓기·급류 (PlayerStopUsingItemEvent·PlayerRiptideEvent)
+- Paper LivingEntity.releaseUsingItem: 플레이어면 useItem 이 비지 않을 때 PlayerStopUsingItemEvent(아이템, getTicksUsingItem=사용 시간−남은 틱)를 releaseUsing 전에. Furnace 는 Region.handleReleaseUsing(player_action 5)에서만 부른다(다른 경로의 사용 끝은 Paper 도 이벤트를 안 부르는 stopUsingItem). 서버 단위 시험은 Region 틀이 무거워 EventBridgeTest 로 다리만 확인.
+- Paper TridentItem.releaseUsing: 급류 돌진 push 직전 callPlayerRiptideEvent(스택, j,k,l 방향×세기). 시험 FishingTridentTest.

@@ -337,6 +337,10 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.entity.EntityToggleSwimEvent.class, () -> new org.domi.furnace.api.event.entity.EntityToggleSwimEvent(p, true));
             fire.put(io.papermc.paper.event.entity.EntityDamageItemEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDamageItemEvent(pig,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:iron_sword"), 1));
+            fire.put(io.papermc.paper.event.player.PlayerStopUsingItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStopUsingItemEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:bow"), 12));
+            fire.put(org.bukkit.event.player.PlayerRiptideEvent.class, () -> new org.domi.furnace.api.event.player.PlayerRiptideEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:trident"), 1.0, 0.5, 0.0));
             var tradeRecipe = new org.domi.furnace.api.entity.MerchantRecipe(org.domi.furnace.api.item.ItemStack.of("minecraft:emerald"), org.domi.furnace.api.item.ItemStack.EMPTY,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), 0, 8, 1, 0.05f, true);
             var trader = server.await(server.overworld().spawnEntity("minecraft:villager", to));

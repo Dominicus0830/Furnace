@@ -394,6 +394,12 @@ public interface GameEvents {
     /**
      * 독서대 쪽 넘기기 버튼(이전·다음)을 누른 뒤, 쪽을 바꾸기 전(Paper PlayerLecternPageChangeEvent). right 면 다음 쪽. 반환: 갈 쪽, 취소하면 {@link #PAGE_CHANGE_CANCELLED}.
      */
+    /** Paper PlayerStopUsingItemEvent: 오래 쓰던 아이템을 놓을 때(놓기 처리 전, 취소 없음). */
+    default void playerStopUsingItem(Player p, ItemStack item, int ticksHeldFor) {}
+
+    /** Paper PlayerRiptideEvent: 급류 돌진 직전(밀기 전, 취소 없음). */
+    default void playerRiptide(Player p, ItemStack item, float vx, float vy, float vz) {}
+
     /** Paper EntityDamageItemEvent(플레이어가 아닌 살아 있는 개체): 줄인 뒤 피해량 → 실제 피해량(0 이하면 안 깎는다), 취소면 -1. */
     default int entityDamageItem(org.domi.furnace.server.entity.Entity e, org.domi.furnace.server.entity.ItemStack item, int damage) { return damage; }
 

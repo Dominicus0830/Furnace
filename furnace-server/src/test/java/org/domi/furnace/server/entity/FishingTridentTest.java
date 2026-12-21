@@ -199,6 +199,26 @@ class FishingTridentTest {
         assertEquals("item.trident.riptide_2", Tridents.sound(actor.itemInHand(0)));
     }
 
+    /** Paper PlayerRiptideEvent: 급류로 놓을 때 밀기 전에 불리고, 속도 벡터 크기는 급류 세기다. */
+    @Test
+    void riptideFiresRiptideEventWithPushVector() {
+        double[] seen = new double[3];
+        int[] calls = {0};
+        var level = new BlockPlacementTest.TestLevel() {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override public void playerRiptide(Player pl, ItemStack item, float vx, float vy, float vz) { calls[0]++; seen[0] = vx; seen[1] = vy; seen[2] = vz; }
+                };
+            }
+        };
+        var p = player(GameMode.SURVIVAL);
+        p.wasTouchingWater = true;
+        var actor = holding(p, EnchantTools.update(stack("trident", 1), m -> m.put("minecraft:riptide", 2)));
+        useFor(level, p, actor, 10);
+        assertEquals(1, calls[0]);
+        assertEquals(Tridents.spinStrength(actor.itemInHand(0)), Math.sqrt(seen[0] * seen[0] + seen[1] * seen[1] + seen[2] * seen[2]), 1e-4);
+    }
+
     /** 회전 공격은 닿은 생물이 없으면 20틱 뒤 끝나고 비트가 꺼진다. 물 밖에서 놓으면 아무 일도 없다. */
     @Test
     void riptideSpinExpiresAndNeedsWaterOnRelease() {
