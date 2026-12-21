@@ -324,6 +324,11 @@ public final class PluginHost implements Furnace {
     @Override
     public DifficultySettingsImpl difficulty() { return difficulty; }
 
+    private final ScoreboardsImpl scoreboards = new ScoreboardsImpl(this);
+
+    @Override
+    public org.domi.furnace.api.scoreboard.Scoreboards scoreboards() { return scoreboards; }
+
     @Override
     public PluginRecipes recipes() { return recipes; }
 
