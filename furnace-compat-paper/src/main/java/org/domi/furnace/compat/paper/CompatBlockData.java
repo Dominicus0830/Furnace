@@ -63,6 +63,9 @@ public class CompatBlockData extends CraftBlockData {
             }
             ifaces.add(e.getValue().getName().replace('.', '/'));
         }
+        // 이름으로 가르는 종류 인터페이스(속성 이름만으로는 상자·피스톤 등과 구분되지 않는다)
+        if (sample.properties().containsKey("shape") && type.endsWith("_stairs")) ifaces.add("org/bukkit/block/data/type/Stairs");
+        if (sample.properties().containsKey("type") && type.endsWith("_slab")) ifaces.add("org/bukkit/block/data/type/Slab");
         if (ifaces.isEmpty()) return CompatBlockData.class;
         String self = "org/domi/furnace/compat/paper/CompatBlockData$G" + GENERATED.incrementAndGet();
         String sup = "org/domi/furnace/compat/paper/CompatBlockData";

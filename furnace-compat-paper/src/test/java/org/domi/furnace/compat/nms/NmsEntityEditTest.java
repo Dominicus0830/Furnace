@@ -120,6 +120,23 @@ class NmsEntityEditTest {
     }
 
     @Test
+    void worldEntityRidesAVehicleAddedAfterwards() {
+        // GSit: 의자(armor stand)를 만들고 → 플레이어를 먼저 태우고(startRiding(seat, true)) → 의자를 월드에 넣는다
+        CraftEntity pig = spawn(org.bukkit.entity.EntityType.PIG);
+        Entity p = pig.getHandle();
+        var seat = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level);
+        on(() -> {
+            assertTrue(p.startRiding(seat, true), "월드 밖 탈것에도 일단 탄다(넣을 때 서버가 태운다)");
+            assertTrue(level.addFreshEntity(seat));
+            assertTrue(p.isPassenger(), "넣은 직후 승객이 탔다");
+            assertTrue(seat.hasPassenger(e -> e == p));
+            seat.discard();
+            pig.remove();
+            return null;
+        });
+    }
+
+    @Test
     void playersAndWrongThreads() {
         ServerPlayer me = bukkit.getHandle();
         CompoundTag saved = me.saveWithoutId(new CompoundTag());   // 플레이어 저장 읽기는 아무 스레드
