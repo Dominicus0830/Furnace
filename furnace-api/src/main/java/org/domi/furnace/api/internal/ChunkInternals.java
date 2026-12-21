@@ -1510,6 +1510,18 @@ public interface ChunkInternals {
             }
         }
 
+        /**
+         * 걸개 메서드 하나의 서버 기본 몸통(T-237): 플러그인 하위 클래스 재정의 안의 {@code super.x()} 처럼, 그 엔티티의 걸개({@link EntityOverrides})를 거치지 않고
+         * 서버 몸통을 한 번 돈다(재진입 없음 — 그 안에서 바닐라가 가상 호출하는 다른 메서드는 여전히 걸개를 본다). hook 은 {@link EntityOverrides#TICK} 같은
+         * 비트 하나, args 는 그 메서드의 인자(TICK 은 없음). 돌려줌: 그 메서드의 값(void 는 null).
+         */
+        record DefaultCall(int hook, java.util.List<Object> args) implements EntityEdit {
+            public DefaultCall {
+                if (Integer.bitCount(hook) != 1) throw new IllegalArgumentException("one hook bit: " + hook);
+                args = java.util.List.copyOf(args);
+            }
+        }
+
         /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null, 열거형 필드는 상수 이름 문자열). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
         record SetNamedField(String key, Object value) implements EntityEdit, EntityOp {
             public SetNamedField {
@@ -2260,6 +2272,14 @@ public interface ChunkInternals {
          * 몹 목표 설계 M3 검토 3). 샌드박스 재생에서는 아무것도 안 한다.
          */
         record AddHook(java.util.function.Consumer<org.domi.furnace.api.entity.Entity> beforeEvents) implements EntityOp {}
+
+        /**
+         * 플러그인 하위 클래스의 재정의 걸개(T-237): 넣을 때 재생을 마친 뒤, 스폰 이벤트 전에 주인 스레드에서 서버 엔티티에 단다(첫 틱부터 재정의가 돈다).
+         * 샌드박스 재생에서는 아무것도 안 한다.
+         */
+        record Overrides(EntityOverrides overrides) implements EntityOp {
+            public Overrides { java.util.Objects.requireNonNull(overrides, "overrides"); }
+        }
 
         /**
          * 월드 밖 엔티티의 Bukkit 보기(설계 furnace/designs/detached-bukkit-entity-design-2026-11-27.md): 상태 손잡이({@code EntityState}·{@code LivingEntityState}·

@@ -1078,6 +1078,7 @@ public final class ShimGenerator {
         for (String an : lock.classAnnotations.getOrDefault(n, List.of())) {
             if (annotationApplies(n, an) && !annotationInFragment(n, an)) sb.append('@').append(JavaTypes.descType(an)).append(' ');
         }
+        if (inheritableEntity(n) && !inheritableInFragment(n)) sb.append('@').append(INHERITABLE).append(' ');
         sb.append(visibility(a));
         boolean nested = n.indexOf('$') > 0;
         boolean rec = c.isRecord();
@@ -1136,6 +1137,26 @@ public final class ShimGenerator {
         int abstracts = 0;
         for (Bound b : bound.getOrDefault(n, List.of())) if (b.lock().kind() == 'M' && b.lock().isAbstract()) abstracts++;
         return abstracts == 1;
+    }
+
+    static final String INHERITABLE = "org.domi.furnace.compat.nms.NmsInheritable";
+
+    /** 손 조각 머리 앞에 이미 NmsInheritable 이 있나(짧은 이름·완전한 이름 모두). */
+    private boolean inheritableInFragment(String n) {
+        if (origin.get(n) != Origin.FRAGMENT || n.indexOf('$') > 0) return false;
+        String text = fragmentSrc.text(n);
+        return text != null && Pattern.compile("(?m)^\\s*@(?:org\\.domi\\.furnace\\.compat\\.nms\\.)?NmsInheritable\\b").matcher(text).find();
+    }
+
+    /**
+     * 플러그인이 상속해도 되는 엔티티 클래스(T-237): 바닐라 생성자 {@code (EntityType, Level)} 를 FRESH 로 가진 클래스 — 엔티티 종류 클래스와 그 상위 사슬
+     * ({@link ShimSpec#addFreshAncestors}). 하위 클래스의 재정의는 서버 걸개가 부르고, 그 안의 {@code super} 는 서버 기본 몸통으로 간다. final 클래스는 뺀다.
+     */
+    boolean inheritableEntity(String n) {
+        ShimSpec.Cls c = spec.classes.get(n.replace('/', '.'));
+        if (c == null || (lock.classes.get(n).effectiveAccess() & 0x0010) != 0) return false;
+        for (ShimSpec.Member m : c.members()) if (m.body() == ShimSpec.Body.FRESH) return true;
+        return false;
     }
 
     /** 손 조각이 머리 앞에 이미 같은 애노테이션을 쓰면 또 붙이지 않는다(겹치면 컴파일 오류). */

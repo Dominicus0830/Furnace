@@ -1409,6 +1409,20 @@ class Entity {
         return furnaceAddResult(level, reason, true) != AddResult.UUID_TAKEN;
     }
 
+    // ------------------------------------------------------------------ 플러그인 하위 클래스의 걸개 메서드 (T-237)
+
+    /**
+     * 바닐라 {@code tick()}: 월드의 엔티티면 서버의 기본 틱을 한 번 돈다(걸개를 거치지 않는다). 플러그인 하위 클래스 재정의 안의 {@code super.tick()} 이
+     * 여기로 온다 — 서버 틱 고리는 재정의를 걸개({@link org.domi.furnace.compat.nms.NmsEntityOverrides})로 부른다. 주인 region 스레드 규칙은 다른 조작과 같다.
+     * 아직 월드에 없는 엔티티는 틱할 레벨이 없어 UnsupportedNmsCall(바닐라도 레벨에 넣기 전에는 서버가 틱하지 않는다).
+     */
+    public void tick() { furnaceDefaultCall("Entity#tick", org.domi.furnace.api.internal.EntityOverrides.TICK); }
+
+    /** 걸개 메서드의 서버 기본 몸통 한 번({@code EntityEdit.DefaultCall}). */
+    private Object furnaceDefaultCall(String what, int hook, Object... args) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.DefaultCall(hook, java.util.List.of(args)));
+    }
+
     /** 호환 모듈 전용: 이 엔티티가 고른 UUID(아직 월드에 없고 정하지 않았으면 null — 넣을 때 무작위로 정해진다). */
     public UUID furnaceKnownUuid() {
         Detached d = detached;
@@ -1778,6 +1792,8 @@ class Entity {
             adding = true;
             addWorld = world;
             var out = new java.util.ArrayList<>(ops);
+            var overrides = org.domi.furnace.compat.nms.NmsEntityOverrides.of(shim);   // 플러그인 하위 클래스의 재정의(T-237)
+            if (overrides != null) out.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.Overrides(overrides));
             out.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.AddHook(this::bind));
             return java.util.List.copyOf(out);
         }
