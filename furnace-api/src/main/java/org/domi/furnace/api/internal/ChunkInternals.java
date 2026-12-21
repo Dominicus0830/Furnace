@@ -1878,6 +1878,8 @@ public interface ChunkInternals {
         HAND_DROP_CHANCES(float[].class),
         /** Paper {@code Mob.armorDropChances}(public final float[]): 서버 배열 그대로. */
         ARMOR_DROP_CHANCES(float[].class),
+        /** Paper {@code Mob.bodyArmorDropChance}(protected float): 동물 갑옷 칸의 드롭 확률(몹만). */
+        BODY_ARMOR_DROP_CHANCE(Float.class),
         /** Paper {@code Entity.maxAirTicks}: 최대 공기(플러그인이 안 바꿨으면 종류 기본값). 플레이어도 같다(PlayerVitals). */
         MAX_AIR(Integer.class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
