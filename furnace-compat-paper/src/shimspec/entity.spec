@@ -25,6 +25,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   eyeHeight => org.domi.furnace.compat.nms.NmsEntityFields.eyeHeight read=owner write
   inBlockState => org.domi.furnace.compat.nms.NmsEntityFields.inBlockState read=owner write
   maxAirTicks => org.domi.furnace.compat.nms.NmsEntityFields.maxAirTicks read=owner write
+  invulnerableTime => org.domi.furnace.compat.nms.NmsEntityFields.invulnerableTime read=owner write
+  lastLavaContact => org.domi.furnace.compat.nms.NmsEntityFields.lastLavaContact read=owner write
   fluidOnEyes => org.domi.furnace.compat.nms.NmsEntityFields.fluidOnEyes read=owner
   collisionLoadChunks => org.domi.furnace.compat.nms.NmsEntityFields.collisionLoadChunks read=any write
   forceDrops => org.domi.furnace.compat.nms.NmsEntityFields.forceDrops read=any write
@@ -162,6 +164,8 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   yya:F => server read=owner write
   swingingArm => org.domi.furnace.compat.nms.NmsEntityFields.swingingArm read=owner write
   drops => org.domi.furnace.compat.nms.NmsEntityFields.drops read=any write
+  clearEquipmentSlots => org.domi.furnace.compat.nms.NmsEntityFields.clearEquipmentSlots read=any write
+  clearedEquipmentSlots => org.domi.furnace.compat.nms.NmsEntityFields.clearedEquipmentSlots read=any write
   swingTime:I => server read=owner write
   # 걷기 애니메이션(서버 생물의 WalkAnimationState 에 묶인 보기 NmsLinkedWalkAnimation, 2026-12-19)
   walkAnimation => org.domi.furnace.compat.nms.NmsEntityFields.walkAnimation read=owner
@@ -224,6 +228,7 @@ class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   bobOffs:F => server read=owner
   pickupDelay:I => server read=owner write
+  canMobPickup => org.domi.furnace.compat.nms.NmsEntityFields.itemEntityCanMobPickup read=owner write
   despawnRate:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   target:Ljava/util/UUID; => server read=owner write

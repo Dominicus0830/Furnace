@@ -1048,6 +1048,11 @@ public abstract non-sealed class Entity implements Rider {
     /** Paper Entity.lastLavaContact: 마지막 유체 훑기에서 닿은 용암 칸(훑는 순서로 마지막), 용암 밖이면 null. 용암 피해의 블록이다. */
     private Pos lastLavaContact;
 
+    /** 플러그인(NMS shim)용 lastLavaContact 읽기·쓰기. 소유 region 스레드만. */
+    public Pos lastLavaContactPos() { return lastLavaContact; }
+
+    public void setLastLavaContactPos(Pos p) { lastLavaContact = p; }
+
     public void lavaHurt() {
         if (!fireImmune()) {
             // Paper: 생물이 아직 불붙지 않았으면 EntityCombustByBlockEvent(용암 칸, 15초), 아니면 이벤트 없이 15초

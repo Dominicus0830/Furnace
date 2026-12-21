@@ -165,6 +165,7 @@ class net.minecraft.world.entity.ExperienceOrb  owner=org.domi.furnace.compat.nm
   count:I => server read=owner write
   health:I => server read=owner write
   value => org.domi.furnace.compat.nms.NmsEntityFields.experienceOrbValue read=owner write
+  sourceEntityId => org.domi.furnace.compat.nms.NmsEntityFields.sourceEntityId read=owner write
 class net.minecraft.world.entity.projectile.EyeOfEnder  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   tz:D => server read=owner write
   tx:D => server read=owner write
@@ -437,6 +438,8 @@ ref net.minecraft.world.entity.monster.warden.AngerManagement
   clearAnger
   getActiveAnger
   getActiveEntity
+class net.minecraft.world.entity.monster.Evoker  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  wololoTarget => org.domi.furnace.compat.nms.NmsEntityFields.wololoTarget read=owner write
 # 거래 상인의 거래 중인 플레이어(AbstractVillager.tradingPlayer — 서버 거래 창의 상대, 2026-12-17)
 class net.minecraft.world.entity.npc.AbstractVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   tradingPlayer => org.domi.furnace.compat.nms.NmsEntityFields.tradingPlayer read=owner write

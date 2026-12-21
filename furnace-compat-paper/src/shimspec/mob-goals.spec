@@ -346,6 +346,8 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   # 장비 목록(2026-12-18): 서버 몹의 장비 칸에 묶인 목록(final — 읽기만)
   handItems => org.domi.furnace.compat.nms.NmsEntityFields.handItems read=any
   armorItems => org.domi.furnace.compat.nms.NmsEntityFields.armorItems read=any
+  handDropChances => org.domi.furnace.compat.nms.NmsEntityFields.handDropChances read=owner
+  armorDropChances => org.domi.furnace.compat.nms.NmsEntityFields.armorDropChances read=owner
   bodyArmorItem => org.domi.furnace.compat.nms.NmsEntityFields.bodyArmorItem read=any write
   getLookControl -> @hand read=owner
   getJumpControl -> @hand read=owner

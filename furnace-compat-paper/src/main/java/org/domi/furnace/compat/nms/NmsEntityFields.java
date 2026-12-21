@@ -157,6 +157,35 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("AbstractVillager#tradingPlayer", "the trading player follows the open trade window and cannot be assigned");
     }
 
+    /** Paper {@code Evoker.wololoTarget}: 목표 양(서버 값 — 같은 월드에서 UUID 로 찾는다, 없으면 null). */
+    public static net.minecraft.world.entity.animal.Sheep wololoTarget(net.minecraft.world.entity.monster.Evoker self) {
+        java.util.UUID id = (java.util.UUID) self.furnaceField("Evoker#wololoTarget", EntityField.EVOKER_WOLOLO_TARGET);
+        return id != null && self.level() instanceof net.minecraft.server.level.ServerLevel l && l.getEntity(id) instanceof net.minecraft.world.entity.animal.Sheep s ? s : null;
+    }
+
+    /** {@code wololoTarget} 쓰기(Paper 대입): 서버 목표 양을 그 양으로 바꾼다(null 이면 비움). */
+    public static void wololoTarget(net.minecraft.world.entity.monster.Evoker self, net.minecraft.world.entity.animal.Sheep value) {
+        self.furnaceSetField("Evoker#wololoTarget", EntityField.EVOKER_WOLOLO_TARGET, value == null ? new java.util.UUID(0L, 0L) : value.getUUID());
+    }
+
+    /** Paper {@code Entity.invulnerableTime}: 피해 뒤 무적 시간(서버 값 — 생물이 아닌 엔티티는 0, 0 이 아닌 값 쓰기는 거절). */
+    public static int invulnerableTime(net.minecraft.world.entity.Entity self) { return (Integer) self.furnaceField("Entity#invulnerableTime", EntityField.INVULNERABLE_TIME); }
+
+    public static void invulnerableTime(net.minecraft.world.entity.Entity self, int value) { self.furnaceSetField("Entity#invulnerableTime", EntityField.INVULNERABLE_TIME, value); }
+
+    /** Paper {@code ExperienceOrb.sourceEntityId}: 구슬을 만든 엔티티의 UUID(서버 값). */
+    public static java.util.UUID sourceEntityId(net.minecraft.world.entity.ExperienceOrb self) { return (java.util.UUID) self.furnaceField("ExperienceOrb#sourceEntityId", EntityField.EXP_SOURCE_ENTITY_ID); }
+
+    public static void sourceEntityId(net.minecraft.world.entity.ExperienceOrb self, java.util.UUID value) {
+        self.furnaceSetField("ExperienceOrb#sourceEntityId", EntityField.EXP_SOURCE_ENTITY_ID, value == null ? new java.util.UUID(0L, 0L) : value);
+    }
+
+    /** Paper {@code Mob.handDropChances}(public final): 서버 몹의 손 드롭 확률 배열 그대로(원소 쓰기가 서버를 바꾼다). */
+    public static float[] handDropChances(net.minecraft.world.entity.Mob self) { return (float[]) self.furnaceField("Mob#handDropChances", EntityField.HAND_DROP_CHANCES); }
+
+    /** Paper {@code Mob.armorDropChances}(public final): 서버 몹의 방어구 드롭 확률 배열 그대로. */
+    public static float[] armorDropChances(net.minecraft.world.entity.Mob self) { return (float[]) self.furnaceField("Mob#armorDropChances", EntityField.ARMOR_DROP_CHANCES); }
+
     /** Paper {@code Raider.raid}: 속한 습격(서버 습격자의 현재 습격 — 레벨의 습격 보기에서 같은 객체, 없으면 null). */
     public static net.minecraft.world.entity.raid.Raid raid(net.minecraft.world.entity.raid.Raider self) {
         var info = self.furnaceRaidEdit("Raider#raid");
@@ -364,6 +393,17 @@ public final class NmsEntityFields {
         return p == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(p[0], p[1], p[2]));
     }
 
+    /** Paper {@code Entity.lastLavaContact}: 마지막으로 닿은 용암 칸(용암 밖이면 null). 서버 값이다. */
+    public static net.minecraft.core.BlockPos lastLavaContact(net.minecraft.world.entity.Entity self) {
+        int[] p = (int[]) self.furnaceField("Entity#lastLavaContact", EntityField.LAST_LAVA_CONTACT);
+        return p == null ? null : new net.minecraft.core.BlockPos(p[0], p[1], p[2]);
+    }
+
+    /** {@code lastLavaContact} 쓰기(Paper 대입): 서버 값을 그 칸으로 바꾼다(null 이면 비움). */
+    public static void lastLavaContact(net.minecraft.world.entity.Entity self, net.minecraft.core.BlockPos value) {
+        self.furnaceSetField("Entity#lastLavaContact", EntityField.LAST_LAVA_CONTACT, value == null ? new int[0] : new int[] {value.getX(), value.getY(), value.getZ()});
+    }
+
     /** {@code mainSupportingBlockPos} 쓰기: 서버 이동 계산이 정하는 값이라 같은 값만 받는다(다른 값은 UnsupportedNmsCall). */
     public static void mainSupportingBlockPos(net.minecraft.world.entity.Entity self, java.util.Optional<net.minecraft.core.BlockPos> value) {
         if (value != null && value.equals(mainSupportingBlockPos(self))) return;
@@ -488,6 +528,16 @@ public final class NmsEntityFields {
     /** {@code drops} 쓰기: 목록 통째 바꾸기. */
     public static void drops(net.minecraft.world.entity.LivingEntity self, java.util.ArrayList value) { self.furnaceSetDropsField(value); }
 
+    /** Paper {@code LivingEntity.clearEquipmentSlots}(protected, 기본 true): 죽을 때 장비 칸을 비울지 — 서버와 무관한 Paper 쪽 상태. */
+    public static boolean clearEquipmentSlots(net.minecraft.world.entity.LivingEntity self) { return self.furnaceClearEquipmentSlotsField(); }
+
+    public static void clearEquipmentSlots(net.minecraft.world.entity.LivingEntity self, boolean value) { self.furnaceSetClearEquipmentSlotsField(value); }
+
+    /** Paper {@code LivingEntity.clearedEquipmentSlots}: 죽음 전리품이 비운 장비 칸(엔티티마다 같은 집합 객체). */
+    public static java.util.Set clearedEquipmentSlots(net.minecraft.world.entity.LivingEntity self) { return self.furnaceClearedEquipmentSlotsField(); }
+
+    public static void clearedEquipmentSlots(net.minecraft.world.entity.LivingEntity self, java.util.Set value) { self.furnaceSetClearedEquipmentSlotsField(value); }
+
     /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
     public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
 
@@ -523,6 +573,10 @@ public final class NmsEntityFields {
         self.furnaceSetNamedField(key, key, value);
     }
     // 같은 이름 서버 필드 직접 연결(필드 짝 증명 대상 아님)
+    public static boolean itemEntityCanMobPickup(net.minecraft.world.entity.item.ItemEntity self) { return (Boolean) named(self, "ItemEntity#canMobPickup"); }
+
+    public static void itemEntityCanMobPickup(net.minecraft.world.entity.item.ItemEntity self, boolean value) { setNamed(self, "ItemEntity#canMobPickup", value); }
+
     public static boolean abstractHurtingProjectileIsIncendiary(net.minecraft.world.entity.projectile.AbstractHurtingProjectile self) { return (Boolean) named(self, "AbstractHurtingProjectile#isIncendiary"); }
 
     public static void abstractHurtingProjectileIsIncendiary(net.minecraft.world.entity.projectile.AbstractHurtingProjectile self, boolean value) { setNamed(self, "AbstractHurtingProjectile#isIncendiary", value); }

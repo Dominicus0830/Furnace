@@ -67,6 +67,8 @@ public final class ExperienceOrb extends Entity {
 
     public java.util.UUID sourceEntityId() { return sourceEntityId; }
 
+    public void setSourceEntityId(java.util.UUID id) { sourceEntityId = id; }
+
     public java.util.UUID triggerEntityId() { return triggerEntityId; }
 
     public String spawnReason() { return spawnReason; }

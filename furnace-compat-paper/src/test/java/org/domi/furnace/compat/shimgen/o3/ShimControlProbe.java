@@ -360,6 +360,35 @@ public final class ShimControlProbe {
                     // 서버가 정한다
                 }
 
+                // Entity.lastLavaContact: 서버 값(처음엔 null), 쓰면 서버 칸이 바뀌고 null 로 비운다
+                check(out, "lastLavaContact start", null, FieldRedirects.get$Entity$lastLavaContact(chicken));
+                FieldRedirects.set$Entity$lastLavaContact(chicken, new net.minecraft.core.BlockPos(4, 5, 6));
+                check(out, "lastLavaContact set", new net.minecraft.core.BlockPos(4, 5, 6), FieldRedirects.get$Entity$lastLavaContact(chicken));
+                check(out, "lastLavaContact server", new org.domi.furnace.server.block.Pos(4, 5, 6), s.lastLavaContactPos());
+                FieldRedirects.set$Entity$lastLavaContact(chicken, null);
+                check(out, "lastLavaContact cleared", null, FieldRedirects.get$Entity$lastLavaContact(chicken));
+
+                // Mob.handDropChances·armorDropChances: 서버 배열 그대로(원소를 바꾸면 서버가 바뀐다), Entity.invulnerableTime: 서버 값
+                var dcMob = (net.minecraft.world.entity.Mob) chicken;
+                float[] armorChances = FieldRedirects.get$Mob$armorDropChances(dcMob);
+                check(out, "armorDropChances length", 4, armorChances.length);
+                check(out, "handDropChances length", 2, FieldRedirects.get$Mob$handDropChances(dcMob).length);
+                armorChances[1] = 0.5F;
+                check(out, "armorDropChances live", 0.5F, FieldRedirects.get$Mob$armorDropChances(dcMob)[1]);
+                check(out, "invulnerableTime start", s.invulnerableTime, FieldRedirects.get$Entity$invulnerableTime(chicken));
+                FieldRedirects.set$Entity$invulnerableTime(chicken, 7);
+                check(out, "invulnerableTime set", 7, s.invulnerableTime);
+
+                // LivingEntity.clearEquipmentSlots(기본 true)·clearedEquipmentSlots(빈 집합): Paper 쪽 상태
+                check(out, "clearEquipmentSlots default", true, FieldRedirects.get$LivingEntity$clearEquipmentSlots(chicken));
+                check(out, "clearedEquipmentSlots default", true, FieldRedirects.get$LivingEntity$clearedEquipmentSlots(chicken).isEmpty());
+
+                // Evoker.wololoTarget: 서버 목표 양(처음엔 null, null 쓰기도 통과)
+                var evoker = (net.minecraft.world.entity.monster.Evoker) EntityType.EVOKER.create(level);
+                check(out, "wololoTarget start", null, FieldRedirects.get$Evoker$wololoTarget(evoker));
+                FieldRedirects.set$Evoker$wololoTarget(evoker, null);
+                check(out, "wololoTarget cleared", null, FieldRedirects.get$Evoker$wololoTarget(evoker));
+
                 // Entity.fluidHeight: 걸친 유체 높이 표(수정 불가), collisionLoadChunks 는 늘 거짓
                 var fh = FieldRedirects.get$Entity$fluidHeight(chicken);
                 check(out, "fluidHeight water", s.fluidHeight(true), fh.getDouble(net.minecraft.tags.FluidTags.WATER));

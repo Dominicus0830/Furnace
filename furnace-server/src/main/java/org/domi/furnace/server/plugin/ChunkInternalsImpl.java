@@ -1899,6 +1899,19 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case HURT_MARKED -> e.hurtMarked;
             case DELTA_MOVEMENT -> new double[] {e.vx(), e.vy(), e.vz()};
             case SUPPORTING_BLOCK -> supportingBlock(e);
+            case LAST_LAVA_CONTACT -> posArray(e.lastLavaContactPos());
+            case INVULNERABLE_TIME -> e instanceof org.domi.furnace.server.entity.LivingEntity le ? le.invulnerableTime : 0;
+            case EXP_SOURCE_ENTITY_ID -> {
+                if (!(e instanceof org.domi.furnace.server.entity.ExperienceOrb o)) throw new IllegalArgumentException("not an experience orb: " + e);
+                yield o.sourceEntityId();
+            }
+            case HAND_DROP_CHANCES -> mob(e).handDropChancesArray();
+            case ARMOR_DROP_CHANCES -> mob(e).armorDropChancesArray();
+            case EVOKER_WOLOLO_TARGET -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Evoker ev)) throw new IllegalArgumentException("not an evoker: " + e);
+                var s = ev.getWololoTarget();
+                yield s == null ? null : s.uuid();
+            }
             case MAX_AIR -> e.maxAirSupplyNow();
             case FLUID_HEIGHT -> new double[] {e.fluidHeight(true), e.fluidHeight(false)};
             case FLUID_ON_EYES -> new boolean[] {e.isEyeInWater(), e.isEyeInLava()};
@@ -1945,6 +1958,22 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case MAX_AIR -> e.maxAirTicks = (Integer) f.value();
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
+            case LAST_LAVA_CONTACT -> e.setLastLavaContactPos(posOf((int[]) f.value()));
+            case INVULNERABLE_TIME -> {
+                if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.invulnerableTime = (Integer) f.value();
+                else if ((Integer) f.value() != 0) throw new UnsupportedOperationException("only a living entity has an invulnerable time: " + e);
+            }
+            case EXP_SOURCE_ENTITY_ID -> {
+                if (!(e instanceof org.domi.furnace.server.entity.ExperienceOrb o)) throw new IllegalArgumentException("not an experience orb: " + e);
+                java.util.UUID id = (java.util.UUID) f.value();
+                o.setSourceEntityId(new java.util.UUID(0L, 0L).equals(id) ? null : id);
+            }
+            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES -> throw new UnsupportedOperationException("the drop chance arrays are final");
+            case EVOKER_WOLOLO_TARGET -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Evoker ev)) throw new IllegalArgumentException("not an evoker: " + e);
+                Object s = f.value() == null || new java.util.UUID(0L, 0L).equals(f.value()) ? null : e.level().getTargetableByUuid((java.util.UUID) f.value());
+                ev.setWololoTarget(s instanceof org.domi.furnace.server.entity.Sheep x ? x : null);
+            }
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
             case OLD_X -> e.xo = (Double) f.value();
@@ -1980,6 +2009,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     private static org.domi.furnace.server.entity.AbstractArrow arrow(org.domi.furnace.server.entity.Entity e) {
         if (e instanceof org.domi.furnace.server.entity.AbstractArrow a) return a;
         throw new IllegalArgumentException("not an arrow: " + e);
+    }
+
+    private static org.domi.furnace.server.entity.Mob mob(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.Mob m) return m;
+        throw new IllegalArgumentException("not a mob: " + e);
     }
 
     private static org.domi.furnace.server.entity.Animal animal(org.domi.furnace.server.entity.Entity e) {
@@ -2907,6 +2941,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var pos = sp.motion().supportingBlockPos();
                 yield pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()};
             }
+            case LAST_LAVA_CONTACT -> posArray(sp.lastLavaContactPos());
+            case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
+            case INVULNERABLE_TIME -> v.invulnerableTime();
+            case EXP_SOURCE_ENTITY_ID -> throw new IllegalArgumentException("a player is not an experience orb");
+            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES -> throw new IllegalArgumentException("a player is not a mob");
             case FLUID_HEIGHT -> new double[] {sp.motion().fluidHeight(true), sp.motion().fluidHeight(false)};
             case FLUID_ON_EYES -> new boolean[] {sp.motion().eyeInWater(), sp.motion().eyeInLava()};
             case AFFECTS_SPAWNING -> sp.affectsSpawning();
@@ -2944,6 +2983,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case MAX_AIR -> sp.vitals().setMaxAir((Integer) value);
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
+            case LAST_LAVA_CONTACT -> sp.setLastLavaContactPos(posOf((int[]) value));
+            case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
+            case INVULNERABLE_TIME -> v.setInvulnerableTime((Integer) value);
+            case EXP_SOURCE_ENTITY_ID -> throw new IllegalArgumentException("a player is not an experience orb");
+            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES -> throw new IllegalArgumentException("a player is not a mob");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
             case AFFECTS_SPAWNING -> sp.affectsSpawning((Boolean) value);
