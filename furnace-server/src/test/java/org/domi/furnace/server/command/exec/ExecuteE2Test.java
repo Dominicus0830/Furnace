@@ -202,10 +202,15 @@ class ExecuteE2Test {
 
     @Test
     void loadedAndDimensionAreBooleans() {
-        int before = core.world().regionCount();
         // 바닐라 ENTITY_TICKING: 플레이어도 forceload 도 없으면 로드돼 있어도 거짓
         assertEquals(new CommandResult(false, 0, 1), run("execute if loaded 0 0 0"));
         assertEquals(1, run("forceload add 0 0").callbacks());
+        // 바닐라처럼 강제 티켓(수준 31)이 둘레 2칸을 다 올린 뒤에야 ENTITY_TICKING 이 된다 — 명령 직후가 아니라 몇 틱 뒤
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+        while (!run("execute if loaded 0 0 0").success() && System.nanoTime() < deadline) {
+            try { Thread.sleep(20); } catch (InterruptedException e) { throw new AssertionError(e); }
+        }
+        int before = core.world().regionCount();
         assertEquals(new CommandResult(true, 1, 1), run("execute if loaded 0 0 0"));
         assertEquals(new CommandResult(false, 0, 1), run("execute unless loaded 0 0 0"));
         assertEquals(new CommandResult(false, 0, 1), run("execute if loaded 1000000 0 1000000"));

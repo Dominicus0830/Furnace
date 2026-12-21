@@ -113,6 +113,18 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public java.util.Map<String, java.util.Map<String, int[]>> networkTags() {
+        var set = currentTags();
+        var out = new java.util.LinkedHashMap<String, java.util.Map<String, int[]>>();
+        for (String reg : set.registries()) {
+            var tags = new java.util.LinkedHashMap<String, int[]>();
+            for (var e : set.tagsOf(reg).entrySet()) tags.put(e.getKey(), e.getValue().clone());
+            out.put(reg, java.util.Collections.unmodifiableMap(tags));
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    @Override
     public Optional<List<String>> tag(String registry, String tag) {
         String reg = normalize(registry), t = normalize(tag);
         var byTag = TagView.current().names.get(reg);

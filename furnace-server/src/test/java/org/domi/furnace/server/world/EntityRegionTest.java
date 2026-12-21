@@ -72,7 +72,8 @@ class EntityRegionTest {
         sched.region(rp).execute(() -> {
             Region r = w.regionAt(rp);
             r.adopt(p);
-            r.chunkAtBlocking(new ChunkPos(0, 0));
+            // 바닐라 ENTITY_TICKING 은 둘레 2칸이 다 올라온 청크만(플레이어 시야 + 2 가 올라와 있는 상태) — 그 둘레까지 올린다
+            for (int cz = -2; cz <= 2; cz++) for (int cx = -2; cx <= 2; cx++) r.chunkAtBlocking(new ChunkPos(cx, cz));
             var level = r.level();
             level.dropResources(level.getBlockState(new org.domi.furnace.server.block.Pos(2, -61, 2)), new org.domi.furnace.server.block.Pos(2, -55, 2),
                     null, null, ItemStack.EMPTY);   // 전리품 표가 없는 테스트 서비스 — 직접 떨군다
