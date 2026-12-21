@@ -392,6 +392,16 @@ public interface GameEvents {
     default boolean playerTakeLecternBook(Player p, String dimension, org.domi.furnace.server.block.Pos pos) { return true; }
 
     /**
+     * 독서대 쪽 넘기기 버튼(이전·다음)을 누른 뒤, 쪽을 바꾸기 전(Paper PlayerLecternPageChangeEvent). right 면 다음 쪽. 반환: 갈 쪽, 취소하면 {@link #PAGE_CHANGE_CANCELLED}.
+     */
+    int PAGE_CHANGE_CANCELLED = Integer.MIN_VALUE;
+
+    default int playerLecternPageChange(Player p, String dimension, org.domi.furnace.server.block.Pos pos, ItemStack book, boolean right, int oldPage, int newPage) { return newPage; }
+
+    /** 책을 독서대에 올리기 직전(Paper PlayerInsertLecternBookEvent, 한 권 복사본). 반환: 올릴 책(플러그인이 바꿀 수 있다), 취소하면 null. */
+    default ItemStack playerInsertLecternBook(Player p, String dimension, org.domi.furnace.server.block.Pos pos, ItemStack book) { return book; }
+
+    /**
      * 플레이어 아이템이 깎이기 직전(Paper PlayerItemDamageEvent, 내구성으로 줄인 뒤·깎기 전). damage 는 줄인 뒤, original 은 줄이기 전.
      * 반환: 플러그인이 바꾼 피해량, 취소하면 -1(Paper 처럼 호출자가 인벤토리를 다시 보낸다).
      */

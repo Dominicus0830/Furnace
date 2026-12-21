@@ -39,7 +39,12 @@ public class LecternBlock extends BaseEntityBlock {
     public static boolean tryPlaceBook(BlockActor entity, BlockLevel level, Pos pos, int state, int hand, ItemStack book) {
         if (HAS_BOOK.is(state)) return false;
         if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.LecternBlockEntity be) {
-            be.setBook(book.withCount(1), level);   // ItemStack.consumeAndReturn(1, entity): 만들기 모드가 아니면 손에서 하나 줄인다
+            ItemStack placed = book.withCount(1);
+            if (entity.handle() instanceof org.domi.furnace.server.entity.Player pl) {   // Paper PlayerInsertLecternBookEvent: 취소면 아무것도 안 한다, 책을 바꾸면 그 책이 올라간다
+                placed = level.gameEvents().playerInsertLecternBook(pl, level.dimension(), pos, placed);
+                if (placed == null) return true;
+            }
+            be.setBook(placed, level);   // ItemStack.consumeAndReturn(1, entity): 만들기 모드가 아니면 손에서 하나 줄인다
             if (!entity.isCreative()) entity.setItemInHand(hand, book.withCount(book.count() - 1));
         }
         resetBookState(entity, level, pos, state, true);

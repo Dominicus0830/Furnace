@@ -19,3 +19,8 @@
 - Paper: 버튼 3 → `player.mayBuild()` 확인 → `PlayerTakeLecternBookEvent(player, lectern 블록 상태)` → 취소면 false(책 그대로) → 책 빼서 인벤토리에 넣고 못 넣으면 던짐. Furnace `menu/LecternMenu` 의 같은 자리에서 `entityPlayer().vitals().env().gameEvents().playerTakeLecternBook(…)` (메뉴 쪽엔 region 문맥이 없는 시험도 있어 플레이어의 env 로 간다).
 - 같은 메뉴의 쪽 넘기기(PlayerLecternPageChangeEvent)·책 놓기(PlayerInsertLecternBookEvent)는 아직. 시험 `LecternTakeBookEventTest`(+ 다른 패키지 시험용 `entity/TestPlayers`).
 - 호환: 독서대 상태는 블록 소유 스레드에서만 읽혀 EventBridgeTest 가 그 칸 스케줄러에서 부른다.
+
+## 독서대 쪽 넘기기·책 놓기 (PlayerLecternPageChangeEvent·PlayerInsertLecternBookEvent)
+- Paper LecternMenu.clickMenuButton: 버튼 1·2(이전/다음)만 이벤트(LEFT/RIGHT, 옛 쪽, 옛±1). 취소면 false, 아니면 setData(0, newPage). 100 이상(쪽 직접 고르기)은 이벤트 없음.
+- Paper LecternBlock.placeBook: 플레이어가 놓을 때 PlayerInsertLecternBookEvent(책 1권 복사). 취소면 그대로 끝(손·독서대 변화 없음), 책을 바꿔도 손은 1개 줄어든다.
+- 서버: GameEvents.playerLecternPageChange(취소는 PAGE_CHANGE_CANCELLED)·playerInsertLecternBook(취소는 null). 시험 LecternPageEventTest·LecternInsertBookEventTest. 쪽 수는 책의 pages 로 잘리므로 시험 책에 쪽을 넣을 것.

@@ -109,6 +109,16 @@ final class PlayerEntityEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent.class, org.bukkit.event.player.PlayerTakeLecternBookEvent.class,
                 f -> Compat.block(f.world(), f.lectern()).getState() instanceof org.bukkit.block.Lectern l ? new org.bukkit.event.player.PlayerTakeLecternBookEvent(p(f.player()), l) : null,
                 (f, b) -> {});
+        // Paper PlayerLecternPageChangeEvent: 독서대 이전/다음 쪽 버튼. newPage 를 바꾸면 그 쪽으로 간다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.class, io.papermc.paper.event.player.PlayerLecternPageChangeEvent.class,
+                f -> Compat.block(f.world(), f.lectern()).getState() instanceof org.bukkit.block.Lectern l
+                        ? new io.papermc.paper.event.player.PlayerLecternPageChangeEvent(p(f.player()), l, CompatItems.copyOf(f.book()),
+                                io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.valueOf(f.direction().name()), f.oldPage(), f.newPage()) : null,
+                (f, b) -> f.setNewPage(b.getNewPage()));
+        // Paper PlayerInsertLecternBookEvent: 독서대에 책 놓기 직전. 책을 바꾸면 그 책이 놓인다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent.class, io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerInsertLecternBookEvent(p(f.player()), Compat.block(f.world(), f.lectern()), CompatItems.copyOf(f.book())),
+                (f, b) -> f.setBook(CompatItems.toFurnace(b.getBook())));
         // Bukkit VehicleUpdateEvent·VehicleMoveEvent: 보트·수레가 움직인 뒤(수레는 틱 시작, 보트는 지난 틱 끝 위치와 견준 from)
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleUpdateEvent.class, org.bukkit.event.vehicle.VehicleUpdateEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v ? new org.bukkit.event.vehicle.VehicleUpdateEvent(v) : null, (f, b) -> {});

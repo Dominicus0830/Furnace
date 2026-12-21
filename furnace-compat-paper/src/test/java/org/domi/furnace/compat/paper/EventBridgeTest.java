@@ -327,6 +327,10 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerArmorChangeEvent(p,
                     org.domi.furnace.api.event.player.PlayerArmorChangeEvent.Slot.HEAD, org.domi.furnace.api.item.ItemStack.of("minecraft:air"), org.domi.furnace.api.item.ItemStack.of("minecraft:iron_helmet")));
             fire.put(org.bukkit.event.player.PlayerTakeLecternBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent(p, "minecraft:overworld", lecternPos));
+            fire.put(io.papermc.paper.event.player.PlayerLecternPageChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent(p, "minecraft:overworld", lecternPos,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:writable_book"), org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.Direction.RIGHT, 0, 1));
+            fire.put(io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent(p, "minecraft:overworld", lecternPos,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:writable_book")));
             fire.put(org.bukkit.event.vehicle.VehicleUpdateEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleUpdateEvent(lootCart));
             fire.put(org.bukkit.event.vehicle.VehicleMoveEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleMoveEvent(lootCart,
                     new org.domi.furnace.api.world.Location("minecraft:overworld", 0, 64, 0), new org.domi.furnace.api.world.Location("minecraft:overworld", 1, 64, 0)));
@@ -486,7 +490,9 @@ class EventBridgeTest {
                 else if (en.getKey() == com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class) {
                     var ev = en.getValue().get();
                     server.await(server.overworld().scheduler(gwPos).submit(() -> bus.call(ev)));
-                } else if (en.getKey() == org.bukkit.event.player.PlayerTakeLecternBookEvent.class) {   // 독서대 상태는 칸 소유 스레드에서만 읽힌다
+                } else if (en.getKey() == org.bukkit.event.player.PlayerTakeLecternBookEvent.class
+                        || en.getKey() == io.papermc.paper.event.player.PlayerLecternPageChangeEvent.class
+                        || en.getKey() == io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class) {   // 독서대 상태는 칸 소유 스레드에서만 읽힌다
                     var ev = en.getValue().get();
                     server.await(server.overworld().scheduler(lecternPos).submit(() -> bus.call(ev)));
                 } else bus.call(en.getValue().get());
