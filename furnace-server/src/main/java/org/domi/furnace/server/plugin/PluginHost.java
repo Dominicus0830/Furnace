@@ -324,6 +324,11 @@ public final class PluginHost implements Furnace {
     @Override
     public DifficultySettingsImpl difficulty() { return difficulty; }
 
+    private final MapsImpl maps = new MapsImpl(this);
+
+    @Override
+    public org.domi.furnace.api.map.Maps maps() { return maps; }
+
     @Override
     public PluginRecipes recipes() { return recipes; }
 
