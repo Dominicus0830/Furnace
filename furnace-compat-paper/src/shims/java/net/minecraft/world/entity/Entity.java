@@ -1803,11 +1803,19 @@ class Entity {
         /** 이 월드 밖 엔티티의 shim(효과 이벤트의 Bukkit 엔티티를 {@link #craft} 로 얻는다). */
         private final Entity shim;
 
+        /** 레벨 없이 만든 엔티티의 번호(서버 번호와 겹치지 않게 음수). */
+        private static final java.util.concurrent.atomic.AtomicInteger NO_LEVEL_IDS = new java.util.concurrent.atomic.AtomicInteger();
+
         Detached(EntityType<?> type, Level level, Entity shim) {
             this.type = type;
             this.level = level;
             this.shim = shim;
             // 바닐라 Entity 생성자: 번호(Entity.ENTITY_COUNTER)를 만들 때 받는다 — 같은 순서로 서버 발급기에서 받아 넣을 때 EntityId 로 같은 번호를 쓴다
+            if (level == null) {
+                // 레벨 없이 만든 엔티티(플러그인이 필드·메타데이터 모양만 알아보려고 new Marker(type, null) 처럼 만든다): 서버 번호를 쓰지 않는다(월드에 넣을 수도 없다)
+                this.entityId = NO_LEVEL_IDS.decrementAndGet();
+                return;
+            }
             var world = ((net.minecraft.server.level.ServerLevel) level).getWorld().furnaceHandle();
             this.entityId = org.domi.furnace.compat.nms.NmsChunks.bridge().reserveEntityId(world, EntityType.getKey(type).toString());
             ops.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.EntityId(entityId));

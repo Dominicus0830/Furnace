@@ -2220,6 +2220,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public org.domi.furnace.api.packet.Packet decodeClientboundBody(String wireName, byte[] body) {
+        String name = wireName.indexOf(':') < 0 ? "minecraft:" + wireName : wireName;
+        org.domi.furnace.api.packet.PacketType<?> type = org.domi.furnace.api.packet.PacketTypes.byName(org.domi.furnace.api.packet.PacketDirection.CLIENTBOUND, name);
+        if (type == null) throw new IllegalArgumentException("unknown clientbound packet: " + name);
+        var codec = host.packetsImpl().codec();
+        if (!codec.readable(type)) throw new IllegalArgumentException("the content of " + name + " cannot be read by this server version");
+        int[] ids = codec.ids(type);
+        if (ids.length == 0) throw new IllegalArgumentException(name + " is not a play packet of this protocol version");
+        return codec.decode(type, ids[0], io.netty.buffer.Unpooled.wrappedBuffer(body));
+    }
+
+    @Override
     public int reserveEntityId(org.domi.furnace.api.world.World world, String kind) {
         String k = kind.indexOf(':') < 0 ? "minecraft:" + kind : kind;
         return handle(world).handle().entityIds().reserve(entityIdCount(k));

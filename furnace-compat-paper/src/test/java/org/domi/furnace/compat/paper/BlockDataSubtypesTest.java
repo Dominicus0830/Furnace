@@ -86,4 +86,32 @@ class BlockDataSubtypesTest {
         assertEquals(BlockFace.WEST, r.getRotation());
         assertEquals("minecraft:oak_sign[rotation=4,waterlogged=false]", ((BlockData) r).getAsString());
     }
+
+    @Test
+    void multipleFacingNoteBlockTripwireAndFriends() {
+        var mf = assertInstanceOf(org.bukkit.block.data.MultipleFacing.class, Material.OAK_FENCE.createBlockData());
+        mf.setFace(BlockFace.NORTH, true);
+        assertTrue(mf.hasFace(BlockFace.NORTH));
+        assertEquals(java.util.Set.of(BlockFace.NORTH), mf.getFaces());
+        assertEquals(java.util.Set.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST), mf.getAllowedFaces());
+        assertFalse(Material.COBBLESTONE_WALL.createBlockData() instanceof org.bukkit.block.data.MultipleFacing);
+        assertInstanceOf(org.bukkit.block.data.MultipleFacing.class, Material.MUSHROOM_STEM.createBlockData());
+        var nb = assertInstanceOf(org.bukkit.block.data.type.NoteBlock.class, Material.NOTE_BLOCK.createBlockData());
+        nb.setInstrument(org.bukkit.Instrument.BASS_DRUM);
+        nb.setNote(new org.bukkit.Note(7));
+        assertEquals(org.bukkit.Instrument.BASS_DRUM, nb.getInstrument());
+        assertEquals(7, nb.getNote().getId());
+        assertEquals("minecraft:note_block[instrument=basedrum,note=7,powered=false]", ((BlockData) nb).getAsString());
+        var tw = assertInstanceOf(org.bukkit.block.data.type.Tripwire.class, Material.TRIPWIRE.createBlockData());
+        tw.setDisarmed(true);
+        tw.setAttached(true);
+        assertTrue(tw.isDisarmed() && tw.isAttached());
+        assertInstanceOf(org.bukkit.block.data.type.Fire.class, Material.FIRE.createBlockData());
+        assertInstanceOf(org.bukkit.block.data.type.Observer.class, Material.OBSERVER.createBlockData());
+        var bed = assertInstanceOf(org.bukkit.block.data.type.Bed.class, Material.RED_BED.createBlockData());
+        bed.setPart(org.bukkit.block.data.type.Bed.Part.HEAD);
+        assertEquals(org.bukkit.block.data.type.Bed.Part.HEAD, bed.getPart());
+        var fl = assertInstanceOf(org.bukkit.block.data.type.Farmland.class, Material.FARMLAND.createBlockData());
+        assertEquals(7, fl.getMaximumMoisture());
+    }
 }

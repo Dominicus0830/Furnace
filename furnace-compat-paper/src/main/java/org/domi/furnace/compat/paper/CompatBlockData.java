@@ -39,7 +39,18 @@ public class CompatBlockData extends CraftBlockData {
             java.util.Map.entry("open", org.bukkit.block.data.Openable.class),
             java.util.Map.entry("rotation", org.bukkit.block.data.Rotatable.class),
             java.util.Map.entry("axis", org.bukkit.block.data.Orientable.class),
-            java.util.Map.entry("snowy", org.bukkit.block.data.Snowable.class));
+            java.util.Map.entry("snowy", org.bukkit.block.data.Snowable.class),
+            java.util.Map.entry("attached", org.bukkit.block.data.Attachable.class));
+
+    /** 블록 종류 이름 → 붙일 Bukkit 하위 종류 인터페이스(Paper 의 org.bukkit.block.data.type.*). 속성이 모자란 종류는 건너뛴다. */
+    private static final java.util.Map<String, Class<?>> TYPE_ROLE = java.util.Map.ofEntries(
+            java.util.Map.entry("note_block", org.bukkit.block.data.type.NoteBlock.class),
+            java.util.Map.entry("tripwire", org.bukkit.block.data.type.Tripwire.class),
+            java.util.Map.entry("fire", org.bukkit.block.data.type.Fire.class),
+            java.util.Map.entry("observer", org.bukkit.block.data.type.Observer.class),
+            java.util.Map.entry("farmland", org.bukkit.block.data.type.Farmland.class));
+
+    private static final java.util.List<String> FACES = java.util.List.of("north", "east", "south", "west", "up", "down");
 
     /** 종류에 맞는 하위 클래스로 만든다(없으면 이 클래스 그대로). */
     static CompatBlockData make(org.domi.furnace.api.world.BlockData data, Set<String> specified) {
@@ -63,6 +74,16 @@ public class CompatBlockData extends CraftBlockData {
             }
             ifaces.add(e.getValue().getName().replace('.', '/'));
         }
+        // MultipleFacing: 동서남북이 모두 true/false 속성인 블록(울타리·덩굴·불·철사·유리판). 벽·레드스톤 가루는 값이 none/side/up 이라 빠진다.
+        boolean multi = true;
+        for (String f : FACES.subList(0, 4)) {
+            var vals = info.flatMap(t -> t.property(f)).map(pi -> pi.values()).orElse(java.util.List.of());
+            if (!(vals.contains("true") && vals.contains("false"))) { multi = false; break; }
+        }
+        if (multi) ifaces.add(org.bukkit.block.data.MultipleFacing.class.getName().replace('.', '/'));
+        Class<?> typed = TYPE_ROLE.get(type.contains(":") ? type.substring(type.indexOf(':') + 1) : type);
+        if (typed != null && roleFits(typed, sample)) ifaces.add(typed.getName().replace('.', '/'));
+        else if ((type.endsWith("_bed") || type.equals("bed")) && sample.properties().containsKey("part") && sample.properties().containsKey("occupied")) ifaces.add(org.bukkit.block.data.type.Bed.class.getName().replace('.', '/'));
         if (ifaces.isEmpty()) return CompatBlockData.class;
         String self = "org/domi/furnace/compat/paper/CompatBlockData$G" + GENERATED.incrementAndGet();
         String sup = "org/domi/furnace/compat/paper/CompatBlockData";
@@ -87,6 +108,16 @@ public class CompatBlockData extends CraftBlockData {
             throw new IllegalStateException("BlockData subclass " + self, e);
         }
     }
+
+    /** 그 종류 인터페이스가 쓰는 속성이 이 블록에 다 있는가(없으면 붙이지 않아 호출이 예외를 내지 않게). */
+    private static boolean roleFits(Class<?> role, org.domi.furnace.api.world.BlockData sample) {
+        var p = sample.properties();
+        if (role == org.bukkit.block.data.type.NoteBlock.class) return p.containsKey("note") && p.containsKey("instrument") && p.containsKey("powered");
+        if (role == org.bukkit.block.data.type.Farmland.class) return p.containsKey("moisture");
+        return true;
+    }
+
+    public boolean hasProp(String name) { return data.properties().containsKey(name); }
 
     /** 속성 값 문자열. 이 블록에 없으면 IllegalStateException. */
     public String rawProp(String name) {

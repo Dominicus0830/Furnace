@@ -23,7 +23,7 @@
 ## 2. 빌드에 나타나는 모습
 
 - 빌드 버전은 가장 가까운 판 태그에서 읽는다(루트 `build.gradle.kts` 의 `furnaceBuildVersion`): 태그 위 = `1.21.1`, 태그 뒤 n 커밋 = `1.21.1+14.gabc1234`, 판 태그 없음 = `dev+abc1234`. 지금은 판 태그가 아직 없으므로 `dev+해시` 로 나온다.
-- 이 값이 서버 fatJar 의 `Implementation-Version` 이 되어 콘솔 첫 줄(`This server is running Furnace <버전> (Minecraft <MC>)`), `/version`, `getVersion()`(`git-Furnace-<버전> (MC: <MC>)`)에 나온다. 전에는 항상 `dev` 였다. 마크 판 자체는 코드의 `minecraftVersion()`·상수가 따로 말한다(V-01 이후 `gradle/minecraft.properties` 한 곳).
+- 이 값이 서버 fatJar 의 `Implementation-Version` 이 되어 콘솔 첫 줄(`This server is running Furnace <버전> (Minecraft <MC>)`), `/version`, `getVersion()`(`<MC>-Furnace-<버전> (MC: <MC>)` — Paper 1.21 와 같은 `<MC>-…` 머리라 `getVersion().split("-")[0]` 으로 마크 버전을 읽는 플러그인이 동작한다)에 나온다. 전에는 항상 `dev` 였다. 마크 판 자체는 코드의 `minecraftVersion()`·상수가 따로 말한다(V-01 이후 `gradle/minecraft.properties` 한 곳).
 - 판 태그를 찍기 전에 사람이 그 이름이 `minecraftVersion()` 과 같은지 본다(V-01 이후 스크립트가 파일을 읽어 자동 대조하도록 확장).
 - **jar 이름**: 빌드 산출물 `furnace-server.jar` 는 그대로(`archiveFileName` 고정). 올리는 쪽에서 이름을 붙인다 — 공유 폴더 개발 빌드는 지금처럼 `furnace-server-<커밋8자리>.jar`(어느 태그 뒤인지는 `git describe --tags <커밋>`), 판 완성 빌드는 `furnace-server-<MC>.jar`.
 - **Maven 좌표**(헤드리스 시험·플러그인용): `1.21.1-SNAPSHOT` 그대로. 고정 좌표가 필요하면 `-PfurnaceVersion=<MC>` 로 낸다.

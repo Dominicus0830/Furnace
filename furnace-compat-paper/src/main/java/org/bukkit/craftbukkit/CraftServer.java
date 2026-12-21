@@ -299,7 +299,7 @@ public final class CraftServer implements Server {
     public String getName() { return "Furnace"; }
 
     @Override
-    public String getVersion() { return "git-Furnace-" + f().version() + " (MC: " + f().minecraftVersion() + ")"; }
+    public String getVersion() { return f().minecraftVersion() + "-Furnace-" + f().version() + " (MC: " + f().minecraftVersion() + ")"; }
 
     @Override
     public String getBukkitVersion() { return f().minecraftVersion() + "-R0.1-SNAPSHOT"; }

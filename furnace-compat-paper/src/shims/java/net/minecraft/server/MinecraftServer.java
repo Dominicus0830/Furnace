@@ -251,6 +251,11 @@ class MinecraftServer {
     /** 서버 레지스트리 묶음(H7b). Component·데이터 컴포넌트 직렬화 인자로만 쓰인다 — 레지스트리 내용은 내보내지 않는다. */
     public net.minecraft.core.RegistryAccess.Frozen registryAccess() { return net.minecraft.core.RegistryAccess.SERVER; }
 
+    private static final net.minecraft.core.LayeredRegistryAccess<RegistryLayer> LAYERED = new net.minecraft.core.LayeredRegistryAccess<>(List.of(RegistryLayer.values()));
+
+    /** 바닐라: 층으로 쌓은 서버 레지스트리({@code compositeAccess()} 가 {@link #registryAccess()} 와 같은 묶음). */
+    public net.minecraft.core.LayeredRegistryAccess<RegistryLayer> registries() { return LAYERED; }
+
     private static volatile net.minecraft.server.ReloadableServerRegistries.Holder reloadable;   // 처음 부를 때(축소 빌드의 틀 생성자는 던지므로 클래스 초기화에 두지 않는다)
 
     /** 바닐라: 리로드 결과의 전리품 층 손잡이. 서버 묶음이 데이터 팩 리로드를 따라가므로({@code NmsLootRegistries}) 손잡이 하나로 늘 지금 값을 본다. */
