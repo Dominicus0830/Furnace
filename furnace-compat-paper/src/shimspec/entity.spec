@@ -27,6 +27,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   maxAirTicks => org.domi.furnace.compat.nms.NmsEntityFields.maxAirTicks read=owner write
   invulnerableTime => org.domi.furnace.compat.nms.NmsEntityFields.invulnerableTime read=owner write
   lastLavaContact => org.domi.furnace.compat.nms.NmsEntityFields.lastLavaContact read=owner write
+  portalProcess => org.domi.furnace.compat.nms.NmsEntityFields.portalProcess read=owner write
   fluidOnEyes => org.domi.furnace.compat.nms.NmsEntityFields.fluidOnEyes read=owner
   collisionLoadChunks => org.domi.furnace.compat.nms.NmsEntityFields.collisionLoadChunks read=any write
   forceDrops => org.domi.furnace.compat.nms.NmsEntityFields.forceDrops read=any write
@@ -220,6 +221,7 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   experienceProgress => org.domi.furnace.compat.nms.NmsEntityFields.experienceProgress read=owner write
   inventoryMenu => org.domi.furnace.compat.nms.NmsEntityFields.inventoryMenu read=any
   abilities:Lnet/minecraft/world/entity/player/Abilities; => NmsEntityFields.abilities read=any
+  cooldowns => org.domi.furnace.compat.nms.NmsEntityFields.cooldowns read=any
   isSwimming -> @hand read=owner
 class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   age:I => server read=owner write

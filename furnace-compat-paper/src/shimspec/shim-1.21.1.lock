@@ -1005,6 +1005,7 @@ F	net/minecraft/world/entity/Entity	passengers	Lcom/google/common/collect/Immuta
 F	net/minecraft/world/entity/Entity	persist	Z	1	-
 F	net/minecraft/world/entity/Entity	pistonDeltasGameTime	J	2	-
 F	net/minecraft/world/entity/Entity	portalCooldown	I	1	-
+F	net/minecraft/world/entity/Entity	portalProcess	Lnet/minecraft/world/entity/PortalProcessor;	1	-
 F	net/minecraft/world/entity/Entity	projectileSource	Lorg/bukkit/projectiles/ProjectileSource;	1	-
 F	net/minecraft/world/entity/Entity	random	Lnet/minecraft/util/RandomSource;	17	-
 F	net/minecraft/world/entity/Entity	tags	Ljava/util/Set;	18	Ljava/util/Set<Ljava/lang/String;>;
@@ -1432,6 +1433,17 @@ C	net/minecraft/world/entity/OwnableEntity	1537	java/lang/Object	-	-	-	paper-ser
 C	net/minecraft/world/entity/PathfinderMob	1057	net/minecraft/world/entity/Mob	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/PlayerRideable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/PlayerRideableJumping	1537	java/lang/Object	net/minecraft/world/entity/PlayerRideable	-	-	paper-server-1.21.1
+C	net/minecraft/world/entity/PortalProcessor	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/PortalProcessor
+M	net/minecraft/world/entity/PortalProcessor	<init>	(Lnet/minecraft/world/level/block/Portal;Lnet/minecraft/core/BlockPos;)V	1	-
+M	net/minecraft/world/entity/PortalProcessor	getEntryPosition	()Lnet/minecraft/core/BlockPos;	1	-
+M	net/minecraft/world/entity/PortalProcessor	getPortalTime	()I	1	-
+M	net/minecraft/world/entity/PortalProcessor	hasExpired	()Z	1	-
+M	net/minecraft/world/entity/PortalProcessor	isInsidePortalThisTick	()Z	1	-
+M	net/minecraft/world/entity/PortalProcessor	isSamePortal	(Lnet/minecraft/world/level/block/Portal;)Z	1	-
+M	net/minecraft/world/entity/PortalProcessor	processPortalTeleportation	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Z)Z	1	-
+M	net/minecraft/world/entity/PortalProcessor	setAsInsidePortalThisTick	(Z)V	1	-
+M	net/minecraft/world/entity/PortalProcessor	updateEntryPosition	(Lnet/minecraft/core/BlockPos;)V	1	-
 C	net/minecraft/world/entity/Pose	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/Pose;>;	-	paper-server-1.21.1
 E	net/minecraft/world/entity/Pose	18
 F	net/minecraft/world/entity/Pose	BY_ID	Ljava/util/function/IntFunction;	25	Ljava/util/function/IntFunction<Lnet/minecraft/world/entity/Pose;>;
@@ -2872,6 +2884,7 @@ F	net/minecraft/world/entity/player/Player	DATA_SHOULDER_RIGHT	Lnet/minecraft/ne
 F	net/minecraft/world/entity/player/Player	abilities	Lnet/minecraft/world/entity/player/Abilities;	18	-
 F	net/minecraft/world/entity/player/Player	affectsSpawning	Z	1	-
 F	net/minecraft/world/entity/player/Player	containerMenu	Lnet/minecraft/world/inventory/AbstractContainerMenu;	1	-
+F	net/minecraft/world/entity/player/Player	cooldowns	Lnet/minecraft/world/item/ItemCooldowns;	18	-
 F	net/minecraft/world/entity/player/Player	experienceLevel	I	1	-
 F	net/minecraft/world/entity/player/Player	experienceProgress	F	1	-
 F	net/minecraft/world/entity/player/Player	inventoryMenu	Lnet/minecraft/world/inventory/InventoryMenu;	17	-
@@ -3204,6 +3217,18 @@ F	net/minecraft/world/item/Item	builtInRegistryHolder	Lnet/minecraft/core/Holder
 F	net/minecraft/world/item/Item	craftingRemainingItem	Lnet/minecraft/world/item/Item;	18	-
 C	net/minecraft/world/item/Item$Properties	33	java/lang/Object	-	-	9	paper-server-1.21.1
 Q	net/minecraft/world/item/Item$Properties
+C	net/minecraft/world/item/ItemCooldowns	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/ItemCooldowns
+F	net/minecraft/world/item/ItemCooldowns	cooldowns	Ljava/util/Map;	17	-
+F	net/minecraft/world/item/ItemCooldowns	tickCount	I	1	-
+M	net/minecraft/world/item/ItemCooldowns	<init>	()V	1	-
+M	net/minecraft/world/item/ItemCooldowns	addCooldown	(Lnet/minecraft/world/item/Item;I)V	1	-
+M	net/minecraft/world/item/ItemCooldowns	getCooldownPercent	(Lnet/minecraft/world/item/Item;F)F	1	-
+M	net/minecraft/world/item/ItemCooldowns	isOnCooldown	(Lnet/minecraft/world/item/Item;)Z	1	-
+M	net/minecraft/world/item/ItemCooldowns	onCooldownEnded	(Lnet/minecraft/world/item/Item;)V	4	-
+M	net/minecraft/world/item/ItemCooldowns	onCooldownStarted	(Lnet/minecraft/world/item/Item;I)V	4	-
+M	net/minecraft/world/item/ItemCooldowns	removeCooldown	(Lnet/minecraft/world/item/Item;)V	1	-
+M	net/minecraft/world/item/ItemCooldowns	tick	()V	1	-
 C	net/minecraft/world/item/ItemFrameItem	33	net/minecraft/world/item/HangingEntityItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ItemNameBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ItemStackLinkedSet	33	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -3233,6 +3258,12 @@ C	net/minecraft/world/item/ProjectileItem	1537	java/lang/Object	-	-	-	paper-serv
 C	net/minecraft/world/item/ProjectileWeaponItem	1057	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SaddleItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ScaffoldingBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/ServerItemCooldowns	33	net/minecraft/world/item/ItemCooldowns	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/ServerItemCooldowns
+M	net/minecraft/world/item/ServerItemCooldowns	<init>	(Lnet/minecraft/server/level/ServerPlayer;)V	1	-
+M	net/minecraft/world/item/ServerItemCooldowns	addCooldown	(Lnet/minecraft/world/item/Item;I)V	1	-
+M	net/minecraft/world/item/ServerItemCooldowns	onCooldownEnded	(Lnet/minecraft/world/item/Item;)V	4	-
+M	net/minecraft/world/item/ServerItemCooldowns	onCooldownStarted	(Lnet/minecraft/world/item/Item;I)V	4	-
 C	net/minecraft/world/item/ShearsItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ShieldItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ShovelItem	33	net/minecraft/world/item/DiggerItem	-	-	-	paper-server-1.21.1

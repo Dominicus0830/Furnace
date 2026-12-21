@@ -503,9 +503,12 @@ val fullShellsDataSlots = rootProject.layout.projectDirectory.file("furnace-serv
 val fullShellsPaperJar = file("$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar")
 val fullShellsVanillaJar = file("$fullShellsCache/$mcVersion/work/server-mojmap.jar")   // 바닐라 몸통 꾸러미(모양 격자 — BodyCopies.VANILLA_BODIED)
 val noBodyCopies = providers.gradleProperty("noBodyCopies").map { it != "false" }.orElse(false)
+// 측정용: 막힌 몸통의 모든 이유를 body-copies-all-reasons.txt 에(BodyCopies.ALL_REASONS_PROP). 생성 결과는 같다
+val bodyCopiesAllReasons = providers.gradleProperty("bodyCopiesAllReasons").map { it != "false" }.orElse(false)
 val bodyCopiesArgs = CommandLineArgumentProvider {
     if (noBodyCopies.get()) listOf("-Dfurnace.copies.off=true")
-    else listOf("-Dfurnace.copies.paperJar=" + fullShellsPaperJar.absolutePath, "-Dfurnace.copies.vanillaJar=" + fullShellsVanillaJar.absolutePath)
+    else listOf("-Dfurnace.copies.paperJar=" + fullShellsPaperJar.absolutePath, "-Dfurnace.copies.vanillaJar=" + fullShellsVanillaJar.absolutePath,
+        "-Dfurnace.copies.allReasons=" + bodyCopiesAllReasons.get())
 }
 val generateFullShells by tasks.registering(JavaExec::class) {
     group = "build"
@@ -534,6 +537,7 @@ val generateFullShells by tasks.registering(JavaExec::class) {
     inputs.files(fullShellsPaperJar).optional().withPathSensitivity(PathSensitivity.NONE)
     inputs.files(fullShellsVanillaJar).optional().withPathSensitivity(PathSensitivity.NONE)
     inputs.property("noBodyCopies", noBodyCopies)
+    inputs.property("bodyCopiesAllReasons", bodyCopiesAllReasons)
     jvmArgumentProviders.add(bodyCopiesArgs)
     val writeFp = providers.gradleProperty("fullShellsFpWrite").isPresent
     argumentProviders.add(CommandLineArgumentProvider {

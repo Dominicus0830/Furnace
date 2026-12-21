@@ -506,6 +506,34 @@ ref net.minecraft.world.entity.ItemBasedSteering
   hasSaddle
   boosting:Z => bound port write
   boostTime:I => bound port write
+# 포털 처리 상태(Entity.portalProcess — 서버 PortalProcessor 에 묶인 보기 NmsLinkedPortalProcessor 의 상위, 2026-12-21). 생성자·나머지는 Paper 몸통
+ref net.minecraft.world.entity.PortalProcessor
+  <init>(Lnet/minecraft/world/level/block/Portal;Lnet/minecraft/core/BlockPos;)V
+  processPortalTeleportation
+  hasExpired
+  getEntryPosition
+  updateEntryPosition
+  getPortalTime
+  isInsidePortalThisTick
+  setAsInsidePortalThisTick
+  isSamePortal
+# 아이템 재사용 대기 표(Player.cooldowns — 서버 플레이어의 표에 묶인 보기 NmsLinkedItemCooldowns 의 상위, 2026-12-21)
+ref net.minecraft.world.item.ItemCooldowns
+  <init>()V
+  isOnCooldown
+  getCooldownPercent
+  tick
+  addCooldown
+  removeCooldown
+  onCooldownStarted
+  onCooldownEnded
+  cooldowns:Ljava/util/Map; => bound port
+  tickCount:I => bound port write
+ref net.minecraft.world.item.ServerItemCooldowns
+  <init>(Lnet/minecraft/server/level/ServerPlayer;)V
+  addCooldown
+  onCooldownStarted
+  onCooldownEnded
 # 스포너의 값 클래스(Paper 코덱으로 서버 스포너 데이터와 오간다)
 ref net.minecraft.world.level.SpawnData
   CODEC

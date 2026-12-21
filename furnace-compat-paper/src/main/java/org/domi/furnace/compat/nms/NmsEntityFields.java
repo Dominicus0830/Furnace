@@ -227,6 +227,14 @@ public final class NmsEntityFields {
     /** Paper {@code LivingEntity.walkAnimation}(public final): 걷기 애니메이션 상태 — 서버 생물의 상태에 묶인 보기(생물마다 같은 객체). */
     public static net.minecraft.world.entity.WalkAnimationState walkAnimation(net.minecraft.world.entity.LivingEntity self) { return self.furnaceWalkField(); }
 
+    /** Paper {@code Player.cooldowns}(private final): 아이템 재사용 대기 표 — 서버 플레이어의 표에 묶인 보기(플레이어마다 같은 객체). */
+    public static net.minecraft.world.item.ItemCooldowns cooldowns(net.minecraft.world.entity.player.Player self) { return NmsLinkedItemCooldowns.of(self); }
+
+    /** Paper {@code Entity.portalProcess}: 머무는 포털의 처리 상태 — 서버 처리기에 묶인 보기(없으면 null, 플레이어 포함). */
+    public static net.minecraft.world.entity.PortalProcessor portalProcess(net.minecraft.world.entity.Entity self) { return NmsLinkedPortalProcessor.read(self); }
+
+    public static void portalProcess(net.minecraft.world.entity.Entity self, net.minecraft.world.entity.PortalProcessor value) { NmsLinkedPortalProcessor.write(self, value); }
+
     /** Paper {@code Pig.steering}(public final): 막대 가속 상태 — 서버 돼지의 ItemBasedSteering 에 묶인 보기(돼지마다 같은 객체). */
     public static net.minecraft.world.entity.ItemBasedSteering steering(net.minecraft.world.entity.animal.Pig self) { return self.furnaceSteeringField(); }
 

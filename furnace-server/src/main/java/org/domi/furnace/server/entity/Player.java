@@ -3372,6 +3372,31 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         return c == null ? 0 : Math.max(0, c[1] - cooldownTick);
     }
 
+    /** 그 아이템의 대기 {시작, 끝} 틱 사본(없으면 null). */
+    public int[] cooldownSpan(int itemId) {
+        int[] c = cooldowns.get(itemId);
+        return c == null ? null : c.clone();
+    }
+
+    /** 대기 표의 지금 틱(바닐라 ItemCooldowns.tickCount). */
+    public int cooldownTick() { return cooldownTick; }
+
+    /** 바닐라 tickCount 필드 쓰기(값만 바꾼다). */
+    public void cooldownTick(int tick) { cooldownTick = tick; }
+
+    /** 아이템 번호 → {시작, 끝} 사본(만나는 순서). */
+    public java.util.Map<Integer, int[]> cooldownsSnapshot() {
+        var m = new java.util.LinkedHashMap<Integer, int[]>();
+        cooldowns.forEach((k, v) -> m.put(k, v.clone()));
+        return m;
+    }
+
+    /** ItemCooldowns.removeCooldown: 지우고(있었든 없었든) 끝났다고 알린다(바닐라 onCooldownEnded 는 늘 불린다). */
+    public void removeCooldown(int itemId) {
+        cooldowns.remove(itemId);
+        send(new org.domi.furnace.server.net.protocol.play.Cooldown(itemId, 0));
+    }
+
     /** ItemCooldowns.tick: 틱마다 한 칸 가고, 끝난 것은 지우며 끝났다고 알린다. */
     public void tickCooldowns() {
         int now = ++cooldownTick;
