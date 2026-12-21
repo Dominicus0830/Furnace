@@ -637,6 +637,58 @@ class Entity {
     /** 호환 모듈 전용(손 {@code Animal#spawnChildFromBreeding}): 서버 동물의 번식 하나(op 는 EntityEdit.OnBreed). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceBreedEdit(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBreed op) { return furnaceEdit(what, op); }
 
+    /** 서버에 대응 값이 없는 Paper 필드의 자기 칸(키별 값, NmsPaperEntityValues). */
+    private volatile java.util.concurrent.ConcurrentHashMap<String, Object> furnacePaperValues;
+
+    /** 호환 모듈 전용: 서버에 대응이 없는 Paper 필드 값(없으면 null). */
+    public Object furnacePaperValue(String key) {
+        var m = furnacePaperValues;
+        return m == null ? null : m.get(key);
+    }
+
+    /** 호환 모듈 전용: 서버에 대응이 없는 Paper 필드 값 쓰기. */
+    public void furnaceSetPaperValue(String key, Object value) {
+        var m = furnacePaperValues;
+        if (m == null) {
+            synchronized (this) {
+                m = furnacePaperValues;
+                if (m == null) furnacePaperValues = m = new java.util.concurrent.ConcurrentHashMap<>();
+            }
+        }
+        if (value == null) m.remove(key);
+        else m.put(key, value);
+    }
+
+    /** 명령 블록 수레의 getCommandBlock 보기(수레마다 같은 객체 — 월드에 들어가며 해시가 바뀌는 엔티티라 맵 열쇠로 못 쓴다). */
+    private volatile Object furnaceCommandBlockView;
+
+    /** 호환 모듈 전용: 이 수레의 명령 블록 보기(없으면 make 로 한 번 만든다). */
+    public Object furnaceCommandBlockView(java.util.function.Function<Entity, Object> make) {
+        Object v = furnaceCommandBlockView;
+        if (v == null) {
+            synchronized (this) {
+                v = furnaceCommandBlockView;
+                if (v == null) furnaceCommandBlockView = v = make.apply(this);
+            }
+        }
+        return v;
+    }
+
+    /** 호환 모듈 전용: 아직 월드에 없는 엔티티인가(명령 블록 수레 보기가 값을 자기 칸에 두고 기록할지 가른다). */
+    public boolean furnaceCommandBlockDetached() { return detached != null; }
+
+    /**
+     * 호환 모듈 전용: 명령 블록 수레의 BaseCommandBlock 필드 하나(op 는 EntityEdit.OnCommandBlock). 월드에 있으면 서버 수레에 하고(스레드 규칙은 {@link #furnaceEdit}),
+     * 월드 밖이면 쓰기는 기록해 넣을 때 서버가 재생하고 읽기는 부르지 않는다(보기가 자기 칸 값을 든다).
+     */
+    public Object furnaceCommandBlockEdit(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCommandBlock op) {
+        if (detached != null) {
+            if (op.write()) detachedFor(what).add(op);
+            return null;
+        }
+        return furnaceEdit(what, op);
+    }
+
     /** 호환 모듈 전용: 아직 월드에 없는 엔티티가 지금까지 기록한 조작의 사본(월드에 있으면 null). 서버가 같은 엔티티를 버리는 용도로 한 번 더 만들 때 쓴다. */
     public java.util.List<org.domi.furnace.api.internal.ChunkInternals.EntityOp> furnaceDetachedOps() {
         Detached d = detached;

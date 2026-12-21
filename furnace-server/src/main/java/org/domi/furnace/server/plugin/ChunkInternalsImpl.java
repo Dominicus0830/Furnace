@@ -1223,6 +1223,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.OnSpawner sp -> {
                 return spawnerOp(e, sp);
             }
+            case EntityEdit.OnCommandBlock cb -> {
+                return commandBlockOp(e, cb);
+            }
             case EntityEdit.OnAnger a -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Warden warden)) throw new IllegalArgumentException("not a warden: " + e);
                 var anger = warden.angerManagement();
@@ -2273,6 +2276,78 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return null;
     }
 
+    /** 명령 블록 수레 조작(EntityEdit.OnCommandBlock): 수레의 BaseCommandBlock 필드 하나. */
+    private static Object commandBlockOp(org.domi.furnace.server.entity.Entity e, EntityEdit.OnCommandBlock op) {
+        if (!(e instanceof org.domi.furnace.server.entity.MinecartCommandBlock cart)) throw new IllegalArgumentException("not a command block minecart: " + e.type().name());
+        if (op.key().equals("sync")) {   // MinecartCommandBase#onUpdated: 명령·마지막 출력 칸 데이터를 지금 값으로
+            cart.syncCommandData();
+            return null;
+        }
+        if (op.key().equals("perform")) return performCommandBlock(cart.commandBlock(), cart.level());
+        return commandBlockField(cart.commandBlock(), op);
+    }
+
+    /**
+     * BaseCommandBlock.performCommand 의 서버 위임(Paper 처럼 동기 결과): 소유 스레드에서 서버 performCommand 를 부르면 명령이 도는 동안 이 틱 안에서
+     * 결과를 기다린다(예산을 넘기면 PENDING — 명령은 이미 시작됐으니 Paper 의 true 와 같게 true). 이미 이번 틱에 돌았거나(NOT_RUN)
+     * 앞 실행이 아직 도는 중(BUSY)이면 false. 호출 스레드가 소유 스레드가 아니면 호출 쪽(ownedLevel·엔티티 편집 큐)이 주 스레드로 넘긴다.
+     */
+    private static Object performCommandBlock(org.domi.furnace.server.block.entity.BaseCommandBlock b, org.domi.furnace.server.block.BlockLevel level) {
+        var r = b.performCommand(level, lv -> {});
+        return r == org.domi.furnace.server.block.entity.BaseCommandBlock.Performed.RAN
+                || r == org.domi.furnace.server.block.entity.BaseCommandBlock.Performed.PENDING;
+    }
+
+    /** BaseCommandBlock 필드 하나(수레·명령 블록 공통). 쓰기는 바닐라 필드 대입이라 명령을 바꿔도 성공 횟수는 그대로다. */
+    private static Object commandBlockField(org.domi.furnace.server.block.entity.BaseCommandBlock b, EntityEdit.OnCommandBlock op) {
+        Object v = op.value();
+        switch (op.key()) {
+            case "command" -> {
+                if (!op.write()) return b.command();
+                int count = b.successCount();
+                b.setCommand((String) v);
+                b.setSuccessCount(count);
+            }
+            case "customName" -> {
+                if (!op.write()) return b.customName();
+                b.setCustomName((org.domi.furnace.api.text.Text) v);
+            }
+            case "lastOutput" -> {
+                if (!op.write()) return b.rawLastOutput();
+                b.setLastOutput((org.domi.furnace.api.text.Text) v);
+            }
+            case "successCount" -> {
+                if (!op.write()) return b.successCount();
+                b.setSuccessCount((Integer) v);
+            }
+            case "trackOutput" -> {
+                if (!op.write()) return b.isTrackOutput();
+                b.setTrackOutput((Boolean) v);
+            }
+            case "updateLastExecution" -> {
+                if (!op.write()) return b.updateLastExecution();
+                b.setUpdateLastExecution((Boolean) v);
+            }
+            case "lastExecution" -> {
+                if (!op.write()) return b.lastExecution();
+                b.setLastExecution((Long) v);
+            }
+            default -> throw new IllegalArgumentException("command block field " + op.key());
+        }
+        return null;
+    }
+
+    @Override
+    public Object blockEntityCommandBlockNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnCommandBlock op) {
+        if (!(blockEntity instanceof org.domi.furnace.server.block.entity.CommandBlockEntity be))
+            throw new IllegalArgumentException("not a command block entity: " + blockEntity);
+        if (op.key().equals("perform")) {
+            var pos = be.pos();
+            return performCommandBlock(be.logic(), ownedLevel(world, pos.x(), pos.z(), "BaseCommandBlock#performCommand"));
+        }
+        return commandBlockField(be.logic(), op);
+    }
+
     @Override
     public Object blockEntitySpawnerOpNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnSpawner op) {
         if (!(blockEntity instanceof org.domi.furnace.server.block.entity.SpawnerBlockEntity be))
@@ -2358,6 +2433,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.MobCall mc -> mobCall(e, mc);
             case EntityEdit.OwnerCall oc -> ownerCall(e, oc);
             case EntityEdit.OnSpawner sp -> spawnerOp(e, sp);
+            case EntityEdit.OnCommandBlock cb -> commandBlockOp(e, cb);
             case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> setData(e, id, d);
             case EntityOp.GoalPin g -> goalOp(e, g);

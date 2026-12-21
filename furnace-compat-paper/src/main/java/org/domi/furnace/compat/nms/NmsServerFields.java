@@ -184,7 +184,7 @@ public final class NmsServerFields {
     /** {@code StatsCounter.stats}: 서버 통계를 비추는 맵 보기(통계 보기마다 하나). 서버에 주인이 없는 통계 객체는 이 서버에서 만들어지지 않는다. */
     public static it.unimi.dsi.fastutil.objects.Object2IntMap statsMap(net.minecraft.stats.StatsCounter self) {
         if (self instanceof net.minecraft.stats.ServerStatsCounter server) return server.furnaceStatsView();
-        throw new UnsupportedOperationException("StatsCounter.stats: 서버 통계 보기가 아닌 객체");
+        throw new UnsupportedOperationException("StatsCounter.stats: not a server statistics view");
     }
 
     /** {@code ServerStatsCounter.dirty}: 서버 통계의 바뀐 표시 보기(통계 보기마다 하나). */

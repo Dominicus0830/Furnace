@@ -553,6 +553,14 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("blockEntitySpawnerOpNow");
     }
 
+    /**
+     * 주인 스레드: 명령 블록 블록 엔티티의 BaseCommandBlock 필드 하나 읽기·쓰기({@link EntityEdit.OnCommandBlock} — 명령 블록 수레와 같은 op).
+     * 명령 블록이 아니면 IllegalArgumentException.
+     */
+    default Object blockEntityCommandBlockNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnCommandBlock op) {
+        throw new UnsupportedOperationException("blockEntityCommandBlockNow");
+    }
+
     /** {@link #blockEntityNamedFieldNow} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(저장 표시·패킷 없음). final 필드·형이 다른 값은 IllegalArgumentException. */
     default void blockEntitySetNamedFieldNow(Object blockEntity, String key, Object value) {
         throw new UnsupportedOperationException("blockEntitySetNamedFieldNow");
@@ -1384,6 +1392,18 @@ public interface ChunkInternals {
             public OnSpawner(String op, String key, int value) { this(op, key, value, 0, 0, 0, null, null); }
 
             public OnSpawner(String op, int x, int y, int z) { this(op, null, 0, x, y, z, null, null); }
+        }
+
+        /**
+         * 명령 블록·명령 블록 수레의 {@code BaseCommandBlock}(NMS {@code getCommandBlock()} 의 묶인 보기) 필드 하나. key 는 바닐라 필드 이름 — {@code command}(String)·
+         * {@code customName}(Text, 없으면 null)·{@code lastOutput}(Text, 없으면 null)·{@code successCount}(Integer)·{@code trackOutput}(Boolean)·
+         * {@code updateLastExecution}(Boolean)·{@code lastExecution}(Long), 수레만 {@code sync}(쓰기, 칸 데이터를 지금 값으로 맞춤 — 바닐라 {@code MinecartCommandBase.onUpdated}). write 가 거짓이면 읽어 돌려주고, 참이면 value 를 바닐라 필드 대입처럼 그대로 넣는다
+         * (명령을 바꿔도 성공 횟수는 그대로 — 바닐라 {@code setCommand} 가 아니라 필드 대입이다, null). 명령 블록이 아니거나 모르는 key 면 IllegalArgumentException.
+         */
+        record OnCommandBlock(String key, boolean write, Object value) implements EntityEdit, EntityOp {
+            public OnCommandBlock { java.util.Objects.requireNonNull(key, "key"); }
+
+            public OnCommandBlock(String key) { this(key, false, null); }
         }
 
         /**

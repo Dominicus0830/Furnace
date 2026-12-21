@@ -278,6 +278,8 @@ final class Fills {
                     if (acc == null || (acc & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0) continue;
                     if (!cf.liveFields.contains(gt.field()) || !gt.fieldDesc().equals(d.fieldDescs().get(gt.field()))) continue;
                     if ((d.fieldAccess().get(gt.field()) & Opcodes.ACC_STATIC) != 0) continue;
+                    // 리다이렉트 필드의 읽기는 거울(값 없는 신원)이 아니라 접근자로 가야 한다 — 채우지 않고 몸통 복사가 접근자로 이어 받는다(2026-12-21)
+                    if (redirected(g, n, gt.field(), gt.fieldDesc())) continue;
                     cf.getters.put(gt.name() + gt.desc(), gt);
                 }
             }
@@ -460,5 +462,11 @@ final class Fills {
         r.add("objectMethods=" + f.objectMethodCount);
         r.add("values=" + f.valueCounts);
         return r;
+    }
+
+    /** 그 클래스의 그 필드가 필드 리다이렉트({@code =>} 줄)인가. */
+    private static boolean redirected(FullShells g, String owner, String name, String desc) {
+        for (RedirectFieldChecks.Redirect r : g.existing.redirects()) if (r.decl().equals(owner) && r.name().equals(name) && r.desc().equals(desc)) return true;
+        return false;
     }
 }

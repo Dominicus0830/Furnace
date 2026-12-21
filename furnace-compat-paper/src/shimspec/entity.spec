@@ -14,6 +14,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   # <<< 엔티티 데이터 칸 상수
   # 렌더 거리 배율(static, 서버는 읽지 않는다 — 바닐라 clinit 의 1.0)
   viewScale = 1.0D
+  # 건축 막기 표지(서버 엔티티는 아직 읽지 않는다 — 껍데기 자기 칸, 수레 생성자가 쓴다, 2026-12-21)
+  blocksBuilding => org.domi.furnace.compat.nms.NmsPaperEntityValues.entityBlocksBuilding read=owner write
   tags => org.domi.furnace.compat.nms.NmsEntityTags.tags read=owner
   persist => org.domi.furnace.compat.nms.NmsEntityFields.entityPersist read=owner write
   activatedTick => org.domi.furnace.compat.nms.NmsEntityFields.entityActivatedTick read=owner write
