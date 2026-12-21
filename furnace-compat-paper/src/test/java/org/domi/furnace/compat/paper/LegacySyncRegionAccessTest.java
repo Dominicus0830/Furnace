@@ -97,12 +97,13 @@ class LegacySyncRegionAccessTest {
                 seen.add(world.isChunkLoaded(x >> 4, z >> 4));
                 seen.add(world.getBlockAt(x, -64, z).getType());
                 seen.add(world.isChunkLoaded(x >> 4, z >> 4));
+                seen.add(world.getBlockAt(x, world.getMaxHeight(), z).getType());   // 높이 밖은 청크를 보지 않고 void_air(Paper Level#getBlockState)
             } catch (Throwable t) {
                 seen.add(t);
             }
         });
         server.tick();
-        assertEquals(List.of(false, Material.BEDROCK, true), seen);
+        assertEquals(List.of(false, Material.BEDROCK, true, Material.VOID_AIR), seen);
     }
 
     @Test

@@ -269,6 +269,8 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public Optional<BlockSnapshot> blockNow(BlockPos pos) {
+        // Paper Level#getBlockState: 높이 밖은 청크를 보지 않고 void_air(Multiverse 가 월드 높이 위까지 훑는 안전 검사)
+        if (!inHeight(pos.y())) return Optional.of(new BlockSnapshot(world.dimension(), pos, ApiConvert.block(org.domi.furnace.server.world.StateIds.VOID_AIR, world.blockRegistry())));
         Region r = loadedOwnedRegion(pos, "blockNow(" + pos + ")");
         return r == null ? Optional.empty() : read(r, pos);
     }
