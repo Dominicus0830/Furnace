@@ -1510,15 +1510,17 @@ public final class Region {
             unloadMirror(cx, cz, col);   // 거울을 맞추고 떼어 낸 뒤 저장 판단(N2b-4, D3 경고)
             for (var be : col.blockEntities().values()) be.setRemoved();   // 틱 목록에서 빠진다(다시 불러오면 새로 만든다)
             // 예약 틱이 남아 있으면 바뀐 게 없어도 저장한다(내리면 사라지므로)
+            ChunkSnapshot saveSnap = null;   // 저장은 ChunkUnloadEvent 뒤에(처리기가 setSaveChunk(false) 하면 건너뛴다, Paper mustNotSave)
             if (writeChunkTicks(cx, cz, col, true) || col.dirty()) {
                 if (level != null) level.settleLightForSave(cx, cz);
-                world.saveChunkAsync(ChunkSnapshot.forSave(cx, cz, col), col);
+                saveSnap = ChunkSnapshot.forSave(cx, cz, col);
                 col.clearDirty();
             }
             world.removeChunk(cx, cz);
             // 이벤트 처리기 안의 조회·예약(scheduleTick 의 청크 있음 검사)이 내린 청크를 캐시로 보지 않게 먼저 비운다
             if (level != null) level.chunkUnloaded();
-            world.levelServices().gameEvents().chunkUnload(world.dimension(), cx, cz);   // 플러그인 ChunkUnloadEvent
+            boolean save = world.levelServices().gameEvents().chunkUnload(world.dimension(), cx, cz);   // 플러그인 ChunkUnloadEvent
+            if (saveSnap != null && save) world.saveChunkAsync(saveSnap, col);
         }
         if (level != null) level.raids().park(cx, cz);   // 중심 청크가 내려간 습격은 저장소로
         if (level != null) level.chunkUnloaded();

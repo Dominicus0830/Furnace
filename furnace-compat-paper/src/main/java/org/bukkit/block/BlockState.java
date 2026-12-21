@@ -68,6 +68,12 @@ public interface BlockState extends org.bukkit.metadata.Metadatable {
     /** 충돌 상자가 있는가. */
     boolean isCollidable();
 
+    /** 이 스냅숏이 놓인 칸의 드롭, 도구 없이(놓이지 않았으면 IllegalStateException). */
+    java.util.Collection<org.bukkit.inventory.ItemStack> getDrops();
+
+    /** 이 스냅숏이 놓인 칸의 드롭, 도구를 들고 부쉈을 때. */
+    java.util.Collection<org.bukkit.inventory.ItemStack> getDrops(org.bukkit.inventory.ItemStack tool);
+
     /** 이 스냅숏이 놓인 칸의 드롭(놓이지 않았으면 IllegalStateException). */
     java.util.Collection<org.bukkit.inventory.ItemStack> getDrops(org.bukkit.inventory.ItemStack tool, org.bukkit.entity.Entity entity);
 }
