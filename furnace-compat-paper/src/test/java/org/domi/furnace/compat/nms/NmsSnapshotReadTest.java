@@ -180,6 +180,23 @@ class NmsSnapshotReadTest {
         assertNotNull(level.getChunkSource().getChunkNow(bare[0], bare[1]));
     }
 
+    /** 옛 주 스레드 코드(전역 빌림 구간)의 getChunk 는 Paper 처럼 안 올라온 청크를 그 자리에서 올린다(구간 밖은 위 시험처럼 예외). */
+    @Test
+    void primaryThreadLookupLoadsAnUnloadedChunk() throws Exception {
+        int fx = cx + 480;
+        assertFalse(bridge().isLoaded(world, fx, cz));
+        Object got = global().submit(() -> {
+            try (var a = global().openRegionAccess()) {
+                LevelChunk ch = level.getChunk(fx, cz);
+                return ch != null && ch.getPos().x == fx && ch.getPos().z == cz ? "loaded" : "wrong " + ch;
+            } catch (Throwable t) {
+                return t;
+            }
+        }).get(60, TimeUnit.SECONDS);
+        assertEquals("loaded", got);
+        assertTrue(bridge().isLoaded(world, fx, cz));
+    }
+
     /**
      * V5 교착 장면: 플러그인 잠금을 쥔 비동기 스레드가 읽는 동안 그 region 이 같은 잠금을 기다린다(FAWE sectionLock 꼴). 읽기가 주인을 기다리면
      * 서로 기다려 멈춘다 — 공개 스냅샷 읽기는 기다리지 않으므로 끝난다.

@@ -1987,8 +1987,10 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         List<Entity> out = new ArrayList<>();
         for (Region r : regionsForBox(box, "entitiesInChunkNow")) {
             if (r.level() == null) continue;
-            // Paper ChunkEntitySlices.getChunkEntities: 그 청크 칸의 엔티티 중 isValid(살아 있음) 인 것
-            for (var e : r.level().getEntities(null, ApiBoxes.of(box), null)) {
+            // Paper ChunkEntitySlices.getChunkEntities: 그 청크 칸의 엔티티 중 isValid(살아 있음) 인 것.
+            // 그 열의 구역만 본다(구역 TreeMap 한 구간 — 상자 조회와 같은 순서). 높이 ±1e7 상자로 훑으면 열마다 125만 구역을 해시로 찾아
+            // 한 번에 수백 ms 가 걸렸다(EntitiesLoadEvent 마다 부르는 플러그인이 region 틱을 몇 초씩 끌었다)
+            for (var e : r.level().entities().inChunk(chunkX, chunkZ)) {
                 if (e.isAlive() && inChunk(e.x(), e.z(), chunkX, chunkZ)) out.add(EntityHandle.of(host, e));
             }
             for (var p : r.players().values()) {

@@ -173,6 +173,33 @@ class BukkitWorldStateTest {
         }
     }
 
+    /** 청크 엔티티는 높이 제한 밖(공허 아래·하늘 위)도 들고, 열의 구역만 보므로 싸다(예전: 높이 ±1e7 상자로 한 번에 수백 ms). */
+    @Test
+    void chunkEntitiesAtAnyHeightAreCheap() {
+        long[] took = new long[1];
+        List<String> found = owner(() -> {
+            Pig low = (Pig) world.spawnEntity(new Location(world, origin.x() + 0.5, world.getMinHeight() - 40, origin.z() + 0.5), EntityType.PIG);
+            Pig high = (Pig) world.spawnEntity(new Location(world, origin.x() + 0.5, world.getMaxHeight() + 100, origin.z() + 0.5), EntityType.PIG);
+            try {
+                Chunk chunk = world.getChunkAt(origin.chunkX(), origin.chunkZ());
+                long t0 = System.nanoTime();
+                for (int i = 0; i < 199; i++) chunk.getEntities();
+                Entity[] in = chunk.getEntities();
+                took[0] = System.nanoTime() - t0;
+                List<String> ids = new java.util.ArrayList<>();
+                for (Entity e : in) ids.add(e.getUniqueId().toString());
+                assertTrue(ids.contains(low.getUniqueId().toString()), "공허 아래 돼지");
+                assertTrue(ids.contains(high.getUniqueId().toString()), "하늘 위 돼지");
+                return ids;
+            } finally {
+                low.remove();
+                high.remove();
+            }
+        });
+        assertFalse(found.isEmpty());
+        assertTrue(took[0] < java.util.concurrent.TimeUnit.SECONDS.toNanos(2), "청크 엔티티 200번: " + took[0] / 1_000_000 + "ms");
+    }
+
     @Test
     void chunkEntitiesNeedThatChunksRegion() {
         Pig pig = server.onRegion(far, () -> (Pig) world.spawnEntity(new Location(world, far.x() + 0.5, far.y(), far.z() + 0.5), EntityType.PIG));
