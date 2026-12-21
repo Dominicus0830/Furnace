@@ -217,7 +217,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wAttackCooldownReset;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -382,6 +382,8 @@ public final class PluginGameEvents implements GameEvents {
         wBucketEmpty = b.flag(org.domi.furnace.api.event.player.PlayerBucketEmptyEvent.class);
         wPlayerItemDamage = b.flag(org.domi.furnace.api.event.player.PlayerItemDamageEvent.class);
         wPlayerItemBreak = b.flag(org.domi.furnace.api.event.player.PlayerItemBreakEvent.class);
+        wVehicleUpdate = b.flag(org.domi.furnace.api.event.vehicle.VehicleUpdateEvent.class);
+        wVehicleMove = b.flag(org.domi.furnace.api.event.vehicle.VehicleMoveEvent.class);
         wEntityResurrect = b.flag(org.domi.furnace.api.event.entity.EntityResurrectEvent.class);
         wPlayerShearEntity = b.flag(org.domi.furnace.api.event.player.PlayerShearEntityEvent.class);
         wPlayerArmSwing = b.flag(org.domi.furnace.api.event.player.PlayerArmSwingEvent.class);
@@ -762,6 +764,24 @@ public final class PluginGameEvents implements GameEvents {
         if (!wVehicleDamage.on()) return amount;
         var ev = bus().call(new org.domi.furnace.api.event.vehicle.VehicleDamageEvent(EntityHandle.of(host, vehicle), handleOf(attacker), amount));
         return ev.isCancelled() ? Float.NaN : (float) ev.damage();
+    }
+
+    @Override
+    public boolean vehicleTracked() { return wVehicleUpdate.on() || wVehicleMove.on(); }
+
+    @Override
+    public void vehicleUpdate(Entity vehicle) {
+        if (!wVehicleUpdate.on()) return;
+        bus().call(new org.domi.furnace.api.event.vehicle.VehicleUpdateEvent(EntityHandle.of(host, vehicle)));
+    }
+
+    @Override
+    public void vehicleMove(Entity vehicle, double fx, double fy, double fz, float fyaw, float fpitch) {
+        if (!wVehicleMove.on()) return;
+        String w = vehicle.level().dimension();
+        bus().call(new org.domi.furnace.api.event.vehicle.VehicleMoveEvent(EntityHandle.of(host, vehicle),
+                new org.domi.furnace.api.world.Location(w, fx, fy, fz, fyaw, fpitch),
+                new org.domi.furnace.api.world.Location(w, vehicle.x(), vehicle.y(), vehicle.z(), vehicle.yRot(), vehicle.xRot())));
     }
 
     @Override

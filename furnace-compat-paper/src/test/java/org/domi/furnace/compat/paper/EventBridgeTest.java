@@ -322,6 +322,9 @@ class EventBridgeTest {
                     org.domi.furnace.api.item.ItemStack.of("minecraft:diamond_pickaxe"), 2, 3));
             fire.put(org.bukkit.event.player.PlayerItemBreakEvent.class, () -> new org.domi.furnace.api.event.player.PlayerItemBreakEvent(p,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:diamond_pickaxe")));
+            fire.put(org.bukkit.event.vehicle.VehicleUpdateEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleUpdateEvent(lootCart));
+            fire.put(org.bukkit.event.vehicle.VehicleMoveEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleMoveEvent(lootCart,
+                    new org.domi.furnace.api.world.Location("minecraft:overworld", 0, 64, 0), new org.domi.furnace.api.world.Location("minecraft:overworld", 1, 64, 0)));
             fire.put(org.bukkit.event.hanging.HangingBreakEvent.class, () -> new org.domi.furnace.api.event.hanging.HangingBreakEvent(frame, org.domi.furnace.api.event.hanging.HangingBreakEvent.Cause.PHYSICS, null));
             fire.put(org.bukkit.event.vehicle.VehicleDamageEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleDamageEvent(lootCart, p, 1.0));
             fire.put(org.bukkit.event.vehicle.VehicleDestroyEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleDestroyEvent(lootCart, null));

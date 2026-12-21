@@ -100,6 +100,12 @@ final class PlayerEntityEventMappings {
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
                         ? new org.bukkit.event.vehicle.VehicleDestroyEvent(v, f.attacker() == null ? null : Compat.entity(f.attacker())) : null,
                 (f, b) -> {});
+        // Bukkit VehicleUpdateEvent·VehicleMoveEvent: 보트·수레가 움직인 뒤(수레는 틱 시작, 보트는 지난 틱 끝 위치와 견준 from)
+        EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleUpdateEvent.class, org.bukkit.event.vehicle.VehicleUpdateEvent.class,
+                f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v ? new org.bukkit.event.vehicle.VehicleUpdateEvent(v) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleMoveEvent.class, org.bukkit.event.vehicle.VehicleMoveEvent.class,
+                f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
+                        ? new org.bukkit.event.vehicle.VehicleMoveEvent(v, Compat.location(f.from()), Compat.location(f.to())) : null, (f, b) -> {});
         // Paper PlayerItemFrameChangeEvent: 플레이어가 액자에 아이템을 넣고·빼고·돌릴 때. 아이템을 바꾸면 그 아이템이 쓰인다(null 이면 빈 칸)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.class, io.papermc.paper.event.player.PlayerItemFrameChangeEvent.class,
                 f -> Compat.entity(f.frame()) instanceof org.bukkit.entity.ItemFrame fr

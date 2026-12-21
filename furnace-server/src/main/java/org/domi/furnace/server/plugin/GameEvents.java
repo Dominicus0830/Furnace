@@ -376,6 +376,15 @@ public interface GameEvents {
     /** 찬 양동이를 붓기 직전(Paper PlayerBucketEmptyEvent, 놓을 칸을 정한 뒤·월드를 바꾸기 전). target 은 붓는 칸, clicked 는 시선이 맞은 블록. */
     default BucketEmpty bucketEmpty(Player p, String dimension, Pos target, Pos clicked, int face, int hand, ItemStack bucket) { return BUCKET_EMPTY_DEFAULT; }
 
+    /** 보트·수레가 움직임을 끝낸 뒤(Paper VehicleUpdateEvent, 틱마다). 구독자가 없으면 아무것도 안 한다. */
+    default void vehicleUpdate(Entity vehicle) {}
+
+    /** 보트·수레의 위치·방향이 from 에서 지금 위치로 바뀌었을 때(Paper VehicleMoveEvent). 호출자가 바뀐 것만 넘긴다. */
+    default void vehicleMove(Entity vehicle, double fx, double fy, double fz, float fyaw, float fpitch) {}
+
+    /** vehicleUpdate·vehicleMove 를 부를 구독자가 있는가(없으면 호출자가 위치 비교 자체를 건너뛴다). */
+    default boolean vehicleTracked() { return false; }
+
     /**
      * 플레이어 아이템이 깎이기 직전(Paper PlayerItemDamageEvent, 내구성으로 줄인 뒤·깎기 전). damage 는 줄인 뒤, original 은 줄이기 전.
      * 반환: 플러그인이 바꾼 피해량, 취소하면 -1(Paper 처럼 호출자가 인벤토리를 다시 보낸다).
