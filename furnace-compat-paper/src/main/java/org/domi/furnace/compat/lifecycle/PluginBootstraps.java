@@ -77,16 +77,17 @@ public final class PluginBootstraps {
         BuilderImpl builder = new BuilderImpl(provider(meta, pluginsDir, jar, meta.getLoggerPrefix() == null ? meta.getName() : meta.getLoggerPrefix()), libraries);
         try (URLClassLoader cl = new URLClassLoader(new URL[]{jar.toUri().toURL()}, PluginBootstraps.class.getClassLoader())) {
             PluginLoader loader = instantiate(extras.loader(), PluginLoader.class, cl);
+            List<Path> out = new ArrayList<>();
+            // Paper 는 loader 가 돌려준 라이브러리를 곧바로 받는다(MavenLibraryResolver.register 가 해석기를 쓴다) — 그동안 RUN 이 서 있어야 한다
             RUN.set(new Run(meta.getName(), host));
             try {
                 loader.classloader(builder);
+                for (ClassPathLibrary lib : libraries) lib.register(out::add);
             } finally {
                 RUN.remove();
             }
+            return out;
         }
-        List<Path> out = new ArrayList<>();
-        for (ClassPathLibrary lib : libraries) lib.register(out::add);
-        return out;
     }
 
     /** MavenLibraryResolver 가 부른다: 좌표를 서버 해석기로 푼다. loader 밖에서 부르면 IllegalStateException. */
