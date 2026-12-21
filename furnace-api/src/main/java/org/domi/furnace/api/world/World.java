@@ -436,6 +436,14 @@ public interface World {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("entityCounts"));
     }
 
+    /**
+     * 블록 엔티티 수 {로드된 청크의 블록 엔티티 전부, 틱 목록에 든 것}(Paper getTileEntityCount·getTickableTileEntityCount).
+     * region 마다 자기 몫을 세어 합친다(틱 순간이 섞일 수 있다).
+     */
+    default CompletableFuture<int[]> blockEntityCounts() {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("blockEntityCounts"));
+    }
+
     // ------------------------------------------------------------------ 마을·POI·습격
 
     /**

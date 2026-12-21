@@ -231,6 +231,9 @@ public abstract class ChunkLevel implements BlockLevel {
     private final long[] tickMemoKey = new long[64];
     private final boolean[] tickMemoVal = new boolean[64], tickMemoUsed = new boolean[64];
 
+    /** 바닐라 Level.blockEntityTickers.size() — 틱 목록의 크기(Paper getTickableTileEntityCount). 이 레벨의 소유 스레드에서. */
+    public int tickerCount() { return blockEntityTickers.size(); }
+
     /** addBlockEntityTicker: 틱 도중에 생긴 것은 다음 틱부터. */
     protected void addTicker(BlockEntity be) {
         (tickingBlockEntities ? pendingTickers : blockEntityTickers).add(be);
