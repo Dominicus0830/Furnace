@@ -75,8 +75,11 @@ public class CraftConsoleCommandSender extends ServerCommandSender implements Co
     public void setOp(boolean value) { throw new UnsupportedOperationException("the console operator status cannot be changed"); }
 
     @Override
-    public boolean isPermissionSet(String name) { return Compat.furnace().console().isPermissionSet(name); }
+    public boolean isPermissionSet(String name) { return attachedValue(name) != null || Compat.furnace().console().isPermissionSet(name); }
 
     @Override
-    public boolean hasPermission(String name) { return Compat.furnace().console().hasPermission(name); }
+    public boolean hasPermission(String name) {
+        Boolean attached = attachedValue(name);
+        return attached != null ? attached : Compat.furnace().console().hasPermission(name);
+    }
 }
