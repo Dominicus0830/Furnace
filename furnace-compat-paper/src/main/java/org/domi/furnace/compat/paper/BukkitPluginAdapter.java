@@ -65,8 +65,8 @@ public final class BukkitPluginAdapter extends FurnacePlugin {
 
     @Override
     public void onDisable() {
-        try (var primary = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
-            plugin.onDisable();
+        try {
+            runOnPrimary(plugin::onDisable);
         } finally {
             HandlerList.unregisterAll(plugin);
             org.domi.furnace.compat.lifecycle.LifecycleRunner.unregisterAllEventHandlersFor(plugin);   // Paper 처럼 이름으로 — 서버 명령은 서버가 내린다
@@ -76,6 +76,65 @@ public final class BukkitPluginAdapter extends FurnacePlugin {
             ProtocolLibBridge.pluginDisabled(this);
             org.domi.furnace.compat.nms.NmsReflect.pluginDisabled(bukkitDescription.getName());   // 다시 켜면 다시 켜는 중으로 모은다
             org.domi.furnace.compat.nms.NmsTickets.pluginDisabled(this);   // NMS 로 건 청크 티켓은 서버가 풀었다 — 표의 항목도 지운다
+        }
+    }
+
+    /** 종료 스레드가 전역 스레드에 onDisable 을 넘길 때 전역 스레드가 받기를 기다리는 한도. 받은 뒤로는 끝날 때까지 기다린다. */
+    private static final long GLOBAL_TAKE_MILLIS = 10_000;
+
+    /**
+     * Paper 의 onDisable 은 주 스레드에서 돈다: 서버를 끌 때 엔티티·블록을 정리하는 플러그인이 많다(ClearLag 가 엔티티 PDC 를 읽는다, 2026-12-21).
+     * 전역 스레드면 그대로, 서버 종료 단계(종료 스레드)에서 불리면 전역 스레드로 넘겨 주 스레드 표시·region 빌림 안에서 돌리고 끝날 때까지 기다린다.
+     * 전역 스레드가 정해진 시간 안에 받지 않으면(멈춘 서버) 지금 스레드에서 돈다 — 끄기가 빠지지 않게.
+     */
+    private void runOnPrimary(Runnable body) {
+        org.domi.furnace.api.Furnace server;
+        try {
+            server = org.domi.furnace.api.Furnace.server();
+        } catch (IllegalStateException noServer) {
+            server = null;
+        }
+        if (server == null || org.domi.furnace.compat.thread.PrimaryThread.isGlobalThread(server)) {
+            try (var primary = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
+                body.run();
+            }
+            return;
+        }
+        var claimed = new java.util.concurrent.atomic.AtomicBoolean();
+        var taken = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CompletableFuture<Void> onGlobal;
+        try {
+            onGlobal = server.scheduler().global().execute(() -> {
+                if (!claimed.compareAndSet(false, true)) return;   // 기다리다 지쳐 종료 스레드가 이미 돌렸다
+                taken.countDown();
+                try (var primary = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
+                    body.run();
+                }
+            });
+        } catch (RuntimeException rejected) {
+            onGlobal = null;   // 전역 스케줄러가 이미 섰다
+        }
+        boolean waited = false;
+        if (onGlobal != null) {
+            try {
+                waited = taken.await(GLOBAL_TAKE_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS) || onGlobal.isDone();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        if (!waited && claimed.compareAndSet(false, true)) {
+            if (onGlobal != null) logger().warning(CompatLang.t("compat.disable-global-busy", bukkitDescription.getName(), GLOBAL_TAKE_MILLIS / 1000));
+            try (var primary = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
+                body.run();
+            }
+            return;
+        }
+        try {
+            onGlobal.join();
+        } catch (java.util.concurrent.CompletionException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error err) throw err;
+            throw e;
         }
     }
 }

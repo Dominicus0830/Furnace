@@ -97,6 +97,20 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
      */
     Entity spawnEntity(Location loc, EntityType type);
 
+    /** Paper: 칸을 바꾸지 않고 (x, y, z) 그대로 떨어지는 블록을 만든다(time = 1, 스폰 원인 CUSTOM). */
+    @NotNull
+    org.bukkit.entity.FallingBlock spawnFallingBlock(@NotNull Location location, @NotNull org.bukkit.block.data.BlockData data) throws IllegalArgumentException;
+
+    /** @deprecated 옛 자료 값은 무시한다(Paper 와 같다 — 기본 상태). */
+    @Deprecated
+    @NotNull
+    org.bukkit.entity.FallingBlock spawnFallingBlock(@NotNull Location location, @NotNull org.bukkit.material.MaterialData data) throws IllegalArgumentException;
+
+    /** @deprecated 자료 값 byte 는 무시한다(Paper 와 같다). */
+    @Deprecated
+    @NotNull
+    org.bukkit.entity.FallingBlock spawnFallingBlock(@NotNull Location location, @NotNull Material material, byte data) throws IllegalArgumentException;
+
     /** Paper 와 같다: 번개를 쳐 피해·불을 낸다. 이벤트(LightningStrikeEvent CUSTOM)가 취소돼도 만든 번개를 돌려준다. */
     @NotNull
     org.bukkit.entity.LightningStrike strikeLightning(@NotNull Location loc);
@@ -508,6 +522,10 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
         for (Entity e : getEntities()) if (cls.isAssignableFrom(e.getClass())) out.add((T) e);
         return out;
     }
+
+    /** Paper: 주어진 형 가운데 하나인 엔티티만(getEntitiesByClasses 와 같다). */
+    @SuppressWarnings("unchecked")
+    default <T extends Entity> Collection<T> getEntitiesByClass(Class<T>... classes) { return (Collection<T>) getEntitiesByClasses(classes); }
 
     /** 주어진 형 가운데 하나인 엔티티만. */
     default Collection<Entity> getEntitiesByClasses(Class<?>... classes) {

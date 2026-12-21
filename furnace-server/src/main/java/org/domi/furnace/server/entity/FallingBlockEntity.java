@@ -63,6 +63,13 @@ public class FallingBlockEntity extends Entity {
         setStartPos(blockPosition());
     }
 
+    /** Paper CraftWorld#spawnFallingBlock: 생성자 그대로(칸을 바꾸지 않음), time = 1. 월드에는 넣지 않는다. */
+    public static FallingBlockEntity forApi(ChunkLevel level, double x, double y, double z, int state) {
+        FallingBlockEntity e = new FallingBlockEntity(level, level.nextEntityId(), x, y, z, state);
+        e.time = 1;
+        return e;
+    }
+
     /** FallingBlockEntity.fall(level, pos, state): 칸을 유체(없으면 공기)로 바꾸고 엔티티를 만든다. */
     public static FallingBlockEntity fall(ChunkLevel level, Pos pos, int state) {
         FallingBlockEntity e = new FallingBlockEntity(level, level.nextEntityId(), pos.x() + 0.5, pos.y(), pos.z() + 0.5, state);
