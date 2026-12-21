@@ -1142,6 +1142,12 @@ class Entity {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#startRiding");
         if (detached != null || vehicle.detached != null) {
             // 한쪽만 월드 밖인 탑승은 Paper 도 뜻이 정해진 동작이 아니다(월드 밖 승객이 월드 탈것의 승객 목록에 끼고 어느 쪽도 틱·저장이 맞지 않는다) — 분명히 던진다
+            if (detached == null && vehicle.detached != null) {
+                // 월드의 엔티티(플레이어 등)가 아직 월드에 없는 탈것에 탄다(GSit: startRiding 뒤 spawn). 탈것을 넣은 직후(스폰 이벤트 전) 서버가 태운다.
+                // 규칙 판정은 그때 서버가 하므로 여기서는 바로 참 — 넣기가 실패하면 승객 약속은 버린다
+                vehicle.detached.addPendingRider(this, force);
+                return true;
+            }
             if (detached == null || vehicle.detached == null) throw notInWorld("Entity#startRiding between an entity in a world and one that is not");
             return detached.linkRide(vehicle.detached, force);
         }
@@ -1861,6 +1867,11 @@ class Entity {
             return goals;
         }
 
+        /** 월드의 엔티티가 이 월드 밖 엔티티에 타기로 했다(넣은 직후 태운다). 넣기 결과가 나오면 비운다. */
+        private final java.util.List<Object[]> pendingRiders = new java.util.ArrayList<>();
+
+        synchronized void addPendingRider(Entity rider, boolean force) { pendingRiders.add(new Object[] {rider, force}); }
+
         /** 넣기 시작: 기록을 가져가고 넣을 엔티티를 받을 훅을 붙인다. */
         synchronized java.util.List<org.domi.furnace.api.internal.ChunkInternals.EntityOp> beginAdd(org.domi.furnace.api.world.World world) {
             adding = true;
@@ -1872,6 +1883,14 @@ class Entity {
             if (!deferred.isEmpty()) {   // 넣기 전에 부른 이식 줄 설정자: 목록에 든 뒤(핸들로 찾을 수 있을 때)·스폰 이벤트 전에 재생
                 var replay = java.util.List.copyOf(deferred);
                 out.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.AfterInsert(h -> { for (Runnable r : replay) r.run(); }));
+            }
+            if (!pendingRiders.isEmpty()) {   // 넣은 직후·스폰 이벤트 전에 승객을 태운다(탈것은 이미 레벨 목록에 있다)
+                var riders = java.util.List.copyOf(pendingRiders);
+                out.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.AfterInsert(h -> {
+                    for (Object[] r : riders) {
+                        ((Entity) r[0]).furnaceEdit("Entity#startRiding", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StartRiding(h, (Boolean) r[1]));
+                    }
+                }));
             }
             return java.util.List.copyOf(out);
         }
@@ -1898,6 +1917,7 @@ class Entity {
                 }
                 boundUuid = null;
                 boundPrevious = null;
+                pendingRiders.clear();
                 pending = null;
                 adding = false;
             }
