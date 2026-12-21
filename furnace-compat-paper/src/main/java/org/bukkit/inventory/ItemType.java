@@ -12,6 +12,9 @@ public interface ItemType extends Keyed {
     /** 대응하는 재료. */
     Material asMaterial();
 
+    /** Paper: 이 월드에서 기능 플래그로 켜져 있는가. */
+    default boolean isEnabledByFeature(org.bukkit.World world) { return org.bukkit.Bukkit.getDataPackManager().isEnabledByFeature(this, world); }
+
     /** Paper: 이 종류의 기본 속성 수정자(모든 칸) — 원형 attribute_modifiers, 비었으면 코드 기본값(방어구). 불변. */
     com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers();
 

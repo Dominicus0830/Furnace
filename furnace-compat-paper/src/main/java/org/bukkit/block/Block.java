@@ -165,6 +165,12 @@ public interface Block extends org.bukkit.metadata.Metadatable {
 
     float getBreakSpeed(org.bukkit.entity.Player player);
 
+    /** Paper: 도구로 이 블록을 캘 때의 속도(효율 인챈트 없이). */
+    default float getDestroySpeed(org.bukkit.inventory.ItemStack itemStack) { return getBlockData().getDestroySpeed(itemStack); }
+
+    /** Paper: 도구로 이 블록을 캘 때의 속도. considerEnchants 면 효율 인챈트를 더한다. */
+    default float getDestroySpeed(org.bukkit.inventory.ItemStack itemStack, boolean considerEnchants) { return getBlockData().getDestroySpeed(itemStack, considerEnchants); }
+
     boolean isValidTool(org.bukkit.inventory.ItemStack itemStack);
 
     java.util.Collection<org.bukkit.inventory.ItemStack> getDrops(org.bukkit.inventory.ItemStack tool, org.bukkit.entity.Entity entity);

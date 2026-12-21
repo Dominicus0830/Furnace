@@ -143,6 +143,19 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     @NotNull
     org.bukkit.entity.LightningStrike strikeLightning(@NotNull Location loc);
 
+    org.bukkit.entity.Arrow spawnArrow(@NotNull Location location, @NotNull org.bukkit.util.Vector direction, float speed, float spread);
+
+    <T extends org.bukkit.entity.AbstractArrow> T spawnArrow(@NotNull Location location, @NotNull org.bukkit.util.Vector direction, float speed, float spread, @NotNull Class<T> clazz);
+
+    <T extends org.bukkit.entity.LivingEntity> T spawn(@NotNull Location location, @NotNull Class<T> clazz, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason,
+            boolean randomizeData, java.util.function.Consumer<? super T> function);
+
+    /** Paper: loc 열에서 벼락이 칠 피뢰침 위 칸(없으면 null). */
+    Location findLightningRod(@NotNull Location location);
+
+    /** Paper: loc 열에서 벼락이 칠 칸 — 피뢰침, 없으면 하늘이 보이는 생물(그래도 없으면 null). */
+    Location findLightningTarget(@NotNull Location location);
+
     /** 피해·불 없이 보이기만 하는 번개. */
     @NotNull
     org.bukkit.entity.LightningStrike strikeLightningEffect(@NotNull Location loc);
@@ -625,6 +638,9 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     default org.bukkit.entity.Item dropItemNaturally(Location location, org.bukkit.inventory.ItemStack item) { return dropItemNaturally(location, item, null); }
 
     org.bukkit.entity.Item dropItemNaturally(Location location, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<? super org.bukkit.entity.Item> function);
+
+    /** 이 월드에 켜진 기능 플래그(Paper). */
+    java.util.Set<FeatureFlag> getFeatureFlags();
 
     int getMinHeight();
 

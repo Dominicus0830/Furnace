@@ -1122,6 +1122,14 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("dropItemNow");
     }
 
+    /**
+     * Paper {@code BlockData#getDestroySpeed(item, considerEnchants)}: 그 도구의 Tool 규칙 속도(없으면 1), 1 보다 크고 considerEnchants 면
+     * 거기에 그 아이템 인챈트의 채굴 효율 속성 값(MAINHAND 수정자만)을 더한다. 고정 표 — 아무 스레드.
+     */
+    default float destroySpeed(org.domi.furnace.api.item.ItemStack tool, int stateId, boolean considerEnchants) {
+        throw new UnsupportedOperationException("destroySpeed");
+    }
+
     /** 바닐라 {@code ItemStack#isCorrectToolForDrops(state)}: 그 도구의 Tool 규칙이 이 블록 상태(상태 번호)를 맞는 도구로 치는가. 고정 표 — 아무 스레드. */
     default boolean correctToolForDrops(org.domi.furnace.api.item.ItemStack tool, int stateId) {
         throw new UnsupportedOperationException("correctToolForDrops");

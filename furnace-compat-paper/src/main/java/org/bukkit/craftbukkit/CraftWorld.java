@@ -293,6 +293,41 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
+    public org.bukkit.entity.Arrow spawnArrow(org.bukkit.Location location, org.bukkit.util.Vector direction, float speed, float spread) {
+        return spawnArrow(location, direction, speed, spread, org.bukkit.entity.Arrow.class);
+    }
+
+    @Override
+    public <T extends org.bukkit.entity.AbstractArrow> T spawnArrow(org.bukkit.Location location, org.bukkit.util.Vector direction, float speed, float spread, Class<T> clazz) {
+        com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
+        com.google.common.base.Preconditions.checkArgument(direction != null, "Vector cannot be null");
+        com.google.common.base.Preconditions.checkArgument(clazz != null, "clazz Entity for the arrow cannot be null");
+        String key = org.bukkit.entity.TippedArrow.class.isAssignableFrom(clazz) ? "minecraft:arrow"
+                : org.bukkit.entity.SpectralArrow.class.isAssignableFrom(clazz) ? "minecraft:spectral_arrow"
+                : org.bukkit.entity.Trident.class.isAssignableFrom(clazz) ? "minecraft:trident" : "minecraft:arrow";
+        var e = handle.spawnArrowNow(key, Compat.location(location), direction.getX(), direction.getY(), direction.getZ(), speed, spread);
+        org.bukkit.entity.AbstractArrow out = (org.bukkit.entity.AbstractArrow) Compat.entity(e);
+        if (org.bukkit.entity.TippedArrow.class.isAssignableFrom(clazz)) ((org.bukkit.entity.Arrow) out).setBasePotionType(org.bukkit.potion.PotionType.WATER);   // Paper: 팁 화살은 물병 기본 효과
+        return clazz.cast(out);
+    }
+
+    @Override
+    public org.bukkit.Location findLightningRod(org.bukkit.Location location) {
+        return findLightning(location, false);
+    }
+
+    @Override
+    public org.bukkit.Location findLightningTarget(org.bukkit.Location location) {
+        return findLightning(location, true);
+    }
+
+    private org.bukkit.Location findLightning(org.bukkit.Location loc, boolean target) {
+        if (loc == null) throw new IllegalArgumentException("Location cannot be null");
+        var found = handle.findLightningNow(Compat.location(loc), target);
+        return found == null ? null : Compat.location(found);
+    }
+
+    @Override
     public boolean isChunkForceLoaded(int x, int z) { return handle.isChunkForced(x, z); }
 
     @Override
@@ -334,6 +369,9 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     private static String spawnKey(Class<?> clazz) {
         if (clazz == org.bukkit.entity.ArmorStand.class) return "minecraft:armor_stand";
         if (clazz == org.bukkit.entity.Pig.class) return "minecraft:pig";
+        if (clazz == org.bukkit.entity.Arrow.class || clazz == org.bukkit.entity.TippedArrow.class) return "minecraft:arrow";
+        if (clazz == org.bukkit.entity.SpectralArrow.class) return "minecraft:spectral_arrow";
+        if (clazz == org.bukkit.entity.Trident.class) return "minecraft:trident";
         return null;
     }
 
@@ -342,6 +380,39 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function) {
+        return spawn0(location, clazz, function, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, true);
+    }
+
+    @Override
+    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        return spawn0(location, clazz, null, reason, true);
+    }
+
+    @Override
+    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason,
+            java.util.function.Consumer<? super T> function) {
+        return spawn0(location, clazz, function, reason, true);
+    }
+
+    @Override
+    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
+            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        return spawn0(location, clazz, function, reason, true);
+    }
+
+    @Override
+    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, boolean randomizeData, java.util.function.Consumer<? super T> function) {
+        return spawn0(location, clazz, function, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, randomizeData);
+    }
+
+    @Override
+    public <T extends org.bukkit.entity.LivingEntity> T spawn(org.bukkit.Location location, Class<T> clazz,
+            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, boolean randomizeData, java.util.function.Consumer<? super T> function) {
+        return spawn0(location, clazz, function, reason, randomizeData);
+    }
+
+    private <T extends org.bukkit.entity.Entity> T spawn0(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
+            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, boolean randomizeData) {
         if (location == null) throw new IllegalArgumentException("Location cannot be null");
         if (clazz == null) throw new IllegalArgumentException("Entity class cannot be null");
         String key = spawnKey(clazz);
@@ -349,9 +420,9 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             if (!clazz.isInterface() || clazz.getPackageName().equals("org.bukkit.entity") && isAbstractKind(clazz)) {
                 throw new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName());
             }
-            throw new UnsupportedFeature("World#spawn(" + clazz.getSimpleName() + ")", "there is no adapter yet that wraps this Bukkit entity type (only ArmorStand and Pig)");
+            throw new UnsupportedFeature("World#spawn(" + clazz.getSimpleName() + ")", "there is no adapter yet that wraps this Bukkit entity type (only ArmorStand, Pig and the arrows)");
         }
-        org.domi.furnace.api.entity.Entity e = handle.spawnEntityNow(key, Compat.location(location));
+        org.domi.furnace.api.entity.Entity e = handle.spawnEntityNow(key, Compat.location(location), reason.name(), randomizeData);
         if (e == null) throw new IllegalStateException("entity spawn was cancelled (a plugin cancelled the spawn event): " + clazz.getSimpleName());
         T out = clazz.cast(Compat.entity(e));
         if (function != null) function.accept(out);
@@ -997,6 +1068,12 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         });
         // Paper 는 스폰이 취소돼도 만든 Item 을 돌려준다(isValid 거짓)
         return out[0] != null ? out[0] : e == null ? null : (org.bukkit.entity.Item) Compat.entity(e);
+    }
+
+    @Override
+    public java.util.Set<org.bukkit.FeatureFlag> getFeatureFlags() {
+        return org.domi.furnace.compat.paper.CompatDatapacks.flags(new java.util.LinkedHashSet<>(
+                org.domi.furnace.compat.nms.NmsChunks.bridge().enabledFeatureFlags()));
     }
 
     @Override
