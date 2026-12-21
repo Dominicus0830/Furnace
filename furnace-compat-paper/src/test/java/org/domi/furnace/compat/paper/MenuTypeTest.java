@@ -49,7 +49,7 @@ class MenuTypeTest {
             CraftPlayer p = (CraftPlayer) Bukkit.getPlayer("Menu");
             InventoryView v = MenuType.GENERIC_9X3.create(p, Component.text("hi"));
             assertEquals(27, v.getTopInventory().getSize());
-            assertThrows(UnsupportedFeature.class, () -> MenuType.BEACON.create(p, Component.text("x")));
+            assertTrue(MenuType.BEACON.create(p, Component.text("x")) instanceof org.bukkit.inventory.view.BeaconView, "열리기 전에도 BeaconView");
             assertTrue(MenuType.ANVIL.create(p, Component.text("x")) instanceof AnvilView, "열리기 전에도 AnvilView");
             assertTrue(v.getPlayer() == p);
         }

@@ -1,9 +1,10 @@
 // Paper MenuType 의 호환 구현 — 레지스트리 Registry.MENU 의 값. 칸 수가 정해진 일반 창(상자·디스펜서·호퍼·셜커 상자 …)은 만들어 열 수 있고,
-// 전용 보기(AnvilView·BeaconView …)가 필요한 종류는 create 만 UnsupportedFeature 다(상수·키·typed·getInventoryViewClass 는 Paper 와 같다).
+// 나머지 종류는 열리지 않은 대리 창(LazyMenuView)을 돌려주고 open() 때 서버가 그 창을 준 제목으로 연다.
 package org.domi.furnace.compat.paper;
 
 import java.util.ArrayList;
-import java.util.function.Function;
+import java.util.function.BiFunction;
+import org.domi.furnace.api.menu.BlockMenu;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -36,7 +37,7 @@ public final class CompatMenuType implements MenuType.Typed<InventoryView> {
     /** CHEST 일 때 칸 수. */
     private final int size;
     /** 서버가 열 때 만드는 바닐라 작업 창(모루·제작대 …) — 있으면 create 는 열리지 않은 대리 창을 준다. */
-    private final Function<CraftPlayer, InventoryView> opener;
+    private final BiFunction<CraftPlayer, Component, InventoryView> opener;
     private final InventoryType lazyType;
 
     private CompatMenuType(String key, Class<? extends InventoryView> viewClass, InventoryType type, int size) {
@@ -44,7 +45,7 @@ public final class CompatMenuType implements MenuType.Typed<InventoryView> {
     }
 
     private CompatMenuType(String key, Class<? extends InventoryView> viewClass, InventoryType type, int size, InventoryType lazyType,
-            Function<CraftPlayer, InventoryView> opener) {
+            BiFunction<CraftPlayer, Component, InventoryView> opener) {
         this.key = NamespacedKey.minecraft(key);
         this.viewClass = viewClass;
         this.inventoryType = type;
@@ -58,24 +59,24 @@ public final class CompatMenuType implements MenuType.Typed<InventoryView> {
         List<MenuType> l = new ArrayList<>();
         for (int rows = 1; rows <= 6; rows++) l.add(new CompatMenuType("generic_9x" + rows, InventoryView.class, InventoryType.CHEST, rows * 9));
         l.add(new CompatMenuType("generic_3x3", InventoryView.class, InventoryType.DISPENSER, 0));
-        l.add(new CompatMenuType("crafter_3x3", CrafterView.class, null, 0));
-        l.add(new CompatMenuType("anvil", AnvilView.class, null, 0, InventoryType.ANVIL, p -> p.openAnvil(null, true)));
-        l.add(new CompatMenuType("beacon", BeaconView.class, null, 0));
-        l.add(new CompatMenuType("blast_furnace", FurnaceView.class, null, 0));
-        l.add(new CompatMenuType("brewing_stand", BrewingStandView.class, null, 0));
-        l.add(new CompatMenuType("crafting", InventoryView.class, null, 0, InventoryType.WORKBENCH, p -> p.openWorkbench(null, true)));
-        l.add(new CompatMenuType("enchantment", EnchantmentView.class, null, 0, InventoryType.ENCHANTING, p -> p.openEnchanting(null, true)));
-        l.add(new CompatMenuType("furnace", FurnaceView.class, null, 0));
-        l.add(new CompatMenuType("grindstone", InventoryView.class, null, 0, InventoryType.GRINDSTONE, p -> p.openGrindstone(null, true)));
+        l.add(new CompatMenuType("crafter_3x3", CrafterView.class, null, 0, InventoryType.CRAFTER, (p, t) -> p.furnaceOpenMenu(BlockMenu.CRAFTER, t)));
+        l.add(new CompatMenuType("anvil", AnvilView.class, null, 0, InventoryType.ANVIL, (p, t) -> p.furnaceOpenMenu(BlockMenu.ANVIL, t)));
+        l.add(new CompatMenuType("beacon", BeaconView.class, null, 0, InventoryType.BEACON, (p, t) -> p.furnaceOpenMenu(BlockMenu.BEACON, t)));
+        l.add(new CompatMenuType("blast_furnace", FurnaceView.class, null, 0, InventoryType.FURNACE, (p, t) -> p.furnaceOpenMenu(BlockMenu.BLAST_FURNACE, t)));
+        l.add(new CompatMenuType("brewing_stand", BrewingStandView.class, null, 0, InventoryType.BREWING, (p, t) -> p.furnaceOpenMenu(BlockMenu.BREWING_STAND, t)));
+        l.add(new CompatMenuType("crafting", InventoryView.class, null, 0, InventoryType.WORKBENCH, (p, t) -> p.furnaceOpenMenu(BlockMenu.CRAFTING_TABLE, t)));
+        l.add(new CompatMenuType("enchantment", EnchantmentView.class, null, 0, InventoryType.ENCHANTING, (p, t) -> p.furnaceOpenMenu(BlockMenu.ENCHANTING_TABLE, t)));
+        l.add(new CompatMenuType("furnace", FurnaceView.class, null, 0, InventoryType.FURNACE, (p, t) -> p.furnaceOpenMenu(BlockMenu.FURNACE, t)));
+        l.add(new CompatMenuType("grindstone", InventoryView.class, null, 0, InventoryType.GRINDSTONE, (p, t) -> p.furnaceOpenMenu(BlockMenu.GRINDSTONE, t)));
         l.add(new CompatMenuType("hopper", InventoryView.class, InventoryType.HOPPER, 0));
-        l.add(new CompatMenuType("lectern", LecternView.class, null, 0));
-        l.add(new CompatMenuType("loom", LoomView.class, null, 0, InventoryType.LOOM, p -> p.openLoom(null, true)));
-        l.add(new CompatMenuType("merchant", MerchantView.class, null, 0, InventoryType.MERCHANT, p -> p.openMerchant(Bukkit.createMerchant("Trade"), true)));
+        l.add(new CompatMenuType("lectern", LecternView.class, null, 0, InventoryType.LECTERN, (p, t) -> p.furnaceOpenMenu(BlockMenu.LECTERN, t)));
+        l.add(new CompatMenuType("loom", LoomView.class, null, 0, InventoryType.LOOM, (p, t) -> p.furnaceOpenMenu(BlockMenu.LOOM, t)));
+        l.add(new CompatMenuType("merchant", MerchantView.class, null, 0, InventoryType.MERCHANT, (p, t) -> p.openMerchant(Bukkit.createMerchant(t), true)));
         l.add(new CompatMenuType("shulker_box", InventoryView.class, InventoryType.SHULKER_BOX, 0));
-        l.add(new CompatMenuType("smithing", InventoryView.class, null, 0, InventoryType.SMITHING, p -> p.openSmithingTable(null, true)));
-        l.add(new CompatMenuType("smoker", FurnaceView.class, null, 0));
-        l.add(new CompatMenuType("cartography_table", InventoryView.class, null, 0, InventoryType.CARTOGRAPHY, p -> p.openCartographyTable(null, true)));
-        l.add(new CompatMenuType("stonecutter", StonecutterView.class, null, 0, InventoryType.STONECUTTER, p -> p.openStonecutter(null, true)));
+        l.add(new CompatMenuType("smithing", InventoryView.class, null, 0, InventoryType.SMITHING, (p, t) -> p.furnaceOpenMenu(BlockMenu.SMITHING_TABLE, t)));
+        l.add(new CompatMenuType("smoker", FurnaceView.class, null, 0, InventoryType.FURNACE, (p, t) -> p.furnaceOpenMenu(BlockMenu.SMOKER, t)));
+        l.add(new CompatMenuType("cartography_table", InventoryView.class, null, 0, InventoryType.CARTOGRAPHY, (p, t) -> p.furnaceOpenMenu(BlockMenu.CARTOGRAPHY_TABLE, t)));
+        l.add(new CompatMenuType("stonecutter", StonecutterView.class, null, 0, InventoryType.STONECUTTER, (p, t) -> p.furnaceOpenMenu(BlockMenu.STONECUTTER, t)));
         return l;
     }
 
@@ -91,11 +92,9 @@ public final class CompatMenuType implements MenuType.Typed<InventoryView> {
     public InventoryView create(HumanEntity player, Component title) {
         if (!(player instanceof CraftPlayer p)) throw new IllegalArgumentException("Cannot create a menu for " + player);
         if (opener != null) {
-            return LazyMenuView.create(viewClass, p, lazyType, LegacyComponentSerializer.legacySection().serialize(title), key.getKey(), opener);
+            return LazyMenuView.create(viewClass, p, lazyType, title, key.getKey(), opener);
         }
-        if (inventoryType == null) {
-            throw new UnsupportedFeature("MenuType#create(" + key.getKey() + ")", "Furnace cannot open this kind of window without a block yet (the furnaces, brewing stand, beacon, lectern and crafter windows need a block entity)");
-        }
+        if (inventoryType == null) throw new IllegalStateException("no way to create " + key);
         Inventory top = inventoryType == InventoryType.CHEST ? Bukkit.createInventory(null, size, title) : Bukkit.createInventory(null, inventoryType, title);
         return new CraftInventoryView(p, top, inventoryType, LegacyComponentSerializer.legacySection().serialize(title), null);
     }
