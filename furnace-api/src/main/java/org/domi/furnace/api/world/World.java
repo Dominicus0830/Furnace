@@ -762,6 +762,12 @@ public interface World {
     default boolean createExplosionNow(org.domi.furnace.api.entity.Entity source, double x, double y, double z, float power, boolean fire,
                                        ExplosionInteraction interaction, boolean excludeSource) { throw new UnsupportedOperationException("createExplosionNow"); }
 
+    /**
+     * {@link #createExplosionNow} 과 같되 규칙 덮어쓰기({@link ExplosionRules})를 받고 터진 칸·밀린 플레이어를 돌려준다. 폭발 패킷도 보낸다.
+     * 중심 칸을 가진 region 스레드에서만(아니면 ThreadOwnershipException).
+     */
+    default ExplosionOutcome explodeNow(ExplosionSpec spec) { throw new UnsupportedOperationException("explodeNow"); }
+
     /** 이 월드의 pvp 를 켜거나 끈다(저장되지 않는다. 플러그인이 켤 때마다 건다). 아무 스레드. */
     default void setPvp(boolean on) { throw new UnsupportedOperationException("setPvp"); }
 
