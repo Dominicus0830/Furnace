@@ -34,6 +34,7 @@ public final class BukkitPluginAdapter extends FurnacePlugin {
     @Override
     public void onLoad() {
         org.domi.furnace.compat.nms.NmsBootstrap.registries();   // 내장 레지스트리 shim 을 한 스레드에서 먼저(초기화 잠금 엇물림 방지)
+        org.domi.furnace.compat.log.Log4jServerBridge.ensure();   // 나중에 올린 플러그인(PlugMan)이 log4j 묶음을 처음 올렸을 수도 있다
         if (bukkitDescription.getAPIVersion() == null) {
             logger().warning(CompatLang.t("compat.no-api-version"));
         }
