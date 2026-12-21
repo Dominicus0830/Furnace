@@ -67,11 +67,14 @@ public final class NmsEntityFields {
 
     /**
      * Paper {@code Projectile.cachedOwner}: 주인 엔티티의 캐시. 서버 값이 곧 사실이라(주인 UUID 를 레벨에서 찾는다 — 바닐라 getOwner 의 갱신 식과 같다)
-     * 늘 지금 값을 돌려주고, 지워졌거나 못 찾으면 null. 월드 밖 발사체는 주인 UUID 를 읽을 수 없어 UnsupportedNmsCall.
+     * 늘 지금 값을 돌려주고, 지워졌거나 못 찾으면 null. 다만 setOwner 로 받은 객체가 지워지지 않았고 주인 UUID 가 그대로면 그 객체다(Paper 캐시와 같다 — 월드 밖 주인).
      */
     public static net.minecraft.world.entity.Entity cachedOwner(net.minecraft.world.entity.projectile.Projectile self) {
         java.util.UUID id = (java.util.UUID) self.furnaceNamedField("Projectile#cachedOwner", "Projectile#ownerUUID");
         if (id == null) return null;
+        // Paper 처럼 캐시한 객체가 지워지지 않았으면 그것(월드 밖 주인도 — 레벨에서는 못 찾는다), 아니면 레벨에서 UUID 로
+        net.minecraft.world.entity.Entity o = self.furnaceOwnerObject();
+        if (o != null && !o.isRemoved() && id.equals(o.getUUID())) return o;
         return self.level() instanceof net.minecraft.server.level.ServerLevel l ? l.getEntity(id) : null;
     }
 
