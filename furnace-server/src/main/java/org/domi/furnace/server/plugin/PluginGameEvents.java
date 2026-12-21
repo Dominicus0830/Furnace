@@ -217,7 +217,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wAttackCooldownReset;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -385,6 +385,7 @@ public final class PluginGameEvents implements GameEvents {
         wVehicleUpdate = b.flag(org.domi.furnace.api.event.vehicle.VehicleUpdateEvent.class);
         wVehicleMove = b.flag(org.domi.furnace.api.event.vehicle.VehicleMoveEvent.class);
         wPlayerArmorChange = b.flag(org.domi.furnace.api.event.player.PlayerArmorChangeEvent.class);
+        wPlayerTakeLecternBook = b.flag(org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent.class);
         wEntityResurrect = b.flag(org.domi.furnace.api.event.entity.EntityResurrectEvent.class);
         wPlayerShearEntity = b.flag(org.domi.furnace.api.event.player.PlayerShearEntityEvent.class);
         wPlayerArmSwing = b.flag(org.domi.furnace.api.event.player.PlayerArmSwingEvent.class);
@@ -1158,6 +1159,12 @@ public final class PluginGameEvents implements GameEvents {
         var left = e.item();
         if (left != null && left.equals(plain)) return BUCKET_EMPTY_DEFAULT;   // Paper: 기본 빈 양동이 그대로면 바닐라 결과
         return new BucketEmpty(false, true, left == null || left.isEmpty() ? ItemStack.EMPTY : ApiConvert.item(left, items()));
+    }
+
+    @Override
+    public boolean playerTakeLecternBook(Player p, String dimension, org.domi.furnace.server.block.Pos pos) {
+        if (!wPlayerTakeLecternBook.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent(host.player(p), dimension, bp(pos))).isCancelled();
     }
 
     @Override

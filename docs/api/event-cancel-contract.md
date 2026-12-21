@@ -139,6 +139,7 @@
 | `InventoryPickupItemEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `HangingPlaceEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `PlayerItemDamageEvent` | `SERVER_DRIVEN` | - | (없음, 피해량을 0 이하로 만들면 안 깎인다) |
+| `PlayerTakeLecternBookEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `PlayerBucketFillEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `PlayerBucketEmptyEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `EntityResurrectEvent` | `SERVER_DRIVEN` | - | (없음, 토템이 없으면 처음부터 취소된 채 불리고 취소를 풀면 토템 없이 산다) |

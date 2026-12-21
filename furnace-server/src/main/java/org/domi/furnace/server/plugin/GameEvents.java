@@ -388,6 +388,9 @@ public interface GameEvents {
     /** 플레이어 방어구 칸이 바뀐 걸 알아챘을 때(Paper PlayerArmorChangeEvent). slot 은 0 머리·1 가슴·2 다리·3 발. 구독자가 없으면 아무것도 안 한다. */
     default void playerArmorChange(Player p, int slot, ItemStack oldItem, ItemStack newItem) {}
 
+    /** 독서대 화면에서 책 꺼내기를 누른 뒤, 책을 빼기 전(Paper PlayerTakeLecternBookEvent, 건축 권한 확인 뒤). pos 는 독서대 칸. false 면 취소(책이 남는다). */
+    default boolean playerTakeLecternBook(Player p, String dimension, org.domi.furnace.server.block.Pos pos) { return true; }
+
     /**
      * 플레이어 아이템이 깎이기 직전(Paper PlayerItemDamageEvent, 내구성으로 줄인 뒤·깎기 전). damage 는 줄인 뒤, original 은 줄이기 전.
      * 반환: 플러그인이 바꾼 피해량, 취소하면 -1(Paper 처럼 호출자가 인벤토리를 다시 보낸다).

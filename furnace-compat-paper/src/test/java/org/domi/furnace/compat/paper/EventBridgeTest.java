@@ -95,6 +95,8 @@ class EventBridgeTest {
             var sheep = server.await(server.overworld().spawnEntity("minecraft:sheep", p.location()));
             var gwPos = new BlockPos(3, 64, 3);   // 엔드 관문 이벤트는 그 칸을 읽을 수 있어야 해서 칸 소유 스레드에서 부른다
             server.await(server.overworld().editBlocks(ed -> ed.set(gwPos, org.domi.furnace.api.world.BlockData.of("minecraft:end_gateway"))));
+            var lecternPos = new BlockPos(5, 64, 5);
+            server.await(server.overworld().editBlocks(ed -> ed.set(lecternPos, org.domi.furnace.api.world.BlockData.of("minecraft:lectern"))));
             var witch = server.await(server.overworld().spawnEntity("minecraft:witch", p.location()));
             var turtle = server.await(server.overworld().spawnEntity("minecraft:turtle", p.location()));
             // 크리퍼 이벤트는 크리퍼 핸들이 필요하다(이 시험은 틱을 돌리지 않아 다가와 터지지 않는다)
@@ -324,6 +326,7 @@ class EventBridgeTest {
                     org.domi.furnace.api.item.ItemStack.of("minecraft:diamond_pickaxe")));
             fire.put(com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerArmorChangeEvent(p,
                     org.domi.furnace.api.event.player.PlayerArmorChangeEvent.Slot.HEAD, org.domi.furnace.api.item.ItemStack.of("minecraft:air"), org.domi.furnace.api.item.ItemStack.of("minecraft:iron_helmet")));
+            fire.put(org.bukkit.event.player.PlayerTakeLecternBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent(p, "minecraft:overworld", lecternPos));
             fire.put(org.bukkit.event.vehicle.VehicleUpdateEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleUpdateEvent(lootCart));
             fire.put(org.bukkit.event.vehicle.VehicleMoveEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleMoveEvent(lootCart,
                     new org.domi.furnace.api.world.Location("minecraft:overworld", 0, 64, 0), new org.domi.furnace.api.world.Location("minecraft:overworld", 1, 64, 0)));
@@ -483,6 +486,9 @@ class EventBridgeTest {
                 else if (en.getKey() == com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class) {
                     var ev = en.getValue().get();
                     server.await(server.overworld().scheduler(gwPos).submit(() -> bus.call(ev)));
+                } else if (en.getKey() == org.bukkit.event.player.PlayerTakeLecternBookEvent.class) {   // 독서대 상태는 칸 소유 스레드에서만 읽힌다
+                    var ev = en.getValue().get();
+                    server.await(server.overworld().scheduler(lecternPos).submit(() -> bus.call(ev)));
                 } else bus.call(en.getValue().get());
                 assertEquals(1, seen((Class<? extends Event>) en.getKey()).size(), en.getKey().getSimpleName() + " 이 처리기에 오지 않았다");
                 if (en.getKey() == org.bukkit.event.player.PlayerFishEvent.class) {
