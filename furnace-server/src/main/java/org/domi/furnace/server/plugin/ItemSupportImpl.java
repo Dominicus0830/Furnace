@@ -382,4 +382,18 @@ public final class ItemSupportImpl implements ItemSupport {
         if (root.tags().isEmpty()) return stripped(stack, CUSTOM_DATA);
         return stack.withComponent(CUSTOM_DATA, Snbt.write(root));
     }
+
+    // ------------------------------------------------------------------ 스택 저장 꼴
+
+    @Override public org.domi.furnace.api.nbt.NbtCompound toNbt(ItemStack stack) { return ItemSerialization.toNbt(stack); }
+
+    @Override public ItemStack fromNbt(org.domi.furnace.api.nbt.NbtCompound tag) { return ItemSerialization.fromNbt(tag); }
+
+    @Override public byte[] toBytes(ItemStack stack) { return ItemSerialization.toBytes(stack); }
+
+    @Override public ItemStack fromBytes(byte[] bytes) { return ItemSerialization.fromBytes(bytes); }
+
+    @Override public Map<String, Object> toJson(ItemStack stack) { return ItemSerialization.toJson(stack); }
+
+    @Override public ItemStack fromJson(Map<String, Object> json) { return ItemSerialization.fromJson(json); }
 }
