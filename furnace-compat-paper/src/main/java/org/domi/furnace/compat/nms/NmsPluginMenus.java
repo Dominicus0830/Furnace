@@ -414,6 +414,12 @@ public final class NmsPluginMenus {
 
         @Override public int overrides() { return overrides; }
 
+        @Override public int dataSlotCount() { return menu.furnaceDataSlots().size(); }
+
+        @Override public int dataGet(int i) { return menu.furnaceDataSlots().get(i).get(); }
+
+        @Override public void dataSet(int i, int value) { menu.furnaceDataSlots().get(i).set(value); }
+
         @Override public boolean stillValid(org.domi.furnace.api.entity.Player who) { return menu.stillValid(nms(who)); }
 
         @Override public org.domi.furnace.api.item.ItemStack quickMoveStack(org.domi.furnace.api.entity.Player who, int slot) { return out(menu.quickMoveStack(nms(who), slot)); }

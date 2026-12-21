@@ -33,6 +33,11 @@ public final class PluginDrivenMenu extends AbstractContainerMenu {
         ProxyContainer[] cs = new ProxyContainer[containerSizes.length];
         for (int i = 0; i < cs.length; i++) cs[i] = new ProxyContainer(i, containerSizes[i]);
         for (int i = 0; i < slotContainers.length; i++) addSlot(new ProxySlot(cs[slotContainers[i]], slotIndexes[i]));
+        // 플러그인 창의 데이터 칸(2026-12-21): 값은 플러그인 DataSlot 에 묻고, 바뀜 알리기·보내기는 서버 몸통(바닐라 broadcastChanges·sendAllDataToRemote)
+        for (int i = 0, n = hooks.dataSlotCount(); i < n; i++) {
+            int k = i;
+            addDataSlot(org.domi.furnace.server.menu.DataSlot.of(() -> hooks.dataGet(k), v -> hooks.dataSet(k, v)));
+        }
     }
 
     private static org.domi.furnace.api.entity.Player api(MenuPlayer p) {

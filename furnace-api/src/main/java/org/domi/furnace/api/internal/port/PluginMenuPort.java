@@ -226,5 +226,17 @@ public interface PluginMenuPort {
         int containerMaxStackSize(int container);
 
         boolean containerStillValid(int container, Player who);
+
+        /**
+         * 플러그인 창의 데이터 칸 수(2026-12-21) — Paper 생성자의 {@code addDataSlot(s)}(화로 진행도·마법 부여 비용 등). 서버 창이 만들 때 한 번 묻고, 칸마다
+         * 바닐라처럼 매 틱 값을 물어 바뀌면 클라이언트에 보낸다. 창을 연 뒤에 더한 칸은 없다(호환 쪽이 막는다).
+         */
+        default int dataSlotCount() { return 0; }
+
+        /** 데이터 칸 i 의 지금 값(플러그인 DataSlot.get). */
+        default int dataGet(int i) { throw new IndexOutOfBoundsException(i); }
+
+        /** 데이터 칸 i 에 값을 쓴다(플러그인 DataSlot.set — 바닐라 setData·클라이언트가 보낸 값). */
+        default void dataSet(int i, int value) { throw new IndexOutOfBoundsException(i); }
     }
 }
