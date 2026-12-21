@@ -637,6 +637,19 @@ class EventBridgeTest {
             RecorderPlugin.ACTIONS.put("PlayerExpChangeEvent", e -> ((org.bukkit.event.player.PlayerExpChangeEvent) e).setAmount(99));
             assertEquals(99, bus.call(new org.domi.furnace.api.event.player.PlayerExpChangeEvent(p, 7)).amount());
 
+            RecorderPlugin.ACTIONS.put("SignChangeEvent", e -> {
+                var ev = (org.bukkit.event.block.SignChangeEvent) e;
+                assertEquals(4, ev.lines().size());
+                assertEquals("one", ev.getLine(0));
+                ev.line(1, net.kyori.adventure.text.Component.text("two", net.kyori.adventure.text.format.NamedTextColor.RED));
+                ev.setLine(2, "§athree");
+            });
+            var sign = bus.call(new org.domi.furnace.api.event.block.SignChangeEvent("minecraft:overworld", new BlockPos(1, 64, 2), p, true,
+                    java.util.List.of(org.domi.furnace.api.text.Text.text("one"), org.domi.furnace.api.text.Text.empty(), org.domi.furnace.api.text.Text.empty(), org.domi.furnace.api.text.Text.empty())));
+            assertEquals("one", sign.line(0).plainText());
+            assertEquals("two", sign.line(1).plainText());
+            assertEquals("three", sign.line(2).plainText());
+
             RecorderPlugin.ACTIONS.put("PlayerExpCooldownChangeEvent", e -> ((org.bukkit.event.player.PlayerExpCooldownChangeEvent) e).setNewCooldown(9));
             assertEquals(9, bus.call(new org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent(p, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PICKUP_ORB)).newCooldown());
 

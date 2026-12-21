@@ -12,14 +12,16 @@ final class BlockWorldMappings {
         // SignChangeEvent: Paper SignBlockEntity.setMessages 뒤 적용 전에 불린다. 취소하면 글 그대로, 바뀐 줄만 반영(Objects.equals 비교).
         EventBridge.reg(org.domi.furnace.api.event.block.SignChangeEvent.class, org.bukkit.event.block.SignChangeEvent.class,
                 f -> {
-                    var lines = new String[f.lines().size()];
-                    for (int i = 0; i < lines.length; i++) lines[i] = Compat.legacy(f.line(i));
+                    var lines = new java.util.ArrayList<net.kyori.adventure.text.Component>();
+                    for (int i = 0; i < f.lines().size(); i++) lines.add(AdventureBridge.component(f.line(i)));
                     return new org.bukkit.event.block.SignChangeEvent(Compat.block(f.world(), f.pos()), Compat.player(f.player()), lines,
                             f.front() ? Side.FRONT : Side.BACK);
                 },
                 (f, b) -> {
-                    for (int i = 0; i < b.getLines().length; i++) {
-                        if (!Objects.equals(Compat.legacy(f.line(i)), b.getLine(i))) f.line(i, Compat.text(b.getLine(i)));
+                    var e = (org.bukkit.event.block.SignChangeEvent) b;
+                    for (int i = 0; i < e.lines().size(); i++) {
+                        var now = e.line(i);
+                        if (!Objects.equals(AdventureBridge.component(f.line(i)), now)) f.line(i, now == null ? null : AdventureBridge.text(now));
                     }
                 });
         // BlockDamageEvent: 부수는 속도를 정한 뒤. 처리기가 instaBreak 를 바꿀 수 있고 취소하면 부수기가 시작되지 않는다. 면은 Paper 처럼 실린다.
