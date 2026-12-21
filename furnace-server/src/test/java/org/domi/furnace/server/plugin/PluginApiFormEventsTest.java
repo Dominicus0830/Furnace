@@ -125,6 +125,34 @@ class PluginApiFormEventsTest {
     }
 
     @Test
+    void farmlandMoistureChangeCancelKeepsMoisture() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        boolean[] cancel = {true};
+        on(org.domi.furnace.api.event.block.BlockMoistureChangeEvent.class, e -> {
+            log.add(e.oldData().type() + "->" + e.newData().type() + "@" + e.pos());
+            e.setCancelled(cancel[0]);
+        });
+        Pos f = new Pos(3, -50, 3);
+        String kept = at(r -> {
+            var l = r.level();
+            l.setBlock(f, B.prop("moisture").with(B.defaultState("minecraft:farmland"), "3"), 3);
+            var fs = l.getBlockState(f);
+            B.behavior(fs).randomTick(fs, l, f, l.random());
+            return desc(l, f);
+        });
+        assertTrue(kept.contains("moisture=3"), "취소하면 습도 그대로: " + kept);
+        assertEquals(1, log.size(), log.toString());
+        cancel[0] = false;
+        String dried = at(r -> {
+            var l = r.level();
+            var fs = l.getBlockState(f);
+            B.behavior(fs).randomTick(fs, l, f, l.random());
+            return desc(l, f);
+        });
+        assertTrue(dried.contains("moisture=2"), dried);
+    }
+
+    @Test
     void grassUnderBlockFadesToDirtAndFarmlandDries() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         boolean[] cancel = {true};

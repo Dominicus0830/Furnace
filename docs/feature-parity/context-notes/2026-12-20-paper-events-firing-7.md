@@ -49,3 +49,6 @@
 
 ## 불꽃 로켓 터짐 (FireworkExplodeEvent)
 - Paper FireworkRocketEntity: tick(수명 초과)·inactiveTick(비활성 구간 수명 초과)·onHitEntity·onHitBlock(폭발 효과가 있을 때) 네 곳에서 explode 전에 부르고, 취소하면 안 터진다. Furnace 는 inactiveTick 이 없어 같이 만듦. 시험 FireworkExplodeEventTest.
+
+## 경작지 습도 (MoistureChangeEvent)
+- Paper FarmBlock.randomTick: 마르며 습도 −1, 물·비로 7 이 될 때 handleMoistureChangeEvent(새 상태, 플래그 2) → 취소하면 안 바뀐다. 흙으로 마르는 것은 BlockFadeEvent(기존). Furnace 이벤트 BlockMoistureChangeEvent, B.moistureChange. 시험 PluginApiFormEventsTest.

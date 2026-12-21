@@ -722,6 +722,9 @@ public interface GameEvents {
     default boolean blockSpread(String dimension, Pos pos, Pos source, int oldState, int newState) { return true; }
 
     /** 얼음·눈 녹음, 불 꺼짐, 산호 죽음, 풀→흙 같은 소멸 직전(newState 는 공기일 수 있음). false 면 취소. */
+    /** CraftEventFactory.handleMoistureChangeEvent: 경작지 습도가 바뀌기 직전. 취소(거짓)면 그대로. */
+    default boolean blockMoistureChange(String dimension, Pos pos, int oldState, int newState) { return true; }
+
     default boolean blockFade(String dimension, Pos pos, int oldState, int newState) { return true; }
 
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 마법 부여·모루·양조

@@ -174,6 +174,7 @@ class CancelContractTest {
         TABLE.put("AsyncPlayerSendSuggestionsEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "sendSuggestionsCancelSendsNoResponse"));
         TABLE.put("PlayerCommandPreprocessEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "commandPreprocessCancelRunsNothing"));
         // --- 3단계 셋째 묶음(블록 형성·탈것·양조·마법 부여·포털·책·낚시) — 모두 서버가 시작하거나 서버 답을 기다리는 변화
+        TABLE.put("BlockMoistureChangeEvent", new Entry(Kind.SERVER_DRIVEN, FORM + "farmlandMoistureChangeCancelKeepsMoisture"));
         TABLE.put("BlockFadeEvent", new Entry(Kind.SERVER_DRIVEN, FORM + "coralBlockFadeCancelKeepsLiveCoral"));
         TABLE.put("BlockFormEvent", new Entry(Kind.SERVER_DRIVEN, FORM + "lavaMeetingWaterFormsObsidianUnlessCancelled", FORM + "mushroomSpreadEventHasSourceAndCancelBlocksIt"));
         TABLE.put("BrewEvent", new Entry(Kind.SERVER_DRIVEN, FORM + "brewingFuelAndBrewEventsCanBeCancelledOrTuned"));

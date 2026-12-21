@@ -402,6 +402,8 @@ class EventBridgeTest {
                     org.domi.furnace.api.world.BlockData.of("minecraft:wheat"), org.domi.furnace.api.world.BlockData.of("minecraft:wheat")));
             fire.put(org.bukkit.event.block.BlockFadeEvent.class, () -> new org.domi.furnace.api.event.block.BlockFadeEvent(w, bp, stoneData,
                     org.domi.furnace.api.world.BlockData.AIR));
+            fire.put(org.bukkit.event.block.MoistureChangeEvent.class, () -> new org.domi.furnace.api.event.block.BlockMoistureChangeEvent(w, bp, stoneData,
+                    org.domi.furnace.api.world.BlockData.AIR));
             fire.put(com.destroystokyo.paper.event.block.BlockDestroyEvent.class, () -> new org.domi.furnace.api.event.block.BlockDestroyEvent(w, bp, stoneData,
                     org.domi.furnace.api.world.BlockData.AIR, 0, true));
             fire.put(org.bukkit.event.block.BlockExplodeEvent.class, () -> new org.domi.furnace.api.event.block.BlockExplodeEvent(w, bp, "minecraft:red_bed",

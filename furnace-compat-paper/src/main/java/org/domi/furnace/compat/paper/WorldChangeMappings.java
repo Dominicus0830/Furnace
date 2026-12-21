@@ -47,6 +47,10 @@ final class WorldChangeMappings {
         EventBridge.reg(org.domi.furnace.api.event.block.BlockFadeEvent.class, org.bukkit.event.block.BlockFadeEvent.class,
                 f -> new org.bukkit.event.block.BlockFadeEvent(Compat.block(f.world(), f.pos()), BlockStateSnapshots.of(f.world(), f.pos(), f.newData())),
                 (f, b) -> {});
+        // Bukkit MoistureChangeEvent: 경작지 습도가 바뀌기 직전(취소하면 그대로)
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockMoistureChangeEvent.class, org.bukkit.event.block.MoistureChangeEvent.class,
+                f -> new org.bukkit.event.block.MoistureChangeEvent(Compat.block(f.world(), f.pos()), BlockStateSnapshots.of(f.world(), f.pos(), f.newData())),
+                (f, b) -> {});
         // Paper BlockDestroyEvent(T-224): NMS Level#destroyBlock 자리. 효과 블록·효과 끄기·떨굼·경험치·취소가 오간다.
         // Furnace 처리기가 먼저 바꾼 값은 pull 로 보이고, Bukkit 처리기가 바꾼 값은 push 로 되돌린다.
         EventBridge.reg(org.domi.furnace.api.event.block.BlockDestroyEvent.class, com.destroystokyo.paper.event.block.BlockDestroyEvent.class,
