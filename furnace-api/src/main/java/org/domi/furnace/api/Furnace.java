@@ -191,6 +191,12 @@ public interface Furnace {
     /** 레시피 레지스트리(데이터 팩 + 플러그인). */
     org.domi.furnace.api.recipe.RecipeRegistry recipes();
 
+    /** 플러그인 양조 레시피({@link org.domi.furnace.api.recipe.BrewingRecipes}). */
+    default org.domi.furnace.api.recipe.BrewingRecipes brewing() { throw new UnsupportedOperationException("brewing"); }
+
+    /** 아이템별 발사기 동작({@link org.domi.furnace.api.item.DispenseBehaviors}). */
+    default org.domi.furnace.api.item.DispenseBehaviors dispenseBehaviors() { throw new UnsupportedOperationException("dispenseBehaviors"); }
+
     FurnaceScheduler scheduler();
 
     /**
