@@ -554,12 +554,12 @@ public abstract non-sealed class Entity implements Rider {
      * 플러그인 NMS 하위 클래스의 재정의 걸개(T-237): 호환 계층이 그 엔티티를 넣을 때 주인 스레드에서 단다. 없으면 null(보통 엔티티는 입구마다 null 검사 하나).
      * 주인 region 스레드에서만 읽고 쓴다. 저장하지 않는다.
      */
-    public org.domi.furnace.api.internal.EntityOverrides overrides;
+    public EntityHooks overrides;
 
     /** 바닐라가 {@code tick()} 을 가상 호출하는 자리(틱 고리·{@link #rideTick})의 입구: 플러그인이 재정의했으면 그것, 아니면 {@link #tick}. */
     public final void tickEntry() {
         var o = overrides;
-        if (o != null && o.has(org.domi.furnace.api.internal.EntityOverrides.TICK)) o.tick();
+        if (o != null && o.has(EntityHooks.TICK)) o.tick();
         else tick();
     }
 
