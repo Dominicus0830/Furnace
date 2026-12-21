@@ -228,7 +228,7 @@ class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   bobOffs:F => server read=owner
   pickupDelay:I => server read=owner write
-  canMobPickup:Z => server read=owner write
+  canMobPickup => org.domi.furnace.compat.nms.NmsEntityFields.itemEntityCanMobPickup read=owner write
   despawnRate:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   target:Ljava/util/UUID; => server read=owner write

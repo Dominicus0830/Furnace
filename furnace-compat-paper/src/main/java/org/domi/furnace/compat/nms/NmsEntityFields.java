@@ -573,6 +573,10 @@ public final class NmsEntityFields {
         self.furnaceSetNamedField(key, key, value);
     }
     // 같은 이름 서버 필드 직접 연결(필드 짝 증명 대상 아님)
+    public static boolean itemEntityCanMobPickup(net.minecraft.world.entity.item.ItemEntity self) { return (Boolean) named(self, "ItemEntity#canMobPickup"); }
+
+    public static void itemEntityCanMobPickup(net.minecraft.world.entity.item.ItemEntity self, boolean value) { setNamed(self, "ItemEntity#canMobPickup", value); }
+
     public static boolean abstractHurtingProjectileIsIncendiary(net.minecraft.world.entity.projectile.AbstractHurtingProjectile self) { return (Boolean) named(self, "AbstractHurtingProjectile#isIncendiary"); }
 
     public static void abstractHurtingProjectileIsIncendiary(net.minecraft.world.entity.projectile.AbstractHurtingProjectile self, boolean value) { setNamed(self, "AbstractHurtingProjectile#isIncendiary", value); }
