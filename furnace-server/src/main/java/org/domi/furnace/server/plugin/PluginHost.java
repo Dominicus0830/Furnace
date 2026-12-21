@@ -590,6 +590,11 @@ public final class PluginHost implements Furnace {
     @Override
     public String name() { return "Furnace"; }
 
+    private final CustomEntitiesImpl customEntities = new CustomEntitiesImpl(this);
+
+    @Override
+    public CustomEntitiesImpl customEntities() { return customEntities; }
+
     private volatile LootTablesImpl lootTables;
 
     @Override
