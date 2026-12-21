@@ -466,6 +466,11 @@ public final class PluginManagerImpl implements PluginManager {
         } catch (RuntimeException e) {
             log.warn(Lang.t("plugin.cleanup-chunk-tickets-failed", l.description().name()), e);
         }
+        try {
+            host.tickZonesImpl().removeAll(p);   // 틱 구역
+        } catch (RuntimeException e) {
+            log.warn(Lang.t("plugin.cleanup-tick-zones-failed", l.description().name()), e);
+        }
         // 설명 파일의 그 노드가 아직 올라 있을 때만 지운다 — 다른 플러그인이 같은 이름을 갈아 끼웠으면 그것은 남긴다
         for (Permission perm : l.description().permissions()) host.permissionsImpl().unregister(perm);
         PluginBootstrapper b = boot;

@@ -212,6 +212,13 @@ public final class World {
     /** 내렸는가(다시 쓰지 않는다). */
     public boolean isUnloaded() { return unloaded; }
 
+    /** 플러그인 틱 구역(API TickZones)의 이 차원 몫 — 바꾸는 쪽은 통째로 갈아 끼우고, region 틱은 머리에서 한 번 읽는다. */
+    private volatile TickZoneSet tickZones = TickZoneSet.EMPTY;
+
+    public TickZoneSet tickZones() { return tickZones; }
+
+    public void tickZones(TickZoneSet zones) { this.tickZones = zones == null ? TickZoneSet.EMPTY : zones; }
+
     /**
      * 추가 월드 내리기의 마지막 단계: 게임 틱을 끄고 region 작업 스레드를 닫고 스케줄러 종료 훅에서 뗀다. 저장은 부르는 쪽이 먼저 끝낸다.
      * 이 뒤 이 월드에 넣는 작업은 받아들여지지 않는다.
