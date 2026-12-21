@@ -281,7 +281,8 @@ public interface GameEvents {
     /** newChunk: 저장된 청크를 읽은 것이 아니라 이번에 생성기가 만든 청크. 기본은 3인자 판을 부른다. */
     default void chunkLoad(String dimension, int cx, int cz, boolean newChunk) { chunkLoad(dimension, cx, cz); }
 
-    default void chunkUnload(String dimension, int cx, int cz) {}
+    /** 청크를 내린 뒤 불린다. 청크 데이터를 저장해야 하면 true(처리기가 saveChunk 를 끄면 false). */
+    default boolean chunkUnload(String dimension, int cx, int cz) { return true; }
 
     // ------------------------------------------------------------------ 3단계: 플레이어
 

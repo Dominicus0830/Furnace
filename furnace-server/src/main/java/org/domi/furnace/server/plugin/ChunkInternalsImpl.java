@@ -3764,12 +3764,16 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     private List<org.domi.furnace.api.item.ItemStack> lootRolled(org.domi.furnace.api.world.World world, String tableId, LootRollParams p, long seed, boolean raw) {
+        return rollLoot(world, tableId, lootParamsOf(p), seed, raw);
+    }
+
+    /** 공개 API({@link LootTablesImpl})와 다리가 함께 쓰는 굴리기 — 서버 LootParams 를 받는다. */
+    List<org.domi.furnace.api.item.ItemStack> rollLoot(org.domi.furnace.api.world.World world, String tableId, org.domi.furnace.server.loot.LootParams lp, long seed, boolean raw) {
         var core = host.core();
         var w = handle(world).handle();
         var dp = core.dataPacks();
         if (dp == null || dp.loot() == null) return List.of();
         var table = dp.loot().table(tableId);
-        var lp = lootParamsOf(p);
         List<org.domi.furnace.api.item.ItemStack> out = new java.util.ArrayList<>();
         for (var st : raw ? core.rollLootRaw(w, table, lp, seed) : core.rollLoot(w, table, lp, seed)) out.add(apiItem(st));
         return out;
@@ -3778,12 +3782,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public List<org.domi.furnace.api.item.ItemStack> lootFill(org.domi.furnace.api.world.World world, String tableId, LootRollParams p, long seed,
                                                               List<org.domi.furnace.api.item.ItemStack> contents, boolean plugin, Object holderToken) {
+        return fillLoot(world, tableId, lootParamsOf(p), seed, contents, plugin, holderToken, p.thisEntity(), p.attackingEntity(), p.origin(), p.luck());
+    }
+
+    /** 공개 API({@link LootTablesImpl})와 다리가 함께 쓰는 채우기 — 이벤트에 실을 값(엔티티·위치·운)은 따로 받는다. */
+    List<org.domi.furnace.api.item.ItemStack> fillLoot(org.domi.furnace.api.world.World world, String tableId, org.domi.furnace.server.loot.LootParams lp, long seed,
+                                                       List<org.domi.furnace.api.item.ItemStack> contents, boolean plugin, Object holderToken,
+                                                       org.domi.furnace.api.entity.Entity thisEntity, org.domi.furnace.api.entity.Entity attacker, double[] origin, float luck) {
         var core = host.core();
         var w = handle(world).handle();
         var dp = core.dataPacks();
         if (dp == null || dp.loot() == null) return contents;
         var table = dp.loot().table(tableId);
-        var lp = lootParamsOf(p);
         var cells = new org.domi.furnace.server.loot.LootStack[contents.size()];
         for (int i = 0; i < cells.length; i++) {
             var c = contents.get(i);
@@ -3791,8 +3801,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
         var before = cells.clone();
         core.fillLoot(w, table, lp, seed, cells, review -> host.core().gameEvents().lootGenerate(w.dimension(), tableId.indexOf(':') < 0 ? "minecraft:" + tableId : tableId,
-                p.thisEntity(), p.attackingEntity() instanceof org.domi.furnace.api.entity.Player ? p.attackingEntity() : null, null, null, holderToken,
-                p.origin(), p.luck(), review, plugin));
+                thisEntity, attacker instanceof org.domi.furnace.api.entity.Player ? attacker : null, null, null, holderToken,
+                origin, luck, review, plugin));
         List<org.domi.furnace.api.item.ItemStack> out = new java.util.ArrayList<>(cells.length);
         for (int i = 0; i < cells.length; i++) {
             if (cells[i] == before[i]) { out.add(contents.get(i)); continue; }   // 건드리지 않은 칸은 받은 그대로
@@ -3848,7 +3858,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     /** API 엔티티 → 전리품 엔티티 보기(주인 스레드만 — 아니면 ThreadOwnershipException). null 이면 null. */
-    private static org.domi.furnace.server.loot.LootEntity lootEntity(org.domi.furnace.api.entity.Entity e) {
+    static org.domi.furnace.server.loot.LootEntity lootEntity(org.domi.furnace.api.entity.Entity e) {
         if (e == null) return null;
         Object internal;
         try {

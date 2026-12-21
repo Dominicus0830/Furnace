@@ -100,6 +100,11 @@ public final class PluginHost implements Furnace {
         return java.util.concurrent.CompletableFuture.allOf(out.toArray(new java.util.concurrent.CompletableFuture[0]));
     }
 
+    private final ScoreboardsImpl scoreboards = new ScoreboardsImpl(this);
+
+    @Override
+    public org.domi.furnace.api.scoreboard.Scoreboards scoreboards() { return scoreboards; }
+
     @Override
     public org.domi.furnace.api.bossbar.ServerBossBars serverBossBars() { return new ServerBossBarsImpl(core, this); }
 
@@ -324,8 +329,22 @@ public final class PluginHost implements Furnace {
     @Override
     public DifficultySettingsImpl difficulty() { return difficulty; }
 
+    private final MapsImpl maps = new MapsImpl(this);
+
+    @Override
+    public org.domi.furnace.api.map.Maps maps() { return maps; }
+
     @Override
     public PluginRecipes recipes() { return recipes; }
+
+    private final BrewingRecipesImpl brewing = new BrewingRecipesImpl();
+    private final DispenseBehaviorsImpl dispenseBehaviors = new DispenseBehaviorsImpl(this);
+
+    @Override
+    public BrewingRecipesImpl brewing() { return brewing; }
+
+    @Override
+    public DispenseBehaviorsImpl dispenseBehaviors() { return dispenseBehaviors; }
 
     private final ServiceRegistryImpl services = new ServiceRegistryImpl(this);
     private final AccessListsImpl access = new AccessListsImpl(this);
@@ -570,6 +589,15 @@ public final class PluginHost implements Furnace {
 
     @Override
     public String name() { return "Furnace"; }
+
+    private volatile LootTablesImpl lootTables;
+
+    @Override
+    public org.domi.furnace.api.loot.LootTables lootTables() {
+        var l = lootTables;
+        if (l == null) lootTables = l = new LootTablesImpl(this, internals.chunksImpl());
+        return l;
+    }
 
     @Override
     public org.domi.furnace.api.world.LootableRules lootableRules() {
