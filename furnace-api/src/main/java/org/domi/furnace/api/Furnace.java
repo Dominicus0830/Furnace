@@ -177,6 +177,9 @@ public interface Furnace {
     /** 서버 틱 제어(/tick 과 같은 상태). 서버가 주지 않으면 UnsupportedOperationException. */
     default org.domi.furnace.api.world.TickControl tickControl() { throw new UnsupportedOperationException("tickControl"); }
 
+    /** 지도 만들기·칠하기·사람별 그림({@link org.domi.furnace.api.map.Maps}). */
+    default org.domi.furnace.api.map.Maps maps() { throw new UnsupportedOperationException("maps"); }
+
     CommandSender console();
 
     /** 모든 플레이어와 콘솔에 시스템 메시지(바닐라 broadcastSystemMessage). */
