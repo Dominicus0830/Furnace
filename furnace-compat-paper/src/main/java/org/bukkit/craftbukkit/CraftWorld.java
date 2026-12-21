@@ -281,6 +281,17 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return Compat.entity(e);
     }
 
+    @Override
+    public org.bukkit.entity.LightningStrike strikeLightning(org.bukkit.Location loc) { return strikeLightning0(loc, false); }
+
+    @Override
+    public org.bukkit.entity.LightningStrike strikeLightningEffect(org.bukkit.Location loc) { return strikeLightning0(loc, true); }
+
+    private org.bukkit.entity.LightningStrike strikeLightning0(org.bukkit.Location loc, boolean effect) {
+        if (loc == null) throw new IllegalArgumentException("Location cannot be null");
+        return (org.bukkit.entity.LightningStrike) Compat.entity(handle.strikeLightningNow(Compat.location(loc), effect));
+    }
+
     /** Bukkit 형 → 종류 키. Compat 이 그 형으로 감싸는 종류만. */
     private static String spawnKey(Class<?> clazz) {
         if (clazz == org.bukkit.entity.ArmorStand.class) return "minecraft:armor_stand";
