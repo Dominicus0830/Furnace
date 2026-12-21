@@ -3913,6 +3913,7 @@ C	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	1057	net/minec
 F	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	lockKey	Lnet/minecraft/world/LockCode;	1	-
 F	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	name	Lnet/minecraft/network/chat/Component;	1	-
 C	net/minecraft/world/level/block/entity/BeaconBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/MenuProvider,net/minecraft/world/Nameable	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/BeaconBlockEntity	effectRange	D	2	-
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	levels	I	1	-
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	lockKey	Lnet/minecraft/world/LockCode;	1	-
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	name	Lnet/minecraft/network/chat/Component;	1	-
@@ -3942,6 +3943,10 @@ F	net/minecraft/world/level/block/entity/BlockEntityType	builtInRegistryHolder	L
 C	net/minecraft/world/level/block/entity/BrewingStandBlockEntity	33	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/WorldlyContainer	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BrewingStandBlockEntity	items	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 C	net/minecraft/world/level/block/entity/BrushableBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/BrushableBlockEntity	brushCount	I	2	-
+F	net/minecraft/world/level/block/entity/BrushableBlockEntity	brushCountResetsAtTick	J	2	-
+F	net/minecraft/world/level/block/entity/BrushableBlockEntity	coolDownEndsAtTick	J	2	-
+F	net/minecraft/world/level/block/entity/BrushableBlockEntity	lootTableSeed	J	1	-
 C	net/minecraft/world/level/block/entity/CalibratedSculkSensorBlockEntity	33	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/CampfireBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Clearable	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/ChestBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	net/minecraft/world/level/block/entity/LidBlockEntity	-	-	paper-server-1.21.1
@@ -3950,6 +3955,8 @@ C	net/minecraft/world/level/block/entity/ChiseledBookShelfBlockEntity	33	net/min
 F	net/minecraft/world/level/block/entity/ChiseledBookShelfBlockEntity	items	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 F	net/minecraft/world/level/block/entity/ChiseledBookShelfBlockEntity	lastInteractedSlot	I	1	-
 C	net/minecraft/world/level/block/entity/CommandBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/CommandBlockEntity	auto	Z	2	-
+F	net/minecraft/world/level/block/entity/CommandBlockEntity	conditionMet	Z	2	-
 F	net/minecraft/world/level/block/entity/CommandBlockEntity	powered	Z	2	-
 C	net/minecraft/world/level/block/entity/CommandBlockEntity$Mode	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/block/entity/CommandBlockEntity$Mode;>;	16409	paper-server-1.21.1
 E	net/minecraft/world/level/block/entity/CommandBlockEntity$Mode	3
@@ -3959,6 +3966,10 @@ F	net/minecraft/world/level/block/entity/CommandBlockEntity$Mode	SEQUENCE	Lnet/m
 C	net/minecraft/world/level/block/entity/ComparatorBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/ComparatorBlockEntity	output	I	2	-
 C	net/minecraft/world/level/block/entity/ConduitBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/ConduitBlockEntity	isActive	Z	2	-
+F	net/minecraft/world/level/block/entity/ConduitBlockEntity	isHunting	Z	2	-
+F	net/minecraft/world/level/block/entity/ConduitBlockEntity	nextAmbientSoundActivation	J	2	-
+F	net/minecraft/world/level/block/entity/ConduitBlockEntity	tickCount	I	1	-
 C	net/minecraft/world/level/block/entity/CrafterBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	net/minecraft/world/inventory/CraftingContainer	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/CrafterBlockEntity	craftingTicksRemaining	I	1	-
 F	net/minecraft/world/level/block/entity/CrafterBlockEntity	items	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
@@ -3975,6 +3986,7 @@ C	net/minecraft/world/level/block/entity/Hopper	1537	java/lang/Object	net/minecr
 C	net/minecraft/world/level/block/entity/HopperBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	net/minecraft/world/level/block/entity/Hopper	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/HopperBlockEntity	cooldownTime	I	1	-
 F	net/minecraft/world/level/block/entity/HopperBlockEntity	items	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
+F	net/minecraft/world/level/block/entity/HopperBlockEntity	tickedGameTime	J	2	-
 C	net/minecraft/world/level/block/entity/JigsawBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/JigsawBlockEntity	placementPriority	I	2	-
 F	net/minecraft/world/level/block/entity/JigsawBlockEntity	selectionPriority	I	2	-
@@ -3987,8 +3999,12 @@ C	net/minecraft/world/level/block/entity/SculkCatalystBlockEntity	33	net/minecra
 C	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider,net/minecraft/world/level/gameevent/vibrations/VibrationSystem	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	lastVibrationFrequency	I	1	-
 C	net/minecraft/world/level/block/entity/SculkShriekerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider,net/minecraft/world/level/gameevent/vibrations/VibrationSystem	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/SculkShriekerBlockEntity	warningLevel	I	1	-
 C	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	net/minecraft/world/WorldlyContainer	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	itemStacks	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
+F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	openCount	I	1	-
+F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	progress	F	2	-
+F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	progressOld	F	2	-
 C	net/minecraft/world/level/block/entity/SignBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/commands/CommandSource	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/SignBlockEntity	backText	Lnet/minecraft/world/level/block/entity/SignText;	2	-
 F	net/minecraft/world/level/block/entity/SignBlockEntity	frontText	Lnet/minecraft/world/level/block/entity/SignText;	2	-
