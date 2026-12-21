@@ -626,6 +626,9 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     org.bukkit.entity.Item dropItemNaturally(Location location, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<? super org.bukkit.entity.Item> function);
 
+    /** 이 차원 종류의 영원히 타는 블록(infiniburn 태그) 모음(Paper). */
+    java.util.Collection<org.bukkit.Material> getInfiniburn();
+
     int getMinHeight();
 
     int getMaxHeight();
