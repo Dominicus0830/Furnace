@@ -174,11 +174,10 @@ public abstract class AbstractMinecart extends Entity {
 
     // ------------------------------------------------------------------ 피해(VehicleEntity.hurt)
 
-    @Override
-    public boolean hurt(Damage source, float amount) { return hurtBy(source, amount, null); }
+    @Override protected boolean hurtBody(Damage source, float amount) { return hurtBy(source, amount, null); }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isRemoved()) return true;
         if (isInvulnerableTo(source)) return false;
         amount = level.gameEvents().vehicleDamage(this, attacker, amount);   // Paper VehicleDamageEvent: 취소(NaN)면 피해 없음

@@ -36,10 +36,10 @@ public class Silverfish extends Monster {
     }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source)) return false;
         if ((attacker != null || source.type().equals("magic")) && friendsGoal != null) friendsGoal.notifyHurt();
-        return super.hurtBy(source, amount, attacker);
+        return super.hurtByBody(source, amount, attacker);
     }
 
     @Override

@@ -34,17 +34,17 @@ public class Ghast extends FlyingMob implements Enemy {
 
     /** cjx.hurt: 되친 불덩이는 피해 1000(즉사), 그 밖에는 무적이면 거절. */
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isFireballFromPlayer(attacker)) {
             takingPlayerFireball = true;
             try {
-                super.hurtBy(source, 1000.0F, attacker);
+                super.hurtByBody(source, 1000.0F, attacker);
             } finally {
                 takingPlayerFireball = false;
             }
             return true;
         }
-        return isInvulnerableTo(source) ? false : super.hurtBy(source, amount, attacker);
+        return isInvulnerableTo(source) ? false : super.hurtByBody(source, amount, attacker);
     }
 
     private int explosionPower = 1;

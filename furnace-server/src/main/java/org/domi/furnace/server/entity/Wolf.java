@@ -278,10 +278,10 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source)) return false;
         setOrderedToSit(false);
-        return super.hurtBy(source, amount, attacker);
+        return super.hurtByBody(source, amount, attacker);
     }
 
     @Override

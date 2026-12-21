@@ -1432,6 +1432,15 @@ class Entity {
     /** 바닐라 {@code handlePortal()}: 월드의 엔티티면 서버의 기본 포털 처리 한 번. 월드 밖은 UnsupportedNmsCall. */
     protected void handlePortal() { furnaceDefaultCall("Entity#handlePortal", org.domi.furnace.api.internal.EntityOverrides.HANDLE_PORTAL); }
 
+    /**
+     * 바닐라 {@code hurt(DamageSource, float)}: 월드의 엔티티면 서버 피해 한 번(무적·피해 이벤트·방어·죽음 — 하위 클래스의 {@code super.hurt}, 바닐라 엔티티를 직접 칠 때도).
+     * 서버가 걸개로 넘긴 출처를 그대로 주면 원래 서버 값 그대로 쓴다. 월드 밖은 UnsupportedNmsCall(피해를 처리할 월드가 없다).
+     */
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return (Boolean) furnaceDefaultCall("Entity#hurt", org.domi.furnace.api.internal.EntityOverrides.HURT,
+                org.domi.furnace.compat.nms.NmsEntityOverrides.hurtOf(source, amount));
+    }
+
     /** 걸개 메서드의 서버 기본 몸통 한 번({@code EntityEdit.DefaultCall}). */
     private Object furnaceDefaultCall(String what, int hook, Object... args) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.DefaultCall(hook, java.util.List.of(args)));

@@ -230,11 +230,10 @@ public final class ItemEntity extends Entity {
         if (left.isEmpty()) src.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.MERGE);
     }
 
-    @Override
-    public boolean hurt(Damage source, float amount) { return hurtBy(source, amount, null); }
+    @Override protected boolean hurtBody(Damage source, float amount) { return hurtBy(source, amount, null); }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source)) return false;
         ItemStack s = getItem();
         if (!s.isEmpty() && "minecraft:nether_star".equals(ItemTools.itemName(s)) && source.explosion()) return false;

@@ -529,8 +529,8 @@ public abstract class AbstractHorse extends Animal {
     }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
-        boolean hurt = super.hurtBy(source, amount, attacker);
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
+        boolean hurt = super.hurtByBody(source, amount, attacker);
         if (hurt && random.nextInt(3) == 0) standIfPossible();
         return hurt;
     }

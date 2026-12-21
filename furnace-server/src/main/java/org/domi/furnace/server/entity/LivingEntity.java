@@ -250,6 +250,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** 원인·직접 엔티티·위치를 가진 피해(/damage). 원인이 살아 있는 것이 아니면 때린 쪽 없이 직접 엔티티만 본다. */
     public boolean hurtBySource(org.domi.furnace.server.entity.damage.DamageSource src, float amount) {
+        if (hurtHooked()) return overrides.hurt(Damage.of(src.type()), amount, src.attacker(), src.directEntity(), src);   // 플러그인 재정의(T-237)
         // getSourcePosition: 명시 위치, 없으면 직접 엔티티(플레이어도) 위치. damage_event 에는 명시 위치만 싣는다.
         pendingPos = src.position() != null ? src.position() : src.direct() instanceof Player ? src.sourcePosition() : null;
         pendingEventPos = src.position();
@@ -263,7 +264,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
     }
 
-    public boolean hurtByVia(Damage source, float amount, Targetable attacker, Entity direct) {
+    @Override
+    protected boolean hurtByViaBody(Damage source, float amount, Targetable attacker, Entity direct) {
         pendingDirect = direct;
         try {
             return hurtBy(source, amount, attacker);
@@ -273,7 +275,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
     }
 
     /** 때린 쪽이 있을 때(밀려나는 방향·damage_event 의 원인·마지막으로 맞은 기록). */
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    @Override
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (attacker instanceof Player cp && cp.vitals().instabuild()) source = source.withCreativeSource(true);   // brk.h: 원인 엔티티(화살이면 주인)
         hurtAttacker = attacker;
         try {
@@ -975,7 +978,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     }
 
     @Override
-    public boolean hurt(Damage source, float amount) { return hurtBy(source, amount, null); }
+    protected boolean hurtBody(Damage source, float amount) { return hurtBy(source, amount, null); }
 
     /** LivingEntity.kill: generic_kill 피해 Float.MAX_VALUE(무적 무시, 죽음 처리·전리품은 피해 경로가 한다). */
     @Override

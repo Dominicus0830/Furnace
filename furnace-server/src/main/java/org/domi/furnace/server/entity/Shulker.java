@@ -274,12 +274,12 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
     // ------------------------------------------------------------------ 피해
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isClosed()) {
             Entity direct = directCause();
             if (direct instanceof AbstractArrow) return false;
         }
-        if (!super.hurtBy(source, amount, attacker)) return false;
+        if (!super.hurtByBody(source, amount, attacker)) return false;
         if (health() < maxHealth() * 0.5 && random.nextInt(4) == 0) {
             teleportSomewhere();
         } else if (source.type().equals("mob_projectile") || source.type().equals("arrow") || source.type().equals("thrown")) {

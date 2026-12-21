@@ -1131,6 +1131,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return ApiNbt.toApi(org.domi.furnace.server.command.builtin.DataCommands.entityData(e));
             }
             case EntityEdit.DefaultCall c -> {
+                if (c.hook() == org.domi.furnace.server.entity.EntityHooks.HURT) return defaultHurt(e, c.args());
                 return e.defaultCall(c.hook(), c.args());
             }
             case EntityEdit.Load l -> {
@@ -2568,7 +2569,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
      * 재생을 마친 엔티티를 넣기 전(스폰 이벤트 전, 주인 스레드): 목표 ref 를 진짜 서버 객체로 옮기고 보기 shim 을 붙인 뒤 ref 표를 뗀다(호환 객체를 서버 몹이
      * 붙잡지 않게), 그리고 {@link EntityOp.AddHook} 을 부른다.
      */
-    private static void bindBeforeEvents(org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.entity.Entity handle, List<EntityOp> ops) {
+    private void bindBeforeEvents(org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.entity.Entity handle, List<EntityOp> ops) {
         if (e instanceof org.domi.furnace.server.entity.Mob m && m.compatGoalRefs != null) {
             var refs = m.compatGoalRefs;
             m.compatGoalRefs = null;
@@ -2580,16 +2581,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 else if (en.getValue() instanceof org.domi.furnace.server.entity.ai.Goal g) g.compatView = view;
             }
         }
-        for (EntityOp op : ops) if (op instanceof EntityOp.Overrides o) e.overrides = new OverrideHooks(o.overrides());   // 첫 틱 전에(T-237)
+        for (EntityOp op : ops) if (op instanceof EntityOp.Overrides o) e.overrides = new OverrideHooks(host, o.overrides());   // 첫 틱 전에(T-237)
         for (EntityOp op : ops) if (op instanceof EntityOp.AddHook h) h.beforeEvents().accept(handle);
     }
 
     /** 호환 계층의 재정의 걸개({@code api.internal.EntityOverrides})를 서버 엔티티가 아는 {@link org.domi.furnace.server.entity.EntityHooks} 로 감싼다(비트 값은 같다). */
     static final class OverrideHooks extends org.domi.furnace.server.entity.EntityHooks {
+        private final PluginHost host;
         private final org.domi.furnace.api.internal.EntityOverrides o;
 
-        OverrideHooks(org.domi.furnace.api.internal.EntityOverrides o) {
+        OverrideHooks(PluginHost host, org.domi.furnace.api.internal.EntityOverrides o) {
             super(o.mask());
+            this.host = host;
             this.o = o;
         }
 
@@ -2599,6 +2602,61 @@ final class ChunkInternalsImpl implements ChunkInternals {
         @Override public void handlePortal() { o.handlePortal(); }
         @Override public boolean isAffectedByFluids() { return o.isAffectedByFluids(); }
         @Override public boolean dismountsUnderwater() { return o.dismountsUnderwater(); }
+
+        /**
+         * 서버 피해 입구 값 → 바닐라 DamageSource 꼴: 위치 있는 출처면 그 원인·직접·위치, 아니면 원인 = 때린 쪽, 직접 = 직접 엔티티(없으면 때린 쪽 — 바닐라 근접 피해는
+         * DamageSource(type, attacker) 로 둘이 같다). 원래 서버 값은 origin 으로 실어 같은 출처의 super.hurt 가 그대로 쓰게 한다.
+         */
+        @Override
+        public boolean hurt(org.domi.furnace.server.entity.Entity.Damage source, float amount, org.domi.furnace.server.entity.Targetable attacker,
+                            org.domi.furnace.server.entity.Entity direct, org.domi.furnace.server.entity.damage.DamageSource positioned) {
+            String type = typeKey(source.type());
+            org.domi.furnace.api.entity.Entity causing, dir;
+            double[] pos = null;
+            if (positioned != null) {
+                causing = api(positioned.causing());
+                dir = api(positioned.direct());
+                pos = positioned.position() == null ? null : positioned.position().clone();
+            } else {
+                causing = api(attacker);
+                dir = direct != null ? api(direct) : causing;
+            }
+            return o.hurt(new org.domi.furnace.api.internal.EntityOverrides.Hurt(type, amount, causing, dir, pos,
+                    new HurtOrigin(type, source, attacker, direct, positioned)));
+        }
+
+        private org.domi.furnace.api.entity.Entity api(Object t) {
+            return t instanceof org.domi.furnace.server.entity.Player p ? host.player(p)
+                    : t instanceof org.domi.furnace.server.entity.Entity e ? EntityHandle.of(host, e) : null;
+        }
+    }
+
+    /** 서버가 만든 피해의 원래 값(걸개 → 플러그인 → super.hurt 로 돌아올 때 그대로 쓴다). */
+    private record HurtOrigin(String type, org.domi.furnace.server.entity.Entity.Damage source, org.domi.furnace.server.entity.Targetable attacker,
+                              org.domi.furnace.server.entity.Entity direct, org.domi.furnace.server.entity.damage.DamageSource positioned) {}
+
+    private static String typeKey(String type) { return type.indexOf(':') < 0 ? "minecraft:" + type : type; }
+
+    /**
+     * 플러그인 재정의 안의 {@code super.hurt(source, amount)}(T-237 HURT): 서버가 만든 출처를 그대로 넘겼으면 원래 서버 값으로, 플러그인이 만든 출처면
+     * Paper 피해 API 와 같은 길(ApiDamage — 엔티티는 그 레벨에서 uuid 로 찾는다)로 서버 피해를 걸개 없이 한 번 돈다. 주인 스레드(entityNow 가 봤다).
+     */
+    private static Object defaultHurt(org.domi.furnace.server.entity.Entity e, List<Object> args) {
+        if (args.size() != 1 || !(args.get(0) instanceof org.domi.furnace.api.internal.EntityOverrides.Hurt h)) {
+            throw new IllegalArgumentException("hurt takes one Hurt: " + args);
+        }
+        if (h.origin() instanceof HurtOrigin o && o.type().equals(typeKey(h.type()))) {
+            return e.hurtDefault(o.source(), h.amount(), o.attacker(), o.direct(), o.positioned());
+        }
+        var level = e.level();
+        if (level == null) return false;
+        var src = ApiDamage.source(level, h.type(), h.causing() == null ? null : h.causing().uniqueId(),
+                h.direct() == null ? null : h.direct().uniqueId(), h.position());
+        var attacker = src.attacker();
+        var direct = src.directEntity();
+        if (direct == attacker) direct = null;   // 근접(직접 = 원인)은 때린 쪽만 있는 피해
+        String path = h.type().startsWith("minecraft:") ? h.type().substring("minecraft:".length()) : h.type();
+        return e.hurtDefault(ApiDamage.of(path, attacker), h.amount(), attacker, direct, h.position() != null ? src : null);
     }
 
     /** 바닐라 SynchedEntityData#set: 칸 번호·값 종류를 그 종류의 배치로 확인하고 서버 칸에 쓴다(값이 바뀌면 종류별 훅). */

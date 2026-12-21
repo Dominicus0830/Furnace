@@ -180,7 +180,7 @@ public final class ExperienceOrb extends Entity {
     }
 
     @Override
-    public boolean hurt(Damage source, float amount) {
+    protected boolean hurtBody(Damage source, float amount) {
         if (isInvulnerableTo(source)) return false;
         markHurt();
         health = (int) (health - amount);

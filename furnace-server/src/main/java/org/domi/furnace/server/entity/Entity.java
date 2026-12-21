@@ -1267,9 +1267,42 @@ public abstract non-sealed class Entity implements Rider {
         entityData.set(DATA_SHARED_FLAGS, (byte) (on ? b | 1 << flag : b & ~(1 << flag)));
     }
 
-    /** hurt(source, amount): 피해를 받았는가. 기본 엔티티는 무적 검사만 하고 받지 않는다. */
-    public boolean hurt(Damage source, float amount) {
+    /**
+     * hurt(source, amount): 피해를 받았는가. 바닐라 {@code Entity#hurt} 가상 호출 자리의 입구 — 플러그인 하위 클래스가 재정의했으면(T-237) 그것을,
+     * 아니면 {@link #hurtBody}. 하위 클래스는 몸통({@code hurtBody}·{@link #hurtByBody}·{@link #hurtByViaBody})을 덮는다.
+     */
+    public final boolean hurt(Damage source, float amount) {
+        return hurtHooked() ? overrides.hurt(source, amount, null, null, null) : hurtBody(source, amount);
+    }
+
+    /** 기본 엔티티는 무적 검사만 하고 받지 않는다. */
+    protected boolean hurtBody(Damage source, float amount) {
         return !isInvulnerableTo(source) && false;
+    }
+
+    /** 서버 기본 피해 몸통을 걸개 없이 도는 중(플러그인 재정의 안의 {@code super.hurt}) — 몸통 안의 입구 호출이 걸개로 되돌아가지 않게. */
+    private int hurtDefaultDepth;
+
+    /** 이 피해 입구가 플러그인 재정의로 가는가(T-237). */
+    protected final boolean hurtHooked() {
+        var o = overrides;
+        return o != null && hurtDefaultDepth == 0 && o.has(EntityHooks.HURT);
+    }
+
+    /**
+     * 플러그인 재정의 안의 {@code super.hurt(source, amount)}(T-237): 걸개 없이 서버 피해를 한 번 돈다. 위치가 있으면 생물은 {@code hurtBySource}(바닐라 /damage 와 같은 길),
+     * 그 밖에는 직접 엔티티가 있으면 {@link #hurtByVia}, 때린 쪽이 있으면 {@link #hurtBy}, 없으면 {@link #hurt}. 주인 region 스레드.
+     */
+    public final boolean hurtDefault(Damage source, float amount, Targetable attacker, Entity direct, org.domi.furnace.server.entity.damage.DamageSource positioned) {
+        hurtDefaultDepth++;
+        try {
+            if (positioned != null && positioned.position() != null && this instanceof LivingEntity le) return le.hurtBySource(positioned, amount);
+            if (direct != null) return hurtByVia(source, amount, attacker, direct);
+            if (attacker != null) return hurtBy(source, amount, attacker);
+            return hurt(source, amount);
+        } finally {
+            hurtDefaultDepth--;
+        }
     }
 
     /** Entity.isInvulnerableTo(bsr.b): 빠졌거나, 무적(우회 태그·창조 모드 플레이어의 직접 공격이 아님)이거나, 불 피해에 불 면역이거나, 낙하(#is_fall) 피해에 #fall_damage_immune 종류. */
@@ -1281,8 +1314,13 @@ public abstract non-sealed class Entity implements Rider {
     /** markHurt: 다음 추적 갱신에서 속도를 바로 보낸다. */
     public void markHurt() { hurtMarked = true; }
 
-    /** 때린 쪽이 있는 피해(플레이어가 액자·그림을 칠 때). 기본은 hurt. */
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) { return hurt(source, amount); }
+    /** 때린 쪽이 있는 피해(플레이어가 액자·그림을 칠 때)의 입구 — 걸개는 {@link #hurt} 와 같다. */
+    public final boolean hurtBy(Damage source, float amount, Targetable attacker) {
+        return hurtHooked() ? overrides.hurt(source, amount, attacker, null, null) : hurtByBody(source, amount, attacker);
+    }
+
+    /** 기본은 hurt. */
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) { return hurt(source, amount); }
 
     /**
      * Paper CraftEventFactory.handleNonLivingEntityDamageEvent: 생물이 아닌 엔티티 피해 이벤트(BASE 하나)를 부르고, 취소됐거나
@@ -1297,8 +1335,13 @@ public abstract non-sealed class Entity implements Rider {
         return Float.isNaN(d) || cancelOnZero && d == 0.0F;
     }
 
-    /** 직접 원인 엔티티(투사체)가 있는 피해. 기본은 hurtBy(직접 원인을 보는 엔티티가 재정의). */
-    public boolean hurtByVia(Damage source, float amount, Targetable attacker, Entity direct) { return hurtBy(source, amount, attacker); }
+    /** 직접 원인 엔티티(투사체)가 있는 피해의 입구 — 걸개는 {@link #hurt} 와 같다. */
+    public final boolean hurtByVia(Damage source, float amount, Targetable attacker, Entity direct) {
+        return hurtHooked() ? overrides.hurt(source, amount, attacker, direct, null) : hurtByViaBody(source, amount, attacker, direct);
+    }
+
+    /** 기본은 hurtBy(직접 원인을 보는 엔티티가 재정의). */
+    protected boolean hurtByViaBody(Damage source, float amount, Targetable attacker, Entity direct) { return hurtBy(source, amount, attacker); }
 
     /**
      * Entity.isAttackable: 플레이어 공격(Player.attack)이 먼저 이것을 보고, 거짓이면 쿨다운·소리·소모 없이 그대로 끝난다.

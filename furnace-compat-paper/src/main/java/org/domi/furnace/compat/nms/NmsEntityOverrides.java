@@ -31,7 +31,8 @@ public final class NmsEntityOverrides extends EntityOverrides {
             new Hook(MOVE, "move", net.minecraft.world.entity.MoverType.class, net.minecraft.world.phys.Vec3.class),
             new Hook(HANDLE_PORTAL, "handlePortal"),
             new Hook(AFFECTED_BY_FLUIDS, "isAffectedByFluids"),
-            new Hook(DISMOUNTS_UNDERWATER, "dismountsUnderwater"));
+            new Hook(DISMOUNTS_UNDERWATER, "dismountsUnderwater"),
+            new Hook(HURT, "hurt", net.minecraft.world.damagesource.DamageSource.class, float.class));
 
     /** 클래스마다: 재정의 비트와 비트 자리별 재정의 메서드 손잡이(protected 메서드도 부른다 — 가상 호출이라 더 아래 재정의로 간다). */
     private record Info(int mask, MethodHandle[] handles) {}
@@ -75,6 +76,41 @@ public final class NmsEntityOverrides extends EntityOverrides {
     @Override public boolean isAffectedByFluids() { return (Boolean) call0(AFFECTED_BY_FLUIDS); }
 
     @Override public boolean dismountsUnderwater() { return (Boolean) call0(DISMOUNTS_UNDERWATER); }
+
+    @Override
+    public boolean hurt(Hurt hurt) {
+        return (Boolean) call2(HURT, sourceOf(hurt), hurt.amount());
+    }
+
+    /** 서버가 넘긴 피해 → 바닐라 DamageSource(원래 서버 값을 달아 둔다). 엔티티는 그 손잡이의 shim. */
+    static net.minecraft.world.damagesource.DamageSource sourceOf(Hurt h) {
+        var type = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
+                        net.minecraft.resources.ResourceLocation.parse(h.type())));
+        double[] p = h.position();
+        return new net.minecraft.world.damagesource.DamageSource(type, nms(h.direct()), nms(h.causing()),
+                p == null ? null : new net.minecraft.world.phys.Vec3(p[0], p[1], p[2])).furnaceOrigin(h.origin());
+    }
+
+    /** 바닐라 DamageSource → 서버로 보낼 피해(shim {@code Entity#hurt} — 플러그인 재정의 안의 super.hurt 나 바닐라 엔티티 직접 피해). */
+    public static Hurt hurtOf(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        String type = source.typeHolder().unwrapKey().map(k -> k.location().toString())
+                .orElseThrow(() -> new IllegalArgumentException("Entity#hurt: damage type " + source.type().msgId() + " is not registered"));
+        var pos = source.sourcePositionRaw();
+        return new Hurt(type, amount, api(source.getEntity()), api(source.getDirectEntity()),
+                pos == null ? null : new double[] {pos.x, pos.y, pos.z}, source.furnaceOrigin());
+    }
+
+    private static net.minecraft.world.entity.Entity nms(org.domi.furnace.api.entity.Entity e) {
+        if (e == null) return null;
+        if (e instanceof org.domi.furnace.api.entity.Player p) return ((org.bukkit.craftbukkit.entity.CraftPlayer) org.domi.furnace.compat.paper.Compat.player(p)).getHandle();
+        return ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(e)).getHandle();
+    }
+
+    /** 월드의 엔티티 손잡이(월드 밖 엔티티는 서버가 찾을 수 없어 없는 것으로). */
+    private static org.domi.furnace.api.entity.Entity api(net.minecraft.world.entity.Entity e) {
+        return e == null ? null : e.furnaceHandleOrNull();
+    }
 
     /** 서버 Entity.MOVER_* 서수 → 바닐라 MoverType(이름으로 — 서수는 같지만 껍데기 열거형 순서에 기대지 않는다). */
     private static final net.minecraft.world.entity.MoverType[] MOVERS = {net.minecraft.world.entity.MoverType.valueOf("SELF"),

@@ -21,6 +21,24 @@ public abstract class EntityOverrides {
     public static final int AFFECTED_BY_FLUIDS = 1 << 4;
     /** 바닐라 {@code Entity#dismountsUnderwater()} — 눈이 물에 잠긴 승객이 이 탈것에서 내리는가. */
     public static final int DISMOUNTS_UNDERWATER = 1 << 5;
+    /** 바닐라 {@code Entity#hurt(DamageSource, float)} — 모든 피해의 입구. 인자는 {@link Hurt} 하나. */
+    public static final int HURT = 1 << 6;
+
+    /**
+     * 피해 한 번(바닐라 {@code DamageSource} + 양). 걸개 쪽에서 서버가 만들고, {@code DefaultCall(HURT, [Hurt])} 로 되돌아온다.
+     * @param type 피해 종류 이름("minecraft:…")
+     * @param causing 원인 엔티티(getEntity — 화살이면 쏜 쪽), 없으면 null
+     * @param direct 직접 엔티티(getDirectEntity), 없으면 null
+     * @param position 명시 위치(x y z), 없으면 null
+     * @param origin 서버가 만든 피해면 그 서버 값(불투명 — 같은 출처로 {@code super.hurt} 하면 서버가 원래 값 그대로 쓴다), 아니면 null
+     */
+    public record Hurt(String type, float amount, org.domi.furnace.api.entity.Entity causing, org.domi.furnace.api.entity.Entity direct,
+                       double[] position, Object origin) {
+        public Hurt {
+            java.util.Objects.requireNonNull(type, "type");
+            if (position != null && position.length != 3) throw new IllegalArgumentException("position is x y z");
+        }
+    }
 
     private final int mask;
 
@@ -53,4 +71,7 @@ public abstract class EntityOverrides {
 
     /** 플러그인의 {@code dismountsUnderwater()}. */
     public abstract boolean dismountsUnderwater();
+
+    /** 플러그인의 {@code hurt(DamageSource, float)}. */
+    public abstract boolean hurt(Hurt hurt);
 }

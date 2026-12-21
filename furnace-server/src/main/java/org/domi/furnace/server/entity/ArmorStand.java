@@ -280,7 +280,7 @@ public class ArmorStand extends LivingEntity {
     // ------------------------------------------------------------------ 피해
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isDeadOrDying() || isRemoved()) return false;
         if (source.bypassesInvulnerability()) {
             if (nonLivingDamageCancelled(source, amount, attacker, true, false)) return false;   // Paper 피해 이벤트(BASE 하나)

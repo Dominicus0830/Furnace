@@ -64,8 +64,8 @@ public class ItemFrame extends HangingEntity {
     }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
-        if (fixed) return source.bypassesInvulnerability() && super.hurtBy(source, amount, attacker);
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
+        if (fixed) return source.bypassesInvulnerability() && super.hurtByBody(source, amount, attacker);
         if (isInvulnerableTo(source)) return false;
         if (!source.explosion() && !getItem().isEmpty()) {
             if (nonLivingDamageCancelled(source, amount, attacker, false, false) || isRemoved()) return true;   // Paper: 취소면 아이템이 남는다(true)
@@ -78,7 +78,7 @@ public class ItemFrame extends HangingEntity {
             playSound(sound("remove_item"), 1.0F, 1.0F);
             return true;
         }
-        return super.hurtBy(source, amount, attacker);
+        return super.hurtByBody(source, amount, attacker);
     }
 
     @Override

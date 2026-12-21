@@ -68,5 +68,5 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile {
 
     @Override protected float getLiquidInertia() { return getInertia(); }
 
-    @Override public boolean hurt(Damage source, float amount) { return false; }
+    @Override protected boolean hurtBody(Damage source, float amount) { return false; }
 }

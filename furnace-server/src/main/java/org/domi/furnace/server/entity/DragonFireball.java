@@ -10,7 +10,7 @@ import org.domi.furnace.server.effect.MobEffectInstance;
 public class DragonFireball extends AbstractHurtingProjectile {
     public DragonFireball(ChunkLevel level, int id) { super(EntityType.DRAGON_FIREBALL, level, id); }
 
-    @Override public boolean hurt(Damage source, float amount) { return false; }
+    @Override protected boolean hurtBody(Damage source, float amount) { return false; }
 
     public void onHitForTest() { onHit(new Hit(null, null, 0, x(), y(), z())); }
 

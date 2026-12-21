@@ -330,5 +330,84 @@ class NmsEntitySubclassTest {
         }
     }
 
+    /** 피해 재정의(T-237 HURT): scale 0 이면 거절, 아니면 그 배수로 super.hurt. 받은 출처·양을 남긴다. */
+    static class Guarded extends net.minecraft.world.entity.monster.Zombie {
+        volatile float scale;
+        volatile net.minecraft.world.damagesource.DamageSource last;
+        volatile float lastAmount;
+        volatile int calls;
+
+        Guarded(Level level) { super(EntityType.ZOMBIE, level); }
+
+        @Override
+        public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+            calls++;
+            last = source;
+            lastAmount = amount;
+            return scale != 0 && super.hurt(source, amount * scale);
+        }
+    }
+
+    float health(net.minecraft.world.entity.Entity e) {
+        var s = (org.domi.furnace.server.entity.LivingEntity) serverEntity(e);
+        return on(s::health);
+    }
+
+    @Test
+    void overriddenHurtDecidesEveryServerDamage() {
+        assertEquals(EntityOverrides.HURT, NmsEntityOverrides.maskOf(Guarded.class));
+        var g = new Guarded(level);
+        g.moveTo(at.x() + 6.5, at.y() - 3, at.z() + 0.5, 0.0F, 0.0F);
+        assertTrue(on(() -> level.addFreshEntity(g, SpawnReason.CUSTOM)));
+        try {
+            float h0 = health(g);
+            var bukkit = (org.bukkit.entity.LivingEntity) g.getBukkitEntity();
+            // 거절하면 피해가 없다(GSit 좌석 꼴)
+            on(() -> { bukkit.damage(3.0); return null; });
+            assertEquals(1, g.calls);
+            assertEquals(3.0F, g.lastAmount);
+            assertTrue(g.last.is(net.minecraft.world.damagesource.DamageTypes.GENERIC), g.last.toString());
+            assertNull(g.last.getEntity());
+            assertEquals(h0, health(g));
+
+            // super.hurt 는 서버 피해 한 번 — 재정의가 바꾼 양으로
+            g.scale = 2.0F;
+            on(() -> { bukkit.damage(3.0); return null; });
+            assertEquals(2, g.calls);
+            assertEquals(h0 - 6.0F, health(g), 1e-4);
+
+            // 때린 쪽이 있는 피해: 출처의 원인 엔티티가 그 플레이어 shim, 같은 출처로 super.hurt 하면 원래 서버 값 그대로
+            server.tick(11);   // 무적 창 지나기
+            var player = Bukkit.getPlayer("Seats");
+            g.scale = 1.0F;
+            float h1 = health(g);
+            on(() -> { bukkit.damage(2.0, player); return null; });
+            assertEquals(3, g.calls);
+            assertNotNull(g.last.getEntity(), "원인 엔티티");
+            assertEquals(player.getUniqueId(), g.last.getEntity().getUUID());
+            assertNotNull(g.last.furnaceOrigin(), "서버가 만든 출처");
+            assertTrue(health(g) < h1, "플레이어 피해가 들어갔다: " + health(g));
+        } finally {
+            on(() -> { g.getBukkitEntity().remove(); return null; });
+        }
+    }
+
+    @Test
+    void hurtOnAVanillaShimRunsTheServerDamage() {
+        var z = EntityType.ZOMBIE.create(level);
+        z.moveTo(at.x() + 7.5, at.y() - 3, at.z() + 2.5, 0.0F, 0.0F);
+        assertTrue(on(() -> level.addFreshEntity(z, SpawnReason.CUSTOM)));
+        try {
+            float h0 = health(z);
+            assertTrue(on(() -> z.hurt(z.damageSources().generic(), 4.0F)));
+            assertEquals(h0 - 4.0F, health(z), 1e-4);
+            assertFalse(on(() -> z.hurt(z.damageSources().generic(), 1.0F)), "무적 창 안의 작은 피해는 받지 않는다(바닐라)");
+        } finally {
+            on(() -> { z.getBukkitEntity().remove(); return null; });
+        }
+        var detached = EntityType.ZOMBIE.create(level);
+        assertThrows(UnsupportedNmsCall.class, () -> detached.hurt(detached.damageSources().generic(), 1.0F));
+    }
+
     static void assertNotSame(Object a, Object b) { org.junit.jupiter.api.Assertions.assertNotSame(a, b); }
 }

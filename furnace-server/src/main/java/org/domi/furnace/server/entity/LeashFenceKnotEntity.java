@@ -67,7 +67,7 @@ public class LeashFenceKnotEntity extends Entity {
 
     /** BlockAttachedEntity.hurt: 맞으면 죽고(매인 몹은 다음 틱에 끈이 풀려 끈 아이템을 떨군다) 깨지는 소리. */
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source)) return false;
         if (!isRemoved()) {
             kill();
@@ -77,7 +77,7 @@ public class LeashFenceKnotEntity extends Entity {
         return true;
     }
 
-    @Override public boolean hurt(Damage source, float amount) { return hurtBy(source, amount, null); }
+    @Override protected boolean hurtBody(Damage source, float amount) { return hurtBy(source, amount, null); }
 
     @Override
     public boolean skipAttackInteraction(Player attacker) {

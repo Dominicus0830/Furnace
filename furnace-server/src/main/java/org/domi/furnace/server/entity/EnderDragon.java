@@ -510,7 +510,7 @@ public class EnderDragon extends Mob implements Enemy {
     // ------------------------------------------------------------------ 피해·죽음
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         // 바닐라 EnderDragon.hurt: 무적 검사 없이 몸통으로 넘긴다(무적은 reallyHurt 의 LivingEntity.hurt 가 본다).
         // 파트에서 온 피해(hurtPart)면 그 파트로
         return hurt(pendingPart != null ? pendingPart : body, source, amount, attacker);
@@ -557,7 +557,7 @@ public class EnderDragon extends Mob implements Enemy {
         return source.explosion() || org.domi.furnace.server.entity.damage.DamageType.keyHasTag(source.type(), "always_hurts_ender_dragons");
     }
 
-    protected boolean reallyHurt(Damage source, float amount, Targetable attacker) { return super.hurtBy(source, amount, attacker); }
+    protected boolean reallyHurt(Damage source, float amount, Targetable attacker) { return super.hurtByBody(source, amount, attacker); }
 
     /** 엔드 수정이 부서졌다: 연결된 것이면 머리에 10 폭발 피해, 그리고 단계에 알린다. */
     public void onCrystalDestroyed(EndCrystal crystal, Pos pos, Damage source, Targetable destroyer) {

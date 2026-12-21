@@ -80,8 +80,7 @@ public abstract class AbstractHurtingProjectile extends Projectile {
     }
 
     /** cne.hurt: 무적이 아니면 맞은 것으로 친다(아무 일도 없다). */
-    @Override
-    public boolean hurt(Damage source, float amount) { return !isInvulnerableTo(source); }
+    @Override protected boolean hurtBody(Damage source, float amount) { return !isInvulnerableTo(source); }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {

@@ -21,6 +21,8 @@ public abstract class EntityHooks {
     public static final int AFFECTED_BY_FLUIDS = 1 << 4;
     /** 바닐라 {@code Entity#dismountsUnderwater()}. */
     public static final int DISMOUNTS_UNDERWATER = 1 << 5;
+    /** 바닐라 {@code Entity#hurt(DamageSource, float)}. */
+    public static final int HURT = 1 << 6;
 
     private final int mask;
 
@@ -52,4 +54,11 @@ public abstract class EntityHooks {
 
     /** 플러그인의 {@code dismountsUnderwater()}. */
     public abstract boolean dismountsUnderwater();
+
+    /**
+     * 플러그인의 {@code hurt(DamageSource, float)}. 서버 피해 입구의 값 그대로: 때린 쪽(원인)·직접 엔티티·명시 위치(없으면 null).
+     * 위치가 있으면 그 피해 출처(바닐라 DamageSource 의 원인·직접·위치)도 함께 준다.
+     */
+    public abstract boolean hurt(Entity.Damage source, float amount, Targetable attacker, Entity direct,
+                                 org.domi.furnace.server.entity.damage.DamageSource positioned);
 }
