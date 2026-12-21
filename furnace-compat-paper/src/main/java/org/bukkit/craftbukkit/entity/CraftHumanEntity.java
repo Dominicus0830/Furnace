@@ -188,6 +188,27 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
         human().setCursorItem(org.domi.furnace.compat.paper.CompatItems.toFurnace(item));
     }
 
+    /**
+     * Paper MenuType#create(..).open() 용: 그 종류의 바닐라 창을 내 자리에서 force 로, 준 제목으로 연다(블록이 없어도 된다).
+     * 열리지 않으면(InventoryOpenEvent 가 막음) null. 연결 스레드에서 이뤄지므로 끝날 때까지 최대 10초 기다린다.
+     */
+    public org.bukkit.inventory.InventoryView furnaceOpenMenu(org.domi.furnace.api.menu.BlockMenu kind, net.kyori.adventure.text.Component title) {
+        org.bukkit.Location location = getLocation();
+        boolean opened;
+        try {
+            opened = human().openBlockMenu(kind, location.getBlockX(), location.getBlockY(), location.getBlockZ(), true,
+                    title == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(title)).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("opening the " + kind + " window did not finish in time", e);
+        }
+        return opened ? getOpenInventory() : null;
+    }
+
     @Override
     public org.bukkit.inventory.InventoryView openWorkbench(org.bukkit.Location location, boolean force) {
         return openBlockMenu(location, force, org.bukkit.Material.CRAFTING_TABLE, org.domi.furnace.api.menu.BlockMenu.CRAFTING_TABLE);
