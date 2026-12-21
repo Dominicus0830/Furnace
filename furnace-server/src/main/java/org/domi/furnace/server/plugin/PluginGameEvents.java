@@ -217,7 +217,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wAttackCooldownReset;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook, wLecternPageChange, wInsertLecternBook;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook, wLecternPageChange, wInsertLecternBook, wPlayerTrade, wPlayerPurchase;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -387,6 +387,8 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerArmorChange = b.flag(org.domi.furnace.api.event.player.PlayerArmorChangeEvent.class);
         wPlayerTakeLecternBook = b.flag(org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent.class);
         wLecternPageChange = b.flag(org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.class);
+        wPlayerTrade = b.flag(org.domi.furnace.api.event.player.PlayerTradeEvent.class);
+        wPlayerPurchase = b.flag(org.domi.furnace.api.event.player.PlayerPurchaseEvent.class);
         wInsertLecternBook = b.flag(org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent.class);
         wEntityResurrect = b.flag(org.domi.furnace.api.event.entity.EntityResurrectEvent.class);
         wPlayerShearEntity = b.flag(org.domi.furnace.api.event.player.PlayerShearEntityEvent.class);
@@ -1161,6 +1163,22 @@ public final class PluginGameEvents implements GameEvents {
         var left = e.item();
         if (left != null && left.equals(plain)) return BUCKET_EMPTY_DEFAULT;   // Paper: 기본 빈 양동이 그대로면 바닐라 결과
         return new BucketEmpty(false, true, left == null || left.isEmpty() ? ItemStack.EMPTY : ApiConvert.item(left, items()));
+    }
+
+    @Override
+    public TradeDecision playerTrade(Player p, org.domi.furnace.server.trade.Merchant merchant, org.domi.furnace.server.trade.MerchantOffer offer) {
+        if (merchant instanceof Entity ent && (merchant instanceof org.domi.furnace.server.entity.Villager || merchant instanceof org.domi.furnace.server.entity.WanderingTrader)) {
+            if (!wPlayerTrade.on()) return null;
+            var e = bus().call(new org.domi.furnace.api.event.player.PlayerTradeEvent(host.player(p), EntityHandle.of(host, ent),
+                    EntityHandle.MerchantHandle.toApi(offer, items()), true, true));
+            return new TradeDecision(e.isCancelled(), e.rewardExp(), e.increaseUses());
+        }
+        if (merchant instanceof org.domi.furnace.server.trade.PluginMerchant) {
+            if (!wPlayerPurchase.on()) return null;
+            var e = bus().call(new org.domi.furnace.api.event.player.PlayerPurchaseEvent(host.player(p), EntityHandle.MerchantHandle.toApi(offer, items()), false, true));
+            return new TradeDecision(e.isCancelled(), e.rewardExp(), e.increaseUses());
+        }
+        return null;
     }
 
     @Override

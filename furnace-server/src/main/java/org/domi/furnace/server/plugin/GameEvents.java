@@ -394,6 +394,12 @@ public interface GameEvents {
     /**
      * 독서대 쪽 넘기기 버튼(이전·다음)을 누른 뒤, 쪽을 바꾸기 전(Paper PlayerLecternPageChangeEvent). right 면 다음 쪽. 반환: 갈 쪽, 취소하면 {@link #PAGE_CHANGE_CANCELLED}.
      */
+    /** 거래 결과 가져가기 이벤트의 결과(Paper PlayerPurchaseEvent): 취소 여부와 경험치·사용 횟수 처리. */
+    record TradeDecision(boolean cancelled, boolean rewardExp, boolean increaseUses) {}
+
+    /** Paper MerchantResultSlot.onTake: 거래 결과를 가져가기 직전. null 이면 이벤트 없이 기본 처리(rewardExp 는 주민이면 참, 플러그인 상인이면 거짓). */
+    default TradeDecision playerTrade(Player p, org.domi.furnace.server.trade.Merchant merchant, org.domi.furnace.server.trade.MerchantOffer offer) { return null; }
+
     int PAGE_CHANGE_CANCELLED = Integer.MIN_VALUE;
 
     default int playerLecternPageChange(Player p, String dimension, org.domi.furnace.server.block.Pos pos, ItemStack book, boolean right, int oldPage, int newPage) { return newPage; }

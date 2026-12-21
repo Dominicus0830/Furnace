@@ -28,6 +28,7 @@ class MerchantMenuTest {
         @Override public MenuPlayer tradingPlayer() { return trading; }
         @Override public MerchantOffers offers() { return offers; }
         @Override public void notifyTrade(MerchantOffer o) { o.increaseUses(); notified++; }
+        @Override public void processTrade(MerchantOffer o, boolean rewardExp, boolean increaseUses) { if (increaseUses) o.increaseUses(); notified++; }
         @Override public void notifyTradeUpdated(ItemStack s) { }
         @Override public int villagerXp() { return xp; }
         @Override public void overrideXp(int x) { xp = x; }

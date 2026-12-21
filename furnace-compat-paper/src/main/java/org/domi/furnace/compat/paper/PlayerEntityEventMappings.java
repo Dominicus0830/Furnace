@@ -119,6 +119,14 @@ final class PlayerEntityEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent.class, io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class,
                 f -> new io.papermc.paper.event.player.PlayerInsertLecternBookEvent(p(f.player()), Compat.block(f.world(), f.lectern()), CompatItems.copyOf(f.book())),
                 (f, b) -> f.setBook(CompatItems.toFurnace(b.getBook())));
+        // Paper PlayerTradeEvent·PlayerPurchaseEvent: 거래 결과를 가져가기 직전. 취소·경험치·사용 횟수 처리(거래 바꿔치기는 아직 안 된다)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerTradeEvent.class, io.papermc.paper.event.player.PlayerTradeEvent.class,
+                f -> Compat.entity(f.villager()) instanceof org.bukkit.entity.AbstractVillager v
+                        ? new io.papermc.paper.event.player.PlayerTradeEvent(p(f.player()), v, new LiveMerchantRecipe(r -> {}, f.trade()), f.rewardExp(), f.increaseUses()) : null,
+                (f, b) -> { f.setRewardExp(b.isRewardingExp()); f.setIncreaseUses(b.willIncreaseTradeUses()); });
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerPurchaseEvent.class, io.papermc.paper.event.player.PlayerPurchaseEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerPurchaseEvent(p(f.player()), new LiveMerchantRecipe(r -> {}, f.trade()), f.rewardExp(), f.increaseUses()),
+                (f, b) -> { f.setRewardExp(b.isRewardingExp()); f.setIncreaseUses(b.willIncreaseTradeUses()); });
         // Bukkit VehicleUpdateEvent·VehicleMoveEvent: 보트·수레가 움직인 뒤(수레는 틱 시작, 보트는 지난 틱 끝 위치와 견준 from)
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleUpdateEvent.class, org.bukkit.event.vehicle.VehicleUpdateEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v ? new org.bukkit.event.vehicle.VehicleUpdateEvent(v) : null, (f, b) -> {});

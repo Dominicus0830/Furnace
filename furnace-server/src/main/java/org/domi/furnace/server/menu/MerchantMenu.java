@@ -27,7 +27,7 @@ public class MerchantMenu extends AbstractContainerMenu {
         this.tradeContainer = new TradeContainer(trader);
         addSlot(new Slot(tradeContainer, 0));
         addSlot(new Slot(tradeContainer, 1));
-        addSlot(new MerchantResultSlot(owner, trader, tradeContainer, 2));
+        addSlot(new MerchantResultSlot(this, owner, trader, tradeContainer, 2));
         for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
         for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
     }
@@ -251,8 +251,11 @@ public class MerchantMenu extends AbstractContainerMenu {
         private final TradeContainer slots;
         private int removeCount;
 
-        MerchantResultSlot(MenuPlayer player, Merchant merchant, TradeContainer slots, int index) {
+        private final MerchantMenu menu;
+
+        MerchantResultSlot(MerchantMenu menu, MenuPlayer player, Merchant merchant, TradeContainer slots, int index) {
             super(slots, index);
+            this.menu = menu;
             this.player = player;
             this.merchant = merchant;
             this.slots = slots;
@@ -277,14 +280,29 @@ public class MerchantMenu extends AbstractContainerMenu {
 
         @Override
         public void onTake(MenuPlayer p, ItemStack stack) {
-            checkTakeAchievements(stack);
             MerchantOffer offer = slots.activeOffer();
+            boolean rewardExp = true, increaseUses = true;
+            var ep0 = p.entityPlayer();
+            if (offer != null && ep0 != null) {
+                // Paper PlayerTradeEvent·PlayerPurchaseEvent: 취소하면 가져간 결과가 사라지고(setCount(0)) 지불 재료는 그대로다
+                var d = ep0.vitals().env().gameEvents().playerTrade(ep0, merchant, offer);
+                if (d != null) {
+                    if (d.cancelled()) {
+                        if (menu.getCarried().equals(stack)) menu.setCarried(ItemStack.EMPTY);
+                        org.domi.furnace.server.plugin.ClientResync.inventory(ep0);
+                        return;
+                    }
+                    rewardExp = d.rewardExp();
+                    increaseUses = d.increaseUses();
+                }
+            }
+            checkTakeAchievements(stack);
             if (offer != null) {
                 ItemStack a = slots.get(0), b = slots.get(1);
                 ItemStack[] taken = offer.take(a, b);
                 if (taken == null) taken = swap(offer.take(b, a));
                 if (taken != null) {
-                    merchant.notifyTrade(offer);
+                    merchant.processTrade(offer, rewardExp, increaseUses);
                     // 바닐라 AbstractVillager.notifyTrade 끝: villager_trade(거래 결과)
                     var ep = p.entityPlayer();
                     var adv = ep == null ? null : ep.advancements();

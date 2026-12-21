@@ -141,6 +141,8 @@
 | `PlayerItemDamageEvent` | `SERVER_DRIVEN` | - | (없음, 피해량을 0 이하로 만들면 안 깎인다) |
 | `PlayerTakeLecternBookEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `PlayerLecternPageChangeEvent` | `SERVER_DRIVEN` | - | (없음, newPage 로 갈 쪽을 바꿈) |
+| `PlayerTradeEvent` | `SERVER_DRIVEN` | - | (없음, 취소하면 결과가 사라지고 지불 재료는 그대로) |
+| `PlayerPurchaseEvent` | `SERVER_DRIVEN` | - | (없음, 플러그인 상인용) |
 | `PlayerInsertLecternBookEvent` | `SERVER_DRIVEN` | - | (없음, 책을 바꾸면 그 책이 놓임) |
 | `PlayerBucketFillEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `PlayerBucketEmptyEvent` | `SERVER_DRIVEN` | - | (없음) |

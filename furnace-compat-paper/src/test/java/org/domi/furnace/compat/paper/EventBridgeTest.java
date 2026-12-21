@@ -331,6 +331,11 @@ class EventBridgeTest {
                     org.domi.furnace.api.item.ItemStack.of("minecraft:writable_book"), org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.Direction.RIGHT, 0, 1));
             fire.put(io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent(p, "minecraft:overworld", lecternPos,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:writable_book")));
+            var tradeRecipe = new org.domi.furnace.api.entity.MerchantRecipe(org.domi.furnace.api.item.ItemStack.of("minecraft:emerald"), org.domi.furnace.api.item.ItemStack.EMPTY,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), 0, 8, 1, 0.05f, true);
+            var trader = server.await(server.overworld().spawnEntity("minecraft:villager", to));
+            fire.put(io.papermc.paper.event.player.PlayerTradeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTradeEvent(p, trader, tradeRecipe, true, true));
+            fire.put(io.papermc.paper.event.player.PlayerPurchaseEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPurchaseEvent(p, tradeRecipe, false, true));
             fire.put(org.bukkit.event.vehicle.VehicleUpdateEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleUpdateEvent(lootCart));
             fire.put(org.bukkit.event.vehicle.VehicleMoveEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleMoveEvent(lootCart,
                     new org.domi.furnace.api.world.Location("minecraft:overworld", 0, 64, 0), new org.domi.furnace.api.world.Location("minecraft:overworld", 1, 64, 0)));

@@ -152,9 +152,12 @@ public final class WanderingTrader extends PathfinderMob implements Merchant, In
 
     /** 바닐라 notifyTrade + rewardTradeXp(WanderingTrader): 경험치를 줄 거래면 3+nextInt(4) 짜리 구슬. */
     @Override
-    public void notifyTrade(MerchantOffer offer) {
-        offer.increaseUses();
-        if (offer.shouldRewardExp()) {
+    public void notifyTrade(MerchantOffer offer) { processTrade(offer, true, true); }
+
+    @Override
+    public void processTrade(MerchantOffer offer, boolean rewardExp, boolean increaseUses) {
+        if (increaseUses) offer.increaseUses();
+        if (rewardExp && offer.shouldRewardExp()) {
             int xp = 3 + random.nextInt(4);
             ExperienceOrb.award(level, x(), y() + 0.5, z(), xp, ExperienceOrb.VILLAGER_TRADE, tradingPlayer == null ? null : ExperienceOrb.uuidOf(tradingPlayer.entityPlayer()), uuid());
         }
