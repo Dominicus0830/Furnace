@@ -18,6 +18,9 @@ public final class CustomData {
 
     public CompoundTag copyTag() { return tag.copy(); }
 
+    /** 바닐라 getUnsafe: 안에 든 묶음 그대로(사본 아님). 제자리 수정은 {@code ItemStack} 이 되쓴다(FastNbt·ItemsAdder). */
+    public CompoundTag getUnsafe() { return tag; }
+
     public boolean isEmpty() { return tag.isEmpty(); }
 
     public boolean contains(String key) { return tag.contains(key); }
