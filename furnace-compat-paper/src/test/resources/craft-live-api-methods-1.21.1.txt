@@ -346,7 +346,7 @@ org/bukkit/craftbukkit/boss/CraftBossBar 19 299a10e916eb377d
 org/bukkit/craftbukkit/boss/CraftDragonBattle 16 c99d3fabaf637d62
 org/bukkit/craftbukkit/boss/CraftKeyedBossbar 21 090bc6bf4c595794
 org/bukkit/craftbukkit/command/BukkitCommandWrapper 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/command/CraftBlockCommandSender 20 5cd52e4c482d8d7c
+org/bukkit/craftbukkit/command/CraftBlockCommandSender 30 f6313ee0b69ac2bc
 org/bukkit/craftbukkit/command/CraftBlockCommandSender$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/command/CraftCommandMap 8 e4b2d82779b6c330
 org/bukkit/craftbukkit/command/CraftConsoleCommandSender 36 8cbf90de9c000422
