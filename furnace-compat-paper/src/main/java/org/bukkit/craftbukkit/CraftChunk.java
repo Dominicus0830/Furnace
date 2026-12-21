@@ -79,6 +79,40 @@ public final class CraftChunk implements Chunk {
     public boolean unload(boolean save) { return getWorld().unloadChunk(x, z, save); }
 
     @Override
+    public boolean isSlimeChunk() {
+        // 바닐라 WorldgenRandom.seedSlimeChunk(x, z, seed, 987234911L).nextInt(10) == 0 (옛 LCG = java.util.Random)
+        long seed = getWorld().getSeed();
+        return new java.util.Random(seed + (long) (x * x * 4987142) + (long) (x * 5947611) + (long) (z * z) * 4392871L + (long) (z * 389711) ^ 987234911L).nextInt(10) == 0;
+    }
+
+    @Override
+    public long getInhabitedTime() {
+        if (!load(true)) return 0L;
+        return getHandle(net.minecraft.world.level.chunk.status.ChunkStatus.FULL).getInhabitedTime();
+    }
+
+    @Override
+    public void setInhabitedTime(long ticks) {
+        if (!load(true)) return;
+        org.domi.furnace.compat.nms.NmsOwner.call(furnace(), x << 4, org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, z << 4,
+                "ChunkAccess#setInhabitedTime", () -> org.domi.furnace.compat.nms.NmsChunks.bridge().setInhabitedTimeNow(furnace(), x, z, ticks));
+    }
+
+    @Override
+    public boolean contains(org.bukkit.block.data.BlockData block) {
+        java.util.Objects.requireNonNull(block, "block");
+        return org.domi.furnace.compat.nms.NmsOwner.call(furnace(), x << 4, org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, z << 4,
+                "Chunk#contains", () -> getChunkSnapshot(false, false, false, false).contains(block));
+    }
+
+    @Override
+    public boolean contains(org.bukkit.block.Biome biome) {
+        java.util.Objects.requireNonNull(biome, "biome");
+        return org.domi.furnace.compat.nms.NmsOwner.call(furnace(), x << 4, org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, z << 4,
+                "Chunk#contains", () -> getChunkSnapshot(false, true, false, false).contains(biome));
+    }
+
+    @Override
     public boolean unload() { return unload(true); }
 
     @Override

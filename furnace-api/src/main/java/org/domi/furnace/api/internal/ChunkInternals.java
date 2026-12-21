@@ -399,6 +399,9 @@ public interface ChunkInternals {
      */
     long inhabitedTimeNow(World world, int chunkX, int chunkZ);
 
+    /** 로드된 청크의 머문 시간을 정한다(바닐라 ChunkAccess#setInhabitedTime, 음수도 그대로). 소유 스레드에서만. 로드돼 있지 않으면 false. */
+    boolean setInhabitedTimeNow(World world, int chunkX, int chunkZ, long ticks);
+
     /**
      * 로드된 청크를 디스크에 쓰는 꼴 그대로 직렬화한 NBT(바닐라 ChunkSerializer#write). 소유 스레드에서만. 로드돼 있지 않으면 null(디스크 저장소가 없는 월드는 기본 바이옴 번호로 쓴다).
      */
