@@ -82,7 +82,7 @@ class Biome {
     }
 
     /** 실제로 들고 있는 값: 선언한 float 접근자가 둘뿐이고 둘 다 강수량이다(위 설명). 온도는 상위 클래스의 접근자로 그대로 읽힌다. */
-    private static final class Settings extends ClimateSettings {
+    public static final class Settings extends ClimateSettings {   // public: 리플렉션으로 접근자를 부르는 플러그인(squaremap)이 setAccessible 없이 부른다
 
         private final float rainfall;
 

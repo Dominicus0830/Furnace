@@ -137,9 +137,12 @@ public final class ServerLibraries {
                     new Artifact("org.apache.maven:maven-artifact:3.9.6", "ad7a0fb408f8e47585ccc0d0011e0b501d93bfc9888d369bbd4a043d19475073", C),
                     new Artifact("org.codehaus.plexus:plexus-utils:3.5.1", "86e0255d4c879c61b4833ed7f13124e8bb679df47debb127326e7db7dd49a07b", C)),
                     List.of("org/apache/maven/artifact/"), List.of("commons-lang3")),
-            new Group("log4j", "Log4j API (including the slf4j bridge to the server log)", List.of(
+            // Paper 처럼 log4j-core 위에서: 플러그인이 루트 로거를 core Logger 로 바꿔 필터·어펜더를 단다(AuthMe·DiscordSRV 등). 호환 계층이 서버 로그 허브에 잇는다
+            // (compat.log.Log4jServerBridge — 서버 로그가 log4j 루트의 필터·어펜더를 지나고, 플러그인 log4j 로그는 서버 콘솔·파일로).
+            new Group("log4j", "Log4j (API, core and iostreams as shipped by Paper, joined to the server log)", List.of(
                     new Artifact("org.apache.logging.log4j:log4j-api:2.22.1", "5d7beae7ff15d8516d6517121d7f12a79a6ac180df64b5fcec55d5be21056e53", C),
-                    new Artifact("org.apache.logging.log4j:log4j-to-slf4j:2.22.1", "85a84842958e58dd8a89a3acf901a64b774704ce1511ece9f8eef70724884f92", C)),
+                    new Artifact("org.apache.logging.log4j:log4j-core:2.22.1", "46dccecac556623d8e2ce8648496824a82951d139062a4e61148aff1a25ed18d", C),
+                    new Artifact("org.apache.logging.log4j:log4j-iostreams:2.22.1", "ecf583f2c73042a1d60f9a59937bda70b2a9146f6aa502db0926fca10e940af6", C)),
                     List.of("org/apache/logging/log4j/"), List.of()),
             // Paper 1.21.1 이 서버 jar 에 싣는 JDBC 드라이버 둘(META-INF/libraries.list 의 sha256 그대로, N2b-6). 플러그인이 Class.forName("org.sqlite.JDBC") 처럼
             // 이름으로만 찾아도(FAWE 기록 DB) 점 표기 표지로 잡힌다.

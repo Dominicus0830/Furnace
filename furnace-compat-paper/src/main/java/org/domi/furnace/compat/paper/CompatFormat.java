@@ -29,6 +29,8 @@ public final class CompatFormat implements PluginFormat {
 
     private static final Logger LOG = LoggerFactory.getLogger("Furnace");
 
+    static { org.domi.furnace.compat.log.Log4jServerBridge.prepare(); }   // 플러그인이 log4j 를 처음 켤 때 Furnace 설정·문맥 하나를 쓰게(글자만 정한다)
+
     /** 이 호환 어댑터가 받아 주는 가장 높은 Bukkit API 버전(마인크래프트 1.21.1). */
     static final int SUPPORTED_MINOR = 21;
     static final int SUPPORTED_PATCH = 1;
@@ -87,7 +89,10 @@ public final class CompatFormat implements PluginFormat {
 
     /** 플러그인 onLoad·STARTUP onEnable 동안 Bukkit 에 월드를 감춘다(Paper 는 그때 월드를 아직 만들지 않았다). */
     @Override
-    public void beforePluginsLoad(org.domi.furnace.api.Furnace server) { Compat.hideWorldsForStartup(server); }
+    public void beforePluginsLoad(org.domi.furnace.api.Furnace server) {
+        org.domi.furnace.compat.log.Log4jServerBridge.ensure();   // 플러그인이 log4j-core 를 쓰면 onLoad 전에 서버 로그를 log4j 루트에 잇는다
+        Compat.hideWorldsForStartup(server);
+    }
 
     /** STARTUP 플러그인을 다 켠 뒤, 스폰 청크 전에 Paper initWorld 순서로 월드를 드러내며 WorldInitEvent 를 보낸다. */
     @Override

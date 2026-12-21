@@ -251,16 +251,27 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return r;
     }
 
+    /**
+     * 블록·바이옴·블록 엔티티를 읽고 쓰는 진입: Paper 처럼 주 스레드(전역 빌림 구간)가 안 올라온 청크를 만지면 그 자리에서 올린 뒤(RegionBorrow.loadChunkForPrimary)
+     * ownedRegion 과 같다. 전역 구간 밖이면 올리지 않는다(예전과 같다).
+     */
+    Region loadedOwnedRegion(BlockPos pos, String what) {
+        org.domi.furnace.server.world.RegionBorrow.loadChunkForPrimary(world, pos.chunkX(), pos.chunkZ());
+        return ownedRegion(pos, what);
+    }
+
     /** 소유 스레드 전용 동기 쓰기(Block.set). */
     boolean setNow(BlockPos pos, BlockData data) {
         int state = ApiConvert.stateId(data, world.blockRegistry());
-        Region r = ownedRegion(pos, "Block.set(" + pos + ")");
+        Region r = loadedOwnedRegion(pos, "Block.set(" + pos + ")");
         return r != null && placeOwned(r, pos, state);
     }
 
     @Override
     public Optional<BlockSnapshot> blockNow(BlockPos pos) {
-        Region r = ownedRegion(pos, "blockNow(" + pos + ")");
+        // Paper Level#getBlockState: 높이 밖은 청크를 보지 않고 void_air(Multiverse 가 월드 높이 위까지 훑는 안전 검사)
+        if (!inHeight(pos.y())) return Optional.of(new BlockSnapshot(world.dimension(), pos, ApiConvert.block(org.domi.furnace.server.world.StateIds.VOID_AIR, world.blockRegistry())));
+        Region r = loadedOwnedRegion(pos, "blockNow(" + pos + ")");
         return r == null ? Optional.empty() : read(r, pos);
     }
 
@@ -456,7 +467,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public Optional<String> biomeNow(BlockPos pos) {
-        Region r = ownedRegion(pos, "biomeNow(" + pos + ")");
+        Region r = loadedOwnedRegion(pos, "biomeNow(" + pos + ")");
         ChunkPos cp = new ChunkPos(pos.chunkX(), pos.chunkZ());
         if (r == null || !r.chunkLoaded(cp)) return Optional.empty();   // 높이 밖은 끝 칸(LevelChunk.getNoiseBiome 처럼 죈다)
         return Optional.ofNullable(biomeName(r.noiseBiomeIdAtBlock(pos.x(), pos.y(), pos.z())));
@@ -465,7 +476,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public boolean setBiomeNow(BlockPos pos, String biome) {
         int id = biomeId(biome);
-        Region r = ownedRegion(pos, "setBiomeNow(" + pos + ")");
+        Region r = loadedOwnedRegion(pos, "setBiomeNow(" + pos + ")");
         ChunkPos cp = new ChunkPos(pos.chunkX(), pos.chunkZ());
         if (r == null || !r.chunkLoaded(cp)) return false;
         return r.setNoiseBiomeAtBlock(pos.x(), pos.y(), pos.z(), id);
@@ -1109,7 +1120,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public Optional<Inventory> inventoryAtNow(BlockPos pos) {
-        Region r = ownedRegion(pos, "inventoryAtNow(" + pos + ")");
+        Region r = loadedOwnedRegion(pos, "inventoryAtNow(" + pos + ")");
         return r == null ? Optional.empty() : inventoryOn(r, pos);
     }
 
@@ -1989,7 +2000,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     /** 소유 스레드이고 청크가 로드된 칸의 레벨(아니면 ThreadOwnershipException / IllegalStateException). */
     private org.domi.furnace.server.world.RegionLevel loadedLevel(BlockPos pos, String what) {
-        Region r = ownedRegion(pos, what + "(" + pos + ")");
+        Region r = loadedOwnedRegion(pos, what + "(" + pos + ")");
         if (r == null || !r.chunkLoaded(new ChunkPos(pos.chunkX(), pos.chunkZ()))) throw new IllegalStateException("the chunk is not loaded: " + pos);
         return r.level();
     }

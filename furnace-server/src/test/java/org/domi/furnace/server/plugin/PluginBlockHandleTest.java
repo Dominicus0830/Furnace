@@ -116,8 +116,11 @@ class PluginBlockHandleTest {
     void readOfUnloadedChunkOnOwnerThreadIsIllegalState() throws Exception {
         var w = api();
         BlockPos ownPos = new BlockPos(1, 10, 1);
-        var ex = assertThrows(ExecutionException.class, () -> w.scheduler(ownPos).submit(() -> w.block(new BlockPos(1, 9999, 1)).data()).get(10, TimeUnit.SECONDS));
+        // 같은 구역(같은 region)의 안 올라온 청크(1, 0) — region 스레드는 동기로 올리지 않는다(전역 빌림 구간만 Paper 처럼 올린다)
+        var ex = assertThrows(ExecutionException.class, () -> w.scheduler(ownPos).submit(() -> w.block(new BlockPos(17, 10, 1)).data()).get(10, TimeUnit.SECONDS));
         assertInstanceOf(IllegalStateException.class, ex.getCause());
+        // 높이 밖은 바닐라 Level#getBlockState 처럼 청크를 보지 않고 void_air
+        assertEquals("minecraft:void_air", w.scheduler(ownPos).submit(() -> w.block(new BlockPos(1, 9999, 1)).data().type()).get(10, TimeUnit.SECONDS));
     }
 
     // ------------------------------------------------------------------ 블록 종류 표

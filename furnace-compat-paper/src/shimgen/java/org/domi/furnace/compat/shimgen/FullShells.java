@@ -45,9 +45,13 @@ public final class FullShells {
     static final String SHELL_HELPER = "org/domi/furnace/compat/nms/NmsShell";
     /** 껍데기를 만드는 이름공간. 7,139 = 앞 둘(Paper 감사 기준, 2026-11-17). */
     static final List<String> NMS_PREFIXES = List.of("net/minecraft/", "org/bukkit/craftbukkit/");
-    /** Paper 서버 전용 내부 클래스(paper-api 에 없는 것만). */
-    static final List<String> PAPER_INTERNAL_PREFIXES = List.of("io/papermc/", "com/destroystokyo/");
-    /** Paper 내부 패치 인터페이스(moonrise 청크·추적) — 플러그인이 쓰는 형식이 아니고 Furnace 에 없다. 상속 목록에서 뺀다(ShimLock 과 같은 규칙). */
+    /**
+     * Paper 서버 전용 내부 클래스(paper-api 에 없는 것만). moonrise 청크 시스템(ca/spottedleaf)과 Alternate Current 레드스톤(alternate/current)도
+     * 모양을 만든다 — NMS 껍데기의 멤버 서술자가 이 형식을 가리켜, 없으면 플러그인이 NMS 클래스에 getDeclaredMethods 만 불러도
+     * NoClassDefFoundError 가 난다(Adventure platform 의 MinecraftReflection, packetevents 등, 2026-12-21 실측).
+     */
+    static final List<String> PAPER_INTERNAL_PREFIXES = List.of("io/papermc/", "com/destroystokyo/", "ca/spottedleaf/", "alternate/current/");
+    /** Paper 내부 패치 인터페이스(moonrise 청크·추적) — Furnace 서버가 구현하지 않는다. NMS 껍데기의 상속 목록에서 뺀다(ShimLock 과 같은 규칙). */
     static final String DROPPED_SUPER_PREFIX = "ca/spottedleaf/";
 
     /** 범위 종류(보고용). API = paper-api 의 클래스 가운데 호환 계층이 아직 재구현하지 않은 것(CraftBukkit 이 그것을 구현하므로 함께 필요하다). */

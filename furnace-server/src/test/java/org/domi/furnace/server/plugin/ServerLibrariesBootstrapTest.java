@@ -259,13 +259,14 @@ class ServerLibrariesBootstrapTest {
             assertFalse(g.artifacts().isEmpty(), g.id());
             assertFalse(g.markers().isEmpty(), g.id());
             for (ServerLibraries.Artifact a : g.artifacts()) assertNotNull(a.sha256(), a.coordinate());
-            for (String m : g.markers()) assertTrue(m.endsWith("/") && !m.startsWith("/"), m);
+            // 표지는 패키지 경로(a/b/) 또는 JDBC 주소 앞머리(jdbc:sqlite: — 드라이버 이름 없이 주소만 쓰는 플러그인)
+            for (String m : g.markers()) assertTrue(m.endsWith("/") && !m.startsWith("/") || m.matches("jdbc:[a-z0-9]+:"), m);
         }
         assertEquals(List.of("guava", "commons-lang3", "commons-io", "authlib"),
                 d.closure(List.of("authlib")).stream().map(ServerLibraries.Group::id).toList());
         // BungeeChat 의 ChatColor·ComponentBuilder 는 Guava Preconditions 를 쓴다(검토 지적)
         assertEquals(List.of("guava", "bungeecord-chat"), d.closure(List.of("bungeecord-chat")).stream().map(ServerLibraries.Group::id).toList());
-        assertEquals(List.of("brigadier", "authlib", "datafixerupper"),
+        assertEquals(List.of("brigadier", "authlib", "mojang-logging", "datafixerupper"),
                 d.groups().stream().filter(ServerLibraries.Group::mojang).map(ServerLibraries.Group::id).toList());
         assertEquals(URI.create("https://libraries.minecraft.net/"), ServerLibraries.MOJANG);
         // 서버 클래스패스에 이미 있는 라이브러리(Gson·slf4j·netty)는 목록에 없다 — 두 벌이 되면 플러그인과 서버가 다른 Class 를 본다

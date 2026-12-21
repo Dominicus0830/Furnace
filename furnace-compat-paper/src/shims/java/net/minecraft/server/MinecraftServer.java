@@ -22,7 +22,47 @@ class MinecraftServer {
     /** 바닐라 MinecraftServer.ServerResourcePackInfo: 서버 리소스 팩 설정 한 건(Paper CraftResourcePack 이 감싼다). */
     public record ServerResourcePackInfo(java.util.UUID id, String url, String hash, boolean isRequired, net.minecraft.network.chat.Component prompt) {}
 
-    protected MinecraftServer() { super("Server"); }
+    /**
+     * Paper: 서버 인스턴스(생성자가 넣는다). 리플렉션으로 바로 읽는 플러그인이 있다(packetevents·GrimAC, 2026-12-21 실측) —
+     * 이 클래스를 처음 쓸 때 서버 인스턴스를 만들어 둔다(아래 정적 블록).
+     */
+    private static MinecraftServer SERVER;
+
+    /** Paper: 최근 5·10·60초 틱 소요 시간(TabTPS·spark 식 플러그인이 리플렉션으로 읽는다). 서버의 틱 표본을 그대로 보인다. */
+    public final TickTimes tickTimes5s = new TickTimes(100);
+    public final TickTimes tickTimes10s = new TickTimes(200);
+    public final TickTimes tickTimes60s = new TickTimes(1200);
+
+    /** Paper: 최근 100 틱 소요 시간(나노초). */
+    public long[] getTickTimesNanos() { return tickTimes5s.getTimes(); }
+
+    /** Paper MinecraftServer.TickTimes: 틱 수로 칸을 고르는 고리 — 서버가 돌면 서버 표본(TickControl#tickTimesNanos(int))을 읽는다. */
+    public static class TickTimes {
+        private final long[] times;
+
+        public TickTimes(int length) { this.times = new long[length]; }
+
+        void add(int index, long time) { this.times[index % this.times.length] = time; }
+
+        public long[] getTimes() {
+            try {
+                return org.domi.furnace.api.Furnace.server().tickControl().tickTimesNanos(this.times.length);
+            } catch (IllegalStateException | IllegalArgumentException | UnsupportedOperationException notRunning) {
+                return this.times.clone();   // 서버 없이 올린 시험·다른 길이
+            }
+        }
+
+        public double getAverage() {
+            long total = 0L;
+            for (long value : getTimes()) total += value;
+            return ((double) total / (double) this.times.length) * 1.0E-6D;
+        }
+    }
+
+    protected MinecraftServer() {
+        super("Server");
+        SERVER = this;
+    }
 
     private final ServerTickRateManager tickRateManager = new ServerTickRateManager(this);
 
@@ -316,5 +356,10 @@ class MinecraftServer {
         List<ServerLevel> out = new ArrayList<>();
         for (var w : CraftServer.INSTANCE.getWorlds()) out.add(((CraftWorld) w).getHandle());
         return out;
+    }
+
+    // 정적 필드가 모두 정해진 뒤 서버 인스턴스를 만든다(SERVER 가 차도록). DedicatedServer 가 먼저 초기화 중이면 그쪽 생성자가 채운다
+    static {
+        if (SERVER == null) SERVER = DedicatedServer.INSTANCE;   // DedicatedServer 가 먼저 초기화 중이면 아직 null — 그 생성자가 채운다
     }
 }
