@@ -2429,6 +2429,18 @@ public final class Region {
             org.domi.furnace.server.plugin.ClientResync.hand(p, hand);   // 클라이언트 예측 되돌림
             return;
         }
+        var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작(Item.use 자리 — 먹기·활보다 먼저, 재사용 대기면 안 부름)
+        if (itemHooks != null && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && itemHooks.handles(actor.itemInHand(hand))
+                && !actor.isOnCooldown(actor.itemInHand(hand).itemId())) {
+            float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
+            if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
+            var r = itemHooks.use(level(), actor, hand, actor.itemInHand(hand), null);
+            if (r != org.domi.furnace.server.block.InteractionResult.PASS) {
+                if (r.shouldSwing()) p.swing(hand, true);
+                writeBackHand(p, actor);
+                return;
+            }
+        }
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
         float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
         if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());   // absRotateTo
