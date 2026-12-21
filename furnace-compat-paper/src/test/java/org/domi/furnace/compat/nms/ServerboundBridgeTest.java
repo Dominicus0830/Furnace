@@ -161,6 +161,8 @@ class ServerboundBridgeTest {
                             net.minecraft.world.level.block.Rotation.CLOCKWISE_90, "", true, false, true, 0.75f, 123456789L),
                     new net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket(36, item),
                     new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(3),
+                    new net.minecraft.network.protocol.game.ServerboundContainerClickPacket(0, 5, 36, 1, net.minecraft.world.inventory.ClickType.PICKUP, item,
+                            new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>(Map.of(36, item, 7, net.minecraft.world.item.ItemStack.EMPTY))),
                     new net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket(5, "/give @p "),
                     new net.minecraft.network.protocol.common.ServerboundKeepAlivePacket(987654321L),
                     new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(4),
@@ -179,7 +181,8 @@ class ServerboundBridgeTest {
                     // 서버 코덱이 쓸 수 있는 값인가(쓸 수 없으면 여기서 던진다)
                     // (번호가 맞아야 하는 확인 패킷은 서버 상태를 건드리므로 넣지 않는다)
                     if (!(shim instanceof net.minecraft.network.protocol.common.ServerboundKeepAlivePacket
-                            || shim instanceof net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket)) {
+                            || shim instanceof net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket
+                            || shim instanceof net.minecraft.network.protocol.game.ServerboundContainerClickPacket)) {
                         Furnace.server().packets().receiveSilently(tp.player(), f);
                     }
                 } catch (RuntimeException e) {
@@ -189,7 +192,7 @@ class ServerboundBridgeTest {
             tp.sync();
             assertEquals(Map.of(), failures);
             assertTrue(tp.isConnected(), "넣은 패킷으로 연결이 끊기지 않았다: " + tp.disconnectReason());
-            assertEquals(13, checked.size(), checked.toString());
+            assertEquals(14, checked.size(), checked.toString());
         }
     }
 
@@ -204,10 +207,8 @@ class ServerboundBridgeTest {
                 String r = ServerboundBridge.refusal(t);
                 if (r != null) why.put(t.name().substring("minecraft:".length()), r);
             }
-            assertEquals(Set.of("container_click", "custom_payload"), why.keySet(), "받은 패킷 중 shim 으로 못 오가는 종류: " + why);
+            assertEquals(Set.of("custom_payload"), why.keySet(), "받은 패킷 중 shim 으로 못 오가는 종류: " + why);
             assertTrue(ServerboundBridge.refusal(PacketTypes.Serverbound.CUSTOM_PAYLOAD).contains("registerIncomingPluginChannel"));
-            var cc = PacketTypes.byName(PacketDirection.SERVERBOUND, "minecraft:container_click");
-            assertTrue(ServerboundBridge.refusal(cc).contains("Int2ObjectMap"), ServerboundBridge.refusal(cc));
             // play 연결 밖·clientbound shim 은 받을 수 없다고 밝힌다
             var e = assertThrows(UnsupportedNmsCall.class, () -> ServerboundBridge.toFurnace(new net.minecraft.network.protocol.game.ClientboundSetHealthPacket(1f, 2, 3f)));
             assertTrue(e.getMessage().contains("PacketService.receive"), e.getMessage());

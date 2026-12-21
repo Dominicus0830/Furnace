@@ -179,9 +179,7 @@ public final class SchemaPacketBridge {
 
     /** 대응표를 두지 않은 손 코덱 종류(play)와 까닭. 타입 레코드 종류(add_entity 등)는 그 앞에서 따로 거절된다. */
     private static final Map<String, String> CUSTOM_REFUSALS = Map.of(
-            "boss_event", "the boss bar operation is a package-private interface (Operation) in vanilla too and the BossEvent shim is still empty, so the shim value cannot be read",
-            "award_stats", "the stats map (fastutil Object2IntMap<Stat<?>>) is not converted to the server statistics yet",
-            "s:container_click", "the changed slots map (fastutil Int2ObjectMap<ItemStack>) is not converted to the server slots yet (Bukkit InventoryClickEvent works as before)");
+            "boss_event", "the boss bar operation is a package-private interface (Operation) in vanilla too and the BossEvent shim is still empty, so the shim value cannot be read");
 
     /** 스키마 필드 i 를 범용 변환으로. */
     private static Object g(Object[] v, Plan p, int i, String at) {
@@ -245,8 +243,47 @@ public final class SchemaPacketBridge {
             case "set_objective" -> SchemaPacketBridge::objective;
             case "update_attributes" -> SchemaPacketBridge::attributes;
             case "map_item_data" -> SchemaPacketBridge::mapItemData;
+            case "award_stats" -> SchemaPacketBridge::awardStats;
+            case "s:container_click" -> SchemaPacketBridge::containerClick;
             default -> null;
         };
+    }
+
+    /** stats(Object2IntMap&lt;Stat&gt; — 라이브러리 맵) → 목록 {type, value, amount}(서버 손 코덱 STATS 와 같다, 같은 통계는 맵이라 한 번뿐). */
+    private static LinkedHashMap<String, Object> awardStats(Object[] v, Plan p, String at) {
+        var stats = (it.unimi.dsi.fastutil.objects.Object2IntMap<?>) need(v[0], at + ".stats");
+        List<Object> out = new ArrayList<>();
+        for (var e : stats.object2IntEntrySet()) {
+            if (!(e.getKey() instanceof net.minecraft.stats.Stat<?> stat)) throw new IllegalArgumentException(at + ".stats key must be a Stat: " + e.getKey());
+            String[] tv = NmsStatsMap.typeAndValue(stat);
+            LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+            m.put("type", tv[0]);
+            m.put("value", tv[1]);
+            m.put("amount", e.getIntValue());
+            out.add(PacketStruct.of(m));
+        }
+        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        m.put("stats", out);
+        return m;
+    }
+
+    /** changedSlots(Int2ObjectMap&lt;ItemStack&gt; — 라이브러리 맵) → 목록 {slot, item}, 나머지 필드는 범용(바뀐 칸 목록이 들고 있는 아이템보다 먼저 나가는 순서는 서버 코덱이 맞춘다). */
+    private static LinkedHashMap<String, Object> containerClick(Object[] v, Plan p, String at) {
+        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        for (String n : List.of("container_id", "state_id", "slot_num", "button_num", "click_type")) m.put(n, g(v, p, p.names().indexOf(n), at));
+        var slots = (it.unimi.dsi.fastutil.ints.Int2ObjectMap<?>) need(v[p.names().indexOf("changed_slots")], at + ".changed_slots");
+        List<Object> out = new ArrayList<>();
+        for (var e : slots.int2ObjectEntrySet()) {
+            String here = at + ".changed_slots[" + e.getIntKey() + "]";
+            if (!(need(e.getValue(), here) instanceof net.minecraft.world.item.ItemStack is)) throw new IllegalArgumentException(here + " must be an ItemStack: " + e.getValue());
+            LinkedHashMap<String, Object> s = new LinkedHashMap<>();
+            s.put("slot", e.getIntKey());
+            s.put("item", is.furnaceValue());
+            out.add(PacketStruct.of(s));
+        }
+        m.put("changed_slots", out);
+        m.put("carried_item", g(v, p, p.names().indexOf("carried_item"), at));
+        return m;
     }
 
     /** 구조물 블록 설정: size(Vec3i — 값 shim 이 없는 타입)만 직접, 나머지는 범용. offset·size 는 서버 코덱의 BlockPos(i8 셋). */

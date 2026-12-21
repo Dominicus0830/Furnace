@@ -1034,6 +1034,12 @@ public final class ShimControlProbe {
                     var savedBe = live.saveWithoutMetadata(null);
                     check(out, "command block be server command", "say live", savedBe.getString("Command"));
                     check(out, "command block be server count", 3, savedBe.getInt("SuccessCount"));
+                    var awardStats = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<net.minecraft.stats.Stat<?>>();
+                    awardStats.put(org.domi.furnace.compat.nms.NmsStatsMap.statOf("minecraft:mined", "minecraft:stone"), 17);
+                    awardStats.put(org.domi.furnace.compat.nms.NmsStatsMap.statOf("minecraft:custom", "minecraft:jump"), 4);
+                    var awardFurnace = (org.domi.furnace.api.packet.clientbound.ClientboundAwardStatsPacket) org.domi.furnace.compat.nms.SchemaPacketBridge.toFurnace(
+                            new net.minecraft.network.protocol.game.ClientboundAwardStatsPacket(awardStats));
+                    check(out, "award stats packet entries", 2, awardFurnace.stats().size());
                     var bsender = lcb.getBukkitSender(null);
                     check(out, "command block be bukkit sender is block sender", true,
                             bsender instanceof org.bukkit.command.BlockCommandSender);
