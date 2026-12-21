@@ -71,4 +71,6 @@ final class TickControlImpl implements TickControl {
     @Override public long averageTickNanos() { return ts().averageTickNanos(); }
 
     @Override public long[] tickTimesNanos() { return ts().sampleCopy(); }
+
+    @Override public long[] tickTimesNanos(int window) { return ts().sampleCopy(window); }
 }
