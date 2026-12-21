@@ -444,6 +444,14 @@ public interface World {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("blockEntityCounts"));
     }
 
+    /**
+     * 게임 이벤트(진동 등)를 그 칸 가운데에서 보낸다(Paper CraftWorld#sendGameEvent = ServerLevel.gameEvent(entity, event, pos)).
+     * eventKey 는 "minecraft:..." 키, source 는 원인 엔티티의 uuid(없으면 null). 그 칸의 청크가 로드돼 있지 않으면 아무 일도 없다. 아무 스레드.
+     */
+    default CompletableFuture<Void> sendGameEvent(String eventKey, BlockPos pos, java.util.UUID source) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("sendGameEvent"));
+    }
+
     // ------------------------------------------------------------------ 마을·POI·습격
 
     /**

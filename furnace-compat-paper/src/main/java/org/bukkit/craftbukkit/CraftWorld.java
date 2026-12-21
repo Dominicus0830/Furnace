@@ -564,6 +564,20 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public boolean isChunkInUse(int x, int z) { return isChunkLoaded(x, z); }
 
     @Override
+    @Deprecated
+    public boolean regenerateChunk(int x, int z) {
+        throw new UnsupportedOperationException("Not supported in this Minecraft version! Unless you can fix it, this is not a bug :)");
+    }
+
+    @Override
+    public void sendGameEvent(org.bukkit.entity.Entity sourceEntity, org.bukkit.GameEvent data, org.bukkit.util.Vector position) {
+        java.util.Objects.requireNonNull(data, "data");
+        java.util.Objects.requireNonNull(position, "position");
+        java.util.UUID src = sourceEntity == null ? null : sourceEntity.getUniqueId();   // Paper: (CraftEntity) 캐스트
+        awaitFor(handle.sendGameEvent(data.getKey().toString(), new BlockPos(position.getBlockX(), position.getBlockY(), position.getBlockZ()), src), 10);
+    }
+
+    @Override
     public int getEntityCount() { return awaitFor(handle.entityCounts(), 10).total(); }
 
     @Override

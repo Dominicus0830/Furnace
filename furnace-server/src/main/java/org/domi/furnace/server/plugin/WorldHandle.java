@@ -1312,6 +1312,24 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return RegionFuture.wrap(CompletableFuture.allOf(fs.toArray(new CompletableFuture[0])).thenApply(v -> { synchronized (sum) { return sum.clone(); } }));
     }
 
+    @Override
+    public CompletableFuture<Void> sendGameEvent(String eventKey, BlockPos pos, java.util.UUID source) {
+        java.util.Objects.requireNonNull(eventKey, "eventKey");
+        var ev = org.domi.furnace.server.world.gameevent.GameEvent.byName(eventKey.startsWith("minecraft:") ? eventKey.substring(10) : eventKey);
+        if (ev == null) return CompletableFuture.failedFuture(new java.util.NoSuchElementException("No value present"));   // Paper: Optional.orElseThrow
+        Object src = null;
+        if (source != null) {
+            src = world.entityUuidIndex().get(source);
+            if (src == null) for (var p : host.core().players()) if (source.equals(p.uuid()) && !p.isDisconnected()) { src = p; break; }
+        }
+        final Object origin = src;
+        return onBlock(pos, (r, p) -> {
+            r.level().gameEvent(ev, new org.domi.furnace.server.entity.Vec3(p.x() + 0.5, p.y() + 0.5, p.z() + 0.5),
+                    org.domi.furnace.server.world.gameevent.GameEventContext.of(origin));
+            return (Void) null;
+        }, (Void) null);
+    }
+
     // ------------------------------------------------------------------ 마을·POI·습격
 
     private <T> CompletableFuture<T> onBlock(BlockPos pos, java.util.function.BiFunction<Region, Pos, T> task, T notLoaded) {

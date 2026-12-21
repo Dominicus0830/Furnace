@@ -65,4 +65,15 @@ class BukkitChunkExtrasTest {
         assertTrue(world.getTileEntityCount() >= world.getTickableTileEntityCount() || world.getTickableTileEntityCount() >= 0);
         assertTrue(world.getTileEntityCount() >= 0);
     }
+
+    @Test
+    void regenerateChunkIsUnsupportedLikePaper() {
+        var ex = assertThrows(UnsupportedOperationException.class, () -> world.regenerateChunk(0, 0));
+        assertTrue(ex.getMessage().startsWith("Not supported in this Minecraft version"));
+    }
+
+    @Test
+    void sendGameEventRuns() {
+        assertDoesNotThrow(() -> world.sendGameEvent(null, org.bukkit.GameEvent.EXPLODE, new org.bukkit.util.Vector(8, 70, 8)));
+    }
 }

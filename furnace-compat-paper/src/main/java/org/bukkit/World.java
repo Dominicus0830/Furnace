@@ -365,6 +365,13 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** 그 청크를 보는 플레이어에게 청크를 다시 보낸다. 올라와 있지 않으면 false(Paper 와 같다). */
     boolean refreshChunk(int x, int z);
 
+    /** Paper 1.21.1: 이 버전에서는 지원되지 않아 UnsupportedOperationException(Paper 와 같다). */
+    @Deprecated
+    boolean regenerateChunk(int x, int z);
+
+    /** Paper: 그 칸 가운데에서 게임 이벤트를 보낸다(진동 등). */
+    void sendGameEvent(@org.jetbrains.annotations.Nullable org.bukkit.entity.Entity sourceEntity, @org.jetbrains.annotations.NotNull GameEvent data, @org.jetbrains.annotations.NotNull org.bukkit.util.Vector position);
+
     // ---- 비동기 청크(Paper async chunks API). 결과는 그 청크를 가진 region 스레드에서 완료된다(Paper 는 주 스레드).
 
     /**
