@@ -70,7 +70,7 @@ public final class CraftChunk implements Chunk {
     public boolean isLoaded() { return furnace().isChunkLoaded(x, z); }
 
     @Override
-    public boolean load(boolean generate) { return isLoaded(); }
+    public boolean load(boolean generate) { return getWorld().loadChunk(x, z, generate); }
 
     @Override
     public boolean load() { return load(true); }

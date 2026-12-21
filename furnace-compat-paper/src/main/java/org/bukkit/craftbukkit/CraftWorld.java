@@ -548,6 +548,22 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public boolean isChunkLoaded(int x, int z) { return handle.isChunkLoaded(x, z); }
 
     @Override
+    public void loadChunk(Chunk chunk) { loadChunk(chunk.getX(), chunk.getZ()); }
+
+    @Override
+    public void loadChunk(int x, int z) { loadChunk(x, z, true); }
+
+    /** Paper CraftWorld#loadChunk: 동기로 올린다. 소유 스레드로 넘겨 기다린다(최대 60초). */
+    @Override
+    public boolean loadChunk(int x, int z, boolean generate) {
+        warnUnsafeChunk("loading a faraway chunk", x, z);
+        return isChunkLoaded(x, z) || awaitFor(handle.loadChunkAsync(x, z, generate), 60);
+    }
+
+    @Override
+    public boolean isChunkInUse(int x, int z) { return isChunkLoaded(x, z); }
+
+    @Override
     public boolean refreshChunk(int x, int z) { return handle.refreshChunk(x, z); }
 
     /** Paper CraftWorld#isChunkGenerated(II): 로드됐거나 디스크 청크 상태가 full. */

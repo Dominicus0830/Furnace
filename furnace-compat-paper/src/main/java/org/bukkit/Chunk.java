@@ -42,6 +42,15 @@ public interface Chunk extends PersistentDataHolder {
     /** Paper: 조건에 맞는 블록 엔티티 상태. */
     Collection<org.bukkit.block.BlockState> getTileEntities(java.util.function.Predicate<? super Block> blockPredicate, boolean useSnapshot);
 
+    /** Paper: /forceload 로 붙잡힌 청크인가. */
+    default boolean isForceLoaded() { return getWorld().isChunkForceLoaded(getX(), getZ()); }
+
+    /** Paper: 청크를 붙잡거나 놓는다. */
+    default void setForceLoaded(boolean forced) { getWorld().setChunkForceLoaded(getX(), getZ(), forced); }
+
+    /** Paper: 이 청크를 보고 있는 플레이어. */
+    default Collection<org.bukkit.entity.Player> getPlayersSeeingChunk() { return getWorld().getPlayersSeeingChunk(this); }
+
     /** Paper: 이 청크가 이미 생성돼 있는가(저장된 것 포함). */
     default boolean isGenerated() { return getWorld().isChunkGenerated(getX(), getZ()); }
 
