@@ -24,6 +24,7 @@ import org.domi.furnace.test.FurnaceTestServer;
  */
 public final class EntityCtorProbe {
     static FurnaceTestServer server;
+    static org.domi.furnace.test.TestPlayer player;
     static BlockPos at;
 
     private EntityCtorProbe() {}
@@ -34,7 +35,7 @@ public final class EntityCtorProbe {
         server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
         try {
             Bukkit.setServer(CraftServer.INSTANCE);
-            var tp = server.join("Ctor");
+            var tp = player = server.join("Ctor");
             server.tick(3);
             var loc = tp.player().location();
             at = new BlockPos((int) Math.floor(loc.x()) + 3, (int) Math.floor(loc.y()) + 2, (int) Math.floor(loc.z()) + 3);
@@ -158,6 +159,66 @@ public final class EntityCtorProbe {
                 if (m != org.bukkit.Material.STONE) out.add("bukkit falling block " + m);
             }
             on(() -> { b.remove(); return null; });
+        }
+
+        // 7) FireworkRocketEntity(Level, ItemStack, LivingEntity) — 플레이어 아닌 생물에도 붙는다(Paper). 넣으면 붙은 좀비를 Bukkit 이 보고, 틱마다 그 자리로 간다
+        Entity zombie = EntityType.ZOMBIE.create(level);
+        zombie.moveTo(x + 1.0, y, z, 0.0F, 0.0F);
+        on(() -> level.addFreshEntity(zombie, SpawnReason.CUSTOM));
+        Entity attached = (Entity) construct(out, l, "net.minecraft.world.entity.projectile.FireworkRocketEntity",
+                new Class<?>[] {Level.class, net.minecraft.world.item.ItemStack.class, Class.forName("net.minecraft.world.entity.LivingEntity", false, l)},
+                level, net.minecraft.world.item.ItemStack.EMPTY, zombie);
+        if (attached != null) {
+            Boolean added = on(() -> level.addFreshEntity(attached, SpawnReason.CUSTOM));
+            if (!Boolean.TRUE.equals(added)) out.add("attached rocket addFreshEntity returned " + added);
+            else {
+                var b = (org.bukkit.entity.Firework) attached.getBukkitEntity();
+                var to = on(b::getAttachedTo);
+                if (to == null || !to.getUniqueId().equals(zombie.getUUID())) out.add("rocket attached to " + to);
+                on(() -> { zombie.getBukkitEntity().teleport(new org.bukkit.Location(b.getWorld(), x + 2.0, y, z + 1.0)); return null; });
+                server.tick(2);
+                var rl = on(b::getLocation);
+                if (Math.abs(rl.getX() - (x + 2.0)) > 1e-6 || Math.abs(rl.getZ() - (z + 1.0)) > 1e-6) out.add("attached rocket did not follow the zombie: " + rl);
+                // Bukkit 로도 떼고 다시 붙인다(Paper CraftFirework#setAttachedTo(LivingEntity))
+                if (!on(() -> b.setAttachedTo(null))) out.add("detach refused");
+                if (!on(() -> b.setAttachedTo((org.bukkit.entity.LivingEntity) zombie.getBukkitEntity()))) out.add("setAttachedTo(zombie) refused");
+                on(() -> { b.remove(); return null; });
+            }
+        }
+
+        // 8) FishingHook.setHookedEntity / getHookedIn — Paper 몸통이 hookedIn 필드(서버 낚싯찌 값)를 쓰고 읽는다
+        // 낚싯찌는 월드 밖에서 못 만든다(바닐라 createNothing) — 접속한 플레이어가 낚싯대를 들고 우클릭(use_item 0x39)해 던진 서버 낚싯찌를 쓴다
+        var bp = Bukkit.getPlayer("Ctor");
+        on(() -> { bp.getInventory().setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.FISHING_ROD)); return null; });
+        player.sendPacket(0x39, b -> {
+            org.domi.furnace.server.net.io.Types.writeVarInt(b, 0);
+            org.domi.furnace.server.net.io.Types.writeVarInt(b, 1);
+            b.writeFloat(0.0F);
+            b.writeFloat(0.0F);
+        });
+        Object launched = null;
+        for (int i = 0; i < 20 && launched == null; i++) {
+            server.tick(1);
+            launched = on(() -> bp.getNearbyEntities(16, 16, 16).stream().filter(e -> e instanceof org.bukkit.entity.FishHook)
+                    .map(e -> (Object) ((org.bukkit.craftbukkit.entity.CraftEntity) e).getHandle()).findFirst().orElse(null));
+        }
+        if (launched == null) out.add("the player did not cast a fishing hook");
+        else if (launched instanceof Entity hook) {
+            Object got = on(() -> {
+                try {
+                    var c = hook.getClass();
+                    var set = c.getDeclaredMethod("setHookedEntity", Entity.class);
+                    set.setAccessible(true);
+                    set.invoke(hook, zombie);
+                    return c.getMethod("getHookedIn").invoke(hook);
+                } catch (InvocationTargetException e) {
+                    return "hook threw " + e.getCause();
+                } catch (ReflectiveOperationException e) {
+                    return "hook: " + e;
+                }
+            });
+            if (got != zombie) out.add("hooked in " + got);
+            on(() -> { hook.getBukkitEntity().remove(); zombie.getBukkitEntity().remove(); return null; });
         }
         return out;
     }

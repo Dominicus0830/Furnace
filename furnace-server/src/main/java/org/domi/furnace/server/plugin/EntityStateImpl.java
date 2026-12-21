@@ -1066,20 +1066,24 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public java.util.UUID fireworkAttachedTo() {
             check();
-            var a = firework().attachedTo();
-            return a == null ? null : a.uuid();
+            return BrainValues.uuidOf(firework().attachedTo());
         }
 
         @Override
-        public boolean setFireworkAttachedTo(java.util.UUID player) {
+        public boolean setFireworkAttachedTo(java.util.UUID living) {
             if (!writable()) return false;
-            if (player == null) {
+            if (living == null) {
                 firework().setAttachedTo(null);
                 return true;
             }
-            var found = host.core().players().stream().filter(x -> x.uuid().equals(player)).findFirst();
-            if (found.isEmpty()) return false;
-            firework().setAttachedTo(found.get());
+            // Paper CraftFirework#setAttachedTo(LivingEntity): 플레이어든 다른 생물이든 — 플레이어는 서버 목록, 그 밖은 로켓 region 의 엔티티
+            var found = host.core().players().stream().filter(x -> x.uuid().equals(living)).findFirst();
+            if (found.isPresent()) {
+                firework().setAttachedTo(found.get());
+                return true;
+            }
+            if (!(firework().level().getTargetableByUuid(living) instanceof org.domi.furnace.server.entity.LivingEntity le)) return false;
+            firework().setAttachedTo(le);
             return true;
         }
 

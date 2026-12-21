@@ -1276,6 +1276,30 @@ class Entity {
     /** 종류별 조각 전용: 아직 월드에 없는 엔티티인가(EntityType#create 로 만들어 넣기 전). */
     protected boolean furnaceNotInWorld() { return detached != null; }
 
+    /**
+     * 아직 월드 밖인 엔티티가 엔티티 참조 필드(낚싯찌 hookedIn·로켓 attachedToEntity)에 넣은 객체. 서버 샌드박스는 다른 엔티티를 찾지 못해 그 값이 null 이라,
+     * Paper 처럼 넣은 객체를 돌려주려고 여기 든다(처음 쓸 때 만든다). 월드에 들어간 뒤에는 서버 값(UUID → 레벨)이 정답이라 읽지 않는다.
+     */
+    private volatile java.util.concurrent.ConcurrentHashMap<String, Entity> furnaceDetachedRefs;
+
+    /** 호환 모듈 전용: 월드 밖이면 그 참조 필드에 넣은 객체(없으면 null)를 {@code out[0]} 에 두고 참, 월드 안이면 거짓. */
+    public boolean furnaceDetachedRef(String key, Entity[] out) {
+        if (detached == null) return false;
+        var m = furnaceDetachedRefs;
+        out[0] = m == null ? null : m.get(key);
+        return true;
+    }
+
+    /** 호환 모듈 전용: 월드 밖이면 참조 필드에 넣은 객체를 기억한다(서버 기록·재생은 부르는 쪽이 따로 한다). */
+    public void furnaceRememberDetachedRef(String key, Entity value) {
+        if (detached == null) return;
+        synchronized (this) {
+            if (furnaceDetachedRefs == null) furnaceDetachedRefs = new java.util.concurrent.ConcurrentHashMap<>();
+        }
+        if (value == null) furnaceDetachedRefs.remove(key);
+        else furnaceDetachedRefs.put(key, value);
+    }
+
     /** 종류별 조각 전용: 아직 월드에 없는 엔티티의 각도(바닐라 setDirection 이 바꾸는 yRot·xRot). */
     protected void furnaceDetachedRot(float yRot, float xRot) {
         Detached d = detachedFor("Entity#setRot");
