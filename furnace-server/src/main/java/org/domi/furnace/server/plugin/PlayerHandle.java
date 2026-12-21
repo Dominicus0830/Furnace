@@ -600,6 +600,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public java.util.Optional<org.domi.furnace.api.entity.Entity> vehicle() {
+        var v = p.vehicle();
+        return v == null ? java.util.Optional.empty() : java.util.Optional.of(EntityHandle.of(host, v));
+    }
+
+    @Override
     public void setShoulderEntity(boolean left, org.domi.furnace.api.nbt.NbtCompound tag) {
         org.domi.furnace.server.entity.PlayerShoulders.set(p, left, tag == null ? new org.domi.furnace.server.net.io.nbt.NbtCompound() : ApiNbt.toServer(tag));
     }

@@ -2458,6 +2458,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityOp.GoalControlFlag g -> goalOp(e, g);
             case EntityOp.GoalConfigure g -> goalOp(e, g);
             case EntityOp.AddHook h -> { }   // 넣을 때만 — bindBeforeEvents
+            case EntityOp.AfterInsert h -> { }   // 넣을 때만 — bindBeforeEvents 가 서버 엔티티에 단다
             case EntityOp.Overrides o -> { }   // 넣을 때만 — bindBeforeEvents
             // 다시 재생(샌드박스를 처음부터 열 때·넣을 때): 효과 이벤트는 부른 때 이미 났다 — 그때의 결정을 이벤트 없이 차례로 쓴다
             case EntityOp.StateCall c -> org.domi.furnace.server.entity.LivingEntity.withPotionReplay(c.potionDecisions(),
@@ -2583,6 +2584,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
         for (EntityOp op : ops) if (op instanceof EntityOp.Overrides o) e.overrides = new OverrideHooks(host, o.overrides());   // 첫 틱 전에(T-237)
         for (EntityOp op : ops) if (op instanceof EntityOp.AddHook h) h.beforeEvents().accept(handle);
+        Runnable after = null;
+        for (EntityOp op : ops) {
+            if (!(op instanceof EntityOp.AfterInsert a)) continue;
+            Runnable prev = after, next = () -> a.hook().accept(handle);
+            after = prev == null ? next : () -> { prev.run(); next.run(); };
+        }
+        e.afterInsert = after;
     }
 
     /** 호환 계층의 재정의 걸개({@code api.internal.EntityOverrides})를 서버 엔티티가 아는 {@link org.domi.furnace.server.entity.EntityHooks} 로 감싼다(비트 값은 같다). */

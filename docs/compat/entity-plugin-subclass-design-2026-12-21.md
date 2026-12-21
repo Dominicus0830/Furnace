@@ -104,3 +104,20 @@ Paper 에서 플러그인 하위 클래스 엔티티는 저장되면 바닐라 �
 - **주민 `Villager.gossips`:** Paper `GossipContainer` 는 공개 필드 `gossips`(Map) 까지 있어 서버 소문 보관함에 잇는 보기가 메서드 10여 개 +
   필드 보기가 필요하고, `Villager` 생성자는 final 필드 쓰기라 살아나지 않는다(닫힌 효과 어림 12, 대부분 서버가 이미 도는 AI 행동).
   효과 대비 일이 커서 뒤로 미룬다.
+
+## 6. 구현 현황 (2026-12-21)
+
+- **1단계 PR 1310:** 서버 `EntityHooks`(서버 쪽 추상 걸개, `api.internal` 을 서버 엔티티가 직접 보지 않게 — 어댑터 경계)와
+  다리 `ChunkInternalsImpl.OverrideHooks`(api `EntityOverrides` 감쌈, 비트 값 같음은 `EntityHooksBitsTest`). tick 걸개·`DefaultCall`·
+  엔티티 사슬 shim `@NmsInheritable`.
+- **2a PR 1311:** `rideTick`·`move`·`handlePortal`·`isAffectedByFluids`·`dismountsUnderwater`.
+- **2b PR 1312:** `hurt`. 서버 `Entity.hurt/hurtBy/hurtByVia` 를 final 입구로 두고 하위 클래스 몸통은 `hurtBody`·`hurtByBody`·`hurtByViaBody`
+  (42개 이름 바꿈). `LivingEntity.hurtBySource` 도 걸개를 거친다. `hurtDefault` 는 깊이 셈으로 몸통 안 입구 호출이 다시 걸개로 가지 않게 한다.
+  플러그인이 만든 피해 원인은 서버 `ApiDamage.source` 로 다시 만든다.
+- **3단계(GSit 3.9.0 실물):** 기동·`SeatEntity` 진짜 하위 클래스 정의까지 됨(심볼 143 중 140 shim 있음). 고친 것: 플레이어 `getVehicle`,
+  `ServerCommonPacketListenerImpl.connection` 공개, 월드 밖 엔티티의 포트 `set*` 호출을 넣기 직후(스폰 이벤트 전)로 미뤄 다시 부르기
+  (`Peers.deferDetached` → `EntityOp.AfterInsert`). 아직 `/sit` 이 막히는 곳:
+  - 월드 밖 `LivingEntity#getAttribute`(`SeatEntity` 생성자, `AttributeInstance.furnaceOf` 가 월드 밖 손잡이를 못 받음).
+  - 월드 밖 `Mob#setNoAi`·목표(`BoxEntity`, `NmsGoals.notInWorld`).
+  - `ServerPlayer#STANDING_DIMENSIONS`, `ServerGamePacketListenerImpl#resetPosition`, moonrise `EntityLookup.addNewEntity` 길 확인.
+  - Spigot 이름 플러그인이라 매핑 파일이 필요(클라우드는 hub.spigotmc.org 403 — 로컬 시험은 Paper `reobf.tiny` 로 만들어 씀).

@@ -556,6 +556,11 @@ public abstract non-sealed class Entity implements Rider {
      */
     public EntityHooks overrides;
 
+    /**
+     * 레벨 목록에 들어간 직후·스폰 이벤트 전에 한 번 부를 일(호환 계층이 넣기 전에 부른 이식 줄 설정자 재생). 넣는 주인 스레드에서 쓰고 읽는다. 저장하지 않는다.
+     */
+    public Runnable afterInsert;
+
     /** 바닐라가 {@code tick()} 을 가상 호출하는 자리(틱 고리·{@link #rideTick})의 입구: 플러그인이 재정의했으면 그것, 아니면 {@link #tick}. */
     public final void tickEntry() {
         var o = overrides;

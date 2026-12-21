@@ -65,10 +65,20 @@ public final class Peers {
         if (self instanceof net.minecraft.world.entity.Entity e) {
             org.domi.furnace.api.entity.Entity h = e.furnaceHandleOrNull();
             if (h != null) return h;
+            h = e.furnaceAddingHandle();   // 넣는 중(스폰 이벤트 전) — 넣을 엔티티 쪽으로
+            if (h != null) return h;
             throw new UnsupportedNmsCall(what, "the entity is not in a world yet (created with EntityType#create and not added)");
         }
         if (self == null) throw new NullPointerException(what + ": entity is null");
         throw new UnsupportedNmsCall(what, "the receiver is not an entity: " + typeOf(self));
+    }
+
+    /**
+     * 월드 밖 엔티티의 설정자(이식 줄 생성기가 kind=entity 의 void set* 앞에 넣는다): 바닐라는 그 객체 값을 바꾸므로 기록했다가 넣을 때(스폰 이벤트 전, 주인 스레드)
+     * 같은 호출로 재생한다. 기록했으면 true. 월드의 엔티티·넣는 중이면 false(그대로 서버로).
+     */
+    public static boolean deferDetached(Object self, String what, Runnable replay) {
+        return self instanceof net.minecraft.world.entity.Entity e && e.furnaceDeferUntilAdded(what, replay);
     }
 
     /** 엔티티 인자 + {@code null=<n>} 표지(바닐라가 null 을 받는 멤버): null 은 그대로 null, 나머지는 {@link #entity}. */

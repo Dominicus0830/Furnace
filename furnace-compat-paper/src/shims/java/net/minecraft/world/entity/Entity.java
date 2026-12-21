@@ -773,6 +773,30 @@ class Entity {
     /** 호환 모듈 전용(소유 규칙 {@link org.domi.furnace.compat.nms.NmsEntityOwner}): 월드에 있는 엔티티의 Furnace 핸들, 아직 월드에 없으면 null. */
     public org.domi.furnace.api.entity.Entity furnaceHandleOrNull() { return detached != null ? null : f(); }
 
+    /** 호환 모듈 전용: 넣는 중(서버가 넣을 엔티티를 정한 뒤 스폰 이벤트 전)이면 그 엔티티 핸들, 아니면 null. */
+    public org.domi.furnace.api.entity.Entity furnaceAddingHandle() {
+        Detached d = detached;
+        if (d == null) return null;
+        synchronized (d) {
+            return d.adding ? d.pending : null;
+        }
+    }
+
+    /**
+     * 호환 모듈 전용(이식 줄 설정자): 월드 밖 엔티티면 그 호출을 기록했다가 넣을 때 재생하고 true. 월드의 엔티티·넣는 중이면 false.
+     * 쓰기 소유 규칙은 다른 월드 밖 쓰기와 같다.
+     */
+    public boolean furnaceDeferUntilAdded(String what, Runnable replay) {
+        Detached d = detached;
+        if (d == null) return false;
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, what);
+        synchronized (d) {
+            if (d.adding) return false;
+            d.deferred.add(replay);
+        }
+        return true;
+    }
+
     /**
      * 호환 모듈 전용: 바닐라 {@code clearContent}(상자 배·상자/깔때기 수레 — 연결 명세가 {@code NmsEntityOps} 로 잇는다). 주인 스레드에서 서버가 전리품 표를 풀고
      * 칸을 비운다. 아직 월드에 없는 엔티티는 UnsupportedNmsCall(칸은 넣을 때 서버가 만든다).
@@ -1737,6 +1761,9 @@ class Entity {
             }
         }
 
+        /** 넣기 전에 부른 이식 줄 설정자(부른 차례). 넣을 엔티티가 목록에 든 뒤 스폰 이벤트 전에 재생한다(Peers.entity 가 pending 을 본다). 넣기가 실패해도 남겨 다음 넣기에 다시 쓴다. */
+        final java.util.List<Runnable> deferred = new java.util.ArrayList<>();
+
         /** 묶기 전 UUID 표 칸(넣기가 실패하면 되돌린다)과 그 UUID. */
         private Object boundPrevious;
         private UUID boundUuid;
@@ -1818,6 +1845,10 @@ class Entity {
             var overrides = org.domi.furnace.compat.nms.NmsEntityOverrides.of(shim);   // 플러그인 하위 클래스의 재정의(T-237)
             if (overrides != null) out.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.Overrides(overrides));
             out.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.AddHook(this::bind));
+            if (!deferred.isEmpty()) {   // 넣기 전에 부른 이식 줄 설정자: 목록에 든 뒤(핸들로 찾을 수 있을 때)·스폰 이벤트 전에 재생
+                var replay = java.util.List.copyOf(deferred);
+                out.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.AfterInsert(h -> { for (Runnable r : replay) r.run(); }));
+            }
             return java.util.List.copyOf(out);
         }
 

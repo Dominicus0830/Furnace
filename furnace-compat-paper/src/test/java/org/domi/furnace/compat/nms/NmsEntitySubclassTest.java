@@ -410,5 +410,53 @@ class NmsEntitySubclassTest {
         assertThrows(UnsupportedNmsCall.class, () -> detached.hurt(detached.damageSources().generic(), 1.0F));
     }
 
+    /** 좌석 생성자 꼴(GSit): 월드 밖에서 부른 이식 줄 설정자(무적·작게·바닥판 없음)는 넣을 때 재생돼 서버 엔티티에 들어간다(전체 껍데기의 멤버가 부르는 스텁 그대로). */
+    @Test
+    void portSettersCalledBeforeAddAreReplayed() {
+        var stand = new ArmorStand(level, at.x() + 8.5, at.y(), at.z() + 4.5);
+        org.domi.furnace.compat.nms.port.gen.EntityCorePorts.Entity$setInvulnerable(stand, true);
+        org.domi.furnace.compat.nms.port.gen.EntityCorePorts.ArmorStand$setSmall(stand, true);
+        org.domi.furnace.compat.nms.port.gen.EntityCorePorts.ArmorStand$setNoBasePlate(stand, true);
+        assertThrows(UnsupportedNmsCall.class, () -> org.domi.furnace.compat.nms.port.gen.EntityCorePorts.Entity$isInvulnerable(stand), "월드 밖 읽기는 아직 정직하게 거절");
+        assertTrue(on(() -> level.addFreshEntity(stand, SpawnReason.CUSTOM)));
+        try {
+            var s = (org.domi.furnace.server.entity.ArmorStand) serverEntity(stand);
+            assertTrue(on(s::isInvulnerable));
+            assertTrue(on(s::isSmall));
+            assertTrue(on(s::noBasePlate));
+            assertTrue(on(() -> org.domi.furnace.compat.nms.port.gen.EntityCorePorts.Entity$isInvulnerable(stand)));
+            on(() -> { org.domi.furnace.compat.nms.port.gen.EntityCorePorts.Entity$setInvulnerable(stand, false); return null; });
+            assertFalse(on(s::isInvulnerable), "넣은 뒤에는 바로 서버로");
+        } finally {
+            on(() -> { stand.getBukkitEntity().remove(); return null; });
+        }
+    }
+
+    /** Bukkit getVehicle·isInsideVehicle·getPassengers 를 플레이어에게(서버 플레이어는 탈 뿐 태우지 않는다). */
+    @Test
+    void playerVehicleReads() {
+        var player = Bukkit.getPlayer("Seats");
+        var loc = tp.player().location();
+        BlockPos p = new BlockPos((int) Math.floor(loc.x()), (int) Math.floor(loc.y()), (int) Math.floor(loc.z()));
+        var pig = EntityType.PIG.create(level);
+        pig.moveTo(loc.x(), loc.y(), loc.z(), 0.0F, 0.0F);
+        assertTrue(server.onRegion(p, () -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
+        try {
+            assertNull(player.getVehicle());
+            assertFalse(player.isInsideVehicle());
+            assertTrue(server.onRegion(p, () -> pig.getBukkitEntity().addPassenger(player)));
+            server.tick(1);
+            assertNotNull(player.getVehicle());
+            assertEquals(pig.getUUID(), player.getVehicle().getUniqueId());
+            assertTrue(player.isInsideVehicle());
+            assertTrue(player.getPassengers().isEmpty());
+            assertTrue(player.isEmpty());
+        } finally {
+            server.onRegion(p, () -> { pig.getBukkitEntity().eject(); pig.getBukkitEntity().remove(); return null; });
+            server.tick(1);
+        }
+        assertNull(player.getVehicle());
+    }
+
     static void assertNotSame(Object a, Object b) { org.junit.jupiter.api.Assertions.assertNotSame(a, b); }
 }

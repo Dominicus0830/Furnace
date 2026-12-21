@@ -601,6 +601,7 @@ public class CraftEntity implements Entity {
 
     @Override
     public java.util.List<org.bukkit.entity.Entity> getPassengers() {
+        if (handle instanceof org.domi.furnace.api.entity.Player) return new java.util.ArrayList<>();   // 서버 플레이어는 승객을 태우지 않는다(탈 것만)
         return EntityStates.read(handle, EntityState.class, s -> {
             java.util.List<org.bukkit.entity.Entity> out = new java.util.ArrayList<>();
             for (var p : s.passengers()) out.add(Compat.entity(p));
@@ -626,18 +627,25 @@ public class CraftEntity implements Entity {
     }
 
     @Override
-    public boolean isEmpty() { return EntityStates.read(handle, EntityState.class, s -> s.passengers().isEmpty(), true, "Entity#isEmpty"); }
+    public boolean isEmpty() {
+        if (handle instanceof org.domi.furnace.api.entity.Player) return true;   // 서버 플레이어는 승객을 태우지 않는다
+        return EntityStates.read(handle, EntityState.class, s -> s.passengers().isEmpty(), true, "Entity#isEmpty");
+    }
 
     @Override
     public boolean eject() { return EntityStates.read(handle, EntityState.class, EntityState::ejectPassengers, false, "Entity#eject"); }
 
     @Override
     public org.bukkit.entity.Entity getVehicle() {
+        if (handle instanceof org.domi.furnace.api.entity.Player p) return p.vehicle().map(Compat::entity).orElse(null);   // 플레이어는 상태 손잡이 없이
         return EntityStates.read(handle, EntityState.class, s -> s.vehicle().map(Compat::entity).orElse(null), null, "Entity#getVehicle");
     }
 
     @Override
-    public boolean isInsideVehicle() { return EntityStates.read(handle, EntityState.class, s -> s.vehicle().isPresent(), false, "Entity#isInsideVehicle"); }
+    public boolean isInsideVehicle() {
+        if (handle instanceof org.domi.furnace.api.entity.Player p) return p.vehicle().isPresent();
+        return EntityStates.read(handle, EntityState.class, s -> s.vehicle().isPresent(), false, "Entity#isInsideVehicle");
+    }
 
     @Override
     public boolean leaveVehicle() { return EntityStates.read(handle, EntityState.class, EntityState::leaveVehicle, false, "Entity#leaveVehicle"); }

@@ -2274,6 +2274,14 @@ public interface ChunkInternals {
         record AddHook(java.util.function.Consumer<org.domi.furnace.api.entity.Entity> beforeEvents) implements EntityOp {}
 
         /**
+         * 넣을 엔티티가 레벨 목록에 들어간 직후, 스폰 이벤트 전에 주인 스레드에서 그 엔티티의 핸들로 부른다 — 핸들로 서버 엔티티를 바로 찾을 수 있다
+         * (넣기 전에 부른 이식 줄 설정자를 재생, T-212·T-237). 던지면 넣기를 되돌리고 그 예외가 넣은 쪽으로 간다. 샌드박스 재생에서는 아무것도 안 한다.
+         */
+        record AfterInsert(java.util.function.Consumer<org.domi.furnace.api.entity.Entity> hook) implements EntityOp {
+            public AfterInsert { java.util.Objects.requireNonNull(hook, "hook"); }
+        }
+
+        /**
          * 플러그인 하위 클래스의 재정의 걸개(T-237): 넣을 때 재생을 마친 뒤, 스폰 이벤트 전에 주인 스레드에서 서버 엔티티에 단다(첫 틱부터 재정의가 돈다).
          * 샌드박스 재생에서는 아무것도 안 한다.
          */

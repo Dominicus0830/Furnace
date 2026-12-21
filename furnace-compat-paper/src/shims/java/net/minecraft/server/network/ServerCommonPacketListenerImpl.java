@@ -18,7 +18,7 @@ class ServerCommonPacketListenerImpl {
     protected final org.bukkit.craftbukkit.CraftServer cserver = org.bukkit.craftbukkit.CraftServer.INSTANCE;
 
     /** 바닐라: 이 접속의 연결(패킷 라이브러리가 형식으로 이 필드를 찾는다). */
-    protected final net.minecraft.network.Connection connection;
+    public final net.minecraft.network.Connection connection;   // Paper 는 public(접근 변환)
 
     protected ServerCommonPacketListenerImpl(ServerPlayer owner) {
         this.player = owner;
