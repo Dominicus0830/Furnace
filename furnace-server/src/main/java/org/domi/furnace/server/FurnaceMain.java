@@ -256,6 +256,7 @@ public final class FurnaceMain {
         RegistrySet.install(registries);   // 데이터 팩을 읽으면 그쪽(동기화 레지스트리를 다시 만든 것)으로 바뀐다
         pluginBoot.collectGenerationHooks();   // 월드젠 단계 훅(W3) — 월드를 만들기 전에
         pluginBoot.collectStorage();   // 저장 백엔드(점검 묶음 마) — 월드를 만들기 전에
+        openPlayerStorage(pluginBoot, furnaceProps, worldDir);   // 플레이어 데이터 백엔드(2부) — 첫 접속 전에
         var worldSettings = org.domi.furnace.server.world.WorldSettings.load(furnaceProps);
         // 생성기·바이옴 공급자 플러그인을 정한 기본 차원(T-219, world-generator.*·world-biome-provider.*) — 월드 전 플러그인을 켠 뒤 붙인다
         java.util.List<String> pluginGenerated = org.domi.furnace.server.world.DefaultWorldGenerators.pending(worldSettings, levelName);
@@ -633,6 +634,7 @@ public final class FurnaceMain {
                         worldManager.closeAllForShutdown();   // 추가 월드 저장소·level.dat·폴더 잠금
                         saveLevelData.run();
                         storage.close();
+                        org.domi.furnace.server.entity.PlayerStorages.closeAndUnbind();   // 플레이어 저장이 다 끝난 뒤(위 PLAYER 단계)
                         if (failed == 0) log.info("All dimensions are saved");   // 저장소를 다 닫은 뒤(Paper 도 저장이 끝난 뒤에 찍는다)
                     } catch (Exception e) {
                         log.error(Lang.t("stop.flush-failed"), e);
@@ -1080,6 +1082,29 @@ public final class FurnaceMain {
         }
         return org.domi.furnace.server.world.anvil.PluginChunkStorage.open(key, provider,
                 new org.domi.furnace.api.storage.WorldStorageContext(worldName, levelKey, seed, dir));
+    }
+
+    /**
+     * 플레이어 데이터 백엔드(furnace.properties player-storage, 점검 묶음 마 2부)를 열어 주 월드 폴더에 붙인다. 키를 안 정했으면 아무것도 안 한다
+     * (바닐라 파일). 정한 키를 등록한 플러그인이 없거나 열지 못하면 서버를 시작하지 않는다.
+     */
+    static void openPlayerStorage(org.domi.furnace.server.plugin.PluginBootstrapper boot, Path furnaceProps, Path worldDir) throws java.io.IOException {
+        String key = java.nio.file.Files.exists(furnaceProps)
+                ? org.domi.furnace.server.config.FurnaceProps.read(furnaceProps).getProperty("player-storage", "").strip() : "";
+        if (key.isEmpty()) return;
+        var provider = boot == null ? null : boot.storage().players(key);
+        if (provider == null) {
+            throw new IllegalStateException("player-storage is " + key + ", but no plugin registered that storage backend"
+                    + " (remove the key to use the vanilla playerdata files)");
+        }
+        org.domi.furnace.api.storage.PlayerStorage opened;
+        try {
+            opened = provider.open(worldDir);
+        } catch (RuntimeException e) {
+            throw new java.io.IOException("player storage " + key + " failed to open", e);
+        }
+        if (opened == null) throw new java.io.IOException("player storage " + key + " returned no storage");
+        org.domi.furnace.server.entity.PlayerStorages.bind(worldDir, key, opened);
     }
 
     static void applyWorldGenOptions(LevelData levelData, NoiseWorldSource source) {
