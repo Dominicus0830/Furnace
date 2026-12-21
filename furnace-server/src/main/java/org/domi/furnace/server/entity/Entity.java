@@ -1139,7 +1139,11 @@ public abstract non-sealed class Entity implements Rider {
 
     public boolean isSwimming() { return ((Byte) entityData.get(DATA_SHARED_FLAGS) & 1 << FLAG_SWIMMING) != 0; }
 
-    public void setSwimming(boolean v) { setSharedFlag(FLAG_SWIMMING, v); }
+    public void setSwimming(boolean v) {
+        // Paper Entity.setSwimming: 살아 있는 개체의 값이 바뀔 때만 EntityToggleSwimEvent, 취소하면 그대로
+        if (level != null && this instanceof LivingEntity && isSwimming() != v && !level.gameEvents().entityToggleSwim(this, v)) return;
+        setSharedFlag(FLAG_SWIMMING, v);
+    }
 
     private static final int FLAG_FALL_FLYING = 7;
 

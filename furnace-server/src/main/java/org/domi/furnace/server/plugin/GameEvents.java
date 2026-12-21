@@ -394,6 +394,13 @@ public interface GameEvents {
     /**
      * 독서대 쪽 넘기기 버튼(이전·다음)을 누른 뒤, 쪽을 바꾸기 전(Paper PlayerLecternPageChangeEvent). right 면 다음 쪽. 반환: 갈 쪽, 취소하면 {@link #PAGE_CHANGE_CANCELLED}.
      */
+    /** Paper EntityToggleGlideEvent·EntityToggleSwimEvent: 상태가 바뀌기 직전. 취소(거짓)면 바꾸지 않는다. */
+    default boolean playerToggleGlide(Player p, boolean gliding) { return true; }
+
+    default boolean playerToggleSwim(Player p, boolean swimming) { return true; }
+
+    default boolean entityToggleSwim(org.domi.furnace.server.entity.Entity e, boolean swimming) { return true; }
+
     int FAIL_MOVED_TOO_QUICKLY = 1, FAIL_MOVED_WRONGLY = 2, FAIL_CLIPPED_INTO_BLOCK = 3;
     int FAIL_ALLOWED = 1, FAIL_LOG = 2;
 

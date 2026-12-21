@@ -34,3 +34,7 @@
 - Paper ServerGamePacketListenerImpl.fireFailMove(reason, to…, logWarning): from=lastPos(Furnace 는 이동 이벤트 기준), to=패킷 자리. 기본 allowed=false. 너무 빠름·어긋남은 log=true, 벽 속(CLIPPED)은 log=false. 허용하면 그 검사를 건너뛰고, 로그는 허용 안 했을 때만.
 - CLIPPED 는 "어긋남 + 옛 상자와 충돌 없음" 경로와 hasNewCollision 경로 둘 다에서 한 번 불리고, 허용하면 둘 다 풀린다 → PlayerMoveValidator 의 bad 한 값.
 - 안 한 것: MOVED_INTO_UNLOADED_CHUNK(prevent-moving-into-unloaded-chunks 설정이 Furnace 에 없음).
+
+## 활공·헤엄 전환 (EntityToggleGlideEvent·EntityToggleSwimEvent)
+- Paper: 활공은 Player.startFallFlying(취소하면 켰다 꺼 깃발 다시 보냄)·stopFallFlying(취소하면 아무것도 안 함)·LivingEntity.updateFallFlying(값이 바뀔 때만)·travel 의 땅 닿음/창조 비행 해제(깃발이 켜져 있을 때만). 헤엄은 Entity.setSwimming 이 살아 있는 LivingEntity 의 값이 바뀔 때만. 취소하면 그대로.
+- Furnace: 플레이어는 ElytraFlight.toggleGlide·PlayerPose, 몹은 Entity.setSwimming(LivingEntity). 몹 활공은 서버에 없다(깃발만 API 로 쓸 수 있음 — 이벤트 없음).

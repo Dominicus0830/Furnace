@@ -27,7 +27,8 @@ public final class PlayerPose {
         boolean underWater = inWater && probe.eyeInWater(blocks, p.x(), p.y(), p.z(), p.eyeY() - p.y());
         p.underWaterTick = underWater;
         // Entity.updateSwimming
-        p.swimming = p.swimming ? p.sprinting() && inWater && !riding : p.sprinting() && underWater && !riding;
+        boolean swim = p.swimming ? p.sprinting() && inWater && !riding : p.sprinting() && underWater && !riding;
+        if (swim != p.swimming && p.vitals().env().gameEvents().playerToggleSwim(p, swim)) p.swimming = swim;   // Paper EntityToggleSwimEvent: 취소하면 그대로
         if (p.isSleeping() || !canFit(level, p, SWIMMING)) return;   // 수영 크기도 못 들어가면 자세를 그대로 둔다
         int desired;
         if (p.isFallFlying()) desired = 1;

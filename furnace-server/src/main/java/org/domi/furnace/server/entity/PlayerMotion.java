@@ -295,15 +295,17 @@ public final class PlayerMotion implements MotionBody {
                 p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("fly_into_wall"), dmg);
             }
         }
-        if (onGround) {
+        if (onGround && (!p.isFallFlying() || org.domi.furnace.server.entity.ElytraFlight.toggleGlide(p, false))) {   // Paper LivingEntity.travel: 깃발이 켜져 있을 때만 이벤트
             p.setFallFlying(false);
             p.fallFlyTicks = 0;
         }
         if (p.vitals().isFlying() && p.vehicle() == null) {   // Player.travel 의 창조 비행 갈래: super.travel(겉날개 포함)을 한 번 돈 뒤 y 속도를 비행값으로 되돌리고 공유 플래그 7 을 끈다
             vy = vyBefore * 0.6;
             p.flyVy = vy;
-            p.setFallFlying(false);
-            p.fallFlyTicks = 0;
+            if (!p.isFallFlying() || org.domi.furnace.server.entity.ElytraFlight.toggleGlide(p, false)) {   // Paper Player.travel: 취소하면 깃발을 안 끈다
+                p.setFallFlying(false);
+                p.fallFlyTicks = 0;
+            }
         }
     }
 

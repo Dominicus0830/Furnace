@@ -136,6 +136,11 @@ final class PlayerEntityEventMappings {
                             new org.bukkit.Location(bp.getWorld(), f.toX(), f.toY(), f.toZ(), f.toYaw(), f.toPitch()));
                 },
                 (f, b) -> { f.setAllowed(b.isAllowed()); f.setLogWarning(b.getLogWarning()); });
+        // Bukkit EntityToggleGlideEvent·EntityToggleSwimEvent: 활공·헤엄 상태가 바뀌기 직전(취소하면 그대로)
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityToggleGlideEvent.class, org.bukkit.event.entity.EntityToggleGlideEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le ? new org.bukkit.event.entity.EntityToggleGlideEvent(le, f.gliding()) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityToggleSwimEvent.class, org.bukkit.event.entity.EntityToggleSwimEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le ? new org.bukkit.event.entity.EntityToggleSwimEvent(le, f.swimming()) : null, (f, b) -> {});
         // Bukkit VehicleUpdateEvent·VehicleMoveEvent: 보트·수레가 움직인 뒤(수레는 틱 시작, 보트는 지난 틱 끝 위치와 견준 from)
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleUpdateEvent.class, org.bukkit.event.vehicle.VehicleUpdateEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v ? new org.bukkit.event.vehicle.VehicleUpdateEvent(v) : null, (f, b) -> {});
