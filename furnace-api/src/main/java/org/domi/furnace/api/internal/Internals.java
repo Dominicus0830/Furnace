@@ -128,6 +128,14 @@ public interface Internals {
     /**
      * <b>호환 어댑터 전용</b>: server.properties 와 서버 실행 값(Paper CraftServer 의 설정 조회 자리). 부를 때마다 지금 값을 뜬다. 불안정.
      */
+    /**
+     * 서버 자원 팩 바꾸기(Paper 의 {@code DedicatedServerProperties.serverResourcePackInfo} 를 플러그인이 바꾸는 길 — 이후 접속자에게 이 팩을 보낸다).
+     * url 이 비어 있으면 서버 팩을 없앤다. prompt 는 JSON 글(없으면 null).
+     */
+    default void setServerResourcePack(java.util.UUID id, String url, String hash, boolean required, String promptJson) {
+        throw new UnsupportedOperationException("setServerResourcePack");
+    }
+
     default ServerSettings serverSettings() { throw new UnsupportedOperationException("serverSettings"); }
 
     /**

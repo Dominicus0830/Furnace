@@ -52,6 +52,15 @@ public final class NmsSymbols {
         return n == null || info(n) != MISSING;
     }
 
+    /**
+     * 껍데기 칸이지만 호환 코드가 값을 살려 두는 공개 칸(2026-12-21, 소유 이름 서술자): 레시피 관리자(NmsRecipeManager 가 서버 표를 비추는 보기를 꽂는다)와
+     * Paper 생성자가 server.properties 로 채우는 서버 자원 팩 정보. 플러그인이 바로 읽는다(ItemsAdder).
+     */
+    private static final Set<String> LIVE_SHELL_FIELDS = Set.of(
+            "net/minecraft/world/item/crafting/RecipeManager byType Lcom/google/common/collect/Multimap;",
+            "net/minecraft/world/item/crafting/RecipeManager byName Ljava/util/Map;",
+            "net/minecraft/server/dedicated/DedicatedServerProperties serverResourcePackInfo Ljava/util/Optional;");
+
     /** 필드가 있는가(선언 클래스 → 상위 인터페이스 → 상위 클래스 순, JVMS 5.4.3.2). */
     public boolean hasField(String owner, String name, String desc) {
         return findField(element(owner), name + ' ' + desc, new HashSet<>());
@@ -94,7 +103,7 @@ public final class NmsSymbols {
         if (c == null || !seen.add(c)) return false;
         Info i = info(c);
         if (i == MISSING) return false;
-        if (i.fields.contains(key)) return !i.shell.contains(key);
+        if (i.fields.contains(key)) return !i.shell.contains(key) || LIVE_SHELL_FIELDS.contains(c + ' ' + key);
         for (String itf : i.interfaces) if (findField(itf, key, seen)) return true;
         return findField(i.superName, key, seen);
     }

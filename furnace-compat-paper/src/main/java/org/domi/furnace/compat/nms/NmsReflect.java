@@ -114,6 +114,10 @@ public final class NmsReflect {
     }
 
     public static void afterFieldSet(Field f, Object t, Object v, boolean barrier) {
+        if (serverPackField(f)) {   // 서버 자원 팩: Paper 처럼 이후 접속자가 이 팩을 받는다(껍데기 칸 쓰기 거절 앞에서 서버로 보낸다)
+            forwardServerPack(v);
+            return;
+        }
         NmsFieldMirrors.Mirror m = NmsFieldMirrors.of(f);
         if (m != null) m.write(t, v);
         if (barrier) afterFieldSet(f, t);
@@ -139,6 +143,21 @@ public final class NmsReflect {
     public static void afterFieldSetLong(Field f, Object t, long v, boolean barrier) { afterFieldSet(f, t, (Object) v, barrier); }
 
     public static void afterFieldSetDouble(Field f, Object t, double v, boolean barrier) { afterFieldSet(f, t, (Object) v, barrier); }
+
+    private static boolean serverPackField(Field f) {
+        return f.getName().equals("serverResourcePackInfo") && f.getDeclaringClass() == net.minecraft.server.dedicated.DedicatedServerProperties.class;
+    }
+
+    private static void forwardServerPack(Object value) {
+        var internals = org.domi.furnace.api.internal.Internals.get();
+        if (!(value instanceof java.util.Optional<?> o) || o.isEmpty()) {
+            internals.setServerResourcePack(null, null, null, false, null);
+            return;
+        }
+        var i = (net.minecraft.server.MinecraftServer.ServerResourcePackInfo) o.get();
+        internals.setServerResourcePack(i.id(), i.url(), i.hash(), i.isRequired(),
+                i.prompt() == null ? null : org.bukkit.craftbukkit.util.CraftChatMessage.toJSON(i.prompt()));
+    }
 
     /** 전체 껍데기의 동작 없는 필드면 던진다(클래스 파일 표지 — {@link NmsSymbols#isShellField}). */
     private static void shellField(Field field) {

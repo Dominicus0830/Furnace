@@ -127,11 +127,17 @@ public final class InternalsImpl implements Internals {
     public ServerSettings serverSettings() {
         var core = host.core();
         var p = core.settings().get();
-        ResourcePack pack = p.serverResourcePackInfo.map(i -> new ResourcePack(i.url(), i.hash(), i.isRequired(), i.prompt())).orElse(null);
+        ResourcePack pack = java.util.Optional.ofNullable(core.serverResourcePack()).map(i -> new ResourcePack(i.url(), i.hash(), i.isRequired(), i.prompt())).orElse(null);
         return new ServerSettings(core.port(), p.serverIp, p.levelType, p.maxWorldSize, p.allowNether, p.allowFlight, p.hardcore,
                 core.enforceWhitelist(), p.playerIdleTimeout.get(), p.spawnProtection, p.logIps, p.enforceSecureProfile, p.acceptsTransfers,
                 p.hideOnlinePlayers, p.maxChainedNeighborUpdates, pack, java.util.List.copyOf(p.initialEnabledPacks),
                 java.util.List.copyOf(p.initialDisabledPacks), core.defaultGameMode().key(), host.pluginsImpl().directory());
+    }
+
+    @Override
+    public void setServerResourcePack(java.util.UUID id, String url, String hash, boolean required, String promptJson) {
+        host.core().setServerResourcePack(url == null || url.isEmpty() ? null
+                : new org.domi.furnace.server.config.ServerProperties.ResourcePackInfo(id, url, hash == null ? "" : hash, required, promptJson));
     }
 
     /** server.properties 해석 하나(값이 바뀌면 새 객체)의 값 사본 — 같은 해석이면 같은 사본. */

@@ -71,6 +71,8 @@ public final class ServerLoginContext {
     /** server.properties 의 리소스 팩(없으면 null). 바닐라처럼 기동 때 한 번 읽는다. */
     volatile ServerProperties.ResourcePackInfo resourcePack;
 
+    public ServerProperties.ResourcePackInfo resourcePack() { return resourcePack; }
+
     public ServerLoginContext resourcePack(ServerProperties.ResourcePackInfo info) {
         this.resourcePack = info;
         return this;

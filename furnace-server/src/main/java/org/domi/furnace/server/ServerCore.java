@@ -935,6 +935,18 @@ public final class ServerCore {
     /** 접속 처리가 쓰는 로그인 맥락(MOTD·최대 인원·아이콘의 살아 있는 값을 가진다). 로그인 맥락이 {@code core(...)} 로 스스로 붙인다. */
     public void attachLogin(org.domi.furnace.server.net.ServerLoginContext login) { this.login = login; }
 
+    /** 접속자에게 보내는 서버 자원 팩(플러그인이 바꿨으면 그 값, 아니면 server.properties). 없으면 null. */
+    public org.domi.furnace.server.config.ServerProperties.ResourcePackInfo serverResourcePack() {
+        var l = login;
+        return l != null ? l.resourcePack() : settings().get().serverResourcePackInfo.orElse(null);
+    }
+
+    /** 서버 자원 팩 바꾸기 — 이후 접속하는 사람부터 받는다(null 이면 없앰). */
+    public void setServerResourcePack(org.domi.furnace.server.config.ServerProperties.ResourcePackInfo info) {
+        var l = login;
+        if (l != null) l.resourcePack(info);
+    }
+
     /** MOTD 원문 — 플러그인이 바꿨으면 그 값, 아니면 server.properties. */
     public String motdRaw() {
         var l = login;
