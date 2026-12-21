@@ -65,9 +65,9 @@ public final class EntityActivation {
         };
     }
 
-    /** Paper initializeEntityActivationState: 늘 도는 엔티티(범위 0 이하인 종류, 투사체·탈것·폭발물·보스 등). 종류 판정은 생성 때 한 번(Entity.alwaysActiveKind). */
+    /** Paper initializeEntityActivationState: 늘 도는 엔티티(범위 0 이하인 종류, 투사체·탈것·폭발물·보스 등). 종류 판정은 생성 때 한 번(Entity.alwaysActiveKind). 플러그인이 뺀 엔티티(pluginAlwaysActive)도. */
     static boolean alwaysActive(Entity e, EntityActivationSettings s) {
-        return e.alwaysActiveKind || range(s, e.activationType) <= 0;
+        return e.alwaysActiveKind || e.pluginAlwaysActive || range(s, e.activationType) <= 0;
     }
 
     /** 설정과 상관없이 늘 도는 엔티티 종류(Paper 목록 — 투사체·탈것·폭발물·보스 등). Entity 생성 때 한 번 부른다. */
