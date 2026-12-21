@@ -180,8 +180,8 @@ public class ArmorStand extends LivingEntity {
 
     /** Paper ArmorStand.move: canMove 가 거짓이면 움직이지 않는다. */
     @Override
-    public void move(int mover, double dx, double dy, double dz) {
-        if (canMove) super.move(mover, dx, dy, dz);
+    protected void moveBody(int mover, double dx, double dy, double dz) {
+        if (canMove) super.moveBody(mover, dx, dy, dz);
     }
 
     @Override public boolean isPickable() { return !isMarker(); }

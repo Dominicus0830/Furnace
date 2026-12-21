@@ -1439,6 +1439,13 @@ M	net/minecraft/world/entity/Mob	setNoAi	(Z)V	1	-
 M	net/minecraft/world/entity/Mob	setPathfindingMalus	(Lnet/minecraft/world/level/pathfinder/PathType;F)V	1	-
 M	net/minecraft/world/entity/Mob	setTarget	(Lnet/minecraft/world/entity/LivingEntity;)V	1	-
 M	net/minecraft/world/entity/Mob	setTarget	(Lnet/minecraft/world/entity/LivingEntity;Lorg/bukkit/event/entity/EntityTargetEvent$TargetReason;Z)Z	1	-
+C	net/minecraft/world/entity/MoverType	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/MoverType;>;	-	paper-server-1.21.1
+E	net/minecraft/world/entity/MoverType	5
+F	net/minecraft/world/entity/MoverType	PISTON	Lnet/minecraft/world/entity/MoverType;	16409	-
+F	net/minecraft/world/entity/MoverType	PLAYER	Lnet/minecraft/world/entity/MoverType;	16409	-
+F	net/minecraft/world/entity/MoverType	SELF	Lnet/minecraft/world/entity/MoverType;	16409	-
+F	net/minecraft/world/entity/MoverType	SHULKER	Lnet/minecraft/world/entity/MoverType;	16409	-
+F	net/minecraft/world/entity/MoverType	SHULKER_BOX	Lnet/minecraft/world/entity/MoverType;	16409	-
 C	net/minecraft/world/entity/NeutralMob	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/OminousItemSpawner	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/OminousItemSpawner	spawnItemAfterTicks	J	1	-

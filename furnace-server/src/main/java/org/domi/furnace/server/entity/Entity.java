@@ -563,6 +563,51 @@ public abstract non-sealed class Entity implements Rider {
         else tick();
     }
 
+    /** 바닐라가 {@code rideTick()} 을 가상 호출하는 자리({@code ServerLevel#tickPassenger})의 입구. */
+    public final void rideTickEntry() {
+        var o = overrides;
+        if (o != null && o.has(org.domi.furnace.api.internal.EntityOverrides.RIDE_TICK)) o.rideTick();
+        else rideTick();
+    }
+
+    /** 바닐라가 {@code handlePortal()} 을 가상 호출하는 자리(baseTick·떨어지는 블록·수레 틱)의 입구. */
+    protected final void handlePortalEntry() {
+        var o = overrides;
+        if (o != null && o.has(org.domi.furnace.api.internal.EntityOverrides.HANDLE_PORTAL)) o.handlePortal();
+        else handlePortal();
+    }
+
+    /** 바닐라가 탈것의 {@code dismountsUnderwater()} 를 묻는 자리(LivingEntity.baseTick — 눈이 물에 잠긴 승객)의 입구. */
+    public final boolean dismountsUnderwaterEntry() {
+        var o = overrides;
+        return o != null && o.has(org.domi.furnace.api.internal.EntityOverrides.DISMOUNTS_UNDERWATER) ? o.dismountsUnderwater() : dismountsUnderwater();
+    }
+
+    /**
+     * 걸개 메서드의 서버 기본 몸통 한 번(T-237 — 플러그인 재정의 안의 {@code super.x()}): 그 메서드의 걸개를 거치지 않는다. 주인 region 스레드.
+     * 하위 클래스가 자기 걸개를 더한다({@link LivingEntity#isAffectedByFluids}).
+     */
+    public Object defaultCall(int hook, java.util.List<Object> args) {
+        switch (hook) {
+            case org.domi.furnace.api.internal.EntityOverrides.TICK -> { noArgs(hook, args); tick(); return null; }
+            case org.domi.furnace.api.internal.EntityOverrides.RIDE_TICK -> { noArgs(hook, args); rideTick(); return null; }
+            case org.domi.furnace.api.internal.EntityOverrides.HANDLE_PORTAL -> { noArgs(hook, args); handlePortal(); return null; }
+            case org.domi.furnace.api.internal.EntityOverrides.DISMOUNTS_UNDERWATER -> { noArgs(hook, args); return dismountsUnderwater(); }
+            case org.domi.furnace.api.internal.EntityOverrides.MOVE -> {
+                if (args.size() != 4) throw new IllegalArgumentException("move takes a mover and dx, dy, dz: " + args);
+                int mover = (Integer) args.get(0);
+                if (mover < MOVER_SELF || mover > MOVER_SHULKER) throw new IllegalArgumentException("mover " + mover);
+                moveBody(mover, (Double) args.get(1), (Double) args.get(2), (Double) args.get(3));
+                return null;
+            }
+            default -> throw new IllegalArgumentException("hook " + hook + " is not a hook of " + type.name());
+        }
+    }
+
+    protected static void noArgs(int hook, java.util.List<Object> args) {
+        if (!args.isEmpty()) throw new IllegalArgumentException("hook " + hook + " takes no arguments: " + args);
+    }
+
     /** 활성 범위 밖이라 tick 대신 도는 틱(Spigot inactiveTick). 기본은 아무것도 안 한다. */
     public void inactiveTick() {}
 
@@ -575,7 +620,7 @@ public abstract non-sealed class Entity implements Rider {
         if (boardingCooldown > 0) boardingCooldown--;
         xRotO = xRot;
         yRotO = yRot;
-        handlePortal();
+        handlePortalEntry();
         wasInPowderSnow = isInPowderSnow;
         isInPowderSnow = false;
         updateInWaterStateAndDoFluidPushing();
@@ -1422,7 +1467,18 @@ public abstract non-sealed class Entity implements Rider {
 
     public static final int MOVER_SELF = 0, MOVER_PLAYER = 1, MOVER_PISTON = 2, MOVER_SHULKER_BOX = 3, MOVER_SHULKER = 4;
 
-    public void move(int mover, double dx, double dy, double dz) {
+    /**
+     * 바닐라 {@code move(MoverType, Vec3)} 의 입구: 플러그인 하위 클래스가 재정의했으면 그것(T-237), 아니면 {@link #moveBody}. 서버의 모든 이동 자리(자기 이동·피스톤·
+     * 셜커 상자·셜커·탄 플레이어)가 이 이름으로 부른다. 종류별 차이는 {@link #moveBody} 를 재정의한다.
+     */
+    public final void move(int mover, double dx, double dy, double dz) {
+        var o = overrides;
+        if (o != null && o.has(org.domi.furnace.api.internal.EntityOverrides.MOVE)) o.move(mover, dx, dy, dz);
+        else moveBody(mover, dx, dy, dz);
+    }
+
+    /** 바닐라 {@code Entity#move} 몸통(종류별 재정의는 이것을). */
+    protected void moveBody(int mover, double dx, double dy, double dz) {
         if (noPhysics) {
             setPos(x + dx, y + dy, z + dz);
             return;

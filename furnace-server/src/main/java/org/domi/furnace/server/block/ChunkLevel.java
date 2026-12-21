@@ -3299,7 +3299,7 @@ public abstract class ChunkLevel implements BlockLevel {
             boolean active = !activation.on() || org.domi.furnace.server.entity.EntityActivation.checkIfActive(e, activation);   // Paper EAR(승객은 따로)
             e.setOldPosAndRot();
             e.tickCount++;
-            if (active) e.rideTick();
+            if (active) e.rideTickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
             else {   // Paper: 멈추고 inactiveTick, 자리만 탈것에 맞춘다
                 e.setDeltaMovement(0.0, 0.0, 0.0);
                 e.inactiveTick();

@@ -1729,6 +1729,11 @@ public final class PlayerVitals {
                             after.add(() -> hurt(DamageType.DROWN, 2.0f));
                         }
                     }
+                    // 바닐라 LivingEntity.baseTick(btn.aw 487~512): 눈이 물에 잠긴 승객은 탈것이 dismounts_underwater 면 내린다(숨 피해 뒤)
+                    after.add(() -> {
+                        Entity v = player.vehicle();
+                        if (v != null && v.dismountsUnderwaterEntry()) player.stopRiding();
+                    });
                 } else if (air < maxAir) {
                     air = Math.min(air + 4, maxAir);
                 }

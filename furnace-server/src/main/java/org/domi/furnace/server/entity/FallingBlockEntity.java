@@ -116,7 +116,7 @@ public class FallingBlockEntity extends Entity {
         time++;
         applyGravity();
         move(MOVER_SELF, vx(), vy(), vz());
-        handlePortal();
+        handlePortalEntry();
         if (!isRemoved() || forceTickAfterTeleportToDuplicate) {
             Pos pos = blockPosition();
             boolean concrete = behavior instanceof ConcretePowderBlock;

@@ -11,6 +11,16 @@ public abstract class EntityOverrides {
 
     /** 바닐라 {@code Entity#tick()} — 서버 틱 고리({@code ServerLevel#tickNonPassenger})와 {@code Entity#rideTick} 이 부른다. */
     public static final int TICK = 1;
+    /** 바닐라 {@code Entity#rideTick()} — 서버 틱 고리의 승객 틱({@code ServerLevel#tickPassenger}). */
+    public static final int RIDE_TICK = 1 << 1;
+    /** 바닐라 {@code Entity#move(MoverType, Vec3)} — 자기 이동·피스톤·셜커 상자·셜커·탄 플레이어의 이동. */
+    public static final int MOVE = 1 << 2;
+    /** 바닐라 {@code Entity#handlePortal()} — baseTick·떨어지는 블록·수레 틱의 포털 처리. */
+    public static final int HANDLE_PORTAL = 1 << 3;
+    /** 바닐라 {@code LivingEntity#isAffectedByFluids()} — 이동의 유체 처리·유체 속 점프. */
+    public static final int AFFECTED_BY_FLUIDS = 1 << 4;
+    /** 바닐라 {@code Entity#dismountsUnderwater()} — 눈이 물에 잠긴 승객이 이 탈것에서 내리는가. */
+    public static final int DISMOUNTS_UNDERWATER = 1 << 5;
 
     private final int mask;
 
@@ -28,4 +38,19 @@ public abstract class EntityOverrides {
 
     /** 플러그인의 {@code tick()}. */
     public abstract void tick();
+
+    /** 플러그인의 {@code rideTick()}. */
+    public abstract void rideTick();
+
+    /** 플러그인의 {@code move(MoverType, Vec3)}. mover 는 바닐라 {@code MoverType} 서수(SELF 0, PLAYER 1, PISTON 2, SHULKER_BOX 3, SHULKER 4). */
+    public abstract void move(int mover, double dx, double dy, double dz);
+
+    /** 플러그인의 {@code handlePortal()}. */
+    public abstract void handlePortal();
+
+    /** 플러그인의 {@code isAffectedByFluids()}. */
+    public abstract boolean isAffectedByFluids();
+
+    /** 플러그인의 {@code dismountsUnderwater()}. */
+    public abstract boolean dismountsUnderwater();
 }

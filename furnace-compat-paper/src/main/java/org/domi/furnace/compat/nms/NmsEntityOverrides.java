@@ -1,5 +1,7 @@
 package org.domi.furnace.compat.nms;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -23,40 +25,87 @@ public final class NmsEntityOverrides extends EntityOverrides {
     /** 걸개 메서드: 비트 → 이름·인자(Mojang 이름 — 플러그인 클래스는 SpigotRemapper 가 Mojang 이름으로 바꿔 둔다). */
     private record Hook(int bit, String name, Class<?>... params) {}
 
-    private static final List<Hook> HOOKS = List.of(new Hook(TICK, "tick"));
+    private static final List<Hook> HOOKS = List.of(
+            new Hook(TICK, "tick"),
+            new Hook(RIDE_TICK, "rideTick"),
+            new Hook(MOVE, "move", net.minecraft.world.entity.MoverType.class, net.minecraft.world.phys.Vec3.class),
+            new Hook(HANDLE_PORTAL, "handlePortal"),
+            new Hook(AFFECTED_BY_FLUIDS, "isAffectedByFluids"),
+            new Hook(DISMOUNTS_UNDERWATER, "dismountsUnderwater"));
 
-    private static final ClassValue<Integer> MASKS = new ClassValue<>() {
+    /** 클래스마다: 재정의 비트와 비트 자리별 재정의 메서드 손잡이(protected 메서드도 부른다 — 가상 호출이라 더 아래 재정의로 간다). */
+    private record Info(int mask, MethodHandle[] handles) {}
+
+    private static final Info NONE = new Info(0, new MethodHandle[0]);
+
+    private static final ClassValue<Info> INFOS = new ClassValue<>() {
         @Override
-        protected Integer computeValue(Class<?> type) { return computeMask(type); }
+        protected Info computeValue(Class<?> type) { return computeInfo(type); }
     };
 
     private final net.minecraft.world.entity.Entity shim;
+    private final MethodHandle[] handles;
 
-    private NmsEntityOverrides(int mask, net.minecraft.world.entity.Entity shim) {
-        super(mask);
+    private NmsEntityOverrides(Info info, net.minecraft.world.entity.Entity shim) {
+        super(info.mask());
         this.shim = shim;
+        this.handles = info.handles();
     }
 
     /** 그 shim 객체의 걸개(플러그인 하위 클래스가 아니거나 걸개 메서드를 하나도 재정의하지 않았으면 null). */
     public static EntityOverrides of(net.minecraft.world.entity.Entity shim) {
-        int mask = MASKS.get(shim.getClass());
-        return mask == 0 ? null : new NmsEntityOverrides(mask, shim);
+        Info info = INFOS.get(shim.getClass());
+        return info.mask() == 0 ? null : new NmsEntityOverrides(info, shim);
     }
 
     /** 그 클래스가 재정의한 걸개 비트(시험용). */
-    static int maskOf(Class<?> type) { return MASKS.get(type); }
+    static int maskOf(Class<?> type) { return INFOS.get(type).mask(); }
+
+    @Override public void tick() { call0(TICK); }
+
+    @Override public void rideTick() { call0(RIDE_TICK); }
 
     @Override
-    public void tick() {
+    public void move(int mover, double dx, double dy, double dz) {
+        call2(MOVE, MOVERS[mover], new net.minecraft.world.phys.Vec3(dx, dy, dz));
+    }
+
+    @Override public void handlePortal() { call0(HANDLE_PORTAL); }
+
+    @Override public boolean isAffectedByFluids() { return (Boolean) call0(AFFECTED_BY_FLUIDS); }
+
+    @Override public boolean dismountsUnderwater() { return (Boolean) call0(DISMOUNTS_UNDERWATER); }
+
+    /** 서버 Entity.MOVER_* 서수 → 바닐라 MoverType(이름으로 — 서수는 같지만 껍데기 열거형 순서에 기대지 않는다). */
+    private static final net.minecraft.world.entity.MoverType[] MOVERS = {net.minecraft.world.entity.MoverType.valueOf("SELF"),
+            net.minecraft.world.entity.MoverType.valueOf("PLAYER"), net.minecraft.world.entity.MoverType.valueOf("PISTON"),
+            net.minecraft.world.entity.MoverType.valueOf("SHULKER_BOX"), net.minecraft.world.entity.MoverType.valueOf("SHULKER")};
+
+    /**
+     * 플러그인 재정의를 부른다(call0·call2). 재정의가 던진 것은 그대로 — 단 RuntimeException 이 아닌 오류(연결 오류·스택 넘침)는 IllegalStateException 으로 감싼다:
+     * Paper guardEntityTick 은 Throwable 을 잡아 그 엔티티를 지우고, 서버 틱 고리는 RuntimeException 을 같은 처리로 받는다. 메모리 부족 같은 VM 오류는 그대로.
+     */
+    private Object call0(int bit) {
         try {
-            shim.tick();
-        } catch (RuntimeException | VirtualMachineError fatalOrHandled) {
-            if (fatalOrHandled instanceof StackOverflowError so) throw new IllegalStateException(so);
-            throw fatalOrHandled;
-        } catch (Error linkage) {
-            // Paper guardEntityTick 은 Throwable 을 잡아 그 엔티티를 지운다 — 서버 틱 고리는 RuntimeException 을 같은 처리로 받는다
-            throw new IllegalStateException(linkage);
+            return (Object) handles[Integer.numberOfTrailingZeros(bit)].invokeExact((Object) shim);
+        } catch (Throwable e) {
+            throw rethrow(e);
         }
+    }
+
+    private Object call2(int bit, Object a, Object b) {
+        try {
+            return (Object) handles[Integer.numberOfTrailingZeros(bit)].invokeExact((Object) shim, a, b);
+        } catch (Throwable e) {
+            throw rethrow(e);
+        }
+    }
+
+    private static RuntimeException rethrow(Throwable e) {
+        if (e instanceof RuntimeException r) return r;
+        if (e instanceof StackOverflowError) return new IllegalStateException(e);
+        if (e instanceof VirtualMachineError v) throw v;
+        return new IllegalStateException(e);
     }
 
     /** 플러그인 클래스인가(shim 사슬 밖): net.minecraft 밖이거나 shim 과 다른 로더. */
@@ -64,30 +113,39 @@ public final class NmsEntityOverrides extends EntityOverrides {
         return !k.getName().startsWith("net.minecraft.") || k.getClassLoader() != net.minecraft.world.entity.Entity.class.getClassLoader();
     }
 
-    private static int computeMask(Class<?> type) {
-        if (!net.minecraft.world.entity.Entity.class.isAssignableFrom(type) || !pluginClass(type)) return 0;
+    private static Info computeInfo(Class<?> type) {
+        if (!net.minecraft.world.entity.Entity.class.isAssignableFrom(type) || !pluginClass(type)) return NONE;
         int mask = 0;
+        MethodHandle[] handles = new MethodHandle[HOOKS.size()];
         Set<String> hooked = new TreeSet<>();
         for (Hook h : HOOKS) {
             for (Class<?> k = type; k != null && pluginClass(k); k = k.getSuperclass()) {
-                if (declares(k, h.name(), h.params())) {
-                    mask |= h.bit();
-                    hooked.add(key(h.name(), h.params()));
-                    break;
+                Method m = declared(k, h.name(), h.params());
+                if (m == null) continue;
+                try {
+                    m.setAccessible(true);
+                    // (Object, Object…)Object 꼴로 맞춰 invokeExact 로 부른다(틱마다 배열·반사 없이)
+                    handles[Integer.numberOfTrailingZeros(h.bit())] = MethodHandles.lookup().unreflect(m).asType(java.lang.invoke.MethodType.genericMethodType(h.params().length + 1));
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    throw new IllegalStateException("cannot call " + k.getName() + "#" + h.name() + " for the server: " + e, e);
                 }
+                mask |= h.bit();
+                hooked.add(key(h.name(), h.params()));
+                break;
             }
         }
         warnUnhooked(type, hooked);
-        return mask;
+        return mask == 0 ? NONE : new Info(mask, handles);
     }
 
-    private static boolean declares(Class<?> k, String name, Class<?>[] params) {
+    /** 그 클래스가 선언한 재정의 메서드(정적·private·추상·다리 메서드 제외), 없으면 null. */
+    private static Method declared(Class<?> k, String name, Class<?>[] params) {
         try {
             Method m = k.getDeclaredMethod(name, params);
             int mod = m.getModifiers();
-            return !Modifier.isStatic(mod) && !Modifier.isPrivate(mod) && !Modifier.isAbstract(mod) && !m.isBridge() && !m.isSynthetic();
+            return !Modifier.isStatic(mod) && !Modifier.isPrivate(mod) && !Modifier.isAbstract(mod) && !m.isBridge() && !m.isSynthetic() ? m : null;
         } catch (NoSuchMethodException e) {
-            return false;
+            return null;
         }
     }
 

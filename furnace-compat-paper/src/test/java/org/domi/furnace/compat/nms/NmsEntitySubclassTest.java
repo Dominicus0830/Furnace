@@ -207,5 +207,128 @@ class NmsEntitySubclassTest {
         }
     }
 
+    /** GSit 좌석의 나머지 재정의 꼴: 이동·포털·승객 틱·참거짓 질의(2단계). */
+    static class FullSeat extends ArmorStand {
+        volatile int moves, portals, rideTicks, ticks;
+        volatile boolean blockMoves = true;
+
+        FullSeat(Level level, double x, double y, double z) { super(level, x, y, z); }
+
+        @Override public void tick() { ticks++; super.tick(); }
+
+        @Override
+        public void move(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 movement) {
+            moves++;
+            if (!blockMoves) super.move(type, movement);
+        }
+
+        @Override protected void handlePortal() { portals++; }
+
+        @Override public void rideTick() { rideTicks++; }
+
+        // 얇은 컴파일 세계의 shim 에는 이 둘이 없다(껍데기 jar 에만) — 실제 플러그인은 Paper 에 대고 컴파일해 재정의다. 걸개는 이름·인자로 찾는다
+        protected boolean isAffectedByFluids() { return false; }
+
+        public boolean dismountsUnderwater() { return true; }
+    }
+
+    @Test
+    void moveHandlePortalAndQueriesGoThroughTheOverrides() throws Exception {
+        double y = at.y() + 0.25;
+        FullSeat seat = new FullSeat(level, at.x() + 5.5, y, at.z() + 0.5);
+        assertEquals(EntityOverrides.TICK | EntityOverrides.MOVE | EntityOverrides.HANDLE_PORTAL | EntityOverrides.RIDE_TICK
+                | EntityOverrides.AFFECTED_BY_FLUIDS | EntityOverrides.DISMOUNTS_UNDERWATER, NmsEntityOverrides.maskOf(FullSeat.class));
+        assertTrue(on(() -> level.addFreshEntity(seat, SpawnReason.CUSTOM)));
+        try {
+            var s = (org.domi.furnace.server.entity.LivingEntity) serverEntity(seat);
+            server.tick(5);
+            assertTrue(seat.ticks >= 5);
+            // 기본 틱(super.tick)의 자기 이동이 재정의된 move 로 온다 — 막았으니 공중에 그대로
+            assertTrue(seat.moves >= 4, "moves " + seat.moves);
+            assertEquals(y, (double) on(() -> s.y()), 1e-9);
+            // 기본 틱의 baseTick 이 포털 처리를 재정의로 부른다
+            assertTrue(seat.portals >= 5, "portals " + seat.portals);
+            // 질의: 서버 입구가 재정의 값을 본다
+            var fluids = org.domi.furnace.server.entity.LivingEntity.class.getDeclaredMethod("isAffectedByFluidsEntry");
+            fluids.setAccessible(true);
+            assertEquals(false, on(() -> invoke(fluids, s)));
+            assertTrue(on(s::dismountsUnderwaterEntry));
+            assertFalse(on(s::dismountsUnderwater), "서버 몸통은 갑옷 거치대 태그 값");
+            // super.move 는 서버 기본 이동(중력으로 떨어진다)
+            seat.blockMoves = false;
+            server.tick(5);
+            assertTrue(on(() -> s.y()) < y);
+        } finally {
+            on(() -> { seat.getBukkitEntity().remove(); return null; });
+        }
+    }
+
+    static Object invoke(java.lang.reflect.Method m, Object self) {
+        try {
+            return m.invoke(self);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Test
+    void aRidingSubclassGetsItsRideTickInsteadOfTick() {
+        var pig = EntityType.PIG.create(level);
+        pig.moveTo(at.x() + 6.5, at.y() - 3, at.z() + 0.5, 0.0F, 0.0F);
+        assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
+        FullSeat seat = new FullSeat(level, at.x() + 6.5, at.y() - 2, at.z() + 0.5);
+        assertTrue(on(() -> level.addFreshEntity(seat, SpawnReason.CUSTOM)));
+        try {
+            assertTrue(on(() -> seat.startRiding(pig, true)));
+            int ticks = seat.ticks;
+            server.tick(4);
+            assertTrue(seat.rideTicks >= 4, "승객 틱은 재정의된 rideTick: " + seat.rideTicks);
+            assertEquals(ticks, seat.ticks, "재정의가 super.rideTick 을 안 부르면 tick 도 안 돈다(바닐라 rideTick 이 tick 을 부른다)");
+        } finally {
+            on(() -> { seat.getBukkitEntity().remove(); pig.getBukkitEntity().remove(); return null; });
+        }
+    }
+
+    /** 돼지를 상속해 물속에서도 승객을 안 내리는 탈것. */
+    static class DryPig extends net.minecraft.world.entity.animal.Pig {
+        DryPig(Level level) { super(EntityType.PIG, level); }
+
+        public boolean dismountsUnderwater() { return false; }   // 얇은 세계에는 없다(위와 같음)
+    }
+
+    /** 바닐라 LivingEntity.baseTick: 눈이 물에 잠긴 승객은 탈것이 dismounts_underwater(돼지)면 내린다 — 재정의가 거짓이면 그대로 탄다. */
+    @Test
+    void submergedRidersDismountUnlessTheVehicleSaysNo() {
+        int bx = at.x() + 10, bz = at.z() + 10, by = at.y() - 4;
+        on(() -> {
+            var water = net.minecraft.world.level.block.Blocks.WATER.defaultBlockState();
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = 0; dy < 8; dy++) {
+                level.setBlock(new net.minecraft.core.BlockPos(bx + dx, by + dy, bz + dz), water, 2);
+            }
+            return null;
+        });
+        var pig = EntityType.PIG.create(level);
+        pig.moveTo(bx + 0.5, by + 1, bz + 0.5, 0.0F, 0.0F);
+        var dry = new DryPig(level);
+        dry.moveTo(bx + 1.5, by + 1, bz + 0.5, 0.0F, 0.0F);
+        var z1 = EntityType.ZOMBIE.create(level);
+        z1.moveTo(bx + 0.5, by + 2, bz + 0.5, 0.0F, 0.0F);
+        var z2 = EntityType.ZOMBIE.create(level);
+        z2.moveTo(bx + 1.5, by + 2, bz + 0.5, 0.0F, 0.0F);
+        for (var e : java.util.List.of(pig, dry, z1, z2)) assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
+        try {
+            assertTrue(on(() -> z1.startRiding(pig, true)));
+            assertTrue(on(() -> z2.startRiding(dry, true)));
+            server.tick(3);
+            assertFalse(on(z1::isPassenger), "돼지는 dismounts_underwater — 물에 잠긴 좀비가 내린다");
+            assertTrue(on(z2::isPassenger), "재정의가 거짓이면 그대로");
+        } finally {
+            on(() -> {
+                for (var e : java.util.List.of(pig, dry, z1, z2)) e.getBukkitEntity().remove();
+                return null;
+            });
+        }
+    }
+
     static void assertNotSame(Object a, Object b) { org.junit.jupiter.api.Assertions.assertNotSame(a, b); }
 }

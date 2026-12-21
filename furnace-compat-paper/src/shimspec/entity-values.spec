@@ -28,6 +28,13 @@ class net.minecraft.world.entity.player.ChatVisiblity
   getId -> @hand pure
   getKey -> @hand pure
   byId -> @hand pure
+# 이동 종류(플러그인 하위 클래스의 move 재정의 걸개 T-237 — 서버 Entity.MOVER_* 와 같은 서수)
+class net.minecraft.world.entity.MoverType
+  SELF
+  PLAYER
+  PISTON
+  SHULKER_BOX
+  SHULKER
 class net.minecraft.world.entity.HumanoidArm
   LEFT = (0, "left", "options.mainHand.left")
   RIGHT = (1, "right", "options.mainHand.right")

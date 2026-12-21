@@ -1418,6 +1418,20 @@ class Entity {
      */
     public void tick() { furnaceDefaultCall("Entity#tick", org.domi.furnace.api.internal.EntityOverrides.TICK); }
 
+    /** 바닐라 {@code rideTick()}: 월드의 엔티티면 서버의 기본 승객 틱 한 번(그 안의 tick 은 걸개를 본다 — 바닐라의 가상 호출처럼). 월드 밖은 UnsupportedNmsCall. */
+    public void rideTick() { furnaceDefaultCall("Entity#rideTick", org.domi.furnace.api.internal.EntityOverrides.RIDE_TICK); }
+
+    /**
+     * 바닐라 {@code move(MoverType, Vec3)}: 월드의 엔티티면 서버의 기본 이동 한 번(충돌·발걸음·블록 안 효과 — 하위 클래스의 {@code super.move}). 월드 밖은 UnsupportedNmsCall
+     * (바닐라도 레벨의 충돌을 본다).
+     */
+    public void move(MoverType type, net.minecraft.world.phys.Vec3 movement) {
+        furnaceDefaultCall("Entity#move", org.domi.furnace.api.internal.EntityOverrides.MOVE, type.ordinal(), movement.x, movement.y, movement.z);
+    }
+
+    /** 바닐라 {@code handlePortal()}: 월드의 엔티티면 서버의 기본 포털 처리 한 번. 월드 밖은 UnsupportedNmsCall. */
+    protected void handlePortal() { furnaceDefaultCall("Entity#handlePortal", org.domi.furnace.api.internal.EntityOverrides.HANDLE_PORTAL); }
+
     /** 걸개 메서드의 서버 기본 몸통 한 번({@code EntityEdit.DefaultCall}). */
     private Object furnaceDefaultCall(String what, int hook, Object... args) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.DefaultCall(hook, java.util.List.of(args)));

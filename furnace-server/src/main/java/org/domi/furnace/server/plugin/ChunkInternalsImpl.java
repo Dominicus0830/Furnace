@@ -1131,7 +1131,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return ApiNbt.toApi(org.domi.furnace.server.command.builtin.DataCommands.entityData(e));
             }
             case EntityEdit.DefaultCall c -> {
-                return defaultCall(e, c);
+                return e.defaultCall(c.hook(), c.args());
             }
             case EntityEdit.Load l -> {
                 var tag = ApiNbt.toServer(l.tag());
@@ -2582,18 +2582,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
         for (EntityOp op : ops) if (op instanceof EntityOp.Overrides o) e.overrides = o.overrides();   // 첫 틱 전에(T-237)
         for (EntityOp op : ops) if (op instanceof EntityOp.AddHook h) h.beforeEvents().accept(handle);
-    }
-
-    /**
-     * 걸개 메서드의 서버 기본 몸통(T-237 — 플러그인 재정의 안의 {@code super.x()}): 걸개를 거치지 않고 서버 몸통을 한 번 돈다. 주인 스레드(entityNow 가 봤다).
-     */
-    private static Object defaultCall(org.domi.furnace.server.entity.Entity e, EntityEdit.DefaultCall c) {
-        if (c.hook() == org.domi.furnace.api.internal.EntityOverrides.TICK) {
-            if (!c.args().isEmpty()) throw new IllegalArgumentException("tick takes no arguments: " + c.args());
-            e.tick();
-            return null;
-        }
-        throw new IllegalArgumentException("unknown hook " + c.hook());
     }
 
     /** 바닐라 SynchedEntityData#set: 칸 번호·값 종류를 그 종류의 배치로 확인하고 서버 칸에 쓴다(값이 바뀌면 종류별 훅). */

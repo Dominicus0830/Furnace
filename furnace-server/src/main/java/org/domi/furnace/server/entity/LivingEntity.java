@@ -1517,6 +1517,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
                         hurt(new Damage("drown", false, false, false), 2.0F);
                     }
                 }
+                // 바닐라 btn.aw 오프셋 487~512: 눈이 물에 잠긴 승객은 탈것이 dismounts_underwater(말·돼지·거미 등)면 내린다
+                Entity v = vehicle();
+                if (v != null && v.dismountsUnderwaterEntry()) stopRiding();
             } else if (getAirSupply() < maxAirSupplyNow()) {
                 setAirSupply(increaseAirSupply(getAirSupply()));
             }
@@ -1630,7 +1633,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             serverAiStep();
         }
         if (isSensitiveToWater() && isInWaterRainOrBubble()) hurt(new Damage("drown", false, false, false), 1.0F);
-        if (jumping && isAffectedByFluids()) {
+        if (jumping && isAffectedByFluidsEntry()) {
             double d3 = isInLava() ? fluidHeight(false) : fluidHeight(true);
             boolean inWater = isInWater() && d3 > 0.0;
             double d4 = getFluidJumpThreshold();
@@ -1944,6 +1947,21 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     protected boolean isAffectedByFluids() { return true; }
 
+    /** 바닐라가 {@code isAffectedByFluids()} 를 묻는 자리(이동의 유체 처리·유체 속 점프)의 입구: 플러그인 하위 클래스가 재정의했으면 그것(T-237). */
+    protected final boolean isAffectedByFluidsEntry() {
+        var o = overrides;
+        return o != null && o.has(org.domi.furnace.api.internal.EntityOverrides.AFFECTED_BY_FLUIDS) ? o.isAffectedByFluids() : isAffectedByFluids();
+    }
+
+    @Override
+    public Object defaultCall(int hook, java.util.List<Object> args) {
+        if (hook == org.domi.furnace.api.internal.EntityOverrides.AFFECTED_BY_FLUIDS) {
+            noArgs(hook, args);
+            return isAffectedByFluids();
+        }
+        return super.defaultCall(hook, args);
+    }
+
     /** getBlockJumpFactor: 칸 → 1.0 이면 아래 칸의 점프 계수. */
     protected float getBlockJumpFactor() {
         float f = org.domi.furnace.server.block.BlockInfo.get().jumpFactor(org.domi.furnace.server.block.B.block(level.getBlockState(blockPosition())));
@@ -2012,7 +2030,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         @Override public boolean isSprinting() { return LivingEntity.this.isSprinting(); }
         @Override public boolean isInWater() { return LivingEntity.this.isInWater(); }
         @Override public boolean isInLava() { return LivingEntity.this.isInLava(); }
-        @Override public boolean isAffectedByFluids() { return LivingEntity.this.isAffectedByFluids(); }
+        @Override public boolean isAffectedByFluids() { return LivingEntity.this.isAffectedByFluidsEntry(); }
         @Override public boolean canStandOnFluidHere() { return LivingEntity.this instanceof Mob m && m.canStandOnFluid(level.getFluidState(blockPosition())); }
         @Override public double fluidHeight(boolean water) { return LivingEntity.this.fluidHeight(water); }
         @Override public double getFluidJumpThreshold() { return LivingEntity.this.getFluidJumpThreshold(); }

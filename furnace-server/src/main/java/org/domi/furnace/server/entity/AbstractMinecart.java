@@ -232,7 +232,7 @@ public abstract class AbstractMinecart extends Entity {
         if (getHurtTime() > 0) setHurtTime(getHurtTime() - 1);
         if (getDamage() > 0.0F) setDamage(getDamage() - 1.0F);
         checkBelowWorld();
-        handlePortal();
+        handlePortalEntry();
         applyGravity();
         int i = floor(x()), j = floor(y()), k = floor(z());
         if (B.isTag(level.getBlockState(new Pos(i, j - 1, k)), "minecraft:rails")) j--;
