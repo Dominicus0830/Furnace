@@ -349,6 +349,7 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   handDropChances => org.domi.furnace.compat.nms.NmsEntityFields.handDropChances read=owner
   armorDropChances => org.domi.furnace.compat.nms.NmsEntityFields.armorDropChances read=owner
   bodyArmorItem => org.domi.furnace.compat.nms.NmsEntityFields.bodyArmorItem read=any write
+  bodyArmorDropChance:F => org.domi.furnace.compat.nms.NmsEntityFields.bodyArmorDropChance read=owner write
   getLookControl -> @hand read=owner
   getJumpControl -> @hand read=owner
   # 공격 대상(서버 몹의 target — 월드 밖 몹은 setTarget 이 UnsupportedNmsCall)

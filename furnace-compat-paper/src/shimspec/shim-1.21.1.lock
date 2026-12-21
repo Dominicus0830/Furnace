@@ -1404,6 +1404,7 @@ F	net/minecraft/world/entity/Mob	ambientSoundTime	I	1	-
 F	net/minecraft/world/entity/Mob	armorDropChances	[F	17	-
 F	net/minecraft/world/entity/Mob	armorItems	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 F	net/minecraft/world/entity/Mob	aware	Z	1	-
+F	net/minecraft/world/entity/Mob	bodyArmorDropChance	F	4	-
 F	net/minecraft/world/entity/Mob	bodyArmorItem	Lnet/minecraft/world/item/ItemStack;	2	-
 F	net/minecraft/world/entity/Mob	bodyRotationControl	Lnet/minecraft/world/entity/ai/control/BodyRotationControl;	18	-
 F	net/minecraft/world/entity/Mob	goalSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;	1	-

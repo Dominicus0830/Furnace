@@ -218,6 +218,12 @@ public final class NmsEntityFields {
     /** Paper {@code Mob.armorItems}(final): 방어구 4칸(발·다리·가슴·머리) — 서버 몹의 장비 칸에 묶인 목록. */
     public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> armorItems(net.minecraft.world.entity.Mob self) { return self.furnaceEquipmentField(false); }
 
+    /** Paper {@code Mob.bodyArmorDropChance}(protected float): 서버 몹의 동물 갑옷 드롭 확률. */
+    public static float bodyArmorDropChance(net.minecraft.world.entity.Mob self) { return (Float) self.furnaceField("Mob#bodyArmorDropChance", EntityField.BODY_ARMOR_DROP_CHANCE); }
+
+    /** {@code bodyArmorDropChance} 쓰기: 서버 몹의 값만 바꾼다. */
+    public static void bodyArmorDropChance(net.minecraft.world.entity.Mob self, float value) { self.furnaceSetField("Mob#bodyArmorDropChance", EntityField.BODY_ARMOR_DROP_CHANCE, value); }
+
     /** Paper {@code Mob.bodyArmorItem}(private): 동물 갑옷 칸 — 서버 몹의 body 칸에 묶인 스택. */
     public static net.minecraft.world.item.ItemStack bodyArmorItem(net.minecraft.world.entity.Mob self) { return self.furnaceBodyArmorRead(); }
 

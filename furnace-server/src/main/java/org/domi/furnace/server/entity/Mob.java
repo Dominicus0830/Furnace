@@ -132,6 +132,11 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     public float[] armorDropChancesArray() { return armorDropChances; }
     private float bodyArmorDropChance = DEFAULT_EQUIPMENT_DROP_CHANCE;
+
+    /** NMS shim(Paper {@code Mob.bodyArmorDropChance} protected float)용: 동물 갑옷 드롭 확률. 소유 region 스레드만. */
+    public float bodyArmorDropChance() { return bodyArmorDropChance; }
+
+    public void bodyArmorDropChance(float chance) { this.bodyArmorDropChance = chance; }
     private boolean canPickUpLoot;
 
     @Override

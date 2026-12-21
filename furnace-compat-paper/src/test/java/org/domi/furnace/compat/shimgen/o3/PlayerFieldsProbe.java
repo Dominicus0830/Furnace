@@ -52,7 +52,7 @@ public final class PlayerFieldsProbe {
                 java.lang.reflect.Method toJson = net.minecraft.stats.ServerStatsCounter.class.getDeclaredMethod("toJson");
                 toJson.setAccessible(true);
                 String json = (String) toJson.invoke(counter);
-                check(out, "toJson has jump", true, json.contains("\"minecraft:custom\":{\"minecraft:jump\":5"));
+                check(out, "toJson has jump " + json, true, json.contains("\"minecraft:custom\":{") && json.contains("\"minecraft:jump\":5") && json.contains("\"DataVersion\""));
                 var dirty = FieldRedirects.get$ServerStatsCounter$dirty(counter);
                 dirty.clear();
                 check(out, "dirty cleared", 0, dirty.size());
