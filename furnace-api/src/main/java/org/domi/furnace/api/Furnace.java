@@ -203,6 +203,9 @@ public interface Furnace {
     /** 플러그인 양조 레시피({@link org.domi.furnace.api.recipe.BrewingRecipes}). */
     default org.domi.furnace.api.recipe.BrewingRecipes brewing() { throw new UnsupportedOperationException("brewing"); }
 
+    /** 사용자 엔티티 종류({@link org.domi.furnace.api.entity.custom.CustomEntities}) — 바닐라 바탕 종류 위에 플러그인 동작을 얹는다. */
+    default org.domi.furnace.api.entity.custom.CustomEntities customEntities() { throw new UnsupportedOperationException("customEntities"); }
+
     /** 아이템별 발사기 동작({@link org.domi.furnace.api.item.DispenseBehaviors}). */
     default org.domi.furnace.api.item.DispenseBehaviors dispenseBehaviors() { throw new UnsupportedOperationException("dispenseBehaviors"); }
 
