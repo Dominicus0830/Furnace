@@ -751,6 +751,20 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return EntityHandle.of(host, bolt);
     }
 
+    @Override
+    public Entity spawnFallingBlockNow(Location at, org.domi.furnace.api.world.BlockData data) {
+        java.util.Objects.requireNonNull(at, "Location cannot be null");
+        java.util.Objects.requireNonNull(data, "BlockData cannot be null");
+        if (!at.world().equals(world.dimension())) throw new IllegalArgumentException("position in another dimension: " + at.world());
+        ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
+        Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "spawnFallingBlockNow");
+        if (r == null || !r.chunkLoaded(cp)) throw new IllegalStateException("the chunk is not loaded: " + cp);
+        var level = r.level();
+        var e = org.domi.furnace.server.entity.FallingBlockEntity.forApi(level, at.x(), at.y(), at.z(), ApiConvert.stateId(data, world.blockRegistry()));
+        level.addFreshEntityWithPassengers(e.spawnReason("CUSTOM"));   // Paper 는 스폰 이벤트가 취소돼도 만든 엔티티를 돌려준다
+        return EntityHandle.of(host, e);
+    }
+
     private String spawnableId(String type, Location at) {
         String id = type.indexOf(':') < 0 ? "minecraft:" + type : type;
         if (!org.domi.furnace.server.command.arguments.EntityTypes.isKnown(id) || id.equals("minecraft:player") || id.equals("minecraft:fishing_bobber")) {
