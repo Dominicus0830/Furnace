@@ -117,7 +117,8 @@ Paper 에서 플러그인 하위 클래스 엔티티는 저장되면 바닐라 �
 - **3단계(GSit 3.9.0 실물):** 기동·`SeatEntity` 진짜 하위 클래스 정의까지 됨(심볼 143 중 140 shim 있음). 고친 것: 플레이어 `getVehicle`,
   `ServerCommonPacketListenerImpl.connection` 공개, 월드 밖 엔티티의 포트 `set*` 호출을 넣기 직후(스폰 이벤트 전)로 미뤄 다시 부르기
   (`Peers.deferDetached` → `EntityOp.AfterInsert`). 아직 `/sit` 이 막히는 곳:
-  - 월드 밖 `LivingEntity#getAttribute`(`SeatEntity` 생성자, `AttributeInstance.furnaceOf` 가 월드 밖 손잡이를 못 받음).
-  - 월드 밖 `Mob#setNoAi`·목표(`BoxEntity`, `NmsGoals.notInWorld`).
-  - `ServerPlayer#STANDING_DIMENSIONS`, `ServerGamePacketListenerImpl#resetPosition`, moonrise `EntityLookup.addNewEntity` 길 확인.
+  - (4단계, 이 묶음에서 채움) 월드 밖 `LivingEntity#getAttribute` — `AttributeInstance.furnaceOfDetached` 가 `DetachedEntityHandle` 의 상태 손잡이(세션 기록 프록시)를 보고, 읽기는 세션 값·쓰기는 넣을 때 재생.
+  - (4단계) 월드 밖 `Mob#setNoAi` — 샌드박스에 하고 새 `EntityOp.GoalSetNoAi` 로 기록해 넣을 때 재생. 월드 밖 목표 추가 등은 기존 `NmsGoals` 샌드박스 길.
+  - (4단계) `ServerGamePacketListenerImpl#resetPosition`(서버 `PlayerMoveValidator.resetPosition` 로 가는 다리 `playerResetPositionNow`), `Player.STANDING_DIMENSIONS`(바닐라 클래스 초기화 식 그대로 —
+    `EntityDimensions` 몸통이 없는 빌드에서는 `Player` 초기화가 깨지지 않게 null). moonrise `EntityLookup.addNewEntity` 길은 `NmsEntityCreateTest` 가 이미 덮는다.
   - Spigot 이름 플러그인이라 매핑 파일이 필요(클라우드는 hub.spigotmc.org 403 — 로컬 시험은 Paper `reobf.tiny` 로 만들어 씀).

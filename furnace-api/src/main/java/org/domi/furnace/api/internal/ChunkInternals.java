@@ -1036,6 +1036,9 @@ public interface ChunkInternals {
     /** 바닐라 {@code ServerGamePacketListenerImpl#teleport(Location)}(Paper internalTeleport): 이벤트 없이 좌표·각도를 정하고 클라이언트에 보정 위치를 보낸다. */
     default void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch) { throw new UnsupportedOperationException("playerCorrectNow"); }
 
+    /** 바닐라 {@code ServerGamePacketListenerImpl#resetPosition}: 이동 검증의 처음·마지막 좋은 위치를 플레이어의 지금 위치로 맞춘다(탈것에 태운 직후 같은 때). */
+    default void playerResetPositionNow(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("playerResetPositionNow"); }
+
     /**
      * Paper {@code internalTeleport(x, y, z, yaw, pitch, Set<RelativeMovement>)}: 이벤트 없이 보정 텔레포트. relative 는 {@code Entity.TP_RELATIVE_*} 비트 —
      * 그 축의 값은 지금 값에 더하는 변위이고 클라이언트에도 그 축의 상대 깃발과 변위 그대로 간다.
@@ -2266,6 +2269,9 @@ public interface ChunkInternals {
 
         /** 바닐라 {@code setControlFlag}(GoalControl 순서 번호). */
         record GoalControlFlag(boolean targets, int control, boolean enabled) implements EntityOp {}
+
+        /** 바닐라 {@code Mob#setNoAi}(넣기 전 몹의 AI 끄기 — 플러그인 하위 클래스 생성자가 흔히 부른다). */
+        record GoalSetNoAi(boolean noAi) implements EntityOp {}
 
         /**
          * 넣을 엔티티의 재생을 마친 뒤, 스폰 이벤트 전에 주인 스레드에서 그 엔티티의 핸들로 부른다(넣기 전 객체가 이벤트 처리기 안에서 넣을 엔티티를 보게 —

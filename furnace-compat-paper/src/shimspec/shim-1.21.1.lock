@@ -2923,6 +2923,7 @@ F	net/minecraft/world/entity/player/Player	DATA_PLAYER_MAIN_HAND	Lnet/minecraft/
 F	net/minecraft/world/entity/player/Player	DATA_PLAYER_MODE_CUSTOMISATION	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
 F	net/minecraft/world/entity/player/Player	DATA_SHOULDER_LEFT	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/nbt/CompoundTag;>;
 F	net/minecraft/world/entity/player/Player	DATA_SHOULDER_RIGHT	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/nbt/CompoundTag;>;
+F	net/minecraft/world/entity/player/Player	STANDING_DIMENSIONS	Lnet/minecraft/world/entity/EntityDimensions;	25	-
 F	net/minecraft/world/entity/player/Player	abilities	Lnet/minecraft/world/entity/player/Abilities;	18	-
 F	net/minecraft/world/entity/player/Player	affectsSpawning	Z	1	-
 F	net/minecraft/world/entity/player/Player	containerMenu	Lnet/minecraft/world/inventory/AbstractContainerMenu;	1	-

@@ -28,6 +28,8 @@ class AttributeInstance {
     private final Holder<Attribute> attribute;
     private final org.domi.furnace.api.entity.LivingEntity entity;
     private final org.domi.furnace.api.entity.attribute.Attribute furnace;
+    /** 월드 밖 엔티티의 속성: 세션 위 기록 프록시(DetachedEntityHandle). 읽기는 세션 값, 쓰기는 기록되어 넣을 때 재생된다. 아니면 null. */
+    private final org.domi.furnace.api.entity.attribute.AttributeInstance sessionInstance;
 
     // ---- 엔티티에 붙지 않은(바닐라 생성자로 만든) 속성: 값만 든다. 바닐라 AttributeInstance 와 같은 계산·같은 순서로 onDirty 를 부른다.
     private final java.util.Map<AttributeModifier.Operation, java.util.Map<ResourceLocation, AttributeModifier>> detachedByOperation = new java.util.EnumMap<>(AttributeModifier.Operation.class);
@@ -41,6 +43,7 @@ class AttributeInstance {
         this.attribute = java.util.Objects.requireNonNull(attribute, "attribute");
         this.entity = null;
         this.furnace = null;
+        this.sessionInstance = null;
         this.onDirty = java.util.Objects.requireNonNull(onDirty, "onDirty");
         this.detachedBase = attribute.value().getDefaultValue();
     }
@@ -79,6 +82,24 @@ class AttributeInstance {
         this.attribute = attribute;
         this.entity = entity;
         this.furnace = furnace;
+        this.sessionInstance = null;
+    }
+
+    private AttributeInstance(Holder<Attribute> attribute, org.domi.furnace.api.entity.attribute.Attribute furnace,
+                              org.domi.furnace.api.entity.attribute.AttributeInstance sessionInstance) {
+        this.attribute = attribute;
+        this.entity = null;
+        this.furnace = furnace;
+        this.sessionInstance = sessionInstance;
+    }
+
+    /** 바닐라 생성자로 만든(서버·세션 어디에도 안 붙은) 값 전용인가. */
+    private boolean plain() { return entity == null && sessionInstance == null; }
+
+    /** 호환 모듈 전용 — 월드 밖 엔티티(Paper 의 넣기 전 NMS 엔티티)의 속성. 그 엔티티가 이 속성을 가지면 세션 보기, 아니면 null. */
+    public static AttributeInstance furnaceOfDetached(org.domi.furnace.api.entity.LivingEntityState state, Holder<Attribute> attribute) {
+        var a = org.domi.furnace.compat.nms.NmsAttributes.furnace(attribute);
+        return state.attribute(a).map(i -> new AttributeInstance(attribute, a, i)).orElse(null);
     }
 
     /** 호환 모듈 전용 — 그 엔티티가 이 속성을 가지면 그 보기, 아니면 null(바닐라 getAttribute). */
@@ -89,10 +110,10 @@ class AttributeInstance {
 
     public Holder<Attribute> getAttribute() { return attribute; }
 
-    public double getBaseValue() { return entity == null ? detachedBase : read(org.domi.furnace.api.entity.attribute.AttributeInstance::baseValue, h -> h.baseValue()); }
+    public double getBaseValue() { return plain() ? detachedBase : read(org.domi.furnace.api.entity.attribute.AttributeInstance::baseValue, h -> h.baseValue()); }
 
     public void setBaseValue(double value) {
-        if (entity == null) {
+        if (plain()) {
             if (value != detachedBase) {
                 detachedBase = value;
                 detachedDirty();
@@ -106,11 +127,11 @@ class AttributeInstance {
     }
 
     /** 바닐라: 수정자까지 합쳐 범위로 자른 값. */
-    public double getValue() { return entity == null ? detachedValue() : read(org.domi.furnace.api.entity.attribute.AttributeInstance::value, h -> h.value()); }
+    public double getValue() { return plain() ? detachedValue() : read(org.domi.furnace.api.entity.attribute.AttributeInstance::value, h -> h.value()); }
 
     /** 바닐라: 달려 있는 수정자 전부(바꿀 수 없는 사본). */
     public Set<AttributeModifier> getModifiers() {
-        if (entity == null) return java.util.Collections.unmodifiableSet(new LinkedHashSet<>(detachedById.values()));
+        if (plain()) return java.util.Collections.unmodifiableSet(new LinkedHashSet<>(detachedById.values()));
         var list = read(org.domi.furnace.api.entity.attribute.AttributeInstance::modifiers, h -> h.modifiers());
         Set<AttributeModifier> out = new LinkedHashSet<>();
         for (var m : list) out.add(nms(m));
@@ -126,7 +147,7 @@ class AttributeInstance {
 
     /** 바닐라: 같은 id 가 있으면 IllegalArgumentException("Modifier is already applied on this attribute!"). 저장하지 않는다. */
     public void addTransientModifier(AttributeModifier modifier) {
-        if (entity == null) {
+        if (plain()) {
             detachedAdd(modifier);
             return;
         }
@@ -142,7 +163,7 @@ class AttributeInstance {
 
     /** 바닐라: 같은 id 가 있으면 바꾼다(저장하지 않는다). */
     public void addOrUpdateTransientModifier(AttributeModifier modifier) {
-        if (entity == null) {   // 바닐라 그대로: 처음 값이 같은 객체면 아무것도 안 한다
+        if (plain()) {   // 바닐라 그대로: 처음 값이 같은 객체면 아무것도 안 한다
             AttributeModifier old = detachedById.put(modifier.id(), modifier);
             if (modifier != old) {
                 detachedOps(modifier.operation()).put(modifier.id(), modifier);
@@ -160,7 +181,7 @@ class AttributeInstance {
 
     /** 바닐라: 같은 id 가 있으면 IllegalArgumentException. 엔티티와 함께 저장된다. */
     public void addPermanentModifier(AttributeModifier modifier) {
-        if (entity == null) {
+        if (plain()) {
             detachedAdd(modifier);
             detachedPermanent.put(modifier.id(), modifier);
             return;
@@ -177,7 +198,7 @@ class AttributeInstance {
 
     /** 바닐라: 같은 id 가 있으면 바꾼다(저장된다). */
     public void addOrReplacePermanentModifier(AttributeModifier modifier) {
-        if (entity == null) {
+        if (plain()) {
             detachedRemove(modifier.id());
             detachedAdd(modifier);
             detachedPermanent.put(modifier.id(), modifier);
@@ -194,14 +215,14 @@ class AttributeInstance {
 
     /** 바닐라: 그 id 의 수정자를 뗀다. 있었으면 true. */
     public boolean removeModifier(ResourceLocation id) {
-        if (entity == null) return detachedRemove(id);
+        if (plain()) return detachedRemove(id);
         String key = id.toString();
         return write(i -> i.removeModifier(key), () -> hasModifier(id));
     }
 
     /** 바닐라: 모든 수정자를 뗀다. */
     public void removeModifiers() {
-        if (entity == null) {
+        if (plain()) {
             for (AttributeModifier m : new java.util.ArrayList<>(detachedById.values())) detachedRemove(m.id());
             return;
         }
@@ -214,6 +235,7 @@ class AttributeInstance {
     // ---------------------------------------------------------------- 주인 스레드 규칙
 
     private <T> T read(Function<org.domi.furnace.api.entity.attribute.AttributeInstance, T> live, Function<org.domi.furnace.api.entity.attribute.AttributeHandle, T> snapshot) {
+        if (sessionInstance != null) return live.apply(sessionInstance);
         if (EntityStates.live(entity)) {   // 몹의 주인 스레드: 지금 값
             T v = EntityStates.read(entity, LivingEntityState.class, s -> s.attribute(furnace).map(live).orElse(null), null, WHAT);
             if (v != null) return v;
@@ -232,6 +254,7 @@ class AttributeInstance {
      * guess 가 예외(같은 id 가 이미 있음)면 바닐라처럼 아무것도 넘기지 않는다. 주인 스레드에서는 guess 도 지금 값을 보므로 op 와 같은 판정이다.
      */
     private <T> T write(Function<org.domi.furnace.api.entity.attribute.AttributeInstance, T> op, Supplier<T> guess) {
+        if (sessionInstance != null) return op.apply(sessionInstance);   // 월드 밖: 기록 프록시가 받아 두었다가 넣을 때 재생한다
         if (EntityStates.live(entity)) {
             Object[] out = new Object[1];
             boolean[] had = new boolean[1];

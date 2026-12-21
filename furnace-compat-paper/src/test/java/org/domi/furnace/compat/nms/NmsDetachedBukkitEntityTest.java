@@ -517,6 +517,59 @@ class NmsDetachedBukkitEntityTest {
         on(() -> { existing.remove(); return null; });
     }
 
+    // ------------------------------------------------------------------ 플러그인 하위 클래스 생성자가 넣기 전에 부르는 것 (GSit /sit)
+
+    @Test
+    void getAttributeOfADetachedLivingEntityReadsWritesAndReplaysWhenAdded() {
+        var pig = (net.minecraft.world.entity.LivingEntity) create("minecraft:pig", 0.5, 28.5);
+        var max = net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH;
+        var inst = pig.getAttribute(max);
+        assertNotNull(inst, "월드 밖 엔티티도 종류가 가진 속성을 준다");
+        assertEquals(10.0, inst.getBaseValue(), "돼지 기본 체력");
+        inst.setBaseValue(33.0);
+        assertEquals(33.0, pig.getAttributeValue(max), "월드 밖 읽기");
+        assertNull_(pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FLYING_SPEED), "가지지 않은 속성은 null");
+        assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
+        var s = (org.domi.furnace.server.entity.LivingEntity) serverEntity(pig.getBukkitEntity().getUniqueId());
+        assertEquals(33.0, s.attributes().get(org.domi.furnace.server.attribute.Attribute.MAX_HEALTH).baseValue(), "재생된 값");
+        on(() -> { pig.getBukkitEntity().remove(); return null; });
+    }
+
+    @Test
+    void setNoAiOfADetachedMobIsReplayedWhenAdded() {
+        var pig = (net.minecraft.world.entity.Mob) create("minecraft:pig", 0.5, 29.5);
+        pig.setNoAi(true);
+        assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
+        var s = (org.domi.furnace.server.entity.Mob) serverEntity(pig.getBukkitEntity().getUniqueId());
+        assertTrue(on(s::isNoAi), "넣을 때 재생된 setNoAi");
+        on(() -> { pig.getBukkitEntity().remove(); return null; });
+    }
+
+    @Test
+    void playerStandingDimensionsAndResetPositionExist() throws Exception {
+        // 필드는 늘 있다(GSit 같은 하위 클래스가 getstatic). 값은 EntityDimensions 몸통이 살아 있는 빌드에서만 채워진다(아니면 null — Player 초기화 보호)
+        var field = net.minecraft.world.entity.player.Player.class.getField("STANDING_DIMENSIONS");
+        assertTrue(java.lang.reflect.Modifier.isStatic(field.getModifiers()) && java.lang.reflect.Modifier.isFinal(field.getModifiers()));
+        var dims = net.minecraft.world.entity.player.Player.STANDING_DIMENSIONS;
+        if (dims != null) {
+            assertEquals(0.6F, dims.width(), 0.0F);
+            assertEquals(1.8F, dims.height(), 0.0F);
+            assertEquals(1.62F, dims.eyeHeight(), 0.0F);
+        }
+        var handle = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+        var sp = ((org.domi.furnace.server.plugin.PlayerHandle) tp.player()).handle();
+        try {
+            Object st = sp.moveState;
+            var f = st.getClass().getDeclaredField("lastGoodX");
+            f.setAccessible(true);
+            f.setDouble(st, -12345.0);
+            handle.connection.resetPosition();
+            assertEquals(sp.x(), f.getDouble(st), 1.0E-9, "처음·마지막 좋은 위치가 지금 위치로");
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     private static void assertNull_(Object o, String msg) { org.junit.jupiter.api.Assertions.assertNull(o, msg); }
 
     // ------------------------------------------------------------------ 필수 3: 봉인 — 쥐고 있던 속성 객체의 쓰기

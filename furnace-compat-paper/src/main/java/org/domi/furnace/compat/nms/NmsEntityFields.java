@@ -358,6 +358,21 @@ public final class NmsEntityFields {
     }
 
     /**
+     * 바닐라 {@code Player.STANDING_DIMENSIONS}(서 있는 몸: 너비 0.6·키 1.8·눈 1.62·탈것 붙임 자리 0,0.6,0) — 바닐라 클래스 초기화 식 그대로.
+     * 몸통 복사가 없는 껍데기(시험·EntityDimensions 가 던지는 빌드)에서는 {@code Player} 초기화가 깨지지 않게 null 로 둔다 — 값을 쓰는 코드는
+     * 어차피 같은 {@code EntityDimensions} 몸통이 필요하다.
+     */
+    public static net.minecraft.world.entity.EntityDimensions standingDimensions() {
+        try {
+            return net.minecraft.world.entity.EntityDimensions.scalable(0.6F, 1.8F).withEyeHeight(1.62F).withAttachments(
+                    net.minecraft.world.entity.EntityAttachments.builder().attach(net.minecraft.world.entity.EntityAttachment.VEHICLE,
+                            new net.minecraft.world.phys.Vec3(0.0, 0.6, 0.0)));
+        } catch (UnsupportedNmsCall noBody) {
+            return null;
+        }
+    }
+
+    /**
      * 바닐라 {@code Entity.dimensions}: 지금 몸 크기. 종류 기본 크기와 같으면 그 객체(붙는 점 포함), 아기처럼 비율만 다르면 바닐라 getDimensions 처럼
      * 종류 크기의 scale, 그 밖(자세별 크기)은 바닐라 POSES 표처럼 눈높이만 붙인 새 크기(붙는 점은 기본값).
      * 차이: 바닐라는 refreshDimensions 가 정한 같은 객체를 쥐지만 여기서는 읽을 때마다 서버 값으로 맞춰 만든다.

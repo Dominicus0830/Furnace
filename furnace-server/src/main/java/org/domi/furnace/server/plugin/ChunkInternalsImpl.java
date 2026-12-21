@@ -2456,6 +2456,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityOp.GoalRemove g -> goalOp(e, g);
             case EntityOp.GoalRemoveFromSet g -> goalOp(e, g);
             case EntityOp.GoalControlFlag g -> goalOp(e, g);
+            case EntityOp.GoalSetNoAi g -> goalOp(e, g);
             case EntityOp.GoalConfigure g -> goalOp(e, g);
             case EntityOp.AddHook h -> { }   // 넣을 때만 — bindBeforeEvents
             case EntityOp.AfterInsert h -> { }   // 넣을 때만 — bindBeforeEvents 가 서버 엔티티에 단다
@@ -2514,6 +2515,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 sel(mob, g.targets()).removeFromSet(hit::contains);
             }
             case EntityOp.GoalControlFlag g -> sel(mob, g.targets()).setControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.values()[g.control()], g.enabled());
+            case EntityOp.GoalSetNoAi g -> mob.setNoAi(g.noAi());
             case EntityOp.GoalConfigure g -> {
                 Object[] a = g.args().toArray();
                 for (int i = 0; i < a.length; i++) a[i] = goalArg(a[i]);
@@ -2546,7 +2548,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     private static boolean goalEdit(EntityOp op) {
         return op instanceof EntityOp.GoalPin || op instanceof EntityOp.GoalCreate || op instanceof EntityOp.GoalAdopt || op instanceof EntityOp.GoalAdd
                 || op instanceof EntityOp.GoalAddWrapped || op instanceof EntityOp.GoalRemove || op instanceof EntityOp.GoalRemoveFromSet || op instanceof EntityOp.GoalControlFlag
-                || op instanceof EntityOp.GoalConfigure;
+                || op instanceof EntityOp.GoalSetNoAi || op instanceof EntityOp.GoalConfigure;
     }
 
     private static org.domi.furnace.server.entity.ai.GoalSelector sel(org.domi.furnace.server.entity.Mob mob, boolean targets) {
@@ -3285,6 +3287,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
         try (var held = p.menuLock().hold()) {
             return p.nextContainerCounter();
         }
+    }
+
+    @Override
+    public void playerResetPositionNow(org.domi.furnace.api.entity.Player player) {
+        org.domi.furnace.server.entity.PlayerMoveValidator.resetPosition(serverPlayer0(player));
     }
 
     @Override

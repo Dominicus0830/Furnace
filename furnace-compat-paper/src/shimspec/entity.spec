@@ -216,6 +216,8 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   DATA_SHOULDER_LEFT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_LEFT")
   DATA_SHOULDER_RIGHT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_RIGHT")
   # <<< 엔티티 데이터 칸 상수
+  # 바닐라 정적 상수(플러그인 하위 클래스가 getDefaultDimensions 에서 쓴다 — GSit): Player 의 서 있는 몸 크기·눈 높이·탈것 붙임 자리. 값은 바닐라 클래스 초기화와 같다
+  STANDING_DIMENSIONS = org.domi.furnace.compat.nms.NmsEntityFields.standingDimensions()
   containerMenu => org.domi.furnace.compat.nms.NmsEntityFields.containerMenu read=any write
   affectsSpawning => org.domi.furnace.compat.nms.NmsEntityFields.affectsSpawning read=owner write
   experienceLevel => org.domi.furnace.compat.nms.NmsEntityFields.experienceLevel read=owner write

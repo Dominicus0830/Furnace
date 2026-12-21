@@ -71,6 +71,9 @@ public final class PlayerMoveValidator {
         return v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
     }
 
+    /** 바닐라 {@code ServerGamePacketListenerImpl#resetPosition}: 처음·마지막 좋은 위치를 지금 위치로(호환 계층이 부른다). */
+    public static void resetPosition(Player p) { p.moveState.reset(p); }
+
     /**
      * 틱 한 번의 머리(ServerGamePacketListenerImpl.tick): 위치 기준 재설정, 지난 틱까지 받은 패킷 수를 알려진 것으로 올리고,
      * 떠 있는 틱을 센다. 한 번 더 세어 최대 비행 틱을 넘기면 "multiplayer.disconnect.flying" 으로 킥한다.
