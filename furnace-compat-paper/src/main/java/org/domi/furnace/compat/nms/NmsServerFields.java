@@ -57,6 +57,9 @@ public final class NmsServerFields {
         org.domi.furnace.api.Furnace.server().internals().setLatency(self.furnacePlayer(), value);
     }
 
+    /** {@code PlayerList.players}: 지금 접속자의 사본(바꿀 수 없음). */
+    public static java.util.List<ServerPlayer> playerListPlayers(net.minecraft.server.players.PlayerList self) { return self.getPlayers(); }
+
     /** {@code CommandSourceStack.server}. */
     public static MinecraftServer stackServer(CommandSourceStack self) { return MinecraftServer.getServer(); }
 

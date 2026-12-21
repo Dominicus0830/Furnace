@@ -726,6 +726,7 @@ F	net/minecraft/server/players/PlayerList	bans	Lnet/minecraft/server/players/Use
 F	net/minecraft/server/players/PlayerList	doWhiteList	Z	2	-
 F	net/minecraft/server/players/PlayerList	ipBans	Lnet/minecraft/server/players/IpBanList;	18	-
 F	net/minecraft/server/players/PlayerList	ops	Lnet/minecraft/server/players/ServerOpList;	18	-
+F	net/minecraft/server/players/PlayerList	players	Ljava/util/List;	17	Ljava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;
 F	net/minecraft/server/players/PlayerList	simulationDistance	I	2	-
 F	net/minecraft/server/players/PlayerList	viewDistance	I	2	-
 F	net/minecraft/server/players/PlayerList	whitelist	Lnet/minecraft/server/players/UserWhiteList;	18	-
