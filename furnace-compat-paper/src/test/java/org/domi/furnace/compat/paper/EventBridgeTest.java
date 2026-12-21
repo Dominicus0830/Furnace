@@ -318,6 +318,10 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerBucketEmptyEvent.class, () -> new org.domi.furnace.api.event.player.PlayerBucketEmptyEvent(p, "minecraft:overworld",
                     new org.domi.furnace.api.world.BlockPos(0, 65, 0), new org.domi.furnace.api.world.BlockPos(0, 64, 0), "up", org.domi.furnace.api.entity.Hand.MAIN_HAND,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:water_bucket"), org.domi.furnace.api.item.ItemStack.of("minecraft:bucket")));
+            fire.put(org.bukkit.event.player.PlayerItemDamageEvent.class, () -> new org.domi.furnace.api.event.player.PlayerItemDamageEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:diamond_pickaxe"), 2, 3));
+            fire.put(org.bukkit.event.player.PlayerItemBreakEvent.class, () -> new org.domi.furnace.api.event.player.PlayerItemBreakEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:diamond_pickaxe")));
             fire.put(org.bukkit.event.hanging.HangingBreakEvent.class, () -> new org.domi.furnace.api.event.hanging.HangingBreakEvent(frame, org.domi.furnace.api.event.hanging.HangingBreakEvent.Cause.PHYSICS, null));
             fire.put(org.bukkit.event.vehicle.VehicleDamageEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleDamageEvent(lootCart, p, 1.0));
             fire.put(org.bukkit.event.vehicle.VehicleDestroyEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleDestroyEvent(lootCart, null));

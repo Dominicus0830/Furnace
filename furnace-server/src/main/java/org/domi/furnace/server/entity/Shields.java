@@ -114,6 +114,7 @@ public final class Shields {
     /** ItemStack.hurtAndBreak(플레이어): 부서졌으면 true(칸은 하나 줄인다). */
     static boolean hurtAndBreak(Player p, int ws, ItemStack stack, int amount, RandomSource random) {
         if (!ItemTools.isDamageable(stack) || p.hasInfiniteMaterials()) return false;
+        int original = amount;
         int unbreaking = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
         if (unbreaking > 0 && random != null) {
             float chance = (float) unbreaking / (2.0F + (unbreaking - 1));
@@ -121,11 +122,13 @@ public final class Shields {
             for (int j = 0; j < amount; j++) if (random.nextFloat() < chance) removed++;
             amount -= removed;
         }
+        if (original > 0) amount = ItemDamage.fire(p.gameEvents(), p, stack, amount, original);   // Paper PlayerItemDamageEvent
         if (amount <= 0) return false;
         int nd = ItemTools.damage(stack) + amount;
         AdvTriggers.durability(p, stack, nd);
         ItemStack damaged = ItemTools.withDamage(stack, nd);
         if (nd >= ItemTools.maxDamage(stack)) {
+            ItemDamage.broken(p.gameEvents(), p, damaged);   // Paper PlayerItemBreakEvent
             p.inventory().set(ws, damaged.withCount(damaged.count() - 1));
             return true;
         }

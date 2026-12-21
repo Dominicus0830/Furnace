@@ -336,6 +336,29 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void valueFieldsFollowTheServerBlockEntity() {
+        BlockPos p = new BlockPos(baseX + 40, Y, baseZ + 8);
+        BlockPos q = new BlockPos(baseX + 42, Y, baseZ + 8);
+        BlockPos r = new BlockPos(baseX + 44, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.SHULKER_BOX.defaultBlockState(), 2 | 16));
+        run(q, () -> level.setBlock(q, Blocks.COMMAND_BLOCK.defaultBlockState(), 2 | 16));
+        run(r, () -> level.setBlock(r, Blocks.CONDUIT.defaultBlockState(), 2 | 16));
+        var shulker = (net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity) on(p, () -> level.getBlockEntity(p));
+        var command = (net.minecraft.world.level.block.entity.CommandBlockEntity) on(q, () -> level.getBlockEntity(q));
+        var conduit = (net.minecraft.world.level.block.entity.ConduitBlockEntity) on(r, () -> level.getBlockEntity(r));
+        assertEquals(0f, (float) on(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerProgress(shulker)));
+        run(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerProgress(shulker, 0.5f));
+        assertEquals(0.5f, (float) on(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerProgress(shulker)));
+        assertFalse(on(q, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.commandBlockAuto(command)));
+        run(q, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.commandBlockAuto(command, true));
+        assertTrue(on(q, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.commandBlockAuto(command)));
+        run(r, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.conduitTickCount(conduit, 9));
+        assertEquals(9, on(r, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.conduitTickCount(conduit)));
+        var d = new net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity(new BlockPos(baseX + 46, Y, baseZ + 8), Blocks.SHULKER_BOX.defaultBlockState());
+        assertThrows(org.domi.furnace.compat.nms.UnsupportedNmsCall.class, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerOpenCount(d));
+    }
+
+    @Test
     void detachedContainerNameAndLockKeyAreKeptInItsSavedForm() {
         BlockPos p = new BlockPos(baseX + 26, Y, baseZ + 8);
         var d = new net.minecraft.world.level.block.entity.ChestBlockEntity(p, Blocks.CHEST.defaultBlockState());
