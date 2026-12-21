@@ -14,7 +14,7 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
     /** 뚜껑 상태: 닫힘·열리는 중·열림·닫히는 중. */
     public enum AnimationStatus { CLOSED, OPENING, OPENED, CLOSING }
 
-    private AnimationStatus status = AnimationStatus.CLOSED;
+    private AnimationStatus animationStatus = AnimationStatus.CLOSED;
     private float progress, progressOld;
 
     public ShulkerBoxBlockEntity(Pos pos, int state) { super("minecraft:shulker_box", pos, state, 27); }
@@ -28,7 +28,7 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
 
     @Override protected boolean alwaysWriteItems() { return false; }
 
-    public AnimationStatus animationStatus() { return status; }
+    public AnimationStatus animationStatus() { return animationStatus; }
 
     @Override public boolean ticking() { return true; }
 
@@ -54,8 +54,8 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
     public boolean triggerEvent(int type, int data) {
         if (type != 1) return super.triggerEvent(type, data);
         openCount = data;
-        if (data == 0) status = AnimationStatus.CLOSING;
-        if (data == 1) status = AnimationStatus.OPENING;
+        if (data == 0) animationStatus = AnimationStatus.CLOSING;
+        if (data == 1) animationStatus = AnimationStatus.OPENING;
         return true;
     }
 
@@ -64,13 +64,13 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
     public void tick(BlockLevel level) {
         progressOld = progress;
         int state = level.getBlockState(pos);
-        switch (status) {
+        switch (animationStatus) {
             case CLOSED -> progress = 0.0F;
             case OPENING -> {
                 progress += 0.1F;
                 if (progressOld == 0.0F) doNeighborUpdates(level, state);
                 if (progress >= 1.0F) {
-                    status = AnimationStatus.OPENED;
+                    animationStatus = AnimationStatus.OPENED;
                     progress = 1.0F;
                     doNeighborUpdates(level, state);
                 }
@@ -81,7 +81,7 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
                 progress -= 0.1F;
                 if (progressOld == 1.0F) doNeighborUpdates(level, state);
                 if (progress <= 0.0F) {
-                    status = AnimationStatus.CLOSED;
+                    animationStatus = AnimationStatus.CLOSED;
                     progress = 0.0F;
                     doNeighborUpdates(level, state);
                 }

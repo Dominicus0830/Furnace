@@ -30,6 +30,13 @@ public final class NmsBlockEntityValues {
 
     public static void shulkerProgressOld(BlockEntity be, float v) { write(be, "ShulkerBoxBlockEntity#progressOld", v); }
 
+    /** Paper {@code ShulkerBoxBlockEntity.animationStatus}: 서버 뚜껑 상태(같은 이름의 상수). */
+    public static net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity.AnimationStatus shulkerAnimationStatus(BlockEntity be) {
+        return net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity.AnimationStatus.valueOf((String) read(be, "ShulkerBoxBlockEntity#animationStatus"));
+    }
+
+    public static void shulkerAnimationStatus(BlockEntity be, net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity.AnimationStatus v) { write(be, "ShulkerBoxBlockEntity#animationStatus", v.name()); }
+
     public static int shulkerOpenCount(BlockEntity be) { return (Integer) read(be, "ShulkerBoxBlockEntity#openCount"); }
 
     public static void shulkerOpenCount(BlockEntity be, int v) { write(be, "ShulkerBoxBlockEntity#openCount", v); }
