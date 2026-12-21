@@ -3069,16 +3069,20 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         try (var menuHeld = p.menuLock().hold()) {
             ItemStack cur = p.inventory().get(ws);
             ItemStack out;
+            String bookAuthor = null;
+            java.util.List<org.domi.furnace.api.text.Text> bookPageTexts = null;
             var core = login.core;
             if (core != null && org.domi.furnace.server.entity.BookEditing.write(cur, java.util.List.of()) != null) {   // 깃펜 책일 때만 플러그인 PlayerEditBookEvent
                 var edit = core.gameEvents().editBook(p, slot, org.domi.furnace.server.entity.BookEditing.pagesOf(cur), pages, title);
                 if (edit == null) return;
                 pages = edit.pages();
                 title = edit.title();
+                bookAuthor = edit.author();
+                bookPageTexts = edit.pageTexts();
             }
             try {
                 out = title == null ? org.domi.furnace.server.entity.BookEditing.write(cur, pages)
-                        : org.domi.furnace.server.entity.BookEditing.sign(cur, title, pages, p.name());
+                        : org.domi.furnace.server.entity.BookEditing.sign(cur, title, pages, bookAuthor == null ? p.name() : bookAuthor, bookPageTexts);
             } catch (RuntimeException e) {   // 코덱 한도 초과 등: 연결을 끊지 않고 무시
                 log.warn(Lang.t("net.edit-book-ignored", p.name(), e.toString()));
                 return;

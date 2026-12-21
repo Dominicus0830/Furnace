@@ -1009,7 +1009,9 @@ public interface GameEvents {
     default void borderBoundsFinish(String dimension, double from, double to, double durationMs) {}
 
     /** 책 편집 결과(제목이 null 이 아니면 서명). */
-    record BookEdit(java.util.List<String> pages, String title) {}
+    record BookEdit(java.util.List<String> pages, String title, String author, java.util.List<org.domi.furnace.api.text.Text> pageTexts) {
+        public BookEdit(java.util.List<String> pages, String title) { this(pages, title, null, null); }
+    }
 
     /** 깃펜 책 저장·서명 직전(연결 스레드): 최종 값, null 이면 취소. */
     default BookEdit editBook(Player p, int slot, java.util.List<String> previousPages, java.util.List<String> pages, String title) { return new BookEdit(pages, title); }

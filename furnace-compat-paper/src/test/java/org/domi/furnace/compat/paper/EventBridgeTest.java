@@ -140,6 +140,7 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStartSpectatingEntityEvent(p, p, p));
             fire.put(com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStopSpectatingEntityEvent(p, p));
             fire.put(org.bukkit.event.player.PlayerExpCooldownChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent(p, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PLUGIN));
+            fire.put(org.bukkit.event.player.PlayerEditBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerEditBookEvent(p, 2, java.util.List.of("a"), java.util.List.of("b"), null));
             fire.put(org.bukkit.event.player.PlayerExpChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpChangeEvent(p, 7));
             fire.put(org.bukkit.event.block.BlockBreakEvent.class, () -> new org.domi.furnace.api.event.block.BlockBreakEvent(w, new BlockPos(1, 64, 2), "minecraft:stone", p));
             fire.put(io.papermc.paper.event.block.BlockBreakBlockEvent.class, () -> new org.domi.furnace.api.event.block.BlockBreakBlockEvent(w, new BlockPos(1, 64, 2),
@@ -636,6 +637,24 @@ class EventBridgeTest {
 
             RecorderPlugin.ACTIONS.put("PlayerExpChangeEvent", e -> ((org.bukkit.event.player.PlayerExpChangeEvent) e).setAmount(99));
             assertEquals(99, bus.call(new org.domi.furnace.api.event.player.PlayerExpChangeEvent(p, 7)).amount());
+
+            RecorderPlugin.ACTIONS.put("PlayerEditBookEvent", e -> {
+                var ev = (org.bukkit.event.player.PlayerEditBookEvent) e;
+                assertEquals(2, ev.getSlot());
+                assertTrue(ev.isSigning());
+                var meta = ev.getNewBookMeta();
+                assertEquals("T", meta.getTitle());
+                assertEquals("Dana", meta.getAuthor());
+                assertEquals(java.util.List.of("p1"), meta.getPages());
+                meta.setTitle("New");
+                meta.setAuthor("Bob");
+                meta.pages(net.kyori.adventure.text.Component.text("§cx"), net.kyori.adventure.text.Component.text("y"));
+                ev.setNewBookMeta(meta);
+            });
+            var book = bus.call(new org.domi.furnace.api.event.player.PlayerEditBookEvent(p, 2, java.util.List.of("old"), java.util.List.of("p1"), "T"));
+            assertEquals("New", book.title());
+            assertEquals("Bob", book.author());
+            assertEquals(2, book.pageTexts().size());
 
             RecorderPlugin.ACTIONS.put("PlayerExpCooldownChangeEvent", e -> ((org.bukkit.event.player.PlayerExpCooldownChangeEvent) e).setNewCooldown(9));
             assertEquals(9, bus.call(new org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent(p, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PICKUP_ORB)).newCooldown());

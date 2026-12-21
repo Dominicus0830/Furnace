@@ -76,6 +76,24 @@ public enum MetaKind {
         boolean appliesTo(String itemType) { return itemType.equals("minecraft:firework_star"); }
     },
 
+    /** 책과 깃펜: 쪽(Paper BOOK — 이 메타는 BookMeta 도 구현하지만 제목·저자·세대는 없다). */
+    WRITABLE_BOOK("BOOK", Set.of("minecraft:writable_book_content")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:writable_book"); }
+    },
+
+    /** 서명한 책: 제목·저자·세대·쪽·해석 여부(Paper BOOK_SIGNED). */
+    WRITTEN_BOOK("BOOK_SIGNED", Set.of("minecraft:written_book_content")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:written_book"); }
+    },
+
+    /** 지식 책: 풀리는 조리법 목록(Paper KNOWLEDGE_BOOK). */
+    KNOWLEDGE_BOOK("KNOWLEDGE_BOOK", Set.of("minecraft:recipes")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:knowledge_book"); }
+    },
+
     /** 가죽 투구·갑옷·바지·신발·늑대 갑옷: 염색 색과 장식(Paper COLORABLE_ARMOR). */
     COLORABLE_ARMOR("COLORABLE_ARMOR", Set.of("minecraft:dyed_color", "minecraft:trim")) {
         @Override
