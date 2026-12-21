@@ -13,6 +13,11 @@ import org.domi.furnace.api.text.NamedTextColor;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.api.text.TextColor;
 import org.domi.furnace.server.scores.ChatFormatting;
+import org.domi.furnace.server.scores.DisplaySlot;
+import org.domi.furnace.server.scores.Objective;
+import org.domi.furnace.server.scores.ObjectiveCriteria;
+import org.domi.furnace.server.scores.Score;
+import org.domi.furnace.server.scores.ScoreHolder;
 import org.domi.furnace.server.scores.PlayerTeam;
 import org.domi.furnace.server.scores.ServerScoreboard;
 
@@ -57,6 +62,44 @@ final class ScoreboardsImpl implements Scoreboards {
 
         @Override public Team teamOf(String entry) { return wrap(sb.getPlayersTeam(entry)); }
 
+        @Override public org.domi.furnace.api.scoreboard.Objective objective(String name) { return wrap(sb.getObjective(name)); }
+
+        @Override
+        public org.domi.furnace.api.scoreboard.Objective createObjective(String name, String criteria, Text displayName) {
+            Objects.requireNonNull(name, "name");
+            Objects.requireNonNull(displayName, "displayName");
+            ObjectiveCriteria c = ObjectiveCriteria.byName(criteria).orElseThrow(() -> new IllegalArgumentException("unknown criteria " + criteria));
+            return wrap(sb.addObjective(name, c, displayName, c.defaultRenderType(), false, null));
+        }
+
+        @Override public void removeObjective(org.domi.furnace.api.scoreboard.Objective objective) { sb.removeObjective(unwrap(objective)); }
+
+        @Override
+        public List<org.domi.furnace.api.scoreboard.Objective> objectives() {
+            List<org.domi.furnace.api.scoreboard.Objective> out = new ArrayList<>();
+            for (Objective o : sb.getObjectives()) out.add(wrap(o));
+            return out;
+        }
+
+        @Override
+        public void display(String slot, org.domi.furnace.api.scoreboard.Objective objective) {
+            DisplaySlot d = DisplaySlot.byName(slot);
+            if (d == null) throw new IllegalArgumentException("unknown display slot " + slot);
+            sb.setDisplayObjective(d, objective == null ? null : unwrap(objective));
+        }
+
+        @Override
+        public org.domi.furnace.api.scoreboard.Objective displayed(org.domi.furnace.api.scoreboard.DisplaySlot slot) {
+            return wrap(sb.getDisplayObjective(DisplaySlot.byName(slot.key())));
+        }
+
+        private ObjectiveImpl wrap(Objective o) { return o == null ? null : new ObjectiveImpl(sb, o); }
+
+        private Objective unwrap(org.domi.furnace.api.scoreboard.Objective o) {
+            if (!(o instanceof ObjectiveImpl x) || x.sb != sb) throw new IllegalArgumentException("not an objective of this scoreboard: " + o);
+            return x.o;
+        }
+
         private Team wrap(PlayerTeam t) { return t == null ? null : new TeamImpl(sb, t); }
 
         private PlayerTeam unwrap(Team t) {
@@ -66,6 +109,37 @@ final class ScoreboardsImpl implements Scoreboards {
 
         @Override public boolean equals(Object o) { return o instanceof Board b && b.sb == sb; }
         @Override public int hashCode() { return System.identityHashCode(sb); }
+    }
+
+    private record ObjectiveImpl(ServerScoreboard sb, Objective o) implements org.domi.furnace.api.scoreboard.Objective {
+        @Override public String name() { return o.name(); }
+        @Override public String criteria() { return o.criteria().name(); }
+        @Override public Text displayName() { return o.displayName(); }
+        @Override public void displayName(Text name) { o.displayName(Objects.requireNonNull(name, "name")); }
+
+        @Override
+        public java.util.OptionalInt score(String entry) {
+            synchronized (sb) {
+                Score s = sb.getPlayerScoreInfo(ScoreHolder.forNameOnly(entry), o);
+                return s == null ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(s.value());
+            }
+        }
+
+        @Override public void setScore(String entry, int value) { sb.getOrCreatePlayerScore(ScoreHolder.forNameOnly(entry), o).set(value); }
+
+        @Override public int addScore(String entry, int amount) { return sb.getOrCreatePlayerScore(ScoreHolder.forNameOnly(entry), o).add(amount); }
+
+        @Override public void resetScore(String entry) { sb.resetSinglePlayerScore(ScoreHolder.forNameOnly(entry), o); }
+
+        @Override
+        public java.util.Map<String, Integer> scores() {
+            var out = new java.util.LinkedHashMap<String, Integer>();
+            for (var e : sb.listPlayerScores(o)) out.put(e.owner(), e.value());
+            return out;
+        }
+
+        @Override public boolean equals(Object other) { return other instanceof ObjectiveImpl x && x.o == o; }
+        @Override public int hashCode() { return System.identityHashCode(o); }
     }
 
     private record TeamImpl(ServerScoreboard sb, PlayerTeam t) implements Team {
