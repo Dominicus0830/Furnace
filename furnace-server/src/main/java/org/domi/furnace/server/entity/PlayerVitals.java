@@ -65,10 +65,11 @@ public final class PlayerVitals {
 
         /**
          * 사망 직전(플러그인 PlayerDeathEvent) — 메시지(null = 알리지 않음)·떨어뜨릴 아이템·경험치·인벤토리/경험치 유지를 바꿀 수 있다.
-         * drops 는 죽는 순간 인벤토리에서 모은 목록(소멸 저주 제외), droppedExp 는 바닐라 기본 경험치량, maxHealth 는 취소 때 되살릴 체력의 기본값이다.
+         * drops 는 죽는 순간 인벤토리에서 모은 목록(소멸 저주 제외), droppedExp 는 바닐라 기본 경험치량, maxHealth 는 취소 때 되살릴 체력의 기본값, killing 은 죽인 피해다.
          * 결과가 cancelled 면 죽지 않는다.
          */
-        default DeathOutcome death(Player player, Text message, boolean keepInventory, List<ItemStack> drops, int droppedExp, float maxHealth) {
+        default DeathOutcome death(Player player, Text message, boolean keepInventory, List<ItemStack> drops, int droppedExp, float maxHealth,
+                                   org.domi.furnace.server.entity.damage.DeathSource killing) {
             return DeathOutcome.unchanged(message, keepInventory, drops, droppedExp);
         }
 
@@ -990,7 +991,9 @@ public final class PlayerVitals {
             player.send(ev);
             env.broadcastToTrackers(player.entityId(), ev);
         }
-        if (died && !checkTotemDeathProtection(type)) die(type, causing, direct);
+        if (died && !checkTotemDeathProtection(type)) {
+            die(type, causing, direct, org.domi.furnace.server.entity.damage.DeathSource.of(type.key(), causing, eventDirect != null ? eventDirect : direct, pos));
+        }
         if (!blocked) {   // Paper LivingEntity.hurt 끝: 막지 않았으면 효과마다 onMobHurt(벌레 들끓음)
             var lv = player.currentLevel;
             if (lv != null && hasAnyEffect()) {
@@ -1216,7 +1219,7 @@ public final class PlayerVitals {
      * 바닐라 ServerPlayer.die: 사망 메시지·사망 화면, 인벤토리 처리, 엔티티 이벤트 3, 마지막 사망 위치.
      * Paper 처럼 PlayerDeathEvent 를 맨 앞(바닐라 첫 줄 gameEvent(ENTITY_DIE) 보다 먼저)에 묻고, 취소되면 아무것도 하지 않고 되살린다.
      */
-    private void die(DamageType type, Rider causing, Rider direct) {
+    private void die(DamageType type, Rider causing, Rider direct, org.domi.furnace.server.entity.damage.DeathSource killing) {
         // 주인 스레드가 아니면 밀린 작업(entity_die·구슬)이 다음 주인 틱에 돌므로, 죽은 순간의 위치·레벨·경험치량·피해 정보는 지금 떠서 넘긴다(그 사이 리스폰해도 안전).
         final Death death = new Death(type.key(), causing, direct, baseExperienceReward(), player.currentLevel, player.x(), player.y(), player.z());
         boolean showMessages = env.gameRule("showDeathMessages");
@@ -1233,7 +1236,7 @@ public final class PlayerVitals {
         // CraftBukkit/Paper ServerPlayer.die: keepInventory 는 게임룰 또는 관전자. 그렇지 않으면 인벤토리 전체가 떨어뜨릴 목록으로 들어간다.
         boolean keepInventory = env.gameRule("keepInventory") || spectator;
         List<ItemStack> loot = keepInventory ? new ArrayList<>() : collectInventoryLoot();
-        DeathOutcome outcome = env.death(player, message, keepInventory, loot, death.experience, maxHealth);
+        DeathOutcome outcome = env.death(player, message, keepInventory, loot, death.experience, maxHealth, killing);
         if (outcome.cancelled()) {
             // Paper: 처리기가 이미 체력을 올렸으면 그대로, 아니면 reviveHealth. 사망 메시지·사망 화면·드롭·통계·entity_die 모두 없다.
             // 체력 패킷은 틱 끝에 한 번 나가므로 클라이언트는 0 을 보지 않는다(Paper 가 체력 패킷을 미뤄 두는 것과 같은 결과).
@@ -1414,7 +1417,7 @@ public final class PlayerVitals {
             setHealthRaw(h);
             kill = alive && health <= 0.0f;
         }
-        if (kill) die(DamageType.GENERIC, null, null);
+        if (kill) die(DamageType.GENERIC, null, null, org.domi.furnace.server.entity.damage.DeathSource.GENERIC);
     }
 
     public synchronized void setFoodLevel(int food) { this.food.foodLevel(Math.clamp(food, 0, 20)); }

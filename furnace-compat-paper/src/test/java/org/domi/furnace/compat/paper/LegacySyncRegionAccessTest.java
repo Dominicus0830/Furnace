@@ -88,6 +88,25 @@ class LegacySyncRegionAccessTest {
     }
 
     @Test
+    void syncTaskLoadsAnUnloadedChunkInPlaceLikePaper() {
+        // Paper: 주 스레드에서 안 올라온 청크의 블록을 읽으면 그 자리에서 올려(동기 getChunk) 값을 돌려준다(Multiverse 의 스폰 안전 검사 등)
+        int x = origin.x() + 16 * 64, z = origin.z() + 16 * 64;
+        List<Object> seen = new CopyOnWriteArrayList<>();
+        p.legacy.runTask(p, () -> {
+            try {
+                seen.add(world.isChunkLoaded(x >> 4, z >> 4));
+                seen.add(world.getBlockAt(x, -64, z).getType());
+                seen.add(world.isChunkLoaded(x >> 4, z >> 4));
+                seen.add(world.getBlockAt(x, world.getMaxHeight(), z).getType());   // 높이 밖은 청크를 보지 않고 void_air(Paper Level#getBlockState)
+            } catch (Throwable t) {
+                seen.add(t);
+            }
+        });
+        server.tick();
+        assertEquals(List.of(false, Material.BEDROCK, true, Material.VOID_AIR), seen);
+    }
+
+    @Test
     void tasksOfOneBeatShareOneBorrow_andTheRegionTicksAgainAfterwards() {
         Block a = block(2, 0, 0), c = block(3, 0, 0);
         long before = RegionBorrow.stats()[0];
