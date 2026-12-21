@@ -735,6 +735,22 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return EntityHandle.of(host, e);
     }
 
+    @Override
+    public Entity strikeLightningNow(Location at, boolean effect) {
+        String id = spawnableId("minecraft:lightning_bolt", at);
+        ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
+        Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "strikeLightningNow");
+        if (r == null || !r.chunkLoaded(cp)) throw new IllegalStateException("the chunk is not loaded: " + cp);
+        var level = r.level();
+        var tag = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        tag.putString("id", id);
+        var bolt = (org.domi.furnace.server.entity.LightningBolt) org.domi.furnace.server.entity.Entities.load(level, tag);
+        bolt.moveTo(at.x(), at.y(), at.z(), 0f, 0f);
+        bolt.setVisualOnly(effect);
+        level.strikeLightning(bolt, GameEvents.LIGHTNING_CUSTOM);
+        return EntityHandle.of(host, bolt);
+    }
+
     private String spawnableId(String type, Location at) {
         String id = type.indexOf(':') < 0 ? "minecraft:" + type : type;
         if (!org.domi.furnace.server.command.arguments.EntityTypes.isKnown(id) || id.equals("minecraft:player") || id.equals("minecraft:fishing_bobber")) {

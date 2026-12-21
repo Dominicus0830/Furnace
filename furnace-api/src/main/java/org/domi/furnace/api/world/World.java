@@ -205,6 +205,12 @@ public interface World {
      */
     default Entity spawnEntityNow(String type, Location at) { throw new UnsupportedOperationException("spawnEntityNow"); }
 
+    /**
+     * Paper CraftWorld#strikeLightning: 번개를 만들어 LightningStrikeEvent(CUSTOM)를 거쳐 월드에 넣는다. effect 가 참이면 피해·불이 없는 보이기용.
+     * 이벤트가 취소돼도 만든 번개를 돌려준다(Paper 와 같다). center 칸을 가진 region 스레드에서만 된다.
+     */
+    default Entity strikeLightningNow(Location at, boolean effect) { throw new UnsupportedOperationException("strikeLightningNow"); }
+
     /** nearbyEntities 의 동기 버전. center 칸을 가진 region 스레드에서만 되고(아니면 ThreadOwnershipException), 곧바로 목록을 돌려준다. 청크가 로드돼 있지 않으면 빈 목록. */
     default List<Entity> nearbyEntitiesNow(Location center, double radius) { throw new UnsupportedOperationException("nearbyEntitiesNow"); }
 

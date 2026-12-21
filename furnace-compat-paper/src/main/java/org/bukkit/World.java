@@ -97,6 +97,14 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
      */
     Entity spawnEntity(Location loc, EntityType type);
 
+    /** Paper 와 같다: 번개를 쳐 피해·불을 낸다. 이벤트(LightningStrikeEvent CUSTOM)가 취소돼도 만든 번개를 돌려준다. */
+    @NotNull
+    org.bukkit.entity.LightningStrike strikeLightning(@NotNull Location loc);
+
+    /** 피해·불 없이 보이기만 하는 번개. */
+    @NotNull
+    org.bukkit.entity.LightningStrike strikeLightningEffect(@NotNull Location loc);
+
     /**
      * clazz 형의 엔티티를 만든다(spawnEntity 와 같은 경로·스레드 규칙). Furnace 가 그 형으로 감싸는 종류(ArmorStand·Pig)만 된다 —
      * Entity·LivingEntity 처럼 종류가 정해지지 않은 형은 IllegalArgumentException(Paper 와 같다), 그 밖의 Bukkit 형은 UnsupportedFeature.
