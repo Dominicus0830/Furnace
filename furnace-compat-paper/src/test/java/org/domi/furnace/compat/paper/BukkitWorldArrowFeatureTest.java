@@ -60,7 +60,7 @@ class BukkitWorldArrowFeatureTest {
     void spawnWithReasonAndRandomize() {
         var pig = owned(0, 0, () -> world.spawn(new Location(world, 2.5, 100, 2.5), org.bukkit.entity.Pig.class, SpawnReason.SPAWNER_EGG, false, p -> {}));
         assertNotNull(pig);
-        var pig2 = owned(0, 0, () -> world.spawn(new Location(world, 4.5, 100, 4.5), org.bukkit.entity.Pig.class, SpawnReason.CUSTOM));
+        var pig2 = owned(0, 0, () -> world.spawn(new Location(world, 4.5, 100, 4.5), org.bukkit.entity.Pig.class, p -> {}, SpawnReason.CUSTOM));
         assertNotNull(pig2);
     }
 
