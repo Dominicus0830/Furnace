@@ -69,4 +69,31 @@ class JavaPluginPaperShapeTest {
             assertFalse(server.plugin("Qt").isEnabled());
         }
     }
+    private static final String DISABLE_MAIN = """
+            package dt;
+            import org.bukkit.Bukkit;
+            import org.bukkit.plugin.java.JavaPlugin;
+            import org.domi.furnace.compat.paper.fixtures.CommandProbe;
+            public final class Main extends JavaPlugin {
+                @Override public void onDisable() {
+                    try {
+                        var w = Bukkit.getWorlds().get(0);
+                        var spawn = w.getSpawnLocation();
+                        CommandProbe.LOG.add("primary:" + Bukkit.isPrimaryThread());
+                        CommandProbe.LOG.add("block:" + w.getBlockAt(spawn.getBlockX(), w.getMinHeight(), spawn.getBlockZ()).getType());
+                    } catch (Throwable t) { CommandProbe.LOG.add("fail:" + t); }
+                }
+            }
+            """;
+
+    /** Paper 의 onDisable 은 주 스레드: 서버를 끌 때 블록·엔티티를 곧바로 읽는다(ClearLag 가 엔티티 PDC 를 읽는다, 2026-12-21). */
+    @Test
+    void onDisableAtShutdownRunsOnThePrimaryThreadAndReadsTheWorld() throws Exception {
+        Path jar = JarCompiler.jar(tmp.resolve("dt.jar"), "name: Dt\nversion: '1'\nmain: dt.Main\napi-version: '1.21'\n", Map.of("dt.Main", DISABLE_MAIN), Set.of(), List.of());
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
+            assertTrue(server.plugin("Dt").isEnabled());
+        }
+        assertTrue(CommandProbe.LOG.contains("primary:true"), CommandProbe.LOG.toString());
+        assertTrue(CommandProbe.LOG.contains("block:BEDROCK"), CommandProbe.LOG.toString());
+    }
 }
