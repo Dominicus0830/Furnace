@@ -83,6 +83,13 @@ final class PlayerEntityEventMappings {
                 f -> new org.bukkit.event.player.PlayerBucketEmptyEvent(p(f.player()), Compat.block(f.world(), f.block()), Compat.block(f.world(), f.clickedBlock()),
                         Mappings.face(f.blockFace()), CompatItems.material(f.bucket().type()), CompatItems.copyOf(f.item()), hand(f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND)),
                 (f, b) -> f.setItem(CompatItems.toFurnace(b.getItemStack())));
+        // Bukkit PlayerItemDamageEvent: 내구성으로 줄인 뒤 피해량(바꿀 수 있다, 취소하면 안 깎인다)과 줄이기 전 피해량. PlayerItemBreakEvent: 부서지는 마지막 한 개
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerItemDamageEvent.class, org.bukkit.event.player.PlayerItemDamageEvent.class,
+                f -> new org.bukkit.event.player.PlayerItemDamageEvent(p(f.player()), CompatItems.copyOf(f.item()), f.damage(), f.originalDamage()),
+                (f, b) -> { if (b.getDamage() != f.damage()) f.setDamage(b.getDamage()); },
+                (f, b) -> { if (b.getDamage() != f.damage()) b.setDamage(f.damage()); });
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerItemBreakEvent.class, org.bukkit.event.player.PlayerItemBreakEvent.class,
+                f -> new org.bukkit.event.player.PlayerItemBreakEvent(p(f.player()), CompatItems.copyOf(f.item())), (f, b) -> {});
         // Bukkit VehicleDamageEvent·VehicleDestroyEvent: 피해량은 바꿀 수 있고(취소면 피해 없음), 부수기를 취소하면 피해량이 40 으로 고정된다
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class, org.bukkit.event.vehicle.VehicleDamageEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
