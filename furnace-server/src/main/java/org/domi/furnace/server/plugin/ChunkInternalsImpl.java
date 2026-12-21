@@ -1941,6 +1941,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case USE_ITEM -> apiItem(living(e, "useItem").useItemRaw());
             case USE_ITEM_REMAINING -> living(e, "useItemRemaining").useItemRemaining;
             case PICKUP_ITEM -> apiItem(arrow(e).pickupItemRaw());
+            case FIRED_FROM_WEAPON -> {
+                var w = arrow(e).getWeaponItem();
+                yield w == null ? org.domi.furnace.api.item.ItemStack.EMPTY : apiItem(w);
+            }
             case BREED_ITEM -> {
                 var b = animal(e).breedItem();
                 yield b == null ? null : apiItem(b);
@@ -2011,6 +2015,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case USE_ITEM -> living(e, "useItem").setUseItemRaw(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
             case USE_ITEM_REMAINING -> living(e, "useItemRemaining").useItemRemaining = (Integer) f.value();
             case PICKUP_ITEM -> arrow(e).setPickupItemStack(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
+            case FIRED_FROM_WEAPON -> {
+                var w = (org.domi.furnace.api.item.ItemStack) f.value();
+                arrow(e).setFiredFromWeapon(w.isEmpty() ? null : ApiConvert.item(w));
+            }
             case BREED_ITEM -> animal(e).setBreedItem(((org.domi.furnace.api.item.ItemStack) f.value()).isEmpty() ? null : ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
         }
     }
@@ -3057,7 +3065,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SWINGING_ARM -> sp.swingingArmIndex();
             case TRADING_PLAYER -> throw new IllegalArgumentException("a player is not a merchant");
             case BREED_ITEM -> throw new IllegalArgumentException("a player is not an animal");
-            case PICKUP_ITEM -> throw new IllegalArgumentException("a player is not an arrow");
+            case PICKUP_ITEM, FIRED_FROM_WEAPON -> throw new IllegalArgumentException("a player is not an arrow");
         };
     }
 
@@ -3099,7 +3107,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
             case BREED_ITEM -> throw new IllegalArgumentException("a player is not an animal");
-            case PICKUP_ITEM -> throw new IllegalArgumentException("a player is not an arrow");
+            case PICKUP_ITEM, FIRED_FROM_WEAPON -> throw new IllegalArgumentException("a player is not an arrow");
         }
     }
 

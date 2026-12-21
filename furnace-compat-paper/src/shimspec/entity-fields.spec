@@ -28,6 +28,7 @@ class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnac
   inGround:Z => server read=owner write
   inGroundTime:I => server read=owner write
   pickupItemStack => org.domi.furnace.compat.nms.NmsEntityFields.pickupItemStack read=owner write
+  firedFromWeapon => org.domi.furnace.compat.nms.NmsEntityFields.firedFromWeapon read=owner write
   life:I => server read=owner write
   pickup => org.domi.furnace.compat.nms.NmsEntityFields.pickup read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
@@ -166,6 +167,8 @@ class net.minecraft.world.entity.ExperienceOrb  owner=org.domi.furnace.compat.nm
   health:I => server read=owner write
   value => org.domi.furnace.compat.nms.NmsEntityFields.experienceOrbValue read=owner write
   sourceEntityId => org.domi.furnace.compat.nms.NmsEntityFields.sourceEntityId read=owner write
+  triggerEntityId => org.domi.furnace.compat.nms.NmsEntityFields.experienceOrbTriggerEntityId read=owner write
+  spawnReason => org.domi.furnace.compat.nms.NmsEntityFields.experienceOrbSpawnReason read=owner write
 class net.minecraft.world.entity.projectile.EyeOfEnder  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   tz:D => server read=owner write
   tx:D => server read=owner write
@@ -328,6 +331,7 @@ class net.minecraft.world.entity.item.FallingBlockEntity  owner=org.domi.furnace
   fallDamagePerDistance:F => server read=owner write
   hurtEntities:Z => server read=owner write
   forceTickAfterTeleportToDuplicate => org.domi.furnace.compat.nms.NmsEntityFields.fallingBlockEntityForceTickAfterTeleportToDuplicate read=owner write
+  blockState => org.domi.furnace.compat.nms.NmsEntityFields.fallingBlockEntityBlockState read=owner write
 class net.minecraft.world.entity.monster.EnderMan  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   lastStareSound:I => server=Enderman read=owner write
@@ -382,6 +386,7 @@ class net.minecraft.world.entity.projectile.FireworkRocketEntity  owner=org.domi
   DATA_ID_FIREWORKS_ITEM = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.projectile.FireworkRocketEntity.class, "DATA_ID_FIREWORKS_ITEM")
   DATA_SHOT_AT_ANGLE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.projectile.FireworkRocketEntity.class, "DATA_SHOT_AT_ANGLE")
   # <<< 엔티티 데이터 칸 상수
+  life => org.domi.furnace.compat.nms.NmsEntityFields.fireworkRocketEntityLife read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   lifetime:I => server read=owner write
 class net.minecraft.world.entity.projectile.FishingHook  owner=org.domi.furnace.compat.nms.NmsEntityOwner

@@ -1311,6 +1311,8 @@ F	net/minecraft/world/entity/ExperienceOrb	age	I	2	-
 F	net/minecraft/world/entity/ExperienceOrb	count	I	1	-
 F	net/minecraft/world/entity/ExperienceOrb	health	I	2	-
 F	net/minecraft/world/entity/ExperienceOrb	sourceEntityId	Ljava/util/UUID;	1	-
+F	net/minecraft/world/entity/ExperienceOrb	spawnReason	Lorg/bukkit/entity/ExperienceOrb$SpawnReason;	1	-
+F	net/minecraft/world/entity/ExperienceOrb	triggerEntityId	Ljava/util/UUID;	1	-
 F	net/minecraft/world/entity/ExperienceOrb	value	I	1	-
 M	net/minecraft/world/entity/ExperienceOrb	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/ExperienceOrb;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/FlyingMob	1057	net/minecraft/world/entity/Mob	-	-	-	paper-server-1.21.1
@@ -2629,6 +2631,7 @@ R	net/minecraft/world/entity/decoration/PaintingVariant	height	I	-
 R	net/minecraft/world/entity/decoration/PaintingVariant	assetId	Lnet/minecraft/resources/ResourceLocation;	-
 C	net/minecraft/world/entity/item/FallingBlockEntity	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/item/FallingBlockEntity	DATA_START_POS	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/core/BlockPos;>;
+F	net/minecraft/world/entity/item/FallingBlockEntity	blockState	Lnet/minecraft/world/level/block/state/BlockState;	1	-
 F	net/minecraft/world/entity/item/FallingBlockEntity	cancelDrop	Z	1	-
 F	net/minecraft/world/entity/item/FallingBlockEntity	dropItem	Z	1	-
 F	net/minecraft/world/entity/item/FallingBlockEntity	fallDamageMax	I	1	-
@@ -2933,6 +2936,7 @@ M	net/minecraft/world/entity/player/StackedContents	put	(II)V	1	-
 M	net/minecraft/world/entity/player/StackedContents	take	(II)I	1	-
 C	net/minecraft/world/entity/projectile/AbstractArrow	1057	net/minecraft/world/entity/projectile/Projectile	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/projectile/AbstractArrow	baseDamage	D	2	-
+F	net/minecraft/world/entity/projectile/AbstractArrow	firedFromWeapon	Lnet/minecraft/world/item/ItemStack;	1	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	inGround	Z	1	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	inGroundTime	I	4	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	life	I	1	-
@@ -2967,6 +2971,7 @@ C	net/minecraft/world/entity/projectile/FireworkRocketEntity	33	net/minecraft/wo
 F	net/minecraft/world/entity/projectile/FireworkRocketEntity	DATA_ATTACHED_TO_TARGET	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/util/OptionalInt;>;
 F	net/minecraft/world/entity/projectile/FireworkRocketEntity	DATA_ID_FIREWORKS_ITEM	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/world/item/ItemStack;>;
 F	net/minecraft/world/entity/projectile/FireworkRocketEntity	DATA_SHOT_AT_ANGLE	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
+F	net/minecraft/world/entity/projectile/FireworkRocketEntity	life	I	1	-
 F	net/minecraft/world/entity/projectile/FireworkRocketEntity	lifetime	I	1	-
 M	net/minecraft/world/entity/projectile/FireworkRocketEntity	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/FireworkRocketEntity;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/projectile/FishingHook	33	net/minecraft/world/entity/projectile/Projectile	-	-	-	paper-server-1.21.1

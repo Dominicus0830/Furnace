@@ -1932,6 +1932,8 @@ public interface ChunkInternals {
         BREED_ITEM(org.domi.furnace.api.item.ItemStack.class),
         /** {@code AbstractArrow.pickupItemStack}: 줍는 아이템(저장된 값 그대로, 빈 스택 가능; 읽고 쓸 수 있다). */
         PICKUP_ITEM(org.domi.furnace.api.item.ItemStack.class),
+        /** {@code AbstractArrow.firedFromWeapon}: 쏜 무기(없으면 빈 스택 — SetField 는 null 을 못 받아 빈 스택이 "무기 없음"; 서버도 빈 무기와 없는 무기를 같게 다룬다). 읽고 쓸 수 있다. */
+        FIRED_FROM_WEAPON(org.domi.furnace.api.item.ItemStack.class),
         /** {@code Entity.xo}: 지난 틱 시작 때의 X(접속한 플레이어는 서버 틱 시작 자리 — 필드만 바꾼다). */
         OLD_X(Double.class),
         /** {@code Entity.yo}: 지난 틱 시작 때의 Y. */

@@ -279,6 +279,18 @@ public final class NmsEntityFields {
         self.furnaceSetField("AbstractArrow#pickupItemStack", EntityField.PICKUP_ITEM, java.util.Objects.requireNonNull(value, "pickupItemStack").furnaceValue());
     }
 
+    /** Paper {@code AbstractArrow.firedFromWeapon}: 쏜 무기(없으면 null — 서버 값, 읽을 때마다 새 스택 객체). 화살 생성자·쏘기 몸통이 쓴다. */
+    public static net.minecraft.world.item.ItemStack firedFromWeapon(net.minecraft.world.entity.projectile.AbstractArrow self) {
+        var v = (org.domi.furnace.api.item.ItemStack) self.furnaceField("AbstractArrow#firedFromWeapon", EntityField.FIRED_FROM_WEAPON);
+        return v.isEmpty() ? null : net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
+    }
+
+    /** {@code firedFromWeapon} 쓰기: 서버 화살의 무기로 기억한다(null·빈 스택은 무기 없음 — 서버 계산에서 둘은 같다). */
+    public static void firedFromWeapon(net.minecraft.world.entity.projectile.AbstractArrow self, net.minecraft.world.item.ItemStack value) {
+        self.furnaceSetField("AbstractArrow#firedFromWeapon", EntityField.FIRED_FROM_WEAPON,
+                value == null ? org.domi.furnace.api.item.ItemStack.EMPTY : value.furnaceValue());
+    }
+
     /** Paper {@code Bee.hivePos}: 벌집 자리(없으면 null — 서버 값). */
     public static net.minecraft.core.BlockPos hivePos(net.minecraft.world.entity.animal.Bee self) { return blockPosOrNull((int[]) self.furnaceField("Bee#hivePos", EntityField.BEE_HIVE_POS)); }
 
@@ -701,4 +713,31 @@ public final class NmsEntityFields {
     public static boolean mobAware(net.minecraft.world.entity.Mob self) { return (Boolean) named(self, "Mob#aware"); }
 
     public static void mobAware(net.minecraft.world.entity.Mob self, boolean value) { setNamed(self, "Mob#aware", value); }
+
+    public static java.util.UUID experienceOrbTriggerEntityId(net.minecraft.world.entity.ExperienceOrb self) { return (java.util.UUID) named(self, "ExperienceOrb#triggerEntityId"); }
+
+    public static void experienceOrbTriggerEntityId(net.minecraft.world.entity.ExperienceOrb self, java.util.UUID value) { setNamed(self, "ExperienceOrb#triggerEntityId", value); }
+
+    /** Paper {@code ExperienceOrb.spawnReason}: 서버는 같은 이름의 상수 문자열로 든다(NBT Paper.SpawnReason 과 같은 꼴). */
+    public static org.bukkit.entity.ExperienceOrb.SpawnReason experienceOrbSpawnReason(net.minecraft.world.entity.ExperienceOrb self) {
+        Object v = named(self, "ExperienceOrb#spawnReason");
+        return v == null ? null : org.bukkit.entity.ExperienceOrb.SpawnReason.valueOf((String) v);
+    }
+
+    public static void experienceOrbSpawnReason(net.minecraft.world.entity.ExperienceOrb self, org.bukkit.entity.ExperienceOrb.SpawnReason value) {
+        setNamed(self, "ExperienceOrb#spawnReason", value == null ? null : value.name());
+    }
+
+    public static int fireworkRocketEntityLife(net.minecraft.world.entity.projectile.FireworkRocketEntity self) { return (Integer) named(self, "FireworkRocketEntity#life"); }
+
+    public static void fireworkRocketEntityLife(net.minecraft.world.entity.projectile.FireworkRocketEntity self, int value) { setNamed(self, "FireworkRocketEntity#life", value); }
+
+    /** Paper {@code FallingBlockEntity.blockState}: 서버는 블록 상태 번호로 든다(필드 대입처럼 값만 — 보는 사람에게 다시 보내지 않는다). */
+    public static net.minecraft.world.level.block.state.BlockState fallingBlockEntityBlockState(net.minecraft.world.entity.item.FallingBlockEntity self) {
+        return net.minecraft.world.level.block.Block.stateById((Integer) named(self, "FallingBlockEntity#blockState"));
+    }
+
+    public static void fallingBlockEntityBlockState(net.minecraft.world.entity.item.FallingBlockEntity self, net.minecraft.world.level.block.state.BlockState value) {
+        setNamed(self, "FallingBlockEntity#blockState", net.minecraft.world.level.block.Block.getId(java.util.Objects.requireNonNull(value, "blockState")));
+    }
 }

@@ -83,7 +83,88 @@ public final class EntityCtorProbe {
             Object owner = egg.getClass().getMethod("getOwner").invoke(egg);
             if (owner != shooter) out.add("egg owner " + owner);
         }
+
+        // 3) Arrow(Level, LivingEntity, ItemStack, ItemStack) — 2단계: 생성자가 상위 생성자 뒤에 firedFromWeapon 을 쓴다(서버 화살의 무기로 기록·재생)
+        var bow = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW);
+        Entity arrow = (Entity) construct(out, l, "net.minecraft.world.entity.projectile.Arrow",
+                new Class<?>[] {Level.class, Class.forName("net.minecraft.world.entity.LivingEntity", false, l), net.minecraft.world.item.ItemStack.class, net.minecraft.world.item.ItemStack.class},
+                level, shooter, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), bow);
+        if (arrow != null) {
+            weapon(out, "detached", arrow);
+            Boolean added = on(() -> level.addFreshEntity(arrow, SpawnReason.CUSTOM));
+            if (!Boolean.TRUE.equals(added)) out.add("arrow addFreshEntity returned " + added);
+            else {
+                weapon(out, "in the world", arrow);
+                on(() -> { arrow.getBukkitEntity().remove(); return null; });
+            }
+        }
+
+        // 4) ExperienceOrb(Level, x, y, z, value, reason, trigger, source) — Paper 필드 spawnReason·triggerEntityId 가 서버 구슬에 들어간다
+        Entity orb = (Entity) construct(out, l, "net.minecraft.world.entity.ExperienceOrb",
+                new Class<?>[] {Level.class, double.class, double.class, double.class, int.class, org.bukkit.entity.ExperienceOrb.SpawnReason.class, Entity.class, Entity.class},
+                level, x, y, z, 7, org.bukkit.entity.ExperienceOrb.SpawnReason.CUSTOM, shooter, null);
+        if (orb != null) {
+            Boolean added = on(() -> level.addFreshEntity(orb, SpawnReason.CUSTOM));
+            if (!Boolean.TRUE.equals(added)) out.add("orb addFreshEntity returned " + added);
+            else {
+                var b = (org.bukkit.entity.ExperienceOrb) orb.getBukkitEntity();
+                // Bukkit 읽기는 주인 region 스레드에서
+                String got = on(() -> b.getExperience() + " " + b.getSpawnReason() + " " + b.getTriggerEntityId() + " " + b.getSourceEntityId());
+                String want = 7 + " " + org.bukkit.entity.ExperienceOrb.SpawnReason.CUSTOM + " " + shooter.getUUID() + " " + null;
+                if (!want.equals(got)) out.add("orb experience, reason, trigger, source: " + got + " != " + want);
+                on(() -> { b.remove(); return null; });
+            }
+        }
+
+        // 5) FireworkRocketEntity(Level, x, y, z, ItemStack) — life 를 0 으로, 비행 시간 1 이면 수명 10..21
+        Entity rocket = (Entity) construct(out, l, "net.minecraft.world.entity.projectile.FireworkRocketEntity",
+                new Class<?>[] {Level.class, double.class, double.class, double.class, net.minecraft.world.item.ItemStack.class},
+                level, x, y, z, net.minecraft.world.item.ItemStack.EMPTY);
+        if (rocket != null) {
+            Boolean added = on(() -> level.addFreshEntity(rocket, SpawnReason.CUSTOM));
+            if (!Boolean.TRUE.equals(added)) out.add("rocket addFreshEntity returned " + added);
+            else {
+                var b = (org.bukkit.entity.Firework) rocket.getBukkitEntity();
+                int flown = on(b::getTicksFlown), max = on(b::getTicksToDetonate);
+                if (flown != 0) out.add("rocket ticks flown " + flown);
+                if (max < 10 || max > 21) out.add("rocket ticks to detonate " + max);
+                on(() -> { b.remove(); return null; });
+            }
+        }
+
+        // 6) FallingBlockEntity.fall(Level, BlockPos, BlockState) — 칸을 비우고 그 상태를 든 엔티티를 넣는다
+        var pos = new net.minecraft.core.BlockPos(at.x(), at.y() + 1, at.z());
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        on(() -> level.setBlock(pos, stone, 3));
+        Object fell = on(() -> {
+            try {
+                return Class.forName("net.minecraft.world.entity.item.FallingBlockEntity", true, l)
+                        .getMethod("fall", Level.class, net.minecraft.core.BlockPos.class, net.minecraft.world.level.block.state.BlockState.class).invoke(null, level, pos, stone);
+            } catch (InvocationTargetException e) {
+                return "fall threw " + e.getCause();
+            } catch (ReflectiveOperationException e) {
+                return "fall: " + e;
+            }
+        });
+        if (fell instanceof String msg) out.add(msg);
+        else if (fell instanceof Entity fb) {
+            Object st = fb.getClass().getMethod("getBlockState").invoke(fb);
+            if (!stone.equals(st)) out.add("falling block state " + st);
+            if (!on(() -> level.getBlockState(pos).isAir())) out.add("fall did not clear the block: " + on(() -> level.getBlockState(pos)));
+            var b = fb.getBukkitEntity();
+            if (!b.isValid()) out.add("falling block is not in the world");
+            else {
+                var m = on(() -> ((org.bukkit.entity.FallingBlock) b).getBlockData().getMaterial());
+                if (m != org.bukkit.Material.STONE) out.add("bukkit falling block " + m);
+            }
+            on(() -> { b.remove(); return null; });
+        }
         return out;
+    }
+
+    private static void weapon(List<String> out, String where, Entity arrow) throws ReflectiveOperationException {
+        Object w = arrow.getClass().getMethod("getWeaponItem").invoke(arrow);
+        if (!(w instanceof net.minecraft.world.item.ItemStack s) || !s.is(net.minecraft.world.item.Items.BOW)) out.add("arrow weapon " + where + ": " + w);
     }
 
     private static Object construct(List<String> out, ClassLoader l, String cls, Class<?>[] types, Object... args) {

@@ -59,12 +59,23 @@ T-212 그대로다(설계 `furnace/designs/detached-bukkit-entity-design-2026-11
 
 ## 5. 다음 단계
 
-**2단계 — 하위 모양 생성자의 남은 막힘**(같은 뿌리 아래, 생성자마다 필드 한두 개):
+**2단계 — 하위 모양 생성자 필드(이 PR, PR 1304 `ctorAfterSuper` 위)**: 생성자가 상위 생성자 호출 뒤에 쓰는 필드를 서버 값에 잇는다.
+월드 밖이면 쓰기를 기록했다가 `addFreshEntity` 때 서버 엔티티에 재생한다(1단계와 같은 길).
 
-- `Entity.xo/yo/zo` 쓰기(수레 `(EntityType, Level, x, y, z)` 5곳 → 수레 7종, 명령 블록 수레): 상위 생성자 호출 뒤 리다이렉트 필드 쓰기를 접근자로 허용하는
-  생성기 고침(PR 1304 `ctorAfterSuper`)이 들어가면 다시 잰다.
-- `AbstractArrow` 모양 생성자 3개(`pickupItemStack`·`firedFromWeapon`·`pickup`), `HangingEntity`·`BlockAttachedEntity.pos`, `AbstractHurtingProjectile`
-  (`accelerationPower`·`isIncendiary`), `FireworkRocketEntity.life`, `FishingHook` 필드 묶음, `ItemEntity`·`ExperienceOrb` 생성자.
+| Paper 필드 | 서버 값 | 잇는 법 |
+|---|---|---|
+| `ExperienceOrb.triggerEntityId`(UUID) | 서버 구슬 `triggerEntityId` | 이름 필드(`ExperienceOrb#triggerEntityId`) |
+| `ExperienceOrb.spawnReason`(Bukkit 열거형) | 서버 구슬 `spawnReason`(같은 이름 상수 문자열) | 이름 필드 — 서버 `NamedEntityFields` 가 String 필드도 받게 넓힘 |
+| `AbstractArrow.firedFromWeapon`(ItemStack, null 가능) | 서버 화살 `getWeaponItem`/`setFiredFromWeapon` | 새 `EntityField.FIRED_FROM_WEAPON`(null ↔ 빈 스택 — 서버 계산에서 둘은 같다) |
+| `FireworkRocketEntity.life`(int) | 서버 로켓 `life` | 이름 필드 |
+| `FallingBlockEntity.blockState`(BlockState) | 서버 `blockState`(상태 번호) | 이름 필드 + `Block.stateById`/`getId` |
+
+살아난 것(전부-이유 측정, PR 1304 를 합친 상태 5,040 → 4,947, −93): `Arrow`·`SpectralArrow`·`ThrownTrident` 모양 생성자, `ProjectileWeaponItem`·
+`CrossbowItem` 쏘기, `ExperienceOrb` 생성자 3개와 `award`, `FireworkRocketEntity` 생성자 4개·`FireworkRocketItem.asProjectile`·마을 주민 축하 행동,
+`FallingBlockEntity.fall` 2개. 시험: `EntityCtorProbe` 3)~6)(화살 무기가 넣기 전·뒤 같음, 구슬 경험치·이유·원인 엔티티, 로켓 수명, `fall` 이 칸을 비우고 돌을 든 엔티티를 넣음).
+
+남은 막힘: `FireworkRocketEntity.attachedToEntity`(서버 로켓은 플레이어에만 붙는다 — 아무 생물에 붙는 바닐라 동작을 서버가 먼저 넓혀야 한다, 4개),
+`FallingBlockEntity.time·autoExpire·blockData`(저장·틱), `HangingEntity`·`ItemFrame.setDirection`, `Villager.gossips`, `FishingHook` 필드 묶음, `Player` 생성자 필드.
 
 **3단계 — 플러그인이 엔티티 클래스를 상속하기**(T-237, 결정 D3 B: 설계 먼저).
 
