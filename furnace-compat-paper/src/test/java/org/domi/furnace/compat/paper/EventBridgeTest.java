@@ -637,6 +637,12 @@ class EventBridgeTest {
             RecorderPlugin.ACTIONS.put("PlayerExpChangeEvent", e -> ((org.bukkit.event.player.PlayerExpChangeEvent) e).setAmount(99));
             assertEquals(99, bus.call(new org.domi.furnace.api.event.player.PlayerExpChangeEvent(p, 7)).amount());
 
+            RecorderPlugin.ACTIONS.put("PlayerExpCooldownChangeEvent", e -> ((org.bukkit.event.player.PlayerExpCooldownChangeEvent) e).setNewCooldown(9));
+            assertEquals(9, bus.call(new org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent(p, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PICKUP_ORB)).newCooldown());
+
+            RecorderPlugin.ACTIONS.put("EntityDamageEvent", e -> ((org.bukkit.event.entity.EntityDamageEvent) e).setDamage(1.5));
+            assertEquals(1.5f, bus.call(new org.domi.furnace.api.event.entity.EntityDamageEvent(p, "minecraft:fall", 3f)).damage());
+
             RecorderPlugin.ACTIONS.put("SignChangeEvent", e -> {
                 var ev = (org.bukkit.event.block.SignChangeEvent) e;
                 assertEquals(4, ev.lines().size());
@@ -649,12 +655,6 @@ class EventBridgeTest {
             assertEquals("one", sign.line(0).plainText());
             assertEquals("two", sign.line(1).plainText());
             assertEquals("three", sign.line(2).plainText());
-
-            RecorderPlugin.ACTIONS.put("PlayerExpCooldownChangeEvent", e -> ((org.bukkit.event.player.PlayerExpCooldownChangeEvent) e).setNewCooldown(9));
-            assertEquals(9, bus.call(new org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent(p, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PICKUP_ORB)).newCooldown());
-
-            RecorderPlugin.ACTIONS.put("EntityDamageEvent", e -> ((org.bukkit.event.entity.EntityDamageEvent) e).setDamage(1.5));
-            assertEquals(1.5f, bus.call(new org.domi.furnace.api.event.entity.EntityDamageEvent(p, "minecraft:fall", 3f)).damage());
 
             RecorderPlugin.ACTIONS.put("PaperServerListPingEvent", e -> {
                 var b = (com.destroystokyo.paper.event.server.PaperServerListPingEvent) e;
