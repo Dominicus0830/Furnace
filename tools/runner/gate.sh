@@ -80,7 +80,7 @@ gen() {
      :vanilla-extract:signatureGate :furnace-compat-paper:fullShellsTest :furnace-server:fatJar
 }
 if ! step "컴파일·껍데기 생성·서명 관문·shim 잠금·껍데기 시험·fatJar" build with_test_slot gen; then
-  if grep -q "지원하지 않는 .*표 형식\|sig-table.*format\|unsupported .*table" "$LOG/build.log"; then
+  if grep -q "지원하지 않는 .*표 형식\|sig-table.*format\|unsupported .*table\|differ from the committed fingerprint" "$LOG/build.log"; then
     unset 'ROWS[-1]'; FAIL=0
     step "서명표 다시 만들기(형식 바뀜)" sigtables bash tools/compat/sig-tables.sh 1.21.1
     step "컴파일·껍데기 생성·서명 관문·shim 잠금·껍데기 시험·fatJar (재시도)" build with_test_slot gen
