@@ -28,6 +28,7 @@ class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnac
   inGround:Z => server read=owner write
   inGroundTime:I => server read=owner write
   pickupItemStack => org.domi.furnace.compat.nms.NmsEntityFields.pickupItemStack read=owner write
+  firedFromWeapon => org.domi.furnace.compat.nms.NmsEntityFields.firedFromWeapon read=owner write
   life:I => server read=owner write
   pickup => org.domi.furnace.compat.nms.NmsEntityFields.pickup read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
@@ -166,6 +167,8 @@ class net.minecraft.world.entity.ExperienceOrb  owner=org.domi.furnace.compat.nm
   health:I => server read=owner write
   value => org.domi.furnace.compat.nms.NmsEntityFields.experienceOrbValue read=owner write
   sourceEntityId => org.domi.furnace.compat.nms.NmsEntityFields.sourceEntityId read=owner write
+  triggerEntityId => org.domi.furnace.compat.nms.NmsEntityFields.experienceOrbTriggerEntityId read=owner write
+  spawnReason => org.domi.furnace.compat.nms.NmsEntityFields.experienceOrbSpawnReason read=owner write
 class net.minecraft.world.entity.projectile.EyeOfEnder  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   tz:D => server read=owner write
   tx:D => server read=owner write
@@ -328,6 +331,7 @@ class net.minecraft.world.entity.item.FallingBlockEntity  owner=org.domi.furnace
   fallDamagePerDistance:F => server read=owner write
   hurtEntities:Z => server read=owner write
   forceTickAfterTeleportToDuplicate => org.domi.furnace.compat.nms.NmsEntityFields.fallingBlockEntityForceTickAfterTeleportToDuplicate read=owner write
+  blockState => org.domi.furnace.compat.nms.NmsEntityFields.fallingBlockEntityBlockState read=owner write
 class net.minecraft.world.entity.monster.EnderMan  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   lastStareSound:I => server=Enderman read=owner write
@@ -382,6 +386,7 @@ class net.minecraft.world.entity.projectile.FireworkRocketEntity  owner=org.domi
   DATA_ID_FIREWORKS_ITEM = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.projectile.FireworkRocketEntity.class, "DATA_ID_FIREWORKS_ITEM")
   DATA_SHOT_AT_ANGLE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.projectile.FireworkRocketEntity.class, "DATA_SHOT_AT_ANGLE")
   # <<< 엔티티 데이터 칸 상수
+  life => org.domi.furnace.compat.nms.NmsEntityFields.fireworkRocketEntityLife read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   lifetime:I => server read=owner write
 class net.minecraft.world.entity.projectile.FishingHook  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -411,6 +416,14 @@ class net.minecraft.world.entity.vehicle.AbstractMinecart  owner=org.domi.furnac
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   flipped:Z => server read=owner write
   onRails:Z => server read=owner write
+  # 탈선·공중 감속 계수는 서버 수레 필드, 보간 목표 속도는 서버에 대응이 없어 껍데기 자기 칸(2026-12-21, 수레 생성자 몸통이 쓴다)
+  derailedX:D => server read=owner write
+  derailedY:D => server read=owner write
+  derailedZ:D => server read=owner write
+  flyingX:D => server read=owner write
+  flyingY:D => server read=owner write
+  flyingZ:D => server read=owner write
+  targetDeltaMovement => org.domi.furnace.compat.nms.NmsPaperEntityValues.abstractMinecartTargetDeltaMovement read=owner write
   maxSpeed => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartMaxSpeed read=owner write
   slowWhenEmpty => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartSlowWhenEmpty read=owner write
 class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -419,6 +432,44 @@ class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.fu
   # <<< 엔티티 데이터 칸 상수
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   lastActivated:I => server read=owner write
+  # 명령 블록 상태(getCommandBlock — 수레마다 같은 보기 NmsLinkedCartCommandBlock, 서버 수레의 BaseCommandBlock 에 묶임, 2026-12-21)
+  commandBlock:Lnet/minecraft/world/level/BaseCommandBlock; => org.domi.furnace.compat.nms.NmsCommandBlocks.cart read=any
+
+# 명령 블록 상태 틀(보기 NmsLinkedCommandBlock·NmsLinkedCartCommandBlock 의 상위 — Paper 몸통을 쓰고 필드 일곱 칸만 서버 명령 블록에 묶는다, 2026-12-21)
+ref net.minecraft.world.level.BaseCommandBlock
+  <init>()V
+  command:Ljava/lang/String; => bound port write
+  customName:Lnet/minecraft/network/chat/Component; => bound port write
+  lastOutput:Lnet/minecraft/network/chat/Component; => bound port write
+  successCount:I => bound port write
+  trackOutput:Z => bound port write
+  updateLastExecution:Z => bound port write
+  lastExecution:J => bound port write
+  acceptsFailure
+  acceptsSuccess
+  createCommandSourceStack
+  getBukkitSender
+  getCommand
+  getCustomName
+  getLastOutput
+  getLevel
+  getName
+  getPosition
+  getSuccessCount
+  isTrackOutput
+  isValid
+  load
+  onUpdated
+  performCommand
+  save
+  sendSystemMessage
+  setCommand
+  setCustomName
+  setLastOutput
+  setSuccessCount
+  setTrackOutput
+  shouldInformAdmins
+  usedBy
 
 # 열거형 필드 => server 의 형식(컴파일용 틀 — 실행 때는 진짜 껍데기, 12-06)
 ref net.minecraft.world.entity.monster.SpellcasterIllager$IllagerSpell

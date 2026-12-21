@@ -7,6 +7,15 @@ import org.domi.furnace.compat.nms.NmsEntityOwner;
 /** 발사체 주인 정하기(바닐라 Projectile#setOwner). 서버 발사체가 하고 월드 밖은 기록·재생. */
 class Projectile {
 
+    /**
+     * Paper {@code cachedOwner} 의 객체 몫: setOwner 로 받은 주인 엔티티 객체. Paper getOwner 는 캐시한 객체가 지워지지 않았으면 그것을 주므로
+     * 아직 월드에 없는 주인(레벨에서 UUID 로 못 찾는다)도 같은 객체를 돌려주려고 둔다. 주인 UUID 가 바뀌었으면 쓰지 않는다({@code NmsEntityFields#cachedOwner}).
+     */
+    private volatile Entity furnaceOwnerObject;
+
+    /** 호환 모듈 전용: setOwner 로 받은 주인 객체(없으면 null). */
+    public Entity furnaceOwnerObject() { return furnaceOwnerObject; }
+
     /** 바닐라 setOwner: null 이면 아무것도 안 하고, 아니면 주인 UUID 와 캐시를 바꾼다. */
     public void setOwner(Entity entity) {
         if (entity == null) return;
@@ -14,5 +23,6 @@ class Projectile {
         var op = new EntityEdit.OwnerCall(entity.getUUID(), false, false);
         if (furnaceNotInWorld()) furnaceDetachedOp("Projectile#setOwner", op);
         else furnaceEditOf("Projectile#setOwner", op);
+        furnaceOwnerObject = entity;
     }
 }

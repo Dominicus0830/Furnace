@@ -173,6 +173,15 @@ final class ShimLock {
             if (found.superName() != null && isNms(found.superName())) work.add(found.superName());
             for (String i : found.interfaces()) if (isNms(i)) work.add(i);
         }
+        // 1a) 엔티티 종류 클래스의 상위 사슬에도 바닐라 생성자 (EntityType, Level) — 사슬이 풀린 뒤에야 안다(ShimSpec#addFreshAncestors)
+        spec.addFreshAncestors(n -> { Cls c = lock.classes.get(n); return c == null ? null : c.superName(); }, n -> {
+            for (SigTable t : tables) {
+                if (!t.classes().containsKey(n)) continue;
+                for (SigTable.Member sm : t.members(n)) if (sm.kind() == 'M' && sm.name().equals("<init>") && sm.desc().equals(ShimSpec.FRESH_CTOR_DESC)) return true;
+                return false;
+            }
+            return false;
+        });
         // 1b) 껍데기 참조 틀: ref 줄 사슬 중 class 줄 사슬(만드는 클래스)에 없는 것. 이미 shim 에 있는 클래스(손·패킷)는 틀이 아니다.
         Set<String> made = chain(lock, spec.classes.values().stream().filter(c -> !c.ref()).map(c -> c.name().replace('.', '/')).toList());
         Set<String> wanted = chain(lock, spec.classes.values().stream().filter(ShimSpec.Cls::ref).map(c -> c.name().replace('.', '/')).toList());

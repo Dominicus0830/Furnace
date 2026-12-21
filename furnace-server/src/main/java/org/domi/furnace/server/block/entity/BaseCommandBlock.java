@@ -96,6 +96,9 @@ public abstract class BaseCommandBlock implements BlockCommandSink {
 
     public long lastExecution() { return lastExecution; }
 
+    /** 바닐라 lastExecution 필드 대입(NMS 필드 보기 — 호환 계층). */
+    public void setLastExecution(long t) { lastExecution = t; }
+
     public boolean updateLastExecution() { return updateLastExecution; }
 
     public void setUpdateLastExecution(boolean b) { updateLastExecution = b; }
