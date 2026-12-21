@@ -401,6 +401,42 @@ final class Mappings {
                     var e = (org.bukkit.event.player.PlayerItemMendEvent) b;
                     if (e.getRepairAmount() != f.repairAmount()) e.setRepairAmount(f.repairAmount());
                 });
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerEditBookEvent.class, org.bukkit.event.player.PlayerEditBookEvent.class,
+                f -> {
+                    var factory = org.bukkit.Bukkit.getItemFactory();
+                    var previous = (org.bukkit.inventory.meta.BookMeta) factory.getItemMeta(org.bukkit.Material.WRITABLE_BOOK);
+                    previous.setPages(f.previousPages());
+                    org.bukkit.inventory.meta.BookMeta now;
+                    if (f.isSigning()) {
+                        now = (org.bukkit.inventory.meta.BookMeta) factory.getItemMeta(org.bukkit.Material.WRITTEN_BOOK);
+                        now.setTitle(f.title());
+                        now.setAuthor(f.player().name());
+                        var texts = new java.util.ArrayList<net.kyori.adventure.text.Component>();
+                        for (String page : f.pages()) texts.add(net.kyori.adventure.text.Component.text(page));
+                        now.pages(texts);
+                    } else {
+                        now = (org.bukkit.inventory.meta.BookMeta) factory.getItemMeta(org.bukkit.Material.WRITABLE_BOOK);
+                        now.setPages(f.pages());
+                    }
+                    int slot = f.slot() >= 0 && f.slot() <= 8 ? f.slot() : -1;
+                    return new org.bukkit.event.player.PlayerEditBookEvent(p(f.player()), slot, previous, now, f.isSigning());
+                },
+                (f, b) -> {
+                    var e = (org.bukkit.event.player.PlayerEditBookEvent) b;
+                    var meta = e.getNewBookMeta();
+                    if (e.isSigning()) {
+                        f.setTitle(meta.hasTitle() ? meta.getTitle() : "");
+                        f.setAuthor(meta.hasAuthor() ? meta.getAuthor() : null);
+                        var texts = new java.util.ArrayList<org.domi.furnace.api.text.Text>();
+                        for (var page : meta.pages()) texts.add(AdventureBridge.text(page));
+                        f.setPageTexts(texts);
+                        f.setPages(meta.hasPages() ? meta.getPages() : java.util.List.of());
+                    } else {
+                        f.setTitle(null);
+                        f.setPageTexts(null);
+                        f.setPages(meta.hasPages() ? meta.getPages() : java.util.List.of());
+                    }
+                }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerExpChangeEvent.class, org.bukkit.event.player.PlayerExpChangeEvent.class,
                 f -> new org.bukkit.event.player.PlayerExpChangeEvent(p(f.player()), f.amount()),
                 (f, b) -> {

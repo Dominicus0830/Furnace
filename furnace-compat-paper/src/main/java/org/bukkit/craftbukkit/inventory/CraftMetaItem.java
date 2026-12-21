@@ -107,6 +107,9 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
         if (kind == MetaKind.COLORABLE_ARMOR) return new CraftMetaColorableArmor(work, flags, pdc);
         if (kind == MetaKind.FIREWORK) return new CraftMetaFirework(work, flags, pdc);
         if (kind == MetaKind.FIREWORK_EFFECT) return new CraftMetaCharge(work, flags, pdc);
+        if (kind == MetaKind.WRITABLE_BOOK) return new CraftMetaBook(work, flags, pdc);
+        if (kind == MetaKind.WRITTEN_BOOK) return new CraftMetaBookSigned(work, flags, pdc);
+        if (kind == MetaKind.KNOWLEDGE_BOOK) return new CraftMetaKnowledgeBook(work, flags, pdc);
         return new CraftMetaItem(work, flags, pdc);
     }
 
@@ -901,6 +904,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
             comps.keySet().removeAll(kind().handledComponents());
             for (String id : target.handledComponents()) if (work.components().containsKey(id)) comps.put(id, work.components().get(id));
             w = new ItemStack(w.type(), w.amount(), comps, w.removedComponents());
+            w = CraftMetaBook.convertPages(kind(), target, work, w);
         }
         return create(target, w, EnumSet.copyOf(flags), pdc.copy());
     }

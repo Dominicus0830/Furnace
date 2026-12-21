@@ -2397,6 +2397,6 @@ public final class PluginGameEvents implements GameEvents {
     public BookEdit editBook(Player p, int slot, java.util.List<String> previousPages, java.util.List<String> pages, String title) {
         if (!wPlayerEditBook.on()) return new BookEdit(pages, title);
         var ev = bus().call(new PlayerEditBookEvent(host.player(p), slot, previousPages, pages, title));
-        return ev.isCancelled() ? null : new BookEdit(ev.pages(), ev.title());
+        return ev.isCancelled() ? null : new BookEdit(ev.pages(), ev.title(), ev.author(), ev.pageTexts());
     }
 }

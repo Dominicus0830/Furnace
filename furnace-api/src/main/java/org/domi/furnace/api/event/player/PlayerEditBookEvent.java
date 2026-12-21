@@ -6,6 +6,7 @@ package org.domi.furnace.api.event.player;
 
 import java.util.List;
 import org.domi.furnace.api.entity.Player;
+import org.domi.furnace.api.text.Text;
 import org.domi.furnace.api.event.Cancellable;
 
 public final class PlayerEditBookEvent extends PlayerEvent implements Cancellable {
@@ -14,6 +15,8 @@ public final class PlayerEditBookEvent extends PlayerEvent implements Cancellabl
     private final List<String> previousPages;
     private List<String> pages;
     private String title;
+    private String author;
+    private List<Text> pageTexts;
     private boolean cancelled;
 
     @Override
@@ -46,4 +49,14 @@ public final class PlayerEditBookEvent extends PlayerEvent implements Cancellabl
     public void setTitle(String title) { this.title = title; }
 
     public boolean isSigning() { return title != null; }
+
+    /** 서명할 때 책에 적을 저자. null 이면 서명하는 플레이어의 이름(바닐라). */
+    public String author() { return author; }
+
+    public void setAuthor(String author) { this.author = author; }
+
+    /** 서명할 때 책에 적을 쪽 글. null 이면 {@link #pages()} 를 글자 그대로의 글로 쓴다(바닐라). 플러그인이 서식 있는 쪽을 넣을 때 쓴다. */
+    public List<Text> pageTexts() { return pageTexts; }
+
+    public void setPageTexts(List<Text> pageTexts) { this.pageTexts = pageTexts == null ? null : List.copyOf(pageTexts); }
 }
