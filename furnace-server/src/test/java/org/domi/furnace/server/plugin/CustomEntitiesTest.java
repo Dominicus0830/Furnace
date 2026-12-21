@@ -76,6 +76,12 @@ class CustomEntitiesTest {
         @Override public void detach(CustomEntity e) { log.add("detach"); }
 
         @Override
+        public boolean interact(CustomEntity e, org.domi.furnace.api.entity.Player p, org.domi.furnace.api.entity.Hand hand) {
+            log.add("interact:" + p.name() + ":" + hand);
+            return hand == org.domi.furnace.api.entity.Hand.MAIN_HAND;
+        }
+
+        @Override
         public boolean hurt(CustomEntity e, CustomEntityDamage d) {
             alerts++;
             log.add("hurt:" + d.type() + ":" + d.amount());
@@ -154,5 +160,52 @@ class CustomEntitiesTest {
             assertNull(loaded.overrides, "등록이 없으면 바닐라 바탕 종류 그대로");
             return null;
         });
+    }
+
+    @Test
+    void interactTakesOverOnlyWhenBehaviorSaysSo() throws Exception {
+        var api = host.customEntities();
+        var type = api.register(plugin, "guard", "minecraft:zombie", Guard::new);
+        var at = new Location("minecraft:overworld", 8.5, -50, 8.5);
+        var p = new org.domi.furnace.server.entity.Player(core.world().entityIds().next(), java.util.UUID.randomUUID(), "A",
+                new org.domi.furnace.server.ConcurrentEmbeddedChannel());
+        onRegion(() -> {
+            var se = (Entity) host.internals().entityNow(api.spawnNow(type, at), Object.class);
+            assertTrue(se.overrides.interact(p, 0), "주 손: 동작이 다 처리");
+            assertFalse(se.overrides.interact(p, 1), "보조 손: 바닐라 상호작용으로");
+            assertTrue(log.contains("interact:A:MAIN_HAND") && log.contains("interact:A:OFF_HAND"));
+            return null;
+        });
+    }
+
+    @Test
+    void registeringAttachesToAlreadyLoadedEntities() throws Exception {
+        var api = host.customEntities();
+        var at = new Location("minecraft:overworld", 8.5, -50, 8.5);
+        var w = host.world("minecraft:overworld");
+        // 등록 전에 불러온 엔티티(키만 있는 좀비)
+        Entity plain = onRegion(() -> {
+            var se = (Entity) host.internals().entityNow(w.spawnEntityNow("minecraft:zombie", at), Object.class);
+            se.persistentData(true).putString(Entity.CUSTOM_TYPE, "guards:guard");
+            return se;
+        });
+        var type = api.register(plugin, "guard", "minecraft:zombie", Guard::new);
+        onRegion(() -> {   // 등록이 건 region 작업 뒤에 돈다
+            assertInstanceOf(CustomEntityHooks.class, plain.overrides, "등록하면 이미 불러온 엔티티에 곧바로 붙는다");
+            assertEquals(List.of("attach:0"), log);
+            return null;
+        });
+        // 플러그인 다시 읽기: 지워진 등록의 걸개가 남은 엔티티는 새 등록으로 바꿔 단다
+        api.removeAll(plugin);
+        var old = plain.overrides;
+        log.clear();
+        api.register(plugin, "guard", "minecraft:zombie", Guard::new);
+        onRegion(() -> {
+            assertNotSame(old, plain.overrides);
+            assertFalse(((CustomEntityHooks) plain.overrides).retired());
+            assertEquals(List.of("attach:0"), log);
+            return null;
+        });
+        assertNotNull(type);
     }
 }

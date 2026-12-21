@@ -49,6 +49,7 @@ final class CustomEntitiesImpl implements CustomEntities {
         }
         var reg = new Reg(new CustomEntityType(key, id, behavior), plugin);
         if (regs.putIfAbsent(key, reg) != null) throw new IllegalArgumentException("custom entity type already registered: " + key);
+        attachLoaded(key);
         return reg.type;
     }
 
@@ -123,6 +124,24 @@ final class CustomEntitiesImpl implements CustomEntities {
         var pdc = e.persistentData(false);
         h.attach(pdc != null && pdc.tags().get(org.domi.furnace.server.entity.Entity.CUSTOM_DATA) instanceof org.domi.furnace.server.net.io.nbt.NbtCompound d
                 ? PortKinds.nbtOut(d) : new org.domi.furnace.api.nbt.NbtCompound());
+    }
+
+    /**
+     * 이미 불러온 엔티티 중 key 를 가진 것에 동작을 단다(각 region 스레드에서): 걸개가 없는 것(등록 전에 불러옴)과 지워진 등록의 걸개가 남은 것(플러그인 다시 읽기).
+     * 기다리지 않는다 — 그 사이 틱·저장 입구가 먼저 오면 지워진 걸개는 스스로 바꿔 단다.
+     */
+    private void attachLoaded(String key) {
+        for (var w : host.core().worlds()) {
+            w.forEachRegion(r -> {
+                var level = r.level();
+                if (level == null) return;
+                for (var e : level.entities().tickSnapshot()) {
+                    if (e.isRemoved() || !key.equals(e.customTypeKey())) continue;
+                    if (e.overrides == null) added(e);
+                    else if (e.overrides instanceof CustomEntityHooks h && h.retired() && h.key().equals(key)) h.current();
+                }
+            });
+        }
     }
 
     PluginHost host() { return host; }

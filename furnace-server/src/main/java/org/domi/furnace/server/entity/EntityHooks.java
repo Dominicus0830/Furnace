@@ -58,6 +58,12 @@ public abstract class EntityHooks {
     /** 저장 직전(saveWithoutId — 영속 데이터를 쓰기 전, 주인 스레드). 사용자 엔티티 종류가 동작 데이터를 영속 데이터에 쓴다. 기본은 아무것도 안 한다. */
     public void beforeSave(Entity e) {}
 
+    /**
+     * 플레이어가 이 엔티티를 오른쪽 클릭했다(바닐라 {@code Entity#interact} 자리 — PlayerInteractEntityEvent 를 지난 뒤, 이름표·끈·mobInteract 보다 먼저,
+     * 주인 스레드). 참이면 상호작용을 다 처리했다(바닐라 상호작용은 건너뛰고 소비한 것으로 센다). 기본은 거짓(바닐라 그대로).
+     */
+    public boolean interact(Player p, int hand) { return false; }
+
     /** 엔티티가 월드에서 빠졌다(setRemoved — 죽음·지움·청크 내림·차원 이동, 주인 스레드). 기본은 아무것도 안 한다. */
     public void removed(Entity e) {}
 

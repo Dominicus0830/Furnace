@@ -84,6 +84,20 @@ final class CustomEntityHooks extends EntityHooks implements CustomEntity {
     }
 
     @Override
+    public boolean interact(org.domi.furnace.server.entity.Player p, int hand) {
+        var h = current();
+        if (h == null) return false;
+        var player = owner.host().player(p);
+        var apiHand = hand == 0 ? org.domi.furnace.api.entity.Hand.MAIN_HAND : org.domi.furnace.api.entity.Hand.OFF_HAND;
+        return player != null && h.behavior.interact(h, player, apiHand);
+    }
+
+    /** 등록이 지워진 걸개인가(같은 키가 다시 등록되면 {@link #current} 가 바꿔 단다). */
+    boolean retired() { return !reg.live; }
+
+    String key() { return reg.type.key(); }
+
+    @Override
     public void removed(org.domi.furnace.server.entity.Entity entity) {
         if (detached || !reg.live) return;   // 꺼진 플러그인의 코드는 부르지 않는다
         detached = true;

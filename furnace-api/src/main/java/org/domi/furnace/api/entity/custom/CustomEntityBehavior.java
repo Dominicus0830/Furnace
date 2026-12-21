@@ -35,6 +35,12 @@ public interface CustomEntityBehavior {
     /** 바닐라 {@code Entity#tick()} 자리. 기본은 바탕 종류의 틱 그대로. */
     default void tick(CustomEntity entity) { entity.tickDefault(); }
 
+    /**
+     * 플레이어의 오른쪽 클릭(바닐라 {@code Entity#interact} 자리 — PlayerInteractEntityEvent 가 취소되지 않았을 때, 이름표·끈·거래보다 먼저).
+     * true 면 다 처리한 것(바닐라 상호작용을 건너뛰고 소비로 센다), false 면 바탕 종류의 바닐라 상호작용이 이어진다. 기본은 false.
+     */
+    default boolean interact(CustomEntity entity, org.domi.furnace.api.entity.Player player, org.domi.furnace.api.entity.Hand hand) { return false; }
+
     /** 바닐라 {@code Entity#hurt} 자리(모든 피해의 입구). 기본은 바탕 종류 그대로. 피해를 받았으면 true. */
     default boolean hurt(CustomEntity entity, CustomEntityDamage damage) { return entity.hurtDefault(damage, damage.amount()); }
 }

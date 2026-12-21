@@ -20,6 +20,7 @@ public interface CustomEntities {
 
     /**
      * 종류를 등록한다. base 는 소환할 수 있는 바닐라 종류 id(이름공간 없으면 minecraft), behavior 는 엔티티 하나마다 새 동작 객체를 만든다.
+     * 이미 불러온 엔티티 중 이 키를 가진 것(플러그인이 늦게 켜졌거나 다시 읽힌 경우)에도 곧바로 동작을 단다(각 region 스레드에서, 저장된 데이터로 attach).
      * 같은 키가 이미 있거나 base 가 소환할 수 없는 종류(플레이어·낚시찌·모르는 id)면 IllegalArgumentException.
      */
     CustomEntityType register(FurnacePlugin plugin, String name, String base, Supplier<? extends CustomEntityBehavior> behavior);

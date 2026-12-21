@@ -6,3 +6,5 @@
 - 플러그인 꺼짐: 등록(Reg.live)만 끄고, 붙은 걸개는 다음 입구(틱·피해·저장)에서 스스로 떨어지거나 같은 키가 다시 등록돼 있으면 새 동작으로 바꿔 단다(마지막 저장 데이터로). 다른 스레드에서 엔티티를 만지지 않으려는 것. 꺼진 플러그인의 코드는 부르지 않는다.
 - 바닐라 동일: 사용자 엔티티가 없으면 바뀐 것은 입구의 null 검사·영속 데이터 키 조회 하나뿐이다.
 - 함정: 시험에서 region 스레드 안에서 `world.submitAtChunk(...).join()` 하면 같은 region 을 기다려 멈춘다 — 레벨은 엔티티의 `level()` 로 얻는다.
+- 우클릭(PR 1344 차례): `EntityHooks#interact` 기본 거짓. `ConnectionHandler.handleInteractEntity` 가 PlayerInteractEntityEvent 를 지난 뒤·관전자/공격 분기 앞(action 0)에서 묻고, 참이면 `player_interacted_with_entity` 트리거만 남기고 끝. 바닐라 Entity#interact 재정의와 같은 자리(이름표·끈·mobInteract 보다 먼저).
+- 등록 때 곧바로 달기: `register` 가 모든 월드 `forEachRegion` 으로 키를 가진 엔티티를 찾아 걸개 없는 것엔 `added`, 지워진 등록의 걸개엔 `current()`(바꿔 달기). 기다리지 않는다.
