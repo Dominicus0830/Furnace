@@ -46,4 +46,13 @@ public interface TickControl {
 
     /** 최근 region 틱 소요 시간 표본 사본(나노초, 길이 100, 아직 안 찬 칸은 0). */
     long[] tickTimesNanos();
+
+    /**
+     * 최근 {@code window} 틱(100·200·1200 — 5·10·60초)의 소요 시간 표본 사본(나노초, 틱 수로 칸을 고르는 고리, 안 찬 칸은 0).
+     * 다른 길이는 IllegalArgumentException.
+     */
+    default long[] tickTimesNanos(int window) {
+        if (window == 100) return tickTimesNanos();
+        throw new IllegalArgumentException("tick time window must be 100, 200 or 1200: " + window);
+    }
 }

@@ -43,7 +43,7 @@ G=(./gradlew -q -PskipOracle=true)
 [ -n "${GRADLE_INIT:-}" ] && G+=(-I "$GRADLE_INIT")
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table -PsigPaperApi=true
-"${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table -PsigJar="$PS" -PsigName=paper-server -PsigPrefix=net/minecraft/,com/mojang/,org/bukkit/,io/papermc/,com/destroystokyo/
+"${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table -PsigJar="$PS" -PsigName=paper-server -PsigPrefix=net/minecraft/,com/mojang/,org/bukkit/,io/papermc/,com/destroystokyo/,ca/spottedleaf/,alternate/current/
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=fill-table -PsigJar="$PS" -PsigName=paper -PsigPrefix=net/minecraft/,com/mojang/
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=fill-table
 # 3) 몸통 복사·연결 추론이 읽는 Mojang 이름 Paper 서버 jar

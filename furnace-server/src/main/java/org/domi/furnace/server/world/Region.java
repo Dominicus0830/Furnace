@@ -381,6 +381,33 @@ public final class Region {
     }
     private int urgentDepth;
 
+    /** 청크 로드의 마지막 홉(올라온 컬럼을 주인 region 에 넣기) — 전역 스레드의 동기 로드가 빌린 region 에서 골라 돌린다(RegionBorrow.loadChunkForPrimary). */
+    interface ChunkInstall {}
+
+    /**
+     * 빌린 이 region 의 작업 큐에서 pick 이 고른 작업만 돌린다(빌린 스레드에서, 틱 사이 — 나머지는 그대로 둔다). 이 region 이 아닌 칸이면 지금 주인에게.
+     * 전역 스레드가 쥔 region 에 들어갈 청크를 동기로 올릴 때 그 설치 작업이 돌려줄 때까지 밀려 서로 기다리지 않게 한다. 돌린 것이 있으면 참.
+     */
+    boolean runPicked(java.util.function.Predicate<Task> pick) {
+        if (!isOwnerThread()) return false;
+        boolean any = false;
+        boolean was = betweenTicks;
+        betweenTicks = true;
+        try {
+            for (var it = inbox.iterator(); it.hasNext(); ) {
+                Task t = it.next();
+                if (!pick.test(t)) continue;
+                it.remove();
+                if (t.run() instanceof Regionizer.RegionWide || mine(t.chunkKey())) runTask(t);
+                else rz().enqueue(t.chunkKey(), t.run(), t.urgent(), t.command());
+                any = true;
+            }
+        } finally {
+            betweenTicks = was;
+        }
+        return any;
+    }
+
     /** 작업 큐에 급한 작업이 있는가(아무 스레드, 힌트). */
     boolean hasUrgentTask() {
         for (Task t : inbox) if (t.urgent()) return true;
@@ -754,7 +781,7 @@ public final class Region {
         world.putLoading(key, f);
         // 완료는 그때의 주인 region 에서(그 사이 합쳐지거나 나뉘었을 수 있다). 실패해도 진행 중 표시는 반드시 지운다.
         // 설치 작업은 월드가 닫혀 돌 수 없으면 거절로 끝난다(Regionizer.Rejectable) — 진행 중 표시를 지우고 기다리는 쪽을 놓아 준다
-        final class Install implements java.util.function.Consumer<Region>, Regionizer.Rejectable {
+        final class Install implements java.util.function.Consumer<Region>, Regionizer.Rejectable, ChunkInstall {
             private final ChunkColumn col;
             private final Throwable err;
 

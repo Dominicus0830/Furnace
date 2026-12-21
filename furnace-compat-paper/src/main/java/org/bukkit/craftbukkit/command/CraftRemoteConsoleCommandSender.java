@@ -43,10 +43,13 @@ public class CraftRemoteConsoleCommandSender extends ServerCommandSender impleme
     public void setOp(boolean value) { throw new UnsupportedOperationException("the operator status of this sender cannot be changed"); }
 
     @Override
-    public boolean isPermissionSet(String name) { return handle == null || handle.isPermissionSet(name); }
+    public boolean isPermissionSet(String name) { return attachedValue(name) != null || handle == null || handle.isPermissionSet(name); }
 
     @Override
-    public boolean hasPermission(String name) { return handle == null || handle.hasPermission(name); }
+    public boolean hasPermission(String name) {
+        Boolean attached = attachedValue(name);
+        return attached != null ? attached : handle == null || handle.hasPermission(name);
+    }
 
     @Override
     public boolean equals(Object o) { return o instanceof CraftRemoteConsoleCommandSender s && s.handle == handle && s.listener == listener; }

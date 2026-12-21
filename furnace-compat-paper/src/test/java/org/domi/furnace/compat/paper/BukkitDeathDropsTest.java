@@ -47,6 +47,7 @@ class BukkitDeathDropsTest {
                 @Override public void onEnable() { getServer().getPluginManager().registerEvents(this, this); }
                 @EventHandler public void death(PlayerDeathEvent e) {
                     try {
+                        DeathProbe.SOURCES.add("psrc=" + DeathProbe.source(e.getDamageSource()));
                         StringBuilder sb = new StringBuilder("drops=");
                         for (ItemStack d : e.getDrops()) sb.append(d.getType().name()).append('x').append(d.getAmount()).append(';');
                         DeathProbe.LOG.add(sb + " exp=" + e.getDroppedExp() + " keep=" + e.getKeepInventory() + "," + e.getKeepLevel()
@@ -92,6 +93,7 @@ class BukkitDeathDropsTest {
                 @EventHandler public void mobDeath(EntityDeathEvent e) {
                     if (e instanceof PlayerDeathEvent) return;
                     try {
+                        DeathProbe.SOURCES.add("msrc=" + DeathProbe.source(e.getDamageSource()));
                         StringBuilder sb = new StringBuilder("mob=" + e.getEntityType().name() + " drops=");
                         for (ItemStack d : e.getDrops()) sb.append(d.getType().name()).append('x').append(d.getAmount()).append(';');
                         DeathProbe.LOG.add(sb + " exp=" + e.getDroppedExp() + " revive=" + e.getReviveHealth());
@@ -342,6 +344,33 @@ class BukkitDeathDropsTest {
             assertEquals(10f, pig[0], "되살릴 체력 기본 = 최대 체력");
             assertEquals(true, pig[1], "안장 그대로");
             assertEquals(Map.of(), floor(server), "드롭 없음");
+        }
+    }
+
+    @Test
+    void deathEventsCarryTheKillingDamageSourceLikePaper() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            TestPlayer tp = joinWithItems(server);
+            killSaddledPig(server, tp);
+            assertTrue(DeathProbe.SOURCES.contains("msrc=minecraft:generic_kill causing=null direct=null at=null"), DeathProbe.SOURCES.toString());
+            server.execute("gamemode survival Dana");
+            server.tick(2);
+            var p = server.internals().playerByName("Dana");
+            server.execute(String.format(java.util.Locale.ROOT, "summon minecraft:pig %.2f %.2f %.2f {Tags:[\"boom\"]}", p.x() + 1, p.y(), p.z()));
+            server.tick(2);
+            var out = server.execute(String.format(java.util.Locale.ROOT, "damage @e[tag=boom,limit=1] 100 minecraft:explosion at %d %d %d", 1, 70, 2));   // 정수 좌표는 바닐라처럼 칸 가운데(x·z +0.5)
+            server.tick(3);
+            tp.sync();
+            assertTrue(DeathProbe.SOURCES.contains("msrc=minecraft:explosion causing=null direct=null at=1.5,70.0,2.5"), () -> DeathProbe.SOURCES + " " + out);
+            server.execute(String.format(java.util.Locale.ROOT, "summon minecraft:pig %.2f %.2f %.2f {Tags:[\"hit\"]}", p.x() + 1, p.y(), p.z()));
+            server.tick(2);
+            server.execute("damage @e[tag=hit,limit=1] 100 minecraft:player_attack by Dana");
+            server.tick(3);
+            tp.sync();
+            assertTrue(DeathProbe.SOURCES.contains("msrc=minecraft:player_attack causing=PLAYER direct=PLAYER at=null"), DeathProbe.SOURCES.toString());
+            die(server, tp);
+            assertTrue(DeathProbe.SOURCES.contains("psrc=minecraft:generic causing=null direct=null at=null"), DeathProbe.SOURCES.toString());
+            assertNull(DeathProbe.failure, () -> String.valueOf(DeathProbe.failure));
         }
     }
 }

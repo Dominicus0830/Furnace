@@ -729,8 +729,10 @@ final class Mappings {
         // 사망: 플레이어는 Furnace PlayerDeathEvent(메시지·유지 여부·드롭·경험치를 되돌려 쓴다), 몹은 Furnace EntityDeathEvent. Bukkit 은 둘 다 EntityDeathEvent 목록이다.
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerDeathEvent.class, org.bukkit.event.entity.EntityDeathEvent.class,
                 f -> {
-                    var b = new org.bukkit.event.entity.PlayerDeathEvent(p(f.player()), bukkitDrops(f.drops()), f.droppedExp(), Compat.legacy(f.deathMessage()),
-                            f.keepInventory(), f.keepLevel());
+                    var b = new org.bukkit.event.entity.PlayerDeathEvent(p(f.player()), DamageModifiers.source(f.killingDamage()), bukkitDrops(f.drops()), f.droppedExp(),
+                            Compat.legacy(f.deathMessage()));
+                    b.setKeepInventory(f.keepInventory());
+                    b.setKeepLevel(f.keepLevel());
                     b.setNewExp(f.newExp());
                     b.setNewLevel(f.newLevel());
                     b.setNewTotalExp(f.newTotalExp());
@@ -785,7 +787,7 @@ final class Mappings {
                 f -> {
                     if (f.entity() instanceof org.domi.furnace.api.entity.Player) return null;   // 플레이어는 위 짝
                     if (!(Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le)) return null;
-                    var b = new org.bukkit.event.entity.EntityDeathEvent(le, bukkitDrops(f.drops()), f.droppedExp());
+                    var b = new org.bukkit.event.entity.EntityDeathEvent(le, DamageModifiers.source(f.killingDamage()), bukkitDrops(f.drops()), f.droppedExp());
                     b.initReviveHealth(f.reviveHealth());
                     return b;
                 },

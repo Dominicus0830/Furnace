@@ -20,6 +20,7 @@ public final class EntityDeathEvent extends EntityEvent implements Cancellable {
     private final float maxHealth;
     private float reviveHealth;
     private boolean cancelled;
+    private org.domi.furnace.api.event.entity.KillingDamage killingDamage = org.domi.furnace.api.event.entity.KillingDamage.GENERIC;
 
     public EntityDeathEvent(LivingEntity entity) { this(entity, List.of(), 0, 0.0f); }
 
@@ -34,6 +35,16 @@ public final class EntityDeathEvent extends EntityEvent implements Cancellable {
 
     @Override
     public LivingEntity entity() { return (LivingEntity) super.entity(); }
+
+    /** 죽인 피해(종류·주인·직접 엔티티·명시 위치). 서버가 부른 이벤트가 아니면 generic. */
+    public org.domi.furnace.api.event.entity.KillingDamage killingDamage() { return killingDamage; }
+
+    /** 서버 전용: 죽인 피해를 싣는다. */
+    public EntityDeathEvent withKillingDamage(org.domi.furnace.api.event.entity.KillingDamage damage) {
+        if (damage == null) throw new IllegalArgumentException("damage must not be null");
+        this.killingDamage = damage;
+        return this;
+    }
 
     /** 죽은 자리에 떨어뜨릴 아이템. 바꿀 수 있는 목록이며 빈 스택은 건너뛴다. 이벤트가 끝난 뒤 바꿔도 소용없다. */
     public List<ItemStack> drops() { return drops; }

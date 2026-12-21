@@ -541,6 +541,14 @@ public final class PluginGameEvents implements GameEvents {
         return bus().call(new EntityDamageCalculateEvent(host.player(p), causeKey(cause), riderHandle(causing), riderHandle(direct), base, absorption, rules));
     }
 
+    /** 서버의 죽인 피해 → API 값(엔티티는 핸들, 명시 위치는 죽은 쪽 차원). */
+    public org.domi.furnace.api.event.entity.KillingDamage killingDamage(org.domi.furnace.server.entity.damage.DeathSource k, String dimension) {
+        if (k == null) return org.domi.furnace.api.event.entity.KillingDamage.GENERIC;
+        double[] at = k.location();
+        return new org.domi.furnace.api.event.entity.KillingDamage(causeKey(k.type()), riderHandle(k.causing()), riderHandle(k.direct()),
+                at == null ? null : new org.domi.furnace.api.world.Location(dimension, at[0], at[1], at[2]));
+    }
+
     private static String causeKey(String cause) { return cause.indexOf(':') < 0 ? "minecraft:" + cause : cause; }
 
     private org.domi.furnace.api.entity.Entity riderHandle(org.domi.furnace.server.entity.Rider r) {
@@ -551,9 +559,11 @@ public final class PluginGameEvents implements GameEvents {
     public boolean wantsEntityDeath() { return wEntityDeath.on(); }
 
     @Override
-    public EntityDeathOutcome entityDeath(LivingEntity e, java.util.List<ItemStack> drops, int droppedExp) {
+    public EntityDeathOutcome entityDeath(LivingEntity e, java.util.List<ItemStack> drops, int droppedExp,
+                                          org.domi.furnace.server.entity.damage.DeathSource killing) {
         var conv = new ApiDrops(drops, items());
-        var ev = bus().call(new EntityDeathEvent((org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, e), conv.api(), droppedExp, e.maxHealth()));
+        var ev = bus().call(new EntityDeathEvent((org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, e), conv.api(), droppedExp, e.maxHealth())
+                .withKillingDamage(killingDamage(killing, e.level().dimension())));
         if (ev.isCancelled()) return new EntityDeathOutcome(true, ev.reviveHealth(), java.util.List.of(), 0);
         return new EntityDeathOutcome(false, ev.reviveHealth(), conv.back(ev.drops(), "EntityDeathEvent"), ev.droppedExp());
     }

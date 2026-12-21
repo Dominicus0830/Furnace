@@ -20,6 +20,10 @@ public final class TickState {
     private final AtomicInteger globalStepsLeft = new AtomicInteger();
     private final long[] samples = new long[SAMPLE_COUNT];
     private int nextSample;
+    /** Paper tickTimes10s·tickTimes60s 자리(200·1200 틱 고리, 틱 수로 칸을 고른다 — Paper TickTimes.add 와 같다). */
+    private final long[] samples200 = new long[200];
+    private final long[] samples1200 = new long[1200];
+    private long recorded;
     private volatile double averageNanos;
 
     public float rate() { return rate; }
@@ -130,6 +134,9 @@ public final class TickState {
     public synchronized void record(long nanos) {
         samples[nextSample] = nanos;
         nextSample = (nextSample + 1) % SAMPLE_COUNT;
+        samples200[(int) (recorded % 200)] = nanos;
+        samples1200[(int) (recorded % 1200)] = nanos;
+        recorded++;
         averageNanos = averageNanos * 0.8 + nanos * 0.2F;
     }
 
@@ -137,4 +144,14 @@ public final class TickState {
 
     /** 표본 사본(길이 100, 아직 안 찬 칸은 0). */
     public synchronized long[] sampleCopy() { return samples.clone(); }
+
+    /** 길이 100·200·1200 의 표본 사본(Paper tickTimes5s·10s·60s). 다른 길이는 IllegalArgumentException. */
+    public synchronized long[] sampleCopy(int window) {
+        return switch (window) {
+            case SAMPLE_COUNT -> samples.clone();
+            case 200 -> samples200.clone();
+            case 1200 -> samples1200.clone();
+            default -> throw new IllegalArgumentException("tick time window must be 100, 200 or 1200: " + window);
+        };
+    }
 }

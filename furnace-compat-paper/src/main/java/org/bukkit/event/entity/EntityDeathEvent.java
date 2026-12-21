@@ -8,7 +8,7 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * 생물이 죽었다(플레이어는 하위 클래스 PlayerDeathEvent). 떨어뜨릴 아이템·경험치·취소·되살릴 체력은 Furnace 사망 이벤트에 잇는다(바꾸면 반영된다 — Paper 1.21.1 과 같다).
- * 취소하면 죽지 않고 체력이 getReviveHealth 가 된다. Paper 의 사망 소리 설정(shouldPlayDeathSound·setDeathSound 등)은 아직 없다.
+ * 취소하면 죽지 않고 체력이 getReviveHealth 가 된다. 죽인 피해는 getDamageSource. Paper 의 사망 소리 설정(shouldPlayDeathSound·setDeathSound 등)은 아직 없다.
  */
 public class EntityDeathEvent extends EntityEvent implements Cancellable {
 
@@ -19,13 +19,19 @@ public class EntityDeathEvent extends EntityEvent implements Cancellable {
     private boolean cancelled;
     private double reviveHealth;
 
-    public EntityDeathEvent(LivingEntity entity, List<ItemStack> drops) { this(entity, drops, 0); }
+    private final org.bukkit.damage.DamageSource damageSource;
 
-    public EntityDeathEvent(LivingEntity what, List<ItemStack> drops, int droppedExp) {
+    public EntityDeathEvent(LivingEntity livingEntity, org.bukkit.damage.DamageSource damageSource, List<ItemStack> drops) { this(livingEntity, damageSource, drops, 0); }
+
+    public EntityDeathEvent(LivingEntity what, org.bukkit.damage.DamageSource damageSource, List<ItemStack> drops, int droppedExp) {
         super(what);
+        this.damageSource = damageSource;
         this.drops = drops;
         this.dropExp = droppedExp;
     }
+
+    /** 죽인 피해(서버가 부른 이벤트는 Furnace 사망 이벤트의 killingDamage). */
+    public org.bukkit.damage.DamageSource getDamageSource() { return damageSource; }
 
     @Override
     public LivingEntity getEntity() { return (LivingEntity) entity; }
