@@ -49,6 +49,15 @@ final class NmsCommandBlockState {
         }
     }
 
+    /**
+     * performCommand(Level) 의 서버 위임: 서버 명령 블록이 명령을 돌리고(주 스레드면 그 자리에서, 아니면 소유 스레드로 넘겨 기다린다)
+     * Paper 처럼 이번에 돌았는지를 돌려준다. 월드 밖(서버에 명령 블록이 없다)이면 돌 곳이 없어 false.
+     */
+    boolean perform() {
+        if (host.detached()) return false;
+        return Boolean.TRUE.equals(host.edit(KEY + "perform", new OnCommandBlock("perform")));
+    }
+
     Object get(String key) {
         String f = field(key);
         if (host.detached()) return local.containsKey(f) ? fromLocal(f) : toNms(f, initial(f));

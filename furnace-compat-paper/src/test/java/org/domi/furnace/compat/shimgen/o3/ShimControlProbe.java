@@ -1039,6 +1039,10 @@ public final class ShimControlProbe {
                             bsender instanceof org.bukkit.command.BlockCommandSender);
                     check(out, "command block be bukkit sender block", true,
                             ((org.bukkit.command.BlockCommandSender) bsender).getBlock() != null);
+                    check(out, "command block be detached perform", false, dcb.performCommand(level));
+                    lcb.setCommand("");
+                    check(out, "command block be live perform", true, lcb.performCommand(level));
+                    lcb.setCommand("say live");
                     lcb.setTrackOutput(false);
                     check(out, "command block be server track", false, live.saveWithoutMetadata(null).getBoolean("TrackOutput"));
                     var viaSave = lcb.save(new net.minecraft.nbt.CompoundTag(), null);

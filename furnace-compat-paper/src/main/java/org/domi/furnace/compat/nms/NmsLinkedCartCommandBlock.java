@@ -59,6 +59,10 @@ public final class NmsLinkedCartCommandBlock extends BaseCommandBlock implements
                 getName().getString(), getName(), level.getServer(), c);
     }
 
+    /** performCommand: 서버 수레의 명령 블록에 맡긴다(월드 밖이면 돌 곳이 없어 false). */
+    @Override
+    public boolean performCommand(net.minecraft.world.level.Level level) { return state.perform(); }
+
     @Override
     public org.bukkit.command.CommandSender getBukkitSender(net.minecraft.commands.CommandSourceStack wrapper) { return cart().getBukkitEntity(); }
 

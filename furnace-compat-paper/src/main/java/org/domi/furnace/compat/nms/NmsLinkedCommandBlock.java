@@ -59,6 +59,7 @@ public final class NmsLinkedCommandBlock extends BaseCommandBlock implements Nms
     }
 
     private static Object detached(CommandBlockEntity be, OnCommandBlock op) {
+        if (op.key().equals("perform")) return Boolean.FALSE;   // 월드 밖 블록 엔티티는 명령을 돌 곳이 없다
         NbtCompound all = be.furnaceDetachedSave();
         String nbtKey = switch (op.key()) {
             case "command" -> "Command";
@@ -118,6 +119,10 @@ public final class NmsLinkedCommandBlock extends BaseCommandBlock implements Nms
     public org.bukkit.command.CommandSender getBukkitSender(net.minecraft.commands.CommandSourceStack wrapper) {
         return new org.bukkit.craftbukkit.command.CraftBlockCommandSender(wrapper, entity());
     }
+
+    /** performCommand: 서버 명령 블록에 맡긴다 — 주 스레드면 그 자리에서, 아니면 소유 스레드로 넘겨 결과까지 기다린다(Paper 처럼 동기 결과). */
+    @Override
+    public boolean performCommand(net.minecraft.world.level.Level level) { return state.perform(); }
 
     @Override
     public ServerLevel getLevel() { return (ServerLevel) entity().getLevel(); }

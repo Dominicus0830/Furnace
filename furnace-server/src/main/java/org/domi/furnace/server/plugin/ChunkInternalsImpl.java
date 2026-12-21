@@ -2283,7 +2283,19 @@ final class ChunkInternalsImpl implements ChunkInternals {
             cart.syncCommandData();
             return null;
         }
+        if (op.key().equals("perform")) return performCommandBlock(cart.commandBlock(), cart.level());
         return commandBlockField(cart.commandBlock(), op);
+    }
+
+    /**
+     * BaseCommandBlock.performCommand 의 서버 위임(Paper 처럼 동기 결과): 소유 스레드에서 서버 performCommand 를 부르면 명령이 도는 동안 이 틱 안에서
+     * 결과를 기다린다(예산을 넘기면 PENDING — 명령은 이미 시작됐으니 Paper 의 true 와 같게 true). 이미 이번 틱에 돌았거나(NOT_RUN)
+     * 앞 실행이 아직 도는 중(BUSY)이면 false. 호출 스레드가 소유 스레드가 아니면 호출 쪽(ownedLevel·엔티티 편집 큐)이 주 스레드로 넘긴다.
+     */
+    private static Object performCommandBlock(org.domi.furnace.server.block.entity.BaseCommandBlock b, org.domi.furnace.server.block.BlockLevel level) {
+        var r = b.performCommand(level, lv -> {});
+        return r == org.domi.furnace.server.block.entity.BaseCommandBlock.Performed.RAN
+                || r == org.domi.furnace.server.block.entity.BaseCommandBlock.Performed.PENDING;
     }
 
     /** BaseCommandBlock 필드 하나(수레·명령 블록 공통). 쓰기는 바닐라 필드 대입이라 명령을 바꿔도 성공 횟수는 그대로다. */
@@ -2329,6 +2341,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public Object blockEntityCommandBlockNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnCommandBlock op) {
         if (!(blockEntity instanceof org.domi.furnace.server.block.entity.CommandBlockEntity be))
             throw new IllegalArgumentException("not a command block entity: " + blockEntity);
+        if (op.key().equals("perform")) {
+            var pos = be.pos();
+            return performCommandBlock(be.logic(), ownedLevel(world, pos.x(), pos.z(), "BaseCommandBlock#performCommand"));
+        }
         return commandBlockField(be.logic(), op);
     }
 
