@@ -11,8 +11,13 @@ class net.minecraft.world.inventory.MenuType
 # 명세 줄로 옮겨 Paper 머리(상위 클래스·제네릭)를 받는다.
 class net.minecraft.world.scores.criteria.ObjectiveCriteria
 class net.minecraft.stats.Stat
+# 통계 맵(2026-12-21): Paper 몸통이 읽는 stats 는 서버 통계를 비추는 보기(NmsStatsMap) — ServerStatsCounter 가 주인 하나마다 하나를 든다
 class net.minecraft.stats.StatsCounter
+  stats:Lit/unimi/dsi/fastutil/objects/Object2IntMap; => org.domi.furnace.compat.nms.NmsServerFields.statsMap read=any
+# 바뀐 통계 집합·통계 파일(2026-12-21): 서버 통계의 바뀐 표시와 world/stats/<uuid>.json
 class net.minecraft.stats.ServerStatsCounter
+  dirty:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.statsDirty read=any
+  file:Ljava/io/File; => org.domi.furnace.compat.nms.NmsServerFields.statsFile read=any
 class net.minecraft.stats.RecipeBook
   known:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookKnown read=any
   highlight:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookHighlight read=any
@@ -68,6 +73,7 @@ ref net.minecraft.world.entity.EquipmentSlotGroup
 ref net.minecraft.stats.StatType
   iterator
   getRegistry
+  get(Ljava/lang/Object;)Lnet/minecraft/stats/Stat;   # 통계 맵 보기(NmsStatsMap)가 값 → 통계를 찾는다
 ref net.minecraft.stats.StatFormatter
   format
 

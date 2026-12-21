@@ -99,6 +99,34 @@ public final class PlayerStats {
         dirty.add(s);
     }
 
+    /** 값이 있는 통계 전부(서버 안쪽 이름 → 값, 들어간 순서). */
+    public synchronized Map<String, Integer> all() {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (var e : values.entrySet()) {
+            Stat s = e.getKey();
+            out.put(nameOf(s), e.getValue());
+        }
+        return out;
+    }
+
+    private static String nameOf(Stat s) { return "minecraft:custom".equals(s.type()) ? s.value() : s.type() + ":" + s.value(); }
+
+    /** 클라이언트에 아직 안 보낸(바뀐) 통계 이름(바뀐 순서). */
+    public synchronized java.util.List<String> dirtyNames() {
+        java.util.List<String> out = new java.util.ArrayList<>(dirty.size());
+        for (Stat s : dirty) out.add(nameOf(s));
+        return out;
+    }
+
+    /** 바닐라 {@code dirty.add}: 모르는 통계는 무시. */
+    public synchronized void markDirty(String name) {
+        Stat s = parse(name);
+        if (valid(s)) dirty.add(s);
+    }
+
+    /** 바닐라 {@code dirty.clear}. */
+    public synchronized void clearDirty() { dirty.clear(); }
+
     /** 바닐라 markAllDirty(접속할 때). */
     public synchronized void markAllDirty() { dirty.addAll(values.keySet()); }
 

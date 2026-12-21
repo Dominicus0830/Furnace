@@ -15,16 +15,29 @@ import org.domi.furnace.api.internal.Internals;
 class ServerStatsCounter {
 
     private final UUID owner;
+    private final org.domi.furnace.compat.nms.NmsStatsMap view;
+    private final org.domi.furnace.compat.nms.NmsStatsDirtySet dirtyView;
 
     /** 바닐라 생성자: 파일 이름이 {@code <uuid>.json} 이다(Paper 가 만드는 이름). */
     public ServerStatsCounter(net.minecraft.server.MinecraftServer server, java.io.File file) {
         super(org.domi.furnace.compat.nms.ShimCtor.TAG);
         String name = file.getName();
         this.owner = UUID.fromString(name.endsWith(".json") ? name.substring(0, name.length() - 5) : name);
+        this.view = new org.domi.furnace.compat.nms.NmsStatsMap(this.owner);
+        this.dirtyView = new org.domi.furnace.compat.nms.NmsStatsDirtySet(this.owner);
     }
 
     /** 호환 모듈 전용. */
-    public ServerStatsCounter(UUID owner) { super(org.domi.furnace.compat.nms.ShimCtor.TAG); this.owner = java.util.Objects.requireNonNull(owner, "owner"); }
+    public ServerStatsCounter(UUID owner) { super(org.domi.furnace.compat.nms.ShimCtor.TAG); this.owner = java.util.Objects.requireNonNull(owner, "owner"); this.view = new org.domi.furnace.compat.nms.NmsStatsMap(owner); this.dirtyView = new org.domi.furnace.compat.nms.NmsStatsDirtySet(owner); }
+
+    /** 호환 모듈 전용: 이 통계 보기의 주인. */
+    public UUID furnaceOwner() { return owner; }
+
+    /** 호환 모듈 전용: {@code dirty} 리다이렉트가 돌려주는 서버 바뀐 표시 보기. */
+    public java.util.Set<Stat<?>> furnaceDirtyView() { return dirtyView; }
+
+    /** 호환 모듈 전용: {@code StatsCounter.stats} 리다이렉트가 돌려주는 서버 통계 보기. */
+    public it.unimi.dsi.fastutil.objects.Object2IntMap<Stat<?>> furnaceStatsView() { return view; }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static ResourceLocation statValueKey(Stat<?> stat) { return (ResourceLocation) ((net.minecraft.core.Registry) stat.getType().getRegistry()).getKey(stat.getValue()); }
