@@ -2310,6 +2310,23 @@ public final class Region {
         return 0;
     }
 
+    /**
+     * 이 region 구역의 틱 받는 청크(Paper ChunkHolder#getTickingChunk != null = FullChunkStatus ≥ BLOCK_TICKING)의 {청크 수, 그 청크들의 블록 엔티티 수}.
+     * 이 region 스레드에서만.
+     */
+    public int[] tickingChunkStats() {
+        world.assertOwns(this);
+        int chunks = 0, blockEntities = 0;
+        int[] all = world.loadedChunkCoords();
+        for (int i = 0; i < all.length; i += 2) {
+            ChunkColumn col = ownedChunk(all[i], all[i + 1]);
+            if (col == null || fullChunkStatus(all[i], all[i + 1]) < 2) continue;
+            chunks++;
+            blockEntities += col.blockEntities().size();
+        }
+        return new int[] {chunks, blockEntities};
+    }
+
     /** 레벨 31 티켓(/forceload·플러그인 ticking)이 체비셰프 r 안에 있는가. */
     private boolean ticking31Within(int cx, int cz, int r) {
         var forced = world.forcedChunksOrNull();

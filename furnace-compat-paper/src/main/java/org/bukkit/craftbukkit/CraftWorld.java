@@ -567,13 +567,13 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public int getEntityCount() { return awaitFor(handle.entityCounts(), 10).total(); }
 
     @Override
-    public int getTileEntityCount() { return awaitFor(handle.blockEntityCounts(), 10)[0]; }
+    public int getTileEntityCount() { return awaitFor(handle.blockEntityCounts(), 10)[1]; }
 
     @Override
-    public int getTickableTileEntityCount() { return awaitFor(handle.blockEntityCounts(), 10)[1]; }
+    public int getTickableTileEntityCount() { return awaitFor(handle.blockEntityCounts(), 10)[2]; }
 
     @Override
-    public int getChunkCount() { return handle.loadedChunkCount(); }
+    public int getChunkCount() { return awaitFor(handle.blockEntityCounts(), 10)[0]; }
 
     @Override
     public boolean refreshChunk(int x, int z) { return handle.refreshChunk(x, z); }
