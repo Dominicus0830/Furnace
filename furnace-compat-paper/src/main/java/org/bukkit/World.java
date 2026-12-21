@@ -107,6 +107,24 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     @NotNull
     Collection<Chunk> getForceLoadedChunks();
 
+    /** Paper CraftWorld#playNote: 악기 소리를 RECORDS 분류·음량 3.0·음 높이로 낸다. */
+    default void playNote(@NotNull Location loc, @NotNull Instrument instrument, @NotNull Note note) {
+        playSound(loc, instrument.getSound(), SoundCategory.RECORDS, 3.0f, note.getPitch());
+    }
+
+    /** Paper: 그 청크가 불러져 있고 플레이어에게 보내졌으면 그 플레이어들(읽기 전용). */
+    @NotNull
+    default Collection<org.bukkit.entity.Player> getPlayersSeeingChunk(int x, int z) {
+        if (!isChunkLoaded(x, z)) return java.util.Collections.emptySet();
+        long key = org.bukkit.Chunk.getChunkKey(x, z);
+        java.util.Set<org.bukkit.entity.Player> out = new java.util.HashSet<>();
+        for (org.bukkit.entity.Player p : getPlayers()) if (p.isChunkSent(key)) out.add(p);
+        return java.util.Collections.unmodifiableSet(out);
+    }
+
+    @NotNull
+    default Collection<org.bukkit.entity.Player> getPlayersSeeingChunk(@NotNull Chunk chunk) { return getPlayersSeeingChunk(chunk.getX(), chunk.getZ()); }
+
     /** Paper: 칸을 바꾸지 않고 (x, y, z) 그대로 떨어지는 블록을 만든다(time = 1, 스폰 원인 CUSTOM). */
     @NotNull
     org.bukkit.entity.FallingBlock spawnFallingBlock(@NotNull Location location, @NotNull org.bukkit.block.data.BlockData data) throws IllegalArgumentException;

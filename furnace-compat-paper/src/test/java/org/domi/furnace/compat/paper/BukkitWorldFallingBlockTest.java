@@ -83,4 +83,11 @@ class BukkitWorldFallingBlockTest {
         assertTrue(server.onRegion(origin, () -> world.createExplosion(null, at, 0f, false, false)));
         assertTrue(server.onRegion(origin, () -> world.createExplosion(null, at, 0f)));
     }
+
+    @Test
+    void playNoteAndSeeingChunk() {
+        Location at = new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5);
+        server.onRegion(origin, () -> { world.playNote(at, org.bukkit.Instrument.PIANO, new org.bukkit.Note(5)); return null; });
+        assertTrue(world.getPlayersSeeingChunk(1_000_000, 1_000_000).isEmpty());
+    }
 }
