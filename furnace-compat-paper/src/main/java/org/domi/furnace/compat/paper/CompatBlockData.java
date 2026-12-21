@@ -84,6 +84,9 @@ public class CompatBlockData extends CraftBlockData {
         Class<?> typed = TYPE_ROLE.get(type.contains(":") ? type.substring(type.indexOf(':') + 1) : type);
         if (typed != null && roleFits(typed, sample)) ifaces.add(typed.getName().replace('.', '/'));
         else if ((type.endsWith("_bed") || type.equals("bed")) && sample.properties().containsKey("part") && sample.properties().containsKey("occupied")) ifaces.add(org.bukkit.block.data.type.Bed.class.getName().replace('.', '/'));
+        // 이름으로 가르는 종류 인터페이스(속성 이름만으로는 상자·피스톤 등과 구분되지 않는다)
+        if (sample.properties().containsKey("shape") && type.endsWith("_stairs")) ifaces.add("org/bukkit/block/data/type/Stairs");
+        if (sample.properties().containsKey("type") && type.endsWith("_slab")) ifaces.add("org/bukkit/block/data/type/Slab");
         if (ifaces.isEmpty()) return CompatBlockData.class;
         String self = "org/domi/furnace/compat/paper/CompatBlockData$G" + GENERATED.incrementAndGet();
         String sup = "org/domi/furnace/compat/paper/CompatBlockData";

@@ -51,6 +51,24 @@ public interface Chunk extends PersistentDataHolder {
     /** Paper: 이 청크를 보고 있는 플레이어. */
     default Collection<org.bukkit.entity.Player> getPlayersSeeingChunk() { return getWorld().getPlayersSeeingChunk(this); }
 
+    /** Paper: 슬라임이 나오는 청크인가(월드 시드와 슬라임 시드 987234911 로 정해진다). */
+    boolean isSlimeChunk();
+
+    /** Paper: 플레이어가 이 청크 가까이 머문 틱 수. 로드돼 있지 않으면 Paper 처럼 불러온다. */
+    long getInhabitedTime();
+
+    /** Paper: 머문 틱 수를 정한다. */
+    void setInhabitedTime(long ticks);
+
+    /** Paper: 이 청크에 그 블록 데이터가 하나라도 있는가. */
+    boolean contains(BlockData block);
+
+    /** Paper: 이 청크에 그 바이옴이 하나라도 있는가. */
+    boolean contains(Biome biome);
+
+    /** Paper: 엔티티가 불러와졌는가(Furnace 는 엔티티가 청크와 함께 로드되므로 isLoaded 와 같다). */
+    default boolean isEntitiesLoaded() { return isLoaded(); }
+
     /** Paper: 이 청크가 이미 생성돼 있는가(저장된 것 포함). */
     default boolean isGenerated() { return getWorld().isChunkGenerated(getX(), getZ()); }
 

@@ -35,6 +35,21 @@ class BlockDataSubtypesTest {
     void stop() { server.close(); }
 
     @Test
+    void stairsAndSlab() {
+        org.bukkit.block.data.type.Stairs st = assertInstanceOf(org.bukkit.block.data.type.Stairs.class, Material.OAK_STAIRS.createBlockData());
+        assertEquals(org.bukkit.block.data.type.Stairs.Shape.STRAIGHT, st.getShape());
+        st.setShape(org.bukkit.block.data.type.Stairs.Shape.INNER_LEFT);
+        assertEquals("inner_left", st.getAsString().replaceAll(".*shape=([a-z_]+).*", "$1"));
+        assertEquals(Bisected.Half.BOTTOM, st.getHalf());
+        org.bukkit.block.data.type.Slab sl = assertInstanceOf(org.bukkit.block.data.type.Slab.class, Material.OAK_SLAB.createBlockData());
+        assertEquals(org.bukkit.block.data.type.Slab.Type.BOTTOM, sl.getType());
+        sl.setType(org.bukkit.block.data.type.Slab.Type.DOUBLE);
+        assertEquals(org.bukkit.block.data.type.Slab.Type.DOUBLE, sl.getType());
+        assertFalse(Material.CHEST.createBlockData() instanceof org.bukkit.block.data.type.Slab);
+        assertFalse(Material.STONE.createBlockData() instanceof org.bukkit.block.data.type.Stairs);
+    }
+
+    @Test
     void ageable() {
         BlockData d = Material.WHEAT.createBlockData();
         Ageable a = assertInstanceOf(Ageable.class, d);

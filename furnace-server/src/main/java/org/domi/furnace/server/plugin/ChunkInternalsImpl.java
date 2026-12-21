@@ -431,6 +431,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public boolean setInhabitedTimeNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ, long ticks) {
+        ChunkColumn col = column(world, chunkX, chunkZ, "ChunkAccess#setInhabitedTime");
+        if (col == null) return false;
+        col.setInhabitedTime(ticks);
+        return true;
+    }
+
+    @Override
     public org.domi.furnace.api.nbt.NbtCompound loadedChunkNbtNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
         ChunkColumn col = column(world, chunkX, chunkZ, "ChunkSerializer#write");
         if (col == null) return null;
