@@ -119,7 +119,13 @@ class net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity
   progress:F => org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerProgress port write
   progressOld:F => org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerProgressOld port write
   openCount:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerOpenCount port write
+  animationStatus => org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerAnimationStatus port write
   itemStacks:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
+class net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity$AnimationStatus
+  CLOSED
+  OPENING
+  OPENED
+  CLOSING
 class net.minecraft.world.level.block.entity.SkullBlockEntity
   customName:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.skullName port write   # 서버 머리의 이름(customName JSON)
 class net.minecraft.world.level.block.entity.SpawnerBlockEntity
