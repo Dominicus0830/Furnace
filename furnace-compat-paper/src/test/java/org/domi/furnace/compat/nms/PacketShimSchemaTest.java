@@ -34,8 +34,7 @@ class PacketShimSchemaTest {
     private static final PacketSchema S = PacketSchema.current();
 
     /** 손으로 쓴 shim 중 스키마 필드와 일부러 다른 것(이유). */
-    private static final Map<String, String> HAND_WRITTEN_DIFFERENCES = Map.of(
-            "net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket", "fastutil IntList 가 컴파일 경로에 없어 int[] 로 담는다");
+    private static final Map<String, String> HAND_WRITTEN_DIFFERENCES = Map.of();
 
     @Test
     void everySchemaPacketHasAShimOfTheSameShape() throws Exception {
@@ -166,7 +165,8 @@ class PacketShimSchemaTest {
     /** 스키마 타입의 소거(Class#getName 모양). 라이브러리 타입은 Object 로 지워진다. */
     private static String erasure(TypeRef t, String pkg) {
         String bin = S.resolve(t.name(), pkg);
-        if (S.type(bin).map(d -> d.kind() == TypeDecl.Kind.LIB).orElse(false)) bin = "java.lang.Object";
+        // fastutil 은 지우지 않는다(생성기 KEPT_LIBRARY_PREFIX) — authlib·DFU 만 Object 로 지운다
+        if (S.type(bin).map(d -> d.kind() == TypeDecl.Kind.LIB && !d.binaryName().startsWith("it.unimi.dsi.fastutil.")).orElse(false)) bin = "java.lang.Object";
         if (t.arrayDimensions() == 0) return bin;
         String elem = switch (bin) {
             case "int" -> "I"; case "long" -> "J"; case "short" -> "S"; case "byte" -> "B"; case "float" -> "F";

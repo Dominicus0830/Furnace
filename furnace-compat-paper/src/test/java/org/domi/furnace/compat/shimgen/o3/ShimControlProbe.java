@@ -75,6 +75,15 @@ public final class ShimControlProbe {
         }
     }
 
+    /** 껍데기 전용 {@code getCommandBlock()} 는 반사로 부른다(얇은 틀엔 없다). */
+    static net.minecraft.world.level.BaseCommandBlock commandBlockOf(Object holder) {
+        try {
+            return (net.minecraft.world.level.BaseCommandBlock) holder.getClass().getMethod("getCommandBlock").invoke(holder);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     static org.domi.furnace.server.entity.Mob serverMob(Mob m) {
         return Internals.get().entityNow(((CraftEntity) m.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Mob.class);
     }
@@ -995,6 +1004,76 @@ public final class ShimControlProbe {
                     load.putShort("Delay", (short) 77);
                     spwn.load(level, nmsAt, load);
                     check(out, "spawner load", 77, sc.spawner().intValue("Delay"));
+                }
+                // 명령 블록 블록 엔티티의 getCommandBlock: 월드 밖은 자기 저장 꼴, 월드에 놓이면 서버 명령 블록
+                {
+                    var bpos = new net.minecraft.core.BlockPos(at.x(), at.y() + 3, at.z());
+                    var bstate = net.minecraft.world.level.block.Blocks.COMMAND_BLOCK.defaultBlockState();
+                    var det = new net.minecraft.world.level.block.entity.CommandBlockEntity(bpos, bstate);
+                    var dcb = commandBlockOf(det);
+                    check(out, "command block be same view", true, dcb == commandBlockOf(det));
+                    check(out, "command block be default command", "", dcb.getCommand());
+                    check(out, "command block be default track", true, dcb.isTrackOutput());
+                    check(out, "command block be default count", 0, dcb.getSuccessCount());
+                    dcb.setCommand("say detached");
+                    dcb.setCustomName(net.minecraft.network.chat.Component.literal("Det"));
+                    check(out, "command block be detached read back", "say detached", dcb.getCommand());
+                    check(out, "command block be detached name", "Det", dcb.getName().getString());
+                    check(out, "command block be detached saved", "say detached", det.saveWithoutMetadata(null).getString("Command"));
+                    level.setBlock(bpos, bstate, 3);
+                    var live = (net.minecraft.world.level.block.entity.CommandBlockEntity) level.getBlockEntity(bpos);
+                    var lcb = commandBlockOf(live);
+                    check(out, "command block be live same view", true, lcb == commandBlockOf(live));
+                    check(out, "command block be live default", "", lcb.getCommand());
+                    lcb.setCommand("say live");
+                    lcb.setSuccessCount(3);
+                    lcb.setLastOutput(net.minecraft.network.chat.Component.literal("hello"));
+                    check(out, "command block be live read back", "say live", lcb.getCommand());
+                    check(out, "command block be live count", 3, lcb.getSuccessCount());
+                    check(out, "command block be live output", "hello", lcb.getLastOutput().getString());
+                    var savedBe = live.saveWithoutMetadata(null);
+                    check(out, "command block be server command", "say live", savedBe.getString("Command"));
+                    check(out, "command block be server count", 3, savedBe.getInt("SuccessCount"));
+                    lcb.setTrackOutput(false);
+                    check(out, "command block be server track", false, live.saveWithoutMetadata(null).getBoolean("TrackOutput"));
+                    var viaSave = lcb.save(new net.minecraft.nbt.CompoundTag(), null);
+                    check(out, "command block be view save command", "say live", viaSave.getString("Command"));
+                    var toLoad = new net.minecraft.nbt.CompoundTag();
+                    toLoad.putString("Command", "say loaded");
+                    toLoad.putInt("SuccessCount", 9);
+                    lcb.load(toLoad, null);
+                    check(out, "command block be load reached server", "say loaded", live.saveWithoutMetadata(null).getString("Command"));
+                    check(out, "command block be load count", 9, lcb.getSuccessCount());
+                }
+                // 명령 블록 수레의 getCommandBlock: 수레마다 같은 보기, 월드 밖은 칸 값·기록, 월드 안은 서버 수레의 명령 블록
+                {
+                    var mc = (net.minecraft.world.entity.vehicle.MinecartCommandBlock) EntityType.COMMAND_BLOCK_MINECART.create(level);
+                    var ccb = commandBlockOf(mc);
+                    check(out, "command cart same view", true, ccb == commandBlockOf(mc));
+                    check(out, "command cart default command", "", ccb.getCommand());
+                    check(out, "command cart default track", true, ccb.isTrackOutput());
+                    ccb.setCommand("say cart");
+                    ccb.setCustomName(net.minecraft.network.chat.Component.literal("Cart"));
+                    ccb.setSuccessCount(2);
+                    check(out, "command cart detached read back", "say cart", ccb.getCommand());
+                    check(out, "command cart detached name", "Cart", ccb.getName().getString());
+                    mc.moveTo(at.x() + 0.5, at.y(), at.z() + 2.5, 0.0F, 0.0F);
+                    if (!level.addFreshEntity(mc, SpawnReason.CUSTOM)) out.add("command cart not added");
+                    var sc = Internals.get().entityNow(((CraftEntity) mc.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.MinecartCommandBlock.class);
+                    check(out, "command cart same view after adding", true, ccb == commandBlockOf(mc));
+                    check(out, "command cart replay command", "say cart", sc.commandBlock().command());
+                    check(out, "command cart replay name", "Cart", sc.commandBlock().name().plainText());
+                    check(out, "command cart replay count", 2, sc.commandBlock().successCount());
+                    ccb.setCommand("say two");
+                    check(out, "command cart write to server", "say two", sc.commandBlock().command());
+                    sc.commandBlock().setSuccessCount(5);
+                    check(out, "command cart follows server", 5, ccb.getSuccessCount());
+                    ccb.setLastOutput(net.minecraft.network.chat.Component.literal("out"));
+                    check(out, "command cart output reached server", "out", sc.commandBlock().lastOutput().plainText());
+                    ccb.setTrackOutput(false);
+                    check(out, "command cart track reached server", false, sc.commandBlock().isTrackOutput());
+                    var cartSave = ccb.save(new net.minecraft.nbt.CompoundTag(), null);
+                    check(out, "command cart view save", "say two", cartSave.getString("Command"));
                 }
                 return null;
             });

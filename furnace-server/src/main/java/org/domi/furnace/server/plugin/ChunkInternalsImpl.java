@@ -1223,6 +1223,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.OnSpawner sp -> {
                 return spawnerOp(e, sp);
             }
+            case EntityEdit.OnCommandBlock cb -> {
+                return commandBlockOp(e, cb);
+            }
             case EntityEdit.OnAnger a -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Warden warden)) throw new IllegalArgumentException("not a warden: " + e);
                 var anger = warden.angerManagement();
@@ -2273,6 +2276,62 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return null;
     }
 
+    /** 명령 블록 수레 조작(EntityEdit.OnCommandBlock): 수레의 BaseCommandBlock 필드 하나. */
+    private static Object commandBlockOp(org.domi.furnace.server.entity.Entity e, EntityEdit.OnCommandBlock op) {
+        if (!(e instanceof org.domi.furnace.server.entity.MinecartCommandBlock cart)) throw new IllegalArgumentException("not a command block minecart: " + e.type().name());
+        if (op.key().equals("sync")) {   // MinecartCommandBase#onUpdated: 명령·마지막 출력 칸 데이터를 지금 값으로
+            cart.syncCommandData();
+            return null;
+        }
+        return commandBlockField(cart.commandBlock(), op);
+    }
+
+    /** BaseCommandBlock 필드 하나(수레·명령 블록 공통). 쓰기는 바닐라 필드 대입이라 명령을 바꿔도 성공 횟수는 그대로다. */
+    private static Object commandBlockField(org.domi.furnace.server.block.entity.BaseCommandBlock b, EntityEdit.OnCommandBlock op) {
+        Object v = op.value();
+        switch (op.key()) {
+            case "command" -> {
+                if (!op.write()) return b.command();
+                int count = b.successCount();
+                b.setCommand((String) v);
+                b.setSuccessCount(count);
+            }
+            case "customName" -> {
+                if (!op.write()) return b.customName();
+                b.setCustomName((org.domi.furnace.api.text.Text) v);
+            }
+            case "lastOutput" -> {
+                if (!op.write()) return b.rawLastOutput();
+                b.setLastOutput((org.domi.furnace.api.text.Text) v);
+            }
+            case "successCount" -> {
+                if (!op.write()) return b.successCount();
+                b.setSuccessCount((Integer) v);
+            }
+            case "trackOutput" -> {
+                if (!op.write()) return b.isTrackOutput();
+                b.setTrackOutput((Boolean) v);
+            }
+            case "updateLastExecution" -> {
+                if (!op.write()) return b.updateLastExecution();
+                b.setUpdateLastExecution((Boolean) v);
+            }
+            case "lastExecution" -> {
+                if (!op.write()) return b.lastExecution();
+                b.setLastExecution((Long) v);
+            }
+            default -> throw new IllegalArgumentException("command block field " + op.key());
+        }
+        return null;
+    }
+
+    @Override
+    public Object blockEntityCommandBlockNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnCommandBlock op) {
+        if (!(blockEntity instanceof org.domi.furnace.server.block.entity.CommandBlockEntity be))
+            throw new IllegalArgumentException("not a command block entity: " + blockEntity);
+        return commandBlockField(be.logic(), op);
+    }
+
     @Override
     public Object blockEntitySpawnerOpNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnSpawner op) {
         if (!(blockEntity instanceof org.domi.furnace.server.block.entity.SpawnerBlockEntity be))
@@ -2358,6 +2417,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.MobCall mc -> mobCall(e, mc);
             case EntityEdit.OwnerCall oc -> ownerCall(e, oc);
             case EntityEdit.OnSpawner sp -> spawnerOp(e, sp);
+            case EntityEdit.OnCommandBlock cb -> commandBlockOp(e, cb);
             case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> setData(e, id, d);
             case EntityOp.GoalPin g -> goalOp(e, g);

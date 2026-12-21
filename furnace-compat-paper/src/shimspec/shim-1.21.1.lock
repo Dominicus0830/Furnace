@@ -3050,6 +3050,7 @@ C	net/minecraft/world/entity/vehicle/MinecartChest	33	net/minecraft/world/entity
 M	net/minecraft/world/entity/vehicle/MinecartChest	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/MinecartChest;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/vehicle/MinecartCommandBlock	33	net/minecraft/world/entity/vehicle/AbstractMinecart	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/vehicle/MinecartCommandBlock	DATA_ID_COMMAND_NAME	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/String;>;
+F	net/minecraft/world/entity/vehicle/MinecartCommandBlock	commandBlock	Lnet/minecraft/world/level/BaseCommandBlock;	18	-
 F	net/minecraft/world/entity/vehicle/MinecartCommandBlock	lastActivated	I	2	-
 M	net/minecraft/world/entity/vehicle/MinecartCommandBlock	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/MinecartCommandBlock;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/vehicle/MinecartFurnace	33	net/minecraft/world/entity/vehicle/AbstractMinecart	-	-	-	paper-server-1.21.1
@@ -3415,6 +3416,41 @@ M	net/minecraft/world/item/trading/MerchantOffer	shouldRewardExp	()Z	1	-
 C	net/minecraft/world/item/trading/MerchantOffers	33	java/util/ArrayList	-	Ljava/util/ArrayList<Lnet/minecraft/world/item/trading/MerchantOffer;>;	-	paper-server-1.21.1
 Q	net/minecraft/world/item/trading/MerchantOffers
 M	net/minecraft/world/item/trading/MerchantOffers	<init>	()V	1	-
+C	net/minecraft/world/level/BaseCommandBlock	1057	java/lang/Object	net/minecraft/commands/CommandSource	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/BaseCommandBlock
+F	net/minecraft/world/level/BaseCommandBlock	command	Ljava/lang/String;	2	-
+F	net/minecraft/world/level/BaseCommandBlock	customName	Lnet/minecraft/network/chat/Component;	2	-
+F	net/minecraft/world/level/BaseCommandBlock	lastExecution	J	2	-
+F	net/minecraft/world/level/BaseCommandBlock	lastOutput	Lnet/minecraft/network/chat/Component;	2	-
+F	net/minecraft/world/level/BaseCommandBlock	successCount	I	2	-
+F	net/minecraft/world/level/BaseCommandBlock	trackOutput	Z	2	-
+F	net/minecraft/world/level/BaseCommandBlock	updateLastExecution	Z	2	-
+M	net/minecraft/world/level/BaseCommandBlock	<init>	()V	1	-
+M	net/minecraft/world/level/BaseCommandBlock	acceptsFailure	()Z	1	-
+M	net/minecraft/world/level/BaseCommandBlock	acceptsSuccess	()Z	1	-
+M	net/minecraft/world/level/BaseCommandBlock	createCommandSourceStack	()Lnet/minecraft/commands/CommandSourceStack;	1025	-
+M	net/minecraft/world/level/BaseCommandBlock	getBukkitSender	(Lnet/minecraft/commands/CommandSourceStack;)Lorg/bukkit/command/CommandSender;	1025	-
+M	net/minecraft/world/level/BaseCommandBlock	getCommand	()Ljava/lang/String;	1	-
+M	net/minecraft/world/level/BaseCommandBlock	getCustomName	()Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/world/level/BaseCommandBlock	getLastOutput	()Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/world/level/BaseCommandBlock	getLevel	()Lnet/minecraft/server/level/ServerLevel;	1025	-
+M	net/minecraft/world/level/BaseCommandBlock	getName	()Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/world/level/BaseCommandBlock	getPosition	()Lnet/minecraft/world/phys/Vec3;	1025	-
+M	net/minecraft/world/level/BaseCommandBlock	getSuccessCount	()I	1	-
+M	net/minecraft/world/level/BaseCommandBlock	isTrackOutput	()Z	1	-
+M	net/minecraft/world/level/BaseCommandBlock	isValid	()Z	1025	-
+M	net/minecraft/world/level/BaseCommandBlock	load	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V	1	-
+M	net/minecraft/world/level/BaseCommandBlock	onUpdated	()V	1025	-
+M	net/minecraft/world/level/BaseCommandBlock	performCommand	(Lnet/minecraft/world/level/Level;)Z	1	-
+M	net/minecraft/world/level/BaseCommandBlock	save	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/nbt/CompoundTag;	1	-
+M	net/minecraft/world/level/BaseCommandBlock	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/world/level/BaseCommandBlock	setCommand	(Ljava/lang/String;)V	1	-
+M	net/minecraft/world/level/BaseCommandBlock	setCustomName	(Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/world/level/BaseCommandBlock	setLastOutput	(Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/world/level/BaseCommandBlock	setSuccessCount	(I)V	1	-
+M	net/minecraft/world/level/BaseCommandBlock	setTrackOutput	(Z)V	1	-
+M	net/minecraft/world/level/BaseCommandBlock	shouldInformAdmins	()Z	1	-
+M	net/minecraft/world/level/BaseCommandBlock	usedBy	(Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/InteractionResult;	1	-
 C	net/minecraft/world/level/BaseSpawner	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/BaseSpawner
 F	net/minecraft/world/level/BaseSpawner	maxNearbyEntities	I	1	-
@@ -4001,6 +4037,7 @@ F	net/minecraft/world/level/block/entity/ChiseledBookShelfBlockEntity	items	Lnet
 F	net/minecraft/world/level/block/entity/ChiseledBookShelfBlockEntity	lastInteractedSlot	I	1	-
 C	net/minecraft/world/level/block/entity/CommandBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/CommandBlockEntity	auto	Z	2	-
+F	net/minecraft/world/level/block/entity/CommandBlockEntity	commandBlock	Lnet/minecraft/world/level/BaseCommandBlock;	18	-
 F	net/minecraft/world/level/block/entity/CommandBlockEntity	conditionMet	Z	2	-
 F	net/minecraft/world/level/block/entity/CommandBlockEntity	powered	Z	2	-
 C	net/minecraft/world/level/block/entity/CommandBlockEntity$Mode	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/block/entity/CommandBlockEntity$Mode;>;	16409	paper-server-1.21.1

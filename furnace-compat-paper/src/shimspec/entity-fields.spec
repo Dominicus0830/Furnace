@@ -419,6 +419,44 @@ class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.fu
   # <<< 엔티티 데이터 칸 상수
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   lastActivated:I => server read=owner write
+  # 명령 블록 상태(getCommandBlock — 수레마다 같은 보기 NmsLinkedCartCommandBlock, 서버 수레의 BaseCommandBlock 에 묶임, 2026-12-21)
+  commandBlock:Lnet/minecraft/world/level/BaseCommandBlock; => org.domi.furnace.compat.nms.NmsCommandBlocks.cart read=any
+
+# 명령 블록 상태 틀(보기 NmsLinkedCommandBlock·NmsLinkedCartCommandBlock 의 상위 — Paper 몸통을 쓰고 필드 일곱 칸만 서버 명령 블록에 묶는다, 2026-12-21)
+ref net.minecraft.world.level.BaseCommandBlock
+  <init>()V
+  command:Ljava/lang/String; => bound port write
+  customName:Lnet/minecraft/network/chat/Component; => bound port write
+  lastOutput:Lnet/minecraft/network/chat/Component; => bound port write
+  successCount:I => bound port write
+  trackOutput:Z => bound port write
+  updateLastExecution:Z => bound port write
+  lastExecution:J => bound port write
+  acceptsFailure
+  acceptsSuccess
+  createCommandSourceStack
+  getBukkitSender
+  getCommand
+  getCustomName
+  getLastOutput
+  getLevel
+  getName
+  getPosition
+  getSuccessCount
+  isTrackOutput
+  isValid
+  load
+  onUpdated
+  performCommand
+  save
+  sendSystemMessage
+  setCommand
+  setCustomName
+  setLastOutput
+  setSuccessCount
+  setTrackOutput
+  shouldInformAdmins
+  usedBy
 
 # 열거형 필드 => server 의 형식(컴파일용 틀 — 실행 때는 진짜 껍데기, 12-06)
 ref net.minecraft.world.entity.monster.SpellcasterIllager$IllagerSpell

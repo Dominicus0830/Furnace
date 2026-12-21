@@ -180,8 +180,8 @@ public final class SchemaPacketBridge {
     /** 대응표를 두지 않은 손 코덱 종류(play)와 까닭. 타입 레코드 종류(add_entity 등)는 그 앞에서 따로 거절된다. */
     private static final Map<String, String> CUSTOM_REFUSALS = Map.of(
             "boss_event", "the boss bar operation is a package-private interface (Operation) in vanilla too and the BossEvent shim is still empty, so the shim value cannot be read",
-            "award_stats", "the stats map (fastutil Object2IntMap<Stat<?>>) has its library type erased and the Stat shim is still empty",
-            "s:container_click", "the changed slots map (fastutil Int2ObjectMap<ItemStack>) has its library type erased, so shim values cannot be made or read (Bukkit InventoryClickEvent works as before)");
+            "award_stats", "the stats map (fastutil Object2IntMap<Stat<?>>) is not converted to the server statistics yet",
+            "s:container_click", "the changed slots map (fastutil Int2ObjectMap<ItemStack>) is not converted to the server slots yet (Bukkit InventoryClickEvent works as before)");
 
     /** 스키마 필드 i 를 범용 변환으로. */
     private static Object g(Object[] v, Plan p, int i, String at) {

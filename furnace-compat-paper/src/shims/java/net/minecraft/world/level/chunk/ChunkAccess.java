@@ -554,6 +554,11 @@ class ChunkAccess {
         return furnaceBlockEntityField(view, what, h -> NmsChunks.bridge().blockEntitySpawnerOpNow(furnaceWorld, h, op));
     }
 
+    /** 호환 모듈 전용 — 명령 블록 블록 엔티티 보기의 BaseCommandBlock 필드 하나(getCommandBlock 보기, op 는 EntityEdit.OnCommandBlock). 스레드 규칙은 {@link #furnaceBlockEntityNamedField} 와 같다. */
+    public Object furnaceBlockEntityCommandBlock(net.minecraft.world.level.block.entity.BlockEntity view, String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCommandBlock op) {
+        return furnaceBlockEntityField(view, what, h -> NmsChunks.bridge().blockEntityCommandBlockNow(furnaceWorld, h, op));
+    }
+
     private Object furnaceBlockEntityField(net.minecraft.world.level.block.entity.BlockEntity view, String what,
                                            java.util.function.Function<Object, Object> op) {
         var p = view.getBlockPos();
