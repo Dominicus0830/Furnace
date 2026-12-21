@@ -293,6 +293,22 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
+    public boolean isChunkForceLoaded(int x, int z) { return handle.isChunkForced(x, z); }
+
+    @Override
+    public void setChunkForceLoaded(int x, int z, boolean forced) {
+        warnUnsafeChunk("forceloading a faraway chunk", x, z);
+        handle.setChunkForced(x, z, forced);
+    }
+
+    @Override
+    public java.util.Collection<org.bukkit.Chunk> getForceLoadedChunks() {
+        java.util.Set<org.bukkit.Chunk> out = new java.util.HashSet<>();
+        for (long k : handle.forcedChunkKeys()) out.add(getChunkAt((int) k, (int) (k >> 32)));
+        return java.util.Collections.unmodifiableCollection(out);
+    }
+
+    @Override
     public org.bukkit.entity.FallingBlock spawnFallingBlock(org.bukkit.Location location, org.bukkit.block.data.BlockData data) throws IllegalArgumentException {
         com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
         com.google.common.base.Preconditions.checkArgument(data != null, "BlockData cannot be null");
