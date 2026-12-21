@@ -571,6 +571,15 @@ public final class PluginHost implements Furnace {
     @Override
     public String name() { return "Furnace"; }
 
+    private volatile LootTablesImpl lootTables;
+
+    @Override
+    public org.domi.furnace.api.loot.LootTables lootTables() {
+        var l = lootTables;
+        if (l == null) lootTables = l = new LootTablesImpl(this, internals.chunksImpl());
+        return l;
+    }
+
     @Override
     public org.domi.furnace.api.world.LootableRules lootableRules() {
         var c = org.domi.furnace.server.config.LootableSettings.current();

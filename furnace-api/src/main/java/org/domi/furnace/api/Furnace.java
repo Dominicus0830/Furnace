@@ -51,6 +51,9 @@ public interface Furnace {
     /** 전리품 상자 다시 채우기 설정(Paper lootables.*). 서버가 알려 주지 않으면 Paper 기본값. */
     default org.domi.furnace.api.world.LootableRules lootableRules() { return org.domi.furnace.api.world.LootableRules.PAPER_DEFAULT; }
 
+    /** 데이터 팩 전리품 표를 굴리거나 상자를 채운다({@link org.domi.furnace.api.loot.LootTables}). */
+    default org.domi.furnace.api.loot.LootTables lootTables() { throw new UnsupportedOperationException("lootTables"); }
+
     String version();
 
     /** "1.21.1". */

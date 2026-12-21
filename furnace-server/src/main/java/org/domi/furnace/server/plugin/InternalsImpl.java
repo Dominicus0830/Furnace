@@ -32,6 +32,9 @@ public final class InternalsImpl implements Internals {
     private final ChunkInternalsImpl chunks;
     private final BlockStateInternalsImpl blockStates = new BlockStateInternalsImpl();
 
+    /** 공개 API 구현이 다리와 같은 서버 코드를 쓰도록 내준다(api.internal 타입 없이). */
+    ChunkInternalsImpl chunksImpl() { return chunks; }
+
     InternalsImpl(PluginHost host) {
         this.host = host;
         this.chunks = new ChunkInternalsImpl(host);
