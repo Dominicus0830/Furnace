@@ -156,13 +156,13 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   invulnerable:Z => server read=owner write
   wasEyeInWater:Z => server read=owner write
 class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  lastClimbablePos => org.domi.furnace.compat.nms.NmsEntityFields.lastClimbablePos read=owner write
-  frictionState => org.domi.furnace.compat.nms.NmsEntityFields.frictionState read=owner write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ARROW_COUNT_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_ARROW_COUNT_ID")
   DATA_HEALTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_HEALTH_ID")
   DATA_LIVING_ENTITY_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_LIVING_ENTITY_FLAGS")
   # <<< 엔티티 데이터 칸 상수
+  lastClimbablePos => org.domi.furnace.compat.nms.NmsEntityFields.lastClimbablePos read=owner write
+  frictionState => org.domi.furnace.compat.nms.NmsEntityFields.frictionState read=owner write
   useItem => org.domi.furnace.compat.nms.NmsEntityFields.useItem read=owner write
   shieldBlockingDelay => org.domi.furnace.compat.nms.NmsEntityFields.shieldBlockingDelay read=owner write
   discardFriction => org.domi.furnace.compat.nms.NmsEntityFields.livingEntityDiscardFriction read=owner write
