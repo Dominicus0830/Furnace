@@ -33,12 +33,24 @@ class MenuTypeTest {
             assertSame(MenuType.ANVIL, MenuType.ANVIL.typed(AnvilView.class));
             assertThrows(IllegalArgumentException.class, () -> MenuType.GENERIC_9X3.typed(AnvilView.class));
 
+            int n = 0;
+            for (var f : io.papermc.paper.registry.RegistryKey.class.getFields()) {
+                if (!io.papermc.paper.registry.RegistryKey.class.isAssignableFrom(f.getType())) continue;
+                var key = (io.papermc.paper.registry.RegistryKey<?>) f.get(null);
+                @SuppressWarnings({"unchecked", "rawtypes"})
+                Registry<?> r = io.papermc.paper.registry.RegistryAccess.registryAccess().getRegistry((io.papermc.paper.registry.RegistryKey) key);
+                assertTrue(r != null, f.getName());
+                n++;
+            }
+            assertEquals(29, n, "Paper 1.21.1 RegistryKey 상수 29개가 모두 RegistryAccess.getRegistry 로 나온다");
+
             var tp = server.join("Menu");
             server.tick(3);
             CraftPlayer p = (CraftPlayer) Bukkit.getPlayer("Menu");
             InventoryView v = MenuType.GENERIC_9X3.create(p, Component.text("hi"));
             assertEquals(27, v.getTopInventory().getSize());
-            assertThrows(UnsupportedFeature.class, () -> MenuType.ANVIL.create(p, Component.text("x")));
+            assertThrows(UnsupportedFeature.class, () -> MenuType.BEACON.create(p, Component.text("x")));
+            assertTrue(MenuType.ANVIL.create(p, Component.text("x")) instanceof AnvilView, "열리기 전에도 AnvilView");
             assertTrue(v.getPlayer() == p);
         }
     }

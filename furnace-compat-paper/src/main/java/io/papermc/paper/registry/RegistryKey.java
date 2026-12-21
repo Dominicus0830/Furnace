@@ -38,8 +38,6 @@ public sealed interface RegistryKey<T> extends Keyed permits RegistryKeyImpl {
     RegistryKey<org.bukkit.JukeboxSong> JUKEBOX_SONG = RegistryKeyImpl.create("jukebox_song");
     RegistryKey<org.bukkit.entity.Frog.Variant> FROG_VARIANT = RegistryKeyImpl.create("frog_variant");
     RegistryKey<org.bukkit.map.MapCursor.Type> MAP_DECORATION_TYPE = RegistryKeyImpl.create("map_decoration_type");
-    /** 값 형식(MemoryKey)의 레지스트리 표는 아직 없다 — 상수만 있어 필드를 읽는 플러그인이 NoSuchFieldError 로 멈추지 않는다. */
     RegistryKey<org.bukkit.entity.memory.MemoryKey<?>> MEMORY_MODULE_TYPE = RegistryKeyImpl.create("memory_module_type");
-    /** Paper 는 org.bukkit.inventory.MenuType 값이다. 이 계층엔 그 형식이 없어 값 형식을 Keyed 로 둔다(상수만 — 레지스트리 표 없음). */
-    RegistryKey<org.bukkit.Keyed> MENU = RegistryKeyImpl.create("menu");
+    RegistryKey<org.bukkit.inventory.MenuType> MENU = RegistryKeyImpl.create("menu");
 }
