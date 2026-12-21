@@ -53,6 +53,8 @@ public final class PaperRegistries {
         add(RegistryKey.DAMAGE_TYPE, org.bukkit.damage.DamageType.class, () -> Registry.DAMAGE_TYPE);
         add(RegistryKey.INSTRUMENT, org.bukkit.MusicInstrument.class, () -> Registry.INSTRUMENT);
         add(RegistryKey.JUKEBOX_SONG, org.bukkit.JukeboxSong.class, () -> Registry.JUKEBOX_SONG);
+        add(RegistryKey.FROG_VARIANT, org.bukkit.entity.Frog.Variant.class, () -> Registry.FROG_VARIANT);
+        add(RegistryKey.MAP_DECORATION_TYPE, org.bukkit.map.MapCursor.Type.class, () -> Registry.MAP_DECORATION_TYPE);
     }
 
     private PaperRegistries() {}
