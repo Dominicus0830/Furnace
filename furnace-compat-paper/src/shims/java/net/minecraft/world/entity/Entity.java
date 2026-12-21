@@ -547,7 +547,9 @@ class Entity {
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StartRiding
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding
-                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.EjectPassengers)) {
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.EjectPassengers
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCooldowns)) {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }
         try {
@@ -650,6 +652,20 @@ class Entity {
 
     public Object furnaceBreedEdit(String what, String op, java.util.UUID partner) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBreed(op, partner));
+    }
+
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedItemCooldowns}): 서버 플레이어 아이템 재사용 대기 표의 조작 하나(op 는 EntityEdit.OnCooldowns). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceCooldownsEdit(String what, String op, String item, int ticks) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCooldowns(op, item, ticks));
+    }
+
+    /**
+     * 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedPortalProcessor}·필드 리다이렉트 {@code Entity.portalProcess}): 서버 포털 처리기의 조작 하나
+     * (op 는 EntityEdit.OnPortal, 플레이어 포함). 월드 밖 엔티티는 처리기가 없다 — {@code state} 는 null, 나머지는 UnsupportedNmsCall. 규칙은 {@link #furnaceNavEdit} 와 같다.
+     */
+    public Object furnacePortalEdit(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal op) {
+        if (detached != null && op.op().equals("state")) return null;
+        return furnaceEdit(what, op);
     }
 
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedSteering}): 서버 돼지·스트라이더 막대 가속 상태의 조작 하나(op 는 EntityEdit.OnSteering). 규칙은 {@link #furnaceNavEdit} 와 같다. */

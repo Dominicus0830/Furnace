@@ -84,6 +84,14 @@ final class BodyCopies {
     static final List<String> VANILLA_BODIED = List.of("net/minecraft/world/phys/shapes/", "net/minecraft/world/level/gameevent/GameEvent");
     /** true 면 복사를 끈다(-PnoBodyCopies). */
     static final String OFF_PROP = "furnace.copies.off";
+
+    /**
+     * 켜면(측정용, 2026-12-21) 막힌 몸통을 첫 이유에서 멈추지 않고 끝까지 읽어 모든 이유와 못 옮긴 의존을 body-copies-all-reasons.txt 에 적는다.
+     * 뿌리 목록(sole-roots)은 첫 이유만 세서 생성자처럼 다른 이유로도 막힌 몸통을 부풀린다 — 한 뿌리를 풀면 실제로 몇 개가 사는지 미리 볼 때 쓴다.
+     * 생성 결과(옮긴 몸통)는 같다. gradle -PbodyCopiesAllReasons.
+     */
+    static final String ALL_REASONS_PROP = "furnace.copies.allReasons";
+    private final boolean allReasons = Boolean.getBoolean(ALL_REASONS_PROP);
     static final String LAMBDA_PREFIX = "lambda$";
     static final String COPY_LAMBDA_PREFIX = "lambda$copy$";
     private static final String SHIM_CTOR = "Lorg/domi/furnace/compat/nms/ShimCtor;";
@@ -130,7 +138,10 @@ final class BodyCopies {
         String namesLooseRecord;                         // 몸통이 적는 "Record 를 상속 안 한 레코드 shim"(하나만 기억)
         boolean viewGuard;                               // 플러그인이 만든 바닐라 창의 필드를 쓴다 — 서버 창 보기면 던지는 가드를 앞에 끼운다(ServerViewMenus)
 
+        final List<String> allDead = new ArrayList<>();         // ALL_REASONS_PROP 때만 채운다
+
         void dead(String why, String on) {
+            allDead.add(why + "\t" + on);
             if (dead == null) {
                 dead = why;
                 deadOn = on;
@@ -1402,7 +1413,7 @@ final class BodyCopies {
         if (cut == null) for (TryCatchBlockNode tc : mn.tryCatchBlocks) if (tc.type != null) needClass(d, tc.type);
         AbstractInsnNode skip = null;
         for (AbstractInsnNode in : mn.instructions) {
-            if (d.dead != null) break;
+            if (d.dead != null && !allReasons) break;
             if (cut != null && in == cut) {
                 method(d, k, cut.getOpcode(), cut.owner, cut.name, cut.desc);
                 break;   // 그 뒤는 닿지 않는다 — emitCut 이 잘라 낸다
@@ -3036,6 +3047,15 @@ final class BodyCopies {
         blockers.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(2000)
                 .forEach(x -> bl.append(x.getValue()).append('\t').append(x.getKey()).append('\n'));
         Files.writeString(dir.resolve("body-copies-blockers.tsv"), bl.toString(), StandardCharsets.UTF_8);
+        if (allReasons) {
+            StringBuilder all = new StringBuilder("# removed member, then every reason (DEAD) and every dependency that was not copied (NEED) — build output only, never commit\n");
+            deps.entrySet().stream().filter(e -> !alive.contains(e.getKey())).sorted(Map.Entry.comparingByKey(java.util.Comparator.comparing(Key::id))).forEach(e -> {
+                all.append(e.getKey().id()).append('\n');
+                for (String r : new LinkedHashSet<>(e.getValue().allDead)) all.append("  DEAD\t").append(r).append('\n');
+                for (Key n : e.getValue().needs) if (!alive.contains(n)) all.append("  NEED\t").append(n.id()).append('\t').append(removedWhy.get(n)).append('\n');
+            });
+            Files.writeString(dir.resolve("body-copies-all-reasons.txt"), all.toString(), StandardCharsets.UTF_8);
+        }
         // 멤버마다 빠진 까닭(직접 원인) — 한 클래스·레지스트리가 왜 안 옮겨졌는지 거슬러 볼 때
         StringBuilder rm = new StringBuilder("# member\treason\tblocking member — build output only, never commit\n");
         removedWhy.entrySet().stream().sorted(Map.Entry.comparingByKey(java.util.Comparator.comparing(Key::id)))

@@ -1110,6 +1110,16 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (edit instanceof EntityEdit.StopRiding) sp.stopRiding();   // 플레이어는 탈것이 될 수 없어 승객이 없다 — ejectPassengers 는 할 일이 없다
                 return null;
             }
+            if (edit instanceof EntityEdit.OnCooldowns cd) {   // 아이템 재사용 대기 표(ItemCooldowns 보기)
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var w = ph.serverWorldNow();
+                return PlayerCooldownEdits.apply(cd, sp, (w != null ? w : host.core().world()).itemRegistry());
+            }
+            if (edit instanceof EntityEdit.OnPortal po) {   // 포털 처리 상태(플레이어 판 — 대기 시간은 플레이어 규칙)
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                return PortalEdits.apply(po, sp::portalProcess, sp::portalProcess,
+                        (pp, can) -> pp.processPlayerPortalTeleportation(sp.currentLevel, sp.vitals().invulnerableAbility(), can));
+            }
             if (!(edit instanceof EntityEdit.SaveWithoutId)) throw new IllegalArgumentException("not supported for a player: " + edit);
             var tag = org.domi.furnace.server.command.builtin.DataCommands.entityData(ph.handle());
             tag.tags().remove("SelectedItem");   // /data 비교용으로 붙이는 키 — 바닐라 Player#saveWithoutId 에는 없다
@@ -1320,6 +1330,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     case "onSynced" -> { s.onSynced(); yield null; }
                     default -> throw new IllegalArgumentException("unknown steering op " + st.op());
                 };
+            }
+            case EntityEdit.OnCooldowns cd -> throw new IllegalArgumentException("only players have item cooldowns: " + e);
+            case EntityEdit.OnPortal po -> {
+                return PortalEdits.apply(po, e::portalProcess, e::portalProcess, (pp, can) -> pp.processPortalTeleportation(e.level(), e, can));
             }
             case EntityEdit.OnRaid ignored -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Raider raider)) throw new IllegalArgumentException("not a raider: " + e);

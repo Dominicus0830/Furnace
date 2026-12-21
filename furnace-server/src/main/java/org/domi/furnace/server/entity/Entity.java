@@ -604,6 +604,9 @@ public abstract non-sealed class Entity implements Rider {
 
     public PortalProcessor portalProcess() { return portalProcess; }
 
+    /** 플러그인(NMS {@code portalProcess} 쓰기)이 처리기를 바꾼다(null 은 없앰). 주인 스레드에서. */
+    public void portalProcess(PortalProcessor p) { this.portalProcess = p; }
+
     /**
      * Paper changeDimension 의 관문 판정(portalProcess.isSamePortal(END_GATEWAY) 이고 들어간 칸이 TheEndGatewayBlockEntity): 그 관문 칸, 아니면 null.
      * 소유 region 스레드에서.

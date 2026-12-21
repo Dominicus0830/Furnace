@@ -1442,6 +1442,30 @@ public interface ChunkInternals {
             public OnSteering(String op) { this(op, 0); }
         }
 
+        /**
+         * 엔티티(플레이어 포함)가 머무는 포털의 처리 상태({@code Entity.portalProcess} 의 NMS 보기 — 서버 PortalProcessor 하나). op:
+         * {@code state}(돌려줌 {@link PortalState}, 없으면 null), {@code set}(portal=포털 블록 이름, x·y·z=들어온 칸, value=portalTime, flag=insidePortalThisTick
+         * 로 새 처리기를 둔다 — 돌려줌 새 token), {@code clear}(없앤다), {@code entry}(들어온 칸을 x·y·z 로), {@code inside}(flag 로 이번 틱 표시),
+         * {@code process}(processPortalTeleportation — flag=canChangeDimensions, 돌려줌 Boolean). state·set·clear 밖의 op 는 token 이 지금 처리기와
+         * 다르면(그사이 바뀌었거나 없어짐) IllegalStateException. 포털이 아닌 블록 이름은 IllegalArgumentException.
+         */
+        record OnPortal(String op, int token, String portal, int x, int y, int z, int value, boolean flag) implements EntityEdit {
+            public OnPortal { java.util.Objects.requireNonNull(op, "op"); }
+            public OnPortal(String op, int token) { this(op, token, null, 0, 0, 0, 0, false); }
+        }
+
+        /**
+         * 플레이어의 아이템 재사용 대기({@code Player.cooldowns} 의 NMS 보기 — 서버 플레이어의 대기 표 하나, 플레이어만). op: {@code span}(item → int[]{시작, 끝} 틱,
+         * 없으면 null), {@code tick}(지금 틱 — Integer), {@code setTick}(ticks 로), {@code add}(item 에 ticks 만큼 — 클라이언트에 알림), {@code remove}(item 을 지우고
+         * 끝났다고 알림), {@code tickAll}(바닐라 tick — 한 틱 가고 끝난 것을 지움), {@code all}(아이템 이름 → int[]{시작, 끝} 사본). 모르는 아이템 이름은 IllegalArgumentException.
+         */
+        record OnCooldowns(String op, String item, int ticks) implements EntityEdit {
+            public OnCooldowns { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
+        /** {@link OnPortal} {@code state} 의 답: 처리기 표지(token — 같은 처리기면 같다), 포털 블록 이름, 들어온 칸, 머문 시간, 이번 틱 안에 있었는가. */
+        record PortalState(int token, String portal, int x, int y, int z, int time, boolean inside) {}
+
         /** 습격자가 속한 습격({@code Raider.raid} — 읽기 전용): 돌려줌 {@code org.domi.furnace.api.world.RaidInfo}, 습격 밖이면 null. 습격자가 아니면 IllegalArgumentException. */
         record OnRaid() implements EntityEdit {}
 
