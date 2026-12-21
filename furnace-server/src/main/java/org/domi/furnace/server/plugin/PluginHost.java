@@ -100,6 +100,11 @@ public final class PluginHost implements Furnace {
         return java.util.concurrent.CompletableFuture.allOf(out.toArray(new java.util.concurrent.CompletableFuture[0]));
     }
 
+    private final ScoreboardsImpl scoreboards = new ScoreboardsImpl(this);
+
+    @Override
+    public org.domi.furnace.api.scoreboard.Scoreboards scoreboards() { return scoreboards; }
+
     @Override
     public org.domi.furnace.api.bossbar.ServerBossBars serverBossBars() { return new ServerBossBarsImpl(core, this); }
 
