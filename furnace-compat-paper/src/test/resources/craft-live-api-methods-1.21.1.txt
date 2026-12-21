@@ -601,11 +601,11 @@ org/bukkit/craftbukkit/inventory/CraftMetaArmorStand 94 3bfad37abfaf228e
 org/bukkit/craftbukkit/inventory/CraftMetaAxolotlBucket 94 3bfad37abfaf228e
 org/bukkit/craftbukkit/inventory/CraftMetaBanner 105 238d80bc6662dd79
 org/bukkit/craftbukkit/inventory/CraftMetaBlockState 94 3bfad37abfaf228e
-org/bukkit/craftbukkit/inventory/CraftMetaBook 94 3bfad37abfaf228e
-org/bukkit/craftbukkit/inventory/CraftMetaBook$CraftMetaBookBuilder 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/inventory/CraftMetaBook 129 90a9c3a8e9f7bf09
+org/bukkit/craftbukkit/inventory/CraftMetaBook$CraftMetaBookBuilder 13 a05852e59abaebcd
 org/bukkit/craftbukkit/inventory/CraftMetaBook$SpigotMeta 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/inventory/CraftMetaBookSigned 94 3bfad37abfaf228e
-org/bukkit/craftbukkit/inventory/CraftMetaBookSigned$CraftMetaBookSignedBuilder 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/inventory/CraftMetaBookSigned 129 90a9c3a8e9f7bf09
+org/bukkit/craftbukkit/inventory/CraftMetaBookSigned$CraftMetaBookSignedBuilder 13 a05852e59abaebcd
 org/bukkit/craftbukkit/inventory/CraftMetaBookSigned$SpigotMeta 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftMetaBundle 94 3bfad37abfaf228e
 org/bukkit/craftbukkit/inventory/CraftMetaCharge 101 08bac31f5f00da8b
@@ -616,7 +616,7 @@ org/bukkit/craftbukkit/inventory/CraftMetaEnchantedBook 94 3bfad37abfaf228e
 org/bukkit/craftbukkit/inventory/CraftMetaEntityTag 94 3bfad37abfaf228e
 org/bukkit/craftbukkit/inventory/CraftMetaFirework 109 504429741e2cefec
 org/bukkit/craftbukkit/inventory/CraftMetaItem 97 324cecd1a498e664
-org/bukkit/craftbukkit/inventory/CraftMetaKnowledgeBook 94 3bfad37abfaf228e
+org/bukkit/craftbukkit/inventory/CraftMetaKnowledgeBook 102 bab97e735ee6ab20
 org/bukkit/craftbukkit/inventory/CraftMetaLeatherArmor 101 62a1206f114f665b
 org/bukkit/craftbukkit/inventory/CraftMetaMap 112 3c64158f3c6709b0
 org/bukkit/craftbukkit/inventory/CraftMetaMusicInstrument 94 3bfad37abfaf228e
