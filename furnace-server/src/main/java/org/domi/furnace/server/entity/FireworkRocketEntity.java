@@ -158,7 +158,15 @@ public class FireworkRocketEntity extends Projectile {
         setXRot(lerpRotation(xRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(vy(), h) * 180.0F / (float) Math.PI)));
         if (life == 0 && !isSilent()) level.playSound(null, x(), y(), z(), "minecraft:entity.firework_rocket.launch", "ambient", 3.0F, 1.0F);
         life++;
-        if (life > lifetime) explode();
+        if (life > lifetime && level.gameEvents().fireworkExplode(this)) explode();   // Bukkit FireworkExplodeEvent
+    }
+
+    /** Paper FireworkRocketEntity.inactiveTick: 비활성 구간에도 수명이 다하면 터진다. */
+    @Override
+    public void inactiveTick() {
+        life++;
+        if (life > lifetime && level.gameEvents().fireworkExplode(this)) explode();
+        super.inactiveTick();
     }
 
     private void explode() {
@@ -171,14 +179,14 @@ public class FireworkRocketEntity extends Projectile {
     @Override
     protected void onHitEntity(Hit hit) {
         super.onHitEntity(hit);
-        explode();
+        if (level.gameEvents().fireworkExplode(this)) explode();
     }
 
     @Override
     protected void onHitBlock(Hit hit) {
         int state = level.getBlockState(hit.blockPos());
         org.domi.furnace.server.block.B.behavior(state).entityInside(state, level, hit.blockPos(), this);
-        if (!explosions().isEmpty()) explode();
+        if (!explosions().isEmpty() && level.gameEvents().fireworkExplode(this)) explode();
         super.onHitBlock(hit);
     }
 

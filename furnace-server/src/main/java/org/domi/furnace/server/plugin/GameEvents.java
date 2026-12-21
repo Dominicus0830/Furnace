@@ -400,6 +400,9 @@ public interface GameEvents {
     /** Paper PlayerRiptideEvent: 급류 돌진 직전(밀기 전, 취소 없음). */
     default void playerRiptide(Player p, ItemStack item, float vx, float vy, float vz) {}
 
+    /** Bukkit FireworkExplodeEvent: 불꽃 로켓이 터지기 직전. 취소(거짓)면 터지지 않는다. */
+    default boolean fireworkExplode(org.domi.furnace.server.entity.Entity firework) { return true; }
+
     /** Paper EntityDamageItemEvent(플레이어가 아닌 살아 있는 개체): 줄인 뒤 피해량 → 실제 피해량(0 이하면 안 깎는다), 취소면 -1. */
     default int entityDamageItem(org.domi.furnace.server.entity.Entity e, org.domi.furnace.server.entity.ItemStack item, int damage) { return damage; }
 

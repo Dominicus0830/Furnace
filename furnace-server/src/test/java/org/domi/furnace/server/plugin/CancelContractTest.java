@@ -130,6 +130,7 @@ class CancelContractTest {
         TABLE.put("EntityToggleGlideEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ToggleGlideSwimEventTest#cancelledGlideStaysOff"));
         TABLE.put("EntityToggleSwimEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ToggleGlideSwimEventTest#cancelledSwimStaysOff"));
         TABLE.put("EntityDamageItemEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemDamageEventTest#entityDamageItemCancelAndChange"));
+        TABLE.put("FireworkExplodeEvent", new Entry(Kind.SERVER_DRIVEN, "entity.FireworkExplodeEventTest#cancelKeepsTheRocketFlying"));
         TABLE.put("PlayerTradeEvent", new Entry(Kind.SERVER_DRIVEN, "menu.MerchantTradeEventTest#cancelKeepsPaymentAndDropsResult"));
         TABLE.put("PlayerPurchaseEvent", new Entry(Kind.SERVER_DRIVEN, "menu.MerchantTradeEventTest#cancelKeepsPaymentAndDropsResult"));
         TABLE.put("PlayerInsertLecternBookEvent", new Entry(Kind.SERVER_DRIVEN, "block.LecternInsertBookEventTest#cancelLeavesLecternEmptyAndHandUntouched"));

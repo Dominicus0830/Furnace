@@ -46,3 +46,6 @@
 ## 쓰기 놓기·급류 (PlayerStopUsingItemEvent·PlayerRiptideEvent)
 - Paper LivingEntity.releaseUsingItem: 플레이어면 useItem 이 비지 않을 때 PlayerStopUsingItemEvent(아이템, getTicksUsingItem=사용 시간−남은 틱)를 releaseUsing 전에. Furnace 는 Region.handleReleaseUsing(player_action 5)에서만 부른다(다른 경로의 사용 끝은 Paper 도 이벤트를 안 부르는 stopUsingItem). 서버 단위 시험은 Region 틀이 무거워 EventBridgeTest 로 다리만 확인.
 - Paper TridentItem.releaseUsing: 급류 돌진 push 직전 callPlayerRiptideEvent(스택, j,k,l 방향×세기). 시험 FishingTridentTest.
+
+## 불꽃 로켓 터짐 (FireworkExplodeEvent)
+- Paper FireworkRocketEntity: tick(수명 초과)·inactiveTick(비활성 구간 수명 초과)·onHitEntity·onHitBlock(폭발 효과가 있을 때) 네 곳에서 explode 전에 부르고, 취소하면 안 터진다. Furnace 는 inactiveTick 이 없어 같이 만듦. 시험 FireworkExplodeEventTest.

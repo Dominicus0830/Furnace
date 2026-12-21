@@ -341,6 +341,8 @@ class EventBridgeTest {
                     org.domi.furnace.api.item.ItemStack.of("minecraft:bow"), 12));
             fire.put(org.bukkit.event.player.PlayerRiptideEvent.class, () -> new org.domi.furnace.api.event.player.PlayerRiptideEvent(p,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:trident"), 1.0, 0.5, 0.0));
+            var rocket = server.await(server.overworld().spawnEntity("minecraft:firework_rocket", to));
+            fire.put(org.bukkit.event.entity.FireworkExplodeEvent.class, () -> new org.domi.furnace.api.event.entity.FireworkExplodeEvent(rocket));
             var tradeRecipe = new org.domi.furnace.api.entity.MerchantRecipe(org.domi.furnace.api.item.ItemStack.of("minecraft:emerald"), org.domi.furnace.api.item.ItemStack.EMPTY,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), 0, 8, 1, 0.05f, true);
             var trader = server.await(server.overworld().spawnEntity("minecraft:villager", to));
