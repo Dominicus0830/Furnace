@@ -2120,6 +2120,9 @@ public final class Region {
      * 이 청크들은 inhabitedTime 이 늘고 스폰을 받는다. 무작위 틱은 그중 shouldTickBlocksAt(randomTicking — 시뮬레이션 거리 + 1)만.
      * 순서는 레벨이 섞는다. (예전에는 체비셰프 min(sim − 1, 8) 하나로 둘 다 정해 시뮬레이션 거리 8 이하에서 바닐라보다 좁았다.)
      */
+    private int collectTickingChunks() { return collectTickingChunks(null); }
+
+    /** zones: 플러그인 틱 구역(없으면 null) — 얼린 구역의 청크는 뺀다. */
     private int collectTickingChunks(TickZoneSet zones) {
         spawnChunkCount = 0;
         if (players.isEmpty()) return 0;
