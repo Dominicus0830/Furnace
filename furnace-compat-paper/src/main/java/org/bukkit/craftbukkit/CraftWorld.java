@@ -564,6 +564,18 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public boolean isChunkInUse(int x, int z) { return isChunkLoaded(x, z); }
 
     @Override
+    public int getEntityCount() { return awaitFor(handle.entityCounts(), 10).total(); }
+
+    @Override
+    public int getTileEntityCount() { return awaitFor(handle.blockEntityCounts(), 10)[0]; }
+
+    @Override
+    public int getTickableTileEntityCount() { return awaitFor(handle.blockEntityCounts(), 10)[1]; }
+
+    @Override
+    public int getChunkCount() { return handle.loadedChunkCount(); }
+
+    @Override
     public boolean refreshChunk(int x, int z) { return handle.refreshChunk(x, z); }
 
     /** Paper CraftWorld#isChunkGenerated(II): 로드됐거나 디스크 청크 상태가 full. */

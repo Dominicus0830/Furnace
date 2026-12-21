@@ -267,6 +267,18 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** Paper CraftWorld: 불러온 청크는 쓰이는 중으로 본다. */
     boolean isChunkInUse(int x, int z);
 
+    /** Paper: 불러와져 엔티티가 로드된 청크에 있는 엔티티 수. */
+    int getEntityCount();
+
+    /** Paper: 블록 엔티티 수. */
+    int getTileEntityCount();
+
+    /** Paper: 틱 목록에 든 블록 엔티티 수. */
+    int getTickableTileEntityCount();
+
+    /** Paper: 틱 받는 청크 수(Furnace 는 로드된 청크 수). */
+    int getChunkCount();
+
     /** Paper: 상자 범위와 겹치는 청크 전부(x 바깥, z 안쪽 순). */
     default Collection<Chunk> getIntersectingChunks(org.bukkit.util.BoundingBox box) {
         int minX = (int) Math.floor(box.getMinX()) >> 4, maxX = (int) Math.floor(box.getMaxX()) >> 4;

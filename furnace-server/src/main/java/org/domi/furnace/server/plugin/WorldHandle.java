@@ -1301,6 +1301,13 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return RegionFuture.wrap(CompletableFuture.allOf(fs.toArray(new CompletableFuture[0])).thenApply(v -> total.build()));
     }
 
+    @Override
+    public CompletableFuture<int[]> blockEntityCounts() {
+        java.util.concurrent.atomic.AtomicInteger tickable = new java.util.concurrent.atomic.AtomicInteger();
+        List<CompletableFuture<Void>> fs = world.forEachRegion(r -> tickable.addAndGet(r.level().tickerCount()));
+        return RegionFuture.wrap(CompletableFuture.allOf(fs.toArray(new CompletableFuture[0])).thenApply(v -> new int[] {world.blockEntityCount(), tickable.get()}));
+    }
+
     // ------------------------------------------------------------------ 마을·POI·습격
 
     private <T> CompletableFuture<T> onBlock(BlockPos pos, java.util.function.BiFunction<Region, Pos, T> task, T notLoaded) {
