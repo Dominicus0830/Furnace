@@ -60,9 +60,18 @@ class SpigotRemapPluginTest {
                         NmsProbe.put("reflect.class", Class.forName("net.minecraft.core.BlockPosition").getName());
                         NmsProbe.put("reflect.field", Class.forName("net.minecraft.server.level.EntityPlayer").getDeclaredField("c").getName());
                         NmsProbe.put("reflect.method", BlockPosition.class.getMethod("u").getName());
+                        NmsProbe.put("reflect.helper", Refl.name(BlockPosition.class, "u"));
                     } catch (Throwable t) { NmsProbe.put("reflect", t); }
                     NmsProbe.put("enabled", true);
                 }
+            }
+            """;
+
+    /** NMS 이름이 전혀 없는 일반 리플렉션 도우미(nightcore 의 Reflex 같은 것) — Paper 처럼 Class 멤버 호출을 문턱 없이 옮겨야 한다. */
+    private static final String REFL = """
+            package spig;
+            public final class Refl {
+                public static String name(Class<?> c, String n) throws Exception { return c.getMethod(n).getName(); }
             }
             """;
 
@@ -159,6 +168,7 @@ class SpigotRemapPluginTest {
         Map<String, String> sources = new java.util.HashMap<>(STUBS);
         sources.put("spig.SpigPlugin", PLUGIN);
         sources.put("spig.Direct", DIRECT);
+        sources.put("spig.Refl", REFL);
         Path jar = JarCompiler.jar(tmp.resolve("spig.jar"), YML, sources, Set.of("net.minecraft."));
         if (manifestNamespace != null) addManifest(jar, manifestNamespace);
         return jar;
@@ -207,6 +217,7 @@ class SpigotRemapPluginTest {
             assertEquals("net.minecraft.core.BlockPos", NmsProbe.get("reflect.class"), "Class.forName 의 Spigot 문자열 이름도 바꾼다(Paper 와 같다)");
             assertEquals("connection", NmsProbe.get("reflect.field"));
             assertEquals("getX", NmsProbe.get("reflect.method"));
+            assertEquals("getX", NmsProbe.get("reflect.helper"), "NMS 이름이 없는 도우미 클래스의 getMethod 도 옮긴다(Paper 의 리플렉션 재매핑과 같다)");
             List<String> log = messages();
             assertTrue(log.stream().anyMatch(m -> m.startsWith("Plugin SpigUser: of ") && m.contains("rewritten to Mojang names")
                     && m.contains("not available yet 0")), () -> String.join("\n", log));
