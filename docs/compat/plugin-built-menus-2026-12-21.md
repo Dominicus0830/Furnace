@@ -34,8 +34,15 @@
 - 같이 고침: 서버 창에 붙은 플러그인 창의 Bukkit 보기가 `getBukkitView` 를 못 쓰면 위쪽 칸 수를 종류 기본값(상자 27)으로 냈다 → 그 창의 칸 수(`CompatInventories.openView`).
 
 ## 남은 뿌리 (다음 차례)
-- `AbstractContainerMenu.dataSlots` 22(화로·신호기·마법부여·베틀·석재 절단기 생성자의 `addDataSlot(s)`): 플러그인 창의 데이터 칸을 서버 창이 동기화해야 한다
-  — 서버 `PluginDrivenMenu` 가 플러그인 `DataSlot` 을 물어 보내는 갈고리가 먼저(서버 쪽 일).
+- ~~`AbstractContainerMenu.dataSlots` 22~~ → 3단계(아래)에서 풀림.
 - `AbstractContainerMenu` 의 다른 손 필드(`remoteSlots`·`synchronizer`·`containerListeners`·`suppressRemoteUpdates` …): 동기화는 서버 창 몫이라 Paper 몸통을 살리지 않는다.
 - `getBukkitView` 공변 몸통(Paper `new CraftInventoryView(HumanEntity, Inventory, AbstractContainerMenu)`): 호환 `CraftInventoryView` 생성자 꼴이 달라 막힘.
 - `CraftingMenu.access` 를 다른 클래스(이벤트 공장)가 읽는 것 1, `ItemCombinerMenu.resultSlots`·`access`(손 필드) 3.
+
+## 3단계: 데이터 칸 (2026-12-21)
+- 호환 손 `AbstractContainerMenu.addDataSlot` 이 플러그인이 만든 창의 칸 목록(`furnaceDataSlots`)에 단다. Paper `addDataSlots(ContainerData)` 는 이것을 불러 몸통 복사로 산다.
+  서버 창 보기에서 부르면, 또 서버 창에 붙은 뒤에 부르면 `UnsupportedNmsCall`(뒤에 단 칸은 클라이언트에 닿지 않는다 — 바닐라는 생성자에서만 단다).
+- API `PluginMenuPort.DrivenHooks` 에 `dataSlotCount`·`dataGet`·`dataSet`(기본 0칸). 서버 `PluginDrivenMenu` 가 만들 때 칸 수만큼 `DataSlot.of(get, set)` 을 달아
+  바닐라 `broadcastChanges`·`sendAllDataToRemote` 가 값을 물어 `container_set_data` 로 보낸다. `setData`(이식 줄)도 이 칸에 닿는다.
+- 결과: 같은 기준(a 기준 + 1285)에서 던짐 4,806 → 4,778(−28): 화로·용광로·훈연기·신호기·독서대·베틀 생성자, addDataSlot(s), 베틀·석재 절단기 칸 등.
+- 시험: `ShimPluginChestProbe` 3) — `new FurnaceMenu(id, inv)` 의 데이터 칸 4개, 붙인 뒤 칸 2 값을 바꾸면 그 칸 하나만 `container_set_data(id, 2, 37)` 로 간다, 연 뒤 addDataSlot 은 던짐.
