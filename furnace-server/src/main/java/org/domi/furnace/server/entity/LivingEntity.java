@@ -1950,12 +1950,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** 바닐라가 {@code isAffectedByFluids()} 를 묻는 자리(이동의 유체 처리·유체 속 점프)의 입구: 플러그인 하위 클래스가 재정의했으면 그것(T-237). */
     protected final boolean isAffectedByFluidsEntry() {
         var o = overrides;
-        return o != null && o.has(org.domi.furnace.api.internal.EntityOverrides.AFFECTED_BY_FLUIDS) ? o.isAffectedByFluids() : isAffectedByFluids();
+        return o != null && o.has(EntityHooks.AFFECTED_BY_FLUIDS) ? o.isAffectedByFluids() : isAffectedByFluids();
     }
 
     @Override
     public Object defaultCall(int hook, java.util.List<Object> args) {
-        if (hook == org.domi.furnace.api.internal.EntityOverrides.AFFECTED_BY_FLUIDS) {
+        if (hook == EntityHooks.AFFECTED_BY_FLUIDS) {
             noArgs(hook, args);
             return isAffectedByFluids();
         }

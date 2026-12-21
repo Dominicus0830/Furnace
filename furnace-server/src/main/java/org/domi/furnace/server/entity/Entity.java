@@ -554,33 +554,33 @@ public abstract non-sealed class Entity implements Rider {
      * 플러그인 NMS 하위 클래스의 재정의 걸개(T-237): 호환 계층이 그 엔티티를 넣을 때 주인 스레드에서 단다. 없으면 null(보통 엔티티는 입구마다 null 검사 하나).
      * 주인 region 스레드에서만 읽고 쓴다. 저장하지 않는다.
      */
-    public org.domi.furnace.api.internal.EntityOverrides overrides;
+    public EntityHooks overrides;
 
     /** 바닐라가 {@code tick()} 을 가상 호출하는 자리(틱 고리·{@link #rideTick})의 입구: 플러그인이 재정의했으면 그것, 아니면 {@link #tick}. */
     public final void tickEntry() {
         var o = overrides;
-        if (o != null && o.has(org.domi.furnace.api.internal.EntityOverrides.TICK)) o.tick();
+        if (o != null && o.has(EntityHooks.TICK)) o.tick();
         else tick();
     }
 
     /** 바닐라가 {@code rideTick()} 을 가상 호출하는 자리({@code ServerLevel#tickPassenger})의 입구. */
     public final void rideTickEntry() {
         var o = overrides;
-        if (o != null && o.has(org.domi.furnace.api.internal.EntityOverrides.RIDE_TICK)) o.rideTick();
+        if (o != null && o.has(EntityHooks.RIDE_TICK)) o.rideTick();
         else rideTick();
     }
 
     /** 바닐라가 {@code handlePortal()} 을 가상 호출하는 자리(baseTick·떨어지는 블록·수레 틱)의 입구. */
     protected final void handlePortalEntry() {
         var o = overrides;
-        if (o != null && o.has(org.domi.furnace.api.internal.EntityOverrides.HANDLE_PORTAL)) o.handlePortal();
+        if (o != null && o.has(EntityHooks.HANDLE_PORTAL)) o.handlePortal();
         else handlePortal();
     }
 
     /** 바닐라가 탈것의 {@code dismountsUnderwater()} 를 묻는 자리(LivingEntity.baseTick — 눈이 물에 잠긴 승객)의 입구. */
     public final boolean dismountsUnderwaterEntry() {
         var o = overrides;
-        return o != null && o.has(org.domi.furnace.api.internal.EntityOverrides.DISMOUNTS_UNDERWATER) ? o.dismountsUnderwater() : dismountsUnderwater();
+        return o != null && o.has(EntityHooks.DISMOUNTS_UNDERWATER) ? o.dismountsUnderwater() : dismountsUnderwater();
     }
 
     /**
@@ -589,11 +589,11 @@ public abstract non-sealed class Entity implements Rider {
      */
     public Object defaultCall(int hook, java.util.List<Object> args) {
         switch (hook) {
-            case org.domi.furnace.api.internal.EntityOverrides.TICK -> { noArgs(hook, args); tick(); return null; }
-            case org.domi.furnace.api.internal.EntityOverrides.RIDE_TICK -> { noArgs(hook, args); rideTick(); return null; }
-            case org.domi.furnace.api.internal.EntityOverrides.HANDLE_PORTAL -> { noArgs(hook, args); handlePortal(); return null; }
-            case org.domi.furnace.api.internal.EntityOverrides.DISMOUNTS_UNDERWATER -> { noArgs(hook, args); return dismountsUnderwater(); }
-            case org.domi.furnace.api.internal.EntityOverrides.MOVE -> {
+            case EntityHooks.TICK -> { noArgs(hook, args); tick(); return null; }
+            case EntityHooks.RIDE_TICK -> { noArgs(hook, args); rideTick(); return null; }
+            case EntityHooks.HANDLE_PORTAL -> { noArgs(hook, args); handlePortal(); return null; }
+            case EntityHooks.DISMOUNTS_UNDERWATER -> { noArgs(hook, args); return dismountsUnderwater(); }
+            case EntityHooks.MOVE -> {
                 if (args.size() != 4) throw new IllegalArgumentException("move takes a mover and dx, dy, dz: " + args);
                 int mover = (Integer) args.get(0);
                 if (mover < MOVER_SELF || mover > MOVER_SHULKER) throw new IllegalArgumentException("mover " + mover);
@@ -1473,7 +1473,7 @@ public abstract non-sealed class Entity implements Rider {
      */
     public final void move(int mover, double dx, double dy, double dz) {
         var o = overrides;
-        if (o != null && o.has(org.domi.furnace.api.internal.EntityOverrides.MOVE)) o.move(mover, dx, dy, dz);
+        if (o != null && o.has(EntityHooks.MOVE)) o.move(mover, dx, dy, dz);
         else moveBody(mover, dx, dy, dz);
     }
 

@@ -2580,8 +2580,25 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 else if (en.getValue() instanceof org.domi.furnace.server.entity.ai.Goal g) g.compatView = view;
             }
         }
-        for (EntityOp op : ops) if (op instanceof EntityOp.Overrides o) e.overrides = o.overrides();   // 첫 틱 전에(T-237)
+        for (EntityOp op : ops) if (op instanceof EntityOp.Overrides o) e.overrides = new OverrideHooks(o.overrides());   // 첫 틱 전에(T-237)
         for (EntityOp op : ops) if (op instanceof EntityOp.AddHook h) h.beforeEvents().accept(handle);
+    }
+
+    /** 호환 계층의 재정의 걸개({@code api.internal.EntityOverrides})를 서버 엔티티가 아는 {@link org.domi.furnace.server.entity.EntityHooks} 로 감싼다(비트 값은 같다). */
+    static final class OverrideHooks extends org.domi.furnace.server.entity.EntityHooks {
+        private final org.domi.furnace.api.internal.EntityOverrides o;
+
+        OverrideHooks(org.domi.furnace.api.internal.EntityOverrides o) {
+            super(o.mask());
+            this.o = o;
+        }
+
+        @Override public void tick() { o.tick(); }
+        @Override public void rideTick() { o.rideTick(); }
+        @Override public void move(int mover, double dx, double dy, double dz) { o.move(mover, dx, dy, dz); }
+        @Override public void handlePortal() { o.handlePortal(); }
+        @Override public boolean isAffectedByFluids() { return o.isAffectedByFluids(); }
+        @Override public boolean dismountsUnderwater() { return o.dismountsUnderwater(); }
     }
 
     /** 바닐라 SynchedEntityData#set: 칸 번호·값 종류를 그 종류의 배치로 확인하고 서버 칸에 쓴다(값이 바뀌면 종류별 훅). */
