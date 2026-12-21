@@ -104,14 +104,16 @@ class ProtocolLibInboundTest {
             Set<Class<?>> listened = new CopyOnWriteArraySet<>(List.of(net.minecraft.network.protocol.game.ServerboundChatCommandPacket.class,
                     net.minecraft.network.protocol.game.ServerboundChatPacket.class, net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos.class,
                     net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot.class, net.minecraft.network.protocol.game.ServerboundRenameItemPacket.class,
+                    // 인벤토리 클릭은 바뀐 칸 표(Int2ObjectMap)까지 바꿔 보여 준다(12-21)
+                    net.minecraft.network.protocol.game.ServerboundContainerClickPacket.class,
                     // 아직 못 보여 주는 종류 — 조용히 빠지고 INFO 한 줄
-                    net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket.class,
-                    net.minecraft.network.protocol.game.ServerboundContainerClickPacket.class));
+                    net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket.class));
             ProtocolLibBridge bridge = ProtocolLibBridge.start(owner(), () -> (Collection<Class<?>>) (Collection<?>) listened);
             PacketType<?> rename = PacketTypes.byName(PacketDirection.SERVERBOUND, "minecraft:rename_item");
+            PacketType<?> click = PacketTypes.byName(PacketDirection.SERVERBOUND, "minecraft:container_click");
             try {
                 bridge.resync();
-                assertEquals(Set.of(PacketTypes.Serverbound.CHAT_COMMAND, PacketTypes.Serverbound.CHAT, PacketTypes.Serverbound.MOVE_PLAYER, rename),
+                assertEquals(Set.of(PacketTypes.Serverbound.CHAT_COMMAND, PacketTypes.Serverbound.CHAT, PacketTypes.Serverbound.MOVE_PLAYER, rename, click),
                         bridge.inboundTypes());
                 assertEquals(Set.of(), bridge.types(), "보내는 쪽 구독은 없다");
 

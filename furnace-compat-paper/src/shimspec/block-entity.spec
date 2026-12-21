@@ -69,6 +69,8 @@ class net.minecraft.world.level.block.entity.CommandBlockEntity
   conditionMet:Z => org.domi.furnace.compat.nms.NmsBlockEntityValues.commandBlockConditionMet port write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   powered:Z => server port write
+  # 명령 블록 상태(getCommandBlock — 블록 엔티티마다 같은 보기 NmsLinkedCommandBlock, 서버 명령 블록에 묶임, 2026-12-21)
+  commandBlock:Lnet/minecraft/world/level/BaseCommandBlock; => org.domi.furnace.compat.nms.NmsCommandBlocks.block port
 class net.minecraft.world.level.block.entity.CommandBlockEntity$Mode
   SEQUENCE
   AUTO

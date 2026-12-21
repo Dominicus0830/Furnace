@@ -1,0 +1,9 @@
+# 명령 블록 보기·fastutil 패킷 필드 (2026-12-21)
+
+- **명령 블록 보기**: `CommandBlockEntity.commandBlock`·`MinecartCommandBlock.commandBlock`(둘 다 final)을 `=> NmsCommandBlocks.block/cart` 리다이렉트로 이어, 블록 엔티티·수레마다 같은 보기(`NmsLinkedCommandBlock`·`NmsLinkedCartCommandBlock`)를 준다. 보기는 `BaseCommandBlock` 를 잇고(`ref` 틀) 바닐라 필드 일곱 칸(command·customName·lastOutput·successCount·trackOutput·updateLastExecution·lastExecution)을 `=> bound` 로 서버 명령 블록에 묶는다 — 저장·읽기·이름·출력 같은 Paper 몸통은 그대로 산다. 서버 쪽은 새 `EntityEdit.OnCommandBlock(key, write, value)` 하나(수레는 수레 주인 스레드, 블록 엔티티는 `blockEntityCommandBlockNow`). 닫힌 효과 −21.
+  - 월드 밖 블록 엔티티는 자기 저장 꼴 NBT 로, 월드 밖 수레는 칸 값을 보기가 들고 쓴 값을 수레에 기록해 넣을 때 서버가 재생한다(스포너 수레와 같은 방식).
+  - 필드 쓰기는 바닐라 필드 대입이라 명령을 바꿔도 성공 횟수가 그대로다(서버 `setCommand` 는 0 으로 만들므로 서버 쪽 op 가 되돌려 쓴다). Paper 의 `setCommand` 몸통이 따로 0 으로 만든다.
+  - 아직 안 되는 것: Bukkit 보낸이(`getBukkitSender`, 블록 엔티티 보기는 UnsupportedNmsCall), `new MinecartCommandBlock(level,x,y,z)` 생성자(명세 `=>` 줄의 final 쓰기라 막힘; `EntityType#create` 길은 된다), 명령 실행(`performCommand`)의 서버 위임. 수레 보기는 껍데기 틀의 `MinecartCommandBase` 안쪽 클래스 생성자가 바깥 인자를 두 번 받는 모양이라 그 클래스를 잇지 못하고 `BaseCommandBlock` 을 직접 잇는다(`getMinecart()` 는 같게 둠).
+- **함정(Fills)**: `=>`·`=> bound` 필드를 읽는 "채움 읽기"(G 줄)는 거울(값 없는 신원)을 바로 읽어 `RedirectFieldChecks` 가 빌드를 멈춘다. 채움 계획(`Fills.plan`)이 리다이렉트 필드의 읽기를 건너뛰어 몸통 복사가 접근자로 잇게 했다(BaseCommandBlock.getCommand·isTrackOutput·acceptsFailure).
+- **fastutil 패킷 필드**: `PacketShimGenerator` 가 fastutil 라이브러리 형(IntList·Int2ObjectMap·Object2IntMap)을 더는 `Object` 로 지우지 않는다(컴파일 경로에 `compileOnly` 로 있고 서버가 같은 라이브러리를 준다). 지우면 Paper 몸통의 필드 서술자가 안 맞아 award_stats·remove_entities·container_click 의 생성자·읽기·write 가 껍데기로 남았다. 닫힌 효과 −14. 손 shim `ClientboundRemoveEntitiesPacket` 의 필드를 `IntList` 로 바꿨고, 변환 쪽 `SchemaPacketBridge` 의 award_stats·container_click 는 아직 변환하지 않는다(까닭 문구만 바로잡음).
+- 측정: `-PbodyCopiesAllReasons=true` 닫힌 메서드 5,198 → 5,163(−35).

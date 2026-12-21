@@ -176,11 +176,11 @@ public interface ProjectileState extends EntityState {
 
     default void setFireworkLifetime(int value) { throw new UnsupportedOperationException("setFireworkLifetime"); }
 
-    /** 붙은 플레이어(겉날개 가속)의 UUID, 없으면 null. 붙을 수 있는 대상은 플레이어뿐이다. */
+    /** 붙은 생물(플레이어면 겉날개 가속)의 UUID, 없으면 null. 플레이어와 다른 생물 모두 붙을 수 있다(Paper 와 같다). */
     default java.util.UUID fireworkAttachedTo() { throw new UnsupportedOperationException("fireworkAttachedTo"); }
 
-    /** 그 플레이어에 붙인다(null 이면 뗀다). 살아 있는 플레이어가 아니면 거짓. */
-    default boolean setFireworkAttachedTo(java.util.UUID player) { throw new UnsupportedOperationException("setFireworkAttachedTo"); }
+    /** 그 생물에 붙인다(null 이면 뗀다). 접속한 플레이어나 로켓과 같은 region 의 생물이 아니면 거짓. */
+    default boolean setFireworkAttachedTo(java.util.UUID living) { throw new UnsupportedOperationException("setFireworkAttachedTo"); }
 
     default boolean fireworkShotAtAngle() { throw new UnsupportedOperationException("fireworkShotAtAngle"); }
 

@@ -72,9 +72,9 @@ class SchemaPacketBridgeTest {
             }
             // E5 복잡한 종류(입자·폭발·명령 트리·서명 채팅·레시피 둘·발전 과제·번들 구분자)는 서버가 읽게 됐으나 아직 다리가 없다.
             // 청크·빛은 범용 다리가 아니라 손으로 쓴 shim(ChunkPacketBridge, T-182)이 다룬다 — 시험 ChunkPacketShimTest
-            assertEquals(Set.of("award_stats", "boss_event", "bundle_delimiter", "commands", "explode", "level_chunk_with_light", "level_particles", "light_update",
+            assertEquals(Set.of("boss_event", "bundle_delimiter", "commands", "explode", "level_chunk_with_light", "level_particles", "light_update",
                     "player_chat", "recipe", "update_advancements", "update_recipes"), missing, "다리 " + bridged.size() + "종: " + bridged);
-            assertEquals(Set.of("damage_event", "map_item_data", "move_entity_pos", "move_entity_pos_rot", "move_entity_rot", "player_abilities", "player_look_at",
+            assertEquals(Set.of("award_stats", "damage_event", "map_item_data", "move_entity_pos", "move_entity_pos_rot", "move_entity_rot", "player_abilities", "player_look_at",
                     "player_position", "section_blocks_update", "set_equipment", "set_experience", "set_objective", "set_player_team", "stop_sound",
                     "update_attributes"), bridged);
         }
@@ -186,7 +186,7 @@ class SchemaPacketBridgeTest {
         assertTrue(SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "add_entity").orElseThrow()).contains("typed record"));
         assertEquals(null, SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "set_experience").orElseThrow()));
         assertTrue(SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "boss_event").orElseThrow()).contains("boss bar"));
-        assertTrue(SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "award_stats").orElseThrow()).contains("stats map"));
+        assertEquals(null, SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "award_stats").orElseThrow()));
         assertTrue(SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "player_info_update").orElseThrow()).contains("hand codec")
                 || SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "player_info_update").orElseThrow()).contains("typed record"));
         assertTrue(SchemaPacketBridge.refusal(schema.packet("game", PacketDirection.CLIENTBOUND, "block_entity_data").orElseThrow()).contains("empty shell"));

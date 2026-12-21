@@ -1412,8 +1412,16 @@ final class BodyCopies {
         MethodInsnNode cut = alwaysThrowCut(k);
         if (cut == null) for (TryCatchBlockNode tc : mn.tryCatchBlocks) if (tc.type != null) needClass(d, tc.type);
         AbstractInsnNode skip = null;
+        int pendingNew = 0;
+        ctorAfterSuper = false;
         for (AbstractInsnNode in : mn.instructions) {
             if (d.dead != null && !allReasons) break;
+            // 생성자 안 상위·this 생성자 호출 뒤인지(NEW 짝이 없는 INVOKESPECIAL <init>) — 그 뒤의 리다이렉트 필드 쓰기는 this 가 이미 만들어진 뒤다
+            if (in.getOpcode() == Opcodes.NEW) pendingNew++;
+            else if (in instanceof MethodInsnNode cm && cm.getOpcode() == Opcodes.INVOKESPECIAL && cm.name.equals("<init>")) {
+                if (pendingNew > 0) pendingNew--;
+                else ctorAfterSuper = true;
+            }
             if (cut != null && in == cut) {
                 method(d, k, cut.getOpcode(), cut.owner, cut.name, cut.desc);
                 break;   // 그 뒤는 닿지 않는다 — emitCut 이 잘라 낸다
@@ -1562,13 +1570,16 @@ final class BodyCopies {
     }
 
     /** 필드 접근: 바로 읽고 쓸 수 없으면(손 shim 에 없는 필드 등) Paper 의 단순 접근자(getX/setX — 몸통이 그 필드 읽기·쓰기 하나뿐)로 바꿔 본다. */
+    /** 지금 훑는 생성자에서 상위·this 생성자 호출을 지났는가(필드 쓰기 판정용). */
+    private boolean ctorAfterSuper;
+
     private void field(Deps d, Key self, int op, String owner, String name, String desc) {
         Deps t = new Deps();
         fieldDirect(t, self, op, owner, name, desc);
         // 생성자 안 GETFIELD 는 검증기상 상위 생성자 호출 뒤일 수밖에 없어 접근자 호출로 바꿔도 된다(PUTFIELD 는 앞일 수 있어 안 됨)
         RedirectFieldChecks.Redirect deadR = t.dead != null && t.dead.startsWith("field redirect mirror") ? redirectOf.get(t.deadOn) : null;
         boolean boundSubCtorPut = deadR != null && deadR.bound() && op == Opcodes.PUTFIELD && !self.owner().equals(deadR.decl());
-        if (t.dead == null || op == Opcodes.GETSTATIC || op == Opcodes.PUTSTATIC || (self.name().equals("<init>") && op != Opcodes.GETFIELD && !boundSubCtorPut) || isSlice(self)
+        if (t.dead == null || op == Opcodes.GETSTATIC || op == Opcodes.PUTSTATIC || (self.name().equals("<init>") && op != Opcodes.GETFIELD && !boundSubCtorPut && !ctorAfterSuperPut(self, deadR)) || isSlice(self)
                 || !(t.dead.startsWith("field missing") || t.dead.startsWith("instance field") || t.dead.startsWith("field redirect mirror")
                         || t.dead.startsWith("private field of another class"))) {
             merge(d, t);
@@ -1579,7 +1590,7 @@ final class BodyCopies {
             RedirectFieldChecks.Redirect r = redirectOf.get(t.deadOn);
             String m = r == null ? null : op == Opcodes.GETFIELD ? r.getter() : r.setter();
             // 생성자 쓰기는 상위 생성자 호출 앞일 수 있어 막지만, => bound 의 남(하위 클래스) 생성자 쓰기는 상위 클래스 필드라 늘 그 뒤다
-            boolean ctorPut = op == Opcodes.PUTFIELD && self.name().equals("<init>") && !(r != null && r.bound() && !self.owner().equals(r.decl()));
+            boolean ctorPut = op == Opcodes.PUTFIELD && self.name().equals("<init>") && !ctorAfterSuper && !(r != null && r.bound() && !self.owner().equals(r.decl()));
             if (m != null && r.accessors() != null && !ctorPut) {
                 String md = op == Opcodes.GETFIELD ? "(L" + r.selfType() + ";)" + r.desc() : "(L" + r.selfType() + ";" + r.desc() + ")V";
                 d.acc.put(owner + "." + name + ":" + desc + "|" + op, new String[] {m, md, "static", r.accessors()});
@@ -1611,6 +1622,11 @@ final class BodyCopies {
         d.lambdas.addAll(t.lambdas);
         d.acc.putAll(t.acc);
         d.viewGuard |= t.viewGuard;
+    }
+
+    /** 상위 생성자 호출 뒤의 리다이렉트 필드 쓰기는 생성 중인 객체에도 접근자(월드 밖 객체는 기록)로 보낼 수 있다. */
+    private boolean ctorAfterSuperPut(Key self, RedirectFieldChecks.Redirect r) {
+        return ctorAfterSuper && r != null && r.accessors() != null;
     }
 
     int viaAccessorCount;
