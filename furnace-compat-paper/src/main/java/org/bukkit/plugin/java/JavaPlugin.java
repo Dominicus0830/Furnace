@@ -154,13 +154,14 @@ public abstract class JavaPlugin extends PluginBase {
         return init.loader().getResourceAsStream(filename);
     }
 
-    /** jar 안의 텍스트 파일(없으면 null). */
-    public Reader getTextResource(String file) {
+    /** jar 안의 텍스트 파일(없으면 null). Paper 와 같이 protected final. */
+    protected final Reader getTextResource(String file) {
         InputStream in = getResource(file);
         return in == null ? null : new InputStreamReader(in, StandardCharsets.UTF_8);
     }
 
-    protected final File getFile() { return init.jar(); }
+    /** Paper 와 같이 덮어쓸 수 있다(final 아님). */
+    protected File getFile() { return init.jar(); }
 
     protected final ClassLoader getClassLoader() { return init.loader(); }
 
@@ -185,8 +186,24 @@ public abstract class JavaPlugin extends PluginBase {
     @Override
     public void onDisable() {}
 
+    /** Paper 는 final 이 아니다 — 자기 로거를 돌려주도록 덮어쓰는 플러그인(Multiverse·LagFixer 등)이 있다. */
     @Override
-    public final Logger getLogger() { return init.logger(); }
+    public Logger getLogger() { return init.logger(); }
+
+    /**
+     * Paper: 켜짐 상태를 바꾼다. Furnace 에서는 플러그인 관리자의 켜기·끄기로 넘겨(FurnacePlugin#setEnabled) 수명 함수와
+     * 명령·구독·예약 작업 정리가 함께 돈다. onEnable 안에서 false 로 부르면 그 자리에서 onDisable 이 돈다(Paper 와 같다).
+     */
+    public final void setEnabled(final boolean enabled) {
+        BukkitPluginAdapter owner = init.owner();
+        if (owner != null && owner.isEnabled() != enabled) owner.setEnabled(enabled);
+    }
+
+    @Override
+    public ChunkGenerator getDefaultWorldGenerator(String worldName, String id) { return null; }
+
+    @Override
+    public BiomeProvider getDefaultBiomeProvider(String worldName, String id) { return null; }
 
     /**
      * plugin.yml 의 {@code commands:} 에 적은 명령(없으면 null). 켜지기 직전에 만들어지므로 onLoad 에서는 아직 null 이다.

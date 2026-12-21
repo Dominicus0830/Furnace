@@ -818,6 +818,9 @@ public final class PluginBootstrapper {
     }
 
     /** want 묶음(의존 묶음 포함) 중 아직 시도하지 않은 것을 받아 공유 로더에 붙인다. requester 는 안내 문구에 쓰는 첫 요청자 이름. */
+    /** 공유 로더에서 이미 초기화한 JDBC 드라이버 클래스 이름. */
+    private final Set<String> jdbcRegistered = new java.util.HashSet<>();
+
     private synchronized ClassLoader prepareShared(java.util.Collection<String> want, String requester) {
         LibrarySettings ls = settings.libraries();
         List<ServerLibraries.Group> todo = new ArrayList<>();
@@ -859,6 +862,7 @@ public final class PluginBootstrapper {
             for (Path j : jars) sharedLoader.add(j);
             sharedReady.add(g.id());
         }
+        registerJdbcDrivers();
         List<String> missingCore = new ArrayList<>();
         for (ServerLibraries.Group g : todo) if (compatCore.contains(g.id()) && !sharedReady.contains(g.id())) missingCore.add(g.id());
         if (!missingCore.isEmpty()) {
@@ -868,6 +872,28 @@ public final class PluginBootstrapper {
             log.warn(Lang.t("plugin.libs-unreachable", unreachable, resolver().cacheRoot()));
         }
         return sharedLoader;
+    }
+
+    /**
+     * Paper 는 JDBC 드라이버(sqlite-jdbc·mysql-connector-j)를 서버 클래스패스에 두어 DriverManager 가 처음 쓰일 때 ServiceLoader 로 저절로 등록한다 —
+     * 플러그인이 Class.forName 없이 {@code DriverManager.getConnection("jdbc:sqlite:…")} 만 불러도 된다. 공유 로더에 붙인 드라이버는 그 자동 등록에
+     * 보이지 않으므로, 붙인 뒤 공유 로더의 드라이버 제공자를 한 번 만들어 등록한다(드라이버 클래스의 정적 초기화가 DriverManager 에 스스로 등록한다).
+     */
+    private void registerJdbcDrivers() {
+        try {
+            java.util.Iterator<java.util.ServiceLoader.Provider<java.sql.Driver>> it = java.util.ServiceLoader.load(java.sql.Driver.class, sharedLoader).stream().iterator();
+            while (it.hasNext()) {
+                java.util.ServiceLoader.Provider<java.sql.Driver> p = it.next();
+                if (p.type().getClassLoader() != sharedLoader || !jdbcRegistered.add(p.type().getName())) continue;
+                try {
+                    Class.forName(p.type().getName(), true, sharedLoader);
+                } catch (Throwable t) {
+                    log.debug("JDBC driver {} could not be initialized", p.type().getName(), t);
+                }
+            }
+        } catch (Throwable t) {
+            log.debug("JDBC driver lookup on the shared library loader failed", t);
+        }
     }
 
     // ------------------------------------------------------------------ Spigot 이름 대응표 (H7d, 사용자 결정 9)

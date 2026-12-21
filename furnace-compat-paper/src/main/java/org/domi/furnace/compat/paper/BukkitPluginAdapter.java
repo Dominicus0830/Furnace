@@ -37,7 +37,9 @@ public final class BukkitPluginAdapter extends FurnacePlugin {
         if (bukkitDescription.getAPIVersion() == null) {
             logger().warning(CompatLang.t("compat.no-api-version"));
         }
-        plugin.onLoad();
+        try (var primary = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
+            plugin.onLoad();
+        }
     }
 
     /** Bukkit 처럼 켜기 직전에 plugin.yml 의 명령을 만들어 명령 지도에 올린다 — 그래서 onLoad 에서는 getCommand 가 null 이다. */
@@ -48,7 +50,9 @@ public final class BukkitPluginAdapter extends FurnacePlugin {
             if (!declared.isEmpty()) Compat.commandMap().registerAll(bukkitDescription.getName(), declared);
             EventBridge.watchDamage(this);   // Entity#getLastDamageCause 가 처리기 없이도 값을 갖게
             EventBridge.watchQuit(this);   // 이벤트를 안 듣는 플러그인도 퇴장 때 권한 구독이 걷히게
-            try {
+            // Paper 의 onEnable 은 주 스레드에서 돈다: 블록·엔티티를 곧바로 만지는 플러그인이 많다(월드 불러오기·청크 훑기) — 전역 스레드라면
+            // 주 스레드 표시와 함께 region 빌림 구간을 열어, 만진 region 을 틱 사이에 빌려 와 바로 읽고 쓴다(PrimaryThread)
+            try (var primary = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
                 plugin.onEnable();
             } finally {
                 org.domi.furnace.compat.lifecycle.PluginLifecycleManager.onEnableReturned(plugin);   // Paper: onEnable 뒤로는 수명주기 처리기를 못 건다
@@ -61,7 +65,7 @@ public final class BukkitPluginAdapter extends FurnacePlugin {
 
     @Override
     public void onDisable() {
-        try {
+        try (var primary = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
             plugin.onDisable();
         } finally {
             HandlerList.unregisterAll(plugin);
