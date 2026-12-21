@@ -127,6 +127,15 @@ final class PlayerEntityEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerPurchaseEvent.class, io.papermc.paper.event.player.PlayerPurchaseEvent.class,
                 f -> new io.papermc.paper.event.player.PlayerPurchaseEvent(p(f.player()), new LiveMerchantRecipe(r -> {}, f.trade()), f.rewardExp(), f.increaseUses()),
                 (f, b) -> { f.setRewardExp(b.isRewardingExp()); f.setIncreaseUses(b.willIncreaseTradeUses()); });
+        // Paper PlayerFailMoveEvent: 이동 패킷이 서버 검사에 걸렸을 때. setAllowed(true)면 그 검사를 건너뛴다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerFailMoveEvent.class, io.papermc.paper.event.player.PlayerFailMoveEvent.class,
+                f -> {
+                    var bp = p(f.player());
+                    return new io.papermc.paper.event.player.PlayerFailMoveEvent(bp, io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.valueOf(f.reason().name()), f.allowed(), f.logWarning(),
+                            new org.bukkit.Location(bp.getWorld(), f.fromX(), f.fromY(), f.fromZ(), f.fromYaw(), f.fromPitch()),
+                            new org.bukkit.Location(bp.getWorld(), f.toX(), f.toY(), f.toZ(), f.toYaw(), f.toPitch()));
+                },
+                (f, b) -> { f.setAllowed(b.isAllowed()); f.setLogWarning(b.getLogWarning()); });
         // Bukkit VehicleUpdateEvent·VehicleMoveEvent: 보트·수레가 움직인 뒤(수레는 틱 시작, 보트는 지난 틱 끝 위치와 견준 from)
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleUpdateEvent.class, org.bukkit.event.vehicle.VehicleUpdateEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v ? new org.bukkit.event.vehicle.VehicleUpdateEvent(v) : null, (f, b) -> {});

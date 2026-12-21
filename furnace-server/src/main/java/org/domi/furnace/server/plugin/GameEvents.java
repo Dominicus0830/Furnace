@@ -394,6 +394,13 @@ public interface GameEvents {
     /**
      * 독서대 쪽 넘기기 버튼(이전·다음)을 누른 뒤, 쪽을 바꾸기 전(Paper PlayerLecternPageChangeEvent). right 면 다음 쪽. 반환: 갈 쪽, 취소하면 {@link #PAGE_CHANGE_CANCELLED}.
      */
+    int FAIL_MOVED_TOO_QUICKLY = 1, FAIL_MOVED_WRONGLY = 2, FAIL_CLIPPED_INTO_BLOCK = 3;
+    int FAIL_ALLOWED = 1, FAIL_LOG = 2;
+
+    /** Paper fireFailMove(PlayerFailMoveEvent): 이동 검사에 걸렸을 때. 반환은 FAIL_ALLOWED(검사 무시)·FAIL_LOG(경고 기록) 비트, 기본은 허용 안 함+log 인자 그대로. */
+    default int playerFailMove(Player p, int reason, double fx, double fy, double fz, float fyaw, float fpitch,
+                               double tx, double ty, double tz, float tyaw, float tpitch, boolean log) { return log ? FAIL_LOG : 0; }
+
     /** 거래 결과 가져가기 이벤트의 결과(Paper PlayerPurchaseEvent): 취소 여부와 경험치·사용 횟수 처리. */
     record TradeDecision(boolean cancelled, boolean rewardExp, boolean increaseUses) {}
 

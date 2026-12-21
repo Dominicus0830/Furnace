@@ -331,6 +331,8 @@ class EventBridgeTest {
                     org.domi.furnace.api.item.ItemStack.of("minecraft:writable_book"), org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.Direction.RIGHT, 0, 1));
             fire.put(io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent(p, "minecraft:overworld", lecternPos,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:writable_book")));
+            fire.put(io.papermc.paper.event.player.PlayerFailMoveEvent.class, () -> new org.domi.furnace.api.event.player.PlayerFailMoveEvent(p,
+                    org.domi.furnace.api.event.player.PlayerFailMoveEvent.Reason.MOVED_WRONGLY, 0, 64, 0, 0f, 0f, 1, 64, 1, 0f, 0f, true));
             var tradeRecipe = new org.domi.furnace.api.entity.MerchantRecipe(org.domi.furnace.api.item.ItemStack.of("minecraft:emerald"), org.domi.furnace.api.item.ItemStack.EMPTY,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), 0, 8, 1, 0.05f, true);
             var trader = server.await(server.overworld().spawnEntity("minecraft:villager", to));

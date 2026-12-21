@@ -202,6 +202,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(io.papermc.paper.event.player.PlayerLecternPageChangeEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerInsertLecternBookEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerTradeEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.player.PlayerFailMoveEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerPurchaseEvent e) { if (!(e instanceof io.papermc.paper.event.player.PlayerTradeEvent)) rec(e); }   // 하위 이벤트는 위 처리기가 센다
     @EventHandler public void on(org.bukkit.event.vehicle.VehicleUpdateEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerArmorChangeEvent e) { rec(e); }
