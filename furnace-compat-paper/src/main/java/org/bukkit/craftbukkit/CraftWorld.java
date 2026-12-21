@@ -292,6 +292,28 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return (org.bukkit.entity.LightningStrike) Compat.entity(handle.strikeLightningNow(Compat.location(loc), effect));
     }
 
+    @Override
+    public org.bukkit.entity.FallingBlock spawnFallingBlock(org.bukkit.Location location, org.bukkit.block.data.BlockData data) throws IllegalArgumentException {
+        com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
+        com.google.common.base.Preconditions.checkArgument(data != null, "BlockData cannot be null");
+        org.domi.furnace.api.entity.Entity e = handle.spawnFallingBlockNow(Compat.location(location), ((org.domi.furnace.compat.paper.CompatBlockData) data).furnace());
+        return (org.bukkit.entity.FallingBlock) Compat.entity(e);
+    }
+
+    @Override
+    public org.bukkit.entity.FallingBlock spawnFallingBlock(org.bukkit.Location location, org.bukkit.material.MaterialData data) throws IllegalArgumentException {
+        com.google.common.base.Preconditions.checkArgument(data != null, "MaterialData cannot be null");
+        return spawnFallingBlock(location, data.getItemType(), data.getData());
+    }
+
+    @Override
+    public org.bukkit.entity.FallingBlock spawnFallingBlock(org.bukkit.Location location, org.bukkit.Material material, byte data) throws IllegalArgumentException {
+        com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
+        com.google.common.base.Preconditions.checkArgument(material != null, "Material cannot be null");
+        com.google.common.base.Preconditions.checkArgument(material.isBlock(), "Material.%s must be a block", material);
+        return spawnFallingBlock(location, material.createBlockData());
+    }
+
     /** Bukkit 형 → 종류 키. Compat 이 그 형으로 감싸는 종류만. */
     private static String spawnKey(Class<?> clazz) {
         if (clazz == org.bukkit.entity.ArmorStand.class) return "minecraft:armor_stand";
@@ -1228,6 +1250,10 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public <T extends org.bukkit.entity.Entity> java.util.Collection<T> getEntitiesByClass(Class<T> cls) { return World.super.getEntitiesByClass(cls); }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T extends org.bukkit.entity.Entity> java.util.Collection<T> getEntitiesByClass(Class<T>... classes) { return (java.util.Collection<T>) getEntitiesByClasses(classes); }
 
     @Override
     public java.util.Collection<org.bukkit.entity.Entity> getEntitiesByClasses(Class<?>... classes) { return World.super.getEntitiesByClasses(classes); }

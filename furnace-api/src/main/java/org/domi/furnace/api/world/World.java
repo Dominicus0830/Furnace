@@ -211,6 +211,12 @@ public interface World {
      */
     default Entity strikeLightningNow(Location at, boolean effect) { throw new UnsupportedOperationException("strikeLightningNow"); }
 
+    /**
+     * Paper CraftWorld#spawnFallingBlock: 떨어지는 블록을 (x, y, z) 그대로(칸 중심으로 옮기지 않고, 칸을 바꾸지 않고) time=1 로 만들어 CUSTOM 으로 월드에 넣는다.
+     * 스폰 이벤트가 취소돼도 만든 엔티티를 돌려준다(Paper 와 같다). center 칸을 가진 region 스레드에서만 된다.
+     */
+    default Entity spawnFallingBlockNow(Location at, BlockData data) { throw new UnsupportedOperationException("spawnFallingBlockNow"); }
+
     /** nearbyEntities 의 동기 버전. center 칸을 가진 region 스레드에서만 되고(아니면 ThreadOwnershipException), 곧바로 목록을 돌려준다. 청크가 로드돼 있지 않으면 빈 목록. */
     default List<Entity> nearbyEntitiesNow(Location center, double radius) { throw new UnsupportedOperationException("nearbyEntitiesNow"); }
 
