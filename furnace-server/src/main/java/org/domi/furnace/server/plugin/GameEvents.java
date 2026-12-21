@@ -722,6 +722,9 @@ public interface GameEvents {
     default boolean blockSpread(String dimension, Pos pos, Pos source, int oldState, int newState) { return true; }
 
     /** 얼음·눈 녹음, 불 꺼짐, 산호 죽음, 풀→흙 같은 소멸 직전(newState 는 공기일 수 있음). false 면 취소. */
+    /** Paper LayeredCauldronBlock.changeLevel(CauldronLevelChangeEvent): 가마솥 내용물이 바뀌기 직전. 반환은 실제로 놓을 새 상태(처리기가 바꿀 수 있다), 취소면 -1. who 는 바꾼 엔티티(없으면 null). */
+    default int cauldronLevelChange(String dimension, Pos pos, int oldState, int newState, Object who, String reason) { return newState; }
+
     /** CraftEventFactory.handleMoistureChangeEvent: 경작지 습도가 바뀌기 직전. 취소(거짓)면 그대로. */
     default boolean blockMoistureChange(String dimension, Pos pos, int oldState, int newState) { return true; }
 

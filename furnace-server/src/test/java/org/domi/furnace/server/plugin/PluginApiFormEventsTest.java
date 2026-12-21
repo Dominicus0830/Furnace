@@ -125,6 +125,33 @@ class PluginApiFormEventsTest {
     }
 
     @Test
+    void cauldronLevelChangeCancelKeepsLevel() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        boolean[] cancel = {true};
+        on(org.domi.furnace.api.event.block.BlockCauldronLevelChangeEvent.class, e -> {
+            log.add(e.reason() + ":" + e.oldData().type() + "->" + e.newData().type());
+            e.setCancelled(cancel[0]);
+        });
+        Pos f = new Pos(3, -50, 3);
+        String kept = at(r -> {
+            var l = r.level();
+            l.setBlock(f, B.prop("level").with(B.defaultState("minecraft:water_cauldron"), "3"), 3);
+            org.domi.furnace.server.block.types.LayeredCauldronBlock.lowerFillLevel(l.getBlockState(f), l, f, null, "BOTTLE_FILL");
+            return desc(l, f);
+        });
+        assertTrue(kept.contains("level=3"), "취소하면 그대로: " + kept);
+        assertEquals(1, log.size(), log.toString());
+        assertTrue(log.get(0).startsWith("BOTTLE_FILL:"), log.toString());
+        cancel[0] = false;
+        String lowered = at(r -> {
+            var l = r.level();
+            org.domi.furnace.server.block.types.LayeredCauldronBlock.lowerFillLevel(l.getBlockState(f), l, f, null, "BOTTLE_FILL");
+            return desc(l, f);
+        });
+        assertTrue(lowered.contains("level=2"), lowered);
+    }
+
+    @Test
     void farmlandMoistureChangeCancelKeepsMoisture() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         boolean[] cancel = {true};

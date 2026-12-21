@@ -107,6 +107,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
 
     @EventHandler public void on(org.bukkit.event.block.BlockFadeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.block.MoistureChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.block.CauldronLevelChangeEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.block.BlockDestroyEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.block.BlockExplodeEvent e) { rec(e); }

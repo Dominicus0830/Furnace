@@ -69,10 +69,10 @@ public interface CauldronInteraction {
                     addDefaultInteractions(t);
                     t.put("potion", (state, level, pos, player, hand, stack) -> {
                         if (!isWaterPotion(stack)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                        if (!LayeredCauldronBlock.changeLevel(state, level, pos, B.defaultState("water_cauldron"), player.handle(), "BOTTLE_EMPTY", false)) return ItemInteractionResult.SUCCESS;   // Paper CauldronLevelChangeEvent
                         player.setItemInHand(hand, player.createFilledResult(stack, B.stack("glass_bottle", 1)));
                         player.awardStat("minecraft:use_cauldron");
                         player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
-                        level.setBlockAndUpdate(pos, B.defaultState("water_cauldron"));
                         level.playSound(null, pos, "minecraft:item.bottle.empty", "blocks", 1.0F, 1.0F);
                         level.gameEvent("minecraft:fluid_place", pos, null, -1);
                         return ItemInteractionResult.sidedSuccess(false);
@@ -83,20 +83,20 @@ public interface CauldronInteraction {
                     t.put("bucket", (state, level, pos, player, hand, stack) ->
                             fillBucket(state, level, pos, player, hand, stack, B.stack("water_bucket", 1), s -> LEVEL.get(s) == 3, "minecraft:item.bucket.fill"));
                     t.put("glass_bottle", (state, level, pos, player, hand, stack) -> {
+                        if (!LayeredCauldronBlock.lowerFillLevel(state, level, pos, player.handle(), "BOTTLE_FILL")) return ItemInteractionResult.SUCCESS;   // Paper CauldronLevelChangeEvent
                         player.setItemInHand(hand, player.createFilledResult(stack, waterPotion()));
                         player.awardStat("minecraft:use_cauldron");
                         player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
-                        LayeredCauldronBlock.lowerFillLevel(state, level, pos);
                         level.playSound(null, pos, "minecraft:item.bottle.fill", "blocks", 1.0F, 1.0F);
                         level.gameEvent("minecraft:fluid_pickup", pos, null, -1);
                         return ItemInteractionResult.sidedSuccess(false);
                     });
                     t.put("potion", (state, level, pos, player, hand, stack) -> {
                         if (LEVEL.get(state) == 3 || !isWaterPotion(stack)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                        if (!LayeredCauldronBlock.changeLevel(state, level, pos, LEVEL.cycle(state), player.handle(), "BOTTLE_EMPTY", false)) return ItemInteractionResult.SUCCESS;
                         player.setItemInHand(hand, player.createFilledResult(stack, B.stack("glass_bottle", 1)));
                         player.awardStat("minecraft:use_cauldron");
                         player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
-                        level.setBlockAndUpdate(pos, LEVEL.cycle(state));
                         level.playSound(null, pos, "minecraft:item.bottle.empty", "blocks", 1.0F, 1.0F);
                         level.gameEvent("minecraft:fluid_place", pos, null, -1);
                         return ItemInteractionResult.sidedSuccess(false);
@@ -134,11 +134,11 @@ public interface CauldronInteraction {
                     || stack.patch().entries().get("minecraft:dyed_color") == null) {
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             }
+            if (!LayeredCauldronBlock.lowerFillLevel(state, level, pos, player.handle(), "ARMOR_WASH")) return ItemInteractionResult.SUCCESS;   // Paper CauldronLevelChangeEvent
             Map<String, Object> m = new LinkedHashMap<>(stack.patch().entries());
             m.remove("minecraft:dyed_color");
             player.setItemInHand(hand, new ItemStack(stack.itemId(), stack.count(), ComponentPatch.ofNormalized(m)));
             player.awardStat("minecraft:clean_armor");
-            LayeredCauldronBlock.lowerFillLevel(state, level, pos);
             return ItemInteractionResult.sidedSuccess(false);
         }
 
@@ -147,20 +147,20 @@ public interface CauldronInteraction {
             if (!(stack.patch().entries().get("minecraft:banner_patterns") instanceof java.util.List<?> layers) || layers.isEmpty()) {
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             }
+            if (!LayeredCauldronBlock.lowerFillLevel(state, level, pos, player.handle(), "BANNER_WASH")) return ItemInteractionResult.SUCCESS;
             ItemStack one = org.domi.furnace.server.item.ItemTools.with(stack.withCount(1), "minecraft:banner_patterns",
                     new java.util.ArrayList<Object>(layers.subList(0, layers.size() - 1)));
             player.setItemInHand(hand, player.createFilledResult(stack, one, false));
             player.awardStat("minecraft:clean_banner");
-            LayeredCauldronBlock.lowerFillLevel(state, level, pos);
             return ItemInteractionResult.sidedSuccess(false);
         }
 
         /** SHULKER_BOX: 색 셜커 상자 하나를 흰(무색) 셜커 상자로 바꾸고(내용물 컴포넌트는 그대로), 통계 clean_shulker_box, 물 한 단계. */
         static ItemInteractionResult cleanShulkerBox(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack stack) {
+            if (!LayeredCauldronBlock.lowerFillLevel(state, level, pos, player.handle(), "SHULKER_WASH")) return ItemInteractionResult.SUCCESS;
             ItemStack plain = new ItemStack(item("shulker_box"), 1, stack.patch().normalizedFor("minecraft:shulker_box"));
             player.setItemInHand(hand, player.createFilledResult(stack, plain, false));
             player.awardStat("minecraft:clean_shulker_box");
-            LayeredCauldronBlock.lowerFillLevel(state, level, pos);
             return ItemInteractionResult.sidedSuccess(false);
         }
 
@@ -178,10 +178,10 @@ public interface CauldronInteraction {
         static ItemInteractionResult fillBucket(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack empty, ItemStack filled,
                                                 IntPredicate full, String sound) {
             if (!full.test(state)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            if (!LayeredCauldronBlock.changeLevel(state, level, pos, B.defaultState(CAULDRON), player.handle(), "BUCKET_FILL", false)) return ItemInteractionResult.SUCCESS;   // Paper CauldronLevelChangeEvent
             player.setItemInHand(hand, player.createFilledResult(empty, filled));
             player.awardStat("minecraft:use_cauldron");
             player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(empty));
-            level.setBlockAndUpdate(pos, B.defaultState(CAULDRON));
             level.playSound(null, pos, sound, "blocks", 1.0F, 1.0F);
             level.gameEvent("minecraft:fluid_pickup", pos, null, -1);
             return ItemInteractionResult.sidedSuccess(false);
@@ -189,10 +189,10 @@ public interface CauldronInteraction {
 
         /** emptyBucket: 양동이를 비우고 그 가마솥 상태로. */
         static ItemInteractionResult emptyBucket(BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack filled, int newState, String sound) {
+            if (!LayeredCauldronBlock.changeLevel(level.getBlockState(pos), level, pos, newState, player.handle(), "BUCKET_EMPTY", false)) return ItemInteractionResult.SUCCESS;   // Paper CauldronLevelChangeEvent
             player.setItemInHand(hand, player.createFilledResult(filled, B.stack("bucket", 1)));
             player.awardStat("minecraft:fill_cauldron");
             player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(filled));
-            level.setBlockAndUpdate(pos, newState);
             level.playSound(null, pos, sound, "blocks", 1.0F, 1.0F);
             level.gameEvent("minecraft:fluid_place", pos, null, -1);
             return ItemInteractionResult.sidedSuccess(false);
