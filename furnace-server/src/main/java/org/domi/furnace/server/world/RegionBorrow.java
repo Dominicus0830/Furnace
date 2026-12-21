@@ -110,6 +110,68 @@ public final class RegionBorrow {
         return false;
     }
 
+    /** 전역 스레드가 청크를 동기로 올릴 때 기다리는 한도. Paper 는 끝까지 기다리지만 멈춘 생성이 전역 스레드를 영영 세우지 않게 둔다. */
+    static final long SYNC_LOAD_NANOS = Long.getLong("furnace.syncChunkLoadMillis", 60_000L) * 1_000_000L;
+    /** 동기로 올린 청크에 거는 시간 티켓(바닐라 getChunk 의 TicketType.UNKNOWN — 1틱, 그 뒤 쓰지 않으면 유예 뒤 내린다). */
+    static final long SYNC_LOAD_TICKET_TICKS = 1L;
+
+    /**
+     * 전역 빌림 구간(옛 주 스레드 코드 — Bukkit onEnable·동기 작업·명령) 안에서 안 올라온 청크를 만지면 Paper 처럼 그 자리에서 올린다
+     * (Paper CraftBlock#getType → ServerChunkCache#getChunk(x, z, FULL, true) 가 주 스레드를 세우고 디스크에서 읽거나 생성한다).
+     * 올라와 있으면 곧바로 참. 전역 구간이 아니면(틱 중인 region·비동기 스레드) 올리지 않고 거짓 — 그 스레드는 예전처럼 비동기 판을 쓴다.
+     * 기다리는 동안 이 스레드가 쥔 region 에 들어갈 그 청크의 요청·설치 작업은 여기서 돌린다(쥔 region 은 돌려줄 때까지 틱을 쉬므로).
+     * 올린 뒤 1틱 티켓을 건다. 실패(생성 실패·새 판 청크·닫힌 월드·한도 초과)는 거짓.
+     */
+    public static boolean loadChunkForPrimary(World w, int cx, int cz) {
+        if (w == null) return false;
+        if (w.isChunkLoaded(cx, cz)) return true;
+        if (OPEN.get() == 0) return false;
+        Scope s = CURRENT.get();
+        if (s == null || s.tick || s.closed || !GlobalThread.isGlobalThread()) return false;
+        long key = Regionizer.chunkKey(cx, cz);
+        ChunkPos cp = new ChunkPos(cx, cz);
+        java.util.concurrent.CompletableFuture<Boolean> done = new java.util.concurrent.CompletableFuture<>();
+        try {
+            w.runAtChunk(cp, new SyncLoad(w, cp, done));
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            return false;   // 내린 월드
+        }
+        long deadline = System.nanoTime() + SYNC_LOAD_NANOS;
+        java.util.function.Predicate<Region.Task> mine = t -> t.chunkKey() == key && (t.run() instanceof SyncLoad || t.run() instanceof Region.ChunkInstall);
+        while (!done.isDone()) {
+            boolean ran = false;
+            for (Hold h : new ArrayList<>(s.held)) ran |= h.region().runPicked(mine);
+            if (ran) continue;
+            if (Thread.currentThread().isInterrupted()) return false;
+            if (System.nanoTime() - deadline >= 0) {
+                org.slf4j.LoggerFactory.getLogger(RegionBorrow.class).warn(Lang.t("borrow.sync-load-timeout", cx, cz, w.dimension(), SYNC_LOAD_NANOS / 1_000_000L));
+                return false;
+            }
+            java.util.concurrent.locks.LockSupport.parkNanos(RegionBorrow.class, 200_000L);
+        }
+        return done.getNow(false) && w.isChunkLoaded(cx, cz);
+    }
+
+    /** 동기 로드 요청(그 청크 주인 region 에서): 올리고 1틱 티켓을 건다. 닫힌 월드면 거절로 끝난다. */
+    private record SyncLoad(World w, ChunkPos cp, java.util.concurrent.CompletableFuture<Boolean> done)
+            implements java.util.function.Consumer<Region>, Regionizer.Rejectable {
+        @Override
+        public void accept(Region r) {
+            try {
+                r.loadChunk(cp).whenComplete((col, ex) -> {
+                    if (col != null) w.addTicket(cp.x(), cp.z(), 0, SYNC_LOAD_TICKET_TICKS);
+                    done.complete(ex == null && col != null);
+                });
+            } catch (RuntimeException e) {
+                done.complete(false);
+                throw e;   // 작업 실패 로그는 region 이 남긴다
+            }
+        }
+
+        @Override
+        public void reject(Throwable why) { done.complete(false); }
+    }
+
     /** 지금 스레드가 current 가 알려 주는 region 의 소유 스레드인가 — 빌림 구간 안이면 빌려서라도. current 는 기다린 뒤 다시 부른다. */
     public static boolean claim(Supplier<Region> current) {
         Region r = current.get();
