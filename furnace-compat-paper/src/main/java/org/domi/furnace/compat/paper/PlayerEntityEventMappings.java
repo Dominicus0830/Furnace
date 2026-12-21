@@ -124,14 +124,16 @@ final class PlayerEntityEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent.class, io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class,
                 f -> new io.papermc.paper.event.player.PlayerInsertLecternBookEvent(p(f.player()), Compat.block(f.world(), f.lectern()), CompatItems.copyOf(f.book())),
                 (f, b) -> f.setBook(CompatItems.toFurnace(b.getBook())));
-        // Paper PlayerTradeEvent·PlayerPurchaseEvent: 거래 결과를 가져가기 직전. 취소·경험치·사용 횟수 처리(거래 바꿔치기는 아직 안 된다)
+        // Paper PlayerTradeEvent·PlayerPurchaseEvent: 거래 결과를 가져가기 직전. 취소·경험치·사용 횟수 처리(setTrade 는 새 거래로 처리, 받은 거래 객체를 고치면 상인의 그 거래가 바뀐다)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerTradeEvent.class, io.papermc.paper.event.player.PlayerTradeEvent.class,
                 f -> Compat.entity(f.villager()) instanceof org.bukkit.entity.AbstractVillager v
-                        ? new io.papermc.paper.event.player.PlayerTradeEvent(p(f.player()), v, new LiveMerchantRecipe(r -> {}, f.trade()), f.rewardExp(), f.increaseUses()) : null,
-                (f, b) -> { f.setRewardExp(b.isRewardingExp()); f.setIncreaseUses(b.willIncreaseTradeUses()); });
+                        ? new io.papermc.paper.event.player.PlayerTradeEvent(p(f.player()), v, new LiveMerchantRecipe(r -> f.editTrade(LiveMerchantRecipe.toFurnace(r)), f.trade()), f.rewardExp(), f.increaseUses()) : null,
+                (f, b) -> { f.setRewardExp(b.isRewardingExp()); f.setIncreaseUses(b.willIncreaseTradeUses());
+                    if (!(b.getTrade() instanceof LiveMerchantRecipe)) f.setTrade(LiveMerchantRecipe.toFurnace(b.getTrade())); });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerPurchaseEvent.class, io.papermc.paper.event.player.PlayerPurchaseEvent.class,
-                f -> new io.papermc.paper.event.player.PlayerPurchaseEvent(p(f.player()), new LiveMerchantRecipe(r -> {}, f.trade()), f.rewardExp(), f.increaseUses()),
-                (f, b) -> { f.setRewardExp(b.isRewardingExp()); f.setIncreaseUses(b.willIncreaseTradeUses()); });
+                f -> new io.papermc.paper.event.player.PlayerPurchaseEvent(p(f.player()), new LiveMerchantRecipe(r -> f.editTrade(LiveMerchantRecipe.toFurnace(r)), f.trade()), f.rewardExp(), f.increaseUses()),
+                (f, b) -> { f.setRewardExp(b.isRewardingExp()); f.setIncreaseUses(b.willIncreaseTradeUses());
+                    if (!(b.getTrade() instanceof LiveMerchantRecipe)) f.setTrade(LiveMerchantRecipe.toFurnace(b.getTrade())); });
         // Paper PlayerFailMoveEvent: 이동 패킷이 서버 검사에 걸렸을 때. setAllowed(true)면 그 검사를 건너뛴다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerFailMoveEvent.class, io.papermc.paper.event.player.PlayerFailMoveEvent.class,
                 f -> {

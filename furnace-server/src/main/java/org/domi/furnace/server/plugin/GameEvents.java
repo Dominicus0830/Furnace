@@ -412,7 +412,10 @@ public interface GameEvents {
                                double tx, double ty, double tz, float tyaw, float tpitch, boolean log) { return log ? FAIL_LOG : 0; }
 
     /** 거래 결과 가져가기 이벤트의 결과(Paper PlayerPurchaseEvent): 취소 여부와 경험치·사용 횟수 처리. */
-    record TradeDecision(boolean cancelled, boolean rewardExp, boolean increaseUses) {}
+    record TradeDecision(boolean cancelled, boolean rewardExp, boolean increaseUses,
+                         org.domi.furnace.server.trade.MerchantOffer replacement, org.domi.furnace.server.trade.MerchantOffer edited) {
+        public TradeDecision(boolean cancelled, boolean rewardExp, boolean increaseUses) { this(cancelled, rewardExp, increaseUses, null, null); }
+    }
 
     /** Paper MerchantResultSlot.onTake: 거래 결과를 가져가기 직전. null 이면 이벤트 없이 기본 처리(rewardExp 는 주민이면 참, 플러그인 상인이면 거짓). */
     default TradeDecision playerTrade(Player p, org.domi.furnace.server.trade.Merchant merchant, org.domi.furnace.server.trade.MerchantOffer offer) { return null; }

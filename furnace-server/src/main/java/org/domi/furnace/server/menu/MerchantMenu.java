@@ -294,6 +294,12 @@ public class MerchantMenu extends AbstractContainerMenu {
                     }
                     rewardExp = d.rewardExp();
                     increaseUses = d.increaseUses();
+                    if (d.edited() != null) {   // 이벤트가 준 거래 객체를 고친 것: 상인의 그 거래 자리를 바꾼다
+                        int at = merchant.offers().indexOf(offer);
+                        if (at >= 0) merchant.offers().set(at, d.edited());
+                        slots.activeOffer = offer = d.edited();
+                    }
+                    if (d.replacement() != null) offer = d.replacement();   // Paper setTrade: 목록과 상관없는 새 거래로 처리
                 }
             }
             checkTakeAchievements(stack);

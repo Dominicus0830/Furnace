@@ -64,4 +64,23 @@ class MerchantTradeEventTest {
         assertEquals(1, menu.getSlot(0).getItem().count());
         assertEquals(0, merchant.offers.get(0).uses(), "사용 횟수를 안 올린다");
     }
+
+    @Test
+    void setTradeUsesTheReplacementAndLeavesTheListAlone() {
+        var replacement = new MerchantOffer(new ItemCost("minecraft:emerald", 3), TestRecipes.item("cake", 1), 8, 5, 0.05F);
+        decision = new GameEvents.TradeDecision(false, true, true, replacement, null);
+        menu.clicked(MerchantMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
+        assertEquals(1, replacement.uses(), "새 거래의 사용 횟수가 오른다");
+        assertEquals(0, merchant.offers.get(0).uses(), "상인 목록의 거래는 그대로");
+        assertEquals(1, menu.getSlot(0).getItem().count());
+    }
+
+    @Test
+    void editedTradeReplacesTheListEntry() {
+        var edited = new MerchantOffer(new ItemCost("minecraft:emerald", 3), TestRecipes.item("bread", 1), 8, 9, 0.05F);
+        decision = new GameEvents.TradeDecision(false, true, true, null, edited);
+        menu.clicked(MerchantMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
+        assertSame(edited, merchant.offers.get(0));
+        assertEquals(1, edited.uses());
+    }
 }

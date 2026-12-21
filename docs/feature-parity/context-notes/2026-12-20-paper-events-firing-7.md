@@ -28,7 +28,8 @@
 ## 거래 결과 가져가기 (PlayerTradeEvent·PlayerPurchaseEvent)
 - Paper MerchantResultSlot.onTake: 이벤트가 checkTakeAchievements 보다 먼저. 주민·떠돌이 상인(AbstractVillager)은 PlayerTradeEvent(rewardExp 참), 플러그인 상인(CraftMerchantCustom)은 PlayerPurchaseEvent(rewardExp 거짓). 둘 다 사용 횟수 올림 참. 취소하면 stack.setCount(0)+updateInventory 로 끝(지불 재료·사용 횟수 그대로).
 - 서버: GameEvents.playerTrade → TradeDecision(취소·rewardExp·increaseUses). Merchant.processTrade(offer, rewardExp, increaseUses)가 Paper AbstractVillager.processTrade(사용 횟수 → rewardTradeXp → notifyTrade). Furnace 이벤트는 둘로 나눔(PlayerTradeEvent 는 주민 엔티티 포함).
-- 차이(남음): Paper 는 이벤트에서 setTrade 로 거래를 바꿀 수 있다 — 아직 안 됨(trade 는 사본). 취소 때 Furnace 는 불변 스택이라 "커서에 든 결과"만 비운다(빠른 이동·숫자키 교환 경로에선 이미 인벤토리에 든 것이 남음).
+- setTrade: Paper 는 toMinecraft(getTrade())로 거래를 다시 만든다. 이벤트가 준 거래 객체(CraftMerchantRecipe=상인의 그 거래를 비춤)를 고치면 상인의 거래가 바뀌고(editTrade → 목록 그 자리 교체), 다른 거래를 setTrade 하면 목록과 무관한 새 거래로 take·processTrade 한다(replacement).
+- 차이(남음): 취소 때 Furnace 는 불변 스택이라 "커서에 든 결과"만 비운다(빠른 이동·숫자키 교환 경로에선 이미 인벤토리에 든 것이 남음).
 
 ## 이동 실패 (PlayerFailMoveEvent)
 - Paper ServerGamePacketListenerImpl.fireFailMove(reason, to…, logWarning): from=lastPos(Furnace 는 이동 이벤트 기준), to=패킷 자리. 기본 allowed=false. 너무 빠름·어긋남은 log=true, 벽 속(CLIPPED)은 log=false. 허용하면 그 검사를 건너뛰고, 로그는 허용 안 했을 때만.

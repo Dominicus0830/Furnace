@@ -1211,14 +1211,21 @@ public final class PluginGameEvents implements GameEvents {
             if (!wPlayerTrade.on()) return null;
             var e = bus().call(new org.domi.furnace.api.event.player.PlayerTradeEvent(host.player(p), EntityHandle.of(host, ent),
                     EntityHandle.MerchantHandle.toApi(offer, items()), true, true));
-            return new TradeDecision(e.isCancelled(), e.rewardExp(), e.increaseUses());
+            return tradeDecision(e.isCancelled(), e.rewardExp(), e.increaseUses(), e.replacedTrade(), e.editedTrade());
         }
         if (merchant instanceof org.domi.furnace.server.trade.PluginMerchant) {
             if (!wPlayerPurchase.on()) return null;
             var e = bus().call(new org.domi.furnace.api.event.player.PlayerPurchaseEvent(host.player(p), EntityHandle.MerchantHandle.toApi(offer, items()), false, true));
-            return new TradeDecision(e.isCancelled(), e.rewardExp(), e.increaseUses());
+            return tradeDecision(e.isCancelled(), e.rewardExp(), e.increaseUses(), e.replacedTrade(), e.editedTrade());
         }
         return null;
+    }
+
+    private TradeDecision tradeDecision(boolean cancelled, boolean rewardExp, boolean increaseUses,
+                                        org.domi.furnace.api.entity.MerchantRecipe replaced, org.domi.furnace.api.entity.MerchantRecipe edited) {
+        return new TradeDecision(cancelled, rewardExp, increaseUses,
+                replaced == null ? null : EntityHandle.MerchantHandle.toServer(replaced, items()),
+                edited == null ? null : EntityHandle.MerchantHandle.toServer(edited, items()));
     }
 
     @Override
