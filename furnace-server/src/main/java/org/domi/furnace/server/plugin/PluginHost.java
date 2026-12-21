@@ -305,6 +305,12 @@ public final class PluginHost implements Furnace {
         return e != null && e.active() ? e.definition() : null;
     }
 
+    /** 그 키의 저장 백엔드 공급자(점검 묶음 마) — 없거나 플러그인이 꺼졌으면 null. 아무 스레드. */
+    public org.domi.furnace.api.storage.WorldStorageProvider worldStorage(String key) {
+        var store = plugins.storage();
+        return store == null ? null : store.world(key);
+    }
+
     /** 그 키의 월드젠 단계 훅(W3) — 없거나 플러그인이 꺼졌으면 null. 아무 스레드. */
     public org.domi.furnace.api.worldgen.ChunkGenerationHooks generationHooks(String key) {
         var store = plugins.generationHooks();

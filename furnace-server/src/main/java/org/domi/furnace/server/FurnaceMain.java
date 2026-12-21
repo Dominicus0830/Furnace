@@ -255,6 +255,7 @@ public final class FurnaceMain {
         RegistrySet registries = pluginBoot.collectGameRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"));
         RegistrySet.install(registries);   // 데이터 팩을 읽으면 그쪽(동기화 레지스트리를 다시 만든 것)으로 바뀐다
         pluginBoot.collectGenerationHooks();   // 월드젠 단계 훅(W3) — 월드를 만들기 전에
+        pluginBoot.collectStorage();   // 저장 백엔드(점검 묶음 마) — 월드를 만들기 전에
         var worldSettings = org.domi.furnace.server.world.WorldSettings.load(furnaceProps);
         // 생성기·바이옴 공급자 플러그인을 정한 기본 차원(T-219, world-generator.*·world-biome-provider.*) — 월드 전 플러그인을 켠 뒤 붙인다
         java.util.List<String> pluginGenerated = org.domi.furnace.server.world.DefaultWorldGenerators.pending(worldSettings, levelName);
@@ -304,6 +305,9 @@ public final class FurnaceMain {
         anvilSource.entityStore(entityStore);
         var poiStore = new org.domi.furnace.server.world.anvil.RegionFileStore(dimension.storageDir(worldDir), "poi", props.syncChunkWrites);
         anvilSource.poiStore(poiStore);
+        var overworldBackend = openDefaultStorage(pluginBoot, worldSettings, "minecraft:overworld", levelName, config.levelSeed(),
+                dimension.storageDir(worldDir));
+        if (overworldBackend != null) overworldBackend.bind(regionStore, entityStore, poiStore);   // 첫 청크(스폰 찾기)보다 앞
         java.util.concurrent.ExecutorService ioPool =
                 java.util.concurrent.Executors.newFixedThreadPool(config.ioThreads());
         // 생성 호출자 스레드 — 실제 계산은 ChunkPipeline 의 ForkJoin 풀(코어 수)에서 하고 여기서는 대부분 기다린다.
@@ -440,7 +444,8 @@ public final class FurnaceMain {
             org.domi.furnace.server.world.gen.GenHooks.attach(gen, worldSettings.generationHooks(type.levelKey()),
                     pluginBoot.generationHooks()::get, type.levelKey(), dimSeed, blockRegistry, registries);
             org.domi.furnace.server.world.gen.ChunkDecorators.bind(gen, type.levelKey(), dimSeed, blockRegistry, registries);
-            var built = worldManager.build(type, worldDir, gen);
+            var built = worldManager.build(type, worldDir, gen, openDefaultStorage(pluginBoot, worldSettings, type.levelKey(),
+                    org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelName, type.levelKey()), dimSeed, type.storageDir(worldDir)));
             extraStores.addAll(built.stores());
             World w = built.world();
             w.levelKind(levelData.isFlatWorld(), levelData.isDebugWorld());   // 바닐라: 월드 하나의 모든 차원이 같은 값
@@ -493,6 +498,10 @@ public final class FurnaceMain {
                 Throwable cause = e instanceof java.util.concurrent.ExecutionException ? e.getCause() : e;
                 if (cause instanceof org.domi.furnace.server.world.WorldManager.NeedsBiomeProviderException n) {
                     log.warn(Lang.t("world.autoload-needs-provider", name, n.provider()));   // 공급자를 가진 플러그인이 onEnable 에서 다시 만든다(T-210)
+                    continue;
+                }
+                if (cause instanceof org.domi.furnace.server.world.WorldManager.NeedsStorageException n) {
+                    log.error(Lang.t("storage.autoload-missing", name, n.storage()));   // 백엔드를 등록하는 플러그인이 없다 — 디스크로 열지 않는다
                     continue;
                 }
                 if (cause instanceof org.domi.furnace.server.world.WorldManager.NeedsGenerationHooksException n) {
@@ -1054,6 +1063,23 @@ public final class FurnaceMain {
             log.warn(Lang.t("world.generator-unsupported", id != null ? id : gen != null ? gen.tags().get("type") : "?"));
         }
         return "minecraft:overworld";
+    }
+
+    /**
+     * 기본 차원의 플러그인 저장 백엔드(furnace.properties world-storage.*, 점검 묶음 마)를 연다. 키를 안 정했으면 null(바닐라 .mca).
+     * 정한 키를 등록한 플러그인이 없거나 열지 못하면 서버를 시작하지 않는다 — 디스크로 몰래 열면 백엔드의 월드와 갈라진다.
+     */
+    static org.domi.furnace.server.world.anvil.PluginChunkStorage openDefaultStorage(org.domi.furnace.server.plugin.PluginBootstrapper boot,
+            org.domi.furnace.server.world.WorldSettings settings, String levelKey, String worldName, long seed, Path dir) throws java.io.IOException {
+        String key = settings.storage(levelKey);
+        if (key.isEmpty()) return null;
+        var provider = boot == null ? null : boot.storage().world(key);
+        if (provider == null) {
+            throw new IllegalStateException("world-storage for " + levelKey + " is " + key + ", but no plugin registered that storage backend"
+                    + " (remove the key to use the vanilla region files)");
+        }
+        return org.domi.furnace.server.world.anvil.PluginChunkStorage.open(key, provider,
+                new org.domi.furnace.api.storage.WorldStorageContext(worldName, levelKey, seed, dir));
     }
 
     static void applyWorldGenOptions(LevelData levelData, NoiseWorldSource source) {

@@ -1027,6 +1027,14 @@ public final class Region {
         var done = new java.util.concurrent.CompletableFuture<Void>();
         col.pendingEntityLoad(done);
         world.loadEntitiesAsync(cp.x(), cp.z()).whenComplete((root, err) -> {
+            if (err != null) {
+                // 플러그인 저장 백엔드가 읽지 못했다 — 엔티티를 안 올린 채로 둔다(entitiesLoaded 거짓이라 저장이 백엔드의 묶음을 덮지 않는다).
+                // 청크를 다시 올릴 때 다시 읽는다
+                org.slf4j.LoggerFactory.getLogger(Region.class).error(Lang.t("storage.entities-not-loaded", cp), err);
+                col.pendingEntityLoad(null);
+                done.complete(null);
+                return;
+            }
             try {
                 world.runAtChunk(cp, r -> {
                     try {

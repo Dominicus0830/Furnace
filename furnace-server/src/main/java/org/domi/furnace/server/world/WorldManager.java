@@ -79,7 +79,29 @@ public final class WorldManager {
         /** 플러그인 월드젠 단계 훅(W3) — 없거나 꺼졌으면 null. 생성 스레드에서 불린다. */
         default org.domi.furnace.api.worldgen.ChunkGenerationHooks generationHooks(String key) { return null; }
 
+        /** 플러그인 저장 백엔드 공급자(점검 묶음 마) — 없거나 꺼졌으면 null. */
+        default org.domi.furnace.api.storage.WorldStorageProvider worldStorage(String key) { return null; }
+
         Hooks NONE = new Hooks() {};
+    }
+
+    /**
+     * 저장 백엔드 키를 고른 월드인데 그 키가 등록돼 있지 않다(점검 묶음 마). 디스크로 몰래 열면 백엔드의 데이터와 갈라지므로 열지 않는다 —
+     * 그 키를 등록하는 플러그인을 넣고 다시 열거나, 설명서의 키를 지운다. 서버가 스스로 여는 길(worlds.autoload·/worlds load)은 이 예외로 건너뛴다.
+     */
+    public static final class NeedsStorageException extends IllegalStateException {
+        private final String world;
+        private final String storage;
+
+        public NeedsStorageException(String world, String storage) {
+            super("world " + world + " uses storage backend " + storage + ", which no enabled plugin registered");
+            this.world = world;
+            this.storage = storage;
+        }
+
+        public String world() { return world; }
+
+        public String storage() { return storage; }
     }
 
     /**
@@ -162,7 +184,13 @@ public final class WorldManager {
     // ------------------------------------------------------------------ 조립(기본 차원과 추가 월드 공용)
 
     /** 차원 월드 하나를 조립한다 — 저장소(region·entities·poi), 청크 코덱, 생성기 위의 Anvil 원천, region 스케줄러. 틱은 켜지 않는다. */
-    public Built build(DimensionType type, Path worldDir, WorldSource generator) {
+    public Built build(DimensionType type, Path worldDir, WorldSource generator) { return build(type, worldDir, generator, null); }
+
+    /**
+     * {@link #build(DimensionType, Path, WorldSource)} 에 플러그인 저장 백엔드(점검 묶음 마)를 붙인 것. backend 가 null 이면 바닐라 지역 파일.
+     * 백엔드는 세 저장소를 만들자마자(첫 읽기 전에) 붙인다.
+     */
+    public Built build(DimensionType type, Path worldDir, WorldSource generator, org.domi.furnace.server.world.anvil.PluginChunkStorage backend) {
         Path dir = type.storageDir(worldDir);
         var store = new RegionFileStore(dir, "region", parts.syncChunkWrites());
         var codec = new AnvilChunkCodec(parts.blocks(), parts.items(), parts.registries().entries("minecraft:worldgen/biome"),
@@ -170,6 +198,7 @@ public final class WorldManager {
         var src = new AnvilWorldSource(worldDir, store, codec, generator);
         var ents = new RegionFileStore(dir, "entities", parts.syncChunkWrites());
         var pois = new RegionFileStore(dir, "poi", parts.syncChunkWrites());
+        if (backend != null) backend.bind(store, ents, pois);
         src.entityStore(ents);
         src.poiStore(pois);
         Config c = parts.config();
@@ -482,6 +511,12 @@ public final class WorldManager {
                     default -> { }
                 }
             }
+            // 저장 백엔드: 설명서에 키가 없어도 이 폴더가 백엔드 월드였으면(level.dat 의 storage) 그 키를 쓴다 — 키 없이 다시 부른 플러그인이
+            // 디스크(.mca)로 몰래 열어 백엔드 데이터와 갈라지지 않게. 키를 바꿔 준 설명서는 그 키를 쓴다(옮기기는 플러그인 몫)
+            String storedStorage = !fresh && ld.furnaceWorld() != null && ld.furnaceWorld().tags().get("storage") instanceof String st ? st : "";
+            if (spec.storage().isEmpty() && !storedStorage.isEmpty()) spec = spec.toBuilder().storage(storedStorage).build();
+            org.domi.furnace.api.storage.WorldStorageProvider storageProvider = spec.storage().isEmpty() ? null : hooks.worldStorage(spec.storage());
+            if (!spec.storage().isEmpty() && storageProvider == null) throw new NeedsStorageException(spec.name(), spec.storage());
             ld.furnaceWorld(specNbt(spec));
             long seed = ld.seed;
             if (spec.biomeProvider() != null) {
@@ -505,7 +540,9 @@ public final class WorldManager {
                 }
             }
             org.domi.furnace.server.world.gen.ChunkDecorators.bind(gen, spec.key(), seed, parts.blocks(), parts.registries());
-            Built built = build(type, dir, gen);
+            var backend = storageProvider == null ? null : org.domi.furnace.server.world.anvil.PluginChunkStorage.open(spec.storage(), storageProvider,
+                    new org.domi.furnace.api.storage.WorldStorageContext(spec.name(), spec.key(), seed, type.storageDir(dir)));
+            Built built = build(type, dir, gen, backend);
             World w = built.world();
             w.levelRoot(dir);                                            // 청크·data 는 <이름>/
             w.worldDir(parts.universe().resolve(mainLevelName));         // playerdata·stats 등 서버 공용은 주 월드 폴더(Paper 와 같다)
@@ -583,8 +620,10 @@ public final class WorldManager {
         // 공급자를 주지 않은 쪽(저장된 설명서로 다시 부르기 등)은 지금 월드를 받는다. 다른 공급자 객체면 다른 설명서
         boolean providerOk = b.biomeProvider() == null || a.biomeProvider() == b.biomeProvider();
         boolean hooksOk = b.generationHooksObject() == null || a.generationHooksObject() == b.generationHooksObject();   // 공급자와 같은 규칙(T-217)
+        boolean storageOk = b.storage().isEmpty() || a.storage().equals(b.storage());   // 키를 안 준 쪽은 지금 월드를 받는다
         return a.key().equals(b.key()) && a.environment() == b.environment() && a.generator() == b.generator()
-                && a.dimensionType().equals(b.dimensionType()) && a.generationHooks().equals(b.generationHooks()) && seedOk && providerOk && hooksOk;
+                && a.dimensionType().equals(b.dimensionType()) && a.generationHooks().equals(b.generationHooks()) && seedOk && providerOk && hooksOk
+                && storageOk;
     }
 
     static NoiseWorldSource.Dimension family(WorldEnvironment env) {
@@ -743,6 +782,7 @@ public final class WorldManager {
         if (!spec.generationHooks().isEmpty()) c.putString("generation_hooks", spec.generationHooks());
         if (!spec.biomeProviderName().isEmpty()) c.putString("biome_provider", spec.biomeProviderName());   // 공급자 객체는 저장할 수 없다(T-210)
         if (!spec.generationHooksObjectName().isEmpty()) c.putString("generation_hooks_object", spec.generationHooksObjectName());   // T-217
+        if (!spec.storage().isEmpty()) c.putString("storage", spec.storage());   // 점검 묶음 마 — 다시 열 때도 같은 백엔드
         NbtList layers = new NbtList(NbtIo.TAG_COMPOUND);
         for (var l : spec.flatLayers()) {
             NbtCompound lc = new NbtCompound();
@@ -767,6 +807,7 @@ public final class WorldManager {
         if (c.tags().get("generation_hooks") instanceof String gh) b.generationHooks(gh);
         if (c.tags().get("biome_provider") instanceof String bp) b.biomeProviderName(bp);
         if (c.tags().get("generation_hooks_object") instanceof String gho) b.generationHooksObjectName(gho);
+        if (c.tags().get("storage") instanceof String st) b.storage(st);
         if (c.contains("flat_layers")) {
             List<WorldCreator.FlatLayer> layers = new ArrayList<>();
             for (Object o : c.getList("flat_layers").items()) {
