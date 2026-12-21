@@ -995,15 +995,18 @@ public abstract class LivingEntity extends Entity implements Targetable {
         Targetable attacker = lastDamageAttacker;
         Entity direct = pendingDirect;
         int directId = pendingDirectId;
+        double[] eventPos = pendingEventPos;
         lastDamageAttacker = null;
         pendingDirect = null;
         pendingDirectId = -2;
+        pendingEventPos = null;
         try {
-            die(Damage.GENERIC);
+            org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> { die(Damage.GENERIC); return true; });   // 바깥 피해의 덧붙임도 generic 죽음에 붙지 않게
         } finally {
             lastDamageAttacker = attacker;
             pendingDirect = direct;
             pendingDirectId = directId;
+            pendingEventPos = eventPos;
         }
     }
 
@@ -1320,7 +1323,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
             stacks.add(st);
             byStack.computeIfAbsent(st, k -> new java.util.ArrayDeque<>()).add(ie);
         }
-        var out = ge.entityDeath(this, stacks, exp);
+        var killing = org.domi.furnace.server.entity.damage.DeathSource.of(source.type(), lastDamageAttacker instanceof Rider r ? r : null, pendingDirect, pendingEventPos);
+        var out = ge.entityDeath(this, stacks, exp, killing);
         if (out.cancelled()) {
             dead = false;
             setHealth(out.reviveHealth());

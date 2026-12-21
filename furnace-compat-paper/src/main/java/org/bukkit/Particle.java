@@ -131,6 +131,9 @@ public enum Particle implements Keyed {
         this.dataType = dataType;
     }
 
+    /** Paper: 이 입자로 새 {@link com.destroystokyo.paper.ParticleBuilder}. */
+    public com.destroystokyo.paper.ParticleBuilder builder() { return new com.destroystokyo.paper.ParticleBuilder(this); }
+
     /** spawnParticle 의 data 로 받는 형(옵션이 없으면 Void). */
     public Class<?> getDataType() { return dataType; }
 

@@ -1709,7 +1709,8 @@ public final class ServerCore {
         public void broadcastToTrackers(int entityId, org.domi.furnace.server.net.protocol.Packet packet) { world.broadcastToTrackers(entityId, packet); }
         public org.domi.furnace.server.entity.PlayerVitals.DeathOutcome death(Player player, Text message, boolean keepInventory,
                                                                               java.util.List<org.domi.furnace.server.entity.ItemStack> drops, int droppedExp,
-                                                                              float maxHealth) {
+                                                                              float maxHealth,
+                                                                              org.domi.furnace.server.entity.damage.DeathSource killing) {
             var events = events();
             if (!events.hasSubscribers(org.domi.furnace.api.event.player.PlayerDeathEvent.class)) {
                 return org.domi.furnace.server.entity.PlayerVitals.DeathOutcome.unchanged(message, keepInventory, drops, droppedExp);
@@ -1717,7 +1718,8 @@ public final class ServerCore {
             // 플러그인이 건드리지 않은 아이템은 변환 없이 원래 스택으로 되돌려 쓴다(API 값으로 한 번 갔다 오면 달라질 수 있는 컴포넌트 보호)
             var conv = new org.domi.furnace.server.plugin.ApiDrops(drops, world.itemRegistry());
             var ev = events.call(new org.domi.furnace.api.event.player.PlayerDeathEvent(pluginHost.player(player), message, keepInventory, conv.api(),
-                    droppedExp, maxHealth));
+                    droppedExp, maxHealth).withKillingDamage(pluginHost.gameEvents() instanceof org.domi.furnace.server.plugin.PluginGameEvents pg
+                            ? pg.killingDamage(killing, player.dimension()) : org.domi.furnace.api.event.entity.KillingDamage.GENERIC));
             if (ev.isCancelled()) {
                 return new org.domi.furnace.server.entity.PlayerVitals.DeathOutcome(message, keepInventory, keepInventory, drops, droppedExp,
                         0, 0, 0, java.util.List.of(), true, true, ev.reviveHealth());

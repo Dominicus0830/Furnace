@@ -17,8 +17,12 @@
             <pattern>[%d{HH:mm:ss}] [%thread/%level]: %msg%n</pattern>
         </encoder>
     </appender>
-    <root level="INFO">
+    <!-- 모든 로그가 지나는 곳: 플러그인이 log4j-core 를 쓰면 log4j 루트의 필터·어펜더를 거친다(Paper 와 같다, LogHub) -->
+    <appender name="Hub" class="org.domi.furnace.server.log.LogHub">
         <appender-ref ref="SysOut"/>
         <appender-ref ref="File"/>
+    </appender>
+    <root level="INFO">
+        <appender-ref ref="Hub"/>
     </root>
 </configuration>

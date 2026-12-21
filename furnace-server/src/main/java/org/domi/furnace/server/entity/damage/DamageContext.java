@@ -49,15 +49,19 @@ public final class DamageContext {
     }
 
     private static final ThreadLocal<Extras> CURRENT = new ThreadLocal<>();
+    /** 이 run 안에서 피해 이벤트가 가져간 것 — 그 피해로 죽으면 사망 이벤트가 명시 위치·직접 엔티티를 읽는다({@link #killing}). */
+    private static final ThreadLocal<Extras> TAKEN = new ThreadLocal<>();
 
     /** call(피해 하나)이 도는 동안 extras 를 건다. 끝나면(가져가지 않았어도) 앞 상태로 되돌린다. */
     public static boolean run(Extras extras, BooleanSupplier call) {
-        Extras prev = CURRENT.get();
+        Extras prev = CURRENT.get(), prevTaken = TAKEN.get();
         CURRENT.set(extras);
+        TAKEN.set(null);
         try {
             return call.getAsBoolean();
         } finally {
             CURRENT.set(prev);
+            TAKEN.set(prevTaken);
         }
     }
 
@@ -67,7 +71,16 @@ public final class DamageContext {
      */
     public static Extras take() {
         Extras e = CURRENT.get();
-        if (e != null && !e.shared()) CURRENT.set(null);
+        if (e != null && !e.shared()) {
+            CURRENT.set(null);
+            TAKEN.set(e);
+        }
         return e;
+    }
+
+    /** 지금 처리 중인 피해의 덧붙임(피해 이벤트가 이미 가져갔어도) — 그 피해로 죽을 때 사망 이벤트가 본다. 없으면 null. 가져가지 않는다. */
+    public static Extras killing() {
+        Extras e = CURRENT.get();
+        return e != null ? e : TAKEN.get();
     }
 }
