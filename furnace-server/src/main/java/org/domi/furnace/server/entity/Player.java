@@ -1917,6 +1917,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
             if (out == null) out = new java.util.ArrayList<>();
             out.add(new org.domi.furnace.server.net.protocol.play.SetEquipment.Entry(slot, cur));
             lastEquipment[slot.ordinal()] = cur;
+            int armor = slot == EquipmentSlot.HEAD ? 0 : slot == EquipmentSlot.CHEST ? 1 : slot == EquipmentSlot.LEGS ? 2 : slot == EquipmentSlot.FEET ? 3 : -1;
+            if (armor >= 0) gameEvents().playerArmorChange(this, armor, last, cur);   // Paper PlayerArmorChangeEvent(collectEquipmentChanges 안, 방어구 칸만)
         }
         return out;
     }

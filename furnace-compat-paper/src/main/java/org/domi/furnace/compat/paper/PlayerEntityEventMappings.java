@@ -100,6 +100,11 @@ final class PlayerEntityEventMappings {
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
                         ? new org.bukkit.event.vehicle.VehicleDestroyEvent(v, f.attacker() == null ? null : Compat.entity(f.attacker())) : null,
                 (f, b) -> {});
+        // Paper PlayerArmorChangeEvent: 방어구 칸이 바뀐 걸 알아챈 틱(접속 직후 첫 동기엔 옛 아이템이 빈 칸)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerArmorChangeEvent.class, com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerArmorChangeEvent(p(f.player()),
+                        com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.SlotType.valueOf(f.slot().name()), CompatItems.copyOf(f.oldItem()), CompatItems.copyOf(f.newItem())),
+                (f, b) -> {});
         // Bukkit VehicleUpdateEvent·VehicleMoveEvent: 보트·수레가 움직인 뒤(수레는 틱 시작, 보트는 지난 틱 끝 위치와 견준 from)
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleUpdateEvent.class, org.bukkit.event.vehicle.VehicleUpdateEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v ? new org.bukkit.event.vehicle.VehicleUpdateEvent(v) : null, (f, b) -> {});
