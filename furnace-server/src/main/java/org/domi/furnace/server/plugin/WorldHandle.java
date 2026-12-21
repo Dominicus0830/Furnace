@@ -763,6 +763,15 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public boolean isChunkForced(int chunkX, int chunkZ) { return world.forcedChunks().contains(chunkX, chunkZ); }
+
+    @Override
+    public boolean setChunkForced(int chunkX, int chunkZ, boolean forced) { return world.setChunkForced(chunkX, chunkZ, forced); }
+
+    @Override
+    public long[] forcedChunkKeys() { return world.forcedChunks().sortedKeys(); }
+
+    @Override
     public Entity spawnFallingBlockNow(Location at, org.domi.furnace.api.world.BlockData data) {
         java.util.Objects.requireNonNull(at, "Location cannot be null");
         java.util.Objects.requireNonNull(data, "BlockData cannot be null");

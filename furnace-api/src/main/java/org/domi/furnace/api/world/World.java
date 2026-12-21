@@ -217,6 +217,15 @@ public interface World {
      */
     default Entity spawnFallingBlockNow(Location at, BlockData data) { throw new UnsupportedOperationException("spawnFallingBlockNow"); }
 
+    /** /forceload 로 붙잡은 청크인가(Paper World#isChunkForceLoaded). 어느 스레드에서나 된다. */
+    default boolean isChunkForced(int chunkX, int chunkZ) { throw new UnsupportedOperationException("isChunkForced"); }
+
+    /** 청크를 붙잡거나 놓는다(바닐라 ServerLevel.setChunkForced, Paper World#setChunkForceLoaded). 바뀌었으면 true. 붙잡으면 주인 region 이 불러온다. */
+    default boolean setChunkForced(int chunkX, int chunkZ, boolean forced) { throw new UnsupportedOperationException("setChunkForced"); }
+
+    /** 붙잡은 청크의 ChunkPos.asLong 키(x 가 아래 32비트, z 가 위 32비트), 바닐라 파일 순서. */
+    default long[] forcedChunkKeys() { throw new UnsupportedOperationException("forcedChunkKeys"); }
+
     /** nearbyEntities 의 동기 버전. center 칸을 가진 region 스레드에서만 되고(아니면 ThreadOwnershipException), 곧바로 목록을 돌려준다. 청크가 로드돼 있지 않으면 빈 목록. */
     default List<Entity> nearbyEntitiesNow(Location center, double radius) { throw new UnsupportedOperationException("nearbyEntitiesNow"); }
 

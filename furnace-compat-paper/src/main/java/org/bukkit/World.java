@@ -97,6 +97,16 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
      */
     Entity spawnEntity(Location loc, EntityType type);
 
+    /** Paper: /forceload 로 붙잡은 청크인가. */
+    boolean isChunkForceLoaded(int x, int z);
+
+    /** Paper: 청크를 붙잡거나 놓는다(바닐라 setChunkForced). */
+    void setChunkForceLoaded(int x, int z, boolean forced);
+
+    /** Paper: 붙잡은 청크 전부(읽기 전용 사본). */
+    @NotNull
+    Collection<Chunk> getForceLoadedChunks();
+
     /** Paper: 칸을 바꾸지 않고 (x, y, z) 그대로 떨어지는 블록을 만든다(time = 1, 스폰 원인 CUSTOM). */
     @NotNull
     org.bukkit.entity.FallingBlock spawnFallingBlock(@NotNull Location location, @NotNull org.bukkit.block.data.BlockData data) throws IllegalArgumentException;
@@ -597,6 +607,19 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     boolean createExplosion(Location loc, float power, boolean setFire, boolean breakBlocks, Entity source);
 
     boolean createExplosion(Entity source, Location loc, float power, boolean setFire, boolean breakBlocks, boolean excludeSourceFromDamage);
+
+    /** Paper: 원인 위치에서, 불 켬·블록 부숨·원인은 피해에서 뺌(setFire 기본 true). */
+    default boolean createExplosion(Entity source, float power) { return createExplosion(source, source.getLocation(), power, true, true); }
+
+    default boolean createExplosion(Entity source, float power, boolean setFire) { return createExplosion(source, source.getLocation(), power, setFire, true); }
+
+    default boolean createExplosion(Entity source, float power, boolean setFire, boolean breakBlocks) { return createExplosion(source, source.getLocation(), power, setFire, breakBlocks); }
+
+    default boolean createExplosion(Entity source, Location loc, float power) { return createExplosion(source, loc, power, true, true); }
+
+    default boolean createExplosion(Entity source, Location loc, float power, boolean setFire) { return createExplosion(source, loc, power, setFire, true); }
+
+    default boolean createExplosion(Entity source, Location loc, float power, boolean setFire, boolean breakBlocks) { return createExplosion(source, loc, power, setFire, breakBlocks, true); }
 
     /** 하드코어 월드인가(Paper CraftWorld#isHardcore). */
     boolean isHardcore();
