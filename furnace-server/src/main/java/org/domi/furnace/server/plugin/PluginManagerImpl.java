@@ -459,6 +459,7 @@ public final class PluginManagerImpl implements PluginManager {
         host.enchantmentBehaviors().removeAll(p);   // 마법부여 효과
         host.customItems().removeAll(p);   // 사용자 아이템 종류(있던 스택은 이름·텍스처를 가진 바탕 아이템)
         host.itemBehaviors().removeAll(p);   // 아이템 동작(바닐라로 돌아간다)
+        host.blockHooks().removeAll(p);   // 바닐라 블록 걸개
         host.customBlocks().removeAll(p);   // 사용자 블록 종류(놓인 칸은 바탕 상태의 바닐라 블록, 표시는 남는다)
         host.virtualImpl().removeAll(p);   // 가상 엔티티·가짜 탭 줄
         host.entityViewsImpl().removeAll(p);   // 보이기·숨기기·변장 규칙
