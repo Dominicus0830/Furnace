@@ -181,9 +181,6 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 지금 탄 탈것(바닐라 {@code getVehicle} — Paper 는 어느 스레드에서나 필드를 읽는다). 타고 있지 않으면 empty. 항목은 지금 만든 핸들이다. */
     default java.util.Optional<Entity> vehicle() { throw new UnsupportedOperationException("vehicle"); }
 
-    /** 바닐라 {@code stopRiding}(Paper {@code leaveVehicle}): 탈것에서 내린다. 타고 있지 않으면 거짓. 소유 스레드가 아니면 넘긴다. */
-    default boolean leaveVehicle() { throw new UnsupportedOperationException("leaveVehicle"); }
-
     /** Paper applyMending: 경험치로 손상된 수선 장비를 고치고(PlayerItemMendEvent) 남은 경험치를 돌려준다. 소유 스레드로 넘겨 기다린다. */
     default CompletableFuture<Integer> applyMending(int amount) { return CompletableFuture.failedFuture(new UnsupportedOperationException("applyMending")); }
 

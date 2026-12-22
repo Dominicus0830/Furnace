@@ -453,12 +453,6 @@ class NmsEntitySubclassTest {
             assertTrue(player.isInsideVehicle());
             assertTrue(player.getPassengers().isEmpty());
             assertTrue(player.isEmpty());
-            assertTrue(server.onRegion(p, () -> player.leaveVehicle()), "플레이어도 내린다(HuskHomes 순간이동이 먼저 부른다)");
-            server.tick(1);
-            assertNull(player.getVehicle());
-            assertFalse(server.onRegion(p, () -> player.leaveVehicle()), "타고 있지 않으면 거짓");
-            assertTrue(server.onRegion(p, () -> pig.getBukkitEntity().addPassenger(player)));
-            server.tick(1);
         } finally {
             server.onRegion(p, () -> { pig.getBukkitEntity().eject(); pig.getBukkitEntity().remove(); return null; });
             server.tick(1);
