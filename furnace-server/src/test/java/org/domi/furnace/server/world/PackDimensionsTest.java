@@ -116,14 +116,15 @@ class PackDimensionsTest {
     }
 
     @Test
-    void paperFolderIsImported() throws Exception {
-        var stems = start(level(), "sky/dimension/flat", dim("overworld", FLAT));
-        Path from = tmp.resolve("world_sky_flat/dimensions/sky/flat/region"), main = tmp.resolve("world");
-        Files.createDirectories(from);
-        Files.writeString(from.resolve("r.0.0.mca"), "x");
-        assertEquals(BukkitWorldImport.Outcome.IMPORTED, BukkitWorldImport.runPack(tmp, "world", main, stems.get(0).type(), level()));
-        assertEquals("x", Files.readString(main.resolve("dimensions/sky/flat/region/r.0.0.mca")));
-        assertTrue(Files.exists(from.resolve("r.0.0.mca")), "원본은 그대로");
-        assertEquals(BukkitWorldImport.Outcome.SKIPPED_EXISTING, BukkitWorldImport.runPack(tmp, "world", main, stems.get(0).type(), level()));
+    void foldersFollowPaper() throws Exception {
+        var type = start(level(), "sky/dimension/flat", dim("overworld", FLAT)).get(0).type();
+        Path main = tmp.resolve("world"), old = main.resolve("dimensions/sky/flat/region"), world = tmp.resolve("world_sky_flat");
+        Files.createDirectories(old);
+        Files.writeString(old.resolve("r.0.0.mca"), "x");
+        var at = BukkitWorldImport.runPack(tmp, "world", main, type, level(), true);
+        assertEquals(new BukkitWorldImport.Placement(world, BukkitWorldImport.Outcome.MOVED), at);
+        assertEquals("x", Files.readString(type.storageDir(world).resolve("region/r.0.0.mca")));
+        assertFalse(Files.exists(old));
+        assertEquals(BukkitWorldImport.Outcome.NONE, BukkitWorldImport.runPack(tmp, "world", main, type, level(), true).outcome());
     }
 }

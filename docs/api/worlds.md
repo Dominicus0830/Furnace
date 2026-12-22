@@ -24,6 +24,7 @@ server.unloadWorld(world, true).thenAccept(ok -> { /* 플레이어가 있거나 
 | 이름 | 영문·숫자·`_ . -` 1~64자. 주 월드 이름과 `<주 월드>_nether`·`<주 월드>_the_end`(Paper 가져오기 폴더), `plugins` 같은 서버 폴더는 쓸 수 없다. 대소문자만 다른 두 월드는 동시에 못 올린다 |
 | 레벨 키 | 기본 `minecraft:<소문자 이름>`(Paper `WorldCreator` 와 같다). `.key("myplugin:mining")` 로 바꿀 수 있다. 바닐라 세 키·이미 쓰는 키는 거절 |
 | 폴더 배치 | Paper·CraftBukkit 과 같다: NORMAL → `<이름>/region`, NETHER → `<이름>/DIM-1/region`, THE_END → `<이름>/DIM1/region`. `entities/`·`poi/`·`data/` 도 같은 자리. `<이름>/level.dat` 에 시드·스폰·드래곤 전투·설명서(`furnace:world`, 바닐라·Paper 는 무시하는 키)가 남는다 |
+| 기본 네더·엔드 폴더 | Paper 와 같다: `<level-name>_nether/DIM-1`, `<level-name>_the_end/DIM1`, 데이터 팩 차원은 `<level-name>_<이름공간>_<경로>/dimensions/…`. 바닐라·옛 Furnace 자리(`<level-name>/DIM-1`)에 있으면 기동 때 옮긴다. 그 폴더의 `level.dat` 은 주 `level.dat` 의 사본이다 |
 | 이미 있는 폴더 | 그 level.dat 의 시드가 이긴다(Bukkit 과 같다). 생성기·환경은 넘긴 설명서를 쓴다. 같은 이름이 이미 올라와 있으면 같은 설명서일 때 그 월드를 돌려주고, 다르면 실패 |
 | 차원 타입 | 비우면 환경의 바닐라 타입(`minecraft:overworld`·`the_nether`·`the_end`). `minecraft:overworld_caves` 와 플러그인이 부트스트랩에서 등록한 타입(W2, [bootstrap-registries.md](bootstrap-registries.md) 6장)도 된다. 꺼진 플러그인의 타입은 거절 |
 | 높이 | 모든 생성기가 아무 높이의 타입이나 받는다. 땅은 노이즈 설정의 범위(오버월드 -64..320, 네더·엔드 0..128) 가운데 월드 안에 드는 만큼 생기고, 남는 위아래는 공기다(바닐라와 같다). 환경의 기본 타입을 고르면 데이터 팩이 기본 월드에 준 높이를 따른다 |

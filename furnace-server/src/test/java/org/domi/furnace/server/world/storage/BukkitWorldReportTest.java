@@ -69,7 +69,7 @@ class BukkitWorldReportTest {
         levelDat(universe.resolve("world_nether"), data);
         LevelData main = newLevel();
 
-        var imported = BukkitWorldImport.run(universe, "world", universe.resolve("world"), main);
+        var imported = BukkitWorldImport.run(universe, "world", universe.resolve("world"), main, false);
         var report = BukkitWorldReport.build(universe, "world", main, imported);
 
         String all = String.join("\n", report.notImported());
@@ -80,12 +80,6 @@ class BukkitWorldReportTest {
         assertTrue(state.getBoolean("raining"));
         assertNull(main.dimensionState.get("minecraft:the_end"));
 
-        // 차원 폴더가 이미 있어 가져오지 않은 월드(갈라진 상태도 없다)면 차이를 보고한다
-        var again = BukkitWorldImport.run(universe, "world", universe.resolve("world"), newLevel());
-        all = String.join("\n", BukkitWorldReport.build(universe, "world", newLevel(), again).notImported());
-        assertTrue(all.contains("world_nether/level.dat: 1 game rules differ from the main world") && all.contains("keepInventory"), all);
-        assertFalse(all.contains("doDaylightCycle"), all);
-        assertTrue(all.contains("weather (rain true, thunder false)"), all);
         report = BukkitWorldReport.build(universe, "world", main, imported);
         all = String.join("\n", report.notImported());
         assertTrue(all.contains("world_nether/paper-world.yml"), all);
@@ -165,29 +159,34 @@ class BukkitWorldReportTest {
     void writesReportOnceAndRefreshesWhenADimensionIsNewlyImported(@TempDir Path universe) throws Exception {
         touch(universe.resolve("world/region/r.0.0.mca"));
         touch(universe.resolve("world_nether/DIM-1/region/r.0.0.mca"));
+        levelDat(universe.resolve("world_nether"), new NbtCompound());
         touch(universe.resolve("farm/region/r.0.0.mca"));
         levelDat(universe.resolve("farm"), new NbtCompound());
         LevelData main = newLevel();
         Path file = universe.resolve(BukkitWorldReport.REPORT_FILE);
 
-        var first = BukkitWorldImport.run(universe, "world", universe.resolve("world"), main);
+        var first = BukkitWorldImport.run(universe, "world", universe.resolve("world"), main, false);
         BukkitWorldReport.runIfNeeded(universe, universe, "world", main, first);
         String text = Files.readString(file);
         assertTrue(text.contains("Nether: IMPORTED"), text);
         assertTrue(text.contains("farm: NORMAL / DEFAULT"), text);
         assertTrue(text.contains("/worlds load"), text);
 
-        // 두 번째 기동: 이미 가져왔으니 복사도, 보고서 갱신도 없다
+        // 두 번째 기동: 그 폴더는 이제 Furnace 가 쓰던 것이라 다시 가져오지도, 보고서를 갱신하지도 않는다
+        try (var dat = DimensionLevelDat.open(universe.resolve("world_nether"), "world_nether", "minecraft:the_nether")) {
+            dat.save(main);
+        }
         Files.writeString(file, "KEEP");
-        var second = BukkitWorldImport.run(universe, "world", universe.resolve("world"), main);
-        assertEquals(BukkitWorldImport.Outcome.SKIPPED_EXISTING, second.nether());
+        var second = BukkitWorldImport.run(universe, "world", universe.resolve("world"), main, false);
+        assertEquals(BukkitWorldImport.Outcome.NONE, second.nether());
         assertFalse(second.anyImported());
         BukkitWorldReport.runIfNeeded(universe, universe, "world", main, second);
         assertEquals("KEEP", Files.readString(file));
 
         // 엔드가 새로 생기면 보고서를 갱신한다
         touch(universe.resolve("world_the_end/DIM1/region/r.0.0.mca"));
-        var third = BukkitWorldImport.run(universe, "world", universe.resolve("world"), main);
+        levelDat(universe.resolve("world_the_end"), new NbtCompound());
+        var third = BukkitWorldImport.run(universe, "world", universe.resolve("world"), main, false);
         assertTrue(third.anyImported());
         BukkitWorldReport.runIfNeeded(universe, universe, "world", main, third);
         assertTrue(Files.readString(file).contains("End: IMPORTED"));
@@ -199,7 +198,7 @@ class BukkitWorldReportTest {
         touch(universe.resolve("mining/region/r.0.0.mca"));
         levelDat(universe.resolve("mining"), new NbtCompound());   // Paper 흔적(bukkit.yml·_nether 폴더)이 없으면 후보로 안 본다
         LevelData main = newLevel();
-        var res = BukkitWorldImport.run(universe, "world", universe.resolve("world"), main);
+        var res = BukkitWorldImport.run(universe, "world", universe.resolve("world"), main, false);
         BukkitWorldReport.runIfNeeded(universe, universe, "world", main, res);
         assertFalse(Files.exists(universe.resolve(BukkitWorldReport.REPORT_FILE)));
     }
@@ -211,7 +210,7 @@ class BukkitWorldReportTest {
         touch(universe.resolve("mining/region/r.0.0.mca"));
         levelDat(universe.resolve("mining"), new NbtCompound());
         LevelData main = newLevel();
-        var res = BukkitWorldImport.run(universe, "world", universe.resolve("world"), main);
+        var res = BukkitWorldImport.run(universe, "world", universe.resolve("world"), main, false);
         BukkitWorldReport.runIfNeeded(universe, universe, "world", main, res);
         String text = Files.readString(universe.resolve(BukkitWorldReport.REPORT_FILE));
         assertTrue(text.contains("mining: NORMAL / DEFAULT"), text);

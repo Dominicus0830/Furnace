@@ -350,7 +350,7 @@ public final class ChunkColumn {
             cl.shareLayersWithView(skyLayers, blockLayers);
         }
         ChunkReadView v = new ChunkReadView(loadToken, ++viewVersion, minY, out, heights, bePos, modCount,
-                cl != null && cl.lightEnabled, skyLayers, blockLayers);
+                cl != null && cl.lightEnabled, skyLayers, blockLayers, inhabitedTime);
         readView = v;
         return v;
     }
