@@ -1860,11 +1860,12 @@ public final class ServerCore {
             return new org.domi.furnace.server.entity.PlayerVitals.DeathOutcome(ev.deathMessage(), ev.keepInventory(), ev.keepLevel(),
                     finalDrops, ev.droppedExp(), ev.newExp(), ev.newLevel(), ev.newTotalExp(), keep, ev.shouldDropExperience(), false, ev.reviveHealth());
         }
-        public boolean allowGameModeChange(Player player, org.domi.furnace.server.world.GameMode mode) {
+        public boolean allowGameModeChange(Player player, org.domi.furnace.server.world.GameMode mode,
+                org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause cause) {
             var events = events();
             if (!events.hasSubscribers(org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.class)) return true;
             return !events.call(new org.domi.furnace.api.event.player.PlayerGameModeChangeEvent(pluginHost.player(player),
-                    org.domi.furnace.api.entity.GameMode.byId(mode.id()))).isCancelled();
+                    org.domi.furnace.api.entity.GameMode.byId(mode.id()), cause)).isCancelled();
         }
         public float borderDamage(double x, double y, double z) {
             return border.computePlayerDamage(x - 0.3, z - 0.3, x + 0.3, z + 0.3, x, z);

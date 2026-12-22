@@ -80,7 +80,7 @@ public final class PlayerVitals {
         default org.domi.furnace.server.plugin.GameEvents gameEvents() { return org.domi.furnace.server.plugin.GameEvents.NONE; }
 
         /** 게임 모드가 바뀌기 직전(플러그인 PlayerGameModeChangeEvent) — false 면 바꾸지 않는다. */
-        default boolean allowGameModeChange(Player player, GameMode mode) { return true; }
+        default boolean allowGameModeChange(Player player, GameMode mode, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause cause) { return true; }
 
         /** 월드 보더 밖 피해량(0 = 없음). */
         default float borderDamage(double x, double y, double z) { return 0f; }
@@ -469,6 +469,11 @@ public final class PlayerVitals {
 
     public synchronized GameMode previousGameMode() { return previousGameMode; }
 
+    /** ServerPlayerGameMode.gameModeForPlayer·previousGameModeForPlayer 대입: 능력·패킷·이벤트 없이 값만. */
+    public synchronized void setGameModeRaw(GameMode v) { gameMode = java.util.Objects.requireNonNull(v); }
+
+    public synchronized void setPreviousGameModeRaw(GameMode v) { previousGameMode = v; }
+
     public synchronized boolean isSpectator() { return gameMode == GameMode.SPECTATOR; }
 
     /** 마지막 환경 조사에서 몸이 물속이었나(Entity.isInWater). */
@@ -504,14 +509,31 @@ public final class PlayerVitals {
         if (send) player.send(pkt);
     }
 
+    /** 플러그인이 바꾸는 게임 모드(까닭 PLUGIN). */
+    public boolean setGameMode(GameMode mode) { return setGameMode(mode, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause.PLUGIN); }
+
     /**
-     * 바닐라 ServerPlayer.setGameMode: 같으면 false. 바꾸면 능력 → 탭 목록(전원) → 게임 이벤트 3 → 능력 순으로 알린다.
+     * 바닐라 ServerPlayer.setGameMode: 같으면 false. 바꾸면 능력 → 탭 목록(전원) → 게임 이벤트 3 → 능력 순으로 알린다. 어깨의 몹·탈것·카메라는
+     * 플레이어 소유 스레드에서 맞춘다.
      */
-    public boolean setGameMode(GameMode mode) {
+    public boolean setGameMode(GameMode mode, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause cause) {
+        return Boolean.TRUE.equals(changeGameMode(mode, cause, true));
+    }
+
+    /** 이벤트를 거쳐 바꾼다: 바꿨으면 true, 취소됐으면 false, 이미 그 모드면 null. whole 은 {@link #applyGameMode} 의 것. */
+    public Boolean changeGameMode(GameMode mode, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause cause, boolean whole) {
         synchronized (this) {
-            if (mode == gameMode) return false;
+            if (mode == gameMode) return null;
         }
-        if (!env.allowGameModeChange(player, mode)) return false;
+        if (!env.allowGameModeChange(player, mode, cause)) return false;
+        return applyGameMode(mode, whole) ? true : null;
+    }
+
+    /**
+     * 이벤트 없이 게임 모드를 바꾼다. whole 이 거짓이면 ServerPlayerGameMode.changeGameModeForPlayer 의 몫(능력·탭 목록)까지만, 참이면
+     * ServerPlayer.setGameMode 의 나머지(게임 이벤트 3·탈것·카메라·능력)도.
+     */
+    public boolean applyGameMode(GameMode mode, boolean whole) {
         Packet abilitiesPkt;
         synchronized (this) {
             if (mode == gameMode) return false;
@@ -520,10 +542,14 @@ public final class PlayerVitals {
             abilities.applyGameMode(mode);
             abilitiesPkt = abilities.packet();
         }
-        if (mode == GameMode.SPECTATOR) player.removeEntitiesOnShoulder();   // ServerPlayer.setGameMode: 관전자가 되면 어깨의 몹을 내려놓는다
+        if (whole && mode == GameMode.SPECTATOR) player.removeEntitiesOnShoulder();   // ServerPlayer.setGameMode: 관전자가 되면 어깨의 몹을 내려놓는다
         player.send(abilitiesPkt);
         env.broadcastAll(PlayerInfoUpdate.updateGameMode(player.uuid(), mode.id()));
+        if (mode == GameMode.CREATIVE) resetCurrentImpulseContext();
+        if (!whole) return true;
         player.send(new GameEvent(GameEvent.CHANGE_GAME_MODE, mode.id()));
+        if (mode == GameMode.SPECTATOR) player.runOnOwnerOrNow(player::stopRiding);
+        else if (player.cameraOrSelf() != player) player.runOnOwner(player::resetCamera);   // setCamera(this)
         player.send(abilitiesPkt);
         return true;
     }
@@ -649,7 +675,24 @@ public final class PlayerVitals {
     /** 현재 충격(폭발)을 일으킨 쪽의 값(fall_after_explosion 의 cause). 없으면 null. */
     public synchronized org.domi.furnace.server.loot.LootEntity currentImpulseCause() { return impulseCause; }
 
+    /** Player.wasUnderwater: 지난 틱에 눈이 물속이었는가. */
+    private boolean wasUnderwater;
+    /** Player.reducedDebugInfo: 들어올 때의 게임 규칙 값(바닐라도 규칙이 바뀔 때는 클라이언트에만 알린다). */
+    private boolean reducedDebugInfo;
+
+    public synchronized void setReducedDebugInfo(boolean v) { reducedDebugInfo = v; }
+
     private org.domi.furnace.server.loot.LootEntity impulseCause;
+    /** 그 원인 엔티티의 UUID(Player.currentExplosionCause 를 다시 찾을 때). */
+    private java.util.UUID impulseCauseId;
+
+    public synchronized java.util.UUID currentImpulseCauseId() { return impulseCauseId; }
+
+    /** Player.currentExplosionCause 대입(엔티티가 아니면 비움). */
+    public synchronized void setCurrentImpulseCause(Entity source) {
+        impulseCause = source == null ? null : KillCredit.lootOf(source);
+        impulseCauseId = source == null ? null : source.uuid();
+    }
 
     public synchronized double[] currentImpulsePos() { return impulsePos == null ? null : impulsePos.clone(); }
 
@@ -657,7 +700,7 @@ public final class PlayerVitals {
 
     /** resetCurrentImpulseContext. */
     public synchronized void resetCurrentImpulseContext() {
-        impulseCause = null;
+        setCurrentImpulseCause(null);
         impulseGrace = 0;
         impulsePos = null;
         ignoreFallFromImpulse = false;
@@ -671,7 +714,7 @@ public final class PlayerVitals {
     /** Entity.onExplosionHit(source) 의 ServerPlayer 쪽: 맞은 자리를 기억하고, 원인이 윈드 차지일 때만 낙하 피해를 면제한다. */
     public synchronized void onExplosionHit(Entity source) {
         impulsePos = new double[] {player.x(), player.y(), player.z()};
-        impulseCause = source == null ? null : KillCredit.lootOf(source);
+        setCurrentImpulseCause(source);
         setIgnoreFallDamageFromCurrentImpulse(source instanceof WindCharge);
     }
 
@@ -1744,6 +1787,7 @@ public final class PlayerVitals {
             if (invulnerableTime > 0) invulnerableTime--;
             if (spawnInvulnerableTime > 0) spawnInvulnerableTime--;
             boolean alive = health > 0.0f;
+            wasUnderwater = s.chunkLoaded() && s.eyeInWater();
             if (s.chunkLoaded()) {
                 inWater = s.inWater() && gameMode != GameMode.SPECTATOR;
                 if (inWater) fallDistance = 0.0f;

@@ -3589,6 +3589,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 마지막으로 받은 이동 패킷의 이동량(블록/틱) — 던지기 속도에 더해진다(바닐라 getKnownMovement). */
     public double[] knownMovement() { return new double[] {moveDx, moveDy, moveDz}; }
 
+    /** 바닐라 setKnownMovement: 다음 이동 패킷이 덮어쓴다. */
+    public void setKnownMovement(double[] v) { moveDx = v[0]; moveDy = v[1]; moveDz = v[2]; }
+
+    /** 바닐라 setCamera(this): 관전 시점을 자기 자신으로. 소유 region 스레드. */
+    public void resetCamera() { ownerRegion.setCamera(this, null); }
+
     // ------------------------------------------------------------------ 아이템 재사용 대기(ItemCooldowns)
 
     private final java.util.concurrent.ConcurrentHashMap<Integer, int[]> cooldowns = new java.util.concurrent.ConcurrentHashMap<>();   // 아이템 → {시작, 끝} 틱

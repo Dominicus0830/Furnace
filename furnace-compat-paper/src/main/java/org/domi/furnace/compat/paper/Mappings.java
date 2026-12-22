@@ -330,7 +330,8 @@ final class Mappings {
                     return e == null ? null : new org.bukkit.event.player.PlayerHideEntityEvent(p(f.player()), e);
                 }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.class, org.bukkit.event.player.PlayerGameModeChangeEvent.class,
-                f -> new org.bukkit.event.player.PlayerGameModeChangeEvent(p(f.player()), GameMode.valueOf(f.newGameMode().name())), (f, b) -> {});
+                f -> org.domi.furnace.compat.nms.NmsGameModes.event(p(f.player()), GameMode.valueOf(f.newGameMode().name()),
+                        org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.valueOf(f.cause().name())), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerToggleSneakEvent.class, org.bukkit.event.player.PlayerToggleSneakEvent.class,
                 f -> new org.bukkit.event.player.PlayerToggleSneakEvent(p(f.player()), f.isSneaking()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerToggleSprintEvent.class, org.bukkit.event.player.PlayerToggleSprintEvent.class,

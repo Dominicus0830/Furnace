@@ -1946,6 +1946,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var props = coreJ.settings().get();
             var rules = coreJ.rulesOf(world);
             var level = coreJ.levelData();
+            vitals.setReducedDebugInfo(rules.getBoolean("reducedDebugInfo"));
             send(ctx, new LoginPlay(eid, coreJ.difficultyOf(world).hardcore(), loginLevelKeys(coreJ),
                     login.maxPlayers, world.viewDistance(), coreJ.simulationDistance(), rules.getBoolean("reducedDebugInfo"),
                     !rules.getBoolean("doImmediateRespawn"), rules.getBoolean("doLimitedCrafting"), dimIndex, world.dimension(),
@@ -4987,6 +4988,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", "minecraft:block.respawn_anchor.deplete"), null,
                     org.domi.furnace.server.net.protocol.play.SoundPacket.source("blocks"), Math.floor(x), Math.floor(y), Math.floor(z), 1.0F, 1.0F,
                     depleteSoundSeed));
+        }
+        if (core != null && core.difficultyOf(core.world()).hardcore()) {   // handleClientCommand: 하드코어에서 죽으면 관전자로
+            vitals.setGameMode(org.domi.furnace.server.world.GameMode.SPECTATOR, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH);
+            core.setGameRule(world, "spectatorsGenerateChunks", 0);
         }
         if (respawnFrom != null) {   // 다른 차원에서 왔다 — 이제 이 차원 region 에 넣는다
             String changedFrom = respawnFrom;

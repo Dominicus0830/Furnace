@@ -25,6 +25,15 @@ class ServerPlayerGameMode {
         return ((org.bukkit.craftbukkit.entity.CraftPlayer) player.getBukkitEntity()).furnaceHandle().previousGameMode().map(m -> GameType.valueOf(m.name())).orElse(null);
     }
 
+    /**
+     * Paper changeGameModeForPlayer(모드, 까닭, 취소 문구): 이벤트를 거쳐 모드·능력을 바꾸고 탭 목록에 알린다(게임 이벤트 패킷·탈것·카메라는
+     * {@code ServerPlayer#setGameMode} 의 몫). 이미 그 모드면 null, 취소되면 취소된 이벤트. 아무 스레드.
+     */
+    public org.bukkit.event.player.PlayerGameModeChangeEvent changeGameModeForPlayer(GameType gameMode,
+            org.bukkit.event.player.PlayerGameModeChangeEvent.Cause cause, net.kyori.adventure.text.Component cancelMessage) {
+        return org.domi.furnace.compat.nms.NmsGameModes.change(player, gameMode, cause, cancelMessage, false);
+    }
+
     /** 바닐라: 서바이벌·모험이면 참. */
     public boolean isSurvival() { return getGameModeForPlayer().isSurvival(); }
 

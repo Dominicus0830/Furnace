@@ -389,6 +389,12 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public Boolean changeGameMode(org.domi.furnace.api.entity.Player player, org.domi.furnace.api.entity.GameMode mode,
+                                  org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause cause, boolean whole) {
+        return ((PlayerHandle) player).handle().vitals().changeGameMode(org.domi.furnace.server.world.GameMode.byId(mode.id()), cause, whole);
+    }
+
+    @Override
     public ChatSession chatSession(org.domi.furnace.api.entity.Player player) {
         if (!(player instanceof PlayerHandle ph)) return null;
         var s = ph.handle().chat().session();

@@ -296,6 +296,15 @@ public interface Internals {
     default void updateSleepingPlayerList(org.domi.furnace.api.world.World world) { throw new UnsupportedOperationException("updateSleepingPlayerList"); }
 
     /**
+     * 접속한 플레이어의 게임 모드 바꾸기(NMS {@code ServerPlayerGameMode#changeGameModeForPlayer}, whole 이면 {@code ServerPlayer#setGameMode} 전부).
+     * 이벤트를 거친다. 아무 스레드. 돌려줌: 바꿨으면 true, 취소됐으면 false, 이미 그 모드면 null.
+     */
+    default Boolean changeGameMode(org.domi.furnace.api.entity.Player player, org.domi.furnace.api.entity.GameMode mode,
+                                   org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause cause, boolean whole) {
+        throw new UnsupportedOperationException("changeGameMode");
+    }
+
+    /**
      * <b>호환 어댑터 전용</b>: 그 플레이어의 지금 서명 채팅 세션(바닐라 {@code ServerPlayer.chatSession} — 클라이언트가 보내 서버가 검증한 것). 없으면 null.
      * 세션은 채팅 사슬(전역 스레드)에서 바뀌고 읽기는 아무 스레드.
      */

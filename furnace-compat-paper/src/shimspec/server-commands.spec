@@ -83,8 +83,26 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   # 플러그인이 직접 만든 ServerPlayer(FancyNpcs 등)가 읽고 쓰는 공개 필드(gameProfile 은 Player 의 손 필드)(2026-12-22)
   listName:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsPlayerState.listName read=any write
   # ServerPlayer.updateWeather(PlayerList.sendLevelInfo 가 부름)가 읽는 그 플레이어 날씨의 비 세기 — 읽기만
-  pluginRainPosition:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPosition read=any
-  pluginRainPositionPrevious:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPositionPrevious read=any
+  pluginRainPosition:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPosition read=any write
+  pluginRainPositionPrevious:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPositionPrevious read=any write
+  # 플레이어 자체 값(2026-12-22): 서버의 PlayerNamedFields 표
+  lastSentHealth:F => server read=owner write
+  lastSentFood:I => server read=owner write
+  lastSentExp:I => server read=owner write
+  newExp:I => server read=owner write
+  newLevel:I => server read=owner write
+  newTotalExp:I => server read=owner write
+  keepLevel:Z => server read=owner write
+  spawnExtraParticlesOnFall:Z => server read=owner write
+  containerCounter:I => server read=owner write
+  timeOffset:J => server read=owner write
+  relativeTime:Z => server read=owner write
+  levitationStartTime:I => server read=owner write
+  lastKnownClientMovement:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.lastKnownClientMovement read=owner write
+  levitationStartPos:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.levitationStartPos read=owner write
+  startingToFallPosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.startingToFallPosition read=owner write
+  enteredLavaOnVehiclePosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.enteredLavaOnVehiclePosition read=owner write
+  wardenSpawnTracker:Lnet/minecraft/world/entity/monster/warden/WardenSpawnTracker; => org.domi.furnace.compat.nms.NmsLinkedWardenTracker.of read=any
   isChangingDimension:Z => server read=any write   # 포털로 옮긴 뒤 클라이언트가 위치를 확인할 때까지(12-22)
   wonGame:Z => org.domi.furnace.compat.nms.NmsServerFields.wonGame read=any write
   enteredNetherPosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.enteredNetherPosition read=owner write
@@ -114,6 +132,17 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   respawnForced:Z => org.domi.furnace.compat.nms.NmsPlayerState.respawnForced read=any
 class net.minecraft.server.level.ServerPlayerGameMode
   level:Lnet/minecraft/server/level/ServerLevel; => org.domi.furnace.compat.nms.NmsServerFields.gameModeLevel read=any
+  # 게임 모드·블록 캐기 상태(2026-12-22): 서버 BlockBreaking·PlayerVitals 의 값
+  gameModeForPlayer:Lnet/minecraft/world/level/GameType; => org.domi.furnace.compat.nms.NmsGameModes.gameModeForPlayer port write
+  previousGameModeForPlayer:Lnet/minecraft/world/level/GameType; => org.domi.furnace.compat.nms.NmsGameModes.previousGameModeForPlayer port write
+  isDestroyingBlock:Z => org.domi.furnace.compat.nms.NmsGameModes.isDestroyingBlock port write
+  destroyProgressStart:I => org.domi.furnace.compat.nms.NmsGameModes.destroyProgressStart port write
+  destroyPos:Lnet/minecraft/core/BlockPos; => org.domi.furnace.compat.nms.NmsGameModes.destroyPos port write
+  gameTicks:I => org.domi.furnace.compat.nms.NmsGameModes.gameTicks port write
+  hasDelayedDestroy:Z => org.domi.furnace.compat.nms.NmsGameModes.hasDelayedDestroy port write
+  delayedDestroyPos:Lnet/minecraft/core/BlockPos; => org.domi.furnace.compat.nms.NmsGameModes.delayedDestroyPos port write
+  delayedTickStart:I => org.domi.furnace.compat.nms.NmsGameModes.delayedTickStart port write
+  lastSentState:I => org.domi.furnace.compat.nms.NmsGameModes.lastSentState port write
 class net.minecraft.server.level.TicketType
 class net.minecraft.server.level.progress.ChunkProgressListener
 class net.minecraft.server.network.ServerCommonPacketListenerImpl

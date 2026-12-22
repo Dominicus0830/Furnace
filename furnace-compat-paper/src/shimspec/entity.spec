@@ -310,6 +310,11 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   ignoreFallDamageFromCurrentImpulse:Z => org.domi.furnace.compat.nms.NmsEntityFields.ignoreFallDamageFromCurrentImpulse read=owner write
   currentImpulseContextResetGraceTime:I => org.domi.furnace.compat.nms.NmsEntityFields.currentImpulseContextResetGraceTime read=owner write
   lastDeathLocation:Ljava/util/Optional; => org.domi.furnace.compat.nms.NmsEntityFields.lastDeathLocation read=owner write
+  wasUnderwater:Z => org.domi.furnace.compat.nms.NmsEntityFields.wasUnderwater read=owner write
+  reducedDebugInfo:Z => org.domi.furnace.compat.nms.NmsEntityFields.reducedDebugInfo read=owner write
+  flyingFallDamage:Lnet/kyori/adventure/util/TriState; => org.domi.furnace.compat.nms.NmsEntityFields.flyingFallDamage read=owner write
+  currentImpulseImpactPos:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.currentImpulseImpactPos read=owner write
+  currentExplosionCause:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsEntityFields.currentExplosionCause read=owner write
 class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   age:I => server read=owner write
   health:I => server read=owner write

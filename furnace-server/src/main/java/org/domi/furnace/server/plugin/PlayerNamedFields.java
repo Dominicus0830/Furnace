@@ -4,7 +4,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import org.domi.furnace.server.advancement.PlayerAdvancements;
+import org.domi.furnace.server.block.BlockBreaking;
+import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.Player;
+import org.domi.furnace.server.entity.PlayerVitals;
+import org.domi.furnace.server.world.GameMode;
 
 /**
  * 접속한 플레이어의 이름 필드({@code EntityEdit.GetNamedField}·{@code SetNamedField}). 서버 플레이어는 서버 {@code LivingEntity} 의 하위가 아니고 값이
@@ -63,7 +68,67 @@ public final class PlayerNamedFields {
         put("ServerPlayer#wonGame", p -> p.wonGame, (p, v) -> p.wonGame = (Boolean) v);
         put("ServerPlayer#enteredNetherPosition", p -> p.enteredNetherPosition == null ? null : p.enteredNetherPosition.clone(),
                 (p, v) -> p.enteredNetherPosition = v == null ? null : ((double[]) v).clone());
+        // 마지막으로 클라이언트에 보낸 값(다른 값을 쓰면 다음 틱에 다시 보낸다)·되살아날 때 줄 경험치
+        for (String n : new String[] {"lastSentHealth", "lastSentFood", "lastSentExp", "newExp", "newLevel", "newTotalExp"}) {
+            own("ServerPlayer#" + n, Player::vitals, PlayerVitals.class, n);
+        }
+        own("ServerPlayer#keepLevel", Player::vitals, PlayerVitals.class, "keepLevelOnRespawn");
+        put("ServerPlayer#spawnExtraParticlesOnFall", p -> p.vitals().spawnExtraParticlesOnFall(), (p, v) -> p.vitals().setSpawnExtraParticlesOnFall((Boolean) v));
+        own("Player#wasUnderwater", Player::vitals, PlayerVitals.class, "wasUnderwater");
+        own("Player#reducedDebugInfo", Player::vitals, PlayerVitals.class, "reducedDebugInfo");
+        put("Player#flyingFallDamage", p -> p.vitals().flyingFallDamage(), (p, v) -> p.vitals().setFlyingFallDamage((Boolean) v));   // null 은 NOT_SET
+        put("Player#currentImpulseImpactPos", p -> p.vitals().currentImpulsePos(), (p, v) -> p.vitals().setCurrentImpulsePos((double[]) v));
+        put("Player#currentExplosionCause", p -> p.vitals().currentImpulseCauseId(),   // 이 region 이 못 보는 엔티티는 비움(낚싯바늘의 hookedIn 과 같다)
+                (p, v) -> p.vitals().setCurrentImpulseCause(v != null && p.currentLevel.getTargetableByUuid((java.util.UUID) v)
+                        instanceof org.domi.furnace.server.entity.Entity e ? e : null));
+        own("ServerPlayer#containerCounter", p -> p, Player.class, "containerCounter");
+        own("ServerPlayer#timeOffset", p -> p, Player.class, "timeOffset");
+        own("ServerPlayer#relativeTime", p -> p, Player.class, "relativeTime");
+        own("ServerPlayer#pluginRainPosition", p -> p, Player.class, "pluginRainPosition");
+        own("ServerPlayer#pluginRainPositionPrevious", p -> p, Player.class, "pluginRainPositionPrevious");
+        put("ServerPlayer#lastKnownClientMovement", Player::knownMovement, (p, v) -> p.setKnownMovement((double[]) v));
+        // 발전 과제의 시작 자리들(없으면 null)
+        own("ServerPlayer#levitationStartPos", Player::advancements, PlayerAdvancements.class, "levitationStart");
+        own("ServerPlayer#levitationStartTime", Player::advancements, PlayerAdvancements.class, "levitationStartTick");
+        own("ServerPlayer#startingToFallPosition", Player::advancements, PlayerAdvancements.class, "fallStart");
+        own("ServerPlayer#enteredLavaOnVehiclePosition", Player::advancements, PlayerAdvancements.class, "lavaStart");
+        // 워든 경고 추적
+        put("WardenSpawnTracker#ticksSinceLastWarning", p -> p.wardenSpawnTracker().ticksSinceLastWarning(), (p, v) -> p.wardenSpawnTracker().ticksSinceLastWarning((Integer) v));
+        put("WardenSpawnTracker#warningLevel", p -> p.wardenSpawnTracker().getWarningLevel(), (p, v) -> p.wardenSpawnTracker().setWarningLevel((Integer) v));
+        put("WardenSpawnTracker#cooldownTicks", p -> p.wardenSpawnTracker().cooldownTicks(), (p, v) -> p.wardenSpawnTracker().cooldownTicks((Integer) v));
+        // 게임 모드·블록 캐기(ServerPlayerGameMode)
+        put("ServerPlayerGameMode#gameModeForPlayer", p -> p.vitals().gameMode().name(), (p, v) -> p.vitals().setGameModeRaw(GameMode.valueOf((String) v)));
+        put("ServerPlayerGameMode#previousGameModeForPlayer", p -> p.vitals().previousGameMode() == null ? null : p.vitals().previousGameMode().name(),
+                (p, v) -> p.vitals().setPreviousGameModeRaw(v == null ? null : GameMode.valueOf((String) v)));
+        for (String n : new String[] {"gameTicks", "isDestroyingBlock", "destroyProgressStart", "destroyPos", "hasDelayedDestroy", "delayedDestroyPos", "delayedTickStart",
+                "lastSentState"}) {
+            own("ServerPlayerGameMode#" + n, Player::breaking, BlockBreaking.class, n);
+        }
     }
+
+    /** 서버 객체(플레이어의 상태·발전 과제·블록 캐기)의 필드 하나를 그대로 읽고 쓴다. 자리 배열은 사본, 블록 자리는 API 의 {@code BlockPos}. */
+    private static <T> void own(String key, Function<Player, T> holder, Class<T> type, String field) {
+        java.lang.invoke.VarHandle h;
+        try {
+            var f = type.getDeclaredField(field);
+            h = java.lang.invoke.MethodHandles.privateLookupIn(type, java.lang.invoke.MethodHandles.lookup()).unreflectVarHandle(f);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+        boolean pos = h.varType() == Pos.class;
+        put(key, p -> {
+            T o = holder.apply(p);
+            Object v;
+            synchronized (o) { v = h.get(o); }
+            return v instanceof double[] d ? d.clone() : v instanceof Pos b ? new org.domi.furnace.api.world.BlockPos(b.x(), b.y(), b.z()) : v;
+        }, (p, v) -> {
+            Object raw = v instanceof double[] d ? d.clone() : pos ? pos((org.domi.furnace.api.world.BlockPos) v) : v;
+            T o = holder.apply(p);
+            synchronized (o) { h.set(o, raw); }
+        });
+    }
+
+    private static Pos pos(org.domi.furnace.api.world.BlockPos b) { return new Pos(b.x(), b.y(), b.z()); }
 
     private PlayerNamedFields() {}
 

@@ -41,9 +41,10 @@ import org.domi.furnace.api.text.Text;
  * 플러그인이 {@code team.setPlayerPrefix(…)} 처럼 바꾸면 곧바로 서버 팀이 바뀐다. 같은 서버 목표·팀은 늘 같은 NMS 객체다.
  *
  * <p>변경 알림(on…Changed 등)은 서버가 바뀔 때마다 스스로 보내므로 여기서는 아무것도 안 한다. 서버 점수판은 잠금으로 지켜져 어느 스레드에서도 부를 수 있다
- * (바닐라는 주 스레드 전용 — 더 너그럽다). 남은 차이: {@code forAllObjectives}(바닐라 final, 서버가 기준 갱신을 스스로 한다)는 빈 결과.
+ * (바닐라는 주 스레드 전용 — 더 너그럽다).
+ * {@code forAllObjectives}(바닐라 final)는 기준별 목표 표를 서버 목표에서 만들어 Paper 몸통이 돈다.
  */
-public final class NmsLinkedScoreboard extends ServerScoreboard {
+public final class NmsLinkedScoreboard extends ServerScoreboard implements NmsBoundView {
 
     /** 서버 주 점수판(같은 서버 점수판이면 같은 객체). */
     public static NmsLinkedScoreboard main() { return of(Internals.get().scoreboards().main()); }
@@ -61,6 +62,21 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
         super(MinecraftServer.getServer());
         this.board = board;
     }
+
+    @Override
+    public boolean furnaceBound() { return board != null; }
+
+    /** {@code Scoreboard.objectivesByCriteria}: 지금 서버 목표를 기준별로 묶은 표(읽을 때마다 만든다). */
+    @Override
+    public Object furnaceBoundField(String key) {
+        if (!key.equals("Scoreboard#objectivesByCriteria")) throw new UnsupportedNmsCall(key, "the server scoreboard keeps this itself");
+        var out = new it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<ObjectiveCriteria, List<Objective>>();
+        for (Objective o : getObjectives()) out.computeIfAbsent(o.getCriteria(), c -> new ArrayList<>()).add(o);
+        return out;
+    }
+
+    @Override
+    public void furnaceSetBoundField(String key, Object value) { throw new UnsupportedNmsCall(key, "the server scoreboard keeps this itself"); }
 
     // ------------------------------------------------------------------ 값 바꾸기
 

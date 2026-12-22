@@ -67,4 +67,8 @@ public final class NmsPlayerState {
 
     /** {@code ServerPlayer.pluginRainPositionPrevious}: 직전 틱 값. */
     public static float pluginRainPositionPrevious(ServerPlayer self) { return f(self).pluginRainPositions()[1]; }
+
+    public static void pluginRainPosition(ServerPlayer self, float value) { NmsEntityFields.setNamed(self, "ServerPlayer#pluginRainPosition", value); }
+
+    public static void pluginRainPositionPrevious(ServerPlayer self, float value) { NmsEntityFields.setNamed(self, "ServerPlayer#pluginRainPositionPrevious", value); }
 }
