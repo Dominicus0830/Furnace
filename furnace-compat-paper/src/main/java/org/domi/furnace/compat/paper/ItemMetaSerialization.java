@@ -66,7 +66,8 @@ public final class ItemMetaSerialization {
 
     /** 전용 키로 직렬화하는 컴포넌트 — 나머지는 "unhandled". */
     private static final Set<String> HANDLED = Set.of(CUSTOM_NAME, ITEM_NAME, LORE, CUSTOM_MODEL_DATA, ENCHANTMENTS, REPAIR_COST, HIDE_TOOLTIP,
-            HIDE_ADDITIONAL_TOOLTIP, UNBREAKABLE, GLINT, FIRE_RESISTANT, MAX_STACK_SIZE, RARITY, DAMAGE, MAX_DAMAGE, CUSTOM_DATA, "minecraft:food", "minecraft:tool");
+            HIDE_ADDITIONAL_TOOLTIP, UNBREAKABLE, GLINT, FIRE_RESISTANT, MAX_STACK_SIZE, RARITY, DAMAGE, MAX_DAMAGE, CUSTOM_DATA, "minecraft:food", "minecraft:tool",
+            "minecraft:block_state");
 
     /** 읽는 동안 컴포넌트를 쌓아 두는 임시 종류 — 나중에 stack.applyTo 가 실제 종류에 옮긴다. 정수 컴포넌트는 날 SNBT 로 넣어 아이템 기본값과 같다고 지워지지 않게 한다. */
     private static final String SCRATCH_TYPE = "minecraft:stone";
@@ -120,6 +121,12 @@ public final class ItemMetaSerialization {
         if (comps.containsKey("minecraft:tool")) out.put("tool", ComponentCodecs.toolFrom(comps.get("minecraft:tool")));
         if (comps.containsKey(DAMAGE)) out.put("Damage", w.get(ItemComponents.DAMAGE));
         if (comps.containsKey(MAX_DAMAGE)) out.put("max-damage", w.get(ItemComponents.MAX_DAMAGE));
+
+        if (comps.containsKey("minecraft:block_state") && Snbt.parse(comps.get("minecraft:block_state")) instanceof NbtCompound state) {
+            Map<String, String> props = new TreeMap<>();
+            for (String name : state.keys()) props.put(name, state.getString(name));
+            out.put("BlockStateTag", props);
+        }
 
         NbtCompound unhandled = new NbtCompound();
         for (var e : comps.entrySet()) {
@@ -181,6 +188,12 @@ public final class ItemMetaSerialization {
             List<Text> lines = new ArrayList<>();
             for (Object line : lore) lines.add(line instanceof String s ? text(s) : Text.empty());
             if (!lines.isEmpty()) w = w.with(ItemComponents.LORE, lines);
+        }
+        Map<?, ?> blockState = get(map, "BlockStateTag", Map.class);
+        if (blockState != null) {
+            NbtCompound state = new NbtCompound();
+            blockState.forEach((k, v) -> state.putString(String.valueOf(k), String.valueOf(v)));
+            w = w.withComponent("minecraft:block_state", Snbt.write(state));
         }
         Integer cmd = get(map, "custom-model-data", Integer.class);
         if (cmd != null) w = w.withComponent(CUSTOM_MODEL_DATA, Snbt.write(cmd));

@@ -12,6 +12,7 @@ import org.bukkit.DyeColor;
 import org.bukkit.block.Banner;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.block.banner.PatternType;
+import org.bukkit.block.data.type.Stairs;
 import org.bukkit.block.Chest;
 import org.bukkit.block.ShulkerBox;
 import org.bukkit.Material;
@@ -24,6 +25,7 @@ import org.bukkit.entity.TropicalFish;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.AxolotlBucketMeta;
+import org.bukkit.inventory.meta.BlockDataMeta;
 import org.bukkit.inventory.meta.BlockStateMeta;
 import org.bukkit.inventory.meta.BundleMeta;
 import org.bukkit.inventory.meta.ShieldMeta;
@@ -196,6 +198,19 @@ class ItemMetaMoreKindsTest {
         assertEquals(1, banner.numberOfPatterns());
         ((BlockStateMeta) back).clearBlockState();
         assertFalse(((BlockStateMeta) back).hasBlockState());
+    }
+
+    @Test
+    void blockDataOnAnyItem() throws Exception {
+        BlockDataMeta m = meta(Material.OAK_STAIRS);
+        assertFalse(m.hasBlockData());
+        Stairs stairs = (Stairs) Material.OAK_STAIRS.createBlockData();
+        stairs.setShape(Stairs.Shape.OUTER_LEFT);
+        m.setBlockData(stairs);
+        BlockDataMeta back = roundTrip(Material.OAK_STAIRS, m);
+        assertEquals(Stairs.Shape.OUTER_LEFT, ((Stairs) back.getBlockData(Material.OAK_STAIRS)).getShape());
+        back.setBlockData(null);
+        assertFalse(back.hasBlockData());
     }
 
     @Test

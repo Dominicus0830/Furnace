@@ -37,7 +37,7 @@ import org.domi.furnace.compat.paper.UnsupportedFeature;
 
 // Paper 의 CraftMetaItem 처럼 {@code ==: ItemMeta} 로 저장되고 SerializableMeta 가 되읽는다(ItemMetaSerialization)
 @DelegateDeserialization(SerializableMeta.class)
-class CraftMetaItem implements ItemMeta, Damageable, Repairable {
+class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inventory.meta.BlockDataMeta {
 
     ItemStack work;
     final EnumSet<ItemFlag> flags;
@@ -866,6 +866,35 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
 
     @Override
     public void setRepairCost(int cost) { work = work.with(ItemComponents.REPAIR_COST, cost); }
+
+    // ------------------------------------------------------------------ 블록 상태(minecraft:block_state)
+
+    @Override
+    public boolean hasBlockData() { return work.components().containsKey("minecraft:block_state"); }
+
+    /** 그 재료의 기본 상태에 담긴 속성 가운데 그 블록이 받는 것만 입힌다(바닐라 BlockItemStateProperties#apply). */
+    @Override
+    public org.bukkit.block.data.BlockData getBlockData(org.bukkit.Material material) {
+        var data = (org.domi.furnace.compat.paper.CompatBlockData) org.bukkit.craftbukkit.block.data.CraftBlockData.newData(material, null);
+        String raw = work.components().get("minecraft:block_state");
+        if (raw != null && org.domi.furnace.api.nbt.Snbt.parse(raw) instanceof org.domi.furnace.api.nbt.NbtCompound tag) {
+            for (String name : tag.keys()) {
+                if (data.hasProp(name) && data.propValues(name).contains(tag.getString(name))) data.setRawProp(name, tag.getString(name));
+            }
+        }
+        return data;
+    }
+
+    @Override
+    public void setBlockData(org.bukkit.block.data.BlockData blockData) {
+        if (blockData == null) {
+            clearComponent("minecraft:block_state");
+            return;
+        }
+        var tag = new org.domi.furnace.api.nbt.NbtCompound();
+        ((org.domi.furnace.compat.paper.CompatBlockData) blockData).furnace().properties().forEach(tag::putString);
+        setComponent("minecraft:block_state", org.domi.furnace.api.nbt.Snbt.write(tag));
+    }
 
     // ------------------------------------------------------------------ 직렬화
 
