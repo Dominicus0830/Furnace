@@ -1,0 +1,13 @@
+{
+  "name": "clickvillagers",
+  "plugins": ["clickvillagers"],
+  "setup": ["op Tester"],
+  "steps": [
+    {"console": "summon villager 2.5 -60 0.5 {NoAI:1b}", "wait": 3000},
+    {"sneak": true, "wait": 500},
+    {"useEntity": "villager", "wait": 3000},
+    {"sneak": false},
+    {"console": "setblock 2 -61 0 stone", "wait": 1000},
+    {"useBlock": [2, -61, 0], "wait": 3000}
+  ]
+}

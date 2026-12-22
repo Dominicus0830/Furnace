@@ -20,6 +20,6 @@ public abstract class BaseEntityBlock extends BlockBehavior {
 
     /** 그 칸 블록 엔티티의 triggerEvent(없으면 false). */
     protected boolean blockEntityTriggerEvent(BlockLevel level, Pos pos, int type, int data) {
-        return level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.BlockEntity be && be.triggerEvent(type, data);
+        return level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.BlockEntity be && be.triggerEvent(level, type, data);
     }
 }

@@ -18,6 +18,12 @@ public interface GlobalScheduler extends TaskScheduler {
      */
     default RegionAccess openRegionAccess() { return RegionAccess.NONE; }
 
+    /**
+     * {@link #openRegionAccess()} 와 같되 빌리러 기다리는 합을 {@code maxWaitMillis} 로 줄인다(서버의 보통 한도보다 길게는 안 된다).
+     * 누군가 이 전역 작업의 끝을 기다리고 있어 오래 멈추면 안 될 때 쓴다. 이미 열린 구간 안에서 부르면 바깥 구간의 한도가 그대로다.
+     */
+    default RegionAccess openRegionAccess(long maxWaitMillis) { return openRegionAccess(); }
+
     /** {@link #openRegionAccess()} 의 닫는 손잡이. 연 스레드에서 닫는다. */
     @FunctionalInterface
     interface RegionAccess extends AutoCloseable {

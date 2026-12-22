@@ -424,6 +424,18 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public org.domi.furnace.api.entity.PlayerWeather playerWeather() { return p.playerWeather(); }
 
     @Override
+    public float[] pluginRainPositions() { return p.pluginRainPositions(); }
+
+    @Override
+    public void pluginCraftGridChanged() {
+        onOwner(() -> {
+            var m = p.inventoryMenu();
+            if (m != null) m.slotsChanged(m.craftSlots());
+            return null;
+        });
+    }
+
+    @Override
     public void setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather type, boolean plugin) { p.setPlayerWeather(type, plugin); }
 
     @Override
@@ -611,7 +623,56 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public java.util.Optional<org.domi.furnace.api.entity.Entity> vehicle() {
         var v = p.vehicle();
-        return v == null ? java.util.Optional.empty() : java.util.Optional.of(EntityHandle.of(host, v));
+        return v == null ? java.util.Optional.empty() : java.util.Optional.of(EntityStateImpl.handle(host, v));
+    }
+
+    @Override
+    public java.util.List<org.domi.furnace.api.entity.Entity> passengers() {
+        var riders = p.passengers();
+        if (riders.isEmpty()) return java.util.List.of();
+        var out = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>(riders.size());
+        for (var r : riders) out.add(EntityStateImpl.handle(host, r));
+        return java.util.Collections.unmodifiableList(out);
+    }
+
+    /** 탑승을 바꾸는 호출: 접속 중이고 이 스레드가 플레이어를 가졌으면 참, 끊겼으면 거짓, 다른 스레드면 예외. */
+    private boolean ridingWritable(String what) {
+        if (p.isDisconnected()) return false;
+        if (!EntityStateImpl.ownsPlayer(host, p)) {
+            throw new org.domi.furnace.api.concurrent.ThreadOwnershipException("Player." + what + "(" + p.name() + ") can only be used from the region thread that owns the player"
+                    + " (current thread: " + Thread.currentThread().getName() + ") - use entityScheduler()");
+        }
+        return true;
+    }
+
+    @Override
+    public boolean addPassenger(org.domi.furnace.api.entity.Entity passenger) {
+        if (!ridingWritable("addPassenger")) return false;
+        var r = EntityStateImpl.rider(host, passenger);
+        return r != null && r != p && r.startRiding(p, true);
+    }
+
+    @Override
+    public boolean removePassenger(org.domi.furnace.api.entity.Entity passenger) {
+        if (!ridingWritable("removePassenger")) return false;
+        var r = EntityStateImpl.rider(host, passenger);
+        if (r == null || r.vehicle() != p) return false;
+        org.domi.furnace.server.entity.Entity.dismount(r, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
+        return true;
+    }
+
+    @Override
+    public boolean ejectPassengers() {
+        if (!ridingWritable("ejectPassengers") || !p.isVehicle()) return false;
+        org.domi.furnace.server.entity.Entity.ejectPassengers(p, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
+        return true;
+    }
+
+    @Override
+    public boolean leaveVehicle() {
+        if (!ridingWritable("leaveVehicle") || !p.isPassenger()) return false;
+        org.domi.furnace.server.entity.Entity.dismount(p, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
+        return true;
     }
 
     @Override
@@ -1447,6 +1508,19 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     private EnderChestHandle enderChest;
+
+    @Override
+    public void openEnderChest(org.domi.furnace.api.entity.Player owner) {
+        var ih = p.inventoryHost();
+        if (p.isDisconnected() || ih == null) return;
+        ih.openEnderChest(((PlayerHandle) owner).p);
+    }
+
+    @Override
+    public org.domi.furnace.api.entity.Player enderChestViewOwner() {
+        var owner = p.enderChestViewOwner();
+        return owner == null ? null : host.player(owner);
+    }
 
     @Override
     public org.domi.furnace.api.inventory.Inventory enderChest() {

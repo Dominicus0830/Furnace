@@ -316,7 +316,7 @@ public final class ExecuteCommands {
                 .then(literal("vehicle").forkAsync(execute, relation(r -> one(r.vehicle()))))
                 .then(literal("controller").forkAsync(execute, relation(r -> r instanceof Entity e ? one(e.getControllingPassenger()) : List.of())))
                 .then(literal("origin").forkAsync(execute, relation(ExecuteCommands::origin)))
-                .then(literal("passengers").forkAsync(execute, relation(r -> r instanceof Entity e ? List.copyOf(e.passengers()) : List.of())));
+                .then(literal("passengers").forkAsync(execute, relation(r -> List.copyOf(r.passengers()))));
     }
 
     /** 소스 엔티티의 주인 region(플레이어는 그 자리)에서 관계 엔티티를 읽는다. 제거된 엔티티는 뺀다. */

@@ -47,6 +47,28 @@ public final class TemplateManager {
     public static void installDataPacks(ResourceManager rm) {
         dataPacks = rm;
         for (TemplateManager m : BY_DIR.values()) m.repository.clear();
+        changed();
+    }
+
+    /** rm 이 지금 걸린 것이면 내린다(서버 종료·시험 정리 — 닫힌 팩을 읽지 않게). */
+    public static void uninstallDataPacks(ResourceManager rm) {
+        if (rm != null && dataPacks == rm) installDataPacks(null);
+    }
+
+    private static final java.util.concurrent.atomic.AtomicLong EPOCH = new java.util.concurrent.atomic.AtomicLong();
+
+    /** 저장소의 내용이 바뀔 때마다 커지는 번호 — 템플릿을 따로 기억하는 구조물 생성기가 새로 읽을 때를 안다. */
+    public static long epoch() { return EPOCH.get(); }
+
+    static void changed() { EPOCH.incrementAndGet(); }
+
+    /** 월드 폴더 없이 데이터 팩에서만 읽는다(저장소에 두지 않는다). 바닐라 팩 것과 없는 것은 빈 값 — 부르는 쪽이 내장 자료를 쓴다. */
+    public static Optional<StructureTemplate> loadFromPacks(BlockRegistry registry, ResourceId id) {
+        ResourceManager rm = dataPacks;
+        if (rm == null) return Optional.empty();
+        Optional<ResourceManager.Resource> res = rm.getResource(id.withPath(DIR + "/" + id.path() + EXT));
+        if (res.isEmpty() || org.domi.furnace.server.data.PackRepository.VANILLA.equals(res.get().packId())) return Optional.empty();
+        return new TemplateManager(Path.of("generated"), registry).loadFromDataPack(id);
     }
 
     /** 월드 폴더(차원이 공유하는 루트)당 하나. */
@@ -83,11 +105,15 @@ public final class TemplateManager {
         if (t.isPresent()) return t.get();
         StructureTemplate created = StructureTemplate.empty();
         repository.put(id, Optional.of(created));
+        changed();
         return created;
     }
 
     /** 템플릿을 메모리 저장소에 둔다(구조물 블록 저장이 fillFromWorld 결과를 갈아 끼운다). */
-    public void put(ResourceId id, StructureTemplate t) { repository.put(id, Optional.of(t)); }
+    public void put(ResourceId id, StructureTemplate t) {
+        repository.put(id, Optional.of(t));
+        changed();
+    }
 
     /**
      * 바닐라 구조물 NBT 로 템플릿을 정의해 메모리 저장소에 둔다(플러그인 API 의 불러오기). 옛 DataVersion 은 파일을 읽을 때와 같이 데이터 픽서를 거친다.
@@ -107,6 +133,7 @@ public final class TemplateManager {
             throw new IllegalArgumentException("cannot read the structure NBT: " + e, e);
         }
         repository.put(id, Optional.of(t));
+        changed();
         return t;
     }
 
@@ -128,16 +155,24 @@ public final class TemplateManager {
     }
 
     /** remove: 캐시에서만 뺀다(파일은 그대로 — 다음 get 이 다시 읽는다). */
-    public void remove(ResourceId id) { repository.remove(id); }
+    public void remove(ResourceId id) { if (repository.remove(id) != null) changed(); }
 
     /** 저장소 항목(없음을 기억했으면 Optional.empty, 항목이 없으면 null) — Paper CraftStructureManager 가 structureRepository 를 바로 읽는 자리. */
     public Optional<StructureTemplate> entry(ResourceId id) { return repository.get(id); }
 
     /** 저장소 항목을 둔다(Paper structureRepository.put). 앞 항목(없었으면 null). */
-    public Optional<StructureTemplate> putEntry(ResourceId id, Optional<StructureTemplate> t) { return repository.put(id, t); }
+    public Optional<StructureTemplate> putEntry(ResourceId id, Optional<StructureTemplate> t) {
+        Optional<StructureTemplate> before = repository.put(id, t);
+        changed();
+        return before;
+    }
 
     /** 저장소 항목을 뺀다(Paper structureRepository.remove). 앞 항목(없었으면 null). */
-    public Optional<StructureTemplate> removeEntry(ResourceId id) { return repository.remove(id); }
+    public Optional<StructureTemplate> removeEntry(ResourceId id) {
+        Optional<StructureTemplate> before = repository.remove(id);
+        if (before != null) changed();
+        return before;
+    }
 
     /** 저장소에 올라와 있는 템플릿(없음을 기억한 이름은 빠진다). */
     public Map<ResourceId, StructureTemplate> loaded() {

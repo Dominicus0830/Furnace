@@ -110,6 +110,14 @@ public final class NmsBlockFields {
         return d;
     }
 
+    private static final java.util.concurrent.ConcurrentHashMap<Block, net.minecraft.world.level.block.MultifaceSpreader> SPREADERS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 바닐라 GlowLichenBlock.spreader: 생성자가 만드는 {@code new MultifaceSpreader(this)}(블록마다 같은 객체). */
+    public static net.minecraft.world.level.block.MultifaceSpreader lichenSpreader(Block self) {
+        return SPREADERS.computeIfAbsent(self, b -> new net.minecraft.world.level.block.MultifaceSpreader((net.minecraft.world.level.block.MultifaceBlock) b));
+    }
+
     /** 인자가 가리키는 블록(감염 블록의 숙주·콘크리트 가루의 굳은 블록·죽은 산호·덫줄 갈고리·후렴 줄기·솔질 뒤 블록 등). */
     private static Block blockParam(Block self, String name) { return NmsBlocks.get(param(self, name)); }
 
@@ -377,4 +385,14 @@ public final class NmsBlockFields {
 
     /** 바닐라 BlockStateBase.isRandomlyTicking 캐시: 블록 동작의 isRandomlyTicking(state) 값(서버 블록 동작 표). */
     public static boolean stateRandomlyTicking(BlockBehaviour.BlockStateBase self) { return self.isRandomlyTicking(); }
+
+    /** 바닐라 CrossCollisionBlock.PROPERTY_BY_DIRECTION: 수평 네 방향 → 같은 이름의 불리언 속성(PipeBlock 표의 수평 부분). */
+    public static java.util.Map<net.minecraft.core.Direction, net.minecraft.world.level.block.state.properties.BooleanProperty> horizontalProperties() {
+        var map = new java.util.EnumMap<net.minecraft.core.Direction, net.minecraft.world.level.block.state.properties.BooleanProperty>(net.minecraft.core.Direction.class);
+        map.put(net.minecraft.core.Direction.NORTH, net.minecraft.world.level.block.state.properties.BlockStateProperties.NORTH);
+        map.put(net.minecraft.core.Direction.EAST, net.minecraft.world.level.block.state.properties.BlockStateProperties.EAST);
+        map.put(net.minecraft.core.Direction.SOUTH, net.minecraft.world.level.block.state.properties.BlockStateProperties.SOUTH);
+        map.put(net.minecraft.core.Direction.WEST, net.minecraft.world.level.block.state.properties.BlockStateProperties.WEST);
+        return java.util.Collections.unmodifiableMap(map);
+    }
 }

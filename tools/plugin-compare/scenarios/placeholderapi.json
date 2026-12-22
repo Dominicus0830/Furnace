@@ -1,0 +1,13 @@
+{
+  "name": "placeholderapi",
+  "plugins": ["placeholderapi"],
+  "setup": ["op Tester"],
+  "steps": [
+    {"chat": "/papi ecloud download Player", "wait": 10000},
+    {"chat": "/papi reload", "wait": 4000},
+    {"chat": "/papi parse me %player_name% %player_health% %player_world% %player_x% %player_gamemode% %player_ping%", "wait": 3000},
+    {"chat": "/papi parse me %player_biome% %player_block_underneath% %player_online% %player_item_in_hand%", "wait": 3000},
+    {"chat": "/papi list", "wait": 3000},
+    {"chat": "/papi info Player", "wait": 3000}
+  ]
+}

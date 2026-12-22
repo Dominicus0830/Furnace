@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
+import org.domi.furnace.server.data.ResourceId;
 
 public final class WorldgenIndex {
 
@@ -38,6 +39,21 @@ public final class WorldgenIndex {
 
     private WorldgenIndex() {}
 
+    /** 데이터 팩이 바꾸는 종류. 지형지물은 내장 것이 이긴다(생성기가 바닐라 지형지물 덮어쓰기를 읽지 않는다 — WorldgenData). */
+    private static WorldgenPacks.Kind packKind(String registry) {
+        return switch (registry) {
+            case "minecraft:worldgen/structure" -> WorldgenPacks.Kind.STRUCTURE;
+            case "minecraft:worldgen/processor_list" -> WorldgenPacks.Kind.PROCESSOR_LIST;
+            case "minecraft:worldgen/placed_feature" -> WorldgenPacks.Kind.PLACED_FEATURE;
+            case "minecraft:worldgen/configured_feature" -> WorldgenPacks.Kind.CONFIGURED_FEATURE;
+            default -> null;
+        };
+    }
+
+    private static boolean builtinWins(WorldgenPacks.Kind k) {
+        return k == WorldgenPacks.Kind.PLACED_FEATURE || k == WorldgenPacks.Kind.CONFIGURED_FEATURE;
+    }
+
     /**
      * 항목 id("minecraft:oak") → configured_feature·structure 는 "type", placed_feature 는 가리키는 configured_feature id(직접 적었으면 빈 문자열). id 순.
      * 모르는 레지스트리면 빈 맵.
@@ -45,16 +61,39 @@ public final class WorldgenIndex {
     public static Map<String, String> entries(String registry) {
         String dir = DIRS.get(registry);
         if (dir == null) return Map.of();
-        return CACHE.computeIfAbsent(dir, WorldgenIndex::load);
+        Map<String, String> builtin = CACHE.computeIfAbsent(dir, WorldgenIndex::load);
+        WorldgenPacks packs = WorldgenPacks.current();
+        WorldgenPacks.Kind kind = packKind(registry);
+        if (kind == null || !packs.active()) return builtin;
+        Map<ResourceId, String> all = new java.util.TreeMap<>(WorldgenPacks.FILE_ORDER);
+        builtin.forEach((id, v) -> {
+            ResourceId rid = ResourceId.parse(id);
+            if (builtinWins(kind) || !packs.hidesBuiltin(kind, rid)) all.put(rid, v);
+        });
+        for (WorldgenPacks.Item it : packs.items(kind).values()) {
+            if (builtinWins(kind) && all.containsKey(it.id())) continue;
+            all.put(it.id(), field(it.json(), kind == WorldgenPacks.Kind.PLACED_FEATURE ? "feature" : "type"));
+        }
+        Map<String, String> out = new LinkedHashMap<>();
+        all.forEach((id, v) -> out.put(id.toString(), v));
+        return Collections.unmodifiableMap(out);
     }
 
     /**
-     * 항목 하나의 JSON 글(서버 생성기가 읽는 내장 1.21.1 데이터 그대로). 레지스트리는 DIRS 의 것(설정된·배치된 지형지물·구조물·카버·바이옴·처리 목록).
+     * 항목 하나의 JSON 글(서버 생성기가 읽는 내장 1.21.1 데이터 그대로, 데이터 팩 항목이면 그것). 레지스트리는 DIRS 의 것(설정된·배치된 지형지물·구조물·카버·바이옴·처리 목록).
      * 모르는 레지스트리·없는 항목이면 null.
      */
     public static String json(String registry, String id) {
         String dir = DIRS.get(registry);
         if (dir == null || id == null) return null;
+        WorldgenPacks packs = WorldgenPacks.current();
+        WorldgenPacks.Kind kind = packKind(registry);
+        if (kind != null && packs.active()) {
+            ResourceId rid = ResourceId.tryParse(id);
+            WorldgenPacks.Item it = rid == null ? null : packs.item(kind, rid);
+            if (it != null && !(builtinWins(kind) && CACHE.computeIfAbsent(dir, WorldgenIndex::load).containsKey(rid.toString()))) return it.json().toString();
+            if (rid != null && !builtinWins(kind) && packs.hidesBuiltin(kind, rid)) return null;
+        }
         int colon = id.indexOf(':');
         if (colon >= 0 && !id.startsWith("minecraft:")) return null;   // 내장 데이터는 minecraft 이름뿐
         String path = colon >= 0 ? id.substring(colon + 1) : id;
@@ -92,7 +131,7 @@ public final class WorldgenIndex {
     }
 
     /** 폴더 아래 모든 .json 의 폴더 기준 경로(확장자 없이, 예 "oak", "ore/x"). 폴더 파일이든 jar 안이든 읽는다. */
-    private static List<String> listIds(ClassLoader cl, String resourceDir) {
+    static List<String> listIds(ClassLoader cl, String resourceDir) {
         URL url = cl.getResource(resourceDir);
         if (url == null) return new ArrayList<>();
         try {

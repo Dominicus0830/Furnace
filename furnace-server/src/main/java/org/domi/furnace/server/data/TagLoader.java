@@ -150,13 +150,55 @@ public final class TagLoader {
         return out;
     }
 
+    /**
+     * 바닐라 팩 몫을 서버 내장 자료(builtinDir, classpath)로 대신하고 그 위에 다른 팩들의 태그를 쌓아 푼다(월드젠 — 내장 자료로 도는 생성기가 쓴다).
+     * known 은 레지스트리에 있는 이름. 바닐라 말고는 이 태그 폴더를 건드리는 팩이 없으면 null(내장 태그 그대로).
+     */
+    public static Map<String, List<String>> loadOverBuiltin(ResourceManager rm, String registry, String builtinDir, java.util.Collection<String> known) {
+        String dir = tagsDir(registry);
+        java.util.function.Predicate<ResourceId> hidden = rm.filtersAbove(PackRepository.VANILLA);
+        boolean touched = false;
+        Map<ResourceId, JsonObject> builtin = org.domi.furnace.server.world.gen.WorldgenPacks.builtinJson(builtinDir);
+        if (hidden != null) for (ResourceId id : builtin.keySet()) touched |= hidden.test(id.withPath(dir + "/" + id.path() + ".json"));
+        for (var l : rm.listResourceStacks(dir, id -> id.path().endsWith(".json")).values()) {
+            for (ResourceManager.Resource r : l) touched |= !PackRepository.VANILLA.equals(r.packId());
+        }
+        if (!touched) return null;
+        Map<ResourceId, List<Entry>> raw = new HashMap<>();
+        for (var e : builtin.entrySet()) {
+            ResourceId id = e.getKey();
+            if (hidden != null && hidden.test(id.withPath(dir + "/" + id.path() + ".json"))) continue;
+            List<Entry> list = new ArrayList<>();
+            for (JsonElement v : e.getValue().getAsJsonArray("values")) list.add(parseEntry(v, PackRepository.VANILLA));
+            raw.put(id, list);
+        }
+        read(rm, dir, PackRepository.VANILLA, raw);
+        List<String> names = List.copyOf(known);
+        Map<ResourceId, Integer> index = new HashMap<>();
+        for (int i = 0; i < names.size(); i++) index.put(ResourceId.parse(names.get(i)), i);
+        Map<String, List<String>> out = new java.util.TreeMap<>();
+        for (var e : build(raw, index::get).entrySet()) {
+            List<String> list = new ArrayList<>(e.getValue().length);
+            for (int x : e.getValue()) list.add(names.get(x));
+            out.put(e.getKey().toString(), List.copyOf(list));
+        }
+        return out;
+    }
+
     static Map<ResourceId, List<Entry>> read(ResourceManager rm, String dir) {
         Map<ResourceId, List<Entry>> out = new HashMap<>();
+        read(rm, dir, null, out);
+        return out;
+    }
+
+    /** dir 의 태그 파일을 아래→위로 out 에 쌓는다. skipPack 의 것은 건너뛴다(null 이면 없음). */
+    private static void read(ResourceManager rm, String dir, String skipPack, Map<ResourceId, List<Entry>> out) {
         String prefix = dir + "/";
         for (var e : rm.listResourceStacks(dir, id -> id.path().endsWith(".json")).entrySet()) {
             ResourceId file = e.getKey();
             ResourceId tagId = file.withPath(file.path().substring(prefix.length(), file.path().length() - ".json".length()));
             for (ResourceManager.Resource r : e.getValue()) {
+                if (r.packId().equals(skipPack)) continue;
                 try (InputStream in = r.open().get()) {
                     JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
                     List<Entry> list = out.computeIfAbsent(tagId, k -> new ArrayList<>());
@@ -169,7 +211,6 @@ public final class TagLoader {
                 }
             }
         }
-        return out;
     }
 
     private static Entry parseEntry(JsonElement v, String pack) {

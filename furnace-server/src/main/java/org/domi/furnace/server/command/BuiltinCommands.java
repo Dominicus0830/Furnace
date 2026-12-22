@@ -92,7 +92,18 @@ final class BuiltinCommands {
         ServerCommands.registerStop(d);
         org.domi.furnace.server.command.builtin.TransferCommand.register(d);
         PlayerListCommands.registerWhitelist(d);
+        allowGrantedPermissions(d);
         registerNamespacedAliases(d);
+    }
+
+    /** 바닐라 루트 명령은 권한 플러그인이 "minecraft.command.이름" 을 준 플레이어도 쓴다(Paper). 별칭(tp)은 가리키는 명령(teleport)의 이름을 본다. */
+    private static void allowGrantedPermissions(CommandDispatcher<CommandSource> d) {
+        for (var node : d.getRoot().getChildren()) {
+            var target = node;
+            while (target.getRedirect() != null && target.getRedirect() != d.getRoot()) target = target.getRedirect();
+            String name = target.getName();
+            node.allowAlso(source -> source.grantedCommand(name));
+        }
     }
 
     /**
