@@ -128,6 +128,8 @@
 | `AsyncChatEvent` | `SERVER_DRIVEN` | - | 채팅 방송(스팸 감시는 그대로 센다) |
 | `AsyncPlayerSendSuggestionsEvent` | `SERVER_DRIVEN` | - | 자동완성 응답(취소하면 보내지 않음) |
 | `PlayerCommandPreprocessEvent` | `SERVER_DRIVEN` | - | 명령 실행 |
+| `BlockCauldronLevelChangeEvent` | `SERVER_DRIVEN` | - | 바뀌려던 가마솥 상태 |
+| `BlockMoistureChangeEvent` | `SERVER_DRIVEN` | - | 바뀌려던 경작지 습도 |
 | `BlockFadeEvent` | `SERVER_DRIVEN` | - | 사라지려던 블록(산호·얼음·불 등) |
 | `BlockFormEvent` | `SERVER_DRIVEN` | - | 생기려던 블록(흑요석·눈·번지는 버섯 — `BlockSpreadEvent` 포함) |
 | `BrewEvent` | `SERVER_DRIVEN` | - | 병, 재료 |

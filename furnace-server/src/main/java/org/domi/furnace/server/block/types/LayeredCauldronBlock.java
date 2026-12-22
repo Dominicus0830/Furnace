@@ -36,7 +36,7 @@ public class LayeredCauldronBlock extends AbstractCauldronBlock {
     public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
         if (entity.isOnFire() && isEntityInsideContent(state, pos, entity)) {
             entity.clearFire();
-            if (entity.mayInteract(level, pos)) handleEntityOnFireInside(state, level, pos);
+            if (entity.mayInteract(level, pos)) handleEntityOnFireInside(state, level, pos, entity);
         }
     }
 
@@ -44,33 +44,45 @@ public class LayeredCauldronBlock extends AbstractCauldronBlock {
     public void entityInsidePlayer(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Player p, boolean mayInteract) {
         if (p.isOnFire() && isInsideContent(state, pos, p.y(), p.y() + p.bbHeight())) {
             p.clearFire();
-            if (mayInteract) handleEntityOnFireInside(state, level, pos);
+            if (mayInteract) handleEntityOnFireInside(state, level, pos, p);
         }
     }
 
     /** handleEntityOnFireInside: 가루눈 가마솥이면 같은 높이의 물 가마솥으로, 아니면 한 단계 줄인다. */
-    protected void handleEntityOnFireInside(int state, BlockLevel level, Pos pos) {
+    protected void handleEntityOnFireInside(int state, BlockLevel level, Pos pos, Object who) {
         if (precipitation.equals("snow")) {
-            lowerFillLevel(B.withPropertiesOf(B.id("water_cauldron"), state), level, pos);
+            lowerFillLevel(B.withPropertiesOf(B.id("water_cauldron"), state), level, pos, who, "EXTINGUISH");
         } else {
-            lowerFillLevel(state, level, pos);
+            lowerFillLevel(state, level, pos, who, "EXTINGUISH");
         }
     }
 
-    /** lowerFillLevel: 한 단계 줄이고 0 이면 빈 가마솥. */
-    public static void lowerFillLevel(int state, BlockLevel level, Pos pos) {
+    /**
+     * Paper changeLevel: 플러그인 CauldronLevelChangeEvent 로 새 상태(처리기가 바꿀 수 있다)를 정해 놓고 취소면 거짓.
+     * gameEvent 가 참이면 block_change 게임 이벤트도 낸다. who 는 바꾼 엔티티(없으면 null).
+     */
+    public static boolean changeLevel(int oldState, BlockLevel level, Pos pos, int newState, Object who, String reason, boolean gameEvent) {
+        int result = level.gameEvents().cauldronLevelChange(level.dimension(), pos, oldState, newState, who, reason);
+        if (result < 0) return false;
+        level.setBlockAndUpdate(pos, result);
+        if (gameEvent) level.gameEvent("minecraft:block_change", pos, null, result);
+        return true;
+    }
+
+    /** Paper lowerFillLevel(state, level, pos, entity, reason): 한 단계 줄이고 0 이면 빈 가마솥. 취소면 거짓. */
+    public static boolean lowerFillLevel(int state, BlockLevel level, Pos pos, Object who, String reason) {
         int n = LEVEL.intValue(state) - 1;
         int s = n == 0 ? B.defaultState(CAULDRON) : LEVEL.withInt(state, n);
-        level.setBlockAndUpdate(pos, s);
-        level.gameEvent("minecraft:block_change", pos, null, s);
+        return changeLevel(state, level, pos, s, who, reason, true);
     }
+
+    /** lowerFillLevel: 한 단계 줄이고 0 이면 빈 가마솥. */
+    public static void lowerFillLevel(int state, BlockLevel level, Pos pos) { lowerFillLevel(state, level, pos, null, "UNKNOWN"); }
 
     @Override
     public void handlePrecipitation(int state, BlockLevel level, Pos pos, String precipitation) {
         if (CauldronBlock.shouldHandlePrecipitation(level, precipitation) && LEVEL.intValue(state) != 3 && precipitation.equals(this.precipitation)) {
-            int s = LEVEL.cycle(state);
-            level.setBlockAndUpdate(pos, s);
-            level.gameEvent("minecraft:block_change", pos, null, s);
+            changeLevel(state, level, pos, LEVEL.cycle(state), null, "NATURAL_FILL", true);
         }
     }
 
@@ -80,9 +92,7 @@ public class LayeredCauldronBlock extends AbstractCauldronBlock {
     @Override
     protected void receiveStalactiteDrip(int state, BlockLevel level, Pos pos, int fluid) {
         if (!isFull(state)) {
-            int s = LEVEL.withInt(state, LEVEL.intValue(state) + 1);
-            level.setBlockAndUpdate(pos, s);
-            level.gameEvent("minecraft:block_change", pos, null, s);
+            if (!changeLevel(state, level, pos, LEVEL.withInt(state, LEVEL.intValue(state) + 1), null, "NATURAL_FILL", true)) return;
             level.levelEvent(null, 1047, pos, 0);
         }
     }

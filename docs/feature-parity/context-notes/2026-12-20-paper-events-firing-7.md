@@ -49,3 +49,12 @@
 
 ## 불꽃 로켓 터짐 (FireworkExplodeEvent)
 - Paper FireworkRocketEntity: tick(수명 초과)·inactiveTick(비활성 구간 수명 초과)·onHitEntity·onHitBlock(폭발 효과가 있을 때) 네 곳에서 explode 전에 부르고, 취소하면 안 터진다. Furnace 는 inactiveTick 이 없어 같이 만듦. 시험 FireworkExplodeEventTest.
+
+## 경작지 습도 (MoistureChangeEvent)
+- Paper FarmBlock.randomTick: 마르며 습도 −1, 물·비로 7 이 될 때 handleMoistureChangeEvent(새 상태, 플래그 2) → 취소하면 안 바뀐다. 흙으로 마르는 것은 BlockFadeEvent(기존). Furnace 이벤트 BlockMoistureChangeEvent, B.moistureChange. 시험 PluginApiFormEventsTest.
+
+## CauldronLevelChangeEvent (BlockCauldronLevelChangeEvent)
+- Paper 처럼 가마솥 내용물이 바뀌기 직전에 불린다. reason: BUCKET_FILL/EMPTY, BOTTLE_FILL/EMPTY, BANNER/ARMOR/SHULKER_WASH, EXTINGUISH, NATURAL_FILL(비·고드름 방울), UNKNOWN.
+- 서버 훅은 `LayeredCauldronBlock.changeLevel`(이벤트→setBlockAndUpdate→선택적 게임 이벤트). 이벤트는 아이템 교환·통계·소리 앞에서 불리고, 취소하면 SUCCESS 로 끝난다(Paper 동일). 자연 변화는 entity null.
+- newState 를 바꾸면 그 상태로 설정된다(호환 다리가 CompatBlockData 로 되돌림).
+
