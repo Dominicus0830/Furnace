@@ -39,6 +39,7 @@ class net.minecraft.world.entity.npc.Villager  owner=org.domi.furnace.compat.nms
   updateMerchantTimer:I => server read=owner write
   lastRestockGameTime:J => server read=owner write
   lastGossipDecayTime:J => server read=owner write
+  gossips => org.domi.furnace.compat.nms.NmsEntityFields.gossips read=owner
   assignProfessionWhenSpawned:Z => server read=owner write
   foodLevel:I => server read=owner write
   lastGossipTime:J => server read=owner write
@@ -632,3 +633,24 @@ class net.minecraft.world.entity.monster.Phantom  owner=org.domi.furnace.compat.
   shouldBurnInDay:Z => server read=owner write
 class net.minecraft.world.entity.monster.AbstractSkeleton  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   shouldBurnInDay:Z => server read=owner write
+# 주민 소문 표 보기(NmsLinkedGossipContainer)가 상위로 삼는 Paper 클래스 — 몸통은 전체 껍데기에서
+class net.minecraft.world.entity.ai.gossip.GossipType
+  MAJOR_NEGATIVE
+  MINOR_NEGATIVE
+  MINOR_POSITIVE
+  MAJOR_POSITIVE
+  TRADING
+ref net.minecraft.world.entity.ai.gossip.GossipContainer
+  <init>()V
+  gossips
+  getGossipEntries
+  decay
+  transferFrom
+  getReputation
+  getCountForType
+  add
+  remove(Ljava/util/UUID;Lnet/minecraft/world/entity/ai/gossip/GossipType;)V
+  remove(Ljava/util/UUID;Lnet/minecraft/world/entity/ai/gossip/GossipType;I)V
+  remove(Lnet/minecraft/world/entity/ai/gossip/GossipType;)V
+  store
+  update

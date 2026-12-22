@@ -109,6 +109,9 @@ final class ConnectionInfo implements PlayerConnection {
     public CompletableFuture<byte[]> requestCookie(String key) { return handler.apiRequestCookie(key); }
 
     @Override
+    public CompletableFuture<java.util.Optional<byte[]>> loginQuery(String channel, byte[] data) { return handler.apiLoginQuery(channel, data); }
+
+    @Override
     public void storeCookie(String key, byte[] value) { handler.apiStoreCookie(key, value); }
 
     @Override

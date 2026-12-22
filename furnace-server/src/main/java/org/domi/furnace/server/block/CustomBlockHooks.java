@@ -25,12 +25,20 @@ public final class CustomBlockHooks {
 
         /** 청크 무작위 틱 끝: 무작위 틱 받는 종류의 표시마다 바닐라와 같은 확률로(레벨 난수는 쓰지 않는다). */
         void randomTicks(ChunkLevel level, org.domi.furnace.server.world.ChunkColumn col, int x0, int z0, int randomTickSpeed);
+
+        /** 클라이언트에 다른 상태로 보이는 종류가 있는가(싸게 — 없으면 보내는 길이 칸 표시를 찾지 않는다). */
+        boolean anyAppearance();
+
+        /** 표시 entry 가 붙은 state 칸이 클라이언트에 보일 상태. 등록되지 않았거나 state 가 그 바탕 상태가 아니면 state. */
+        int appearance(CustomBlockEntry entry, int state);
     }
 
     /** 사용자 블록 칸에 묶인 동작이 다는 표시(바닐라 블록과 갈리는 자리 — 오른쪽 클릭 FAIL 은 아이템 사용으로 넘어가지 않는다). */
     public interface Bound {}
 
     private static volatile Handler handler;
+    /** 클라이언트 모양 세대: 종류마다 보이는 상태가 바뀔 때 오른다 — 그 전에 만든 청크 본문 캐시는 버린다. */
+    private static volatile int epoch;
 
     private CustomBlockHooks() {}
 
@@ -41,4 +49,37 @@ public final class CustomBlockHooks {
 
     /** 지금 끼운 것이 h 일 때만 뺀다. */
     public static void uninstall(Handler h) { if (handler == h) handler = null; }
+
+    public static int epoch() { return epoch; }
+
+    /** 보이는 상태가 바뀌었다(등록·해제). 끼우기·빼기 뒤에 부른다. */
+    public static synchronized void bumpEpoch() { epoch++; }
+
+    /** 클라이언트에 보낼 그 칸의 상태: 다른 모양으로 보이는 사용자 블록 칸이면 그 모양, 아니면 state. lx·lz 는 청크 안 0..15. */
+    public static int clientState(org.domi.furnace.server.world.ChunkColumn col, int lx, int y, int lz, int state) {
+        Handler h = handler;
+        if (h == null || !h.anyAppearance() || !h.carrier(state) || !col.hasCustomBlocks()) return state;
+        CustomBlockEntry e = col.customBlockAt(lx, y, lz);
+        return e == null ? state : h.appearance(e, state);
+    }
+
+    /** 레벨 칸판 {@link #clientState(org.domi.furnace.server.world.ChunkColumn, int, int, int, int)}. */
+    public static int clientState(BlockLevel level, Pos pos, int state) {
+        Handler h = handler;
+        if (h == null || !h.anyAppearance() || !h.carrier(state)) return state;
+        CustomBlockEntry e = level.customBlockAt(pos);
+        return e == null ? state : h.appearance(e, state);
+    }
+
+    /**
+     * 캐기 속도 맞춤 배율: 클라이언트는 보이는 상태로 진행을 예측하므로, 그 칸이 다른 모양의 사용자 블록이면 서버 진행 / 클라이언트 진행.
+     * 아니면(또는 클라이언트가 그 모양을 못 캐면) 1. 둘 다 같은 플레이어 파괴 속도(도구·효과·물속·땅 위)를 곱하므로 캐는 동안 배율이 유지된다.
+     */
+    public static double breakSpeedFactor(BlockLevel level, Pos pos, int state, BlockActor player, float serverProgress) {
+        int shown = clientState(level, pos, state);
+        if (shown == state) return 1.0;
+        float client = BlockBehaviors.of(shown).getDestroyProgress(shown, player, level, pos);
+        if (!(client > 0.0F) || Float.isInfinite(client) || Float.isNaN(serverProgress)) return 1.0;
+        return serverProgress / client;
+    }
 }
