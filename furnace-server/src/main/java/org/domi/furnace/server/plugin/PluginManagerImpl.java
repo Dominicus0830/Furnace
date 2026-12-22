@@ -447,6 +447,7 @@ public final class PluginManagerImpl implements PluginManager {
         host.removeChannels(p);
         host.recipes().removeAll(p);
         host.brewing().removeAll(p);   // 양조 레시피
+        host.customEntities().removeAll(p);   // 사용자 엔티티 종류(붙은 동작은 다음 입구에서 떨어진다)
         host.dispenseBehaviors().removeAll(p);   // 발사기 동작
         host.gameRules().unregisterAll(p);
         host.difficulty().unregisterAll(p);

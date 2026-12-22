@@ -938,6 +938,9 @@ public final class PluginGameEvents implements GameEvents {
     public boolean wantsEntitiesLoad() { return wEntitiesLoad.on(); }
 
     @Override
+    public void customEntityAdded(org.domi.furnace.server.entity.Entity e) { host.customEntities().added(e); }
+
+    @Override
     public void entitiesLoad(String dimension, int cx, int cz, java.util.List<org.domi.furnace.server.entity.Entity> loaded) {
         if (!wEntitiesLoad.on()) return;
         var handles = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>(loaded.size());

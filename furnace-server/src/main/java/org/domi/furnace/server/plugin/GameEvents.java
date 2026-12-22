@@ -276,6 +276,12 @@ public interface GameEvents {
     /** 새 청크의 ChunkPopulateEvent(엔티티까지 불러온 직후). */
     default void chunkPopulate(String dimension, int cx, int cz) {}
 
+    /**
+     * 영속 데이터에 사용자 엔티티 종류 키가 있는 엔티티가 레벨에 막 들어왔다(불러오기·차원 이동, 스폰 이벤트 전, 주인 스레드): 그 종류가 등록돼 있으면
+     * 동작을 단다({@code e.overrides}). 없으면 그대로 둔다(바닐라 바탕 종류로 남고 키는 보관).
+     */
+    default void customEntityAdded(org.domi.furnace.server.entity.Entity e) {}
+
     /** 청크 엔티티 로드 이벤트를 듣는 처리기가 있는가. */
     default boolean wantsEntitiesLoad() { return false; }
 

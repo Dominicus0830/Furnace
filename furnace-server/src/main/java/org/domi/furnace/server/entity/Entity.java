@@ -553,8 +553,8 @@ public abstract non-sealed class Entity implements Rider {
     public void tick() { baseTick(); }
 
     /**
-     * 플러그인 NMS 하위 클래스의 재정의 걸개(T-237): 호환 계층이 그 엔티티를 넣을 때 주인 스레드에서 단다. 없으면 null(보통 엔티티는 입구마다 null 검사 하나).
-     * 주인 region 스레드에서만 읽고 쓴다. 저장하지 않는다.
+     * 플러그인 NMS 하위 클래스의 재정의 걸개(T-237): 호환 계층이 그 엔티티를 넣을 때 주인 스레드에서 단다. 공개 API 사용자 엔티티 종류(CustomEntities)도
+     * 여기 단다(종류 키는 영속 데이터에 저장돼 불러올 때 다시 단다). 없으면 null(보통 엔티티는 입구마다 null 검사 하나). 주인 region 스레드에서만 읽고 쓴다.
      */
     public EntityHooks overrides;
 
@@ -1510,6 +1510,8 @@ public abstract non-sealed class Entity implements Rider {
         if (removalReason.shouldDestroy()) stopRidingForced(this);
         if (!passengers.isEmpty()) for (Rider r : passengers) stopRidingForced(r);
         if (level != null) level.entityRemoved(this);
+        var hooks = overrides;
+        if (hooks != null) hooks.removed(this);
         entityData().unwatch();   // 플러그인 칸 보기(D5): 빠진 엔티티의 사본 갱신을 멈춘다
     }
 
@@ -2442,6 +2444,8 @@ public abstract non-sealed class Entity implements Rider {
             tag.put("Tags", tagList);
         }
         addAdditionalSaveData(tag);
+        var hooks = overrides;
+        if (hooks != null) hooks.beforeSave(this);   // 사용자 엔티티 종류: 동작 데이터를 영속 데이터에
         NbtCompound pdc = persistentData;
         if (pdc != null && !pdc.tags().isEmpty()) tag.putCompound("BukkitValues", pdc.copy());   // 플러그인 영속 데이터(Paper 와 같은 키)
         if (!passengers.isEmpty()) {
@@ -2586,6 +2590,15 @@ public abstract non-sealed class Entity implements Rider {
 
     /** 적힌 원인이 없을 때 — 기본은 모름. 주인을 아는 엔티티가 덮어쓴다. */
     protected org.domi.furnace.api.event.cause.CauseChain derivedOrigin() { return org.domi.furnace.api.event.cause.CauseChain.NONE; }
+
+    /** 영속 데이터의 사용자 엔티티 종류 키(furnace:custom_type). 없으면 null — 소유 region 스레드에서만. */
+    public final String customTypeKey() {
+        NbtCompound pdc = persistentData;
+        return pdc != null && pdc.tags().get(CUSTOM_TYPE) instanceof String k ? k : null;
+    }
+
+    /** 사용자 엔티티 종류 키·동작 데이터의 영속 데이터 이름(공개 API CustomEntities). */
+    public static final String CUSTOM_TYPE = "furnace:custom_type", CUSTOM_DATA = "furnace:custom_data";
 
     /** 영속 데이터(BukkitValues) 전체를 바꾼다(비어 있으면 없앤다 — load 가 BukkitValues 를 읽는 것과 같은 규칙). */
     public void replacePersistentData(NbtCompound values) {

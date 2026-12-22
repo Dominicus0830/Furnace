@@ -726,8 +726,35 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return RegionFuture.wrap(f != null ? f : CompletableFuture.failedFuture(new IllegalStateException("the chunk is not loaded: " + cp)));
     }
 
-    /** 소유 스레드에서: /summon 과 같은 경로로 만든다. 스폰 이벤트가 취소되면 null. */
+    /** 사용자 엔티티 종류(CustomEntitiesImpl): spawnEntity 와 같은 길에서, 넣기 직전에 prepare 로 서버 엔티티를 손질한다. */
+    CompletableFuture<Entity> spawnPrepared(String type, Location at, java.util.function.Consumer<org.domi.furnace.server.entity.Entity> prepare) {
+        String id;
+        try {
+            id = spawnableId(type, at);
+        } catch (IllegalArgumentException ex) {
+            return RegionFuture.wrap(CompletableFuture.failedFuture(ex));
+        }
+        ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
+        CompletableFuture<Entity> f = world.submitAtOwnedChunk(cp, r -> spawnOn(r, cp, id, at, "CUSTOM", true, prepare));
+        return RegionFuture.wrap(f != null ? f : CompletableFuture.failedFuture(new IllegalStateException("the chunk is not loaded: " + cp)));
+    }
+
+    /** {@link #spawnPrepared} 의 동기판(at 칸을 가진 region 스레드에서만). */
+    Entity spawnPreparedNow(String type, Location at, java.util.function.Consumer<org.domi.furnace.server.entity.Entity> prepare) {
+        String id = spawnableId(type, at);
+        ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
+        Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "spawnNow");
+        if (r == null) throw new IllegalStateException("the chunk is not loaded: " + cp);
+        return spawnOn(r, cp, id, at, "CUSTOM", true, prepare);
+    }
+
     private Entity spawnOn(Region r, ChunkPos cp, String id, Location at, String reason, boolean randomizeData) {
+        return spawnOn(r, cp, id, at, reason, randomizeData, null);
+    }
+
+    /** 소유 스레드에서: /summon 과 같은 경로로 만든다. 스폰 이벤트가 취소되면 null. */
+    private Entity spawnOn(Region r, ChunkPos cp, String id, Location at, String reason, boolean randomizeData,
+                           java.util.function.Consumer<org.domi.furnace.server.entity.Entity> prepare) {
         if (!r.chunkLoaded(cp)) throw new IllegalStateException("the chunk is not loaded: " + cp);
         var level = r.level();
         // /summon 과 같은 경로(SummonCommand.summonAt): 종류 id 만 든 태그로 만들고, 몹은 finalizeSpawn(COMMAND)
@@ -742,6 +769,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             if (mob instanceof org.domi.furnace.server.entity.Villager v) v.setFinalizeReason(org.domi.furnace.server.entity.spawn.SpawnReason.COMMAND);
             mob.finalizeSpawnGroup(level.random(), level.getCurrentDifficultyAt(mob.blockPosition()), null);
         }
+        if (prepare != null) prepare.accept(e);
         if (!level.addFreshEntityWithPassengers(e.spawnReason(reason))) return null;   // EntitySpawnEvent 취소(또는 UUID 겹침)
         return EntityHandle.of(host, e);
     }
