@@ -156,6 +156,8 @@ public final class StructureEngine {
      * 같은 epoch 안에서는 늘 같은 객체를 준다.
      */
     public StructureTemplate template(String id) {
+        TemplateManager m = templateManager;
+        if (m != null) m.settle(id);
         Templates t = templates;
         long now = TemplateManager.epoch();
         if (t.epoch() != now) templates = t = new Templates(now, new ConcurrentHashMap<>());

@@ -18,9 +18,6 @@ class LevelChunk {
 
     /** 이 청크의 월드(Paper 는 공개 필드 — 어댑터가 바로 읽는다). */
     public final net.minecraft.server.level.ServerLevel level;
-    /** Paper 가 더한 청크 좌표 필드(N2b-6). */
-    public final int locX;
-    public final int locZ;
     /**
      * Paper: 청크 시스템이 올려 둔 동안 참. Furnace 는 이 보기를 로드된 청크로만 만들므로 참으로 시작한다(내린 뒤 옛 보기도 참으로 남는다 —
      * 내림 여부는 {@code getLevel().hasChunk} 로 본다).
@@ -33,8 +30,6 @@ class LevelChunk {
         super(level.getWorld().furnaceHandle(), chunkX, chunkZ, fixed);
         this.loaded = fixed == null;
         this.level = (net.minecraft.server.level.ServerLevel) level;
-        this.locX = chunkX;
-        this.locZ = chunkZ;
     }
 
     /** 호환 모듈 전용: 로드된 청크의 새 보기(로드 여부는 부르는 쪽이 확인한다). 정체성 캐시({@code NmsChunks.loadedChunk})만 부른다. */

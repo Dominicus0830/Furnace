@@ -3,7 +3,7 @@ package net.minecraft.world.level.chunk.status;
 import java.util.Arrays;
 
 /**
- * 생성 단계 하나의 이웃 요구(Mojang 이름 shim, N2b-6). 바닐라 1.21.1 의 직접·누적 요구 계산 그대로이고, 생성 작업 자체는 없다(Furnace 생성기는 서버 안에 있다).
+ * 생성 단계 하나의 이웃 요구(Mojang 이름 shim, N2b-6). 바닐라 1.21.1 의 직접·누적 요구 계산 그대로다. 단계의 일({@code task})은 Paper 의 {@link ChunkStatusTasks} 몸통이고 서버의 생성기는 이 길을 쓰지 않는다(플러그인이 직접 부를 때만 돈다).
  * 플러그인이 {@code ChunkPyramid.LOADING_PYRAMID.getStepTo(FULL).getAccumulatedRadiusOf(LIGHT)} 처럼 티켓 수준을 셈할 때 쓴다(FAWE 빛 티켓).
  */
 class ChunkStep {
@@ -12,12 +12,21 @@ class ChunkStep {
     private final ChunkDependencies directDependencies;
     private final ChunkDependencies accumulatedDependencies;
     private final int blockStateWriteRadius;
+    private final ChunkStatusTask task;
+    /** Paper(moonrise): 거리마다 그 이웃이 이미 끝냈어야 할 단계. */
+    private final ChunkStatus[] byRadius;
 
-    private ChunkStep(ChunkStatus targetStatus, ChunkDependencies direct, ChunkDependencies accumulated, int blockStateWriteRadius) {
+    public ChunkStep(ChunkStatus targetStatus, ChunkDependencies direct, ChunkDependencies accumulated, int blockStateWriteRadius, ChunkStatusTask task) {
         this.targetStatus = targetStatus;
         this.directDependencies = direct;
         this.accumulatedDependencies = accumulated;
         this.blockStateWriteRadius = blockStateWriteRadius;
+        this.task = task;
+        this.byRadius = new ChunkStatus[getAccumulatedRadiusOf(ChunkStatus.EMPTY) + 1];
+        this.byRadius[0] = targetStatus.getParent();
+        for (ChunkStatus s = targetStatus.getParent(); s != ChunkStatus.EMPTY; s = s.getParent()) {
+            for (int r = 0, max = getAccumulatedRadiusOf(s); r <= max; r++) if (byRadius[r] == null) byRadius[r] = s;
+        }
     }
 
     public int getAccumulatedRadiusOf(ChunkStatus status) {
@@ -41,6 +50,7 @@ class ChunkStep {
         final ChunkStep parent;
         ChunkStatus[] directDependenciesByRadius;
         int blockStateWriteRadius = -1;
+        ChunkStatusTask task = ChunkStatusTasks::passThrough;
 
         Builder(ChunkStatus status, ChunkStep parent) {
             this.status = status;
@@ -70,9 +80,14 @@ class ChunkStep {
             return this;
         }
 
+        public Builder setTask(ChunkStatusTask task) {
+            this.task = task;
+            return this;
+        }
+
         public ChunkStep build() {
-            return new ChunkStep(status, new ChunkDependencies(java.util.List.of(directDependenciesByRadius)),
-                    new ChunkDependencies(java.util.List.of(buildAccumulated())), blockStateWriteRadius);
+            return new ChunkStep(status, new ChunkDependencies(com.google.common.collect.ImmutableList.copyOf(directDependenciesByRadius)),
+                    new ChunkDependencies(com.google.common.collect.ImmutableList.copyOf(buildAccumulated())), blockStateWriteRadius, task);
         }
 
         private ChunkStatus[] buildAccumulated() {

@@ -54,7 +54,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
         var pos = position();
         if (!(state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock eb)) return null;
         var be = eb.newBlockEntity(new net.minecraft.core.BlockPos(pos.x(), pos.y(), pos.z()), state);
-        if (be != null) be.loadWithComponents((net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(getSnapshotNBT()), null);
+        if (be != null) be.loadWithComponents(getSnapshotNBT(), null);
         return be;
     }
 
@@ -62,7 +62,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     @Override
     protected CraftBlockState copyTo(String dim, org.domi.furnace.api.world.BlockPos p) {
         CraftBlockEntityState c = (CraftBlockEntityState) furnaceFresh(() -> super.copyTo(dim, p));
-        c.furnaceLoadNbt(getSnapshotNBT());
+        c.furnaceLoadNbt(furnaceSnapshotCopy());
         return c;
     }
 
@@ -85,8 +85,13 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     /** 하위 클래스가 미뤄 둔 값(표지판 글 등)을 사본에 적는다(Paper applyTo 의 앞부분). */
     protected void applyToSnapshot() {}
 
-    /** 지금 사본(미뤄 둔 값까지 적은 것)의 복사본 — Paper getSnapshotNBT. */
-    public NbtCompound getSnapshotNBT() {
+    /** Paper getSnapshotNBT: 지금 사본(미뤄 둔 값까지 적은 것)의 복사본. */
+    public net.minecraft.nbt.CompoundTag getSnapshotNBT() {
+        return (net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(furnaceSnapshotCopy());
+    }
+
+    /** 지금 사본(미뤄 둔 값까지 적은 것)의 복사본 — 서버 NBT 형. */
+    public NbtCompound furnaceSnapshotCopy() {
         applyAll();
         return snapshot.copy();
     }
@@ -247,9 +252,21 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
         return snapshotInventory;
     }
 
+    /** Paper loadData: 블록 엔티티 NBT 를 사본에 싣는다. */
+    public void loadData(net.minecraft.nbt.CompoundTag tag) { furnaceLoadNbt(tag.furnace()); }
+
+    @Override
+    protected boolean updateInto(net.minecraft.world.level.LevelAccessor level, boolean force, boolean applyPhysics) {
+        if (!super.updateInto(level, force, applyPhysics)) return false;
+        var be = level.getBlockEntity(getPosition());
+        if (be != null) be.loadWithComponents(getSnapshotNBT(), level.registryAccess());
+        return true;
+    }
+
     @Override
     public boolean update(boolean force, boolean applyPhysics) {
         boolean result = super.update(force, applyPhysics);
+        if (result && isPlaced() && !(getWorldHandle() instanceof net.minecraft.world.level.Level)) return true;   // updateInto 가 블록 엔티티까지 썼다
         if (result && isPlaced()) {
             applyAll();
             var world = Compat.furnace().world(dimension());

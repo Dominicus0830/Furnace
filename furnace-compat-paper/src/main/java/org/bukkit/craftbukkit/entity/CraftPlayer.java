@@ -2104,7 +2104,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     /** block_entity_data: 사본 NBT 에서 위치·영속 데이터·종류 표지를 뺀 갱신 태그(Paper getUpdatePacket). 패킷이 없는 종류면 보내지 않는다. */
     private void sendTileData(int x, int y, int z, org.bukkit.craftbukkit.block.CraftBlockEntityState tile) {
-        org.domi.furnace.api.nbt.NbtCompound tag = tile.getSnapshotNBT();
+        org.domi.furnace.api.nbt.NbtCompound tag = tile.furnaceSnapshotCopy();
         String type = tag.contains("id") ? tag.getString("id") : null;
         if (type == null || !TILES_WITH_UPDATE_PACKET.contains(type)) return;
         for (String k : new String[] {"id", "x", "y", "z", "PublicBukkitValues", "components", "SpawnPotentials"}) tag.remove(k);

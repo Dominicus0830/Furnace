@@ -91,6 +91,14 @@ class LevelChunkSection {
         this.furnaceIndex = -1;
     }
 
+    /**
+     * Paper: 위와 같은 빈 섹션인데 그 월드의 광석 숨기기가 고른 상태를 팔레트에 미리 넣는다. 이 서버의 월드는 광석 숨기기를 패킷을 만들 때 스스로 하고
+     * (팔레트를 미리 채우지 않는다) 미리 넣을 것이 없다 — Paper 에서 그 기능을 끈 월드와 같다.
+     */
+    public LevelChunkSection(Registry<Biome> biomeRegistry, net.minecraft.world.level.Level level, net.minecraft.world.level.ChunkPos pos, int sectionY) {
+        this(biomeRegistry);
+    }
+
     private LevelChunkSection(ChunkAccess chunk, int index, int[] counts) {
         this.furnaceChunk = chunk;
         this.furnaceIndex = index;

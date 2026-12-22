@@ -124,6 +124,7 @@ public class CraftBlockState implements BlockState {
     @Override
     public boolean update(boolean force, boolean applyPhysics) {
         if (!isPlaced()) return true;
+        if (worldHandle != null && !(worldHandle instanceof net.minecraft.world.level.Level)) return updateInto(worldHandle, force, applyPhysics);
         Block block = getBlock();
         if (!force && block.getType() != getType()) return false;
         block.setBlockData(data, applyPhysics);
@@ -229,6 +230,17 @@ public class CraftBlockState implements BlockState {
     // ---- Paper 가 더한 NMS 쪽 표면
 
     /** Paper: 이 상태가 기록된 레벨(populator 등). 정하지 않았으면 놓인 상태의 서버 레벨, 놓이지 않았으면 null. */
+    /** 서버 레벨이 아닌 레벨(플러그인이 건넨 생성 영역)에서 읽은 상태를 그 레벨에 쓴다 — Paper CraftBlock.setTypeAndData 의 순서. */
+    protected boolean updateInto(LevelAccessor level, boolean force, boolean applyPhysics) {
+        var at = getPosition();
+        var old = level.getBlockState(at);
+        var now = ((org.bukkit.craftbukkit.block.data.CraftBlockData) data).getState();
+        if (!force && old.getBlock() != now.getBlock()) return false;
+        if (old.hasBlockEntity() && old.getBlock() != now.getBlock()) level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 0);
+        level.setBlock(at, now, applyPhysics ? 3 : 2 | 16 | 1024);
+        return true;
+    }
+
     public void setWorldHandle(LevelAccessor generatorAccess) { this.worldHandle = generatorAccess; }
 
     public LevelAccessor getWorldHandle() {

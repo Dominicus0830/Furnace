@@ -227,8 +227,9 @@ final class ShimSpec {
                 curName = w[0];
                 // ref 줄은 Paper 의 바닐라 몸통이 부르는 Paper 시간 측정 형식(co.aikar.timings)도 틀로 받는다 — 손 클래스가 그 형식을 구현한다.
                 // Paper 서버가 바닐라 클래스 사슬에 끼운 Paper 클래스(io.papermc.paper — 예: 레시피의 RecipeBookExactChoiceRecipe)도 틀로 받는다(2026-12-20)
-                if (!curName.startsWith("net.minecraft.") && !curName.startsWith("com.destroystokyo.paper.loottable.") && !(curRef && (curName.startsWith("co.aikar.timings.") || curName.startsWith("io.papermc.paper.") || curName.startsWith("com.destroystokyo.paper.loottable.")))) {
-                    throw err(file, no, "the spec covers net.minecraft classes only (ref lines also co.aikar.timings, io.papermc.paper, com.destroystokyo.paper.loottable): " + curName);
+                // 플러그인이 직접 만든 청크의 빛 배열(ca.spottedleaf.moonrise)도 틀로 받는다 — 손 조각 ChunkAccess 가 그 형식을 쥔다(2026-12-22)
+                if (!curName.startsWith("net.minecraft.") && !curName.startsWith("com.destroystokyo.paper.loottable.") && !(curRef && (curName.startsWith("co.aikar.timings.") || curName.startsWith("io.papermc.paper.") || curName.startsWith("ca.spottedleaf.moonrise.") || curName.startsWith("com.destroystokyo.paper.loottable.")))) {
+                    throw err(file, no, "the spec covers net.minecraft classes only (ref lines also co.aikar.timings, io.papermc.paper, ca.spottedleaf.moonrise, com.destroystokyo.paper.loottable): " + curName);
                 }
                 // 전리품 용기 다시 채우기 기록(com.destroystokyo.paper.loottable.PaperLootableInventoryData)도 ref 로 받는다 — 호환 보기가 그 클래스를 잇는다(2026-12-22)
                 curOwner = null;

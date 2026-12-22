@@ -404,7 +404,14 @@ final class BodyCopies {
             "io/papermc/paper/inventory/BrewingSimpleContainerData", "io/papermc/paper/commands/DelegatingCommandSource",
             // 패킷에 넣을 아이템에서 남이 보면 안 되는 내용을 비우는 코덱(스레드마다 스위치 하나)과, 레지스트리 조회기를 감싼 값 바꾸개
             "io/papermc/paper/util/DataSanitizationUtil", "io/papermc/paper/util/DataSanitizationUtil$DataSanitizer", "io/papermc/paper/util/DataSanitizationUtil$DataSanitizationCodec",
-            "io/papermc/paper/registry/data/util/Conversions", "io/papermc/paper/adventure/WrapperAwareSerializer");
+            "io/papermc/paper/registry/data/util/Conversions", "io/papermc/paper/adventure/WrapperAwareSerializer",
+            // 구조물 조각이 상자·스포너를 놓을 때 레벨을 감싸는 것(넘겨주기와 플러그인 변형기 한 겹)과 그 변형기
+            "org/bukkit/craftbukkit/util/DelegatedGeneratorAccess", "org/bukkit/craftbukkit/util/TransformerGeneratorAccess",
+            "org/bukkit/craftbukkit/util/CraftStructureTransformer", "org/bukkit/craftbukkit/util/CraftStructureTransformer$CraftTransformationState",
+            // 주민·꿀벌이 쓰는 관심 지점 찾기(PoiManager·SectionStorage 를 읽는 정적 계산)
+            "io/papermc/paper/util/PoiAccess",
+            // 청크 빛 한 칸(배열 두 벌과 상태 숫자, 스레드마다 빌려 쓰는 배열 통)
+            "ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray", "ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray$SaveState");
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 

@@ -8,31 +8,65 @@ import net.minecraft.world.level.chunk.ChunkAccess;
  * 살아 있는 네 종류의 {@link #setRawData}·{@link #update}(N2b-2)는 바닐라 그대로 서버 하이트맵에 쓴다 — 서버 청크는 고정 하이트맵 모드로 들어가 그 뒤로는
  * 바닐라 증분 갱신으로만 바뀐다(블록에서 다시 계산하지 않는다). 저장 표시는 하지 않는다. 주인이 아닌 스레드의 쓰기는 거울 일지에 쌓여 주인이 섹션 쓰기와 같은
  * 순서로 재생한다(N2b-4, 보통 같은 틱 안). 그 스레드의 하이트맵 읽기는 재생·공개 전까지 공개 스냅샷이고(하이트맵 덧칠은 없다), {@code update} 의 돌려줌은
- * false 다(주인이 재생할 때의 결과를 그 자리에서 알 수 없다). 월드젠 종류에 쓰기와 따로 만드는 생성자는 없다(N2b-6 — FAWE 는 쓰지 않는다).
+ * false 다(주인이 재생할 때의 결과를 그 자리에서 알 수 없다).
+ * <p>바닐라 생성자로 만든 것(2026-12-22 — 플러그인이 직접 만든 청크의 하이트맵도)은 서버와 이어지지 않고 자기 칸 256개를 든다.
  */
 public class Heightmap {
 
     private final ChunkAccess chunk;
     private final Types type;
+    /** 자기 칸(첫 빈 y − 최저 높이, x + z*16). 서버 청크의 보기면 null. */
+    private final int[] own;
 
     private Heightmap(ChunkAccess chunk, Types type, boolean view) {
         this.chunk = java.util.Objects.requireNonNull(chunk, "chunk");
         this.type = java.util.Objects.requireNonNull(type, "type");
+        this.own = view ? null : new int[256];
     }
+
+    /** 바닐라 생성자: 모든 칸이 최저 높이인 하이트맵. 청크에는 넣지 않는다. */
+    public Heightmap(ChunkAccess chunk, Types type) { this(chunk, type, false); }
 
     /** 호환 모듈 전용: 청크의 하이트맵 보기. */
     public static Heightmap furnaceView(ChunkAccess chunk, Types type) { return new Heightmap(chunk, type, true); }
 
-    /** 그 칸(청크 안 x·z, 0~15) 위로 처음 비는 y — 가장 높은 해당 블록 y + 1. 빈 기둥이면 최저 높이. */
     /**
-     * 바닐라 Heightmap#primeHeightmaps: 청크에 그 종류의 하이트맵을 채운다. Furnace 청크의 하이트맵은 서버 청크를 비추는 살아 있는 보기라
+     * 바닐라 Heightmap#primeHeightmaps: 청크에 그 종류의 하이트맵을 채운다(플러그인이 직접 만든 청크는 블록을 위에서 훑는다). 서버 청크의 하이트맵은 서버 청크를 비추는 살아 있는 보기라
      * 따로 계산해 채울 것이 없다 — 없는 종류의 보기를 만들어 "채워진" 것으로 보이게 한다.
      */
     public static void primeHeightmaps(ChunkAccess chunk, java.util.Set<Types> types) {
-        for (Types t : types) chunk.getOrCreateHeightmapUnprimed(t);
+        java.util.List<Heightmap> fill = new java.util.ArrayList<>();
+        for (Types t : types) {
+            Heightmap h = chunk.getOrCreateHeightmapUnprimed(t);
+            if (h.own != null) fill.add(h);
+        }
+        if (fill.isEmpty()) return;
+        // 블록이 든 맨 위 섹션부터(바닐라 getHighestSectionPosition + 16)
+        var sections = chunk.getSections();
+        int filled = sections.length - 1, bottom = chunk.getMinBuildHeight();
+        while (filled > 0 && sections[filled].hasOnlyAir()) filled--;
+        int top = bottom + (filled + 1) * 16;
+        var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                java.util.List<Heightmap> left = new java.util.ArrayList<>(fill);
+                for (int y = top - 1; y >= bottom && !left.isEmpty(); y--) {
+                    var state = chunk.getBlockState(pos.set(x, y, z));
+                    if (state.is(net.minecraft.world.level.block.Blocks.AIR)) continue;
+                    int i = x + z * 16, first = y + 1 - bottom;
+                    left.removeIf(h -> {
+                        if (!h.type.isOpaque().test(state)) return false;
+                        h.own[i] = first;
+                        return true;
+                    });
+                }
+            }
+        }
     }
 
+    /** 그 칸(청크 안 x·z, 0~15) 위로 처음 비는 y — 가장 높은 해당 블록 y + 1. 빈 기둥이면 최저 높이. */
     public int getFirstAvailable(int x, int z) {
+        if (own != null) return chunk.getMinBuildHeight() + own[x + z * 16];
         if (!type.keepAfterWorldgen()) return chunk.getMinBuildHeight();
         return chunk.furnaceFirstAvailable(type, x & 15, z & 15);
     }
@@ -44,6 +78,7 @@ public class Heightmap {
      * 다시 찾는다. 바뀌면 true. 칸은 바닐라처럼 x + z*16 으로 고른다(자르지 않는다 — 범위 밖이면 바닐라 SimpleBitStorage 처럼 IllegalArgumentException).
      */
     public boolean update(int x, int y, int z, net.minecraft.world.level.block.state.BlockState state) {
+        if (own != null) return updateOwn(x, y, z, state);
         if (!type.keepAfterWorldgen()) throw wgWrite("update");
         int index = x + z * 16;
         if (index < 0 || index > 255) {
@@ -52,11 +87,36 @@ public class Heightmap {
         return chunk.furnaceHeightmapUpdate(type, index & 15, y, index >> 4, state.furnaceStateId());
     }
 
+    private boolean updateOwn(int x, int y, int z, net.minecraft.world.level.block.state.BlockState state) {
+        int first = getFirstAvailable(x, z);
+        if (y <= first - 2) return false;
+        int bottom = chunk.getMinBuildHeight();
+        if (type.isOpaque().test(state)) {
+            if (y < first) return false;
+            own[x + z * 16] = y + 1 - bottom;
+            return true;
+        }
+        if (first - 1 != y) return false;
+        var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+        int below = y - 1;
+        while (below >= bottom && !type.isOpaque().test(chunk.getBlockState(pos.set(x, below, z)))) below--;
+        own[x + z * 16] = below + 1 - bottom;
+        return true;
+    }
+
     /**
      * 바닐라 Heightmap.setRawData: 길이가 바닐라 배열과 같으면 값을 그대로 복사(검사 없음), 다르면 경고를 남기고 이 종류를 지금 블록에서 다시 채운다
      * (찾지 못한 기둥은 옛 값 그대로 — 바닐라 primeHeightmaps). 바닐라처럼 복사는 이 하이트맵에, 다시 채우기는 <b>인자로 받은</b> 청크·종류에 한다.
      */
     public void setRawData(ChunkAccess chunk, Types type, long[] rawData) {
+        if (own != null) {
+            if (!unpack(rawData)) {
+                org.slf4j.LoggerFactory.getLogger(Heightmap.class).warn("Ignoring heightmap data for chunk {}, size does not match; expected: {}, got: {}",
+                        chunk.getPos(), getRawData().length, rawData.length);
+                primeHeightmaps(chunk, java.util.EnumSet.of(type));
+            }
+            return;
+        }
         if (!this.type.keepAfterWorldgen()) throw wgWrite("setRawData");
         int bits = 32 - Integer.numberOfLeadingZeros(this.chunk.getHeight());   // getRawData 와 같은 배치
         int perLong = 64 / bits;
@@ -66,6 +126,15 @@ public class Heightmap {
             if (!type.keepAfterWorldgen()) throw wgWrite("setRawData");
             chunk.furnaceSetHeightmapRaw(type, rawData);   // 길이가 틀려 서버가 그 청크의 그 종류를 prime(경고 포함)
         }
+    }
+
+    private boolean unpack(long[] raw) {
+        int bits = 32 - Integer.numberOfLeadingZeros(chunk.getHeight());
+        int perLong = 64 / bits;
+        if (raw.length != (256 + perLong - 1) / perLong) return false;
+        long mask = (1L << bits) - 1L;
+        for (int i = 0; i < 256; i++) own[i] = (int) (raw[i / perLong] >>> ((i % perLong) * bits) & mask);
+        return true;
     }
 
     private RuntimeException wgWrite(String what) {
@@ -83,6 +152,10 @@ public class Heightmap {
         int perLong = 64 / bits;
         long[] out = new long[(256 + perLong - 1) / perLong];
         long mask = (1L << bits) - 1L;
+        if (own != null) {
+            for (int i = 0; i < 256; i++) out[i / perLong] |= (own[i] & mask) << ((i % perLong) * bits);
+            return out;
+        }
         if (!type.keepAfterWorldgen()) return out;   // 월드젠 종류는 비어 있다(모든 칸 = 최저 높이 → 0)
         int[] first = chunk.furnaceFirstAvailableAll(type);   // 한 판에서(다른 스레드면 공개 스냅샷 하나)
         for (int i = 0; i < 256; i++) {

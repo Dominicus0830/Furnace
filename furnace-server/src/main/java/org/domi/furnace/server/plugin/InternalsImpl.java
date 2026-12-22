@@ -663,6 +663,9 @@ public final class InternalsImpl implements Internals {
     @Override
     public org.domi.furnace.api.internal.FeatureInternals features() { return features; }
 
+    @Override
+    public org.domi.furnace.api.internal.TemplateStore templateStore(org.domi.furnace.api.world.World world) { return new TemplateStoreImpl(StructuresImpl.managerOf(world)); }
+
     private final ScoreboardInternalsImpl scoreboards;
 
     @Override

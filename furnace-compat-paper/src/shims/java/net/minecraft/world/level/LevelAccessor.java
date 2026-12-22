@@ -6,6 +6,10 @@ import net.minecraft.world.level.chunk.ChunkSource;
 interface LevelAccessor {
     ChunkSource getChunkSource();
 
+    /** 바닐라 LevelAccessor#hasChunk: 공급원에 묻는다(서버 레벨은 Level 이 직접 답한다). */
+    @Override
+    default boolean hasChunk(int x, int z) { return getChunkSource().hasChunk(x, z); }
+
     /** 바닐라 LevelAccessor#getCurrentDifficultyAt(T-211 3단계). */
     net.minecraft.world.DifficultyInstance getCurrentDifficultyAt(net.minecraft.core.BlockPos pos);
 

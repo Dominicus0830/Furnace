@@ -21,7 +21,9 @@ import org.domi.furnace.compat.nms.NmsChunks;
  * 자기 쓰기를 곧바로 읽는다(N2b-4).
  * <p>정체성(N2b-1): 바닐라처럼 로드 한 번에 shim 하나({@code NmsChunks.loadedChunk}), 그 안에 섹션 배열 {@code sections} 하나와 칸마다 섹션 객체 하나,
  * 하이트맵 맵 {@code heightmaps} 하나. {@link #getSections()} 는 늘 같은 배열이다. 배열 칸에 플러그인이 새 섹션을 넣으면(FAWE 의 VarHandle CAS 포함)
- * 주인 region 이 그 내용을 서버 섹션으로 들여오고 그 섹션을 그 자리의 보기로 붙인다(N2b-4 거울 — {@code FurnaceChunkMirror}). 생성 중 청크(ProtoChunk) 표면은 없다.
+ * 주인 region 이 그 내용을 서버 섹션으로 들여오고 그 섹션을 그 자리의 보기로 붙인다(N2b-4 거울 — {@code FurnaceChunkMirror}).
+ * <p>플러그인이 Paper 생성자로 직접 만든 청크(2026-12-22, {@link #furnaceLoose()})는 서버와 이어지지 않는 바닐라 청크다: 섹션·하이트맵·블록 엔티티 표·구조물 표·빛 배열을
+ * 이 객체가 든다. 서버 월드가 없고({@link #furnaceWorld()} 가 null) 거울도 없다.
  */
 class ChunkAccess {
 
@@ -43,6 +45,30 @@ class ChunkAccess {
     protected final java.util.Map<BlockPos, net.minecraft.nbt.CompoundTag> pendingBlockEntities = new java.util.HashMap<>();
     /** Paper 필드(보호): 섹션마다 생성 뒤 처리할 칸(packed 좌표) 목록 — 처음엔 비어 있는(null) 칸. */
     protected final it.unimi.dsi.fastutil.shorts.ShortList[] postProcessing;
+    /** Paper 필드(공개): 청크 좌표와 그 묶음 열쇠. */
+    public final int locX;
+    public final int locZ;
+    public final long coordinateKey;
+    /** Paper 필드(보호): 높이 범위(서버 청크는 이 보기 자신). */
+    protected final net.minecraft.world.level.LevelHeightAccessor levelHeightAccessor;
+    /** Paper 필드(보호): 옛 판 청크를 올릴 때 고칠 것. 서버 청크는 다 만든 청크라 바닐라처럼 비어 있다. */
+    protected final UpgradeData upgradeData;
+    /** Paper 필드(보호): 옛 판 지형과 이어 붙일 자료. Furnace 는 옛 판 청크(DataVersion&lt;3945)를 받지 않아 서버 청크에는 없다. */
+    protected net.minecraft.world.level.levelgen.blending.BlendingData blendingData;
+    /** Paper 필드: 생성 단계가 이 청크에 기억해 두는 노이즈 청크·동굴 바이옴 설정(부르는 쪽이 만들어 준다). */
+    protected net.minecraft.world.level.levelgen.NoiseChunk noiseChunk;
+    private net.minecraft.world.level.biome.BiomeGenerationSettings carverBiomeSettings;
+    /** Paper 필드(비공개): 플러그인이 만든 청크의 빛 배열(서버 청크는 서버 빛을 본다 — {@link #starlight$getBlockNibbles}). */
+    private volatile ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] blockNibbles;
+    private volatile ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] skyNibbles;
+    private volatile boolean[] skyEmptinessMap;
+    private volatile boolean[] blockEmptinessMap;
+
+    /** Furnace: 플러그인이 직접 만든 청크의 구조물 시작점·참조, 머문 시간, 저장 표시(서버 청크는 서버 값을 본다). */
+    private final java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, net.minecraft.world.level.levelgen.structure.StructureStart> furnaceStarts;
+    private final java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, it.unimi.dsi.fastutil.longs.LongSet> furnaceReferences;
+    private long furnaceInhabited;
+    private volatile boolean furnaceUnsaved;
 
     /** Furnace: 이 shim 의 거울(N2b-4 — 플러그인 쓰기를 주인이 서버로 들여온다). */
     final FurnaceChunkMirror furnaceMirror;
@@ -61,6 +87,14 @@ class ChunkAccess {
         this.furnaceWorld = java.util.Objects.requireNonNull(furnaceWorld, "world");
         this.pos = new ChunkPos(chunkX, chunkZ);
         this.chunkPos = this.pos;
+        this.locX = chunkX;
+        this.locZ = chunkZ;
+        this.coordinateKey = ChunkPos.asLong(chunkX, chunkZ);
+        this.levelHeightAccessor = this;
+        this.upgradeData = UpgradeData.EMPTY;
+        this.furnaceStarts = null;
+        this.furnaceReferences = null;
+        this.blockEntities = furnaceBlockEntityTable();
         this.sections = new LevelChunkSection[NmsChunks.bridge().height(furnaceWorld) >> 4];
         this.postProcessing = new it.unimi.dsi.fastutil.shorts.ShortList[sections.length];
         int[][] counts = initialCounts(sections.length);
@@ -79,10 +113,57 @@ class ChunkAccess {
         this.furnaceWorld = java.util.Objects.requireNonNull(furnaceWorld, "world");
         this.pos = new ChunkPos(chunkX, chunkZ);
         this.chunkPos = this.pos;
+        this.locX = chunkX;
+        this.locZ = chunkZ;
+        this.coordinateKey = ChunkPos.asLong(chunkX, chunkZ);
+        this.levelHeightAccessor = this;
+        this.upgradeData = UpgradeData.EMPTY;
+        this.furnaceStarts = null;
+        this.furnaceReferences = null;
+        this.blockEntities = furnaceBlockEntityTable();
         this.sections = new LevelChunkSection[0];
         this.postProcessing = new it.unimi.dsi.fastutil.shorts.ShortList[0];
         this.furnaceMirror = null;
     }
+
+    /**
+     * 바닐라 생성자 — 플러그인이 직접 만드는 청크. 서버와 이어지지 않는다: 넘긴 섹션을 그대로 쥐고(빈 칸은 공기 섹션), 쓰기는 이 객체에만 남는다.
+     * 섹션 수가 높이와 다르면 바닐라처럼 경고하고 넘긴 섹션을 버린다.
+     */
+    public ChunkAccess(ChunkPos pos, UpgradeData upgradeData, net.minecraft.world.level.LevelHeightAccessor heightAccessor,
+                       net.minecraft.core.Registry<Biome> biomeRegistry, long inhabitedTime, LevelChunkSection[] sections,
+                       net.minecraft.world.level.levelgen.blending.BlendingData blendingData) {
+        this.furnaceFixedView = null;
+        this.furnaceWorld = null;
+        this.furnaceMirror = null;
+        this.pos = pos;
+        this.chunkPos = pos;
+        this.locX = pos.x;
+        this.locZ = pos.z;
+        this.coordinateKey = ChunkPos.asLong(pos.x, pos.z);
+        this.upgradeData = upgradeData;
+        this.levelHeightAccessor = heightAccessor;
+        this.blendingData = blendingData;
+        this.isLightCorrect = false;
+        this.furnaceInhabited = inhabitedTime;
+        this.furnaceStarts = new java.util.HashMap<>();
+        this.furnaceReferences = new java.util.HashMap<>();
+        this.blockEntities = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>();
+        this.sections = new LevelChunkSection[heightAccessor.getSectionsCount()];
+        this.postProcessing = new it.unimi.dsi.fastutil.shorts.ShortList[this.sections.length];
+        if (sections != null) {
+            if (sections.length == this.sections.length) System.arraycopy(sections, 0, this.sections, 0, sections.length);
+            else org.slf4j.LoggerFactory.getLogger(ChunkAccess.class).warn("Could not set level chunk sections, array length is {} instead of {}", sections.length, this.sections.length);
+        }
+        for (int i = 0; i < this.sections.length; i++) if (this.sections[i] == null) this.sections[i] = new LevelChunkSection(biomeRegistry);
+        if (!(this instanceof ImposterProtoChunk)) {
+            starlight$setBlockNibbles(furnaceEmptyLight(heightAccessor));
+            starlight$setSkyNibbles(furnaceEmptyLight(heightAccessor));
+        }
+    }
+
+    /** 호환 모듈 전용: 플러그인이 직접 만든, 서버와 이어지지 않는 청크인가. */
+    public boolean furnaceLoose() { return furnaceWorld == null; }
 
     /** 섹션 개수 필드의 처음 값(서버 바닐라 개수 — 주인은 살아 있는 값, 그 밖은 공개 스냅샷). 읽을 수 없으면 null(0 으로 둔다). */
     private int[][] initialCounts(int n) {
@@ -120,12 +201,19 @@ class ChunkAccess {
     }
 
     @Override
-    public int getMinBuildHeight() { return NmsChunks.bridge().minY(furnaceWorld); }
+    public int getMinBuildHeight() { return furnaceLoose() ? levelHeightAccessor.getMinBuildHeight() : NmsChunks.bridge().minY(furnaceWorld); }
 
     @Override
-    public int getHeight() { return NmsChunks.bridge().height(furnaceWorld); }
+    public int getHeight() { return furnaceLoose() ? levelHeightAccessor.getHeight() : NmsChunks.bridge().height(furnaceWorld); }
 
     /** 바닐라: 섹션 배열 그 자체(복사하지 않는다 — 이 shim 이 사는 동안 같은 배열). 로드된 청크의 섹션은 null 이 아니다. */
+    /** 값이 하나도 없는 빛 칸들(StarLightEngine.getFilledEmptyLight 와 같다) — 섹션마다 하나, 위아래로 하나씩 더. */
+    private static ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] furnaceEmptyLight(net.minecraft.world.level.LevelHeightAccessor height) {
+        var out = new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[height.getSectionsCount() + 2];
+        for (int i = 0; i < out.length; i++) out[i] = new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray(null, true);
+        return out;
+    }
+
     public LevelChunkSection[] getSections() { return sections; }
 
     /** 바닐라: getSections()[index](범위 밖이면 ArrayIndexOutOfBoundsException). */
@@ -138,7 +226,7 @@ class ChunkAccess {
     public BlockState getBlockStateIfLoaded(BlockPos pos) { return getBlockState(pos); }
 
     /** 바닐라: heightmaps 의 그 종류, 없으면 만들어 넣는다(로드된 청크는 살아 있는 네 종류를 늘 가진다 — 월드젠 종류는 비어 있는 하이트맵). */
-    public Heightmap getOrCreateHeightmapUnprimed(Heightmap.Types type) { return heightmaps.computeIfAbsent(type, t -> Heightmap.furnaceView(this, t)); }
+    public Heightmap getOrCreateHeightmapUnprimed(Heightmap.Types type) { return heightmaps.computeIfAbsent(type, t -> furnaceLoose() ? new Heightmap(this, t) : Heightmap.furnaceView(this, t)); }
 
     /**
      * 바닐라 getHeightmaps: 하이트맵 표의 항목(종류 순서, 고칠 수 없는 보기). 로드된 청크는 살아 있는 네 종류(월드젠 종류를 {@link #getOrCreateHeightmapUnprimed}
@@ -155,6 +243,10 @@ class ChunkAccess {
      * 가정: 바닐라는 처음 계산한 WG 맵을 그 뒤 갱신하지 않아 블록이 바뀌면 낡는다. 여기서는 늘 지금 값이다.
      */
     public int getHeight(Heightmap.Types type, int x, int z) {
+        if (furnaceLoose()) {   // 바닐라: 없는 종류는 지금 블록에서 채운다
+            if (heightmaps.get(type) == null) Heightmap.primeHeightmaps(this, java.util.EnumSet.of(type));
+            return heightmaps.get(type).getHighestTaken(x & 15, z & 15);
+        }
         Heightmap.Types live = switch (type) {
             case WORLD_SURFACE_WG -> Heightmap.Types.WORLD_SURFACE;
             case OCEAN_FLOOR_WG -> Heightmap.Types.OCEAN_FLOOR;
@@ -171,10 +263,10 @@ class ChunkAccess {
     public net.minecraft.world.level.levelgen.BelowZeroRetrogen getBelowZeroRetrogen() { return null; }
 
     /**
-     * 바닐라 ChunkAccess#getBlendingData: 옛 판 지형과 이어 붙일 자료. Furnace 는 옛 판 청크(DataVersion&lt;3945)를 받지 않아 청크에 그런 자료가 없다 — 늘 null,
-     * {@link #isOldNoiseGeneration} 도 늘 거짓(바닐라는 blendingData != null).
+     * 바닐라 ChunkAccess#getBlendingData: 옛 판 지형과 이어 붙일 자료. Furnace 는 옛 판 청크(DataVersion&lt;3945)를 받지 않아 서버 청크에는 그런 자료가 없다 —
+     * 플러그인이 넣지 않았으면 null 이고 {@link #isOldNoiseGeneration} 도 거짓이다(바닐라는 blendingData != null).
      */
-    public net.minecraft.world.level.levelgen.blending.BlendingData getBlendingData() { return null; }
+    public net.minecraft.world.level.levelgen.blending.BlendingData getBlendingData() { return blendingData; }
 
     public boolean isOldNoiseGeneration() { return getBlendingData() != null; }
 
@@ -184,6 +276,10 @@ class ChunkAccess {
      * 저장 대상 표시. true 면 서버가 이 청크를 저장 대상으로 표시한다. false(이미 저장됐다고 알림)는 Furnace 가 따로 저장 시점을 관리해 무시한다.
      */
     public void setUnsaved(boolean unsaved) {
+        if (furnaceLoose()) {
+            furnaceUnsaved = unsaved;
+            return;
+        }
         if (!unsaved || furnaceMirror.dead()) return;   // 내린 청크의 shim — 바닐라: 죽은 LevelChunk 의 표시는 월드에 닿지 않는다
         if (!furnaceOwner()) {   // 다른 스레드(FAWE 작업 스레드 등): 거울 일지 — 주인이 앞선 쓰기를 들여온 뒤 그 순서대로 저장 표시(N2b-4)
             furnaceMirror.unsaved();
@@ -191,6 +287,83 @@ class ChunkAccess {
         }
         furnaceMirror.ownerSyncAll();   // 맞춤 지점: 거울을 먼저 들여온 뒤 저장 표시(D3 — 들여온 섹션이 저장된다)
         if (!NmsChunks.bridge().markUnsavedNow(furnaceWorld, pos.x, pos.z)) throw notLoaded("ChunkAccess#setUnsaved");
+    }
+
+    /** 바닐라 isUnsaved: 저장할 변경이 있는가. 서버 청크는 서버 값(주인 스레드에서). */
+    public boolean isUnsaved() {
+        return furnaceLoose() ? furnaceUnsaved : org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.ChunkAccess$isUnsaved(this);
+    }
+
+    /** 바닐라 setInhabitedTime·incrementInhabitedTime: 머문 시간. 서버 청크는 서버 값(주인 스레드에서). */
+    public void setInhabitedTime(long inhabitedTime) {
+        if (furnaceLoose()) furnaceInhabited = inhabitedTime;
+        else org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.ChunkAccess$setInhabitedTime(this, inhabitedTime);
+    }
+
+    public void incrementInhabitedTime(long amount) {
+        if (furnaceLoose()) furnaceInhabited += amount;
+        else org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.ChunkAccess$incrementInhabitedTime(this, amount);
+    }
+
+    // ------------------------------------------------------------------ 빛 배열(Paper StarlightChunk)
+
+    /**
+     * Paper {@code starlight$getBlockNibbles}: 빛 섹션마다 하나(최저 섹션 − 1 부터). 플러그인이 만든 청크는 그 배열 그 자체, 서버 청크는 지금 서버 빛의 사본이다
+     * (배열에 써도 서버 빛은 바뀌지 않는다 — 빛은 {@code checkBlock}·{@code starlight$serverRelightChunks} 로 다시 계산시킨다).
+     */
+    public ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] starlight$getBlockNibbles() { return furnaceLoose() ? blockNibbles : furnaceNibbles(false); }
+
+    public ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] starlight$getSkyNibbles() { return furnaceLoose() ? skyNibbles : furnaceNibbles(true); }
+
+    public void starlight$setBlockNibbles(ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] nibbles) {
+        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setBlockNibbles");
+        blockNibbles = nibbles;
+    }
+
+    public void starlight$setSkyNibbles(ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] nibbles) {
+        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setSkyNibbles");
+        skyNibbles = nibbles;
+    }
+
+    /** Paper {@code starlight$getSkyEmptinessMap}: 섹션마다 비었는가(빛을 계산한 적이 없으면 null). 서버 청크는 지금 섹션에서 센다. */
+    public boolean[] starlight$getSkyEmptinessMap() { return furnaceLoose() ? skyEmptinessMap : furnaceEmptiness(true); }
+
+    public boolean[] starlight$getBlockEmptinessMap() { return furnaceLoose() ? blockEmptinessMap : furnaceEmptiness(false); }
+
+    public void starlight$setSkyEmptinessMap(boolean[] emptinessMap) {
+        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setSkyEmptinessMap");
+        skyEmptinessMap = emptinessMap;
+    }
+
+    public void starlight$setBlockEmptinessMap(boolean[] emptinessMap) {
+        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setBlockEmptinessMap");
+        blockEmptinessMap = emptinessMap;
+    }
+
+    private static org.domi.furnace.compat.nms.UnsupportedNmsCall furnaceLightWrite(String what) {
+        return new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the light of a chunk in a world is kept by the server - ask it to relight instead");
+    }
+
+    private ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] furnaceNibbles(boolean sky) {
+        int bottom = (getMinBuildHeight() >> 4) - 1, n = (getHeight() >> 4) + 2;
+        var out = new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[n];
+        var view = furnaceForeignView(sky ? "ChunkAccess#starlight$getSkyNibbles" : "ChunkAccess#starlight$getBlockNibbles");
+        for (int i = 0; i < n; i++) {
+            byte[] layer = view != null ? view.lightLayer(sky, bottom + i) : NmsChunks.bridge().lightLayerNow(furnaceWorld, pos.x, bottom + i, pos.z, sky);
+            out[i] = layer == null ? new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray(null, true)
+                    : new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray(layer);
+        }
+        return out;
+    }
+
+    private boolean[] furnaceEmptiness(boolean sky) {
+        var view = furnaceForeignView("ChunkAccess emptiness map");
+        boolean ready = view != null ? view.lightReady() : NmsChunks.bridge().lightReadyNow(furnaceWorld, pos.x, pos.z);
+        if (!ready || (sky && !NmsChunks.bridge().hasSkyLight(furnaceWorld))) return null;
+        LevelChunkSection[] all = getSections();
+        boolean[] out = new boolean[all.length];
+        for (int i = 0; i < all.length; i++) out[i] = all[i] == null || all[i].hasOnlyAir();
+        return out;
     }
 
     /**
@@ -211,6 +384,7 @@ class ChunkAccess {
         int minQ = getMinBuildHeight() >> 2, maxQ = minQ + (getHeight() >> 2) - 1;
         int y = Math.max(minQ, Math.min(maxQ, qy));
         int sec = getSectionIndex(y << 2);
+        if (furnaceLoose()) return sections[sec].getNoiseBiome(qx & 3, y & 3, qz & 3);
         return furnaceSectionBiomeAt(sec, qx & 3, y & 3, qz & 3);
     }
 
@@ -219,6 +393,11 @@ class ChunkAccess {
      * (바닐라는 두 맵의 키를 합친 새 집합).
      */
     public java.util.Set<BlockPos> getBlockEntitiesPos() {
+        if (furnaceLoose()) {
+            java.util.Set<BlockPos> both = new java.util.HashSet<>(pendingBlockEntities.keySet());
+            both.addAll(blockEntities.keySet());
+            return both;
+        }
         java.util.Set<BlockPos> out = new java.util.HashSet<>();
         for (long p : furnaceBlockEntityPositions("ChunkAccess#getBlockEntitiesPos")) out.add(BlockPos.of(p));
         return out;
@@ -273,8 +452,11 @@ class ChunkAccess {
     /**
      * Paper 필드(공개): 이 청크의 블록 엔티티 표. Furnace 는 표를 따로 들지 않아 부를 때마다 지금 칸·보기를 계산하는 <b>읽기 전용 보기</b>다
      * (쓰기는 UnsupportedOperationException — 블록 엔티티는 {@code LevelChunk#addAndRegisterBlockEntity} 같은 메서드로 넣는다). Dynmap 류가 읽는다.
+     * 플러그인이 직접 만든 청크는 바닐라처럼 그냥 표다.
      */
-    public final java.util.Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> blockEntities = new java.util.AbstractMap<>() {
+    public final java.util.Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> blockEntities;
+
+    private java.util.Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> furnaceBlockEntityTable() { return new java.util.AbstractMap<>() {
         @Override
         public java.util.Set<Entry<BlockPos, net.minecraft.world.level.block.entity.BlockEntity>> entrySet() { return furnaceBlockEntities().entrySet(); }
 
@@ -286,7 +468,7 @@ class ChunkAccess {
 
         @Override
         public int size() { return furnaceBlockEntities().size(); }
-    };
+    }; }
 
     // ---------------------------------------------------------------- 구조물(바닐라 structureStarts·structuresRefences 의 보기)
 
@@ -307,6 +489,7 @@ class ChunkAccess {
 
     /** 바닐라 getStartForStructure: 이 청크가 시작점인 그 구조물의 시작(없으면 null). */
     public net.minecraft.world.level.levelgen.structure.StructureStart getStartForStructure(net.minecraft.world.level.levelgen.structure.Structure structure) {
+        if (furnaceLoose()) return furnaceStarts.get(structure);
         var s = furnaceStructures("ChunkAccess#getStartForStructure");
         for (int i = 0; i < s.starts().size(); i++) {
             var info = s.starts().get(i);
@@ -319,6 +502,7 @@ class ChunkAccess {
 
     /** 바닐라 getAllStarts: 이 청크가 시작점인 것 전부(수정 불가). 레지스트리에 없는 구조물(바닐라는 불러올 때 버린다)은 뺀다. */
     public java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, net.minecraft.world.level.levelgen.structure.StructureStart> getAllStarts() {
+        if (furnaceLoose()) return java.util.Collections.unmodifiableMap(furnaceStarts);
         var s = furnaceStructures("ChunkAccess#getAllStarts");
         java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, net.minecraft.world.level.levelgen.structure.StructureStart> out = new java.util.LinkedHashMap<>();
         for (int i = 0; i < s.starts().size(); i++) {
@@ -331,6 +515,7 @@ class ChunkAccess {
 
     /** 바닐라 getReferencesForStructure: 그 구조물을 참조한 시작 청크들({@code ChunkPos.asLong}, 없으면 빈 집합). 사본이다. */
     public it.unimi.dsi.fastutil.longs.LongSet getReferencesForStructure(net.minecraft.world.level.levelgen.structure.Structure structure) {
+        if (furnaceLoose()) return furnaceReferences.getOrDefault(structure, new it.unimi.dsi.fastutil.longs.LongOpenHashSet());
         var key = org.domi.furnace.compat.nms.NmsWorldgen.structures().getKey(structure);
         long[] r = key == null ? null : furnaceStructures("ChunkAccess#getReferencesForStructure").references().get(key.toString());
         return r == null ? new it.unimi.dsi.fastutil.longs.LongOpenHashSet() : new it.unimi.dsi.fastutil.longs.LongOpenHashSet(r);
@@ -338,6 +523,7 @@ class ChunkAccess {
 
     /** 바닐라 getAllReferences: 구조물 → 참조 시작 청크(수정 불가 사본). */
     public java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, it.unimi.dsi.fastutil.longs.LongSet> getAllReferences() {
+        if (furnaceLoose()) return java.util.Collections.unmodifiableMap(furnaceReferences);
         java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, it.unimi.dsi.fastutil.longs.LongSet> out = new java.util.LinkedHashMap<>();
         furnaceStructures("ChunkAccess#getAllReferences").references().forEach((id, r) -> {
             var st = furnaceStructure(id);
@@ -347,7 +533,7 @@ class ChunkAccess {
     }
 
     /** 바닐라 hasAnyStructureReferences. */
-    public boolean hasAnyStructureReferences() { return !furnaceStructures("ChunkAccess#hasAnyStructureReferences").references().isEmpty(); }
+    public boolean hasAnyStructureReferences() { return furnaceLoose() ? !furnaceReferences.isEmpty() : !furnaceStructures("ChunkAccess#hasAnyStructureReferences").references().isEmpty(); }
 
     /** 구조물 시작점·참조 쓰기는 생성 단계의 일이다 — 서버가 생성한 청크의 값은 바꾸지 않는다(거절). */
     private org.domi.furnace.compat.nms.UnsupportedNmsCall furnaceStructureWrite(String what) {
@@ -355,19 +541,29 @@ class ChunkAccess {
     }
 
     public void setStartForStructure(net.minecraft.world.level.levelgen.structure.Structure structure, net.minecraft.world.level.levelgen.structure.StructureStart start) {
-        throw furnaceStructureWrite("ChunkAccess#setStartForStructure");
+        if (!furnaceLoose()) throw furnaceStructureWrite("ChunkAccess#setStartForStructure");
+        furnaceStarts.put(structure, start);
+        furnaceUnsaved = true;
     }
 
     public void setAllStarts(java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, net.minecraft.world.level.levelgen.structure.StructureStart> starts) {
-        throw furnaceStructureWrite("ChunkAccess#setAllStarts");
+        if (!furnaceLoose()) throw furnaceStructureWrite("ChunkAccess#setAllStarts");
+        furnaceStarts.clear();
+        furnaceStarts.putAll(starts);
+        furnaceUnsaved = true;
     }
 
     public void addReferenceForStructure(net.minecraft.world.level.levelgen.structure.Structure structure, long reference) {
-        throw furnaceStructureWrite("ChunkAccess#addReferenceForStructure");
+        if (!furnaceLoose()) throw furnaceStructureWrite("ChunkAccess#addReferenceForStructure");
+        furnaceReferences.computeIfAbsent(structure, s -> new it.unimi.dsi.fastutil.longs.LongOpenHashSet()).add(reference);
+        furnaceUnsaved = true;
     }
 
     public void setAllReferences(java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, it.unimi.dsi.fastutil.longs.LongSet> references) {
-        throw furnaceStructureWrite("ChunkAccess#setAllReferences");
+        if (!furnaceLoose()) throw furnaceStructureWrite("ChunkAccess#setAllReferences");
+        furnaceReferences.clear();
+        furnaceReferences.putAll(references);
+        furnaceUnsaved = true;
     }
 
     /**
@@ -375,6 +571,7 @@ class ChunkAccess {
      * 로드돼 있지 않으면 0(Furnace 의 청크 보기는 로드된 동안만 산다).
      */
     public long getInhabitedTime() {
+        if (furnaceLoose()) return furnaceInhabited;
         if (furnaceFixedView != null) return furnaceFixedView.inhabitedTime();
         long t = org.domi.furnace.compat.nms.NmsOwner.call(furnaceWorld, pos.getMinBlockX(), org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, pos.getMinBlockZ(),
                 "ChunkAccess#getInhabitedTime", () -> NmsChunks.bridge().inhabitedTimeNow(furnaceWorld, pos.x, pos.z));
@@ -382,7 +579,7 @@ class ChunkAccess {
     }
 
     /** 바닐라 BlockGetter/ChunkAccess getBlockEntity(pos): 그 칸의 블록 엔티티(만들지 않는다 — LevelChunk 의 CHECK 와 같다), 없으면 null. */
-    public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) { return furnaceBlockEntity(pos, false); }
+    public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) { return furnaceLoose() ? blockEntities.get(pos) : furnaceBlockEntity(pos, false); }
 
     /**
      * 호환 모듈 전용 — 바닐라 LevelChunk.getBlockEntity(pos, 종류): 그 칸의 블록 엔티티 보기. create(IMMEDIATE)면 없고 그 칸 블록이 블록 엔티티를 가지는
@@ -743,7 +940,7 @@ class ChunkAccess {
 
     // ------------------------------------------------------------------ 서버 다리(호환 모듈 전용)
 
-    /** Furnace: 이 청크의 서버 월드 핸들. */
+    /** Furnace: 이 청크의 서버 월드 핸들(플러그인이 직접 만든 청크는 null — {@link #furnaceLoose()}). */
     public World furnaceWorld() { return furnaceWorld; }
 
     protected IllegalStateException notLoaded(String what) { return NmsChunks.notLoaded(furnaceWorld, pos.x, pos.z, what); }
@@ -1085,12 +1282,13 @@ class ChunkAccess {
 
     @Override
     public boolean equals(Object o) {
-        return o instanceof ChunkAccess c && c.getClass() == getClass() && c.pos.equals(pos) && c.furnaceWorld.equals(furnaceWorld);
+        if (furnaceLoose()) return this == o;
+        return o instanceof ChunkAccess c && !c.furnaceLoose() && c.getClass() == getClass() && c.pos.equals(pos) && c.furnaceWorld.equals(furnaceWorld);
     }
 
     @Override
-    public int hashCode() { return furnaceWorld.hashCode() * 31 + pos.hashCode(); }
+    public int hashCode() { return furnaceLoose() ? System.identityHashCode(this) : furnaceWorld.hashCode() * 31 + pos.hashCode(); }
 
     @Override
-    public String toString() { return getClass().getSimpleName() + "[" + pos.x + ", " + pos.z + " in " + furnaceWorld.dimension() + "]"; }
+    public String toString() { return getClass().getSimpleName() + "[" + pos.x + ", " + pos.z + " in " + (furnaceLoose() ? "no world" : furnaceWorld.dimension()) + "]"; }
 }

@@ -50,6 +50,7 @@ public final class Peers {
     /** chunk 받는 쪽: 서버 월드에 붙은 청크 보기(ChunkAccess·LevelChunk). 서버가 그 청크의 주인 region 에서 청크 칼럼을 찾고, 로드돼 있지 않으면 거절한다. */
     public static ChunkRef chunk(Object self, String what) {
         if (self instanceof net.minecraft.world.level.chunk.ChunkAccess c) {
+            if (c.furnaceLoose()) throw new UnsupportedNmsCall(what, "the chunk was created by a plugin and is not in a world");
             var p = c.getPos();
             return new ChunkRef(c.furnaceWorld(), p.x << 4, p.z << 4);
         }
