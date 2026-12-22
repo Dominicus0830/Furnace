@@ -532,7 +532,7 @@ public final class ServerCore {
                 if (!levelData.generateFeatures) return null;   // ServerLevel.findNearestMapStructure: level.dat 의 generate_features
                 var ids = org.domi.furnace.server.world.gen.structure.StructureRegistry.structureTag(tag);
                 if (ids == null) return null;
-                var f = gen.structureLocator().findNearest(ids, x, y, z, radius, skipKnown);
+                var f = org.domi.furnace.server.world.gen.WorldLocate.structure(w, ids, x, y, z, radius, skipKnown);
                 return f == null ? null : new int[] {f.x(), f.z()};
             }
 
@@ -540,7 +540,7 @@ public final class ServerCore {
                 if (!levelData.generateFeatures) return null;
                 var ids = org.domi.furnace.server.world.gen.structure.StructureRegistry.structureTag(tag);
                 if (ids == null) return null;
-                var f = gen.structureLocator().findNearest(ids, x, y, z, radius);
+                var f = org.domi.furnace.server.world.gen.WorldLocate.structure(w, ids, x, y, z, radius, false);
                 return f == null ? null : new int[] {f.x(), f.y(), f.z()};
             }
 

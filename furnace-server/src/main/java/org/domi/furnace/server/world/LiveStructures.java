@@ -68,11 +68,13 @@ public final class LiveStructures {
      * @param levelRandom 그 레벨의 {@code getRandom()} — 뽑을 때마다 부른다(조각이 {@code world.getRandom()} 으로 뽑는 자리). 플러그인 레벨이 던지면 그대로
      * @param session     통로 모드의 세션(sink 가 null 이면 쓰지 않는다)
      * @param sink        null 이면 이 레벨에 바로 놓는다(/place structure 와 같은 반영, flag 2)
+     * @param cause       이벤트에 실을 까닭
      * @throws IllegalStateException 닿은 청크가 로드돼 있지 않거나 다른 region·범위 밖이었다
      * @throws UnsupportedOperationException 플러그인 레벨 블록 엔티티 내용 바꾸기 등 같은 결과를 낼 수 없는 자리(구조물 몹 finalizeSpawn 은 그 레벨에 묻는다 — T-221)
      */
     public static void placeInChunk(ChunkLevel level, NoiseWorldSource gen, StructureStart start, BoundingBox chunkBox, int chunkX, int chunkZ,
-                                    WorldgenRandom random, Supplier<java.util.Random> levelRandom, Session session, FeatureWorldView.WriteSink sink) {
+                                    WorldgenRandom random, Supplier<java.util.Random> levelRandom, Session session, FeatureWorldView.WriteSink sink,
+                                    org.domi.furnace.api.event.world.StructureGenerateEvent.Cause cause) {
         Objects.requireNonNull(start, "start");
         Objects.requireNonNull(chunkBox, "chunkBox");
         Objects.requireNonNull(levelRandom, "levelRandom");
@@ -86,7 +88,7 @@ public final class LiveStructures {
             view.setPluginPlacement(true);
             grid.mobsWith(lr);   // 구조물 몹: world = 이 서버 레벨, 난수 = 그 레벨의 getRandom()
             synchronized (start) {
-                start.placeInChunk(engine, view, random, lr, chunkBox, chunkX, chunkZ);
+                start.placeInChunk(engine, view, random, lr, chunkBox, chunkX, chunkZ, cause);
             }
             if (view.missingAccess() > 0) throw unreachable(chunkX, chunkZ, radius);
             grid.commit(2);   // 구조물 조각 flag(2) — 모양 갱신은 사본 안에서 이미 했다(/place structure 와 같다)
@@ -124,7 +126,7 @@ public final class LiveStructures {
         // 구조물 몹: world = 플러그인 레벨(난수·난이도·달·바이옴·엔티티는 그 레벨에), world.getLevel() = 이 서버 레벨(구조물·시간·난이도)
         view.setMobEnv(org.domi.furnace.server.world.gen.structure.StructureMobs.plugin(level, rec, lr));
         synchronized (start) {
-            start.placeInChunk(engine, view, random, lr, chunkBox, chunkX, chunkZ);
+            start.placeInChunk(engine, view, random, lr, chunkBox, chunkX, chunkZ, cause);
         }
         if (view.missingAccess() > 0) throw unreachable(chunkX, chunkZ, radius);
     }

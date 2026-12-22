@@ -72,6 +72,16 @@ final class BlockWorldMappings {
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkPopulateEvent.class, org.bukkit.event.world.ChunkPopulateEvent.class,
                 f -> new org.bukkit.event.world.ChunkPopulateEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ())),
                 (f, b) -> {});
+        // Paper PlayerChunkLoadEvent·PlayerChunkUnloadEvent: 청크 패킷을 보낸 바로 뒤, 더 보지 않게 된 바로 뒤.
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerChunkLoadEvent.class, io.papermc.paper.event.packet.PlayerChunkLoadEvent.class,
+                f -> new io.papermc.paper.event.packet.PlayerChunkLoadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()),
+                        Compat.player(f.player())),
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerChunkUnloadEvent.class, io.papermc.paper.event.packet.PlayerChunkUnloadEvent.class,
+                f -> new io.papermc.paper.event.packet.PlayerChunkUnloadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()),
+                        Compat.player(f.player())),
+                (f, b) -> {});
+        StructureMappings.register();
         // EntitiesLoadEvent: 그 청크의 엔티티가 다 불러와진 직후(비어 있어도).
         EventBridge.reg(org.domi.furnace.api.event.world.EntitiesLoadEvent.class, org.bukkit.event.world.EntitiesLoadEvent.class,
                 f -> {

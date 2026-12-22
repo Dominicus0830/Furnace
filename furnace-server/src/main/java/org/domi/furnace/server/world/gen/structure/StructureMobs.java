@@ -45,6 +45,47 @@ public final class StructureMobs {
         void addFresh(Entity e);
     }
 
+    /**
+     * 더하기 직전에 NBT 를 change 로 바꾸는 env(구조물 변형기 — Paper TransformerGeneratorAccess.addFreshEntity). null 이면 넣지 않는다.
+     * 바뀌면 그 NBT 로 다시 만든 엔티티를 넣는다. 탄 것은 저장 NBT 가 따로 없어 바꾸지 않고, 탈것이 다시 만들어졌으면 함께 만들어진 승객으로 넣는다.
+     */
+    public static Env transforming(Env env, java.util.function.UnaryOperator<NbtCompound> change) {
+        java.util.Map<Entity, Entity> remade = new java.util.IdentityHashMap<>();
+        return new Env() {
+            @Override public ChunkLevel entityLevel() { return env.entityLevel(); }
+            @Override public void askLevel() { env.askLevel(); }
+            @Override public RandomSource random() { return env.random(); }
+            @Override public DifficultyInstance difficultyAt(Pos pos) { return env.difficultyAt(pos); }
+
+            @Override
+            public void addFresh(Entity e) {
+                NbtCompound tag = e.save();
+                if (tag == null) {
+                    env.addFresh(remade.getOrDefault(e, e));
+                    return;
+                }
+                NbtCompound to = change.apply(tag);
+                if (to == null) return;
+                Entity made = to == tag ? null : Entities.load(env.entityLevel(), to);
+                if (made == null) {
+                    env.addFresh(e);
+                    return;
+                }
+                List<Entity> old = riders(e), now = riders(made);
+                if (old.size() == now.size()) for (int i = 0; i < old.size(); i++) remade.put(old.get(i), now.get(i));
+                env.addFresh(made.spawnReason(e.spawnReason()));
+            }
+        };
+    }
+
+    private static List<Entity> riders(Entity e) {
+        List<org.domi.furnace.server.entity.Rider> all = new java.util.ArrayList<>();
+        e.collectIndirectPassengers(all);
+        List<Entity> out = new java.util.ArrayList<>(all.size());
+        for (var r : all) if (r instanceof Entity pe) out.add(pe);
+        return out;
+    }
+
     /** 바닐라 {@code RandomSource} 로 본 월드젠 난수(뽑기마다 같은 이름의 뽑기). */
     public static RandomSource randomOf(NoiseRandom r) {
         java.util.Objects.requireNonNull(r, "random");

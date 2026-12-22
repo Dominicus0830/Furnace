@@ -232,7 +232,8 @@ public final class PlaceCommand {
                 for (int x = minCx; x <= maxCx; x++) {
                     BoundingBox chunkBox = new BoundingBox(x * 16, level.minBuildHeight(), z * 16, x * 16 + 15, level.maxBuildHeight(), z * 16 + 15);
                     synchronized (start) {
-                        start.placeInChunk(engine, grid.view, random, random, chunkBox, x, z);
+                        start.placeInChunk(engine, grid.view, random, random, chunkBox, x, z,
+                                org.domi.furnace.api.event.world.StructureGenerateEvent.Cause.COMMAND);
                     }
                 }
             }
