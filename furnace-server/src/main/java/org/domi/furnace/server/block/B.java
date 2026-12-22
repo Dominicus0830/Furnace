@@ -58,6 +58,11 @@ public final class B {
         return true;
     }
 
+    /** CraftEventFactory.handleMoistureChangeEvent: 플러그인 MoistureChangeEvent 가 허락하는가(바꾸는 일은 부른 쪽이). */
+    public static boolean moistureChange(BlockLevel level, Pos pos, int newState) {
+        return level.gameEvents().blockMoistureChange(level.dimension(), pos, level.getBlockState(pos), newState);
+    }
+
     /** CraftEventFactory.callBlockFadeEvent: 플러그인 BlockFadeEvent 가 허락하는가(바꾸는 일은 부른 쪽이). */
     public static boolean fade(BlockLevel level, Pos pos, int newState) {
         return level.gameEvents().blockFade(level.dimension(), pos, level.getBlockState(pos), newState);
