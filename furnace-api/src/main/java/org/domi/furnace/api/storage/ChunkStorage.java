@@ -52,6 +52,13 @@ public interface ChunkStorage {
      */
     default void flush() throws IOException {}
 
+    /**
+     * 서버 백업의 기준점. 틱을 붙잡고 기준점까지의 저장이 모두 {@link #write} 된 뒤에 한 번 불리므로 <b>짧게</b> 끝낸다(트랜잭션 잡기 따위).
+     * 돌려준 것의 {@link StorageSnapshot#writeTo} 는 틱이 다시 돈 뒤 불리고, 그 사이의 write 는 담으면 안 된다.
+     * null(기본)이면 이 백엔드의 데이터는 서버 백업에 들어가지 않는다(경고를 남긴다).
+     */
+    default StorageSnapshot beginBackup() throws IOException { return null; }
+
     /** 월드를 내리거나 서버가 멈출 때 마지막에 한 번. 그 뒤로는 부르지 않는다. 기본은 아무것도 하지 않는다. */
     default void close() throws IOException {}
 }
