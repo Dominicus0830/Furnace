@@ -73,8 +73,21 @@ class LegacyCommandsTest {
             var p = server.plugin(CompatTestPlugin.class);
             p.commands.command(p, "boom").setExecutor((s, c, l, a) -> { throw new IllegalStateException("시험용 예외"); });
             var out = server.execute("boom");
-            assertEquals(List.of("An internal error occurred while attempting to perform this command"),
-                    out.lines().stream().map(Object::toString).toList());
+            assertEquals(List.of(), out.lines(), "Paper: 콘솔에서 친 Bukkit 명령의 예외는 경고 로그만 남긴다");
+        }
+    }
+
+    @Test
+    void exceptionSendsCommandFailedWithMessageToPlayer() {
+        try (var server = start(); var player = server.join("Thrower")) {
+            var p = server.plugin(CompatTestPlugin.class);
+            p.commands.command(p, "boom").setExecutor((s, c, l, a) -> { throw new IllegalStateException("시험용 예외"); });
+            player.clearMessages();
+            player.command("boom");
+            player.sync();
+            String got = player.messages().toString();
+            assertTrue(got.contains("command.failed"), got);
+            assertTrue(got.contains("Unhandled exception executing command 'boom' in plugin "), got);
         }
     }
 

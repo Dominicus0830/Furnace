@@ -65,8 +65,8 @@ public final class WorldBorderCommand {
                                         .executes(c -> setWarningTime(c.getSource(), c.getArgument("time", Integer.class)))))));
     }
 
-    /** 바닐라 source.getServer().overworld().getWorldBorder() — 어느 차원에서 실행해도 오버월드 보더(다른 차원 보더는 이것을 따라간다). */
-    private static WorldBorder border(CommandSource source) { return source.getServer().border(); }
+    /** 기본 세 차원은 바닐라처럼 오버월드 보더(다른 차원 보더는 이것을 따라간다), 추가 월드는 Paper 처럼 부른 월드의 보더. */
+    private static WorldBorder border(CommandSource source) { return source.getServer().commandBorder(source.level()); }
 
     private static int setDamageBuffer(CommandSource source, float distance) throws CommandSyntaxException {
         WorldBorder border = border(source);

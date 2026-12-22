@@ -72,6 +72,8 @@ class net.minecraft.world.level.storage.DataVersion
 class net.minecraft.world.level.storage.LevelData
 class net.minecraft.world.level.storage.LevelResource
 class net.minecraft.world.level.storage.LevelStorageSource
+# 플레이어 저장 파일(PlayerList.playerIo, 2026-12-22): 읽기·쓰기는 서버 저장 줄로(NmsPlayerFiles)
+class net.minecraft.world.level.storage.PlayerDataStorage
 # 저장 데이터 Factory 의 자료 고침 종류(DimensionDataStorage)
 ref net.minecraft.util.datafix.DataFixTypes
 # 월드 저장 손잡이의 레벨 폴더(Paper 몸통이 경로를 푼다)

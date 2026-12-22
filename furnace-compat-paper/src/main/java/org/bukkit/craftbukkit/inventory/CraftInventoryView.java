@@ -2,6 +2,7 @@
 // 아래쪽 플레이어 인벤토리. 칸 규칙은 상위 CraftAbstractInventoryView.
 package org.bukkit.craftbukkit.inventory;
 
+import org.bukkit.craftbukkit.entity.CraftHumanEntity;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.inventory.InventoryType;
@@ -13,19 +14,56 @@ import org.domi.furnace.compat.paper.UnsupportedFeature;
 
 public class CraftInventoryView extends CraftAbstractInventoryView {
 
-    private final CraftPlayer player;
+    private final CraftHumanEntity player;
     private final Inventory top;
     private final InventoryType type;
     private final String title;
     /** 이벤트 시점의 커서(빈 것은 EMPTY). 이벤트 밖에서 만든 창은 null — 커서를 모른다. */
     private final org.domi.furnace.api.item.ItemStack cursor;
+    /** 플러그인이 NMS 로 만든 창(Paper 생성자). 칸·커서·제목이 그 창의 것이다. 서버 창을 비춘 것이면 null. */
+    private final net.minecraft.world.inventory.AbstractContainerMenu container;
+    /** 플러그인 창에서 setTitle 로 바꾼 제목. */
+    private String retitled;
 
-    public CraftInventoryView(CraftPlayer player, Inventory top, InventoryType type, String title, org.domi.furnace.api.item.ItemStack cursor) {
+    public CraftInventoryView(CraftHumanEntity player, Inventory top, InventoryType type, String title, org.domi.furnace.api.item.ItemStack cursor) {
         this.player = player;
         this.top = top;
         this.type = type;
         this.title = title;
         this.cursor = cursor;
+        this.container = null;
+    }
+
+    /** Paper 생성자: 플러그인이 만든 창({@code AbstractContainerMenu} 하위 클래스)의 {@code getBukkitView()} 가 부른다. */
+    public CraftInventoryView(HumanEntity player, Inventory viewing, net.minecraft.world.inventory.AbstractContainerMenu container) {
+        this.player = (CraftHumanEntity) player;
+        this.top = viewing;
+        this.type = null;
+        this.title = org.bukkit.craftbukkit.util.CraftChatMessage.fromComponent(container.getTitle());
+        this.cursor = null;
+        this.container = container;
+    }
+
+    /** Paper {@code getHandle}: 플러그인이 만든 창이면 그 창, 아니면 플레이어의 열린 창. */
+    public net.minecraft.world.inventory.AbstractContainerMenu getHandle() {
+        return container != null ? container : org.domi.furnace.compat.nms.NmsEntityFields.containerMenu(player.getHandle());
+    }
+
+    @Override
+    public void setItem(int slot, ItemStack item) {
+        if (container == null) {
+            super.setItem(slot, item);
+            return;
+        }
+        var stack = CraftItemStack.asNMSCopy(item);
+        if (slot >= 0) container.getSlot(slot).set(stack);
+        else player.getHandle().drop(stack, false);
+    }
+
+    @Override
+    public ItemStack getItem(int slot) {
+        if (container == null) return super.getItem(slot);
+        return slot < 0 ? null : CraftItemStack.asCraftMirror(container.getSlot(slot).getItem());
     }
 
     @Override
@@ -38,16 +76,25 @@ public class CraftInventoryView extends CraftAbstractInventoryView {
     public HumanEntity getPlayer() { return player; }
 
     @Override
-    public InventoryType getType() { return type; }
+    public InventoryType getType() {
+        if (container == null) return type;
+        InventoryType shown = top.getType();
+        return shown == InventoryType.CRAFTING && player.getGameMode() == org.bukkit.GameMode.CREATIVE ? InventoryType.CREATIVE : shown;
+    }
 
     @Override
     public void setCursor(ItemStack item) {
+        if (container != null) {
+            container.setCarried(CraftItemStack.asNMSCopy(item));
+            return;
+        }
         throw new UnsupportedFeature("InventoryView#setCursor", "there is no Furnace API to change the cursor item");
     }
 
     /** 커서 아이템(비었으면 AIR). 이벤트 밖에서 얻은 창은 UnsupportedFeature. */
     @Override
     public ItemStack getCursor() {
+        if (container != null) return CraftItemStack.asCraftMirror(container.getCarried());
         if (cursor == null) throw new UnsupportedFeature("InventoryView#getCursor", "the cursor item is only known inside an inventory event");
         return CompatItems.copyOf(cursor);
     }
@@ -60,8 +107,9 @@ public class CraftInventoryView extends CraftAbstractInventoryView {
     /** Paper: 이 창의 제목(setTitle 로 바꿨으면 그 값). 같은 인벤토리를 보는 다른 사람의 setTitle 은 보이지 않는다. */
     @Override
     public String getTitle() {
-        if (!(top instanceof CraftInventoryCustom m)) return title;
-        org.domi.furnace.api.text.Text shown = player.furnaceHandle().menuTitle(m.menu());
+        if (container != null) return retitled != null ? retitled : title;
+        if (!(top instanceof CraftInventoryCustom m) || !(player instanceof CraftPlayer cp)) return title;
+        org.domi.furnace.api.text.Text shown = cp.furnaceHandle().menuTitle(m.menu());
         if (shown == null || shown == m.menu().title()) return m.titleText();
         String raw = m.retitledRaw(player.getUniqueId(), shown);
         return raw != null ? raw : Compat.legacy(shown);
@@ -86,10 +134,18 @@ public class CraftInventoryView extends CraftAbstractInventoryView {
     @Override
     public void setTitle(String title) {
         if (title == null) throw new IllegalArgumentException("Title cannot be null");
-        if (top instanceof CraftInventoryCustom m) {
+        if (container != null && player instanceof CraftPlayer cp) {
+            if (!top.getType().isCreatable()) throw new IllegalArgumentException("Only creatable inventories can have their title changed");
+            cp.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundOpenScreenPacket(container.containerId, container.getType(),
+                    org.bukkit.craftbukkit.util.CraftChatMessage.fromString(title)[0]));
+            cp.updateInventory();
+            retitled = title;
+            return;
+        }
+        if (top instanceof CraftInventoryCustom m && player instanceof CraftPlayer cp) {
             org.domi.furnace.api.text.Text t = Compat.text(title);
             m.retitled(player.getUniqueId(), t, title);   // getTitle 이 서식 문자열을 그대로 돌려주게(Text 를 거치면 §r 이 붙는 등 달라진다)
-            player.furnaceHandle().retitleMenu(t);
+            cp.furnaceHandle().retitleMenu(t);
             return;
         }
         throw new UnsupportedFeature("InventoryView#setTitle", "only the window of an inventory made by a plugin (createInventory) can change its title");

@@ -61,6 +61,7 @@ class AdapterBoundaryStaticTest {
             Map.entry("org/domi/furnace/server/port/PortGuards", "이식 다리 소유 검사 — 생성 구현의 첫 호출(NmsOwner 규칙을 서버 쪽으로 옮김) + level kind(주인 region 레벨)"),
             Map.entry("org/domi/furnace/server/port/PortKinds", "이식 다리 kind 바꾸기(block·random) — 중립 형식 → 서버 형식"),
             Map.entry("org/domi/furnace/server/port/PluginMenus", "플러그인이 NMS 로 만든 창을 서버 창에 붙이는 손 다리(PluginMenuPort 구현, docs/roadmap/plugin-menus-2026-12-19.md)"),
+            Map.entry("org/domi/furnace/server/port/PlayerFiles", "플러그인이 NMS 로 접속하지 않은 플레이어의 저장 파일을 다루는 손 다리(PlayerFilePort 구현, docs/compat/offline-players-2026-12-22.md)"),
             Map.entry("org/domi/furnace/server/port/HookedAnvilMenu", "플러그인 모루 짝 — 플러그인 재정의 갈고리(PluginMenuPort.Hooks)를 부른다"),
             Map.entry("org/domi/furnace/server/log/LogHub", "api.internal.ServerLog 서버 쪽 구현 — 플러그인이 log4j-core 를 쓰면 서버 로그가 log4j 루트의 필터·어펜더를 지나게(Paper 와 같다, 2026-12-21)"),
             Map.entry("org/domi/furnace/server/port/PluginDrivenMenu", "플러그인이 직접 만든 창의 짝 — 칸·창 갈고리(PluginMenuPort.DrivenHooks)를 부른다"),

@@ -8,4 +8,13 @@ public class CraftResultInventory extends CraftInventory {
             java.util.function.Supplier<InventoryHolder> holder) {
         super(handle, type, holder);
     }
+
+    private net.minecraft.world.Container ingredients;
+
+    /** Paper: 재료 칸만(결과 칸 — 맨 뒤 — 은 다른 컨테이너). */
+    @Override
+    public net.minecraft.world.Container getInventory() {
+        if (ingredients == null) ingredients = new org.domi.furnace.compat.nms.NmsHandleContainer(this, 0, getSize() - 1);
+        return ingredients;
+    }
 }

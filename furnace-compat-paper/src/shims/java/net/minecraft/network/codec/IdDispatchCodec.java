@@ -1,15 +1,16 @@
 package net.minecraft.network.codec;
 
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMaps;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 
 /**
  * 번호 → 코덱 목록 shim(Mojang 이름, N3 1단계). 패킷 등록부를 읽는 플러그인(ProtocolLib 등)이 {@code byId} 목록과
  * {@link Entry} 의 {@code type()}·{@code serializer()} 로 "번호 ↔ 패킷 종류"를 얻는다. 목록의 인덱스가 와이어 번호다.
- * 바닐라는 번호 조회에 fastutil 지도를 쓰지만 컴파일 경로에 없어 일반 지도로 대신한다.
+ * {@code toId} 는 바닐라처럼 fastutil 지도다(플러그인이 리플렉션으로 꺼내 그 형식으로 쓴다).
  */
 class IdDispatchCodec {
 
@@ -17,9 +18,9 @@ class IdDispatchCodec {
 
     private final Function<V, ? extends T> typeGetter;
     private final List<Entry<B, V, T>> byId;
-    private final Map<T, Integer> toId;
+    private final Object2IntMap<T> toId;
 
-    IdDispatchCodec(Function<V, ? extends T> typeGetter, List<Entry<B, V, T>> byId, Map<T, Integer> toId) {
+    IdDispatchCodec(Function<V, ? extends T> typeGetter, List<Entry<B, V, T>> byId, Object2IntMap<T> toId) {
         this.typeGetter = typeGetter;
         this.byId = byId;
         this.toId = toId;
@@ -33,7 +34,7 @@ class IdDispatchCodec {
     public T typeOf(int id) { return id >= 0 && id < byId.size() ? byId.get(id).type() : null; }
 
     /** 종류 → 번호. 없으면 -1. */
-    public int idOf(T type) { return toId.getOrDefault(type, UNKNOWN_TYPE); }
+    public int idOf(T type) { return toId.getInt(type); }
 
     @Override
     public V decode(B input) {
@@ -64,11 +65,12 @@ class IdDispatchCodec {
         }
 
         public IdDispatchCodec<B, V, T> build() {
-            Map<T, Integer> toId = new HashMap<>();
+            Object2IntOpenHashMap<T> toId = new Object2IntOpenHashMap<>();
+            toId.defaultReturnValue(UNKNOWN_TYPE);
             for (int i = 0; i < entries.size(); i++) {
-                if (toId.putIfAbsent(entries.get(i).type(), i) != null) throw new IllegalStateException("Duplicate registration for type " + entries.get(i).type());
+                if (toId.putIfAbsent(entries.get(i).type(), i) != UNKNOWN_TYPE) throw new IllegalStateException("Duplicate registration for type " + entries.get(i).type());
             }
-            return new IdDispatchCodec<>(typeGetter, List.copyOf(entries), Map.copyOf(toId));
+            return new IdDispatchCodec<>(typeGetter, List.copyOf(entries), Object2IntMaps.unmodifiable(toId));
         }
     }
 }

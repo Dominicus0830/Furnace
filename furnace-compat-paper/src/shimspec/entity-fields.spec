@@ -628,6 +628,7 @@ class net.minecraft.world.entity.npc.AbstractVillager  owner=org.domi.furnace.co
 # 몹 칸 보기의 상위(껍데기 SimpleContainer 의 Paper 몸통을 쓰고 공개 메서드만 서버 칸에 묶는다)
 ref net.minecraft.world.SimpleContainer
   <init>(I)V
+  items:Lnet/minecraft/core/NonNullList; => bound port   # 접속한 플레이어의 엔더 상자(NmsPlayerEnderChest)는 서버 칸을 비춘 목록, 그 밖은 제 칸(2026-12-22)
   getItem
   removeAllItems
   removeItem

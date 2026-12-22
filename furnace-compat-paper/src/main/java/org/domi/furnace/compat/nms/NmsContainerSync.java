@@ -35,6 +35,9 @@ final class NmsContainerSync {
         return ItemStack.liveContainerSlot((expect, next) -> caller.call("Container#slot", inv -> inv.update(slot, cur -> cur.equals(expect) ? next : null).join()), now);
     }
 
+    /** 지금 스레드가 {@link #sync} 덩어리 안인가(부르는 쪽이 같은 잠금으로 줄 세울 때만 뜻이 있다). */
+    boolean inside() { return depth > 0; }
+
     <T> T sync(String what, Supplier<T> body) {
         if (depth > 0 || !linked.getAsBoolean()) return body.get();
         return caller.call(what, inv -> {
