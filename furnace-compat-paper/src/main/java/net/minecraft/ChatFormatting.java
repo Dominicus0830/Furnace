@@ -53,6 +53,7 @@ public enum ChatFormatting implements net.minecraft.util.StringRepresentable {
 
     public String getName() { return name().toLowerCase(Locale.ROOT); }
 
+    @Override
     public String getSerializedName() { return getName(); }
 
     @Override

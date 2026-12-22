@@ -233,9 +233,14 @@ public final class NmsSymbols {
             @SuppressWarnings("unchecked") List<String> itfs = (List<String>) head[1];
             return new Info((String) head[0], itfs, (Boolean) head[2], (Boolean) head[3], (Boolean) head[4], (Integer) head[5], Set.copyOf(fields), Set.copyOf(methods), Set.copyOf(shell), Set.copyOf(privateFields));
         } catch (IOException | RuntimeException e) {
+            // 있는 클래스를 못 읽으면(보통 ASM 보다 새 Java 의 클래스 파일) 그 상속 멤버가 전부 "없음"으로 보인다 — 조용히 넘기지 않는다
+            if (UNREADABLE_WARNED.compareAndSet(false, true))
+                org.slf4j.LoggerFactory.getLogger("FurnaceCompat").warn(org.domi.furnace.compat.i18n.CompatLang.t("compat.nms-class-unreadable", internalName, e.toString()));
             return MISSING;
         }
     }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean UNREADABLE_WARNED = new java.util.concurrent.atomic.AtomicBoolean();
 
     private static final String INHERITABLE = "L" + NmsInheritable.class.getName().replace('.', '/') + ";";
 
