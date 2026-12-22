@@ -68,6 +68,7 @@ class net.minecraft.world.level.block.entity.BrushableBlockEntity
 class net.minecraft.world.level.block.entity.SculkSensorBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   lastVibrationFrequency:I => server port write
+  rangeOverride:Ljava/lang/Integer; => org.domi.furnace.compat.nms.NmsBlockEntityValues.sculkRangeOverride port write   # 서버 스컬크 감지체의 듣는 범위 덮어쓰기
 class net.minecraft.world.level.block.entity.CalibratedSculkSensorBlockEntity
 class net.minecraft.world.level.block.entity.CampfireBlockEntity
 class net.minecraft.world.level.block.entity.ChestBlockEntity
@@ -98,6 +99,7 @@ class net.minecraft.world.level.block.entity.ConduitBlockEntity
 class net.minecraft.world.level.block.entity.CrafterBlockEntity
   craftingTicksRemaining:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.crafterTicks port write   # 서버 블록 엔티티의 같은 이름 정수 필드
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
+  containerData:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsBlockEntityValues.crafterData port   # 칸 잠금·신호 10칸(서버 조합기)
 class net.minecraft.world.level.block.entity.DaylightDetectorBlockEntity
 class net.minecraft.world.level.block.entity.DecoratedPotBlockEntity
 class net.minecraft.world.level.block.entity.DispenserBlockEntity

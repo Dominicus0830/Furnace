@@ -181,4 +181,23 @@ public final class NmsBlockEntityValues {
     }
 
     public static void pistonMovedState(BlockEntity be, net.minecraft.world.level.block.state.BlockState v) { write(be, "PistonMovingBlockEntity#movedState", v.furnaceStateId()); }
+
+    public static Integer sculkRangeOverride(BlockEntity be) { return (Integer) read(be, "SculkSensorBlockEntity#rangeOverride"); }
+
+    public static void sculkRangeOverride(BlockEntity be, Integer v) { write(be, "SculkSensorBlockEntity#rangeOverride", v); }
+
+    private static final java.util.Map<BlockEntity, net.minecraft.world.inventory.ContainerData> CRAFTER_DATA =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** 바닐라 CrafterBlockEntity.containerData: 0..8 칸 잠금, 9 신호 받음(개수 10). 값은 서버 조합기의 것이고 블록 엔티티마다 같은 객체다. */
+    public static net.minecraft.world.inventory.ContainerData crafterData(BlockEntity self) {
+        return CRAFTER_DATA.computeIfAbsent(self, be -> {
+            java.lang.ref.WeakReference<BlockEntity> ref = new java.lang.ref.WeakReference<>(be);   // 값이 열쇠를 붙잡지 않게
+            return new net.minecraft.world.inventory.ContainerData() {
+                @Override public int get(int i) { return ((int[]) read(ref.get(), "CrafterBlockEntity#containerData"))[i]; }
+                @Override public void set(int i, int v) { write(ref.get(), "CrafterBlockEntity#containerData", new int[] {i, v}); }
+                @Override public int getCount() { return 10; }
+            };
+        });
+    }
 }
