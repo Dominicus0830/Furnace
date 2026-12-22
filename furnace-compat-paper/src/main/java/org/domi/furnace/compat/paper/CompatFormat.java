@@ -100,7 +100,11 @@ public final class CompatFormat implements PluginFormat {
 
     /** 스폰 청크를 만든 뒤 WorldLoadEvent 를 보낸다(worldsInit 이 아직이면 먼저). */
     @Override
-    public void worldsReady(org.domi.furnace.api.Furnace server) { Compat.revealWorldsAfterStartup(server); }
+    public void worldsReady(org.domi.furnace.api.Furnace server) {
+        try (var primary = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper: 월드 Init·Load 이벤트는 주 스레드에서
+            Compat.revealWorldsAfterStartup(server);
+        }
+    }
 
     /** Paper CraftServer.enablePlugins(STARTUP): 설정이 켜져 있으면(기본) 플러그인을 켜기 전에 서버 권한 파일을 읽는다. */
     @Override
