@@ -212,6 +212,9 @@ public interface Furnace {
     /** 사용자 엔티티 종류({@link org.domi.furnace.api.entity.custom.CustomEntities}) — 바닐라 바탕 종류 위에 플러그인 동작을 얹는다. */
     default org.domi.furnace.api.entity.custom.CustomEntities customEntities() { throw new UnsupportedOperationException("customEntities"); }
 
+    /** 바닐라 블록 종류의 무작위·예약 틱, 이웃 갱신, 오른쪽 클릭, 디딤에 코드를 끼운다. */
+    default org.domi.furnace.api.world.BlockHooks blockHooks() { throw new UnsupportedOperationException("blockHooks"); }
+
     /** 사용자 블록 종류({@link org.domi.furnace.api.world.custom.CustomBlocks}) — 바닐라 바탕 상태 위에 플러그인 동작을 얹는다. */
     default org.domi.furnace.api.world.custom.CustomBlocks customBlocks() { throw new UnsupportedOperationException("customBlocks"); }
 
