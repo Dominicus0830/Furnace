@@ -420,6 +420,8 @@ class net.minecraft.world.entity.projectile.FishingHook  owner=org.domi.furnace.
   hookedIn => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookHookedIn read=owner write
 class net.minecraft.world.entity.monster.PatrollingMonster  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   patrolling => org.domi.furnace.compat.nms.NmsEntityFields.patrolling read=owner write   # 서버는 Raider 가 든다(PatrollingMonster 하위는 Raider 뿐)
+  patrolLeader => org.domi.furnace.compat.nms.NmsEntityFields.patrolLeader read=owner write
+  patrolTarget => org.domi.furnace.compat.nms.NmsEntityFields.patrolTarget read=owner write
 class net.minecraft.world.entity.raid.Raider  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   IS_CELEBRATING = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.raid.Raider.class, "IS_CELEBRATING")
@@ -656,3 +658,26 @@ ref net.minecraft.world.entity.ai.gossip.GossipContainer
   remove(Lnet/minecraft/world/entity/ai/gossip/GossipType;)V
   store
   update
+
+# 전리품 용기 다시 채우기 기록(lootableData 의 보기 NmsLinkedLootableData 의 상위 — Paper 몸통을 쓰고 세 칸만 서버 용기에 묶는다. 털어 간 플레이어 목록은 보기가 서버 조작으로 따로 보낸다, 2026-12-22)
+ref com.destroystokyo.paper.loottable.PaperLootableInventoryData
+  <init>()V
+  lastFill:J => bound port write
+  nextRefill:J => bound port write
+  numRefills:I => bound port write
+  canPlayerLoot
+  getLastFill
+  getLastLooted
+  getNextRefill
+  hasPlayerLooted
+  loadNbt
+  saveNbt
+  setNextRefill
+  setPlayerLootedState
+  shouldClearLootTable
+  shouldReplenish
+ref com.destroystokyo.paper.loottable.PaperLootableInventoryData$LootTableInterface
+  paperConfig
+  setSeed
+  hasLootTable
+  getInventoryForEvent

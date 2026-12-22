@@ -15,6 +15,8 @@ import java.util.List;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
+import org.domi.furnace.server.block.CustomBlockEntry;
+import org.domi.furnace.server.block.CustomBlockHooks;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.entity.BlockEntity;
 import org.domi.furnace.server.command.CommandSource;
@@ -57,7 +59,8 @@ public final class CloneCommand {
 
     private static final BlockPredicateArgument.Predicate FILTER_AIR = (level, pos) -> !B.isAir(level.getBlockState(pos));
 
-    private record Entry(Pos pos, int state, NbtCompound tag) { }
+    /** custom: 원본 칸이 사용자 블록이면 그 표시의 사본(데이터·아이템 칸 포함), 아니면 null. */
+    private record Entry(Pos pos, int state, NbtCompound tag, CustomBlockEntry custom) { }
 
     public static void register(CommandDispatcher<CommandSource> d) {
         d.register(literal("clone").requires(s -> s.hasPermission(2))
@@ -143,21 +146,23 @@ public final class CloneCommand {
             Pos from = new Pos(x, y, z), to = new Pos(x + ox, y + oy, z + oz);
             if (!filter.test(level, from)) continue;
             int state = level.getBlockState(from);
-            if (level.getBlockEntity(from) instanceof BlockEntity be) {
-                withBe.add(new Entry(to, state, be.saveWithoutMetadata()));
+            CustomBlockEntry custom = level.customBlockAt(from);   // 사용자 블록의 블록 엔티티는 표시와 함께 옮긴다(분류는 바탕 블록대로)
+            if (custom != null) custom = custom.copy();
+            if (custom == null && level.getBlockEntity(from) instanceof BlockEntity be) {
+                withBe.add(new Entry(to, state, be.saveWithoutMetadata(), null));
                 toClear.addLast(from);
             } else if (!B.isFullOcclusion(state) && !B.isCollisionShapeFullBlock(state)) {
-                other.add(new Entry(to, state, null));
+                other.add(new Entry(to, state, null, custom));
                 toClear.addFirst(from);
             } else {
-                solid.add(new Entry(to, state, null));
+                solid.add(new Entry(to, state, null, custom));
                 toClear.addLast(from);
             }
         }
         int barrier = B.defaultState("minecraft:barrier"), air = B.defaultState("minecraft:air");
         if (mode == Mode.MOVE) {
             for (Pos p : toClear) {
-                tryClear(level.getBlockEntity(p), level);
+                tryClear(level, p);
                 level.setBlock(p, barrier, 2);
             }
             for (Pos p : toClear) level.setBlock(p, air, 3);
@@ -168,11 +173,17 @@ public final class CloneCommand {
         List<Entry> reversed = new ArrayList<>(all);
         Collections.reverse(reversed);
         for (Entry en : reversed) {
-            tryClear(level.getBlockEntity(en.pos), level);
+            tryClear(level, en.pos);
             level.setBlock(en.pos, barrier, 2);
         }
         int count = 0;
-        for (Entry en : all) if (level.setBlock(en.pos, en.state, 2)) count++;
+        List<Entry> customs = new ArrayList<>(), dormant = new ArrayList<>();   // 동작하는 사용자 블록 · 등록이 빠진 표시
+        for (Entry en : all) {
+            // 사용자 블록은 표시를 단 채 놓아야 뒤에 놓는 이웃 때문에 바탕 상태(음표 블록의 악기 등)가 바뀌지 않는다
+            boolean active = en.custom != null && CustomBlockHooks.active(en.custom, en.state);
+            if (en.custom != null) (active ? customs : dormant).add(en);
+            if (active ? level.setCustomBlock(en.pos, en.state, en.custom, 2) : level.setBlock(en.pos, en.state, 2)) count++;
+        }
         for (Entry en : withBe) {
             if (en.tag != null && level.getBlockEntity(en.pos) instanceof BlockEntity be) {
                 be.loadWithComponentsInLevel(level, en.tag);   // 바닐라 loadCustomOnly + setComponents(레벨에 놓인 뒤 — 표지판 글 풀기 등)
@@ -182,6 +193,8 @@ public final class CloneCommand {
         }
         for (Entry en : reversed) level.blockUpdated(en.pos, B.block(level.getBlockState(en.pos)));
         level.blockTicks().copyAreaFrom(level.blockTicks(), minX, minY, minZ, maxX, maxY, maxZ, ox, oy, oz);
+        for (Entry en : customs) CustomBlockHooks.notifyCopied(level, en.pos, en.custom);
+        for (Entry en : dormant) CustomBlockHooks.finishCopy(level, en.pos, en.state, en.custom, 2);
         if (count == 0) throw new Failed(ERROR_FAILED.create());
         return count;
     }
@@ -198,7 +211,7 @@ public final class CloneCommand {
     }
 
     /** 바닐라 Clearable.tryClear: 블록을 바꾸기 전에 담긴 내용물을 비운다(쏟지 않게). */
-    static void tryClear(Object be, BlockLevel level) { org.domi.furnace.server.block.entity.Clearables.tryClear(be, level); }
+    static void tryClear(BlockLevel level, Pos pos) { org.domi.furnace.server.block.entity.Clearables.clearAt(level, pos); }
 
     private static void checkLoaded(BlockLevel level, Pos pos) throws Failed {
         if (!level.hasChunkAt(pos)) throw new Failed(BlockPosArgument.ERROR_NOT_LOADED.create());

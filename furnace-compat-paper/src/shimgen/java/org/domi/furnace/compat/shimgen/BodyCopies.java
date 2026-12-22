@@ -377,7 +377,11 @@ final class BodyCopies {
      * NMS 클래스가 상속하는 Paper 클래스 가운데 서버·Bukkit 에 닿지 않는 순수 계산(필드·NMS 호출뿐)이라 몸통을 그대로 옮겨도 되는 것.
      * RecipeBookExactChoiceRecipe: 조합법(ShapedRecipe·ShapelessRecipe·AbstractCookingRecipe …)의 상위 — 생성자가 던지면 조합법 생성자가 다 막힌다.
      */
-    static final Set<String> PAPER_PURE = Set.of("io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe");
+    static final Set<String> PAPER_PURE = Set.of("io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe",
+            // 전리품 용기 다시 채우기 기록(2026-12-22): 필드 세 칸만 호환 보기(NmsLinkedLootableData)가 서버에 묶는다 — 판정·난수·NBT 몸통은 Paper 그대로
+            "com/destroystokyo/paper/loottable/PaperLootableInventoryData", "com/destroystokyo/paper/loottable/PaperLootableInventoryData$1", "com/destroystokyo/paper/loottable/PaperLootableInventoryData$2",
+            // SNBT 파서의 깊이 제한 예외: TagParser.increaseDepth 가 던진다(정적 예외 종류 하나뿐)
+            "io/papermc/paper/brigadier/TagParseCommandSyntaxException");
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 

@@ -630,6 +630,28 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public void setAutoSave(boolean value) { world.autosaveEnabled(value); }
 
     @Override
+    public boolean isChunkSaving(int chunkX, int chunkZ) { return world.chunkSaving(chunkX, chunkZ); }
+
+    @Override
+    public void setChunkSaving(int chunkX, int chunkZ, boolean save) { world.chunkSaving(chunkX, chunkZ, save); }
+
+    @Override
+    public float tickRate() { return world.effectiveTickRate(); }
+
+    @Override
+    public void setTickRate(float rate) {
+        if (!(rate >= 1.0F && rate <= 10000.0F)) throw new IllegalArgumentException("tick rate must be 1~10000: " + rate);
+        world.tickRateOverride(rate);
+        core().broadcastTickState();
+    }
+
+    @Override
+    public void resetTickRate() {
+        world.tickRateOverride(0);
+        core().broadcastTickState();
+    }
+
+    @Override
     public CompletableFuture<Boolean> loadChunkAsync(int chunkX, int chunkZ, boolean generate) {
         ChunkPos cp = new ChunkPos(chunkX, chunkZ);
         // 그 청크의 region 스레드에서 이미 올라와 있으면 곧바로(Paper: 주 스레드에서 올라와 있으면 완료된 Future)
@@ -888,6 +910,26 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "spawnEntityNow");
         if (r == null) throw new IllegalStateException("the chunk is not loaded: " + cp);
         return spawnOn(r, cp, id, at, reason, randomizeData);
+    }
+
+    @Override
+    public Entity shootFromDispenserNow(BlockPos at, String item, double[] velocity, java.util.function.Consumer<Entity> beforeAdd) {
+        Region r = loadedOwnedRegion(at, "shootFromDispenserNow(" + at + ")");
+        if (r == null) throw new IllegalStateException("the chunk is not loaded: " + at);
+        var level = r.level();
+        var p = new org.domi.furnace.server.block.Pos(at.x(), at.y(), at.z());
+        if (!(level.getBlockEntity(p) instanceof org.domi.furnace.server.block.entity.DispenserBlockEntity be)) {
+            throw new IllegalArgumentException("Block is no longer dispenser");
+        }
+        var stack = ApiConvert.item(new org.domi.furnace.api.item.ItemStack(item, 1), world.itemRegistry());
+        var source = new org.domi.furnace.server.block.dispenser.BlockSource(level, p, level.getBlockState(p), be, -1);
+        var proj = org.domi.furnace.server.block.dispenser.DispenseBehaviors.aimedProjectile(source, level, stack);
+        if (proj == null) throw new IllegalArgumentException("not a projectile item: " + item);
+        if (velocity != null) proj.setDeltaMovement(velocity[0], velocity[1], velocity[2]);
+        Entity out = EntityHandle.of(host, proj);
+        if (beforeAdd != null) beforeAdd.accept(out);
+        level.addFreshEntity(proj);
+        return out;
     }
 
     @Override
@@ -2307,6 +2349,12 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         List<org.domi.furnace.api.item.ItemStack> out = new ArrayList<>(drops.size());
         for (var d : drops) out.add(ApiConvert.item(d, world.itemRegistry()));
         return out;
+    }
+
+    @Override
+    public boolean applyBoneMealNow(BlockPos pos, String face) {
+        var level = loadedLevel(pos, "applyBoneMealNow");
+        return org.domi.furnace.server.block.ItemUse.applyBoneMeal(level, new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z()), face);
     }
 
     /**

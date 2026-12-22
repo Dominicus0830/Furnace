@@ -446,6 +446,8 @@ public final class PluginManagerImpl implements PluginManager {
         host.removeAttachments(p);
         host.removeChannels(p);
         host.recipes().removeAll(p);
+        host.attributeLimits().removeAll(p);   // 올린 속성 상한
+        host.sharedData().removeAll(p);   // 공유 값
         host.brewing().removeAll(p);   // 양조 레시피
         host.customEntities().removeAll(p);   // 사용자 엔티티 종류(붙은 동작은 다음 입구에서 떨어진다)
         host.dispenseBehaviors().removeAll(p);   // 발사기 동작
@@ -459,6 +461,7 @@ public final class PluginManagerImpl implements PluginManager {
         host.enchantmentBehaviors().removeAll(p);   // 마법부여 효과
         host.customItems().removeAll(p);   // 사용자 아이템 종류(있던 스택은 이름·텍스처를 가진 바탕 아이템)
         host.itemBehaviors().removeAll(p);   // 아이템 동작(바닐라로 돌아간다)
+        host.blockHooks().removeAll(p);   // 바닐라 블록 걸개
         host.customBlocks().removeAll(p);   // 사용자 블록 종류(놓인 칸은 바탕 상태의 바닐라 블록, 표시는 남는다)
         host.virtualImpl().removeAll(p);   // 가상 엔티티·가짜 탭 줄
         host.entityViewsImpl().removeAll(p);   // 보이기·숨기기·변장 규칙

@@ -75,6 +75,9 @@ public interface Block extends org.bukkit.metadata.Metadatable {
     /** 블록빛. 소유 스레드 전용. */
     byte getLightFromBlocks();
 
+    /** 뼛가루 하나를 쓴 것처럼 자라게 한다(Paper). 소유 스레드 전용. */
+    boolean applyBoneMeal(org.bukkit.block.BlockFace face);
+
     /** 도구 없이 부순다(도구 검사 없음, 효과·경험치 없음). 소유 스레드 전용. */
     boolean breakNaturally();
 

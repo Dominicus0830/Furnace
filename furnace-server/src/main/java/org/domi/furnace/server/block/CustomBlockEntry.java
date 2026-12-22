@@ -17,6 +17,13 @@ public record CustomBlockEntry(String key, NbtCompound data, Cell cell) {
         /** 블록 엔티티로 올리지 않은 저장 NBT(등록이 없는 동안 그대로 보관), 없으면 null. */
         private NbtCompound stored;
 
+        /** 청크 생성 중 놓였고 아직 copied 걸개를 부르지 않았다(청크와 함께 저장된다). */
+        private boolean awaitingCopied;
+
+        public boolean awaitingCopied() { return awaitingCopied; }
+
+        public void awaitingCopied(boolean v) { awaitingCopied = v; }
+
         public BlockEntity entity() { return entity; }
 
         public NbtCompound stored() { return stored; }
@@ -32,6 +39,12 @@ public record CustomBlockEntry(String key, NbtCompound data, Cell cell) {
             NbtCompound now = savedEntity();
             entity = null;
             stored = now;
+        }
+
+        /** 담긴 것을 모두 버린다(바닐라 Clearable — 명령이 칸을 바꾸기 전에, 쏟지 않게). */
+        public void clearContent() {
+            if (entity instanceof org.domi.furnace.server.block.entity.CustomContainerBlockEntity c) c.takeAll();
+            stored = null;
         }
 
         /** 저장할 블록 엔티티 NBT, 없거나 비었으면 null. */
@@ -57,6 +70,23 @@ public record CustomBlockEntry(String key, NbtCompound data, Cell cell) {
         e.cell.stored = stored;
         return e;
     }
+
+    /** {id, data?, block_entity?} 로 적는다(청크·구조물 템플릿이 함께 쓰는 저장 꼴 — 자리는 부르는 쪽이 pos 로). */
+    public void write(NbtCompound into) {
+        into.putString("id", key);
+        if (!data.tags().isEmpty()) into.putCompound("data", data.copy());
+        NbtCompound be = cell.savedEntity();
+        if (be != null) into.putCompound("block_entity", be);
+    }
+
+    /** {@link #write} 로 적은 것을 새 놓임으로 읽는다. id 가 없으면 null. */
+    public static CustomBlockEntry read(NbtCompound row) {
+        if (!(row.tags().get("id") instanceof String id)) return null;
+        return loaded(id, row.tags().get("data") instanceof NbtCompound d ? d.copy() : null, row.tags().get("block_entity") instanceof NbtCompound b ? b.copy() : null);
+    }
+
+    /** 데이터·아이템 칸까지 옮긴 새 놓임(/clone). */
+    public CustomBlockEntry copy() { return loaded(key, data.copy(), cell.savedEntity()); }
 
     /** 같은 놓임의 데이터만 바꾼 표시. */
     public CustomBlockEntry withData(NbtCompound data) { return new CustomBlockEntry(key, data, cell); }

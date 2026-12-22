@@ -94,6 +94,81 @@ public enum MetaKind {
         boolean appliesTo(String itemType) { return itemType.equals("minecraft:knowledge_book"); }
     },
 
+    /** 마법이 부여된 책: 담긴 마법(Paper ENCHANTED). */
+    ENCHANTED("ENCHANTED", Set.of("minecraft:stored_enchantments")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:enchanted_book"); }
+    },
+
+    /** 꾸러미: 든 아이템(Paper BUNDLE). */
+    BUNDLE("BUNDLE", Set.of("minecraft:bundle_contents")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:bundle"); }
+    },
+
+    /** 나침반: 자석석 위치(Paper COMPASS). */
+    COMPASS("COMPASS", Set.of("minecraft:lodestone_tracker")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:compass"); }
+    },
+
+    /** 쇠뇌: 장전된 것(Paper CROSSBOW). */
+    CROSSBOW("CROSSBOW", Set.of("minecraft:charged_projectiles")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:crossbow"); }
+    },
+
+    /** 수상한 스튜: 효과(Paper SUSPICIOUS_STEW). */
+    SUSPICIOUS_STEW("SUSPICIOUS_STEW", Set.of("minecraft:suspicious_stew_effects")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:suspicious_stew"); }
+    },
+
+    /** 생성 알: 생성할 엔티티(Paper SPAWN_EGG). entity_data 는 저장 때 "unhandled" 에 담긴다. */
+    SPAWN_EGG("SPAWN_EGG", Set.of()) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.startsWith("minecraft:") && itemType.endsWith("_spawn_egg"); }
+    },
+
+    /** 열대어 양동이: 모양(Paper TROPICAL_FISH_BUCKET). */
+    TROPICAL_FISH_BUCKET("TROPICAL_FISH_BUCKET", Set.of()) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:tropical_fish_bucket"); }
+    },
+
+    /** 아홀로틀 양동이: 변종(Paper AXOLOTL_BUCKET). */
+    AXOLOTL_BUCKET("AXOLOTL_BUCKET", Set.of()) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:axolotl_bucket"); }
+    },
+
+    /** 불길한 병: 세기(Paper OMINOUS_BOTTLE). */
+    OMINOUS_BOTTLE("OMINOUS_BOTTLE", Set.of("minecraft:ominous_bottle_amplifier")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:ominous_bottle"); }
+    },
+
+    /** 염소 뿔: 소리(Paper MUSIC_INSTRUMENT). */
+    MUSIC_INSTRUMENT("MUSIC_INSTRUMENT", Set.of("minecraft:instrument")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:goat_horn"); }
+    },
+
+    /** 방패: 무늬 겹과 바탕 색(Paper SHIELD). */
+    SHIELD("SHIELD", Set.of("minecraft:banner_patterns", "minecraft:base_color")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:shield"); }
+    },
+
+    /** 블록 정보를 담는 아이템(Paper TILE_ENTITY — 방패 제외). 블록 컴포넌트는 저장 때 "unhandled" 에 담긴다. */
+    BLOCK_STATE("TILE_ENTITY", Set.of()) {
+        @Override
+        boolean appliesTo(String itemType) {
+            if (!itemType.startsWith("minecraft:")) return false;
+            return itemType.endsWith("_sign") || itemType.endsWith("shulker_box") || BLOCK_ITEMS.contains(itemType.substring(10));
+        }
+    },
+
     /** 가죽 투구·갑옷·바지·신발·늑대 갑옷: 염색 색과 장식(Paper COLORABLE_ARMOR). */
     COLORABLE_ARMOR("COLORABLE_ARMOR", Set.of("minecraft:dyed_color", "minecraft:trim")) {
         @Override
@@ -104,6 +179,13 @@ public enum MetaKind {
             };
         }
     };
+
+    /** 표지판·셜커 상자 말고 블록 정보를 담는 아이템(Paper CraftMetaBlockState). */
+    private static final Set<String> BLOCK_ITEMS = Set.of("barrel", "beacon", "beehive", "bee_nest", "bell", "blast_furnace", "brewing_stand",
+            "calibrated_sculk_sensor", "campfire", "soul_campfire", "chest", "trapped_chest", "ender_chest", "chiseled_bookshelf", "command_block",
+            "chain_command_block", "repeating_command_block", "comparator", "crafter", "daylight_detector", "decorated_pot", "dispenser",
+            "dropper", "enchanting_table", "furnace", "hopper", "jigsaw", "jukebox", "lectern", "sculk_catalyst", "sculk_sensor",
+            "sculk_shrieker", "smoker", "spawner", "structure_block", "suspicious_gravel", "suspicious_sand", "trial_spawner", "vault");
 
     private static final Set<String> METAL_ARMOR = armorNames();
 

@@ -49,7 +49,7 @@ class HoverEvent {
     public int hashCode() { return 31 * action.hashCode() + value.hashCode(); }
 
     /** 이벤트 종류(바닐라 1.21.1: 세 개). */
-    public static class Action<T> {
+    public static class Action<T> implements net.minecraft.util.StringRepresentable {
         public static final Action<Component> SHOW_TEXT = new Action<>("show_text", true);
         public static final Action<ItemStackInfo> SHOW_ITEM = new Action<>("show_item", true);
         public static final Action<EntityTooltipInfo> SHOW_ENTITY = new Action<>("show_entity", true);

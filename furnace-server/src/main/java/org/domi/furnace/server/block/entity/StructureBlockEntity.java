@@ -273,13 +273,20 @@ public class StructureBlockEntity extends BlockEntity {
             for (int cz = oz >> 4; cz <= z1 >> 4; cz++)
                 if (level.listenerChunk(cx, cz) == null) return null;
         List<BlockInfo> infos = new ArrayList<>();
+        List<StructureTemplate.CustomBlock> customBlocks = new ArrayList<>();
         for (int y = oy; y <= y1; y++) {
             for (int z = oz; z <= z1; z++) {
                 for (int x = ox; x <= x1; x++) {
                     Pos p = new Pos(x, y, z);
                     int state = level.getBlockState(p);
                     if (B.block(state) == STRUCTURE_VOID) continue;
-                    infos.add(new BlockInfo(x - ox, y - oy, z - oz, state, blockEntityNbt(level, p)));
+                    var custom = level.customBlockAt(p);
+                    if (custom != null) {   // 사용자 블록: 칸은 바탕 블록으로, 데이터·아이템 칸은 표시로 따로 적는다
+                        NbtCompound row = new NbtCompound();
+                        custom.write(row);
+                        customBlocks.add(new StructureTemplate.CustomBlock(x - ox, y - oy, z - oz, row));
+                    }
+                    infos.add(new BlockInfo(x - ox, y - oy, z - oz, state, custom != null ? null : blockEntityNbt(level, p)));
                 }
             }
         }
@@ -303,7 +310,7 @@ public class StructureBlockEntity extends BlockEntity {
                 entities.add(new StructureTemplate.EntityInfo(ex, ey, ez, bx, by, bz, nbt == null ? new NbtCompound() : nbt.copy()));
             }
         }
-        return StructureTemplate.ofWorld(sx, sy, sz, StructureTemplate.orderForSave(infos), entities);
+        return StructureTemplate.ofWorld(sx, sy, sz, StructureTemplate.orderForSave(infos), entities, customBlocks);
     }
 
     /** saveWithId: 칸의 블록 엔티티 NBT(id 포함, x·y·z 없음). 아직 이식하지 않은 종류는 청크가 들고 있는 생성 NBT. 없으면 null. */

@@ -153,6 +153,12 @@ public interface ProjectileState extends EntityState {
     /** 주인을 바꾼다(null 이면 바닐라처럼 그대로 둔다). 같은 서버에서 못 찾는 UUID 도 그대로 둔다. */
     default void setProjectileOwner(java.util.UUID owner) { throw new UnsupportedOperationException("setProjectileOwner"); }
 
+    /** 발사기가 쏜 투사체면 그 발사기 자리(Paper projectileSource). 아니면 null. 저장되지 않는다. */
+    default org.domi.furnace.api.world.BlockPos projectileDispenser() { return null; }
+
+    /** 쏜 발사기 자리를 정한다(null 이면 지운다). */
+    default void setProjectileDispenser(org.domi.furnace.api.world.BlockPos pos) { throw new UnsupportedOperationException("setProjectileDispenser"); }
+
     /** 화살: 주인을 바꾸고 resetPickup 이면 줍기 규칙을 주인에 맞춰 되돌린다. */
     default void setArrowOwner(java.util.UUID owner, boolean resetPickup) { throw new UnsupportedOperationException("setArrowOwner"); }
 

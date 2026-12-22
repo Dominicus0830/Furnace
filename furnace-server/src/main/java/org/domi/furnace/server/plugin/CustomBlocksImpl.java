@@ -119,6 +119,7 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         ItemStack item = apiItem == null ? null : ApiConvert.item(apiItem, host.core().world().itemRegistry());
         regs.put(key, new Reg(plugin, type, carrier, appearance, breakAs, item));
         rebuild();
+        forEachLoaded((level, col, cx, cz) -> { if (col.hasCustomBlocks()) level.notifyGeneratedCustomBlocks(col, cx, cz); });   // 등록 전에 생성된 칸
         return type;
     }
 
@@ -436,6 +437,14 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
 
     @Override
     public boolean current(CustomBlockEntry entry, CustomBlockLogic logic) { return logic instanceof Logic l && l.reg == regs.get(entry.key()); }
+
+    @Override
+    public void copied(BlockLevel level, Pos pos, CustomBlockEntry entry) {
+        Reg r = regs.get(entry.key());
+        if (r == null) return;
+        var h = new Handle(r, level, pos, entry, null);
+        call(r, "copied", () -> r.type().behavior().copied(h));
+    }
 
     @Override
     public boolean playerStepOn(BlockLevel level, Pos pos, CustomBlockEntry entry, int state, org.domi.furnace.server.entity.Player player) {

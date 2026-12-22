@@ -345,7 +345,6 @@ class net.minecraft.world.entity.AreaEffectCloud = entity.AreaEffectCloud kind=e
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
   getRemainingFireTicks()I -> remainingFireTicks check=entity
   hasGlowingTag()Z -> hasGlowingTag check=entity
-  onGround()Z -> onGround check=entity
   resetFallDistance()V -> resetFallDistance check=entity
   setIsInPowderSnow(Z)V -> setIsInPowderSnow check=entity
   clearFire()V -> clearFire check=entity

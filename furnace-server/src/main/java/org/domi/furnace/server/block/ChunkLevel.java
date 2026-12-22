@@ -384,6 +384,22 @@ public abstract class ChunkLevel implements BlockLevel {
         });
     }
 
+    /**
+     * 청크 생성 중 구조물이 놓은 사용자 블록 칸에 copied 걸개를 부른다(칸마다 한 번 — 종류가 아직 등록되지 않았으면 등록될 때까지 미룬다).
+     * 청크가 레벨에 붙은 뒤와 종류가 등록된 뒤에 부른다.
+     */
+    public void notifyGeneratedCustomBlocks(ChunkColumn col, int cx, int cz) {
+        if (CustomBlockHooks.get() == null) return;
+        col.forEachCustomBlock((lx, y, lz, seen) -> {
+            if (!seen.cell().awaitingCopied()) return;
+            CustomBlockEntry e = col.customBlockAt(lx, y, lz);   // 앞 칸의 걸개가 바꿨을 수 있다
+            if (e == null || !e.cell().awaitingCopied() || !CustomBlockHooks.active(e, col.getBlock(lx, y, lz))) return;
+            e.cell().awaitingCopied(false);
+            markDirty(cx, cz);
+            CustomBlockHooks.notifyCopied(this, new Pos(cx << 4 | lx, y, cz << 4 | lz), e);
+        });
+    }
+
     // ------------------------------------------------------------------ 구조물 질의(StructureManager)
 
     private static final org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref[] NO_REFS = new org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref[0];
@@ -906,7 +922,10 @@ public abstract class ChunkLevel implements BlockLevel {
         handlingTick = true;
         blockTicks.tick(now, 65536, chunkTicking, (pos, type) -> {
             int s = getBlockState(pos);
-            if (blocks.blockOf(s) == type) BlockBehaviors.at(this, pos, s).tick(s, this, pos, random);
+            if (blocks.blockOf(s) != type) return;
+            BlockBehavior b = BlockBehaviors.at(this, pos, s);
+            var hook = VanillaBlockHooks.of(b, s);   // 플러그인 BlockHooks(등록이 없으면 null)
+            if (hook == null || !hook.scheduledTick(this, pos, s)) b.tick(s, this, pos, random);
         });
         fluidTicks.tick(now, 65536, chunkTicking, (pos, type) -> {
             int f = getFluidState(pos);
@@ -1028,7 +1047,10 @@ public abstract class ChunkLevel implements BlockLevel {
                 // (바닐라는 같은 객체가 그 자리에서 바뀐다)
                 int st = sections[si].getBlock(p.x() - x0, p.y() - y0, p.z() - z0);
                 BlockBehavior b = BlockBehaviors.at(this, p, st);   // 사용자 블록(바탕 상태가 무작위 틱 받는 블록이어도)은 바닐라 무작위 틱을 받지 않는다
-                if (b.isRandomlyTicking(st)) b.randomTick(st, this, p, random);
+                if (b.isRandomlyTicking(st)) {
+                    var hook = VanillaBlockHooks.of(b, st);
+                    if (hook == null || !hook.randomTick(this, p, st)) b.randomTick(st, this, p, random);
+                }
                 int f = b.getFluidState(st);
                 if (Fluids.isLava(f)) FluidTicker.randomTick(this, p, f, random);
             }

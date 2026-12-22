@@ -88,7 +88,7 @@ if ! step "컴파일·껍데기 생성·서명 관문·shim 잠금·껍데기 �
   fi
 fi
 [ "$MODE" != generate ] && stop_here "첫 단계(컴파일·서명 관문·shim 잠금) 실패" && break
-ASM0=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.7.1/*/asm-9.7.1.jar | head -1)
+ASM0=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.9.1/*/asm-9.9.1.jar | head -1)
 # 1b. 진행률 한 줄(토큰 절약: 사람이 jar 를 따로 세지 않게) — T-263 기준 메서드 SHIM 과 안정 기준(람다·정적 초기화 제외)
 PROG=""
 SJ=furnace-compat-paper/build/full-shells/furnace-compat-shells.jar; CJ=$(ls furnace-compat-paper/build/libs/furnace-compat-paper*.jar 2>/dev/null | grep -v -e sources -e javadoc | head -1)
@@ -104,7 +104,7 @@ fi
 # 2b. 필드 짝 증명(관문 0·1, 12-06): 명세에 새 "=> server" 줄이 있으면 러너 사본의 FieldProof 로 하나하나 증명한다 — 못 한 줄이 있으면 실패.
 #     증명기는 PR 이 아니라 러너 사본($G/proof)을 쓴다(PR 이 증명기를 고쳐 스스로 통과시키지 못하게).
 FPROOF=""
-ASM=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.7.1/*/asm-9.7.1.jar):$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.7.1/*/asm-tree-9.7.1.jar)
+ASM=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.9.1/*/asm-9.9.1.jar):$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.9.1/*/asm-tree-9.9.1.jar)
 if grep -q '^furnace-compat-paper/src/shimspec/.*\.spec$' <<< "$CHANGED"; then
   python3 -I $G/proof/new-redirects.py "$(git merge-base "$BASE_SHA" "$HEAD_SHA")" furnace-compat-paper/src/shimspec > "$LOG/new-redirects.txt" 2>/dev/null
   if [ -s "$LOG/new-redirects.txt" ]; then

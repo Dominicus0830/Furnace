@@ -114,6 +114,9 @@ public interface Chunk extends PersistentDataHolder {
      */
     org.bukkit.entity.Entity[] getEntities();
 
+    /** 지금 이 청크가 어디까지 처리되는가. */
+    LoadLevel getLoadLevel();
+
     /**
      * An enum to specify the load level of a chunk.
      */

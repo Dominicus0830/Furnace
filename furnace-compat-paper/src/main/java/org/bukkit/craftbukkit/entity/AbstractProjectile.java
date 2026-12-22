@@ -29,6 +29,10 @@ public abstract class AbstractProjectile extends CraftEntity implements Projecti
      */
     @Override
     public ProjectileSource getShooter() {
+        // 발사기 기록은 그 엔티티를 가진 스레드에서만 읽는다(다른 스레드에서는 주인 UUID 길 — getOwnerUniqueId 와 같다)
+        var dispenser = !org.domi.furnace.compat.paper.EntityStates.live(furnaceHandle()) ? null
+                : org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), PS, org.domi.furnace.api.entity.ProjectileState::projectileDispenser, null, "Projectile#getShooter");
+        if (dispenser != null) return new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(getWorld().getBlockAt(dispenser.x(), dispenser.y(), dispenser.z()));
         UUID id = getOwnerUniqueId();
         if (id == null) return null;
         var player = org.bukkit.Bukkit.getPlayer(id);
@@ -46,7 +50,13 @@ public abstract class AbstractProjectile extends CraftEntity implements Projecti
     @Override
     public void setShooter(ProjectileSource source) {
         UUID id = source instanceof org.bukkit.entity.Entity e ? e.getUniqueId() : null;
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), PS, s -> s.setProjectileOwner(id), "Projectile#setShooter");
+        // Paper: 블록이 쏜 것으로 두면 주인은 그대로 두고 쏜 쪽만 바꾼다. 그 밖에는 블록 기록을 지운다
+        var at = source instanceof org.bukkit.projectiles.BlockProjectileSource b
+                ? new org.domi.furnace.api.world.BlockPos(b.getBlock().getX(), b.getBlock().getY(), b.getBlock().getZ()) : null;
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), PS, s -> {
+            s.setProjectileDispenser(at);
+            s.setProjectileOwner(id);
+        }, "Projectile#setShooter");
     }
 
     @Override public boolean hasLeftShooter() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), PS, org.domi.furnace.api.entity.ProjectileState::projectileLeftOwner, false, "Projectile#hasLeftShooter"); }

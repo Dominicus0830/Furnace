@@ -563,12 +563,30 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("blockEntitySpawnerOpNow");
     }
 
+        /** 전리품 용기 블록 엔티티의 다시 채우기 기록 조작 하나({@link EntityEdit.OnLootable}). 스레드 규칙은 {@link #blockEntityNamedFieldNow} 와 같다. 전리품 용기가 아니면 IllegalArgumentException. */
+    default Object blockEntityLootableNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnLootable op) {
+        throw new UnsupportedOperationException("blockEntityLootableNow");
+    }
+
     /**
      * 주인 스레드: 명령 블록 블록 엔티티의 BaseCommandBlock 필드 하나 읽기·쓰기({@link EntityEdit.OnCommandBlock} — 명령 블록 수레와 같은 op).
      * 명령 블록이 아니면 IllegalArgumentException.
      */
     default Object blockEntityCommandBlockNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnCommandBlock op) {
         throw new UnsupportedOperationException("blockEntityCommandBlockNow");
+    }
+
+    /**
+     * 주인 스레드: 블록 엔티티가 아이템에서 받아 둔(그 종류가 읽지 않은) 컴포넌트 — 이름 → SNBT(바닐라 BlockEntity.components). 해석한 서버 블록
+     * 엔티티가 아니면 IllegalArgumentException.
+     */
+    default java.util.Map<String, String> blockEntityComponentsNow(Object blockEntity) {
+        throw new UnsupportedOperationException("blockEntityComponentsNow");
+    }
+
+    /** {@link #blockEntityComponentsNow} 의 쓰기 — 바닐라 setComponents 처럼 통째로 바꾼다(저장 표시·패킷 없음). 알 수 없는 컴포넌트·잘못된 값이면 IllegalArgumentException. */
+    default void blockEntitySetComponentsNow(Object blockEntity, java.util.Map<String, String> components) {
+        throw new UnsupportedOperationException("blockEntitySetComponentsNow");
     }
 
     /** {@link #blockEntityNamedFieldNow} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(저장 표시·패킷 없음). final 필드·형이 다른 값은 IllegalArgumentException. */
@@ -1437,6 +1455,17 @@ public interface ChunkInternals {
         }
 
         /**
+         * 전리품 용기(상자류 블록 엔티티·상자 수레·상자 배)의 다시 채우기 기록({@code PaperLootableInventoryData} 의 묶인 보기) 조작 하나. op: {@code get}(key = lastFill·nextRefill: Long, numRefills: Integer),
+         * {@code set}(key, value — 바닐라 필드 대입처럼 값만), {@code hasLooted}(player, Boolean), {@code lastLooted}(player, Long 또는 null), {@code setLooted}(player, value Boolean),
+         * {@code load}(value 는 NbtCompound — Paper loadNbt 처럼 있는 칸만 덮어씀, null), {@code save}(Paper saveNbt 가 채운 새 NbtCompound 를 돌려줌). 전리품 용기가 아니면 IllegalArgumentException.
+         */
+        record OnLootable(String op, String key, Object value, java.util.UUID player) implements EntityEdit {
+            public OnLootable { java.util.Objects.requireNonNull(op, "op"); }
+
+            public OnLootable(String op, String key) { this(op, key, null, null); }
+        }
+
+        /**
          * 워든 분노 관리({@code Warden.angerManagement} 의 묶인 보기 — 바닐라 {@code AngerManagement} 의 같은 이름 메서드). op 는 {@code increase}(target 에 amount 더함, 돌려줌 Integer),
          * {@code clear}(target 분노 지움, null), {@code active}(target 의 분노 — target 이 null 이면 가장 높은 값, Integer), {@code activeEntity}(필터를 통과한 맨 위 용의자의 UUID 또는 null),
          * {@code tick}(분노 식히기·UUID 변환 한 번, null). target 은 같은 레벨 엔티티·플레이어 UUID(없으면 IllegalArgumentException). 워든이 아니면 IllegalArgumentException.
@@ -1942,6 +1971,8 @@ public interface ChunkInternals {
         LAST_LAVA_CONTACT(int[].class),
         /** Paper {@code LivingEntity.lastClimbablePos}(Optional&lt;BlockPos&gt;): 마지막으로 사다리·덩굴에 닿은 칸 {x,y,z}(없으면 null). 생물만 갖는다. */
         LAST_CLIMBABLE_POS(int[].class),
+        /** 순찰 몬스터(Paper PatrollingMonster.patrolTarget)의 목표 칸. 없으면 빈 값. */
+        PATROL_TARGET(int[].class),
         /** Paper {@code LivingEntity.frictionState}(adventure TriState): 0 NOT_SET, 1 FALSE, 2 TRUE. 생물·플레이어. */
         FRICTION_STATE(Integer.class),
         /** Paper {@code Evoker.wololoTarget}: 목표 양의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0) — SetField 는 null 을 못 받는다). */

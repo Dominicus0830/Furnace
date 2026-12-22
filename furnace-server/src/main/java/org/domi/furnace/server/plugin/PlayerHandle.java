@@ -499,6 +499,15 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public int sendViewDistance() { return p.viewDistance(); }
 
     @Override
+    public int chunkSendLimit() { return p.chunkSendLimit(); }
+
+    @Override
+    public void setChunkSendLimit(int chunksPerTick) {
+        if (chunksPerTick < 0) throw new IllegalArgumentException("chunk send limit must be 0 or more: " + chunksPerTick);
+        p.chunkSendLimit(chunksPerTick);
+    }
+
+    @Override
     public void setSendViewDistance(int chunks) {
         synchronized (p.distanceLock) {
             p.apiDistances(p.apiTickDistance(), p.apiLoadDistance(), chunks);
@@ -999,6 +1008,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         var real = host.core().scoreboards().boardOf(p.uuid()).getDisplayObjective(org.domi.furnace.server.scores.DisplaySlot.SIDEBAR);
         sidebar.hide(real);
         sidebar = null;
+    }
+
+    @Override
+    public void requestRespawn() {
+        var ih = p.inventoryHost();
+        if (ih != null && !p.isDisconnected()) ih.requestRespawn();
     }
 
     @Override
@@ -1607,6 +1622,21 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     // ------------------------------------------------------------------ 불·명령 태그(바닐라 Entity 필드 — 플레이어 쪽은 volatile·동기화 집합)
+
+    @Override
+    public boolean isInvulnerable() { return p.vitals().invulnerableFlag(); }
+
+    @Override
+    public void setInvulnerable(boolean invulnerable) { p.vitals().setInvulnerableFlag(invulnerable); }
+
+    @Override
+    public boolean hasGlowingTag() { return p.hasGlowingTag(); }
+
+    @Override
+    public boolean isGlowing() { return p.isCurrentlyGlowing(); }
+
+    @Override
+    public void setGlowingTag(boolean glowing) { p.setGlowingTag(glowing); }
 
     @Override
     public int fireTicks() { return p.remainingFireTicks(); }

@@ -31,9 +31,11 @@ public class CauldronBlock extends AbstractCauldronBlock {
     public void handlePrecipitation(int state, BlockLevel level, Pos pos, String precipitation) {
         if (!shouldHandlePrecipitation(level, precipitation)) return;
         if (precipitation.equals("rain")) {
+            if (!LayeredCauldronBlock.changeLevel(state, level, pos, B.defaultState(WATER_CAULDRON), null, "NATURAL_FILL", false)) return;   // Paper CauldronLevelChangeEvent
             level.setBlockAndUpdate(pos, B.defaultState(WATER_CAULDRON));
             level.gameEvent("minecraft:block_change", pos, null, -1);
         } else if (precipitation.equals("snow")) {
+            if (!LayeredCauldronBlock.changeLevel(state, level, pos, B.defaultState(POWDER_SNOW_CAULDRON), null, "NATURAL_FILL", false)) return;
             level.setBlockAndUpdate(pos, B.defaultState(POWDER_SNOW_CAULDRON));
             level.gameEvent("minecraft:block_change", pos, null, -1);
         }
@@ -46,11 +48,13 @@ public class CauldronBlock extends AbstractCauldronBlock {
     protected void receiveStalactiteDrip(int state, BlockLevel level, Pos pos, int fluid) {
         if (fluid == Fluids.T_WATER) {
             int s = B.defaultState(WATER_CAULDRON);
+            if (!LayeredCauldronBlock.changeLevel(state, level, pos, s, null, "NATURAL_FILL", false)) return;
             level.setBlockAndUpdate(pos, s);
             level.gameEvent("minecraft:block_change", pos, null, s);
             level.levelEvent(null, 1047, pos, 0);
         } else if (fluid == Fluids.T_LAVA) {
             int s = B.defaultState(LAVA_CAULDRON);
+            if (!LayeredCauldronBlock.changeLevel(state, level, pos, s, null, "NATURAL_FILL", false)) return;
             level.setBlockAndUpdate(pos, s);
             level.gameEvent("minecraft:block_change", pos, null, s);
             level.levelEvent(null, 1046, pos, 0);

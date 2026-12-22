@@ -113,6 +113,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   setGlowingTag -> @hand write
   setSharedFlagOnFire -> @hand write
   setSilent -> @hand write
+  onGround()Z -> @hand read=owner
   setOnGround -> @hand write
   setCustomNameVisible -> @hand write
   setCustomName -> @hand write
@@ -128,7 +129,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   random => NmsEntityFields.random read=any
   type:Lnet/minecraft/world/entity/EntityType; => NmsEntityFields.type read=any
   vehicle:Lnet/minecraft/world/entity/Entity; => NmsEntityFields.vehicle read=owner
-  passengers:Lcom/google/common/collect/ImmutableList; => NmsEntityFields.passengers read=owner
+  passengers:Lcom/google/common/collect/ImmutableList; => NmsEntityFields.passengers read=owner write
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   activatedImmunityTick:J => server read=owner write
   boardingCooldown:I => server read=owner write
@@ -248,10 +249,12 @@ class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.
 import org.domi.furnace.compat.nms.NmsEntityOps
 class net.minecraft.world.entity.vehicle.AbstractMinecartContainer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   clearContent -> NmsEntityOps.clearContent write
+  lootableData:Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData; => org.domi.furnace.compat.nms.NmsLootables.entity read=any   # 다시 채우기 기록 보기(서버 용기에 묶임, 2026-12-22)
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   lootTableSeed:J => server read=owner write
 class net.minecraft.world.entity.vehicle.ChestBoat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   clearContent -> NmsEntityOps.clearContent write
+  lootableData:Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData; => org.domi.furnace.compat.nms.NmsLootables.entity read=any   # 다시 채우기 기록 보기(서버 용기에 묶임, 2026-12-22)
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   lootTableSeed:J => server read=owner write
 class net.minecraft.world.entity.decoration.BlockAttachedEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner

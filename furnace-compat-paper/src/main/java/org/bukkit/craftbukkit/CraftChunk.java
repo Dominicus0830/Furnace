@@ -165,4 +165,7 @@ public final class CraftChunk implements Chunk {
 
     @Override
     public String toString() { return "CraftChunk{x=" + x + ",z=" + z + "}"; }
+
+    @Override
+    public LoadLevel getLoadLevel() { return LoadLevel.valueOf(furnace().chunkLoadLevelNow(x, z).name()); }
 }
