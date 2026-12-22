@@ -3483,6 +3483,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public float destroySpeed(org.domi.furnace.api.item.ItemStack tool, int stateId, boolean considerEnchants) {
+        var stack = tool == null || tool.isEmpty() ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(tool);
+        float f = stateId < 0 || stateId >= org.domi.furnace.server.block.Blocks.get().stateCount() ? 1.0F : org.domi.furnace.server.item.ItemTools.destroySpeed(stack, stateId);
+        if (f > 1.0F && considerEnchants) f += (float) org.domi.furnace.server.entity.PlayerAttributes.enchantMiningEfficiency(stack);   // Paper: forEachModifier(MAINHAND) 만
+        return f;
+    }
+
+    @Override
     public boolean correctToolForDrops(org.domi.furnace.api.item.ItemStack tool, int stateId) {
         if (tool == null || tool.isEmpty() || stateId < 0 || stateId >= org.domi.furnace.server.block.Blocks.get().stateCount()) return false;
         return org.domi.furnace.server.item.ItemTools.isCorrectToolForDrops(ApiConvert.item(tool), stateId);

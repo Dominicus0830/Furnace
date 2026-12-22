@@ -841,16 +841,31 @@ public abstract class ChunkLevel implements BlockLevel {
      * ServerLevel.findLightningTargetAround: 피뢰침 → 하늘이 보이는 생물 하나 → 지표.
      * 피뢰침: findLightningRod — 반경 128 의 LIGHTNING_ROD POI 중 WORLD_SURFACE 바로 아래 칸인 가장 가까운 것의 위 칸.
      */
-    private Pos findLightningTargetAround(Pos pos) {
+    private Pos findLightningTargetAround(Pos pos) { return findLightningTargetAround(pos, false); }
+
+    /** ServerLevel.findLightningRod(pos): pos 의 열 MOTION_BLOCKING 높이 칸에서 찾은 피뢰침의 위 칸, 없으면 null(Paper World#findLightningRod). */
+    public Pos findLightningRod(Pos pos) {
         Pos top = new Pos(pos.x(), getMotionBlockingHeight(pos.x(), pos.z()), pos.z());
+        return findLightningRodAt(top);
+    }
+
+    private Pos findLightningRodAt(Pos top) {
         Pos rod = poiManager.findClosest(t -> t == org.domi.furnace.server.world.poi.PoiTypes.LIGHTNING_ROD,
                 p -> p.y() == getWorldSurfaceHeight(p.x(), p.z()) - 1, top, LIGHTNING_ROD_SEARCH_RADIUS, org.domi.furnace.server.world.poi.PoiManager.Occupancy.ANY);
-        if (rod != null) return rod.above(1);
+        return rod == null ? null : rod.above(1);
+    }
+
+    /** ServerLevel.findLightningTargetAround(pos, noFallback): noFallback 이면 피뢰침·생물이 없을 때 지표 대신 null. */
+    public Pos findLightningTargetAround(Pos pos, boolean noFallback) {
+        Pos top = new Pos(pos.x(), getMotionBlockingHeight(pos.x(), pos.z()), pos.z());
+        Pos rod = findLightningRodAt(top);
+        if (rod != null) return rod;
         org.domi.furnace.server.entity.AABB box = new org.domi.furnace.server.entity.AABB(top.x(), top.y(), top.z(), top.x() + 1, maxBuildHeight() + 1, top.z() + 1).inflate(3.0);
         var list = new java.util.ArrayList<Pos>();
         for (var e : getEntitiesOfClass(org.domi.furnace.server.entity.LivingEntity.class, box, t -> t.isAlive() && canSeeSky(t.blockPosition()))) list.add(e.blockPosition());
         forEachPlayerIn(box, p -> { if (p.isAlive() && canSeeSky(p.blockPosition())) list.add(p.blockPosition()); });
         if (!list.isEmpty()) return list.get(random.nextInt(list.size()));
+        if (noFallback) return null;
         if (top.y() == minBuildHeight() - 1) top = top.above(2);
         return top;
     }
