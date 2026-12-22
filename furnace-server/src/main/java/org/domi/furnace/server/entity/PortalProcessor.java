@@ -42,6 +42,22 @@ public final class PortalProcessor {
     /** 원천 쪽 계획(다른 스레드의 목적 레벨로 넘길 때). */
     public PortalTravel prepareTravel(ChunkLevel level, Traveler traveler) { return portal.prepareTravel(level, traveler, entryPosition); }
 
+    /**
+     * 원천 쪽 계획을 차원문 준비 이벤트(Paper EntityPortalReadyEvent — 지옥문만)와 함께 만든다. 취소면 null 이고 cancelled[0] 이 참
+     * (부르는 쪽이 이 처리기를 지운다), 갈 월드를 비웠으면 null.
+     */
+    public PortalTravel prepareTravel(ChunkLevel level, Traveler traveler, Rider who, boolean[] cancelled) {
+        if (!(portal instanceof org.domi.furnace.server.block.types.NetherPortalBlock nether)) return prepareTravel(level, traveler);
+        String target = org.domi.furnace.server.block.types.NetherPortalBlock.targetDimension(level);
+        var travel = level.dimensionTravel();
+        String asked = level.gameEvents().entityPortalReady(who, travel != null && travel.isLevelEnabled(target) ? target : "");
+        if (asked == null) {
+            cancelled[0] = true;
+            return null;
+        }
+        return asked.isEmpty() ? null : nether.prepareTravel(level, traveler, entryPosition, asked);
+    }
+
     public Portal portal() { return portal; }
 
     /** 호환 모듈(Entity.portalProcess 쓰기)이 넘긴 처리기의 상태를 그대로 옮긴다(머문 시간·이번 틱 표시). */

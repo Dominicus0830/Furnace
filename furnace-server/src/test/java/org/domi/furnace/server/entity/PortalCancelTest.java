@@ -78,6 +78,57 @@ class PortalCancelTest {
         assertEquals(1, asked[0]);
     }
 
+    /** Paper EntityPortalEnterEvent·EntityPortalReadyEvent·EntityPortalEvent.setTo: 닿은 것을 막기·대기 끝에서 막기·갈 월드 바꾸기·도착 자리 바꾸기. */
+    @Test
+    void enterAndReadyCanBeCancelledAndTheExitRedirected() {
+        var over = new DimensionTestLevel(NetherPortalBlock.OVERWORLD);
+        var nether = new DimensionTestLevel(NetherPortalBlock.NETHER);
+        nether.type = NetherPortalTravelTest.TEST_NETHER;
+        DimensionTestLevel.link(over, nether);
+        var plans = new java.util.ArrayList<PortalTravel>();
+        over.travel = new LevelServices.DimensionTravel() {
+            @Override public boolean isLevelEnabled(String dimension) { return true; }
+            @Override public void travel(PortalTravel plan, BiConsumer<ChunkLevel, DimensionTransition> arrive) { plans.add(plan); }
+            @Override public void runAtSource(int blockX, int blockZ, Consumer<ChunkLevel> task) { task.accept(null); }
+        };
+        boolean[] enter = {false};
+        String[] ready = {null};
+        int[] readies = {0};
+        over.events = new GameEvents() {
+            @Override public boolean entityPortalEnter(Rider who, Pos pos, int cause) { return enter[0]; }
+            @Override public String entityPortalReady(Rider who, String to) {
+                readies[0]++;
+                assertEquals(NetherPortalBlock.NETHER, to);
+                return ready[0];
+            }
+            @Override public PortalTravel.Exit entityPortal(Entity e, PortalTravel.Exit exit, int cause) {
+                assertEquals(128 / 8, exit.searchRadius(), "네더로 갈 때 찾는 반경은 16");
+                return new PortalTravel.Exit(exit.dimension(), 100, 70, -40, exit.yaw(), exit.pitch(), 5, false, 3);
+            }
+        };
+        over.setBlock(new Pos(16, -60, 0), portalX(), 18);
+        over.setBlock(new Pos(16, -59, 0), portalX(), 18);
+        Pig pig = new Pig(over, over.nextEntityId());
+        pig.goalSelector().removeAllGoals(g -> true);
+        pig.moveTo(16.5, -60.0, 0.5, 30.0F, 0.0F);
+        over.addFreshEntity(pig);
+        over.tickEntities(5);
+        assertEquals(0, readies[0], "닿은 것을 막으면 대기가 시작되지 않는다");
+        enter[0] = true;
+        over.tickEntities(3);
+        assertTrue(readies[0] >= 1);
+        assertTrue(plans.isEmpty(), "대기 끝에서 막으면 떠나지 않는다");
+        ready[0] = NetherPortalBlock.NETHER;
+        pig.portalCooldown = 0;   // 막힌 때도 바닐라처럼 재사용 대기가 걸린다(문에서 벗어나야 줄어든다)
+        over.tickEntities(3);
+        assertFalse(plans.isEmpty());
+        var plan = plans.get(0);
+        assertEquals(NetherPortalBlock.NETHER, plan.targetDimension());
+        assertEquals(100, plan.centerX());
+        assertEquals(-40, plan.centerZ());
+        assertNull(plan.complete().apply(nether), "만들기를 끄면 문이 없는 곳에서는 도착하지 못한다");
+    }
+
     private static DimensionTestLevel frame(boolean allow, int[] asked) {
         var level = new DimensionTestLevel(NetherPortalBlock.OVERWORLD);
         level.events = new GameEvents() {

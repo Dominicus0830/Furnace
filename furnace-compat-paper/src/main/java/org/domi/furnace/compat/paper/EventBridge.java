@@ -110,7 +110,7 @@ public final class EventBridge {
      */
     private static final java.util.Set<String> NOT_FIRED = java.util.Set.of(
             "org.bukkit.event.block.BlockCanBuildEvent",
-            "org.bukkit.event.block.BlockExpEvent", "org.bukkit.event.block.NotePlayEvent");
+            "org.bukkit.event.block.NotePlayEvent");
 
     /** 서버가 아직 알리지 않는 Bukkit 이벤트인가(문서·시험용). */
     public static boolean isKnownButNotFired(Class<? extends org.bukkit.event.Event> owning) { return NOT_FIRED.contains(owning.getName()); }
@@ -123,7 +123,9 @@ public final class EventBridge {
      */
     private static final java.util.Set<String> PAPER_NEVER_FIRES = java.util.Set.of(
             "com.destroystokyo.paper.event.player.IllegalPacketEvent", "org.bukkit.event.player.AsyncPlayerChatPreviewEvent",
-            "org.bukkit.event.entity.EntityCreatePortalEvent", "com.destroystokyo.paper.event.brigadier.CommandRegisteredEvent");
+            "org.bukkit.event.entity.EntityCreatePortalEvent", "com.destroystokyo.paper.event.brigadier.CommandRegisteredEvent",
+            // CraftServer.tabCompleteChat 만 만드는데 Paper 1.21.1 서버는 CraftServer.tabComplete 를 부르지 않는다
+            "org.bukkit.event.player.PlayerChatTabCompleteEvent");
 
     /** Paper 1.21.1 도 부르지 않는 이벤트인가(측정 도구·시험용). */
     public static boolean paperNeverFires(Class<? extends org.bukkit.event.Event> owning) { return PAPER_NEVER_FIRES.contains(owning.getName()); }

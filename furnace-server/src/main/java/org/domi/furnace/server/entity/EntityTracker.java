@@ -125,7 +125,10 @@ public final class EntityTracker {
     /** 보임을 다시 정한다. 끝난 뒤 p 가 이 엔티티를 보는가(seenBy 에 있는가)를 돌려준다. */
     public boolean updatePlayer(Player p, Viewers v) {
         if (p.isDisconnected()) {
-            if (seenBy.remove(p) != null) publish();
+            if (seenBy.remove(p) != null) {
+                publish();
+                untracked(p);
+            }
             return false;
         }
         double dx = p.x() - entity.x(), dz = p.z() - entity.z();
@@ -160,12 +163,13 @@ public final class EntityTracker {
             Player p = e.getKey();
             if (p.isDisconnected()) {
                 it.remove();
+                untracked(p);
             } else if (present.test(p)) {
                 e.setValue(0);
             } else if (e.getValue() + 1 >= graceTicks) {
                 it.remove();
                 p.send(new RemoveEntities(List.of(entity.id())));
-                entity.onStopSeenBy(p);
+                stoppedSeeing(p);
             } else {
                 e.setValue(e.getValue() + 1);
             }
@@ -178,7 +182,7 @@ public final class EntityTracker {
         for (Player p : seenBy.keySet()) {
             if (p.isDisconnected()) continue;
             p.send(new RemoveEntities(List.of(entity.id())));
-            entity.onStopSeenBy(p);
+            stoppedSeeing(p);
         }
         seenBy.clear();
         publish();
@@ -211,14 +215,25 @@ public final class EntityTracker {
     public boolean forgetPlayer(Player p) {
         if (seenBy.remove(p) == null) return false;
         publish();
-        entity.onStopSeenBy(p);
+        stoppedSeeing(p);
         return true;
     }
 
     /** addPairing: 스폰 묶음(add_entity, 데이터, 속도). */
     private void addPairing(Player p) {
-        if (entity.level() != null) entity.level().gameEvents().playerTrackEntity(p, entity);   // 플러그인 PlayerTrackEntityEvent(구독자가 있을 때만)
+        // Paper TrackedEntity.updatePlayer: PlayerTrackEntityEvent 가 취소되면 보는 사람 목록에는 있되 스폰 묶음을 보내지 않는다
+        if (entity.level() != null && !entity.level().gameEvents().playerTrackEntity(p, entity)) return;
         sendPairing(p);
+    }
+
+    /** Entity.stopSeenByPlayer: 플러그인 PlayerUntrackEntityEvent 와 종류별 뒤처리(보스 막대). */
+    private void stoppedSeeing(Player p) {
+        untracked(p);
+        entity.onStopSeenBy(p);
+    }
+
+    private void untracked(Player p) {
+        if (entity.level() != null) entity.level().gameEvents().playerUntrackEntity(p, entity);
     }
 
     /** ServerEntity.addPairing 의 보내기(플러그인이 직접 부를 때 — 보는 사람 목록·사건은 건드리지 않는다): 묶음 하나로 보내고 보기 시작을 알린다. */
@@ -261,7 +276,7 @@ public final class EntityTracker {
 
     private void removePairing(Player p) {
         p.send(new RemoveEntities(List.of(entity.id())));
-        entity.onStopSeenBy(p);
+        stoppedSeeing(p);
     }
 
     /** 보는 사람 모두에게(broadcast). */

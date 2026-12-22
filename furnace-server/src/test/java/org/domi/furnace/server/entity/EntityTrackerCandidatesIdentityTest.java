@@ -370,23 +370,24 @@ class EntityTrackerCandidatesIdentityTest {
                  * 그 엔티티를 만나야 한다(옛 길은 틱 목록 순서로 계속 도니까 — 후보 길은 변경을 알아채고 나머지를 전체로 돈다).
                  */
                 @Override
-                public void playerTrackEntity(Player viewer, Entity e) {
-                    if (!sim.trackListener) return;
+                public boolean playerTrackEntity(Player viewer, org.domi.furnace.server.entity.Rider e) {
+                    if (!sim.trackListener) return true;
                     // 보는 사람을 옮기거나 시야를 바꾸거나(후보 범위가 달라짐), 판정 도중 예외(역색인을 잃지 않아야 함) — 검토 R7
                     if (e.id() % 11 == 4) {
                         viewer.applyMove(viewer.x() + (e.id() % 2 == 0 ? 150.0 : -40.0), viewer.y(), viewer.z() + 60.0, 0, 0, true);
-                        return;
+                        return true;
                     }
                     if (e.id() % 11 == 7) {
                         viewer.viewDistance(viewer.viewDistance() > 6 ? 3 : 12);
-                        return;
+                        return true;
                     }
                     if (e.id() % 13 == 9 && sim.inMoved) throw new IllegalStateException("처리기 예외(시험)");
-                    if (e.id() % 3 != 0) return;
+                    if (e.id() % 3 != 0) return true;
                     Entity next = Level.this.entities().get(e.id() + 1);
-                    if (next == null || next.isRemoved()) return;
+                    if (next == null || next.isRemoved()) return true;
                     next.setPos(viewer.x() + 3.0, next.y(), viewer.z() - 2.0);
                     if (e.id() % 2 == 0) Level.this.refreshViews(next, viewer, false);   // 반은 바로 다시 정하고, 반은 판정이 뒤에서 만나게 둔다
+                    return true;
                 }
             };
             this.svc = new LevelServices.Delegating(LevelServices.DEFAULT) {

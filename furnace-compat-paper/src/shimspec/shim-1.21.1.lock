@@ -366,6 +366,13 @@ R	net/minecraft/network/chat/LastSeenMessages	entries	Ljava/util/List;	Ljava/uti
 C	net/minecraft/network/chat/MessageSignature	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/network/chat/MessageSignature	bytes	[B	-
 X	net/minecraft/network/chat/MessageSignature	equals,hashCode,toString
+C	net/minecraft/network/chat/PlayerChatMessage	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/chat/PlayerChatMessage
+R	net/minecraft/network/chat/PlayerChatMessage	link	Lnet/minecraft/network/chat/SignedMessageLink;	-
+R	net/minecraft/network/chat/PlayerChatMessage	signature	Lnet/minecraft/network/chat/MessageSignature;	-
+R	net/minecraft/network/chat/PlayerChatMessage	signedBody	Lnet/minecraft/network/chat/SignedMessageBody;	-
+R	net/minecraft/network/chat/PlayerChatMessage	unsignedContent	Lnet/minecraft/network/chat/Component;	-
+R	net/minecraft/network/chat/PlayerChatMessage	filterMask	Lnet/minecraft/network/chat/FilterMask;	-
 C	net/minecraft/network/chat/RemoteChatSession	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/network/chat/RemoteChatSession	sessionId	Ljava/util/UUID;	-
 R	net/minecraft/network/chat/RemoteChatSession	profilePublicKey	Lnet/minecraft/world/entity/player/ProfilePublicKey;	-

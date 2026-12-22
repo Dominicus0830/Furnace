@@ -70,6 +70,9 @@ public interface MenuPlayer {
     /** 바닐라 ItemStack.onCraftedBy(level, player, count) — crafted 통계와 아이템 훅. */
     default void onItemCrafted(ItemStack stack, int count) { }
 
+    /** 플러그인 FurnaceExtractEvent: 화로 결과를 꺼내며 낼 경험치(레시피 하나 분량). blockPos 는 화로 위치(x, y, z). */
+    default int furnaceExtract(ItemStack stack, int count, int experience, int[] blockPos) { return experience; }
+
     /** Entity.distanceToSqr(x, y, z) — 컨테이너가 열려 있는 동안 사거리 검사(stillValid)에 쓴다. */
     double distanceToSqr(double x, double y, double z);
 

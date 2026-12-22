@@ -141,6 +141,7 @@ public final class DispenseBehaviors {
         protected ItemStack execute(BlockSource s, ItemStack stack) {
             if (!(s.level() instanceof ChunkLevel cl)) return stack;
             Pos p = s.front();
+            if (cl.gameEvents().preCreatureSpawn(cl.dimension(), p.x(), p.y(), p.z(), "minecraft:armor_stand", "DEFAULT") != org.domi.furnace.server.plugin.GameEvents.PreSpawn.GO) return stack;
             var stand = new org.domi.furnace.server.entity.ArmorStand(cl, cl.nextEntityId());
             stand.moveTo(p.x() + 0.5, p.y(), p.z() + 0.5, org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(cl.random().nextFloat() * 360.0F), 0.0F);
             stand.setYRot(BlockSource.toYRot(s.facing()));

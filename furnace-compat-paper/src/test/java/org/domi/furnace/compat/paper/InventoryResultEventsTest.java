@@ -388,4 +388,57 @@ class InventoryResultEventsTest {
         assertEquals(InventoryAction.NOTHING, CompatInventories.resultAction("swap", 0, 0, planks, ItemStack.EMPTY, item("minecraft:stone", 1), false));
         assertEquals(InventoryAction.HOTBAR_SWAP, CompatInventories.resultAction("swap", 0, 0, planks, ItemStack.EMPTY, ItemStack.EMPTY, false));
     }
+
+    @Test
+    void smithItemEventReachesClickHandlersAndCancels() throws Exception {
+        withServer((server, p) -> {
+            var snap = window("minecraft:smithing", 4, Map.of(3, item("minecraft:netherite_sword", 1)));
+            RecorderPlugin.ACTIONS.put("SmithItemEvent", e -> ((org.bukkit.event.inventory.SmithItemEvent) e).setCancelled(true));
+            var f = new org.domi.furnace.api.event.inventory.SmithItemEvent(p, snap, 3, 0, "quick_move", ItemStack.EMPTY);
+            server.api().events().call(f);
+            var seen = seen(org.bukkit.event.inventory.SmithItemEvent.class);
+            assertEquals(1, seen.size(), RecorderPlugin.SEEN.toString());
+            assertEquals(InventoryAction.MOVE_TO_OTHER_INVENTORY, seen.get(0).getAction());
+            assertTrue(f.isCancelled());
+        });
+    }
+
+    @Test
+    void furnaceExtractEventCarriesAmountAndWritesExperienceBack() throws Exception {
+        withServer((server, p) -> {
+            List<String> log = new CopyOnWriteArrayList<>();
+            RecorderPlugin.ACTIONS.put("FurnaceExtractEvent", e -> {
+                var x = (org.bukkit.event.inventory.FurnaceExtractEvent) e;
+                log.add(x.getPlayer().getName() + "," + x.getItemType() + "," + x.getItemAmount() + "," + x.getExpToDrop() + "," + x.getBlock().getY());
+                x.setExpToDrop(9);
+            });
+            var f = new org.domi.furnace.api.event.inventory.FurnaceExtractEvent(p, p.world().name(), new org.domi.furnace.api.world.BlockPos(1, 2, 3),
+                    item("minecraft:iron_ingot", 4), 4, 2);
+            server.api().events().call(f);
+            assertEquals(List.of("Dana,IRON_INGOT,4,2,2"), log);
+            assertEquals(9, f.experience());
+        });
+    }
+
+    @Test
+    void inventoryCreativeEventCanReplaceAndDeny() throws Exception {
+        withServer((server, p) -> {
+            var snap = window("minecraft:player", 10);
+            List<String> log = new CopyOnWriteArrayList<>();
+            RecorderPlugin.ACTIONS.put("InventoryCreativeEvent", e -> {
+                var c = (org.bukkit.event.inventory.InventoryCreativeEvent) e;
+                log.add(c.getRawSlot() + "," + c.getSlotType() + "," + c.getCursor().getType() + "," + c.getClick());
+                c.setCursor(new org.bukkit.inventory.ItemStack(Material.DIRT, 2));
+                if (c.getRawSlot() < 0) c.setCancelled(true);
+            });
+            var placed = new org.domi.furnace.api.event.inventory.InventoryCreativeEvent(p, snap, 36, item("minecraft:stone", 1));
+            server.api().events().call(placed);
+            assertEquals(item("minecraft:dirt", 2), placed.item());
+            assertFalse(placed.isCancelled());
+            var dropped = new org.domi.furnace.api.event.inventory.InventoryCreativeEvent(p, snap, -1, item("minecraft:stone", 1));
+            server.api().events().call(dropped);
+            assertTrue(dropped.isCancelled());
+            assertEquals(List.of("36,QUICKBAR,STONE,CREATIVE", "-999,OUTSIDE,STONE,CREATIVE"), log);
+        });
+    }
 }

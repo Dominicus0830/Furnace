@@ -1881,7 +1881,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public int air() { return p.vitals().air(); }
 
     @Override
-    public void setAir(int ticks) { p.vitals().setAir(ticks); }
+    public void setAir(int ticks) { p.vitals().changeAir(ticks); }
 
     @Override
     public void knockback(double strength, double x, double z) { onOwner(() -> { p.knockback(strength, x, z); return null; }); }

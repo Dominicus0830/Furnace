@@ -1679,6 +1679,11 @@ public abstract class ChunkLevel implements BlockLevel {
         return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - 1.0)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - 1.0)));
     }
 
+    /** 다른 차원 레벨의 차원 타입(지옥문의 좌표 비). 모르는 이름이면 null. */
+    public org.domi.furnace.server.world.DimensionType dimensionTypeOf(String dimension) {
+        return dimension.equals(dimension()) ? dimensionType() : services().dimensionTypeOf(dimension);
+    }
+
     @Override
     public void setBlockEntity(BlockEntity be) {
         Pos pos = be.pos();
@@ -2421,6 +2426,7 @@ public abstract class ChunkLevel implements BlockLevel {
      */
     public Entity spawnEntityFromStack(String entityType, Pos pos, boolean snapToGround, boolean extendDown,
             org.domi.furnace.server.entity.spawn.SpawnReason reason, String pluginReason, ItemStack stack, BlockActor player) {
+        if (gameEvents().preCreatureSpawn(dimension(), pos.x(), pos.y(), pos.z(), entityType, pluginReason) != org.domi.furnace.server.plugin.GameEvents.PreSpawn.GO) return null;
         Entity e = org.domi.furnace.server.entity.Entities.create(this, entityType);
         if (e == null) return null;
         org.domi.furnace.server.entity.Mob mob = e instanceof org.domi.furnace.server.entity.Mob m ? m : null;
@@ -2446,6 +2452,7 @@ public abstract class ChunkLevel implements BlockLevel {
      * 이름과 entity_data 는 createDefaultStackConfig 가 입힌다(EntityStackConfig).
      */
     public org.domi.furnace.server.entity.Mob spawnMobFromBucket(String entityType, ItemStack bucket, Pos pos) {
+        if (gameEvents().preCreatureSpawn(dimension(), pos.x(), pos.y(), pos.z(), entityType, "SPAWNER_EGG") != org.domi.furnace.server.plugin.GameEvents.PreSpawn.GO) return null;
         Entity e = org.domi.furnace.server.entity.Entities.create(this, entityType);
         if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) return null;
         mob.setPos(pos.x() + 0.5, pos.y() + 1, pos.z() + 0.5);
@@ -2457,7 +2464,7 @@ public abstract class ChunkLevel implements BlockLevel {
         mob.finalizeSpawnGroup(random, getCurrentDifficultyAt(mob.blockPosition()), null, org.domi.furnace.server.entity.spawn.SpawnReason.BUCKET);
         mob.makeSound(mob.ambientSoundForSpawn());
         org.domi.furnace.server.entity.EntityStackConfig.apply(this, bucket, null, mob);
-        mob.spawnReason("BUCKET");
+        mob.spawnReason("SPAWNER_EGG");   // Paper EntityType.spawn(양동이): 발사기가 아니면 이유는 모두 SPAWNER_EGG
         addFreshEntityWithPassengers(mob);
         if (mob instanceof org.domi.furnace.server.entity.Bucketable b) {
             b.loadFromBucketTag(org.domi.furnace.server.entity.Bucketable.bucketTag(bucket));

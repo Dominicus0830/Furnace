@@ -98,4 +98,9 @@ class PlayerList {
         var p = CraftServer.INSTANCE.getOfflinePlayer(profile.getId());
         return p.isOp() || p.isWhitelisted();
     }
+
+    /** 바닐라 getPlayerAdvancements: 그 플레이어의 발전 과제(같은 플레이어면 같은 객체). */
+    public net.minecraft.server.PlayerAdvancements getPlayerAdvancements(ServerPlayer player) {
+        return org.domi.furnace.compat.nms.NmsAdvancements.playerAdvancements(player);
+    }
 }

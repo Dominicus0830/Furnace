@@ -58,6 +58,9 @@ public final class PhantomSpawner {
         int count = 0;
         int n = 1 + random.nextInt(difficulty.difficulty() + 1);
         for (int i = 0; i < n; i++) {
+            var pre = level.gameEvents().phantomPreSpawn(level.dimension(), spawnPos, player);
+            if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.ABORT) break;
+            if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.SKIP) continue;
             if (!(Entities.create(level, "minecraft:phantom") instanceof Mob phantom)) continue;
             phantom.moveTo(spawnPos.x() + 0.5, spawnPos.y(), spawnPos.z() + 0.5, 0.0F, 0.0F);
             phantom.finalizeSpawn(random, difficulty);

@@ -100,6 +100,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.inventory.FurnaceBurnEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.block.BlockCookEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.block.BlockExpEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.block.BlockPlaceEvent e) { rec(e); }
 
@@ -408,4 +409,21 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(com.destroystokyo.paper.loottable.LootableInventoryReplenishEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.player.PlayerInteractEntityEvent e) { rec(e); }
+
+    @EventHandler public void on(org.bukkit.event.player.PlayerPortalEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EntityPortalEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EntityPortalEnterEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.EntityPortalReadyEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerInteractAtEntityEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerArmorStandManipulateEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.player.PlayerTrackEntityEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.player.PlayerUntrackEntityEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EntityAirChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerEggThrowEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.ThrownEggHatchEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.player.PlayerInventorySlotChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.VillagerAcquireTradeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.VillagerReplenishTradeEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.EntityMoveEvent e) { rec(e); }
 }
