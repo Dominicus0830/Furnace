@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import org.domi.furnace.api.plugin.lifecycle.StorageRegistrar;
+import org.domi.furnace.api.storage.PlayerStorageProvider;
 import org.domi.furnace.api.storage.WorldStorageProvider;
 
 public final class StorageStore {
@@ -16,7 +17,16 @@ public final class StorageStore {
 
     private record Entry(String owner, WorldStorageProvider provider) {}
 
+    private record PlayerEntry(String owner, PlayerStorageProvider provider) {}
+
     private final Map<String, Entry> worlds = new ConcurrentHashMap<>();
+    private final Map<String, PlayerEntry> players = new ConcurrentHashMap<>();
+
+    /** 그 키의 플레이어 저장 공급자(없거나 플러그인이 꺼졌으면 null). */
+    public PlayerStorageProvider players(String key) {
+        PlayerEntry e = key == null ? null : players.get(key);
+        return e == null ? null : e.provider();
+    }
 
     /** 그 키의 월드 저장 공급자(없거나 플러그인이 꺼졌으면 null). 아무 스레드. */
     public WorldStorageProvider world(String key) {
@@ -36,6 +46,7 @@ public final class StorageStore {
     /** 플러그인이 꺼졌다 — 그 플러그인 키를 뺀다(새로 여는 월드는 그 키를 못 찾는다. 이미 연 백엔드는 월드가 쥔다). */
     public void removeOwner(String owner) {
         worlds.values().removeIf(e -> e.owner().equals(owner));
+        players.values().removeIf(e -> e.owner().equals(owner));
     }
 
     /** 그 플러그인에 묶인 등록기. close() 뒤에는 쓸 수 없다. */
@@ -55,8 +66,7 @@ public final class StorageStore {
 
         public void close() { open = false; }
 
-        @Override
-        public String worldStorage(String key, WorldStorageProvider provider) {
+        private String fullKey(String key, Object provider) {
             if (!open) throw new IllegalStateException("storage backends can only be registered inside a STORAGE handler");
             java.util.Objects.requireNonNull(key, "key");
             java.util.Objects.requireNonNull(provider, "provider");
@@ -65,6 +75,24 @@ public final class StorageStore {
             if (!full.startsWith(namespace + ":")) {
                 throw new IllegalArgumentException("the key namespace must be this plugin's '" + namespace + "': " + key);
             }
+            return full;
+        }
+
+        @Override
+        public String playerStorage(String key, PlayerStorageProvider provider) {
+            String full = fullKey(key, provider);
+            PlayerEntry prev = players.get(full);
+            if (prev != null && !prev.owner().equals(owner)) {
+                throw new IllegalArgumentException("storage key already used by another plugin (" + prev.owner() + "): " + full);
+            }
+            players.put(full, new PlayerEntry(owner, provider));
+            if (logger != null) logger.fine("player storage registered: " + full);
+            return full;
+        }
+
+        @Override
+        public String worldStorage(String key, WorldStorageProvider provider) {
+            String full = fullKey(key, provider);
             Entry prev = worlds.get(full);
             if (prev != null && !prev.owner().equals(owner)) {
                 throw new IllegalArgumentException("storage key already used by another plugin (" + prev.owner() + "): " + full);

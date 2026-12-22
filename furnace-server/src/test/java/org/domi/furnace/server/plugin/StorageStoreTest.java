@@ -30,4 +30,16 @@ class StorageStoreTest {
         assertNull(store.world("alpha:db"), "꺼지면 빠진다(새로 여는 월드는 못 찾는다)");
     }
 
+    @Test
+    void playerStorageRegistration() {
+        StorageStore store = new StorageStore();
+        org.domi.furnace.api.storage.PlayerStorageProvider a = dir -> new org.domi.furnace.api.storage.MemoryPlayerStorage();
+        var r = store.registrar("Alpha", "alpha", null);
+        assertEquals("alpha:players", r.playerStorage("players", a));
+        assertSame(a, store.players("alpha:players"));
+        assertNull(store.world("alpha:players"), "월드와 플레이어 키는 따로");
+        assertThrows(IllegalArgumentException.class, () -> store.registrar("Other", "alpha", null).playerStorage("alpha:players", a));
+        store.removeOwner("Alpha");
+        assertNull(store.players("alpha:players"));
+    }
 }

@@ -112,6 +112,10 @@
 | `worldgen-hooks.overworld` | 키 | (없음) | namespace:path | 오버월드에 걸 플러그인 월드젠 훅(비면 바닐라, `docs/api/worldgen-hooks.md`) |  |
 | `worldgen-hooks.the_nether` | 키 | (없음) | namespace:path | 네더에 걸 플러그인 월드젠 훅(비면 바닐라) |  |
 | `worldgen-hooks.the_end` | 키 | (없음) | namespace:path | 엔드에 걸 플러그인 월드젠 훅(비면 바닐라) |  |
+| `world-storage.overworld` | 키 | (없음) | namespace:path | 오버월드 청크·엔티티·POI 를 둘 플러그인 저장 백엔드(비면 바닐라 .mca, 없는 키면 시작 안 함, `docs/api/storage-backends.md`) |  |
+| `world-storage.the_nether` | 키 | (없음) | namespace:path | 네더 저장 백엔드(위와 같다) |  |
+| `world-storage.the_end` | 키 | (없음) | namespace:path | 엔드 저장 백엔드(위와 같다) |  |
+| `player-storage` | 키 | (없음) | namespace:path | playerdata·stats·advancements 를 둘 플러그인 저장 백엔드(비면 바닐라 파일, 없는 키면 시작 안 함) |  |
 | `world-generator.overworld` | 키 | (없음) | 플러그인[:id] | 오버월드(기본 월드)의 생성기 플러그인 — bukkit.yml `worlds.<이름>.generator` 와 같은 뜻(T-219, 비면 바닐라) |  |
 | `world-generator.the_nether` | 키 | (없음) | 플러그인[:id] | 네더(기본 월드)의 생성기 플러그인 — bukkit.yml `worlds.<이름>.generator` 와 같은 뜻(T-219, 비면 바닐라) |  |
 | `world-generator.the_end` | 키 | (없음) | 플러그인[:id] | 엔드(기본 월드)의 생성기 플러그인 — bukkit.yml `worlds.<이름>.generator` 와 같은 뜻(T-219, 비면 바닐라) |  |

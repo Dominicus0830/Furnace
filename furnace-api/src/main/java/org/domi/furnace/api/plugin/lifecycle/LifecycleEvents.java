@@ -35,6 +35,7 @@ public final class LifecycleEvents {
      * 여기서 등록한 키를 {@link org.domi.furnace.api.world.WorldCreator.Builder#storage} 나 furnace.properties 의
      * {@code world-storage.overworld|the_nether|the_end} 가 고른다. 고르지 않은 월드는 바닐라 지역 파일(.mca)을 그대로 쓴다.
      * 고른 키가 등록돼 있지 않으면 그 월드는 열리지 않는다(디스크로 몰래 바꾸면 백엔드에 있는 데이터와 갈라지므로).
+     * 플레이어 데이터 백엔드는 furnace.properties 의 {@code player-storage} 가 고른다(같은 규칙 — 없는 키면 서버가 시작하지 않는다).
      */
     public static final LifecycleEventType<StorageRegistrar> STORAGE =
             new LifecycleEventType<>("furnace:storage", StorageRegistrar.class);
