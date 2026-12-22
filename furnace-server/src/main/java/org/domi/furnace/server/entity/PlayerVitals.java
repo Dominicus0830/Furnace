@@ -1365,7 +1365,7 @@ public final class PlayerVitals {
         death.experience = outcome.dropExperience() ? outcome.droppedExp() : 0;   // 플러그인이 바꾼 경험치량(바닐라 expToDrop), shouldDropExperience=false 면 없음
         synchronized (this) {
             combat.recheckStatus(tickCount, false);
-            lastDeathDimension = "minecraft:overworld";
+            lastDeathDimension = player.dimension();
             lastDeathPos = new int[]{(int) Math.floor(player.x()), (int) Math.floor(player.y()), (int) Math.floor(player.z())};
             keepLevelOnRespawn = outcome.keepLevel();
             newExp = outcome.newExp();
