@@ -304,6 +304,42 @@ class PacketBytesTest {
         }
     }
 
+    /** 막 나간 플레이어에게 보낸 것은 바닐라처럼 조용히 버린다. */
+    @Test
+    void sendingToAClosedConnectionIsSilent() throws Exception {
+        ChannelInitializeListenerHolder.addListener(KEY, ch -> ch.pipeline().addBefore("packet_handler", "objects", new ChannelDuplexHandler() {
+            @Override
+            public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception { super.write(ctx, msg, promise); }
+        }));
+        try (TestPlayer p = server.join("Gone")) {
+            settle(p);
+            var connection = ((org.bukkit.craftbukkit.entity.CraftPlayer) org.bukkit.Bukkit.getPlayer("Gone")).getHandle().connection.connection;
+            // 채널을 프록시로 바꾸는 패킷 라이브러리가 있으면 닫힌 뒤에도 보내기가 파이프라인으로 간다(없을 때도 끊기는 순간과 겹치면 같은 길)
+            var virtual = connection.channel;
+            connection.channel = (io.netty.channel.Channel) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[]{io.netty.channel.Channel.class}, (self, method, args) -> method.invoke(virtual, args));
+            virtual.close().sync();
+            var loop = virtual.eventLoop();
+            var logs = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+            var root = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+            logs.start();
+            root.addAppender(logs);
+            try {
+                var emptied = new java.util.concurrent.CountDownLatch(1);
+                loop.execute(() -> loop.execute(emptied::countDown));   // 닫힌 파이프라인 비우기가 끝날 때까지
+                assertTrue(emptied.await(10, java.util.concurrent.TimeUnit.SECONDS));
+                connection.send(new net.minecraft.network.protocol.game.ClientboundSetTimePacket(1, 1, true));
+                var done = new java.util.concurrent.CountDownLatch(1);
+                loop.execute(done::countDown);
+                assertTrue(done.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            } finally {
+                root.detachAppender(logs);
+            }
+            var lines = logs.list.stream().map(ch.qos.logback.classic.spi.ILoggingEvent::getFormattedMessage).toList();
+            assertTrue(lines.stream().noneMatch(m -> m.contains("ClientboundSetTimePacket")), () -> String.join("\n", lines));
+        }
+    }
+
     /** 접속이 열릴 때 단 패킷 객체 처리기 — 아무도 ServerPlayer#connection 을 읽지 않아도 들어가는 첫 패킷들부터 본다
      * (login 은 API 에 종류가 없어 객체로 보여 주지 못한다 — 그다음 난이도부터). */
     @Test

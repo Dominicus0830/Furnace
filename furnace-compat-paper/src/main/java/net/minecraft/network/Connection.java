@@ -513,6 +513,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             // 끝 처리기는 그 자리에서 끝낸다 — 실패는 호출한 플러그인에 던진다(취소돼 아직 안 끝난 경우는 아무것도 안 한다)
             if (f.isDone() && !f.isSuccess()) {
                 Throwable t = f.cause();
+                if (t instanceof java.nio.channels.ClosedChannelException) return;   // 막 나간 플레이어 — 바닐라도 닫힌 접속에 보낸 것은 조용히 버린다
                 if (Thread.currentThread() != caller) {   // 네트워크 스레드로 넘어왔다 — 던져도 받을 플러그인이 없다
                     warnWrite(p, t);
                     return;
