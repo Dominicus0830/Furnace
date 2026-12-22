@@ -576,6 +576,19 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("blockEntityCommandBlockNow");
     }
 
+    /**
+     * 주인 스레드: 블록 엔티티가 아이템에서 받아 둔(그 종류가 읽지 않은) 컴포넌트 — 이름 → SNBT(바닐라 BlockEntity.components). 해석한 서버 블록
+     * 엔티티가 아니면 IllegalArgumentException.
+     */
+    default java.util.Map<String, String> blockEntityComponentsNow(Object blockEntity) {
+        throw new UnsupportedOperationException("blockEntityComponentsNow");
+    }
+
+    /** {@link #blockEntityComponentsNow} 의 쓰기 — 바닐라 setComponents 처럼 통째로 바꾼다(저장 표시·패킷 없음). 알 수 없는 컴포넌트·잘못된 값이면 IllegalArgumentException. */
+    default void blockEntitySetComponentsNow(Object blockEntity, java.util.Map<String, String> components) {
+        throw new UnsupportedOperationException("blockEntitySetComponentsNow");
+    }
+
     /** {@link #blockEntityNamedFieldNow} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(저장 표시·패킷 없음). final 필드·형이 다른 값은 IllegalArgumentException. */
     default void blockEntitySetNamedFieldNow(Object blockEntity, String key, Object value) {
         throw new UnsupportedOperationException("blockEntitySetNamedFieldNow");
