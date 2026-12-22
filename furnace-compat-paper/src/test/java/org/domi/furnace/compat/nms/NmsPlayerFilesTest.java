@@ -43,4 +43,30 @@ class NmsPlayerFilesTest {
             assertTrue(NmsPlayerFiles.load("Nobody", "not-a-uuid").isEmpty());
         }
     }
+
+    /** 구간 밖(비동기 작업)에서 저장하다가 그 안에서 같은 파일을 다시 읽어도(InvSee++ 의 가짜 플레이어) 제 자리를 기다리지 않는다. */
+    @Test
+    void readingInsideASaveOutsideASectionDoesNotWaitForItself() {
+        try (var server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start()) {
+            UUID id = UUID.randomUUID();
+            assertTrue(NmsPlayerFiles.editing(id, () -> NmsPlayerFiles.load("Nobody", id.toString())).isEmpty());
+            var other = java.util.concurrent.CompletableFuture.supplyAsync(() -> NmsPlayerFiles.load("Nobody", id.toString()));
+            assertTrue(other.join().isEmpty(), "끝난 뒤에는 자리가 남지 않는다");
+        }
+    }
+
+    /** 이벤트 처리기 구간: 안에서 표시가 열리고 닫혀도 자리는 구간이 끝날 때 한 번 놓인다. */
+    @Test
+    void aSectionEndsOnceAfterNestedScopes() {
+        var ran = new java.util.concurrent.atomic.AtomicInteger();
+        assertFalse(PrimaryThread.atEnd(ran::incrementAndGet));
+        try (var section = PrimaryThread.section()) {
+            assertTrue(PrimaryThread.atEnd(ran::incrementAndGet));
+            try (var inner = PrimaryThread.section()) { }
+            try (var scope = PrimaryThread.enter()) { }
+            assertEquals(0, ran.get());
+        }
+        assertEquals(1, ran.get());
+        assertFalse(PrimaryThread.atEnd(ran::incrementAndGet));
+    }
 }

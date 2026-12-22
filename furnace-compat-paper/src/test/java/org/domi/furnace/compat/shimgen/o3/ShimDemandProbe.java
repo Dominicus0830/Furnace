@@ -76,6 +76,13 @@ public final class ShimDemandProbe {
         check(out, "minecart type", "HOPPER", org.domi.furnace.compat.nms.NmsItemFields.minecartType((net.minecraft.world.item.Item) item("HOPPER_MINECART")).toString());
         check(out, "banner tag", "minecraft:pattern_item/flower",
                 org.domi.furnace.compat.nms.NmsItemFields.bannerPattern((net.minecraft.world.item.Item) item("FLOWER_BANNER_PATTERN")).location().toString());
+        // 명령 인자의 예시 목록(Paper 정적 초기화의 문자열 상수)
+        for (String arg : new String[] {"UuidArgument", "coordinates.Vec3Argument", "TeamArgument"}) {
+            var type = Class.forName("net.minecraft.commands.arguments." + arg);
+            var field = type.getDeclaredField("EXAMPLES");
+            field.setAccessible(true);
+            check(out, arg + " examples", false, field.get(null) == null || ((java.util.Collection<?>) field.get(null)).isEmpty());
+        }
     }
 
     private static Object item(String name) throws Exception { return Class.forName("net.minecraft.world.item.Items").getField(name).get(null); }

@@ -88,7 +88,7 @@ class NmsGoalFieldTest {
                         continue;
                     }
                     int a = t.indexOf("=> goal");
-                    if (a < 0 || t.startsWith("#")) continue;
+                    if (a < 0 || t.startsWith("#") || t.startsWith("=> goal-own", a)) continue;   // goal-own 은 아래 시험
                     String name = t.substring(0, a).strip();
                     if (name.indexOf(':') > 0) name = name.substring(0, name.indexOf(':'));
                     n++;
@@ -101,6 +101,60 @@ class NmsGoalFieldTest {
         }
         assertTrue(n > 100, "=> goal 줄 " + n);
         assertEquals(List.of(), bad);
+    }
+
+    /** {@code => goal-own} 줄: 주인 몹으로 답하는 이름({@code NmsGoals.OWNER_FIELDS})은 모두 명세에 있는 줄이다(이름이 어긋나면 보기가 null 대신 던진다). */
+    @Test
+    void ownerFieldNamesAreGoalOwnLines() throws IOException {
+        java.util.Set<String> lines = new java.util.HashSet<>();
+        String cls = null;
+        for (String l : Files.readAllLines(Path.of(System.getProperty("furnace.vdiff.specDir", "src/shimspec")).resolve("mob-goals.spec"))) {
+            String t = l.strip();
+            if (l.startsWith("class ")) {
+                String c = t.split("\\s+")[1];
+                cls = c.substring(c.lastIndexOf('.') + 1);
+            } else if (!t.startsWith("#") && t.contains("=> goal-own")) {
+                lines.add(cls + "#" + t.substring(0, t.indexOf("=> goal-own")).strip().split(":")[0]);
+            }
+        }
+        var gone = new java.util.TreeSet<>(NmsGoals.OWNER_FIELDS);
+        gone.removeAll(lines);
+        assertEquals(java.util.Set.of(), gone);
+    }
+
+    /** 서버 목표의 객체 값: 주인 몹은 그 shim, 빈 엔티티 칸은 null, 서버에 없는 이름은 알려 주고 던진다(빈 값으로 답하지 않는다). */
+    @Test
+    void objectFieldsOfAServerGoalAreReadThroughTheView() {
+        Mob m = (Mob) EntityType.CHICKEN.create(level);
+        m.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        assertTrue(on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM)));
+        try {
+            Goal tempt = m.goalSelector.getAvailableGoals().stream().map(w -> w.getGoal()).filter(g -> g instanceof TemptGoal).findFirst().orElseThrow();
+            assertEquals(m, on(() -> NmsGoals.boundField(tempt, "TemptGoal#mob")));
+            assertEquals(null, on(() -> NmsGoals.boundField(tempt, "TemptGoal#player")));
+            assertThrows(UnsupportedNmsCall.class, () -> on(() -> NmsGoals.boundField(tempt, "TemptGoal#noSuchField")));
+        } finally {
+            on(() -> { m.getBukkitEntity().remove(); return null; });
+        }
+    }
+
+    /** 쥐고 있던 몹 객체는 서버 몹을 따라간다(주인 스레드): 자리·방향은 지금 값, 지우면 지워짐이고 자리는 마지막 값. */
+    @Test
+    void heldMobObjectFollowsTheServerMob() {
+        Mob m = (Mob) EntityType.CHICKEN.create(level);
+        m.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        assertTrue(on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM)));
+        on(() -> {
+            var s = org.domi.furnace.api.internal.Internals.get().entityNow(m.getBukkitEntity().furnaceHandle(), org.domi.furnace.server.entity.Mob.class);
+            s.setPos(at.x() + 1.25, at.y() + 0.5, at.z() + 0.75);
+            assertEquals(at.x() + 1.25, m.getX());
+            assertEquals(at.y() + 0.5, m.getY());
+            assertEquals(at.z() + 0.75, m.position().z);
+            m.getBukkitEntity().remove();
+            assertTrue(m.isRemoved());
+            assertEquals(at.x() + 1.25, m.getX());
+            return null;
+        });
     }
 
     @Test

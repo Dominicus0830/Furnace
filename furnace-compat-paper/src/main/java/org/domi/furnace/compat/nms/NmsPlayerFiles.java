@@ -20,7 +20,8 @@ import org.domi.furnace.compat.thread.PrimaryThread;
  *
  * <p><b>자리</b>: Paper 플러그인은 "접속하지 않은 것을 보고 → 읽고 → 고치고 → 쓴다"를 주 스레드 한 구간에서 하므로 그 사이 그 플레이어가 들어오지 못한다.
  * 여기서는 그 구간({@link PrimaryThread} 의 가장 바깥 표시) 동안 서버의 자리를 쥔다 — {@link #lookup} 이 "없다"를 보여 주기 직전에 보는 자리를,
- * 파일을 읽거나 쓸 때 고치는 자리를. 같은 구간 동안 플러그인 창의 클릭·닫기와 접속 이벤트도 끼지 않는다({@link PlayerFilePort#windows}). 표시된 구간 밖(비동기 작업)에서는 Paper 에서도 지켜 주는 것이 없으므로 파일 일 하나 동안만 쥔다.
+ * 파일을 읽거나 쓸 때 고치는 자리를. 같은 구간 동안 플러그인 창의 클릭·닫기와 접속 이벤트도 끼지 않는다({@link PlayerFilePort#windows}). 그런 플러그인의
+ * 동기 이벤트 처리기 하나도 한 구간이다({@link PrimaryThread#section}, {@link #usedBy}). 구간 밖(비동기 작업)에서는 Paper 에서도 지켜 주는 것이 없으므로 파일 일 하나 동안만 쥔다.
  *
  * <p><b>쓰기</b>: 월드 밖 플레이어 객체가 모르는 키(통계 밖의 플러그인·새 판 값)를 지우지 않게, 읽은 직후의 저장 꼴과 견주어 달라진 키만 지금 파일에
  * 옮긴다. 읽은 적 없는 객체는 Paper 처럼 만든 것을 통째로 쓴다.
@@ -38,6 +39,17 @@ public final class NmsPlayerFiles {
     private static volatile boolean armed;
 
     static void arm() { armed = true; }
+
+    /** 저장 파일을 직접 다루는 플러그인의 이름들. */
+    private static final java.util.Set<String> USERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static void arm(String plugin) {
+        if (plugin != null) USERS.add(plugin);
+        arm();
+    }
+
+    /** 저장 파일을 직접 다루는 플러그인인가. 그 플러그인의 동기 이벤트 처리기 하나는 자리를 쥐는 구간이 된다(다른 플러그인의 처리기는 자리를 기다리지 않는다). */
+    public static boolean usedBy(String plugin) { return armed && USERS.contains(plugin); }
 
     public static PlayerFilePort port() { return PortBridges.get(PlayerFilePort.class); }
 
@@ -111,17 +123,23 @@ public final class NmsPlayerFiles {
         return found;
     }
 
+    /** 구간 밖에서 파일 일 하나가 쥔 자리의 주인 — 쓰기 안의 읽기(플러그인이 저장 메서드를 재정의해 파일을 다시 읽는다)가 제 자리를 기다리지 않게. */
+    private static final ThreadLocal<Object> ALONE = new ThreadLocal<>();
+
     /** 고치는 자리를 쥔 채 task. 표시된 구간이면 구간 끝까지 쥐고, 아니면 이 일 동안만. */
-    private static <T> T editing(UUID id, Supplier<T> task) {
+    static <T> T editing(UUID id, Supplier<T> task) {
         Holds mine = holds();
         if (mine != null) {
             if (!mine.editing.containsKey(id)) mine.editing.put(id, port().edit(id, mine));
             return task.get();
         }
-        PlayerFilePort.Hold once = port().edit(id, new Object());
+        Object outer = ALONE.get(), self = outer != null ? outer : new Object();
+        PlayerFilePort.Hold once = port().edit(id, self);
+        ALONE.set(self);
         try {
             return task.get();
         } finally {
+            if (outer == null) ALONE.remove();
             once.release();
         }
     }

@@ -333,7 +333,9 @@ public final class EventBridge {
         // 전역 스레드에서 오는 이벤트(명령 등)는 Bukkit 에서 주 스레드 이벤트다 — 리스너가 블록·엔티티를 만지면 region 을 빌린다(다른 스레드는 빈 손잡이)
         try (var access = Furnace.server().scheduler().global().openRegionAccess();
                 var region = !b.isAsynchronous() && Furnace.server().scheduler().isTickThread()
-                        ? org.domi.furnace.compat.thread.PrimaryThread.markRegionEvent() : null) {
+                        ? org.domi.furnace.compat.thread.PrimaryThread.markRegionEvent() : null;
+                var files = region != null && org.domi.furnace.compat.nms.NmsPlayerFiles.usedBy(owner.bukkitDescription().getName())
+                        ? org.domi.furnace.compat.thread.PrimaryThread.section() : null) {
             try {
                 rl.callEvent(b);
             } catch (Throwable t) {

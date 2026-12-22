@@ -422,6 +422,8 @@ class net.minecraft.world.entity.projectile.FishingHook  owner=org.domi.furnace.
   timeUntilHooked => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookTimeUntilHooked read=owner write
   timeUntilLured => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookTimeUntilLured read=owner write
   hookedIn => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookHookedIn read=owner write
+class net.minecraft.world.entity.PathfinderMob  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  movingTarget => org.domi.furnace.compat.nms.NmsEntityFields.movingTarget read=owner write
 class net.minecraft.world.entity.monster.PatrollingMonster  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   patrolling => org.domi.furnace.compat.nms.NmsEntityFields.patrolling read=owner write   # 서버는 Raider 가 든다(PatrollingMonster 하위는 Raider 뿐)
   patrolLeader => org.domi.furnace.compat.nms.NmsEntityFields.patrolLeader read=owner write
