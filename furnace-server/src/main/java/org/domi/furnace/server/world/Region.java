@@ -672,6 +672,7 @@ public final class Region {
         level().addWorldGenChunkEntities(c);
         // 동기 경로도 비동기 finishLoad 와 같게 블록 엔티티를 틱 목록에
         if (!c.blockEntities().isEmpty()) level().registerBlockEntities(c);
+        if (c.hasCustomBlocks()) level().syncCustomBlockEntities(c, cp.x(), cp.z(), org.domi.furnace.server.block.CustomBlockHooks.get());
         // 새로 생성된 청크는 바닐라처럼 저장 대상(dirty)으로 남긴다. 디스크에서 읽은 청크는 깨끗하다.
         if (c.dirty()) dirtyChunks.add(cp);
         return c;
@@ -864,6 +865,7 @@ public final class Region {
         loadEntities(cp, col);
         if (level().addWorldGenChunkEntities(col)) dirtyChunks.add(cp);
         if (!col.blockEntities().isEmpty()) level().registerBlockEntities(col);
+        if (col.hasCustomBlocks()) level().syncCustomBlockEntities(col, cp.x(), cp.z(), org.domi.furnace.server.block.CustomBlockHooks.get());
         if (col.freshlyGenerated()) {
             col.freshlyGenerated(false);
             try {
