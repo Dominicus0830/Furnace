@@ -43,7 +43,7 @@ public final class ShimDragonWitherProbe {
         return fw.scheduler(new org.domi.furnace.api.world.BlockPos(0, 0, 0)).submit(task).get(60, java.util.concurrent.TimeUnit.SECONDS);
     }
 
-    private static void check(List<String> out, String what, Object expected, Object actual) {
+    static void check(List<String> out, String what, Object expected, Object actual) {
         if (!Objects.equals(expected, actual)) out.add(what + ": expected <" + expected + "> but was <" + actual + ">");
     }
 
@@ -52,7 +52,7 @@ public final class ShimDragonWitherProbe {
     }
 
     /** 플러그인의 GETFIELD 가 바뀌어 부르는 접근자. */
-    private static Object get(Object self, String field) {
+    static Object get(Object self, String field) {
         try {
             for (Method m : FieldRedirects.class.getMethods()) {
                 if (m.getName().equals("get$" + field) && m.getParameterCount() == 1) return m.invoke(null, self);
@@ -65,7 +65,7 @@ public final class ShimDragonWitherProbe {
         }
     }
 
-    private static void set(Object self, String field, Object value) {
+    static void set(Object self, String field, Object value) {
         try {
             for (Method m : FieldRedirects.class.getMethods()) {
                 if (m.getName().equals("set$" + field) && m.getParameterCount() == 2) {
@@ -82,7 +82,7 @@ public final class ShimDragonWitherProbe {
     }
 
     /** 이름과 인자 수로 찾은 메서드(하위 → 상위). */
-    private static Object call(Object self, String name, Object... args) {
+    static Object call(Object self, String name, Object... args) {
         for (Class<?> c = self.getClass(); c != null; c = c.getSuperclass()) {
             for (Method m : c.getDeclaredMethods()) {
                 if (!m.getName().equals(name) || m.getParameterCount() != args.length || m.isBridge()) continue;
@@ -105,7 +105,7 @@ public final class ShimDragonWitherProbe {
         return m;
     }
 
-    private static String thrown(Runnable r) {
+    static String thrown(Runnable r) {
         try {
             r.run();
             return "nothing";

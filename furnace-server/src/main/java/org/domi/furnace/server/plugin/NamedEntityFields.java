@@ -47,7 +47,7 @@ public final class NamedEntityFields {
 
     private static java.util.List<java.util.UUID> viewers(org.domi.furnace.server.entity.ContainerEntity ce) {
         var out = new java.util.ArrayList<java.util.UUID>();
-        ce.asEntity().level().services().forEachConnectedPlayer(p -> {
+        ce.asEntity().level().forEachPlayer(p -> {
             if (p.containerMenu() instanceof org.domi.furnace.server.menu.ContainerBackedMenu m
                     && m.container() instanceof org.domi.furnace.server.world.EntityContainer c && c.entity() == ce) out.add(p.uuid());
         });
