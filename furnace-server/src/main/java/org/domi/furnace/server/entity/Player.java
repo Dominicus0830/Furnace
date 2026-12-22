@@ -1280,8 +1280,15 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 이번 틱 눈이 물속인가(바닐라 wasEyeInWater && isInWater — 자세 계산이 매 틱 넣는다). */
     public volatile boolean underWaterTick;
 
-    /** 발광 효과가 있는가(LivingEntity.isCurrentlyGlowing 의 서버 쪽: 공유 플래그 6). */
-    public boolean isCurrentlyGlowing() { return vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.GLOWING); }
+    /** 엔티티 NBT "Glowing"(바닐라 Entity.hasGlowingTag). 어느 스레드에서나 쓰고 다음 틱 공유 플래그로 나간다. */
+    private volatile boolean glowingTag;
+
+    public boolean hasGlowingTag() { return glowingTag; }
+
+    public void setGlowingTag(boolean v) { glowingTag = v; }
+
+    /** Entity.isCurrentlyGlowing + LivingEntity: 발광 태그나 발광 효과(공유 플래그 6). */
+    public boolean isCurrentlyGlowing() { return glowingTag || vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.GLOWING); }
 
     @Override public boolean isPlayer() { return true; }
 
