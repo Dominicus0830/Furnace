@@ -21,6 +21,9 @@ public class CraftDragonBattle implements DragonBattle {
 
     public CraftDragonBattle(String dimension) { this.dimension = dimension; }
 
+    /** Paper 생성자: 레벨의 전투를 감싼다(플러그인이 new 로 만든 전투는 서버에 없어 UnsupportedNmsCall). */
+    public CraftDragonBattle(net.minecraft.world.level.dimension.end.EndDragonFight handle) { this(org.domi.furnace.compat.nms.NmsDragonFight.dimension(handle)); }
+
     private org.domi.furnace.api.world.World world() { return Compat.furnace().world(dimension); }
 
     /** 전투를 소유 스레드에서 읽는다(전투가 사라졌으면 none). */

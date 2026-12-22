@@ -121,6 +121,8 @@ class net.minecraft.world.entity.vehicle.Boat  owner=org.domi.furnace.compat.nms
   inputRight:Z => client
   inputUp:Z => client
   inputDown:Z => client
+  # 노 돌아간 각도(서버 배열 그대로 — 바닐라 final, 2026-12-22)
+  paddlePositions => org.domi.furnace.compat.nms.NmsEntityFields.boatPaddlePositions read=owner
   bubbleMultiplier:F => client
   bubbleAngle:F => client
   bubbleAngleO:F => client
@@ -147,6 +149,7 @@ class net.minecraft.world.entity.monster.Ravager  owner=org.domi.furnace.compat.
 class net.minecraft.world.entity.animal.horse.SkeletonHorse  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   isTrap:Z => server read=owner write
   trapTime:I => server read=owner write
+  skeletonTrapGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.skeletonHorseSkeletonTrapGoal read=owner
 class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # 말의 칸(서버 말의 칸에 묶인 NmsEntityContainer, 2026-12-17)
   inventory => org.domi.furnace.compat.nms.NmsEntityFields.inventory read=owner write
@@ -163,6 +166,15 @@ class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furn
   eatingCounter:I => server read=owner write
   temper:I => server read=owner write
   maxDomestication => org.domi.furnace.compat.nms.NmsEntityFields.abstractHorseMaxDomestication read=owner write
+  # 말(2026-12-22): 주인·먹기/입 동작 정도는 서버 값, 뛰기 예약·뛰는 중은 바닐라 서버가 쓰지 않는 클라이언트 쪽 값
+  owner => org.domi.furnace.compat.nms.NmsEntityFields.abstractHorseOwner read=owner write
+  eatAnim:F => server read=owner write
+  eatAnimO:F => server read=owner write
+  mouthAnim:F => server read=owner write
+  mouthAnimO:F => server read=owner write
+  playerJumpPendingScale:F => client
+  isJumping:Z => client
+  bodyArmorAccess => org.domi.furnace.compat.nms.NmsEntityFields.abstractHorseBodyArmorAccess read=any
 class net.minecraft.world.entity.animal.Wolf  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   shakeAnim:F => server read=owner write
   isShaking:Z => server read=owner write
@@ -262,6 +274,11 @@ class net.minecraft.world.entity.projectile.ShulkerBullet  owner=org.domi.furnac
 class net.minecraft.world.entity.boss.wither.WitherBoss  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   destroyBlocksTick:I => server read=owner write
   canPortal => org.domi.furnace.compat.nms.NmsEntityFields.witherBossCanPortal read=owner write
+  bossEvent:Lnet/minecraft/server/level/ServerBossEvent; => org.domi.furnace.compat.nms.NmsLiveBossEvent.wither read=owner
+  xRotHeads:[F => org.domi.furnace.compat.nms.NmsEntityFields.witherBossXRotHeads read=owner   # 서버 배열 그 자체
+  yRotHeads:[F => org.domi.furnace.compat.nms.NmsEntityFields.witherBossYRotHeads read=owner   # 서버 배열 그 자체
+  xRotOHeads:[F => org.domi.furnace.compat.nms.NmsEntityFields.witherBossXRotOHeads read=owner   # 서버 배열 그 자체
+  yRotOHeads:[F => org.domi.furnace.compat.nms.NmsEntityFields.witherBossYRotOHeads read=owner   # 서버 배열 그 자체
 class net.minecraft.world.entity.boss.enderdragon.EndCrystal  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   time:I => server read=owner write
 class net.minecraft.world.entity.animal.TropicalFish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -318,6 +335,22 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
   getPhaseManager -> @hand read=owner
   # 부위 여덟(머리·목·몸통·꼬리 셋·날개 둘) — 서버 부위에 묶인 EnderDragonPart, 같은 배열 객체
   getSubEntities -> @hand read=owner
+  subEntities:[Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonSubEntities read=owner
+  head:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonHead read=owner
+  neck:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonNeck read=owner
+  body:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonBody read=owner
+  tail1:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonTail1 read=owner
+  tail2:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonTail2 read=owner
+  tail3:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonTail3 read=owner
+  wing1:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonWing1 read=owner
+  wing2:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonWing2 read=owner
+  positions:[[D => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonPositions read=owner   # 서버 배열 그 자체
+  dragonFight:Lnet/minecraft/world/level/dimension/end/EndDragonFight; => org.domi.furnace.compat.nms.NmsDragonFight.ofDragon read=owner write
+  # 길 노드와 벽: 서버 드래곤의 같은 메서드
+  findClosestNode()I -> @hand write
+  findClosestNode(DDD)I -> @hand write
+  findPath -> @hand write
+  checkWalls -> @hand write
   dragonDeathTime:I => server read=owner write
   flapTime:F => server read=owner write
   inWall:Z => server read=owner write
@@ -766,6 +799,12 @@ ref com.destroystokyo.paper.loottable.PaperLootableInventoryData$LootTableInterf
   setSeed
   hasLootTable
   getInventoryForEvent
+class net.minecraft.world.entity.animal.sniffer.Sniffer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  feelingHappyAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  scentingAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  sniffingAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  diggingAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  risingAnimationState => client = new net.minecraft.world.entity.AnimationState()
 
 # 화면 보간 값·뭍에서의 시간. entity-data.spec 은 도구가 통째로 다시 쓰므로 손 줄이 있는 클래스는 여기에 둔다.
 class net.minecraft.world.entity.Display

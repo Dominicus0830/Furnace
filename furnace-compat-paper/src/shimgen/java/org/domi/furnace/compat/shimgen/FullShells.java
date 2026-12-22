@@ -250,6 +250,7 @@ public final class FullShells {
             List<String> merged = new ArrayList<>();
             for (String n : classes.keySet()) if (!g.shells.contains(n)) merged.add(n);
             write(out.resolve(ShellMerge.MERGED), String.join("\n", merged) + "\n");
+            write(out.resolve(ShellMerge.REPLACED_STUBS), String.join("\n", merge.replacedStubs) + "\n");
             write(out.resolve(VALUE_BODIES), String.join("\n", g.valueFilled) + "\n");
         }
         if (g.copies != null) write(out.resolve(BodyCopies.INDEX), g.copies.index());

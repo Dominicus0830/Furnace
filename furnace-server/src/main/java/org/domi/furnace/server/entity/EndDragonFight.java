@@ -31,7 +31,8 @@ public final class EndDragonFight {
     /** 매 틱: 보스 바를 보는 플레이어가 있는가 → 드래곤 티켓((0,0) 거리 9)을 건다/뗀다(서버가 단다). */
     private java.util.function.Consumer<Boolean> ticketHook;
     private final Pos origin;
-    private final List<Integer> gateways = new ArrayList<>();
+    /** 섞인 관문 번호(호환 계층이 바닐라 형식의 같은 목록 객체를 넘기면 그것을 쓴다 — {@link #shareGateways}). */
+    private List<Integer> gateways = new ArrayList<>();
     /** dragonEvent: 분홍·통짜 막대, 보스 음악·안개(바닐라 DEFAULT_BOSS_EVENT_NAME). */
     private final org.domi.furnace.server.bossbar.ServerBossEvent dragonEvent = new org.domi.furnace.server.bossbar.ServerBossEvent(
             Text.translatable("entity.minecraft.ender_dragon"), BAR_PINK, BAR_PROGRESS);
@@ -82,6 +83,15 @@ public final class EndDragonFight {
     public RespawnStage respawnStage() { return respawnStage; }
 
     public List<Integer> gateways() { return gateways; }
+
+    /** 관문 번호를 같은 값의 다른 목록 객체로 옮긴다: 플러그인이 그 목록(바닐라 EndDragonFight.gateways)을 고치면 곧 이 전투의 값이다. */
+    public void shareGateways(List<Integer> to) {
+        if (to == gateways) return;
+        List<Integer> now = List.copyOf(gateways);
+        to.clear();
+        to.addAll(now);
+        gateways = to;
+    }
 
     public org.domi.furnace.server.bossbar.ServerBossEvent dragonEvent() { return dragonEvent; }
 
@@ -158,7 +168,7 @@ public final class EndDragonFight {
         return null;
     }
 
-    private void scanState() {
+    public void scanState() {
         boolean active = hasActiveExitPortal();
         if (active) {
             previouslyKilled = true;
@@ -181,7 +191,7 @@ public final class EndDragonFight {
         if (!previouslyKilled && dragonKilled) dragonKilled = false;
     }
 
-    private void findOrCreateDragon() {
+    public void findOrCreateDragon() {
         List<EnderDragon> list = dragons();
         if (list.isEmpty()) createNewDragon();
         else dragonUUID = list.get(0).uuid();
@@ -202,7 +212,7 @@ public final class EndDragonFight {
     // ------------------------------------------------------------------ 보스 바
 
     /** updatePlayers: 살아 있고 (0, 128, 0) 에서 192 안의 플레이어만 바를 본다. */
-    private void updatePlayers() {
+    public void updatePlayers() {
         Set<Player> now = new HashSet<>();
         double cx = origin.x(), cy = 128 + origin.y(), cz = origin.z();
         level.forEachPlayer(p -> {
@@ -287,7 +297,7 @@ public final class EndDragonFight {
     // ------------------------------------------------------------------ 구조물
 
     /** spawnNewGateway: 섞인 목록 끝 번호 i 로 반지름 96 원 위 (x, 75, z) 에 관문. */
-    private void spawnNewGateway() {
+    public void spawnNewGateway() {
         if (gateways.isEmpty()) return;
         int i = gateways.remove(gateways.size() - 1);
         int x = (int) Math.floor(96.0 * Math.cos(2.0 * (-Math.PI + 0.15707963267948966 * i)));
@@ -316,6 +326,13 @@ public final class EndDragonFight {
     }
 
     public List<EndCrystal> respawnCrystals() { return respawnCrystals; }
+
+    /** 바닐라 필드 대입(CraftBukkit 공개 필드). */
+    public void respawnCrystals(List<EndCrystal> v) { respawnCrystals = v; }
+
+    public void dragonUuid(UUID v) { dragonUUID = v; }
+
+    public void portalLocation(Pos v) { portalLocation = v; }
 
     /** Paper CraftDragonBattle#setPreviouslyKilled(필드 직접). */
     public void setPreviouslyKilled(boolean v) { previouslyKilled = v; }

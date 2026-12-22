@@ -7,6 +7,9 @@ public interface ContainerEntity {
     /** 칸 배열(그 엔티티가 있는 region 스레드에서만 쓴다). */
     ItemStack[] chestVehicleItems();
 
+    /** Paper ContainerEntity.getMaxStackSize(기본 99). */
+    int maxStackSize();
+
     /** 열지 않은 전리품 표(없으면 null). */
     String lootTable();
 

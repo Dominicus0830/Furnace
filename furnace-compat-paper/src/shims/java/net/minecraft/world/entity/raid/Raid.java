@@ -51,6 +51,20 @@ class Raid {
         return out.get();
     }
 
+    private volatile net.minecraft.server.level.ServerBossEvent furnaceBossEvent;
+
+    /** 호환 모듈 전용(필드 {@code raidEvent}): 서버 습격 막대의 보기(늘 같은 객체). */
+    public net.minecraft.server.level.ServerBossEvent furnaceBossEvent() {
+        var e = furnaceBossEvent;
+        if (e == null) {
+            synchronized (this) {
+                e = furnaceBossEvent;
+                if (e == null) furnaceBossEvent = e = org.domi.furnace.compat.nms.NmsLiveBossEvent.raid(furnaceRef);
+            }
+        }
+        return e;
+    }
+
     public int getId() { return furnaceRef.id(); }
 
     public net.minecraft.world.level.Level getLevel() { return level; }
