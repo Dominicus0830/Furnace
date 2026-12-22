@@ -58,6 +58,7 @@ import org.domi.furnace.server.world.gen.structure.BoundingBox;
 import org.domi.furnace.server.world.gen.structure.JigsawPiece;
 import org.domi.furnace.server.world.gen.structure.JigsawStructure;
 import org.domi.furnace.server.world.gen.structure.PostCtx;
+import org.domi.furnace.server.world.gen.WorldgenPacks;
 import org.domi.furnace.server.world.gen.structure.StructureEngine;
 import org.domi.furnace.server.world.gen.structure.StructureRegistry;
 import org.domi.furnace.server.world.gen.structure.StructureStart;
@@ -102,12 +103,12 @@ public final class PlaceCommand {
         d.register(literal("place").requires(s -> s.hasPermission(2))
                 .then(literal("feature")
                         .then(argument("feature", ResourceKeyArgument.key("minecraft:worldgen/configured_feature",
-                                        () -> resourceIds(DATA + "worldgen/configured_feature", ".json")))
+                                        () -> worldgenIds(WorldgenPacks.Kind.CONFIGURED_FEATURE)))
                                 .executes(c -> placeFeature(c, null))
                                 .then(argument("pos", BlockPosArgument.blockPos()).executes(c -> placeFeature(c, "pos")))))
                 .then(literal("jigsaw")
                         .then(argument("pool", ResourceKeyArgument.key("minecraft:worldgen/template_pool",
-                                        () -> resourceIds(DATA + "worldgen/template_pool", ".json")))
+                                        () -> worldgenIds(WorldgenPacks.Kind.TEMPLATE_POOL)))
                                 .then(argument("target", ResourceLocationArgument.id())
                                         .then(argument("max_depth", Arguments.integer(1, 20))
                                                 .executes(c -> placeJigsaw(c, null))
@@ -140,7 +141,7 @@ public final class PlaceCommand {
         ResourceId id = ResourceKeyArgument.get(c, "feature");
         String key = id.toString();
         NoiseWorldSource gen = NoiseWorldSource.of(source.level().worldSource());
-        if (!Resources.has(DATA + "worldgen/configured_feature/" + id.path() + ".json", id)) throw ERROR_INVALID_FEATURE.create(key);
+        if (!hasWorldgen(WorldgenPacks.Kind.CONFIGURED_FEATURE, id)) throw ERROR_INVALID_FEATURE.create(key);
         if (gen == null) throw ERROR_UNSUPPORTED.create("features in this world type");
         ConfiguredFeature feature = gen.featurePlacer().biomeData().configuredFeatureById(key);
         // 하위 feature 트리 어디에라도 Noop 이 있으면 결과(성공·실패 모두)를 믿을 수 없다 — 규칙 3
@@ -173,7 +174,7 @@ public final class PlaceCommand {
         ResourceId poolId = ResourceKeyArgument.get(c, "pool");
         NoiseWorldSource gen = NoiseWorldSource.of(source.level().worldSource());
         String pool = poolId.toString();
-        if (!Resources.has(DATA + "worldgen/template_pool/" + poolId.path() + ".json", poolId)) throw ERROR_INVALID_JIGSAW.create(pool);
+        if (!hasWorldgen(WorldgenPacks.Kind.TEMPLATE_POOL, poolId)) throw ERROR_INVALID_JIGSAW.create(pool);
         if (gen == null) throw ERROR_UNSUPPORTED.create("jigsaw structures in this world type");
         String target = ResourceLocationArgument.getId(c, "target").toString();
         int maxDepth = c.getArgument("max_depth", Integer.class);
@@ -381,6 +382,20 @@ public final class PlaceCommand {
     }
 
     private static final Map<String, List<String>> LISTINGS = new ConcurrentHashMap<>();
+
+    /** 내장 자료 + 켜진 데이터 팩의 월드젠 정의 이름. */
+    static java.util.Collection<String> worldgenIds(WorldgenPacks.Kind kind) {
+        List<String> builtin = resourceIds(DATA + kind.dir, ".json");
+        var items = WorldgenPacks.current().items(kind);
+        if (items.isEmpty()) return builtin;
+        TreeSet<String> out = new TreeSet<>(builtin);
+        for (ResourceId id : items.keySet()) out.add(id.toString());
+        return out;
+    }
+
+    private static boolean hasWorldgen(WorldgenPacks.Kind kind, ResourceId id) {
+        return WorldgenPacks.current().item(kind, id) != null || Resources.has(DATA + kind.dir + "/" + id.path() + ".json", id);
+    }
 
     /** 클래스패스 디렉터리(파일·jar) 아래의 ext 파일들을 "minecraft:상대경로" id 로(정렬). */
     static List<String> resourceIds(String dir, String ext) {

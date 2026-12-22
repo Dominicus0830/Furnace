@@ -1214,7 +1214,7 @@ class Entity {
     /** 바닐라 {@code startRiding(vehicle)}: 강제 없이. */
     public boolean startRiding(Entity vehicle) { org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#startRiding"); return startRiding(vehicle, false); }
 
-    /** 바닐라 {@code startRiding(vehicle, force)}: 탔으면 참. 탈것은 같은 region 의 월드 엔티티(플레이어 탈것은 아직 없다). */
+    /** 바닐라 {@code startRiding(vehicle, force)}: 탔으면 참. 탈것은 월드 엔티티나 접속한 플레이어. */
     public boolean startRiding(Entity vehicle, boolean force) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#startRiding");
         if (detached != null || vehicle.detached != null) {

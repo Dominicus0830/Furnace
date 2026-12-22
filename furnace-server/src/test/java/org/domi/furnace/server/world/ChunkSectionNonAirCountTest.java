@@ -87,4 +87,33 @@ class ChunkSectionNonAirCountTest {
         assertEquals(0, s.nonAirCount());
         assertTrue(s.hasOnlyAir());
     }
+
+    /** 폭발이 읽는 공기 아님 비트(nonAirBits)는 어떤 길로 바뀐 뒤에 물어도 칸마다 센 것과 같다. */
+    @Test
+    void nonAirBitsFollowEveryWrite() {
+        int[] states = {airState(), stone(), caveAir(), voidAir(), Blocks.get().defaultState("minecraft:dirt"), airState()};
+        java.util.Random r = new java.util.Random(3);
+        ChunkSection s = new ChunkSection();
+        for (int step = 0; step < 3000; step++) {
+            int state = states[r.nextInt(states.length)], op = r.nextInt(60);
+            if (op == 0) {
+                java.util.Arrays.fill(s.openScratch(), r.nextInt(4096), 4096, state);
+                if (r.nextBoolean()) s.compact();
+            } else if (op == 1) {
+                int[] flat = new int[4096];
+                for (int i = 0; i < 4096; i++) flat[i] = states[r.nextInt(states.length)];
+                s.replaceBlocks(flat, 0);
+            } else if (op == 2) {
+                s = s.copy();
+            } else {
+                s.setBlock(r.nextInt(16), r.nextInt(16), r.nextInt(16), state);
+            }
+            if (r.nextInt(3) == 0) continue;   // 묻지 않고 여러 번 바뀐 경우
+            long[] bits = s.nonAirBits();
+            for (int i = 0; i < 4096; i++) {
+                boolean solid = bits != null && (bits[i >> 6] >>> i & 1) != 0;
+                if (solid == ChunkSection.isAir(s.getBlock(i & 15, i >> 8, i >> 4 & 15))) fail("걸음 " + step + " 칸 " + i);
+            }
+        }
+    }
 }

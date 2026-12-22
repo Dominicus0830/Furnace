@@ -49,31 +49,29 @@ public final class ItemNbtCodec {
     }
 
     /** 독서대 저장 꼴의 Book 항목 — 없거나 이상하면 EMPTY(바닐라 load 처럼 그 책만 없는 것으로). */
-    public static ItemStack readBook(NbtCompound blockEntity) {
-        if (!blockEntity.contains("Book")) return ItemStack.EMPTY;
-        try {
-            ItemStack s = read(blockEntity.getCompound("Book"));
-            return s == null ? ItemStack.EMPTY : s;
-        } catch (RuntimeException bad) {
-            return ItemStack.EMPTY;
-        }
-    }
+    public static ItemStack readBook(NbtCompound blockEntity) { return readOne(blockEntity, "Book"); }
 
     /** 주크박스 저장 꼴의 RecordItem — 없거나 이상하면 EMPTY. */
-    public static ItemStack readRecord(NbtCompound blockEntity) {
-        if (!blockEntity.contains("RecordItem")) return ItemStack.EMPTY;
+    public static ItemStack readRecord(NbtCompound blockEntity) { return readOne(blockEntity, "RecordItem"); }
+
+    /** RecordItem 을 쓴다(빈 스택이면 지운다 — 바닐라 saveAdditional 은 비면 쓰지 않는다). */
+    public static void writeRecord(NbtCompound blockEntity, ItemStack s) { writeOne(blockEntity, "RecordItem", s); }
+
+    /** 아이템 하나짜리 항목 key — 없거나 이상하면 EMPTY. */
+    public static ItemStack readOne(NbtCompound blockEntity, String key) {
+        if (!blockEntity.contains(key)) return ItemStack.EMPTY;
         try {
-            ItemStack s = read(blockEntity.getCompound("RecordItem"));
+            ItemStack s = read(blockEntity.getCompound(key));
             return s == null ? ItemStack.EMPTY : s;
         } catch (RuntimeException bad) {
             return ItemStack.EMPTY;
         }
     }
 
-    /** RecordItem 을 쓴다(빈 스택이면 지운다 — 바닐라 saveAdditional 은 비면 쓰지 않는다). */
-    public static void writeRecord(NbtCompound blockEntity, ItemStack s) {
-        if (s == null || s.isEmpty()) blockEntity.remove("RecordItem");
-        else blockEntity.putCompound("RecordItem", write(s));
+    /** 아이템 하나짜리 항목 key 를 쓴다(빈 스택이면 지운다). */
+    public static void writeOne(NbtCompound blockEntity, String key, ItemStack s) {
+        if (s == null || s.isEmpty()) blockEntity.remove(key);
+        else blockEntity.putCompound(key, write(s));
     }
 
     /** 항목 하나(ItemStack.parseOptional) — 아이템이 없으면 null. */

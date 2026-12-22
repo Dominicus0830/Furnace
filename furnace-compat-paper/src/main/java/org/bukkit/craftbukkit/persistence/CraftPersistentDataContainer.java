@@ -79,6 +79,31 @@ public class CraftPersistentDataContainer extends io.papermc.paper.persistence.P
         }
     }
 
+    /** Paper {@code putAll(CompoundTag)}: compound 의 모든 항목을 넣는다(같은 이름은 바꾸고 없는 이름은 그대로 — 저장물 읽기가 쓴다). */
+    public void putAll(net.minecraft.nbt.CompoundTag compound) {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(bytes)) {
+            net.minecraft.nbt.NbtIo.write(compound, out);
+            out.flush();
+            body.readFromBytes(bytes.toByteArray(), false);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("cannot read the persistent data container from NBT", e);
+        }
+    }
+
+    /** Paper {@code putAll(Map)}. */
+    public void putAll(java.util.Map<String, net.minecraft.nbt.Tag> tags) {
+        net.minecraft.nbt.CompoundTag compound = new net.minecraft.nbt.CompoundTag();
+        tags.forEach(compound::put);
+        putAll(compound);
+    }
+
+    /** Paper {@code put}: 항목 하나(이름은 "공간:이름" 꼴 그대로). */
+    public void put(String key, net.minecraft.nbt.Tag tag) { putAll(java.util.Map.of(key, tag)); }
+
+    /** Paper {@code getTag}: 항목 하나의 값(사본, 없으면 null). */
+    public net.minecraft.nbt.Tag getTag(String key) { return toTagCompound().get(key); }
+
     @Override
     public boolean equals(Object o) { return o instanceof CraftPersistentDataContainer c && body.equals(c.body); }
 

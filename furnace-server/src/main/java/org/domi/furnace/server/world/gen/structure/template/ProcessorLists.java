@@ -18,9 +18,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
-import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.data.JsonNbt;
+import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.world.BlockRegistry;
+import org.domi.furnace.server.world.gen.WorldgenPacks;
 import org.domi.furnace.server.world.gen.feature.BlockTags;
+import org.domi.furnace.server.world.gen.feature.TreeIntProvider;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList")
 public final class ProcessorLists {
@@ -28,28 +31,48 @@ public final class ProcessorLists {
     private final BlockRegistry registry;
     private final Map<String, List<Processor>> cache = new ConcurrentHashMap<>();
 
-    public ProcessorLists(BlockRegistry registry) {
+    private final WorldgenPacks packs;
+
+    public ProcessorLists(BlockRegistry registry) { this(registry, WorldgenPacks.current()); }
+
+    public ProcessorLists(BlockRegistry registry, WorldgenPacks packs) {
         this.registry = registry;
+        this.packs = packs;
     }
 
-    /** id: "minecraft:street_plains" 또는 "street_plains". */
+    /** id: "minecraft:street_plains" 또는 "street_plains". 데이터 팩 것이 내장 것보다 먼저다. */
     public List<Processor> get(String id) {
         String key = id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id;
         return cache.computeIfAbsent(key, this::load);
     }
 
     private List<Processor> load(String name) {
+        ResourceId id = ResourceId.parse(name);
+        WorldgenPacks.Item it = packs.item(WorldgenPacks.Kind.PROCESSOR_LIST, id);
+        if (it != null) {
+            try {
+                return parseList(it.json());
+            } catch (RuntimeException e) {
+                packs.reject(it, WorldgenPacks.Kind.PROCESSOR_LIST, e.toString());
+            }
+        }
+        if (!id.namespace().equals("minecraft") || packs.hidesBuiltin(WorldgenPacks.Kind.PROCESSOR_LIST, id)) {
+            throw new IllegalArgumentException("no such processor_list: " + id);
+        }
         String res = "worldgen/" + GameVersion.RESOURCE_TAG + "/worldgen/processor_list/" + name + ".json";
         try (InputStream in = ProcessorLists.class.getClassLoader().getResourceAsStream(res)) {
             if (in == null) throw new IllegalArgumentException("no such processor_list: " + name);
-            JsonElement root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-            JsonArray arr = root.isJsonArray() ? root.getAsJsonArray() : root.getAsJsonObject().getAsJsonArray("processors");
-            List<Processor> out = new ArrayList<>();
-            for (JsonElement e : arr) out.add(parseProcessor(e.getAsJsonObject()));
-            return List.copyOf(out);
+            return parseList(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private List<Processor> parseList(JsonElement root) {
+        JsonArray arr = root.isJsonArray() ? root.getAsJsonArray() : root.getAsJsonObject().getAsJsonArray("processors");
+        List<Processor> out = new ArrayList<>();
+        for (JsonElement e : arr) out.add(parseProcessor(e.getAsJsonObject()));
+        return List.copyOf(out);
     }
 
     // ------------------------------------------------------------------ processor
@@ -68,17 +91,9 @@ public final class ProcessorLists {
             }
             case "capped": {
                 Processor delegate = parseProcessor(o.getAsJsonObject("delegate"));
-                int min, max;
                 JsonElement lim = o.get("limit");
-                if (lim.isJsonObject()) {
-                    JsonObject lo = lim.getAsJsonObject();
-                    String lt = stripNs(lo.get("type").getAsString());
-                    if (lt.equals("constant")) { min = max = lo.get("value").getAsInt(); }
-                    else { min = lo.get("min_inclusive").getAsInt(); max = lo.get("max_inclusive").getAsInt(); }
-                } else {
-                    min = max = lim.getAsInt();
-                }
-                return new Processors.Capped(delegate, min, max);
+                if (lim == null) throw new IllegalArgumentException("no key limit");
+                return new Processors.Capped(delegate, TreeIntProvider.parse(lim, 0));
             }
             case "protected_blocks":
                 return new Processors.ProtectedBlocks(blockSet(o.get("value")));
@@ -95,7 +110,7 @@ public final class ProcessorLists {
                 return new Processors.BlackstoneReplace();
             case "block_ignore": {
                 Set<String> names = new HashSet<>();
-                for (JsonElement e : o.getAsJsonArray("blocks")) names.add(e.getAsJsonObject().get("Name").getAsString());
+                for (JsonElement e : o.getAsJsonArray("blocks")) names.add(ns(e.getAsJsonObject().get("Name").getAsString()));
                 return new Processors.BlockIgnore(names);
             }
             case "nop":
@@ -144,7 +159,7 @@ public final class ProcessorLists {
             case "clear" -> Processors.clear();
             case "passthrough" -> Processors.passthrough();
             case "append_loot" -> Processors.appendLoot(o.get("loot_table").getAsString());
-            case "append_static" -> Processors.appendStatic(new NbtCompound());   // data는 SNBT — 사용처 없음
+            case "append_static" -> Processors.appendStatic(JsonNbt.compound(o.getAsJsonObject("data")));
             default -> throw new IllegalArgumentException("unsupported block_entity_modifier: " + t);
         };
     }
@@ -160,8 +175,13 @@ public final class ProcessorLists {
     }
 
     private Set<String> blockSet(JsonElement e) {
+        if (e.isJsonArray()) {
+            Set<String> out = new HashSet<>();
+            for (JsonElement x : e.getAsJsonArray()) out.add(ns(x.getAsString()));
+            return out;
+        }
         String s = e.getAsString();
-        if (s.startsWith("#")) return new HashSet<>(BlockTags.get().blocksOf(s.substring(1)));
+        if (s.startsWith("#")) return new HashSet<>(BlockTags.get().blocksOf(ns(s.substring(1))));
         return Set.of(ns(s));
     }
 

@@ -450,7 +450,10 @@ public interface GameEvents {
     default int fireTicksChange(Object holder, int oldTicks, int newTicks) { return newTicks; }
 
     /** false 면 놓지 않는다. */
-    default boolean entityPlace(Object player, org.domi.furnace.server.entity.Entity entity) { return true; }
+    default boolean entityPlace(Object player, org.domi.furnace.server.entity.Entity entity, org.domi.furnace.server.block.Pos block, int face, int hand) { return true; }
+
+    /** 승객 때문에 거절될 텔레포트(EntityTeleportBlockedEvent). 처리기가 승객을 데리고 가라고 하면 참. */
+    default boolean teleportBlockedByPassengers(org.domi.furnace.server.entity.Entity entity, org.domi.furnace.api.world.Location to) { return false; }
 
     /** EntityCollideEvent 를 듣는 곳이 있는가(틱마다 읽는다). */
     default boolean watchesCollide() { return false; }
@@ -976,7 +979,7 @@ public interface GameEvents {
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 탈것
 
     /** 탈것에 타기 직전(탈것의 region 스레드). false 면 취소. */
-    default boolean entityMount(org.domi.furnace.server.entity.Rider rider, Entity vehicle) { return true; }
+    default boolean entityMount(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle) { return true; }
 
     /** 플레이어가 엔티티를 보기 시작한다(스폰 묶음을 보내기 바로 전, Paper PlayerTrackEntityEvent 자리). 엔티티 소유 region 스레드에서. */
     default void playerTrackEntity(Player viewer, Entity e) {}
@@ -985,7 +988,7 @@ public interface GameEvents {
     default void playerShowPlayer(Player viewer, Player shown) {}
 
     /** 탈것에서 내리기 직전(cancellable 이 false 면 취소해도 소용없다 — 호출한 쪽이 반환값을 무시한다). false 면 취소. */
-    default boolean entityDismount(org.domi.furnace.server.entity.Rider rider, Entity vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) { return true; }
+    default boolean entityDismount(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) { return true; }
 
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 낚시·차원문·책
 

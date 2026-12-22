@@ -259,6 +259,26 @@ public final class FurnaceMain {
         pluginBoot.collectStorage();   // 저장 백엔드(점검 묶음 마) — 월드를 만들기 전에
         openPlayerStorage(pluginBoot, furnaceProps, worldDir);   // 플레이어 데이터 백엔드(2부) — 첫 접속 전에
         var worldSettings = org.domi.furnace.server.world.WorldSettings.load(furnaceProps);
+        // 데이터 팩: 바닐라 내장 데이터(첫 실행 때 공식 서버 jar 에서 추출) + 기능 팩 + <월드>/datapacks.
+        // 생성기보다 먼저 읽는다 — 팩의 구조물·조각 풀·태그가 오버월드 첫 청크(스폰 찾기)부터 쓰인다(바닐라도 레지스트리가 월드보다 먼저다).
+        org.domi.furnace.server.data.DataPackManager dataPacks = null;
+        try {
+            Path vanillaRoot = org.domi.furnace.server.data.VanillaData.ensure(Path.of("."));
+            dataPacks = org.domi.furnace.server.data.DataPackManager.start(vanillaRoot, worldDir, levelData,
+                    registries, newWorld,
+                    props.initialEnabledPacks, props.initialDisabledPacks, pluginBoot.dataPackHooks());
+        } catch (java.io.IOException e) {   // 공식 jar 를 못 구함 — 예상된 실패: 메시지에 원인과 할 일이 다 들어 있다
+            log.error(Lang.t("data.vanilla-failed", e.getMessage()));
+            log.error(Lang.t("data.vanilla-hint", org.domi.furnace.server.data.VanillaData.expectedJar(Path.of("."))));
+            log.debug("Preparing the vanilla data failed", e);
+        } catch (Exception e) {   // 데이터 팩을 읽다가 난 예기치 못한 오류는 스택을 남긴다
+            log.error(Lang.t("data.packs-failed"), e);
+        }
+        // 데이터 팩 없이 시작해도 블록 동작 표(가마솥·퇴비통 등 아이템 번호를 읽는 정적 초기화)가 처음 만들어질 때 아이템 번호표가 있어야 한다.
+        // 없으면 첫 청크 로드마다 CauldronInteraction 정적 초기화 실패가 청크 수만큼 찍히고 청크가 하나도 열리지 않는다(진짜 서버는 데이터 팩이 먼저 깔려 해당 없음).
+        if (!org.domi.furnace.server.item.ItemContext.installed()) {
+            org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(registries));
+        }
         // 생성기·바이옴 공급자 플러그인을 정한 기본 차원(T-219, world-generator.*·world-biome-provider.*) — 월드 전 플러그인을 켠 뒤 붙인다
         java.util.List<String> pluginGenerated = org.domi.furnace.server.world.DefaultWorldGenerators.pending(worldSettings, levelName);
         int plainsBiome = Math.max(0,
@@ -394,25 +414,6 @@ public final class FurnaceMain {
                 writeLevelFile.run();
             }
         };
-        // 데이터 팩: 바닐라 내장 데이터(첫 실행 때 공식 서버 jar 에서 추출) + 기능 팩 + <월드>/datapacks.
-        org.domi.furnace.server.data.DataPackManager dataPacks = null;
-        try {
-            Path vanillaRoot = org.domi.furnace.server.data.VanillaData.ensure(Path.of("."));
-            dataPacks = org.domi.furnace.server.data.DataPackManager.start(vanillaRoot, worldDir, levelData,
-                    registries, newWorld,
-                    props.initialEnabledPacks, props.initialDisabledPacks, pluginBoot.dataPackHooks());
-        } catch (java.io.IOException e) {   // 공식 jar 를 못 구함 — 예상된 실패: 메시지에 원인과 할 일이 다 들어 있다
-            log.error(Lang.t("data.vanilla-failed", e.getMessage()));
-            log.error(Lang.t("data.vanilla-hint", org.domi.furnace.server.data.VanillaData.expectedJar(Path.of("."))));
-            log.debug("Preparing the vanilla data failed", e);
-        } catch (Exception e) {   // 데이터 팩을 읽다가 난 예기치 못한 오류는 스택을 남긴다
-            log.error(Lang.t("data.packs-failed"), e);
-        }
-        // 데이터 팩 없이 시작해도 블록 동작 표(가마솥·퇴비통 등 아이템 번호를 읽는 정적 초기화)가 처음 만들어질 때 아이템 번호표가 있어야 한다.
-        // 없으면 첫 청크 로드마다 CauldronInteraction 정적 초기화 실패가 청크 수만큼 찍히고 청크가 하나도 열리지 않는다(진짜 서버는 데이터 팩이 먼저 깔려 해당 없음).
-        if (!org.domi.furnace.server.item.ItemContext.installed()) {
-            org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(registries));
-        }
         // 엔티티 충돌 상태 표(블록 동작 표 뒤에 만든다)를 시작 때 만들어 둔다 — 첫 충돌 질의가 region 틱 하나에 표 만들기를 떠안지 않게(T-018 R2)
         org.domi.furnace.server.block.ChunkLevel.warmCollisionTable();
         // 마법부여 끄기(운영 설정, 기본 없음) — 레지스트리를 읽은 뒤라 데이터 팩·플러그인 마법부여도 끌 수 있다

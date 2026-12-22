@@ -25,7 +25,10 @@ class ComponentSerialization {
 
     private ComponentSerialization() {}
 
-    public static final Codec<Component> CODEC = new Codec<>() {
+    public static final Codec<Component> CODEC = new FurnaceCodec();
+
+    /** 이름 있는 클래스로 둔다 — 익명 클래스면 {@code $1} 이 Paper 의 {@code $1}(스트림 코덱)과 겹쳐 그 몸통을 옮기지 못한다. */
+    private static final class FurnaceCodec implements Codec<Component> {
         @Override
         public <T> DataResult<T> encode(Component input, DynamicOps<T> ops, T prefix) {
             if (input == null) return DataResult.error(() -> "Component is null");
@@ -52,7 +55,7 @@ class ComponentSerialization {
 
         @Override
         public String toString() { return "ComponentSerialization.CODEC[Furnace]"; }
-    };
+    }
 
     private static final Set<String> BOOLEAN_KEYS = Set.of("bold", "italic", "underlined", "strikethrough", "obfuscated", "interpret");
 

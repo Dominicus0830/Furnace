@@ -9,6 +9,11 @@ class net.minecraft.world.level.block.entity.JigsawBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   placementPriority:I => server port write
   selectionPriority:I => server port write
+  name:Lnet/minecraft/resources/ResourceLocation; => org.domi.furnace.compat.nms.NmsJigsaws.name port write   # 서버 직소의 값(12-22)
+  target:Lnet/minecraft/resources/ResourceLocation; => org.domi.furnace.compat.nms.NmsJigsaws.target port write
+  pool:Lnet/minecraft/resources/ResourceKey; => org.domi.furnace.compat.nms.NmsJigsaws.pool port write
+  joint:Lnet/minecraft/world/level/block/entity/JigsawBlockEntity$JointType; => org.domi.furnace.compat.nms.NmsJigsaws.joint port write
+  finalState:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsJigsaws.finalState port write
 
 class net.minecraft.network.ConnectionProtocol
   HANDSHAKING = ("handshake")

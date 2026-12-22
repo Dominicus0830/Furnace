@@ -21,7 +21,11 @@ public class EnderChestBlockEntity extends OpenersBlockEntity {
 
     @Override protected void openerCountChanged(BlockLevel level, Pos pos, int state, int old, int now) { level.blockEvent(pos, B.block(state), 1, now); }
 
-    @Override public boolean triggerEvent(int type, int data) { return type == 1 || super.triggerEvent(type, data); }
+    @Override public boolean triggerEvent(int type, int data) {
+        if (type != 1) return super.triggerEvent(type, data);
+        lidOpen = data > 0;
+        return true;
+    }
 
     private static void playSound(BlockLevel level, Pos pos, String sound) {
         level.playSound(null, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, sound, "blocks", 0.5F, level.random().nextFloat() * 0.1F + 0.9F);

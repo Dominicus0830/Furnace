@@ -9,7 +9,9 @@ import java.util.Map;
 import java.util.Set;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.world.gen.carver.LegacyRandom;
+import org.domi.furnace.server.world.gen.carver.WorldgenRandom;
 import org.domi.furnace.server.world.gen.feature.BlockTags;
+import org.domi.furnace.server.world.gen.feature.TreeIntProvider;
 import org.domi.furnace.server.world.gen.structure.template.StructureTemplate.BlockInfo;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor")
@@ -231,19 +233,20 @@ public final class Processors {
 
     public static final class Capped extends Processor {
         private final Processor delegate;
-        private final int limitMin, limitMax;   // IntProvider (constant 또는 uniform)
-        public Capped(Processor delegate, int limitMin, int limitMax) { this.delegate = delegate; this.limitMin = limitMin; this.limitMax = limitMax; }
+        private final TreeIntProvider limit;   // 바닐라 IntProvider
+        public Capped(Processor delegate, int limit) { this(delegate, new TreeIntProvider.Constant(limit)); }
+        public Capped(Processor delegate, TreeIntProvider limit) { this.delegate = delegate; this.limit = limit; }
         @Override
         public List<BlockInfo> finalizeProcessing(Ctx ctx, int ox, int oy, int oz, int px, int py, int pz,
                                                   List<BlockInfo> originals, List<BlockInfo> processed, PlaceSettings s) {
-            if (limitMax == 0 || processed.isEmpty()) return processed;
+            if (limit.maxValue() == 0 || processed.isEmpty()) return processed;
             if (originals.size() != processed.size()) return processed;
             // RandomSource.create(worldSeed).forkPositional().at(offset)
             LegacyRandom base = new LegacyRandom(ctx.view.levelSeed(true, ctx.worldSeed()));   // world.getLevel().getSeed()
             long forkSeed = base.nextLong();
-            LegacyRandom r = new LegacyRandom(PlaceSettings.getSeed(ox, oy, oz) ^ forkSeed);
-            int sample = limitMin == limitMax ? limitMin : limitMin + r.nextInt(limitMax - limitMin + 1);
-            int limit = Math.min(sample, processed.size());
+            WorldgenRandom r = new WorldgenRandom();
+            r.setSeed(PlaceSettings.getSeed(ox, oy, oz) ^ forkSeed);
+            int limit = Math.min(this.limit.sample(r), processed.size());
             if (limit < 1) return processed;
             // Util.toShuffledList(IntStream.range(0, n), r)
             int n = processed.size();
