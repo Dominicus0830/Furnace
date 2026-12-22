@@ -26,6 +26,9 @@ public final class BiomeSpawns {
     /** 플러그인 바이옴(GameRegistryStore)의 설정 — 바닐라 표보다 먼저 본다. 플러그인이 꺼지면 빠진다. */
     private static final Map<String, Settings> CUSTOM = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** 데이터 팩 바이옴의 설정(새 바이옴과 덮어쓴 바닐라 바이옴) — 바닐라 표보다 먼저 본다. */
+    private static volatile Map<String, Settings> pack = Map.of();
+
     static {
         try (var in = BiomeSpawns.class.getClassLoader().getResourceAsStream("entities/biome_spawners-" + GameVersion.RESOURCE_TAG + ".json")) {
             JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -59,8 +62,46 @@ public final class BiomeSpawns {
     private static Settings of(String biome) {
         if (biome == null) return EMPTY;
         Settings c = CUSTOM.get(biome);
-        return c != null ? c : BY_BIOME.getOrDefault(biome, EMPTY);
+        if (c != null) return c;
+        Settings p = pack.get(biome);
+        return p != null ? p : BY_BIOME.getOrDefault(biome, EMPTY);
     }
+
+    /** 데이터 팩이 정의한 바이옴들(이름 → worldgen/biome JSON)의 스폰 설정으로 바꾼다. */
+    public static void installPack(Map<String, JsonObject> biomes) {
+        Map<String, Settings> out = new HashMap<>();
+        biomes.forEach((name, b) -> out.put(name, settings(b)));
+        pack = Map.copyOf(out);
+    }
+
+    /** 읽을 수 있는 스폰 설정인지 본다(아니면 던진다). */
+    public static void installable(JsonObject biome) { settings(biome); }
+
+    /** 바닐라 MobSpawnSettings.CODEC: creature_spawn_probability(0.1) · spawners · spawn_costs. */
+    private static Settings settings(JsonObject b) {
+        Map<MobCategory, List<SpawnerData>> spawners = new HashMap<>();
+        if (b.get("spawners") instanceof JsonObject all) {
+            for (var c : all.entrySet()) {
+                List<SpawnerData> list = new ArrayList<>();
+                for (JsonElement el : c.getValue().getAsJsonArray()) {
+                    JsonObject o = el.getAsJsonObject();
+                    list.add(new SpawnerData(id(o.get("type").getAsString()), o.get("weight").getAsInt(), o.get("minCount").getAsInt(), o.get("maxCount").getAsInt()));
+                }
+                MobCategory category = MobCategory.byKey(c.getKey());
+                if (category != null) spawners.put(category, List.copyOf(list));
+            }
+        }
+        Map<String, SpawnCost> costs = new HashMap<>();
+        if (b.get("spawn_costs") instanceof JsonObject all) {
+            for (var c : all.entrySet()) {
+                JsonObject o = c.getValue().getAsJsonObject();
+                costs.put(id(c.getKey()), new SpawnCost(o.get("energy_budget").getAsDouble(), o.get("charge").getAsDouble()));
+            }
+        }
+        return new Settings(b.has("creature_spawn_probability") ? b.get("creature_spawn_probability").getAsFloat() : 0.1F, spawners, costs);
+    }
+
+    private static String id(String s) { return s.indexOf(':') < 0 ? "minecraft:" + s : s; }
 
     /** 플러그인 바이옴의 스폰 설정을 정한다(다시 부르면 갈아 끼운다). 목록은 복사해 둔다. */
     public static void putCustom(String biome, float probability, Map<MobCategory, List<SpawnerData>> spawners, Map<String, SpawnCost> costs) {

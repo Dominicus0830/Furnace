@@ -103,11 +103,14 @@ public final class ProvidedBiomes {
     }
 
     /** 청크 채우기: 노이즈 청크의 기후 캐시(바닐라 NoiseChunk#cachedClimateSampler). */
-    Point cached(NoiseChunk chunk, int localQX, int absQY, int localQZ) {
+    Point cached(NoiseChunk chunk, int localQX, int absQY, int worldQY, int localQZ) {
         if (climate == null) return ZERO;
         return new Point() {
             @Override
-            void fill(long[] out) { chunk.fillTarget(localQX, absQY, localQZ, out); }
+            void fill(long[] out) {
+                if (chunk.exactClimate()) chunk.fillTargetExact(localQX, worldQY, localQZ, out);
+                else chunk.fillTarget(localQX, absQY, localQZ, out);
+            }
         };
     }
 

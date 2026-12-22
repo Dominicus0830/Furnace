@@ -4,10 +4,11 @@ package org.domi.furnace.server.world.gen.feature.decorator;
 import java.util.ArrayList;
 import java.util.List;
 import org.domi.furnace.server.world.gen.feature.BlockPos;
+import org.domi.furnace.server.world.gen.feature.StateProvider;
 import org.domi.furnace.server.world.gen.feature.TreeFeature;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.feature.treedecorators.AlterGroundDecorator")
-public record AlterGroundDecorator(int groundStateId) implements TreeDecorator {
+public record AlterGroundDecorator(StateProvider provider) implements TreeDecorator {
 
     @Override
     public void place(Context context) {
@@ -58,7 +59,7 @@ public record AlterGroundDecorator(int groundStateId) implements TreeDecorator {
             int by = y + i;
             int state = context.view().getBlock(x, by, z);
             if (context.config().dirtStates().contains(state)) {
-                context.view().setBlock(x, by, z, groundStateId);
+                context.view().setBlock(x, by, z, provider.getState(context.random(), x, by, z));
                 context.decorations().add(new BlockPos(x, by, z));
                 break;
             }

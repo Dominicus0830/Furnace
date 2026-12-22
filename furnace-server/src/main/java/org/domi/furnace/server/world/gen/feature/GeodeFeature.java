@@ -3,8 +3,8 @@ package org.domi.furnace.server.world.gen.feature;
 import org.domi.furnace.server.world.StateIds;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
+import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.ChunkSection;
 import org.domi.furnace.server.world.gen.MathHelper;
 import org.domi.furnace.server.world.gen.carver.WorldgenRandom;
@@ -96,34 +96,30 @@ public final class GeodeFeature implements ConfiguredFeature {
                         // 바닐라 GeodeFeature: 균열 칸의 6방향 이웃(Direction.values 순)에 유체가 있으면 그 유체 틱(지연 0)
                         for (Direction d : DIRECTIONS) view.scheduleFluidTickIfFluid(pos.x + d.dx, pos.y + d.dy, pos.z + d.dz, 0);
                     } else if (distributionScore >= fillingThreshold) {
-                        safeSetBlock(view, pos, config.fillingStateId);
+                        safeSetBlock(view, pos, config.fillingProvider.getState(random, bx, by, bz));
                     } else if (distributionScore >= innerThreshold) {
                         boolean useAlternate = random.nextFloat() < config.useAlternateLayer0Chance;
-                        safeSetBlock(view, pos, useAlternate ? config.alternateInnerLayerStateId : config.innerLayerStateId);
+                        safeSetBlock(view, pos, (useAlternate ? config.alternateInnerLayerProvider : config.innerLayerProvider).getState(random, bx, by, bz));
                         if ((!config.placementsRequireLayer0Alternate || useAlternate)
                             && random.nextFloat() < config.usePotentialPlacementsChance) {
                             potentialPlacements.add(pos);
                         }
                     } else if (distributionScore >= middleThreshold) {
-                        safeSetBlock(view, pos, config.middleLayerStateId);
+                        safeSetBlock(view, pos, config.middleLayerProvider.getState(random, bx, by, bz));
                     } else if (distributionScore >= outerThreshold) {
-                        safeSetBlock(view, pos, config.outerLayerStateId);
+                        safeSetBlock(view, pos, config.outerLayerProvider.getState(random, bx, by, bz));
                     }
                 }
             }
         }
 
         for (BlockPos placementPos : potentialPlacements) {
-            String placementName = config.innerPlacementNames[random.nextInt(config.innerPlacementNames.length)];
+            int[][] placement = config.innerPlacements[random.nextInt(config.innerPlacements.length)];
             for (Direction direction : DIRECTIONS) {
                 BlockPos target = placementPos.relative(direction);
                 int adjacentState = view.getBlock(target.x, target.y, target.z);
                 if (canClusterGrowAtState(adjacentState)) {
-                    Map<String, String> props = Map.of(
-                        "facing", direction.propertyName,
-                        "waterlogged", Boolean.toString(isWater(adjacentState)));
-                    int placementState = config.stateResolver.resolve(placementName, props);
-                    safeSetBlock(view, target, placementState);
+                    safeSetBlock(view, target, placement[direction.ordinal()][isWater(adjacentState) ? 1 : 0]);
                     break;
                 }
             }
@@ -190,28 +186,35 @@ public final class GeodeFeature implements ConfiguredFeature {
         }
     }
 
-    @FunctionalInterface
-    public interface StateResolver {
-        int resolve(String name, Map<String, String> properties);
-    }
-
-    public record IntRange(int minInclusive, int maxInclusive) {
-        public int sample(WorldgenRandom random) {
-            return minInclusive + random.nextInt(maxInclusive - minInclusive + 1);
+    /**
+     * inner_placements 하나를 [방향][물이면 1] 상태표로. 바닐라처럼 FACING(6방향) 과 WATERLOGGED 는 그 속성이 있는 블록만 바꾼다
+     * (계단 등의 facing 은 가로 4방향뿐인 다른 속성이라 그대로 둔다).
+     */
+    static int[][] placementStates(BlockRegistry registry, int state) {
+        boolean up = false, down = false;
+        for (int s : registry.stateIdsForBlock(registry.nameOf(state))) {
+            String key = registry.canonicalKeyOf(s);
+            if (key == null) continue;
+            up |= key.contains("facing=up");
+            down |= key.contains("facing=down");
         }
-
-        public int maxValue() {
-            return maxInclusive;
+        StateProps props = new StateProps(registry);
+        int[][] out = new int[DIRECTIONS.length][2];
+        for (Direction d : DIRECTIONS) {
+            int s = up && down ? BlockStates.trySetValue(registry, state, "facing", d.propertyName) : state;
+            out[d.ordinal()][0] = props.withWaterlogged(s, false);
+            out[d.ordinal()][1] = props.withWaterlogged(s, true);
         }
+        return out;
     }
 
     public record GeodeConfig(
-        int fillingStateId,
-        int innerLayerStateId,
-        int alternateInnerLayerStateId,
-        int middleLayerStateId,
-        int outerLayerStateId,
-        String[] innerPlacementNames,
+        StateProvider fillingProvider,
+        StateProvider innerLayerProvider,
+        StateProvider alternateInnerLayerProvider,
+        StateProvider middleLayerProvider,
+        StateProvider outerLayerProvider,
+        int[][][] innerPlacements,
         Set<Integer> cannotReplace,
         Set<Integer> invalidBlocks,
         double filling,
@@ -224,14 +227,13 @@ public final class GeodeFeature implements ConfiguredFeature {
         double usePotentialPlacementsChance,
         double useAlternateLayer0Chance,
         boolean placementsRequireLayer0Alternate,
-        IntRange outerWallDistance,
-        IntRange distributionPoints,
-        IntRange pointOffset,
+        TreeIntProvider outerWallDistance,
+        TreeIntProvider distributionPoints,
+        TreeIntProvider pointOffset,
         int minGenOffset,
         int maxGenOffset,
         double noiseMultiplier,
         int invalidBlocksThreshold,
-        int airId,
-        StateResolver stateResolver
+        int airId
     ) {}
 }
