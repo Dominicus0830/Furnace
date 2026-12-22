@@ -3279,11 +3279,21 @@ public abstract class ChunkLevel implements BlockLevel {
      * 얼어붙은 몹도 사라짐 검사는 받는다(A10 검토 R1). 키는 (x << 32 | z).
      */
     public void tickEntities(java.util.function.LongPredicate sectionTicking, java.util.function.LongPredicate ticking) {
+        tickEntities(sectionTicking, ticking, null);
+    }
+
+    /**
+     * zoneFrozen(null 이면 없음): 플러그인 틱 구역이 얼린 청크 — 바닐라 TickRateManager.isEntityFrozen 처럼 플레이어를 태우지 않은 엔티티는
+     * 사라짐 검사·틱을 모두 건너뛴다(엔티티 자리의 청크로 본다).
+     */
+    public void tickEntities(java.util.function.LongPredicate sectionTicking, java.util.function.LongPredicate ticking,
+                             java.util.function.LongPredicate zoneFrozen) {
         if (entities.isEmpty()) return;
         for (Entity e : entities.tickSnapshot()) {
             if (e.isRemoved()) continue;
             long key = (long) e.chunkX() << 32 | e.chunkZ() & 0xFFFFFFFFL;
             if (!sectionTicking.test(key)) continue;
+            if (zoneFrozen != null && zoneFrozen.test(key) && !e.carriesPlayer()) continue;
             // 바닐라는 여기서 shouldDiscardEntity 로 spawn-animals / spawn-npcs=false 일 때 있는 동물·Npc 를 지운다. Paper 1.21.1 은 이 호출을 뺐다
             // (새로 생기는 것만 막는다) — 도미니코 결정 2026-12-04(docs/user-todo/entries/2026-12-04-spawn-animals-discard.md): Paper 처럼 남긴다.
             try {

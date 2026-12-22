@@ -111,6 +111,13 @@ public final class PluginHost implements Furnace {
     @Override
     public org.domi.furnace.api.world.TickControl tickControl() { return new TickControlImpl(core); }
 
+    private final TickZonesImpl tickZones = new TickZonesImpl();
+
+    public TickZonesImpl tickZonesImpl() { return tickZones; }
+
+    @Override
+    public org.domi.furnace.api.world.TickZones tickZones() { return tickZones; }
+
     @Override
     public org.domi.furnace.api.entity.CustomMerchant createMerchant(org.domi.furnace.api.text.Text title) {
         return new PluginMerchantHandle(this, title);

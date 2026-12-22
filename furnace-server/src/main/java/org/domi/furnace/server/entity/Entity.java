@@ -2695,6 +2695,14 @@ public abstract non-sealed class Entity implements Rider {
         }
     }
 
+    /** countPlayerPassengers() > 0: 승객의 승객까지 플레이어가 있다(TickRateManager.isEntityFrozen). */
+    public final boolean carriesPlayer() {
+        for (Rider r : passengers) {
+            if (r instanceof Player || r instanceof Entity e && e.carriesPlayer()) return true;
+        }
+        return false;
+    }
+
     /** hasExactlyOnePlayerPassenger: 승객의 승객까지 센 플레이어가 꼭 하나. */
     public final boolean hasExactlyOnePlayerPassenger() {
         if (passengers.isEmpty()) return false;
