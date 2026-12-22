@@ -15,6 +15,13 @@ class Entity {
 
     private static final System.Logger LOG = System.getLogger("FurnaceCompat");
 
+    /** 바닐라 번호 발급기: 서버 발급기와 같은 객체다(플러그인이 리플렉션으로 올려 가짜 엔티티 번호를 받는다). 서버가 없으면 따로 센다. */
+    private static volatile java.util.concurrent.atomic.AtomicInteger ENTITY_COUNTER = new java.util.concurrent.atomic.AtomicInteger();
+
+    static {
+        org.domi.furnace.compat.nms.NmsChunks.bindEntityCounter(counter -> ENTITY_COUNTER = counter);
+    }
+
     /** 월드의 엔티티면 그 Bukkit 객체. {@link EntityType#create} 로 만들어 아직 월드에 없으면 null — 넣는 순간 묶인다. */
     private volatile CraftEntity bukkit;
     /** 아직 월드에 없는 엔티티의 상태(T-212). 월드에 넣으면 null. */

@@ -38,39 +38,41 @@ class ConsoleCommandsTest {
         return List.copyOf(out);
     }
 
-    /** 바닐라 GameProfileCache.get 은 오프라인 서버에서 처음 보는 이름을 소문자로 바꿔 오프라인 프로필을 만든다. */
+    /** Paper 는 오프라인 서버에서 처음 보는 이름을 친 그대로 오프라인 프로필로 만든다(바닐라는 소문자). */
     @Test
     void opDeopAndFiles() throws Exception {
-        assertEquals(List.of("Made notch a server operator"), run("op Notch"));
-        assertTrue(Files.readString(tmp.resolve("ops.json")).contains("\"name\": \"notch\""));
+        assertEquals(List.of("Made Notch a server operator"), run("op Notch"));
+        assertTrue(Files.readString(tmp.resolve("ops.json")).contains("\"name\": \"Notch\""));
+        // Paper: 접속한 적 없는 이름도 친 대소문자 그대로의 오프라인 UUID 로 op 한다
+        assertTrue(core.lists().isOp(org.domi.furnace.server.players.GameProfile.offline("Notch")));
         assertEquals(List.of("Nothing changed. The player already is an operator"), run("op Notch"));
-        assertEquals(List.of("Made notch no longer a server operator"), run("/deop Notch"));
+        assertEquals(List.of("Made Notch no longer a server operator"), run("/deop Notch"));
         assertEquals(List.of("Nothing changed. The player is not an operator"), run("deop Notch"));
     }
 
     @Test
     void whitelistFlow() throws Exception {
         assertEquals(List.of("There are no whitelisted players"), run("whitelist list"));
-        assertEquals(List.of("Added steve to the whitelist"), run("whitelist add Steve"));
+        assertEquals(List.of("Added Steve to the whitelist"), run("whitelist add Steve"));
         assertEquals(List.of("Player is already whitelisted"), run("whitelist add Steve"));
-        assertEquals(List.of("There are 1 whitelisted player(s): steve"), run("whitelist list"));
+        assertEquals(List.of("There are 1 whitelisted player(s): Steve"), run("whitelist list"));
         assertEquals(List.of("Whitelist is now turned on"), run("whitelist on"));
         assertTrue(Files.readString(tmp.resolve("server.properties")).contains("white-list=true"));
         assertEquals(List.of("Whitelist is already turned on"), run("whitelist on"));
-        assertEquals(List.of("Removed steve from the whitelist"), run("whitelist remove Steve"));
+        assertEquals(List.of("Removed Steve from the whitelist"), run("whitelist remove Steve"));
         assertEquals(List.of("Whitelist is now turned off"), run("whitelist off"));
     }
 
     @Test
     void banFlow() {
         assertEquals(List.of("There are no bans"), run("banlist"));
-        assertEquals(List.of("Banned alex: griefing the spawn"), run("ban Alex griefing the spawn"));
+        assertEquals(List.of("Banned Alex: griefing the spawn"), run("ban Alex griefing the spawn"));
         assertEquals(List.of("Nothing changed. The player is already banned"), run("ban Alex"));
         assertEquals(List.of("Banned IP 10.0.0.7: Banned by an operator."), run("ban-ip 10.0.0.7"));
         assertEquals(List.of("Invalid IP address or unknown player"), run("ban-ip nobody"));
-        assertEquals(List.of("There are 2 ban(s):", "alex was banned by Server: griefing the spawn",
+        assertEquals(List.of("There are 2 ban(s):", "Alex was banned by Server: griefing the spawn",
                 "10.0.0.7 was banned by Server: Banned by an operator."), run("banlist"));
-        assertEquals(List.of("Unbanned alex"), run("pardon Alex"));
+        assertEquals(List.of("Unbanned Alex"), run("pardon Alex"));
         assertEquals(List.of("Unbanned IP 10.0.0.7"), run("pardon-ip 10.0.0.7"));
         assertEquals(List.of("Invalid IP address"), run("pardon-ip 999.1.1.1"));
     }

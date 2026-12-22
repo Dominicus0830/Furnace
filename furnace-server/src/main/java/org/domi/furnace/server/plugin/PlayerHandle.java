@@ -1510,6 +1510,19 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     private EnderChestHandle enderChest;
 
     @Override
+    public void openEnderChest(org.domi.furnace.api.entity.Player owner) {
+        var ih = p.inventoryHost();
+        if (p.isDisconnected() || ih == null) return;
+        ih.openEnderChest(((PlayerHandle) owner).p);
+    }
+
+    @Override
+    public org.domi.furnace.api.entity.Player enderChestViewOwner() {
+        var owner = p.enderChestViewOwner();
+        return owner == null ? null : host.player(owner);
+    }
+
+    @Override
     public org.domi.furnace.api.inventory.Inventory enderChest() {
         EnderChestHandle e = enderChest;
         if (e == null) enderChest = e = new EnderChestHandle(host, p);

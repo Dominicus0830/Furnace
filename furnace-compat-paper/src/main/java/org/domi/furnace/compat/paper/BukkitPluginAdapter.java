@@ -13,7 +13,7 @@ import org.bukkit.plugin.PluginDescriptionFile;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.domi.furnace.api.plugin.FurnacePlugin;
 
-public final class BukkitPluginAdapter extends FurnacePlugin {
+public final class BukkitPluginAdapter extends FurnacePlugin implements org.domi.furnace.api.internal.OverridesVanillaCommands {
 
     private final PluginDescriptionFile bukkitDescription;
     private volatile JavaPlugin plugin;

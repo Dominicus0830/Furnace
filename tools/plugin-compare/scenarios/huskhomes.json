@@ -1,0 +1,16 @@
+{
+  "name": "huskhomes",
+  "plugins": ["huskhomes"],
+  "setup": ["op Tester"],
+  "steps": [
+    {"chat": "/sethome base", "wait": 3000},
+    {"chat": "/setwarp hub", "wait": 3000},
+    {"console": "tp Tester 20.5 -60 20.5", "wait": 3000},
+    {"chat": "/home base", "wait": 8000},
+    {"console": "tp Tester 20.5 -60 20.5", "wait": 3000},
+    {"chat": "/warp hub", "wait": 8000},
+    {"chat": "/homelist", "wait": 3000},
+    {"chat": "/back", "wait": 8000},
+    {"chat": "/delhome base", "wait": 3000}
+  ]
+}

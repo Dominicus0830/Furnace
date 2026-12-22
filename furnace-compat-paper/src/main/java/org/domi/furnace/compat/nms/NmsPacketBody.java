@@ -1,7 +1,5 @@
 package org.domi.furnace.compat.nms;
 
-import org.domi.furnace.api.packet.GenericPacket;
-
 /** 생성된 패킷 shim 의 {@code new XxxPacket(FriendlyByteBuf)} 가 쓰는 본문 읽기(서버 코덱 다리). */
 public final class NmsPacketBody {
 
@@ -17,10 +15,10 @@ public final class NmsPacketBody {
         byte[] body = new byte[buf.readableBytes()];
         buf.readBytes(body);
         org.domi.furnace.api.packet.Packet p = NmsChunks.bridge().decodeClientboundBody(wire, body);
-        net.minecraft.network.protocol.Packet<?> shim;
-        if (p instanceof org.domi.furnace.api.packet.FieldBacked f) shim = SchemaPacketReverse.fromFurnace(f);
-        else if (p instanceof GenericPacket g) shim = SchemaPacketReverse.fromFurnace(g);
-        else throw new UnsupportedNmsCall("new " + schemaKey + "(FriendlyByteBuf)", "a packet kind that has no field list");
-        return ((SchemaPacket) shim).schemaValues();
+        // 손 타입 패킷(순간이동 등)까지 모든 종류를 Furnace → shim 변환 한 길로
+        if (!(PacketDelivery.fromFurnace(p) instanceof SchemaPacket shim)) {
+            throw new UnsupportedNmsCall("new " + schemaKey + "(FriendlyByteBuf)", "a packet kind that has no field list");
+        }
+        return shim.schemaValues();
     }
 }

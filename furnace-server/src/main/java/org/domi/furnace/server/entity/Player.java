@@ -210,6 +210,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** 플러그인이 부른 리스폰(client_command 0 과 같은 길). 어느 스레드에서든. */
         default void requestRespawn() {}
 
+        /** 블록 없이 owner 의 엔더 인벤토리 창을 연다(연결 스레드에서 이뤄진다). 어느 스레드에서든. */
+        default void openEnderChest(Player owner) {}
+
         /** 그 칸 용기의 창을 연다(블록을 오른쪽 클릭한 것과 같은 길 — 잠금·이벤트·거리 검사 포함). 어느 스레드에서든. */
         default void openContainerAt(int x, int y, int z) {}
 
@@ -1074,10 +1077,41 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (channel == null) return;   // 연결 없는 플레이어(월드에 없는 플레이어·시험용) — 보낼 곳이 없다
         if (org.domi.furnace.server.net.PacketTaps.deferInsideListener(channel, task)) return;   // 리스너 안에서 보냄 — 지금 패킷 앞에
         try {
-            channel.eventLoop().execute(task);
+            channel.eventLoop().execute(holdSends ? () -> holdOrRun(task) : task);
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
             // 닫힌 루프 — 패킷을 버린다
         }
+    }
+
+    /** 접속 이벤트를 전역 스레드에서 부르는 동안 LoginPlay 등 첫 패킷 앞으로 새치기하지 않게 보내기를 모은다(보통은 거짓). */
+    private volatile boolean holdSends;
+    /** 모은 보내기 — 이벤트 루프에서만. null 이면 이미 풀렸다. */
+    private java.util.ArrayDeque<Runnable> heldSends;
+
+    private void holdOrRun(Runnable task) {
+        if (heldSends != null) heldSends.add(task);
+        else task.run();
+    }
+
+    /** 아직 아무 데도 공개하지 않은 플레이어의 보내기를 모으기 시작한다. */
+    public void holdSends() {
+        heldSends = new java.util.ArrayDeque<>();
+        holdSends = true;
+    }
+
+    /** 모은 보내기를 이 시점의 차례에 내보낸다(부르기 전에 낸 것 다음, 뒤에 낼 것 앞). 모으지 않았으면 아무것도 하지 않는다. */
+    public void releaseSends() {
+        if (!holdSends) return;
+        try {
+            channel.eventLoop().execute(() -> {
+                java.util.ArrayDeque<Runnable> q = heldSends;
+                heldSends = null;
+                for (Runnable r; q != null && (r = q.poll()) != null;) r.run();
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // 닫힌 루프 — 패킷을 버린다
+        }
+        holdSends = false;
     }
 
     /** 이 연결의 엔티티 모습 바꾸기(변장) 상태 — 이벤트 루프에서만. */
@@ -2558,10 +2592,15 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         return r == null || r.ownsPlayer(this);
     }
 
-    /** 주인 region 이 플레이어 틱마다 부른다. */
-    public void drainOwnerTasks() {
+    /** 미뤄 둔 작업을 넣은 순서대로 지금 돌린다(주인 스레드 — 또는 그 region 을 빌린 스레드). */
+    public void runOwnerTasks() {
         Runnable t;
         while ((t = ownerTasks.poll()) != null) t.run();
+    }
+
+    /** 주인 region 이 플레이어 틱마다 부른다. */
+    public void drainOwnerTasks() {
+        runOwnerTasks();
         apiTasks.tick();   // 플러그인 EntityScheduler 작업
     }
 
@@ -3737,6 +3776,13 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 플레이어의 엔더 상자 27칸(어느 엔더 상자를 열든 같다). */
     public EnderChestInventory enderChest() { return enderChest; }
+
+    private volatile Player enderChestViewOwner;
+
+    /** 마지막으로 연(여는 중인) 엔더 상자 창의 인벤토리 주인 — 연 적이 없으면 null. */
+    public Player enderChestViewOwner() { return enderChestViewOwner; }
+
+    public void setEnderChestViewOwner(Player owner) { enderChestViewOwner = owner; }
 
     public org.domi.furnace.server.menu.InventoryMenu inventoryMenu() { return inventoryMenu; }
 

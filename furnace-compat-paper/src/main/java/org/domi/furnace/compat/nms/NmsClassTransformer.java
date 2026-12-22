@@ -75,7 +75,7 @@ public final class NmsClassTransformer implements ClassTransformer {
 
     /** 이 바이트 조각이 하나도 없으면 바꿀 것이 없다(상수 풀의 UTF-8 이름을 바로 훑는다). */
     private static final String[] NEEDLES = utf8(concat(new String[]{CraftNames.VERSIONED_INTERNAL, "forName", "loadClass", "findClass", "net/minecraft/",
-            "org/bukkit/craftbukkit/", VARHANDLE}, concat(ApiRenames.OWNERS, ApiInterfaces.OWNERS)));
+            "org/bukkit/craftbukkit/", CraftNames.LEGACY_EVENTS_INTERNAL, VARHANDLE}, concat(ApiRenames.OWNERS, ApiInterfaces.OWNERS)));
     /** 리플렉션 멤버 다리는 NMS 이름(리터럴 조각 포함)을 담은 클래스에만 건다 — 일반 플러그인 코드의 리플렉션은 건드리지 않는다. */
     private static final String[] NMS_HINTS = utf8("minecraft", "craftbukkit");
     private static final String[] NAME_READS = utf8("getName", "getPackageName");

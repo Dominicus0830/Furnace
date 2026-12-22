@@ -35,6 +35,7 @@ public abstract class VanillaSettings {
 
     /** UTF-8 로 읽고, 디코딩 오류면 ISO-8859-1 로 다시 읽는다. 파일이 없거나 읽기 실패면 빈 Properties. */
     public static Properties loadFromFile(Path path) {
+        if (!Files.exists(path)) return new Properties();   // Paper: 첫 기동의 없는 파일은 오류를 남기지 않는다(바닐라는 스택을 찍는다)
         try {
             try (InputStream in = Files.newInputStream(path)) {
                 CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder()

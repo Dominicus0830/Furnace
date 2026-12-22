@@ -752,6 +752,9 @@ public interface ChunkInternals {
      */
     default java.util.List<EntityDataSlot> entityDataDefaults(String kind) { throw new UnsupportedOperationException("entityDataDefaults"); }
 
+    /** 서버의 엔티티 번호 발급 상태 그 자체(NMS {@code Entity.ENTITY_COUNTER} — 플러그인이 가짜 엔티티 번호를 여기서 올려 받는다). */
+    default java.util.concurrent.atomic.AtomicInteger entityIdCounter() { throw new UnsupportedOperationException("entityIdCounter"); }
+
     /**
      * 서버 전역 엔티티 번호를 잡는다(엔더 드래곤은 본체+파트 9개를 연달아 잡고 첫 번호를 돌려준다 — 바닐라 생성자의 번호 발급과 같다. kind = 바닐라 이름, 예: minecraft:cow)(바닐라 {@code Entity} 생성자의 번호 발급과 같은 때: NMS {@code EntityType#create}). 월드에 넣을 때 {@link EntityOp.EntityId} 로 같은 번호를 쓴다.
      */

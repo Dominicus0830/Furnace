@@ -1,0 +1,14 @@
+{
+  "name": "veinminer",
+  "plugins": ["veinminer"],
+  "setup": ["op Tester"],
+  "steps": [
+    {"console": "give Tester diamond_pickaxe", "wait": 1500},
+    {"console": "fill 2 -60 0 2 -58 0 iron_ore", "wait": 1500},
+    {"hold": 0},
+    {"sneak": true, "wait": 500},
+    {"dig": [2, -60, 0], "wait": 5000},
+    {"sneak": false, "wait": 3000},
+    {"chat": "/veinminer", "wait": 2000}
+  ]
+}

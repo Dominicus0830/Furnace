@@ -2307,6 +2307,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public java.util.concurrent.atomic.AtomicInteger entityIdCounter() {
+        return host.core().world().entityIds().counter();
+    }
+
+    @Override
     public int reserveEntityId(org.domi.furnace.api.world.World world, String kind) {
         String k = kind.indexOf(':') < 0 ? "minecraft:" + kind : kind;
         return handle(world).handle().entityIds().reserve(entityIdCount(k));

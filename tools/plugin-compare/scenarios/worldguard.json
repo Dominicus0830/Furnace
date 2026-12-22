@@ -1,0 +1,21 @@
+{
+  "name": "worldguard",
+  "plugins": ["worldedit", "worldguard"],
+  "steps": [
+    {"chat": "//pos1 -3,-64,-3"},
+    {"chat": "//pos2 3,-55,3"},
+    {"chat": "/rg define spawnzone"},
+    {"chat": "/rg flag spawnzone block-break deny"},
+    {"chat": "/rg flag spawnzone greeting &aWelcome"},
+    {"chat": "/rg info spawnzone"},
+    {"chat": "/rg list"},
+    {"console": "deop Tester"},
+    {"dig": [1, -61, 0], "wait": 2500},
+    {"console": "tp Tester 8.5 -60 0.5"},
+    {"console": "tp Tester 1.5 -60 0.5", "wait": 2500},
+    {"console": "op Tester"},
+    {"chat": "/rg flag spawnzone block-break"},
+    {"console": "deop Tester"},
+    {"dig": [0, -61, 1], "wait": 2500}
+  ]
+}
