@@ -43,6 +43,7 @@ class CancelContractTest {
 
     static {
         // --- 블록
+        TABLE.put("CrafterCraftEvent", new Entry(Kind.SERVER_DRIVEN, "block.CrafterBlockEntityTest#crafterCraftEventCancelKeepsIngredients"));
         TABLE.put("BlockBreakEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "blockBreakCancelKeepsBlockAndResendsIt", E2E + "blockBreakCancelResendsBlockEntityToo"));
         TABLE.put("BlockPlaceEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "blockPlaceCancelKeepsWorldAndResendsHandAndBlock"));
         TABLE.put("BlockIgniteEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "blockIgniteCancelKeepsFireOutAndResendsBlock"));

@@ -78,7 +78,7 @@ public final class RideCommand {
         if (v == null) throw ERROR_NOT_RIDING.create(rider.displayName());
         PostMessages post = new PostMessages();
         return post.after(source, EntityOps.atRegion(Teleports.worldOf(source, v), v.x(), v.z(), region -> {
-            rider.stopRiding();
+            org.domi.furnace.server.entity.Entity.dismount(rider, org.domi.furnace.api.event.entity.DismountReason.COMMAND);
             post.success(source, () -> Text.translatable("commands.ride.dismount.success", rider.displayName(), v.displayName()), true);
             return 1;
         }));

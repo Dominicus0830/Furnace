@@ -314,7 +314,7 @@ public final class BlockBreaking {
         ItemTools.Tool t = ItemTools.tool(tool);
         if (t == null) return;
         if (BlockInfo.get().destroyTime(B.block(state)) != 0.0F && t.damagePerBlock() > 0) {
-            hurtAndBreak(level, player, tool, t.damagePerBlock());
+            hurtAndBreak(level, player, BlockActor.MAIN_HAND, tool, t.damagePerBlock(), org.domi.furnace.api.event.entity.ItemDamageCause.BLOCK_BREAK, null);
         }
         player.awardStat("minecraft:used:" + ItemTools.itemName(tool));
     }
@@ -329,6 +329,12 @@ public final class BlockBreaking {
 
     /** ItemStack.hurtAndBreak(amount, entity, slot): 무한 재료면 그대로, 내구성 확률로 줄이고, 다 닳으면 하나 줄이고 부서짐 이벤트. */
     public static void hurtAndBreak(BlockLevel level, BlockActor player, int hand, ItemStack stack, int amount) {
+        hurtAndBreak(level, player, hand, stack, amount, org.domi.furnace.api.event.entity.ItemDamageCause.ITEM_USE, null);
+    }
+
+    /** cause·other 는 플러그인 PlayerItemDamageEvent 에 싣는 까닭과 상대 개체. */
+    public static void hurtAndBreak(BlockLevel level, BlockActor player, int hand, ItemStack stack, int amount,
+                                    org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) {
         if (!ItemTools.isDamageable(stack) || player.instabuild()) return;
         if (amount > 0) {
             int original = amount;
@@ -342,7 +348,7 @@ public final class BlockBreaking {
                 amount -= removed;
             }
             // Paper PlayerItemDamageEvent: 내구성으로 줄인 뒤(0 이어도), 깎기 전
-            amount = org.domi.furnace.server.entity.ItemDamage.fire(level.gameEvents(), player.handle(), stack, amount, original);
+            amount = org.domi.furnace.server.entity.ItemDamage.fire(level.gameEvents(), player.handle(), stack, amount, original, cause, other);
             if (amount <= 0) return;
         }
         int newDamage = ItemTools.damage(stack) + amount;

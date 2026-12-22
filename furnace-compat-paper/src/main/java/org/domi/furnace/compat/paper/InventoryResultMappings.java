@@ -42,6 +42,7 @@ final class InventoryResultMappings {
         registerBrew();
         registerMove();
         registerPickup();
+        registerCrafter();
     }
 
     // ------------------------------------------------------------------ 제작
@@ -63,6 +64,15 @@ final class InventoryResultMappings {
                     var c = (org.bukkit.craftbukkit.inventory.CraftInventoryCrafting) b.getInventory();
                     if (!c.readSlot(0).equals(f.result())) c.setResult(bukkitOrNull(f.result()));
                 });
+    }
+
+    // Paper CrafterCraftEvent: 결과는 바꿀 수 있고 취소하면 만들지 않는다. 조합법을 Bukkit 것으로 못 바꾸면 건너뛴다
+    private static void registerCrafter() {
+        EventBridge.reg(org.domi.furnace.api.event.block.CrafterCraftEvent.class, org.bukkit.event.block.CrafterCraftEvent.class,
+                f -> bukkitRecipe(f.recipeKey()) instanceof org.bukkit.inventory.CraftingRecipe recipe
+                        ? new org.bukkit.event.block.CrafterCraftEvent(Compat.block(f.world(), f.pos()), recipe, CompatItems.copyOf(f.result())) : null,
+                (f, b) -> { if (!furnace(b.getResult()).equals(f.result())) f.setResult(furnace(b.getResult())); },
+                (f, b) -> { if (!furnace(b.getResult()).equals(f.result())) b.setResult(CompatItems.copyOf(f.result())); });
     }
 
     // ------------------------------------------------------------------ 모루

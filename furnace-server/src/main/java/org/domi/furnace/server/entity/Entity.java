@@ -888,8 +888,8 @@ public abstract non-sealed class Entity implements Rider {
      */
     private CarriedEntity depart(org.domi.furnace.server.block.LevelServices.DimensionTravel travel, String targetDimension, boolean carry) {
         java.util.List<Rider> riders = carry ? passengers : java.util.List.of();
-        stopRidingForced(this);
-        ejectPassengers();
+        stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
+        ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
         java.util.List<Carried> carried = new java.util.ArrayList<>(riders.size());
         try {
             for (Rider r : riders) {
@@ -1071,8 +1071,8 @@ public abstract non-sealed class Entity implements Rider {
         if (isRemoved()) return null;
         ChunkLevel target = t.newLevel();
         java.util.List<Rider> riders = passengers;
-        stopRidingForced(this);
-        ejectPassengers();
+        stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
+        ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
         java.util.List<Entity> moved = new java.util.ArrayList<>(riders.size());
         for (Rider r : riders) {
             if (r instanceof Entity pe) {
@@ -1510,8 +1510,8 @@ public abstract non-sealed class Entity implements Rider {
         // 새로 만든 엔티티가 대기열을 이어 받는다(inheritApiTasks). 이어 받지 못하면 그 길이 retire 한다
         if (tasks != null && removalReason != RemovalReason.CHANGED_DIMENSION) tasks.retire();
         if (removalReason == RemovalReason.CHANGED_DIMENSION) removeAfterChangingDimensions();
-        if (removalReason.shouldDestroy()) stopRidingForced(this);
-        if (!passengers.isEmpty()) for (Rider r : passengers) stopRidingForced(r);
+        if (removalReason.shouldDestroy()) stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.REMOVED);
+        if (!passengers.isEmpty()) for (Rider r : passengers) stopRidingForced(r, org.domi.furnace.api.event.entity.DismountReason.VEHICLE_REMOVED);
         if (level != null) level.entityRemoved(this);
         var hooks = overrides;
         if (hooks != null) hooks.removed(this);
@@ -2783,7 +2783,7 @@ public abstract non-sealed class Entity implements Rider {
         for (Entity e = v; e.vehicle != null; e = e.vehicle) if (e.vehicle == r) return false;
         if (!force && !(r.canRide(v) && v.canAddPassenger(r))) return false;
         if (events && v.level != null && !v.level.gameEvents().entityMount(r, v)) return false;   // 플러그인 VehicleEnterEvent·EntityMountEvent 취소
-        if (r.isPassenger()) r.stopRiding();
+        if (r.isPassenger()) dismount(r, org.domi.furnace.api.event.entity.DismountReason.SWITCH_VEHICLE);
         if (r instanceof Entity e) e.setPose(POSE_STANDING);
         r.setVehicleField(v);
         v.addPassenger(r);
@@ -2844,7 +2844,9 @@ public abstract non-sealed class Entity implements Rider {
         Entity v = r.vehicle();
         if (v != null) {
             boolean forced = r.dismountForced() || v.isRemoved();
-            if (v.level != null && !v.level.gameEvents().entityDismount(r, v, !forced) && !forced) return;   // 플러그인 VehicleExitEvent·EntityDismountEvent 취소
+            var reason = r.dismountReason();
+            if (reason == null) reason = v.isRemoved() ? org.domi.furnace.api.event.entity.DismountReason.VEHICLE_REMOVED : org.domi.furnace.api.event.entity.DismountReason.OTHER;
+            if (v.level != null && !v.level.gameEvents().entityDismount(r, v, !forced, reason) && !forced) return;   // 플러그인 VehicleExitEvent·EntityDismountEvent 취소
             r.setVehicleField(null);
             v.removePassenger(r);
         }
@@ -2883,6 +2885,26 @@ public abstract non-sealed class Entity implements Rider {
 
     @Override public void setDismountForced(boolean forced) { dismountForced = forced; }
 
+    private org.domi.furnace.api.event.entity.DismountReason dismountReason;
+
+    @Override public org.domi.furnace.api.event.entity.DismountReason dismountReason() { return dismountReason; }
+
+    @Override public void setDismountReason(org.domi.furnace.api.event.entity.DismountReason reason) { dismountReason = reason; }
+
+    /** 까닭을 달고 stopRiding. */
+    public static void dismount(Rider r, org.domi.furnace.api.event.entity.DismountReason reason) {
+        var was = r.dismountReason();
+        r.setDismountReason(reason);
+        try { r.stopRiding(); } finally { r.setDismountReason(was); }
+    }
+
+    /** 까닭을 달고 {@link #stopRidingForced(Rider)}. */
+    public static void stopRidingForced(Rider r, org.domi.furnace.api.event.entity.DismountReason reason) {
+        var was = r.dismountReason();
+        r.setDismountReason(reason);
+        try { stopRidingForced(r); } finally { r.setDismountReason(was); }
+    }
+
     /** 플러그인 EntityDismountEvent 를 취소할 수 없는 stopRiding(CraftBukkit stopRiding(true)). */
     public static void stopRidingForced(Rider r) {
         boolean was = r.dismountForced();
@@ -2891,8 +2913,10 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     /** ejectPassengers: 뒤에서부터 내린다. */
-    public void ejectPassengers() {
-        for (int i = passengers.size() - 1; i >= 0; i--) stopRidingForced(passengers.get(i));
+    public void ejectPassengers() { ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.EJECT); }
+
+    public void ejectPassengers(org.domi.furnace.api.event.entity.DismountReason reason) {
+        for (int i = passengers.size() - 1; i >= 0; i--) stopRidingForced(passengers.get(i), reason);
     }
 
     /** positionRider(passenger): 내 승객이면 setPos 로 옮긴다. */

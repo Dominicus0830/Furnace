@@ -12,7 +12,10 @@ import java.util.concurrent.TimeUnit;
 import org.domi.furnace.api.event.block.BlockFadeEvent;
 import org.domi.furnace.api.event.block.BlockFormEvent;
 import org.domi.furnace.api.event.block.BlockSpreadEvent;
+import org.domi.furnace.api.event.block.TrialSpawnerStateChangeEvent;
 import org.domi.furnace.api.event.entity.CreatureSpawnEvent;
+import org.domi.furnace.api.event.entity.DismountReason;
+import org.domi.furnace.api.event.entity.SnifferStateChangeEvent;
 import org.domi.furnace.api.event.entity.EntityDismountEvent;
 import org.domi.furnace.api.event.entity.EntityMountEvent;
 import org.domi.furnace.api.event.entity.EntitySpawnEvent;
@@ -456,5 +459,52 @@ class PluginApiFormEventsTest {
         assertEquals("true", res[1], "목록에서 뺀 칸은 빈다(Paper 와 같다)");
         assertEquals("true", res[2]);
         assertEquals("1", res[3], "재료는 하나 줄었다");
+    }
+
+    @Test
+    void dismountCarriesReason() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(VehicleExitEvent.class, e -> log.add("exit:" + e.reason()));
+        on(EntityDismountEvent.class, e -> log.add("dismount:" + e.reason()));
+        at(r -> {
+            var level = r.level();
+            Boat boat = new Boat(level, level.nextEntityId());
+            boat.moveTo(8, -60, 8, 0, 0);
+            Cow cow = new Cow(level, level.nextEntityId());
+            cow.moveTo(8, -60, 8, 0, 0);
+            level.addFreshEntity(boat);
+            level.addFreshEntity(cow);
+            cow.startRiding(boat);
+            Entity.dismount(cow, DismountReason.PLUGIN);
+            cow.setBoardingCooldown(0);
+            cow.startRiding(boat);
+            boat.ejectPassengers();
+            cow.setBoardingCooldown(0);
+            cow.startRiding(boat);
+            boat.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DISCARD);
+            return null;
+        });
+        assertEquals(List.of("exit:PLUGIN", "dismount:PLUGIN", "exit:EJECT", "dismount:EJECT", "exit:VEHICLE_REMOVED", "dismount:VEHICLE_REMOVED"), log);
+    }
+
+    @Test
+    void snifferAndTrialSpawnerStateChangesAreReported() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(SnifferStateChangeEvent.class, e -> log.add(e.oldState() + ">" + e.newState()));
+        on(TrialSpawnerStateChangeEvent.class, e -> log.add(e.oldState() + ">" + e.newState() + ":" + e.ominous()));
+        Pos p = new Pos(8, -50, 8);
+        at(r -> {
+            var l = r.level();
+            var sniffer = new org.domi.furnace.server.entity.Sniffer(l, l.nextEntityId());
+            sniffer.moveTo(8, -60, 8, 0, 0);
+            l.addFreshEntity(sniffer);
+            sniffer.transitionTo(org.domi.furnace.server.entity.Sniffer.State.SEARCHING);
+            sniffer.transitionTo(org.domi.furnace.server.entity.Sniffer.State.SEARCHING);
+            l.setBlock(p, B.defaultState("minecraft:trial_spawner"), 3);
+            var be = (org.domi.furnace.server.block.entity.TrialSpawnerBlockEntity) l.getBlockEntity(p);
+            be.setState(l, org.domi.furnace.server.block.entity.TrialSpawnerState.ACTIVE);
+            return null;
+        });
+        assertEquals(List.of("IDLING>SEARCHING", "INACTIVE>ACTIVE:false"), log);
     }
 }

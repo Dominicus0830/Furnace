@@ -2538,7 +2538,7 @@ public final class Region {
         if (r.weaponDamage() > 0) {
             var actor = breakerActor(p);
             ItemStack w = actor.itemInHand(org.domi.furnace.server.block.BlockActor.MAIN_HAND);
-            org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level(), actor, org.domi.furnace.server.block.BlockActor.MAIN_HAND, w, r.weaponDamage());
+            org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level(), actor, org.domi.furnace.server.block.BlockActor.MAIN_HAND, w, r.weaponDamage(), org.domi.furnace.api.event.entity.ItemDamageCause.ATTACK, target);
             writeBackHand(p, actor);
         }
         return r;
@@ -3446,7 +3446,7 @@ public final class Region {
             p.teleportTo(p.x(), p.y(), p.z(), yaw, pitch, "SPECTATE");   // Paper: teleportTo(…, SPECTATE) — 취소돼도 카메라 패킷은 간다
             p.send(new org.domi.furnace.server.net.protocol.play.SetCamera(p.id()));
             world.otherWorld(dimension).addTicket((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4, 1, 5);
-            if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p);
+            if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
             if (p.isSleeping() && level != null) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, level, true, true);
             Runnable finish = () -> {
                 p.send(new org.domi.furnace.server.net.protocol.play.SetCamera(p.id()));
@@ -3457,7 +3457,7 @@ public final class Region {
         }
         p.cameraField(target);
         world.addTicket((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4, 1, 5);   // POST_TELEPORT 티켓
-        if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p);
+        if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
         if (p.isSleeping() && level != null) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, level, true, true);
         p.teleportTo(x, y, z, yaw, pitch, "SPECTATE");   // Paper: teleportTo(…, SPECTATE) — 취소돼도 카메라 패킷은 간다
         p.send(new org.domi.furnace.server.net.protocol.play.SetCamera(now.id()));

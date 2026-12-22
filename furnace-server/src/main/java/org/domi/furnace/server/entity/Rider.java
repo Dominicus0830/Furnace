@@ -40,6 +40,11 @@ public sealed interface Rider permits Entity, Player {
 
     void setDismountForced(boolean forced);
 
+    /** 지금 내리는 까닭(플러그인 이벤트용). {@link Entity#dismount} 가 stopRiding 동안만 둔다. 모르면 null. */
+    org.domi.furnace.api.event.entity.DismountReason dismountReason();
+
+    void setDismountReason(org.domi.furnace.api.event.entity.DismountReason reason);
+
     /** stopRiding: 탈것에서 내린다(살아 있는 것은 내릴 자리로 옮긴다). */
     void stopRiding();
 
