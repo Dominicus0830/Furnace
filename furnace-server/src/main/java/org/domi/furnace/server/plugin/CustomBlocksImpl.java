@@ -53,7 +53,7 @@ import org.slf4j.LoggerFactory;
 final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
 
     /** 등록 하나: 바탕 상태·흉내 상태는 서버 상태 번호로 풀어 둔다. item 은 사용자 아이템 키를 단 서버 스택(없으면 null). */
-    private record Reg(FurnacePlugin plugin, CustomBlockType type, int carrier, int breakAs, ItemStack item) {}
+    private record Reg(FurnacePlugin plugin, CustomBlockType type, int carrier, int appearance, int breakAs, ItemStack item) {}
 
     private static final Pattern NAME = Pattern.compile("[a-z0-9_./-]+");
 
@@ -63,6 +63,10 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
     private volatile boolean[] carriers = new boolean[0];
     /** 무작위 틱 받는 종류가 있는가. */
     private volatile boolean anyRandomTicking;
+    /** 클라이언트에 바탕 상태와 다른 모양으로 보이는 종류가 있는가. */
+    private volatile boolean anyAppearance;
+    /** 종류 키 → 보이는 상태(지난 rebuild 때). 바뀐 키의 불러온 칸을 클라이언트에 다시 보낸다. */
+    private Map<String, Integer> shownLooks = Map.of();
     /** 틱마다 불리는 걸개의 예외 경고는 동작마다 한 번만. */
     private final java.util.Set<CustomBlockBehavior> tickFailed = ConcurrentHashMap.newKeySet();
 
@@ -82,15 +86,20 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         var blocks = host.core().world().blockRegistry();
         int carrier = ApiConvert.stateId(spec.carrier(), blocks);   // 모르는 블록·속성이면 IllegalArgumentException
         int breakAs = ApiConvert.stateId(spec.breakAs(), blocks);
+        int appearance = ApiConvert.stateId(spec.appearance(), blocks);
         BlockInfo info = BlockInfo.get();
         if (info.isAir(carrier)) throw new IllegalArgumentException("carrier must not be air: " + spec.carrier());
         if (info.hasBlockEntity(carrier)) throw new IllegalArgumentException("carrier must not have a block entity: " + spec.carrier());
         if (!Fluids.isEmpty(BlockBehaviors.of(carrier).getFluidState(carrier))) throw new IllegalArgumentException("carrier must not hold a fluid: " + spec.carrier());
         if (info.replaceable(carrier)) throw new IllegalArgumentException("carrier must not be replaceable: " + spec.carrier());
+        if (appearance != carrier) {
+            String why = appearanceMismatch(carrier, appearance, hardnessOf(spec, breakAs));
+            if (why != null) throw new IllegalArgumentException("appearance " + spec.appearance() + " differs from carrier " + spec.carrier() + ": " + why);
+        }
         CustomBlockType type = new CustomBlockType(key, spec, behavior);
         var apiItem = type.item();
         ItemStack item = apiItem == null ? null : ApiConvert.item(apiItem, host.core().world().itemRegistry());
-        regs.put(key, new Reg(plugin, type, carrier, breakAs, item));
+        regs.put(key, new Reg(plugin, type, carrier, appearance, breakAs, item));
         rebuild();
         return type;
     }
@@ -112,15 +121,93 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
 
     private void rebuild() {
         boolean[] t = new boolean[org.domi.furnace.server.block.Blocks.get().stateCount()];
-        boolean ticking = false;
+        boolean ticking = false, looks = false;
+        Map<String, Integer> shown = new java.util.HashMap<>();
         for (Reg r : regs.values()) {
             t[r.carrier()] = true;
             ticking |= r.type().spec().randomlyTicking();
+            looks |= r.appearance() != r.carrier();
+            if (r.appearance() != r.carrier()) shown.put(r.type().key(), r.appearance());
         }
         carriers = t;
         anyRandomTicking = ticking;
+        anyAppearance = looks;
         if (regs.isEmpty()) CustomBlockHooks.uninstall(this);
         else CustomBlockHooks.install(this);
+        // 보이는 상태가 바뀐 종류: 본문 캐시를 버리고(세대) 이미 보낸 칸은 다시 보낸다
+        java.util.Set<String> changed = new java.util.HashSet<>();
+        for (var e : shown.entrySet()) if (!e.getValue().equals(shownLooks.get(e.getKey()))) changed.add(e.getKey());
+        for (String k : shownLooks.keySet()) if (!shown.containsKey(k)) changed.add(k);
+        shownLooks = Map.copyOf(shown);
+        if (!changed.isEmpty()) {
+            CustomBlockHooks.bumpEpoch();
+            resendLoaded(changed);
+        }
+    }
+
+    /** 불러온 청크에서 keys 종류의 표시가 붙은 칸을 그 청크를 받은 플레이어에게 다시 보낸다(틱 끝 변경 방송으로). */
+    private void resendLoaded(java.util.Set<String> keys) {
+        var core = host.core();
+        if (core == null) return;
+        for (var w : core.worlds()) {
+            w.forEachRegion(r -> {
+                int[] coords = w.loadedChunkCoords();
+                for (int i = 0; i < coords.length; i += 2) {
+                    int cx = coords[i], cz = coords[i + 1];
+                    if (!r.ownsChunk(cx, cz)) continue;
+                    ChunkColumn col = w.loadedChunkColumn(cx, cz);
+                    if (col == null || !col.hasCustomBlocks()) continue;
+                    var level = r.level();
+                    col.forEachCustomBlock((lx, y, lz, e) -> {
+                        if (keys.contains(e.key())) level.sendBlockUpdated(new Pos(cx << 4 | lx, y, cz << 4 | lz));
+                    });
+                }
+            });
+        }
+    }
+
+    /** 실제 단단함(명세 값, NaN 이면 breakAs 의 것). */
+    private static float hardnessOf(CustomBlockSpec spec, int breakAs) {
+        return Float.isNaN(spec.hardness()) ? BlockInfo.get().destroyTime(B.block(breakAs)) : spec.hardness();
+    }
+
+    /**
+     * 보이는 상태가 바탕 상태와 클라이언트 예측이 어긋나는 성질이 있으면 그 까닭, 없으면 null. 클라이언트는 보이는 상태로 충돌·높이 지도·빛·미끄러짐·오르기를
+     * 스스로 계산하므로 이것들이 같아야 플레이어가 튕기거나 빛이 갈라지지 않는다. 캐기 속도는 서버가 맞춰 주지만(block_break_speed) 못 캐는 것·즉시 캐지는 것은 맞출 수 없다.
+     */
+    static String appearanceMismatch(int carrier, int shown, float hardness) {
+        BlockInfo info = BlockInfo.get();
+        if (info.isAir(shown)) return "air";
+        if (info.hasBlockEntity(shown)) return "block entity";
+        if (!Fluids.isEmpty(BlockBehaviors.of(shown).getFluidState(shown))) return "fluid";
+        if (overridesCollision(carrier) || overridesCollision(shown)) return "position-dependent collision shape";
+        if (Shape.differs(info.collisionShape(carrier), info.collisionShape(shown))) return "collision shape";
+        if (info.blocksMotion(carrier) != info.blocksMotion(shown)) return "blocks motion";
+        if (org.domi.furnace.server.light.LightTables.lightBlock(carrier) != org.domi.furnace.server.light.LightTables.lightBlock(shown)
+                || info.lightEmission(carrier) != info.lightEmission(shown)) return "light";
+        boolean useShape = org.domi.furnace.server.light.LightTables.useShapeForLightOcclusion(carrier);
+        if (useShape != org.domi.furnace.server.light.LightTables.useShapeForLightOcclusion(shown)) return "light occlusion";
+        if (useShape) {
+            for (int d = 0; d < 6; d++) {
+                if (!java.util.Arrays.equals(org.domi.furnace.server.light.LightTables.faceShape(carrier, d), org.domi.furnace.server.light.LightTables.faceShape(shown, d))) return "light occlusion";
+            }
+        }
+        int cb = B.block(carrier), sb = B.block(shown);
+        if (info.friction(cb) != info.friction(sb) || info.speedFactor(cb) != info.speedFactor(sb) || info.jumpFactor(cb) != info.jumpFactor(sb)) return "movement factors";
+        if (B.isTag(carrier, "minecraft:climbable") != B.isTag(shown, "minecraft:climbable")) return "climbable";
+        float shownHardness = info.destroyTime(sb);
+        if ((hardness == -1.0F) != (shownHardness == -1.0F)) return "unbreakable on one side";
+        if ((hardness == 0.0F) != (shownHardness == 0.0F)) return "instant break on one side";
+        return null;
+    }
+
+    private static boolean overridesCollision(int state) {
+        try {
+            return BlockBehaviors.of(state).getClass().getMethod("getCollisionShape", int.class, BlockLevel.class, Pos.class, CollisionContext.class)
+                    .getDeclaringClass() != BlockBehavior.class;
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Override
@@ -201,6 +288,15 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
     public boolean carrier(int state) {
         boolean[] t = carriers;
         return state >= 0 && state < t.length && t[state];
+    }
+
+    @Override
+    public boolean anyAppearance() { return anyAppearance; }
+
+    @Override
+    public int appearance(CustomBlockEntry entry, int state) {
+        Reg r = regs.get(entry.key());
+        return r == null || r.carrier() != state ? state : r.appearance();
     }
 
     @Override

@@ -1690,11 +1690,12 @@ public final class World {
      */
     private CompletableFuture<byte[]> startBodySerialization(ChunkPos cp, ChunkColumn col, boolean speculative, boolean prefetchPath) {
         // 스냅샷(약 390KB)은 본문 직렬화에만 쓰므로 컬럼에 붙들어 두지 않는다 — 본문 캐시가 그 뒤를 대신한다.
-        ChunkSnapshot snapshot = ChunkSnapshot.of(cp.x(), cp.z(), col);
+        ChunkSnapshot snapshot = ChunkSnapshot.forClient(cp.x(), cp.z(), col);
         bodySnapshots.incrementAndGet();
         // 스냅샷과 같은 동기 구간에서 수정 카운터를 잡는다 — 풀 직렬화가 도는 동안 편집이 끼면
-        // 카운터가 달라져 낡은 본문을 캐시에 넣지 않는다.
+        // 카운터가 달라져 낡은 본문을 캐시에 넣지 않는다. 사용자 블록 모양 세대도 같이(등록이 바뀌면 넣지 않는다).
         long version = col.modCount();
+        int looks = org.domi.furnace.server.block.CustomBlockHooks.epoch();
         BodyJob f = new BodyJob(speculative);
         col.inflightSerializedBody(f);
         // 결과(성공·실패)는 주인 스레드 태스크 안에서 진행 표시를 내린 뒤 완료한다 — 그 뒤 요청이 끝난(실패한)
@@ -1720,7 +1721,7 @@ public final class World {
             return submitAtChunk(cp, r2 -> {
                 if (ChunkTrace.ON && traceSer[1] != 0L) ChunkTrace.nanos("hop.ser", System.nanoTime() - traceSer[1]);
                 if (col.inflightSerializedBody() == f) col.inflightSerializedBody(null);
-                if (ex == null && col.modCount() == version) col.cachedSerializedBody(body);
+                if (ex == null && col.modCount() == version && org.domi.furnace.server.block.CustomBlockHooks.epoch() == looks) col.cachedSerializedBody(body, looks);
                 return body;
             }).whenComplete((body2, ex2) -> {
                 if (ex != null) f.completeExceptionally(ex);
@@ -1802,7 +1803,8 @@ public final class World {
             col.lightWaits(0);
             try {
                 bodySnapshots.incrementAndGet();
-                col.cachedSerializedBody(serializeChunkBody(ChunkSnapshot.of(cp.x(), cp.z(), col)));
+                int looks = org.domi.furnace.server.block.CustomBlockHooks.epoch();
+                col.cachedSerializedBody(serializeChunkBody(ChunkSnapshot.forClient(cp.x(), cp.z(), col)), looks);
             } catch (RuntimeException e) {
                 // 실패하면 캐시 없이 보낸다 — 배치 안의 예전 경로(serializedChunkBody)가 다시 해 보고 실패를 기록한다
                 org.slf4j.LoggerFactory.getLogger(World.class).warn(Lang.t("world.chunk-body-serialize-failed", cp), e);

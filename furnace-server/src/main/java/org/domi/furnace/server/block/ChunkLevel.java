@@ -315,6 +315,7 @@ public abstract class ChunkLevel implements BlockLevel {
         if (col.getBlock(lx, pos.y(), lz) == state) {
             col.putCustomBlock(lx, pos.y(), lz, entry);
             markDirty(pos.x() >> 4, pos.z() >> 4);
+            if ((flags & UPDATE_CLIENTS) != 0) markChanged(pos);   // 보이는 모양이 바뀔 수 있다(다른 모양 종류)
             return true;
         }
         attachEntry = entry;
@@ -1257,7 +1258,7 @@ public abstract class ChunkLevel implements BlockLevel {
             if (pos.length == 1) {
                 short l = pos[0];
                 int x = cx << 4 | l >> 8 & 15, z = cz << 4 | l >> 4 & 15, y = sy << 4 | l & 15;
-                broadcastToChunk(cx, cz, new BlockUpdate(x, y, z, getBlockState(new Pos(x, y, z))));
+                broadcastToChunk(cx, cz, new BlockUpdate(x, y, z, CustomBlockHooks.clientState(col, x & 15, y, z & 15, getBlockState(new Pos(x, y, z)))));
                 broadcastBlockEntityIfNeeded(cx, cz, new Pos(x, y, z));
             } else {
                 int[] states = new int[pos.length];
@@ -1265,7 +1266,8 @@ public abstract class ChunkLevel implements BlockLevel {
                 boolean anyBlockEntity = !col.blockEntities().isEmpty() || !col.generatedBlockEntities().isEmpty();
                 for (int i = 0; i < pos.length; i++) {
                     short l = pos[i];
-                    states[i] = col.getBlock(l >> 8 & 15, sy << 4 | l & 15, l >> 4 & 15);   // 구역 안 칸 — 높이 안, 그 청크
+                    int lx = l >> 8 & 15, y = sy << 4 | l & 15, lz = l >> 4 & 15;   // 구역 안 칸 — 높이 안, 그 청크
+                    states[i] = CustomBlockHooks.clientState(col, lx, y, lz, col.getBlock(lx, y, lz));
                 }
                 broadcastToChunk(cx, cz, new SectionBlocksUpdate(cx, sy, cz, pos, states));
                 if (anyBlockEntity) {
@@ -1346,6 +1348,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public void levelEvent(BlockActor except, int type, Pos pos, int data) {
+        if (type == 2001) data = CustomBlockHooks.clientState(this, pos, data);   // 부수기 입자·소리는 클라이언트가 보는 모양으로
         LevelEventPacket pkt = new LevelEventPacket(type, pos.x(), pos.y(), pos.z(), data, false);
         Object skip = except == null ? null : except.handle();
         services().forEachConnectedPlayer(p -> {
