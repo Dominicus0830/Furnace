@@ -25,7 +25,6 @@ import org.domi.furnace.server.entity.PlayerInventory;
 import org.domi.furnace.server.entity.Rider;
 import org.domi.furnace.server.i18n.Lang;
 import org.domi.furnace.server.item.ItemTools;
-import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.slf4j.LoggerFactory;
 
 final class ItemBehaviorsImpl implements ItemBehaviors, ItemBehaviorHooks.Handler {
@@ -33,11 +32,23 @@ final class ItemBehaviorsImpl implements ItemBehaviors, ItemBehaviorHooks.Handle
     static final class Reg {
         final FurnacePlugin plugin;
         final ItemBehavior behavior;
+        /** inventoryTick 을 고쳐 쓴 동작만 매 틱 부른다(안 고친 것까지 스택을 API 값으로 바꾸지 않게). */
+        final boolean ticks;
         volatile boolean live = true;
 
         Reg(FurnacePlugin plugin, ItemBehavior behavior) {
             this.plugin = plugin;
             this.behavior = behavior;
+            this.ticks = overridesTick(behavior);
+        }
+    }
+
+    private static boolean overridesTick(ItemBehavior b) {
+        try {
+            return b.getClass().getMethod("inventoryTick", org.domi.furnace.api.entity.Player.class, org.domi.furnace.api.item.ItemStack.class, int.class, boolean.class)
+                    .getDeclaringClass() != ItemBehavior.class;
+        } catch (NoSuchMethodException | LinkageError e) {
+            return true;
         }
     }
 
@@ -52,7 +63,13 @@ final class ItemBehaviorsImpl implements ItemBehaviors, ItemBehaviorHooks.Handle
         Objects.requireNonNull(behavior, "behavior");
         Reg old = regs.put(key(key), new Reg(plugin, behavior));
         if (old != null) old.live = false;
-        ItemBehaviorHooks.install(this);
+        sync();
+    }
+
+    /** 부를 동작(사용자 아이템 종류 포함)이 있으면 서버 입구에 끼우고, 없으면 뺀다. */
+    synchronized void sync() {
+        if (regs.isEmpty() && host.customItems().isEmpty()) ItemBehaviorHooks.uninstall(this);
+        else ItemBehaviorHooks.install(this);
     }
 
     @Override
@@ -62,7 +79,7 @@ final class ItemBehaviorsImpl implements ItemBehaviors, ItemBehaviorHooks.Handle
         if (r == null || r.plugin != plugin) return false;
         regs.remove(k);
         r.live = false;
-        if (regs.isEmpty()) ItemBehaviorHooks.uninstall(this);
+        sync();
         return true;
     }
 
@@ -75,22 +92,20 @@ final class ItemBehaviorsImpl implements ItemBehaviors, ItemBehaviorHooks.Handle
         return key.indexOf(':') < 0 ? "minecraft:" + key : key;
     }
 
-    /** 사용자 아이템 키(custom_data.PublicBukkitValues 의 furnace:custom_item), 없으면 null. API 스택으로 바꾸지 않고 서버 값에서 바로 읽는다. */
-    static String customKey(ItemStack s) {
-        if (s.patch().isEmpty() || !(s.patch().entries().get(ItemSupportImpl.CUSTOM_DATA) instanceof NbtCompound root)) return null;
-        return root.tags().get(ItemSupportImpl.PUBLIC_BUKKIT_VALUES) instanceof NbtCompound v && v.tags().get(CUSTOM_ITEM_KEY) instanceof String k ? k : null;
-    }
+    /** 사용자 아이템 키, 없으면 null. */
+    static String customKey(ItemStack s) { return org.domi.furnace.server.item.CustomItemLookup.keyOf(s); }
 
-    /** 사용자 아이템 키 쪽이 먼저, 없으면 아이템 종류. */
+    /** 사용자 아이템 키로 직접 건 동작 → 사용자 아이템 종류(CustomItems)의 동작 → 아이템 종류로 건 동작. */
     ItemBehavior find(ItemStack s) {
         Reg r = findReg(s);
         return r == null ? null : r.behavior;
     }
 
     private Reg findReg(ItemStack s) {
-        if (s == null || s.isEmpty() || regs.isEmpty()) return null;
+        if (s == null || s.isEmpty()) return null;
         String custom = customKey(s);
         Reg r = custom == null ? null : regs.get(custom);
+        if (r == null && custom != null) r = host.customItems().behavior(custom);
         return r != null ? r : regs.get(ItemTools.itemName(s));
     }
 
@@ -262,7 +277,7 @@ final class ItemBehaviorsImpl implements ItemBehaviors, ItemBehaviorHooks.Handle
         for (int i = 0; i < PlayerInventoryHandle.SIZE; i++) {
             ItemStack s = inv.get(PlayerInventory.windowSlot(i));
             Reg reg = findReg(s);
-            if (reg == null) continue;
+            if (reg == null || !reg.ticks) continue;
             if (api == null) api = host.player(p);
             try {
                 reg.behavior.inventoryTick(api, ApiConvert.item(s, host.core().world().itemRegistry()), i, i == selected);

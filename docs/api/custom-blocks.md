@@ -40,6 +40,7 @@
 오른쪽 클릭하면 바닐라 `BlockItem.place` 와 같은 차례로 놓는다: 놓을 자리 → `canSurvive`·엔티티 막힘 → BlockPlaceEvent → 쓰기(표시가 놓기 반응·이웃 갱신보다 먼저)
 → `placed` → 발전 과제 `placed_block` → 바탕 블록 설치 소리 → 게임 이벤트 → 하나 줄이기. 아이템 동작(`ItemBehaviors`)이 먼저 불린다.
 기본 드롭(전리품 표가 없을 때)은 이 아이템 하나다.
+이 아이템은 종류 키로 `/give` 할 수 있고, 이름·동작까지 꾸미려면 같은 이름의 사용자 아이템을 먼저 등록해 `item(type.stack())` 으로 준다(`docs/api/custom-items.md` 3절).
 
 ## 4. 등록이 빠질 때
 
