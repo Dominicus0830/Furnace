@@ -10,7 +10,6 @@ access org/bukkit/craftbukkit/entity/CraftAgeable paper=1 furnace=401
 access org/bukkit/craftbukkit/entity/CraftAnimals paper=1 furnace=401
 access org/bukkit/craftbukkit/entity/CraftCreature paper=1 furnace=401
 access org/bukkit/craftbukkit/entity/CraftEntity paper=401 furnace=1
-access org/bukkit/craftbukkit/entity/CraftHumanEntity paper=1 furnace=401
 access org/bukkit/craftbukkit/entity/CraftProjectile paper=401 furnace=1
 access org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial paper=1 furnace=11
 access org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern paper=1 furnace=11

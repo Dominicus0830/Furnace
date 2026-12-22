@@ -1,13 +1,16 @@
 // Bukkit ShieldMeta — 바탕 색은 minecraft:base_color, 무늬 겹은 현수막 아이템과 같은 minecraft:banner_patterns 컴포넌트에서 읽고 쓴다.
 package org.bukkit.craftbukkit.inventory;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.bukkit.block.Banner;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.banner.Pattern;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.BlockStateMeta;
@@ -20,13 +23,16 @@ import org.domi.furnace.compat.paper.MetaKind;
 
 /** Paper CraftMetaShield: 방패 메타. 블록 상태로는 바탕 색 현수막(놓이지 않은 것)으로 보인다. */
 @DelegateDeserialization(SerializableMeta.class)
-public class CraftMetaShield extends CraftMetaBanner implements ShieldMeta, BlockStateMeta {
+public class CraftMetaShield extends CraftMetaItem implements ShieldMeta, BlockStateMeta {
 
     private static final String BASE_COLOR = "minecraft:base_color";
 
     CraftMetaShield(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { this(work, flags, pdc, true); }
 
-    private CraftMetaShield(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc, boolean normalize) { super(work, flags, pdc, normalize); }
+    private CraftMetaShield(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc, boolean normalize) {
+        super(work, flags, pdc);
+        if (normalize) PatternLayers.normalize(this);
+    }
 
     @Override
     MetaKind kind() { return MetaKind.SHIELD; }
@@ -42,6 +48,27 @@ public class CraftMetaShield extends CraftMetaBanner implements ShieldMeta, Bloc
         if (color == null) clearComponent(BASE_COLOR);
         else setComponent(BASE_COLOR, Snbt.write(color.name().toLowerCase(Locale.ROOT)));
     }
+
+    @Override
+    public List<Pattern> getPatterns() { return PatternLayers.load(this); }
+
+    @Override
+    public void setPatterns(List<Pattern> patterns) { PatternLayers.store(this, new ArrayList<>(patterns)); }
+
+    @Override
+    public void addPattern(Pattern pattern) { PatternLayers.add(this, pattern); }
+
+    @Override
+    public Pattern getPattern(int i) { return PatternLayers.load(this).get(i); }
+
+    @Override
+    public Pattern removePattern(int i) { return PatternLayers.remove(this, i); }
+
+    @Override
+    public void setPattern(int i, Pattern pattern) { PatternLayers.set(this, i, pattern); }
+
+    @Override
+    public int numberOfPatterns() { return PatternLayers.load(this).size(); }
 
     @Override
     public boolean hasBlockState() { return getBaseColor() != null || numberOfPatterns() > 0; }
@@ -66,7 +93,7 @@ public class CraftMetaShield extends CraftMetaBanner implements ShieldMeta, Bloc
     @Override
     public void clearBlockState() {
         setBaseColor(null);
-        setPatterns(java.util.List.of());
+        setPatterns(List.of());
     }
 
     @Override
@@ -80,7 +107,7 @@ public class CraftMetaShield extends CraftMetaBanner implements ShieldMeta, Bloc
     void serializeKind(Map<String, Object> out) {
         DyeColor base = getBaseColor();
         if (base != null) out.put("base-color", base.toString());
-        super.serializeKind(out);
+        PatternLayers.serialize(this, out);
     }
 
     @Override
@@ -90,6 +117,6 @@ public class CraftMetaShield extends CraftMetaBanner implements ShieldMeta, Bloc
             if (!(base instanceof String name)) throw new IllegalArgumentException("base-color(" + base + ") is not a valid " + String.class);
             setBaseColor(DyeColor.valueOf(name));
         }
-        super.deserializeKind(map);
+        PatternLayers.deserialize(this, map);
     }
 }
