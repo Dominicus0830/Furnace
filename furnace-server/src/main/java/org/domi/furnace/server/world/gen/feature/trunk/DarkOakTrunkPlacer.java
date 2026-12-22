@@ -17,10 +17,10 @@ public final class DarkOakTrunkPlacer extends TrunkPlacer {
     @Override
     public List<FoliageAttachment> placeTrunk(
             FeatureWorldView view, WorldgenRandom random, int height, BlockPos origin, TreeConfig config, List<BlockPos> logs) {
-        setDirtAt(view, origin, config, logs);
-        setDirtAt(view, new BlockPos(origin.x() + 1, origin.y(), origin.z()), config, logs);
-        setDirtAt(view, new BlockPos(origin.x(), origin.y(), origin.z() + 1), config, logs);
-        setDirtAt(view, new BlockPos(origin.x() + 1, origin.y(), origin.z() + 1), config, logs);
+        setDirtAt(view, random, origin, config, logs);
+        setDirtAt(view, random, new BlockPos(origin.x() + 1, origin.y(), origin.z()), config, logs);
+        setDirtAt(view, random, new BlockPos(origin.x(), origin.y(), origin.z() + 1), config, logs);
+        setDirtAt(view, random, new BlockPos(origin.x() + 1, origin.y(), origin.z() + 1), config, logs);
 
         TreeFeature.Direction dir = TreeFeature.getRandomDirection(random);
         int bendStart = height - random.nextInt(4);
@@ -39,7 +39,7 @@ public final class DarkOakTrunkPlacer extends TrunkPlacer {
             // 바닐라: 굽은 기준 칸이 공기/잎일 때만 2x2를 심는다(TreeFeature.isAirOrLeaves)
             int base = view.getBlock(x, py, z);
             if (TreeFeature.isAir(base) || TreeFeature.isLeaves(base)) {
-                placeSquare(view, x, py, z, config, logs);
+                placeSquare(view, random, x, py, z, config, logs);
             }
             topY = py;
         }
@@ -51,7 +51,7 @@ public final class DarkOakTrunkPlacer extends TrunkPlacer {
                 if ((dx < 0 || dx > 1 || dz < 0 || dz > 1) && random.nextInt(3) <= 0) {
                     int branchH = random.nextInt(3) + 2;
                     for (int i = 0; i < branchH; i++) {
-                        placeLog(view, new BlockPos(origin.x() + dx, topY - i - 1, origin.z() + dz), config, logs);
+                        placeLog(view, random, new BlockPos(origin.x() + dx, topY - i - 1, origin.z() + dz), config, logs);
                     }
                     // 잎 부착점은 굽은 줄기 꼭대기(x, z) 기준 + 오프셋 (가지 로그는 원점 기준)
                     attachments.add(new FoliageAttachment(new BlockPos(x + dx, topY, z + dz), 0, false));
@@ -61,10 +61,10 @@ public final class DarkOakTrunkPlacer extends TrunkPlacer {
         return attachments;
     }
 
-    private void placeSquare(FeatureWorldView view, int x, int y, int z, TreeConfig config, List<BlockPos> logs) {
-        placeLog(view, new BlockPos(x, y, z), config, logs);
-        placeLog(view, new BlockPos(x + 1, y, z), config, logs);
-        placeLog(view, new BlockPos(x, y, z + 1), config, logs);
-        placeLog(view, new BlockPos(x + 1, y, z + 1), config, logs);
+    private void placeSquare(FeatureWorldView view, WorldgenRandom random, int x, int y, int z, TreeConfig config, List<BlockPos> logs) {
+        placeLog(view, random, new BlockPos(x, y, z), config, logs);
+        placeLog(view, random, new BlockPos(x + 1, y, z), config, logs);
+        placeLog(view, random, new BlockPos(x, y, z + 1), config, logs);
+        placeLog(view, random, new BlockPos(x + 1, y, z + 1), config, logs);
     }
 }

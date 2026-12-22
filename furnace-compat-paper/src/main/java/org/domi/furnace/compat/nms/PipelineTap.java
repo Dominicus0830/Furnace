@@ -1,0 +1,221 @@
+package org.domi.furnace.compat.nms;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.BundlePacket;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import org.domi.furnace.api.entity.Player;
+import org.domi.furnace.api.internal.ConnectionInternals;
+import org.domi.furnace.api.packet.ClientboundPacket;
+import org.domi.furnace.api.packet.GenericPacket;
+import org.domi.furnace.api.packet.PacketType;
+import org.domi.furnace.api.packet.ServerboundPacket;
+import org.domi.furnace.compat.i18n.CompatLang;
+import org.domi.furnace.compat.thread.PrimaryThread;
+import org.slf4j.LoggerFactory;
+
+/**
+ * 플러그인이 접속의 netty 파이프라인에 단 처리기에게 그 접속의 패킷을 보여 주는 걸개. {@link Connection} 이 처리기가 달렸을 때만 건다.
+ *
+ * <p>Furnace 패킷 → shim → 파이프라인 → shim' → Furnace 패킷으로 한 바퀴 돌린다. 처리기가 손대지 않았으면(값이 같으면) 받은 객체를 그대로 돌려줘
+ * 서버가 원래 바이트를 보내고, 처리기가 넘기지 않으면 버린다. shim 으로 바꿀 수 없는 종류·값은 처리기에 보이지 않고 그대로 지나간다.
+ */
+public final class PipelineTap implements ConnectionInternals.Tap {
+
+    /** 처리기가 {@code ctx.pipeline().remove(this)} 로 스스로 빠지면 알림이 없다 — 패킷 이만큼마다 다시 훑는다(2의 거듭제곱). */
+    private static final int RESCAN_EVERY = 256;
+
+    private final Connection connection;
+    private final Player player;
+    private int count;   // 네트워크 스레드에서만
+
+    public PipelineTap(Connection connection, Player player) {
+        this.connection = connection;
+        this.player = player;
+    }
+
+    @Override
+    public boolean wantsOutbound(PacketType<?> type) { return connection.compatHandlersSeeOutbound() && PacketDelivery.reversible(type); }
+
+    @Override
+    public boolean wantsInbound(PacketType<?> type) { return connection.compatHandlersSeeInbound() && ServerboundBridge.supports(type); }
+
+    private void tick() {
+        if ((++count & (RESCAN_EVERY - 1)) == 0) connection.compatRescanHandlers();
+    }
+
+    // ------------------------------------------------------------------ 보내는 쪽
+
+    @Override
+    public ClientboundPacket outbound(ClientboundPacket value) {
+        tick();
+        Packet<?> shim = show(value);
+        if (shim == null) return value;
+        List<Packet<?>> left = pass(shim);
+        if (left.isEmpty()) return null;
+        for (Packet<?> extra : left.subList(0, left.size() - 1)) send(extra);   // 처리기가 더 쓴 것 — 마지막 것 앞에 순서대로 나간다
+        Packet<?> last = left.getLast();
+        if (last instanceof BundlePacket<?>) {
+            send(last);
+            return null;
+        }
+        return restore(value, last);
+    }
+
+    private void send(Packet<?> packet) {
+        try {
+            PacketDelivery.deliverPastHandlers(player, packet);
+        } catch (RuntimeException e) {
+            warnOnce("extra", packet.getClass().getSimpleName(), "compat.netty-send-failed", e);
+        }
+    }
+
+    /** Furnace → shim. 못 바꾸면 null(처리기는 못 보고 원래 패킷이 나간다). */
+    private Packet<?> show(ClientboundPacket value) {
+        String refusal = PacketDelivery.quickRefusal(value);
+        if (refusal != null) return null;
+        try {
+            return PacketDelivery.fromFurnace(value);
+        } catch (RuntimeException e) {
+            warn("from", value.type(), "compat.pl-out-show-failed", e);
+            return null;
+        }
+    }
+
+    /** 처리기를 지난 shim → Furnace. 손대지 않았으면 받은 값 그대로. */
+    private ClientboundPacket restore(ClientboundPacket value, Packet<?> after) {
+        try {
+            ClientboundPacket out = PacketDelivery.convert(after);
+            if (out.equals(value)) return value;
+            // 되돌리기가 값을 조금 바꾸는 종류가 있다(와이어 반올림 등) — 손대지 않은 shim 을 새로 만들어 되돌린 것과 같으면 처리기는 손대지 않았다
+            if (!PacketDelivery.losslessRoundTrip(value.type()) && out.equals(PacketDelivery.convert(PacketDelivery.fromFurnace(value)))) return value;
+            return out;
+        } catch (RuntimeException e) {
+            warn("to", value.type(), "compat.pl-out-convert-back-failed", e);
+            return value;
+        }
+    }
+
+    /**
+     * 파이프라인을 지난다. 패킷 라이브러리가 채널을 프록시로 바꿔 두었으면 그 가로채기도 이 안에서 지나므로(ProtocolLib 다리는 이 접속을 건너뛴다),
+     * 그 다리처럼 주 스레드로 표시한다 — 표시는 라이브러리까지만이고 처리기는 Paper 처럼 네트워크 스레드로 돈다({@link Connection#compatPass}).
+     */
+    private List<Packet<?>> pass(Packet<?> shim) {
+        if (!connection.compatProxied()) return connection.compatPass(shim);
+        try (PrimaryThread.Scope scope = PrimaryThread.enter()) {
+            return connection.compatPass(shim);
+        }
+    }
+
+    // ------------------------------------------------------------------ 번들
+
+    /** 처리기에게 보일 shim 이 없는 묶음 속 패킷의 자리. 처리기가 그대로 넘기면 원래 패킷이 그 자리에 나간다. */
+    private static final class Opaque implements Packet<ClientGamePacketListener> {
+        final ConnectionInternals.BundleItem item;
+
+        Opaque(ConnectionInternals.BundleItem item) { this.item = item; }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<?> outboundBundle(List<ConnectionInternals.BundleItem> items) {
+        if (!connection.compatHandlersSeeOutbound()) return items;
+        tick();
+        List<Packet<? super ClientGamePacketListener>> shims = new ArrayList<>(items.size());
+        Map<Packet<?>, ConnectionInternals.BundleItem> origin = new IdentityHashMap<>();
+        boolean opaque = false;
+        for (ConnectionInternals.BundleItem i : items) {
+            Packet<?> shim = i.packet() == null ? null : show(i.packet());
+            if (shim == null) {
+                opaque = true;
+                shim = new Opaque(i);
+            }
+            shims.add((Packet<? super ClientGamePacketListener>) shim);
+            origin.put(shim, i);
+        }
+        if (opaque && connection.compatProxied()) return oneByOne(items);   // 패킷 라이브러리는 모르는 패킷 클래스를 받지 못한다
+        List<Packet<?>> left = new ArrayList<>(shims.size());   // 처리기가 묶음을 풀어 따로 썼어도 한 묶음으로 나간다(순서는 같다)
+        for (Packet<?> p : pass(new ClientboundBundlePacket(shims))) {
+            if (p instanceof BundlePacket<?> b) for (Object sub : b.subPackets()) left.add((Packet<?>) sub);
+            else left.add(p);
+        }
+        List<Object> out = new ArrayList<>(items.size());
+        try {
+            for (Packet<?> p : left) {
+                if (p instanceof Opaque o) {
+                    out.add(o.item);
+                    continue;
+                }
+                ConnectionInternals.BundleItem i = origin.get(p);
+                ClientboundPacket was = i == null ? null : i.packet();
+                ClientboundPacket now = was == null ? PacketDelivery.convert(p) : restore(was, p);
+                out.add(was != null && now == was ? i : now);
+            }
+        } catch (RuntimeException e) {
+            warn("bundle", null, "compat.pl-out-convert-back-failed", e);
+            return items;
+        }
+        return out;
+    }
+
+    private List<?> oneByOne(List<ConnectionInternals.BundleItem> items) {
+        List<Object> out = new ArrayList<>(items.size());
+        for (ConnectionInternals.BundleItem i : items) {
+            if (i.packet() == null) {
+                out.add(i);
+                continue;
+            }
+            ClientboundPacket now = outbound(i.packet());
+            if (now == i.packet()) out.add(i);
+            else if (now != null) out.add(now);
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ 받는 쪽
+
+    @Override
+    public ServerboundPacket inbound(ServerboundPacket value) {
+        tick();
+        if (value instanceof GenericPacket g && !g.readable()) return value;
+        Packet<?> shim;
+        try {
+            shim = ServerboundBridge.fromFurnace(value);
+        } catch (RuntimeException e) {
+            warn("in-from", value.type(), "compat.pl-in-show-failed", e);
+            return value;
+        }
+        List<Packet<?>> left = connection.compatPassInbound(shim);
+        if (left.isEmpty()) return null;
+        for (Packet<?> extra : left.subList(0, left.size() - 1)) {   // 처리기가 더 읽힌 것 — 마지막 것 앞에 순서대로 처리한다
+            try {
+                org.domi.furnace.api.Furnace.server().packets().receive(player, ServerboundBridge.toFurnace(extra));
+            } catch (RuntimeException e) {
+                warnOnce("in-extra", extra.getClass().getSimpleName(), "compat.pl-in-inject-failed", e);
+            }
+        }
+        try {
+            ServerboundPacket out = ServerboundBridge.toFurnace(left.getLast());
+            if (ServerboundBridge.same(out, value) || ServerboundBridge.same(out, ServerboundBridge.toFurnace(ServerboundBridge.fromFurnace(value)))) return value;
+            return out;
+        } catch (RuntimeException e) {
+            warn("in-to", value.type(), "compat.pl-in-convert-back-failed", e);
+            return value;
+        }
+    }
+
+    // ------------------------------------------------------------------
+
+    private static final java.util.Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static void warn(String at, PacketType<?> type, String key, RuntimeException e) { warnOnce(at, type == null ? "bundle" : type.name(), key, e); }
+
+    private static void warnOnce(String at, String name, String key, RuntimeException e) {
+        if (WARNED.add(at + ":" + name)) LoggerFactory.getLogger("Furnace").warn(CompatLang.t(key, name, e.getMessage()));
+    }
+}

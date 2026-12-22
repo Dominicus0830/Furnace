@@ -29,7 +29,7 @@ public final class MegaJungleTrunkPlacer extends GiantTrunkPlacer {
                 dx = (int) (1.5F + Mth.cos(f) * step);
                 dz = (int) (1.5F + Mth.sin(f) * step);
                 BlockPos pos = new BlockPos(origin.x() + dx, origin.y() + i - 3 + step / 2, origin.z() + dz);
-                placeLog(view, pos, config, logs);
+                placeLog(view, random, pos, config, logs);
             }
             list.add(new FoliageAttachment(new BlockPos(origin.x() + dx, origin.y() + i, origin.z() + dz), -2, false));
         }

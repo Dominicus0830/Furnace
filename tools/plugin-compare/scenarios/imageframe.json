@@ -1,0 +1,42 @@
+{
+ "name": "imageframe",
+ "plugins": [
+  "imageframe"
+ ],
+ "setup": [
+  "op Tester"
+ ],
+ "steps": [
+  {
+   "chat": "/imageframe create pic http://127.0.0.1:8765/a.png 1 1",
+   "wait": 6000
+  },
+  {
+   "chat": "/imageframe info pic",
+   "wait": 3000
+  },
+  {
+   "chat": "/imageframe get pic",
+   "wait": 3000
+  },
+  {
+   "hold": 0
+  },
+  {
+   "console": "setblock 2 -59 0 stone",
+   "wait": 1500
+  },
+  {
+   "useBlock": [
+    2,
+    -59,
+    0
+   ],
+   "wait": 2000
+  },
+  {
+   "chat": "/imageframe list",
+   "wait": 3000
+  }
+ ]
+}

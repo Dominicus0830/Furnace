@@ -38,6 +38,7 @@ public final class SurfaceSystem {
     private final NormalNoise surfaceNoise;
     private final NormalNoise surfaceSecondaryNoise;
     private final int waterId;
+    private final int lavaId;
     private final int defaultBlockId;
     private final String[] registryBiomeNames;
     private final BiomeSampler biomeSampler;
@@ -63,6 +64,7 @@ public final class SurfaceSystem {
         this.settings            = settings;
         this.worldgenData        = worldgenData;
         this.waterId             = waterId;
+        this.lavaId              = reg.defaultStateId("minecraft:lava");
         this.defaultBlockId      = defaultBlockId;
         this.randomFactory       = router.random();   // RandomState.random (legacy 차원은 LegacyPositionalRandom)
         this.surfaceNoise        = buildNoise("minecraft:surface");
@@ -137,8 +139,8 @@ public final class SurfaceSystem {
         var noiseSettingsJson = data.noiseSettings(settings.name());
         SurfaceRule rule = new SurfaceRuleParser(reg).parse(
             noiseSettingsJson.get("surface_rule").getAsJsonObject());
-        int waterId       = reg.defaultStateId(settings.defaultFluid());
-        int defaultBlockId = reg.defaultStateId(settings.defaultBlock());
+        int waterId       = NoiseSettings.state(reg, noiseSettingsJson, "default_fluid");
+        int defaultBlockId = NoiseSettings.state(reg, noiseSettingsJson, "default_block");
         return new SurfaceSystem(rule, settings, data, waterId, defaultBlockId, seed,
             registryBiomeNames, biomeSampler, router, reg);
     }
@@ -161,9 +163,11 @@ public final class SurfaceSystem {
         int minY     = settings.minY();
         int maxY     = minY + settings.height() - 1;
         int seaLevel = settings.seaLevel();
-        int[][] sectionBlocks = new int[col.sectionCount()][];
-        for (int i = 0; i < col.sectionCount(); i++) {
-            sectionBlocks[i] = col.sectionBlocks(i);
+        // 생성 높이의 섹션만(생성기 최저 y 가 차원보다 높을 수 있다 — 데이터 팩 노이즈 설정)
+        int firstSection = (minY - col.minY()) >> 4;
+        int[][] sectionBlocks = new int[(settings.height() + 15) >> 4][];
+        for (int i = 0; i < sectionBlocks.length; i++) {
+            sectionBlocks[i] = col.sectionBlocks(firstSection + i);
         }
 
         int[] surfaceYGrid = surfaceYGrid(col);
@@ -215,8 +219,8 @@ public final class SurfaceSystem {
 
                 // stoneBottomY: cached bottom of current solid column for stoneDepthBelow.
                 int stoneBottomY = Integer.MAX_VALUE;
-                int sectionIndex = (maxY - col.minY()) >> 4;
-                int localY = (maxY - col.minY()) & 15;
+                int sectionIndex = (maxY - minY) >> 4;
+                int localY = (maxY - minY) & 15;
                 int[] blocks = sectionBlocks[sectionIndex];
                 int blockIndex = localY * 256 + columnIndex;
 
@@ -227,7 +231,7 @@ public final class SurfaceSystem {
                     if (block == ChunkSection.AIR) {
                         ctx.stoneDepthAbove = 0;
                         ctx.waterY = Integer.MIN_VALUE;
-                    } else if (block == waterId) {
+                    } else if (block == waterId || block == lavaId) {
                         // fluid: update waterHeight only. vanilla does NOT reset stoneDepthAbove on fluid.
                         if (ctx.waterY == Integer.MIN_VALUE) ctx.waterY = y + 1;
                     } else {
@@ -247,7 +251,7 @@ public final class SurfaceSystem {
                             while (belowY >= minY && searchSectionIndex >= 0) {
                                 int[] searchBlocks = sectionBlocks[searchSectionIndex];
                                 int below = searchBlocks[searchLocalY * 256 + columnIndex];
-                                if (below == ChunkSection.AIR || below == waterId) {
+                                if (below == ChunkSection.AIR || below == waterId || below == lavaId) {
                                     stoneBottomY = belowY + 1;
                                     break;
                                 }
@@ -296,11 +300,13 @@ public final class SurfaceSystem {
     }
 
     private static int getAt(int[][] sections, int columnIndex, int minY, int y) {
-        return sections[(y - minY) >> 4][((y - minY) & 15) * 256 + columnIndex];
+        int s = (y - minY) >> 4;
+        return s < 0 || s >= sections.length ? ChunkSection.AIR : sections[s][((y - minY) & 15) * 256 + columnIndex];
     }
 
     private static void setAt(int[][] sections, int columnIndex, int minY, int y, int state) {
-        sections[(y - minY) >> 4][((y - minY) & 15) * 256 + columnIndex] = state;
+        int s = (y - minY) >> 4;
+        if (s >= 0 && s < sections.length) sections[s][((y - minY) & 15) * 256 + columnIndex] = state;
     }
 
     /** WORLD_SURFACE_WG: 가장 높은 비공기 블록 y (없으면 minY-1). */

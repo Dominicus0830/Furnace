@@ -31,7 +31,7 @@ public final class BendingTrunkPlacer extends TrunkPlacer {
             FeatureWorldView view, WorldgenRandom random, int height, BlockPos origin, TreeConfig config, List<BlockPos> logs) {
         TreeFeature.Direction dir = TreeFeature.getRandomDirection(random);
         int i = height - 1;
-        setDirtAt(view, origin, config, logs);
+        setDirtAt(view, random, origin, config, logs);
         List<FoliageAttachment> list = new ArrayList<>();
 
         int x = origin.x();
@@ -42,7 +42,7 @@ public final class BendingTrunkPlacer extends TrunkPlacer {
                 x += dir.dx();
                 z += dir.dz();
             }
-            placeLog(view, new BlockPos(x, y, z), config, logs);
+            placeLog(view, random, new BlockPos(x, y, z), config, logs);
             if (i1 >= minHeightForLeaves) {
                 list.add(new FoliageAttachment(new BlockPos(x, y, z), 0, false));
             }
@@ -51,7 +51,7 @@ public final class BendingTrunkPlacer extends TrunkPlacer {
 
         int bendLen = bendLength.sample(random);
         for (int i2 = 0; i2 <= bendLen; i2++) {
-            placeLog(view, new BlockPos(x, y, z), config, logs);
+            placeLog(view, random, new BlockPos(x, y, z), config, logs);
             list.add(new FoliageAttachment(new BlockPos(x, y, z), 0, false));
             x += dir.dx();
             z += dir.dz();

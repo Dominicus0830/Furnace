@@ -42,6 +42,9 @@ public final class PlayerVitals {
 
         boolean gameRule(String name);
 
+        /** 그 차원 월드의 게임 규칙(월드마다 — Paper ServerLevel.getGameRules). */
+        default boolean gameRule(String dimension, String name) { return gameRule(name); }
+
         /** 서버 설정 pvp(전용 서버에서 스폰 무적이 낙하 피해를 막지 않는 조건). */
         boolean pvp();
 
@@ -775,10 +778,10 @@ public final class PlayerVitals {
     private boolean isInvulnerableTo(DamageType type, Rider causing) {
         if (invulnerableFlag && !type.bypassesInvulnerability() && !(causing instanceof Player c && c.vitals().instabuild())) return true;
         if (effects.containsKey(MobEffect.FIRE_RESISTANCE) && type.isFire()) return true;   // LivingEntity.hurt: 화염 저항
-        if (type.isDrowning()) return !env.gameRule("drowningDamage");
-        if (type.isFall()) return !env.gameRule("fallDamage");
-        if (type.isFire()) return !env.gameRule("fireDamage");
-        if (type.isFreezing()) return !env.gameRule("freezeDamage");
+        if (type.isDrowning()) return !env.gameRule(player.dimension(), "drowningDamage");
+        if (type.isFall()) return !env.gameRule(player.dimension(), "fallDamage");
+        if (type.isFire()) return !env.gameRule(player.dimension(), "fireDamage");
+        if (type.isFreezing()) return !env.gameRule(player.dimension(), "freezeDamage");
         return false;
     }
 
@@ -1238,7 +1241,7 @@ public final class PlayerVitals {
     private void die(DamageType type, Rider causing, Rider direct, org.domi.furnace.server.entity.damage.DeathSource killing) {
         // 주인 스레드가 아니면 밀린 작업(entity_die·구슬)이 다음 주인 틱에 돌므로, 죽은 순간의 위치·레벨·경험치량·피해 정보는 지금 떠서 넘긴다(그 사이 리스폰해도 안전).
         final Death death = new Death(type.key(), causing, direct, baseExperienceReward(), player.currentLevel, player.x(), player.y(), player.z());
-        boolean showMessages = env.gameRule("showDeathMessages");
+        boolean showMessages = env.gameRule(player.dimension(), "showDeathMessages");
         Text name = player.displayName();
         Text message;
         boolean spectator;
@@ -1250,7 +1253,7 @@ public final class PlayerVitals {
             maxHealth = maxHealthLocked();
         }
         // CraftBukkit/Paper ServerPlayer.die: keepInventory 는 게임룰 또는 관전자. 그렇지 않으면 인벤토리 전체가 떨어뜨릴 목록으로 들어간다.
-        boolean keepInventory = env.gameRule("keepInventory") || spectator;
+        boolean keepInventory = env.gameRule(player.dimension(), "keepInventory") || spectator;
         List<ItemStack> loot = keepInventory ? new ArrayList<>() : collectInventoryLoot();
         DeathOutcome outcome = env.death(player, message, keepInventory, loot, death.experience, maxHealth, killing);
         if (outcome.cancelled()) {
@@ -1405,7 +1408,7 @@ public final class PlayerVitals {
      * 1.21.1 데이터에서 쓰는 인챈트가 없어 원래 값 그대로다(데이터 팩 mob_experience 효과는 가정: 반영 안 함).
      */
     public int baseExperienceReward() {
-        if (env.gameRule("keepInventory")) return 0;
+        if (env.gameRule(player.dimension(), "keepInventory")) return 0;
         synchronized (this) {
             if (gameMode == GameMode.SPECTATOR) return 0;
             int i = xpLevel * 7;
@@ -1981,7 +1984,7 @@ public final class PlayerVitals {
 
     private final FoodData.Owner foodOwner = new FoodData.Owner() {
         public Difficulty difficulty() { return env.difficulty(player.dimension()); }
-        public boolean naturalRegeneration() { return env.gameRule("naturalRegeneration"); }
+        public boolean naturalRegeneration() { return env.gameRule(player.dimension(), "naturalRegeneration"); }
         public boolean isHurt() { return health > 0.0f && health < maxHealthLocked(); }
         public float health() { return health; }
         public void heal(float amount) { PlayerVitals.this.heal(amount); }
@@ -2526,7 +2529,7 @@ public final class PlayerVitals {
             }
         } else {
             Difficulty difficulty = env.difficulty(player.dimension());
-            if (difficulty == Difficulty.PEACEFUL && env.gameRule("naturalRegeneration")) {
+            if (difficulty == Difficulty.PEACEFUL && env.gameRule(player.dimension(), "naturalRegeneration")) {
                 if (health < maxHealthLocked() && tickCount % 20 == 0) heal(1.0f, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.REGEN, false);
                 if (food.saturationLevel() < 20.0f && tickCount % 20 == 0) food.saturationLevel(food.saturationLevel() + 1.0f);
                 if (food.needsFood() && tickCount % 10 == 0) food.foodLevel(food.foodLevel() + 1);

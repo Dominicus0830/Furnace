@@ -95,6 +95,25 @@ class InteractAndBlockEventsTest {
         }
     }
 
+    /** region 스레드의 동기 이벤트 처리기는 Paper 처럼 주 스레드로 보인다(Skript 가 callSync 로 넘기고 기다리면 서로 기다린다). */
+    @Test
+    void regionThreadListenersSeeThePrimaryThread() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
+            Player p = server.join("Dana").player();
+            server.tick(2);
+            var seen = new java.util.concurrent.CompletableFuture<List<Boolean>>();
+            var values = new java.util.ArrayList<Boolean>();
+            RecorderPlugin.ACTIONS.put("PlayerInteractEvent", e -> values.add(org.bukkit.Bukkit.isPrimaryThread()));
+            server.api().scheduler().region(org.domi.furnace.api.sched.RegionPos.ofBlock(POS.x(), POS.z())).execute(() -> {
+                server.api().events().call(click(p, PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK, ItemStack.EMPTY));
+                values.add(org.bukkit.Bukkit.isPrimaryThread());
+                seen.complete(values);
+            });
+            server.tick(3);
+            assertEquals(List.of(true, false), seen.get(10, java.util.concurrent.TimeUnit.SECONDS), "처리기 안에서만 true");
+        }
+    }
+
     @Test
     void interactResultsFoldIntoFurnaceCancel() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
