@@ -364,11 +364,19 @@ class ServerPlayer {
     /** 바닐라 {@code LivingEntity#setItemInHand}: 그 객체를 그 손에 둔다(복사하지 않는다). */
     @Override
     public void setItemInHand(net.minecraft.world.InteractionHand hand, net.minecraft.world.item.ItemStack stack) {
-        if (!furnaceDetached) {
-            super.setItemInHand(hand, stack);
+        java.util.Objects.requireNonNull(stack, "stack");
+        if (!furnaceDetached) {   // 접속한 플레이어: 그 손 칸에 넘긴 객체를 그대로 두고 그 칸에 묶는다
+            var player = getBukkitEntity().furnaceHandle();
+            org.domi.furnace.api.internal.ChunkInternals.HandSlot hs;
+            try {
+                hs = org.domi.furnace.compat.nms.NmsChunks.bridge().handSlotNow(player, hand == net.minecraft.world.InteractionHand.MAIN_HAND);
+            } catch (IllegalArgumentException e) {
+                throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LivingEntity#setItemInHand", e.getMessage());
+            }
+            org.domi.furnace.compat.nms.NmsChunks.bridge().replaceSlotNow(player, hs.windowSlot(), hs.stack(), stack.furnaceValue());
+            stack.furnaceBindLive((expect, next) -> org.domi.furnace.compat.nms.NmsChunks.bridge().replaceSlotNow(player, hs.windowSlot(), expect, next));
             return;
         }
-        java.util.Objects.requireNonNull(stack, "stack");
         var inv = getInventory();
         inv.setItem(hand == net.minecraft.world.InteractionHand.MAIN_HAND ? inv.selected : net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND, stack);
     }

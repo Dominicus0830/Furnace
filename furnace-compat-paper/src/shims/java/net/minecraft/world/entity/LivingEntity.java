@@ -142,12 +142,11 @@ class LivingEntity {
     }
 
     /**
-     * 바닐라 {@code LivingEntity#getItemInHand}: 그 손의 스택 객체. 월드의 엔티티는 아직 이 길로 읽지 않는다(UnsupportedNmsCall — Bukkit
-     * {@code getEquipment()} 를 쓴다). 바닐라 생성자로 만든 월드에 없는 플레이어는 된다({@code ServerPlayer}).
+     * 바닐라 {@code LivingEntity#getItemInHand}: 그 손의 스택 객체 — {@link #getItemBySlot} 의 주 손·보조 손 칸과 같다(몹은 손 목록, 그 밖의 월드의 생물은
+     * 서버 장비 칸에 묶인 보기). 접속한 플레이어는 ServerPlayer 가 덮는다.
      */
     public net.minecraft.world.item.ItemStack getItemInHand(net.minecraft.world.InteractionHand hand) {
-        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LivingEntity#getItemInHand", "reading the live hand stack of an entity in a world is not"
-                + " available yet - use the Bukkit equipment API");
+        return getItemBySlot(hand == net.minecraft.world.InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
     }
 
     /**
@@ -177,10 +176,22 @@ class LivingEntity {
     /** 바닐라 {@code LivingEntity#getOffhandItem}: 보조 손의 스택({@link #getItemInHand} 와 같은 범위). */
     public net.minecraft.world.item.ItemStack getOffhandItem() { return getItemInHand(net.minecraft.world.InteractionHand.OFF_HAND); }
 
-    /** 바닐라 {@code LivingEntity#setItemInHand}: 그 객체를 손에 둔다. 지원 범위는 {@link #getItemInHand} 와 같다. */
+    /** 바닐라 {@code LivingEntity#setItemInHand}: 그 객체를 손에 둔다(몹은 손 목록의 그 칸, 그 밖의 월드의 생물은 서버 장비 칸). 접속한 플레이어는 ServerPlayer 가 덮는다. */
     public void setItemInHand(net.minecraft.world.InteractionHand hand, net.minecraft.world.item.ItemStack stack) {
-        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LivingEntity#setItemInHand", "changing the live hand stack of an entity in a world is not"
-                + " available yet - use the Bukkit equipment API");
+        java.util.Objects.requireNonNull(stack, "stack");
+        boolean main = hand == net.minecraft.world.InteractionHand.MAIN_HAND;
+        if (this instanceof Mob m) {
+            m.furnaceEquipmentField(true).set(main ? 0 : 1, stack);
+            return;
+        }
+        if (furnaceHandleOrNull() == null) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LivingEntity#setItemInHand", "this living entity is not in a world yet");
+        }
+        String name = main ? "mainhand" : "offhand";
+        furnaceEquipmentCall("LivingEntity#setItemInHand", st -> {
+            st.setEquipment(name, stack.furnaceValue(), true);
+            return true;
+        });
     }
 
     /** 바닐라 LivingEntity: 지워지지 않았고 체력이 0 보다 크다. */
