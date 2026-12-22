@@ -201,13 +201,15 @@ import org.bukkit.Server;
     }
 
     @Test
-    void knownCommandsPutOfAVanillaNameOnlyAddsThePrefixedForm() throws Exception {
+    void knownCommandsPutOfAVanillaNameOverridesVanillaLikePaper() throws Exception {
         try (FurnaceTestServer server = start()) {
             var map = Bukkit.getCommandMap();
             var c = map.getCommand("hcmd");
             assertNull(map.getKnownCommands().put("give", c));
             assertSame(c, map.getCommand("spm:give"), "접두어 형태는 붙는다");
-            assertNull(map.getCommand("give"), "바닐라 /give 는 덮지 않는다(Paper 는 덮는다 — 문서의 다른 점)");
+            assertSame(c, map.getCommand("give"), "Paper 처럼 플러그인 명령이 바닐라 /give 를 덮는다");
+            map.getKnownCommands().remove("give");
+            assertNull(map.getCommand("give"), "빼면 바닐라 명령으로 돌아간다");
         }
     }
 

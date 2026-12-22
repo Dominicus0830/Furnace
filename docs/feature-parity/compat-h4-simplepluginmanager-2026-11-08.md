@@ -70,5 +70,7 @@ Furnace API 에는 둘을 더했다: `PluginManager#enable(FurnacePlugin)`(불�
 
 `SimplePluginManagerTest`(헤드리스 서버, 시험 안에서 컴파일한 진짜 jar 둘):
 helper 의 리플렉션 경로 그대로(생성자·`commandMap`·`knownCommands.put` 별칭 → 실행), 다른 접두어 거절, 없는 이벤트 클래스 리스너 건너뛰기, 찾기(대소문자·provides),
-`onEnable` 안에서 자기 끄기 → `enablePlugin` 으로 다시 켜기(명령 다시 올림), 바닐라 이름 `put` 은 접두어 형태만, 갈아 끼운 plugin.yml 노드는 끌 때 남김, 비동기 이벤트 스레드 검사, plugin.yml 권한 객체·기본값 묶음·`permissions` 필드,
+`onEnable` 안에서 자기 끄기 → `enablePlugin` 으로 다시 켜기(명령 다시 올림), 갈아 끼운 plugin.yml 노드는 끌 때 남김, 비동기 이벤트 스레드 검사, plugin.yml 권한 객체·기본값 묶음·`permissions` 필드,
 실행 중 권한 추가·자식 고치기·`setDefault`·`addParent`·지우기가 Furnace 등록소와 플레이어 권한에 반영, `hasPermission(Permission)`, 구독·권한 방송 수.
+
+2026-12-22: 바닐라 이름을 `knownCommands.put` 하면 Paper 처럼 플러그인 명령이 바닐라를 덮는다(빼거나 플러그인을 끄면 돌아온다).
