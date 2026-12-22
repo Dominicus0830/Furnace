@@ -97,8 +97,8 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
      */
     public final boolean furnaceServerView() { return mirror != null; }
 
-    /** 서버 창이 있는가(서버가 연 창의 보기이거나 서버 창에 붙은 플러그인 창). */
-    private boolean furnaceServerWindow() { return mirror != null || furnaceDriven != null; }
+    /** 서버 창이 있는가(서버가 연 창의 보기, 접속한 플레이어의 인벤토리 창, 서버 창에 붙은 플러그인 창). */
+    private boolean furnaceServerWindow() { return furnacePortPlayer() != null; }
 
     /** 호환 모듈 전용 — 이 창의 minecraft:menu 이름(종류 없는 창은 null). */
     public final String furnaceMenuTypeKey() { return menuType == null ? null : menuType.furnaceKey(); }
@@ -240,6 +240,20 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
     /** 바닐라 sendAllDataToRemote: 칸·커서·데이터 칸 전부를 동기화 상대에 보낸다. 아직 붙지 않은 플러그인 창은 동기화 상대가 없어 보낼 곳이 없다. */
     public void sendAllDataToRemote() {
         if (furnaceServerWindow()) org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$sendAllDataToRemote(this);
+    }
+
+    /**
+     * 바닐라 setRemoteSlot: 클라이언트가 이 칸을 stack 으로 안다고 적는다 — 칸 값이 그것과 같으면 다시 보내지 않는다. 서버 창이면 서버 창의 기억을 바꾼다.
+     * 아직 붙지 않은 플러그인 창은 알릴 상대가 없어(붙을 때 칸 전부를 새로 보낸다) 칸 번호만 확인한다.
+     */
+    public void setRemoteSlot(int slot, ItemStack stack) {
+        if (furnaceServerWindow()) org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$setRemoteSlot(this, slot, stack.copy());
+        else java.util.Objects.checkIndex(slot, slots.size());
+    }
+
+    /** 바닐라 setRemoteSlotNoCopy: {@link #setRemoteSlot} 과 같고 없는 칸이면 아무 일도 없다. */
+    public void setRemoteSlotNoCopy(int slot, ItemStack stack) {
+        if (furnaceServerWindow()) org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$setRemoteSlotNoCopy(this, slot, stack);
     }
 
     /** 바닐라 broadcastFullState: 듣는 이에게 칸 전부를 다시 알리고 {@link #sendAllDataToRemote}. */

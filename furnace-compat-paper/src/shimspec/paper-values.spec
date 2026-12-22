@@ -85,3 +85,17 @@ ref net.minecraft.server.ServerAdvancementManager
   get
   tree()Lnet/minecraft/advancements/AdvancementTree;
   getAllAdvancements
+
+# 채팅 꾸밈·측정 기록·등록표와 태그를 따로 읽는 도구(2026-12-22): 손 클래스(ImprovedChatDecorator·NmsMetrics·PaperRegistryListenerManager·PaperTagListenerManager)의 서술자에 든 형
+ref net.minecraft.network.chat.ChatDecorator
+  decorate(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/chat/Component;)Ljava/util/concurrent/CompletableFuture;
+  decorate(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/commands/CommandSourceStack;Lnet/minecraft/network/chat/Component;)Ljava/util/concurrent/CompletableFuture;
+ref net.minecraft.util.profiling.metrics.profiling.MetricsRecorder
+ref net.minecraft.util.profiling.metrics.profiling.InactiveMetricsRecorder
+  INSTANCE
+ref io.papermc.paper.registry.data.util.Conversions
+ref io.papermc.paper.plugin.lifecycle.event.types.AbstractLifecycleEventType
+ref io.papermc.paper.tag.TagEventConfig
+ref net.minecraft.tags.TagEntry
+ref net.minecraft.tags.TagLoader
+ref net.minecraft.tags.TagLoader$EntryWithSource
