@@ -30,6 +30,9 @@ public final class MemoryChunkStorage implements ChunkStorage {
     }
 
     @Override
+    public void delete(Kind kind, int chunkX, int chunkZ) { data.remove(new Key(kind, chunkX, chunkZ)); }
+
+    @Override
     public boolean contains(Kind kind, int chunkX, int chunkZ) { return data.containsKey(new Key(kind, chunkX, chunkZ)); }
 
     /** 그 종류로 든 청크 수. */

@@ -110,6 +110,34 @@ class WorldStorageBackendTest {
         }
     }
 
+    /** 플러그인이 저장된 청크를 직접 고치고 지우는 길: 백엔드 월드는 백엔드로, 지우기를 모르는 백엔드는 실패로 알리고 값을 남긴다. */
+    @Test
+    void storedChunksAreWrittenAndDeletedThroughTheBackend() throws Exception {
+        World w = create(WorldCreator.named("direct").generator(WorldGenerator.VOID).storage("test:db").build());
+        var tag = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        tag.putString("probe", "x");
+        var out = new java.io.ByteArrayOutputStream();
+        org.domi.furnace.server.net.io.nbt.NbtIo.write(new java.io.DataOutputStream(out), tag, "");
+        byte[] nbt = out.toByteArray();
+        w.writeStoredAsync(World.STORED_POI, 70, 70, nbt).get(60, TimeUnit.SECONDS);
+        assertTrue(w.hasStored(World.STORED_POI, 70, 70));
+        assertArrayEquals(nbt, w.readStoredBytesAsync(World.STORED_POI, 70, 70).get(60, TimeUnit.SECONDS));
+        assertEquals("x", w.readStoredAsync(World.STORED_POI, 70, 70).get(60, TimeUnit.SECONDS).getString("probe"));
+        var refused = assertThrows(ExecutionException.class, () -> w.writeStoredAsync(World.STORED_POI, 70, 70, null).get(60, TimeUnit.SECONDS));
+        assertInstanceOf(java.io.UncheckedIOException.class, refused.getCause());
+        assertTrue(w.hasStored(World.STORED_POI, 70, 70), "지우지 못한 값은 그대로");
+        w.flushStoredAsync(World.STORED_POI).get(60, TimeUnit.SECONDS);
+        assertFalse(anyMca(tmp.resolve("direct/poi")));
+        MemoryChunkStorage db = databases.get("direct");
+        db.delete(ChunkStorage.Kind.POI, 70, 70);
+        assertFalse(db.contains(ChunkStorage.Kind.POI, 70, 70));
+        // 내린 월드의 저장소는 다시 열지 않는다
+        assertTrue(manager.unload(w, false).get(60, TimeUnit.SECONDS));
+        assertNull(w.storedRegionFile(World.STORED_POI, 70, 70));
+        assertThrows(ExecutionException.class, () -> w.writeStoredAsync(World.STORED_POI, 70, 70, nbt).get(60, TimeUnit.SECONDS));
+        assertThrows(ExecutionException.class, () -> w.readStoredAsync(World.STORED_POI, 70, 70).get(60, TimeUnit.SECONDS));
+    }
+
     @Test
     void backendWorldSavesToBackendAndReopensWithTheSameKey() throws Exception {
         World w = create(WorldCreator.named("arena").generator(WorldGenerator.VOID).seed(7L).storage("test:db").build());

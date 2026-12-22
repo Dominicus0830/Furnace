@@ -16,7 +16,7 @@ import org.domi.furnace.compat.paper.Compat;
 @org.domi.furnace.compat.nms.NmsInheritable   // 편집 내용을 답하는 레벨 프록시(FAWE PaperweightLevelProxy — Unsafe 로 만들어 필드는 null, 읽기만 재정의), //regen 임시 레벨(PaperweightRegen — 15 인자 생성자, save 재정의)
 class ServerLevel {
 
-    private final ServerChunkCache chunkSource = new ServerChunkCache(this);
+    private final ServerChunkCache chunkSource;
 
     /**
      * Paper 의 BlockPhysicsEvent 구독자 표지. Paper 는 틱마다 구독자가 있는지로 정하지만(없으면 이벤트를 만들지 않는 최적화)
@@ -68,7 +68,7 @@ class ServerLevel {
     private final boolean scratch;
     private final boolean debug;
     private volatile net.minecraft.world.RandomSequences randomSequences;
-    private final net.minecraft.world.entity.ai.village.poi.PoiManager poiManager = net.minecraft.world.entity.ai.village.poi.PoiManager.furnaceFor(this);
+    private final net.minecraft.world.entity.ai.village.poi.PoiManager poiManager;
 
     /** 바닐라: 이 레벨의 관심 지점 저장소(NMS shim 5d — 서버 POI 를 바꾸는 보기, 아무 스레드). */
     public net.minecraft.world.entity.ai.village.poi.PoiManager getPoiManager() { return poiManager; }
@@ -81,6 +81,9 @@ class ServerLevel {
         this.stemKey = null;
         this.scratch = false;
         this.debug = false;
+        // 저장 폴더(convertable)를 정한 뒤에
+        this.poiManager = net.minecraft.world.entity.ai.village.poi.PoiManager.furnaceFor(this);
+        this.chunkSource = new ServerChunkCache(this);
     }
 
     /**
@@ -113,6 +116,8 @@ class ServerLevel {
         this.debug = debug;
         this.randomSequences = randomSequences;
         this.scratchBiomeProvider = opened[2];
+        this.poiManager = net.minecraft.world.entity.ai.village.poi.PoiManager.furnaceFor(this);
+        this.chunkSource = new ServerChunkCache(this);
         getWorld().bindScratch(this);
         if (opened[1] instanceof org.bukkit.craftbukkit.generator.CraftWorldInfo info) org.domi.furnace.compat.paper.BukkitBiomeProviders.bind(info, getWorld());
         // 닫지 않고 버린 레벨도 GC 가 거둘 때 닫는다(#486 검토 1). 동작은 이 레벨·CraftWorld 를 쥐지 않는다.
@@ -189,6 +194,7 @@ class ServerLevel {
     /** 임시 월드를 버린다(호환 모듈 전용 — {@link ServerChunkCache#close}). 두 번 불러도 된다. */
     void furnaceCloseScratch() {
         scratchCleanup.clean();
+        org.domi.furnace.compat.nms.NmsLevelStorages.closeOwn(this);
     }
 
     @Override
