@@ -79,6 +79,12 @@ public interface CustomBlockBehavior {
         return block.defaultDrops(player, tool, explosionRadius);
     }
 
+    /**
+     * 이 칸이 다른 사용자 블록의 복사로 생겼다(/clone·구조물 블록·템플릿 배치). 데이터와 아이템 칸은 이미 옮겨져 있고 {@link #placed} 는 불리지 않는다.
+     * 데이터에 든 유일한 값(짝 엔티티 UUID 등)을 새로 정할 자리. 배치가 모두 끝난 뒤 불린다.
+     */
+    default void copied(CustomBlock block) {}
+
     /** 칸에서 빠진 뒤(부서짐·폭발·다른 블록으로 덮임 어느 길이든). 손잡이로 데이터·아이템 칸은 읽을 수 있다. 붙인 보스 바·작업 정리용.
      * 아이템 칸의 남은 내용물은 이 걸개 뒤에 쏟는다({@link CustomBlockInventory#dropOnRemove}) — 여기서 {@link CustomBlock#setItem} 으로 비운 칸은 쏟지 않는다. */
     default void removed(CustomBlock block) {}

@@ -429,7 +429,7 @@ public final class ChunkColumn {
         System.arraycopy(oceanFloor, 0, c.oceanFloor, 0, oceanFloor.length);
         System.arraycopy(wgOceanFloor, 0, c.wgOceanFloor, 0, wgOceanFloor.length);
         System.arraycopy(motionBlocking, 0, c.motionBlocking, 0, motionBlocking.length);
-        c.blockEntities.putAll(blockEntities);
+        copyBlockEntitiesTo(c);
         c.dirty = dirty;
         c.wgHeightmapsFrozen = wgHeightmapsFrozen;
         c.fixedHeights = copyFixed(fixedHeights);
@@ -451,7 +451,7 @@ public final class ChunkColumn {
         System.arraycopy(oceanFloor, 0, c.oceanFloor, 0, oceanFloor.length);
         System.arraycopy(wgOceanFloor, 0, c.wgOceanFloor, 0, wgOceanFloor.length);
         System.arraycopy(motionBlocking, 0, c.motionBlocking, 0, motionBlocking.length);
-        c.blockEntities.putAll(blockEntities);
+        copyBlockEntitiesTo(c);
         c.dirty = dirty;
         c.wgHeightmapsFrozen = wgHeightmapsFrozen;
         c.fixedHeights = copyFixed(fixedHeights);
@@ -459,6 +459,12 @@ public final class ChunkColumn {
         c.customBlocks = customBlocks == null ? null : new java.util.HashMap<>(customBlocks);
         copyGenerationMarksTo(c);
         return c;
+    }
+
+    /** 사본에 블록 엔티티를 얕게 넣는다. 사용자 블록의 것은 뺀다 — 사본의 칸을 바꾸면 표시와 함께 진짜 블록 엔티티가 빠진 것으로 표시된다. */
+    private void copyBlockEntitiesTo(ChunkColumn c) {
+        c.blockEntities.putAll(blockEntities);
+        if (hasCustomBlocks()) c.blockEntities.values().removeIf(be -> be instanceof org.domi.furnace.server.block.entity.CustomBlockEntity);
     }
 
     /** cowCopy 의 아직 공유 중인 섹션 표시(보통 null). */
@@ -1011,10 +1017,7 @@ public final class ChunkColumn {
             int k = e.getKey();
             var c = new org.domi.furnace.server.net.io.nbt.NbtCompound();
             c.putIntArray("pos", new int[] {(chunkX << 4) | (k & 15), minY + (k >>> 8), (chunkZ << 4) | ((k >>> 4) & 15)});
-            c.putString("id", e.getValue().key());
-            if (!e.getValue().data().tags().isEmpty()) c.putCompound("data", e.getValue().data().copy());
-            var be = e.getValue().cell().savedEntity();
-            if (be != null) c.putCompound("block_entity", be);
+            e.getValue().write(c);
             list.add(c);
         }
         return list;

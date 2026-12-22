@@ -64,6 +64,7 @@ public final class TemplatePlacer {
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         BlockAttrs attrs = BlockAttrs.get();
+        var custom = view.customBlocks() == null || t.customBlocks().isEmpty() ? null : customCells(t, st, list, posX, posY, posZ);
 
         for (BlockInfo info : processed) {
             int x = info.x(), y = info.y(), z = info.z();
@@ -90,6 +91,11 @@ public final class TemplatePlacer {
             minX = Math.min(minX, x); minY = Math.min(minY, y); minZ = Math.min(minZ, z);
             maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); maxZ = Math.max(maxZ, z);
             placed.add(new BlockInfo(x, y, z, state, beNbt));
+            if (custom != null) {
+                CustomCell c = custom.get(new org.domi.furnace.server.block.Pos(x, y, z));
+                // 프로세서·변형기가 다른 블록으로 바꾼 칸은 옮기지 않는다. 바탕 상태는 등록된 그대로여야 하므로 돌리지 않는다
+                if (c != null && state == table.transform(c.state(), st.mirror, st.rotation)) view.customBlocks().put(x, y, z, c.state(), c.row());
+            }
             if (beNbt != null && sink) {
                 // getBlockEntity(pos) 가 있을 때만 LootTableSeed 를 뽑고 내용을 넣는다 — 플러그인 레벨의 블록 엔티티는 바꿀 수 없어 있으면 오류, 없으면 뽑지 않는다
                 view.requireNoBlockEntity(x, y, z);
@@ -158,6 +164,23 @@ public final class TemplatePlacer {
         }
         if (!st.ignoreEntities) addEntities(t, view, posX, posY, posZ, st);
         return true;
+    }
+
+    /** 사용자 블록 칸 하나: 템플릿에 적힌 바탕 상태와 표시. */
+    private record CustomCell(int state, NbtCompound row) {}
+
+    /** 템플릿의 사용자 블록 표시를 놓일 월드 칸으로 옮겨 찾을 수 있게 한다. */
+    private static java.util.Map<org.domi.furnace.server.block.Pos, CustomCell> customCells(StructureTemplate t, PlaceSettings st, List<BlockInfo> list, int ox, int oy, int oz) {
+        var rows = new java.util.HashMap<org.domi.furnace.server.block.Pos, NbtCompound>();
+        for (StructureTemplate.CustomBlock c : t.customBlocks()) rows.put(new org.domi.furnace.server.block.Pos(c.x(), c.y(), c.z()), c.row());
+        var out = new java.util.HashMap<org.domi.furnace.server.block.Pos, CustomCell>();
+        for (BlockInfo info : list) {
+            NbtCompound row = rows.get(new org.domi.furnace.server.block.Pos(info.x(), info.y(), info.z()));
+            if (row == null) continue;
+            int[] p = StructureTemplate.transform(info.x(), info.y(), info.z(), st.mirror, st.rotation, st.pivotX, st.pivotZ);
+            out.put(new org.domi.furnace.server.block.Pos(p[0] + ox, p[1] + oy, p[2] + oz), new CustomCell(info.state(), row));
+        }
+        return out;
     }
 
     /** 바닐라 StructureTemplate.placeEntities — 위치/회전을 바꾼 NBT. finalizeEntities 이고 몹이면 배치 world 로 마무리하고, 아니면 NBT 를 그 청크에 남긴다. */
