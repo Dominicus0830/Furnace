@@ -103,7 +103,7 @@ final class MobBrainImpl implements MobBrain {
         Brain<Mob> b = brain();
         if (!key.isVanilla()) return b.extraMemoryEntries().containsKey(key.key());
         MemoryModuleType<?> t = vanilla(key);
-        return t != null && b.memoryEntries().containsKey(t);
+        return t != null && b.isMemoryRegistered(t);
     }
 
     @Override
@@ -158,7 +158,7 @@ final class MobBrainImpl implements MobBrain {
             throw new IllegalArgumentException(key.key() + " takes a " + key.type().javaType().getName() + " value (got: " + value.getClass().getName() + ")");
         if (!key.isVanilla()) return b.setExtraMemory(key.key(), value, ttl);
         MemoryModuleType<?> t = vanilla(key);
-        if (t == null || !b.memoryEntries().containsKey(t)) return false;
+        if (t == null || !b.isMemoryRegistered(t)) return false;
         BrainValues.Shape s = shapeFor(t, key);
         Object v = BrainValues.toServer(mob, s, value);
         if (v == BrainValues.MISSING) return false;
@@ -172,7 +172,7 @@ final class MobBrainImpl implements MobBrain {
         Brain<Mob> b = brain();
         if (!key.isVanilla()) return b.setExtraMemory(key.key(), null, Long.MAX_VALUE);
         MemoryModuleType<?> t = vanilla(key);
-        if (t == null || !b.memoryEntries().containsKey(t)) return false;
+        if (t == null || !b.isMemoryRegistered(t)) return false;
         b.eraseMemory(t);
         return true;
     }

@@ -18,6 +18,12 @@ public interface BlockLevel {
     /** 좌표 객체 없이 읽기(신호 계산처럼 같은 둘레를 수없이 읽는 곳). 늘 {@link #getBlockState(Pos)} 와 같은 답이어야 한다. */
     default int getBlockState(int x, int y, int z) { return getBlockState(new Pos(x, y, z)); }
 
+    /** Paper Level#getBlockStateIfLoaded: 높이 안인데 청크가 안 올라왔으면 -1, 아니면 {@link #getBlockState(Pos)}. */
+    default int getBlockStateIfLoaded(Pos pos) {
+        if (!isOutsideBuildHeight(pos.y()) && !hasChunkAt(pos)) return -1;
+        return getBlockState(pos);
+    }
+
     /** 유체 상태(Fluids). */
     int getFluidState(Pos pos);
 

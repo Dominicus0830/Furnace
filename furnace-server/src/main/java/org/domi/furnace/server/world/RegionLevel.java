@@ -73,6 +73,15 @@ public final class RegionLevel extends ChunkLevel {
         return c == null ? voidAir : c.getBlock(x & 15, y, z & 15);
     }
 
+    /** 청크를 한 번만 찾는다(기본 구현은 있는지 묻고 읽느라 두 번 찾는다). */
+    @Override
+    public int getBlockStateIfLoaded(Pos pos) {
+        int y = pos.y();
+        if (y < minY || y >= maxY) return voidAir;
+        ChunkColumn c = chunk(pos.x() >> 4, pos.z() >> 4);
+        return c == null ? -1 : c.getBlock(pos.x() & 15, y, pos.z() & 15);
+    }
+
     /** Region 이 쓰는 같은 조회(캐시 경유) — 이 region 소유 로드 청크, 아니면 null. */
     ChunkColumn chunkCached(int chunkX, int chunkZ) { return chunk(chunkX, chunkZ); }
 
