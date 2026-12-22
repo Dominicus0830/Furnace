@@ -156,4 +156,48 @@ public final class NmsBlockEntityValues {
     public static int pistonDeathTicks(BlockEntity be) { return (Integer) read(be, "PistonMovingBlockEntity#deathTicks"); }
 
     public static void pistonDeathTicks(BlockEntity be, int v) { write(be, "PistonMovingBlockEntity#deathTicks", v); }
+
+    /** 서버가 번호(3D 데이터 값, -1 은 없음)로 드는 방향 칸. */
+    private static net.minecraft.core.Direction direction(BlockEntity be, String key) {
+        int d = (Integer) read(be, key);
+        return d < 0 ? null : net.minecraft.core.Direction.from3DDataValue(d);
+    }
+
+    public static net.minecraft.core.Direction bellClickDirection(BlockEntity be) { return direction(be, "BellBlockEntity#clickDirection"); }
+
+    public static void bellClickDirection(BlockEntity be, net.minecraft.core.Direction v) { write(be, "BellBlockEntity#clickDirection", v == null ? -1 : v.get3DDataValue()); }
+
+    public static net.minecraft.core.Direction brushableHitDirection(BlockEntity be) { return direction(be, "BrushableBlockEntity#hitDirection"); }
+
+    public static void brushableHitDirection(BlockEntity be, net.minecraft.core.Direction v) { write(be, "BrushableBlockEntity#hitDirection", v == null ? -1 : v.get3DDataValue()); }
+
+    public static net.minecraft.core.Direction pistonDirection(BlockEntity be) { return direction(be, "PistonMovingBlockEntity#direction"); }
+
+    public static void pistonDirection(BlockEntity be, net.minecraft.core.Direction v) { write(be, "PistonMovingBlockEntity#direction", v.get3DDataValue()); }
+
+    /** 서버가 상태 번호로 드는 움직이는 블록. */
+    public static net.minecraft.world.level.block.state.BlockState pistonMovedState(BlockEntity be) {
+        return net.minecraft.world.level.block.Block.stateById((Integer) read(be, "PistonMovingBlockEntity#movedState"));
+    }
+
+    public static void pistonMovedState(BlockEntity be, net.minecraft.world.level.block.state.BlockState v) { write(be, "PistonMovingBlockEntity#movedState", v.furnaceStateId()); }
+
+    public static Integer sculkRangeOverride(BlockEntity be) { return (Integer) read(be, "SculkSensorBlockEntity#rangeOverride"); }
+
+    public static void sculkRangeOverride(BlockEntity be, Integer v) { write(be, "SculkSensorBlockEntity#rangeOverride", v); }
+
+    private static final java.util.Map<BlockEntity, net.minecraft.world.inventory.ContainerData> CRAFTER_DATA =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** 바닐라 CrafterBlockEntity.containerData: 0..8 칸 잠금, 9 신호 받음(개수 10). 값은 서버 조합기의 것이고 블록 엔티티마다 같은 객체다. */
+    public static net.minecraft.world.inventory.ContainerData crafterData(BlockEntity self) {
+        return CRAFTER_DATA.computeIfAbsent(self, be -> {
+            java.lang.ref.WeakReference<BlockEntity> ref = new java.lang.ref.WeakReference<>(be);   // 값이 열쇠를 붙잡지 않게
+            return new net.minecraft.world.inventory.ContainerData() {
+                @Override public int get(int i) { return ((int[]) read(ref.get(), "CrafterBlockEntity#containerData"))[i]; }
+                @Override public void set(int i, int v) { write(ref.get(), "CrafterBlockEntity#containerData", new int[] {i, v}); }
+                @Override public int getCount() { return 10; }
+            };
+        });
+    }
 }

@@ -359,6 +359,41 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void directionAndStateFieldsFollowTheServerBlockEntity() {
+        BlockPos p = new BlockPos(baseX + 48, Y, baseZ + 8);
+        BlockPos q = new BlockPos(baseX + 50, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.BELL.defaultBlockState(), 2 | 16));
+        run(q, () -> level.setBlock(q, Blocks.SUSPICIOUS_SAND.defaultBlockState(), 2 | 16));
+        var bell = (net.minecraft.world.level.block.entity.BellBlockEntity) on(p, () -> level.getBlockEntity(p));
+        var brushable = (net.minecraft.world.level.block.entity.BrushableBlockEntity) on(q, () -> level.getBlockEntity(q));
+        assertEquals(null, on(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.bellClickDirection(bell)));
+        run(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.bellClickDirection(bell, net.minecraft.core.Direction.EAST));
+        assertEquals(net.minecraft.core.Direction.EAST, on(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.bellClickDirection(bell)));
+        assertEquals(null, on(q, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableHitDirection(brushable)));
+        run(q, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableHitDirection(brushable, net.minecraft.core.Direction.WEST));
+        assertEquals(net.minecraft.core.Direction.WEST, on(q, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableHitDirection(brushable)));
+    }
+
+    @Test
+    void sculkRangeAndCrafterDataFollowTheServerBlockEntity() {
+        BlockPos p = new BlockPos(baseX + 52, Y, baseZ + 8);
+        BlockPos q = new BlockPos(baseX + 54, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.SCULK_SENSOR.defaultBlockState(), 2 | 16));
+        run(q, () -> level.setBlock(q, Blocks.CRAFTER.defaultBlockState(), 2 | 16));
+        var sensor = (net.minecraft.world.level.block.entity.SculkSensorBlockEntity) on(p, () -> level.getBlockEntity(p));
+        var crafter = (net.minecraft.world.level.block.entity.CrafterBlockEntity) on(q, () -> level.getBlockEntity(q));
+        assertEquals(null, on(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.sculkRangeOverride(sensor)));
+        run(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.sculkRangeOverride(sensor, 3));
+        assertEquals(Integer.valueOf(3), on(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.sculkRangeOverride(sensor)));
+        var data = org.domi.furnace.compat.nms.NmsBlockEntityValues.crafterData(crafter);
+        assertEquals(10, data.getCount());
+        run(q, () -> { data.set(4, 1); data.set(9, 1); });
+        assertEquals(1, (int) on(q, () -> data.get(4)));
+        assertEquals(1, (int) on(q, () -> data.get(9)));
+        assertEquals(0, (int) on(q, () -> data.get(0)));
+    }
+
+    @Test
     void detachedContainerNameAndLockKeyAreKeptInItsSavedForm() {
         BlockPos p = new BlockPos(baseX + 26, Y, baseZ + 8);
         var d = new net.minecraft.world.level.block.entity.ChestBlockEntity(p, Blocks.CHEST.defaultBlockState());

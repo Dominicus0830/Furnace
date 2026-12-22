@@ -124,6 +124,12 @@ public final class NamedBlockEntityFields {
 
     /** 읽기(그 칸의 주인 스레드에서, 떨어진 것은 아무 스레드). */
     public static Object read(BlockEntity be, String key) {
+        if (be instanceof org.domi.furnace.server.block.entity.SculkSensorBlockEntity s && key.equals("SculkSensorBlockEntity#rangeOverride")) return s.rangeOverride();
+        if (be instanceof org.domi.furnace.server.block.entity.CrafterBlockEntity c && key.equals("CrafterBlockEntity#containerData")) {
+            int[] data = new int[10];
+            for (int i = 0; i < data.length; i++) data[i] = c.dataValue(i);
+            return data;
+        }
         if (be instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity hive) {
             if (key.equals("BeehiveBlockEntity#stored")) return hive.storedTokens();
             if (key.equals("BeehiveBlockEntity#savedFlowerPos")) {
@@ -159,6 +165,15 @@ public final class NamedBlockEntityFields {
 
     /** 쓰기. */
     public static void write(BlockEntity be, String key, Object value) {
+        if (be instanceof org.domi.furnace.server.block.entity.SculkSensorBlockEntity sensor && key.equals("SculkSensorBlockEntity#rangeOverride")) {
+            sensor.setRangeOverride((Integer) value);
+            return;
+        }
+        if (be instanceof org.domi.furnace.server.block.entity.CrafterBlockEntity c && key.equals("CrafterBlockEntity#containerData")) {
+            if (!(value instanceof int[] a && a.length == 2)) throw new IllegalArgumentException(key + " takes {index, value}: " + value);
+            c.setDataValue(a[0], a[1]);
+            return;
+        }
         if (be instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity hive && writeHive(hive, key, value)) return;
         Object in = inner(be, key);
         if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && isConfig(key)) {

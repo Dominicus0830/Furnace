@@ -3594,6 +3594,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public org.domi.furnace.api.entity.PlayerWeather playerWeather() { return weather; }
 
+    /** 플러그인 날씨의 비 세기 {지금, 직전}(Paper pluginRainPosition·Previous). */
+    public float[] pluginRainPositions() { return new float[] {pluginRainPosition, pluginRainPositionPrevious}; }
+
     /** Paper ServerPlayer.setPlayerWeather — 주의: DOWNFALL 이 STOP_RAINING 을 보내는 것도 Paper(CraftBukkit) 그대로다. */
     public void setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather type, boolean plugin) {
         if (!plugin && weather != null) return;

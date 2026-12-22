@@ -377,4 +377,14 @@ public final class NmsBlockFields {
 
     /** 바닐라 BlockStateBase.isRandomlyTicking 캐시: 블록 동작의 isRandomlyTicking(state) 값(서버 블록 동작 표). */
     public static boolean stateRandomlyTicking(BlockBehaviour.BlockStateBase self) { return self.isRandomlyTicking(); }
+
+    /** 바닐라 CrossCollisionBlock.PROPERTY_BY_DIRECTION: 수평 네 방향 → 같은 이름의 불리언 속성(PipeBlock 표의 수평 부분). */
+    public static java.util.Map<net.minecraft.core.Direction, net.minecraft.world.level.block.state.properties.BooleanProperty> horizontalProperties() {
+        var map = new java.util.EnumMap<net.minecraft.core.Direction, net.minecraft.world.level.block.state.properties.BooleanProperty>(net.minecraft.core.Direction.class);
+        map.put(net.minecraft.core.Direction.NORTH, net.minecraft.world.level.block.state.properties.BlockStateProperties.NORTH);
+        map.put(net.minecraft.core.Direction.EAST, net.minecraft.world.level.block.state.properties.BlockStateProperties.EAST);
+        map.put(net.minecraft.core.Direction.SOUTH, net.minecraft.world.level.block.state.properties.BlockStateProperties.SOUTH);
+        map.put(net.minecraft.core.Direction.WEST, net.minecraft.world.level.block.state.properties.BlockStateProperties.WEST);
+        return java.util.Collections.unmodifiableMap(map);
+    }
 }
