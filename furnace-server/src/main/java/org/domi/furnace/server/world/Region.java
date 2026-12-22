@@ -139,6 +139,20 @@ public final class Region {
     /** 지금 스레드가 이 region 을 돌리고 있는가. */
     public boolean isOwnerThread() { return tickThread == Thread.currentThread(); }
 
+    // ---- 플러그인 region 틱 걸개(API RegionTick)가 읽는 값 — 이 region 스레드에서
+
+    /** 이 region 의 차원 키. */
+    public String dimension() { return world.dimension(); }
+
+    /** 그 차원의 게임 시간. */
+    public long gameTime() { return world.gameTime(); }
+
+    /** 그 청크가 이 region 구역인가. */
+    public boolean ownsChunk(int cx, int cz) { return rz().owns(this, cx, cz); }
+
+    /** 이 region 이 가진 불러온 청크 수. */
+    public int presentChunkCount() { return present.size(); }
+
     /**
      * 틱 사이(작업 큐·지연 작업·drain 차례를 도는 중)인가 — 게임 틱 한가운데(플레이어·엔티티 반복 중)가 아니다. 이 region 스레드만 읽고 쓴다.
      * drain 차례 안의 작업이 다시 awaitUrgent 로 기다려도 참이다 — 그 기다림도 플레이어 반복 밖이라 편입해도 된다.
@@ -1708,6 +1722,14 @@ public final class Region {
             sprintLeft--;
             frozen = false;
         }
+        // 플러그인 RegionTickStartEvent·RegionTickEndEvent — 구독자가 없으면 flag 읽기 하나만
+        var gameEvents = world.levelServices().gameEvents();
+        org.domi.furnace.api.world.RegionTick tickHook = null;
+        long tickHookStart = 0L;
+        if (gameEvents.wantsRegionTick()) {
+            tickHookStart = System.nanoTime();
+            tickHook = gameEvents.regionTickStart(this, !frozen);
+        }
         for (Player sp : players.values()) sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
         if (level != null) {   // 바닐라 ServerLevel.tick: 블록·유체 예약 틱 → 청크 틱(무작위 틱) → 청크 변경 방송 → 블록 이벤트 → 엔티티
             level.pollLight();   // 빛 작업 모드: 끝난 빛 묶음을 이 틱이 보기 전에 건다(끄면 할 일 없음)
@@ -1846,6 +1868,7 @@ public final class Region {
         }
         if (autosaveEntityQueue != null || autosaveChunkQueue != null) stepAutosave();
         lap(4);
+        if (tickHook != null) gameEvents.regionTickEnd(tickHook, System.nanoTime() - tickHookStart);
     }
 
     private void startTracking(Player a, int eid, double[] last) {

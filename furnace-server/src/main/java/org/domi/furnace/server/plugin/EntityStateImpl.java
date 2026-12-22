@@ -183,6 +183,17 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     @Override
+    public boolean alwaysTickActive() {
+        check();
+        return e.pluginAlwaysActive;
+    }
+
+    @Override
+    public void setAlwaysTickActive(boolean alwaysActive) {
+        if (writable()) e.pluginAlwaysActive = alwaysActive;
+    }
+
+    @Override
     public org.domi.furnace.api.entity.Pose pose() {
         check();
         return org.domi.furnace.api.entity.Pose.byId(e.getPose());

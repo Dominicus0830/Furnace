@@ -217,6 +217,20 @@ public interface Entity {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("setNoPhysics"));
     }
 
+    /**
+     * 엔티티 활성 범위(Spigot·Paper entity-activation-range)를 이 엔티티에는 걸지 않는가 — 참이면 플레이어에게서 멀어도 늘 제 틱을 돈다.
+     * 핸들을 만든 시점 값. 활성 범위 설정이 꺼져 있으면 아무 뜻이 없다(모든 엔티티가 늘 제 틱을 돈다).
+     */
+    default boolean alwaysTickActive() { return false; }
+
+    /**
+     * {@link #alwaysTickActive()} 를 바꾼다(Furnace 전용). 플러그인 NPC·보스처럼 멀리서도 움직여야 하는 몹에 쓴다. 엔티티 틱 범위(시뮬레이션 거리)
+     * 밖의 엔티티를 돌게 하지는 않는다. 저장되지 않는다. 플레이어는 UnsupportedOperationException 으로 완료한다. 엔티티가 사라졌으면 false.
+     */
+    default CompletableFuture<Boolean> setAlwaysTickActive(boolean alwaysActive) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("setAlwaysTickActive"));
+    }
+
     // ------------------------------------------------------------------ 지금 상태(이름·플래그·탑승·효과)
 
     /**
