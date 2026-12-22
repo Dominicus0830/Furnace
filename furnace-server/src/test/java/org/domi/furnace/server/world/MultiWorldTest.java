@@ -109,6 +109,23 @@ class MultiWorldTest {
         assertEquals(WorldGenerator.VOID, manager.storedCreator("void1").generator());
     }
 
+    /** 데이터 팩이 더한 차원: 주 월드 안에 저장되고, 이름·환경은 Paper 처럼, 시계는 오버월드 것, 내리거나 같은 이름으로 만들 수 없다. */
+    @Test
+    void packDimensionBehavesLikeADefaultDimension() throws Exception {
+        DimensionType type = DimensionType.OVERWORLD.forPack("hp:sky", org.domi.furnace.server.world.gen.NoiseWorldSource.Dimension.OVERWORLD);
+        World w = manager.build(type, core.world().worldDir(), new org.domi.furnace.server.world.gen.DebugWorldSource(reg, 0, type.minY(), type.sectionCount())).world();
+        dims.register(w);
+        assertFalse(w.isExtraWorld());
+        assertSame(core.clockOf("minecraft:overworld"), core.clockOf("hp:sky"));
+        var handle = core.plugins().world("hp:sky");
+        assertEquals(core.levelData().levelName + "_hp_sky", handle.name());
+        assertEquals(WorldEnvironment.CUSTOM, handle.environment());
+        placeStone(w, 5, 200, 5);
+        assertInstanceOf(IllegalArgumentException.class, cause(assertThrows(ExecutionException.class, () -> manager.unload(w, true).get(60, TimeUnit.SECONDS))));
+        assertInstanceOf(IllegalArgumentException.class, cause(assertThrows(ExecutionException.class, () -> create(WorldCreator.named("world_hp_sky").build()))));
+        assertThrows(IllegalArgumentException.class, () -> WorldCreator.named("sky").environment(WorldEnvironment.CUSTOM).build());
+    }
+
     @Test
     void paperMadeNetherFolderWithoutDescriptorLoadsAsNether() throws Exception {
         // Paper/Multiverse 가 만든 네더 월드: 설명서(furnace:world) 없이 level.dat 와 DIM-1/region 만 있다
