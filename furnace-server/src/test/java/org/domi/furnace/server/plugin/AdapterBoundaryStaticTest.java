@@ -47,6 +47,7 @@ class AdapterBoundaryStaticTest {
             Map.entry("org/domi/furnace/server/plugin/PortalEdits", "api.internal.ChunkInternals.EntityEdit 의 포털 처리기 쓰기를 서버 상태에 적용(다리)"),
             Map.entry("org/domi/furnace/server/plugin/VillagerGossipEdits", "api.internal.ChunkInternals.EntityEdit 의 주민 소문 쓰기를 서버 상태에 적용(다리)"),
             Map.entry("org/domi/furnace/server/plugin/PlayerCooldownEdits", "api.internal.ChunkInternals.EntityEdit 의 플레이어 재사용 대기 쓰기를 서버 상태에 적용(다리)"),
+            Map.entry("org/domi/furnace/server/plugin/RaidCalls", "api.internal.ChunkInternals 의 습격 부름을 서버 습격에 적용(다리)"),
             Map.entry("org/domi/furnace/server/plugin/CommandRegistryImpl", "api.internal.OverridesVanillaCommands 표지 읽기 — 어댑터 플러그인 명령은 바닐라 명령보다 먼저(Paper)"),
             Map.entry("org/domi/furnace/server/plugin/ChatInternalsImpl", "api.internal.ChatInternals 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/InternalsImpl", "api.internal.Internals 진입점 서버 쪽 구현(다리)"),
