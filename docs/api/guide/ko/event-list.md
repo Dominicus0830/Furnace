@@ -40,7 +40,7 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | `PlayerConnectionCloseEvent` | 인증을 마친 연결이 닫히면 불립니다(Paper PlayerConnectionCloseEvent). 로그인·구성 단계에서 끊겨 플레이어 객체가 한 번도 생기지 않은 접속도 여기로 옵니다. 월드에 들어왔던 플레이어는 PlayerQuitEvent 뒤에 불립니다. |  |  |
 | `PlayerCreateEvent` | 플레이어 객체가 막 만들어졌을 때(구성이 끝나고 플레이에 들어가는 시점, 저장 데이터를 읽은 직후) 전역 스레드에서 불립니다. 클라이언트에게 플레이 패킷(login, 권한 레벨, 명령 트리)을 하나도 보내기 전이고 아직 월드에 들어가지 않았습니다. |  | `disallow`·`allow` |
 | `PlayerCriticalHitEvent` | 플레이어가 생물을 근접 공격할 때 치명타인지 정하는 자리. 공격자를 가진 region 스레드에서 피해 이벤트보다 먼저 불립니다. 처리기가 없으면 바닐라 그대로입니다(떨어지는 중·땅에 닿지 않음·세게 때림 … 이면 1.5배). |  | `setCritical`·`setMultiplier` |
-| `PlayerDeathEvent` | 플레이어 사망. 사망 메시지(null 이면 알리지 않음), 떨어뜨릴 아이템, 떨어뜨릴 경험치, 인벤토리와 경험치 유지 여부를 바꿀 수 있습니다. 피해를 준 쪽의 스레드(소유 region 이나 명령 스레드)에서 불립니다. | ○ | `deathMessage`·`keepInventory`·`keepLevel`·`droppedExp`·`newExp`·`newLevel`·`newTotalExp`·`shouldDropExperience` 등 |
+| `PlayerDeathEvent` | 플레이어 사망. 사망 메시지(null 이면 알리지 않음), 떨어뜨릴 아이템, 떨어뜨릴 경험치, 인벤토리와 경험치 유지 여부를 바꿀 수 있습니다. 피해를 준 쪽의 스레드(소유 region 이나 명령 스레드)에서 불립니다. 사망 소리(`deathSound`)를 바꾸거나 끌 수 있습니다. | ○ | `deathMessage`·`keepInventory`·`keepLevel`·`droppedExp`·`newExp`·`newLevel`·`newTotalExp`·`shouldDropExperience` 등 |
 | `PlayerDeepSleepEvent` | 플레이어가 침대에서 100틱을 채워 깊이 잠들 때(밤을 넘기는 데 세어지게 될 때) 플레이어를 가진 region 스레드에서 불립니다(Paper PlayerDeepSleepEvent). | ○ |  |
 | `PlayerDropItemEvent` | 플레이어가 아이템을 떨구기 직전에 플레이어를 가진 region 스레드에서 불립니다. 취소하면 인벤토리로 돌려줍니다. | ○ |  |
 | `PlayerEditBookEvent` | 플레이어가 깃펜 책을 저장하거나 서명하기 직전(edit_book 패킷)에 연결(네트워크) 스레드에서 불립니다. 깃펜 책이 든 칸에 대해서만 불립니다. pages 를 바꾸면 그대로 저장되고(앞의 100쪽만), title 이 null 이 아니면 서명입니다. | ○ | `setPages`·`setTitle`·`setAuthor`·`setPageTexts` |
@@ -83,6 +83,7 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | `PlayerRespawnEvent` | 리스폰 직전에 그 플레이어가 죽은 자리 region 의 틱 스레드에서 불립니다. 리스폰 위치를 바꿀 수 있습니다. |  | `respawnLocation` |
 | `PlayerRiptideEvent` | 플레이어가 급류 삼지창을 놓아 돌진하는 순간, 밀기 전에 불립니다(Paper PlayerRiptideEvent). 취소할 수 없습니다. velocity 는 서버가 플레이어에게 더할 돌진 속도(방향 × 급류 세기)다. |  |  |
 | `PlayerSetSpawnEvent` | 리스폰 지점이 바뀌기 직전의 2단계(Paper PlayerSetSpawnEvent). | ○ | `setLocation`·`setForced`·`setNotifyPlayer`·`setNotification` |
+| `PlayerLeashEntityEvent` | 플레이어가 엔티티(동물과 배)를 끈으로 매기 직전에 그 엔티티의 region 스레드에서 불립니다. 취소하면 매지 않고 끈 아이템도 줄지 않습니다. holder() 는 끈을 붙잡을 쪽(플레이어나 울타리 매듭)입니다. | ○ |  |
 | `PlayerShearEntityEvent` | 플레이어가 가위로 개체(양·버섯소·눈사람·보그드)를 깎을 때, 깎기 가능 확인 뒤 소리·깎임 처리 전에 플레이어의 region 스레드에서 불립니다(Paper PlayerShearEntityEvent). 취소하면 깎지 않고 가위도 닳지 않습니다. 깎기 전리품 목록 바꾸기는 아직 지원하지 않습니다. | ○ |  |
 | `PlayerShowEntityEvent` | 플레이어에게 엔티티가 다시 보이게 됐습니다(Paper·Bukkit PlayerShowEntityEvent 와 같은 자리): 플러그인이 숨김을 거둬 보이게 됐을 때(EntityViews.show· setVisibleByDefault) 그 호출 스레드에서, 다른 플레이어가 프로필을 바꿔(Player#profile(ProfileData)) 탭·엔티티를 다시 올릴 때 관찰자 region 스레드에서 불립니다(본인도 받습니다). |  |  |
 | `PlayerSignCommandPreprocessEvent` | 표지판 클릭(run_command)이 명령을 실행하기 직전에 불립니다. PlayerCommandPreprocessEvent 의 하위 이벤트라서 그 처리기도 받습니다(Paper 1.21.1 과 같습니다). 취소하면 명령을 돌리지 않고, 메시지를 바꾸면 바뀐 명령으로 돕니다. | ○ |  |
@@ -125,7 +126,8 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | `EntityDamageCalculateEvent` | 엔티티가 받을 피해를 단계별로 줄여 가는 계산. 맞는 엔티티를 가진 region 스레드에서, 피해 이벤트(EntityDamageEvent) 뒤·체력을 깎기 직전에 불립니다. |  | `setBase`·`setReduction`·`setApplied` |
 | `EntityDamageEvent` | 엔티티가 피해를 받기 직전에 맞는 엔티티를 가진 region 스레드에서 불립니다. 취소하면 피해를 받지 않습니다. damage 는 방어력과 인챈트를 적용하기 전의 원본 피해입니다. | ○ | `setModifier`·`setModifiers`·`setDamage` |
 | `EntityDamageItemEvent` | 플레이어가 아닌 살아 있는 개체가 든·입은 내구도 있는 아이템이 깎이기 직전에 불립니다(Paper EntityDamageItemEvent). damage 는 내구성(unbreaking) 확률로 줄인 뒤의 피해량입니다. 바꿀 수 있고(0 이하면 안 깎입니다) 취소하면 안 깎입니다. | ○ | `setDamage` |
-| `EntityDeathEvent` | 몹(플레이어가 아닌 생물)이 죽을 때 그 엔티티를 가진 region 스레드에서 불립니다. 플레이어는 PlayerDeathEvent 가 맡습니다. 떨어뜨릴 아이템({@link #drops())은 전리품 표, 장비 드롭, 안장 등 죽을 때 나올 아이템 목록입니다. | ○ | `droppedExp`·`reviveHealth` |
+| `EntityDeathEvent` | 몹(플레이어가 아닌 생물)이 죽을 때 그 엔티티를 가진 region 스레드에서 불립니다. 플레이어는 PlayerDeathEvent 가 맡습니다. 떨어뜨릴 아이템({@link #drops())은 전리품 표, 장비 드롭, 안장 등 죽을 때 나올 아이템 목록입니다. 사망 소리(`deathSound`)를 바꾸거나 끌 수 있습니다. | ○ | `droppedExp`·`reviveHealth` |
+| `EntityUnleashEvent` | 끈에 묶인 엔티티(동물과 배)의 끈이 풀리기 직전에 그 엔티티의 region 스레드에서 불립니다. 플레이어가 풀면 player() 와 hand() 가 있습니다. 취소하면 끈이 그대로입니다. 다만 묶인 쪽이나 붙잡은 쪽이 없어진 때와 다른 차원으로 옮긴 때는 취소해도 풀립니다. | ○ | `setDropLead(boolean)` |
 | `EntityDismountEvent` | 엔티티(플레이어 포함)가 탈것에서 내리기 직전에 탈것의 region 스레드에서 불립니다. entity() 가 내리는 쪽입니다. 스스로 내리는 경우(웅크림, AI, 명령)만 취소할 수 있습니다. | ○ |  |
 | `EntityExplodeEvent` | 엔티티(크리퍼, TNT, 화염구, 위더 등)가 일으킨 폭발이 블록을 부수기 직전에 폭발 region 스레드에서 불립니다. 엔티티 피해와 밀림은 이미 끝났습니다(Bukkit 과 같습니다). blocks() 는 고칠 수 있는 목록입니다. 취소하면 블록을 하나도 부수지 않고 폭발 패킷도 보내지 않습니다. | ○ | `setYield` |
 | `EntityFireTicksChangeEvent` | 개체(플레이어 포함)의 남은 불 시간이 바뀌기 직전에 그 개체의 region 스레드에서 불립니다. 틱마다 저절로 줄어드는 것은 부르지 않습니다. newTicks 가 0 이하면 꺼지는 것입니다. 취소하면 옛 값이 남고, newTicks 는 바꿀 수 있습니다. | ○ | `setNewTicks` |
@@ -319,7 +321,7 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | 이벤트 | 언제 불리는가 | 취소 | 바꿀 수 있는 것 |
 |---|---|:-:|---|
 | `HangingBreakEvent` | 그림·액자·끈 매듭 같은 걸이 엔티티가 부서지기 직전에 그 엔티티를 가진 region 스레드에서 불립니다. 취소하면 부서지지 않습니다(Paper HangingBreakEvent). | ○ |  |
-| `HangingPlaceEvent` | 그림·액자(발광 액자 포함)를 아이템으로 걸 때, 붙을 수 있는지 확인한 뒤 월드에 넣기 전에 그 칸을 가진 region 스레드에서 불립니다(Paper HangingPlaceEvent). entity() 는 아직 월드에 없는 걸이 엔티티입니다. 취소하면 놓지 않고 아이템도 줄지 않습니다. | ○ |  |
+| `HangingPlaceEvent` | 그림·액자(발광 액자 포함)를 아이템으로 걸 때, 붙을 수 있는지 확인한 뒤 월드에 넣기 전에 그 칸을 가진 region 스레드에서 불립니다(Paper HangingPlaceEvent). entity() 는 아직 월드에 없는 걸이 엔티티입니다. 취소하면 놓지 않고 아이템도 줄지 않습니다. 끌던 동물을 울타리에 묶어 매듭이 생길 때도 불리며, 이때 면은 self 이고 아이템은 비었고 매듭은 이미 월드에 있습니다. | ○ |  |
 
 ## 관련 레퍼런스
 

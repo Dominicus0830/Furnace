@@ -33,7 +33,7 @@ class BukkitPlayerPacketSendersTest {
             server.tick(1);
             var hurt = tp.awaitPacket(Clientbound.HURT_ANIMATION, x -> true);
             assertEquals(id, hurt.entityId());
-            assertEquals(90F, hurt.yaw());
+            assertEquals(180F, hurt.yaw());   // Paper: yaw + 90
 
             p.sendBlockDamage(at, 0.5F);
             server.tick(1);

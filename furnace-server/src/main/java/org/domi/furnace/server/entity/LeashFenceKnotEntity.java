@@ -1,6 +1,7 @@
 // 바닐라 LeashFenceKnotEntity: 울타리에 묶는 밧줄 매듭. 울타리 칸에 붙어 있고, 울타리가 없어지면 떨어진다(100틱마다 확인).
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.UnleashReason;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
@@ -96,41 +97,59 @@ public class LeashFenceKnotEntity extends Entity {
         return out;
     }
 
-    /** LeadItem.bindPlayerMobs(cuz.a): 플레이어가 끌던 몹을 이 칸 매듭에 묶는다. 하나라도 묶으면 true. */
-    public static boolean bindPlayerMobs(Player player, ChunkLevel level, Pos pos, Object gameEventSource) {
+    /**
+     * LeadItem.bindPlayerMobs(cuz.a): 플레이어가 끌던 몹을 이 칸 매듭에 묶는다. 하나라도 묶으면 true.
+     * Paper 처럼 매듭 놓기를 취소하면 (이미 있던 것이라도) 매듭을 없애고 그만두며, 몹마다 매기를 취소할 수 있고 하나도 안 묶였으면 매듭을 없앤다.
+     */
+    public static boolean bindPlayerMobs(Player player, ChunkLevel level, Pos pos, int hand) {
         LeashFenceKnotEntity knot = null;
-        var list = leashableInArea(level, pos, m -> m.getLeashHolder() == player);
-        for (Leashable m : list) {
+        boolean bound = false;
+        for (Leashable m : leashableInArea(level, pos, m -> m.getLeashHolder() == player)) {
             if (knot == null) {
                 knot = getOrCreateKnot(level, pos);
+                if (!level.gameEvents().leashKnotPlace(knot, player, level.dimension(), pos, hand)) {
+                    knot.discard(null);
+                    return false;
+                }
                 knot.playPlacementSound();
             }
+            if (!level.gameEvents().playerLeashEntity((Entity) m, knot, player, hand)) continue;
             m.setLeashedTo(knot, true);
+            bound = true;
         }
-        return !list.isEmpty();
+        if (!bound && knot != null) knot.discard(null);
+        return bound;
     }
 
-    /** LeashFenceKnotEntity.interact(cjb:46): 내 끈을 매듭에 옮기고, 없으면 매듭을 없앤다(크리에이티브는 매인 것도 푼다). */
-    public void interact(Player p) {
+    /**
+     * LeashFenceKnotEntity.interact(cjb:46): 내 끈을 매듭에 옮긴다. 옮길 것이 없으면 매인 것을 모두 풀고 매듭을 없앤다(Paper 처럼 크리에이티브가 아니어도
+     * 여기서 바로 풀고 끈을 떨군다). 풀기를 하나라도 취소하면 매듭이 남는다.
+     */
+    public void interact(Player p, int hand) {
         boolean attached = false;
         var list = leashableInArea(level, blockPos, m -> m.getLeashHolder() == p || m.getLeashHolder() == this);
         for (Leashable m : list) {
             if (m.getLeashHolder() == p) {
-                m.setLeashedTo(this, true);
-                attached = true;
+                if (level.gameEvents().playerLeashEntity((Entity) m, this, p, hand)) m.setLeashedTo(this, true);
+                else m.resendLeash(p);
+                attached = true;   // Paper: 취소해도 "맸다"로 친다(매인 것을 풀지 않는다)
             }
         }
         boolean dropped = false;
         if (!attached) {
-            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
-            if (p.hasInfiniteMaterials()) {
-                for (Leashable m : list) {
-                    if (m.isLeashed() && m.getLeashHolder() == this) {
-                        m.dropLeash(true, false);
-                        dropped = true;
+            boolean remove = true;
+            for (Leashable m : list) {
+                if (m.isLeashed() && m.getLeashHolder() == this) {
+                    var r = level.gameEvents().entityUnleash((Entity) m, UnleashReason.PLAYER_UNLEASH, !p.hasInfiniteMaterials(), p, hand);
+                    if (r.cancelled()) {
+                        remove = false;
+                        continue;
                     }
+                    m.dropLeash(true, r.dropLead());
+                    dropped = true;
                 }
             }
+            if (remove) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
         }
         if (attached || dropped) gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_ATTACH, p);
     }

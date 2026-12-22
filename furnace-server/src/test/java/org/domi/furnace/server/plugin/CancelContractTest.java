@@ -190,6 +190,8 @@ class CancelContractTest {
         TABLE.put("BrewingStandFuelEvent", new Entry(Kind.SERVER_DRIVEN, FORM + "brewingFuelCancelKeepsBlazePowderAndFuel"));
         TABLE.put("PrepareItemEnchantEvent", new Entry(Kind.SERVER_DRIVEN, ENCHANT + "prepareEnchantCancelOffersNothing"));
         TABLE.put("EnchantItemEvent", new Entry(Kind.SERVER_DRIVEN, ENCHANT + "enchantItemCancelKeepsItemLapisLevelsAndSeed"));
+        TABLE.put("EntityUnleashEvent", new Entry(Kind.SERVER_DRIVEN, "entity.LeashEventTest#cancelledUnleashKeepsTheLeash"));
+        TABLE.put("PlayerLeashEntityEvent", new Entry(Kind.SERVER_DRIVEN, "entity.LeashEventTest#cancelledLeashKeepsTheLead"));
         TABLE.put("EntityMountEvent", new Entry(Kind.SERVER_DRIVEN, FORM + "entityMountAndDismountCancelKeepRidingState"));
         TABLE.put("EntityDismountEvent", new Entry(Kind.SERVER_DRIVEN, FORM + "entityMountAndDismountCancelKeepRidingState"));
         TABLE.put("VehicleEnterEvent", new Entry(Kind.SERVER_DRIVEN, FORM + "vehicleAndMountEventsFireInOrderAndCancelStopsRiding"));

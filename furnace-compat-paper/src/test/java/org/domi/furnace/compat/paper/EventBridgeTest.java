@@ -318,6 +318,12 @@ class EventBridgeTest {
                     org.domi.furnace.api.event.entity.EntityTransformEvent.Reason.LIGHTNING));
             fire.put(org.bukkit.event.entity.EntityShootBowEvent.class, () -> new org.domi.furnace.api.event.entity.EntityShootBowEvent(p, org.domi.furnace.api.item.ItemStack.of("minecraft:bow"),
                     org.domi.furnace.api.item.ItemStack.of("minecraft:arrow"), pig, true, 3.0F));
+            fire.put(org.bukkit.event.entity.EntityUnleashEvent.class, () -> new org.domi.furnace.api.event.entity.EntityUnleashEvent(pig,
+                    org.domi.furnace.api.event.entity.UnleashReason.DISTANCE, true, null, null));
+            fire.put(org.bukkit.event.player.PlayerUnleashEntityEvent.class, () -> new org.domi.furnace.api.event.entity.EntityUnleashEvent(pig,
+                    org.domi.furnace.api.event.entity.UnleashReason.PLAYER_UNLEASH, true, p, org.domi.furnace.api.entity.Hand.MAIN_HAND));
+            fire.put(org.bukkit.event.entity.PlayerLeashEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLeashEntityEvent(p, pig, p,
+                    org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(org.bukkit.event.entity.EntityMountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityMountEvent(pig, lootCart));
             fire.put(org.bukkit.event.entity.EntityDismountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDismountEvent(pig, lootCart, true));
             fire.put(org.bukkit.event.vehicle.VehicleEnterEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleEnterEvent(lootCart, pig));

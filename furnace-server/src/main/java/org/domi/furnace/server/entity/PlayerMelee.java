@@ -47,7 +47,7 @@ public final class PlayerMelee {
         @Override public boolean hurtByMob(Entity.Damage source, float amount, Mob attacker) { return entity.hurt(source, amount); }
         @Override public void addDeltaMovement(double dx, double dy, double dz) { entity.push(dx, dy, dz); }
         @Override public void knockback(double strength, double dx, double dz) {}
-        @Override public org.domi.furnace.api.text.Text displayName() { return entity.getName(); }
+        @Override public org.domi.furnace.api.text.Text displayName() { return entity.displayName(); }
     }
 
     /** 대상이 엔티티면 그 엔티티(생물이 아닌 것은 어댑터 안의 것), 플레이어·드래곤 파트면 null. 종류 태그·불 붙이기에 쓴다. */

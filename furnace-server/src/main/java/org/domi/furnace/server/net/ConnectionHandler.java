@@ -3664,7 +3664,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             // Entity.interact 의 끈 맺기·풀기(mobInteract 보다 먼저)
             interactedWith(p, heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.LeashFenceKnotEntity knot) {
-            if (action == 0) knot.interact(p);
+            if (action == 0) knot.interact(p, hand);
         } else if (e instanceof org.domi.furnace.server.entity.Boat boat) {
             if (action == 0 && boat.interact(p, hand)) interactedWith(p, heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.AbstractMinecart cart) {

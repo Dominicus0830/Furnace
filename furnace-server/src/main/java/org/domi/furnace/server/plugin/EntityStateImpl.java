@@ -75,7 +75,9 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
     @Override
     public void remove() {
-        if (writable()) e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PLUGIN);
+        if (!writable()) return;
+        e.pluginRemoved = true;
+        e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PLUGIN);
     }
 
     @Override
@@ -164,6 +166,40 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
     @Override
     public void playEntityEvent(byte event) { if (writable()) e.broadcastEntityEvent(event); }
+
+    @Override
+    public boolean collidesAt(double x, double y, double z) {
+        check();
+        double hw = e.bbWidth() / 2.0;   // EntityDimensions.makeBoundingBox
+        return e.level() != null && !e.level().noCollision(e, new org.domi.furnace.server.entity.AABB(x - hw, y, z - hw, x + hw, y + e.bbHeight(), z + hw));
+    }
+
+    @Override
+    public boolean collidesIn(org.domi.furnace.api.world.Aabb b) {
+        check();
+        return e.level() != null && !e.level().noCollision(e, new org.domi.furnace.server.entity.AABB(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()));
+    }
+
+    @Override
+    public String swimSound() { check(); return e.swimSounds()[0]; }
+
+    @Override
+    public String swimSplashSound() { check(); return e.swimSounds()[1]; }
+
+    @Override
+    public String swimHighSpeedSplashSound() { check(); return e.swimSounds()[2]; }
+
+    @Override
+    public org.domi.furnace.api.text.Text teamDisplayName() { check(); return e.displayName(); }
+
+    /** 바닐라 LivingEntity.take: 지워지지 않은 아이템·화살·경험치 구슬만. */
+    @Override
+    public void playTakenBy(int takerId, int amount) {
+        if (!writable() || e.tracker == null) return;
+        if (e instanceof org.domi.furnace.server.entity.ItemEntity || e instanceof org.domi.furnace.server.entity.AbstractArrow
+                || e instanceof org.domi.furnace.server.entity.ExperienceOrb)
+            e.tracker.broadcast(new org.domi.furnace.server.net.protocol.play.TakeItemEntity(e.id(), takerId, amount));
+    }
 
     @Override
     public boolean isInvisible() {
@@ -658,6 +694,10 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         }
 
         @Override public void playHurtAnimation(float yaw) { if (writable()) le.broadcastHurtAnimation(yaw); }
+
+        @Override public java.util.Set<java.util.UUID> collisionExemptions() { check(); return le.collisionExemptions(); }
+
+        @Override public boolean setCollisionExempt(java.util.UUID other, boolean exempt) { return writable() && le.setCollisionExempt(other, exempt); }
 
         /** Paper: 플레이어가 아닌 생물은 doHurtTarget(Mob 만 때린다 — 바닐라 LivingEntity.doHurtTarget 은 false). */
         @Override

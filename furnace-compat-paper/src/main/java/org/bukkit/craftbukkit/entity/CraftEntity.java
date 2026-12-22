@@ -485,6 +485,91 @@ public class CraftEntity implements Entity {
     @Override
     public org.bukkit.entity.EntitySnapshot createSnapshot() { return CraftEntitySnapshot.create(this); }
 
+    /** Paper CraftEntity#copy(level): 위치·UUID 를 뺀 저장 태그로 새 엔티티(승객까지). */
+    private net.minecraft.world.entity.Entity copy(net.minecraft.world.level.Level level) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        getHandle().saveAsPassenger(tag, false);
+        return net.minecraft.world.entity.EntityType.loadEntityRecursive(tag, level, java.util.function.Function.identity());
+    }
+
+    @Override
+    public org.bukkit.entity.Entity copy() {
+        var copy = copy(getHandle().level());
+        com.google.common.base.Preconditions.checkArgument(copy != null, "Error creating new entity.");
+        return copy.getBukkitEntity();
+    }
+
+    @Override
+    public org.bukkit.entity.Entity copy(Location location) {
+        com.google.common.base.Preconditions.checkArgument(location.getWorld() != null, "Location has no world");
+        var level = ((org.bukkit.craftbukkit.CraftWorld) location.getWorld()).getHandle();
+        var copy = copy(level);
+        com.google.common.base.Preconditions.checkArgument(copy != null, "Error creating new entity.");
+        copy.setPos(location.getX(), location.getY(), location.getZ());
+        level.addFreshEntityWithPassengers(copy, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM);   // World#addEntity
+        return copy.getBukkitEntity();
+    }
+
+    @Override
+    public String getAsString() {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        return getHandle().saveAsPassenger(tag, false) ? tag.getAsString() : null;
+    }
+
+    /**
+     * Paper: 월드·자리·방향을 넣고, 아직 월드에 없으면 스폰한다. 이미 월드에 있는 엔티티는 false 이고, Paper 는 이때도 자리를 바꿔 버리지만(다른 월드면
+     * 엔티티가 망가진다) 여기서는 건드리지 않는다.
+     */
+    @Override
+    public boolean spawnAt(Location location, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        com.google.common.base.Preconditions.checkNotNull(location, "location cannot be null");
+        com.google.common.base.Preconditions.checkNotNull(reason, "reason cannot be null");
+        var nms = getHandle();
+        if (!nms.furnaceNotInWorld()) return false;
+        nms.setPos(location.getX(), location.getY(), location.getZ());
+        nms.setYRot(location.getYaw());   // setRot(yaw, pitch)
+        nms.setXRot(location.getPitch());
+        return ((org.bukkit.craftbukkit.CraftWorld) location.getWorld()).getHandle().addFreshEntity(nms, reason);
+    }
+
+    @Override
+    public boolean collidesAt(Location location) {
+        return st(s -> s.collidesAt(location.getX(), location.getY(), location.getZ()), false, "Entity#collidesAt");
+    }
+
+    @Override
+    public boolean wouldCollideUsing(org.bukkit.util.BoundingBox b) {
+        var box = new org.domi.furnace.api.world.Aabb(b.getMinX(), b.getMinY(), b.getMinZ(), b.getMaxX(), b.getMaxY(), b.getMaxZ());
+        return st(s -> s.collidesIn(box), false, "Entity#wouldCollideUsing");
+    }
+
+    @Override
+    public void broadcastHurtAnimation(java.util.Collection<org.bukkit.entity.Player> players) {
+        com.google.common.base.Preconditions.checkArgument(!players.contains(this), "Cannot broadcast hurt animation to self without a yaw");
+        for (org.bukkit.entity.Player p : players) ((CraftPlayer) p).sendHurtAnimation(0.0F, this);
+    }
+
+    @Override
+    public org.bukkit.Sound getSwimSound() { return sound(st(org.domi.furnace.api.entity.EntityValues::swimSound, "minecraft:entity.generic.swim", "Entity#getSwimSound")); }
+
+    @Override
+    public org.bukkit.Sound getSwimSplashSound() {
+        return sound(st(org.domi.furnace.api.entity.EntityValues::swimSplashSound, "minecraft:entity.generic.splash", "Entity#getSwimSplashSound"));
+    }
+
+    @Override
+    public org.bukkit.Sound getSwimHighSpeedSplashSound() {
+        return sound(st(org.domi.furnace.api.entity.EntityValues::swimHighSpeedSplashSound, "minecraft:entity.generic.splash", "Entity#getSwimHighSpeedSplashSound"));
+    }
+
+    private static org.bukkit.Sound sound(String key) { return org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(key)); }
+
+    @Override
+    public net.kyori.adventure.text.Component teamDisplayName() {
+        Text t = st(org.domi.furnace.api.entity.EntityValues::teamDisplayName, null, "Entity#teamDisplayName");
+        return t == null ? name() : org.domi.furnace.compat.paper.AdventureBridge.component(t);
+    }
+
     @Override
     public org.bukkit.entity.EntityType getType() {
         org.bukkit.entity.EntityType t = kind;
@@ -942,6 +1027,7 @@ public class CraftEntity implements Entity {
         // 아직 월드에 없는 엔티티: Paper CraftEntity#remove 와 같다 — discard(생성 중이면 원인 없음, 아니면 PLUGIN → 지우기 직전 EntityRemoveEvent)
         if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) {
             var nms = getHandle();
+            org.domi.furnace.compat.nms.NmsEntityFields.pluginRemoved(nms, true);
             nms.discard(nms.furnaceGenerationField() ? null : org.bukkit.event.entity.EntityRemoveEvent.Cause.PLUGIN);
             return;
         }

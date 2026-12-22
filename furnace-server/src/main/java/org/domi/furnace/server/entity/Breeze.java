@@ -100,6 +100,9 @@ public class Breeze extends Monster {
         super.customServerAiStep();
     }
 
+    /** 바닐라는 playLocalSound(서버에서는 아무것도 하지 않음) — 클라이언트가 스스로 낸다. */
+    @Override protected void playAmbientSound() {}
+
     @Override
     public String getAmbientSound() {
         if (getTarget() != null && onGround()) return null;

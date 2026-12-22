@@ -97,6 +97,33 @@ public final class AttributeMap {
 
     public List<AttributeInstance> all() { return new ArrayList<>(instances.values()); }
 
+    /** 바닐라 attributesToSync 의 지금 내용(꺼내지 않는다). */
+    public List<Attribute> pendingSync() { return dirty.stream().map(AttributeInstance::attribute).filter(Attribute::syncable).toList(); }
+
+    /** 바닐라 attributesToUpdate 의 지금 내용(꺼내지 않는다). */
+    public List<Attribute> pendingUpdate() { return toUpdate.stream().map(AttributeInstance::attribute).toList(); }
+
+    /** 보낼 목록을 이것들로 바꾼다(가지지 않은 속성은 IllegalArgumentException). */
+    public void pendingSync(java.util.Collection<Attribute> attributes) { replace(dirty, attributes); }
+
+    /** 갱신 목록을 이것들로 바꾼다. */
+    public void pendingUpdate(java.util.Collection<Attribute> attributes) { replace(toUpdate, attributes); }
+
+    private void replace(Set<AttributeInstance> set, java.util.Collection<Attribute> attributes) {
+        var next = attributes.stream().map(this::owned).toList();
+        set.clear();
+        set.addAll(next);
+    }
+
+    /** 바닐라 AttributeInstance.setDirty: 값이 그대로여도 바뀐 것으로 친다. */
+    public void markDirty(Attribute a) { owned(a).setDirty(); }
+
+    private AttributeInstance owned(Attribute a) {
+        AttributeInstance i = get(a);
+        if (i == null) throw new IllegalArgumentException("Can't find attribute " + a.name());
+        return i;
+    }
+
     /** 바뀐 속성들을 꺼내고 비운다(getAttributesToSync — 동기화 대상 전부 sendable 로 본다). */
     public List<AttributeInstance> takeDirty() {
         if (dirty.isEmpty()) return List.of();   // 틱마다 엔티티마다 불린다 — 바뀐 것이 없으면 목록·반복자를 만들지 않는다

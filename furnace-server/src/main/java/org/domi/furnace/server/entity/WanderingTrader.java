@@ -66,6 +66,9 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
         setTradingPlayer(null);
     }
 
+    /** 바닐라 AbstractVillager.changeDimension: 떠나기 전에 stopTrading. */
+    @Override protected void beforeDimensionChange() { setTradingPlayer(null); }
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();

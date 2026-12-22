@@ -621,6 +621,9 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
 
     @Override public MenuPlayer tradingPlayer() { return tradingPlayer; }
 
+    /** 바닐라 AbstractVillager.changeDimension: 떠나기 전에 stopTrading — 특별 가격을 되돌린 채로 저장 데이터를 뜬다. */
+    @Override protected void beforeDimensionChange() { setTradingPlayer(null); }
+
     /** 바닐라 getOffers: 아직 없으면 직업·레벨의 거래표로 만든다. */
     @Override
     public MerchantOffers offers() {

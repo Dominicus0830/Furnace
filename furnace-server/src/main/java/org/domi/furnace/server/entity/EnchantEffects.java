@@ -96,6 +96,16 @@ public final class EnchantEffects {
     }
 
     /** 장비 칸의 아이템을 깎는다(owner 가 크리에이티브 플레이어면 그대로). 부서지면 칸을 비우고 부서짐 이벤트. */
+    /**
+     * EnchantmentHelper.isImmuneToDamage(damage_immunity 효과): 차가운 걸음 부츠면 밟아서 타는 피해(#burn_from_stepping — 마그마 블록·모닥불)를 안 받는다.
+     * damageType 은 이름공간이 있어도 없어도 된다.
+     */
+    static boolean immuneToDamage(ItemStack boots, String damageType) {
+        return !boots.isEmpty() && org.domi.furnace.server.item.ItemTools.enchantmentLevel(boots, LocationEffects.FROST_WALKER) > 0
+                && org.domi.furnace.server.entity.damage.DamageType.keyHasTag(damageType, "burn_from_stepping")
+                && !org.domi.furnace.server.entity.damage.DamageType.keyHasTag(damageType, "bypasses_invulnerability");
+    }
+
     static void damageEquipment(ChunkLevel level, Targetable owner, EquipmentSlot slot, ItemStack stack, int amount) {
         damageEquipment(level, owner, slot, stack, amount, org.domi.furnace.api.event.entity.ItemDamageCause.ENCHANTMENT, null);
     }

@@ -236,6 +236,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCampfireStart;
     private final EventBusImpl.Flag wVehicleEnter;
     private final EventBusImpl.Flag wEntityMount;
+    private final EventBusImpl.Flag wEntityUnleash, wPlayerLeashEntity;
     private final EventBusImpl.Flag wVehicleExit;
     private final EventBusImpl.Flag wEntityDismount;
     private final EventBusImpl.Flag wPlayerFish;
@@ -435,6 +436,8 @@ public final class PluginGameEvents implements GameEvents {
         wCampfireStart = b.flag(CampfireStartEvent.class);
         wVehicleEnter = b.flag(VehicleEnterEvent.class);
         wEntityMount = b.flag(EntityMountEvent.class);
+        wEntityUnleash = b.flag(org.domi.furnace.api.event.entity.EntityUnleashEvent.class);
+        wPlayerLeashEntity = b.flag(org.domi.furnace.api.event.player.PlayerLeashEntityEvent.class);
         wItemMoved = b.flag(org.domi.furnace.api.event.inventory.InventoryItemMovedEvent.class);
         wExtinguish = b.flag(org.domi.furnace.api.event.block.BlockExtinguishEvent.class);
         wFireTicks = b.flag(org.domi.furnace.api.event.entity.EntityFireTicksChangeEvent.class);
@@ -617,12 +620,14 @@ public final class PluginGameEvents implements GameEvents {
 
     @Override
     public EntityDeathOutcome entityDeath(LivingEntity e, java.util.List<ItemStack> drops, int droppedExp,
-                                          org.domi.furnace.server.entity.damage.DeathSource killing) {
+                                          org.domi.furnace.server.entity.damage.DeathSource killing, org.domi.furnace.api.event.entity.DeathSound sound) {
         var conv = new ApiDrops(drops, items());
-        var ev = bus().call(new EntityDeathEvent((org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, e), conv.api(), droppedExp, e.maxHealth())
-                .withKillingDamage(killingDamage(killing, e.level().dimension())));
-        if (ev.isCancelled()) return new EntityDeathOutcome(true, ev.reviveHealth(), java.util.List.of(), 0);
-        return new EntityDeathOutcome(false, ev.reviveHealth(), conv.back(ev.drops(), "EntityDeathEvent"), ev.droppedExp());
+        var made = new EntityDeathEvent((org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, e), conv.api(), droppedExp, e.maxHealth())
+                .withKillingDamage(killingDamage(killing, e.level().dimension()));
+        made.deathSound(sound);
+        var ev = bus().call(made);
+        if (ev.isCancelled()) return new EntityDeathOutcome(true, ev.reviveHealth(), java.util.List.of(), 0, ev.deathSound());
+        return new EntityDeathOutcome(false, ev.reviveHealth(), conv.back(ev.drops(), "EntityDeathEvent"), ev.droppedExp(), ev.deathSound());
     }
 
     @Override
@@ -1301,6 +1306,27 @@ public final class PluginGameEvents implements GameEvents {
         return !bus().call(new org.domi.furnace.api.event.hanging.HangingPlaceEvent(EntityHandle.of(host, hanging), player == null ? null : host.player(player), dimension,
                 new BlockPos(clicked.x(), clicked.y(), clicked.z()), FACES[face], hand == 0 ? org.domi.furnace.api.entity.Hand.MAIN_HAND : org.domi.furnace.api.entity.Hand.OFF_HAND,
                 ApiConvert.item(item, items()))).isCancelled();
+    }
+
+    @Override
+    public boolean leashKnotPlace(Entity knot, Player player, String dimension, org.domi.furnace.server.block.Pos fence, int hand) {
+        if (!wHangingPlace.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.hanging.HangingPlaceEvent(EntityHandle.of(host, knot), host.player(player), dimension,
+                new BlockPos(fence.x(), fence.y(), fence.z()), "self", handOf(hand), org.domi.furnace.api.item.ItemStack.EMPTY)).isCancelled();
+    }
+
+    @Override
+    public Unleash entityUnleash(Entity e, org.domi.furnace.api.event.entity.UnleashReason reason, boolean dropLead, Player player, int hand) {
+        if (!wEntityUnleash.on()) return new Unleash(false, dropLead);
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityUnleashEvent(EntityHandle.of(host, e), reason, dropLead,
+                player == null ? null : host.player(player), player == null ? null : handOf(hand)));
+        return new Unleash(ev.isCancelled(), ev.dropLead());
+    }
+
+    @Override
+    public boolean playerLeashEntity(Entity e, org.domi.furnace.server.entity.Rider holder, Player player, int hand) {
+        if (!wPlayerLeashEntity.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.player.PlayerLeashEntityEvent(host.player(player), EntityHandle.of(host, e), api(holder), handOf(hand))).isCancelled();
     }
 
     private static org.domi.furnace.api.entity.Hand handOf(int hand) {

@@ -313,4 +313,6 @@ public final class ExperienceOrb extends Entity {
         if (amount >= 7) return 7;
         return amount >= 3 ? 3 : 1;
     }
+
+    @Override public String soundSource() { return "ambient"; }
 }

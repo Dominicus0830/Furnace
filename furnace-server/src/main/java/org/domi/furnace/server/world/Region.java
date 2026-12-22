@@ -2170,6 +2170,8 @@ public final class Region {
             if (landed > 0.0f && level != null && landingState >= 0) {   // ServerPlayer.checkFallDamage: 철퇴 착지 입자가 LivingEntity 입자보다 먼저
                 org.domi.furnace.server.entity.LandingParticles.spawnMaceDustPillar(level, p.vitals(), landingPos[0], landingPos[1], landingPos[2], landingState, landed);
             }
+            // LivingEntity.checkFallDamage 머리의 onChangedBlock(위치에 따라 켜지는 마법 부여) — 착지 입자보다 먼저
+            if (landed > 0.0f && level != null) org.domi.furnace.server.entity.PlayerLocationEffects.landed(p, level, () -> onSoulSpeedBlock(p));
             if (landed > 0.0f && level != null && landingState >= 0) {
                 // 바닐라 LivingEntity.checkFallDamage 의 착지 블록 입자(ServerPlayer.doCheckFallDamage → super): 발밑 칸 getOnPosLegacy
                 org.domi.furnace.server.entity.LandingParticles.spawn(level, m.x(), m.y(), m.z(),

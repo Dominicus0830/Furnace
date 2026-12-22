@@ -201,6 +201,9 @@ public final class ItemEntity extends Entity {
         }
     }
 
+    /** 바닐라 ItemEntity.changeDimension: 건너간 아이템이 닿자마자 둘레 아이템과 합친다. */
+    @Override protected void afterDimensionArrival() { mergeWithNeighbours(); }
+
     /** 바닐라 AABB 생성자는 min/max 를 정렬한다 — merge-radius.item < 0.375 면 y 가 뒤집히므로 Paper 처럼 정렬된 상자로(T-122 검토 R1). */
     private static AABB sortedInflate(AABB b, double dx, double dy, double dz) {
         return AABB.of(b.minX() - dx, b.minY() - dy, b.minZ() - dz, b.maxX() + dx, b.maxY() + dy, b.maxZ() + dz);
@@ -417,4 +420,6 @@ public final class ItemEntity extends Entity {
     private static UUID ints(int[] u) {
         return new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
     }
+
+    @Override public String soundSource() { return "ambient"; }
 }

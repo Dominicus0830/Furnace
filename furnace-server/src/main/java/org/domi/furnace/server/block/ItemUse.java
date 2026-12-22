@@ -705,7 +705,7 @@ public final class ItemUse {
             case "minecraft:end_crystal": return endCrystalOn(level, player, hand, hit, stack);
             case "minecraft:firework_rocket": return fireworkOn(level, player, hand, hit, stack);
             case "minecraft:item_frame", "minecraft:glow_item_frame", "minecraft:painting": return hangingOn(level, player, hand, hit, stack, n);
-            case "minecraft:lead": return leadOn(level, player, hit);
+            case "minecraft:lead": return leadOn(level, player, hand, hit);
             case "minecraft:brush": return level instanceof ChunkLevel cl ? org.domi.furnace.server.entity.Brushing.useOn(cl, player, hand) : InteractionResult.PASS;
             default: break;
         }
@@ -726,11 +726,11 @@ public final class ItemUse {
     }
 
     /** LeadItem.useOn: 울타리면 끌던 몹을 묶는다. 아니면 넘긴다(몹에게 쓰는 것은 엔티티 상호작용). */
-    private static InteractionResult leadOn(BlockLevel level, BlockActor player, Hit hit) {
+    private static InteractionResult leadOn(BlockLevel level, BlockActor player, int hand, Hit hit) {
         Pos pos = hit.pos();
         if (!B.isTag(level.getBlockState(pos), "minecraft:fences")) return InteractionResult.PASS;
         if (level instanceof ChunkLevel cl && player.handle() instanceof org.domi.furnace.server.entity.Player p) {
-            if (org.domi.furnace.server.entity.LeashFenceKnotEntity.bindPlayerMobs(p, cl, pos, player)) {
+            if (org.domi.furnace.server.entity.LeashFenceKnotEntity.bindPlayerMobs(p, cl, pos, hand)) {
                 cl.gameEvent("minecraft:block_attach", pos, player, -1);
                 return InteractionResult.SUCCESS;
             }
