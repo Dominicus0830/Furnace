@@ -104,7 +104,7 @@ final class CustomEntitiesImpl implements CustomEntities {
     /** 새로 만든 엔티티(넣기 전, 주인 스레드): 키를 쓰고 걸개를 단다. attach·spawn 은 목록에 든 뒤(핸들로 찾을 수 있게), 스폰 이벤트 전. */
     private void prepare(Reg r, org.domi.furnace.server.entity.Entity e) {
         e.persistentData(true).putString(org.domi.furnace.server.entity.Entity.CUSTOM_TYPE, r.type.key());
-        var h = new CustomEntityHooks(this, r, e);
+        var h = CustomEntityHooks.create(this, r, e);
         e.overrides = h;
         Runnable prev = e.afterInsert;
         e.afterInsert = () -> {
@@ -119,7 +119,7 @@ final class CustomEntitiesImpl implements CustomEntities {
         String key = e.customTypeKey();
         Reg r = key == null ? null : regs.get(key);
         if (r == null) return;   // 등록한 플러그인이 없다: 바닐라 바탕 종류로 두고 키·데이터는 보관
-        var h = new CustomEntityHooks(this, r, e);
+        var h = CustomEntityHooks.create(this, r, e);
         e.overrides = h;
         var pdc = e.persistentData(false);
         h.attach(pdc != null && pdc.tags().get(org.domi.furnace.server.entity.Entity.CUSTOM_DATA) instanceof org.domi.furnace.server.net.io.nbt.NbtCompound d
