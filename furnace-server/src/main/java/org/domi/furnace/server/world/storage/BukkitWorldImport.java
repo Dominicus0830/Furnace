@@ -34,15 +34,17 @@ public final class BukkitWorldImport {
 
     /** Bukkit 월드 폴더 접미사와 그 안의 바닐라 차원 폴더. */
     enum Dim {
-        NETHER("_nether", "DIM-1"),
-        END("_the_end", "DIM1");
+        NETHER("_nether", "DIM-1", "minecraft:the_nether"),
+        END("_the_end", "DIM1", "minecraft:the_end");
 
         final String worldSuffix;
         final String folder;
+        final String levelKey;
 
-        Dim(String worldSuffix, String folder) {
+        Dim(String worldSuffix, String folder, String levelKey) {
             this.worldSuffix = worldSuffix;
             this.folder = folder;
+            this.levelKey = levelKey;
         }
     }
 
@@ -64,6 +66,8 @@ public final class BukkitWorldImport {
     public static Result run(Path universe, String levelName, Path worldDir, LevelData levelData) throws IOException {
         Outcome nether = importDim(universe, levelName, worldDir, Dim.NETHER);
         Outcome end = importDim(universe, levelName, worldDir, Dim.END);
+        if (nether == Outcome.IMPORTED) importState(universe, levelName, Dim.NETHER, levelData);
+        if (end == Outcome.IMPORTED) importState(universe, levelName, Dim.END, levelData);
         boolean fight = false;
         if (end == Outcome.IMPORTED) {
             // CraftBukkit 은 엔드 월드의 PrimaryLevelData(<level>_the_end/level.dat)에 드래곤 전투를 저장한다.
@@ -76,6 +80,16 @@ public final class BukkitWorldImport {
             }
         }
         return new Result(nether, end, fight);
+    }
+
+    /** CraftBukkit 은 차원마다 level.dat 이 따로다: 주 월드와 다른 규칙·시간·날씨·스폰을 그 차원의 갈라진 상태로 가져온다. */
+    private static void importState(Path universe, String levelName, Dim dim, LevelData levelData) {
+        Path file = universe.resolve(levelName + dim.worldSuffix).resolve(LevelStorage.LEVEL_DAT);
+        NbtCompound data = BukkitWorldReport.readData(file);
+        NbtCompound state = data == null ? null : org.domi.furnace.server.world.DimensionState.ofLevelDat(data, levelData);
+        if (state == null) return;
+        levelData.dimensionState.put(dim.levelKey, state);
+        log.info(Lang.t("import.dimension-state", file, state.getCompound("GameRules").tags()));
     }
 
     private static Outcome importDim(Path universe, String levelName, Path worldDir, Dim dim) throws IOException {

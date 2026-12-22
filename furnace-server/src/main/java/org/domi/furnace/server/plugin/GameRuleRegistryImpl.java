@@ -1,5 +1,5 @@
 // Furnace.gameRules(): 바닐라·플러그인 게임 규칙. 플러그인 규칙은 /gamerule 아래에 붙고(접속자에게 트리를 다시 보낸다),
-// 플러그인이 꺼지면 떨어진다(값은 level.dat 에 남는다).
+// 플러그인이 꺼지면 떨어진다(값은 level.dat 에 남는다). 규칙 종류는 서버에 하나이고 값은 월드마다다 — 여기서 읽기는 주 오버월드, 쓰기는 모든 월드.
 package org.domi.furnace.server.plugin;
 
 import java.util.ArrayList;
@@ -47,14 +47,21 @@ final class GameRuleRegistryImpl implements GameRuleRegistry {
     }
 
     private synchronized void register(FurnacePlugin owner, GameRules.Rule rule) {
-        rules().register(owner.name(), rule);
+        synchronized (rules()) {   // 그 사이 붙는 월드가 빠지지 않게(ServerCore.attachState)
+            rules().register(owner.name(), rule);
+            for (var w : core().worlds()) if (w.gameRules() != null && w.gameRules() != rules()) w.gameRules().adoptCustom(rules());
+        }
         WorldCommands.addGameRule(core().commands().getDispatcher(), rule);
         resend();
     }
 
     /** 그 플러그인의 규칙을 뗀다(꺼질 때). */
     synchronized void unregisterAll(FurnacePlugin owner) {
-        List<GameRules.Rule> removed = rules().unregisterOwner(owner.name());
+        List<GameRules.Rule> removed;
+        synchronized (rules()) {
+            removed = rules().unregisterOwner(owner.name());
+            for (var w : core().worlds()) if (w.gameRules() != null && w.gameRules() != rules()) w.gameRules().unregisterOwner(owner.name());
+        }
         if (removed.isEmpty()) return;
         for (GameRules.Rule r : removed) WorldCommands.removeGameRule(core().commands().getDispatcher(), r.name());
         resend();
@@ -64,32 +71,35 @@ final class GameRuleRegistryImpl implements GameRuleRegistry {
         for (Player p : core().players()) core().commands().sendCommands(p);
     }
 
-    private GameRules.Rule require(GameRule<?> rule) {
-        GameRules.Rule r = rules().rule(rule.name());
+    static GameRules.Rule require(GameRules rules, GameRule<?> rule) {
+        GameRules.Rule r = rules.rule(rule.name());
         if (r == null) throw new IllegalArgumentException("no such game rule: " + rule.name());
         if (r.isBoolean() != (rule.type() == Boolean.class)) throw new IllegalArgumentException("game rule type mismatch: " + rule);
         return r;
     }
 
-    @Override
-    public <T> T get(GameRule<T> rule) {
-        GameRules.Rule r = require(rule);
-        int v = rules().raw(r.name());
+    static <T> T value(GameRules rules, GameRule<T> rule) {
+        GameRules.Rule r = require(rules, rule);
+        int v = rules.raw(r.name());
         return rule.type().cast(r.isBoolean() ? (Object) (v != 0) : (Object) v);
     }
 
+    static int raw(Object value) {
+        java.util.Objects.requireNonNull(value, "value");
+        return value instanceof Boolean b ? (b ? 1 : 0) : (Integer) value;
+    }
+
+    @Override
+    public <T> T get(GameRule<T> rule) { return value(rules(), rule); }
+
     @Override
     public <T> T defaultValue(GameRule<T> rule) {
-        GameRules.Rule r = require(rule);
+        GameRules.Rule r = require(rules(), rule);
         return rule.type().cast(r.isBoolean() ? (Object) (r.defaultValue() != 0) : (Object) r.defaultValue());
     }
 
     @Override
-    public <T> void set(GameRule<T> rule, T value) {
-        GameRules.Rule r = require(rule);
-        java.util.Objects.requireNonNull(value, "value");
-        rules().set(r.name(), value instanceof Boolean b ? (b ? 1 : 0) : (Integer) value);
-    }
+    public <T> void set(GameRule<T> rule, T value) { core().setGameRuleEverywhere(require(rules(), rule).name(), raw(value)); }
 
     @Override
     public Optional<GameRule<?>> find(String name) {
