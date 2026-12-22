@@ -33,7 +33,7 @@ public abstract class TrunkPlacer {
 
     // fancy_trunk_placer의 대각선 가지처럼 axis를 정해 심을 때 사용(0=x, 1=y, 2=z, -1 이면 trunk_provider 가 준 그대로).
     protected final boolean placeLog(FeatureWorldView view, WorldgenRandom random, BlockPos pos, int axis, TreeConfig config, List<BlockPos> logs) {
-        if (!TreeFeature.validTreePos(view, pos, config)) return false;
+        if (!validTreePos(view, pos, config)) return false;
         int state = config.trunkProvider().getState(random, pos.x(), pos.y(), pos.z());
         view.setBlock(pos.x(), pos.y(), pos.z(), axis < 0 ? state : config.props().withAxis(state, axis));
         logs.add(pos);
@@ -49,9 +49,12 @@ public abstract class TrunkPlacer {
         }
     }
 
+    /** 줄기가 이 칸에 자랄 수 있는가 — 바닐라처럼 줄기 종류가 넓힐 수 있다. */
+    protected boolean validTreePos(FeatureWorldView view, BlockPos pos, TreeConfig config) { return TreeFeature.validTreePos(view, pos, config); }
+
     public boolean isFree(FeatureWorldView view, BlockPos pos, TreeConfig config) {
         int state = view.getBlock(pos.x(), pos.y(), pos.z());
-        return TreeFeature.validTreePos(view, pos, config)
+        return validTreePos(view, pos, config)
             || TreeFeature.isLog(state, config);
     }
 

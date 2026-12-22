@@ -13,10 +13,6 @@ import org.domi.furnace.server.world.gen.feature.TreeFeature;
 import org.domi.furnace.server.world.gen.feature.TreeIntProvider;
 
 // vanilla RootPlacer + MangroveRootPlacer를 하나로 합쳐 포팅(다른 root placer 타입이 없어 계층 불필요).
-//
-// canPlaceRoot의 canGrowThrough(#minecraft:mangrove_roots_can_grow_through) 분기는 의도적으로 미구현 —
-// worldgen-oracle(OracleMain)이 이 태그를 바인딩하지 않아 oracle(ground truth) 기준으로도 항상 공집합이므로,
-// 표준 validTreePos만으로 oracle과 byte-exact 일치한다(UpwardsBranchingTrunkPlacer와 동일 근거).
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.feature.rootplacers.MangroveRootPlacer")
 public final class MangroveRootPlacer {
     // vanilla Direction.Plane.HORIZONTAL 순회 순서 (NORTH, EAST, SOUTH, WEST).
@@ -32,6 +28,7 @@ public final class MangroveRootPlacer {
     private final int maxRootWidth;
     private final int maxRootLength;
     private final float randomSkewChance;
+    private final Set<Integer> canGrowThrough;   // can_grow_through 의 전 상태
     private final Set<Integer> muddyRootsIn;  // mud·muddy_mangrove_roots 전 상태
     private final StateProvider muddyRootsProvider;
 
@@ -39,7 +36,7 @@ public final class MangroveRootPlacer {
             TreeIntProvider trunkOffsetY, StateProvider rootProvider,
             float aboveRootPlacementChance, StateProvider aboveRootProvider,
             int maxRootWidth, int maxRootLength, float randomSkewChance,
-            Set<Integer> muddyRootsIn, StateProvider muddyRootsProvider) {
+            Set<Integer> canGrowThrough, Set<Integer> muddyRootsIn, StateProvider muddyRootsProvider) {
         this.trunkOffsetY = trunkOffsetY;
         this.rootProvider = rootProvider;
         this.above = aboveRootProvider != null;
@@ -48,6 +45,7 @@ public final class MangroveRootPlacer {
         this.maxRootWidth = maxRootWidth;
         this.maxRootLength = maxRootLength;
         this.randomSkewChance = randomSkewChance;
+        this.canGrowThrough = canGrowThrough;
         this.muddyRootsIn = muddyRootsIn;
         this.muddyRootsProvider = muddyRootsProvider;
     }
@@ -121,7 +119,7 @@ public final class MangroveRootPlacer {
     }
 
     private boolean canPlaceRoot(FeatureWorldView view, BlockPos pos, TreeConfig config) {
-        return TreeFeature.validTreePos(view, pos, config);
+        return TreeFeature.validTreePos(view, pos, config) || canGrowThrough.contains(view.getBlock(pos.x(), pos.y(), pos.z()));
     }
 
     private void placeRoot(FeatureWorldView view, WorldgenRandom random, BlockPos pos, TreeConfig config, List<BlockPos> roots) {

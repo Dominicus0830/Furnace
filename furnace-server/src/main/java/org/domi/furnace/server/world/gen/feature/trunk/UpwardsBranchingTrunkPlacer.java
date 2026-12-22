@@ -2,6 +2,7 @@ package org.domi.furnace.server.world.gen.feature.trunk;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.domi.furnace.server.world.gen.carver.WorldgenRandom;
 import org.domi.furnace.server.world.gen.feature.BlockPos;
 import org.domi.furnace.server.world.gen.feature.FeatureWorldView;
@@ -11,24 +12,27 @@ import org.domi.furnace.server.world.gen.feature.TreeIntProvider;
 
 // vanilla UpwardsBranchingTrunkPlacer 포팅 (맹그로브 등). 몸통을 곧게 올리며 매 로그마다 확률적으로
 // 곁가지를 낸다.
-//
-// canGrowThrough(#minecraft:mangrove_logs_can_grow_through)는 의도적으로 구현하지 않음 —
-// worldgen-oracle의 OracleMain이 이 태그를 바인딩하지 않아(datagen 모드 미바인딩 태그는 공집합)
-// oracle(ground truth) 기준으로도 이 분기는 항상 false이므로, 표준 validTreePos만으로 oracle과
-// byte-exact 일치한다(result.md Caveats 참조).
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.feature.trunkplacers.UpwardsBranchingTrunkPlacer")
 public final class UpwardsBranchingTrunkPlacer extends TrunkPlacer {
     private final TreeIntProvider extraBranchSteps;
     private final float placeBranchPerLogProbability;
     private final TreeIntProvider extraBranchLength;
+    private final Set<Integer> canGrowThrough;   // can_grow_through 의 전 상태
 
     public UpwardsBranchingTrunkPlacer(
             int baseHeight, int heightRandA, int heightRandB,
-            TreeIntProvider extraBranchSteps, float placeBranchPerLogProbability, TreeIntProvider extraBranchLength) {
+            TreeIntProvider extraBranchSteps, float placeBranchPerLogProbability, TreeIntProvider extraBranchLength,
+            Set<Integer> canGrowThrough) {
         super(baseHeight, heightRandA, heightRandB);
         this.extraBranchSteps = extraBranchSteps;
         this.placeBranchPerLogProbability = placeBranchPerLogProbability;
         this.extraBranchLength = extraBranchLength;
+        this.canGrowThrough = canGrowThrough;
+    }
+
+    @Override
+    protected boolean validTreePos(FeatureWorldView view, BlockPos pos, TreeConfig config) {
+        return super.validTreePos(view, pos, config) || canGrowThrough.contains(view.getBlock(pos.x(), pos.y(), pos.z()));
     }
 
     @Override
