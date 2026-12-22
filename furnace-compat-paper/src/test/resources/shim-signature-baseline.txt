@@ -394,7 +394,6 @@ descriptor	org/bukkit/craftbukkit/tag/CraftEntityTag	<init>(Lorg/domi/furnace/co
 descriptor	org/bukkit/craftbukkit/tag/CraftFluidTag	<init>(Lorg/domi/furnace/compat/paper/CompatTags$Kind;Lorg/bukkit/NamespacedKey;)V	기준=#f342996ee55e	T-264 P2b: Furnace 클래스를 Paper 이름으로 옮김 — Furnace 생성자(태그 종류·키)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/tag/CraftItemTag	<init>(Lorg/domi/furnace/compat/paper/CompatTags$Kind;Lorg/bukkit/NamespacedKey;)V	기준=#f342996ee55e	T-264 P2b: Furnace 클래스를 Paper 이름으로 옮김 — Furnace 생성자(태그 종류·키)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/tag/CraftTag	<init>(Lorg/domi/furnace/compat/paper/CompatTags$Kind;Lorg/bukkit/NamespacedKey;)V	기준=#f342996ee55e	T-264 P2b: Furnace 클래스를 Paper 이름으로 옮김 — Furnace 생성자(태그 종류·키)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
-member-access	net/minecraft/core/component/TypedDataComponent	toString()Ljava/lang/String;	shim 만 final	명세 ref 틀 레코드(컴파일 전용) — 실행 때는 껍데기 jar 의 진짜 클래스가 이긴다
 member-access	net/minecraft/nbt/CollectionTag	<init>()V	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 member-access	net/minecraft/network/protocol/game/ServerboundMovePlayerPacket	hasPos : Z	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 member-access	net/minecraft/network/protocol/game/ServerboundMovePlayerPacket	hasRot : Z	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -403,7 +402,6 @@ member-access	net/minecraft/network/protocol/game/ServerboundMovePlayerPacket	xR
 member-access	net/minecraft/network/protocol/game/ServerboundMovePlayerPacket	y : D	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 member-access	net/minecraft/network/protocol/game/ServerboundMovePlayerPacket	yRot : F	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 member-access	net/minecraft/network/protocol/game/ServerboundMovePlayerPacket	z : D	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-member-access	net/minecraft/util/InclusiveRange	toString()Ljava/lang/String;	shim 만 final	명세 ref 틀 레코드(컴파일 전용) — 실행 때는 껍데기 jar 의 진짜 클래스가 이긴다
 member-access	net/minecraft/world/entity/player/ProfilePublicKey$Data	equals(Ljava/lang/Object;)Z	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 member-access	net/minecraft/world/item/context/BlockPlaceContext	<init>(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/phys/BlockHitResult;)V	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 member-access	net/minecraft/world/item/context/UseOnContext	<init>(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/phys/BlockHitResult;)V	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
