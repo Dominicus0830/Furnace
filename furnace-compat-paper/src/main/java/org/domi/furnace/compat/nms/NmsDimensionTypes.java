@@ -28,7 +28,7 @@ public final class NmsDimensionTypes {
             c = cache;
             if (c != null && c.server() == server && c.ids().equals(ids)) return c.registry();
             NmsMappedRegistry<DimensionType> r = new NmsMappedRegistry<>(Registries.DIMENSION_TYPE);
-            for (String id : ids) r.add(ResourceLocation.parse(id), new DimensionType(id));
+            for (String id : ids) r.add(ResourceLocation.parse(id), DimensionType.furnaceOf(id));
             cache = new Synced(server, ids, r);
             return r;
         }

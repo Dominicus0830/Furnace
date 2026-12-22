@@ -16,8 +16,10 @@ public final class DimensionType implements org.domi.furnace.compat.nms.port.Por
         this.typeKey = world.dimensionType();
     }
 
+    private DimensionType(String typeKey) { this.typeKey = typeKey; }
+
     /** 레지스트리 항목(호환 모듈 전용): 그 타입을 쓰는 월드가 있어야 값을 읽을 수 있다. */
-    public DimensionType(String typeKey) { this.typeKey = typeKey; }
+    public static DimensionType furnaceOf(String typeKey) { return new DimensionType(typeKey); }
 
     private org.domi.furnace.api.world.World world() {
         var ref = world;
