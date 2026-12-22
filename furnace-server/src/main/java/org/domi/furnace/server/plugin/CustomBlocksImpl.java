@@ -79,6 +79,7 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         if (!NAME.matcher(name).matches()) throw new IllegalArgumentException("invalid custom block name: " + name);
         String key = plugin.description().namespace() + ":" + name;
         if (regs.containsKey(key)) throw new IllegalArgumentException("custom block type already registered: " + key);
+        host.customItems().checkBlockItem(key, new CustomBlockType(key, spec, behavior).item());
         var blocks = host.core().world().blockRegistry();
         int carrier = ApiConvert.stateId(spec.carrier(), blocks);   // 모르는 블록·속성이면 IllegalArgumentException
         int breakAs = ApiConvert.stateId(spec.breakAs(), blocks);
@@ -111,6 +112,7 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
     }
 
     private void rebuild() {
+        host.customItems().changed();   // 이 블록의 아이템도 키로 꺼낼 수 있다
         boolean[] t = new boolean[org.domi.furnace.server.block.Blocks.get().stateCount()];
         boolean ticking = false;
         for (Reg r : regs.values()) {
@@ -133,6 +135,19 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
     public Collection<CustomBlockType> types() {
         List<CustomBlockType> out = new ArrayList<>(regs.size());
         for (Reg r : regs.values()) out.add(r.type());
+        return out;
+    }
+
+    /** 키의 블록을 놓는 서버 아이템 하나, 없으면 null. */
+    ItemStack itemOf(String key) {
+        Reg r = regs.get(key);
+        return r == null ? null : r.item();
+    }
+
+    /** 놓는 아이템이 있는 종류의 키. */
+    List<String> itemKeys() {
+        List<String> out = new ArrayList<>();
+        for (Reg r : regs.values()) if (r.item() != null) out.add(r.type().key());
         return out;
     }
 

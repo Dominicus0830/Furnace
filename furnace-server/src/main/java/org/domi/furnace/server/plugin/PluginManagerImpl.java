@@ -455,6 +455,7 @@ public final class PluginManagerImpl implements PluginManager {
         host.packetsImpl().unregisterAll(p);
         host.services().unregisterAll(p);   // 이 플러그인이 올린 서비스 제공자
         host.translations().unregisterAll(p);   // 이 플러그인이 올린 번역 저장소
+        host.customItems().removeAll(p);   // 사용자 아이템 종류(있던 스택은 이름·텍스처를 가진 바탕 아이템)
         host.itemBehaviors().removeAll(p);   // 아이템 동작(바닐라로 돌아간다)
         host.customBlocks().removeAll(p);   // 사용자 블록 종류(놓인 칸은 바탕 상태의 바닐라 블록, 표시는 남는다)
         host.virtualImpl().removeAll(p);   // 가상 엔티티·가짜 탭 줄
