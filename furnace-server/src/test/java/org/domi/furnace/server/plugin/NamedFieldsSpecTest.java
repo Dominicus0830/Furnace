@@ -52,7 +52,9 @@ class NamedFieldsSpecTest {
             // 전리품 용기 다시 채우기 기록(2026-12-22): 보기가 서버 LootableData 의 칸을 EntityEdit.OnLootable 로 읽고 쓴다
             Map.entry("PaperLootableInventoryData#lastFill", new String[] {"org.domi.furnace.server.loot.LootableData", "lastFill"}),
             Map.entry("PaperLootableInventoryData#nextRefill", new String[] {"org.domi.furnace.server.loot.LootableData", "nextRefill"}),
-            Map.entry("PaperLootableInventoryData#numRefills", new String[] {"org.domi.furnace.server.loot.LootableData", "numRefills"}));
+            Map.entry("PaperLootableInventoryData#numRefills", new String[] {"org.domi.furnace.server.loot.LootableData", "numRefills"}),
+            // 엔더 상자 칸(2026-12-22): 접속한 플레이어의 PlayerEnderChestContainer 만 서버 칸을 비춘 목록을 준다(NmsPlayerEnderChest)
+            Map.entry("SimpleContainer#items", new String[] {"org.domi.furnace.server.entity.EnderChestInventory", "items"}));
 
     private static final Map<Character, Class<?>> PRIMS = Map.of('Z', boolean.class, 'B', byte.class, 'C', char.class, 'S', short.class,
             'I', int.class, 'J', long.class, 'F', float.class, 'D', double.class);
