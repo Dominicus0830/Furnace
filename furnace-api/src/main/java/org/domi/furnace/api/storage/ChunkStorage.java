@@ -47,6 +47,14 @@ public interface ChunkStorage {
     default boolean contains(Kind kind, int chunkX, int chunkZ) throws IOException { return read(kind, chunkX, chunkZ) != null; }
 
     /**
+     * 그 청크를 지운다(없던 청크면 아무것도 하지 않는다). 서버 스스로는 지우지 않고, 플러그인이 월드 저장 파일의 청크를 직접 지울 때만 불린다.
+     * 기본은 지원하지 않는다는 예외 — 부른 플러그인에게 쓰기 실패로 전해지고 저장된 값은 그대로 남는다.
+     */
+    default void delete(Kind kind, int chunkX, int chunkZ) throws IOException {
+        throw new IOException("this chunk storage cannot delete chunks: " + getClass().getName());
+    }
+
+    /**
      * 지금까지 받은 쓰기를 오래 남는 곳에 내린다(바닐라 {@code save-all flush}·서버 종료 때). 종류마다 한 번씩, 여러 번 불릴 수 있다.
      * 기본은 아무것도 하지 않는다.
      */

@@ -9,7 +9,7 @@ import org.domi.furnace.compat.nms.NmsStorage;
 
 /**
  * Paper(moonrise) 지역 파일 IO 스레드의 정적 읽기 길(NMS shim 5e — voxy 가 먼 거리 지형을 디스크에서 읽는다). Furnace 는 서버의 IO 차례(그 파일의 앞선 저장 뒤)에서
- * 읽는다 — 저장 대기분을 돌려주는 Paper 와 끝 상태가 같다. 우선순위는 받기만 한다(Furnace IO 차례는 들어온 순서). 저장·우선순위 바꾸기·비우기는 없다.
+ * 읽는다 — 저장 대기분을 돌려주는 Paper 와 끝 상태가 같다. 우선순위는 받기만 한다(Furnace IO 차례는 들어온 순서). 저장도 그 차례에 넣는다.
  */
 public final class RegionFileIOThread {
 
@@ -59,4 +59,36 @@ public final class RegionFileIOThread {
             throw new java.io.IOException(t);
         }
     }
+
+    /** Paper: 이 스레드가 IO 를 기다릴 때의 우선순위 — 틱 스레드면 BLOCKING, 아니면 HIGHEST. */
+    public static PrioritisedExecutor.Priority getIOBlockingPriorityForCurrentThread() {
+        return ca.spottedleaf.moonrise.common.util.TickThread.isTickThread() ? PrioritisedExecutor.Priority.BLOCKING : PrioritisedExecutor.Priority.HIGHEST;
+    }
+
+    /** 그 청크의 저장된 데이터를 바꾼다(data 가 null 이면 지운다). 기다리지 않으며, 뒤에 부른 읽기는 이 값을 본다. 쓰기 실패는 Paper 처럼 로그로 남긴다. 아무 스레드. */
+    public static void scheduleSave(ServerLevel world, int chunkX, int chunkZ, CompoundTag data, RegionFileType type) {
+        scheduleSave(world, chunkX, chunkZ, data, type, PrioritisedExecutor.Priority.NORMAL);
+    }
+
+    /** {@link #scheduleSave(ServerLevel, int, int, CompoundTag, RegionFileType)} 와 같다(우선순위는 받기만 한다). */
+    public static void scheduleSave(ServerLevel world, int chunkX, int chunkZ, CompoundTag data, RegionFileType type, PrioritisedExecutor.Priority priority) {
+        if (!PrioritisedExecutor.Priority.isValidPriority(priority)) throw new IllegalArgumentException("Invalid priority: " + priority);
+        NmsStorage.write(world, type.ordinal(), chunkX, chunkZ, data, "RegionFileIOThread#scheduleSave").whenComplete((ok, err) -> {
+            if (err == null) return;
+            org.slf4j.LoggerFactory.getLogger(RegionFileIOThread.class).error(org.domi.furnace.compat.i18n.CompatLang.t("compat.region-write-failed",
+                    type, chunkX, chunkZ, world.getWorld().getName()), NmsStorage.unwrap(err));
+        });
+    }
+
+    /** 지금까지 넣은 읽기·저장이 모두 끝날 때까지 기다린다(모든 월드). */
+    public static void flush() {
+        try {
+            NmsStorage.barrier();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /** 그 월드의 지역 파일들을 디스크에 내린다. */
+    public static void flushRegionStorages(ServerLevel world) throws java.io.IOException { org.domi.furnace.compat.nms.NmsLevelStorages.flush(world); }
 }

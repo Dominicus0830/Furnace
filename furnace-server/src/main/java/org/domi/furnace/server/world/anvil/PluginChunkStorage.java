@@ -103,6 +103,14 @@ public final class PluginChunkStorage {
         }
     }
 
+    void delete(ChunkStorage.Kind kind, int chunkX, int chunkZ) throws IOException {
+        try {
+            backend.delete(kind, chunkX, chunkZ);
+        } catch (RuntimeException e) {
+            throw new IOException("storage backend " + key + " failed: delete " + kind + " " + chunkX + "," + chunkZ, e);
+        }
+    }
+
     void flush() throws IOException {
         try {
             backend.flush();
