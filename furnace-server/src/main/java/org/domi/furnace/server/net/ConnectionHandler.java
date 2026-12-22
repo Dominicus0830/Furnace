@@ -1166,6 +1166,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             send(ctx, new SetCompression(compressionThreshold)); // 비압축으로 나감
             ctx.pipeline().addAfter("frameDecoder", "decompress", new CompressionDecoder(compressionThreshold));
             ctx.pipeline().addAfter("frameEncoder", "compress", new CompressionEncoder(compressionThreshold));
+            ChannelHooks hook = login.core == null ? null : login.core.channelHooks();
+            if (hook != null) hook.compressed(ctx.channel());
         }
         java.util.List<Player> dupes = duplicateSessions(playerUuid);
         if (dupes.isEmpty()) { completeLogin(ctx, profile); return; }
@@ -1257,10 +1259,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.CONFIGURATION_SERVERBOUND_SELECT_KNOWN_PACKS -> { // Serverbound Known Packs → 레지스트리 전송 후 종료
                 if (knownPacksHandled) return;                           // 반복 요청은 무시(증폭 방지)
                 knownPacksHandled = true;
+                boolean knowsCore = KnownPacksClientbound.matches(frame);   // 다르면 바닐라처럼 레지스트리 내용을 전부 보낸다
                 RegistrySet regs = registries();
                 regs.lateTail().close();   // 첫 접속이 레지스트리를 받은 뒤로는 늦은 바이옴을 받지 않는다(클라이언트가 모른다)
                 for (String registry : regs.registryKeys()) {
-                    send(ctx, new RegistryData(registry, java.util.List.copyOf(regs.entries(registry)), regs));
+                    send(ctx, new RegistryData(registry, java.util.List.copyOf(regs.entries(registry)), regs, knowsCore));
                 }
                 // 레지스트리 뒤, Finish 앞(바닐라 순서). 데이터 팩이 있으면 거기서 읽은 태그, 없으면 미리 만든 태그 파일.
                 var dp = login.core != null ? login.core.dataPacks() : null;
@@ -1682,7 +1685,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         this.joining = p;
         // 전역 스레드에서 도는 동안: LoginPlay 전에 처리기(PlayerCreateEvent 등)가 보낸 패킷이 이벤트 루프로 먼저 나가지 않게 조인 이벤트 직전까지 모은다
         if (mainRunner != null) p.holdSends();
-        if (login.core != null) login.core.plugins().packetsImpl().attach(p);   // 플러그인 패킷 리스너 — 첫 play 패킷(login)부터
+        if (login.core != null) {
+            login.core.plugins().packetsImpl().attach(p);   // 플러그인 패킷 리스너 — 첫 play 패킷(login)부터
+            ChannelHooks hook = login.core.channelHooks();
+            if (hook != null) hook.entering(ctx.channel(), p);   // 통로에 단 플러그인 처리기도 같은 때부터
+        }
         p.clientBrand(clientBrand);   // 바닐라 클라이언트는 brand 를 구성 단계에서 보낸다 — Player 가 생기기 전이라 여기서 넘긴다
         p.pluginChannels(pluginChannels);
         p.dimension(world.dimension());

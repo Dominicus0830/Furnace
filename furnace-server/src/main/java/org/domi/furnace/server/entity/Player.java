@@ -753,7 +753,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public int remainingFireTicks() { return remainingFireTicks; }
 
+    /** Player.setRemainingFireTicks: 피해를 받지 않는 능력(크리에이티브·관전)이면 길어야 1틱 — 용암에 들어가도 불붙은 모습이 남지 않는다. */
     public void setRemainingFireTicks(int ticks) {
+        if (ticks > 1 && vitals.abilityInvulnerable()) ticks = 1;
         remainingFireTicks = Entity.fireTicksChange(this, vitals.env().gameEvents(), remainingFireTicks, ticks, false);
     }
 

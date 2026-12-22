@@ -20,8 +20,10 @@ public final class CompressionEncoder extends MessageToByteEncoder<ByteBuf> {
         return v;
     }
 
-    /** 이미 이 인코더 형식([VarInt dataLen][zlib 또는 원본])으로 만든 payload. 다시 압축하지 않고 넘긴다. */
-    public record Precompressed(ByteBuf payload) {}
+    /** 이미 이 인코더 형식([VarInt dataLen][zlib 또는 원본])으로 만든 payload. 다시 압축하지 않고 넘긴다. {@code body} 는 압축 전 본문(모르면 null). */
+    public record Precompressed(ByteBuf payload, int packetId, byte[] body) {
+        public Precompressed(ByteBuf payload) { this(payload, -1, null); }
+    }
 
     private final int threshold;
     private final int level;

@@ -90,7 +90,7 @@ class GameRegistryApiTest {
         assertTrue(moon.tags().get("biomes") instanceof org.domi.furnace.server.net.io.nbt.NbtList);
 
         assertTrue(regs.entries("minecraft:painting_variant").contains("game:big"));
-        assertEquals((byte) 4, regs.data("minecraft:painting_variant", "game:big").tags().get("width"));
+        assertEquals(4, regs.data("minecraft:painting_variant", "game:big").tags().get("width"));
         var zap = regs.data("minecraft:enchantment", "game:zap");
         assertEquals("#minecraft:enchantable/sword", zap.getString("supported_items"));
         Object desc = zap.tags().get("description");   // 글자만 있는 Text 는 JSON 문자열 꼴

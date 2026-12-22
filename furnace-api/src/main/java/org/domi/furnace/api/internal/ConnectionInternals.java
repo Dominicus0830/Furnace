@@ -22,6 +22,9 @@ public interface ConnectionInternals {
      */
     void execute(Runnable task);
 
+    /** 이 접속의 진짜 채널({@code io.netty.channel.Channel}). 직접 쓰지 말고 {@link Internals#onChannelOpen} 에서 붙여 둔 것을 찾는 데만 쓴다. */
+    default Object channel() { throw new UnsupportedOperationException("channel"); }
+
     /** 걸개를 건다(하나뿐 — 새로 걸면 앞의 것을 갈아 끼운다). null 이면 뗀다. 아무 스레드. */
     void tap(Tap tap);
 
