@@ -239,6 +239,8 @@ public final class ProfiledScheduling {
 
         @Override
         public RegionAccess openRegionAccess() { return ((GlobalScheduler) d).openRegionAccess(); }
+        @Override
+        public RegionAccess openRegionAccess(long maxWaitMillis) { return ((GlobalScheduler) d).openRegionAccess(maxWaitMillis); }
     }
 
     // ------------------------------------------------------------------ 비동기 실행기

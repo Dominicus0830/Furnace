@@ -62,6 +62,9 @@ public final class GlobalThread implements GlobalScheduler, ThreadOwner, AutoClo
     @Override
     public RegionAccess openRegionAccess() { return org.domi.furnace.server.world.RegionBorrow.open(); }
 
+    @Override
+    public RegionAccess openRegionAccess(long maxWaitMillis) { return org.domi.furnace.server.world.RegionBorrow.open(maxWaitMillis); }
+
     /** 관측: 실행을 기다리는 작업 수(박동·벽시계 지연처럼 아직 때가 안 된 예약은 세지 않는다). */
     public int queueLength() {
         int n = 0;
