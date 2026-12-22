@@ -163,34 +163,46 @@ class PacketRegistryShimTest {
     }
 
     @Test
-    void idDispatchCodecKeepsPositionsAndRejectsDuplicates() {
+    void idDispatchCodecWritesVarIntIdThenBody() {
         PacketType<?> a = new PacketType<>(PacketFlow.CLIENTBOUND, ResourceLocation.withDefaultNamespace("a"));
         PacketType<?> b = new PacketType<>(PacketFlow.CLIENTBOUND, ResourceLocation.withDefaultNamespace("b"));
-        IdDispatchCodec.Builder<ByteBuf, Object, Object> builder = IdDispatchCodec.builder(x -> null);
-        StreamCodec<ByteBuf, Object> sc = StreamCodec.unit("x");
-        builder.add(a, sc).add(b, sc);
-        IdDispatchCodec<ByteBuf, Object, Object> codec = builder.build();
+        StreamCodec<ByteBuf, Object> bytes = StreamCodec.of((buf, v) -> buf.writeByte((Integer) v), buf -> (int) buf.readByte());
+        StreamCodec<ByteBuf, Object> broken = StreamCodec.of((buf, v) -> { throw new IllegalArgumentException("x"); }, buf -> { throw new IllegalArgumentException("x"); });
+        IdDispatchCodec<ByteBuf, Object, Object> codec = IdDispatchCodec.<ByteBuf, Object, Object>builder(x -> x.equals(7) ? b : x.equals(8) ? a : "nope").add(a, broken).add(b, bytes).build();
         assertEquals(0, codec.idOf(a));
         assertEquals(1, codec.idOf(b));
         assertEquals(-1, codec.idOf("nope"));
         assertSame(b, codec.typeOf(1));
         assertNull(codec.typeOf(2));
-        assertThrows(IllegalStateException.class, () -> IdDispatchCodec.<ByteBuf, Object, Object>builder(x -> null).add(a, sc).add(a, sc).build());
-        // 패킷 바이트 변환은 아직 없다 — 지어내지 않고 던진다
-        assertThrows(UnsupportedNmsCall.class, () -> codec.encode(Unpooled.buffer(), "x"));
-        assertThrows(UnsupportedNmsCall.class, () -> codec.decode(Unpooled.buffer()));
+        assertThrows(IllegalStateException.class, () -> IdDispatchCodec.<ByteBuf, Object, Object>builder(x -> null).add(a, bytes).add(a, bytes).build());
+
+        ByteBuf out = Unpooled.buffer();
+        codec.encode(out, 7);
+        assertArrayEquals(new byte[] {1, 7}, io.netty.buffer.ByteBufUtil.getBytes(out));
+        assertEquals(7, codec.decode(out));
+        // 바닐라 예외 문장
+        assertEquals("Sending unknown packet 'nope'", assertThrows(io.netty.handler.codec.EncoderException.class, () -> codec.encode(Unpooled.buffer(), 9)).getMessage());
+        assertEquals("Failed to encode packet '" + a + "'", assertThrows(io.netty.handler.codec.EncoderException.class, () -> codec.encode(Unpooled.buffer(), 8)).getMessage());
+        assertEquals("Received unknown packet id 2", assertThrows(io.netty.handler.codec.DecoderException.class, () -> codec.decode(Unpooled.wrappedBuffer(new byte[] {2}))).getMessage());
+        assertEquals("Failed to decode packet '" + a + "'", assertThrows(io.netty.handler.codec.DecoderException.class, () -> codec.decode(Unpooled.wrappedBuffer(new byte[] {0}))).getMessage());
     }
 
+    /** 접속 틀(bind)의 코덱으로 패킷을 바이트로 쓰고 다시 읽는다 — 빈 본문·모르는 값은 지어내지 않고 던진다. */
     @Test
-    void shimProtocolsSerializersThrowInsteadOfInventingBytes() throws Exception {
-        ProtocolInfo.Unbound<?, ?> game = unboundTemplates("game").get(0);
+    void boundProtocolCodecWritesPacketBytes() throws Exception {
+        ProtocolInfo.Unbound<?, ?> game = unboundTemplates("game").stream().filter(u -> u.flow() == PacketFlow.CLIENTBOUND).findFirst().orElseThrow();
         @SuppressWarnings({"unchecked", "rawtypes"})
-        ProtocolInfo<?> bound = ((ProtocolInfo.Unbound) game).bind(Function.identity());
-        Object serializer = entryField(byId(bound).get(1), "serializer");
+        ProtocolInfo<?> bound = ((ProtocolInfo.Unbound) game).bind(net.minecraft.network.RegistryFriendlyByteBuf.decorator(MinecraftServer.getServer().registryAccess()));
         @SuppressWarnings({"unchecked", "rawtypes"})
-        StreamCodec<ByteBuf, Object> sc = (StreamCodec) serializer;
-        assertThrows(UnsupportedNmsCall.class, () -> sc.decode(Unpooled.buffer()));
-        assertThrows(UnsupportedNmsCall.class, () -> sc.encode(Unpooled.buffer(), "x"));
+        StreamCodec<ByteBuf, Object> codec = (StreamCodec) bound.codec();
+        ByteBuf out = Unpooled.buffer();
+        codec.encode(out, new net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket(5, 300));
+        int id = IDS.entries("game", PacketDirection.CLIENTBOUND).stream().map(ProtocolIds.Entry::wireName).toList().indexOf("remove_entities");
+        assertArrayEquals(new byte[] {(byte) id, 2, 5, (byte) 0xAC, 2}, io.netty.buffer.ByteBufUtil.getBytes(out));
+        var back = (net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket) codec.decode(out);
+        assertEquals(List.of(5, 300), List.copyOf(back.getEntityIds()));
+        assertThrows(io.netty.handler.codec.DecoderException.class, () -> codec.decode(Unpooled.wrappedBuffer(new byte[] {(byte) id})));
+        assertThrows(RuntimeException.class, () -> codec.encode(Unpooled.buffer(), "x"));
     }
 
     @Test
