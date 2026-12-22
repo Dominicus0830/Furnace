@@ -1516,6 +1516,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openHorseInventory(p, horse, container, columns));
             }
 
+            public void openEnderChest(Player owner) {
+                ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openEnderChest(p, owner));
+            }
+
             public void openContainerAt(int x, int y, int z) {
                 ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openContainer(x, y, z));
             }
@@ -3031,6 +3035,24 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             p.setContainerMenu(menu);
             menu.setSynchronizer(menus);
             session.opened();
+        }
+    }
+
+    /** Paper CraftHumanEntity#openInventory(엔더 상자 인벤토리): 블록에 매이지 않은 3줄 창, 제목은 "Ender Chest". */
+    private void openEnderChest(Player p, Player owner) {
+        if (player != p || p.isDisconnected()) return;
+        try (var menuHeld = p.menuLock().hold()) {
+            if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
+            int containerId = p.nextContainerCounter();
+            var c = new org.domi.furnace.server.world.EnderChestContainer(owner.enderChest(), null, world::runAt);
+            p.setEnderChestViewOwner(owner);
+            var menu = new org.domi.furnace.server.menu.EnderChestMenu(containerId, p.inventoryMenu().inventoryContainer(), c, null, menus);
+            Text shown = Text.text("Ender Chest");
+            if (login.core != null && (shown = login.core.gameEvents().inventoryOpen(p, menu, shown)) == null) return;
+            send(ctx, new OpenScreen(containerId, menuTypeId(menu), p.localize(shown)));
+            menu.addSlotListener(menus);
+            p.setContainerMenu(menu);
+            menu.setSynchronizer(menus);
         }
     }
 
@@ -6055,7 +6077,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 menu = new org.domi.furnace.server.menu.LecternMenu(containerId, new org.domi.furnace.server.world.LecternContainer(spec.lectern()), bp);
             } else if (spec.ender() != null) {   // 엔더 상자: 이 플레이어의 엔더 인벤토리(엔더 상자 블록이 여는 수·소리를 센다)
                 var c = new org.domi.furnace.server.world.EnderChestContainer(p.enderChest(), spec.ender(), world::runAt);
-                menu = org.domi.furnace.server.menu.ChestMenu.threeRows(containerId, inventory, c, bp, menus);
+                p.setEnderChestViewOwner(p);
+                menu = new org.domi.furnace.server.menu.EnderChestMenu(containerId, inventory, c, bp, menus);
             } else if (spec.second() != null) {
                 var c = new org.domi.furnace.server.menu.CompoundContainer(new org.domi.furnace.server.world.BlockEntityContainer(f, world::runAt),
                         new org.domi.furnace.server.world.BlockEntityContainer(spec.second(), world::runAt));

@@ -664,6 +664,15 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 엔더 상자 인벤토리 핸들(27칸, 어느 엔더 상자를 열든 같은 칸). 지원하지 않는 구현은 UnsupportedOperationException. */
     default Inventory enderChest() { throw new UnsupportedOperationException("enderChest"); }
 
+    /**
+     * owner 의 엔더 인벤토리를 상자 창("Ender Chest")으로 이 사람에게 연다(Bukkit openInventory(owner.getEnderChest())). 블록이 없으므로
+     * 뚜껑·소리·거리 검사는 없다. 어느 스레드에서든.
+     */
+    default void openEnderChest(Player owner) { throw new UnsupportedOperationException("openEnderChest"); }
+
+    /** 마지막으로 연(여는 중인) 엔더 상자 창의 인벤토리 주인. 엔더 상자 창을 연 적이 없으면 null. */
+    default Player enderChestViewOwner() { return null; }
+
     /** 지금 고른 단축 칸(0..8). 어느 스레드에서든 읽을 수 있다. 구현이 없으면 UnsupportedOperationException 을 던진다. */
     default int heldSlot() { throw new UnsupportedOperationException("heldSlot"); }
 
