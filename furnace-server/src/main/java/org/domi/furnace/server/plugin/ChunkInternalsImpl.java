@@ -638,6 +638,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
     }
 
+    @Override
+    public boolean loadChunkForPrimary(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        return org.domi.furnace.server.world.RegionBorrow.loadChunkForPrimary(handle(world).handle(), chunkX, chunkZ);
+    }
+
     // ------------------------------------------------------------------ 거울·들여오기(N2b-4)
 
     @Override

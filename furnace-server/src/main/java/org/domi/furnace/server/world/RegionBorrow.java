@@ -24,6 +24,14 @@ public final class RegionBorrow {
     /** 빌리러 기다리는 한도(틱이 멈춘 region 을 끝없이 기다리지 않게). 넘으면 예전처럼 소유 스레드가 아니라고 답한다. */
     static final long WAIT_NANOS = Long.getLong("furnace.regionBorrowWaitMillis", 1_000L) * 1_000_000L;
 
+    /**
+     * 전역 구간(옛 "주 스레드" 코드 — Bukkit 동기 작업·명령·이벤트)이 바쁜 region 의 틱이 끝나기를 기다리는 한도. Paper 의 주 스레드는 남의 틱을
+     * 기다리지 않고 그 일을 몸소 하므로 그 코드는 늘 성공한다 — 여기서도 서로 기다림(빌려 주기·GlobalWait·잠금·고리 판정)이 아니면 틱이 끝날 때까지
+     * 기다린다. 이 한도는 알아챌 수 없는 고리에 대한 안전망일 뿐이다(Paper 감시견과 같은 60초). region 스레드의 저절로 열린 구간은 {@link #WAIT_NANOS}.
+     * 시험이 바꾼다(O15 이음매).
+     */
+    static volatile long primaryWaitNanos = Long.getLong("furnace.primaryBorrowWaitMillis", 60_000L) * 1_000_000L;
+
     private static final ThreadLocal<Scope> CURRENT = new ThreadLocal<>();
     /** 열린 구간 수(서버 전체) — 0 이면 소유 검사가 ThreadLocal 을 보지 않는다. */
     private static final AtomicInteger OPEN = new AtomicInteger();
@@ -201,11 +209,13 @@ public final class RegionBorrow {
     static final long WARN_EVERY_NANOS = 5_000_000_000L;
     private static final java.util.concurrent.ConcurrentHashMap<String, long[]> LAST_WARN = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private static void warnThrottled(Region r, String why) {
+    private static void warnThrottled(Region r, String why) { warnThrottled(r, why, "borrow.failed", "borrow.failed-skipped"); }
+
+    private static void warnThrottled(Region r, String why, String key, String skippedKey) {
         // 원인 문구에서 바뀌는 숫자(region 번호·시간)는 빼고 묶는다
-        String key = why.replaceAll("[0-9]+", "#");
+        String group = key + why.replaceAll("[0-9]+", "#");
         long now = System.nanoTime();
-        long[] st = LAST_WARN.computeIfAbsent(key, k -> new long[] {now - WARN_EVERY_NANOS, 0});
+        long[] st = LAST_WARN.computeIfAbsent(group, k -> new long[] {now - WARN_EVERY_NANOS, 0});
         long skipped;
         synchronized (st) {
             if (now - st[0] < WARN_EVERY_NANOS) {
@@ -218,8 +228,8 @@ public final class RegionBorrow {
         }
         if (LAST_WARN.size() > 64) LAST_WARN.clear();   // 원인 문구가 끝없이 늘지 않게(스택 맨 위 프레임 등)
         var log = org.slf4j.LoggerFactory.getLogger(RegionBorrow.class);
-        if (skipped == 0) log.warn(Lang.t("borrow.failed", r.id(), why));
-        else log.warn(Lang.t("borrow.failed-skipped", r.id(), why, skipped));
+        if (skipped == 0) log.warn(Lang.t(key, r.id(), why));
+        else log.warn(Lang.t(skippedKey, r.id(), why, skipped));
     }
 
     /**
@@ -396,16 +406,19 @@ public final class RegionBorrow {
 
         Region borrow(Regionizer rz, Region r) {
             if (failed.contains(r)) return null;
-            long budget = Math.max(0L, WAIT_NANOS - waited);
+            long limit = tick ? WAIT_NANOS : primaryWaitNanos;
+            long budget = Math.max(0L, limit - waited);
             long t0 = System.nanoTime();
             String[] why = new String[1];
             Region got = rz.borrow(r, budget, why, this);
             long took = System.nanoTime() - t0;
             waited += took;
             WAIT_SUM.addAndGet(took);
+            // 주 스레드 코드가 느린 틱을 오래 기다렸다 — 성공은 하지만 운영자가 느린 region 을 알 수 있게(같은 원인 5초에 한 번)
+            if (got != null && !tick && took > WAIT_NANOS) warnThrottled(r, Lang.t("borrow.slow-tick", took / 1_000_000L), "borrow.slow-primary", "borrow.slow-primary-skipped");
             if (got == null) {
                 failed.add(r);
-                if (budget == 0 && why[0] != null) why[0] = Lang.t("borrow.wait-budget-spent", WAIT_NANOS / 1_000_000L);
+                if (budget == 0 && why[0] != null) why[0] = Lang.t("borrow.wait-budget-spent", limit / 1_000_000L);
                 if (why[0] != null) {
                     TIMEOUTS.incrementAndGet();
                     warnThrottled(r, why[0]);
