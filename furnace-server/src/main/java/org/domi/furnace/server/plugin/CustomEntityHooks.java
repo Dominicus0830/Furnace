@@ -6,6 +6,7 @@ import org.domi.furnace.api.entity.custom.CustomEntity;
 import org.domi.furnace.api.entity.custom.CustomEntityBehavior;
 import org.domi.furnace.api.entity.custom.CustomEntityDamage;
 import org.domi.furnace.api.entity.custom.CustomEntityType;
+import org.domi.furnace.api.entity.custom.MoverType;
 import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.server.entity.EntityHooks;
 import org.domi.furnace.server.entity.Targetable;
@@ -19,13 +20,38 @@ final class CustomEntityHooks extends EntityHooks implements CustomEntity {
     private final CustomEntityBehavior behavior;
     private boolean detached;
 
-    CustomEntityHooks(CustomEntitiesImpl owner, CustomEntitiesImpl.Reg reg, org.domi.furnace.server.entity.Entity e) {
-        super(TICK | HURT);
+    static CustomEntityHooks create(CustomEntitiesImpl owner, CustomEntitiesImpl.Reg reg, org.domi.furnace.server.entity.Entity e) {
+        CustomEntityBehavior behavior = reg.type.behavior().get();
+        if (behavior == null) throw new NullPointerException("behavior factory of " + reg.type.key() + " returned null");
+        return new CustomEntityHooks(owner, reg, e, behavior, mask(behavior.getClass()));
+    }
+
+    private CustomEntityHooks(CustomEntitiesImpl owner, CustomEntitiesImpl.Reg reg, org.domi.furnace.server.entity.Entity e,
+                              CustomEntityBehavior behavior, int mask) {
+        super(mask);
         this.owner = owner;
         this.reg = reg;
         this.e = e;
-        this.behavior = reg.type.behavior().get();
-        if (behavior == null) throw new NullPointerException("behavior factory of " + reg.type.key() + " returned null");
+        this.behavior = behavior;
+    }
+
+    /** tick·hurt 는 늘 건다(다시 등록·저장 입구). 나머지는 동작 클래스가 재정의했을 때만 — 아니면 서버가 바닐라 길로 곧바로 간다. */
+    private static int mask(Class<?> behavior) {
+        int mask = TICK | HURT;
+        if (overrides(behavior, "rideTick", CustomEntity.class)) mask |= RIDE_TICK;
+        if (overrides(behavior, "move", CustomEntity.class, MoverType.class, double.class, double.class, double.class)) mask |= MOVE;
+        if (overrides(behavior, "handlePortal", CustomEntity.class)) mask |= HANDLE_PORTAL;
+        if (overrides(behavior, "affectedByFluids", CustomEntity.class)) mask |= AFFECTED_BY_FLUIDS;
+        if (overrides(behavior, "dismountsUnderwater", CustomEntity.class)) mask |= DISMOUNTS_UNDERWATER;
+        return mask;
+    }
+
+    private static boolean overrides(Class<?> behavior, String name, Class<?>... args) {
+        try {
+            return behavior.getMethod(name, args).getDeclaringClass() != CustomEntityBehavior.class;
+        } catch (NoSuchMethodException ex) {
+            throw new AssertionError(ex);
+        }
     }
 
     /**
@@ -104,12 +130,38 @@ final class CustomEntityHooks extends EntityHooks implements CustomEntity {
         call("detach", () -> behavior.detach(this));
     }
 
-    // 아래 넷은 걸개 비트에 없어 불리지 않는다(바탕 종류 그대로).
-    @Override public void rideTick() { e.defaultCall(RIDE_TICK, List.of()); }
-    @Override public void move(int mover, double dx, double dy, double dz) { e.defaultCall(MOVE, List.of(mover, dx, dy, dz)); }
-    @Override public void handlePortal() { e.defaultCall(HANDLE_PORTAL, List.of()); }
-    @Override public boolean isAffectedByFluids() { return (Boolean) e.defaultCall(AFFECTED_BY_FLUIDS, List.of()); }
-    @Override public boolean dismountsUnderwater() { return (Boolean) e.defaultCall(DISMOUNTS_UNDERWATER, List.of()); }
+    @Override
+    public void rideTick() {
+        var h = current();
+        if (h != null) h.behavior.rideTick(h);
+        else e.rideTick();
+    }
+
+    @Override
+    public void move(int mover, double dx, double dy, double dz) {
+        var h = current();
+        if (h != null) h.behavior.move(h, MoverType.values()[mover], dx, dy, dz);
+        else e.defaultCall(MOVE, List.of(mover, dx, dy, dz));
+    }
+
+    @Override
+    public void handlePortal() {
+        var h = current();
+        if (h != null) h.behavior.handlePortal(h);
+        else e.defaultCall(HANDLE_PORTAL, List.of());
+    }
+
+    @Override
+    public boolean isAffectedByFluids() {
+        var h = current();
+        return h != null ? h.behavior.affectedByFluids(h) : affectedByFluidsDefault();
+    }
+
+    @Override
+    public boolean dismountsUnderwater() {
+        var h = current();
+        return h != null ? h.behavior.dismountsUnderwater(h) : dismountsUnderwaterDefault();
+    }
 
     // ------------------------------------------------------------------ 공개 손잡이
 
@@ -117,6 +169,11 @@ final class CustomEntityHooks extends EntityHooks implements CustomEntity {
     @Override public org.domi.furnace.api.entity.Entity entity() { return EntityHandle.of(owner.host(), e); }
     @Override public CustomEntityBehavior behavior() { return behavior; }
     @Override public void tickDefault() { e.tick(); }
+    @Override public void rideTickDefault() { e.rideTick(); }
+    @Override public void moveDefault(MoverType mover, double dx, double dy, double dz) { e.defaultCall(MOVE, List.of(mover.ordinal(), dx, dy, dz)); }
+    @Override public void handlePortalDefault() { e.defaultCall(HANDLE_PORTAL, List.of()); }
+    @Override public boolean affectedByFluidsDefault() { return (Boolean) e.defaultCall(AFFECTED_BY_FLUIDS, List.of()); }
+    @Override public boolean dismountsUnderwaterDefault() { return (Boolean) e.defaultCall(DISMOUNTS_UNDERWATER, List.of()); }
 
     @Override
     public boolean hurtDefault(CustomEntityDamage damage, float amount) {
