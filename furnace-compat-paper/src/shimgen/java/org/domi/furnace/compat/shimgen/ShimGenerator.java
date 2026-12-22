@@ -698,7 +698,7 @@ public final class ShimGenerator {
         for (ShimLock.Member m : stubsFor.getOrDefault(n, List.of())) {
             ShimLock.Member concrete = new ShimLock.Member('M', n, m.name(), m.desc(), m.access() & ~0x0400 & ~0x0200, m.signature());
             sb.append(in).append("/** Not linked in the shim spec yet. NmsSymbols reports it as missing, so plugin calls through this class get a link-time trap; only calls through the interface reach this body. */\n");
-            sb.append(in).append("@Override\n");
+            sb.append(in).append("@org.domi.furnace.compat.nms.NmsUnlinked @Override\n");
             sb.append(in).append(methodHead(c, concrete, simple)).append(" {\n");
             sb.append(in).append("    throw new ").append(UNSUPPORTED).append("(\"").append(simple).append('#').append(m.name())
                     .append("\", \"not linked in the Furnace shim spec yet\");\n");
