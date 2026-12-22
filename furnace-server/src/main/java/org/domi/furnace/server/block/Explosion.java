@@ -306,7 +306,7 @@ public final class Explosion {
     public void explode() {
         ExplosionGrid g = null;
         if (radius >= 0.0F && radius <= MAX_GRID_RADIUS && Math.abs(x) < 2.9E7 && Math.abs(z) < 2.9E7 && Math.abs(y) < 1.0E6 && level.readsChunkBlocks()) {
-            g = level.takeExplosionGrid();
+            g = level.takeExplosionGrid(radius > SMALL_GRID_RADIUS);
         }
         try {
             explode(g);
@@ -315,13 +315,15 @@ public final class Explosion {
         }
     }
 
-    /** 비트판(반폭 15칸)에 광선이 다 드는 가장 큰 반경: 1.3 × 8 / 0.225 걸음 × 0.3 칸 < 14. TNT 4, 엔드 수정 6, 위더 7. */
-    private static final float MAX_GRID_RADIUS = 8.0F;
+    /** 작은 비트판(반폭 15칸)에 광선이 다 드는 가장 큰 반경: 1.3 × 8 / 0.225 걸음 × 0.3 칸 < 14. TNT 4, 엔드 수정 6, 위더 7. */
+    private static final float SMALL_GRID_RADIUS = 8.0F;
+    /** 큰 비트판(반폭 31칸)까지 쓰는 가장 큰 반경: 1.3 × 12 / 0.225 걸음 × 0.3 칸 < 21, 휘말리는 둘레 2 × 12 + 2 < 31. 빠른 TNT 수레가 11.5 까지 간다. */
+    private static final float MAX_GRID_RADIUS = 12.0F;
 
     private void explode(ExplosionGrid g) {
         level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EXPLODE, new org.domi.furnace.server.entity.Vec3(x, y, z), org.domi.furnace.server.world.gameevent.GameEventContext.of(source != null ? source : sourcePlayer));   // dco:128 계산 전에 원인 엔티티로
         if (g != null) g.load(level, ExplosionGrid.floor(x), ExplosionGrid.floor(y), ExplosionGrid.floor(z), (int) Math.ceil(radius * 2.0F) + 2);
-        if (g != null && calculator == null && (source == null || source.plainBlockExplosion())) castRays(g);
+        if (g != null && calculator == null) castRays(g, source != null && !source.plainBlockExplosion());
         else castRays();
         final float f2 = radius * 2.0F;
         int k1 = (int) Math.floor(x - f2 - 1.0), l1 = (int) Math.floor(x + f2 + 1.0);
@@ -372,15 +374,15 @@ public final class Explosion {
      */
     private int airCells = -1;
     private float[] airPower;
-    private int[] airVisited;
-    private int airX, airY, airZ;
+    private long[] airVisited;
+    private int airX, airY, airZ, airShift;
 
     /** 점화된 TNT 하나를 민다: affectEntity 에서 피해(점화된 TNT 는 받지 않는다)·생물 몫을 뺀 같은 식. */
     private void pushTnt(PrimedTnt t, float f2, ExplosionGrid g) {
         double dx = t.x() - x, dy = t.y() - y, dz = t.z() - z;
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz), dist = len / f2;
         if (dist > 1.0 || len == 0.0) return;
-        float seen = g.nearAir() && f2 <= 12.0F ? 1.0F : getSeenPercent(level, x, y, z, t.boundingBox(), null, t, g);
+        float seen = g.nearAir() && f2 <= g.center - 4 ? 1.0F : getSeenPercent(level, x, y, z, t.boundingBox(), null, t, g);
         double m = (1.0 - dist) * seen;
         t.setDeltaMovement(t.vx() + dx / len * m, t.vy() + dy / len * m, t.vz() + dz / len * m);
     }
@@ -400,7 +402,7 @@ public final class Explosion {
     }
 
     /** 광선이 공기만 지날 때 k 번째 칸(0 부터)까지 밟는 가장 작은 세기 — 세기에서 0.225 를 거듭 빼는 float 계산 그대로 찾은 값(세기가 크면 걸음이 줄지 않는다). */
-    private static final float[] STEP_POWER = new float[48];
+    private static final float[] STEP_POWER = new float[72];
     static {
         STEP_POWER[0] = Float.MIN_VALUE;
         for (int k = 1; k < STEP_POWER.length; k++) {
@@ -423,30 +425,32 @@ public final class Explosion {
     /**
      * {@link #castRays()} 와 같은 결과를 비트판으로: 난수 1352개를 같은 차례로 쓰고, 같은 걸음을 밟아, 공기가 아닌 칸만 저항을 읽는다(칸마다 한 번 —
      * 광선을 쏘는 동안 블록은 바뀌지 않는다). 부술 블록이 하나도 없으면(대부분) finalizeExplosion 이 쓰는 것은 칸 수뿐이라 칸 수만 센다.
+     * spare(점화된 TNT 수레)면 칸이나 그 윗칸이 공기가 아닌 곳에서만 원인 엔티티에게 부술지 묻는다({@link Entity#plainBlockExplosion}).
      */
-    private void castRays(ExplosionGrid g) {
+    private void castRays(ExplosionGrid g, boolean spare) {
         RandomSource random = level.random();
         float[] power = g.floats;
         for (int i = 0; i < power.length; i++) power[i] = radius * (0.7F + random.nextFloat() * 0.6F);
         int minY = level.minBuildHeight() - g.oy, maxY = level.maxBuildHeight() - g.oy;
-        java.util.Arrays.fill(g.visited, 0);
-        if (g.nearAir() && minY <= 0 && maxY >= ExplosionGrid.SIZE) {
+        java.util.Arrays.fill(g.visited, 0L);
+        if (g.nearAir() && minY <= 0 && maxY >= g.size) {
             markAir(g, power);
         } else {
-            java.util.Arrays.fill(g.known, 0);
-            if (markMixed(g, power, minY, maxY)) {
-                orderedRays(g, power, minY, maxY);
+            java.util.Arrays.fill(g.known, 0L);
+            if (markMixed(g, power, minY, maxY, spare)) {
+                orderedRays(g, power, minY, maxY, spare);
                 return;
             }
         }
         int count = 0;
-        for (int row : g.visited) count += Integer.bitCount(row);
+        for (long row : g.visited) count += Long.bitCount(row);
         airCells = count;
         airPower = power.clone();
         airVisited = g.visited.clone();
         airX = g.ox;
         airY = g.oy;
         airZ = g.oz;
+        airShift = g.shift;
     }
 
     /** 모든 광선이 적어도 이만큼은 걷는 것이 보장될 때만 안쪽을 한꺼번에 표시한다. */
@@ -459,7 +463,8 @@ public final class Explosion {
 
     /** 둘레가 모두 공기: 들른 칸만 표시한다. 걸음마다의 자리는 같은 덧셈을 거듭한 값이라 반올림까지 같다. */
     private void markAir(ExplosionGrid g, float[] power) {
-        int[] visited = g.visited;
+        long[] visited = g.visited;
+        int shift = g.shift;
         int n = power.length, ox = g.ox, oy = g.oy, oz = g.oz, from = 0;
         double[] px = g.px, py = g.py, pz = g.pz;
         java.util.Arrays.fill(px, x);
@@ -481,7 +486,7 @@ public final class Explosion {
             while (steps > 0 && f < STEP_POWER[steps - 1]) steps--;
             double ax = px[i], ay = py[i], az = pz[i], sx = STEP_X[i], sy = STEP_Y[i], sz = STEP_Z[i];
             for (int k = from; k < steps; k++) {
-                visited[ExplosionGrid.floor(ay) - oy << 5 | ExplosionGrid.floor(az) - oz] |= 1 << ExplosionGrid.floor(ax) - ox;
+                visited[ExplosionGrid.floor(ay) - oy << shift | ExplosionGrid.floor(az) - oz] |= 1L << ExplosionGrid.floor(ax) - ox;
                 ax += sx;
                 ay += sy;
                 az += sz;
@@ -489,9 +494,17 @@ public final class Explosion {
         }
     }
 
-    /** 블록이 섞인 둘레: 들른 칸을 표시하고, 부술 블록(공기가 아닌 칸)을 하나라도 들르면 바로 참을 돌려준다. */
-    private boolean markMixed(ExplosionGrid g, float[] power, int minY, int maxY) {
-        int[] rows = g.rows, visited = g.visited;
+    /** 원인 엔티티가 남기는 칸인가(부술 목록에 넣지 않는다). row 는 격자 줄 — 광선은 격자 끝까지 가지 않아 윗줄도 격자 안이다. */
+    private boolean spared(ExplosionGrid g, int row, int cx) {
+        if (((g.rows[row] | g.rows[row + g.size]) & 1L << cx) == 0) return false;
+        Pos pos = g.pos(row, cx);
+        return !source.shouldBlockExplode(level, pos, level.getBlockState(pos), 0.0F);
+    }
+
+    /** 블록이 섞인 둘레: 들른 칸을 표시하고, 부술 블록(공기가 아닌 칸)이나 남기는 칸을 하나라도 들르면 바로 참을 돌려준다. */
+    private boolean markMixed(ExplosionGrid g, float[] power, int minY, int maxY, boolean spare) {
+        long[] rows = g.rows, visited = g.visited;
+        int shift = g.shift;
         int ox = g.ox, oy = g.oy, oz = g.oz;
         for (int i = 0; i < power.length; i++) {
             double sx = STEP_X[i], sy = STEP_Y[i], sz = STEP_Z[i];
@@ -500,13 +513,15 @@ public final class Explosion {
                 int cy = ExplosionGrid.floor(py) - oy;
                 if (cy < minY || cy >= maxY) break;
                 int cx = ExplosionGrid.floor(px) - ox;
-                int row = cy << 5 | ExplosionGrid.floor(pz) - oz, bit = 1 << cx;
+                int row = cy << shift | ExplosionGrid.floor(pz) - oz;
+                long bit = 1L << cx;
                 if ((rows[row] & bit) != 0) {
                     float res = resistance(g, row, cx);
                     if (!Float.isNaN(res)) f -= (res + 0.3F) * 0.3F;
                     if (f > 0.0F) return true;
                     break;
                 }
+                if (spare && spared(g, row, cx)) return true;
                 visited[row] |= bit;
                 px += sx;
                 py += sy;
@@ -517,9 +532,10 @@ public final class Explosion {
     }
 
     /** 부술 블록이 있는 폭발: 칸을 처음 들른 순서로 HashSet 에 넣는다(반복 순서가 바닐라와 같아진다). */
-    private void orderedRays(ExplosionGrid g, float[] power, int minY, int maxY) {
-        int[] rows = g.rows, visited = g.visited;
-        java.util.Arrays.fill(visited, 0);
+    private void orderedRays(ExplosionGrid g, float[] power, int minY, int maxY, boolean spare) {
+        long[] rows = g.rows, visited = g.visited;
+        int shift = g.shift;
+        java.util.Arrays.fill(visited, 0L);
         int ox = g.ox, oy = g.oy, oz = g.oz;
         Set<VanillaPos> set = new HashSet<>();
         for (int i = 0; i < power.length; i++) {
@@ -529,7 +545,8 @@ public final class Explosion {
                 int cy = ExplosionGrid.floor(py) - oy;
                 if (cy < minY || cy >= maxY) break;
                 int cx = ExplosionGrid.floor(px) - ox, cz = ExplosionGrid.floor(pz) - oz;
-                int row = cy << 5 | cz, bit = 1 << cx;
+                int row = cy << shift | cz;
+                long bit = 1L << cx;
                 if ((rows[row] & bit) != 0) {
                     float res = resistance(g, row, cx);
                     if (!Float.isNaN(res)) f -= (res + 0.3F) * 0.3F;
@@ -537,7 +554,7 @@ public final class Explosion {
                 }
                 if ((visited[row] & bit) == 0) {
                     visited[row] |= bit;
-                    set.add(new VanillaPos(new Pos(cx + ox, cy + oy, cz + oz)));
+                    if (!spare || !spared(g, row, cx)) set.add(new VanillaPos(new Pos(cx + ox, cy + oy, cz + oz)));
                 }
                 px += sx;
                 py += sy;
@@ -550,13 +567,14 @@ public final class Explosion {
     /** airCells 의 목록: 광선은 들른 칸 표시를 벗어나는 곳(막은 블록·세계 높이 밖 — 둘 다 표시되지 않는다)에서 멈춘 것이다. 지금의 블록은 보지 않는다. */
     private void replayAirRays() {
         airCells = -1;
-        int[] left = airVisited.clone();
+        long[] left = airVisited.clone();
         Set<VanillaPos> set = new HashSet<>();
         for (int i = 0; i < airPower.length; i++) {
             double px = x, py = y, pz = z;
             for (float f = airPower[i]; f > 0.0F; f -= 0.22500001F) {
                 int cx = ExplosionGrid.floor(px) - airX, cy = ExplosionGrid.floor(py) - airY, cz = ExplosionGrid.floor(pz) - airZ;
-                int row = cy << 5 | cz, bit = 1 << cx;
+                int row = cy << airShift | cz;
+                long bit = 1L << cx;
                 if ((airVisited[row] & bit) == 0) break;
                 if ((left[row] & bit) != 0) {
                     left[row] &= ~bit;
@@ -573,14 +591,15 @@ public final class Explosion {
     }
 
     private float resistance(ExplosionGrid g, int row, int cx) {
-        int cell = row << 5 | cx, bit = 1 << cx;
+        int cell = row << g.shift | cx;
+        long bit = 1L << cx;
         if ((g.known[row] & bit) != 0) return g.resistance[cell];
-        Pos pos = ExplosionGrid.pos(cell, g.ox, g.oy, g.oz);
+        Pos pos = g.pos(row, cx);
         g.known[row] |= bit;
         return g.resistance[cell] = blockResistance(pos, level.getBlockState(pos), level.getFluidState(pos));
     }
 
-    /** 바닐라 그대로 칸마다 묻는 광선(계산기·레일 위 TNT 수레·큰 폭발). */
+    /** 바닐라 그대로 칸마다 묻는 광선(계산기·큰 폭발). */
     private void castRays() {
         // 바닐라는 Sets.newHashSet() 에 BlockPos 를 모은 뒤 그 반복 순서대로 toBlow 에 넣는다 — 섞기(Util.shuffle) 전 순서가 곧
         // 부수기·드롭 순서를 정하므로, BlockPos(Vec3i) 해시를 쓰는 HashSet 으로 같은 반복 순서를 만든다(Pos 레코드 해시는 다르다).

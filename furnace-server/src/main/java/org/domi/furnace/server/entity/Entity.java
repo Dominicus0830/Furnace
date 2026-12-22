@@ -288,7 +288,13 @@ public abstract non-sealed class Entity implements Rider {
     /** 머리 방향(살아 있는 것만 따로 — 나머지는 0). */
     public float yHeadRot() { return 0.0F; }
 
-    public AABB boundingBox() { return bb; }
+    public final AABB boundingBox() { return bb; }
+
+    /** 경계 상자를 바꾸는 유일한 길 — 구역이 나란히 든 상자도 같이 고친다. */
+    private void boundingBox(AABB b) {
+        bb = b;
+        if (section != null) section.box(sectionSlot, b);
+    }
 
     public boolean onGround() { return onGround; }
 
@@ -300,7 +306,7 @@ public abstract non-sealed class Entity implements Rider {
     protected float dimW, dimH, dimEye;
 
     /** 지금 위치로 경계 상자를 다시 만든다(상자 모양이 상태에 따라 바뀌는 몹용). */
-    protected final void refreshBoundingBox() { bb = makeBb(x, y, z); }
+    protected final void refreshBoundingBox() { boundingBox(makeBb(x, y, z)); }
 
     protected AABB makeBb(double px, double py, double pz) {
         double hw = dimW / 2.0F;
@@ -316,7 +322,7 @@ public abstract non-sealed class Entity implements Rider {
         dimW = w;
         dimH = h;
         dimEye = eye;
-        bb = makeBb(x, y, z);
+        boundingBox(makeBb(x, y, z));
         if (!firstTick && !noPhysics && w <= 4.0F && h <= 4.0F && (w > ow || h > oh)) fudgePositionAfterSizeChange(ow, oh);
     }
 
@@ -494,7 +500,7 @@ public abstract non-sealed class Entity implements Rider {
 
     public void setPos(double nx, double ny, double nz) {
         setPosRaw(nx, ny, nz);
-        bb = makeBb(nx, ny, nz);
+        boundingBox(makeBb(nx, ny, nz));
     }
 
     /** moveTo(x, y, z, yRot, xRot): 이전 위치까지 맞춘다. */
@@ -2217,7 +2223,10 @@ public abstract non-sealed class Entity implements Rider {
     /** shouldBlockExplode: 내가 일으킨 폭발이 그 블록을 부수는가(기본 예). */
     public boolean shouldBlockExplode(ChunkLevel level, Pos pos, int state, float power) { return true; }
 
-    /** 위 둘이 지금 기본값 그대로인가(참이면 폭발 광선이 칸마다 묻지 않는다). 위 둘을 덮는 종류는 이것도 덮는다. */
+    /**
+     * shouldBlockExplode 가 지금 기본값 그대로인가(참이면 폭발 광선이 칸마다 묻지 않는다). 그것을 덮는 종류는 이것도 덮는다.
+     * 거짓이면 칸마다 처음 한 번만 묻는다 — 답은 그 칸과 윗칸의 블록만으로 정해지고(둘 다 공기면 예) 남은 세기는 보지 않아야 한다.
+     */
     public boolean plainBlockExplosion() { return true; }
 
     /** 폭발 밀림 방향 계산에 쓰는 높이(생물은 눈높이, 점화된 TNT 는 발치). */

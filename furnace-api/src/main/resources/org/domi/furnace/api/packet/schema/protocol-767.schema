@@ -453,7 +453,7 @@ packet clientbound level_particles ClientboundLevelParticlesPacket class custom
   float zDist get=getZDist
   float maxSpeed get=getMaxSpeed
   int count i32 get=getCount
-  boolean overrideLimit get=isOverrideLimit
+  boolean overrideLimiter get=isOverrideLimiter
   ParticleOptions particle get=getParticle
 packet clientbound light_update ClientboundLightUpdatePacket class custom
   int x get=getX

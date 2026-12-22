@@ -50,6 +50,7 @@ class AdapterBoundaryStaticTest {
             Map.entry("org/domi/furnace/server/plugin/CommandRegistryImpl", "api.internal.OverridesVanillaCommands 표지 읽기 — 어댑터 플러그인 명령은 바닐라 명령보다 먼저(Paper)"),
             Map.entry("org/domi/furnace/server/plugin/ChatInternalsImpl", "api.internal.ChatInternals 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/ConnectionInternalsImpl", "api.internal.ConnectionInternals 서버 쪽 구현(다리) — 플러그인의 netty 처리기가 접속의 패킷을 보게"),
+            Map.entry("org/domi/furnace/server/plugin/PacketCodecInternalsImpl", "api.internal.PacketCodecInternals 서버 쪽 구현(다리) — 플러그인의 NMS 패킷 코덱이 서버 코덱을 부르게"),
             Map.entry("org/domi/furnace/server/plugin/InternalsImpl", "api.internal.Internals 진입점 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/ScratchWorldsImpl", "api.internal.ScratchWorlds 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/PluginHost", "서버가 다리 진입점(InternalsImpl)을 하나 들고 호환 어댑터에게 internals() 로 내준다"),
