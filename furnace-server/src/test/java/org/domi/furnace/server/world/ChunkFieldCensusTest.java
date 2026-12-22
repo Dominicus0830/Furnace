@@ -86,6 +86,8 @@ class ChunkFieldCensusTest {
         // 바닐라 개수 셋(N2b-2): 원시 쓰기·필드 대입 뒤 블록과 어긋날 수 있다 — 들여오기는 거울 섹션의 개수 필드를 옮긴다(다시 세지 않음)
         e("nonEmpty", Kind.VANILLA_COUNTS), e("tickingCount", Kind.VANILLA_COUNTS), e("fluidCount", Kind.VANILLA_COUNTS),
         e("scratch", Kind.FURNACE_CACHE),
+        // 폭발이 쓰는 공기 아닌 칸 비트 — 만든 때의 version 과 다르면 다시 만들므로, 들여오기가 version 을 올리면 저절로 버려진다
+        e("nonAirBits", Kind.FURNACE_CACHE), e("nonAirBitsVersion", Kind.FURNACE_CACHE),
         // 공개 스냅샷의 섹션 재사용 판정(N2b-3) — 들여오기가 섹션 내용을 갈면 반드시 올린다
         e("version", Kind.FURNACE_CACHE),
         // 컬럼 소속·빛 작업 얼림 — 섹션을 갈아 끼울 때 attach/detach·ownSection 규칙을 따라야 한다

@@ -227,7 +227,7 @@ public final class NoiseChunk implements DensityFunction.ContextProvider, Densit
     /** 테스트용: 게이트 없이 전 칸 평가한 기후 캐시(새 NoiseChunk 상태에 영향 없음 — DF 는 순수, 캐시는 메모이즈뿐). */
     double[][][][] climateCacheUngatedForTest() { return buildClimateCache(new boolean[6]); }
 
-    double[][][][] climateCacheForTest() { return climateCache; }
+    double[][][][] climateCacheForTest() { return climateCache != null ? climateCache : buildClimateCache(); }   // 격자를 쓰지 않는 설정(엔드)도 견준다
 
     double[][][][] rebuildClimateCacheForTest() { return buildClimateCache(); }
 
