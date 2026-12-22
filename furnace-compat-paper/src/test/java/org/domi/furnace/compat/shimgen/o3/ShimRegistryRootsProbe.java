@@ -59,7 +59,7 @@ public final class ShimRegistryRootsProbe {
         try {
             Bukkit.setServer(CraftServer.INSTANCE);
             var tp = server.join("RootsProbe");
-            server.tick(3);
+            server.awaitPlayersTicking();   // 플레이어가 region 에 붙어야 손 칸 쓰기가 그 자리에서 된다(부하에서 세 틱으로 모자랄 수 있다)
             CraftPlayer p = (CraftPlayer) Compat.player(tp.player());
             World w = Bukkit.getWorlds().get(0);
             server.loadChunk(0, 0);

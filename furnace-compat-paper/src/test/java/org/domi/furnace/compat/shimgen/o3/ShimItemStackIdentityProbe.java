@@ -38,7 +38,7 @@ public final class ShimItemStackIdentityProbe {
         try {
             Bukkit.setServer(CraftServer.INSTANCE);
             var tp = server.join("Holder");
-            server.tick(3);
+            server.awaitPlayersTicking();   // 플레이어가 region 에 붙어야 손 칸 쓰기가 그 자리에서 된다(부하에서 세 틱으로 모자랄 수 있다)
             ShimBlockEntityStateProbe.part(out, "live map", () -> liveMap(out));
             ShimBlockEntityStateProbe.part(out, "whole patch", () -> wholePatch(out));
             ShimBlockEntityStateProbe.part(out, "detached map", () -> detachedMap(out));
@@ -150,6 +150,9 @@ public final class ShimItemStackIdentityProbe {
     static void heldSlot(List<String> out, CraftPlayer p) throws Exception {
         p.getInventory().setItemInMainHand(new org.bukkit.inventory.ItemStack(Material.DIAMOND_SWORD));
         ItemStack held = p.getHandle().getMainHandItem();
+        check(out, "bukkit hand", Material.DIAMOND_SWORD, p.getInventory().getItemInMainHand().getType());
+        check(out, "nms hand", Items.DIAMOND_SWORD, held.getItem());
+        if (held.isEmpty()) return;
         call(held.getComponents(), "set", DAMAGE, 21);
         var meta = (org.bukkit.inventory.meta.Damageable) p.getInventory().getItemInMainHand().getItemMeta();
         check(out, "slot follows the map", 21, meta.getDamage());
