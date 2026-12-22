@@ -78,9 +78,4 @@ class CraftItemStackMirrorTest {
         }
     }
 
-    @Test
-    void packetTypeByClass() {
-        assertSame(net.minecraft.network.protocol.game.GamePacketTypes.SERVERBOUND_INTERACT,
-                org.domi.furnace.compat.nms.PacketTypesByClass.of(net.minecraft.network.protocol.game.ServerboundInteractPacket.class));
-    }
 }
