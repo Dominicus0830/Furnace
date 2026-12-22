@@ -84,13 +84,16 @@ public final class NmsSelectors {
     public static <S> boolean allowSelectors(S source) {
         if (!(source instanceof net.minecraft.commands.CommandSourceStack s)) return true;
         if (s.bypassSelectorPermissions) return true;
-        int level;
+        return permissionLevel(s) >= 2 || s.getBukkitSender().hasPermission("minecraft.command.selector");
+    }
+
+    /** 출처의 권한 단계(보낸이 종류를 몰라 알 수 없으면 0). */
+    public static int permissionLevel(net.minecraft.commands.CommandSourceStack s) {
         try {
-            level = NmsServerFields.stackPermissionLevel(s);
+            return NmsServerFields.stackPermissionLevel(s);
         } catch (UnsupportedNmsCall e) {
-            level = 0;
+            return 0;
         }
-        return level >= 2 || s.getBukkitSender().hasPermission("minecraft.command.selector");
     }
 
     /** 서버 선택자로 고른 엔티티 → NMS 엔티티(플레이어는 ServerPlayer). */
@@ -111,7 +114,7 @@ public final class NmsSelectors {
 
     private static List<org.domi.furnace.api.entity.Entity> resolve(VanillaArg.Selector selector, net.minecraft.commands.CommandSourceStack source) throws CommandSyntaxException {
         try {
-            return selector.resolve(BrigadierCommands.view((io.papermc.paper.command.brigadier.CommandSourceStack) (Object) source));
+            return selector.resolve(BrigadierCommands.selectorView((io.papermc.paper.command.brigadier.CommandSourceStack) (Object) source));
         } catch (CommandParseException e) {
             throw BrigadierCommands.syntaxError(e);
         }

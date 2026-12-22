@@ -28,4 +28,10 @@ public interface CommandSourceView {
 
     /** 실행 엔티티(execute as 로 바뀐 것 포함). 콘솔처럼 없으면 null. */
     Entity executor();
+
+    /** 이 자리의 권한 단계(0~4). 직접 만든 자리에서 비어 있으면 {@link #base()} 나 보낸 쪽의 단계를 쓴다. */
+    default java.util.OptionalInt permissionLevel() { return java.util.OptionalInt.empty(); }
+
+    /** 서버가 준 자리에서 일부만 바꿔 만든 자리면 그 바탕(권한·결과 콜백을 이어받는다). 없으면 null. */
+    default CommandSourceView base() { return null; }
 }

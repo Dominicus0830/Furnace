@@ -3999,6 +3999,7 @@ C	net/minecraft/world/level/block/CommandBlock	33	net/minecraft/world/level/bloc
 F	net/minecraft/world/level/block/CommandBlock	automatic	Z	18	-
 C	net/minecraft/world/level/block/ComparatorBlock	33	net/minecraft/world/level/block/DiodeBlock	net/minecraft/world/level/block/EntityBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/ComposterBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/WorldlyContainerHolder	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/ComposterBlock	COMPOSTABLES	Lit/unimi/dsi/fastutil/objects/Object2FloatMap;	25	Lit/unimi/dsi/fastutil/objects/Object2FloatMap<Lnet/minecraft/world/level/ItemLike;>;
 C	net/minecraft/world/level/block/ConcretePowderBlock	33	net/minecraft/world/level/block/FallingBlock	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/ConcretePowderBlock	concrete	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/ConduitBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
@@ -4183,7 +4184,7 @@ F	net/minecraft/world/level/block/SignBlock	type	Lnet/minecraft/world/level/bloc
 C	net/minecraft/world/level/block/SimpleWaterloggedBlock	1537	java/lang/Object	net/minecraft/world/level/block/BucketPickup,net/minecraft/world/level/block/LiquidBlockContainer	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SkullBlock	33	net/minecraft/world/level/block/AbstractSkullBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SkullBlock$Type	1537	java/lang/Object	net/minecraft/util/StringRepresentable	-	1545	paper-server-1.21.1
-Q	net/minecraft/world/level/block/SkullBlock$Type
+F	net/minecraft/world/level/block/SkullBlock$Type	TYPES	Ljava/util/Map;	25	Ljava/util/Map<Ljava/lang/String;Lnet/minecraft/world/level/block/SkullBlock$Type;>;
 C	net/minecraft/world/level/block/SkullBlock$Types	16433	java/lang/Enum	net/minecraft/world/level/block/SkullBlock$Type	Ljava/lang/Enum<Lnet/minecraft/world/level/block/SkullBlock$Types;>;Lnet/minecraft/world/level/block/SkullBlock$Type;	16409	paper-server-1.21.1
 Q	net/minecraft/world/level/block/SkullBlock$Types
 E	net/minecraft/world/level/block/SkullBlock$Types	7

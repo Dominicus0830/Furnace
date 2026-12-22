@@ -84,13 +84,13 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
 
     private static List<Entity> entities(Object result, CommandSourceStack source) throws CommandSyntaxException {
         List<Entity> out = new ArrayList<>();
-        for (org.domi.furnace.api.entity.Entity e : resolve(() -> ((VanillaArg.Selector) result).resolve(BrigadierCommands.view(source)))) out.add(Compat.entity(e));
+        for (org.domi.furnace.api.entity.Entity e : resolve(() -> ((VanillaArg.Selector) result).resolve(BrigadierCommands.selectorView(source)))) out.add(Compat.entity(e));
         return Collections.unmodifiableList(out);
     }
 
     private static List<Player> players(Object result, CommandSourceStack source) throws CommandSyntaxException {
         List<Player> out = new ArrayList<>();
-        for (org.domi.furnace.api.entity.Entity e : resolve(() -> ((VanillaArg.Selector) result).resolve(BrigadierCommands.view(source)))) {
+        for (org.domi.furnace.api.entity.Entity e : resolve(() -> ((VanillaArg.Selector) result).resolve(BrigadierCommands.selectorView(source)))) {
             out.add(Compat.player((org.domi.furnace.api.entity.Player) e));
         }
         return Collections.unmodifiableList(out);
@@ -100,7 +100,7 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
     public ArgumentType<PlayerProfileListResolver> playerProfiles() {
         return this.wrap(VanillaArg.GAME_PROFILE, 0, result -> (PlayerProfileListResolver) source -> {
             List<PlayerProfile> out = new ArrayList<>();
-            for (var p : resolve(() -> ((VanillaArg.Profiles) result).resolve(BrigadierCommands.view(source)))) out.add(CraftPlayerProfile.asBukkitCopy(p));
+            for (var p : resolve(() -> ((VanillaArg.Profiles) result).resolve(BrigadierCommands.selectorView(source)))) out.add(CraftPlayerProfile.asBukkitCopy(p));
             return Collections.unmodifiableCollection(out);
         });
     }

@@ -14,7 +14,7 @@ class CommandSourceStack {
     public boolean bypassSelectorPermissions;
     /** Paper 필드: 스레드마다 지금 실행 중인 명령 노드(처음엔 없음). */
     @SuppressWarnings("rawtypes")
-    public java.util.Map<Thread, com.mojang.brigadier.tree.CommandNode> currentCommand;
+    public java.util.Map<Thread, com.mojang.brigadier.tree.CommandNode> currentCommand = new java.util.concurrent.ConcurrentHashMap<>();
     private net.minecraft.commands.CommandResultCallback resultCallback = (net.minecraft.commands.CommandResultCallback) staticOf(net.minecraft.commands.CommandResultCallback.class, "EMPTY");
     private net.minecraft.commands.arguments.EntityAnchorArgument.Anchor anchor = net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET;
     private net.minecraft.commands.CommandSigningContext signingContext = (net.minecraft.commands.CommandSigningContext) staticOf(net.minecraft.commands.CommandSigningContext.class, "ANONYMOUS");
@@ -150,6 +150,8 @@ class CommandSourceStack {
     public Component furnaceDisplayNameOverride() { return displayOv; }
     public net.minecraft.commands.CommandSource furnaceSourceOverride() { return sourceOv; }
     public boolean furnaceSilentOverride() { return silentOv; }
+    /** with* 로 위치·시선·월드·실행 엔티티를 바꿨나(서버가 준 실행 자리를 그대로 쓸 수 없다). */
+    public boolean furnaceMoved() { return posOv != null || rotOv != null || levelOv != null || entityOvSet; }
 
     private int permission() { return permOv != null ? permOv : org.domi.furnace.compat.nms.NmsServerFields.stackPermissionLevel(this); }
 
