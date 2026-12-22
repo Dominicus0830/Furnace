@@ -862,6 +862,15 @@ public final class WorldManager {
         return out;
     }
 
+    /** IO 레인에 넣은 저장·읽기가 끝나기를 기다린다(60초 넘으면 알리고 계속). */
+    private static void drainIo(World w, String name) throws Exception {
+        try {
+            w.ioBarrier().get(60, TimeUnit.SECONDS);
+        } catch (java.util.concurrent.TimeoutException te) {
+            log.error(Lang.t("world.io-lane-busy", name));
+        }
+    }
+
     private boolean unloadNow(World w, boolean save) throws Exception {
         Extra e = extras.get(w.levelName());
         if (e == null || e.world() != w) return false;   // 이미 내렸다
@@ -916,12 +925,9 @@ public final class WorldManager {
             while (w.pendingChunkLoads() > 0 && System.nanoTime() < deadline) Thread.sleep(20);
             awaitAll(w.flushAll(), Lang.t("world.what-save-final"));
         }
-        try {
-            w.ioBarrier().get(60, TimeUnit.SECONDS);
-        } catch (java.util.concurrent.TimeoutException te) {
-            log.error(Lang.t("world.io-lane-busy", e.name()));
-        }
+        drainIo(w, e.name());
         w.closeForUnload();
+        drainIo(w, e.name());   // 위에서 비운 뒤 내림 표시 전에 들어온 플러그인의 저장 파일 읽기·쓰기 — 표시 뒤 것은 거절된다(World.checkStoredOpen)
         e.built().closeStores();
         if (save) {
             copyState(e.levelData(), w);

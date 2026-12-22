@@ -52,7 +52,6 @@ class net.minecraft.world.level.chunk.status.ChunkStep
 class net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter
 class net.minecraft.world.level.chunk.storage.ChunkSerializer
   write -> @hand read=any
-class net.minecraft.world.level.chunk.storage.RegionFile
 class net.minecraft.world.level.chunk.storage.RegionFileVersion
 class net.minecraft.world.level.entity.EntityAccess
 class net.minecraft.world.level.entity.LevelEntityGetter
@@ -74,11 +73,46 @@ class net.minecraft.world.level.storage.LevelResource
 class net.minecraft.world.level.storage.LevelStorageSource
 # 플레이어 저장 파일(PlayerList.playerIo, 2026-12-22): 읽기·쓰기는 서버 저장 줄로(NmsPlayerFiles)
 class net.minecraft.world.level.storage.PlayerDataStorage
+# 디스크 저장소(2026-12-22, 설계 docs/compat/level-region-storage-2026-12-22.md): 플러그인이 만든 것은 Paper 그대로, 서버 월드의 것은 서버 저장에 묶는다(NmsLevelStorages)
+ref net.minecraft.world.level.chunk.storage.RegionFileStorage
+  getRegionFile(Lnet/minecraft/world/level/ChunkPos;Z)Lnet/minecraft/world/level/chunk/storage/RegionFile; -> @bound
+  moonrise$getRegionFileIfExists(II)Lnet/minecraft/world/level/chunk/storage/RegionFile; -> @bound
+  flush()V -> @bound
+  read
+  write
+  close
+ref net.minecraft.world.level.chunk.storage.RegionFile
+  getPath()Ljava/nio/file/Path; -> @bound
+  hasChunk(Lnet/minecraft/world/level/ChunkPos;)Z -> @bound
+  doesChunkExist(Lnet/minecraft/world/level/ChunkPos;)Z -> @bound
+  getChunkDataInputStream(Lnet/minecraft/world/level/ChunkPos;)Ljava/io/DataInputStream; -> @bound
+  getChunkDataOutputStream(Lnet/minecraft/world/level/ChunkPos;)Ljava/io/DataOutputStream; -> @bound
+  clear(Lnet/minecraft/world/level/ChunkPos;)V -> @bound
+  flush()V -> @bound
+  close()V -> @bound
+  isOversized(II)Z -> @bound
+  setOversized(IIZ)V -> @bound
+  getOversizedData(II)Lnet/minecraft/nbt/CompoundTag; -> @bound
+  recalculateHeader()Z -> @bound
+ref net.minecraft.nbt.StreamTagVisitor
+ref net.minecraft.world.level.chunk.storage.IOWorker
+  <init>
+  storage
+  close
+  scanChunk
+ref net.minecraft.world.level.chunk.storage.SimpleRegionStorage
+  <init>
+  worker
+  close
+ref net.minecraft.world.level.levelgen.structure.LegacyStructureDataHandler
 # 저장 데이터 Factory 의 자료 고침 종류(DimensionDataStorage)
 ref net.minecraft.util.datafix.DataFixTypes
+  POI_CHUNK
 # 월드 저장 손잡이의 레벨 폴더(Paper 몸통이 경로를 푼다)
 ref net.minecraft.world.level.storage.LevelStorageSource$LevelDirectory
   <init>
+  path()Ljava/nio/file/Path;
+  directoryName
   iconFile
 class net.minecraft.world.level.storage.PrimaryLevelData
 class net.minecraft.world.level.storage.ServerLevelData

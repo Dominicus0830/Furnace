@@ -36,15 +36,31 @@ class ChunkMap {
      */
     public final it.unimi.dsi.fastutil.ints.Int2ObjectMap<TrackedEntity> entityMap = new org.domi.furnace.compat.nms.NmsTrackedEntities(this);
 
+    /** 바닐라: 이 레벨의 빛 엔진·관심 지점 저장소(ServerLevel 이 쥔 것과 같은 객체). */
+    private final ThreadedLevelLightEngine lightEngine;
+    private final net.minecraft.world.entity.ai.village.poi.PoiManager poiManager;
+
+    /** 바닐라 저장된 청크 종류 표. Paper(moonrise)는 불러오기를 다른 길로 옮겨 이 표를 스스로 채우지 않는다 — {@code markPosition} 류가 쓰는 이 객체의 표. */
+    private final it.unimi.dsi.fastutil.longs.Long2ByteMap chunkTypeCache = new it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap();
+
     ChunkMap(ServerLevel level, ThreadedLevelLightEngine lightEngine) {
-        super(org.domi.furnace.compat.nms.ShimCtor.TAG);
+        super(org.domi.furnace.compat.nms.NmsLevelStorages.info(level, "chunk"),
+                org.domi.furnace.compat.nms.NmsLevelStorages.folder(level, org.domi.furnace.api.internal.ChunkInternals.STORED_CHUNK),
+                net.minecraft.util.datafix.DataFixers.getDataFixer(), org.domi.furnace.compat.nms.NmsLevelStorages.sync());
+        org.domi.furnace.compat.nms.NmsLevelStorages.bind(moonrise$getRegionStorage(), level, org.domi.furnace.api.internal.ChunkInternals.STORED_CHUNK);
         this.level = level;
+        this.lightEngine = lightEngine;
+        this.poiManager = level.getPoiManager();
         this.storageName = storageNameOf(level.getWorld());
         this.serverViewDistance = Math.max(MIN_VIEW_DISTANCE, Math.min(MAX_VIEW_DISTANCE, level.getWorld().getViewDistance()));
         this.furnaceNativeGenerator = net.minecraft.world.level.chunk.ChunkGenerator.of(level.getWorld().furnaceHandle());
         this.worldGenContext = new net.minecraft.world.level.chunk.status.WorldGenContext(level, furnaceNativeGenerator,
                 level.getStructureManager(), lightEngine, org.domi.furnace.compat.nms.NmsGeneratorSwap.MAIN_THREAD_MAILBOX);
     }
+
+    /** Paper: 청크 저장소는 청크 공급원이 닫는다. */
+    @Override
+    public void close() throws java.io.IOException { throw new UnsupportedOperationException("Use ServerChunkCache#close"); }
 
     /** 바닐라 ChunkMap#getStorageName. */
     public String getStorageName() { return storageName; }
@@ -111,6 +127,16 @@ class ChunkMap {
         return org.domi.furnace.compat.nms.NmsStorage.read(level, org.domi.furnace.api.internal.ChunkInternals.STORED_CHUNK, pos.x, pos.z, "ChunkMap#read")
                 .thenApply(java.util.Optional::ofNullable);
     }
+
+    /** Paper: 저장된 그 청크의 NBT 를 바꾼다(null 이면 지운다) — 서버의 IO 차례에 넣고 기다리지 않는다. Paper 와 같이 null 을 돌려준다. 아무 스레드. */
+    public java.util.concurrent.CompletableFuture<Void> write(ChunkPos pos, net.minecraft.nbt.CompoundTag tag) {
+        ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.scheduleSave(level, pos.x, pos.z, tag,
+                ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA);
+        return null;
+    }
+
+    /** Paper: 지금까지 넣은 지역 파일 읽기·쓰기가 끝날 때까지 기다린다(모든 월드). */
+    public void flushWorker() { ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.flush(); }
 
     /** 바닐라: 그 청크들의 바이옴을 다시 보낸다 — Furnace 는 청크를 통째로 다시 보낸다(Paper World#refreshChunk). */
     public void resendBiomesForChunks(List<net.minecraft.world.level.chunk.ChunkAccess> chunks) {

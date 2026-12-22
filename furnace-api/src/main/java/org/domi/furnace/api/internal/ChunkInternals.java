@@ -2968,6 +2968,31 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("storedNbt");
     }
 
+    /** {@link #storedNbt} 와 같은 차례로 읽는, 풀지 않은 NBT 바이트(없으면 null). */
+    default java.util.concurrent.CompletableFuture<byte[]> storedBytes(World world, int kind, int chunkX, int chunkZ) {
+        throw new UnsupportedOperationException("storedBytes");
+    }
+
+    /**
+     * 바닐라 RegionFileStorage#write: 저장된 그 청크의 NBT 바이트를 통째로 바꾼다(null 이면 지운다). 그 파일의 IO 차례에서 앞선 저장 뒤에 쓴다. 올라와 있는 청크는
+     * 그대로이고 다음 저장이 다시 덮는다. 쓰기 실패는 예외로 끝난다. nbt 는 부른 뒤 고치지 않는다. 아무 스레드(기다리지 않는다).
+     */
+    default java.util.concurrent.CompletableFuture<Void> writeStoredBytes(World world, int kind, int chunkX, int chunkZ, byte[] nbt) {
+        throw new UnsupportedOperationException("writeStoredBytes");
+    }
+
+    /** 그 저장소의 디스크에 지금 이 청크가 있는가(IO 차례에 선 저장은 세지 않는다). 아무 스레드. */
+    default boolean hasStored(World world, int kind, int chunkX, int chunkZ) throws java.io.IOException { throw new UnsupportedOperationException("hasStored"); }
+
+    /** 그 저장소에서 이 청크가 드는 지역 파일의 자리(파일이 아직 없어도). 디스크에 저장하지 않거나 내린 월드면 null. 아무 스레드. */
+    default java.nio.file.Path storedRegionFile(World world, int kind, int chunkX, int chunkZ) { return null; }
+
+    /** 지금까지 그 월드의 IO 차례에 넣은 읽기·저장이 모두 끝나면 끝난다. 아무 스레드. */
+    default java.util.concurrent.CompletableFuture<Void> storedBarrier(World world) { throw new UnsupportedOperationException("storedBarrier"); }
+
+    /** 바닐라 RegionFileStorage#flush: 지금까지 넣은 저장이 끝난 뒤 그 저장소의 파일을 디스크에 내린다. 아무 스레드(기다리지 않는다). */
+    default java.util.concurrent.CompletableFuture<Void> flushStored(World world, int kind) { throw new UnsupportedOperationException("flushStored"); }
+
     /**
      * 저장된 청크 읽기({@link #storedChunk})의 결과. loaded 면 그 청크가 월드에 올라와 있다(view 는 null — 올라온 청크를 읽을 것). 아니면 view 는 디스크에 저장된
      * 다 만든 청크의 내용이고, 저장된 적이 없거나 다 만들지 않은 청크면 null.

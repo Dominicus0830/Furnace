@@ -164,7 +164,7 @@ public final class RegionFileStore {
     public boolean hasChunk(int chunkX, int chunkZ) throws IOException {
         PluginChunkStorage b = backend;
         if (b != null) return b.contains(backendKind, chunkX, chunkZ);
-        if (!java.nio.file.Files.exists(regionDir.resolve("r." + (chunkX >> 5) + "." + (chunkZ >> 5) + ".mca"))) return false;
+        if (!java.nio.file.Files.exists(regionFile(chunkX, chunkZ))) return false;
         return withFile(chunkX, chunkZ, rf -> rf.hasChunk(chunkX, chunkZ));
     }
 
@@ -179,6 +179,20 @@ public final class RegionFileStore {
         int type = Compression.writeType();
         byte[] comp = Compression.compress(type, nbtBytes);
         withFile(chunkX, chunkZ, true, rf -> { rf.writeCompressed(chunkX, chunkZ, comp, type); return null; });
+    }
+
+    /** 이 청크가 드는 지역 파일의 자리(없어도, 백엔드를 쓰는 월드여도). */
+    public Path regionFile(int chunkX, int chunkZ) { return regionDir.resolve("r." + (chunkX >> 5) + "." + (chunkZ >> 5) + ".mca"); }
+
+    /** 바닐라 RegionFileStorage.write(위치, null): 저장된 그 청크를 지운다. region 파일이 없으면 만들지 않는다. */
+    public void clearChunk(int chunkX, int chunkZ) throws IOException {
+        PluginChunkStorage b = backend;
+        if (b != null) {
+            b.delete(backendKind, chunkX, chunkZ);
+            return;
+        }
+        if (!java.nio.file.Files.exists(regionFile(chunkX, chunkZ))) return;
+        withFile(chunkX, chunkZ, true, rf -> { rf.clearChunk(chunkX, chunkZ); return null; });
     }
 
     // ------------------------------------------------------------------ 백업 스냅샷(쓰기 전 복사)

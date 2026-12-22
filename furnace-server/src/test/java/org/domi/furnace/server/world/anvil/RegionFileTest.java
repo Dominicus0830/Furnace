@@ -33,6 +33,35 @@ class RegionFileTest {
         }
     }
 
+    /** 바닐라 RegionFile.clear: 자리·외부 파일을 지우고 섹터를 다시 쓰게 한다. 없던 청크면 파일을 건드리지 않는다. */
+    @Test
+    void clearChunk_freesTheSectorsAndTheExternalFile(@TempDir Path dir) throws Exception {
+        Path f = dir.resolve("r.0.0.mca");
+        byte[] huge = new byte[300 * 4096], small = "keep".getBytes(), noise = new byte[9000];
+        new java.util.Random(1).nextBytes(huge);
+        new java.util.Random(2).nextBytes(noise);
+        try (RegionFile rf = new RegionFile(f)) {
+            rf.writeChunk(1, 1, huge);
+            rf.writeChunk(2, 1, noise);
+            rf.writeChunk(3, 1, small);
+            long size = java.nio.file.Files.size(f);
+            rf.clearChunk(9, 9);
+            rf.clearChunk(1, 1);
+            rf.clearChunk(2, 1);
+            assertFalse(rf.hasChunk(1, 1));
+            assertNull(rf.readChunk(2, 1));
+            assertFalse(java.nio.file.Files.exists(dir.resolve("c.1.1.mcc")), "외부 파일도 지운다");
+            rf.writeChunk(4, 1, noise);
+            assertEquals(size, java.nio.file.Files.size(f), "놓은 섹터를 다시 쓴다");
+        }
+        try (RegionFile rf = new RegionFile(f)) {   // 다시 열어도
+            assertNull(rf.readChunk(1, 1));
+            assertNull(rf.readChunk(2, 1));
+            assertArrayEquals(small, rf.readChunk(3, 1));
+            assertArrayEquals(noise, rf.readChunk(4, 1));
+        }
+    }
+
     // 대량 read syscall 감소 실측: region 전체(1024청크) 기록 후 재오픈+반복 read 시간 측정
     @Test
     void bulkRead_manyChunks_timing(@TempDir Path dir) throws Exception {
