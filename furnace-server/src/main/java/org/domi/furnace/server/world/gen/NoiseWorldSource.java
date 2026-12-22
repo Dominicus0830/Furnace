@@ -1019,6 +1019,17 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         };
     }
 
+    /** 플러그인 읽기용(World#noiseSample): 기후 6값(바이옴 판정과 같은 4칸 격자)과 그 칸의 final_density. 순수 계산이라 아무 스레드. */
+    public double[] noiseSample(int x, int y, int z) {
+        var quart = new org.domi.furnace.server.world.gen.df.DensityFunction.SinglePointContext((x >> 2) * 4, (y >> 2) * 4, (z >> 2) * 4);
+        var cell = new org.domi.furnace.server.world.gen.df.DensityFunction.SinglePointContext(x, y, z);
+        return new double[] {
+            router.temperature().compute(quart), router.humidity().compute(quart), router.continents().compute(quart),
+            router.erosion().compute(quart), router.depth().compute(quart), router.ridges().compute(quart),
+            router.finalDensity().compute(cell)
+        };
+    }
+
     public int[] sampleBiomes(int cx, int cz) {
         ReplacedGenerator o = override;
         if (o != null) return overrideChunkBiomes(o, cx, cz);

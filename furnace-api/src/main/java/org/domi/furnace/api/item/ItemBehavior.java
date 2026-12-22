@@ -1,4 +1,4 @@
-// 플러그인이 아이템에 붙이는 동작({@link ItemBehaviors}). 바닐라가 아이템 종류의 use·useOn·hurtEnemy·mineBlock·inventoryTick 을 부르는 자리에서 같은 차례로 불린다.
+// 플러그인이 아이템에 붙이는 동작({@link ItemBehaviors}). 바닐라가 아이템 종류의 use·useOn·interactLivingEntity·onUseTick·releaseUsing·hurtEnemy·mineBlock·inventoryTick 을 부르는 자리에서 같은 차례로 불린다.
 // 모두 그 플레이어를 가진 region 스레드에서 불린다. 안 고친 메서드는 아무 일도 하지 않고 바닐라 동작이 그대로 이어진다.
 package org.domi.furnace.api.item;
 
@@ -18,6 +18,24 @@ public interface ItemBehavior {
      * PASS 면 바닐라(블록 설치·부싯돌·뼛가루 …)가 이어진다.
      */
     default ItemUseResult useOn(ItemUseContext ctx) { return ItemUseResult.PASS; }
+
+    /**
+     * 엔티티(플레이어 포함) 오른쪽 클릭(바닐라 Item.interactLivingEntity). PlayerInteractEntityEvent 뒤, 이름표와 같은 자리라 엔티티 자신의 반응(거래 창·먹이 주기·
+     * 타기)보다 먼저 불린다. PASS 면 그 반응이 이어진다. ctx 의 block·face 는 null. 바닐라처럼 재사용 대기는 보지 않는다.
+     */
+    default ItemUseResult useOnEntity(ItemUseContext ctx, Entity target) { return ItemUseResult.PASS; }
+
+    /** {@link ItemUseContext#startUsing} 뒤 누르고 있는 동안 매 틱(바닐라 Item.onUseTick). 자주 불리니 가볍게 쓴다. */
+    default void useTick(ItemUsingContext ctx) {}
+
+    /** 다 채우기 전에 손을 뗐다(바닐라 Item.releaseUsing — 활 쏘기 자리). */
+    default void releaseUsing(ItemUsingContext ctx) {}
+
+    /** 정한 틱을 다 채웠다(바닐라 Item.finishUsingItem — 먹기가 끝나는 자리). 아이템은 저절로 줄지 않는다({@link ItemUsingContext#setStack}). */
+    default void finishUsing(ItemUsingContext ctx) {}
+
+    /** 손을 떼거나 다 채우지 못하고 끊겼다: 든 칸·아이템이 바뀜, 손 바꾸기, 죽음, 나감, 플러그인이 멈춤. 모아 둔 효과를 치우는 자리다. */
+    default void cancelUsing(ItemUsingContext ctx) {}
 
     /** 근접 공격으로 생물을 맞힌 뒤(바닐라 Item.hurtEnemy). 무기 내구도 소모는 바닐라대로 따로 된다. */
     default void hurtEnemy(Player attacker, Entity target, ItemStack weapon) {}

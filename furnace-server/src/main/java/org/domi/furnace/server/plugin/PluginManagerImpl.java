@@ -449,12 +449,14 @@ public final class PluginManagerImpl implements PluginManager {
         host.brewing().removeAll(p);   // 양조 레시피
         host.customEntities().removeAll(p);   // 사용자 엔티티 종류(붙은 동작은 다음 입구에서 떨어진다)
         host.dispenseBehaviors().removeAll(p);   // 발사기 동작
+        host.removeLootEdits(p);   // 코드로 등록·고친 전리품 표
         host.gameRules().unregisterAll(p);
         host.difficulty().unregisterAll(p);
         org.domi.furnace.server.loot.EnchantmentToggles.removeOwner(p.name());   // 이 플러그인이 끈 마법부여
         host.packetsImpl().unregisterAll(p);
         host.services().unregisterAll(p);   // 이 플러그인이 올린 서비스 제공자
         host.translations().unregisterAll(p);   // 이 플러그인이 올린 번역 저장소
+        host.customItems().removeAll(p);   // 사용자 아이템 종류(있던 스택은 이름·텍스처를 가진 바탕 아이템)
         host.itemBehaviors().removeAll(p);   // 아이템 동작(바닐라로 돌아간다)
         host.blockHooks().removeAll(p);   // 바닐라 블록 걸개
         host.customBlocks().removeAll(p);   // 사용자 블록 종류(놓인 칸은 바탕 상태의 바닐라 블록, 표시는 남는다)

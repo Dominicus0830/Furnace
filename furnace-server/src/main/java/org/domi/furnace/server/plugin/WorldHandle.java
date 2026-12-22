@@ -559,6 +559,26 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public int[] loadedChunkCoords() { return world.loadedChunkCoords(); }
 
     @Override
+    public org.domi.furnace.api.world.ChunkLoadLevel chunkLoadLevelNow(int chunkX, int chunkZ) {
+        Region r = ownedRegion(new BlockPos(chunkX << 4, 0, chunkZ << 4), "chunkLoadLevelNow");
+        if (r == null || !world.isChunkLoaded(chunkX, chunkZ)) return org.domi.furnace.api.world.ChunkLoadLevel.UNLOADED;
+        return switch (r.fullChunkStatus(chunkX, chunkZ)) {
+            case 3 -> org.domi.furnace.api.world.ChunkLoadLevel.ENTITY_TICKING;
+            case 2 -> org.domi.furnace.api.world.ChunkLoadLevel.TICKING;
+            case 1 -> org.domi.furnace.api.world.ChunkLoadLevel.BORDER;
+            default -> org.domi.furnace.api.world.ChunkLoadLevel.INACCESSIBLE;
+        };
+    }
+
+    @Override
+    public java.util.Optional<org.domi.furnace.api.world.NoiseSample> noiseSample(int x, int y, int z) {
+        var gen = org.domi.furnace.server.world.gen.NoiseWorldSource.of(world.worldSource());
+        if (gen == null || gen.isFlat()) return java.util.Optional.empty();
+        double[] v = gen.noiseSample(x, y, z);
+        return java.util.Optional.of(new org.domi.furnace.api.world.NoiseSample(v[0], v[1], v[2], v[3], v[4], v[5], v[6]));
+    }
+
+    @Override
     public boolean isChunkGeneratedNow(int chunkX, int chunkZ) { return world.isChunkGeneratedNow(chunkX, chunkZ); }
 
     @Override

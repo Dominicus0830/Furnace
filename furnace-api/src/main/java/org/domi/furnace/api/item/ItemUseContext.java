@@ -1,4 +1,4 @@
-// 오른쪽 클릭 처리기({@link ItemBehavior#use}·{@link ItemBehavior#useOn})가 받는 문맥. 그 region 스레드 안에서만 쓴다.
+// 오른쪽 클릭 처리기({@link ItemBehavior#use}·{@link ItemBehavior#useOn}·{@link ItemBehavior#useOnEntity})가 받는 문맥. 그 region 스레드 안에서만 쓴다.
 package org.domi.furnace.api.item;
 
 import java.util.Objects;
@@ -15,6 +15,7 @@ public final class ItemUseContext {
     private final BlockPos block;
     private final BlockFace face;
     private ItemStack replacement;
+    private int usingTicks;
 
     public ItemUseContext(Player player, World world, ItemStack stack, boolean mainHand, BlockPos block, BlockFace face) {
         this.player = Objects.requireNonNull(player, "player");
@@ -45,4 +46,18 @@ public final class ItemUseContext {
 
     /** setStack 으로 정한 스택, 없으면 null. */
     public ItemStack replacement() { return replacement; }
+
+    /**
+     * 처리기가 끝나면 이 손으로 오래 쓰기(활 당기기·먹기처럼 누르고 있기)를 시작한다. 누르는 동안 매 틱 {@link ItemBehavior#useTick}, 손을 떼면
+     * {@link ItemBehavior#releaseUsing}, ticks 를 다 채우면 {@link ItemBehavior#finishUsing} 이 불린다. 결과가 PASS 여도 CONSUME 으로 본다.
+     * 활처럼 놓을 때까지 두려면 72000(바닐라 활)을 준다. 이미 무언가를 쓰는 중이면 시작하지 않는다.
+     * 당기는 자세는 클라이언트가 아이템 종류로 정한다(활·방패·삼지창·망원경 …, 음식 컴포넌트가 있으면 먹기, 그 밖에는 자세 없이 느려지기만).
+     */
+    public void startUsing(int ticks) {
+        if (ticks < 1) throw new IllegalArgumentException("ticks must be at least 1: " + ticks);
+        this.usingTicks = ticks;
+    }
+
+    /** startUsing 으로 정한 틱, 안 불렀으면 0. */
+    public int usingTicks() { return usingTicks; }
 }

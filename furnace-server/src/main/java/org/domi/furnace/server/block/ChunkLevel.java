@@ -315,6 +315,7 @@ public abstract class ChunkLevel implements BlockLevel {
         if (col.getBlock(lx, pos.y(), lz) == state) {
             col.putCustomBlock(lx, pos.y(), lz, entry);
             markDirty(pos.x() >> 4, pos.z() >> 4);
+            if ((flags & UPDATE_CLIENTS) != 0) markChanged(pos);   // 보이는 모양이 바뀔 수 있다(다른 모양 종류)
             return true;
         }
         attachEntry = entry;
@@ -1263,7 +1264,7 @@ public abstract class ChunkLevel implements BlockLevel {
             if (pos.length == 1) {
                 short l = pos[0];
                 int x = cx << 4 | l >> 8 & 15, z = cz << 4 | l >> 4 & 15, y = sy << 4 | l & 15;
-                broadcastToChunk(cx, cz, new BlockUpdate(x, y, z, getBlockState(new Pos(x, y, z))));
+                broadcastToChunk(cx, cz, new BlockUpdate(x, y, z, CustomBlockHooks.clientState(col, x & 15, y, z & 15, getBlockState(new Pos(x, y, z)))));
                 broadcastBlockEntityIfNeeded(cx, cz, new Pos(x, y, z));
             } else {
                 int[] states = new int[pos.length];
@@ -1271,7 +1272,8 @@ public abstract class ChunkLevel implements BlockLevel {
                 boolean anyBlockEntity = !col.blockEntities().isEmpty() || !col.generatedBlockEntities().isEmpty();
                 for (int i = 0; i < pos.length; i++) {
                     short l = pos[i];
-                    states[i] = col.getBlock(l >> 8 & 15, sy << 4 | l & 15, l >> 4 & 15);   // 구역 안 칸 — 높이 안, 그 청크
+                    int lx = l >> 8 & 15, y = sy << 4 | l & 15, lz = l >> 4 & 15;   // 구역 안 칸 — 높이 안, 그 청크
+                    states[i] = CustomBlockHooks.clientState(col, lx, y, lz, col.getBlock(lx, y, lz));
                 }
                 broadcastToChunk(cx, cz, new SectionBlocksUpdate(cx, sy, cz, pos, states));
                 if (anyBlockEntity) {
@@ -1352,6 +1354,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public void levelEvent(BlockActor except, int type, Pos pos, int data) {
+        if (type == 2001) data = CustomBlockHooks.clientState(this, pos, data);   // 부수기 입자·소리는 클라이언트가 보는 모양으로
         LevelEventPacket pkt = new LevelEventPacket(type, pos.x(), pos.y(), pos.z(), data, false);
         Object skip = except == null ? null : except.handle();
         services().forEachConnectedPlayer(p -> {
@@ -3229,12 +3232,43 @@ public abstract class ChunkLevel implements BlockLevel {
      * 거리는 추적을 시작할 때 한 번 정한다(바닐라·Paper 와 같다).
      */
     protected void startTracking(Entity e) {
-        int range = org.domi.furnace.server.entity.EntityTrackingRange.of(e, e.type().clientTrackingRange() * 16,
-                org.domi.furnace.server.config.EntityHandleSettings.current());
+        int range = effectiveTrackingRange(e);
         if (range == 0) return;
-        e.tracker = new EntityTracker(e, services().entityBroadcastRangePercentage() * range / 100);
+        e.tracker = new EntityTracker(e, range);
         maxTrackRange = Math.max(maxTrackRange, e.tracker.range());
         e.tracker.updatePlayers(trackingPlayers(), viewers);
+    }
+
+    /** 플러그인 값(있으면) 또는 종류·설정의 추적 거리에 방송 거리 비율을 적용한 것. */
+    private int effectiveTrackingRange(Entity e) {
+        int range = e.pluginTrackingRange >= 0 ? e.pluginTrackingRange : org.domi.furnace.server.entity.EntityTrackingRange.of(e,
+                e.type().clientTrackingRange() * 16, org.domi.furnace.server.config.EntityHandleSettings.current());
+        return services().entityBroadcastRangePercentage() * range / 100;
+    }
+
+    /** 플러그인의 엔티티별 추적 거리(-1 = 기본): 이 레벨에 들어 있으면 곧바로 보임을 다시 정하고, 아니면 넣을 때 쓴다. 주인 region 스레드. */
+    public void setTrackingRange(Entity e, int blocks) {
+        e.pluginTrackingRange = blocks;
+        if (e.isRemoved() || !entities.contains(e)) return;
+        int range = effectiveTrackingRange(e);
+        if (range == 0) {
+            if (e.tracker != null) {
+                e.tracker.broadcastRemoved();
+                e.tracker = null;
+            }
+        } else if (e.tracker == null) {
+            startTracking(e);
+        } else {
+            e.tracker.setRange(range);
+            maxTrackRange = Math.max(maxTrackRange, range);
+            e.tracker.updatePlayers(trackingPlayers(), viewers);
+        }
+    }
+
+    /** 플러그인의 엔티티별 갱신 간격(0 = 종류 기본). 주인 region 스레드. */
+    public void setTrackingInterval(Entity e, int ticks) {
+        e.pluginTrackingInterval = ticks;
+        if (e.tracker != null) e.tracker.setUpdateInterval(ticks > 0 ? ticks : e.type().updateInterval());
     }
 
     /** 스폰이 취소된 엔티티: 이벤트 처리기가 핸들로 예약한 플러그인 작업은 영영 돌 수 없으니 retired 로 끝낸다. */

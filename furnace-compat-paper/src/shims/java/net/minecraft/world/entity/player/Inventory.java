@@ -52,6 +52,8 @@ class Inventory {
     public final NonNullList<ItemStack> items;
     public final NonNullList<ItemStack> armor;
     public final NonNullList<ItemStack> offhand;
+    /** Paper {@code compartments}: 가방·방어구·왼손 세 칸 목록(이 순서, 바닐라와 같다). 칸 객체는 위 세 보기 그대로다. */
+    public final java.util.List<NonNullList<ItemStack>> compartments;
     public int selected;
     public final Player player;
     /** 마지막으로 서버와 맞춘 selected(필드를 직접 쓴 것과 서버가 바꾼 것을 가른다). */
@@ -69,6 +71,7 @@ class Inventory {
         this.items = new View(0, INVENTORY_SIZE);
         this.armor = new View(INVENTORY_SIZE, 4);
         this.offhand = new View(INVENTORY_SIZE + 4, 1);
+        this.compartments = java.util.List.of(this.items, this.armor, this.offhand);
         Integer held = store.heldSlot();
         this.selected = this.publishedSelected = held == null ? 0 : held;
     }

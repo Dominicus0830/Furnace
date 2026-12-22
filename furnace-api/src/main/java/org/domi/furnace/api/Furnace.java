@@ -57,6 +57,9 @@ public interface Furnace {
     /** 아이템 동작 등록({@link org.domi.furnace.api.item.ItemBehaviors}) — 아이템 종류나 사용자 아이템 키에 사용·공격·캐기·틱 처리기를 붙인다. */
     default org.domi.furnace.api.item.ItemBehaviors itemBehaviors() { throw new UnsupportedOperationException("itemBehaviors"); }
 
+    /** 사용자 아이템 종류({@link org.domi.furnace.api.item.custom.CustomItems}) — 이름·텍스처·최대 개수·동작을 한 번에 등록하고 키로 꺼낸다. */
+    default org.domi.furnace.api.item.custom.CustomItems customItems() { throw new UnsupportedOperationException("customItems"); }
+
     String version();
 
     /** "1.21.1". */

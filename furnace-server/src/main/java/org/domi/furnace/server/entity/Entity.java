@@ -124,6 +124,9 @@ public abstract non-sealed class Entity implements Rider {
     long activatedTick = Integer.MIN_VALUE, activatedImmunityTick = Integer.MIN_VALUE;
     /** 플러그인이 활성 범위에서 뺀 엔티티(API Entity#setAlwaysTickActive, 저장 안 함). 주인 region 스레드만 쓴다. */
     public boolean pluginAlwaysActive;
+    /** 플러그인이 정한 추적 거리(블록, -1 = 종류·설정 기본, 0 = 추적 안 함)와 갱신 간격(틱, 0 = 종류 기본). 저장 안 함, 주인 region 스레드만 쓴다. */
+    public int pluginTrackingRange = -1;
+    public int pluginTrackingInterval;
     /** Paper Cap Entity Collisions(T-122): 밀었거나 밀린 횟수. 상한이 꺼져 있으면(-1, 바닐라) 읽지도 쓰지도 않는다. 저장하지 않는다. */
     public int numCollisions;
     /** 비활성인데 20틱 면역 검사로 이번 틱만 돈다 — 제 속도로 움직이는 이동(move SELF)은 건너뛴다(Paper). */

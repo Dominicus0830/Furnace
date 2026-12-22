@@ -194,6 +194,30 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     @Override
+    public int trackingRange() {
+        check();
+        return e.pluginTrackingRange;
+    }
+
+    @Override
+    public void setTrackingRange(int blocks) {
+        if (blocks < -1) throw new IllegalArgumentException("tracking range: " + blocks);
+        if (writable()) e.level().setTrackingRange(e, blocks);
+    }
+
+    @Override
+    public int trackingInterval() {
+        check();
+        return e.pluginTrackingInterval;
+    }
+
+    @Override
+    public void setTrackingInterval(int ticks) {
+        if (ticks < 0) throw new IllegalArgumentException("tracking interval: " + ticks);
+        if (writable()) e.level().setTrackingInterval(e, ticks);
+    }
+
+    @Override
     public org.domi.furnace.api.entity.Pose pose() {
         check();
         return org.domi.furnace.api.entity.Pose.byId(e.getPose());
