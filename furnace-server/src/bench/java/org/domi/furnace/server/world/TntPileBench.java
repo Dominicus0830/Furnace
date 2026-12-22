@@ -13,16 +13,27 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockInfo;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.data.TagRegistries;
+import org.domi.furnace.server.data.PackRepository;
+import org.domi.furnace.server.data.ResourceId;
+import org.domi.furnace.server.data.ResourceManager;
+import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.PlayerInventory;
 import org.domi.furnace.server.entity.PrimedTnt;
 import org.domi.furnace.server.identity.IdentityHash;
 import org.domi.furnace.server.item.ItemContext;
+import org.domi.furnace.server.loot.LootData;
+import org.domi.furnace.server.loot.LootParams;
+import org.domi.furnace.server.loot.LootRegistries;
+import org.domi.furnace.server.loot.LootWorld;
+import org.domi.furnace.server.loot.NetworkComponents;
+import org.domi.furnace.server.loot.RandomSequences;
 import org.domi.furnace.server.net.ChunkWorkerPool;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.scene.SceneKit;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.gen.SuperflatWorldSource;
+import org.domi.furnace.server.world.gen.noise.NoiseRandom;
 import org.junit.jupiter.api.Test;
 
 class TntPileBench {
@@ -37,6 +48,9 @@ class TntPileBench {
         long capNs = Integer.getInteger("furnace.bench.capSec", 300) * 1_000_000_000L;
         boolean watch = !"false".equals(System.getProperty("furnace.bench.player"));
         ItemContext.install(new TagRegistries(RegistrySet.load("registries/1.21.1.txt")));
+        // 바닐라 전리품 표가 든 폴더(tools/vanilla-data/server-1.21.1)를 주면 부서진 블록이 아이템을 떨군다. 이때 땅 위쪽 넷은 흙으로 깐다
+        String packs = System.getProperty("furnace.bench.lootDir");
+        Drops drops = packs == null ? null : new Drops(java.nio.file.Path.of(packs));
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
         var ioPool = Executors.newSingleThreadExecutor();
@@ -47,6 +61,10 @@ class TntPileBench {
             @Override public boolean gameRule(String name) { return !name.equals("doMobSpawning") && super.gameRule(name); }
             // 무작위 틱은 끈다 — 청크가 언제 올라왔는지에 따라 레벨 난수가 달라져 실행마다 결과가 갈린다
             @Override public int gameRuleInt(String name) { return name.equals("randomTickSpeed") ? 0 : super.gameRuleInt(name); }
+            @Override
+            public java.util.List<ItemStack> blockDrops(String table, int state, double x, double y, double z, ItemStack tool, Object entity, Float radius, java.util.Map<String, Object> be) {
+                return drops == null ? java.util.List.of() : drops.of(table, state, x, y, z, radius);
+            }
         });
         RegionPos rp = new RegionPos(0, 0);
         var ch = new ConcurrentEmbeddedChannel();
@@ -62,9 +80,9 @@ class TntPileBench {
             if (watch) r.adopt(p);
             for (int x = -14; x <= 18; x++) for (int z = -14; z <= 14; z++) r.chunkAtBlocking(new ChunkPos(x, z));
             var level = r.level();
-            int stone = B.defaultState("stone"), tnt = B.defaultState("tnt");
+            int stone = B.defaultState("stone"), dirt = B.defaultState("dirt"), tnt = B.defaultState("tnt");
             int h = side / 2, g = h + 24;
-            for (int y = base; y < base + ground; y++) for (int x = -g; x < g; x++) for (int z = -g; z < g; z++) level.setBlock(new Pos(x, y, z), stone, 2);
+            for (int y = base; y < base + ground; y++) for (int x = -g; x < g; x++) for (int z = -g; z < g; z++) level.setBlock(new Pos(x, y, z), drops != null && y >= base + ground - 4 ? dirt : stone, 2);
             for (int y = 0; y < height; y++) for (int x = 0; x < side; x++) for (int z = 0; z < side; z++)
                 level.setBlock(new Pos(x - h, base + ground + y, z - h), tnt, 2);
             PrimedTnt t = new PrimedTnt(level, level.nextEntityId(), 0.5, base + ground + height, 0.5, null);
@@ -137,5 +155,38 @@ class TntPileBench {
         ioPool.shutdown();
         genPool.shutdown();
         sched.close();
+    }
+
+    /** ServerCore.blockDrops 와 같은 길로 블록 전리품 표를 평가한다(난수 순열 씨앗 0). */
+    private static final class Drops {
+        private final LootData loot;
+        private final NetworkComponents network;
+        private final RandomSequences sequences = new RandomSequences(0L);
+        private final LootWorld world = new LootWorld() {
+            @Override public NoiseRandom random() { throw new AssertionError("블록 표는 난수 순열을 쓴다"); }
+            @Override public NoiseRandom randomSequence(ResourceId id) { return sequences.get(id); }
+        };
+
+        Drops(java.nio.file.Path dir) throws Exception {
+            PackRepository repo = new PackRepository(dir, null);
+            repo.reload();
+            repo.setSelected(java.util.List.of("vanilla"));
+            TagRegistries regs = new TagRegistries(RegistrySet.load("registries/1.21.1.txt"));
+            try (ResourceManager rm = repo.openResourceManager()) {
+                loot = LootData.load(rm, new LootRegistries(regs, regs.loadAll(rm)));
+            }
+            network = new NetworkComponents(regs);
+        }
+
+        java.util.List<ItemStack> of(String name, int state, double x, double y, double z, Float radius) {
+            var table = loot.table(name);
+            var params = new LootParams().with(LootParams.ORIGIN, new double[] {x, y, z}).with(LootParams.EXPLOSION_RADIUS, radius);
+            java.util.List<ItemStack> out = new java.util.ArrayList<>();
+            for (var s : table.getRandomItems(table.context(loot, world, params, 0L))) {
+                ItemStack is = network.toItemStack(s);
+                if (is != null && !is.isEmpty()) out.add(is);
+            }
+            return out;
+        }
     }
 }
