@@ -38,7 +38,7 @@ public final class BuriedTreasureStructure extends StructureType {
             for (String n : okBelow) ok.add(c.blocks().defaultStateId(n));
             // DOWN, UP, NORTH, SOUTH, WEST, EAST
             int[][] dirs = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
-            while (y > -64) {
+            while (y > c.view.minBuildHeight()) {
                 int here = c.view.getBlock(x, y, z);
                 int below = c.view.getBlock(x, y - 1, z);
                 if (ok.contains(below)) {

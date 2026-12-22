@@ -1,4 +1,4 @@
-// 청크 컬럼: 24섹션(y −64..319) + MOTION_BLOCKING heightmap. minY=−64.
+// 청크 컬럼: 차원 높이만큼의 섹션(오버월드 24개, y −64..319) + 하이트맵.
 package org.domi.furnace.server.world;
 
 import org.domi.furnace.api.GameVersion;
@@ -8,7 +8,6 @@ public final class ChunkColumn {
     public static final int SECTION_COUNT = 24;
     public static final int MIN_Y = -64;
     public static final int MAX_Y = MIN_Y + SECTION_COUNT * 16 - 1; // 319 — 블록 좌표 상한(포함)
-    public static final int HEIGHTMAP_BITS = 9; // worldHeight 384 → 0..384
     public static final int DEFAULT_BIOME_DIRECT_BITS = 7;
     private static final int UNSET_HEIGHT = Integer.MIN_VALUE;
 
@@ -346,8 +345,8 @@ public final class ChunkColumn {
         // 보이는 층은 아무도 고치지 않으므로 지금 값이 그대로 한 순간의 값이다
         byte[][] skyLayers = null, blockLayers = null;
         if (cl != null) {
-            skyLayers = new byte[org.domi.furnace.server.light.ChunkLight.SECTIONS][];
-            blockLayers = new byte[org.domi.furnace.server.light.ChunkLight.SECTIONS][];
+            skyLayers = new byte[cl.sections][];
+            blockLayers = new byte[cl.sections][];
             cl.shareLayersWithView(skyLayers, blockLayers);
         }
         ChunkReadView v = new ChunkReadView(loadToken, ++viewVersion, minY, out, heights, bePos, modCount,

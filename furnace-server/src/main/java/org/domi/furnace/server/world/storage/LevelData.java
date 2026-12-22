@@ -197,6 +197,24 @@ public final class LevelData {
         return ow.contains("generator") ? ow.getCompound("generator") : null;
     }
 
+    /** level.dat 에 적힌 차원 이름들(WorldGenSettings.dimensions). */
+    public java.util.List<String> dimensionKeys() {
+        NbtCompound wgs = raw.contains("WorldGenSettings") ? raw.getCompound("WorldGenSettings") : null;
+        return wgs == null || !wgs.contains("dimensions") ? java.util.List.of() : java.util.List.copyOf(wgs.getCompound("dimensions").tags().keySet());
+    }
+
+    /** level.dat 에 적힌 그 차원의 정의({@code type}, {@code generator}). 있는 이름({@link #dimensionKeys})만. */
+    public NbtCompound dimension(String key) { return raw.getCompound("WorldGenSettings").getCompound("dimensions").getCompound(key); }
+
+    /** 데이터 팩이 더한 차원의 정의를 적는다(바닐라는 띄운 차원을 모두 level.dat 에 남긴다). */
+    public void dimension(String key, NbtCompound definition) {
+        NbtCompound wgs = raw.contains("WorldGenSettings") ? raw.getCompound("WorldGenSettings") : new NbtCompound();
+        NbtCompound dims = wgs.contains("dimensions") ? wgs.getCompound("dimensions") : defaultDimensions();
+        dims.putCompound(key, definition);
+        wgs.putCompound("dimensions", dims);
+        raw.putCompound("WorldGenSettings", wgs);
+    }
+
     /** 새 평지 월드: 오버월드 생성기를 바닐라 flat 생성기(설정 compound)로 기록한다. 네더·엔드는 기본값. */
     public void useFlatOverworld(NbtCompound flatSettings) {
         NbtCompound wgs = raw.contains("WorldGenSettings") ? raw.getCompound("WorldGenSettings") : new NbtCompound();

@@ -42,7 +42,7 @@ public final class WoodlandMansionStructure extends StructureType {
         for (int x = box.minX(); x <= box.maxX(); x++) {
             for (int z = box.minZ(); z <= box.maxZ(); z++) {
                 if (!a.isAir(c.view.getBlock(x, minY, z)) && whole.isInside(x, minY, z) && insidePiece(start, x, minY, z)) {
-                    for (int y = minY - 1; y > -64; y--) {
+                    for (int y = minY - 1; y > c.view.minBuildHeight(); y--) {
                         int s = c.view.getBlock(x, y, z);
                         if (!a.isAir(s) && !a.isLiquid(s)) break;
                         c.view.setBlock(x, y, z, cobble);
