@@ -67,6 +67,10 @@ public final class NamedBlockEntityFields {
      * 같은 이름 필드를 읽고 쓴다({@link NamedFields} — 그 클래스에 선언된 원시형·열거형 필드). 아니면 null.
      */
     private static Object inner(BlockEntity be, String key) {
+        if (be instanceof org.domi.furnace.server.block.entity.VaultBlockEntity v) {
+            return key.startsWith("VaultServerData#") ? v.serverData() : key.startsWith("VaultSharedData#") ? v.sharedData() : null;
+        }
+        if (key.startsWith("Data#") && be instanceof org.domi.furnace.server.world.gameevent.VibrationSystem s) return s.getVibrationData();
         if (!(be instanceof org.domi.furnace.server.block.entity.TrialSpawnerBlockEntity t)) return null;
         if (key.startsWith("TrialSpawner#")) return t.trialSpawner();
         if (key.startsWith("TrialSpawnerData#")) return t.trialSpawner().getData();

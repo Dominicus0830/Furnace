@@ -1,10 +1,17 @@
 package org.domi.furnace.compat.nms;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.nbt.NbtCompound;
+import org.domi.furnace.api.nbt.NbtList;
+import org.domi.furnace.compat.paper.ItemNbtCodec;
 
 /**
  * 월드 밖(플러그인이 손으로 만든) 블록 엔티티의 {@code => server} 값 필드(2026-12-22). 저장되는 값은 자기 저장 꼴의 같은 칸에서 읽고 쓰고, 저장되지 않는 값은 그 객체에 딸린
@@ -51,6 +58,63 @@ public final class NmsDetachedFields {
         }, null);
     }
 
+    /** 저장 꼴 안 묶음 하나(parent) 안의 칸. */
+    private static Row in(String parent, Row r) {
+        return new Row(n -> r.saved.apply(n.get(parent) instanceof NbtCompound c ? c : new NbtCompound()), (n, v) -> {
+            NbtCompound c = n.get(parent) instanceof NbtCompound o ? o : new NbtCompound();
+            r.save.accept(c, v);
+            n.put(parent, c);
+        }, r.first);
+    }
+
+    /** 묶음 하나(없으면 null, orEmpty 면 빈 묶음). */
+    private static Row compound(String tag, boolean orEmpty) {
+        return new Row(n -> n.get(tag) instanceof NbtCompound c ? c : orEmpty ? new NbtCompound() : null, (n, v) -> {
+            if (v == null) n.remove(tag);
+            else n.put(tag, v);
+        }, null);
+    }
+
+    /** UUID 목록(정수 넷씩). */
+    private static Row uuids(String tag) {
+        return new Row(n -> {
+            List<UUID> out = new ArrayList<>();
+            if (n.get(tag) instanceof NbtList l) for (Object e : l.values()) {
+                int[] a = (int[]) e;
+                out.add(new UUID((long) a[0] << 32 | a[1] & 0xFFFFFFFFL, (long) a[2] << 32 | a[3] & 0xFFFFFFFFL));
+            }
+            return out;
+        }, (n, v) -> {
+            NbtList l = new NbtList();
+            for (Object o : (Collection<?>) v) {
+                UUID u = (UUID) o;
+                long m = u.getMostSignificantBits(), s = u.getLeastSignificantBits();
+                l.add(new int[] {(int) (m >> 32), (int) m, (int) (s >> 32), (int) s});
+            }
+            n.put(tag, l);
+        }, null);
+    }
+
+    /** 아이템 하나(비었으면 칸 없음). */
+    private static Row item(String tag) { return new Row(n -> ItemNbtCodec.readOne(n, tag), (n, v) -> ItemNbtCodec.writeOne(n, tag, (ItemStack) v), null); }
+
+    /** 아이템 목록(칸 번호 없음). */
+    private static Row items(String tag) {
+        return new Row(n -> {
+            List<ItemStack> out = new ArrayList<>();
+            if (n.get(tag) instanceof NbtList l) for (Object e : l.values()) out.add(ItemNbtCodec.readOne(new NbtCompound().put("v", e), "v"));
+            return out;
+        }, (n, v) -> {
+            NbtList l = new NbtList();
+            for (Object s : (List<?>) v) {
+                NbtCompound c = new NbtCompound();
+                ItemNbtCodec.writeOne(c, "v", (ItemStack) s);
+                l.add(c.get("v"));
+            }
+            n.put(tag, l);
+        }, null);
+    }
+
     private static final String[] ROTATIONS = {"NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90"};
 
     private static final Map<String, Row> ROWS = Map.ofEntries(
@@ -84,6 +148,26 @@ public final class NmsDetachedFields {
             Map.entry("BrewingStandBlockEntity#brewTime", tag("BrewTime", 0)),
             Map.entry("BrewingStandBlockEntity#fuel", tag("Fuel", 0)),
             Map.entry("BrewingStandBlockEntity#recipeBrewTime", unsaved(400)),
+            Map.entry("OpenersBlockEntity#openCount", unsaved(0)),
+            Map.entry("OpenersBlockEntity#apiOpened", unsaved(false)),
+            Map.entry("OpenersBlockEntity#lidOpen", unsaved(false)),
+            Map.entry("JukeboxBlockEntity#song", unsaved(null)),
+            Map.entry("JukeboxBlockEntity#ticksSinceSongStarted", tag("ticks_since_song_started", 0L)),
+            Map.entry("VaultBlockEntity#config", compound("config", true)),
+            Map.entry("VaultServerData#rewardedPlayers", in("server_data", uuids("rewarded_players"))),
+            Map.entry("VaultServerData#stateUpdatingResumesAt", in("server_data", tag("state_updating_resumes_at", 0L))),
+            Map.entry("VaultServerData#itemsToEject", in("server_data", items("items_to_eject"))),
+            Map.entry("VaultServerData#totalEjectionsNeeded", unsaved(0)),   // 바닐라도 읽은 값을 되살리지 않는다
+            Map.entry("VaultServerData#lastInsertFailTimestamp", unsaved(0L)),
+            Map.entry("VaultServerData#isDirty", unsaved(false)),
+            Map.entry("VaultSharedData#displayItem", in("shared_data", item("display_item"))),
+            Map.entry("VaultSharedData#connectedPlayers", in("shared_data", uuids("connected_players"))),
+            Map.entry("VaultSharedData#connectedParticlesRange", in("shared_data", tag("connected_particles_range", 4.5))),
+            Map.entry("VaultSharedData#isDirty", unsaved(false)),
+            Map.entry("Data#currentVibration", in("listener", compound("event", false))),
+            Map.entry("Data#travelTimeInTicks", in("listener", tag("event_delay", 0))),
+            Map.entry("Data#reloadVibrationParticle", unsaved(false)),
+            Map.entry("VibrationSelector#currentVibrationData", in("listener", compound("selector", true))),
             Map.entry("ConduitBlockEntity#tickCount", unsaved(0)),
             Map.entry("ConduitBlockEntity#isActive", unsaved(false)),
             Map.entry("ConduitBlockEntity#isHunting", unsaved(false)),
@@ -101,7 +185,7 @@ public final class NmsDetachedFields {
             Map.entry("StructureBlockEntity#powered", tag("powered", false)),
             Map.entry("StructureBlockEntity#structurePos", xyz("pos")),
             Map.entry("StructureBlockEntity#structureSize", xyz("size")),
-            Map.entry("StructureBlockEntity#rotation", new Row(n -> java.util.List.of(ROTATIONS).indexOf(n.getString("rotation")),
+            Map.entry("StructureBlockEntity#rotation", new Row(n -> List.of(ROTATIONS).indexOf(n.getString("rotation")),
                     (n, v) -> n.putString("rotation", ROTATIONS[(Integer) v]), null)));
 
     private static Row row(BlockEntity be, String key) {

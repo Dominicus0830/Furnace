@@ -838,6 +838,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public int hashCode() { return System.identityHashCode(col) * 31 + java.util.Objects.hash(x, y, z); }
     }
 
+    /** 손잡이의 서버 엔티티·플레이어(그 주인 스레드만). */
+    static Object serverEntity(org.domi.furnace.api.entity.Entity e) { return org.domi.furnace.api.Furnace.server().internals().entityNow(e, Object.class); }
+
+    @Override
+    public void gameEventNow(org.domi.furnace.api.world.World world, String event, double x, double y, double z,
+            org.domi.furnace.api.entity.Entity source, int stateId) {
+        var level = ownedLevel(world, (int) Math.floor(x), (int) Math.floor(z), "gameEventNow");
+        if (level == null) return;   // 바닐라 배달원도 안 올라온 청크는 건너뛴다
+        var e = org.domi.furnace.server.world.gameevent.GameEvent.byName(event.startsWith("minecraft:") ? event.substring("minecraft:".length()) : event);
+        if (e == null) throw new IllegalArgumentException("unknown game event " + event);
+        level.gameEvent(e, new org.domi.furnace.server.entity.Vec3(x, y, z),
+                org.domi.furnace.server.world.gameevent.GameEventContext.of(source == null ? null : serverEntity(source), stateId));
+    }
+
     /** 주인 스레드의 로드된 그 칸 레벨(아니면 null — 소유 스레드가 아니면 ThreadOwnershipException). */
     private static RegionLevel ownedLevel(org.domi.furnace.api.world.World world, int x, int z, String what) {
         Region r = ownedLoaded(world, x >> 4, z >> 4, what);
@@ -4788,6 +4802,15 @@ final class ChunkInternalsImpl implements ChunkInternals {
         @SuppressWarnings({"unchecked", "rawtypes"})
         static Object apply(org.domi.furnace.server.entity.Mob mob, ChunkInternals.BrainEdit edit) {
             var brain = (org.domi.furnace.server.entity.ai.brain.Brain<org.domi.furnace.server.entity.Mob>) mob.getBrain();
+            if (brain == null) {   // 두뇌를 안 쓰는 몹(소·크리퍼): 바닐라는 등록된 기억이 하나도 없는 두뇌를 준다 — 읽으면 없음, 쓰기는 무시
+                switch (edit) {
+                    case ChunkInternals.BrainEdit.GetMemory g -> { return null; }
+                    case ChunkInternals.BrainEdit.SetMemory m -> { return null; }
+                    case ChunkInternals.BrainEdit.ClearMemories c -> { return null; }
+                    case ChunkInternals.BrainEdit.MemoryNames n -> { return List.of(); }
+                    default -> { }
+                }
+            }
             switch (edit) {
                 case ChunkInternals.BrainEdit.GetMemory g -> {
                     var t = memory(g.memory());

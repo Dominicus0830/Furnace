@@ -32,8 +32,10 @@ class net.minecraft.world.level.block.entity.BannerBlockEntity
   serialisingForNetwork:Ljava/lang/ThreadLocal; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.serialisingForNetwork port
   name:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.bannerName port write   # 서버 배너의 이름(customName JSON)
 class net.minecraft.world.level.block.entity.BarrelBlockEntity
+  openersCounter:Lnet/minecraft/world/level/block/entity/ContainerOpenersCounter; => org.domi.furnace.compat.nms.NmsBlockEntityParts.barrelOpeners port   # 여는 사람 수(서버 값에 묶인 Paper 세개, 12-22 2차)
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 class net.minecraft.world.level.block.entity.BeaconBlockEntity
+  dataAccess:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsBlockEntityParts.beaconData port   # 창 숫자(12-22 2차)
   primaryPower:Lnet/minecraft/core/Holder; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary port write   # 서버 신호기 효과(12-22)
   secondaryPower:Lnet/minecraft/core/Holder; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.secondary port write
   lastCheckY:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.beaconLastCheckY port write
@@ -58,6 +60,7 @@ ref net.minecraft.world.level.block.entity.BeehiveBlockEntity$BeeData
 ref net.minecraft.world.level.block.entity.BeehiveBlockEntity$Occupant
   CODEC
 class net.minecraft.world.level.block.entity.BellBlockEntity
+  nearbyEntities:Ljava/util/List; => org.domi.furnace.compat.nms.NmsBlockEntityParts.bellNearby port write   # 모은 주변 생물(12-22 2차)
   ticks:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.bellTicks port write
   clickDirection:Lnet/minecraft/core/Direction; => org.domi.furnace.compat.nms.NmsBlockEntityValues.bellClickDirection port write
   shaking:Z => org.domi.furnace.compat.nms.NmsBlockEntityValues.bellShaking port write
@@ -67,6 +70,9 @@ class net.minecraft.world.level.block.entity.BellBlockEntity
   lastRingTimestamp:J => server port write
 class net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity
 class net.minecraft.world.level.block.entity.BrewingStandBlockEntity
+  ingredient:Lnet/minecraft/world/item/Item; => org.domi.furnace.compat.nms.NmsBlockEntityParts.ingredient port write   # 양조 재료·병 자리·창 숫자(12-22 2차)
+  lastPotionCount:[Z => org.domi.furnace.compat.nms.NmsBlockEntityParts.lastPotionCount port write
+  dataAccess:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsBlockEntityParts.brewingData port
   brewTime:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.brewingBrewTime port write
   fuel:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.brewingFuel port write
   recipeBrewTime:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.brewingRecipeBrewTime port write
@@ -80,6 +86,9 @@ class net.minecraft.world.level.block.entity.BrushableBlockEntity
   coolDownEndsAtTick:J => org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableCoolDownEndsAtTick port write
   lootTableSeed:J => org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableLootTableSeed port write
 class net.minecraft.world.level.block.entity.SculkSensorBlockEntity
+  vibrationData:Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$Data; => org.domi.furnace.compat.nms.NmsBlockEntityParts.vibrationData port write   # 진동 자료(서버 값에 묶인 보기)·듣개·사용자(12-22 2차)
+  vibrationListener:Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$Listener; => org.domi.furnace.compat.nms.NmsBlockEntityParts.vibrationListener port
+  vibrationUser:Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$User; => org.domi.furnace.compat.nms.NmsBlockEntityParts.sensorUser port
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   lastVibrationFrequency:I => server port write
   rangeOverride:Ljava/lang/Integer; => org.domi.furnace.compat.nms.NmsBlockEntityValues.sculkRangeOverride port write   # 서버 스컬크 감지체의 듣는 범위 덮어쓰기
@@ -92,6 +101,8 @@ class net.minecraft.world.level.block.entity.CampfireBlockEntity
   stopCooking:[Z => org.domi.furnace.compat.nms.NmsCampfires.stop port
   quickCheck:Lnet/minecraft/world/item/crafting/RecipeManager$CachedCheck; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.campfireCheck port
 class net.minecraft.world.level.block.entity.ChestBlockEntity
+  openersCounter:Lnet/minecraft/world/level/block/entity/ContainerOpenersCounter; => org.domi.furnace.compat.nms.NmsBlockEntityParts.chestOpeners port   # 여는 사람 수와 뚜껑(12-22 2차)
+  chestLidController:Lnet/minecraft/world/level/block/entity/ChestLidController; => org.domi.furnace.compat.nms.NmsBlockEntityParts.lid port
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 class net.minecraft.world.level.block.entity.TrappedChestBlockEntity
 class net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity
@@ -112,6 +123,7 @@ class net.minecraft.world.level.block.entity.ComparatorBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   output:I => server port write
 class net.minecraft.world.level.block.entity.ConduitBlockEntity
+  destroyTarget:Lnet/minecraft/world/entity/LivingEntity; => org.domi.furnace.compat.nms.NmsBlockEntityParts.conduitTarget port write   # 공격하는 생물(서버 값, 12-22 2차)
   effectBlocks:Ljava/util/List; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.effectBlocks port   # 틀 칸 목록 보기(12-22)
   destroyTargetUUID:Ljava/util/UUID; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.conduitTarget port write
   activeRotation:F   # 클라이언트 회전 — 서버는 안 쓴다(Paper 처음 값 0)
@@ -151,6 +163,8 @@ class net.minecraft.world.level.block.entity.EnchantingTableBlockEntity
   oRot:F
   tRot:F
 class net.minecraft.world.level.block.entity.EnderChestBlockEntity
+  openersCounter:Lnet/minecraft/world/level/block/entity/ContainerOpenersCounter; => org.domi.furnace.compat.nms.NmsBlockEntityParts.enderChestOpeners port   # 여는 사람 수와 뚜껑(12-22 2차)
+  chestLidController:Lnet/minecraft/world/level/block/entity/ChestLidController; => org.domi.furnace.compat.nms.NmsBlockEntityParts.lid port
 class net.minecraft.world.level.block.entity.TheEndPortalBlockEntity
 class net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity
   # 서버 관문의 값(12-22)
@@ -168,15 +182,19 @@ class net.minecraft.world.level.block.entity.SignBlockEntity
   isWaxed:Z => org.domi.furnace.compat.nms.NmsSignTexts.waxed port write   # 서버 표지판 밀랍
 class net.minecraft.world.level.block.entity.HangingSignBlockEntity
 class net.minecraft.world.level.block.entity.HopperBlockEntity
+  facing:Lnet/minecraft/core/Direction; => org.domi.furnace.compat.nms.NmsBlockEntityParts.hopperFacing port write   # 블록 상태의 방향(12-22 2차)
   tickedGameTime:J => org.domi.furnace.compat.nms.NmsBlockEntityValues.hopperTickedGameTime port write
   cooldownTime:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.hopperCooldown port write   # 서버 블록 엔티티의 같은 이름 정수 필드
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 class net.minecraft.world.level.block.entity.JukeboxBlockEntity
+  jukeboxSongPlayer:Lnet/minecraft/world/item/JukeboxSongPlayer; => org.domi.furnace.compat.nms.NmsBlockEntityParts.songPlayer port   # 재생기(노래·지난 틱이 서버 값, 12-22 2차)
   item:Lnet/minecraft/world/item/ItemStack; => org.domi.furnace.compat.nms.NmsBlockEntityItems.jukebox port write   # 음반(값만 — 재생은 setTheItem, 12-22)
 class net.minecraft.world.level.block.entity.LecternBlockEntity
+  dataAccess:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsBlockEntityParts.lecternData port   # 창 숫자·책 한 칸(12-22 2차)
+  bookAccess:Lnet/minecraft/world/Container; => org.domi.furnace.compat.nms.NmsBlockEntityParts.lecternAccess port
   page:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.lecternPage port write
   pageCount:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.lecternPageCount port write
-  book:Lnet/minecraft/world/item/ItemStack; => org.domi.furnace.compat.nms.NmsLecternBook.book port   # 서버 독서대 책 읽기(읽기 전용 리다이렉트)
+  book:Lnet/minecraft/world/item/ItemStack; => org.domi.furnace.compat.nms.NmsBlockEntityItems.lectern port write   # 책(서버 값에 묶인 스택)
 class net.minecraft.world.level.block.piston.PistonMovingBlockEntity
   progress:F => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonProgress port write
   direction:Lnet/minecraft/core/Direction; => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonDirection port write
@@ -188,8 +206,12 @@ class net.minecraft.world.level.block.piston.PistonMovingBlockEntity
   deathTicks:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonDeathTicks port write
 class net.minecraft.world.level.block.entity.SculkCatalystBlockEntity
 class net.minecraft.world.level.block.entity.SculkShriekerBlockEntity
+  vibrationData:Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$Data; => org.domi.furnace.compat.nms.NmsBlockEntityParts.vibrationData port write   # 진동 자료(서버 값에 묶인 보기)·듣개·사용자(12-22 2차)
+  vibrationListener:Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$Listener; => org.domi.furnace.compat.nms.NmsBlockEntityParts.vibrationListener port
+  vibrationUser:Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$User; => org.domi.furnace.compat.nms.NmsBlockEntityParts.shriekerUser port
   warningLevel:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.shriekerWarningLevel port write
 class net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity
+  color:Lnet/minecraft/world/item/DyeColor; => org.domi.furnace.compat.nms.NmsBlockEntityParts.shulkerColor port   # 블록 색(12-22 2차)
   progress:F => org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerProgress port write
   progressOld:F => org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerProgressOld port write
   openCount:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerOpenCount port write
@@ -201,6 +223,11 @@ class net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity$AnimationStat
   OPENED
   CLOSING
 class net.minecraft.world.level.block.entity.SkullBlockEntity
+  # 프로필 캐시와 주 스레드 실행기(12-22 2차): Paper 는 서버가 켜질 때 setup 으로 채운다
+  mainThreadExecutor = org.domi.furnace.compat.nms.NmsSkullProfiles.mainThread()
+  CHECKED_MAIN_THREAD_EXECUTOR = org.domi.furnace.compat.nms.NmsSkullProfiles.mainThread()
+  profileCacheByName = org.domi.furnace.compat.nms.NmsSkullProfiles.byNameCache()
+  profileCacheById = org.domi.furnace.compat.nms.NmsSkullProfiles.byIdCache()
   owner:Lnet/minecraft/world/item/component/ResolvableProfile; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.owner port write   # 머리 주인·소리(12-22)
   noteBlockSound:Lnet/minecraft/resources/ResourceLocation; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.noteBlockSound port write
   animationTickCount:I   # 클라이언트 움직임 — 서버는 안 쓴다
@@ -260,6 +287,11 @@ ref net.minecraft.world.level.block.entity.trialspawner.PlayerDetector$EntitySel
 ref net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerConfig
   CODEC
 class net.minecraft.world.level.block.entity.vault.VaultBlockEntity
+  # 금고(12-22 2차): 서버 자료 둘에 묶인 보기, 설정은 저장 꼴 ↔ Paper 레코드, 회전은 클라이언트 몫
+  serverData:Lnet/minecraft/world/level/block/entity/vault/VaultServerData; => org.domi.furnace.compat.nms.NmsBlockEntityParts.vaultServer port
+  sharedData:Lnet/minecraft/world/level/block/entity/vault/VaultSharedData; => org.domi.furnace.compat.nms.NmsBlockEntityParts.vaultShared port
+  clientData:Lnet/minecraft/world/level/block/entity/vault/VaultClientData; => org.domi.furnace.compat.nms.NmsBlockEntityParts.vaultClient port
+  config:Lnet/minecraft/world/level/block/entity/vault/VaultConfig; => org.domi.furnace.compat.nms.NmsBlockEntityParts.vaultConfig port write
 # 표지판 면 값(불변, 12-20): Paper 껍데기가 이긴다 — 표지판 필드 리다이렉트의 형식
 ref net.minecraft.world.level.block.entity.SignText
   <init>()V
@@ -277,3 +309,56 @@ ref net.minecraft.world.level.block.entity.PotDecorations
 # 레시피 찾개·종류(12-22)
 ref net.minecraft.world.item.crafting.RecipeManager$CachedCheck
 ref net.minecraft.world.item.crafting.RecipeType
+# 블록 엔티티가 품은 객체(12-22 2차, NmsBlockEntityParts): Paper 껍데기가 이기고 묶인 객체의 필드만 서버 값
+ref net.minecraft.world.level.block.entity.ContainerOpenersCounter
+  openCount:I => bound port write
+  opened:Z => bound port write
+  maxInteractionRange:D => bound port write
+ref net.minecraft.world.level.block.entity.ChestLidController
+  <init>()V
+  shouldBeOpen:Z => bound port write
+ref net.minecraft.world.item.JukeboxSongPlayer$OnSongChanged
+  notifyChange()V
+ref net.minecraft.world.item.JukeboxSongPlayer
+  <init>(Lnet/minecraft/world/item/JukeboxSongPlayer$OnSongChanged;Lnet/minecraft/core/BlockPos;)V
+  ticksSinceSongStarted:J => bound port write
+  song:Lnet/minecraft/core/Holder; => bound port write
+ref net.minecraft.world.level.block.entity.vault.VaultServerData
+  rewardedPlayers:Ljava/util/Set; => bound port
+  stateUpdatingResumesAt:J => bound port write
+  itemsToEject:Ljava/util/List; => bound port
+  lastInsertFailTimestamp:J => bound port write
+  totalEjectionsNeeded:I => bound port write
+  isDirty:Z => bound port write
+ref net.minecraft.world.level.block.entity.vault.VaultSharedData
+  displayItem:Lnet/minecraft/world/item/ItemStack; => bound port write
+  connectedPlayers:Ljava/util/Set; => bound port write
+  connectedParticlesRange:D => bound port write
+  isDirty:Z => bound port write
+ref net.minecraft.world.level.block.entity.vault.VaultClientData
+ref net.minecraft.world.level.block.entity.vault.VaultConfig
+ref net.minecraft.world.level.gameevent.vibrations.VibrationSystem$User
+ref net.minecraft.world.level.gameevent.vibrations.VibrationSystem$Listener
+  <init>(Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem;)V
+ref net.minecraft.world.level.gameevent.vibrations.VibrationSystem$Data
+  currentVibration:Lnet/minecraft/world/level/gameevent/vibrations/VibrationInfo; => bound port write
+  travelTimeInTicks:I => bound port write
+  selectionStrategy:Lnet/minecraft/world/level/gameevent/vibrations/VibrationSelector; => bound port
+  reloadVibrationParticle:Z => bound port write
+  getCurrentVibration
+  setCurrentVibration
+  getTravelTimeInTicks
+  setTravelTimeInTicks
+  shouldReloadVibrationParticle
+  setReloadVibrationParticle
+  getSelectionStrategy
+ref net.minecraft.world.level.gameevent.vibrations.VibrationInfo
+  CODEC
+ref net.minecraft.world.level.gameevent.vibrations.VibrationSelector
+  CODEC
+  currentVibrationData:Ljava/util/Optional; => bound port write
+# 게임 이벤트(12-22): 원인과 블록 상태만 읽어 서버로 넘긴다(NmsGameEvents)
+ref net.minecraft.world.level.gameevent.GameEvent
+ref net.minecraft.world.level.gameevent.GameEvent$Context
+  sourceEntity()Lnet/minecraft/world/entity/Entity;
+  affectedState()Lnet/minecraft/world/level/block/state/BlockState;
