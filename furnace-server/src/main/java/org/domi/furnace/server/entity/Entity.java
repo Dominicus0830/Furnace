@@ -620,6 +620,22 @@ public abstract non-sealed class Entity implements Rider {
         }
     }
 
+    /** 호환 계층({@code EntityEdit.VirtualCall}): 인자 없는 바닐라 가상 메서드 한 번. 소유 region 스레드에서만. */
+    public void virtualCall(String method) {
+        if (method.equals("baseTick")) baseTick();
+        else throw new IllegalArgumentException(type.name() + " has no " + method + "()");
+    }
+
+    /** 호환 계층({@code EntityEdit.SaveAdditional}): 종류가 적는 저장 키만(바닐라 {@code addAdditionalSaveData}). */
+    public final NbtCompound additionalSaveData() {
+        NbtCompound tag = new NbtCompound();
+        addAdditionalSaveData(tag);
+        return tag;
+    }
+
+    /** 호환 계층({@code EntityEdit.ReadAdditional}): 종류가 읽는 저장 키만(바닐라 {@code readAdditionalSaveData}). */
+    public final void additionalSaveData(NbtCompound tag) { readAdditionalSaveData(tag); }
+
     protected static void noArgs(int hook, java.util.List<Object> args) {
         if (!args.isEmpty()) throw new IllegalArgumentException("hook " + hook + " takes no arguments: " + args);
     }
@@ -1922,7 +1938,14 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     /** 다음 이동에 걸린 stuckSpeedMultiplier(시험용, 0 이면 없음). */
-    double[] stuckSpeedMultiplier() { return new double[] {stuckX, stuckY, stuckZ}; }
+    public double[] stuckSpeedMultiplier() { return new double[] {stuckX, stuckY, stuckZ}; }
+
+    /** 바닐라 stuckSpeedMultiplier 필드 대입(값만). */
+    public void stuckSpeedMultiplier(double[] v) {
+        stuckX = v[0];
+        stuckY = v[1];
+        stuckZ = v[2];
+    }
 
     /** Entity.maxUpStep: 걸어 오를 수 있는 높이. 기본 0, LivingEntity 는 step_height 속성. */
     public float maxUpStep() { return 0.0F; }
@@ -2900,6 +2923,23 @@ public abstract non-sealed class Entity implements Rider {
         var was = r.dismountReason();
         r.setDismountReason(reason);
         try { stopRidingForced(r); } finally { r.setDismountReason(was); }
+    }
+
+    /**
+     * 호환 계층({@code EntityEdit.StopRiding}): Paper {@code stopRiding(suppressCancellation)}, unlinkOnly 면 {@code removeVehicle(suppressCancellation)}
+     * (내릴 자리로 옮기지 않고 탑승만 끊는다).
+     */
+    public static void leaveVehicle(Rider r, boolean suppressCancellation, boolean unlinkOnly) {
+        var reason = r.dismountReason();
+        boolean forced = r.dismountForced();
+        r.setDismountReason(org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
+        if (suppressCancellation) r.setDismountForced(true);
+        try {
+            if (unlinkOnly) unlinkVehicle(r); else r.stopRiding();
+        } finally {
+            r.setDismountForced(forced);
+            r.setDismountReason(reason);
+        }
     }
 
     /** 플러그인 EntityDismountEvent 를 취소할 수 없는 stopRiding(CraftBukkit stopRiding(true)). */

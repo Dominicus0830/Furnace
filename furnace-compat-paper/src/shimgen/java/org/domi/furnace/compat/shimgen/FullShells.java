@@ -552,6 +552,14 @@ public final class FullShells {
         fv.visitEnd();
     }
 
+    /** 서버 엔티티의 가상 호출로 보내는 메서드인가({@link ServerVirtuals}). */
+    boolean serverVirtual(String owner, String key) {
+        return ServerVirtuals.is(owner, key, c -> {
+            SigTable.Cls d = decl(c);
+            return d == null ? null : d.superName();
+        });
+    }
+
     private void method(ClassWriter cw, String owner, SigTable.Member m, boolean isEnum, int classAccess, boolean madeConcrete, Fills.ClassFill cf) {
         int acc = m.access() & 0xFFFF & ~Opcodes.ACC_NATIVE;
         if (madeConcrete && (acc & Opcodes.ACC_ABSTRACT) != 0) {
@@ -577,6 +585,11 @@ public final class FullShells {
         if (isAbstract) {
             liveMembers++;   // 추상 선언은 모양 그대로 — 해석은 바닐라와 같다
             mv.visitEnd();
+            return;
+        }
+        if (serverVirtual(owner, m.name() + m.desc())) {
+            ServerVirtuals.body(mv, owner, m.name() + m.desc());
+            liveMembers++;
             return;
         }
         CraftConversions.Conv conv = conversions.match(owner, m);
