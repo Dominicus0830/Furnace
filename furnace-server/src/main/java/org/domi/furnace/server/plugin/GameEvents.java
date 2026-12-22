@@ -545,6 +545,73 @@ public interface GameEvents {
 
     // ------------------------------------------------------------------ 3단계: 엔티티·블록·서버
 
+    /** 이름표를 받을 생물과 이름(null 이면 지운다). persistent 면 몹이 저절로 사라지지 않게 한다. */
+    record NamedEntity(org.domi.furnace.server.entity.LivingEntity entity, org.domi.furnace.api.text.Text name, boolean persistent) {}
+
+    /** 자연 스폰 반경 이벤트를 듣는 곳이 있는가. */
+    default boolean listensNaturalSpawn() { return false; }
+
+    /** 마녀가 던질 물약(Paper WitchThrowPotionEvent). null 이면 취소. */
+    default ItemStack witchThrowPotion(org.domi.furnace.server.entity.Witch witch, org.domi.furnace.server.entity.Rider target, ItemStack potion) { return potion; }
+
+    /** 늑대·고양이 목줄 염색(Paper EntityDyeEvent). 쓸 색 번호, 취소면 -1. */
+    default int entityDye(org.domi.furnace.server.entity.Entity animal, Player player, int color) { return color; }
+
+    /** 워든의 화남(Paper WardenAngerChangeEvent). 새 값, 취소면 null. */
+    default Integer wardenAngerChange(org.domi.furnace.server.entity.Warden warden, org.domi.furnace.server.entity.Rider target, int oldAnger, int newAnger) { return newAnger; }
+
+    /** 복어가 부풀거나 가라앉음(Paper PufferFishStateChangeEvent). */
+    default boolean pufferFishStateChange(org.domi.furnace.server.entity.Pufferfish fish, int state) { return true; }
+
+    /** 셜커가 둘로 늘기(Paper ShulkerDuplicateEvent). */
+    default boolean shulkerDuplicate(org.domi.furnace.server.entity.Shulker child, org.domi.furnace.server.entity.Shulker parent) { return true; }
+
+    /** 길들인 동물의 사망 메시지(Paper TameableDeathMessageEvent). null 이면 보내지 않는다. */
+    default org.domi.furnace.api.text.Text tameableDeathMessage(org.domi.furnace.server.entity.TamableAnimal animal, org.domi.furnace.api.text.Text message) { return message; }
+
+    /** 엘더 가디언이 화면에 나타남(Paper ElderGuardianAppearanceEvent). */
+    default boolean elderGuardianAppearance(org.domi.furnace.server.entity.ElderGuardian guardian, Player player) { return true; }
+
+    /** 쇠뇌 장전(Paper EntityLoadCrossbowEvent). 1 = 그대로, 0 = 화살을 쓰지 않고 장전, -1 = 취소. */
+    default int loadCrossbow(org.domi.furnace.server.entity.Rider shooter, ItemStack crossbow, int hand) { return 1; }
+
+    /** 벌이 벌집에 들어감(Bukkit EntityEnterBlockEvent). */
+    default boolean entityEnterBlock(org.domi.furnace.server.entity.Entity entity, org.domi.furnace.server.block.Pos pos) { return true; }
+
+    /** 거북이 태어난 곳으로 돌아감(Paper TurtleGoHomeEvent). */
+    default boolean turtleGoHome(org.domi.furnace.server.entity.Turtle turtle) { return true; }
+
+    /** 드래곤 화염구가 부딪힘(Paper EnderDragonFireballHitEvent). */
+    default boolean dragonFireballHit(org.domi.furnace.server.entity.Entity fireball, java.util.List<org.domi.furnace.server.entity.Rider> targets, org.domi.furnace.server.entity.Entity cloud) { return true; }
+
+    /** 앉은 드래곤의 숨결 구름(Paper EnderDragonFlameEvent). */
+    default boolean dragonFlame(org.domi.furnace.server.entity.Entity dragon, org.domi.furnace.server.entity.Entity cloud) { return true; }
+
+    /** 드래곤이 화염구를 쏨(Paper EnderDragonShootFireballEvent). */
+    default boolean dragonShootFireball(org.domi.furnace.server.entity.Entity dragon, org.domi.furnace.server.entity.Entity fireball) { return true; }
+
+    /** 이름표로 짓기(Paper PlayerNameEntityEvent). null 이면 취소. */
+    default NamedEntity playerNameEntity(Player player, org.domi.furnace.server.entity.LivingEntity target, org.domi.furnace.api.text.Text name) { return new NamedEntity(target, name, true); }
+
+    /** 방패를 못 쓰게 됨(Paper PlayerShieldDisableEvent). 못 쓰는 틱, 취소면 -1. */
+    default int shieldDisable(Player player, org.domi.furnace.server.entity.Rider damager, int cooldown) { return cooldown; }
+
+    /** 자연 스폰 앞에서 플레이어마다(Paper PlayerNaturallySpawnCreaturesEvent). 스폰 반경(청크), 취소면 -1. */
+    default int naturalSpawnRadius(Player player, int radius) { return radius; }
+
+    /** 밀림 이벤트를 듣는 곳이 있는가. */
+    default boolean listensKnockback() { return false; }
+
+    /**
+     * LivingEntity.knockback 이 속도를 바꾸기 직전(cause 는 EntityKnockbackEvent.Cause 이름). 돌려준 벡터를 지금 속도에 더한다. null 이면 취소.
+     */
+    default double[] entityKnockedBack(org.domi.furnace.server.entity.Rider target, org.domi.furnace.server.entity.Rider attacker, String cause,
+                                       double force, double[] velocity, double[] knockback) { return knockback; }
+
+    /** Entity.push(dx, dy, dz, 때린 쪽) 직전. 돌려준 벡터를 지금 속도에 더한다. null 이면 취소. */
+    default double[] entityPushedByAttack(org.domi.furnace.server.entity.Rider target, org.domi.furnace.server.entity.Rider pusher,
+                                          double[] knockback) { return knockback; }
+
     /**
      * 생물(플레이어 포함)이 밀리기 직전(Paper callEntityKnockbackEvent). cause 는 Paper EntityKnockbackEvent.Cause 이름, velocity 는 지금 속도, knockback 은 더할 벡터.
      * 실제로 더할 벡터를 돌려준다(취소면 0 벡터, 구독자가 없으면 knockback 그대로).

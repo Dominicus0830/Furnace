@@ -451,7 +451,13 @@ public final class PlayerMotion implements MotionBody {
      * nx·nz 는 방향을 정규화해 strength 를 곱한 값. 땅 여부는 서버 move 가 정한 값(패킷의 onGround 가 아니다).
      */
     public void applyKnockback(double strength, double nx, double nz) {
-        setVelocity(vx / 2.0 - nx, onGround ? Math.min(0.4, vy / 2.0 + strength) : vy, vz / 2.0 - nz);
+        double[] n = knockedBack(strength, nx, nz);
+        setVelocity(n[0], n[1], n[2]);
+    }
+
+    /** 밀린 뒤의 속도(아직 쓰지 않는다). */
+    double[] knockedBack(double strength, double nx, double nz) {
+        return new double[] {vx / 2.0 - nx, onGround ? Math.min(0.4, vy / 2.0 + strength) : vy, vz / 2.0 - nz};
     }
 
     /** 이번 틱의 서버 move 가 돌았는가와 그 끝 자리(그림자) — tick 뒤에 읽는다(주인 스레드). */

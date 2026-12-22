@@ -596,6 +596,36 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerSignOpenEvent.class, () -> new org.domi.furnace.api.event.player.PlayerOpenSignEvent(p, signPos, false, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.INTERACT));
             fire.put(io.papermc.paper.event.player.PlayerPickItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickItemEvent(p, 4, 9));
             fire.put(io.papermc.paper.event.player.PrePlayerAttackEntityEvent.class, () -> new org.domi.furnace.api.event.player.PrePlayerAttackEntityEvent(p, pig, true));
+            var witch2 = server.await(server.overworld().spawnEntity("minecraft:witch", to));
+            var wolf2 = server.await(server.overworld().spawnEntity("minecraft:wolf", to));
+            var warden2 = server.await(server.overworld().spawnEntity("minecraft:warden", to));
+            var pufferfish2 = server.await(server.overworld().spawnEntity("minecraft:pufferfish", to));
+            var shulker2 = server.await(server.overworld().spawnEntity("minecraft:shulker", to));
+            var elderguardian2 = server.await(server.overworld().spawnEntity("minecraft:elder_guardian", to));
+            var turtle2 = server.await(server.overworld().spawnEntity("minecraft:turtle", to));
+            var bee2 = server.await(server.overworld().spawnEntity("minecraft:bee", to));
+            var enderdragon2 = server.await(server.overworld().spawnEntity("minecraft:ender_dragon", to));
+            var dragonfireball2 = server.await(server.overworld().spawnEntity("minecraft:dragon_fireball", to));
+            var areaeffectcloud2 = server.await(server.overworld().spawnEntity("minecraft:area_effect_cloud", to));
+            fire.put(io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPushedByAttackEvent(pig, sheep, new double[] {0, 0.1, 0}));
+            fire.put(com.destroystokyo.paper.event.entity.WitchThrowPotionEvent.class, () -> new org.domi.furnace.api.event.entity.WitchThrowPotionEvent(witch2, pig, stone));
+            fire.put(io.papermc.paper.event.entity.EntityDyeEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDyeEvent(wolf2, p, 3));
+            fire.put(io.papermc.paper.event.entity.WardenAngerChangeEvent.class, () -> new org.domi.furnace.api.event.entity.WardenAngerChangeEvent(warden2, pig, 5, 40));
+            fire.put(io.papermc.paper.event.entity.PufferFishStateChangeEvent.class, () -> new org.domi.furnace.api.event.entity.PufferFishStateChangeEvent(pufferfish2, 1));
+            fire.put(io.papermc.paper.event.entity.ShulkerDuplicateEvent.class, () -> new org.domi.furnace.api.event.entity.ShulkerDuplicateEvent(shulker2, shulker2));
+            fire.put(io.papermc.paper.event.entity.TameableDeathMessageEvent.class, () -> new org.domi.furnace.api.event.entity.TameableDeathMessageEvent(wolf2, org.domi.furnace.api.text.Text.text("bye")));
+            fire.put(io.papermc.paper.event.entity.ElderGuardianAppearanceEvent.class, () -> new org.domi.furnace.api.event.entity.ElderGuardianAppearanceEvent(elderguardian2, p));
+            fire.put(io.papermc.paper.event.entity.EntityLoadCrossbowEvent.class, () -> new org.domi.furnace.api.event.entity.EntityLoadCrossbowEvent(pig, stone, org.domi.furnace.api.entity.Hand.MAIN_HAND, true));
+            fire.put(org.bukkit.event.entity.EntityEnterBlockEvent.class, () -> new org.domi.furnace.api.event.entity.EntityEnterBlockEvent(bee2, lecternPos));
+            fire.put(com.destroystokyo.paper.event.entity.TurtleGoHomeEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleGoHomeEvent(turtle2));
+            fire.put(com.destroystokyo.paper.event.entity.EnderDragonFireballHitEvent.class, () -> new org.domi.furnace.api.event.entity.EnderDragonFireballHitEvent(dragonfireball2, List.of(pig), areaeffectcloud2));
+            fire.put(com.destroystokyo.paper.event.entity.EnderDragonFlameEvent.class, () -> new org.domi.furnace.api.event.entity.EnderDragonFlameEvent(enderdragon2, areaeffectcloud2));
+            fire.put(com.destroystokyo.paper.event.entity.EnderDragonShootFireballEvent.class, () -> new org.domi.furnace.api.event.entity.EnderDragonShootFireballEvent(enderdragon2, dragonfireball2));
+            fire.put(io.papermc.paper.event.player.PlayerNameEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerNameEntityEvent(p, pig, org.domi.furnace.api.text.Text.text("Ham"), true));
+            fire.put(io.papermc.paper.event.player.PlayerShieldDisableEvent.class, () -> new org.domi.furnace.api.event.player.PlayerShieldDisableEvent(p, pig, 100));
+            fire.put(com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent(p, "ko_kr", 8, 0, true, 127, true, false, true));
+            fire.put(org.bukkit.event.player.PlayerChangedMainHandEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChangedMainHandEvent(p, false));
+            fire.put(com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent.class, () -> new org.domi.furnace.api.event.player.PlayerNaturallySpawnCreaturesEvent(p, 8));
 
             // 시험이 빠뜨린 짝이 없는지: 다리가 아는 이벤트 = 이 시험이 발행한 이벤트
             assertEquals(EventBridge.bridgedEvents(), new HashSet<Class<?>>(fire.keySet()));

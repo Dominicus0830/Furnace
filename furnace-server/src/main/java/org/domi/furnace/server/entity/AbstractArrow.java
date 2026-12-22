@@ -173,8 +173,7 @@ public abstract class AbstractArrow extends Projectile {
             if (len < 1.0E-5F) return;
             double sx = hx / len * (kb * 0.6 * resist), sz = hz / len * (kb * 0.6 * resist);
             if (sx * sx + sz * sz > 0.0) {
-                target.addDeltaMovement(sx, 0.1, sz);
-                if (target instanceof Entity e) e.hasImpulse = true;   // 플레이어는 addDeltaMovement 가 스스로 세운다
+                target.pushBy(sx, 0.1, sz, this);
             }
         }
     }

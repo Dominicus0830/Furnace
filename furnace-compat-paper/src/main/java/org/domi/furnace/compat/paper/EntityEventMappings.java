@@ -34,6 +34,7 @@ final class EntityEventMappings {
         preSpawns();
         mobs();
         players();
+        combatAndDragon();
         // Paper LivingEntity.aiStep: 취소면 from, 바꿨으면 to 로 옮긴다(플레이어 아닌 것만)
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityMoveEvent.class, io.papermc.paper.event.entity.EntityMoveEvent.class,
                 f -> !(Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity e) ? null
@@ -279,5 +280,84 @@ final class EntityEventMappings {
                     var e = Compat.entity(f.entity());
                     return e == null ? null : new io.papermc.paper.event.player.PlayerUntrackEntityEvent(p(f.player()), e);
                 }, (f, b) -> {});
+    }
+
+    private static void combatAndDragon() {
+        EventBridge.reg(org.domi.furnace.api.event.entity.WitchThrowPotionEvent.class, com.destroystokyo.paper.event.entity.WitchThrowPotionEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Witch w && Compat.entity(f.target()) instanceof org.bukkit.entity.LivingEntity to
+                        ? new com.destroystokyo.paper.event.entity.WitchThrowPotionEvent(w, to, f.potion() == null ? null : CompatItems.copyOf(f.potion())) : null,
+                (f, b) -> {
+                    var now = b.getPotion() == null ? null : CompatItems.toFurnace(b.getPotion());
+                    if (!java.util.Objects.equals(now, f.potion())) f.potion(now);
+                },
+                (f, b) -> b.setPotion(f.potion() == null ? null : CompatItems.copyOf(f.potion())));
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityDyeEvent.class, io.papermc.paper.event.entity.EntityDyeEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e ? new io.papermc.paper.event.entity.EntityDyeEvent(e, org.bukkit.DyeColor.getByWoolData((byte) f.color()), p(f.player())) : null, (f, b) -> f.color(b.getColor().getWoolData()), (f, b) -> b.setColor(org.bukkit.DyeColor.getByWoolData((byte) f.color())));
+        EventBridge.reg(org.domi.furnace.api.event.entity.WardenAngerChangeEvent.class, io.papermc.paper.event.entity.WardenAngerChangeEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Warden e ? new io.papermc.paper.event.entity.WardenAngerChangeEvent(e, Compat.entity(f.target()), f.oldAnger(), f.newAnger()) : null, (f, b) -> f.newAnger(b.getNewAnger()), (f, b) -> b.setNewAnger(f.newAnger()));
+        EventBridge.reg(org.domi.furnace.api.event.entity.PufferFishStateChangeEvent.class, io.papermc.paper.event.entity.PufferFishStateChangeEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.PufferFish e ? new io.papermc.paper.event.entity.PufferFishStateChangeEvent(e, f.newPuffState()) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.ShulkerDuplicateEvent.class, io.papermc.paper.event.entity.ShulkerDuplicateEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Shulker e && Compat.entity(f.parent()) instanceof org.bukkit.entity.Shulker x ? new io.papermc.paper.event.entity.ShulkerDuplicateEvent(e, x) : null,
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.TameableDeathMessageEvent.class, io.papermc.paper.event.entity.TameableDeathMessageEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Tameable e ? new io.papermc.paper.event.entity.TameableDeathMessageEvent(e, AdventureBridge.component(f.deathMessage())) : null, (f, b) -> { if (!java.util.Objects.equals(b.deathMessage(), AdventureBridge.component(f.deathMessage()))) f.deathMessage(AdventureBridge.text(b.deathMessage())); }, (f, b) -> b.deathMessage(AdventureBridge.component(f.deathMessage())));
+        EventBridge.reg(org.domi.furnace.api.event.entity.ElderGuardianAppearanceEvent.class, io.papermc.paper.event.entity.ElderGuardianAppearanceEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.ElderGuardian e ? new io.papermc.paper.event.entity.ElderGuardianAppearanceEvent(e, p(f.affectedPlayer())) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityLoadCrossbowEvent.class, io.papermc.paper.event.entity.EntityLoadCrossbowEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity e ? new io.papermc.paper.event.entity.EntityLoadCrossbowEvent(e, CompatItems.copyOf(f.crossbow()), hand(f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND)) : null, (f, b) -> f.consumeItem(b.shouldConsumeItem()), (f, b) -> b.setConsumeItem(f.consumeItem()));
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityEnterBlockEvent.class, org.bukkit.event.entity.EntityEnterBlockEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e ? new org.bukkit.event.entity.EntityEnterBlockEvent(e, block(f.entity(), f.block())) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.TurtleGoHomeEvent.class, com.destroystokyo.paper.event.entity.TurtleGoHomeEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Turtle e ? new com.destroystokyo.paper.event.entity.TurtleGoHomeEvent(e) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EnderDragonFireballHitEvent.class, com.destroystokyo.paper.event.entity.EnderDragonFireballHitEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.DragonFireball e && Compat.entity(f.cloud()) instanceof org.bukkit.entity.AreaEffectCloud cloud
+                        ? new com.destroystokyo.paper.event.entity.EnderDragonFireballHitEvent(e,
+                                f.targets().stream().map(x -> (org.bukkit.entity.LivingEntity) Compat.entity(x)).toList(), cloud) : null,
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EnderDragonFlameEvent.class, com.destroystokyo.paper.event.entity.EnderDragonFlameEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.EnderDragon e && Compat.entity(f.cloud()) instanceof org.bukkit.entity.AreaEffectCloud x ? new com.destroystokyo.paper.event.entity.EnderDragonFlameEvent(e, x) : null,
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EnderDragonShootFireballEvent.class, com.destroystokyo.paper.event.entity.EnderDragonShootFireballEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.EnderDragon e && Compat.entity(f.fireball()) instanceof org.bukkit.entity.DragonFireball x ? new com.destroystokyo.paper.event.entity.EnderDragonShootFireballEvent(e, x) : null,
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerNameEntityEvent.class, io.papermc.paper.event.player.PlayerNameEntityEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity e
+                        ? new io.papermc.paper.event.player.PlayerNameEntityEvent(p(f.player()), e, AdventureBridge.component(f.name()), f.persistent()) : null,
+                (f, b) -> {
+                    if (b.getEntity() instanceof org.bukkit.craftbukkit.entity.CraftEntity c) f.entity(c.furnaceHandle());
+                    if (!java.util.Objects.equals(b.getName(), AdventureBridge.component(f.name()))) f.name(AdventureBridge.text(b.getName()));
+                    f.persistent(b.isPersistent());
+                },
+                (f, b) -> {
+                    b.setName(AdventureBridge.component(f.name()));
+                    if (Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity e) b.setEntity(e);
+                    b.setPersistent(f.persistent());
+                });
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerShieldDisableEvent.class, io.papermc.paper.event.player.PlayerShieldDisableEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerShieldDisableEvent(p(f.player()), f.damager() == null ? null : Compat.entity(f.damager()), f.cooldown()),
+                (f, b) -> f.cooldown(b.getCooldown()), (f, b) -> b.setCooldown(f.cooldown()));
+        // Paper ServerPlayer.updateOptions: 새 값 묶음. 바뀌었는가는 이벤트가 지금 값(getClientOption)과 견준다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent.class, com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.class,
+                f -> {
+                    var m = new java.util.HashMap<com.destroystokyo.paper.ClientOption<?>, Object>();
+                    m.put(com.destroystokyo.paper.ClientOption.LOCALE, f.locale());
+                    m.put(com.destroystokyo.paper.ClientOption.VIEW_DISTANCE, f.viewDistance());
+                    m.put(com.destroystokyo.paper.ClientOption.CHAT_VISIBILITY, f.chatVisibility() == 1 ? com.destroystokyo.paper.ClientOption.ChatVisibility.SYSTEM
+                            : f.chatVisibility() == 2 ? com.destroystokyo.paper.ClientOption.ChatVisibility.HIDDEN : com.destroystokyo.paper.ClientOption.ChatVisibility.FULL);
+                    m.put(com.destroystokyo.paper.ClientOption.CHAT_COLORS_ENABLED, f.chatColors());
+                    m.put(com.destroystokyo.paper.ClientOption.SKIN_PARTS, new com.destroystokyo.paper.PaperSkinParts(f.skinParts()));
+                    m.put(com.destroystokyo.paper.ClientOption.MAIN_HAND, f.rightHanded() ? org.bukkit.inventory.MainHand.RIGHT : org.bukkit.inventory.MainHand.LEFT);
+                    m.put(com.destroystokyo.paper.ClientOption.ALLOW_SERVER_LISTINGS, f.allowsListing());
+                    m.put(com.destroystokyo.paper.ClientOption.TEXT_FILTERING_ENABLED, f.textFiltering());
+                    return new com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent(p(f.player()), m);
+                }, (f, b) -> {});
+        // Paper 는 바꾸기 전의 손(getMainArm)을 싣는다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerChangedMainHandEvent.class, org.bukkit.event.player.PlayerChangedMainHandEvent.class,
+                f -> new org.bukkit.event.player.PlayerChangedMainHandEvent(p(f.player()), f.rightHanded() ? org.bukkit.inventory.MainHand.LEFT : org.bukkit.inventory.MainHand.RIGHT),
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerNaturallySpawnCreaturesEvent.class, com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent.class,
+                f -> new com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent(p(f.player()), (byte) f.spawnRadius()),
+                (f, b) -> f.spawnRadius(b.getSpawnRadius()), (f, b) -> b.setSpawnRadius((byte) f.spawnRadius()));
     }
 }

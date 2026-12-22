@@ -72,7 +72,7 @@ public class RamTarget extends Behavior<Goat> {
             int j = slowEffect != null ? slowEffect.amplifier() + 1 : 0;
             float f = 0.25F * (i - j);
             float f1 = Math.clamp(goat.getSpeed() * RAM_SPEED_FORCE_FACTOR, 0.2F, 3.0F) + f;
-            target.knockback(f1 * getKnockbackForce.applyAsDouble(goat), ramDirection[0], ramDirection[2]);
+            target.knockback(f1 * getKnockbackForce.applyAsDouble(goat), ramDirection[0], ramDirection[2], goat, "ENTITY_ATTACK");
             finishRam(level, goat);
             level.playSound(null, goat, getImpactSound.apply(goat), "neutral", 1.0F, 1.0F);
         } else if (hasRammedHornBreakingBlock(level, goat)) {

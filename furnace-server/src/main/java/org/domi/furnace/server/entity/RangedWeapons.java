@@ -98,13 +98,16 @@ public final class RangedWeapons {
     // ------------------------------------------------------------------ ProjectileWeaponItem.draw / useAmmo
 
     /** draw(weapon, ammo, shooter): 개수만큼 — 첫 발은 진짜 탄약에서, 나머지는 사본(줍기 불가 표시). 진짜 탄약은 그 칸에서 줄인다. */
-    static List<ItemStack> draw(Player p, BlockActor actor, ItemStack weapon, Ammo ammo) {
+    static List<ItemStack> draw(Player p, BlockActor actor, ItemStack weapon, Ammo ammo) { return draw(p, actor, weapon, ammo, true); }
+
+    /** consume 이 거짓이면(플러그인) 탄약을 줄이지 않고 줍지 못하는 사본으로. */
+    private static List<ItemStack> draw(Player p, BlockActor actor, ItemStack weapon, Ammo ammo, boolean consume) {
         if (ammo.stack().isEmpty()) return List.of();
         int n = projectileCount(weapon);
         List<ItemStack> list = new ArrayList<>(n);
         ItemStack copy = ammo.stack();
         for (int i = 0; i < n; i++) {
-            ItemStack s = useAmmo(p, actor, weapon, i == 0 ? ammo : new Ammo(-1, copy), i > 0);
+            ItemStack s = useAmmo(p, actor, weapon, i == 0 ? ammo : new Ammo(-1, copy), i > 0 || !consume);
             if (!s.isEmpty()) list.add(s);
         }
         return list;
@@ -274,16 +277,22 @@ public final class RangedWeapons {
         ItemStack weapon = actor.itemInHand(hand);
         int ticks = crossbowUseDuration(weapon) - remaining;
         float power = Math.min(1.0F, (float) ticks / chargeDuration(weapon));
-        if (power >= 1.0F && !isCharged(weapon) && tryLoad(actor, p, hand)) {
+        if (power >= 1.0F && !isCharged(weapon)) {
+            int load = level.gameEvents().loadCrossbow(p, weapon, hand);   // Paper EntityLoadCrossbowEvent
+            boolean loaded = load >= 0 && tryLoad(actor, p, hand, load == 1);
+            if (!loaded || load == 0) {   // Paper: 화살을 쓰지 않으면 소리도 없다. 클라이언트가 먼저 장전한 것을 되돌린다
+                org.domi.furnace.server.plugin.ClientResync.inventory(p);
+                return;
+            }
             String end = chargingSounds(weapon)[2];
             level.playSound(null, p.x(), p.y(), p.z(), end, "players", 1.0F, 1.0F / (level.random().nextFloat() * 0.5F + 1.0F) + 0.2F);
         }
     }
 
     /** CrossbowItem.tryLoadProjectiles: draw 한 것을 charged_projectiles 로. */
-    private static boolean tryLoad(BlockActor actor, Player p, int hand) {
+    private static boolean tryLoad(BlockActor actor, Player p, int hand, boolean consume) {
         ItemStack weapon = actor.itemInHand(hand);
-        List<ItemStack> list = draw(p, actor, weapon, projectile(p, actor, weapon));
+        List<ItemStack> list = draw(p, actor, weapon, projectile(p, actor, weapon), consume);
         if (list.isEmpty()) return false;
         List<Object> raw = new ArrayList<>(list.size());
         for (ItemStack s : list) raw.add(ItemStackCodecs.toCanonical(s));

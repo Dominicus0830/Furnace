@@ -191,7 +191,7 @@ class PlayerKnockbackShadowTest {
         assertTrue(p.hurtByMob(new Entity.Damage("mob_attack", false, false, false), 3.0F, z));
         var v = p.motion().velocity();
         assertEquals(0.0, v[0], 1e-12);
-        assertEquals(Math.min(0.4, stand / 2.0 + 0.4), v[1], 1e-12);
-        assertEquals(-0.4, v[2], 1e-12, "원인(+z) 반대(-z)로 0.4");
+        assertEquals(Math.min(0.4, stand / 2.0 + 0.4F), v[1], 1e-12);
+        assertEquals(-0.4F, v[2], 1e-12, "원인(+z) 반대(-z)로 0.4");
     }
 }

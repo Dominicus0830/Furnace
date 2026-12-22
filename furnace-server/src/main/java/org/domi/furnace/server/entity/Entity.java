@@ -1506,6 +1506,12 @@ public abstract non-sealed class Entity implements Rider {
         hasImpulse = true;
     }
 
+    /** Paper push(dx, dy, dz, pusher): 때려서 미는 것 — 앞에서 EntityPushedByEntityAttackEvent(벡터를 바꾸거나 취소할 수 있다). */
+    public void pushBy(double dx, double dy, double dz, Rider pusher) {
+        double[] k = level.gameEvents().entityPushedByAttack(this, pusher, new double[] {dx, dy, dz});
+        if (k != null) push(k[0], k[1], k[2]);
+    }
+
     /** push(entity): 같은 탈것이 아니고 둘 다 물리가 있으면 가로로 서로 민다(가까울수록 세게, 0.05 배). */
     public void push(Entity e) {
         if (isPassengerOfSameVehicle(e) || e.noPhysics || noPhysics) return;

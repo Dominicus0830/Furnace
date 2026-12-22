@@ -167,6 +167,23 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityShootBow;
     private final EventBusImpl.Flag wEntityTransform;
     private final EventBusImpl.Flag wEntityKnockback;
+    private final EventBusImpl.Flag wEntityPushed;
+    private final EventBusImpl.Flag wWitchThrowPotion;
+    private final EventBusImpl.Flag wEntityDye;
+    private final EventBusImpl.Flag wWardenAngerChange;
+    private final EventBusImpl.Flag wPufferFishStateChange;
+    private final EventBusImpl.Flag wShulkerDuplicate;
+    private final EventBusImpl.Flag wTameableDeathMessage;
+    private final EventBusImpl.Flag wElderGuardianAppearance;
+    private final EventBusImpl.Flag wEntityLoadCrossbow;
+    private final EventBusImpl.Flag wEntityEnterBlock;
+    private final EventBusImpl.Flag wTurtleGoHome;
+    private final EventBusImpl.Flag wEnderDragonFireballHit;
+    private final EventBusImpl.Flag wEnderDragonFlame;
+    private final EventBusImpl.Flag wEnderDragonShootFireball;
+    private final EventBusImpl.Flag wPlayerNameEntity;
+    private final EventBusImpl.Flag wPlayerShieldDisable;
+    private final EventBusImpl.Flag wPlayerNaturallySpawnCreatures;
     private final EventBusImpl.Flag wItemMerge;
     private final EventBusImpl.Flag wEntityToggleSit;
     private final EventBusImpl.Flag wEntityPoseChange;
@@ -360,6 +377,23 @@ public final class PluginGameEvents implements GameEvents {
         wEntityShootBow = b.flag(org.domi.furnace.api.event.entity.EntityShootBowEvent.class);
         wItemDespawn = b.flag(org.domi.furnace.api.event.entity.ItemDespawnEvent.class);
         wEntityKnockback = b.flag(org.domi.furnace.api.event.entity.EntityKnockbackEvent.class);
+        wEntityPushed = b.flag(org.domi.furnace.api.event.entity.EntityPushedByAttackEvent.class);
+        wWitchThrowPotion = b.flag(org.domi.furnace.api.event.entity.WitchThrowPotionEvent.class);
+        wEntityDye = b.flag(org.domi.furnace.api.event.entity.EntityDyeEvent.class);
+        wWardenAngerChange = b.flag(org.domi.furnace.api.event.entity.WardenAngerChangeEvent.class);
+        wPufferFishStateChange = b.flag(org.domi.furnace.api.event.entity.PufferFishStateChangeEvent.class);
+        wShulkerDuplicate = b.flag(org.domi.furnace.api.event.entity.ShulkerDuplicateEvent.class);
+        wTameableDeathMessage = b.flag(org.domi.furnace.api.event.entity.TameableDeathMessageEvent.class);
+        wElderGuardianAppearance = b.flag(org.domi.furnace.api.event.entity.ElderGuardianAppearanceEvent.class);
+        wEntityLoadCrossbow = b.flag(org.domi.furnace.api.event.entity.EntityLoadCrossbowEvent.class);
+        wEntityEnterBlock = b.flag(org.domi.furnace.api.event.entity.EntityEnterBlockEvent.class);
+        wTurtleGoHome = b.flag(org.domi.furnace.api.event.entity.TurtleGoHomeEvent.class);
+        wEnderDragonFireballHit = b.flag(org.domi.furnace.api.event.entity.EnderDragonFireballHitEvent.class);
+        wEnderDragonFlame = b.flag(org.domi.furnace.api.event.entity.EnderDragonFlameEvent.class);
+        wEnderDragonShootFireball = b.flag(org.domi.furnace.api.event.entity.EnderDragonShootFireballEvent.class);
+        wPlayerNameEntity = b.flag(org.domi.furnace.api.event.player.PlayerNameEntityEvent.class);
+        wPlayerShieldDisable = b.flag(org.domi.furnace.api.event.player.PlayerShieldDisableEvent.class);
+        wPlayerNaturallySpawnCreatures = b.flag(org.domi.furnace.api.event.player.PlayerNaturallySpawnCreaturesEvent.class);
         wItemMerge = b.flag(org.domi.furnace.api.event.entity.ItemMergeEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
         wEntityPoseChange = b.flag(EntityPoseChangeEvent.class);
@@ -1788,6 +1822,138 @@ public final class PluginGameEvents implements GameEvents {
             if (b != null) blocks.add(new org.domi.furnace.server.block.Pos(b.x(), b.y(), b.z()));
         }
         return !cancelled;
+    }
+
+    @Override
+    public boolean listensNaturalSpawn() { return wPlayerNaturallySpawnCreatures.on(); }
+
+    @Override
+    public ItemStack witchThrowPotion(org.domi.furnace.server.entity.Witch witch, org.domi.furnace.server.entity.Rider target, ItemStack potion) {
+        if (!wWitchThrowPotion.on()) return potion;
+        var given = ApiConvert.item(potion, items());
+        var ev = bus().call(new org.domi.furnace.api.event.entity.WitchThrowPotionEvent(EntityHandle.of(host, witch), api(target), given));
+        return ev.isCancelled() ? null : fromApi(ev.potion(), given, potion);
+    }
+
+    @Override
+    public int entityDye(org.domi.furnace.server.entity.Entity animal, Player player, int color) {
+        if (!wEntityDye.on()) return color;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityDyeEvent(EntityHandle.of(host, animal), host.player(player), color));
+        return ev.isCancelled() ? -1 : ev.color();
+    }
+
+    @Override
+    public Integer wardenAngerChange(org.domi.furnace.server.entity.Warden warden, org.domi.furnace.server.entity.Rider target, int oldAnger, int newAnger) {
+        if (!wWardenAngerChange.on()) return newAnger;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.WardenAngerChangeEvent(EntityHandle.of(host, warden), api(target), oldAnger, newAnger));
+        return ev.isCancelled() ? null : (Integer) ev.newAnger();
+    }
+
+    @Override
+    public boolean pufferFishStateChange(org.domi.furnace.server.entity.Pufferfish fish, int state) {
+        if (!wPufferFishStateChange.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.PufferFishStateChangeEvent(EntityHandle.of(host, fish), state)).isCancelled();
+    }
+
+    @Override
+    public boolean shulkerDuplicate(org.domi.furnace.server.entity.Shulker child, org.domi.furnace.server.entity.Shulker parent) {
+        if (!wShulkerDuplicate.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.ShulkerDuplicateEvent(EntityHandle.of(host, child), EntityHandle.of(host, parent))).isCancelled();
+    }
+
+    @Override
+    public org.domi.furnace.api.text.Text tameableDeathMessage(org.domi.furnace.server.entity.TamableAnimal animal, org.domi.furnace.api.text.Text message) {
+        if (!wTameableDeathMessage.on()) return message;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.TameableDeathMessageEvent(EntityHandle.of(host, animal), message));
+        return ev.isCancelled() ? null : ev.deathMessage();
+    }
+
+    @Override
+    public boolean elderGuardianAppearance(org.domi.furnace.server.entity.ElderGuardian guardian, Player player) {
+        if (!wElderGuardianAppearance.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.ElderGuardianAppearanceEvent(EntityHandle.of(host, guardian), host.player(player))).isCancelled();
+    }
+
+    @Override
+    public int loadCrossbow(org.domi.furnace.server.entity.Rider shooter, ItemStack crossbow, int hand) {
+        if (!wEntityLoadCrossbow.on()) return 1;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityLoadCrossbowEvent(api(shooter), ApiConvert.item(crossbow, items()),
+                hand == 0 ? org.domi.furnace.api.entity.Hand.MAIN_HAND : org.domi.furnace.api.entity.Hand.OFF_HAND, true));
+        return ev.isCancelled() ? -1 : ev.consumeItem() ? 1 : 0;
+    }
+
+    @Override
+    public boolean entityEnterBlock(org.domi.furnace.server.entity.Entity entity, org.domi.furnace.server.block.Pos pos) {
+        if (!wEntityEnterBlock.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityEnterBlockEvent(EntityHandle.of(host, entity), bp(pos))).isCancelled();
+    }
+
+    @Override
+    public boolean turtleGoHome(org.domi.furnace.server.entity.Turtle turtle) {
+        if (!wTurtleGoHome.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.TurtleGoHomeEvent(EntityHandle.of(host, turtle))).isCancelled();
+    }
+
+    @Override
+    public boolean dragonFireballHit(org.domi.furnace.server.entity.Entity fireball, java.util.List<org.domi.furnace.server.entity.Rider> targets, org.domi.furnace.server.entity.Entity cloud) {
+        if (!wEnderDragonFireballHit.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EnderDragonFireballHitEvent(EntityHandle.of(host, fireball), targets.stream().map(this::api).toList(),
+                EntityHandle.of(host, cloud))).isCancelled();
+    }
+
+    @Override
+    public boolean dragonFlame(org.domi.furnace.server.entity.Entity dragon, org.domi.furnace.server.entity.Entity cloud) {
+        if (!wEnderDragonFlame.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EnderDragonFlameEvent(EntityHandle.of(host, dragon), EntityHandle.of(host, cloud))).isCancelled();
+    }
+
+    @Override
+    public boolean dragonShootFireball(org.domi.furnace.server.entity.Entity dragon, org.domi.furnace.server.entity.Entity fireball) {
+        if (!wEnderDragonShootFireball.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EnderDragonShootFireballEvent(EntityHandle.of(host, dragon), EntityHandle.of(host, fireball))).isCancelled();
+    }
+
+    @Override
+    public NamedEntity playerNameEntity(Player player, org.domi.furnace.server.entity.LivingEntity target, org.domi.furnace.api.text.Text name) {
+        if (!wPlayerNameEntity.on()) return new NamedEntity(target, name, true);
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerNameEntityEvent(host.player(player), EntityHandle.of(host, target), name, true));
+        if (ev.isCancelled()) return null;
+        var to = ev.entity() instanceof EntityHandle h && h.serverEntity() instanceof org.domi.furnace.server.entity.LivingEntity le ? le : target;
+        return new NamedEntity(to, ev.name(), ev.persistent());
+    }
+
+    @Override
+    public int shieldDisable(Player player, org.domi.furnace.server.entity.Rider damager, int cooldown) {
+        if (!wPlayerShieldDisable.on()) return cooldown;
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerShieldDisableEvent(host.player(player), damager == null ? null : api(damager), cooldown));
+        return ev.isCancelled() ? -1 : ev.cooldown();
+    }
+
+    @Override
+    public int naturalSpawnRadius(Player player, int radius) {
+        if (!wPlayerNaturallySpawnCreatures.on()) return radius;
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerNaturallySpawnCreaturesEvent(host.player(player), radius));
+        return ev.isCancelled() ? -1 : ev.spawnRadius();
+    }
+
+    @Override
+    public boolean listensKnockback() { return wEntityKnockback.on(); }
+
+    @Override
+    public double[] entityKnockedBack(org.domi.furnace.server.entity.Rider target, org.domi.furnace.server.entity.Rider attacker, String cause,
+                                      double force, double[] velocity, double[] knockback) {
+        if (!wEntityKnockback.on()) return knockback;
+        var by = attacker == null ? null : api(attacker);
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityKnockbackEvent((org.domi.furnace.api.entity.LivingEntity) api(target),
+                by, by, org.domi.furnace.api.event.entity.EntityKnockbackEvent.Cause.valueOf(cause), force, velocity, knockback));
+        return ev.isCancelled() ? null : ev.knockback();
+    }
+
+    @Override
+    public double[] entityPushedByAttack(org.domi.furnace.server.entity.Rider target, org.domi.furnace.server.entity.Rider pusher, double[] knockback) {
+        if (!wEntityPushed.on() || pusher == null) return knockback;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityPushedByAttackEvent(api(target), api(pusher), knockback));
+        return ev.isCancelled() ? null : ev.knockback();
     }
 
     @Override

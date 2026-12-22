@@ -228,6 +228,12 @@ public class Warden extends Monster implements VibrationSystem {
 
     public void increaseAngerAt(Targetable t, int amount, boolean playListeningSound) {
         if (!isNoAi() && canTargetEntity(t)) {
+            if (t instanceof Rider r) {   // Paper WardenAngerChangeEvent
+                int old = angerManagement.getActiveAnger(t), next = Math.min(150, old + amount);
+                Integer now = level.gameEvents().wardenAngerChange(this, r, old, next);
+                if (now == null) return;
+                if (now != next) amount = now - old;
+            }
             WardenAi.setDigCooldown(this);
             boolean notPlayerTarget = !(getTarget() instanceof Player);
             int a = angerManagement.increaseAnger(t, amount);

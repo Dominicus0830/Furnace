@@ -914,14 +914,16 @@ public final class PlayerVitals {
         // LivingEntity.hurt: 새 피해이고 no_knockback 이 아니면 원인 위치 쪽에서 0.4 민다(위치가 없으면 (0, 0)).
         // 직접 엔티티가 투사체면 -calculateHorizontalHurtKnockbackDirection.
         if (lastHurtFresh && !type.noKnockback()) {
+            Rider by = LivingEntity.knockbackAttacker(attacker, source.directEntity());
+            String cause = by == null ? "DAMAGE" : "ENTITY_ATTACK";
             if (source.directEntity() instanceof Projectile pr) {
                 double[] d = pr.hurtKnockbackDirection(player);
-                player.knockback(0.4, -d[0], -d[1]);
+                player.knockback(0.4F, -d[0], -d[1], by, cause);
                 indicateDamage(-d[0], -d[1]);
             } else {
                 double[] p = source.sourcePosition();
-                double dx = p == null ? 0.0 : p[0] - player.x(), dz = p == null ? 0.0 : p[2] - player.z();
-                player.knockback(0.4, dx, dz);
+                double dx = p == null ? 0.0 : LivingEntity.hideFar(p[0] - player.x()), dz = p == null ? 0.0 : LivingEntity.hideFar(p[2] - player.z());
+                player.knockback(0.4F, dx, dz, by, cause);
                 indicateDamage(dx, dz);
             }
         }
@@ -936,16 +938,18 @@ public final class PlayerVitals {
         // 직접 엔티티(투사체)는 플러그인 피해 이벤트의 직접 엔티티(Paper damager)로도 넘긴다
         boolean r = direct != null ? hurtVia(type, amount, attacker, shield, direct) : hurt(type, amount, attacker, shield);
         if (lastHurtFresh && !type.noKnockback()) {
+            Rider by = LivingEntity.knockbackAttacker(attacker, direct);
+            String cause = by == null ? "DAMAGE" : "ENTITY_ATTACK";
             if (direct instanceof Projectile pr) {
                 double[] d = pr.hurtKnockbackDirection(player);
-                player.knockback(0.4, -d[0], -d[1]);
+                player.knockback(0.4F, -d[0], -d[1], by, cause);
                 indicateDamage(-d[0], -d[1]);
             } else {
                 // getSourcePosition: 직접 엔티티 위치, 없으면 원인 위치(직접 때린 몹)
                 double sx = direct != null ? direct.x() : attacker != null ? attacker.x() : Double.NaN;
                 double sz = direct != null ? direct.z() : attacker != null ? attacker.z() : Double.NaN;
-                double dx = Double.isNaN(sx) ? 0.0 : sx - player.x(), dz = Double.isNaN(sz) ? 0.0 : sz - player.z();
-                player.knockback(0.4, dx, dz);
+                double dx = Double.isNaN(sx) ? 0.0 : LivingEntity.hideFar(sx - player.x()), dz = Double.isNaN(sz) ? 0.0 : LivingEntity.hideFar(sz - player.z());
+                player.knockback(0.4F, dx, dz, by, cause);
                 indicateDamage(dx, dz);
             }
         }

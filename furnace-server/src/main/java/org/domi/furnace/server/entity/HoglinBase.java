@@ -20,9 +20,15 @@ public interface HoglinBase {
         return hurt;
     }
 
+    /** 맞은 생물의 밀림 저항(플레이어도 속성을 본다). */
+    static double knockbackResistance(Targetable t) {
+        return t instanceof LivingEntity le ? le.attributeValue(Attribute.KNOCKBACK_RESISTANCE)
+                : t instanceof Player p ? p.attributes().value(Attribute.KNOCKBACK_RESISTANCE) : 0.0;
+    }
+
     static void throwTarget(Mob attacker, Targetable target) {
         double d = attacker.attributeValue(Attribute.ATTACK_KNOCKBACK);
-        double d1 = target instanceof LivingEntity le ? le.attributeValue(Attribute.KNOCKBACK_RESISTANCE) : 0.0;
+        double d1 = knockbackResistance(target);
         double d2 = d - d1;
         if (d2 > 0.0) {
             double dx = target.x() - attacker.x(), dz = target.z() - attacker.z();
@@ -34,7 +40,7 @@ public interface HoglinBase {
             float cos = Mth.cos(angle), sin = Mth.sin(angle);
             double rx = nx * cos + nz * sin, rz = nz * cos - nx * sin;
             double d4 = d2 * r.nextFloat() * 0.5;
-            target.addDeltaMovement(rx, d4, rz);
+            target.pushBy(rx, d4, rz, attacker);
             if (target instanceof Entity e) e.markHurt();
             else if (target instanceof Player pl) pl.markHurt();
         }

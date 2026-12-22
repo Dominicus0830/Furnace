@@ -250,7 +250,6 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(com.destroystokyo.paper.event.entity.WitchConsumePotionEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.entity.TurtleLayEggEvent e) { rec(e); }
-    @EventHandler public void on(org.bukkit.event.entity.SheepDyeWoolEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.block.BeaconDeactivatedEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.block.BeaconEffectEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.inventory.FurnaceStartSmeltEvent e) { rec(e); }
@@ -436,4 +435,22 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.player.PlayerSignOpenEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerPickItemEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.WitchThrowPotionEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.EntityDyeEvent e) { rec(e); }   // SheepDyeWoolEvent 도 이 처리기로 온다(처리기 목록을 나눠 쓴다)
+    @EventHandler public void on(io.papermc.paper.event.entity.WardenAngerChangeEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.PufferFishStateChangeEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.ShulkerDuplicateEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.TameableDeathMessageEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.ElderGuardianAppearanceEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.EntityLoadCrossbowEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EntityEnterBlockEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.TurtleGoHomeEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.EnderDragonFireballHitEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.EnderDragonFlameEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.EnderDragonShootFireballEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.player.PlayerNameEntityEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.player.PlayerShieldDisableEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerChangedMainHandEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent e) { rec(e); }
 }
