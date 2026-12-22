@@ -60,14 +60,12 @@ public final class NmsBlockEntityInts {
 
     public static void furnaceCookingTotalTime(BlockEntity be, int v) { set(be, "AbstractFurnaceBlockEntity#cookingTotalTime", "CookTimeTotal", v); }
 
-    /** litDuration 은 저장되지 않는다(load 때 연료 칸에서 다시 센다) — 떨어진 블록 엔티티는 내용이 저장 꼴뿐이라 담을 곳이 없어 아직 잇지 않는다. */
+    /** litDuration 은 저장되지 않는다(load 때 연료 칸에서 다시 센다) — 떨어진 블록 엔티티는 그 객체에 딸린 값이다({@link NmsDetachedFields}). */
     public static int furnaceLitDuration(BlockEntity be) {
-        if (be.furnaceViewChunk() == null) throw new UnsupportedNmsCall("AbstractFurnaceBlockEntity#litDuration", "a furnace outside a world keeps only its saved form");
         return (Integer) NmsBlockEntityFields.named(be, "AbstractFurnaceBlockEntity#litDuration");
     }
 
     public static void furnaceLitDuration(BlockEntity be, int v) {
-        if (be.furnaceViewChunk() == null) throw new UnsupportedNmsCall("AbstractFurnaceBlockEntity#litDuration", "a furnace outside a world keeps only its saved form");
         NmsBlockEntityFields.setNamed(be, "AbstractFurnaceBlockEntity#litDuration", v);
     }
 

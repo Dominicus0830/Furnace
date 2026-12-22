@@ -17,9 +17,8 @@ public final class PlayerVehicleSave {
 
     /** RootVehicle {Attach: 바로 탄 것의 UUID, Entity: 뿌리 탈것(승객 포함)} — 플레이어 하나만 태운 뿌리 탈것일 때만. 아니면 null. */
     public static NbtCompound rootVehicleTag(Player p) {
-        Entity v = p.vehicle();
-        if (v == null) return null;
-        Entity root = v.rootVehicle();
+        Rider v = p.vehicle();
+        if (v == null || !(p.rootVehicle() instanceof Entity root)) return null;   // 뿌리가 플레이어면 저장하지 않는다(바닐라: 플레이어는 저장하지 않는 종류)
         if (!root.hasExactlyOnePlayerPassenger()) return null;
         NbtCompound entity = root.save();
         if (entity == null) return null;
@@ -40,19 +39,32 @@ public final class PlayerVehicleSave {
     /**
      * 퇴장(주인 region 스레드, PlayerList.remove): RootVehicle 을 저장하고, 플레이어 하나만 태운 탈것이면 승객째 월드에서 뺀다
      * (UNLOADED_WITH_PLAYER — 떨굼·죽음 없이). 그다음 플레이어를 내린다. 두 번 불러도 같다.
+     * 그에 앞서 ServerPlayer.disconnect 처럼 이 플레이어 위의 승객을 모두 내리고, 플레이어 위에 타고 있었으면 내린다.
+     * 다른 플레이어가 뿌리인 묶음(예: 플레이어 위 닭 위의 이 플레이어)은 남긴다 — 바닐라는 그 뿌리 플레이어까지 지워 버리는데(버그) 따라 하지 않는다.
      */
     public static void onDisconnect(Player p, Executor io, Path worldDir) {
         if (p.quitMountHandled) return;
+        Entity.ejectPassengers(p, org.domi.furnace.api.event.entity.DismountReason.DISCONNECT);
+        if (p.vehicle() instanceof Player) leaveForQuit(p);
         p.quitMountHandled = true;
         NbtCompound tag = rootVehicleTag(p);
         if (tag != null || p.rootVehicleOnDisk) {
             p.rootVehicleOnDisk = tag != null;
             submit(p, io, worldDir, tag);
         }
-        Entity v = p.vehicle();
-        if (v == null) return;
-        Entity root = v.rootVehicle();
-        boolean removeMount = root.hasExactlyOnePlayerPassenger();
+        if (p.vehicle() == null) return;
+        Entity root = p.rootVehicle() instanceof Entity e ? e : null;
+        boolean removeMount = root != null && root.hasExactlyOnePlayerPassenger();
+        leaveForQuit(p);
+        if (removeMount) {
+            java.util.List<Rider> all = new java.util.ArrayList<>();
+            root.collectIndirectPassengers(all);
+            for (Rider r : all) if (r instanceof Entity e) e.setRemoved(Entity.RemovalReason.UNLOADED_WITH_PLAYER, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PLAYER_QUIT);
+            root.setRemoved(Entity.RemovalReason.UNLOADED_WITH_PLAYER, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PLAYER_QUIT);
+        }
+    }
+
+    private static void leaveForQuit(Player p) {
         p.setDismountForced(true);   // 접속 종료로 내리는 것은 플러그인이 취소할 수 없다
         p.setDismountReason(org.domi.furnace.api.event.entity.DismountReason.DISCONNECT);
         try {
@@ -60,12 +72,6 @@ public final class PlayerVehicleSave {
         } finally {
             p.setDismountForced(false);
             p.setDismountReason(null);
-        }
-        if (removeMount) {
-            java.util.List<Rider> all = new java.util.ArrayList<>();
-            root.collectIndirectPassengers(all);
-            for (Rider r : all) if (r instanceof Entity e) e.setRemoved(Entity.RemovalReason.UNLOADED_WITH_PLAYER, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PLAYER_QUIT);
-            root.setRemoved(Entity.RemovalReason.UNLOADED_WITH_PLAYER, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PLAYER_QUIT);
         }
     }
 

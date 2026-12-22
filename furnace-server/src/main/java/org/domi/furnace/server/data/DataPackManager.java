@@ -25,6 +25,7 @@ public final class DataPackManager implements AutoCloseable {
     private TagRegistries tagRegistries;
     private org.domi.furnace.server.loot.NetworkComponents network;
     private DynamicRegistries dynamic;
+    private org.domi.furnace.server.world.gen.WorldgenPacks worldgen;
     private volatile java.util.function.Supplier<List<TagAddition>> tagAdditions = List::of;
     private volatile java.util.function.Supplier<org.domi.furnace.api.registry.RegistryEditor> editor = () -> null;
     private final LevelData levelData;
@@ -106,8 +107,10 @@ public final class DataPackManager implements AutoCloseable {
             m.tagRegistries = new TagRegistries(m.dynamic.registries());
             m.network = new org.domi.furnace.server.loot.NetworkComponents(m.tagRegistries);
             DynamicRegistries.install(m.dynamic);
+            m.worldgen = org.domi.furnace.server.world.gen.WorldgenPacks.install(rm);   // 월드젠 정의는 여기서 한 번만(전리품 조건이 구조물 태그를 읽기 전)
             m.apply(m.loadFrom(rm, true));
         } catch (RuntimeException e) {
+            org.domi.furnace.server.world.gen.WorldgenPacks.uninstall(m.worldgen);
             rm.close();
             throw e;
         }
@@ -295,10 +298,13 @@ public final class DataPackManager implements AutoCloseable {
                 List<String> before = repository.selectedIds();
                 repository.setSelected(sel);
                 ResourceManager rm = null;
+                Runnable undoTags = () -> {};
                 try {
                     rm = repository.openResourceManager();
+                    undoTags = worldgen.reloadTags(rm);   // 구조물·바이옴 태그(정의는 그대로) — 전리품 조건이 새 태그를 읽는다
                     return loadFrom(rm, false);
                 } catch (RuntimeException e) {
+                    undoTags.run();
                     if (rm != null) rm.close();
                     repository.setSelected(before);   // 바닐라: 읽기가 실패하면 옛 선택이 그대로다
                     throw e;
@@ -364,6 +370,8 @@ public final class DataPackManager implements AutoCloseable {
     @Override
     public void close() {
         ResourceManager r = resources;
+        org.domi.furnace.server.world.gen.structure.template.TemplateManager.uninstallDataPacks(r);
+        org.domi.furnace.server.world.gen.WorldgenPacks.uninstall(worldgen);
         if (r != null) r.close();
         DynamicRegistries.uninstall(dynamic);
     }

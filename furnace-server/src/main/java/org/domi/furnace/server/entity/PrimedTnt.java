@@ -74,6 +74,9 @@ public class PrimedTnt extends Entity {
 
     @Override public double eyeYForExplosion() { return y(); }
 
+    /** 폭발에 맞아도 밀리기만 하는가: 바닐라 Entity.hurt 는 점화된 TNT 에 아무 일도 하지 않는다. 플러그인이 재정의한 것은 원래 길로. */
+    public boolean onlyPushedByBlast() { return overrides == null && getClass() == PrimedTnt.class; }
+
     @Override
     public void tick() {
         applyGravity();

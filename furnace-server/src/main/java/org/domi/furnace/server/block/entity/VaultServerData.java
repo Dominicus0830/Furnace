@@ -96,6 +96,18 @@ public class VaultServerData {
 
     void markChanged() { isDirty = true; }
 
+    /** 호환 보기 전용: 내용만 바꾼다(바닐라 집합·목록을 직접 고치는 것과 같다 — 저장 표시는 부르는 메서드가 한다). */
+    public void replaceRewardedPlayers(java.util.Collection<UUID> players) {
+        rewardedPlayers.clear();
+        rewardedPlayers.addAll(players);
+    }
+
+    /** 호환 보기 전용: 배출 목록의 내용만 바꾼다(총 배출 수·저장 표시는 그대로). */
+    public void replaceItemsToEject(List<ItemStack> items) {
+        itemsToEject.clear();
+        itemsToEject.addAll(items);
+    }
+
     // ------------------------------------------------------------------ NBT
 
     /** 코덱 해석 결과를 반영한다(copyFrom: 총 배출 수는 옮기지 않는다). */

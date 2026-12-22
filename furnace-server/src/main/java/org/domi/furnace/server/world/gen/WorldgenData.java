@@ -110,15 +110,27 @@ public final class WorldgenData {
     }
 
     public JsonObject placedFeature(String id) {
-        return jsonResource(idToPath(id, "worldgen/placed_feature")).getAsJsonObject();
+        return feature(WorldgenPacks.Kind.PLACED_FEATURE, id);
     }
 
     public JsonObject configuredFeature(String id) {
-        return jsonResource(idToPath(id, "worldgen/configured_feature")).getAsJsonObject();
+        return feature(WorldgenPacks.Kind.CONFIGURED_FEATURE, id);
+    }
+
+    /** 내장 지형지물이 먼저, 없는 이름이면 데이터 팩 것(구조물 조각 풀의 feature 요소용 — 바닐라 지형지물·바이옴 덮어쓰기는 읽지 않는다). */
+    private JsonObject feature(WorldgenPacks.Kind kind, String id) {
+        String path = idToPath(id, kind.dir);
+        org.domi.furnace.server.data.ResourceId rid = org.domi.furnace.server.data.ResourceId.parse(id);
+        JsonElement el = rid.namespace().equals("minecraft") ? loadResource(path) : null;
+        if (el == null && WorldgenPacks.current().item(kind, rid) instanceof WorldgenPacks.Item it) el = it.json();
+        if (el == null) throw new IllegalArgumentException("Worldgen resource not found: " + (rid.namespace().equals("minecraft") ? path : id));
+        return el.getAsJsonObject();
     }
 
     public boolean hasConfiguredFeature(String id) {
-        return loadResource(idToPath(id, "worldgen/configured_feature")) != null;
+        org.domi.furnace.server.data.ResourceId rid = org.domi.furnace.server.data.ResourceId.parse(id);
+        return rid.namespace().equals("minecraft") && loadResource(idToPath(id, "worldgen/configured_feature")) != null
+            || WorldgenPacks.current().item(WorldgenPacks.Kind.CONFIGURED_FEATURE, rid) != null;
     }
 
     public JsonObject structureSet(String id) {

@@ -23,7 +23,7 @@ public final class ResourceManager implements AutoCloseable {
     public record Resource(String packId, PackResources.IoSupplier<InputStream> open) {}
 
     /** namespace 하나의 팩 줄(아래→위). pack 이 null 이면 filter 만 있는 줄. */
-    private record Entry(PackResources pack, Predicate<ResourceId> filter) {
+    private record Entry(int index, PackResources pack, Predicate<ResourceId> filter) {
         boolean filtered(ResourceId id) { return filter != null && filter.test(id); }
     }
 
@@ -50,7 +50,7 @@ public final class ResourceManager implements AutoCloseable {
                 boolean filters = hasFilter && meta.filtersNamespace(ns);
                 if (!has && !filters) continue;
                 byNamespace.computeIfAbsent(ns, k -> new ArrayList<>())
-                    .add(new Entry(has ? p : null, filters ? pathFilter : null));
+                    .add(new Entry(i, has ? p : null, filters ? pathFilter : null));
             }
         }
     }
@@ -130,6 +130,23 @@ public final class ResourceManager implements AutoCloseable {
             m.forEach((k, v) -> { if (!v.isEmpty()) out.put(k, v); });
         }
         return out;
+    }
+
+    /**
+     * packId 팩보다 위에 있는 팩들의 filter 가 숨기는 리소스인가를 답하는 식(그런 filter 가 없으면 null). 팩 파일은 보지 않으므로 닫은 뒤에도 쓸 수 있다.
+     * 그 팩의 리소스를 다른 길(내장 자료)로 읽는 쪽이 쓴다.
+     */
+    public Predicate<ResourceId> filtersAbove(String packId) {
+        int base = packIds().indexOf(packId);
+        Map<String, List<Predicate<ResourceId>>> filters = new HashMap<>();
+        byNamespace.forEach((ns, es) -> {
+            for (Entry e : es) if (e.index > base && e.filter != null) filters.computeIfAbsent(ns, k -> new ArrayList<>()).add(e.filter);
+        });
+        if (filters.isEmpty()) return null;
+        return id -> {
+            for (Predicate<ResourceId> f : filters.getOrDefault(id.namespace(), List.of())) if (f.test(id)) return true;
+            return false;
+        };
     }
 
     private static void checkDir(String dir) {

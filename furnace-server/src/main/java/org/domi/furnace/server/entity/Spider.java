@@ -74,7 +74,7 @@ public class Spider extends Monster {
 
     /** Spider.getVehicleAttachmentPoint: 나보다 좁은 탈것에는 (0, 0.3125 × 배율, 0). */
     @Override
-    public Vec3 vehicleAttachmentPoint(Entity v) {
+    public Vec3 vehicleAttachmentPoint(Rider v) {
         return v.bbWidth() <= bbWidth() ? new Vec3(0.0, riderAttachY() * attributeValue(org.domi.furnace.server.attribute.Attribute.SCALE), 0.0) : super.vehicleAttachmentPoint(v);
     }
 

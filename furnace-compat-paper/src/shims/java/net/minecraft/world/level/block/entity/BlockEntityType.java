@@ -45,6 +45,11 @@ class BlockEntityType {
         public boolean contains(Object o) { return blocks().contains(o); }
     }
 
+    /** 바닐라 create: 이 종류 클래스의 떨어진 블록 엔티티(상태가 그 종류의 블록이 아니어도 만든다). */
+    public BlockEntity create(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        return org.domi.furnace.compat.nms.NmsBlockEntityClasses.create(id.toString(), pos, state);
+    }
+
     /** 바닐라: 레지스트리 이름(없으면 null). */
     public static ResourceLocation getKey(BlockEntityType<?> type) {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type);

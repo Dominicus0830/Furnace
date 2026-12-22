@@ -222,7 +222,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wAttackCooldownReset;
     private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook, wLecternPageChange, wInsertLecternBook, wPlayerTrade, wPlayerPurchase, wPlayerFailMove, wToggleGlide, wToggleSwim, wEntityDamageItem, wStopUsingItem, wRiptide, wFireworkExplode;
     private final EventBusImpl.Flag wVaultState, wTrialSpawnerState, wSnifferState, wCrafterCraft;
-    private final EventBusImpl.Flag wItemMoved, wExtinguish, wFireTicks, wEntityPlace, wCollide, wCauldronWash, wOpenBook, wBowNoArrow;
+    private final EventBusImpl.Flag wItemMoved, wExtinguish, wFireTicks, wEntityPlace, wCollide, wCauldronWash, wOpenBook, wBowNoArrow, wTeleportBlocked;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -429,6 +429,7 @@ public final class PluginGameEvents implements GameEvents {
         wExtinguish = b.flag(org.domi.furnace.api.event.block.BlockExtinguishEvent.class);
         wFireTicks = b.flag(org.domi.furnace.api.event.entity.EntityFireTicksChangeEvent.class);
         wEntityPlace = b.flag(org.domi.furnace.api.event.entity.EntityPlaceEvent.class);
+        wTeleportBlocked = b.flag(org.domi.furnace.api.event.entity.EntityTeleportBlockedEvent.class);
         wCollide = b.flag(org.domi.furnace.api.event.entity.EntityCollideEvent.class);
         wCauldronWash = b.flag(org.domi.furnace.api.event.player.PlayerCauldronWashEvent.class);
         wOpenBook = b.flag(org.domi.furnace.api.event.player.PlayerOpenBookEvent.class);
@@ -2311,18 +2312,18 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     /** CraftBukkit Vehicle: 보트·광산 수레. 이벤트는 타는 쪽이 살아 있는 것(플레이어 포함)일 때만. */
-    private static boolean isVehicleEvent(org.domi.furnace.server.entity.Rider rider, Entity vehicle) {
+    private static boolean isVehicleEvent(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle) {
         return (vehicle instanceof org.domi.furnace.server.entity.Boat || vehicle instanceof org.domi.furnace.server.entity.AbstractMinecart)
                 && (rider instanceof Player || rider instanceof LivingEntity);
     }
 
     @Override
-    public boolean entityMount(org.domi.furnace.server.entity.Rider rider, Entity vehicle) {
+    public boolean entityMount(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle) {
         boolean ve = wVehicleEnter.on() && isVehicleEvent(rider, vehicle);
         boolean me = wEntityMount.on();
         if (!ve && !me) return true;
         var who = api(rider);
-        var mount = EntityHandle.of(host, vehicle);
+        var mount = api(vehicle);
         if (ve && bus().call(new VehicleEnterEvent(mount, who)).isCancelled()) return false;
         return !me || !bus().call(new EntityMountEvent(who, mount)).isCancelled();
     }
@@ -2352,9 +2353,16 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean entityPlace(Object player, Entity entity) {
+    public boolean entityPlace(Object player, Entity entity, org.domi.furnace.server.block.Pos block, int face, int hand) {
         if (!wEntityPlace.on() || !(player instanceof Player p)) return true;
-        return !bus().call(new org.domi.furnace.api.event.entity.EntityPlaceEvent(EntityHandle.of(host, entity), host.player(p))).isCancelled();
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityPlaceEvent(EntityHandle.of(host, entity), host.player(p),
+                new BlockPos(block.x(), block.y(), block.z()), FACES[face], hand == 0)).isCancelled();
+    }
+
+    @Override
+    public boolean teleportBlockedByPassengers(Entity entity, Location to) {
+        if (!wTeleportBlocked.on()) return false;
+        return bus().call(new org.domi.furnace.api.event.entity.EntityTeleportBlockedEvent(EntityHandle.of(host, entity), to)).retainPassengers();
     }
 
     @Override
@@ -2425,12 +2433,12 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean entityDismount(org.domi.furnace.server.entity.Rider rider, Entity vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) {
+    public boolean entityDismount(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) {
         boolean ve = wVehicleExit.on() && isVehicleEvent(rider, vehicle);
         boolean me = wEntityDismount.on();
         if (!ve && !me) return true;
         var who = api(rider);
-        var mount = EntityHandle.of(host, vehicle);
+        var mount = api(vehicle);
         if (ve && bus().call(new VehicleExitEvent(mount, who, cancellable, reason)).isCancelled() && cancellable) return false;
         return !me || !bus().call(new EntityDismountEvent(who, mount, cancellable, reason)).isCancelled() || !cancellable;
     }

@@ -43,6 +43,7 @@ public final class AnvilWorldSource implements WorldSource {
         if (b instanceof NoiseWorldSource n && store != null) {
             n.structureEngine().references().bind(store.regionDir().resolveSibling("data").resolve("furnace_structure_references.dat"),
                     this::storedReferences);
+            n.structureEngine().setStoredStarts(this::storedStarts);
         }
     }
 
@@ -59,6 +60,7 @@ public final class AnvilWorldSource implements WorldSource {
         NoiseWorldSource from = NoiseWorldSource.of(base), to = NoiseWorldSource.of(next);
         if (from != null && to != null && from != to) to.bindLevelServices(from.levelServicesBinding());   // 그 월드의 난이도·시간(구조물 몹)
         if (from != null && to != null && from != to && from.generatorOverride() != null) to.generatorOverride(from.generatorOverride());   // 바꿔 끼운 생성기
+        if (from != null && to != null && from != to) to.structureEngine().templateManager(from.structureEngine().templateManager());
         base = next;
         bindReferences(next);
         return true;
@@ -80,6 +82,25 @@ public final class AnvilWorldSource implements WorldSource {
             return -1;
         } catch (IOException | RuntimeException e) {
             return -1;
+        }
+    }
+
+    /** 디스크에 완성돼 저장된 청크의 시작점 구조물 id 들(INVALID 는 뺀다). 청크가 없거나 완성되지 않았거나 읽지 못하면 null(다시 만들 청크다). */
+    private java.util.Set<String> storedStarts(int chunkX, int chunkZ) {
+        try {
+            RegionFile.Payload p = store.readPayload(chunkX, chunkZ);
+            if (p == null) return null;
+            NbtCompound root = NbtIo.read(p.decompress());
+            if (!AnvilChunkCodec.isFull(root)) return null;
+            java.util.Set<String> out = new java.util.HashSet<>();
+            if (root.tags().get("structures") instanceof NbtCompound s && s.tags().get("starts") instanceof NbtCompound starts) {
+                for (var e : starts.tags().entrySet()) {
+                    if (e.getValue() instanceof NbtCompound st && !"INVALID".equals(st.tags().get("id"))) out.add(e.getKey());
+                }
+            }
+            return out;
+        } catch (IOException | RuntimeException e) {
+            return null;
         }
     }
 

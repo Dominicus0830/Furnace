@@ -12,7 +12,7 @@ interface CommandBuildContext {
     static CommandBuildContext simple(HolderLookup.Provider provider, FeatureFlagSet enabledFeatures) {
         java.util.Objects.requireNonNull(provider, "provider");
         java.util.Objects.requireNonNull(enabledFeatures, "enabledFeatures");
-        return new CommandBuildContext() {
+        class FurnaceContext implements CommandBuildContext {
             @Override
             public java.util.stream.Stream<net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<?>>> listRegistries() { return provider.listRegistries(); }
 
@@ -20,6 +20,7 @@ interface CommandBuildContext {
             public <T> java.util.Optional<HolderLookup.RegistryLookup<T>> lookup(net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<? extends T>> registry) {
                 return provider.lookup(registry);
             }
-        };
+        }
+        return new FurnaceContext();
     }
 }

@@ -447,4 +447,12 @@ class ServerLevel {
         return org.domi.furnace.compat.nms.NmsExplosions.explode(this, entity, damageSource, behavior, x, y, z, power, createFire, explosionSourceType,
                 particle, emitterParticle, soundEvent, configurator, true);
     }
+
+    /**
+     * 바닐라 ServerLevel#gameEvent: 둘레의 스컬크·엔티티 듣는 쪽에 알린다(서버 GameEventDispatcher — GenericGameEvent 도 서버가 부른다). 그 칸의 주인 스레드에서 돈다.
+     */
+    public void gameEvent(net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> event, net.minecraft.world.phys.Vec3 pos,
+            net.minecraft.world.level.gameevent.GameEvent.Context context) {
+        org.domi.furnace.compat.nms.NmsGameEvents.post(this, event, pos, context.sourceEntity(), context.affectedState());
+    }
 }

@@ -18,6 +18,9 @@ public record UpdateMobEffect(int entityId, int effectId, int amplifier, int dur
         return new UpdateMobEffect(entityId, e.effect().registryId(), e.amplifier(), e.duration(), (byte) f);
     }
 
+    /** 섞기(blend) 표시를 뺀 것 — 탈것의 효과를 승객에게 알릴 때. */
+    public UpdateMobEffect withoutBlend() { return new UpdateMobEffect(entityId, effectId, amplifier, duration, (byte) (flags & ~8)); }
+
     @Override public int id() { return ID; }
 
     @Override
