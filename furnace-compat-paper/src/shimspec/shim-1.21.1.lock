@@ -1105,6 +1105,7 @@ M	net/minecraft/world/entity/Entity	isSpectator	()Z	1	-
 M	net/minecraft/world/entity/Entity	isSwimming	()Z	1	-
 M	net/minecraft/world/entity/Entity	level	()Lnet/minecraft/world/level/Level;	1	-
 M	net/minecraft/world/entity/Entity	load	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
+M	net/minecraft/world/entity/Entity	onGround	()Z	1	-
 M	net/minecraft/world/entity/Entity	position	()Lnet/minecraft/world/phys/Vec3;	1	-
 M	net/minecraft/world/entity/Entity	registryAccess	()Lnet/minecraft/core/RegistryAccess;	1	-
 M	net/minecraft/world/entity/Entity	remove	(Lnet/minecraft/world/entity/Entity$RemovalReason;)V	1	-

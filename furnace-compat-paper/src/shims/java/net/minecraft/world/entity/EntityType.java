@@ -21,6 +21,15 @@ class EntityType {
 
     private EntityType(ResourceLocation key) { this.key = key == null ? DEFAULT_KEY : key; }
 
+    /** 바닐라 {@code EntityType.EntityFactory}: 그 종류의 새 엔티티(만들 수 없는 종류는 null). */
+    @FunctionalInterface
+    public interface EntityFactory<T extends net.minecraft.world.entity.Entity> {
+        T create(EntityType<T> type, net.minecraft.world.level.Level level);
+    }
+
+    /** 바닐라 {@code factory} 필드(같은 이름) — 플러그인이 반사로 읽어 엔티티를 만든다(FancyNpcs 의 플레이어 아닌 NPC). */
+    private final EntityFactory<T> factory = (type, level) -> (T) type.create(level);
+
     /** 바닐라 상수 PLAYER(종류 표에 없다 — 플레이어는 EntityType#create 로 만들지 않는다). */
     public static final EntityType<net.minecraft.world.entity.player.Player> PLAYER = (EntityType) of(ResourceLocation.withDefaultNamespace("player"));
 
