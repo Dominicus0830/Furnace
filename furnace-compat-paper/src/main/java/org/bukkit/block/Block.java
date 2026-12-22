@@ -98,7 +98,7 @@ public interface Block extends org.bukkit.metadata.Metadatable {
     /** 이웃 갱신을 하며 기본 상태로 바꾼다. 블록이 아닌 종류면 IllegalArgumentException, 청크가 로드돼 있지 않으면 IllegalStateException. */
     void setType(Material type);
 
-    /** applyPhysics 가 거짓이면(이웃 갱신 없이 바꾸기) UnsupportedFeature — Furnace 의 setBlock 은 항상 이웃을 갱신한다. */
+    /** applyPhysics 가 거짓이면 Paper 처럼 이웃·모양 갱신과 놓기 반응(onPlace) 없이 바꾸고 클라이언트에만 알린다. */
     void setType(Material type, boolean applyPhysics);
 
     void setBlockData(BlockData data);

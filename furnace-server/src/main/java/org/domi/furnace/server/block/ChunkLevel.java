@@ -543,7 +543,7 @@ public abstract class ChunkLevel implements BlockLevel {
         if (isOutsideBuildHeight(pos.y())) return false;
         ChunkColumn col = chunkAt(pos);
         if (col == null) return false;
-        int old = setBlockStateInChunk(col, pos, state, (flags & UPDATE_MOVE_BY_PISTON) != 0);
+        int old = setBlockStateInChunk(col, pos, state, (flags & UPDATE_MOVE_BY_PISTON) != 0, (flags & UPDATE_SKIP_PLACE) == 0);
         if (old < 0) return false;
         int now = getBlockState(pos);
         if (now == state) {
