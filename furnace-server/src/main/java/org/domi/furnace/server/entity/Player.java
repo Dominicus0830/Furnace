@@ -969,6 +969,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 이벤트 루프에서 쓰는 순간 current 가 거짓이면 버린다(리스폰 전에 모은 낡은 상태 패킷이 Respawn 뒤에 가지 않게). */
     public void send(Packet packet, java.util.function.BooleanSupplier current) {
+        observeOutgoing(packet);   // Paper 처럼 부른 스레드에서 곧바로 — 이벤트 루프가 밀려도 보낸 직후 읽으면 새 값이다
         runOnLoop(() -> {
             if (!current.getAsBoolean()) return;
             if (writeViewed(packet) > 0) scheduleFlush();
@@ -1059,7 +1060,6 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     }
 
     private int writeViewed(Packet packet) {
-        observeOutgoing(packet);
         Object view = viewRewriter.rewrite(this, packet);   // 플레이어별 변장(규칙이 없으면 그대로)
         if (view == packet) return writeOne(packet) ? 1 : 0;
         if (view instanceof Packet[] many) {
