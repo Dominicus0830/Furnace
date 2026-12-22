@@ -16,6 +16,7 @@ import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.plugin.GameRegistryCodec;
+import org.domi.furnace.server.world.gen.NoiseWorldSource;
 import org.domi.furnace.server.world.gen.WorldgenPacks;
 
 public final class PackDimensionTypes {
@@ -82,22 +83,27 @@ public final class PackDimensionTypes {
         return it == null ? null : parse(it.json());
     }
 
+    /** 이름으로 찾은 타입(팩, 내장 차례). 모르는 이름이면 IllegalArgumentException. */
+    static DimensionType named(WorldgenPacks packs, String key) {
+        DimensionTypeDefinition d = definition(packs, key);
+        DimensionType t = d != null ? DimensionType.fromDefinition(key, key, d, NoiseWorldSource.Dimension.OVERWORLD) : DimensionType.builtin(key);
+        if (t == null) throw new IllegalArgumentException("unknown dimension type " + key);
+        return t;
+    }
+
     /** 기본 월드 vanilla 가 이 팩들에서 쓰는 타입(바뀐 것이 없으면 받은 것 그대로). */
     static DimensionType level(WorldgenPacks packs, DimensionType vanilla) {
-        String key = vanilla.typeKey();
+        DimensionType type = null;
         WorldgenPacks.Item stem = packs.item(WorldgenPacks.Kind.DIMENSION, ResourceId.parse(vanilla.levelKey()));
         if (stem != null) {
             try {
-                key = ResourceId.parse(req(stem.json().getAsJsonObject(), "type").getAsString()).toString();   // 바로 적은 타입은 바닐라도 접속 때 실패한다
-                if (definition(packs, key) == null && DimensionType.builtin(key) == null) throw new IllegalArgumentException("unknown dimension type " + key);
+                type = named(packs, ResourceId.parse(req(stem.json().getAsJsonObject(), "type").getAsString()).toString());   // 바로 적은 타입은 바닐라도 접속 때 실패한다
             } catch (RuntimeException e) {
                 packs.reject(stem, WorldgenPacks.Kind.DIMENSION, "type: " + e.getMessage());
-                key = vanilla.typeKey();
             }
         }
-        DimensionTypeDefinition d = definition(packs, key);
-        if (d != null) return DimensionType.fromDefinition(vanilla.levelKey(), key, d, vanilla.gen());
-        return key.equals(vanilla.typeKey()) ? vanilla : DimensionType.builtin(key).forLevel(vanilla.levelKey(), vanilla.gen());
+        if (type == null) type = named(packs, vanilla.typeKey());
+        return type == vanilla ? vanilla : type.forLevel(vanilla.levelKey(), vanilla.gen());
     }
 
     /** 팩의 차원 타입을 넣은 레지스트리: 새 이름은 끝에 붙이고, 덮은 것은 자리를 두고 값만 싣는다. 플러그인이 등록한 것은 그대로 둔다. */

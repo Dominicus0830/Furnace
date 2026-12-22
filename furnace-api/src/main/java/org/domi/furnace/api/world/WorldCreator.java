@@ -89,6 +89,7 @@ public record WorldCreator(String name, String key, WorldEnvironment environment
         }
         key = full("key", key == null ? "minecraft:" + name.toLowerCase(Locale.ROOT) : key);
         Objects.requireNonNull(environment, "environment");
+        if (environment == WorldEnvironment.CUSTOM) throw new IllegalArgumentException("a CUSTOM world comes from a data pack and cannot be created");
         Objects.requireNonNull(generator, "generator");
         if ((generator == WorldGenerator.LARGE_BIOMES || generator == WorldGenerator.AMPLIFIED || generator == WorldGenerator.SINGLE_BIOME_SURFACE
                 || generator == WorldGenerator.DEBUG_ALL_BLOCK_STATES) && environment != WorldEnvironment.NORMAL) {

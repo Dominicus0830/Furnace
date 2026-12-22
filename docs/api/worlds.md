@@ -37,10 +37,16 @@ server.unloadWorld(world, true).thenAccept(ok -> { /* 플레이어가 있거나 
 | 내린 월드 | 그 손잡이의 `isLoaded()` 는 false, 블록·엔티티 작업은 실패로 끝난다. 같은 이름을 다시 올리면 새 손잡이다 |
 | 찾기 | `server.world("minecraft:mining")`(키), `server.worldNamed("mining")`(폴더 이름), `server.worlds()`(오버월드 → 네더 → 엔드 → 추가 월드 올린 순서) |
 
-`World` 손잡이에 `seed()`(그 월드 시드), `dimensionType()`(타입 키), `environment()`, `isLoaded()`, `isFlat()`(평지·빈 월드), `generatesStructures()`, `isHardcore()` 가 있다.
+`World` 손잡이에 `seed()`(그 월드 시드), `dimensionType()`(타입 키), `environment()`(데이터 팩이 더한 차원은 `CUSTOM`), `isLoaded()`, `isFlat()`(평지·빈 월드), `generatesStructures()`, `isHardcore()` 가 있다.
 
 월드는 만든 플러그인이 꺼져도(핫 리로드 포함) 그대로 올라와 있다(Bukkit 과 같다). 월드가 플러그인 코드를 쥐지 않으므로 클래스로더가 새지 않는다.
 플러그인 차원 타입으로 만든 월드도 그 플러그인이 꺼진 뒤 계속 돈다(타입은 비활성으로만 표시되고 지워지지 않는다 — W2 규칙).
+
+### 데이터 팩이 더한 차원
+
+켜진 데이터 팩의 `data/<이름공간>/dimension/<이름>.json` 은 서버가 켜질 때 네더·엔드 다음에 뜬다. 키는 `<이름공간>:<이름>`, `World#name()` 은 Paper 처럼 `<주 월드>_<이름공간>_<이름>`, `environment()` 는 `CUSTOM` 이다.
+`CUSTOM` 은 읽기용이라 `WorldCreator` 에는 넣을 수 없다. 기본 차원이라 `WorldInitEvent`·`WorldLoadEvent` 가 오지 않고 내릴 수 없다. 규칙·시간·날씨·보더·시드는 네더·엔드처럼 오버월드 것이다.
+저장 폴더는 바닐라처럼 `<주 월드>/dimensions/<이름공간>/<이름>/`. 실행 중에 팩을 켜면 다음에 켤 때 뜬다(바닐라와 같다).
 
 ### 내리기 순서
 

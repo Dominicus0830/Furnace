@@ -13,13 +13,14 @@ import org.domi.furnace.server.world.gen.NoiseWorldSource;
  * @param gen            생성기 계열 — 저장 폴더(오버월드 = 월드 폴더, 네더 DIM-1, 엔드 DIM1)와 노이즈 생성기의 원래 높이
  * @param infiniburn     영원히 타는 블록 태그(# 없이)
  * @param monsterSpawnLightMin monster_spawn_light_level 균등 범위의 아래(같으면 고정값 — 난수를 쓰지 않는다)
+ * @param folder         데이터 팩이 더한 차원의 저장 폴더(dimensions/이름공간/경로), 나머지는 null — gen 이 정한다
  */
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.dimension.DimensionType")
 public record DimensionType(String levelKey, String typeKey, int minY, int height, int logicalHeight, boolean hasSkyLight,
                             boolean hasCeiling, boolean ultraWarm, boolean natural, double coordinateScale, long fixedTime,
                             boolean bedWorks, boolean respawnAnchorWorks, boolean piglinSafe, NoiseWorldSource.Dimension gen,
                             String infiniburn, boolean hasRaids, int monsterSpawnLightMin, int monsterSpawnLightMax,
-                            int monsterSpawnBlockLightLimit, float ambientLight) {
+                            int monsterSpawnBlockLightLimit, float ambientLight, String folder) {
 
     /**
      * ambient_light 를 따로 받지 않는 호출(시험·기존 코드)용 — 바닐라 내장 차원 타입 JSON 의 값(네더 0.1, 오버월드·엔드·동굴 0.0)으로 채운다.
@@ -32,7 +33,7 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
                          int monsterSpawnBlockLightLimit) {
         this(levelKey, typeKey, minY, height, logicalHeight, hasSkyLight, hasCeiling, ultraWarm, natural, coordinateScale, fixedTime,
                 bedWorks, respawnAnchorWorks, piglinSafe, gen, infiniburn, hasRaids, monsterSpawnLightMin, monsterSpawnLightMax,
-                monsterSpawnBlockLightLimit, "minecraft:the_nether".equals(typeKey) ? 0.1F : 0.0F);
+                monsterSpawnBlockLightLimit, "minecraft:the_nether".equals(typeKey) ? 0.1F : 0.0F, null);
     }
 
     /** 바닐라 세 타입의 나머지 값은 typeKey 로 채운다(네더: 습격 없음·몬스터 빛 7 고정·블록 빛 15, 그 밖: 습격·0~7·0). */
@@ -136,10 +137,21 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
     }
 
     /** 같은 타입 값을 다른 레벨 키·생성기 계열로(추가 월드 — 바닐라 LevelStem 이 차원 타입을 가리키는 것과 같다). */
-    public DimensionType forLevel(String levelKey, NoiseWorldSource.Dimension gen) {
+    public DimensionType forLevel(String levelKey, NoiseWorldSource.Dimension gen) { return forLevel(levelKey, gen, null); }
+
+    /** 같은 타입 값을 데이터 팩이 더한 차원으로 — 바닐라 DimensionType.getStorageFolder 의 dimensions/이름공간/경로 에 저장한다. */
+    DimensionType forPack(String levelKey, NoiseWorldSource.Dimension gen) {
+        var id = org.domi.furnace.server.data.ResourceId.parse(levelKey);
+        return forLevel(levelKey, gen, "dimensions/" + id.namespace() + "/" + id.path());
+    }
+
+    /** 데이터 팩이 더한 차원인가. */
+    public boolean packLevel() { return folder != null; }
+
+    private DimensionType forLevel(String levelKey, NoiseWorldSource.Dimension gen, String folder) {
         return new DimensionType(levelKey, typeKey, minY, height, logicalHeight, hasSkyLight, hasCeiling, ultraWarm, natural, coordinateScale,
                 fixedTime, bedWorks, respawnAnchorWorks, piglinSafe, gen, infiniburn, hasRaids, monsterSpawnLightMin, monsterSpawnLightMax,
-                monsterSpawnBlockLightLimit, ambientLight);
+                monsterSpawnBlockLightLimit, ambientLight, folder);
     }
 
     /** 플러그인이 등록하거나 데이터 팩이 적은 차원 타입 정의로 서버 값을 만든다. */
@@ -147,7 +159,7 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
                                                NoiseWorldSource.Dimension gen) {
         return new DimensionType(levelKey, typeKey, d.minY(), d.height(), d.logicalHeight(), d.hasSkyLight(), d.hasCeiling(), d.ultraWarm(),
                 d.natural(), d.coordinateScale(), d.fixedTime().orElse(-1L), d.bedWorks(), d.respawnAnchorWorks(), d.piglinSafe(), gen,
-                d.infiniburn(), d.hasRaids(), d.monsterSpawnLightMin(), d.monsterSpawnLightMax(), d.monsterSpawnBlockLightLimit(), d.ambientLight());
+                d.infiniburn(), d.hasRaids(), d.monsterSpawnLightMin(), d.monsterSpawnLightMax(), d.monsterSpawnBlockLightLimit(), d.ambientLight(), null);
     }
 
     /** 습격 파일 이름(바닐라 Raids.getFileId: 엔드 타입이면 raids_end). */
@@ -168,8 +180,8 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
     /** 섹션 수. */
     public int sectionCount() { return height >> 4; }
 
-    /** 저장 폴더(오버월드 = 월드 폴더, 네더 = DIM-1, 엔드 = DIM1). */
-    public java.nio.file.Path storageDir(java.nio.file.Path worldDir) { return gen.storageDir(worldDir); }
+    /** 저장 폴더(오버월드 = 월드 폴더, 네더 = DIM-1, 엔드 = DIM1, 팩이 더한 차원 = dimensions/이름공간/경로). */
+    public java.nio.file.Path storageDir(java.nio.file.Path worldDir) { return folder != null ? worldDir.resolve(folder) : gen.storageDir(worldDir); }
 
     /**
      * DimensionType.getTeleportationScale(from, to): from.coordinateScale / to.coordinateScale.

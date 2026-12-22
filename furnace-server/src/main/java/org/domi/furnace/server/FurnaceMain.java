@@ -281,7 +281,8 @@ public final class FurnaceMain {
         }
         // 이 아래는 모두 팩까지 넣은 레지스트리를 쓴다 — 팩 바이옴이 청크 저장·전송과 생성기에서 같은 번호여야 한다.
         final RegistrySet registries = dataPacks != null ? dataPacks.dynamicRegistries().registries() : bootRegistries;
-        reportUnsupportedDimensions();
+        // 데이터 팩이 더한 차원(팩에 없으면 level.dat 에 적힌 것) — 기본 차원 뒤에 띄운다
+        var packDimensions = org.domi.furnace.server.world.PackDimensions.load(levelData, registries);
         // 생성기·바이옴 공급자 플러그인을 정한 기본 차원(T-219, world-generator.*·world-biome-provider.*) — 월드 전 플러그인을 켠 뒤 붙인다
         java.util.List<String> pluginGenerated = org.domi.furnace.server.world.DefaultWorldGenerators.pending(worldSettings, levelName);
         int plainsBiome = Math.max(0,
@@ -472,6 +473,33 @@ public final class FurnaceMain {
                 w.dragonFightSaver(d -> level.dragonFight = d);
             }
             dimensions.register(w);
+        }
+        for (var stem : packDimensions) {
+            var type = stem.type();
+            String name = org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelName, type.levelKey());
+            try {
+                org.domi.furnace.server.world.storage.BukkitWorldImport.runPack(universe, levelName, worldDir, type, levelData);
+            } catch (java.io.IOException e) {
+                log.error(Lang.t("world.import-failed"), e);
+            }
+            org.domi.furnace.server.world.gen.WorldSource gen;
+            if (stem.generator() == null) {
+                gen = new org.domi.furnace.server.world.gen.DebugWorldSource(blockRegistry, plainsBiome, type.minY(), type.sectionCount());
+            } else {
+                var noise = NoiseWorldSource.of(stem.generator(), config.levelSeed(), blockRegistry, registries, type.levelHeight());
+                applyWorldGenOptions(levelData, noise);
+                org.domi.furnace.server.world.gen.ChunkDecorators.bind(noise, type.levelKey(), config.levelSeed(), blockRegistry, registries);
+                gen = noise;
+            }
+            var built = worldManager.build(type, worldDir, gen);
+            extraStores.addAll(built.stores());
+            World w = built.world();
+            w.levelKind(flatWorld, debugWorld);
+            w.generatesStructures(levelData.generateFeatures);
+            w.seed(config.levelSeed());
+            w.defaultSpawn(defaultSpawn);
+            dimensions.register(w);
+            log.info(Lang.t("world.pack-dimension", type.levelKey(), name));
         }
         dimensions.levelEnabled(k -> !k.equals(org.domi.furnace.server.world.DimensionType.NETHER.levelKey()) || props.allowNether);
         // 생성기 플러그인을 기다리는 차원은 붙인 뒤에 틱을 켠다(강제 로드 청크가 바닐라 생성기로 만들어지지 않게)
@@ -704,10 +732,7 @@ public final class FurnaceMain {
             });
             startSpawn = spawnRef.get();
             if (spawnDeferred) {
-                for (String key : java.util.List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end")) {
-                    World w = dimensions.get(key);
-                    if (w != null && !w.hasOwnSpawn()) w.defaultSpawn(startSpawn);
-                }
+                for (World w : dimensions.all()) if (!w.isExtraWorld() && !w.hasOwnSpawn()) w.defaultSpawn(startSpawn);
                 saveLevelData.run();
             }
             for (String key : pluginGenerated) {
@@ -1067,16 +1092,6 @@ public final class FurnaceMain {
             case LARGE_BIOMES, AMPLIFIED -> levelData.useNoiseOverworld(preset.noiseSettings);
             case SINGLE_BIOME_SURFACE -> levelData.useSingleBiomeOverworld("minecraft:plains");
             case DEBUG_ALL_BLOCK_STATES -> levelData.useDebugOverworld();
-        }
-    }
-
-    /** 데이터 팩의 새 차원은 만들지 않는다 — 팩마다 말없이 빠지지 않게 알린다. */
-    private static void reportUnsupportedDimensions() {
-        var packs = org.domi.furnace.server.world.gen.WorldgenPacks.current();
-        var known = new java.util.HashSet<String>();
-        for (var d : NoiseWorldSource.Dimension.values()) known.add(d.levelId);
-        for (var it : packs.items(org.domi.furnace.server.world.gen.WorldgenPacks.Kind.DIMENSION).values()) {
-            if (!known.contains(it.id().toString())) log.warn(Lang.t("worldgen-packs.dimension-unsupported", it.id(), it.pack()));
         }
     }
 

@@ -132,6 +132,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             case NORMAL -> Environment.NORMAL;
             case NETHER -> Environment.NETHER;
             case THE_END -> Environment.THE_END;
+            case CUSTOM -> Environment.CUSTOM;   // 데이터 팩이 더한 차원(loadWorld0 의 dimension -999)
         };
     }
 

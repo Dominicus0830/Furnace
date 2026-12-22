@@ -180,9 +180,14 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
                 || WorldgenPacks.current().item(WorldgenPacks.Kind.NOISE_SETTINGS, org.domi.furnace.server.data.ResourceId.parse(id)) != null;
     }
 
-    /** level.dat 의 생성기 정의로 만든다(바닐라 프리셋에 없는 바이옴 배치·노이즈 설정). 데이터 팩이 그 차원을 정의했으면 그쪽이 먼저다. */
+    /** level.dat 의 생성기 정의로 만든다(바닐라 프리셋에 없는 바이옴 배치·노이즈 설정). 데이터 팩이 그 차원을 정의하지 않았을 때만 부른다. */
     public static NoiseWorldSource of(Dimension dim, GeneratorSpec spec, long seed, BlockRegistry reg, RegistrySet registries) {
         return create(dim, spec.settingsId(), seed, reg, registries, null, spec.flat(), null, null, spec, null);
+    }
+
+    /** 데이터 팩이 더한 차원의 생성기 — 정의는 spec 뿐이고 높이는 그 차원 타입의 것이다. */
+    public static NoiseWorldSource of(GeneratorSpec spec, long seed, BlockRegistry reg, RegistrySet registries, LevelHeight level) {
+        return create(spec.family(), spec.settingsId(), seed, reg, registries, null, spec.flat(), null, null, spec, level);
     }
 
     /**
@@ -320,8 +325,8 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
                                            GeneratorSpec levelSpec, LevelHeight lv) {
         if (lv == null) lv = LevelHeight.of(dim);
         WorldgenData data = WorldgenData.load("worldgen/" + GameVersion.RESOURCE_TAG);
-        GeneratorSpec spec = GeneratorSpec.fromPacks(dim, data, registries);
-        if (spec == null) spec = levelSpec;
+        // levelSpec 은 팩이 그 차원을 정의하지 않은 level.dat 의 정의이거나, 팩이 더한 차원 자기 정의다
+        GeneratorSpec spec = levelSpec != null ? levelSpec : GeneratorSpec.fromPacks(dim, data, registries);
         if (spec != null) {
             noiseSettingsId = spec.settingsId();
             flat = spec.flat();

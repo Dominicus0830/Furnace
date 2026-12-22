@@ -280,6 +280,9 @@ public final class WorldManager {
     private boolean reservedName(String name) {
         String n = name.toLowerCase(Locale.ROOT);
         String main = mainLevelName.toLowerCase(Locale.ROOT);
+        for (World w : dimensions.all()) {   // 데이터 팩이 더한 차원의 이름
+            if (w.dimensionType().packLevel() && n.equals(PackDimensions.worldName(main, w.dimension()))) return true;
+        }
         return n.equals(main) || n.equals(main + "_nether") || n.equals(main + "_the_end")
                 || List.of("plugins", "logs", "libraries", "config", "cache", "crash-reports", "versions", "debug").contains(n);
     }
@@ -638,6 +641,7 @@ public final class WorldManager {
             case NORMAL -> NoiseWorldSource.Dimension.OVERWORLD;
             case NETHER -> NoiseWorldSource.Dimension.NETHER;
             case THE_END -> NoiseWorldSource.Dimension.END;
+            case CUSTOM -> throw new IllegalArgumentException("a CUSTOM world comes from a data pack and cannot be created");
         };
     }
 

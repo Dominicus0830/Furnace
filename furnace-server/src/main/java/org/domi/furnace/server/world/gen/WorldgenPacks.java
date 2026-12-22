@@ -71,7 +71,7 @@ public final class WorldgenPacks {
     private record Tags(Map<String, List<String>> biomes, Map<String, List<String>> structures) {}
 
     /** 팩이 없는 내장 자료만(시험·도구, 데이터 팩을 읽기 전). */
-    public static final WorldgenPacks BUILTIN = new WorldgenPacks(Map.of(), null);
+    public static final WorldgenPacks BUILTIN = new WorldgenPacks(Map.of(), Map.of(), null);
 
     private static volatile WorldgenPacks current = BUILTIN;
 
@@ -79,13 +79,16 @@ public final class WorldgenPacks {
     public static WorldgenPacks current() { return current; }
 
     private final Map<Kind, Map<ResourceId, Item>> items;
+    /** 내장 자료에 없는 바닐라 노이즈 설정(caves · floating_islands — 바닐라 차원은 안 쓰고 팩의 차원만 쓴다). 서버가 받아 둔 바닐라 자료에서 온다. */
+    private final Map<ResourceId, JsonElement> vanillaNoiseSettings;
     private final Predicate<ResourceId> filtered;   // 바닐라 것을 숨기는 팩 filter(없으면 null)
     private final Set<String> reported = ConcurrentHashMap.newKeySet();
     private volatile Tags tags;
     private volatile StructureRegistry view;
 
-    private WorldgenPacks(Map<Kind, Map<ResourceId, Item>> items, Predicate<ResourceId> filtered) {
+    private WorldgenPacks(Map<Kind, Map<ResourceId, Item>> items, Map<ResourceId, JsonElement> vanillaNoiseSettings, Predicate<ResourceId> filtered) {
         this.items = items;
+        this.vanillaNoiseSettings = vanillaNoiseSettings;
         this.filtered = filtered;
     }
 
@@ -113,15 +116,18 @@ public final class WorldgenPacks {
 
     public static WorldgenPacks read(ResourceManager rm) {
         Map<Kind, Map<ResourceId, Item>> items = new EnumMap<>(Kind.class);
+        Map<ResourceId, JsonElement> vanillaNoiseSettings = new HashMap<>();
         for (Kind k : Kind.values()) {
             Map<ResourceId, Item> m = new TreeMap<>(FILE_ORDER);
             for (var e : rm.listResources(k.dir, id -> id.path().endsWith(EXT)).entrySet()) {
                 String pack = e.getValue().packId();
-                if (PackRepository.VANILLA.equals(pack)) continue;
-                ResourceId file = e.getKey();
+                boolean vanilla = PackRepository.VANILLA.equals(pack);
+                ResourceId file = e.getKey(), id = elementId(k.dir, file);
+                if (vanilla && (k != Kind.NOISE_SETTINGS || WorldgenData.bundledNoiseSettings(id))) continue;
                 try (InputStream in = e.getValue().open().get()) {
-                    ResourceId id = elementId(k.dir, file);
-                    m.put(id, new Item(id, pack, normalize(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)))));
+                    JsonElement json = normalize(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+                    if (vanilla) vanillaNoiseSettings.put(id, json);
+                    else m.put(id, new Item(id, pack, json));
                 } catch (Exception ex) {
                     log.error("Failed to parse {} from pack {}", file, pack, ex);
                 }
@@ -135,7 +141,7 @@ public final class WorldgenPacks {
             }
             if (!m.isEmpty()) items.put(k, Collections.unmodifiableMap(m));
         }
-        return new WorldgenPacks(items, rm.filtersAbove(PackRepository.VANILLA));
+        return new WorldgenPacks(items, Map.copyOf(vanillaNoiseSettings), rm.filtersAbove(PackRepository.VANILLA));
     }
 
     private static ResourceId elementId(String dir, ResourceId file) {
@@ -168,6 +174,9 @@ public final class WorldgenPacks {
 
     /** 팩 항목 하나(없으면 null — 내장 자료를 본다). */
     public Item item(Kind kind, ResourceId id) { return items(kind).get(id); }
+
+    /** 내장 자료에 없는 바닐라 노이즈 설정(없으면 null). */
+    JsonElement vanillaNoiseSettings(ResourceId id) { return vanillaNoiseSettings.get(id); }
 
     /** 팩이 이 종류들 가운데 하나라도 넣거나(덮거나) 바닐라 것을 숨기는가. */
     public boolean touches(Kind... kinds) {

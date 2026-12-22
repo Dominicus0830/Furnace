@@ -42,6 +42,6 @@
 ## 한계
 - `monster_spawn_light_level` 은 고정값·constant·uniform 만 읽는다(다른 분포면 그 타입을 빼고 알린다).
 - `dimension/*.json` 안에 타입을 바로 적은 것은 쓰지 않는다(이름만).
-- 팩이 더하는 새 차원은 아직 만들지 않는다.
+- 팩이 더하는 새 차원은 `2026-12-22-datapack-dimensions.md`.
 
 시험: `DatapackHeightsTest`, `TallWorldLightTest`, `MultiWorldTest`.
