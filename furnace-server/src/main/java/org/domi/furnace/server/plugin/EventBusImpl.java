@@ -317,6 +317,7 @@ public final class EventBusImpl implements EventBus {
         if (stats != null || profiler.isRunning()) return callTimed(event, hs);
         for (Handler h : hs) {
             if (h.ignoreCancelled() && event instanceof Cancellable c && c.isCancelled()) continue;
+            if (h.priority() == EventPriority.MONITOR && event.isSimulated()) continue;
             if (!h.plugin().isEnabled()) continue;
             invokeChecked(h, event);
         }
@@ -325,17 +326,27 @@ public final class EventBusImpl implements EventBus {
 
     private final Set<Handler> monitorWarned = ConcurrentHashMap.newKeySet();
 
-    /** MONITOR 는 관찰 전용이다 — 취소 상태를 바꾸면 그 처리기마다 한 번 경고한다(다른 우선순위에는 검사 비용이 없다). */
+    /** 취소 상태를 바꾼 플러그인을 이벤트에 적는다. MONITOR 는 관찰 전용이라 바꾸면 그 처리기마다 한 번 경고한다. */
     private void invokeChecked(Handler h, Event event) {
-        if (h.priority() != EventPriority.MONITOR || !(event instanceof Cancellable c)) {
+        if (!(event instanceof Cancellable c)) {
             invoke(h, event);
             return;
         }
         boolean before = c.isCancelled();
         invoke(h, event);
+        if (c.isCancelled() == before) return;
+        event.recordCanceller(before ? null : nameOf(h.plugin()));
         // 꺼진 뒤(unregisterAll 뒤 돌던 발화)에는 기록하지 않는다 — 경고 집합이 옛 처리기를 다시 쥐지 않게
-        if (c.isCancelled() != before && h.plugin().isEnabled() && monitorWarned.add(h)) {
+        if (h.priority() == EventPriority.MONITOR && h.plugin().isEnabled() && monitorWarned.add(h)) {
             log.warn(Lang.t("event.monitor-changed", h.plugin().name(), h.where(), event.eventName()));
+        }
+    }
+
+    private static String nameOf(FurnacePlugin plugin) {
+        try {
+            return plugin.name();
+        } catch (RuntimeException ex) {   // 설명이 없는 플러그인 객체(시험용)
+            return plugin.getClass().getName();
         }
     }
 
@@ -362,6 +373,7 @@ public final class EventBusImpl implements EventBus {
         long slowNs = -1;
         for (Handler h : hs) {
             if (h.ignoreCancelled() && event instanceof Cancellable c && c.isCancelled()) continue;
+            if (h.priority() == EventPriority.MONITOR && event.isSimulated()) continue;
             if (!h.plugin().isEnabled()) continue;
             long t0 = stats != null ? System.nanoTime() : 0;
             long token = h.timing().start();

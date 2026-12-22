@@ -331,6 +331,12 @@ public final class BlockPlacement {
     }
 
     /** 모험 모드 can_place_on — 술어 평가는 블록 술어 체계가 들어오면. 지금은 구성 요소가 없으면 거부. */
+    /** 모험 모드에서 손 아이템의 술어({@code minecraft:can_break}·{@code can_place_on})가 그 칸의 블록에 맞는가. */
+    public static boolean adventureAllows(ItemStack stack, String predicate, BlockLevel level, Pos pos) {
+        Object c = stack.isEmpty() ? null : component(stack, predicate);
+        return c != null && AdventurePredicate.test(c, level, pos);
+    }
+
     static boolean canPlaceOnInAdventure(ItemStack stack, BlockLevel level, Pos pos) {
         Object c = component(stack, "minecraft:can_place_on");
         if (c == null) return false;

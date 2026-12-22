@@ -4050,7 +4050,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             for (ItemStack k : keep) addLikeBukkit(k);   // 맞는 칸이 없던 남길 아이템(플러그인이 새로 준 것 등)
         }
         if (!toDrop.isEmpty()) {
-            world.runAt(p.x(), p.z(), region -> { for (ItemStack s : toDrop) region.playerDrop(p, s, true, false, false); });
+            world.runAt(p.x(), p.z(), region -> {
+                java.util.List<org.domi.furnace.server.entity.ItemEntity> spawned = new java.util.ArrayList<>(toDrop.size());
+                for (ItemStack s : toDrop) {
+                    var item = region.playerDrop(p, s, true, false, false);
+                    if (item != null && region.level().entities().get(item.uuid()) == item) spawned.add(item);   // ItemSpawnEvent 취소분 제외
+                }
+                region.level().gameEvents().deathDrops(p, spawned);
+            });
         }
     }
 
