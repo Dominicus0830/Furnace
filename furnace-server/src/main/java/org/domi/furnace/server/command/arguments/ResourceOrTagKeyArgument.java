@@ -85,7 +85,7 @@ public final class ResourceOrTagKeyArgument implements ArgumentType<ResourceOrTa
         if (!(context.getSource() instanceof CommandSource cs)) return builder.buildFuture();
         List<ResourceId> tags = new java.util.ArrayList<>(), elements = new java.util.ArrayList<>();
         if (registry.equals("minecraft:worldgen/structure")) {
-            for (String t : org.domi.furnace.server.world.gen.structure.StructureRegistry.STRUCTURE_TAG_NAMES) tags.add(ResourceId.parse("minecraft:" + t));
+            for (String t : org.domi.furnace.server.world.gen.structure.StructureRegistry.structureTagNames()) tags.add(ResourceId.parse(t));
             for (String e : org.domi.furnace.server.world.gen.structure.StructureRegistry.structureJsons().keySet()) elements.add(ResourceId.parse(e));
         } else {
             var dp = cs.getServer() == null ? null : cs.getServer().dataPacks();

@@ -1093,7 +1093,13 @@ public final class World {
     public boolean autosaveEnabled() { return autosaveEnabled; }
 
     public void autosaveEnabled(boolean v) { autosaveEnabled = v; }
-    public void worldDir(java.nio.file.Path dir) { this.worldDir = dir; }
+    public void worldDir(java.nio.file.Path dir) {
+        this.worldDir = dir;
+        // 구조물 생성도 이 월드의 템플릿 저장소를 쓴다(바닐라 StructureTemplateManager 하나를 구조물 블록·/place·생성기가 함께 본다)
+        var gen = org.domi.furnace.server.world.gen.NoiseWorldSource.of(worldSource);
+        if (dir != null && gen != null) gen.structureEngine().templateManager(
+                org.domi.furnace.server.world.gen.structure.template.TemplateManager.forWorld(dir, gen.structureEngine().blocks()));
+    }
 
     // 이 차원의 저장 뿌리(region·data 의 기준 폴더). 기본 세 차원은 주 월드 폴더(worldDir)와 같고, 추가 월드는 <이름>/ 이다.
     // worldDir 는 서버 공용 데이터(playerdata·stats·advancements·generated 구조물) 자리라 추가 월드도 주 월드 폴더를 가리킨다.

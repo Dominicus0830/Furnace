@@ -75,6 +75,14 @@ public final class StructureTemplate {
 
     public List<CustomBlock> customBlocks() { return customBlocks; }
 
+    /** 지금 내용을 뜬 것(목록은 바뀌지 않는 것을 함께 쓴다) — {@link #fillWith} 가 이 객체를 고쳐도 그대로다. 생성 스레드가 쓴다. */
+    public synchronized StructureTemplate snapshot() {
+        StructureTemplate t = new StructureTemplate(sizeX, sizeY, sizeZ, palettes, entities);
+        t.author = author;
+        t.customBlocks = customBlocks;
+        return t;
+    }
+
     /** 팔레트 하나만 남긴 보기(같은 칸 목록을 공유) — 팔레트 번호를 골라 놓을 때. 번호가 범위 밖이면 IndexOutOfBoundsException. */
     public StructureTemplate onlyPalette(int index) {
         StructureTemplate t = new StructureTemplate(sizeX, sizeY, sizeZ, List.of(palettes.get(index)), entities);
@@ -95,6 +103,7 @@ public final class StructureTemplate {
         this.sizeY = filled.sizeY;
         this.sizeZ = filled.sizeZ;
         blocksByName.clear();
+        TemplateManager.changed();
     }
 
     /** 영속 데이터(BukkitValues) compound — 읽고 쓸 때 이 객체로 잠근다. */

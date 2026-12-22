@@ -362,7 +362,10 @@ public final class BiomeFeatureData {
             PlacedFeature cached = placedCache.get(id);
             if (cached != null || placedCache.containsKey(id)) return cached;
             JsonObject json = data.placedFeature(id);
-            ConfiguredFeature feature = configuredFeature(featureId(json.get("feature")));
+            JsonElement target = json.get("feature");
+            // 데이터 팩은 configured feature 를 이름 대신 바로 적을 수 있다(바닐라 Holder 코덱)
+            boolean inline = target.isJsonObject() && !target.getAsJsonObject().has("name") && !target.getAsJsonObject().has("id");
+            ConfiguredFeature feature = inline ? parseConfigured(target.getAsJsonObject()) : configuredFeature(featureId(target));
             if (feature == null) {
                 placedCache.put(id, null);
                 return null;
@@ -1436,43 +1439,7 @@ public final class BiomeFeatureData {
                 parseStateProvider(mangrove.getAsJsonObject("muddy_roots_provider")));
         }
 
-        /** vanilla IntProvider 코덱: 정수면 constant, 객체면 type으로 분기. 알 수 없는 형태는 조용히 대체하지 않고 예외. */
-        private TreeIntProvider treeIntProvider(JsonElement el, int fallback) {
-            if (el == null || el.isJsonNull()) return new TreeIntProvider.Constant(fallback);
-            if (el.isJsonPrimitive()) return new TreeIntProvider.Constant(el.getAsInt());
-            JsonObject obj = el.getAsJsonObject();
-            // vanilla IntProvider 코덱: type 생략 시 uniform으로 해석
-            String type = obj.has("type") ? obj.get("type").getAsString() : "minecraft:uniform";
-            switch (type) {
-                case "minecraft:constant" -> {
-                    return new TreeIntProvider.Constant(obj.get("value").getAsInt());
-                }
-                case "minecraft:uniform" -> {
-                    return new TreeIntProvider.Uniform(obj.get("min_inclusive").getAsInt(), obj.get("max_inclusive").getAsInt());
-                }
-                case "minecraft:biased_to_bottom" -> {
-                    return new TreeIntProvider.BiasedToBottom(obj.get("min_inclusive").getAsInt(), obj.get("max_inclusive").getAsInt());
-                }
-                case "minecraft:clamped" -> {
-                    return new TreeIntProvider.Clamped(treeIntProvider(obj.get("source"), fallback),
-                        obj.get("min_inclusive").getAsInt(), obj.get("max_inclusive").getAsInt());
-                }
-                case "minecraft:clamped_normal" -> {
-                    return new TreeIntProvider.ClampedNormal(obj.get("mean").getAsFloat(), obj.get("deviation").getAsFloat(),
-                        obj.get("min_inclusive").getAsInt(), obj.get("max_inclusive").getAsInt());
-                }
-                case "minecraft:weighted_list" -> {
-                    ArrayList<TreeIntProvider.WeightedList.Entry> entries = new ArrayList<>();
-                    for (JsonElement entryEl : obj.getAsJsonArray("distribution")) {
-                        JsonObject entryObj = entryEl.getAsJsonObject();
-                        entries.add(new TreeIntProvider.WeightedList.Entry(
-                            entryObj.get("weight").getAsInt(), treeIntProvider(entryObj.get("data"), fallback)));
-                    }
-                    return new TreeIntProvider.WeightedList(List.copyOf(entries));
-                }
-                default -> throw new IllegalArgumentException("unknown IntProvider: " + obj);
-            }
-        }
+        private TreeIntProvider treeIntProvider(JsonElement el, int fallback) { return TreeIntProvider.parse(el, fallback); }
 
         private List<Integer> parseTargetPredicate(JsonObject target) {
             String type = target.get("predicate_type").getAsString();
