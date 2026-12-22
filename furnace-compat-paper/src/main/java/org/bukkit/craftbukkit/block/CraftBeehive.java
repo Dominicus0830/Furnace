@@ -8,12 +8,6 @@ public class CraftBeehive extends CraftBlockEntityState implements org.bukkit.bl
 
     private static final String FLOWER = "flower_pos";
     private static final String BEES = "bees", MAX = "Bukkit.MaxEntities";
-    /** 서버 BeehiveBlockEntity.IGNORED_BEE_TAGS 와 같다(벌을 담을 때 지우는 엔티티 태그). */
-    private static final java.util.List<String> IGNORED_BEE_TAGS = java.util.List.of("Air", "ArmorDropChances", "ArmorItems", "Brain", "CanPickUpLoot", "DeathTime",
-            "FallDistance", "FallFlying", "Fire", "HandDropChances", "HandItems", "HurtByTimestamp", "HurtTime", "LeftHanded", "Motion", "NoGravity", "OnGround",
-            "PortalCooldown", "Pos", "Rotation", "SleepingX", "SleepingY", "SleepingZ", "CannotEnterHiveTicks", "TicksSincePollination",
-            "CropsGrownSincePollination", "hive_pos", "Passengers", "leash", "UUID");
-
     public CraftBeehive(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) { super(dimension, pos, data); }
 
     @Override
@@ -69,7 +63,7 @@ public class CraftBeehive extends CraftBlockEntityState implements org.bukkit.bl
         var handle = ((org.bukkit.craftbukkit.entity.CraftEntity) entity).furnaceHandle();
         var saved = org.domi.furnace.api.Furnace.server().internals().chunks().entitySaveAsPassengerNow(handle);
         org.domi.furnace.api.nbt.NbtCompound data = saved == null ? new org.domi.furnace.api.nbt.NbtCompound() : saved.copy();
-        for (String k : IGNORED_BEE_TAGS) data.remove(k);
+        for (String k : org.domi.furnace.compat.nms.NmsBeehive.ignoredBeeTags()) data.remove(k);
         var occupant = new org.domi.furnace.api.nbt.NbtCompound();
         occupant.putCompound("entity_data", data);
         occupant.putInt("ticks_in_hive", 0);

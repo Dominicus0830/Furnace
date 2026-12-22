@@ -3805,6 +3805,7 @@ C	net/minecraft/world/level/block/CropBlock	33	net/minecraft/world/level/block/B
 F	net/minecraft/world/level/block/CropBlock	AGE	Lnet/minecraft/world/level/block/state/properties/IntegerProperty;	25	-
 F	net/minecraft/world/level/block/CropBlock	MAX_AGE	I	25	-
 C	net/minecraft/world/level/block/CrossCollisionBlock	1057	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/CrossCollisionBlock	PROPERTY_BY_DIRECTION	Ljava/util/Map;	28	Ljava/util/Map<Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/properties/BooleanProperty;>;
 C	net/minecraft/world/level/block/CryingObsidianBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DaylightDetectorBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DeadBushBlock	33	net/minecraft/world/level/block/BushBlock	-	-	-	paper-server-1.21.1
@@ -4105,6 +4106,7 @@ F	net/minecraft/world/level/block/entity/BeaconBlockEntity	lockKey	Lnet/minecraf
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	name	Lnet/minecraft/network/chat/Component;	1	-
 C	net/minecraft/world/level/block/entity/BedBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BeehiveBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/BeehiveBlockEntity	IGNORED_BEE_TAGS	Ljava/util/List;	24	Ljava/util/List<Ljava/lang/String;>;
 F	net/minecraft/world/level/block/entity/BeehiveBlockEntity	maxBees	I	1	-
 F	net/minecraft/world/level/block/entity/BeehiveBlockEntity	savedFlowerPos	Lnet/minecraft/core/BlockPos;	1	-
 F	net/minecraft/world/level/block/entity/BeehiveBlockEntity	stored	Ljava/util/List;	2	Ljava/util/List<Lnet/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData;>;
@@ -4120,6 +4122,7 @@ R	net/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant	ticksInHive
 R	net/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant	minTicksInHive	I	-
 F	net/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant;>;
 C	net/minecraft/world/level/block/entity/BellBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/BellBlockEntity	clickDirection	Lnet/minecraft/core/Direction;	1	-
 F	net/minecraft/world/level/block/entity/BellBlockEntity	lastRingTimestamp	J	2	-
 F	net/minecraft/world/level/block/entity/BellBlockEntity	resonating	Z	1	-
 F	net/minecraft/world/level/block/entity/BellBlockEntity	resonationTicks	I	1	-
@@ -4139,6 +4142,7 @@ C	net/minecraft/world/level/block/entity/BrushableBlockEntity	33	net/minecraft/w
 F	net/minecraft/world/level/block/entity/BrushableBlockEntity	brushCount	I	2	-
 F	net/minecraft/world/level/block/entity/BrushableBlockEntity	brushCountResetsAtTick	J	2	-
 F	net/minecraft/world/level/block/entity/BrushableBlockEntity	coolDownEndsAtTick	J	2	-
+F	net/minecraft/world/level/block/entity/BrushableBlockEntity	hitDirection	Lnet/minecraft/core/Direction;	2	-
 F	net/minecraft/world/level/block/entity/BrushableBlockEntity	lootTableSeed	J	1	-
 C	net/minecraft/world/level/block/entity/CalibratedSculkSensorBlockEntity	33	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/CampfireBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Clearable	-	-	paper-server-1.21.1
@@ -4308,9 +4312,11 @@ F	net/minecraft/world/level/block/piston/PistonBaseBlock	isSticky	Z	18	-
 C	net/minecraft/world/level/block/piston/PistonHeadBlock	33	net/minecraft/world/level/block/DirectionalBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	deathTicks	I	2	-
+F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	direction	Lnet/minecraft/core/Direction;	2	-
 F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	extending	Z	2	-
 F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	isSourcePiston	Z	2	-
 F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	lastTicked	J	2	-
+F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	movedState	Lnet/minecraft/world/level/block/state/BlockState;	2	-
 F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	progress	F	2	-
 F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	progressO	F	2	-
 C	net/minecraft/world/level/block/state/BlockBehaviour	1057	java/lang/Object	net/minecraft/world/flag/FeatureElement	-	-	paper-server-1.21.1

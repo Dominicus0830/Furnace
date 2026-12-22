@@ -202,4 +202,12 @@ public final class NmsBeehive {
         @Override
         public void furnaceSetBoundField(String key, Object value) { NmsBlockEntityFields.setNamed(be, key, new Object[] {token, value}); }
     }
+
+    /** 서버 BeehiveBlockEntity.IGNORED_BEE_TAGS 와 같다(벌을 담을 때 지우는 엔티티 태그, 바닐라 순서). */
+    private static final java.util.List<String> IGNORED_BEE_TAGS = java.util.List.of("Air", "ArmorDropChances", "ArmorItems", "Brain", "CanPickUpLoot", "DeathTime",
+            "FallDistance", "FallFlying", "Fire", "HandDropChances", "HandItems", "HurtByTimestamp", "HurtTime", "LeftHanded", "Motion", "NoGravity", "OnGround",
+            "PortalCooldown", "Pos", "Rotation", "SleepingX", "SleepingY", "SleepingZ", "CannotEnterHiveTicks", "TicksSincePollination",
+            "CropsGrownSincePollination", "hive_pos", "Passengers", "leash", "UUID");
+
+    public static java.util.List<String> ignoredBeeTags() { return IGNORED_BEE_TAGS; }
 }
