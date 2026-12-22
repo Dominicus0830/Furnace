@@ -55,7 +55,7 @@ public final class ChunkStructures {
     private final Ref[] ownRefs;                     // 이 청크 시작점의 기하(다른 청크가 참조를 풀 때)
     private final Map<String, long[]> references;    // 구조물 id → 시작 청크(ChunkPos.asLong), 넣은 순서
     private final NbtCompound raw;                   // 불러온 원본(있으면 그대로 다시 쓴다)
-    private final Map<String, NbtCompound> bukkitValues = new LinkedHashMap<>();   // 구조물 id → 시작점의 BukkitValues(CraftGeneratedStructure PDC). 소유 스레드만
+    private final Map<String, NbtCompound> bukkitValues = new LinkedHashMap<>();   // 구조물 id → 시작점의 StructureBukkitValues(CraftGeneratedStructure PDC). 소유 스레드만
     private volatile Ref[] resolved;                 // 참조 시작점 기하(이 청크에 걸치는 조각만). null = 아직 못 풀었다
     private volatile StructureReferences store;      // 시작점 references 값(탐험 지도) — 저장할 때 쓴다
 
@@ -124,6 +124,7 @@ public final class ChunkStructures {
     public ChunkStructures attach(StructureReferences refs) {
         if (refs == null || ownRefs.length == 0) return this;
         this.store = refs;
+        for (Ref r : ownRefs) refs.seed(r.id(), r.chunkX(), r.chunkZ(), 0);   // 시작점이 있다는 것부터 알린다(만들기 전에 "없음"으로 적어 둔 값을 지운다)
         if (raw != null && raw.tags().get("starts") instanceof NbtCompound starts) {
             for (var e : starts.tags().entrySet()) {
                 if (e.getValue() instanceof NbtCompound st && !"INVALID".equals(st.tags().get("id"))
@@ -138,7 +139,20 @@ public final class ChunkStructures {
     /** 이 청크가 시작점인 구조물들의 기하. */
     public Ref[] ownStarts() { return ownRefs; }
 
-    /** 이 청크가 시작점인 그 구조물의 BukkitValues(없으면 만든다). 그 시작점이 없으면 null. 고친 뒤에는 청크를 바뀜으로 표시해야 저장된다. */
+    /** Paper StructureStart.createTag 가 영속 데이터를 두는 이름. */
+    private static final String VALUES = "StructureBukkitValues";
+    /** 2026-12-22 까지 이 서버가 잘못 쓰던 이름 — 읽기만 한다. */
+    private static final String OLD_VALUES = "BukkitValues";
+
+    /** 이 청크가 시작점인 그 구조물의 저장 꼴(바닐라 StructureStart.createTag). 그런 유효한 시작점이 없으면 null. */
+    public NbtCompound startNbt(String id) {
+        for (Ref r : ownRefs) {
+            if (r.id().equals(id)) return toNbt().getCompound("starts").getCompound(id);
+        }
+        return null;
+    }
+
+    /** 이 청크가 시작점인 그 구조물의 영속 데이터(없으면 만든다). 그 시작점이 없으면 null. 고친 뒤에는 청크를 바뀜으로 표시해야 저장된다. */
     public NbtCompound bukkitValuesOf(String id) {
         for (Ref r : ownRefs) if (r.id().equals(id)) return bukkitValues.computeIfAbsent(id, k -> new NbtCompound());
         return null;
@@ -184,6 +198,24 @@ public final class ChunkStructures {
 
     // ------------------------------------------------------------------ NBT
 
+    /** 바닐라 StructureStart.createTag: 조각이 없으면(isValid 거짓) id 만 INVALID. */
+    public static NbtCompound startNbt(StructureStart s, int references) {
+        NbtCompound st = new NbtCompound();
+        if (s.pieces().isEmpty()) {
+            st.putString("id", "INVALID");
+            return st;
+        }
+        st.putString("id", s.structureId());
+        st.putInt("ChunkX", s.chunkX());
+        st.putInt("ChunkZ", s.chunkZ());
+        st.putInt("references", references);
+        // 바닐라 PiecesContainer.save: 조각마다 StructurePiece.createTag(id·BB·O·GD·조각별 필드)
+        NbtList children = new NbtList(NbtIo.TAG_COMPOUND);
+        for (StructurePiece p : s.pieces()) children.add(p.save());
+        st.putList("Children", children);
+        return st;
+    }
+
     /** 바닐라 SerializableChunkData 의 `structures` 컴파운드: {starts: {id: start}, References: {id: long[]}}. */
     public NbtCompound toNbt() {
         StructureReferences known = store;
@@ -193,8 +225,9 @@ public final class ChunkStructures {
                 for (var e : ss.tags().entrySet()) {
                     if (!(e.getValue() instanceof NbtCompound st) || "INVALID".equals(st.tags().get("id"))) continue;
                     NbtCompound v = bukkitValues.get(e.getKey());
-                    if (v != null && !v.tags().isEmpty()) st.putCompound("BukkitValues", v.copy());
-                    else st.tags().remove("BukkitValues");
+                    st.tags().remove(OLD_VALUES);
+                    if (v != null && !v.tags().isEmpty()) st.putCompound(VALUES, v.copy());
+                    else st.tags().remove(VALUES);
                 }
             }
             // 불러온 뒤 탐험 지도가 올린 references 를 시작점 NBT 에 반영한다
@@ -210,23 +243,9 @@ public final class ChunkStructures {
         NbtCompound root = new NbtCompound();
         NbtCompound starts = new NbtCompound();
         for (StructureStart s : liveStarts) {
-            // 바닐라 StructureStart.createTag: 조각이 없으면(isValid 거짓) id 만 INVALID
-            NbtCompound st = new NbtCompound();
-            if (s.pieces().isEmpty()) {
-                st.putString("id", "INVALID");
-                starts.putCompound(s.structureId(), st);
-                continue;
-            }
-            st.putString("id", s.structureId());
-            st.putInt("ChunkX", s.chunkX());
-            st.putInt("ChunkZ", s.chunkZ());
-            st.putInt("references", known == null ? 0 : Math.max(0, known.knownOrMinus(s.structureId(), s.chunkX(), s.chunkZ())));
-            // 바닐라 PiecesContainer.save: 조각마다 StructurePiece.createTag(id·BB·O·GD·조각별 필드)
-            NbtList children = new NbtList(NbtIo.TAG_COMPOUND);
-            for (StructurePiece p : s.pieces()) children.add(p.save());
-            st.putList("Children", children);
+            NbtCompound st = startNbt(s, known == null ? 0 : Math.max(0, known.knownOrMinus(s.structureId(), s.chunkX(), s.chunkZ())));
             NbtCompound bv = bukkitValues.get(s.structureId());
-            if (bv != null && !bv.tags().isEmpty()) st.putCompound("BukkitValues", bv.copy());
+            if (bv != null && !bv.tags().isEmpty()) st.putCompound(VALUES, bv.copy());
             starts.putCompound(s.structureId(), st);
         }
         root.putCompound("starts", starts);
@@ -256,7 +275,8 @@ public final class ChunkStructures {
         ChunkStructures cs = new ChunkStructures(List.of(), own.toArray(new Ref[0]), refs, structures.copy(), refs.isEmpty() ? new Ref[0] : null);
         if (structures.tags().get("starts") instanceof NbtCompound starts) {
             for (Ref r : cs.ownRefs) {
-                if (starts.tags().get(r.id()) instanceof NbtCompound st && st.tags().get("BukkitValues") instanceof NbtCompound bv) cs.bukkitValues.put(r.id(), bv.copy());
+                if (!(starts.tags().get(r.id()) instanceof NbtCompound st)) continue;
+                if ((st.contains(VALUES) ? st.tags().get(VALUES) : st.tags().get(OLD_VALUES)) instanceof NbtCompound bv) cs.bukkitValues.put(r.id(), bv.copy());
             }
         }
         return cs;

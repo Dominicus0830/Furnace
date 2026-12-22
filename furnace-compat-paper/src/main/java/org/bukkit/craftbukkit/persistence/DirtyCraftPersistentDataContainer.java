@@ -18,6 +18,9 @@ public final class DirtyCraftPersistentDataContainer extends CraftPersistentData
 
     public DirtyCraftPersistentDataContainer(CraftPersistentDataTypeRegistry registry) { super(registry); }
 
+    /** Furnace: 주인에게서 읽고 쓰는 몸을 감싼다(서버 청크가 든 구조물 시작점). */
+    DirtyCraftPersistentDataContainer(org.bukkit.persistence.PersistentDataContainer body) { super(body); }
+
     public boolean dirty() { return dirty; }
 
     public void dirty(boolean dirty) { this.dirty = dirty; }

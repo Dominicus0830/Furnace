@@ -494,7 +494,7 @@ class ChunkAccess {
         for (int i = 0; i < s.starts().size(); i++) {
             var info = s.starts().get(i);
             if (furnaceStructure(info.structure()) == structure) {
-                return net.minecraft.world.level.levelgen.structure.StructureStart.furnaceStored(structure, info, s.startReferences()[i]);
+                return net.minecraft.world.level.levelgen.structure.StructureStart.furnaceStored(furnaceWorld, structure, info, s.startReferences()[i]);
             }
         }
         return null;
@@ -508,7 +508,7 @@ class ChunkAccess {
         for (int i = 0; i < s.starts().size(); i++) {
             var info = s.starts().get(i);
             var st = furnaceStructure(info.structure());
-            if (st != null) out.put(st, net.minecraft.world.level.levelgen.structure.StructureStart.furnaceStored(st, info, s.startReferences()[i]));
+            if (st != null) out.put(st, net.minecraft.world.level.levelgen.structure.StructureStart.furnaceStored(furnaceWorld, st, info, s.startReferences()[i]));
         }
         return java.util.Collections.unmodifiableMap(out);
     }

@@ -76,6 +76,17 @@ public final class NmsGeneratorSwap {
         b.step.run();
     }
 
+    /** 지금 서버가 그 청크의 그 단계로 플러그인 생성기를 부르는 중인가. */
+    public static boolean inStep(Stage stage, Object chunk) {
+        Bound b = BOUND.get();
+        return b != null && b.stage == stage && (chunk == null || b.chunk == null || b.chunk == chunk);
+    }
+
+    /** {@link NmsPaperBody} 자리에 Paper 몸통이 없을 때(전체 껍데기가 없거나 옮기지 못했다). */
+    public static UnsupportedNmsCall noPaperBody(String method) {
+        return new UnsupportedNmsCall("ChunkGenerator#" + method, "the body for a plugin-made generator or chunk is not in the shells");
+    }
+
     private static void bound(Stage stage, Object chunk, Runnable nativeStep, Runnable body) {
         Bound prev = BOUND.get();
         BOUND.set(new Bound(stage, chunk, nativeStep));
@@ -141,6 +152,10 @@ public final class NmsGeneratorSwap {
         World fw = cw.furnaceHandle();
         if (generators().installed(fw) instanceof Swap s && s.generator == now) return;
         try {
+            // 바닐라 생성기 객체를 그대로 끼운 것: 그 단계 몸통은 생성 구역 레벨을 받아야 도는데 서버는 그것을 만들지 않는다 — 청크마다 던지느니 끼우지 않는다
+            if (now.getClass().getName().startsWith("net.minecraft.")) {
+                throw new UnsupportedNmsCall("WorldGenContext#generator", "a vanilla generator built by a plugin needs a WorldGenRegion, which the server does not create");
+            }
             generators().install(fw, new Swap(fw, level, now));
         } catch (RuntimeException e) {   // 노이즈 생성기가 아닌 월드(평지·디버그) 등 — 월드 드러내기는 이어 간다
             org.slf4j.LoggerFactory.getLogger("Furnace").warn(org.domi.furnace.compat.i18n.CompatLang.t("compat.nms.generator-swap-failed",

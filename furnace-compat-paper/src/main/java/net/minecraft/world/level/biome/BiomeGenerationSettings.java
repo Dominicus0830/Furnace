@@ -39,6 +39,9 @@ public class BiomeGenerationSettings {
         this.featureSet = Suppliers.memoize(() -> features.stream().flatMap(HolderSet::stream).map(Holder::value).collect(Collectors.toSet()));
     }
 
+    /** 바닐라 features: 장식 단계별 배치된 지형지물 묶음. */
+    public List<HolderSet<PlacedFeature>> features() { return features; }
+
     /** 바닐라 Feature.FLOWER — 호환 지형지물 종류는 종류 id 마다 한 객체다. */
     private static Feature<?> flower() { return Feature.byType("minecraft:flower"); }
 }

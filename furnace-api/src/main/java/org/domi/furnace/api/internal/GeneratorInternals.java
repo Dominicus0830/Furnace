@@ -105,4 +105,20 @@ public interface GeneratorInternals {
 
     /** 바닐라 Beardifier.forStructuresInChunk: 그 청크에 닿는 지형 맞춤 구조물이 없으면 값이 늘 0 인 것. */
     Beard beardifier(World world, int chunkX, int chunkZ);
+
+    /** {@link #structurePresence} 의 답: 그 청크에 그 구조물의 시작점이 없다. */
+    int STRUCTURE_ABSENT = 0;
+    /** 이미 만들어진(저장됐거나 불러온) 시작점이 있다. */
+    int STRUCTURE_PRESENT = 1;
+    /** 아직 만들어지지 않았고, 만들면 생길 자리다. */
+    int STRUCTURE_EXPECTED = 2;
+
+    /**
+     * 바닐라 {@code StructureCheck.checkStart}: 그 청크에 그 구조물의 시작점이 있는가. skipReferenced 면 탐험 지도가 이미 가리킨 시작점은 없는 것으로 친다. 아무 스레드
+     * (저장된 청크를 읽을 수 있다).
+     */
+    int structurePresence(World world, String structure, int chunkX, int chunkZ, boolean skipReferenced);
+
+    /** 바닐라 {@code StructureCheck.incrementReference}: 그 시작점을 탐험 지도가 가리킨 것으로 적는다. 이미 적혀 있으면 false. */
+    boolean addStructureReference(World world, String structure, int chunkX, int chunkZ);
 }

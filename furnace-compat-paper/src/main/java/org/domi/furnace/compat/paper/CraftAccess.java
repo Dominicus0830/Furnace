@@ -206,6 +206,19 @@ final class CraftAccess {
         }
     }
 
+    private static final MethodHandle NEW_DIRTY_PDC = constructor(org.bukkit.craftbukkit.persistence.DirtyCraftPersistentDataContainer.class,
+            MethodType.methodType(void.class, org.bukkit.persistence.PersistentDataContainer.class));
+
+    static org.bukkit.craftbukkit.persistence.DirtyCraftPersistentDataContainer newDirtyPdc(org.bukkit.persistence.PersistentDataContainer body) {
+        try {
+            return (org.bukkit.craftbukkit.persistence.DirtyCraftPersistentDataContainer) NEW_DIRTY_PDC.invokeExact(body);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
     static org.bukkit.persistence.PersistentDataContainer pdcBody(org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer c) {
         try {
             return (org.bukkit.persistence.PersistentDataContainer) PDC_BODY.invokeExact(c);
