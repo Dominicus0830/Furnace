@@ -595,25 +595,41 @@ final class BodyCopies {
             if (in instanceof FieldInsnNode fi && fi.getOpcode() == Opcodes.PUTSTATIC && fi.owner.equals(n)) puts.merge(fi.name + ":" + fi.desc, 1, Integer::sum);
         }
         List<AbstractInsnNode> cur = new ArrayList<>();
+        List<Object[]> effects = new ArrayList<>();   // 표를 채울 수 있는 문장: {번호, 옮길 명령들이나 이미 만든 조각(못 옮기면 null), 최대 스택, 원래 명령들}
         boolean bad = false;
-        int idx = 0;
+        int idx = 0, from = 0;
         Map<Integer, Object[]> consts = new TreeMap<>();   // 서수 → {상수 이름, 곧은 몸통}
         for (int i = 0; i <= ins.length; i++) {
             AbstractInsnNode in = i < ins.length ? ins[i] : null;
             boolean real = in != null && in.getOpcode() >= 0;
             if (in == null || (real && !crossed[i] && fr[i] != null && fr[i].getStackSize() == 0)) {
+                List<AbstractInsnNode> origin = cur;
+                if (!cur.isEmpty() && bad && !want.isEmpty()) {
+                    List<AbstractInsnNode> call = outline(n, pc, cl, from, i, inTry, idx);   // 분기·지역 변수가 있는 문장(for 로 표 채우기, 삼항 값)은 메서드로 떼어 부른다
+                    if (call != null) {
+                        cur = call;
+                        bad = false;
+                    } else if (cur.stream().noneMatch(x -> x.getOpcode() == Opcodes.RETURN)) effects.add(new Object[] {idx++, null, 0, origin});
+                }
                 if (!cur.isEmpty() && !bad) {
                     Key sk = want.isEmpty() ? null : addSlice(n, idx++, cur, want, puts, cl.maxStack);
-                    if (sk != null) for (AbstractInsnNode c : cur) clinitSliceOf.put(c, sk);
+                    if (!want.isEmpty()) {
+                        boolean stores = cur.stream().anyMatch(x -> x.getOpcode() == Opcodes.PUTSTATIC);   // A = register(new X()) 처럼 넣으면서 표도 채우는 문장
+                        // 이미 값이 있는 필드(명세·손)에 넣는 문장은 그쪽이 표도 채웠다고 본다(StaticTableOracleTest 가 내용을 견준다)
+                        boolean given = cur.stream().anyMatch(x -> x instanceof FieldInsnNode fi && x.getOpcode() == Opcodes.PUTSTATIC && !want.contains(fi.name + ":" + fi.desc));
+                        if (sk != null || !given) effects.add(new Object[] {idx - 1, sk != null ? sk : stores ? null : cur, cl.maxStack, origin});
+                    }
+                    if (sk != null) for (AbstractInsnNode c : origin) clinitSliceOf.put(c, sk);
                     else if (enumCtor != null) enumConstSlice(n, enumCtor, cur, consts);
-                    else if (!want.isEmpty() && writerCallOnly(n, cur)) {
+                    else if (!want.isEmpty() && (writerCallOnly(n, cur) || ownTableWrite(n, origin))) {
                         // 필드에 넣지 않고 자기 클래스 정적 메서드 하나만 부르는 문장(register(…)) — 바뀌는 모음의 쓰는 쪽이면 그 모음 묶음이 옮긴다(checkMutableGroup)
                         Object[] e = {idx - 1, new ArrayList<>(cur), cl.maxStack};
-                        for (AbstractInsnNode c : cur) effectSliceOf.put(c, e);
+                        for (AbstractInsnNode c : origin) effectSliceOf.put(c, e);
                     }
                 }
                 cur = new ArrayList<>();
                 bad = false;
+                from = i;
             }
             if (!real) continue;
             int op = in.getOpcode();
@@ -624,6 +640,152 @@ final class BodyCopies {
             cur.add(in);
         }
         if (enumCtor != null) enumConstGroup(n, m, enumCtor, consts, cl.maxStack);
+        if (!effects.isEmpty()) fillGroups(n, pc, effects);
+    }
+
+    /**
+     * 분기·지역 변수가 있는 정적 초기화 문장 [from, to) 을 자기 클래스의 합성 메서드로 떼어 내고, 그것을 부르는 곧은 문장을 준다. 끝에서 자기 필드 하나에
+     * 넣는 문장이면 그 값을 돌려주는 메서드다. try 안이거나 앞 문장의 지역 변수를 읽거나 중간에서 필드에 넣으면 null.
+     */
+    private List<AbstractInsnNode> outline(String n, ClassNode pc, MethodNode cl, int from, int to, boolean[] inTry, int idx) {
+        AbstractInsnNode[] ins = cl.instructions.toArray();
+        Set<Integer> stored = new HashSet<>();
+        FieldInsnNode put = null;
+        for (int i = from; i < to; i++) {
+            AbstractInsnNode in = ins[i];
+            int op = in.getOpcode();
+            if (inTry[i] || put != null && op >= 0 || op == Opcodes.ATHROW || op >= Opcodes.IRETURN && op <= Opcodes.RETURN) return null;
+            if (in instanceof VarInsnNode v) {
+                if (op >= Opcodes.ISTORE && op <= Opcodes.ASTORE) stored.add(v.var);
+                else if (!stored.contains(v.var)) return null;
+            } else if (in instanceof IincInsnNode v && !stored.contains(v.var)) return null;
+            if (op == Opcodes.PUTSTATIC) put = (FieldInsnNode) in;
+        }
+        if (put != null && !put.owner.equals(n)) return null;
+        MethodNode frames = expandedClinit(n);
+        if (frames == null || frames.instructions.size() != ins.length) return null;
+        boolean itf = (pc.access & Opcodes.ACC_INTERFACE) != 0;
+        MethodNode mn = new MethodNode(Opcodes.ASM9, Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, LAMBDA_PREFIX + "init$" + idx,
+                put == null ? "()V" : "()" + put.desc, null, null);
+        Map<org.objectweb.asm.tree.LabelNode, org.objectweb.asm.tree.LabelNode> labels = new HashMap<>();
+        for (AbstractInsnNode in : frames.instructions) if (in instanceof org.objectweb.asm.tree.LabelNode l) labels.put(l, new org.objectweb.asm.tree.LabelNode());
+        for (int i = from; i < to; i++) {
+            AbstractInsnNode in = frames.instructions.get(i);
+            if (put != null && in.getOpcode() == Opcodes.PUTSTATIC) mn.instructions.add(new InsnNode(Type.getType(put.desc).getOpcode(Opcodes.IRETURN)));
+            else if (in instanceof org.objectweb.asm.tree.FrameNode f) mn.instructions.add(ownLocals(f, stored, labels));
+            else mn.instructions.add(in.clone(labels));
+        }
+        if (put == null) mn.instructions.add(new InsnNode(Opcodes.RETURN));
+        mn.maxStack = cl.maxStack;
+        mn.maxLocals = cl.maxLocals;
+        pc.methods.add(mn);
+        List<AbstractInsnNode> call = new ArrayList<>();
+        call.add(new MethodInsnNode(Opcodes.INVOKESTATIC, n, mn.name, mn.desc, itf));
+        if (put != null) call.add(new FieldInsnNode(Opcodes.PUTSTATIC, n, put.name, put.desc));
+        return call;
+    }
+
+    private String expandedOf;
+    private MethodNode expanded;
+
+    /** Paper 정적 초기화를 펼친 프레임으로 읽은 것(명령 자리는 {@link #paperNode} 와 같다). */
+    private MethodNode expandedClinit(String n) {
+        if (n.equals(expandedOf)) return expanded;
+        expandedOf = n;
+        expanded = null;
+        ZipFile src = vanillaBodied(n) ? vanilla : paper;
+        try (InputStream in = src.getInputStream(src.getEntry(n + ".class"))) {
+            ClassNode cn = new ClassNode();
+            new ClassReader(in.readAllBytes()).accept(cn, ClassReader.SKIP_DEBUG | ClassReader.EXPAND_FRAMES);
+            for (MethodNode mn : cn.methods) if (mn.name.equals("<clinit>")) expanded = mn;
+        } catch (IOException x) {
+            throw new java.io.UncheckedIOException(x);
+        }
+        return expanded;
+    }
+
+    /** 떼어 낸 메서드의 프레임: 그 문장이 넣은 지역 변수만 남긴다. */
+    private static org.objectweb.asm.tree.FrameNode ownLocals(org.objectweb.asm.tree.FrameNode f, Set<Integer> stored,
+            Map<org.objectweb.asm.tree.LabelNode, org.objectweb.asm.tree.LabelNode> labels) {
+        List<Object> local = new ArrayList<>();
+        int slot = 0;
+        for (Object o : f.local) {
+            boolean wide = Opcodes.LONG.equals(o) || Opcodes.DOUBLE.equals(o);
+            if (stored.contains(slot)) local.add(o instanceof org.objectweb.asm.tree.LabelNode l ? labels.get(l) : o);
+            else for (int i = 0; i < (wide ? 2 : 1); i++) local.add(Opcodes.TOP);
+            slot += wide ? 2 : 1;
+        }
+        while (!local.isEmpty() && Opcodes.TOP.equals(local.get(local.size() - 1))) local.remove(local.size() - 1);
+        List<Object> stack = new ArrayList<>();
+        for (Object o : f.stack) stack.add(o instanceof org.objectweb.asm.tree.LabelNode l ? labels.get(l) : o);
+        return new org.objectweb.asm.tree.FrameNode(Opcodes.F_NEW, local.size(), local.toArray(), stack.size(), stack.toArray());
+    }
+
+    /**
+     * 배열·fastutil 표처럼 만든 뒤 다른 문장이 채우는 정적 값(BlockStateData.MAP 은 bootstrap0()… 이 채운다): 그 필드에 닿는 문장도 함께 옮긴다.
+     * 하나라도 못 옮기면 그 필드는 비워 둔다 — 덜 찬 표는 조용히 틀린 답을 준다. 바뀌는 모음 형식({@link #mutableState})은 checkMutableGroup 이 같은 일을 한다.
+     */
+    private void fillGroups(String n, ClassNode pc, List<Object[]> effects) {
+        for (Object[] e : effects) {
+            @SuppressWarnings("unchecked") List<AbstractInsnNode> origin = (List<AbstractInsnNode>) e[3];
+            Set<Key> mains = new LinkedHashSet<>();
+            for (String f : touchedStatics(n, pc, origin)) {
+                Key main = fieldSlice.get(n + "." + f);
+                String desc = f.substring(f.indexOf(':') + 1);
+                if (main != null && !main.equals(e[1]) && alive.contains(main) && filledLater(desc)) mains.add(main);
+            }
+            if (mains.isEmpty()) continue;
+            if (e[1] == null) {
+                for (Key main : mains) {
+                    alive.remove(main);
+                    removedWhy.put(main, "a static table is also filled by a statement that cannot be sliced");
+                    removedOn.put(main, main.id());
+                }
+                continue;
+            }
+            if (e[1] instanceof Key slice) {   // 값도 넣는 조각: 표는 이 조각이 살아야 산다(조각이 표를 쓰는 쪽은 몸통 의존이 이미 본다)
+                for (Key main : mains) mutableGroup.merge(main, Set.of(slice), BodyCopies::union);
+                continue;
+            }
+            Key k = effectSlice(n, e, mains.iterator().next());
+            for (Key main : mains) {
+                mutableGroup.merge(k, Set.of(main), BodyCopies::union);
+                mutableGroup.merge(main, Set.of(k), BodyCopies::union);
+            }
+        }
+    }
+
+    private static Set<Key> union(Set<Key> a, Set<Key> b) {
+        Set<Key> out = new LinkedHashSet<>(a);
+        out.addAll(b);
+        return out;
+    }
+
+    /** 만든 뒤 채우는 값의 형식: 배열, fastutil 모음, 번호 표. */
+    private static boolean filledLater(String desc) {
+        return desc.startsWith("[") || desc.startsWith("Lit/unimi/dsi/fastutil/") || desc.equals("Lnet/minecraft/core/IdMapper;")
+                || desc.startsWith("Lcom/google/common/collect/") && !desc.startsWith("Lcom/google/common/collect/Immutable");
+    }
+
+    /** 문장이 읽는 자기 클래스 정적 필드(자기 메서드를 부르면 그 안까지). */
+    private Set<String> touchedStatics(String n, ClassNode pc, List<AbstractInsnNode> code) {
+        Set<String> out = new LinkedHashSet<>(), seen = new HashSet<>();
+        ArrayDeque<Object> todo = new ArrayDeque<>(List.of(code));
+        while (!todo.isEmpty()) {
+            Object at = todo.poll();
+            @SuppressWarnings("unchecked") Iterable<AbstractInsnNode> body = at instanceof MethodNode mn ? mn.instructions : (List<AbstractInsnNode>) at;
+            for (AbstractInsnNode in : body) {
+                List<String> calls = new ArrayList<>();
+                if (in instanceof FieldInsnNode fi && fi.getOpcode() == Opcodes.GETSTATIC && fi.owner.equals(n)) {
+                    List<AbstractInsnNode> w = at instanceof MethodNode mn ? fieldEscapes(n, mn, fi.name, fi.desc) : null;
+                    if (w == null || !w.isEmpty()) out.add(fi.name + ":" + fi.desc);   // 읽기만 하는 메서드는 채우는 것이 아니다
+                }
+                else if (in instanceof MethodInsnNode mi && mi.owner.equals(n)) calls.add(mi.name + mi.desc);
+                else if (in instanceof InvokeDynamicInsnNode id) for (Object a : id.bsmArgs) if (a instanceof Handle h && h.getOwner().equals(n)) calls.add(h.getName() + h.getDesc());
+                for (String c : calls) if (seen.add(c)) for (MethodNode mn : pc.methods) if ((mn.name + mn.desc).equals(c)) todo.add(mn);
+            }
+        }
+        return out;
     }
 
     /** 생성 열거형 껍데기의 (String,int…) 생성자 서술자들(전부 던지는 껍데기일 때). 손 열거형·채운 열거형(FillTable 리터럴 인자)은 null. */
@@ -730,7 +892,7 @@ final class BodyCopies {
                 String f = fi.name + ":" + fi.desc;
                 if (!want.contains(f) || puts.getOrDefault(f, 0) != 1) return null;   // 값 있는 필드를 덮거나 여러 번 넣는 조각은 안 된다
                 // 바닐라가 초기화 뒤에 바꾸는 상태(캐시·모음·카운터, 다른 곳에서 다시 넣는 필드)는 처음 값이 지금 값이 아니다 — 서버 쪽 객체에 잇는 몫
-                if (writtenOutsideClinit().contains(n + "." + f)) return null;
+                if (!ownState(n, fi.name) && writtenOutsideClinit().contains(n + "." + f)) return null;
                 if (mutableState(fi.desc) && !immutableValue(code, in)) {
                     if (mutable != null) return null;
                     mutable = f;
@@ -809,7 +971,8 @@ final class BodyCopies {
     private void checkMutableGroup(String n, String f, Key slice) {
         String fk = n + "." + f;
         String fname = f.substring(0, f.indexOf(':')), fdesc = f.substring(f.indexOf(':') + 1);
-        boolean ok = Set.of(n).equals(jarIndex().fieldUsers.getOrDefault(fk, Set.of()));
+        boolean own = ownState(n, fname);   // 초기화 안에서 채우는 문장만 다 옮기면 된다(그 밖의 쓰기는 Paper 처럼 나중에 일어나는 일)
+        boolean ok = own || Set.of(n).equals(jarIndex().fieldUsers.getOrDefault(fk, Set.of()));
         String why = ok ? null : "other classes touch it";
         ClassNode pc = paperNode(n);
         Set<String> writers = new HashSet<>();
@@ -817,6 +980,10 @@ final class BodyCopies {
         if (ok) {
             for (MethodNode mn : pc.methods) {
                 List<AbstractInsnNode> w = fieldEscapes(n, mn, fname, fdesc);
+                if (own && !mn.name.equals("<clinit>")) {
+                    if ((w == null || !w.isEmpty()) && (mn.access & Opcodes.ACC_STATIC) != 0) writers.add(mn.name + mn.desc);
+                    continue;
+                }
                 if (w == null) { ok = false; why = "cannot follow its use in " + mn.name; break; }
                 if (w.isEmpty()) continue;
                 if (mn.name.equals("<clinit>")) clinitWrites.addAll(w);
@@ -837,6 +1004,7 @@ final class BodyCopies {
                 // 바닐라 Bootstrap.bootStrap 이 시작 때 한 번 부르는 등록 메서드: 껍데기에는 부트스트랩이 없어 아무도 안 부르니, 정적 초기화 끝에서 한 번 부른 것으로 본다
                 // (바닐라도 서버가 쓰기 전에 늘 부트스트랩이 끝나 있다 — 쓰는 쪽이 보는 값이 같다)
                 if (!cc.equals(n) && c.equals("net/minecraft/server/Bootstrap#bootStrap()V") && w.equals("bootStrap()V")) { bootWriters.add(w); continue; }
+                if (own && !cc.equals(n)) continue;
                 if (!cc.equals(n)) { ok = false; why = "called from another class: " + w + " by " + c; break; }
                 if (cm.startsWith("<clinit>")) continue;
                 if (writers.add(cm)) todo.add(cm);
@@ -869,7 +1037,7 @@ final class BodyCopies {
                 if (!sk.equals(slice)) group.add(sk);
             }
         }
-        if (ok) {
+        if (ok && !own) {   // 자기 상태는 초기화 문장이 부르는 메서드만 살아 있으면 된다(조각의 의존으로 이미 본다)
             for (String w : writers) {
                 if (w.startsWith("lambda$")) continue;   // 람다는 부르는 몸통이 함께 옮긴다
                 Key mk = new Key(n, w.substring(0, w.indexOf('(')), w.substring(w.indexOf('(')));
@@ -883,7 +1051,7 @@ final class BodyCopies {
             removedOn.put(slice, fk + " — " + why);
             return;
         }
-        mutableGroup.put(slice, group);
+        mutableGroup.merge(slice, group, BodyCopies::union);
         mutableGroups++;
     }
 
@@ -908,6 +1076,13 @@ final class BodyCopies {
         return true;
     }
 
+    /** 정적 초기화 문장이 자기 상태 표({@link #ownState}) 하나를 꺼내 채우는 것뿐인가(FIX.set(2)·SET.add("…")): 첫 명령이 그 필드 읽기이고 어느 정적 필드에도 넣지 않는다. */
+    private static boolean ownTableWrite(String n, List<AbstractInsnNode> code) {
+        List<AbstractInsnNode> real = code.stream().filter(x -> x.getOpcode() >= 0).toList();
+        return !real.isEmpty() && real.get(0) instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETSTATIC && f.owner.equals(n) && ownState(n, f.name) && mutableState(f.desc)
+                && real.stream().noneMatch(x -> x.getOpcode() == Opcodes.PUTSTATIC);
+    }
+
     /** 쓰는 쪽 호출 문장을 조각으로 만든다(모음을 만드는 조각 main 이 살아야 산다). 이미 만들었으면 그 조각. */
     private Key effectSlice(String n, Object[] e, Key main) {
         @SuppressWarnings("unchecked") List<AbstractInsnNode> code = (List<AbstractInsnNode>) e[1];
@@ -922,7 +1097,7 @@ final class BodyCopies {
         for (AbstractInsnNode c : code) clinitSliceOf.put(c, k);
         clinitStack.merge(n, mn.maxStack, Math::max);
         alive.add(k);
-        mutableGroup.put(k, Set.of(main));
+        mutableGroup.merge(k, Set.of(main), BodyCopies::union);
         effectSlices++;
         return k;
     }
@@ -973,7 +1148,8 @@ final class BodyCopies {
             if (consumer == null) return null;
             int size = fr[at].getStackSize();
             boolean read = false;
-            if (consumer.getOpcode() == Opcodes.POP) read = true;
+            if (consumer.getOpcode() == Opcodes.POP || consumer.getOpcode() == Opcodes.ARRAYLENGTH) read = true;
+            else if (consumer.getOpcode() >= Opcodes.IALOAD && consumer.getOpcode() <= Opcodes.SALOAD) read = true;
             else if (consumer instanceof MethodInsnNode mi) {
                 int args = Type.getArgumentTypes(mi.desc).length;
                 if (mi.getOpcode() != Opcodes.INVOKESTATIC && size - args - 1 == d - 1) read = COLLECTION_READS.contains(mi.name);
@@ -1192,8 +1368,27 @@ final class BodyCopies {
     static boolean mutableState(String desc) {
         if (!desc.startsWith("L")) return false;
         String n = desc.substring(1, desc.length() - 1);
-        return MUTABLE.contains(n) || n.startsWith("java/util/concurrent/");
+        return MUTABLE.contains(n) || n.startsWith("java/util/concurrent/") && !n.equals("java/util/concurrent/ThreadFactory");   // 공장은 상태가 없다
     }
+
+    /**
+     * 처음 값을 껍데기에 넣고 Paper 몸통이 그대로 읽고 쓰는 정적 상태(2026-12-22) — 서버가 따로 쥔 값이 없어 어긋날 것이 없다: 게임 시험(바닐라도 개발 실행에서만
+     * 켠다)·성능 기록기·데이터 생성기 갈래와 데이터 고침 표, 그리고 {@link #OWN_STATE} 의 필드.
+     */
+    static boolean ownState(String owner, String field) {
+        return owner.startsWith("net/minecraft/gametest/") || owner.startsWith("net/minecraft/util/profiling/") || owner.startsWith("net/minecraft/util/datafix/")
+                || owner.startsWith("net/minecraft/data/") || OWN_STATE.contains(owner + "." + field);
+    }
+
+    /** 초기화 뒤 안 바뀌는 표(밖으로 내보내기만 한다), 계산 결과를 기억하는 표, 이 객체들끼리만 쓰는 번호. */
+    static final Set<String> OWN_STATE = Set.of(
+            "net/minecraft/commands/arguments/DimensionArgument.EXAMPLES", "net/minecraft/commands/arguments/GameModeArgument.EXAMPLES",
+            "net/minecraft/commands/arguments/EntityAnchorArgument$Anchor.BY_NAME", "net/minecraft/commands/arguments/item/ItemPredicateArgument.PSEUDO_COMPONENTS",
+            "net/minecraft/commands/arguments/item/ItemPredicateArgument.PSEUDO_PREDICATES", "net/minecraft/server/commands/data/DataCommands.SOURCE_PROVIDERS",
+            "net/minecraft/server/commands/data/DataCommands.TARGET_PROVIDERS", "net/minecraft/network/chat/ComponentSerialization.LOCALIZED_CODECS",
+            "net/minecraft/network/chat/contents/KeybindResolver.keyResolver", "net/minecraft/server/ReloadableServerResources.DATA_RELOAD_INITIAL_TASK",
+            "net/minecraft/server/rcon/thread/GenericThread.UNIQUE_THREAD_ID", "net/minecraft/util/MemoryReserve.reserve",
+            "net/minecraft/world/level/GrassColor.pixels", "net/minecraft/world/level/FoliageColor.pixels");
 
     static final Set<String> MUTABLE = Set.of(
             "java/util/Map", "java/util/HashMap", "java/util/LinkedHashMap", "java/util/TreeMap", "java/util/IdentityHashMap", "java/util/WeakHashMap", "java/util/EnumMap",
@@ -1352,7 +1547,7 @@ final class BodyCopies {
      * 그 밖(Mojang logging·jopt 등)은 붙지 않을 수 있어 클래스 초기화에서 닿으면 안 된다.
      */
     boolean runtimeLib(String n) {
-        if (n.startsWith("java/") || n.startsWith("javax/") || n.startsWith("jdk/") || n.startsWith("org/slf4j/") || n.startsWith("com/google/gson/") || n.startsWith("io/netty/")) return true;
+        if (n.startsWith("java/") || n.startsWith("javax/") || n.startsWith("jdk/") || n.startsWith("org/w3c/dom/") || n.startsWith("org/slf4j/") || n.startsWith("com/google/gson/") || n.startsWith("io/netty/")) return true;
         for (String p : corePrefixes()) if (n.startsWith(p)) return true;
         return false;
     }

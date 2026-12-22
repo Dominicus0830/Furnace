@@ -41,6 +41,9 @@ enum EquipmentSlot {
         };
     }
 
+    /** 바닐라 limit: 갑옷 칸(사람·동물)은 한 개만 떼어 주고, 손 칸은 스택 그대로. */
+    public net.minecraft.world.item.ItemStack limit(net.minecraft.world.item.ItemStack stack) { return isArmor() ? stack.split(1) : stack; }
+
     /** 바닐라 getName: "mainhand"·"offhand"·"feet"·"legs"·"chest"·"head"·"body". */
     public String getName() { return name().toLowerCase(java.util.Locale.ROOT); }
 

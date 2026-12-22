@@ -36,7 +36,7 @@ class RegionFile {
 
     public RegionFile(RegionStorageInfo info, Path path, Path externalFileDir, RegionFileVersion version, boolean dsync) throws IOException {
         if (version == RegionFileVersion.VERSION_CUSTOM) {
-            throw new UnsupportedNmsCall(WHAT, "compression " + version + " - use gzip, deflate, none or lz4");
+            throw new UnsupportedNmsCall(WHAT, "compression " + version.getId() + " - use gzip, deflate, none or lz4");
         }
         if (!java.nio.file.Files.isDirectory(externalFileDir)) throw new IllegalArgumentException("Expected directory, got " + externalFileDir.toAbsolutePath());
         Path dir = path.toAbsolutePath().normalize().getParent();

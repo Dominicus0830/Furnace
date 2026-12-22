@@ -141,6 +141,24 @@ class NmsRegionFileTest {
         }
     }
 
+    /** 바닐라 RegionFileVersion.wrap: 종류마다 자기 압축으로 감싸고, custom 은 던진다. */
+    @Test
+    void versionsWrapStreams() throws IOException {
+        byte[] text = "region ".repeat(700).getBytes();
+        for (var v : new RegionFileVersion[] {RegionFileVersion.VERSION_GZIP, RegionFileVersion.VERSION_DEFLATE, RegionFileVersion.VERSION_NONE, RegionFileVersion.VERSION_LZ4}) {
+            var bytes = new java.io.ByteArrayOutputStream();
+            try (var out = v.wrap(bytes)) {
+                out.write(text);
+            }
+            assertEquals(v == RegionFileVersion.VERSION_NONE, bytes.size() == text.length, "압축 종류 " + v.getId());
+            try (var in = v.wrap(new java.io.ByteArrayInputStream(bytes.toByteArray()))) {
+                assertArrayEquals(text, in.readAllBytes());
+            }
+        }
+        assertThrows(UnsupportedOperationException.class, () -> RegionFileVersion.VERSION_CUSTOM.wrap(new java.io.ByteArrayInputStream(text)));
+        assertEquals(5, RegionFileVersion.VERSIONS.size());
+    }
+
     @Test
     void versionsAndRefusals() throws IOException {
         assertEquals(3, RegionFileVersion.VERSION_NONE.getId());

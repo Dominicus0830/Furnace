@@ -1,14 +1,11 @@
 package org.domi.furnace.compat.shimgen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedReader;
 import java.io.StringReader;
-import java.lang.reflect.InvocationTargetException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
@@ -17,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
-import org.domi.furnace.compat.nms.UnsupportedNmsCall;
 import org.domi.furnace.tools.extract.SigTable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,7 +25,7 @@ import org.objectweb.asm.Opcodes;
 /**
  * 몸통 복사 2차(값 없는 정적 필드): 가짜 Paper {@code <clinit>} 을 필드 조각으로 잘라 옮긴다.
  * A = 5(옮김), C = A + 1(앞 조각에 기댐, 옮김), M = new ArrayList()(바뀌는 모음 — 안 옮김), Bad = boom()(옮기지만 실행 때 던짐 → 잡혀서 빈 채,
- * 클래스 초기화는 이어짐), D = A > 0 ? 1 : 2(분기 — 안 옮김). get() 은 C 를 읽어 옮겨지고, readD() 는 D 가 비어 던지는 몸통으로 남는다.
+ * 클래스 초기화는 이어짐), D = A > 0 ? 1 : 2(분기 — 메서드로 떼어 옮김). get() 은 C 를, readD() 는 D 를 읽어 옮겨진다.
  */
 class BodyCopiesStaticsTest {
 
@@ -61,10 +57,10 @@ class BodyCopiesStaticsTest {
         Map<String, byte[]> out = g.generate();
         BodyCopies c = BodyCopies.apply(g, out, paperJar());
 
-        assertEquals(3, c.copiedStatics, "A·C·Bad\n" + c.index());
+        assertEquals(4, c.copiedStatics, "A·C·Bad·D\n" + c.index());
         assertTrue(c.index().contains(T + ".A:I"));
         assertTrue(c.index().contains(T + "#get()I"));
-        assertTrue(!c.index().contains(T + "#readD()I"), "D 는 분기 조각이라 비어 있고 readD 는 던지는 몸통으로 남는다");
+        assertTrue(c.index().contains(T + "#readD()I"), c.index());
 
         Path dir = tmp.resolve("shells");
         for (var e : out.entrySet()) {
@@ -79,10 +75,9 @@ class BodyCopiesStaticsTest {
             assertEquals(6, t.getField("C").get(null));
             assertEquals(0, t.getField("Bad").get(null), "던진 조각의 필드는 빈 채");
             assertNull(t.getField("M").get(null), "바뀌는 모음은 옮기지 않는다");
-            assertEquals(0, t.getField("D").get(null));
+            assertEquals(1, t.getField("D").get(null));
             assertEquals(6, t.getMethod("get").invoke(null));
-            InvocationTargetException ite = assertThrows(InvocationTargetException.class, () -> t.getMethod("readD").invoke(null));
-            assertInstanceOf(UnsupportedNmsCall.class, ite.getCause());
+            assertEquals(1, t.getMethod("readD").invoke(null));
         }
         assertEquals(failedBefore + 1, org.domi.furnace.compat.nms.NmsShell.staticValueFailures());
     }
