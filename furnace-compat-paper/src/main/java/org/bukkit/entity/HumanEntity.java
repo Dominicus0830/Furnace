@@ -79,6 +79,9 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
     /** 다음 레벨까지 필요한 경험치 점수(바닐라 getXpNeededForNextLevel). */
     int getExpToLevel();
 
+    /** Paper 1.21.1 은 아무것도 하지 않고 false 를 돌려준다. */
+    boolean setWindowProperty(org.bukkit.inventory.InventoryView.Property prop, int value);
+
     int getFoodLevel();
 
     void setFoodLevel(int value);

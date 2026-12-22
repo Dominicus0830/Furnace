@@ -607,6 +607,16 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void swing(boolean offHand) { if (writable()) le.swing(offHand ? 1 : 0); }
 
+        @Override public void damageEquipment(String slot, int amount) {
+            if (writable() && le.level() != null) org.domi.furnace.server.entity.EnchantEffects.damageSlotByApi(le.level(), le, slot, amount);
+        }
+
+        @Override public org.domi.furnace.api.item.ItemStack damageItemStack(org.domi.furnace.api.item.ItemStack stack, int amount) {
+            if (!writable()) return stack;
+            var out = org.domi.furnace.server.entity.EnchantEffects.damageStackByApi(le.level(), le, ApiConvert.item(stack), amount);
+            return ApiConvert.item(out, host.core().world().itemRegistry());
+        }
+
         @Override public void playHurtAnimation(float yaw) { if (writable()) le.broadcastHurtAnimation(yaw); }
 
         /** Paper: 플레이어가 아닌 생물은 doHurtTarget(Mob 만 때린다 — 바닐라 LivingEntity.doHurtTarget 은 false). */

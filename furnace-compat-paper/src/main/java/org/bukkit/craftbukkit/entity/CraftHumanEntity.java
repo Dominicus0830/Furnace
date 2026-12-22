@@ -405,4 +405,7 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
         for (String k : recipePlayer().discoveredRecipes()) out.add(org.bukkit.NamespacedKey.fromString(k));
         return java.util.Collections.unmodifiableSet(out);
     }
+
+    @Override
+    public boolean setWindowProperty(org.bukkit.inventory.InventoryView.Property prop, int value) { return false; }
 }

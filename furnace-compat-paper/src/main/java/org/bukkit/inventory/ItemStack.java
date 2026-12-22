@@ -314,6 +314,8 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     public String getI18NDisplayName() { return org.bukkit.Bukkit.getServer().getItemFactory().getI18NDisplayName(this); }
 
     /** 서버가 읽을 때 하는 변환을 거친 사본(Paper: ItemFactory#ensureServerConversions). */
+    public ItemStack damage(int amount, org.bukkit.entity.LivingEntity livingEntity) { return livingEntity.damageItemStack(this, amount); }
+
     public ItemStack ensureServerConversions() { return org.bukkit.Bukkit.getServer().getItemFactory().ensureServerConversions(this); }
 
     /** 이 스택을 재료 repairMaterial 로 모루에서 고칠 수 있는가(Paper UnsafeValues#isValidRepairItemStack). */

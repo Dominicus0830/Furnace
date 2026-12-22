@@ -168,6 +168,12 @@ public interface LivingValues extends EntityValues {
     /** 바닐라 setAbsorptionAmount: NaN 이면 0, 0 ~ 최대 흡수(generic.max_absorption) 로 자른다. */
     default void setAbsorption(float amount) { throw new UnsupportedOperationException("setAbsorption"); }
 
+    /** 바닐라 ItemStack.hurtAndBreak(칸): 칸 이름은 mainhand·offhand·feet·legs·chest·head·body. */
+    default void damageEquipment(String slot, int amount) { throw new UnsupportedOperationException("damageEquipment"); }
+
+    /** 칸에 없는 아이템의 내구를 깎은 결과(내구성 인챈트·플러그인 이벤트 포함). */
+    default org.domi.furnace.api.item.ItemStack damageItemStack(org.domi.furnace.api.item.ItemStack stack, int amount) { throw new UnsupportedOperationException("damageItemStack"); }
+
     /** 바닐라 swing(손, true): 휘두르고 보는 플레이어(플레이어면 본인도)에게 animate. */
     default void swing(boolean offHand) { throw new UnsupportedOperationException("swing"); }
 

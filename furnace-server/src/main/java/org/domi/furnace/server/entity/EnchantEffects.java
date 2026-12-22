@@ -113,6 +113,24 @@ public final class EnchantEffects {
         }
     }
 
+    /** Bukkit LivingEntity#damageItemStack(칸): ItemStack.hurtAndBreak(amount, owner, slot). slot 은 바닐라 칸 이름(mainhand·head …). */
+    public static void damageSlotByApi(ChunkLevel level, Targetable owner, String slot, int amount) {
+        EquipmentSlot at = EquipmentSlot.valueOf(slot.toUpperCase(java.util.Locale.ROOT));
+        ItemStack stack = stackIn(owner, at);
+        if (!stack.isEmpty()) damageEquipment(level, owner, at, stack, amount);
+    }
+
+    /** Bukkit LivingEntity#damageItemStack(아이템): 칸 없이 깎은 결과를 돌려준다(가정: 칸이 없어 부서짐 연출은 보내지 않는다). */
+    public static ItemStack damageStackByApi(ChunkLevel level, Targetable owner, ItemStack stack, int amount) {
+        if (stack.isEmpty() || owner instanceof Player p && p.vitals().instabuild()) return stack;
+        boolean[] broke = {false};
+        ItemStack result = hurtStack(level, owner, stack, amount, broke);
+        if (owner instanceof Player p && result != stack) {
+            AdvTriggers.durability(p, stack, broke[0] ? Math.max(ItemTools.damage(result), ItemTools.maxDamage(stack)) : ItemTools.damage(result));
+        }
+        return result;
+    }
+
     /** 가시: victim 의 장비 칸마다. attacker 는 때린 쪽(null 이면 아무것도 안 한다). */
     public static void thorns(ChunkLevel level, Targetable victim, Targetable attacker) {
         if (level == null || attacker == null || victim == null || !(victim instanceof LivingEntity || victim instanceof Player)) return;
