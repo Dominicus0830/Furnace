@@ -50,7 +50,6 @@ class-access	net/minecraft/world/level/block/SupportType	-	shim 만 final	미분
 class-access	net/minecraft/world/level/chunk/status/ChunkPyramid$Builder	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/world/level/chunk/status/ChunkStep$Builder	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/world/level/dimension/end/DragonRespawnAnimation	-	shim 만 final	명세 ref 틀 열거형(컴파일 전용) — 상수 몸통 없는 틀이라 final, 실행 때는 껍데기 jar 의 진짜 클래스가 이긴다
-class-access	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/CraftChunk	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/CraftEffect	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/CraftOfflinePlayer	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -97,14 +96,7 @@ descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	<
 descriptor	net/minecraft/world/level/block/state/BlockState	<init>(Lnet/minecraft/world/level/block/Block;Ljava/util/Map;I)V	기준=#f3785920ad5b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/block/state/StateDefinition	<init>(Ljava/lang/Object;Ljava/util/Map;Ljava/util/List;)V	기준=#8c55a48276f5	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/block/state/StateHolder	<init>(Ljava/lang/Object;Ljava/util/Map;)V	기준=#d8bbfde02172	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/world/level/chunk/ChunkAccess	<init>(Lorg/domi/furnace/api/world/World;II)V	기준=#ae3c3cdc651e	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/world/level/chunk/ChunkAccess	<init>(Lorg/domi/furnace/api/world/World;IIZ)V	기준=#ae3c3cdc651e	의도한 차이 — 생성기를 바꿔 끼운 월드에서 플러그인 생성기에 건네는 생성 중 청크(NmsStageChunk, 12-16)의 생성자. 서버 청크의 보기가 아니다
 descriptor	net/minecraft/world/level/chunk/ChunkGenerator	<init>(Lorg/domi/furnace/api/world/World;)V	기준=#39815bd69ac2	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/world/level/chunk/ProtoChunk	<init>(Lorg/domi/furnace/api/world/World;II)V	기준=#bba073b2ed69	의도한 차이 — Furnace 는 생성 중 청크를 만들지 않는다. 이 shim 은 ImposterProtoChunk 의 상위 사슬을 맞추는 자리라 서버 청크 보기(월드·좌표)로 만든다
-descriptor	net/minecraft/world/level/chunk/ProtoChunk	<init>(Lorg/domi/furnace/api/world/World;IIZ)V	기준=#bba073b2ed69	의도한 차이 — 생성기를 바꿔 끼운 월드에서 플러그인 생성기에 건네는 생성 중 청크(NmsStageChunk, 12-16)의 생성자. 서버 청크의 보기가 아니다
-descriptor	net/minecraft/world/level/chunk/status/ChunkDependencies	<init>(Ljava/util/List;)V	기준=#a31de2a87042	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/world/level/chunk/status/ChunkPyramid	<init>(Ljava/util/List;)V	기준=#a31de2a87042	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/world/level/chunk/status/ChunkPyramid	steps()Ljava/util/List;	기준=#747dc7642c65	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/dimension/DimensionType	<init>(Lorg/domi/furnace/api/world/World;)V	기준=#99906b27274c	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/levelgen/DebugLevelSource	<init>(Lorg/domi/furnace/api/world/World;)V	기준=#130e3a69d752	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/levelgen/FlatLevelSource	<init>(Lorg/domi/furnace/api/world/World;)V	기준=#e0e48b9b6782	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -130,7 +122,6 @@ descriptor	org/bukkit/craftbukkit/attribute/CraftAttributeInstance	<init>(Lorg/b
 descriptor	org/bukkit/craftbukkit/ban/CraftIpBanList	<init>()V	기준=#7b04dc7b7d23	의도한 차이 — Paper 생성자는 서버 밴 목록(NMS)을 받지만 Furnace 는 Furnace API(access())로 읽고 써서 인자가 없다
 descriptor	org/bukkit/craftbukkit/ban/CraftProfileBanList	<init>()V	기준=#b366f29075c7	의도한 차이 — Paper 생성자는 서버 밴 목록(NMS)을 받지만 Furnace 는 Furnace API(access())로 읽고 써서 인자가 없다
 descriptor	org/bukkit/craftbukkit/block/CraftBanner	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#87eb0b48c457	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	org/bukkit/craftbukkit/block/CraftBanner	getSnapshotNBT()Lorg/domi/furnace/api/nbt/NbtCompound;	기준=#3e73edeb094b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBarrel	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#5fcbefdddb68	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBeacon	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#6a9df9e09815	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBed	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#70a37376dea0	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -139,7 +130,6 @@ descriptor	org/bukkit/craftbukkit/block/CraftBell	<init>(Ljava/lang/String;Lorg/
 descriptor	org/bukkit/craftbukkit/block/CraftBlastFurnace	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#ab5a49b103b7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBlock	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;)V	기준=#094596319d44	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBlockEntityState	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#ecafcb2e0bf9	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	org/bukkit/craftbukkit/block/CraftBlockEntityState	getSnapshotNBT()Lorg/domi/furnace/api/nbt/NbtCompound;	기준=#3e73edeb094b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBlockState	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#a7f5c89ee3b7	T-264 P2c: 옛 CompatBlockState 를 Paper 이름에 합침 — Furnace 생성자(스냅숏 칸)는 하위 블록 엔티티 상태(CraftChest 등)와 같은 모양으로 둔다(설계 3.1, P3 에서 함께 정리), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/block/CraftBrewingStand	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#f7cfcf9246df	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBrushableBlock	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#d31ae5c20db5	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
