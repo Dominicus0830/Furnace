@@ -164,6 +164,7 @@ public final class WorldBackup {
         List<Path> playerDirs = List.of(main.resolve("playerdata"), main.resolve("stats"), main.resolve("advancements"));
         skip.addAll(playerDirs);
 
+        List<BackendCopy> backendCopies = new ArrayList<>();
         List<RegionFileStore.Snapshot> snapshots = new ArrayList<>();
         List<CompletableFuture<Void>> markers = new ArrayList<>();
         CompletableFuture<Void> playerCopy;
@@ -191,8 +192,32 @@ public final class WorldBackup {
             hooks.saveLevelData();
             // 레인 기준점: 위 저장이 모두 레인에 들어간 뒤, 틱을 놓기 전에(이후 저장은 marker 뒤로 간다)
             for (World w : worlds) markers.add(w.beginSnapshot(dest, snapshots));
+            // 플러그인 저장 백엔드: 기준점 저장이 백엔드에 다 쓰인 뒤(레인 marker), 틱을 놓기 전에 기준점을 잡는다
+            java.util.Map<org.domi.furnace.server.world.anvil.PluginChunkStorage, Path> backends = new java.util.LinkedHashMap<>();
+            for (World w : worlds) for (RegionFileStore s : w.regionFileStores()) {
+                if (s.backend() != null) backends.putIfAbsent(s.backend(), dest.apply(s.regionDir().resolveSibling("plugin-storage")));
+            }
+            if (!backends.isEmpty()) {
+                await(markers, deadline, Lang.t("backup.what-baseline-save"));
+                for (var e : backends.entrySet()) {
+                    var snap = e.getKey().beginBackup();
+                    if (snap == null) log.warn(Lang.t("backup.backend-not-included", e.getKey().key()));
+                    else backendCopies.add(new BackendCopy(snap, e.getValue()));
+                }
+            }
             // 플레이어 데이터: 기준점 저장(위에서 넣었다) 뒤, 놓은 뒤의 저장 앞 — 같은 직렬 실행기 차례
+            var playerBackend = org.domi.furnace.server.entity.PlayerStorages.of(main);
+            Path playerBackendDir = playerBackend == null ? null : dest.apply(main.resolve("plugin-player-storage"));
             playerCopy = CompletableFuture.runAsync(() -> {
+                if (playerBackend != null) {
+                    try {
+                        var snap = playerBackend.beginBackup();
+                        if (snap == null) log.warn(Lang.t("backup.backend-not-included", playerBackend.key()));
+                        else new BackendCopy(snap, playerBackendDir).write(smallBytes);
+                    } catch (IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                }
                 for (Path d : playerDirs) {
                     try {
                         copyTree(d, dest.apply(d), java.util.Set.of(), smallBytes);
@@ -206,6 +231,7 @@ public final class WorldBackup {
             for (Path r : roots) smallFiles += copyTree(r, destOf.get(r), skip, smallBytes);
         } catch (Exception e) {
             for (var s : snapshots) s.end();
+            for (var c : backendCopies) c.close();
             throw e;
         } finally {
             for (World w : worlds) w.holdTicks(false);
@@ -220,11 +246,13 @@ public final class WorldBackup {
         try {
             CompletableFuture.allOf(markers.toArray(new CompletableFuture[0])).get(10, TimeUnit.MINUTES);
             for (var s : snapshots) s.copyRemaining();
+            for (var c : backendCopies) files += c.write(smallBytes);
             playerCopy.get(10, TimeUnit.MINUTES);
         } catch (Exception e) {
             deleteQuietly(staging);
             throw e;
         } finally {
+            for (var c : backendCopies) c.close();
             for (var s : snapshots) {
                 s.end();
                 files += s.files();
@@ -257,6 +285,49 @@ public final class WorldBackup {
                 holdMillis, cow, String.format(java.util.Locale.ROOT, "%.1f", total / 1000.0));
         log.info(Lang.t("backup.finished", msg));
         return new Result(true, msg, out, files, bytes, holdMillis, cow, total);
+    }
+
+    /** 플러그인 백엔드의 기준점 하나와 그 데이터를 둘 스테이징 폴더. */
+    private static final class BackendCopy {
+        private final org.domi.furnace.api.storage.StorageSnapshot snapshot;
+        private final Path dir;
+        private boolean closed;
+
+        BackendCopy(org.domi.furnace.api.storage.StorageSnapshot snapshot, Path dir) {
+            this.snapshot = snapshot;
+            this.dir = dir;
+        }
+
+        /** 백엔드가 쓰게 한 뒤 닫는다. 쓴 파일 수(크기는 bytes 에 더한다). */
+        int write(long[] bytes) throws IOException {
+            try {
+                Files.createDirectories(dir);
+                snapshot.writeTo(dir);
+                List<Path> written;
+                try (var st = Files.walk(dir)) {
+                    written = st.filter(Files::isRegularFile).toList();
+                }
+                for (Path p : written) {
+                    long size = Files.size(p);
+                    synchronized (bytes) { bytes[0] += size; }
+                }
+                return written.size();
+            } catch (RuntimeException e) {
+                throw new IOException("storage backend backup failed", e);
+            } finally {
+                close();
+            }
+        }
+
+        synchronized void close() {
+            if (closed) return;
+            closed = true;
+            try {
+                snapshot.close();
+            } catch (IOException | RuntimeException e) {
+                log.warn(Lang.t("backup.backend-close-failed"), e);
+            }
+        }
     }
 
     private static void await(List<CompletableFuture<Void>> fs, long deadline, String what) throws Exception {
