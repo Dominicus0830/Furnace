@@ -202,6 +202,41 @@ class PlayerPassengersTest {
         assertEquals(ticks + 3, pig.tickCount, "새 region 에서 계속 한 번씩 돈다");
     }
 
+    /** 두 묶음이 떨어진 region 사이를 계속 엇갈려 오가도 묶음은 갈라지지 않고 엔티티는 틱마다 한 번만 돈다. */
+    @Test
+    void stacksKeepTogetherWhileBouncingBetweenRegions() {
+        TestPlayer other = join("Other");
+        TestPlayer[] vehicles = {base, other};
+        Mob[] pigs = {pig(base, 1), pig(other, 1)};
+        Player b = nms(base);
+        double y = b.y(), z = b.z();
+        double[] xs = {b.x(), b.x() + 3000};
+        for (int i = 0; i < 2; i++) {
+            Player v = nms(vehicles[i]);
+            Mob pig = pigs[i];
+            assertTrue(check(vehicles[i], r -> pig.startRiding(v, true)));
+        }
+        for (int round = 0; round < 12; round++) {
+            var moves = new java.util.ArrayList<java.util.concurrent.CompletableFuture<Boolean>>();
+            for (int i = 0; i < 2; i++) {
+                moves.add(vehicles[i].player().teleport(new Location("minecraft:overworld", xs[(i + round) % 2], y, z, 0f, 0f), "PLUGIN", Entity.TP_RETAIN_PASSENGERS));
+            }
+            for (var m : moves) assertTrue(finish(m));
+            server.tick(2);
+            for (int i = 0; i < 2; i++) {
+                Player v = nms(vehicles[i]);
+                Mob pig = pigs[i];
+                assertEquals(xs[(i + round) % 2], v.x(), 1e-6);
+                assertTrue(check(vehicles[i], r -> r.players().containsValue(v) && r.level().entities().contains(pig) && pig.vehicle() == v), "묶음이 같은 region 에: " + round);
+                assertEquals(v.x(), pig.x(), 1e-6);
+            }
+            int t0 = pigs[0].tickCount, t1 = pigs[1].tickCount;
+            server.tick(1);
+            assertEquals(t0 + 1, pigs[0].tickCount);
+            assertEquals(t1 + 1, pigs[1].tickCount);
+        }
+    }
+
     /** 멀리 떨어진(다른 region 의) 플레이어를 전역 스레드의 빌림 구간에서 태운다. */
     @Test
     void mountingAcrossRegionsBringsTheRiderOver() {
