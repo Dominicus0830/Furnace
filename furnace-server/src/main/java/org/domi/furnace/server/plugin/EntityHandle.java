@@ -55,6 +55,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     private final org.domi.furnace.api.entity.Pose pose;
     private final boolean fixedPose;
     private final boolean noPhysics;
+    private final boolean alwaysTickActive;
     /** 충돌 상자(만든 순간 값). */
     private final org.domi.furnace.api.world.Aabb boundingBox;
     /** 떨어진 아이템 엔티티의 아이템(불변이라 참조만 복사, API 값은 처음 물을 때 만든다)·줍기 지연. 아이템 엔티티가 아니면 null·0. */
@@ -80,6 +81,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         this.pose = org.domi.furnace.api.entity.Pose.byId(e.getPose());
         this.fixedPose = e.fixedPose;
         this.noPhysics = e.noPhysics;
+        this.alwaysTickActive = e.pluginAlwaysActive;
         this.boundingBox = ApiBoxes.of(e.boundingBox());
         if (e instanceof org.domi.furnace.server.entity.ItemEntity ie) {
             droppedStack = ie.getItem();
@@ -419,6 +421,17 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     public CompletableFuture<Boolean> setNoPhysics(boolean value) {
         return onEntity(e -> {
             e.noPhysics = value;
+            return true;
+        }, false, false);
+    }
+
+    @Override
+    public boolean alwaysTickActive() { return alwaysTickActive; }
+
+    @Override
+    public CompletableFuture<Boolean> setAlwaysTickActive(boolean value) {
+        return onEntity(e -> {
+            e.pluginAlwaysActive = value;
             return true;
         }, false, false);
     }

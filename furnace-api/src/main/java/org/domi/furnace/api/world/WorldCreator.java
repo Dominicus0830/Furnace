@@ -27,12 +27,23 @@ import java.util.regex.Pattern;
  *                                  generationHooks(키)와 함께 쓸 수 없다
  * @param generationHooksObjectName 훅 객체 이름(level.dat 에 남는 표시). 객체가 있으면 그 {@code name()}. 저장된 설명서에서 읽은 것이면 객체 없이
  *                                  이름만 있다 — 그대로는 열 수 없고 {@link Builder#generationHooksObject} 로 다시 붙이거나 지운다
+ * @param storage            저장 백엔드 키(LifecycleEvents.STORAGE 에서 등록한 것). 빈 문자열이면 바닐라 지역 파일(.mca)
  */
 public record WorldCreator(String name, String key, WorldEnvironment environment, WorldGenerator generator, String dimensionType,
                            OptionalLong seed, boolean generateStructures, List<FlatLayer> flatLayers, String flatBiome,
                            String generationHooks, String flatGeneratorSettings, org.domi.furnace.api.worldgen.BiomeProvider biomeProvider,
                            String biomeProviderName, org.domi.furnace.api.worldgen.ChunkGenerationHooks generationHooksObject,
-                           String generationHooksObjectName) {
+                           String generationHooksObjectName, String storage) {
+
+    /** 저장 백엔드 없는 설명서(T-217 판과 같은 모양). */
+    public WorldCreator(String name, String key, WorldEnvironment environment, WorldGenerator generator, String dimensionType,
+                        OptionalLong seed, boolean generateStructures, List<FlatLayer> flatLayers, String flatBiome,
+                        String generationHooks, String flatGeneratorSettings, org.domi.furnace.api.worldgen.BiomeProvider biomeProvider,
+                        String biomeProviderName, org.domi.furnace.api.worldgen.ChunkGenerationHooks generationHooksObject,
+                        String generationHooksObjectName) {
+        this(name, key, environment, generator, dimensionType, seed, generateStructures, flatLayers, flatBiome, generationHooks,
+                flatGeneratorSettings, biomeProvider, biomeProviderName, generationHooksObject, generationHooksObjectName, "");
+    }
 
     /** 훅 객체 없는 설명서(T-210 판과 같은 모양). */
     public WorldCreator(String name, String key, WorldEnvironment environment, WorldGenerator generator, String dimensionType,
@@ -106,6 +117,7 @@ public record WorldCreator(String name, String key, WorldEnvironment environment
         if (!generationHooks.isEmpty() && !generationHooksObjectName.isEmpty()) {
             throw new IllegalArgumentException("a world can have generation hooks by key or a hooks object, not both");
         }
+        storage = storage == null || storage.isEmpty() ? "" : full("storage", storage);
     }
 
     /** level.dat 에 공급자 표시만 있고 공급자가 없다 — 이대로는 열 수 없다(공급자를 다시 붙이거나 지울 것). */
@@ -132,6 +144,7 @@ public record WorldCreator(String name, String key, WorldEnvironment environment
         b.biomeProviderName = biomeProviderName;
         b.generationHooksObject = generationHooksObject;
         b.generationHooksObjectName = generationHooksObjectName;
+        b.storage = storage;
         if (seed.isPresent()) b.seed(seed.getAsLong());
         return b;
     }
@@ -152,6 +165,7 @@ public record WorldCreator(String name, String key, WorldEnvironment environment
         private String biomeProviderName = "";
         private org.domi.furnace.api.worldgen.ChunkGenerationHooks generationHooksObject;
         private String generationHooksObjectName = "";
+        private String storage = "";
 
         private Builder(String name) { this.name = name; }
 
@@ -225,9 +239,17 @@ public record WorldCreator(String name, String key, WorldEnvironment environment
             return this;
         }
 
+        /**
+         * 저장 백엔드 키({@link org.domi.furnace.api.plugin.lifecycle.LifecycleEvents#STORAGE} 에서 등록한 것). null·빈 문자열이면 바닐라 지역 파일.
+         * level.dat 설명서에 남아 다시 불러올 때도 같은 키를 쓴다. 그때 키가 등록돼 있지 않으면 월드를 열지 않는다(디스크로 몰래 바꾸지 않는다).
+         * 이미 있는 월드의 키를 바꾸면 그 뒤로는 새 백엔드만 보므로, 옮기기는 플러그인이 맡는다.
+         */
+        public Builder storage(String key) { this.storage = key == null ? "" : key; return this; }
+
         public WorldCreator build() {
             return new WorldCreator(name, key, environment, generator, dimensionType, seed, generateStructures, flatLayers, flatBiome,
-                    generationHooks, flatGeneratorSettings, biomeProvider, biomeProviderName, generationHooksObject, generationHooksObjectName);
+                    generationHooks, flatGeneratorSettings, biomeProvider, biomeProviderName, generationHooksObject, generationHooksObjectName,
+                    storage);
         }
     }
 }

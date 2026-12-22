@@ -288,6 +288,13 @@ public class CompatBlockData extends CraftBlockData {
         return id >= 0 && org.domi.furnace.compat.nms.NmsChunks.bridge().stateRequiresCorrectTool(id);
     }
 
+    /** Paper CraftBlockData.getDestroySpeed: 도구 규칙 속도, 1 보다 크면 considerEnchants 일 때 효율 인챈트 값을 더한다. */
+    @Override
+    public float getDestroySpeed(org.bukkit.inventory.ItemStack itemStack, boolean considerEnchants) {
+        Objects.requireNonNull(itemStack, "ItemStack cannot be null");
+        return org.domi.furnace.compat.nms.NmsChunks.bridge().destroySpeed(CompatItems.toFurnace(itemStack), stateIdOrNeg(), considerEnchants);
+    }
+
     /** Paper CraftBlockData.isPreferredTool: 맞는 도구가 필요 없거나 그 도구가 맞는 도구. */
     @Override
     public boolean isPreferredTool(org.bukkit.inventory.ItemStack tool) {

@@ -48,6 +48,63 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<org.bukkit.entity.Villager.Type> VILLAGER_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Villager.Type.class, org.domi.furnace.compat.paper.EntityVariantValues.VILLAGER_TYPE, null,
             k -> new org.bukkit.craftbukkit.entity.CraftVillager.CraftType(k, null)));
+    /** 서버 발전 과제(Paper 와 같이 Bukkit 호출을 그대로 부르는 이름 없는 구현 — Paper 는 Registry$1). */
+    Registry<org.bukkit.advancement.Advancement> ADVANCEMENT = new Registry<org.bukkit.advancement.Advancement>() {
+        @Override
+        public org.bukkit.advancement.Advancement get(NamespacedKey key) { return Bukkit.getAdvancement(key); }
+
+        @Override
+        public org.bukkit.advancement.Advancement getOrThrow(NamespacedKey key) {
+            org.bukkit.advancement.Advancement advancement = get(key);
+            if (advancement == null) throw new IllegalArgumentException("No Advancement registry entry found for key " + key + ".");
+            return advancement;
+        }
+
+        @Override
+        public Stream<org.bukkit.advancement.Advancement> stream() { return StreamSupport.stream(spliterator(), false); }
+
+        @Override
+        public Iterator<org.bukkit.advancement.Advancement> iterator() { return Bukkit.advancementIterator(); }
+    };
+    /** 사용자 보스바(Paper 는 Registry$2). */
+    Registry<org.bukkit.boss.KeyedBossBar> BOSS_BARS = new Registry<org.bukkit.boss.KeyedBossBar>() {
+        @Override
+        public org.bukkit.boss.KeyedBossBar get(NamespacedKey key) { return Bukkit.getBossBar(key); }
+
+        @Override
+        public org.bukkit.boss.KeyedBossBar getOrThrow(NamespacedKey key) {
+            org.bukkit.boss.KeyedBossBar bar = get(key);
+            if (bar == null) throw new IllegalArgumentException("No KeyedBossBar registry entry found for key " + key + ".");
+            return bar;
+        }
+
+        @Override
+        public Stream<org.bukkit.boss.KeyedBossBar> stream() { return StreamSupport.stream(spliterator(), false); }
+
+        @Override
+        public Iterator<org.bukkit.boss.KeyedBossBar> iterator() { return Bukkit.getBossBars(); }
+    };
+    /** 몹 기억 종류(Paper 의 원시 형식·이름 없는 구현 그대로 — Registry$3). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    Registry<org.bukkit.entity.memory.MemoryKey> MEMORY_MODULE_TYPE = new Registry<org.bukkit.entity.memory.MemoryKey>() {
+        @Override
+        public Iterator iterator() { return org.bukkit.entity.memory.MemoryKey.values().iterator(); }
+
+        @Override
+        public org.bukkit.entity.memory.MemoryKey get(NamespacedKey key) { return org.bukkit.entity.memory.MemoryKey.getByKey(key); }
+
+        @Override
+        public org.bukkit.entity.memory.MemoryKey getOrThrow(NamespacedKey key) {
+            org.bukkit.entity.memory.MemoryKey memoryKey = get(key);
+            if (memoryKey == null) throw new IllegalArgumentException("No MemoryKey registry entry found for key " + key + ".");
+            return memoryKey;
+        }
+
+        @Override
+        public Stream<org.bukkit.entity.memory.MemoryKey> stream() { return StreamSupport.stream(spliterator(), false); }
+    };
+    /** 창(메뉴) 종류(Paper 1.21.1 MenuType 25개). */
+    Registry<org.bukkit.inventory.MenuType> MENU = org.domi.furnace.compat.paper.CompatRegistries.fixed(org.bukkit.inventory.MenuType.class, org.domi.furnace.compat.paper.CompatMenuType.all());
     /** 개구리 변종(바닐라 고정 목록). */
     Registry<org.bukkit.entity.Frog.Variant> FROG_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Frog.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FROG, null, k -> new org.bukkit.craftbukkit.entity.CraftFrog.CraftVariant(k, null)));
