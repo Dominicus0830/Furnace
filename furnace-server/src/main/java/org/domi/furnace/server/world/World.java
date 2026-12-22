@@ -868,6 +868,7 @@ public final class World {
         if (prev != Long.MIN_VALUE && now - prev < Math.max(1, autosaveTicks / 2)) return;
         if (!lastDiskLog.compareAndSet(prev, now)) return;
         if (!(worldSource instanceof AnvilWorldSource anvil) || ioPool == null) return;
+        if (anvil.store().backend() != null) return;   // 플러그인 저장 백엔드 — 디스크 크기가 뜻이 없다
         long[] lane = ioLanes == null ? new long[2] : ioLanes.drainStats();
         java.nio.file.Path dir = anvil.store().regionDir();
         ioPool.execute(() -> {
@@ -984,6 +985,8 @@ public final class World {
                 synchronized (anvil.entityLock(chunkX, chunkZ)) {
                     return anvil.readEntities(chunkX, chunkZ);
                 }
+            } catch (org.domi.furnace.server.world.anvil.StorageBackendException e) {
+                throw e;   // 플러그인 백엔드: 빈 엔티티로 올려 덮어쓰지 않게 실패로 넘긴다(Region.loadEntities)
             } catch (Exception e) {
                 org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.entity-read-failed", chunkX, chunkZ), e);
                 return null;

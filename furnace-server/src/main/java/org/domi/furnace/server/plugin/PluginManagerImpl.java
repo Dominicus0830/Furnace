@@ -104,6 +104,12 @@ public final class PluginManagerImpl implements PluginManager {
         return b == null ? null : b.generationHooks();
     }
 
+    /** 플러그인 저장 백엔드(부트스트랩이 없으면 null). */
+    public StorageStore storage() {
+        PluginBootstrapper b = boot;
+        return b == null ? null : b.storage();
+    }
+
     /** 다른 서버 소프트웨어 형식(Bukkit 등) 플러그인을 한 번이라도 올렸는가 — world.tick-when-empty=auto 가 Paper 쪽으로 간다. */
     private volatile boolean foreignLoaded;
 

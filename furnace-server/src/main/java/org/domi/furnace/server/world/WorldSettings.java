@@ -11,6 +11,8 @@
 //   world-generator.name.<월드 이름>=        그 이름의 월드에 쓸 생성기 플러그인(T-222 — Paper 는 플러그인이 그 이름으로 생성기 없이 createWorld 할 때 bukkit.yml
 //                                            worlds.<이름>.generator 를 쓴다). 이름은 정확히 같아야 한다. 기본 세 월드의 이름(level-name 등)도 되지만 차원 키가 이긴다
 //   world-biome-provider.name.<월드 이름>=   위와 같다(바이옴 공급자)
+//   world-storage.overworld=       기본 차원의 저장 백엔드 키(플러그인이 STORAGE 에서 등록한 것, 점검 묶음 마). 비우면 바닐라 지역 파일(.mca).
+//   world-storage.the_nether=      위와 같다(the_end 도). 정한 키가 없으면 서버가 시작하지 않는다(디스크로 몰래 바꾸지 않는다)
 package org.domi.furnace.server.world;
 
 import java.io.IOException;
@@ -24,7 +26,8 @@ import java.util.Properties;
 
 public record WorldSettings(OptionalLong netherSeed, OptionalLong endSeed, List<String> autoload, java.util.Map<String, String> hooks,
                             java.util.Map<String, String> generators, java.util.Map<String, String> biomeProviders,
-                            java.util.Map<String, String> namedGenerators, java.util.Map<String, String> namedBiomeProviders) {
+                            java.util.Map<String, String> namedGenerators, java.util.Map<String, String> namedBiomeProviders,
+                            java.util.Map<String, String> storages) {
 
     public static final WorldSettings DEFAULT = new WorldSettings(OptionalLong.empty(), OptionalLong.empty(), List.of(), java.util.Map.of());
 
@@ -38,7 +41,17 @@ public record WorldSettings(OptionalLong netherSeed, OptionalLong endSeed, List<
         biomeProviders = java.util.Map.copyOf(biomeProviders);
         namedGenerators = java.util.Map.copyOf(namedGenerators);
         namedBiomeProviders = java.util.Map.copyOf(namedBiomeProviders);
+        storages = java.util.Map.copyOf(storages);
     }
+
+    public WorldSettings(OptionalLong netherSeed, OptionalLong endSeed, List<String> autoload, java.util.Map<String, String> hooks,
+                         java.util.Map<String, String> generators, java.util.Map<String, String> biomeProviders,
+                         java.util.Map<String, String> namedGenerators, java.util.Map<String, String> namedBiomeProviders) {
+        this(netherSeed, endSeed, autoload, hooks, generators, biomeProviders, namedGenerators, namedBiomeProviders, java.util.Map.of());
+    }
+
+    /** 그 기본 차원(minecraft:overworld · the_nether · the_end)의 저장 백엔드 키(없으면 빈 문자열 — 바닐라 .mca). */
+    public String storage(String levelKey) { return storages.getOrDefault(levelKey, ""); }
 
     public WorldSettings(OptionalLong netherSeed, OptionalLong endSeed, List<String> autoload, java.util.Map<String, String> hooks,
                          java.util.Map<String, String> generators, java.util.Map<String, String> biomeProviders) {
@@ -118,7 +131,10 @@ public record WorldSettings(OptionalLong netherSeed, OptionalLong endSeed, List<
         java.util.Map<String, String> hooks = new java.util.HashMap<>();
         java.util.Map<String, String> generators = new java.util.HashMap<>();
         java.util.Map<String, String> providers = new java.util.HashMap<>();
+        java.util.Map<String, String> storages = new java.util.HashMap<>();
         for (String dim : DIMENSIONS) {
+            String st = p.getProperty("world-storage." + dim, "").strip();
+            if (!st.isEmpty()) storages.put("minecraft:" + dim, st);
             String k = p.getProperty("worldgen-hooks." + dim, "").strip();
             if (!k.isEmpty()) hooks.put("minecraft:" + dim, k);
             String g = p.getProperty("world-generator." + dim, "").strip();
@@ -133,7 +149,7 @@ public record WorldSettings(OptionalLong netherSeed, OptionalLong endSeed, List<
             named(key, p.getProperty(key), PROVIDER_NAME_PREFIX, namedProviders);
         }
         return new WorldSettings(seed(p.getProperty("dimension-seed.the_nether")), seed(p.getProperty("dimension-seed.the_end")), names, hooks,
-                generators, providers, namedGenerators, namedProviders);
+                generators, providers, namedGenerators, namedProviders, storages);
     }
 
     /** 이름별 키 접두(T-222) — 뒤는 월드 이름 그대로(점·빈칸 포함). */

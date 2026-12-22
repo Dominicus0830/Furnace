@@ -111,10 +111,15 @@ public final class AnvilWorldSource implements WorldSource {
     /** 레인에서 읽은 압축 본문. 읽기 자체가 실패했으면 failure(본문 없음). */
     private record Read(RegionFile.Payload payload, Exception failure) {}
 
-    /** 레인에서: 압축 본문만 읽는다. 실패는 던지지 않고 담아 넘긴다(디코드 쪽이 깨진 청크로 다룬다). */
+    /**
+     * 레인에서: 압축 본문만 읽는다. 실패는 던지지 않고 담아 넘긴다(디코드 쪽이 깨진 청크로 다룬다). 단 플러그인 저장 백엔드의 읽기 실패는 던진다 —
+     * 새로 생성해 덮으면 백엔드의 진짜 데이터를 잃으므로, 이번에는 올리지 않고 다음 요청 때 다시 읽는다.
+     */
     private Read readPayload(int chunkX, int chunkZ) {
         try {
             return new Read(store.readPayload(chunkX, chunkZ), null);
+        } catch (org.domi.furnace.server.world.anvil.StorageBackendException e) {
+            throw e;
         } catch (IOException | RuntimeException e) {
             return new Read(null, e);
         }
