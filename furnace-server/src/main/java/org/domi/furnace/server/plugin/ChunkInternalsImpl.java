@@ -838,6 +838,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public int hashCode() { return System.identityHashCode(col) * 31 + java.util.Objects.hash(x, y, z); }
     }
 
+    /** 손잡이의 서버 엔티티·플레이어(그 주인 스레드만). */
+    static Object serverEntity(org.domi.furnace.api.entity.Entity e) { return org.domi.furnace.api.Furnace.server().internals().entityNow(e, Object.class); }
+
     @Override
     public void gameEventNow(org.domi.furnace.api.world.World world, String event, double x, double y, double z,
             org.domi.furnace.api.entity.Entity source, int stateId) {
@@ -846,7 +849,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var e = org.domi.furnace.server.world.gameevent.GameEvent.byName(event.startsWith("minecraft:") ? event.substring("minecraft:".length()) : event);
         if (e == null) throw new IllegalArgumentException("unknown game event " + event);
         level.gameEvent(e, new org.domi.furnace.server.entity.Vec3(x, y, z),
-                org.domi.furnace.server.world.gameevent.GameEventContext.of(source == null ? null : InternalsImpl.ownedEntity(source, Object.class), stateId));
+                org.domi.furnace.server.world.gameevent.GameEventContext.of(source == null ? null : serverEntity(source), stateId));
     }
 
     /** 주인 스레드의 로드된 그 칸 레벨(아니면 null — 소유 스레드가 아니면 ThreadOwnershipException). */

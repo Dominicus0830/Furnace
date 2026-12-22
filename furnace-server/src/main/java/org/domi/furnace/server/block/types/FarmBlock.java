@@ -47,10 +47,10 @@ public class FarmBlock extends BlockBehavior {
     public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
         int m = MOISTURE.intValue(state);
         if (!isNearWater(level, pos) && !level.isRainingAt(pos.above())) {
-            if (m > 0) level.setBlock(pos, MOISTURE.withInt(state, m - 1), 2);
+            if (m > 0) { if (B.moistureChange(level, pos, MOISTURE.withInt(state, m - 1))) level.setBlock(pos, MOISTURE.withInt(state, m - 1), 2); }   // 플러그인 MoistureChangeEvent
             else if (!shouldMaintainFarmland(level, pos) && B.fade(level, pos, B.defaultState(DIRT))) turnToDirt(null, state, level, pos);   // 플러그인 BlockFadeEvent
         } else if (m < 7) {
-            level.setBlock(pos, MOISTURE.withInt(state, 7), 2);
+            if (B.moistureChange(level, pos, MOISTURE.withInt(state, 7))) level.setBlock(pos, MOISTURE.withInt(state, 7), 2);
         }
     }
 
