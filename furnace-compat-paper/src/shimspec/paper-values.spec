@@ -5,6 +5,9 @@ ref net.minecraft.core.RegistrySynchronization
 ref net.minecraft.core.RegistrySynchronization$PackedRegistryEntry
 ref net.minecraft.network.chat.ChatType
 ref net.minecraft.network.chat.ChatType$Bound
+ref net.minecraft.network.protocol.status.ServerStatus$Players
+ref net.minecraft.network.protocol.status.ServerStatus$Version
+ref net.minecraft.network.protocol.status.ServerStatus$Favicon
 ref net.minecraft.network.protocol.status.ServerStatus
 ref net.minecraft.server.ServerLinks
 ref net.minecraft.server.ServerLinks$UntrustedEntry

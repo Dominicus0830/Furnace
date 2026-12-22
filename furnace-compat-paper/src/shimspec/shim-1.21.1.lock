@@ -435,10 +435,22 @@ C	net/minecraft/network/protocol/ping/ServerPingPacketListener	1537	java/lang/Ob
 C	net/minecraft/network/protocol/status/ServerStatus	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/network/protocol/status/ServerStatus
 R	net/minecraft/network/protocol/status/ServerStatus	description	Lnet/minecraft/network/chat/Component;	-
-R	net/minecraft/network/protocol/status/ServerStatus	players	Ljava/util/Optional;	-
-R	net/minecraft/network/protocol/status/ServerStatus	version	Ljava/util/Optional;	-
-R	net/minecraft/network/protocol/status/ServerStatus	favicon	Ljava/util/Optional;	-
+R	net/minecraft/network/protocol/status/ServerStatus	players	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/network/protocol/status/ServerStatus$Players;>;
+R	net/minecraft/network/protocol/status/ServerStatus	version	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/network/protocol/status/ServerStatus$Version;>;
+R	net/minecraft/network/protocol/status/ServerStatus	favicon	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/network/protocol/status/ServerStatus$Favicon;>;
 R	net/minecraft/network/protocol/status/ServerStatus	enforcesSecureChat	Z	-
+C	net/minecraft/network/protocol/status/ServerStatus$Favicon	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/network/protocol/status/ServerStatus$Favicon
+R	net/minecraft/network/protocol/status/ServerStatus$Favicon	iconBytes	[B	-
+C	net/minecraft/network/protocol/status/ServerStatus$Players	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/network/protocol/status/ServerStatus$Players
+R	net/minecraft/network/protocol/status/ServerStatus$Players	max	I	-
+R	net/minecraft/network/protocol/status/ServerStatus$Players	online	I	-
+R	net/minecraft/network/protocol/status/ServerStatus$Players	sample	Ljava/util/List;	Ljava/util/List<Lcom/mojang/authlib/GameProfile;>;
+C	net/minecraft/network/protocol/status/ServerStatus$Version	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/network/protocol/status/ServerStatus$Version
+R	net/minecraft/network/protocol/status/ServerStatus$Version	name	Ljava/lang/String;	-
+R	net/minecraft/network/protocol/status/ServerStatus$Version	protocol	I	-
 C	net/minecraft/network/syncher/EntityDataAccessor	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
 R	net/minecraft/network/syncher/EntityDataAccessor	id	I	-
 R	net/minecraft/network/syncher/EntityDataAccessor	serializer	Lnet/minecraft/network/syncher/EntityDataSerializer;	Lnet/minecraft/network/syncher/EntityDataSerializer<TT;>;
