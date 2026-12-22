@@ -110,6 +110,14 @@ public final class NmsBlockFields {
         return d;
     }
 
+    private static final java.util.concurrent.ConcurrentHashMap<Block, net.minecraft.world.level.block.MultifaceSpreader> SPREADERS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 바닐라 GlowLichenBlock.spreader: 생성자가 만드는 {@code new MultifaceSpreader(this)}(블록마다 같은 객체). */
+    public static net.minecraft.world.level.block.MultifaceSpreader lichenSpreader(Block self) {
+        return SPREADERS.computeIfAbsent(self, b -> new net.minecraft.world.level.block.MultifaceSpreader((net.minecraft.world.level.block.MultifaceBlock) b));
+    }
+
     /** 인자가 가리키는 블록(감염 블록의 숙주·콘크리트 가루의 굳은 블록·죽은 산호·덫줄 갈고리·후렴 줄기·솔질 뒤 블록 등). */
     private static Block blockParam(Block self, String name) { return NmsBlocks.get(param(self, name)); }
 
