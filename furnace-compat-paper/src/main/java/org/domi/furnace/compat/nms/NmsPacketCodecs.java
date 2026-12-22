@@ -56,11 +56,11 @@ public final class NmsPacketCodecs {
     // ------------------------------------------------------------------ 종류 찾기
 
     /** 바닐라 {@code Packet#type()}. 손 인터페이스에는 없고 전체 껍데기에만 있어 이름으로 찾는다. */
-    private static final java.lang.reflect.Method TYPE = typeMethod();
+    private static final java.lang.reflect.Method TYPE = packetMethod("type");
 
-    private static java.lang.reflect.Method typeMethod() {
+    private static java.lang.reflect.Method packetMethod(String name) {
         try {
-            return Packet.class.getMethod("type");
+            return Packet.class.getMethod(name);
         } catch (NoSuchMethodException e) {
             return null;
         }
@@ -79,10 +79,37 @@ public final class NmsPacketCodecs {
         };
     }
 
+    /** 바닐라 {@code Packet#type()}: 표에 있는 클래스는 표에서, 플러그인이 만든 클래스는 그 답. */
+    public static PacketType<?> typeOf(Packet<?> p) {
+        PacketType<?> known = Types.CLIENTBOUND.apply(p);
+        return known != null ? known : Types.SERVERBOUND.apply(p);
+    }
+
+    private static final class Types {
+        static final Function<Packet<?>, PacketType<?>> CLIENTBOUND = of(net.minecraft.network.protocol.game.GameProtocols.CLIENTBOUND_TEMPLATE),
+                SERVERBOUND = of(net.minecraft.network.protocol.game.GameProtocols.SERVERBOUND_TEMPLATE);
+
+        private static Function<Packet<?>, PacketType<?>> of(net.minecraft.network.ProtocolInfo.Unbound<?, ?> template) {
+            var types = new java.util.ArrayList<PacketType<?>>();
+            template.listPackets((t, id) -> types.add(t));
+            return typeGetter(types.toArray(PacketType<?>[]::new));
+        }
+    }
+
+    private static final java.lang.reflect.Method LARGE_FALLBACK = packetMethod("hasLargePacketFallback");
+
+    /** Paper {@code Packet#hasLargePacketFallback()} — {@link #TYPE} 처럼 전체 껍데기에만 있다. */
+    public static boolean hasLargePacketFallback(Packet<?> p) {
+        return LARGE_FALLBACK != null && (Boolean) call(LARGE_FALLBACK, p);
+    }
+
     private static PacketType<?> declaredType(Packet<?> p) {
-        if (TYPE == null) return null;
+        return TYPE == null ? null : (PacketType<?>) call(TYPE, p);
+    }
+
+    private static Object call(java.lang.reflect.Method m, Packet<?> p) {
         try {
-            return (PacketType<?>) TYPE.invoke(p);
+            return m.invoke(p);
         } catch (java.lang.reflect.InvocationTargetException e) {
             if (e.getCause() instanceof RuntimeException r) throw r;
             if (e.getCause() instanceof Error r) throw r;
@@ -167,8 +194,10 @@ public final class NmsPacketCodecs {
                 (out, v) -> out.writeBytes(codec().encode(cb ? PacketDelivery.convert(v) : ServerboundBridge.toFurnace(v)).body()),
                 in -> {
                     byte[] body = new byte[in.readableBytes()];
-                    in.readBytes(body);
-                    var p = codec().decode(d.direction(), wireId(d), body);
+                    in.getBytes(in.readerIndex(), body);
+                    var read = codec().decode(d.direction(), wireId(d), body);
+                    in.skipBytes(read.length());   // 남은 바이트는 바닐라처럼 디코더가 보고 거절한다
+                    var p = read.packet();
                     return cb ? PacketDelivery.fromFurnace(p) : ServerboundBridge.fromFurnace((ServerboundPacket) p);
                 });
     }

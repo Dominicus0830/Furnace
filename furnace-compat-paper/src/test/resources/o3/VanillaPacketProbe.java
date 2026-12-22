@@ -121,6 +121,17 @@ public final class VanillaPacketProbe {
         }
     }
 
+    /** 이 조각을 읽고 남기는 바이트 수(못 읽으면 -1). 본문 뒤에 군더더기가 붙은 패킷을 가려낼 수 있나 본다. */
+    public static int left(boolean cb, byte[] frame) {
+        try {
+            ByteBuf in = new Frame(frame);
+            (cb ? clientbound : serverbound).decode(in);
+            return in.readableBytes();
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
     public static List<byte[]> samples(boolean cb, int id, int want, int tries, long seed) {
         Random r = new Random(seed);
         Set<String> seen = new LinkedHashSet<>();

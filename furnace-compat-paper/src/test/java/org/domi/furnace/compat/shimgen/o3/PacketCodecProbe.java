@@ -53,6 +53,17 @@ public final class PacketCodecProbe {
         }
     }
 
+    /** 이 조각을 읽고 남기는 바이트 수(못 읽으면 -1). 본문 뒤에 군더더기가 붙은 패킷을 가려낼 수 있나 본다. */
+    public static int left(boolean cb, byte[] frame) {
+        try {
+            ByteBuf in = Unpooled.wrappedBuffer(frame);
+            (cb ? clientbound : serverbound).decode(in);
+            return in.readableBytes();
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
     /** 게임 단계 패킷 클래스 → STREAM_CODEC 상태("ok"·"null"·"missing"). 플러그인은 이 상수를 직접 쓰기도 한다. */
     public static Map<String, String> declaredCodecs() throws ClassNotFoundException, IllegalAccessException {
         Map<String, String> out = new TreeMap<>();
