@@ -154,6 +154,12 @@ public enum MetaKind {
         boolean appliesTo(String itemType) { return itemType.equals("minecraft:goat_horn"); }
     },
 
+    /** 방패: 무늬 겹과 바탕 색(Paper SHIELD). */
+    SHIELD("SHIELD", Set.of("minecraft:banner_patterns", "minecraft:base_color")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:shield"); }
+    },
+
     /** 블록 정보를 담는 아이템(Paper TILE_ENTITY — 방패 제외). 블록 컴포넌트는 저장 때 "unhandled" 에 담긴다. */
     BLOCK_STATE("TILE_ENTITY", Set.of()) {
         @Override

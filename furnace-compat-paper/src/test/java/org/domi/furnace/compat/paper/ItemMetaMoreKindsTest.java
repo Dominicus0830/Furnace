@@ -9,6 +9,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.DyeColor;
+import org.bukkit.block.Banner;
+import org.bukkit.block.banner.Pattern;
+import org.bukkit.block.banner.PatternType;
 import org.bukkit.block.Chest;
 import org.bukkit.block.ShulkerBox;
 import org.bukkit.Material;
@@ -23,6 +26,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.AxolotlBucketMeta;
 import org.bukkit.inventory.meta.BlockStateMeta;
 import org.bukkit.inventory.meta.BundleMeta;
+import org.bukkit.inventory.meta.ShieldMeta;
 import org.bukkit.inventory.meta.CompassMeta;
 import org.bukkit.inventory.meta.CrossbowMeta;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
@@ -176,6 +180,22 @@ class ItemMetaMoreKindsTest {
         assertThrows(IllegalArgumentException.class, () -> back.setBlockState(chest));
         back.clearBlockState();
         assertFalse(back.hasBlockState());
+    }
+
+    @Test
+    void shieldKeepsBaseColorAndPatterns() throws Exception {
+        ShieldMeta m = meta(Material.SHIELD);
+        assertNull(m.getBaseColor());
+        m.setBaseColor(DyeColor.LIGHT_BLUE);
+        m.addPattern(new Pattern(DyeColor.RED, PatternType.CROSS));
+        ShieldMeta back = roundTrip(Material.SHIELD, m);
+        assertEquals(DyeColor.LIGHT_BLUE, back.getBaseColor());
+        assertEquals(m.getPatterns(), back.getPatterns());
+        Banner banner = (Banner) ((BlockStateMeta) back).getBlockState();
+        assertEquals(DyeColor.LIGHT_BLUE, banner.getBaseColor());
+        assertEquals(1, banner.numberOfPatterns());
+        ((BlockStateMeta) back).clearBlockState();
+        assertFalse(((BlockStateMeta) back).hasBlockState());
     }
 
     @Test
