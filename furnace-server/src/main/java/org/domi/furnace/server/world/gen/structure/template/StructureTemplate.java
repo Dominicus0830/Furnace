@@ -15,6 +15,7 @@ import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.server.world.BlockAttrs;
 import org.domi.furnace.server.world.BlockRegistry;
+import org.domi.furnace.server.world.ChunkSnapshot;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate")
 public final class StructureTemplate {
@@ -30,12 +31,18 @@ public final class StructureTemplate {
 
     public record EntityInfo(double x, double y, double z, int bx, int by, int bz, NbtCompound nbt) {}
 
+    /** 템플릿 칸의 사용자 블록 표시(공개 API CustomBlocks). row 는 CustomBlockEntry.write 꼴 — 고치지 않는다. */
+    public record CustomBlock(int x, int y, int z, NbtCompound row) {}
+
     // 바닐라 템플릿은 fillFromWorld 가 제자리에서 고치는 객체다(Bukkit Structure#fill·구조물 블록 저장이 저장소의 같은 템플릿을 바꾼다) — fillWith 만 바꾼다
     public int sizeX, sizeY, sizeZ;
     private List<List<BlockInfo>> palettes;
     private List<EntityInfo> entities;
     /** Paper StructureTemplate.persistentDataContainer — 플러그인 영속 데이터(BukkitValues). 이 객체로 잠그고 고친다. */
     private final NbtCompound bukkitValues = new NbtCompound();
+
+    /** 사용자 블록 표시(보통 비어 있다). 파일에는 청크와 같이 BukkitValues 의 {@link ChunkSnapshot#CUSTOM_BLOCKS_KEY} 로 — Paper 는 보관하고 바닐라는 무시한다. */
+    private List<CustomBlock> customBlocks = List.of();
 
     /** 바닐라 StructureTemplate.author — 파일에는 저장되지 않는다(구조물 블록의 작성자 칸 전달용). */
     private volatile String author = "";
@@ -59,10 +66,20 @@ public final class StructureTemplate {
         return new StructureTemplate(sx, sy, sz, List.of(List.copyOf(blocks)), List.copyOf(entities));
     }
 
+    /** {@link #ofWorld} 에 사용자 블록 표시를 더한 것. */
+    public static StructureTemplate ofWorld(int sx, int sy, int sz, List<BlockInfo> blocks, List<EntityInfo> entities, List<CustomBlock> customBlocks) {
+        StructureTemplate t = ofWorld(sx, sy, sz, blocks, entities);
+        t.customBlocks = List.copyOf(customBlocks);
+        return t;
+    }
+
+    public List<CustomBlock> customBlocks() { return customBlocks; }
+
     /** 팔레트 하나만 남긴 보기(같은 칸 목록을 공유) — 팔레트 번호를 골라 놓을 때. 번호가 범위 밖이면 IndexOutOfBoundsException. */
     public StructureTemplate onlyPalette(int index) {
         StructureTemplate t = new StructureTemplate(sizeX, sizeY, sizeZ, List.of(palettes.get(index)), entities);
         t.author = author;
+        t.customBlocks = customBlocks;
         return t;
     }
 
@@ -73,6 +90,7 @@ public final class StructureTemplate {
     public synchronized void fillWith(StructureTemplate filled) {
         this.palettes = filled.palettes;
         this.entities = filled.entities;
+        this.customBlocks = filled.customBlocks;
         this.sizeX = filled.sizeX;
         this.sizeY = filled.sizeY;
         this.sizeZ = filled.sizeZ;
@@ -153,7 +171,19 @@ public final class StructureTemplate {
         StructureTemplate t = new StructureTemplate(sx, sy, sz, palettes, entities);
         // Paper load: BukkitValues 가 compound 면 영속 데이터로 싣는다
         if (root.tags().get("BukkitValues") instanceof NbtCompound pdc) t.bukkitValues.tags().putAll(pdc.copy().tags());
+        if (t.bukkitValues.tags().remove(ChunkSnapshot.CUSTOM_BLOCKS_KEY) instanceof NbtList marks) t.customBlocks = readCustomBlocks(marks);
         return t;
+    }
+
+    private static List<CustomBlock> readCustomBlocks(NbtList list) {
+        List<CustomBlock> out = new ArrayList<>();
+        for (Object o : list.items()) {
+            if (!(o instanceof NbtCompound c) || !(c.tags().get("pos") instanceof int[] p) || p.length != 3) continue;
+            NbtCompound row = c.copy();
+            row.tags().remove("pos");
+            out.add(new CustomBlock(p[0], p[1], p[2], row));
+        }
+        return List.copyOf(out);
     }
 
     private static int intAt(NbtList l, int i) { return i < l.size() && l.get(i) instanceof Integer v ? v : 0; }
@@ -270,7 +300,18 @@ public final class StructureTemplate {
         root.putList("entities", es);
         root.putList("size", intList(sizeX, sizeY, sizeZ));
         synchronized (bukkitValues) {
-            if (!bukkitValues.tags().isEmpty()) root.putCompound("BukkitValues", bukkitValues.copy());   // Paper save: 비어 있지 않을 때만
+            NbtCompound values = bukkitValues.copy();
+            if (!customBlocks.isEmpty()) {
+                NbtList marks = new NbtList(NbtIo.TAG_COMPOUND);
+                for (CustomBlock c : customBlocks) {
+                    NbtCompound row = new NbtCompound();
+                    row.putIntArray("pos", new int[] {c.x(), c.y(), c.z()});
+                    row.tags().putAll(c.row().copy().tags());
+                    marks.add(row);
+                }
+                values.putList(ChunkSnapshot.CUSTOM_BLOCKS_KEY, marks);
+            }
+            if (!values.tags().isEmpty()) root.putCompound("BukkitValues", values);   // Paper save: 비어 있지 않을 때만
         }
         root.putInt("DataVersion", DATA_VERSION);
         return root;

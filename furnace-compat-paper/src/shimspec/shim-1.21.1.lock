@@ -20,6 +20,29 @@ M	co/aikar/timings/TimingHandler	startTiming	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	startTimingIfSync	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	stopTiming	()V	1	-
 M	co/aikar/timings/TimingHandler	stopTimingIfSync	()V	1	-
+C	com/destroystokyo/paper/loottable/PaperLootableInventoryData	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	com/destroystokyo/paper/loottable/PaperLootableInventoryData
+F	com/destroystokyo/paper/loottable/PaperLootableInventoryData	lastFill	J	2	-
+F	com/destroystokyo/paper/loottable/PaperLootableInventoryData	nextRefill	J	2	-
+F	com/destroystokyo/paper/loottable/PaperLootableInventoryData	numRefills	I	2	-
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData	<init>	()V	1	-
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData	canPlayerLoot	(Ljava/util/UUID;Lio/papermc/paper/configuration/WorldConfiguration;)Z	0	-
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData	getLastFill	()J	1	-
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData	getLastLooted	(Ljava/util/UUID;)Ljava/lang/Long;	0	-
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData	getNextRefill	()J	0	-
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData	hasPlayerLooted	(Ljava/util/UUID;)Z	0	-
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData	loadNbt	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData	saveNbt	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData	setNextRefill	(J)J	0	-
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData	setPlayerLootedState	(Ljava/util/UUID;Z)V	0	-
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData	shouldClearLootTable	(Ljava/lang/Object;Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface;Lnet/minecraft/world/entity/player/Player;)Z	1	<T:Ljava/lang/Object;>(TT;Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface<TT;>;Lnet/minecraft/world/entity/player/Player;)Z
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData	shouldReplenish	(Ljava/lang/Object;Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface;Lnet/minecraft/world/entity/player/Player;)Z	1	<T:Ljava/lang/Object;>(TT;Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface<TT;>;Lnet/minecraft/world/entity/player/Player;)Z
+C	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	1545	paper-server-1.21.1
+Q	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface	getInventoryForEvent	(Ljava/lang/Object;)Lcom/destroystokyo/paper/loottable/LootableInventory;	1025	(TT;)Lcom/destroystokyo/paper/loottable/LootableInventory;
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface	hasLootTable	(Ljava/lang/Object;)Z	1025	(TT;)Z
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface	paperConfig	(Ljava/lang/Object;)Lio/papermc/paper/configuration/WorldConfiguration;	1025	(TT;)Lio/papermc/paper/configuration/WorldConfiguration;
+M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface	setSeed	(Ljava/lang/Object;J)V	1025	(TT;J)V
 C	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe	1057	java/lang/Object	net/minecraft/world/item/crafting/Recipe	<C::Lnet/minecraft/world/item/crafting/RecipeInput;>Ljava/lang/Object;Lnet/minecraft/world/item/crafting/Recipe<TC;>;	-	paper-server-1.21.1
 Q	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe
 C	net/minecraft/CrashReportCategory	33	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -3124,6 +3147,7 @@ F	net/minecraft/world/entity/vehicle/AbstractMinecart	targetDeltaMovement	Lnet/m
 M	net/minecraft/world/entity/vehicle/AbstractMinecart	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	1057	net/minecraft/world/entity/vehicle/AbstractMinecart	net/minecraft/world/entity/vehicle/ContainerEntity	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	lootTableSeed	J	1	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	lootableData	Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	16	-
 M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	clearContent	()V	1	-
 C	net/minecraft/world/entity/vehicle/Boat	33	net/minecraft/world/entity/vehicle/VehicleEntity	net/minecraft/world/entity/Leashable,net/minecraft/world/entity/VariantHolder	-	-	paper-server-1.21.1
@@ -3142,6 +3166,7 @@ Q	net/minecraft/world/entity/vehicle/Boat$Status
 E	net/minecraft/world/entity/vehicle/Boat$Status	5
 C	net/minecraft/world/entity/vehicle/ChestBoat	33	net/minecraft/world/entity/vehicle/Boat	net/minecraft/world/entity/HasCustomInventoryScreen,net/minecraft/world/entity/vehicle/ContainerEntity	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/vehicle/ChestBoat	lootTableSeed	J	2	-
+F	net/minecraft/world/entity/vehicle/ChestBoat	lootableData	Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	16	-
 M	net/minecraft/world/entity/vehicle/ChestBoat	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/Boat;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/vehicle/ChestBoat	clearContent	()V	1	-
 C	net/minecraft/world/entity/vehicle/ContainerEntity	1537	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/MenuProvider	-	-	paper-server-1.21.1
@@ -4189,6 +4214,7 @@ F	net/minecraft/world/level/block/entity/LecternBlockEntity	page	I	0	-
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	pageCount	I	2	-
 C	net/minecraft/world/level/block/entity/LidBlockEntity	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	1057	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/RandomizableContainer	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	lootableData	Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	16	-
 C	net/minecraft/world/level/block/entity/SculkCatalystBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider,net/minecraft/world/level/gameevent/vibrations/VibrationSystem	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	lastVibrationFrequency	I	1	-
