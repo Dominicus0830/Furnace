@@ -621,13 +621,13 @@ public final class PluginGameEvents implements GameEvents {
         if (e instanceof org.domi.furnace.server.entity.LightningBolt) {
             // CraftBukkit doEntityAddEventCalling: 번개는 EntitySpawnEvent 대신 LightningStrikeEvent. 명령·API·스포너가 만든 것만 여기서 부르고,
             // 원인을 정해 직접 부른 곳(strikeLightning)에서 들어오는 기본 스폰은 이미 이벤트를 거쳤으므로 다시 부르지 않는다.
-            int cause = switch (e.spawnReason()) {
+            int cause = switch (e.spawnEventReason()) {
                 case "COMMAND" -> LIGHTNING_COMMAND;
                 case "CUSTOM" -> LIGHTNING_CUSTOM;
                 case "SPAWNER" -> LIGHTNING_SPAWNER;
                 default -> LIGHTNING_UNKNOWN;
             };
-            if (cause == LIGHTNING_UNKNOWN && "DEFAULT".equals(e.spawnReason())) return true;
+            if (cause == LIGHTNING_UNKNOWN && "DEFAULT".equals(e.spawnEventReason())) return true;
             return lightningStrike(e, cause);
         }
         if (e instanceof org.domi.furnace.server.entity.Projectile) {
@@ -642,7 +642,7 @@ public final class PluginGameEvents implements GameEvents {
             if (!wCreatureSpawn.on()) return true;
             CreatureSpawnEvent.SpawnReason reason;
             try {
-                reason = CreatureSpawnEvent.SpawnReason.valueOf(e.spawnReason());
+                reason = CreatureSpawnEvent.SpawnReason.valueOf(e.spawnEventReason());
             } catch (IllegalArgumentException ex) {
                 reason = CreatureSpawnEvent.SpawnReason.DEFAULT;
             }

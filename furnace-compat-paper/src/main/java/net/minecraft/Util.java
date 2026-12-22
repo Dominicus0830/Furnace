@@ -37,6 +37,19 @@ public class Util {
     private static final java.util.concurrent.ExecutorService BACKGROUND_EXECUTOR = makeExecutor("Main", -1);
     private static final java.util.concurrent.ExecutorService IO_POOL = makeIoExecutor("IO-Worker-", false);
     private static final java.util.concurrent.ExecutorService DOWNLOAD_POOL = makeIoExecutor("Download-", true);
+    /** Paper PROFILE_EXECUTOR: 프로필 조회 일꾼 두 개. 처음 맡길 때 스레드가 생기고, 서버가 꺼질 때 붙잡지 않게 데몬이다(Paper 는 프로세스를 강제로 끝낸다). */
+    public static final java.util.concurrent.ExecutorService PROFILE_EXECUTOR = java.util.concurrent.Executors.newFixedThreadPool(2, new java.util.concurrent.ThreadFactory() {
+        private final java.util.concurrent.atomic.AtomicInteger count = new java.util.concurrent.atomic.AtomicInteger();
+
+        @Override
+        public Thread newThread(Runnable run) {
+            Thread t = new Thread(run);
+            t.setName("Profile Lookup Executor #" + count.getAndIncrement());
+            t.setDaemon(true);
+            t.setUncaughtExceptionHandler((thread, e) -> LOGGER.error("Uncaught exception in thread {}", thread.getName(), e));
+            return t;
+        }
+    });
     /** 바닐라 thePauser: IDE 에서 멈출 때 쓰는 소비자(기본은 아무것도 안 함). 서버는 IDE 가 아니라 {@link #logAndPauseIfInIde} 가 부르지 않는다. */
     private static Consumer<String> thePauser = s -> {};
     private static final DateTimeFormatter FILENAME_DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss");

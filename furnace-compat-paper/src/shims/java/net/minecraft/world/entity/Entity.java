@@ -23,7 +23,7 @@ class Entity {
     }
 
     /** 월드의 엔티티면 그 Bukkit 객체. {@link EntityType#create} 로 만들어 아직 월드에 없으면 null — 넣는 순간 묶인다. */
-    private volatile CraftEntity bukkitEntity;   // Paper 와 같은 이름 — 플러그인이 리플렉션으로 제 CraftEntity 를 넣는다(그 객체도 같은 핸들을 감싼다)
+    @org.domi.furnace.compat.nms.NmsLinkedField private volatile CraftEntity bukkitEntity;   // Paper 와 같은 이름 — 플러그인이 리플렉션으로 제 CraftEntity 를 넣는다(그 객체도 같은 핸들을 감싼다)
     /** 아직 월드에 없는 엔티티의 상태(T-212). 월드에 넣으면 null. */
     private volatile Detached detached;
 
@@ -35,8 +35,21 @@ class Entity {
 
     /** 호환 모듈 전용({@code generation} 필드 쓰기). */
     public void furnaceSetGenerationField(boolean value) { furnaceGeneration = value; }
-    /** Paper 필드: 스폰 이유. NMS 로 만든 엔티티를 넣을 때 엔티티에 붙는다. 월드의 엔티티 shim 에서는 읽어도 null 이다(채워 두지 않는다). */
-    public org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason;
+    /** 호환 모듈 전용({@code spawnReason} 필드 읽기). 월드 밖에서 저장을 읽었으면(load) 거기 적힌·짐작한 이유가 있다(Paper 와 같다). 플레이어는 늘 DEFAULT. */
+    public org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason furnaceSpawnReason() {
+        if (this instanceof net.minecraft.world.entity.player.Player) return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT;
+        String name = (String) furnaceNamedField("Entity#spawnReason", "Entity#spawnReason");
+        if (name != null) {
+            for (var r : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.values()) if (r.name().equals(name)) return r;
+        }
+        return detached != null && name == null ? null : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT;
+    }
+
+    /** 호환 모듈 전용({@code spawnReason} 필드 쓰기). */
+    public void furnaceSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason value) {
+        furnaceSetNamedField("Entity#spawnReason", "Entity#spawnReason", value == null ? null : value.name());
+    }
+
     /** Paper 필드 {@code Entity.forceDrops} 의 저장 칸 — 서버에 같은 개념이 없는 Paper 쪽 상태라 엔티티마다 제 값을 쥔다(필드 리다이렉트로만 읽고 쓴다). */
     private volatile boolean furnaceForceDrops;
 
@@ -594,7 +607,8 @@ class Entity {
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.EjectPassengers
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal
-                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCooldowns)) {
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCooldowns
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCombat)) {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }
         try {
@@ -697,6 +711,9 @@ class Entity {
         return detached == null && bukkitEntity != null && f() instanceof org.domi.furnace.api.entity.Player;
     }
 
+    /** 호환 모듈 전용(NmsMobEffectOps): 효과 조작 하나. 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceEffectEdit(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit op) { return furnaceEdit(what, op); }
+
     /** 호환 모듈 전용(손 {@code Animal#spawnChildFromBreeding}): 서버 동물의 번식 하나(op 는 EntityEdit.OnBreed). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceBreedEdit(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBreed op) { return furnaceEdit(what, op); }
 
@@ -707,6 +724,50 @@ class Entity {
     public Object furnacePaperValue(String key) {
         var m = furnacePaperValues;
         return m == null ? null : m.get(key);
+    }
+
+    /** 호환 모듈 전용: 그 칸의 객체 하나(처음 물을 때 만들고 늘 같은 객체 — 바닐라 final 필드의 보기). */
+    @SuppressWarnings("unchecked")
+    public <T> T furnacePaperValue(String key, java.util.function.Supplier<T> make) {
+        Object v = furnacePaperValue(key);
+        if (v == null) {
+            synchronized (this) {
+                v = furnacePaperValue(key);
+                if (v == null) furnaceSetPaperValue(key, v = make.get());
+            }
+        }
+        return (T) v;
+    }
+
+    /** 월드 밖에서 꺼내 간 서버 배열(명세 배열 필드 — 원소 쓰기는 기록되지 않아 넣기 직전에 내용을 통째로 기록한다). */
+    private java.util.Map<String, Object> furnaceDetachedArrays;
+
+    /**
+     * 호환 모듈 전용: 바닐라에서 final 인 배열 필드 — 서버 배열 그 자체라 원소를 고치면 곧 서버 값이다. 월드 밖이면 임시 서버 엔티티의 배열이고, 고친 내용은
+     * 월드에 넣을 때 옮겨진다(넣은 뒤에는 필드를 다시 읽어야 새 서버 배열이다).
+     */
+    public Object furnaceArrayField(String what, String key) {
+        Detached d = detached;
+        if (d == null) return furnaceNamedField(what, key);
+        synchronized (d) {
+            if (furnaceDetachedArrays == null) furnaceDetachedArrays = new java.util.HashMap<>();
+            Object v = furnaceDetachedArrays.get(key);
+            if (v == null) furnaceDetachedArrays.put(key, v = furnaceNamedField(what, key));
+            return v;
+        }
+    }
+
+    /** 월드에 넣기 직전: 넣을 기록에 아직 없는 월드 밖 상태(장비 목록에 놓은 뒤 고친 스택·배열 원소)를 적는다. */
+    private void furnaceFlushDetached() {
+        if (this instanceof LivingEntity held) held.furnaceFlushEquipment();
+        var arrays = furnaceDetachedArrays;
+        if (arrays != null) arrays.forEach((key, v) -> furnaceSetNamedField(key, key, org.domi.furnace.compat.nms.NmsEntityFields.copyOf(v)));
+    }
+
+    /** 월드에 들어간 직후: 서버 쪽이 이제야 생긴 보기를 잇는다. */
+    private void furnaceAttached() {
+        furnaceDetachedArrays = null;
+        if (furnacePaperValue("WitherBoss#bossEvent") instanceof org.domi.furnace.compat.nms.NmsLiveBossEvent bar) bar.attached(this);
     }
 
     /** 호환 모듈 전용: 서버에 대응이 없는 Paper 필드 값 쓰기. */
@@ -1489,7 +1550,7 @@ class Entity {
     protected void furnaceDetachedLoaded(net.minecraft.nbt.CompoundTag tag) {}
 
     /** 종류별 조각 전용: 아직 월드에 없는 엔티티인가(EntityType#create 로 만들어 넣기 전). */
-    protected boolean furnaceNotInWorld() { return detached != null; }
+    public boolean furnaceNotInWorld() { return detached != null; }
 
     /**
      * 아직 월드 밖인 엔티티가 엔티티 참조 필드(낚싯찌 hookedIn·로켓 attachedToEntity)에 넣은 객체. 서버 샌드박스는 다른 엔티티를 찾지 못해 그 값이 null 이라,
@@ -1601,7 +1662,6 @@ class Entity {
             LOG.log(System.Logger.Level.ERROR, "Attempted Double World add on " + this, new Throwable());
             return AddResult.ADDED;
         }
-        if (events && spawnReason == null) spawnReason = reason;
         if (d.removed) return AddResult.REFUSED;
         if (events && this instanceof net.minecraft.world.entity.item.ItemEntity item) {
             // Paper ServerLevel#addEntity: 지운 것 다음에 빈 아이템이면 거짓, 그다음 captureDrops 가 차 있으면 세상에 넣지 않고 목록에 싣고 참(스폰 이벤트 없음)
@@ -1615,9 +1675,9 @@ class Entity {
         String id = EntityType.getKey(d.type).toString();
         int x = (int) Math.floor(d.x), y = (int) Math.floor(d.y), z = (int) Math.floor(d.z);
         var world = level.getWorld().furnaceHandle();
-        if (this instanceof LivingEntity held) held.furnaceFlushEquipment();
+        furnaceFlushDetached();
         var ops = d.beginAdd(world);
-        String why = spawnReason == null ? null : spawnReason.name();
+        String why = events && reason != null ? reason.name() : null;   // 엔티티가 든 이유가 없을 때만 그 이유도 된다(서버 addingWithReason)
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         org.domi.furnace.api.internal.ChunkInternals.NmsEntityAdd r;
         try {
@@ -1637,6 +1697,7 @@ class Entity {
         bukkitEntity = c;
         detached = null;
         d.endAdd(true);
+        furnaceAttached();
         return AddResult.ADDED;
     }
 
@@ -1721,12 +1782,11 @@ class Entity {
         java.util.List<Entity> order = getSelfAndPassengers().toList();
         for (Entity e : order) {
             e.furnaceGeneration = false;
-            if (e.spawnReason == null) e.spawnReason = reason;
         }
         int x = (int) Math.floor(d.x), y = (int) Math.floor(d.y), z = (int) Math.floor(d.z);
         var world = level.getWorld().furnaceHandle();
         var spec = furnaceSpec(world);
-        String why = spawnReason == null ? null : spawnReason.name();
+        String why = reason == null ? null : reason.name();
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         org.domi.furnace.api.internal.ChunkInternals.NmsGroupAdd group;
         try {
@@ -1750,6 +1810,7 @@ class Entity {
             e.bukkitEntity = c;
             e.detached = null;
             ed.endAdd(true);
+            e.furnaceAttached();
         }
         return group.result();
     }
@@ -1760,7 +1821,7 @@ class Entity {
         java.util.List<Entity> riders = d.passengersCopy();
         java.util.List<org.domi.furnace.api.internal.ChunkInternals.NmsEntitySpec> ps = new java.util.ArrayList<>(riders.size());
         for (Entity p : riders) ps.add(p.furnaceSpec(world));
-        if (this instanceof LivingEntity held) held.furnaceFlushEquipment();
+        furnaceFlushDetached();
         return new org.domi.furnace.api.internal.ChunkInternals.NmsEntitySpec(EntityType.getKey(d.type).toString(), d.beginAdd(world), ps);
     }
 

@@ -23,6 +23,9 @@ public interface ScoreboardInternals {
     /** Paper {@code getNewScoreboard}: 저장하지 않는 새 점수판. 통계·기준 점수는 주 점수판처럼 오르고, 패킷은 이 점수판을 보는 플레이어에게만 간다. */
     Board newBoard();
 
+    /** 통계·기준 점수가 오르는 점수판 전부(Paper CraftScoreboardManager 의 목록): 주 점수판과 플러그인이 만들어 아직 쓰는 점수판. */
+    default java.util.List<Board> all() { return java.util.List.of(main()); }
+
     /** 플레이어가 보는 점수판(Paper {@code getPlayerBoard} — 따로 단 것이 없으면 주 점수판). */
     Board playerBoard(java.util.UUID player);
 

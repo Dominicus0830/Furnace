@@ -29,6 +29,7 @@ class net.minecraft.network.VarInt
   write -> @hand pure
   writeOld -> @hand pure
 class net.minecraft.network.chat.ClickEvent
+class net.minecraft.locale.Language
 class net.minecraft.network.chat.HoverEvent
 class net.minecraft.network.chat.Style
 class net.minecraft.network.chat.TextColor

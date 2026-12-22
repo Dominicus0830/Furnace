@@ -1,5 +1,6 @@
 // 패킷 shim 덧붙임: 생성기가 "@@ <'$' 클래스 이름>" 아래 글을 그 클래스 몸통 끝에 그대로 넣는다.
 // 바닐라 1.21.1 의 편의 생성자·변환 접근자·상수 중 필드 나열로 안 떨어지는 것만 손으로 쓴다(바닐라 코드 복사 아님 — 공개 동작을 따라 새로 씀).
+// "//@ctor 문장" 줄은 필드 나열 생성자 끝에서 돈다.
 // 엔티티를 받는 생성자는 Entity#getId 가 네트워크 id 를 내보내지 않으므로 그 자리에서 UnsupportedNmsCall 이 난다(바닐라 서명은 있어 링크는 된다).
 
 @@ net.minecraft.network.protocol.game.ClientboundAddEntityPacket
@@ -121,10 +122,24 @@ public static final int DEMO_PARAM_HINT_2 = 102;
 public static final int DEMO_PARAM_HINT_3 = 103;
 public static final int DEMO_PARAM_HINT_4 = 104;
 
+@@ net.minecraft.network.protocol.game.ClientboundGameEventPacket$Type
+// 바닐라: 만든 종류는 번호로 찾는 표에 스스로 들어간다
+static final it.unimi.dsi.fastutil.ints.Int2ObjectMap<Type> TYPES = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+//@ctor TYPES.put(id, this);
+
 @@ net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
 public <T extends net.minecraft.core.particles.ParticleOptions> ClientboundLevelParticlesPacket(T particle, boolean overrideLimiter,
         double x, double y, double z, float xDist, float yDist, float zDist, float maxSpeed, int count) {
     this(x, y, z, xDist, yDist, zDist, maxSpeed, count, overrideLimiter, particle);
+}
+
+@@ net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket
+// Paper: 남에게 보일 때 숨길 정보를 지울지(기본 설정에서는 지울 것이 없다)
+private boolean sanitize;
+
+public ClientboundSetEquipmentPacket(int entity, java.util.List<java.lang.Object> slots, boolean sanitize) {
+    this(entity, slots);
+    this.sanitize = sanitize;
 }
 
 @@ net.minecraft.network.protocol.game.ClientboundMapItemDataPacket
@@ -293,7 +308,13 @@ public ServerboundSignUpdatePacket(net.minecraft.core.BlockPos pos, boolean isFr
     this(pos, new String[] {line1, line2, line3, line4}, isFrontText);
 }
 
+@@ net.minecraft.network.protocol.game.ServerboundUseItemPacket
+// Paper: 받은 시각(손 바꾸기 속도 제한이 본다) — 버퍼에서 읽을 때만 찬다
+public long timestamp;
+
 @@ net.minecraft.network.protocol.game.ServerboundUseItemOnPacket
+public long timestamp;   // Paper: 받은 시각
+
 public ServerboundUseItemOnPacket(net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult blockHit, int sequence) {
     this(blockHit, hand, sequence);
 }

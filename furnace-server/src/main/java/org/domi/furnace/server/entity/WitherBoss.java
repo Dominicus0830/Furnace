@@ -35,6 +35,8 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     private final int[] nextHeadUpdate = new int[2];
     private final int[] idleHeadUpdates = new int[2];
     private int destroyBlocksTick;
+    /** 옆 머리 둘의 각도(클라이언트는 스스로 계산한다 — 서버 값은 getHeadXRot·getHeadYRot 를 읽는 플러그인 몫). */
+    private final float[] xRotHeads = new float[2], yRotHeads = new float[2], xRotOHeads = new float[2], yRotOHeads = new float[2];
     /** bossEvent: 보라·통짜 막대, 화면 어둡게(이름은 만들 때의 getDisplayName). */
     private final org.domi.furnace.server.bossbar.ServerBossEvent bossEvent;
 
@@ -142,18 +144,47 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
     // ------------------------------------------------------------------ 움직임·AI
 
+    /** aiStep 의 옆 머리 돌리기: 그 머리의 표적을 틱마다 위아래 40도·좌우 10도까지 따라가고, 표적이 없으면 몸 방향으로 돌아온다. */
+    private void turnHeads() {
+        for (int i = 0; i < 2; i++) {
+            yRotOHeads[i] = yRotHeads[i];
+            xRotOHeads[i] = xRotHeads[i];
+        }
+        for (int i = 0; i < 2; i++) {
+            int id = getAlternativeTarget(i + 1);
+            Targetable t = id > 0 ? byId(id) : null;
+            if (t == null) {
+                yRotHeads[i] = rotlerp(yRotHeads[i], yBodyRot, 10.0F);
+                continue;
+            }
+            double dx = t.x() - headX(i + 1), dy = t.eyeY() - headY(i + 1), dz = t.z() - headZ(i + 1);
+            double flat = Math.sqrt(dx * dx + dz * dz);
+            float yaw = (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dz, dx) * (180.0F / (float) Math.PI)) - 90.0F;
+            float pitch = (float) -(org.domi.furnace.server.entity.ai.control.Mth.atan2(dy, flat) * (180.0F / (float) Math.PI));
+            xRotHeads[i] = rotlerp(xRotHeads[i], pitch, 40.0F);
+            yRotHeads[i] = rotlerp(yRotHeads[i], yaw, 10.0F);
+        }
+    }
+
+    private static float rotlerp(float from, float to, float max) {
+        return from + Math.clamp(org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(to - from), -max, max);
+    }
+
     private double headX(int i) {
         if (i <= 0) return x();
         float a = (yBodyRot + 180 * (i - 1)) * (float) (Math.PI / 180.0);
-        return x() + org.domi.furnace.server.entity.ai.control.Mth.cos(a) * 1.3 * 1.0;
+        return x() + org.domi.furnace.server.entity.ai.control.Mth.cos(a) * 1.3 * scale();
     }
 
-    private double headY(int i) { return y() + (i <= 0 ? 3.0F : 2.2F); }
+    private double headY(int i) { return y() + (i <= 0 ? 3.0F : 2.2F) * scale(); }
+
+    /** 바닐라 getScale: 크기 속성(머리 자리가 함께 커진다). */
+    private float scale() { return (float) attributeValue(Attribute.SCALE); }
 
     private double headZ(int i) {
         if (i <= 0) return z();
         float a = (yBodyRot + 180 * (i - 1)) * (float) (Math.PI / 180.0);
-        return z() + org.domi.furnace.server.entity.ai.control.Mth.sin(a) * 1.3 * 1.0;
+        return z() + org.domi.furnace.server.entity.ai.control.Mth.sin(a) * 1.3 * scale();
     }
 
     @Override
@@ -177,6 +208,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
         setDeltaMovement(mx, my, mz);
         if (mx * mx + my * my + mz * mz > 0.05) setYRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(mz, mx) * (180.0F / (float) Math.PI)) - 90.0F);
         super.aiStep();
+        turnHeads();
         // 머리 위치 입자는 클라이언트 몫이지만 엔티티 난수는 같은 수만큼 쓴다(가우시안 3 + 조건부)
         boolean powered = isPowered();
         for (int i = 0; i < 3; i++) {

@@ -735,7 +735,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     }
 
     /** 효과가 바뀐 시점(바닐라 effectsDirty)의 갱신 둘: updateInvisibilityStatus · updateGlowingStatus. */
-    private void updateEffectStatus() {
+    public void updateEffectStatus() {
         updateInvisibilityStatus();
         syncGlowingFlag();
     }
@@ -1107,8 +1107,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         setAbsorptionAmount(Math.max(absorptionAmount - absorbed, 0.0F));
         awardDealtStat("minecraft:damage_dealt_absorbed", absorbed);
         // alive 는 피해 전 isAlive()(바닐라와 같다). 낙하 위치는 CombatTracker.recordDamage 처럼 맞은 순간의 것
-        getCombatTracker().recordDamage(DamageType.byKey(source.type()), f, currentFallLocation(), fallDistance, tickCount, health() > 0.0F,
-                org.domi.furnace.server.entity.damage.DamageSource.nameOf(causing), org.domi.furnace.server.entity.damage.DamageSource.nameOf(direct));
+        recordCombat(new org.domi.furnace.server.entity.damage.DamageSource(DamageType.byKey(source.type()), causing, direct, null), f);
         setHealth(health() - f);
         setAbsorptionAmount(absorptionAmount - f);
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE);   // btn:1542
@@ -1546,6 +1545,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     @Override
     public void baseTick() {
+        oAttackAnim = attackAnim;
         int oldAir = getAirSupply();
         super.baseTick();
         if (isAlive()) {
@@ -1614,11 +1614,13 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public void tick() {
         super.tick();
         if (isRemoved()) return;
+        updateSwimAmount();
         if (isSleeping() && !checkBedExists()) stopSleeping();
         updateSwingTime();
         updateUsingItem();
         tickArrowCount();
         detectEquipmentUpdates();
+        if (combatTracker != null && tickCount % 20 == 0) recheckCombat();
         aiStep();
         double dx = x() - xo, dz = z() - zo;
         float f = (float) (dx * dx + dz * dz);
@@ -1637,6 +1639,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         while (xRot() - xRotO >= 180.0F) xRotO += 360.0F;
         while (yHeadRot - yHeadRotO < -180.0F) yHeadRotO -= 360.0F;
         while (yHeadRot - yHeadRotO >= 180.0F) yHeadRotO += 360.0F;
+        fallFlyTicks = isFallFlyingFlag() ? fallFlyTicks + 1 : 0;
         refreshDirtyAttributes();
     }
 
@@ -1884,6 +1887,20 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** 바닐라 swingingArm(0 주 손, 1 보조 손). */
     public int swingingArmIndex() { return swingingArm; }
     public float attackAnim;
+    /** 바닐라 oAttackAnim(지난 틱의 휘두름)·swimAmount(헤엄 자세로 기우는 정도 0~1)·fallFlyTicks. 서버 계산에는 안 쓰이고 플러그인이 읽는다. */
+    public float oAttackAnim, swimAmount, swimAmountO;
+    public int fallFlyTicks;
+
+    /** 바닐라 updateSwimAmount: 헤엄 자세면 틱마다 0.09 씩 1 까지, 아니면 0 까지. */
+    private void updateSwimAmount() {
+        swimAmountO = swimAmount;
+        swimAmount = getPose() == POSE_SWIMMING ? Math.min(1.0F, swimAmount + 0.09F) : Math.max(0.0F, swimAmount - 0.09F);
+    }
+
+    /** 호환 계층(바닐라 lastHand·Armor·BodyItemStack 의 한 칸): 마지막으로 알린 장비. */
+    public ItemStack lastEquipment(EquipmentSlot slot) { return lastEquipmentItems.getOrDefault(slot, ItemStack.EMPTY); }
+
+    public void lastEquipment(EquipmentSlot slot, ItemStack value) { lastEquipmentItems.put(slot, value); }
 
     /** getCurrentSwingDuration: 성급함·전달체 힘이면 6−(1+증폭), 채굴 피로면 6+(1+증폭)×2, 아니면 6. */
     protected int getCurrentSwingDuration() {
@@ -1905,6 +1922,21 @@ public abstract class LivingEntity extends Entity implements Targetable {
             if (tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.Animate(id(), hand == 0 ? 0 : 3));
         }
     }
+
+    /** 바닐라 CombatTracker.recordDamage(source, amount). */
+    public void recordCombat(org.domi.furnace.server.entity.damage.DamageSource s, float amount) {
+        getCombatTracker().recordDamage(s.type(), amount, currentFallLocation(), fallDistance, tickCount, health() > 0.0F,
+                org.domi.furnace.server.entity.damage.DamageSource.nameOf(s.causing()), org.domi.furnace.server.entity.damage.DamageSource.nameOf(s.direct()),
+                s.causing() instanceof Player || s.causing() instanceof LivingEntity);
+    }
+
+    /** 바닐라 CombatTracker.getDeathMessage. */
+    public org.domi.furnace.api.text.Text combatDeathMessage() {
+        return getCombatTracker().getDeathMessage(displayName(), getKillCredit() == null ? null : getKillCredit().displayName());
+    }
+
+    /** 바닐라 CombatTracker.recheckStatus. */
+    public void recheckCombat() { getCombatTracker().recheckStatus(tickCount, isAlive()); }
 
     protected void updateSwingTime() {
         int duration = getCurrentSwingDuration();
@@ -2023,6 +2055,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         switch (method) {
             case "aiStep" -> aiStep();
             case "jumpFromGround" -> jumpFromGround();
+            case "tickEffects" -> tickEffects();
             default -> super.virtualCall(method);
         }
     }

@@ -35,6 +35,9 @@ public interface AttributeInstance {
      */
     void addModifier(AttributeModifier modifier);
 
+    /** 그 id 의 수정자가 있고 엔티티와 함께 저장되는가({@link #addTransientModifier} 로 달았거나 없으면 거짓). */
+    boolean isPermanent(String id);
+
     /** {@link #addModifier} 와 같지만 저장하지 않는다(Paper addTransientModifier). 서버를 다시 켜면 사라진다. */
     void addTransientModifier(AttributeModifier modifier);
 

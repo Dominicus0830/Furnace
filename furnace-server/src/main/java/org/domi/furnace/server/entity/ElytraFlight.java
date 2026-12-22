@@ -86,6 +86,8 @@ public final class ElytraFlight {
         // 겉날개 travel 은 같은 틱 뒤의 PlayerMotion.tick 이 한다(아래 fallFlyTicks 는 그 앞 값 — 땅에 닿아 풀리면 motion 이 0 으로)
         // Player.travel 의 창조 비행 갈래(겉날개 travel 뒤 플래그 7 을 끈다)는 PlayerMotion.elytraBody 가 travel 에 이어서 한다
         p.fallFlyTicks = p.isFallFlying() ? p.fallFlyTicks + 1 : 0;
+        p.swimAmountO = p.swimAmount;   // LivingEntity.updateSwimAmount
+        p.swimAmount = p.computedPose() == Entity.POSE_SWIMMING ? Math.min(1.0F, p.swimAmount + 0.09F) : Math.max(0.0F, p.swimAmount - 0.09F);
     }
 
     /** LivingEntity.updateFallFlying: 땅·탈것·부유면 끝, 겉날개면 10 틱마다 게임 이벤트, 20 틱마다 내구도 1. */

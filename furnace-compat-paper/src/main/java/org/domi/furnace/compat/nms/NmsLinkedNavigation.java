@@ -23,6 +23,12 @@ public final class NmsLinkedNavigation {
 
     private NmsLinkedNavigation() {}
 
+    /** 길찾기 없이 서버가 찾은 길(엔더 드래곤 노드 길)을 바닐라 길로(없으면 null). */
+    public static Path path(ChunkInternals.PathValue value) { return value == null ? null : L.fresh(value); }
+
+    /** 노드의 자리. */
+    public static double[] at(Node n) { return new double[] {(int) L.X.get(n), (int) L.Y.get(n), (int) L.Z.get(n)}; }
+
     /** 서버 몹의 길찾기 보기(종류에 맞는 클래스). 몹이 서버 몹이 아니면 UnsupportedNmsCall. */
     public static net.minecraft.world.entity.ai.navigation.PathNavigation create(Mob mob) {
         String kind = (String) mob.furnaceNavEdit("Mob#getNavigation", new NavEdit.Kind());
@@ -156,27 +162,33 @@ public final class NmsLinkedNavigation {
                     known.setNextNodeIndex(value.nextNodeIndex());
                     return known;
                 }
-                List<Node> nodes = new ArrayList<>(value.nodes().size());
-                for (ChunkInternals.PathNode n : value.nodes()) {
-                    Node node = new Node(n.x(), n.y(), n.z());
-                    WALKED.set(node, n.walkedDistance());
-                    MALUS.set(node, n.costMalus());
-                    CLOSED.set(node, n.closed());
-                    TYPE.set(node, TYPES[n.type()]);
-                    G.set(node, n.g());
-                    H.set(node, n.h());
-                    F.set(node, n.f());
-                    nodes.add(node);
-                }
-                var t = value.target();
-                Path path = new Path(nodes, new BlockPos(t.x(), t.y(), t.z()), value.reached());
-                path.setNextNodeIndex(value.nextNodeIndex());
+                Path path = fresh(value);
                 if (value.token() != null) {
                     paths.byToken.put(value.token(), path);
                     paths.tokens.put(path, value.token());
                 }
                 return path;
             }
+        }
+
+        /** 노드 사본으로 만든 새 길. */
+        static Path fresh(ChunkInternals.PathValue value) {
+            List<Node> nodes = new ArrayList<>(value.nodes().size());
+            for (ChunkInternals.PathNode n : value.nodes()) {
+                Node node = new Node(n.x(), n.y(), n.z());
+                WALKED.set(node, n.walkedDistance());
+                MALUS.set(node, n.costMalus());
+                CLOSED.set(node, n.closed());
+                TYPE.set(node, TYPES[n.type()]);
+                G.set(node, n.g());
+                H.set(node, n.h());
+                F.set(node, n.f());
+                nodes.add(node);
+            }
+            var t = value.target();
+            Path path = new Path(nodes, new BlockPos(t.x(), t.y(), t.z()), value.reached());
+            path.setNextNodeIndex(value.nextNodeIndex());
+            return path;
         }
 
         /** 바닐라 길 → 값(서버가 준 길이면 그 서버 길을 가리킨다). */
