@@ -122,6 +122,8 @@ public abstract non-sealed class Entity implements Rider {
     /** 엔티티 활성 범위: 설정과 상관없이 늘 도는 종류인가(생성 때 한 번 — 매 틱 instanceof 열네 번을 피한다). */
     final boolean alwaysActiveKind = EntityActivation.alwaysActiveKind(this);
     long activatedTick = Integer.MIN_VALUE, activatedImmunityTick = Integer.MIN_VALUE;
+    /** 플러그인이 활성 범위에서 뺀 엔티티(API Entity#setAlwaysTickActive, 저장 안 함). 주인 region 스레드만 쓴다. */
+    public boolean pluginAlwaysActive;
     /** Paper Cap Entity Collisions(T-122): 밀었거나 밀린 횟수. 상한이 꺼져 있으면(-1, 바닐라) 읽지도 쓰지도 않는다. 저장하지 않는다. */
     public int numCollisions;
     /** 비활성인데 20틱 면역 검사로 이번 틱만 돈다 — 제 속도로 움직이는 이동(move SELF)은 건너뛴다(Paper). */
@@ -551,8 +553,8 @@ public abstract non-sealed class Entity implements Rider {
     public void tick() { baseTick(); }
 
     /**
-     * 플러그인 NMS 하위 클래스의 재정의 걸개(T-237): 호환 계층이 그 엔티티를 넣을 때 주인 스레드에서 단다. 없으면 null(보통 엔티티는 입구마다 null 검사 하나).
-     * 주인 region 스레드에서만 읽고 쓴다. 저장하지 않는다.
+     * 플러그인 NMS 하위 클래스의 재정의 걸개(T-237): 호환 계층이 그 엔티티를 넣을 때 주인 스레드에서 단다. 공개 API 사용자 엔티티 종류(CustomEntities)도
+     * 여기 단다(종류 키는 영속 데이터에 저장돼 불러올 때 다시 단다). 없으면 null(보통 엔티티는 입구마다 null 검사 하나). 주인 region 스레드에서만 읽고 쓴다.
      */
     public EntityHooks overrides;
 
@@ -1508,6 +1510,8 @@ public abstract non-sealed class Entity implements Rider {
         if (removalReason.shouldDestroy()) stopRidingForced(this);
         if (!passengers.isEmpty()) for (Rider r : passengers) stopRidingForced(r);
         if (level != null) level.entityRemoved(this);
+        var hooks = overrides;
+        if (hooks != null) hooks.removed(this);
         entityData().unwatch();   // 플러그인 칸 보기(D5): 빠진 엔티티의 사본 갱신을 멈춘다
     }
 
@@ -1573,7 +1577,7 @@ public abstract non-sealed class Entity implements Rider {
         checkFallDamage(my, onGround, onState, onPos);
         if (isRemoved()) return;
         if (horizontalCollision) setDeltaMovement(collX ? 0.0 : vx, vy, collZ ? 0.0 : vz);
-        var behavior = BlockBehaviors.of(onState);
+        var behavior = BlockBehaviors.at(level, onPos, onState);
         if (dy != my) behavior.updateEntityAfterFallOn(level, this);
         if (onGround) behavior.stepOn(level, onPos, onState, this);
         applyMovementEmission(onPos, onState, mx, my, mz, dx, dy, dz);
@@ -2440,6 +2444,8 @@ public abstract non-sealed class Entity implements Rider {
             tag.put("Tags", tagList);
         }
         addAdditionalSaveData(tag);
+        var hooks = overrides;
+        if (hooks != null) hooks.beforeSave(this);   // 사용자 엔티티 종류: 동작 데이터를 영속 데이터에
         NbtCompound pdc = persistentData;
         if (pdc != null && !pdc.tags().isEmpty()) tag.putCompound("BukkitValues", pdc.copy());   // 플러그인 영속 데이터(Paper 와 같은 키)
         if (!passengers.isEmpty()) {
@@ -2585,6 +2591,15 @@ public abstract non-sealed class Entity implements Rider {
     /** 적힌 원인이 없을 때 — 기본은 모름. 주인을 아는 엔티티가 덮어쓴다. */
     protected org.domi.furnace.api.event.cause.CauseChain derivedOrigin() { return org.domi.furnace.api.event.cause.CauseChain.NONE; }
 
+    /** 영속 데이터의 사용자 엔티티 종류 키(furnace:custom_type). 없으면 null — 소유 region 스레드에서만. */
+    public final String customTypeKey() {
+        NbtCompound pdc = persistentData;
+        return pdc != null && pdc.tags().get(CUSTOM_TYPE) instanceof String k ? k : null;
+    }
+
+    /** 사용자 엔티티 종류 키·동작 데이터의 영속 데이터 이름(공개 API CustomEntities). */
+    public static final String CUSTOM_TYPE = "furnace:custom_type", CUSTOM_DATA = "furnace:custom_data";
+
     /** 영속 데이터(BukkitValues) 전체를 바꾼다(비어 있으면 없앤다 — load 가 BukkitValues 를 읽는 것과 같은 규칙). */
     public void replacePersistentData(NbtCompound values) {
         persistentData = values == null || values.tags().isEmpty() ? null : values.copy();
@@ -2691,6 +2706,14 @@ public abstract non-sealed class Entity implements Rider {
             out.add(r);
             if (r instanceof Entity e) e.collectIndirectPassengers(out);
         }
+    }
+
+    /** countPlayerPassengers() > 0: 승객의 승객까지 플레이어가 있다(TickRateManager.isEntityFrozen). */
+    public final boolean carriesPlayer() {
+        for (Rider r : passengers) {
+            if (r instanceof Player || r instanceof Entity e && e.carriesPlayer()) return true;
+        }
+        return false;
     }
 
     /** hasExactlyOnePlayerPassenger: 승객의 승객까지 센 플레이어가 꼭 하나. */

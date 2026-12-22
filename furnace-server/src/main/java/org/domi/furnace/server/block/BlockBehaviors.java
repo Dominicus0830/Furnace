@@ -58,6 +58,26 @@ public final class BlockBehaviors {
 
     public static BlockBehavior ofBlock(int block) { return table()[block]; }
 
+    /**
+     * 그 칸의 동작: 등록된 사용자 블록(공개 API CustomBlocks)이면 그 칸에 묶인 동작, 아니면 {@link #of}. 칸에 따라 반응이 갈리는 자리(쓰기·이웃·틱·
+     * 상호작용·부수기·드롭)가 쓴다. 등록이 없으면 volatile 읽기 하나로 of 와 같다.
+     */
+    public static BlockBehavior at(BlockLevel level, Pos pos, int state) {
+        CustomBlockHooks.Handler h = CustomBlockHooks.get();
+        if (h == null || !h.carrier(state)) return of(state);
+        CustomBlockEntry e = level.customBlockAt(pos);
+        BlockBehavior b = e == null ? null : h.behavior(e, state);
+        return b != null ? b : of(state);
+    }
+
+    /** 그 칸이 등록된 사용자 블록인가(피스톤·엔더맨처럼 칸을 옮기는 쪽이 건너뛴다). */
+    public static boolean isCustomAt(BlockLevel level, Pos pos, int state) {
+        CustomBlockHooks.Handler h = CustomBlockHooks.get();
+        if (h == null || !h.carrier(state)) return false;
+        CustomBlockEntry e = level.customBlockAt(pos);
+        return e != null && h.behavior(e, state) != null;
+    }
+
     /** 등록된 정의 종류 수(진행 확인용). */
     public static int registeredTypes() {
         table();

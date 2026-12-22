@@ -128,7 +128,7 @@ public final class NeighborUpdater {
         int state = level.getBlockState(pos);
         var events = level.gameEvents();
         if (events.wantsBlockPhysics() && !events.blockPhysics(level.dimension(), pos, state, neighborPos, B.block(neighborState))) return;   // 플러그인 BlockPhysicsEvent 취소
-        int newState = BlockBehaviors.of(state).updateShape(state, dir, neighborState, level, pos, neighborPos);
+        int newState = BlockBehaviors.at(level, pos, state).updateShape(state, dir, neighborState, level, pos, neighborPos);
         B.updateOrDestroy(state, newState, level, pos, flags, recursionLeft);
     }
 
@@ -136,6 +136,6 @@ public final class NeighborUpdater {
     public static void executeUpdate(BlockLevel level, int state, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
         var events = level.gameEvents();
         if (events.wantsBlockPhysics() && !events.blockPhysics(level.dimension(), pos, state, sourcePos, sourceBlock)) return;   // 플러그인 BlockPhysicsEvent 취소
-        BlockBehaviors.of(state).neighborChanged(state, level, pos, sourceBlock, sourcePos, moved);
+        BlockBehaviors.at(level, pos, state).neighborChanged(state, level, pos, sourceBlock, sourcePos, moved);
     }
 }

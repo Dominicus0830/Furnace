@@ -206,10 +206,27 @@ public interface World {
     default Entity spawnEntityNow(String type, Location at) { throw new UnsupportedOperationException("spawnEntityNow"); }
 
     /**
+     * 스폰 까닭(Bukkit CreatureSpawnEvent.SpawnReason 이름)과 randomizeData(거짓이면 몹의 finalizeSpawn 을 건너뜀)를 정하는 spawnEntityNow.
+     */
+    default Entity spawnEntityNow(String type, Location at, String reason, boolean randomizeData) { throw new UnsupportedOperationException("spawnEntityNow"); }
+
+    /**
      * Paper CraftWorld#strikeLightning: 번개를 만들어 LightningStrikeEvent(CUSTOM)를 거쳐 월드에 넣는다. effect 가 참이면 피해·불이 없는 보이기용.
      * 이벤트가 취소돼도 만든 번개를 돌려준다(Paper 와 같다). center 칸을 가진 region 스레드에서만 된다.
      */
     default Entity strikeLightningNow(Location at, boolean effect) { throw new UnsupportedOperationException("strikeLightningNow"); }
+
+    /**
+     * Paper CraftWorld#spawnArrow: type(minecraft:arrow·spectral_arrow·trident)을 at 에 (yaw·pitch 포함) 만들어 shoot(dx, dy, dz, speed, spread) 한 뒤 DEFAULT 로 월드에 넣는다.
+     * 스폰 이벤트가 취소돼도 만든 엔티티를 돌려준다(Paper 와 같다). at 칸을 가진 region 스레드에서만 된다.
+     */
+    default Entity spawnArrowNow(String type, Location at, double dx, double dy, double dz, float speed, float spread) { throw new UnsupportedOperationException("spawnArrowNow"); }
+
+    /**
+     * Paper CraftWorld#findLightningRod / #findLightningTarget: at 의 열(MOTION_BLOCKING 높이)에서 벼락이 칠 피뢰침 위 칸(없으면 null).
+     * target 이 참이면 피뢰침이 없을 때 하늘이 보이는 생물의 칸까지 찾는다(그래도 없으면 null). 칸 좌표 그대로(중심 보정 없음). at 칸을 가진 region 스레드에서만 된다.
+     */
+    default Location findLightningNow(Location at, boolean target) { throw new UnsupportedOperationException("findLightningNow"); }
 
     /**
      * Paper CraftWorld#spawnFallingBlock: 떨어지는 블록을 (x, y, z) 그대로(칸 중심으로 옮기지 않고, 칸을 바꾸지 않고) time=1 로 만들어 CUSTOM 으로 월드에 넣는다.

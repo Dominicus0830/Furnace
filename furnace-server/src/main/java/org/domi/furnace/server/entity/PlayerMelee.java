@@ -201,6 +201,8 @@ public final class PlayerMelee {
         Targetable entity = target instanceof EnderDragonPart part ? part.parent : target;
         int cost = isLiving(entity) ? weaponDurabilityCost(weapon) : 0;   // hurtEnemy → postHurtEnemy
         if (isLiving(entity)) MaceSmash.hurtEnemy(w, p, weapon, entity);   // Item.hurtEnemy → 철퇴 스매시
+        var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작의 hurtEnemy
+        if (itemHooks != null && isLiving(entity)) itemHooks.hurtEnemy(p, entity, weapon);
         postAttack(level, p, weapon, target);
         if (isLiving(entity) && MaceSmash.isMace(weapon) && MaceSmash.canSmash(p)) p.vitals().resetFallDistance();   // Mace.postHurtEnemy
         float dealt = before - healthOf(target);   // 바닐라 순서: setLastHurtMob → 공격 후 효과 → 피해 표시 → 통계

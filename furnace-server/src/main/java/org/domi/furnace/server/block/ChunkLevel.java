@@ -295,6 +295,40 @@ public abstract class ChunkLevel implements BlockLevel {
 
     private ChunkColumn chunkAt(Pos pos) { return chunk(pos.x() >> 4, pos.z() >> 4); }
 
+    @Override
+    public CustomBlockEntry customBlockAt(Pos pos) {
+        if (isOutsideBuildHeight(pos.y())) return null;
+        ChunkColumn col = chunkAt(pos);
+        return col == null ? null : col.customBlockAt(pos.x() & 15, pos.y(), pos.z() & 15);
+    }
+
+    /** setCustomBlock 이 쓰는 동안 달 표시와 그 칸(setBlockStateInChunk 가 칸을 쓴 바로 뒤 단다). */
+    private CustomBlockEntry attachEntry;
+    private Pos attachPos;
+
+    @Override
+    public boolean setCustomBlock(Pos pos, int state, CustomBlockEntry entry, int flags) {
+        if (capture != null || isOutsideBuildHeight(pos.y())) return false;
+        ChunkColumn col = chunkAt(pos);
+        if (col == null) return false;
+        int lx = pos.x() & 15, lz = pos.z() & 15;
+        if (col.getBlock(lx, pos.y(), lz) == state) {
+            col.putCustomBlock(lx, pos.y(), lz, entry);
+            markDirty(pos.x() >> 4, pos.z() >> 4);
+            return true;
+        }
+        attachEntry = entry;
+        attachPos = pos;
+        try {
+            setBlock(pos, state, flags, UPDATE_LIMIT);
+        } finally {
+            attachEntry = null;
+            attachPos = null;
+        }
+        ChunkColumn now = chunkAt(pos);   // 빛 작업 모드에서는 쓰는 동안 컬럼이 사본으로 바뀔 수 있다
+        return now != null && now.customBlockAt(lx, pos.y(), lz) == entry;
+    }
+
     // ------------------------------------------------------------------ 구조물 질의(StructureManager)
 
     private static final org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref[] NO_REFS = new org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref[0];
@@ -540,16 +574,22 @@ public abstract class ChunkLevel implements BlockLevel {
         int lx = pos.x() & 15, lz = pos.z() & 15;
         int old = col.getBlock(lx, pos.y(), lz);
         if (old == state) return -1;
+        CustomBlockEntry gone = col.customBlockAt(lx, pos.y(), lz);   // 칸을 쓰면 컬럼이 표시를 지운다 — 빠지는 반응(onRemove)에 넘길 것
         // 바닐라 hasOnlyAir 는 nonEmptyBlockCount == 0 — 읽은 섹션에서 물을 지워 공기뿐이어도 거짓일 수 있고, NMS 컨테이너 원시 쓰기로 블록이 있어도 참일 수 있다(N2b-2)
         if (info.isAir(state) && col.sectionVanillaHasOnlyAir(pos.y())) return -1;
         col.setBlock(lx, pos.y(), lz, state);
+        if (attachEntry != null && pos.equals(attachPos)) {   // setCustomBlock: 놓기 반응·이웃 갱신보다 먼저 표시를 단다
+            col.putCustomBlock(lx, pos.y(), lz, attachEntry);
+            attachEntry = null;
+        }
         markDirty(pos.x() >> 4, pos.z() >> 4);
         if (col.light() != null && org.domi.furnace.server.light.LightTables.hasDifferentLightProperties(old, state)) {
             lightEngine().blockChanged(pos.x(), pos.y(), pos.z());   // 하늘빛 원천을 고치고 검사를 건다(계산은 틱 끝 runLightUpdates)
         }
-        BlockBehaviors.of(old).onRemove(old, this, pos, state, moved);
+        CustomBlockHooks.Handler custom = gone == null ? null : CustomBlockHooks.get();
+        if (custom == null || !custom.removed(this, pos, gone, old)) BlockBehaviors.of(old).onRemove(old, this, pos, state, moved);
         if (blocks.blockOf(col.getBlock(lx, pos.y(), lz)) != blocks.blockOf(state)) return -1;
-        if (doPlace) BlockBehaviors.of(state).onPlace(state, this, pos, old, moved);
+        if (doPlace) BlockBehaviors.at(this, pos, state).onPlace(state, this, pos, old, moved);
         if (info.hasBlockEntity(state)) createBlockEntity(col, pos, state);
         return old;
     }
@@ -579,7 +619,7 @@ public abstract class ChunkLevel implements BlockLevel {
         int leftover = Fluids.createLegacyBlock(getFluidState(pos));
         var events = gameEvents();
         if (events.wantsBlockDestroy()) {
-            int xp = BlockBehaviors.of(s).expDrop(s, this, pos, ItemStack.EMPTY);   // Paper getExpDrop(state, level, pos, EMPTY, true)
+            int xp = BlockBehaviors.at(this, pos, s).expDrop(s, this, pos, ItemStack.EMPTY);   // Paper getExpDrop(state, level, pos, EMPTY, true)
             var out = events.blockDestroy(dimension(), pos, s, leftover, xp, dropBlock);
             if (out == null) return false;   // 취소: 블록·효과·떨굼 모두 그대로
             if (out.playEffect() && !B.isTag(out.effectState(), "minecraft:fire")) levelEvent(null, 2001, pos, out.effectState());
@@ -811,7 +851,7 @@ public abstract class ChunkLevel implements BlockLevel {
         handlingTick = true;
         blockTicks.tick(now, 65536, chunkTicking, (pos, type) -> {
             int s = getBlockState(pos);
-            if (blocks.blockOf(s) == type) BlockBehaviors.of(s).tick(s, this, pos, random);
+            if (blocks.blockOf(s) == type) BlockBehaviors.at(this, pos, s).tick(s, this, pos, random);
         });
         fluidTicks.tick(now, 65536, chunkTicking, (pos, type) -> {
             int f = getFluidState(pos);
@@ -841,16 +881,31 @@ public abstract class ChunkLevel implements BlockLevel {
      * ServerLevel.findLightningTargetAround: 피뢰침 → 하늘이 보이는 생물 하나 → 지표.
      * 피뢰침: findLightningRod — 반경 128 의 LIGHTNING_ROD POI 중 WORLD_SURFACE 바로 아래 칸인 가장 가까운 것의 위 칸.
      */
-    private Pos findLightningTargetAround(Pos pos) {
+    private Pos findLightningTargetAround(Pos pos) { return findLightningTargetAround(pos, false); }
+
+    /** ServerLevel.findLightningRod(pos): pos 의 열 MOTION_BLOCKING 높이 칸에서 찾은 피뢰침의 위 칸, 없으면 null(Paper World#findLightningRod). */
+    public Pos findLightningRod(Pos pos) {
         Pos top = new Pos(pos.x(), getMotionBlockingHeight(pos.x(), pos.z()), pos.z());
+        return findLightningRodAt(top);
+    }
+
+    private Pos findLightningRodAt(Pos top) {
         Pos rod = poiManager.findClosest(t -> t == org.domi.furnace.server.world.poi.PoiTypes.LIGHTNING_ROD,
                 p -> p.y() == getWorldSurfaceHeight(p.x(), p.z()) - 1, top, LIGHTNING_ROD_SEARCH_RADIUS, org.domi.furnace.server.world.poi.PoiManager.Occupancy.ANY);
-        if (rod != null) return rod.above(1);
+        return rod == null ? null : rod.above(1);
+    }
+
+    /** ServerLevel.findLightningTargetAround(pos, noFallback): noFallback 이면 피뢰침·생물이 없을 때 지표 대신 null. */
+    public Pos findLightningTargetAround(Pos pos, boolean noFallback) {
+        Pos top = new Pos(pos.x(), getMotionBlockingHeight(pos.x(), pos.z()), pos.z());
+        Pos rod = findLightningRodAt(top);
+        if (rod != null) return rod;
         org.domi.furnace.server.entity.AABB box = new org.domi.furnace.server.entity.AABB(top.x(), top.y(), top.z(), top.x() + 1, maxBuildHeight() + 1, top.z() + 1).inflate(3.0);
         var list = new java.util.ArrayList<Pos>();
         for (var e : getEntitiesOfClass(org.domi.furnace.server.entity.LivingEntity.class, box, t -> t.isAlive() && canSeeSky(t.blockPosition()))) list.add(e.blockPosition());
         forEachPlayerIn(box, p -> { if (p.isAlive() && canSeeSky(p.blockPosition())) list.add(p.blockPosition()); });
         if (!list.isEmpty()) return list.get(random.nextInt(list.size()));
+        if (noFallback) return null;
         if (top.y() == minBuildHeight() - 1) top = top.above(2);
         return top;
     }
@@ -895,6 +950,10 @@ public abstract class ChunkLevel implements BlockLevel {
         }
         if (randomTickSpeed <= 0) return;
         randomTickSections(col, x0, z0, randomTickSpeed);
+        if (col.hasCustomBlocks()) {   // 사용자 블록 무작위 틱: 레벨 난수를 쓰지 않는 따로 된 길(바닐라 난수 차례는 그대로)
+            var custom = CustomBlockHooks.get();
+            if (custom != null) custom.randomTicks(this, col, x0, z0, randomTickSpeed);
+        }
     }
 
     /**
@@ -913,7 +972,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 // 칸마다 다시 읽는다: 빛 작업 모드(T-064)에서 앞 칸의 randomTick 이 얼린 구역에 쓰면 컬럼은 복사본으로 갈아 끼운다 — 옛 객체는 낡았다
                 // (바닐라는 같은 객체가 그 자리에서 바뀐다)
                 int st = sections[si].getBlock(p.x() - x0, p.y() - y0, p.z() - z0);
-                BlockBehavior b = BlockBehaviors.of(st);
+                BlockBehavior b = BlockBehaviors.at(this, p, st);   // 사용자 블록(바탕 상태가 무작위 틱 받는 블록이어도)은 바닐라 무작위 틱을 받지 않는다
                 if (b.isRandomlyTicking(st)) b.randomTick(st, this, p, random);
                 int f = b.getFluidState(st);
                 if (Fluids.isLava(f)) FluidTicker.randomTick(this, p, f, random);
@@ -1335,7 +1394,7 @@ public abstract class ChunkLevel implements BlockLevel {
             Pos pos = new Pos(e.x(), e.y(), e.z());
             int s = getBlockState(pos);
             if (blocks.blockOf(s) != e.block()) continue;
-            if (BlockBehaviors.of(s).triggerEvent(s, this, pos, e.type(), e.data())) {
+            if (BlockBehaviors.at(this, pos, s).triggerEvent(s, this, pos, e.type(), e.data())) {
                 BlockEventPacket pkt = new BlockEventPacket(e.x(), e.y(), e.z(), e.type(), e.data(), e.block());
                 services().forEachConnectedPlayer(p -> {
                     double dx = e.x() - p.x(), dy = e.y() - p.y(), dz = e.z() - p.z();
@@ -3079,6 +3138,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 throw ex;
             }
         }
+        if (e.overrides == null && e.customTypeKey() != null) gameEvents().customEntityAdded(e);   // 사용자 엔티티 종류: 저장된 동작 다시 달기
         if (fireEvent && !gameEvents().entitySpawn(e)) {   // 플러그인 EntitySpawnEvent 취소: 추적·리스너 등록 전이라 목록과 레벨만 되돌린다
             entities.remove(e);
             indexEntity(e, false);   // 위에서 잡은 UUID 자리를 놓는다
@@ -3264,11 +3324,21 @@ public abstract class ChunkLevel implements BlockLevel {
      * 얼어붙은 몹도 사라짐 검사는 받는다(A10 검토 R1). 키는 (x << 32 | z).
      */
     public void tickEntities(java.util.function.LongPredicate sectionTicking, java.util.function.LongPredicate ticking) {
+        tickEntities(sectionTicking, ticking, null);
+    }
+
+    /**
+     * zoneFrozen(null 이면 없음): 플러그인 틱 구역이 얼린 청크 — 바닐라 TickRateManager.isEntityFrozen 처럼 플레이어를 태우지 않은 엔티티는
+     * 사라짐 검사·틱을 모두 건너뛴다(엔티티 자리의 청크로 본다).
+     */
+    public void tickEntities(java.util.function.LongPredicate sectionTicking, java.util.function.LongPredicate ticking,
+                             java.util.function.LongPredicate zoneFrozen) {
         if (entities.isEmpty()) return;
         for (Entity e : entities.tickSnapshot()) {
             if (e.isRemoved()) continue;
             long key = (long) e.chunkX() << 32 | e.chunkZ() & 0xFFFFFFFFL;
             if (!sectionTicking.test(key)) continue;
+            if (zoneFrozen != null && zoneFrozen.test(key) && !e.carriesPlayer()) continue;
             // 바닐라는 여기서 shouldDiscardEntity 로 spawn-animals / spawn-npcs=false 일 때 있는 동물·Npc 를 지운다. Paper 1.21.1 은 이 호출을 뺐다
             // (새로 생기는 것만 막는다) — 도미니코 결정 2026-12-04(docs/user-todo/entries/2026-12-04-spawn-animals-discard.md): Paper 처럼 남긴다.
             try {

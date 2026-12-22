@@ -65,6 +65,8 @@ public final class PluginBootstrapper {
     private final LifecycleHooks lifecycle = new LifecycleHooks();
     private final GameRegistryStore gameRegistries = new GameRegistryStore();
     private final GenerationHookStore generationHooks = new GenerationHookStore();
+    private final StorageStore storage = new StorageStore();
+    private volatile boolean storageCollected;
     private volatile boolean generationHooksCollected;
     /** 같은 훅의 데이터 주도 몫(몹 변종·그림·마법부여·태그 더하기). 항목은 시작 때 한 번 모아 데이터 팩과 함께 읽힌다. */
     private final GameRegistryHooks dataRegistries = new GameRegistryHooks();
@@ -167,6 +169,33 @@ public final class PluginBootstrapper {
         }
     }
 
+    /** 플러그인 저장 백엔드(점검 묶음 마). */
+    public StorageStore storage() { return storage; }
+
+    /** 저장 백엔드 훅(STORAGE)을 돌린다 — 서버 시작 때 월드젠 훅 다음, 월드를 만들기 전에 한 번. */
+    public void collectStorage() {
+        List<StorageStore.Registrar> opened = new ArrayList<>();
+        lifecycle.fire(LifecycleEvents.STORAGE, owner -> {
+            Prepared p = find(owner);
+            StorageStore.Registrar r = storage.registrar(owner, p.description().namespace(), p.logger());
+            opened.add(r);
+            return r;
+        });
+        opened.forEach(StorageStore.Registrar::close);
+        storageCollected = true;
+    }
+
+    /** 핫 리로드로 다시 부트스트랩한 플러그인 하나의 저장 백엔드를 다시 등록한다(새로 여는 월드부터 새 공급자). */
+    private void reregisterStorage(Prepared p) {
+        if (!storageCollected) return;
+        StorageStore.Registrar r = storage.registrar(p.description().name(), p.description().namespace(), p.logger());
+        try {
+            lifecycle.fireOwner(p.description().name(), LifecycleEvents.STORAGE, r);
+        } finally {
+            r.close();
+        }
+    }
+
     /**
      * 게임 레지스트리 훅(GAME_REGISTRIES)을 돌려 플러그인 바이옴·차원 타입을 모으고, base(바닐라) 뒤에 붙인 전송용 세트를 돌려 준다.
      * 서버 시작 때 한 번 — 부른 뒤 저장소는 고정되어 새 키는 더할 수 없다.
@@ -208,6 +237,7 @@ public final class PluginBootstrapper {
         lifecycle.removeOwner(name);
         gameRegistries.deactivateOwner(name);
         generationHooks.removeOwner(name);   // 그 월드의 새 청크는 바닐라로(월드가 플러그인 클래스를 쥐지 않게)
+        storage.removeOwner(name);   // 새로 여는 월드는 그 키를 못 찾는다(이미 연 백엔드는 월드가 쥔다)
         dataRegistries.removeOwner(name);   // 태그 더하기만 빠진다 — 레지스트리 항목은 다음 시작까지 남는다
     }
 
@@ -1059,6 +1089,7 @@ public final class PluginBootstrapper {
         if (p != null) {
             reregisterGameRegistries(p);
             reregisterGenerationHooks(p);
+            reregisterStorage(p);
         }
         return p;
     }

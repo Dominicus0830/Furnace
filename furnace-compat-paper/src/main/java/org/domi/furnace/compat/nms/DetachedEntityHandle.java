@@ -344,8 +344,8 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         String es = "EntityState#", ev = "EntityValues#", ls = "LivingEntityState#", as = "ArmorStandState#", ai = "AttributeInstance#";
         for (String n : new String[] {"uniqueId", "type", "isValid", "remove", "location"}) POLICY.put(es + n, Policy.OVERRIDE);
         for (String n : new String[] {"headYaw", "customName", "isCustomNameVisible", "isSilent", "isNoGravity", "isInvulnerable", "hasGlowingTag", "isInvisible", "boundingBox",
-                "noPhysics", "pose", "fixedPose", "fireTicks", "tags"}) POLICY.put(es + n, Policy.READ);
-        for (String n : new String[] {"setCustomName", "setCustomNameVisible", "setSilent", "setNoGravity", "setInvulnerable", "setGlowingTag", "setNoPhysics", "setPose", "setFireTicks", "addTag", "removeTag"}) {
+                "noPhysics", "alwaysTickActive", "pose", "fixedPose", "fireTicks", "tags"}) POLICY.put(es + n, Policy.READ);
+        for (String n : new String[] {"setCustomName", "setCustomNameVisible", "setSilent", "setNoGravity", "setInvulnerable", "setGlowingTag", "setNoPhysics", "setAlwaysTickActive", "setPose", "setFireTicks", "addTag", "removeTag"}) {
             POLICY.put(es + n, Policy.WRITE);
         }
         for (String n : new String[] {"onGround", "inWater", "inRain", "inBubbleColumn", "inLava", "underWater", "inPowderSnow", "ticksLived", "fallDistance", "portalCooldown",
