@@ -53,4 +53,12 @@ public final class NmsPlayerState {
      * 실제 플레이어다(연결 없는 가짜 플레이어를 서버가 만들지 않는다).
      */
     public static boolean isRealPlayer(ServerPlayer self) { return true; }
+
+    /** {@code ServerPlayer.listName}: 탭 목록 표시 이름(정하지 않았으면 null). */
+    public static net.minecraft.network.chat.Component listName(ServerPlayer self) { return self.getTabListDisplayName(); }
+
+    /** {@code ServerPlayer.listName} 쓰기(Paper 는 필드 대입뿐 — 탭 갱신 패킷은 setPlayerListName 이 따로 낸다): 서버의 탭 표시 이름을 바꾸고 이 플레이어를 보는 접속자의 탭에 갱신 패킷이 간다. */
+    public static void listName(ServerPlayer self, net.minecraft.network.chat.Component value) {
+        f(self).listName(value == null ? null : net.minecraft.network.chat.Component.furnace(value));
+    }
 }

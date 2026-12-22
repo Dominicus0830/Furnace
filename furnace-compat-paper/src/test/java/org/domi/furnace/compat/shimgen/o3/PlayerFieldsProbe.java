@@ -33,6 +33,15 @@ public final class PlayerFieldsProbe {
             FieldRedirects.set$Player$sleepCounter(sp, 7);
             check(out, "sleepCounter set", 7, FieldRedirects.get$Player$sleepCounter(sp));
             FieldRedirects.set$Player$sleepCounter(sp, 0);
+            // ServerPlayer.gameProfile(공개 필드, 플러그인이 대입)·listName(서버 탭 이름)
+            check(out, "gameProfile name", tp.player().name(), sp.gameProfile.getName());
+            var swapped = new com.mojang.authlib.GameProfile(sp.gameProfile.getId(), "SwappedName");
+            sp.gameProfile = swapped;
+            if (sp.getGameProfile() != swapped) out.add("gameProfile assignment must stay until the server profile changes");
+            check(out, "listName default", null, FieldRedirects.get$ServerPlayer$listName(sp));
+            FieldRedirects.set$ServerPlayer$listName(sp, net.minecraft.network.chat.Component.literal("Tab Name"));
+            check(out, "listName set", "Tab Name", FieldRedirects.get$ServerPlayer$listName(sp).getString());
+            FieldRedirects.set$ServerPlayer$listName(sp, null);
             check(out, "frictionState default", net.kyori.adventure.util.TriState.NOT_SET, FieldRedirects.get$LivingEntity$frictionState(sp));
             FieldRedirects.set$LivingEntity$frictionState(sp, net.kyori.adventure.util.TriState.TRUE);
             check(out, "frictionState set", net.kyori.adventure.util.TriState.TRUE, FieldRedirects.get$LivingEntity$frictionState(sp));
