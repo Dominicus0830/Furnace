@@ -258,4 +258,28 @@ class NmsEntityNamedFieldTest {
         assertTrue(n > 100, "=> server 줄 " + n);
         assertEquals(List.of(), bad);
     }
+
+    /** 증명기가 못 하는 칸의 손 접근자(NmsEntityServerFields): 열쇠마다 서버 칸으로 풀리고, 접근자마다 명세 줄이 있다. */
+    @Test
+    void everyHandCheckedFieldResolvesToAServerField() throws IOException {
+        String src = Files.readString(Path.of("src/main/java/org/domi/furnace/compat/nms/NmsEntityServerFields.java"));
+        StringBuilder spec = new StringBuilder();
+        try (Stream<Path> specs = Files.list(Path.of(System.getProperty("furnace.vdiff.specDir", "src/shimspec")))) {
+            for (Path p : specs.filter(x -> x.toString().endsWith(".spec")).toList()) spec.append(Files.readString(p));
+        }
+        List<String> bad = new ArrayList<>();
+        int n = 0;
+        var m = java.util.regex.Pattern.compile("public static \\S+ (\\w+)\\(\\S+ self\\) \\{ return .*?\"(\\w+#\\w+)\"").matcher(src);
+        while (m.find()) {
+            n++;
+            if (!spec.toString().contains("NmsEntityServerFields." + m.group(1) + " ")) bad.add(m.group(1) + " - no spec line");
+            try {
+                NamedEntityFields.resolvable(m.group(2));
+            } catch (IllegalArgumentException e) {
+                bad.add(m.group(2) + " - " + e.getMessage());
+            }
+        }
+        assertTrue(n > 50, "손 접근자 " + n);
+        assertEquals(List.of(), bad);
+    }
 }

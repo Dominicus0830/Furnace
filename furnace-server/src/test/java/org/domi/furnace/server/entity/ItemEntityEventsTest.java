@@ -78,4 +78,35 @@ class ItemEntityEventsTest {
         assertNotNull(drowned);
         assertTrue(zombie.isRemoved());
     }
+
+    /** Paper finishConversion: 변환이 취소되면 오버월드에 있던 시간을 0 으로 되돌려 300틱 뒤에 다시 한다(안 되돌리면 매 틱 소리와 이벤트가 되풀이된다). */
+    @Test
+    void cancelledZombificationStartsCountingAgain() {
+        var level = new DimensionTestLevel("minecraft:overworld");
+        int[] asked = {0};
+        level.events = new GameEvents() {
+            @Override public boolean entityTransform(Entity from, Entity to, String reason) {
+                asked[0]++;
+                return false;
+            }
+        };
+        var piglin = new Piglin(level, level.nextEntityId());
+        piglin.moveTo(8, -60, 8, 0, 0);
+        level.addFreshEntity(piglin);
+        piglin.setConversionTime(AbstractPiglin.CONVERSION_TIME);
+        piglin.customServerAiStep();
+        assertEquals(1, asked[0]);
+        assertEquals(0, piglin.timeInOverworld());
+        piglin.customServerAiStep();
+        assertEquals(1, asked[0], "다음 틱에 다시 묻지 않는다");
+        assertEquals(1, piglin.timeInOverworld());
+
+        var hoglin = new Hoglin(level, level.nextEntityId());
+        hoglin.moveTo(8, -60, 8, 0, 0);
+        level.addFreshEntity(hoglin);
+        hoglin.setConversionTime(Hoglin.CONVERSION_TIME);
+        hoglin.customServerAiStep();
+        assertEquals(2, asked[0]);
+        assertEquals(0, hoglin.timeInOverworld());
+    }
 }
