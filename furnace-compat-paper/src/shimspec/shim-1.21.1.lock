@@ -5708,8 +5708,25 @@ C	net/minecraft/world/level/storage/PrimaryLevelData	33	java/lang/Object	net/min
 C	net/minecraft/world/level/storage/ServerLevelData	1537	java/lang/Object	net/minecraft/world/level/storage/WritableLevelData	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/WorldData	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/WritableLevelData	1537	java/lang/Object	net/minecraft/world/level/storage/LevelData	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/storage/loot/LootContext	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/loot/LootContext
+M	net/minecraft/world/level/storage/loot/LootContext	getRandom	()Lnet/minecraft/util/RandomSource;	1	-
+C	net/minecraft/world/level/storage/loot/LootContext$Builder	33	java/lang/Object	-	-	9	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/loot/LootContext$Builder
+M	net/minecraft/world/level/storage/loot/LootContext$Builder	<init>	(Lnet/minecraft/world/level/storage/loot/LootParams;)V	1	-
+M	net/minecraft/world/level/storage/loot/LootContext$Builder	create	(Ljava/util/Optional;)Lnet/minecraft/world/level/storage/loot/LootContext;	1	(Ljava/util/Optional<Lnet/minecraft/resources/ResourceLocation;>;)Lnet/minecraft/world/level/storage/loot/LootContext;
+M	net/minecraft/world/level/storage/loot/LootContext$Builder	withOptionalRandomSeed	(J)Lnet/minecraft/world/level/storage/loot/LootContext$Builder;	1	-
+C	net/minecraft/world/level/storage/loot/LootContextUser	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/loot/LootContextUser
 C	net/minecraft/world/level/storage/loot/LootParams	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/storage/loot/LootPool	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/loot/LootPool
 C	net/minecraft/world/level/storage/loot/LootTable	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/storage/loot/functions/LootItemFunction	1537	java/lang/Object	net/minecraft/world/level/storage/loot/LootContextUser,java/util/function/BiFunction	Ljava/lang/Object;Lnet/minecraft/world/level/storage/loot/LootContextUser;Ljava/util/function/BiFunction<Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/storage/loot/LootContext;Lnet/minecraft/world/item/ItemStack;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/loot/functions/LootItemFunction
+C	net/minecraft/world/level/storage/loot/functions/LootItemFunctions	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/loot/functions/LootItemFunctions
+M	net/minecraft/world/level/storage/loot/functions/LootItemFunctions	compose	(Ljava/util/List;)Ljava/util/function/BiFunction;	9	(Ljava/util/List<+Ljava/util/function/BiFunction<Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/storage/loot/LootContext;Lnet/minecraft/world/item/ItemStack;>;>;)Ljava/util/function/BiFunction<Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/storage/loot/LootContext;Lnet/minecraft/world/item/ItemStack;>;
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParam	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParamSet	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParamSets	33	java/lang/Object	-	-	-	paper-server-1.21.1

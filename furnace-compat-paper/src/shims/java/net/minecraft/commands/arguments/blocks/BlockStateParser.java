@@ -6,11 +6,15 @@ import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
 import com.mojang.brigadier.exceptions.Dynamic3CommandExceptionType;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.datafixers.util.Either;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
@@ -30,7 +34,7 @@ import org.domi.furnace.compat.nms.NmsBrigadier;
  * {@code chest{Lock:"a"}} 꼴. 문법·오류 종류·인자·커서 자리는 Paper 1.21.1 바이트코드(javap)대로 Furnace 가 새로 썼다 — 블록·태그는 건네받은 조회기에서 찾고
  * (거르는 조회기면 걸러진 블록은 "Unknown block type"), 지정한 속성은 쓴 차례대로, 태그의 속성은 글자 그대로(HashMap) 남긴다. 태그 뒤 속성 오류의 블록
  * 이름 자리는 바닐라처럼 "minecraft:"(태그는 블록 이름을 정하지 않는다). 오류 메시지는 {@link NmsBrigadier}(번역 글은 같고 원본이 Component 가 아닌 점만 다르다).
- * 명령 제안({@code fillSuggestions})은 없다.
+ * 명령 제안({@code fillSuggestions})은 Paper 몸통이 이 칸들로 돈다(전체 껍데기).
  */
 class BlockStateParser {
 
@@ -48,17 +52,21 @@ class BlockStateParser {
             new SimpleCommandExceptionType(NmsBrigadier.translatable("argument.block.property.unclosed"));
     public static final DynamicCommandExceptionType ERROR_UNKNOWN_TAG = new DynamicCommandExceptionType(tag -> NmsBrigadier.translatable("arguments.block.tag.unknown", tag));
 
+    private static final Function<SuggestionsBuilder, CompletableFuture<Suggestions>> SUGGEST_NOTHING = SuggestionsBuilder::buildFuture;
+
     private final HolderLookup<Block> blocks;
     private final StringReader reader;
     private final boolean forTesting;
     private final boolean allowNbt;
     private final Map<Property<?>, Comparable<?>> properties = new LinkedHashMap<>();
-    private final Map<String, String> looseProps = new HashMap<>();
+    private final Map<String, String> vagueProperties = new HashMap<>();
     private ResourceLocation id = ResourceLocation.withDefaultNamespace("");
     private StateDefinition<Block, BlockState> definition;
     private BlockState state;
     private CompoundTag nbt;
     private HolderSet<Block> tag;
+    /** 명령 제안이 다음에 낼 것({@code fillSuggestions} 의 Paper 읽기 몸통이 자리마다 바꿔 넣는다). */
+    private Function<SuggestionsBuilder, CompletableFuture<Suggestions>> suggestions = SUGGEST_NOTHING;
 
     private BlockStateParser(HolderLookup<Block> blocks, StringReader reader, boolean forTesting, boolean allowNbt) {
         this.blocks = blocks;
@@ -94,7 +102,7 @@ class BlockStateParser {
         try {
             BlockStateParser p = new BlockStateParser(blocks, reader, true, allowNbt);
             p.run();
-            return p.tag != null ? Either.right(new TagResult(p.tag, p.looseProps, p.nbt)) : Either.left(new BlockResult(p.state, p.properties, p.nbt));
+            return p.tag != null ? Either.right(new TagResult(p.tag, p.vagueProperties, p.nbt)) : Either.left(new BlockResult(p.state, p.properties, p.nbt));
         } catch (CommandSyntaxException e) {
             reader.setCursor(start);
             throw e;
@@ -181,7 +189,7 @@ class BlockStateParser {
             reader.skipWhitespace();
             int start = reader.getCursor();
             String name = reader.readString();
-            if (looseProps.containsKey(name)) {
+            if (vagueProperties.containsKey(name)) {
                 reader.setCursor(start);
                 throw ERROR_DUPLICATE_PROPERTY.createWithContext(reader, id.toString(), name);
             }
@@ -194,7 +202,7 @@ class BlockStateParser {
             reader.skipWhitespace();
             lastValueStart = reader.getCursor();
             String value = reader.readString();
-            looseProps.put(name, value);
+            vagueProperties.put(name, value);
             reader.skipWhitespace();
             if (!reader.canRead()) continue;
             lastValueStart = -1;
