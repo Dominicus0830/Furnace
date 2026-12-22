@@ -364,6 +364,11 @@ public final class PluginHost implements Furnace {
     @Override
     public ItemBehaviorsImpl itemBehaviors() { return itemBehaviors; }
 
+    private final EnchantmentBehaviorsImpl enchantmentBehaviors = new EnchantmentBehaviorsImpl(this);
+
+    @Override
+    public EnchantmentBehaviorsImpl enchantmentBehaviors() { return enchantmentBehaviors; }
+
     private final BlockHooksImpl blockHooks = new BlockHooksImpl(this);
 
     @Override

@@ -259,6 +259,8 @@ public final class BlockBreaking {
                 ItemStack tool = player.itemInHand(BlockActor.MAIN_HAND);
                 boolean correct = block.correctToolForDrops(player, willState);
                 mineBlock(level, player, willState, pos, tool);
+                var enchantHooks = EnchantmentHooks.get();   // 플러그인 마법부여 효과
+                if (enchantHooks != null) enchantHooks.mine(level, player, pos, willState, tool);
                 var itemHooks = ItemBehaviorHooks.get();   // 플러그인 아이템 동작의 mineBlock
                 if (itemHooks != null) itemHooks.mineBlock(level, player, pos, willState, tool);
                 if (removed && correct) {

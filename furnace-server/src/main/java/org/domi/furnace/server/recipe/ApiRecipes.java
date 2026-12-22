@@ -19,7 +19,10 @@ public final class ApiRecipes {
     private ApiRecipes() {}
 
     /** 아이템 변환기: API 스택 → 서버 스택(알 수 없는 아이템이면 IllegalArgumentException). */
-    public interface ToServer extends Function<org.domi.furnace.api.item.ItemStack, ItemStack> {}
+    public interface ToServer extends Function<org.domi.furnace.api.item.ItemStack, ItemStack> {
+        /** 서버 스택을 API 스택으로(재료 판정 코드에 넘긴다). 판정 코드를 안 쓰는 부름은 구현하지 않아도 된다. */
+        default org.domi.furnace.api.item.ItemStack back(ItemStack s) { throw new UnsupportedOperationException("matching choice"); }
+    }
 
     /** 서버 스택 → API 스택. */
     public interface ToApi extends Function<ItemStack, org.domi.furnace.api.item.ItemStack> {}
@@ -102,6 +105,21 @@ public final class ApiRecipes {
 
     /** 아이템 존재·태그 존재를 확인한다(알 수 없으면 IllegalArgumentException). allowEmpty 가 아니면 빈 재료는 오류. */
     static Ingredient ingredient(RecipeChoice c, RecipeContext ctx, ToServer items, boolean allowEmpty) {
+        if (c instanceof RecipeChoice.Matching m) {
+            Ingredient base = ingredient(m.base(), ctx, items, false);
+            var test = m.test();
+            var warned = new java.util.concurrent.atomic.AtomicBoolean();
+            return base.filtered(new Ingredient.Filter(m, s -> {
+                try {
+                    return test.test(items.back(s));
+                } catch (RuntimeException | LinkageError e) {
+                    if (warned.compareAndSet(false, true)) {
+                        org.slf4j.LoggerFactory.getLogger(ApiRecipes.class).warn(org.domi.furnace.server.i18n.Lang.t("plugin.recipe-match-threw"), e);
+                    }
+                    return false;
+                }
+            }));
+        }
         List<Ingredient.Value> vs = new ArrayList<>();
         List<ItemStack> exact = new ArrayList<>();
         collect(c, ctx, items, vs, exact);
@@ -134,6 +152,7 @@ public final class ApiRecipes {
             case RecipeChoice.Any a -> {
                 for (RecipeChoice x : a.choices()) collect(x, ctx, items, out, exact);
             }
+            case RecipeChoice.Matching m -> throw new IllegalArgumentException("a matching choice cannot be inside another choice");
         }
     }
 
@@ -211,6 +230,7 @@ public final class ApiRecipes {
 
     static RecipeChoice choice(Ingredient ing, ToApi items) {
         if (ing.isEmpty()) return RecipeChoice.NONE;
+        if (ing.filter() != null && ing.filter().source() instanceof RecipeChoice.Matching m) return m;
         List<String> itemNames = new ArrayList<>();
         List<RecipeChoice> parts = new ArrayList<>();
         // 아이템 값은 한 묶음으로, 태그는 하나씩 — 순서는 잃지만 일치 판정은 같다
