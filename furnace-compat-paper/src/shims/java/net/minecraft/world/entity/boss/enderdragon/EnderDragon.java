@@ -46,13 +46,18 @@ class EnderDragon {
 
     // ------------------------------------------------------------------ 길 노드·벽(2026-12-22): 노드 24개와 그 순간의 A* 상태는 서버 드래곤이 든다
 
-    public int findClosestNode() { return (Integer) furnaceDragonPhaseEdit("EnderDragon#findClosestNode", "closestNode", 0); }
+    public int findClosestNode() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "EnderDragon#findClosestNode");
+        return (Integer) furnaceDragonPhaseEdit("EnderDragon#findClosestNode", "closestNode", 0);
+    }
 
     public int findClosestNode(double x, double y, double z) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "EnderDragon#findClosestNode");
         return (Integer) furnaceDragonPhaseEdit("EnderDragon#findClosestNode", "closestNode", 0, null, new double[] {x, y, z});
     }
 
     public net.minecraft.world.level.pathfinder.Path findPath(int from, int to, net.minecraft.world.level.pathfinder.Node pathNode) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "EnderDragon#findPath");
         double[] last = pathNode == null ? null : org.domi.furnace.compat.nms.NmsLinkedNavigation.at(pathNode);
         double[] end = last == null ? new double[] {to} : new double[] {to, last[0], last[1], last[2]};
         return org.domi.furnace.compat.nms.NmsLinkedNavigation.path(
@@ -60,6 +65,7 @@ class EnderDragon {
     }
 
     private boolean checkWalls(net.minecraft.world.phys.AABB box) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "EnderDragon#checkWalls");
         return (Boolean) furnaceDragonPhaseEdit("EnderDragon#checkWalls", "checkWalls", 0, null, new double[] {box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ});
     }
 }
