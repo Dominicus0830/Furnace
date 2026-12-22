@@ -1,0 +1,585 @@
+// 공개 API CustomBlocks: 종류 키 → 건 플러그인·명세·동작. 처음 등록 때 서버 입구(CustomBlockHooks)에 끼우고, 다 지우면 뺀다.
+// 칸의 동작은 칸에 묶인 Bound(BlockBehavior)로 갈아 끼운다 — 바탕 상태의 바닐라 반응 대신 플러그인 동작, 충돌·빛·신호는 바탕 상태 그대로.
+package org.domi.furnace.server.plugin;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
+import org.domi.furnace.api.entity.Player;
+import org.domi.furnace.api.item.ItemUseContext;
+import org.domi.furnace.api.item.ItemUseResult;
+import org.domi.furnace.api.plugin.FurnacePlugin;
+import org.domi.furnace.api.world.BlockFace;
+import org.domi.furnace.api.world.BlockPos;
+import org.domi.furnace.api.world.World;
+import org.domi.furnace.api.world.custom.CustomBlock;
+import org.domi.furnace.api.world.custom.CustomBlockBehavior;
+import org.domi.furnace.api.world.custom.CustomBlockSpec;
+import org.domi.furnace.api.world.custom.CustomBlockType;
+import org.domi.furnace.api.world.custom.CustomBlocks;
+import org.domi.furnace.server.block.B;
+import org.domi.furnace.server.block.BlockActor;
+import org.domi.furnace.server.block.BlockBehavior;
+import org.domi.furnace.server.block.BlockBehaviors;
+import org.domi.furnace.server.block.BlockInfo;
+import org.domi.furnace.server.block.BlockLevel;
+import org.domi.furnace.server.block.ChunkLevel;
+import org.domi.furnace.server.block.CollisionContext;
+import org.domi.furnace.server.block.CustomBlockEntry;
+import org.domi.furnace.server.block.CustomBlockHooks;
+import org.domi.furnace.server.block.Fluids;
+import org.domi.furnace.server.block.Hit;
+import org.domi.furnace.server.block.InteractionResult;
+import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.PlaceContext;
+import org.domi.furnace.server.block.PlayerActor;
+import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.block.RandomSource;
+import org.domi.furnace.server.block.Shape;
+import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.i18n.Lang;
+import org.domi.furnace.server.world.ChunkColumn;
+import org.domi.furnace.server.world.ChunkPos;
+import org.slf4j.LoggerFactory;
+
+final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
+
+    /** 등록 하나: 바탕 상태·흉내 상태는 서버 상태 번호로 풀어 둔다. item 은 사용자 아이템 키를 단 서버 스택(없으면 null). */
+    private record Reg(FurnacePlugin plugin, CustomBlockType type, int carrier, int breakAs, ItemStack item) {}
+
+    private static final Pattern NAME = Pattern.compile("[a-z0-9_./-]+");
+
+    private final PluginHost host;
+    private final Map<String, Reg> regs = new ConcurrentHashMap<>();
+    /** 상태 번호 → 등록된 종류의 바탕 상태인가. 등록이 바뀔 때마다 새 배열로 갈아 끼운다. */
+    private volatile boolean[] carriers = new boolean[0];
+    /** 무작위 틱 받는 종류가 있는가. */
+    private volatile boolean anyRandomTicking;
+    /** 틱마다 불리는 걸개의 예외 경고는 동작마다 한 번만. */
+    private final java.util.Set<CustomBlockBehavior> tickFailed = ConcurrentHashMap.newKeySet();
+
+    CustomBlocksImpl(PluginHost host) { this.host = host; }
+
+    // ------------------------------------------------------------------ 등록
+
+    @Override
+    public synchronized CustomBlockType register(FurnacePlugin plugin, String name, CustomBlockSpec spec, CustomBlockBehavior behavior) {
+        Objects.requireNonNull(plugin, "plugin");
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(spec, "spec");
+        Objects.requireNonNull(behavior, "behavior");
+        if (!NAME.matcher(name).matches()) throw new IllegalArgumentException("invalid custom block name: " + name);
+        String key = plugin.description().namespace() + ":" + name;
+        if (regs.containsKey(key)) throw new IllegalArgumentException("custom block type already registered: " + key);
+        var blocks = host.core().world().blockRegistry();
+        int carrier = ApiConvert.stateId(spec.carrier(), blocks);   // 모르는 블록·속성이면 IllegalArgumentException
+        int breakAs = ApiConvert.stateId(spec.breakAs(), blocks);
+        BlockInfo info = BlockInfo.get();
+        if (info.isAir(carrier)) throw new IllegalArgumentException("carrier must not be air: " + spec.carrier());
+        if (info.hasBlockEntity(carrier)) throw new IllegalArgumentException("carrier must not have a block entity: " + spec.carrier());
+        if (!Fluids.isEmpty(BlockBehaviors.of(carrier).getFluidState(carrier))) throw new IllegalArgumentException("carrier must not hold a fluid: " + spec.carrier());
+        if (info.replaceable(carrier)) throw new IllegalArgumentException("carrier must not be replaceable: " + spec.carrier());
+        CustomBlockType type = new CustomBlockType(key, spec, behavior);
+        var apiItem = type.item();
+        ItemStack item = apiItem == null ? null : ApiConvert.item(apiItem, host.core().world().itemRegistry());
+        regs.put(key, new Reg(plugin, type, carrier, breakAs, item));
+        rebuild();
+        return type;
+    }
+
+    @Override
+    public synchronized boolean unregister(FurnacePlugin plugin, String name) {
+        String key = name.indexOf(':') < 0 ? plugin.description().namespace() + ":" + name : name;
+        Reg r = regs.get(key);
+        if (r == null || r.plugin() != plugin) return false;
+        regs.remove(key);
+        rebuild();
+        return true;
+    }
+
+    synchronized void removeAll(FurnacePlugin plugin) {
+        boolean any = regs.values().removeIf(r -> r.plugin() == plugin);
+        if (any) rebuild();
+    }
+
+    private void rebuild() {
+        boolean[] t = new boolean[org.domi.furnace.server.block.Blocks.get().stateCount()];
+        boolean ticking = false;
+        for (Reg r : regs.values()) {
+            t[r.carrier()] = true;
+            ticking |= r.type().spec().randomlyTicking();
+        }
+        carriers = t;
+        anyRandomTicking = ticking;
+        if (regs.isEmpty()) CustomBlockHooks.uninstall(this);
+        else CustomBlockHooks.install(this);
+    }
+
+    @Override
+    public Optional<CustomBlockType> type(String key) {
+        Reg r = regs.get(Objects.requireNonNull(key, "key"));
+        return r == null ? Optional.empty() : Optional.of(r.type());
+    }
+
+    @Override
+    public Collection<CustomBlockType> types() {
+        List<CustomBlockType> out = new ArrayList<>(regs.size());
+        for (Reg r : regs.values()) out.add(r.type());
+        return out;
+    }
+
+    private Reg reg(CustomBlockType type) {
+        Reg r = regs.get(Objects.requireNonNull(type, "type").key());
+        if (r == null || r.type() != type) throw new IllegalArgumentException("custom block type is not registered: " + type.key());
+        return r;
+    }
+
+    // ------------------------------------------------------------------ 놓기·찾기(공개 API)
+
+    @Override
+    public CompletableFuture<Boolean> place(World world, BlockPos pos, CustomBlockType type, org.domi.furnace.api.nbt.NbtCompound data, Player placer) {
+        Reg r = reg(type);
+        var w = handle(world).handle();
+        return w.submitAtChunk(ChunkPos.ofBlock(pos.x(), pos.z()), region -> placeIn(region.level(), toPos(pos), r, data, placer));
+    }
+
+    @Override
+    public boolean placeNow(World world, BlockPos pos, CustomBlockType type, org.domi.furnace.api.nbt.NbtCompound data, Player placer) {
+        Reg r = reg(type);
+        var region = handle(world).ownedRegion(pos, "placeNow");
+        return region != null && placeIn(region.level(), toPos(pos), r, data, placer);
+    }
+
+    private boolean placeIn(ChunkLevel level, Pos pos, Reg r, org.domi.furnace.api.nbt.NbtCompound data, Player placer) {
+        if (level.isOutsideBuildHeight(pos.y()) || !level.hasChunkAt(pos)) return false;
+        var entry = new CustomBlockEntry(r.type().key(), data == null ? null : ApiNbt.toServer(data));
+        if (!level.setCustomBlock(pos, r.carrier(), entry, BlockLevel.UPDATE_ALL)) return false;
+        var h = new Handle(r, level, pos, entry, null);
+        call(r, "placed", () -> r.type().behavior().placed(h, placer));
+        return true;
+    }
+
+    @Override
+    public Optional<CustomBlock> atNow(World world, BlockPos pos) {
+        var region = handle(world).ownedRegion(pos, "atNow");
+        if (region == null) return Optional.empty();
+        var level = region.level();
+        Pos p = toPos(pos);
+        CustomBlockEntry e = level.customBlockAt(p);
+        if (e == null) return Optional.empty();
+        Reg r = regs.get(e.key());
+        if (r == null || level.getBlockState(p) != r.carrier()) return Optional.empty();
+        return Optional.of(new Handle(r, level, p, e, null));
+    }
+
+    @Override
+    public Optional<String> keyAtNow(World world, BlockPos pos) {
+        var region = handle(world).ownedRegion(pos, "keyAtNow");
+        if (region == null) return Optional.empty();
+        CustomBlockEntry e = region.level().customBlockAt(toPos(pos));
+        return e == null ? Optional.empty() : Optional.of(e.key());
+    }
+
+    private WorldHandle handle(World world) {
+        Objects.requireNonNull(world, "world");
+        return world instanceof WorldHandle wh ? wh : host.worldHandle(world.dimension());
+    }
+
+    private static Pos toPos(BlockPos p) { return new Pos(p.x(), p.y(), p.z()); }
+
+    // ------------------------------------------------------------------ 서버 입구
+
+    @Override
+    public boolean carrier(int state) {
+        boolean[] t = carriers;
+        return state >= 0 && state < t.length && t[state];
+    }
+
+    @Override
+    public BlockBehavior behavior(CustomBlockEntry entry, int state) {
+        Reg r = regs.get(entry.key());
+        return r == null || r.carrier() != state ? null : new Bound(r, entry);
+    }
+
+    @Override
+    public boolean removed(BlockLevel level, Pos pos, CustomBlockEntry entry, int oldState) {
+        Reg r = regs.get(entry.key());
+        if (r == null || r.carrier() != oldState) return false;
+        var h = new Handle(r, level, pos, entry, null);
+        call(r, "removed", () -> r.type().behavior().removed(h));
+        return true;
+    }
+
+    @Override
+    public boolean playerStepOn(BlockLevel level, Pos pos, CustomBlockEntry entry, int state, org.domi.furnace.server.entity.Player player) {
+        Reg r = regs.get(entry.key());
+        if (r == null || r.carrier() != state) return false;
+        var h = new Handle(r, level, pos, entry, null);
+        var api = host.player(player);
+        callTick(r, () -> r.type().behavior().stepOn(h, api));
+        return true;
+    }
+
+    @Override
+    public InteractionResult place(BlockLevel level, BlockActor actor, int hand, ItemStack stack, Hit hit) {
+        String key = ItemBehaviorsImpl.customKey(stack);
+        Reg r = key == null ? null : regs.get(key);
+        if (r == null || r.item() == null) return null;
+        return placeFromItem(r, new PlaceContext(level, actor, hand, stack, hit));
+    }
+
+    /** BlockItem.place 와 같은 차례: 놓을 자리 → 막힘·생존 → BlockPlaceEvent → 쓰기(표시 먼저) → placed → 발전 과제 → 소리 → 게임 이벤트 → 하나 줄이기. */
+    private InteractionResult placeFromItem(Reg r, PlaceContext ctx) {
+        if (!ctx.canPlace()) return InteractionResult.FAIL;
+        BlockLevel level = ctx.level();
+        Pos pos = ctx.clickedPos();
+        BlockActor player = ctx.player();
+        int s = r.carrier();
+        var entry = new CustomBlockEntry(r.type().key(), null);
+        var probe = new Handle(r, level, pos, entry, player);
+        boolean survives = call(r, "canSurvive", () -> r.type().behavior().canSurvive(probe), true);
+        if (!survives || !level.isUnobstructed(s, pos, player)) return InteractionResult.FAIL;
+        if (player != null && !player.allowPlace(pos, s, ctx.hit().pos())) return InteractionResult.FAIL;
+        if (!level.setCustomBlock(pos, s, entry, BlockLevel.UPDATE_ALL_IMMEDIATE)) return InteractionResult.FAIL;
+        ItemStack stack = ctx.itemInHand();
+        var h = new Handle(r, level, pos, entry, player);
+        Player api = apiPlayer(player);
+        call(r, "placed", () -> r.type().behavior().placed(h, api));
+        if (player != null) player.trigger("minecraft:placed_block", pos, stack);
+        int pb = B.block(s);
+        BlockInfo info = BlockInfo.get();
+        level.playSound(player, pos, info.placeSound(pb), "blocks", (info.soundVolume(pb) + 1.0F) / 2.0F, info.soundPitch(pb) * 0.8F);
+        level.gameEvent("minecraft:block_place", pos, player, s);
+        if (player != null && !player.instabuild()) {
+            ItemStack cur = player.itemInHand(ctx.hand());
+            player.setItemInHand(ctx.hand(), cur.withCount(cur.count() - 1));
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public void randomTicks(ChunkLevel level, ChunkColumn col, int x0, int z0, int randomTickSpeed) {
+        if (!anyRandomTicking) return;
+        col.forEachCustomBlock((lx, y, lz, e) -> {
+            Reg r = regs.get(e.key());
+            if (r == null || !r.type().spec().randomlyTicking()) return;
+            Pos pos = new Pos(x0 + lx, y, z0 + lz);
+            // 바닐라: 구역마다 randomTickSpeed 번 4096 칸 중 하나를 고른다 — 한 칸은 시도마다 1/4096(같은 틱에 두 번도 된다)
+            var rnd = ThreadLocalRandom.current();
+            for (int n = 0; n < randomTickSpeed; n++) {
+                if (rnd.nextInt(4096) != 0) continue;
+                if (level.customBlockAt(pos) != e || level.getBlockState(pos) != r.carrier()) return;
+                var h = new Handle(r, level, pos, e, null);
+                callTick(r, () -> r.type().behavior().randomTick(h));
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ 동작 부르기
+
+    private void failed(Reg r, String where, Throwable t) {
+        LoggerFactory.getLogger(CustomBlocksImpl.class).warn(Lang.t("plugin.custom-block-threw", r.plugin().name(), r.type().key(), where), t);
+    }
+
+    private void call(Reg r, String where, Runnable body) {
+        try {
+            body.run();
+        } catch (RuntimeException | LinkageError e) {
+            failed(r, where, e);
+        }
+    }
+
+    private <T> T call(Reg r, String where, Supplier<T> body, T fallback) {
+        try {
+            T v = body.get();
+            return v == null ? fallback : v;
+        } catch (RuntimeException | LinkageError e) {
+            failed(r, where, e);
+            return fallback;
+        }
+    }
+
+    /** 틱·디딤처럼 자주 불리는 걸개: 경고는 동작마다 한 번. */
+    private void callTick(Reg r, Runnable body) {
+        try {
+            body.run();
+        } catch (RuntimeException | LinkageError e) {
+            if (tickFailed.add(r.type().behavior())) failed(r, "tick", e);
+        }
+    }
+
+    private Player apiPlayer(BlockActor actor) {
+        return actor instanceof PlayerActor pa && pa.player() != null ? host.player(pa.player()) : null;
+    }
+
+    private org.domi.furnace.api.entity.Entity apiEntity(org.domi.furnace.server.entity.Entity e) {
+        return e == null ? null : EntityHandle.of(host, e);
+    }
+
+    /** 드롭(동작이 정함). 예외면 없음. */
+    private List<ItemStack> drops(Reg r, Handle h, BlockActor player, ItemStack tool, Float radius) {
+        var items = host.core().world().itemRegistry();
+        List<org.domi.furnace.api.item.ItemStack> api = call(r, "drops",
+                () -> r.type().behavior().drops(h, apiPlayer(player), ApiConvert.item(tool == null ? ItemStack.EMPTY : tool, items), radius), List.of());
+        if (api.isEmpty()) return List.of();
+        List<ItemStack> out = new ArrayList<>(api.size());
+        for (var s : api) if (s != null && !s.isEmpty()) out.add(ApiConvert.item(s, items));
+        return out;
+    }
+
+    // ------------------------------------------------------------------ 손잡이
+
+    /** 칸 하나의 손잡이. entry 는 만들 때의 표시 — 칸에 아직 같은 표시가 있으면 살아 있다. actor 는 부수는·놓는 행위자(전리품 문맥), 없으면 null. */
+    private final class Handle implements CustomBlock {
+        private final Reg reg;
+        private final BlockLevel level;
+        private final Pos pos;
+        private CustomBlockEntry entry;
+        private final BlockActor actor;
+
+        Handle(Reg reg, BlockLevel level, Pos pos, CustomBlockEntry entry, BlockActor actor) {
+            this.reg = reg;
+            this.level = level;
+            this.pos = pos;
+            this.entry = entry;
+            this.actor = actor;
+        }
+
+        @Override public CustomBlockType type() { return reg.type(); }
+
+        @Override public World world() { return host.worldHandle(level.dimension()); }
+
+        @Override public BlockPos pos() { return new BlockPos(pos.x(), pos.y(), pos.z()); }
+
+        @Override public org.domi.furnace.api.nbt.NbtCompound data() { return ApiNbt.toApi(entry.data().copy()); }
+
+        @Override
+        public void setData(org.domi.furnace.api.nbt.NbtCompound data) {
+            if (!isPresent()) return;
+            var next = new CustomBlockEntry(entry.key(), data == null ? null : ApiNbt.toServer(data));
+            if (level.setCustomBlock(pos, reg.carrier(), next, BlockLevel.UPDATE_ALL)) entry = next;
+        }
+
+        @Override public boolean isPresent() { return level.customBlockAt(pos) == entry; }
+
+        @Override
+        public void scheduleTick(int delay) {
+            if (isPresent()) level.scheduleTick(pos, B.block(reg.carrier()), delay);
+        }
+
+        @Override
+        public boolean destroy(boolean drop) { return isPresent() && level.destroyBlock(pos, drop); }
+
+        @Override
+        public List<org.domi.furnace.api.item.ItemStack> defaultDrops(Player player, org.domi.furnace.api.item.ItemStack tool, Float explosionRadius) {
+            var spec = reg.type().spec();
+            var items = host.core().world().itemRegistry();
+            if (spec.lootTable() != null) {
+                ItemStack serverTool = tool == null ? ItemStack.EMPTY : ApiConvert.item(tool, items);
+                List<org.domi.furnace.api.item.ItemStack> out = new ArrayList<>();
+                for (ItemStack s : level.lootDrops(spec.lootTable(), reg.carrier(), pos, actor, serverTool, explosionRadius, null)) out.add(ApiConvert.item(s, items));
+                return out;
+            }
+            if (reg.item() == null) return List.of();
+            // 바닐라 블록 전리품 표의 survives_explosion 조건: 폭발이면 1/반경 확률로만 남는다(레벨 난수)
+            if (explosionRadius != null && level.random().nextFloat() > 1.0F / explosionRadius) return List.of();
+            return List.of(ApiConvert.item(reg.item(), items));
+        }
+    }
+
+    // ------------------------------------------------------------------ 칸에 묶인 동작
+
+    /**
+     * 사용자 블록 칸 하나에 묶인 동작. 상호작용·이웃·틱·부수기·드롭은 플러그인 동작으로, 모양·충돌·유체·레드스톤은 바탕 상태의 바닐라 동작으로 넘긴다.
+     * 부를 때마다 새로 만든다(칸이 빠진 뒤의 드롭도 그 표시의 데이터를 읽게).
+     */
+    private final class Bound extends BlockBehavior implements CustomBlockHooks.Bound {
+        private final Reg reg;
+        private final CustomBlockEntry entry;
+        private final BlockBehavior vanilla;
+
+        Bound(Reg reg, CustomBlockEntry entry) {
+            super(B.block(reg.carrier()));
+            this.reg = reg;
+            this.entry = entry;
+            this.vanilla = BlockBehaviors.of(reg.carrier());
+        }
+
+        private Handle handle(BlockLevel level, Pos pos, BlockActor actor) { return new Handle(reg, level, pos, entry, actor); }
+
+        private CustomBlockBehavior behavior() { return reg.type().behavior(); }
+
+        // ---- 놓기·이웃
+
+        @Override public int getStateForPlacement(PlaceContext ctx) { return -1; }
+
+        @Override public boolean canBeReplaced(int state, PlaceContext ctx) { return false; }
+
+        @Override public boolean canBeReplaced(int state, int fluidType) { return false; }
+
+        @Override
+        public boolean canSurvive(int state, BlockLevel level, Pos pos) {
+            var h = handle(level, pos, null);
+            return call(reg, "canSurvive", () -> behavior().canSurvive(h), true);
+        }
+
+        @Override
+        public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
+            return canSurvive(state, level, pos) ? state : B.defaultState("minecraft:air");
+        }
+
+        @Override public void updateIndirectNeighbourShapes(int state, BlockLevel level, Pos pos, int flags, int recursionLeft) {}
+
+        @Override
+        public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+            var h = handle(level, pos, null);
+            call(reg, "neighborChanged", () -> behavior().neighborChanged(h, new BlockPos(sourcePos.x(), sourcePos.y(), sourcePos.z())));
+        }
+
+        @Override public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {}
+
+        @Override public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {}
+
+        @Override public void setPlacedBy(BlockLevel level, Pos pos, int state, BlockActor placer, ItemStack stack) {}
+
+        @Override public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) { return null; }
+
+        @Override public void onProjectileHit(BlockLevel level, int state, org.domi.furnace.server.entity.Projectile.Hit hit,
+                                              org.domi.furnace.server.entity.Projectile projectile) {}
+
+        // ---- 부수기·드롭
+
+        private float hardness() {
+            float h = reg.type().spec().hardness();
+            return Float.isNaN(h) ? BlockInfo.get().destroyTime(B.block(reg.breakAs())) : h;
+        }
+
+        @Override
+        public float getDestroyProgress(int state, BlockActor player, BlockLevel level, Pos pos) {
+            float hardness = hardness();
+            if (hardness == -1.0F) return 0.0F;
+            int div = player.hasCorrectToolForDrops(reg.breakAs()) ? 30 : 100;
+            return player.destroySpeed(reg.breakAs()) / hardness / (float) div;
+        }
+
+        @Override public boolean correctToolForDrops(BlockActor player, int state) { return player.hasCorrectToolForDrops(reg.breakAs()); }
+
+        @Override
+        public void playerDestroy(BlockLevel level, BlockActor player, Pos pos, int state, Object blockEntity, ItemStack tool, boolean includeDrops, boolean includeExp) {
+            player.causeFoodExhaustion(0.005F);   // 바닐라 playerDestroy 의 허기(통계 mined 는 바탕 블록 것이라 올리지 않는다)
+            if (includeDrops) for (ItemStack s : drops(reg, handle(level, pos, player), player, tool, null)) level.popResource(pos, s);
+        }
+
+        @Override
+        public List<ItemStack> getDrops(int state, BlockLevel level, Pos pos, Object blockEntity, BlockActor entity, ItemStack tool, Float explosionRadius) {
+            return drops(reg, handle(level, pos, entity), entity, tool, explosionRadius);
+        }
+
+        @Override public boolean dropFromExplosion() { return true; }
+
+        @Override public void spawnAfterBreak(int state, BlockLevel level, Pos pos, ItemStack tool, boolean dropExperience) {}
+
+        @Override public int expDrop(int state, BlockLevel level, Pos pos, ItemStack tool) { return 0; }
+
+        @Override public void destroy(BlockLevel level, Pos pos, int state) {}
+
+        @Override public void onExplosionHit(int state, BlockLevel level, Pos pos, org.domi.furnace.server.block.Explosion explosion) {}
+
+        @Override public void wasExploded(BlockLevel level, Pos pos, org.domi.furnace.server.block.Explosion explosion) {}
+
+        @Override public void handlePrecipitation(int state, BlockLevel level, Pos pos, String precipitation) {}
+
+        // ---- 틱·상호작용
+
+        @Override
+        public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {
+            var h = handle(level, pos, null);
+            callTick(reg, () -> behavior().tick(h));
+        }
+
+        @Override public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {}
+
+        @Override public boolean isRandomlyTicking(int state) { return false; }
+
+        @Override
+        public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+            Player api = apiPlayer(player);
+            if (api == null) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            var items = host.core().world().itemRegistry();
+            var ctx = new ItemUseContext(api, host.worldHandle(level.dimension()), ApiConvert.item(stack, items), hand == BlockActor.MAIN_HAND,
+                    new BlockPos(pos.x(), pos.y(), pos.z()), BlockFace.values()[hit.face()]);
+            var h = handle(level, pos, player);
+            ItemUseResult r = call(reg, "use", () -> behavior().use(h, ctx), ItemUseResult.PASS);
+            if (ctx.replacement() != null) player.setItemInHand(hand, ApiConvert.item(ctx.replacement(), items));
+            return switch (r) {
+                case PASS -> ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;   // 손에 든 아이템 사용으로
+                case SUCCESS -> ItemInteractionResult.SUCCESS;
+                case CONSUME -> ItemInteractionResult.CONSUME;
+                case FAIL -> ItemInteractionResult.FAIL;
+            };
+        }
+
+        @Override
+        public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) { return InteractionResult.PASS; }
+
+        @Override
+        public void attack(int state, BlockLevel level, Pos pos, BlockActor player) {
+            Player api = apiPlayer(player);
+            if (api == null) return;
+            var h = handle(level, pos, player);
+            call(reg, "attack", () -> behavior().attack(h, api));
+        }
+
+        @Override public boolean triggerEvent(int state, BlockLevel level, Pos pos, int type, int data) { return false; }
+
+        @Override
+        public void stepOn(BlockLevel level, Pos pos, int state, org.domi.furnace.server.entity.Entity entity) {
+            var e = apiEntity(entity);
+            if (e == null) return;
+            var h = handle(level, pos, null);
+            callTick(reg, () -> behavior().stepOn(h, e));
+        }
+
+        @Override public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {}
+
+        // ---- 바탕 상태 그대로(상태만으로 정해지는 것)
+
+        @Override public int getFluidState(int state) { return vanilla.getFluidState(state); }
+
+        @Override public boolean isLiquidContainer(int state) { return false; }
+
+        @Override public boolean canPlaceLiquid(BlockActor player, BlockLevel level, Pos pos, int state, int fluidType) { return false; }
+
+        @Override public boolean placeLiquid(BlockLevel level, Pos pos, int state, int fluidState) { return false; }
+
+        @Override public boolean isSignalSource(int state) { return vanilla.isSignalSource(state); }
+
+        @Override public int getSignal(int state, BlockLevel level, Pos pos, int dir) { return vanilla.getSignal(state, level, pos, dir); }
+
+        @Override public int getDirectSignal(int state, BlockLevel level, Pos pos, int dir) { return vanilla.getDirectSignal(state, level, pos, dir); }
+
+        @Override public boolean hasAnalogOutputSignal(int state) { return vanilla.hasAnalogOutputSignal(state); }
+
+        @Override public int getAnalogOutputSignal(int state, BlockLevel level, Pos pos) { return vanilla.getAnalogOutputSignal(state, level, pos); }
+
+        @Override public boolean isRedstoneConductor(int state, BlockLevel level, Pos pos) { return vanilla.isRedstoneConductor(state, level, pos); }
+
+        @Override public Shape getShape(int state, BlockLevel level, Pos pos) { return vanilla.getShape(state, level, pos); }
+
+        @Override public Shape getVisualShape(int state, BlockLevel level, Pos pos, CollisionContext ctx) { return vanilla.getVisualShape(state, level, pos, ctx); }
+
+        @Override public Shape getCollisionShape(int state, BlockLevel level, Pos pos, CollisionContext ctx) { return vanilla.getCollisionShape(state, level, pos, ctx); }
+
+        @Override public boolean isFaceSturdy(int state, BlockLevel level, Pos pos, int dir, int supportType) { return vanilla.isFaceSturdy(state, level, pos, dir, supportType); }
+
+        @Override public String toString() { return "CustomBlock(" + reg.type().key() + " on " + name() + ")"; }
+    }
+}

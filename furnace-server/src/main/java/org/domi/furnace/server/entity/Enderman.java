@@ -358,7 +358,8 @@ public class Enderman extends Monster implements NeutralMob {
             var hit = Clip.clip(level, sx, y + 0.5, sz, x + 0.5, y + 0.5, z + 0.5, Clip.FluidMode.NONE);
             boolean same = hit.pos().equals(pos) && !hit.miss() || (hit.miss() && hit.pos().equals(pos));
             // CraftBukkit(+Paper 새 상태 수정): 집기 전에 EntityChangeBlockEvent(새 상태 = 그 칸의 유체) — 막으면 집지 않는다
-            if (B.isTag(state, "minecraft:enderman_holdable") && same && B.entityChange(level, enderman, pos, B.fluidLeftover(state))) {
+            if (B.isTag(state, "minecraft:enderman_holdable") && same && !org.domi.furnace.server.block.BlockBehaviors.isCustomAt(level, pos, state)   // 사용자 블록은 집지 않는다
+                    && B.entityChange(level, enderman, pos, B.fluidLeftover(state))) {
                 level.removeBlock(pos, false);
                 level.gameEventFrom("block_destroy", pos, enderman, state);
                 enderman.setCarriedBlock(org.domi.furnace.server.block.Blocks.get().defaultState(org.domi.furnace.server.block.Blocks.get().blockOf(state)));

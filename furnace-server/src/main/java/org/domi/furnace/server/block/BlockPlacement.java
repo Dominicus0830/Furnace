@@ -32,12 +32,13 @@ public final class BlockPlacement {
         boolean suppressBlockUse = player.isSecondaryUseActive() && haveItem;
         ItemStack copy = stack;
         if (!suppressBlockUse) {
-            BlockBehavior b = BlockBehaviors.of(state);
+            BlockBehavior b = BlockBehaviors.at(level, pos, state);
             ItemInteractionResult ir = b.useItemOn(player.itemInHand(hand), state, level, pos, player, hand, hit);
             if (ir.consumesAction()) {
                 player.trigger("minecraft:item_used_on_block", pos, copy);
                 return ir.result();
             }
+            if (ir == ItemInteractionResult.FAIL && b instanceof CustomBlockHooks.Bound) return InteractionResult.FAIL;   // 사용자 블록이 거절: 아이템 사용도 없다
             if (ir == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == BlockActor.MAIN_HAND) {
                 InteractionResult r = b.useWithoutItem(state, level, pos, player, hit);
                 if (r.consumesAction()) {
@@ -109,6 +110,11 @@ public final class BlockPlacement {
         if (hooks != null && hooks.handles(stack)) {
             InteractionResult r = hooks.use(level, player, hand, stack, hit);
             if (r != InteractionResult.PASS) return r;
+        }
+        var customBlocks = CustomBlockHooks.get();   // 사용자 블록 아이템이면 그 블록을 놓는다
+        if (customBlocks != null) {
+            InteractionResult r = customBlocks.place(level, player, hand, stack, hit);
+            if (r != null) return r;
         }
         BlockItems.Entry e = BlockItems.entry(stack.itemId());
         if (e == null) return ItemUse.useOn(level, player, hand, hit);

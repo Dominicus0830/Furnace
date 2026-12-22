@@ -521,7 +521,7 @@ public final class Explosion {
         if (interaction == BlockInteraction.TRIGGER_BLOCK) {
             for (Pos pos : toBlow) {
                 int st = level.getBlockState(pos);
-                BlockBehaviors.of(st).onExplosionHit(st, level, pos, this);
+                BlockBehaviors.at(level, pos, st).onExplosionHit(st, level, pos, this);
             }
         }
         if (breaking) {
@@ -529,7 +529,7 @@ public final class Explosion {
             for (Pos pos : toBlow) {
                 int state = level.getBlockState(pos);
                 if (BlockInfo.get().isAir(state)) continue;
-                BlockBehavior b = BlockBehaviors.of(state);
+                BlockBehavior b = BlockBehaviors.at(level, pos, state);
                 if (b.dropFromExplosion() && !interactionTriggerOnly()) {
                     Object be = level.getBlockEntity(pos);
                     Float rad = yield < 1.0F ? 1.0F / yield : null;   // Paper BlockBehaviour.onExplosionHit: yield < 1 일 때만 EXPLOSION_RADIUS = 1/yield
