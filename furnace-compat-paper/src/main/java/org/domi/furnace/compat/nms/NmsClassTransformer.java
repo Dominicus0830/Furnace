@@ -61,12 +61,16 @@ public final class NmsClassTransformer implements ClassTransformer {
      * @param versionedPackage {@code plugins.compat.nms.version-package=versioned} — 플러그인이 읽는 CraftBukkit 이름에 버전 접미사를 붙인다
      * @param spigot           Spigot 이름 → Mojang 이름 대응표(H7d, {@code plugins.compat.nms.spigot-mappings}). null 이면 바꾸지 않는다.
      *                         있어도 매니페스트가 Mojang 이름이라고 밝힌 jar 에는 쓰지 않는다
+     * @param reflectOnly      true 면 {@code spigot} 대응표를 클래스·멤버 이름 바꾸기에는 쓰지 않고 문자열 리플렉션 조회(Class#getDeclaredMethod 등)에만 쓴다
+     *                         (paper-plugin.yml 만 있고 이름 공간이 없는 jar — Paper 도 이름 바꾸기는 건너뛰고 리플렉션 재작성만 건다)
      */
-    public record Options(boolean strict, boolean versionedPackage, SpigotMappings spigot) {
+    public record Options(boolean strict, boolean versionedPackage, SpigotMappings spigot, boolean reflectOnly) {
         public static final Options DEFAULT = new Options(false, false, null);
 
+        public Options(boolean strict, boolean versionedPackage, SpigotMappings spigot) { this(strict, versionedPackage, spigot, false); }
+
         /** Spigot 이름 대응표 없이. */
-        public Options(boolean strict, boolean versionedPackage) { this(strict, versionedPackage, null); }
+        public Options(boolean strict, boolean versionedPackage) { this(strict, versionedPackage, null, false); }
     }
 
     /** 이 바이트 조각이 하나도 없으면 바꿀 것이 없다(상수 풀의 UTF-8 이름을 바로 훑는다). */
@@ -102,7 +106,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         this.own = own;
         this.options = options;
         this.symbols = symbols;
-        this.spigot = options.spigot() == null ? null : new SpigotRemapper(options.spigot(), symbols, own,
+        this.spigot = options.spigot() == null || options.reflectOnly() ? null : new SpigotRemapper(options.spigot(), symbols, own,
                 jar == null ? null : new RawHeads(jar, own)::head);   // 원래 이름 머리 — 물려받은 NMS 멤버 이름 바꾸기
         this.heads = new JarHeads(jar, own, spigot);
     }
@@ -118,11 +122,13 @@ public final class NmsClassTransformer implements ClassTransformer {
      */
     public static NmsClassTransformer forJar(String plugin, Path jar, Options options, java.util.function.Supplier<SpigotMappings> lateSpigot) {
         NmsCompatReport report;
+        boolean reflectJar;   // Spigot 이름 jar 가 아니어도 NMS 이름을 담아 문자열 리플렉션 조회에 대응표가 필요하다
         try {
             NmsCompatReport.Read read = NmsCompatReport.read(jar);
-            if (options.spigot() == null && lateSpigot != null && read.needsSpigotMappings()) {
+            reflectJar = read.needsReflectMappings() && !read.needsSpigotMappings();
+            if (options.spigot() == null && lateSpigot != null && (read.needsSpigotMappings() || read.needsReflectMappings())) {
                 SpigotMappings late = lateSpigot.get();
-                if (late != null) options = new Options(options.strict(), options.versionedPackage(), late);
+                if (late != null) options = new Options(options.strict(), options.versionedPackage(), late, reflectJar);
             }
             report = NmsCompatReport.analyze(plugin, read, NmsSymbols.RUNTIME, options.spigot());
         } catch (IOException e) {
@@ -131,7 +137,10 @@ public final class NmsClassTransformer implements ClassTransformer {
             return new NmsClassTransformer(plugin, Set.of(), new Options(options.strict(), options.versionedPackage()), NmsSymbols.RUNTIME, null);
         }
         // 매니페스트가 Mojang 이름이라고 밝힌 jar 는 바꾸지 않는다(Paper 와 같다)
-        if (options.spigot() != null && !report.spigotMapped()) options = new Options(options.strict(), options.versionedPackage());
+        if (options.spigot() != null && !report.spigotMapped() && !options.reflectOnly()) {
+            options = reflectJar ? new Options(options.strict(), options.versionedPackage(), options.spigot(), true)
+                    : new Options(options.strict(), options.versionedPackage());
+        }
         SpigotMappings.register(plugin, options.spigot());
         report.log();
         if (options.strict() && report.unsupported() > 0) {
@@ -151,8 +160,11 @@ public final class NmsClassTransformer implements ClassTransformer {
         boolean names = options.versionedPackage() && contains(hay, NAME_READS);
         // Spigot 이름 jar 는 NMS 이름이 없는 일반 도우미 클래스(예: Reflex.getMethod(Class, String, ...))도 이름을 문자열로 받아 리플렉션하므로
         // Paper 의 ReflectionRemapper 처럼 Class 멤버 호출을 모두 연다(런타임에 NMS 클래스일 때만 바꾸고 나머지는 이름 그대로)
-        boolean spigotMembers = spigot != null;
-        if (!contains(hay, NEEDLES) && !names && !mayRedirect(hay, bytes) && !(spigotMembers && callsRewrittenReflection(bytes))) return null;
+        boolean spigotMembers = spigot != null || (options.spigot() != null && options.reflectOnly());
+        boolean linkable = contains(hay, NEEDLES) || names || mayRedirect(hay, bytes);
+        if (!linkable && !(spigotMembers && callsRewrittenReflection(bytes))) return null;
+        // 이름 바꾸기 없이 리플렉션 조회만 옮기는 jar 는 리플렉션 호출만 갈아 끼운다 — 없는 클래스 리터럴을 NmsLinker 덫으로 바꾸면 Mojang·Spigot 이름을 차례로 시도하는 코드의 ClassNotFoundException 처리가 깨진다
+        boolean reflectionOnly = !linkable && spigot == null;
         boolean members = contains(hay, NMS_HINTS);
         ClassReader reader = new ClassReader(bytes);
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
@@ -207,7 +219,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         // Field.setLong·setDouble 걸개는 값(범주 2)을 지역 변수 하나에 잠시 둔다 — 그 메서드의 원래 maxLocals 뒤 칸(이름·서술자는 이름을 바꾼 뒤)
         Map<String, Integer> wideLocals = symbols.hasRedirects() && callsWideFieldSet(bytes) ? maxLocals(reader, remapper) : null;
         ClassVisitor chain = new ReflectionRewriter(new ApiInterfaces(writer, changed), changed, plugin, members, spigotMembers, names, symbols.hasRedirects(), wideLocals);
-        chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads.with(files));
+        if (!reflectionOnly) chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads.with(files));
         if (pre != null) pre.accept(chain);
         else reader.accept(new ClassRemapper(chain, remapper), 0);
         if (!changed[0] && !changed[1] && !changed[2] && !changed[3]) return null;
