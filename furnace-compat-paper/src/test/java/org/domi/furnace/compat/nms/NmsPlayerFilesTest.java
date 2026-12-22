@@ -39,6 +39,7 @@ class NmsPlayerFilesTest {
     void aPlayerWithoutAFileLoadsNothing() {
         try (var server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
                 var scope = PrimaryThread.enter()) {
+            org.bukkit.Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);   // 이 시험만 돌려도 되게
             assertTrue(NmsPlayerFiles.load("Nobody", UUID.randomUUID().toString()).isEmpty());
             assertTrue(NmsPlayerFiles.load("Nobody", "not-a-uuid").isEmpty());
         }
@@ -48,6 +49,7 @@ class NmsPlayerFilesTest {
     @Test
     void readingInsideASaveOutsideASectionDoesNotWaitForItself() {
         try (var server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start()) {
+            org.bukkit.Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);   // 이 시험만 돌려도 되게
             UUID id = UUID.randomUUID();
             assertTrue(NmsPlayerFiles.editing(id, () -> NmsPlayerFiles.load("Nobody", id.toString())).isEmpty());
             var other = java.util.concurrent.CompletableFuture.supplyAsync(() -> NmsPlayerFiles.load("Nobody", id.toString()));
