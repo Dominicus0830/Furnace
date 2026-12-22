@@ -66,12 +66,12 @@ class ChunkPacketShimTest {
 
     @Test
     void dataClassesHaveTheShapeTheLibraryLooksFor() throws Exception {
-        // ChunkData: CompoundTag·byte[]·List 필드가 하나씩, (FriendlyByteBuf 하위, int, int) 생성자
+        // ChunkData: CompoundTag·byte[] 필드가 하나씩, List 는 Paper 처럼 둘(블록 엔티티가 먼저 — 라이브러리는 첫 번째를 쓴다), (FriendlyByteBuf 하위, int, int) 생성자
         Class<?> chunk = ClientboundLevelChunkPacketData.class;
         assertEquals(1, fields(chunk, CompoundTag.class).size());
         assertEquals(1, fields(chunk, byte[].class).size());
         List<Field> lists = fields(chunk, List.class);
-        assertEquals(1, lists.size());
+        assertEquals(List.of("blockEntitiesData", "extraPackets"), lists.stream().map(Field::getName).toList());
         Class<?> info = (Class<?>) ((ParameterizedType) lists.getFirst().getGenericType()).getActualTypeArguments()[0];
         assertEquals("BlockEntityInfo", info.getSimpleName());
         assertTrue(FriendlyByteBuf.class.isAssignableFrom(chunk.getConstructor(RegistryFriendlyByteBuf.class, int.class, int.class).getParameterTypes()[0]));

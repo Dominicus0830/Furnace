@@ -128,6 +128,21 @@ public final class ShimScoreboardProbe {
             var manager = org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get();
             check(out, "bukkit main handle", true, manager.getMainScoreboard().getHandle() == sb);
 
+            // Paper forAllObjectives: 한 점수판(NMS), 모든 점수판(CraftScoreboardManager — 플러그인이 만든 것도)
+            var second = server.onGlobal(manager::getNewScoreboard);
+            var kills = ObjectiveCriteria.byName("playerKillCount").orElseThrow();
+            sb.addObjective("kills", kills, Component.literal("Kills"), ObjectiveCriteria.RenderType.INTEGER, false, null);
+            var plugin = second.getHandle();
+            plugin.addObjective("other", kills, Component.literal("Other"), ObjectiveCriteria.RenderType.INTEGER, false, null);
+            java.util.function.Consumer<net.minecraft.world.scores.ScoreAccess> two = a -> a.add(2);
+            ShimBlockComponentsProbe.call(sb, "forAllObjectives", kills, alice, two);
+            check(out, "one scoreboard", 2, sb.getPlayerScoreInfo(alice, sb.getObjective("kills")).value());
+            check(out, "other scoreboard untouched", null, plugin.getPlayerScoreInfo(alice, plugin.getObjective("other")));
+            manager.forAllObjectives(kills, alice, two);
+            check(out, "every scoreboard, main", 4, sb.getPlayerScoreInfo(alice, sb.getObjective("kills")).value());
+            check(out, "every scoreboard, plugin", 2, plugin.getPlayerScoreInfo(alice, plugin.getObjective("other")).value());
+            sb.removeObjective(sb.getObjective("kills"));
+
             sb.removeObjective(o);
             sb.removeObjective(hp);
             check(out, "objective removed", null, sb.getObjective("probe"));

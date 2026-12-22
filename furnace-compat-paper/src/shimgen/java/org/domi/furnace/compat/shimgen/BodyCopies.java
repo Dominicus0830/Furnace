@@ -2500,8 +2500,8 @@ final class BodyCopies {
     private final Set<String> usedNests = new java.util.TreeSet<>();
 
     /**
-     * Paper 에서 같은 nest(바깥 클래스와 그 안쪽 클래스들)이고, 바깥·둘 다 생성 껍데기(손 shim 아님 — 손 클래스의 nest 속성은 javac 몫)면
-     * 복사 몸통의 private 접근을 허용한다(쓰기 때 nest 속성을 붙인다).
+     * Paper 에서 같은 nest(바깥 클래스와 그 안쪽 클래스들)이면 복사 몸통의 private 접근을 허용한다(쓰기 때 nest 속성을 붙인다). 손 shim 과 합쳐진 클래스는
+     * javac 가 붙인 속성을 남기고 빠진 구성원만 더한다 — 손 쪽이 Paper 와 다른 바깥을 적었으면 허용하지 않는다.
      */
     private boolean sameNest(String a, String b) {
         String ha = nestHost(a), hb = nestHost(b);
@@ -2511,34 +2511,45 @@ final class BodyCopies {
     }
 
     private String nestHost(String n) {
-        if (!pureShell(n)) return null;
         ClassNode cn = paperNode(n);
         if (cn == null) return null;
         String h = cn.nestHostClass == null ? n : cn.nestHostClass;
-        if (!h.equals(n)) {
-            ClassNode hn = paperNode(h);
-            if (hn == null || hn.nestMembers == null || !hn.nestMembers.contains(n) || !pureShell(h)) return null;
-        }
+        if (n.equals(h)) return nestable(h, h) ? h : null;
+        ClassNode hn = paperNode(h);
+        if (hn == null || hn.nestMembers == null || !hn.nestMembers.contains(n)) return null;
+        if (!joined(n, h) && !(nestable(n, h) && nestable(h, h))) return null;
         return h;
     }
 
-    /** 생성 껍데기이고 손 shim 과 합쳐지지 않았으며 이미 nest 속성을 갖지 않았다(껍데기 참조 틀로 손 바깥에 적힌 것). */
-    private boolean pureShell(String n) {
-        if (!g.shells.contains(n) && !g.existing.has(n)) return false;
+    /** javac 가 이미 같은 nest 로 묶어 둔 손 클래스인가(더 쓸 것이 없으니 전체 껍데기에 없어도 된다). */
+    private boolean joined(String n, String h) {
+        ClassNode member = nestHead(n), host = nestHead(h);
+        return member != null && host != null && h.equals(member.nestHostClass) && host.nestMembers != null && host.nestMembers.contains(n);
+    }
+
+    /** 전체 껍데기에 쓰는 클래스이고, 이미 가진 nest 속성이 있으면 바깥 h 와 맞는가. */
+    private boolean nestable(String n, String h) {
+        if (!out.containsKey(n) || !g.shells.contains(n) && !g.existing.has(n)) return false;
+        ClassNode cn = nestHead(n);
+        return n.equals(h) ? cn.nestHostClass == null : (cn.nestHostClass == null || cn.nestHostClass.equals(h)) && (cn.nestMembers == null || cn.nestMembers.isEmpty());
+    }
+
+    private ClassNode nestHead(String n) {
+        byte[] b = out.containsKey(n) ? out.get(n) : g.existing.has(n) ? g.existing.bytesOf(n) : null;
+        if (b == null) return null;
         ClassNode cn = new ClassNode();
-        byte[] b = out.get(n);
-        if (b == null) return false;
         new ClassReader(b).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        return cn.nestHostClass == null && (cn.nestMembers == null || cn.nestMembers.isEmpty());
+        return cn;
     }
 
     private void writeNests() {
         for (String h : usedNests) {
+            if (!out.containsKey(h)) continue;   // javac 가 묶어 둔 그대로
+            List<String> had = nestHead(h).nestMembers == null ? List.of() : nestHead(h).nestMembers;
             List<String> members = new ArrayList<>();
-            for (String m : paperNode(h).nestMembers == null ? List.<String>of() : paperNode(h).nestMembers) if (pureShell(m)) members.add(m);
-            if (members.isEmpty()) continue;
-            nestAttr(h, null, members);
-            for (String m : members) nestAttr(m, h, List.of());
+            for (String m : paperNode(h).nestMembers == null ? List.<String>of() : paperNode(h).nestMembers) if (!had.contains(m) && nestable(m, h)) members.add(m);
+            if (!members.isEmpty()) nestAttr(h, null, members);
+            for (String m : members) if (nestHead(m).nestHostClass == null) nestAttr(m, h, List.of());
         }
     }
 
