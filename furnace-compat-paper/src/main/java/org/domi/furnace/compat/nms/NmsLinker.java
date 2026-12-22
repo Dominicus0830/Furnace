@@ -264,13 +264,20 @@ final class NmsLinker extends ClassVisitor {
                 continue;
             }
             if (!m.owner.equals(inherit)) return null;   // this(...) 위임 — 그 생성자가 따로 판정된다
-            if (symbols.declaresMethod(inherit, "<init>", m.desc)) return null;
+            if (symbols.declaresMethod(inherit, "<init>", m.desc)) {
+                // 바닐라 목표의 손 생성자는 서버 목표를 만든다 — 하위 클래스는 쌍둥이(Paper 몸통)가 살아 있을 때만 부를 수 있다
+                String twin = ownGoalTwin(m.desc);
+                if (!symbols.declaresMethod(inherit, "<init>", twin) || symbols.hasMethod(inherit, "<init>", twin)) return null;
+            }
             StringJoiner args = new StringJoiner(", ", "(", ")");
             for (Type t : Type.getArgumentTypes(m.desc)) args.add(simple(t.getClassName()));
             return dots(inherit) + "#<init>" + args;
         }
         return null;
     }
+
+    /** 목표 생성자 서술자 → 쌍둥이 생성자 서술자({@link NmsOwnGoal}). */
+    private static String ownGoalTwin(String desc) { return desc.substring(0, desc.length() - 2) + "L" + NmsOwnGoal.class.getName().replace('.', '/') + ";)V"; }
 
     // ------------------------------------------------------------------ 한 메서드
 
@@ -314,6 +321,17 @@ final class NmsLinker extends ClassVisitor {
                             if (n.desc.equals(m.owner)) { matched = n; break; }
                         }
                         if (matched != null) pendingNew.removeFirstOccurrence(matched);
+                    }
+                    if (matched == null && inherit != null && m.owner.equals(inherit) && m.getOpcode() == Opcodes.INVOKESPECIAL && m.name.equals("<init>")
+                            && symbols.hasMethod(m.owner, "<init>", ownGoalTwin(m.desc))) {
+                        // 바닐라 목표를 상속한 플러그인 목표(2026-12-22): 상위 생성자를 Paper 몸통 쌍둥이로 — 재정의한 메서드를 서버가 부른다
+                        edits.add(() -> {
+                            code.insertBefore(m, new InsnNode(Opcodes.ACONST_NULL));
+                            m.desc = ownGoalTwin(m.desc);
+                            mn.maxStack++;
+                        });
+                        any = true;
+                        break;
                     }
                     Miss target = missingMethod(m.owner, m.name, m.desc);
                     if (target == null) break;

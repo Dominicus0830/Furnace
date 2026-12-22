@@ -373,6 +373,18 @@ final class ShimSpec {
     static boolean isGoalField(String target) { return target.equals(GOAL_FIELD); }
 
     /**
+     * 리다이렉트 대상 낱말 {@code goal-own}(2026-12-22, 설계 docs/compat/plugin-built-goals-2026-12-22.md): {@code goal} 과 같되 서버 목표에 같은 이름 원시형 필드가
+     * 있다고 증명하지 않는 필드(몹·표적·위치 같은 객체, 서버가 다른 꼴로 갖는 값). 플러그인이 만든 목표는 자기 필드, 서버 목표의 보기는 {@code NmsGoals#boundField} 가
+     * 답할 수 있는 것만 답하고 나머지는 이름을 밝힌 UnsupportedNmsCall 이다(조용히 빈 값을 주지 않는다).
+     */
+    static final String GOAL_OWN_FIELD = "goal-own";
+
+    static boolean isGoalOwnField(String target) { return target.equals(GOAL_OWN_FIELD); }
+
+    /** 접근자가 NmsBoundFields(묶였으면 서버, 아니면 자기 필드)로 가는 낱말인가. */
+    static boolean isOwnValueField(String target) { return isBoundField(target) || isGoalField(target) || isGoalOwnField(target); }
+
+    /**
      * 리다이렉트 대상 낱말 {@code bound}(2026-12-16, 설계 docs/compat/bound-mob-ai-views-2026-12-16.md): "묶였으면 서버, 아니면 자기 필드".
      * 객체가 서버 객체에 묶인 보기({@code NmsBoundView} — 몹의 길찾기·제어 보기)면 서버 객체의 같은 이름 원시형 필드(key {@code 단순클래스이름#필드}),
      * 아니면(플러그인이 new 로 만든 것) 껍데기 필드 자신이 값의 자리다. 그래서 거울이 아니라 진짜 필드다 — 선언 클래스 생성자의 쓰기는 그 필드에 바로 간다.
@@ -403,8 +415,8 @@ final class ShimSpec {
         if (isServerField(target)) {
             if (!target.matches("server(=[A-Z][A-Za-z0-9]*)?")) throw err(file, no, "write the server class as server=SimpleName (a top-level class of org.domi.furnace.server.entity): " + target);
             tgt = target;   // 서버 엔티티 클래스의 같은 이름 원시형 필드(NmsEntityFields.named — 생성기가 몸통을 낸다)
-        } else if (isGoalField(target)) {
-            tgt = target;   // 서버 몹 목표의 같은 이름 원시형 필드(NmsGoalFields.named — 생성기가 몸통을 낸다)
+        } else if (isGoalField(target) || isGoalOwnField(target)) {
+            tgt = target;   // 서버 목표의 보기면 서버 몹 목표의 같은 이름 필드, 플러그인이 만든 목표면 자기 필드(NmsBoundFields — 생성기가 몸통을 낸다)
         } else if (isBoundField(target)) {
             tgt = target;   // 묶였으면 서버, 아니면 자기 필드(NmsBoundFields — 생성기가 몸통을 낸다)
         } else {
