@@ -177,6 +177,9 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   pistonDeltasGameTime:J => server read=owner write
   portalCooldown:I => server read=owner write
   tickCount:I => server read=owner write
+  # 순간이동하면 속도를 지우는 Paper 규칙의 스위치(12-22)
+  preserveMotion => org.domi.furnace.compat.nms.NmsEntityServerFields.entityPreserveMotion read=owner write
+  noCulling:Z => org.domi.furnace.compat.nms.NmsEntityFields.noCulling read=any write
   verticalCollision:Z => server read=owner write
   xRotO:F => server read=owner write
   xo:D => server read=owner write
@@ -348,7 +351,8 @@ class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.
   health:I => server read=owner write
   getItem -> @hand read=snapshot
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
-  bobOffs:F => server read=owner
+  bobOffs:F => server read=owner write-final
+  frictionState => org.domi.furnace.compat.nms.NmsEntityFields.itemFriction read=owner write
   pickupDelay:I => server read=owner write
   canMobPickup => org.domi.furnace.compat.nms.NmsEntityFields.itemEntityCanMobPickup read=owner write
   despawnRate:I => server read=owner write

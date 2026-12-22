@@ -338,6 +338,7 @@ ref net.minecraft.world.level.block.entity.vault.VaultSharedData
 ref net.minecraft.world.level.block.entity.vault.VaultClientData
 ref net.minecraft.world.level.block.entity.vault.VaultConfig
 ref net.minecraft.world.level.gameevent.vibrations.VibrationSystem$User
+  getPositionSource
 ref net.minecraft.world.level.gameevent.vibrations.VibrationSystem$Listener
   <init>(Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem;)V
 ref net.minecraft.world.level.gameevent.vibrations.VibrationSystem$Data
@@ -359,6 +360,10 @@ ref net.minecraft.world.level.gameevent.vibrations.VibrationSelector
   currentVibrationData:Ljava/util/Optional; => bound port write
 # 게임 이벤트(12-22): 원인과 블록 상태만 읽어 서버로 넘긴다(NmsGameEvents)
 ref net.minecraft.world.level.gameevent.GameEvent
+  JUKEBOX_PLAY
+  notificationRadius()I
+ref net.minecraft.world.level.gameevent.DynamicGameEventListener
+  <init>(Lnet/minecraft/world/level/gameevent/GameEventListener;)V
 ref net.minecraft.world.level.gameevent.GameEvent$Context
   sourceEntity()Lnet/minecraft/world/entity/Entity;
   affectedState()Lnet/minecraft/world/level/block/state/BlockState;

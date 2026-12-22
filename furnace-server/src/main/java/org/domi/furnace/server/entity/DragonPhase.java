@@ -234,6 +234,7 @@ public abstract class DragonPhase {
                         Vec3 dir = new Vec3(d9, d10, d11).normalize();
                         DragonFireball fb = new DragonFireball(dragon.level(), dragon.level().nextEntityId());
                         fb.launchFrom(dragon, dir.x(), dir.y(), dir.z());
+                        fb.preserveMotion = true;   // Paper: 막 정한 속도를 남긴다
                         fb.moveTo(d6, d7, d8, 0.0F, 0.0F);
                         if (dragon.level().gameEvents().dragonShootFireball(dragon, fb)) dragon.level().addFreshEntity(fb);   // Paper EnderDragonShootFireballEvent
                         fireballCharge = 0;

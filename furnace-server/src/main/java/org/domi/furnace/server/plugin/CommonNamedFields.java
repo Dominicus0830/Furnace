@@ -48,6 +48,11 @@ final class CommonNamedFields {
         }
     }
 
+    private static org.domi.furnace.server.world.gameevent.VibrationSystem.Data vibration(Entity e) {
+        if (e instanceof org.domi.furnace.server.world.gameevent.VibrationSystem s) return s.getVibrationData();
+        throw new IllegalArgumentException(e.type().name() + " hears no vibrations");
+    }
+
     private static final Map<String, Op<?>> OPS = new HashMap<>();
 
     static {
@@ -90,6 +95,17 @@ final class CommonNamedFields {
             e.forceAddEffect(EntityStateImpl.Living.toServer(new org.domi.furnace.api.entity.MobEffect((String) f.get(0), (Integer) f.get(1), (Integer) f.get(2),
                     (Boolean) f.get(3), (Boolean) f.get(4), (Boolean) f.get(5))));
         });
+        // 알레이·워든의 진동 자료: 진동은 저장 꼴(없으면 null), 선택기는 후보와 틱을 함께 담은 저장 꼴
+        put("Data#currentVibration", Entity.class, e -> vibration(e).getCurrentVibration() == null ? null : ApiNbt.toApi(vibration(e).getCurrentVibration().save()), (e, v) -> {
+            var info = v == null ? null : org.domi.furnace.server.world.gameevent.VibrationSystem.VibrationInfo.load(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) v));
+            if (v != null && info == null) throw new IllegalArgumentException("not a vibration: " + v);
+            vibration(e).setCurrentVibration(info);
+        });
+        put("Data#travelTimeInTicks", Entity.class, e -> vibration(e).getTravelTimeInTicks(), (e, v) -> vibration(e).setTravelTimeInTicks((Integer) v));
+        put("Data#reloadVibrationParticle", Entity.class, e -> vibration(e).shouldReloadVibrationParticle(), (e, v) -> vibration(e).setReloadVibrationParticle((Boolean) v));
+        put("VibrationSelector#currentVibrationData", Entity.class, e -> ApiNbt.toApi(vibration(e).getSelectionStrategy().save()),
+                (e, v) -> vibration(e).getSelectionStrategy().replace(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) v)));
+        put("Warden#poseStarts", org.domi.furnace.server.entity.Warden.class, org.domi.furnace.server.entity.Warden::poseStarts, null);
         put("AbstractArrow#piercingIgnoreEntityIds", AbstractArrow.class, a -> join(a.piercedEntityIds()),
                 (a, v) -> a.piercedEntityIds(v == null ? null : new java.util.HashSet<>(split((String) v, Integer::valueOf))));
         put("AbstractArrow#piercedAndKilledEntities", AbstractArrow.class, a -> a.piercedAndKilled() == null ? null : uuids(a.piercedAndKilled()),

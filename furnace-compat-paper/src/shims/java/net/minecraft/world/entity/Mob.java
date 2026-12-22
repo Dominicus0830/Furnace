@@ -30,6 +30,10 @@ class Mob {
      * 같은 종류인 동안 같은 객체. 월드 밖 몹은 UnsupportedNmsCall(길찾기는 월드에서만 돈다).
      */
     public net.minecraft.world.entity.ai.navigation.PathNavigation furnaceNavigationField() {
+        if (this instanceof net.minecraft.world.entity.monster.Drowned) {
+            var held = org.domi.furnace.compat.nms.NmsLinkedNavigation.held(this);
+            if (held != null) return held;
+        }
         var n = furnaceNavigation;
         if (n != null && org.domi.furnace.compat.nms.NmsLinkedNavigation.matches(this, n)) return n;
         synchronized (this) {
