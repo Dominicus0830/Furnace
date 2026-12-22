@@ -180,6 +180,24 @@
 | `EnchantItemEvent` | `SERVER_DRIVEN` | - | 아이템, 청금석, 경험 레벨, 마법 부여 시드 |
 | `EntityUnleashEvent` | `SERVER_DRIVEN` | - | 끈 아이템을 떨구는지. 붙잡은 쪽이나 묶인 쪽이 없어진 때와 다른 차원으로 옮긴 때는 Paper 처럼 취소해도 풀린다 |
 | `PlayerLeashEntityEvent` | `SERVER_DRIVEN` | - | (없음, 플레이어의 클라이언트에 끈 상태와 창을 다시 보낸다) |
+| `PotionSplashEvent` | `SERVER_DRIVEN` | - | 효과도 깨지는 입자도 없다. 물약은 사라진다 |
+| `WaterBottleSplashEvent` | `SERVER_DRIVEN` | - | 적시지 않고 깨지는 입자도 없다. 물약은 사라진다 |
+| `LingeringPotionSplashEvent` | `SERVER_DRIVEN` | - | 구름도 깨지는 입자도 없다. 물약은 사라진다 |
+| `AreaEffectCloudApplyEvent` | `SERVER_DRIVEN` | - | 아무에게도 걸지 않는다 |
+| `ProjectileCollideEvent` | `SERVER_DRIVEN` | - | 뒤이은 ProjectileHitEvent 가 취소된 채 시작한다 |
+| `SpawnerSpawnEvent` | `SERVER_DRIVEN` | - | 넣지 않고 스포너는 다음 차례를 기다린다 |
+| `TrialSpawnerSpawnEvent` | `SERVER_DRIVEN` | - | 이번에는 넣지 않는다 |
+| `EntityZapEvent` | `SERVER_DRIVEN` | - | 바뀌지 않는다 |
+| `VillagerCareerChangeEvent` | `SERVER_DRIVEN` | - | 직업이 그대로 남는다 |
+| `EntityEnterLoveModeEvent` | `SERVER_DRIVEN` | - | 사랑 모드에 들지 않는다. 먹이는 줄어든다 |
+| `EntitySpellCastEvent` | `SERVER_DRIVEN` | - | 주문도 소리도 없다 |
+| `BatToggleSleepEvent` | `SERVER_DRIVEN` | - | 지금 상태로 남는다 |
+| `PiglinBarterEvent` | `SERVER_DRIVEN` | - | 아무것도 던지지 않는다. 금괴는 돌아오지 않는다 |
+| `HorseJumpEvent` | `SERVER_DRIVEN` | - | 앞발을 들지 않는다. 뛰는 움직임은 탄 사람의 클라이언트가 정한다 |
+| `StriderTemperatureChangeEvent` | `SERVER_DRIVEN` | - | 떨림이 바뀌지 않는다 |
+| `WitchReadyPotionEvent` | `SERVER_DRIVEN` | - | 빈손이 된다 |
+| `EntityFertilizeEggEvent` | `SERVER_DRIVEN` | - | 알을 갖지 않고 둘 다 사랑 모드가 풀린다 |
+| `ArrowBodyCountChangeEvent` | `SERVER_DRIVEN` | - | 박힌 수가 그대로 남는다 |
 | `WhitelistStateUpdateEvent` | `SERVER_DRIVEN` | - | 목록이 그대로다(명령의 답은 성공 문구 그대로) |
 | `EntityPushedByAttackEvent` | `SERVER_DRIVEN` | - | 밀리지 않는다 |
 | `WitchThrowPotionEvent` | `SERVER_DRIVEN` | - | 물약을 던지지 않는다 |

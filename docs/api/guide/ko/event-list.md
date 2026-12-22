@@ -3,7 +3,7 @@ title = "이벤트 전체 목록"
 description = "Furnace 의 모든 이벤트: 언제 불리는지, 취소할 수 있는지, 무엇을 바꿀 수 있는지."
 +++
 
-Furnace 의 이벤트는 모두 323개입니다. 사용법은 [이벤트](api:events)를, 각 메서드의 자세한 설명은 [이벤트 레퍼런스](ref:event)를 참고하세요.
+Furnace 의 이벤트는 모두 342개입니다. 사용법은 [이벤트](api:events)를, 각 메서드의 자세한 설명은 [이벤트 레퍼런스](ref:event)를 참고하세요.
 
 - **취소** 열의 ○ 는 `setCancelled(true)` 로 동작을 막을 수 있는 이벤트입니다.
 - **바꿀 수 있는 것** 열은 핸들러에서 결과를 바꾸는 메서드입니다. 이벤트가 돌려주는 목록처럼 객체를 직접 고쳐 바꾸는 값은 설명에 적혀 있습니다.
@@ -223,6 +223,25 @@ Furnace 의 이벤트는 모두 323개입니다. 사용법은 [이벤트](api:ev
 | `TurtleGoHomeEvent` | 거북이 태어난 곳으로 돌아가기 시작하기 직전(알을 밴 거북에는 부르지 않습니다). 거북의 region 스레드에서 불립니다. | ○ |  |
 | `WardenAngerChangeEvent` | 워든이 어떤 엔티티에게 더 화나기 직전. 새 화남 값(0~150)을 바꾸거나 취소할 수 있습니다. 워든의 region 스레드에서 불립니다. | ○ | `newAnger` |
 | `WitchThrowPotionEvent` | 마녀가 던질 물약을 고른 뒤, 던지기 직전. 물약을 바꾸거나 취소할 수 있습니다. 마녀의 region 스레드에서 불립니다. | ○ | `potion` |
+| `AreaEffectCloudApplyEvent` | 효과 구름이 안에 든 생물들에게 효과를 걸기 직전에 구름을 가진 region 스레드에서 불립니다. 목록에서 빼면 그 생물에게는 걸지 않습니다. 취소하면 아무에게도 걸지 않습니다. | ○ |  |
+| `ArrowBodyCountChangeEvent` | 몸에 박힌 화살 수가 바뀌기 직전에 그 region 스레드에서 불립니다. 수를 바꿀 수 있고, 취소하면 그대로 남습니다. | ○ | `newAmount` |
+| `BatToggleSleepEvent` | 박쥐가 매달려 자거나 깨어나기 직전에 박쥐를 가진 region 스레드에서 불립니다. 취소하면 지금 상태로 남습니다. | ○ |  |
+| `EntityEnterLoveModeEvent` | 동물이 사랑 모드에 들어가기 직전에 동물을 가진 region 스레드에서 불립니다. 취소하면 들어가지 않습니다. 먹이는 그래도 줄어듭니다. | ○ | `ticksInLove` |
+| `EntityFertilizeEggEvent` | 거북, 개구리, 스니퍼가 짝짓기로 알을 갖기 직전에 어미를 가진 region 스레드에서 불립니다. 취소하면 알을 갖지 않고 둘 다 사랑 모드가 풀립니다. | ○ | `experience` |
+| `EntitySpellCastEvent` | 소환사 같은 주문 쓰는 우민이 준비를 끝내고 주문을 쓰기 직전에 그 region 스레드에서 불립니다. 취소하면 이번 주문을 쓰지 않습니다. | ○ |  |
+| `EntityZapEvent` | 번개를 맞은 돼지나 주민이 다른 몹으로 바뀌기 직전에 그 region 스레드에서 불립니다. 취소하면 바뀌지 않습니다. 바뀐 몹은 아직 월드에 없습니다. | ○ |  |
+| `ExpBottleEvent` | 경험치 병이 깨져 경험치를 떨어뜨리기 직전에 병을 가진 region 스레드에서 불립니다. 취소할 수 없고, 경험치를 0 으로 두면 떨어뜨리지 않습니다. |  | `experience`, `showEffect` |
+| `HorseJumpEvent` | 탄 사람이 말 종류를 뛰게 하려 할 때 말을 가진 region 스레드에서 불립니다. 취소하면 앞발을 들지 않고 뛰는 소리도 나지 않습니다. 실제 높이는 탄 사람의 클라이언트가 정합니다. 낙타는 불리지 않습니다. | ○ | `power` |
+| `LingeringPotionSplashEvent` | 지속 물약이 깨져 효과 구름을 월드에 넣기 직전에 물약을 가진 region 스레드에서 불립니다. 취소하면 구름이 생기지 않고 깨지는 입자도 나오지 않습니다. 물약은 그래도 사라집니다. 효과가 없는 물약은 allowsEmptyCreation 을 켜야 구름이 생깁니다. | ○ | `allowsEmptyCreation` |
+| `PiglinBarterEvent` | 피글린이 물물교환으로 받은 금괴의 답례를 던지기 직전에 피글린을 가진 region 스레드에서 불립니다. 답례 목록을 바꿀 수 있고, 취소하면 아무것도 던지지 않습니다. | ○ |  |
+| `PotionSplashEvent` | 투척 물약이 깨져 둘레 생물에게 효과를 걸기 직전에 물약을 가진 region 스레드에서 불립니다. 생물마다 세기(0~1)를 바꿀 수 있고, 0 으로 두면 그 생물에게는 걸지 않습니다. 취소하면 아무에게도 걸지 않고 깨지는 입자도 나오지 않습니다. 물약은 그래도 사라집니다. 물이 든 물약은 WaterBottleSplashEvent 로 불립니다. | ○ | `intensity` |
+| `ProjectileCollideEvent` | 투사체가 엔티티에 부딪쳤을 때 ProjectileHitEvent 바로 앞에 투사체를 가진 region 스레드에서 불립니다. 취소하면 뒤이은 ProjectileHitEvent 가 취소된 채로 시작합니다. | ○ |  |
+| `SpawnerSpawnEvent` | 스포너가 만든 엔티티를 월드에 넣기 직전에 그 region 스레드에서 불립니다. 취소하면 넣지 않고 스포너는 다음 차례를 기다립니다. 뒤이어 CreatureSpawnEvent 같은 스폰 이벤트가 따로 불립니다. | ○ |  |
+| `StriderTemperatureChangeEvent` | 스트라이더가 추워서 떨기 시작하거나 멈추기 직전에 그 region 스레드에서 불립니다. 취소하면 지금 상태로 남습니다. | ○ |  |
+| `TrialSpawnerSpawnEvent` | 시련 스포너가 만든 엔티티를 월드에 넣기 직전에 그 region 스레드에서 불립니다. 취소하면 이번에는 넣지 않습니다. 뒤이어 CreatureSpawnEvent 같은 스폰 이벤트가 따로 불립니다. | ○ |  |
+| `VillagerCareerChangeEvent` | 주민이 직업을 얻거나 잃기 직전에 주민을 가진 region 스레드에서 불립니다. 취소하면 직업이 그대로 남습니다. | ○ | `profession` |
+| `WaterBottleSplashEvent` | 물이 든 투척 물약이 깨져 둘레 생물을 적시기 직전에 물약을 가진 region 스레드에서 불립니다. 다칠 생물(물에 약한 몹), 불이 꺼질 생물, 물기를 채울 아홀로틀을 바꿀 수 있습니다. 취소하면 아무도 적시지 않고 깨지는 입자도 나오지 않습니다. 물약은 그래도 사라지고 둘레 블록의 불은 이미 꺼진 뒤입니다. | ○ |  |
+| `WitchReadyPotionEvent` | 마녀가 물약을 손에 쥐고 마시기 시작하기 직전에 마녀를 가진 region 스레드에서 불립니다. 물약을 바꿀 수 있고, 취소하면 빈손이 됩니다. | ○ | `potion` |
 
 ## 블록 이벤트
 

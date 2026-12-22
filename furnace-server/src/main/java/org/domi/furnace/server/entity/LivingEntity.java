@@ -1731,7 +1731,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** 몸에 박힌 화살 수(DATA_ARROW_COUNT). */
     public int getArrowCount() { return (Integer) entityData.get(DATA_ARROW_COUNT); }
 
+    /** 값만 바꾼다(이벤트 없음). */
     public void setArrowCount(int n) { entityData.set(DATA_ARROW_COUNT, n); }
+
+    /** CraftBukkit setArrowCount(int, boolean): ArrowBodyCountChangeEvent 뒤에 바꾼다. */
+    public void changeArrowCount(int n) {
+        Integer now = level.gameEvents().arrowCountChange(this, getArrowCount(), n, false);
+        if (now != null) setArrowCount(now);
+    }
 
     /** 다음 벌침이 빠질 때까지 남은 틱(바닐라 removeStingerTime). */
     public int removeStingerTime;
@@ -1746,7 +1753,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         int n = getArrowCount();
         if (n > 0) {
             if (removeArrowTime <= 0) removeArrowTime = 20 * (30 - n);
-            if (--removeArrowTime <= 0) setArrowCount(n - 1);
+            if (--removeArrowTime <= 0) changeArrowCount(n - 1);
         }
         int stingers = getStingerCount();
         if (stingers > 0) {

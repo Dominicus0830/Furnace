@@ -442,6 +442,23 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(io.papermc.paper.event.player.PlayerPickItemEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.entity.WitchThrowPotionEvent e) { rec(e); }
+    // WaterBottleSplashEvent 는 PotionSplashEvent, PigZapEvent 는 EntityZapEvent, (Trial)SpawnerSpawnEvent 는 EntitySpawnEvent 의 목록으로 온다
+    @EventHandler public void on(org.bukkit.event.entity.PotionSplashEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.LingeringPotionSplashEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.ExpBottleEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.AreaEffectCloudApplyEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.VillagerCareerChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EntityEnterLoveModeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EntitySpellCastEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.BatToggleSleepEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.PiglinBarterEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.HorseJumpEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.StriderTemperatureChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.ArrowBodyCountChangeEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.ProjectileCollideEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.EntityZapEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.WitchReadyPotionEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.EntityFertilizeEggEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.entity.EntityDyeEvent e) { rec(e); }   // SheepDyeWoolEvent 도 이 처리기로 온다(처리기 목록을 나눠 쓴다)
     @EventHandler public void on(io.papermc.paper.event.entity.WardenAngerChangeEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.entity.PufferFishStateChangeEvent e) { rec(e); }

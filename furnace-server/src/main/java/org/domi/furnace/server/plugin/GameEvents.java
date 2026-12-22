@@ -1369,4 +1369,63 @@ public interface GameEvents {
 
     /** 깃펜 책 저장·서명 직전(연결 스레드): 최종 값, null 이면 취소. */
     default BookEdit editBook(Player p, int slot, java.util.List<String> previousPages, java.util.List<String> pages, String title) { return new BookEdit(pages, title); }
+
+    /** 투척 물약이 걸 대상과 세기(Paper PotionSplashEvent). 쓸 표, 취소면 null. */
+    default java.util.Map<org.domi.furnace.server.entity.Rider, Double> potionSplash(Entity potion, org.domi.furnace.server.entity.Projectile.Hit hit, java.util.Map<org.domi.furnace.server.entity.Rider, Double> affected) { return affected; }
+
+    /** 물병이 적실 대상: 다칠 것, 물기를 채울 것, 불이 꺼질 것. */
+    record WaterSplash(java.util.List<org.domi.furnace.server.entity.Rider> damage, java.util.List<org.domi.furnace.server.entity.Rider> rehydrate, java.util.List<org.domi.furnace.server.entity.Rider> extinguish) {}
+
+    /** 물이 든 투척 물약(Paper WaterBottleSplashEvent). 쓸 대상, 취소면 null. */
+    default WaterSplash waterSplash(Entity potion, org.domi.furnace.server.entity.Projectile.Hit hit, WaterSplash given) { return given; }
+
+    /** 지속 물약의 구름을 넣기 직전(LingeringPotionSplashEvent): 빈 구름을 넣어도 되는지, 취소면 null. */
+    default Boolean lingeringSplash(Entity potion, org.domi.furnace.server.entity.Projectile.Hit hit, Entity cloud) { return false; }
+
+    /** 경험치 병의 경험치와 깨지는 효과(ExpBottleEvent). */
+    record ExpBottle(int experience, boolean showEffect) {}
+
+    default ExpBottle expBottle(Entity bottle, org.domi.furnace.server.entity.Projectile.Hit hit, int experience) { return new ExpBottle(experience, true); }
+
+    /** 효과 구름이 걸 대상(AreaEffectCloudApplyEvent). 쓸 목록, 취소면 빈 목록. */
+    default java.util.List<org.domi.furnace.server.entity.Rider> cloudApply(Entity cloud, java.util.List<org.domi.furnace.server.entity.Rider> targets) { return targets; }
+
+    /** 스포너가 만든 엔티티를 넣기 직전(SpawnerSpawnEvent). 스포너 수레면 spawner 가 null. 취소면 false. */
+    default boolean spawnerSpawn(Entity e, String dimension, Pos spawner) { return true; }
+
+    /** 시련 스포너가 만든 엔티티를 넣기 직전(TrialSpawnerSpawnEvent). 취소면 false. */
+    default boolean trialSpawnerSpawn(Entity e, String dimension, Pos spawner) { return true; }
+
+    /** 번개를 맞은 돼지·주민이 바뀌기 직전(Paper PigZapEvent·EntityZapEvent). 취소면 false. */
+    default boolean entityZap(Entity e, Entity bolt, Entity replacement) { return true; }
+
+    /** 주민 직업이 바뀌기 직전(VillagerCareerChangeEvent). 쓸 직업(짧은 이름), 취소면 null. */
+    default String villagerCareer(org.domi.furnace.server.entity.Villager v, String profession, boolean employed) { return profession; }
+
+    /** 동물이 사랑 모드에 들기 직전(EntityEnterLoveModeEvent). 이어질 틱 수, 취소면 null. */
+    default Integer enterLoveMode(Entity animal, Player player, int ticks) { return ticks; }
+
+    /** 우민이 주문을 쓰기 직전(EntitySpellCastEvent). 취소면 false. */
+    default boolean spellCast(Entity caster, String spell) { return true; }
+
+    /** 박쥐가 깨거나 매달리기 직전(BatToggleSleepEvent). 취소면 false. */
+    default boolean batToggleSleep(Entity bat, boolean awake) { return true; }
+
+    /** 피글린의 물물교환 답례(PiglinBarterEvent). 던질 목록, 취소면 null. */
+    default java.util.List<ItemStack> piglinBarter(Entity piglin, ItemStack input, java.util.List<ItemStack> outcome) { return outcome; }
+
+    /** 탄 말이 뛰려 할 때(HorseJumpEvent). 취소면 false. */
+    default boolean horseJump(Entity horse, float power) { return true; }
+
+    /** 스트라이더가 떨기 시작하거나 멈추기 직전(StriderTemperatureChangeEvent). 취소면 false. */
+    default boolean striderTemperature(Entity strider, boolean shivering) { return true; }
+
+    /** 마녀가 물약을 마시려 손에 쥐기 직전(Paper WitchReadyPotionEvent). 쥘 물약, 취소면 빈 아이템. */
+    default ItemStack witchReadyPotion(Entity witch, ItemStack potion) { return potion; }
+
+    /** 거북·개구리·스니퍼가 알을 갖기 직전(Paper EntityFertilizeEggEvent). 쓸 경험치, 취소면 null. */
+    default Integer fertilizeEgg(Entity mother, Entity father, Player breeder, ItemStack bredWith, int experience) { return experience; }
+
+    /** 몸에 박힌 화살 수가 바뀌기 직전(ArrowBodyCountChangeEvent). 쓸 수, 취소면 null. */
+    default Integer arrowCountChange(org.domi.furnace.server.entity.Rider e, int oldAmount, int newAmount, boolean reset) { return newAmount; }
 }

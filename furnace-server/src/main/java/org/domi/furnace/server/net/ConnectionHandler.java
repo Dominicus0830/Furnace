@@ -5278,6 +5278,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         vitals.setSpawnOrigin(x, y, z, world.dimension());   // 부활은 새 ServerPlayer — 새 origin
         world.playerRespawned(p);   // PlayerList.respawn: 옛 플레이어를 빼고 새 플레이어를 차원 목록 끝에(같은 차원이어도 순서가 바뀐다)
         p.markEntityDataResend();   // 새 ServerPlayer: 클라가 기본값 엔티티를 만든다
+        p.resetArrowsOnRespawn();
         // PlayerList.respawn: 리스폰 블록이 없었으면 새 플레이어는 리스폰 지점을 이어받지 않는다
         if (missingRespawnBlock) vitals.setRespawnPosition(null, null, 0.0F, false, false, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLAYER_RESPAWN);
         p.bumpSpawnGeneration();

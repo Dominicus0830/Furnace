@@ -176,6 +176,8 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityKnockback;
     private final EventBusImpl.Flag wEntityPushed;
     private final EventBusImpl.Flag wWitchThrowPotion;
+    private final EventBusImpl.Flag wPotionSplash, wWaterSplash, wLingeringSplash, wExpBottle, wCloudApply, wProjectileCollide, wSpawnerSpawn, wTrialSpawnerSpawn, wEntityZap, wVillagerCareer;
+    private final EventBusImpl.Flag wEnterLove, wSpellCast, wBatSleep, wPiglinBarter, wHorseJump, wStriderTemp, wWitchReady, wFertilizeEgg, wArrowCount;
     private final EventBusImpl.Flag wEntityDye;
     private final EventBusImpl.Flag wWardenAngerChange;
     private final EventBusImpl.Flag wPufferFishStateChange;
@@ -389,6 +391,25 @@ public final class PluginGameEvents implements GameEvents {
         wEntityKnockback = b.flag(org.domi.furnace.api.event.entity.EntityKnockbackEvent.class);
         wEntityPushed = b.flag(org.domi.furnace.api.event.entity.EntityPushedByAttackEvent.class);
         wWitchThrowPotion = b.flag(org.domi.furnace.api.event.entity.WitchThrowPotionEvent.class);
+        wPotionSplash = b.flag(org.domi.furnace.api.event.entity.PotionSplashEvent.class);
+        wWaterSplash = b.flag(org.domi.furnace.api.event.entity.WaterBottleSplashEvent.class);
+        wLingeringSplash = b.flag(org.domi.furnace.api.event.entity.LingeringPotionSplashEvent.class);
+        wExpBottle = b.flag(org.domi.furnace.api.event.entity.ExpBottleEvent.class);
+        wCloudApply = b.flag(org.domi.furnace.api.event.entity.AreaEffectCloudApplyEvent.class);
+        wProjectileCollide = b.flag(org.domi.furnace.api.event.entity.ProjectileCollideEvent.class);
+        wSpawnerSpawn = b.flag(org.domi.furnace.api.event.entity.SpawnerSpawnEvent.class);
+        wTrialSpawnerSpawn = b.flag(org.domi.furnace.api.event.entity.TrialSpawnerSpawnEvent.class);
+        wEntityZap = b.flag(org.domi.furnace.api.event.entity.EntityZapEvent.class);
+        wVillagerCareer = b.flag(org.domi.furnace.api.event.entity.VillagerCareerChangeEvent.class);
+        wEnterLove = b.flag(org.domi.furnace.api.event.entity.EntityEnterLoveModeEvent.class);
+        wSpellCast = b.flag(org.domi.furnace.api.event.entity.EntitySpellCastEvent.class);
+        wBatSleep = b.flag(org.domi.furnace.api.event.entity.BatToggleSleepEvent.class);
+        wPiglinBarter = b.flag(org.domi.furnace.api.event.entity.PiglinBarterEvent.class);
+        wHorseJump = b.flag(org.domi.furnace.api.event.entity.HorseJumpEvent.class);
+        wStriderTemp = b.flag(org.domi.furnace.api.event.entity.StriderTemperatureChangeEvent.class);
+        wWitchReady = b.flag(org.domi.furnace.api.event.entity.WitchReadyPotionEvent.class);
+        wFertilizeEgg = b.flag(org.domi.furnace.api.event.entity.EntityFertilizeEggEvent.class);
+        wArrowCount = b.flag(org.domi.furnace.api.event.entity.ArrowBodyCountChangeEvent.class);
         wEntityDye = b.flag(org.domi.furnace.api.event.entity.EntityDyeEvent.class);
         wWardenAngerChange = b.flag(org.domi.furnace.api.event.entity.WardenAngerChangeEvent.class);
         wPufferFishStateChange = b.flag(org.domi.furnace.api.event.entity.PufferFishStateChangeEvent.class);
@@ -1989,12 +2010,18 @@ public final class PluginGameEvents implements GameEvents {
 
     @Override
     public boolean projectileHit(Entity projectile, Entity hitEntity, Player hitPlayer, org.domi.furnace.server.block.Pos hitBlock, int blockState, int face) {
-        if (!wProjectileHit.on()) return true;
+        if (!wProjectileHit.on() && !wProjectileCollide.on()) return true;
         org.domi.furnace.api.entity.Entity target = hitPlayer != null ? host.player(hitPlayer) : hitEntity != null ? EntityHandle.of(host, hitEntity) : null;
+        // Paper callProjectileHitEvent: 엔티티에 맞으면 충돌 이벤트가 먼저이고, 그 취소가 ProjectileHitEvent 의 처음 취소 상태가 된다
+        boolean cancelled = target != null && wProjectileCollide.on()
+                && bus().call(new org.domi.furnace.api.event.entity.ProjectileCollideEvent(EntityHandle.of(host, projectile), target)).isCancelled();
+        if (!wProjectileHit.on()) return !cancelled;
         BlockSnapshot block = hitBlock == null ? null : new BlockSnapshot(projectile.dimensionKey(), new BlockPos(hitBlock.x(), hitBlock.y(), hitBlock.z()),
                 ApiConvert.block(blockState, host.core().world().blockRegistry()));
         String f = hitBlock == null || face < 0 || face >= FACES.length ? null : FACES[face];
-        return !bus().call(new ProjectileHitEvent(EntityHandle.of(host, projectile), target, block, f)).isCancelled();
+        var ev = new ProjectileHitEvent(EntityHandle.of(host, projectile), target, block, f);
+        ev.setCancelled(cancelled);
+        return !bus().call(ev).isCancelled();
     }
 
     @Override
@@ -3230,5 +3257,203 @@ public final class PluginGameEvents implements GameEvents {
         if (!wPlayerEditBook.on()) return new BookEdit(pages, title);
         var ev = bus().call(new PlayerEditBookEvent(host.player(p), slot, previousPages, pages, title));
         return ev.isCancelled() ? null : new BookEdit(ev.pages(), ev.title(), ev.author(), ev.pageTexts());
+    }
+
+    // ------------------------------------------------------------------ 물약·경험치 병·스포너·동물·주민·화살 수(Paper)
+
+    /** 맞은 것을 API 로: 엔티티(용 몸통 조각은 용) 하나 또는 블록과 면. */
+    private org.domi.furnace.api.entity.Entity hitEntity(org.domi.furnace.server.entity.Projectile.Hit hit) {
+        if (hit == null || !hit.isEntity()) return null;
+        var t = hit.target();
+        if (t instanceof Player p) return host.player(p);
+        return t instanceof org.domi.furnace.server.entity.EnderDragonPart part ? EntityHandle.of(host, part.parent) : t instanceof Entity e ? EntityHandle.of(host, e) : null;
+    }
+
+    private BlockSnapshot hitBlock(Entity projectile, org.domi.furnace.server.entity.Projectile.Hit hit) {
+        if (hit == null || hit.isEntity() || hit.blockPos() == null) return null;
+        return new BlockSnapshot(projectile.dimensionKey(), bp(hit.blockPos()), data(projectile.level().getBlockState(hit.blockPos())));
+    }
+
+    private static String hitFace(org.domi.furnace.server.entity.Projectile.Hit hit) {
+        return hit == null || hit.isEntity() || hit.blockPos() == null || hit.face() < 0 || hit.face() >= FACES.length ? null : FACES[hit.face()];
+    }
+
+    /** API 핸들 → 서버 엔티티(처음 넘긴 것이면 그대로, 처리기가 새로 넣은 것이면 지금 살아 있는 것). 모르면 null. */
+    private static org.domi.furnace.server.entity.Rider serverSide(org.domi.furnace.api.entity.Entity e, java.util.Map<java.util.UUID, org.domi.furnace.server.entity.Rider> given) {
+        if (e == null) return null;
+        var known = given.get(e.uniqueId());
+        if (known != null) return known;
+        return e instanceof PlayerHandle ph ? ph.handle() : e instanceof EntityHandle h && h.serverEntity() instanceof LivingEntity le ? le : null;
+    }
+
+    private static java.util.UUID idOf(org.domi.furnace.server.entity.Rider r) { return r instanceof Player p ? p.uuid() : ((Entity) r).uuid(); }
+
+    private java.util.List<org.domi.furnace.api.entity.Entity> apiList(java.util.List<org.domi.furnace.server.entity.Rider> riders, java.util.Map<java.util.UUID, org.domi.furnace.server.entity.Rider> byId) {
+        var out = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>(riders.size());
+        for (var r : riders) {
+            out.add(api(r));
+            byId.put(idOf(r), r);
+        }
+        return out;
+    }
+
+    private static java.util.List<org.domi.furnace.server.entity.Rider> serverList(java.util.List<org.domi.furnace.api.entity.Entity> list, java.util.Map<java.util.UUID, org.domi.furnace.server.entity.Rider> byId) {
+        var out = new java.util.ArrayList<org.domi.furnace.server.entity.Rider>(list.size());
+        for (var e : list) {
+            var r = serverSide(e, byId);
+            if (r != null && !out.contains(r)) out.add(r);
+        }
+        return out;
+    }
+
+    @Override
+    public java.util.Map<org.domi.furnace.server.entity.Rider, Double> potionSplash(Entity potion, org.domi.furnace.server.entity.Projectile.Hit hit, java.util.Map<org.domi.furnace.server.entity.Rider, Double> affected) {
+        if (!wPotionSplash.on()) return affected;
+        var given = new java.util.LinkedHashMap<org.domi.furnace.api.entity.Entity, Double>();
+        var byId = new java.util.HashMap<java.util.UUID, org.domi.furnace.server.entity.Rider>();
+        affected.forEach((r, d) -> {
+            given.put(api(r), d);
+            byId.put(idOf(r), r);
+        });
+        var ev = bus().call(new org.domi.furnace.api.event.entity.PotionSplashEvent(EntityHandle.of(host, potion), hitEntity(hit), hitBlock(potion, hit), hitFace(hit), given));
+        if (ev.isCancelled()) return null;
+        var out = new java.util.LinkedHashMap<org.domi.furnace.server.entity.Rider, Double>();
+        for (var e : ev.affectedEntities()) {
+            var r = serverSide(e, byId);
+            if (r != null) out.put(r, ev.intensity(e));
+        }
+        return out;
+    }
+
+    @Override
+    public WaterSplash waterSplash(Entity potion, org.domi.furnace.server.entity.Projectile.Hit hit, WaterSplash given) {
+        if (!wWaterSplash.on()) return given;
+        var byId = new java.util.HashMap<java.util.UUID, org.domi.furnace.server.entity.Rider>();
+        var ev = bus().call(new org.domi.furnace.api.event.entity.WaterBottleSplashEvent(EntityHandle.of(host, potion), hitEntity(hit), hitBlock(potion, hit), hitFace(hit),
+                apiList(given.damage(), byId), apiList(given.rehydrate(), byId), apiList(given.extinguish(), byId)));
+        return ev.isCancelled() ? null : new WaterSplash(serverList(ev.toDamage(), byId), serverList(ev.toRehydrate(), byId), serverList(ev.toExtinguish(), byId));
+    }
+
+    @Override
+    public Boolean lingeringSplash(Entity potion, org.domi.furnace.server.entity.Projectile.Hit hit, Entity cloud) {
+        if (!wLingeringSplash.on()) return false;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.LingeringPotionSplashEvent(EntityHandle.of(host, potion), hitEntity(hit), hitBlock(potion, hit), hitFace(hit), EntityHandle.of(host, cloud), false));
+        return ev.isCancelled() ? null : (Boolean) ev.allowsEmptyCreation();
+    }
+
+    @Override
+    public ExpBottle expBottle(Entity bottle, org.domi.furnace.server.entity.Projectile.Hit hit, int experience) {
+        if (!wExpBottle.on()) return new ExpBottle(experience, true);
+        var ev = bus().call(new org.domi.furnace.api.event.entity.ExpBottleEvent(EntityHandle.of(host, bottle), hitEntity(hit), hitBlock(bottle, hit), hitFace(hit), experience, true));
+        return new ExpBottle(ev.experience(), ev.showEffect());
+    }
+
+    @Override
+    public java.util.List<org.domi.furnace.server.entity.Rider> cloudApply(Entity cloud, java.util.List<org.domi.furnace.server.entity.Rider> targets) {
+        if (!wCloudApply.on()) return targets;
+        var byId = new java.util.HashMap<java.util.UUID, org.domi.furnace.server.entity.Rider>();
+        var ev = bus().call(new org.domi.furnace.api.event.entity.AreaEffectCloudApplyEvent(EntityHandle.of(host, cloud), apiList(targets, byId)));
+        return ev.isCancelled() ? java.util.List.of() : serverList(ev.affectedEntities(), byId);
+    }
+
+    @Override
+    public boolean spawnerSpawn(Entity e, String dimension, org.domi.furnace.server.block.Pos spawner) {
+        if (!wSpawnerSpawn.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.SpawnerSpawnEvent(EntityHandle.of(host, e), dimension, spawner == null ? null : bp(spawner))).isCancelled();
+    }
+
+    @Override
+    public boolean trialSpawnerSpawn(Entity e, String dimension, org.domi.furnace.server.block.Pos spawner) {
+        if (!wTrialSpawnerSpawn.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.TrialSpawnerSpawnEvent(EntityHandle.of(host, e), dimension, bp(spawner))).isCancelled();
+    }
+
+    @Override
+    public boolean entityZap(Entity e, Entity bolt, Entity replacement) {
+        if (!wEntityZap.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityZapEvent(EntityHandle.of(host, e), EntityHandle.of(host, bolt), EntityHandle.of(host, replacement))).isCancelled();
+    }
+
+    @Override
+    public String villagerCareer(org.domi.furnace.server.entity.Villager v, String profession, boolean employed) {
+        if (!wVillagerCareer.on()) return profession;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.VillagerCareerChangeEvent(EntityHandle.of(host, v), "minecraft:" + profession,
+                employed ? org.domi.furnace.api.event.entity.VillagerCareerChangeEvent.Reason.EMPLOYED : org.domi.furnace.api.event.entity.VillagerCareerChangeEvent.Reason.LOSING_JOB));
+        if (ev.isCancelled() || ev.profession() == null) return null;
+        String now = ev.profession();
+        return now.startsWith("minecraft:") ? now.substring("minecraft:".length()) : now;
+    }
+
+    @Override
+    public Integer enterLoveMode(Entity animal, Player player, int ticks) {
+        if (!wEnterLove.on()) return ticks;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityEnterLoveModeEvent(EntityHandle.of(host, animal), player == null ? null : host.player(player), ticks));
+        return ev.isCancelled() ? null : (Integer) ev.ticksInLove();
+    }
+
+    @Override
+    public boolean spellCast(Entity caster, String spell) {
+        if (!wSpellCast.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntitySpellCastEvent(EntityHandle.of(host, caster),
+                org.domi.furnace.api.event.entity.EntitySpellCastEvent.Spell.valueOf(spell))).isCancelled();
+    }
+
+    @Override
+    public boolean batToggleSleep(Entity bat, boolean awake) {
+        return !wBatSleep.on() || !bus().call(new org.domi.furnace.api.event.entity.BatToggleSleepEvent(EntityHandle.of(host, bat), awake)).isCancelled();
+    }
+
+    @Override
+    public java.util.List<ItemStack> piglinBarter(Entity piglin, ItemStack input, java.util.List<ItemStack> outcome) {
+        if (!wPiglinBarter.on()) return outcome;
+        var given = new java.util.IdentityHashMap<org.domi.furnace.api.item.ItemStack, ItemStack>();
+        var list = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>(outcome.size());
+        for (ItemStack s : outcome) {
+            var a = ApiConvert.item(s, items());
+            given.put(a, s);
+            list.add(a);
+        }
+        var ev = bus().call(new org.domi.furnace.api.event.entity.PiglinBarterEvent(EntityHandle.of(host, piglin), ApiConvert.item(input, items()), list));
+        if (ev.isCancelled()) return null;
+        var out = new java.util.ArrayList<ItemStack>(list.size());
+        for (var a : list) {
+            ItemStack original = a == null ? null : given.get(a);
+            ItemStack s = original != null ? original : fromApi(a, null, ItemStack.EMPTY);
+            if (!s.isEmpty()) out.add(s);
+        }
+        return out;
+    }
+
+    @Override
+    public boolean horseJump(Entity horse, float power) {
+        return !wHorseJump.on() || !bus().call(new org.domi.furnace.api.event.entity.HorseJumpEvent(EntityHandle.of(host, horse), power)).isCancelled();
+    }
+
+    @Override
+    public boolean striderTemperature(Entity strider, boolean shivering) {
+        return !wStriderTemp.on() || !bus().call(new org.domi.furnace.api.event.entity.StriderTemperatureChangeEvent(EntityHandle.of(host, strider), shivering)).isCancelled();
+    }
+
+    @Override
+    public ItemStack witchReadyPotion(Entity witch, ItemStack potion) {
+        if (!wWitchReady.on()) return potion;
+        var given = ApiConvert.item(potion, items());
+        var ev = bus().call(new org.domi.furnace.api.event.entity.WitchReadyPotionEvent(EntityHandle.of(host, witch), given));
+        return ev.isCancelled() ? ItemStack.EMPTY : fromApi(ev.potion(), given, potion);
+    }
+
+    @Override
+    public Integer fertilizeEgg(Entity mother, Entity father, Player breeder, ItemStack bredWith, int experience) {
+        if (!wFertilizeEgg.on()) return experience;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityFertilizeEggEvent(EntityHandle.of(host, mother), EntityHandle.of(host, father),
+                breeder == null ? null : host.player(breeder), bredWith == null ? null : ApiConvert.item(bredWith, items()), experience));
+        return ev.isCancelled() ? null : (Integer) ev.experience();
+    }
+
+    @Override
+    public Integer arrowCountChange(org.domi.furnace.server.entity.Rider e, int oldAmount, int newAmount, boolean reset) {
+        if (!wArrowCount.on()) return newAmount;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.ArrowBodyCountChangeEvent(api(e), reset, oldAmount, newAmount));
+        return ev.isCancelled() ? null : (Integer) ev.newAmount();
     }
 }

@@ -45,33 +45,37 @@ public class ThrownPotion extends ThrowableProjectile {
         }
     }
 
-    /** onHit: 부딪힘 처리(블록 불 끄기·projectile_land) 뒤에 터뜨린다. 직접 맞은 대상은 엔티티 적중일 때만. */
+    /** onHit: 부딪힘 처리(블록 불 끄기·projectile_land) 뒤에 터뜨린다. */
     @Override
     protected void onHit(Hit hit) {
         super.onHit(hit);
-        splash(hit.isEntity() ? hit.target() : null);
+        splash(hit);
     }
 
     /** Paper CraftThrownPotion.splash(): 맞은 대상 없이 지금 그 자리에서 터뜨린다(handle.splash(null)). */
     public void splashNow() { splash(null); }
 
-    private void splash(Targetable direct) {
+    /** Paper splash(HitResult): 플러그인이 취소하면 깨지는 입자·소리(2002·2007)도 없다. 물약은 늘 사라진다. */
+    private void splash(Hit hit) {
         ItemStack stack = getItem();
         java.util.List<MobEffectInstance> effects = Consuming.potionEffects(stack);
-        if (Consuming.isWaterPotion(stack)) {
-            applyWater();
-        } else if (!effects.isEmpty()) {
-            if (stack.itemId() == org.domi.furnace.server.item.ItemContext.id("minecraft:item", "lingering_potion")) makeCloud(stack);
-            else applySplash(effects, direct);
+        boolean shown;
+        if (Consuming.isWaterPotion(stack)) shown = applyWater(hit);
+        else if (stack.itemId() == org.domi.furnace.server.item.ItemContext.id("minecraft:item", "lingering_potion")) shown = makeCloud(stack, hit);
+        else shown = applySplash(effects, hit);
+        if (shown) {
+            int color = Consuming.potionColor(stack);
+            boolean instant = !effects.isEmpty() && effects.get(0).effect().isInstantaneous();
+            level.levelEvent(null, instant ? 2007 : 2002, blockPosition(), color);
         }
-        int color = Consuming.potionColor(stack);
-        boolean instant = !effects.isEmpty() && effects.get(0).effect().isInstantaneous();
-        level.levelEvent(null, instant ? 2007 : 2002, blockPosition(), color);
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 
-    /** makeAreaOfEffectCloud: 반경 3, 사용마다 -0.5, 대기 10틱, 틱마다 -반경/지속. 구름은 물약 내용물(물약 + 사용자 지정 효과·색)을 그대로 받고 기본 물약 효과의 1/4 지속은 구름이 센다. */
-    private void makeCloud(ItemStack stack) {
+    /**
+     * makeAreaOfEffectCloud: 반경 3, 사용마다 -0.5, 대기 10틱, 틱마다 -반경/지속. 구름은 물약 내용물(물약 + 사용자 지정 효과·색)을 그대로 받고 기본 물약 효과의 1/4 지속은 구름이 센다.
+     * Paper: 효과가 없는 물약의 구름은 플러그인이 허락하거나 효과를 넣어야 월드에 들어간다. 돌려주는 값은 취소되지 않았는가.
+     */
+    private boolean makeCloud(ItemStack stack, Hit hit) {
         AreaEffectCloud cloud = new AreaEffectCloud(level, level.nextEntityId());
         cloud.moveTo(x(), y(), z(), 0.0F, 0.0F);
         Targetable owner = getOwner();
@@ -84,64 +88,97 @@ public class ThrownPotion extends ThrowableProjectile {
         java.util.List<MobEffectInstance> custom = new java.util.ArrayList<>();
         if (pc.get("custom_effects") instanceof java.util.List<?> ce) for (Object o : ce) if (o instanceof java.util.Map<?, ?> m) custom.add(Consuming.fromMap(m));
         cloud.setPotionContents(pc.get("potion") instanceof String id ? id : null, custom, pc.get("custom_color") instanceof Number n ? n.intValue() : null);
-        level.addFreshEntity(cloud);
+        boolean noEffects = Consuming.potionEffects(stack).isEmpty();
+        Boolean allowsEmpty = level.gameEvents().lingeringSplash(this, hit, cloud);
+        if (allowsEmpty == null) return false;
+        if (!cloud.isRemoved() && (allowsEmpty || !noEffects || !cloud.allEffects().isEmpty())) level.addFreshEntity(cloud);
+        return true;
     }
 
-    private void applyWater() {
+    /** applyWater: 물에 약한 것(4칸 안)은 다치고, 불붙은 것(4칸 안, 플레이어 포함)은 꺼지고, 상자 안 아홀로틀은 물기를 채운다. */
+    private boolean applyWater(Hit hit) {
         AABB box = boundingBox().inflate(4.0, 2.0, 4.0);
+        java.util.List<Rider> damage = new java.util.ArrayList<>(), rehydrate = new java.util.ArrayList<>(), extinguish = new java.util.ArrayList<>();
         for (Entity e : level.getEntities(this, box, x -> x instanceof LivingEntity)) {
             LivingEntity le = (LivingEntity) e;
-            double d = (le.x() - x()) * (le.x() - x()) + (le.y() - y()) * (le.y() - y()) + (le.z() - z()) * (le.z() - z());
-            if (d < 16.0) {
-                if (le.isSensitiveToWater()) le.hurtByVia(new Entity.Damage("indirect_magic", false, false, false), 1.0F, getOwner(), this);   // indirectMagic(potion, owner)
-                if (le.isOnFire() && le.isAlive()) le.clearFire();
-            }
+            if (le instanceof Axolotl) rehydrate.add(le);
+            if (distSqr(le.x(), le.y(), le.z()) >= 16.0) continue;
+            if (le.isSensitiveToWater()) damage.add(le);
+            if (le.isOnFire() && le.isAlive()) extinguish.add(le);
         }
-        for (Entity e : level.getEntities(this, box, x -> x instanceof Axolotl)) ((Axolotl) e).rehydrate();
+        level.forEachPlayerIn(box, p -> { if (distSqr(p.x(), p.y(), p.z()) < 16.0 && p.isOnFire() && p.isAlive()) extinguish.add(p); });
+        var use = level.gameEvents().waterSplash(this, hit, new org.domi.furnace.server.plugin.GameEvents.WaterSplash(damage, rehydrate, extinguish));
+        if (use == null) return false;
+        Targetable owner = getOwner();
+        for (Rider r : use.damage()) {
+            if (r instanceof Player p) p.hurtByVia(INDIRECT_MAGIC, 1.0F, owner, this);
+            else ((LivingEntity) r).hurtByVia(INDIRECT_MAGIC, 1.0F, owner, this);
+        }
+        for (Rider r : use.extinguish()) {
+            if (r instanceof Player p) p.runOnOwner(p::clearFire);
+            else ((LivingEntity) r).clearFire();
+        }
+        for (Rider r : use.rehydrate()) if (r instanceof Axolotl a) a.rehydrate();
+        return true;
     }
 
-    private void applySplash(java.util.List<MobEffectInstance> effects, Targetable direct) {
+    /** damageSources().indirectMagic(물약이나 구름, 주인). */
+    static final Damage INDIRECT_MAGIC = new Damage("indirect_magic", false, false, false);
+
+    /** Paper: 월드 pvp 가 꺼져 있으면 플레이어가 던진 투척 물약의 이 효과들은 다른 플레이어에게 걸리지 않는다. */
+    private static final java.util.Set<org.domi.furnace.server.effect.MobEffect> NO_PVP = java.util.Set.of(org.domi.furnace.server.effect.MobEffect.SLOWNESS,
+            org.domi.furnace.server.effect.MobEffect.MINING_FATIGUE, org.domi.furnace.server.effect.MobEffect.INSTANT_DAMAGE, org.domi.furnace.server.effect.MobEffect.BLINDNESS,
+            org.domi.furnace.server.effect.MobEffect.HUNGER, org.domi.furnace.server.effect.MobEffect.WEAKNESS, org.domi.furnace.server.effect.MobEffect.POISON);
+
+    /** applySplash: 상자 안 살아 있는 것(isAffectedByPotions, 4칸 안)마다 세기 1 − 거리/4, 직접 맞았으면 1. */
+    private boolean applySplash(java.util.List<MobEffectInstance> effects, Hit hit) {
         AABB box = boundingBox().inflate(4.0, 2.0, 4.0);
-        for (Entity e : level.getEntities(this, box, x -> x instanceof LivingEntity)) {
-            LivingEntity le = (LivingEntity) e;
-            apply(le, effects, direct, distSqr(le.x(), le.y(), le.z()));
+        Targetable direct = hit != null && hit.isEntity() ? hit.target() : null;
+        java.util.Map<Rider, Double> affected = new java.util.LinkedHashMap<>();
+        for (Entity e : level.getEntities(this, box, x -> x instanceof LivingEntity le && le.isAffectedByPotions())) {
+            double d = distSqr(e.x(), e.y(), e.z());
+            if (d < 16.0) affected.put(e, e == direct ? 1.0 : 1.0 - Math.sqrt(d) / 4.0);
         }
-        java.util.List<Player> players = new java.util.ArrayList<>();
-        level.forEachPlayerIn(box, players::add);
-        for (Player p : players) {
+        level.forEachPlayerIn(box, p -> {
             double d = distSqr(p.x(), p.y(), p.z());
-            if (d >= 16.0) continue;
-            double proximity = p == direct ? 1.0 : 1.0 - Math.sqrt(d) / 4.0;
+            if (d < 16.0 && p.vitals().health() > 0.0F) affected.put(p, p == direct ? 1.0 : 1.0 - Math.sqrt(d) / 4.0);
+        });
+        var use = level.gameEvents().potionSplash(this, hit, affected);
+        if (use == null) return false;
+        Targetable owner = getOwner();
+        boolean pvp = level.pvp();
+        use.forEach((r, proximity) -> {
             for (MobEffectInstance mi : effects) {
+                if (!pvp && owner instanceof Player && r instanceof Player && r != owner && NO_PVP.contains(mi.effect())) continue;
                 if (mi.effect().isInstantaneous()) {
-                    p.vitals().applyInstantaneousEffect(mi.effect(), mi.amplifier(), proximity);
-                } else {
-                    int dur = (int) (proximity * mi.duration() + 0.5);
-                    MobEffectInstance n = new MobEffectInstance(mi.effect(), dur, mi.amplifier(), mi.ambient(), mi.visible(), mi.showIcon());
-                    if (!n.endsWithin(20)) p.vitals().addEffect(n, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
+                    applyInstant(r, mi, proximity, this, owner);
+                    continue;
                 }
+                int dur = mi.duration() == MobEffectInstance.INFINITE_DURATION ? mi.duration() : (int) (proximity * mi.duration() + 0.5);
+                MobEffectInstance n = new MobEffectInstance(mi.effect(), dur, mi.amplifier(), mi.ambient(), mi.visible(), mi.showIcon());
+                if (n.endsWithin(20)) continue;
+                if (r instanceof Player p) p.vitals().addEffect(n, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
+                else ((LivingEntity) r).addEffect(n, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
             }
+        });
+        return true;
+    }
+
+    /** 바닐라 applyInstantenousEffect(직접, 주인, 대상, 단계, 세기): 즉시 피해는 indirectMagic(직접, 주인) 으로 때린다(엔더맨은 이 직접 원인이 물약이면 순간이동). */
+    static void applyInstant(Rider r, MobEffectInstance mi, double proximity, Entity direct, Targetable owner) {
+        if (r instanceof Player p) {
+            int harm = p.vitals().instantHarmAmount(mi.effect(), mi.amplifier(), proximity);
+            if (harm >= 0) p.hurtByVia(INDIRECT_MAGIC, harm, owner, direct);
+            else p.vitals().applyInstantaneousEffect(mi.effect(), mi.amplifier(), proximity);
+            return;
         }
+        LivingEntity le = (LivingEntity) r;
+        int harm = mi.effect().instantHarmAmount(le.effectHost(), mi.amplifier(), proximity);
+        if (harm >= 0) le.hurtByVia(INDIRECT_MAGIC, harm, owner, direct);
+        else mi.effect().applyInstantenousEffect(le.effectHost(), mi.amplifier(), proximity);
     }
 
     private double distSqr(double px, double py, double pz) { return (px - x()) * (px - x()) + (py - y()) * (py - y()) + (pz - z()) * (pz - z()); }
-
-    private void apply(LivingEntity le, java.util.List<MobEffectInstance> effects, Targetable direct, double d) {
-        if (d >= 16.0) return;
-        double proximity = le == direct ? 1.0 : 1.0 - Math.sqrt(d) / 4.0;
-        for (MobEffectInstance mi : effects) {
-            if (mi.effect().isInstantaneous()) {
-                // 바닐라: 즉시 피해는 indirectMagic(물약, 주인) 으로 때린다(엔더맨은 이 직접 원인이 물약이면 순간이동).
-                int harm = mi.effect().instantHarmAmount(le.effectHost(), mi.amplifier(), proximity);
-                if (harm >= 0) le.hurtByVia(new Entity.Damage("indirect_magic", false, false, false), harm, getOwner(), this);
-                else mi.effect().applyInstantenousEffect(le.effectHost(), mi.amplifier(), proximity);
-            } else {
-                int dur = (int) (proximity * mi.duration() + 0.5);
-                MobEffectInstance n = new MobEffectInstance(mi.effect(), dur, mi.amplifier(), mi.ambient(), mi.visible(), mi.showIcon());
-                if (!n.endsWithin(20)) le.addEffect(n, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
-            }
-        }
-    }
 
     /** 물약은 속도가 아니라 대상 위치 − 물약 위치. */
     @Override

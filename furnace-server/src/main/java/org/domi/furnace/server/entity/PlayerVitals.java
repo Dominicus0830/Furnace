@@ -2596,6 +2596,9 @@ public final class PlayerVitals {
     private volatile boolean effectsExpired;
 
     /** 마시기 같은 즉시 효과(근접도 1.0). */
+    /** 즉시 효과가 이 플레이어를 때릴 양(피해가 아니면 -1) — 때리는 쪽이 원인(물약·주인)을 붙여 때린다. */
+    public int instantHarmAmount(MobEffect effect, int amplifier, double proximity) { return effect.instantHarmAmount(effectHost, amplifier, proximity); }
+
     public void applyInstantaneousEffect(MobEffect effect, int amplifier, double proximity) {
         synchronized (this) { effect.applyInstantenousEffect(effectHost, amplifier, proximity); }
         runPendingEffectHurts();

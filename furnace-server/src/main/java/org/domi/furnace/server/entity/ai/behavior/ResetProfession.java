@@ -16,7 +16,9 @@ public final class ResetProfession {
                 if (!absent(v, MemoryModuleType.JOB_SITE)) return false;
                 String p = v.profession();
                 if (!p.equals("none") && !p.equals("nitwit") && v.villagerXp() == 0 && v.villagerLevel() <= 1) {
-                    v.setProfession("none");
+                    String now = level.gameEvents().villagerCareer(v, "none", false);   // VillagerCareerChangeEvent
+                    if (now == null) return false;
+                    v.setProfession(now);
                     v.refreshBrain(level);
                     return true;
                 }

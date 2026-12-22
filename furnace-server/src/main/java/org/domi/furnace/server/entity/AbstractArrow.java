@@ -426,8 +426,8 @@ public abstract class AbstractArrow extends Projectile {
      */
     private void hitLiving(Targetable target, Targetable owner) {
         if (getPierceLevel() <= 0) {   // 몸에 박힌 화살
-            if (target instanceof LivingEntity le) le.setArrowCount(le.getArrowCount() + 1);
-            else if (target instanceof Player pl) pl.runOnOwner(() -> pl.setArrowCount(pl.arrowCount() + 1));   // 다른 region 의 플레이어일 수 있다
+            if (target instanceof LivingEntity le) le.changeArrowCount(le.getArrowCount() + 1);
+            else if (target instanceof Player pl) pl.runOnOwner(() -> pl.changeArrowCount(pl.arrowCount() + 1, false));   // 다른 region 의 플레이어일 수 있다
         }
         doKnockback(target);
         doPostHurtEffects(target);

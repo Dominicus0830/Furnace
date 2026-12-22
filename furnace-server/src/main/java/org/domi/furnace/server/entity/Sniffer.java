@@ -238,10 +238,13 @@ public class Sniffer extends Animal {
 
     @Override
     public void spawnChildFromBreeding(ChunkLevel level, Animal partner) {
+        Integer xp = fertilizeEgg(partner);
+        if (xp != null && xp < 0) return;
         ItemStack egg = new ItemStack(ItemContext.id("minecraft:item", "sniffer_egg"), 1);
         ItemEntity item = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), egg);
         item.setDefaultPickUpDelay();
-        finalizeBreeding(level, partner, null);
+        if (xp == null) finalizeBreeding(level, partner, null);
+        else finalizeBreeding(level, partner, null, null, xp);
         playSound("block.sniffer_egg.plop", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 0.5F);
         dropItemEntity(item);
     }

@@ -568,6 +568,7 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
     public void thunderHit(org.domi.furnace.server.block.ChunkLevel level, LightningBolt bolt) {
         if (level.difficulty() != 0) {
             Witch witch = new Witch(level, level.nextEntityId());
+            if (!level.gameEvents().entityZap(this, bolt, witch)) return;   // Paper EntityZapEvent: 자리를 잡기 전
             witch.moveTo(x(), y(), z(), yRot(), xRot());
             witch.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(witch.blockPosition()));
             witch.setNoAi(isNoAi());
@@ -576,7 +577,9 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
                 witch.setCustomNameVisible(isCustomNameVisible());
             }
             witch.persistenceRequired = true;
-            level.addFreshEntity(witch.spawnReason("LIGHTNING"));
+            witch.spawnReason("LIGHTNING");
+            if (!level.gameEvents().entityTransform(this, witch, "LIGHTNING")) return;   // CraftBukkit EntityTransformEvent
+            level.addFreshEntity(witch);
             releaseAllPois();
             discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
         } else {

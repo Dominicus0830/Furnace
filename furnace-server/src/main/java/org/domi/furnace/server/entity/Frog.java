@@ -117,7 +117,10 @@ public class Frog extends Animal {
 
     @Override
     public void spawnChildFromBreeding(ChunkLevel level, Animal partner) {
-        finalizeBreeding(level, partner, null);
+        Integer xp = fertilizeEgg(partner);
+        if (xp != null && xp < 0) return;
+        if (xp == null) finalizeBreeding(level, partner, null);
+        else finalizeBreeding(level, partner, null, null, xp);
         getBrain().setMemory(MemoryModuleType.IS_PREGNANT, Unit.INSTANCE);
     }
 

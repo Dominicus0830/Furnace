@@ -2000,6 +2000,15 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public void setArrowCount(int n) { arrowCount = n; }
 
+    /** Paper ServerPlayer.reset(죽은 뒤 리스폰만): 박힌 화살 수를 이벤트(reset)를 거쳐 0 으로. 벌침과 엔드에서 돌아올 때의 화살은 Paper 처럼 남는다. */
+    public void resetArrowsOnRespawn() { runOnOwner(() -> changeArrowCount(0, true)); }
+
+    /** CraftBukkit setArrowCount(int, boolean): ArrowBodyCountChangeEvent 뒤에 바꾼다(소유 스레드). */
+    public void changeArrowCount(int n, boolean reset) {
+        Integer now = gameEvents().arrowCountChange(this, arrowCount, n, reset);
+        if (now != null) arrowCount = now;
+    }
+
     /** 아무 행동 없이 지난 틱 값(플러그인이 읽고 쓴다 — 서버 플레이어는 이 값을 따로 세지 않는다). */
     private volatile int noActionTime;
 
@@ -2023,7 +2032,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public void tickArrowCount() {
         if (arrowCount > 0) {
             if (removeArrowTime <= 0) removeArrowTime = 20 * (30 - arrowCount);
-            if (--removeArrowTime <= 0) arrowCount--;
+            if (--removeArrowTime <= 0) changeArrowCount(arrowCount - 1, false);
         }
         if (stingerCount > 0) {   // 바닐라 LivingEntity.tick: 벌침도 20 × (30 − 수) 틱마다 하나씩
             if (removeStingerTime <= 0) removeStingerTime = 20 * (30 - stingerCount);
@@ -2117,8 +2126,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
             resendEntityData = false;
             sentSharedFlags = 0; sentPose = 0; sentLivingFlags = 0; sentSleepingPos = null; sentSkinParts = 0; sentMainArm = 1; sentShoulderLeft = null; sentShoulderRight = null;
             sentEffectParticles = java.util.List.of(); sentEffectAmbient = false;
-            sentArrowCount = 0; arrowCount = 0; removeArrowTime = 0;
-            sentStingerCount = 0; stingerCount = 0; removeStingerTime = 0;
+            sentArrowCount = 0; sentStingerCount = 0;
             sentTicksFrozen = 0;
         }
         byte shared = sharedFlags(), f = livingFlags();
