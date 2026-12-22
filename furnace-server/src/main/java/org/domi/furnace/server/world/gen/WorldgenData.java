@@ -12,6 +12,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import org.domi.furnace.server.data.ResourceId;
 
 /**
  * 바닐라 worldgen JSON 을 클래스패스 리소스에서 지연 로드한다.
@@ -26,9 +27,14 @@ public final class WorldgenData {
 
     private final String basePath; // e.g. "worldgen/1.21.1"
     private Map<String, Float> biomeTemperatures; // lazy-loaded
+    /** 만들어질 때의 데이터 팩 자료 — 이름을 찾을 때 내장 자료보다 먼저 본다(팩이 없으면 비어 있다). */
+    private final WorldgenPacks packs;
+    /** 차원 정의가 바로 적은(이름 없는) 노이즈 설정({@link #inlineNoiseSettings}). */
+    private final Map<String, JsonObject> inline = new HashMap<>();
 
-    private WorldgenData(String basePath) {
+    private WorldgenData(String basePath, WorldgenPacks packs) {
         this.basePath = basePath;
+        this.packs = packs;
     }
 
     /**
@@ -36,8 +42,34 @@ public final class WorldgenData {
      * 실제 로드는 각 메서드 호출 시 lazy 하게 수행된다.
      */
     public static WorldgenData load(String basePath) {
-        return new WorldgenData(basePath);
+        return new WorldgenData(basePath, WorldgenPacks.current());
     }
+
+    /** 이 자료가 겹쳐 보는 데이터 팩. */
+    public WorldgenPacks packs() { return packs; }
+
+    /**
+     * 이름 하나의 정의: 데이터 팩 것이 먼저, 팩이 숨긴 바닐라 것이나 없는 이름이면 null(바닐라 레지스트리가 팩을 겹치는 규칙).
+     * 이름공간이 없으면 minecraft 다. 내장 자료는 minecraft 이름뿐이다.
+     */
+    private JsonElement find(WorldgenPacks.Kind kind, String builtinDir, String id) {
+        ResourceId rid = ResourceId.parse(id);
+        if (packs.active()) {
+            WorldgenPacks.Item it = packs.item(kind, rid);
+            if (it != null) return it.json();
+            if (packs.hidesBuiltin(kind, rid)) return null;
+        }
+        return rid.namespace().equals("minecraft") ? loadResource(basePath + "/" + builtinDir + "/" + rid.path() + ".json") : null;
+    }
+
+    private JsonElement require(WorldgenPacks.Kind kind, String builtinDir, String id, String what) {
+        JsonElement el = find(kind, builtinDir, id);
+        if (el == null) throw new IllegalArgumentException(what + " not found: " + id);
+        return el;
+    }
+
+    /** 차원 정의에 바로 적힌 노이즈 설정을 이 자료에 이름을 붙여 둔다({@link #noiseSettings} 로 읽는다). */
+    public void inlineNoiseSettings(String id, JsonObject json) { inline.put(id, json); }
 
     // ------------------------------------------------------------------
     // Public accessors
@@ -51,13 +83,11 @@ public final class WorldgenData {
      * 최상위 id (namespace 없는 경우) 도 허용:
      *   "minecraft:shift_x" → density_function/shift_x.json
      */
-    public JsonObject densityFunction(String id) {
-        String path = idToPath(id, "density_function");
-        JsonElement el = loadResource(path);
-        if (el == null) {
-            throw new IllegalArgumentException("Density function not found: " + id + " (path: " + path + ")");
-        }
-        return el.getAsJsonObject();
+    public JsonObject densityFunction(String id) { return densityFunctionElement(id).getAsJsonObject(); }
+
+    /** {@link #densityFunction} 과 같고, 숫자 하나나 다른 이름만 적은 정의도 돌려준다(데이터 팩). */
+    public JsonElement densityFunctionElement(String id) {
+        return require(WorldgenPacks.Kind.DENSITY_FUNCTION, "density_function", id, "Density function");
     }
 
     /**
@@ -65,12 +95,7 @@ public final class WorldgenData {
      * id 형식: "minecraft:continentalness" → basePath/noise/continentalness.json
      */
     public JsonElement noiseParams(String id) {
-        String path = idToPath(id, "noise");
-        JsonElement el = loadResource(path);
-        if (el == null) {
-            throw new IllegalArgumentException("Noise params not found: " + id + " (path: " + path + ")");
-        }
-        return el;
+        return require(WorldgenPacks.Kind.NOISE, "noise", id, "Noise params");
     }
 
     /**
@@ -97,40 +122,37 @@ public final class WorldgenData {
      * id 형식: "minecraft:overworld" → basePath/noise_settings/overworld.json
      */
     public JsonObject noiseSettings(String id) {
-        String path = idToPath(id, "noise_settings");
-        JsonElement el = loadResource(path);
-        if (el == null) {
-            throw new IllegalArgumentException("Noise settings not found: " + id + " (path: " + path + ")");
-        }
-        return el.getAsJsonObject();
+        JsonObject named = inline.get(id);
+        return named != null ? named : require(WorldgenPacks.Kind.NOISE_SETTINGS, "noise_settings", id, "Noise settings").getAsJsonObject();
+    }
+
+    /** 있는 노이즈 설정인가. */
+    public boolean hasNoiseSettings(String id) {
+        return inline.containsKey(id) || find(WorldgenPacks.Kind.NOISE_SETTINGS, "noise_settings", id) != null;
     }
 
     public JsonObject biome(String id) {
-        return jsonResource(idToPath(id, "worldgen/biome")).getAsJsonObject();
+        return require(WorldgenPacks.Kind.BIOME, "worldgen/biome", id, "Worldgen resource").getAsJsonObject();
+    }
+
+    /** 정의(JSON)가 있는 바이옴인가 — 플러그인이 레지스트리에만 등록한 바이옴은 없다. */
+    public boolean hasBiome(String id) { return find(WorldgenPacks.Kind.BIOME, "worldgen/biome", id) != null; }
+
+    /** 설정된 카버 정의. */
+    public JsonObject configuredCarver(String id) {
+        return require(WorldgenPacks.Kind.CONFIGURED_CARVER, "configured_carver", id, "Configured carver").getAsJsonObject();
     }
 
     public JsonObject placedFeature(String id) {
-        return feature(WorldgenPacks.Kind.PLACED_FEATURE, id);
+        return require(WorldgenPacks.Kind.PLACED_FEATURE, "worldgen/placed_feature", id, "Worldgen resource").getAsJsonObject();
     }
 
     public JsonObject configuredFeature(String id) {
-        return feature(WorldgenPacks.Kind.CONFIGURED_FEATURE, id);
-    }
-
-    /** 내장 지형지물이 먼저, 없는 이름이면 데이터 팩 것(구조물 조각 풀의 feature 요소용 — 바닐라 지형지물·바이옴 덮어쓰기는 읽지 않는다). */
-    private JsonObject feature(WorldgenPacks.Kind kind, String id) {
-        String path = idToPath(id, kind.dir);
-        org.domi.furnace.server.data.ResourceId rid = org.domi.furnace.server.data.ResourceId.parse(id);
-        JsonElement el = rid.namespace().equals("minecraft") ? loadResource(path) : null;
-        if (el == null && WorldgenPacks.current().item(kind, rid) instanceof WorldgenPacks.Item it) el = it.json();
-        if (el == null) throw new IllegalArgumentException("Worldgen resource not found: " + (rid.namespace().equals("minecraft") ? path : id));
-        return el.getAsJsonObject();
+        return require(WorldgenPacks.Kind.CONFIGURED_FEATURE, "worldgen/configured_feature", id, "Worldgen resource").getAsJsonObject();
     }
 
     public boolean hasConfiguredFeature(String id) {
-        org.domi.furnace.server.data.ResourceId rid = org.domi.furnace.server.data.ResourceId.parse(id);
-        return rid.namespace().equals("minecraft") && loadResource(idToPath(id, "worldgen/configured_feature")) != null
-            || WorldgenPacks.current().item(WorldgenPacks.Kind.CONFIGURED_FEATURE, rid) != null;
+        return find(WorldgenPacks.Kind.CONFIGURED_FEATURE, "worldgen/configured_feature", id) != null;
     }
 
     public JsonObject structureSet(String id) {
@@ -149,6 +171,8 @@ public final class WorldgenData {
      * 파일 경로: basePath/biome_temperatures.json
      */
     public float biomeTemperature(String biomeName) {
+        WorldgenPacks.Item it = packBiome(biomeName);
+        if (it != null) return it.json().getAsJsonObject().get("temperature").getAsFloat();
         if (biomeTemperatures == null) {
             biomeTemperatures = loadBiomeTemperatures();
         }
@@ -159,7 +183,7 @@ public final class WorldgenData {
     public boolean biomeFrozenModifier(String biomeName) {
         return frozenModifierCache.computeIfAbsent(biomeName, n -> {
             // 플러그인 바이옴처럼 바닐라 JSON 이 없는 이름은 보정 없음(월드젠이 레지스트리 전체 이름을 훑는 곳이 있다)
-            JsonElement el = loadResource(idToPath(n, "worldgen/biome"));
+            JsonElement el = find(WorldgenPacks.Kind.BIOME, "worldgen/biome", n);
             if (el == null) return false;
             JsonObject b = el.getAsJsonObject();
             return b.has("temperature_modifier") && "frozen".equals(b.get("temperature_modifier").getAsString());
@@ -172,14 +196,9 @@ public final class WorldgenData {
     // Internals
     // ------------------------------------------------------------------
 
-    /**
-     * "minecraft:overworld/base_3d_noise" → "worldgen/1.21.1/density_function/overworld/base_3d_noise.json"
-     * "minecraft:continentalness"         → "worldgen/1.21.1/noise/continentalness.json"
-     */
-    private String idToPath(String id, String subdir) {
-        // strip "minecraft:" namespace prefix if present
-        String localPath = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
-        return basePath + "/" + subdir + "/" + localPath + ".json";
+    /** 팩이 정의한(또는 덮은) 바이옴, 아니면 null. */
+    private WorldgenPacks.Item packBiome(String name) {
+        return packs.touches(WorldgenPacks.Kind.BIOME) ? packs.item(WorldgenPacks.Kind.BIOME, ResourceId.parse(name)) : null;
     }
 
     private Map<String, Float> loadBiomeTemperatures() {

@@ -264,6 +264,18 @@ public final class LevelData {
     }
 
     /**
+     * 오버월드 노이즈 생성기가 바닐라 프리셋으로 못 만드는 꼴인가 — 노이즈 설정을 바로 적었거나, 바이옴 원천이 오버월드 multi_noise 프리셋도
+     * fixed 도 아니다(데이터 팩의 월드 프리셋이나 사용자 설정으로 만든 월드).
+     */
+    public boolean overworldNeedsSpec() {
+        NbtCompound gen = overworldGenerator();
+        if (gen == null || !"minecraft:noise".equals(gen.tags().get("type"))) return false;
+        if (gen.tags().get("settings") instanceof NbtCompound) return true;
+        if (!(gen.tags().get("biome_source") instanceof NbtCompound src) || "minecraft:fixed".equals(src.tags().get("type"))) return false;
+        return !("minecraft:multi_noise".equals(src.tags().get("type")) && "minecraft:overworld".equals(src.tags().get("preset")));
+    }
+
+    /**
      * 오버월드 노이즈 생성기의 noise_settings id(네임스페이스 없으면 minecraft:). 생성기가 없으면(새 월드 기본) minecraft:overworld,
      * 노이즈 생성기가 아니거나 settings 가 id 가 아닌 직접 정의(compound)면 null.
      */

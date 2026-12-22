@@ -23,6 +23,18 @@ public sealed interface TreeIntProvider permits TreeIntProvider.Constant, TreeIn
         };
     }
 
+    /** vanilla IntProvider.getMinValue. */
+    default int minValue() {
+        return switch (this) {
+            case Constant c -> c.value();
+            case Uniform u -> u.minInclusive();
+            case WeightedList w -> w.entries().stream().mapToInt(e -> e.data().minValue()).min().orElse(0);
+            case BiasedToBottom b -> b.minInclusive();
+            case Clamped c -> c.minInclusive();
+            case ClampedNormal c -> c.minInclusive();
+        };
+    }
+
     /** vanilla IntProvider 코덱: 정수면 constant, 객체면 type으로 분기. 알 수 없는 형태는 조용히 대체하지 않고 예외. */
     static TreeIntProvider parse(JsonElement el, int fallback) {
         if (el == null || el.isJsonNull()) return new TreeIntProvider.Constant(fallback);

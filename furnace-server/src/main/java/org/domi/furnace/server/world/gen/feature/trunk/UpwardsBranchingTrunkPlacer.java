@@ -38,14 +38,14 @@ public final class UpwardsBranchingTrunkPlacer extends TrunkPlacer {
 
         for (int i = 0; i < height; i++) {
             int y = origin.y() + i;
-            boolean placed = placeLog(view, new BlockPos(origin.x(), y, origin.z()), config, logs);
+            boolean placed = placeLog(view, random, new BlockPos(origin.x(), y, origin.z()), config, logs);
             if (placed && i < height - 1 && random.nextFloat() < placeBranchPerLogProbability) {
                 TreeFeature.Direction dir = TreeFeature.getRandomDirection(random);
                 int sampleA = extraBranchLength.sample(random);
                 int sampleB = extraBranchLength.sample(random);
                 int max = Math.max(0, sampleA - sampleB - 1);
                 int steps = extraBranchSteps.sample(random);
-                placeBranch(view, config, logs, list, origin.x(), origin.z(), height, y, dir, max, steps);
+                placeBranch(view, random, config, logs, list, origin.x(), origin.z(), height, y, dir, max, steps);
             }
             if (i == height - 1) {
                 list.add(new FoliageAttachment(new BlockPos(origin.x(), y + 1, origin.z()), 0, false));
@@ -56,7 +56,7 @@ public final class UpwardsBranchingTrunkPlacer extends TrunkPlacer {
     }
 
     private void placeBranch(
-            FeatureWorldView view, TreeConfig config, List<BlockPos> logs, List<FoliageAttachment> attachments,
+            FeatureWorldView view, WorldgenRandom random, TreeConfig config, List<BlockPos> logs, List<FoliageAttachment> attachments,
             int startX, int startZ, int height, int y, TreeFeature.Direction dir, int extraBranchLength, int extraBranchSteps) {
         int i = y + extraBranchLength;
         int x = startX;
@@ -69,7 +69,7 @@ public final class UpwardsBranchingTrunkPlacer extends TrunkPlacer {
                 x += dir.dx();
                 z += dir.dz();
                 i = i2;
-                if (placeLog(view, new BlockPos(x, i2, z), config, logs)) {
+                if (placeLog(view, random, new BlockPos(x, i2, z), config, logs)) {
                     i = i2 + 1;
                 }
                 attachments.add(new FoliageAttachment(new BlockPos(x, i2, z), 0, false));

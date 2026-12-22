@@ -7,6 +7,7 @@ import java.util.Set;
 import org.domi.furnace.server.world.gen.carver.WorldgenRandom;
 import org.domi.furnace.server.world.gen.feature.BlockPos;
 import org.domi.furnace.server.world.gen.feature.FeatureWorldView;
+import org.domi.furnace.server.world.gen.feature.StateProvider;
 import org.domi.furnace.server.world.gen.feature.TreeConfig;
 import org.domi.furnace.server.world.gen.feature.TreeFeature;
 import org.domi.furnace.server.world.gen.feature.TreeIntProvider;
@@ -24,31 +25,31 @@ public final class MangroveRootPlacer {
     };
 
     private final TreeIntProvider trunkOffsetY;
-    private final int rootStateId;            // mangrove_roots waterlogged=false
-    private final int rootStateIdWaterlogged; // mangrove_roots waterlogged=true
+    private final StateProvider rootProvider;
+    private final boolean above;              // above_root_placement 가 있는가(없으면 그 난수도 쓰지 않는다)
     private final float aboveRootPlacementChance;
-    private final int aboveRootStateId;       // moss_carpet
+    private final StateProvider aboveRootProvider;
     private final int maxRootWidth;
     private final int maxRootLength;
     private final float randomSkewChance;
     private final Set<Integer> muddyRootsIn;  // mud·muddy_mangrove_roots 전 상태
-    private final int muddyRootsStateId;      // muddy_mangrove_roots axis=y
+    private final StateProvider muddyRootsProvider;
 
     public MangroveRootPlacer(
-            TreeIntProvider trunkOffsetY, int rootStateId, int rootStateIdWaterlogged,
-            float aboveRootPlacementChance, int aboveRootStateId,
+            TreeIntProvider trunkOffsetY, StateProvider rootProvider,
+            float aboveRootPlacementChance, StateProvider aboveRootProvider,
             int maxRootWidth, int maxRootLength, float randomSkewChance,
-            Set<Integer> muddyRootsIn, int muddyRootsStateId) {
+            Set<Integer> muddyRootsIn, StateProvider muddyRootsProvider) {
         this.trunkOffsetY = trunkOffsetY;
-        this.rootStateId = rootStateId;
-        this.rootStateIdWaterlogged = rootStateIdWaterlogged;
+        this.rootProvider = rootProvider;
+        this.above = aboveRootProvider != null;
         this.aboveRootPlacementChance = aboveRootPlacementChance;
-        this.aboveRootStateId = aboveRootStateId;
+        this.aboveRootProvider = aboveRootProvider;
         this.maxRootWidth = maxRootWidth;
         this.maxRootLength = maxRootLength;
         this.randomSkewChance = randomSkewChance;
         this.muddyRootsIn = muddyRootsIn;
-        this.muddyRootsStateId = muddyRootsStateId;
+        this.muddyRootsProvider = muddyRootsProvider;
     }
 
     public BlockPos getTrunkOrigin(BlockPos pos, WorldgenRandom random) {
@@ -126,21 +127,23 @@ public final class MangroveRootPlacer {
     private void placeRoot(FeatureWorldView view, WorldgenRandom random, BlockPos pos, TreeConfig config, List<BlockPos> roots) {
         int current = view.getBlock(pos.x(), pos.y(), pos.z());
         if (muddyRootsIn.contains(current)) {
-            // muddy 분기 — muddy_mangrove_roots는 waterlogged 프로퍼티가 없어 waterlog 조정 없음, above 배치도 없음.
-            view.setBlock(pos.x(), pos.y(), pos.z(), muddyRootsStateId);
+            // muddy 분기 — above 배치가 없다.
+            view.setBlock(pos.x(), pos.y(), pos.z(), wet(config, muddyRootsProvider.getState(random, pos.x(), pos.y(), pos.z()), current));
             roots.add(pos);
             return;
         }
         if (!canPlaceRoot(view, pos, config)) return;
-        int state = TreeFeature.isWater(current) ? rootStateIdWaterlogged : rootStateId;
-        view.setBlock(pos.x(), pos.y(), pos.z(), state);
+        view.setBlock(pos.x(), pos.y(), pos.z(), wet(config, rootProvider.getState(random, pos.x(), pos.y(), pos.z()), current));
         roots.add(pos);
-        // vanilla RootPlacer.placeRoot: above 배치 판정의 nextFloat는 root가 실제 놓일 때 항상 소비.
-        if (random.nextFloat() < aboveRootPlacementChance
+        // vanilla RootPlacer.placeRoot: above 배치가 있으면 판정의 nextFloat는 root가 실제 놓일 때 항상 소비.
+        if (above && random.nextFloat() < aboveRootPlacementChance
                 && TreeFeature.isAir(view.getBlock(pos.x(), pos.y() + 1, pos.z()))) {
-            BlockPos above = new BlockPos(pos.x(), pos.y() + 1, pos.z());
-            view.setBlock(above.x(), above.y(), above.z(), aboveRootStateId);
-            roots.add(above);
+            BlockPos up = new BlockPos(pos.x(), pos.y() + 1, pos.z());
+            view.setBlock(up.x(), up.y(), up.z(), aboveRootProvider.getState(random, up.x(), up.y(), up.z()));   // 공기 칸이라 waterlogged 는 늘 false
+            roots.add(up);
         }
     }
+
+    /** vanilla getPotentiallyWaterloggedState. */
+    private static int wet(TreeConfig config, int state, int replaced) { return config.props().withWaterlogged(state, TreeFeature.isWater(replaced)); }
 }

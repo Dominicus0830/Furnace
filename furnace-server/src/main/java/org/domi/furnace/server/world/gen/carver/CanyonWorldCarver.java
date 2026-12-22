@@ -13,6 +13,10 @@ public final class CanyonWorldCarver extends WorldCarver {
 
     public static volatile boolean debugCarveParams = false;
 
+    public CanyonWorldCarver() { this(REPLACEABLE_NAMES); }
+
+    public CanyonWorldCarver(java.util.Set<String> replaceable) { super(replaceable); }
+
     // SectionPos.sectionToBlockCoord(getRange()*2-1) = (4*2-1)*16 = 112
     private static final int BASE_MAX_STEP = 112;
 

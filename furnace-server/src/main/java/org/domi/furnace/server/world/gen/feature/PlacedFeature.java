@@ -45,6 +45,18 @@ public record PlacedFeature(ConfiguredFeature feature, List<PlacementModifier> p
                 });
                 continue;
             }
+            // 바닐라 BiomeFilter: 적힌 자리에서 거른다 — 뒤의 modifier 가 자리를 옮기거나 난수를 쓰면 끝에서 거르는 것과 결과가 다르고,
+            // biome 필터가 없는 지형지물은 거르지 않는다(데이터 팩). 내장 자료는 뒤에 난수도 이동도 없어 결과가 같다.
+            if (modifier instanceof PlacementModifier.BiomeFilter) {
+                if (validBiomeIds == null || validBiomeIds.isEmpty()) continue;
+                positions = positions.filter(pos -> {
+                    int biomeId = view.getBlendedBiomeId(pos.x(), pos.y(), pos.z());
+                    boolean ok = validBiomeIds.contains(biomeId);
+                    if (RandomTrace.isActive()) RandomTrace.log("vbio " + pos.x() + " " + pos.y() + " " + pos.z() + " id=" + biomeId + " -> " + ok);
+                    return ok;
+                });
+                continue;
+            }
             if (RandomTrace.isActive()) {
                 positions = positions.flatMap(pos -> {
                     java.util.List<BlockPos> out = modifier.filter(view, random, pos).collect(java.util.stream.Collectors.toList());
@@ -61,14 +73,6 @@ public record PlacedFeature(ConfiguredFeature feature, List<PlacementModifier> p
         positions.forEach(pos -> {
             if (RandomTrace.isActive()) RandomTrace.log("placed_feature_origin x=" + pos.x() + " y=" + pos.y() + " z=" + pos.z()
                 + " feature=" + feature.getClass().getSimpleName());
-            if (validBiomeIds != null && !validBiomeIds.isEmpty()) {
-                int biomeId = view.getBlendedBiomeId(pos.x(), pos.y(), pos.z());
-                if (RandomTrace.isActive()) RandomTrace.log("vbio " + pos.x() + " " + pos.y() + " " + pos.z() + " id=" + biomeId + " -> " + validBiomeIds.contains(biomeId));
-                if (!validBiomeIds.contains(biomeId)) {
-                    if (RandomTrace.isActive()) RandomTrace.log("placed_feature_skip_biome biomeId=" + biomeId);
-                    return;
-                }
-            }
             if (LOG_ALL) System.out.println("FURNACE_ALL view=" + view.debugCenter() + " " + feature.getClass().getSimpleName() + " " + pos.x() + "," + pos.y() + "," + pos.z());
             if (FeatureWorldView.WATCHING && !(feature instanceof SimpleBlockFeature)) FeatureWorldView.debugOrigin = pos.x() + "," + pos.y() + "," + pos.z() + " " + feature.getClass().getSimpleName();
             boolean treeTrace = feature instanceof TreeFeature && RandomTrace.isActive();

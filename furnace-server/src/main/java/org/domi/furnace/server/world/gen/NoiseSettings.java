@@ -29,6 +29,33 @@ public record NoiseSettings(
         boolean oreVeinsEnabled
 ) {
 
+    /**
+     * 차원 높이(levelMinY 부터 levelHeight 칸) 안으로 자른 설정(바닐라 NoiseSettings.clampToHeightAccessor). 이미 안이면 자기 자신.
+     * 겹치는 높이가 없으면 IllegalArgumentException.
+     */
+    public NoiseSettings clampTo(int levelMinY, int levelHeight) {
+        int lo = Math.max(minY, levelMinY), hi = Math.min(minY + height, levelMinY + levelHeight);
+        if (lo == minY && hi == minY + height) return this;
+        if (hi <= lo) throw new IllegalArgumentException("noise settings " + name + " do not reach the dimension height");
+        return new NoiseSettings(lo, hi - lo, cellWidth, cellHeight, seaLevel, defaultBlock, defaultFluid, lavaFloorY, aquifersEnabled, name,
+                legacyRandomSource, oreVeinsEnabled);
+    }
+
+    /** 노이즈 설정 JSON 의 기본 블록(default_block·default_fluid) 상태 번호 — 속성을 적었으면 그 상태. */
+    public static int state(org.domi.furnace.server.world.BlockRegistry reg, JsonObject noiseSettingsJson, String key) {
+        return state(reg, noiseSettingsJson.getAsJsonObject(key));
+    }
+
+    /** 바닐라 BlockState.CODEC({"Name", "Properties"}) → 상태 번호. 모르는 블록이면 IllegalArgumentException. */
+    public static int state(org.domi.furnace.server.world.BlockRegistry reg, JsonObject state) {
+        String name = state.get("Name").getAsString();
+        if (reg.stateIdsForBlock(name).isEmpty()) throw new IllegalArgumentException("unknown block " + name);
+        if (!(state.get("Properties") instanceof JsonObject props) || props.isEmpty()) return reg.defaultStateId(name);
+        java.util.TreeMap<String, String> map = new java.util.TreeMap<>();
+        for (var e : props.entrySet()) map.put(e.getKey(), e.getValue().getAsString());
+        return reg.stateIdOrAir(name, map);
+    }
+
     /** 오버월드 lava floor Y 상수 */
     public static final int LAVA_FLOOR_Y = -54;
 

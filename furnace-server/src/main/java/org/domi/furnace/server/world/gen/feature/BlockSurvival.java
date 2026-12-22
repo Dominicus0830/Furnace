@@ -1,8 +1,12 @@
-// BlockState.canSurvive(level, pos) 중 월드젠이 쓰는 블록들의 규칙(바닐라 디컬파일 기준). 구현되지 않은 블록은 로드 시 예외.
+// BlockState.canSurvive(level, pos) 중 월드젠이 쓰는 블록들의 규칙(바닐라 디컬파일 기준). 나머지 블록(데이터 팩)은 서버 블록 동작에 묻는다.
 package org.domi.furnace.server.world.gen.feature;
 
 import java.util.Set;
 import org.domi.furnace.server.world.BlockAttrs;
+import org.domi.furnace.server.block.BlockBehaviors;
+import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.block.ReadOnlyLevel;
+import org.domi.furnace.server.block.types.DoublePlantBlock;
 import org.domi.furnace.server.world.BlockRegistry;
 
 public final class BlockSurvival implements BlockPredicate.Survival {
@@ -76,12 +80,8 @@ public final class BlockSurvival implements BlockPredicate.Survival {
         SMALL_DRIPLEAF,
         FIRE,                // 아래 UP면 단단(정확한 isValidFireLocation 이웃 인화성은 미구현 — 호출부 predicate가 netherrack 위로 한정)
         SOUL_FIRE,
-        ALWAYS               // 제약 없음(melon, pumpkin)
-    }
-
-    /** 이 이름 블록의 canSurvive가 구현돼 있는가. */
-    public boolean supportsBlock(String name) {
-        return kindOfName(name) != null;
+        ALWAYS,              // 제약 없음(melon, pumpkin)
+        BEHAVIOR             // 그 밖의 블록: 서버 블록 동작의 canSurvive 를 그대로 묻는다(내장 지형지물은 쓰지 않는다)
     }
 
     private static Kind kindOfName(String name) {
@@ -109,30 +109,23 @@ public final class BlockSurvival implements BlockPredicate.Survival {
             case "minecraft:fire" -> Kind.FIRE;
             case "minecraft:soul_fire" -> Kind.SOUL_FIRE;
             case "minecraft:melon", "minecraft:pumpkin" -> Kind.ALWAYS;
-            default -> null;
+            default -> Kind.BEHAVIOR;
         };
     }
 
     private Kind kindOf(int stateId) {
         int k = kinds[stateId];
         if (k == 0) {
-            Kind kind = kindOfName(registry.nameOf(stateId));
-            k = kind == null ? -1 : kind.ordinal() + 1;
+            k = kindOfName(registry.nameOf(stateId)).ordinal() + 1;
             kinds[stateId] = (byte) k;
         }
-        return k < 0 ? null : Kind.values()[k - 1];
-    }
-
-    @Override
-    public void requireSupported(int stateId) {
-        if (kindOf(stateId) == null) {
-            throw new IllegalArgumentException("block not supported by would_survive: " + registry.nameOf(stateId));
-        }
+        return Kind.values()[k - 1];
     }
 
     /** 2칸 식물(DoublePlantBlock 계열)의 아래 칸 state인가. */
     public boolean isLowerDoublePlant(int stateId) {
         Kind kind = kindOf(stateId);
+        if (kind == Kind.BEHAVIOR) return BlockBehaviors.of(stateId) instanceof DoublePlantBlock && registry.canonicalKeyOf(stateId).contains("half=lower");
         if (kind != Kind.BUSH && kind != Kind.SMALL_DRIPLEAF) return false;
         String key = registry.canonicalKeyOf(stateId);
         return key.contains("half=lower");
@@ -231,8 +224,31 @@ public final class BlockSurvival implements BlockPredicate.Survival {
                 return soulFireBase.contains(below);
             case ALWAYS:
                 return true;
+            case BEHAVIOR:
+                return BlockBehaviors.of(stateId).canSurvive(stateId, new WorldgenLevel(view), new Pos(x, y, z));
             default:
                 throw new IllegalStateException();
         }
+    }
+
+    /** 블록 동작의 canSurvive 가 읽는 생성 중 레벨. 밝기는 위 MUSHROOM 과 같은 근사(하늘이 열려 있으면 15). */
+    private static final class WorldgenLevel extends ReadOnlyLevel {
+
+        private final FeatureWorldView view;
+
+        WorldgenLevel(FeatureWorldView view) { this.view = view; }
+
+        @Override protected RuntimeException no(String what) { return new UnsupportedOperationException(what + " while a feature checks block survival"); }
+        @Override public int getBlockState(Pos p) { return view.getBlock(p.x(), p.y(), p.z()); }
+
+        @Override
+        public int getFluidState(Pos p) {
+            int s = getBlockState(p);
+            return BlockBehaviors.of(s).getFluidState(s);
+        }
+
+        @Override public int minBuildHeight() { return view.minBuildHeight(); }
+        @Override public int maxBuildHeight() { return view.maxBuildHeight(); }
+        @Override public int getRawBrightness(Pos p, int skyDarken) { return view.isOpenToSky(p.x(), p.y(), p.z()) ? 15 - skyDarken : 0; }
     }
 }
