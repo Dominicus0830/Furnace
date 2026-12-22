@@ -2167,6 +2167,7 @@ final class BodyCopies {
     }
 
     private String nestHost(String n) {
+        if (generatedPacketNest(n)) return n.substring(0, n.indexOf('$') < 0 ? n.length() : n.indexOf('$'));
         if (!pureShell(n)) return null;
         ClassNode cn = paperNode(n);
         if (cn == null) return null;
@@ -2176,6 +2177,32 @@ final class BodyCopies {
             if (hn == null || hn.nestMembers == null || !hn.nestMembers.contains(n) || !pureShell(h)) return null;
         }
         return h;
+    }
+
+    /**
+     * 스키마로 생성한 패킷 shim 과 그 안쪽 클래스들(2026-12-22). 바깥은 javac 이 만든 클래스라 생성한 안쪽 클래스만 nest 에 적혀 있고, Paper 에만 있는 안쪽
+     * 클래스(보스바 동작·명령 노드 등)는 껍데기로 더해진다 — 쓰기 때 바깥의 목록에 그 껍데기들을 더한다. 손으로 쓴 shim 은 여전히 javac 몫이다.
+     */
+    private boolean generatedPacketNest(String n) {
+        int d = n.indexOf('$');
+        String host = d < 0 ? n : n.substring(0, d);
+        ClassNode h = outNode(host);
+        if (h == null || h.nestHostClass != null || !h.interfaces.contains(SCHEMA_PACKET)) return false;
+        ClassNode paper = paperNode(host);
+        if (paper == null || paper.nestMembers == null) return false;
+        if (n.equals(host)) return true;
+        ClassNode m = outNode(n);
+        return m != null && paper.nestMembers.contains(n) && (m.nestHostClass == null || m.nestHostClass.equals(host));
+    }
+
+    private static final String SCHEMA_PACKET = "org/domi/furnace/compat/nms/SchemaPacket";
+
+    private ClassNode outNode(String n) {
+        byte[] b = out.get(n);
+        if (b == null) return null;
+        ClassNode cn = new ClassNode();
+        new ClassReader(b).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return cn;
     }
 
     /** 생성 껍데기이고 손 shim 과 합쳐지지 않았으며 이미 nest 속성을 갖지 않았다(껍데기 참조 틀로 손 바깥에 적힌 것). */
@@ -2191,6 +2218,14 @@ final class BodyCopies {
     private void writeNests() {
         for (String h : usedNests) {
             List<String> members = new ArrayList<>();
+            if (generatedPacketNest(h)) {
+                List<String> had = outNode(h).nestMembers == null ? List.of() : outNode(h).nestMembers;
+                for (String m : paperNode(h).nestMembers) if (!had.contains(m) && generatedPacketNest(m)) members.add(m);
+                if (members.isEmpty()) continue;
+                nestAttr(h, null, members);
+                for (String m : members) if (outNode(m).nestHostClass == null) nestAttr(m, h, List.of());
+                continue;
+            }
             for (String m : paperNode(h).nestMembers == null ? List.<String>of() : paperNode(h).nestMembers) if (pureShell(m)) members.add(m);
             if (members.isEmpty()) continue;
             nestAttr(h, null, members);

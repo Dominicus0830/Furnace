@@ -4895,6 +4895,8 @@ M	net/minecraft/world/level/gameevent/GameEvent$Context	affectedState	()Lnet/min
 M	net/minecraft/world/level/gameevent/GameEvent$Context	sourceEntity	()Lnet/minecraft/world/entity/Entity;	1	-
 C	net/minecraft/world/level/gameevent/GameEventListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/gameevent/GameEventListener$Provider	1537	java/lang/Object	-	<T::Lnet/minecraft/world/level/gameevent/GameEventListener;>Ljava/lang/Object;	1545	paper-server-1.21.1
+C	net/minecraft/world/level/gameevent/PositionSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/gameevent/PositionSource
 C	net/minecraft/world/level/gameevent/vibrations/VibrationInfo	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/gameevent/vibrations/VibrationInfo
 R	net/minecraft/world/level/gameevent/vibrations/VibrationInfo	gameEvent	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/gameevent/GameEvent;>;
@@ -5823,6 +5825,7 @@ H	net/minecraft/world/level/chunk/StructureAccess	setStartForStructure	(Lnet/min
 H	net/minecraft/world/level/entity/EntityTypeTest	getBaseClass	()Ljava/lang/Class;	1025	()Ljava/lang/Class<+TB;>;
 H	net/minecraft/world/level/entity/EntityTypeTest	tryCast	(Ljava/lang/Object;)Ljava/lang/Object;	1025	(TB;)TT;
 H	net/minecraft/world/level/gameevent/GameEventListener	getListenerRadius	()I	1025	-
+H	net/minecraft/world/level/gameevent/GameEventListener	getListenerSource	()Lnet/minecraft/world/level/gameevent/PositionSource;	1025	-
 H	net/minecraft/world/level/gameevent/GameEventListener	handleGameEvent	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z	1025	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/gameevent/GameEvent;>;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z
 H	net/minecraft/world/level/gameevent/GameEventListener$Provider	getListener	()Lnet/minecraft/world/level/gameevent/GameEventListener;	1025	()TT;
 H	net/minecraft/world/level/gameevent/vibrations/VibrationSystem	getVibrationData	()Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$Data;	1025	-

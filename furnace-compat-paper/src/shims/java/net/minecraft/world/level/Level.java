@@ -153,7 +153,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     /** 바닐라 dimensionTypeRegistration: 이 월드의 차원 타입(같은 레벨은 같은 손잡이). */
     public net.minecraft.core.Holder<net.minecraft.world.level.dimension.DimensionType> dimensionTypeRegistration() {
         var h = dimensionType;
-        if (h == null) dimensionType = h = net.minecraft.core.Holder.direct(new net.minecraft.world.level.dimension.DimensionType(furnace()));
+        if (h == null) dimensionType = h = org.domi.furnace.compat.nms.NmsDimensionTypes.of(furnace());
         return h;
     }
 

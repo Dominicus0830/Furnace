@@ -122,9 +122,9 @@ public static final int DEMO_PARAM_HINT_3 = 103;
 public static final int DEMO_PARAM_HINT_4 = 104;
 
 @@ net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
-public <T extends net.minecraft.core.particles.ParticleOptions> ClientboundLevelParticlesPacket(T particle, boolean overrideLimit,
+public <T extends net.minecraft.core.particles.ParticleOptions> ClientboundLevelParticlesPacket(T particle, boolean overrideLimiter,
         double x, double y, double z, float xDist, float yDist, float zDist, float maxSpeed, int count) {
-    this(x, y, z, xDist, yDist, zDist, maxSpeed, count, overrideLimit, particle);
+    this(x, y, z, xDist, yDist, zDist, maxSpeed, count, overrideLimiter, particle);
 }
 
 @@ net.minecraft.network.protocol.game.ClientboundMapItemDataPacket

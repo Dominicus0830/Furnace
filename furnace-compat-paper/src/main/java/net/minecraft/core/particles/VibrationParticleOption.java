@@ -1,17 +1,25 @@
 package net.minecraft.core.particles;
 
+import net.minecraft.world.level.gameevent.PositionSource;
+
 /**
- * 진동 입자(Mojang 이름 shim). 목적지 위치 원천(PositionSource) shim 이 아직 없어 생성자·목적지는 껍데기 합치기가 더한 껍데기다(부르면 실패) —
- * 그래서 이 값은 만들어지지 않고, Furnace 진동 입자를 shim 으로 바꾸는 쪽도 UnsupportedNmsCall 이다.
+ * 진동 입자(Mojang 이름 shim): 목적지와 도착 틱. 목적지 형식({@code PositionSource})의 몸통은 전체 껍데기에 있다. Furnace 입자 값과 바꾸는 쪽
+ * ({@link org.domi.furnace.compat.nms.NmsParticles})은 아직 이 종류를 받지 않는다.
  */
 public class VibrationParticleOption implements ParticleOptions {
 
-    private int arrival;
+    private final PositionSource destination;
+    private final int arrivalInTicks;
 
-    private VibrationParticleOption() {}
+    public VibrationParticleOption(PositionSource destination, int arrivalInTicks) {
+        this.destination = destination;
+        this.arrivalInTicks = arrivalInTicks;
+    }
 
     @Override
     public ParticleType<VibrationParticleOption> getType() { return ParticleTypes.VIBRATION; }
 
-    public int getArrivalInTicks() { return arrival; }
+    public PositionSource getDestination() { return destination; }
+
+    public int getArrivalInTicks() { return arrivalInTicks; }
 }
