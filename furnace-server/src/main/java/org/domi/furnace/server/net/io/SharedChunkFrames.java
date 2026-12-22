@@ -29,7 +29,11 @@ public final class SharedChunkFrames {
      */
     public static Object encode(Channel ch, Packet packet) {
         packet = org.domi.furnace.server.net.PacketTaps.outbound(ch, packet);
-        if (packet == null) return null;
+        return packet == null ? null : encodeTapped(ch, packet);
+    }
+
+    /** {@link #encode} 에서 가로채기 지점을 뺀 것 — 이미 거친 패킷(번들)용. */
+    public static Object encodeTapped(Channel ch, Packet packet) {
         if (packet instanceof LevelChunkWithLight l && l.shared() != null
                 && ch.pipeline().get("compress") instanceof CompressionEncoder enc) {
             byte[] frame = frame(enc, l.shared());

@@ -88,6 +88,8 @@ class ChunkFieldCensusTest {
         e("scratch", Kind.FURNACE_CACHE),
         // 공개 스냅샷의 섹션 재사용 판정(N2b-3) — 들여오기가 섹션 내용을 갈면 반드시 올린다
         e("version", Kind.FURNACE_CACHE),
+        // 폭발이 읽는 공기 아님 비트 — 만든 때의 version 과 다르면 다시 만든다(들여오기는 version 을 올리므로 저절로 버려진다)
+        e("nonAirBits", Kind.FURNACE_CACHE), e("nonAirBitsVersion", Kind.FURNACE_CACHE),
         // 컬럼 소속·빛 작업 얼림 — 섹션을 갈아 끼울 때 attach/detach·ownSection 규칙을 따라야 한다
         e("owner", Kind.FURNACE_CACHE), e("ownerIndex", Kind.FURNACE_CACHE), e("lightFrozen", Kind.FURNACE_CACHE),
         // 얼림 수의 원자 접근 손잡이(T-197 — 다른 스레드가 녹인다)

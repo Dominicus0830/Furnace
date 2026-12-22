@@ -86,26 +86,24 @@ public interface BlockPredicate {
         }
     }
 
-    /** BlockState.canSurvive(level, pos) — 블록 클래스별 규칙(필요한 블록만 구현, 그 외는 로드 시 예외). */
+    /** BlockState.canSurvive(level, pos). */
     interface Survival {
         boolean canSurvive(FeatureWorldView view, int stateId, int x, int y, int z);
-
-        /** 로드 시 호출: 이 state의 canSurvive 규칙이 구현돼 있지 않으면 예외. */
-        default void requireSupported(int stateId) {}
     }
 
     // ---- 파서 ----
 
     final class Parser {
         private final BlockRegistry registry;
-        private final java.util.function.Function<String, Set<Integer>> tagStates;
+        /** 블록 이름·"#태그"·이름 목록 → 모든 상태. */
+        private final java.util.function.Function<JsonElement, Set<Integer>> blocks;
         private final Survival survival;
         private final FluidKinds fluidKinds;
 
-        public Parser(BlockRegistry registry, java.util.function.Function<String, Set<Integer>> tagStates,
+        public Parser(BlockRegistry registry, java.util.function.Function<JsonElement, Set<Integer>> blocks,
                       Survival survival, FluidKinds fluidKinds) {
             this.registry = registry;
-            this.tagStates = tagStates;
+            this.blocks = blocks;
             this.survival = survival;
             this.fluidKinds = fluidKinds;
         }
@@ -114,18 +112,6 @@ public interface BlockPredicate {
             if (!o.has("offset")) return new int[]{0, 0, 0};
             JsonArray a = o.getAsJsonArray("offset");
             return new int[]{a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()};
-        }
-
-        private Set<Integer> blocks(JsonElement el) {
-            Set<Integer> ids = new HashSet<>();
-            if (el.isJsonArray()) {
-                for (JsonElement e : el.getAsJsonArray()) ids.addAll(registry.stateIdsForBlock(e.getAsString()));
-            } else {
-                String s = el.getAsString();
-                if (s.startsWith("#")) ids.addAll(tagStates.apply(s.substring(1)));
-                else ids.addAll(registry.stateIdsForBlock(s));
-            }
-            return ids;
         }
 
         public BlockPredicate parse(JsonObject o) {
@@ -140,16 +126,16 @@ public interface BlockPredicate {
                     return type.equals("minecraft:all_of") ? new AllOf(List.copyOf(list)) : new AnyOf(List.copyOf(list));
                 }
                 case "minecraft:matching_blocks":
-                    return new MatchingStates(Set.copyOf(blocks(o.get("blocks"))), off[0], off[1], off[2]);
+                    return new MatchingStates(blocks.apply(o.get("blocks")), off[0], off[1], off[2]);
                 case "minecraft:matching_block_tag":
-                    return new MatchingStates(Set.copyOf(tagStates.apply(o.get("tag").getAsString())), off[0], off[1], off[2]);
+                    return new MatchingStates(blocks.apply(new com.google.gson.JsonPrimitive("#" + o.get("tag").getAsString())), off[0], off[1], off[2]);
                 case "minecraft:matching_fluids": {
                     Set<FluidKind> kinds = new HashSet<>();
                     JsonElement f = o.get("fluids");
                     List<String> names = new ArrayList<>();
                     if (f.isJsonArray()) f.getAsJsonArray().forEach(e -> names.add(e.getAsString()));
                     else names.add(f.getAsString());
-                    for (String n : names) kinds.add(FluidKind.byName(n));
+                    for (String n : names) kinds.add(FluidKind.byName(BiomeFeatureData.id(n)));
                     return new MatchingFluids(kinds, fluidKinds, off[0], off[1], off[2]);
                 }
                 case "minecraft:solid": return new Solid(off[0], off[1], off[2]);
@@ -163,14 +149,14 @@ public interface BlockPredicate {
                     return new HasSturdyFace(off[0], off[1], off[2], dir);
                 }
                 case "minecraft:inside_world_bounds": return new InsideWorldBounds(off[0], off[1], off[2]);
+                case "minecraft:unobstructed": return new True();   // 엔티티와 겹치는가 — 생성 중인 지역에는 물을 엔티티가 없다(WorldGenRegion.getEntities 는 빈 목록)
                 case "minecraft:would_survive": {
                     JsonObject st = o.getAsJsonObject("state");
-                    String name = st.get("Name").getAsString();
+                    String name = BiomeFeatureData.id(st.get("Name").getAsString());
                     java.util.TreeMap<String, String> props = new java.util.TreeMap<>();
                     if (st.has("Properties")) st.getAsJsonObject("Properties").entrySet()
                         .forEach(e -> props.put(e.getKey(), e.getValue().getAsString()));
                     int id = registry.stateIdOrAir(name, props);
-                    survival.requireSupported(id);
                     return new WouldSurvive(id, off[0], off[1], off[2], survival);
                 }
                 default: throw new IllegalArgumentException("unsupported block predicate: " + type);

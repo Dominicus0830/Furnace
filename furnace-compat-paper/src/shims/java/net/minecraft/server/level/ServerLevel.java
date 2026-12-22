@@ -295,19 +295,19 @@ class ServerLevel {
 
     /**
      * 바닐라 setWeatherParameters(맑음 시간, 비 시간, 비, 천둥): 맑음·비·천둥 남은 틱(천둥 = 비 시간)과 두 깃발을 바꾼다. 아무 스레드.
-     * 모든 차원이 오버월드의 시계를 쓰므로(Bukkit {@code setStorm} 과 같다) 다른 월드에서는 경고 한 번 뒤 무시한다.
+     * 이 월드의 날씨만 바뀐다(Bukkit {@code setStorm} 과 같다).
      */
     public void setWeatherParameters(int clearTime, int rainTime, boolean raining, boolean thundering) {
-        getWorld().furnaceSharedClockWrite(getWorld().furnaceHandle().setWeather(raining, thundering, rainTime, rainTime, clearTime), "setWeatherParameters");
+        getWorld().furnaceHandle().setWeather(raining, thundering, rainTime, rainTime, clearTime);
     }
 
     /**
-     * 바닐라 setDayTime: 하루 시각을 바꾼다. 다른 월드는 경고 한 번 뒤 무시. 바닐라는 다음 시간 알림(20 틱마다)에 클라이언트가 알지만 Furnace 는
+     * 바닐라 setDayTime: 이 월드의 하루 시각을 바꾼다. 바닐라는 다음 시간 알림(20 틱마다)에 클라이언트가 알지만 Furnace 는
      * 곧바로 알린다(Bukkit {@code setFullTime} 과 같은 길) — 시계가 최대 1초 일찍 맞춰질 뿐 값은 같다.
      */
-    public void setDayTime(long time) { getWorld().furnaceSharedClockWrite(getWorld().furnaceHandle().setDayTime(time), "setDayTime"); }
+    public void setDayTime(long time) { getWorld().furnaceHandle().setDayTime(time); }
 
-    /** 바닐라 getGameRules: 서버의 규칙 보기({@link net.minecraft.world.level.GameRules}). */
+    /** 바닐라 getGameRules: 이 월드의 규칙 보기({@link net.minecraft.world.level.GameRules}). */
     public net.minecraft.world.level.GameRules getGameRules() { return new net.minecraft.world.level.GameRules(getWorld().furnaceHandle()); }
 
     private volatile net.minecraft.world.level.StructureManager structureManager;

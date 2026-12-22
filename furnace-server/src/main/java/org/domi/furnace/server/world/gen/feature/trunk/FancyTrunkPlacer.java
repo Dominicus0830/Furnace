@@ -23,7 +23,7 @@ public final class FancyTrunkPlacer extends TrunkPlacer {
             FeatureWorldView view, WorldgenRandom random, int freeTreeHeight, BlockPos origin, TreeConfig config, List<BlockPos> logs) {
         int i1 = freeTreeHeight + 2;
         int floor = floor(i1 * 0.618);
-        setDirtAt(view, origin, config, logs);
+        setDirtAt(view, random, origin, config, logs);
         int min = Math.min(1, floor(CLUSTER_DENSITY_MAGIC + Math.pow(1.0 * i1 / 13.0, 2.0)));
         int i2 = origin.y() + floor;
         int i3 = i1 - 5;
@@ -40,13 +40,13 @@ public final class FancyTrunkPlacer extends TrunkPlacer {
                     double d5 = d2 * Math.cos(d3) + 0.5;
                     BlockPos blockPos = new BlockPos(origin.x() + floor(d4), origin.y() + i3 - 1, origin.z() + floor(d5));
                     BlockPos blockPos1 = new BlockPos(blockPos.x(), blockPos.y() + 5, blockPos.z());
-                    if (makeLimb(view, blockPos, blockPos1, false, config, logs)) {
+                    if (makeLimb(view, random, blockPos, blockPos1, false, config, logs)) {
                         int i5 = origin.x() - blockPos.x();
                         int i6 = origin.z() - blockPos.z();
                         double d6 = blockPos.y() - Math.sqrt(i5 * i5 + i6 * i6) * BRANCH_SLOPE;
                         int i7 = d6 > i2 ? i2 : (int) d6;
                         BlockPos blockPos2 = new BlockPos(origin.x(), i7, origin.z());
-                        if (makeLimb(view, blockPos2, blockPos, false, config, logs)) {
+                        if (makeLimb(view, random, blockPos2, blockPos, false, config, logs)) {
                             list.add(new FoliageCoords(blockPos, blockPos2.y()));
                         }
                     }
@@ -54,8 +54,8 @@ public final class FancyTrunkPlacer extends TrunkPlacer {
             }
         }
 
-        makeLimb(view, origin, new BlockPos(origin.x(), origin.y() + floor, origin.z()), true, config, logs);
-        makeBranches(view, i1, origin, list, config, logs);
+        makeLimb(view, random, origin, new BlockPos(origin.x(), origin.y() + floor, origin.z()), true, config, logs);
+        makeBranches(view, random, i1, origin, list, config, logs);
 
         List<FoliageAttachment> result = new ArrayList<>();
         for (FoliageCoords fc : list) {
@@ -66,7 +66,7 @@ public final class FancyTrunkPlacer extends TrunkPlacer {
         return result;
     }
 
-    private boolean makeLimb(FeatureWorldView view, BlockPos basePos, BlockPos offsetPos, boolean modifyWorld, TreeConfig config, List<BlockPos> logs) {
+    private boolean makeLimb(FeatureWorldView view, WorldgenRandom random, BlockPos basePos, BlockPos offsetPos, boolean modifyWorld, TreeConfig config, List<BlockPos> logs) {
         if (!modifyWorld && basePos.equals(offsetPos)) return true;
 
         int dx = offsetPos.x() - basePos.x();
@@ -84,7 +84,7 @@ public final class FancyTrunkPlacer extends TrunkPlacer {
             BlockPos cur = new BlockPos(px, py, pz);
             if (modifyWorld) {
                 int axis = getLogAxis(basePos, cur);
-                placeLog(view, cur, axisTrunkStateId(config, axis), config, logs);
+                placeLog(view, random, cur, axis, config, logs);
             } else if (!isFree(view, cur, config)) {
                 return false;
             }
@@ -96,7 +96,7 @@ public final class FancyTrunkPlacer extends TrunkPlacer {
         return Math.max(Math.abs(x), Math.max(Math.abs(y), Math.abs(z)));
     }
 
-    // axis: 0=x, 1=y, 2=z (blockstates_1.21.1.txt의 axis=x/y/z가 trunkStateId 기준 -1/0/+1로 나열됨).
+    // axis: 0=x, 1=y, 2=z
     private int getLogAxis(BlockPos pos, BlockPos otherPos) {
         int axis = 1;
         int absX = Math.abs(otherPos.x() - pos.x());
@@ -108,20 +108,16 @@ public final class FancyTrunkPlacer extends TrunkPlacer {
         return axis;
     }
 
-    private int axisTrunkStateId(TreeConfig config, int axis) {
-        return config.trunkStateId() + (axis - 1);
-    }
-
     private boolean trimBranches(int maxHeight, int currentHeight) {
         return currentHeight >= maxHeight * 0.2;
     }
 
-    private void makeBranches(FeatureWorldView view, int maxHeight, BlockPos origin, List<FoliageCoords> foliageCoords, TreeConfig config, List<BlockPos> logs) {
+    private void makeBranches(FeatureWorldView view, WorldgenRandom random, int maxHeight, BlockPos origin, List<FoliageCoords> foliageCoords, TreeConfig config, List<BlockPos> logs) {
         for (FoliageCoords fc : foliageCoords) {
             int branchBase = fc.branchBase;
             BlockPos blockPos = new BlockPos(origin.x(), branchBase, origin.z());
             if (!blockPos.equals(fc.attachment.pos()) && trimBranches(maxHeight, branchBase - origin.y())) {
-                makeLimb(view, blockPos, fc.attachment.pos(), true, config, logs);
+                makeLimb(view, random, blockPos, fc.attachment.pos(), true, config, logs);
             }
         }
     }

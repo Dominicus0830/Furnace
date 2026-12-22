@@ -31,6 +31,47 @@ public final class PacketTaps {
         return out;
     }
 
+    /** 이 연결의 번들을 {@link #outboundBundle} 로 통째로 넘겨야 하는가(채널 이벤트 루프에서). */
+    public static boolean tapsBundles(Channel ch) {
+        PacketTap tap = ch.attr(PacketTap.KEY).get();
+        return tap != null && tap.tapsBundles();
+    }
+
+    /** 채널 이벤트 루프에서: 번들 하나를 가로채기 지점에 통째로 보여 준다({@link #outbound} 의 번들판). 돌려준 패킷은 다시 거치지 않고 인코딩한다. */
+    public static java.util.List<Packet> outboundBundle(Channel ch, java.util.List<Packet> packets) {
+        PacketTap tap = ch.attr(PacketTap.KEY).get();
+        if (tap == null) return packets;
+        java.util.List<Packet> out;
+        Nested outer = NESTED.get();
+        Nested mine = new Nested(ch);
+        NESTED.set(mine);
+        try {
+            out = tap.outboundBundle(packets);
+        } finally {
+            NESTED.set(outer);
+        }
+        mine.writeAll();
+        return out;
+    }
+
+    /**
+     * 채널 이벤트 루프에서: 작업을 돌리고, 그 안에서 이 연결로 보낸 패킷을 작업이 끝난 자리에서 쓴다. 루프 줄 끝으로 다시 보내면 작업 뒤에 줄 선 패킷보다
+     * 늦어지므로(호환 계층이 다른 스레드의 쓰기를 이 루프로 옮길 때) 작업이 선 자리를 지킨다.
+     */
+    public static void runCollecting(Channel ch, Runnable task) {
+        Nested outer = NESTED.get();
+        Nested mine = new Nested(ch);
+        NESTED.set(mine);
+        try {
+            task.run();
+        } catch (RuntimeException | Error e) {
+            org.slf4j.LoggerFactory.getLogger(PacketTaps.class).warn(Lang.t("net.listener-task-failed"), e);
+        } finally {
+            NESTED.set(outer);
+        }
+        mine.writeAll();
+    }
+
     // ---- 리스너 안에서 보낸 패킷 (ProtocolLib 2b-2 검토 R2) ----
     // 패킷 리스너(플러그인·ProtocolLib 다리)가 그 연결로 다시 보내면 예전엔 이벤트 루프 큐 맨 뒤(지금 쓰는 패킷·묶음과 그 뒤 작업들 다음)로 갔다.
     // Paper+ProtocolLib 에서는 리스너가 바깥 쓰기 작업 안에서 돌고, 안에서 보낸 것은 먼저 실제 루프로 나간다 — 그래서 "스폰을 취소하고 바꾼 것을

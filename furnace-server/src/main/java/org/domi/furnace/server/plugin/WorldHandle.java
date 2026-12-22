@@ -75,7 +75,15 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public String gameRule(String name) {
         GameRules.Rule r = GameRules.RULES.get(name);
-        return r == null ? null : GameRules.serialize(r, core().gameRules().raw(name));
+        return r == null ? null : GameRules.serialize(r, core().rulesOf(world).raw(name));
+    }
+
+    @Override
+    public <T> T gameRule(org.domi.furnace.api.world.GameRule<T> rule) { return GameRuleRegistryImpl.value(core().rulesOf(world), rule); }
+
+    @Override
+    public <T> void setGameRule(org.domi.furnace.api.world.GameRule<T> rule, T value) {
+        core().setGameRule(world, GameRuleRegistryImpl.require(core().rulesOf(world), rule).name(), GameRuleRegistryImpl.raw(value));
     }
 
     @Override
@@ -2021,9 +2029,9 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     // ------------------------------------------------------------------ 시간·날씨·스폰·폴더(T-141)
 
-    /** 시간·날씨의 주인: 주 오버월드(모든 차원이 그 시계를 함께 쓴다 — World.shareServerState). */
+    /** 자기 시계를 가졌는가: 주 오버월드·추가 월드·시간이나 날씨를 따로 바꾼 네더·엔드(그 전에는 오버월드 시계를 함께 쓴다). */
     @Override
-    public boolean ownsClock() { return world == core().world(); }
+    public boolean ownsClock() { return world == core().world() || world.hasOwnClock(); }
 
     @Override
     public boolean isFlat() { return world.isFlatLevel(); }
@@ -2101,16 +2109,13 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public boolean setDayTime(long time) {
-        if (!ownsClock()) return false;
-        var clock = world.clock();
         // Paper CraftWorld#setFullTime: TimeSkipEvent(CUSTOM, 건너뛸 양 = 새 시각 - 지금). 취소하면 아무것도 바꾸지 않는다.
-        var skip = clock.timeSkip(world.dimension(), org.domi.furnace.server.world.WorldClock.SKIP_CUSTOM, time - clock.dayTime());
+        var skip = world.clock().timeSkip(world.dimension(), org.domi.furnace.server.world.WorldClock.SKIP_CUSTOM, time - world.clock().dayTime());
         if (skip.isEmpty()) return true;
+        if (skip.getAsLong() != 0) core().separateClock(world);   // 이 월드의 시각만 바뀐다
+        var clock = world.clock();
         clock.setDayTime(clock.dayTime() + skip.getAsLong());
-        // Paper CraftWorld#setFullTime: 바뀐 시계를 쓰는 접속자에게 곧바로 시각을 보낸다(다음 20틱 동기화를 기다리지 않는다).
-        // Furnace 는 모든 차원이 이 시계를 함께 쓰므로 모든 접속자다(네더·엔드 클라이언트는 고정 시각이라 무해).
-        var pkt = clock.timePacket(core().gameRules());
-        for (var p : core().players()) if (!p.isDisconnected()) p.send(pkt);
+        core().sendTime(world);   // 이 월드 접속자에게 곧바로 시각을 보낸다(다음 20틱 동기화를 기다리지 않는다)
         return true;
     }
 
@@ -2124,7 +2129,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public boolean setWeather(Boolean raining, Boolean thundering, Integer rainTime, Integer thunderTime, Integer clearWeatherTime) {
-        if (!ownsClock()) return false;
+        core().separateClock(world);   // 이 월드의 날씨만 바뀐다
         world.clock().setWeather(world.dimension(), raining, thundering, rainTime, thunderTime, clearWeatherTime);
         return true;
     }
@@ -2137,17 +2142,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public boolean setSpawnLocation(int x, int y, int z, float angle) {
-        if (world == core().world()) {
-            core().setWorldSpawn(x, y, z, angle);
-            return true;
-        }
-        if (!world.isExtraWorld()) return false;   // 네더·엔드: 오버월드 스폰을 함께 쓴다(바닐라 DerivedLevelData)
-        var old = world.defaultSpawn();
-        if (old.x() == x && old.y() == y && old.z() == z && old.yaw() == angle) return true;
-        world.defaultSpawn(new org.domi.furnace.server.world.SpawnPoint(x, y, z, angle));   // level.dat 에는 WorldManager 가 저장 때 옮긴다
-        core().fireSpawnChange(world.dimension(), old);
-        var pkt = new org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition(x, y, z, angle);
-        for (var p : core().players()) p.send(pkt);   // 바닐라 setDefaultSpawnPos: broadcastAll
+        core().setWorldSpawn(world, x, y, z, angle);
         return true;
     }
 

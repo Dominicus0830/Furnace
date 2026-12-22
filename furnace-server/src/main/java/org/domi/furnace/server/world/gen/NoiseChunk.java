@@ -160,7 +160,14 @@ public final class NoiseChunk implements DensityFunction.ContextProvider, Densit
             reg.stateIdOrAir("minecraft:deepslate_iron_ore"),
             reg.stateIdOrAir("minecraft:raw_iron_block"),
             reg.stateIdOrAir("minecraft:tuff"));
-        this.climateCache = buildClimateCache();
+        // 데이터 팩이 밀도 함수를 바꾸면 깊이가 y 의 1차식이거나 셀 높이가 8 이라고 믿을 수 없다 — 쿼트마다 직접 계산한다(바닐라 방식)
+        this.exactClimate = router.exactClimate() || this.cellHeight != 8;
+        this.climateCache = exactClimate ? null : buildClimateCache();
+        if (exactClimate) {
+            this.climateYInvariant = new boolean[6];
+            for (int d = 0; d < 6; d++) climateYInvariant[d] = isYInvariant(wrappedClimate[d]);
+            this.climateColumn = new long[4][4][];
+        }
         // 꼭짓점 기둥 공유 캐시: 생성자에서 만든 보간기 구성이 그대로일 때만 쓴다(나중에 wrap 이 보간기를 더하면 구성이 달라진다).
         this.ctorInterpolatorCount = this.interpolators.size();
         // 구성 = 보간기 수·광맥 여부·셀 크기·높이(같은 라우터에 다른 설정을 넘긴 경우도 섞이지 않게 정확히 담는다)
@@ -197,7 +204,7 @@ public final class NoiseChunk implements DensityFunction.ContextProvider, Densit
     private boolean positionPure(DensityFunction root) {
         boolean[] pure = {true};
         root.mapAll(df -> {
-            if (df instanceof NoiseInterpolator || df instanceof CacheAllInCell) {
+            if (df instanceof NoiseInterpolator || df instanceof CacheAllInCell || df instanceof BeardNode) {
                 pure[0] = false;
             } else if (df instanceof FlatCache || df instanceof Cache2D || df instanceof CacheOnce) {
                 if (!positionPure(((DensityFunctions.MarkerOrMarked) df).wrapped())) pure[0] = false;
@@ -220,7 +227,7 @@ public final class NoiseChunk implements DensityFunction.ContextProvider, Densit
     /** 테스트용: 게이트 없이 전 칸 평가한 기후 캐시(새 NoiseChunk 상태에 영향 없음 — DF 는 순수, 캐시는 메모이즈뿐). */
     double[][][][] climateCacheUngatedForTest() { return buildClimateCache(new boolean[6]); }
 
-    double[][][][] climateCacheForTest() { return climateCache; }
+    double[][][][] climateCacheForTest() { return climateCache != null ? climateCache : buildClimateCache(); }   // 격자를 쓰지 않는 설정(엔드)도 견준다
 
     double[][][][] rebuildClimateCacheForTest() { return buildClimateCache(); }
 
@@ -277,6 +284,26 @@ public final class NoiseChunk implements DensityFunction.ContextProvider, Densit
             out[d] = BiomeSampler.quantize((float) v);
         }
     }
+
+    private final boolean exactClimate;
+    private boolean[] climateYInvariant;
+    private long[][][] climateColumn;   // [localQX][localQZ] → y 에 매이지 않는 기후 값(양자화)
+
+    /** 바닐라 Climate.Sampler.sample: 쿼트 (x, worldQY, z) 의 기후를 그 자리에서 계산한다. 노이즈 높이 밖의 쿼트도 된다. */
+    void fillTargetExact(int localQX, int worldQY, int localQZ, long[] out) {
+        DensityFunction.SinglePointContext ctx = new DensityFunction.SinglePointContext((firstNoiseX + localQX) * 4, worldQY * 4, (firstNoiseZ + localQZ) * 4);
+        long[] column = climateColumn[localQX][localQZ];
+        if (column == null) {
+            column = new long[6];
+            for (int d = 0; d < 6; d++) if (climateYInvariant[d]) column[d] = BiomeSampler.quantize((float) wrappedClimate[d].compute(ctx));
+            climateColumn[localQX][localQZ] = column;
+        }
+        for (int d = 0; d < 6; d++) {
+            out[d] = climateYInvariant[d] ? column[d] : BiomeSampler.quantize((float) wrappedClimate[d].compute(ctx));
+        }
+    }
+
+    boolean exactClimate() { return exactClimate; }
 
     /**
      * 컬럼(localQX, localQZ)에서 depth(d=4) 제외 5개 기후 차원이 전부 Y-불변인지.
@@ -377,6 +404,7 @@ public final class NoiseChunk implements DensityFunction.ContextProvider, Densit
     }
 
     private DensityFunction wrapNew(DensityFunction df) {
+        if (df == DensityFunctions.BeardifierMarker.INSTANCE) return new BeardNode();
         if (df instanceof DensityFunctions.Marker marker) {
             return switch (marker.type()) {
                 case Interpolated    -> new NoiseInterpolator(marker.wrapped());
@@ -900,6 +928,15 @@ public final class NoiseChunk implements DensityFunction.ContextProvider, Densit
     /** QuartPos.toBlock(quart) = quart * 4 */
     private static int quartToBlock(int quart) {
         return quart * 4;
+    }
+
+    /** 밀도 함수 안에 적힌 구조물 다듬기(바닐라 NoiseChunk.wrapNew: BeardifierMarker → 이 청크의 Beardifier). 바닐라 라우터에는 없다. */
+    final class BeardNode implements DensityFunction.SimpleFunction {
+        @Override public double compute(DensityFunction.FunctionContext ctx) {
+            return beardifier == null ? 0.0 : beardifier.compute(ctx.blockX(), ctx.blockY(), ctx.blockZ());
+        }
+        @Override public double minValue() { return Double.NEGATIVE_INFINITY; }
+        @Override public double maxValue() { return Double.POSITIVE_INFINITY; }
     }
 
     // ─────────────────────────────────────────────────────────────────────
