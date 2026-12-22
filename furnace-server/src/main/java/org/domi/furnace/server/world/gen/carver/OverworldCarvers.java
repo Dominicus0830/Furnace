@@ -55,9 +55,7 @@ public final class OverworldCarvers {
         JsonObject caveExtra = loadJson(gson, "worldgen/" + GameVersion.RESOURCE_TAG + "/configured_carver/cave_extra_underground.json");
         JsonObject canyon    = loadJson(gson, "worldgen/" + GameVersion.RESOURCE_TAG + "/configured_carver/canyon.json");
         return new OverworldCarvers(List.of(
-            new Entry(new CaveWorldCarver(),   CarverConfig.Cave.fromJson(cave.get("config").getAsJsonObject())),
-            new Entry(new CaveWorldCarver(),   CarverConfig.Cave.fromJson(caveExtra.get("config").getAsJsonObject())),
-            new Entry(new CanyonWorldCarver(), CarverConfig.Canyon.fromJson(canyon.get("config").getAsJsonObject()))
+            entry(cave), entry(caveExtra), entry(canyon)
         ));
     }
 

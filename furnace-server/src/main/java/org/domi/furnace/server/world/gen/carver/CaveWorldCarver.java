@@ -14,8 +14,6 @@ public final class CaveWorldCarver extends WorldCarver {
     /** NetherWorldCarver(nether_cave): caveBound 10, 굵기 (f*2+f)*2, 터널 yScale 5.0, 블록은 y<=minY+31 용암·그 위 cave_air(대수층·표면 승격 없음). */
     private final boolean nether;
 
-    public CaveWorldCarver() { this(REPLACEABLE_NAMES); }
-
     public CaveWorldCarver(java.util.Set<String> replaceable) { this(replaceable, false); }
 
     private CaveWorldCarver(java.util.Set<String> replaceable, boolean nether) {

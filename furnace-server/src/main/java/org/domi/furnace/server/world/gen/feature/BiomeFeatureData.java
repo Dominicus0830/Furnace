@@ -1268,7 +1268,8 @@ public final class BiomeFeatureData {
                     baseHeight, randA, randB,
                     treeIntProvider(obj.get("extra_branch_steps"), 1),
                     obj.get("place_branch_per_log_probability").getAsFloat(),
-                    treeIntProvider(obj.get("extra_branch_length"), 0));
+                    treeIntProvider(obj.get("extra_branch_length"), 0),
+                    blockStates(obj.get("can_grow_through")));
                 case "minecraft:cherry_trunk_placer" -> new CherryTrunkPlacer(
                     baseHeight, randA, randB,
                     treeIntProvider(obj.get("branch_count"), 1),
@@ -1376,6 +1377,7 @@ public final class BiomeFeatureData {
                 mangrove.get("max_root_width").getAsInt(),
                 mangrove.get("max_root_length").getAsInt(),
                 mangrove.get("random_skew_chance").getAsFloat(),
+                blockStates(mangrove.get("can_grow_through")),
                 blockStates(mangrove.get("muddy_roots_in")),
                 parseToPlaceProvider(mangrove.getAsJsonObject("muddy_roots_provider")));
         }

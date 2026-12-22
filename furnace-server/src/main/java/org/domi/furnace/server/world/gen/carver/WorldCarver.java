@@ -13,27 +13,6 @@ import org.domi.furnace.server.world.gen.surface.SurfaceSystem;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.carver.WorldCarver")
 public abstract class WorldCarver {
 
-    static final Set<String> REPLACEABLE_NAMES = Set.of(
-        "minecraft:stone","minecraft:granite","minecraft:diorite","minecraft:andesite",
-        "minecraft:tuff","minecraft:deepslate",
-        "minecraft:dirt","minecraft:grass_block","minecraft:podzol","minecraft:coarse_dirt",
-        "minecraft:mycelium","minecraft:rooted_dirt","minecraft:moss_block",
-        "minecraft:pale_moss_block","minecraft:mud","minecraft:muddy_mangrove_roots",
-        "minecraft:sand","minecraft:red_sand","minecraft:suspicious_sand",
-        "minecraft:gravel","minecraft:suspicious_gravel",
-        "minecraft:sandstone","minecraft:cut_sandstone","minecraft:chiseled_sandstone","minecraft:smooth_sandstone",
-        "minecraft:red_sandstone","minecraft:cut_red_sandstone","minecraft:chiseled_red_sandstone","minecraft:smooth_red_sandstone",
-        "minecraft:calcite","minecraft:packed_ice","minecraft:raw_iron_block","minecraft:raw_copper_block",
-        "minecraft:water",
-        "minecraft:terracotta","minecraft:white_terracotta","minecraft:orange_terracotta","minecraft:magenta_terracotta",
-        "minecraft:light_blue_terracotta","minecraft:yellow_terracotta","minecraft:lime_terracotta","minecraft:pink_terracotta",
-        "minecraft:gray_terracotta","minecraft:light_gray_terracotta","minecraft:cyan_terracotta","minecraft:purple_terracotta",
-        "minecraft:blue_terracotta","minecraft:brown_terracotta","minecraft:green_terracotta","minecraft:red_terracotta",
-        "minecraft:black_terracotta",
-        "minecraft:iron_ore","minecraft:deepslate_iron_ore","minecraft:copper_ore","minecraft:deepslate_copper_ore",
-        "minecraft:snow","minecraft:snow_block","minecraft:powder_snow"
-    );
-
     /** 깎을 수 있는 블록 이름(설정의 replaceable). */
     protected final Set<String> replaceable;
 
