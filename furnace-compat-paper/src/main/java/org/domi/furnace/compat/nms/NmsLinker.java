@@ -274,6 +274,9 @@ final class NmsLinker extends ClassVisitor {
 
     // ------------------------------------------------------------------ 한 메서드
 
+    /** 이 클래스를 쓰는 플러그인이 있으면 접속자 찾기가 저장 파일의 자리를 잡는다({@link NmsPlayerFiles}). */
+    private static final String PLAYER_FILES = "net/minecraft/world/level/storage/PlayerDataStorage", PLAYER_FILES_DESC = "L" + PLAYER_FILES + ";";
+
     /** 바꾼 것이 있으면 true. */
     private boolean link(MethodNode mn) {
         InsnList code = mn.instructions;
@@ -308,6 +311,7 @@ final class NmsLinker extends ClassVisitor {
                     any = true;
                 }
                 case MethodInsnNode m -> {
+                    if (m.owner.equals(PLAYER_FILES)) NmsPlayerFiles.arm();
                     TypeInsnNode matched = null;
                     if (m.getOpcode() == Opcodes.INVOKESPECIAL && m.name.equals("<init>")) {
                         for (TypeInsnNode n : pendingNew) {
@@ -329,6 +333,7 @@ final class NmsLinker extends ClassVisitor {
                     any = true;
                 }
                 case FieldInsnNode f -> {
+                    if (f.desc.equals(PLAYER_FILES_DESC)) NmsPlayerFiles.arm();
                     if ((f.getOpcode() == Opcodes.GETFIELD || f.getOpcode() == Opcodes.PUTFIELD) && symbols.mayRedirect(f.name, f.desc)) {
                         boolean put = f.getOpcode() == Opcodes.PUTFIELD;
                         Redirected rd = redirected(f.owner, f.name, f.desc, put, false);

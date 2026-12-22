@@ -8,7 +8,9 @@ import net.minecraft.world.item.ItemStack;
  * 창의 칸 하나(Mojang 이름 shim): 컨테이너의 한 칸을 창 번호({@link #index})로 보는 창구. 서버가 연 창의 칸은 호환 모듈이 만들고, 플레이어 인벤토리 칸은 그
  * 플레이어의 {@link net.minecraft.world.entity.player.Inventory}, 창이 가진 컨테이너 칸은 그 창의 컨테이너 보기를 컨테이너로 가진다. 화면 좌표({@link #x}·{@link #y})는
  * 서버에 없어 서버 창에서는 0 이다.
+ * 플러그인이 상속해 제 창에 넣을 수 있다 — 서버가 그 창의 칸을 다룰 때 모든 멤버를 이 객체의 가상 호출로 묻는다(server.port.PluginDrivenMenu).
  */
+@org.domi.furnace.compat.nms.NmsInheritable
 class Slot {
 
     public final int slot;

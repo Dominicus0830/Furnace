@@ -15,7 +15,38 @@ public final class PrimaryThread {
     /** 가장 바깥 enter() 가 연 region 빌림 구간(전역 스레드에서만, 아니면 없음). */
     private static final ThreadLocal<GlobalScheduler.RegionAccess> ACCESS = new ThreadLocal<>();
 
+    /** 가장 바깥 표시가 닫힐 때 할 일({@link #atEnd}). 없으면 비어 있다. */
+    private static final ThreadLocal<java.util.ArrayList<Runnable>> AT_END = new ThreadLocal<>();
+
     private PrimaryThread() {}
+
+    /**
+     * 지금 스레드의 가장 바깥 표시가 닫힐 때 task 를 한 번 돌린다(넣은 순서대로, region 을 돌려주기 전에). 표시된 구간 밖이면 넣지 않고 거짓.
+     * 플러그인의 동기 코드 한 구간 동안만 유효한 자리(플레이어 저장 파일의 자리 등)를 놓는 데 쓴다.
+     */
+    public static boolean atEnd(Runnable task) {
+        if (DEPTH.get()[0] == 0) return false;
+        var list = AT_END.get();
+        if (list == null) AT_END.set(list = new java.util.ArrayList<>(2));
+        list.add(task);
+        return true;
+    }
+
+    /** enter() 로 표시된 구간 안인가(전역 스레드여도 표시가 없으면 거짓). */
+    public static boolean inScope() { return DEPTH.get()[0] > 0; }
+
+    private static void runAtEnd() {
+        var list = AT_END.get();
+        if (list == null) return;
+        AT_END.remove();
+        for (Runnable r : list) {
+            try {
+                r.run();
+            } catch (RuntimeException e) {   // 하나가 던져도 나머지 자리는 놓는다
+                System.getLogger("FurnaceCompat").log(System.Logger.Level.WARNING, "end-of-scope task failed", e);
+            }
+        }
+    }
 
     /** 이 스레드를 "주 스레드"로 표시한다. try-with-resources 로 닫는다(겹쳐 들어와도 된다). */
     public static Scope enter() {
@@ -24,6 +55,7 @@ public final class PrimaryThread {
         if (d[0] > 0 && held != null && !held.isOpen()) {   // 닫지 않은 표시가 남았고 서버가 그 구간을 이미 닫았다 — 새로 시작한다
             d[0] = 0;
             ACCESS.remove();
+            runAtEnd();
         }
         if (d[0]++ == 0) {
             GlobalScheduler.RegionAccess a = openAccess();
@@ -68,6 +100,7 @@ public final class PrimaryThread {
         public void close() {
             int[] d = DEPTH.get();
             if (d[0] > 0 && --d[0] == 0) {
+                runAtEnd();
                 GlobalScheduler.RegionAccess a = ACCESS.get();
                 if (a != null) {
                     ACCESS.remove();

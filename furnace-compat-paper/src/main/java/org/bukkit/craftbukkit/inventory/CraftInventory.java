@@ -40,6 +40,8 @@ public class CraftInventory implements Inventory {
     }
 
     private static InventoryType typeOf(net.minecraft.world.Container c) {
+        if (c instanceof net.minecraft.world.entity.player.Inventory) return InventoryType.PLAYER;
+        if (c instanceof net.minecraft.world.inventory.PlayerEnderChestContainer) return InventoryType.ENDER_CHEST;
         if (!(c instanceof net.minecraft.world.inventory.CraftingContainer)) return InventoryType.CHEST;
         return c.getContainerSize() >= 9 ? InventoryType.WORKBENCH : InventoryType.CRAFTING;
     }

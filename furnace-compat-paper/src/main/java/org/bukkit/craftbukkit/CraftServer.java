@@ -460,7 +460,7 @@ public final class CraftServer implements Server {
     @Override
     public Player getPlayerExact(String name) {
         if (name == null) return null;
-        return Compat.player(f().player(name));
+        return org.domi.furnace.compat.nms.NmsPlayerFiles.lookup(name, () -> Compat.player(f().player(name)));
     }
 
     @Override
@@ -486,7 +486,7 @@ public final class CraftServer implements Server {
     }
 
     @Override
-    public Player getPlayer(UUID id) { return id == null ? null : Compat.player(f().player(id)); }
+    public Player getPlayer(UUID id) { return id == null ? null : org.domi.furnace.compat.nms.NmsPlayerFiles.lookup(id, () -> Compat.player(f().player(id))); }
 
     /** 월드 순서대로 찾는다(찾는 규칙은 Compat.entityByUuid — 틱 스레드에서는 그 엔티티를 가진 region 에서만 보인다). */
     @Override

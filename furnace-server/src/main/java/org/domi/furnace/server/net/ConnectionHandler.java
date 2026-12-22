@@ -1290,11 +1290,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         java.nio.file.Path dir = world.worldDir();
         java.util.UUID uuid = playerUuid;
         if (io != null) {
-            pendingPlayFrames = new java.util.ArrayDeque<>();
+            if (pendingPlayFrames == null) pendingPlayFrames = new java.util.ArrayDeque<>();   // 다시 읽기(플러그인이 파일을 고친 뒤)면 모아 둔 것을 잇는다
             try {
                 Runnable read = () -> {
                     org.domi.furnace.server.entity.PlayerData.Snapshot saved = null;
                     Throwable fail = null;
+                    playerFileStamp = org.domi.furnace.server.entity.PlayerFileGate.writeStamp(uuid);
                     try {
                         saved = org.domi.furnace.server.entity.PlayerData.load(dir, uuid);
                     } catch (Throwable t) {
@@ -1369,8 +1370,69 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         onEnterPlay(ctx, org.domi.furnace.server.entity.PlayerData.load(dir, uuid));
     }
 
+    /** 파일을 읽기 직전의 플러그인 쓰기 번호({@link org.domi.furnace.server.entity.PlayerFileGate}). 읽는 스레드가 쓰고 이벤트 루프가 읽는다. */
+    private volatile long playerFileStamp;
+    /** 플러그인이 이 플레이어의 저장 파일을 다루는 동안 접속을 기다리는 한도의 끝(0 이면 기다리는 중이 아니다). 이벤트 루프 전용. */
+    private long playerFileDeadline;
+    /** 들어오는 중 표시를 쥐고 있는가. 이벤트 루프 전용. */
+    private boolean playerFileClaimed;
+
+    /** 접속자 목록에 올렸거나 들어오기가 실패했다 — 들어오는 중 표시를 푼다(기다리던 플러그인이 접속자 목록을 다시 본다). 여러 번 불러도 된다. */
+    private void leavePlayerFile() {
+        if (!playerFileClaimed) return;
+        playerFileClaimed = false;
+        org.domi.furnace.server.entity.PlayerFileGate.entered(playerUuid, playerName);
+    }
+
+    /** 플러그인이 저장 파일을 오래 쥐면 이만큼 기다린 뒤 접속을 물린다(옛 내용으로 들이면 아이템이 복사된다). 클라이언트 읽기 한도(30초)보다 짧다. */
+    static final long PLAYER_FILE_WAIT_MS = 20_000L;
+
+    /**
+     * 읽은 저장 데이터로 들어가도 되는가({@link org.domi.furnace.server.entity.PlayerFileGate}). 되면 들어오는 중으로 표시하고 참 — 부른 쪽이 접속자 목록에 올린 뒤 푼다.
+     * 플러그인이 이 플레이어의 파일을 보거나 고치는 중이면 끝난 뒤, 이미 고쳤으면 바로 파일을 다시 읽고 거짓. 보관한 패킷은 그대로 둔다.
+     */
+    private boolean claimPlayerFile(ChannelHandlerContext ctx) {
+        java.util.concurrent.atomic.AtomicBoolean once = new java.util.concurrent.atomic.AtomicBoolean();
+        var deadline = new java.util.concurrent.ScheduledFuture<?>[1];
+        Runnable again = () -> {   // 자리를 놓은 플러그인 스레드에서 불린다
+            try {
+                ctx.executor().execute(() -> {
+                    if (!once.compareAndSet(false, true)) return;
+                    if (deadline[0] != null) deadline[0].cancel(false);
+                    if (ctx.channel().isActive()) beginEnterPlay(ctx);
+                });
+            } catch (java.util.concurrent.RejectedExecutionException closed) {
+                // 서버 종료 — 채널이 닫히며 정리한다
+            }
+        };
+        switch (org.domi.furnace.server.entity.PlayerFileGate.enter(playerUuid, playerName, playerFileStamp, again)) {
+            case GO -> {
+                playerFileDeadline = 0;
+                playerFileClaimed = true;
+                return true;
+            }
+            case REREAD -> beginEnterPlay(ctx);
+            case WAIT -> {
+                long now = System.nanoTime();
+                if (playerFileDeadline == 0) playerFileDeadline = now + PLAYER_FILE_WAIT_MS * 1_000_000L;
+                deadline[0] = ctx.executor().schedule(() -> {
+                    if (!once.compareAndSet(false, true)) return;
+                    org.domi.furnace.server.entity.PlayerFileGate.giveUp(playerUuid, playerName, again);
+                    if (!ctx.channel().isActive()) return;
+                    log.warn(Lang.t("net.player-file-busy", PLAYER_FILE_WAIT_MS, playerName));
+                    java.util.ArrayDeque<Object[]> q = pendingPlayFrames;
+                    pendingPlayFrames = null;
+                    releasePendingFrames(q);
+                    kick(ctx, Text.translatable("multiplayer.disconnect.generic"));
+                }, Math.max(0L, playerFileDeadline - now), java.util.concurrent.TimeUnit.NANOSECONDS);
+            }
+        }
+        return false;
+    }
+
     /** 이벤트루프에서: 읽은 저장 데이터로 진입을 마치고 보관한 패킷을 도착 순서대로 처리한다. */
     private void finishEnterPlay(ChannelHandlerContext ctx, org.domi.furnace.server.entity.PlayerData.Snapshot saved, Throwable fail) {
+        if (fail == null && ctx.channel().isActive() && !claimPlayerFile(ctx)) return;   // 플러그인이 저장 파일을 다루는 중 — 끝난 뒤 다시 읽어 들어온다
         java.util.ArrayDeque<Object[]> queued = pendingPlayFrames;
         pendingPlayFrames = null;
         try {
@@ -1396,6 +1458,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 exceptionCaught(ctx, t);
             }
         } finally {
+            leavePlayerFile();
             releasePendingFrames(queued);
         }
     }
@@ -1808,6 +1871,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // 이벤트가 끝나 접속 탭을 보낸 뒤에 올라간다(Paper supressTrackerForLogin·sentListPacket) — 그때까지 관찰자 region 이 건너뛴다.
         p.holdTabListing();
         world.playerOnline(p);   // 해제는 소유 region이 disconnect 처리 때
+        leavePlayerFile();   // 이제 플러그인이 접속한 플레이어로 본다 — 저장 파일은 이 접속의 것이다
         world.updateSleepingPlayerList();   // ServerLevel EntityCallbacks.onTrackingStart
         // 조인 이벤트 처리기가 읽는 상태(발전 과제·통계·스코어보드)는 이벤트 전에 붙인다 — Paper 는 ServerPlayer 를 만들 때 이미 있다.
         var advancements = coreJ != null ? coreJ.attachAdvancements(p) : null;
@@ -5261,6 +5325,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         Player p = player;
         if (p != null) {
+            org.domi.furnace.server.entity.PlayerData.QuitSave quitSave = null;
+            try {
             org.domi.furnace.server.ServerCore core = login.core;
             if (core != null) {
                 // 바닐라 onDisconnect → removePlayerFromWorld: "이름 lost connection: 사유" 로그, 노란 퇴장 알림.
@@ -5274,6 +5340,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 core.customBossEvents().onPlayerDisconnect(p);
                 core.scoreboards().playerLeft(p.uuid());   // Paper PlayerList.remove 의 getScoreboardManager().removePlayer
                 if (p.apiHandle() instanceof org.domi.furnace.server.plugin.PlayerHandle ph) ph.dispose();   // 플러그인 보스바·사이드바 구독 정리
+                // 목록에서 빼기 전에 저장 자리부터 — "접속하지 않음"을 본 플러그인이 아직 안 쓴 저장을 앞질러 옛 파일을 읽지 않게
+                quitSave = org.domi.furnace.server.entity.PlayerData.reserveQuitSave(world.worldDir(), p);
                 world.playerOffline(p.entityId());   // 방송 대상에서 먼저 뺀다(바닐라: 퇴장자는 자기 퇴장 메시지를 받지 않는다)
                 p.markDisconnected();
                 if (msg != null) core.broadcastSystemMessage(msg, false);
@@ -5296,7 +5364,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             p.markDisconnected(); // 소유 region이 다음 틱에 정리(라우팅 불필요). 이제부터 인벤토리 줄에서 꺼낸 패킷 작업은 버려진다
             p.cancelWorldTeleport();   // 걸어 둔 플러그인 텔레포트는 거짓으로(편입 전에 끊겨 꺼낼 region 이 없을 수도 있다)
-            saveOnLine(p);
+            if (quitSave == null) quitSave = org.domi.furnace.server.entity.PlayerData.reserveQuitSave(world.worldDir(), p);
+            saveOnLine(p, quitSave);
+            } finally {
+                if (quitSave != null && !quitSave.armed()) quitSave.release();   // 위에서 던졌다 — 저장할 것이 없으니 기다리는 접속을 풀어 준다
+            }
             world.playerOffline(p.entityId());   // adopt 전에 끊긴 경우에도 접속자 집합에서 즉시 제거(누수 방지, 관찰자는 다음 틱에 탭 제거)
         }
         fireConnectionClose(ctx, p != null, quit);
@@ -5323,24 +5395,24 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 퇴장 저장(A04-02·03): 끊기기 전에 받아 인벤토리 줄에 넣은 패킷 작업(설치·버리기·창 클릭)이 다 끝난 뒤에 뜨도록 저장도 그 줄 끝에 넣는다.
      * 지금 돌고 있는 작업은 끝까지 가고, 아직 안 돈 작업은 끊긴 것을 보고 버려진다 — 저장된 인벤토리와 월드가 늘 맞는다(바닐라는 끊김 처리와
      * 패킷 처리가 같은 서버 스레드). 위치는 지금(이벤트 루프의 IO 위치)·순서 번호도 지금 받는다 — 늦게 뜬 저장이 새 접속의 저장을 덮지 못하게.
-     * 그 사이 같은 UUID 의 다시 접속 읽기는 이 저장이 IO 에 들어갈 때까지 기다린다(PlayerData.reserveSave). 줄에 넣지 못하면 바로 뜬다.
+     * 그 사이 같은 UUID 의 다시 접속·플러그인 읽기는 이 저장이 IO 에 들어갈 때까지 기다린다(자리 quitSave 는 접속자 목록에서 빼기 전에 잡았다). 줄에 넣지 못하면 바로 뜬다.
      */
-    private void saveOnLine(Player p) {
+    private void saveOnLine(Player p, org.domi.furnace.server.entity.PlayerData.QuitSave quitSave) {
         final double sx = ix, sy = iy, sz = iz;
         final float syaw = iyaw, spitch = ipitch;
         final boolean sg = ig;
         final long seq = org.domi.furnace.server.entity.PlayerData.nextSeq();
         final World w = world;
-        final Runnable release = org.domi.furnace.server.entity.PlayerData.reserveSave(w.worldDir(), p.uuid());
         final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
         Runnable save = () -> {
             if (!done.compareAndSet(false, true)) return;
             try {
                 writePlayerSnapshot(p, w, sx, sy, sz, syaw, spitch, sg, seq);
             } finally {
-                release.run();
+                quitSave.release();
             }
         };
+        quitSave.arm(save);
         if (w.isUnloaded() || w.regionizer().isClosed()) {   // 내린 월드·멈춘 region — 줄이 없다
             save.run();
             return;

@@ -26,7 +26,7 @@ public class CraftMetaBanner extends CraftMetaItem implements BannerMeta {
     }
 
     /** normalize=false 는 복제 — 이미 메타가 든 겹(20 겹이 넘어도)을 그대로 옮긴다. */
-    private CraftMetaBanner(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc, boolean normalize) {
+    CraftMetaBanner(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc, boolean normalize) {
         super(work, flags, pdc);
         if (normalize) normalizePatterns();
     }

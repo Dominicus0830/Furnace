@@ -38,6 +38,12 @@ public enum MetaKind {
         }
     },
 
+    /** 방패: 바탕 색과 무늬 겹(Paper SHIELD). */
+    SHIELD("SHIELD", Set.of("minecraft:base_color", "minecraft:banner_patterns")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:shield"); }
+    },
+
     /** 금속·거북 방어구(투구·갑옷·바지·신발): 장식(Paper ARMOR). */
     ARMOR("ARMOR", Set.of("minecraft:trim")) {
         @Override

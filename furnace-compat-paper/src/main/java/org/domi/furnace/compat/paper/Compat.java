@@ -507,6 +507,16 @@ public final class Compat {
         return c;
     }
 
+    /** 호환 모듈 전용: NMS 로 만든 {@code Player}(접속한 플레이어가 아닌 사람 모양 객체)의 서버 플레이어를 감싼다. 표에 올리지 않는다(이벤트에 나오지 않는다). */
+    public static org.bukkit.craftbukkit.entity.CraftHumanEntity detachedHuman(org.domi.furnace.api.entity.Player p) {
+        return new org.bukkit.craftbukkit.entity.CraftHumanEntity(p);
+    }
+
+    /** 호환 모듈 전용: 플러그인이 만든 CraftPlayer 하위 객체를 그 월드 밖 플레이어의 CraftPlayer 로 삼는다(앞서 {@link #detachedPlayer} 가 만든 것 대신). */
+    public static void adoptDetachedPlayer(CraftPlayer c) {
+        state().detached.put(c.furnaceHandle(), new java.lang.ref.WeakReference<>(c));
+    }
+
     /**
      * 호환 모듈 전용(T-212): 그 UUID·그 차원 키의, NMS 로 만든 월드에 없는 플레이어의 CraftPlayer(없으면 null). 투사체의 쏜 쪽 찾기 —
      * Paper {@code Projectile#getOwner} 는 쏜 객체를 들고 있어 가짜 플레이어도 돌려준다. FAWE 는 월드마다 같은 UUID 의 가짜를 하나씩 만든다.
