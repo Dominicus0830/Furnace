@@ -458,6 +458,9 @@ public interface Internals {
      */
     default ChunkInternals chunks() { throw new UnsupportedOperationException("chunks"); }
 
+    /** 패킷 값 ↔ 와이어 바이트 다리. 호환 계층의 NMS 패킷 코덱 shim 용이다(불안정). */
+    default PacketCodecInternals packetCodec() { throw new UnsupportedOperationException("packetCodec"); }
+
     /** 블록 상태 속성 표 다리(N2b-6). 호환 계층의 NMS BlockState shim 용이다(불안정). */
     default BlockStateInternals blockStates() { throw new UnsupportedOperationException("blockStates"); }
 
