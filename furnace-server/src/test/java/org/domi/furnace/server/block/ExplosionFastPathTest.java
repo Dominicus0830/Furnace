@@ -76,9 +76,19 @@ class ExplosionFastPathTest {
         return out;
     }
 
-    private static void compare(long seed, double density, int baseY, int mobs, int blasts) {
+    private static void compare(long seed, double density, int baseY, int mobs, int blasts) { compare(seed, density, baseY, mobs, blasts, 0); }
+
+    /** rails > 0 이면 레일을 그만큼 흩고, 점화된 TNT 수레(레일과 그 아래 칸을 남긴다)를 원인으로 터뜨린다. */
+    private static void compare(long seed, double density, int baseY, int mobs, int blasts, int rails) {
         Level fast = scene(seed, true, density, baseY, mobs), slow = scene(seed, false, density, baseY, mobs);
         Random r = new Random(~seed);
+        for (int n = 0; n < rails; n++) {
+            Pos p = new Pos(r.nextInt(25) - 12, baseY + r.nextInt(14), r.nextInt(25) - 12);
+            int rail = B.defaultState(B.id(r.nextBoolean() ? "minecraft:rail" : "minecraft:powered_rail"));
+            fast.setBlock(p, rail, 2 | 16);
+            slow.setBlock(p, rail, 2 | 16);
+        }
+        Entity fastCause = rails > 0 ? primedCart(fast) : null, slowCause = rails > 0 ? primedCart(slow) : null;
         for (int n = 0; n < blasts; n++) {
             double x = r.nextDouble() * 20 - 10, y = baseY + r.nextDouble() * 16 - 1, z = r.nextDouble() * 20 - 10;
             if (r.nextInt(3) == 0) {   // 칸 경계·가운데에 딱 맞는 중심
@@ -86,11 +96,11 @@ class ExplosionFastPathTest {
                 y = Math.floor(y) + 0.0612500011920929;
                 z = Math.floor(z);
             }
-            float radius = new float[] {4.0F, 4.0F, 4.0F, 3.0F, 6.0F, 8.0F, 1.0F, 0.0F, 0.5F, 9.0F}[r.nextInt(10)];
+            float radius = new float[] {4.0F, 4.0F, 4.0F, 3.0F, 6.0F, 8.0F, 1.0F, 0.0F, 0.5F, 9.0F, 11.5F, 12.0F, 12.5F}[r.nextInt(13)];
             var how = r.nextInt(4) == 0 ? Explosion.BlockInteraction.KEEP : Explosion.BlockInteraction.DESTROY;
             boolean look = r.nextInt(3) == 0;
             String at = "씨앗 " + seed + " 폭발 " + n + " 세기 " + radius + " (" + x + ", " + y + ", " + z + ") " + how;
-            Explosion a = new Explosion(fast, null, x, y, z, radius, false, how), b = new Explosion(slow, null, x, y, z, radius, false, how);
+            Explosion a = new Explosion(fast, fastCause, x, y, z, radius, false, how), b = new Explosion(slow, slowCause, x, y, z, radius, false, how);
             a.explode();
             b.explode();
             if (look) assertEquals(b.toBlow(), a.toBlow(), at + ": 부술 칸(섞기 전)");
@@ -105,6 +115,25 @@ class ExplosionFastPathTest {
             Pos p = new Pos(x, y, z);
             if (slow.getBlockState(p) != fast.getBlockState(p)) fail("씨앗 " + seed + ": 블록이 다르다 " + p);
         }
+    }
+
+    private static Entity primedCart(Level level) {
+        var cart = (org.domi.furnace.server.entity.MinecartTNT) Entities.create(level, "minecraft:tnt_minecart");
+        cart.moveTo(0, 60, 0, 0, 0);
+        cart.primeFuse();
+        assertFalse(cart.plainBlockExplosion());
+        return cart;
+    }
+
+    @Test
+    void primedCartSparesRails() {
+        for (int s = 0; s < 4; s++) {
+            compare(600 + s, 0.0, 100, 30, 20, 1 + s * 30);   // 공기뿐인 곳의 레일 — 그 아래 공기 칸도 남긴다
+            compare(700 + s, 0.004, 100, 30, 15, 40);
+            compare(800 + s, s % 2 == 0 ? 0.15 : 0.8, 40, 20, 8, 400);
+        }
+        compare(900, 0.05, -64, 20, 15, 200);
+        compare(901, 0.02, 308, 20, 15, 200);
     }
 
     @Test
@@ -140,7 +169,7 @@ class ExplosionFastPathTest {
             if (n % 3 == 0) x = Math.rint(x * 16) / 16;
             if (n % 5 == 0) z = Math.rint(z);
             if (n % 7 == 0) y = Math.nextDown(Math.rint(y));
-            float radius = 3.9F + (n % 5) * 0.5F;
+            float radius = n % 11 == 0 ? 8.01F + n % 9 * 0.49F : 3.9F + (n % 5) * 0.5F;
             Explosion a = new Explosion(fast, null, x, y, z, radius, false, Explosion.BlockInteraction.DESTROY);
             Explosion b = new Explosion(slow, null, x, y, z, radius, false, Explosion.BlockInteraction.DESTROY);
             a.explode();

@@ -29,6 +29,7 @@ class net.minecraft.network.VarInt
   write -> @hand pure
   writeOld -> @hand pure
 class net.minecraft.network.chat.ClickEvent
+class net.minecraft.locale.Language
 class net.minecraft.network.chat.HoverEvent
 class net.minecraft.network.chat.Style
 class net.minecraft.network.chat.TextColor
@@ -64,3 +65,5 @@ class net.minecraft.network.protocol.game.ClientboundSystemChatPacket
 class net.minecraft.network.protocol.game.ClientboundSetTimePacket
 class net.minecraft.network.protocol.common.ClientboundDisconnectPacket
 class net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
+# 진동 입자 목적지 형식(2026-12-22 패킷 코덱) — Paper 껍데기가 이긴다
+ref net.minecraft.world.level.gameevent.PositionSource

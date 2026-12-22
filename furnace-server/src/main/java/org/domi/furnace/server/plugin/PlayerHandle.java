@@ -286,6 +286,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void setSprinting(boolean sprinting) { p.sprinting(sprinting); }
 
     @Override
+    public boolean isCollidable() { return p.collides; }
+
+    @Override
+    public void setCollidable(boolean collidable) { p.collides = collidable; }
+
+    @Override
     public float saturation() { return p.vitals().saturation(); }
 
     @Override
@@ -1188,7 +1194,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         if (ih == null) return false;
         var cur = m.tradingPlayer();
         if (cur != null && cur != ih.menuPlayer() && !force) return false;
-        ih.execute(() -> {
+        ih.menuTask(() -> {
             var other = m.tradingPlayer();
             var op = other == null ? null : other.entityPlayer();
             if (op != null && op != p && op.inventoryHost() != null && op.containerMenu() instanceof org.domi.furnace.server.menu.MerchantMenu mm && mm.trader() == m) {
@@ -1208,7 +1214,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void closeMenu() {
         var ih = p.inventoryHost();
         if (ih == null) return;
-        ih.execute(() -> {
+        ih.menuTask(() -> {
             var m = p.containerMenu();
             if (m != null && m.pluginOwner() instanceof MenuSession ms && ms.player() == this) ih.closeContainer(m, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.PLUGIN);
         });
@@ -1218,7 +1224,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void closeContainer() {
         var ih = p.inventoryHost();
         if (ih == null) return;
-        ih.execute(() -> {
+        ih.menuTask(() -> {
             var m = p.containerMenu();
             if (m != null) ih.closeContainer(m, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.PLUGIN);
         });

@@ -25,7 +25,7 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      * 리스폰 지점이 없거나 그 블록이 없어졌으면 empty. 그 둘레 청크를 동기로 본다(없으면 불러온다). region·전역 스레드에서는 그 region 을 빌려 보고,
      * 빌릴 수 없으면 IllegalStateException.
      */
-    /** 죽어 있으면(또는 크레딧 화면이면) 리스폰 단추를 누른 것처럼 되살린다. 아니면 아무것도 하지 않는다. 연결 스레드에서 이뤄진다. */
+    /** 죽어 있으면(또는 크레딧 화면이면) 리스폰 단추를 누른 것처럼 되살린다. 아니면 아무것도 하지 않는다. PlayerRespawnEvent 는 그 플레이어 region 의 틱 스레드에서 불린다. */
     default void requestRespawn() { throw new UnsupportedOperationException("requestRespawn"); }
 
     default java.util.Optional<org.domi.furnace.api.world.Location> respawnLocationNow() { throw new UnsupportedOperationException("respawnLocationNow"); }
@@ -227,6 +227,11 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /** 질주 상태를 바꾼다(바닐라 setSprinting — 질주 속도 수정자 포함). */
     default void setSprinting(boolean sprinting) { throw new UnsupportedOperationException("setSprinting"); }
+
+    /** 다른 엔티티에 밀리고 미는가(Paper LivingEntity#isCollidable). 기본 true 이며 저장되지 않는다. */
+    default boolean isCollidable() { return true; }
+
+    default void setCollidable(boolean collidable) { throw new UnsupportedOperationException("setCollidable"); }
 
     // ---- 허기 값(바닐라 FoodData 필드 + Paper 회복·굶주림 주기 — 범위 검사 없음)
 
@@ -615,14 +620,14 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     boolean performCommand(String command);
 
     /**
-     * 메뉴 화면을 연다. 열려 있던 다른 화면은 닫힌다. 어느 스레드에서 불러도 되며, 실제 동작은 연결 스레드에서 이뤄진다.
+     * 메뉴 화면을 연다. 열려 있던 다른 화면은 닫힌다. 어느 스레드에서 불러도 되며, 실제 동작은 듣는 플러그인이 있으면 그 플레이어 region 의 틱 스레드, 없으면 연결 스레드에서 이뤄진다.
      * InventoryOpenEvent 가 취소되면 열리지 않는다.
      */
     default void openMenu(org.domi.furnace.api.menu.Menu menu) { throw new UnsupportedOperationException("this player cannot open menus"); }
 
     /**
      * 주민·떠돌이 상인과 거래하는 창을 연다(Bukkit HumanEntity#openMerchant). 다른 사람이 거래 중이면 force 가 아닐 때 false(열지 않음),
-     * force 면 그 사람의 창을 닫고 연다. 어느 스레드에서 불러도 되며 실제 열기는 연결 스레드에서 이뤄진다(InventoryOpenEvent 가 취소되면 열리지 않는다).
+     * force 면 그 사람의 창을 닫고 연다. 어느 스레드에서 불러도 되며 실제 열기는 openMenu 와 같은 스레드에서 이뤄진다(InventoryOpenEvent 가 취소되면 열리지 않는다).
      */
     default boolean openMerchant(Merchant merchant, boolean force) { throw new UnsupportedOperationException("this player cannot open merchant windows"); }
 
@@ -634,7 +639,7 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /**
      * 블록에 매인 바닐라 작업 창(제작대·모루·베틀·숫돌·석재 절단기·지도 제작대·대장장이 작업대·마법 부여대)을 (x,y,z) 칸 것으로 연다
-     * (Paper HumanEntity#openWorkbench 등). 열려 있던 화면은 닫힌다. 실제 동작은 연결 스레드에서 이뤄지며, 결과는 열렸는지(false 면
+     * (Paper HumanEntity#openWorkbench 등). 열려 있던 화면은 닫힌다. 실제 동작은 openMenu 와 같은 스레드에서 이뤄지며, 결과는 열렸는지(false 면
      * InventoryOpenEvent 가 취소했다)다. {@code force} 면 그 칸에 그 블록이 없어도, 멀어도 창이 유지된다. 어느 스레드에서든 부를 수 있다.
      */
     default java.util.concurrent.CompletableFuture<Boolean> openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force) {

@@ -43,7 +43,7 @@ class MobGoalTableTest {
 
     @Test
     void zombieFamily() {
-        List<String> zombieTargets = List.of("1 HurtByTargetGoal", "2 NearestAttackableTargetGoal<Player>", "3 NearestAttackableTargetGoal<PathfinderMob>",
+        List<String> zombieTargets = List.of("1 HurtByTargetGoal", "2 NearestAttackableTargetGoal<Player>", "3 NearestAttackableTargetGoal<AbstractVillager>",
                 "3 NearestAttackableTargetGoal<IronGolem>", "5 NearestAttackableTargetGoal<Turtle>");
         List<String> zombieGoals = List.of("4 ZombieAttackTurtleEggGoal", "8 LookAtPlayerGoal", "8 RandomLookAroundGoal", "2 ZombieAttackGoal",
                 "6 MoveThroughVillageGoal", "7 WaterAvoidingRandomStrollGoal");
@@ -53,7 +53,7 @@ class MobGoalTableTest {
         check(new Drowned(LEVEL, id()),
                 List.of("4 ZombieAttackTurtleEggGoal", "8 LookAtPlayerGoal", "8 RandomLookAroundGoal", "1 DrownedGoToWaterGoal", "2 DrownedTridentAttackGoal",
                         "2 DrownedAttackGoal", "5 DrownedGoToBeachGoal", "6 DrownedSwimUpGoal", "7 RandomStrollGoal"),
-                List.of("1 HurtByTargetGoal", "2 NearestAttackableTargetGoal<Player>", "3 NearestAttackableTargetGoal<PathfinderMob>",
+                List.of("1 HurtByTargetGoal", "2 NearestAttackableTargetGoal<Player>", "3 NearestAttackableTargetGoal<AbstractVillager>",
                         "3 NearestAttackableTargetGoal<IronGolem>", "3 NearestAttackableTargetGoal<Axolotl>", "5 NearestAttackableTargetGoal<Turtle>"));
     }
 

@@ -8,8 +8,11 @@
     {"console": "kill Tester", "wait": 6000},
     {"console": "tp Tester 0.5 -60 0.5", "wait": 3000},
     {"useEntity": "armor_stand", "wait": 3000},
-    {"click": {"slot": 0}, "wait": 1500},
+    {"click": {"slot": 0, "mode": 1}, "wait": 1500},
+    {"click": {"slot": 1, "mode": 1}, "wait": 1500},
     {"close": true},
+    {"console": "clear Tester diamond 0", "wait": 1000},
+    {"console": "clear Tester iron_chestplate 0", "wait": 1000},
     {"chat": "/axgraves list", "wait": 2000}
   ]
 }

@@ -388,6 +388,69 @@ class DimensionChangeTest {
         assertFalse(over.submitAtChunk(new ChunkPos(1, 0), r -> r.players().containsKey(p.entityId())).get(), "오버월드에서는 빠졌다");
     }
 
+    private int spawnWatchedStand(Player p) throws Exception {
+        int id = over.submitAtChunk(new ChunkPos(1, 0), r -> {
+            var stand = new org.domi.furnace.server.entity.ArmorStand(r.level(), r.level().nextEntityId());
+            stand.setPos(19.5, -60.0, 3.5);
+            r.level().addFreshEntity(stand);
+            return stand.id();
+        }).get();
+        over.startTicking();
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while (!over.submitAtChunk(new ChunkPos(1, 0), r -> r.level().entities().get(id).tracker.isSeenBy(p)).get()) {
+            drain();
+            assertTrue(System.nanoTime() < deadline, "갑옷 거치대가 보이지 않음");
+            Thread.sleep(10);
+        }
+        drain();
+        return id;
+    }
+
+    /** 바닐라 changeDimension: 부활 → 난이도 → 권한 → removePlayerImmediately(보던 엔티티마다 지우기) → 위치. */
+    @Test
+    void entitiesOfTheOldDimensionAreRemovedRightAfterTheRespawnPacket() throws Exception {
+        start(new SpawnPoint(16, -60, 0, 0f));
+        Player p = (Player) field("player");
+        int stand = spawnWatchedStand(p);
+        over.submitAtChunk(new ChunkPos(1, 0), r -> {
+            r.level().setBlock(new Pos(16, -60, 0), portalX(), 18);
+            r.level().setBlock(new Pos(16, -59, 0), portalX(), 18);
+            return null;
+        }).get();
+        nether.startTicking();
+        List<Integer> out = new ArrayList<>(), added = new ArrayList<>(), removed = new ArrayList<>();
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while (field("world") != nether || !out.contains(LevelEventPacket.ID)) {
+            out.addAll(drainIds(added, removed));
+            assertTrue(System.nanoTime() < deadline, "네더로 넘어가지 않음: " + hex(out));
+            Thread.sleep(10);
+        }
+        assertEquals(1, java.util.Collections.frequency(removed, stand), "한 번 지운다: " + removed);
+        int respawn = out.indexOf(Respawn.ID), remove = out.indexOf(RemoveEntities.ID);
+        assertTrue(respawn >= 0 && respawn < out.indexOf(ChangeDifficulty.ID) && out.indexOf(ChangeDifficulty.ID) < remove
+                && remove < indexFrom(out, SyncPlayerPosition.ID, respawn), hex(out));
+    }
+
+    /** 같은 레벨 안의 엔드 관문은 부활 패킷이 없어 클라이언트가 월드를 비우지 않는다 — 떠난 자리의 엔티티를 지우라고 보내야 유령이 안 남는다. */
+    @Test
+    void entitiesLeftBehindByAGatewayAreRemoved() throws Exception {
+        start(new SpawnPoint(16, -60, 0, 0f));
+        Player p = (Player) field("player");
+        int stand = spawnWatchedStand(p);
+        over.submitAtChunk(new ChunkPos(1, 0), r -> {
+            org.domi.furnace.server.block.entity.EndGatewayBlockEntity.placeGatewayPortal(r.level(), new Pos(16, -60, 0), new Pos(40, -60, 40), true);
+            return null;
+        }).get();
+        List<Integer> out = new ArrayList<>(), added = new ArrayList<>(), removed = new ArrayList<>();
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while ((double) field("ix") < 39 || !removed.contains(stand)) {
+            out.addAll(drainIds(added, removed));
+            assertTrue(System.nanoTime() < deadline, "떠난 자리의 엔티티가 지워지지 않음: x=" + field("ix") + " removed=" + removed);
+            Thread.sleep(10);
+        }
+        assertFalse(out.contains(Respawn.ID));
+    }
+
     /** 탈것째 엔드 관문(같은 레벨 — 바닐라 ServerPlayer.changeDimension 의 같은 차원 쪽은 connection.teleport): 정확 출구로 함께 가서 다시 탄다. */
     @Test
     void playerRidingMinecartThroughGateway_teleportsWithCartAndRidesAgain() throws Exception {

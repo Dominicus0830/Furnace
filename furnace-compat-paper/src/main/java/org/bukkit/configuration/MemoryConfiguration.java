@@ -5,7 +5,7 @@ import org.domi.furnace.api.config.ConfigSection;
 
 public class MemoryConfiguration extends MemorySection implements Configuration {
 
-    private MemoryConfigurationOptions options;
+    protected MemoryConfigurationOptions options;   // Paper 와 같은 가시성(플러그인의 설정 하위 클래스가 직접 쓴다 — Multiverse-Inventories)
     /** setDefaults 로 받은 설정(Paper 처럼 getDefaults 가 같은 객체를 돌려준다 — 그쪽 pathSeparator 도 그대로). */
     private MemorySection defaultsRef;
     /** addDefault 로 만든 기본값 트리의 포장 객체 — Paper 처럼 부를 때마다 같은 객체라 그 options() 변경이 남는다(PR #264 검토 R4). */

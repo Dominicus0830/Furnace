@@ -14,8 +14,8 @@ import net.minecraft.network.protocol.PacketType;
 
 /**
  * 생성된 {@code *Protocols} shim 이 쓰는 도우미(N3 1단계). 패킷 종류 목록(번호 순서)에서 바닐라 모양의 {@link ProtocolInfo.Unbound} 와
- * 묶은 {@link ProtocolInfo} 를 만든다. 코덱의 패킷 바이트 변환은 아직 연결되지 않았다(쓰면 {@link UnsupportedNmsCall}) —
- * 지금은 "어느 번호가 어느 패킷 종류인가" 표만 바닐라와 같다.
+ * 묶은 {@link ProtocolInfo} 를 만든다. 코덱은 바닐라처럼 "번호(VarInt) + 본문"이고 본문은 종류마다 {@link NmsPacketCodecs} 가 읽고 쓴다.
+ * 본문 코덱이 받는 버퍼는 묶을 때 준 함수가 감싼 것이다(바닐라: {@code RegistryFriendlyByteBuf.decorator(…)}).
  */
 public final class ShimProtocols {
 
@@ -38,12 +38,8 @@ public final class ShimProtocols {
 
         @Override
         public ProtocolInfo<T> bind(Function<ByteBuf, ByteBuf> bufferFactory) {
-            IdDispatchCodec.Builder<ByteBuf, Packet<? super T>, PacketType<? extends Packet<? super T>>> builder = IdDispatchCodec.builder(p -> null);
-            for (PacketType<?> t : types) {
-                @SuppressWarnings("unchecked")
-                PacketType<? extends Packet<? super T>> type = (PacketType<? extends Packet<? super T>>) t;
-                builder.add(type, unsupportedSerializer(t));
-            }
+            IdDispatchCodec.Builder<ByteBuf, Packet<?>, PacketType<?>> builder = IdDispatchCodec.builder(NmsPacketCodecs.typeGetter(types));
+            for (PacketType<?> t : types) builder.add(t, NmsPacketCodecs.serializer(t, bufferFactory));
             @SuppressWarnings("unchecked")
             StreamCodec<ByteBuf, Packet<? super T>> codec = (StreamCodec<ByteBuf, Packet<? super T>>) (StreamCodec<?, ?>) builder.build();
             return new BoundImpl<>(id, flow, codec);
@@ -77,11 +73,5 @@ public final class ShimProtocols {
         @Override public StreamCodec<ByteBuf, Packet<? super T>> codec() { return codec; }
 
         @Override public BundlerInfo bundlerInfo() { return BundlerInfo.EMPTY; }
-    }
-
-    private static <B, V> StreamCodec<B, V> unsupportedSerializer(PacketType<?> type) {
-        return StreamCodec.of(
-                (out, v) -> { throw new UnsupportedNmsCall("packet codec " + type, "packet byte conversion is not connected yet (ProtocolLib bridge stage 3)"); },
-                in -> { throw new UnsupportedNmsCall("packet codec " + type, "packet byte conversion is not connected yet (ProtocolLib bridge stage 3)"); });
     }
 }

@@ -89,6 +89,14 @@ class NmsCommandDispatcherTest {
                             CommandProbe.LOG.add("sel:" + names);
                             return names.size();
                         })));
+                    // 서버가 준 출처의 위치를 바꾸면 선택자도 바뀐 위치에서 고른다
+                    d.register(lit("nmsmoved").then(RequiredArgumentBuilder.<CommandSourceStack, net.minecraft.commands.arguments.selector.EntitySelector>argument("t", entityArg(false, true))
+                        .executes(ctx -> {
+                            var sel = ctx.getArgument("t", net.minecraft.commands.arguments.selector.EntitySelector.class);
+                            var far = ctx.getSource().withPosition(new net.minecraft.world.phys.Vec3(1.0e6, 0.0, 1.0e6));
+                            CommandProbe.LOG.add("moved:" + sel.findPlayers(ctx.getSource()).size() + ":" + sel.findPlayers(far).size() + ":" + sel.findPlayers(ctx.getSource().withPermission(4)).size());
+                            return 1;
+                        })));
                     d.register(lit("nmsone").then(RequiredArgumentBuilder.<CommandSourceStack, net.minecraft.commands.arguments.selector.EntitySelector>argument("t", entityArg(true, false))
                         .executes(ctx -> {
                             var e = ctx.getArgument("t", net.minecraft.commands.arguments.selector.EntitySelector.class).findSingleEntity(ctx.getSource());
@@ -238,6 +246,8 @@ class NmsCommandDispatcherTest {
             assertTrue(CommandProbe.LOG.contains("sel:[Ana:true, Bo:true]"), "고른 플레이어는 그 Bukkit 플레이어의 NMS 손잡이: " + CommandProbe.LOG);
             lines(server, "nmssel Bo");
             assertTrue(CommandProbe.LOG.contains("sel:[Bo:true]"), CommandProbe.LOG.toString());
+            lines(server, "nmsmoved @a[distance=..10000]");
+            assertTrue(CommandProbe.LOG.contains("moved:2:0:2"), CommandProbe.LOG.toString());
             lines(server, "nmsone Ana");
             assertTrue(CommandProbe.LOG.contains("one:Ana"), CommandProbe.LOG.toString());
             // 하나만 받는 인자에 여럿 고르는 선택자는 읽기 오류(바닐라 문구), 없는 이름은 실행 때 오류

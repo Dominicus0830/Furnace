@@ -27,6 +27,7 @@ import org.domi.furnace.api.packet.schema.PacketSchema;
 import org.domi.furnace.api.packet.schema.StructDef;
 import org.domi.furnace.api.packet.schema.TypeDecl;
 import org.domi.furnace.api.packet.schema.TypeRef;
+import org.domi.furnace.compat.shimgen.PacketShimGenerator;
 import org.junit.jupiter.api.Test;
 
 class PacketShimSchemaTest {
@@ -35,6 +36,13 @@ class PacketShimSchemaTest {
 
     /** 손으로 쓴 shim 중 스키마 필드와 일부러 다른 것(이유). */
     private static final Map<String, String> HAND_WRITTEN_DIFFERENCES = Map.of();
+
+    /** Paper 가 바닐라 패킷에 더한 필드(스키마는 바닐라 통신 모양이라 없다): 스키마 필드 뒤에 이 이름으로 있어야 한다. */
+    private static final Map<String, String> PAPER_FIELDS = Map.of(
+            "net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket", "ready",
+            "net.minecraft.network.protocol.game.ServerboundUseItemPacket", "timestamp",
+            "net.minecraft.network.protocol.game.ServerboundUseItemOnPacket", "timestamp",
+            "net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket", "sanitize");
 
     @Test
     void everySchemaPacketHasAShimOfTheSameShape() throws Exception {
@@ -57,7 +65,7 @@ class PacketShimSchemaTest {
                     assertTrue(instanceFields(c).isEmpty(), p.binaryName());
                 }
                 case CLASS -> {
-                    List<FieldDef> want = p.fields();
+                    List<FieldDef> want = PacketShimGenerator.mojangNames(p);
                     Class<?> owner = c;
                     if (p.superType() != null && want.isEmpty() && S.struct(S.resolve(p.superType().name(), p.javaPackage())).isPresent()) {
                         StructDef base = S.struct(S.resolve(p.superType().name(), p.javaPackage())).orElseThrow();
@@ -66,6 +74,11 @@ class PacketShimSchemaTest {
                         assertEquals(base.binaryName(), owner.getName(), p.binaryName());
                     }
                     List<Field> have = instanceFields(owner);
+                    String paper = PAPER_FIELDS.get(p.binaryName());
+                    if (paper != null) {
+                        assertEquals(paper, have.getLast().getName(), p.binaryName());
+                        have = have.subList(0, have.size() - 1);
+                    }
                     compare(bad, p.className(), want, p.javaPackage(), have.stream().map(Field::getName).toList(),
                             have.stream().map(Field::getType).<Class<?>>map(t -> t).toList());
                     for (FieldDef f : want) {
@@ -165,8 +178,8 @@ class PacketShimSchemaTest {
     /** 스키마 타입의 소거(Class#getName 모양). 라이브러리 타입은 Object 로 지워진다. */
     private static String erasure(TypeRef t, String pkg) {
         String bin = S.resolve(t.name(), pkg);
-        // fastutil 은 지우지 않는다(생성기 KEPT_LIBRARY_PREFIX) — authlib·DFU 만 Object 로 지운다
-        if (S.type(bin).map(d -> d.kind() == TypeDecl.Kind.LIB && !d.binaryName().startsWith("it.unimi.dsi.fastutil.")).orElse(false)) bin = "java.lang.Object";
+        // fastutil·authlib 은 지우지 않는다(생성기 KEPT_LIBRARY_PREFIXES) — DFU 만 Object 로 지운다
+        if (S.type(bin).map(d -> d.kind() == TypeDecl.Kind.LIB && PacketShimGenerator.KEPT_LIBRARY_PREFIXES.stream().noneMatch(d.binaryName()::startsWith)).orElse(false)) bin = "java.lang.Object";
         if (t.arrayDimensions() == 0) return bin;
         String elem = switch (bin) {
             case "int" -> "I"; case "long" -> "J"; case "short" -> "S"; case "byte" -> "B"; case "float" -> "F";

@@ -181,7 +181,10 @@ ref net.minecraft.world.level.block.state.properties.WoodType
 ref net.minecraft.world.level.block.WeatheringCopper$WeatherState
   values
   getSerializedName
-ref net.minecraft.world.level.block.SkullBlock$Type
+class net.minecraft.world.level.block.SkullBlock$Type
+  TYPES = org.domi.furnace.compat.nms.NmsSkullTypes.table()   # 이름 → 머리 종류: 바닐라는 블록 표를 만들 때 Types 상수가 채운다(12-22)
+class net.minecraft.world.level.block.ComposterBlock
+  COMPOSTABLES = org.domi.furnace.compat.nms.NmsBlockFields.compostables()   # 바닐라는 부트스트랩이 채운다 — 서버 퇴비 표를 처음 볼 때 짠다(12-22)
 ref net.minecraft.world.level.block.SkullBlock$Types
   values
   getSerializedName

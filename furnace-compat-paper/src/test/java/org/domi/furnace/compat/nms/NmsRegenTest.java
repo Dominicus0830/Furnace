@@ -210,7 +210,7 @@ class NmsRegenTest {
             assertEquals(before, hash(FaweRegenLike.source(freshBukkit, 0, 0)), "임시 레벨 = 같은 시드로 처음 만든 청크(원래 월드의 편집이 없다)");
 
             // 같은 시드의 새 월드에서 같은 순서로 처음 만든 청크와 같다(이웃 장식 포함)
-            World other = new WorldCreator("Fresh").seed(seed).createWorld();
+            World other = new WorldCreator("Fresh").seed(seed).keepSpawnInMemory(false).createWorld();   // 임시 레벨처럼 미리 만든 청크 없이
             assertEquals(before, hash(FaweRegenLike.source(other, 0, 0)));
             assertEquals(hash(FaweRegenLike.source(other, 1, 0)), hash(FaweRegenLike.source(freshBukkit, 1, 0)));
 

@@ -32,7 +32,7 @@ import org.domi.furnace.server.trade.MerchantOffers;
 import org.domi.furnace.server.trade.VillagerTrades;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.npc.WanderingTrader")
-public final class WanderingTrader extends PathfinderMob implements Merchant, InventoryCarrier {
+public final class WanderingTrader extends PathfinderMob implements AbstractVillager, Merchant, InventoryCarrier {
     /** canBeLeashed(디컴파일 y): AbstractVillager(cmf)는 못 맨다. */
     @Override
     public boolean canBeLeashed() { return false; }

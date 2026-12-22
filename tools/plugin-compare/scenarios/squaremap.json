@@ -1,0 +1,16 @@
+{
+  "name": "squaremap",
+  "plugins": ["squaremap"],
+  "steps": [
+    {"chat": "/squaremap", "wait": 2500},
+    {"chat": "/squaremap help"},
+    {"chat": "/squaremap hide", "wait": 2500},
+    {"chat": "/squaremap show", "wait": 2500},
+    {"chat": "/squaremap fullrender minecraft:overworld", "wait": 8000},
+    {"chat": "/squaremap progresslogging toggle"},
+    {"chat": "/squaremap cancelrender minecraft:overworld", "wait": 2500},
+    {"chat": "/squaremap radiusrender minecraft:overworld 32", "wait": 8000},
+    {"chat": "/squaremap pauserender minecraft:overworld"},
+    {"chat": "/squaremap reload", "wait": 10000}
+  ]
+}

@@ -233,12 +233,18 @@ async function act (step, ctx) {
     else if (step.attack) bot.attack(target)
     else await bot.activateEntity(target)
   } else if (step.useItem) { bot.activateItem(); await sleep(200); bot.deactivateItem() } else if (step.hold !== undefined) bot.setQuickBarSlot(step.hold)
-  else if (step.click !== undefined) await bot.clickWindow(step.click, step.button || 0, step.mode || 0)
+  else if (step.click !== undefined) await clickSlot(bot, step.click)
   else if (step.close) { if (bot.currentWindow) bot.closeWindow(bot.currentWindow) } else if (step.sneak !== undefined) bot.setControlState('sneak', step.sneak)
   else if (step.complete !== undefined) {
     const found = await bot.tabComplete(step.complete, true, false, 8000)
     ctx.record.push('chat', `[자동완성 ${step.complete}] ` + found.map(m => m.match || m).sort().join(' '))
   }
+}
+
+// click: 칸 번호, 또는 {slot, button, mode}(mode 1 = 시프트 클릭)
+function clickSlot (bot, click) {
+  const c = typeof click === 'object' ? click : { slot: click }
+  return bot.clickWindow(c.slot, c.button || 0, c.mode || 0)
 }
 
 async function runSide (side, jar, scenario, opts, port) {
@@ -251,7 +257,7 @@ async function runSide (side, jar, scenario, opts, port) {
     server.prepare(scenario, opts.plugins, opts.cache)
     await server.start()
     record.open('준비')
-    for (const command of ['gamerule doDaylightCycle false', 'gamerule doWeatherCycle false', 'gamerule doMobSpawning false', 'gamerule spawnRadius 0', 'gamerule randomTickSpeed 0', 'setworldspawn 0 -60 0', ...(scenario.setup || [`op ${first}`])]) server.console(command)
+    for (const command of ['gamerule doDaylightCycle false', 'gamerule doWeatherCycle false', 'gamerule doMobSpawning false', 'gamerule spawnRadius 0', 'gamerule randomTickSpeed 0', 'execute in minecraft:the_nether run gamerule randomTickSpeed 0', 'execute in minecraft:the_end run gamerule randomTickSpeed 0', 'setworldspawn 0 -60 0', ...(scenario.setup || [`op ${first}`])]) server.console(command)
     await sleep(1000)
     record.open('접속')
     ctx.bots[first] = await connect(server, first, record, scenario.version)

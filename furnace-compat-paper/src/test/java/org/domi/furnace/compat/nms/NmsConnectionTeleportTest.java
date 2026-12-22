@@ -26,7 +26,7 @@ class NmsConnectionTeleportTest {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(org.domi.furnace.compat.CompatTestPlugin.class).start()) {
             Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
             var tp = server.join("Nms");
-            server.tick(3);
+            server.awaitPlayersTicking();   // 부하가 크면 정해진 틱 안에 region 에 안 붙어 텔레포트가 아직 적용되지 않는다
             ServerPlayer handle = ((CraftPlayer) Bukkit.getPlayer("Nms")).getHandle();
             var conn = handle.connection;
             var cp = (CraftPlayer) Bukkit.getPlayer("Nms");
@@ -43,6 +43,7 @@ class NmsConnectionTeleportTest {
             // 상대 축(X·Z): 서버 위치는 지금 값에 더하고 클라이언트에는 변위와 X·Z 깃발만
             tp.clearReceived();
             assertTrue(conn.teleport(2.0, y0 + 4.0, 3.0, 20f, 5f, EnumSet.of(RelativeMovement.X, RelativeMovement.Z), TeleportCause.PLUGIN));
+            tp.flushReceived();   // 텔레포트는 연결의 이벤트 루프가 적용한다 — 그 뒤에 틱
             server.tick(2);
             tp.flushReceived();
             var pk = tp.received(PacketTypes.Clientbound.PLAYER_POSITION).stream().filter(q -> q.x() == 2.0).findFirst().orElseThrow();
@@ -56,6 +57,7 @@ class NmsConnectionTeleportTest {
             // 처리기가 setTo 로 바꾸면 그 자리로
             mode[0] = "setTo";
             assertTrue(conn.teleport(40.5, 90.0, 40.5, 0f, 0f, TeleportCause.COMMAND));
+            tp.flushReceived();   // 텔레포트는 연결의 이벤트 루프가 적용한다 — 그 뒤에 틱
             server.tick(2);
             assertEquals(12.5, cp.getLocation().getX(), 1e-6);
             assertEquals(70.0, cp.getLocation().getY(), 1e-6);
@@ -63,6 +65,7 @@ class NmsConnectionTeleportTest {
             // 취소: false 를 돌려주고 출발 자리로 보정 텔레포트
             mode[0] = "cancel";
             assertFalse(conn.teleport(60.5, 95.0, 60.5, 0f, 0f, TeleportCause.COMMAND));
+            tp.flushReceived();   // 텔레포트는 연결의 이벤트 루프가 적용한다 — 그 뒤에 틱
             server.tick(2);
             assertEquals(12.5, cp.getLocation().getX(), 1e-6);
 
@@ -75,6 +78,7 @@ class NmsConnectionTeleportTest {
 
             // 이벤트 없는 두 판은 이벤트를 부르지 않는다(Location 판·internalTeleport), NaN 각도는 0
             conn.internalTeleport(5.5, 66.0, 5.5, Float.NaN, Float.NaN, Set.of());
+            tp.flushReceived();   // 텔레포트는 연결의 이벤트 루프가 적용한다 — 그 뒤에 틱
             server.tick(2);
             assertEquals(5.5, cp.getLocation().getX(), 1e-6);
             assertEquals(before, events.get());

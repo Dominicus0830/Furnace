@@ -33,6 +33,7 @@ public final class RegionLevel extends ChunkLevel {
         this.world = world;
         this.minY = world.dimensionType().minY();
         this.maxY = world.dimensionType().maxY();
+        this.voidAir = blocks.defaultState("minecraft:void_air");
         this.chest = blocks.block("minecraft:chest");
         this.trappedChest = blocks.block("minecraft:trapped_chest");
     }
@@ -64,6 +65,12 @@ public final class RegionLevel extends ChunkLevel {
             cacheCol[i] = c;
         }
         return c;
+    }
+
+    @Override
+    public int getBlockState(int x, int y, int z) {
+        ChunkColumn c = y < minY || y >= maxY ? null : chunk(x >> 4, z >> 4);
+        return c == null ? voidAir : c.getBlock(x & 15, y, z & 15);
     }
 
     /** Region 이 쓰는 같은 조회(캐시 경유) — 이 region 소유 로드 청크, 아니면 null. */
@@ -100,6 +107,7 @@ public final class RegionLevel extends ChunkLevel {
 
     // 월드의 차원 타입은 만들 때 정해지고 바뀌지 않는다 — 블록 읽기마다 world → 타입 → 값을 따라가지 않도록 높이 범위를 들고 있는다(X1).
     private final int minY, maxY;
+    private final int voidAir;
 
     @Override public int minBuildHeight() { return minY; }
 

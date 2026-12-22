@@ -1,0 +1,41 @@
+{
+ "name": "viaversion",
+ "plugins": [
+  "viaversion"
+ ],
+ "steps": [
+  {
+   "chat": "/viaversion",
+   "wait": 2500
+  },
+  {
+   "chat": "/viaversion list",
+   "wait": 2500
+  },
+  {
+   "console": "viaversion list"
+  },
+  {
+   "chat": "/viaversion pps",
+   "wait": 2500
+  },
+  {
+   "join": "Other",
+   "wait": 3000
+  },
+  {
+   "chat": "/viaversion list",
+   "wait": 2500
+  },
+  {
+   "chat": "/viaversion autoteam"
+  },
+  {
+   "console": "viaversion reload",
+   "wait": 4000
+  },
+  {
+   "quit": "Other"
+  }
+ ]
+}

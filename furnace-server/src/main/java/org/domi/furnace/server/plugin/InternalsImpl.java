@@ -31,6 +31,7 @@ public final class InternalsImpl implements Internals {
 
     private final ChunkInternalsImpl chunks;
     private final BlockStateInternalsImpl blockStates = new BlockStateInternalsImpl();
+    private final PacketCodecInternalsImpl packetCodec;
 
     /** 공개 API 구현이 다리와 같은 서버 코드를 쓰도록 내준다(api.internal 타입 없이). */
     ChunkInternalsImpl chunksImpl() { return chunks; }
@@ -41,6 +42,7 @@ public final class InternalsImpl implements Internals {
         this.scoreboards = new ScoreboardInternalsImpl(host);
         this.stats = new StatsInternalsImpl(host);
         this.chat = new ChatInternalsImpl(host);
+        this.packetCodec = new PacketCodecInternalsImpl(() -> host.packetsImpl().codec());
     }
 
     /** 청크 거울 훅을 꽂는다 — 다리를 거치지 않고 청크에 거울을 붙이는 시험·벤치용(서버는 다리가 올라올 때 스스로 꽂는다). */
@@ -636,6 +638,9 @@ public final class InternalsImpl implements Internals {
         noteCaller();   // 플러그인이 다리를 직접 꺼내 쓰면 남긴다(호환 계층이 꺼낼 때는 남기지 않는다)
         return chunks;
     }
+
+    @Override
+    public org.domi.furnace.api.internal.PacketCodecInternals packetCodec() { return packetCodec; }
 
     @Override
     public org.domi.furnace.api.internal.BlockStateInternals blockStates() { return blockStates; }

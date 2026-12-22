@@ -1,183 +1,170 @@
 package net.minecraft.world.level;
 
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerLevel;
+
 /**
- * 바닐라 게임 규칙 묶음(Mojang 이름 shim, T-203·NMS shim 5c). 값을 베끼지 않고 그 월드의 규칙(/gamerule·Bukkit {@code World#setGameRule} 과
- * 같은 상태)을 본다. 아무 스레드에서 읽고 쓴다. 월드 없이 만든 묶음({@code new GameRules()})은 바닐라처럼 기본값에서 시작하는 따로 떨어진 값이다.
- * <p>바꾸기는 {@code /gamerule} 처럼 즉시 적용·알림이고 그 월드만 바뀐다. 이벤트({@code WorldGameRuleChangeEvent})는 내지 않는다 — Paper 도 이
- * NMS 길에서는 내지 않는다.
- * 규칙 상수 51개는 바닐라 1.21.1 순서·이름 그대로다(서버 jar 에서 기계로 뽑음).
+ * 바닐라 게임 규칙 묶음(Mojang 이름 shim, T-203·NMS shim 5c). 규칙 종류 표·값 객체·번호 배열은 바닐라 짜임 그대로다(복사·저장·옮기기·명령 인자는
+ * Paper 몸통이 이 표로 돈다). 다만 월드의 묶음은 값을 베끼지 않는다: 값 객체가 그 월드의 규칙(/gamerule·Bukkit {@code World#setGameRule} 과 같은
+ * 상태)을 읽고 쓴다. 아무 스레드에서 읽고 쓴다. 월드 없이 만든 묶음({@code new GameRules()}·{@code copy()})은 기본값(또는 복사한 때의 값)에서
+ * 시작하는 따로 떨어진 값이다.
+ * <p>월드 값 쓰기는 {@code /gamerule} 처럼 서버가 효과·알림까지 하고 그 월드만 바뀐다. 이벤트({@code WorldGameRuleChangeEvent})는 바닐라 명령 길
+ * ({@code setFromArgument})에서만 낸다 — Paper 와 같다.
+ * 규칙 상수 51개는 바닐라 1.21.1 순서·이름·갈래·기본값 그대로다(서버 jar 에서 기계로 뽑음).
  */
 class GameRules {
 
     static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(GameRules.class);
+    /** 규칙 종류 표(이름순). 플러그인이 더한 규칙도 여기 들어가고, 그 뒤에 만든 묶음이 그 규칙을 갖는다. */
+    private static final Map<Key<?>, Type<?>> GAME_RULE_TYPES = new java.util.TreeMap<>(java.util.Comparator.comparing((Key<?> k) -> k.id));
 
-    private final org.domi.furnace.api.world.World world;
-    /** 월드 없는 묶음에서 바꾼 값(규칙 이름 → Boolean·Integer). */
-    private final java.util.Map<String, Object> detached = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final Key<BooleanValue> RULE_DOFIRETICK = register("doFireTick", Category.UPDATES, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_MOBGRIEFING = register("mobGriefing", Category.MOBS, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_KEEPINVENTORY = register("keepInventory", Category.PLAYER, BooleanValue.create(false));
+    public static final Key<BooleanValue> RULE_DOMOBSPAWNING = register("doMobSpawning", Category.SPAWNING, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_DOMOBLOOT = register("doMobLoot", Category.DROPS, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_PROJECTILESCANBREAKBLOCKS = register("projectilesCanBreakBlocks", Category.DROPS, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_DOBLOCKDROPS = register("doTileDrops", Category.DROPS, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_DOENTITYDROPS = register("doEntityDrops", Category.DROPS, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_COMMANDBLOCKOUTPUT = register("commandBlockOutput", Category.CHAT, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_NATURAL_REGENERATION = register("naturalRegeneration", Category.PLAYER, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_DAYLIGHT = register("doDaylightCycle", Category.UPDATES, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_LOGADMINCOMMANDS = register("logAdminCommands", Category.CHAT, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_SHOWDEATHMESSAGES = register("showDeathMessages", Category.CHAT, BooleanValue.create(true));
+    public static final Key<IntegerValue> RULE_RANDOMTICKING = register("randomTickSpeed", Category.UPDATES, IntegerValue.create(3));
+    public static final Key<BooleanValue> RULE_SENDCOMMANDFEEDBACK = register("sendCommandFeedback", Category.CHAT, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_REDUCEDDEBUGINFO = register("reducedDebugInfo", Category.MISC, BooleanValue.create(false, GameRules::reducedDebugInfo));
+    public static final Key<BooleanValue> RULE_SPECTATORSGENERATECHUNKS = register("spectatorsGenerateChunks", Category.PLAYER, BooleanValue.create(true));
+    public static final Key<IntegerValue> RULE_SPAWN_RADIUS = register("spawnRadius", Category.PLAYER, IntegerValue.create(10));
+    public static final Key<BooleanValue> RULE_DISABLE_ELYTRA_MOVEMENT_CHECK = register("disableElytraMovementCheck", Category.PLAYER, BooleanValue.create(false));
+    public static final Key<IntegerValue> RULE_MAX_ENTITY_CRAMMING = register("maxEntityCramming", Category.MOBS, IntegerValue.create(24));
+    public static final Key<BooleanValue> RULE_WEATHER_CYCLE = register("doWeatherCycle", Category.UPDATES, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_LIMITED_CRAFTING = register("doLimitedCrafting", Category.PLAYER, BooleanValue.create(false, (l, v) -> gameEvent(l, net.minecraft.network.protocol.game.ClientboundGameEventPacket.LIMITED_CRAFTING, v)));
+    public static final Key<IntegerValue> RULE_MAX_COMMAND_CHAIN_LENGTH = register("maxCommandChainLength", Category.MISC, IntegerValue.create(65536));
+    public static final Key<IntegerValue> RULE_MAX_COMMAND_FORK_COUNT = register("maxCommandForkCount", Category.MISC, IntegerValue.create(65536));
+    public static final Key<IntegerValue> RULE_COMMAND_MODIFICATION_BLOCK_LIMIT = register("commandModificationBlockLimit", Category.MISC, IntegerValue.create(32768));
+    public static final Key<BooleanValue> RULE_ANNOUNCE_ADVANCEMENTS = register("announceAdvancements", Category.CHAT, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_DISABLE_RAIDS = register("disableRaids", Category.MOBS, BooleanValue.create(false));
+    public static final Key<BooleanValue> RULE_DOINSOMNIA = register("doInsomnia", Category.SPAWNING, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_DO_IMMEDIATE_RESPAWN = register("doImmediateRespawn", Category.PLAYER, BooleanValue.create(false, (l, v) -> gameEvent(l, net.minecraft.network.protocol.game.ClientboundGameEventPacket.IMMEDIATE_RESPAWN, v)));
+    public static final Key<IntegerValue> RULE_PLAYERS_NETHER_PORTAL_DEFAULT_DELAY = register("playersNetherPortalDefaultDelay", Category.PLAYER, IntegerValue.create(80));
+    public static final Key<IntegerValue> RULE_PLAYERS_NETHER_PORTAL_CREATIVE_DELAY = register("playersNetherPortalCreativeDelay", Category.PLAYER, IntegerValue.create(1));
+    public static final Key<BooleanValue> RULE_DROWNING_DAMAGE = register("drowningDamage", Category.PLAYER, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_FALL_DAMAGE = register("fallDamage", Category.PLAYER, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_FIRE_DAMAGE = register("fireDamage", Category.PLAYER, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_FREEZE_DAMAGE = register("freezeDamage", Category.PLAYER, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_DO_PATROL_SPAWNING = register("doPatrolSpawning", Category.SPAWNING, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_DO_TRADER_SPAWNING = register("doTraderSpawning", Category.SPAWNING, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_DO_WARDEN_SPAWNING = register("doWardenSpawning", Category.SPAWNING, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_FORGIVE_DEAD_PLAYERS = register("forgiveDeadPlayers", Category.MOBS, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_UNIVERSAL_ANGER = register("universalAnger", Category.MOBS, BooleanValue.create(false));
+    public static final Key<IntegerValue> RULE_PLAYERS_SLEEPING_PERCENTAGE = register("playersSleepingPercentage", Category.PLAYER, IntegerValue.create(100));
+    public static final Key<BooleanValue> RULE_BLOCK_EXPLOSION_DROP_DECAY = register("blockExplosionDropDecay", Category.DROPS, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_MOB_EXPLOSION_DROP_DECAY = register("mobExplosionDropDecay", Category.DROPS, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_TNT_EXPLOSION_DROP_DECAY = register("tntExplosionDropDecay", Category.DROPS, BooleanValue.create(false));
+    public static final Key<IntegerValue> RULE_SNOW_ACCUMULATION_HEIGHT = register("snowAccumulationHeight", Category.UPDATES, IntegerValue.create(1));
+    public static final Key<BooleanValue> RULE_WATER_SOURCE_CONVERSION = register("waterSourceConversion", Category.UPDATES, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_LAVA_SOURCE_CONVERSION = register("lavaSourceConversion", Category.UPDATES, BooleanValue.create(false));
+    public static final Key<BooleanValue> RULE_GLOBAL_SOUND_EVENTS = register("globalSoundEvents", Category.MISC, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_DO_VINES_SPREAD = register("doVinesSpread", Category.UPDATES, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_ENDER_PEARLS_VANISH_ON_DEATH = register("enderPearlsVanishOnDeath", Category.PLAYER, BooleanValue.create(true));
+    public static final Key<IntegerValue> RULE_SPAWN_CHUNK_RADIUS = register("spawnChunkRadius", Category.MISC, IntegerValue.create(2, 0, 32, (l, v) -> { }));
 
-    /** 호환 모듈 전용 — world 는 규칙을 가진 월드(없으면 null). */
-    public GameRules(org.domi.furnace.api.world.World world) { this.world = world; }
+    private final Map<Key<?>, Value<?>> rules;
+    private final Value<?>[] gameruleArray;
 
-    public GameRules() { this((org.domi.furnace.api.world.World) null); }
-
-    /** 이 규칙 묶음의 월드(없으면 null). */
-    public org.domi.furnace.api.world.World furnaceWorld() { return world; }
-
-    /** 바닐라 GAME_RULE_TYPES: 이름 순 규칙 → 종류. */
-    private static final java.util.Map<Key<?>, Type<?>> GAME_RULE_TYPES = new java.util.TreeMap<>(java.util.Comparator.comparing((Key<?> k) -> k.id));
-
-    public static final Key<BooleanValue> RULE_DOFIRETICK = bool("doFireTick", Category.UPDATES, false);
-    public static final Key<BooleanValue> RULE_MOBGRIEFING = bool("mobGriefing", Category.MOBS, false);
-    public static final Key<BooleanValue> RULE_KEEPINVENTORY = bool("keepInventory", Category.PLAYER, false);
-    public static final Key<BooleanValue> RULE_DOMOBSPAWNING = bool("doMobSpawning", Category.SPAWNING, false);
-    public static final Key<BooleanValue> RULE_DOMOBLOOT = bool("doMobLoot", Category.DROPS, false);
-    public static final Key<BooleanValue> RULE_PROJECTILESCANBREAKBLOCKS = bool("projectilesCanBreakBlocks", Category.DROPS, false);
-    public static final Key<BooleanValue> RULE_DOBLOCKDROPS = bool("doTileDrops", Category.DROPS, false);
-    public static final Key<BooleanValue> RULE_DOENTITYDROPS = bool("doEntityDrops", Category.DROPS, false);
-    public static final Key<BooleanValue> RULE_COMMANDBLOCKOUTPUT = bool("commandBlockOutput", Category.CHAT, false);
-    public static final Key<BooleanValue> RULE_NATURAL_REGENERATION = bool("naturalRegeneration", Category.PLAYER, false);
-    public static final Key<BooleanValue> RULE_DAYLIGHT = bool("doDaylightCycle", Category.UPDATES, false);
-    public static final Key<BooleanValue> RULE_LOGADMINCOMMANDS = bool("logAdminCommands", Category.CHAT, false);
-    public static final Key<BooleanValue> RULE_SHOWDEATHMESSAGES = bool("showDeathMessages", Category.CHAT, false);
-    public static final Key<IntegerValue> RULE_RANDOMTICKING = integer("randomTickSpeed", Category.UPDATES, com.mojang.brigadier.arguments.IntegerArgumentType::integer, false);
-    public static final Key<BooleanValue> RULE_SENDCOMMANDFEEDBACK = bool("sendCommandFeedback", Category.CHAT, false);
-    public static final Key<BooleanValue> RULE_REDUCEDDEBUGINFO = bool("reducedDebugInfo", Category.MISC, true);
-    public static final Key<BooleanValue> RULE_SPECTATORSGENERATECHUNKS = bool("spectatorsGenerateChunks", Category.PLAYER, false);
-    public static final Key<IntegerValue> RULE_SPAWN_RADIUS = integer("spawnRadius", Category.PLAYER, com.mojang.brigadier.arguments.IntegerArgumentType::integer, false);
-    public static final Key<BooleanValue> RULE_DISABLE_ELYTRA_MOVEMENT_CHECK = bool("disableElytraMovementCheck", Category.PLAYER, false);
-    public static final Key<IntegerValue> RULE_MAX_ENTITY_CRAMMING = integer("maxEntityCramming", Category.MOBS, com.mojang.brigadier.arguments.IntegerArgumentType::integer, false);
-    public static final Key<BooleanValue> RULE_WEATHER_CYCLE = bool("doWeatherCycle", Category.UPDATES, false);
-    public static final Key<BooleanValue> RULE_LIMITED_CRAFTING = bool("doLimitedCrafting", Category.PLAYER, true);
-    public static final Key<IntegerValue> RULE_MAX_COMMAND_CHAIN_LENGTH = integer("maxCommandChainLength", Category.MISC, com.mojang.brigadier.arguments.IntegerArgumentType::integer, false);
-    public static final Key<IntegerValue> RULE_MAX_COMMAND_FORK_COUNT = integer("maxCommandForkCount", Category.MISC, com.mojang.brigadier.arguments.IntegerArgumentType::integer, false);
-    public static final Key<IntegerValue> RULE_COMMAND_MODIFICATION_BLOCK_LIMIT = integer("commandModificationBlockLimit", Category.MISC, com.mojang.brigadier.arguments.IntegerArgumentType::integer, false);
-    public static final Key<BooleanValue> RULE_ANNOUNCE_ADVANCEMENTS = bool("announceAdvancements", Category.CHAT, false);
-    public static final Key<BooleanValue> RULE_DISABLE_RAIDS = bool("disableRaids", Category.MOBS, false);
-    public static final Key<BooleanValue> RULE_DOINSOMNIA = bool("doInsomnia", Category.SPAWNING, false);
-    public static final Key<BooleanValue> RULE_DO_IMMEDIATE_RESPAWN = bool("doImmediateRespawn", Category.PLAYER, true);
-    public static final Key<IntegerValue> RULE_PLAYERS_NETHER_PORTAL_DEFAULT_DELAY = integer("playersNetherPortalDefaultDelay", Category.PLAYER, com.mojang.brigadier.arguments.IntegerArgumentType::integer, false);
-    public static final Key<IntegerValue> RULE_PLAYERS_NETHER_PORTAL_CREATIVE_DELAY = integer("playersNetherPortalCreativeDelay", Category.PLAYER, com.mojang.brigadier.arguments.IntegerArgumentType::integer, false);
-    public static final Key<BooleanValue> RULE_DROWNING_DAMAGE = bool("drowningDamage", Category.PLAYER, false);
-    public static final Key<BooleanValue> RULE_FALL_DAMAGE = bool("fallDamage", Category.PLAYER, false);
-    public static final Key<BooleanValue> RULE_FIRE_DAMAGE = bool("fireDamage", Category.PLAYER, false);
-    public static final Key<BooleanValue> RULE_FREEZE_DAMAGE = bool("freezeDamage", Category.PLAYER, false);
-    public static final Key<BooleanValue> RULE_DO_PATROL_SPAWNING = bool("doPatrolSpawning", Category.SPAWNING, false);
-    public static final Key<BooleanValue> RULE_DO_TRADER_SPAWNING = bool("doTraderSpawning", Category.SPAWNING, false);
-    public static final Key<BooleanValue> RULE_DO_WARDEN_SPAWNING = bool("doWardenSpawning", Category.SPAWNING, false);
-    public static final Key<BooleanValue> RULE_FORGIVE_DEAD_PLAYERS = bool("forgiveDeadPlayers", Category.MOBS, false);
-    public static final Key<BooleanValue> RULE_UNIVERSAL_ANGER = bool("universalAnger", Category.MOBS, false);
-    public static final Key<IntegerValue> RULE_PLAYERS_SLEEPING_PERCENTAGE = integer("playersSleepingPercentage", Category.PLAYER, com.mojang.brigadier.arguments.IntegerArgumentType::integer, false);
-    public static final Key<BooleanValue> RULE_BLOCK_EXPLOSION_DROP_DECAY = bool("blockExplosionDropDecay", Category.DROPS, false);
-    public static final Key<BooleanValue> RULE_MOB_EXPLOSION_DROP_DECAY = bool("mobExplosionDropDecay", Category.DROPS, false);
-    public static final Key<BooleanValue> RULE_TNT_EXPLOSION_DROP_DECAY = bool("tntExplosionDropDecay", Category.DROPS, false);
-    public static final Key<IntegerValue> RULE_SNOW_ACCUMULATION_HEIGHT = integer("snowAccumulationHeight", Category.UPDATES, com.mojang.brigadier.arguments.IntegerArgumentType::integer, false);
-    public static final Key<BooleanValue> RULE_WATER_SOURCE_CONVERSION = bool("waterSourceConversion", Category.UPDATES, false);
-    public static final Key<BooleanValue> RULE_LAVA_SOURCE_CONVERSION = bool("lavaSourceConversion", Category.UPDATES, false);
-    public static final Key<BooleanValue> RULE_GLOBAL_SOUND_EVENTS = bool("globalSoundEvents", Category.MISC, false);
-    public static final Key<BooleanValue> RULE_DO_VINES_SPREAD = bool("doVinesSpread", Category.UPDATES, false);
-    public static final Key<BooleanValue> RULE_ENDER_PEARLS_VANISH_ON_DEATH = bool("enderPearlsVanishOnDeath", Category.PLAYER, false);
-    public static final Key<IntegerValue> RULE_SPAWN_CHUNK_RADIUS = integer("spawnChunkRadius", Category.MISC, () -> com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 32), true);
-
-    /** 규칙 하나. 기본값은 서버의 규칙 표가 안다. notifies: 바닐라에서 값이 바뀌면 접속자에게 알리거나 청크를 다시 잡는 규칙. */
-    private static Key<BooleanValue> bool(String id, Category category, boolean notifies) {
-        Key<BooleanValue> k = new Key<>(id, category, true);
-        GAME_RULE_TYPES.put(k, new Type<BooleanValue>(com.mojang.brigadier.arguments.BoolArgumentType::bool, t -> new BooleanValue(t, byDefault(k.<Boolean>furnace())),
-                notifies ? (level, value) -> value.furnaceNotify(level) : (level, value) -> { }, GameRuleTypeVisitor::visitBoolean));
-        return k;
+    private static <T extends Value<T>> Key<T> register(String name, Category category, Type<T> type) {
+        Key<T> key = new Key<>(name, category);
+        if (GAME_RULE_TYPES.put(key, type) != null) throw new IllegalStateException("Duplicate game rule registration for " + name);
+        return key;
     }
 
-    private static Key<IntegerValue> integer(String id, Category category, java.util.function.Supplier<com.mojang.brigadier.arguments.ArgumentType<?>> argument, boolean notifies) {
-        Key<IntegerValue> k = new Key<>(id, category, false);
-        GAME_RULE_TYPES.put(k, new Type<IntegerValue>(argument, t -> new IntegerValue(t, byDefault(k.<Integer>furnace())),
-                notifies ? (level, value) -> value.furnaceNotify(level) : (level, value) -> { }, GameRuleTypeVisitor::visitInteger));
-        return k;
+    /** 새 값이 온 규칙의 알림(월드 없는 값에서만 부른다 — 월드 값은 서버가 이미 알렸다). */
+    private static void reducedDebugInfo(ServerLevel level, BooleanValue value) {
+        byte event = (byte) (value.get() ? 22 : 23);
+        for (var player : level.players()) player.connection.send(new net.minecraft.network.protocol.game.ClientboundEntityEventPacket(player, event));
     }
 
-    private static <V> V byDefault(org.domi.furnace.api.world.GameRule<V> rule) { return org.domi.furnace.api.Furnace.server().gameRules().defaultValue(rule); }
-
-    /** 바닐라: 기본값에 저장된 값(이름 → 글자)을 덮는다. */
-    public GameRules(com.mojang.serialization.DynamicLike<?> tag) {
-        this();
-        loadFromTag(tag);
+    private static void gameEvent(ServerLevel level, net.minecraft.network.protocol.game.ClientboundGameEventPacket.Type event, BooleanValue value) {
+        for (var player : level.players()) player.connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(event, value.get() ? 1.0F : 0.0F));
     }
 
-    private void loadFromTag(com.mojang.serialization.DynamicLike<?> tag) {
-        for (Key<?> k : GAME_RULE_TYPES.keySet()) tag.get(k.id).asString().result().ifPresent(view(k)::deserialize);
-    }
-
-    /** 바닐라 createTag: 규칙마다 이름 → 값의 글자(level.dat 의 GameRules 와 같은 꼴). */
-    public net.minecraft.nbt.CompoundTag createTag() {
-        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
-        for (Key<?> k : GAME_RULE_TYPES.keySet()) tag.putString(k.id, view(k).serialize());
-        return tag;
-    }
-
-    /** 바닐라 copy: 지금 값을 든 월드 없는 묶음. 고쳐도 원래 월드는 그대로다. */
-    public GameRules copy() {
-        GameRules out = new GameRules();
-        for (Key<?> k : GAME_RULE_TYPES.keySet()) out.view(k).deserialize(view(k).serialize());
-        return out;
-    }
-
-    /** 바닐라 assignFrom: 다른 묶음의 값을 모두 옮긴다. */
-    public void assignFrom(GameRules rules, net.minecraft.server.level.ServerLevel level) {
-        for (Key<?> k : GAME_RULE_TYPES.keySet()) assignCap(k, rules, level);
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private void assignCap(Key<?> key, GameRules rules, net.minecraft.server.level.ServerLevel level) { ((Value) view(key)).setFrom(rules.view(key), level); }
-
-    /** 바닐라 visitGameRuleTypes: 이름 순으로 규칙마다 visit, 그다음 종류별 visit. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static void visitGameRuleTypes(GameRuleTypeVisitor visitor) {
-        GAME_RULE_TYPES.forEach((k, type) -> {
-            visitor.visit((Key) k, (Type) type);
-            ((Type) type).callVisitor(visitor, k);
+    /** 호환 모듈 전용 — 월드의 규칙을 보는 묶음(서버가 모르는 규칙, 곧 플러그인이 표에 더한 규칙은 이 묶음 안의 값이다). */
+    public static GameRules furnaceOf(org.domi.furnace.api.world.World world) {
+        GameRules rules = new GameRules();
+        var known = org.domi.furnace.api.Furnace.server().gameRules();
+        rules.rules.forEach((key, value) -> {
+            if (known.find(key.id).isPresent()) value.world = world;
+            value.id = key.id;
         });
+        return rules;
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private Value<?> view(Key<?> key) { return getRule((Key) key); }
+    public GameRules() { this(defaults()); }
 
-    /** 바닐라 getRule(key): 그 규칙의 값 보기. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public <T extends Value<T>> T getRule(Key<T> key) {
-        Key raw = key;
-        return (T) (key.bool ? new BooleanValue(this, raw) : new IntegerValue(this, raw));
+    private static Map<Key<?>, Value<?>> defaults() {
+        var values = com.google.common.collect.ImmutableMap.<Key<?>, Value<?>>builder();
+        GAME_RULE_TYPES.forEach((key, type) -> values.put(key, type.createRule()));
+        return values.build();
     }
+
+    private GameRules(Map<Key<?>, Value<?>> rules) {
+        this.rules = rules;
+        int size = 0;
+        for (Key<?> key : rules.keySet()) size = Math.max(size, key.gameRuleIndex + 1);
+        gameruleArray = new Value<?>[size];
+        rules.forEach((key, value) -> gameruleArray[key.gameRuleIndex] = value);
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T extends Value<T>> T getRule(Key<T> key) { return key == null ? null : (T) gameruleArray[key.gameRuleIndex]; }
 
     public boolean getBoolean(Key<BooleanValue> key) { return getRule(key).get(); }
 
     public int getInt(Key<IntegerValue> key) { return getRule(key).get(); }
 
-    private <V> V read(org.domi.furnace.api.world.GameRule<V> rule) {
-        if (world != null) return world.gameRule(rule);
-        Object v = detached.get(rule.name());
-        return v != null ? rule.type().cast(v) : org.domi.furnace.api.Furnace.server().gameRules().defaultValue(rule);
-    }
+    /** 바닐라 규칙 갈래(만들기 화면의 묶음). */
+    public enum Category {
+        PLAYER("gamerule.category.player"),
+        MOBS("gamerule.category.mobs"),
+        SPAWNING("gamerule.category.spawning"),
+        DROPS("gamerule.category.drops"),
+        UPDATES("gamerule.category.updates"),
+        CHAT("gamerule.category.chat"),
+        MISC("gamerule.category.misc");
 
-    private <V> void write(org.domi.furnace.api.world.GameRule<V> rule, V value) {
-        if (world != null) world.setGameRule(rule, value);
-        else detached.put(rule.name(), value);
+        private final String descriptionId;
+
+        Category(String descriptionId) { this.descriptionId = descriptionId; }
+
+        public String getDescriptionId() { return descriptionId; }
     }
 
     /** 바닐라 규칙 열쇠: 이름(예: doDaylightCycle)으로 구별된다. */
     public static final class Key<T extends Value<T>> {
-        private final String id;
+        private static int lastGameRuleIndex = 0;
+        public final int gameRuleIndex = lastGameRuleIndex++;
+        final String id;
         private final Category category;
-        final boolean bool;
 
-        private Key(String id, Category category, boolean bool) {
+        public Key(String id, Category category) {
             this.id = id;
             this.category = category;
-            this.bool = bool;
         }
-
-        public Category getCategory() { return category; }
 
         public String getId() { return id; }
 
         public String getDescriptionId() { return "gamerule." + id; }
+
+        public Category getCategory() { return category; }
 
         @Override
         public String toString() { return id; }
@@ -187,26 +174,29 @@ class GameRules {
 
         @Override
         public int hashCode() { return id.hashCode(); }
+    }
 
-        @SuppressWarnings("unchecked")
-        <V> org.domi.furnace.api.world.GameRule<V> furnace() {
-            return (org.domi.furnace.api.world.GameRule<V>) (bool ? org.domi.furnace.api.world.GameRule.bool(id) : org.domi.furnace.api.world.GameRule.integer(id));
+    /** 바닐라 규칙 종류: 명령 인자·기본값 만들기·바뀜 알림. */
+    public static class Type<T extends Value<T>> {
+        final Supplier<ArgumentType<?>> argument;
+        private final Function<Type<T>, T> constructor;
+        final BiConsumer<ServerLevel, T> callback;
+        private final VisitorCaller<T> visitorCaller;
+
+        Type(Supplier<ArgumentType<?>> argument, Function<Type<T>, T> constructor, BiConsumer<ServerLevel, T> callback, VisitorCaller<T> visitorCaller) {
+            this.argument = argument;
+            this.constructor = constructor;
+            this.callback = callback;
+            this.visitorCaller = visitorCaller;
         }
+
+        public T createRule() { return constructor.apply(this); }
     }
 
-    /** 규칙의 갈래(설정 화면의 묶음). */
-    public enum Category {
-        PLAYER("gamerule.category.player"), MOBS("gamerule.category.mobs"), SPAWNING("gamerule.category.spawning"), DROPS("gamerule.category.drops"),
-        UPDATES("gamerule.category.updates"), CHAT("gamerule.category.chat"), MISC("gamerule.category.misc");
-
-        private final String descriptionId;
-
-        Category(String descriptionId) { this.descriptionId = descriptionId; }
-
-        public String getDescriptionId() { return descriptionId; }
+    interface VisitorCaller<T extends Value<T>> {
+        void call(GameRuleTypeVisitor visitor, Key<T> key, Type<T> type);
     }
 
-    /** {@link #visitGameRuleTypes} 가 부르는 방문자. */
     public interface GameRuleTypeVisitor {
         default <T extends Value<T>> void visit(Key<T> key, Type<T> type) { }
 
@@ -215,88 +205,29 @@ class GameRules {
         default void visitInteger(Key<IntegerValue> key, Type<IntegerValue> type) { }
     }
 
-    interface VisitorCaller<T extends Value<T>> {
-        void call(GameRuleTypeVisitor visitor, Key<T> key, Type<T> type);
-    }
-
-    /** 규칙의 종류: 명령 인자·기본값·바뀐 뒤의 일. */
-    public static class Type<T extends Value<T>> {
-        final java.util.function.Supplier<com.mojang.brigadier.arguments.ArgumentType<?>> argument;
-        private final java.util.function.Function<Type<T>, T> constructor;
-        final java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel, T> callback;
-        private final VisitorCaller<T> visitorCaller;
-
-        Type(java.util.function.Supplier<com.mojang.brigadier.arguments.ArgumentType<?>> argument, java.util.function.Function<Type<T>, T> constructor,
-             java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel, T> callback, VisitorCaller<T> visitorCaller) {
-            this.argument = argument;
-            this.constructor = constructor;
-            this.callback = callback;
-            this.visitorCaller = visitorCaller;
-        }
-
-        public com.mojang.brigadier.builder.RequiredArgumentBuilder<net.minecraft.commands.CommandSourceStack, ?> createArgument(String name) {
-            return com.mojang.brigadier.builder.RequiredArgumentBuilder.argument(name, argument.get());
-        }
-
-        public T createRule() { return constructor.apply(this); }
-
-        public void callVisitor(GameRuleTypeVisitor visitor, Key<T> key) { visitorCaller.call(visitor, key, this); }
-    }
-
-    /**
-     * 바닐라 규칙 값. {@link #getRule} 이 준 것은 그 묶음의 규칙을 가리키는 보기다(같은 월드·같은 열쇠의 보기는 모두 같은 값을 본다). 플러그인이
-     * 만들었거나 복사한 것(rules 가 null)은 제 값을 든다.
-     */
+    /** 바닐라 규칙 값. 월드 묶음의 값이면 그 월드의 규칙을 읽고 쓴다. */
     public abstract static class Value<T extends Value<T>> {
-        final GameRules rules;
-        final Key<T> key;
         protected final Type<T> type;
+        /** 이 값이 사는 월드(따로 떨어진 값이면 null)와 그 규칙 이름. 묶음을 만들 때 한 번 정한다. */
+        org.domi.furnace.api.world.World world;
+        String id;
 
-        @SuppressWarnings("unchecked")
-        Value(GameRules rules, Key<T> key) {
-            this.rules = rules;
-            this.key = key;
-            this.type = (Type<T>) GAME_RULE_TYPES.get(key);
-        }
+        public Value(Type<T> type) { this.type = type; }
 
-        public Value(Type<T> type) {
-            this.rules = null;
-            this.key = null;
-            this.type = type;
-        }
+        protected abstract void updateFromArgument(CommandContext<CommandSourceStack> context, String name, Key<T> key);
 
-        protected abstract void updateFromArgument(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> context, String name, Key<T> key);
-
-        public void setFromArgument(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> context, String name, Key<T> key) {
+        public void setFromArgument(CommandContext<CommandSourceStack> context, String name, Key<T> key) {
             updateFromArgument(context, name, key);
             onChanged(context.getSource().getLevel());
         }
 
-        /** 바닐라 onChanged: 규칙이 바뀐 뒤의 일. level 이 null 이면 아무 일도 없다. */
-        public void onChanged(net.minecraft.server.level.ServerLevel level) {
-            if (level != null) type.callback.accept(level, getSelf());
-        }
-
-        /**
-         * 알리는 규칙의 뒷일. 월드의 값이면 서버가 쓸 때 이미 알렸다. 어느 월드의 것도 아닌 값이면 바닐라는 접속자에게 월드와 다른 값을 알리게 되니
-         * UnsupportedNmsCall 로 알린다.
-         */
-        void furnaceNotify(net.minecraft.server.level.ServerLevel level) {
-            if (rules == null || rules.world == null) {
-                throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("GameRules$Value#onChanged", "this value does not belong to a world - pass a null level, or set the rule of the world");
-            }
-        }
-
-        /** Paper: 바꾸기 전에 WorldGameRuleChangeEvent — 취소면 null, 아니면 이벤트에 남은 값의 글자. */
-        static String furnaceAsk(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> context, Key<?> key, String value) {
-            var source = context.getSource();
-            var event = new io.papermc.paper.event.world.WorldGameRuleChangeEvent(source.getLevel().getWorld(), source.getBukkitSender(), org.bukkit.GameRule.getByName(key.toString()), value);
-            return event.callEvent() ? event.getValue() : null;
+        /** 월드 값은 쓰는 순간 서버가 효과·알림을 했으므로 할 일이 없다. */
+        public void onChanged(ServerLevel level) {
+            if (level != null && world == null) type.callback.accept(level, getSelf());
         }
 
         public abstract void deserialize(String value);
 
-        /** 바닐라 serialize: 지금 값의 글자. */
         public abstract String serialize();
 
         @Override
@@ -308,40 +239,46 @@ class GameRules {
 
         protected abstract T copy();
 
-        public abstract void setFrom(T rule, net.minecraft.server.level.ServerLevel level);
+        public abstract void setFrom(T rule, ServerLevel level);
+
+        /** 명령이 바꾸기 전 Paper 이벤트: 바꿀 값(플러그인이 고칠 수 있다), 막혔으면 null. */
+        static String askEvent(CommandContext<CommandSourceStack> context, Key<?> key, String value) {
+            CommandSourceStack source = context.getSource();
+            var event = new io.papermc.paper.event.world.WorldGameRuleChangeEvent(source.getLevel() == null ? null : source.getLevel().getWorld(),
+                    source.getBukkitSender(), org.bukkit.GameRule.getByName(key.toString()), value);
+            return event.callEvent() ? event.getValue() : null;
+        }
     }
 
     public static class BooleanValue extends Value<BooleanValue> {
-        private boolean value;
+        /** 따로 떨어진 값(월드 값이면 안 쓴다). */
+        private boolean loose;
 
-        BooleanValue(GameRules rules, Key<BooleanValue> key) { super(rules, key); }
+        static Type<BooleanValue> create(boolean initial, BiConsumer<ServerLevel, BooleanValue> callback) {
+            return new Type<>(BoolArgumentType::bool, type -> new BooleanValue(type, initial), callback, GameRuleTypeVisitor::visitBoolean);
+        }
 
-        public BooleanValue(Type<BooleanValue> type, boolean value) {
+        static Type<BooleanValue> create(boolean initial) { return create(initial, (level, value) -> { }); }
+
+        public BooleanValue(Type<BooleanValue> type, boolean initial) {
             super(type);
-            this.value = value;
+            loose = initial;
         }
 
-        static Type<BooleanValue> create(boolean value, java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel, BooleanValue> callback) {
-            return new Type<>(com.mojang.brigadier.arguments.BoolArgumentType::bool, t -> new BooleanValue(t, value), callback, GameRuleTypeVisitor::visitBoolean);
+        private void put(boolean value) {
+            if (world != null) world.setGameRule(org.domi.furnace.api.world.GameRule.bool(id), value);
+            else loose = value;
         }
-
-        static Type<BooleanValue> create(boolean value) { return create(value, (level, v) -> { }); }
 
         @Override
-        protected void updateFromArgument(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> context, String name, Key<BooleanValue> key) {
-            String v = furnaceAsk(context, key, String.valueOf(com.mojang.brigadier.arguments.BoolArgumentType.getBool(context, name)));
-            if (v != null) put(Boolean.parseBoolean(v));
+        protected void updateFromArgument(CommandContext<CommandSourceStack> context, String name, Key<BooleanValue> key) {
+            String value = askEvent(context, key, String.valueOf(BoolArgumentType.getBool(context, name)));
+            if (value != null) put(Boolean.parseBoolean(value));
         }
 
-        private void put(boolean v) {
-            if (rules == null) value = v;
-            else rules.write(key.<Boolean>furnace(), v);
-        }
+        public boolean get() { return world != null ? world.gameRule(org.domi.furnace.api.world.GameRule.bool(id)) : loose; }
 
-        public boolean get() { return rules == null ? value : rules.read(key.<Boolean>furnace()); }
-
-        /** Paper set(값, 레벨): 바꾸고 규칙의 효과·알림(/gamerule 과 같다). */
-        public void set(boolean value, net.minecraft.server.level.ServerLevel level) {
+        public void set(boolean value, ServerLevel level) {
             put(value);
             onChanged(level);
         }
@@ -362,44 +299,43 @@ class GameRules {
         protected BooleanValue copy() { return new BooleanValue(type, get()); }
 
         @Override
-        public void setFrom(BooleanValue rule, net.minecraft.server.level.ServerLevel level) { set(rule.get(), level); }
+        public void setFrom(BooleanValue rule, ServerLevel level) { set(rule.get(), level); }
     }
 
     public static class IntegerValue extends Value<IntegerValue> {
-        private int value;
+        /** 따로 떨어진 값(월드 값이면 안 쓴다). */
+        private int loose;
 
-        IntegerValue(GameRules rules, Key<IntegerValue> key) { super(rules, key); }
+        private static Type<IntegerValue> create(int initial, BiConsumer<ServerLevel, IntegerValue> callback) {
+            return new Type<>(IntegerArgumentType::integer, type -> new IntegerValue(type, initial), callback, GameRuleTypeVisitor::visitInteger);
+        }
 
-        public IntegerValue(Type<IntegerValue> type, int value) {
+        static Type<IntegerValue> create(int initial, int min, int max, BiConsumer<ServerLevel, IntegerValue> callback) {
+            // Object 를 거친 형 변환: Brigadier 가 없는 서버에서도 이 클래스가 검증되게 한다(변환 명령은 검증 때 형을 읽지 않는다)
+            return new Type<>(() -> (ArgumentType<?>) (Object) IntegerArgumentType.integer(min, max), type -> new IntegerValue(type, initial), callback, GameRuleTypeVisitor::visitInteger);
+        }
+
+        static Type<IntegerValue> create(int initial) { return create(initial, (level, value) -> { }); }
+
+        public IntegerValue(Type<IntegerValue> type, int initial) {
             super(type);
-            this.value = value;
+            loose = initial;
         }
 
-        private static Type<IntegerValue> create(int value, java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel, IntegerValue> callback) {
-            return new Type<>(com.mojang.brigadier.arguments.IntegerArgumentType::integer, t -> new IntegerValue(t, value), callback, GameRuleTypeVisitor::visitInteger);
+        private void put(int value) {
+            if (world != null) world.setGameRule(org.domi.furnace.api.world.GameRule.integer(id), value);
+            else loose = value;
         }
-
-        static Type<IntegerValue> create(int value, int min, int max, java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel, IntegerValue> callback) {
-            return new Type<>(() -> com.mojang.brigadier.arguments.IntegerArgumentType.integer(min, max), t -> new IntegerValue(t, value), callback, GameRuleTypeVisitor::visitInteger);
-        }
-
-        static Type<IntegerValue> create(int value) { return create(value, (level, v) -> { }); }
 
         @Override
-        protected void updateFromArgument(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> context, String name, Key<IntegerValue> key) {
-            String v = furnaceAsk(context, key, String.valueOf(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, name)));
-            if (v != null) put(Integer.parseInt(v));
+        protected void updateFromArgument(CommandContext<CommandSourceStack> context, String name, Key<IntegerValue> key) {
+            String value = askEvent(context, key, String.valueOf(IntegerArgumentType.getInteger(context, name)));
+            if (value != null) put(Integer.parseInt(value));
         }
 
-        private void put(int v) {
-            if (rules == null) value = v;
-            else rules.write(key.<Integer>furnace(), v);
-        }
+        public int get() { return world != null ? world.gameRule(org.domi.furnace.api.world.GameRule.integer(id)) : loose; }
 
-        public int get() { return rules == null ? value : rules.read(key.<Integer>furnace()); }
-
-        /** Paper set(값, 레벨): 바꾸고 규칙의 효과·알림(/gamerule 과 같다). */
-        public void set(int value, net.minecraft.server.level.ServerLevel level) {
+        public void set(int value, ServerLevel level) {
             put(value);
             onChanged(level);
         }
@@ -410,17 +346,19 @@ class GameRules {
         @Override
         public void deserialize(String value) { put(safeParse(value)); }
 
-        /** 바닐라 tryDeserialize: 명령 인자로 읽어 범위까지 본다. 못 읽으면 거짓이고 값은 그대로, 뒤에 글자가 남으면 값은 바뀌고 거짓. */
+        /** 바닐라 tryDeserialize: 규칙의 인자 형식(범위 포함)으로 읽는다. 읽은 값은 뒤에 글자가 남아도 들어가고, 형식이 틀리면 그대로 두고 거짓. */
         public boolean tryDeserialize(String value) {
             try {
                 var reader = new com.mojang.brigadier.StringReader(value);
                 put((Integer) type.argument.get().parse(reader));
                 return !reader.canRead();
-            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-                return false;
+            } catch (Exception e) {   // 잡는 형에 Brigadier 예외를 적으면 검증 때 읽힌다 — Brigadier 없는 서버에서 이 클래스가 안 올라간다
+                if (e instanceof com.mojang.brigadier.exceptions.CommandSyntaxException) return false;
+                throw (RuntimeException) e;
             }
         }
 
+        /** 빈 문자열·숫자 아님이면 0(숫자 아님은 경고 한 줄). */
         private static int safeParse(String value) {
             if (!value.isEmpty()) {
                 try {
@@ -442,6 +380,6 @@ class GameRules {
         protected IntegerValue copy() { return new IntegerValue(type, get()); }
 
         @Override
-        public void setFrom(IntegerValue rule, net.minecraft.server.level.ServerLevel level) { set(rule.get(), level); }
+        public void setFrom(IntegerValue rule, ServerLevel level) { set(rule.get(), level); }
     }
 }
