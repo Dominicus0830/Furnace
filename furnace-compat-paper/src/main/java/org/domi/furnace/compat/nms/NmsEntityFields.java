@@ -894,4 +894,8 @@ public final class NmsEntityFields {
         self.furnaceSetField("FireworkRocketEntity#attachedToEntity", EntityField.FIREWORK_ATTACHED_TO, value == null ? new java.util.UUID(0L, 0L) : value.getUUID());
         self.furnaceRememberDetachedRef("FireworkRocketEntity#attachedToEntity", value);
     }
+
+    public static boolean patrolling(net.minecraft.world.entity.monster.PatrollingMonster self) { return (Boolean) named(self, "Raider#patrolling"); }
+
+    public static void patrolling(net.minecraft.world.entity.monster.PatrollingMonster self, boolean value) { setNamed(self, "Raider#patrolling", value); }
 }

@@ -2742,6 +2742,7 @@ M	net/minecraft/world/entity/monster/MagmaCube	<init>	(Lnet/minecraft/world/enti
 C	net/minecraft/world/entity/monster/Monster	1057	net/minecraft/world/entity/PathfinderMob	net/minecraft/world/entity/monster/Enemy	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/monster/Monster	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Monster;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/PatrollingMonster	1057	net/minecraft/world/entity/monster/Monster	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/monster/PatrollingMonster	patrolling	Z	2	-
 M	net/minecraft/world/entity/monster/PatrollingMonster	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/PatrollingMonster;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Phantom	33	net/minecraft/world/entity/FlyingMob	net/minecraft/world/entity/monster/Enemy	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/Phantom	shouldBurnInDay	Z	2	-
@@ -4095,6 +4096,7 @@ F	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	lockKey	Lnet/m
 F	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	name	Lnet/minecraft/network/chat/Component;	1	-
 C	net/minecraft/world/level/block/entity/BeaconBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/MenuProvider,net/minecraft/world/Nameable	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	effectRange	D	2	-
+F	net/minecraft/world/level/block/entity/BeaconBlockEntity	lastCheckY	I	2	-
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	levels	I	1	-
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	lockKey	Lnet/minecraft/world/LockCode;	1	-
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	name	Lnet/minecraft/network/chat/Component;	1	-
@@ -4116,13 +4118,20 @@ R	net/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant	minTicksInH
 F	net/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant;>;
 C	net/minecraft/world/level/block/entity/BellBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BellBlockEntity	lastRingTimestamp	J	2	-
+F	net/minecraft/world/level/block/entity/BellBlockEntity	resonating	Z	1	-
+F	net/minecraft/world/level/block/entity/BellBlockEntity	resonationTicks	I	1	-
+F	net/minecraft/world/level/block/entity/BellBlockEntity	shaking	Z	1	-
+F	net/minecraft/world/level/block/entity/BellBlockEntity	ticks	I	1	-
 C	net/minecraft/world/level/block/entity/BlastFurnaceBlockEntity	33	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BlockEntity	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BlockEntity	persistentDataContainer	Lorg/bukkit/craftbukkit/persistence/CraftPersistentDataContainer;	1	-
 C	net/minecraft/world/level/block/entity/BlockEntityType	33	java/lang/Object	-	<T:Lnet/minecraft/world/level/block/entity/BlockEntity;>Ljava/lang/Object;	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BlockEntityType	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/level/block/entity/BlockEntityType<*>;>;
 C	net/minecraft/world/level/block/entity/BrewingStandBlockEntity	33	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/WorldlyContainer	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/BrewingStandBlockEntity	brewTime	I	1	-
+F	net/minecraft/world/level/block/entity/BrewingStandBlockEntity	fuel	I	1	-
 F	net/minecraft/world/level/block/entity/BrewingStandBlockEntity	items	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
+F	net/minecraft/world/level/block/entity/BrewingStandBlockEntity	recipeBrewTime	I	1	-
 C	net/minecraft/world/level/block/entity/BrushableBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BrushableBlockEntity	brushCount	I	2	-
 F	net/minecraft/world/level/block/entity/BrushableBlockEntity	brushCountResetsAtTick	J	2	-
@@ -4175,6 +4184,8 @@ F	net/minecraft/world/level/block/entity/JigsawBlockEntity	selectionPriority	I	2
 C	net/minecraft/world/level/block/entity/JukeboxBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Clearable,net/minecraft/world/ticks/ContainerSingleItem$BlockContainerSingleItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/LecternBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Clearable,net/minecraft/world/MenuProvider,net/minecraft/commands/CommandSource	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	book	Lnet/minecraft/world/item/ItemStack;	0	-
+F	net/minecraft/world/level/block/entity/LecternBlockEntity	page	I	0	-
+F	net/minecraft/world/level/block/entity/LecternBlockEntity	pageCount	I	2	-
 C	net/minecraft/world/level/block/entity/LidBlockEntity	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	1057	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/RandomizableContainer	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SculkCatalystBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider	-	-	paper-server-1.21.1
@@ -4293,6 +4304,12 @@ C	net/minecraft/world/level/block/piston/PistonBaseBlock	33	net/minecraft/world/
 F	net/minecraft/world/level/block/piston/PistonBaseBlock	isSticky	Z	18	-
 C	net/minecraft/world/level/block/piston/PistonHeadBlock	33	net/minecraft/world/level/block/DirectionalBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	deathTicks	I	2	-
+F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	extending	Z	2	-
+F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	isSourcePiston	Z	2	-
+F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	lastTicked	J	2	-
+F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	progress	F	2	-
+F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	progressO	F	2	-
 C	net/minecraft/world/level/block/state/BlockBehaviour	1057	java/lang/Object	net/minecraft/world/flag/FeatureElement	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/state/BlockBehaviour	drops	Lnet/minecraft/resources/ResourceKey;	4	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;
 F	net/minecraft/world/level/block/state/BlockBehaviour	dynamicShape	Z	20	-

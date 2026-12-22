@@ -92,4 +92,68 @@ public final class NmsBlockEntityValues {
     public static long brushableLootTableSeed(BlockEntity be) { return (Long) read(be, "BrushableBlockEntity#lootTableSeed"); }
 
     public static void brushableLootTableSeed(BlockEntity be, long v) { write(be, "BrushableBlockEntity#lootTableSeed", v); }
+
+    public static int beaconLastCheckY(BlockEntity be) { return (Integer) read(be, "BeaconBlockEntity#lastCheckY"); }
+
+    public static void beaconLastCheckY(BlockEntity be, int v) { write(be, "BeaconBlockEntity#lastCheckY", v); }
+
+    public static int bellTicks(BlockEntity be) { return (Integer) read(be, "BellBlockEntity#ticks"); }
+
+    public static void bellTicks(BlockEntity be, int v) { write(be, "BellBlockEntity#ticks", v); }
+
+    public static boolean bellShaking(BlockEntity be) { return (Boolean) read(be, "BellBlockEntity#shaking"); }
+
+    public static void bellShaking(BlockEntity be, boolean v) { write(be, "BellBlockEntity#shaking", v); }
+
+    public static boolean bellResonating(BlockEntity be) { return (Boolean) read(be, "BellBlockEntity#resonating"); }
+
+    public static void bellResonating(BlockEntity be, boolean v) { write(be, "BellBlockEntity#resonating", v); }
+
+    public static int bellResonationTicks(BlockEntity be) { return (Integer) read(be, "BellBlockEntity#resonationTicks"); }
+
+    public static void bellResonationTicks(BlockEntity be, int v) { write(be, "BellBlockEntity#resonationTicks", v); }
+
+    public static int brewingBrewTime(BlockEntity be) { return (Integer) read(be, "BrewingStandBlockEntity#brewTime"); }
+
+    public static void brewingBrewTime(BlockEntity be, int v) { write(be, "BrewingStandBlockEntity#brewTime", v); }
+
+    public static int brewingFuel(BlockEntity be) { return (Integer) read(be, "BrewingStandBlockEntity#fuel"); }
+
+    public static void brewingFuel(BlockEntity be, int v) { write(be, "BrewingStandBlockEntity#fuel", v); }
+
+    public static int brewingRecipeBrewTime(BlockEntity be) { return (Integer) read(be, "BrewingStandBlockEntity#recipeBrewTime"); }
+
+    public static void brewingRecipeBrewTime(BlockEntity be, int v) { write(be, "BrewingStandBlockEntity#recipeBrewTime", v); }
+
+    public static int lecternPage(BlockEntity be) { return (Integer) read(be, "LecternBlockEntity#page"); }
+
+    public static void lecternPage(BlockEntity be, int v) { write(be, "LecternBlockEntity#page", v); }
+
+    public static int lecternPageCount(BlockEntity be) { return (Integer) read(be, "LecternBlockEntity#pageCount"); }
+
+    public static void lecternPageCount(BlockEntity be, int v) { write(be, "LecternBlockEntity#pageCount", v); }
+
+    public static float pistonProgress(BlockEntity be) { return (Float) read(be, "PistonMovingBlockEntity#progress"); }
+
+    public static void pistonProgress(BlockEntity be, float v) { write(be, "PistonMovingBlockEntity#progress", v); }
+
+    public static float pistonProgressO(BlockEntity be) { return (Float) read(be, "PistonMovingBlockEntity#progressO"); }
+
+    public static void pistonProgressO(BlockEntity be, float v) { write(be, "PistonMovingBlockEntity#progressO", v); }
+
+    public static boolean pistonExtending(BlockEntity be) { return (Boolean) read(be, "PistonMovingBlockEntity#extending"); }
+
+    public static void pistonExtending(BlockEntity be, boolean v) { write(be, "PistonMovingBlockEntity#extending", v); }
+
+    public static boolean pistonIsSourcePiston(BlockEntity be) { return (Boolean) read(be, "PistonMovingBlockEntity#isSourcePiston"); }
+
+    public static void pistonIsSourcePiston(BlockEntity be, boolean v) { write(be, "PistonMovingBlockEntity#isSourcePiston", v); }
+
+    public static long pistonLastTicked(BlockEntity be) { return (Long) read(be, "PistonMovingBlockEntity#lastTicked"); }
+
+    public static void pistonLastTicked(BlockEntity be, long v) { write(be, "PistonMovingBlockEntity#lastTicked", v); }
+
+    public static int pistonDeathTicks(BlockEntity be) { return (Integer) read(be, "PistonMovingBlockEntity#deathTicks"); }
+
+    public static void pistonDeathTicks(BlockEntity be, int v) { write(be, "PistonMovingBlockEntity#deathTicks", v); }
 }
