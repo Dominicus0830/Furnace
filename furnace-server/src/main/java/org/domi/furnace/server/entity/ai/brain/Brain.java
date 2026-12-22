@@ -22,9 +22,15 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.Brain")
 public final class Brain<E extends Mob> {
     private static final int SCHEDULE_UPDATE_DELAY = 20;
-    private final Map<MemoryModuleType<?>, Optional<ExpirableValue<?>>> memories = new LinkedHashMap<>();
+    /** 기억 값: 자리는 {@link MemoryModuleType#index}, null 은 등록되지 않음. 틱마다 몹 하나가 수백 번 읽으므로 표 대신 배열이다. */
+    @SuppressWarnings("unchecked")
+    private final Optional<ExpirableValue<?>>[] memories = new Optional[MemoryModuleType.count()];
+    /** 등록된 기억(등록 순서). 빼는 일은 없다. */
+    private final List<MemoryModuleType<?>> memoryTypes = new ArrayList<>();
     private final Map<SensorType<? extends Sensor<? super E>>, Sensor<? super E>> sensors = new LinkedHashMap<>();
     private final Map<Integer, Map<Activity, Set<BehaviorControl<? super E>>>> availableBehaviorsByPriority = new TreeMap<>();
+    /** availableBehaviorsByPriority 를 도는 순서 그대로 편 것. 표를 고치면 null 로 두고 다음에 쓸 때 다시 만든다. */
+    private Flat<E> flat;
     private Schedule schedule = Schedule.EMPTY;
     private final Map<Activity, Set<Map.Entry<MemoryModuleType<?>, MemoryStatus>>> activityRequirements = new HashMap<>();
     private final Map<Activity, Set<MemoryModuleType<?>>> activityMemoriesToEraseWhenStopped = new HashMap<>();
@@ -40,24 +46,25 @@ public final class Brain<E extends Mob> {
     private Map<String, Object> extraMemoryTypes;
     /** 플러그인 센서("ns:name" → 센서). 바닐라 센서 뒤에 돈다. */
     private Map<String, Sensor<? super E>> extraSensors;
+    /** 켜진 활동이 바뀔 때마다 오른다(편 표의 켜짐 표시를 다시 계산할 때를 안다). */
+    private int activityEpoch;
     private boolean ticking;
     private List<Runnable> deferred;
 
     public Brain(Iterable<MemoryModuleType<?>> memoryTypes, Iterable<SensorType<? extends Sensor<? super E>>> sensorTypes) {
-        for (MemoryModuleType<?> t : memoryTypes) memories.put(t, Optional.empty());
+        for (MemoryModuleType<?> t : memoryTypes) registerMemory(t);
         for (SensorType<? extends Sensor<? super E>> t : sensorTypes) sensors.put(t, t.create());
-        for (Sensor<? super E> s : sensors.values()) for (MemoryModuleType<?> m : s.requires()) memories.put(m, Optional.empty());
+        for (Sensor<? super E> s : sensors.values()) for (MemoryModuleType<?> m : s.requires()) registerMemory(m);
     }
 
     // ------------------------------------------------------------------ 저장
 
     public NbtCompound save() {
         NbtCompound mem = new NbtCompound();
-        for (Map.Entry<MemoryModuleType<?>, Optional<ExpirableValue<?>>> e : memories.entrySet()) {
-            MemoryModuleType<?> type = e.getKey();
-            if (type.codec() == null || e.getValue().isEmpty()) continue;
+        for (MemoryModuleType<?> type : memoryTypes) {
+            if (type.codec() == null || memories[type.index].isEmpty()) continue;
             @SuppressWarnings("unchecked") MemoryModuleType.Codec<Object> codec = (MemoryModuleType.Codec<Object>) type.codec();
-            ExpirableValue<?> v = e.getValue().get();
+            ExpirableValue<?> v = memories[type.index].get();
             NbtCompound entry = new NbtCompound();
             entry.put("value", codec.encode(v.getValue()));
             if (v.canExpire()) entry.putLong("ttl", v.getTimeToLive());
@@ -74,11 +81,11 @@ public final class Brain<E extends Mob> {
         for (Map.Entry<String, Object> e : mem.tags().entrySet()) {
             String key = e.getKey().startsWith("minecraft:") ? e.getKey().substring(10) : e.getKey();
             MemoryModuleType<Object> type = (MemoryModuleType<Object>) MemoryModuleType.byName(key);
-            if (type == null || type.codec() == null || !(e.getValue() instanceof NbtCompound entry) || !memories.containsKey(type)) continue;
+            if (type == null || type.codec() == null || !(e.getValue() instanceof NbtCompound entry) || memories[type.index] == null) continue;
             Object v = type.codec().decode(entry.tags().get("value"));
             if (v == null) continue;
             long ttl = entry.tags().get("ttl") instanceof Number n ? n.longValue() : Long.MAX_VALUE;
-            memories.put(type, Optional.of(new ExpirableValue<>(v, ttl)));
+            memories[type.index] = Optional.of(new ExpirableValue<>(v, ttl));
         }
     }
 
@@ -86,7 +93,7 @@ public final class Brain<E extends Mob> {
 
     public boolean hasMemoryValue(MemoryModuleType<?> type) { return checkMemory(type, MemoryStatus.VALUE_PRESENT); }
 
-    public void clearMemories() { memories.replaceAll((k, v) -> Optional.empty()); }
+    public void clearMemories() { for (MemoryModuleType<?> t : memoryTypes) memories[t.index] = Optional.empty(); }
 
     public void eraseMemory(MemoryModuleType<?> type) { setMemory(type, Optional.empty()); }
 
@@ -97,15 +104,15 @@ public final class Brain<E extends Mob> {
     public <U> void setMemory(MemoryModuleType<U> type, Optional<? extends U> value) { setMemoryInternal(type, value.map(v -> (ExpirableValue<?>) ExpirableValue.of(v))); }
 
     private <U> void setMemoryInternal(MemoryModuleType<U> type, Optional<ExpirableValue<?>> value) {
-        if (memories.containsKey(type)) {
+        if (memories[type.index] != null) {
             if (value.isPresent() && isEmptyCollection(value.get().getValue())) eraseMemory(type);
-            else memories.put(type, value);
+            else memories[type.index] = value;
         }
     }
 
     @SuppressWarnings("unchecked")
     public <U> Optional<U> getMemory(MemoryModuleType<U> type) {
-        Optional<ExpirableValue<?>> v = memories.get(type);
+        Optional<ExpirableValue<?>> v = memories[type.index];
         if (v == null) throw new IllegalStateException("Unregistered memory fetched: " + type);
         return v.map(x -> (U) x.getValue());
     }
@@ -113,12 +120,12 @@ public final class Brain<E extends Mob> {
     /** getMemoryInternal: 등록 안 된 기억이면 null. */
     @SuppressWarnings("unchecked")
     public <U> Optional<U> getMemoryInternal(MemoryModuleType<U> type) {
-        Optional<ExpirableValue<?>> v = memories.get(type);
+        Optional<ExpirableValue<?>> v = memories[type.index];
         return v == null ? null : v.map(x -> (U) x.getValue());
     }
 
     public <U> long getTimeUntilExpiry(MemoryModuleType<U> type) {
-        Optional<ExpirableValue<?>> v = memories.get(type);
+        Optional<ExpirableValue<?>> v = memories[type.index];
         return v.map(ExpirableValue::getTimeToLive).orElse(0L);
     }
 
@@ -127,7 +134,7 @@ public final class Brain<E extends Mob> {
     }
 
     public boolean checkMemory(MemoryModuleType<?> type, MemoryStatus status) {
-        Optional<ExpirableValue<?>> v = memories.get(type);
+        Optional<ExpirableValue<?>> v = memories[type.index];
         return v != null && (status == MemoryStatus.REGISTERED || status == MemoryStatus.VALUE_PRESENT && v.isPresent() || status == MemoryStatus.VALUE_ABSENT && v.isEmpty());
     }
 
@@ -146,9 +153,7 @@ public final class Brain<E extends Mob> {
 
     public List<BehaviorControl<? super E>> getRunningBehaviors() {
         List<BehaviorControl<? super E>> out = new ArrayList<>();
-        for (Map<Activity, Set<BehaviorControl<? super E>>> m : availableBehaviorsByPriority.values())
-            for (Set<BehaviorControl<? super E>> set : m.values())
-                for (BehaviorControl<? super E> b : set) if (b.getStatus() == BehaviorControl.Status.RUNNING) out.add(b);
+        for (BehaviorControl<? super E> b : flat().behaviors) if (b.getStatus() == BehaviorControl.Status.RUNNING) out.add(b);
         return out;
     }
 
@@ -178,6 +183,7 @@ public final class Brain<E extends Mob> {
         activeActivities.clear();
         activeActivities.addAll(coreActivities);
         activeActivities.add(activity);
+        activityEpoch++;
     }
 
     private void eraseMemoriesForOtherActivitesThan(Activity activity) {
@@ -233,6 +239,7 @@ public final class Brain<E extends Mob> {
 
     private void addActivity(Activity activity, List<? extends Map.Entry<Integer, ? extends BehaviorControl<? super E>>> behaviors,
             Set<Map.Entry<MemoryModuleType<?>, MemoryStatus>> conditions, Set<MemoryModuleType<?>> memoriesToErase) {
+        flat = null;
         activityRequirements.put(activity, conditions);
         if (!memoriesToErase.isEmpty()) activityMemoriesToEraseWhenStopped.put(activity, memoriesToErase);
         for (Map.Entry<Integer, ? extends BehaviorControl<? super E>> p : behaviors) {
@@ -274,23 +281,67 @@ public final class Brain<E extends Mob> {
         for (Sensor<? super E> s : sensors.values()) s.tick(level, entity);
         if (extraSensors != null) for (Sensor<? super E> s : extraSensors.values()) s.tick(level, entity);
         long gameTime = level.gameTime();
-        for (Map<Activity, Set<BehaviorControl<? super E>>> m : availableBehaviorsByPriority.values()) {
-            for (Map.Entry<Activity, Set<BehaviorControl<? super E>>> e : m.entrySet()) {
-                if (activeActivities.contains(e.getKey())) {
-                    for (BehaviorControl<? super E> b : e.getValue()) if (b.getStatus() == BehaviorControl.Status.STOPPED) b.tryStart(level, entity, gameTime);
+        Flat<E> f = flat();
+        int from = 0;
+        for (int g = 0; g < f.activities.length; g++) {
+            int end = f.ends[g];
+            if (f.epoch != activityEpoch) f.refresh(activeActivities, activityEpoch);   // 앞 행동이 활동을 바꿨으면 여기부터 새 활동으로
+            if (f.active[g]) {
+                for (int i = from; i < end; i++) {
+                    BehaviorControl<? super E> b = f.behaviors[i];
+                    if (b.getStatus() == BehaviorControl.Status.STOPPED) b.tryStart(level, entity, gameTime);
                 }
             }
+            from = end;
         }
         for (BehaviorControl<? super E> b : getRunningBehaviors()) b.tickOrStop(level, entity, gameTime);
     }
 
-    private void forgetOutdatedMemories() {
-        for (Map.Entry<MemoryModuleType<?>, Optional<ExpirableValue<?>>> e : memories.entrySet()) {
-            if (e.getValue().isPresent()) {
-                ExpirableValue<?> v = e.getValue().get();
-                if (v.hasExpired()) eraseMemory(e.getKey());
-                v.tick();
+    /** 행동 표를 우선순위 → 활동 → 넣은 순서로 편 것. 같은 우선순위·활동의 행동은 한 묶음이다. */
+    private static final class Flat<E extends Mob> {
+        final BehaviorControl<? super E>[] behaviors;
+        final Activity[] activities;   // 묶음마다
+        final int[] ends;              // 묶음마다 behaviors 의 끝(제외)
+        final boolean[] active;        // 묶음마다 지금 켜진 활동인가(epoch 때)
+        int epoch = -1;
+
+        @SuppressWarnings("unchecked")
+        Flat(Map<Integer, Map<Activity, Set<BehaviorControl<? super E>>>> table) {
+            List<BehaviorControl<? super E>> all = new ArrayList<>();
+            List<Activity> as = new ArrayList<>();
+            List<Integer> to = new ArrayList<>();
+            for (Map<Activity, Set<BehaviorControl<? super E>>> m : table.values()) {
+                for (Map.Entry<Activity, Set<BehaviorControl<? super E>>> e : m.entrySet()) {
+                    all.addAll(e.getValue());
+                    as.add(e.getKey());
+                    to.add(all.size());
+                }
             }
+            behaviors = all.toArray(new BehaviorControl[0]);
+            activities = as.toArray(new Activity[0]);
+            ends = to.stream().mapToInt(Integer::intValue).toArray();
+            active = new boolean[activities.length];
+        }
+
+        void refresh(Set<Activity> now, int epoch) {
+            for (int g = 0; g < activities.length; g++) active[g] = now.contains(activities[g]);
+            this.epoch = epoch;
+        }
+    }
+
+    private Flat<E> flat() {
+        Flat<E> f = flat;
+        if (f == null) flat = f = new Flat<>(availableBehaviorsByPriority);
+        return f;
+    }
+
+    private void forgetOutdatedMemories() {
+        for (int i = 0; i < memoryTypes.size(); i++) {
+            MemoryModuleType<?> type = memoryTypes.get(i);
+            ExpirableValue<?> v = memories[type.index].orElse(null);
+            if (v == null) continue;
+            if (v.hasExpired()) eraseMemory(type);
+            v.tick();
         }
         if (extraMemories != null) {
             for (Map.Entry<String, Optional<ExpirableValue<?>>> e : extraMemories.entrySet()) {
@@ -310,8 +361,8 @@ public final class Brain<E extends Mob> {
 
     /** Brain.copyWithoutBehaviors: 기억만 복사한 새 브레인(변환 때). 플러그인 자리(붙잡은 활동·플러그인 기억·센서·밖에서 붙인 행동)는 옮겨 간다. */
     public Brain<E> copyWithoutBehaviors() {
-        Brain<E> b = new Brain<>(memories.keySet(), sensors.keySet());
-        for (Map.Entry<MemoryModuleType<?>, Optional<ExpirableValue<?>>> e : memories.entrySet()) if (e.getValue().isPresent()) b.memories.put(e.getKey(), e.getValue());
+        Brain<E> b = new Brain<>(memoryTypes, sensors.keySet());
+        for (MemoryModuleType<?> t : memoryTypes) if (memories[t.index].isPresent()) b.memories[t.index] = memories[t.index];
         // 바닐라 센서를 뺀 자리는 그대로 빠진 채, 바닐라 센서 객체는 새로(바닐라와 같다)
         b.forcedActivity = forcedActivity;
         if (extraMemories != null) {
@@ -344,15 +395,26 @@ public final class Brain<E extends Mob> {
         }
     }
 
-    /** 등록된 바닐라 기억(등록 순서, 읽기 전용 보기). */
-    public Map<MemoryModuleType<?>, Optional<ExpirableValue<?>>> memoryEntries() { return java.util.Collections.unmodifiableMap(memories); }
+    /** 등록된 바닐라 기억(등록 순서, 지금 값의 읽기 전용 사본). */
+    public Map<MemoryModuleType<?>, Optional<ExpirableValue<?>>> memoryEntries() {
+        Map<MemoryModuleType<?>, Optional<ExpirableValue<?>>> out = new LinkedHashMap<>();
+        for (MemoryModuleType<?> t : memoryTypes) out.put(t, memories[t.index]);
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    /** 등록된 바닐라 기억인가(값이 없어도 참). */
+    public boolean isMemoryRegistered(MemoryModuleType<?> type) { return memories[type.index] != null; }
 
     /** 이 브레인에 바닐라 기억을 등록한다(이미 있으면 그대로). */
-    public void registerMemory(MemoryModuleType<?> type) { memories.putIfAbsent(type, Optional.empty()); }
+    public void registerMemory(MemoryModuleType<?> type) {
+        if (memories[type.index] != null) return;
+        memories[type.index] = Optional.empty();
+        memoryTypes.add(type);
+    }
 
     /** 기억 값과 남은 틱(ExpirableValue). 비었거나 등록되지 않았으면 null. */
     public ExpirableValue<?> memoryValue(MemoryModuleType<?> type) {
-        Optional<ExpirableValue<?>> v = memories.get(type);
+        Optional<ExpirableValue<?>> v = memories[type.index];
         return v == null ? null : v.orElse(null);
     }
 
@@ -437,7 +499,10 @@ public final class Brain<E extends Mob> {
     }
 
     /** 바닐라 removeAllBehaviors: 행동 목록만 비운다(돌던 행동을 멈추지 않는다 — 바닐라와 같다). 틱 도중이면 틱 끝에. */
-    public void removeAllBehaviors() { mutate(availableBehaviorsByPriority::clear); }
+    public void removeAllBehaviors() { mutate(() -> {
+            availableBehaviorsByPriority.clear();
+            flat = null;
+        }); }
 
     /** 두뇌 틱 밖에서 바꾸기(틱 도중이면 틱 끝에) — 플러그인 NMS 호출이 두뇌 순회를 깨지 않게. */
     public void outsideTick(Runnable r) { mutate(r); }
@@ -497,6 +562,7 @@ public final class Brain<E extends Mob> {
                 if (b == behavior) present[0] = true;
             });
             if (present[0]) return;
+            flat = null;
             activityRequirements.putIfAbsent(activity, Set.of());
             availableBehaviorsByPriority.computeIfAbsent(priority, k -> new HashMap<>()).computeIfAbsent(activity, k -> new LinkedHashSet<>()).add(behavior);
         });
@@ -522,6 +588,7 @@ public final class Brain<E extends Mob> {
                 m.values().removeIf(Set::isEmpty);
             }
             availableBehaviorsByPriority.values().removeIf(Map::isEmpty);
+            flat = null;
         });
         return n[0];
     }

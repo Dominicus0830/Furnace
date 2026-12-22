@@ -5002,14 +5002,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
             switch (edit) {
                 case ChunkInternals.BrainEdit.GetMemory g -> {
                     var t = memory(g.memory());
-                    if (t == null || !brain.memoryEntries().containsKey(t)) return null;
+                    if (t == null || !brain.isMemoryRegistered(t)) return null;
                     var v = brain.memoryValue(t);
                     if (v == null) return new ChunkInternals.BrainSlot(false, null, 0L);
                     return new ChunkInternals.BrainSlot(true, toNeutral(BrainValues.shape(t), v.getValue()), v.getTimeToLive(), v);
                 }
                 case ChunkInternals.BrainEdit.SetMemory m -> {
                     var t = memory(m.memory());
-                    if (t == null || !brain.memoryEntries().containsKey(t)) return null;   // 바닐라 setMemoryInternal: 등록 안 된 기억은 그대로
+                    if (t == null || !brain.isMemoryRegistered(t)) return null;   // 바닐라 setMemoryInternal: 등록 안 된 기억은 그대로
                     brain.setMemoryRaw(t, fromNeutral(mob, BrainValues.shape(t), m.value()), m.ttl());
                     return null;
                 }
