@@ -8,6 +8,7 @@ import org.domi.furnace.server.menu.AbstractContainerMenu;
 import org.domi.furnace.server.menu.ClickType;
 import org.domi.furnace.server.menu.Container;
 import org.domi.furnace.server.menu.MenuPlayer;
+import org.domi.furnace.server.menu.PluginWindowGate;
 import org.domi.furnace.server.menu.Slot;
 
 /**
@@ -30,6 +31,7 @@ public final class PluginDrivenMenu extends AbstractContainerMenu {
         this.owner = owner;
         this.key = key;
         this.hooks = hooks;
+        PluginWindowGate.markUsed();
         ProxyContainer[] cs = new ProxyContainer[containerSizes.length];
         for (int i = 0; i < cs.length; i++) cs[i] = new ProxyContainer(i, containerSizes[i]);
         for (int i = 0; i < slotContainers.length; i++) addSlot(new ProxySlot(cs[slotContainers[i]], slotIndexes[i]));
@@ -95,10 +97,46 @@ public final class PluginDrivenMenu extends AbstractContainerMenu {
 
     private int slotNo(Slot s) { return s == null ? -1 : s.index; }
 
+    // ------------------------------------------------------------------ 한 번에 한 창(PluginWindowGate)
+
+    /** 닫기가 다른 플러그인 창의 일을 기다리는 한도. */
+    private static final long CLOSE_WAIT_MS = 2_000L;
+
+    /** 못 돌린 일이 있어 다음 동기화 때 전체 내용을 다시 보낸다. */
+    private volatile boolean resync;
+
+    /** 이 창의 칸을 한 번씩 읽어 뒤에 있는 플레이어 잠금을 문이 모으게 한다. */
+    private void probe() {
+        try (var held = owner.menuLock().hold()) {
+            for (int i = 0; i < slots.size(); i++) hooks.slotItem(i);
+        }
+    }
+
+    private boolean whole(Runnable body, long waitMs) { return PluginWindowGate.whole(this::probe, body, waitMs); }
+
+    @Override
+    public boolean runWhole(Runnable body) {
+        if (whole(body, PluginWindowGate.CLICK_WAIT_MS)) return true;
+        resync = true;
+        return false;
+    }
+
+    @Override
+    public void runClosing(Runnable body) {
+        PluginWindowGate.beside(() -> {
+            PluginWindowGate.remember(this);
+            body.run();
+        }, CLOSE_WAIT_MS);
+    }
+
     // ------------------------------------------------------------------ 창 멤버
 
     @Override
     public void clicked(int slotIndex, int button, ClickType type, MenuPlayer player) {
+        if (!PluginWindowGate.inWhole()) {   // 플러그인이 직접 부른 클릭
+            runWhole(() -> clicked(slotIndex, button, type, player));
+            return;
+        }
         if (!enter(PluginMenuPort.H_CLICKED)) {
             super.clicked(slotIndex, button, type, player);
             return;
@@ -111,7 +149,9 @@ public final class PluginDrivenMenu extends AbstractContainerMenu {
     }
 
     @Override
-    public void removed(MenuPlayer player) {
+    public void removed(MenuPlayer player) { runClosing(() -> remove(player)); }
+
+    private void remove(MenuPlayer player) {
         if (!enter(PluginMenuPort.H_REMOVED)) {
             super.removed(player);
             return;
@@ -138,6 +178,11 @@ public final class PluginDrivenMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(MenuPlayer player, int id) {
+        if (!PluginWindowGate.inWhole()) {
+            boolean[] out = new boolean[1];
+            runWhole(() -> out[0] = clickMenuButton(player, id));
+            return out[0];
+        }
         if (!enter(PluginMenuPort.H_CLICK_MENU_BUTTON)) return super.clickMenuButton(player, id);
         try {
             return hooks.clickMenuButton(api(player), id);
@@ -146,8 +191,17 @@ public final class PluginDrivenMenu extends AbstractContainerMenu {
         }
     }
 
+    /** 매 틱 동기화는 기다리지 않는다 — 누가 쓰는 중이면 다음 틱에 한다. */
     @Override
     public void broadcastChanges() {
+        if (!PluginWindowGate.inWhole()) {
+            whole(this::broadcastChanges, 0L);
+            return;
+        }
+        if (resync) {
+            resync = false;
+            sendAllDataToRemote();
+        }
         if (!enter(PluginMenuPort.H_BROADCAST_CHANGES)) {
             super.broadcastChanges();
             return;
@@ -157,6 +211,18 @@ public final class PluginDrivenMenu extends AbstractContainerMenu {
         } finally {
             leave(PluginMenuPort.H_BROADCAST_CHANGES);
         }
+    }
+
+    @Override
+    public void broadcastFullState() {
+        if (PluginWindowGate.inWhole()) super.broadcastFullState();
+        else runWhole(super::broadcastFullState);
+    }
+
+    @Override
+    public void sendAllDataToRemote() {
+        if (PluginWindowGate.inWhole()) super.sendAllDataToRemote();
+        else runWhole(super::sendAllDataToRemote);
     }
 
     @Override

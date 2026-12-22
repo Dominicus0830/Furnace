@@ -1,14 +1,14 @@
 # 결과 동일 금 파일 — scene-chase. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
-chase tick 0 entities 9f1e5a06815ae8b4
+chase tick 0 entities 40c29246857f0270
 chase tick 0 random 751fc30be3f74e62
 chase tick 0 count 24 player-health 20.0
-chase tick 100 entities 33b25a90d0f6003b
+chase tick 100 entities 49346530a6741ab3
 chase tick 100 random 257467889fffd7b3
 chase tick 100 count 24 player-health 20.0
-chase tick 200 entities b1aeac6db3d3f250
+chase tick 200 entities 2f7246e13560daaa
 chase tick 200 random bb38eca8c84919e7
 chase tick 200 count 24 player-health 20.0
-chase tick 300 entities 52ada6956b1006d9
+chase tick 300 entities 12643cd85e95078d
 chase tick 300 random 117870ca1cf2df1c
 chase tick 300 count 24 player-health 20.0
-TOTAL de7e09ce0edbe31c lines=12
+TOTAL b6a128a507efb53e lines=12

@@ -26,10 +26,16 @@ public class CraftEntity implements Entity {
 
     /** Furnace 핸들은 만든 순간의 스냅샷이다 — 같은 엔티티의 새 스냅샷이 오면 {@link #furnaceHandle(org.domi.furnace.api.entity.Entity)} 로 바꾼다. */
     private volatile org.domi.furnace.api.entity.Entity handle;
-    private volatile net.minecraft.world.entity.Entity nms;
+    /** NMS 엔티티(Paper 와 같은 이름 — 플러그인 하위 클래스의 getHandle 이 읽는다). 처음 {@link #getHandle} 때 만든다. */
+    protected volatile net.minecraft.world.entity.Entity entity;
+    /** Paper 필드: 이 서버(시험용으로 서버를 다른 것으로 바꿔 끼웠으면 null). */
+    protected final org.bukkit.craftbukkit.CraftServer server;
 
     /** 호환 모듈 전용(Compat 캐시가 만든다). */
-    public CraftEntity(org.domi.furnace.api.entity.Entity handle) { this.handle = handle; }
+    public CraftEntity(org.domi.furnace.api.entity.Entity handle) {
+        this.handle = handle;
+        this.server = org.bukkit.Bukkit.getServer() instanceof org.bukkit.craftbukkit.CraftServer s ? s : null;
+    }
 
     /** 호환 모듈 전용 — 지금 들고 있는 Furnace 핸들. */
     public org.domi.furnace.api.entity.Entity furnaceHandle() { return handle; }
@@ -65,18 +71,18 @@ public class CraftEntity implements Entity {
     }
 
     /** 호환 모듈 전용 — 이미 만든 NMS 엔티티 shim(없으면 null, 만들지 않는다). */
-    public net.minecraft.world.entity.Entity peekHandle() { return nms; }
+    public net.minecraft.world.entity.Entity peekHandle() { return entity; }
 
     /**
      * NMS 엔티티 shim. 같은 CraftEntity 는 같은 shim 을 준다(== 비교·Map 키). shim 의 멤버는 일부만 있다 —
      * 없는 멤버는 호출할 때 NoSuchMethodError/NoSuchFieldError, 있지만 못 하는 것은 UnsupportedNmsCall(docs/feature-parity/compat-h6-2026-11-07.md).
      */
     public net.minecraft.world.entity.Entity getHandle() {
-        net.minecraft.world.entity.Entity n = nms;
+        net.minecraft.world.entity.Entity n = entity;
         if (n == null) {
             synchronized (this) {
-                n = nms;
-                if (n == null) nms = n = createHandle();
+                n = entity;
+                if (n == null) entity = n = createHandle();
             }
         }
         return n;
@@ -87,7 +93,7 @@ public class CraftEntity implements Entity {
      * 넣는 동안 이벤트 처리기가 이미 shim 을 만들었으면 그것을 둔다 — 두 shim 은 같은 엔티티라 equals 가 참이다.
      */
     public synchronized void adoptHandle(net.minecraft.world.entity.Entity shim) {
-        if (nms == null) nms = shim;
+        if (entity == null) entity = shim;
     }
 
     /** 이 엔티티 종류의 바닐라 클래스로 shim 을 만든다(T-232, 종류 표). 플레이어는 CraftPlayer 가 ServerPlayer 를 준다. */

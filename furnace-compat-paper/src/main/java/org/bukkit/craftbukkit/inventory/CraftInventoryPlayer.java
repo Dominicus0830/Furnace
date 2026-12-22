@@ -14,12 +14,34 @@ public class CraftInventoryPlayer extends CraftInventory implements PlayerInvent
 
     private static final int BOOTS = 36, LEGGINGS = 37, CHESTPLATE = 38, HELMET = 39, OFF_HAND = 40, STORAGE = 36;
 
-    private final org.bukkit.craftbukkit.entity.CraftPlayer player;
+    private final org.bukkit.craftbukkit.entity.CraftHumanEntity player;
+    /** 월드 밖 플레이어 객체의 칸(서버 플레이어의 것이면 null — 고른 칸도 서버가 가진다). */
+    private final net.minecraft.world.entity.player.Inventory outside;
 
     public CraftInventoryPlayer(org.bukkit.craftbukkit.entity.CraftPlayer player) {
         super(player.furnaceHandle().inventory(), InventoryType.PLAYER, () -> player);
         this.player = player;
+        this.outside = null;
     }
+
+    /** Paper {@code CraftInventoryPlayer(Inventory)}: NMS 플레이어 인벤토리를 감싼다. 접속한 플레이어의 것이면 그 플레이어의 서버 인벤토리다. */
+    public CraftInventoryPlayer(net.minecraft.world.entity.player.Inventory inventory) {
+        super(serverSide(inventory) ? human(inventory).furnaceInventory() : new org.domi.furnace.compat.nms.NmsContainerInventory(inventory), InventoryType.PLAYER,
+                () -> human(inventory));
+        this.player = human(inventory);
+        this.outside = serverSide(inventory) ? null : inventory;
+    }
+
+    private static org.bukkit.craftbukkit.entity.CraftHumanEntity human(net.minecraft.world.entity.player.Inventory inventory) { return inventory.player.getBukkitEntity(); }
+
+    /** 접속한 플레이어의 {@code getInventory()} 인가(플러그인이 new 로 만든 인벤토리·월드 밖 플레이어의 것이 아니라). */
+    private static boolean serverSide(net.minecraft.world.entity.player.Inventory inventory) {
+        return !inventory.player.furnaceOutsideWorld() && inventory.player.getInventory() == inventory;
+    }
+
+    /** Paper {@code getInventory()}: 감싼 NMS 인벤토리. */
+    @Override
+    public net.minecraft.world.entity.player.Inventory getInventory() { return outside != null ? outside : player.getHandle().getInventory(); }
 
     @Override
     public int storageSize() { return STORAGE; }
@@ -32,8 +54,9 @@ public class CraftInventoryPlayer extends CraftInventory implements PlayerInvent
     private volatile int pendingHeld = -1;
 
     private int held() {
+        if (outside != null) return outside.selected;
         int p = pendingHeld;
-        return p >= 0 ? p : player.furnaceHandle().heldSlot();
+        return p >= 0 ? p : ((org.domi.furnace.api.entity.Player) player.furnaceHandle()).heldSlot();
     }
 
     @Override
@@ -134,7 +157,11 @@ public class CraftInventoryPlayer extends CraftInventory implements PlayerInvent
     @Override
     public void setHeldItemSlot(int slot) {
         if (slot < 0 || slot > 8) throw new IllegalArgumentException("Slot is not between 0 and 8 inclusive");
-        var f = player.furnaceHandle().setHeldSlot(slot);
+        if (outside != null) {
+            outside.selected = slot;
+            return;
+        }
+        var f = ((org.domi.furnace.api.entity.Player) player.furnaceHandle()).setHeldSlot(slot);
         if (!f.isDone()) {
             pendingHeld = slot;
             f.whenComplete((v, e) -> {
