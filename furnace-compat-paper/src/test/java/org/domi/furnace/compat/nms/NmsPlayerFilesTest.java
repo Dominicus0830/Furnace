@@ -6,13 +6,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
+import org.bukkit.Bukkit;
+import org.bukkit.craftbukkit.CraftServer;
 import org.domi.furnace.compat.CompatTestPlugin;
 import org.domi.furnace.compat.thread.PrimaryThread;
 import org.domi.furnace.test.FurnaceTestServer;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** 접속하지 않은 플레이어의 저장 파일 다리(docs/compat/offline-players-2026-12-22.md). 객체 전체의 왕복은 {@code OfflinePlayerShellTest}(전체 껍데기). */
 class NmsPlayerFilesTest {
+
+    @BeforeAll
+    static void bukkit() { Bukkit.setServer(CraftServer.INSTANCE); }
 
     /** 달라진 키만 옮긴다: 읽은 뒤 다른 플러그인이 파일에 쓴 것과 이 서버가 모르는 키가 남는다. */
     @Test
