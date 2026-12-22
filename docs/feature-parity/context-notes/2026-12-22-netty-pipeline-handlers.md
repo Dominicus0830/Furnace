@@ -22,8 +22,7 @@ Furnace 는 접속마다 가상 채널(`VirtualChannel`)만 두고 서버 자신
 - 시험의 `TestPlayer#messageLines` 는 리스너 자리에서 모으므로 처리기가 바꾼 것이 안 보인다 → `received(종류)` 로 본다.
 
 ## 안 되는 것
-- 바이트를 보는 자리(소켓과 `decoder`/`encoder` 사이)의 처리기와, 서버 채널에 끼어들어 접속 초기화를 바꾸는 플러그인(packetevents·ViaVersion 방식).
-  이 채널에는 바이트가 흐르지 않는다. 그런 처리기는 부르지 않고 한 번 경고한다.
+- 바이트를 보는 자리의 처리기와 접속 초기화를 바꾸는 플러그인은 뒤이어 되게 했다: `2026-12-22-packet-bytes-pipeline.md`.
 - shim 으로 못 바꾸는 종류·값은 처리기에 보이지 않고 그대로 나간다.
 
 ## 확인

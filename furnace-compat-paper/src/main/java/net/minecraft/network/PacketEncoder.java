@@ -24,9 +24,12 @@ public class PacketEncoder<T extends PacketListener> extends MessageToByteEncode
     /** 이 아래(소켓 쪽)에 바이트를 기다리는 플러그인 처리기가 있다 — 패킷 객체를 받으면 깨지므로 끝 처리기로 바로 넘긴다({@link Connection}). */
     volatile boolean skipByteHandlers;
 
+    /** 패킷 바이트가 지나는 접속인가 — 패킷 객체만 끝 처리기로 바로 넘기고(서버가 인코딩한 뒤 바이트로 다시 지난다) 바이트는 아래 처리기로 흘린다. */
+    volatile boolean bytesFlow;
+
     @Override
     public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
-        if (skipByteHandlers) {
+        if (bytesFlow ? msg instanceof Packet<?> : skipByteHandlers) {
             ChannelHandlerContext sink = ctx.pipeline().context(Connection.SINK);
             if (sink != null && sink.handler() instanceof io.netty.channel.ChannelOutboundHandler h) {
                 h.write(sink, msg, promise);

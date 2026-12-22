@@ -23,4 +23,23 @@ class KnownPacksClientboundTest {
         assertFalse(buf.isReadable());
         buf.release();
     }
+
+    private static boolean matches(String... parts) {
+        ByteBuf buf = Unpooled.buffer();
+        Types.writeVarInt(buf, parts.length / 3);
+        for (String s : parts) Types.writeString(buf, s);
+        return KnownPacksClientbound.matches(buf);
+    }
+
+    /** 바닐라 SynchronizeRegistriesTask.handleResponse: 보낸 목록과 똑같은 답만 "안다"로 친다. */
+    @Test
+    void onlyTheSameListCounts() {
+        assertTrue(matches("minecraft", "core", "1.21.1"));
+        assertFalse(matches());
+        assertFalse(matches("minecraft", "core", "1.21.4"));
+        assertFalse(matches("minecraft", "core", "1.21.1", "x", "y", "1"));
+        ByteBuf many = Unpooled.buffer();
+        Types.writeVarInt(many, 65);
+        assertThrows(io.netty.handler.codec.DecoderException.class, () -> KnownPacksClientbound.matches(many));
+    }
 }
