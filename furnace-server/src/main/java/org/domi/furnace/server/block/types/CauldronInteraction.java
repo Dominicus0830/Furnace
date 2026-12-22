@@ -128,12 +128,21 @@ public interface CauldronInteraction {
         private static final String[] COLORS = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple",
                 "blue", "brown", "green", "red", "black"};
 
+        /** 플러그인 PlayerCauldronWashEvent. 취소면 클라이언트가 먼저 바꿔 보인 칸을 되돌린다. */
+        private static boolean washAllowed(BlockLevel level, Pos pos, BlockActor player, ItemStack stack) {
+            if (level.gameEvents().cauldronWash(player.handle(), pos, stack)) return true;
+            if (player.handle() instanceof org.domi.furnace.server.entity.Player p) org.domi.furnace.server.plugin.ClientResync.inventory(p);
+            level.sendBlockUpdated(pos);
+            return false;
+        }
+
         /** DYED_ITEM: #dyeable 이면서 dyed_color 가 있어야. 색을 지우고 통계 clean_armor, 물 한 단계. */
         static ItemInteractionResult cleanDyedItem(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack stack) {
             if (!org.domi.furnace.server.item.ItemTags.is(stack, "minecraft:dyeable") || !stack.patch().entries().containsKey("minecraft:dyed_color")
                     || stack.patch().entries().get("minecraft:dyed_color") == null) {
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             }
+            if (!washAllowed(level, pos, player, stack)) return ItemInteractionResult.sidedSuccess(false);
             Map<String, Object> m = new LinkedHashMap<>(stack.patch().entries());
             m.remove("minecraft:dyed_color");
             player.setItemInHand(hand, new ItemStack(stack.itemId(), stack.count(), ComponentPatch.ofNormalized(m)));
@@ -147,6 +156,7 @@ public interface CauldronInteraction {
             if (!(stack.patch().entries().get("minecraft:banner_patterns") instanceof java.util.List<?> layers) || layers.isEmpty()) {
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             }
+            if (!washAllowed(level, pos, player, stack)) return ItemInteractionResult.sidedSuccess(false);
             ItemStack one = org.domi.furnace.server.item.ItemTools.with(stack.withCount(1), "minecraft:banner_patterns",
                     new java.util.ArrayList<Object>(layers.subList(0, layers.size() - 1)));
             player.setItemInHand(hand, player.createFilledResult(stack, one, false));
@@ -157,6 +167,7 @@ public interface CauldronInteraction {
 
         /** SHULKER_BOX: 색 셜커 상자 하나를 흰(무색) 셜커 상자로 바꾸고(내용물 컴포넌트는 그대로), 통계 clean_shulker_box, 물 한 단계. */
         static ItemInteractionResult cleanShulkerBox(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack stack) {
+            if (!washAllowed(level, pos, player, stack)) return ItemInteractionResult.sidedSuccess(false);
             ItemStack plain = new ItemStack(item("shulker_box"), 1, stack.patch().normalizedFor("minecraft:shulker_box"));
             player.setItemInHand(hand, player.createFilledResult(stack, plain, false));
             player.awardStat("minecraft:clean_shulker_box");

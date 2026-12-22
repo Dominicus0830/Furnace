@@ -2410,6 +2410,7 @@ public abstract class ChunkLevel implements BlockLevel {
         mob.finalizeSpawnGroup(random, getCurrentDifficultyAt(mob.blockPosition()), null, org.domi.furnace.server.entity.spawn.SpawnReason.BUCKET);
         mob.makeSound(mob.ambientSoundForSpawn());
         org.domi.furnace.server.entity.EntityStackConfig.apply(this, bucket, null, mob);
+        mob.spawnReason("BUCKET");
         addFreshEntityWithPassengers(mob);
         if (mob instanceof org.domi.furnace.server.entity.Bucketable b) {
             b.loadFromBucketTag(org.domi.furnace.server.entity.Bucketable.bucketTag(bucket));

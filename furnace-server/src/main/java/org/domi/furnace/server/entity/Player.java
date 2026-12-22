@@ -681,15 +681,17 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public int remainingFireTicks() { return remainingFireTicks; }
 
-    public void setRemainingFireTicks(int ticks) { remainingFireTicks = ticks; }
+    public void setRemainingFireTicks(int ticks) {
+        remainingFireTicks = Entity.fireTicksChange(this, vitals.env().gameEvents(), remainingFireTicks, ticks, false);
+    }
 
     /** Entity.clearFire: 0 으로(면역 틱으로 되돌리지 않는다). */
-    public void clearFire() { remainingFireTicks = 0; }
+    public void clearFire() { setRemainingFireTicks(0); }
 
     /** LivingEntity.igniteForTicks: 태우는 시간 속성(불 보호 인챈트가 줄인다)을 곱해 올림하고, 지금보다 길 때만 늘린다. */
     public void igniteForTicks(int ticks) {
         int t = (int) Math.ceil(ticks * PlayerAttributes.value(this, org.domi.furnace.server.attribute.Attribute.BURNING_TIME));
-        if (remainingFireTicks < t) remainingFireTicks = t;
+        if (remainingFireTicks < t) setRemainingFireTicks(t);
     }
 
     /** Paper igniteForSeconds(초): EntityCombustEvent 를 부르고, 취소가 아니면 붙인다. */

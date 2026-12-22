@@ -73,6 +73,7 @@ public class PlayerActor implements BlockActor {
     private int pendingOpenBook = -1;
 
     @Override public void openBook(int hand) {
+        if (!player.vitals().env().gameEvents().playerOpenBook(player, hand)) return;   // 플러그인 PlayerOpenBookEvent
         if (changed[hand]) pendingOpenBook = hand;
         else player.send(new org.domi.furnace.server.net.protocol.play.OpenBook(hand));
     }

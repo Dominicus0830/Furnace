@@ -754,8 +754,9 @@ public final class PlayerVitals {
     /** Paper FoodData.eat: FoodLevelChangeEvent(허기 + 영양)를 먼저 부르고, 취소가 아니면 이벤트의 수치와 지금 수치의 차이만큼 더한다. */
     public synchronized void eatFood(int nutrition, float saturation, ItemStack stack) {
         int old = food.foodLevel();
-        int lvl = env.gameEvents().foodLevelChange(player, nutrition + old, stack);
-        if (lvl != Integer.MIN_VALUE) food.add(lvl - old, saturation);
+        float[] sat = {saturation};
+        int lvl = env.gameEvents().foodLevelChange(player, nutrition + old, stack, sat);
+        if (lvl != Integer.MIN_VALUE) food.add(lvl - old, sat[0]);
     }
 
     public synchronized void eat(int nutrition, float saturationModifier) { food.eat(nutrition, saturationModifier); }
