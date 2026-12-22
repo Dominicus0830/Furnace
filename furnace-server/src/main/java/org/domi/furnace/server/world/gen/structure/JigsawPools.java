@@ -15,7 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.world.gen.WorldgenPacks;
 import org.domi.furnace.server.world.gen.carver.LegacyRandom;
 import org.domi.furnace.server.world.gen.feature.BlockPos;
 import org.domi.furnace.server.world.gen.feature.PlacedFeature;
@@ -40,7 +42,7 @@ public final class JigsawPools {
 
     /** 없는 풀이면 null(바닐라: "Empty or non-existent pool" 경고 후 건너뜀). */
     public Pool pool(String id) {
-        String key = id.contains(":") ? id : "minecraft:" + id;
+        String key = rl(id);
         Pool p = pools.get(key);
         if (p != null) return p == MISSING ? null : p;
         p = load(key);
@@ -50,8 +52,40 @@ public final class JigsawPools {
 
     private static final Pool MISSING = new Pool("", "", List.of());
 
+    /** 데이터 팩이 이름 대신 바로 적은 풀(start_pool·fallback — 바닐라 Holder 코덱)이면 이름을 붙여 두고 그 이름을, 아니면 적힌 id 를 준다. */
+    String ref(JsonElement e) {
+        if (e.isJsonPrimitive()) return rl(e.getAsString());
+        JsonObject o = e.getAsJsonObject();
+        String name = inline.get(o);
+        if (name != null) return name;
+        synchronized (inline) {   // 안쪽 fallback 도 바로 적은 풀일 수 있어 다시 들어온다
+            name = inline.get(o);
+            if (name != null) return name;
+            name = "furnace:inline_pool/" + inlineCount++;
+            pools.put(name, parse(name, o));
+            inline.put(o, name);
+            return name;
+        }
+    }
+
+    private final Map<JsonObject, String> inline = new ConcurrentHashMap<>();
+    private int inlineCount;   // inline 잠금
+
     private Pool load(String id) {
-        String path = id.substring(id.indexOf(':') + 1);
+        ResourceId rid = ResourceId.tryParse(id);
+        if (rid == null) return null;
+        WorldgenPacks packs = engine.packs();
+        WorldgenPacks.Item it = packs.item(WorldgenPacks.Kind.TEMPLATE_POOL, rid);
+        if (it != null) {
+            try {
+                return parse(id, it.json().getAsJsonObject());
+            } catch (RuntimeException e) {
+                packs.reject(it, WorldgenPacks.Kind.TEMPLATE_POOL, e.toString());
+            }
+        }
+        // 내장 자료는 minecraft 이름뿐
+        if (!rid.namespace().equals("minecraft") || packs.hidesBuiltin(WorldgenPacks.Kind.TEMPLATE_POOL, rid)) return null;
+        String path = rid.path();
         String res = "worldgen/" + GameVersion.RESOURCE_TAG + "/worldgen/template_pool/" + path + ".json";
         JsonObject root;
         try (InputStream in = JigsawPools.class.getClassLoader().getResourceAsStream(res)) {
@@ -60,19 +94,24 @@ public final class JigsawPools {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        return parse(id, root);
+    }
+
+    private Pool parse(String id, JsonObject root) {
         List<Element> expanded = new ArrayList<>();
         for (JsonElement e : root.getAsJsonArray("elements")) {
             JsonObject eo = e.getAsJsonObject();
             Element el = parseElement(eo.getAsJsonObject("element"), null);
-            int w = eo.get("weight").getAsInt();
+            int w = StructureRegistry.range(eo, "weight", 1, 150, null);
             for (int i = 0; i < w; i++) expanded.add(el);
         }
-        return new Pool(id, root.get("fallback").getAsString(), List.copyOf(expanded));
+        return new Pool(id, ref(root.get("fallback")), List.copyOf(expanded));
     }
 
     private Element parseElement(JsonObject o, String inheritedProjection) {
         String type = o.get("element_type").getAsString();
-        String projection = o.has("projection") ? o.get("projection").getAsString() : inheritedProjection;
+        // 목록 요소 안쪽은 목록의 projection 을 따른다(바닐라 ListPoolElement.setProjectionOnEachElement)
+        String projection = inheritedProjection != null ? inheritedProjection : o.has("projection") ? o.get("projection").getAsString() : null;
         switch (type) {
             case "minecraft:empty_pool_element":
                 return EMPTY;
@@ -81,12 +120,12 @@ public final class JigsawPools {
                 List<Processor> procs = parseProcessors(o.get("processors"));
                 Boolean liquid = null;
                 if (o.has("override_liquid_settings")) liquid = "apply_waterlogging".equals(o.get("override_liquid_settings").getAsString());
-                Single s = new Single(o.get("location").getAsString(), procs, projection, liquid, type.equals("minecraft:legacy_single_pool_element"));
+                Single s = new Single(rl(o.get("location").getAsString()), procs, projection, liquid, type.equals("minecraft:legacy_single_pool_element"));
                 s.processorsJson = o.get("processors");
                 return s;
             }
             case "minecraft:feature_pool_element":
-                return new Feature(o.get("feature").getAsString(), projection);
+                return new Feature(featureId(o.get("feature")), projection);
             case "minecraft:list_pool_element": {
                 List<Element> list = new ArrayList<>();
                 for (JsonElement e : o.getAsJsonArray("elements")) list.add(parseElement(e.getAsJsonObject(), projection));
@@ -97,11 +136,15 @@ public final class JigsawPools {
         }
     }
 
+    private static String featureId(JsonElement e) {
+        if (!e.isJsonPrimitive()) throw new IllegalArgumentException("a pool element with an inline placed feature is not supported");
+        return rl(e.getAsString());
+    }
+
     private List<Processor> parseProcessors(JsonElement e) {
         if (e == null) return List.of();
         if (e.isJsonPrimitive()) return engine.processorLists().get(e.getAsString());
-        JsonObject o = e.getAsJsonObject();
-        JsonArray arr = o.getAsJsonArray("processors");
+        JsonArray arr = e.isJsonArray() ? e.getAsJsonArray() : e.getAsJsonObject().getAsJsonArray("processors");
         List<Processor> out = new ArrayList<>();
         for (JsonElement p : arr) out.add(engine.processorLists().parseProcessor(p.getAsJsonObject()));
         return List.copyOf(out);
@@ -311,10 +354,15 @@ public final class JigsawPools {
             return out;
         }
 
-        private final java.util.concurrent.ConcurrentHashMap<Integer, List<Jig>> relJigs = new java.util.concurrent.ConcurrentHashMap<>();
+        /** 템플릿은 /reload·구조물 블록 저장으로 바뀔 수 있다 — 어느 템플릿의 직소인지 함께 든다. */
+        private record RelJigs(StructureTemplate template, java.util.concurrent.ConcurrentHashMap<Integer, List<Jig>> byKey) {}
+
+        private volatile RelJigs relJigs;
 
         private List<Jig> relativeJigs(StructureEngine e, StructureTemplate t, int paletteIndex, int rotation) {
-            return relJigs.computeIfAbsent(paletteIndex * 8 + rotation, k -> {
+            RelJigs r = relJigs;
+            if (r == null || r.template() != t) relJigs = r = new RelJigs(t, new java.util.concurrent.ConcurrentHashMap<>());
+            return r.byKey().computeIfAbsent(paletteIndex * 8 + rotation, k -> {
                 PlaceSettings st = new PlaceSettings();
                 st.rotation = rotation;
                 List<Jig> rel = new ArrayList<>();

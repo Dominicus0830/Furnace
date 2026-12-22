@@ -265,6 +265,9 @@ public final class RegionLevel extends ChunkLevel {
 
     // ------------------------------------------------------------------ 합치기·나누기
 
+    @Override
+    protected boolean hasPlayer(Player p) { return region.ownsPlayer(p); }
+
     void absorbFrom(RegionLevel o) {
         absorb(o);
         for (var e : o.pendingAcks.entrySet()) pendingAcks.merge(e.getKey(), e.getValue(), Math::max);

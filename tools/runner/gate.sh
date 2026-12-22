@@ -13,8 +13,10 @@ export JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8 -XX:+ExitOnOutOfMemoryError" ORG
 # 단계 하나가 이보다 오래 걸리면 멈춘 것으로 보고 끊는다(초)
 STEP_TIMEOUT=${STEP_TIMEOUT:-3600}
 cd "$R" || exit 2
-git fetch -q origin "$BASE" && BASE_SHA=$(git rev-parse FETCH_HEAD)
-if [[ $REF =~ ^[0-9]+$ ]]; then git fetch -q origin "pull/$REF/head" || exit 2; NAME="pr$REF"; else git fetch -q origin "$REF" || exit 2; NAME=${REF//\//_}; fi
+# 12-22: 컨테이너 DNS(127.0.0.11)가 가끔 github.com 을 못 풀어 관문이 6초 만에 결과 없이 끝났다 — 받기를 4번까지(5·15·45초) 다시 한다
+fetch_retry() { local i; for i in 0 5 15 45; do sleep $i; git fetch -q origin "$@" && return 0; echo "받기 실패($*) — ${i}초 뒤 다시"; done; return 1; }
+fetch_retry "$BASE" && BASE_SHA=$(git rev-parse FETCH_HEAD)
+if [[ $REF =~ ^[0-9]+$ ]]; then fetch_retry "pull/$REF/head" || exit 2; NAME="pr$REF"; else fetch_retry "$REF" || exit 2; NAME=${REF//\//_}; fi
 HEAD_SHA=$(git rev-parse FETCH_HEAD)
 git reset -q --hard && git clean -qfdx -e .gradle -e build -e '*/build' && git checkout -q --detach "$HEAD_SHA"
 ID="$NAME-${HEAD_SHA:0:9}"; OUT=$G/results/$ID.md; LOG=$G/logs/$ID; mkdir -p "$LOG"

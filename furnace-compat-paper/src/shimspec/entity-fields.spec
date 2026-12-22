@@ -109,6 +109,10 @@ class net.minecraft.world.entity.monster.Zoglin  owner=org.domi.furnace.compat.n
   attackAnimationRemainingTicks:I => server read=owner write
 class net.minecraft.world.entity.monster.piglin.Piglin  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   cannotHunt:Z => server read=owner write
+  # 가방·물물교환 화폐·좋아하는 아이템(12-22): 서버 피글린의 칸·집합에 묶인 보기
+  inventory => org.domi.furnace.compat.nms.NmsEntityFields.inventory read=owner
+  allowedBarterItems => org.domi.furnace.compat.nms.NmsEntityFields.piglinAllowedBarterItems read=owner write
+  interestItems => org.domi.furnace.compat.nms.NmsEntityFields.piglinInterestItems read=owner write
 class net.minecraft.world.entity.monster.Ravager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   stunnedTick:I => server read=owner write
   attackTick:I => server read=owner write

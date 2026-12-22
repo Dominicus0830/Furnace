@@ -31,6 +31,8 @@ public final class NmsDataDrivenRegistries {
     /** registries() 순서(바닐라 RegistryDataLoader.WORLDGEN_REGISTRIES 의 이 넷 순서). */
     static final List<String> ORDER = List.of("minecraft:trim_pattern", "minecraft:trim_material", "minecraft:banner_pattern", "minecraft:jukebox_song");
 
+    private static final String JUKEBOX_SONG = "minecraft:jukebox_song";
+
     private record Synced(Furnace server, List<String> ids, Registry<Object> registry) {
         boolean current(Furnace s, List<String> now) { return server == s && ids.equals(now); }
     }
@@ -40,7 +42,7 @@ public final class NmsDataDrivenRegistries {
     /** 그 레지스트리(값 클래스가 없으면 empty). */
     public static Optional<Registry<Object>> registry(String name) {
         String valueClass = VALUE_CLASSES.get(name);
-        if (valueClass == null || !Lib.hasCodec(valueClass)) return Optional.empty();
+        if (valueClass == null || !Lib.hasCodec(valueClass) && !name.equals(JUKEBOX_SONG)) return Optional.empty();
         Furnace server = Furnace.server();
         var regs = server.gameRegistries();
         List<String> ids = regs.entries(name);
@@ -73,7 +75,8 @@ public final class NmsDataDrivenRegistries {
                 var def = regs.definitionJson(name, id);
                 // 서버가 바닐라 데이터를 못 읽어 정의 없이 내장 동기화 값만 든 경우(시험 서버 등): 값을 만들 수 없으니 레지스트리가 없는 것으로 둔다
                 if (def.isEmpty()) return null;
-                Object value = codec.parse(ops, com.google.gson.JsonParser.parseString(def.get()))
+                Object value = codec == null ? NmsJukeboxSongs.read(com.google.gson.JsonParser.parseString(def.get()).getAsJsonObject())   // 글 코덱이 막혀 있는 동안
+                        : codec.parse(ops, com.google.gson.JsonParser.parseString(def.get()))
                         .getOrThrow(e -> new IllegalStateException("Failed to read " + name + " " + id + ": " + e));
                 r.add(ResourceLocation.parse(id), value);
             }

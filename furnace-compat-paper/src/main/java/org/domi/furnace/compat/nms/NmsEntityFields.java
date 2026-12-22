@@ -265,6 +265,29 @@ public final class NmsEntityFields {
     /** Paper {@code AbstractHorse.inventory}: 말의 칸(0 안장, 1 몸통 갑옷, 2.. 상자) — 서버 몹의 칸에 묶인 보기. 월드 밖이면 안장·갑옷 2칸짜리 제 칸(상자 칸은 서버가 만든 뒤에야 안다). */
     public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.animal.horse.AbstractHorse self) { return self.furnaceInventoryField(() -> 2); }
 
+    /** Paper {@code Piglin.inventory}: 피글린 가방(8칸) — 서버 피글린의 칸에 묶인 보기(몹마다 같은 객체). */
+    public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.monster.piglin.Piglin self) { return self.furnaceInventoryField(() -> 8); }
+
+    /** Paper {@code Piglin.allowedBarterItems}: 물물교환 화폐 집합 — 서버 피글린의 집합을 읽고 쓰는 보기. */
+    public static java.util.Set<net.minecraft.world.item.Item> piglinAllowedBarterItems(net.minecraft.world.entity.monster.piglin.Piglin self) {
+        return new NmsPiglinItems(self, true);
+    }
+
+    /** {@code allowedBarterItems} 쓰기: 서버 집합을 그 내용으로 바꾼다. */
+    public static void piglinAllowedBarterItems(net.minecraft.world.entity.monster.piglin.Piglin self, java.util.Set<net.minecraft.world.item.Item> value) {
+        NmsPiglinItems.replace(self, true, value);
+    }
+
+    /** Paper {@code Piglin.interestItems}: "좋아하는" 아이템 집합 — {@link #piglinAllowedBarterItems} 와 같은 보기. */
+    public static java.util.Set<net.minecraft.world.item.Item> piglinInterestItems(net.minecraft.world.entity.monster.piglin.Piglin self) {
+        return new NmsPiglinItems(self, false);
+    }
+
+    /** {@code interestItems} 쓰기. */
+    public static void piglinInterestItems(net.minecraft.world.entity.monster.piglin.Piglin self, java.util.Set<net.minecraft.world.item.Item> value) {
+        NmsPiglinItems.replace(self, false, value);
+    }
+
     /** {@code inventory} 쓰기: 같은 보기만 받는다. */
     public static void inventory(net.minecraft.world.entity.animal.horse.AbstractHorse self, net.minecraft.world.SimpleContainer value) {
         if (value == inventory(self)) return;

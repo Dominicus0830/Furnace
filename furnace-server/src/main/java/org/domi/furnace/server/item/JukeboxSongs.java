@@ -54,6 +54,15 @@ public final class JukeboxSongs {
         songs = Map.copyOf(m);
     }
 
+    /** 레지스트리 이름의 노래(없으면 null). */
+    public static Song byName(String name) { return songs.get(name); }
+
+    /** 노래의 레지스트리 이름(직접 정의한 노래면 null). */
+    public static String nameOf(Song song) {
+        for (var e : songs.entrySet()) if (e.getValue().equals(song)) return e.getKey();
+        return null;
+    }
+
     private static int registryId(String name) {
         try {
             Integer id = ItemContext.id("minecraft:jukebox_song", name);

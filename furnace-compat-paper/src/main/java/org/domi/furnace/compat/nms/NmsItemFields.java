@@ -64,6 +64,47 @@ public final class NmsItemFields {
         return c;
     }
 
+    /** 바닐라 AnimalArmorItem.bodyType: 늑대 갑옷만 개과, 말 갑옷은 말과. */
+    public static net.minecraft.world.item.AnimalArmorItem.BodyType armorBodyType(Item self) {
+        return path(self).equals("wolf_armor") ? net.minecraft.world.item.AnimalArmorItem.BodyType.CANINE : net.minecraft.world.item.AnimalArmorItem.BodyType.EQUESTRIAN;
+    }
+
+    /** 바닐라 BannerPatternItem.bannerPattern: {@code <무늬>_banner_pattern} 의 태그 {@code pattern_item/<무늬>}. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static net.minecraft.tags.TagKey bannerPattern(Item self) {
+        String p = path(self);
+        if (!p.endsWith("_banner_pattern")) throw new IllegalStateException("not a banner pattern item: " + p);
+        return net.minecraft.tags.TagKey.create((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.BANNER_PATTERN,
+                ResourceLocation.withDefaultNamespace("pattern_item/" + p.substring(0, p.length() - "_banner_pattern".length())));
+    }
+
+    /** 바닐라 InstrumentItem.instruments: 1.21.1 의 악기 아이템은 염소 뿔 하나(태그 goat_horns). */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static net.minecraft.tags.TagKey instruments(Item self) {
+        if (!path(self).equals("goat_horn")) throw new IllegalStateException("not an instrument item: " + path(self));
+        return net.minecraft.tags.TagKey.create((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.INSTRUMENT, ResourceLocation.withDefaultNamespace("goat_horns"));
+    }
+
+    /** 바닐라 MinecartItem.type: 아이템 이름이 수레 종류를 정한다. */
+    public static net.minecraft.world.entity.vehicle.AbstractMinecart.Type minecartType(Item self) {
+        String name = switch (path(self)) {
+            case "minecart" -> "RIDEABLE";
+            case "chest_minecart" -> "CHEST";
+            case "furnace_minecart" -> "FURNACE";
+            case "tnt_minecart" -> "TNT";
+            case "hopper_minecart" -> "HOPPER";
+            case "command_block_minecart" -> "COMMAND_BLOCK";
+            default -> throw new IllegalStateException("not a minecart item: " + path(self));
+        };
+        return net.minecraft.world.entity.vehicle.AbstractMinecart.Type.valueOf(name);
+    }
+
+    /** 바닐라 SolidBucketItem.placeSound: 1.21.1 은 가루눈 양동이 하나. */
+    public static net.minecraft.sounds.SoundEvent solidBucketSound(Item self) {
+        if (!path(self).equals("powder_snow_bucket")) throw new IllegalStateException("not a solid bucket: " + path(self));
+        return net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_POWDER_SNOW;
+    }
+
     private static net.minecraft.world.entity.EntityType<?> entity(String path) {
         ResourceLocation id = ResourceLocation.withDefaultNamespace(path);
         if (!BuiltInRegistries.ENTITY_TYPE.containsKey(id)) throw new IllegalStateException("unknown entity type " + id);
@@ -75,6 +116,17 @@ public final class NmsItemFields {
         String p = path(self);
         if (!p.endsWith("_spawn_egg")) throw new IllegalStateException("not a spawn egg: " + p);
         return entity(p.substring(0, p.length() - "_spawn_egg".length()));
+    }
+
+    /** 바닐라 SpawnEggItem.BY_ID(생성자가 넣는 엔티티 종류 → 알 표): 처음 쓸 때 아이템 표에서 짠다. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.Map spawnEggs() {
+        return new NmsLazyMap<>(() -> {
+            java.util.Map<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.item.SpawnEggItem> m = new java.util.IdentityHashMap<>();
+            for (Item i : BuiltInRegistries.ITEM)
+                if (i instanceof net.minecraft.world.item.SpawnEggItem egg) m.put(spawnEggType(i), egg);
+            return m;
+        });
     }
 
     /** 바닐라 MobBucketItem.type: {@code <엔티티>_bucket}(복어·연어·대구·열대어·아홀로틀·올챙이). */

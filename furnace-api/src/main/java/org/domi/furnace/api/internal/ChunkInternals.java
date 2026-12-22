@@ -547,6 +547,14 @@ public interface ChunkInternals {
     }
 
     /**
+     * 게임 이벤트(진동)를 그 자리에서 바로 보낸다 — NMS {@code ServerLevel.gameEvent(holder, Vec3, Context)}(2026-12-22). 그 칸의 주인 스레드만.
+     * event 는 "minecraft:…" 이름, source 는 원인 엔티티(없으면 null), stateId 는 관련 블록 상태(없으면 -1).
+     */
+    default void gameEventNow(World world, String event, double x, double y, double z, org.domi.furnace.api.entity.Entity source, int stateId) {
+        throw new UnsupportedOperationException("gameEventNow");
+    }
+
+    /**
      * 필드 리다이렉트 {@code => server}(블록 엔티티): 손잡이의 서버 블록 엔티티가 가진 같은 이름 원시형(또는 UUID) 인스턴스 필드 값. key 는
      * {@code "바닐라단순클래스이름#필드"}. 살아 있는 것은 그 칸의 주인 스레드에서, 떨어진 것은 아무 스레드. 그런 필드가 없거나 아직 해석하지 않은 생성 블록
      * 엔티티면 IllegalArgumentException.

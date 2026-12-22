@@ -73,6 +73,14 @@ public class DecoratedPotBlockEntity extends ContainerBlockEntity {
         level.blockEvent(pos, org.domi.furnace.server.block.B.block(level.getBlockState(pos)), 1, style);
     }
 
+    /** 바닐라 triggerEvent: 흔든 시각(게임 시각)도 적는다. */
+    @Override
+    public boolean triggerEvent(BlockLevel level, int type, int data) {
+        if (!triggerEvent(type, data)) return false;
+        lastWobbleTime = level.gameTime();
+        return true;
+    }
+
     @Override
     public boolean triggerEvent(int type, int data) {
         if (type == 1 && data >= 0 && data < 2) {

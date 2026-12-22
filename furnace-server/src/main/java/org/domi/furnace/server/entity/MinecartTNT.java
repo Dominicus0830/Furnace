@@ -122,6 +122,8 @@ public class MinecartTNT extends AbstractMinecart {
         return !isPrimed() || !B.isTag(state, "minecraft:rails") && !B.isTag(level.getBlockState(pos.above()), "minecraft:rails");
     }
 
+    @Override public boolean plainBlockExplosion() { return !isPrimed(); }
+
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);

@@ -6,19 +6,17 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  * 필드 리다이렉트 대상(block-entity.spec 의 값 필드 줄, 2026-12-21): 셜커 상자 progress·progressOld·openCount, 신호기 effectRange, 명령 블록 auto·conditionMet,
  * 깔때기 tickedGameTime, 수중 신호기 tickCount·isActive·isHunting·nextAmbientSoundActivation, 스컬크 비명 블록 warningLevel, 솔질 블록 brushCount 등.
  * 월드의 보기는 서버 블록 엔티티의 같은 이름 필드를 그 칸의 주인 스레드에서 읽고 쓴다({@link NmsBlockEntityFields}). 서버가 필드를 갱신하는 메서드 모양이 Paper 와 달라
- * 짝 증명(FieldProof)은 안 되므로 서버 값을 그대로 따라간다. 저장되지 않는 값이라 월드 밖(떨어진) 블록 엔티티는 담을 곳이 없어 던진다.
+ * 짝 증명(FieldProof)은 안 되므로 서버 값을 그대로 따라간다. 월드 밖(떨어진) 블록 엔티티는 저장 꼴의 칸이나 그 객체에 딸린 값이다({@link NmsDetachedFields}).
  */
 public final class NmsBlockEntityValues {
 
     private NmsBlockEntityValues() {}
 
     private static Object read(BlockEntity be, String key) {
-        if (be.furnaceViewChunk() == null) throw new UnsupportedNmsCall(key, "a block entity outside a world keeps only its saved form");
         return NmsBlockEntityFields.named(be, key);
     }
 
     private static void write(BlockEntity be, String key, Object v) {
-        if (be.furnaceViewChunk() == null) throw new UnsupportedNmsCall(key, "a block entity outside a world keeps only its saved form");
         NmsBlockEntityFields.setNamed(be, key, v);
     }
 
@@ -181,4 +179,23 @@ public final class NmsBlockEntityValues {
     }
 
     public static void pistonMovedState(BlockEntity be, net.minecraft.world.level.block.state.BlockState v) { write(be, "PistonMovingBlockEntity#movedState", v.furnaceStateId()); }
+
+    public static Integer sculkRangeOverride(BlockEntity be) { return (Integer) read(be, "SculkSensorBlockEntity#rangeOverride"); }
+
+    public static void sculkRangeOverride(BlockEntity be, Integer v) { write(be, "SculkSensorBlockEntity#rangeOverride", v); }
+
+    private static final java.util.Map<BlockEntity, net.minecraft.world.inventory.ContainerData> CRAFTER_DATA =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** 바닐라 CrafterBlockEntity.containerData: 0..8 칸 잠금, 9 신호 받음(개수 10). 값은 서버 조합기의 것이고 블록 엔티티마다 같은 객체다. */
+    public static net.minecraft.world.inventory.ContainerData crafterData(BlockEntity self) {
+        return CRAFTER_DATA.computeIfAbsent(self, be -> {
+            java.lang.ref.WeakReference<BlockEntity> ref = new java.lang.ref.WeakReference<>(be);   // 값이 열쇠를 붙잡지 않게
+            return new net.minecraft.world.inventory.ContainerData() {
+                @Override public int get(int i) { return ((int[]) read(ref.get(), "CrafterBlockEntity#containerData"))[i]; }
+                @Override public void set(int i, int v) { write(ref.get(), "CrafterBlockEntity#containerData", new int[] {i, v}); }
+                @Override public int getCount() { return 10; }
+            };
+        });
+    }
 }
