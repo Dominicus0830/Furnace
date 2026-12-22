@@ -7,7 +7,6 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -31,7 +30,7 @@ class RegionFileVersion {
             in -> new BufferedInputStream(new InflaterInputStream(in)), out -> new BufferedOutputStream(new DeflaterOutputStream(out))));
     public static final RegionFileVersion VERSION_NONE = register(new RegionFileVersion(3, "none", in -> in, out -> out));
     public static final RegionFileVersion VERSION_LZ4 = register(new RegionFileVersion(4, "lz4",
-            in -> lz4(in), out -> lz4(out)));
+            in -> lz4(in), out -> new org.domi.furnace.compat.nms.NmsLz4OutputStream(out)));
     public static final RegionFileVersion VERSION_CUSTOM = register(new RegionFileVersion(127, null,
             in -> { throw new UnsupportedOperationException(); }, out -> { throw new UnsupportedOperationException(); }));
     public static final RegionFileVersion DEFAULT = VERSION_DEFLATE;
@@ -59,21 +58,6 @@ class RegionFileVersion {
         try (in) {
             return new ByteArrayInputStream(org.domi.furnace.api.Furnace.server().internals().chunks().lz4Stream(in.readAllBytes(), false));
         }
-    }
-
-    private static OutputStream lz4(OutputStream out) {
-        return new ByteArrayOutputStream() {
-            private boolean closed;
-
-            @Override
-            public void close() throws IOException {
-                if (closed) return;
-                closed = true;
-                try (out) {
-                    out.write(org.domi.furnace.api.Furnace.server().internals().chunks().lz4Stream(toByteArray(), true));
-                }
-            }
-        };
     }
 
     /** 바닐라: 그 번호의 종류(없으면 null). */
