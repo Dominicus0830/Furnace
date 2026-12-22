@@ -665,6 +665,11 @@ public final class ShimControlProbe {
                 check(out, "handItems main hand written", 3, hands.get(0).getCount());
                 check(out, "handItems off hand untouched", true, hands.get(1).isEmpty());
                 check(out, "getItemBySlot MAINHAND sees the hand", 3, chicken.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND).getCount());
+                check(out, "getItemInHand main sees the hand", 3, chicken.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND).getCount());
+                chicken.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 7, java.util.Map.of(), java.util.Set.of()), 7));
+                check(out, "setItemInHand off hand written", 7, hands.get(1).getCount());
+                check(out, "getOffhandItem sees it", 7, chicken.getOffhandItem().getCount());
+                hands.set(1, net.minecraft.world.item.ItemStack.EMPTY);
                 check(out, "CraftCreature#getHandle is the shim", true, ((org.bukkit.craftbukkit.entity.CraftCreature) chicken.getBukkitEntity()).getHandle() == chicken);
                 check(out, "getItemBySlot FEET empty", true, chicken.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).isEmpty());
                 check(out, "getItemBySlot BODY empty", true, chicken.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.BODY).isEmpty());
@@ -757,6 +762,16 @@ public final class ShimControlProbe {
                 check(out, "frictionState mob set", net.kyori.adventure.util.TriState.FALSE, FieldRedirects.get$LivingEntity$frictionState(chicken));
                 check(out, "frictionState reaches server", 1, ((org.domi.furnace.server.entity.LivingEntity) s).frictionState);
                 FieldRedirects.set$LivingEntity$frictionState(chicken, net.kyori.adventure.util.TriState.NOT_SET);
+                // PatrollingMonster.patrolling·patrolLeader·patrolTarget: 서버 약탈자(Raider)의 순찰 칸
+                var patrolMob = (net.minecraft.world.entity.monster.PatrollingMonster) pillagerMob;
+                check(out, "patrolLeader default", false, FieldRedirects.get$PatrollingMonster$patrolLeader(patrolMob));
+                FieldRedirects.set$PatrollingMonster$patrolLeader(patrolMob, true);
+                check(out, "patrolLeader set", true, FieldRedirects.get$PatrollingMonster$patrolLeader(patrolMob));
+                FieldRedirects.set$PatrollingMonster$patrolLeader(patrolMob, false);
+                check(out, "patrolTarget default", null, FieldRedirects.get$PatrollingMonster$patrolTarget(patrolMob));
+                FieldRedirects.set$PatrollingMonster$patrolTarget(patrolMob, new net.minecraft.core.BlockPos(7, 70, -3));
+                check(out, "patrolTarget set", new net.minecraft.core.BlockPos(7, 70, -3), FieldRedirects.get$PatrollingMonster$patrolTarget(patrolMob));
+                FieldRedirects.set$PatrollingMonster$patrolTarget(patrolMob, null);
                 // AbstractVillager.offers: 서버 거래 목록에 묶인 같은 목록, 고치면 서버로 되쓰고 서버가 바꾸면 따라온다
                 // 직업 없는 주민은 목록이 비어 있다 — 서버에 거래 둘을 넣고(다른 거래 값 모양: 재료 하나·둘) 껍데기가 따라오는지 본다
                 java.util.function.BiFunction<String, Integer, org.domi.furnace.api.item.ItemStack> api = (id, n) -> new org.domi.furnace.api.item.ItemStack(id, n, java.util.Map.of(), java.util.Set.of());

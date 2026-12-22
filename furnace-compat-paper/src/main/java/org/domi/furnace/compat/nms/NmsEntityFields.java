@@ -898,4 +898,18 @@ public final class NmsEntityFields {
     public static boolean patrolling(net.minecraft.world.entity.monster.PatrollingMonster self) { return (Boolean) named(self, "Raider#patrolling"); }
 
     public static void patrolling(net.minecraft.world.entity.monster.PatrollingMonster self, boolean value) { setNamed(self, "Raider#patrolling", value); }
+
+    public static boolean patrolLeader(net.minecraft.world.entity.monster.PatrollingMonster self) { return (Boolean) named(self, "Raider#patrolLeader"); }
+
+    public static void patrolLeader(net.minecraft.world.entity.monster.PatrollingMonster self, boolean value) { setNamed(self, "Raider#patrolLeader", value); }
+
+    /** Paper {@code PatrollingMonster.patrolTarget}: 순찰 목표 칸(없으면 null). */
+    public static net.minecraft.core.BlockPos patrolTarget(net.minecraft.world.entity.monster.PatrollingMonster self) {
+        int[] p = (int[]) self.furnaceField("PatrollingMonster#patrolTarget", EntityField.PATROL_TARGET);
+        return p == null ? null : new net.minecraft.core.BlockPos(p[0], p[1], p[2]);
+    }
+
+    public static void patrolTarget(net.minecraft.world.entity.monster.PatrollingMonster self, net.minecraft.core.BlockPos value) {
+        self.furnaceSetField("PatrollingMonster#patrolTarget", EntityField.PATROL_TARGET, value == null ? new int[0] : new int[] {value.getX(), value.getY(), value.getZ()});
+    }
 }
