@@ -1,10 +1,10 @@
 # 결과 동일 금 파일 — scene-compat-asm-prefilter. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
 edge needles 15 cases 225 hits 110
 edge-decisions 98feb36dec077d49
-jar IF-0.12.2.jar default classes=1042 prefilter-hit=966 changed=761 refused=0 eb372dab2627f298
-jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=966 changed=761 refused=0 eb372dab2627f298
-jar XSeries-14.0.0.jar default classes=332 prefilter-hit=46 changed=35 refused=0 fca9895c4c2352c0
-jar XSeries-14.0.0.jar versioned classes=332 prefilter-hit=46 changed=39 refused=0 a09fa2655819b105
+jar IF-0.12.2.jar default classes=1042 prefilter-hit=971 changed=762 refused=0 875e39d519004646
+jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=971 changed=762 refused=0 875e39d519004646
+jar XSeries-14.0.0.jar default classes=332 prefilter-hit=51 changed=36 refused=0 16c47ceb07e496e3
+jar XSeries-14.0.0.jar versioned classes=332 prefilter-hit=51 changed=40 refused=0 0408072cadb98172
 jar adventure-platform-bukkit-4.4.1.jar default classes=65 prefilter-hit=22 changed=9 refused=0 3c175707340e1155
 jar adventure-platform-bukkit-4.4.1.jar versioned classes=65 prefilter-hit=22 changed=9 refused=0 d138dfdfecbbd890
 jar boosted-yaml-1.3.8.jar default classes=292 prefilter-hit=1 changed=0 refused=0 5c0dc1ea4ec8f6bd
@@ -25,6 +25,6 @@ jar commodore-2.2.jar default classes=12 prefilter-hit=3 changed=5 refused=0 6d2
 jar commodore-2.2.jar versioned classes=12 prefilter-hit=3 changed=5 refused=0 9dec1b52b9b7947d
 jar fastboard-2.2.2.jar default classes=8 prefilter-hit=2 changed=3 refused=0 7d27a0d994894f9a
 jar fastboard-2.2.2.jar versioned classes=8 prefilter-hit=2 changed=3 refused=0 54db80b4c34ed12a
-jar helper-5.6.14.jar default classes=1197 prefilter-hit=24 changed=27 refused=0 db2c2dc66cb91bde
-jar helper-5.6.14.jar versioned classes=1197 prefilter-hit=24 changed=40 refused=0 cfec5d4459d8fd52
-TOTAL a4b15e439b4982c8 lines=28
+jar helper-5.6.14.jar default classes=1197 prefilter-hit=25 changed=27 refused=0 51a080c32e3d63fd
+jar helper-5.6.14.jar versioned classes=1197 prefilter-hit=25 changed=40 refused=0 14802bd27cf21ed1
+TOTAL be382a7597019895 lines=28

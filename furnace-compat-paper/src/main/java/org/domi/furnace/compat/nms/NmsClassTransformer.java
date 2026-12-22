@@ -29,7 +29,8 @@ import org.slf4j.LoggerFactory;
  *       접미사를 실행 때 푼다. {@code Class.forName(String)} 은 호출자 민감이라 부른 클래스를 상수로 넘긴다), NMS 이름을 담은 클래스의
  *       {@code Class#getDeclaredField} 류·{@code Lookup#find*}({@link NmsReflect}, 없으면 경고 한 번 뒤 원래 예외).</li>
  *   <li>Paper 가 옛 플러그인을 위해 바꿔 주는 Bukkit 필드 이름({@link ApiRenames} — 예: {@code ItemFlag.HIDE_POTION_EFFECTS} →
- *       {@code HIDE_ADDITIONAL_TOOLTIP})과 그 {@code valueOf}.</li>
+ *       {@code HIDE_ADDITIONAL_TOOLTIP})과 그 {@code valueOf}, 클래스에서 인터페이스가 된 Bukkit 형의 호출({@link ApiInterfaces} — 예: 옛
+ *       {@code InventoryView} 의 {@code INVOKEVIRTUAL} → {@code INVOKEINTERFACE}).</li>
  *   <li>옵션 {@code version-package=versioned} 이면 {@code Class#getName}·{@code getPackageName}·{@code Package#getName} → 접미사를 붙여 읽는 다리.</li>
  *   <li>NMS 청크 거울 쓰기 장벽(N2b-4): 참조 배열 {@code VarHandle} 쓰기({@link NmsArrays} — NMS 이름 힌트가 없는 클래스에도, FAWE 의 섹션 CAS 는
  *       worldedit-core 에 있다)와, NMS 이름 힌트가 있는 클래스의 {@code Field.get}(앞)·{@code Field.set*}(뒤, 범주 1 값)({@link NmsReflect#beforeFieldGet}·
@@ -70,7 +71,7 @@ public final class NmsClassTransformer implements ClassTransformer {
 
     /** 이 바이트 조각이 하나도 없으면 바꿀 것이 없다(상수 풀의 UTF-8 이름을 바로 훑는다). */
     private static final String[] NEEDLES = utf8(concat(new String[]{CraftNames.VERSIONED_INTERNAL, "forName", "loadClass", "findClass", "net/minecraft/",
-            "org/bukkit/craftbukkit/", VARHANDLE}, ApiRenames.OWNERS));
+            "org/bukkit/craftbukkit/", VARHANDLE}, concat(ApiRenames.OWNERS, ApiInterfaces.OWNERS)));
     /** 리플렉션 멤버 다리는 NMS 이름(리터럴 조각 포함)을 담은 클래스에만 건다 — 일반 플러그인 코드의 리플렉션은 건드리지 않는다. */
     private static final String[] NMS_HINTS = utf8("minecraft", "craftbukkit");
     private static final String[] NAME_READS = utf8("getName", "getPackageName");
@@ -205,7 +206,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         }
         // Field.setLong·setDouble 걸개는 값(범주 2)을 지역 변수 하나에 잠시 둔다 — 그 메서드의 원래 maxLocals 뒤 칸(이름·서술자는 이름을 바꾼 뒤)
         Map<String, Integer> wideLocals = symbols.hasRedirects() && callsWideFieldSet(bytes) ? maxLocals(reader, remapper) : null;
-        ClassVisitor chain = new ReflectionRewriter(writer, changed, plugin, members, spigotMembers, names, symbols.hasRedirects(), wideLocals);
+        ClassVisitor chain = new ReflectionRewriter(new ApiInterfaces(writer, changed), changed, plugin, members, spigotMembers, names, symbols.hasRedirects(), wideLocals);
         chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads.with(files));
         if (pre != null) pre.accept(chain);
         else reader.accept(new ClassRemapper(chain, remapper), 0);
