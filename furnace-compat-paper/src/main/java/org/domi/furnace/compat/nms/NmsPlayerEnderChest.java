@@ -66,7 +66,8 @@ public final class NmsPlayerEnderChest extends PlayerEnderChestContainer impleme
 
     @Override public void clearContent() { sync("Container#clearContent", () -> { super.clearContent(); return null; }); }
 
-    @Override public List<ItemStack> getContents() { return sync("SimpleContainer#getContents", () -> super.getContents()); }
+    /** Paper 는 칸 목록 자체를 준다 — 목록에 쓰면 서버 칸이 바뀐다(사본이면 목록으로 꺼낸 아이템이 칸에 남는다). */
+    @Override public List<ItemStack> getContents() { return furnaceBound() ? items : super.getContents(); }
 
-    @Override public net.minecraft.core.NonNullList<ItemStack> getItems() { return sync("SimpleContainer#getItems", () -> super.getItems()); }
+    @Override public net.minecraft.core.NonNullList<ItemStack> getItems() { return furnaceBound() ? items : super.getItems(); }
 }

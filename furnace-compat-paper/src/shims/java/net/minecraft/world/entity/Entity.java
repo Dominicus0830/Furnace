@@ -81,7 +81,7 @@ class Entity {
     }
 
     /** 호환 모듈 전용 — 칸에 든 Bukkit 객체 그대로(플러그인이 재정의한 getBukkitEntity 를 거치지 않는다). 아직 월드에 없는 엔티티면 null 일 수 있다. */
-    public final CraftEntity furnaceBukkitRaw() { return bukkitEntity; }
+    public CraftEntity furnaceBukkitRaw() { return bukkitEntity; }
 
     /** 월드에 있는 엔티티의 Furnace 핸들(월드 밖 엔티티는 이 shim 의 월드 밖 분기가 따로 답한다 — 여기 오면 UnsupportedNmsCall). */
     private org.domi.furnace.api.entity.Entity f() {

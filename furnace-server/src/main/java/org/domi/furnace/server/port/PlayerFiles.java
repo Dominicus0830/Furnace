@@ -127,7 +127,8 @@ public final class PlayerFiles implements PlayerFilePort {
     public NbtCompound read(UUID id) {
         Path dir = worldDir();
         try {
-            return ApiNbt.toApi(onFileThread(id, () -> PlayerData.readRoot(dir, id)));
+            var root = onFileThread(id, () -> PlayerData.readRoot(dir, id));
+            return root == null ? null : ApiNbt.toApi(root);
         } catch (java.io.UncheckedIOException unreadable) {   // Paper: 경고 뒤 빈 값(깨진 파일 자체는 PlayerData 가 이미 알렸다)
             LOG.warn(Lang.t("playerdata.both-unreadable", id));
             return null;

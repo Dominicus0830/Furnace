@@ -55,8 +55,8 @@ public final class MenuLock {
         lock.lock();
     }
 
-    /** {@link PluginWindowGate#touch}: 문 안에서 잡았다 놓는다(쥐는 구간이면 문이 계속 쥔다). */
-    void touch() {
+    /** 다른 잠금을 쓰는 이 플레이어의 물건(엔더 상자)을 {@link PluginWindowGate#whole} 안에서 만지기 전에: 이 잠금도 그 일이 끝날 때까지 문이 쥐게 한다. */
+    public void touch() {
         acquire(lock, inventory.owner());
         lock.unlock();
     }

@@ -10,18 +10,20 @@ public final class EnderChestInventory {
 
     private final ItemStack[] items = new ItemStack[SIZE];
 
-    /** 주인의 메뉴 잠금(주인의 클릭이 이 안에서 돈다). 주인이 없으면 null. */
-    private final org.domi.furnace.server.menu.MenuLock owner;
+    /** 주인의 메뉴 잠금(주인의 클릭이 이 안에서 돈다 — 접속 준비가 인벤토리를 바꿔 끼우므로 그때그때 묻는다). 주인이 없으면 null. */
+    private final java.util.function.Supplier<org.domi.furnace.server.menu.MenuLock> owner;
 
     public EnderChestInventory() { this(null); }
 
-    public EnderChestInventory(org.domi.furnace.server.menu.MenuLock owner) {
+    public EnderChestInventory(java.util.function.Supplier<org.domi.furnace.server.menu.MenuLock> owner) {
         this.owner = owner;
         Arrays.fill(items, ItemStack.EMPTY);
     }
 
     /** 플러그인 창에서 온 읽기·쓰기면 그 클릭이 끝날 때까지 주인의 클릭을 막는다. 이 객체의 모니터를 잡기 전에 부른다. */
-    private void touch() { org.domi.furnace.server.menu.PluginWindowGate.touch(owner); }
+    private void touch() {
+        if (owner != null && org.domi.furnace.server.menu.PluginWindowGate.inWhole()) owner.get().touch();
+    }
 
     public ItemStack get(int i) {
         touch();

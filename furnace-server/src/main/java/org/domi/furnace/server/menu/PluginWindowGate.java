@@ -165,12 +165,6 @@ public final class PluginWindowGate {
         return true;
     }
 
-    /** 다른 잠금을 쓰는 물건(엔더 상자)을 만지기 전에: 쥐는 구간이면 그 주인의 칸 잠금도 쥔다 — 주인의 클릭이 그 잠금 안에서 돈다. */
-    public static void touch(MenuLock owner) {
-        if (owner == null || !mine() || !keep) return;
-        owner.touch();
-    }
-
     private static boolean lock(ReentrantLock lock, long nanos) {
         if (lock.tryLock()) return true;
         if (nanos <= 0) return false;
