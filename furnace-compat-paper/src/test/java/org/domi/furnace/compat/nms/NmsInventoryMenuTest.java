@@ -291,6 +291,9 @@ class NmsInventoryMenuTest {
         t.start();
         t.join(10_000);
         assertSame(Items.GOLD_BLOCK, seen.get());
+        // 창 종류 클래스의 칸 메서드: 서버 창 보기에서도 바닐라 칸 번호로 답한다
+        var chestMenu = (net.minecraft.world.inventory.ChestMenu) m;
+        assertSame(chestMenu.getSlot(0).container, chestMenu.getContainer());
         // 시프트 클릭: 서버 창 규칙으로 상자 칸 5 → 플레이어 핫바 끝부터(바닐라 ChestMenu.quickMoveStack)
         ItemStack moved = m.quickMoveStack(p, 5);
         assertEquals(Items.GOLD_BLOCK, moved.getItem());

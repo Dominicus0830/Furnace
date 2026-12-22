@@ -22,3 +22,6 @@ class net.minecraft.world.level.block.entity.BlockEntity
 class net.minecraft.world.level.block.entity.BlockEntityType
   builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.blockEntityType pure   # BLOCK_ENTITY_TYPE 의 같은 이름
 
+
+# 모양 연결(NmsBlockShapes)의 인자 형식 — Paper 껍데기가 이긴다
+ref net.minecraft.world.phys.shapes.CollisionContext
