@@ -377,6 +377,8 @@ class NmsEntitySubclassTest {
             assertEquals(h0 - 6.0F, health(g), 1e-4);
 
             // 때린 쪽이 있는 피해: 출처의 원인 엔티티가 그 플레이어 shim, 같은 출처로 super.hurt 하면 원래 서버 값 그대로
+            // 기다리는 동안의 주변 피해(햇빛 불 — 언제 붙는지는 난수)는 거절한다. 받으면 새 무적 창이 열려 아래 2.0 피해가 바닐라대로 무시된다
+            g.scale = 0;
             server.tick(11);   // 무적 창 지나기
             var player = Bukkit.getPlayer("Seats");
             g.scale = 1.0F;
