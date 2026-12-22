@@ -1516,6 +1516,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openHorseInventory(p, horse, container, columns));
             }
 
+            public void openContainerAt(int x, int y, int z) {
+                ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openContainer(x, y, z));
+            }
+
             public void openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force, Text title,
                     java.util.concurrent.CompletableFuture<Boolean> done) {
                 Runnable open = () -> {
@@ -6044,6 +6048,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             } else {
                 var c = new org.domi.furnace.server.world.BlockEntityContainer(f, world::runAt);
                 menu = switch (f.type()) {
+                    case org.domi.furnace.server.block.entity.CustomBlockEntity.TYPE -> new org.domi.furnace.server.menu.CustomBlockMenu(containerId, inventory, c, bp, menus,
+                            (org.domi.furnace.server.block.entity.CustomContainerBlockEntity) f);
                     case "minecraft:shulker_box" -> new org.domi.furnace.server.menu.ShulkerBoxMenu(containerId, inventory, c, bp, menus);
                     case "minecraft:hopper" -> new org.domi.furnace.server.menu.HopperMenu(containerId, inventory, c, bp, menus);
                     case "minecraft:furnace", "minecraft:blast_furnace", "minecraft:smoker" ->
@@ -6170,6 +6176,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** 제목: 첫째의 이름 → 둘째의 이름 → 더블이면 container.chestDouble, 아니면 그 종류의 기본 번역 키. */
     private static Text containerTitle(org.domi.furnace.server.block.entity.ContainerBlockEntity first,
             org.domi.furnace.server.block.entity.ContainerBlockEntity second) {
+        if (first instanceof org.domi.furnace.server.block.entity.CustomContainerBlockEntity c) return c.displayName();
         var json = org.domi.furnace.api.text.serializer.JsonTextSerializer.json();
         try {
             if (first.customName != null) return json.deserialize(first.customName);

@@ -492,14 +492,15 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
         @Override
         public boolean worldly() {
-            return be instanceof FurnaceBlockEntity || be instanceof BrewingStandBlockEntity || be instanceof ShulkerBoxBlockEntity;
+            return be instanceof FurnaceBlockEntity || be instanceof BrewingStandBlockEntity || be instanceof ShulkerBoxBlockEntity
+                    || be instanceof CustomContainerBlockEntity;
         }
 
         @Override
         public int[] slotsForFace(int dir) {
             if (be instanceof FurnaceBlockEntity) return dir == Dir.DOWN ? FURNACE_DOWN : dir == Dir.UP ? FURNACE_UP : FURNACE_SIDES;
             if (be instanceof BrewingStandBlockEntity) return dir == Dir.UP ? BREWING_UP : dir == Dir.DOWN ? BREWING_DOWN : BREWING_SIDES;
-            if (be instanceof ShulkerBoxBlockEntity) {
+            if (be instanceof ShulkerBoxBlockEntity || be instanceof CustomContainerBlockEntity) {
                 int[] a = new int[size()];
                 for (int i = 0; i < a.length; i++) a[i] = i;
                 return a;
@@ -543,6 +544,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         @Override
         public boolean canPlaceItemThroughFace(int slot, ItemStack s, int dir) {
             if (be instanceof ShulkerBoxBlockEntity) return !ItemTools.itemName(s).endsWith("shulker_box");   // 셜커 상자 안에 셜커 상자 불가
+            if (be instanceof CustomContainerBlockEntity c) return c.logic().canInsert(level, be.pos(), slot, s, dir);
             return canPlaceItem(slot, s);
         }
 
@@ -552,6 +554,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                 return dir != Dir.DOWN || slot != 1 || isItem(s, "minecraft:water_bucket") || isItem(s, "minecraft:bucket");
             }
             if (be instanceof BrewingStandBlockEntity) return slot != 3 || isItem(s, "minecraft:glass_bottle");
+            if (be instanceof CustomContainerBlockEntity c) return c.logic().canExtract(level, be.pos(), slot, s, dir);
             return true;
         }
     }

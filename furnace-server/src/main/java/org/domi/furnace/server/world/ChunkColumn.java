@@ -276,7 +276,9 @@ public final class ChunkColumn {
         if (states != null || counts != null) fixHeightmaps();
         ChunkSection s = ownSection(index);
         if (states != null && customBlocks != null) {
-            customBlocks.keySet().removeIf(k -> (k >>> 12) == index && s.blockAt(k & 4095) != states[k & 4095]);
+            for (int k : customBlocks.keySet().toArray(new Integer[0])) {
+                if ((k >>> 12) == index && s.blockAt(k & 4095) != states[k & 4095]) removeCustomBlock(k);
+            }
         }
         if (states != null) {
             int[] keep = counts != null ? counts : s.vanillaCounts();   // 모르면 바꾸기 전 블록에서 세 둔다(바닐라 필드는 옛 블록의 값)
@@ -357,6 +359,7 @@ public final class ChunkColumn {
     /** 블록 엔티티 칸(바닐라 getBlockEntitiesPos, BlockPos.asLong 꼴). 주인 스레드. */
     public long[] blockEntityPositions(int chunkX, int chunkZ) {
         java.util.ArrayList<Long> be = new java.util.ArrayList<>(blockEntities.keySet());
+        if (hasCustomBlocks()) be.removeIf(k -> blockEntities.get(k) instanceof org.domi.furnace.server.block.entity.CustomBlockEntity);   // 바닐라로는 블록 엔티티가 없는 블록
         if (generatedBlockEntities != null) {
             for (long k : generatedBlockEntities.keySet()) {
                 int lx = (int) (k >> 38) & 15, lz = (int) (k >> 12) & 15, y = (int) (k << 52 >> 52);
@@ -939,13 +942,29 @@ public final class ChunkColumn {
         return customBlocks == null ? null : customBlocks.get(((worldY - minY) << 8) | (z << 4) | x);
     }
 
-    /** 표시를 단다(entry 가 null 이면 뗀다). 저장 대상으로 표시한다. */
+    /** 표시를 떼고 그 놓임의 블록 엔티티도 칸에서 뺀다(내용물 쏟기는 부르는 쪽 — 표시의 Cell 이 아직 들고 있다). 뗐으면 true. */
+    private boolean removeCustomBlock(int key) {
+        var gone = customBlocks.remove(key);
+        if (gone == null) return false;
+        var be = gone.cell().entity();
+        if (be != null && blockEntityAt(be.pos().x(), be.pos().y(), be.pos().z()) == be) removeBlockEntityAt(be.pos().x(), be.pos().y(), be.pos().z());
+        return true;
+    }
+
+    /** 표시를 단다(entry 가 null 이면 뗀다). 저장 대상으로 표시한다. 그 칸에 다른 놓임의 표시가 있었으면 그것의 블록 엔티티는 빠진다. */
     public void putCustomBlock(int x, int worldY, int z, org.domi.furnace.server.block.CustomBlockEntry entry) {
         int key = ((worldY - minY) << 8) | (z << 4) | x;
         if (entry == null) {
-            if (customBlocks == null || customBlocks.remove(key) == null) return;
+            if (customBlocks == null || !removeCustomBlock(key)) return;
         } else {
             if (customBlocks == null) customBlocks = new java.util.HashMap<>();
+            var old = customBlocks.get(key);
+            if (old != null && old.samePlacement(entry) && old.key().equals(entry.key())) {   // 데이터만: 보이는 것·높이 지도와 무관하다 — 본문 캐시는 그대로
+                customBlocks.put(key, entry);
+                dirty = true;
+                return;
+            }
+            removeCustomBlock(key);
             customBlocks.put(key, entry);
         }
         dirty = true;
@@ -964,12 +983,26 @@ public final class ChunkColumn {
         }
     }
 
+    /** p 인 상태의 칸마다(청크 안 x·z, 절대 y). 팔레트에 그런 상태가 없는 섹션은 건너뛴다. 도는 동안 칸을 바꾸지 않는다. */
+    public void forEachBlock(java.util.function.IntPredicate p, BlockVisitor v) {
+        for (int i = 0; i < sectionCount; i++) {
+            ChunkSection s = sections[i];
+            if (!s.maybeHasBlock(p)) continue;
+            for (int c = 0; c < 4096; c++) if (p.test(s.blockAt(c))) v.visit(c & 15, minY + (i << 4) + (c >>> 8), (c >>> 4) & 15);
+        }
+    }
+
+    @FunctionalInterface
+    public interface BlockVisitor {
+        void visit(int lx, int worldY, int lz);
+    }
+
     @FunctionalInterface
     public interface CustomBlockVisitor {
         void visit(int lx, int worldY, int lz, org.domi.furnace.server.block.CustomBlockEntry entry);
     }
 
-    /** 저장용: 표시 목록(청크 영속 데이터의 {@code furnace:custom_blocks} 값 — {pos: [x,y,z], id, data?}), 없으면 null. chunkX·chunkZ 는 절대 좌표용. */
+    /** 저장용: 표시 목록(청크 영속 데이터의 {@code furnace:custom_blocks} 값 — {pos: [x,y,z], id, data?, block_entity?}), 없으면 null. chunkX·chunkZ 는 절대 좌표용. */
     public org.domi.furnace.server.net.io.nbt.NbtList customBlocksNbt(int chunkX, int chunkZ) {
         if (customBlocks == null || customBlocks.isEmpty()) return null;
         var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
@@ -980,6 +1013,8 @@ public final class ChunkColumn {
             c.putIntArray("pos", new int[] {(chunkX << 4) | (k & 15), minY + (k >>> 8), (chunkZ << 4) | ((k >>> 4) & 15)});
             c.putString("id", e.getValue().key());
             if (!e.getValue().data().tags().isEmpty()) c.putCompound("data", e.getValue().data().copy());
+            var be = e.getValue().cell().savedEntity();
+            if (be != null) c.putCompound("block_entity", be);
             list.add(c);
         }
         return list;
@@ -993,7 +1028,8 @@ public final class ChunkColumn {
             if (p[1] < minY || p[1] > maxY()) continue;
             var data = c.tags().get("data") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound d ? d : null;
             if (customBlocks == null) customBlocks = new java.util.HashMap<>();
-            customBlocks.put(((p[1] - minY) << 8) | ((p[2] & 15) << 4) | (p[0] & 15), new org.domi.furnace.server.block.CustomBlockEntry(id, data));
+            var be = c.tags().get("block_entity") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound d ? d : null;
+            customBlocks.put(((p[1] - minY) << 8) | ((p[2] & 15) << 4) | (p[0] & 15), org.domi.furnace.server.block.CustomBlockEntry.loaded(id, data, be));
         }
     }
 
@@ -1069,7 +1105,7 @@ public final class ChunkColumn {
     public void setBlock(int x, int worldY, int z, int stateId) {
         int local = worldY - minY;
         int old = ownSection(local >> 4).setBlockAt(cellIndex(x, local & 15, z), stateId, true);
-        if (customBlocks != null && old != stateId) customBlocks.remove((local << 8) | (z << 4) | x);   // 상태가 바뀌면 사용자 블록 표시도 빠진다
+        if (customBlocks != null && old != stateId) removeCustomBlock((local << 8) | (z << 4) | x);   // 상태가 바뀌면 사용자 블록 표시도 빠진다
         if (fixedHeights != null && old != stateId) fixedUpdateAll(x, worldY, z, stateId);
         oceanFloor[z * 16 + x] = UNSET_HEIGHT;
         motionBlocking[z * 16 + x] = UNSET_HEIGHT;
@@ -1100,7 +1136,7 @@ public final class ChunkColumn {
         fixHeightmaps();
         int old = ownSection(sectionIndex).setBlockAt(cellIndex, stateId, vanillaCounts);
         if (old != stateId) importedUnsaved = true;
-        if (customBlocks != null && old != stateId) customBlocks.remove((sectionIndex << 12) | cellIndex);   // 저장 표시 없는 내용 변경(D3)
+        if (customBlocks != null && old != stateId) removeCustomBlock((sectionIndex << 12) | cellIndex);   // 저장 표시 없는 내용 변경(D3)
         touch();
         return old;
     }
@@ -1168,10 +1204,10 @@ public final class ChunkColumn {
         dirty = true;
         touch();
     }
-    /** 청크 패킷 본문 캐시. 사용자 블록 표시가 있는 청크는 만들 때의 모양 세대가 지금과 다르면 없는 것으로 본다(등록이 바뀌어 보이는 상태가 달라짐). */
+    /** 청크 패킷 본문 캐시. 만들 때의 모양 세대가 지금과 다르면 없는 것으로 본다(사용자 블록·바닐라 블록의 보이는 상태가 달라짐). */
     public byte[] cachedSerializedBody() {
         byte[] b = cachedSerializedBody;
-        if (b != null && customBlocks != null && !customBlocks.isEmpty() && cachedBodyLooks != org.domi.furnace.server.block.CustomBlockHooks.epoch()) return null;
+        if (b != null && cachedBodyLooks != org.domi.furnace.server.block.CustomBlockHooks.epoch()) return null;
         return b;
     }
     public void cachedSerializedBody(byte[] body) { cachedSerializedBody(body, org.domi.furnace.server.block.CustomBlockHooks.epoch()); }

@@ -67,14 +67,16 @@ public class ComparatorBlock extends DiodeBlock {
         int dir = facing(state);
         Pos p = pos.relative(dir);
         int s = level.getBlockState(p);
-        if (B.behavior(s).hasAnalogOutputSignal(s)) {
-            i = B.behavior(s).getAnalogOutputSignal(s, level, p);
+        var at = org.domi.furnace.server.block.BlockBehaviors.at(level, p, s);   // 사용자 블록이면 그 칸의 동작(아이템 칸의 찬 정도)
+        if (at.hasAnalogOutputSignal(s)) {
+            i = at.getAnalogOutputSignal(s, level, p);
         } else if (i < 15 && B.behavior(s).isRedstoneConductor(s, level, p)) {
             p = p.relative(dir);
             s = level.getBlockState(p);
+            at = org.domi.furnace.server.block.BlockBehaviors.at(level, p, s);
             // 그 칸에 이쪽을 향한 아이템 액자가 하나뿐이면 그 아날로그 신호(getItemFrame)와 블록 신호 중 큰 쪽
             int k = Math.max(level.itemFrameAnalogOutput(p, dir),
-                    B.behavior(s).hasAnalogOutputSignal(s) ? B.behavior(s).getAnalogOutputSignal(s, level, p) : Integer.MIN_VALUE);
+                    at.hasAnalogOutputSignal(s) ? at.getAnalogOutputSignal(s, level, p) : Integer.MIN_VALUE);
             if (k != Integer.MIN_VALUE) i = k;
         }
         return i;

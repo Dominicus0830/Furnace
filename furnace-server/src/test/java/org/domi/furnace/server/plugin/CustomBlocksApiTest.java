@@ -426,4 +426,68 @@ class CustomBlocksApiTest {
         assertEquals(1.0, out[3], "그만두면 진짜 값으로");
         assertEquals(1.0, out[4], "서버 속성은 그대로");
     }
+
+    @Test
+    void plainVanillaBlocksCanBeShownDifferentlyWithoutTouchingCustomCells() throws Exception {
+        var api = host.customBlocks();
+        CustomBlockType t = api.register(a, "ruby_ore", CustomBlockSpec.of(CARRIER), new CustomBlockBehavior() {});   // 모양 = 바탕 상태
+        var world = host.worldHandle("minecraft:overworld");
+        assertTrue(api.place(world, AT, t, null, null).get(30, TimeUnit.SECONDS));
+        BlockPos plain = new BlockPos(6, -60, 3);
+        int carrier = carrierState(), harp = B.defaultState("minecraft:note_block");
+        int sec = (AT.y() + 64) >> 4, custom = ((AT.y() + 64) & 15) << 8 | 3 << 4 | 3, natural = ((AT.y() + 64) & 15) << 8 | 3 << 4 | 6;
+        inRegion(r -> r.level().setBlock(pos(plain), carrier, 2));
+
+        int before = CustomBlockHooks.epoch();
+        api.showVanillaAs(a, java.util.Map.of(CARRIER, BlockData.of("minecraft:note_block")));
+        assertTrue(CustomBlockHooks.epoch() > before, "전에 만든 본문은 버린다");
+        assertEquals(BlockData.of("minecraft:note_block").type(), api.vanillaLook(CARRIER).type());
+        assertEquals("harp", api.vanillaLook(CARRIER).properties().get("instrument"));
+        int[] out = inRegion(r -> {
+            var level = r.level();
+            var body = ChunkSnapshot.forClient(0, 0, r.chunkAtBlocking(C00)).sections()[sec];
+            return new int[] {body.blockAt(natural), body.blockAt(custom), level.clientBlockState(pos(plain)), level.clientBlockState(pos(AT)),
+                    r.clientBlock(plain.x(), plain.y(), plain.z()), level.getBlockState(pos(plain)),
+                    ChunkSnapshot.forSave(0, 0, r.chunkAtBlocking(C00)).sections()[sec].blockAt(natural)};
+        });
+        assertEquals(harp, out[0], "진짜 음표 블록은 다른 상태로");
+        assertEquals(carrier, out[1], "사용자 블록은 그대로");
+        assertEquals(harp, out[2]);
+        assertEquals(carrier, out[3]);
+        assertEquals(harp, out[4]);
+        assertEquals(carrier, out[5], "서버 안은 진짜 상태");
+        assertEquals(carrier, out[6], "저장도 진짜 상태");
+        assertEquals(harp, CustomBlockHooks.vanillaLook(carrier), "떨어지는 블록 등");
+
+        // 등록이 빠진 사용자 블록은 그냥 놓인 블록처럼 보인다
+        assertTrue(api.unregister(a, "ruby_ore"));
+        assertEquals(harp, (int) inRegion(r -> ChunkSnapshot.forClient(0, 0, r.chunkAtBlocking(C00)).sections()[sec].blockAt(custom)));
+        host.customBlocks().removeAll(a);   // 플러그인이 꺼지면 저절로
+        assertNull(CustomBlockHooks.vanillaLooks());
+        assertEquals(carrier, (int) inRegion(r -> ChunkSnapshot.forClient(0, 0, r.chunkAtBlocking(C00)).sections()[sec].blockAt(natural)));
+    }
+
+    @Test
+    void vanillaLooksAreCheckedBeforeAnythingChanges() throws Exception {
+        var api = host.customBlocks();
+        BlockData note = BlockData.of("minecraft:note_block");
+        var bad = new java.util.LinkedHashMap<BlockData, BlockData>();
+        bad.put(CARRIER, note);
+        bad.put(BlockData.of("minecraft:stone"), BlockData.of("minecraft:glass"));
+        assertThrows(IllegalArgumentException.class, () -> api.showVanillaAs(a, bad));
+        assertNull(CustomBlockHooks.vanillaLooks(), "하나라도 틀리면 아무것도 바꾸지 않는다");
+        for (String from : new String[] {"minecraft:air", "minecraft:chest", "minecraft:water"}) {
+            assertThrows(IllegalArgumentException.class, () -> api.showVanillaAs(a, java.util.Map.of(BlockData.of(from), note)), from);
+        }
+        var b = new TestPlugins.Gamma();
+        TestPluginContexts.init(b, host, "blocks-b", tmp);
+        api.showVanillaAs(a, java.util.Map.of(CARRIER, note));
+        assertThrows(IllegalArgumentException.class, () -> api.showVanillaAs(b, java.util.Map.of(CARRIER, note)), "다른 플러그인이 정한 상태");
+        api.showVanillaAs(b, java.util.Map.of(BlockData.of("minecraft:stone"), BlockData.of("minecraft:andesite")));
+        api.clearVanillaLooks(a);
+        assertEquals("banjo", api.vanillaLook(CARRIER).properties().get("instrument"));
+        assertEquals("minecraft:andesite", api.vanillaLook(BlockData.of("minecraft:stone")).type(), "다른 플러그인 것은 남는다");
+        api.showVanillaAs(b, java.util.Map.of(BlockData.of("minecraft:stone"), BlockData.of("minecraft:stone")));
+        assertNull(CustomBlockHooks.vanillaLooks(), "자기 자신으로 정하면 지운다");
+    }
 }

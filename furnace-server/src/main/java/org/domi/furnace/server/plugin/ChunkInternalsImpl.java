@@ -906,6 +906,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         if (lv == null || lv.isOutsideBuildHeight(y)) return null;
         Pos p = new Pos(x, y, z);
         Object be = create ? lv.getBlockEntity(p) : lv.getBlockEntityIfPresent(p);
+        if (be instanceof org.domi.furnace.server.block.entity.CustomBlockEntity) return null;   // 바닐라로는 블록 엔티티가 없는 블록이다
         if (be != null) return be;
         ChunkColumn col = column(world, x >> 4, z >> 4, "LevelChunk#getBlockEntity");
         var nbt = col == null ? null : col.generatedBlockEntity(x & 15, y, z & 15);
@@ -919,6 +920,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         Pos p = new Pos(x, y, z);
         ChunkColumn col = column(world, x >> 4, z >> 4, "LevelChunk#removeBlockEntity");
         Object be = col == null ? null : col.blockEntityAt(x, y, z);
+        if (be instanceof org.domi.furnace.server.block.entity.CustomBlockEntity) return null;   // 사용자 블록의 것은 표시와 함께만 빠진다
         if (be == null && col != null) {
             var nbt = col.generatedBlockEntity(x & 15, y, z & 15);
             if (nbt != null) be = new GeneratedBlockEntityRef(col, x, y, z, nbt);
