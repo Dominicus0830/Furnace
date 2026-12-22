@@ -629,6 +629,11 @@ public final class NmsEntityFields {
     /** 바닐라 {@code Entity.passengers}: 지금 바로 탄 승객의 변경 불가 목록(읽을 때마다 새 사본). */
     public static com.google.common.collect.ImmutableList passengers(net.minecraft.world.entity.Entity self) { return self.furnacePassengersField(); }
 
+    /** {@code Entity.passengers} 쓰기: 월드 밖 탈것만({@code Entity#furnaceSetPassengersField}). */
+    public static void passengers(net.minecraft.world.entity.Entity self, com.google.common.collect.ImmutableList value) {
+        self.furnaceSetPassengersField(value);
+    }
+
     /** 바닐라 {@code Player.abilities}: 서버 값을 비춘 능력 보기(손 getAbilities 와 같은 객체). 접속한 플레이어(서버 플레이어)만. */
     public static net.minecraft.world.entity.player.Abilities abilities(net.minecraft.world.entity.player.Player self) {
         if (self instanceof net.minecraft.server.level.ServerPlayer sp) return sp.getAbilities();

@@ -597,7 +597,7 @@ class PortBridgeEntityCoreTest {
         assertTrue(on(sP::isShiftKeyDown));
         run(() -> EntityCorePorts.Entity$setIsInPowderSnow(pig, true));
         assertEquals(on(sP::hasGlowingTag), on(() -> EntityCorePorts.Entity$hasGlowingTag(pig)));
-        assertEquals(on(sP::onGround), on(() -> EntityCorePorts.Entity$onGround(pig)));
+        assertEquals(on(sP::onGround), on(pig::onGround));
         assertEquals(on(sP::fireImmune), on(() -> EntityCorePorts.Entity$fireImmune(pig)));
         assertEquals(on(sP::hasControllingPassenger), on(() -> EntityCorePorts.Entity$hasControllingPassenger(pig)));
         run(() -> sP.fallDistance = 9.0F);

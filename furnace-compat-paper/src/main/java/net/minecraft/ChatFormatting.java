@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 /**
  * 옛 § 서식 코드(Mojang 이름 shim, H7b, 등급 A). 상수 순서·코드 글자·번호·색 값·toString(§ + 코드)·이름 찾기 규칙은 바닐라 1.21.1 과 같다.
  */
-public enum ChatFormatting {
+public enum ChatFormatting implements net.minecraft.util.StringRepresentable {
     BLACK('0', 0, 0), DARK_BLUE('1', 1, 170), DARK_GREEN('2', 2, 43520), DARK_AQUA('3', 3, 43690), DARK_RED('4', 4, 11141120),
     DARK_PURPLE('5', 5, 11141290), GOLD('6', 6, 16755200), GRAY('7', 7, 11184810), DARK_GRAY('8', 8, 5592405), BLUE('9', 9, 5592575),
     GREEN('a', 10, 5635925), AQUA('b', 11, 5636095), RED('c', 12, 16733525), LIGHT_PURPLE('d', 13, 16733695), YELLOW('e', 14, 16777045),
@@ -65,6 +65,12 @@ public enum ChatFormatting {
         if (name == null) return null;
         String n = cleanName(name);
         for (ChatFormatting f : values()) if (cleanName(f.name()).equals(n)) return f;
+        return null;
+    }
+
+    /** CraftBukkit/Paper {@code getByHexValue}: 그 색 값의 색 코드(없으면 null). */
+    public static ChatFormatting getByHexValue(int hex) {
+        for (ChatFormatting f : values()) if (f.color != null && f.color == hex) return f;
         return null;
     }
 

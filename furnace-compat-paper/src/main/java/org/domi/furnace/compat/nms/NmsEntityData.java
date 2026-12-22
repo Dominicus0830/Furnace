@@ -32,6 +32,13 @@ public final class NmsEntityData {
         return data;
     }
 
+    /** 월드 밖 플레이어가 스스로 드는 칸: 지금 사본으로 채우고 더러움 없이 시작한다(뒤의 쓰기는 이 객체에만). */
+    public static SynchedEntityData own(SyncedDataHolder holder, String kind, List<ChunkInternals.EntityDataSlot> slots) {
+        SynchedEntityData data = new SynchedEntityData(holder, items(kind, slots));
+        assign(data, kind, slots);
+        return data;
+    }
+
     /** 칸마다 DataItem(처음 값 = 정의 값). 값은 뒤의 assign 이 채운다. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static SynchedEntityData.DataItem<?>[] items(String kind, List<ChunkInternals.EntityDataSlot> slots) {
