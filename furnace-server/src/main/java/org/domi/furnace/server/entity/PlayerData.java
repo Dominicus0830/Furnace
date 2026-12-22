@@ -158,6 +158,21 @@ public final class PlayerData {
      */
     private static <T> T readWithFallback(Path worldDir, UUID id, boolean quarantine,
                                           java.util.function.Function<NbtCompound, T> parse) throws UnreadablePlayerData {
+        PlayerStorages.Bound backend = PlayerStorages.of(worldDir);
+        if (backend != null) {
+            // 플러그인 백엔드(점검 묶음 마 2부): 읽기 실패는 StorageBackendException 으로 그대로 던진다(빈 플레이어로 시작해 덮지 않게).
+            // 받은 바이트가 깨졌으면 깨진 파일과 같다(.dat_old 같은 예비는 없다 — 백엔드가 맡는다)
+            byte[] bytes = backend.read(org.domi.furnace.api.storage.PlayerStorage.Kind.DATA, id);
+            if (bytes == null) return null;
+            try {
+                return parse.apply(checkedVersion(NbtIo.read(bytes), id));
+            } catch (org.domi.furnace.server.world.anvil.UnsupportedDataVersionException e) {
+                throw e;
+            } catch (IOException | RuntimeException e) {
+                LOG.warn(Lang.t("storage.player-data-corrupt", id, backend.key()), e);
+                throw new UnreadablePlayerData(e);
+            }
+        }
         Path dat = file(worldDir, id), old = oldFile(worldDir, id);
         Exception failure = null;
         if (Files.exists(dat)) {
@@ -285,11 +300,21 @@ public final class PlayerData {
 
     /** 플레이어 데이터 파일이 있는가(플러그인 OfflinePlayer.hasPlayedBefore). .dat_old 만 남아도 load 가 그것을 읽으므로 있다. */
     public static boolean exists(Path worldDir, UUID id) {
+        PlayerStorages.Bound backend = PlayerStorages.of(worldDir);
+        if (backend != null) {
+            try {
+                return backend.contains(org.domi.furnace.api.storage.PlayerStorage.Kind.DATA, id);
+            } catch (IOException e) {
+                throw new UncheckedIOException("failed to look up playerdata " + id, e);
+            }
+        }
         return Files.exists(file(worldDir, id)) || Files.exists(oldFile(worldDir, id));
     }
 
     /** &lt;uuid&gt;.dat 파일의 UUID(Paper getOfflinePlayers: DatFileFilter, 이름이 UUID 가 아니면 건너뜀). 디렉터리가 없으면 빈 목록. */
     public static java.util.List<UUID> datIds(Path worldDir) {
+        PlayerStorages.Bound backend = PlayerStorages.of(worldDir);
+        if (backend != null) return backendIds(backend);
         String[] names = worldDir.resolve("playerdata").toFile().list((d, n) -> n.endsWith(".dat"));
         java.util.List<UUID> out = new java.util.ArrayList<>();
         if (names == null) return out;
@@ -304,10 +329,30 @@ public final class PlayerData {
     }
 
     /** &lt;uuid&gt;.dat 을 마지막으로 고친 때(밀리초, 없으면 0 — java.io.File.lastModified 와 같다). */
-    public static long fileLastModified(Path worldDir, UUID id) { return file(worldDir, id).toFile().lastModified(); }
+    public static long fileLastModified(Path worldDir, UUID id) {
+        PlayerStorages.Bound backend = PlayerStorages.of(worldDir);
+        if (backend != null) {
+            try {
+                return backend.lastModified(org.domi.furnace.api.storage.PlayerStorage.Kind.DATA, id);
+            } catch (IOException e) {
+                return 0L;   // 파일이 없을 때와 같다
+            }
+        }
+        return file(worldDir, id).toFile().lastModified();
+    }
+
+    private static java.util.List<UUID> backendIds(PlayerStorages.Bound backend) {
+        try {
+            return backend.list(org.domi.furnace.api.storage.PlayerStorage.Kind.DATA);
+        } catch (IOException e) {
+            throw new UncheckedIOException("failed to list playerdata", e);
+        }
+    }
 
     /** playerdata 에 파일이 있는 UUID 모두(디렉터리 읽기). .dat_old 만 남은 플레이어도 넣는다({@link #exists} 와 같은 기준). */
     public static java.util.List<UUID> knownIds(Path worldDir) {
+        PlayerStorages.Bound backend = PlayerStorages.of(worldDir);
+        if (backend != null) return backendIds(backend);
         Path dir = worldDir.resolve("playerdata");
         java.util.Set<UUID> out = new java.util.LinkedHashSet<>();
         if (!Files.isDirectory(dir)) return new java.util.ArrayList<>();
@@ -416,6 +461,15 @@ public final class PlayerData {
     }
 
     private static void write(Path worldDir, UUID id, NbtCompound root) {
+        PlayerStorages.Bound backend = PlayerStorages.of(worldDir);
+        if (backend != null) {
+            try {
+                backend.write(org.domi.furnace.api.storage.PlayerStorage.Kind.DATA, id, NbtIo.toBytes(root, ""));
+            } catch (IOException e) {
+                throw new UncheckedIOException("failed to save playerdata " + id, e);
+            }
+            return;
+        }
         try {
             Path f = file(worldDir, id);
             Files.createDirectories(f.getParent());

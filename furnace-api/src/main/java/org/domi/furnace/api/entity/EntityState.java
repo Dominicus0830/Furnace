@@ -72,6 +72,12 @@ public interface EntityState extends EntityValues {
     /** {@link Entity#setNoPhysics} 의 동기판(저장되지 않는다). */
     void setNoPhysics(boolean noPhysics);
 
+    /** {@link Entity#alwaysTickActive()} 의 지금 값. */
+    default boolean alwaysTickActive() { throw new UnsupportedOperationException("alwaysTickActive"); }
+
+    /** {@link Entity#setAlwaysTickActive} 의 동기판(저장되지 않는다). */
+    default void setAlwaysTickActive(boolean alwaysActive) { throw new UnsupportedOperationException("setAlwaysTickActive"); }
+
     /** 지금 자세. */
     default Pose pose() { throw new UnsupportedOperationException("pose"); }
 

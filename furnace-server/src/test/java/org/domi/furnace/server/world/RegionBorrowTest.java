@@ -226,8 +226,49 @@ class RegionBorrowTest {
         assertTrue(g < TimeUnit.MILLISECONDS.toNanos(300), "전역이 쥔 잠금을 그 region 이 기다리면 곧바로 포기: " + g / 1_000_000 + "ms");
     }
 
+    /** 주 스레드 코드는 바쁜 region 의 긴 틱(1초 넘게)이 끝나기를 기다려 빌린다 — Paper 의 주 스레드처럼 실패하지 않는다. */
+    @Test
+    void theGlobalSectionWaitsOutASlowRegionTick() throws Exception {
+        load(0);
+        load(10);
+        CountDownLatch started = new CountDownLatch(1);
+        long busyMs = RegionBorrow.WAIT_NANOS / 1_000_000L + 600L;
+        w.submitAtChunk(new ChunkPos(0, 0), r -> {
+            started.countDown();
+            try {
+                Thread.sleep(busyMs);   // region 스레드 기다림 한도보다 긴 틱
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return null;
+        });
+        await(started);
+        long fails0 = RegionBorrow.stats()[2];
+        long[] took = onGlobal(() -> {
+            long s = System.nanoTime();
+            boolean got;
+            try (var access = global().openRegionAccess()) {
+                got = RegionBorrow.claimChunk(w, 0, 0) && w.regionizer().ownerOf(0, 0).isOwnerThread();
+            }
+            return new long[] {System.nanoTime() - s, got ? 1 : 0};
+        }).get(20, TimeUnit.SECONDS);
+        assertEquals(1, took[1], "느린 틱이 끝난 뒤 빌린다");
+        assertTrue(took[0] >= TimeUnit.MILLISECONDS.toNanos(busyMs - 300), "틱이 끝날 때까지 기다렸다: " + took[0] / 1_000_000 + "ms");
+        assertEquals(fails0, RegionBorrow.stats()[2], "못 빌림으로 세지 않는다");
+    }
+
     @Test
     void aStuckRegionIsWaitedForOncePerSection() throws Exception {
+        long prev = RegionBorrow.primaryWaitNanos;
+        RegionBorrow.primaryWaitNanos = RegionBorrow.WAIT_NANOS;   // 안전망 한도(기본 60초)를 시험 시간에 맞춰 줄인다
+        try {
+            stuckRegionWaitedOnce();
+        } finally {
+            RegionBorrow.primaryWaitNanos = prev;
+        }
+    }
+
+    private void stuckRegionWaitedOnce() throws Exception {
         load(0);
         load(10);
         CountDownLatch stuck = new CountDownLatch(1), started = new CountDownLatch(1);

@@ -1013,7 +1013,8 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
-    public java.util.concurrent.CompletableFuture<Boolean> openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force) {
+    public java.util.concurrent.CompletableFuture<Boolean> openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force,
+            org.domi.furnace.api.text.Text title) {
         java.util.Objects.requireNonNull(kind, "kind");
         var done = new java.util.concurrent.CompletableFuture<Boolean>();
         var ih = p.inventoryHost();
@@ -1021,7 +1022,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
             done.complete(false);
             return done;
         }
-        ih.openBlockMenu(kind, x, y, z, force, done);
+        ih.openBlockMenu(kind, x, y, z, force, title, done);
         return done;
     }
 
@@ -1128,6 +1129,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public String openContainerType() {
         var m = p.containerMenu();
         return m == null || m == p.inventoryMenu() ? null : ApiConvert.menuType(m);
+    }
+
+    @Override
+    public org.domi.furnace.api.text.Text openContainerTitle() {
+        var m = p.containerMenu();
+        return m == null || m == p.inventoryMenu() ? null : m.titleText;
     }
 
     @Override

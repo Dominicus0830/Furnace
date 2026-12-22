@@ -448,6 +448,13 @@ public interface ChunkInternals {
      */
     ChunkView awaitChunkView(World world, int chunkX, int chunkZ);
 
+    /**
+     * 옛 주 스레드 코드(전역 스레드의 빌림 구간 — Bukkit 동기 작업·명령·이벤트)가 안 올라온 청크를 만질 때 Paper 처럼 그 자리에서 올린다
+     * (Paper ServerChunkCache.getChunk(x, z, FULL, true) 가 주 스레드에서 디스크를 읽거나 생성한다). 이미 올라와 있으면 곧바로 true.
+     * 구간 밖(region 스레드·비동기·구간을 안 연 전역 작업)이면 올리지 않고 false. 실패(생성 실패·한도 초과·닫힌 월드)도 false.
+     */
+    default boolean loadChunkForPrimary(World world, int chunkX, int chunkZ) { return isLoaded(world, chunkX, chunkZ); }
+
     /** 이번 로드에 붙은 호환 계층 청크 객체(LevelChunk shim). 없거나 사라졌으면(약한 참조) null. 아무 스레드. */
     Object chunkShim(World world, int chunkX, int chunkZ);
 
@@ -1120,6 +1127,14 @@ public interface ChunkInternals {
     default org.domi.furnace.api.entity.Entity dropItemNow(World world, org.domi.furnace.api.entity.Player player, org.domi.furnace.api.item.ItemStack stack,
                                                           boolean dropAround, boolean includeThrower, boolean callEvent) {
         throw new UnsupportedOperationException("dropItemNow");
+    }
+
+    /**
+     * Paper {@code BlockData#getDestroySpeed(item, considerEnchants)}: 그 도구의 Tool 규칙 속도(없으면 1), 1 보다 크고 considerEnchants 면
+     * 거기에 그 아이템 인챈트의 채굴 효율 속성 값(MAINHAND 수정자만)을 더한다. 고정 표 — 아무 스레드.
+     */
+    default float destroySpeed(org.domi.furnace.api.item.ItemStack tool, int stateId, boolean considerEnchants) {
+        throw new UnsupportedOperationException("destroySpeed");
     }
 
     /** 바닐라 {@code ItemStack#isCorrectToolForDrops(state)}: 그 도구의 Tool 규칙이 이 블록 상태(상태 번호)를 맞는 도구로 치는가. 고정 표 — 아무 스레드. */

@@ -99,8 +99,9 @@ public final class BlockBreaking {
                 boolean air = BlockInfo.get().isAir(state);
                 if (!air) {
                     // TODO(인챈트 효과): EnchantmentHelper.onHitBlock(손 아이템 hit_block 효과 — 바닐라 인챈트에는 없다)
-                    BlockBehaviors.of(state).attack(state, level, pos, player);
-                    f = BlockBehaviors.of(state).getDestroyProgress(state, player, level, pos);
+                    BlockBehavior b = BlockBehaviors.at(level, pos, state);
+                    b.attack(state, level, pos, player);
+                    f = b.getDestroyProgress(state, player, level, pos);
                 }
                 Boolean insta = host.blockDamage(level, pos, f >= 1.0F);   // Paper: 공기여도 f 는 1.0 으로 넘어간다
                 if (insta == null) return;
@@ -120,7 +121,7 @@ public final class BlockBreaking {
                     int j = gameTicks - destroyProgressStart;
                     int state = level.getBlockState(pos);
                     if (!BlockInfo.get().isAir(state)) {
-                        float f = BlockBehaviors.of(state).getDestroyProgress(state, player, level, pos) * (float) (j + 1);
+                        float f = BlockBehaviors.at(level, pos, state).getDestroyProgress(state, player, level, pos) * (float) (j + 1);
                         if (f >= 0.7F) {
                             isDestroyingBlock = false;
                             level.destroyBlockProgress(player.entityId(), pos, -1);
@@ -183,7 +184,7 @@ public final class BlockBreaking {
 
     private float incrementDestroyProgress(BlockLevel level, BreakerActor player, int state, Pos pos, int startTick) {
         int i = gameTicks - startTick;
-        float f = BlockBehaviors.of(state).getDestroyProgress(state, player, level, pos) * (float) (i + 1);
+        float f = BlockBehaviors.at(level, pos, state).getDestroyProgress(state, player, level, pos) * (float) (i + 1);
         int j = (int) (f * 10.0F);
         if (j != lastSentState) {
             level.destroyBlockProgress(player.entityId(), pos, j);
@@ -206,7 +207,7 @@ public final class BlockBreaking {
         ItemStack hand = player.itemInHand(BlockActor.MAIN_HAND);
         if (!canAttackBlock(hand, player, level, state, pos)) return false;
         Object blockEntity = level.getBlockEntity(pos);
-        BlockBehavior block = BlockBehaviors.of(state);
+        BlockBehavior block = BlockBehaviors.at(level, pos, state);
         if (isGameMasterBlock(state) && !player.canUseGameMasterBlocks()) {
             host.sendBlockUpdate(level, pos);   // sendBlockUpdated(pos, state, state, 3)
             return false;
@@ -216,7 +217,7 @@ public final class BlockBreaking {
         BreakDecision decision;
         if (control) {
             // Paper: 크리에이티브가 아니고 맞는 도구면 이벤트에 미리 경험치를 담는다(getExpDrop 의 난수는 취소돼도 쓴 것이다)
-            int exp = !player.isCreative() && player.hasCorrectToolForDrops(B.defaultState(B.block(state)))
+            int exp = !player.isCreative() && block.correctToolForDrops(player, B.defaultState(B.block(state)))
                     ? block.expDrop(state, level, pos, hand) : 0;
             decision = host.decideBreak(level, pos, state, exp);
         } else {
@@ -235,8 +236,10 @@ public final class BlockBreaking {
             if (removed) block.destroy(level, pos, willState);
             if (!player.isCreative()) {
                 ItemStack tool = player.itemInHand(BlockActor.MAIN_HAND);
-                boolean correct = player.hasCorrectToolForDrops(willState);
+                boolean correct = block.correctToolForDrops(player, willState);
                 mineBlock(level, player, willState, pos, tool);
+                var itemHooks = ItemBehaviorHooks.get();   // 플러그인 아이템 동작의 mineBlock
+                if (itemHooks != null) itemHooks.mineBlock(level, player, pos, willState, tool);
                 if (removed && correct) {
                     java.util.UUID prev = level.setExperienceTrigger(player.uuid());   // Paper popExperience(…, player): 구슬 원인은 부순 플레이어
                     try {

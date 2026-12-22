@@ -100,6 +100,9 @@ public abstract class AbstractContainerMenu {
     /** 블록 창을 열 때 보낸 제목의 번역 키(container.crafting 등) — Paper 의 InventoryView#getTitle 이 그 키를 낸다. 모르면 null. */
     public String titleKey;
 
+    /** 플러그인이 정한 제목으로 열렸으면 그 제목(Paper MenuType#create). 아니면 null. */
+    public org.domi.furnace.api.text.Text titleText;
+
     /** CraftBukkit AbstractContainerMenu.broadcastCarriedItem: 지금 커서를 클라이언트가 안다고 적고 바로 보낸다(같아도 보낸다). */
     public void broadcastCarriedItem() {
         remoteCarried = carried;

@@ -100,11 +100,23 @@ public final class PluginHost implements Furnace {
         return java.util.concurrent.CompletableFuture.allOf(out.toArray(new java.util.concurrent.CompletableFuture[0]));
     }
 
+    private final ScoreboardsImpl scoreboards = new ScoreboardsImpl(this);
+
+    @Override
+    public org.domi.furnace.api.scoreboard.Scoreboards scoreboards() { return scoreboards; }
+
     @Override
     public org.domi.furnace.api.bossbar.ServerBossBars serverBossBars() { return new ServerBossBarsImpl(core, this); }
 
     @Override
     public org.domi.furnace.api.world.TickControl tickControl() { return new TickControlImpl(core); }
+
+    private final TickZonesImpl tickZones = new TickZonesImpl();
+
+    public TickZonesImpl tickZonesImpl() { return tickZones; }
+
+    @Override
+    public org.domi.furnace.api.world.TickZones tickZones() { return tickZones; }
 
     @Override
     public org.domi.furnace.api.entity.CustomMerchant createMerchant(org.domi.furnace.api.text.Text title) {
@@ -300,6 +312,12 @@ public final class PluginHost implements Furnace {
         return e != null && e.active() ? e.definition() : null;
     }
 
+    /** 그 키의 저장 백엔드 공급자(점검 묶음 마) — 없거나 플러그인이 꺼졌으면 null. 아무 스레드. */
+    public org.domi.furnace.api.storage.WorldStorageProvider worldStorage(String key) {
+        var store = plugins.storage();
+        return store == null ? null : store.world(key);
+    }
+
     /** 그 키의 월드젠 단계 훅(W3) — 없거나 플러그인이 꺼졌으면 null. 아무 스레드. */
     public org.domi.furnace.api.worldgen.ChunkGenerationHooks generationHooks(String key) {
         var store = plugins.generationHooks();
@@ -324,8 +342,32 @@ public final class PluginHost implements Furnace {
     @Override
     public DifficultySettingsImpl difficulty() { return difficulty; }
 
+    private final MapsImpl maps = new MapsImpl(this);
+
+    @Override
+    public org.domi.furnace.api.map.Maps maps() { return maps; }
+
     @Override
     public PluginRecipes recipes() { return recipes; }
+
+    private final BrewingRecipesImpl brewing = new BrewingRecipesImpl();
+    private final DispenseBehaviorsImpl dispenseBehaviors = new DispenseBehaviorsImpl(this);
+
+    @Override
+    public BrewingRecipesImpl brewing() { return brewing; }
+
+    @Override
+    public DispenseBehaviorsImpl dispenseBehaviors() { return dispenseBehaviors; }
+
+    private final ItemBehaviorsImpl itemBehaviors = new ItemBehaviorsImpl(this);
+
+    @Override
+    public ItemBehaviorsImpl itemBehaviors() { return itemBehaviors; }
+
+    private final CustomBlocksImpl customBlocks = new CustomBlocksImpl(this);
+
+    @Override
+    public CustomBlocksImpl customBlocks() { return customBlocks; }
 
     private final ServiceRegistryImpl services = new ServiceRegistryImpl(this);
     private final AccessListsImpl access = new AccessListsImpl(this);
@@ -570,6 +612,20 @@ public final class PluginHost implements Furnace {
 
     @Override
     public String name() { return "Furnace"; }
+
+    private final CustomEntitiesImpl customEntities = new CustomEntitiesImpl(this);
+
+    @Override
+    public CustomEntitiesImpl customEntities() { return customEntities; }
+
+    private volatile LootTablesImpl lootTables;
+
+    @Override
+    public org.domi.furnace.api.loot.LootTables lootTables() {
+        var l = lootTables;
+        if (l == null) lootTables = l = new LootTablesImpl(this, internals.chunksImpl());
+        return l;
+    }
 
     @Override
     public org.domi.furnace.api.world.LootableRules lootableRules() {

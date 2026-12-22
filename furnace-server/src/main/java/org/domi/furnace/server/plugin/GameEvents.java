@@ -261,11 +261,26 @@ public interface GameEvents {
 
     default void chunkLoad(String dimension, int cx, int cz) {}
 
+    /** RegionTickStartEvent·RegionTickEndEvent 를 듣는 처리기가 있는가. 거짓이면 region 틱은 아래 둘을 부르지 않는다. */
+    default boolean wantsRegionTick() { return false; }
+
+    /** region 틱 머리(그 region 스레드, 월드 진행 앞). 끝에 regionTickEnd 로 돌려줄 보기, 부를 것이 없으면 null. */
+    default org.domi.furnace.api.world.RegionTick regionTickStart(org.domi.furnace.server.world.Region r, boolean worldTicking) { return null; }
+
+    /** region 틱 끝(그 region 스레드). nanos 는 regionTickStart 부터 잰 시간. 보기를 닫는다. */
+    default void regionTickEnd(org.domi.furnace.api.world.RegionTick view, long nanos) {}
+
     /** 월드 저장 시작(Paper ServerLevel.save 맨 앞). */
     default void worldSave(String dimension) {}
 
     /** 새 청크의 ChunkPopulateEvent(엔티티까지 불러온 직후). */
     default void chunkPopulate(String dimension, int cx, int cz) {}
+
+    /**
+     * 영속 데이터에 사용자 엔티티 종류 키가 있는 엔티티가 레벨에 막 들어왔다(불러오기·차원 이동, 스폰 이벤트 전, 주인 스레드): 그 종류가 등록돼 있으면
+     * 동작을 단다({@code e.overrides}). 없으면 그대로 둔다(바닐라 바탕 종류로 남고 키는 보관).
+     */
+    default void customEntityAdded(org.domi.furnace.server.entity.Entity e) {}
 
     /** 청크 엔티티 로드 이벤트를 듣는 처리기가 있는가. */
     default boolean wantsEntitiesLoad() { return false; }
@@ -281,7 +296,8 @@ public interface GameEvents {
     /** newChunk: 저장된 청크를 읽은 것이 아니라 이번에 생성기가 만든 청크. 기본은 3인자 판을 부른다. */
     default void chunkLoad(String dimension, int cx, int cz, boolean newChunk) { chunkLoad(dimension, cx, cz); }
 
-    default void chunkUnload(String dimension, int cx, int cz) {}
+    /** 청크를 내린 뒤 불린다. 청크 데이터를 저장해야 하면 true(처리기가 saveChunk 를 끄면 false). */
+    default boolean chunkUnload(String dimension, int cx, int cz) { return true; }
 
     // ------------------------------------------------------------------ 3단계: 플레이어
 

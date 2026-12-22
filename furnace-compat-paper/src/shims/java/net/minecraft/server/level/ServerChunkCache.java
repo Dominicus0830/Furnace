@@ -85,13 +85,15 @@ class ServerChunkCache {
 
     /**
      * 바닐라는 주 스레드가 아니면 주 스레드에 맡기고 기다린다 — 여기서는 로드된 청크에 공개본이 아직 없을 때만 주인 region 을 기다린다(region 이 아닌
-     * 스레드, 상한 30초). 다른 region 의 스레드와 전역 스레드는 기다리지 않는다(교착) — create=true 면 IllegalStateException, false 면 null.
+     * 스레드, 상한 30초). 옛 주 스레드 코드(전역 빌림 구간)는 주인 region 을 빌려 읽고, create=true 면 안 올라온 청크를 Paper 처럼 그 자리에서 올린다.
+     * 다른 region 의 스레드와 구간 밖 전역 스레드는 기다리지 않는다(교착) — create=true 면 IllegalStateException, false 면 null.
      */
     @Override
     public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean create) {
         LevelChunk c;
         try {
             c = NmsChunks.awaitLoadedChunk(level, x, z);   // 이번 로드 동안 같은 객체
+            if (c == null && create && NmsChunks.bridge().loadChunkForPrimary(level.getWorld().furnaceHandle(), x, z)) c = NmsChunks.awaitLoadedChunk(level, x, z);
         } catch (IllegalStateException e) {
             if (create) throw e;
             return null;

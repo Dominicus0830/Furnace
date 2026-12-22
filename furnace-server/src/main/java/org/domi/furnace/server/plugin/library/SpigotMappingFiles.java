@@ -1,7 +1,8 @@
 // Spigot 이름 → Mojang 이름 대응표의 재료 파일 세 개를 운영자 컴퓨터에서 받아 캐시에 둔다(H7d. 2026-11-12 결정: 기본으로 켜고, 필요할 때만 받는다).
 //  - 설정: furnace.properties plugins.compat.nms.spigot-mappings=download (기본). 그래도 plugins/bukkit-plugins/(또는 plugins/) 에
 //    Spigot 이름 NMS 플러그인(매니페스트에 paperweight-mappings-namespace: mojang 이 없고 net.minecraft 를 가리키는 jar)이 있을 때만 받는다 — 판정은 호환 어댑터가 jar 를 훑으며 한다.
-//  - 저장소·서버 jar 에는 싣지 않는다(Mojang·Spigot 에서 뽑은 자료, docs/policy/licensing.md). 받은 파일은 운영자 캐시에만 남는다.
+//  - 1순위는 서버 jar 에 실린 대응표(SpigotMappingBundle, Paper 가 jar 에 넣는 것과 같은 구조 — 2026-12-21 도미니코 결정). 받기는 번들이 없거나 풀지 못할 때의 예비 경로다.
+//    받은 파일은 운영자 캐시에만 남는다(docs/policy/licensing.md).
 //  - Mojang server.txt: 주소·sha1·크기를 코드에 고정했다. 값은 Mojang 버전 목록 → 1.21.1 버전 파일(piston-meta, sha1 82ba6501…)의
 //    downloads.server_mappings 에서 옮겼고, 같은 파일의 downloads.server.sha1(59353fb4…)이 저장소의 바닐라 1.21.1 서버 jar 해시와 같음을 확인했다(2026-11-08).
 //  - Spigot BuildData(클래스·멤버 csrg): Spigot 은 체크섬을 내지 않는다. hub.spigotmc.org/versions/1.21.1.json 의 BuildData 커밋에 고정해 받고,
@@ -75,6 +76,8 @@ public final class SpigotMappingFiles {
     private final URI buildDataRaw;
     private final Logger log;
     private Clock clock = Clock.systemUTC();
+    /** jar 에 실린 대응표(기본). 시험 생성자는 끈다. */
+    private java.util.function.Supplier<java.io.InputStream> bundle = SpigotMappingBundle::open;
 
     /** 받기 실패 기억 파일(캐시 폴더 안). 지우면 바로 다시 받는다. */
     public static final String FAILED = "download-failed.properties";
@@ -95,11 +98,13 @@ public final class SpigotMappingFiles {
     public SpigotMappingFiles(LibrarySettings settings, Path cacheRoot, Logger log) {
         this(settings, cacheRoot, new LibraryResolver.HttpFetcher(settings.timeoutSeconds(), 1000), MOJANG_MAPPINGS, MOJANG_SHA1, MOJANG_SIZE,
                 SPIGOT_VERSION, BUILDDATA_RAW, log);
+        this.bundle = SpigotMappingBundle::open;
     }
 
     /** 시험용: 다른 주소·고정값·가져오기. */
     SpigotMappingFiles(LibrarySettings settings, Path cacheRoot, LibraryResolver.Fetcher fetcher, URI mojang, String mojangSha1, long mojangSize,
                        URI spigotVersion, URI buildDataRaw, Logger log) {
+        this.bundle = null;
         this.mojangSha1 = mojangSha1;
         this.mojangSize = mojangSize;
         this.settings = settings;
@@ -116,6 +121,8 @@ public final class SpigotMappingFiles {
 
     /** 세 파일을 준비한다(캐시에 맞는 것이 있으면 네트워크에 나가지 않는다). */
     public Files3 ensure() throws LibraryResolver.LibraryException {
+        Files3 bundled = ensureBundled();
+        if (bundled != null) return bundled;
         try {
             Path mojang = ensureMojang();
             Path[] spigot = ensureSpigot();
@@ -125,6 +132,24 @@ public final class SpigotMappingFiles {
         } catch (NetworkFailure e) {
             rememberFailure(e);
             throw e;
+        }
+    }
+
+    /** 시험용: 번들 자원을 바꾼다(null 이면 번들을 쓰지 않고 곧장 받기로 간다). */
+    SpigotMappingFiles withBundle(java.util.function.Supplier<java.io.InputStream> bundle) {
+        this.bundle = bundle;
+        return this;
+    }
+
+    /** jar 에 실린 대응표를 캐시 폴더에 풀어 돌려준다. 자원이 없거나 풀지 못하면 null — 받기로 넘어간다. */
+    private Files3 ensureBundled() {
+        if (bundle == null) return null;
+        try (java.io.InputStream in = bundle.get()) {
+            if (in == null) return null;
+            return SpigotMappingBundle.extract(in, dir.resolve("bundled"));
+        } catch (IOException | RuntimeException e) {
+            log.warn(Lang.t("spigot.bundle-failed", e.toString()));
+            return null;
         }
     }
 

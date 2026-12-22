@@ -33,6 +33,12 @@ public final class PlayerAttributes {
         return inst.value();
     }
 
+    /** 그 아이템의 MAINHAND 인챈트가 채굴 효율 속성에 다는 값(기본 0 + 수정자, 속성 범위로 자름) — Paper CraftBlockData#getDestroySpeed. */
+    public static double enchantMiningEfficiency(ItemStack stack) {
+        Attribute a = Attribute.MINING_EFFICIENCY;
+        return compute(a, a.defaultValue(), EnchantAttributes.modifiers(a, stack, EquipmentSlot.MAINHAND));
+    }
+
     /** 상태 효과가 그 속성에 다는 수정자(MobEffect.AttributeTemplate.create: 양 × (증폭 + 1)). id 는 효과마다 유일하다. */
     public static Map<String, AttributeModifier> effectModifiers(Attribute attr, List<MobEffectInstance> effects) {
         Map<String, AttributeModifier> out = new LinkedHashMap<>();
