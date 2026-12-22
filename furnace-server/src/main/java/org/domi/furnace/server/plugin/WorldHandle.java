@@ -630,6 +630,28 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public void setAutoSave(boolean value) { world.autosaveEnabled(value); }
 
     @Override
+    public boolean isChunkSaving(int chunkX, int chunkZ) { return world.chunkSaving(chunkX, chunkZ); }
+
+    @Override
+    public void setChunkSaving(int chunkX, int chunkZ, boolean save) { world.chunkSaving(chunkX, chunkZ, save); }
+
+    @Override
+    public float tickRate() { return world.effectiveTickRate(); }
+
+    @Override
+    public void setTickRate(float rate) {
+        if (!(rate >= 1.0F && rate <= 10000.0F)) throw new IllegalArgumentException("tick rate must be 1~10000: " + rate);
+        world.tickRateOverride(rate);
+        core().broadcastTickState();
+    }
+
+    @Override
+    public void resetTickRate() {
+        world.tickRateOverride(0);
+        core().broadcastTickState();
+    }
+
+    @Override
     public CompletableFuture<Boolean> loadChunkAsync(int chunkX, int chunkZ, boolean generate) {
         ChunkPos cp = new ChunkPos(chunkX, chunkZ);
         // 그 청크의 region 스레드에서 이미 올라와 있으면 곧바로(Paper: 주 스레드에서 올라와 있으면 완료된 Future)

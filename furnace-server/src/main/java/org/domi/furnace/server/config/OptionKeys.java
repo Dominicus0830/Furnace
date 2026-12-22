@@ -65,6 +65,8 @@ public final class OptionKeys {
             new Option("chunks-per-tick", "auto|number", "auto"),
             new Option("velocity-secret", "text", ""),
             new Option("bungeecord", "ON/OFF", "false"),
+            new Option("proxy-required-message", "text", ""),
+            new Option("hide-hashed-seed", "ON/OFF", "false"),
             // 운영 옵션(O1)
             new Option("chat.strict-order", "ON/OFF", "true"),
             new Option("chat.unsigned-as-system", "ON/OFF", "false"),

@@ -389,6 +389,16 @@ public final class PluginHost implements Furnace {
     @Override
     public org.domi.furnace.api.protection.Protection protection() { return protection; }
 
+    private final AttributeLimitsImpl attributeLimits = new AttributeLimitsImpl();
+
+    @Override
+    public AttributeLimitsImpl attributeLimits() { return attributeLimits; }
+
+    private final SharedDataImpl sharedData = new SharedDataImpl();
+
+    @Override
+    public SharedDataImpl sharedData() { return sharedData; }
+
     private final ServiceRegistryImpl services = new ServiceRegistryImpl(this);
     private final AccessListsImpl access = new AccessListsImpl(this);
     private final TranslationServiceImpl translations = new TranslationServiceImpl();
@@ -773,6 +783,12 @@ public final class PluginHost implements Furnace {
     public void shutdown() { core.halt(); }
 
     @Override
+    public void shutdown(int exitCode) {
+        if (exitCode < 0 || exitCode > 255) throw new IllegalArgumentException("exit code must be 0~255: " + exitCode);
+        core.halt(exitCode);
+    }
+
+    @Override
     public long currentTick() { return core.serverTickCount(); }
 
     private volatile boolean stopping;
@@ -800,6 +816,7 @@ public final class PluginHost implements Furnace {
 
     /** 서버 종료 마지막 — 비동기 실행기·접속 이벤트 실행기를 닫는다(도는 작업은 끝까지 간다). */
     public void close() {
+        attributeLimits.clear();
         async.shutdown();
         loginEvents.shutdown();
     }
