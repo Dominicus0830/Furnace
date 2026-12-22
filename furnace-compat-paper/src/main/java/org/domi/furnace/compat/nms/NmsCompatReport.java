@@ -195,12 +195,20 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
      *
      * @param nmsReference 어느 클래스든 {@code net/minecraft/} 나 {@code net.minecraft.}(리터럴·리플렉션 문자열) 를 담았다
      */
-    public record Read(String namespace, boolean spigotNamed, Set<String> own, List<byte[]> candidates, boolean nmsReference) {
+    public record Read(String namespace, boolean spigotNamed, Set<String> own, List<byte[]> candidates, boolean nmsReference, boolean paperPlugin) {
         /**
          * 이 jar 에 Spigot → Mojang 이름 대응표가 필요한가: 매니페스트에 {@code paperweight-mappings-namespace: mojang} 이 없고(Paper 와 같은 판정 —
          * 속성이 없으면 Spigot 이름으로 본다. 단 루트에 paper-plugin.yml 이 있으면 Mojang 이름) NMS 이름을 담은 클래스가 하나라도 있다.
          */
         public boolean needsSpigotMappings() { return spigotNamed && nmsReference; }
+
+        /**
+         * 클래스·멤버 이름은 건드리지 않아도(루트에 paper-plugin.yml 만 있고 이름 공간이 없는 jar) 문자열 리플렉션 조회에는 대응표가 필요한가.
+         * Paper 는 이런 jar 의 이름 바꾸기는 건너뛰지만(PluginRemapper) 클래스 로더의 ReflectionRemapper(PaperClassloaderBytecodeModifier)는 모든 플러그인 클래스에 걸어
+         * Class#getDeclaredMethod 등이 받은 이름이 난독화 이름이면 Mojang 이름으로 바꿔 찾고 아니면 그대로 둔다(PaperReflection#findMappedMethodName 의 getOrDefault).
+         * 그래서 nightcore 처럼 Mojang 이름과 Spigot 이름을 차례로 시도하는 코드가 켜진다.
+         */
+        public boolean needsReflectMappings() { return paperPlugin && nmsReference; }
     }
 
     private static final int SLASHED = 1, DOTTED = 2, CRAFT = 4;
@@ -255,11 +263,13 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
         String namespace;
         boolean spigotNamed;
         boolean nmsReference = false;
+        boolean paperPluginJar;
         try (JarFile jf = new JarFile(jar.toFile(), false, java.util.zip.ZipFile.OPEN_READ, Runtime.version())) {
             var man = jf.getManifest();
             String ns = man == null ? null : man.getMainAttributes().getValue("paperweight-mappings-namespace");
             // Paper PluginRemapper: 속성이 없어도 루트에 paper-plugin.yml 이 있으면 Mojang 이름으로 보고 다시 매기지 않는다
             boolean paperPlugin = ns == null && jf.getEntry("paper-plugin.yml") != null;
+            paperPluginJar = paperPlugin;
             spigotNamed = !paperPlugin && (ns == null || ns.equalsIgnoreCase("spigot"));
             namespace = paperPlugin ? "Mojang" : ns == null ? NAMESPACE_ASSUMED : ns.equalsIgnoreCase("mojang") ? "Mojang" : ns.equalsIgnoreCase("spigot") ? "Spigot" : ns;
             Enumeration<JarEntry> en = jf.entries();
@@ -282,7 +292,7 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
                 }
             }
         }
-        return new Read(namespace, spigotNamed, own, candidates, nmsReference);
+        return new Read(namespace, spigotNamed, own, candidates, nmsReference, paperPluginJar);
     }
 
     /** jar 를 훑는다(Spigot 이름 대응표 있으면 먼저 이름을 바꾼 뒤 센다). {@link #read} + {@link #analyze}. */
