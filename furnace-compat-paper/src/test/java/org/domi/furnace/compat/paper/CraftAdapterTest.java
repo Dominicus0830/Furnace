@@ -286,7 +286,7 @@ class CraftAdapterTest {
         assertEquals(1, back.getAmount());
 
         // 빈 것
-        assertSame(net.minecraft.world.item.ItemStack.EMPTY, CraftItemStack.asNMSCopy(null));
+        assertSame(net.minecraft.world.item.ItemStack.EMPTY, CraftItemStack.asNMSCopy((ItemStack) null));
         assertSame(net.minecraft.world.item.ItemStack.EMPTY, CraftItemStack.asNMSCopy(new ItemStack(Material.AIR)));
         ItemStack air = CraftItemStack.asBukkitCopy(net.minecraft.world.item.ItemStack.EMPTY);
         assertEquals(Material.AIR, air.getType());

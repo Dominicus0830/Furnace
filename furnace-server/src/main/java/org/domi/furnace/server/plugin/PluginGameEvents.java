@@ -135,6 +135,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wTradeSelect;
     private final EventBusImpl.Flag wInventoryClose;
     private final EventBusImpl.Flag wChunkLoad;
+    private final EventBusImpl.Flag wRegionTickStart, wRegionTickEnd;
     private final EventBusImpl.Flag wEntitiesLoad;
     private final EventBusImpl.Flag wChunkPopulate;
     private final EventBusImpl.Flag wWorldSave;
@@ -281,6 +282,8 @@ public final class PluginGameEvents implements GameEvents {
         wTradeSelect = b.flag(org.domi.furnace.api.event.inventory.TradeSelectEvent.class);
         wInventoryClose = b.flag(InventoryCloseEvent.class);
         wChunkLoad = b.flag(ChunkLoadEvent.class);
+        wRegionTickStart = b.flag(org.domi.furnace.api.event.server.RegionTickStartEvent.class);
+        wRegionTickEnd = b.flag(org.domi.furnace.api.event.server.RegionTickEndEvent.class);
         wEntitiesLoad = b.flag(org.domi.furnace.api.event.world.EntitiesLoadEvent.class);
         wChunkPopulate = b.flag(org.domi.furnace.api.event.world.ChunkPopulateEvent.class);
         wWorldSave = b.flag(org.domi.furnace.api.event.world.WorldSaveEvent.class);
@@ -958,6 +961,25 @@ public final class PluginGameEvents implements GameEvents {
 
     @Override
     public void chunkLoad(String dimension, int cx, int cz) { chunkLoad(dimension, cx, cz, false); }
+
+    @Override
+    public boolean wantsRegionTick() { return wRegionTickStart.on() || wRegionTickEnd.on(); }
+
+    @Override
+    public org.domi.furnace.api.world.RegionTick regionTickStart(org.domi.furnace.server.world.Region r, boolean worldTicking) {
+        RegionTickView view = new RegionTickView(host, r, worldTicking);
+        if (wRegionTickStart.on()) bus().call(new org.domi.furnace.api.event.server.RegionTickStartEvent(view));
+        return view;
+    }
+
+    @Override
+    public void regionTickEnd(org.domi.furnace.api.world.RegionTick view, long nanos) {
+        try {
+            if (wRegionTickEnd.on()) bus().call(new org.domi.furnace.api.event.server.RegionTickEndEvent(view, nanos));
+        } finally {
+            ((RegionTickView) view).close();
+        }
+    }
 
     @Override
     public void chunkLoad(String dimension, int cx, int cz, boolean newChunk) {

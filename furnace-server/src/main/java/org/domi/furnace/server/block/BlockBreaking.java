@@ -237,6 +237,8 @@ public final class BlockBreaking {
                 ItemStack tool = player.itemInHand(BlockActor.MAIN_HAND);
                 boolean correct = player.hasCorrectToolForDrops(willState);
                 mineBlock(level, player, willState, pos, tool);
+                var itemHooks = ItemBehaviorHooks.get();   // 플러그인 아이템 동작의 mineBlock
+                if (itemHooks != null) itemHooks.mineBlock(level, player, pos, willState, tool);
                 if (removed && correct) {
                     java.util.UUID prev = level.setExperienceTrigger(player.uuid());   // Paper popExperience(…, player): 구슬 원인은 부순 플레이어
                     try {

@@ -86,6 +86,26 @@ public final class CraftItemStack extends ItemStack {
         return net.minecraft.world.item.ItemStack.fromFurnace(value, original.getAmount());
     }
 
+    /** Paper {@code asNMSCopy(List)}: 칸마다 새 NMS 사본(없는 칸·공기는 EMPTY). */
+    public static java.util.List<net.minecraft.world.item.ItemStack> asNMSCopy(java.util.List<? extends ItemStack> originals) {
+        java.util.List<net.minecraft.world.item.ItemStack> out = new java.util.ArrayList<>(originals.size());
+        for (ItemStack original : originals) out.add(asNMSCopy(original));
+        return out;
+    }
+
+    /**
+     * Paper {@code unwrap}: CraftItemStack 이면 그 NMS 스택 자체(빈 거울은 EMPTY — 복사 아님, 쓰면 Bukkit 스택에 보인다).
+     * 평범한 ItemStack 은 Paper 가 붙여 둔 숨은 Craft 대리자가 없어 새 사본이다(쓰기가 Bukkit 스택에 거슬러 가지 않는다 — 차이).
+     */
+    public static net.minecraft.world.item.ItemStack unwrap(ItemStack craft) {
+        Objects.requireNonNull(craft, "craft");
+        if (craft instanceof CraftItemStack c) {
+            var h = c.live();
+            return h == null ? net.minecraft.world.item.ItemStack.EMPTY : h;
+        }
+        return asNMSCopy(craft);
+    }
+
     /** NMS → 새 평범한 Bukkit 사본. 빈 스택이면 공기 스택(null 이 아니다). */
     public static ItemStack asBukkitCopy(net.minecraft.world.item.ItemStack original) {
         if (original == null || original.isEmpty()) return new ItemStack(Material.AIR);

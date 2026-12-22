@@ -734,6 +734,17 @@ public final class ShimControlProbe {
                 check(out, "bodyArmorDropChance set", 0.25F, FieldRedirects.get$Mob$bodyArmorDropChance(chicken));
                 check(out, "bodyArmorDropChance reaches server", 0.25F, ((org.domi.furnace.server.entity.Mob) s).bodyArmorDropChance());
                 FieldRedirects.set$Mob$bodyArmorDropChance(chicken, 0.085F);
+                // Entity.removalReason·LivingEntity.lastClimbablePos·frictionState: 살아 있는 서버 몹의 값
+                check(out, "removalReason alive", null, FieldRedirects.get$Entity$removalReason(chicken));
+                check(out, "lastClimbablePos none", java.util.Optional.empty(), FieldRedirects.get$LivingEntity$lastClimbablePos(chicken));
+                FieldRedirects.set$LivingEntity$lastClimbablePos(chicken, java.util.Optional.of(new net.minecraft.core.BlockPos(3, 64, -5)));
+                check(out, "lastClimbablePos set", java.util.Optional.of(new net.minecraft.core.BlockPos(3, 64, -5)), FieldRedirects.get$LivingEntity$lastClimbablePos(chicken));
+                FieldRedirects.set$LivingEntity$lastClimbablePos(chicken, java.util.Optional.empty());
+                check(out, "frictionState mob default", net.kyori.adventure.util.TriState.NOT_SET, FieldRedirects.get$LivingEntity$frictionState(chicken));
+                FieldRedirects.set$LivingEntity$frictionState(chicken, net.kyori.adventure.util.TriState.FALSE);
+                check(out, "frictionState mob set", net.kyori.adventure.util.TriState.FALSE, FieldRedirects.get$LivingEntity$frictionState(chicken));
+                check(out, "frictionState reaches server", 1, ((org.domi.furnace.server.entity.LivingEntity) s).frictionState);
+                FieldRedirects.set$LivingEntity$frictionState(chicken, net.kyori.adventure.util.TriState.NOT_SET);
                 // AbstractVillager.offers: 서버 거래 목록에 묶인 같은 목록, 고치면 서버로 되쓰고 서버가 바꾸면 따라온다
                 // 직업 없는 주민은 목록이 비어 있다 — 서버에 거래 둘을 넣고(다른 거래 값 모양: 재료 하나·둘) 껍데기가 따라오는지 본다
                 java.util.function.BiFunction<String, Integer, org.domi.furnace.api.item.ItemStack> api = (id, n) -> new org.domi.furnace.api.item.ItemStack(id, n, java.util.Map.of(), java.util.Set.of());

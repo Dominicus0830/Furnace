@@ -2025,6 +2025,13 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
     /** 아이템으로 가질 수 있는 종류인가(아이템 레지스트리에 있다). */
     public boolean isItem() { return item; }
 
+    /** Paper: 이 월드에서 기능 플래그로 켜져 있는가(아이템이면 아이템 종류, 아니면 블록 종류로 묻는다). */
+    public boolean isEnabledByFeature(World world) {
+        com.google.common.base.Preconditions.checkArgument(isItem() || isBlock(), "material need to be a item or block");
+        return isItem() ? Bukkit.getDataPackManager().isEnabledByFeature(asItemType(), world)
+                : Bukkit.getDataPackManager().isEnabledByFeature(asBlockType(), world);
+    }
+
     public boolean isAir() { return this == AIR || this == CAVE_AIR || this == VOID_AIR; }
 
     // ---- 블록 성질(Paper 1.21.1: Material → BlockType → CraftBlockType 가 바닐라 블록의 기본 상태를 읽는다). 블록이 아니면 false.
