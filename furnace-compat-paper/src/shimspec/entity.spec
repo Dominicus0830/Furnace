@@ -113,6 +113,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   setGlowingTag -> @hand write
   setSharedFlagOnFire -> @hand write
   setSilent -> @hand write
+  onGround()Z -> @hand read=owner
   setOnGround -> @hand write
   setCustomNameVisible -> @hand write
   setCustomName -> @hand write
@@ -128,7 +129,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   random => NmsEntityFields.random read=any
   type:Lnet/minecraft/world/entity/EntityType; => NmsEntityFields.type read=any
   vehicle:Lnet/minecraft/world/entity/Entity; => NmsEntityFields.vehicle read=owner
-  passengers:Lcom/google/common/collect/ImmutableList; => NmsEntityFields.passengers read=owner
+  passengers:Lcom/google/common/collect/ImmutableList; => NmsEntityFields.passengers read=owner write
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   activatedImmunityTick:J => server read=owner write
   boardingCooldown:I => server read=owner write

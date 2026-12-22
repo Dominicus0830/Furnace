@@ -272,6 +272,90 @@ class ServerPlayer {
         getBukkitEntity().wakeup(updateLevelList);
     }
 
+    // ------------------------------------------------------------------ 월드 밖 플레이어의 제 상태(플러그인 NPC — FancyNpcs)
+
+    /** 월드 밖 플레이어의 칸: 처음 꺼낼 때 서버 플레이어의 처음 값으로 만들고 그 뒤로는 이 객체가 정답이다(바닐라 SynchedEntityData 그대로). */
+    private volatile net.minecraft.network.syncher.SynchedEntityData furnaceOwnData;
+    /** setYHeadRot 로 정한 머리 각도. 정하지 않았으면 null(서버 플레이어의 값). */
+    private volatile Float furnaceOwnYHeadRot;
+
+    @Override
+    protected net.minecraft.network.syncher.SynchedEntityData furnaceOwnData() {
+        if (!furnaceDetached) return null;
+        var d = furnaceOwnData;
+        if (d != null) return d;
+        var watched = org.domi.furnace.compat.nms.NmsChunks.bridge().watchEntityData(getBukkitEntity().furnaceHandle());
+        synchronized (this) {
+            if (furnaceOwnData == null) furnaceOwnData = org.domi.furnace.compat.nms.NmsEntityData.own(this, "minecraft:player", watched.slots());
+            return furnaceOwnData;
+        }
+    }
+
+    /**
+     * 바닐라 필드 쓰기: 자리·방향은 서버의 월드 밖 플레이어에({@code getBukkitEntity().getLocation()} 도 같이 본다), 표시 값은 제 칸에 쓴다.
+     * Paper 처럼 어느 스레드에서든 되고 아무에게도 보내지 않는다(보여 주려면 플러그인이 패킷을 만든다).
+     */
+    @Override
+    protected boolean furnaceOwnEdit(org.domi.furnace.api.internal.ChunkInternals.EntityEdit op) {
+        if (!furnaceDetached) return false;
+        switch (op) {
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPos p -> furnaceOwnMove(p.x(), p.y(), p.z(), getYRot(), getXRot());
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPosRaw p -> furnaceOwnMove(p.x(), p.y(), p.z(), getYRot(), getXRot());
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetRot r -> furnaceOwnMove(getX(), getY(), getZ(),
+                    r.yRot() != null ? r.yRot() : getYRot(), r.xRot() != null ? r.xRot() : getXRot());
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportTo t -> furnaceOwnMove(t.x(), t.y(), t.z(), getYRot(), getXRot());
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel t ->
+                    furnaceOwnMove(t.x(), t.y(), t.z(), t.yRot(), Math.clamp(t.xRot(), -90.0F, 90.0F));
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetYHeadRot h -> furnaceOwnYHeadRot = h.yHeadRot();
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetFlag f -> {
+                switch (f.flag()) {
+                    case ON_FIRE -> furnaceOwnFlag(0, f.value());
+                    case INVISIBLE -> furnaceOwnFlag(5, f.value());
+                    case GLOWING_TAG -> furnaceOwnFlag(6, f.value());
+                    case CUSTOM_NAME_VISIBLE -> furnaceOwnSet(3, f.value());
+                    case SILENT -> furnaceOwnSet(4, f.value());
+                    case ON_GROUND -> { }   // 읽는 NMS 멤버가 없다
+                }
+            }
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetCustomName n -> furnaceOwnSet(2,
+                    java.util.Optional.ofNullable(n.name() == null ? null : net.minecraft.network.chat.Component.fromFurnace(n.name())));
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPose p -> {
+                var pose = net.minecraft.world.entity.Pose.values()[p.pose()];
+                if (furnaceOwnData().furnaceItem(6).getValue() == pose) return true;
+                // Paper Entity#setPose: 바뀔 때 EntityPoseChangeEvent 뒤에 칸을 쓴다
+                org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.entity.EntityPoseChangeEvent(getBukkitEntity(),
+                        org.bukkit.entity.Pose.values()[p.pose()]));
+                furnaceOwnSet(6, pose);
+            }
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetTicksFrozen t -> furnaceOwnSet(7, t.ticks());
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void furnaceOwnMove(double x, double y, double z, float yRot, float xRot) {
+        org.domi.furnace.compat.nms.NmsChunks.bridge().moveDetachedPlayer(getBukkitEntity().furnaceHandle(), x, y, z, yRot, xRot);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void furnaceOwnSet(int slot, Object value) {
+        var data = furnaceOwnData();
+        data.set((net.minecraft.network.syncher.EntityDataAccessor<Object>) data.furnaceItem(slot).getAccessor(), value);
+    }
+
+    private void furnaceOwnFlag(int bit, boolean value) {
+        byte flags = org.domi.furnace.compat.nms.NmsEntityData.sharedFlags(furnaceOwnData());
+        furnaceOwnSet(0, (byte) (value ? flags | 1 << bit : flags & ~(1 << bit)));
+    }
+
+    @Override
+    public float getYHeadRot() {
+        Float own = furnaceOwnYHeadRot;
+        return own != null ? own : super.getYHeadRot();
+    }
+
     /** 호환 모듈 전용 — 바닐라 생성자로 만든, 월드에 없는 플레이어인가. */
     public boolean furnaceDetached() { return furnaceDetached; }
 
