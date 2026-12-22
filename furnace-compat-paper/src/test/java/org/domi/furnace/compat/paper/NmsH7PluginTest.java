@@ -51,7 +51,7 @@ class NmsH7PluginTest {
                 @Override public void onEnable() {
                     try { Uses.missingStatic(); NmsProbe.put("missing.static", "ran"); }
                     catch (Throwable t) { NmsProbe.put("missing.static", t); }
-                    try { Class.forName("net.minecraft.world.level.levelgen.NoiseChunk"); NmsProbe.put("reflect.class", "found"); }
+                    try { Class.forName("net.minecraft.world.level.levelgen.H7Missing"); NmsProbe.put("reflect.class", "found"); }
                     catch (Throwable t) { NmsProbe.put("reflect.class", t); }
                     try { net.minecraft.server.level.ServerPlayer.class.getDeclaredField("supressTrackerForLogin"); NmsProbe.put("reflect.field", "found"); }
                     catch (Throwable t) { NmsProbe.put("reflect.field", t); }
@@ -174,7 +174,7 @@ class NmsH7PluginTest {
             List<String> log = messages();
             assertTrue(log.stream().anyMatch(m -> m.startsWith("Plugin H7User: of ") && m.contains("Naming scheme=Spigot (assumed")), () -> String.join("\n", log));
             assertTrue(log.stream().anyMatch(m -> m.startsWith("Plugin H7User: ") && m.contains("unsupported NMS symbols") && m.contains("ServerLevel#nopeStatic(0)")), () -> String.join("\n", log));
-            assertTrue(log.stream().anyMatch(m -> m.contains("looked up the NMS class net.minecraft.world.level.levelgen.NoiseChunk") && m.contains("Grade C")),
+            assertTrue(log.stream().anyMatch(m -> m.contains("looked up the NMS class net.minecraft.world.level.levelgen.H7Missing") && m.contains("Grade C")),
                     () -> String.join("\n", log));
             // Paper 1.21.1 ServerPlayer 에 있는데 shim 에 없는 필드는 구멍이라 경고, Paper 에도 없는 옛 이름(playerConnection)은 같은 예외라 경고하지 않는다
             assertTrue(log.stream().anyMatch(m -> m.contains("looked up the NMS member net.minecraft.server.level.ServerPlayer#supressTrackerForLogin")), () -> String.join("\n", log));
