@@ -208,5 +208,20 @@ final class BlockWorldMappings {
                     for (var item : b.getDrops()) now.add(CompatItems.toFurnace(item));
                     if (!now.equals(f.drops())) f.setDrops(now);
                 });
+        // BlockReceiveGameEvent: 취소(받지 않음)를 되돌릴 수 있다. 게임 이벤트가 레지스트리에 없으면 건너뛴다
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockReceiveGameEvent.class, org.bukkit.event.block.BlockReceiveGameEvent.class,
+                f -> {
+                    var key = org.bukkit.NamespacedKey.fromString(f.event());
+                    var ge = key == null ? null : org.bukkit.GameEvent.getByKey(key);
+                    if (ge == null) return null;
+                    var e = new org.bukkit.event.block.BlockReceiveGameEvent(ge, Compat.block(f.world(), f.pos()), f.entity() == null ? null : Compat.entity(f.entity()));
+                    e.setCancelled(f.isCancelled());
+                    return e;
+                },
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.block.SculkBloomEvent.class, org.bukkit.event.block.SculkBloomEvent.class,
+                f -> new org.bukkit.event.block.SculkBloomEvent(Compat.block(f.world(), f.pos()), f.charge()),
+                (f, b) -> f.setCharge(b.getCharge()),
+                (f, b) -> b.setCharge(f.charge()));
     }
 }

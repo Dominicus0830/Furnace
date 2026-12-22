@@ -134,6 +134,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCraftItem;
     private final EventBusImpl.Flag wSmithItem;
     private final EventBusImpl.Flag wSpongeAbsorb;
+    private final EventBusImpl.Flag wBlockReceive, wSculkBloom;
     private final EventBusImpl.Flag wShearBlock;
     private final EventBusImpl.Flag wCanBuild;
     private final EventBusImpl.Flag wInventoryCreative;
@@ -386,6 +387,8 @@ public final class PluginGameEvents implements GameEvents {
         wSpongeAbsorb = b.flag(org.domi.furnace.api.event.block.SpongeAbsorbEvent.class);
         wCanBuild = b.flag(org.domi.furnace.api.event.block.BlockCanBuildEvent.class);
         wShearBlock = b.flag(org.domi.furnace.api.event.block.PlayerShearBlockEvent.class);
+        wBlockReceive = b.flag(org.domi.furnace.api.event.block.BlockReceiveGameEvent.class);
+        wSculkBloom = b.flag(org.domi.furnace.api.event.block.SculkBloomEvent.class);
         wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
         wBlockDispenseArmor = b.flag(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class);
         wBlockPreDispense = b.flag(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class);
@@ -2306,6 +2309,20 @@ public final class PluginGameEvents implements GameEvents {
                 hand == org.domi.furnace.server.block.BlockActor.OFF_HAND, api));
         if (ev.isCancelled()) return null;
         return ev.drops().equals(api) ? drops : ev.drops().stream().map(s -> ApiConvert.item(s, items())).toList();
+    }
+
+    @Override
+    public boolean blockReceiveGameEvent(String dimension, org.domi.furnace.server.block.Pos at, String event, Object source, boolean canReceive) {
+        if (!wBlockReceive.on()) return canReceive;
+        org.domi.furnace.api.entity.Entity who = source instanceof Player pl ? host.player(pl) : source instanceof Entity en ? EntityHandle.of(host, en) : null;
+        return !bus().call(new org.domi.furnace.api.event.block.BlockReceiveGameEvent(dimension, bp(at), event, who, !canReceive)).isCancelled();
+    }
+
+    @Override
+    public int sculkBloom(String dimension, org.domi.furnace.server.block.Pos at, int charge) {
+        if (!wSculkBloom.on()) return charge;
+        var ev = bus().call(new org.domi.furnace.api.event.block.SculkBloomEvent(dimension, bp(at), charge));
+        return ev.isCancelled() ? -1 : ev.charge();
     }
 
     @Override

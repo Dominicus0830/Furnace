@@ -940,6 +940,14 @@ public interface GameEvents {
         return drops;
     }
 
+    /** 진동을 받기 직전(BlockReceiveGameEvent): 받을지. at 은 듣는 곳의 칸, source 는 일으킨 엔티티. */
+    default boolean blockReceiveGameEvent(String dimension, org.domi.furnace.server.block.Pos at, String event, Object source, boolean canReceive) {
+        return canReceive;
+    }
+
+    /** 스컬크 덩어리가 생기기 직전(SculkBloomEvent): 처리기가 정한 전하, 취소면 -1. */
+    default int sculkBloom(String dimension, org.domi.furnace.server.block.Pos at, int charge) { return charge; }
+
     /** 스펀지 흡수를 듣는 처리기가 있는가. */
     default boolean wantsSpongeAbsorb() { return false; }
 

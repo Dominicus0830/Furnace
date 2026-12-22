@@ -96,7 +96,7 @@ public class SculkCatalystBlockEntity extends BlockEntity implements GameEventLi
                     int i = living.experienceReward();
                     if (living.dropsExperience() && i > 0) {
                         // BlockPos.containing(pos.relative(UP, 0.5))
-                        sculkSpreader.addCursors(new Pos((int) Math.floor(pos.x()), (int) Math.floor(pos.y() + 0.5), (int) Math.floor(pos.z())), i);
+                        sculkSpreader.addCursors(level, new Pos((int) Math.floor(pos.x()), (int) Math.floor(pos.y() + 0.5), (int) Math.floor(pos.z())), i);
                         // 바닐라: 킬 크레딧이 플레이어면 kill_mob_near_sculk_catalyst(죽은 몹, 마지막 피해 — 없으면 player_attack)
                         if (living.getKillCredit() instanceof Player killer) {
                             String type = living.getLastDamageType() == null ? "player_attack" : living.getLastDamageType();
@@ -117,7 +117,7 @@ public class SculkCatalystBlockEntity extends BlockEntity implements GameEventLi
                 if (death != null && !death.wasExperienceConsumed()) {
                     int i = death.experience();
                     if (i > 0) {
-                        sculkSpreader.addCursors(new Pos((int) Math.floor(pos.x()), (int) Math.floor(pos.y() + 0.5), (int) Math.floor(pos.z())), i);
+                        sculkSpreader.addCursors(level, new Pos((int) Math.floor(pos.x()), (int) Math.floor(pos.y() + 0.5), (int) Math.floor(pos.z())), i);
                         if (dying.getKillCredit() instanceof Player killer) {
                             // getLastDamageSource() — 방금 죽은 피해
                             awardItSpreads(killer, KillCredit.lootOf(dying), KillCredit.source(death.type(), death.causing(), death.direct()));
