@@ -112,6 +112,7 @@ class net.minecraft.world.entity.ai.goal.DoorInteractGoal
   passed:Z => goal port write
   mob:Lnet/minecraft/world/entity/Mob; => goal-own port write
   doorPos:Lnet/minecraft/core/BlockPos; => goal-own port write
+class net.minecraft.world.entity.animal.horse.SkeletonTrapGoal
 class net.minecraft.world.entity.ai.goal.EatBlockGoal
   eatAnimationTick:I => goal port write
   mob:Lnet/minecraft/world/entity/Mob; => goal-own port

@@ -2734,12 +2734,20 @@ C	net/minecraft/world/entity/animal/horse/AbstractChestedHorse	1057	net/minecraf
 M	net/minecraft/world/entity/animal/horse/AbstractChestedHorse	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/horse/AbstractChestedHorse;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/horse/AbstractHorse	1057	net/minecraft/world/entity/animal/Animal	net/minecraft/world/ContainerListener,net/minecraft/world/entity/HasCustomInventoryScreen,net/minecraft/world/entity/OwnableEntity,net/minecraft/world/entity/PlayerRideableJumping,net/minecraft/world/entity/Saddleable	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	allowStandSliding	Z	4	-
+F	net/minecraft/world/entity/animal/horse/AbstractHorse	bodyArmorAccess	Lnet/minecraft/world/Container;	18	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	canGallop	Z	4	-
+F	net/minecraft/world/entity/animal/horse/AbstractHorse	eatAnim	F	2	-
+F	net/minecraft/world/entity/animal/horse/AbstractHorse	eatAnimO	F	2	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	eatingCounter	I	2	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	gallopSoundCounter	I	4	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	inventory	Lnet/minecraft/world/SimpleContainer;	1	-
+F	net/minecraft/world/entity/animal/horse/AbstractHorse	isJumping	Z	4	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	maxDomestication	I	1	-
+F	net/minecraft/world/entity/animal/horse/AbstractHorse	mouthAnim	F	2	-
+F	net/minecraft/world/entity/animal/horse/AbstractHorse	mouthAnimO	F	2	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	mouthCounter	I	2	-
+F	net/minecraft/world/entity/animal/horse/AbstractHorse	owner	Ljava/util/UUID;	2	-
+F	net/minecraft/world/entity/animal/horse/AbstractHorse	playerJumpPendingScale	F	4	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	sprintCounter	I	1	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	standAnim	F	2	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	standAnimO	F	2	-
@@ -2760,14 +2768,21 @@ C	net/minecraft/world/entity/animal/horse/Mule	33	net/minecraft/world/entity/ani
 M	net/minecraft/world/entity/animal/horse/Mule	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/horse/Mule;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/horse/SkeletonHorse	33	net/minecraft/world/entity/animal/horse/AbstractHorse	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/horse/SkeletonHorse	isTrap	Z	2	-
+F	net/minecraft/world/entity/animal/horse/SkeletonHorse	skeletonTrapGoal	Lnet/minecraft/world/entity/animal/horse/SkeletonTrapGoal;	18	-
 F	net/minecraft/world/entity/animal/horse/SkeletonHorse	trapTime	I	1	-
 M	net/minecraft/world/entity/animal/horse/SkeletonHorse	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/horse/SkeletonHorse;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/animal/horse/SkeletonTrapGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/animal/horse/TraderLlama	33	net/minecraft/world/entity/animal/horse/Llama	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/horse/TraderLlama	despawnDelay	I	2	-
 M	net/minecraft/world/entity/animal/horse/TraderLlama	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/horse/TraderLlama;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/horse/ZombieHorse	33	net/minecraft/world/entity/animal/horse/AbstractHorse	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/animal/horse/ZombieHorse	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/horse/ZombieHorse;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/sniffer/Sniffer	33	net/minecraft/world/entity/animal/Animal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/animal/sniffer/Sniffer	diggingAnimationState	Lnet/minecraft/world/entity/AnimationState;	17	-
+F	net/minecraft/world/entity/animal/sniffer/Sniffer	feelingHappyAnimationState	Lnet/minecraft/world/entity/AnimationState;	17	-
+F	net/minecraft/world/entity/animal/sniffer/Sniffer	risingAnimationState	Lnet/minecraft/world/entity/AnimationState;	17	-
+F	net/minecraft/world/entity/animal/sniffer/Sniffer	scentingAnimationState	Lnet/minecraft/world/entity/AnimationState;	17	-
+F	net/minecraft/world/entity/animal/sniffer/Sniffer	sniffingAnimationState	Lnet/minecraft/world/entity/AnimationState;	17	-
 M	net/minecraft/world/entity/animal/sniffer/Sniffer	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Animal;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/boss/EnderDragonPart	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/boss/EnderDragonPart	name	Ljava/lang/String;	17	-
@@ -3475,8 +3490,12 @@ F	net/minecraft/world/entity/vehicle/AbstractMinecart$Type	RIDEABLE	Lnet/minecra
 F	net/minecraft/world/entity/vehicle/AbstractMinecart$Type	SPAWNER	Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type;	16409	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecart$Type	TNT	Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type;	16409	-
 C	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	1057	net/minecraft/world/entity/vehicle/AbstractMinecart	net/minecraft/world/entity/vehicle/ContainerEntity	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	itemStacks	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
+F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	lootTable	Lnet/minecraft/resources/ResourceKey;	1	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;
 F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	lootTableSeed	J	1	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	lootableData	Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	16	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	maxStack	I	2	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	transaction	Ljava/util/List;	1	Ljava/util/List<Lorg/bukkit/entity/HumanEntity;>;
 M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	clearContent	()V	1	-
 C	net/minecraft/world/entity/vehicle/Boat	33	net/minecraft/world/entity/vehicle/VehicleEntity	net/minecraft/world/entity/Leashable,net/minecraft/world/entity/VariantHolder	-	-	paper-server-1.21.1
@@ -3501,6 +3520,7 @@ F	net/minecraft/world/entity/vehicle/Boat	lerpYRot	D	2	-
 F	net/minecraft/world/entity/vehicle/Boat	lerpZ	D	2	-
 F	net/minecraft/world/entity/vehicle/Boat	oldStatus	Lnet/minecraft/world/entity/vehicle/Boat$Status;	2	-
 F	net/minecraft/world/entity/vehicle/Boat	outOfControlTicks	F	2	-
+F	net/minecraft/world/entity/vehicle/Boat	paddlePositions	[F	18	-
 F	net/minecraft/world/entity/vehicle/Boat	status	Lnet/minecraft/world/entity/vehicle/Boat$Status;	1	-
 F	net/minecraft/world/entity/vehicle/Boat	waterLevel	D	2	-
 M	net/minecraft/world/entity/vehicle/Boat	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/Boat;>;Lnet/minecraft/world/level/Level;)V
@@ -3508,8 +3528,12 @@ C	net/minecraft/world/entity/vehicle/Boat$Status	16433	java/lang/Enum	-	Ljava/la
 Q	net/minecraft/world/entity/vehicle/Boat$Status
 E	net/minecraft/world/entity/vehicle/Boat$Status	5
 C	net/minecraft/world/entity/vehicle/ChestBoat	33	net/minecraft/world/entity/vehicle/Boat	net/minecraft/world/entity/HasCustomInventoryScreen,net/minecraft/world/entity/vehicle/ContainerEntity	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/vehicle/ChestBoat	itemStacks	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
+F	net/minecraft/world/entity/vehicle/ChestBoat	lootTable	Lnet/minecraft/resources/ResourceKey;	2	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;
 F	net/minecraft/world/entity/vehicle/ChestBoat	lootTableSeed	J	2	-
 F	net/minecraft/world/entity/vehicle/ChestBoat	lootableData	Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	16	-
+F	net/minecraft/world/entity/vehicle/ChestBoat	maxStack	I	2	-
+F	net/minecraft/world/entity/vehicle/ChestBoat	transaction	Ljava/util/List;	1	Ljava/util/List<Lorg/bukkit/entity/HumanEntity;>;
 M	net/minecraft/world/entity/vehicle/ChestBoat	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/Boat;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/vehicle/ChestBoat	clearContent	()V	1	-
 C	net/minecraft/world/entity/vehicle/ContainerEntity	1537	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/MenuProvider	-	-	paper-server-1.21.1

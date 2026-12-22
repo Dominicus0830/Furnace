@@ -740,7 +740,8 @@ final class ShellMerge {
                 if (itfs == null) return false;
                 for (String i : itfs) {
                     Integer ia = decl(i).methods().get(key);
-                    if (ia != null && (ia & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == 0) return false;
+                    // 추상 선언만 물려받는 하위는 지금 몸통이 없는 것이다 — 덧붙인 클래스 메서드가 그 자리를 채운다(2026-12-22)
+                    if (ia != null && (ia & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_ABSTRACT)) == 0) return false;
                 }
             }
             if (!walkSubtypes(sub, key, exclude, c, declares, seen)) return false;
