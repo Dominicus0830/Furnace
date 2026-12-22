@@ -96,7 +96,9 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     private ChannelHandlerContext readFrom, writeFrom;
 
     /** 호환 모듈 전용: 새 접속의 연결. 파이프라인은 {@link #compatConfigure} 가 채운다. */
-    public Connection(org.domi.furnace.compat.nms.WireLink wire) {
+    public static Connection compatOpen(org.domi.furnace.compat.nms.WireLink wire) { return new Connection(wire); }
+
+    private Connection(org.domi.furnace.compat.nms.WireLink wire) {
         this.packetListener = null;
         this.wire = wire;
         this.virtual = new VirtualChannel(wire, () -> {

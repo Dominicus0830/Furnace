@@ -44,7 +44,7 @@ public final class WireLink extends ChannelDuplexHandler implements VirtualChann
 
     WireLink(Channel real) {
         this.real = real;
-        this.connection = new Connection(this);
+        this.connection = Connection.compatOpen(this);
     }
 
     public Connection connection() { return connection; }
