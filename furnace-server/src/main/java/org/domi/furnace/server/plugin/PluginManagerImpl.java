@@ -844,6 +844,8 @@ public final class PluginManagerImpl implements PluginManager {
         private final Set<String> borrowed = ConcurrentHashMap.newKeySet();
         /** 이 jar 의 플러그인(메인 클래스를 만든 뒤 정해진다) — 프로파일러가 작업 클래스로 주인을 찾을 때 쓴다. */
         volatile FurnacePlugin plugin;
+        /** Paper PluginClassLoader 의 같은 이름 칸 — 핫 리로드 도구(PlugManX)가 내릴 때 비운다. 서버는 읽지 않는다. */
+        @SuppressWarnings("unused") private volatile Object pluginInit;
         /** 관리자 밖에서 닫혔을 때 알릴 곳(관리자가 불러온 뒤 정한다). 한 번만 부른다. */
         volatile java.util.function.Consumer<PluginClassLoader> closedByOther;
 

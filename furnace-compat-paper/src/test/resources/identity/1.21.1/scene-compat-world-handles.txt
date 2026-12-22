@@ -9,6 +9,6 @@ same-world block=true location=true entity=true entity-loc=true player=true play
 owner-region stone=STONE stairs=minecraft:oak_stairs[facing=east,half=top,shape=straight,waterlogged=false] world-getBlockAt=STONE pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
 other-region stone=STONE stairs=minecraft:oak_stairs[facing=east,half=top,shape=straight,waterlogged=false] world-getBlockAt=STONE pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
 global stone=!ThreadOwnershipException stairs=!ThreadOwnershipException world-getBlockAt=!ThreadOwnershipException pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
-test-thread stone=!ThreadOwnershipException stairs=!ThreadOwnershipException world-getBlockAt=!ThreadOwnershipException pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
-async stone=!ThreadOwnershipException stairs=!ThreadOwnershipException world-getBlockAt=!ThreadOwnershipException pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
-TOTAL af20af88bd5f8c3c lines=12
+test-thread stone=STONE stairs=minecraft:oak_stairs[facing=east,half=top,shape=straight,waterlogged=false] world-getBlockAt=STONE pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
+async stone=STONE stairs=minecraft:oak_stairs[facing=east,half=top,shape=straight,waterlogged=false] world-getBlockAt=STONE pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
+TOTAL b9f4d615f91f1810 lines=12

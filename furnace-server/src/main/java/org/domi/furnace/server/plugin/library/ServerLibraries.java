@@ -153,10 +153,11 @@ public final class ServerLibraries {
             new Group("sqlite-jdbc", "SQLite JDBC driver (shipped by Paper)", List.of(
                     new Artifact("org.xerial:sqlite-jdbc:3.46.0.0", "e697df15be3f95219d80773c5f1002030e33e932adda186c1c86fd51df6691a9", C)),
                     // 드라이버 이름 없이 주소만 쓰는 플러그인도 있다(DriverManager.getConnection("jdbc:sqlite:…"), SimpleLogin 2026-12-21) — 주소 앞머리도 표지
-                    List.of("org/sqlite/", "jdbc:sqlite:"), List.of()),
+                    // 실행 중에 스스로 라이브러리를 받는 플러그인은 jar 에 좌표 이름만 있다(SayanVanish 의 StickyNote) — Paper 는 드라이버가 늘 있다
+                    List.of("org/sqlite/", "jdbc:sqlite:", "sqlite-jdbc"), List.of()),
             new Group("mysql-connector-j", "MySQL JDBC driver (shipped by Paper)", List.of(
                     new Artifact("com.mysql:mysql-connector-j:8.4.0", "d77962877d010777cff997015da90ee689f0f4bb76848340e1488f2b83332af5", C)),
-                    List.of("com/mysql/cj/", "com/mysql/jdbc/", "jdbc:mysql:"), List.of()),
+                    List.of("com/mysql/cj/", "com/mysql/jdbc/", "jdbc:mysql:", "mysql-connector-j"), List.of()),
             new Group("brigadier", "Mojang Brigadier", List.of(
                     new Artifact("com.mojang:brigadier:1.3.10", "c8ee4136e474ac7723ca2b432ec8d1a2bc88ef7d1ec57c314ba9e33cdc83dd75", M)),
                     // Paper Brigadier 명령 API(Commands·CommandSourceStack·CustomArgumentType)만 보이는 플러그인도 Brigadier 트리를 만든다

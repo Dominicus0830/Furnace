@@ -1022,4 +1022,7 @@ public interface World {
     default Entity dropItemNow(Location at, org.domi.furnace.api.item.ItemStack stack, boolean naturally, java.util.function.Consumer<Entity> beforeSpawn) {
         throw new UnsupportedOperationException("dropItemNow");
     }
+
+    /** 이 월드의 스폰 둘레(게임 규칙 spawnChunkRadius)를 올려 두기 시작한다. 주 월드는 늘 켜져 있고, 추가 월드는 부르기 전에는 꺼져 있다. */
+    default void enableSpawnChunks() {}
 }

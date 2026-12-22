@@ -1742,7 +1742,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public boolean onClimbable;
 
     /** LivingEntity.isPushable(플레이어는 덮어쓰지 않는다): 살아 있고 관전자가 아니고 사다리 위가 아니다. 밀기·배·수레 충돌 후보. */
-    public boolean isPushableByEntities() { return isAlive() && !isSpectator() && !onClimbable; }
+    public boolean isPushableByEntities() { return isAlive() && !isSpectator() && !onClimbable && collides; }
+
+    /** 플러그인이 끈 밀림(CraftBukkit LivingEntity.collides — Bukkit setCollidable). 저장되지 않는다. */
+    public volatile boolean collides = true;
 
     /** getCurrentItemAttackStrengthDelay: 1 / 공격 속도 × 20. 공격 속도 = attack_speed 속성(기본 4 + 주 손 아이템, 성급함 +10%·피로 −10% × (증폭+1)). */
     public float attackStrengthDelay() {

@@ -1,0 +1,20 @@
+{
+  "name": "provanish",
+  "plugins": ["provanish"],
+  "steps": [
+    {"join": "Other", "wait": 3000},
+    {"chat": "/vanish", "wait": 3000},
+    {"join": "Third", "wait": 3000},
+    {"console": "list"},
+    {"chat": "/msg Tester hi", "bot": "Other"},
+    {"complete": "/msg T", "bot": "Other"},
+    {"quit": "Third"},
+    {"console": "tp Other 2.5 -60 2.5"},
+    {"move": "forward", "ms": 1000, "bot": "Other"},
+    {"chat": "/vanish", "wait": 3000},
+    {"quit": "Other"},
+    {"chat": "/vanish", "wait": 2000},
+    {"quit": "Tester"},
+    {"join": "Tester", "wait": 4000}
+  ]
+}
