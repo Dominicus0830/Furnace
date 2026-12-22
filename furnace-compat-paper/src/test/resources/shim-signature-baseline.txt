@@ -50,6 +50,7 @@ class-access	net/minecraft/world/item/Items	-	shim 만 final	미분류 — 손 s
 class-access	net/minecraft/world/level/block/SupportType	-	shim 만 final	미분류 — 클래스 접근·final·abstract 가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/world/level/chunk/status/ChunkPyramid$Builder	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/world/level/chunk/status/ChunkStep$Builder	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+class-access	net/minecraft/world/level/dimension/end/DragonRespawnAnimation	-	shim 만 final	명세 ref 틀 열거형(컴파일 전용) — 상수 몸통 없는 틀이라 final, 실행 때는 껍데기 jar 의 진짜 클래스가 이긴다
 class-access	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/CraftChunk	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/CraftEffect	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -187,7 +188,6 @@ descriptor	org/bukkit/craftbukkit/block/banner/CraftPatternType	<init>(Lorg/bukk
 descriptor	org/bukkit/craftbukkit/block/data/CraftBlockData	clone()Lorg/bukkit/craftbukkit/block/data/CraftBlockData;	기준=#e781badfd4c7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/data/CraftBlockData	newData(Lorg/bukkit/Material;Ljava/lang/String;)Lorg/bukkit/craftbukkit/block/data/CraftBlockData;	기준=#a28fa2fb84a7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/sign/CraftSignSide	<init>(Lorg/domi/furnace/api/nbt/NbtCompound;Ljava/lang/String;)V	기준=#979bb465af67	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	org/bukkit/craftbukkit/boss/CraftDragonBattle	<init>(Ljava/lang/String;)V	기준=#6d7549b52b4f	의도한 차이 — Paper 는 NMS EndDragonFight 를 감싸지만 Furnace 는 엔드 차원 이름을 쥐고 주인 스레드에서 전투를 찾는다
 descriptor	org/bukkit/craftbukkit/boss/CraftKeyedBossbar	<init>(Lorg/domi/furnace/api/bossbar/ServerBossBars$Entry;)V	기준=#fa94168d18bb	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/damage/CraftDamageSource	<init>(Lorg/bukkit/damage/DamageType;Lorg/bukkit/entity/Entity;Lorg/bukkit/entity/Entity;Lorg/bukkit/Location;)V	기준=#85075bddc9cf	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/damage/CraftDamageType	<init>(Lorg/bukkit/NamespacedKey;Lorg/domi/furnace/compat/paper/DamageTypeTable$Row;)V	기준=#02143a6d8f27	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
