@@ -60,6 +60,7 @@ class PacketCodecShellTest {
             vanPaths.add(line.trim());
         }
         EntityOracleTest.compileVanillaProbe(tmp, vanPaths, "VanillaPacketProbe");
+        compilePlainSystemReport(tmp);
         vanUrls.add(0, tmp.toUri().toURL());
         ClassLoader old = Thread.currentThread().getContextClassLoader();
         try (URLClassLoader van = new URLClassLoader("vanilla", vanUrls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader());
@@ -122,6 +123,24 @@ class PacketCodecShellTest {
         } finally {
             Thread.currentThread().setContextClassLoader(old);
         }
+    }
+
+    /**
+     * 바닐라는 태그를 못 읽을 때마다 오류 보고서를 만들고, 그때마다 컴퓨터 사양을 조사한다(리눅스에서는 lshw 같은 명령을 돌린다 — GitHub 기계에서 이 시험이
+     * 5분을 넘겼다). 무작위 조각은 수천 번 실패하므로 바닐라 로더 앞자리에 조사하지 않는 같은 이름의 클래스를 둔다. 읽고 쓰는 코드는 그대로다.
+     */
+    private static void compilePlainSystemReport(Path out) throws Exception {
+        Path src = Files.createDirectories(out.resolve("src/net/minecraft")).resolve("SystemReport.java");
+        Files.writeString(src, """
+                package net.minecraft;
+                public class SystemReport {
+                    public void setDetail(String name, String value) {}
+                    public void setDetail(String name, java.util.function.Supplier<String> value) {}
+                    public void appendToCrashReportString(StringBuilder out) {}
+                    public String toLineSeparatedString() { return ""; }
+                }
+                """);
+        assertEquals(0, javax.tools.ToolProvider.getSystemJavaCompiler().run(null, null, null, "-proc:none", "-d", out.toString(), src.toString()));
     }
 
     /** 같으면 null. */

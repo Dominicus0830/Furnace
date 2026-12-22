@@ -9,3 +9,4 @@
 - 아이템에 붙은 구성 요소의 **순서**는 바닐라와 다를 수 있다. 서버 아이템이 넣은 순서를 기억하지 않는다(클라이언트는 이름표로 담아 뜻이 없다). 시험은 `ITEM_KINDS` 만 순서를 무시한다.
 - 함정: 플러그인의 netty 처리기는 `packet.type()` 을 부른다. `Packet` 을 구현한 호환 클래스(`PipelineTap.Opaque`)에 `type()` 이 없으면 껍데기의 `Packet#type()` 이 추상으로 되돌아가지 못하고 던지는 몸통으로 남아, 그 처리기가 **모든** 패킷에서 실패한다. 손 `Packet` 인터페이스에 `default type()` 을 두는 것은 답이 아니다(`2026-12-22-plugin-item-mirror.md`). 구현 클래스에 `type()` 을 둔다.
 - 함정(시험): 바닐라의 배열·목록 읽기는 남은 바이트를 보지 않고 적힌 길이만큼 자리를 잡는다. 무작위 바이트를 바닐라에 읽히면 몇 GB 를 잡고, 러너는 `ExitOnOutOfMemoryError` 라 시험 JVM 이 꺼져 "껍데기 시험 하나를 건너뜀"으로 보인다. `VanillaPacketProbe.Frame` 이 그런 길이를 미리 거절한다. 로컬 확인은 `JAVA_TOOL_OPTIONS=-XX:+ExitOnOutOfMemoryError` 로.
+- 함정(시험): 바닐라는 태그를 못 읽을 때마다 오류 보고서를 만들며 컴퓨터 사양을 조사한다(`SystemReport`, 리눅스는 `lshw` 등). 무작위 조각 수천 개에 그러면 GitHub 기계에서 5분을 넘긴다. 시험의 바닐라 로더 앞자리에 조사하지 않는 `SystemReport` 를 둔다(36초 → 13초).
