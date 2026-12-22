@@ -134,6 +134,8 @@ public final class FurnacePropertiesFile {
         s.add(new Section(Lang.t("cfg.section.proxy"), List.of(
                 opt("velocity-secret", d.velocitySecret(), "cfg.help.velocity-secret"),
                 opt("bungeecord", d.bungeecord(), "cfg.help.bungeecord"),
+                commented("proxy-required-message", "", "cfg.help.proxy-required-message"),
+                opt("hide-hashed-seed", false, "cfg.help.hide-hashed-seed"),
                 opt("proxy-protocol", ConnectionLimits.DEFAULT.proxyProtocol(), "cfg.help.proxy-protocol"),
                 commented("proxy-protocol.trusted", "", "cfg.help.proxy-protocol.trusted")
         )));

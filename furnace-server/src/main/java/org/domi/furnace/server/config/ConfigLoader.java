@@ -23,6 +23,21 @@ public final class ConfigLoader {
         return load(path, log::warn);
     }
 
+    /** proxy-required-message: 프록시를 거치지 않은 접속에 보이는 안내문(빈 값 = Paper·Spigot 문구). */
+    public static String proxyRequiredMessage(Path path) {
+        return Files.exists(path) ? FurnaceProps.read(path).getProperty("proxy-required-message", "").strip() : "";
+    }
+
+    /** hide-hashed-seed: 클라이언트에 보내는 hashed seed 를 가린다(기본 false = 바닐라). */
+    public static boolean hideHashedSeed(Path path) {
+        if (!Files.exists(path)) return false;
+        String raw = FurnaceProps.read(path).getProperty("hide-hashed-seed", "false").strip();
+        if (!raw.equalsIgnoreCase("true") && !raw.equalsIgnoreCase("false")) {
+            throw new IllegalArgumentException(Lang.t("cfg.invalid-bool", "hide-hashed-seed", raw));
+        }
+        return Boolean.parseBoolean(raw);
+    }
+
     /** warn: 값을 조정(clamp)했을 때의 경고 수신자(테스트에서 수집). */
     static Config load(Path path, Consumer<String> warn) {
         if (!Files.exists(path)) {

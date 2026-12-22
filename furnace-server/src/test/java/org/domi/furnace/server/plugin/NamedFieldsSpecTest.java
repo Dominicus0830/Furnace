@@ -38,17 +38,21 @@ class NamedFieldsSpecTest {
     private static final java.util.Set<String> VIEW_ONLY = java.util.Set.of("TrialSpawner#entitySelector");
 
     /** 서버에 같은 이름 클래스가 없고 다른 서버 객체의 칸을 보기가 조작으로 읽고 쓰는 칸 → 그 서버 클래스·필드(있는지만 본다). ItemCooldowns 는 서버 플레이어가 표를 든다(2026-12-21). */
-    private static final Map<String, String[]> ELSEWHERE = Map.of(
-            "ItemCooldowns#cooldowns", new String[] {"org.domi.furnace.server.entity.Player", "cooldowns"},
-            "ItemCooldowns#tickCount", new String[] {"org.domi.furnace.server.entity.Player", "cooldownTick"},
+    private static final Map<String, String[]> ELSEWHERE = Map.ofEntries(
+            Map.entry("ItemCooldowns#cooldowns", new String[] {"org.domi.furnace.server.entity.Player", "cooldowns"}),
+            Map.entry("ItemCooldowns#tickCount", new String[] {"org.domi.furnace.server.entity.Player", "cooldownTick"}),
             // 명령 블록 상태(2026-12-21): 보기가 서버 BaseCommandBlock 의 칸을 EntityEdit.OnCommandBlock 으로 읽고 쓴다(글 칸은 Component ↔ Text 로 바꾼다)
-            "BaseCommandBlock#command", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "command"},
-            "BaseCommandBlock#customName", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "customName"},
-            "BaseCommandBlock#lastOutput", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "lastOutput"},
-            "BaseCommandBlock#successCount", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "successCount"},
-            "BaseCommandBlock#trackOutput", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "trackOutput"},
-            "BaseCommandBlock#updateLastExecution", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "updateLastExecution"},
-            "BaseCommandBlock#lastExecution", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "lastExecution"});
+            Map.entry("BaseCommandBlock#command", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "command"}),
+            Map.entry("BaseCommandBlock#customName", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "customName"}),
+            Map.entry("BaseCommandBlock#lastOutput", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "lastOutput"}),
+            Map.entry("BaseCommandBlock#successCount", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "successCount"}),
+            Map.entry("BaseCommandBlock#trackOutput", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "trackOutput"}),
+            Map.entry("BaseCommandBlock#updateLastExecution", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "updateLastExecution"}),
+            Map.entry("BaseCommandBlock#lastExecution", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "lastExecution"}),
+            // 전리품 용기 다시 채우기 기록(2026-12-22): 보기가 서버 LootableData 의 칸을 EntityEdit.OnLootable 로 읽고 쓴다
+            Map.entry("PaperLootableInventoryData#lastFill", new String[] {"org.domi.furnace.server.loot.LootableData", "lastFill"}),
+            Map.entry("PaperLootableInventoryData#nextRefill", new String[] {"org.domi.furnace.server.loot.LootableData", "nextRefill"}),
+            Map.entry("PaperLootableInventoryData#numRefills", new String[] {"org.domi.furnace.server.loot.LootableData", "numRefills"}));
 
     private static final Map<Character, Class<?>> PRIMS = Map.of('Z', boolean.class, 'B', byte.class, 'C', char.class, 'S', short.class,
             'I', int.class, 'J', long.class, 'F', float.class, 'D', double.class);
