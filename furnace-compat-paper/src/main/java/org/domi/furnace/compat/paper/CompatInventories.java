@@ -58,38 +58,40 @@ public final class CompatInventories {
         java.util.List<ItemStack> contents = new java.util.ArrayList<>(snap.contents().subList(0, Math.min(top, snap.size())));
         if (extras.resultOverride() != null && !contents.isEmpty()) contents.set(0, extras.resultOverride());
         String title = menu != null ? Compat.legacy(menu.title()) : type.getDefaultTitle();
-        return typedView(p, type, contents, top, snap.type(), title, cursor, menu != null ? Extras.NONE : extras, snap.merchant());
+        return typedView(p, type, null, contents, top, snap.type(), title, cursor, menu != null ? Extras.NONE : extras, snap.merchant());
     }
 
-    /** 종류에 맞는 위쪽 인벤토리(제작·모루·양조·마법 부여는 Bukkit 하위 인벤토리)와 창. contents 가 null 이면 내용을 모른다. */
-    private static CraftInventoryView typedView(CraftPlayer p, InventoryType type, java.util.List<ItemStack> contents, int top, String key, String title,
+    /** 종류에 맞는 위쪽 인벤토리(제작·모루·양조·마법 부여는 Bukkit 하위 인벤토리)와 창. live 는 지금 서버 창의 칸(없으면 null — contents 의 사본), contents 도 null 이면 내용을 모른다. */
+    private static CraftInventoryView typedView(CraftPlayer p, InventoryType type, org.domi.furnace.api.inventory.Inventory live, java.util.List<ItemStack> contents, int top, String key, String title,
                                                  ItemStack cursor, Extras extras, org.domi.furnace.api.inventory.MerchantLink merchant) {
+        java.util.function.IntPredicate writable = extras.resultWritable() ? i -> i == 0 : i -> false;
+        var cells = live != null ? live : SnapshotInventory.slots(key, contents, top, writable);
+        var plain = new org.bukkit.craftbukkit.inventory.CraftInventory(cells, type, () -> null);   // 종류별 클래스가 없는 창 — Paper 처럼 CraftInventory 그대로
         switch (type) {
             case MERCHANT -> {
-                if (merchant != null) return merchantView(p, SnapshotInventory.slots(key, contents, top), title, cursor, merchant);
-                return new CraftInventoryView(p, SnapshotInventory.of(type, contents, top, key), type, title, cursor);
+                if (merchant != null) return merchantView(p, cells, title, cursor, merchant);
+                return new CraftInventoryView(p, plain, type, title, cursor);
             }
             case WORKBENCH, CRAFTING -> {
-                java.util.function.IntPredicate writable = extras.resultWritable() ? i -> i == 0 : i -> false;
-                return new CraftInventoryView(p, new CraftInventoryCrafting(SnapshotInventory.slots(key, contents, top, writable), type, extras.recipe()), type, title, cursor);
+                return new CraftInventoryView(p, new CraftInventoryCrafting(cells, type, extras.recipe()), type, title, cursor);
             }
             case ANVIL -> {   // 같은 서버 창의 모루끼리 같다(Paper CraftInventory.equals — 플러그인이 NMS 로 만든 모루의 보기와도)
-                return new CraftAnvilView(p, new CraftInventoryAnvil(SnapshotInventory.slots(key, contents, top), extras.anvil(), openWindow(p)), title, cursor);
+                return new CraftAnvilView(p, new CraftInventoryAnvil(cells, extras.anvil(), openWindow(p)), title, cursor);
             }
             case ENCHANTING -> {
-                return new CraftEnchantmentView(p, new CraftInventoryEnchanting(SnapshotInventory.slots(key, contents, top)), title, cursor, extras.offers());
+                return new CraftEnchantmentView(p, new CraftInventoryEnchanting(cells), title, cursor, extras.offers());
             }
             case BREWING -> {
-                return new CraftInventoryView(p, new CraftInventoryBrewer(SnapshotInventory.slots(key, contents, top), () -> null), type, title, cursor);
+                return new CraftInventoryView(p, new CraftInventoryBrewer(cells, () -> null), type, title, cursor);
             }
             case FURNACE, BLAST_FURNACE, SMOKER -> {
-                return new CraftInventoryView(p, new CraftInventoryFurnace(SnapshotInventory.slots(key, contents, top), type, BlockInventories.cookingKind(type), () -> null), type, title, cursor);
+                return new CraftInventoryView(p, new CraftInventoryFurnace(cells, type, BlockInventories.cookingKind(type), () -> null), type, title, cursor);
             }
             case CARTOGRAPHY -> {
                 return new CraftInventoryView(p, new org.bukkit.craftbukkit.inventory.CraftInventoryCartography(SnapshotInventory.slots(key, contents, top)), type, title, cursor);
             }
             default -> {
-                return new CraftInventoryView(p, SnapshotInventory.of(type, contents, top, key), type, title, cursor);
+                return new CraftInventoryView(p, plain, type, title, cursor);
             }
         }
     }
@@ -106,7 +108,32 @@ public final class CompatInventories {
         return new CraftInventoryView(p, inv, InventoryType.WORKBENCH, InventoryType.WORKBENCH.getDefaultTitle(), null);
     }
 
-    /** 이벤트 밖(getOpenInventory): 지금 열린 화면. 플러그인 메뉴가 아니면 위쪽 칸 내용은 모른다. */
+    /** 월드 밖 플레이어의 인벤토리 창(제 제작 칸 다섯이 위쪽, 커서도 그 창의 것). */
+    public static org.bukkit.inventory.InventoryView outsideView(net.minecraft.world.inventory.InventoryMenu menu, org.bukkit.craftbukkit.entity.CraftHumanEntity who) {
+        var top = new CraftInventoryCrafting(new org.domi.furnace.compat.nms.NmsSlotInventory("minecraft:player", menu, 5), InventoryType.CRAFTING, null);
+        return new CraftInventoryView(who, top, InventoryType.CRAFTING, InventoryType.CRAFTING.getDefaultTitle(), null) {
+            @Override
+            public org.bukkit.inventory.ItemStack getCursor() { return org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(menu.getCarried()); }
+
+            @Override
+            public void setCursor(org.bukkit.inventory.ItemStack item) { menu.setCarried(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(item)); }
+        };
+    }
+
+    /** 지금 서버 창의 앞쪽 칸(플레이어 인벤토리 칸 앞까지)을 읽고 쓰는 핸들. 창을 볼 수 없으면(시험용 서버·끊긴 플레이어·그새 바뀐 창) null. */
+    private static org.domi.furnace.api.inventory.Inventory liveTop(CraftPlayer p, String key) {
+        try {
+            var menu = org.domi.furnace.compat.nms.NmsEntityFields.containerMenu(p.getHandle());
+            if (menu == null || (menu.containerId == 0) != key.equals("minecraft:player")) return null;
+            int n = 0;
+            while (n < menu.slots.size() && !(menu.slots.get(n).container instanceof net.minecraft.world.entity.player.Inventory)) n++;
+            return n == 0 ? null : new org.domi.furnace.compat.nms.NmsSlotInventory(key, menu, n);
+        } catch (RuntimeException unknown) {
+            return null;
+        }
+    }
+
+    /** 이벤트 밖(getOpenInventory): 지금 열린 화면. 플러그인 메뉴가 아니면 위쪽 칸은 서버 창의 지금 칸이다. */
     public static org.bukkit.inventory.InventoryView openView(CraftPlayer p) {
         var fp = p.furnaceHandle();
         // 플러그인이 NMS 로 만든 창(AnvilGUI 꼴)이 열려 있으면 Paper 처럼 그 창의 Bukkit 보기(containerMenu.getBukkitView())
@@ -131,7 +158,8 @@ public final class CompatInventories {
         String titleKey = fp.openContainerTitleKey();   // 블록 창: Paper 는 번역 키 제목을 그대로 낸다
         var custom = fp.openContainerTitle();           // MenuType#create 의 제목으로 열렸으면 그 글
         String title = custom != null ? Compat.legacy(custom) : titleKey != null ? titleKey : t.getDefaultTitle();
-        return typedView(p, t, null, top, key, title, null, Extras.NONE, fp.openMerchantLink());
+        var live = liveTop(p, key);
+        return typedView(p, t, live, null, live != null ? live.size() : top, key, title, null, Extras.NONE, fp.openMerchantLink());
     }
 
     /** 엔더 상자 창: Paper 처럼 위쪽은 그 인벤토리 주인의 getEnderChest()(주인·종류를 보고 막는 플러그인이 있다). */

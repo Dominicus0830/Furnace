@@ -755,6 +755,7 @@ F	net/minecraft/server/players/PlayerList	bans	Lnet/minecraft/server/players/Use
 F	net/minecraft/server/players/PlayerList	doWhiteList	Z	2	-
 F	net/minecraft/server/players/PlayerList	ipBans	Lnet/minecraft/server/players/IpBanList;	18	-
 F	net/minecraft/server/players/PlayerList	ops	Lnet/minecraft/server/players/ServerOpList;	18	-
+F	net/minecraft/server/players/PlayerList	playerIo	Lnet/minecraft/world/level/storage/PlayerDataStorage;	17	-
 F	net/minecraft/server/players/PlayerList	players	Ljava/util/List;	17	Ljava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;
 F	net/minecraft/server/players/PlayerList	simulationDistance	I	2	-
 F	net/minecraft/server/players/PlayerList	viewDistance	I	2	-
@@ -957,6 +958,7 @@ C	net/minecraft/world/Nameable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/RandomizableContainer	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
 C	net/minecraft/world/SimpleContainer	33	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.21.1
 Q	net/minecraft/world/SimpleContainer
+F	net/minecraft/world/SimpleContainer	items	Lnet/minecraft/core/NonNullList;	17	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 M	net/minecraft/world/SimpleContainer	<init>	(I)V	1	-
 M	net/minecraft/world/SimpleContainer	addItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	1	-
 M	net/minecraft/world/SimpleContainer	canAddItem	(Lnet/minecraft/world/item/ItemStack;)Z	1	-
@@ -1680,6 +1682,7 @@ C	net/minecraft/world/entity/ai/attributes/AttributeModifier	65585	java/lang/Rec
 R	net/minecraft/world/entity/ai/attributes/AttributeModifier	id	Lnet/minecraft/resources/ResourceLocation;	-
 R	net/minecraft/world/entity/ai/attributes/AttributeModifier	amount	D	-
 R	net/minecraft/world/entity/ai/attributes/AttributeModifier	operation	Lnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;	-
+C	net/minecraft/world/entity/ai/attributes/AttributeSupplier	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/attributes/Attributes	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/attributes/RangedAttribute	33	net/minecraft/world/entity/ai/attributes/Attribute	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/behavior/AnimalMakeLove	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/animal/Animal;>;	-	paper-server-1.21.1
@@ -3563,6 +3566,9 @@ C	net/minecraft/world/inventory/LoomMenu	33	net/minecraft/world/inventory/Abstra
 C	net/minecraft/world/inventory/MenuConstructor	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/world/inventory/MenuConstructor	Ljava/lang/FunctionalInterface;
 C	net/minecraft/world/inventory/MenuType	33	java/lang/Object	net/minecraft/world/flag/FeatureElement	<T:Lnet/minecraft/world/inventory/AbstractContainerMenu;>Ljava/lang/Object;Lnet/minecraft/world/flag/FeatureElement;	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/MerchantContainer	33	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
+Q	net/minecraft/world/inventory/MerchantContainer
+M	net/minecraft/world/inventory/MerchantContainer	<init>	(Lnet/minecraft/world/item/trading/Merchant;)V	1	-
 C	net/minecraft/world/inventory/MerchantMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/PlayerEnderChestContainer	33	net/minecraft/world/SimpleContainer	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/inventory/PlayerEnderChestContainer
@@ -5675,6 +5681,7 @@ Q	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory
 R	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	path	Ljava/nio/file/Path;	-
 M	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	<init>	(Ljava/nio/file/Path;)V	1	-
 M	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	iconFile	()Ljava/nio/file/Path;	1	-
+C	net/minecraft/world/level/storage/PlayerDataStorage	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/PrimaryLevelData	33	java/lang/Object	net/minecraft/world/level/storage/ServerLevelData,net/minecraft/world/level/storage/WorldData	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/ServerLevelData	1537	java/lang/Object	net/minecraft/world/level/storage/WritableLevelData	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/WorldData	1537	java/lang/Object	-	-	-	paper-server-1.21.1

@@ -148,6 +148,8 @@ class net.minecraft.server.players.PlayerList
   doWhiteList:Z => org.domi.furnace.compat.nms.NmsStoredLists.doWhiteList pure
   # 접속자 목록 필드(2026-12-21): 부를 때의 사본(PlayerList#getPlayers 와 같다) — 리플렉션이 아닌 getfield 읽기용
   players:Ljava/util/List; => org.domi.furnace.compat.nms.NmsServerFields.playerListPlayers read=any
+  # 플레이어 저장 파일(2026-12-22): 접속하지 않은 플레이어를 읽고 고치는 플러그인(InvSee++ 꼴)
+  playerIo:Lnet/minecraft/world/level/storage/PlayerDataStorage; => org.domi.furnace.compat.nms.NmsPlayerFiles.playerIo pure
 class net.minecraft.server.level.ChunkMap
   playerMap:Lnet/minecraft/server/level/PlayerMap; => org.domi.furnace.compat.nms.NmsServerFields.chunkMapPlayerMap pure
 class net.minecraft.server.level.ChunkHolder

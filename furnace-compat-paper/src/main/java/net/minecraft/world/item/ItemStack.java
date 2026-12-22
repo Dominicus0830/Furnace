@@ -373,6 +373,22 @@ public final class ItemStack {
         live = new LiveSlot(writer, furnaceValue());
     }
 
+    /** 호환 모듈 전용 — 칸의 지금 값을 이 객체에 옮기고(되쓰지 않는다) writer 로 다시 묶는다. 빈 값이면 개수 0 이 된다. */
+    public void furnaceRebind(java.util.function.BiPredicate<org.domi.furnace.api.item.ItemStack, org.domi.furnace.api.item.ItemStack> writer,
+                              org.domi.furnace.api.item.ItemStack now) {
+        if (this == EMPTY) return;
+        if (now.isEmpty()) {
+            count = 0;
+        } else {
+            item = Item.byKey(now.type());
+            count = now.amount();
+            components = now.components();
+            removed = now.removedComponents();
+            liveCustom = null;
+        }
+        live = new LiveSlot(writer, now);
+    }
+
     /** 바닐라 limitSize: 개수가 max 를 넘으면 max 로 줄인다. */
     public void limitSize(int max) {
         if (!isEmpty() && getCount() > max) setCount(max);

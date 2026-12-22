@@ -20,7 +20,6 @@ public final class LegacyCommand {
     public static final String DEFAULT_PERMISSION_MESSAGE =
             "§cI'm sorry, but you do not have permission to perform this command. Please contact the server administrators if you believe that this is in error.";
     /** 실행 중 예외를 만났을 때 보낸 사람에게 보이는 문장(Bukkit·Paper 와 같다). */
-    public static final String INTERNAL_ERROR_MESSAGE = "§cAn internal error occurred while attempting to perform this command";
 
     private final FurnacePlugin plugin;
     private final String name;
@@ -200,12 +199,6 @@ public final class LegacyCommand {
         } catch (UnsupportedOperationException e) {
             return true;   // 이 서버 구현은 보이기 규칙이 없다
         }
-    }
-
-    /** 실행 중 예외를 로그·보낸 사람 메시지로 처리한다(Bukkit VanillaCommandWrapper 와 같다). */
-    void reportFailure(CommandSender sender, LegacyCommandException e) {
-        plugin.logger().log(Level.SEVERE, e.getMessage(), e.getCause() != null ? e.getCause() : e);
-        sender.sendMessage(text(INTERNAL_ERROR_MESSAGE));
     }
 
     static Text text(String legacy) { return LegacyTextSerializer.section().deserialize(legacy); }

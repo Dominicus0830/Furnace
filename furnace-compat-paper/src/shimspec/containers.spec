@@ -63,3 +63,6 @@ ref net.minecraft.world.inventory.DataSlot
 # 플레이어 엔더 상자 칸(Paper PlayerEnderChestContainer, 2026-12-19): 접속한 플레이어의 getEnderChestInventory 는 서버 엔더 상자 칸에 묶인 하위 클래스를 준다
 ref net.minecraft.world.inventory.PlayerEnderChestContainer
   <init>(Lnet/minecraft/world/entity/player/Player;)V
+# 거래 창 칸(Paper MerchantContainer, 2026-12-22): 거래 창 Bukkit 인벤토리의 getInventory 는 그 칸에 묶인 하위 클래스를 준다
+ref net.minecraft.world.inventory.MerchantContainer
+  <init>(Lnet/minecraft/world/item/trading/Merchant;)V

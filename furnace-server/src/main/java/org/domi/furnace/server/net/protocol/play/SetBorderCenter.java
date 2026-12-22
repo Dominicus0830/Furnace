@@ -14,7 +14,7 @@ public record SetBorderCenter(double centerX, double centerZ) implements Packet 
 
     public static SetBorderCenter of(WorldBorder border) {
         synchronized (border) {
-            return new SetBorderCenter(border.getCenterX(), border.getCenterZ());
+            return new SetBorderCenter(border.clientCenterX(), border.clientCenterZ());
         }
     }
 
