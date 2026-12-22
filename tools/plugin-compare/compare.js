@@ -257,7 +257,7 @@ async function runSide (side, jar, scenario, opts, port) {
     server.prepare(scenario, opts.plugins, opts.cache)
     await server.start()
     record.open('준비')
-    for (const command of ['gamerule doDaylightCycle false', 'gamerule doWeatherCycle false', 'gamerule doMobSpawning false', 'gamerule spawnRadius 0', 'gamerule randomTickSpeed 0', 'setworldspawn 0 -60 0', ...(scenario.setup || [`op ${first}`])]) server.console(command)
+    for (const command of ['gamerule doDaylightCycle false', 'gamerule doWeatherCycle false', 'gamerule doMobSpawning false', 'gamerule spawnRadius 0', 'gamerule randomTickSpeed 0', 'execute in minecraft:the_nether run gamerule randomTickSpeed 0', 'execute in minecraft:the_end run gamerule randomTickSpeed 0', 'setworldspawn 0 -60 0', ...(scenario.setup || [`op ${first}`])]) server.console(command)
     await sleep(1000)
     record.open('접속')
     ctx.bots[first] = await connect(server, first, record, scenario.version)

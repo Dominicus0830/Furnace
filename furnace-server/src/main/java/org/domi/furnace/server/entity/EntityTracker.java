@@ -207,12 +207,12 @@ public final class EntityTracker {
 
     private void publish() { viewers = List.copyOf(seenBy.keySet()); }
 
-    /** 패킷 없이 보는 사람에서 뺀다(차원 이동). */
-    public void forgetPlayer(Player p) {
-        if (seenBy.remove(p) != null) {
-            publish();
-            entity.onStopSeenBy(p);
-        }
+    /** 패킷 없이 보는 사람에서 뺀다(차원 이동 — 지우라는 패킷은 {@link Player#takeLeftBehind} 로 나간다). 보고 있었으면 참. */
+    public boolean forgetPlayer(Player p) {
+        if (seenBy.remove(p) == null) return false;
+        publish();
+        entity.onStopSeenBy(p);
+        return true;
     }
 
     /** addPairing: 스폰 묶음(add_entity, 데이터, 속도). */

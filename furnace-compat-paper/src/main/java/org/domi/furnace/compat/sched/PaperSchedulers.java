@@ -388,7 +388,8 @@ public final class PaperSchedulers implements AutoCloseable {
             }
             if (!state.compareAndSet(ExecutionState.IDLE, ExecutionState.RUNNING)) return;   // 취소됐거나 겹침
             long t0 = timing.start();
-            try {
+            // Paper 의 전역 region 스케줄러는 주 스레드다 — BukkitScheduler 동기 작업과 같이 다른 region 을 빌릴 수 있게 표시한다
+            try (var ignored = "global".equals(kind) ? org.domi.furnace.compat.thread.PrimaryThread.enter() : null) {
                 body.accept(this);
             } catch (Throwable t) {
                 plugin.logger().log(Level.WARNING, Character.toUpperCase(kind.charAt(0)) + kind.substring(1) + " task for "

@@ -1,0 +1,60 @@
+{
+ "name": "lagfixer",
+ "plugins": [
+  "lagfixer"
+ ],
+ "steps": [
+  {
+   "chat": "/lagfixer",
+   "wait": 2500
+  },
+  {
+   "chat": "/lagfixer help"
+  },
+  {
+   "chat": "/lagfixer monitor",
+   "wait": 3000
+  },
+  {
+   "chat": "/lagfixer menu",
+   "wait": 3000
+  },
+  {
+   "click": 10,
+   "wait": 2500
+  },
+  {
+   "close": true
+  },
+  {
+   "console": "summon item 3 -59 3 {Item:{id:\"minecraft:stone\",count:40}}"
+  },
+  {
+   "console": "summon item 3.3 -59 3 {Item:{id:\"minecraft:stone\",count:40}}",
+   "wait": 3000
+  },
+  {
+   "console": "summon zombie 5 -60 5"
+  },
+  {
+   "chat": "/lagfixer clear",
+   "wait": 4000
+  },
+  {
+   "chat": "/lagfixer killall",
+   "wait": 3000
+  },
+  {
+   "chat": "/lagfixer reload",
+   "wait": 5000
+  },
+  {
+   "chat": "/lagfixer hardware",
+   "wait": 4000
+  },
+  {
+   "chat": "/lagfixer benchmark",
+   "wait": 2000
+  }
+ ]
+}
