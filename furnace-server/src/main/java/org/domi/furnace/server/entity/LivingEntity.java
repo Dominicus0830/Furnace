@@ -1980,6 +1980,15 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     protected float jumpBoostPower() { return 0.0F; }
 
+    @Override
+    public void virtualCall(String method) {
+        switch (method) {
+            case "aiStep" -> aiStep();
+            case "jumpFromGround" -> jumpFromGround();
+            default -> super.virtualCall(method);
+        }
+    }
+
     public void jumpFromGround() {
         float power = getJumpPower();
         if (power <= 1.0E-5F) return;

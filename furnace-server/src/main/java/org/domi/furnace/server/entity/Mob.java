@@ -935,6 +935,12 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     protected void customServerAiStep() {}
 
+    @Override
+    public void virtualCall(String method) {
+        if (method.equals("customServerAiStep")) customServerAiStep();
+        else super.virtualCall(method);
+    }
+
     /** Paper Mob.inactiveTick: 활성 범위 밖이면 목표 선택·표적 선택을 각자 3번에 한 번만 돌린다. */
     @Override
     public void inactiveTick() {

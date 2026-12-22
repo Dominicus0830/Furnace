@@ -175,6 +175,8 @@ public final class PlayerVitals {
     public synchronized int tickCount() { return tickCount; }
 
     /** 바닐라 LivingEntity.hurtTime(플러그인 필드 리다이렉트 — 어느 스레드에서든, 이 잠금으로). */
+    public synchronized int deathTime() { return deathTime; }
+
     public synchronized int hurtTime() { return hurtTime; }
 
     public synchronized void hurtTime(int v) { hurtTime = v; }
@@ -884,7 +886,7 @@ public final class PlayerVitals {
     /** 바닐라 ServerPlayer.indicateDamage: 방패로 막지 않았으면 피격 방향(도)을 hurt_animation 으로 보낸다(화면 기울임). */
     private void indicateDamage(double dx, double dz) {
         if (lastHurtBlocked) return;
-        float hurtDir = (float) (Math.atan2(dz, dx) * 180.0F / (float) Math.PI - player.yaw());
+        hurtDir = (float) (Math.atan2(dz, dx) * 180.0F / (float) Math.PI - player.yaw());
         player.send(new org.domi.furnace.server.net.protocol.play.HurtAnimation(player.entityId(), hurtDir));
     }
 
@@ -1007,7 +1009,9 @@ public final class PlayerVitals {
             env.broadcastToTrackers(player.entityId(), ev);
         }
         if (died && !checkTotemDeathProtection(type)) {
-            die(type, causing, direct, org.domi.furnace.server.entity.damage.DeathSource.of(type.key(), causing, eventDirect != null ? eventDirect : direct, pos));
+            die(type, causing, direct, org.domi.furnace.server.entity.damage.DeathSource.of(type.key(), causing, eventDirect != null ? eventDirect : direct, pos), !newHurt);
+        } else if (!died && newHurt) {   // LivingEntity.hurt → playHurtSound: 막았어도 낸다. 무적 창 안 피해·토템 부활은 소리 없음
+            playOwnSound(type.playerHurtSound(), voicePitch());
         }
         if (!blocked) {   // Paper LivingEntity.hurt 끝: 막지 않았으면 효과마다 onMobHurt(벌레 들끓음)
             var lv = player.currentLevel;
@@ -1234,7 +1238,22 @@ public final class PlayerVitals {
      * 바닐라 ServerPlayer.die: 사망 메시지·사망 화면, 인벤토리 처리, 엔티티 이벤트 3, 마지막 사망 위치.
      * Paper 처럼 PlayerDeathEvent 를 맨 앞(바닐라 첫 줄 gameEvent(ENTITY_DIE) 보다 먼저)에 묻고, 취소되면 아무것도 하지 않고 되살린다.
      */
-    private void die(DamageType type, Rider causing, Rider direct, org.domi.furnace.server.entity.damage.DeathSource killing) {
+    /** LivingEntity.getVoicePitch(플레이어는 아기가 아니다): 플레이어 난수 두 번. */
+    private float voicePitch() {
+        var r = player.random();
+        return (r.nextFloat() - r.nextFloat()) * 0.2F + 1.0F;
+    }
+
+    /** Player.playSound: 본인을 뺀 둘레에 낸다(본인은 damage_event·entity_event 로 클라이언트가 낸다). 크기 1. */
+    private void playOwnSound(String sound, float pitch) {
+        onOwnerThread(() -> {
+            var level = player.currentLevel;
+            if (level != null) Shields.playSoundExceptSelf(player, level, sound, 1.0F, pitch);
+        });
+    }
+
+    /** silentDeath: 무적 창 안의 피해로 죽었으면 죽는 소리를 내지 않는다(Paper LivingEntity.silentDeath). */
+    private void die(DamageType type, Rider causing, Rider direct, org.domi.furnace.server.entity.damage.DeathSource killing, boolean silentDeath) {
         // 주인 스레드가 아니면 밀린 작업(entity_die·구슬)이 다음 주인 틱에 돌므로, 죽은 순간의 위치·레벨·경험치량·피해 정보는 지금 떠서 넘긴다(그 사이 리스폰해도 안전).
         final Death death = new Death(type.key(), causing, direct, baseExperienceReward(), player.currentLevel, player.x(), player.y(), player.z());
         boolean showMessages = env.gameRule(player.dimension(), "showDeathMessages");
@@ -1251,6 +1270,7 @@ public final class PlayerVitals {
         // CraftBukkit/Paper ServerPlayer.die: keepInventory 는 게임룰 또는 관전자. 그렇지 않으면 인벤토리 전체가 떨어뜨릴 목록으로 들어간다.
         boolean keepInventory = env.gameRule(player.dimension(), "keepInventory") || spectator;
         List<ItemStack> loot = keepInventory ? new ArrayList<>() : collectInventoryLoot();
+        float deathPitch = voicePitch();   // Paper populateFields: 음 높이는 사망 이벤트 앞에서 뽑는다
         DeathOutcome outcome = env.death(player, message, keepInventory, loot, death.experience, maxHealth, killing);
         if (outcome.cancelled()) {
             // Paper: 처리기가 이미 체력을 올렸으면 그대로, 아니면 reviveHealth. 사망 메시지·사망 화면·드롭·통계·entity_die 모두 없다.
@@ -1261,6 +1281,7 @@ public final class PlayerVitals {
             return;
         }
         this.death = death;
+        if (!silentDeath) playOwnSound("minecraft:entity.player.death", deathPitch);   // Paper playDeathSound: 이벤트가 취소되지 않았을 때
         // 바닐라 ServerPlayer.die 첫 줄: gameEvent(ENTITY_DIE) — Paper 는 취소 검사 뒤로 옮겼다. 스컬크 촉매가 듣고 경험치를 가져갈 수 있다.
         onOwnerThread(() -> {
             if (death.level != null) death.level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DIE,
@@ -1432,7 +1453,7 @@ public final class PlayerVitals {
             setHealthRaw(h);
             kill = alive && health <= 0.0f;
         }
-        if (kill) die(DamageType.GENERIC, null, null, org.domi.furnace.server.entity.damage.DeathSource.GENERIC);
+        if (kill) die(DamageType.GENERIC, null, null, org.domi.furnace.server.entity.damage.DeathSource.GENERIC, false);
     }
 
     public synchronized void setFoodLevel(int food) { this.food.foodLevel(Math.clamp(food, 0, 20)); }
@@ -2026,8 +2047,22 @@ public final class PlayerVitals {
         return level >= 15 ? 37 + (level - 15) * 5 : 7 + level * 2;
     }
 
+    /** 바닐라 Player.lastLevelUpTime: 마지막 레벨업 소리의 tickCount. */
+    private int lastLevelUpTime;
+    /** 잠금 밖에서 낼 레벨업 소리의 크기(없으면 0). */
+    private float pendingLevelUpVolume;
+
+    public synchronized int lastLevelUpTime() { return lastLevelUpTime; }
+
+    public synchronized void setLastLevelUpTime(int v) { lastLevelUpTime = v; }
+
     /** 바닐라 Player.giveExperiencePoints. */
-    public synchronized void giveExperiencePoints(int amount) {
+    public void giveExperiencePoints(int amount) {
+        giveExperiencePointsLocked(amount);
+        playPendingLevelUp();
+    }
+
+    private synchronized void giveExperiencePointsLocked(int amount) {
         score += amount;
         xpProgress += (float) amount / (float) xpNeeded(xpLevel);
         xpTotal = Math.clamp((long) xpTotal + amount, 0, Integer.MAX_VALUE);
@@ -2066,10 +2101,27 @@ public final class PlayerVitals {
     }
 
     /** 바닐라 ServerPlayer.giveExperienceLevels(Player.giveExperienceLevels + lastSentExp = -1). */
-    public synchronized void giveExperienceLevels(int levels) {
-        giveLevelsLocked(levels);
-        lastSentExp = -1;
+    public void giveExperienceLevels(int levels) {
+        synchronized (this) {
+            giveLevelsLocked(levels);
+            lastSentExp = -1;
+        }
+        playPendingLevelUp();
     }
+
+    /** 바닐라 Player.hurtDir: 마지막 피격 방향(도). 바깥 읽기·쓰기는 필드 대입과 같다. */
+    private volatile float hurtDir;
+
+    public float hurtDir() { return hurtDir; }
+
+    public void setHurtDir(float v) { hurtDir = v; }
+
+    /** 바닐라 Player.ignoreFallDamageFromCurrentImpulse·currentImpulseContextResetGraceTime 의 필드 대입(값만). */
+    public synchronized void setIgnoreFallFromImpulseRaw(boolean v) { ignoreFallFromImpulse = v; }
+
+    public synchronized int impulseGrace() { return impulseGrace; }
+
+    public synchronized void setImpulseGraceRaw(int v) { impulseGrace = v; }
 
     private void giveLevelsLocked(int levels) {
         xpLevel += levels;
@@ -2078,6 +2130,24 @@ public final class PlayerVitals {
             xpProgress = 0.0f;
             xpTotal = 0;
         }
+        if (levels > 0 && xpLevel % 5 == 0 && (float) lastLevelUpTime < (float) tickCount - 100.0F) {
+            pendingLevelUpVolume = (xpLevel > 30 ? 1.0F : (float) xpLevel / 30.0F) * 0.75F;
+            lastLevelUpTime = tickCount;
+        }
+    }
+
+    /** 레벨업 소리(바닐라 {@code level.playSound(null, 자리, PLAYER_LEVELUP, PLAYERS, f * 0.75, 1)} — 본인도 듣는다). 패킷은 잠금 밖에서 낸다. */
+    private void playPendingLevelUp() {
+        float volume;
+        synchronized (this) {
+            volume = pendingLevelUpVolume;
+            pendingLevelUpVolume = 0.0F;
+        }
+        if (volume <= 0.0F) return;
+        player.runOnOwnerOrNow(() -> {
+            var level = player.currentLevel;
+            if (level != null) level.playSound(null, player.x(), player.y(), player.z(), "entity.player.levelup", "players", volume, 1.0F);
+        });
     }
 
     public synchronized int enchantmentSeed() { return xpSeed; }

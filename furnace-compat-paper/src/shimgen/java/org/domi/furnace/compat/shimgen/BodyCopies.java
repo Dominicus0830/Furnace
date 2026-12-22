@@ -259,7 +259,7 @@ final class BodyCopies {
                 if ((acc & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) continue;
                 int p = k.indexOf('(');
                 String name = k.substring(0, p);
-                if (name.equals("<clinit>")) continue;
+                if (name.equals("<clinit>") || ServerVirtuals.staysShell(n, k)) continue;
                 Key key = new Key(n, name, k.substring(p));
                 // 열거형 생성자는 상수 만들기 전용(FullShells.enumSupport) — 상수 조각을 다 옮길 수 있는 열거형만 Paper 몸통으로
                 if (isEnum && name.equals("<init>") && !enumCtors.contains(key)) continue;
