@@ -4173,6 +4173,7 @@ F	net/minecraft/world/level/block/entity/ConduitBlockEntity	isHunting	Z	2	-
 F	net/minecraft/world/level/block/entity/ConduitBlockEntity	nextAmbientSoundActivation	J	2	-
 F	net/minecraft/world/level/block/entity/ConduitBlockEntity	tickCount	I	1	-
 C	net/minecraft/world/level/block/entity/CrafterBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	net/minecraft/world/inventory/CraftingContainer	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/CrafterBlockEntity	containerData	Lnet/minecraft/world/inventory/ContainerData;	20	-
 F	net/minecraft/world/level/block/entity/CrafterBlockEntity	craftingTicksRemaining	I	1	-
 F	net/minecraft/world/level/block/entity/CrafterBlockEntity	items	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 C	net/minecraft/world/level/block/entity/DaylightDetectorBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
@@ -4202,6 +4203,7 @@ C	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	1057	n
 C	net/minecraft/world/level/block/entity/SculkCatalystBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider,net/minecraft/world/level/gameevent/vibrations/VibrationSystem	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	lastVibrationFrequency	I	1	-
+F	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	rangeOverride	Ljava/lang/Integer;	1	-
 C	net/minecraft/world/level/block/entity/SculkShriekerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider,net/minecraft/world/level/gameevent/vibrations/VibrationSystem	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/SculkShriekerBlockEntity	warningLevel	I	1	-
 C	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	net/minecraft/world/WorldlyContainer	-	-	paper-server-1.21.1
