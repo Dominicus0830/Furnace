@@ -29,7 +29,7 @@ class EntityEventHooksTest {
         <T extends Entity> List<T> all(Class<T> type) { return getEntitiesOfClass(type, new AABB(-60, -70, -60, 60, 60, 60), e -> true); }
     }
 
-    private static Player player() {
+    static Player player() {
         var p = new Player(9, java.util.UUID.randomUUID(), "Alex", new org.domi.furnace.server.ConcurrentEmbeddedChannel());
         p.vitals().env(new PlayerVitalsTest.TestEnv());
         p.vitals().loadGameTypes(null, GameMode.SURVIVAL, false);
@@ -38,7 +38,7 @@ class EntityEventHooksTest {
         return p;
     }
 
-    private static <T extends Entity> T put(Lvl level, T e, double x, double z) {
+    static <T extends Entity> T put(Lvl level, T e, double x, double z) {
         e.moveTo(x, -60, z, 0, 0);
         level.addFreshEntity(e);
         e.tracker = new EntityTracker(e, 160);

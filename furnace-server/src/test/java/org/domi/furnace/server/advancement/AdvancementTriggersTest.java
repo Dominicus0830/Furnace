@@ -91,6 +91,9 @@ class AdvancementTriggersTest {
         }
         public LootRegistries registries() { return regs; }
         @Override public void runFunction(String f) { functions.add(f); }
+        /** 플러그인이 PlayerAdvancementCriterionGrantEvent 를 취소하는 조건(null = 없음). */
+        String refuse;
+        @Override public boolean criterionGranted(String advancement, String criterion) { return !(advancement + " " + criterion).equals(refuse); }
     }
 
     static LootEntity entity(String type, double x, double y, double z) {
@@ -103,6 +106,22 @@ class AdvancementTriggersTest {
     static boolean done(PlayerAdvancements a, String adv, String criterion) {
         var p = a.getOrStartProgress(manager.get(ResourceId.parse(adv)));
         return p.criterion(criterion) != null && p.criterion(criterion).isDone();
+    }
+
+    /** Paper PlayerAdvancements.award: 취소된 조건은 되돌리고, 듣는 자리도 남아 다음에 다시 채울 수 있다. */
+    @Test
+    void refusedCriterionIsRolledBack(@TempDir Path dir) {
+        Host h = new Host();
+        PlayerAdvancements a = new PlayerAdvancements(dir, UUID.randomUUID(), manager, h);
+        h.refuse = "minecraft:adventure/kill_a_mob minecraft:zombie";
+        var by = KillCredit.source("minecraft:player_attack", null, null);
+        a.triggerKill("minecraft:player_killed_entity", entity("minecraft:zombie", 3, 64, 0), by);
+        assertTrue(done(a, "adventure/root", "killed_something"));
+        assertFalse(done(a, "adventure/kill_a_mob", "minecraft:zombie"));
+        assertEquals(0, h.xp);
+        h.refuse = null;
+        a.triggerKill("minecraft:player_killed_entity", entity("minecraft:zombie", 3, 64, 0), by);
+        assertTrue(done(a, "adventure/kill_a_mob", "minecraft:zombie"));
     }
 
     @Test

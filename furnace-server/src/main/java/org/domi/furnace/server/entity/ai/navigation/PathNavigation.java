@@ -80,7 +80,19 @@ public abstract class PathNavigation {
 
     public Path createPath(Pos target, int range, int accuracy) { return createPath(Set.of(target), range, false, accuracy); }
 
-    public Path createPath(Targetable target, int accuracy) { return createPath(Set.of(target.blockPosition()), 16, true, accuracy); }
+    public Path createPath(Targetable target, int accuracy) { return follow(target, () -> createPath(Set.of(target.blockPosition()), 16, true, accuracy)); }
+
+    /** 길을 만드는 동안 따라가는 대상을 적어 둔다 — EntityPathfindEvent 의 targetEntity. */
+    protected final Path follow(Object target, java.util.function.Supplier<Path> make) {
+        followed = target instanceof org.domi.furnace.server.entity.Rider r ? r : null;
+        try {
+            return make.get();
+        } finally {
+            followed = null;
+        }
+    }
+
+    private org.domi.furnace.server.entity.Rider followed;
 
     protected Path createPath(Set<Pos> targets, int range, boolean above, int accuracy) {
         return createPath(targets, range, above, accuracy, (float) mob.attributeValue(Attribute.FOLLOW_RANGE));
@@ -91,6 +103,15 @@ public abstract class PathNavigation {
         if (mob.y() < level.minBuildHeight()) return null;
         if (!canUpdatePath()) return null;
         if (path != null && !path.isDone() && targets.contains(targetPos)) return path;
+        // Paper: 월드 경계 밖이거나 EntityPathfindEvent 가 막은 목적지는 빼고, 하나도 안 남으면 길이 없다
+        Set<Pos> left = targets;
+        for (Pos to : targets) {
+            if (level.withinBorder(to) && level.gameEvents().entityPathfind(mob, to, followed)) continue;
+            if (left == targets) left = new java.util.HashSet<>(targets);
+            left.remove(to);
+            if (left.isEmpty()) return null;
+        }
+        targets = left;
         Path p = pathFinder.findPath(level, mob, targets, followRange, accuracy, maxVisitedNodesMultiplier);
         if (p != null && p.getTarget() != null) {
             targetPos = p.getTarget();
@@ -109,9 +130,9 @@ public abstract class PathNavigation {
         return p != null && moveTo(p, speed);
     }
 
-    /** moveTo(Entity, speed) — 엔티티가 서 있는 칸을 향해(범위 16, 위쪽 허용) 길을 만들어 간다. */
-    public boolean moveToEntityAt(Pos entityPos, double speed) {
-        Path p = createPath(Set.of(entityPos), 16, true, 1);
+    /** moveTo(Entity, speed) — 살아 있지 않은 엔티티(아이템)가 있는 칸을 향해. 땅 길찾기는 그 칸이 공중이면 아래 바닥으로 맞춘다(createPath 재정의). */
+    public boolean moveToEntity(org.domi.furnace.server.entity.Entity e, double speed) {
+        Path p = follow(e, () -> createPath(e.blockPosition(), 1));
         return p != null && moveTo(p, speed);
     }
 

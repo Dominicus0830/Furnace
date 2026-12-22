@@ -172,7 +172,7 @@ public class Goat extends Animal {
         entityData.set(id, false);
         ItemStack horn = createHorn();
         double dx = random.nextFloat() * 0.4F - 0.2F, dy = 0.3F + random.nextFloat() * 0.4F, dz = random.nextFloat() * 0.4F - 0.2F;
-        level.addFreshEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), horn, dx, dy, dz));
+        dropItemEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), horn, dx, dy, dz));
         return true;
     }
 

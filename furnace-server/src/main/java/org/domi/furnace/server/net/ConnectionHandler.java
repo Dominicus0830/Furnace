@@ -2821,10 +2821,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
                 Player pp = player;
                 if (pp != null) onLine(pp, r -> {   // 칸을 옮기고 고른 칸을 바꾼다 — 인벤토리 줄에서 받은 순서대로(A04)
-                    inv.pickSlot(slot);
+                    int[] picked = r.level() == null ? new int[] {inv.suitableHotbarSlot(), slot}
+                            : r.level().gameEvents().playerPickItem(pp, inv.suitableHotbarSlot(), slot);   // Paper PlayerPickItemEvent
+                    if (picked == null) return;
+                    int source = picked[1];
+                    inv.pickSlot(source, picked[0]);
                     int sel = inv.selected();
                     pp.send(new org.domi.furnace.server.net.protocol.play.ContainerSetSlot(-2, 0, sel, inv.get(inv.heldWindowSlot())));
-                    pp.send(new org.domi.furnace.server.net.protocol.play.ContainerSetSlot(-2, 0, slot, inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(slot))));
+                    pp.send(new org.domi.furnace.server.net.protocol.play.ContainerSetSlot(-2, 0, source, inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(source))));
                     pp.send(new SetHeldSlot(sel));
                 });
             }
@@ -4495,6 +4499,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      */
     private Text callJoinEvent(org.domi.furnace.server.ServerCore core, Player p) {
         p.vitals().markSpawnOrigin(p.x(), p.y(), p.z(), p.dimensionKey());   // Paper Entity#getOrigin
+        p.worldKnown(p.dimensionKey(), world.levelServices().gameEvents());   // Paper: addNewPlayer 가 조인 이벤트보다 먼저
         Text msg = previousName == null || previousName.equalsIgnoreCase(p.name())
                 ? Text.translatable("multiplayer.player.joined", p.displayName())
                 : Text.translatable("multiplayer.player.joined.renamed", p.displayName(), previousName);
@@ -5050,6 +5055,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         String to = arrived.dimension();
         p.runOnOwner(() -> org.domi.furnace.server.world.Region.triggerDimensionChange(p, to, to));
+        p.worldKnown(null, arrived.levelServices().gameEvents());
+        p.worldKnown(to, arrived.levelServices().gameEvents());
         if (!from.equals(to)) arrived.levelServices().gameEvents().playerChangedWorld(p, from);
         req.done().accept(true);
     }
@@ -5283,7 +5290,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             final String dim = world.dimension();
             final float fyaw = yaw, fpitch = pitch;
             final double fx = x, fy = y, fz = z;
-            p.runOnOwner(() -> world.levelServices().gameEvents().playerPostRespawn(p, dim, fx, fy, fz, fyaw, fpitch));
+            p.runOnOwner(() -> {
+                var events = world.levelServices().gameEvents();
+                p.worldKnown(null, events);   // 20틱이 지나기 전에 되살아났으면 아직 들어 있다
+                p.worldKnown(dim, events);
+                events.playerPostRespawn(p, dim, fx, fy, fz, fyaw, fpitch);
+            });
         }
     }
 

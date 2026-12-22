@@ -1323,7 +1323,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             if (org.domi.furnace.server.block.B.isAir(level.getBlockState(pos)) && org.domi.furnace.server.block.B.canSurvive(rose, level, pos)
                     && org.domi.furnace.server.block.B.formBy(level, pos, rose, this)) return;
         }
-        level.addFreshEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "wither_rose"), 1)));
+        dropItemEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "wither_rose"), 1)));
     }
 
     private void awardKillCredit(Damage source) {
@@ -1506,8 +1506,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             deathCapture.add(ie);
             return ie;
         }
-        level.addFreshEntity(ie);
-        return ie;
+        return dropItemEntity(ie);
     }
 
     /** 전리품 조건이 보는 이 엔티티. */
@@ -1802,8 +1801,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
             if (!inWater || onGround() && !(d3 > d4)) {
                 if (!isInLava() || onGround() && !(d3 > d4)) {
                     if ((onGround() || inWater && d3 <= d4) && noJumpDelay == 0) {
-                        jumpFromGround();
-                        noJumpDelay = 10;
+                        if (level.gameEvents().entityJump(this)) {   // Paper EntityJumpEvent
+                            jumpFromGround();
+                            noJumpDelay = 10;
+                        } else {
+                            jumping = false;
+                        }
                     }
                 } else {
                     jumpInLiquid(true);

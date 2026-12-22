@@ -77,6 +77,31 @@ class EventBridgeTest {
     }
 
     /** 지원하는 24종을 모두 한 번씩 발행해 Bukkit 처리기에 닿는지 본다. */
+    /** 이 시험 서버엔 발전 과제 데이터가 없다. Paper 의 조건 획득 이벤트는 생성자가 플레이어의 진행을 읽으므로, 부르는 동안만 진행 조회를 바꿔 끼운다. */
+    private static void withAdvancementProgress(Runnable run) throws Exception {
+        var state = Compat.class.getDeclaredField("state");
+        state.setAccessible(true);
+        Object now = state.get(null);
+        var field = now.getClass().getDeclaredField("furnace");
+        field.setAccessible(true);
+        var real = (org.domi.furnace.api.Furnace) field.get(now);
+        var loader = EventBridgeTest.class.getClassLoader();
+        var progress = java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[] {org.domi.furnace.api.advancement.Advancements.Progress.class}, (x, m, a) -> null);
+        var advancements = java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[] {org.domi.furnace.api.advancement.Advancements.class},
+                (x, m, a) -> m.getName().equals("progress") ? progress : null);
+        var stand = java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[] {org.domi.furnace.api.Furnace.class}, (x, m, a) -> m.getName().equals("advancements") ? advancements : m.invoke(real, a));
+        var holder = Class.forName("org.domi.furnace.api.Furnace$Holder").getDeclaredField("server");   // Compat 은 이 서버와 자기 서버가 같을 때만 상태를 그대로 쓴다
+        holder.setAccessible(true);
+        field.set(now, stand);
+        holder.set(null, stand);
+        try {
+            run.run();
+        } finally {
+            holder.set(null, real);
+            field.set(now, real);
+        }
+    }
+
     @Test
     void everyBridgedEventReachesTheBukkitHandler() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
@@ -539,6 +564,39 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.entity.PhantomPreSpawnEvent.class, () -> new org.domi.furnace.api.event.entity.PhantomPreSpawnEvent(at, "minecraft:phantom", org.domi.furnace.api.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL, p, false));
             fire.put(io.papermc.paper.event.entity.EntityMoveEvent.class, () -> new org.domi.furnace.api.event.entity.EntityMoveEvent(pig, at, to));
 
+            var enderman = server.await(server.overworld().spawnEntity("minecraft:enderman", to));
+            var slime = server.await(server.overworld().spawnEntity("minecraft:slime", to));
+            var trapHorse = server.await(server.overworld().spawnEntity("minecraft:skeleton_horse", to));
+            var boat = server.await(server.overworld().spawnEntity("minecraft:boat", to));
+            var otherOrb = server.await(server.overworld().spawnEntity("minecraft:experience_orb", p.location()));
+            var signPos = new BlockPos(5, 65, 6);
+            server.await(server.overworld().editBlocks(ed -> ed.set(signPos, org.domi.furnace.api.world.BlockData.of("minecraft:oak_sign"))));
+            fire.put(com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent.class, () -> new org.domi.furnace.api.event.entity.EndermanAttackPlayerEvent(enderman, p));
+            fire.put(com.destroystokyo.paper.event.entity.EndermanEscapeEvent.class, () -> new org.domi.furnace.api.event.entity.EndermanEscapeEvent(enderman, org.domi.furnace.api.event.entity.EndermanEscapeEvent.Reason.STARE));
+            fire.put(com.destroystokyo.paper.event.entity.EntityJumpEvent.class, () -> new org.domi.furnace.api.event.entity.EntityJumpEvent(pig));
+            fire.put(com.destroystokyo.paper.event.entity.EntityPathfindEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPathfindEvent(pig, to, sheep));
+            fire.put(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent.class, () -> new org.domi.furnace.api.event.entity.EntityAddToWorldEvent(pig, "minecraft:overworld"));
+            fire.put(com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent.class, () -> new org.domi.furnace.api.event.entity.EntityRemoveFromWorldEvent(pig, "minecraft:overworld"));
+            fire.put(com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent.class, () -> new org.domi.furnace.api.event.entity.ExperienceOrbMergeEvent(xpOrb, otherOrb));
+            fire.put(com.destroystokyo.paper.event.entity.SkeletonHorseTrapEvent.class, () -> new org.domi.furnace.api.event.entity.SkeletonHorseTrapEvent(trapHorse, List.of(p)));
+            fire.put(com.destroystokyo.paper.event.entity.SlimeWanderEvent.class, () -> new org.domi.furnace.api.event.entity.SlimeWanderEvent(slime));
+            fire.put(com.destroystokyo.paper.event.entity.SlimeSwimEvent.class, () -> new org.domi.furnace.api.event.entity.SlimeSwimEvent(slime));
+            fire.put(com.destroystokyo.paper.event.entity.SlimeTargetLivingEntityEvent.class, () -> new org.domi.furnace.api.event.entity.SlimeTargetLivingEntityEvent(slime, pig));
+            fire.put(com.destroystokyo.paper.event.entity.SlimeChangeDirectionEvent.class, () -> new org.domi.furnace.api.event.entity.SlimeChangeDirectionEvent(slime, 90f));
+            fire.put(org.bukkit.event.entity.SlimeSplitEvent.class, () -> new org.domi.furnace.api.event.entity.SlimeSplitEvent(slime, 3));
+            fire.put(io.papermc.paper.event.entity.EntityInsideBlockEvent.class, () -> new org.domi.furnace.api.event.entity.EntityInsideBlockEvent(pig, lecternPos));
+            fire.put(org.bukkit.event.entity.EntityDropItemEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDropItemEvent(pig, itemEntity));
+            fire.put(org.bukkit.event.entity.SheepRegrowWoolEvent.class, () -> new org.domi.furnace.api.event.entity.SheepRegrowWoolEvent(sheep));
+            fire.put(org.bukkit.event.vehicle.VehicleBlockCollisionEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleBlockCollisionEvent(boat, lecternPos, new org.domi.furnace.api.math.Vector3d(1, 0, 0)));
+            fire.put(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleEntityCollisionEvent(boat, pig));
+            fire.put(com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent.class, () -> new org.domi.furnace.api.event.player.PlayerAdvancementCriterionGrantEvent(p, "minecraft:story/mine_stone", "get_stone"));
+            fire.put(com.destroystokyo.paper.event.player.PlayerReadyArrowEvent.class, () -> new org.domi.furnace.api.event.player.PlayerReadyArrowEvent(p, stone, stone));
+            fire.put(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class, () -> new org.domi.furnace.api.event.player.PlayerFlowerPotManipulateEvent(p, lecternPos, stone, true));
+            fire.put(io.papermc.paper.event.player.PlayerOpenSignEvent.class, () -> new org.domi.furnace.api.event.player.PlayerOpenSignEvent(p, signPos, false, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.INTERACT));
+            fire.put(org.bukkit.event.player.PlayerSignOpenEvent.class, () -> new org.domi.furnace.api.event.player.PlayerOpenSignEvent(p, signPos, false, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.INTERACT));
+            fire.put(io.papermc.paper.event.player.PlayerPickItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickItemEvent(p, 4, 9));
+            fire.put(io.papermc.paper.event.player.PrePlayerAttackEntityEvent.class, () -> new org.domi.furnace.api.event.player.PrePlayerAttackEntityEvent(p, pig, true));
+
             // 시험이 빠뜨린 짝이 없는지: 다리가 아는 이벤트 = 이 시험이 발행한 이벤트
             assertEquals(EventBridge.bridgedEvents(), new HashSet<Class<?>>(fire.keySet()));
 
@@ -553,6 +611,12 @@ class EventBridgeTest {
                         || en.getKey() == io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class) {   // 독서대 상태는 칸 소유 스레드에서만 읽힌다
                     var ev = en.getValue().get();
                     server.await(server.overworld().scheduler(lecternPos).submit(() -> bus.call(ev)));
+                } else if (en.getKey() == com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent.class) {
+                    var ev = en.getValue().get();
+                    withAdvancementProgress(() -> bus.call(ev));
+                } else if (en.getKey() == io.papermc.paper.event.player.PlayerOpenSignEvent.class || en.getKey() == org.bukkit.event.player.PlayerSignOpenEvent.class) {   // 표지판 상태도 칸 소유 스레드에서만
+                    var ev = en.getValue().get();
+                    server.await(server.overworld().scheduler(signPos).submit(() -> bus.call(ev)));
                 } else bus.call(en.getValue().get());
                 assertEquals(1, seen((Class<? extends Event>) en.getKey()).size(), en.getKey().getSimpleName() + " 이 처리기에 오지 않았다");
                 if (en.getKey() == org.bukkit.event.block.BlockFormEvent.class) {   // 엔티티가 만든 블록은 하위 이벤트로 온다
@@ -563,6 +627,22 @@ class EventBridgeTest {
                     var formed = org.junit.jupiter.api.Assertions.assertInstanceOf(org.bukkit.event.block.EntityBlockFormEvent.class, RecorderPlugin.SEEN.get(0));
                     assertEquals(pig.uniqueId(), formed.getEntity().getUniqueId());
                     assertEquals(org.bukkit.Material.SNOW, formed.getNewState().getType());
+                }
+                if (en.getKey() == org.bukkit.event.player.PlayerSignOpenEvent.class) {
+                    var so = (org.bukkit.event.player.PlayerSignOpenEvent) seen(org.bukkit.event.player.PlayerSignOpenEvent.class).get(0);
+                    assertEquals(org.bukkit.block.sign.Side.BACK, so.getSide());
+                    assertEquals(new org.bukkit.Location(so.getPlayer().getWorld(), 5, 65, 6), so.getSign().getLocation());
+                    assertEquals(org.bukkit.event.player.PlayerSignOpenEvent.Cause.INTERACT, so.getCause());
+                }
+                if (en.getKey() == org.bukkit.event.vehicle.VehicleBlockCollisionEvent.class) {
+                    var vb = (org.bukkit.event.vehicle.VehicleBlockCollisionEvent) seen(org.bukkit.event.vehicle.VehicleBlockCollisionEvent.class).get(0);
+                    assertEquals(boat.uniqueId(), vb.getVehicle().getUniqueId());
+                    assertEquals(new org.bukkit.util.Vector(1, 0, 0), vb.getVelocity());
+                }
+                if (en.getKey() == com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent.class) {
+                    var cg = (com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent) seen(com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent.class).get(0);
+                    assertEquals("minecraft:story/mine_stone", cg.getAdvancement().getKey().toString());
+                    assertEquals("get_stone", cg.getCriterion());
                 }
                 if (en.getKey() == org.bukkit.event.player.PlayerFishEvent.class) {
                     var fe = (org.bukkit.event.player.PlayerFishEvent) seen(org.bukkit.event.player.PlayerFishEvent.class).get(0);

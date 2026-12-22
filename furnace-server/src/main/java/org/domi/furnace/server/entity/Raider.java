@@ -455,7 +455,7 @@ public abstract class Raider extends Monster {
                 Raider leader = raid.getLeader(mob.getWave());
                 if (leader == null || !leader.isAlive()) {
                     List<ItemEntity> list = mob.level().getEntitiesOfClass(ItemEntity.class, mob.boundingBox().inflate(16.0, 8.0, 16.0), ObtainRaidLeaderBannerGoal::allowed);
-                    if (!list.isEmpty()) return mob.getNavigation().moveToEntityAt(list.get(0).blockPosition(), 1.15F);
+                    if (!list.isEmpty()) return mob.getNavigation().moveToEntity(list.get(0), 1.15F);
                 }
             }
             return false;

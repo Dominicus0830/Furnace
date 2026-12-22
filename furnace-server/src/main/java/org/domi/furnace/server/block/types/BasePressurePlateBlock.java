@@ -57,6 +57,11 @@ public abstract class BasePressurePlateBlock extends BlockBehavior {
     /** entityInside: 꺼져 있을 때 엔티티가 닿으면 checkPressed. */
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
+        pressedBy(state, level, pos);
+    }
+
+    /** entityInside 의 몸통 — 엔티티와 플레이어가 같이 쓴다. */
+    public void pressedBy(int state, BlockLevel level, Pos pos) {
         int signal = signalForState(state);
         if (signal == 0) checkPressed(null, level, pos, state, signal);
     }

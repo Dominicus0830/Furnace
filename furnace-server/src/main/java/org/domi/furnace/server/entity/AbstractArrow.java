@@ -404,7 +404,7 @@ public abstract class AbstractArrow extends Projectile {
                     if (!stack.isEmpty()) {
                         var ie = new ItemEntity(level, level.nextEntityId(), x(), y() + 0.1F, z(), stack);
                         ie.setDefaultPickUpDelay();
-                        level.addFreshEntity(ie);
+                        dropItemEntity(ie);
                     }
                 }
                 discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);

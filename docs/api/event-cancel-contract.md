@@ -176,6 +176,27 @@
 | `EnchantItemEvent` | `SERVER_DRIVEN` | - | 아이템, 청금석, 경험 레벨, 마법 부여 시드 |
 | `EntityUnleashEvent` | `SERVER_DRIVEN` | - | 끈 아이템을 떨구는지. 붙잡은 쪽이나 묶인 쪽이 없어진 때와 다른 차원으로 옮긴 때는 Paper 처럼 취소해도 풀린다 |
 | `PlayerLeashEntityEvent` | `SERVER_DRIVEN` | - | (없음, 플레이어의 클라이언트에 끈 상태와 창을 다시 보낸다) |
+| `EndermanAttackPlayerEvent` | `SERVER_DRIVEN` | - | 쳐다보지 않은 것으로 친다. 처음부터 취소돼 있으면(바닐라 판정이 아님) 취소를 풀어 화내게 할 수 있다 |
+| `EndermanEscapeEvent` | `SERVER_DRIVEN` | - | 순간 이동하지 않는다 |
+| `EntityJumpEvent` | `SERVER_DRIVEN` | - | 뛰지 않는다(플레이어가 아닌 엔티티) |
+| `EntityPathfindEvent` | `SERVER_DRIVEN` | - | 그 자리로는 길을 찾지 않는다 |
+| `ExperienceOrbMergeEvent` | `SERVER_DRIVEN` | - | 두 구슬이 따로 남는다 |
+| `SkeletonHorseTrapEvent` | `SERVER_DRIVEN` | - | 함정이 그대로 남아 다음 틱에 다시 살핀다 |
+| `SlimeWanderEvent` | `SERVER_DRIVEN` | - | 떠돌며 뛰지 않는다 |
+| `SlimeSwimEvent` | `SERVER_DRIVEN` | - | 물·용암에서 떠오르려 뛰지 않는다 |
+| `SlimeTargetLivingEntityEvent` | `SERVER_DRIVEN` | - | 그 표적을 쫓지 않는다 |
+| `SlimeChangeDirectionEvent` | `SERVER_DRIVEN` | - | 방향을 바꾸지 않는다 |
+| `SlimeSplitEvent` | `SERVER_DRIVEN` | - | 작은 슬라임이 나오지 않는다(수도 바꿀 수 있다) |
+| `EntityInsideBlockEvent` | `SERVER_DRIVEN` | - | 그 블록의 효과(압력판·철사 덫·선인장·위더 장미·거미줄 …)가 없다. 플레이어의 느려짐은 클라이언트가 스스로 계산해 막지 못한다 |
+| `EntityDropItemEvent` | `SERVER_DRIVEN` | - | 아이템이 나오지 않는다 |
+| `SheepRegrowWoolEvent` | `SERVER_DRIVEN` | - | 털이 자라지 않는다 |
+| `VehicleEntityCollisionEvent` | `SERVER_DRIVEN` | - | 밀거나 태우지 않는다 |
+| `PlayerAdvancementCriterionGrantEvent` | `SERVER_DRIVEN` | - | 조건을 채우지 않은 상태로 되돌린다 |
+| `PlayerReadyArrowEvent` | `SERVER_DRIVEN` | - | 그 화살을 건너뛰고 다음 화살을 찾는다 |
+| `PlayerFlowerPotManipulateEvent` | `CLIENT_PREDICTED` | 클릭한 칸, 그 손 칸 | 심거나 꺼내지 않는다 |
+| `PlayerOpenSignEvent` | `SERVER_DRIVEN` | - | 표지판 편집 화면이 열리지 않는다 |
+| `PlayerPickItemEvent` | `SERVER_DRIVEN` | - | 칸을 바꾸지 않는다(칸은 서버가 옮긴다) |
+| `PrePlayerAttackEntityEvent` | `SERVER_DRIVEN` | - | 피해를 재기 전에 끝난다 |
 | `EntityPortalEnterEvent` | `SERVER_DRIVEN` | - | 그 틱에 닿지 않은 것으로 친다(플레이어의 화면 일렁임은 클라이언트가 스스로 그린다) |
 | `EntityPortalReadyEvent` | `SERVER_DRIVEN` | - | 대기를 처음부터 다시 센다. 막혀도 재사용 대기가 걸려, 플레이어가 아닌 엔티티는 문에서 벗어났다가 다시 들어와야 한다(Paper 와 같음) |
 | `PlayerInteractAtEntityEvent` | `CLIENT_PREDICTED` | 그 손 칸 | 엔티티의 한 지점 클릭(갑옷 거치대 장비 등) |

@@ -84,6 +84,7 @@ public final class ExperienceOrb extends Entity {
             if (o.isRemoved() || o.count != count) continue;
             long total = (long) value + (long) o.value;
             if ((int) total < 0) continue;
+            if (!level.gameEvents().experienceOrbMerge(this, o)) continue;   // Paper ExperienceOrbMergeEvent
             value = (int) total;
             o.discard();
         }
@@ -174,6 +175,7 @@ public final class ExperienceOrb extends Entity {
     private static boolean canMerge(ExperienceOrb o, int id, int value) { return !o.isRemoved() && (o.id() - id) % 40 == 0 && o.value == value; }
 
     private void merge(ExperienceOrb o) {
+        if (!level.gameEvents().experienceOrbMerge(this, o)) return;   // Paper ExperienceOrbMergeEvent
         count += o.count;
         age = Math.min(age, o.age);
         o.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.MERGE);

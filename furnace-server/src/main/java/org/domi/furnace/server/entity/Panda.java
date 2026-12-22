@@ -392,7 +392,10 @@ public class Panda extends Animal {
     private void afterSneeze() {
         playSound("entity.panda.sneeze", 1.0F, 1.0F);
         for (Panda p : level.getEntitiesOfClass(Panda.class, boundingBox().inflate(10.0), x -> true)) {
-            if (!p.isBaby() && p.onGround() && !p.isInWater() && p.canPerformAction()) p.jumpFromGround();
+            if (!p.isBaby() && p.onGround() && !p.isInWater() && p.canPerformAction()) {
+                if (level.gameEvents().entityJump(this)) p.jumpFromGround();   // Paper: 재채기한 쪽을 실어 부른다
+                else setJumping(false);
+            }
         }
         if (level.gameRule("doMobLoot")) {
             for (ItemStack s : level.entityDrops("minecraft:gameplay/panda_sneeze", lootEntity(), x(), y(), z(), "generic", null, null, 0L)) spawnAtLocation(s);

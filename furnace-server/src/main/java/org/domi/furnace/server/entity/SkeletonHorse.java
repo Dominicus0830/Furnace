@@ -73,23 +73,27 @@ public class SkeletonHorse extends AbstractHorse {
     static final class TrapGoal extends org.domi.furnace.server.entity.ai.Goal {
         private final SkeletonHorse horse;
 
+        private java.util.List<Player> eligible = java.util.List.of();
+
         TrapGoal(SkeletonHorse horse) { this.horse = horse; }
 
         /** level.hasNearbyAlivePlayer(x, y, z, 10). */
         @Override
         public boolean canUse() {
-            boolean[] found = {false};
+            var near = new java.util.ArrayList<Player>();
             double x = horse.x(), y = horse.y(), z = horse.z(), d = 10.0;
             horse.level().forEachPlayerIn(new AABB(x - d, y - d, z - d, x + d, y + d, z + d), p -> {
                 double dx = p.x() - x, dy = p.y() - y, dz = p.z() - z;
-                if (p.affectsSpawning() && p.vitals().health() > 0.0F && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && dx * dx + dy * dy + dz * dz < d * d) found[0] = true;
+                if (p.affectsSpawning() && p.vitals().health() > 0.0F && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && dx * dx + dy * dy + dz * dz < d * d) near.add(p);
             });
-            return found[0];
+            eligible = near;
+            return !near.isEmpty();
         }
 
         @Override
         public void tick() {
             ChunkLevel level = horse.level();
+            if (!level.gameEvents().skeletonHorseTrap(horse, eligible)) return;   // Paper SkeletonHorseTrapEvent
             DifficultyInstance diff = level.getCurrentDifficultyAt(horse.blockPosition());
             horse.setTrap(false);
             horse.setTamed(true);

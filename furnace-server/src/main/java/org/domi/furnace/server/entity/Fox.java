@@ -385,12 +385,12 @@ public class Fox extends Animal {
             ie.setPickUpDelay(40);
             ie.setThrower(this);
             playSound("entity.fox.spit", 1.0F, 1.0F);
-            level.addFreshEntity(ie);
+            dropItemEntity(ie);
         }
     }
 
     private void dropItemStack(ItemStack stack) {
-        level.addFreshEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), stack));
+        dropItemEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), stack));
     }
 
     @Override
@@ -917,13 +917,13 @@ public class Fox extends Animal {
         @Override
         public void tick() {
             List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, boundingBox().inflate(8.0, 8.0, 8.0), ALLOWED);
-            if (getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && !items.isEmpty()) getNavigation().moveToEntityAt(items.get(0).blockPosition(), 1.2F);
+            if (getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && !items.isEmpty()) getNavigation().moveToEntity(items.get(0), 1.2F);
         }
 
         @Override
         public void start() {
             List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, boundingBox().inflate(8.0, 8.0, 8.0), ALLOWED);
-            if (!items.isEmpty()) getNavigation().moveToEntityAt(items.get(0).blockPosition(), 1.2F);
+            if (!items.isEmpty()) getNavigation().moveToEntity(items.get(0), 1.2F);
         }
     }
 

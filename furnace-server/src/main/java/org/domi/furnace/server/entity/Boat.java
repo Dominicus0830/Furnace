@@ -197,7 +197,7 @@ public class Boat extends Entity implements Leashable, HardCollider {
         if (stack.isEmpty()) return;
         var ie = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), stack);
         ie.setDefaultPickUpDelay();
-        level.addFreshEntity(ie);
+        dropItemEntity(ie);
     }
 
     // ------------------------------------------------------------------ 틱
@@ -539,17 +539,16 @@ public class Boat extends Entity implements Leashable, HardCollider {
     /** push(entity): 다른 배는 내 꼭대기보다 낮을 때, 나머지는 밑면이 내 밑면 이하일 때만 민다. */
     @Override
     public void push(Entity e) {
-        if (e instanceof Boat) {
-            if (e.boundingBox().minY() < boundingBox().maxY()) super.push(e);
-        } else if (e.boundingBox().minY() <= boundingBox().minY()) {
-            super.push(e);
+        if (e instanceof Boat ? e.boundingBox().minY() < boundingBox().maxY() : e.boundingBox().minY() <= boundingBox().minY()) {
+            // VehicleEntityCollisionEvent: 같은 탈것의 승객이 아닐 때만
+            if (isPassengerOfSameVehicle(e) || level.gameEvents().vehicleEntityCollision(this, e)) super.push(e);
         }
     }
 
     /** 플레이어가 미는 쪽: 플레이어 밑면이 내 밑면 이하일 때만. */
     @Override
     public void pushByPlayer(Player p) {
-        if (p.boundingBox().minY() <= boundingBox().minY()) super.pushByPlayer(p);
+        if (p.boundingBox().minY() <= boundingBox().minY() && (isPassengerOfSameVehicle(p) || level.gameEvents().vehicleEntityCollision(this, p))) super.pushByPlayer(p);
     }
 
     /** interact: 웅크리면 넘기고, 물에 잠긴 지 60 틱 안이면 탄다. TODO(끈): Leashable 상호작용. */

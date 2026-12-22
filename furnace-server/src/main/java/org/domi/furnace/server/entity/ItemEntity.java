@@ -265,7 +265,7 @@ public final class ItemEntity extends Entity {
         if (!(contents instanceof java.util.List<?> list)) return;
         for (Object o : list) {
             ItemStack inner = o instanceof ItemStack is ? is : o instanceof java.util.Map<?, ?> m && m.get("item") instanceof ItemStack is ? is : null;
-            if (inner != null && !inner.isEmpty()) level.addFreshEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), inner));
+            if (inner != null && !inner.isEmpty()) dropItemEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), inner));
         }
     }
 

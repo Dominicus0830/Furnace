@@ -217,7 +217,7 @@ public class FallingBlockEntity extends Entity {
     private void spawnAtLocation(ItemStack stack) {
         var ie = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), stack);
         ie.setDefaultPickUpDelay();
-        level.addFreshEntity(ie);
+        dropItemEntity(ie);
     }
 
     private ItemStack itemStack() { return new ItemStack(BlockItems.asItemId(B.block(blockState)), 1); }

@@ -122,7 +122,7 @@ public final class BehaviorUtils {
         double nx = len < 1.0E-5F ? 0.0 : dx / len, ny = len < 1.0E-5F ? 0.0 : dy / len, nz = len < 1.0E-5F ? 0.0 : dz / len;
         item.setDeltaMovement(nx * speed[0], ny * speed[1], nz * speed[2]);
         item.setDefaultPickUpDelay();
-        mob.level().addFreshEntity(item);
+        mob.dropItemEntity(item);
     }
 
     public static boolean isBreeding(Mob mob) { return mob.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET); }
