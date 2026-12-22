@@ -103,6 +103,56 @@ class ProtocolLibBridgeTest {
         return a;
     }
 
+    /** 라이브러리와 다른 플러그인의 netty 처리기가 한 접속에 함께 있으면(TAB + ProtocolLib) 둘 다 한 번씩 보고, 처리기는 라이브러리가 바꾼 것을 본다. */
+    @Test
+    void libraryAndPlainPipelineHandlerBothSeeEachPacketOnce() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            TestPlayer tp = server.join("Both");
+            server.tick(2);
+            tp.sync();
+            Set<Class<?>> listened = new CopyOnWriteArraySet<>(List.of(net.minecraft.network.protocol.game.ClientboundSetTimePacket.class));
+            ProtocolLibBridge bridge = ProtocolLibBridge.start(owner(), () -> (Collection<Class<?>>) (Collection<?>) listened);
+            try {
+                bridge.resync();
+                Connection c = connectionOf("Both");
+                List<Seen> library = install(c, packet -> packet instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket t && t.getGameTime() == 1L
+                        ? new net.minecraft.network.protocol.game.ClientboundSetTimePacket(2L, 2L, true) : packet);
+                List<Seen> handler = new CopyOnWriteArrayList<>();
+                c.channel.pipeline().addBefore("packet_handler", "plain", new io.netty.channel.ChannelDuplexHandler() {
+                    @Override
+                    public void write(io.netty.channel.ChannelHandlerContext ctx, Object msg, io.netty.channel.ChannelPromise promise) throws Exception {
+                        handler.add(new Seen(msg, Bukkit.isPrimaryThread()));
+                        super.write(ctx, msg, promise);
+                    }
+                });
+                assertTrue(c.compatHandlersSeeOutbound());
+                tp.clearReceived();
+                Furnace.server().packets().send(tp.player(), new ClientboundSetTimePacket(1L, 2L));                                     // 서버가 보낸 것
+                c.send(new net.minecraft.network.protocol.game.ClientboundSetTimePacket(42L, 43L, true));   // 플러그인이 보낸 것
+                tp.awaitPacket(PacketTypes.Clientbound.SET_TIME, t -> t.gameTime() == 42L);
+                assertEquals(List.of(1L, 42L), times(library).stream().sorted().toList(), "한 번씩 본다(플러그인이 보낸 것은 부른 스레드에서 먼저 볼 수 있다)");
+                assertEquals(List.of(2L, 42L), times(handler));
+                assertTrue(handler.stream().noneMatch(Seen::primary), "처리기는 네트워크 스레드로 돈다");
+                assertEquals(List.of(2L, 42L), tp.received(PacketTypes.Clientbound.SET_TIME).stream().map(ClientboundSetTimePacket::gameTime)
+                        .filter(t -> t == 1L || t == 2L || t == 42L).toList());
+
+                // 처리기를 빼면 라이브러리는 다시 자기 다리로 본다
+                c.channel.pipeline().remove("plain");
+                library.clear();
+                Furnace.server().packets().send(tp.player(), new ClientboundSetTimePacket(1L, 2L));
+                tp.awaitPacket(PacketTypes.Clientbound.SET_TIME, t -> t.gameTime() == 2L);
+                assertEquals(List.of(1L), times(library));
+            } finally {
+                bridge.stop();
+            }
+        }
+    }
+
+    private static List<Long> times(List<Seen> seen) {
+        return seen.stream().filter(s -> s.packet() instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket)
+                .map(s -> ((net.minecraft.network.protocol.game.ClientboundSetTimePacket) s.packet()).getGameTime()).filter(t -> t == 1L || t == 2L || t == 42L).toList();
+    }
+
     @Test
     void serverSentPacketsPassTheLibraryWhichCanChangeCancelOrReplaceThem() throws Exception {
         try (FurnaceTestServer server = start()) {

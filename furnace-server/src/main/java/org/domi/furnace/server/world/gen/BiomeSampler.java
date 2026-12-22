@@ -34,6 +34,9 @@ public final class BiomeSampler {
     /** 플러그인 바이옴 공급자 모드(T-203 3단계, null 이면 아니다)와 그 차원의 가장 낮은 quart y. */
     private ProvidedBiomes provided;
     private int minQuartY;
+    /** 바닐라 CheckerboardColumnBiomeSource 모드(데이터 팩 차원 정의): 바이옴 레지스트리 id 목록과 칸 크기 이동량. */
+    private int[] checkerboard;
+    private int checkerShift;
 
     private BiomeSampler(List<BiomeEntry> entries) {
         this(entries, 24);
@@ -126,6 +129,7 @@ public final class BiomeSampler {
         java.util.Set<Integer> out = new java.util.LinkedHashSet<>();
         if (provided != null) for (int id : provided.possibleIds()) out.add(id);
         if (endBiomes != null) for (int id : endBiomes) out.add(id);
+        if (checkerboard != null) for (int id : checkerboard) out.add(id);
         for (BiomeEntry e : entries) out.add(e.registryId());
         return out;
     }
@@ -169,6 +173,36 @@ public final class BiomeSampler {
         return b;
     }
 
+    /** 데이터 팩·level.dat 의 생성기 정의로 만든다. minY 는 차원의 가장 낮은 y. */
+    static BiomeSampler of(GeneratorSpec.Biomes source, RegistrySet registries, NoiseRouter router, int sectionCount, int minY) {
+        BiomeSampler b = switch (source.kind()) {
+            case THE_END -> theEnd(registries, router, sectionCount);
+            case MULTI_NOISE -> load(source.params(), registries, sectionCount);
+            case CHECKERBOARD -> {
+                BiomeSampler c = new BiomeSampler(new ArrayList<>(), sectionCount);
+                c.checkerboard = new int[source.params().size()];
+                for (int i = 0; i < c.checkerboard.length; i++) {
+                    c.checkerboard[i] = registries.indexOf("minecraft:worldgen/biome", source.params().get(i).getAsJsonObject().get("biome").getAsString());
+                }
+                c.checkerShift = source.scale() + 2;
+                yield c;
+            }
+        };
+        b.minQuartY = minY >> 2;
+        return b;
+    }
+
+    /** 바닐라 CheckerboardColumnBiomeSource.getNoiseBiome(int 시프트라 이동량 32 이상은 바닐라처럼 돌아간다). */
+    private int checker(int qx, int qz) {
+        return checkerboard[Math.floorMod((qx >> checkerShift) + (qz >> checkerShift), checkerboard.length)];
+    }
+
+    /** 그 차원의 가장 낮은 y 를 적는다(기후를 쿼트마다 계산하는 생성기가 쓴다). */
+    BiomeSampler minY(int minY) {
+        this.minQuartY = minY >> 2;
+        return this;
+    }
+
     /** 플러그인 바이옴 공급자(CraftBukkit CustomWorldChunkManager) — 칸마다 공급자에 묻는다. */
     static BiomeSampler provided(ProvidedBiomes p, int sectionCount, int minY) {
         BiomeSampler b = new BiomeSampler(new ArrayList<>(), sectionCount);
@@ -195,6 +229,7 @@ public final class BiomeSampler {
     public int sampleQuart(int worldQuartX, int worldQuartY, int worldQuartZ, NoiseRouter router) {
         if (provided != null) return providedAt(worldQuartX, worldQuartY, worldQuartZ);
         if (endBiomes != null) return endBiome(worldQuartX * 4, worldQuartY * 4, worldQuartZ * 4);
+        if (checkerboard != null) return checker(worldQuartX, worldQuartZ);
         int bx = worldQuartX * 4;
         int by = worldQuartY * 4;
         int bz = worldQuartZ * 4;
@@ -218,6 +253,7 @@ public final class BiomeSampler {
     public int sampleQuartUnique(int worldQuartX, int worldQuartY, int worldQuartZ, NoiseRouter router) {
         if (provided != null) return providedAt(worldQuartX, worldQuartY, worldQuartZ);
         if (endBiomes != null) return endBiome(worldQuartX * 4, worldQuartY * 4, worldQuartZ * 4);
+        if (checkerboard != null) return checker(worldQuartX, worldQuartZ);
         if (rtree == null) return 0;
         DensityFunction.SinglePointContext ctx = new DensityFunction.SinglePointContext(worldQuartX * 4, worldQuartY * 4, worldQuartZ * 4);
         long[] target = {
@@ -250,7 +286,7 @@ public final class BiomeSampler {
                         int qy = section * 4 + dy;
                         for (int qz = 0; qz < 4; qz++) {
                             int bx = (cx * 4 + qx) << 2, by = (minQuartY + qy) << 2, bz = (cz * 4 + qz) << 2;
-                            result[qy * 16 + qz * 4 + qx] = provided.at(bx, by, bz, provided.cached(noiseChunk, qx, qy, qz));
+                            result[qy * 16 + qz * 4 + qx] = provided.at(bx, by, bz, provided.cached(noiseChunk, qx, qy, minQuartY + qy, qz));
                         }
                     }
                 }
@@ -262,7 +298,12 @@ public final class BiomeSampler {
             java.util.Arrays.fill(result, endBiome(cx * 16, 0, cz * 16));
             return result;
         }
+        if (checkerboard != null) {
+            for (int i = 0; i < result.length; i++) result[i] = checker(cx * 4 + (i & 3), cz * 4 + (i >> 2 & 3));
+            return result;
+        }
         if (rtree == null) return result;
+        boolean exact = noiseChunk.exactClimate();
 
         // 바닐라 ChunkAccess.fillBiomesFromNoise 순서: 섹션을 아래에서 위로, 섹션 안에서 x 바깥 · y 가운데 · z 안쪽.
         // R-tree는 직전 결과 leaf를 탐색 출발점으로 쓰므로(거리 동률 시 직전 leaf 우선) 이 순서를 지켜야 동률이 같아진다.
@@ -274,7 +315,8 @@ public final class BiomeSampler {
                 for (int dy = 0; dy < 4; dy++) {
                     int qy = section * 4 + dy;
                     for (int qz = 0; qz < 4; qz++) {
-                        noiseChunk.fillTarget(qx, qy, qz, target);
+                        if (exact) noiseChunk.fillTargetExact(qx, minQuartY + qy, qz, target);
+                        else noiseChunk.fillTarget(qx, qy, qz, target);
                         last = rtree.search(target, last);
                         result[qy * 16 + qz * 4 + qx] = last.value;
                     }

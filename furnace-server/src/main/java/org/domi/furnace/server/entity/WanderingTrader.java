@@ -67,12 +67,6 @@ public final class WanderingTrader extends PathfinderMob implements Merchant, In
     }
 
     @Override
-    protected void createAttributes(org.domi.furnace.server.attribute.AttributeMap map) {
-        super.createAttributes(map);
-        map.add(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED, 0.5);
-    }
-
-    @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(DATA_BABY, SetEntityData.SERIALIZER_BOOLEAN, false);

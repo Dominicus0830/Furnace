@@ -38,7 +38,7 @@ class BukkitPlayerHandsApiTest {
             assertFalse(on(() -> p.dropItem(false)), "빈 손은 던질 것이 없다");
             on(() -> { p.getInventory().setItemInMainHand(new ItemStack(Material.STONE, 5)); return null; });
             assertEquals(5, on(() -> p.getInventory().getItemInMainHand().getAmount()), "손에 든 것");
-            assertTrue(on(() -> p.dropItem(false)));
+            assertTrue(on(() -> p.dropItem(false)), () -> "DIAG dead=" + p.isDead() + " health=" + p.getHealth() + " loc=" + p.getLocation() + " amount=" + p.getInventory().getItemInMainHand() + " online=" + p.isOnline() + " tick=" + p.getWorld().getFullTime());
             assertEquals(4, on(() -> p.getInventory().getItemInMainHand().getAmount()));
             assertTrue(on(() -> p.dropItem(true)));
             assertEquals(Material.AIR, on(() -> p.getInventory().getItemInMainHand().getType()));

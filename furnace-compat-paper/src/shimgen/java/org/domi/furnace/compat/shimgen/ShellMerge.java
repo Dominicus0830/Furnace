@@ -120,6 +120,9 @@ final class ShellMerge {
     /** 플러그인이 만든 바닐라 창 클래스(Paper 인스턴스 필드를 더한다). */
     private final ServerViewMenus menus;
 
+    /** 몹 목표(2026-12-22, OwnGoals): 쌍둥이 생성자를 더한 수 / 서버 보기의 canUse 다리를 껍데기 표지로 바꾼 수. */
+    int goalTwins;
+
     private record Add(SigTable.Member m, int access, Object value, boolean shell, Bridge bridge, CraftConversions.Conv conv, boolean superCall) {
         Add(SigTable.Member m, int access, Object value, boolean shell) { this(m, access, value, shell, null, null, false); }
         Add(SigTable.Member m, int access, Object value, boolean shell, Bridge bridge) { this(m, access, value, shell, bridge, null, false); }
@@ -144,6 +147,9 @@ final class ShellMerge {
         boolean craftClass = n.startsWith(CRAFT_PREFIX) && !own.isInterface();
         List<String> slotFields = new ArrayList<>();
         List<org.domi.furnace.tools.extract.FillTable.Shape> shapeFields = new ArrayList<>();
+        boolean goal = menus.isGoal(n);
+        boolean paperCanUse = false;
+        SigTable.Member goalCanUse = null;
         for (SigTable.Member m : g.table(n).members(n)) {
             String key = m.name() + m.desc();
             String what = n + "#" + m.name() + (m.kind() == 'F' ? ":" : "") + m.desc();
@@ -194,6 +200,19 @@ final class ShellMerge {
                 count(value == null ? "static field" : "constant field (value)");
                 continue;
             }
+            if (goal && key.equals(OwnGoals.CAN_USE) && (m.access() & Opcodes.ACC_ABSTRACT) == 0) {
+                paperCanUse = true;
+                if (!own.methods().containsKey(key)) goalCanUse = m;   // 추상 목표 클래스(MoveToBlockGoal 등)는 @each 다리를 받지 않는다 — 여기서 더한다
+                continue;
+            }
+            if (goal && m.name().equals("<init>") && own.methods().containsKey(key)) {
+                // 손 생성자(서버 목표를 만든다)의 쌍둥이: 하위 클래스가 부르는 Paper 생성자 — 몸통 복사가 채운다
+                SigTable.Member t = new SigTable.Member('M', Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, n, m.name(), OwnGoals.twin(m.desc()), null);
+                adds.add(new Add(t, t.access(), null, true));
+                goalTwins++;
+                count("twin constructor (plugin-built goal)");
+                continue;
+            }
             if (own.methods().containsKey(key)) continue;
             boolean isCtor = m.name().equals("<init>");
             boolean isStatic = (m.access() & Opcodes.ACC_STATIC) != 0;
@@ -242,7 +261,9 @@ final class ShellMerge {
             count(isCtor ? "constructor" : isStatic ? "static method" : "method");
         }
         if (craftClass) addCompilerBridges(n, own, adds);
-        if (adds.isEmpty()) return null;
+        if (adds.isEmpty() && !goal) return null;
+        boolean shellCanUse = paperCanUse;
+        SigTable.Member addCanUse = goalCanUse;
         byte[] original = g.existing.bytesOf(n);
         ClassReader cr = new ClassReader(original);
         ClassWriter cw = new ClassWriter(cr, 0);   // 원래 메서드는 바이트 그대로 복사된다
@@ -251,7 +272,14 @@ final class ShellMerge {
 
             @Override
             public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                boolean canUse = goal && (name + descriptor).equals(OwnGoals.CAN_USE);
+                // Paper 가 이 클래스에서 다시 선언하지 않은 canUse 의 @each 다리는 뺀다 — 플러그인이 만든 목표는 Paper 처럼 상위의 몸통으로 가야 한다(서버 보기는 상위 가드가 맡는다)
+                if (canUse && !shellCanUse) return null;
                 MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
+                if (canUse) {
+                    mv.visitAnnotation(FullShells.SHELL_MEMBER, false).visitEnd();   // 몸통 복사가 "보기면 서버, 아니면 Paper 몸통"으로 바꾼다
+                    return new MethodVisitor(Opcodes.ASM9, mv) { };   // 감싸야 한다 — ClassWriter 의 방문자를 그대로 주면 ASM 이 원래 바이트를 통째로 베껴 표지가 사라진다
+                }
                 if (!name.equals("<clinit>") || slotFields.isEmpty() && shapeFields.isEmpty()) return mv;
                 sawClinit = true;
                 // 손 shim 의 정적 초기화 맨 앞에 칸 필드 채우기를 끼운다(곧은 코드·지역 변수 없음 — 뒤의 프레임은 그대로 맞는다)
@@ -280,6 +308,15 @@ final class ShellMerge {
                     ci.visitInsn(Opcodes.RETURN);
                     ci.visitMaxs(shapeFields.isEmpty() ? 2 : ShapeValue.MAX_STACK, 0);
                     ci.visitEnd();
+                }
+                if (addCanUse != null) {
+                    MethodVisitor mv = cv.visitMethod(addCanUse.access() & 0xFFFF, addCanUse.name(), addCanUse.desc(), null, null);
+                    mv.visitAnnotation(FullShells.SHELL_MEMBER, false).visitEnd();
+                    mv.visitCode();
+                    OwnGoals.serverCanUse(mv);
+                    mv.visitMaxs(1, 1);
+                    mv.visitEnd();
+                    count("canUse of an abstract goal (plugin-built goal)");
                 }
                 dataSlots += slotFields.size();
                 shapeTableFields += shapeFields.size();

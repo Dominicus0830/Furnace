@@ -2,27 +2,26 @@
 package org.domi.furnace.server.world.gen.feature;
 
 import java.util.List;
-import java.util.Set;
 import org.domi.furnace.server.world.gen.carver.WorldgenRandom;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.feature.DiskFeature")
 public final class DiskFeature implements ConfiguredFeature {
 
-    /** rule: 현재 칸에서 if_true 블록 조건(오프셋 포함)이 참이면 thenStateId, 아니면 다음 rule/fallback. */
-    public record Rule(BlockPredicate condition, int thenStateId) {}
+    /** rule: 현재 칸에서 if_true 블록 조건(오프셋 포함)이 참이면 then, 아니면 다음 rule/fallback. */
+    public record Rule(BlockPredicate condition, StateProvider then) {}
 
-    private final int fallbackStateId;
+    private final StateProvider fallback;
     private final List<Rule> rules;
     private final TreeIntProvider radius;
     private final int halfHeight;
-    private final Set<Integer> targetStateIds;
+    private final BlockPredicate target;
 
-    public DiskFeature(int fallbackStateId, List<Rule> rules, TreeIntProvider radius, int halfHeight, Set<Integer> targetStateIds) {
-        this.fallbackStateId = fallbackStateId;
+    public DiskFeature(StateProvider fallback, List<Rule> rules, TreeIntProvider radius, int halfHeight, BlockPredicate target) {
+        this.fallback = fallback;
         this.rules = List.copyOf(rules);
         this.radius = radius;
         this.halfHeight = halfHeight;
-        this.targetStateIds = Set.copyOf(targetStateIds);
+        this.target = target;
     }
 
     @Override
@@ -39,8 +38,8 @@ public final class DiskFeature implements ConfiguredFeature {
                 int dz = bz - z;
                 if (dx * dx + dz * dz > radiusSquared) continue;
                 for (int by = maxY; by > minY; by--) {
-                    if (!targetStateIds.contains(view.getBlock(bx, by, bz))) continue;
-                    view.setBlock(bx, by, bz, stateFor(view, bx, by, bz));
+                    if (!target.test(view, bx, by, bz)) continue;
+                    view.setBlock(bx, by, bz, stateFor(view, random, bx, by, bz));
                     placed = true;
                 }
             }
@@ -48,12 +47,12 @@ public final class DiskFeature implements ConfiguredFeature {
         return placed;
     }
 
-    private int stateFor(FeatureWorldView view, int bx, int by, int bz) {
+    private int stateFor(FeatureWorldView view, WorldgenRandom random, int bx, int by, int bz) {
         for (Rule rule : rules) {
             if (rule.condition().test(view, bx, by, bz)) {
-                return rule.thenStateId();
+                return rule.then().getState(random, bx, by, bz);
             }
         }
-        return fallbackStateId;
+        return fallback.getState(random, bx, by, bz);
     }
 }

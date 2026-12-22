@@ -421,7 +421,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public boolean playerTimeRelative() { return p.relativeTime(); }
 
     @Override
-    public long playerTime() { return p.playerTime(core().clock().dayTime()); }
+    public long playerTime() { return p.playerTime(core().clockOf(p.dimension()).dayTime()); }
 
     @Override
     public void setPlayerTime(long offset, boolean relative) { p.setPlayerTime(offset, relative); }
@@ -445,7 +445,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather type, boolean plugin) { p.setPlayerWeather(type, plugin); }
 
     @Override
-    public void resetPlayerWeather() { p.resetPlayerWeather(core().clock().isRaining()); }
+    public void resetPlayerWeather() { p.resetPlayerWeather(core().clockOf(p.dimension()).isRaining()); }
 
     @Override
     public long lastActionTime() { return p.lastActionTime(); }

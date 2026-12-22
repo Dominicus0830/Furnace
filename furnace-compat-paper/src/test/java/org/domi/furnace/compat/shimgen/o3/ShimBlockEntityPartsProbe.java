@@ -30,6 +30,7 @@ final class ShimBlockEntityPartsProbe {
                 {"openers", (ShimBlockEntityStateProbe.Part) () -> openers(out, w)},
                 {"jukebox", (ShimBlockEntityStateProbe.Part) () -> jukebox(out, w)},
                 {"vault", (ShimBlockEntityStateProbe.Part) () -> vault(out, w)},
+                {"lectern", (ShimBlockEntityStateProbe.Part) () -> lectern(out, w)},
                 {"sculk", (ShimBlockEntityStateProbe.Part) () -> sculk(out, w)},
                 {"entities", (ShimBlockEntityStateProbe.Part) () -> entities(out, w)},
                 {"menus", (ShimBlockEntityStateProbe.Part) () -> menus(out, w)},
@@ -94,9 +95,29 @@ final class ShimBlockEntityPartsProbe {
         check(out, "ticks", 40L, call(player, "getTicksSinceSongStarted"));
         check(out, "saved ticks", 40L, serverSave(be, level).getLong("ticks_since_song_started"));
         check(out, "bukkit sees it playing", true, ((org.bukkit.block.Jukebox) w.getBlockAt(3, 120, 3).getState()).isPlaying());
+        // 불러오기: Paper 몸통이 음반 컴포넌트에서 노래를 찾는다
+        call(be, "loadAdditional", serverSave(be, level), level.registryAccess());
+        check(out, "loaded song", 178f, ((net.minecraft.world.item.JukeboxSong) call(player, "getSong")).lengthInSeconds());
         call(player, "stop", level, be.getBlockState());
         check(out, "stopped", false, call(player, "isPlaying"));
         check(out, "bukkit sees it stopped", false, ((org.bukkit.block.Jukebox) w.getBlockAt(3, 120, 3).getState()).isPlaying());
+    }
+
+    /** 독서대 불러오기: 책 컴포넌트의 쪽수로 쪽 번호를 자른다(쪽수를 못 읽으면 0 으로 잘려 드러난다). */
+    static void lectern(List<String> out, World w) throws Exception {
+        ServerLevel level = ((CraftWorld) w).getHandle();
+        BlockEntity be = place(w, Material.LECTERN);
+        var book = new org.bukkit.inventory.ItemStack(Material.WRITTEN_BOOK);
+        var meta = (org.bukkit.inventory.meta.BookMeta) book.getItemMeta();
+        meta.setTitle("t");
+        meta.setAuthor("a");
+        meta.addPage("one", "two", "three");
+        book.setItemMeta(meta);
+        ((org.bukkit.block.Lectern) w.getBlockAt(3, 120, 3).getState()).getInventory().setItem(0, book);
+        var saved = serverSave(be, level);
+        saved.putInt("Page", 9);
+        call(be, "loadAdditional", saved, level.registryAccess());
+        check(out, "page clamped to the book", 2, serverSave(be, level).getInt("Page"));
     }
 
     @SuppressWarnings("unchecked")

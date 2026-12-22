@@ -94,6 +94,9 @@ class Entity {
         return b.furnaceHandle();
     }
 
+    /** 월드에 있는 엔티티의 자리 값 하나(0~2 좌표, 3 몸, 4 위아래, 5 머리): 주인 스레드면 지금 값 — 목표가 몹 객체를 여러 틱 쥐고 있어도 따라간다. */
+    private double furnacePlace(int what) { return org.domi.furnace.compat.nms.NmsChunks.bridge().entityPlaceNow(f(), what); }
+
     private static UnsupportedNmsCall notInWorld(String what) {
         return new UnsupportedNmsCall(what, "the entity was made with EntityType#create and is not in a world yet - Furnace makes the server entity when"
                 + " it is added (ServerLevel#addFreshEntity)");
@@ -112,31 +115,31 @@ class Entity {
     /** 바닐라 {@code level().getServer()} — Furnace 의 월드는 모두 이 서버의 것이다(월드에 아직 없는 엔티티도). */
     public net.minecraft.server.MinecraftServer getServer() { return net.minecraft.server.MinecraftServer.getServer(); }
 
-    public final double getX() { Detached d = detached; return d != null ? d.x : f().location().x(); }
+    public final double getX() { Detached d = detached; return d != null ? d.x : furnacePlace(0); }
 
-    public final double getY() { Detached d = detached; return d != null ? d.y : f().location().y(); }
+    public final double getY() { Detached d = detached; return d != null ? d.y : furnacePlace(1); }
 
-    public final double getZ() { Detached d = detached; return d != null ? d.z : f().location().z(); }
+    public final double getZ() { Detached d = detached; return d != null ? d.z : furnacePlace(2); }
 
-    public float getYRot() { Detached d = detached; return d != null ? d.yRot : f().location().yaw(); }
+    public float getYRot() { Detached d = detached; return d != null ? d.yRot : (float) furnacePlace(3); }
 
-    public float getXRot() { Detached d = detached; return d != null ? d.xRot : f().location().pitch(); }
+    public float getXRot() { Detached d = detached; return d != null ? d.xRot : (float) furnacePlace(4); }
 
     /** 바닐라 Entity#getYHeadRot: 살아 있는 엔티티의 머리 방향(그 밖은 0). */
     public float getYHeadRot() {
         Detached d = detached;
         if (d != null) return this instanceof net.minecraft.world.entity.LivingEntity ? d.yHeadRot : 0.0F;
-        return f() instanceof org.domi.furnace.api.entity.LivingEntity ? f().headYaw() : 0.0F;
+        return f() instanceof org.domi.furnace.api.entity.LivingEntity ? (float) furnacePlace(5) : 0.0F;
     }
 
     /** CraftBukkit 이 더한 메서드: Bukkit Location 의 yaw 가 되는 값(살아 있는 엔티티는 머리 방향, 그 밖은 몸 방향). */
     public float getBukkitYaw() {
         Detached d = detached;
         if (d != null) return this instanceof net.minecraft.world.entity.LivingEntity ? d.yHeadRot : d.yRot;
-        return f().headYaw();
+        return (float) furnacePlace(5);
     }
 
-    /** 바닐라: 위치(스냅샷 값). */
+    /** 바닐라: 위치(주인 스레드면 지금 값, 아니면 스냅샷). */
     public net.minecraft.world.phys.Vec3 position() { return new net.minecraft.world.phys.Vec3(getX(), getY(), getZ()); }
 
     /** 바닐라: 발 밑 칸 좌표(각 축 내림). */
@@ -169,12 +172,12 @@ class Entity {
         return d != null ? d.level : ((CraftWorld) getBukkitEntity().getWorld()).getHandle();
     }
 
-    /** 바닐라: 지워졌는가(스냅샷 시점, 이 shim 으로 {@link #discard} 했으면 참). */
+    /** 바닐라: 지워졌는가(주인 스레드면 지금 값, 아니면 스냅샷 시점; 이 shim 으로 {@link #discard} 했으면 참). */
     public final boolean isRemoved() {
         // 바닐라 생성자로 만든 월드에 없는 플레이어(FAWE 가짜 플레이어): 지워지지 않았다(Paper 는 final 이라 ServerPlayer 가 덮지 않는다)
         if (this instanceof net.minecraft.server.level.ServerPlayer sp && sp.furnaceDetached()) return false;
         Detached d = detached;
-        return d != null ? d.removed : discarded || !f().isValid();
+        return d != null ? d.removed : discarded || !org.domi.furnace.compat.nms.NmsChunks.bridge().entityValidNow(f());
     }
 
     /**
@@ -640,7 +643,7 @@ class Entity {
     /** 호환 모듈 전용(Paper {@code valid}·{@code inWorld} 필드): 월드에 들어가 지워지지 않았는가. 월드 밖(만들기만 한) 엔티티는 거짓 — Paper 도 {@code addFreshEntity} 전에는 거짓이다. */
     public boolean furnaceInWorld() {
         if (detached != null || bukkit == null) return false;
-        return f().isValid();
+        return org.domi.furnace.compat.nms.NmsChunks.bridge().entityValidNow(f());
     }
 
     /** 호환 모듈 전용(Paper {@code Entity.dimensions} 필드): 지금 몸 크기 {너비, 키, 눈높이}(서버 값 또는 월드 밖 재생 값). */
@@ -2083,6 +2086,6 @@ class Entity {
                     d.uuid, d.level, d.x, d.y, d.z);
         }
         var l = f().location();
-        return String.format(java.util.Locale.ROOT, "%s['%s'/%s, l='%s', x=%.2f, y=%.2f, z=%.2f]", getClass().getSimpleName(), getBukkitEntity().getName(), getUUID(), l.world(), l.x(), l.y(), l.z());
+        return String.format(java.util.Locale.ROOT, "%s['%s'/%s, l='%s', x=%.2f, y=%.2f, z=%.2f]", getClass().getSimpleName(), getBukkitEntity().getName(), getUUID(), l.world(), getX(), getY(), getZ());
     }
 }

@@ -48,7 +48,7 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
 
     /**
      * getPortalDestination 의 원천 쪽: 목적 차원과 목적 쪽 계산. 엔드로 가면 단상(5×5, 반경 2)과 도착 칸, 오버월드로 가면 공유 스폰 칸
-     * (목적 레벨의 스폰을 써야 하므로 중심은 complete 에서 다시 본다 — 미리 올릴 범위는 원천 레벨이 아는 스폰 칸).
+     * (목적 레벨의 스폰을 써야 하므로 중심은 complete 에서 다시 본다 — 미리 올릴 범위도 목적 월드의 스폰 칸).
      * 플레이어가 오버월드로 나가는 경우는 Region 이 리스폰 위치로 처리한다(여기 오지 않는다).
      */
     @Override
@@ -64,7 +64,7 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
                 return DimensionTransition.portal(target, x, y, z, t.vx(), t.vy(), t.vz(), WEST_YROT, t.xRot());
             });
         }
-        int[] spawn = level.sharedSpawnPos();
+        int[] spawn = level.sharedSpawnPosOf(key);
         return new PortalTravel(key, spawn[0], spawn[2], 0, 0, target -> {
             // Entity.adjustSpawnLocation: 공유 스폰 칸의 MOTION_BLOCKING_NO_LEAVES 높이 위, 바닥 가운데
             int[] sp = target.sharedSpawnPos();

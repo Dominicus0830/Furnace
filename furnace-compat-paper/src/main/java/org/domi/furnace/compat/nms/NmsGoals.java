@@ -126,8 +126,8 @@ public final class NmsGoals {
     public static final String M2B2_HINT = "this vanilla goal constructor is not supported yet - mob goals step M2b-2";
 
     /**
-     * 선택기 {@code mob} 에 넣을 서버 목표(주인 스레드에서만). 서버 목표를 보는 shim 이면 그 서버 목표, {@code Goal} 을 바로 상속한 플러그인 목표면 서버 어댑터(M2a).
-     * 바닐라 목표 클래스를 상속한 플러그인 클래스는 서버 목표를 가졌어도 재정의가 무시되므로 거부한다(T-237). 다른 몹의 목표도 거부한다(넣은 뒤 두 몹이 다른
+     * 선택기 {@code mob} 에 넣을 서버 목표(주인 스레드에서만). 서버 목표를 보는 shim 이면 그 서버 목표, 플러그인이 만든 목표면 서버 어댑터(M2a).
+     * 바닐라 목표를 상속한 플러그인 목표도 Paper 몸통 생성자로 만들었으면 어댑터로 간다({@link #pluginGoal}). 다른 몹의 목표는 거부한다(넣은 뒤 두 몹이 다른
      * region 으로 갈라지면 스레드 규칙이 깨진다 — 보충 설계 2).
      */
     public static Object serverGoal(Mob mob, ChunkInternals.MobGoals g, Goal goal) {
@@ -139,19 +139,22 @@ public final class NmsGoals {
         return w.server();
     }
 
-    /** 플러그인이 {@code Goal} 을 바로 상속한 목표인가(서버 어댑터로 넣는다). 바닐라 목표를 상속했거나 서버 목표가 없는 shim 은 던진다. */
+    /**
+     * 플러그인이 만든 목표인가(서버 어댑터로 넣는다) — 서버 목표를 보지 않는 {@code Goal}: {@code Goal} 을 바로 상속한 것, 바닐라 목표를 상속해 Paper 몸통 생성자로
+     * 만든 것(2026-12-22, {@link NmsOwnGoal}), 손 생성자가 없는 바닐라 목표를 그대로 만든 것. 서버 목표를 가진 플러그인 클래스는 재정의가 무시되므로 던진다
+     * (연결기를 거치지 않아 쌍둥이 생성자를 못 쓴 경우).
+     */
     private static boolean pluginGoal(Goal goal) {
         Class<?> c = goal.getClass();
-        boolean shim = c == ServerGoal.class || c.getName().startsWith("net.minecraft.");
-        if (!shim) {
-            Class<?> vanilla = vanillaAncestor(c);
-            if (vanilla != Goal.class) {
-                throw new UnsupportedNmsCall("GoalSelector#addGoal",
-                        "goal " + c.getName() + " extends the vanilla goal " + vanilla.getName() + " - plugin classes that extend vanilla goals are task T-237");
-            }
-            return true;
+        if (goal instanceof WrappedGoal) {
+            if (goal.furnaceBacking() == null) throw new UnsupportedNmsCall("GoalSelector#addGoal", M2_HINT);
+            return false;
         }
-        if (goal.furnaceBacking() == null) throw new UnsupportedNmsCall("GoalSelector#addGoal", M2_HINT);
+        if (goal.furnaceBacking() == null) return true;
+        if (c != ServerGoal.class && !c.getName().startsWith("net.minecraft.")) {
+            throw new UnsupportedNmsCall("GoalSelector#addGoal",
+                    "goal " + c.getName() + " extends the vanilla goal " + vanillaAncestor(c).getName() + " but was made by its server-side constructor - its overrides would be ignored (task T-237)");
+        }
         return false;
     }
 
@@ -185,14 +188,58 @@ public final class NmsGoals {
     }
 
     /**
-     * 명세 {@code mob => ownerMob} 줄의 읽기: 바닐라 목표 클래스의 주인 몹 필드({@code TargetGoal.mob} 등). 바닐라는 모든 생성자가 같은 매개변수를
-     * 필드에 넣고 그 자리는 모두 엔티티 this 다(바이트코드 증명 12-06). 서버 목표를 보는 shim 은 만들 때 받은 그 몹이다. 불변이라 검사 없음(read=any).
+     * 바닐라 목표 클래스의 주인 몹 필드: 그 클래스의 모든 생성자가 첫 인자를 그대로 넣고 다른 곳에서 쓰지 않는다(Paper 1.21.1 바이트코드로 뽑은 목록, 2026-12-22 —
+     * 전체 껍데기 시험 GoalSubclassShellTest 가 다시 견준다). 서버 목표의 보기는 만들 때 받은 그 몹이다.
      */
-    @SuppressWarnings("unchecked")
-    public static <T extends Mob> T ownerMob(Goal self) {
-        Backing b = self.furnaceBacking();
-        if (b == null) throw new UnsupportedNmsCall("Goal#mob", "the goal was not made by a vanilla goal constructor");
-        return (T) b.mob();
+    static final java.util.Set<String> OWNER_FIELDS = java.util.Set.of(
+            "AvoidEntityGoal#mob", "BegGoal#wolf", "BreathAirGoal#mob", "BreedGoal#animal", "CatLieOnBedGoal#cat", "CatSitOnBlockGoal#cat",
+            "ClimbOnTopOfPowderSnowGoal#mob", "DefendVillageTargetGoal#golem", "DolphinJumpGoal#dolphin", "DoorInteractGoal#mob", "EatBlockGoal#mob",
+            "FleeSunGoal#mob", "FloatGoal#mob", "FollowBoatGoal#mob", "FollowFlockLeaderGoal#mob", "FollowMobGoal#mob", "FollowOwnerGoal#tamable",
+            "FollowParentGoal#animal", "LandOnOwnersShoulderGoal#entity", "LeapAtTargetGoal#mob", "LlamaFollowCaravanGoal#llama",
+            "LookAtPlayerGoal#mob", "LookAtTradingPlayerGoal#villager", "MeleeAttackGoal#mob", "MoveThroughVillageGoal#mob", "MoveToBlockGoal#mob",
+            "MoveTowardsRestrictionGoal#mob", "MoveTowardsTargetGoal#mob", "NonTameRandomTargetGoal#tamableMob", "OcelotAttackGoal#mob",
+            "OfferFlowerGoal#golem", "OwnerHurtByTargetGoal#tameAnimal", "OwnerHurtTargetGoal#tameAnimal", "PanicGoal#mob", "PathfindToRaidGoal#mob",
+            "RandomLookAroundGoal#mob", "RandomStandGoal#horse", "RandomStrollGoal#mob", "RangedAttackGoal#mob", "RangedAttackGoal#rangedAttackMob",
+            "RangedBowAttackGoal#mob", "RangedCrossbowAttackGoal#mob", "ResetUniversalAngerTargetGoal#mob", "RestrictSunGoal#mob",
+            "RunAroundLikeCrazyGoal#horse", "SitWhenOrderedToGoal#mob", "StrollThroughVillageGoal#mob", "SwellGoal#creeper", "TargetGoal#mob",
+            "TemptGoal#mob", "TradeWithPlayerGoal#mob", "TryFindWaterGoal#mob", "UseItemGoal#mob", "ZombieAttackGoal#zombie");
+
+    /** 주인 몹에서 곧바로 나오는 필드({@code this.level = mob.level()} 등 — 생성자에서 한 번 넣는다). */
+    private static Object fromMob(Mob mob, String field) {
+        return switch (field) {
+            case "level" -> mob.level();
+            case "navigation", "pathNav" -> mob.getNavigation();
+            default -> null;
+        };
+    }
+
+    /**
+     * 필드 리다이렉트 {@code => goal}·{@code => goal-own} 의 읽기에서 self 가 서버 목표의 보기일 때(플러그인이 만든 목표는 자기 필드 — {@link NmsBoundFields}).
+     * 주인 몹·몹에서 나오는 값은 그대로, 나머지는 서버 목표의 같은 이름 필드(원시형·엔티티·위치). 서버에 없는 값은 이름을 밝혀 던진다.
+     */
+    public static Object boundField(Goal self, String key) {
+        Backing b = need(self, key);
+        if (OWNER_FIELDS.contains(key)) return b.mob();
+        Object v = fromMob(b.mob(), key.substring(key.indexOf('#') + 1));
+        if (v != null) return v;
+        try {
+            v = call(b, key, false, (g, s) -> g.namedObject(s, key));
+        } catch (IllegalArgumentException none) {
+            throw new UnsupportedNmsCall(key, "the server goal has no such value - " + none.getMessage());
+        }
+        if (v instanceof int[] p) return new net.minecraft.core.BlockPos(p[0], p[1], p[2]);
+        if (v instanceof org.domi.furnace.api.entity.Entity e) return ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(e)).getHandle();
+        return v;
+    }
+
+    /** {@link #boundField} 의 쓰기: 원시형만(서버 목표의 같은 이름 필드). 객체는 서버 형으로 바꿀 길이 없어 이름을 밝혀 던진다. */
+    public static void setBoundField(Goal self, String key, Object value) {
+        if (!(value instanceof Number || value instanceof Boolean)) throw new UnsupportedNmsCall(key, "object fields of a server goal cannot be written by plugins");
+        try {
+            setNamedField(self, key, value);
+        } catch (IllegalArgumentException none) {
+            throw new UnsupportedNmsCall(key, "the server goal has no such value - " + none.getMessage());
+        }
     }
 
     public static Made made(ShimCtor tag) {
@@ -379,7 +426,7 @@ public final class NmsGoals {
 
     private static Backing need(Goal self, String what) {
         Backing b = self.furnaceBacking();
-        if (b == null) throw new UnsupportedNmsCall(what, M2_HINT);
+        if (b == null) throw new UnsupportedNmsCall(what, self instanceof WrappedGoal ? M2_HINT : "this goal was made by a plugin and has no server goal behind it");
         return b;
     }
 

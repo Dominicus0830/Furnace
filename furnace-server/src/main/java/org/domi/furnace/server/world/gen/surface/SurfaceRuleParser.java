@@ -30,6 +30,8 @@ public final class SurfaceRuleParser {
         };
     }
 
+    private static String full(String id) { return id.indexOf(':') < 0 ? "minecraft:" + id : id; }
+
     private SurfaceRule.Sequence parseSequence(JsonObject json) {
         JsonArray arr = json.getAsJsonArray("sequence");
         List<SurfaceRule> rules = new ArrayList<>(arr.size());
@@ -44,9 +46,7 @@ public final class SurfaceRuleParser {
     }
 
     private SurfaceRule.Block parseBlock(JsonObject json) {
-        String blockName = json.getAsJsonObject("result_state").get("Name").getAsString();
-        int id = reg.defaultStateId(blockName);
-        return new SurfaceRule.Block(id);
+        return new SurfaceRule.Block(org.domi.furnace.server.world.gen.NoiseSettings.state(reg, json.getAsJsonObject("result_state")));
     }
 
     private SurfaceRule.SurfaceCondition parseConditionNode(JsonObject json) {
@@ -69,7 +69,7 @@ public final class SurfaceRuleParser {
     }
 
     private SurfaceRule.SurfaceCondition.VerticalGradient parseVerticalGradient(JsonObject json) {
-        String name = json.get("random_name").getAsString();
+        String name = full(json.get("random_name").getAsString());
         SurfaceRule.YOffset trueBelow  = parseYOffset(json.getAsJsonObject("true_at_and_below"));
         SurfaceRule.YOffset falseAbove = parseYOffset(json.getAsJsonObject("false_at_and_above"));
         return new SurfaceRule.SurfaceCondition.VerticalGradient(name, trueBelow, falseAbove);
@@ -89,7 +89,7 @@ public final class SurfaceRuleParser {
     private SurfaceRule.SurfaceCondition.BiomeIs parseBiome(JsonObject json) {
         Set<String> biomes = new HashSet<>();
         for (JsonElement el : json.getAsJsonArray("biome_is")) {
-            biomes.add(el.getAsString());
+            biomes.add(full(el.getAsString()));
         }
         return new SurfaceRule.SurfaceCondition.BiomeIs(biomes);
     }
@@ -109,7 +109,7 @@ public final class SurfaceRuleParser {
     }
 
     private SurfaceRule.SurfaceCondition.NoiseThreshold parseNoiseThreshold(JsonObject json) {
-        String noiseId = json.get("noise").getAsString();
+        String noiseId = full(json.get("noise").getAsString());
         double min = json.get("min_threshold").getAsDouble();
         double max = json.get("max_threshold").getAsDouble();
         return new SurfaceRule.SurfaceCondition.NoiseThreshold(noiseId, min, max);

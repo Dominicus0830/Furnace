@@ -103,11 +103,13 @@ public final class DataPackManager implements AutoCloseable {
         ResourceManager rm = repo.openResourceManager();
         try {
             List<DynamicRegistries.Contribution> extra = hooks != null && hooks.registryEntries() != null ? hooks.registryEntries().get() : List.of();
-            m.dynamic = DynamicRegistries.load(dynamicRegistries, rm, extra, m.editor());
+            m.worldgen = org.domi.furnace.server.world.gen.WorldgenPacks.read(rm);   // 월드젠 정의는 여기서 한 번만
+            // 팩 바이옴을 먼저 레지스트리에 넣는다 — 태그·클라이언트 동기화·생성기·청크 저장이 모두 이 세트의 번호를 쓴다
+            m.dynamic = DynamicRegistries.load(org.domi.furnace.server.world.gen.PackBiomes.register(dynamicRegistries, m.worldgen), rm, extra, m.editor());
             m.tagRegistries = new TagRegistries(m.dynamic.registries());
             m.network = new org.domi.furnace.server.loot.NetworkComponents(m.tagRegistries);
             DynamicRegistries.install(m.dynamic);
-            m.worldgen = org.domi.furnace.server.world.gen.WorldgenPacks.install(rm);   // 월드젠 정의는 여기서 한 번만(전리품 조건이 구조물 태그를 읽기 전)
+            org.domi.furnace.server.world.gen.WorldgenPacks.install(m.worldgen, rm);   // 전리품 조건이 구조물 태그를 읽기 전
             m.apply(m.loadFrom(rm, true));
         } catch (RuntimeException e) {
             org.domi.furnace.server.world.gen.WorldgenPacks.uninstall(m.worldgen);
