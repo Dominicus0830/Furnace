@@ -108,9 +108,10 @@ public abstract class WorldCarver {
         int yMinRaw = (int)Math.floor(y - vRadius) - 1;
         int yMaxRaw = (int)Math.floor(y + vRadius) + 1;
         int yMin = Math.max(minY + 1, yMinRaw);
-        int yMax = Math.min(minY + settings.height() - 1 - 7, yMaxRaw);
+        // 생성 깊이가 채운 범위보다 크면(차원과 노이즈의 시작 높이가 다를 때) 그 위는 공기뿐이라 볼 것이 없다
+        int yMax = Math.min(Math.min(minY + settings.genDepth() - 1 - 7, minY + settings.height() - 1), yMaxRaw);
 
-        int lavaLevelY = config.lavaLevel().resolveY(minY, settings.height());
+        int lavaLevelY = config.lavaLevel().resolveY(minY, settings.genDepth());
         boolean carved = false;
 
         for (int lx = lxMin; lx <= lxMax; lx++) {

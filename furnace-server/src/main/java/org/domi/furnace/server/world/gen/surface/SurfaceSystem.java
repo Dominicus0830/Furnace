@@ -527,7 +527,7 @@ public final class SurfaceSystem {
     }
 
     private int resolveConstY(SurfaceRule.YOffset offset) {
-        int minY = settings.minY(), maxY = minY + settings.height() - 1;
+        int minY = settings.minY(), maxY = minY + settings.genDepth() - 1;
         return switch (offset) {
             case SurfaceRule.YOffset.Absolute a -> a.y();
             case SurfaceRule.YOffset.AboveBottom ab -> minY + ab.offset();

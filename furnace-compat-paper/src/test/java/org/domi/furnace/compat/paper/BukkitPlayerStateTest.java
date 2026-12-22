@@ -61,8 +61,7 @@ class BukkitPlayerStateTest {
         Location first = p.getCompassTarget();
         assertNotNull(first, "접속 때 보낸 기본 스폰 위치");
         p.setCompassTarget(new Location(p.getWorld(), 100.7, 70.2, -20.5, 45.0F, 0.0F));
-        server.tick();
-        Location t = p.getCompassTarget();
+        Location t = p.getCompassTarget();   // Paper: 보내는 호출 안에서 바뀐다(틱·네트워크를 기다리지 않는다)
         assertEquals(100, t.getX());
         assertEquals(70, t.getY());
         assertEquals(-21, t.getZ());

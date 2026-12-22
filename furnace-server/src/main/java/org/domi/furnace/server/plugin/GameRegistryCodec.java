@@ -9,7 +9,7 @@ import org.domi.furnace.api.worldgen.DimensionTypeDefinition;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.ParticleOptions;
 
-final class GameRegistryCodec {
+public final class GameRegistryCodec {
 
     /** 옵션 없이 {type} 만으로 쓸 수 없는 1.21.1 입자(먼지·블록·아이템 …). */
     private static final java.util.Set<String> PARTICLES_NEEDING_OPTIONS = java.util.Set.of(
@@ -164,7 +164,8 @@ final class GameRegistryCodec {
         return s;
     }
 
-    static NbtCompound dimensionType(DimensionTypeDefinition d) {
+    /** 클라이언트로 보내는 차원 타입(바닐라 DimensionType.DIRECT_CODEC 의 꼴). */
+    public static NbtCompound dimensionType(DimensionTypeDefinition d) {
         NbtCompound t = new NbtCompound();
         d.fixedTime().ifPresent(v -> t.putLong("fixed_time", v));
         t.putBoolean("has_skylight", d.hasSkyLight());

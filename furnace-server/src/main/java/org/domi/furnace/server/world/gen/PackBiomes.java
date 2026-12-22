@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.domi.furnace.server.data.JsonNbt;
+import org.domi.furnace.server.data.RegistryNbt;
 import org.domi.furnace.server.entity.spawn.BiomeSpawns;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.registry.RegistrySet;
@@ -16,8 +16,7 @@ import org.domi.furnace.server.world.BiomeWeather;
 public final class PackBiomes {
 
     private static final String REGISTRY = "minecraft:worldgen/biome";
-    /** 바닐라 Biome.NETWORK_CODEC 의 필드(생성 설정·스폰은 보내지 않는다). */
-    private static final List<String> NETWORK_FIELDS = List.of("has_precipitation", "temperature", "temperature_modifier", "downfall", "effects");
+    /** 바닐라 BiomeSpecialEffects 의 필수 필드. */
     private static final List<String> REQUIRED_EFFECTS = List.of("fog_color", "water_color", "water_fog_color", "sky_color");
 
     private PackBiomes() {}
@@ -51,9 +50,7 @@ public final class PackBiomes {
             String id = it.id().toString();
             if (data.containsKey(id)) continue;   // 플러그인이 등록한 바이옴
             if (!entries.contains(id)) entries.add(id);
-            JsonObject full = it.json().getAsJsonObject(), network = new JsonObject();
-            for (String k : NETWORK_FIELDS) if (full.has(k)) network.add(k, full.get(k));
-            data.put(id, JsonNbt.compound(network));
+            data.put(id, RegistryNbt.encode(REGISTRY, it.json().getAsJsonObject()));
         }
         return set.with(REGISTRY, entries, data);
     }

@@ -605,6 +605,17 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 클라이언트가 minecraft:register 로 듣겠다고 알린 채널(사본). 바닐라 클라이언트는 비어 있다. */
     java.util.Set<String> listeningPluginChannels();
 
+    /**
+     * 클라이언트가 직접 알리지 않아도 듣는 채널로 넣는다(Bukkit CraftPlayer.addChannel). 새로 들어갔으면 PlayerChannelEvent 를 부르고 true.
+     * 채널이 이미 128개거나 이름이 잘못됐으면(':' 없음·대문자) IllegalArgumentException.
+     *
+     * <p>예) player.addListeningPluginChannel("mymod:hello");
+     */
+    boolean addListeningPluginChannel(String channel);
+
+    /** 듣는 채널에서 뺀다. 있던 것이면 PlayerChannelEvent 를 부르고 true. */
+    boolean removeListeningPluginChannel(String channel);
+
     /** 이 플레이어로서 명령을 실행 큐에 넣는다(앞의 '/' 는 없어도 된다). 접수 여부를 돌려주며, 실행 결과는 나중에 정해진다. */
     boolean performCommand(String command);
 

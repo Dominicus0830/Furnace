@@ -110,15 +110,16 @@ class BundleMenuTest {
         assertEquals("minecraft:bundle", org.domi.furnace.server.item.ItemTools.itemName(menu.getCarried()), "그냥 바뀐다");
     }
 
+    /** 바닐라 1.21.1 의 가방 아이템은 요구 기능이 없다(플래그는 제작법 데이터팩만 켠다) — 기본 월드에서도 가방은 가방처럼 돈다. */
     @Test
-    void featureOffMeansOrdinaryClicks() {
+    void bundlesWorkWithoutTheExperimentalFlag() {
         FeatureFlags.install(Set.of("minecraft:vanilla"));
         menu.getSlot(A).set(it("bundle", 1));
         menu.setCarried(it("stone", 10));
         rightClick(A);
-        assertTrue(player.sounds.isEmpty());
-        assertEquals("minecraft:bundle", org.domi.furnace.server.item.ItemTools.itemName(menu.getCarried()), "그냥 서로 바뀐다");
-        assertEquals(10, menu.getSlot(A).getItem().count());
+        assertEquals(List.of("minecraft:item.bundle.insert"), player.sounds);
+        assertTrue(menu.getCarried().isEmpty());
+        assertEquals("minecraft:bundle", org.domi.furnace.server.item.ItemTools.itemName(menu.getSlot(A).getItem()));
     }
 
     @Test

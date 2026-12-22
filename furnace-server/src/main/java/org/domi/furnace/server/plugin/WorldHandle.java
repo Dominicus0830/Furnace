@@ -45,13 +45,8 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public String name() {
         if (world.levelName() != null) return world.levelName();   // 추가 월드: 폴더 이름
-        String base = core().levelData().levelName;
-        return switch (world.dimension()) {
-            case "minecraft:overworld" -> base;
-            case "minecraft:the_nether" -> base + "_nether";
-            case "minecraft:the_end" -> base + "_the_end";
-            default -> world.dimension();
-        };
+        if (!world.dimensionType().packLevel() && org.domi.furnace.server.world.DimensionType.byLevelKey(world.dimension()) == null) return world.dimension();
+        return org.domi.furnace.server.world.DefaultWorldGenerators.worldName(core().levelData().levelName, world.dimension());
     }
 
     @Override
@@ -65,6 +60,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public org.domi.furnace.api.world.WorldEnvironment environment() {
+        if (world.dimensionType().packLevel()) return org.domi.furnace.api.world.WorldEnvironment.CUSTOM;
         return switch (world.dimensionType().gen()) {
             case NETHER -> org.domi.furnace.api.world.WorldEnvironment.NETHER;
             case END -> org.domi.furnace.api.world.WorldEnvironment.THE_END;

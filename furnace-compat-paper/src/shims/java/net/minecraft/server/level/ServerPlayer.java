@@ -281,7 +281,7 @@ class ServerPlayer {
 
     // ------------------------------------------------------------------ 저장 꼴 읽기·쓰기(월드 밖 플레이어 — docs/compat/offline-players-2026-12-22.md)
 
-    /** 바닐라·Paper: 상위 뒤에 {@code getBukkitEntity().readExtraData(tag)}(플러그인이 재정의한다). 접속한 플레이어는 UnsupportedNmsCall. */
+    /** 바닐라·Paper: 상위 뒤에 {@code getBukkitEntity().readExtraData(tag)}(플러그인이 재정의한다). */
     @Override
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);

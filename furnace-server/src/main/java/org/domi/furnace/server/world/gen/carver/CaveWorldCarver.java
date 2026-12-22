@@ -55,7 +55,7 @@ public final class CaveWorldCarver extends WorldCarver {
 
         for (int i = 0; i < count; i++) {
             double startX    = originChunk.getBlockX(random.nextInt(16));
-            double startY    = cave.y().sample(random, settings.minY(), settings.height());
+            double startY    = cave.y().sample(random, settings.minY(), settings.genDepth());
             double startZ    = originChunk.getBlockZ(random.nextInt(16));
             float hRadMult   = cave.horizontalRadiusMultiplier().sample(random);
             float vRadMult   = cave.verticalRadiusMultiplier().sample(random);

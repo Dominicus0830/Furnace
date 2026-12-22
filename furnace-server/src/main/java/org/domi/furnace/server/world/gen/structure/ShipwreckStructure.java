@@ -79,7 +79,7 @@ public final class ShipwreckStructure extends StructureType {
         @Override
         public void postProcess(PostCtx c) {
             String hm = beached ? "world_surface_wg" : "ocean_floor_wg";
-            int minH = 320;   // level.getMaxBuildHeight()
+            int minH = c.view.maxBuildHeight();
             int sum = 0;
             int area = template.sizeX * template.sizeZ;
             int h;

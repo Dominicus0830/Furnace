@@ -13,7 +13,7 @@ class DimensionAmbientLightTest {
         assertEquals(0.0F, DimensionType.OVERWORLD.ambientLight());
         assertEquals(0.1F, DimensionType.NETHER.ambientLight());
         assertEquals(0.0F, DimensionType.END.ambientLight());
-        assertEquals(0.0F, DimensionType.vanillaType("minecraft:overworld_caves").ambientLight());
+        assertEquals(0.0F, DimensionType.byTypeKey("minecraft:overworld_caves").ambientLight());
         assertEquals(0.1F, DimensionType.NETHER.forLevel("x:y", DimensionType.NETHER.gen()).ambientLight());
     }
 

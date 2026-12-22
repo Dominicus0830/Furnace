@@ -31,3 +31,7 @@ BOT_MODULES=../bot-test node compare.js scenarios/essentials.json \
 - 도는 중에 Furnace jar 를 다시 만들지 않는다. 시나리오를 동시에 두 개 돌리지 않는다(포트가 겹친다).
 - 기동 로그의 "moved too quickly"(Paper 만)와 worldgen 설정 오류 줄은 봇·시험 설정 때문이라 결함이 아니다.
 - `move` 단계: `{"move": "forward", "ms": 1000}` — 봇이 그 키(이름이나 목록)를 `ms` 동안 누른다.
+
+## 다른 버전 접속
+- 봇 버전은 기본 1.21.1 이고, 각본의 `version` 이나 `join` 단계의 `version` 으로 바꾼다(ViaVersion 등).
+- `place` 단계는 그 블록 위에 손에 든 것을 놓는다.

@@ -45,6 +45,11 @@ public final class WorldgenData {
         return new WorldgenData(basePath, WorldgenPacks.current());
     }
 
+    /** 서버 자원에 들어 있는 바닐라 노이즈 설정인가. */
+    static boolean bundledNoiseSettings(ResourceId id) {
+        return WorldgenData.class.getClassLoader().getResource("worldgen/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + "/noise_settings/" + id.path() + ".json") != null;
+    }
+
     /** 이 자료가 겹쳐 보는 데이터 팩. */
     public WorldgenPacks packs() { return packs; }
 
@@ -59,7 +64,9 @@ public final class WorldgenData {
             if (it != null) return it.json();
             if (packs.hidesBuiltin(kind, rid)) return null;
         }
-        return rid.namespace().equals("minecraft") ? loadResource(basePath + "/" + builtinDir + "/" + rid.path() + ".json") : null;
+        if (!rid.namespace().equals("minecraft")) return null;
+        JsonElement el = loadResource(basePath + "/" + builtinDir + "/" + rid.path() + ".json");
+        return el == null && kind == WorldgenPacks.Kind.NOISE_SETTINGS ? packs.vanillaNoiseSettings(rid) : el;
     }
 
     private JsonElement require(WorldgenPacks.Kind kind, String builtinDir, String id, String what) {

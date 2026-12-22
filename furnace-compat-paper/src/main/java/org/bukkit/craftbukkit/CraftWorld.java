@@ -132,6 +132,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             case NORMAL -> Environment.NORMAL;
             case NETHER -> Environment.NETHER;
             case THE_END -> Environment.THE_END;
+            case CUSTOM -> Environment.CUSTOM;   // 데이터 팩이 더한 차원(loadWorld0 의 dimension -999)
         };
     }
 
@@ -1072,33 +1073,20 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public java.util.Collection<org.bukkit.Material> getInfiniburn() {
-        String tag = switch (handle.dimensionType()) {
-            case "minecraft:overworld" -> "infiniburn_overworld";
-            case "minecraft:the_nether" -> "infiniburn_nether";
-            case "minecraft:the_end" -> "infiniburn_end";
-            default -> throw new UnsupportedFeature("World#getInfiniburn(" + handle.dimensionType() + ")", "the infiniburn tag of a dimension type made by a plugin is not exposed yet");
-        };
-        var t = org.bukkit.Bukkit.getTag(org.bukkit.Tag.REGISTRY_BLOCKS, NamespacedKey.minecraft(tag), org.bukkit.Material.class);
+        String tag = org.domi.furnace.compat.nms.NmsChunks.bridge().dimensionTypeExtras(handle).infiniburn();   // 플러그인·데이터 팩이 만든 차원 타입도
+        var t = org.bukkit.Bukkit.getTag(org.bukkit.Tag.REGISTRY_BLOCKS, NamespacedKey.fromString(tag), org.bukkit.Material.class);
         return t == null ? new java.util.HashSet<>() : new java.util.HashSet<>(t.getValues());   // Paper: getTagOrEmpty 를 HashSet 으로
     }
 
     @Override
     public int getMinHeight() {
-        return switch (handle.dimensionType()) {
-            case "minecraft:overworld" -> -64;
-            case "minecraft:the_nether", "minecraft:the_end" -> 0;
-            default -> throw new UnsupportedFeature("World#getMinHeight(" + handle.dimensionType() + ")", "the height of a dimension type made by a plugin is not exposed yet");
-        };
+        return org.domi.furnace.compat.nms.NmsChunks.bridge().minY(handle);
     }
 
     @Override
     public int getMaxHeight() {
-        return switch (handle.dimensionType()) {
-            case "minecraft:overworld" -> 320;
-            case "minecraft:the_nether" -> 256;
-            case "minecraft:the_end" -> 256;
-            default -> throw new UnsupportedFeature("World#getMaxHeight(" + handle.dimensionType() + ")", "the height of a dimension type made by a plugin is not exposed yet");
-        };
+        var bridge = org.domi.furnace.compat.nms.NmsChunks.bridge();
+        return bridge.minY(handle) + bridge.height(handle);
     }
 
     // ---- 게임 규칙(T-141 E4a): Paper 1.21.1 CraftWorld 와 같은 검사·이벤트 순서. 값은 이 월드의 게임 규칙에 읽고 쓴다

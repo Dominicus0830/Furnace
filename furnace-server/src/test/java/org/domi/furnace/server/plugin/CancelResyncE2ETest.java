@@ -674,6 +674,23 @@ class CancelResyncE2ETest {
     }
 
     @Test
+    void cancelledGameModeCommandShowsTheCancelMessage() throws Exception {
+        List<Object> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.class, e -> {
+            seen.add(e.cause());
+            seen.add(e.cancelMessage());
+            e.setCancelled(true);
+            e.setCancelMessage(org.domi.furnace.api.text.Text.text("stay"));
+        });
+        List<Object> said = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var cause = org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause.COMMAND;
+        assertFalse(p.vitals().setGameMode(GameMode.CREATIVE, cause, said::add));
+        assertEquals(List.of(cause, org.domi.furnace.api.text.Text.empty()), seen, "명령은 빈 글로 시작한다(Paper)");
+        assertEquals(List.of(org.domi.furnace.api.text.Text.text("stay")), said);
+        assertEquals(GameMode.SURVIVAL, p.gameMode());
+    }
+
+    @Test
     void spawnChangeCancelKeepsRespawnPoint() throws Exception {
         int[] before = p.vitals().respawnPos();
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();

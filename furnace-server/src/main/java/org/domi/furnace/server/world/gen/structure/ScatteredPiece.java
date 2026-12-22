@@ -43,7 +43,7 @@ public abstract class ScatteredPiece extends StructurePiece {
     /** updateHeightPositionToLowestGroundHeight(level, offset) — 상자 전체의 최소 높이. */
     protected boolean updateHeightPositionToLowestGroundHeight(PostCtx c, int offset) {
         if (heightPosition >= 0) return true;
-        int min = 320;
+        int min = c.view.maxBuildHeight();
         boolean any = false;
         for (int z = boundingBox.minZ(); z <= boundingBox.maxZ(); z++) {
             for (int x = boundingBox.minX(); x <= boundingBox.maxX(); x++) {

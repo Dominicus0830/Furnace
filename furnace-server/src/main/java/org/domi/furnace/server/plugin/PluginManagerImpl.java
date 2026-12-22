@@ -121,7 +121,13 @@ public final class PluginManagerImpl implements PluginManager {
         boot.worldsPhase(host, true);       // 형식 어댑터가 onLoad·STARTUP 동안 월드를 감춘다(Paper 는 그때 월드가 없다) — enableAll 이 드러낸다
         worldsPending = true;
         enablePending = true;
-        for (PluginBootstrapper.Prepared p : List.copyOf(boot.prepared())) load(p);
+        // Paper 처럼 모두 만든 다음 차례로 onLoad — 딸린 플러그인이 생성자에서 앞 플러그인의 onLoad 전에 등록하는 것(ViaBackwards → ViaVersion)이 된다
+        List<Loaded> made = new java.util.ArrayList<>();
+        for (PluginBootstrapper.Prepared p : List.copyOf(boot.prepared())) {
+            Loaded l = make(p);
+            if (l != null) made.add(l);
+        }
+        for (Loaded l : made) callOnLoad(l);
         failFastCheck("plugin.stage-load");
     }
 
@@ -129,6 +135,17 @@ public final class PluginManagerImpl implements PluginManager {
 
     /** callOnLoad=false: Bukkit {@code PluginManager#loadPlugin} 처럼 만들기까지만 — onLoad 는 부른 쪽이 부른다. */
     private Loaded load(PluginBootstrapper.Prepared c, boolean callOnLoad) {
+        Loaded l = make(c);
+        if (l == null) return null;
+        if (callOnLoad) callOnLoad(l);
+        else logLoading(l);
+        return l;
+    }
+
+    private static void logLoading(Loaded l) { l.plugin().logger().info("Loading " + l.description().fullName()); }
+
+    /** 플러그인 객체를 만들어 목록에 올린다(onLoad 전). 실패하면 로그를 남기고 null. */
+    private Loaded make(PluginBootstrapper.Prepared c) {
         PluginDescription d = c.description();
         PluginClassLoader loader = c.loader();
         FurnacePlugin plugin;
@@ -159,8 +176,13 @@ public final class PluginManagerImpl implements PluginManager {
         plugin.init(ctx);
         Loaded l = new Loaded(plugin, d, c.file(), loader);
         plugins.add(l);
-        jul.info("Loading " + d.fullName());
-        if (!callOnLoad) return l;
+        return l;
+    }
+
+    private void callOnLoad(Loaded l) {
+        FurnacePlugin plugin = l.plugin();
+        PluginDescription d = l.description();
+        logLoading(l);
         Timing timing = host.profiler().timing(plugin, PluginProfiler.Kind.LIFECYCLE, "onLoad");
         long t0 = timing.start();
         try {
@@ -171,7 +193,6 @@ public final class PluginManagerImpl implements PluginManager {
         } finally {
             timing.stop(t0);
         }
-        return l;
     }
 
     /** "[접두어] 메시지" 로 서버 로그(slf4j)에 쓰는 JUL 로거. */
