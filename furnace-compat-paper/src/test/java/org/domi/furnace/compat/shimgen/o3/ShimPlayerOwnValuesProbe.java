@@ -55,7 +55,7 @@ public final class ShimPlayerOwnValuesProbe {
             server = s.internals().playerByName("OwnValues");
             // 어댑터(Mappings)가 하는 것과 같은 길: 서버 이벤트 → Bukkit 이벤트 → 취소 여부를 되돌려 적기
             s.api().events().subscribe(s.plugin(CompatTestPlugin.class), org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.class, f -> {
-                var b = org.domi.furnace.compat.nms.NmsGameModes.event(player.getBukkitEntity(), org.bukkit.GameMode.valueOf(f.newGameMode().name()), Cause.valueOf(f.cause().name()));
+                var b = org.domi.furnace.compat.nms.NmsGameModes.event(player.getBukkitEntity(), org.bukkit.GameMode.valueOf(f.newGameMode().name()), Cause.valueOf(f.cause().name()), null);
                 onChange.accept(b);
                 f.setCancelled(b.isCancelled());
             });

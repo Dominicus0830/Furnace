@@ -16,7 +16,6 @@ import java.net.SocketAddress;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
-import org.domi.furnace.api.internal.ConnectionInternals;
 
 /**
  * 접속 하나의 가상 Netty 채널(ProtocolLib 다리 2b). Furnace 는 접속마다 Netty 파이프라인에 패킷 객체를 흘리지 않으므로(프레임 바이트 처리기뿐),
@@ -30,6 +29,7 @@ import org.domi.furnace.api.internal.ConnectionInternals;
  *   <li><b>스레드 안전</b>: Netty 의 출력 버퍼(unsafe)는 이벤트 루프 한 스레드 전용인데 이 루프는 모든 스레드가 "이벤트 루프 안"이다. 그래서 쓰기는 파이프라인 맨 앞의
  *       끝 처리기({@link Connection} 이 단다)가 끝내고 출력 버퍼·unsafe 에는 닿지 않는다. 처리기들은 상태가 없거나 라이브러리가 스레드 안전을 맡는다.</li>
  * </ul>
+ * 접속이 열릴 때 끼어드는 플러그인(ViaVersion 등)이 있으면 채널을 접속과 함께 만들어 패킷 바이트를 흘리고({@link WireLink}), 접속한 뒤에도 같은 채널을 쓴다.
  * 플러그인이 파이프라인에 처리기를 달면 {@link Connection} 이 {@link #loop} 를 걸어 둔다 — 그동안 이벤트 루프는 그 접속의 진짜 네트워크 스레드다
  * (처리기가 바닐라처럼 한 스레드에서, 패킷 순서대로 돈다). {@link #pipeline} 은 처리기가 늘거나 줄면 {@link Connection} 에 알리는 껍데기다.
  * 플러그인용이 아니다.
@@ -39,8 +39,19 @@ public final class VirtualChannel extends EmbeddedChannel {
     private final BooleanSupplier online;
     private final Supplier<SocketAddress> remote;
     private final EventLoop inline;
+    /** 이 채널의 이벤트 루프 노릇을 하는 진짜 네트워크 스레드. */
+    public interface Loop {
+        boolean inNetworkThread();
+
+        void execute(Runnable task);
+    }
+
     /** 처리기가 달려 있는 동안의 진짜 네트워크 스레드(없으면 null — 호출 스레드에서 바로 돈다). */
-    private volatile ConnectionInternals loop;
+    private volatile Loop loop;
+    /** 접속이 열릴 때부터 패킷 바이트가 지나는 채널이면 진짜 채널과 잇는 처리기, 아니면 null. */
+    private final WireLink wire;
+    /** 접속 초기화 중에 난 오류({@link ServerChannels}). */
+    Throwable initFailure;
     /** 처리기 구성이 바뀌면 부른다({@link #watch} 전에는 null). */
     private volatile Runnable watcher;
     private volatile ChannelPipeline watched;
@@ -53,9 +64,32 @@ public final class VirtualChannel extends EmbeddedChannel {
         super(DefaultChannelId.newInstance());
         this.online = online;
         this.remote = remote;
-        EventLoop embedded = super.eventLoop();
-        this.inline = (EventLoop) Proxy.newProxyInstance(EventLoop.class.getClassLoader(), new Class<?>[] {EventLoop.class}, new Inline(embedded));
+        this.wire = null;
+        this.inline = inline(super.eventLoop());
     }
+
+    /** 새 접속의 채널(패킷 바이트가 지난다). 바닐라처럼 처리기를 단 뒤 {@link #register} 한다. */
+    public VirtualChannel(WireLink wire, Supplier<SocketAddress> remote) {
+        super(DefaultChannelId.newInstance(), false, false);
+        this.online = wire.real()::isActive;
+        this.remote = remote;
+        this.wire = wire;
+        this.loop = wire;
+        this.inline = inline(null);
+    }
+
+    private EventLoop inline(EventLoop embedded) {
+        return (EventLoop) Proxy.newProxyInstance(EventLoop.class.getClassLoader(), new Class<?>[] {EventLoop.class}, new Inline(embedded));
+    }
+
+    /** 패킷 바이트가 지나는 채널이면 진짜 채널과 잇는 처리기, 아니면 null. */
+    public WireLink wire() { return wire; }
+
+    @Override
+    protected SocketAddress localAddress0() { return wire == null ? super.localAddress0() : wire.real().localAddress(); }
+
+    @Override
+    public boolean isWritable() { return wire == null ? super.isWritable() : wire.real().isWritable(); }
 
     /** 파이프라인의 처리기 구성이 바뀔 때마다 부를 것을 건다. */
     public void watch(Runnable onChange) {
@@ -81,10 +115,10 @@ public final class VirtualChannel extends EmbeddedChannel {
     }
 
     /** 이 채널의 이벤트 루프를 진짜 네트워크 스레드로 바꾼다(null 이면 호출 스레드에서 바로 실행으로 되돌린다). */
-    public void loop(ConnectionInternals network) { loop = network; }
+    public void loop(Loop network) { loop = network; }
 
     /** 걸려 있는 네트워크 스레드(없으면 null). */
-    public ConnectionInternals loop() { return loop; }
+    public Loop loop() { return loop; }
 
     /** 이 스레드에서 다음 {@code execute} 하나를 줄 세우지 않고 그 자리에서 돌린다. */
     private static final ThreadLocal<Boolean> DIRECT = new ThreadLocal<>();
@@ -109,7 +143,7 @@ public final class VirtualChannel extends EmbeddedChannel {
     }
 
     private void run(Runnable task) {
-        ConnectionInternals l = loop;
+        Loop l = loop;
         Boolean direct = DIRECT.get();
         if (l != null && direct == null) {
             l.execute(task);
@@ -134,7 +168,7 @@ public final class VirtualChannel extends EmbeddedChannel {
 
         @Override
         public boolean inEventLoop(Thread thread) {
-            ConnectionInternals l = loop;
+            Loop l = loop;
             return l == null || (thread == Thread.currentThread() && l.inNetworkThread());
         }
 
@@ -199,7 +233,7 @@ public final class VirtualChannel extends EmbeddedChannel {
         @Override
         public Object invoke(Object proxy, java.lang.reflect.Method m, Object[] args) throws Throwable {
             String n = m.getName();
-            Object target = delegate;
+            Object target = delegate != null ? delegate : VirtualChannel.super.eventLoop();
             switch (n) {
                 case "execute":
                     if (args != null && args.length == 1) {
@@ -221,10 +255,10 @@ public final class VirtualChannel extends EmbeddedChannel {
                     if (args == null || args.length == 0) return "VirtualChannel.InlineEventLoop";
                     break;
                 case "submit", "invokeAll", "invokeAny":
-                    target = loop == null ? ImmediateEventExecutor.INSTANCE : submitter;   // 그 자리에서 돌고 끝난 future 를 준다
+                    target = wire != null ? wire.real().eventLoop() : loop == null ? ImmediateEventExecutor.INSTANCE : submitter;   // 그 자리에서 돌고 끝난 future 를 준다
                     break;
                 case "schedule", "scheduleAtFixedRate", "scheduleWithFixedDelay":
-                    target = GlobalEventExecutor.INSTANCE;      // 진짜 예약기
+                    target = wire != null ? wire.real().eventLoop() : GlobalEventExecutor.INSTANCE;      // 진짜 예약기
                     break;
                 default:
                     break;

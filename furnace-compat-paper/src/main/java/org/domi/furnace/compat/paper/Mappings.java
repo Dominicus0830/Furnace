@@ -331,7 +331,11 @@ final class Mappings {
                 }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.class, org.bukkit.event.player.PlayerGameModeChangeEvent.class,
                 f -> org.domi.furnace.compat.nms.NmsGameModes.event(p(f.player()), GameMode.valueOf(f.newGameMode().name()),
-                        org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.valueOf(f.cause().name())), (f, b) -> {});
+                        org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.valueOf(f.cause().name()), AdventureBridge.component(f.cancelMessage())),
+                (f, b) -> {
+                    var message = AdventureBridge.text(b.cancelMessage());
+                    if (!Objects.equals(message, f.cancelMessage())) f.setCancelMessage(message);
+                });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerToggleSneakEvent.class, org.bukkit.event.player.PlayerToggleSneakEvent.class,
                 f -> new org.bukkit.event.player.PlayerToggleSneakEvent(p(f.player()), f.isSneaking()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerToggleSprintEvent.class, org.bukkit.event.player.PlayerToggleSprintEvent.class,
@@ -341,6 +345,8 @@ final class Mappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerCommandPreprocessEvent.class, org.bukkit.event.player.PlayerCommandPreprocessEvent.class,
                 f -> f instanceof org.domi.furnace.api.event.player.PlayerSignCommandPreprocessEvent sign   // 표지판 클릭 명령 — Paper 처럼 같은 처리기에 하위 이벤트로 온다
                         ? new io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent(p(f.player()), f.message(),
+                                new java.util.HashSet<>(org.bukkit.Bukkit.getOnlinePlayers()),
+                                Compat.block(sign.world(), sign.pos()).getState() instanceof org.bukkit.block.Sign s ? s : null,
                                 sign.front() ? org.bukkit.block.sign.Side.FRONT : org.bukkit.block.sign.Side.BACK)
                         : new org.bukkit.event.player.PlayerCommandPreprocessEvent(p(f.player()), f.message()),
                 (f, b) -> {
@@ -1070,6 +1076,10 @@ final class Mappings {
         } else if (f.isUsingCustomKeyItem()) {
             f.resetKeyItem();
         }
+        var message = AdventureBridge.text(b.getLockedMessage());
+        if (!Objects.equals(message, f.lockedMessage())) f.setLockedMessage(message);
+        var sound = b.getLockedSound() == null ? null : AdventureBridge.sound(b.getLockedSound());
+        if (!Objects.equals(sound, f.lockedSound())) f.setLockedSound(sound);
     }
 
     private static void lockCheckToBukkit(org.domi.furnace.api.event.block.BlockLockCheckEvent f, io.papermc.paper.event.block.BlockLockCheckEvent b) {
@@ -1080,6 +1090,8 @@ final class Mappings {
         } else if (b.isUsingCustomKeyItemStack()) {
             b.resetKeyItem();
         }
+        if (!Objects.equals(f.lockedMessage(), AdventureBridge.text(b.getLockedMessage()))) b.setLockedMessage(AdventureBridge.component(f.lockedMessage()));
+        if (!Objects.equals(f.lockedSound(), b.getLockedSound() == null ? null : AdventureBridge.sound(b.getLockedSound()))) b.setLockedSound(AdventureBridge.sound(f.lockedSound()));
     }
 
     private static void registerInteractAndBlocks() {
@@ -1131,10 +1143,11 @@ final class Mappings {
                 }, (f, b) -> {
                     if (b.getNewCurrent() != f.newCurrent()) b.setNewCurrent(f.newCurrent());
                 });
-        // Paper BlockLockCheckEvent: 결과(ALLOW·DEFAULT·DENY)와 따로 정한 열쇠를 주고받는다. 알림 글·소리(Adventure)는 Furnace 이벤트에서만
+        // Paper BlockLockCheckEvent: 결과(ALLOW·DEFAULT·DENY)·따로 정한 열쇠·막힐 때의 글과 소리를 주고받는다
         EventBridge.reg(org.domi.furnace.api.event.block.BlockLockCheckEvent.class, io.papermc.paper.event.block.BlockLockCheckEvent.class,
                 f -> {
-                    var b = new io.papermc.paper.event.block.BlockLockCheckEvent(Compat.block(f.world(), f.pos()), p(f.player()), CompatItems.copyOf(f.heldItem()));
+                    var b = new io.papermc.paper.event.block.BlockLockCheckEvent(Compat.block(f.world(), f.pos()), p(f.player()), CompatItems.copyOf(f.heldItem()),
+                            AdventureBridge.component(f.lockedMessage()), AdventureBridge.sound(f.lockedSound()));
                     lockCheckToBukkit(f, b);
                     return b;
                 },

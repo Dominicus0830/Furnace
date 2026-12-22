@@ -1,6 +1,7 @@
 package net.minecraft.core;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.resources.ResourceKey;
@@ -84,14 +85,44 @@ public interface Holder<T> {
         public String toString() { return "Direct{" + value + "}"; }
     }
 
-    /** 레지스트리에 이름으로 매인 손잡이. Furnace 의 내장 레지스트리는 얼어 있어 항상 묶여 있다. */
+    /**
+     * 레지스트리에 이름으로 매인 손잡이. 두 꼴이 있다.
+     * <ul>
+     *   <li>서버 레지스트리의 것(owner 없음, {@link #Reference(ResourceKey, Object)}): 늘 묶여 있고 태그는 서버에 묻는다.</li>
+     *   <li>플러그인이 만든 레지스트리(Paper 몸통의 {@code new MappedRegistry})의 것: 바닐라처럼 소유자·이름·값·태그를 스스로 든다.</li>
+     * </ul>
+     */
     class Reference<T> implements Holder<T> {
 
-        private final ResourceKey<T> key;
+        /** 바닐라 Reference.Type: 이름이 먼저인 것과 값이 먼저인 것(intrusive). */
+        protected enum Type { STAND_ALONE, INTRUSIVE }
+
+        private final HolderOwner<T> owner;
+        private final Type type;
+        /** 묶인 태그. null 이면 서버의 지금 태그. */
+        private Set<TagKey<T>> tags;
+        private ResourceKey<T> key;
         private volatile T value;
+
+        /** 바닐라 생성자: 태그가 없는, 소유자가 있는 손잡이. */
+        protected Reference(Type type, HolderOwner<T> owner, ResourceKey<T> key, T value) {
+            this.type = type;
+            this.owner = owner;
+            this.tags = Set.of();
+            this.key = key;
+            this.value = value;
+        }
+
+        /** 바닐라: 이름만 있고 값은 나중에 묶는 손잡이. */
+        public static <T> Reference<T> createStandAlone(HolderOwner<T> owner, ResourceKey<T> key) { return new Reference<>(Type.STAND_ALONE, owner, key, null); }
+
+        /** 바닐라: 값만 있고 이름은 등록할 때 묶는 손잡이. */
+        public static <T> Reference<T> createIntrusive(HolderOwner<T> owner, T value) { return new Reference<>(Type.INTRUSIVE, owner, null, value); }
 
         /** 호환 모듈 전용 — 레지스트리 shim 이 만든다. */
         public Reference(ResourceKey<T> key, T value) {
+            this.type = key == null ? Type.INTRUSIVE : Type.STAND_ALONE;
+            this.owner = null;
             this.key = key;
             this.value = value;
         }
@@ -102,27 +133,46 @@ public interface Holder<T> {
          */
         public static <T> Reference<T> furnaceIntrusive(T value) { return new Reference<>(null, value); }
 
+        /** 바닐라 bindKey: 다른 이름에 이미 묶였으면 던진다. */
+        void bindKey(ResourceKey<T> key) {
+            if (this.key != null && key != this.key) throw new IllegalStateException("Can't change holder key: existing=" + this.key + ", new=" + key);
+            this.key = key;
+        }
+
+        /** 바닐라 bindTags. 서버 레지스트리의 손잡이는 태그의 주인이 서버라 받지 않는다(레지스트리 bindTags 와 같은 까닭). */
+        void bindTags(java.util.Collection<TagKey<T>> tags) {
+            if (owner == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Holder$Reference#bindTags", "tags of a server registry come from the server data packs");
+            this.tags = java.util.Collections.unmodifiableSet(new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(tags));
+        }
+
+        @Override
+        public boolean canSerializeIn(HolderOwner<T> owner) { return this.owner == null || this.owner.canSerializeIn(owner); }
+
         /**
          * 바닐라 bindValue(패키지 전용 — 플러그인은 리플렉션으로 부른다, Terra): 손잡이의 값을 정한다. 이름에 묶이지 않은(intrusive) 손잡이의 값은
          * 바꿀 수 없다.
          */
         void bindValue(T value) {
-            if (key == null && value != this.value) {
+            if (type == Type.INTRUSIVE && value != this.value) {
                 throw new IllegalStateException("Can't change holder " + key + " value: " + this.value + " -> " + value);
             }
             this.value = value;
         }
 
         public ResourceKey<T> key() {
-            if (key == null) throw new IllegalStateException("Trying to access unbound value '" + value + "' from registry");
+            if (key == null) throw new IllegalStateException("Trying to access unbound value '" + value + "' from registry" + (owner == null ? "" : " " + owner));
             return key;
         }
 
         @Override
-        public T value() { return value; }
+        public T value() {
+            T v = value;
+            if (v == null && owner != null) throw new IllegalStateException("Trying to access unbound value '" + key + "' from registry " + owner);
+            return v;
+        }
 
         @Override
-        public boolean isBound() { return key != null; }
+        public boolean isBound() { return key != null && (value != null || owner == null); }
 
         @Override
         public boolean is(ResourceLocation location) { return key().location().equals(location); }
@@ -137,13 +187,13 @@ public interface Holder<T> {
         public boolean is(Holder<T> other) { return other.is(key()); }
 
         @Override
-        public boolean is(TagKey<T> tag) { return key != null && org.domi.furnace.compat.nms.NmsTags.isTagged(key, tag); }
+        public boolean is(TagKey<T> tag) { return tags != null ? tags.contains(tag) : key != null && org.domi.furnace.compat.nms.NmsTags.isTagged(key, tag); }
 
         @Override
-        public Stream<TagKey<T>> tags() { return key == null ? Stream.of() : org.domi.furnace.compat.nms.NmsTags.tagsOf(key); }
+        public Stream<TagKey<T>> tags() { return tags != null ? tags.stream() : key == null ? Stream.of() : org.domi.furnace.compat.nms.NmsTags.tagsOf(key); }
 
         @Override
-        public Optional<ResourceKey<T>> unwrapKey() { return Optional.ofNullable(key); }
+        public Optional<ResourceKey<T>> unwrapKey() { return owner != null ? Optional.of(key()) : Optional.ofNullable(key); }
 
         @Override
         public Kind kind() { return Kind.REFERENCE; }

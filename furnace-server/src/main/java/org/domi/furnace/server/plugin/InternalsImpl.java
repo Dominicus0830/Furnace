@@ -391,7 +391,7 @@ public final class InternalsImpl implements Internals {
     @Override
     public Boolean changeGameMode(org.domi.furnace.api.entity.Player player, org.domi.furnace.api.entity.GameMode mode,
                                   org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause cause, boolean whole) {
-        return ((PlayerHandle) player).handle().vitals().changeGameMode(org.domi.furnace.server.world.GameMode.byId(mode.id()), cause, whole);
+        return ((PlayerHandle) player).handle().vitals().changeGameMode(org.domi.furnace.server.world.GameMode.byId(mode.id()), cause, null, whole);
     }
 
     @Override
@@ -828,6 +828,26 @@ public final class InternalsImpl implements Internals {
     public org.domi.furnace.api.internal.ConnectionInternals connection(org.domi.furnace.api.entity.Player player) {
         if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a player of this server: " + player);
         return ph.handle().channel() == null ? null : new ConnectionInternalsImpl(host.packetsImpl(), ph.handle());
+    }
+
+    @Override
+    public void onChannelOpen(org.domi.furnace.api.internal.ChannelHook hook) {
+        host.core().channelHooks(hook == null ? null : new org.domi.furnace.server.net.ChannelHooks() {
+            @Override
+            public void opened(io.netty.channel.Channel channel) { hook.opened(channel); }
+
+            @Override
+            public void compressed(io.netty.channel.Channel channel) { hook.compressed(channel); }
+
+            @Override
+            public void entering(io.netty.channel.Channel channel, org.domi.furnace.server.entity.Player player) { hook.entering(channel, host.player(player)); }
+        });
+    }
+
+    @Override
+    public org.domi.furnace.api.internal.SharedFrame sharedFrame(Object message) {
+        return message instanceof org.domi.furnace.server.net.io.CompressionEncoder.Precompressed p && p.body() != null
+                ? new org.domi.furnace.api.internal.SharedFrame(p, p.packetId(), p.body()) : null;
     }
 
     @Override

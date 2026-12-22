@@ -232,11 +232,10 @@ public final class ItemUse {
     // ------------------------------------------------------------------ 가방(BundleItem.use)
 
     /**
-     * BundleItem.use: 가방이 켜진 기능이고 비지 않았으면 내용을 비우고(컴포넌트를 빈 내용으로) 안의 아이템을 모두 흩어 떨구며(Player.drop(stack, true))
+     * BundleItem.use: 가방이 비지 않았으면(1.21.1 의 가방은 기능 플래그와 상관없이 늘 켜진 아이템) 내용을 비우고(컴포넌트를 빈 내용으로) 안의 아이템을 모두 흩어 떨구며(Player.drop(stack, true))
      * 소리(item.bundle.drop_contents, 음량 0.8, 높이 0.8 + 레벨 난수 × 0.4, 본인 제외)와 사용 통계 후 sidedSuccess. 아니면 FAIL.
      */
     private static Holder bundleUse(BlockLevel level, BlockActor player, ItemStack stack) {
-        if (!org.domi.furnace.server.data.FeatureFlags.isEnabled("minecraft:bundle")) return Holder.pass(stack);
         var contents = org.domi.furnace.server.menu.BundleContents.of(stack);
         if (contents == null || contents.isEmpty()) return Holder.fail(stack);
         ItemStack emptied = ItemTools.with(stack, org.domi.furnace.server.menu.BundleContents.KEY, java.util.List.of());

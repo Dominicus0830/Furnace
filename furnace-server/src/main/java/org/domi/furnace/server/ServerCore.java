@@ -943,6 +943,13 @@ public final class ServerCore {
     private volatile org.domi.furnace.server.net.ServerLoginContext login;
     private volatile Boolean enforceWhitelistOverride;
 
+    /** 플러그인이 접속 통로에 끼어들 때만 거는 걸개(없으면 null). */
+    private volatile org.domi.furnace.server.net.ChannelHooks channelHooks;
+
+    public void channelHooks(org.domi.furnace.server.net.ChannelHooks hooks) { this.channelHooks = hooks; }
+
+    public org.domi.furnace.server.net.ChannelHooks channelHooks() { return channelHooks; }
+
     /** 접속 처리가 쓰는 로그인 맥락(MOTD·최대 인원·아이콘의 살아 있는 값을 가진다). 로그인 맥락이 {@code core(...)} 로 스스로 붙인다. */
     public void attachLogin(org.domi.furnace.server.net.ServerLoginContext login) { this.login = login; }
 
@@ -1861,11 +1868,14 @@ public final class ServerCore {
                     finalDrops, ev.droppedExp(), ev.newExp(), ev.newLevel(), ev.newTotalExp(), keep, ev.shouldDropExperience(), false, ev.reviveHealth());
         }
         public boolean allowGameModeChange(Player player, org.domi.furnace.server.world.GameMode mode,
-                org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause cause) {
+                                           org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause cause, java.util.function.Consumer<Text> onCancel) {
             var events = events();
             if (!events.hasSubscribers(org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.class)) return true;
-            return !events.call(new org.domi.furnace.api.event.player.PlayerGameModeChangeEvent(pluginHost.player(player),
-                    org.domi.furnace.api.entity.GameMode.byId(mode.id()), cause)).isCancelled();
+            // Paper: 명령은 빈 글로 시작하고(취소하면 빈 글이라도 보낸다) 나머지는 null
+            var ev = events.call(new org.domi.furnace.api.event.player.PlayerGameModeChangeEvent(pluginHost.player(player),
+                    org.domi.furnace.api.entity.GameMode.byId(mode.id()), cause, onCancel == null ? null : Text.empty()));
+            if (ev.isCancelled() && onCancel != null && ev.cancelMessage() != null) onCancel.accept(ev.cancelMessage());
+            return !ev.isCancelled();
         }
         public float borderDamage(double x, double y, double z) {
             return border.computePlayerDamage(x - 0.3, z - 0.3, x + 0.3, z + 0.3, x, z);

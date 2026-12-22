@@ -89,24 +89,26 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   # Paper 는 청크 보내기를 moonrise 가 맡아 이 필드를 EMPTY 로만 둔다(쓰는 곳은 플러그인뿐)
   chunkTrackingView:Lnet/minecraft/server/level/ChunkTrackingView; => client = org.domi.furnace.compat.nms.NmsPlayerState.emptyTrackingView()
   # 플레이어 자체 값(2026-12-22): 서버의 PlayerNamedFields 표
-  lastSentHealth:F => server read=owner write
-  lastSentFood:I => server read=owner write
-  lastSentExp:I => server read=owner write
-  newExp:I => server read=owner write
-  newLevel:I => server read=owner write
-  newTotalExp:I => server read=owner write
-  keepLevel:Z => server read=owner write
-  spawnExtraParticlesOnFall:Z => server read=owner write
-  containerCounter:I => server read=owner write
-  timeOffset:J => server read=owner write
-  relativeTime:Z => server read=owner write
-  levitationStartTime:I => server read=owner write
+  lastSentHealth => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerLastSentHealth read=owner write
+  lastSentFood => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerLastSentFood read=owner write
+  lastSentExp => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerLastSentExp read=owner write
+  newExp => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerNewExp read=owner write
+  newLevel => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerNewLevel read=owner write
+  newTotalExp => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerNewTotalExp read=owner write
+  keepLevel => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerKeepLevel read=owner write
+  spawnExtraParticlesOnFall => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerSpawnExtraParticlesOnFall read=owner write
+  containerCounter => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerContainerCounter read=owner write
+  timeOffset => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerTimeOffset read=owner write
+  relativeTime => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerRelativeTime read=owner write
+  levitationStartTime => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerLevitationStartTime read=owner write
   lastKnownClientMovement:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.lastKnownClientMovement read=owner write
   levitationStartPos:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.levitationStartPos read=owner write
   startingToFallPosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.startingToFallPosition read=owner write
   enteredLavaOnVehiclePosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.enteredLavaOnVehiclePosition read=owner write
   wardenSpawnTracker:Lnet/minecraft/world/entity/monster/warden/WardenSpawnTracker; => org.domi.furnace.compat.nms.NmsLinkedWardenTracker.of read=any
-  isChangingDimension:Z => server read=any write   # 포털로 옮긴 뒤 클라이언트가 위치를 확인할 때까지(12-22)
+  pluginRainPosition:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPosition read=any
+  pluginRainPositionPrevious:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPositionPrevious read=any
+  isChangingDimension => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerIsChangingDimension read=any write   # 포털로 옮긴 뒤 클라이언트가 위치를 확인할 때까지(12-22)
   wonGame:Z => org.domi.furnace.compat.nms.NmsServerFields.wonGame read=any write
   enteredNetherPosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.enteredNetherPosition read=owner write
   # 열린 창 닫기(Player.containerMenu 리다이렉트와 짝 — 서버가 창을 닫고 필드를 맞춘다, 2026-12-17)

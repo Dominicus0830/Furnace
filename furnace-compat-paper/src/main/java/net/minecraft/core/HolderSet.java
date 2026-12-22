@@ -105,9 +105,14 @@ public interface HolderSet<T> extends Iterable<Holder<T>> {
         public int hashCode() { return contents.hashCode(); }
     }
 
-    /** 태그 묶음. {@code contains} 는 바닐라처럼 {@code holder.is(key)}. */
+    /**
+     * 태그 묶음. {@code contains} 는 바닐라처럼 {@code holder.is(key)}. 서버 레지스트리의 묶음은 내용을 서버에서 읽고(source), 플러그인이 만든
+     * 레지스트리의 묶음은 바닐라처럼 소유자를 알고 {@link #bind} 로 받은 내용을 든다.
+     */
     class Named<T> extends ListBacked<T> {
 
+        /** 바닐라 소유자. 서버 레지스트리의 묶음이면 null. */
+        private final HolderOwner<T> owner;
         private final TagKey<T> key;
         private final Supplier<List<Holder<T>>> source;
         /**
@@ -116,8 +121,21 @@ public interface HolderSet<T> extends Iterable<Holder<T>> {
          */
         private volatile List<Holder<T>> contents = List.of();
 
+        /** 바닐라 생성자: 빈 묶음. 내용은 {@link #bind} 로 받는다. */
+        Named(HolderOwner<T> owner, TagKey<T> key) {
+            this.owner = owner;
+            this.key = key;
+            this.source = null;
+        }
+
+        void bind(List<Holder<T>> contents) { this.contents = List.copyOf(contents); }
+
+        @Override
+        public boolean canSerializeIn(HolderOwner<T> owner) { return this.owner == null || this.owner.canSerializeIn(owner); }
+
         /** 호환 모듈 전용 — 레지스트리 shim 이 만든다. source 는 부를 때마다 지금 태그 내용을 준다. */
         public Named(TagKey<T> key, Supplier<List<Holder<T>>> source) {
+            this.owner = null;
             this.key = key;
             this.source = source;
             try {
@@ -131,6 +149,7 @@ public interface HolderSet<T> extends Iterable<Holder<T>> {
 
         @Override
         protected List<Holder<T>> contents() {
+            if (source == null) return contents;
             List<Holder<T>> now = source.get();
             this.contents = now;
             return now;

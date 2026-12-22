@@ -244,6 +244,19 @@ public final class NmsRecipeManager extends RecipeManager {
         }
     }
 
+    /** NMS 제작 격자가 기억하는 지금 레시피(Paper CraftingContainer#getCurrentRecipe)의 Bukkit 꼴. 없거나 전체 껍데기가 없는 축소 빌드면 null. */
+    static org.bukkit.inventory.Recipe currentRecipe(net.minecraft.world.Container matrix) {
+        try {
+            Object holder = Class.forName("net.minecraft.world.inventory.CraftingContainer", false, Recipe.class.getClassLoader()).getMethod("getCurrentRecipe").invoke(matrix);
+            return holder instanceof RecipeHolder<?> h
+                    ? Calls.toBukkitRecipe(h.value(), org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(h.id())) : null;
+        } catch (NoSuchMethodException thinBuild) {
+            return null;
+        } catch (ReflectiveOperationException e) {
+            throw Calls.sneaky(e.getCause() == null ? e : e.getCause());
+        }
+    }
+
     /** 껍데기(Paper) Recipe 의 메서드·코덱 — 얇은 손 Recipe 인터페이스에 없는 것이라 이름으로 닿는다. */
     private static final class Calls {
         private static final MethodHandle GET_TYPE;

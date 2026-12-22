@@ -45,7 +45,9 @@ public final class PlayerStateCommands {
         int changed = 0;
         GameMode forced = server.forcedGameMode();
         if (forced != null) {
-            for (Player p : server.players()) if (p.vitals().setGameMode(forced, Cause.DEFAULT_GAMEMODE)) changed++;
+            for (Player p : server.players()) {
+                if (p.vitals().setGameMode(forced, Cause.DEFAULT_GAMEMODE, m -> source.sendSuccess(() -> m, false))) changed++;
+            }
         }
         source.sendSuccess(() -> Text.translatable("commands.defaultgamemode.success", modeName(mode)), true);
         return changed;
@@ -64,7 +66,7 @@ public final class PlayerStateCommands {
     private static int setMode(CommandContext<CommandSource> c, Collection<Player> targets, GameMode mode) {
         int changed = 0;
         for (Player p : targets) {
-            if (p.vitals().setGameMode(mode, Cause.COMMAND)) {
+            if (p.vitals().setGameMode(mode, Cause.COMMAND, m -> c.getSource().sendSuccess(() -> m, true))) {
                 logGameModeChange(c.getSource(), p, mode);
                 changed++;
             }

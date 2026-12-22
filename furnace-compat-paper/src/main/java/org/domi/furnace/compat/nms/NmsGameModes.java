@@ -36,12 +36,11 @@ public final class NmsGameModes {
 
     private static final ConcurrentHashMap<UUID, Call> CALLS = new ConcurrentHashMap<>();
 
-    /** 서버 이벤트를 Bukkit 이벤트로 옮길 때: 플러그인이 NMS 로 부른 것이면 그 문구로 만들고 기억한다. */
-    public static PlayerGameModeChangeEvent event(org.bukkit.entity.Player player, GameMode mode, Cause cause) {
+    /** 서버 이벤트를 Bukkit 이벤트로 옮길 때: 플러그인이 NMS 로 부른 것이면 그 문구로 만들고 기억한다. 아니면 서버 이벤트의 취소 글. */
+    public static PlayerGameModeChangeEvent event(org.bukkit.entity.Player player, GameMode mode, Cause cause, Component message) {
         Call c = CALLS.get(player.getUniqueId());
         if (c != null && c.mode == mode && c.cause == cause) return c.event = new PlayerGameModeChangeEvent(player, mode, cause, c.message);
-        boolean command = cause == Cause.COMMAND || cause == Cause.DEFAULT_GAMEMODE;
-        return new PlayerGameModeChangeEvent(player, mode, cause, command ? Component.empty() : null);   // Paper: 명령만 빈 문구에서 시작한다
+        return new PlayerGameModeChangeEvent(player, mode, cause, message);
     }
 
     /** 바꾸고 이벤트를 돌려준다(취소됐으면 취소된 이벤트, 이미 그 모드면 null). whole 이면 {@code ServerPlayer#setGameMode} 의 나머지까지. */

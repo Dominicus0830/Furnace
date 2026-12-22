@@ -19,6 +19,12 @@ class DedicatedServer {
     /** 바닐라: server.properties sync-chunk-writes(지역 파일을 쓸 때마다 디스크에 내리는가). */
     public boolean forceSynchronousWrites() { return org.domi.furnace.api.Furnace.server().internals().chunks().syncChunkWrites(); }
 
+    /** 바닐라: server.properties 의 debug(기본 false). */
+    @Override
+    public boolean isDebugging() {
+        return Boolean.parseBoolean(org.domi.furnace.api.internal.Internals.get().serverProperties().getProperty("debug", "false"));
+    }
+
     /** 바닐라: server.properties 의 white-list 만 저장한다 — Furnace 서버 설정 파일로(Paper 몸통은 따로 쥔 사본을 써서 서버가 모른다). */
     public void storeUsingWhiteList(boolean value) { org.domi.furnace.api.internal.Internals.get().storeWhiteList(value); }
 

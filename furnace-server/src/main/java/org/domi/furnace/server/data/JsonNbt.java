@@ -21,25 +21,45 @@ import org.domi.furnace.server.net.io.nbt.NbtList;
 public final class JsonNbt {
     private JsonNbt() {}
 
+    /** 자리(".effects.fog_color", 리스트 원소는 끝에 "[]")에 놓인 숫자의 NBT 종류를 정한다. null 을 돌려주면 {@link #smallest}. */
+    interface Numbers {
+        Object number(String path, BigDecimal value);
+    }
+
+    private static final Numbers SMALLEST = (path, value) -> null;
+
     /** JSON 객체 → compound. */
-    public static NbtCompound compound(JsonObject o) {
+    public static NbtCompound compound(JsonObject o) { return compound(o, "", SMALLEST); }
+
+    /** 위와 같고 숫자 종류는 numbers 가 자리로 정한다(코덱이 쓰는 종류 그대로 보낼 때). */
+    static NbtCompound compound(JsonObject o, Numbers numbers) { return compound(o, "", numbers); }
+
+    private static NbtCompound compound(JsonObject o, String path, Numbers numbers) {
         NbtCompound c = new NbtCompound();
         for (var e : o.entrySet()) {
-            Object v = convert(e.getValue());
+            Object v = convert(e.getValue(), numbers == SMALLEST ? path : path + "." + e.getKey(), numbers);
             if (v != null) c.put(e.getKey(), v);
         }
         return c;
     }
 
     /** JSON 값 → NBT 값(null 이면 null). */
-    public static Object convert(JsonElement e) {
+    public static Object convert(JsonElement e) { return convert(e, "", SMALLEST); }
+
+    private static Object convert(JsonElement e, String path, Numbers numbers) {
         if (e == null || e.isJsonNull()) return null;
-        if (e instanceof JsonObject o) return compound(o);
-        if (e instanceof JsonArray a) return list(a);
+        if (e instanceof JsonObject o) return compound(o, path, numbers);
+        if (e instanceof JsonArray a) return list(a, path, numbers);
         JsonPrimitive p = e.getAsJsonPrimitive();
         if (p.isString()) return p.getAsString();
         if (p.isBoolean()) return (byte) (p.getAsBoolean() ? 1 : 0);
         BigDecimal value = p.getAsBigDecimal();
+        Object typed = numbers.number(path, value);
+        return typed != null ? typed : smallest(value);
+    }
+
+    /** 값이 담기는 가장 작은 숫자 종류. */
+    private static Object smallest(BigDecimal value) {
         try {
             long l = value.longValueExact();
             if ((byte) l == l) return (byte) l;
@@ -53,10 +73,11 @@ public final class JsonNbt {
         }
     }
 
-    private static Object list(JsonArray a) {
+    private static Object list(JsonArray a, String path, Numbers numbers) {
         List<Object> items = new ArrayList<>(a.size());
+        String at = numbers == SMALLEST ? path : path + "[]";
         for (JsonElement el : a) {
-            Object v = convert(el);
+            Object v = convert(el, at, numbers);
             if (v != null) items.add(v);
         }
         if (items.isEmpty()) return new NbtList(NbtIo.TAG_END);

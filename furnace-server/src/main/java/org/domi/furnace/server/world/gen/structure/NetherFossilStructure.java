@@ -31,7 +31,7 @@ public final class NetherFossilStructure extends StructureType {
         int z = c.minBlockZ() + random.nextInt(16);
         int seaLevel = c.terrain.seaLevel();
         // WorldGenerationContext(minGenY = max(차원 min, 생성기 min), genDepth) — 네더는 0 / 128
-        int y = height.sample(random, c.terrain.minY(), c.terrain.genDepth());
+        int y = height.sample(random, c.terrain.contextMinY(), c.terrain.contextDepth());
         BlockAttrs a = BlockAttrs.get();
         // getBaseColumn(x, z) 를 위에서 아래로: 위 칸이 공기이고 아래 칸이 영혼 모래이거나 윗면이 단단하면 멈춘다
         while (y > seaLevel) {

@@ -10,19 +10,36 @@ import org.bukkit.persistence.PersistentDataType;
  * Paper CraftPersistentDataContainer — 플러그인이 받는 영속 데이터 묶음은 아이템 메타·엔티티·블록 엔티티·중첩 묶음 모두 이 한 클래스다
  * (Paper 관측표 itemmeta.*.pdc·entity.*.pdc, T-264 P2c-4). Furnace 는 저장 방식이 둘이라 몸을 따로 둔다: 메모리 맵(ItemPdc — 메타·스냅숏·중첩)과
  * 주인 스레드에서 지금 값을 읽고 쓰는 살아 있는 몸(LivePdc — 엔티티·놓인 블록 엔티티). 이 클래스는 그 몸에 그대로 맡기고 어댑터 문맥만 Paper 처럼
- * 따로 쥔다. 생성자·{@link #furnaceBody} 는 Furnace 전용이라 패키지 전용이고 호환 계층은 PdcViews 로 만든다.
+ * 따로 쥔다. 몸을 받는 생성자·{@link #furnaceBody} 는
+ * Furnace 전용이라 패키지 전용이고 호환 계층은 PdcViews 로 만든다. 플러그인은 Paper 처럼 형식 표를 받는 생성자로 메모리 묶음을 만든다.
  */
 public class CraftPersistentDataContainer extends io.papermc.paper.persistence.PaperPersistentDataContainerView implements PersistentDataContainer {
 
     private final PersistentDataContainer body;
-    private final CraftPersistentDataAdapterContext adapterContext = new CraftPersistentDataAdapterContext();
+    private final CraftPersistentDataTypeRegistry registry;
+    private final CraftPersistentDataAdapterContext adapterContext;
 
-    CraftPersistentDataContainer(PersistentDataContainer body) {
+    CraftPersistentDataContainer(PersistentDataContainer body) { this(body, new CraftPersistentDataTypeRegistry()); }
+
+    /** Paper: 빈 메모리 묶음. */
+    public CraftPersistentDataContainer(CraftPersistentDataTypeRegistry registry) { this(new org.domi.furnace.compat.paper.ItemPdc(null), registry); }
+
+    /** Paper: 태그들을 옮겨 담은 메모리 묶음(받은 지도와 이어지지 않는다). */
+    public CraftPersistentDataContainer(java.util.Map<String, net.minecraft.nbt.Tag> tags, CraftPersistentDataTypeRegistry registry) {
+        this(registry);
+        putAll(tags);
+    }
+
+    private CraftPersistentDataContainer(PersistentDataContainer body, CraftPersistentDataTypeRegistry registry) {
         this.body = body;
+        this.registry = registry;
+        this.adapterContext = new CraftPersistentDataAdapterContext(registry);
         if (body instanceof org.domi.furnace.compat.paper.PdcBody b) b.useContext(adapterContext);
     }
 
     PersistentDataContainer furnaceBody() { return body; }
+
+    public CraftPersistentDataTypeRegistry getDataTagTypeRegistry() { return registry; }
 
     private static PersistentDataContainer unwrap(PersistentDataContainer c) { return c instanceof CraftPersistentDataContainer w ? w.body : c; }
 

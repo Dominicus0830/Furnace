@@ -13,12 +13,13 @@ public final class RelightCompute implements LightWorld {
     public static final class Column {
         public final int cx, cz;
         final LevelLight.StateReader blocks;
-        final ChunkLight light = new ChunkLight();
+        final ChunkLight light;
 
-        Column(int cx, int cz, LevelLight.StateReader blocks) {
+        Column(int cx, int cz, LevelLight.StateReader blocks, ChunkLight light) {
             this.cx = cx;
             this.cz = cz;
             this.blocks = blocks;
+            this.light = light;
         }
     }
 
@@ -46,7 +47,7 @@ public final class RelightCompute implements LightWorld {
     public void addColumn(int cx, int cz, LevelLight.StateReader blocks) {
         long key = key(cx, cz);
         if (find(key) != null) return;
-        Column c = new Column(cx, cz, blocks);
+        Column c = new Column(cx, cz, blocks, ChunkLight.forHeight(minY, maxY));
         put(key, c);
         columns.add(c);
     }

@@ -1,0 +1,40 @@
+# 증명기가 못 하는 필드 짝을 사람이 견준 기록 (2026-12-22)
+
+러너의 필드 짝 증명기(`tools/runner/proof/FieldProof.java`)는 명세의 새 `=> server` 줄을 모두 검사하고 하나라도 못 하면 PR 을 떨어뜨린다. 증명되는 것은 원시형·UUID·열거형이고
+두 쪽의 쓰는 메서드와 쓰는 값 모양이 똑같은 칸뿐이다. 못 하는 칸은 `=> server` 로 적지 않고 `NmsEntityServerFields` 손 접근자로 잇는다. 이 문서는 그 칸마다 Paper 바이트코드와
+서버 소스를 견준 결과다. 로컬에서 미리 돌리는 법(몇 초):
+
+    python3 -I tools/runner/proof/new-redirects.py $(git merge-base origin/<기준> HEAD) furnace-compat-paper/src/shimspec > new.txt
+    java -cp <asm>:<asm-tree> tools/runner/proof/FieldProof.java <paper-server-mojmap.jar> furnace-server/build/classes/java/main furnace-server/src/main/java \
+         furnace-compat-paper/src/shimspec - out.tsv check new.txt
+
+## 증명이 찾아 준 실제 차이 (서버를 고침)
+- `AbstractPiglin.timeInOverworld`(그리고 같은 꼴의 `Hoglin`): Paper `finishConversion` 은 변환 이벤트가 취소되면 0 으로 되돌린다. 서버는 안 되돌려서, 플러그인이 변환을 취소하면
+  300틱이 지난 뒤 매 틱 변환 소리와 이벤트가 되풀이됐다. 이제 0 으로 되돌린다(`ItemEntityEventsTest.cancelledZombificationStartsCountingAgain`).
+
+## 형이 바뀌는 칸 (값은 같고 담는 형만 다르다)
+위치(`BlockPos`)·벡터(`Vec3`)·방향(서버는 번호)·엔티티 참조·몹이 쥔 목표·피해 원인. 증명기는 이 형을 아예 다루지 않는다. 바꾸는 규칙은 `NmsEntityFields.named<꼴>` 에 있고,
+이 region 에 없는 엔티티를 넣으면 던진다.
+
+## 원시형인데 모양이 다른 칸
+| 칸 | 증명기가 멈춘 까닭 | 견준 결과 |
+|---|---|---|
+| WanderingTrader canDrinkMilk·canDrinkPotion, EyeOfEnder life·surviveAfterDeath, ZombieVillager conversionStarter, Entity hasVisualFire·freezeLocked | 서버에만 쓰는 메서드가 더 있음 | 그 메서드는 Bukkit API 가 부르는 설정 메서드. Paper 는 CraftBukkit 이 필드에 바로 쓴다 |
+| ZombieVillager villagerConversionTime | 서버 `stopConverting` | CraftVillagerZombie.setConversionTime(음수)가 하는 일과 같음 |
+| Villager increaseProfessionLevelOnUpdate | Paper 는 `rewardTradeXp`, 서버는 `processTrade` 에서 씀 | 서버가 두 메서드를 한 몸통으로 합쳤을 뿐 같은 조건·같은 값 |
+| Panda sitAmount | 쓰는 횟수 2 대 1 | if/else 두 대입과 삼항식 하나. 같은 식 |
+| ShulkerBullet targetDeltaX·Y·Z | 0 상수 대 `?` | 서버는 `a = b = c = 0.0` 으로 이어 써서 상수로 안 보임. 같은 값 |
+| Entity numCollisions | 서버는 `PushScratch` 가 씀 | Paper `pushEntities` 와 같은 식. 다른 region 의 플레이어만 안 센다(문서화된 규칙) |
+| Entity verticalCollisionBelow·wasOnFire | 이름 있는 짝 메서드의 인자 모양이 다름 | `move` 안의 같은 자리·같은 식 |
+| Entity xRot | Paper `saveWithoutId` 가 NaN 이면 0 으로 고쳐 씀 | 서버 `setXRot` 은 유한한 값만 받는다 |
+| LivingEntity skipDropExperience | Paper `ServerPlayer.reset` 이 되살아날 때 끔 | 서버 플레이어는 죽음마다 새 기록(`PlayerVitals` 의 죽음 객체)이라 끌 것이 없다 |
+| LivingEntity lastDamageStamp | Paper `handleDamageEvent` | 클라이언트만 부르는 메서드 |
+| Zombie canBreakDoors | 메서드 참조 `canBreakDoors()` 를 필드 핸들로 봄 | 같은 이름의 메서드라 필드와 무관 |
+| Boat isAboveBubbleColumn, EvokerFangs lifeTicks, Entity xOld·yOld·zOld·walkDist·persistentInvisibility, ArmorStand noTickEquipmentDirty | 바이트코드 정렬이 옆 필드도 가리킴 | 같은 메서드에서 나란히 쓰는 이웃 필드 때문. 쓰는 자리와 식은 짝끼리 같음 |
+| AbstractMinecartContainer·ChestBoat maxStack | 서버에 쓰는 메서드가 없음 | Paper `setMaxStackSize` 는 플러그인만 부르고, 서버 칸은 이 접근자로만 바뀐다. 처음 값 99 도 같다 |
+| Sheep eatAnimationTick | Paper `aiStep`·`handleEntityEvent` 도 씀 | 두 곳 모두 클라이언트 쪽만(`isClientSide`, 엔티티 사건 받기). 서버 쪽 `customServerAiStep` 은 같음 |
+| LivingEntity swimAmount·fallFlyTicks | 쓰는 횟수 2 대 1 | if/else 두 대입과 삼항식 하나. 같은 식 |
+| Chicken flap·flapSpeed·flapping | 바이트코드 정렬이 옆 필드도 가리킴 | 세 칸을 한 메서드에서 이어 쓰기 때문. 식은 같음 |
+| Parrot flap·oFlap·flapSpeed·oFlapSpeed·flapping | Paper 는 `calculateFlapping`, 서버는 `aiStep` 안에 펴 씀 | 부르는 자리·순서·식이 같음 |
+| ServerPlayer isChangingDimension | 서버 플레이어는 엔티티 폴더의 `ServerPlayer` 가 아니라 `Player`·`PlayerVitals` | 접속한 플레이어 표(`PlayerNamedFields`)가 그 칸을 읽고 쓴다. ServerPlayer 의 칸은 모두 증명기 대상 밖이다 |
+| ServerPlayer lastSentHealth·lastSentFood·lastSentExp·newExp·newLevel·newTotalExp·keepLevel·spawnExtraParticlesOnFall·containerCounter·timeOffset·relativeTime·levitationStartTime | 위와 같이 서버 엔티티 클래스가 아님 | 까닭과 서버 칸은 [플레이어 자체 값 설계](../../compat/player-own-values-2026-12-22.md) |

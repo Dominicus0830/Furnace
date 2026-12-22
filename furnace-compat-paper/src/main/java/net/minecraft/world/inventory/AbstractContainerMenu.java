@@ -225,13 +225,37 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
         throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#quickMoveStack", "a menu object a plugin created must override quickMoveStack (abstract in vanilla)");
     }
 
-    /** {@link #stillValid} 와 같은 까닭의 몸통: 서버가 연 창이면 서버 창의 바뀐 칸 알리기(메뉴 잠금 안), 플러그인이 만든 창은 바닐라처럼 하위 클래스의 몫이라 던진다. */
+    /**
+     * 서버 창이 있으면 서버 창의 바뀐 칸 알리기(메뉴 잠금 안). 아직 붙지 않은 플러그인 창은 바닐라에서도 알릴 상대(동기화 상대·듣는 이)가 없어 데이터 칸의
+     * "바뀜" 표시만 지워진다 — 서버 창에 붙을 때 서버가 칸 전부를 새로 보낸다.
+     */
     public void broadcastChanges() {
         if (furnaceServerWindow()) {
             org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$broadcastChanges(this);
             return;
         }
-        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#broadcastChanges", "a menu object a plugin created is not a window of the server");
+        for (DataSlot d : furnaceDataSlots) d.checkAndClearUpdateFlag();
+    }
+
+    /** 바닐라 sendAllDataToRemote: 칸·커서·데이터 칸 전부를 동기화 상대에 보낸다. 아직 붙지 않은 플러그인 창은 동기화 상대가 없어 보낼 곳이 없다. */
+    public void sendAllDataToRemote() {
+        if (furnaceServerWindow()) org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$sendAllDataToRemote(this);
+    }
+
+    /** 바닐라 broadcastFullState: 듣는 이에게 칸 전부를 다시 알리고 {@link #sendAllDataToRemote}. */
+    public void broadcastFullState() {
+        if (furnaceServerWindow()) {
+            org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$broadcastFullState(this);
+            return;
+        }
+        for (DataSlot d : furnaceDataSlots) d.checkAndClearUpdateFlag();
+        sendAllDataToRemote();
+    }
+
+    /** 바닐라 slotsChanged: 바뀐 칸 알리기. 창 종류의 하위 클래스가 결과 셈을 얹고 여기로 올라온다. */
+    public void slotsChanged(net.minecraft.world.Container container) {
+        if (furnaceServerWindow()) org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$slotsChanged(this, container);
+        else broadcastChanges();
     }
 
     /**

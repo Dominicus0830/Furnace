@@ -16,6 +16,15 @@ import org.domi.furnace.api.Furnace;
  */
 public final class NmsAttributes {
 
+    /** 바닐라 1.21.1 Attributes 정의의 감정(적지 않은 것은 POSITIVE). */
+    private static Attribute.Sentiment sentiment(String id) {
+        return switch (id) {
+            case "minecraft:generic.burning_time", "minecraft:generic.fall_damage_multiplier" -> Attribute.Sentiment.NEGATIVE;
+            case "minecraft:generic.gravity", "minecraft:generic.scale" -> Attribute.Sentiment.NEUTRAL;
+            default -> Attribute.Sentiment.POSITIVE;
+        };
+    }
+
     private NmsAttributes() {}
 
     /** 바닐라 1.21.1 에서 setSyncable(true) 를 부르지 않는 속성. */

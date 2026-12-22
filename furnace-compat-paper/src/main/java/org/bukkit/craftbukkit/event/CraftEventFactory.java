@@ -1294,4 +1294,14 @@ public class CraftEventFactory {
         event.getInventory().setItem(resultSlot, event.getResult());
         container.broadcastChanges();
     }
+
+    /** Paper: 제작 격자가 바뀌어 결과를 정하기 직전의 PrepareItemCraftEvent. 처리기가 정한 결과를 돌려준다. */
+    public static net.minecraft.world.item.ItemStack callPreCraftEvent(net.minecraft.world.inventory.CraftingContainer matrix, net.minecraft.world.Container resultInventory,
+            net.minecraft.world.item.ItemStack result, org.bukkit.inventory.InventoryView lastCraftView, boolean isRepair) {
+        var inventory = new org.bukkit.craftbukkit.inventory.CraftInventoryCrafting(matrix, resultInventory);
+        inventory.setResult(org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(result));
+        var event = new org.bukkit.event.inventory.PrepareItemCraftEvent(inventory, lastCraftView, isRepair);
+        Bukkit.getPluginManager().callEvent(event);
+        return org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getInventory().getResult());
+    }
 }

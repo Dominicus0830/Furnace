@@ -187,6 +187,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
         Zoglin zoglin = new Zoglin(level, level.nextEntityId());
         zoglin = convertTo(zoglin, true, "PIGLIN_ZOMBIFIED");
         if (zoglin != null) zoglin.addEffect(new MobEffectInstance(MobEffect.NAUSEA, 200, 0));
+        else timeInOverworld = 0;   // Paper: 변환이 취소되면 처음부터 다시 센다
     }
 
     @Override
