@@ -13,6 +13,15 @@ public final class ItemBehaviorHooks {
 
         /** 오른쪽 클릭: hit 이 null 이면 허공(Item.use), 아니면 블록(Item.useOn). 손을 바꿨으면 actor 에 써 둔다. 플레이어가 아니거나 동작이 없으면 PASS. */
         InteractionResult use(BlockLevel level, BlockActor actor, int hand, ItemStack stack, Hit hit);
+
+        /** 근접 공격으로 생물(target)을 맞힌 뒤(Item.hurtEnemy 자리). */
+        void hurtEnemy(org.domi.furnace.server.entity.Player attacker, org.domi.furnace.server.entity.Targetable target, ItemStack weapon);
+
+        /** 블록을 캔 뒤(Item.mineBlock 자리, 크리에이티브 제외). state 는 부수기 전 상태. */
+        void mineBlock(BlockLevel level, BlockActor actor, Pos pos, int state, ItemStack tool);
+
+        /** 플레이어 틱의 Inventory.tick 자리: 인벤토리 칸마다 걸린 동작의 inventoryTick. */
+        void inventoryTick(org.domi.furnace.server.entity.Player p);
     }
 
     private static volatile Handler handler;

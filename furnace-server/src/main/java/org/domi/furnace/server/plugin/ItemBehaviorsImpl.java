@@ -16,7 +16,9 @@ import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.ItemBehaviorHooks;
 import org.domi.furnace.server.block.PlayerActor;
+import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.entity.PlayerInventory;
 import org.domi.furnace.server.i18n.Lang;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
@@ -104,5 +106,54 @@ final class ItemBehaviorsImpl implements ItemBehaviors, ItemBehaviorHooks.Handle
             case CONSUME -> InteractionResult.CONSUME;
             case FAIL -> InteractionResult.FAIL;
         };
+    }
+
+    @Override
+    public void hurtEnemy(org.domi.furnace.server.entity.Player attacker, org.domi.furnace.server.entity.Targetable target, ItemStack weapon) {
+        ItemBehavior b = find(weapon);
+        if (b == null) return;
+        org.domi.furnace.api.entity.Entity t = target instanceof org.domi.furnace.server.entity.Player tp ? host.player(tp)
+                : target instanceof org.domi.furnace.server.entity.Entity e ? EntityHandle.of(host, e) : null;
+        if (t == null) return;
+        try {
+            b.hurtEnemy(host.player(attacker), t, ApiConvert.item(weapon, host.core().world().itemRegistry()));
+        } catch (RuntimeException | LinkageError e) {
+            failed(b, "hurtEnemy", e);
+        }
+    }
+
+    @Override
+    public void mineBlock(BlockLevel level, BlockActor actor, Pos pos, int state, ItemStack tool) {
+        ItemBehavior b = find(tool);
+        if (b == null || !(actor instanceof PlayerActor pa)) return;
+        var world = host.core().world();
+        try {
+            b.mineBlock(host.player(pa.player()), host.worldHandle(level.dimension()), new BlockPos(pos.x(), pos.y(), pos.z()),
+                    ApiConvert.block(state, world.blockRegistry()), ApiConvert.item(tool, world.itemRegistry()));
+        } catch (RuntimeException | LinkageError e) {
+            failed(b, "mineBlock", e);
+        }
+    }
+
+    /** 틱마다 불리니 예외 경고는 동작마다 한 번만. */
+    private final java.util.Set<ItemBehavior> tickFailed = ConcurrentHashMap.newKeySet();
+
+    @Override
+    public void inventoryTick(org.domi.furnace.server.entity.Player p) {
+        var inv = p.inventory();
+        if (inv == null) return;
+        int selected = inv.selected();
+        org.domi.furnace.api.entity.Player api = null;
+        for (int i = 0; i < PlayerInventoryHandle.SIZE; i++) {
+            ItemStack s = inv.get(PlayerInventory.windowSlot(i));
+            ItemBehavior b = find(s);
+            if (b == null) continue;
+            if (api == null) api = host.player(p);
+            try {
+                b.inventoryTick(api, ApiConvert.item(s, host.core().world().itemRegistry()), i, i == selected);
+            } catch (RuntimeException | LinkageError e) {
+                if (tickFailed.add(b)) failed(b, "inventoryTick", e);
+            }
+        }
     }
 }
