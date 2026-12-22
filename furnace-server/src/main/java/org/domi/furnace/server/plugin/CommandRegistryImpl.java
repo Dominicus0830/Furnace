@@ -201,9 +201,9 @@ final class CommandRegistryImpl implements CommandRegistry {
 
     /**
      * 꺼진 플러그인의 명령은 돌리지 않는다(A14-08) — Bukkit PluginCommand.execute 의 CommandException 과 같은 문구를 로그에 남기고,
-     * 보낸 쪽에는 명령 예외 때와 같은 실패 문구를 보낸다. 보통은 꺼질 때 명령이 내려가므로 내리기 전 틈에서만 걸린다.
+     * 보낸 쪽에는 명령 예외 때와 같은 실패 문구(마우스 올림은 그 문구)를 보낸다. 보통은 꺼질 때 명령이 내려가므로 내리기 전 틈에서만 걸린다.
      */
-    static boolean refuseDisabled(FurnacePlugin plugin, CommandContext<CommandSource> ctx, CommandSender sender) {
+    static boolean refuseDisabled(FurnacePlugin plugin, CommandContext<CommandSource> ctx) {
         if (plugin.isEnabled()) return false;
         String label = ctx.getInput().split(" ", 2)[0];
         String who;
@@ -212,9 +212,28 @@ final class CommandRegistryImpl implements CommandRegistry {
         } catch (RuntimeException e) {
             who = plugin.getClass().getName();
         }
-        log.error("Cannot execute command '{}' in plugin {} - plugin is disabled.", label, who);
-        sender.sendMessage(Text.translatable("command.failed").color(org.domi.furnace.api.text.NamedTextColor.RED));
+        String message = "Cannot execute command '" + label + "' in plugin " + who + " - plugin is disabled.";
+        log.error(message);
+        sendFailed(ctx.getSource(), message);
         return true;
+    }
+
+    /**
+     * 플러그인 명령이 던진 예외 — Paper(바닐라 performCommand 의 catch)처럼 로그에 남기고 command.failed 에 예외 문구를 마우스 올림으로 붙여 보낸다.
+     * Bukkit 플러그인 명령의 CommandException 을 서버 콘솔·RCON 에서 친 줄이면 Paper 처럼 경고만 남기고 아무것도 보내지 않는다.
+     */
+    static void reportFailure(CommandContext<CommandSource> ctx, Throwable t) {
+        CommandSource source = ctx.getSource();
+        if (source.isServerConsole() && t instanceof org.domi.furnace.api.internal.ConsoleQuietCommandError) {
+            log.warn("Unexpected exception while parsing console command \"{}\"", ctx.getInput(), t);
+            return;
+        }
+        log.error("Command exception: /{}", ctx.getInput(), t);
+        sendFailed(source, t.getMessage() == null ? t.getClass().getName() : t.getMessage());
+    }
+
+    private static void sendFailed(CommandSource source, String detail) {
+        source.sendFailure(Text.translatable("command.failed").hoverText(Text.text(detail)));
     }
 
     @Override
@@ -266,13 +285,12 @@ final class CommandRegistryImpl implements CommandRegistry {
     /** label 은 트리에 붙은 이름(사용자가 친 이름 — 별칭이나 "플러그인:이름" 일 수 있다). */
     private int run(FurnacePlugin plugin, BasicCommand cmd, String label, Timing timing, CommandContext<CommandSource> ctx, String[] args) {
         CommandSender sender = host.sender(ctx.getSource());
-        if (refuseDisabled(plugin, ctx, sender)) return 0;
+        if (refuseDisabled(plugin, ctx)) return 0;
         long t0 = timing.start();
         try {
             cmd.execute(sender, label, args);
         } catch (Throwable t) {
-            log.error("Command exception: /{}", ctx.getInput(), t);
-            sender.sendMessage(Text.translatable("command.failed").color(org.domi.furnace.api.text.NamedTextColor.RED));
+            reportFailure(ctx, t);
             return 0;
         } finally {
             timing.stop(t0);

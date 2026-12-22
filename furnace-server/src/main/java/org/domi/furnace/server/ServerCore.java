@@ -101,7 +101,7 @@ public final class ServerCore {
         // 바닐라 createLevels: 저장된 보더 설정을 적용한 뒤에 리스너를 붙인다(적용 중 변경은 접속자에게 알리지 않는다).
         this.border.setAbsoluteMaxSize(settings.get().maxWorldSize);   // server.properties max-world-size (ServerLevel: setAbsoluteMaxSize)
         this.border.applySettings(levelData.worldBorder);
-        this.border.addListener(new BorderBroadcaster());
+        this.border.addListener(new BorderBroadcaster(w -> !w.hasOwnBorder()));
         this.customBossEvents = new org.domi.furnace.server.bossbar.CustomBossEvents(this::playerByUuid);
         this.customBossEvents.load(levelData.customBossEventsData());
         this.scheduledEvents.load(levelData.scheduledEventsData());
@@ -1149,6 +1149,9 @@ public final class ServerCore {
         return b.bounds();
     }
 
+    /** 그 월드에서 명령이 바꾸고 접속자에게 보내는 보더: 추가 월드는 자기 것, 기본 세 차원은 오버월드 것(바닐라 overworld().getWorldBorder()). */
+    public org.domi.furnace.server.world.WorldBorder commandBorder(World w) { return w != null && w.hasOwnBorder() ? w.border() : border; }
+
     /** 그 차원의 보더(바닐라 level.getWorldBorder()). 띄우지 않은 차원이면 오버월드 것. */
     public org.domi.furnace.server.world.WorldBorder borderOf(String dimension) {
         World w = dimension == null ? null : world(dimension);
@@ -1553,10 +1556,14 @@ public final class ServerCore {
         }
     }
 
-    /** 바닐라 PlayerList 의 보더 리스너: 변경을 모든 접속자에게 알린다(피해량·안전 거리 변경은 아무것도 보내지 않는다). */
+    /** 바닐라 PlayerList 의 보더 리스너: 변경을 그 보더를 보는 접속자에게(기본 세 차원은 함께, 추가 월드는 그 월드만) 알린다(피해량·안전 거리 변경은 아무것도 보내지 않는다). */
     private final class BorderBroadcaster implements org.domi.furnace.server.world.WorldBorder.Listener {
+        private final java.util.function.Predicate<World> where;
+
+        BorderBroadcaster(java.util.function.Predicate<World> where) { this.where = where; }
+
         private void broadcast(org.domi.furnace.server.net.protocol.Packet packet) {
-            for (Player p : players()) p.send(packet);
+            forPlayers(where, p -> p.send(packet));
         }
 
         @Override
@@ -1732,8 +1739,8 @@ public final class ServerCore {
 
     /** 바닐라 Level.mayInteract(ServerLevel): 스폰 보호 밖이고 월드 보더 안. */
     public boolean mayInteract(Player p, int x, int z) {
-        org.domi.furnace.server.world.WorldBorder own = p == null ? null : p.viewLayers().enforcedBorder();   // 플러그인이 enforce 한 개인 보더(PlayerViews)
-        return !isUnderSpawnProtection(x, z, p) && (own != null ? own : border).isWithinBounds(x, z);
+        org.domi.furnace.server.world.WorldBorder own = p == null ? null : p.viewLayers().enforcedBorder(p.dimension());   // 플러그인이 enforce 한 개인 보더(PlayerViews)
+        return !isUnderSpawnProtection(x, z, p) && (own != null ? own : borderOf(p == null ? null : p.dimension())).isWithinBounds(x, z);
     }
 
     /** Paper SpawnChangeEvent: 스폰을 바꾼 직후(접속자에게 알리기 앞). previous 는 바뀌기 전 스폰. */
@@ -1991,7 +1998,8 @@ public final class ServerCore {
         attachState(w);
         // 바닐라 ServerLevel 생성자 setAbsoluteMaxSize + createLevels 의 DelegateBorderChangeListener(오버월드 보더 변경을 따라간다)
         w.border().setAbsoluteMaxSize(settings.get().maxWorldSize);
-        if (w.borderFollow() == null) w.borderFollow(border.attachFollower(w.border()));
+        if (w.hasOwnBorder()) w.border().addListener(new BorderBroadcaster(o -> o == w));   // Paper: 추가 월드의 보더는 그 월드 사람에게만
+        else if (w.borderFollow() == null) w.borderFollow(border.attachFollower(w.border()));
         w.levelServices(new DimensionServices(w));
         w.tickState(world.tickState());   // /tick 상태는 차원 공용
     }

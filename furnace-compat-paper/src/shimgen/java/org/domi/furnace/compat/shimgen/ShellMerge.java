@@ -214,6 +214,11 @@ final class ShellMerge {
                 continue;
             }
             if (own.methods().containsKey(key)) continue;
+            if (g.serverVirtual(n, key)) {
+                adds.add(new Add(m, m.access() & 0xFFFF & ~Opcodes.ACC_ABSTRACT, null, false));
+                count("server virtual (entity save/read)");
+                continue;
+            }
             boolean isCtor = m.name().equals("<init>");
             boolean isStatic = (m.access() & Opcodes.ACC_STATIC) != 0;
             boolean isPrivate = (m.access() & Opcodes.ACC_PRIVATE) != 0;
@@ -225,7 +230,7 @@ final class ShellMerge {
                 count("super call (plugin-built menu override)");
                 continue;
             }
-            if (!isCtor && methodInherited(own, key)) {
+            if (!isCtor && methodInherited(own, key) && !ServerVirtuals.staysShell(n, key)) {
                 skip("method already resolves through a supertype", what);
                 continue;
             }
@@ -332,6 +337,8 @@ final class ShellMerge {
                         ServerViewMenus.superCall(mv, own.superName(), a.m().name(), a.m().desc());
                         mv.visitMaxs(ServerViewMenus.superCallStack(a.m().desc()), Type.getArgumentsAndReturnSizes(a.m().desc()) >> 2);
                         mv.visitEnd();
+                    } else if (g.serverVirtual(n, a.m().name() + a.m().desc())) {
+                        ServerVirtuals.body(cv.visitMethod(a.access(), a.m().name(), a.m().desc(), a.m().signature(), null), n, a.m().name() + a.m().desc());
                     } else if (a.bridge() != null) {
                         bridgeBody(cv, n, a.access(), a.m(), a.bridge());
                     } else if (a.conv() != null) {

@@ -27,6 +27,39 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         this.handle = handle;
     }
 
+    /**
+     * Paper {@code CraftPlayer(server, entity)}: 플러그인이 만든 {@code ServerPlayer} 하위 객체의 Bukkit 쪽을 플러그인 하위 클래스로 만든다. 월드 밖
+     * 플레이어면 이 객체가 그 플레이어의 CraftPlayer 가 된다(이벤트의 플레이어 칸·{@code getBukkitEntity} 도 이것).
+     */
+    public CraftPlayer(org.bukkit.craftbukkit.CraftServer server, net.minecraft.server.level.ServerPlayer entity) {
+        super(server, entity);
+        this.handle = (org.domi.furnace.api.entity.Player) super.furnaceHandle();
+        if (entity.furnaceOutsideWorld()) {
+            ((CraftPlayer) entity.furnaceBukkitRaw()).clearPermissionState();   // 앞 객체와 equals 가 같아 구독 칸을 함께 쓴다 — 걷고 다시 셈한다
+            Compat.adoptDetachedPlayer(this);
+            recalculatePermissions();
+        }
+    }
+
+    /**
+     * Paper {@code setExtraData}: 저장 태그에 CraftBukkit·Paper 묶음(처음·마지막 접속, 마지막 이름, 죽음 경험치)을 넣는다. 플러그인이 재정의한다.
+     * 이미 있는 묶음에는 그 키들만 덧쓴다.
+     */
+    public void setExtraData(net.minecraft.nbt.CompoundTag tag) {
+        var extra = net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.compat.nms.NmsPlayerFiles.port().extraData(handle));
+        for (String k : extra.getAllKeys()) {
+            var into = tag.getCompound(k);
+            var from = extra.getCompound(k);
+            for (String key : from.getAllKeys()) into.put(key, from.get(key));
+            tag.put(k, into);
+        }
+    }
+
+    /** Paper {@code readExtraData}: 저장 태그의 처음·마지막 접속과 죽음 경험치를 읽는다. */
+    public void readExtraData(net.minecraft.nbt.CompoundTag tag) {
+        org.domi.furnace.compat.nms.NmsPlayerFiles.port().loadExtraData(handle, tag.furnace());
+    }
+
     @Override
     public com.destroystokyo.paper.profile.PlayerProfile getPlayerProfile() { return new com.destroystokyo.paper.profile.CraftPlayerProfile(this); }
 
@@ -132,6 +165,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     public org.bukkit.inventory.Inventory getEnderChest() {
+        if (furnaceOutsideWorld()) return super.getEnderChest();
         var e = enderChest;
         if (e == null) enderChest = e = new org.bukkit.craftbukkit.inventory.CraftInventory(furnaceHandle().enderChest(),
                 org.bukkit.event.inventory.InventoryType.ENDER_CHEST, () -> this);
@@ -142,6 +176,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     public org.bukkit.inventory.PlayerInventory getInventory() {
+        if (furnaceOutsideWorld()) return super.getInventory();
         CraftInventoryPlayer i = inventory;
         if (i == null) inventory = i = new CraftInventoryPlayer(this);
         return i;
@@ -159,12 +194,14 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public org.bukkit.inventory.InventoryView openInventory(org.bukkit.inventory.Inventory inventory) {
         java.util.Objects.requireNonNull(inventory, "inventory");
+        if (furnaceOutsideWorld()) return null;   // Paper: connection 이 null 이면 null
         return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.open(this, inventory);
     }
 
     @Override
     public void openInventory(org.bukkit.inventory.InventoryView view) {
         com.google.common.base.Preconditions.checkArgument(this.equals(view.getPlayer()), "InventoryView must belong to the opening player");
+        if (furnaceOutsideWorld()) return;
         if (org.domi.furnace.compat.paper.LazyMenuView.openIfLazy(view)) return;   // MenuType#create 의 아직 열리지 않은 창
         // Paper: 지금 창을 OPEN_NEW 로 닫고(열기가 알아서 바꿈) 그 창의 위 인벤토리를 그 창의 제목으로 연다
         org.bukkit.inventory.InventoryView opened = org.bukkit.craftbukkit.inventory.CraftInventoryCustom.open(this, view.getTopInventory());
@@ -182,6 +219,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public org.bukkit.inventory.InventoryView openMerchant(org.bukkit.inventory.Merchant merchant, boolean force) {
         java.util.Objects.requireNonNull(merchant, "merchant");
+        if (furnaceOutsideWorld()) return null;
         org.domi.furnace.api.inventory.MerchantLink link;
         boolean opened;
         String title = org.bukkit.event.inventory.InventoryType.MERCHANT.getDefaultTitle();
@@ -207,10 +245,15 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     }
 
     @Override
-    public void closeInventory() { handle.closeContainer(); }
+    public void closeInventory() {
+        if (furnaceOutsideWorld()) super.closeInventory();
+        else handle.closeContainer();
+    }
 
     @Override
-    public org.bukkit.inventory.InventoryView getOpenInventory() { return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.openView(this); }
+    public org.bukkit.inventory.InventoryView getOpenInventory() {
+        return furnaceOutsideWorld() ? super.getOpenInventory() : org.bukkit.craftbukkit.inventory.CraftInventoryCustom.openView(this);
+    }
 
     @Override
     public String getName() { return handle.name(); }
@@ -737,6 +780,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     public void setGameMode(GameMode mode) {
+        if (furnaceOutsideWorld()) return;   // Paper: 접속 처리기가 없으면 아무것도 하지 않는다
         handle.setGameMode(org.domi.furnace.api.entity.GameMode.valueOf(mode.name()));
     }
 
@@ -1666,11 +1710,17 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     /** Paper saveData: 플레이어 파일(통계·발전 과제 빼고)을 쓰고 돌아온다 — 돌아온 뒤 파일을 읽어도 지금 상태다. */
     @Override
-    public void saveData() { await(handle.saveData(), "saveData"); }
+    public void saveData() {
+        if (furnaceOutsideWorld()) org.domi.furnace.compat.nms.NmsPlayerFiles.save(getHandle());
+        else await(handle.saveData(), "saveData");
+    }
 
     /** Paper loadData: 플레이어 파일을 다시 읽어 입히고 돌아온다(파일이 없으면 그대로). */
     @Override
-    public void loadData() { await(handle.loadData(), "loadData"); }
+    public void loadData() {
+        if (furnaceOutsideWorld()) org.domi.furnace.compat.nms.NmsPlayerFiles.load(getHandle());
+        else await(handle.loadData(), "loadData");
+    }
 
     /** 소유 스레드·IO 로 넘긴 일을 Paper 처럼 끝날 때까지(10초) 기다린다. */
     private static <T> T await(java.util.concurrent.CompletableFuture<T> f, String what) {

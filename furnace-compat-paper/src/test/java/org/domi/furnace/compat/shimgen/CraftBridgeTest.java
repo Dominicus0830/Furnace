@@ -51,7 +51,7 @@ class CraftBridgeTest {
             "org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay",
             "org/bukkit/craftbukkit/block/banner/CraftPatternType", "org/bukkit/craftbukkit/boss/CraftBossBar", "org/bukkit/craftbukkit/boss/CraftKeyedBossbar",
             "org/bukkit/craftbukkit/generator/CraftChunkData", "org/bukkit/craftbukkit/generator/CraftLimitedRegion",
-            "org/bukkit/craftbukkit/inventory/CraftInventoryView", "org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial",
+            "org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial",
             "org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern",
             "org/bukkit/craftbukkit/tag/CraftTag",
             // food·tool 값 객체(Paper 는 FoodProperties·Tool 핸들을 들고 다닌다 — Furnace 값 객체엔 NMS 핸들이 없다)

@@ -1,6 +1,5 @@
 package org.domi.furnace.compat.nms;
 
-import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -72,9 +71,8 @@ public final class NmsCraftingGrid implements CraftingContainer {
 
     @Override
     public List<ItemStack> getContents() {
-        List<ItemStack> out = new ArrayList<>(width * height);
-        for (int i = 0; i < width * height; i++) out.add(getItem(i));
-        return out;
+        // Paper TransientCraftingContainer: 든 목록 그대로 — 목록에 쓰면 칸이 바뀌고 창에는 알리지 않는다
+        return new NmsContainerList(width * height, this::getItem, (i, stack) -> slot(i).container.setItem(slot(i).getContainerSlot(), stack));
     }
 
     @Override
