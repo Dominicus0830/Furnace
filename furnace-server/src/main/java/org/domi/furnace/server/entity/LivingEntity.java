@@ -2157,6 +2157,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
     // ---- 사다리 오르기(onClimbable)
     private org.domi.furnace.server.block.Pos lastClimbablePos;
 
+    /** NMS shim(Paper {@code LivingEntity.lastClimbablePos})용 쓰기(읽기는 아래 접근자). 소유 region 스레드만. */
+    public void lastClimbablePos(org.domi.furnace.server.block.Pos p) { this.lastClimbablePos = p; }
+
     /**
      * LivingEntity.onClimbable: 관전자가 아니고 사다리·덩굴 같은 #climbable 블록 안이거나,
      * 열린 다락문이고 바로 아래가 같은 방향 사다리다(trapdoorUsableAsLadder).

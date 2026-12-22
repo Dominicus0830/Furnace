@@ -61,6 +61,7 @@ public class BeaconMenu extends AbstractContainerMenu {
     @Override public int[] containerBlockPos() { return blockPos; }
 
     @Override public boolean stillValid(MenuPlayer player) {
+        if (!checkReachable) return true;   // 블록 없이 연 창(Paper MenuType#create)·force 창
         return access.stillBlock() && player.distanceToSqr(blockPos[0] + 0.5, blockPos[1] + 0.5, blockPos[2] + 0.5) <= 64.0;
     }
 

@@ -443,6 +443,27 @@ public final class NmsEntityFields {
         return p == null ? null : new net.minecraft.core.BlockPos(p[0], p[1], p[2]);
     }
 
+    /** Paper {@code LivingEntity.frictionState}: 서버 생물·플레이어의 마찰 상태(Paper 의 TriState). */
+    public static net.kyori.adventure.util.TriState frictionState(net.minecraft.world.entity.LivingEntity self) {
+        return net.kyori.adventure.util.TriState.values()[(Integer) self.furnaceField("LivingEntity#frictionState", EntityField.FRICTION_STATE)];
+    }
+
+    public static void frictionState(net.minecraft.world.entity.LivingEntity self, net.kyori.adventure.util.TriState value) {
+        self.furnaceSetField("LivingEntity#frictionState", EntityField.FRICTION_STATE, value.ordinal());
+    }
+
+    /** Paper {@code LivingEntity.lastClimbablePos}: 서버 생물이 마지막으로 사다리·덩굴에 닿은 칸(없으면 빈 값). */
+    public static java.util.Optional<net.minecraft.core.BlockPos> lastClimbablePos(net.minecraft.world.entity.LivingEntity self) {
+        int[] p = (int[]) self.furnaceField("LivingEntity#lastClimbablePos", EntityField.LAST_CLIMBABLE_POS);
+        return p == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(p[0], p[1], p[2]));
+    }
+
+    /** {@code lastClimbablePos} 쓰기(Paper 대입): 서버 값만 바꾼다(빈 값이면 비움). */
+    public static void lastClimbablePos(net.minecraft.world.entity.LivingEntity self, java.util.Optional<net.minecraft.core.BlockPos> value) {
+        net.minecraft.core.BlockPos b = value == null ? null : value.orElse(null);
+        self.furnaceSetField("LivingEntity#lastClimbablePos", EntityField.LAST_CLIMBABLE_POS, b == null ? new int[0] : new int[] {b.getX(), b.getY(), b.getZ()});
+    }
+
     /** {@code lastLavaContact} 쓰기(Paper 대입): 서버 값을 그 칸으로 바꾼다(null 이면 비움). */
     public static void lastLavaContact(net.minecraft.world.entity.Entity self, net.minecraft.core.BlockPos value) {
         self.furnaceSetField("Entity#lastLavaContact", EntityField.LAST_LAVA_CONTACT, value == null ? new int[0] : new int[] {value.getX(), value.getY(), value.getZ()});
@@ -526,6 +547,20 @@ public final class NmsEntityFields {
 
     /** {@code experienceLevel} 쓰기: 필드만 바꾼다(진행도·총량·패킷은 그대로 — 바닐라 필드 대입과 같다). */
     public static void experienceLevel(net.minecraft.world.entity.player.Player self, int value) { self.furnaceSetField("Player#experienceLevel", EntityField.EXPERIENCE_LEVEL, value); }
+
+    /** Paper {@code Entity.removalReason}: 서버 엔티티의 제거 이유(살아 있으면 null) — 같은 이름의 바닐라 상수로. */
+    public static net.minecraft.world.entity.Entity.RemovalReason entityRemovalReason(net.minecraft.world.entity.Entity self) {
+        return namedEnum(self, "Entity#removalReason", net.minecraft.world.entity.Entity.RemovalReason.class);
+    }
+
+    public static void entityRemovalReason(net.minecraft.world.entity.Entity self, net.minecraft.world.entity.Entity.RemovalReason value) {
+        setNamedEnum(self, "Entity#removalReason", value);
+    }
+
+    /** Paper {@code Player.sleepCounter}(protected int): 서버 플레이어의 자는 틱 수. */
+    public static int sleepCounter(net.minecraft.world.entity.player.Player self) { return (Integer) self.furnaceField("Player#sleepCounter", EntityField.SLEEP_COUNTER); }
+
+    public static void sleepCounter(net.minecraft.world.entity.player.Player self, int value) { self.furnaceSetField("Player#sleepCounter", EntityField.SLEEP_COUNTER, value); }
 
     /** Paper {@code Player.totalExperience}. */
     public static int totalExperience(net.minecraft.world.entity.player.Player self) { return (Integer) self.furnaceField("Player#totalExperience", EntityField.EXPERIENCE_TOTAL); }

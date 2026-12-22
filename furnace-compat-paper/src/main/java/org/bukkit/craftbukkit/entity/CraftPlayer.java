@@ -158,6 +158,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void openInventory(org.bukkit.inventory.InventoryView view) {
         com.google.common.base.Preconditions.checkArgument(this.equals(view.getPlayer()), "InventoryView must belong to the opening player");
+        if (org.domi.furnace.compat.paper.LazyMenuView.openIfLazy(view)) return;   // MenuType#create 의 아직 열리지 않은 창
         // Paper: 지금 창을 OPEN_NEW 로 닫고(열기가 알아서 바꿈) 그 창의 위 인벤토리를 그 창의 제목으로 연다
         org.bukkit.inventory.InventoryView opened = org.bukkit.craftbukkit.inventory.CraftInventoryCustom.open(this, view.getTopInventory());
         String title = view.getTitle();

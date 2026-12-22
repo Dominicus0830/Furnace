@@ -48,6 +48,12 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<org.bukkit.entity.Villager.Type> VILLAGER_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Villager.Type.class, org.domi.furnace.compat.paper.EntityVariantValues.VILLAGER_TYPE, null,
             k -> new org.bukkit.craftbukkit.entity.CraftVillager.CraftType(k, null)));
+    /** 몹 기억 종류(Paper 의 원시 형식 그대로 — 고정 목록). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    Registry<org.bukkit.entity.memory.MemoryKey> MEMORY_MODULE_TYPE = (Registry) org.domi.furnace.compat.paper.CompatRegistries.fixed((Class) org.bukkit.entity.memory.MemoryKey.class,
+            (Iterable) org.bukkit.entity.memory.MemoryKey.values());
+    /** 창(메뉴) 종류(Paper 1.21.1 MenuType 25개). */
+    Registry<org.bukkit.inventory.MenuType> MENU = org.domi.furnace.compat.paper.CompatRegistries.fixed(org.bukkit.inventory.MenuType.class, org.domi.furnace.compat.paper.CompatMenuType.all());
     /** 개구리 변종(바닐라 고정 목록). */
     Registry<org.bukkit.entity.Frog.Variant> FROG_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Frog.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FROG, null, k -> new org.bukkit.craftbukkit.entity.CraftFrog.CraftVariant(k, null)));

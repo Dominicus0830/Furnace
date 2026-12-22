@@ -580,13 +580,13 @@ org/bukkit/craftbukkit/inventory/CraftInventoryFurnace 45 36a1dee163a67b1d
 org/bukkit/craftbukkit/inventory/CraftInventoryGrindstone 42 e101535af54cfe4d
 org/bukkit/craftbukkit/inventory/CraftInventoryHorse 40 07896c7896093cec
 org/bukkit/craftbukkit/inventory/CraftInventoryJukebox 39 e84b1f041a2610f7
-org/bukkit/craftbukkit/inventory/CraftInventoryLectern 35 16e989f9aca8d23a
+org/bukkit/craftbukkit/inventory/CraftInventoryLectern 37 0245b98eba88f642
 org/bukkit/craftbukkit/inventory/CraftInventoryLlama 38 cdfbdff0adf3bb24
 org/bukkit/craftbukkit/inventory/CraftInventoryLoom 36 2303dfcdd7ca3c8d
 org/bukkit/craftbukkit/inventory/CraftInventoryMerchant 39 4a5b445350764310
 org/bukkit/craftbukkit/inventory/CraftInventoryPlayer 83 2fb1c462530270d3
 org/bukkit/craftbukkit/inventory/CraftInventorySmithing 41 1d3c7a66e1cd1fc0
-org/bukkit/craftbukkit/inventory/CraftInventoryStonecutter 36 2303dfcdd7ca3c8d
+org/bukkit/craftbukkit/inventory/CraftInventoryStonecutter 40 da4b9a252ccc20fc
 org/bukkit/craftbukkit/inventory/CraftInventoryView 18 8827530ef07529ea
 org/bukkit/craftbukkit/inventory/CraftItemCraftResult 3 952a6ef502f91d11
 org/bukkit/craftbukkit/inventory/CraftItemFactory 17 f838e57e78a011b2
