@@ -1559,6 +1559,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
             public void execute(Runnable task) { ctx.channel().eventLoop().execute(task); }
 
+            public void requestRespawn() { ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.requestRespawn(ctx)); }
+
             public void saveData(java.util.concurrent.CompletableFuture<Void> written) {
                 onConnection(() -> {   // 위치(ix…)는 이 연결 스레드의 것
                     World w = world;

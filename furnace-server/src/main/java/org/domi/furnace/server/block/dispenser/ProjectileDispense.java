@@ -61,12 +61,23 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
         if (ev.ret() != null) return ev.ret();
         Projectile proj = factory.create(cl, p[0], p[1], p[2], ev.item(), dir);
         if (shoots) proj.shoot(ev.vx(), ev.vy(), ev.vz(), power, uncertainty);   // ProjectileItem.shoot(…, power, uncertainty)
+        proj.setDispenserSource(s.pos());   // Paper: 쏜 쪽 = 발사기 블록
         cl.addFreshEntity(proj);
         return stack.withCount(stack.count() - 1);
     }
 
     @Override
     protected void playSound(BlockSource s) { s.level().levelEvent(null, event, s.pos(), 0); }
+
+    /** 발사기에서 쏠 때와 같은 자리·속도로 만든 투사체(월드에는 아직 안 넣음). 플러그인의 launchProjectile 이 쓴다. */
+    Projectile aimed(BlockSource s, ChunkLevel level, ItemStack stack) {
+        int dir = s.facing();
+        double[] p = position.at(s);
+        Projectile proj = factory.create(level, p[0], p[1], p[2], stack, dir);
+        if (shoots) proj.shoot(Dir.DX[dir], Dir.DY[dir], Dir.DZ[dir], power, uncertainty);
+        proj.setDispenserSource(s.pos());
+        return proj;
+    }
 
     /**
      * OminousItemSpawner.spawnItem 의 ProjectileItem 경로: asProjectile(level, 위치, 스택, 아래) → shoot(아래, 힘, 흩어짐) → 설정이 정한 이벤트(기본 1002 는 정하지 않은 것).

@@ -399,6 +399,9 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 클라이언트 브랜드(minecraft:brand — 아직 안 보냈으면 null). */
     String getClientBrandName();
 
+    /** 접속한 클라이언트의 프로토콜 번호(Furnace 는 1.21.1 인 767 만 받는다). */
+    default int getProtocolVersion() { return 767; }
+
     boolean hasSeenWinScreen();
 
     void setHasSeenWinScreen(boolean hasSeenWinScreen);

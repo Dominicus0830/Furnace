@@ -71,9 +71,12 @@ public final class ShapeUpdater {
         int state = view.getBlock(x, y, z);
         int neighbor = view.getBlock(nx, ny, nz);
         int newState = shapes.updateShape(view, state, dir, neighbor, x, y, z);
-        if (newState != state) view.trySetBlock(x, y, z, newState);
+        if (newState != state) {
+            if (view.keepsShape(x, y, z)) newState = state;
+            else view.trySetBlock(x, y, z, newState);
+        }
         int newNeighbor = shapes.updateShape(view, neighbor, BlockShapes.opposite(dir), newState, nx, ny, nz);
-        if (newNeighbor != neighbor) view.trySetBlock(nx, ny, nz, newNeighbor);
+        if (newNeighbor != neighbor && !view.keepsShape(nx, ny, nz)) view.trySetBlock(nx, ny, nz, newNeighbor);
     }
 
     /** 바닐라 Block.updateFromNeighbourShapes — 순서 WEST, EAST, NORTH, SOUTH, DOWN, UP. */

@@ -133,6 +133,11 @@ public class CraftBlock implements Block {
     }
 
     @Override
+    public boolean applyBoneMeal(org.bukkit.block.BlockFace face) {
+        return furnaceWorld().applyBoneMealNow(pos, face.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    @Override
     public java.util.Collection<org.bukkit.inventory.ItemStack> getDrops() { return getDrops(null); }
 
     @Override

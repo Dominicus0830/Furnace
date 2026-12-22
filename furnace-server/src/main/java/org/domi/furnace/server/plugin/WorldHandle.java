@@ -913,6 +913,26 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public Entity shootFromDispenserNow(BlockPos at, String item, double[] velocity, java.util.function.Consumer<Entity> beforeAdd) {
+        Region r = loadedOwnedRegion(at, "shootFromDispenserNow(" + at + ")");
+        if (r == null) throw new IllegalStateException("the chunk is not loaded: " + at);
+        var level = r.level();
+        var p = new org.domi.furnace.server.block.Pos(at.x(), at.y(), at.z());
+        if (!(level.getBlockEntity(p) instanceof org.domi.furnace.server.block.entity.DispenserBlockEntity be)) {
+            throw new IllegalArgumentException("Block is no longer dispenser");
+        }
+        var stack = ApiConvert.item(new org.domi.furnace.api.item.ItemStack(item, 1), world.itemRegistry());
+        var source = new org.domi.furnace.server.block.dispenser.BlockSource(level, p, level.getBlockState(p), be, -1);
+        var proj = org.domi.furnace.server.block.dispenser.DispenseBehaviors.aimedProjectile(source, level, stack);
+        if (proj == null) throw new IllegalArgumentException("not a projectile item: " + item);
+        if (velocity != null) proj.setDeltaMovement(velocity[0], velocity[1], velocity[2]);
+        Entity out = EntityHandle.of(host, proj);
+        if (beforeAdd != null) beforeAdd.accept(out);
+        level.addFreshEntity(proj);
+        return out;
+    }
+
+    @Override
     public Entity spawnWithSetupNow(String type, Location at, String reason, boolean randomizeData, java.util.function.Consumer<Entity> beforeAdd) {
         String id = spawnableId(type, at);
         ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
@@ -2329,6 +2349,12 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         List<org.domi.furnace.api.item.ItemStack> out = new ArrayList<>(drops.size());
         for (var d : drops) out.add(ApiConvert.item(d, world.itemRegistry()));
         return out;
+    }
+
+    @Override
+    public boolean applyBoneMealNow(BlockPos pos, String face) {
+        var level = loadedLevel(pos, "applyBoneMealNow");
+        return org.domi.furnace.server.block.ItemUse.applyBoneMeal(level, new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z()), face);
     }
 
     /**

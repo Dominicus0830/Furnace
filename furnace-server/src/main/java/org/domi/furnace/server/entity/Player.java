@@ -207,6 +207,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
         /** 플러그인 Menu 를 연다(연결 스레드에서 이뤄진다). 어느 스레드에서든. */
         default void openPluginMenu(org.domi.furnace.server.plugin.MenuSession session) {}
+        /** 플러그인이 부른 리스폰(client_command 0 과 같은 길). 어느 스레드에서든. */
+        default void requestRespawn() {}
 
         /** 블록 없이 owner 의 엔더 인벤토리 창을 연다(연결 스레드에서 이뤄진다). 어느 스레드에서든. */
         default void openEnderChest(Player owner) {}

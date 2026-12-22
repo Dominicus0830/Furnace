@@ -1018,6 +1018,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public void requestRespawn() {
+        var ih = p.inventoryHost();
+        if (ih != null && !p.isDisconnected()) ih.requestRespawn();
+    }
+
+    @Override
     public void openMenu(org.domi.furnace.api.menu.Menu menu) {
         java.util.Objects.requireNonNull(menu, "menu");
         if (p.isDisconnected()) return;

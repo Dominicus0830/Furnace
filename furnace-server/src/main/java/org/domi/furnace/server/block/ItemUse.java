@@ -1049,6 +1049,28 @@ public final class ItemUse {
         }
     }
 
+    /**
+     * Paper 1.21.1 CraftBlock#applyBoneMeal: 플레이어 없이 뼛가루 하나를 쓴다(이벤트 포함). 자랐거나 물 식물을 놓았고 이벤트가 취소되지 않았으면 true.
+     *
+     * @param face 방향 이름(down·up·north·south·west·east). 다른 값이면 물 식물은 놓지 않는다.
+     */
+    public static boolean applyBoneMeal(BlockLevel level, Pos pos, String face) {
+        int side = java.util.Arrays.asList(Dir.NAME).indexOf(face);
+        ItemStack stack = B.stack("minecraft:bone_meal", 1);
+        boolean[] cancelled = new boolean[1];
+        return BoneMealCapture.run(level, pos, null, false, () -> {
+            if (growCrop(level, null, 0, stack, pos)) {
+                level.levelEvent(null, 1505, pos, 15);
+                return true;
+            }
+            if (side >= 0 && B.isFaceSturdy(level.getBlockState(pos), level, pos, side) && growWaterPlant(level, null, 0, stack, pos.relative(side), side)) {
+                level.levelEvent(null, 1505, pos.relative(side), 15);
+                return true;
+            }
+            return false;
+        }, grown -> grown, () -> cancelled[0] = true) && !cancelled[0];
+    }
+
     /** BoneMealItem.useOn: 자라는 블록이면 키우고, 아니면 단단한 면 앞의 물에 해초·산호. */
     private static InteractionResult boneMeal(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
         Pos pos = hit.pos();

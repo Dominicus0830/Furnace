@@ -51,11 +51,11 @@ public final class BungeeChat {
             /** Paper: 소켓 상대 주소 — BungeeCord·Velocity 포워딩이면 프록시 주소(getAddress 는 포워딩된 플레이어 주소). */
             public java.net.InetSocketAddress getRawAddress() { return p.furnaceHandle().rawAddress(); }
 
-            /** Paper: 접속 중이고 죽어 있을 때만 되살린다 — 살아 있거나 오프라인이면 아무 일도 없다. 되살리기 API 가 아직 없어 그때만 UnsupportedFeature. */
+            /** Paper: 접속 중이고 죽어 있을 때만 되살린다 — 살아 있거나 오프라인이면 아무 일도 없다. */
             @Override
             public void respawn() {
                 if (!p.isOnline() || p.getHealth() > 0) return;
-                throw new UnsupportedFeature("Player.Spigot#respawn", "there is no API yet for a plugin to respawn a dead player");
+                p.furnaceHandle().requestRespawn();
             }
 
             /** Paper: 온라인 플레이어 중 이 플레이어가 못 보는 사람(숨기기 규칙 — Furnace EntityViews.canSee), 고칠 수 없는 집합. */
