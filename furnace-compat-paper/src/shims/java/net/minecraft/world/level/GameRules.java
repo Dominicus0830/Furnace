@@ -352,8 +352,9 @@ class GameRules {
                 var reader = new com.mojang.brigadier.StringReader(value);
                 put((Integer) type.argument.get().parse(reader));
                 return !reader.canRead();
-            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-                return false;
+            } catch (Exception e) {   // 잡는 형에 Brigadier 예외를 적으면 검증 때 읽힌다 — Brigadier 없는 서버에서 이 클래스가 안 올라간다
+                if (e instanceof com.mojang.brigadier.exceptions.CommandSyntaxException) return false;
+                throw (RuntimeException) e;
             }
         }
 
