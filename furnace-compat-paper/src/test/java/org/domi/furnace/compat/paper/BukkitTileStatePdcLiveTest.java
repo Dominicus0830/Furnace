@@ -124,7 +124,7 @@ class BukkitTileStatePdcLiveTest {
             try {
                 var s = (org.bukkit.craftbukkit.block.CraftBlockEntityState) Compat.block(dim, pos).getState();
                 s.getPersistentDataContainer().set(k("owner"), PersistentDataType.STRING, "Dana");
-                assertEquals("Dana", s.getSnapshotNBT().getCompound("PublicBukkitValues").getString("rv:owner"));
+                assertEquals("Dana", s.furnaceSnapshotCopy().getCompound("PublicBukkitValues").getString("rv:owner"));
             } finally {
                 w.block(pos).set(BlockData.AIR);
             }
@@ -208,7 +208,7 @@ class BukkitTileStatePdcLiveTest {
                 var live = (org.bukkit.block.Barrel) Compat.block(dim, pos).getState(false);
                 live.setCustomName("Box");
                 live.getPersistentDataContainer().set(k("owner"), PersistentDataType.STRING, "Dana");
-                assertEquals("Dana", ((org.bukkit.craftbukkit.block.CraftBlockEntityState) live).getSnapshotNBT()
+                assertEquals("Dana", ((org.bukkit.craftbukkit.block.CraftBlockEntityState) live).furnaceSnapshotCopy()
                         .getCompound("PublicBukkitValues").getString("rv:owner"), "getSnapshotNBT 도 지금 값");
                 assertTrue(live.update());
                 var again = (org.bukkit.block.Barrel) Compat.block(dim, pos).getState();

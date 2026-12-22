@@ -342,10 +342,10 @@ public final class StructuresImpl implements Structures {
 
     // ------------------------------------------------------------------ 떼어 낸 템플릿(Bukkit StructureManager·Structure)
 
-    private static TemplateManager managerOf(org.domi.furnace.api.world.World world) { return manager(server(world)); }
+    static TemplateManager managerOf(org.domi.furnace.api.world.World world) { return manager(server(world)); }
 
     /** 이름 → 저장소 키. 올바르지 않으면 IllegalArgumentException(Paper 는 NamespacedKey 라 늘 올바르다). */
-    private static ResourceId key(String id) {
+    static ResourceId key(String id) {
         ResourceId r = idOf(id);
         if (r == null) throw new IllegalArgumentException("invalid structure name: " + id);
         return r;

@@ -37,6 +37,8 @@ class PalettedContainer {
     /** Paper 는 공개 필드(FAWE 가 바로 읽는다). */
     public final IdMap<T> registry;
     private volatile Data<T> data;
+    /** Paper: 팔레트에 늘 넣어 두는 값(광석 숨기기) — 만든 쪽이 넘긴 것뿐이다. 서버 섹션의 보기와 바닐라 생성자는 null. */
+    private final T[] presetValues;
     private final Strategy strategy;
     /**
      * Furnace: 서버 섹션에 붙은 보기면 번호 공급원(진짜·떨어진 컨테이너면 null). 거울 들여오기(N2b-4)가 플러그인이 만든 컨테이너를 그 자리에 붙이고
@@ -103,13 +105,34 @@ class PalettedContainer {
 
     /** 바닐라(Paper 는 공개): 주어진 설정·저장소·팔레트 항목으로 만든다. 저장소를 복사하지 않고 그대로 쓴다. */
     public PalettedContainer(IdMap<T> registry, Strategy strategy, Configuration<T> configuration, BitStorage storage, List<T> values) {
+        this(registry, strategy, configuration, storage, values, null, null);
+    }
+
+    /** Paper: 팔레트에 늘 넣어 둘 값과 함께. 칸이 모두 defaultValue 하나인 컨테이너에는 넣지 않는다(처음 늘어날 때 넣는다). */
+    public PalettedContainer(IdMap<T> registry, Strategy strategy, Configuration<T> configuration, BitStorage storage, List<T> values, T defaultValue, T[] presetValues) {
+        this.presetValues = presetValues;
         this.registry = registry;
         this.strategy = strategy;
         this.furnaceSource = null;
         this.data = new Data<>(configuration, storage, configuration.factory().create(configuration.bits(), registry, this, values));
+        if (presetValues == null) return;
+        if (configuration.factory() == Strategy.SINGLE_VALUE_PALETTE_FACTORY ? data.palette().valueFor(0) == defaultValue
+                : configuration.factory() == Strategy.GLOBAL_PALETTE_FACTORY) return;
+        int room = 1 << configuration.bits();
+        for (T v : presetValues) {
+            if (data.palette().getSize() >= room) {   // 자리가 없으면 모두 들어갈 크기로 한 번에 늘린다(늘리며 나머지를 넣는다)
+                java.util.Set<T> all = new java.util.HashSet<>(values);
+                all.addAll(java.util.Arrays.asList(presetValues));
+                int bits = net.minecraft.util.Mth.ceillog2(all.size());
+                if (bits > configuration.bits()) onResize(bits, null);
+                return;
+            }
+            data.palette().idFor(v);
+        }
     }
 
-    private PalettedContainer(IdMap<T> registry, Strategy strategy, Data<T> data) {
+    private PalettedContainer(IdMap<T> registry, Strategy strategy, Data<T> data, T[] presetValues) {
+        this.presetValues = presetValues;
         this.registry = registry;
         this.strategy = strategy;
         this.furnaceSource = null;
@@ -118,6 +141,12 @@ class PalettedContainer {
 
     /** 바닐라: 모든 칸이 value 인 컨테이너(값 하나 팔레트, 0 비트). */
     public PalettedContainer(IdMap<T> registry, T value, Strategy strategy) {
+        this(registry, value, strategy, null);
+    }
+
+    /** Paper: 팔레트에 늘 넣어 둘 값과 함께(값이 하나뿐인 동안은 넣지 않고, 처음 늘어날 때 넣는다). */
+    public PalettedContainer(IdMap<T> registry, T value, Strategy strategy, T[] presetValues) {
+        this.presetValues = presetValues;
         this.strategy = strategy;
         this.registry = registry;
         this.furnaceSource = null;
@@ -126,6 +155,7 @@ class PalettedContainer {
     }
 
     private PalettedContainer(IdMap<T> registry, Strategy strategy, FurnaceSource source) {
+        this.presetValues = null;
         this.registry = registry;
         this.strategy = strategy;
         this.furnaceSource = source;
@@ -338,7 +368,7 @@ class PalettedContainer {
      * 순서, 비트 수는 {@code calculateBitsForSerialization}, 전역 팔레트면 저장소에 레지스트리 번호.
      */
     public static <T> PalettedContainer<T> furnaceFromIds(IdMap<T> registry, Strategy strategy, int[] registryIds) {
-        PalettedContainer<T> c = new PalettedContainer<>(registry, strategy, (Data<T>) null);
+        PalettedContainer<T> c = new PalettedContainer<>(registry, strategy, (Data<T>) null, null);
         c.data = furnaceDataFromIds(registry, strategy, registryIds, c);
         return c;
     }
@@ -450,10 +480,23 @@ class PalettedContainer {
     @Override
     public int onResize(int bits, T value) {
         Data<T> old = data;
+        // Paper: 한 값 팔레트가 처음 늘 때 미리 넣을 값까지 들어갈 비트 수로 잡는다
+        if (presetValues != null && value != null && old.configuration().factory() == Strategy.SINGLE_VALUE_PALETTE_FACTORY) {
+            List<T> presets = java.util.Arrays.asList(presetValues);
+            int shared = (presets.contains(value) ? 1 : 0) + (presets.contains(old.palette().valueFor(0)) ? 1 : 0);
+            bits = net.minecraft.util.Mth.ceillog2((1 << strategy.calculateBitsForSerialization(registry, 1 << bits)) + presets.size() - shared);
+        }
         Data<T> next = createOrReuseData(old, bits);
         next.copyFrom(old.palette(), old.storage());
         data = next;
-        return next.palette().idFor(value);
+        addPresetValues();
+        return value == null ? -1 : next.palette().idFor(value);
+    }
+
+    /** Paper: 미리 넣을 값을 팔레트에 차례로 넣는다(전체 번호를 쓰는 팔레트면 넣을 것이 없다). */
+    private void addPresetValues() {
+        if (presetValues == null || data.configuration().factory() == Strategy.GLOBAL_PALETTE_FACTORY) return;
+        for (T v : presetValues) data.palette().idFor(v);
     }
 
     public T getAndSet(int x, int y, int z, T value) {
@@ -616,7 +659,7 @@ class PalettedContainer {
     public PalettedContainer<T> copy() {
         FurnaceSource src = liveSource();
         if (src != null) return furnaceMaterialize(src);
-        return new PalettedContainer<>(registry, strategy, data.copy());
+        return new PalettedContainer<>(registry, strategy, data.copy(), presetValues);
     }
 
     /** 바닐라: 팔레트 0번 값으로 채운 새 컨테이너. */
@@ -624,7 +667,7 @@ class PalettedContainer {
     public PalettedContainer<T> recreate() {
         FurnaceSource src = liveSource();
         if (src != null) return furnaceMaterialize(src).recreate();
-        return new PalettedContainer<>(registry, data.palette().valueFor(0), strategy);
+        return new PalettedContainer<>(registry, data.palette().valueFor(0), strategy, presetValues);
     }
 
     /** 값마다 칸 수(0 인 값은 알리지 않는다). 부르는 순서는 처음 나온 순서다(바닐라는 해시 순서). */

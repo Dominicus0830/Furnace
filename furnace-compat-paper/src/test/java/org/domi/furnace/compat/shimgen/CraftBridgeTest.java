@@ -50,7 +50,7 @@ class CraftBridgeTest {
             "org/bukkit/craftbukkit/CraftRaid", "org/bukkit/craftbukkit/structure/CraftStructure", "org/bukkit/craftbukkit/damage/CraftDamageEffect", "org/bukkit/craftbukkit/damage/CraftDamageSource", "org/bukkit/craftbukkit/damage/CraftDamageType", "org/bukkit/craftbukkit/advancement/CraftAdvancement",
             "org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay",
             "org/bukkit/craftbukkit/block/banner/CraftPatternType", "org/bukkit/craftbukkit/boss/CraftBossBar", "org/bukkit/craftbukkit/boss/CraftKeyedBossbar",
-            "org/bukkit/craftbukkit/generator/CraftChunkData", "org/bukkit/craftbukkit/generator/CraftLimitedRegion",
+            "org/bukkit/craftbukkit/generator/CraftChunkData",
             "org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial",
             "org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern",
             "org/bukkit/craftbukkit/tag/CraftTag",

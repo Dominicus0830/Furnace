@@ -105,7 +105,7 @@ public final class CompatStructures {
                 blockState = Objects.requireNonNull(transformer.transform(region, current.x(), current.y(), current.z(), blockState, transformationState), "BlockState can't be null");
                 transformationState.destroyCopies();
             }
-            NbtCompound nbt = blockState instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState e ? e.getSnapshotNBT() : null;
+            NbtCompound nbt = blockState instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState e ? e.furnaceSnapshotCopy() : null;
             return new TemplateBlock(current.x(), current.y(), current.z(), ((CompatBlockData) blockState.getBlockData()).furnace(), nbt);
         }
 

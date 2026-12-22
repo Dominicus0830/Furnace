@@ -248,7 +248,7 @@ class BukkitSignStateTest {
         } finally {
             server.onRegion(pos, () -> { server.api().world(dim).block(pos).set(BlockData.AIR); return null; });
         }
-        var snap = ((org.bukkit.craftbukkit.block.CraftBlockEntityState) Material.OAK_HANGING_SIGN.createBlockData().createBlockState()).getSnapshotNBT();
+        var snap = ((org.bukkit.craftbukkit.block.CraftBlockEntityState) Material.OAK_HANGING_SIGN.createBlockData().createBlockState()).furnaceSnapshotCopy();
         assertEquals("minecraft:hanging_sign", snap.getString("id"));
     }
 }

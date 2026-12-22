@@ -187,9 +187,9 @@ class BukkitBannerTest {
         Banner b = (Banner) Material.CYAN_BANNER.createBlockData().createBlockState();
         assertEquals(DyeColor.CYAN, b.getBaseColor());
         assertEquals(0, b.numberOfPatterns());
-        assertFalse(((org.bukkit.craftbukkit.block.CraftBlockEntityState) b).getSnapshotNBT().contains("patterns"), "Paper: 빈 무늬는 사본 NBT 에도 없다");
+        assertFalse(((org.bukkit.craftbukkit.block.CraftBlockEntityState) b).furnaceSnapshotCopy().contains("patterns"), "Paper: 빈 무늬는 사본 NBT 에도 없다");
         b.addPattern(new Pattern(DyeColor.WHITE, PatternType.SKULL));
-        NbtCompound n = ((org.bukkit.craftbukkit.block.CraftBlockEntityState) b).getSnapshotNBT();
+        NbtCompound n = ((org.bukkit.craftbukkit.block.CraftBlockEntityState) b).furnaceSnapshotCopy();
         assertEquals("minecraft:skull", n.getList("patterns").getCompound(0).getString("pattern"));
     }
 }

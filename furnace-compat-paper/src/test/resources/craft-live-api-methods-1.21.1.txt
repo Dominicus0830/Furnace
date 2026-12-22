@@ -704,5 +704,5 @@ org/bukkit/craftbukkit/util/CraftBiomeSearchResult 2 50371fde351eb465
 org/bukkit/craftbukkit/util/CraftIconCache 2 64c3885cfe60ee18
 org/bukkit/craftbukkit/util/CraftMagicNumbers 56 19860c3205fec328
 org/bukkit/craftbukkit/util/CraftStructureSearchResult 2 75d74618015dff1b
-org/bukkit/craftbukkit/util/CraftStructureTransformer$CraftTransformationState 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/util/CraftStructureTransformer$CraftTransformationState 2 07758dce9dcd7479
 org/bukkit/craftbukkit/util/CraftVoxelShape 2 2494a0be86e48382

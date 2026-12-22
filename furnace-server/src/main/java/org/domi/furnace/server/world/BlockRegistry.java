@@ -30,7 +30,12 @@ public final class BlockRegistry {
         for (var e : stateIds.entrySet()) keyByAnyId.put(e.getValue(), e.getKey());
     }
 
-    public static BlockRegistry load(String resourcePath) {
+    /** 이미 읽은 표(리소스 경로 → 표). 만든 뒤 바뀌지 않고 리소스도 서버 jar 안의 것이라, 월드·생성기마다 27,000칸짜리 표를 다시 만들지 않고 하나를 같이 쓴다. */
+    private static final java.util.concurrent.ConcurrentHashMap<String, BlockRegistry> LOADED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static BlockRegistry load(String resourcePath) { return LOADED.computeIfAbsent(resourcePath, BlockRegistry::read); }
+
+    private static BlockRegistry read(String resourcePath) {
         Map<String, Integer> ids = new HashMap<>();
         int total = 0;
         ClassLoader cl = BlockRegistry.class.getClassLoader();
@@ -172,7 +177,7 @@ public final class BlockRegistry {
     }
 
     // 플러그인 API 의 불변 BlockData 를 상태 번호별로 게으르게 보관하는 칸(ApiConvert.block 이 채운다). 이 레지스트리는 만든 뒤 바뀌지 않으므로
-    // (데이터 팩 리로드는 새 레지스트리를 만든다) 칸도 레지스트리와 함께 버려진다. 값이 불변 record 라 경합해 두 번 채워도 안전하다.
+    // 칸도 계속 유효하다. 값이 불변 record 라 경합해 두 번 채워도 안전하다.
     private volatile org.domi.furnace.api.world.BlockData[] apiBlockData;
 
     /** 상태 번호 → 이미 만든 API BlockData(없으면 null). 범위 밖 번호는 null. ApiConvert 전용. */

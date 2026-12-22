@@ -2,14 +2,14 @@ package net.minecraft.world.level.chunk.status;
 
 
 /**
- * 반경별로 필요한 생성 단계(Mojang 이름 shim, N2b-6) — 바닐라 1.21.1 의 표 만들기 그대로(바닐라는 Guava ImmutableList 를 받지만 shim 은 java.util.List — 호환 모듈에 Guava 가 없다). 0 번 칸이 가장 높은 단계이고 멀어질수록 낮아진다.
+ * 반경별로 필요한 생성 단계(Mojang 이름 shim, N2b-6) — 바닐라 1.21.1 의 표 만들기 그대로. 0 번 칸이 가장 높은 단계이고 멀어질수록 낮아진다.
  */
 class ChunkDependencies {
 
-    private final java.util.List<ChunkStatus> dependencyByRadius;
+    private final com.google.common.collect.ImmutableList<ChunkStatus> dependencyByRadius;
     private final int[] radiusByDependency;
 
-    public ChunkDependencies(java.util.List<ChunkStatus> dependencyByRadius) {
+    public ChunkDependencies(com.google.common.collect.ImmutableList<ChunkStatus> dependencyByRadius) {
         this.dependencyByRadius = dependencyByRadius;
         int size = dependencyByRadius.isEmpty() ? 0 : dependencyByRadius.get(0).getIndex() + 1;
         this.radiusByDependency = new int[size];
@@ -28,6 +28,8 @@ class ChunkDependencies {
     }
 
     public int getRadius() { return Math.max(0, dependencyByRadius.size() - 1); }
+
+    public com.google.common.collect.ImmutableList<ChunkStatus> asList() { return dependencyByRadius; }
 
     public int size() { return dependencyByRadius.size(); }
 

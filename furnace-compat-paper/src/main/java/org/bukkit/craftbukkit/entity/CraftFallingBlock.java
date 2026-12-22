@@ -38,7 +38,7 @@ public class CraftFallingBlock extends org.bukkit.craftbukkit.entity.CraftEntity
         Preconditions.checkArgument(blockState != null, "blockState");
         setBlockData(blockState.getBlockData());
         if (blockState instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState be) {
-            org.domi.furnace.api.nbt.NbtCompound tile = be.getSnapshotNBT();
+            org.domi.furnace.api.nbt.NbtCompound tile = be.furnaceSnapshotCopy();
             EntityStates.write(furnaceHandle(), O, s -> s.setFallingTileData(tile), "FallingBlock#setBlockState");
         }
     }

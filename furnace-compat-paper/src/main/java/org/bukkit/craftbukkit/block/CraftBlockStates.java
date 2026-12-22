@@ -29,7 +29,9 @@ public final class CraftBlockStates {
     public static org.bukkit.block.BlockState getBlockState(net.minecraft.core.RegistryAccess registry, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state, net.minecraft.nbt.CompoundTag tag) {
         java.util.Objects.requireNonNull(pos, "blockPosition is null");
         java.util.Objects.requireNonNull(state, "blockData is null");
-        org.bukkit.block.BlockState out = org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state).createBlockState();
+        // 놓이지 않은 상태지만 칸은 넘긴 그대로다(Paper)
+        org.bukkit.block.BlockState out = org.domi.furnace.compat.paper.CompatBlockStates.create(null, new org.domi.furnace.api.world.BlockPos(pos.getX(), pos.getY(), pos.getZ()),
+                org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state));
         if (tag != null && out instanceof CraftBlockEntityState e) e.furnaceLoadNbt((org.domi.furnace.api.nbt.NbtCompound) net.minecraft.nbt.NbtBridge.toFurnace(tag));
         return out;
     }

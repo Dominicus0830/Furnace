@@ -79,8 +79,8 @@ public class CraftBanner extends CraftBlockEntityState implements org.bukkit.blo
 
     /** Paper 사본 NBT 는 블록 엔티티 저장 꼴이라 빈 무늬를 쓰지 않는다. */
     @Override
-    public NbtCompound getSnapshotNBT() {
-        NbtCompound n = super.getSnapshotNBT();
+    public NbtCompound furnaceSnapshotCopy() {
+        NbtCompound n = super.furnaceSnapshotCopy();
         if (n.getList("patterns").isEmpty()) n.remove("patterns");
         return n;
     }

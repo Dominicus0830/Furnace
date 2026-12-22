@@ -94,7 +94,7 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
         Preconditions.checkArgument(blockState != null, "blockState must not be null");
         Preconditions.checkArgument(blockState.getClass() == fresh().getClass() && blockState instanceof CraftBlockEntityState,
                 "Invalid blockState for %s", material());
-        NbtCompound tag = ((CraftBlockEntityState) blockState).getSnapshotNBT();
+        NbtCompound tag = ((CraftBlockEntityState) blockState).furnaceSnapshotCopy();
         clearBlockState();
         String id = tag.contains("id") ? tag.getString("id") : null;
         for (String k : List.of("id", "x", "y", "z", "components")) tag.remove(k);

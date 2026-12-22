@@ -42,6 +42,17 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
         this.maxY = handle.maxY() + 1;
     }
 
+    /** Paper: 플러그인이 건넨 NMS 레벨의 영역(구조물 변형기를 직접 쓸 때). */
+    public CraftLimitedRegion(net.minecraft.world.level.WorldGenLevel access, net.minecraft.world.level.ChunkPos center) {
+        this(access.getMinecraftWorld().getWorld(), new org.domi.furnace.compat.nms.NmsDecorationRegion(access, center));
+    }
+
+    /** Paper: 이어진 NMS 레벨. 서버 생성기가 준 영역에는 NMS 레벨이 없다. */
+    public net.minecraft.world.level.WorldGenLevel getHandle() {
+        if (h() instanceof org.domi.furnace.compat.nms.NmsDecorationRegion r) return r.level();
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CraftLimitedRegion#getHandle", "the server's own generation region has no NMS level");
+    }
+
     /** Paper: 생성 단계가 끝나면 끊는다 — 그 뒤 읽기·쓰기는 IllegalStateException. */
     public void breakLink() { handle = null; }
 
@@ -215,6 +226,14 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
         if (biome == Biome.CUSTOM) throw new IllegalArgumentException("Cannot set the biome to " + biome);
         check(x, y, z);
         throw new UnsupportedFeature("LimitedRegion#setBiome", "changing biomes while decorating is not available yet (T-218)");
+    }
+
+    /** Paper: 그 칸의 상태(블록 엔티티 내용 포함, update 는 이 영역에 쓴다). 서버 생성기가 준 영역은 블록 엔티티를 아직 읽을 수 없어 던진다(T-218). */
+    @Override
+    public BlockState getBlockState(int x, int y, int z) {
+        if (!(h() instanceof org.domi.furnace.compat.nms.NmsDecorationRegion r)) return LimitedRegion.super.getBlockState(x, y, z);
+        check(x, y, z);
+        return r.blockState(x, y, z);
     }
 
     @Override

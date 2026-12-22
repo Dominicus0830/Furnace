@@ -44,8 +44,8 @@ public final class StructureTemplate {
     /** 사용자 블록 표시(보통 비어 있다). 파일에는 청크와 같이 BukkitValues 의 {@link ChunkSnapshot#CUSTOM_BLOCKS_KEY} 로 — Paper 는 보관하고 바닐라는 무시한다. */
     private List<CustomBlock> customBlocks = List.of();
 
-    /** 바닐라 StructureTemplate.author — 파일에는 저장되지 않는다(구조물 블록의 작성자 칸 전달용). */
-    private volatile String author = "";
+    /** 바닐라 StructureTemplate.author(처음 값도 바닐라 "?") — 파일에는 저장되지 않는다(구조물 블록의 작성자 칸 전달용). */
+    private volatile String author = "?";
 
     private StructureTemplate(int sx, int sy, int sz, List<List<BlockInfo>> palettes, List<EntityInfo> entities) {
         this.sizeX = sx;
@@ -103,7 +103,37 @@ public final class StructureTemplate {
         this.sizeY = filled.sizeY;
         this.sizeZ = filled.sizeZ;
         blocksByName.clear();
+        fills++;
         TemplateManager.changed();
+    }
+
+    /** {@link #fillWith} 를 부른 횟수(이 객체의 잠금 안에서만 는다). */
+    private volatile int fills;
+
+    /** 내용을 다른 템플릿의 것으로 통째로 바꾼다({@link #fillWith} + 영속 데이터). 작성자는 그대로다. */
+    public void rewrite(StructureTemplate from) {
+        fillWith(from);
+        synchronized (bukkitValues) {
+            bukkitValues.tags().clear();
+            bukkitValues.tags().putAll(from.bukkitValues.tags());
+        }
+    }
+
+    /** 내용의 번호: 갈아 끼운 횟수와 작성자·영속 데이터의 값. */
+    public long version() {
+        int values = author.hashCode();
+        synchronized (bukkitValues) {
+            if (!bukkitValues.tags().isEmpty()) {
+                try {
+                    var bytes = new java.io.ByteArrayOutputStream();
+                    NbtIo.write(new java.io.DataOutputStream(bytes), bukkitValues, "");
+                    values = 31 * values + java.util.Arrays.hashCode(bytes.toByteArray());
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }
+        }
+        return ((long) fills << 32) | (values & 0xFFFFFFFFL);
     }
 
     /** 영속 데이터(BukkitValues) compound — 읽고 쓸 때 이 객체로 잠근다. */

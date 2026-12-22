@@ -79,4 +79,26 @@ public final class NmsStageChunk extends ProtoChunk {
         if (h == null) throw new IllegalStateException("unknown biome in a generating chunk: " + key);
         return h;
     }
+
+    // ------------------------------------------------------------------ 서버가 쥔 단계 자료 — 이 객체에 쓰면 조용히 사라지므로 거절한다
+
+    private static UnsupportedNmsCall kept(String what) {
+        return new UnsupportedNmsCall("ProtoChunk#" + what, "the server keeps this part of a generating chunk itself");
+    }
+
+    public void addEntity(net.minecraft.world.entity.Entity entity) { throw kept("addEntity"); }
+
+    public void addEntity(net.minecraft.nbt.CompoundTag tag) { throw kept("addEntity"); }
+
+    public java.util.List<net.minecraft.nbt.CompoundTag> getEntities() { throw kept("getEntities"); }
+
+    public net.minecraft.world.ticks.TickContainerAccess<net.minecraft.world.level.block.Block> getBlockTicks() { throw kept("getBlockTicks"); }
+
+    public net.minecraft.world.ticks.TickContainerAccess<net.minecraft.world.level.material.Fluid> getFluidTicks() { throw kept("getFluidTicks"); }
+
+    public net.minecraft.world.level.chunk.CarvingMask getCarvingMask(net.minecraft.world.level.levelgen.GenerationStep.Carving step) { throw kept("getCarvingMask"); }
+
+    public net.minecraft.world.level.chunk.CarvingMask getOrCreateCarvingMask(net.minecraft.world.level.levelgen.GenerationStep.Carving step) { throw kept("getOrCreateCarvingMask"); }
+
+    public void setCarvingMask(net.minecraft.world.level.levelgen.GenerationStep.Carving step, net.minecraft.world.level.chunk.CarvingMask mask) { throw kept("setCarvingMask"); }
 }

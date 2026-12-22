@@ -479,6 +479,9 @@ public interface Internals {
     /** 지형지물 배치 다리(T-211). 호환 계층의 NMS ConfiguredFeature·PlacedFeature#place 용이다(불안정). */
     default FeatureInternals features() { throw new UnsupportedOperationException("features"); }
 
+    /** 그 월드의 구조물 템플릿 저장소 다리. 호환 계층의 NMS StructureTemplateManager 용이다(불안정). */
+    default TemplateStore templateStore(org.domi.furnace.api.world.World world) { throw new UnsupportedOperationException("templateStore"); }
+
     /** 서버 주 점수판(호환 계층의 NMS 점수판 다리). */
     default ScoreboardInternals scoreboards() { throw new UnsupportedOperationException("scoreboards"); }
 
