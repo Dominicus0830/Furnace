@@ -121,15 +121,28 @@ public final class ProtocolLibBridge {
         if (old != null) old.stop();
         ProtocolLibBridge b = new ProtocolLibBridge(owner, listened);
         active = b;
+        coverHandlers(owner.javaPlugin() == null ? null : owner.javaPlugin().getClass().getClassLoader());
         b.periodic = owner.tasks().runGlobalRepeating(b::resync, 1, 20);
         return b;
     }
 
     static ProtocolLibBridge active() { return active; }
 
+    /** 라이브러리 자신의 파이프라인 처리기는 이 다리가 듣는 종류만 보여 주면 된다 — 접속 걸개(모든 종류)를 켜지 않게 알린다. */
+    private static void coverHandlers(ClassLoader library) {
+        net.minecraft.network.Connection.compatCoverHandlersOf(library);
+        for (var p : Furnace.server().onlinePlayers()) {
+            net.minecraft.network.Connection c = connection(p);
+            if (c != null) c.compatRescanHandlers();
+        }
+    }
+
     void stop() {
         stopped = true;
-        if (active == this) active = null;
+        if (active == this) {
+            active = null;
+            coverHandlers(null);
+        }
         ScheduledTask t = periodic;
         if (t != null) t.cancel();
         synchronized (lock) {
@@ -294,7 +307,7 @@ public final class ProtocolLibBridge {
         if (DeliveredPackets.take(value)) return;   // 플러그인이 NMS·ProtocolLib 로 보낸 것 — 리스너가 이미 봤다
         if (e.isCancelled() || stopped) return;    // 앞선 Furnace 리스너가 버린 패킷은 나가지 않는다(라이브러리도 못 본다)
         net.minecraft.network.Connection c = connection(e.player());
-        if (c == null) return;
+        if (c == null || c.compatHandlersSeeOutbound()) return;   // 플러그인 처리기가 달린 접속은 걸개(PipelineTap)가 라이브러리까지 함께 지난다
         String refusal = PacketDelivery.quickRefusal(value);
         if (refusal != null) {   // 예외 없이 건너뛴다(원래 패킷은 그대로 나간다). 경고는 값 종류마다 한 번(검토 R2·R3)
             warnOnce("from:" + value.type() + ":" + refusal, "compat.pl-out-unshowable", value.type().name(), refusal);
@@ -355,7 +368,7 @@ public final class ProtocolLibBridge {
         Packet value = e.packet();
         if (value instanceof GenericPacket g && !g.readable()) return;   // 읽지 못한 것(잘못된 패킷) — 서버 본래 처리에 맡긴다
         net.minecraft.network.Connection c = connection(e.player());
-        if (c == null) return;
+        if (c == null || c.compatHandlersSeeInbound()) return;   // 걸개가 이미 라이브러리까지 지났다
         net.minecraft.network.protocol.Packet<?> shim;
         ServerboundPacket before;
         try {
@@ -385,7 +398,7 @@ public final class ProtocolLibBridge {
             warnOnce("in-to:" + value.type(), "compat.pl-in-convert-back-failed", value.type().name(), ex.getMessage());
             return;
         }
-        if (sameInbound(out, before)) return;   // 리스너가 손대지 않았다
+        if (ServerboundBridge.same(out, before)) return;   // 리스너가 손대지 않았다
         if (out.type() != value.type()) {   // 다른 종류로 바꿨다 — 이 패킷 대신 그것을 넣는다
             e.setCancelled(true);
             try {
@@ -400,16 +413,6 @@ public final class ProtocolLibBridge {
         } catch (RuntimeException ex) {
             warnOnce("in-set:" + value.type(), "compat.pl-in-write-failed", value.type().name(), ex.getMessage());
         }
-    }
-
-    /** 손대지 않았나: 서명 있는 채팅은 레코드 equals 가 byte[] 를 객체로 비교하므로 내용으로 본다(PR #389 검토 S2). */
-    static boolean sameInbound(ServerboundPacket a, ServerboundPacket b) {
-        if (a instanceof org.domi.furnace.api.packet.serverbound.ServerboundChatPacket x && b instanceof org.domi.furnace.api.packet.serverbound.ServerboundChatPacket y) {
-            return x.message().equals(y.message()) && x.timestamp().equals(y.timestamp()) && x.salt() == y.salt()
-                    && java.util.Arrays.equals(x.signature(), y.signature()) && x.lastSeenOffset() == y.lastSeenOffset()
-                    && x.lastSeenAcknowledged() == y.lastSeenAcknowledged();
-        }
-        return a.equals(b);
     }
 
     /** 리스너가 다른 종류·묶음으로 바꾼 패킷을 그 자리에 보낸다(다시 라이브러리를 지나지 않게 표지를 붙여). */

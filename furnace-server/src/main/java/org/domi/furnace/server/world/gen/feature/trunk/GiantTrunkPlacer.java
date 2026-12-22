@@ -17,17 +17,17 @@ public class GiantTrunkPlacer extends TrunkPlacer {
     @Override
     public List<FoliageAttachment> placeTrunk(
             FeatureWorldView view, WorldgenRandom random, int height, BlockPos origin, TreeConfig config, List<BlockPos> logs) {
-        setDirtAt(view, origin, config, logs);
-        setDirtAt(view, new BlockPos(origin.x() + 1, origin.y(), origin.z()), config, logs);
-        setDirtAt(view, new BlockPos(origin.x(), origin.y(), origin.z() + 1), config, logs);
-        setDirtAt(view, new BlockPos(origin.x() + 1, origin.y(), origin.z() + 1), config, logs);
+        setDirtAt(view, random, origin, config, logs);
+        setDirtAt(view, random, new BlockPos(origin.x() + 1, origin.y(), origin.z()), config, logs);
+        setDirtAt(view, random, new BlockPos(origin.x(), origin.y(), origin.z() + 1), config, logs);
+        setDirtAt(view, random, new BlockPos(origin.x() + 1, origin.y(), origin.z() + 1), config, logs);
 
         for (int i = 0; i < height; i++) {
-            placeLogIfFreeOffset(view, config, logs, origin, 0, i, 0);
+            placeLogIfFreeOffset(view, random, config, logs, origin, 0, i, 0);
             if (i < height - 1) {
-                placeLogIfFreeOffset(view, config, logs, origin, 1, i, 0);
-                placeLogIfFreeOffset(view, config, logs, origin, 1, i, 1);
-                placeLogIfFreeOffset(view, config, logs, origin, 0, i, 1);
+                placeLogIfFreeOffset(view, random, config, logs, origin, 1, i, 0);
+                placeLogIfFreeOffset(view, random, config, logs, origin, 1, i, 1);
+                placeLogIfFreeOffset(view, random, config, logs, origin, 0, i, 1);
             }
         }
 
@@ -35,10 +35,10 @@ public class GiantTrunkPlacer extends TrunkPlacer {
     }
 
     private void placeLogIfFreeOffset(
-            FeatureWorldView view, TreeConfig config, List<BlockPos> logs, BlockPos origin, int dx, int dy, int dz) {
+            FeatureWorldView view, WorldgenRandom random, TreeConfig config, List<BlockPos> logs, BlockPos origin, int dx, int dy, int dz) {
         BlockPos pos = new BlockPos(origin.x() + dx, origin.y() + dy, origin.z() + dz);
         if (isFree(view, pos, config)) {
-            placeLog(view, pos, config, logs);
+            placeLog(view, random, pos, config, logs);
         }
     }
 }

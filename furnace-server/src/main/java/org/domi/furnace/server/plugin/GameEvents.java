@@ -453,7 +453,7 @@ public interface GameEvents {
     default boolean entityPlace(Object player, org.domi.furnace.server.entity.Entity entity, org.domi.furnace.server.block.Pos block, int face, int hand) { return true; }
 
     /** 승객 때문에 거절될 텔레포트(EntityTeleportBlockedEvent). 처리기가 승객을 데리고 가라고 하면 참. */
-    default boolean teleportBlockedByPassengers(org.domi.furnace.server.entity.Entity entity, org.domi.furnace.api.world.Location to) { return false; }
+    default boolean teleportBlockedByPassengers(org.domi.furnace.server.entity.Rider vehicle, org.domi.furnace.api.world.Location to) { return false; }
 
     /** EntityCollideEvent 를 듣는 곳이 있는가(틱마다 읽는다). */
     default boolean watchesCollide() { return false; }

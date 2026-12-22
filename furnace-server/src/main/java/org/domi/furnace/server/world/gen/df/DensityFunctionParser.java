@@ -76,7 +76,8 @@ public final class DensityFunctionParser {
      * 지정된 id 의 밀도 함수를 빌드한다. 캐시 적중 시 즉시 반환.
      * id 형식: "minecraft:overworld/base_3d_noise"
      */
-    public DensityFunction parse(String id) {
+    public DensityFunction parse(String name) {
+        String id = full(name);
         // computeIfAbsent throws ConcurrentModificationException when called recursively
         // (HashMap 은 중첩 computeIfAbsent 를 허용하지 않음). 따라서 수동 체크/풋을 사용한다.
         DensityFunction cached = cache.get(id);
@@ -87,9 +88,19 @@ public final class DensityFunctionParser {
     }
 
     private DensityFunction loadAndParse(String id) {
-        JsonObject root = data.densityFunction(id);
-        return parseObject(root);
+        if (!loading.add(id)) throw new IllegalArgumentException("density function refers to itself: " + id);
+        try {
+            return parseElement(data.densityFunctionElement(id));
+        } finally {
+            loading.remove(id);
+        }
     }
+
+    /** 지금 읽고 있는 이름들(자기 자신을 가리키는 정의를 걸러 낸다). */
+    private final java.util.Set<String> loading = new java.util.HashSet<>();
+
+    /** 이름공간을 붙인 이름 — 노이즈 씨앗은 이름공간까지 든 이름으로 정해진다. */
+    private static String full(String id) { return id.indexOf(':') < 0 ? "minecraft:" + id : id; }
 
     // ------------------------------------------------------------------
     // Core dispatch
@@ -140,8 +151,8 @@ public final class DensityFunctionParser {
             case "blend_density" -> DensityFunctions.blendDensity(
                     parseElement(obj.get("argument")));
 
-            // -- beardifier: 건물 배치용, 순수 worldgen 경로에서는 상수 0 으로 처리 --
-            case "beardifier" -> DensityFunctions.constant(0.0);
+            // -- beardifier: 구조물 둘레 다듬기 — 청크를 만들 때 NoiseChunk 가 그 청크 것으로 바꾼다(그 밖에서는 0) --
+            case "beardifier" -> DensityFunctions.beardifierMarker();
 
             // -- end_islands: 오버월드에서는 사용 안 함 --
             case "end_islands" -> DensityFunctions.endIslands(seed);
@@ -273,7 +284,8 @@ public final class DensityFunctionParser {
      * 파라미터는 WorldgenData.noiseParams() 에서 로드.
      * 시딩: positionalFactory.fromHashOf(noiseId)
      */
-    private NormalNoise loadNoise(String noiseId) {
+    private NormalNoise loadNoise(String name) {
+        String noiseId = full(name);
         if (legacy) {
             // RandomState: legacy 차원은 temperature/vegetation 을 옛 네더 바이옴 방식으로, offset(shift) 을 진폭 0 으로 만든다.
             switch (noiseId) {
@@ -333,9 +345,8 @@ public final class DensityFunctionParser {
     }
 
     private CubicSpline<DensityFunction.FunctionContext, SplineCoordinate> parseSplineNode(JsonObject obj) {
-        // coordinate = DensityFunction id string
-        String coordId = obj.get("coordinate").getAsString();
-        DensityFunction coordFn = parse(coordId);
+        // coordinate = 밀도 함수(이름 또는 바로 적은 것)
+        DensityFunction coordFn = parseElement(obj.get("coordinate"));
         SplineCoordinate coordinate = new SplineCoordinate(coordFn);
 
         JsonArray pointsArray = obj.get("points").getAsJsonArray();
