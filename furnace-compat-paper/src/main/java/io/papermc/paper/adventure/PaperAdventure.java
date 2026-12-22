@@ -64,6 +64,17 @@ public final class PaperAdventure {
                 public net.minecraft.network.chat.Component serialize(final Component component) { return asVanilla(component); }
             };
 
+    /** Paper: 색 값이 같은 옛 색 코드(16색이 아닌 색은 null). */
+    public static net.minecraft.ChatFormatting asVanilla(final net.kyori.adventure.text.format.TextColor color) {
+        return net.minecraft.ChatFormatting.getByHexValue(color.value());
+    }
+
+    public static net.kyori.adventure.text.format.TextColor asAdventure(final net.minecraft.ChatFormatting formatting) {
+        final Integer color = formatting.getColor();
+        if (color == null) throw new IllegalArgumentException("Not a valid color");
+        return net.kyori.adventure.text.format.TextColor.color(color);
+    }
+
     public static net.minecraft.resources.ResourceLocation asVanilla(final net.kyori.adventure.key.Key key) {
         return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.namespace(), key.value());
     }

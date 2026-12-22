@@ -68,6 +68,12 @@ public enum ChatFormatting implements net.minecraft.util.StringRepresentable {
         return null;
     }
 
+    /** CraftBukkit/Paper {@code getByHexValue}: 그 색 값의 색 코드(없으면 null). */
+    public static ChatFormatting getByHexValue(int hex) {
+        for (ChatFormatting f : values()) if (f.color != null && f.color == hex) return f;
+        return null;
+    }
+
     public static ChatFormatting getById(int id) {
         if (id < 0) return RESET;
         for (ChatFormatting f : values()) if (f.getId() == id) return f;

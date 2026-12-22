@@ -576,6 +576,19 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("blockEntityCommandBlockNow");
     }
 
+    /**
+     * 주인 스레드: 블록 엔티티가 아이템에서 받아 둔(그 종류가 읽지 않은) 컴포넌트 — 이름 → SNBT(바닐라 BlockEntity.components). 해석한 서버 블록
+     * 엔티티가 아니면 IllegalArgumentException.
+     */
+    default java.util.Map<String, String> blockEntityComponentsNow(Object blockEntity) {
+        throw new UnsupportedOperationException("blockEntityComponentsNow");
+    }
+
+    /** {@link #blockEntityComponentsNow} 의 쓰기 — 바닐라 setComponents 처럼 통째로 바꾼다(저장 표시·패킷 없음). 알 수 없는 컴포넌트·잘못된 값이면 IllegalArgumentException. */
+    default void blockEntitySetComponentsNow(Object blockEntity, java.util.Map<String, String> components) {
+        throw new UnsupportedOperationException("blockEntitySetComponentsNow");
+    }
+
     /** {@link #blockEntityNamedFieldNow} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(저장 표시·패킷 없음). final 필드·형이 다른 값은 IllegalArgumentException. */
     default void blockEntitySetNamedFieldNow(Object blockEntity, String key, Object value) {
         throw new UnsupportedOperationException("blockEntitySetNamedFieldNow");
@@ -1961,6 +1974,8 @@ public interface ChunkInternals {
         LAST_LAVA_CONTACT(int[].class),
         /** Paper {@code LivingEntity.lastClimbablePos}(Optional&lt;BlockPos&gt;): 마지막으로 사다리·덩굴에 닿은 칸 {x,y,z}(없으면 null). 생물만 갖는다. */
         LAST_CLIMBABLE_POS(int[].class),
+        /** 순찰 몬스터(Paper PatrollingMonster.patrolTarget)의 목표 칸. 없으면 빈 값. */
+        PATROL_TARGET(int[].class),
         /** Paper {@code LivingEntity.frictionState}(adventure TriState): 0 NOT_SET, 1 FALSE, 2 TRUE. 생물·플레이어. */
         FRICTION_STATE(Integer.class),
         /** Paper {@code Evoker.wololoTarget}: 목표 양의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0) — SetField 는 null 을 못 받는다). */

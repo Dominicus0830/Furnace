@@ -123,10 +123,18 @@ class Entity {
     public float getXRot() { Detached d = detached; return d != null ? d.xRot : f().location().pitch(); }
 
     /** 바닐라 Entity#getYHeadRot: 살아 있는 엔티티의 머리 방향(그 밖은 0). */
-    public float getYHeadRot() { return f() instanceof org.domi.furnace.api.entity.LivingEntity ? f().headYaw() : 0.0F; }
+    public float getYHeadRot() {
+        Detached d = detached;
+        if (d != null) return this instanceof net.minecraft.world.entity.LivingEntity ? d.yHeadRot : 0.0F;
+        return f() instanceof org.domi.furnace.api.entity.LivingEntity ? f().headYaw() : 0.0F;
+    }
 
     /** CraftBukkit 이 더한 메서드: Bukkit Location 의 yaw 가 되는 값(살아 있는 엔티티는 머리 방향, 그 밖은 몸 방향). */
-    public float getBukkitYaw() { return f().headYaw(); }
+    public float getBukkitYaw() {
+        Detached d = detached;
+        if (d != null) return this instanceof net.minecraft.world.entity.LivingEntity ? d.yHeadRot : d.yRot;
+        return f().headYaw();
+    }
 
     /** 바닐라: 위치(스냅샷 값). */
     public net.minecraft.world.phys.Vec3 position() { return new net.minecraft.world.phys.Vec3(getX(), getY(), getZ()); }
@@ -374,6 +382,13 @@ class Entity {
         var h = f();
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         org.domi.furnace.api.internal.ChunkInternals.EntityLook l;
+        var own = furnaceOwnData();
+        if (own != null) {   // 월드 밖 플레이어: 깃발·자세는 제 칸이 정답, 나머지는 서버 플레이어 값
+            l = b.entityLook(h);
+            return new org.domi.furnace.api.internal.ChunkInternals.EntityLook(org.domi.furnace.compat.nms.NmsEntityData.sharedFlags(own),
+                    org.domi.furnace.compat.nms.NmsEntityData.pose(own), l.knownX(), l.knownY(), l.knownZ(), l.flying(), l.spectator(), l.permissionLevel(),
+                    l.vehicle(), l.passengers(), l.bbWidth(), l.bbHeight(), l.eyeHeight(), l.livingFlags());
+        }
         try {
             l = h instanceof org.domi.furnace.api.entity.Player ? b.entityLook(h)
                     : org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, what, () -> b.entityLook(h));
@@ -473,6 +488,16 @@ class Entity {
         return com.google.common.collect.ImmutableList.copyOf(passengersNow("Entity.passengers"));
     }
 
+    /**
+     * 호환 모듈 전용: {@code passengers} 필드 직접 쓰기. 바닐라처럼 역참조·이벤트 없이 목록만 바뀐다. 플러그인이 패킷에만 쓰는 월드 밖 탈것
+     * (FancyNpcs 의 앉기용 글자 표시)만 되고, 월드의 엔티티는 서버의 탑승 상태가 어긋나므로 받지 않는다.
+     */
+    public void furnaceSetPassengersField(java.util.List<Entity> value) {
+        Detached d = detached;
+        if (d == null) throw new UnsupportedNmsCall("Entity.passengers", "writing the field of an entity in a world is not available - use startRiding or the Bukkit addPassenger API");
+        d.replacePassengers(value);
+    }
+
     /** 바닐라 isPassenger: 탈것이 있는가. */
     public boolean isPassenger() {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#isPassenger");
@@ -547,6 +572,7 @@ class Entity {
      */
     private Object furnaceEdit(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit op) {
         if (detached != null) throw notInWorld(what);
+        if (furnaceOwnEdit(op)) return null;
         var h = f();
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         boolean player = h instanceof org.domi.furnace.api.entity.Player;
@@ -568,6 +594,15 @@ class Entity {
             throw new UnsupportedNmsCall(what, String.valueOf(refused.getMessage()));
         }
     }
+
+    /**
+     * 월드 밖 플레이어(바닐라 생성자의 {@code ServerPlayer} — 플러그인 NPC)만 덮는다. 그 객체는 어느 region 에도 없어 주인 스레드가 없고 Paper 처럼
+     * 필드 쓰기일 뿐이므로 제가 하고 참을 돌려준다. 거짓이면 접속한 플레이어와 같은 길을 간다.
+     */
+    protected boolean furnaceOwnEdit(org.domi.furnace.api.internal.ChunkInternals.EntityEdit op) { return false; }
+
+    /** 월드 밖 플레이어만 덮는다: 제가 드는 칸(그 밖은 null). */
+    protected net.minecraft.network.syncher.SynchedEntityData furnaceOwnData() { return null; }
 
     /**
      * 접속한 플레이어에 대한 조작: 플레이어를 가진 region 스레드면 곧바로, 아니면 비 틱 스레드가 그 region 에 맡기고 기다린다(틱 스레드가 다른 region 을
@@ -851,6 +886,14 @@ class Entity {
     /** 바닐라 {@code setPosRaw}: 자리만 바꾼다(이전 자리·회전은 그대로). */
     public final void setPosRaw(double x, double y, double z) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setPosRaw");
+        Detached d = detached;
+        if (d != null) {   // 아직 월드에 없는 엔티티: 자리만 기억하고 넣을 때 옮긴다(FancyNpcs 의 플레이어 아닌 NPC)
+            d.x = x;
+            d.y = y;
+            d.z = z;
+            d.add(new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPos(x, y, z));
+            return;
+        }
         furnaceEdit("Entity#setPosRaw", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPosRaw(x, y, z));
     }
 
@@ -873,6 +916,7 @@ class Entity {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setYHeadRot");
         Detached d = detached;
         if (d != null) {   // 아직 월드에 없는 엔티티: 넣을 때 재생한다(Axiom 이 loadEntityRecursive 의 처리 함수에서 부른다)
+            d.yHeadRot = yHeadRot;
             d.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.SetYHeadRot(yHeadRot));
             return;
         }
@@ -897,6 +941,7 @@ class Entity {
     private void furnaceSetFlag(String what, org.domi.furnace.api.internal.ChunkInternals.EntityFlag flag, boolean value) {
         Detached d = detached;
         if (d != null) {
+            if (flag == org.domi.furnace.api.internal.ChunkInternals.EntityFlag.ON_GROUND) d.onGround = value;
             int bit = switch (flag) {
                 case ON_FIRE -> 0;
                 case INVISIBLE -> 5;
@@ -998,6 +1043,13 @@ class Entity {
     public void setSilent(boolean silent) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setSilent");
         furnaceSetFlag("Entity#setSilent", org.domi.furnace.api.internal.ChunkInternals.EntityFlag.SILENT, silent);
+    }
+
+    /** 바닐라 {@code Entity#onGround}. 아직 월드에 없는 엔티티는 새 객체 값(거짓, 또는 {@link #setOnGround} 로 넣은 값) — 패킷 생성자가 읽는다. */
+    public boolean onGround() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#onGround");
+        Detached d = detached;
+        return d != null ? d.onGround : getBukkitEntity().isOnGround();
     }
 
     /** 바닐라 {@code Entity#setOnGround}. */
@@ -1212,7 +1264,10 @@ class Entity {
     public net.minecraft.network.syncher.SynchedEntityData getEntityData() {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getEntityData");
         Detached d = detached;
-        if (d == null) return worldEntityData();
+        if (d == null) {
+            var own = furnaceOwnData();
+            return own != null ? own : worldEntityData();
+        }
         synchronized (d) {
             if (d.data == null) {
                 var session = d.session();
@@ -1287,7 +1342,7 @@ class Entity {
     /** 호환 모듈 전용: {@code SynchedEntityData#set} 이 값을 바꾸기 전에 부른다. 월드에 넣은 뒤 남은 칸 객체에 쓰면 UnsupportedNmsCall(서버에 닿지 않는 쓰기를 막는다). */
     public void furnaceBeforeDataSet() {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "SynchedEntityData#set");
-        if (detached == null) throw worldEntityData("SynchedEntityData#set");
+        if (detached == null && furnaceOwnData() == null) throw worldEntityData("SynchedEntityData#set");
     }
 
     /**
@@ -1296,7 +1351,10 @@ class Entity {
      */
     public void furnaceDataWritten(net.minecraft.network.syncher.EntityDataAccessor<?> accessor, Object value) {
         Detached d = detached;
-        if (d == null) throw worldEntityData("SynchedEntityData#set");
+        if (d == null) {
+            if (furnaceOwnData() != null) return;   // 월드 밖 플레이어: 값은 이미 제 칸에 있다(바닐라처럼 그것으로 끝)
+            throw worldEntityData("SynchedEntityData#set");
+        }
         d.add(org.domi.furnace.compat.nms.NmsEntityData.setOp(accessor, value));
     }
 
@@ -1631,9 +1689,9 @@ class Entity {
         final Level level;
         final java.util.List<org.domi.furnace.api.internal.ChunkInternals.EntityOp> ops = new java.util.ArrayList<>();
         double x, y, z;
-        float yRot, xRot;
+        float yRot, xRot, yHeadRot;
         UUID uuid;
-        boolean removed;
+        boolean removed, onGround;
         /** 바닐라 생성자 뒤 바꾼 공유 플래그(불 0·투명 5·발광 6) — 게터가 바닐라와 같은 값을 주게 한다. */
         byte flags;
         final java.util.List<Entity> passengers = new java.util.ArrayList<>();
@@ -1734,6 +1792,13 @@ class Entity {
         Entity vehicleNow() { synchronized (LINKS) { return vehicle; } }
 
         java.util.List<Entity> passengersCopy() { synchronized (LINKS) { return new java.util.ArrayList<>(passengers); } }
+
+        void replacePassengers(java.util.List<Entity> value) {
+            synchronized (LINKS) {
+                passengers.clear();
+                passengers.addAll(value);
+            }
+        }
 
         @Override public boolean hasLinks() { synchronized (LINKS) { return vehicle != null || !passengers.isEmpty(); } }
 
