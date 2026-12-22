@@ -41,4 +41,13 @@ class DedicatedServer {
     /** Paper 처럼 반환형이 전용 서버 목록이다(공변). */
     @Override
     public DedicatedPlayerList getPlayerList() { return DedicatedPlayerList.INSTANCE; }
+
+    /** 바닐라 handleConsoleInput: 콘솔에 친 명령처럼 주 스레드(전역)에 줄 세워 돌린다. */
+    public void handleConsoleInput(String command, net.minecraft.commands.CommandSourceStack source) {
+        var sender = source.getBukkitSender();
+        execute(() -> org.bukkit.craftbukkit.CraftServer.INSTANCE.dispatchCommand(sender, command));
+    }
+
+    /** 바닐라: 틱 시간 기록을 구독한 클라이언트가 없으면 거짓 — Furnace 는 그 구독을 받지 않는다. */
+    public boolean isTickTimeLoggingEnabled() { return false; }
 }
