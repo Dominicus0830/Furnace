@@ -150,6 +150,19 @@ public class FriendlyByteBuf extends ByteBuf {
         return this;
     }
 
+    /** 바닐라: VarInt 개수 뒤 VarInt 번호들(태그 묶음 등). */
+    public it.unimi.dsi.fastutil.ints.IntList readIntIdList() {
+        int n = readVarInt();
+        it.unimi.dsi.fastutil.ints.IntList out = new it.unimi.dsi.fastutil.ints.IntArrayList();
+        for (int i = 0; i < n; i++) out.add(readVarInt());
+        return out;
+    }
+
+    public void writeIntIdList(it.unimi.dsi.fastutil.ints.IntList list) {
+        writeVarInt(list.size());
+        for (int i = 0; i < list.size(); i++) writeVarInt(list.getInt(i));
+    }
+
     public long[] readLongArray() {
         int n = readVarInt();
         if (n > readableBytes() / 8) throw new io.netty.handler.codec.DecoderException("LongArray with size " + n + " is bigger than allowed " + readableBytes() / 8);

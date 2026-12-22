@@ -44,6 +44,15 @@ class ServerCommonPacketListenerImpl {
         connection.send(packet, listener);
     }
 
+    /**
+     * Paper: {@code (!player.joining && !connection.isConnected()) || processedDisconnect} — 끊김 처리가 끝났거나, 접속을 마친 뒤 연결이 닫혔다.
+     * 이 shim 의 연결은 가상 채널이라 "접속 중(joining)"은 채널이 아직 없는 때다({@link net.minecraft.network.Connection#isConnecting()}).
+     * 퇴장 이벤트 처리기 안에서는 참이다(Paper 도 끊김 처리 표시 뒤 PlayerQuitEvent).
+     */
+    public final boolean isDisconnected() {
+        return !connection.isConnecting() && !connection.isConnected() || org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect(this);
+    }
+
     /** 호환 모듈 전용: 접속이 끝났다 — 연결의 가상 채널을 닫는다. */
     public void compatDisconnected() { connection.disconnected(); }
 

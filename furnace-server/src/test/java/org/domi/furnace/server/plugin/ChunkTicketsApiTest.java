@@ -98,16 +98,18 @@ class ChunkTicketsApiTest {
     void overlappingTicketsAreCounted() throws Exception {
         var tickets = host.chunkTickets();
         var w = api();
-        var a = tickets.add(alpha, w, 40, 40, 1, false);
+        var a = tickets.add(alpha, w, 40, 40, 2, false);
         var b = tickets.add(beta, w, 41, 40, 0, true);
         a.loaded().get(30, TimeUnit.SECONDS);
         b.loaded().get(30, TimeUnit.SECONDS);
         assertEquals(2, tickets.ticketsAt(w, 41, 40).size());
-        assertEquals(1, tickets.ticketsAt(w, 39, 40).size());
+        assertEquals(1, tickets.ticketsAt(w, 38, 40).size());
         a.release();
         ticks(12);
         assertTrue(w.isChunkLoaded(41, 40), "다른 주인의 티켓이 붙잡고 있다");
-        assertFalse(w.isChunkLoaded(39, 40));
+        // 틱 티켓은 바닐라 /forceload 처럼 수준 31 이라 둘레 2칸(수준 33)까지 FULL 로 붙잡는다 — 그 밖만 내려간다
+        assertTrue(w.isChunkLoaded(39, 40), "틱 티켓의 둘레 2칸");
+        assertFalse(w.isChunkLoaded(38, 40));
         b.close();   // AutoCloseable
         ticks(12);
         assertFalse(w.isChunkLoaded(41, 40));

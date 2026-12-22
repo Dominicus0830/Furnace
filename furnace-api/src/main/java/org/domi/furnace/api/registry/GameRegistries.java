@@ -61,6 +61,12 @@ public interface GameRegistries {
      */
     default Set<String> tags(String registry) { throw new UnsupportedOperationException("tags"); }
 
+    /**
+     * 클라에 보내는 태그 표 그대로(바닐라 {@code ClientboundUpdateTagsPacket} 내용): 레지스트리 → 태그 → 항목 번호(클라 번호). 순서는 보내는 순서,
+     * 읽기 전용 사본. 데이터 팩 리로드 뒤엔 새 표.
+     */
+    default java.util.Map<String, java.util.Map<String, int[]>> networkTags() { throw new UnsupportedOperationException("networkTags"); }
+
     /** 태그의 항목 id(태그 안의 태그는 풀어서, 태그 파일 순). 없는 태그면 empty. */
     default java.util.Optional<List<String>> tag(String registry, String tag) { throw new UnsupportedOperationException("tag"); }
 
