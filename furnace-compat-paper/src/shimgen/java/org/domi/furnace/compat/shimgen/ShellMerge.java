@@ -50,6 +50,7 @@ final class ShellMerge {
     private final Map<String, Decl> decls = new HashMap<>();
     /** 상위 → 바로 아래 하위(호환 jar 의 클래스만 — 손 하위). */
     private final Map<String, List<String>> subtypes = new HashMap<>();
+    private static final java.util.regex.Pattern ANONYMOUS = java.util.regex.Pattern.compile("\\$\\d");
 
     /** T-264 P3: 다리 몸통 표지(클래스 파일에만 남는다). */
     static final String CRAFT_BRIDGE = "Lorg/domi/furnace/compat/nms/CraftBridge;";
@@ -300,7 +301,8 @@ final class ShellMerge {
                 count("super call (plugin-built menu override)");
                 continue;
             }
-            if (!isCtor && methodInherited(own, key, (m.access() & Opcodes.ACC_ABSTRACT) == 0) && !ServerVirtuals.staysShell(n, key)) {
+            if (!isCtor && (methodInherited(own, key, (m.access() & Opcodes.ACC_ABSTRACT) == 0) || methodInherited(own, key) && handSubtypesImplement(n, key) && !(n.startsWith("net/minecraft/") && copiedSubtypeNeeds(n, key)))
+                    && !ServerVirtuals.staysShell(n, key)) {
                 skip("method already resolves through a supertype", what);
                 continue;
             }
@@ -765,6 +767,50 @@ final class ShellMerge {
         for (String i : itfs) {
             Integer a = decl(i).methods().get(key);
             if (a != null && (a & (skip | Opcodes.ACC_STATIC)) == 0) return true;
+        }
+        return false;
+    }
+
+    /**
+     * 위에는 추상 선언만 있어도 실제 객체가 되는 손 하위(자신 포함)가 모두 몸통을 갖나. 그러면 덧붙일 것이 없다 — 덧붙이면 그 던지는 몸통 때문에
+     * 플러그인 로더가 이 클래스 이름으로 부른 호출을 막아, 하위의 몸통이 있어도 못 부른다(FAWE 의 CraftBlockData#getAsString, 2026-12-22).
+     */
+    private boolean handSubtypesImplement(String n, String key) {
+        ArrayDeque<String> todo = new ArrayDeque<>(List.of(n));
+        Set<String> seen = new HashSet<>();
+        boolean any = false;
+        while (!todo.isEmpty()) {
+            String t = todo.poll();
+            Decl d = decl(t);
+            if (d == null || !seen.add(t)) continue;
+            todo.addAll(subtypes.getOrDefault(t, List.of()));
+            if (d.isInterface() || (d.access() & Opcodes.ACC_ABSTRACT) != 0) continue;
+            Integer a = d.methods().get(key);
+            boolean body = a != null ? (a & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == 0 : methodInherited(d, key, true);
+            if (!body) return false;
+            any = true;
+        }
+        return any;
+    }
+
+    /**
+     * 손 shim 에 없는 Paper 익명 하위(AbstractHorse$1 extends SimpleContainer) 가운데 제 사슬에 몸통이 없어 n 의 것에 기대는 것이 있나. 몸통 복사가 그런
+     * 클래스를 나중에 만들므로, 손 하위만 보고 덧붙이기를 거르면 그 객체에서 AbstractMethodError 가 난다(2026-12-22). NMS 에만 본다 — Craft 의 익명 클래스는
+     * 손으로 쓴 Craft 코드의 것이라 Furnace 에서 만들어지지 않는다(CraftItemStack$3 등).
+     */
+    private boolean copiedSubtypeNeeds(String n, String key) {
+        for (Map.Entry<String, SigTable.Cls> e : g.paper.classes().entrySet()) {
+            String name = e.getKey();
+            if (!ANONYMOUS.matcher(name).find() || g.existing.bytesOf(name) != null || !paperSubtype(name, n)) continue;
+            boolean own = false;
+            for (String c = name; c != null && !c.equals(n) && !own; ) {
+                SigTable.Cls k = g.paper.classes().get(c);
+                if (k == null) break;
+                Integer a = paperAccess(c, key);
+                own = a != null && (a & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == 0;
+                c = k.superName();
+            }
+            if (!own) return true;
         }
         return false;
     }

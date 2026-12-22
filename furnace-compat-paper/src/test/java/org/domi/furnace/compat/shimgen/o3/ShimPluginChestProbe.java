@@ -48,12 +48,7 @@ public final class ShimPluginChestProbe {
             AbstractContainerMenu view = FieldRedirects.get$Player$containerMenu(sp);
             check(out, "view class", ChestMenu.class, view.getClass());
             check(out, "view stillValid goes to the server window", true, view.stillValid(sp));
-            try {
-                ChestMenu.class.getMethod("getContainer").invoke(view);
-                out.add("view getContainer: expected the shell throw (Paper field is empty on a server window view)");
-            } catch (java.lang.reflect.InvocationTargetException expected) {
-                // 껍데기 던지기 그대로
-            }
+            check(out, "view getContainer is the window container", view.getSlot(0).container, ChestMenu.class.getMethod("getContainer").invoke(view));
             p.closeInventory();
             server.tick(2);
 

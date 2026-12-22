@@ -77,6 +77,26 @@ class NmsBlockFieldsTest {
         assertArrayEquals(new double[] {0, 0, 0, 1, 0.5625, 1}, NmsBlockFields.growingShape((GrowingPlantBlock) Blocks.KELP).furnaceBoxes());
     }
 
+    @Test
+    void blockEntityTypeConstantsAreTheRegistryValues() throws Exception {
+        int n = 0;
+        for (var f : net.minecraft.world.level.block.entity.BlockEntityType.class.getFields()) {
+            if (f.getType() != net.minecraft.world.level.block.entity.BlockEntityType.class) continue;
+            var id = net.minecraft.resources.ResourceLocation.withDefaultNamespace(f.getName().toLowerCase(java.util.Locale.ROOT));
+            assertSame(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(id), f.get(null), f.getName());
+            n++;
+        }
+        assertEquals(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.size(), n, "상수는 레지스트리의 모든 종류");
+    }
+
+    @Test
+    void bannerAndCandleCakeByColorAndCandle() {
+        assertSame(b("red_banner"), net.minecraft.world.level.block.BannerBlock.byColor(net.minecraft.world.item.DyeColor.RED));
+        assertSame(b("candle_cake"), net.minecraft.world.level.block.CandleCakeBlock.byCandle((net.minecraft.world.level.block.CandleBlock) Blocks.CANDLE).getBlock());
+        assertSame(b("blue_candle_cake"),
+                net.minecraft.world.level.block.CandleCakeBlock.byCandle((net.minecraft.world.level.block.CandleBlock) b("blue_candle")).getBlock());
+    }
+
     private static net.minecraft.world.level.block.Block b(String id) { return NmsBlocks.get("minecraft:" + id); }
 
     @Test

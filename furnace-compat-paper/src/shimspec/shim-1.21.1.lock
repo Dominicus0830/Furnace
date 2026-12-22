@@ -6171,6 +6171,8 @@ C	net/minecraft/world/level/storage/loot/parameters/LootContextParam	33	java/lan
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParamSet	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParamSets	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParams	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/phys/shapes/CollisionContext	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/phys/shapes/CollisionContext
 C	net/minecraft/world/phys/shapes/DiscreteVoxelShape	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/phys/shapes/DiscreteVoxelShape
 M	net/minecraft/world/phys/shapes/DiscreteVoxelShape	isEmpty	()Z	1	-
