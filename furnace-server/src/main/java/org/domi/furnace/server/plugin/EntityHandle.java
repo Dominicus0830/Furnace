@@ -163,6 +163,32 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     @Override
     public float headYaw() { return headYaw; }
 
+    /** {@code ChunkInternals#entityPlaceNow}: 소유 스레드면 지금 값, 빠진 엔티티면 마지막 값, 아니면 핸들 시점 값. */
+    double placeNow(int what) {
+        Entity e = tasks.owner() instanceof Entity now ? now : null;
+        if (e == null) {
+            Entity last = lastServerEntity.get();   // 빠진 뒤로는 아무 스레드도 움직이지 않는다
+            if (last != null && last.isRemoved()) e = last;
+        } else if (!isOwnedByCurrentThread()) {
+            e = null;
+        }
+        return switch (what) {
+            case 0 -> e != null ? e.x() : location.x();
+            case 1 -> e != null ? e.y() : location.y();
+            case 2 -> e != null ? e.z() : location.z();
+            case 3 -> e != null ? e.yRot() : location.yaw();
+            case 4 -> e != null ? e.xRot() : location.pitch();
+            case 5 -> e == null ? headYaw : e instanceof LivingEntity le ? le.yHeadRot() : e.yRot();
+            default -> throw new IllegalArgumentException("what: " + what);
+        };
+    }
+
+    /** {@code ChunkInternals#entityValidNow}. */
+    boolean validNow() {
+        if (!(tasks.owner() instanceof Entity e)) return false;
+        return isOwnedByCurrentThread() ? !e.isRemoved() : valid;
+    }
+
     @Override
     public org.domi.furnace.api.world.Aabb boundingBox() { return boundingBox; }
 
