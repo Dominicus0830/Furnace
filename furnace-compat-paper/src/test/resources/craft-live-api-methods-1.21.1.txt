@@ -359,6 +359,7 @@ org/bukkit/craftbukkit/damage/CraftDamageEffect 1 c913b5028851f493
 org/bukkit/craftbukkit/damage/CraftDamageSource 8 17d78b95c3dc2a68
 org/bukkit/craftbukkit/damage/CraftDamageSourceBuilder 4 e24b194c30a195e6
 org/bukkit/craftbukkit/damage/CraftDamageType 7 7a36d1cd07c3323d
+org/bukkit/craftbukkit/enchantments/CraftEnchantment 2 9f698d5b352c5d7f
 org/bukkit/craftbukkit/entity/AbstractProjectile 165 40337d2b7f4f9e51
 org/bukkit/craftbukkit/entity/CraftAbstractArrow 192 01518db6c6b95ac6
 org/bukkit/craftbukkit/entity/CraftAbstractHorse 366 7ee5c7785b85daeb
@@ -436,7 +437,7 @@ org/bukkit/craftbukkit/entity/CraftGuardian 335 aae936820112edf7
 org/bukkit/craftbukkit/entity/CraftHanging 156 18c28c1269942049
 org/bukkit/craftbukkit/entity/CraftHoglin 350 28dab0281915dedc
 org/bukkit/craftbukkit/entity/CraftHorse 373 f560ece14dd3c354
-org/bukkit/craftbukkit/entity/CraftHumanEntity 352 1e84ef96b7cfaec2
+org/bukkit/craftbukkit/entity/CraftHumanEntity 369 6b36f526dfd85f52
 org/bukkit/craftbukkit/entity/CraftHusk 355 bd7eb6666fc220a3
 org/bukkit/craftbukkit/entity/CraftIllager 342 af5a96d5ded08706
 org/bukkit/craftbukkit/entity/CraftIllusioner 348 a6fabeb734d18254
