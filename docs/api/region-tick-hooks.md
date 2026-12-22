@@ -38,3 +38,9 @@ Furnace 는 region 마다 따로 틱한다. 이 문서는 플러그인이 그 �
 ## 시험
 
 `RegionTickHooksTest`(이벤트 차례·스레드·닫힘·정지·처리기 예외·늘 활성), `TickZonesTest`(사본 규칙·API 검사·주인 정리·얼린 구역 안팎 엔티티·예약 틱·inhabitedTime, 풀면 남은 예약이 돎).
+
+## 엔티티별 추적 거리·갱신 간격
+
+- `Entity#setTrackingRange(int blocks)` / `EntityState#setTrackingRange`: 이 엔티티를 플레이어에게 보내는 거리. `-1` 은 서버 기본(종류·설정), `0` 은 보내지 않음. 방송 거리 비율은 곱해지고 플레이어 시야 거리를 넘지 않는다.
+- `setTrackingInterval(int ticks)`: 위치·속도 갱신 간격. `0` 은 종류 기본.
+- 둘 다 저장되지 않는다. 부르지 않으면 바닐라·Paper 와 똑같이 돈다.

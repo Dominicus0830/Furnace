@@ -3226,12 +3226,43 @@ public abstract class ChunkLevel implements BlockLevel {
      * 거리는 추적을 시작할 때 한 번 정한다(바닐라·Paper 와 같다).
      */
     protected void startTracking(Entity e) {
-        int range = org.domi.furnace.server.entity.EntityTrackingRange.of(e, e.type().clientTrackingRange() * 16,
-                org.domi.furnace.server.config.EntityHandleSettings.current());
+        int range = effectiveTrackingRange(e);
         if (range == 0) return;
-        e.tracker = new EntityTracker(e, services().entityBroadcastRangePercentage() * range / 100);
+        e.tracker = new EntityTracker(e, range);
         maxTrackRange = Math.max(maxTrackRange, e.tracker.range());
         e.tracker.updatePlayers(trackingPlayers(), viewers);
+    }
+
+    /** 플러그인 값(있으면) 또는 종류·설정의 추적 거리에 방송 거리 비율을 적용한 것. */
+    private int effectiveTrackingRange(Entity e) {
+        int range = e.pluginTrackingRange >= 0 ? e.pluginTrackingRange : org.domi.furnace.server.entity.EntityTrackingRange.of(e,
+                e.type().clientTrackingRange() * 16, org.domi.furnace.server.config.EntityHandleSettings.current());
+        return services().entityBroadcastRangePercentage() * range / 100;
+    }
+
+    /** 플러그인의 엔티티별 추적 거리(-1 = 기본): 이 레벨에 들어 있으면 곧바로 보임을 다시 정하고, 아니면 넣을 때 쓴다. 주인 region 스레드. */
+    public void setTrackingRange(Entity e, int blocks) {
+        e.pluginTrackingRange = blocks;
+        if (e.isRemoved() || !entities.contains(e)) return;
+        int range = effectiveTrackingRange(e);
+        if (range == 0) {
+            if (e.tracker != null) {
+                e.tracker.broadcastRemoved();
+                e.tracker = null;
+            }
+        } else if (e.tracker == null) {
+            startTracking(e);
+        } else {
+            e.tracker.setRange(range);
+            maxTrackRange = Math.max(maxTrackRange, range);
+            e.tracker.updatePlayers(trackingPlayers(), viewers);
+        }
+    }
+
+    /** 플러그인의 엔티티별 갱신 간격(0 = 종류 기본). 주인 region 스레드. */
+    public void setTrackingInterval(Entity e, int ticks) {
+        e.pluginTrackingInterval = ticks;
+        if (e.tracker != null) e.tracker.setUpdateInterval(ticks > 0 ? ticks : e.type().updateInterval());
     }
 
     /** 스폰이 취소된 엔티티: 이벤트 처리기가 핸들로 예약한 플러그인 작업은 영영 돌 수 없으니 retired 로 끝낸다. */
