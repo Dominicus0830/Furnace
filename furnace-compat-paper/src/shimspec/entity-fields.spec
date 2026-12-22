@@ -262,6 +262,11 @@ class net.minecraft.world.entity.projectile.ShulkerBullet  owner=org.domi.furnac
 class net.minecraft.world.entity.boss.wither.WitherBoss  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   destroyBlocksTick:I => server read=owner write
   canPortal => org.domi.furnace.compat.nms.NmsEntityFields.witherBossCanPortal read=owner write
+  bossEvent:Lnet/minecraft/server/level/ServerBossEvent; => org.domi.furnace.compat.nms.NmsLiveBossEvent.wither read=owner
+  xRotHeads:[F => org.domi.furnace.compat.nms.NmsEntityFields.witherBossXRotHeads read=owner   # 서버 배열 그 자체
+  yRotHeads:[F => org.domi.furnace.compat.nms.NmsEntityFields.witherBossYRotHeads read=owner   # 서버 배열 그 자체
+  xRotOHeads:[F => org.domi.furnace.compat.nms.NmsEntityFields.witherBossXRotOHeads read=owner   # 서버 배열 그 자체
+  yRotOHeads:[F => org.domi.furnace.compat.nms.NmsEntityFields.witherBossYRotOHeads read=owner   # 서버 배열 그 자체
 class net.minecraft.world.entity.boss.enderdragon.EndCrystal  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   time:I => server read=owner write
 class net.minecraft.world.entity.animal.TropicalFish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -318,6 +323,22 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
   getPhaseManager -> @hand read=owner
   # 부위 여덟(머리·목·몸통·꼬리 셋·날개 둘) — 서버 부위에 묶인 EnderDragonPart, 같은 배열 객체
   getSubEntities -> @hand read=owner
+  subEntities:[Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonSubEntities read=owner
+  head:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonHead read=owner
+  neck:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonNeck read=owner
+  body:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonBody read=owner
+  tail1:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonTail1 read=owner
+  tail2:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonTail2 read=owner
+  tail3:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonTail3 read=owner
+  wing1:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonWing1 read=owner
+  wing2:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonWing2 read=owner
+  positions:[[D => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonPositions read=owner   # 서버 배열 그 자체
+  dragonFight:Lnet/minecraft/world/level/dimension/end/EndDragonFight; => org.domi.furnace.compat.nms.NmsDragonFight.ofDragon read=owner write
+  # 길 노드와 벽: 서버 드래곤의 같은 메서드
+  findClosestNode()I -> @hand write
+  findClosestNode(DDD)I -> @hand write
+  findPath -> @hand write
+  checkWalls -> @hand write
   dragonDeathTime:I => server read=owner write
   flapTime:F => server read=owner write
   inWall:Z => server read=owner write

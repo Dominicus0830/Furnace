@@ -784,6 +784,47 @@ public final class NmsEntityFields {
     public static void setNamed(net.minecraft.world.entity.Entity self, String key, Object value) {
         self.furnaceSetNamedField(key, key, value);
     }
+    // 드래곤·위더(2026-12-22, docs/compat/dragon-wither-2026-12-22.md)
+
+    /** 호환 모듈 전용({@code Entity.furnaceArrayField}): 배열 내용의 사본. */
+    public static Object copyOf(Object array) {
+        if (array instanceof float[] f) return f.clone();
+        double[][] rows = ((double[][]) array).clone();
+        for (int i = 0; i < rows.length; i++) rows[i] = rows[i].clone();
+        return rows;
+    }
+
+    /** {@code EnderDragon.positions}: 지난 64틱의 (yRot, y) — 서버 배열 그 자체. */
+    public static double[][] enderDragonPositions(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return (double[][]) self.furnaceArrayField("EnderDragon#positions", "EnderDragon#positions"); }
+
+    /** {@code EnderDragon.subEntities}: getSubEntities 와 같은 배열. */
+    public static net.minecraft.world.entity.boss.EnderDragonPart[] enderDragonSubEntities(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return self.getSubEntities(); }
+
+    public static net.minecraft.world.entity.boss.EnderDragonPart enderDragonHead(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return self.getSubEntities()[0]; }
+
+    public static net.minecraft.world.entity.boss.EnderDragonPart enderDragonNeck(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return self.getSubEntities()[1]; }
+
+    public static net.minecraft.world.entity.boss.EnderDragonPart enderDragonBody(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return self.getSubEntities()[2]; }
+
+    public static net.minecraft.world.entity.boss.EnderDragonPart enderDragonTail1(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return self.getSubEntities()[3]; }
+
+    public static net.minecraft.world.entity.boss.EnderDragonPart enderDragonTail2(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return self.getSubEntities()[4]; }
+
+    public static net.minecraft.world.entity.boss.EnderDragonPart enderDragonTail3(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return self.getSubEntities()[5]; }
+
+    public static net.minecraft.world.entity.boss.EnderDragonPart enderDragonWing1(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return self.getSubEntities()[6]; }
+
+    public static net.minecraft.world.entity.boss.EnderDragonPart enderDragonWing2(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return self.getSubEntities()[7]; }
+
+    /** {@code WitherBoss} 옆 머리 둘의 각도 — 서버 배열 그 자체. */
+    public static float[] witherBossXRotHeads(net.minecraft.world.entity.boss.wither.WitherBoss self) { return (float[]) self.furnaceArrayField("WitherBoss#xRotHeads", "WitherBoss#xRotHeads"); }
+
+    public static float[] witherBossYRotHeads(net.minecraft.world.entity.boss.wither.WitherBoss self) { return (float[]) self.furnaceArrayField("WitherBoss#yRotHeads", "WitherBoss#yRotHeads"); }
+
+    public static float[] witherBossXRotOHeads(net.minecraft.world.entity.boss.wither.WitherBoss self) { return (float[]) self.furnaceArrayField("WitherBoss#xRotOHeads", "WitherBoss#xRotOHeads"); }
+
+    public static float[] witherBossYRotOHeads(net.minecraft.world.entity.boss.wither.WitherBoss self) { return (float[]) self.furnaceArrayField("WitherBoss#yRotOHeads", "WitherBoss#yRotOHeads"); }
+
     // 같은 이름 서버 필드 직접 연결(필드 짝 증명 대상 아님)
     public static boolean itemEntityCanMobPickup(net.minecraft.world.entity.item.ItemEntity self) { return (Boolean) named(self, "ItemEntity#canMobPickup"); }
 

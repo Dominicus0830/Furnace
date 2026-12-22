@@ -77,6 +77,7 @@ class net.minecraft.server.level.FullChunkStatus
 class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
   sleepStatus:Lnet/minecraft/server/players/SleepStatus; => org.domi.furnace.compat.nms.NmsServerFields.levelSleepStatus pure
+  dragonFight:Lnet/minecraft/world/level/dimension/end/EndDragonFight; => org.domi.furnace.compat.nms.NmsDragonFight.of port write   # 레벨마다 하나, 서버 전투에 묶인 보기(12-22)
 class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   seenCredits:Z => org.domi.furnace.compat.nms.NmsServerFields.seenCredits read=any write
   # 플러그인이 직접 만든 ServerPlayer(FancyNpcs 등)가 읽고 쓰는 공개 필드(gameProfile 은 Player 의 손 필드)(2026-12-22)

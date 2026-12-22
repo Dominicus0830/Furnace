@@ -39,6 +39,21 @@ class ServerLevel {
     /** 호환 모듈 전용: 이 레벨의 습격 목록 보기(Raider.raid 가 같은 습격 객체를 찾는다). */
     public net.minecraft.world.entity.raid.Raids furnaceRaids() { return raids; }
 
+    /** 이 레벨의 드래곤 전투 보기(NmsDragonFight — 처음 물을 때 만들고 늘 같은 객체). */
+    private volatile net.minecraft.world.level.dimension.end.EndDragonFight furnaceDragonFight;
+
+    /** 호환 모듈 전용. */
+    public net.minecraft.world.level.dimension.end.EndDragonFight furnaceDragonFight(java.util.function.Function<ServerLevel, net.minecraft.world.level.dimension.end.EndDragonFight> make) {
+        var f = furnaceDragonFight;
+        if (f == null) {
+            synchronized (this) {
+                f = furnaceDragonFight;
+                if (f == null) furnaceDragonFight = f = make.apply(this);
+            }
+        }
+        return f;
+    }
+
     /** 바닐라(CraftBukkit 이 연) 레벨 데이터 칸. 서버 월드는 그 월드에서 그때그때 읽는 값({@link net.minecraft.world.level.storage.PrimaryLevelData#of}). */
     public final net.minecraft.world.level.storage.PrimaryLevelData serverLevelData;
     /**

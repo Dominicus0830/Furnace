@@ -17,6 +17,8 @@ final class DragonFightAccessImpl implements DragonFightAccess {
 
     DragonFightAccessImpl(EndDragonFight fight) { this.fight = fight; }
 
+    EndDragonFight fight() { return fight; }
+
     @Override public UUID dragonUuid() { return fight.getDragonUUID(); }
 
     @Override

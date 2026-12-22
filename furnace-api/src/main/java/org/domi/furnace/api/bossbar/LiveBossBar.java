@@ -9,6 +9,9 @@ import org.domi.furnace.api.text.Text;
 
 public interface LiveBossBar {
 
+    /** 클라이언트가 아는 막대 번호(boss_event 패킷의 UUID — 막대가 사는 동안 같다). */
+    default UUID barId() { throw new UnsupportedOperationException("barId"); }
+
     /** 지금 모습(사본). */
     Bar bar();
 
