@@ -29,9 +29,40 @@ public class CraftEntityEquipment implements EntityEquipment {
         };
     }
 
+    /** Paper: 장비 칸의 거울(돌려받은 스택을 고치면 장비가 바뀐다). 빈 칸은 떨어진 공기 스택. */
     private ItemStack getEquipment(String slot) {
-        return CompatItems.copyOf(EntityStates.read(entity.furnaceHandle(), LivingEntityState.class, s -> s.equipment(slot),
-                org.domi.furnace.api.item.ItemStack.EMPTY, "EntityEquipment#getItem"));
+        var now = readEquipment(slot);
+        if (now.isEmpty()) return CompatItems.copyOf(now);
+        return CraftItemStack.furnaceMirror(new org.domi.furnace.compat.paper.ItemSlot() {
+            private org.domi.furnace.api.item.ItemStack last = now;
+
+            /** 소유 스레드가 아니면 마지막으로 읽은 값(들고 다니는 스택을 어느 스레드에서 읽어도 되게 — Paper 는 메모리를 읽는다). */
+            @Override
+            public org.domi.furnace.api.item.ItemStack get() {
+                try {
+                    return last = readEquipment(slot);
+                } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException e) {
+                    return last;
+                }
+            }
+
+            @Override
+            public void set(org.domi.furnace.api.item.ItemStack stack) {
+                last = stack;
+                EntityStates.write(entity.furnaceHandle(), LivingEntityState.class, s -> s.setEquipment(slot, stack, true), "writing ItemStack(EntityEquipment " + slot + ")");
+            }
+
+            @Override
+            public int amount() { return get().amount(); }
+
+            @Override
+            public void setAmount(int n) { set(n <= 0 ? org.domi.furnace.api.item.ItemStack.EMPTY : get().withAmount(n)); }
+        });
+    }
+
+    private org.domi.furnace.api.item.ItemStack readEquipment(String slot) {
+        return EntityStates.read(entity.furnaceHandle(), LivingEntityState.class, s -> s.equipment(slot),
+                org.domi.furnace.api.item.ItemStack.EMPTY, "EntityEquipment#getItem");
     }
 
     private void setEquipment(String slot, ItemStack item, boolean silent) {
