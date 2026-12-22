@@ -3,7 +3,11 @@ package net.minecraft.world.entity.player;
 import net.minecraft.world.entity.LivingEntity;
 import org.bukkit.craftbukkit.entity.CraftHumanEntity;
 
-/** 플레이어 shim(Mojang 이름, H6 최소 표면). Furnace 에서 사람 모양 엔티티는 접속한 플레이어뿐이라 실제 객체는 늘 ServerPlayer 다. */
+/**
+ * 플레이어 shim(Mojang 이름, H6 최소 표면). 서버가 주는 객체는 늘 ServerPlayer 다. 플러그인은 바닐라 생성자로 어느 월드에도 없는 플레이어 객체를 만들 수
+ * 있다(저장 파일을 비추는 InvSee++ 꼴 — docs/compat/offline-players-2026-12-22.md).
+ */
+@org.domi.furnace.compat.nms.NmsInheritable
 class Player {
 
     /**
@@ -18,11 +22,33 @@ class Player {
     /** 생성기 전용 생성자(T-232). 재료는 이 플레이어의 Bukkit 객체다(ServerPlayer 가 싣는다). */
     protected Player(org.domi.furnace.compat.nms.ShimCtor tag) {
         super(tag);
-        if (tag.payload() instanceof org.bukkit.craftbukkit.entity.CraftPlayer cp) {
-            this.gameProfileOf = cp.furnaceHandle().profile();
-            this.gameProfile = org.domi.furnace.compat.nms.Profiles.of(cp.furnaceHandle());
+        if (tag.payload() instanceof CraftHumanEntity h && h.furnaceHandle() instanceof org.domi.furnace.api.entity.Player p) {
+            this.gameProfileOf = p.profile();
+            this.gameProfile = org.domi.furnace.compat.nms.Profiles.of(p);
         }
     }
+
+    /**
+     * 바닐라 생성자: 어느 월드·접속자 목록에도 없는 플레이어 객체. 자리는 바닐라처럼 {@code pos} 의 가운데 한 칸 위, 방향은 yRot.
+     * 칸(인벤토리·엔더 상자)은 이 객체가 들고, 그 UUID 의 접속자·저장 파일과 저절로 이어지지 않는다.
+     */
+    public Player(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, float yRot, com.mojang.authlib.GameProfile gameProfile) {
+        this(org.domi.furnace.compat.nms.ShimCtor.carrying(furnaceOutside(level, gameProfile)));
+        org.domi.furnace.compat.nms.NmsChunks.bridge().moveDetachedPlayer(furnacePlayer(), pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, yRot, 0.0F);
+        furnaceBukkitRaw().adoptHandle(this);
+        furnaceInventoryMenu = new net.minecraft.world.inventory.InventoryMenu(getInventory(), true, this);
+        furnaceContainerMenu = furnaceInventoryMenu;
+    }
+
+    private static CraftHumanEntity furnaceOutside(net.minecraft.world.level.Level level, com.mojang.authlib.GameProfile profile) {
+        java.util.Objects.requireNonNull(profile, "gameProfile");
+        return org.domi.furnace.compat.paper.Compat.detachedHuman(org.domi.furnace.compat.nms.NmsChunks.bridge().detachedPlayer(
+                level.getWorld().furnaceHandle(), profile.getId(), profile.getName(), org.domi.furnace.compat.nms.Profiles.properties(profile)));
+    }
+
+    /** 바닐라 생성자로 만든 객체는 어느 월드에도 없다(접속한 플레이어는 ServerPlayer 가 덮는다). */
+    @Override
+    public boolean furnaceOutsideWorld() { return true; }
 
     /**
      * 바닐라처럼 공개 필드(필드 리다이렉트 — 읽을 때마다 서버 창에 맞춘다): 지금 열린 창(없으면 {@link #inventoryMenu}). 접속한 플레이어에서는 서버 창을 비춘 보기이고, {@code CraftPlayer#getHandle()} 이
@@ -149,7 +175,7 @@ class Player {
 
     /** 바닐라: 플레이어 프로필(authlib 이 없으면 null). */
     public com.mojang.authlib.GameProfile getGameProfile() {
-        if (getBukkitEntity() instanceof org.bukkit.craftbukkit.entity.CraftPlayer cp && gameProfile != null) {
+        if (furnaceBukkitRaw() instanceof org.bukkit.craftbukkit.entity.CraftPlayer cp && gameProfile != null) {
             var now = cp.furnaceHandle().profile();   // ServerPlayer.gameProfile 은 setPlayerProfile 이 바꾼다 — 바뀌었으면 필드도 새 값으로
             if (!now.equals(gameProfileOf)) {
                 gameProfile = org.domi.furnace.compat.nms.Profiles.of(cp.furnaceHandle());
@@ -157,5 +183,166 @@ class Player {
             }
         }
         return gameProfile;
+    }
+
+    // ------------------------------------------------------------------ 월드 밖 플레이어의 제 상태(플러그인 NPC — FancyNpcs, 저장 파일을 비추는 객체 — InvSee++)
+
+    /** 월드 밖 플레이어의 칸: 처음 꺼낼 때 서버 플레이어의 처음 값으로 만들고 그 뒤로는 이 객체가 정답이다(바닐라 SynchedEntityData 그대로). */
+    private volatile net.minecraft.network.syncher.SynchedEntityData furnaceOwnData;
+    /** setYHeadRot 로 정한 머리 각도. 정하지 않았으면 null(서버 플레이어의 값). */
+    private volatile Float furnaceOwnYHeadRot;
+
+    @Override
+    protected net.minecraft.network.syncher.SynchedEntityData furnaceOwnData() {
+        if (!furnaceOutsideWorld()) return null;
+        var d = furnaceOwnData;
+        if (d != null) return d;
+        var watched = org.domi.furnace.compat.nms.NmsChunks.bridge().watchEntityData(furnacePlayer());
+        synchronized (this) {
+            if (furnaceOwnData == null) furnaceOwnData = org.domi.furnace.compat.nms.NmsEntityData.own(this, "minecraft:player", watched.slots());
+            return furnaceOwnData;
+        }
+    }
+
+    /**
+     * 바닐라 필드 쓰기: 자리·방향은 서버의 월드 밖 플레이어에({@code getBukkitEntity().getLocation()} 도 같이 본다), 표시 값은 제 칸에 쓴다.
+     * Paper 처럼 어느 스레드에서든 되고 아무에게도 보내지 않는다(보여 주려면 플러그인이 패킷을 만든다).
+     */
+    @Override
+    protected boolean furnaceOwnEdit(org.domi.furnace.api.internal.ChunkInternals.EntityEdit op) {
+        if (!furnaceOutsideWorld()) return false;
+        switch (op) {
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPos p -> furnaceOwnMove(p.x(), p.y(), p.z(), getYRot(), getXRot());
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPosRaw p -> furnaceOwnMove(p.x(), p.y(), p.z(), getYRot(), getXRot());
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetRot r -> furnaceOwnMove(getX(), getY(), getZ(),
+                    r.yRot() != null ? r.yRot() : getYRot(), r.xRot() != null ? r.xRot() : getXRot());
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportTo t -> furnaceOwnMove(t.x(), t.y(), t.z(), getYRot(), getXRot());
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel t ->
+                    furnaceOwnMove(t.x(), t.y(), t.z(), t.yRot(), Math.clamp(t.xRot(), -90.0F, 90.0F));
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetYHeadRot h -> furnaceOwnYHeadRot = h.yHeadRot();
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetFlag f -> {
+                // 열거형 switch 는 쓰지 않는다: 컴파일러가 만드는 Player$1 이 바닐라의 익명 클래스 이름과 겹친다(서명 관문)
+                var flag = f.flag();
+                if (flag == org.domi.furnace.api.internal.ChunkInternals.EntityFlag.ON_FIRE) furnaceOwnFlag(0, f.value());
+                else if (flag == org.domi.furnace.api.internal.ChunkInternals.EntityFlag.INVISIBLE) furnaceOwnFlag(5, f.value());
+                else if (flag == org.domi.furnace.api.internal.ChunkInternals.EntityFlag.GLOWING_TAG) furnaceOwnFlag(6, f.value());
+                else if (flag == org.domi.furnace.api.internal.ChunkInternals.EntityFlag.CUSTOM_NAME_VISIBLE) furnaceOwnSet(3, f.value());
+                else if (flag == org.domi.furnace.api.internal.ChunkInternals.EntityFlag.SILENT) furnaceOwnSet(4, f.value());
+                // ON_GROUND: 읽는 NMS 멤버가 없다
+            }
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetCustomName n -> furnaceOwnSet(2,
+                    java.util.Optional.ofNullable(n.name() == null ? null : net.minecraft.network.chat.Component.fromFurnace(n.name())));
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPose p -> {
+                var pose = net.minecraft.world.entity.Pose.values()[p.pose()];
+                if (furnaceOwnData().furnaceItem(6).getValue() == pose) return true;
+                // Paper Entity#setPose: 바뀔 때 EntityPoseChangeEvent 뒤에 칸을 쓴다
+                org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.entity.EntityPoseChangeEvent(getBukkitEntity(),
+                        org.bukkit.entity.Pose.values()[p.pose()]));
+                furnaceOwnSet(6, pose);
+            }
+            case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetTicksFrozen t -> furnaceOwnSet(7, t.ticks());
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void furnaceOwnMove(double x, double y, double z, float yRot, float xRot) {
+        org.domi.furnace.compat.nms.NmsChunks.bridge().moveDetachedPlayer(furnacePlayer(), x, y, z, yRot, xRot);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void furnaceOwnSet(int slot, Object value) {
+        var data = furnaceOwnData();
+        data.set((net.minecraft.network.syncher.EntityDataAccessor<Object>) data.furnaceItem(slot).getAccessor(), value);
+    }
+
+    private void furnaceOwnFlag(int bit, boolean value) {
+        byte flags = org.domi.furnace.compat.nms.NmsEntityData.sharedFlags(furnaceOwnData());
+        furnaceOwnSet(0, (byte) (value ? flags | 1 << bit : flags & ~(1 << bit)));
+    }
+
+    @Override
+    public float getYHeadRot() {
+        Float own = furnaceOwnYHeadRot;
+        return own != null ? own : super.getYHeadRot();
+    }
+
+    // ------------------------------------------------------------------ 저장 꼴 읽기·쓰기(월드 밖 플레이어 — docs/compat/offline-players-2026-12-22.md)
+
+    private org.domi.furnace.api.entity.Player furnacePlayer() { return (org.domi.furnace.api.entity.Player) furnaceBukkitRaw().furnaceHandle(); }
+
+    /** 파일에서 읽은 직후의 저장 꼴(읽은 적 없으면 null) — 저장할 때 달라진 키만 파일에 옮긴다. */
+    private volatile net.minecraft.nbt.CompoundTag furnaceFileBase;
+
+    public net.minecraft.nbt.CompoundTag furnaceFileBase() { return furnaceFileBase; }
+
+    public void furnaceFileBase(net.minecraft.nbt.CompoundTag base) { furnaceFileBase = base; }
+
+    /** 호환 모듈 전용 — 재정의를 거치지 않은 이 객체의 저장 꼴 전부(CraftBukkit·Paper 묶음까지). */
+    public net.minecraft.nbt.CompoundTag furnaceSaveTag() {
+        var out = furnaceOwnSaveTag();
+        if (this instanceof net.minecraft.server.level.ServerPlayer) {
+            var extra = net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.compat.nms.NmsPlayerFiles.port().extraData(furnacePlayer()));
+            for (String k : extra.getAllKeys()) out.put(k, extra.get(k));
+        }
+        return out;
+    }
+
+    private net.minecraft.nbt.CompoundTag furnaceOwnSaveTag() {
+        var inv = getInventory();
+        var chest = getEnderChestInventory();
+        var items = new org.domi.furnace.api.item.ItemStack[inv.getContainerSize()];
+        for (int i = 0; i < items.length; i++) items[i] = inv.getItem(i).furnaceValue();
+        var ender = new org.domi.furnace.api.item.ItemStack[chest.getContainerSize()];
+        for (int i = 0; i < ender.length; i++) ender[i] = chest.getItem(i).furnaceValue();
+        return net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.compat.nms.NmsPlayerFiles.port().save(furnacePlayer(),
+                new org.domi.furnace.api.internal.port.PlayerFilePort.Items(items, ender, inv.selected)));
+    }
+
+    /** 바닐라 Entity.load: 자리·방향·불·태그 → {@link #readAdditionalSaveData}(가상). */
+    @Override
+    protected void furnaceOutsideLoad(net.minecraft.nbt.CompoundTag tag) {
+        org.domi.furnace.compat.nms.NmsPlayerFiles.port().loadEntity(furnacePlayer(), tag.furnace());
+        readAdditionalSaveData(tag);
+    }
+
+    /** 바닐라 Entity.saveWithoutId → {@link #addAdditionalSaveData}(가상). 서버는 엔티티 몫과 플레이어 몫을 한 번에 만들므로 모두 거기서 넣는다. */
+    @Override
+    protected net.minecraft.nbt.CompoundTag furnaceOutsideSave(net.minecraft.nbt.CompoundTag tag) {
+        addAdditionalSaveData(tag);
+        return tag;
+    }
+
+    /** 바닐라 {@code Player#readAdditionalSaveData}: 월드 밖 플레이어는 칸·체력·경험치 등을 태그에서 읽는다. 접속한 플레이어의 상태는 서버 것이라 UnsupportedNmsCall. */
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        furnaceSaveOnlyOutside("Player#readAdditionalSaveData");
+        var port = org.domi.furnace.compat.nms.NmsPlayerFiles.port();
+        var root = tag.furnace();
+        port.loadAdditional(furnacePlayer(), root);
+        var items = port.readItems(root);
+        var inv = getInventory();
+        for (int i = 0; i < items.inventory().length; i++) inv.setItem(i, furnaceStack(items.inventory()[i]));
+        inv.selected = items.selected();
+        var chest = getEnderChestInventory();
+        for (int i = 0; i < items.enderChest().length; i++) chest.setItem(i, furnaceStack(items.enderChest()[i]));
+    }
+
+    private static net.minecraft.world.item.ItemStack furnaceStack(org.domi.furnace.api.item.ItemStack s) {
+        return s == null || s.isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : net.minecraft.world.item.ItemStack.fromFurnace(s, s.amount());
+    }
+
+    /** 바닐라 {@code Player#addAdditionalSaveData}: 월드 밖 플레이어의 저장 꼴을 tag 에 넣는다. */
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        furnaceSaveOnlyOutside("Player#addAdditionalSaveData");
+        var own = furnaceOwnSaveTag();
+        for (String k : own.getAllKeys()) tag.put(k, own.get(k));
+    }
+
+    private void furnaceSaveOnlyOutside(String what) {
+        if (!furnaceOutsideWorld()) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the server owns the saved data of a connected player - use Player#saveData or loadData");
+        }
     }
 }

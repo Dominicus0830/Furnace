@@ -217,7 +217,8 @@ class PlayerViewsApiTest {
         assertTrue(nether.isWithinBounds(100, 0), "네더 중심은 1/8 = 100");
         assertFalse(nether.isWithinBounds(800, 0), "나누지 않은 중심은 밖");
         assertEquals(200, nether.getSize(), "크기는 나누지 않는다");
-        assertEquals(100.0, org.domi.furnace.server.net.protocol.play.InitializeBorder.of(nether).centerX());
+        assertEquals(800.0, org.domi.furnace.server.net.protocol.play.InitializeBorder.of(nether).centerX(),
+                "패킷에는 나누기 전 값 — 네더에 있는 클라이언트가 스스로 8 로 나눈다(바닐라 Level 생성자, 서버 보더 패킷과 같다)");
         assertTrue(vp.viewLayers().borderFor("minecraft:overworld").isWithinBounds(800, 0), "오버월드는 그대로, 공유 상태는 안 바뀜");
         border.enforce(true);
         assertFalse(vp.viewLayers().enforcedBorder("minecraft:the_nether").isWithinBounds(800, 0));
