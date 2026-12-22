@@ -209,7 +209,7 @@ public class Sniffer extends Animal {
             for (ItemStack s : level.giftLoot("minecraft:gameplay/sniffer_digging", lootEntity(), head[0], head[1], head[2])) {
                 ItemEntity item = new ItemEntity(level, level.nextEntityId(), headBlock.x(), headBlock.y(), headBlock.z(), s);
                 item.setDefaultPickUpDelay();
-                level.addFreshEntity(item);
+                dropItemEntity(item);
             }
             playSound("entity.sniffer.drop_seed", 1.0F, 1.0F);
         }
@@ -243,7 +243,7 @@ public class Sniffer extends Animal {
         item.setDefaultPickUpDelay();
         finalizeBreeding(level, partner, null);
         playSound("block.sniffer_egg.plop", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 0.5F);
-        level.addFreshEntity(item);
+        dropItemEntity(item);
     }
 
     @Override

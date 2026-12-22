@@ -1974,7 +1974,8 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             if (!(be instanceof org.domi.furnace.server.block.entity.SignBlockEntity sign)) return false;
             for (var p : host.core().players()) {
                 if (player.equals(p.uuid()) && !p.isDisconnected() && world.dimension().equals(p.dimension())) {
-                    org.domi.furnace.server.block.types.SignBlock.openTextEdit(new org.domi.furnace.server.block.PlayerActor(p), sign, front);
+                    org.domi.furnace.server.block.types.SignBlock.openTextEdit(level, new org.domi.furnace.server.block.PlayerActor(p), sign, front,
+                            org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.PLUGIN);
                     return true;
                 }
             }

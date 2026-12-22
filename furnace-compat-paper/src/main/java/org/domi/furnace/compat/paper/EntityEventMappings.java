@@ -32,6 +32,8 @@ final class EntityEventMappings {
         interact();
         eggsArrowsTrades();
         preSpawns();
+        mobs();
+        players();
         // Paper LivingEntity.aiStep: 취소면 from, 바꿨으면 to 로 옮긴다(플레이어 아닌 것만)
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityMoveEvent.class, io.papermc.paper.event.entity.EntityMoveEvent.class,
                 f -> !(Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity e) ? null
@@ -100,6 +102,91 @@ final class EntityEventMappings {
 
     private static org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason(org.domi.furnace.api.event.entity.CreatureSpawnEvent.SpawnReason r) {
         return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.valueOf(r.name());
+    }
+
+    private static org.bukkit.block.Block block(org.domi.furnace.api.entity.Entity at, org.domi.furnace.api.world.BlockPos pos) { return Compat.block(at.location().world(), pos); }
+
+    private static void mobs() {
+        EventBridge.reg(org.domi.furnace.api.event.entity.EndermanAttackPlayerEvent.class, com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Enderman e ? new com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent(e, p(f.player())) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EndermanEscapeEvent.class, com.destroystokyo.paper.event.entity.EndermanEscapeEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Enderman e ? new com.destroystokyo.paper.event.entity.EndermanEscapeEvent(e, com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.valueOf(f.reason().name())) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityJumpEvent.class, com.destroystokyo.paper.event.entity.EntityJumpEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity e ? new com.destroystokyo.paper.event.entity.EntityJumpEvent(e) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityPathfindEvent.class, com.destroystokyo.paper.event.entity.EntityPathfindEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e ? new com.destroystokyo.paper.event.entity.EntityPathfindEvent(e, Compat.location(f.target()), f.targetEntity() == null ? null : Compat.entity(f.targetEntity())) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityAddToWorldEvent.class, com.destroystokyo.paper.event.entity.EntityAddToWorldEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e ? new com.destroystokyo.paper.event.entity.EntityAddToWorldEvent(e, Compat.world(f.world())) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityRemoveFromWorldEvent.class, com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e ? new com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent(e, Compat.world(f.world())) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.ExperienceOrbMergeEvent.class, com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.ExperienceOrb to && Compat.entity(f.source()) instanceof org.bukkit.entity.ExperienceOrb from
+                        ? new com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent(to, from) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.SkeletonHorseTrapEvent.class, com.destroystokyo.paper.event.entity.SkeletonHorseTrapEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.SkeletonHorse e ? new com.destroystokyo.paper.event.entity.SkeletonHorseTrapEvent(e,
+                        f.eligiblePlayers().stream().map(x -> (org.bukkit.entity.HumanEntity) p(x)).toList()) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.SlimeWanderEvent.class, com.destroystokyo.paper.event.entity.SlimeWanderEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Slime e ? new com.destroystokyo.paper.event.entity.SlimeWanderEvent(e) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.SlimeSwimEvent.class, com.destroystokyo.paper.event.entity.SlimeSwimEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Slime e ? new com.destroystokyo.paper.event.entity.SlimeSwimEvent(e) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.SlimeTargetLivingEntityEvent.class, com.destroystokyo.paper.event.entity.SlimeTargetLivingEntityEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Slime e && Compat.entity(f.target()) instanceof org.bukkit.entity.LivingEntity to
+                        ? new com.destroystokyo.paper.event.entity.SlimeTargetLivingEntityEvent(e, to) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.SlimeChangeDirectionEvent.class, com.destroystokyo.paper.event.entity.SlimeChangeDirectionEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Slime e ? new com.destroystokyo.paper.event.entity.SlimeChangeDirectionEvent(e, f.newYaw()) : null, (f, b) -> f.newYaw(b.getNewYaw()), (f, b) -> b.setNewYaw(f.newYaw()));
+        EventBridge.reg(org.domi.furnace.api.event.entity.SlimeSplitEvent.class, org.bukkit.event.entity.SlimeSplitEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Slime e ? new org.bukkit.event.entity.SlimeSplitEvent(e, f.count()) : null, (f, b) -> f.count(b.getCount()), (f, b) -> b.setCount(f.count()));
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityInsideBlockEvent.class, io.papermc.paper.event.entity.EntityInsideBlockEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e ? new io.papermc.paper.event.entity.EntityInsideBlockEvent(e, block(f.entity(), f.block())) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityDropItemEvent.class, org.bukkit.event.entity.EntityDropItemEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    return e != null && Compat.entity(f.item()) instanceof org.bukkit.entity.Item item ? new org.bukkit.event.entity.EntityDropItemEvent(e, item) : null;
+                }, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.SheepRegrowWoolEvent.class, org.bukkit.event.entity.SheepRegrowWoolEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Sheep e ? new org.bukkit.event.entity.SheepRegrowWoolEvent(e) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleBlockCollisionEvent.class, org.bukkit.event.vehicle.VehicleBlockCollisionEvent.class,
+                f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v ? new org.bukkit.event.vehicle.VehicleBlockCollisionEvent(v, block(f.vehicle(), f.block()),
+                        new org.bukkit.util.Vector(f.velocity().x(), f.velocity().y(), f.velocity().z())) : null, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleEntityCollisionEvent.class, org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class,
+                f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v ? new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(v, Compat.entity(f.entity())) : null, (f, b) -> {});
+    }
+
+    private static org.bukkit.block.Sign sign(org.domi.furnace.api.event.player.PlayerOpenSignEvent f) { return block(f.player(), f.sign()).getState() instanceof org.bukkit.block.Sign s ? s : null; }
+
+    private static org.bukkit.block.sign.Side side(org.domi.furnace.api.event.player.PlayerOpenSignEvent f) { return f.front() ? org.bukkit.block.sign.Side.FRONT : org.bukkit.block.sign.Side.BACK; }
+
+    private static void players() {
+        // Paper PlayerAdvancements.award: 조건을 채운 뒤, 취소면 되돌린다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerAdvancementCriterionGrantEvent.class, com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent(p(f.player()), new org.bukkit.craftbukkit.advancement.CraftAdvancement(f.advancement()), f.criterion()),
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerReadyArrowEvent.class, com.destroystokyo.paper.event.player.PlayerReadyArrowEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerReadyArrowEvent(p(f.player()), CompatItems.copyOf(f.bow()), CompatItems.copyOf(f.arrow())), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerFlowerPotManipulateEvent.class, io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent(p(f.player()), block(f.player(), f.flowerpot()), CompatItems.copyOf(f.item()), f.placing()), (f, b) -> {});
+        // Paper SignBlock.openTextEdit: PlayerOpenSignEvent 다음에, 막히지 않았으면 Bukkit PlayerSignOpenEvent
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerOpenSignEvent.class, io.papermc.paper.event.player.PlayerOpenSignEvent.class,
+                f -> {
+                    var s = sign(f);
+                    return s == null ? null : new io.papermc.paper.event.player.PlayerOpenSignEvent(p(f.player()), s, side(f), io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.valueOf(f.cause().name()));
+                }, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerOpenSignEvent.class, org.bukkit.event.player.PlayerSignOpenEvent.class,
+                f -> {
+                    var s = f.isCancelled() ? null : sign(f);
+                    return s == null ? null : new org.bukkit.event.player.PlayerSignOpenEvent(p(f.player()), s, side(f), org.bukkit.event.player.PlayerSignOpenEvent.Cause.valueOf(f.cause().name()));
+                }, (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerPickItemEvent.class, io.papermc.paper.event.player.PlayerPickItemEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerPickItemEvent(p(f.player()), f.targetSlot(), f.sourceSlot()),
+                (f, b) -> {
+                    f.targetSlot(b.getTargetSlot());
+                    f.sourceSlot(b.getSourceSlot());
+                }, (f, b) -> {
+                    b.setTargetSlot(f.targetSlot());
+                    b.setSourceSlot(f.sourceSlot());
+                });
+        EventBridge.reg(org.domi.furnace.api.event.player.PrePlayerAttackEntityEvent.class, io.papermc.paper.event.player.PrePlayerAttackEntityEvent.class,
+                f -> new io.papermc.paper.event.player.PrePlayerAttackEntityEvent(p(f.player()), Compat.entity(f.attacked()), f.willAttack()), (f, b) -> {});
     }
 
     private static void preSpawns() {

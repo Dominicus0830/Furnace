@@ -122,6 +122,8 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBlockLockCheck;
     private final EventBusImpl.Flag wPlayerInteractEntity, wPlayerInteractAtEntity, wArmorStandManipulate, wAirChange, wTrack, wUntrack;
     private final EventBusImpl.Flag wEggThrow, wEggHatch, wPickupArrow, wSlotChange, wAcquireTrade, wReplenishTrade, wPreCreatureSpawn, wPreSpawnerSpawn, wPhantomPreSpawn, wEntityMove;
+    private final EventBusImpl.Flag wEndermanAttack, wEndermanEscape, wEntityJump, wPathfind, wAddToWorld, wRemoveFromWorld, wOrbMerge, wHorseTrap, wSlimeWander, wSlimeSwim, wSlimeTarget, wSlimeTurn;
+    private final EventBusImpl.Flag wSlimeSplit, wInsideBlock, wEntityDropItem, wRegrowWool, wCriterion, wReadyArrow, wFlowerPot, wOpenSign, wPickItem, wPreAttack, wVehicleBlock, wVehicleEntity;
     private final EventBusImpl.Flag wPlayerDropItem;
     private final EventBusImpl.Flag wBlockPlace;
     private final EventBusImpl.Flag wPlayerPickupItem;
@@ -289,6 +291,30 @@ public final class PluginGameEvents implements GameEvents {
         wPreCreatureSpawn = b.flag(org.domi.furnace.api.event.entity.PreCreatureSpawnEvent.class);
         wPreSpawnerSpawn = b.flag(org.domi.furnace.api.event.entity.PreSpawnerSpawnEvent.class);
         wPhantomPreSpawn = b.flag(org.domi.furnace.api.event.entity.PhantomPreSpawnEvent.class);
+        wEndermanAttack = b.flag(org.domi.furnace.api.event.entity.EndermanAttackPlayerEvent.class);
+        wEndermanEscape = b.flag(org.domi.furnace.api.event.entity.EndermanEscapeEvent.class);
+        wEntityJump = b.flag(org.domi.furnace.api.event.entity.EntityJumpEvent.class);
+        wPathfind = b.flag(org.domi.furnace.api.event.entity.EntityPathfindEvent.class);
+        wAddToWorld = b.flag(org.domi.furnace.api.event.entity.EntityAddToWorldEvent.class);
+        wRemoveFromWorld = b.flag(org.domi.furnace.api.event.entity.EntityRemoveFromWorldEvent.class);
+        wOrbMerge = b.flag(org.domi.furnace.api.event.entity.ExperienceOrbMergeEvent.class);
+        wHorseTrap = b.flag(org.domi.furnace.api.event.entity.SkeletonHorseTrapEvent.class);
+        wSlimeWander = b.flag(org.domi.furnace.api.event.entity.SlimeWanderEvent.class);
+        wSlimeSwim = b.flag(org.domi.furnace.api.event.entity.SlimeSwimEvent.class);
+        wSlimeTarget = b.flag(org.domi.furnace.api.event.entity.SlimeTargetLivingEntityEvent.class);
+        wSlimeTurn = b.flag(org.domi.furnace.api.event.entity.SlimeChangeDirectionEvent.class);
+        wSlimeSplit = b.flag(org.domi.furnace.api.event.entity.SlimeSplitEvent.class);
+        wInsideBlock = b.flag(org.domi.furnace.api.event.entity.EntityInsideBlockEvent.class);
+        wEntityDropItem = b.flag(org.domi.furnace.api.event.entity.EntityDropItemEvent.class);
+        wRegrowWool = b.flag(org.domi.furnace.api.event.entity.SheepRegrowWoolEvent.class);
+        wCriterion = b.flag(org.domi.furnace.api.event.player.PlayerAdvancementCriterionGrantEvent.class);
+        wReadyArrow = b.flag(org.domi.furnace.api.event.player.PlayerReadyArrowEvent.class);
+        wFlowerPot = b.flag(org.domi.furnace.api.event.player.PlayerFlowerPotManipulateEvent.class);
+        wOpenSign = b.flag(org.domi.furnace.api.event.player.PlayerOpenSignEvent.class);
+        wPickItem = b.flag(org.domi.furnace.api.event.player.PlayerPickItemEvent.class);
+        wPreAttack = b.flag(org.domi.furnace.api.event.player.PrePlayerAttackEntityEvent.class);
+        wVehicleBlock = b.flag(org.domi.furnace.api.event.vehicle.VehicleBlockCollisionEvent.class);
+        wVehicleEntity = b.flag(org.domi.furnace.api.event.vehicle.VehicleEntityCollisionEvent.class);
         wEntityMove = b.flag(org.domi.furnace.api.event.entity.EntityMoveEvent.class);
         wTrack = b.flag(org.domi.furnace.api.event.player.PlayerTrackEntityEvent.class);
         wUntrack = b.flag(org.domi.furnace.api.event.player.PlayerUntrackEntityEvent.class);
@@ -715,6 +741,137 @@ public final class PluginGameEvents implements GameEvents {
     public boolean armorStandManipulate(Player p, Entity stand, ItemStack inHand, ItemStack onStand, org.domi.furnace.server.entity.EquipmentSlot slot, int hand) {
         return !wArmorStandManipulate.on() || !bus().call(new org.domi.furnace.api.event.player.PlayerArmorStandManipulateEvent(host.player(p), EntityHandle.of(host, stand),
                 ApiConvert.item(inHand, items()), ApiConvert.item(onStand, items()), org.domi.furnace.api.entity.EquipmentSlot.valueOf(slot.name()), hand == 0)).isCancelled();
+    }
+
+    @Override
+    public boolean endermanAttackPlayer(Entity enderman, Player p, boolean vanilla) {
+        if (!wEndermanAttack.on()) return vanilla;
+        var ev = new org.domi.furnace.api.event.entity.EndermanAttackPlayerEvent(EntityHandle.of(host, enderman), host.player(p));
+        ev.setCancelled(!vanilla);
+        return !bus().call(ev).isCancelled();
+    }
+
+    @Override
+    public boolean endermanEscape(Entity enderman, org.domi.furnace.api.event.entity.EndermanEscapeEvent.Reason reason) {
+        return !wEndermanEscape.on() || !bus().call(new org.domi.furnace.api.event.entity.EndermanEscapeEvent(EntityHandle.of(host, enderman), reason)).isCancelled();
+    }
+
+    @Override
+    public boolean entityJump(Entity e) {
+        return !wEntityJump.on() || !bus().call(new org.domi.furnace.api.event.entity.EntityJumpEvent(EntityHandle.of(host, e))).isCancelled();
+    }
+
+    @Override
+    public boolean entityPathfind(Entity mob, org.domi.furnace.server.block.Pos target, org.domi.furnace.server.entity.Rider follow) {
+        return !wPathfind.on() || !bus().call(new org.domi.furnace.api.event.entity.EntityPathfindEvent(EntityHandle.of(host, mob),
+                new Location(mob.dimensionKey(), target.x(), target.y(), target.z(), 0.0F, 0.0F), riderHandle(follow))).isCancelled();
+    }
+
+    @Override
+    public void entityInWorld(org.domi.furnace.server.entity.Rider e, String dimension, boolean added) {
+        if (added ? !wAddToWorld.on() : !wRemoveFromWorld.on()) return;
+        bus().call(added ? new org.domi.furnace.api.event.entity.EntityAddToWorldEvent(api(e), dimension) : new org.domi.furnace.api.event.entity.EntityRemoveFromWorldEvent(api(e), dimension));
+    }
+
+    @Override
+    public boolean experienceOrbMerge(Entity target, Entity source) {
+        return !wOrbMerge.on() || !bus().call(new org.domi.furnace.api.event.entity.ExperienceOrbMergeEvent(EntityHandle.of(host, target), EntityHandle.of(host, source))).isCancelled();
+    }
+
+    @Override
+    public boolean skeletonHorseTrap(Entity horse, java.util.List<Player> eligible) {
+        return !wHorseTrap.on() || !bus().call(new org.domi.furnace.api.event.entity.SkeletonHorseTrapEvent(EntityHandle.of(host, horse),
+                eligible.stream().map(p -> (org.domi.furnace.api.entity.Player) host.player(p)).toList())).isCancelled();
+    }
+
+    @Override
+    public boolean slimeWander(Entity slime, boolean swim) {
+        if (swim) return !wSlimeSwim.on() || !bus().call(new org.domi.furnace.api.event.entity.SlimeSwimEvent(EntityHandle.of(host, slime))).isCancelled();
+        return !wSlimeWander.on() || !bus().call(new org.domi.furnace.api.event.entity.SlimeWanderEvent(EntityHandle.of(host, slime))).isCancelled();
+    }
+
+    @Override
+    public boolean slimeTarget(Entity slime, org.domi.furnace.server.entity.Rider target) {
+        return !wSlimeTarget.on() || !bus().call(new org.domi.furnace.api.event.entity.SlimeTargetLivingEntityEvent(EntityHandle.of(host, slime), api(target))).isCancelled();
+    }
+
+    @Override
+    public float slimeChangeDirection(Entity slime, float yaw) {
+        if (!wSlimeTurn.on()) return yaw;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.SlimeChangeDirectionEvent(EntityHandle.of(host, slime), yaw));
+        return ev.isCancelled() ? Float.NaN : ev.newYaw();
+    }
+
+    @Override
+    public int slimeSplit(Entity slime, int count) {
+        if (!wSlimeSplit.on()) return count;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.SlimeSplitEvent(EntityHandle.of(host, slime), count));
+        return ev.isCancelled() ? 0 : Math.max(0, ev.count());
+    }
+
+    @Override
+    public boolean listensInsideBlock() { return wInsideBlock.on(); }
+
+    @Override
+    public boolean entityInsideBlock(org.domi.furnace.server.entity.Rider e, org.domi.furnace.server.block.Pos pos) {
+        return !wInsideBlock.on() || !bus().call(new org.domi.furnace.api.event.entity.EntityInsideBlockEvent(api(e), bp(pos))).isCancelled();
+    }
+
+    @Override
+    public boolean entityDropItem(org.domi.furnace.server.entity.Rider e, Entity item) {
+        return !wEntityDropItem.on() || !bus().call(new org.domi.furnace.api.event.entity.EntityDropItemEvent(api(e), EntityHandle.of(host, item))).isCancelled();
+    }
+
+    @Override
+    public boolean sheepRegrowWool(Entity sheep) {
+        return !wRegrowWool.on() || !bus().call(new org.domi.furnace.api.event.entity.SheepRegrowWoolEvent(EntityHandle.of(host, sheep))).isCancelled();
+    }
+
+    @Override
+    public boolean playerCriterionGrant(Player p, String advancement, String criterion) {
+        return !wCriterion.on() || !bus().call(new org.domi.furnace.api.event.player.PlayerAdvancementCriterionGrantEvent(host.player(p), advancement, criterion)).isCancelled();
+    }
+
+    @Override
+    public boolean playerReadyArrow(Player p, ItemStack bow, ItemStack arrow) {
+        return !wReadyArrow.on() || !bus().call(new org.domi.furnace.api.event.player.PlayerReadyArrowEvent(host.player(p),
+                ApiConvert.item(bow, items()), ApiConvert.item(arrow, items()))).isCancelled();
+    }
+
+    @Override
+    public boolean playerFlowerPot(Player p, org.domi.furnace.server.block.Pos pot, ItemStack item, boolean placing) {
+        return !wFlowerPot.on() || !bus().call(new org.domi.furnace.api.event.player.PlayerFlowerPotManipulateEvent(host.player(p), bp(pot),
+                ApiConvert.item(item, items()), placing)).isCancelled();
+    }
+
+    @Override
+    public boolean playerOpenSign(Player p, org.domi.furnace.server.block.Pos sign, boolean front, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause cause) {
+        return !wOpenSign.on() || !bus().call(new org.domi.furnace.api.event.player.PlayerOpenSignEvent(host.player(p), bp(sign), front, cause)).isCancelled();
+    }
+
+    @Override
+    public int[] playerPickItem(Player p, int target, int source) {
+        if (!wPickItem.on()) return new int[] {target, source};
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerPickItemEvent(host.player(p), target, source));
+        return ev.isCancelled() ? null : new int[] {ev.targetSlot(), ev.sourceSlot()};
+    }
+
+    @Override
+    public boolean prePlayerAttack(Player p, org.domi.furnace.server.entity.Rider target, boolean willAttack) {
+        return !wPreAttack.on() || !bus().call(new org.domi.furnace.api.event.player.PrePlayerAttackEntityEvent(host.player(p), api(target), willAttack)).isCancelled();
+    }
+
+    @Override
+    public boolean listensVehicleBlockCollision() { return wVehicleBlock.on(); }
+
+    @Override
+    public void vehicleBlockCollision(Entity vehicle, org.domi.furnace.server.block.Pos block, double dx, double dy, double dz) {
+        if (wVehicleBlock.on()) bus().call(new org.domi.furnace.api.event.vehicle.VehicleBlockCollisionEvent(EntityHandle.of(host, vehicle), bp(block), new org.domi.furnace.api.math.Vector3d(dx, dy, dz)));
+    }
+
+    @Override
+    public boolean vehicleEntityCollision(Entity vehicle, org.domi.furnace.server.entity.Rider other) {
+        return !wVehicleEntity.on() || !bus().call(new org.domi.furnace.api.event.vehicle.VehicleEntityCollisionEvent(EntityHandle.of(host, vehicle), api(other))).isCancelled();
     }
 
     @Override
@@ -1687,7 +1844,10 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean entityTransform(Entity from, Entity to, String reason) {
+    public boolean entityTransform(Entity from, Entity to, String reason) { return entityTransform(from, java.util.List.of(to), reason); }
+
+    @Override
+    public boolean entityTransform(Entity from, java.util.List<? extends Entity> to, String reason) {
         if (!wEntityTransform.on()) return true;
         org.domi.furnace.api.event.entity.EntityTransformEvent.Reason r;
         try {
@@ -1695,7 +1855,8 @@ public final class PluginGameEvents implements GameEvents {
         } catch (IllegalArgumentException e) {
             r = org.domi.furnace.api.event.entity.EntityTransformEvent.Reason.UNKNOWN;
         }
-        return !bus().call(new org.domi.furnace.api.event.entity.EntityTransformEvent(EntityHandle.of(host, from), EntityHandle.of(host, to), r)).isCancelled();
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityTransformEvent(EntityHandle.of(host, from),
+                to.stream().map(e -> (org.domi.furnace.api.entity.Entity) EntityHandle.of(host, e)).toList(), r)).isCancelled();
     }
 
     @Override

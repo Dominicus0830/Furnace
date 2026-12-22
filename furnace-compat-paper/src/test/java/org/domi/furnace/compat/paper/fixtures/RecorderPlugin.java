@@ -416,4 +416,25 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.entity.VillagerReplenishTradeEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.entity.EntityMoveEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.EndermanEscapeEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.EntityJumpEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.EntityPathfindEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.SkeletonHorseTrapEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.entity.SlimePathfindEvent e) { rec(e); }   // 하위 넷(떠돌기·헤엄·표적·방향)도 이 목록으로 온다
+    @EventHandler public void on(org.bukkit.event.entity.SlimeSplitEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EntityDropItemEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.SheepRegrowWoolEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.EntityInsideBlockEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.vehicle.VehicleCollisionEvent e) { rec(e); }   // 블록·엔티티 충돌 둘 다
+    @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerReadyArrowEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.player.PlayerOpenSignEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerSignOpenEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.player.PlayerPickItemEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) { rec(e); }
 }

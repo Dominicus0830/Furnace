@@ -131,6 +131,21 @@ class RangedWeaponsTest {
         assertTrue(arrows(level).stream().anyMatch(x -> x instanceof SpectralArrow));
     }
 
+    /** Paper Player.tryReadyArrow(PlayerReadyArrowEvent): 거절된 화살은 건너뛰고 다음 화살을 고른다. */
+    @Test
+    void refusedArrowIsSkipped() {
+        var p = player(GameMode.SURVIVAL);
+        var env = new PlayerVitalsTest.TestEnv();
+        env.events = new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public boolean playerReadyArrow(Player who, ItemStack bow, ItemStack arrow) { return !org.domi.furnace.server.item.ItemTools.itemName(arrow).equals("minecraft:arrow"); }
+        };
+        p.vitals().env(env);
+        p.inventory().set(9, stack("arrow", 5));
+        p.inventory().set(10, stack("spectral_arrow", 2));
+        var bow = stack("bow", 1);
+        assertEquals(10, RangedWeapons.projectile(p, new PlayerActor(p, bow, ItemStack.EMPTY, 0), bow).windowSlot());
+    }
+
     @Test
     void offhandArrowsAreUsedFirst() {
         var level = new BlockPlacementTest.TestLevel();

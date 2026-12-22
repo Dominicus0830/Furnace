@@ -1490,6 +1490,16 @@ public abstract non-sealed class Entity implements Rider {
     /** canCollideWith 가 상대의 canBeCollidedWith 가 참일 때만 참일 수 있는가(배·수레만 아니다) — 충돌 후보를 HardCollider 만 훑는다. */
     public boolean collidesOnlyWithHardColliders() { return true; }
 
+    /** 월드에 들어왔다고 알렸는가(EntityAddToWorldEvent·EntityRemoveFromWorldEvent 를 짝 맞춘다). region 을 넘어도 그대로. */
+    public boolean worldKnown;
+
+    /** Paper spawnAtLocation(ItemEntity): EntityDropItemEvent 를 거쳐 넣는다. 취소면 null. */
+    public ItemEntity dropItemEntity(ItemEntity item) {
+        if (!level.gameEvents().entityDropItem(this, item)) return null;
+        level.addFreshEntity(item);
+        return item;
+    }
+
     /** push(dx, dy, dz): 속도에 더하고 이번 갱신을 앞당긴다. */
     public void push(double dx, double dy, double dz) {
         setDeltaMovement(vx + dx, vy + dy, vz + dz);
@@ -1666,6 +1676,7 @@ public abstract non-sealed class Entity implements Rider {
         if (horizontalCollision) setDeltaMovement(collX ? 0.0 : vx, vy, collZ ? 0.0 : vz);
         var behavior = BlockBehaviors.at(level, onPos, onState);
         if (dy != my) behavior.updateEntityAfterFallOn(level, this);
+        if (horizontalCollision && level.gameEvents().listensVehicleBlockCollision() && isBukkitVehicle()) vehicleHitBlock(dx, dy, dz, mx, mz);
         if (onGround) {
             var hook = org.domi.furnace.server.block.VanillaBlockHooks.of(behavior, onState);
             if (hook == null || !hook.stepOn(level, onPos, onState, this)) behavior.stepOn(level, onPos, onState, this);
@@ -2167,17 +2178,34 @@ public abstract non-sealed class Entity implements Rider {
         }
     }
 
+    /** Bukkit Vehicle: 보트·광산 수레·말 무리·돼지·스트라이더. */
+    private boolean isBukkitVehicle() {
+        return this instanceof Boat || this instanceof AbstractMinecart || this instanceof AbstractHorse || this instanceof Pig || this instanceof Strider;
+    }
+
+    /** CraftBukkit Entity.move 의 VehicleBlockCollisionEvent: 막힌 쪽 이웃 칸이 공기가 아니면. */
+    private void vehicleHitBlock(double dx, double dy, double dz, double mx, double mz) {
+        Pos at = new Pos(floor(x), floor(y), floor(z));
+        if (dx > mx) at = at.offset(1, 0, 0);
+        else if (dx < mx) at = at.offset(-1, 0, 0);
+        else if (dz > mz) at = at.offset(0, 0, 1);
+        else if (dz < mz) at = at.offset(0, 0, -1);
+        if (!B.isAir(level.getBlockState(at))) level.gameEvents().vehicleBlockCollision(this, at, dx, dy, dz);
+    }
+
     /** checkInsideBlocks: 몸통(1e-7 안쪽)이 걸친 칸마다 entityInside(로드된 경우만). */
     protected void checkInsideBlocks() {
         int x0 = floor(bb.minX() + 1.0E-7), y0 = floor(bb.minY() + 1.0E-7), z0 = floor(bb.minZ() + 1.0E-7);
         int x1 = floor(bb.maxX() - 1.0E-7), y1 = floor(bb.maxY() - 1.0E-7), z1 = floor(bb.maxZ() - 1.0E-7);
         if (!level.hasChunksAt(x0, z0, x1, z1)) return;
+        boolean heard = level.gameEvents().listensInsideBlock();
         for (int bx = x0; bx <= x1; bx++) {
             for (int by = y0; by <= y1; by++) {
                 for (int bz = z0; bz <= z1; bz++) {
                     if (!isAlive()) return;
                     Pos p = new Pos(bx, by, bz);
                     int s = level.getBlockState(p);
+                    if (heard && org.domi.furnace.server.block.InsideBlocks.reacts(s) && !level.gameEvents().entityInsideBlock(this, p)) continue;   // Paper EntityInsideBlockEvent
                     BlockBehaviors.of(s).entityInside(s, level, p, this);
                 }
             }

@@ -2,6 +2,7 @@
 // entity() 는 없어질 쪽, transformedEntity() 는 아직 월드에 없는 새 몹이다. 취소하면 바뀌지 않고 옛 몹이 그대로 남는다(Paper 처럼 장비는 이미 새 몹으로 옮겨진 뒤다).
 package org.domi.furnace.api.event.entity;
 
+import java.util.List;
 import org.domi.furnace.api.entity.Entity;
 import org.domi.furnace.api.event.Cancellable;
 
@@ -9,7 +10,7 @@ public final class EntityTransformEvent extends EntityEvent implements Cancellab
 
     public enum Reason { CURED, FROZEN, INFECTION, DROWNED, SHEARED, LIGHTNING, SPLIT, PIGLIN_ZOMBIFIED, METAMORPHOSIS, UNKNOWN }
 
-    private final Entity transformed;
+    private final List<Entity> transformed;
     private final Reason reason;
     private boolean cancelled;
 
@@ -20,12 +21,20 @@ public final class EntityTransformEvent extends EntityEvent implements Cancellab
     public void setCancelled(boolean cancelled) { this.cancelled = cancelled; }
 
     public EntityTransformEvent(Entity entity, Entity transformed, Reason reason) {
+        this(entity, List.of(transformed), reason);
+    }
+
+    public EntityTransformEvent(Entity entity, List<Entity> transformed, Reason reason) {
         super(entity);
-        this.transformed = transformed;
+        this.transformed = List.copyOf(transformed);
         this.reason = reason;
     }
 
-    public Entity transformedEntity() { return transformed; }
+    /** 새 몹(여럿이면 첫째). */
+    public Entity transformedEntity() { return transformed.getFirst(); }
+
+    /** 새 몹 모두. 슬라임이 갈라질 때(SPLIT)만 여럿이다. */
+    public List<Entity> transformedEntities() { return transformed; }
 
     public Reason reason() { return reason; }
 }

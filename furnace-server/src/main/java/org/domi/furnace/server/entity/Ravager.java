@@ -83,7 +83,10 @@ public class Ravager extends Raider {
                 // CraftBukkit(+Paper 새 상태): EntityChangeBlockEvent 를 막은 잎은 건너뛴다
                 if (B.isTag(st, "minecraft:leaves") && B.entityChange(level, this, p, B.fluidLeftover(st))) destroyed = level.destroyBlock(p, true, null, 512) || destroyed;
             }
-            if (!destroyed && onGround()) jumpFromGround();
+            if (!destroyed && onGround()) {
+                if (level.gameEvents().entityJump(this)) jumpFromGround();   // Paper EntityJumpEvent
+                else setJumping(false);
+            }
         }
         if (roarTick > 0) {
             roarTick--;

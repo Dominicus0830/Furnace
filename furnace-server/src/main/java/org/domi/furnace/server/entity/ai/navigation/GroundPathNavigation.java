@@ -43,7 +43,7 @@ public class GroundPathNavigation extends PathNavigation {
     }
 
     @Override
-    public Path createPath(Targetable target, int accuracy) { return createPath(target.blockPosition(), accuracy); }
+    public Path createPath(Targetable target, int accuracy) { return follow(target, () -> createPath(target.blockPosition(), accuracy)); }
 
     private int getSurfaceY() {
         if (mob.isInWater() && canFloat()) {

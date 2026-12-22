@@ -42,6 +42,10 @@ public class FlowerPotBlock extends BlockBehavior {
         int target = e == null ? AIR : POTTED_BY_CONTENT.getOrDefault(e.block(), AIR);
         if (target == AIR) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!isEmpty()) return ItemInteractionResult.CONSUME;
+        if (player.handle() instanceof org.domi.furnace.server.entity.Player p && !level.gameEvents().playerFlowerPot(p, pos, stack, true)) {   // Paper PlayerFlowerPotManipulateEvent
+            org.domi.furnace.server.plugin.ClientResync.inventory(p);
+            return ItemInteractionResult.CONSUME;
+        }
         level.setBlock(pos, B.defaultState(target), 3);
         level.gameEvent("minecraft:block_change", pos, player, -1);
         player.awardStat("minecraft:pot_flower");
@@ -53,6 +57,10 @@ public class FlowerPotBlock extends BlockBehavior {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         if (isEmpty()) return InteractionResult.CONSUME;
         ItemStack item = B.stack(BlockItems.asItem(potted).replace("minecraft:", ""), 1);
+        if (player.handle() instanceof org.domi.furnace.server.entity.Player p && !level.gameEvents().playerFlowerPot(p, pos, item, false)) {
+            org.domi.furnace.server.plugin.ClientResync.inventory(p);
+            return InteractionResult.PASS;
+        }
         if (!player.addToInventory(item)) player.drop(item);
         level.setBlock(pos, B.defaultState(FLOWER_POT), 3);
         level.gameEvent("minecraft:block_change", pos, player, -1);

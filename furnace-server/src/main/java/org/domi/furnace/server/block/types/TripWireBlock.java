@@ -87,6 +87,11 @@ public class TripWireBlock extends BlockBehavior {
     /** entityInside: 꺼져 있으면 checkPressed. */
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
+        pressedBy(state, level, pos);
+    }
+
+    /** entityInside 의 몸통 — 엔티티와 플레이어가 같이 쓴다. */
+    public void pressedBy(int state, BlockLevel level, Pos pos) {
         if (!POWERED.is(state)) checkPressed(level, pos);
     }
 

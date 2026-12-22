@@ -46,15 +46,18 @@ public final class RangedWeapons {
     static Ammo projectile(Player p, BlockActor actor, ItemStack weapon) {
         if (!isRangedWeapon(weapon)) return Ammo.NONE;
         ItemStack off = actor.itemInHand(BlockActor.OFF_HAND), main = actor.itemInHand(BlockActor.MAIN_HAND);
-        if (heldProjectile(weapon, off)) return new Ammo(45, off);
-        if (heldProjectile(weapon, main)) return new Ammo(p.inventory().heldWindowSlot(), main);
+        if (heldProjectile(weapon, off) && ready(p, weapon, off)) return new Ammo(45, off);
+        if (heldProjectile(weapon, main) && ready(p, weapon, main)) return new Ammo(p.inventory().heldWindowSlot(), main);
         for (int i = 0; i <= 40; i++) {
             int ws = PlayerInventory.windowSlot(i);
             ItemStack s = slot(p, actor, ws);
-            if (isArrow(s)) return new Ammo(ws, s);
+            if (isArrow(s) && ready(p, weapon, s)) return new Ammo(ws, s);
         }
         return p.hasInfiniteMaterials() ? new Ammo(-1, stack("arrow")) : Ammo.NONE;
     }
+
+    /** Paper Player.tryReadyArrow: PlayerReadyArrowEvent. */
+    private static boolean ready(Player p, ItemStack weapon, ItemStack arrow) { return p.vitals().env().gameEvents().playerReadyArrow(p, weapon, arrow); }
 
     private static ItemStack slot(Player p, BlockActor actor, int ws) {
         if (ws == 45) return actor.itemInHand(BlockActor.OFF_HAND);

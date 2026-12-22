@@ -106,6 +106,7 @@ public class Sheep extends Animal {
 
     /** Sheep.ate: Mob.ate(eat 게임 이벤트) 뒤 양털이 다시 자란다(아기는 나이 -60 으로 앞당긴다). */
     private void ate() {
+        if (!level.gameEvents().sheepRegrowWool(this)) return;   // SheepRegrowWoolEvent
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EAT);
         setSheared(false);
         if (isBaby()) ageUp(60);

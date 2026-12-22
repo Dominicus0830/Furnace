@@ -3284,6 +3284,8 @@ public abstract class ChunkLevel implements BlockLevel {
         indexEntity(e, true);
         startTracking(e);
         for (var l : e.dynamicGameEventListeners()) l.add(this);
+        e.worldKnown = true;
+        gameEvents().entityInWorld(e, dimension(), true);   // Paper onTrackingStart 끝의 EntityAddToWorldEvent
         return ADDED;
     }
 
@@ -3411,11 +3413,16 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 엔티티가 지워졌다(setRemoved) — 저장소에서 빼고 보는 사람에게 지운다. */
     public void entityRemoved(Entity e) {
         indexEntity(e, false);   // region 사이를 넘어가는 중(저장소에서만 빠진 상태)에 지워져도 색인이 남지 않게 먼저
-        if (!entities.remove(e)) return;
-        for (var l : e.dynamicGameEventListeners()) l.remove(this);
-        if (e.tracker != null) {
-            e.tracker.broadcastRemoved();
-            e.tracker = null;
+        if (entities.remove(e)) {
+            for (var l : e.dynamicGameEventListeners()) l.remove(this);
+            if (e.tracker != null) {
+                e.tracker.broadcastRemoved();
+                e.tracker = null;
+            }
+        }
+        if (e.worldKnown) {   // 넣은 적 없는 것(스폰 이벤트에서 지움)은 알리지 않는다
+            e.worldKnown = false;
+            gameEvents().entityInWorld(e, dimension(), false);   // Paper onTrackingEnd 끝의 EntityRemoveFromWorldEvent
         }
     }
 

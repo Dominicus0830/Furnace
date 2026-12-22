@@ -31,7 +31,7 @@ public class FlyingPathNavigation extends PathNavigation {
     protected double[] getTempMobPos() { return new double[] {mob.x(), mob.y(), mob.z()}; }
 
     @Override
-    public Path createPath(Targetable target, int accuracy) { return createPath(target.blockPosition(), accuracy); }
+    public Path createPath(Targetable target, int accuracy) { return follow(target, () -> createPath(target.blockPosition(), accuracy)); }
 
     @Override
     public void tick() {

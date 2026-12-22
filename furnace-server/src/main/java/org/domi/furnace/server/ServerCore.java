@@ -610,6 +610,8 @@ public final class ServerCore {
 
             public void broadcast(Text message) { broadcastSystemMessage(message, false); }
 
+            public boolean criterionGranted(String advancement, String criterion) { return gameEvents().playerCriterionGrant(p, advancement, criterion); }
+
             public Text advancementDone(String advancement, Text message) { return gameEvents().playerAdvancementDone(p, advancement, message); }
 
             public boolean announceAdvancements() { return rulesOf(p.dimension()).getBoolean("announceAdvancements"); }

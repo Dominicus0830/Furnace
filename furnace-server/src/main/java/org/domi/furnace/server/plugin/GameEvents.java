@@ -1011,6 +1011,81 @@ public interface GameEvents {
     /** 탈것에 타기 직전(탈것의 region 스레드). false 면 취소. */
     default boolean entityMount(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle) { return true; }
 
+    /** 엔더맨이 쳐다본 플레이어를 공격할지(Paper EndermanAttackPlayerEvent). vanilla = 바닐라 판정, 돌려주는 값이 판정이다. */
+    default boolean endermanAttackPlayer(Entity enderman, Player p, boolean vanilla) { return vanilla; }
+
+    /** 엔더맨이 달아나는 순간 이동 직전(Paper EndermanEscapeEvent). false 면 이동하지 않는다. */
+    default boolean endermanEscape(Entity enderman, org.domi.furnace.api.event.entity.EndermanEscapeEvent.Reason reason) { return true; }
+
+    /** 플레이어 아닌 생물이 뛰기 직전(Paper EntityJumpEvent). false 면 뛰지 않는다. */
+    default boolean entityJump(Entity e) { return true; }
+
+    /** 몹이 target 칸으로 길을 찾기 직전(Paper EntityPathfindEvent). follow = 따라가는 대상, 없으면 null. false 면 그 칸을 뺀다. */
+    default boolean entityPathfind(Entity mob, Pos target, org.domi.furnace.server.entity.Rider follow) { return true; }
+
+    /** 엔티티가 월드에 들어왔다·빠졌다(Paper EntityAddToWorldEvent·EntityRemoveFromWorldEvent). region 사이를 넘을 때는 부르지 않는다. */
+    default void entityInWorld(org.domi.furnace.server.entity.Rider e, String dimension, boolean added) {}
+
+    /** 경험치 구슬 source 가 target 에 합쳐지기 직전(Paper ExperienceOrbMergeEvent). */
+    default boolean experienceOrbMerge(Entity target, Entity source) { return true; }
+
+    /** 해골 말 함정이 발동하기 직전(Paper SkeletonHorseTrapEvent). */
+    default boolean skeletonHorseTrap(Entity horse, java.util.List<Player> eligible) { return true; }
+
+    /** 슬라임이 뛰며 떠돌려 한다(Paper SlimeWanderEvent) · 헤엄치려 한다(SlimeSwimEvent). */
+    default boolean slimeWander(Entity slime, boolean swim) { return true; }
+
+    /** 슬라임이 표적을 쫓으려 한다(Paper SlimeTargetLivingEntityEvent). */
+    default boolean slimeTarget(Entity slime, org.domi.furnace.server.entity.Rider target) { return true; }
+
+    /** 슬라임이 새 방향을 골랐다(Paper SlimeChangeDirectionEvent). 쓸 방향, 취소면 NaN. */
+    default float slimeChangeDirection(Entity slime, float yaw) { return yaw; }
+
+    /** 슬라임이 갈라지기 직전(Paper SlimeSplitEvent). 나올 수, 취소면 0. */
+    default int slimeSplit(Entity slime, int count) { return count; }
+
+    /** {@link #entityTransform} 의 여러 마리 판(슬라임 갈라짐). */
+    default boolean entityTransform(Entity from, java.util.List<? extends Entity> to, String reason) { return true; }
+
+    /** 엔티티·플레이어의 몸이 닿은 블록이 일을 하기 직전(Paper EntityInsideBlockEvent). false 면 그 블록은 이번에 아무것도 하지 않는다. */
+    default boolean entityInsideBlock(org.domi.furnace.server.entity.Rider e, Pos pos) { return true; }
+
+    /** {@link #entityInsideBlock} 을 듣는가. */
+    default boolean listensInsideBlock() { return false; }
+
+    /** 엔티티가 아이템을 떨어뜨리기 직전(Paper EntityDropItemEvent). false 면 넣지 않는다. */
+    default boolean entityDropItem(org.domi.furnace.server.entity.Rider e, Entity item) { return true; }
+
+    /** 양의 털이 다시 자라기 직전(Paper SheepRegrowWoolEvent). */
+    default boolean sheepRegrowWool(Entity sheep) { return true; }
+
+    /** 발전 과제 조건을 채운 순간(Paper PlayerAdvancementCriterionGrantEvent). false 면 되돌린다. */
+    default boolean playerCriterionGrant(Player p, String advancement, String criterion) { return true; }
+
+    /** 활·쇠뇌에 쓸 화살 후보(Paper PlayerReadyArrowEvent). false 면 건너뛴다. */
+    default boolean playerReadyArrow(Player p, ItemStack bow, ItemStack arrow) { return true; }
+
+    /** 화분에 심기·꺼내기 직전(Paper PlayerFlowerPotManipulateEvent). */
+    default boolean playerFlowerPot(Player p, Pos pot, ItemStack item, boolean placing) { return true; }
+
+    /** 표지판 편집 화면을 열기 직전(Paper PlayerOpenSignEvent). */
+    default boolean playerOpenSign(Player p, Pos sign, boolean front, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause cause) { return true; }
+
+    /** 가운데 버튼으로 아이템 고르기(Paper PlayerPickItemEvent). {올 단축 칸, 있는 칸}, 취소면 null. */
+    default int[] playerPickItem(Player p, int target, int source) { return new int[] {target, source}; }
+
+    /** 때리기 처리를 시작하기 직전(Paper PrePlayerAttackEntityEvent). */
+    default boolean prePlayerAttack(Player p, org.domi.furnace.server.entity.Rider target, boolean willAttack) { return true; }
+
+    /** 탈것이 옆으로 블록에 부딪혔다(Paper VehicleBlockCollisionEvent). */
+    default void vehicleBlockCollision(Entity vehicle, Pos block, double dx, double dy, double dz) {}
+
+    /** {@link #vehicleBlockCollision} 을 듣는가. */
+    default boolean listensVehicleBlockCollision() { return false; }
+
+    /** 보트·수레가 other 와 부딪혔다(Paper VehicleEntityCollisionEvent). false 면 밀지도 태우지도 않는다. */
+    default boolean vehicleEntityCollision(Entity vehicle, org.domi.furnace.server.entity.Rider other) { return true; }
+
     /** 달걀이 깨질 때 부화할 수와 종류. */
     record EggHatch(boolean hatching, int count, String type) {}
 

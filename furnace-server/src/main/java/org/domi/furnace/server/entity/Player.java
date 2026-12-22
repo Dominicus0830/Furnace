@@ -542,6 +542,21 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** Entity.isRemoved: 죽고 20틱 뒤·엔드 크레딧 중·퇴장 처리 뒤, 또는 레벨을 떠나는 중. */
     @Override public boolean isRemoved() { return leavingLevel || removedFromLevel || quitMountHandled; }
 
+    /** 들어 있다고 알린 월드(없으면 null). */
+    private volatile String knownWorld;
+
+    /**
+     * 플레이어가 월드에 들어왔거나(world) 빠졌다(null) — Paper EntityAddToWorldEvent·EntityRemoveFromWorldEvent 를 짝 맞춰 부른다. 이미 그 상태면
+     * 아무것도 안 하고, 빠지지 않은 채 다시 들어오면(20틱 안에 리스폰) 빠짐을 먼저 알린다.
+     */
+    public void worldKnown(String world, org.domi.furnace.server.plugin.GameEvents events) {
+        String was = knownWorld;
+        if (java.util.Objects.equals(was, world)) return;
+        knownWorld = world;
+        if (was != null) events.entityInWorld(this, was, false);
+        if (world != null) events.entityInWorld(this, world, true);
+    }
+
     /**
      * 바닐라 setRemoved(UNLOADED_TO_CHUNK 이 아닌 이유)의 승객 부분: 레벨을 떠나는 플레이어 위의 것은 모두 제자리(둘 중 높은 y)에 내린다.
      * 다른 차원 이동·리스폰·죽고 20틱 뒤에 소유 region 스레드가 부른다.

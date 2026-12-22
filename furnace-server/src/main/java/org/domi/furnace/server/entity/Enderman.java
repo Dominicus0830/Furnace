@@ -134,7 +134,12 @@ public class Enderman extends Monster implements NeutralMob {
     }
 
     /** EnderMan.isLookingAtMe(player): 조각된 호박을 쓰지 않았고 시선이 나를 향하며 막히지 않았다. */
-    boolean isLookingAtMe(Player p) {
+    boolean isLookingAtMe(Player p) { return level.gameEvents().endermanAttackPlayer(this, p, vanillaLookingAtMe(p)); }   // Paper EndermanAttackPlayerEvent
+
+    /** Paper EnderMan.tryEscape. */
+    private boolean tryEscape(org.domi.furnace.api.event.entity.EndermanEscapeEvent.Reason reason) { return level.gameEvents().endermanEscape(this, reason); }
+
+    private boolean vanillaLookingAtMe(Player p) {
         ItemStack head = p.inventory().get(5);
         if (!head.isEmpty() && org.domi.furnace.server.item.ItemTools.itemName(head).equals("minecraft:carved_pumpkin")) return false;
         double[] view = Clip.viewVector(p.pitch(), p.yaw());
@@ -161,7 +166,7 @@ public class Enderman extends Monster implements NeutralMob {
     protected void customServerAiStep() {
         if (level.isDay() && tickCount >= targetChangeTime + 600) {
             float f = getLightLevelDependentMagicValue();
-            if (f > 0.5F && level.canSeeSky(blockPosition()) && random.nextFloat() * 30.0F < (f - 0.4F) * 2.0F) {
+            if (f > 0.5F && level.canSeeSky(blockPosition()) && random.nextFloat() * 30.0F < (f - 0.4F) * 2.0F && tryEscape(org.domi.furnace.api.event.entity.EndermanEscapeEvent.Reason.RUNAWAY)) {
                 setTarget(null);
                 teleport();
             }
@@ -248,7 +253,7 @@ public class Enderman extends Monster implements NeutralMob {
         boolean potion = directCause() instanceof ThrownPotion;
         if (potion || org.domi.furnace.server.entity.damage.DamageType.keyHasTag(source.type(), "is_projectile")) {
             boolean hurt = potion && Consuming.isWaterPotion(((ThrownPotion) directCause()).getItem()) && super.hurtByBody(source, amount, attacker);
-            for (int i = 0; i < 64; i++) if (teleport()) return true;
+            if (tryEscape(org.domi.furnace.api.event.entity.EndermanEscapeEvent.Reason.INDIRECT)) for (int i = 0; i < 64; i++) if (teleport()) return true;
             return hurt;
         }
         boolean r = super.hurtByBody(source, amount, attacker);
@@ -428,7 +433,7 @@ public class Enderman extends Monster implements NeutralMob {
                 if (target != null && !enderman.isPassenger()) {
                     if (target instanceof Player p && enderman.isLookingAtMe(p)) {
                         double dx = target.x() - enderman.x(), dy = target.y() - enderman.y(), dz = target.z() - enderman.z();
-                        if (dx * dx + dy * dy + dz * dz < 16.0) enderman.teleport();
+                        if (dx * dx + dy * dy + dz * dz < 16.0 && enderman.tryEscape(org.domi.furnace.api.event.entity.EndermanEscapeEvent.Reason.STARE)) enderman.teleport();
                         teleportTime = 0;
                     } else {
                         double dx = target.x() - enderman.x(), dy = target.y() - enderman.y(), dz = target.z() - enderman.z();
