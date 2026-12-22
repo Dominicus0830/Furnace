@@ -956,6 +956,7 @@ public interface ChunkInternals {
     /**
      * 칸 (x, z) 의 주인 스레드(전역 빌림 포함). NMS 로 만든 엔티티(바닐라 {@code EntityType#create} 뒤 아직 월드에 없는 것)를 서버 엔티티로 만들어
      * ops 를 차례로 재생(바닐라 {@code Entity#load}·{@code absMoveTo}·{@code setUUID})하고, spawnReason(Bukkit 이름, null 이면 서버 기본)을 붙여 월드에 넣는다.
+     * spawnReason 은 스폰 이벤트에 실리고, 엔티티에 아직 이유가 없을 때만(저장에서 읽지도 플러그인이 정하지도 않음) 그 엔티티의 이유가 된다(Paper {@code addEntity}).
      * fireEvents 면 Paper {@code ServerLevel#addFreshEntity(entity, reason)} — 스폰 이벤트를 내고, 빈 아이템 엔티티는 넣지 않는다. 아니면 Paper
      * {@code EntityLookup#addNewEntity} — 이벤트 없이 넣는다. (x, z) 는 재생 뒤 자리여야 한다(아니면 ThreadOwnershipException).
      * 넣었으면 {@link NmsEntityAdd#added} 가 그 핸들, 넣지 못했으면(UUID 겹침·이벤트 취소·처리기가 지움·청크가 로드되지 않음) null 이고,
@@ -1351,6 +1352,28 @@ public interface ChunkInternals {
          */
         record VirtualCall(String method) implements EntityEdit {}
 
+        /**
+         * Paper {@code LivingEntity#addEffect(효과, 준 엔티티, 원인, fireEvent)}: fireEvent 가 거짓이면 EntityPotionEffectEvent 없이 건다. 효과를 돌리는 중이면 큐에 들어간다.
+         * 돌려줌: 바뀌었으면 참. 생물이 아니면 IllegalArgumentException.
+         */
+        record AddEffect(org.domi.furnace.api.entity.MobEffect effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause, boolean fireEvent) implements EntityEdit {
+            public AddEffect {
+                java.util.Objects.requireNonNull(effect, "effect");
+                java.util.Objects.requireNonNull(cause, "cause");
+            }
+        }
+
+        /**
+         * Paper {@code LivingEntity#removeEffectNoUpdate(종류, 원인)}: 이벤트를 내고 목록에서만 뺀다(속성·표시 정리는 부르는 쪽의 onEffectRemoved). 돌려줌: 뺀 효과
+         * ({@code MobEffect}) — 없거나 취소됐거나 효과를 돌리는 중이라 큐에 넣었으면 null.
+         */
+        record RemoveEffectNoUpdate(String type, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) implements EntityEdit {
+            public RemoveEffectNoUpdate {
+                java.util.Objects.requireNonNull(type, "type");
+                java.util.Objects.requireNonNull(cause, "cause");
+            }
+        }
+
         /** 바닐라 {@code Entity#load(tag)}. tag 의 UUID 가 지금과 다르면 IllegalArgumentException(살아 있는 엔티티의 UUID 는 바꾸지 않는다). 돌려줌: null. */
         record Load(org.domi.furnace.api.nbt.NbtCompound tag) implements EntityEdit {}
 
@@ -1629,6 +1652,14 @@ public interface ChunkInternals {
          */
         record OnCooldowns(String op, String item, int ticks) implements EntityEdit {
             public OnCooldowns { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
+        /**
+         * 바닐라 {@code CombatTracker} 의 같은 이름 메서드 하나(플레이어 포함 모든 생물의 서버 전투 기록): {@code recordDamage}(source·amount 를 쓴다)·{@code getDeathMessage}
+         * (돌려줌: Text)·{@code getCombatDuration}(돌려줌: Integer)·{@code recheckStatus}.
+         */
+        record OnCombat(String op, EntityOverrides.Hurt source, float amount) implements EntityEdit {
+            public OnCombat { java.util.Objects.requireNonNull(op, "op"); }
         }
 
         /**

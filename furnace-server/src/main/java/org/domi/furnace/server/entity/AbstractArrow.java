@@ -488,7 +488,7 @@ public abstract class AbstractArrow extends Projectile {
         tag.put("damage", baseDamage);
         tag.putBoolean("crit", isCritArrow());
         tag.putByte("PierceLevel", getPierceLevel());
-        tag.putString("SoundEvent", "minecraft:" + soundEvent);
+        tag.putString("SoundEvent", soundEvent.indexOf(':') < 0 ? "minecraft:" + soundEvent : soundEvent);
     }
 
     @Override

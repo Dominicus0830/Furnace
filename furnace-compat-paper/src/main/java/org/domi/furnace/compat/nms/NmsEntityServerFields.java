@@ -310,4 +310,18 @@ public final class NmsEntityServerFields {
     public static int chestBoatMaxStack(net.minecraft.world.entity.vehicle.ChestBoat self) { return (Integer) NmsEntityFields.named(self, "ChestBoat#maxStack"); }
 
     public static void chestBoatMaxStack(net.minecraft.world.entity.vehicle.ChestBoat self, int value) { NmsEntityFields.setNamed(self, "ChestBoat#maxStack", value); }
+
+    // Sheep
+    public static int sheepEatAnimationTick(net.minecraft.world.entity.animal.Sheep self) { return (Integer) NmsEntityFields.named(self, "Sheep#eatAnimationTick"); }
+
+    public static void sheepEatAnimationTick(net.minecraft.world.entity.animal.Sheep self, int value) { NmsEntityFields.setNamed(self, "Sheep#eatAnimationTick", value); }
+
+    // LivingEntity
+    public static float livingEntitySwimAmount(net.minecraft.world.entity.LivingEntity self) { return (Float) NmsEntityFields.named(self, "LivingEntity#swimAmount"); }
+
+    public static void livingEntitySwimAmount(net.minecraft.world.entity.LivingEntity self, float value) { NmsEntityFields.setNamed(self, "LivingEntity#swimAmount", value); }
+
+    public static int livingEntityFallFlyTicks(net.minecraft.world.entity.LivingEntity self) { return (Integer) NmsEntityFields.named(self, "LivingEntity#fallFlyTicks"); }
+
+    public static void livingEntityFallFlyTicks(net.minecraft.world.entity.LivingEntity self, int value) { NmsEntityFields.setNamed(self, "LivingEntity#fallFlyTicks", value); }
 }

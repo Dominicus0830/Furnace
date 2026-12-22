@@ -25,6 +25,7 @@ class net.minecraft.world.entity.monster.SpellcasterIllager  owner=org.domi.furn
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 열거형 — 서버 상수 이름으로 오감, 12-06)
   currentSpell:Lnet/minecraft/world/entity/monster/SpellcasterIllager$IllagerSpell; => server read=owner write
 class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  soundEvent => org.domi.furnace.compat.nms.NmsEntityCommonFields.soundEvent read=owner write
   shakeTime:I => server read=owner write
   inGround:Z => server read=owner write
   inGroundTime:I => server read=owner write
@@ -76,6 +77,7 @@ class net.minecraft.world.entity.animal.frog.Tadpole  owner=org.domi.furnace.com
   age:I => server read=owner write
   ageLocked => org.domi.furnace.compat.nms.NmsEntityFields.tadpoleAgeLocked read=owner write
 class net.minecraft.world.entity.animal.allay.Allay  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  inventory => org.domi.furnace.compat.nms.NmsEntityCommonFields.inventory read=owner
   duplicationCooldown:J => server read=owner write
   forceDancing => org.domi.furnace.compat.nms.NmsEntityFields.allayForceDancing read=owner write
   holdingItemAnimationTicks:F => client
@@ -805,6 +807,8 @@ class net.minecraft.world.entity.animal.sniffer.Sniffer  owner=org.domi.furnace.
   sniffingAnimationState => client = new net.minecraft.world.entity.AnimationState()
   diggingAnimationState => client = new net.minecraft.world.entity.AnimationState()
   risingAnimationState => client = new net.minecraft.world.entity.AnimationState()
+class net.minecraft.world.entity.monster.Pillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  inventory => org.domi.furnace.compat.nms.NmsEntityCommonFields.inventory read=owner
 
 # 화면 보간 값·뭍에서의 시간. entity-data.spec 은 도구가 통째로 다시 쓰므로 손 줄이 있는 클래스는 여기에 둔다.
 class net.minecraft.world.entity.Display

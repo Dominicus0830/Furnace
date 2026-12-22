@@ -129,6 +129,13 @@ final class AttributeApi {
         }
 
         @Override
+        public boolean isPermanent(String id) {
+            check.run();
+            String k = normalizeId(id);
+            return i.hasModifier(k) && !i.isTransient(k);
+        }
+
+        @Override
         public void addTransientModifier(AttributeModifier modifier) {
             java.util.Objects.requireNonNull(modifier, "modifier");
             check.run();

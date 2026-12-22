@@ -789,6 +789,7 @@ public final class NmsEntityFields {
     /** 호환 모듈 전용({@code Entity.furnaceArrayField}): 배열 내용의 사본. */
     public static Object copyOf(Object array) {
         if (array instanceof float[] f) return f.clone();
+        if (array instanceof double[] d) return d.clone();
         double[][] rows = ((double[][]) array).clone();
         for (int i = 0; i < rows.length; i++) rows[i] = rows[i].clone();
         return rows;
