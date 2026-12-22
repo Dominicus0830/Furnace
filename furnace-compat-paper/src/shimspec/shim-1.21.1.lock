@@ -240,10 +240,11 @@ C	net/minecraft/core/RegistrySynchronization$PackedRegistryEntry	65585	java/lang
 Q	net/minecraft/core/RegistrySynchronization$PackedRegistryEntry
 R	net/minecraft/core/RegistrySynchronization$PackedRegistryEntry	id	Lnet/minecraft/resources/ResourceLocation;	-
 R	net/minecraft/core/RegistrySynchronization$PackedRegistryEntry	data	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/nbt/Tag;>;
-C	net/minecraft/core/component/DataComponentMap	1537	java/lang/Object	java/lang/Iterable	-	-	paper-server-1.21.1
+C	net/minecraft/core/component/DataComponentHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/core/component/DataComponentMap	1537	java/lang/Object	java/lang/Iterable	Ljava/lang/Object;Ljava/lang/Iterable<Lnet/minecraft/core/component/TypedDataComponent<*>;>;	-	paper-server-1.21.1
 Q	net/minecraft/core/component/DataComponentMap
 M	net/minecraft/core/component/DataComponentMap	get	(Lnet/minecraft/core/component/DataComponentType;)Ljava/lang/Object;	1025	<T:Ljava/lang/Object;>(Lnet/minecraft/core/component/DataComponentType<+TT;>;)TT;
-M	net/minecraft/core/component/DataComponentMap	iterator	()Ljava/util/Iterator;	1	-
+M	net/minecraft/core/component/DataComponentMap	iterator	()Ljava/util/Iterator;	1	()Ljava/util/Iterator<Lnet/minecraft/core/component/TypedDataComponent<*>;>;
 M	net/minecraft/core/component/DataComponentMap	keySet	()Ljava/util/Set;	1025	()Ljava/util/Set<Lnet/minecraft/core/component/DataComponentType<*>;>;
 C	net/minecraft/core/component/DataComponentPatch	49	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/core/component/DataComponentPatch	map	Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap;	16	Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap<Lnet/minecraft/core/component/DataComponentType<*>;Ljava/util/Optional<*>;>;
@@ -257,6 +258,12 @@ C	net/minecraft/core/component/DataComponentPredicate$Builder	33	java/lang/Objec
 Q	net/minecraft/core/component/DataComponentPredicate$Builder
 M	net/minecraft/core/component/DataComponentPredicate$Builder	build	()Lnet/minecraft/core/component/DataComponentPredicate;	1	-
 M	net/minecraft/core/component/DataComponentPredicate$Builder	expect	(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Lnet/minecraft/core/component/DataComponentPredicate$Builder;	1	<T:Ljava/lang/Object;>(Lnet/minecraft/core/component/DataComponentType<-TT;>;TT;)Lnet/minecraft/core/component/DataComponentPredicate$Builder;
+C	net/minecraft/core/component/TypedDataComponent	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
+Q	net/minecraft/core/component/TypedDataComponent
+R	net/minecraft/core/component/TypedDataComponent	type	Lnet/minecraft/core/component/DataComponentType;	Lnet/minecraft/core/component/DataComponentType<TT;>;
+R	net/minecraft/core/component/TypedDataComponent	value	Ljava/lang/Object;	TT;
+X	net/minecraft/core/component/TypedDataComponent	toString
+M	net/minecraft/core/component/TypedDataComponent	createUnchecked	(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Lnet/minecraft/core/component/TypedDataComponent;	9	<T:Ljava/lang/Object;>(Lnet/minecraft/core/component/DataComponentType<TT;>;Ljava/lang/Object;)Lnet/minecraft/core/component/TypedDataComponent<TT;>;
 C	net/minecraft/data/worldgen/BootstrapContext	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/data/worldgen/BootstrapContext
 M	net/minecraft/data/worldgen/BootstrapContext	lookup	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/HolderGetter;	1025	<S:Ljava/lang/Object;>(Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<+TS;>;>;)Lnet/minecraft/core/HolderGetter<TS;>;
@@ -3392,6 +3399,8 @@ M	net/minecraft/world/item/ItemCooldowns	removeCooldown	(Lnet/minecraft/world/it
 M	net/minecraft/world/item/ItemCooldowns	tick	()V	1	-
 C	net/minecraft/world/item/ItemFrameItem	33	net/minecraft/world/item/HangingEntityItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ItemNameBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/ItemStack	49	java/lang/Object	net/minecraft/core/component/DataComponentHolder	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/ItemStack	components	Lnet/minecraft/core/component/PatchedDataComponentMap;	2	-
 C	net/minecraft/world/item/ItemStackLinkedSet	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/item/ItemStackLinkedSet
 F	net/minecraft/world/item/ItemStackLinkedSet	TYPE_AND_TAG	Lit/unimi/dsi/fastutil/Hash$Strategy;	25	Lit/unimi/dsi/fastutil/Hash$Strategy<-Lnet/minecraft/world/item/ItemStack;>;
@@ -5588,6 +5597,7 @@ H	net/minecraft/core/HolderLookup	listElements	()Ljava/util/stream/Stream;	1025	
 H	net/minecraft/core/HolderLookup	listTags	()Ljava/util/stream/Stream;	1025	()Ljava/util/stream/Stream<Lnet/minecraft/core/HolderSet$Named<TT;>;>;
 H	net/minecraft/core/HolderLookup$Provider	listRegistries	()Ljava/util/stream/Stream;	1025	()Ljava/util/stream/Stream<Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<*>;>;>;
 H	net/minecraft/core/HolderLookup$Provider	lookup	(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;	1025	<T:Ljava/lang/Object;>(Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<+TT;>;>;)Ljava/util/Optional<Lnet/minecraft/core/HolderLookup$RegistryLookup<TT;>;>;
+H	net/minecraft/core/component/DataComponentHolder	getComponents	()Lnet/minecraft/core/component/DataComponentMap;	1025	-
 H	net/minecraft/network/TickablePacketListener	tick	()V	1025	-
 H	net/minecraft/network/protocol/Packet	handle	(Lnet/minecraft/network/PacketListener;)V	1025	(TT;)V
 H	net/minecraft/network/protocol/Packet	type	()Lnet/minecraft/network/protocol/PacketType;	1025	()Lnet/minecraft/network/protocol/PacketType<+Lnet/minecraft/network/protocol/Packet<TT;>;>;

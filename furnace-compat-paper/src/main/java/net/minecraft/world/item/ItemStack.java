@@ -15,7 +15,7 @@ import org.domi.furnace.api.item.ItemComponents;
 public final class ItemStack {
 
     /** 빈 스택(바닐라처럼 공유 객체 — 바꾸지 말 것). */
-    public static final ItemStack EMPTY = new ItemStack();
+    public static final ItemStack EMPTY = new ItemStack((Void) null);
 
     /**
      * Paper 1.21.1 {@code OPTIONAL_STREAM_CODEC}: VarInt 개수(0 이하면 빈 스택, 뒤는 없다) → 아이템 번호 → 컴포넌트 패치. 바이트는 서버의 같은 코덱이 만든다
@@ -76,8 +76,18 @@ public final class ItemStack {
 
     /** 바닐라 getEntityRepresentation(): 빈 스택이 아니면 담은 엔티티. */
     public net.minecraft.world.entity.Entity getEntityRepresentation() { return !isEmpty() ? entityRepresentation : null; }
-    private Map<String, String> components;
+    /** 기본값에서 바뀐 컴포넌트(키 → 저장 꼴 SNBT). 이 스택 값의 주인은 이 객체다 — 컴포넌트 지도·Bukkit 거울은 모두 여기를 비춘다. */
+    private Map<String, String> changedComponents;
     private Set<String> removed;
+    /**
+     * Paper {@code components} 필드의 리다이렉트 거울(반사 신원뿐). 값은 {@link #furnaceComponentMap()} 이 준다 — 이 스택을 읽고 쓰는 살아 있는 지도.
+     */
+    private net.minecraft.core.component.PatchedDataComponentMap components;
+    { components = null; }
+    private net.minecraft.core.component.PatchedDataComponentMap componentMap;
+    private Item componentMapItem;
+    /** Paper 와 같은 이름·형식의 필드: {@code getBukkitStack()} 이 이 스택을 비추는 거울 하나를 기억한다(Paper 몸통이 쓴다). 종류를 바꾸면 비운다. */
+    private org.bukkit.craftbukkit.inventory.CraftItemStack bukkitStack;
     /**
      * 사용자 데이터(custom_data)의 살아 있는 값(2026-12-21): 바닐라는 컴포넌트 지도가 객체를 그대로 쥐어 {@code CustomData.getUnsafe()} 로 얻은 묶음을
      * 제자리에서 고치면 아이템이 바뀐다(FastNbt·ItemsAdder 가 이 길로 쓴다). Furnace 는 컴포넌트를 SNBT 꼴로 쥐므로, 읽을 때 만든 객체를 기억해 두었다가
@@ -90,10 +100,11 @@ public final class ItemStack {
     /** 접속한 플레이어의 손 칸에 묶인 보기면 값이 있다({@link #liveHand}) — 바꾸면 그 칸에 되쓴다. */
     private LiveSlot live;
 
-    private ItemStack() {
+    /** 바닐라의 비공개 생성자 {@code ItemStack(Void)}: 종류도 컴포넌트도 없는 EMPTY 하나를 만든다. */
+    private ItemStack(Void none) {
         this.item = null;
         this.count = 0;
-        this.components = Map.of();
+        this.changedComponents = Map.of();
         this.removed = Set.of();
     }
 
@@ -102,15 +113,21 @@ public final class ItemStack {
     public ItemStack(ItemLike item, int count) {
         this.item = Objects.requireNonNull(item, "item").asItem();
         this.count = count;
-        this.components = Map.of();
+        this.changedComponents = Map.of();
         this.removed = Set.of();
     }
 
     private ItemStack(Item item, int count, Map<String, String> components, Set<String> removed) {
         this.item = item;
         this.count = count;
-        this.components = components;
+        this.changedComponents = components;
         this.removed = removed;
+    }
+
+    /** 바닐라의 비공개 생성자: 컴포넌트 지도의 지금 패치를 옮겨 담는다(지도를 그대로 쥐지 않는다 — 부르는 쪽은 늘 새로 만든 지도나 사본을 넘긴다). */
+    private ItemStack(ItemLike item, int count, net.minecraft.core.component.PatchedDataComponentMap components) {
+        this(item, count);
+        furnaceRestorePatch(components.asPatch());
     }
 
     // ------------------------------------------------------------------ Furnace 다리(호환 모듈 전용)
@@ -130,7 +147,7 @@ public final class ItemStack {
     public org.domi.furnace.api.item.ItemStack furnaceValue() {
         if (isEmpty()) return org.domi.furnace.api.item.ItemStack.EMPTY;
         syncLiveCustom();
-        return new org.domi.furnace.api.item.ItemStack(item.furnaceKey(), count, components, removed);
+        return new org.domi.furnace.api.item.ItemStack(item.furnaceKey(), count, changedComponents, removed);
     }
 
     /** 호환 모듈 전용 — 종류·컴포넌트·개수를 Furnace 값으로 바꾼다(CraftItemStack 거울의 쓰기). EMPTY 는 바꾸지 않는다. */
@@ -138,7 +155,7 @@ public final class ItemStack {
         if (this == EMPTY) throw new IllegalStateException("ItemStack.EMPTY cannot be modified");
         this.item = Item.byKey(value.type());
         this.count = value.amount();
-        this.components = value.components();
+        this.changedComponents = value.components();
         this.liveCustom = null;
         this.removed = value.removedComponents();
         changed();
@@ -148,6 +165,7 @@ public final class ItemStack {
     public void furnaceSetItem(Item item) {
         if (this == EMPTY) throw new IllegalStateException("ItemStack.EMPTY cannot be modified");
         this.item = java.util.Objects.requireNonNull(item, "item");
+        this.bukkitStack = null;
         changed();
     }
 
@@ -194,10 +212,13 @@ public final class ItemStack {
 
     public void shrink(int n) { grow(-n); }
 
-    public ItemStack copy() {
-        if (isEmpty()) return EMPTY;
+    public ItemStack copy() { return copy(false); }
+
+    /** Paper copy(originalItem): 참이면 비었는지 보지 않고 들고 있는 종류 그대로 복사한다(개수 0 인 스택의 종류를 살린다). */
+    public ItemStack copy(boolean originalItem) {
+        if (!originalItem && isEmpty()) return EMPTY;
         syncLiveCustom();
-        ItemStack out = new ItemStack(item, count, components, removed);
+        ItemStack out = new ItemStack(originalItem ? item.asItem() : getItem(), count, changedComponents, removed);
         out.popTime = popTime;   // 바닐라 copy 가 popTime 을 옮긴다
         return out;
     }
@@ -223,19 +244,71 @@ public final class ItemStack {
     private org.domi.furnace.api.item.ItemStack componentView() {
         if (this == EMPTY) return null;
         syncLiveCustom();
-        return new org.domi.furnace.api.item.ItemStack(item.furnaceKey(), Math.max(count, 0), components, removed);
+        return new org.domi.furnace.api.item.ItemStack(item.furnaceKey(), Math.max(count, 0), changedComponents, removed);
     }
 
     /**
      * 바닐라 getComponentsPatch: 비었으면 EMPTY, 아니면 기본값에서 바뀐 것(값·지움). 지금 값의 사본이라 이 스택을 고쳐도 따라가지 않는다. 값은 Furnace 가
      * 들고 있는 SNBT 꼴 그대로이고(바닐라는 타입 값), {@code DataComponentPatch.CODEC} 이 컴포넌트 규칙으로 정규화해 쓴다.
      */
-    /**
-     * 바닐라 getComponents(): 이 스택의 살아 있는 컴포넌트 지도({@link org.domi.furnace.compat.nms.NmsStackComponents}). 바닐라는 빈 스택이면
-     * DataComponentMap.EMPTY 를 준다 — 여기는 빈 스택이면 늘 빈 보기를 준다(내용은 같고 객체만 다르다. 인터페이스 정적 필드는 틀로 이름 지을 수 없다).
-     */
+    /** 바닐라 getComponents(): 이 스택이 쥔 컴포넌트 지도 자체(스택이 바뀌면 따라 바뀌고, 형변환해 쓰면 스택이 바뀐다). 비었으면 빈 지도. */
     public net.minecraft.core.component.DataComponentMap getComponents() {
-        return org.domi.furnace.compat.nms.NmsStackComponents.of(this);
+        return isEmpty() ? org.domi.furnace.compat.nms.NmsStackComponents.EMPTY : furnaceComponentMap();
+    }
+
+    /** 호환 모듈 전용: Paper 필드 {@code components} 의 값(빈 스택도 준다). 종류가 그대로인 동안 같은 객체다. */
+    public net.minecraft.core.component.PatchedDataComponentMap furnaceComponentMap() {
+        var m = componentMap;
+        if (m == null || componentMapItem != item) {
+            componentMapItem = item;
+            componentMap = m = net.minecraft.core.component.PatchedDataComponentMap.furnaceLive(this,
+                    item == null ? org.domi.furnace.compat.nms.NmsStackComponents.EMPTY : item.components());
+        }
+        return m;
+    }
+
+    /** 호환 모듈 전용: 패치의 한 항목(값 있음=채운 Optional, 지움=빈 Optional, 기본값 그대로=null). */
+    public java.util.Optional<?> furnacePatched(net.minecraft.core.component.DataComponentType<?> type) {
+        syncLiveCustom();
+        String key = type.furnaceKey();
+        if (removed.contains(key)) return java.util.Optional.empty();
+        String snbt = changedComponents.get(key);
+        if (snbt == null) return null;
+        if (type == net.minecraft.core.component.DataComponents.CUSTOM_DATA) return java.util.Optional.ofNullable(liveCustomData(componentView()));
+        return java.util.Optional.of(net.minecraft.core.component.DataComponentPatch.furnaceValue(type, snbt));
+    }
+
+    /** 호환 모듈 전용: 패치의 한 항목을 바꾼다({@link #furnacePatched} 와 같은 꼴, null 은 기본값으로 되돌림). EMPTY 는 {@link #set} 처럼 거절한다. */
+    public void furnacePatch(net.minecraft.core.component.DataComponentType<?> type, java.util.Optional<?> value) {
+        if (this == EMPTY) throw new IllegalStateException("ItemStack.EMPTY cannot be modified");
+        syncLiveCustom();
+        String key = type.furnaceKey();
+        Map<String, String> set = new java.util.TreeMap<>(changedComponents);
+        Set<String> gone = new java.util.TreeSet<>(removed);
+        set.remove(key);
+        gone.remove(key);
+        if (value != null) {
+            if (value.isPresent()) set.put(key, net.minecraft.core.component.DataComponentPatch.furnaceSnbt(type, value.get()));
+            else gone.add(key);
+        }
+        furnaceReplace(set, gone);
+    }
+
+    /** 호환 모듈 전용: 바닐라 {@code components.restorePatch(patch)} — 패치를 통째로 바꾼다. */
+    public void furnaceRestorePatch(net.minecraft.core.component.DataComponentPatch patch) {
+        if (this == EMPTY) {
+            if (patch.isEmpty()) return;
+            throw new IllegalStateException("ItemStack.EMPTY cannot be modified");
+        }
+        liveCustom = null;
+        furnaceReplace(patch.furnaceSet(), patch.furnaceRemoved());
+    }
+
+    private void furnaceReplace(Map<String, String> set, Set<String> gone) {
+        var next = new org.domi.furnace.api.item.ItemStack(item.furnaceKey(), Math.max(count, 0), set, gone);
+        this.changedComponents = next.components();
+        this.removed = next.removedComponents();
+        changed();
     }
 
     /**
@@ -245,12 +318,12 @@ public final class ItemStack {
     @org.domi.furnace.compat.nms.NmsFieldChain("components:Lnet/minecraft/core/component/PatchedDataComponentMap;|asPatch()Lnet/minecraft/core/component/DataComponentPatch;")
     public net.minecraft.core.component.DataComponentPatch furnaceComponentsAsPatch() {
         syncLiveCustom();
-        return this == EMPTY ? net.minecraft.core.component.DataComponentPatch.EMPTY : net.minecraft.core.component.DataComponentPatch.furnaceOf(components, removed);
+        return this == EMPTY ? net.minecraft.core.component.DataComponentPatch.EMPTY : net.minecraft.core.component.DataComponentPatch.furnaceOf(changedComponents, removed);
     }
 
     public net.minecraft.core.component.DataComponentPatch getComponentsPatch() {
         syncLiveCustom();
-        return isEmpty() ? net.minecraft.core.component.DataComponentPatch.EMPTY : net.minecraft.core.component.DataComponentPatch.furnaceOf(components, removed);
+        return isEmpty() ? net.minecraft.core.component.DataComponentPatch.EMPTY : net.minecraft.core.component.DataComponentPatch.furnaceOf(changedComponents, removed);
     }
 
     /**
@@ -262,7 +335,7 @@ public final class ItemStack {
         if (patch.isEmpty() || this == EMPTY) return;   // 바닐라: EMPTY 는 components 가 없어서 아무것도 바뀌지 않는다(던지지 않는다)
         var next = org.domi.furnace.api.item.ItemSupport.get().applyComponentPatch(componentView(),
                 new org.domi.furnace.api.item.ItemComponentPatch(patch.furnaceSet(), patch.furnaceRemoved()));
-        this.components = next.components();
+        this.changedComponents = next.components();
         this.removed = next.removedComponents();
         changed();
     }
@@ -428,8 +501,8 @@ public final class ItemStack {
         if (enc.equals(liveCustomEnc)) return;
         syncingCustom = true;
         try {
-            var next = new org.domi.furnace.api.item.ItemStack(item.furnaceKey(), Math.max(count, 0), components, removed).with(k.furnace(), enc);
-            this.components = next.components();
+            var next = new org.domi.furnace.api.item.ItemStack(item.furnaceKey(), Math.max(count, 0), changedComponents, removed).with(k.furnace(), enc);
+            this.changedComponents = next.components();
             this.removed = next.removedComponents();
             liveCustomRaw = enc;
             liveCustomEnc = enc;
@@ -452,7 +525,7 @@ public final class ItemStack {
         T old = (T) get((net.minecraft.core.component.DataComponentType<Object>) t);
         var v = componentView();
         var next = value == null ? v.without(k.furnace()) : v.with(k.furnace(), k.toFurnace(value));
-        this.components = next.components();
+        this.changedComponents = next.components();
         this.removed = next.removedComponents();
         changed();
         return old;
@@ -464,7 +537,7 @@ public final class ItemStack {
         @SuppressWarnings("unchecked") var k = (net.minecraft.core.component.DataComponents.Type<Object, T>) type(t);
         T old = get(t);
         var next = componentView().without(k.furnace());
-        this.components = next.components();
+        this.changedComponents = next.components();
         this.removed = next.removedComponents();
         changed();
         return old;
@@ -497,7 +570,7 @@ public final class ItemStack {
         if (a.isEmpty() && b.isEmpty()) return true;
         a.syncLiveCustom();
         b.syncLiveCustom();
-        return a.components.equals(b.components) && a.removed.equals(b.removed);
+        return a.changedComponents.equals(b.changedComponents) && a.removed.equals(b.removed);
     }
 
     /** 같은 객체이거나, 개수가 같고 isSameItemSameComponents(바닐라 matches). */

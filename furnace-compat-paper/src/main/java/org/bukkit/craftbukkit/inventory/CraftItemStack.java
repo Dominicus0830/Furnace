@@ -18,8 +18,8 @@ import org.domi.furnace.compat.paper.ItemSlot;
 @DelegateDeserialization(ItemStack.class)
 public final class CraftItemStack extends ItemStack {
 
-    /** CraftBukkit 과 같은 이름의 필드(리플렉션으로 읽고 쓰는 라이브러리가 있다). 비었으면 null — ItemStack.EMPTY 를 들지 않는다. */
-    net.minecraft.world.item.ItemStack handle;
+    /** CraftBukkit 과 같은 이름의 필드(리플렉션으로 읽고 쓰는 라이브러리가 있다). 비었으면 null — ItemStack.EMPTY 를 들지 않는다. Paper 처럼 공개다. */
+    public net.minecraft.world.item.ItemStack handle;
 
     private CraftItemStack(Mirror slot, net.minecraft.world.item.ItemStack handle) {
         super(slot);

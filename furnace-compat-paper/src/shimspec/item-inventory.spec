@@ -102,3 +102,9 @@ ref net.minecraft.stats.StatFormatter
 # 아이템 구성 요소 패치(12-17): Paper 몸통(get·forget·split·Builder#copy)이 읽는 map 을 손 패치의 보기로 잇는다. 패키지 전용 생성자는 손 조각이 가진다.
 class net.minecraft.core.component.DataComponentPatch
   map => NmsItemFields.patchMap pure
+
+# 아이템 스택(12-22): 값의 주인은 손 ItemStack 하나. Paper 몸통이 읽는 components 는 그 스택을 비추는 살아 있는 지도다.
+class net.minecraft.world.item.ItemStack
+  components => NmsItemFields.stackComponents pure
+ref net.minecraft.core.component.TypedDataComponent
+  createUnchecked

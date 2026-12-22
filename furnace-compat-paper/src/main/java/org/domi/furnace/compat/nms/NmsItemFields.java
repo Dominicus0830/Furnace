@@ -13,6 +13,9 @@ public final class NmsItemFields {
 
     private NmsItemFields() {}
 
+    /** 바닐라 ItemStack.components: 그 스택을 읽고 쓰는 살아 있는 지도(값의 주인은 스택). */
+    public static net.minecraft.core.component.PatchedDataComponentMap stackComponents(net.minecraft.world.item.ItemStack self) { return self.furnaceComponentMap(); }
+
     private static String path(Item self) {
         String id = self.furnaceKey();
         if (!id.startsWith("minecraft:")) throw new IllegalStateException("not a vanilla item: " + id);
