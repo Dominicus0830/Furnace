@@ -944,6 +944,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
         NamedBlockEntityFields.write(serverBlockEntity(blockEntity, key), key, value);
     }
 
+    @Override
+    public java.util.Map<String, String> blockEntityComponentsNow(Object blockEntity) {
+        return java.util.Map.copyOf(org.domi.furnace.server.item.ComponentPatch.ofNormalized(
+                serverBlockEntity(blockEntity, "BlockEntity#components").components()).apiForm().components());
+    }
+
+    @Override
+    public void blockEntitySetComponentsNow(Object blockEntity, java.util.Map<String, String> components) {
+        var be = serverBlockEntity(blockEntity, "BlockEntity#components");
+        java.util.Map<String, Object> raw = new java.util.LinkedHashMap<>();
+        for (var e : components.entrySet()) raw.put(e.getKey(), org.domi.furnace.server.item.Snbt.parse(e.getValue()));
+        be.setComponents(org.domi.furnace.server.item.ComponentPatch.of(raw).entries());
+    }
+
     /** 필드 리다이렉트 대상: 해석한 서버 블록 엔티티만(생성 NBT 손잡이는 필드가 없다). */
     private static org.domi.furnace.server.block.entity.BlockEntity serverBlockEntity(Object blockEntity, String key) {
         if (blockEntity instanceof org.domi.furnace.server.block.entity.BlockEntity be) return be;
