@@ -787,6 +787,19 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     default org.domi.furnace.api.nbt.NbtCompound recipeBookNbt() { throw new UnsupportedOperationException("recipeBookNbt"); }
     default void loadRecipeBookNbt(org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("loadRecipeBookNbt"); }
 
+    /** 피해를 받지 않는가(NBT Invulnerable). 창조 모드 플레이어의 공격과 /kill 은 여전히 닿는다. 어느 스레드에서나 부른다. */
+    default boolean isInvulnerable() { throw new UnsupportedOperationException("isInvulnerable"); }
+
+    default void setInvulnerable(boolean invulnerable) { throw new UnsupportedOperationException("setInvulnerable"); }
+
+    /** 발광 표시(NBT Glowing). 발광 효과와는 별개다. */
+    default boolean hasGlowingTag() { throw new UnsupportedOperationException("hasGlowingTag"); }
+
+    /** 지금 발광하는가(표시나 발광 효과). */
+    default boolean isGlowing() { throw new UnsupportedOperationException("isGlowing"); }
+
+    default void setGlowingTag(boolean glowing) { throw new UnsupportedOperationException("setGlowingTag"); }
+
     /** 남은 불 틱(바닐라 Entity.getRemainingFireTicks). */
     default int fireTicks() { throw new UnsupportedOperationException("fireTicks"); }
 

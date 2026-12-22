@@ -20,6 +20,12 @@ for line in open(SRC, encoding='utf-8'):
     reg, key = line.split()
     lines_by_reg.setdefault(reg, []).append(key)
 
+# 바닐라 필드 이름이 등록 이름과 다른 것(Paper 1.21.1 Blocks 바이트코드로 확인)
+FIELD_NAMES = {
+    'minecraft:potted_azalea_bush': 'POTTED_AZALEA',
+    'minecraft:potted_flowering_azalea_bush': 'POTTED_FLOWERING_AZALEA',
+}
+
 for reg, pkg, cls, typ, table, desc in TARGETS:
     names = lines_by_reg[reg]
     out = [
@@ -32,7 +38,7 @@ for reg, pkg, cls, typ, table, desc in TARGETS:
         ' */',
         f'public final class {cls} {{', '', f'    private {cls}() {{}}', '',
     ]
-    out += [f'    public static final {typ} {n.split(":")[1].upper()} = {table}.get("{n}");' for n in names]
+    out += [f'    public static final {typ} {FIELD_NAMES.get(n, n.split(":")[1].upper())} = {table}.get("{n}");' for n in names]
     out.append('}')
     path = os.path.join(JAVA, *pkg.split('.'), cls + '.java')
     with open(path, 'w', encoding='utf-8') as f:
