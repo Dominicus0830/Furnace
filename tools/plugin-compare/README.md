@@ -24,7 +24,7 @@ BOT_MODULES=../bot-test node compare.js scenarios/essentials.json \
   "setup": ["op Tester"], "files": { "plugins/X/config.yml": "..." },
   "steps": [ { "chat": "/spawn" }, { "console": "give Tester stick" }, { "click": { "slot": 3 } } ] }
 ```
-단계: `chat` `console` `join` `quit` `dig` `useBlock` `useEntity`(`attack`) `useItem` `hold` `look` `click` `close` `sneak` `complete`. `wait`(ms, 기본 1500)로 기다린다. `click` 은 칸 번호나 `{"slot":0,"button":0,"mode":1}`(mode 1 = 시프트 클릭).
+단계: `chat` `console` `join` `quit` `dig` `useBlock` `useEntity`(`attack`) `useItem` `hold` `look` `click` `close` `sneak` `complete`. `wait`(ms, 기본 1500)로 기다린다.
 
 ## 주의
 - 라이브러리·바닐라 파일은 `~/.cache/furnace-plugin-compare` 를 같이 쓴다(`--cache`). Maven Central 이 429 를 주면 플러그인 어댑터가 깨져 헛 차이가 나온다. 경고가 보이면 캐시를 채우고 다시 돌린다.
@@ -33,4 +33,4 @@ BOT_MODULES=../bot-test node compare.js scenarios/essentials.json \
 
 ## 다른 버전 접속
 - 봇 버전은 기본 1.21.1 이고, 각본의 `version` 이나 `join` 단계의 `version` 으로 바꾼다(ViaVersion 등).
-- 움직임·놓기 단계: `walk`(앞으로 걷는 ms), `place`(그 블록 위에 놓기).
+- `place` 단계는 그 블록 위에 손에 든 것을 놓는다.

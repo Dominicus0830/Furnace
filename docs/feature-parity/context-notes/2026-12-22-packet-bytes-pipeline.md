@@ -33,7 +33,7 @@ ViaVersion·ViaBackwards·packetevents 처럼 패킷 객체가 아니라 바이�
 - `PacketEncoder#encode`·`PacketDecoder#decode` 를 플러그인이 직접 부르는 것은 아직 안 된다.
 
 ## 확인
-- `tools/plugin-compare` 의 `viaversion` 시나리오(접속·이동·블록 놓기/부수기·창·아이템·차원 이동)를 Paper 1.21.1 과 Furnace 에서 1.18.2, 1.20.4, 1.21.4 봇으로
+- `tools/plugin-compare` 의 `viaversion-old-client` 시나리오(접속·이동·블록 놓기/부수기·창·아이템·차원 이동)를 Paper 1.21.1 과 Furnace 에서 1.18.2, 1.20.4, 1.21.4 봇으로
   견줌. 남은 차이는 때맞춤(네더 용암)과 봇 라이브러리의 소리 이름뿐이다. 불 표시 차이는 고쳤고 다시 견줘 없어졌다(1.20.4).
 - 1.12.2, 1.16.5, 1.18.2, 1.20.1, 1.21.1, 1.21.8 봇이 한 서버에 함께 접속했다.
 - packetevents 2.15.1(혼자, ViaVersion 과 함께), ProtocolLib 5.3.0 + ViaVersion: 보기·바꾸기·버리기가 Paper 와 같다.
