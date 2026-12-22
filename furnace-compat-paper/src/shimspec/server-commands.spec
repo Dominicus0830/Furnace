@@ -54,6 +54,9 @@ class net.minecraft.server.MinecraftServer
   serverThread:Ljava/lang/Thread; => org.domi.furnace.compat.nms.NmsServerState.serverThread pure
   nextTickTimeNanos:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTimeNanos pure
   lastTick:J => org.domi.furnace.compat.nms.NmsServerState.lastTick pure
+  # 플러그인 수요(2026-12-22): 데이터 픽서는 DataFixers.getDataFixer 와 같은 객체, recentTps 는 1·5·15분 TPS 를 담는 늘 같은 배열
+  fixerUpper:Lcom/mojang/datafixers/DataFixer; => org.domi.furnace.compat.nms.NmsServerState.fixerUpper pure
+  recentTps:[D => org.domi.furnace.compat.nms.NmsServerState.recentTps pure
   commandStorage:Lnet/minecraft/world/level/storage/CommandStorage; => org.domi.furnace.compat.nms.NmsServerState.commandStorage pure
   # 다시 읽히는 데이터(2026-12-20): 서버 데이터 팩 자원·레시피·발전 과제·함수·명령을 비추는 묶음(NmsServerResources)
   resources:Lnet/minecraft/server/MinecraftServer$ReloadableResources; => org.domi.furnace.compat.nms.NmsServerResources.resources pure
