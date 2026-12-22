@@ -51,7 +51,7 @@ class ChunkFieldCensusTest {
         // 월드젠 하이트맵(얼린 뒤엔 바뀌지 않음 — 바닐라 WG 하이트맵도 생성 뒤 갱신 안 함)
         e("surfaceWg", Kind.UNRELATED), e("wgOceanFloor", Kind.UNRELATED), e("wgHeightmapsFrozen", Kind.UNRELATED),
         // Furnace 전용 캐시 — touch() 가 버리는 것들과 섹션 공유·무작위 틱 마스크
-        e("modCount", Kind.FURNACE_CACHE), e("cachedSerializedBody", Kind.FURNACE_CACHE),
+        e("modCount", Kind.FURNACE_CACHE), e("cachedSerializedBody", Kind.FURNACE_CACHE), e("cachedBodyLooks", Kind.FURNACE_CACHE),
         e("inflightSerializedBody", Kind.FURNACE_CACHE), e("cachedMotionBlockingHeightmap", Kind.FURNACE_CACHE),
         e("cachedWorldSurfaceHeightmap", Kind.FURNACE_CACHE), e("cachedSnapshot", Kind.FURNACE_CACHE),
         e("sharedSections", Kind.FURNACE_CACHE), e("randomTickMask", Kind.FURNACE_CACHE),
@@ -73,7 +73,9 @@ class ChunkFieldCensusTest {
         e("lightStaleSeq", Kind.UNRELATED), e("listenerRegistries", Kind.UNRELATED), e("extraNbt", Kind.UNRELATED),
         e("inhabitedTime", Kind.UNRELATED), e("poiNbt", Kind.UNRELATED), e("poi", Kind.UNRELATED),
         e("structures", Kind.UNRELATED), e("foreignEntities", Kind.UNRELATED), e("entitiesOnDisk", Kind.UNRELATED),
-        e("entitiesLoaded", Kind.UNRELATED), e("pendingEntityLoad", Kind.UNRELATED), e("loadToken", Kind.UNRELATED)));
+        e("entitiesLoaded", Kind.UNRELATED), e("pendingEntityLoad", Kind.UNRELATED), e("loadToken", Kind.UNRELATED),
+        // 사용자 블록 표시(저장 대상, 블록에서 파생 안 됨) — 칸 상태가 바뀌면 setBlock·원시 쓰기·들여오기가 그 칸 표시를 지운다
+        e("customBlocks", Kind.UNRELATED)));
 
     private static final Map<String, Kind> SECTION = new TreeMap<>(Map.ofEntries(
         e("AIR", Kind.FIXED), e("DEFAULT_DIRECT_BITS", Kind.FIXED),

@@ -51,6 +51,22 @@ class ChunkGeneratedApiTest {
         sched.close();
     }
 
+    /** World#noiseSample 은 노이즈 생성기에서만 값이 있고(아래는 지형, 위는 공기), chunkLoadLevelNow 는 소유 스레드에서 로드 단계를 낸다. */
+    @Test
+    void noiseSampleAndChunkLoadLevel() throws Exception {
+        var host = core.plugins();
+        var h = host.createWorld(WorldCreator.named("nz").build()).get(60, TimeUnit.SECONDS);
+        assertTrue(h.noiseSample(0, -60, 0).orElseThrow().finalDensity() > 0, "바닥은 지형");
+        assertTrue(h.noiseSample(0, 300, 0).orElseThrow().finalDensity() < 0, "꼭대기는 공기");
+        var none = host.createWorld(WorldCreator.named("vd").generator(WorldGenerator.VOID).build()).get(60, TimeUnit.SECONDS);
+        assertTrue(none.noiseSample(0, -60, 0).isEmpty());
+        World w = core.world("minecraft:nz");
+        assertTrue(h.loadChunkAsync(40, 40, true).get(60, TimeUnit.SECONDS));
+        var level = w.submitAtChunk(new ChunkPos(40, 40), r -> h.chunkLoadLevelNow(40, 40)).get(30, TimeUnit.SECONDS);
+        assertNotEquals(org.domi.furnace.api.world.ChunkLoadLevel.UNLOADED, level);
+        assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> h.chunkLoadLevelNow(40, 40));
+    }
+
     @Test
     void generatedMeansLoadedOrFullOnDisk() throws Exception {
         var host = core.plugins();

@@ -109,6 +109,15 @@ public interface PlayerConnection {
     /** 클라이언트에 쿠키를 저장하게 한다(구성 단계만, 바닐라 상한은 값 5120바이트). 전송(transfer)으로 다른 서버에 넘어가도 남는다. */
     void storeCookie(String key, byte[] value);
 
+    /**
+     * 로그인 단계 질의(login custom query)를 보낸다. Login Start 뒤부터 로그인 성공 전까지만 — 보통 AsyncPlayerPreLoginEvent 처리기에서
+     * {@code get()} 으로 기다린다. 클라이언트가 모르는 채널이면(바닐라 클라이언트 전부) 빈 Optional 로 완료된다.
+     * channel 은 {@code namespace:path}, data 는 1048576 바이트까지.
+     */
+    default CompletableFuture<java.util.Optional<byte[]>> loginQuery(String channel, byte[] data) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("loginQuery"));
+    }
+
     /** 클라이언트를 다른 서버로 옮긴다(구성·플레이 단계). 받는 서버가 전송을 받아야 한다. */
     void transfer(String host, int port);
 }

@@ -60,6 +60,9 @@ public interface Furnace {
     /** 마법부여에 코드 효과 걸기(맞힐 때·캘 때·틱마다). 마법부여는 부트스트랩의 {@code GameRegistrar#enchantment} 로 만든다. */
     default org.domi.furnace.api.item.EnchantmentBehaviors enchantmentBehaviors() { throw new UnsupportedOperationException("enchantmentBehaviors"); }
 
+    /** 사용자 아이템 종류({@link org.domi.furnace.api.item.custom.CustomItems}) — 이름·텍스처·최대 개수·동작을 한 번에 등록하고 키로 꺼낸다. */
+    default org.domi.furnace.api.item.custom.CustomItems customItems() { throw new UnsupportedOperationException("customItems"); }
+
     String version();
 
     /** "1.21.1". */

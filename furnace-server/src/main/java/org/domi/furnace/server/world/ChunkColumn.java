@@ -34,6 +34,7 @@ public final class ChunkColumn {
     // (round12: OreFeature의 OCEAN_FLOOR_WG 게이트가 carve 이후 decoration 중 라이브로 계속 갱신되던 버그 수정).
     private boolean wgHeightmapsFrozen;
     private byte[] cachedSerializedBody;
+    private int cachedBodyLooks;
     // 지금 직렬화 중인 본문(현재 modCount 기준). 같은 버전을 동시에 요청한 플레이어들이 하나의 결과(같은 byte[])를 받아
     // 스냅샷·직렬화·공유 압축 프레임이 한 번씩만 돈다. touch() 가 비운다. 쓰기는 주인 region 스레드 전용이고, 직렬화 풀은 일을 시작할 때
     // 읽기만 한다(volatile — 자기 일이 아직 진행 표시인가 = 그 사이 청크가 안 바뀌었나, T-011). touch() 는 비어 있지 않을 때만 쓴다.
@@ -948,6 +949,7 @@ public final class ChunkColumn {
             customBlocks.put(key, entry);
         }
         dirty = true;
+        touch();   // 보이는 상태가 바뀔 수 있다(다른 모양 종류) — 본문 캐시를 버린다
     }
 
     /** 표시가 하나라도 있는가. */
@@ -1166,8 +1168,18 @@ public final class ChunkColumn {
         dirty = true;
         touch();
     }
-    public byte[] cachedSerializedBody() { return cachedSerializedBody; }
-    public void cachedSerializedBody(byte[] body) { this.cachedSerializedBody = body; }
+    /** 청크 패킷 본문 캐시. 사용자 블록 표시가 있는 청크는 만들 때의 모양 세대가 지금과 다르면 없는 것으로 본다(등록이 바뀌어 보이는 상태가 달라짐). */
+    public byte[] cachedSerializedBody() {
+        byte[] b = cachedSerializedBody;
+        if (b != null && customBlocks != null && !customBlocks.isEmpty() && cachedBodyLooks != org.domi.furnace.server.block.CustomBlockHooks.epoch()) return null;
+        return b;
+    }
+    public void cachedSerializedBody(byte[] body) { cachedSerializedBody(body, org.domi.furnace.server.block.CustomBlockHooks.epoch()); }
+    /** looks: 본문 스냅샷을 뜰 때의 {@link org.domi.furnace.server.block.CustomBlockHooks#epoch()}. */
+    public void cachedSerializedBody(byte[] body, int looks) {
+        this.cachedSerializedBody = body;
+        this.cachedBodyLooks = looks;
+    }
     public java.util.concurrent.CompletableFuture<byte[]> inflightSerializedBody() { return inflightSerializedBody; }
     public void inflightSerializedBody(java.util.concurrent.CompletableFuture<byte[]> f) { this.inflightSerializedBody = f; }
     public int bodyWaits() { return bodyWaits; }

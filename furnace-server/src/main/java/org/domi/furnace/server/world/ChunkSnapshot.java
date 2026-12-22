@@ -134,6 +134,36 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
         return new ChunkSnapshot(chunkX, chunkZ, col.motionBlockingHeightmap(), col.worldSurfaceHeightmap(), out, beOut, null, copyLight(col));
     }
 
+    /**
+     * region 스레드서 호출 — 클라이언트로 보낼 본문용: {@link #of} 에서 다른 모양으로 보이는 사용자 블록 칸만 그 모양으로 바꾼다
+     * (그런 칸이 없으면 of 그대로). 모양은 바탕 상태와 공기 여부·유체·움직임 막기가 같다고 등록 때 검사하므로 섹션 개수·높이맵·빛은 그대로다.
+     */
+    public static ChunkSnapshot forClient(int chunkX, int chunkZ, ChunkColumn col) {
+        ChunkSnapshot base = of(chunkX, chunkZ, col);
+        if (!col.hasCustomBlocks()) return base;
+        var h = org.domi.furnace.server.block.CustomBlockHooks.get();
+        if (h == null || !h.anyAppearance()) return base;
+        Section[] secs = base.sections();
+        int[][] edited = new int[secs.length][];
+        int minY = col.minY();
+        col.forEachCustomBlock((lx, y, lz, entry) -> {
+            int si = (y - minY) >> 4, idx = ((y - minY) & 15) << 8 | lz << 4 | lx;
+            if (si < 0 || si >= secs.length) return;
+            int state = edited[si] != null ? edited[si][idx] : secs[si].blockAt(idx);
+            int shown = h.appearance(entry, state);
+            if (shown == state) return;
+            if (edited[si] == null) edited[si] = secs[si].blocks().clone();
+            edited[si][idx] = shown;
+        });
+        Section[] out = null;
+        for (int i = 0; i < secs.length; i++) {
+            if (edited[i] == null) continue;
+            if (out == null) out = secs.clone();
+            out[i] = new Section(secs[i].nonAirCount(), secs[i].packetNonEmpty(), edited[i], secs[i].biomes());
+        }
+        return out == null ? base : new ChunkSnapshot(chunkX, chunkZ, base.heightmap(), base.worldSurfaceHeightmap(), out, base.blockEntities(), base.save(), base.light());
+    }
+
     /** region 스레드서 호출 — 디스크 저장용(of + 높이맵 4종·생성 블록 엔티티·엔티티·미지 NBT 사본). */
     /** 사용자 블록 표시가 사는 청크 영속 데이터 자리(ChunkBukkitValues."furnace:custom_blocks"). 불러올 때 컬럼으로 옮기고 영속 데이터에서는 뺀다. */
     public static final String CUSTOM_BLOCKS_PDC = "ChunkBukkitValues", CUSTOM_BLOCKS_KEY = "furnace:custom_blocks";

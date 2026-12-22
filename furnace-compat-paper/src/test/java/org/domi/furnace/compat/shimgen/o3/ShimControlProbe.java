@@ -582,6 +582,18 @@ public final class ShimControlProbe {
 
                 // AbstractVillager.tradingPlayer: 거래 중이 아니면 null, 같은 값(null)만 쓸 수 있다
                 var villager = (net.minecraft.world.entity.npc.AbstractVillager) villagerMob;
+                // Villager.gossips: 서버 주민의 소문 표에 묶인 같은 보기, 쓰기가 서버 표에 닿고 읽기는 서버 값을 본다
+                var vGossips = FieldRedirects.get$Villager$gossips((net.minecraft.world.entity.npc.Villager) villagerMob);
+                check(out, "gossips same view", true, vGossips == FieldRedirects.get$Villager$gossips((net.minecraft.world.entity.npc.Villager) villagerMob));
+                var gossipTarget = java.util.UUID.nameUUIDFromBytes("gossip-probe".getBytes());
+                vGossips.add(gossipTarget, net.minecraft.world.entity.ai.gossip.GossipType.TRADING, 10);
+                vGossips.add(gossipTarget, net.minecraft.world.entity.ai.gossip.GossipType.MAJOR_POSITIVE, 4);
+                check(out, "gossip reputation", 10 * 1 + 4 * 5, vGossips.getReputation(gossipTarget, t -> true));
+                check(out, "gossip reaches server", 10 * 1 + 4 * 5, ((org.domi.furnace.server.entity.Villager) serverMob(villagerMob)).getGossips().getReputation(gossipTarget, t -> true));
+                vGossips.remove(gossipTarget, net.minecraft.world.entity.ai.gossip.GossipType.MAJOR_POSITIVE);
+                check(out, "gossip after remove type", 10, vGossips.getReputation(gossipTarget, t -> true));
+                vGossips.remove(net.minecraft.world.entity.ai.gossip.GossipType.TRADING);
+                check(out, "gossip cleared", 0, vGossips.getReputation(gossipTarget, t -> true));
                 check(out, "tradingPlayer none", null, FieldRedirects.get$AbstractVillager$tradingPlayer(villager));
                 FieldRedirects.set$AbstractVillager$tradingPlayer(villager, null);
                 var anyPlayer = level.players().isEmpty() ? null : level.players().get(0);

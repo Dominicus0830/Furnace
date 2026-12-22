@@ -2176,7 +2176,7 @@ final class BodyCopies {
 
     /** 생성 껍데기이고 손 shim 과 합쳐지지 않았으며 이미 nest 속성을 갖지 않았다(껍데기 참조 틀로 손 바깥에 적힌 것). */
     private boolean pureShell(String n) {
-        if (!g.shells.contains(n) || g.existing.has(n)) return false;
+        if (!g.shells.contains(n) && !g.existing.has(n)) return false;
         ClassNode cn = new ClassNode();
         byte[] b = out.get(n);
         if (b == null) return false;

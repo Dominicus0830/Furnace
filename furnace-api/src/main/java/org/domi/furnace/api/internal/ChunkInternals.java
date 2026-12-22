@@ -1513,6 +1513,16 @@ public interface ChunkInternals {
             public OnCooldowns { java.util.Objects.requireNonNull(op, "op"); }
         }
 
+        /**
+         * 주민의 소문 표({@code Villager.gossips} 의 NMS 보기 — 서버 주민의 GossipContainer 하나, 주민만). op: {@code entries}(대상 UUID → int[5]{종류 선언 순서대로 값, 없으면 0} 사본),
+         * {@code add}(target·type 에 value 를 더함 — 한도 규칙은 서버가 적용), {@code removeType}(target 의 type 을 지움, target 이 null 이면 모든 대상), {@code decay}(하루치),
+         * {@code put}(target·type 의 값을 value 로 덮어씀, 0 이면 지움), {@code mergeMax}(target·type 의 값을 큰 쪽으로), {@code clear}(모두 지움).
+         * type 은 Paper GossipType 의 선언 순서(0~4). 주민이 아니면 IllegalArgumentException.
+         */
+        record OnGossip(String op, java.util.UUID target, int type, int value) implements EntityEdit {
+            public OnGossip { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
         /** {@link OnPortal} {@code state} 의 답: 처리기 표지(token — 같은 처리기면 같다), 포털 블록 이름, 들어온 칸, 머문 시간, 이번 틱 안에 있었는가. */
         record PortalState(int token, String portal, int x, int y, int z, int time, boolean inside) {}
 
