@@ -44,6 +44,10 @@ class ServerChunkCache {
     private java.util.concurrent.CompletableFuture<ChunkResult<ChunkAccess>> getChunkFutureMainThread(int x, int z, ChunkStatus status, boolean create) {
         ChunkAccess now = getChunk(x, z, status, false);
         if (now != null) return java.util.concurrent.CompletableFuture.completedFuture(ChunkResult.of(now));
+        if (create && status != ChunkStatus.FULL) {   // 바닐라: 그 단계까지만 — EMPTY 는 디스크에서 읽기만 하고 만들지 않는다
+            return org.domi.furnace.compat.nms.NmsChunkLoads.load(level, x, z, status, true)
+                    .thenApply(c -> c != null ? ChunkResult.of(c) : ChunkResult.<ChunkAccess>error("Unloaded level chunk"));
+        }
         return level.getWorld().furnaceHandle().loadChunkAsync(x, z, create).thenApply(ok -> {
             ChunkAccess c = ok ? getChunkNow(x, z) : null;
             return c != null ? ChunkResult.of(c) : ChunkResult.<ChunkAccess>error("Unloaded level chunk");

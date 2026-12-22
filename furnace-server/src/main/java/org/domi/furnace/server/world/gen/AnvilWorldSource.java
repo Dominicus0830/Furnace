@@ -170,6 +170,26 @@ public final class AnvilWorldSource implements WorldSource {
         }
     }
 
+    /**
+     * 저장된 다 만든 청크를 월드에 올리지 않고 읽는다(호환 계층의 EMPTY 단계 불러오기). 없거나 다 만들지 않은 청크면 null 로 끝난다. {@link #loadChunkAsync} 와 달리
+     * 다시 생성하지 않으므로 깨진 청크도 백업하지 않고 예외로 끝낸다. 돌려준 컬럼은 부른 쪽만 쥔다.
+     */
+    public CompletableFuture<ChunkColumn> readStoredColumnAsync(int chunkX, int chunkZ, Executor ioExecutor, Executor decodeExecutor) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                return store.readPayload(chunkX, chunkZ);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }, ioExecutor).thenCompose(payload -> payload == null ? CompletableFuture.completedFuture(null) : CompletableFuture.supplyAsync(() -> {
+            try {
+                return decodeChunk(payload.decompress());
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }, decodeExecutor));
+    }
+
     /** 바닐라 MinecraftServer.reportChunkLoadFailure 문구로 남기고, 덮어쓰이기 전에 원본을 백업한다. */
     private void corrupt(int chunkX, int chunkZ, Exception cause, RegionFile.Payload payload, byte[] nbtBytes) {
         Path backup = backupCorrupt(chunkX, chunkZ, payload, nbtBytes);

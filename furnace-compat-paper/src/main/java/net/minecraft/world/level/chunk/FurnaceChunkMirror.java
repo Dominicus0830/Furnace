@@ -142,6 +142,12 @@ final class FurnaceChunkMirror implements ChunkInternals.ChunkMirror {
 
     boolean dead() { return dead; }
 
+    /** 월드의 청크가 아닌 shim({@link ChunkAccess#furnaceFixedView}): 쓰기가 월드로 가지 않는다. 만든 스레드가 넘기기 전에 한 번 부른다. */
+    void neverInWorld() {
+        dead = true;
+        ARRAYS.remove(arr);
+    }
+
     boolean owner() { return NmsChunks.bridge().ownsChunk(world, cx, cz); }
 
     // ------------------------------------------------------------------ 주인 스레드의 맞춤 지점(호환 모듈)
@@ -571,6 +577,10 @@ final class FurnaceChunkMirror implements ChunkInternals.ChunkMirror {
     int sectionSet(LevelChunkSection s, int slot, int cell, int id, int oldId) {
         synchronized (lock) {
             if (s.furnaceChunk() != chunk || s.furnaceIndex() != slot) return PalettedContainer.FURNACE_DETACHED;
+            if (chunk.furnaceFixedView != null) {   // 월드에 없는 청크: 이 섹션을 자기 내용으로 떼어 내고 거기에 쓴다
+                s.furnaceDetach();
+                return PalettedContainer.FURNACE_DETACHED;
+            }
             if (dead) return oldId;   // 내린 청크(떼어 내는 사이에 온 쓰기) — 월드에 닿지 않는다
             long q = ++seq;
             journal.add(new Op(SECTION_SET, slot, cell, id, 0, 0, 0, false, null, null, s, q, null));
@@ -587,6 +597,10 @@ final class FurnaceChunkMirror implements ChunkInternals.ChunkMirror {
     boolean containerSet(PalettedContainer<?> self, Object src, int slot, int cell, int id) {
         synchronized (lock) {
             if (self.furnaceSourceObject() != src) return false;
+            if (chunk.furnaceFixedView != null) {   // 월드에 없는 청크(sectionSet 과 같다)
+                self.furnaceDetach();
+                return false;
+            }
             if (dead) return true;
             long q = ++seq;
             journal.add(new Op(CONTAINER_SET, slot, cell, id, 0, 0, 0, false, null, null, self, q, null));
@@ -600,6 +614,10 @@ final class FurnaceChunkMirror implements ChunkInternals.ChunkMirror {
     boolean biomeSet(PalettedContainer<?> self, Object src, int slot, int cell, int id) {
         synchronized (lock) {
             if (self.furnaceSourceObject() != src) return false;
+            if (chunk.furnaceFixedView != null) {   // 월드에 없는 청크(sectionSet 과 같다)
+                self.furnaceDetach();
+                return false;
+            }
             if (dead) return true;
             long q = ++seq;
             journal.add(new Op(BIOME_SET, slot, cell, id, 0, 0, 0, false, null, null, self, q, null));

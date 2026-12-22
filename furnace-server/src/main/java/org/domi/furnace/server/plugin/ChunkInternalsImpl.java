@@ -91,6 +91,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public java.util.concurrent.CompletableFuture<StoredChunk> storedChunk(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        return handle(world).handle().readStoredViewAsync(chunkX, chunkZ).thenApply(s -> new StoredChunk(s.loaded(), s.view()));
+    }
+
+    @Override
     public boolean ownsChunk(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
         return org.domi.furnace.server.world.RegionBorrow.claimChunk(handle(world).handle(), chunkX, chunkZ);
     }
