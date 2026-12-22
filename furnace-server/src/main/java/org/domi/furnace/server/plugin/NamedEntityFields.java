@@ -25,8 +25,12 @@ public final class NamedEntityFields {
 
     private NamedEntityFields() {}
 
+    /** 서버가 같은 이름 필드 하나로 들지 않는 값: {@code Entity#stuckSpeedMultiplier}(서버는 x·y·z 세 칸, {@code double[3]} 으로 오간다). */
+    private static final String STUCK = "Entity#stuckSpeedMultiplier";
+
     /** 읽기(주인 스레드에서). 시험도 쓴다. */
     public static Object read(Entity e, String key) {
+        if (key.equals(STUCK)) return e.stuckSpeedMultiplier();
         Slot s = slot(key);
         check(e, s, key);
         Object v = s.handle.get(e);
@@ -36,6 +40,10 @@ public final class NamedEntityFields {
 
     /** 쓰기(주인 스레드에서). 시험도 쓴다. */
     public static void write(Entity e, String key, Object value) {
+        if (key.equals(STUCK)) {
+            e.stuckSpeedMultiplier((double[]) value);
+            return;
+        }
         Slot s = slot(key);
         check(e, s, key);
         if (!s.writable) throw new IllegalArgumentException(key + " is final");

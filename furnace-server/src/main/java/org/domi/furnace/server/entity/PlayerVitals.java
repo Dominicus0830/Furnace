@@ -172,6 +172,8 @@ public final class PlayerVitals {
     public synchronized int tickCount() { return tickCount; }
 
     /** 바닐라 LivingEntity.hurtTime(플러그인 필드 리다이렉트 — 어느 스레드에서든, 이 잠금으로). */
+    public synchronized int deathTime() { return deathTime; }
+
     public synchronized int hurtTime() { return hurtTime; }
 
     public synchronized void hurtTime(int v) { hurtTime = v; }
@@ -879,7 +881,7 @@ public final class PlayerVitals {
     /** 바닐라 ServerPlayer.indicateDamage: 방패로 막지 않았으면 피격 방향(도)을 hurt_animation 으로 보낸다(화면 기울임). */
     private void indicateDamage(double dx, double dz) {
         if (lastHurtBlocked) return;
-        float hurtDir = (float) (Math.atan2(dz, dx) * 180.0F / (float) Math.PI - player.yaw());
+        hurtDir = (float) (Math.atan2(dz, dx) * 180.0F / (float) Math.PI - player.yaw());
         player.send(new org.domi.furnace.server.net.protocol.play.HurtAnimation(player.entityId(), hurtDir));
     }
 
@@ -2021,8 +2023,22 @@ public final class PlayerVitals {
         return level >= 15 ? 37 + (level - 15) * 5 : 7 + level * 2;
     }
 
+    /** 바닐라 Player.lastLevelUpTime: 마지막 레벨업 소리의 tickCount. */
+    private int lastLevelUpTime;
+    /** 잠금 밖에서 낼 레벨업 소리의 크기(없으면 0). */
+    private float pendingLevelUpVolume;
+
+    public synchronized int lastLevelUpTime() { return lastLevelUpTime; }
+
+    public synchronized void setLastLevelUpTime(int v) { lastLevelUpTime = v; }
+
     /** 바닐라 Player.giveExperiencePoints. */
-    public synchronized void giveExperiencePoints(int amount) {
+    public void giveExperiencePoints(int amount) {
+        giveExperiencePointsLocked(amount);
+        playPendingLevelUp();
+    }
+
+    private synchronized void giveExperiencePointsLocked(int amount) {
         score += amount;
         xpProgress += (float) amount / (float) xpNeeded(xpLevel);
         xpTotal = Math.clamp((long) xpTotal + amount, 0, Integer.MAX_VALUE);
@@ -2061,10 +2077,27 @@ public final class PlayerVitals {
     }
 
     /** 바닐라 ServerPlayer.giveExperienceLevels(Player.giveExperienceLevels + lastSentExp = -1). */
-    public synchronized void giveExperienceLevels(int levels) {
-        giveLevelsLocked(levels);
-        lastSentExp = -1;
+    public void giveExperienceLevels(int levels) {
+        synchronized (this) {
+            giveLevelsLocked(levels);
+            lastSentExp = -1;
+        }
+        playPendingLevelUp();
     }
+
+    /** 바닐라 Player.hurtDir: 마지막 피격 방향(도). 바깥 읽기·쓰기는 필드 대입과 같다. */
+    private volatile float hurtDir;
+
+    public float hurtDir() { return hurtDir; }
+
+    public void setHurtDir(float v) { hurtDir = v; }
+
+    /** 바닐라 Player.ignoreFallDamageFromCurrentImpulse·currentImpulseContextResetGraceTime 의 필드 대입(값만). */
+    public synchronized void setIgnoreFallFromImpulseRaw(boolean v) { ignoreFallFromImpulse = v; }
+
+    public synchronized int impulseGrace() { return impulseGrace; }
+
+    public synchronized void setImpulseGraceRaw(int v) { impulseGrace = v; }
 
     private void giveLevelsLocked(int levels) {
         xpLevel += levels;
@@ -2073,6 +2106,24 @@ public final class PlayerVitals {
             xpProgress = 0.0f;
             xpTotal = 0;
         }
+        if (levels > 0 && xpLevel % 5 == 0 && (float) lastLevelUpTime < (float) tickCount - 100.0F) {
+            pendingLevelUpVolume = (xpLevel > 30 ? 1.0F : (float) xpLevel / 30.0F) * 0.75F;
+            lastLevelUpTime = tickCount;
+        }
+    }
+
+    /** 레벨업 소리(바닐라 {@code level.playSound(null, 자리, PLAYER_LEVELUP, PLAYERS, f * 0.75, 1)} — 본인도 듣는다). 패킷은 잠금 밖에서 낸다. */
+    private void playPendingLevelUp() {
+        float volume;
+        synchronized (this) {
+            volume = pendingLevelUpVolume;
+            pendingLevelUpVolume = 0.0F;
+        }
+        if (volume <= 0.0F) return;
+        player.runOnOwnerOrNow(() -> {
+            var level = player.currentLevel;
+            if (level != null) level.playSound(null, player.x(), player.y(), player.z(), "entity.player.levelup", "players", volume, 1.0F);
+        });
     }
 
     public synchronized int enchantmentSeed() { return xpSeed; }

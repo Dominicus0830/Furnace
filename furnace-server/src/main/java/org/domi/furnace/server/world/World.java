@@ -60,7 +60,8 @@ public final class World {
     private volatile DimensionType dimensionType;
     private volatile Dimensions dimensions;
     /** 이 차원의 보더(바닐라 Level.worldBorder) — 네더는 중심을 좌표 비로 나눈다. 어느 스레드든 읽는다(보더 자체가 직렬화). */
-    private final WorldBorder border;
+    private volatile WorldBorder border;
+    private volatile boolean ownBorder;
     /** 오버월드 보더를 따라가는 고리(오버월드가 아니고 서버에 붙었을 때). 떼어 낼 때 쓴다. */
     private volatile WorldBorder.Delegate borderFollow;
 
@@ -286,6 +287,17 @@ public final class World {
 
     /** 이 차원의 보더(바닐라 ServerLevel.getWorldBorder). */
     public WorldBorder border() { return border; }
+
+    /** 자기 보더를 갖는 추가 월드인가(Paper). 아니면 바닐라처럼 오버월드 보더를 따라간다. */
+    public boolean hasOwnBorder() { return ownBorder; }
+
+    /** 추가 월드에 저장된 자기 보더를 단다 — 서버에 붙이기(attachWorld) 전에. */
+    public void ownBorder(WorldBorder.Settings saved) {
+        WorldBorder b = WorldBorder.standalone(dimensionType.coordinateScale());
+        b.applySettings(saved);
+        this.border = b;
+        this.ownBorder = true;
+    }
 
     /** 오버월드 보더를 따라가는 고리(없으면 null). ServerCore 가 붙이고 뗀다. */
     public WorldBorder.Delegate borderFollow() { return borderFollow; }

@@ -96,6 +96,11 @@ public final class CommandSource {
         return create(server, null, "Server", Text.text("Server"), 4, false, spawn.x(), spawn.y(), spawn.z(), 0f, 0f);
     }
 
+    /** 서버 콘솔·RCON 에서 온 소스인가(명령 블록·표지판·플레이어·개체가 아닌 권한 4의 "Server"/"Rcon"). */
+    public boolean isServerConsole() {
+        return output == null && entity == null && permissionLevel == 4 && (textName.equals("Server") || textName.equals("Rcon"));
+    }
+
     /** RCON 소스(바닐라 RconConsoleSource.createCommandSourceStack): 이름 "Rcon", 권한 4, 월드 스폰 위치, 출력은 sink 로. */
     public static CommandSource rcon(ServerCore server, org.domi.furnace.server.block.BlockCommandSink sink) {
         return new CommandSource(server, null, null, server.world(), sink.textName(), sink.displayName(), 4, false, sink.x(), sink.y(), sink.z(),
