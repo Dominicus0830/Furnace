@@ -2309,6 +2309,12 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return out;
     }
 
+    @Override
+    public boolean applyBoneMealNow(BlockPos pos, String face) {
+        var level = loadedLevel(pos, "applyBoneMealNow");
+        return org.domi.furnace.server.block.ItemUse.applyBoneMeal(level, new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z()), face);
+    }
+
     /**
      * Paper 1.21.1 CraftBlock#breakNaturally(item, triggerEffect, dropExperience) 순서 그대로: 드롭(경험치 빼고) → 효과 → 경험치 →
      * removeBlock → destroy → 얼음·거북알 뒷처리. 드롭 조건의 "공기"는 minecraft:air 하나뿐이다(동굴 공기는 조건을 통과한다).
