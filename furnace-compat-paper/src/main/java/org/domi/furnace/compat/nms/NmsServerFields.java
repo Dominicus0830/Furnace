@@ -80,11 +80,12 @@ public final class NmsServerFields {
     public static boolean stackSilent(CommandSourceStack self) { return self.furnaceSilentOverride(); }
 
     /**
-     * {@code CommandSourceStack.permissionLevel}: 플레이어는 그 플레이어의 권한 단계(서버 op 목록), 콘솔은 4, 명령 블록은 바닐라 값 2, 엔티티가 아닌 그 밖의 보낸이는 값을
+     * {@code CommandSourceStack.permissionLevel}: 서버가 준 실행 자리면 그 자리의 단계(함수·명령 블록 안은 보낸이와 다르다), 플레이어는 그 플레이어의 권한 단계(서버 op 목록), 콘솔은 4, 명령 블록은 바닐라 값 2, 엔티티가 아닌 그 밖의 보낸이는 값을
      * 알 수 없어 거절, 플레이어가 아닌 엔티티는 바닐라 {@code Entity#getPermissionLevel} 처럼 0.
      */
     public static int stackPermissionLevel(CommandSourceStack self) {
         if (self.furnacePermissionOverride() != null) return self.furnacePermissionOverride();
+        if (self.furnaceView() != null && self.furnaceView().permissionLevel().isPresent()) return self.furnaceView().permissionLevel().getAsInt();
         var sender = self.getBukkitSender();
         if (sender instanceof org.bukkit.entity.Player p) return org.domi.furnace.compat.paper.Compat.furnace().offlinePlayer(p.getUniqueId()).opLevel();
         if (sender instanceof org.bukkit.command.ConsoleCommandSender) return 4;

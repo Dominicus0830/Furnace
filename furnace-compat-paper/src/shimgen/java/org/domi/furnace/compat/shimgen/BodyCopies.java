@@ -176,6 +176,13 @@ final class BodyCopies {
     private final Map<String, List<Key>> enumConstSlices = new HashMap<>();
     /** 상수 조각이 다 있는 껍데기 열거형의 생성자(복사 후보). */
     private final Set<Key> enumCtors = new HashSet<>();
+    /**
+     * 상수마다 몸통이 있는 열거형(2026-12-22): 열거형 → 상수 몸통 클래스(익명 하위 {@code X$1}…)들. 껍데기는 상수를 열거형 자신의 객체로 만들지만, 상수 조각을
+     * 다 옮길 수 있으면 Paper 처럼 몸통 클래스의 객체가 된다.
+     */
+    private final Map<String, Set<String>> enumBodies = new java.util.TreeMap<>();
+    /** 그 열거형의 상수 조각이 함께 필요로 하는 몸통 메서드: 지금 열거형 쪽에서 이미 도는 답(연결 줄)을 던지는 몸통으로 바꾸지 않게. */
+    private final Map<String, List<Key>> enumBodyNeeds = new HashMap<>();
     int copiedEnumConsts;
     int copiedStatics;
     int staticCandidates;
@@ -283,6 +290,10 @@ final class BodyCopies {
             Deps d = analyze(k);
             Set<Key> g2 = mutableGroup.get(k);
             if (g2 != null) d.needs.addAll(g2);
+            if (isEnumConst(k)) for (Key b : enumBodyNeeds.getOrDefault(k.owner(), List.of())) {
+                if (alive.contains(b)) d.needs.add(b);
+                else d.dead("the constant body would replace a working answer with a throwing one", b.id());
+            }
             if (enumCtors.contains(k)) d.needs.addAll(enumConstSlices.get(k.owner()));   // 상수 하나라도 못 옮기면 생성자도(빈 필드 상수가 섞이지 않게)
             if (isCtorFill(k)) for (Key s : ctorFill.get(ctorFillField.get(k))) if (!s.equals(k)) d.needs.add(s);   // 한 필드의 조각은 다 같이(어느 손 생성자도 빈 값을 남기지 않게)
             deps.put(k, d);
@@ -543,7 +554,7 @@ final class BodyCopies {
     private void planSlices(String n, Model m) {
         Set<String> want = new HashSet<>();
         for (String f : m.shellFields) if ((m.fields.get(f) & Opcodes.ACC_STATIC) != 0) want.add(f);
-        Set<String> enumCtor = shellEnumCtors(m);
+        Set<String> enumCtor = shellEnumCtors(n, m);
         if (want.isEmpty() && enumCtor == null) return;
         ClassNode pc = paperNode(n);
         MethodNode cl = null;
@@ -616,15 +627,26 @@ final class BodyCopies {
     }
 
     /** 생성 열거형 껍데기의 (String,int…) 생성자 서술자들(전부 던지는 껍데기일 때). 손 열거형·채운 열거형(FillTable 리터럴 인자)은 null. */
-    private static Set<String> shellEnumCtors(Model m) {
+    private Set<String> shellEnumCtors(String n, Model m) {
         if ((m.access & Opcodes.ACC_ENUM) == 0 || !m.generated || !"java/lang/Enum".equals(m.superName)) return null;
         Set<String> ctors = new HashSet<>();
         for (String k : m.methods.keySet()) {
             if (!k.startsWith("<init>(")) continue;
-            if (!k.startsWith("<init>(Ljava/lang/String;I") || !m.shellMethods.contains(k)) return null;
+            // 상수마다 몸통이 있으면 생성자가 이미 채워졌어도(리터럴 인자) 상수를 몸통 클래스로 만들어야 상수별 메서드가 돈다
+            if (!k.startsWith("<init>(Ljava/lang/String;I") || !m.shellMethods.contains(k) && enumBodyClasses(n).isEmpty()) return null;
             ctors.add(k.substring(6));
         }
         return ctors.isEmpty() ? null : ctors;
+    }
+
+    /** 열거형 n 의 상수 몸통 클래스들(Paper 가 n 의 익명 하위로 만들고, 껍데기도 같은 상위로 있는 것). */
+    private Set<String> enumBodyClasses(String n) {
+        Set<String> out = new java.util.TreeSet<>();
+        for (String s : subs().getOrDefault(n, List.of())) {
+            Model sm = s.startsWith(n + "$") && Character.isDigit(s.charAt(n.length() + 1)) ? model(s) : null;
+            if (sm != null && sm.generated && !sm.initTrap && n.equals(sm.superName)) out.add(s);
+        }
+        return out;
     }
 
     /** Paper 상수 하나 만들기: new 자기(이름, 서수, 인자…) → putstatic 자기.상수. 인자 코드는 곧은 조각 규칙 그대로. */
@@ -632,17 +654,20 @@ final class BodyCopies {
         List<AbstractInsnNode> real = new ArrayList<>();
         for (AbstractInsnNode in : code) if (in.getOpcode() >= 0) real.add(in);
         if (real.size() < 6) return;
-        if (!(real.get(0) instanceof TypeInsnNode t0 && t0.getOpcode() == Opcodes.NEW && t0.desc.equals(n))) return;
+        if (!(real.get(0) instanceof TypeInsnNode t0 && t0.getOpcode() == Opcodes.NEW)) return;
+        boolean body = !t0.desc.equals(n);   // 상수 몸통 클래스(new X$1(이름, 서수, 인자…))
+        if (body && !enumBodyClasses(n).contains(t0.desc)) return;
         if (real.get(1).getOpcode() != Opcodes.DUP || !(real.get(2) instanceof LdcInsnNode l2 && l2.cst instanceof String name)) return;
         Integer ord = intConst(real.get(3));
         AbstractInsnNode last = real.get(real.size() - 1), call = real.get(real.size() - 2);
         if (ord == null || !fieldIs(last, Opcodes.PUTSTATIC, n, name, "L" + n + ";")) return;
-        if (!(call instanceof MethodInsnNode mi && mi.getOpcode() == Opcodes.INVOKESPECIAL && mi.owner.equals(n) && mi.name.equals("<init>") && ctors.contains(mi.desc))) return;
+        if (!(call instanceof MethodInsnNode mi && mi.getOpcode() == Opcodes.INVOKESPECIAL && mi.owner.equals(t0.desc) && mi.name.equals("<init>")
+                && (body ? mi.desc.startsWith("(Ljava/lang/String;I") : ctors.contains(mi.desc)))) return;
         for (int i = 0; i < real.size() - 1; i++) if (real.get(i).getOpcode() == Opcodes.PUTSTATIC) return;
         MethodNode mn = new MethodNode(Opcodes.ASM9, Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
         for (AbstractInsnNode in : code) mn.instructions.add(in.clone(Map.of()));
         mn.instructions.add(new InsnNode(Opcodes.RETURN));
-        consts.put(ord, new Object[] {name, mn});
+        consts.put(ord, new Object[] {name, mn, body ? new Key(t0.desc, "<init>", mi.desc) : null});
     }
 
     private static Integer intConst(AbstractInsnNode in) {
@@ -681,6 +706,20 @@ final class BodyCopies {
         clinitStack.merge(n, maxStack, Math::max);
         enumConstSlices.put(n, keys);
         for (String c : ctors) enumCtors.add(new Key(n, "<init>", c));
+        List<Key> needs = new ArrayList<>();
+        for (Object[] c : consts.values()) {
+            if (!(c[2] instanceof Key bc)) continue;
+            enumCtors.add(bc);
+            enumConstSlices.put(bc.owner(), keys);
+            if (!enumBodies.computeIfAbsent(n, x -> new java.util.TreeSet<>()).add(bc.owner())) continue;
+            Model bm = model(bc.owner());
+            for (String k : bm.shellMethods) {
+                if (k.startsWith("<") || !m.methods.containsKey(k) || m.shellMethods.contains(k)) continue;
+                int p = k.indexOf('(');
+                needs.add(new Key(bc.owner(), k.substring(0, p), k.substring(p)));
+            }
+        }
+        if (!needs.isEmpty()) enumBodyNeeds.put(n, needs);
     }
 
     private Key addSlice(String n, int idx, List<AbstractInsnNode> code, Set<String> want, Map<String, Integer> puts, int maxStack) {

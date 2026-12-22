@@ -242,10 +242,10 @@ final class PluginCommandNodes {
 
     private CommandSource toSource(CommandSource base, CommandSourceView v) { return toSource(host, base, v); }
 
-    /** 수정자가 돌려준 자리 → 서버 출처. 서버가 준 것이면 그대로, 아니면 원래 출처에 월드·좌표·시선·실행 엔티티만 바꾼다. */
+    /** 수정자가 돌려준 자리 → 서버 출처. 서버가 준 것이면 그대로, 아니면 바탕 자리(없으면 원래 출처)에 월드·좌표·시선·실행 엔티티와 따로 정한 권한 단계만 바꾼다. */
     static CommandSource toSource(PluginHost host, CommandSource base, CommandSourceView v) {
         if (v instanceof View sv) return sv.src;
-        CommandSource s = base;
+        CommandSource s = v.base() instanceof View from ? from.src : base;
         if (v.world() != null) {
             World w = v.world() instanceof WorldHandle wh ? wh.handle() : host.core().world(v.world().dimension());
             if (w == null) throw new IllegalArgumentException("unknown world: " + v.world().dimension());
@@ -253,7 +253,7 @@ final class PluginCommandNodes {
         }
         s = s.withPosition(v.x(), v.y(), v.z()).withRotation(v.yaw(), v.pitch());
         if (v.executor() != null) s = s.withEntity(rider(v.executor()));
-        return s;
+        return v.permissionLevel().isPresent() ? s.withPermission(v.permissionLevel().getAsInt()) : s;
     }
 
     static Rider rider(org.domi.furnace.api.entity.Entity e) {
@@ -374,6 +374,7 @@ final class PluginCommandNodes {
         @Override public double z() { return src.z(); }
         @Override public float yaw() { return src.yRot(); }
         @Override public float pitch() { return src.xRot(); }
+        @Override public java.util.OptionalInt permissionLevel() { return java.util.OptionalInt.of(src.permissionLevel()); }
 
         @Override
         public org.domi.furnace.api.entity.Entity executor() {
