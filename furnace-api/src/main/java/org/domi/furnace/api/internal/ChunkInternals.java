@@ -853,6 +853,9 @@ public interface ChunkInternals {
          */
         default org.domi.furnace.api.nbt.NbtCompound save(boolean withId) { throw new UnsupportedOperationException("save"); }
 
+        /** 샌드박스 엔티티의 {@code addAdditionalSaveData} 가 적은 것({@link EntityEdit.SaveAdditional}). */
+        default org.domi.furnace.api.nbt.NbtCompound saveAdditional() { throw new UnsupportedOperationException("saveAdditional"); }
+
         /**
          * 샌드박스 엔티티의 효과 변경 이벤트(Paper {@code EntityPotionEffectEvent} — 월드 밖 엔티티도 Paper 는 부른 때 낸다)를 받을 처리기. 이 뒤에 {@link #apply} 하는
          * {@link EntityOp.StateCall} 이 효과를 바꾸면 서버가 처리기를 부른다(그 호출을 하는 스레드에서, 이 객체의 잠금 안에서). 처리기가 -1 을 돌려주면 그 변경은 취소되고 0/1 은
@@ -1296,6 +1299,18 @@ public interface ChunkInternals {
         /** 바닐라 {@code Entity#saveWithoutId}: "id" 없는 저장 NBT(/data get entity 와 같은 내용). 돌려줌: NbtCompound. */
         record SaveWithoutId() implements EntityEdit {}
 
+        /** 바닐라 {@code Entity#addAdditionalSaveData}(종류마다 재정의 — 서버 엔티티의 같은 가상 메서드 한 번). 돌려줌: 그 종류가 적은 키만 든 NbtCompound. 플레이어도 된다. */
+        record SaveAdditional() implements EntityEdit {}
+
+        /** 바닐라 {@code Entity#readAdditionalSaveData}(서버 엔티티의 같은 가상 메서드 한 번). 돌려줌: null. */
+        record ReadAdditional(org.domi.furnace.api.nbt.NbtCompound tag) implements EntityEdit, EntityOp {}
+
+        /**
+         * 인자 없는 바닐라 가상 메서드 한 번: {@code aiStep}·{@code baseTick}·{@code customServerAiStep}·{@code jumpFromGround}. 종류마다 재정의한 것은 서버 엔티티의
+         * 가상 호출이 고른다(호환 쪽은 맨 위 클래스에만 몸통을 둔다). 그 메서드가 없는 종류면 IllegalArgumentException. 돌려줌: null.
+         */
+        record VirtualCall(String method) implements EntityEdit {}
+
         /** 바닐라 {@code Entity#load(tag)}. tag 의 UUID 가 지금과 다르면 IllegalArgumentException(살아 있는 엔티티의 UUID 는 바꾸지 않는다). 돌려줌: null. */
         record Load(org.domi.furnace.api.nbt.NbtCompound tag) implements EntityEdit {}
 
@@ -1312,7 +1327,9 @@ public interface ChunkInternals {
         record StartRiding(org.domi.furnace.api.entity.Entity vehicle, boolean force) implements EntityEdit {}
 
         /** 바닐라 {@code stopRiding}. 돌려줌: null. */
-        record StopRiding() implements EntityEdit {}
+        record StopRiding(boolean suppressCancellation, boolean unlinkOnly) implements EntityEdit {
+            public StopRiding() { this(false, false); }
+        }
 
         /** 바닐라 {@code ejectPassengers}. 돌려줌: null. */
         record EjectPassengers() implements EntityEdit {}
@@ -1622,13 +1639,13 @@ public interface ChunkInternals {
             }
         }
 
-        /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null, 열거형 필드는 상수 이름 문자열). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
+        /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null, 열거형 필드는 상수 이름 문자열, 벡터 필드는 {@code double[3]}, 차원과 자리는 {@code GlobalPos}). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
         record SetNamedField(String key, Object value) implements EntityEdit, EntityOp {
             public SetNamedField {
                 java.util.Objects.requireNonNull(key, "key");
                 if (!(value == null || value instanceof java.util.UUID || value instanceof String || value instanceof Boolean || value instanceof Byte || value instanceof Short || value instanceof Character || value instanceof Integer
-                        || value instanceof Long || value instanceof Float || value instanceof Double)) {
-                    throw new IllegalArgumentException(key + " takes a primitive, UUID or enum constant name: " + value);
+                        || value instanceof Long || value instanceof Float || value instanceof Double || value instanceof double[] || value instanceof org.domi.furnace.api.world.GlobalPos)) {
+                    throw new IllegalArgumentException(key + " takes a primitive, UUID, enum constant name, vector or global position: " + value);
                 }
             }
         }

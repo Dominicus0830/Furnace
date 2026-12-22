@@ -120,6 +120,8 @@ public final class NmsServerFields {
     /** {@code ServerPlayer.wonGame}: 크레딧 화면을 보는 중인가. */
     public static boolean wonGame(net.minecraft.server.level.ServerPlayer self) { return self.getBukkitEntity().furnaceHandle().wonGame(); }
 
+    public static void wonGame(net.minecraft.server.level.ServerPlayer self, boolean value) { NmsEntityFields.setNamed(self, "ServerPlayer#wonGame", value); }
+
     /** {@code MinecraftServer.isSaving}: 저장이 돌거나 줄에서 기다리는 동안 참. */
     public static boolean isSaving(MinecraftServer self) { return org.domi.furnace.api.internal.Internals.get().isSaving(); }
 

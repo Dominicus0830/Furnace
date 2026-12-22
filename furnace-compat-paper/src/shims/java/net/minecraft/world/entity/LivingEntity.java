@@ -321,4 +321,16 @@ class LivingEntity {
         }
         return b;
     }
+
+    /** 바닐라 {@code aiStep()}: 서버 생물의 같은 가상 메서드 한 번(이동·밀기·AI). 종류별 재정의는 서버 쪽이 고른다. 월드 밖과 접속한 플레이어는 UnsupportedNmsCall. */
+    public void aiStep() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#aiStep");
+        furnaceVirtualCall("aiStep");
+    }
+
+    /** 바닐라 {@code jumpFromGround()}: 서버 생물의 뛰기 한 번({@link #aiStep} 과 같은 규칙). */
+    public void jumpFromGround() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#jumpFromGround");
+        furnaceVirtualCall("jumpFromGround");
+    }
 }
