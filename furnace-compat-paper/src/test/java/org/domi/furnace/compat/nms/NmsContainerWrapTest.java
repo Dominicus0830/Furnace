@@ -73,6 +73,12 @@ class NmsContainerWrapTest {
         var grid = menu.getCraftSlots();
         assertSame(grid, menu.getCraftSlots());
         assertEquals(4, grid.getContainerSize());
+        Container result = new NmsLocalContainer(1, null);
+        var wrapped = new org.bukkit.craftbukkit.inventory.CraftInventoryCrafting(grid, result);   // Paper: getInventory 는 격자, 칸 0 은 결과
+        assertSame(grid, wrapped.getInventory());
+        result.setItem(0, new ItemStack(Items.STONE, 3));
+        assertEquals(3, wrapped.getResult().getAmount());
+        assertEquals(5, wrapped.getSize());
         server.onRegion(at(p), () -> {
             grid.setItem(0, new ItemStack(Items.OAK_LOG, 1));   // 바닐라 격자는 넣으면 창이 다시 셈한다
             return null;

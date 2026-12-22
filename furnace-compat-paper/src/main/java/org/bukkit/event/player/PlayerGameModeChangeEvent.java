@@ -10,13 +10,28 @@ public class PlayerGameModeChangeEvent extends PlayerEvent implements Cancellabl
 
     private boolean cancelled;
     private final GameMode newGameMode;
+    private final Cause cause;
+    private net.kyori.adventure.text.Component cancelMessage;
 
     public PlayerGameModeChangeEvent(Player player, GameMode newGameMode) {
+        this(player, newGameMode, Cause.UNKNOWN, null);
+    }
+
+    public PlayerGameModeChangeEvent(Player player, GameMode newGameMode, Cause cause, net.kyori.adventure.text.Component cancelMessage) {
         super(player);
         this.newGameMode = newGameMode;
+        this.cause = cause;
+        this.cancelMessage = cancelMessage;
     }
 
     public GameMode getNewGameMode() { return newGameMode; }
+
+    public Cause getCause() { return cause; }
+
+    /** 취소됐을 때 명령을 친 쪽에 보일 글(명령이 아닌 까닭이면 쓰이지 않는다). */
+    public net.kyori.adventure.text.Component cancelMessage() { return cancelMessage; }
+
+    public void cancelMessage(net.kyori.adventure.text.Component message) { this.cancelMessage = message; }
 
     @Override
     public boolean isCancelled() { return cancelled; }
