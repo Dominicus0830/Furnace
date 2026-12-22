@@ -576,6 +576,8 @@ M	net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecra
 C	net/minecraft/server/level/ChunkMap	33	net/minecraft/world/level/chunk/storage/ChunkStorage	net/minecraft/server/level/ChunkHolder$PlayerProvider,net/minecraft/server/level/GeneratingChunkMap	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ChunkMap	playerMap	Lnet/minecraft/server/level/PlayerMap;	18	-
 C	net/minecraft/server/level/ChunkResult	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+C	net/minecraft/server/level/ChunkTrackingView	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/level/ChunkTrackingView
 C	net/minecraft/server/level/ClientInformation	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/server/level/ClientInformation	language	Ljava/lang/String;	-
 R	net/minecraft/server/level/ClientInformation	viewDistance	I	-
@@ -623,6 +625,7 @@ F	net/minecraft/server/level/ServerPlayer	advancements	Lnet/minecraft/server/Pla
 F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/entity/player/ChatVisiblity;	2	-
+F	net/minecraft/server/level/ServerPlayer	chunkTrackingView	Lnet/minecraft/server/level/ChunkTrackingView;	2	-
 F	net/minecraft/server/level/ServerPlayer	containerCounter	I	2	-
 F	net/minecraft/server/level/ServerPlayer	enteredLavaOnVehiclePosition	Lnet/minecraft/world/phys/Vec3;	2	-
 F	net/minecraft/server/level/ServerPlayer	enteredNetherPosition	Lnet/minecraft/world/phys/Vec3;	2	-

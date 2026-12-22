@@ -47,6 +47,8 @@ class NamedFieldsSpecTest {
             Map.entry("EndDragonFight#portalLocation", new String[] {"org.domi.furnace.server.entity.EndDragonFight", "portalLocation"}),
             Map.entry("EndDragonFight#respawnStage", new String[] {"org.domi.furnace.server.entity.EndDragonFight", "respawnStage"}),
             Map.entry("EndDragonFight#respawnCrystals", new String[] {"org.domi.furnace.server.entity.EndDragonFight", "respawnCrystals"}),
+            // 기준별 목표 표(2026-12-22): 보기가 서버 목표로 만들어 준다
+            Map.entry("Scoreboard#objectivesByCriteria", new String[] {"org.domi.furnace.server.scores.Scoreboard", "objectivesByCriteria"}),
             Map.entry("ItemCooldowns#cooldowns", new String[] {"org.domi.furnace.server.entity.Player", "cooldowns"}),
             Map.entry("ItemCooldowns#tickCount", new String[] {"org.domi.furnace.server.entity.Player", "cooldownTick"}),
             // 명령 블록 상태(2026-12-21): 보기가 서버 BaseCommandBlock 의 칸을 EntityEdit.OnCommandBlock 으로 읽고 쓴다(글 칸은 Component ↔ Text 로 바꾼다)

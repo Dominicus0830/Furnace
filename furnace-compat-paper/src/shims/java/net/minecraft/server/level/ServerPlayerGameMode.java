@@ -12,6 +12,13 @@ class ServerPlayerGameMode {
     /** 바닐라: 이 게임 모드의 플레이어. */
     protected final ServerPlayer player;
 
+    /**
+     * Paper: 블록 부수기 이벤트 동안 그 플레이어에게 가는 블록 엔티티 패킷을 붙잡았는가. 이 서버는 붙잡지 않고 이벤트가 끝난 뒤 스스로 다시 보내므로
+     * 부수기 이벤트 안에서도 거짓이다(플러그인이 쓴 값은 들고 있는다).
+     */
+    public boolean captureSentBlockEntities;
+    public boolean capturedBlockEntity;
+
     public ServerPlayerGameMode(ServerPlayer player) { this.player = java.util.Objects.requireNonNull(player, "player"); }
 
     /** 호환 모듈 전용: 이 게임 모드의 플레이어. */

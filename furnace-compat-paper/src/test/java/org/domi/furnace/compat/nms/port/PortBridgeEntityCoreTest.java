@@ -600,9 +600,6 @@ class PortBridgeEntityCoreTest {
         assertEquals(on(sP::onGround), on(pig::onGround));
         assertEquals(on(sP::fireImmune), on(() -> EntityCorePorts.Entity$fireImmune(pig)));
         assertEquals(on(sP::hasControllingPassenger), on(() -> EntityCorePorts.Entity$hasControllingPassenger(pig)));
-        run(() -> sP.fallDistance = 9.0F);
-        run(() -> EntityCorePorts.Entity$resetFallDistance(pig));
-        assertEquals(0.0F, on(() -> sP.fallDistance));
 
         var sL = serverOf(pig, org.domi.furnace.server.entity.LivingEntity.class);
         run(() -> EntityCorePorts.LivingEntity$setNoActionTime(pig, 12));

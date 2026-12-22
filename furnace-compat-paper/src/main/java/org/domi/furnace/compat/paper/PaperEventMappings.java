@@ -3,7 +3,7 @@ package org.domi.furnace.compat.paper;
 
 import org.bukkit.entity.Player;
 
-final class PaperEventMappings {
+public final class PaperEventMappings {
 
     private PaperEventMappings() {}
 
@@ -16,7 +16,12 @@ final class PaperEventMappings {
     }
 
     private static org.bukkit.event.player.PlayerStatisticIncrementEvent statisticIncrement(org.domi.furnace.api.event.player.PlayerStatisticIncrementEvent f) {
-        var st = BukkitStatistics.bukkitStatistic(f.stat());
+        return statisticIncrement(p(f.player()), f.stat(), f.initialValue(), f.newValue());
+    }
+
+    /** 통계 이름(서버의 것)으로 만드는 증가 이벤트. Bukkit 에 없는 통계와 Paper 가 이벤트를 내지 않는 통계(이동 거리·시간)면 null. */
+    public static org.bukkit.event.player.PlayerStatisticIncrementEvent statisticIncrement(org.bukkit.entity.Player player, String stat, int initialValue, int newValue) {
+        var st = BukkitStatistics.bukkitStatistic(stat);
         if (st == null) return null;
         switch (st.name()) {
             case "AVIATE_ONE_CM", "BOAT_ONE_CM", "CLIMB_ONE_CM", "CROUCH_ONE_CM", "FALL_ONE_CM", "FLY_ONE_CM", "HORSE_ONE_CM", "MINECART_ONE_CM",
@@ -24,16 +29,15 @@ final class PaperEventMappings {
                  "TOTAL_WORLD_TIME", "WALK_ONE_CM", "WALK_ON_WATER_ONE_CM", "WALK_UNDER_WATER_ONE_CM" -> { return null; }
             default -> { }
         }
-        var player = p(f.player());
-        if (st.getType() == org.bukkit.Statistic.Type.UNTYPED) return new org.bukkit.event.player.PlayerStatisticIncrementEvent(player, st, f.initialValue(), f.newValue());
-        var key = BukkitStatistics.statisticValueKey(f.stat());
+        if (st.getType() == org.bukkit.Statistic.Type.UNTYPED) return new org.bukkit.event.player.PlayerStatisticIncrementEvent(player, st, initialValue, newValue);
+        var key = BukkitStatistics.statisticValueKey(stat);
         if (key == null) return null;
         if (st.getType() == org.bukkit.Statistic.Type.ENTITY) {
             var et = org.bukkit.Registry.ENTITY_TYPE.get(key);
-            return et == null ? null : new org.bukkit.event.player.PlayerStatisticIncrementEvent(player, st, f.initialValue(), f.newValue(), et);
+            return et == null ? null : new org.bukkit.event.player.PlayerStatisticIncrementEvent(player, st, initialValue, newValue, et);
         }
         var m = org.bukkit.Registry.MATERIAL.get(key);
-        return m == null ? null : new org.bukkit.event.player.PlayerStatisticIncrementEvent(player, st, f.initialValue(), f.newValue(), m);
+        return m == null ? null : new org.bukkit.event.player.PlayerStatisticIncrementEvent(player, st, initialValue, newValue, m);
     }
 
     private static org.bukkit.potion.PotionEffectType effectType(String key) {

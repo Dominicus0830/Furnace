@@ -78,6 +78,7 @@ class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
   sleepStatus:Lnet/minecraft/server/players/SleepStatus; => org.domi.furnace.compat.nms.NmsServerFields.levelSleepStatus pure
   dragonFight:Lnet/minecraft/world/level/dimension/end/EndDragonFight; => org.domi.furnace.compat.nms.NmsDragonFight.of port write   # 레벨마다 하나, 서버 전투에 묶인 보기(12-22)
+ref net.minecraft.server.level.ChunkTrackingView
 class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   seenCredits:Z => org.domi.furnace.compat.nms.NmsServerFields.seenCredits read=any write
   # 플러그인이 직접 만든 ServerPlayer(FancyNpcs 등)가 읽고 쓰는 공개 필드(gameProfile 은 Player 의 손 필드)(2026-12-22)
@@ -85,6 +86,8 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   # ServerPlayer.updateWeather(PlayerList.sendLevelInfo 가 부름)가 읽는 그 플레이어 날씨의 비 세기 — 읽기만
   pluginRainPosition:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPosition read=any write
   pluginRainPositionPrevious:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPositionPrevious read=any write
+  # Paper 는 청크 보내기를 moonrise 가 맡아 이 필드를 EMPTY 로만 둔다(쓰는 곳은 플러그인뿐)
+  chunkTrackingView:Lnet/minecraft/server/level/ChunkTrackingView; => client = org.domi.furnace.compat.nms.NmsPlayerState.emptyTrackingView()
   # 플레이어 자체 값(2026-12-22): 서버의 PlayerNamedFields 표
   lastSentHealth:F => server read=owner write
   lastSentFood:I => server read=owner write

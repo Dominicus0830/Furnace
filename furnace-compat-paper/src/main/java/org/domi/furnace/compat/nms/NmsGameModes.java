@@ -77,10 +77,6 @@ public final class NmsGameModes {
         NmsEntityFields.setNamed(self.compatPlayer(), "ServerPlayerGameMode#" + field, value);
     }
 
-    private static GameType mode(ServerPlayerGameMode self, String field) {
-        return get(self, field) instanceof String s ? GameType.valueOf(s) : null;
-    }
-
     private static BlockPos pos(ServerPlayerGameMode self, String field) {
         var p = (org.domi.furnace.api.world.BlockPos) get(self, field);
         return new BlockPos(p.x(), p.y(), p.z());
@@ -88,11 +84,12 @@ public final class NmsGameModes {
 
     private static org.domi.furnace.api.world.BlockPos pos(BlockPos p) { return new org.domi.furnace.api.world.BlockPos(p.getX(), p.getY(), p.getZ()); }
 
-    public static GameType gameModeForPlayer(ServerPlayerGameMode self) { return mode(self, "gameModeForPlayer"); }
+    /** 모드 둘은 서버가 원자적으로 읽히므로 아무 스레드에서 읽는다. */
+    public static GameType gameModeForPlayer(ServerPlayerGameMode self) { return self.getGameModeForPlayer(); }
 
     public static void gameModeForPlayer(ServerPlayerGameMode self, GameType v) { set(self, "gameModeForPlayer", v.name()); }
 
-    public static GameType previousGameModeForPlayer(ServerPlayerGameMode self) { return mode(self, "previousGameModeForPlayer"); }
+    public static GameType previousGameModeForPlayer(ServerPlayerGameMode self) { return self.getPreviousGameModeForPlayer(); }
 
     public static void previousGameModeForPlayer(ServerPlayerGameMode self, GameType v) { set(self, "previousGameModeForPlayer", v == null ? null : v.name()); }
 

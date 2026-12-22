@@ -118,12 +118,15 @@ public final class PlayerNamedFields {
         boolean pos = h.varType() == Pos.class;
         put(key, p -> {
             T o = holder.apply(p);
+            if (o == null) return h.varType() == int.class ? (Object) 0 : null;   // 발전 과제를 안 읽은 서버(시험): 시작 자리 없음
             Object v;
             synchronized (o) { v = h.get(o); }
             return v instanceof double[] d ? d.clone() : v instanceof Pos b ? new org.domi.furnace.api.world.BlockPos(b.x(), b.y(), b.z()) : v;
         }, (p, v) -> {
             Object raw = v instanceof double[] d ? d.clone() : pos ? pos((org.domi.furnace.api.world.BlockPos) v) : v;
             T o = holder.apply(p);
+            if (o == null && raw == null) return;
+            if (o == null) throw new IllegalArgumentException(key + ": this server has no advancements");
             synchronized (o) { h.set(o, raw); }
         });
     }

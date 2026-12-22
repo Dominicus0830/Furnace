@@ -47,6 +47,9 @@ class ServerStatsCounter {
         return "minecraft:custom".equals(String.valueOf(statTypes.getKey(stat.getType())));
     }
 
+    /** 호환 모듈 전용: 서버가 쓰는 통계 이름. */
+    public static String furnaceName(Stat<?> stat) { return serverName(stat); }
+
     private static String serverName(Stat<?> stat) {
         net.minecraft.core.Registry statTypes = RegistryAccess.SERVER.registryOrThrow(Registries.STAT_TYPE);
         ResourceLocation typeKey = statTypes.getKey(stat.getType());
@@ -59,7 +62,7 @@ class ServerStatsCounter {
     public void setValue(net.minecraft.world.entity.player.Player player, Stat<?> stat, int value) {
         if (org.spigotmc.SpigotConfig.disableStatSaving) return;
         if (isCustom(stat) && stat.getValue() instanceof ResourceLocation id && org.spigotmc.SpigotConfig.forcedStats.get(id) != null) return;
-        Internals.get().stats().set(owner, serverName(stat), value);
+        Internals.get().stats().setValue(owner, serverName(stat), value);
     }
 
     /** 서버가 통계를 스스로 저장한다. */
