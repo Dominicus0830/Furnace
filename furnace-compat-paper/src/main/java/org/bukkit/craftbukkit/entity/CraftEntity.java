@@ -648,7 +648,10 @@ public class CraftEntity implements Entity {
     }
 
     @Override
-    public boolean leaveVehicle() { return EntityStates.read(handle, EntityState.class, EntityState::leaveVehicle, false, "Entity#leaveVehicle"); }
+    public boolean leaveVehicle() {
+        if (handle instanceof org.domi.furnace.api.entity.Player p) return p.leaveVehicle();   // 플레이어는 상태 손잡이가 없다
+        return EntityStates.read(handle, EntityState.class, EntityState::leaveVehicle, false, "Entity#leaveVehicle");
+    }
 
     // ---- Paper Entity 값(바닐라·Paper 필드 — 소유 스레드면 지금 값, 쓰기는 소유 스레드로)
 

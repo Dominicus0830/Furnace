@@ -615,6 +615,13 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public boolean leaveVehicle() {
+        if (p.vehicle() == null) return false;
+        onOwner(() -> { p.stopRiding(); return null; });
+        return true;
+    }
+
+    @Override
     public void setShoulderEntity(boolean left, org.domi.furnace.api.nbt.NbtCompound tag) {
         org.domi.furnace.server.entity.PlayerShoulders.set(p, left, tag == null ? new org.domi.furnace.server.net.io.nbt.NbtCompound() : ApiNbt.toServer(tag));
     }
