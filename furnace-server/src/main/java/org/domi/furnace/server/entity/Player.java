@@ -604,6 +604,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 나가거나 다시 태어나 옛 플레이어가 사라진 경우(바닐라는 옛 ServerPlayer 를 지운다): 내릴 자리 없이 연결만 끊는다. */
     public void detachFromVehicle() { Entity.unlinkVehicle(this); }
 
+    public int boardingCooldown() { return boardingCooldown; }
+
     @Override public void setBoardingCooldown(int ticks) { boardingCooldown = ticks; }
 
     @Override public boolean isShiftKeyDown() { return sneaking; }
@@ -1740,6 +1742,15 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public boolean isSwinging() { return swinging; }
 
+    /** 바닐라 swingTime. */
+    public int swingTime() { return swingTime; }
+
+    /** 바닐라 swinging·swingTime 필드 대입(값만). */
+    public void swingState(boolean swinging, int swingTime) {
+        this.swinging = swinging;
+        this.swingTime = swingTime;
+    }
+
     /** LivingEntity.getCurrentSwingDuration: 성급함·전달체 힘이면 6−(1+증폭), 채굴 피로면 6+(1+증폭)×2, 아니면 6. */
     public int currentSwingDuration() {
         var haste = vitals.getEffect(org.domi.furnace.server.effect.MobEffect.HASTE);
@@ -1943,9 +1954,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     void setShoulderRight(org.domi.furnace.server.net.io.nbt.NbtCompound t) { synchronized (shoulderLock) { shoulderRight = t; } }
 
-    long timeEntitySatOnShoulder() { synchronized (shoulderLock) { return timeEntitySatOnShoulder; } }
+    public long timeEntitySatOnShoulder() { synchronized (shoulderLock) { return timeEntitySatOnShoulder; } }
 
-    void timeEntitySatOnShoulder(long t) { synchronized (shoulderLock) { timeEntitySatOnShoulder = t; } }
+    public void timeEntitySatOnShoulder(long t) { synchronized (shoulderLock) { timeEntitySatOnShoulder = t; } }
 
     private static boolean shoulderDiffers(org.domi.furnace.server.net.io.nbt.NbtCompound a, org.domi.furnace.server.net.io.nbt.NbtCompound b) {
         boolean ea = a == null || a.tags().isEmpty(), eb = b == null || b.tags().isEmpty();

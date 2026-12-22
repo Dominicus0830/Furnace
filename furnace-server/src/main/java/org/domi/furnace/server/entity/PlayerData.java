@@ -659,7 +659,7 @@ public final class PlayerData {
     }
 
     /** 바닐라 형식(Slot:byte, id:string)과 초기 Furnace 형식(Slot:int, Id:int)을 모두 읽는다. */
-    private static ItemStack[] readInventory(NbtCompound root) {
+    public static ItemStack[] readInventory(NbtCompound root) {
         NbtList inv = root.contains("Inventory") ? root.getList("Inventory") : null;
         ItemStack[] slots = inventoryFromNbt(inv);
         if (items == null) return slots;

@@ -621,6 +621,7 @@ F	net/minecraft/server/level/ServerPlayer	advancements	Lnet/minecraft/server/Pla
 F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/entity/player/ChatVisiblity;	2	-
+F	net/minecraft/server/level/ServerPlayer	enteredNetherPosition	Lnet/minecraft/world/phys/Vec3;	2	-
 F	net/minecraft/server/level/ServerPlayer	isRealPlayer	Z	1	-
 F	net/minecraft/server/level/ServerPlayer	language	Ljava/lang/String;	1	-
 F	net/minecraft/server/level/ServerPlayer	listName	Lnet/minecraft/network/chat/Component;	1	-
@@ -1045,6 +1046,7 @@ F	net/minecraft/world/entity/Entity	portalProcess	Lnet/minecraft/world/entity/Po
 F	net/minecraft/world/entity/Entity	projectileSource	Lorg/bukkit/projectiles/ProjectileSource;	1	-
 F	net/minecraft/world/entity/Entity	random	Lnet/minecraft/util/RandomSource;	17	-
 F	net/minecraft/world/entity/Entity	removalReason	Lnet/minecraft/world/entity/Entity$RemovalReason;	2	-
+F	net/minecraft/world/entity/Entity	stuckSpeedMultiplier	Lnet/minecraft/world/phys/Vec3;	4	-
 F	net/minecraft/world/entity/Entity	tags	Ljava/util/Set;	18	Ljava/util/Set<Ljava/lang/String;>;
 F	net/minecraft/world/entity/Entity	tickCount	I	1	-
 F	net/minecraft/world/entity/Entity	type	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
@@ -1064,6 +1066,7 @@ F	net/minecraft/world/entity/Entity	zo	D	1	-
 M	net/minecraft/world/entity/Entity	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/Entity	absMoveTo	(DDDFF)V	1	-
 M	net/minecraft/world/entity/Entity	addDeltaMovement	(Lnet/minecraft/world/phys/Vec3;)V	1	-
+M	net/minecraft/world/entity/Entity	baseTick	()V	1	-
 M	net/minecraft/world/entity/Entity	blockPosition	()Lnet/minecraft/core/BlockPos;	1	-
 M	net/minecraft/world/entity/Entity	chunkPosition	()Lnet/minecraft/world/level/ChunkPos;	1	-
 M	net/minecraft/world/entity/Entity	damageSources	()Lnet/minecraft/world/damagesource/DamageSources;	1	-
@@ -1109,6 +1112,8 @@ M	net/minecraft/world/entity/Entity	onGround	()Z	1	-
 M	net/minecraft/world/entity/Entity	position	()Lnet/minecraft/world/phys/Vec3;	1	-
 M	net/minecraft/world/entity/Entity	registryAccess	()Lnet/minecraft/core/RegistryAccess;	1	-
 M	net/minecraft/world/entity/Entity	remove	(Lnet/minecraft/world/entity/Entity$RemovalReason;)V	1	-
+M	net/minecraft/world/entity/Entity	removeVehicle	()V	1	-
+M	net/minecraft/world/entity/Entity	removeVehicle	(Z)V	1	-
 M	net/minecraft/world/entity/Entity	save	(Lnet/minecraft/nbt/CompoundTag;)Z	1	-
 M	net/minecraft/world/entity/Entity	saveAsPassenger	(Lnet/minecraft/nbt/CompoundTag;)Z	1	-
 M	net/minecraft/world/entity/Entity	saveWithoutId	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	1	-
@@ -1134,6 +1139,7 @@ M	net/minecraft/world/entity/Entity	setYRot	(F)V	1	-
 M	net/minecraft/world/entity/Entity	startRiding	(Lnet/minecraft/world/entity/Entity;)Z	1	-
 M	net/minecraft/world/entity/Entity	startRiding	(Lnet/minecraft/world/entity/Entity;Z)Z	1	-
 M	net/minecraft/world/entity/Entity	stopRiding	()V	1	-
+M	net/minecraft/world/entity/Entity	stopRiding	(Z)V	1	-
 M	net/minecraft/world/entity/Entity	teleportTo	(DDD)V	1	-
 M	net/minecraft/world/entity/Entity	teleportTo	(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z	1	(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set<Lnet/minecraft/world/entity/RelativeMovement;>;FF)Z
 C	net/minecraft/world/entity/EntityAttachment	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/EntityAttachment;>;	-	paper-server-1.21.1
@@ -1327,6 +1333,7 @@ M	net/minecraft/world/entity/EquipmentSlot	getName	()Ljava/lang/String;	1	-
 M	net/minecraft/world/entity/EquipmentSlot	getSerializedName	()Ljava/lang/String;	1	-
 M	net/minecraft/world/entity/EquipmentSlot	getType	()Lnet/minecraft/world/entity/EquipmentSlot$Type;	1	-
 M	net/minecraft/world/entity/EquipmentSlot	isArmor	()Z	1	-
+M	net/minecraft/world/entity/EquipmentSlot	limit	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	1	-
 C	net/minecraft/world/entity/EquipmentSlotGroup	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/entity/EquipmentSlotGroup;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/EquipmentSlotGroup
 E	net/minecraft/world/entity/EquipmentSlotGroup	10
@@ -1392,6 +1399,7 @@ F	net/minecraft/world/entity/LivingEntity	DATA_HEALTH_ID	Lnet/minecraft/network/
 F	net/minecraft/world/entity/LivingEntity	DATA_LIVING_ENTITY_FLAGS	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
 F	net/minecraft/world/entity/LivingEntity	absorptionAmount	F	2	-
 F	net/minecraft/world/entity/LivingEntity	attackAnim	F	1	-
+F	net/minecraft/world/entity/LivingEntity	attackStrengthTicker	I	4	-
 F	net/minecraft/world/entity/LivingEntity	brain	Lnet/minecraft/world/entity/ai/Brain;	4	Lnet/minecraft/world/entity/ai/Brain<*>;
 F	net/minecraft/world/entity/LivingEntity	clearEquipmentSlots	Z	4	-
 F	net/minecraft/world/entity/LivingEntity	clearedEquipmentSlots	Ljava/util/Set;	4	Ljava/util/Set<Lnet/minecraft/world/entity/EquipmentSlot;>;
@@ -1426,6 +1434,7 @@ F	net/minecraft/world/entity/LivingEntity	yHeadRotO	F	1	-
 F	net/minecraft/world/entity/LivingEntity	yya	F	1	-
 F	net/minecraft/world/entity/LivingEntity	zza	F	1	-
 M	net/minecraft/world/entity/LivingEntity	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/LivingEntity;>;Lnet/minecraft/world/level/Level;)V
+M	net/minecraft/world/entity/LivingEntity	aiStep	()V	1	-
 M	net/minecraft/world/entity/LivingEntity	animateHurt	(F)V	1	-
 M	net/minecraft/world/entity/LivingEntity	calculateEntityAnimation	(Z)V	1	-
 M	net/minecraft/world/entity/LivingEntity	getBrain	()Lnet/minecraft/world/entity/ai/Brain;	1	()Lnet/minecraft/world/entity/ai/Brain<*>;
@@ -1434,6 +1443,7 @@ M	net/minecraft/world/entity/LivingEntity	getUsedItemHand	()Lnet/minecraft/world
 M	net/minecraft/world/entity/LivingEntity	isAlive	()Z	1	-
 M	net/minecraft/world/entity/LivingEntity	isFallFlying	()Z	1	-
 M	net/minecraft/world/entity/LivingEntity	isUsingItem	()Z	1	-
+M	net/minecraft/world/entity/LivingEntity	jumpFromGround	()V	1	-
 M	net/minecraft/world/entity/LivingEntity	startUsingItem	(Lnet/minecraft/world/InteractionHand;)V	1	-
 M	net/minecraft/world/entity/LivingEntity	startUsingItem	(Lnet/minecraft/world/InteractionHand;Z)V	1	-
 M	net/minecraft/world/entity/LivingEntity	stopUsingItem	()V	1	-
@@ -1461,6 +1471,8 @@ F	net/minecraft/world/entity/Mob	restrictRadius	F	2	-
 F	net/minecraft/world/entity/Mob	targetSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;	1	-
 F	net/minecraft/world/entity/Mob	xpReward	I	4	-
 M	net/minecraft/world/entity/Mob	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/Mob;>;Lnet/minecraft/world/level/Level;)V
+M	net/minecraft/world/entity/Mob	customServerAiStep	()V	4	-
+M	net/minecraft/world/entity/Mob	dropLeash	(ZZ)V	1	-
 M	net/minecraft/world/entity/Mob	getJumpControl	()Lnet/minecraft/world/entity/ai/control/JumpControl;	1	-
 M	net/minecraft/world/entity/Mob	getLookControl	()Lnet/minecraft/world/entity/ai/control/LookControl;	1	-
 M	net/minecraft/world/entity/Mob	getMoveControl	()Lnet/minecraft/world/entity/ai/control/MoveControl;	1	-
@@ -3083,10 +3095,19 @@ F	net/minecraft/world/entity/player/Player	abilities	Lnet/minecraft/world/entity
 F	net/minecraft/world/entity/player/Player	affectsSpawning	Z	1	-
 F	net/minecraft/world/entity/player/Player	containerMenu	Lnet/minecraft/world/inventory/AbstractContainerMenu;	1	-
 F	net/minecraft/world/entity/player/Player	cooldowns	Lnet/minecraft/world/item/ItemCooldowns;	18	-
+F	net/minecraft/world/entity/player/Player	currentImpulseContextResetGraceTime	I	2	-
+F	net/minecraft/world/entity/player/Player	enchantmentSeed	I	1	-
 F	net/minecraft/world/entity/player/Player	experienceLevel	I	1	-
 F	net/minecraft/world/entity/player/Player	experienceProgress	F	1	-
+F	net/minecraft/world/entity/player/Player	fauxSleeping	Z	1	-
+F	net/minecraft/world/entity/player/Player	hurtDir	F	1	-
+F	net/minecraft/world/entity/player/Player	ignoreFallDamageFromCurrentImpulse	Z	2	-
 F	net/minecraft/world/entity/player/Player	inventoryMenu	Lnet/minecraft/world/inventory/InventoryMenu;	17	-
+F	net/minecraft/world/entity/player/Player	lastDeathLocation	Ljava/util/Optional;	2	Ljava/util/Optional<Lnet/minecraft/core/GlobalPos;>;
+F	net/minecraft/world/entity/player/Player	lastLevelUpTime	I	2	-
 F	net/minecraft/world/entity/player/Player	sleepCounter	I	1	-
+F	net/minecraft/world/entity/player/Player	takeXpDelay	I	1	-
+F	net/minecraft/world/entity/player/Player	timeEntitySatOnShoulder	J	2	-
 F	net/minecraft/world/entity/player/Player	totalExperience	I	1	-
 M	net/minecraft/world/entity/player/Player	isSwimming	()Z	1	-
 C	net/minecraft/world/entity/player/ProfilePublicKey	65585	java/lang/Record	-	-	-	paper-server-1.21.1

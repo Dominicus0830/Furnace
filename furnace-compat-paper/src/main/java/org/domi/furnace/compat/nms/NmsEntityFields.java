@@ -960,4 +960,90 @@ public final class NmsEntityFields {
     public static void goalFloat(net.minecraft.world.entity.Mob self, net.minecraft.world.entity.ai.goal.FloatGoal value) {
         if (value != null) throw new UnsupportedNmsCall("Mob#goalFloat", "spawner-nerfed-mobs-should-jump is not a Furnace setting - unaware mobs do not run a float goal");
     }
+
+    // ------------------------------------------------------------------ 서버 플레이어 값(2026-12-22, 서버 PlayerNamedFields 표)
+
+    /** {@code Player.lastLevelUpTime}: 마지막 레벨업 소리의 tickCount. */
+    public static int lastLevelUpTime(net.minecraft.world.entity.player.Player self) { return (Integer) named(self, "Player#lastLevelUpTime"); }
+
+    public static void lastLevelUpTime(net.minecraft.world.entity.player.Player self, int value) { setNamed(self, "Player#lastLevelUpTime", value); }
+
+    /** {@code Player.enchantmentSeed}: 마법 부여대 씨앗. */
+    public static int enchantmentSeed(net.minecraft.world.entity.player.Player self) { return (Integer) named(self, "Player#enchantmentSeed"); }
+
+    public static void enchantmentSeed(net.minecraft.world.entity.player.Player self, int value) { setNamed(self, "Player#enchantmentSeed", value); }
+
+    /** {@code Player.timeEntitySatOnShoulder}: 어깨에 앉힌 게임 시각. */
+    public static long timeEntitySatOnShoulder(net.minecraft.world.entity.player.Player self) { return (Long) named(self, "Player#timeEntitySatOnShoulder"); }
+
+    public static void timeEntitySatOnShoulder(net.minecraft.world.entity.player.Player self, long value) { setNamed(self, "Player#timeEntitySatOnShoulder", value); }
+
+    /** {@code Player.hurtDir}: 마지막 피격 방향(도). */
+    public static float hurtDir(net.minecraft.world.entity.player.Player self) { return (Float) named(self, "Player#hurtDir"); }
+
+    public static void hurtDir(net.minecraft.world.entity.player.Player self, float value) { setNamed(self, "Player#hurtDir", value); }
+
+    /** {@code Player.fauxSleeping}: Paper 잠 무시. */
+    public static boolean fauxSleeping(net.minecraft.world.entity.player.Player self) { return (Boolean) named(self, "Player#fauxSleeping"); }
+
+    public static void fauxSleeping(net.minecraft.world.entity.player.Player self, boolean value) { setNamed(self, "Player#fauxSleeping", value); }
+
+    /** {@code Player.takeXpDelay}: 경험치 줍기 대기. */
+    public static int takeXpDelay(net.minecraft.world.entity.player.Player self) { return (Integer) named(self, "Player#takeXpDelay"); }
+
+    public static void takeXpDelay(net.minecraft.world.entity.player.Player self, int value) { setNamed(self, "Player#takeXpDelay", value); }
+
+    /** {@code Player.ignoreFallDamageFromCurrentImpulse}: 돌풍 낙하 무시. */
+    public static boolean ignoreFallDamageFromCurrentImpulse(net.minecraft.world.entity.player.Player self) { return (Boolean) named(self, "Player#ignoreFallDamageFromCurrentImpulse"); }
+
+    public static void ignoreFallDamageFromCurrentImpulse(net.minecraft.world.entity.player.Player self, boolean value) { setNamed(self, "Player#ignoreFallDamageFromCurrentImpulse", value); }
+
+    /** {@code Player.currentImpulseContextResetGraceTime}: 돌풍 문맥 유예 틱. */
+    public static int currentImpulseContextResetGraceTime(net.minecraft.world.entity.player.Player self) { return (Integer) named(self, "Player#currentImpulseContextResetGraceTime"); }
+
+    public static void currentImpulseContextResetGraceTime(net.minecraft.world.entity.player.Player self, int value) { setNamed(self, "Player#currentImpulseContextResetGraceTime", value); }
+
+    /** {@code Player.lastDeathLocation}: 마지막으로 죽은 자리(없으면 빈 값). */
+    public static java.util.Optional<net.minecraft.core.GlobalPos> lastDeathLocation(net.minecraft.world.entity.player.Player self) {
+        return java.util.Optional.ofNullable((org.domi.furnace.api.world.GlobalPos) named(self, "Player#lastDeathLocation")).map(net.minecraft.core.GlobalPos::fromFurnace);
+    }
+
+    public static void lastDeathLocation(net.minecraft.world.entity.player.Player self, java.util.Optional<net.minecraft.core.GlobalPos> value) {
+        setNamed(self, "Player#lastDeathLocation", value.map(net.minecraft.core.GlobalPos::furnace).orElse(null));
+    }
+
+    /** {@code ServerPlayer.enteredNetherPosition}: 네더에 들어갈 때의 오버월드 자리(없으면 null). */
+    public static net.minecraft.world.phys.Vec3 enteredNetherPosition(net.minecraft.server.level.ServerPlayer self) {
+        return vec((double[]) named(self, "ServerPlayer#enteredNetherPosition"));
+    }
+
+    public static void enteredNetherPosition(net.minecraft.server.level.ServerPlayer self, net.minecraft.world.phys.Vec3 value) {
+        setNamed(self, "ServerPlayer#enteredNetherPosition", value == null ? null : new double[] {value.x, value.y, value.z});
+    }
+
+    private static net.minecraft.world.phys.Vec3 vec(double[] v) { return v == null ? null : new net.minecraft.world.phys.Vec3(v[0], v[1], v[2]); }
+
+    /** {@code LivingEntity.attackStrengthTicker}: 플레이어만 바닐라가 올리고 지운다. 다른 생물은 아무도 바꾸지 않는 칸이라 쓴 값 그대로(처음 0). */
+    public static int attackStrengthTicker(net.minecraft.world.entity.LivingEntity self) {
+        if (self instanceof net.minecraft.world.entity.player.Player) return (Integer) named(self, "LivingEntity#attackStrengthTicker");
+        return self.furnacePaperValue("LivingEntity#attackStrengthTicker") instanceof Integer i ? i : 0;
+    }
+
+    public static void attackStrengthTicker(net.minecraft.world.entity.LivingEntity self, int value) {
+        if (self instanceof net.minecraft.world.entity.player.Player) setNamed(self, "LivingEntity#attackStrengthTicker", value);
+        else self.furnaceSetPaperValue("LivingEntity#attackStrengthTicker", value);
+    }
+
+    /** {@code Entity.stuckSpeedMultiplier}: 다음 이동에 걸리는 느려짐(거미줄 등). 접속한 플레이어는 서버가 들지 않아 UnsupportedNmsCall. */
+    public static net.minecraft.world.phys.Vec3 stuckSpeedMultiplier(net.minecraft.world.entity.Entity self) { return vec((double[]) named(self, "Entity#stuckSpeedMultiplier")); }
+
+    public static void stuckSpeedMultiplier(net.minecraft.world.entity.Entity self, net.minecraft.world.phys.Vec3 value) {
+        setNamed(self, "Entity#stuckSpeedMultiplier", new double[] {value.x, value.y, value.z});
+    }
+
+    /** {@code Villager#refreshBrain(level)}: 서버 주민의 두뇌를 다시 만든다. */
+    @org.domi.furnace.compat.nms.link.LinkTarget(check = "api", mutates = true)
+    public static void refreshVillagerBrain(Object self, net.minecraft.server.level.ServerLevel level) {
+        ((net.minecraft.world.entity.Entity) self).furnaceMobCall("Villager#refreshBrain", "refreshBrain", 0, false, false);
+    }
 }
