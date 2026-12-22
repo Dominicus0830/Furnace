@@ -296,15 +296,19 @@ public abstract class ChunkLevel implements BlockLevel {
     private ChunkColumn chunkAt(Pos pos) { return chunk(pos.x() >> 4, pos.z() >> 4); }
 
     /** 폭발이 돌려 쓰는 둘레 비트판(쓰는 동안 null — 폭발 안의 폭발은 새 것을 받는다). */
-    private ExplosionGrid explosionGrid;
+    private ExplosionGrid explosionGrid, bigExplosionGrid;
 
-    final ExplosionGrid takeExplosionGrid() {
-        ExplosionGrid g = explosionGrid;
-        explosionGrid = null;
-        return g != null ? g : new ExplosionGrid();
+    final ExplosionGrid takeExplosionGrid(boolean big) {
+        ExplosionGrid g = big ? bigExplosionGrid : explosionGrid;
+        if (big) bigExplosionGrid = null;
+        else explosionGrid = null;
+        return g != null ? g : new ExplosionGrid(big);
     }
 
-    final void giveBackExplosionGrid(ExplosionGrid g) { explosionGrid = g; }
+    final void giveBackExplosionGrid(ExplosionGrid g) {
+        if (g.size > 32) bigExplosionGrid = g;
+        else explosionGrid = g;
+    }
 
     /** 블록 읽기가 청크 그대로인가 — {@link #getBlockState} 를 바꿔 끼운 레벨(시험)은 거짓을 돌려 폭발이 비트판 없이 칸마다 묻게 한다. */
     protected boolean readsChunkBlocks() { return true; }
@@ -1269,7 +1273,7 @@ public abstract class ChunkLevel implements BlockLevel {
         }
         int idx = sy - ((minBuildHeight() >> 4) - 1);
         int count = ((maxBuildHeight() - minBuildHeight()) >> 4) + 2;
-        if (idx < 0 || idx >= count) return;
+        if (idx < 0 || idx >= count || lightWorld.alreadyMarked(sx, sy, sz, sky)) return;
         long key = (long) sx << 32 | (sz & 0xFFFFFFFFL);
         lightChanges.computeIfAbsent(key, k -> new long[2])[sky ? 0 : 1] |= 1L << idx;
         // 나중에 이 청크를 처음 받는 플레이어가 캐시된 옛 빛을 받지 않게(바닐라는 청크 패킷을 보낼 때의 빛을 담는다)
@@ -2464,14 +2468,27 @@ public abstract class ChunkLevel implements BlockLevel {
     private final LightWorldImpl lightWorld = new LightWorldImpl();
 
     private final class LightWorldImpl implements org.domi.furnace.server.light.LightWorld {
-        // 빛 계산은 이웃 청크 칸을 번갈아 읽는다 — 한 계산 동안만 쓰는 4칸 직접 사상 캐시(청크 조회는 해시 맵이라 비싸다).
-        private final int[] cacheX = new int[4], cacheZ = new int[4];
-        private final ChunkColumn[] cacheCol = new ChunkColumn[4];
+        // 빛 계산은 이웃 청크 칸을 번갈아 읽는다 — 한 계산 동안만 쓰는 8×8 직접 사상 캐시(청크 조회는 해시 맵이라 비싸다).
+        private final int[] cacheX = new int[64], cacheZ = new int[64];
+        private final ChunkColumn[] cacheCol = new ChunkColumn[64];
+        // 이번 계산에서 이미 "빛이 바뀜"으로 적은 섹션(직접 사상). 섹션 경계의 칸은 둘레 섹션을 최대 8개씩 적어 같은 것을 수없이 다시 적는다.
+        // 한 계산 안에서는 적은 표시를 걷어 가거나 청크를 직렬화·저장하는 일이 없으므로 두 번째부터는 하는 일이 없다.
+        private final long[] marked = new long[128];
+
+        boolean alreadyMarked(int sx, int sy, int sz, boolean sky) {
+            if (depth == 0) return false;
+            int i = sx & 3 | (sz & 3) << 2 | (sy & 3) << 4 | (sky ? 64 : 0);
+            long k = org.domi.furnace.server.light.LightEngine.pack(sx, sy, sz);
+            if (marked[i] == k) return true;
+            marked[i] = k;
+            return false;
+        }
+
         private int depth;   // lightChunk 안에서 runUpdates 를 다시 부르므로 중첩 횟수로 센다
 
         private ChunkColumn col(int cx, int cz) {
             if (depth == 0) return chunk(cx, cz);
-            int i = (cx & 1) | (cz & 1) << 1;
+            int i = cx & 7 | (cz & 7) << 3;
             ChunkColumn c = cacheCol[i];
             if (c != null && cacheX[i] == cx && cacheZ[i] == cz) return c;
             c = chunk(cx, cz);
@@ -2486,6 +2503,7 @@ public abstract class ChunkLevel implements BlockLevel {
         public void begin() {
             if (depth++ == 0) {
                 java.util.Arrays.fill(cacheCol, null);
+                java.util.Arrays.fill(marked, Long.MIN_VALUE);
                 lastBlockedX = Integer.MIN_VALUE;
             }
         }
@@ -2544,7 +2562,10 @@ public abstract class ChunkLevel implements BlockLevel {
             for (int sx = x0; sx <= x1; sx++) for (int sy = y0; sy <= y1; sy++) for (int sz = z0; sz <= z1; sz++) markLightChanged(sx, sy, sz, sky);
         }
 
-        void resetLast() { lastX = Integer.MIN_VALUE; }
+        void resetLast() {
+            lastX = Integer.MIN_VALUE;
+            java.util.Arrays.fill(marked, Long.MIN_VALUE);
+        }
 
         private int lastBlockedX = Integer.MIN_VALUE, lastBlockedZ;
 

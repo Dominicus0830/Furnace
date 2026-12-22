@@ -1,0 +1,408 @@
+// 렉이 심할 만한 상황을 한 region 에 크게 만들어 놓고 틱 시간을 잰다(도미니코 2026-12-22: "저런 것처럼 렉 많이 걸리는 상황 더 있나").
+//   ./gradlew -PskipOracle=true :furnace-server:bench --tests '*LagSceneBench*' -Dfurnace.bench.scenes=mob:zombie:2000:16,item:mixed:20000:32
+// 장면 문법: 이름[:변형]:수[:너비]. 목록은 build() 의 갈래. 장면 하나가 JVM 하나를 쓰게 돌리는 것이 정확하다(main 도 있다).
+// 자연 스폰·무작위 틱은 끈다. 설정은 운영 기본(활성 범위·밀기 상한 켬), -Dfurnace.bench.vanilla=true 면 바닐라 값.
+// 끝에 블록·엔티티·난수 해시를 찍는다 — 같은 씨앗(-Dfurnace.test.seeded=true)·같은 틱 수면 고치기 전·뒤가 같아야 한다(한계 시간에 걸리면 비교 불가).
+package org.domi.furnace.server.world;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+import org.domi.furnace.api.sched.RegionPos;
+import org.domi.furnace.server.ConcurrentEmbeddedChannel;
+import org.domi.furnace.server.bench.BenchReport;
+import org.domi.furnace.server.block.B;
+import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.block.entity.ContainerBlockEntity;
+import org.domi.furnace.server.config.EntityActivationSettings;
+import org.domi.furnace.server.config.EntityHandleSettings;
+import org.domi.furnace.server.data.TagRegistries;
+import org.domi.furnace.server.entity.Creeper;
+import org.domi.furnace.server.entity.Entities;
+import org.domi.furnace.server.entity.Entity;
+import org.domi.furnace.server.entity.ExperienceOrb;
+import org.domi.furnace.server.entity.ItemEntity;
+import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.entity.Player;
+import org.domi.furnace.server.entity.PlayerInventory;
+import org.domi.furnace.server.identity.IdentityHash;
+import org.domi.furnace.server.item.ItemContext;
+import org.domi.furnace.server.net.ChunkWorkerPool;
+import org.domi.furnace.server.net.registry.RegistrySet;
+import org.domi.furnace.server.scene.SceneKit;
+import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
+import org.domi.furnace.server.world.gen.SuperflatWorldSource;
+import org.junit.jupiter.api.Test;
+
+class LagSceneBench {
+    private static final int Y = -60;   // 평지 땅 위 첫 칸
+
+    @Test
+    void scenes() throws Exception {
+        for (String s : System.getProperty("furnace.bench.scenes", "mob:zombie:500:16").split(",")) run(s.trim());
+    }
+
+    public static void main(String[] a) throws Exception {
+        for (String s : a) run(s);
+        System.exit(0);
+    }
+
+    /** 틱 안에서 부르는 장면 동작. */
+    private interface Action { void tick(RegionLevel level, int t); }
+
+    static void run(String scene) throws Exception {
+        String[] f = scene.split(":");
+        int ticks = Integer.getInteger("furnace.bench.ticks", 200), skip = Integer.getInteger("furnace.bench.skip", 0);
+        int view = Integer.getInteger("furnace.bench.view", 10);
+        long capNs = Integer.getInteger("furnace.bench.capSec", 60) * 1_000_000_000L;
+        if (Boolean.getBoolean("furnace.bench.vanilla")) {
+            EntityActivationSettings.install(EntityActivationSettings.OFF);
+            EntityHandleSettings.install(EntityHandleSettings.VANILLA);
+        }
+        ItemContext.install(new TagRegistries(RegistrySet.load("registries/1.21.1.txt")));
+        FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
+        var ioPool = Executors.newSingleThreadExecutor();
+        var genPool = Executors.newFixedThreadPool(3);
+        World w = new World(new SuperflatWorldSource(reg, 0), new ChunkWorkerPool(2), sched, sched.regionThreadCount(), 16, view, view, reg.directBits(), 7, ioPool, genPool);
+        w.setRegistries(reg, ItemRegistry.load("items/1.21.1.txt"));
+        w.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(w.levelServices()) {
+            @Override public boolean gameRule(String name) { return !name.equals("doMobSpawning") && super.gameRule(name); }
+            @Override public int gameRuleInt(String name) {
+                return name.equals("randomTickSpeed") ? Integer.getInteger("furnace.bench.randomTicks", 0) : super.gameRuleInt(name);
+            }
+        });
+        w.clock().setDayTime(Long.getLong("furnace.bench.daytime", 14000L));
+        RegionPos rp = new RegionPos(0, 0);
+        List<ConcurrentEmbeddedChannel> channels = new ArrayList<>();
+        List<Player> players = new ArrayList<>();
+        int nPlayers = f[0].equals("players") ? Integer.parseInt(f[1]) : 1;
+        java.util.Random pr = new java.util.Random(7);
+        int pspan = f[0].equals("players") && f.length > 2 ? Integer.parseInt(f[2]) : 0;
+        for (int i = 0; i < nPlayers; i++) {
+            var ch = new ConcurrentEmbeddedChannel();
+            channels.add(ch);
+            Player p = new Player(w.entityIds().next(), new UUID(1, i), "P" + i, ch);
+            p.inventory(new PlayerInventory());
+            p.vitals().loadGameTypes(null, f[0].equals("chase") ? GameMode.SURVIVAL : GameMode.CREATIVE, false);
+            double x = pspan > 0 ? pr.nextInt(pspan) - pspan / 2 + 0.5 : f[0].equals("chase") ? 0.5 : 24.5, z = pspan > 0 ? pr.nextInt(pspan) - pspan / 2 + 0.5 : 0.5;
+            p.applyMove(x, Y, z, 0, 0, true);
+            p.publishPosition(x, Y, z, 0, 0, true);
+            players.add(p);
+        }
+        Action[] act = new Action[1];
+        long s0 = System.nanoTime();
+        sched.region(rp).execute(() -> {
+            Region r = w.regionAt(rp);
+            for (Player p : players) r.adopt(p);
+            for (int x = -13; x <= 13; x++) for (int z = -13; z <= 13; z++) r.chunkAtBlocking(new ChunkPos(x, z));
+            act[0] = build(r.level(), f);
+        }).get();
+        long setupMs = (System.nanoTime() - s0) / 1_000_000;
+        long[] ns = new long[ticks], actNs = new long[ticks];
+        long[][] phases = new long[ticks][];
+        int[] left = new int[1];
+        jdk.jfr.Recording rec = null;
+        if (Boolean.getBoolean("furnace.bench.cpujfr")) {
+            rec = new jdk.jfr.Recording();
+            rec.enable("jdk.ExecutionSample").withPeriod(java.time.Duration.ofMillis(5)).withStackTrace();
+            rec.start();
+        }
+        GameRules rules = new GameRules();
+        StringBuilder trace = new StringBuilder();
+        long start = System.nanoTime();
+        int done = 0;
+        boolean capped = false;
+        for (int t = 0; t < ticks; t++) {
+            final int tt = t;
+            w.clock().tickTime(rules, pk -> { });
+            if (pspan > 0) for (int i = 0; i < nPlayers; i++) {   // 모두 천천히 걷는다
+                Player p = players.get(i);
+                double a = (t + i) * 0.05, x = p.x() + Math.cos(a) * 0.2, z = p.z() + Math.sin(a) * 0.2;
+                p.publishPosition(x, Y, z, (float) Math.toDegrees(a) % 360f, 0, true);
+                p.pushMove(x, Y, z, true);
+            }
+            sched.region(rp).execute(() -> {
+                Region r = w.regionAt(rp);
+                long[] before = r.phaseSum.clone();
+                long t0 = System.nanoTime();
+                if (act[0] != null) act[0].tick(r.level(), tt);
+                long t1 = System.nanoTime();
+                r.tick();
+                long t2 = System.nanoTime();
+                actNs[tt] = t1 - t0;
+                ns[tt] = t2 - t0;
+                phases[tt] = new long[before.length];
+                for (int i = 0; i < before.length; i++) phases[tt][i] = r.phaseSum[i] - before[i];
+                left[0] = r.level().entities().size();
+            }).get();
+            Thread dr = new Thread(null, () -> {
+                for (var ch : channels) {
+                    ch.runPendingTasks();
+                    Object o;
+                    while ((o = ch.readOutbound()) != null) io.netty.util.ReferenceCountUtil.release(o);
+                }
+            }, "bench-drain", 1L << 30);
+            dr.start();
+            dr.join();
+            done = t + 1;
+            if (t % Math.max(1, ticks / 20) == 0) trace.append(String.format(" t%d:%.0f/e%d", t, ns[t] / 1e6, left[0]));
+            if (System.nanoTime() - start > capNs) { capped = done < ticks; break; }
+        }
+        if (rec != null) {
+            rec.stop();
+            java.nio.file.Path file = java.nio.file.Files.createTempFile("lagscene", ".jfr");
+            rec.dump(file);
+            rec.close();
+            RegionTickBench.cpuProfile(file, Integer.getInteger("furnace.bench.top", 40));
+            java.nio.file.Files.deleteIfExists(file);
+        }
+        String[] hash = {"-"};
+        if (Boolean.getBoolean("furnace.bench.hash")) sched.region(rp).execute(() -> {
+            var level = w.regionAt(rp).level();
+            IdentityHash h = new IdentityHash();
+            SceneKit.blocks(level, h, -80, -64, -80, 79, 40, 79);
+            var light = new java.util.zip.CRC32();
+            for (int cx = -5; cx < 5; cx++) for (int cz = -5; cz < 5; cz++) {
+                var l = level.chunkCached(cx, cz).light();
+                for (int i = 0; i < org.domi.furnace.server.light.ChunkLight.SECTIONS; i++) {
+                    light.update(l.sky(i));
+                    light.update(l.block(i));
+                }
+            }
+            hash[0] = "light=" + Long.toHexString(light.getValue()) + " blocks=" + h + " entities=" + SceneKit.entities(level) + " random=" + level.random().nextLong();
+        }).get();
+        int from = Math.min(skip, done - 1), n = done - from;
+        long sum = 0, over = 0, act2 = 0;
+        long[] ph = new long[phases[0].length];
+        int worst = from;
+        for (int i = from; i < done; i++) {
+            sum += ns[i];
+            act2 += actNs[i];
+            if (ns[i] > 50_000_000L) over++;
+            if (ns[i] > ns[worst]) worst = i;
+            for (int k = 0; k < ph.length; k++) ph[k] += phases[i][k];
+        }
+        long[] so = Arrays.copyOfRange(ns, from, done);
+        Arrays.sort(so);
+        StringBuilder phs = new StringBuilder();
+        String[] names = {"world", "light", "player", "vis", "misc"};
+        for (int k = 0; k < ph.length; k++) phs.append(String.format(" %s=%.1f", k < names.length ? names[k] : "p" + k, ph[k] / 1e6 / n));
+        System.out.printf("LAG %-32s ticks=%d%s total=%.0fms avg=%.1f p50=%.1f p95=%.1f max=%.1f(t%d) over50=%d act=%.1f |%s | ents=%d setup=%dms%n", scene, done, capped ? "(CAP)" : "",
+                sum / 1e6, sum / 1e6 / n, so[n / 2] / 1e6, so[n * 95 / 100] / 1e6, so[n - 1] / 1e6, worst, over, act2 / 1e6 / n, phs, left[0], setupMs);
+        System.out.println("LAGTRACE " + scene + trace);
+        System.out.println("LAGHASH " + scene + " " + hash[0]);
+        BenchReport.of("LagSceneBench").variant(scene.replace(':', '-')).scene(scene).put("ticks", done).put("total_ms", sum / 1e6).put("over50", over)
+                .put("hash", hash[0]).timesNs("tick_", so, 0, n).write();
+        ioPool.shutdown();
+        genPool.shutdown();
+        sched.close();
+    }
+
+    private static int st(String s) { return B.defaultState(s); }
+
+    private static int with(String block, String... kv) {
+        int s = st(block);
+        for (int i = 0; i < kv.length; i += 2) s = B.prop(kv[i]).with(s, kv[i + 1]);
+        return s;
+    }
+
+    private static ItemStack item(String name, int count) { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:" + name), count); }
+
+    private static void box(RegionLevel l, int x0, int y0, int z0, int x1, int y1, int z1, int state, int flags) {
+        for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) l.setBlock(new Pos(x, y, z), state, flags);
+    }
+
+    /** 가운데 span×span 을 높이 h 유리벽으로 두른다. */
+    private static void pen(RegionLevel l, int span, int h) {
+        int a = -span / 2 - 1, b = a + span + 1, glass = st("glass");
+        for (int y = Y; y < Y + h; y++) for (int i = a; i <= b; i++) {
+            l.setBlock(new Pos(i, y, a), glass, 2);
+            l.setBlock(new Pos(i, y, b), glass, 2);
+            l.setBlock(new Pos(a, y, i), glass, 2);
+            l.setBlock(new Pos(b, y, i), glass, 2);
+        }
+    }
+
+    private static Action build(RegionLevel l, String[] f) {
+        java.util.Random rnd = new java.util.Random(1);
+        switch (f[0]) {
+            case "idle", "players" -> { return null; }
+            case "mob", "chase" -> {   // mob:<종류>:<수>:<너비> — 우리 안에 몰아넣는다. chase 는 유리 상자 속 생존 플레이어를 쫓는다(닿지 못해 길찾기를 되풀이)
+                int n = Integer.parseInt(f[2]), span = Integer.parseInt(f[3]);
+                pen(l, span, 4);
+                if (f[0].equals("chase")) {
+                    int g = st("glass");
+                    box(l, -1, Y, -1, 1, Y + 2, 1, g, 2);
+                    box(l, 0, Y, 0, 0, Y + 1, 0, st("air"), 2);
+                    for (int i = 0; i < span * span / 12; i++) box(l, rnd.nextInt(span) - span / 2, Y, rnd.nextInt(span) - span / 2, 0, Y - 1, 0, g, 2);
+                }
+                for (int i = 0; i < n; i++) {
+                    Entity e = Entities.create(l, "minecraft:" + f[1]);
+                    e.moveTo(-span / 2.0 + 0.5 + rnd.nextDouble() * (span - 1), Y, -span / 2.0 + 0.5 + rnd.nextDouble() * (span - 1), rnd.nextFloat() * 360, 0);
+                    l.addFreshEntity(e);
+                }
+                return null;
+            }
+            case "item" -> {   // item:<mixed|full|cobble>:<수>:<너비> — mixed 는 안 겹치는 도구, full 은 꽉 찬 묶음, cobble 은 1개씩(합쳐진다)
+                int n = Integer.parseInt(f[2]), span = Integer.parseInt(f[3]);
+                pen(l, span, 4);
+                for (int i = 0; i < n; i++) {
+                    ItemStack s = f[1].equals("mixed") ? item("diamond_sword", 1) : item("cobblestone", f[1].equals("full") ? 64 : 1);
+                    l.addFreshEntity(new ItemEntity(l, l.nextEntityId(), -span / 2.0 + rnd.nextDouble() * span, Y + rnd.nextDouble() * 3, -span / 2.0 + rnd.nextDouble() * span, s));
+                }
+                return null;
+            }
+            case "xp" -> {   // xp:<same|mixed>:<수>:<너비>
+                int n = Integer.parseInt(f[2]), span = Integer.parseInt(f[3]);
+                pen(l, span, 4);
+                for (int i = 0; i < n; i++)
+                    l.addFreshEntity(new ExperienceOrb(l, l.nextEntityId(), -span / 2.0 + rnd.nextDouble() * span, Y + rnd.nextDouble() * 3, -span / 2.0 + rnd.nextDouble() * span,
+                            f[1].equals("same") ? 3 : 1 + rnd.nextInt(2000)));
+                return null;
+            }
+            case "wire" -> {   // wire:<한 변>:<주기> — 가루로 꽉 찬 판. 16칸마다 전원이 있고 한꺼번에 껐다 켠다
+                int side = Integer.parseInt(f[1]), period = Integer.parseInt(f[2]), h = side / 2;
+                box(l, -h, Y, -h, side - h - 1, Y, side - h - 1, st("stone"), 2);
+                box(l, -h, Y + 1, -h, side - h - 1, Y + 1, side - h - 1, st("redstone_wire"), 3);
+                int rb = st("redstone_block"), stone = st("stone");
+                return (lv, t) -> {
+                    if (t % period != 0) return;
+                    for (int x = -h + 8; x < side - h; x += 16) for (int z = -h + 8; z < side - h; z += 16) lv.setBlock(new Pos(x, Y, z), t / period % 2 == 0 ? rb : stone, 3);
+                };
+            }
+            case "observer" -> {   // observer:<수> — 마주 보는 관찰자 쌍(2틱마다 영원히)
+                int n = Integer.parseInt(f[1]);
+                int up = with("observer", "facing", "east"), dn = with("observer", "facing", "west");
+                for (int i = 0; i < n; i++) {
+                    int x = -40 + i % 26 * 3, z = -40 + i / 26 % 40 * 2, y = Y + 1 + i / 1040 * 2;
+                    l.setBlock(new Pos(x, y, z), up, 3);
+                    l.setBlock(new Pos(x + 1, y, z), dn, 3);
+                }
+                return null;
+            }
+            case "piston" -> {   // piston:<수>:<주기> — 끈끈이 피스톤이 점액 11칸을 밀고 당긴다
+                int n = Integer.parseInt(f[1]), period = Integer.parseInt(f[2]);
+                int p = with("sticky_piston", "facing", "east"), slime = st("slime_block"), rb = st("redstone_block"), air = st("air");
+                for (int i = 0; i < n; i++) {
+                    int z = -60 + i % 60 * 2, y = Y + 1 + i / 60 / 5 * 2, x = -60 + i / 60 % 5 * 24;
+                    l.setBlock(new Pos(x, y, z), p, 2);
+                    for (int k = 1; k <= 11; k++) l.setBlock(new Pos(x + k, y, z), slime, 2);
+                }
+                return (lv, t) -> {
+                    if (t % period != 0) return;
+                    for (int i = 0; i < n; i++) lv.setBlock(new Pos(-61 + i / 60 % 5 * 24, Y + 1 + i / 60 / 5 * 2, -60 + i % 60 * 2), t / period % 2 == 0 ? rb : air, 3);
+                };
+            }
+            case "hopper" -> {   // hopper:<full|empty|items>:<수> — full: 상자→깔때기 줄, empty: 빈 깔때기만
+                int n = Integer.parseInt(f[2]);
+                int east = with("hopper", "facing", "east");
+                boolean full = f[1].equals("full");
+                for (int i = 0; i < n; i++) {
+                    int x = -50 + i % 100, z = -50 + i / 100 % 50 * 2, y = Y + 1 + i / 5000 * 3;
+                    l.setBlock(new Pos(x, y, z), east, 2);
+                    if (full && i % 10 == 0) {
+                        l.setBlock(new Pos(x, y + 1, z), st("chest"), 2);
+                        if (l.getBlockEntity(new Pos(x, y + 1, z)) instanceof ContainerBlockEntity c) for (int k = 0; k < c.items.length; k++) c.items[k] = item("cobblestone", 64);
+                    }
+                }
+                return null;
+            }
+            case "flood" -> {   // flood:<water|lava>:<한 변>:<높이> — 공중에 뜬 물 덩어리(원천)를 한꺼번에 흐르게 한다
+                int side = Integer.parseInt(f[2]), h = Integer.parseInt(f[3]), hh = side / 2, y = Y + 12;
+                int s = st(f[1]), barrier = st("glass");
+                box(l, -hh, y, -hh, side - hh - 1, y + h - 1, side - hh - 1, s, 2);
+                box(l, -hh, y - 1, -hh, side - hh - 1, y - 1, side - hh - 1, barrier, 2);
+                return (lv, t) -> { if (t == 2) box(lv, -hh, y - 1, -hh, side - hh - 1, y - 1, side - hh - 1, st("air"), 3); };
+            }
+            case "sand" -> {   // sand:<한 변>:<높이> — 받침을 한꺼번에 없앤다
+                int side = Integer.parseInt(f[1]), h = Integer.parseInt(f[2]), hh = side / 2, y = Y + 20;
+                box(l, -hh, y - 1, -hh, side - hh - 1, y - 1, side - hh - 1, st("glass"), 2);
+                box(l, -hh, y, -hh, side - hh - 1, y + h - 1, side - hh - 1, st("sand"), 2);
+                return (lv, t) -> { if (t == 2) box(lv, -hh, y - 1, -hh, side - hh - 1, y - 1, side - hh - 1, st("air"), 3); };
+            }
+            case "fill" -> {   // fill:<블록>:<개수>:<주기> — 32×32×32 를 놓았다 지운다(/fill 과 같은 길), 개수만큼 같은 틱에
+                int count = Integer.parseInt(f[2]), period = Integer.parseInt(f[3]);
+                int s = st(f[1]), air = st("air");
+                return (lv, t) -> {
+                    if (t % period != 0) return;
+                    for (int c = 0; c < count; c++) {
+                        int x0 = -64 + c % 4 * 32, z0 = -64 + c / 4 % 4 * 32, y0 = Y + c / 16 * 32, to = t / period % 2 == 0 ? s : air;
+                        List<Pos> changed = new ArrayList<>();
+                        for (int z = z0; z < z0 + 32; z++) for (int y = y0; y < y0 + 32; y++) for (int x = x0; x < x0 + 32; x++) {
+                            Pos p = new Pos(x, y, z);
+                            if (lv.setBlock(p, to, 2)) changed.add(p);
+                        }
+                        for (Pos p : changed) lv.blockUpdated(p, B.block(lv.getBlockState(p)));
+                    }
+                };
+            }
+            case "roof" -> {   // roof:<한 변>:<높이>:<주기> — 하늘 높이 큰 지붕을 덮었다 걷는다(하늘빛 전체 갱신)
+                int side = Integer.parseInt(f[1]), y = Y + Integer.parseInt(f[2]), period = Integer.parseInt(f[3]), hh = side / 2;
+                return (lv, t) -> { if (t % period == 0) box(lv, -hh, y, -hh, side - hh - 1, y, side - hh - 1, st(t / period % 2 == 0 ? "stone" : "air"), 2); };
+            }
+            case "lamps" -> {   // lamps:<수>:<주기> — 흩어진 발광 블록을 한꺼번에 껐다 켠다
+                int n = Integer.parseInt(f[1]), period = Integer.parseInt(f[2]);
+                return (lv, t) -> {
+                    if (t % period != 0) return;
+                    int s = st(t / period % 2 == 0 ? "glowstone" : "stone");
+                    java.util.Random q = new java.util.Random(3);
+                    for (int i = 0; i < n; i++) lv.setBlock(new Pos(q.nextInt(120) - 60, Y + q.nextInt(40), q.nextInt(120) - 60), s, 2);
+                };
+            }
+            case "villager" -> {   // villager:<수>:<너비> — 침대·직업 블록이 있는 마을
+                int n = Integer.parseInt(f[1]), span = Integer.parseInt(f[2]);
+                int head = with("red_bed", "part", "head");
+                String[] jobs = {"composter", "blast_furnace", "smoker", "barrel", "lectern", "cartography_table", "fletching_table", "grindstone", "smithing_table", "stonecutter", "loom", "brewing_stand"};
+                int k = 0;
+                for (int x = -span / 2; x < span / 2; x += 4) for (int z = -span / 2; z < span / 2; z += 4, k++) {
+                    l.setBlock(new Pos(x, Y, z), head, 3);
+                    l.setBlock(new Pos(x + 2, Y, z + 2), st(jobs[k % jobs.length]), 3);
+                }
+                l.setBlock(new Pos(1, Y, 1), st("bell"), 3);
+                for (int i = 0; i < n; i++) {
+                    Entity e = Entities.create(l, "minecraft:villager");
+                    e.moveTo(rnd.nextInt(span) - span / 2 + 0.5, Y + 1, rnd.nextInt(span) - span / 2 + 0.5, rnd.nextFloat() * 360, 0);
+                    l.addFreshEntity(e);
+                }
+                return null;
+            }
+            case "boom" -> {   // boom:<creeper|end_crystal|tnt_minecart>:<수>:<너비> — 한꺼번에 점화
+                int n = Integer.parseInt(f[2]), span = Integer.parseInt(f[3]);
+                box(l, -30, Y, -30, 29, Y + 3, 29, st("stone"), 2);
+                for (int i = 0; i < n; i++) {
+                    Entity e = Entities.create(l, "minecraft:" + f[1]);
+                    e.moveTo(-span / 2.0 + rnd.nextDouble() * span, Y + 4, -span / 2.0 + rnd.nextDouble() * span, 0, 0);
+                    l.addFreshEntity(e);
+                    if (e instanceof Creeper c) c.ignite();
+                }
+                return (lv, t) -> {
+                    if (t != 2 || f[1].equals("creeper")) return;
+                    lv.explode(null, 0.5, Y + 5, 0.5, 4f, false, lv.destroyType("TNT"));
+                };
+            }
+            case "fire" -> {   // fire:<한 변>:<높이> — 양털 덩어리에 불
+                int side = Integer.parseInt(f[1]), h = Integer.parseInt(f[2]), hh = side / 2;
+                box(l, -hh, Y, -hh, side - hh - 1, Y + h - 1, side - hh - 1, st("white_wool"), 2);
+                box(l, -hh, Y + h, -hh, side - hh - 1, Y + h, side - hh - 1, st("fire"), 3);
+                return null;
+            }
+            case "be" -> {   // be:<블록>:<수> — 틱하는 블록 엔티티를 많이
+                int n = Integer.parseInt(f[2]), s = st(f[1]);
+                for (int i = 0; i < n; i++) l.setBlock(new Pos(-60 + i % 120, Y + 1 + i / 14400 * 2, -60 + i / 120 % 120), s, 2);
+                return null;
+            }
+            case "leaves" -> {   // leaves:<한 변>:<높이> — 나뭇잎 덩어리 가운데 통나무를 없앤다(거리 갱신 연쇄)
+                int side = Integer.parseInt(f[1]), h = Integer.parseInt(f[2]), hh = side / 2;
+                box(l, -hh, Y + 1, -hh, side - hh - 1, Y + h, side - hh - 1, with("oak_leaves", "distance", "1"), 2);
+                for (int x = -hh + 3; x < side - hh; x += 7) for (int z = -hh + 3; z < side - hh; z += 7) box(l, x, Y + 1, z, x, Y + h, z, st("oak_log"), 2);
+                return (lv, t) -> {
+                    if (t == 2) for (int x = -hh + 3; x < side - hh; x += 7) for (int z = -hh + 3; z < side - hh; z += 7) box(lv, x, Y + 1, z, x, Y + h, z, st("air"), 3);
+                };
+            }
+            default -> throw new IllegalArgumentException("모르는 장면 " + f[0]);
+        }
+    }
+}

@@ -236,12 +236,30 @@ public class BlockBehavior {
 
     public int getDirectSignal(int state, BlockLevel level, Pos pos, int dir) { return 0; }
 
+    /** getSignal·getDirectSignal 을 덮은 종류인가. 거짓이면 늘 0 이라 신호 계산이 부르지 않는다. */
+    public final boolean mayEmitSignal() { return emits; }
+
+    private final boolean emits = EMITS.get(getClass());
+
+    private static final ClassValue<Boolean> EMITS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> c) {
+            try {
+                Class<?>[] args = {int.class, BlockLevel.class, Pos.class, int.class};
+                return c.getMethod("getSignal", args).getDeclaringClass() != BlockBehavior.class
+                        || c.getMethod("getDirectSignal", args).getDeclaringClass() != BlockBehavior.class;
+            } catch (NoSuchMethodException e) {
+                throw new AssertionError(e);
+            }
+        }
+    };
+
     public boolean hasAnalogOutputSignal(int state) { return INFO.hasAnalogOutputSignal(state); }
 
     public int getAnalogOutputSignal(int state, BlockLevel level, Pos pos) { return 0; }
 
-    /** isRedstoneConductor(state, level, pos). */
-    public boolean isRedstoneConductor(int state, BlockLevel level, Pos pos) { return INFO.redstoneConductor(state); }
+    /** isRedstoneConductor(state, level, pos). 상태만으로 정해진다 — 신호 계산이 표({@link BlockInfo#redstoneConductor})를 바로 읽으므로 덮지 못하게 한다. */
+    public final boolean isRedstoneConductor(int state, BlockLevel level, Pos pos) { return INFO.redstoneConductor(state); }
 
     // ------------------------------------------------------------------ 모양
 
