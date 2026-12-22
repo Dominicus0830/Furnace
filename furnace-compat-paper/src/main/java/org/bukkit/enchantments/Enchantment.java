@@ -65,7 +65,7 @@ public class Enchantment implements Keyed {
     protected Enchantment(NamespacedKey key) { this.key = key; }
 
     private static Enchantment create(String path) {
-        Enchantment e = new org.bukkit.craftbukkit.enchantments.CraftEnchantment(NamespacedKey.minecraft(path));
+        Enchantment e = new org.bukkit.craftbukkit.enchantments.CraftEnchantment(NamespacedKey.minecraft(path), null);
         BY_KEY.put(path, e);
         return e;
     }
