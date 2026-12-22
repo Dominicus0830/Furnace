@@ -1,0 +1,19 @@
+{
+  "name": "bluemap",
+  "plugins": ["bluemap"],
+  "files": {"plugins/BlueMap/core.conf": ["accept-download: true", "metrics: false", "render-thread-count: 1", "data: \"bluemap\""]},
+  "steps": [
+    {"chat": "/bluemap", "wait": 3000},
+    {"chat": "/bluemap maps", "wait": 2500},
+    {"chat": "/bluemap storages", "wait": 2500},
+    {"console": "bluemap purge overworld", "wait": 4000},
+    {"console": "bluemap force-update overworld", "wait": 8000},
+    {"console": "bluemap", "wait": 3000},
+    {"chat": "/bluemap stop", "wait": 3000},
+    {"chat": "/bluemap start", "wait": 3000},
+    {"chat": "/bluemap freeze overworld", "wait": 2500},
+    {"chat": "/bluemap unfreeze overworld", "wait": 2500},
+    {"chat": "/bluemap reload", "wait": 12000},
+    {"chat": "/bluemap version", "wait": 2500}
+  ]
+}

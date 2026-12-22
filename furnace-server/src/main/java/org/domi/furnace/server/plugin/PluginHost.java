@@ -229,7 +229,16 @@ public final class PluginHost implements Furnace {
         if (creator == null) throw new NullPointerException("creator");
         var m = core.worldManager();
         if (m == null) return java.util.concurrent.CompletableFuture.failedFuture(new UnsupportedOperationException("multiple worlds are not enabled on this server"));
-        return m.create(creator).thenApply(this::handleFor);
+        return m.create(creator).thenApply(this::loadedByPlugin);
+    }
+
+    /**
+     * Paper CraftServer.createWorld → prepareLevels: 플러그인이 만든(다시 연) 월드도 spawnChunkRadius 의 START 티켓으로 스폰 둘레를 올려 둔다
+     * (없으면 만든 직후 그 월드의 블록을 읽는 플러그인이 실패한다 — Multiverse-Portals 의 안전 위치 검사).
+     */
+    private org.domi.furnace.api.world.World loadedByPlugin(org.domi.furnace.server.world.World w) {
+        w.enableSpawnChunks();
+        return handleFor(w);
     }
 
     @Override
@@ -238,7 +247,7 @@ public final class PluginHost implements Furnace {
         var m = core.worldManager();
         if (m == null) throw new UnsupportedOperationException("multiple worlds are not enabled on this server");
         try {
-            return handleFor(m.createAndWait(creator));
+            return loadedByPlugin(m.createAndWait(creator));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("world '" + creator.name() + "' was interrupted while waiting", e);

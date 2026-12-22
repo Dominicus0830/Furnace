@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.Collection;
 import java.util.function.Supplier;
 import org.bukkit.Bukkit;
@@ -137,10 +138,14 @@ class BlockEntityWorldAdapterTest {
     }
 
     @Test
-    void readsNeedTheOwnerThreadAndWritesAreDeferredElsewhere() {
+    void offThreadReadsSucceedAndWritesAreDeferredElsewhere() {
         Block b = block(4, 0, 0);
-        assertThrows(ThreadOwnershipException.class, b::getType);
-        assertThrows(ThreadOwnershipException.class, b::getBlockData);
+        server.tick(2);
+        // Paper 는 틱 밖 스레드의 블록 읽기를 막지 않는다(AsyncBlockReadTest) — 이 시험 스레드도 읽힌다
+        CompletableFuture<Material> read = CompletableFuture.supplyAsync(b::getType);
+        long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+        while (!read.isDone() && System.nanoTime() < until) server.tick();
+        assertEquals(owner(b::getType), read.getNow(null));
         // 소유 스레드가 아닌 쓰기는 예약된다
         b.setType(Material.GOLD_BLOCK);
         server.tick(2);

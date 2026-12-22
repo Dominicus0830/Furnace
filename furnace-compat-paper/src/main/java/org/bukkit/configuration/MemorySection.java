@@ -389,7 +389,7 @@ public class MemorySection implements ConfigurationSection {
     @Override
     public boolean isList(String path) { return get(path) instanceof List; }
 
-    private static boolean isPrimitiveWrapper(Object o) {
+    protected static boolean isPrimitiveWrapper(Object o) {
         return o instanceof Integer || o instanceof Short || o instanceof Byte || o instanceof Long || o instanceof Double
                 || o instanceof Float || o instanceof Boolean || o instanceof Character;
     }

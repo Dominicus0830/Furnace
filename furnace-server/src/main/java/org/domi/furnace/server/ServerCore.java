@@ -1523,7 +1523,7 @@ public final class ServerCore {
                 for (Player p : players()) p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(
                         org.domi.furnace.server.net.protocol.play.GameEvent.IMMEDIATE_RESPAWN, value != 0 ? 1f : 0f));
             }
-            case "spawnChunkRadius" -> world.refreshSpawnTicket();   // 바닐라 규칙 콜백: overworld.setDefaultSpawnPos(지금 스폰) — 티켓을 새 반경으로
+            case "spawnChunkRadius" -> worlds().forEach(org.domi.furnace.server.world.World::refreshSpawnTicket);   // 바닐라 규칙 콜백: setDefaultSpawnPos(지금 스폰) — 티켓을 새 반경으로(켜지 않은 월드는 아무것도 안 한다)
             default -> { }
         }
     }

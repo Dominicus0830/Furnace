@@ -1,0 +1,20 @@
+{
+  "name": "mvportals",
+  "plugins": ["worldedit", "multiverse", "mvportals"],
+  "steps": [
+    {"chat": "/mv create flat2 normal -t flat", "wait": 8000},
+    {"chat": "//wand"},
+    {"chat": "//pos1 4,-60,-1"},
+    {"chat": "//pos2 4,-58,1"},
+    {"chat": "/mvp create gate flat2", "wait": 4000},
+    {"chat": "/mvp list", "wait": 2500},
+    {"chat": "/mvp info gate", "wait": 2500},
+    {"console": "tp Tester 1.5 -60 0.5 -90 0", "wait": 2000},
+    {"move": "forward", "ms": 2000, "wait": 5000},
+    {"chat": "/mv tp world", "wait": 4000},
+    {"chat": "/mvp select gate"},
+    {"chat": "/mvp remove gate", "wait": 2500},
+    {"chat": "/mvp confirm", "wait": 2500},
+    {"chat": "/mvp list"}
+  ]
+}

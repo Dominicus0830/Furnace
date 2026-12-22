@@ -213,7 +213,13 @@ async function act (step, ctx) {
   else if (step.chat !== undefined) bot.chat(step.chat)
   else if (step.join) ctx.bots[step.join] = await connect(ctx.server, step.join, ctx.record)
   else if (step.quit) { const b = ctx.bots[step.quit]; b.leaving = true; b.quit(); delete ctx.bots[step.quit] }
-  else if (step.look) await bot.lookAt(new Vec3(...step.look), true)
+  else if (step.move) {
+    // 앞·뒤·옆 걷기(달리기·점프 포함)를 잠깐 누른다. 이동 검사 플러그인·영역 플러그인 시험용.
+    const keys = [].concat(step.move)
+    for (const key of keys) bot.setControlState(key, true)
+    await sleep(step.ms || 1000)
+    for (const key of keys) bot.setControlState(key, false)
+  } else if (step.look) await bot.lookAt(new Vec3(...step.look), true)
   else if (step.dig) await bot.dig(bot.blockAt(new Vec3(...step.dig)), true)
   else if (step.useBlock) await bot.activateBlock(bot.blockAt(new Vec3(...step.useBlock)), new Vec3(0, 1, 0))
   else if (step.useEntity) {
