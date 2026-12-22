@@ -277,12 +277,8 @@ class net.minecraft.world.entity.npc.Villager
 class net.minecraft.world.entity.player.Player
   getAbsorptionAmount()F -> @idiom(entity-data-get, #41482c4777) read=owner via=G1 proof=shape
   getScore()I -> @idiom(entity-data-get, #741f80993c) read=owner via=G1 proof=shape
-  getShoulderEntityLeft()Lnet/minecraft/nbt/CompoundTag; -> @idiom(entity-data-get, net.minecraft.world.entity.player.Player.DATA_SHOULDER_LEFT) read=owner via=G1 proof=shape
-  getShoulderEntityRight()Lnet/minecraft/nbt/CompoundTag; -> @idiom(entity-data-get, net.minecraft.world.entity.player.Player.DATA_SHOULDER_RIGHT) read=owner via=G1 proof=shape
   internalSetAbsorptionAmount(F)V -> @idiom(entity-data-set, #41482c4777) write via=G1 proof=shape
   setScore(I)V -> @idiom(entity-data-set, #741f80993c) write via=G1 proof=shape
-  setShoulderEntityLeft(Lnet/minecraft/nbt/CompoundTag;)V -> @idiom(entity-data-set, net.minecraft.world.entity.player.Player.DATA_SHOULDER_LEFT) write via=G1 proof=shape
-  setShoulderEntityRight(Lnet/minecraft/nbt/CompoundTag;)V -> @idiom(entity-data-set, net.minecraft.world.entity.player.Player.DATA_SHOULDER_RIGHT) write via=G1 proof=shape
 class net.minecraft.world.entity.projectile.AbstractArrow
   getPierceLevel()B -> @idiom(entity-data-get, #758b4c7f0d) read=owner via=G1 proof=shape
   setPierceLevel(B)V -> @idiom(entity-data-set, #758b4c7f0d) write via=G1 proof=shape

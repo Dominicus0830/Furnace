@@ -80,4 +80,30 @@ public final class NmsPlayerState {
     public static void pluginRainPosition(ServerPlayer self, float value) { NmsEntityFields.setNamed(self, "ServerPlayer#pluginRainPosition", value); }
 
     public static void pluginRainPositionPrevious(ServerPlayer self, float value) { NmsEntityFields.setNamed(self, "ServerPlayer#pluginRainPositionPrevious", value); }
+
+    /** {@code Player#getShoulderEntityLeft()}: 왼 어깨 몹의 NBT(비었으면 빈 태그). */
+    public static net.minecraft.nbt.CompoundTag shoulderEntityLeft(net.minecraft.world.entity.player.Player self) { return shoulder(self, true); }
+
+    public static void shoulderEntityLeft(net.minecraft.world.entity.player.Player self, net.minecraft.nbt.CompoundTag tag) { shoulder(self, true, tag); }
+
+    /** {@code Player#getShoulderEntityRight()}: 오른 어깨 몹의 NBT(비었으면 빈 태그). */
+    public static net.minecraft.nbt.CompoundTag shoulderEntityRight(net.minecraft.world.entity.player.Player self) { return shoulder(self, false); }
+
+    public static void shoulderEntityRight(net.minecraft.world.entity.player.Player self, net.minecraft.nbt.CompoundTag tag) { shoulder(self, false, tag); }
+
+    private static net.minecraft.network.syncher.EntityDataAccessor<net.minecraft.nbt.CompoundTag> shoulderSlot(boolean left) {
+        return NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, left ? "DATA_SHOULDER_LEFT" : "DATA_SHOULDER_RIGHT");
+    }
+
+    /** 접속한 플레이어는 서버의 지금 값, 월드 밖 플레이어(플러그인 NPC)는 제 칸. */
+    private static net.minecraft.nbt.CompoundTag shoulder(net.minecraft.world.entity.player.Player self, boolean left) {
+        if (self.furnaceOutsideWorld()) return self.getEntityData().get(shoulderSlot(left));
+        return net.minecraft.nbt.CompoundTag.fromFurnace(((org.domi.furnace.api.entity.Player) self.getBukkitEntity().furnaceHandle()).shoulderEntity(left));
+    }
+
+    private static void shoulder(net.minecraft.world.entity.player.Player self, boolean left, net.minecraft.nbt.CompoundTag tag) {
+        NmsEntityOwner.write(self, "Player#setShoulderEntity");
+        if (self.furnaceOutsideWorld()) self.getEntityData().set(shoulderSlot(left), tag);
+        else ((org.domi.furnace.api.entity.Player) self.getBukkitEntity().furnaceHandle()).setShoulderEntity(left, tag.furnace());
+    }
 }

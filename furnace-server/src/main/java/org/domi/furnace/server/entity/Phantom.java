@@ -133,6 +133,8 @@ public class Phantom extends FlyingMob implements Enemy {
     @Override
     protected float getSoundVolume() { return 1.0F; }
 
+    @Override public String soundSource() { return "hostile"; }
+
     @Override public String getAmbientSound() { return "entity.phantom.ambient"; }
 
     @Override protected String getHurtSound(Damage source) { return "entity.phantom.hurt"; }

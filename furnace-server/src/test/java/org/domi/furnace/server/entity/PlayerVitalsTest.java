@@ -40,9 +40,9 @@ class PlayerVitalsTest {
         /** 플러그인 PlayerDeathEvent 취소 흉내(되살릴 체력). null 이면 취소하지 않는다. */
         Float cancelDeathWith;
         public PlayerVitals.DeathOutcome death(Player player, Text message, boolean keepInventory, List<ItemStack> drops, int droppedExp, float maxHealth,
-                                                org.domi.furnace.server.entity.damage.DeathSource killing) {
-            if (cancelDeathWith == null) return PlayerVitals.DeathOutcome.unchanged(message, keepInventory, drops, droppedExp);
-            return new PlayerVitals.DeathOutcome(message, keepInventory, keepInventory, drops, droppedExp, 0, 0, 0, List.of(), true, true, cancelDeathWith);
+                                                org.domi.furnace.server.entity.damage.DeathSource killing, org.domi.furnace.api.event.entity.DeathSound sound) {
+            if (cancelDeathWith == null) return PlayerVitals.DeathOutcome.unchanged(message, keepInventory, drops, droppedExp, sound);
+            return new PlayerVitals.DeathOutcome(message, keepInventory, keepInventory, drops, droppedExp, 0, 0, 0, List.of(), true, true, cancelDeathWith, sound);
         }
     }
 

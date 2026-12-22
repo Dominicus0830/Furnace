@@ -73,14 +73,21 @@ class LivingEntity {
             net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) {
         // 월드에 넣기 전 엔티티(플러그인 하위 클래스 생성자 등)는 세션 위 기록 상태를 본다 — Paper 처럼 속성을 읽고 쓰고, 쓰기는 넣을 때 재생된다
         if (getBukkitEntity().furnaceHandle() instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stateNow().orElse(null) instanceof org.domi.furnace.api.entity.LivingEntityState st)
-            return net.minecraft.world.entity.ai.attributes.AttributeInstance.furnaceOfDetached(st, attribute);
-        return net.minecraft.world.entity.ai.attributes.AttributeInstance.furnaceOf(
+            return net.minecraft.world.entity.ai.attributes.AttributeInstance.furnaceOfDetached(this, st, attribute);
+        return net.minecraft.world.entity.ai.attributes.AttributeInstance.furnaceOf(this,
                 (org.domi.furnace.api.entity.LivingEntity) getBukkitEntity().furnaceHandle(), attribute);
     }
 
     /** 바닐라 getAttributes: 이 엔티티의 속성 모음(서버의 그 엔티티 속성을 보는 보기). */
     public net.minecraft.world.entity.ai.attributes.AttributeMap getAttributes() {
-        return net.minecraft.world.entity.ai.attributes.AttributeMap.furnaceOf(furnaceLiving());
+        return net.minecraft.world.entity.ai.attributes.AttributeMap.furnaceOf(this);
+    }
+
+    private java.util.Map<net.minecraft.world.item.enchantment.Enchantment, java.util.Set<net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect>> furnaceActiveEnchantments;
+
+    /** 바닐라 activeLocationDependentEnchantments: 위치에 따라 켜져 있는 마법 부여 효과(영혼 가속·차가운 걸음). */
+    public java.util.Map<net.minecraft.world.item.enchantment.Enchantment, java.util.Set<net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect>> activeLocationDependentEnchantments() {
+        return furnaceActiveEnchantments = org.domi.furnace.compat.nms.NmsLocationEnchantments.refresh(this, furnaceActiveEnchantments);
     }
 
     /** 바닐라: 그 속성의 값. 가지지 않으면 IllegalArgumentException("Can't find attribute " + 이름) — 바닐라 AttributeSupplier 와 같다. */
@@ -384,6 +391,12 @@ class LivingEntity {
     public boolean addEffect(net.minecraft.world.effect.MobEffectInstance effect, Entity source, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause, boolean fireEvent) {
         if (fireEvent) return addEffect(effect, source, cause);
         return org.domi.furnace.compat.nms.NmsMobEffectOps.addSilently(this, effect, cause);
+    }
+
+    /** 바닐라 forceAddEffect(효과, 준 엔티티): 견주지 않고 갈아 끼운다. 접속한 플레이어는 UnsupportedNmsCall. */
+    public void forceAddEffect(net.minecraft.world.effect.MobEffectInstance effect, Entity source) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#forceAddEffect");
+        org.domi.furnace.compat.nms.NmsMobEffectOps.force(this, effect);
     }
 
     /** Paper removeEffectNoUpdate(종류, 원인): 이벤트를 내고 목록에서만 뺀다. 없거나 취소되면 null. 월드 밖과 접속한 플레이어는 UnsupportedNmsCall. */

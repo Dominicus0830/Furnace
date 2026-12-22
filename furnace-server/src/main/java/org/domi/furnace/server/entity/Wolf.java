@@ -465,6 +465,8 @@ public class Wolf extends TamableAnimal implements NeutralMob {
 
     @Override public void startPersistentAngerTimer() { setRemainingPersistentAngerTime(PERSISTENT_ANGER_TIME.sample(random)); }
 
+    @Override protected float getSoundVolume() { return 0.4F; }
+
     @Override
     public String getAmbientSound() {
         if (isAngry()) return "entity.wolf.growl";

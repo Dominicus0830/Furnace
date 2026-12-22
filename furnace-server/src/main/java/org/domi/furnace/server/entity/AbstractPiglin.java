@@ -97,5 +97,11 @@ public abstract class AbstractPiglin extends Monster {
         if (PiglinAi.isIdle(this)) super.updateNoActionTime();
     }
 
+    /** 바닐라 AbstractPiglin.playAmbientSound: 두뇌가 쉴 때만(그 밖의 소리는 PiglinAi 가 고른다). */
+    @Override
+    protected void playAmbientSound() {
+        if (PiglinAi.isIdle(this)) super.playAmbientSound();
+    }
+
     protected abstract void playConvertedSound();
 }

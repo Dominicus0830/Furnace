@@ -51,6 +51,8 @@ public class Cow extends Animal {
 
     @Override public String getAmbientSound() { return "entity.cow.ambient"; }
 
+    @Override protected float getSoundVolume() { return 0.4F; }
+
     @Override protected String getHurtSound(Damage source) { return "entity.cow.hurt"; }
 
     @Override protected String getDeathSound() { return "entity.cow.death"; }

@@ -106,12 +106,13 @@ public interface GameEvents {
      * 몹 사망 이벤트 결과. drops 의 원래 항목은 넘긴 스택 객체 그대로다(부른 쪽이 신원으로 이미 만든 아이템 엔티티와 짝짓는다).
      * cancelled 면 죽지 않고 체력을 reviveHealth 로 둔다.
      */
-    record EntityDeathOutcome(boolean cancelled, float reviveHealth, java.util.List<ItemStack> drops, int droppedExp) {}
+    record EntityDeathOutcome(boolean cancelled, float reviveHealth, java.util.List<ItemStack> drops, int droppedExp,
+                              org.domi.furnace.api.event.entity.DeathSound sound) {}
 
-    /** 몹 사망 이벤트. wantsEntityDeath 가 참일 때 소유 region 스레드에서 die 가 부른다. drops 는 나올 아이템, droppedExp 는 낼 경험치, killing 은 죽인 피해. */
+    /** 몹 사망 이벤트. wantsEntityDeath 가 참일 때 소유 region 스레드에서 die 가 부른다. drops 는 나올 아이템, droppedExp 는 낼 경험치, killing 은 죽인 피해, sound 는 낼 소리. */
     default EntityDeathOutcome entityDeath(LivingEntity e, java.util.List<ItemStack> drops, int droppedExp,
-                                           org.domi.furnace.server.entity.damage.DeathSource killing) {
-        return new EntityDeathOutcome(false, 0f, drops, droppedExp);
+                                           org.domi.furnace.server.entity.damage.DeathSource killing, org.domi.furnace.api.event.entity.DeathSound sound) {
+        return new EntityDeathOutcome(false, 0f, drops, droppedExp, sound);
     }
 
     /** false 면 넣지 않는다. */
@@ -975,6 +976,20 @@ public interface GameEvents {
 
     /** 양조 시작 결과(Paper 처럼 남은 시간과 레시피 시간을 처리기가 바꿀 수 있다). */
     record BrewStart(int brewingTime, int recipeBrewTime) {}
+
+    /** 끌던 몹을 묶을 매듭을 울타리에 놓은 직후(Paper 는 HangingPlaceEvent 를 면 SELF, 아이템 없음으로 부른다). false 면 취소 — 매듭을 없앤다. */
+    default boolean leashKnotPlace(Entity knot, Player player, String dimension, Pos fence, int hand) { return true; }
+
+    /** 끈 풀기 이벤트의 결과: 취소했는가, 끈 아이템을 떨구는가. */
+    record Unleash(boolean cancelled, boolean dropLead) {}
+
+    /** 끈이 풀리기 직전(Paper EntityUnleashEvent, player 가 있으면 PlayerUnleashEntityEvent). hand 는 player 가 있을 때만 뜻이 있다. */
+    default Unleash entityUnleash(Entity e, org.domi.furnace.api.event.entity.UnleashReason reason, boolean dropLead, Player player, int hand) {
+        return new Unleash(false, dropLead);
+    }
+
+    /** 플레이어가 e 를 holder(자기 자신이나 매듭)에 매기 직전(Paper PlayerLeashEntityEvent). false 면 취소. */
+    default boolean playerLeashEntity(Entity e, org.domi.furnace.server.entity.Rider holder, Player player, int hand) { return true; }
 
     /** 양조를 시작할 때(연료 1 소모 직후): 구독자가 없으면 기본값. */
     default BrewStart brewingStart(String dimension, Pos pos, ItemStack source, int brewingTime) { return new BrewStart(brewingTime, 400); }

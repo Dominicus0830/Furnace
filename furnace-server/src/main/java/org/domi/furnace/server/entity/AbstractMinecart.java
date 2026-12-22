@@ -267,7 +267,7 @@ public abstract class AbstractMinecart extends Entity {
         }
         AABB box = boundingBox().inflate(0.2F, 0.0, 0.2F);
         if (getMinecartType() == Type.RIDEABLE && vx() * vx() + vz() * vz() > 0.01) {
-            List<Entity> list = level.getEntities(this, box, en -> !en.isSpectator() && en.isPushable());
+            List<Entity> list = level.getEntities(this, box, en -> !en.isSpectator() && en.isPushable() && !en.collisionExempt(this));
             for (Entity en : list) {
                 if (!(en instanceof IronGolem) && !(en instanceof AbstractMinecart) && !isVehicle() && !en.isPassenger()) en.startRiding(this);
                 else en.push(this);

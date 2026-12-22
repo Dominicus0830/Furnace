@@ -28,6 +28,8 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
     private boolean visible;
     private boolean showIcon;
     public MobEffectInstance hiddenEffect;
+    /** 바닐라 이름의 필드: 화면 섞기(어둠 효과) 진행. 서버 엔티티의 효과를 읽어 온 값에서는 처음 상태다. */
+    private final BlendState blendState = new BlendState();
 
     public MobEffectInstance(Holder<MobEffect> effect) { this(effect, 0, 0); }
 
@@ -54,7 +56,7 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
         this.hiddenEffect = hiddenEffect;
     }
 
-    /** 복사 생성자: 효과 종류는 그대로, 나머지(숨은 효과 포함)는 값으로 복사한다. */
+    /** 바닐라 복사 생성자: 지속·세기·표시만 옮긴다(숨은 효과와 섞기 상태는 새 것으로 시작한다). */
     public MobEffectInstance(MobEffectInstance other) {
         this.effect = other.effect;
         setDetailsFrom(other);
@@ -66,7 +68,6 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
         this.ambient = other.ambient;
         this.visible = other.visible;
         this.showIcon = other.showIcon;
-        this.hiddenEffect = other.hiddenEffect == null ? null : new MobEffectInstance(other.hiddenEffect);
     }
 
     /**
@@ -223,5 +224,44 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
         if (c == 0) c = Integer.compare(getDuration(), other.getDuration());
         if (c == 0) c = Integer.compare(getEffect().value().getColor(), other.getEffect().value().getColor());
         return c;
+    }
+
+    /** 바닐라 MobEffectInstance.BlendState: 효과의 섞기 시간에 걸쳐 0↔1 로 옮겨 가는 정도. */
+    static class BlendState {
+        private float factor;
+        private float factorPreviousFrame;
+
+        public void setImmediate(MobEffectInstance effect) {
+            factor = computeTarget(effect);
+            factorPreviousFrame = factor;
+        }
+
+        public void copyFrom(BlendState other) {
+            factor = other.factor;
+            factorPreviousFrame = other.factorPreviousFrame;
+        }
+
+        public void tick(MobEffectInstance effect) {
+            factorPreviousFrame = factor;
+            int duration = getBlendDuration(effect);
+            if (duration == 0) {
+                factor = 1.0F;
+                return;
+            }
+            float target = computeTarget(effect);
+            if (factor != target) {
+                float step = 1.0F / duration;
+                factor += Math.clamp(target - factor, -step, step);
+            }
+        }
+
+        private static float computeTarget(MobEffectInstance effect) { return effect.endsWithin(getBlendDuration(effect)) ? 0.0F : 1.0F; }
+
+        private static int getBlendDuration(MobEffectInstance effect) { return effect.getEffect().value().getBlendDurationTicks(); }
+
+        public float getFactor(net.minecraft.world.entity.LivingEntity entity, float tickDelta) {
+            if (entity.isRemoved()) factorPreviousFrame = factor;
+            return factorPreviousFrame + tickDelta * (factor - factorPreviousFrame);   // Mth.lerp
+        }
     }
 }

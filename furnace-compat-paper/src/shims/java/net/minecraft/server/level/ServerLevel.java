@@ -413,6 +413,32 @@ class ServerLevel {
     }
 
     /**
+     * Paper {@code ServerLevel#addEntity}(addWithUUID·addDuringTeleport 의 몸통): 이유가 있으면 {@link #addFreshEntity(Entity,
+     * org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason)} 와 같다. null 이면(차원 이동) 스폰 이벤트 없이 넣는다 — 빈 아이템을 거절하고 captureDrops 에
+     * 싣는 것은 같다.
+     */
+    private boolean addEntity(Entity entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        if (reason != null || entity.furnaceInWorld()) return addFreshEntity(entity, reason);
+        if (entity instanceof net.minecraft.world.entity.item.ItemEntity item && !entity.isRemoved()) {
+            if (item.getItem().isEmpty()) return false;
+            var capture = furnaceCaptureDrops();
+            if (capture != null) return capture.add(item);
+        }
+        return entity.furnaceAddToWorld(this, null, false);
+    }
+
+    /** Paper {@code addDuringTeleport(entity)} = 이유 없음(스폰 이벤트를 내지 않는다). */
+    public void addDuringTeleport(Entity entity) { addDuringTeleport(entity, null); }
+
+    /** Paper {@code addDuringTeleport(entity, reason)}. 플레이어는 접속 처리기가 쥐고 있어 이렇게 넣을 수 없다(Bukkit {@code teleport}·{@code changeDimension} 을 쓴다). */
+    public void addDuringTeleport(Entity entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        if (entity instanceof ServerPlayer) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerLevel#addDuringTeleport", "a player cannot be put into a level this way - use changeDimension or the Bukkit teleport API");
+        }
+        addEntity(entity, reason);
+    }
+
+    /**
      * Paper {@code ServerLevelAccessor#addFreshEntityWithPassengers(entity, reason)}: 자신과 승객을 넣는다. {@code EntityType#create} 로 만든 엔티티는 승객이 없어
      * {@link #addFreshEntity(Entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason)} 와 같고, {@code EntityType#loadEntityRecursive} 로 만든 묶음은
      * 서버가 태워 함께 넣는다({@link Entity#furnaceAddToWorldWithPassengers}).

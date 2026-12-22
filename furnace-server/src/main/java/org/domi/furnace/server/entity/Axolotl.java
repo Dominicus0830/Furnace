@@ -329,4 +329,11 @@ public class Axolotl extends Animal implements Bucketable {
     @Override protected String getSwimSound() { return "minecraft:entity.axolotl.swim"; }
 
     @Override protected String swimSplashSound() { return "minecraft:entity.axolotl.splash"; }
+
+    @Override protected void playAttackSound() { playSound("entity.axolotl.attack", 1.0F, 1.0F); }
+
+    @Override
+    protected void playAmbientSound() {
+        if (!isPlayingDead()) super.playAmbientSound();
+    }
 }
