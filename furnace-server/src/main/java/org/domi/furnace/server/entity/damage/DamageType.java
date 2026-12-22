@@ -123,6 +123,17 @@ public final class DamageType {
     public Scaling scaling() { return scaling; }
     public float exhaustion() { return exhaustion; }
     public Effects effects() { return effects; }
+    /** 바닐라 DamageEffects.sound(): 플레이어가 이 유형으로 맞을 때 곁에 들리는 소리(Player.getHurtSound). */
+    public String playerHurtSound() {
+        return switch (effects) {
+            case HURT -> "minecraft:entity.player.hurt";
+            case THORNS -> "minecraft:enchant.thorns.hit";
+            case DROWNING -> "minecraft:entity.player.hurt_drown";
+            case BURNING -> "minecraft:entity.player.hurt_on_fire";
+            case POKING -> "minecraft:entity.player.hurt_sweet_berry_bush";
+            case FREEZING -> "minecraft:entity.player.hurt_freeze";
+        };
+    }
     public DeathMessageType deathMessageType() { return deathMessageType; }
 
     public boolean fallVariants() { return deathMessageType == DeathMessageType.FALL_VARIANTS; }

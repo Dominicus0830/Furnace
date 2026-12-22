@@ -583,6 +583,10 @@ class Entity {
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         boolean player = h instanceof org.domi.furnace.api.entity.Player;
         if (player && !(op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveWithoutId
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveAdditional
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.ReadAdditional
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.GetNamedField
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetNamedField
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StartRiding
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding
@@ -624,7 +628,8 @@ class Entity {
      */
     private static Object furnacePlayerEdit(String what, org.domi.furnace.api.entity.Entity h, org.domi.furnace.api.internal.ChunkInternals.EntityEdit op) {
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
-        if (op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveWithoutId) return b.entityEditNow(h, op);
+        if (op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveWithoutId
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveAdditional) return b.entityEditNow(h, op);
         try {
             return b.entityEditNow(h, op);
         } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException notOwner) {
@@ -898,6 +903,41 @@ class Entity {
         return tag;
     }
 
+    /**
+     * 바닐라 {@code addAdditionalSaveData(tag)}: 종류마다 재정의한 저장 — 서버 엔티티의 같은 가상 메서드가 적은 키를 tag 에 넣는다. 바닐라에선 추상이고 종류마다 몸통이
+     * 있지만, 생성기(ServerVirtuals)가 모든 종류의 몸통을 이 부름으로 만들고 서버의 가상 호출이 그 종류의 것을 돈다. 플러그인 하위 클래스의 {@code super} 도 같다.
+     */
+    protected void furnaceAddAdditional(net.minecraft.nbt.CompoundTag tag) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#addAdditionalSaveData");
+        Detached d = detached;
+        org.domi.furnace.api.nbt.NbtCompound saved;
+        if (d != null) {
+            synchronized (d) { saved = d.session().saveAdditional(); }
+        } else {
+            saved = (org.domi.furnace.api.nbt.NbtCompound) furnaceEdit("Entity#addAdditionalSaveData", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveAdditional());
+        }
+        net.minecraft.nbt.CompoundTag t = net.minecraft.nbt.CompoundTag.fromFurnace(saved);
+        for (String k : t.getAllKeys()) tag.put(k, t.get(k));
+    }
+
+    /** 바닐라 {@code readAdditionalSaveData(tag)}: 서버 엔티티의 같은 가상 메서드 한 번({@link #furnaceAddAdditional} 와 같은 규칙). 접속한 플레이어도 된다. */
+    protected void furnaceReadAdditional(net.minecraft.nbt.CompoundTag tag) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#readAdditionalSaveData");
+        furnaceSet("Entity#readAdditionalSaveData", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.ReadAdditional(tag.furnace()));
+        if (detached != null) furnaceDetachedLoaded(tag);
+    }
+
+    /** 바닐라 {@code baseTick()}: 서버 엔티티의 같은 가상 메서드 한 번(물·불·공기·포털 …). 월드 밖과 접속한 플레이어는 UnsupportedNmsCall. */
+    public void baseTick() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#baseTick");
+        furnaceVirtualCall("baseTick");
+    }
+
+    /** 인자 없는 바닐라 가상 메서드 하나를 서버 엔티티에서 한 번 돈다({@code EntityEdit.VirtualCall}). 종류별 재정의는 서버 쪽 가상 호출이 고른다. */
+    protected void furnaceVirtualCall(String method) {
+        furnaceEdit("Entity#" + method, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.VirtualCall(method));
+    }
+
     /** 바닐라 {@code setPosRaw}: 자리만 바꾼다(이전 자리·회전은 그대로). */
     public final void setPosRaw(double x, double y, double z) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setPosRaw");
@@ -1131,8 +1171,7 @@ class Entity {
         }
         if (f() instanceof org.domi.furnace.api.entity.Player) {
             var old = furnaceOldPosField(key);   // xo·yo·zo: 서버 플레이어 모션이 틱 시작 자리를 들고 있다
-            if (old == null) throw new UnsupportedNmsCall(what, "this field of a connected player is not linked yet");
-            return furnaceField(what, old);
+            if (old != null) return furnaceField(what, old);   // 나머지는 서버의 플레이어 표(PlayerNamedFields) — 없는 이름은 UnsupportedNmsCall
         }
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.GetNamedField(key));
     }
@@ -1183,9 +1222,10 @@ class Entity {
     public void furnaceSetNamedField(String what, String key, Object value) {
         if (detached == null && f() instanceof org.domi.furnace.api.entity.Player) {
             var old = furnaceOldPosField(key);
-            if (old == null) throw new UnsupportedNmsCall(what, "this field of a connected player is not linked yet");
-            furnaceSetField(what, old, value);
-            return;
+            if (old != null) {
+                furnaceSetField(what, old, value);
+                return;
+            }
         }
         furnaceSet(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetNamedField(key, value));
     }
@@ -1258,6 +1298,35 @@ class Entity {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#stopRiding");
         if (detached != null) { detached.linkDismount(); return; }
         furnaceEdit("Entity#stopRiding", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding());
+    }
+
+    /** Paper {@code stopRiding(suppressCancellation)}: 참이면 플러그인이 내리기를 취소할 수 없다. */
+    public void stopRiding(boolean suppressCancellation) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#stopRiding");
+        furnaceLeaveVehicle("Entity#stopRiding", suppressCancellation, false);
+    }
+
+    /** 바닐라 {@code removeVehicle}: 탑승만 끊는다(살아 있는 엔티티를 내릴 자리로 옮기지 않는다 — {@link #stopRiding} 과 다른 점). */
+    public void removeVehicle() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#removeVehicle");
+        furnaceLeaveVehicle("Entity#removeVehicle", false, true);
+    }
+
+    /** Paper {@code removeVehicle(suppressCancellation)}. */
+    public void removeVehicle(boolean suppressCancellation) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#removeVehicle");
+        furnaceLeaveVehicle("Entity#removeVehicle", suppressCancellation, true);
+    }
+
+    private void furnaceLeaveVehicle(String what, boolean suppressCancellation, boolean unlinkOnly) {
+        if (detached != null) { detached.linkDismount(); return; }
+        furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding(suppressCancellation, unlinkOnly));
+    }
+
+    /** 호환 모듈 전용: 몹 종류별 조작 하나({@code EntityEdit.MobCall}). 월드 밖은 기록했다가 넣을 때 재생한다. */
+    public void furnaceMobCall(String what, String op, int n, boolean a, boolean b) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, what);
+        furnaceSet(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.MobCall(op, n, a, b));
     }
 
     /** 바닐라 {@code ejectPassengers}: 탄 것을 모두 내린다. */
