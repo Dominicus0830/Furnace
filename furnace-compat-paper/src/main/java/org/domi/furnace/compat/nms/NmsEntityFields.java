@@ -585,6 +585,8 @@ public final class NmsEntityFields {
 
     /** Paper {@code Entity.removalReason}: 서버 엔티티의 제거 이유(살아 있으면 null) — 같은 이름의 바닐라 상수로. */
     public static net.minecraft.world.entity.Entity.RemovalReason entityRemovalReason(net.minecraft.world.entity.Entity self) {
+        var gone = self.furnaceGone();   // 이 객체로 지웠으면 서버 엔티티는 이미 없다
+        if (gone != null) return gone;
         return namedEnum(self, "Entity#removalReason", net.minecraft.world.entity.Entity.RemovalReason.class);
     }
 
@@ -1197,6 +1199,11 @@ public final class NmsEntityFields {
     public static int enchantmentSeed(net.minecraft.world.entity.player.Player self) { return (Integer) named(self, "Player#enchantmentSeed"); }
 
     public static void enchantmentSeed(net.minecraft.world.entity.player.Player self, int value) { setNamed(self, "Player#enchantmentSeed", value); }
+
+    /** {@code PrimedTnt.usedPortal}: 포털로 건너온 TNT(터질 때 네더 포털을 부수지 않는다). */
+    public static boolean tntUsedPortal(net.minecraft.world.entity.item.PrimedTnt self) { return (Boolean) named(self, "PrimedTnt#usedPortal"); }
+
+    public static void tntUsedPortal(net.minecraft.world.entity.item.PrimedTnt self, boolean value) { setNamed(self, "PrimedTnt#usedPortal", value); }
 
     /** {@code Player.timeEntitySatOnShoulder}: 어깨에 앉힌 게임 시각. */
     public static long timeEntitySatOnShoulder(net.minecraft.world.entity.player.Player self) { return (Long) named(self, "Player#timeEntitySatOnShoulder"); }

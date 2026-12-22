@@ -242,6 +242,11 @@ public class Rabbit extends Animal {
     @Override public String soundSource() { return getVariant() == TYPE_EVIL ? "hostile" : "neutral"; }
 
     @Override
+    protected void playAttackSound() {
+        if (getVariant() == TYPE_EVIL) playSound("entity.rabbit.attack", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+    }
+
+    @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("RabbitType", getVariant());

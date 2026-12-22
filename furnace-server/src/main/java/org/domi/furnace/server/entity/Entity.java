@@ -903,6 +903,15 @@ public abstract non-sealed class Entity implements Rider {
     /** changeDimension 이 끝난 뒤 옛 쪽에서 부르는 훅(바닐라 FallingBlockEntity.changeDimension 의 재정의 자리). 기본은 아무것도 안 한다. */
     protected void afterChangedDimension(String from, String to) {}
 
+    /** changeDimension 맨 앞(원천 region 스레드, 저장 데이터를 뜨기 전): 바닐라 AbstractVillager.changeDimension 의 stopTrading 자리. 기본은 아무것도 안 한다. */
+    protected void beforeDimensionChange() {}
+
+    /**
+     * changeDimension 이 다 끝난 뒤(닿은 region 스레드, 도착한 엔티티에): 바닐라 ItemEntity(둘레 아이템과 합치기)·PrimedTnt(usedPortal)의 재정의가 super 뒤에
+     * 하는 일. 명령 텔레포트(teleportToDimension)는 바닐라처럼 부르지 않는다. 기본은 아무것도 안 한다.
+     */
+    protected void afterDimensionArrival() {}
+
     /** 탈것과 함께 건너가는 것 하나(떠난 쪽에서 뜬 상태). 엔티티는 저장 데이터로, 플레이어는 원천 region 에서 떼어 낸 그대로 옮긴다. */
     private sealed interface Carried permits CarriedEntity, CarriedPlayer { }
 
@@ -918,6 +927,7 @@ public abstract non-sealed class Entity implements Rider {
      * 내려놓기만 한다). 그다음 나를 떠서 CHANGED_DIMENSION 으로 뺀다.
      */
     private CarriedEntity depart(org.domi.furnace.server.block.LevelServices.DimensionTravel travel, String targetDimension, boolean carry) {
+        if (targetDimension != null) beforeDimensionChange();
         java.util.List<Rider> riders = carry ? passengers : java.util.List.of();
         stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
         ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
@@ -1032,10 +1042,12 @@ public abstract non-sealed class Entity implements Rider {
                 made.portalCooldown = c.cooldown();
                 made.portalProcess = c.process();
                 place.accept(made, t);
-                if (!target.addFreshEntity(made) && c.tasks() != null) c.tasks().retire();   // 넣지 못했다(UUID 겹침 등) — 대기열도 끝낸다
+                boolean added = target.addFreshEntity(made);
+                if (!added && c.tasks() != null) c.tasks().retire();   // 넣지 못했다(UUID 겹침 등) — 대기열도 끝낸다
                 e = made;
                 for (Entity r : riders) r.startRiding(made, true);
                 target.afterDimensionTransition(t);
+                if (added && place == PORTAL_PLACE) made.afterDimensionArrival();
             }
             return e;
         } finally {
@@ -1100,6 +1112,7 @@ public abstract non-sealed class Entity implements Rider {
      */
     public Entity changeDimension(DimensionTransition t) {
         if (isRemoved()) return null;
+        beforeDimensionChange();
         ChunkLevel target = t.newLevel();
         java.util.List<Rider> riders = passengers;
         stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
@@ -1128,6 +1141,7 @@ public abstract non-sealed class Entity implements Rider {
         if (level != null) level.resetEmptyTime();   // 바닐라: serverLevel.resetEmptyTime(); serverLevel2.resetEmptyTime()
         target.resetEmptyTime();
         target.afterDimensionTransition(t);
+        e.afterDimensionArrival();
         return e;
     }
 

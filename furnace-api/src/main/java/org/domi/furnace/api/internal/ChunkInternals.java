@@ -1391,6 +1391,21 @@ public interface ChunkInternals {
         /** 바닐라 {@code Entity#teleportTo(같은 레벨, x, y, z, 상대, yRot, xRot)}: moveTo·승객 자리·머리 각도. 돌려줌: null. */
         record TeleportSameLevel(double x, double y, double z, float yRot, float xRot) implements EntityEdit {}
 
+        /** Paper {@code Entity#setRemoved(이유, 원인)}: 하위 종류의 remove 재정의를 거치지 않는다. 이름은 바닐라·Bukkit 상수, cause 는 null 가능. 돌려줌: null. */
+        record SetRemoved(String reason, String cause) implements EntityEdit {}
+
+        /**
+         * 바닐라 {@code Entity#teleportTo(다른 레벨, …)}: 승객을 내리고 그 월드에 같은 종류를 새로 만들어 저장 데이터를 옮긴다(이벤트 없음). 도착은 목적지 region 이 받을 때.
+         * 돌려줌: 떠났는가({@code Boolean}).
+         */
+        record TeleportToLevel(String dimension, double x, double y, double z, float yRot, float xRot) implements EntityEdit {}
+
+        /**
+         * Paper {@code Entity#changeDimension}: 이벤트를 내고 그 월드로 옮긴다(승객은 데려간다, 좌우 각은 yRot·위아래 각은 지금 값). 돌려줌: 옮겼거나 떠났는가({@code Boolean}).
+         * arrived 는 닿은 엔티티를 가진 region 스레드에서 한 번(같은 월드면 곧바로, 되돌아오면 부르지 않는다).
+         */
+        record ChangeDimension(String dimension, double x, double y, double z, float yRot, double vx, double vy, double vz, Runnable arrived) implements EntityEdit {}
+
         /** 바닐라 {@code setYHeadRot}(살아 있는 엔티티만 값이 있다). 돌려줌: null. */
         record SetYHeadRot(float yHeadRot) implements EntityEdit {}
 

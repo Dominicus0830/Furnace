@@ -54,6 +54,8 @@ public class Squid extends WaterAnimal {
 
     @Override public String getAmbientSound() { return "entity.squid.ambient"; }
 
+    @Override protected float getSoundVolume() { return 0.4F; }
+
     @Override protected String getHurtSound(Damage source) { return "entity.squid.hurt"; }
 
     @Override protected String getDeathSound() { return "entity.squid.death"; }

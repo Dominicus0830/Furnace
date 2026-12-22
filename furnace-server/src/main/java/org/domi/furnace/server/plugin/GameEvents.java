@@ -106,12 +106,13 @@ public interface GameEvents {
      * 몹 사망 이벤트 결과. drops 의 원래 항목은 넘긴 스택 객체 그대로다(부른 쪽이 신원으로 이미 만든 아이템 엔티티와 짝짓는다).
      * cancelled 면 죽지 않고 체력을 reviveHealth 로 둔다.
      */
-    record EntityDeathOutcome(boolean cancelled, float reviveHealth, java.util.List<ItemStack> drops, int droppedExp) {}
+    record EntityDeathOutcome(boolean cancelled, float reviveHealth, java.util.List<ItemStack> drops, int droppedExp,
+                              org.domi.furnace.api.event.entity.DeathSound sound) {}
 
-    /** 몹 사망 이벤트. wantsEntityDeath 가 참일 때 소유 region 스레드에서 die 가 부른다. drops 는 나올 아이템, droppedExp 는 낼 경험치, killing 은 죽인 피해. */
+    /** 몹 사망 이벤트. wantsEntityDeath 가 참일 때 소유 region 스레드에서 die 가 부른다. drops 는 나올 아이템, droppedExp 는 낼 경험치, killing 은 죽인 피해, sound 는 낼 소리. */
     default EntityDeathOutcome entityDeath(LivingEntity e, java.util.List<ItemStack> drops, int droppedExp,
-                                           org.domi.furnace.server.entity.damage.DeathSource killing) {
-        return new EntityDeathOutcome(false, 0f, drops, droppedExp);
+                                           org.domi.furnace.server.entity.damage.DeathSource killing, org.domi.furnace.api.event.entity.DeathSound sound) {
+        return new EntityDeathOutcome(false, 0f, drops, droppedExp, sound);
     }
 
     /** false 면 넣지 않는다. */

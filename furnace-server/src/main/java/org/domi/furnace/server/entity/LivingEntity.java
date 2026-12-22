@@ -1374,13 +1374,17 @@ public abstract class LivingEntity extends Entity implements Targetable {
             byStack.computeIfAbsent(st, k -> new java.util.ArrayDeque<>()).add(ie);
         }
         var killing = org.domi.furnace.server.entity.damage.DeathSource.of(source.type(), lastDamageAttacker instanceof Rider r ? r : null, pendingDirect, pendingEventPos);
-        var out = ge.entityDeath(this, stacks, exp, killing);
+        // Paper populateFields: 소리는 무적 창 안의 죽음(sound 가 없다)·조용한 엔티티면 꺼진 채로 이벤트에 실린다 — 처리기가 켜거나 바꿀 수 있다
+        var ds = sound != null ? new org.domi.furnace.api.event.entity.DeathSound(!isSilent(), soundKey((String) sound[0]), soundSource(), (Float) sound[1], (Float) sound[2])
+                : new org.domi.furnace.api.event.entity.DeathSound(false, soundKey(getDeathSound()), soundSource(), getSoundVolume(), getVoicePitch());
+        var out = ge.entityDeath(this, stacks, exp, killing, ds);
         if (out.cancelled()) {
             dead = false;
             setHealth(out.reviveHealth());
             return;
         }
-        if (sound != null) playSound((String) sound[0], (Float) sound[1], (Float) sound[2]);
+        ds = out.sound();
+        if (ds.audible()) level.playSound(null, x(), y(), z(), ds.sound(), ds.category(), ds.volume(), ds.pitch());
         awardKillCredit(source);   // 장비를 비우기 전(바닐라·Paper 순서) — player_killed_entity 조건이 떨군 장비를 본다
         for (Runnable r : afterDeath) r.run();
         if (killedBySource()) {
@@ -1400,6 +1404,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
         afterDeath(credit);
     }
+
+    private static String soundKey(String name) { return name == null || name.indexOf(':') >= 0 ? name : "minecraft:" + name; }
 
     /** 사망 이벤트를 부르기 전 드롭을 모으는 중이면 그 목록(아니면 null) — spawnAtLocation 이 아이템 엔티티를 넣지 않고 여기에 둔다. */
     private java.util.List<ItemEntity> deathCapture;

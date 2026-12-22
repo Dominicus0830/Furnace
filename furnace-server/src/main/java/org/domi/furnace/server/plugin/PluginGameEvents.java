@@ -607,12 +607,14 @@ public final class PluginGameEvents implements GameEvents {
 
     @Override
     public EntityDeathOutcome entityDeath(LivingEntity e, java.util.List<ItemStack> drops, int droppedExp,
-                                          org.domi.furnace.server.entity.damage.DeathSource killing) {
+                                          org.domi.furnace.server.entity.damage.DeathSource killing, org.domi.furnace.api.event.entity.DeathSound sound) {
         var conv = new ApiDrops(drops, items());
-        var ev = bus().call(new EntityDeathEvent((org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, e), conv.api(), droppedExp, e.maxHealth())
-                .withKillingDamage(killingDamage(killing, e.level().dimension())));
-        if (ev.isCancelled()) return new EntityDeathOutcome(true, ev.reviveHealth(), java.util.List.of(), 0);
-        return new EntityDeathOutcome(false, ev.reviveHealth(), conv.back(ev.drops(), "EntityDeathEvent"), ev.droppedExp());
+        var made = new EntityDeathEvent((org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, e), conv.api(), droppedExp, e.maxHealth())
+                .withKillingDamage(killingDamage(killing, e.level().dimension()));
+        made.deathSound(sound);
+        var ev = bus().call(made);
+        if (ev.isCancelled()) return new EntityDeathOutcome(true, ev.reviveHealth(), java.util.List.of(), 0, ev.deathSound());
+        return new EntityDeathOutcome(false, ev.reviveHealth(), conv.back(ev.drops(), "EntityDeathEvent"), ev.droppedExp(), ev.deathSound());
     }
 
     @Override

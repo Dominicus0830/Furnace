@@ -68,12 +68,12 @@ public final class PlayerVitals {
 
         /**
          * 사망 직전(플러그인 PlayerDeathEvent) — 메시지(null = 알리지 않음)·떨어뜨릴 아이템·경험치·인벤토리/경험치 유지를 바꿀 수 있다.
-         * drops 는 죽는 순간 인벤토리에서 모은 목록(소멸 저주 제외), droppedExp 는 바닐라 기본 경험치량, maxHealth 는 취소 때 되살릴 체력의 기본값, killing 은 죽인 피해다.
+         * drops 는 죽는 순간 인벤토리에서 모은 목록(소멸 저주 제외), droppedExp 는 바닐라 기본 경험치량, maxHealth 는 취소 때 되살릴 체력의 기본값, killing 은 죽인 피해, sound 는 낼 소리다.
          * 결과가 cancelled 면 죽지 않는다.
          */
         default DeathOutcome death(Player player, Text message, boolean keepInventory, List<ItemStack> drops, int droppedExp, float maxHealth,
-                                   org.domi.furnace.server.entity.damage.DeathSource killing) {
-            return DeathOutcome.unchanged(message, keepInventory, drops, droppedExp);
+                                   org.domi.furnace.server.entity.damage.DeathSource killing, org.domi.furnace.api.event.entity.DeathSound sound) {
+            return DeathOutcome.unchanged(message, keepInventory, drops, droppedExp, sound);
         }
 
         /** 플러그인 이벤트 입구(피해·텔레포트). 기본은 아무것도 안 한다. */
@@ -108,14 +108,15 @@ public final class PlayerVitals {
      */
     public record DeathOutcome(Text message, boolean keepInventory, boolean keepLevel, List<ItemStack> drops, int droppedExp,
                                int newExp, int newLevel, int newTotalExp, List<ItemStack> itemsToKeep, boolean dropExperience,
-                               boolean cancelled, float reviveHealth) {
+                               boolean cancelled, float reviveHealth, org.domi.furnace.api.event.entity.DeathSound sound) {
         public DeathOutcome {
             if (itemsToKeep == null) itemsToKeep = List.of();
         }
 
         /** 플러그인이 아무것도 바꾸지 않은 기본 결과: keepLevel 은 keepInventory 와 같다. */
-        public static DeathOutcome unchanged(Text message, boolean keepInventory, List<ItemStack> drops, int droppedExp) {
-            return new DeathOutcome(message, keepInventory, keepInventory, drops, droppedExp, 0, 0, 0, List.of(), true, false, 0f);
+        public static DeathOutcome unchanged(Text message, boolean keepInventory, List<ItemStack> drops, int droppedExp,
+                                             org.domi.furnace.api.event.entity.DeathSound sound) {
+            return new DeathOutcome(message, keepInventory, keepInventory, drops, droppedExp, 0, 0, 0, List.of(), true, false, 0f, sound);
         }
     }
 
@@ -1348,7 +1349,8 @@ public final class PlayerVitals {
         boolean keepInventory = env.gameRule(player.dimension(), "keepInventory") || spectator;
         List<ItemStack> loot = keepInventory ? new ArrayList<>() : collectInventoryLoot();
         float deathPitch = voicePitch();   // Paper populateFields: 음 높이는 사망 이벤트 앞에서 뽑는다
-        DeathOutcome outcome = env.death(player, message, keepInventory, loot, death.experience, maxHealth, killing);
+        DeathOutcome outcome = env.death(player, message, keepInventory, loot, death.experience, maxHealth, killing,
+                new org.domi.furnace.api.event.entity.DeathSound(!silentDeath, "minecraft:entity.player.death", "players", 1.0F, deathPitch));
         if (outcome.cancelled()) {
             // Paper: 처리기가 이미 체력을 올렸으면 그대로, 아니면 reviveHealth. 사망 메시지·사망 화면·드롭·통계·entity_die 모두 없다.
             // 체력 패킷은 틱 끝에 한 번 나가므로 클라이언트는 0 을 보지 않는다(Paper 가 체력 패킷을 미뤄 두는 것과 같은 결과).
@@ -1358,7 +1360,10 @@ public final class PlayerVitals {
             return;
         }
         this.death = death;
-        if (!silentDeath) playOwnSound("minecraft:entity.player.death", deathPitch);   // Paper playDeathSound: 이벤트가 취소되지 않았을 때
+        var ds = outcome.sound();
+        if (ds.audible()) onOwnerThread(() -> {   // Paper playDeathSound: 이벤트가 취소되지 않았을 때, 본인을 빼고
+            if (death.level != null) Shields.playSoundExceptSelf(player, death.level, ds.sound(), ds.category(), ds.volume(), ds.pitch());
+        });
         // 바닐라 ServerPlayer.die 첫 줄: gameEvent(ENTITY_DIE) — Paper 는 취소 검사 뒤로 옮겼다. 스컬크 촉매가 듣고 경험치를 가져갈 수 있다.
         onOwnerThread(() -> {
             if (death.level != null) death.level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DIE,

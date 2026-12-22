@@ -819,12 +819,13 @@ public abstract class Mob extends LivingEntity implements Leashable {
             PlayerMelee.igniteByWeapon(level, this, t, weapon);
             PlayerMelee.baneSlowness(t, weapon);
             setLastHurtMob(t);
-            doPostHurtEffects(t);
+            playAttackSound();
         }
         return hurt;
     }
 
-    protected void doPostHurtEffects(Targetable t) {}
+    /** Mob.playAttackSound: 때린 뒤의 소리(판다·아홀로틀·살인 토끼). */
+    protected void playAttackSound() {}
 
     /** Mob.getMaxFallDistance: 대상이 없으면 3, 있으면 체력과 난이도에 따라. */
     public int getMaxFallDistance() {
