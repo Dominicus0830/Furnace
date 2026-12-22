@@ -315,9 +315,12 @@ class Player {
         return tag;
     }
 
-    /** 바닐라 {@code Player#readAdditionalSaveData}: 월드 밖 플레이어는 칸·체력·경험치 등을 태그에서 읽는다. 접속한 플레이어의 상태는 서버 것이라 UnsupportedNmsCall. */
+    /** 바닐라 {@code Player#readAdditionalSaveData}: 월드 밖 플레이어는 칸·체력·경험치 등을 태그에서 읽는다. 접속한 플레이어는 서버 플레이어가 읽는다. */
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
-        furnaceSaveOnlyOutside("Player#readAdditionalSaveData");
+        if (!furnaceOutsideWorld()) {
+            furnaceReadAdditional(tag);
+            return;
+        }
         var port = org.domi.furnace.compat.nms.NmsPlayerFiles.port();
         var root = tag.furnace();
         port.loadAdditional(furnacePlayer(), root);
@@ -333,16 +336,13 @@ class Player {
         return s == null || s.isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : net.minecraft.world.item.ItemStack.fromFurnace(s, s.amount());
     }
 
-    /** 바닐라 {@code Player#addAdditionalSaveData}: 월드 밖 플레이어의 저장 꼴을 tag 에 넣는다. */
+    /** 바닐라 {@code Player#addAdditionalSaveData}: 월드 밖 플레이어의 저장 꼴을 tag 에 넣는다. 접속한 플레이어는 서버 플레이어가 적는 키를 넣는다. */
     public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
-        furnaceSaveOnlyOutside("Player#addAdditionalSaveData");
+        if (!furnaceOutsideWorld()) {
+            furnaceAddAdditional(tag);
+            return;
+        }
         var own = furnaceOwnSaveTag();
         for (String k : own.getAllKeys()) tag.put(k, own.get(k));
-    }
-
-    private void furnaceSaveOnlyOutside(String what) {
-        if (!furnaceOutsideWorld()) {
-            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the server owns the saved data of a connected player - use Player#saveData or loadData");
-        }
     }
 }
