@@ -170,17 +170,30 @@ public final class FurnaceMain {
                     props.initialEnabledPacks, List.of("bundle", "trade_rebalance"));
             applyLevelType(levelData, props);
         }
-        levelData.setModdedInfo(org.domi.furnace.server.config.OperatorOptions.current().serverBrand(), true);
-        // Paper/Spigot 에서 넘어온 월드: <level>_nether/DIM-1, <level>_the_end/DIM1 을 바닐라 위치로 복사(원본 보존).
+        String brand = org.domi.furnace.server.config.OperatorOptions.current().serverBrand();
+        boolean usedByFurnace = org.domi.furnace.server.world.storage.BukkitWorldImport.usedByFurnace(levelData, brand);
+        levelData.setModdedInfo(brand, true);
+        // 네더·엔드 폴더는 Paper 배치(<level>_nether/DIM-1, <level>_the_end/DIM1). 바닐라·옛 Furnace 자리에 있으면 여기서 옮긴다.
+        org.domi.furnace.server.world.storage.BukkitWorldImport.Result imported;
+        // 그 폴더들의 level.dat(주 level.dat 의 사본)과 잠금 — 주 level.dat 을 저장할 때 함께 쓴다
+        java.util.List<org.domi.furnace.server.world.storage.DimensionLevelDat> dimensionDats = new java.util.concurrent.CopyOnWriteArrayList<>();
         try {
-            var imported = org.domi.furnace.server.world.storage.BukkitWorldImport.run(universe, levelName, worldDir, levelData);
-            // 엔드 드래곤 전투를 가져왔으면 바로 level.dat 에 남긴다 — DIM1 이 생긴 뒤에는 다시 가져오지 않는다.
-            if (imported.dragonFightImported()) storage.saveLevelData(levelData);
+            imported = org.domi.furnace.server.world.storage.BukkitWorldImport.run(universe, levelName, worldDir, levelData, usedByFurnace);
+            // Paper 폴더에서 가져온 상태는 바로 주 level.dat 에 남긴다 — 그 폴더의 level.dat 은 곧 사본으로 바뀐다.
+            if (imported.anyImported()) storage.saveLevelData(levelData);
             // 못 가져온 것·서버 폴더의 추가 Bukkit 월드를 첫 기동 때 한 번 보고한다(실패해도 기동을 막지 않는다).
             org.domi.furnace.server.world.storage.BukkitWorldReport.runIfNeeded(Path.of("."), universe, levelName, levelData, imported);
+            for (String key : java.util.List.of("minecraft:the_nether", "minecraft:the_end")) {
+                if (!imported.root(key).equals(worldDir)) dimensionDats.add(org.domi.furnace.server.world.storage.DimensionLevelDat.open(imported.root(key),
+                        org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelName, key), key));
+            }
+        } catch (DirectoryLock.LockException e) {
+            log.error("Failed to start the minecraft server", e);
+            closeLevelFiles(dimensionDats, storage);
+            return;
         } catch (java.io.IOException e) {
             log.error(Lang.t("world.import-failed"), e);
-            storage.close();
+            closeLevelFiles(dimensionDats, storage);
             return;
         }
         long seed = levelData.seed;
@@ -416,6 +429,7 @@ public final class FurnaceMain {
             synchronized (level) {
                 try {
                     storage.saveLevelData(level);
+                    for (var d : dimensionDats) d.save(level);
                 } catch (java.io.IOException e) {
                     log.error(Lang.t("world.level-save-failed"), e);
                 }
@@ -443,7 +457,7 @@ public final class FurnaceMain {
         EntityIdAllocator idAllocator = new EntityIdAllocator();
         world.entityIds(idAllocator);   // 플레이어와 다른 엔티티가 같은 id 공간을 쓴다
         world.seed(seed);
-        // 다른 차원(바닐라 createLevels: 오버월드 → 네더 → 엔드). 차원마다 저장 폴더(DIM-1, DIM1)·생성기·region 이 따로이고,
+        // 다른 차원(바닐라 createLevels: 오버월드 → 네더 → 엔드). 차원마다 저장 폴더(<level>_nether/DIM-1, <level>_the_end/DIM1)·생성기·region 이 따로이고,
         // 접속자·시계·엔티티 id 는 오버월드와 공유한다(Dimensions.register). 조립은 추가 월드(W1)와 같은 WorldManager.build 로.
         org.domi.furnace.server.world.Dimensions dimensions = new org.domi.furnace.server.world.Dimensions();
         dimensions.register(world);
@@ -460,10 +474,13 @@ public final class FurnaceMain {
             org.domi.furnace.server.world.gen.GenHooks.attach(gen, worldSettings.generationHooks(type.levelKey()),
                     pluginBoot.generationHooks()::get, type.levelKey(), dimSeed, blockRegistry, registries);
             org.domi.furnace.server.world.gen.ChunkDecorators.bind(gen, type.levelKey(), dimSeed, blockRegistry, registries);
-            var built = worldManager.build(type, worldDir, gen, openDefaultStorage(pluginBoot, worldSettings, type.levelKey(),
-                    org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelName, type.levelKey()), dimSeed, type.storageDir(worldDir)));
+            Path root = imported.root(type.levelKey());
+            var built = worldManager.build(type, root, gen, openDefaultStorage(pluginBoot, worldSettings, type.levelKey(),
+                    org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelName, type.levelKey()), dimSeed, type.storageDir(root)));
             extraStores.addAll(built.stores());
             World w = built.world();
+            w.levelRoot(root);
+            w.worldDir(worldDir);   // 플레이어 데이터 등 서버 공용은 주 월드 폴더
             w.levelKind(flatWorld, debugWorld);   // 바닐라: 월드 하나의 모든 차원이 같은 값
             w.generatesStructures(levelData.generateFeatures);
             w.seed(dimSeed);
@@ -477,10 +494,15 @@ public final class FurnaceMain {
         for (var stem : packDimensions) {
             var type = stem.type();
             String name = org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelName, type.levelKey());
+            Path root;
             try {
-                org.domi.furnace.server.world.storage.BukkitWorldImport.runPack(universe, levelName, worldDir, type, levelData);
+                var at = org.domi.furnace.server.world.storage.BukkitWorldImport.runPack(universe, levelName, worldDir, type, levelData, usedByFurnace);
+                if (at.outcome() == org.domi.furnace.server.world.storage.BukkitWorldImport.Outcome.IMPORTED) storage.saveLevelData(levelData);
+                root = at.root();
+                if (!root.equals(worldDir)) dimensionDats.add(org.domi.furnace.server.world.storage.DimensionLevelDat.open(root, name, type.levelKey()));
             } catch (java.io.IOException e) {
                 log.error(Lang.t("world.import-failed"), e);
+                continue;   // 청크가 어느 자리에 있는지 모르는 채로 새로 만들지 않는다
             }
             org.domi.furnace.server.world.gen.WorldSource gen;
             if (stem.generator() == null) {
@@ -491,9 +513,11 @@ public final class FurnaceMain {
                 org.domi.furnace.server.world.gen.ChunkDecorators.bind(noise, type.levelKey(), config.levelSeed(), blockRegistry, registries);
                 gen = noise;
             }
-            var built = worldManager.build(type, worldDir, gen);
+            var built = worldManager.build(type, root, gen);
             extraStores.addAll(built.stores());
             World w = built.world();
+            w.levelRoot(root);
+            w.worldDir(worldDir);
             w.levelKind(flatWorld, debugWorld);
             w.generatesStructures(levelData.generateFeatures);
             w.seed(config.levelSeed());
@@ -676,7 +700,7 @@ public final class FurnaceMain {
                         for (var st : extraStores) st.closeAll();
                         worldManager.closeAllForShutdown();   // 추가 월드 저장소·level.dat·폴더 잠금
                         saveLevelData.run();
-                        storage.close();
+                        closeLevelFiles(dimensionDats, storage);
                         org.domi.furnace.server.entity.PlayerStorages.closeAndUnbind();   // 플레이어 저장이 다 끝난 뒤(위 PLAYER 단계)
                         if (failed == 0) log.info("All dimensions are saved");   // 저장소를 다 닫은 뒤(Paper 도 저장이 끝난 뒤에 찍는다)
                     } catch (Exception e) {
@@ -1137,6 +1161,17 @@ public final class FurnaceMain {
         }
         return org.domi.furnace.server.world.anvil.PluginChunkStorage.open(key, provider,
                 new org.domi.furnace.api.storage.WorldStorageContext(worldName, levelKey, seed, dir));
+    }
+
+    /** 차원 폴더들과 주 월드 폴더의 잠금을 놓는다. */
+    private static void closeLevelFiles(java.util.List<org.domi.furnace.server.world.storage.DimensionLevelDat> dats, LevelStorage storage) {
+        for (AutoCloseable c : java.util.stream.Stream.concat(dats.stream(), java.util.stream.Stream.of(storage)).toList()) {
+            try {
+                c.close();
+            } catch (Exception e) {
+                log.warn(Lang.t("stop.flush-failed"), e);
+            }
+        }
     }
 
     /**

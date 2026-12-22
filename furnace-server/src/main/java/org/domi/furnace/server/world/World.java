@@ -1113,13 +1113,13 @@ public final class World {
                 org.domi.furnace.server.world.gen.structure.template.TemplateManager.forWorld(dir, gen.structureEngine().blocks()));
     }
 
-    // 이 차원의 저장 뿌리(region·data 의 기준 폴더). 기본 세 차원은 주 월드 폴더(worldDir)와 같고, 추가 월드는 <이름>/ 이다.
+    // 이 차원의 저장 뿌리(region·data 의 기준 폴더). 오버월드는 주 월드 폴더(worldDir), 네더·엔드는 <level>_nether/·<level>_the_end/, 추가 월드는 <이름>/ 이다.
     // worldDir 는 서버 공용 데이터(playerdata·stats·advancements·generated 구조물) 자리라 추가 월드도 주 월드 폴더를 가리킨다.
     private volatile java.nio.file.Path levelRoot;
 
     public void levelRoot(java.nio.file.Path dir) { this.levelRoot = dir; }
 
-    /** 이 차원의 저장 뿌리 — 추가 월드는 <이름>/, 기본 차원은 worldDir. */
+    /** 이 차원의 저장 뿌리 — 오버월드가 아니면 그 월드 이름의 폴더. 안 정했으면 worldDir. */
     public java.nio.file.Path levelRoot() { var r = levelRoot; return r != null ? r : worldDir; }
 
     private final org.domi.furnace.server.light.VirtualLights virtualLights = new org.domi.furnace.server.light.VirtualLights();

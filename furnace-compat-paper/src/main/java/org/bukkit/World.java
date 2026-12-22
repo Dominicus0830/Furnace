@@ -584,7 +584,7 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     default boolean setSpawnLocation(int x, int y, int z) { return setSpawnLocation(x, y, z, 0.0F); }
 
-    /** 월드 폴더. 추가 월드는 Paper 처럼 환경과 상관없이 그 월드 이름의 폴더, 기본 네더·엔드는 바닐라 배치라 주 월드 폴더 아래 DIM-1·DIM1. */
+    /** 월드 폴더. Paper 처럼 환경과 상관없이 그 월드 이름의 폴더(네더 청크는 그 아래 DIM-1, 엔드는 DIM1). */
     java.io.File getWorldFolder();
 
     /**

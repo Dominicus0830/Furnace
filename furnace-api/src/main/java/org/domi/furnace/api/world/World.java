@@ -904,12 +904,12 @@ public interface World {
      */
     default boolean setSpawnLocation(int x, int y, int z, float angle) { throw new UnsupportedOperationException("setSpawnLocation"); }
 
-    /** 이 차원의 저장 폴더(오버월드는 월드 폴더, 네더는 DIM-1, 엔드는 DIM1, 추가 월드는 그 월드 폴더). */
+    /** 이 차원의 저장 폴더(오버월드 환경은 월드 폴더, 네더 환경은 그 아래 DIM-1, 엔드 환경은 DIM1). */
     default java.nio.file.Path folder() { throw new UnsupportedOperationException("folder"); }
 
     /**
-     * 이 월드의 레벨 폴더(level.dat 이 있는 곳 — CraftBukkit 의 월드 저장 손잡이 levelDirectory). 기본 세 차원은 주 월드 폴더를 같이 쓰고
-     * (네더 청크는 그 아래 DIM-1), 추가 월드는 그 월드 폴더다. 아무 스레드.
+     * 이 월드의 레벨 폴더(level.dat 이 있는 곳 — CraftBukkit 의 월드 저장 손잡이 levelDirectory). 월드마다 따로이며 이름은
+     * world, world_nether, world_the_end, 추가 월드는 그 이름이다(네더 청크는 그 아래 DIM-1). 아무 스레드.
      */
     default java.nio.file.Path levelFolder() { throw new UnsupportedOperationException("levelFolder"); }
 
