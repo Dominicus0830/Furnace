@@ -11,12 +11,3 @@ class net.minecraft.world.level.levelgen.DebugLevelSource = world.gen.DebugWorld
 # 서버 LegacyRandomSource.seedSlimeChunk 는 같은 식. 반환 난수는 48비트 상태로 넘겨 호환 쪽이 같은 상태의 shim LegacyRandomSource 로 만든다(반환 kind random)
 class net.minecraft.world.level.levelgen.WorldgenRandom = block.LegacyRandomSource kind=value
   static seedSlimeChunk(IIJJ)Lnet/minecraft/util/RandomSource; -> seedSlimeChunk check=pure
-# TreeFeature.isAirOrLeaves/validTreePos(level, pos) = level.isStateAtPosition(pos, 공기 || #leaves / #replaceable_by_trees) (Paper 1.21.1 소스와 같음).
-# 서버 TreeRules 가 그 칸의 주인 region 레벨로 같은 판정(B.isTag — 태그 표는 1.21.1 block_tags). 월드 자신의 ServerLevel 만 받는다(플러그인이 만든 레벨은 정직하게 거절)
-class net.minecraft.world.level.levelgen.feature.TreeFeature = block.TreeRules kind=value
-  static isAirOrLeaves(Lnet/minecraft/world/level/LevelSimulatedReader;Lnet/minecraft/core/BlockPos;)Z -> isAirOrLeaves check=pos
-  static validTreePos(Lnet/minecraft/world/level/LevelSimulatedReader;Lnet/minecraft/core/BlockPos;)Z -> validTreePos check=pos
-# StructurePiece.reorient(level, pos, state)(Paper 1.21.1 소스와 줄마다 대조): 이웃 4칸이 상자면 state 그대로, 꽉 찬 가림 블록이 정확히 하나면 그 반대쪽, 아니면 원래 방향을 막힌 만큼 반대→시계→반대로 돌린다.
-# 서버 StructureRules 가 그 칸의 주인 region 레벨로 같은 순서(isSolidRender = 가림+꽉 찬 모양 B.isFullOcclusion). 반환은 상태 번호(반환 kind BlockState)
-class net.minecraft.world.level.levelgen.structure.StructurePiece = block.StructureRules kind=value
-  static reorient(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/block/state/BlockState; -> reorient check=pos

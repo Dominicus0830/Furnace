@@ -60,17 +60,40 @@ class ChunkStructuresTest {
         StructureStart s = start("minecraft:swamp_hut", 0, 0, "none", new Box(0, 60, 0, 10, 70, 5));
         ChunkStructures live = ChunkStructures.generated(0, 0, List.of(s), List.of(s));
         assertNull(live.bukkitValuesOf("minecraft:mineshaft"), "그 청크가 시작점이 아닌 구조물");
-        assertFalse(live.toNbt().getCompound("starts").getCompound("minecraft:swamp_hut").contains("BukkitValues"), "비면 쓰지 않는다");
+        assertFalse(live.toNbt().getCompound("starts").getCompound("minecraft:swamp_hut").contains("StructureBukkitValues"), "비면 쓰지 않는다");
         live.bukkitValuesOf("minecraft:swamp_hut").putInt("k", 5);
         NbtCompound saved = live.toNbt();
-        assertEquals(5, saved.getCompound("starts").getCompound("minecraft:swamp_hut").getCompound("BukkitValues").getIntOr0("k"));
+        assertEquals(5, saved.getCompound("starts").getCompound("minecraft:swamp_hut").getCompound("StructureBukkitValues").getIntOr0("k"));
         // 불러온 뒤에도 같은 값, 고치면 원본 위에 반영하고 비우면 지운다
         ChunkStructures loaded = ChunkStructures.fromNbt(saved);
         assertEquals(5, loaded.bukkitValuesOf("minecraft:swamp_hut").getIntOr0("k"));
         loaded.bukkitValuesOf("minecraft:swamp_hut").putInt("k", 6);
-        assertEquals(6, loaded.toNbt().getCompound("starts").getCompound("minecraft:swamp_hut").getCompound("BukkitValues").getIntOr0("k"));
+        assertEquals(6, loaded.toNbt().getCompound("starts").getCompound("minecraft:swamp_hut").getCompound("StructureBukkitValues").getIntOr0("k"));
         loaded.bukkitValuesOf("minecraft:swamp_hut").tags().clear();
-        assertFalse(loaded.toNbt().getCompound("starts").getCompound("minecraft:swamp_hut").contains("BukkitValues"));
+        assertFalse(loaded.toNbt().getCompound("starts").getCompound("minecraft:swamp_hut").contains("StructureBukkitValues"));
+    }
+
+    @Test
+    void bukkitValues_underTheOldNameAreReadAndMovedToPapers() {
+        StructureStart s = start("minecraft:swamp_hut", 0, 0, "none", new Box(0, 60, 0, 10, 70, 5));
+        NbtCompound saved = ChunkStructures.generated(0, 0, List.of(s), List.of(s)).toNbt();
+        NbtCompound old = new NbtCompound();
+        old.putInt("k", 7);
+        saved.getCompound("starts").getCompound("minecraft:swamp_hut").putCompound("BukkitValues", old);
+        ChunkStructures loaded = ChunkStructures.fromNbt(saved);
+        assertEquals(7, loaded.bukkitValuesOf("minecraft:swamp_hut").getIntOr0("k"));
+        NbtCompound again = loaded.toNbt().getCompound("starts").getCompound("minecraft:swamp_hut");
+        assertFalse(again.contains("BukkitValues"));
+        assertEquals(7, again.getCompound("StructureBukkitValues").getIntOr0("k"));
+    }
+
+    @Test
+    void startNbt_isTheSavedShapeOfOneStart() {
+        StructureStart s = start("minecraft:swamp_hut", 0, 0, "none", new Box(0, 60, 0, 10, 70, 5));
+        ChunkStructures live = ChunkStructures.generated(0, 0, List.of(s), List.of(s));
+        assertNull(live.startNbt("minecraft:mineshaft"));
+        assertEquals(live.toNbt().getCompound("starts").getCompound("minecraft:swamp_hut").tags().keySet(), live.startNbt("minecraft:swamp_hut").tags().keySet());
+        assertEquals("minecraft:swamp_hut", live.startNbt("minecraft:swamp_hut").getString("id"));
     }
 
     @Test

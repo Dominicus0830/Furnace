@@ -76,6 +76,47 @@ public final class NmsWorldgen {
 
     public static Registry<Structure> structures() { return built().structures; }
 
+    private static final String STRUCTURE = "minecraft:worldgen/structure";
+
+    /**
+     * 등록된 구조물의 설정(바닐라 {@code Structure.settings} — 바이옴·몹 덮어쓰기·생성 단계·지형 맞춤): 서버 생성기가 쓰는 구조물 JSON 그대로. 등록되지 않은
+     * 구조물이면 null. 몹 덮어쓰기 값은 처음 읽을 때 Paper 코덱으로 푼다.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Structure.StructureSettings structureSettings(Structure structure) {
+        ResourceLocation key = structures().getKey(structure);
+        if (key == null) return null;
+        String id = key.toString();
+        try {
+            JsonObject json = json(Furnace.server().gameRegistries(), STRUCTURE, id);
+            JsonElement b = json.get("biomes");
+            Registry<net.minecraft.world.level.biome.Biome> registry = NmsBiomes.registry();
+            HolderSet<net.minecraft.world.level.biome.Biome> biomes;
+            if (b.isJsonPrimitive() && b.getAsString().startsWith("#")) {
+                biomes = registry.getOrCreateTag(net.minecraft.tags.TagKey.create(Registries.BIOME, ResourceLocation.parse(b.getAsString().substring(1))));
+            } else {
+                java.util.List<Holder<net.minecraft.world.level.biome.Biome>> holders = new java.util.ArrayList<>();
+                for (JsonElement e : b.isJsonArray() ? b.getAsJsonArray() : single(b)) {
+                    holders.add(registry.getHolder(ResourceLocation.parse(e.getAsString())).orElseThrow(() -> new IllegalArgumentException("unknown biome " + e)));
+                }
+                biomes = HolderSet.direct(holders);
+            }
+            JsonObject spawns = json.has("spawn_overrides") ? json.getAsJsonObject("spawn_overrides") : new JsonObject();
+            Map overrides = spawns.isEmpty() ? Map.of() : new LazyMap<Object, Object>("Structure#spawnOverrides(" + id + ")", () -> {
+                Map<Object, Object> out = new java.util.LinkedHashMap<>();
+                for (var category : net.minecraft.world.entity.MobCategory.values()) {
+                    if (spawns.has(category.getName())) out.put(category, NmsFeatureCodecs.decodeSpawnOverride(spawns.getAsJsonObject(category.getName())));
+                }
+                return java.util.Collections.unmodifiableMap(out);
+            });
+            String adaptation = json.has("terrain_adaptation") ? json.get("terrain_adaptation").getAsString() : "none";
+            return new Structure.StructureSettings(biomes, overrides, GenerationStep.Decoration.valueOf(json.get("step").getAsString().toUpperCase(java.util.Locale.ROOT)),
+                    net.minecraft.world.level.levelgen.structure.TerrainAdjustment.valueOf(adaptation.toUpperCase(java.util.Locale.ROOT)));
+        } catch (RuntimeException | LinkageError e) {
+            throw unavailable("Structure#settings(" + id + ")", e);
+        }
+    }
+
     // ------------------------------------------------------------------ 바이옴 장식 다리(2026-12-20)
 
     private static final String CONFIGURED = "minecraft:worldgen/configured_feature";

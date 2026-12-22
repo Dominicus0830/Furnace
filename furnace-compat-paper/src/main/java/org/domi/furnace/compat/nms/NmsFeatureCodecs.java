@@ -45,16 +45,24 @@ final class NmsFeatureCodecs {
     }
 
     /** 처리 목록 JSON({@code {"processors": […]}}) → Paper {@code StructureProcessorList}(StructureProcessorType.DIRECT_CODEC). */
-    @SuppressWarnings("unchecked")
     static Object decodeProcessorList(JsonObject json) {
+        return decode("net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType", "DIRECT_CODEC", json);
+    }
+
+    /** 구조물의 몹 덮어쓰기 하나({@code {"bounding_box": …, "spawns": […]}}) → Paper {@code StructureSpawnOverride}. */
+    static Object decodeSpawnOverride(JsonObject json) {
+        return decode("net.minecraft.world.level.levelgen.structure.StructureSpawnOverride", "CODEC", json);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object decode(String owner, String field, JsonObject json) {
         Codec<Object> codec;
         try {
-            codec = (Codec<Object>) Class.forName("net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType", true,
-                    NmsFeatureCodecs.class.getClassLoader()).getField("DIRECT_CODEC").get(null);
+            codec = (Codec<Object>) Class.forName(owner, true, NmsFeatureCodecs.class.getClassLoader()).getField(field).get(null);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("the Paper structure processor codec is not loaded", e);
+            throw new IllegalStateException("the Paper codec " + owner + "." + field + " is not loaded", e);
         }
-        if (codec == null) throw new IllegalStateException("the Paper structure processor codec is not loaded");
+        if (codec == null) throw new IllegalStateException("the Paper codec " + owner + "." + field + " is not loaded");
         return codec.parse(ops(), json).getOrThrow(IllegalArgumentException::new);
     }
 
