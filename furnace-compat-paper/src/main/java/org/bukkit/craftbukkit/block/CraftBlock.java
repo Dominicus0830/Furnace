@@ -478,6 +478,9 @@ public class CraftBlock implements Block {
     /** Paper: 칸 좌표(NMS BlockPos). */
     public net.minecraft.core.BlockPos getPosition() { return new net.minecraft.core.BlockPos(getX(), getY(), getZ()); }
 
+    /** Paper CraftBlock.getHandle(): 이 블록이 있는 서버 월드(NMS shim). */
+    public net.minecraft.world.level.LevelAccessor getHandle() { return ((org.bukkit.craftbukkit.CraftWorld) getWorld()).getHandle(); }
+
     /** Paper CraftBlock.at(world, pos): 그 월드 그 칸의 Block. world 는 서버 월드(Level)여야 한다. */
     public static CraftBlock at(net.minecraft.world.level.LevelAccessor world, net.minecraft.core.BlockPos pos) {
         if (!(world instanceof net.minecraft.world.level.Level level)) {

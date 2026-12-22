@@ -32,6 +32,7 @@ class net.minecraft.world.level.block.entity.BeaconBlockEntity
   lockKey:Lnet/minecraft/world/LockCode; => org.domi.furnace.compat.nms.NmsContainerNameLock.beaconLockKey port write   # 서버 신호기의 열쇠 글자(lock)
 class net.minecraft.world.level.block.entity.BedBlockEntity
 class net.minecraft.world.level.block.entity.BeehiveBlockEntity
+  IGNORED_BEE_TAGS = org.domi.furnace.compat.nms.NmsBeehive.ignoredBeeTags()
   # 담긴 벌·꽃 위치(12-20): 서버 벌 목록의 살아 있는 보기(원소는 서버 벌에 묶인 BeeData), 꽃 위치는 서버 값
   stored:Ljava/util/List; => org.domi.furnace.compat.nms.NmsBeehive.stored port write
   maxBees:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.beehiveMaxBees port write   # Paper 추가 칸(Bukkit.MaxEntities) — 서버 벌집의 같은 이름 필드(서버 설정 메서드도 써서 짝 증명 대신 손 대상)
@@ -46,6 +47,7 @@ ref net.minecraft.world.level.block.entity.BeehiveBlockEntity$Occupant
   CODEC
 class net.minecraft.world.level.block.entity.BellBlockEntity
   ticks:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.bellTicks port write
+  clickDirection:Lnet/minecraft/core/Direction; => org.domi.furnace.compat.nms.NmsBlockEntityValues.bellClickDirection port write
   shaking:Z => org.domi.furnace.compat.nms.NmsBlockEntityValues.bellShaking port write
   resonating:Z => org.domi.furnace.compat.nms.NmsBlockEntityValues.bellResonating port write
   resonationTicks:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.bellResonationTicks port write
@@ -59,6 +61,7 @@ class net.minecraft.world.level.block.entity.BrewingStandBlockEntity
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.BrushableBlockEntity
   brushCount:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableBrushCount port write
+  hitDirection:Lnet/minecraft/core/Direction; => org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableHitDirection port write
   brushCountResetsAtTick:J => org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableBrushCountResetsAtTick port write
   coolDownEndsAtTick:J => org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableCoolDownEndsAtTick port write
   lootTableSeed:J => org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableLootTableSeed port write
@@ -124,6 +127,8 @@ class net.minecraft.world.level.block.entity.LecternBlockEntity
   book:Lnet/minecraft/world/item/ItemStack; => org.domi.furnace.compat.nms.NmsLecternBook.book port   # 서버 독서대 책 읽기(읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.piston.PistonMovingBlockEntity
   progress:F => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonProgress port write
+  direction:Lnet/minecraft/core/Direction; => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonDirection port write
+  movedState:Lnet/minecraft/world/level/block/state/BlockState; => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonMovedState port write
   progressO:F => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonProgressO port write
   extending:Z => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonExtending port write
   isSourcePiston:Z => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonIsSourcePiston port write

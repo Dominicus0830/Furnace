@@ -70,6 +70,15 @@ public class CraftInventoryView extends CraftAbstractInventoryView {
     @Override
     public String getOriginalTitle() { return top instanceof CraftInventoryCustom m ? m.titleText() : title; }
 
+    /** Paper 정적 도우미(플러그인이 직접 부른다): 인자를 확인하고 그 창의 {@link InventoryView#setTitle} 로 제목을 다시 보낸다. */
+    public static void sendInventoryTitleChange(org.bukkit.inventory.InventoryView view, String title) {
+        if (view == null) throw new IllegalArgumentException("InventoryView cannot be null");
+        if (title == null) throw new IllegalArgumentException("Title cannot be null");
+        if (!(view.getPlayer() instanceof org.bukkit.entity.Player)) throw new IllegalArgumentException("NPCs are not currently supported for this function");
+        if (!view.getTopInventory().getType().isCreatable()) throw new IllegalArgumentException("Only creatable inventories can have their title changed");
+        view.setTitle(title);
+    }
+
     /**
      * Paper CraftInventoryView#setTitle: 이 플레이어 창에만 open_screen 을 다시 보낸다 — 인벤토리 제목·다른 보는 사람·다음에 여는 창은 그대로.
      * null 은 IllegalArgumentException("Title cannot be null").

@@ -122,6 +122,9 @@ class net.minecraft.world.level.Level
   levelData:Lnet/minecraft/world/level/storage/WritableLevelData; => NmsLevelFields.levelData read=any
   # Paper 표지: 월드별 pvp — 서버 월드 값(World.isPvp/setPvp)을 읽고 쓴다(설계 level-shim-roots-design 2.1)
   pvpMode:Z => NmsLevelFields.pvpMode port write   # 서버 setPvp 는 아무 스레드라 접근자 검사가 필요 없다
+  # Paper PlayerList.sendLevelInfo 등이 읽는 날씨 세기(보간 전 값, 하늘빛 없는 차원은 0) — 서버 날씨 시계 값, 읽기만
+  rainLevel:F => NmsLevelFields.rainLevel read=any
+  thunderLevel:F => NmsLevelFields.thunderLevel read=any
 class net.minecraft.world.level.chunk.ChunkSource
 class net.minecraft.world.level.storage.loot.parameters.LootContextParam
 class net.minecraft.world.level.storage.loot.parameters.LootContextParams

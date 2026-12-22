@@ -359,6 +359,22 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void directionAndStateFieldsFollowTheServerBlockEntity() {
+        BlockPos p = new BlockPos(baseX + 48, Y, baseZ + 8);
+        BlockPos q = new BlockPos(baseX + 50, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.BELL.defaultBlockState(), 2 | 16));
+        run(q, () -> level.setBlock(q, Blocks.SUSPICIOUS_SAND.defaultBlockState(), 2 | 16));
+        var bell = (net.minecraft.world.level.block.entity.BellBlockEntity) on(p, () -> level.getBlockEntity(p));
+        var brushable = (net.minecraft.world.level.block.entity.BrushableBlockEntity) on(q, () -> level.getBlockEntity(q));
+        assertEquals(null, on(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.bellClickDirection(bell)));
+        run(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.bellClickDirection(bell, net.minecraft.core.Direction.EAST));
+        assertEquals(net.minecraft.core.Direction.EAST, on(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.bellClickDirection(bell)));
+        assertEquals(null, on(q, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableHitDirection(brushable)));
+        run(q, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableHitDirection(brushable, net.minecraft.core.Direction.WEST));
+        assertEquals(net.minecraft.core.Direction.WEST, on(q, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableHitDirection(brushable)));
+    }
+
+    @Test
     void detachedContainerNameAndLockKeyAreKeptInItsSavedForm() {
         BlockPos p = new BlockPos(baseX + 26, Y, baseZ + 8);
         var d = new net.minecraft.world.level.block.entity.ChestBlockEntity(p, Blocks.CHEST.defaultBlockState());

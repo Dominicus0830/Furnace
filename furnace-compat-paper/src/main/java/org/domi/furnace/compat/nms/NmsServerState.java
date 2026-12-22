@@ -119,4 +119,16 @@ public final class NmsServerState {
 
     /** Paper {@code MinecraftServer.lastTick}: 마지막 서버 틱이 시작한 시각({@code System.nanoTime}). */
     public static long lastTick(MinecraftServer self) { return Internals.get().lastTickStartNanos(); }
+
+    /** {@code MinecraftServer.fixerUpper}: {@code DataFixers.getDataFixer()} 와 같은 객체. */
+    public static com.mojang.datafixers.DataFixer fixerUpper(MinecraftServer self) { return net.minecraft.util.datafix.DataFixers.getDataFixer(); }
+
+    private static final double[] RECENT_TPS = {20.0, 20.0, 20.0};
+
+    /** Paper {@code MinecraftServer.recentTps}: 늘 같은 배열에 지금 1·5·15분 TPS 를 담아 준다(표본이 없으면 20). */
+    public static double[] recentTps(MinecraftServer self) {
+        double[] now = org.domi.furnace.compat.paper.Compat.furnace().tps().oneFiveFifteen();
+        for (int i = 0; i < RECENT_TPS.length && i < now.length; i++) RECENT_TPS[i] = Double.isNaN(now[i]) ? 20.0 : now[i];
+        return RECENT_TPS;
+    }
 }
