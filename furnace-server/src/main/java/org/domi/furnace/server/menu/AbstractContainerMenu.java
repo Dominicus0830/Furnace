@@ -602,6 +602,19 @@ public abstract class AbstractContainerMenu {
     /** 바닐라 clickMenuButton — container_button_click 을 처리했는가(서버가 상태를 바꿨으면 true → broadcastChanges). */
     public boolean clickMenuButton(MenuPlayer player, int id) { return false; }
 
+    /**
+     * 이 창에서 하는 일 하나(클릭)를 돌린다. 칸이 이 플레이어의 메뉴 잠금·블록 region 만으로 지켜지는 창은 바로 돌리고, 플러그인이 만든 창은 칸 뒤의 다른 플레이어·
+     * 다른 보는 사람과 겹치지 않게 돌린다({@link PluginWindowGate#whole}). 부르는 쪽은 메뉴 잠금을 body 안에서 잡는다.
+     * @return 돌렸는가. 거짓이면 아무것도 바뀌지 않았고 다음 틱에 전체 내용을 다시 보낸다
+     */
+    public boolean runWhole(Runnable body) {
+        body.run();
+        return true;
+    }
+
+    /** 이 창을 닫는 일(닫기 이벤트·removed)을 돌린다. 플러그인이 만든 창은 다른 플러그인 창의 클릭과 겹치지 않게({@link PluginWindowGate#beside}). */
+    public void runClosing(Runnable body) { body.run(); }
+
     public abstract boolean stillValid(MenuPlayer player);
 
     /**

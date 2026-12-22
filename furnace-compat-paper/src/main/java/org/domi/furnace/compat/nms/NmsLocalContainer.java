@@ -66,9 +66,7 @@ public final class NmsLocalContainer implements Container {
 
     @Override
     public java.util.List<ItemStack> getContents() {
-        java.util.List<ItemStack> out = new java.util.ArrayList<>(getContainerSize());
-        for (int k = 0; k < getContainerSize(); k++) out.add(getItem(k));
-        return out;
+        return NmsContainerList.of(this);
     }
 
     @Override

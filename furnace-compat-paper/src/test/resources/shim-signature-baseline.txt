@@ -60,7 +60,6 @@ class-access	org/bukkit/craftbukkit/block/sign/CraftSignSide	-	shim 만 final	�
 class-access	org/bukkit/craftbukkit/entity/CraftAgeable	-	shim 만 abstract	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/entity/CraftAnimals	-	shim 만 abstract	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/entity/CraftCreature	-	shim 만 abstract	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-class-access	org/bukkit/craftbukkit/entity/CraftHumanEntity	-	shim 만 abstract	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/metadata/BlockMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -265,7 +264,6 @@ descriptor	org/bukkit/craftbukkit/entity/CraftGuardian	<init>(Lorg/domi/furnace/
 descriptor	org/bukkit/craftbukkit/entity/CraftHanging	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#bfb5085bfa50	T-264 P1: Paper 상위 사슬의 중간 계층을 새로 만듦 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/entity/CraftHoglin	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#3dc174227c03	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftHorse	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#1876c6d69d9e	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	org/bukkit/craftbukkit/entity/CraftHumanEntity	<init>(Lorg/domi/furnace/api/entity/LivingEntity;)V	기준=#e79c4f3978b9	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftHusk	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#ba50ebdf9c18	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftIllager	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#3d87f57dce89	T-264 P1: Paper 상위 사슬의 중간 계층을 새로 만듦 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/entity/CraftIllusioner	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#ffe3d637c635	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -305,7 +303,6 @@ descriptor	org/bukkit/craftbukkit/entity/CraftPiglin	<init>(Lorg/domi/furnace/ap
 descriptor	org/bukkit/craftbukkit/entity/CraftPiglinAbstract	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#92e0afe5c894	T-264 P1: Paper 상위 사슬의 중간 계층을 새로 만듦 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/entity/CraftPiglinBrute	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#a46ea4d537c0	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftPillager	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#a5d7a4a4eaac	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	org/bukkit/craftbukkit/entity/CraftPlayer	<init>(Lorg/domi/furnace/api/entity/Player;)V	기준=#c614c9d8cb23	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftPolarBear	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#41ca4411bf4d	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftProjectile	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#0dea6a424f3b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftPufferFish	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#f0e1842de4f1	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -373,8 +370,6 @@ descriptor	org/bukkit/craftbukkit/inventory/CraftInventoryFurnace	<init>(Lorg/do
 descriptor	org/bukkit/craftbukkit/inventory/CraftInventoryHorse	<init>(Lorg/domi/furnace/api/inventory/Inventory;Ljava/util/function/Supplier;)V	기준=#77697ba0ed3d	의도한 차이 — Furnace 말 칸은 NMS Container 가 아니라 플러그인 API 인벤토리 핸들(Entity.container)을 감싼다
 descriptor	org/bukkit/craftbukkit/inventory/CraftInventoryLlama	<init>(Lorg/domi/furnace/api/inventory/Inventory;Ljava/util/function/Supplier;)V	기준=#77697ba0ed3d	의도한 차이 — Furnace 말 칸은 NMS Container 가 아니라 플러그인 API 인벤토리 핸들(Entity.container)을 감싼다
 descriptor	org/bukkit/craftbukkit/inventory/CraftInventoryMerchant	<init>(Lorg/domi/furnace/api/inventory/Inventory;Ljava/util/function/Supplier;Ljava/util/function/Supplier;Ljava/util/function/IntSupplier;Ljava/util/function/IntSupplier;)V	기준=#e4ead66e8b29	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	org/bukkit/craftbukkit/inventory/CraftInventoryPlayer	<init>(Lorg/bukkit/craftbukkit/entity/CraftPlayer;)V	기준=#1ab68d921b12	T-264 P2a: Furnace 클래스를 Paper 이름으로 옮김 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
-descriptor	org/bukkit/craftbukkit/inventory/CraftInventoryView	<init>(Lorg/bukkit/craftbukkit/entity/CraftPlayer;Lorg/bukkit/inventory/Inventory;Lorg/bukkit/event/inventory/InventoryType;Ljava/lang/String;Lorg/domi/furnace/api/item/ItemStack;)V	기준=#238d3cf24f36	T-264 P2b: Furnace 클래스를 Paper 이름으로 옮김 — Furnace 생성자(이벤트 사본 칸·핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/inventory/CraftResultInventory	<init>(Lorg/domi/furnace/api/inventory/Inventory;Lorg/bukkit/event/inventory/InventoryType;Ljava/util/function/Supplier;)V	기준=#77697ba0ed3d	T-264 P2b: Furnace 클래스를 Paper 이름으로 옮김 — Furnace 생성자(이벤트 사본 칸·핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/inventory/CraftSaddledInventory	<init>(Lorg/domi/furnace/api/inventory/Inventory;Ljava/util/function/Supplier;)V	기준=#77697ba0ed3d	의도한 차이 — Furnace 말 칸은 NMS Container 가 아니라 플러그인 API 인벤토리 핸들(Entity.container)을 감싼다
 descriptor	org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial	<init>(Lorg/bukkit/NamespacedKey;)V	기준=#68124ebb6a97	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다

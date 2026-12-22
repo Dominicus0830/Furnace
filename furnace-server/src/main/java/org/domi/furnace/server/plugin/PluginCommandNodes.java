@@ -25,7 +25,6 @@ import org.domi.furnace.api.command.CommandSender;
 import org.domi.furnace.api.command.CommandSourceView;
 import org.domi.furnace.api.plugin.FurnacePlugin;
 import org.domi.furnace.api.profiler.Timing;
-import org.domi.furnace.api.text.NamedTextColor;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.brigadier.ArgumentBuilder;
@@ -208,16 +207,14 @@ final class PluginCommandNodes {
     // ---- 실행·수정자
 
     private int run(CommandBuilder.Executor ex, CommandContext<CommandSource> ctx) throws CommandSyntaxException {
-        CommandSender sender = host.sender(ctx.getSource());
-        if (CommandRegistryImpl.refuseDisabled(plugin, ctx, sender)) return 0;
+        if (CommandRegistryImpl.refuseDisabled(plugin, ctx)) return 0;
         long t0 = exec.start();
         try {
             return ex.run(context(ctx));
         } catch (CommandParseException e) {
             throw syntax(e);
         } catch (Throwable t) {
-            log.error("Command exception: /{}", ctx.getInput(), t);
-            sender.sendMessage(Text.translatable("command.failed").color(NamedTextColor.RED));
+            CommandRegistryImpl.reportFailure(ctx, t);
             return 0;
         } finally {
             exec.stop(t0);

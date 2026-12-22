@@ -30,6 +30,9 @@ public final class NmsContainerInventory implements org.domi.furnace.api.invento
     /** 앞쪽 컨테이너. */
     public Container container() { return container; }
 
+    /** 뒤쪽 컨테이너(없으면 null). */
+    public Container more() { return more; }
+
     private ItemStack at(int slot) {
         int first = container.getContainerSize();
         return more != null && slot >= first ? more.getItem(slot - first) : container.getItem(slot);

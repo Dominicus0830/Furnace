@@ -41,13 +41,14 @@ class SpawnNpcsRegionTest {
             world.startTicking();
             Object[] holder = new Object[2];
             var done = new CountDownLatch(1);
-            world.runAt(0.5, 0.5, region -> {
+            // 청크 한가운데 둔다 — 가장자리면 20틱 안에 옆 청크로 걸어 나갈 수 있고, 그 청크는 둘레가 다 안 올라와 엔티티 틱을 안 받는다(바닐라)
+            world.runAt(8.5, 8.5, region -> {
                 var lvl = region.level();
                 var v = new Villager(lvl, lvl.nextEntityId());
-                v.moveTo(0.5, -60, 0.5, 0, 0);
+                v.moveTo(7.5, -60, 8.5, 0, 0);
                 lvl.addFreshEntity(v);
                 var c = new Cow(lvl, lvl.nextEntityId());
-                c.moveTo(2.5, -60, 0.5, 0, 0);
+                c.moveTo(9.5, -60, 8.5, 0, 0);
                 lvl.addFreshEntity(c);
                 holder[0] = v;
                 holder[1] = c;
