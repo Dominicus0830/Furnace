@@ -135,7 +135,18 @@ class net.minecraft.world.level.storage.loot.parameters.LootContextParams
 class net.minecraft.world.level.storage.loot.parameters.LootContextParamSet
 class net.minecraft.world.level.storage.loot.parameters.LootContextParamSets
 class net.minecraft.world.level.storage.loot.LootParams
+# 플러그인이 만든 전리품 표: 손 조각이 내용을 들고, 굴리기는 Paper 몸통이 아래 형식들로 한다(서버 데이터 팩 표는 서버 다리)
 class net.minecraft.world.level.storage.loot.LootTable
+ref net.minecraft.world.level.storage.loot.LootContext
+  getRandom
+ref net.minecraft.world.level.storage.loot.LootContext$Builder
+  <init>
+  withOptionalRandomSeed
+  create
+ref net.minecraft.world.level.storage.loot.LootPool
+ref net.minecraft.world.level.storage.loot.functions.LootItemFunction
+ref net.minecraft.world.level.storage.loot.functions.LootItemFunctions
+  compose
 # 길 종류 캐시(ServerLevel.pathTypesByPosCache — 설계 level-shim-roots-design 1.1): 손 하위 클래스 NmsPathTypeCache 가 늘 계산(서버 길찾기와 같은 답)
 ref net.minecraft.world.level.pathfinder.PathType
 ref net.minecraft.world.level.pathfinder.PathTypeCache

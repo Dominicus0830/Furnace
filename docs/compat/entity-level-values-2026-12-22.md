@@ -1,14 +1,9 @@
-# 게임 규칙 묶음과 엔티티·레벨의 남은 작은 값 (2026-12-22)
+# 엔티티·레벨의 남은 작은 값 (2026-12-22)
 
 ⑥ 묶음. 앞 묶음은 `entity-common-fields-2026-12-22.md`. 풀린 메서드는 로컬 측정으로 70개(막힌 몸통 2,672 → 2,602)다.
 
 ## 게임 규칙(`GameRules`)
-- `getRule` 이 주는 값은 지금처럼 그 월드의 규칙을 가리키는 보기다. `new BooleanValue(type, 값)`·`type.createRule()`·`copy()` 로 만든 값은 제 값을 든다.
-- `createTag`·`copy`·`assignFrom`·`new GameRules(DynamicLike)`·`visitGameRuleTypes` 는 이 보기만 거친다. 월드에 쓰는 길은 `/gamerule` 과 같은 하나뿐이라 알림·스폰 청크 다시 잡기를 두 번 하지 않는다.
-- 규칙의 갈래(`Category`)와 정수 범위(`spawnChunkRadius` 0~32)는 바닐라 1.21.1 표 그대로이고, 기본값은 서버의 규칙 표에서 처음 물을 때 읽는다.
-- `updateFromArgument` 는 Paper 처럼 `WorldGameRuleChangeEvent` 를 내고 이벤트에 남은 값을 쓴다.
-- 알리는 규칙(`reducedDebugInfo`·`doLimitedCrafting`·`doImmediateRespawn`·`spawnChunkRadius`)의 `onChanged` 를 월드에 속하지 않은 값으로 부르면 `UnsupportedNmsCall`. 바닐라라면 접속자가 월드와 다른 값을 듣게 된다.
-- `GameRules.register`(플러그인 규칙)는 막아 둔다. Furnace 의 규칙 등록은 주인 플러그인과 이름공간이 필요하다.
+같은 날 다른 묶음이 규칙 표와 `register` 까지 다시 써서 그쪽을 쓴다(`docs/feature-parity/context-notes/2026-12-22-rules-loot-tables.md`).
 
 ## 서버에 새로 생긴 것
 | 값 | 서버 | 관측 |

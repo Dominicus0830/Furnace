@@ -1,4 +1,4 @@
-# 게임 규칙·날갯짓·차원 이동 표시 (entity-level-values) — 2026-12-22
+# 날갯짓·차원 이동 표시 (entity-level-values) — 2026-12-22
 
 - `isChangingDimension` 은 `ServerPlayer.isInvulnerableTo` 에서 피해 종류를 가리지 않는다. 그래서 확인 전에는 `/kill` 도 듣지 않는다.
 - 이 표시를 켜는 곳은 `ServerPlayer.changeDimension` 하나다. 플러그인 월드 이동은 `PlayerList.respawn` 이라 켜지 않는다.

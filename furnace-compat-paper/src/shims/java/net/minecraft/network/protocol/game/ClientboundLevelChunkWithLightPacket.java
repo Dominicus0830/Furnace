@@ -14,6 +14,8 @@ class ClientboundLevelChunkWithLightPacket implements NmsPacket {
     private final int z;
     private final ClientboundLevelChunkPacketData chunkData;
     private final ClientboundLightUpdatePacketData lightData;
+    /** Paper: 광물 숨기기가 끝나 보내도 되는가 — 이 서버의 청크 패킷은 만들 때 이미 끝나 있다. */
+    private volatile boolean ready = true;
 
     /** 이 모듈 전용: 값으로. 패킷 라이브러리가 빈 패킷을 만들 때도 쓴다(필드는 그 뒤 라이브러리가 채운다). */
     private ClientboundLevelChunkWithLightPacket(int x, int z, ClientboundLevelChunkPacketData chunkData, ClientboundLightUpdatePacketData lightData) {

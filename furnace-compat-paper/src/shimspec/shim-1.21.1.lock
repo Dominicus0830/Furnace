@@ -271,6 +271,7 @@ M	net/minecraft/data/worldgen/BootstrapContext	register	(Lnet/minecraft/resource
 C	net/minecraft/data/worldgen/NoiseData	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/data/worldgen/NoiseData
 M	net/minecraft/data/worldgen/NoiseData	bootstrap	(Lnet/minecraft/data/worldgen/BootstrapContext;)V	9	-
+C	net/minecraft/locale/Language	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/ConnectionProtocol	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/network/ConnectionProtocol;>;	-	paper-server-1.21.1
 E	net/minecraft/network/ConnectionProtocol	5
 F	net/minecraft/network/ConnectionProtocol	CONFIGURATION	Lnet/minecraft/network/ConnectionProtocol;	16409	-
@@ -5943,8 +5944,25 @@ C	net/minecraft/world/level/storage/PrimaryLevelData	33	java/lang/Object	net/min
 C	net/minecraft/world/level/storage/ServerLevelData	1537	java/lang/Object	net/minecraft/world/level/storage/WritableLevelData	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/WorldData	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/WritableLevelData	1537	java/lang/Object	net/minecraft/world/level/storage/LevelData	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/storage/loot/LootContext	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/loot/LootContext
+M	net/minecraft/world/level/storage/loot/LootContext	getRandom	()Lnet/minecraft/util/RandomSource;	1	-
+C	net/minecraft/world/level/storage/loot/LootContext$Builder	33	java/lang/Object	-	-	9	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/loot/LootContext$Builder
+M	net/minecraft/world/level/storage/loot/LootContext$Builder	<init>	(Lnet/minecraft/world/level/storage/loot/LootParams;)V	1	-
+M	net/minecraft/world/level/storage/loot/LootContext$Builder	create	(Ljava/util/Optional;)Lnet/minecraft/world/level/storage/loot/LootContext;	1	(Ljava/util/Optional<Lnet/minecraft/resources/ResourceLocation;>;)Lnet/minecraft/world/level/storage/loot/LootContext;
+M	net/minecraft/world/level/storage/loot/LootContext$Builder	withOptionalRandomSeed	(J)Lnet/minecraft/world/level/storage/loot/LootContext$Builder;	1	-
+C	net/minecraft/world/level/storage/loot/LootContextUser	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/loot/LootContextUser
 C	net/minecraft/world/level/storage/loot/LootParams	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/storage/loot/LootPool	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/loot/LootPool
 C	net/minecraft/world/level/storage/loot/LootTable	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/storage/loot/functions/LootItemFunction	1537	java/lang/Object	net/minecraft/world/level/storage/loot/LootContextUser,java/util/function/BiFunction	Ljava/lang/Object;Lnet/minecraft/world/level/storage/loot/LootContextUser;Ljava/util/function/BiFunction<Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/storage/loot/LootContext;Lnet/minecraft/world/item/ItemStack;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/loot/functions/LootItemFunction
+C	net/minecraft/world/level/storage/loot/functions/LootItemFunctions	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/loot/functions/LootItemFunctions
+M	net/minecraft/world/level/storage/loot/functions/LootItemFunctions	compose	(Ljava/util/List;)Ljava/util/function/BiFunction;	9	(Ljava/util/List<+Ljava/util/function/BiFunction<Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/storage/loot/LootContext;Lnet/minecraft/world/item/ItemStack;>;>;)Ljava/util/function/BiFunction<Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/storage/loot/LootContext;Lnet/minecraft/world/item/ItemStack;>;
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParam	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParamSet	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParamSets	33	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -6051,12 +6069,10 @@ M	net/minecraft/world/scores/ScoreAccess	unlock	()V	1025	-
 C	net/minecraft/world/scores/ScoreHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/scores/Scoreboard	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/scores/Scoreboard
-F	net/minecraft/world/scores/Scoreboard	objectivesByCriteria	Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap;	18	Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap<Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;Ljava/util/List<Lnet/minecraft/world/scores/Objective;>;>;
 M	net/minecraft/world/scores/Scoreboard	<init>	()V	1	-
 M	net/minecraft/world/scores/Scoreboard	addObjective	(Ljava/lang/String;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria$RenderType;ZLnet/minecraft/network/chat/numbers/NumberFormat;)Lnet/minecraft/world/scores/Objective;	1	-
 M	net/minecraft/world/scores/Scoreboard	addPlayerTeam	(Ljava/lang/String;)Lnet/minecraft/world/scores/PlayerTeam;	1	-
 M	net/minecraft/world/scores/Scoreboard	addPlayerToTeam	(Ljava/lang/String;Lnet/minecraft/world/scores/PlayerTeam;)Z	1	-
-M	net/minecraft/world/scores/Scoreboard	forAllObjectives	(Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;Lnet/minecraft/world/scores/ScoreHolder;Ljava/util/function/Consumer;)V	17	(Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;Lnet/minecraft/world/scores/ScoreHolder;Ljava/util/function/Consumer<Lnet/minecraft/world/scores/ScoreAccess;>;)V
 M	net/minecraft/world/scores/Scoreboard	getDisplayObjective	(Lnet/minecraft/world/scores/DisplaySlot;)Lnet/minecraft/world/scores/Objective;	1	-
 M	net/minecraft/world/scores/Scoreboard	getObjective	(Ljava/lang/String;)Lnet/minecraft/world/scores/Objective;	1	-
 M	net/minecraft/world/scores/Scoreboard	getObjectiveNames	()Ljava/util/Collection;	1	()Ljava/util/Collection<Ljava/lang/String;>;

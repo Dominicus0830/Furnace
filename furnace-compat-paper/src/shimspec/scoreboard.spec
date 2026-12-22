@@ -22,8 +22,6 @@ class net.minecraft.world.scores.DisplaySlot
   TEAM_YELLOW = (17, "sidebar.team.yellow")
   TEAM_WHITE = (18, "sidebar.team.white")
 ref net.minecraft.world.scores.Scoreboard
-  objectivesByCriteria:Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap; => bound port   # 서버 점수판 보기는 서버 목표로 만든 표(12-22)
-  forAllObjectives
   <init>
   addObjective
   addPlayerTeam
