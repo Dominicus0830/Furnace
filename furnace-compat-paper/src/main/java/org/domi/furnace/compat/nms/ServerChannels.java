@@ -1,0 +1,162 @@
+package org.domi.furnace.compat.nms;
+
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelHandler;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.ChannelInitializer;
+import io.netty.channel.ChannelPipeline;
+import io.netty.channel.DefaultChannelId;
+import io.netty.channel.embedded.EmbeddedChannel;
+import io.papermc.paper.network.ChannelInitializeListenerHolder;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.SocketAddress;
+import net.minecraft.network.Connection;
+import org.domi.furnace.api.internal.ChannelHook;
+import org.domi.furnace.api.internal.Internals;
+
+/**
+ * 플러그인이 새 접속의 통로에 끼어드는 자리. Paper 에서 쓰는 두 길을 모두 받는다.
+ * <ul>
+ *   <li>{@link ChannelInitializeListenerHolder} 에 등록(ViaVersion 등)</li>
+ *   <li>{@code ServerConnectionListener.channels} 의 서버 소켓 채널에 처리기를 달거나 접속 받는 처리기의 {@code childHandler} 를 바꿔 끼움(packetevents 등)</li>
+ * </ul>
+ * 끼어든 플러그인이 있을 때 들어온 접속에만 가상 채널을 만들어({@link WireLink}) 바닐라 서버와 같은 순서로 이 길들을 지나게 한다. 없으면 접속마다 이
+ * 검사 하나뿐이고 패킷에는 아무것도 더하지 않는다.
+ */
+public final class ServerChannels {
+
+    private ServerChannels() {}
+
+    /** 바닐라 서버 소켓 채널 자리의 가상 채널. 플러그인이 {@code channelRead(새 접속 채널)} 을 가로챈다. */
+    private static final class Listening extends EmbeddedChannel {
+        Listening(ChannelHandler acceptor) {
+            super(DefaultChannelId.newInstance(), acceptor);
+        }
+
+        @Override
+        protected SocketAddress localAddress0() { return bound(); }
+
+        @Override
+        protected SocketAddress remoteAddress0() { return null; }
+    }
+
+    /**
+     * netty 의 {@code ServerBootstrap$ServerBootstrapAcceptor} 자리(같은 처리기 이름·{@code childHandler} 필드 — 옛 방식 플러그인은 이 필드를 갈아 끼운다):
+     * 새 접속 채널에 {@code childHandler} 를 달고 등록한다.
+     */
+    private static final class Acceptor extends ChannelInboundHandlerAdapter {
+        private volatile ChannelHandler childHandler = ORIGINAL;
+
+        @Override
+        public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
+            VirtualChannel child = (VirtualChannel) msg;
+            child.pipeline().addLast(childHandler);
+            child.register();
+        }
+
+        @Override
+        public boolean isSharable() { return true; }
+    }
+
+    /** 바닐라 접속 초기화: 처리기를 바닐라 이름으로 달고 Paper 리스너를 부른다. */
+    @ChannelHandler.Sharable
+    private static final class Child extends ChannelInitializer<Channel> {
+        @Override
+        protected void initChannel(Channel channel) {
+            ((VirtualChannel) channel).wire().connection().compatConfigure();
+            ChannelInitializeListenerHolder.callListeners(channel);
+        }
+
+        @Override
+        public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
+            ((VirtualChannel) ctx.channel()).initFailure = cause;
+            super.exceptionCaught(ctx, cause);
+        }
+    }
+
+    private static final Child ORIGINAL = new Child();
+    private static final Acceptor ACCEPTOR = new Acceptor();
+    private static final Listening LISTENING = new Listening(null);
+
+    static {
+        LISTENING.pipeline().addLast("ServerBootstrap$ServerBootstrapAcceptor#0", ACCEPTOR);
+    }
+
+    private static SocketAddress bound() {
+        String ip = NmsServerState.localIp(null);
+        int port = NmsServerFields.port(null);
+        return ip == null || ip.isEmpty() ? new InetSocketAddress(port) : new InetSocketAddress(ip, port);
+    }
+
+    /** 새 접속을 받는 자리를 서버에 건다. 여러 번 불러도 된다. 서버가 없으면(모양만 보는 시험) 걸 곳이 없다. */
+    public static void install() {
+        if (org.domi.furnace.api.Furnace.serverOrNull() != null) Internals.get().onChannelOpen(HOOK);
+    }
+
+    private static final ChannelHook HOOK = new ChannelHook() {
+        @Override
+        public void opened(Object real) { ServerChannels.opened((Channel) real); }
+
+        @Override
+        public void entering(Object real, org.domi.furnace.api.entity.Player player) {
+            WireLink link = anyLink ? WireLink.of(real) : null;
+            if (link != null) link.connection().compatEntering(player);
+        }
+    };
+
+    /** 바닐라 {@code ServerConnectionListener.channels} 에 드는 것. */
+    public static ChannelFuture listening() { return LISTENING.newSucceededFuture(); }
+
+    private static volatile boolean anyLink;
+
+    /** 이 플레이어 접속이 열릴 때 만든 연결(없으면 null). */
+    public static Connection connectionOf(java.util.function.Supplier<org.domi.furnace.api.entity.Player> player) {
+        if (!anyLink) return null;
+        org.domi.furnace.api.internal.ConnectionInternals net = Internals.get().connection(player.get());
+        WireLink link = net == null ? null : WireLink.of(net.channel());
+        return link == null ? null : link.connection();
+    }
+
+    /** 다른 다리(ProtocolLib)가 맡은 플러그인의 처리기는 새 접속 통로에 끼우지 않는다 — 이미 접속마다 따로 이어져 있다. */
+    private static boolean intercepted() {
+        ChannelPipeline p = LISTENING.pipeline();
+        ClassLoader covered = Connection.compatCovered();
+        boolean any = ACCEPTOR.childHandler != ORIGINAL;
+        for (var e : p) {
+            ChannelHandler h = e.getValue();
+            if (h == ACCEPTOR) continue;
+            if (covered != null && h.getClass().getClassLoader() == covered) p.remove(h);
+            else any = true;
+        }
+        return any;
+    }
+
+    /** 진짜 접속 채널이 만들어졌다(그 접속의 네트워크 스레드, 아직 아무것도 읽지 않았다). */
+    static void opened(Channel real) {
+        WireLink link;
+        synchronized (LISTENING) {   // 바닐라에서 이 자리는 접속 받는 스레드 하나가 돈다
+            if (!intercepted() && ChannelInitializeListenerHolder.getListeners().isEmpty()) return;
+            link = new WireLink(real);
+            LISTENING.pipeline().fireChannelRead(link.connection().compatVirtual());
+        }
+        Throwable failure = link.connection().compatVirtual().initFailure;
+        if (failure == null) {
+            try {
+                LISTENING.checkException();
+            } catch (Exception e) {
+                failure = e;
+            }
+        }
+        if (failure != null || !link.connection().compatVirtual().isRegistered()) {   // 바닐라처럼 초기화하지 못한 접속은 닫는다
+            NmsCaller.warnOnceAs("netty", "channel-init", "compat.netty-init-failed", String.valueOf(failure));
+            real.close();
+            link.connection().disconnected();
+            return;
+        }
+        anyLink = true;
+        link.attach();
+    }
+}

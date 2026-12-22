@@ -825,6 +825,9 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public void onChannelOpen(org.domi.furnace.api.internal.ChannelHook hook) { host.core().channelOpenHook(hook); }
+
+    @Override
     public org.domi.furnace.api.world.World wrapWorld(Object internalWorld) {
         if (internalWorld instanceof World w) {
             WorldHandle h = host.worldHandle(w.dimension());

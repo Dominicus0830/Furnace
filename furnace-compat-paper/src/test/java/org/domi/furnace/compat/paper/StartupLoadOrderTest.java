@@ -64,6 +64,24 @@ class StartupLoadOrderTest {
         }
     }
 
+    /** Paper 는 모든 플러그인을 만든 다음 차례로 onLoad 를 부른다 — 딸린 플러그인의 생성자가 앞 플러그인의 onLoad 보다 먼저다. */
+    @Test
+    void allPluginsAreConstructedBeforeTheFirstOnLoad() throws Exception {
+        System.clearProperty("furnace.test.order");
+        String body = "package %1$s; public final class P extends org.bukkit.plugin.java.JavaPlugin { static void log(String s) { System.setProperty(\"furnace.test.order\","
+                + " System.getProperty(\"furnace.test.order\", \"\") + s + ' '); } public P() { log(\"%1$s:new\"); } @Override public void onLoad() { log(\"%1$s:load\"); } }";
+        List<Path> jars = new ArrayList<>();
+        for (String n : List.of("pa", "pb")) {
+            jars.add(org.domi.furnace.compat.paper.fixtures.JarCompiler.jar(tmp.resolve(n + ".jar"), "name: " + n + "\nversion: '1'\nmain: " + n + ".P\napi-version: '1.21'\n"
+                    + (n.equals("pb") ? "depend: [pa]\n" : ""), java.util.Map.of(n + ".P", body.formatted(n)), java.util.Set.of()));
+        }
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(true).pluginJar(jars.get(0)).pluginJar(jars.get(1)).start()) {
+            assertEquals("pa:new pb:new pa:load pb:load ", System.getProperty("furnace.test.order"));
+        } finally {
+            System.clearProperty("furnace.test.order");
+        }
+    }
+
     @Test
     void withoutStartupPluginsOnlyOnLoadSeesNoWorlds() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(true).pluginJar(jar("Only", null)).start()) {

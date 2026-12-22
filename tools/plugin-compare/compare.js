@@ -164,6 +164,10 @@ function snapshot (bot) {
     if (meta[3]) extra.push('nameVisible')
     return `${e.username || e.name} @${round(e.position.x)},${round(e.position.y)},${round(e.position.z)} ${extra.join(' ')}`.trim()
   }).sort()
+  // 발 둘레 5×4×5 칸의 블록 — 다른 버전 클라이언트에게 청크가 맞게 옮겨졌는지 본다
+  const near = {}
+  for (let x = -2; x <= 2; x++) for (let y = -2; y <= 1; y++) for (let z = -2; z <= 2; z++) { const b = bot.blockAt(me.position.floored().offset(x, y, z)); const n = b ? b.name : '없음'; near[n] = (near[n] || 0) + 1 }
+  state.blocks = Object.entries(near).map(([n, c]) => `${n}x${c}`).sort()
   state.inventory = bot.inventory.slots.map((s, i) => s && `${i}: ${itemText(s, bot)}`).filter(Boolean)
   const w = bot.currentWindow
   state.window = w ? [`title=${text(w.title, bot)} type=${w.type}`, ...w.slots.slice(0, w.inventoryStart).map((s, i) => s && `${i}: ${itemText(s, bot)}`).filter(Boolean)] : []
@@ -187,8 +191,8 @@ function snapshot (bot) {
   return state
 }
 
-async function connect (server, name, record) {
-  const bot = mineflayer.createBot({ host: '127.0.0.1', port: server.port, username: name, version: '1.21.1', plugins: { resource_pack: false }, hideErrors: true })
+async function connect (server, name, record, version = '1.21.1') {
+  const bot = mineflayer.createBot({ host: '127.0.0.1', port: server.port, username: name, version, plugins: { resource_pack: false }, hideErrors: true })
   bot.on('message', (msg, position) => { if (position !== 'game_info') record.push('chat', msg.toMotd()) })
   bot._client.on('action_bar', p => record.push('actionbar', text(p.text, bot)))
   bot._client.on('system_chat', p => { if (p.isActionBar) record.push('actionbar', text(p.content, bot)) })
@@ -211,8 +215,13 @@ async function act (step, ctx) {
   const bot = ctx.bots[step.bot || ctx.first]
   if (step.console !== undefined) ctx.server.console(step.console)
   else if (step.chat !== undefined) bot.chat(step.chat)
-  else if (step.join) ctx.bots[step.join] = await connect(ctx.server, step.join, ctx.record)
+  else if (step.join) ctx.bots[step.join] = await connect(ctx.server, step.join, ctx.record, step.version)
   else if (step.quit) { const b = ctx.bots[step.quit]; b.leaving = true; b.quit(); delete ctx.bots[step.quit] }
+  else if (step.walk) {
+    bot.setControlState('forward', true)
+    await sleep(step.walk)
+    bot.setControlState('forward', false)
+  } else if (step.place) await bot.placeBlock(bot.blockAt(new Vec3(...step.place)), new Vec3(0, 1, 0))
   else if (step.look) await bot.lookAt(new Vec3(...step.look), true)
   else if (step.dig) await bot.dig(bot.blockAt(new Vec3(...step.dig)), true)
   else if (step.useBlock) await bot.activateBlock(bot.blockAt(new Vec3(...step.useBlock)), new Vec3(0, 1, 0))
@@ -243,7 +252,7 @@ async function runSide (side, jar, scenario, opts, port) {
     for (const command of ['gamerule doDaylightCycle false', 'gamerule doWeatherCycle false', 'gamerule doMobSpawning false', 'gamerule spawnRadius 0', 'gamerule randomTickSpeed 0', 'setworldspawn 0 -60 0', ...(scenario.setup || [`op ${first}`])]) server.console(command)
     await sleep(1000)
     record.open('접속')
-    ctx.bots[first] = await connect(server, first, record)
+    ctx.bots[first] = await connect(server, first, record, scenario.version)
     await sleep(3000)
     server.console(`tp ${first} 0.5 -60 0.5 0 0`)
     await sleep(2000)

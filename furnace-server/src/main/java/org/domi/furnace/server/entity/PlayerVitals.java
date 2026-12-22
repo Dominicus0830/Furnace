@@ -447,6 +447,9 @@ public final class PlayerVitals {
     /** 마지막 환경 조사에서 몸이 물속이었나(Entity.isInWater). */
     public synchronized boolean isInWater() { return inWater; }
 
+    /** 피해를 받지 않는 능력(크리에이티브·관전이거나 플러그인이 켠 것). */
+    public synchronized boolean abilityInvulnerable() { return abilities.invulnerable; }
+
     public synchronized boolean isFlying() { return abilities.flying; }
 
     /** Abilities.mayfly. */

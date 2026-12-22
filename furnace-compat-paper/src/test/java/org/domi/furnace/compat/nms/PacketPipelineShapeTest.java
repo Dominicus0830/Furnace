@@ -95,14 +95,22 @@ class PacketPipelineShapeTest {
             import org.bukkit.plugin.java.JavaPlugin;
             public final class PipePlugin extends JavaPlugin {
                 @Override public void onEnable() {
-                    net.minecraft.server.MinecraftServer.getServer().getConnection();
-                    net.minecraft.server.MinecraftServer.getServer().getConnection();
+                    var conn = net.minecraft.server.MinecraftServer.getServer().getConnection();
+                    for (var f : conn.getClass().getDeclaredFields()) {
+                        if (!f.getGenericType().getTypeName().contains("ChannelFuture")) continue;
+                        try {
+                            f.setAccessible(true);
+                            getLogger().info("listening channels " + ((java.util.List<?>) f.get(conn)).size());
+                        } catch (ReflectiveOperationException e) {
+                            throw new IllegalStateException(e);
+                        }
+                    }
                 }
             }
             """;
 
     @Test
-    void pluginTouchingThePipelineEntranceIsWarnedOnce() throws Exception {
+    void pluginTouchingThePipelineEntranceGetsTheListeningChannelWithoutAWarning() throws Exception {
         Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
         ListAppender<ILoggingEvent> logs = new ListAppender<>();
         logs.start();
@@ -110,10 +118,10 @@ class PacketPipelineShapeTest {
         try {
             Path jar = JarCompiler.jar(tmp.resolve("pipe.jar"), YML, Map.of("pipe.PipePlugin", PLUGIN), Set.of("net.minecraft."));
             try (FurnaceTestServer server = FurnaceTestServer.builder().pluginJar(jar).start()) {
-                List<String> hits = logs.list.stream().map(ILoggingEvent::getFormattedMessage)
-                        .filter(m -> m.contains("PipeUser") && m.contains("packet pipeline")).toList();
-                assertEquals(1, hits.size(), () -> String.join("\n", hits));
-                assertTrue(hits.get(0).contains("do not work"));
+                // 예전에는 이 길이 이어져 있지 않아 "동작하지 않는다"고 경고했다 — 이제 새 접속이 이 채널을 지난다(PacketBytesTest)
+                List<String> lines = logs.list.stream().map(ILoggingEvent::getFormattedMessage).filter(m -> m.contains("PipeUser")).toList();
+                assertTrue(lines.stream().anyMatch(m -> m.contains("listening channels 1")), () -> String.join("\n", lines));
+                assertTrue(lines.stream().noneMatch(m -> m.contains("packet pipeline")), () -> String.join("\n", lines));
             }
         } finally {
             root.detachAppender(logs);

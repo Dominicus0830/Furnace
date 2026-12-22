@@ -41,6 +41,9 @@ final class ConnectionInternalsImpl implements ConnectionInternals {
     }
 
     @Override
+    public Object channel() { return channel; }
+
+    @Override
     public void tap(Tap tap) { packets.connectionTap(player, tap == null ? null : new Adapter(tap)); }
 
     @Override

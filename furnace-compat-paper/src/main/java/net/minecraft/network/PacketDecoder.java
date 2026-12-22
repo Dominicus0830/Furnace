@@ -17,6 +17,16 @@ public class PacketDecoder<T extends PacketListener> extends ByteToMessageDecode
 
     public PacketDecoder(ProtocolInfo<T> protocolInfo) { this.protocolInfo = protocolInfo; }
 
+    /** 패킷 바이트가 지나는 접속이면 진짜 채널과 잇는 처리기 — 플러그인 처리기를 지난 본문을 서버에 넘긴다(해석은 서버가 한다). */
+    volatile org.domi.furnace.compat.nms.WireLink wire;
+
+    @Override
+    public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
+        org.domi.furnace.compat.nms.WireLink w = wire;
+        if (w != null && msg instanceof ByteBuf) w.toServer(msg);
+        else super.channelRead(ctx, msg);
+    }
+
     /** 호환 모듈 전용. */
     public ProtocolInfo<T> protocolInfoForCompat() { return protocolInfo; }
 

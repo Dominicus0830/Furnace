@@ -538,6 +538,22 @@ public interface Internals {
     /** 접속 하나의 네트워크 스레드·패킷 길 다리(호환 계층 전용). 연결이 없는 플레이어(가짜 플레이어)면 null. */
     default ConnectionInternals connection(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("connection"); }
 
+    /**
+     * <b>호환 어댑터 전용</b>: 새 접속의 통로가 만들어질 때와 그 접속이 게임에 들어갈 때 진짜 채널({@code io.netty.channel.Channel})을 받을 곳을 건다
+     * (하나뿐, null 이면 뗀다). 패킷 하나의 본문([VarInt id][본문], 압축·암호화 없음)이 오가는 자리는
+     * {@link #PACKET_BYTES_BEFORE} 바로 앞이다. 걸지 않으면 접속은 아무 비용도 내지 않는다. 불안정.
+     */
+    default void onChannelOpen(ChannelHook hook) { throw new UnsupportedOperationException("onChannelOpen"); }
+
+    /** {@link #onChannelOpen} 의 채널에서 서버의 접속 처리기 이름 — 이 바로 앞에 단 처리기가 압축을 푼 패킷 본문을 본다. */
+    String PACKET_BYTES_BEFORE = "handler";
+
+    /** 접속의 압축이 켜졌음을 알리는 채널 사용자 이벤트(압축 처리기가 달린 바로 뒤, 서버 채널의 머리에서부터 흐른다). */
+    Object COMPRESSION_ENABLED = new Object() {
+        @Override
+        public String toString() { return "furnace:compression_enabled"; }
+    };
+
     /** 레지스트리 늦은 쓰기 다리(호환 계층 전용 — NMS 바이옴 등록·태그 다시 묶기). */
     default RegistryInternals registries() { throw new UnsupportedOperationException("registries"); }
 
