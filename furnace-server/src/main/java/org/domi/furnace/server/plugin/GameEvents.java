@@ -261,6 +261,15 @@ public interface GameEvents {
 
     default void chunkLoad(String dimension, int cx, int cz) {}
 
+    /** RegionTickStartEvent·RegionTickEndEvent 를 듣는 처리기가 있는가. 거짓이면 region 틱은 아래 둘을 부르지 않는다. */
+    default boolean wantsRegionTick() { return false; }
+
+    /** region 틱 머리(그 region 스레드, 월드 진행 앞). 끝에 regionTickEnd 로 돌려줄 보기, 부를 것이 없으면 null. */
+    default org.domi.furnace.api.world.RegionTick regionTickStart(org.domi.furnace.server.world.Region r, boolean worldTicking) { return null; }
+
+    /** region 틱 끝(그 region 스레드). nanos 는 regionTickStart 부터 잰 시간. 보기를 닫는다. */
+    default void regionTickEnd(org.domi.furnace.api.world.RegionTick view, long nanos) {}
+
     /** 월드 저장 시작(Paper ServerLevel.save 맨 앞). */
     default void worldSave(String dimension) {}
 

@@ -722,7 +722,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             return RegionFuture.wrap(CompletableFuture.failedFuture(new IllegalArgumentException("invalid position: " + at)));
         }
         ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
-        CompletableFuture<Entity> f = world.submitAtOwnedChunk(cp, r -> spawnOn(r, cp, id, at));
+        CompletableFuture<Entity> f = world.submitAtOwnedChunk(cp, r -> spawnOn(r, cp, id, at, "CUSTOM", true));
         return RegionFuture.wrap(f != null ? f : CompletableFuture.failedFuture(new IllegalStateException("the chunk is not loaded: " + cp)));
     }
 
@@ -735,7 +735,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             return RegionFuture.wrap(CompletableFuture.failedFuture(ex));
         }
         ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
-        CompletableFuture<Entity> f = world.submitAtOwnedChunk(cp, r -> spawnOn(r, cp, id, at, prepare));
+        CompletableFuture<Entity> f = world.submitAtOwnedChunk(cp, r -> spawnOn(r, cp, id, at, "CUSTOM", true, prepare));
         return RegionFuture.wrap(f != null ? f : CompletableFuture.failedFuture(new IllegalStateException("the chunk is not loaded: " + cp)));
     }
 
@@ -745,13 +745,16 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
         Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "spawnNow");
         if (r == null) throw new IllegalStateException("the chunk is not loaded: " + cp);
-        return spawnOn(r, cp, id, at, prepare);
+        return spawnOn(r, cp, id, at, "CUSTOM", true, prepare);
     }
 
-    private Entity spawnOn(Region r, ChunkPos cp, String id, Location at) { return spawnOn(r, cp, id, at, null); }
+    private Entity spawnOn(Region r, ChunkPos cp, String id, Location at, String reason, boolean randomizeData) {
+        return spawnOn(r, cp, id, at, reason, randomizeData, null);
+    }
 
     /** 소유 스레드에서: /summon 과 같은 경로로 만든다. 스폰 이벤트가 취소되면 null. */
-    private Entity spawnOn(Region r, ChunkPos cp, String id, Location at, java.util.function.Consumer<org.domi.furnace.server.entity.Entity> prepare) {
+    private Entity spawnOn(Region r, ChunkPos cp, String id, Location at, String reason, boolean randomizeData,
+                           java.util.function.Consumer<org.domi.furnace.server.entity.Entity> prepare) {
         if (!r.chunkLoaded(cp)) throw new IllegalStateException("the chunk is not loaded: " + cp);
         var level = r.level();
         // /summon 과 같은 경로(SummonCommand.summonAt): 종류 id 만 든 태그로 만들고, 몹은 finalizeSpawn(COMMAND)
@@ -762,12 +765,12 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         e.moveTo(at.x(), at.y(), at.z(), at.yaw(), at.pitch());
         if (e instanceof org.domi.furnace.server.entity.AreaEffectCloud cloud) cloud.applyNewObjectDefaults();   // Paper 는 새 객체(반경 3·지속 600)
         if (e instanceof org.domi.furnace.server.entity.FireworkRocketEntity rocket) rocket.applyNewObjectDefaults();   // Paper 는 새 로켓 생성자(수명 10 + 난수)
-        if (e instanceof org.domi.furnace.server.entity.Mob mob) {
+        if (randomizeData && e instanceof org.domi.furnace.server.entity.Mob mob) {   // Paper: randomizeData 가 거짓이면 finalizeSpawn 을 건너뛴다
             if (mob instanceof org.domi.furnace.server.entity.Villager v) v.setFinalizeReason(org.domi.furnace.server.entity.spawn.SpawnReason.COMMAND);
             mob.finalizeSpawnGroup(level.random(), level.getCurrentDifficultyAt(mob.blockPosition()), null);
         }
         if (prepare != null) prepare.accept(e);
-        if (!level.addFreshEntityWithPassengers(e.spawnReason("CUSTOM"))) return null;   // EntitySpawnEvent 취소(또는 UUID 겹침)
+        if (!level.addFreshEntityWithPassengers(e.spawnReason(reason))) return null;   // EntitySpawnEvent 취소(또는 UUID 겹침)
         return EntityHandle.of(host, e);
     }
 
@@ -785,6 +788,33 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         bolt.setVisualOnly(effect);
         level.strikeLightning(bolt, GameEvents.LIGHTNING_CUSTOM);
         return EntityHandle.of(host, bolt);
+    }
+
+    @Override
+    public Entity spawnArrowNow(String type, Location at, double dx, double dy, double dz, float speed, float spread) {
+        ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
+        Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "spawnArrowNow");
+        if (r == null || !r.chunkLoaded(cp)) throw new IllegalStateException("the chunk is not loaded: " + cp);
+        var level = r.level();
+        var tag = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        tag.putString("id", type);
+        var e = org.domi.furnace.server.entity.Entities.load(level, tag);
+        if (!(e instanceof org.domi.furnace.server.entity.AbstractArrow p)) throw new IllegalArgumentException("not an arrow type: " + type);
+        p.moveTo(at.x(), at.y(), at.z(), at.yaw(), at.pitch());
+        p.shoot(dx, dy, dz, speed, spread);
+        level.addFreshEntity(p);   // Paper 는 결과를 보지 않고 만든 화살을 돌려준다
+        return EntityHandle.of(host, p);
+    }
+
+    @Override
+    public Location findLightningNow(Location at, boolean target) {
+        ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
+        Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "findLightningNow");
+        if (r == null || !r.chunkLoaded(cp)) throw new IllegalStateException("the chunk is not loaded: " + cp);
+        var level = r.level();
+        var pos = new org.domi.furnace.server.block.Pos((int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z()));
+        var found = target ? level.findLightningTargetAround(pos, true) : level.findLightningRod(pos);
+        return found == null ? null : new Location(at.world(), found.x(), found.y(), found.z());
     }
 
     @Override
@@ -828,7 +858,16 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
         Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "spawnEntityNow");
         if (r == null) throw new IllegalStateException("the chunk is not loaded: " + cp);
-        return spawnOn(r, cp, id, at);
+        return spawnOn(r, cp, id, at, "CUSTOM", true);
+    }
+
+    @Override
+    public Entity spawnEntityNow(String type, Location at, String reason, boolean randomizeData) {
+        String id = spawnableId(type, at);
+        ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
+        Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "spawnEntityNow");
+        if (r == null) throw new IllegalStateException("the chunk is not loaded: " + cp);
+        return spawnOn(r, cp, id, at, reason, randomizeData);
     }
 
     /** Paper CraftWorld#createExplosion: 원인 엔티티·플레이어를 서버 쪽으로 풀고 ServerLevel.explode 와 같이 폭발한다. 취소되지 않았으면 true. */

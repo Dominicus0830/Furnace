@@ -1016,6 +1016,7 @@ F	net/minecraft/world/entity/Entity	portalCooldown	I	1	-
 F	net/minecraft/world/entity/Entity	portalProcess	Lnet/minecraft/world/entity/PortalProcessor;	1	-
 F	net/minecraft/world/entity/Entity	projectileSource	Lorg/bukkit/projectiles/ProjectileSource;	1	-
 F	net/minecraft/world/entity/Entity	random	Lnet/minecraft/util/RandomSource;	17	-
+F	net/minecraft/world/entity/Entity	removalReason	Lnet/minecraft/world/entity/Entity$RemovalReason;	2	-
 F	net/minecraft/world/entity/Entity	tags	Ljava/util/Set;	18	Ljava/util/Set<Ljava/lang/String;>;
 F	net/minecraft/world/entity/Entity	tickCount	I	1	-
 F	net/minecraft/world/entity/Entity	type	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
@@ -1370,10 +1371,12 @@ F	net/minecraft/world/entity/LivingEntity	dead	Z	4	-
 F	net/minecraft/world/entity/LivingEntity	deathTime	I	1	-
 F	net/minecraft/world/entity/LivingEntity	discardFriction	Z	2	-
 F	net/minecraft/world/entity/LivingEntity	drops	Ljava/util/ArrayList;	1	-
+F	net/minecraft/world/entity/LivingEntity	frictionState	Lnet/kyori/adventure/util/TriState;	1	-
 F	net/minecraft/world/entity/LivingEntity	hurtDuration	I	1	-
 F	net/minecraft/world/entity/LivingEntity	hurtTime	I	1	-
 F	net/minecraft/world/entity/LivingEntity	isTickingEffects	Z	2	-
 F	net/minecraft/world/entity/LivingEntity	jumping	Z	1	-
+F	net/minecraft/world/entity/LivingEntity	lastClimbablePos	Ljava/util/Optional;	2	Ljava/util/Optional<Lnet/minecraft/core/BlockPos;>;
 F	net/minecraft/world/entity/LivingEntity	lastHurtByMobTimestamp	I	1	-
 F	net/minecraft/world/entity/LivingEntity	lastHurtByPlayerTime	I	1	-
 F	net/minecraft/world/entity/LivingEntity	lastHurtMobTimestamp	I	2	-
@@ -2932,6 +2935,7 @@ F	net/minecraft/world/entity/player/Player	cooldowns	Lnet/minecraft/world/item/I
 F	net/minecraft/world/entity/player/Player	experienceLevel	I	1	-
 F	net/minecraft/world/entity/player/Player	experienceProgress	F	1	-
 F	net/minecraft/world/entity/player/Player	inventoryMenu	Lnet/minecraft/world/inventory/InventoryMenu;	17	-
+F	net/minecraft/world/entity/player/Player	sleepCounter	I	1	-
 F	net/minecraft/world/entity/player/Player	totalExperience	I	1	-
 M	net/minecraft/world/entity/player/Player	isSwimming	()Z	1	-
 C	net/minecraft/world/entity/player/ProfilePublicKey	65585	java/lang/Record	-	-	-	paper-server-1.21.1
@@ -4156,10 +4160,17 @@ F	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	lastVibrationFre
 C	net/minecraft/world/level/block/entity/SculkShriekerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider,net/minecraft/world/level/gameevent/vibrations/VibrationSystem	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/SculkShriekerBlockEntity	warningLevel	I	1	-
 C	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	net/minecraft/world/WorldlyContainer	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	animationStatus	Lnet/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus;	2	-
 F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	itemStacks	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	openCount	I	1	-
 F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	progress	F	2	-
 F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	progressOld	F	2	-
+C	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus;>;	16409	paper-server-1.21.1
+E	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus	4
+F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus	CLOSED	Lnet/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus;	16409	-
+F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus	CLOSING	Lnet/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus;	16409	-
+F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus	OPENED	Lnet/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus;	16409	-
+F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus	OPENING	Lnet/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus;	16409	-
 C	net/minecraft/world/level/block/entity/SignBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/commands/CommandSource	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/SignBlockEntity	backText	Lnet/minecraft/world/level/block/entity/SignText;	2	-
 F	net/minecraft/world/level/block/entity/SignBlockEntity	frontText	Lnet/minecraft/world/level/block/entity/SignText;	2	-

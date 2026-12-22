@@ -24,6 +24,7 @@ class HumanEntityWindowsPluginTest {
             commands:
               win: {}
               cur: {}
+              mt: {}
             """;
 
     private static final String PLUGIN = """
@@ -51,6 +52,25 @@ class HumanEntityWindowsPluginTest {
                             log("cur.mirror=" + p.getItemOnCursor().getAmount());
                             p.setItemOnCursor(null);
                             log("cur.cleared=" + p.getItemOnCursor().getType());
+                            return true;
+                        }
+                        if (command.getName().equals("mt")) {
+                            InventoryView a = MenuType.ANVIL.create(p, net.kyori.adventure.text.Component.text("Tt"));
+                            log("mt.pre=" + a.getType() + "," + a.getTitle());
+                            try { a.getTopInventory(); log("mt.preread=no"); } catch (UnsupportedOperationException e) { log("mt.preread=throws"); }
+                            a.open();
+                            log("mt.after=" + a.getTopInventory().getType() + "," + (a instanceof org.bukkit.inventory.view.AnvilView) + "," + a.getTitle());
+                            InventoryView g = MenuType.GENERIC_9X3.create(p, net.kyori.adventure.text.Component.text("Cc"));
+                            p.openInventory(g);
+                            log("mt.chest=" + p.getOpenInventory().getTopInventory().getSize());
+                            InventoryView l = MenuType.LOOM.create(p, net.kyori.adventure.text.Component.text("Ll"));
+                            p.openInventory(l);
+                            log("mt.loom=" + p.getOpenInventory().getType());
+                            for (MenuType.Typed<?> mt : java.util.List.of(MenuType.FURNACE, MenuType.BLAST_FURNACE, MenuType.SMOKER, MenuType.BREWING_STAND, MenuType.BEACON, MenuType.LECTERN, MenuType.CRAFTER_3X3)) {
+                                InventoryView w = mt.create(p, net.kyori.adventure.text.Component.text("W-" + mt.getKey().getKey()));
+                                w.open();
+                                log("mt.blockless=" + mt.getKey().getKey() + ":" + p.getOpenInventory().getType() + ":" + p.getOpenInventory().getTitle());
+                            }
                             return true;
                         }
                         Location far = p.getLocation().add(500, 0, 0);
@@ -101,6 +121,22 @@ class HumanEntityWindowsPluginTest {
             assertTrue(log.contains("win.types=WORKBENCH,ANVIL,LOOM,GRINDSTONE,STONECUTTER,CARTOGRAPHY,SMITHING,ENCHANTING,"), log.toString());
             assertTrue(log.contains("open=WORKBENCH") && log.contains("open=ENCHANTING"), "InventoryOpenEvent 가 각 창마다: " + log);
             assertTrue(log.contains("win.open=ENCHANTING,container.enchant"), log.toString());
+
+            log.clear();
+            tp.command("mt");
+            tp.sync();
+            server.tick(8);
+            tp.sync();
+            assertNull(MenuProbe.failure, () -> "명령이 던졌다: " + MenuProbe.failure);
+            assertTrue(log.contains("mt.pre=ANVIL,Tt"), log.toString());
+            assertTrue(log.contains("mt.preread=throws"), "열리기 전에 칸을 만지면 UnsupportedFeature: " + log);
+            assertTrue(log.contains("mt.after=ANVIL,true,Tt"), "열린 뒤엔 열린 진짜 창으로 넘기고 create 의 제목으로 열린다: " + log);
+            assertTrue(log.contains("open=CHEST"), "열기는 나중 틱에 이뤄진다: " + log);
+            assertTrue(log.contains("mt.loom=LOOM"), log.toString());
+            for (String k : new String[] {"furnace:FURNACE", "blast_furnace:BLAST_FURNACE", "smoker:SMOKER", "brewing_stand:BREWING", "beacon:BEACON", "lectern:LECTERN", "crafter_3x3:CRAFTER"}) {
+                String[] kv = k.split(":");
+                assertTrue(log.contains("mt.blockless=" + kv[0] + ":" + kv[1] + ":W-" + kv[0]), "블록 없는 창이 준 제목으로 열린다: " + k + " " + log);
+            }
         }
     }
 }

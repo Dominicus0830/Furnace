@@ -62,6 +62,23 @@ public class CraftPersistentDataContainer extends io.papermc.paper.persistence.P
     @Override
     public void readFromBytes(byte[] bytes, boolean clear) throws java.io.IOException { body.readFromBytes(bytes, clear); }
 
+    /** Paper {@code clear()}: 모든 항목을 지운다(주인 스레드 규칙은 몸이 따른다). */
+    public void clear() {
+        for (NamespacedKey key : new java.util.ArrayList<>(body.getKeys())) body.remove(key);
+    }
+
+    /**
+     * Paper {@code toTagCompound()}: 항목들을 담은 새 compound(복사본 — 고쳐도 컨테이너는 그대로).
+     * 몸이 낸 Paper 와 같은 바이트(이름 없는 compound)를 읽어 만든다. 내보낼 수 없는 값 종류가 있으면 IllegalStateException.
+     */
+    public net.minecraft.nbt.CompoundTag toTagCompound() {
+        try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.ByteArrayInputStream(body.serializeToBytes()))) {
+            return net.minecraft.nbt.NbtIo.read(in);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("cannot export the persistent data container as NBT", e);
+        }
+    }
+
     @Override
     public boolean equals(Object o) { return o instanceof CraftPersistentDataContainer c && body.equals(c.body); }
 
