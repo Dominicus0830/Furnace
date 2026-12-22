@@ -223,8 +223,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** 열린 플러그인 Menu 의 제목을 바꾼다(같은 창 번호로 화면을 다시 열고 내용을 다시 보낸다). 연결 스레드에서 불러야 한다. */
         default void retitlePluginMenu(org.domi.furnace.server.plugin.MenuSession session, org.domi.furnace.api.text.Text title) {}
 
-        /** 이 플레이어의 연결 스레드에서 실행한다. 어느 스레드에서든. */
-        default void execute(Runnable task) { task.run(); }
+        /** 창을 여닫는 일을 부른 순서대로 실행한다(플러그인이 창 이벤트를 들으면 플레이어 region 의 틱 스레드에서). 어느 스레드에서든. */
+        default void menuTask(Runnable task) { task.run(); }
 
         /** Paper saveData: 지금 상태를 플레이어 파일(&lt;uuid&gt;.dat)에 쓴다(통계·발전 과제는 아니다). 다 쓰면 written 완료. 어느 스레드에서든. */
         default void saveData(java.util.concurrent.CompletableFuture<Void> written) {
