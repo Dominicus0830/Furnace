@@ -135,6 +135,17 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
     }
 
     /** region 스레드서 호출 — 디스크 저장용(of + 높이맵 4종·생성 블록 엔티티·엔티티·미지 NBT 사본). */
+    /** 사용자 블록 표시가 사는 청크 영속 데이터 자리(ChunkBukkitValues."furnace:custom_blocks"). 불러올 때 컬럼으로 옮기고 영속 데이터에서는 뺀다. */
+    public static final String CUSTOM_BLOCKS_PDC = "ChunkBukkitValues", CUSTOM_BLOCKS_KEY = "furnace:custom_blocks";
+
+    /** 불러오기: extra 의 영속 데이터에 사용자 블록 표시가 있으면 컬럼으로 옮기고 그 키를 뺀다(영속 데이터가 비면 그것도). */
+    public static void takeCustomBlocks(NbtCompound extra, ChunkColumn col) {
+        if (extra == null || !(extra.tags().get(CUSTOM_BLOCKS_PDC) instanceof NbtCompound pdc)
+                || !(pdc.tags().remove(CUSTOM_BLOCKS_KEY) instanceof org.domi.furnace.server.net.io.nbt.NbtList list)) return;
+        col.loadCustomBlocks(list);
+        if (pdc.tags().isEmpty()) extra.tags().remove(CUSTOM_BLOCKS_PDC);
+    }
+
     public static ChunkSnapshot forSave(int chunkX, int chunkZ, ChunkColumn col) {
         ChunkSnapshot base = of(chunkX, chunkZ, col);
         // 저장본에는 아직 열지 않은 전리품 상자의 LootTable·LootTableSeed 도 남긴다(클라이언트로는 보내지 않는다).
@@ -173,6 +184,13 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
         List<NbtCompound> entities = new ArrayList<>();
         for (NbtCompound e : col.generatedEntities()) entities.add(e.copy());
         NbtCompound extra = col.extraNbt() == null ? null : col.extraNbt().copy();
+        var customBlocks = col.customBlocksNbt(chunkX, chunkZ);
+        if (customBlocks != null) {   // 사용자 블록 표시는 청크 영속 데이터의 한 키로(Paper 도 ChunkBukkitValues 를 그대로 보존한다)
+            if (extra == null) extra = new NbtCompound();
+            NbtCompound pdc = extra.tags().get(CUSTOM_BLOCKS_PDC) instanceof NbtCompound c ? c : new NbtCompound();
+            pdc.putList(CUSTOM_BLOCKS_KEY, customBlocks);
+            extra.putCompound(CUSTOM_BLOCKS_PDC, pdc);
+        }
         if (!col.structures().isEmpty()) {
             if (extra == null) extra = new NbtCompound();
             extra.putCompound("structures", col.structures().toNbt());

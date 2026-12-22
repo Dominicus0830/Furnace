@@ -171,6 +171,9 @@ public class BlockBehavior {
         return player.destroySpeed(state) / hardness / (float) div;
     }
 
+    /** 이 블록을 캐면 드롭이 나오는 도구인가(Player.hasCorrectToolForDrops(state)). 사용자 블록은 흉내 낼 상태로 판정한다. */
+    public boolean correctToolForDrops(BlockActor player, int state) { return player.hasCorrectToolForDrops(state); }
+
     /** Block.destroy(level, pos, state): 플레이어 파괴로 칸이 지워진 뒤. */
     public void destroy(BlockLevel level, Pos pos, int state) {}
 

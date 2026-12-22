@@ -188,7 +188,8 @@ public final class FluidTicker {
             int f = spreads[dir];
             if (f < 0) continue;
             Pos np = pos.relative(dir);
-            int ns = level.getBlockState(np);
+            int ns = stateIfLoaded(level, np);
+            if (ns < 0) continue;   // Paper: 안 올라온 청크 쪽으로는 흐르지 않는다(이벤트도 없다)
             if (canSpreadTo(level, pos, bs, dir, np, ns, level.getFluidState(np), Fluids.type(f))
                     && level.gameEvents().blockFromTo(level.dimension(), pos, bs, np, dir)) {   // 플러그인 BlockFromToEvent
                 spreadTo(level, pos, np, ns, dir, f, water);
@@ -201,7 +202,8 @@ public final class FluidTicker {
         int maxAmount = 0, sources = 0;
         for (int dir : Dir.HORIZONTAL) {
             Pos np = pos.relative(dir);
-            int ns = level.getBlockState(np);
+            int ns = stateIfLoaded(level, np);
+            if (ns < 0) continue;   // Paper getBlockStateIfLoaded
             int nf = B.fluid(ns);
             if (same(nf, water) && canPassThroughWall(dir, level, pos, state, np, ns)) {
                 if (Fluids.isSource(nf)) sources++;
@@ -284,8 +286,9 @@ public final class FluidTicker {
             if ((dx | dz) < 0 || dx >= W || dz >= W) throw new IllegalStateException("fluid spread cell is out of range: " + dx + "," + dz);
             return dx * W + dz;
         }
+        /** 그 칸의 상태(청크가 안 올라왔으면 -1 — Paper getBlockStateIfLoaded). */
         int state(BlockLevel level, int i, Pos p) {
-            if (!hasState[i]) { states[i] = level.getBlockState(p); hasState[i] = true; }
+            if (!hasState[i]) { states[i] = stateIfLoaded(level, p); hasState[i] = true; }
             return states[i];
         }
     }
@@ -300,6 +303,7 @@ public final class FluidTicker {
             Pos np = pos.relative(dir);
             int key = SpreadCache.idx(pos, np);
             int ns = c.state(level, key, np);
+            if (ns < 0) continue;
             int nf = B.fluid(ns);
             int newFluid = getNewLiquid(level, np, ns, water);
             if (canPassThrough(level, Fluids.type(newFluid), pos, state, dir, np, ns, nf, water)) {
@@ -326,6 +330,7 @@ public final class FluidTicker {
             Pos np = pos.relative(dir);
             int key = SpreadCache.idx(origin, np);
             int ns = c.state(level, key, np);
+            if (ns < 0) continue;
             int nf = B.fluid(ns);
             if (canPassThrough(level, flowing, pos, state, dir, np, ns, nf, water)) {
                 if (c.holes[key] == 0) {
@@ -402,6 +407,16 @@ public final class FluidTicker {
                 }
             }
         }
+    }
+
+    /**
+     * Paper Level#getBlockStateIfLoaded: 청크가 안 올라왔으면 -1(높이 밖은 청크를 보지 않고 void_air). Paper 의 "Prevent chunk loading from Fluid Flowing"
+     * 패치가 옆으로 퍼지기·새 유체 계산·퍼질 방향·경사 거리 네 곳에서 이것으로 읽어 안 올라온 청크 쪽은 건너뛴다(바닐라는 getBlockState 라 void_air).
+     * 그래서 BlockFromToEvent 의 목적 칸은 늘 올라온 청크다.
+     */
+    private static int stateIfLoaded(BlockLevel level, Pos p) {
+        if (!level.isOutsideBuildHeight(p.y()) && !level.hasChunkAt(p)) return -1;
+        return level.getBlockState(p);
     }
 
     /** Level.isLoaded: 높이 안이고 청크가 있다. */
