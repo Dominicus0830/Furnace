@@ -1168,7 +1168,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setFireworkShotAtAngle(boolean value) { if (writable()) firework().setShotAtAngle(value); }
 
-        @Override public java.util.UUID fireworkSpawningEntity() { check(); return firework().ownerUuid(); }
+        @Override public java.util.UUID fireworkSpawningEntity() { check(); return firework().spawningEntity(); }
 
         @Override public org.domi.furnace.api.item.ItemStack fireworkItem() { check(); return ApiConvert.item(firework().getItem(), host.core().world().itemRegistry()); }
 
@@ -3750,7 +3750,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setFlashes(int flashes) { if (writable()) b.setFlashes(flashes); }
 
-        @Override public boolean effect() { check(); return b.isVisualOnly(); }
+        @Override public boolean effect() { check(); return b.isEffect(); }
 
         @Override
         public java.util.UUID causingPlayer() {

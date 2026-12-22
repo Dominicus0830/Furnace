@@ -36,6 +36,8 @@ public class GlowSquid extends Squid {
         return hurt;
     }
 
+    @Override protected String inkParticle() { return "glow_squid_ink"; }
+
     @Override protected String getSquirtSound() { return "entity.glow_squid.squirt"; }
 
     @Override public String getAmbientSound() { return "entity.glow_squid.ambient"; }

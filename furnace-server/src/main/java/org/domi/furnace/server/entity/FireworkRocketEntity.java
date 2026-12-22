@@ -16,6 +16,8 @@ public class FireworkRocketEntity extends Projectile {
     private int life, lifetime;
     /** 붙은 생물(바닐라 attachedToEntity — 저장하지 않는다): 서버 {@link Player} 나 {@link LivingEntity}. */
     private Object attached;
+    /** Paper spawningEntity: 폭죽을 쏜 엔티티의 UUID(플레이어·쇠뇌, 발사기는 null). 소유자를 나중에 바꿔도 그대로다. */
+    private java.util.UUID spawningEntity;
 
     public FireworkRocketEntity(ChunkLevel level, int id) { super(EntityType.FIREWORK_ROCKET, level, id); }
 
@@ -41,6 +43,14 @@ public class FireworkRocketEntity extends Projectile {
         setOwner(shooter);
         entityData.set(DATA_ATTACHED_TO_TARGET, shooter.entityId());
         attached = shooter;
+        spawningEntity = shooter.uuid();
+    }
+
+    public java.util.UUID spawningEntity() { return spawningEntity; }
+
+    public FireworkRocketEntity spawnedBy(java.util.UUID who) {
+        spawningEntity = who;
+        return this;
     }
 
     /** 붙은 생물({@link Player} 나 {@link LivingEntity}, 없으면 null). */
@@ -258,6 +268,7 @@ public class FireworkRocketEntity extends Projectile {
         tag.putInt("LifeTime", lifetime);
         tag.putCompound("FireworksItem", ItemStackNbt.write(getItem()));
         tag.putBoolean("ShotAtAngle", isShotAtAngle());
+        if (spawningEntity != null) tag.putIntArray("SpawningEntity", uuidToInts(spawningEntity));
     }
 
     @Override
@@ -267,6 +278,9 @@ public class FireworkRocketEntity extends Projectile {
         lifetime = tag.getIntOr0("LifeTime");
         entityData.set(DATA_ID_FIREWORKS_ITEM, tag.tags().get("FireworksItem") instanceof NbtCompound c ? ItemStackNbt.read(c) : defaultItem());
         if (tag.contains("ShotAtAngle")) setShotAtAngle(tag.getBoolean("ShotAtAngle"));
+        if (tag.tags().get("SpawningEntity") instanceof int[] u && u.length == 4) {
+            spawningEntity = new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
+        }
     }
 
     /** 폭죽은 속도가 아니라 대상 위치 − 폭죽 위치. */

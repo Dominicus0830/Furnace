@@ -347,6 +347,7 @@ public final class RangedWeapons {
         if (crossbow && isFirework(ammo)) {
             var rocket = new FireworkRocketEntity(level, level.nextEntityId(), p.x(), p.eyeY() - 0.15F, p.z(), ammo);
             rocket.setOwner(p);
+            rocket.spawnedBy(p.uuid());
             rocket.setShotAtAngle(true);
             return rocket;
         }
