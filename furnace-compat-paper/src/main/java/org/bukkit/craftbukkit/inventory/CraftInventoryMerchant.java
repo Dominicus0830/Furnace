@@ -24,6 +24,14 @@ public class CraftInventoryMerchant extends CraftInventory implements MerchantIn
         this.active = active;
     }
 
+    private net.minecraft.world.inventory.MerchantContainer slots;
+
+    @Override
+    public net.minecraft.world.inventory.MerchantContainer getInventory() {
+        if (slots == null) slots = new org.domi.furnace.compat.nms.NmsHandleMerchantContainer(this);
+        return slots;
+    }
+
     @Override
     public int getSelectedRecipeIndex() { return selected.getAsInt(); }
 
