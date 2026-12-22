@@ -5871,6 +5871,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // 이 연결에 직접 쓰는 패킷(접속 직후 스폰 청크·차원 이동·보더 초기화 …)도 플레이어별 층(가상 블록·바이옴·개인 보더·변장)을 거친다 —
         // Player.send 로 나가는 것과 같은 ViewRewriter 이고, 차원 이름도 여기서 LoginPlay·Respawn 을 지나며 알게 된다.
         Player view = player != null ? player : joining;
+        if (view != null) view.observeOutgoing(packet);
         if (mainRunner == Thread.currentThread()) {   // 전역 스레드가 맡은 동안: 인코딩·쓰기는 이벤트 루프에서, 부른 순서대로(Player.send 와 같은 대기열)
             try {
                 ctx.executor().execute(() -> sendNow(ctx, view, packet));
@@ -5884,7 +5885,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     private void sendNow(ChannelHandlerContext ctx, Player view, Packet packet) {
         if (view != null) {
-            view.observeOutgoing(packet);
             Object out = view.viewRewriter().rewrite(view, packet);
             if (out != packet) {
                 if (out instanceof Packet[] many) {
