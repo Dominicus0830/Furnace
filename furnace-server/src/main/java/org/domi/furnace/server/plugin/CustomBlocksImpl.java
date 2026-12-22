@@ -438,6 +438,14 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
     public boolean current(CustomBlockEntry entry, CustomBlockLogic logic) { return logic instanceof Logic l && l.reg == regs.get(entry.key()); }
 
     @Override
+    public void copied(BlockLevel level, Pos pos, CustomBlockEntry entry) {
+        Reg r = regs.get(entry.key());
+        if (r == null) return;
+        var h = new Handle(r, level, pos, entry, null);
+        call(r, "copied", () -> r.type().behavior().copied(h));
+    }
+
+    @Override
     public boolean playerStepOn(BlockLevel level, Pos pos, CustomBlockEntry entry, int state, org.domi.furnace.server.entity.Player player) {
         Reg r = regs.get(entry.key());
         if (r == null || r.carrier() != state) return false;

@@ -15,6 +15,13 @@ public final class Clearables {
         return be instanceof ContainerBlockEntity || be instanceof JukeboxBlockEntity || be instanceof LecternBlockEntity;
     }
 
+    /** 칸을 바꾸기 전에 그 칸의 블록 엔티티를 {@link #tryClear(Object, BlockLevel)} 하고, 사용자 블록 표시에 담긴 것(등록이 빠져 잠든 것 포함)도 버린다. */
+    public static void clearAt(BlockLevel level, org.domi.furnace.server.block.Pos pos) {
+        var custom = level.customBlockAt(pos);
+        if (custom != null) custom.cell().clearContent();
+        else tryClear(level.getBlockEntity(pos), level);
+    }
+
     /**
      * 바닐라 clearContent(종류별):
      * 담는 블록 엔티티·모닥불·조각된 책장은 칸을 모두 비운다(전리품 표는 그대로 — getItems().clear()).

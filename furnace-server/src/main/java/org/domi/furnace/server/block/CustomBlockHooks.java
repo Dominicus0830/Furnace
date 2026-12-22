@@ -25,6 +25,9 @@ public final class CustomBlockHooks {
         /** logic 이 지금 등록된 entry 종류의 것인가(등록이 바뀌었으면 거짓 — 블록 엔티티를 내리고 다시 만든다). */
         boolean current(CustomBlockEntry entry, CustomBlockLogic logic);
 
+        /** 등록된 종류의 칸이 복사로 생겼다(표시는 이미 달려 있다). */
+        void copied(BlockLevel level, Pos pos, CustomBlockEntry entry);
+
         /** 플레이어가 그 칸을 디뎠다(플레이어 이동의 stepOn 자리). 등록된 종류라 처리했으면 true. */
         boolean playerStepOn(BlockLevel level, Pos pos, CustomBlockEntry entry, int state, org.domi.furnace.server.entity.Player player);
 
@@ -61,6 +64,28 @@ public final class CustomBlockHooks {
     public static void uninstall(Handler h) { if (handler == h) handler = null; }
 
     public static int epoch() { return epoch; }
+
+    /** 표시 entry 가 붙은 state 칸이 지금 사용자 블록으로 동작하는가(등록된 종류이고 state 가 그 바탕 상태). */
+    public static boolean active(CustomBlockEntry entry, int state) {
+        Handler h = handler;
+        return h != null && h.appearance(entry, state) >= 0;
+    }
+
+    /**
+     * 표시 없이 놓인 복사 칸에 표시를 단다(구조물 배치·/clone, 블록을 모두 놓은 뒤). 동작하는 종류면 state 로 칸을 맞추고 단 뒤 copied 를 부른다. 등록되지 않은
+     * 종류의 칸은 바닐라 블록이므로 칸이 state 그대로일 때만 잠든 표시를 옮긴다(놓는 동안 바닐라 규칙으로 바뀌었으면 원래 칸에서도 지워졌을 표시다).
+     */
+    public static void finishCopy(BlockLevel level, Pos pos, int state, CustomBlockEntry entry, int flags) {
+        boolean active = active(entry, state);
+        if (!active && level.getBlockState(pos) != state) return;
+        if (level.setCustomBlock(pos, state, entry, flags) && active) notifyCopied(level, pos, entry);
+    }
+
+    /** 표시를 단 채 놓은 복사 칸을 동작에 알린다. 그 사이 빠졌으면(생존 조건 등) 아무것도 하지 않는다. */
+    public static void notifyCopied(BlockLevel level, Pos pos, CustomBlockEntry entry) {
+        Handler h = handler;
+        if (h != null && entry.samePlacement(level.customBlockAt(pos))) h.copied(level, pos, entry);
+    }
 
     /** 그냥 놓인 바닐라 블록의 보이는 상태 표(CustomBlocks#showVanillaAs), 없으면 null. 고치지 않는다. */
     public static int[] vanillaLooks() { return vanillaLooks; }
