@@ -944,6 +944,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
         NamedBlockEntityFields.write(serverBlockEntity(blockEntity, key), key, value);
     }
 
+    @Override
+    public java.util.Map<String, String> blockEntityComponentsNow(Object blockEntity) {
+        return java.util.Map.copyOf(org.domi.furnace.server.item.ComponentPatch.ofNormalized(
+                serverBlockEntity(blockEntity, "BlockEntity#components").components()).apiForm().components());
+    }
+
+    @Override
+    public void blockEntitySetComponentsNow(Object blockEntity, java.util.Map<String, String> components) {
+        var be = serverBlockEntity(blockEntity, "BlockEntity#components");
+        java.util.Map<String, Object> raw = new java.util.LinkedHashMap<>();
+        for (var e : components.entrySet()) raw.put(e.getKey(), org.domi.furnace.server.item.Snbt.parse(e.getValue()));
+        be.setComponents(org.domi.furnace.server.item.ComponentPatch.of(raw).entries());
+    }
+
     /** 필드 리다이렉트 대상: 해석한 서버 블록 엔티티만(생성 NBT 손잡이는 필드가 없다). */
     private static org.domi.furnace.server.block.entity.BlockEntity serverBlockEntity(Object blockEntity, String key) {
         if (blockEntity instanceof org.domi.furnace.server.block.entity.BlockEntity be) return be;
@@ -1944,6 +1958,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SUPPORTING_BLOCK -> supportingBlock(e);
             case LAST_LAVA_CONTACT -> posArray(e.lastLavaContactPos());
             case LAST_CLIMBABLE_POS -> posArray(living(e, "lastClimbablePos").lastClimbablePos());
+            case PATROL_TARGET -> posArray(raider(e).getPatrolTarget());
             case FRICTION_STATE -> living(e, "frictionState").frictionState;
             case INVULNERABLE_TIME -> e instanceof org.domi.furnace.server.entity.LivingEntity le ? le.invulnerableTime : 0;
             case EXP_SOURCE_ENTITY_ID -> {
@@ -2013,6 +2028,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case LAST_LAVA_CONTACT -> e.setLastLavaContactPos(posOf((int[]) f.value()));
             case LAST_CLIMBABLE_POS -> living(e, "lastClimbablePos").lastClimbablePos(posOf((int[]) f.value()));
+            case PATROL_TARGET -> raider(e).setPatrolTargetRaw(posOf((int[]) f.value()));
             case FRICTION_STATE -> living(e, "frictionState").frictionState = (Integer) f.value();
             case INVULNERABLE_TIME -> {
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.invulnerableTime = (Integer) f.value();
@@ -3249,6 +3265,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case LAST_LAVA_CONTACT -> posArray(sp.lastLavaContactPos());
             case LAST_CLIMBABLE_POS -> throw new UnsupportedOperationException("a player does not track the last climbable position");
+            case PATROL_TARGET -> throw new IllegalArgumentException("a player is not a patrolling monster");
             case FRICTION_STATE -> sp.vitals().frictionState();
             case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
             case INVULNERABLE_TIME -> v.invulnerableTime();
@@ -3296,6 +3313,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case LAST_LAVA_CONTACT -> sp.setLastLavaContactPos(posOf((int[]) value));
             case LAST_CLIMBABLE_POS -> throw new UnsupportedOperationException("a player does not track the last climbable position");
+            case PATROL_TARGET -> throw new IllegalArgumentException("a player is not a patrolling monster");
             case FRICTION_STATE -> sp.vitals().setFrictionState((Integer) value);
             case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
             case INVULNERABLE_TIME -> v.setInvulnerableTime((Integer) value);
@@ -4262,6 +4280,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public boolean syncChunkWrites() {
         var s = host.core().settings();
         return s != null && s.get().syncChunkWrites;   // server.properties 가 없는 시험 서버는 기본값(거짓)
+    }
+
+    private static org.domi.furnace.server.entity.Raider raider(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.Raider r) return r;
+        throw new IllegalArgumentException("not a patrolling monster: " + e.type().name());
     }
 
     private static org.domi.furnace.server.entity.LivingEntity living(org.domi.furnace.server.entity.Entity e, String what) {

@@ -2770,6 +2770,8 @@ M	net/minecraft/world/entity/monster/MagmaCube	<init>	(Lnet/minecraft/world/enti
 C	net/minecraft/world/entity/monster/Monster	1057	net/minecraft/world/entity/PathfinderMob	net/minecraft/world/entity/monster/Enemy	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/monster/Monster	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Monster;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/PatrollingMonster	1057	net/minecraft/world/entity/monster/Monster	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/monster/PatrollingMonster	patrolLeader	Z	2	-
+F	net/minecraft/world/entity/monster/PatrollingMonster	patrolTarget	Lnet/minecraft/core/BlockPos;	2	-
 F	net/minecraft/world/entity/monster/PatrollingMonster	patrolling	Z	2	-
 M	net/minecraft/world/entity/monster/PatrollingMonster	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/PatrollingMonster;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Phantom	33	net/minecraft/world/entity/FlyingMob	net/minecraft/world/entity/monster/Enemy	-	-	paper-server-1.21.1

@@ -190,6 +190,9 @@ public abstract class Raider extends Monster {
 
     public void setPatrolTarget(Pos p) { patrolTarget = p; patrolling = true; }
 
+    /** 호환 필드 리다이렉트(Paper patrolTarget 대입): 순찰 중 표시는 건드리지 않고 목표만 바꾼다(null 이면 비움). */
+    public void setPatrolTargetRaw(Pos p) { patrolTarget = p; }
+
     public boolean hasPatrolTarget() { return patrolTarget != null; }
 
     public void setPatrolling(boolean v) { patrolling = v; }
