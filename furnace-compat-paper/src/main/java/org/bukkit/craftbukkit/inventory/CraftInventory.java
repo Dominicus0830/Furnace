@@ -176,7 +176,7 @@ public class CraftInventory implements Inventory {
     @Override
     public ItemStack getItem(int index) {
         check(index);
-        return readSlot(index).isEmpty() ? null : new ItemStack(mirror(index));
+        return readSlot(index).isEmpty() ? null : CraftItemStack.furnaceMirror(mirror(index));
     }
 
     @Override
@@ -196,7 +196,7 @@ public class CraftInventory implements Inventory {
     private ItemStack[] slice(int from, int to) {
         List<org.domi.furnace.api.item.ItemStack> all = readAll();
         ItemStack[] out = new ItemStack[to - from];
-        for (int i = from; i < to; i++) out[i - from] = all.get(i).isEmpty() ? null : new ItemStack(mirror(i));
+        for (int i = from; i < to; i++) out[i - from] = all.get(i).isEmpty() ? null : CraftItemStack.furnaceMirror(mirror(i));
         return out;
     }
 

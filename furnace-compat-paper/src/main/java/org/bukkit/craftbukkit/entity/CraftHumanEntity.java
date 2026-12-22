@@ -276,7 +276,7 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
     /** Paper getItemOnCursor: 열린 창(없으면 인벤토리 창)의 커서. */
     @Override
     public org.bukkit.inventory.ItemStack getItemOnCursor() {
-        return new org.bukkit.inventory.ItemStack(new org.domi.furnace.compat.paper.CursorSlot(human()));   // 거울: 고치면 커서가 바뀐다
+        return org.bukkit.craftbukkit.inventory.CraftItemStack.furnaceMirror(new org.domi.furnace.compat.paper.CursorSlot(human()));   // 거울: 고치면 커서가 바뀐다
     }
 
     /** Paper setItemOnCursor: 커서를 바꾸고 바로 클라이언트에 보낸다(CraftBukkit 은 넣은 사본을 쓴다). */

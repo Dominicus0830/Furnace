@@ -1610,6 +1610,7 @@ C	net/minecraft/world/entity/ai/attributes/AttributeModifier	65585	java/lang/Rec
 R	net/minecraft/world/entity/ai/attributes/AttributeModifier	id	Lnet/minecraft/resources/ResourceLocation;	-
 R	net/minecraft/world/entity/ai/attributes/AttributeModifier	amount	D	-
 R	net/minecraft/world/entity/ai/attributes/AttributeModifier	operation	Lnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;	-
+C	net/minecraft/world/entity/ai/attributes/AttributeSupplier	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/attributes/Attributes	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/attributes/RangedAttribute	33	net/minecraft/world/entity/ai/attributes/Attribute	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/behavior/AnimalMakeLove	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/animal/Animal;>;	-	paper-server-1.21.1
