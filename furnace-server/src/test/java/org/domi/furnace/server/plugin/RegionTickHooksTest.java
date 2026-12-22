@@ -161,6 +161,47 @@ class RegionTickHooksTest {
         assertTrue(out[3]);
     }
 
+    /** 엔티티별 추적 거리: 줄이면 그 플레이어에게서 지워지고, 0 이면 추적 자체가 없고, -1 이면 종류 기본으로 다시 보인다. 간격은 핸들·상태에 남는다. */
+    @Test
+    void trackingRangeAndIntervalPerEntity() throws Exception {
+        ChunkPos near = new ChunkPos(1, 0);
+        Player player = new Player(core.world().entityIds().next(), UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
+        onRegion(r -> {
+            player.inventory(new PlayerInventory());
+            player.applyMove(8.5, -60, 8.5, 0, 0, true);
+            r.adopt(player);
+            for (ChunkPos cp : new ChunkPos[] {C00, near}) {
+                r.chunkAtBlocking(cp);
+                core.world().subscribeChunk(cp, player);
+            }
+            return null;
+        });
+        for (ChunkPos cp : new ChunkPos[] {C00, near}) core.world().chunkDelivered(cp, player, core.world().subscriptionOf(cp, player));
+        int[] out = onRegion(r -> {
+            Mob m = zombie(r, 8.5 + 20);
+            var state = ((org.domi.furnace.api.entity.Entity) EntityHandle.of(host, m)).stateNow().orElseThrow();
+            int[] res = new int[6];
+            res[0] = viewers(m);
+            state.setTrackingRange(8);
+            res[1] = viewers(m);
+            state.setTrackingRange(0);
+            res[2] = m.tracker == null ? 1 : 0;
+            state.setTrackingRange(-1);
+            res[3] = viewers(m);
+            state.setTrackingInterval(7);
+            res[4] = state.trackingInterval();
+            res[5] = state.trackingRange();
+            return res;
+        });
+        assertArrayEquals(new int[] {1, 0, 1, 1, 7, -1}, out);
+    }
+
+    private static int viewers(Mob m) {
+        int[] n = {0};
+        if (m.tracker != null) m.tracker.forEachViewer(p -> n[0]++);
+        return n[0];
+    }
+
     private static Mob zombie(Region r, double x) {
         Mob m = (Mob) Entities.create(r.level(), "minecraft:zombie");
         m.moveTo(x, -60, 8.5, 0, 0);
