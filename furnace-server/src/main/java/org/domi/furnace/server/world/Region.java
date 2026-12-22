@@ -139,6 +139,20 @@ public final class Region {
     /** 지금 스레드가 이 region 을 돌리고 있는가. */
     public boolean isOwnerThread() { return tickThread == Thread.currentThread(); }
 
+    // ---- 플러그인 region 틱 걸개(API RegionTick)가 읽는 값 — 이 region 스레드에서
+
+    /** 이 region 의 차원 키. */
+    public String dimension() { return world.dimension(); }
+
+    /** 그 차원의 게임 시간. */
+    public long gameTime() { return world.gameTime(); }
+
+    /** 그 청크가 이 region 구역인가. */
+    public boolean ownsChunk(int cx, int cz) { return rz().owns(this, cx, cz); }
+
+    /** 이 region 이 가진 불러온 청크 수. */
+    public int presentChunkCount() { return present.size(); }
+
     /**
      * 틱 사이(작업 큐·지연 작업·drain 차례를 도는 중)인가 — 게임 틱 한가운데(플레이어·엔티티 반복 중)가 아니다. 이 region 스레드만 읽고 쓴다.
      * drain 차례 안의 작업이 다시 awaitUrgent 로 기다려도 참이다 — 그 기다림도 플레이어 반복 밖이라 편입해도 된다.
@@ -1027,6 +1041,14 @@ public final class Region {
         var done = new java.util.concurrent.CompletableFuture<Void>();
         col.pendingEntityLoad(done);
         world.loadEntitiesAsync(cp.x(), cp.z()).whenComplete((root, err) -> {
+            if (err != null) {
+                // 플러그인 저장 백엔드가 읽지 못했다 — 엔티티를 안 올린 채로 둔다(entitiesLoaded 거짓이라 저장이 백엔드의 묶음을 덮지 않는다).
+                // 청크를 다시 올릴 때 다시 읽는다
+                org.slf4j.LoggerFactory.getLogger(Region.class).error(Lang.t("storage.entities-not-loaded", cp), err);
+                col.pendingEntityLoad(null);
+                done.complete(null);
+                return;
+            }
             try {
                 world.runAtChunk(cp, r -> {
                     try {
@@ -1709,15 +1731,25 @@ public final class Region {
             sprintLeft--;
             frozen = false;
         }
+        // 플러그인 RegionTickStartEvent·RegionTickEndEvent — 구독자가 없으면 flag 읽기 하나만
+        var gameEvents = world.levelServices().gameEvents();
+        org.domi.furnace.api.world.RegionTick tickHook = null;
+        long tickHookStart = 0L;
+        if (gameEvents.wantsRegionTick()) {
+            tickHookStart = System.nanoTime();
+            tickHook = gameEvents.regionTickStart(this, !frozen);
+        }
         for (Player sp : players.values()) sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
         if (level != null) {   // 바닐라 ServerLevel.tick: 블록·유체 예약 틱 → 청크 틱(무작위 틱) → 청크 변경 방송 → 블록 이벤트 → 엔티티
             level.pollLight();   // 빛 작업 모드: 끝난 빛 묶음을 이 틱이 보기 전에 건다(끄면 할 일 없음)
-            int n = frozen ? 0 : collectTickingChunks();
+            TickZoneSet zones = world.tickZones();   // 플러그인 틱 구역 — 없으면 EMPTY 라 아래는 예전 길 그대로
+            if (zones.isEmpty()) zones = null;
+            int n = frozen ? 0 : collectTickingChunks(zones);
             // 판정(바닐라 1.21.1): 무작위 틱 = TickingTracker ≤ 32(randomTicking), 예약 틱·블록 엔티티 = blockTicking, 블록 이벤트 = blockEventTicking, 엔티티 섹션 = ChunkHolder
             // ENTITY_TICKING(시야 거리 — 버리기·사라짐 검사), 엔티티 틱 = TickingTracker ≤ 31(시뮬레이션 거리 — 엔티티 tick·추적)
             level.tickBlocks(tickingChunks, n, frozen ? 0 : spawnChunkCount, frozen || n == 0 ? 0 : naturalSpawnChunkCount(), this::randomTicking,
                     this::blockTicking, this::blockEventTicking, this::entitySectionTicking, this::entityTicking,
-                    pl -> players.containsKey(pl.entityId()), players.values(), frozen);
+                    pl -> players.containsKey(pl.entityId()), players.values(), frozen, zones);
             lap(0);
             level.lightTickEnd();   // 끄면 runLightUpdates 그대로, 켜면 빛 작업에 넘긴다
             lap(1);
@@ -1788,6 +1820,8 @@ public final class Region {
             if (level != null && checkInsidePortals(p)) { it.remove(); continue; }
             if (level != null && handlePlayerPortal(p)) { it.remove(); continue; }
             org.domi.furnace.server.map.MapItems.tick(p, MapTerrain::new, p.dimension(), world.dayTime());   // Inventory.tick 의 지도 + 갱신 패킷
+            var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 같은 자리의 플러그인 아이템 동작 inventoryTick
+            if (itemHooks != null) itemHooks.inventoryTick(p);
             if (p.takeXpDelay > 0) p.takeXpDelay--;
             org.domi.furnace.server.entity.Consuming.tick(p, this);
             org.domi.furnace.server.entity.Tridents.tickSpin(meleeWorld, p, t -> meleeAttack(p, t));   // 급류 회전 공격
@@ -1845,6 +1879,7 @@ public final class Region {
         }
         if (autosaveEntityQueue != null || autosaveChunkQueue != null) stepAutosave();
         lap(4);
+        if (tickHook != null) gameEvents.regionTickEnd(tickHook, System.nanoTime() - tickHookStart);
     }
 
     private void startTracking(Player a, int eid, double[] last) {
@@ -2096,7 +2131,10 @@ public final class Region {
      * 이 청크들은 inhabitedTime 이 늘고 스폰을 받는다. 무작위 틱은 그중 shouldTickBlocksAt(randomTicking — 시뮬레이션 거리 + 1)만.
      * 순서는 레벨이 섞는다. (예전에는 체비셰프 min(sim − 1, 8) 하나로 둘 다 정해 시뮬레이션 거리 8 이하에서 바닐라보다 좁았다.)
      */
-    private int collectTickingChunks() {
+    private int collectTickingChunks() { return collectTickingChunks(null); }
+
+    /** zones: 플러그인 틱 구역(없으면 null) — 얼린 구역의 청크는 뺀다. */
+    private int collectTickingChunks(TickZoneSet zones) {
         spawnChunkCount = 0;
         if (players.isEmpty()) return 0;
         org.domi.furnace.server.block.BlockBehaviors.ofBlock(0);   // 무작위 틱 표를 섹션에 건다
@@ -2106,6 +2144,7 @@ public final class Region {
             if (!closeToPlayer(cx, cz, NATURAL_SPAWN_RANGE)) continue;
             ChunkColumn col = ownedChunk(cx, cz);
             if (col == null || !naturalSpawningAllowed(cx, cz) || readyLevel(cx, cz) < 3) continue;   // 바닐라: 엔티티 틱 단계에 오른 청크만
+            if (zones != null && zones.frozenAt(cx, cz)) continue;   // 얼린 틱 구역: /tick freeze 처럼 tickChunks 를 통째로 건너뛴다(inhabitedTime 도)
             col.inhabitedTime(col.inhabitedTime() + 1);   // LevelChunk.incrementInhabitedTime(1)
             if (n == tickingChunks.length) tickingChunks = java.util.Arrays.copyOf(tickingChunks, n * 2);
             tickingChunks[n++] = key;
@@ -2529,6 +2568,18 @@ public final class Region {
         if (!world.levelServices().gameEvents().playerInteract(p, hand, null, 0, 0, actor.itemInHand(hand))) {   // 플러그인 PlayerInteractEvent(허공 우클릭) 취소
             org.domi.furnace.server.plugin.ClientResync.hand(p, hand);   // 클라이언트 예측 되돌림
             return;
+        }
+        var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작(Item.use 자리 — 먹기·활보다 먼저, 재사용 대기면 안 부름)
+        if (itemHooks != null && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && itemHooks.handles(actor.itemInHand(hand))
+                && !actor.isOnCooldown(actor.itemInHand(hand).itemId())) {
+            float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
+            if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
+            var r = itemHooks.use(level(), actor, hand, actor.itemInHand(hand), null);
+            if (r != org.domi.furnace.server.block.InteractionResult.PASS) {
+                if (r.shouldSwing()) p.swing(hand, true);
+                writeBackHand(p, actor);
+                return;
+            }
         }
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
         float y = wrapDegrees(yRot), x = wrapDegrees(xRot);

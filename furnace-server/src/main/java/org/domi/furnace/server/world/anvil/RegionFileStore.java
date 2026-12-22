@@ -34,6 +34,24 @@ public final class RegionFileStore {
 
     private final boolean sync;
 
+    // ------------------------------------------------------------------ 플러그인 저장 백엔드(점검 묶음 마)
+    //
+    // 붙어 있으면 읽기·쓰기·있는지·내리기·닫기가 .mca 대신 백엔드로 간다(바이트는 압축하지 않은 청크 NBT — 지역 파일 안의 것과 같다).
+    // 월드를 조립할 때 첫 읽기 전에 한 번만 붙인다. 안 붙어 있으면 아래 바닐라 길 그대로다.
+
+    private volatile PluginChunkStorage backend;
+    private volatile org.domi.furnace.api.storage.ChunkStorage.Kind backendKind;
+
+    /** 백엔드를 붙인다(PluginChunkStorage#bind 가 부른다). 이미 붙어 있으면 예외. */
+    synchronized void bindBackend(PluginChunkStorage b, org.domi.furnace.api.storage.ChunkStorage.Kind kind) {
+        if (backend != null) throw new IllegalStateException("a storage backend is already bound: " + regionDir);
+        backendKind = kind;
+        backend = b;
+    }
+
+    /** 붙은 플러그인 저장 백엔드(없으면 null — 바닐라 .mca). */
+    public PluginChunkStorage backend() { return backend; }
+
     private static long key(int rx, int rz) {
         return ((long) rx << 32) | (rz & 0xFFFFFFFFL);
     }
@@ -115,6 +133,8 @@ public final class RegionFileStore {
 
     /** 압축해제된 NBT 바이트(없으면 null). 파일별 락 직렬화. */
     public byte[] readChunk(int chunkX, int chunkZ) throws IOException {
+        PluginChunkStorage b = backend;
+        if (b != null) return b.read(backendKind, chunkX, chunkZ);
         // 파일 잠금 안에서는 압축 본문만 읽고, 압축 풀기(순수 CPU)는 잠금 밖에서 — 쓰기 쪽 F-01 과 같은 꼴
         RegionFile.Payload p = readPayload(chunkX, chunkZ);
         return p == null ? null : p.decompress();
@@ -122,6 +142,11 @@ public final class RegionFileStore {
 
     /** 압축 본문만(없으면 null). 압축 풀기는 부르는 쪽이 원하는 스레드에서 {@link RegionFile.Payload#decompress()}. */
     public RegionFile.Payload readPayload(int chunkX, int chunkZ) throws IOException {
+        PluginChunkStorage b = backend;
+        if (b != null) {
+            byte[] nbt = b.read(backendKind, chunkX, chunkZ);
+            return nbt == null ? null : new RegionFile.Payload(Compression.NONE, nbt);
+        }
         return withFile(chunkX, chunkZ, rf -> rf.readPayload(chunkX, chunkZ));
     }
 
@@ -130,18 +155,26 @@ public final class RegionFileStore {
      * 생성 대기열이 플레이어 생성 칸을 셀 때 쓴다(디스크 청크는 생성 칸을 안 쓴다, T-170). 정확성에는 쓰지 않는다.
      */
     public int peekChunk(int chunkX, int chunkZ) {
+        if (backend != null) return -1;   // 백엔드는 IO 없이 알 길이 없다
         RegionFile rf = openView.get(key(chunkX >> 5, chunkZ >> 5));
         return rf == null ? -1 : rf.peekHasChunk(chunkX, chunkZ) ? 1 : 0;
     }
 
     /** 디스크에 그 청크가 있는가(region 파일이 없으면 만들지 않고 거짓). */
     public boolean hasChunk(int chunkX, int chunkZ) throws IOException {
+        PluginChunkStorage b = backend;
+        if (b != null) return b.contains(backendKind, chunkX, chunkZ);
         if (!java.nio.file.Files.exists(regionDir.resolve("r." + (chunkX >> 5) + "." + (chunkZ >> 5) + ".mca"))) return false;
         return withFile(chunkX, chunkZ, rf -> rf.hasChunk(chunkX, chunkZ));
     }
 
     public void writeChunk(int chunkX, int chunkZ, byte[] nbtBytes) throws IOException {
         if (nbtBytes == null) throw new IllegalArgumentException("nbtBytes null");
+        PluginChunkStorage b = backend;
+        if (b != null) {
+            b.write(backendKind, chunkX, chunkZ, nbtBytes);
+            return;
+        }
         // F-01: deflate 는 순수 CPU 라 파일 잠금 밖에서 한다. 잠금 안에는 섹터 할당·기록만 남는다(같은 파일 병렬도↑).
         int type = Compression.writeType();
         byte[] comp = Compression.compress(type, nbtBytes);
@@ -309,6 +342,8 @@ public final class RegionFileStore {
     /** 테스트용: 지금 열린 핸들 수. */
     synchronized int openCount() { return open.size(); }
 
+    private final java.util.concurrent.atomic.AtomicBoolean closedBackend = new java.util.concurrent.atomic.AtomicBoolean();
+
     private final java.util.concurrent.atomic.AtomicLong flushedFiles = new java.util.concurrent.atomic.AtomicLong();
 
     /**
@@ -316,6 +351,12 @@ public final class RegionFileStore {
      * IO 레인의 쓰기가 다 끝난 뒤(World.ioBarrier) 불러야 "지금까지 저장한 것" 이 디스크에 있다. 첫 실패를 던지되 나머지 파일도 내린다.
      */
     public void flush() throws IOException {
+        PluginChunkStorage b = backend;
+        if (b != null) {
+            b.flush();
+            flushedFiles.incrementAndGet();
+            return;
+        }
         drainClosed();   // LRU 가 내보낸 핸들은 닫으며 force 한다
         java.util.List<java.util.Map.Entry<Long, RegionFile>> all;
         synchronized (this) {
@@ -347,6 +388,11 @@ public final class RegionFileStore {
     public long flushedFiles() { return flushedFiles.get(); }
 
     public void closeAll() throws IOException {
+        PluginChunkStorage b = backend;
+        if (b != null) {
+            if (closedBackend.compareAndSet(false, true)) b.release();   // 여러 번 닫혀도 한 번만 푼다
+            return;
+        }
         drainClosed();
         java.util.List<java.util.Map.Entry<Long, RegionFile>> all;
         synchronized (this) {
