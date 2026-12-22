@@ -1011,11 +1011,7 @@ public final class Region {
     }
 
     private static boolean carriesPlayer(org.domi.furnace.server.entity.Entity e) {
-        for (var r : e.passengers()) {
-            if (r instanceof Player) return true;
-            if (r instanceof org.domi.furnace.server.entity.Entity pe && carriesPlayer(pe)) return true;
-        }
-        return false;
+        return e.carriesPlayer();
     }
 
     /** 그 청크의 엔티티 묶음(entities/)을 IO 풀에서 읽어 와 넣는다 — 그 사이 청크가 내려갔으면 버린다. 디스크가 없으면 바로 끝. */
@@ -1362,7 +1358,7 @@ public final class Region {
 
     /** 저장·종료(flushAll): 청크를 쓰기 전에 끊긴 플레이어의 탈것을 그 플레이어 데이터로 옮긴다(틱을 기다리지 않는다). */
     public void releaseDisconnectedMounts() {
-        for (Player p : players.values()) {
+        for (Player p : players.values().toArray(new Player[0])) {   // 내림 이벤트가 플레이어를 이 region 으로·밖으로 옮길 수 있다
             if (p.isDisconnected()) org.domi.furnace.server.entity.PlayerVehicleSave.onDisconnect(p, world.playerIo(), world.worldDir());
         }
     }
@@ -1605,6 +1601,97 @@ public final class Region {
         players.put(p.entityId(), p);
         observedPlayers = players.size();
         world.playerOnline(p);   // 멱등 — 접속 등록이 누락돼도 탭/가시성 기준 집합에 항상 포함
+        RiderGroup riders = p.stowedRiders();
+        if (riders != null) {   // 이 플레이어 위에 탄 채 함께 넘어온 것
+            p.stowedRiders(null);
+            adoptRiders(riders);
+            org.domi.furnace.server.entity.Entity.reapplyPosition(p);   // 다음 탑승 틱을 기다리면 그동안 자리가 옛 region 의 청크를 가리킨다
+        }
+    }
+
+    // ------------------------------------------------------------------ 탑승 묶음의 region 넘기기
+    // 규칙: 탈것과 그 위의 모든 것은 늘 같은 region 에 있다. 뿌리 탈것이 움직이면 묶음째 넘기고, 다른 region 의 것을 태우면 그 자리에서 데려온다.
+
+    /**
+     * 방금 탄 r(과 그 승객)이 뿌리 탈것과 다른 region 에 있으면 뿌리의 region 으로 옮긴다. 플러그인이 멀리 있는 것을 태울 때 두 region 을 모두 가진
+     * 스레드(빌림 구간)에서 부른다. 가졌는지 알 수 없으면(접속 처리 중 등) 그대로 두고 틱 끝의 넘기기가 맞춘다.
+     */
+    public static void gatherRiders(Rider r) {
+        Region from = ownedRegionOf(r), to = ownedRegionOf(r.rootVehicle());
+        if (from == null || to == null || from == to || from.world != to.world) return;
+        RiderGroup g = from.takeRiders(r, true);
+        to.adoptRiders(g);
+        for (Player p : g.players()) {   // 같은 스레드의 다음 조회(소유 확인)가 새 region 을 보게
+            p.currentLevel = to.level();
+            p.ownerRegion = to;
+        }
+        r.vehicle().positionRider(r);
+        org.domi.furnace.server.entity.Entity.reapplyPosition(r);
+    }
+
+    /** r 을 가진 region — 지금 스레드가 그 주인일 때만, 아니면 null. */
+    private static Region ownedRegionOf(Rider r) {
+        Region at = r instanceof Player p ? p.ownerRegion : r.levelNow() instanceof RegionLevel rl ? rl.region() : null;
+        return at != null && at.isOwnerThread() && at.ownsRider(r) ? at : null;
+    }
+
+    /** r 위의 승객 전부(self 면 r 까지) 중 이 region 이 가진 것을 이 region 에서 뺀다. */
+    private RiderGroup takeRiders(Rider r, boolean self) {
+        List<Rider> all = new ArrayList<>();
+        if (self) all.add(r);
+        r.collectIndirectPassengers(all);
+        List<Player> ps = new ArrayList<>();
+        List<org.domi.furnace.server.entity.Entity> es = new ArrayList<>();
+        for (Rider m : all) {
+            if (!ownsRider(m)) continue;
+            if (m instanceof Player p) {
+                players.remove(p.entityId());
+                ps.add(p);
+            } else if (m instanceof org.domi.furnace.server.entity.Entity e) {
+                level.entities().remove(e);
+                es.add(e);
+            }
+        }
+        return new RiderGroup(ps, es);
+    }
+
+    private void adoptRiders(RiderGroup g) {
+        for (Player p : g.players()) adopt(p);
+        for (var e : g.entities()) level().adoptEntity(e);
+    }
+
+    /** 다른 region 으로 넘기기 직전: 위에 탄 것을 이 region 에서 빼 p 에 실어 보낸다({@link #adopt} 가 함께 내려놓는다). */
+    private void stowRiders(Player p) {
+        if (!p.isVehicle()) return;
+        RiderGroup g = takeRiders(p, false);
+        if (!g.players().isEmpty() || !g.entities().isEmpty()) p.stowedRiders(g);
+    }
+
+    /**
+     * r 이 이 region 을 떠나야 하면 갈 곳의 청크, 아니면 null. 승객은 뿌리 탈것을 따라간다 — 자기 자리가 아니라 뿌리의 자리로 정한다
+     * (탈것과 따로 옮겨져도 다음 탑승 틱이 탈것 위로 되돌린다).
+     */
+    private ChunkPos handoffChunk(Rider r) {
+        Rider at = r;
+        if (r.isPassenger()) {
+            Rider root = r.rootVehicle();
+            if (!root.isRemoved()) at = root;
+        }
+        ChunkPos c = ChunkPos.ofBlock(at.x(), at.z());
+        Region owner = rz().ownerOf(c.x(), c.z());
+        return owner == this || owner != null && rz().merging(this, owner) ? null : c;
+    }
+
+    /** 플레이어의 승객 목록이 바뀌었으면 본인과 보는 사람 모두에게 알린다(ServerEntity.sendChanges 의 broadcastAndSend). */
+    private void syncPlayerPassengers() {
+        for (Player p : players.values()) {
+            var now = p.passengers();
+            if (now == p.sentPassengers) continue;
+            p.sentPassengers = now;
+            var pkt = org.domi.furnace.server.net.protocol.play.SetPassengers.of(p);
+            p.send(pkt);
+            for (Player o : players.values()) if (o != p && o.tracked().containsKey(p.entityId())) o.send(pkt);
+        }
     }
 
     /** 이 region 스레드에서 매 틱(게임 틱) 호출. */
@@ -1774,16 +1861,16 @@ public final class Region {
             lap(1);
         }
         List<Player> handoff = new ArrayList<>();
-        var it = players.values().iterator();
-        while (it.hasNext()) {
-            Player p = it.next();
+        // 복사본을 돈다 — 플레이어 틱 안의 플러그인 이벤트가 다른 플레이어를 이 region 으로·밖으로 옮길 수 있다(gatherRiders)
+        for (Player p : players.values().toArray(new Player[0])) {
+            if (players.get(p.entityId()) != p) continue;
             if (p.isDisconnected()) {
                 // ServerPlayer.disconnect: 자고 있었으면 깨운다(목록 갱신은 빠진 뒤 — onTrackingEnd)
                 if (p.isSleeping() && level != null) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, level, true, false);
                 org.domi.furnace.server.entity.PlayerVehicleSave.onDisconnect(p, world.playerIo(), world.worldDir());   // PlayerList.remove 의 탈것
                 if (p.itemHold != null) p.stopUsingItem();   // 플러그인 아이템 동작의 오래 쓰기: 나가서 끊김
                 p.cancelWorldTeleport();   // 걸어 둔 플러그인 텔레포트는 거짓으로 끝난다
-                it.remove();
+                players.remove(p.entityId());
                 for (ChunkPos cp : p.loadedChunks()) world.unsubscribeChunk(cp, p);
                 for (Integer eid : p.tracked().keySet()) world.removeTracker(eid, p);
                 // 저장은 ConnectionHandler.channelInactive가 IO 위치+인벤토리로 수행(여기선 0,0,0 위험).
@@ -1819,8 +1906,9 @@ public final class Region {
             p.ownerRegion = this;
             p.drainOwnerTasks();   // 다른 스레드가 맡긴 플레이어 작업(발전 과제·통계·점수) — 주인 스레드에서
             // 플러그인 다른 월드 텔레포트(와 그 뒤에 걸린 같은 월드 텔레포트) — 다른 월드면 이 region 에서 떼어 목적 월드로 보낸다
+            if (players.get(p.entityId()) != p) continue;   // 맡긴 작업이 다른 region 의 탈것에 태웠다 — 남은 틱은 그 region 이
             var worldTp = p.takeWorldTeleport();
-            if (worldTp != null && sendAcrossForPlugin(p, worldTp)) { it.remove(); continue; }
+            if (worldTp != null && sendAcrossForPlugin(p, worldTp)) { players.remove(p.entityId()); continue; }
             if (level != null) org.domi.furnace.server.entity.PlayerSleeping.tick(p, level);   // Player.tick 머리의 잠 카운터·침대 확인
             tickVitals(p);
             org.domi.furnace.server.entity.PlayerShoulders.tick(p);   // 어깨 몹 울음·내려놓기 조건(aiStep 끝)
@@ -1837,8 +1925,9 @@ public final class Region {
                 }
             }
             // Entity.checkInsideBlocks 의 포털 칸 + baseTick 의 handlePortal(차원을 옮기면 이 region 에서 빠진다)
-            if (level != null && checkInsidePortals(p)) { it.remove(); continue; }
-            if (level != null && handlePlayerPortal(p)) { it.remove(); continue; }
+            if (players.get(p.entityId()) != p) continue;
+            if (level != null && checkInsidePortals(p)) { players.remove(p.entityId()); continue; }
+            if (level != null && handlePlayerPortal(p)) { players.remove(p.entityId()); continue; }
             org.domi.furnace.server.map.MapItems.tick(p, MapTerrain::new, p.dimension(), world.dayTime());   // Inventory.tick 의 지도 + 갱신 패킷
             var enchantHooks = org.domi.furnace.server.block.EnchantmentHooks.get();
             if (enchantHooks != null) enchantHooks.tick(p);
@@ -1856,11 +1945,10 @@ public final class Region {
             touchEntities(p);
             tickBreaking(p);
             broadcastInventory(p);
-            ChunkPos c = p.chunkPos();
-            Region owner = rz().ownerOf(c.x(), c.z());
-            if (owner != this && (owner == null || !rz().merging(this, owner))) {
+            if (players.get(p.entityId()) != p) continue;
+            if (handoffChunk(p) != null) {
                 // 텔레포트 등으로 다른 region(또는 아무도 없는 곳)에 섰다 → 그 청크 주인에게 넘긴다
-                it.remove();
+                players.remove(p.entityId());
                 handoff.add(p);
                 continue;
             }
@@ -1873,6 +1961,11 @@ public final class Region {
                 loadCornerChunks(p);
             }
         }
+        if (level != null) {   // 플레이어를 뿌리로 둔 승객들(엔티티가 뿌리인 묶음은 엔티티 틱이 이미 돌았다)
+            for (Player p : players.values().toArray(new Player[0])) {
+                if (p.isVehicle() && !p.isPassenger() && !p.isDisconnected() && players.get(p.entityId()) == p) level.tickPlayerRiders(p);
+            }
+        }
         lap(2);
         if (!players.isEmpty()) {
             // 시야가 닿는 플레이어는 모두 같은 region 에 있다(시야 청크를 가진 region 끼리는 합쳐진다).
@@ -1881,6 +1974,7 @@ public final class Region {
             for (Player p : players.values()) {
                 updateVisibility(p, candidates);
             }
+            syncPlayerPassengers();
             if (++latencyCounter >= LATENCY_BROADCAST_TICKS) {
                 latencyCounter = 0;
                 broadcastLatencies();
@@ -1888,8 +1982,9 @@ public final class Region {
         }
         lap(3);
         for (Player p : handoff) {
-            ChunkPos c = p.chunkPos();
-            world.runAtChunk(c, r -> r.adopt(p));
+            ChunkPos to = handoffChunk(p);
+            stowRiders(p);
+            world.runAtChunk(to != null ? to : p.chunkPos(), r -> r.adopt(p));
         }
         if (level != null) level.flushAcks();   // 바닐라: 연결 틱 첫머리의 블록 변경 ack — 이 틱의 방송 뒤
         handOffEntities();
@@ -2122,6 +2217,14 @@ public final class Region {
     private void handOffEntities() {
         if (level == null || level.entities().isEmpty()) return;
         for (var e : level.entities().tickSnapshot()) {
+            if (e.isPassenger()) {   // 승객은 뿌리 탈것을 따라간다. 뿌리가 이 region 에 없을 때만(드묾 — 태운 순간 못 데려왔다) 뿌리의 region 으로 보낸다
+                if (e.rootVehicle().isRemoved() || ownsRider(e.rootVehicle()) || !level.entities().contains(e)) continue;
+                ChunkPos to = handoffChunk(e);
+                if (to == null || rz().ownerOf(to.x(), to.z()) == null) continue;
+                RiderGroup g = takeRiders(e, true);
+                world.runAtChunk(to, r -> r.adoptRiders(g));
+                continue;
+            }
             int cx = e.chunkX(), cz = e.chunkZ();
             Region owner = rz().ownerOf(cx, cz);
             if (owner == null) {   // 아무도 갖지 않은(로드되지 않은) 청크 — 저장해 내린다
@@ -2129,7 +2232,6 @@ public final class Region {
                 continue;
             }
             if (owner == this || rz().merging(this, owner)) continue;
-            if (e.isPassenger()) continue;   // 승객은 뿌리 탈것을 따라간다
             java.util.List<org.domi.furnace.server.entity.Entity> moving = new java.util.ArrayList<>();
             moving.add(e);
             if (e.isVehicle()) {
@@ -3093,7 +3195,10 @@ public final class Region {
         boolean removedBefore = p.vitals().removedAfterDeath();
         p.vitals().tick(s);
         // LivingEntity.tickDeath: 죽고 20틱 뒤 remove(KILLED) → 차원 레벨 목록에서 빠진다(잠 비율·사라짐·스폰 판정에서 제외)
-        if (!removedBefore && p.vitals().removedAfterDeath()) world.playerRemovedFromLevel(p, true);
+        if (!removedBefore && p.vitals().removedAfterDeath()) {
+            p.dropPassengersOnRemoval();   // Entity.setRemoved: 위에 탄 것이 내린다
+            world.playerRemovedFromLevel(p, true);
+        }
         p.wardenSpawnTracker().tick();   // ServerPlayer.tick
         if (p.stats() != null) {   // 바닐라 Player.tick 의 시간 통계(time_since_rest 는 깨어 있을 때만)
             p.awardStat("minecraft:play_time", 1);
@@ -3105,7 +3210,7 @@ public final class Region {
         var adv = p.advancements();
         if (adv != null) {
             var v = p.vitals();
-            var veh = p.vehicle();
+            var veh = p.vehicleEntity();
             adv.tickPlayer(new org.domi.furnace.server.advancement.PlayerAdvancements.TickState(new double[] {p.x(), p.y(), p.z()}, v.tickCount(),
                     v.hasEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION), v.fallDistance(), v.health() > 0.0F,
                     veh == null ? 0 : veh.isInLava() ? 1 : -1, v.currentImpulsePos(), v.currentImpulseCause()));
@@ -3317,6 +3422,7 @@ public final class Region {
         var entry = pp.getEntryPosition();
         var traveler = org.domi.furnace.server.entity.Traveler.of(p);
         var src = level;
+        stowRiders(p);   // 같은 레벨 이동은 connection.teleport 라 승객을 태운 채다
         detachForDimensionChange(p);
         World w = world;
         pp.portal().travelWithinLevel(src, entry, traveler, (target, t) -> w.runAt(p.x(), p.z(), r -> {
@@ -3357,6 +3463,10 @@ public final class Region {
      */
     public boolean teleportAcross(Player p, String dimension, double x, double y, double z, float yaw, float pitch, Runnable done) {
         world.assertOwns(this);
+        if (p.isVehicle() && players.get(p.entityId()) == p) {   // Paper ServerPlayer.teleportTo 의 다른 레벨 갈래(CraftPlayer.teleport): 승객이 있으면 옮기지 않는다
+            done.run();
+            return true;
+        }
         if (players.remove(p.entityId()) == null) return false;
         var plan = new org.domi.furnace.server.entity.PortalTravel(dimension, org.domi.furnace.server.entity.Entity.floor(x), org.domi.furnace.server.entity.Entity.floor(z), 0, 0,
                 lvl -> new org.domi.furnace.server.entity.DimensionTransition(lvl, x, y, z, 0, 0, 0, yaw, pitch));
@@ -3565,6 +3675,7 @@ public final class Region {
      */
     void detachForDimensionChange(Player p) {
         world.assertOwns(this);
+        if (p.stowedRiders() == null) p.dropPassengersOnRemoval();   // Entity.setRemoved(CHANGED_DIMENSION): 위에 탄 것은 이 레벨에 내린다
         for (ChunkPos cp : p.loadedChunks()) world.unsubscribeChunk(cp, p);
         p.loadedChunks().clear();
         p.pendingChunks().clear();
@@ -4255,6 +4366,7 @@ public final class Region {
         if (ba != null) bundle.add(ba);
         var be = bp == null ? null : bp.pairingEquipment();   // 든 아이템·방어구(set_equipment)
         if (be != null) bundle.add(be);
+        if (bp != null && bp.isVehicle()) bundle.add(org.domi.furnace.server.net.protocol.play.SetPassengers.of(bp));
         var bv = bp == null ? null : bp.vehicle();
         if (bv != null) bundle.add(org.domi.furnace.server.net.protocol.play.SetPassengers.of(bv));
         return bundle;

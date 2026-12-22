@@ -3438,7 +3438,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 continue;
             }
             if (!ticking.test(key)) continue;
-            Entity v = e.vehicle();
+            org.domi.furnace.server.entity.Rider v = e.vehicle();
             if (v != null) {   // 탄 것은 탈것이 틱한다
                 if (!v.isRemoved() && v.hasPassenger(e)) continue;
                 Entity.stopRidingForced(e);
@@ -3458,13 +3458,34 @@ public abstract class ChunkLevel implements BlockLevel {
         }
     }
 
+    /**
+     * 뿌리 탈것이 플레이어인 묶음의 탑승 틱(바닐라 ServerLevel.tick: 플레이어를 틱한 뒤 그 승객마다 tickPassenger). Region 이 플레이어 틱 뒤에 부른다.
+     * 플레이어는 /tick freeze·얼린 구역에서도 멈추지 않으므로(isEntityFrozen) 그 승객도 언제나 틱한다.
+     */
+    public void tickPlayerRiders(Player vehicle) {
+        for (var r : vehicle.passengers()) {
+            try {
+                tickPassenger(vehicle, r);
+            } catch (RuntimeException ex) {
+                org.slf4j.LoggerFactory.getLogger(ChunkLevel.class).error(Lang.t("level.entity-tick-failed", r), ex);
+                if (r instanceof Entity e) e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DISCARD);   // 뿌리는 플레이어라 지우지 않는다
+            }
+        }
+    }
+
+    /** 이 레벨(region)이 그 플레이어를 갖고 있는가 — 넘어오는 중인 승객을 다른 스레드에서 만지지 않게. 기본은 참(시험용 레벨). */
+    protected boolean hasPlayer(Player p) { return true; }
+
     /** ServerLevel.tickPassenger: 지워졌거나 다른 것에 탔으면 내리고, 아니면 rideTick 뒤 그 승객의 승객. 플레이어는 자기 틱 대신 탑승 처리만. */
-    private void tickPassenger(Entity vehicle, org.domi.furnace.server.entity.Rider r) {
+    private void tickPassenger(org.domi.furnace.server.entity.Rider vehicle, org.domi.furnace.server.entity.Rider r) {
         if (r instanceof Player p) {
             // 끊긴 플레이어는 주인 region 이 퇴장 처리에서 탈것을 저장하고 내린다(PlayerVehicleSave) — 그전에 내리면 탈것이 저장되지 않는다
-            if (p.isDisconnected()) return;
+            if (p.isDisconnected() || !hasPlayer(p)) return;
             if (p.vehicle() != vehicle) Entity.stopRidingForced(p);
-            else p.rideTick();
+            else {
+                p.rideTick();
+                if (p.isVehicle()) for (var r2 : p.passengers()) tickPassenger(p, r2);
+            }
             return;
         }
         Entity e = (Entity) r;

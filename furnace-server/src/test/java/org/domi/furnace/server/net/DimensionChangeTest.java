@@ -287,6 +287,37 @@ class DimensionChangeTest {
         assertSame(over, field("world"));
     }
 
+    /** 플레이어 위에 탄 것은 포털을 함께 건너지 않는다(바닐라 ServerPlayer.changeDimension: 옛 레벨에서 지워지며 승객이 그 자리에 내린다). */
+    @Test
+    void passengerOfAPlayerStaysBehindWhenThePlayerCrosses() throws Exception {
+        start(new SpawnPoint(16, -60, 0, 0f));
+        Player p = (Player) field("player");
+        var pig = over.submitAtChunk(new ChunkPos(1, 0), r -> {
+            var e = (org.domi.furnace.server.entity.Mob) org.domi.furnace.server.entity.Entities.create(r.level(), "minecraft:pig");
+            e.setNoAi(true);
+            e.moveTo(p.x(), p.y(), p.z(), 0, 0);
+            r.level().addFreshEntity(e);
+            assertTrue(e.startRiding(p, true));
+            r.level().setBlock(new Pos(16, -60, 0), portalX(), 18);
+            r.level().setBlock(new Pos(16, -59, 0), portalX(), 18);
+            return e;
+        }).get();
+        drain();
+        over.startTicking();
+        nether.startTicking();
+        List<Integer> out = new ArrayList<>();
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while (field("world") != nether || !nether.submitAtChunk(new ChunkPos(0, 0), r -> r.players().containsKey(p.entityId())).get()) {
+            out.addAll(drain());
+            assertTrue(System.nanoTime() < deadline, "네더로 넘어가지 않음: " + hex(out));
+            Thread.sleep(10);
+        }
+        assertTrue(p.passengers().isEmpty());
+        assertNull(pig.vehicle());
+        assertFalse(pig.isRemoved());
+        assertTrue(over.submitAtChunk(new ChunkPos(1, 0), r -> r.level().entities().contains(pig)).get(), "돼지는 오버월드에 남는다");
+    }
+
     /**
      * 탈것을 가진 region 스레드에서 뜬 표본: 그 플레이어가 그 region 에 있고 old 가 아닌 살아 있는 수레(그 region 레벨의)에 타 있으면
      * {수레 x, 수레 z, 플레이어 x, 플레이어 z}, 아니면 null.
@@ -295,7 +326,7 @@ class DimensionChangeTest {
         return w.submitAtChunk(c, r -> {
             if (!r.players().containsKey(p.entityId())) return null;
             var v = p.vehicle();
-            if (!(v instanceof org.domi.furnace.server.entity.AbstractMinecart) || v == old || v.isRemoved() || !r.level().entities().contains(v)
+            if (!(v instanceof org.domi.furnace.server.entity.AbstractMinecart cart) || v == old || v.isRemoved() || !r.level().entities().contains(cart)
                     || !v.passengers().contains(p)) return null;
             return new double[] {v.x(), v.z(), p.x(), p.z()};
         }).get();
@@ -335,7 +366,7 @@ class DimensionChangeTest {
         out.addAll(drain());
         assertTrue(out.contains(Respawn.ID), "승객 플레이어도 차원 이동 패킷을 받는다");
         assertEquals("minecraft:the_nether", p.dimension());
-        var cart = p.vehicle();
+        var cart = p.vehicleEntity();
         assertEquals(cartId, cart.uuid(), "같은 수레(UUID)가 건너갔다");
         assertTrue(oldCart[0].isRemoved());
         assertEquals("minecraft:the_nether", cart.level().dimension());
@@ -378,7 +409,7 @@ class DimensionChangeTest {
         if (added.contains(oldId)) {
             assertTrue(removed.contains(oldId), "승객 클라이언트도 옛 수레를 지우라고 받는다(유령 수레 없음): added=" + added + " removed=" + removed);
         }
-        var cart = p.vehicle();
+        var cart = p.vehicleEntity();
         assertEquals(cartId, cart.uuid());
         assertTrue(oldCart[0].isRemoved());
         assertEquals(40.5, at[0], 1.0, "정확 출구 칸");

@@ -1119,10 +1119,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
             if (edit instanceof EntityEdit.StartRiding || edit instanceof EntityEdit.StopRiding || edit instanceof EntityEdit.EjectPassengers) {   // 바닐라 탑승 3종(서버 엔티티의 같은 조작)
                 var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 if (edit instanceof EntityEdit.StartRiding r) {
-                    if (r.vehicle() instanceof PlayerHandle) throw new IllegalArgumentException("riding a player is not supported");
-                    return sp.startRiding(org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Entity.class), r.force());
+                    return sp.startRiding(org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Rider.class), r.force());
                 }
-                if (edit instanceof EntityEdit.StopRiding) org.domi.furnace.server.entity.Entity.dismount(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);   // 플레이어는 탈것이 될 수 없어 승객이 없다 — ejectPassengers 는 할 일이 없다
+                if (edit instanceof EntityEdit.StopRiding) org.domi.furnace.server.entity.Entity.dismount(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
+                else org.domi.furnace.server.entity.Entity.ejectPassengers(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
                 return null;
             }
             if (edit instanceof EntityEdit.OnCooldowns cd) {   // 아이템 재사용 대기 표(ItemCooldowns 보기)
@@ -1166,8 +1166,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.setYHeadRot(h.yHeadRot());
             }
             case EntityEdit.StartRiding r -> {
-                if (r.vehicle() instanceof PlayerHandle) throw new IllegalArgumentException("riding a player is not supported");
-                var v = org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Entity.class);
+                var v = org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Rider.class);
                 return e.startRiding(v, r.force());
             }
             case EntityEdit.StopRiding s -> org.domi.furnace.server.entity.Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
@@ -4228,20 +4227,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
             double[] k = knownMovement(p);
             var v = p.vehicle();
             return new EntityLook(p.sharedFlags(), p.pose(), k[0], k[1], k[2], p.vitals().isFlying(),
-                    p.isSpectator(), host.core().profilePermissions(org.domi.furnace.server.ServerCore.profileOf(p)), v == null ? null : v.uuid(), List.of(),
+                    p.isSpectator(), host.core().profilePermissions(org.domi.furnace.server.ServerCore.profileOf(p)), v == null ? null : v.uuid(), riderIds(p),
                     p.bbWidth(), p.bbHeight(), p.eyeHeight(), p.livingFlagsNow());
         }
         var e = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Entity.class);
         double[] k = knownMovement(e);
         var v = e.vehicle();
-        List<java.util.UUID> passengers = new java.util.ArrayList<>(e.passengers().size());
-        for (var r : e.passengers()) passengers.add(uuidOf(r));
-        return new EntityLook(e.sharedFlagsByte(), e.getPose(), k[0], k[1], k[2], false, false, 0, v == null ? null : v.uuid(), List.copyOf(passengers),
+        return new EntityLook(e.sharedFlagsByte(), e.getPose(), k[0], k[1], k[2], false, false, 0, v == null ? null : v.uuid(), riderIds(e),
                 e.bbWidth(), e.bbHeight(), e.eyeHeight(), e instanceof org.domi.furnace.server.entity.LivingEntity le ? le.livingFlags() : (byte) 0);
     }
 
-    private static java.util.UUID uuidOf(org.domi.furnace.server.entity.Rider r) {
-        return r instanceof org.domi.furnace.server.entity.Player p ? p.uuid() : ((org.domi.furnace.server.entity.Entity) r).uuid();
+    private static List<java.util.UUID> riderIds(org.domi.furnace.server.entity.Rider v) {
+        return v.passengers().stream().map(org.domi.furnace.server.entity.Rider::uuid).toList();
     }
 
     /**

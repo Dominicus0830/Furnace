@@ -1583,7 +1583,7 @@ public final class PlayerVitals {
      * 탈것 종류의 통계로 올린다(수레·배·돼지·말류·스트라이더). 소유 region 스레드가 rideTick 전후 위치로 부른다.
      */
     public void checkRidingStatistics(double dx, double dy, double dz) {
-        Entity v = player.vehicle();
+        Rider v = player.vehicle();
         if (v == null || dx == 0.0 && dy == 0.0 && dz == 0.0) return;
         int cm = Math.round((float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 100.0f);
         String stat = v instanceof AbstractMinecart ? "minecraft:minecart_one_cm"
@@ -1735,7 +1735,7 @@ public final class PlayerVitals {
                     }
                     // 바닐라 LivingEntity.baseTick(btn.aw 487~512): 눈이 물에 잠긴 승객은 탈것이 dismounts_underwater 면 내린다(숨 피해 뒤)
                     after.add(() -> {
-                        Entity v = player.vehicle();
+                        Entity v = player.vehicleEntity();
                         if (v != null && v.dismountsUnderwaterEntry()) Entity.dismount(player, org.domi.furnace.api.event.entity.DismountReason.UNDERWATER);
                     });
                 } else if (air < maxAir) {
@@ -2496,8 +2496,7 @@ public final class PlayerVitals {
             tickingEffects = false;   // 예외로 빠져도 깃발을 남기지 않는다 — 잠금 밖 단계는 expireEffects 가 다시 세운다
         }
         if (expiring == null) {
-            toSelf.addAll(pendingEffectPackets);
-            pendingEffectPackets.clear();
+            drainEffectPacketsLocked(toSelf);
             if (effectsToProcess.isEmpty()) return null;
             expiring = java.util.List.of();   // 큐 처리는 잠금 밖에서
         }
@@ -2521,8 +2520,7 @@ public final class PlayerVitals {
             tickingEffects = false;
         }
         synchronized (this) {
-            toSelf.addAll(pendingEffectPackets);
-            pendingEffectPackets.clear();
+            drainEffectPacketsLocked(toSelf);
         }
         if (effectsToProcess.isEmpty()) return;
         var queued = new java.util.ArrayList<>(effectsToProcess);
@@ -2533,12 +2531,26 @@ public final class PlayerVitals {
         }
     }
 
+    /**
+     * 모인 효과 패킷을 out 으로 옮긴다. 이 플레이어 위에 탄 플레이어에게도 보낸다 — 바닐라 LivingEntity.sendEffectToPassengers·onEffectRemoved
+     * (승객 쪽은 섞기 표시 없이).
+     */
+    private void drainEffectPacketsLocked(java.util.List<Packet> out) {
+        if (pendingEffectPackets.isEmpty()) return;
+        out.addAll(pendingEffectPackets);
+        for (Rider r : player.passengers()) {
+            if (!(r instanceof Player rp)) continue;
+            for (Packet p : pendingEffectPackets) rp.send(p instanceof org.domi.furnace.server.net.protocol.play.UpdateMobEffect u ? u.withoutBlend() : p);
+        }
+        pendingEffectPackets.clear();
+    }
+
     private void flushEffectPackets() {
         java.util.List<Packet> out;
         synchronized (this) {
             if (pendingEffectPackets.isEmpty()) return;
-            out = new java.util.ArrayList<>(pendingEffectPackets);
-            pendingEffectPackets.clear();
+            out = new java.util.ArrayList<>(pendingEffectPackets.size());
+            drainEffectPacketsLocked(out);
         }
         for (Packet p : out) player.send(p);
     }

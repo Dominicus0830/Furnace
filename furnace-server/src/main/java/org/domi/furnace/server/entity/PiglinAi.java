@@ -108,7 +108,7 @@ public final class PiglinAi {
     }
 
     /** wantsToStopRiding(piglin, vehicle): 탈것이 몹이 아니면 아니오. 어른이거나 죽었거나, 둘 중 누가 최근 맞았거나, 탈것이 아무것도 안 탄 피글린이면 내린다. */
-    private static boolean wantsToStopRiding(Piglin piglin, Entity e) {
+    private static boolean wantsToStopRiding(Piglin piglin, Rider e) {
         if (!(e instanceof Mob m)) return false;
         return !m.isBaby() || !m.isAlive() || wasHurtRecently(piglin) || wasHurtRecently(m) || m instanceof Piglin && m.vehicle() == null;
     }
@@ -118,7 +118,7 @@ public final class PiglinAi {
     /** isBabyRidingBaby: 아기 피글린이 아기 피글린·아기 호글린을 타고 있다. */
     private static boolean isBabyRidingBaby(Piglin piglin) {
         if (!piglin.isBaby()) return false;
-        Entity v = piglin.vehicle();
+        Rider v = piglin.vehicle();
         return v instanceof Piglin p && p.isBaby() || v instanceof Hoglin h && h.isBaby();
     }
 

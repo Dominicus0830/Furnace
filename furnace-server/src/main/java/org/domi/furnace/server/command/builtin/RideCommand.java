@@ -60,7 +60,7 @@ public final class RideCommand {
         Entity v = (Entity) vehicle;
         List<Rider> chain = new ArrayList<>();
         chain.add(rider);
-        if (rider instanceof Entity re) re.collectIndirectPassengers(chain);
+        rider.collectIndirectPassengers(chain);
         for (Rider r : chain) if (r == v) throw ERROR_MOUNTING_LOOP.create();
         if (!rider.dimensionKey().equals(vehicle.dimensionKey())) throw ERROR_WRONG_DIMENSION.create();
         PostMessages post = new PostMessages();
@@ -74,7 +74,7 @@ public final class RideCommand {
     }
 
     static CompletableFuture<Integer> dismount(CommandSource source, Rider rider) throws CommandSyntaxException {
-        Entity v = rider.vehicle();
+        Rider v = rider.vehicle();
         if (v == null) throw ERROR_NOT_RIDING.create(rider.displayName());
         PostMessages post = new PostMessages();
         return post.after(source, EntityOps.atRegion(Teleports.worldOf(source, v), v.x(), v.z(), region -> {

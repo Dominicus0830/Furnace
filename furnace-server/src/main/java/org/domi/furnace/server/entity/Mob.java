@@ -303,7 +303,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (!level.gameEvents().entityTransform(this, target, spawnReason)) return null;   // Paper EntityTransformEvent 취소(장비는 이미 옮겨진 채, Paper 와 같다)
         level.addFreshEntity(target);
         if (isPassenger()) {   // 탄 채로 바뀌면 새 몹이 그 탈것에 탄다
-            Entity v = vehicle();
+            Rider v = vehicle();
             stopRiding();
             target.startRiding(v, true);
         }
@@ -787,7 +787,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** getAttackBoundingBox: 탔으면 탈것 몸통까지 가로로 넓힌다. */
     protected AABB getAttackBoundingBox() {
-        Entity v = vehicle();
+        Rider v = vehicle();
         AABB b = boundingBox();
         if (v == null) return b;
         AABB o = v.boundingBox();
@@ -1049,7 +1049,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** startRiding 재정의(btp:1242): 타게 되면 끈을 푼다. */
     @Override
-    public boolean startRiding(Entity v, boolean force) {
+    public boolean startRiding(Rider v, boolean force) {
         boolean ok = super.startRiding(v, force);
         if (ok && isLeashed()) dropLeash(true, true);
         return ok;

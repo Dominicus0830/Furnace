@@ -240,7 +240,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
     // ------------------------------------------------------------------ 탑승
 
-    private org.domi.furnace.api.entity.Entity handle(Rider r) {
+    static org.domi.furnace.api.entity.Entity handle(PluginHost host, Rider r) {
         return r instanceof Player p ? host.player(p) : EntityHandle.of(host, (Entity) r);
     }
 
@@ -248,26 +248,27 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     public List<org.domi.furnace.api.entity.Entity> passengers() {
         check();
         List<org.domi.furnace.api.entity.Entity> out = new ArrayList<>();
-        for (Rider r : e.passengers()) out.add(handle(r));
+        for (Rider r : e.passengers()) out.add(handle(host, r));
         return out;
     }
 
     @Override
     public Optional<org.domi.furnace.api.entity.Entity> vehicle() {
         check();
-        Entity v = e.vehicle();
-        return v == null ? Optional.empty() : Optional.of(handle(v));
+        Rider v = e.vehicle();
+        return v == null ? Optional.empty() : Optional.of(handle(host, v));
     }
 
-    /** API 핸들 → 지금 살아 있는 서버 승객(사라졌으면 null). 이 엔티티와 같은 region 에 있어야 한다. */
-    final Rider rider(org.domi.furnace.api.entity.Entity h) {
+    /**
+     * API 핸들 → 지금 살아 있는 서버 승객(사라졌으면 null). 이 스레드가 승객을 가진 region 의 주인이어야 한다 — 빌림 구간(전역 스레드의 옛 동기 작업·틱 중인
+     * region)이면 다른 region 이라도 빌려서 된다(태운 뒤 탈것의 region 으로 옮겨진다).
+     */
+    static Rider rider(PluginHost host, org.domi.furnace.api.entity.Entity h) {
         java.util.Objects.requireNonNull(h, "passenger");
         if (h instanceof PlayerHandle ph) {
             Player p = ph.handle();
-            World w = host.core().world(p.dimensionKey());
-            ChunkPos cp = ChunkPos.ofBlock(p.x(), p.z());
-            Region r = w == null ? null : w.regionizer().ownerOf(cp.x(), cp.z());
-            if (r == null || !r.isOwnerThread()) throw new ThreadOwnershipException("passenger " + p.name() + " must be in the same region as this entity");
+            if (p.isDisconnected()) return null;
+            if (!ownsPlayer(host, p)) throw new ThreadOwnershipException("passenger " + p.name() + " must be in the same region as this entity");
             return p;
         }
         if (h instanceof EntityHandle eh) {
@@ -280,10 +281,19 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         throw ChunkInternalsImpl.ForeignEntity.reject(h, "not an entity handle created by Furnace");
     }
 
+    /** 이 스레드가 p 를 가진 region 의 주인인가(빌림 구간이면 빌려서라도). 아직 region 틱을 받지 않은(접속 이벤트 안) 플레이어는 선 자리의 region 으로 본다. */
+    static boolean ownsPlayer(PluginHost host, Player p) {
+        if (org.domi.furnace.server.world.RegionBorrow.claim(() -> p.ownerRegion) && p.isOnOwnerThread()) return true;
+        World w = host.core().world(p.dimensionKey());
+        ChunkPos cp = ChunkPos.ofBlock(p.x(), p.z());
+        Region r = w == null ? null : w.regionizer().ownerOf(cp.x(), cp.z());
+        return r != null && r.isOwnerThread();
+    }
+
     @Override
     public boolean addPassenger(org.domi.furnace.api.entity.Entity passenger) {
         if (!writable()) return false;
-        Rider r = rider(passenger);
+        Rider r = rider(host, passenger);
         if (r == null || r == e) return false;
         return r.startRiding(e, true);
     }
@@ -291,7 +301,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     @Override
     public boolean removePassenger(org.domi.furnace.api.entity.Entity passenger) {
         if (!writable()) return false;
-        Rider r = rider(passenger);
+        Rider r = rider(host, passenger);
         if (r == null || r.vehicle() != e) return false;
         org.domi.furnace.server.entity.Entity.dismount(r, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
         return true;
@@ -852,7 +862,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public boolean canHitEntity(org.domi.furnace.api.entity.Entity target) {
             check();
-            Rider r = rider(target);
+            Rider r = rider(host, target);
             return r != null && p.canHitEntity(r);
         }
 

@@ -1366,7 +1366,7 @@ public final class ItemUse {
      */
     private static Holder foodOnAStickUse(BlockActor player, int hand, ItemStack stack, boolean warped) {
         if (player.handle() instanceof org.domi.furnace.server.entity.Player pl) {
-            var v = pl.vehicle();
+            var v = pl.vehicleEntity();
             boolean boosted = warped ? v instanceof org.domi.furnace.server.entity.Strider s && s.boost()
                     : v instanceof org.domi.furnace.server.entity.Pig pig && pig.boost();
             if (boosted) {

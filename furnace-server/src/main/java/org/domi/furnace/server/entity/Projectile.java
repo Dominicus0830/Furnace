@@ -191,7 +191,7 @@ public abstract class Projectile extends Entity {
     static Object rootOf(Object x) {
         if (x instanceof Entity e) return e.rootVehicle();
         if (x instanceof AbstractArrow.CartTarget c) return c.cart.rootVehicle();
-        if (x instanceof Player p) return p.vehicle() == null ? p : p.vehicle().rootVehicle();
+        if (x instanceof Player p) return p.rootVehicle();
         return x;
     }
 
