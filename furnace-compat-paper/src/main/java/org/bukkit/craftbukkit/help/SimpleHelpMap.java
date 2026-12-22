@@ -27,8 +27,9 @@ public class SimpleHelpMap implements HelpMap {
         return helpTopics.get(topicName);
     }
 
+    // Paper 처럼 살아 있는 보기를 준다(Skript 가 removeAll 로 자기 주제를 지운다)
     @Override
-    public synchronized Collection<HelpTopic> getHelpTopics() { return List.copyOf(helpTopics.values()); }
+    public synchronized Collection<HelpTopic> getHelpTopics() { return helpTopics.values(); }
 
     @Override
     public synchronized void addTopic(HelpTopic topic) {

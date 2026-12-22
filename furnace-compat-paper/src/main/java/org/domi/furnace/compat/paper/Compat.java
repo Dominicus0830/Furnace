@@ -824,4 +824,20 @@ public final class Compat {
 
     /** 플레이어에게 보이는 문자열 메시지(sendMessage) → Text: {@link #text} 와 같고 글 속 주소가 클릭 링크(OPEN_URL)가 된다(null 이면 null). */
     public static Text message(String legacy) { return legacy == null ? null : LEGACY_LINKS.deserialize(legacy); }
+
+    /**
+     * 플레이어에게 보내는 문자열 메시지의 줄 나누기. Paper(CraftChatMessage.fromString)는 줄바꿈마다 따로 보내고,
+     * 서식은 다음 줄로 이어지며 빈 줄은 버린다(첫 줄은 남는다).
+     */
+    public static java.util.List<Text> messageLines(String legacy) {
+        if (legacy.indexOf('\n') < 0) return java.util.List.of(message(legacy));
+        java.util.List<Text> out = new java.util.ArrayList<>();
+        String[] lines = legacy.split("\n", -1);
+        String carried = "";
+        for (int i = 0; i < lines.length; i++) {
+            if (i == 0 || !lines[i].isEmpty()) out.add(message(carried + lines[i]));
+            carried = org.bukkit.ChatColor.getLastColors(carried + lines[i]);
+        }
+        return out;
+    }
 }
