@@ -57,9 +57,9 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
     }
 
     @Override
-    public BlockState getBlockState() {
+    public CraftBlockEntityState getBlockState() {
         BlockState state = fresh();
-        if (!(state instanceof CraftBlockEntityState tile)) return state;
+        if (!(state instanceof CraftBlockEntityState tile)) throw new IllegalStateException("not a block entity: " + work.type());
         NbtCompound tag = component(DATA) instanceof NbtCompound d ? d.copy() : new NbtCompound();
         tag.remove("id");
         if (component(CONTAINER) instanceof NbtList slots) {
