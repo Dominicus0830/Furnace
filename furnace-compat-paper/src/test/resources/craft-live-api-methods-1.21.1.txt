@@ -51,7 +51,7 @@ org/bukkit/craftbukkit/block/CraftBlastFurnace 53 95c564b0fd92a320
 org/bukkit/craftbukkit/block/CraftBlock 73 564cc55cbec44d9c
 org/bukkit/craftbukkit/block/CraftBlockEntityState 32 3fce38a24c748502
 org/bukkit/craftbukkit/block/CraftBlockState 31 85bebbc01fe9c7b9
-org/bukkit/craftbukkit/block/CraftBlockType 1 30834df95bb8d327
+org/bukkit/craftbukkit/block/CraftBlockType 9 91075bc0567b6543
 org/bukkit/craftbukkit/block/CraftBrewingStand 49 8f5d1f6e5bde3c30
 org/bukkit/craftbukkit/block/CraftBrushableBlock 41 f7f052db68bb500f
 org/bukkit/craftbukkit/block/CraftCalibratedSculkSensor 36 d1a46326f53bd930
@@ -593,7 +593,7 @@ org/bukkit/craftbukkit/inventory/CraftItemCraftResult 3 952a6ef502f91d11
 org/bukkit/craftbukkit/inventory/CraftItemFactory 17 f838e57e78a011b2
 org/bukkit/craftbukkit/inventory/CraftItemStack 3 8ffa4ffc38420e7f
 org/bukkit/craftbukkit/inventory/CraftItemStack$3 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/inventory/CraftItemType 1 30834df95bb8d327
+org/bukkit/craftbukkit/inventory/CraftItemType 11 c3e81ea4eae56cc1
 org/bukkit/craftbukkit/inventory/CraftMenuType 1 30834df95bb8d327
 org/bukkit/craftbukkit/inventory/CraftMerchantCustom 7 ac24cad80420cb75
 org/bukkit/craftbukkit/inventory/CraftMerchantRecipe 1 86283db59cc9f119
@@ -672,7 +672,7 @@ org/bukkit/craftbukkit/packs/CraftDataPackManager 8 1de08d793c7f7251
 org/bukkit/craftbukkit/packs/CraftResourcePack 5 10d53ca9287d9104
 org/bukkit/craftbukkit/persistence/CraftPersistentDataAdapterContext 1 199382bef6186610
 org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer 14 f65d09bb2b7a8015
-org/bukkit/craftbukkit/persistence/DirtyCraftPersistentDataContainer 12 ba6f3194f2d4518b
+org/bukkit/craftbukkit/persistence/DirtyCraftPersistentDataContainer 14 f65d09bb2b7a8015
 org/bukkit/craftbukkit/potion/CraftPotionEffectType 2 9f698d5b352c5d7f
 org/bukkit/craftbukkit/potion/CraftPotionType 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/profile/CraftPlayerProfile 12 ff968fc95583e500
