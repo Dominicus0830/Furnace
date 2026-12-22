@@ -22,6 +22,22 @@ public class CraftDamageSource implements DamageSource {
         this.damageLocation = damageLocation;
     }
 
+    /** CraftBukkit 의 생성자: NMS 피해 출처의 보기. */
+    public CraftDamageSource(net.minecraft.world.damagesource.DamageSource handle) {
+        this(type(handle), bukkit(handle.getEntity()), bukkit(handle.getDirectEntity()), location(handle.sourcePositionRaw()));
+    }
+
+    private static DamageType type(net.minecraft.world.damagesource.DamageSource handle) {
+        var key = handle.typeHolder().unwrapKey().orElseThrow(() -> new IllegalStateException("unregistered damage type")).location();
+        DamageType t = org.bukkit.Registry.DAMAGE_TYPE.get(new org.bukkit.NamespacedKey(key.getNamespace(), key.getPath()));
+        if (t == null) throw new IllegalStateException("unknown damage type " + key);
+        return t;
+    }
+
+    private static Entity bukkit(net.minecraft.world.entity.Entity e) { return e == null ? null : e.getBukkitEntity(); }
+
+    private static Location location(net.minecraft.world.phys.Vec3 at) { return at == null ? null : new Location(null, at.x, at.y, at.z); }
+
     public World getCausingEntityWorld() { return causing != null ? causing.getWorld() : null; }
 
     @Override public DamageType getDamageType() { return damageType; }

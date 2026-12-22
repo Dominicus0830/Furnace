@@ -46,3 +46,6 @@
 | FoodData 필드 여덟 개 | 엔티티가 아니라 플레이어의 허기 객체 | 서버 `FoodData` 의 같은 이름 칸을 그대로 읽고 쓴다(`PlayerNamedFields`) |
 | Entity trackedEntity·sectionX·sectionY·sectionZ | 서버에 같은 칸이 없음 | 추적기는 `ChunkMap.entityMap`, 칸은 지금 자리에서 센다. 읽기만 |
 | AbstractArrow lastState | 값의 형이 서버와 다름(번호) | 박힌 블록 상태, 안 박혔으면 null |
+| PrimedTnt usedPortal | 바이트코드 정렬이 `isIncendiary` 를 가리킴 | 서버 `PrimedTnt.usedPortal`. 도착할 때 켜고 폭발이 읽는 자리를 눈으로 견줬다 |
+| Entity pluginRemoved | Paper 는 `CraftEntity#remove`, 서버는 API `EntityState#remove` 가 씀(서로 다른 층) | 서버 `Entity.pluginRemoved`. 끈이 끊길 때·저장할 때 읽는 자리를 눈으로 견줬다. 플레이어는 늘 거짓 |
+| Mob·Boat leashData | 서버는 객체 하나가 아니라 붙잡은 쪽·못 이은 끈 두 칸 | [끈 정보 설계](../../compat/entity-attributes-leash-2026-12-22.md) |

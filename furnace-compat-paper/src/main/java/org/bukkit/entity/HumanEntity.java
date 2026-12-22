@@ -152,6 +152,13 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
 
     java.util.Set<org.bukkit.NamespacedKey> getDiscoveredRecipes();
 
+    /** 폭죽 로켓을 몸에 붙여 쏜다(겉날개로 날고 있으면 가속). 스폰이 취소되면 null. */
+    @org.jetbrains.annotations.Nullable
+    Firework fireworkBoost(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack fireworkItemStack);
+
+    /** 급류 회전 공격을 시작한다: duration 틱 동안 돌며 처음 닿은 생물을 attackStrength 로 때린다. */
+    void startRiptideAttack(int duration, float attackStrength, @org.jetbrains.annotations.Nullable org.bukkit.inventory.ItemStack attackItem);
+
     /** @deprecated Paper: openSign(Sign, Side) 를 쓴다. */
     @Deprecated
     default void openSign(org.bukkit.block.Sign sign) {

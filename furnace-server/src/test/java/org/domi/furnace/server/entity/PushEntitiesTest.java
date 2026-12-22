@@ -64,6 +64,37 @@ class PushEntitiesTest {
         assertEquals(0.0, b.vz(), 0.0);
     }
 
+    /** CraftBukkit canCollideWithBukkit: 어느 한쪽 목록에 상대가 있으면 밀 후보가 아니다. 배·수레가 미는 것도 같다. */
+    @Test
+    void exemptionOnEitherSideStopsThePush() {
+        var level = new Arena();
+        Cow a = cow(level, 0.5, 0.5), b = cow(level, 0.9, 0.5);
+        assertTrue(a.setCollisionExempt(b.uuid(), true));
+        assertFalse(a.setCollisionExempt(b.uuid(), true));
+        a.pushEntities();
+        b.pushEntities();
+        assertEquals(0.0, a.vx(), 0.0);
+        assertEquals(0.0, b.vx(), 0.0);
+        assertTrue(a.setCollisionExempt(b.uuid(), false));
+        assertTrue(a.collisionExemptions().isEmpty());
+        a.pushEntities();
+        assertNotEquals(0.0, b.vx());
+    }
+
+    /** 바닐라 Entity.getDisplayName: 팀 서식 + 엔티티 호버 + 삽입 글. */
+    @Test
+    void displayNameCarriesTeamHoverAndInsertion() {
+        var level = new Arena();
+        level.board = new Scoreboard();
+        Cow a = cow(level, 0.5, 0.5);
+        var team = level.board.addPlayerTeam("t");
+        team.playerPrefix(org.domi.furnace.api.text.Text.text("[A] "));
+        level.board.addPlayerToTeam(a.uuid().toString(), team);
+        var want = org.domi.furnace.server.scores.PlayerTeam.formatNameForTeam(team, a.getName())
+                .hoverEvent(org.domi.furnace.api.text.HoverEvent.showEntity("minecraft:cow", a.uuid(), a.getName())).insertion(a.uuid().toString());
+        assertEquals(want, a.displayName());
+    }
+
     @Test
     void closeMobsUseTheCappedFactor() {
         var level = new Arena();

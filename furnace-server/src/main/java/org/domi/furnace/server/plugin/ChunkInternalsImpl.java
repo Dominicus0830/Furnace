@@ -915,6 +915,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
     /** 손잡이의 서버 엔티티·플레이어(그 주인 스레드만). */
     static Object serverEntity(org.domi.furnace.api.entity.Entity e) { return org.domi.furnace.api.Furnace.server().internals().entityNow(e, Object.class); }
 
+    /** 게임 이벤트의 원인: 이미 지워진 엔티티도 바닐라처럼 그대로 싣는다(부서진 갑옷 거치대의 entity_die). 서버 객체가 사라졌으면 원인 없이. */
+    private static Object eventSource(org.domi.furnace.api.entity.Entity e) {
+        if (e instanceof EntityHandle eh) {
+            if (!(eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity now) || now.isRemoved()) return eh.lastServerEntity();
+        }
+        return serverEntity(e);
+    }
+
     @Override
     public void gameEventNow(org.domi.furnace.api.world.World world, String event, double x, double y, double z,
             org.domi.furnace.api.entity.Entity source, int stateId) {
@@ -923,7 +931,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var e = org.domi.furnace.server.world.gameevent.GameEvent.byName(event.startsWith("minecraft:") ? event.substring("minecraft:".length()) : event);
         if (e == null) throw new IllegalArgumentException("unknown game event " + event);
         level.gameEvent(e, new org.domi.furnace.server.entity.Vec3(x, y, z),
-                org.domi.furnace.server.world.gameevent.GameEventContext.of(source == null ? null : serverEntity(source), stateId));
+                org.domi.furnace.server.world.gameevent.GameEventContext.of(source == null ? null : eventSource(source), stateId));
     }
 
     /** 주인 스레드의 로드된 그 칸 레벨(아니면 null — 소유 스레드가 아니면 ThreadOwnershipException). */
@@ -1328,6 +1336,22 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.TeleportSameLevel t -> {
                 e.teleportSameLevel(t.x(), t.y(), t.z(), t.yRot(), t.xRot());
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.setYHeadRot(t.yRot());
+            }
+            case EntityEdit.SetRemoved r -> e.setRemoved(org.domi.furnace.server.entity.Entity.RemovalReason.valueOf(r.reason()),
+                    r.cause() == null ? null : org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.valueOf(r.cause()));
+            case EntityEdit.TeleportToLevel t -> {
+                return e.teleportToDimension(t.dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot(), null);
+            }
+            case EntityEdit.ChangeDimension t -> {
+                if (!e.isAlive() || !(entity instanceof EntityHandle h)) return false;
+                var tasks = e.apiTasks();
+                String from = e.dimensionKey();
+                Runnable done = () -> {   // 갈 곳이 없어 되돌아왔거나 넣지 못했으면 부르지 않는다
+                    if (tasks.owner() instanceof org.domi.furnace.server.entity.Entity now && !now.isRemoved()
+                            && (now == e || !from.equals(now.dimensionKey()))) t.arrived().run();
+                };
+                Boolean moved = h.changeDimension(e, new GameEvents.Arrival(t.dimension(), t.x(), t.y(), t.z(), t.yRot(), e.xRot(), t.vx(), t.vy(), t.vz()), done);
+                return moved != null && moved;
             }
             case EntityEdit.SetYHeadRot h -> {
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.setYHeadRot(h.yHeadRot());

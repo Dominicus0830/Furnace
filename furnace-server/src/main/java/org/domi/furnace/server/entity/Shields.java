@@ -164,6 +164,11 @@ public final class Shields {
 
     /** Player.playSound: 그 플레이어 자신은 빼고(클라이언트가 직접 낸다). */
     public static void playSoundExceptSelf(Player p, org.domi.furnace.server.block.BlockLevel level, String sound, float vol, float pitch) {
+        playSoundExceptSelf(p, level, sound, "players", vol, pitch);
+    }
+
+    /** 갈래를 고른다(사망 이벤트가 바꾼 소리). */
+    public static void playSoundExceptSelf(Player p, org.domi.furnace.server.block.BlockLevel level, String sound, String category, float vol, float pitch) {
         org.domi.furnace.server.block.BlockActor self = new org.domi.furnace.server.block.BlockActor() {
             public float yRot() { return p.yaw(); }
             public float xRot() { return p.pitch(); }
@@ -181,6 +186,6 @@ public final class Shields {
             public void setItemInHand(int hand, ItemStack stack) { }
             public Object handle() { return p; }
         };
-        level.playSound(self, p.x(), p.y(), p.z(), sound, "players", vol, pitch);
+        level.playSound(self, p.x(), p.y(), p.z(), sound, category, vol, pitch);
     }
 }

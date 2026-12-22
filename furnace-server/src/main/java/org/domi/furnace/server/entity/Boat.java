@@ -3,6 +3,7 @@
 // 비었거나 몹이 조종하면 서버가 floatBoat(상태별 마찰·부력) 뒤 move 한다. controlBoat(입력으로 회전·가속)는 클라이언트 몫이라 서버에 없다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.UnleashReason;
 import java.util.List;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockInfo;
@@ -249,7 +250,7 @@ public class Boat extends Entity implements Leashable, HardCollider {
             }
         }
         checkInsideBlocks();
-        List<Entity> near = level.getEntities(this, boundingBox().inflate(0.2F, -0.01F, 0.2F), e -> !e.isSpectator() && e.isPushable());
+        List<Entity> near = level.getEntities(this, boundingBox().inflate(0.2F, -0.01F, 0.2F), e -> !e.isSpectator() && e.isPushable() && !e.collisionExempt(this));
         if (!near.isEmpty()) {
             boolean canBoard = !(getControllingPassenger() instanceof Player);
             for (Entity e : near) {
@@ -590,7 +591,7 @@ public class Boat extends Entity implements Leashable, HardCollider {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         tag.putString("Type", getVariant().name);
-        Object leash = leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? Mob.holderUuid(leashHolder) : leashPending;
+        Object leash = Leashable.holderPluginRemoved(leashHolder) ? null : leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? Mob.holderUuid(leashHolder) : leashPending;
         if (leash instanceof java.util.UUID u) {
             NbtCompound c = new NbtCompound();
             c.putIntArray("UUID", Entity.uuidToInts(u));
@@ -620,6 +621,15 @@ public class Boat extends Entity implements Leashable, HardCollider {
     private boolean holderSeenHere;
 
     @Override public Rider getLeashHolder() { return leashHolder; }
+
+    @Override public Object leashPending() { return leashPending; }
+
+    @Override
+    public void leashData(Rider holder, Object pending) {
+        leashHolder = holder;
+        holderSeenHere = holder instanceof Entity he && level != null && level.entities().contains(he);
+        leashPending = pending;
+    }
 
     @Override public boolean isLeashed() { return leashHolder != null; }
 
@@ -652,7 +662,9 @@ public class Boat extends Entity implements Leashable, HardCollider {
         super.remove(reason, cause);
     }
 
-    @Override protected void removeAfterChangingDimensions() { dropLeash(true, false); }
+    @Override protected void removeAfterChangingDimensions() {
+        if (isLeashed()) unleash(UnleashReason.UNKNOWN, false, false);
+    }
 
     /** Boat.elasticRangeLeashBehaviour(cov.b): 6칸 넘으면 붙잡은 쪽 방향으로 (거리 - 6) 만큼, 가는 방향이 같으면 0.15 아니면 0.2 배로 당긴다. */
     private void elasticRangeLeashBehaviour(Rider holder, float dist) {
@@ -674,17 +686,17 @@ public class Boat extends Entity implements Leashable, HardCollider {
             if (level.entities().contains(he)) {
                 holderSeenHere = true;
             } else {
-                if (holderSeenHere) dropLeash(true, true);
+                if (holderSeenHere) unleashGone();
                 return;
             }
         }
-        if (!isAlive() || !Mob.holderAlive(leashHolder)) dropLeash(true, true);
+        if (!isAlive() || !Mob.holderAlive(leashHolder)) unleashGone();
         Rider holder = leashHolder;
         if (holder == null) return;
         if (holder instanceof Player p && !p.dimensionKey().equals(level.dimension())) return;
         float dist = Mob.distanceTo(this, holder);
         if (dist > 10.0) {
-            dropLeash(true, true);
+            unleash(UnleashReason.DISTANCE, true, true);
         } else if (dist > 6.0) {
             elasticRangeLeashBehaviour(holder, dist);
             if (vy() > -0.5 && fallDistance > 1.0F) fallDistance = 1.0F;   // checkSlowFallDistance
@@ -704,22 +716,5 @@ public class Boat extends Entity implements Leashable, HardCollider {
             spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "lead"), 1));
             leashPending = null;
         }
-    }
-
-    @Override
-    public boolean interactLeash(Player p, int hand, ItemStack held) {
-        if (!isAlive()) return false;
-        if (leashHolder == p) {
-            dropLeash(true, !p.hasInfiniteMaterials());
-            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_INTERACT, p);
-            return true;
-        }
-        if (!held.isEmpty() && org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:lead") && canHaveALeashAttachedToIt()) {
-            setLeashedTo(p, true);
-            var inv = p.inventory();
-            inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
-            return true;
-        }
-        return false;
     }
 }

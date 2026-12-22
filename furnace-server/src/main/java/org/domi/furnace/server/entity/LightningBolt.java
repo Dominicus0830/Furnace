@@ -213,4 +213,6 @@ public class LightningBolt extends Entity {
     @Override protected void addAdditionalSaveData(NbtCompound tag) {}
 
     @Override protected void readAdditionalSaveData(NbtCompound tag) {}
+
+    @Override public String soundSource() { return "weather"; }
 }

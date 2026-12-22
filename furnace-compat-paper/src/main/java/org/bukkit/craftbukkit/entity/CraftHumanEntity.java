@@ -505,4 +505,23 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
 
     @Override
     public boolean setWindowProperty(org.bukkit.inventory.InventoryView.Property prop, int value) { return false; }
+
+    @Override
+    @Deprecated
+    public void setHurtDirection(float hurtDirection) { human().setHurtDirection(hurtDirection); }
+
+    @Override
+    public org.bukkit.entity.Firework fireworkBoost(org.bukkit.inventory.ItemStack fireworkItemStack) {
+        com.google.common.base.Preconditions.checkArgument(fireworkItemStack != null, "fireworkItemStack must not be null");
+        com.google.common.base.Preconditions.checkArgument(fireworkItemStack.getType() == org.bukkit.Material.FIREWORK_ROCKET, "fireworkItemStack must be of type %s", org.bukkit.Material.FIREWORK_ROCKET);
+        return human().fireworkBoost(org.domi.furnace.compat.paper.CompatItems.toFurnace(fireworkItemStack))
+                .map(e -> (org.bukkit.entity.Firework) org.domi.furnace.compat.paper.Compat.entity(e)).orElse(null);
+    }
+
+    @Override
+    public void startRiptideAttack(int duration, float attackStrength, org.bukkit.inventory.ItemStack attackItem) {
+        com.google.common.base.Preconditions.checkArgument(duration > 0, "Duration must be greater than 0");
+        com.google.common.base.Preconditions.checkArgument(attackStrength >= 0, "Damage must not be negative");
+        human().startSpinAttack(duration, attackStrength, org.domi.furnace.compat.paper.CompatItems.toFurnace(attackItem));
+    }
 }

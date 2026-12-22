@@ -46,6 +46,11 @@ public final class PlayerNamedFields {
         put("Entity#yRot", Player::yaw, null);
         put("LivingEntity#yHeadRot", Player::yaw, null);   // 서버 플레이어의 머리 각도는 보는 각도와 같다
         put("LivingEntity#absorptionAmount", p -> p.vitals().absorption(), (p, v) -> p.vitals().setAbsorption((Float) v));
+        put("Entity#pluginRemoved", p -> false, null);   // Paper 도 플레이어는 remove 로 못 지운다
+        put("LivingEntity#attributesToSync", p -> CommonNamedFields.names(p.attributes().pendingSync()), (p, v) -> p.attributes().pendingSync(CommonNamedFields.attributes(v)));
+        put("LivingEntity#attributesToUpdate", p -> CommonNamedFields.names(p.attributes().pendingUpdate()), (p, v) -> p.attributes().pendingUpdate(CommonNamedFields.attributes(v)));
+        put("LivingEntity#dirtyAttribute", p -> null, (p, v) -> CommonNamedFields.attributes(v).forEach(p.attributes()::markDirty));
+        put("LivingEntity#activeLocationEffects", p -> CommonNamedFields.join(org.domi.furnace.server.entity.PlayerLocationEffects.describe(p)), null);
         put("LivingEntity#deathTime", p -> p.vitals().deathTime(), null);
         put("LivingEntity#lastDamageSource", p -> p.vitals().lastDamage().source(),
                 (p, v) -> p.vitals().setLastDamage(new org.domi.furnace.server.entity.PlayerVitals.LastDamage((org.domi.furnace.server.entity.damage.DamageSource) v, p.vitals().lastDamage().stamp())));

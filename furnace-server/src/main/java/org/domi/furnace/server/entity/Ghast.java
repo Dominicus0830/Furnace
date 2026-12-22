@@ -92,6 +92,8 @@ public class Ghast extends FlyingMob implements Enemy {
     @Override
     protected float getSoundVolume() { return 5.0F; }
 
+    @Override public String soundSource() { return "hostile"; }
+
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);

@@ -1785,6 +1785,28 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 플러그인이 끈 밀림(CraftBukkit LivingEntity.collides — Bukkit setCollidable). 저장되지 않는다. */
     public volatile boolean collides = true;
 
+    /** 밀림 예외 목록(CraftBukkit LivingEntity.collidableExemptions). 비어 있으면 null. 바꿀 때 새 목록으로 갈아 끼운다. 저장되지 않는다. */
+    private volatile java.util.Set<java.util.UUID> collisionExemptions;
+
+    public java.util.Set<java.util.UUID> collisionExemptions() {
+        var s = collisionExemptions;
+        return s == null ? java.util.Set.of() : s;
+    }
+
+    /** 목록에 넣거나 뺀다. 바뀌었으면 true. */
+    public synchronized boolean setCollisionExempt(java.util.UUID other, boolean exempt) {
+        var now = new java.util.HashSet<>(collisionExemptions());
+        if (!(exempt ? now.add(other) : now.remove(other))) return false;
+        collisionExemptions = now.isEmpty() ? null : java.util.Set.copyOf(now);
+        return true;
+    }
+
+    /** 이 플레이어의 밀림 예외 목록에 other 가 있는가. */
+    public boolean collisionExempt(Rider other) {
+        var s = collisionExemptions;
+        return s != null && s.contains(other.uuid());
+    }
+
     /** getCurrentItemAttackStrengthDelay: 1 / 공격 속도 × 20. 공격 속도 = attack_speed 속성(기본 4 + 주 손 아이템, 성급함 +10%·피로 −10% × (증폭+1)). */
     public float attackStrengthDelay() {
         double speed = PlayerAttributes.value(this, org.domi.furnace.server.attribute.Attribute.ATTACK_SPEED);
@@ -2259,6 +2281,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         boolean first = !armorAttributesSent;
         java.util.List<org.domi.furnace.server.attribute.AttributeInstance> out = first ? map.syncable() : map.takeDirty();
         if (first) map.takeDirty();
+        map.takeToUpdate();   // 최대 체력·흡수 상한은 vitals 가 스스로 자른다 — 바닐라처럼 목록만 비운다
         if (out.isEmpty()) return;
         armorAttributesSent = true;
         var pkt = org.domi.furnace.server.net.protocol.play.UpdateAttributes.snapshot(entityId, out);

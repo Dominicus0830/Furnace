@@ -49,6 +49,9 @@ class NamedFieldsSpecTest {
             Map.entry("EndDragonFight#respawnCrystals", new String[] {"org.domi.furnace.server.entity.EndDragonFight", "respawnCrystals"}),
             Map.entry("ItemCooldowns#cooldowns", new String[] {"org.domi.furnace.server.entity.Player", "cooldowns"}),
             Map.entry("ItemCooldowns#tickCount", new String[] {"org.domi.furnace.server.entity.Player", "cooldownTick"}),
+            // 끈 정보(2026-12-22): 보기가 서버 끈을 CommonNamedFields 의 Leashable#… 으로 읽고 쓴다. 칸은 몹과 배에 있다
+            Map.entry("LeashData#leashHolder", new String[] {"org.domi.furnace.server.entity.Mob", "leashHolder"}),
+            Map.entry("LeashData#delayedLeashInfo", new String[] {"org.domi.furnace.server.entity.Mob", "leashPending"}),
             // 명령 블록 상태(2026-12-21): 보기가 서버 BaseCommandBlock 의 칸을 EntityEdit.OnCommandBlock 으로 읽고 쓴다(글 칸은 Component ↔ Text 로 바꾼다)
             Map.entry("BaseCommandBlock#command", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "command"}),
             Map.entry("BaseCommandBlock#customName", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "customName"}),

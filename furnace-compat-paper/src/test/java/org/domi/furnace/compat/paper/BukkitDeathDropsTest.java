@@ -86,6 +86,14 @@ class BukkitDeathDropsTest {
                                 while (it.hasNext()) { ItemStack d = it.next(); if (d.getType() == Material.DIRT) { it.remove(); e.getItemsToKeep().add(d); } }
                                 e.setShouldDropExperience(false);
                             }
+                            case "sound" -> {
+                                DeathProbe.LOG.add("sound=" + e.shouldPlayDeathSound() + "," + e.getDeathSound().getKey() + "," + e.getDeathSoundCategory() + "," + e.getDeathSoundVolume());
+                                e.setDeathSound(Sound.ENTITY_COW_DEATH);
+                                e.setDeathSoundCategory(SoundCategory.MASTER);
+                                e.setDeathSoundVolume(2f);
+                                e.setDeathSoundPitch(0.5f);
+                            }
+                            case "mute" -> e.setShouldPlayDeathSound(false);
                             default -> { }
                         }
                     } catch (Throwable t) { DeathProbe.failure = t; }
@@ -104,6 +112,14 @@ class BukkitDeathDropsTest {
                                 e.setDroppedExp(5);
                             }
                             case "mob-cancel" -> e.setCancelled(true);
+                            case "sound" -> {
+                                DeathProbe.LOG.add("sound=" + e.shouldPlayDeathSound() + "," + e.getDeathSound().getKey() + "," + e.getDeathSoundCategory() + "," + e.getDeathSoundVolume());
+                                e.setDeathSound(Sound.ENTITY_COW_DEATH);
+                                e.setDeathSoundCategory(SoundCategory.MASTER);
+                                e.setDeathSoundVolume(2f);
+                                e.setDeathSoundPitch(0.5f);
+                            }
+                            case "mute" -> e.setShouldPlayDeathSound(false);
                             default -> { }
                         }
                     } catch (Throwable t) { DeathProbe.failure = t; }
@@ -372,5 +388,39 @@ class BukkitDeathDropsTest {
             assertTrue(DeathProbe.SOURCES.contains("psrc=minecraft:generic causing=null direct=null at=null"), DeathProbe.SOURCES.toString());
             assertNull(DeathProbe.failure, () -> String.valueOf(DeathProbe.failure));
         }
+    }
+
+    /** Paper EntityDeathEvent 의 사망 소리: 몹·플레이어 모두 소리·갈래·크기·높이를 바꾸거나 끌 수 있다. */
+    @Test
+    void deathSoundsCanBeChangedOrMutedLikePaper() throws Exception {
+        DeathProbe.mode = "sound";
+        try (FurnaceTestServer server = start()) {
+            TestPlayer tp = joinWithItems(server);
+            killSaddledPig(server, tp);
+            assertNull(DeathProbe.failure, () -> "리스너가 던졌다: " + DeathProbe.failure);
+            assertTrue(DeathProbe.LOG.contains("sound=true,minecraft:entity.pig.death,NEUTRAL,1.0"), DeathProbe.LOG.toString());
+            assertEquals(List.of("minecraft:entity.cow.death MASTER 2.0 0.5"), deathSounds(tp));
+            DeathProbe.mode = "mute";
+            tp.clearReceived();
+            killSaddledPig(server, tp);
+            assertEquals(List.of(), deathSounds(tp));
+
+            DeathProbe.mode = "sound";
+            server.execute("gamemode survival Dana");
+            TestPlayer bob = server.join("Bob");
+            server.tick(3);
+            bob.sync();
+            bob.clearReceived();
+            die(server, tp);
+            bob.sync();
+            assertNull(DeathProbe.failure, () -> "리스너가 던졌다: " + DeathProbe.failure);
+            assertTrue(DeathProbe.LOG.contains("sound=true,minecraft:entity.player.death,PLAYERS,1.0"), DeathProbe.LOG.toString());
+            assertEquals(List.of("minecraft:entity.cow.death MASTER 2.0 0.5"), deathSounds(bob), "죽은 사람이 아니라 둘레 사람이 듣는다");
+        }
+    }
+
+    private static List<String> deathSounds(TestPlayer tp) {
+        return tp.received(org.domi.furnace.api.packet.PacketTypes.Clientbound.SOUND).stream().filter(s -> s.sound().endsWith(".death"))
+                .map(s -> s.sound() + " " + s.category() + " " + s.volume() + " " + s.pitch()).toList();
     }
 }

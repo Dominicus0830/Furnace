@@ -38,4 +38,19 @@ class NmsServerQueueTest {
         assertEquals(1, once.get(), "대기열의 일은 한 번");
         assertTrue(ticks.get() >= 3, "틱마다: " + ticks.get());
     }
+
+    @Test
+    void statusSaveAndShutdownHelpers() {
+        server.tick(1);
+        MinecraftServer s = MinecraftServer.getServer();
+        var status = s.getStatus();
+        assertEquals(Bukkit.getMaxPlayers(), status.players().orElseThrow() instanceof net.minecraft.network.protocol.status.ServerStatus.Players p ? p.max() : -1);
+        assertTrue(s.isReady());
+        var saved = s.submit(() -> s.saveEverything(true, false, false));
+        server.tick(3);
+        assertTrue(saved.join());
+        assertTrue(s.getPlayerList().isWhiteListed(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Nobody")), "허용 목록을 안 쓰면 누구나");
+        Runnable r = () -> {};
+        assertTrue(s.wrapRunnable(r).getTick() > 0);
+    }
 }
