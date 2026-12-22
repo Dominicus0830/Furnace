@@ -54,7 +54,15 @@ public final class PluginRecipes implements RecipeRegistry {
 
     private ApiRecipes.ToServer toServer() {
         var items = host.core().world().itemRegistry();
-        return s -> org.domi.furnace.server.plugin.ApiConvert.item(s, items);
+        return new ApiRecipes.ToServer() {
+            @Override public org.domi.furnace.server.entity.ItemStack apply(org.domi.furnace.api.item.ItemStack s) {
+                return org.domi.furnace.server.plugin.ApiConvert.item(s, items);
+            }
+
+            @Override public org.domi.furnace.api.item.ItemStack back(org.domi.furnace.server.entity.ItemStack s) {
+                return org.domi.furnace.server.plugin.ApiConvert.item(s, items);
+            }
+        };
     }
 
     private ApiRecipes.ToApi toApi() {

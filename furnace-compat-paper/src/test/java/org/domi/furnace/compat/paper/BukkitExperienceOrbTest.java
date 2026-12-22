@@ -50,7 +50,7 @@ class BukkitExperienceOrbTest {
                 orb.setCount(3);
                 assertEquals(17, orb.getExperience());
                 assertEquals(3, orb.getCount());
-                assertEquals(ExperienceOrb.SpawnReason.UNKNOWN, orb.getSpawnReason());
+                assertEquals(ExperienceOrb.SpawnReason.CUSTOM, orb.getSpawnReason());   // Paper CraftEntityTypes: 플러그인 소환은 CUSTOM
                 assertFalse(orb.isFromBottle());
                 assertNull(orb.getTriggerEntityId());
                 assertNull(orb.getSourceEntityId());

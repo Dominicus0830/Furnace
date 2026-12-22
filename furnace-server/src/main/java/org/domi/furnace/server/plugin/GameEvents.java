@@ -94,6 +94,14 @@ public interface GameEvents {
     /** 몹 사망 이벤트(EntityDeathEvent) 구독자가 있는가 — 거짓이면 LivingEntity.die 는 바닐라 순서 그대로 드롭을 바로 던진다(비용 0). */
     default boolean wantsEntityDeath() { return false; }
 
+    /** PlayerCriticalHitEvent: 치명타면 배율, 아니면 NaN. 처리기가 없으면 바닐라 그대로. */
+    default float criticalHit(Player p, org.domi.furnace.server.entity.Targetable target, boolean vanilla) { return vanilla ? 1.5F : Float.NaN; }
+
+    default boolean wantsDeathDrops() { return false; }
+
+    /** DeathDropsSpawnedEvent: 죽으면서 월드에 나온 아이템 개체. 죽은 자리를 가진 region 스레드. */
+    default void deathDrops(org.domi.furnace.server.entity.Rider victim, java.util.List<org.domi.furnace.server.entity.ItemEntity> items) {}
+
     /**
      * 몹 사망 이벤트 결과. drops 의 원래 항목은 넘긴 스택 객체 그대로다(부른 쪽이 신원으로 이미 만든 아이템 엔티티와 짝짓는다).
      * cancelled 면 죽지 않고 체력을 reviveHealth 로 둔다.

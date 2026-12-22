@@ -313,6 +313,8 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     @Deprecated
     public String getI18NDisplayName() { return org.bukkit.Bukkit.getServer().getItemFactory().getI18NDisplayName(this); }
 
+    public ItemStack damage(int amount, org.bukkit.entity.LivingEntity livingEntity) { return livingEntity.damageItemStack(this, amount); }
+
     /** 서버가 읽을 때 하는 변환을 거친 사본(Paper: ItemFactory#ensureServerConversions). */
     public ItemStack ensureServerConversions() { return org.bukkit.Bukkit.getServer().getItemFactory().ensureServerConversions(this); }
 

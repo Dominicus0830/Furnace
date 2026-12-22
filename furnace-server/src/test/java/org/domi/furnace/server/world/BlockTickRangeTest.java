@@ -85,9 +85,13 @@ class BlockTickRangeTest {
         for (int i = 0; i < n; i++) w.tickOnce().get(30, TimeUnit.SECONDS);
     }
 
-    /** 청크 (cx, 0) 에 피스톤(동쪽, 뒤에 레드스톤 블록)과 중계기(북쪽, 뒤에 레드스톤 블록)를 놓는다 — 놓을 때 예약 틱·블록 이벤트가 걸린다. */
+    /**
+     * 청크 (cx, 0) 에 피스톤(동쪽, 뒤에 레드스톤 블록)과 중계기(북쪽, 뒤에 레드스톤 블록)를 놓는다 — 놓을 때 예약 틱·블록 이벤트가 걸린다.
+     * 그 청크와 둘레 1 을 올린다: 바닐라는 플레이어 시야 + 2 를 올려 두어 둘레가 갖춰진 청크만 블록 틱 단계에 오른다(Region.readyLevel).
+     * 시험 클라이언트는 청크를 받지 않아 시야 청크가 저절로 다 올라오지 않는다.
+     */
     private void placeDevice(int cx) throws Exception {
-        w.awaitChunk(new ChunkPos(cx, 0));
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) w.awaitChunk(new ChunkPos(cx + dx, dz));
         int x = cx * 16 + 4, z = 4;
         int piston = B.prop("facing").with(B.defaultState(B.id("piston")), "east");
         int repeater = B.prop("facing").with(B.defaultState(B.id("repeater")), "north");

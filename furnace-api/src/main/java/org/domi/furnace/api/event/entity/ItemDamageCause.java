@@ -17,5 +17,7 @@ public enum ItemDamageCause {
     /** 겉날개 활공. */
     ELYTRA_GLIDE,
     /** 마법부여 효과(가시·영혼 가속). */
-    ENCHANTMENT
+    ENCHANTMENT,
+    /** 플러그인이 API 로 깎음(Bukkit damageItemStack 등). */
+    PLUGIN
 }

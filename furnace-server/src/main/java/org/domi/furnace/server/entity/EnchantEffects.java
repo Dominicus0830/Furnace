@@ -90,6 +90,11 @@ public final class EnchantEffects {
         return damaged;
     }
 
+    /** API 로 깎는 길: 까닭은 PLUGIN. */
+    static ItemStack hurtStack(ChunkLevel level, Object holder, ItemStack stack, int amount, boolean[] broke) {
+        return hurtStack(level, holder, stack, amount, broke, org.domi.furnace.api.event.entity.ItemDamageCause.PLUGIN, null);
+    }
+
     /** 장비 칸의 아이템을 깎는다(owner 가 크리에이티브 플레이어면 그대로). 부서지면 칸을 비우고 부서짐 이벤트. */
     static void damageEquipment(ChunkLevel level, Targetable owner, EquipmentSlot slot, ItemStack stack, int amount) {
         damageEquipment(level, owner, slot, stack, amount, org.domi.furnace.api.event.entity.ItemDamageCause.ENCHANTMENT, null);
@@ -117,6 +122,24 @@ public final class EnchantEffects {
             le.updateItemSlot(slot, result);   // hurtAndBreak: 제자리
             if (broke[0]) le.broadcastEntityEvent(breakEvent(slot));
         }
+    }
+
+    /** Bukkit LivingEntity#damageItemStack(칸): ItemStack.hurtAndBreak(amount, owner, slot). slot 은 바닐라 칸 이름(mainhand·head …). */
+    public static void damageSlotByApi(ChunkLevel level, Targetable owner, String slot, int amount) {
+        EquipmentSlot at = EquipmentSlot.valueOf(slot.toUpperCase(java.util.Locale.ROOT));
+        ItemStack stack = stackIn(owner, at);
+        if (!stack.isEmpty()) damageEquipment(level, owner, at, stack, amount);
+    }
+
+    /** Bukkit LivingEntity#damageItemStack(아이템): 칸 없이 깎은 결과를 돌려준다(가정: 칸이 없어 부서짐 연출은 보내지 않는다). */
+    public static ItemStack damageStackByApi(ChunkLevel level, Targetable owner, ItemStack stack, int amount) {
+        if (stack.isEmpty() || owner instanceof Player p && p.vitals().instabuild()) return stack;
+        boolean[] broke = {false};
+        ItemStack result = hurtStack(level, owner, stack, amount, broke);
+        if (owner instanceof Player p && result != stack) {
+            AdvTriggers.durability(p, stack, broke[0] ? Math.max(ItemTools.damage(result), ItemTools.maxDamage(stack)) : ItemTools.damage(result));
+        }
+        return result;
     }
 
     /** 가시: victim 의 장비 칸마다. attacker 는 때린 쪽(null 이면 아무것도 안 한다). */

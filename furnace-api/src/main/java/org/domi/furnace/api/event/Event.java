@@ -29,6 +29,9 @@ public abstract class Event {
 
     static final VarHandle SLOTS;
 
+    private volatile String cancelledBy;
+    private boolean simulated;
+
     static {
         try {
             SLOTS = MethodHandles.lookup().findVarHandle(Event.class, "slots", Object[].class);
@@ -45,6 +48,24 @@ public abstract class Event {
 
     /** 이벤트 이름(기본: 클래스 단순 이름). */
     public String eventName() { return getClass().getSimpleName(); }
+
+    /**
+     * 이 이벤트를 취소 상태로 만든 플러그인 이름. 취소되지 않았거나, 다시 풀렸거나, 처리기가 아니라 서버가 취소한 채로 낸 이벤트면 null.
+     * 여러 플러그인이 취소하면 처음 취소한 쪽이다(뒤의 처리기는 상태를 바꾸지 않는다). "왜 안 부서지지?"를 MONITOR 처리기에서 찾을 때 쓴다.
+     */
+    public final String cancelledBy() { return cancelledBy; }
+
+    /** 서버(이벤트 버스) 전용: 처리기가 취소 상태를 바꿨다. 풀었으면 null. */
+    public final void recordCanceller(String plugin) { this.cancelledBy = plugin; }
+
+    /**
+     * 실제 동작 없이 "해도 되는가"만 묻는 이벤트인가({@link org.domi.furnace.api.protection.Protection}). 서버는 결과를 읽기만 하고 아무것도 바꾸지 않는다.
+     * MONITOR 처리기는 불리지 않는다(기록 플러그인에 없던 일이 남지 않게). 취소 여부를 정하는 것 말고 다른 일을 하는 처리기는 이 값을 보고 건너뛴다.
+     */
+    public final boolean isSimulated() { return simulated; }
+
+    /** 서버 전용: {@link #isSimulated()} 로 표시한다. 발행하기 전에 부른다. */
+    public final void markSimulated() { this.simulated = true; }
 
     /** 비동기 이벤트인가. true 면 처리기가 어느 스레드에서든 불릴 수 있다(위 발화 스레드 계약 참고). */
     public final boolean isAsync() { return async; }

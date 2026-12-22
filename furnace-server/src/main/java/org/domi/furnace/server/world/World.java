@@ -324,6 +324,7 @@ public final class World {
         for (long k : f.sortedKeys()) {
             ChunkPos cp = new ChunkPos(ForcedChunks.xOf(k), ForcedChunks.zOf(k));
             runAtChunk(cp, r -> r.loadChunk(cp));
+            loadLevel31Ring(cp.x(), cp.z(), cp.x(), cp.z());
         }
     }
 
@@ -365,9 +366,18 @@ public final class World {
         return c == null ? null : c.loadToken();
     }
 
-    void putChunk(int cx, int cz, ChunkColumn c) { chunks.put(mapKey(Regionizer.chunkKey(cx, cz)), c); }
+    void putChunk(int cx, int cz, ChunkColumn c) {
+        chunks.put(mapKey(Regionizer.chunkKey(cx, cz)), c);
+        chunkSetVersion.incrementAndGet();
+    }
 
-    void removeChunk(int cx, int cz) { chunks.remove(mapKey(Regionizer.chunkKey(cx, cz))); }
+    /** 로드된 청크 집합이 바뀔 때마다 는다(Region.readyLevel 기억을 버리는 신호). 여러 region 스레드가 올리므로 원자적으로. */
+    final java.util.concurrent.atomic.AtomicLong chunkSetVersion = new java.util.concurrent.atomic.AtomicLong();
+
+    void removeChunk(int cx, int cz) {
+        chunks.remove(mapKey(Regionizer.chunkKey(cx, cz)));
+        chunkSetVersion.incrementAndGet();
+    }
 
     CompletableFuture<ChunkColumn> loadingChunk(long key) { return loading.get(mapKey(key)); }
 
@@ -2170,6 +2180,7 @@ public final class World {
         if (changed && forced) {
             ChunkPos cp = new ChunkPos(cx, cz);
             runAtChunk(cp, r -> r.loadChunk(cp));
+            loadLevel31Ring(cx, cz, cx, cz);   // 레벨 31: 둘레 2 까지 FULL
         }
         return changed;
     }
@@ -2236,6 +2247,7 @@ public final class World {
                 }
             }
         }
+        if (ticking) loadLevel31Ring(minCx, minCz, maxCx, maxCz);
         return CompletableFuture.allOf(loads.toArray(new CompletableFuture[0]));
     }
 
@@ -2259,6 +2271,29 @@ public final class World {
 
     /** 플러그인 티켓이 그 청크에 엔티티·블록 엔티티 틱을 주는가. */
     boolean pluginTicking(int cx, int cz) { return !pluginTicking.isEmpty() && pluginTicking.containsKey(Regionizer.chunkKey(cx, cz)); }
+
+    /** 엔티티 틱 단계를 주는 플러그인 티켓이 하나라도 있는가. */
+    boolean anyPluginTicking() { return !pluginTicking.isEmpty(); }
+
+    /**
+     * 레벨 31 티켓(/forceload·플러그인 ticking 티켓)이 FULL 로 올리는 둘레(바닐라: 레벨이 청크마다 +1 씩 번져 거리 2 가 33 = FULL)를 올린다.
+     * 그래야 그 청크가 블록 틱(둘레 1)·엔티티 틱(둘레 2) 단계에 오른다(Region.readyLevel). 안 내리는 것은 Region 퇴출 판정(ticking31Within)이 맡는다.
+     * 기다리지 않는다 — 플러그인이 받는 Future 는 티켓 칸 자체만 기다린다(Paper addPluginChunkTicket 도 둘레를 기다리지 않는다).
+     */
+    private void loadLevel31Ring(int minCx, int minCz, int maxCx, int maxCz) {
+        if (unloaded) return;
+        for (int cz = minCz - 2; cz <= maxCz + 2; cz++) {
+            for (int cx = minCx - 2; cx <= maxCx + 2; cx++) {
+                if (cx >= minCx && cx <= maxCx && cz >= minCz && cz <= maxCz) continue;
+                ChunkPos cp = new ChunkPos(cx, cz);
+                try {
+                    runAtChunk(cp, r -> r.loadChunk(cp));
+                } catch (RuntimeException e) {   // 닫히는 중
+                    log.debug("loading ticket ring chunk {} failed", cp, e);
+                }
+            }
+        }
+    }
 
     /** Entity.placePortalTicket: 그 칸 청크에 포털 티켓(거리 3, 300틱). */
     public void placePortalTicket(int blockX, int blockZ) { addTicket(blockX >> 4, blockZ >> 4, 3, 300); }

@@ -129,7 +129,8 @@ class NaturalSpawnChunkCountTest {
         core.setSimulationDistance(4);
         core.world().viewDistance(10);   // 시험 서버 기본 시야 거리는 2 — 엔티티 틱 범위가 그만큼 좁다
         Object[] out = onRegion(r -> {
-            for (int x = 0; x <= 7; x++) r.chunkAtBlocking(new ChunkPos(x, 0));
+            // 줄 (0..7, 0) 과 둘레 2 — 바닐라는 시야 + 2 를 올려 두어 그 줄이 엔티티 틱 단계에 오른다(둘레가 없는 z = ±1·±2 줄은 오르지 않는다)
+            for (int x = -2; x <= 9; x++) for (int z = -2; z <= 2; z++) r.chunkAtBlocking(new ChunkPos(x, z));
             player(r, "A", 8.5, 8.5, GameMode.SURVIVAL);
             try {
                 var m = Region.class.getDeclaredMethod("collectTickingChunks");
@@ -148,7 +149,7 @@ class NaturalSpawnChunkCountTest {
         java.util.Set<Long> set = new java.util.HashSet<>();
         for (long k : keys) set.add(k);
         assertTrue(set.contains(Regionizer.chunkKey(7, 0)), "체비셰프 7(가운데 112 블록) — 시뮬레이션 거리 4 여도 스폰 대상");
-        assertEquals(8, set.size(), "올린 청크 (0..7, 0) 모두");
+        assertEquals(8, set.size(), "둘레 2 가 다 올라온 청크 (0..7, 0) 모두");
         assertEquals(true, out[1], "무작위 틱: 체비셰프 5 = sim + 1");
         assertEquals(false, out[2], "무작위 틱: 체비셰프 6 > sim + 1");
         assertEquals(true, out[3], "엔티티 틱(시야 거리 안)");

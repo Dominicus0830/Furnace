@@ -22,4 +22,11 @@ final class ApiDamage {
         if ("player_attack".equals(type)) return Damage.playerAttack(attacker instanceof Player p ? p : null);
         return Damage.of(DamageType.byKey(type));
     }
+
+    /** 직접 때린 쪽의 무기(바닐라 Entity.getWeaponItem): 삼지창은 자신, 화살은 쏜 무기, 생물·플레이어는 주 손. 없으면 null. */
+    static org.domi.furnace.server.entity.ItemStack weapon(org.domi.furnace.server.entity.Rider direct) {
+        if (direct instanceof org.domi.furnace.server.entity.ThrownTrident t) return t.pickupItemStack();
+        if (direct instanceof org.domi.furnace.server.entity.AbstractArrow a) return a.getWeaponItem();
+        return org.domi.furnace.server.entity.EnchantEffects.weaponOf(direct);
+    }
 }
