@@ -846,7 +846,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var e = org.domi.furnace.server.world.gameevent.GameEvent.byName(event.startsWith("minecraft:") ? event.substring("minecraft:".length()) : event);
         if (e == null) throw new IllegalArgumentException("unknown game event " + event);
         level.gameEvent(e, new org.domi.furnace.server.entity.Vec3(x, y, z),
-                org.domi.furnace.server.world.gameevent.GameEventContext.of(source == null ? null : org.domi.furnace.api.Furnace.server().internals().entityNow(source, Object.class), stateId));
+                org.domi.furnace.server.world.gameevent.GameEventContext.of(source == null ? null : InternalsImpl.ownedEntity(source, Object.class), stateId));
     }
 
     /** 주인 스레드의 로드된 그 칸 레벨(아니면 null — 소유 스레드가 아니면 ThreadOwnershipException). */

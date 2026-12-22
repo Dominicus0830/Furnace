@@ -141,7 +141,7 @@ final class BlockEntityValueOps {
     private static LivingEntity living(String key, Object value) {
         if (value == null) return null;
         if (!(value instanceof org.domi.furnace.api.entity.Entity e)) throw new IllegalArgumentException(key + " takes a living entity: " + value);
-        Object in = org.domi.furnace.api.Furnace.server().internals().entityNow(e, Object.class);
+        Object in = InternalsImpl.ownedEntity(e, Object.class);
         if (!(in instanceof LivingEntity l)) throw new IllegalArgumentException(key + " takes a living entity: " + value);
         return l;
     }
