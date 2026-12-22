@@ -84,6 +84,14 @@ public interface ConfigurationSection {
 
     List<Integer> getIntegerList(String path);
 
+    List<Byte> getByteList(String path);
+
+    List<Short> getShortList(String path);
+
+    List<Float> getFloatList(String path);
+
+    List<Character> getCharacterList(String path);
+
     List<Boolean> getBooleanList(String path);
 
     List<Double> getDoubleList(String path);

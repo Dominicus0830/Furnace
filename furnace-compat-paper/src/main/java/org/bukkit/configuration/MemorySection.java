@@ -400,6 +400,54 @@ public class MemorySection implements ConfigurationSection {
     }
 
     @Override
+    public List<Byte> getByteList(String path) {
+        return numbers(path, Byte.class, Byte::valueOf, c -> (byte) c.charValue(), Number::byteValue);
+    }
+
+    @Override
+    public List<Short> getShortList(String path) {
+        return numbers(path, Short.class, Short::valueOf, c -> (short) c.charValue(), Number::shortValue);
+    }
+
+    @Override
+    public List<Float> getFloatList(String path) {
+        return numbers(path, Float.class, Float::valueOf, c -> (float) c.charValue(), Number::floatValue);
+    }
+
+    /** Bukkit MemorySection: 같은 형·읽히는 문자열·글자·수만 모은다(나머지는 건너뛴다). */
+    private <T> List<T> numbers(String path, Class<T> type, java.util.function.Function<String, T> parse,
+            java.util.function.Function<Character, T> fromChar, java.util.function.Function<Number, T> fromNumber) {
+        List<T> out = new ArrayList<>();
+        if (getList(path) instanceof List<?> l) {
+            for (Object o : l) {
+                if (type.isInstance(o)) out.add(type.cast(o));
+                else if (o instanceof String s) {
+                    try {
+                        out.add(parse.apply(s));
+                    } catch (NumberFormatException ignored) {
+                        // 건너뜀
+                    }
+                } else if (o instanceof Character c) out.add(fromChar.apply(c));
+                else if (o instanceof Number n) out.add(fromNumber.apply(n));
+            }
+        }
+        return out;
+    }
+
+    @Override
+    public List<Character> getCharacterList(String path) {
+        List<Character> out = new ArrayList<>();
+        if (getList(path) instanceof List<?> l) {
+            for (Object o : l) {
+                if (o instanceof Character c) out.add(c);
+                else if (o instanceof String s && s.length() == 1) out.add(s.charAt(0));
+                else if (o instanceof Number n) out.add((char) n.intValue());
+            }
+        }
+        return out;
+    }
+
+    @Override
     public List<Boolean> getBooleanList(String path) {
         List<Boolean> out = new ArrayList<>();
         if (getList(path) instanceof List<?> l) {
