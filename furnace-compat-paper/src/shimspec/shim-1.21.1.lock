@@ -601,6 +601,8 @@ F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/en
 F	net/minecraft/server/level/ServerPlayer	isRealPlayer	Z	1	-
 F	net/minecraft/server/level/ServerPlayer	language	Ljava/lang/String;	1	-
 F	net/minecraft/server/level/ServerPlayer	listName	Lnet/minecraft/network/chat/Component;	1	-
+F	net/minecraft/server/level/ServerPlayer	pluginRainPosition	F	2	-
+F	net/minecraft/server/level/ServerPlayer	pluginRainPositionPrevious	F	2	-
 F	net/minecraft/server/level/ServerPlayer	recipeBook	Lnet/minecraft/stats/ServerRecipeBook;	18	-
 F	net/minecraft/server/level/ServerPlayer	respawnAngle	F	2	-
 F	net/minecraft/server/level/ServerPlayer	respawnDimension	Lnet/minecraft/resources/ResourceKey;	2	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/Level;>;
@@ -3621,6 +3623,8 @@ C	net/minecraft/world/level/ItemLike	1537	java/lang/Object	-	-	-	paper-server-1.
 C	net/minecraft/world/level/Level	1057	java/lang/Object	net/minecraft/world/level/LevelAccessor,java/lang/AutoCloseable	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/Level	levelData	Lnet/minecraft/world/level/storage/WritableLevelData;	17	-
 F	net/minecraft/world/level/Level	pvpMode	Z	1	-
+F	net/minecraft/world/level/Level	rainLevel	F	1	-
+F	net/minecraft/world/level/Level	thunderLevel	F	1	-
 C	net/minecraft/world/level/Level$ExplosionInteraction	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/Level$ExplosionInteraction;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1
 Q	net/minecraft/world/level/Level$ExplosionInteraction
 E	net/minecraft/world/level/Level$ExplosionInteraction	6

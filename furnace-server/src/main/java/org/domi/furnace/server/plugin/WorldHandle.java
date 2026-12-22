@@ -1366,6 +1366,12 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public org.domi.furnace.api.world.SpawnPolicy spawnPolicy() { return spawnPolicy; }
 
     @Override
+    public float rainStrength() { return world.levelServices().rainLevel(); }
+
+    @Override
+    public float thunderStrength() { return world.levelServices().thunderLevel(); }
+
+    @Override
     public boolean isPvp() { return world.levelServices().pvp(); }
 
     @Override

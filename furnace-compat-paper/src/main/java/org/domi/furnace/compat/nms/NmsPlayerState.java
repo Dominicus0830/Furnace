@@ -61,4 +61,10 @@ public final class NmsPlayerState {
     public static void listName(ServerPlayer self, net.minecraft.network.chat.Component value) {
         f(self).listName(value == null ? null : net.minecraft.network.chat.Component.furnace(value));
     }
+
+    /** {@code ServerPlayer.pluginRainPosition}: 그 플레이어만의 날씨 비 세기(지금). */
+    public static float pluginRainPosition(ServerPlayer self) { return f(self).pluginRainPositions()[0]; }
+
+    /** {@code ServerPlayer.pluginRainPositionPrevious}: 직전 틱 값. */
+    public static float pluginRainPositionPrevious(ServerPlayer self) { return f(self).pluginRainPositions()[1]; }
 }

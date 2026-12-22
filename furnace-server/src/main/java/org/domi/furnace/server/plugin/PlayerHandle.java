@@ -424,6 +424,18 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public org.domi.furnace.api.entity.PlayerWeather playerWeather() { return p.playerWeather(); }
 
     @Override
+    public float[] pluginRainPositions() { return p.pluginRainPositions(); }
+
+    @Override
+    public void pluginCraftGridChanged() {
+        onOwner(() -> {
+            var m = p.inventoryMenu();
+            if (m != null) m.slotsChanged(m.craftSlots());
+            return null;
+        });
+    }
+
+    @Override
     public void setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather type, boolean plugin) { p.setPlayerWeather(type, plugin); }
 
     @Override
