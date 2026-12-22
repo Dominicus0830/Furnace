@@ -58,6 +58,9 @@ class net.minecraft.server.MinecraftServer
   fixerUpper:Lcom/mojang/datafixers/DataFixer; => org.domi.furnace.compat.nms.NmsServerState.fixerUpper pure
   recentTps:[D => org.domi.furnace.compat.nms.NmsServerState.recentTps pure
   commandStorage:Lnet/minecraft/world/level/storage/CommandStorage; => org.domi.furnace.compat.nms.NmsServerState.commandStorage pure
+  # 채팅 꾸밈은 Paper 이벤트를 부르는 객체 하나, 측정 기록은 늘 꺼진 기록기(2026-12-22)
+  improvedChatDecorator:Lnet/minecraft/network/chat/ChatDecorator; => org.domi.furnace.compat.nms.NmsServerState.improvedChatDecorator pure
+  metricsRecorder:Lnet/minecraft/util/profiling/metrics/profiling/MetricsRecorder; => org.domi.furnace.compat.nms.NmsMetrics.metricsRecorder port write
   # 다시 읽히는 데이터(2026-12-20): 서버 데이터 팩 자원·레시피·발전 과제·함수·명령을 비추는 묶음(NmsServerResources)
   resources:Lnet/minecraft/server/MinecraftServer$ReloadableResources; => org.domi.furnace.compat.nms.NmsServerResources.resources pure
 class net.minecraft.server.ServerInfo

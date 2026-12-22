@@ -108,6 +108,18 @@ public final class NmsServerState {
     /** {@code MinecraftServer.commandStorage}: 서버 명령 저장소에 잇는 저장소({@link NmsCommandStorage}). */
     public static net.minecraft.world.level.storage.CommandStorage commandStorage(MinecraftServer self) { return NmsCommandStorage.get(); }
 
+    private static volatile net.minecraft.network.chat.ChatDecorator chatDecorator;
+
+    /** {@code MinecraftServer.improvedChatDecorator}: 플러그인이 직접 채팅을 꾸밀 때 쓰는 객체(서버에 하나). */
+    public static net.minecraft.network.chat.ChatDecorator improvedChatDecorator(MinecraftServer self) {
+        var c = chatDecorator;
+        if (c != null) return c;
+        synchronized (NmsServerState.class) {
+            if (chatDecorator == null) chatDecorator = new io.papermc.paper.adventure.ImprovedChatDecorator(self);
+            return chatDecorator;
+        }
+    }
+
     /** {@code MinecraftServer.stopLock}: hasStopped 를 읽고 쓸 때 잡는 잠금(서버에 하나). */
     public static Object stopLock(MinecraftServer self) { return STOP_LOCK; }
 
