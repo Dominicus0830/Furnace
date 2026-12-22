@@ -1095,6 +1095,14 @@ final class Mappings {
                     return new org.bukkit.event.player.PlayerInteractEvent(p(f.player()), action, item, block, bf, hand);
                 },
                 (f, b) -> {}, (f, b) -> {}, Mappings::interactCancelled, Mappings::showInteractCancelled);
+        // CraftBukkit EntityPlaceEvent: 거치대·보트·광산 수레·엔드 수정. 취소하면 놓지 않고 아이템도 그대로
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityPlaceEvent.class, org.bukkit.event.entity.EntityPlaceEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    return e == null ? null : new org.bukkit.event.entity.EntityPlaceEvent(e, p(f.player()), Compat.block(f.entity().location().world(), f.block()),
+                            face(f.blockFace()), f.isMainHand() ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND);
+                },
+                (f, b) -> f.setCancelled(b.isCancelled()));
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerItemHeldEvent.class, org.bukkit.event.player.PlayerItemHeldEvent.class,
                 f -> new org.bukkit.event.player.PlayerItemHeldEvent(p(f.player()), f.previousSlot(), f.newSlot()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.block.BlockPhysicsEvent.class, org.bukkit.event.block.BlockPhysicsEvent.class,

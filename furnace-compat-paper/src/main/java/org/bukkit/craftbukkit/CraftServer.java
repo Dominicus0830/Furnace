@@ -506,6 +506,11 @@ public final class CraftServer implements Server {
         return online != null ? online : new CraftOfflinePlayer(id, null);
     }
 
+    /** Paper CraftServer 전용: 그 프로필의 오프라인 플레이어(접속 중이어도 {@code CraftOfflinePlayer}). */
+    public org.bukkit.OfflinePlayer getOfflinePlayer(com.mojang.authlib.GameProfile profile) {
+        return new CraftOfflinePlayer(profile.getId(), profile.getName());
+    }
+
     /** Paper: playerdata 의 .dat 파일 UUID 마다 getOfflinePlayer(접속자는 Player) + 접속자 전부(집합이라 겹치지 않는다). */
     @Override
     public org.bukkit.OfflinePlayer[] getOfflinePlayers() {

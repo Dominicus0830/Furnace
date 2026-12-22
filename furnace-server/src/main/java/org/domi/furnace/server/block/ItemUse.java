@@ -121,7 +121,7 @@ public final class ItemUse {
             }
             default: break;
         }
-        if (n.endsWith("_boat") || n.endsWith("_raft")) return boatUse(level, player, stack, n);
+        if (n.endsWith("_boat") || n.endsWith("_raft")) return boatUse(level, player, hand, stack, n);
         if (n.endsWith("_spawn_egg")) return spawnEggUse(level, player, stack, n);
         BlockItems.Entry e = BlockItems.entry(stack.itemId());
         if (e != null && e.kind() == BlockItems.Kind.PLACE_ON_WATER) return placeOnWaterUse(level, player, hand, stack, e);
@@ -355,7 +355,7 @@ public final class ItemUse {
      * 아이템의 이름·entity_data 는 위치를 둔 뒤 입힌다(getBoat 의 createDefaultStackConfig) — 종류·방향은 그 뒤에 정해진다.
      * 겹침 판정은 noCollision(배, 배 상자) — 블록, 배가 부딪히는 엔티티(다른 배·셜커·밀 수 있는 몹·플레이어), 월드 보더.
      */
-    private static Holder boatUse(BlockLevel level, BlockActor player, ItemStack stack, String n) {
+    private static Holder boatUse(BlockLevel level, BlockActor player, int hand, ItemStack stack, String n) {
         if (!(level instanceof ChunkLevel cl)) return Holder.pass(stack);
         Clip.Result hit = Clip.playerPOV(level, player, Clip.FluidMode.ANY);
         if (hit.miss()) return Holder.pass(stack);
@@ -380,7 +380,7 @@ public final class ItemUse {
         boat.setVariant(org.domi.furnace.server.entity.Boat.Type.byName(type));
         boat.setYRot(player.yRot());
         if (!cl.noCollision(boat, boat.boundingBox())) return Holder.fail(stack);
-        if (!cl.gameEvents().entityPlace(player.handle(), boat) || !cl.addFreshEntity(boat)) {
+        if (!cl.gameEvents().entityPlace(player.handle(), boat, hit.pos(), hit.face(), hand) || !cl.addFreshEntity(boat)) {
             player.resyncHands();
             return Holder.fail(stack);
         }
@@ -753,7 +753,7 @@ public final class ItemUse {
             Prop shape = B.prop("shape");
             double d = shape.has(state) && shape.valueName(state).startsWith("ascending_") ? 0.5 : 0.0;
             var cart = org.domi.furnace.server.entity.AbstractMinecart.create(cl, pos.x() + 0.5, pos.y() + 0.0625 + d, pos.z() + 0.5, type, stack, player);
-            if (!cl.gameEvents().entityPlace(player.handle(), cart) || !cl.addFreshEntity(cart)) {
+            if (!cl.gameEvents().entityPlace(player.handle(), cart, pos, hit.face(), hand) || !cl.addFreshEntity(cart)) {
                 player.resyncHands();
                 return InteractionResult.FAIL;
             }
@@ -857,7 +857,7 @@ public final class ItemUse {
         stand.moveTo(bx, by + yOff, bz, wrapDegrees(cl.random().nextFloat() * 360.0F), 0.0F);
         org.domi.furnace.server.entity.EntityStackConfig.apply(cl, stack, player, stand);
         stand.moveTo(stand.x(), stand.y(), stand.z(), yaw, 0.0F);
-        if (!cl.gameEvents().entityPlace(player.handle(), stand) || !cl.addFreshEntity(stand)) {
+        if (!cl.gameEvents().entityPlace(player.handle(), stand, hit.pos(), hit.face(), hand) || !cl.addFreshEntity(stand)) {
             player.resyncHands();
             return InteractionResult.FAIL;
         }
@@ -956,7 +956,7 @@ public final class ItemUse {
         var crystal = new org.domi.furnace.server.entity.EndCrystal(cl, cl.nextEntityId());
         crystal.moveTo(x + 0.5, y, z + 0.5, 0.0F, 0.0F);
         crystal.setShowBottom(false);
-        if (!cl.gameEvents().entityPlace(player.handle(), crystal) || !cl.addFreshEntity(crystal)) {
+        if (!cl.gameEvents().entityPlace(player.handle(), crystal, hit.pos(), hit.face(), hand) || !cl.addFreshEntity(crystal)) {
             player.resyncHands();
             return InteractionResult.FAIL;
         }
@@ -1388,7 +1388,7 @@ public final class ItemUse {
      */
     private static Holder foodOnAStickUse(BlockActor player, int hand, ItemStack stack, boolean warped) {
         if (player.handle() instanceof org.domi.furnace.server.entity.Player pl) {
-            var v = pl.vehicle();
+            var v = pl.vehicleEntity();
             boolean boosted = warped ? v instanceof org.domi.furnace.server.entity.Strider s && s.boost()
                     : v instanceof org.domi.furnace.server.entity.Pig pig && pig.boost();
             if (boosted) {

@@ -17,6 +17,7 @@ ref net.minecraft.stats.RecipeBookSettings
 # 레시피 관리자(2026-12-20): 서버 레시피 표를 비추는 하위 클래스(NmsRecipeManager)가 부르는 생성자와 서버로 보내는 쓰기
 ref net.minecraft.world.item.crafting.RecipeManager
   <init>
+  createCheck
   addRecipe
   removeRecipe
   clearRecipes

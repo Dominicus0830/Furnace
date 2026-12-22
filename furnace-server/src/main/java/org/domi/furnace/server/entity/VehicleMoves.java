@@ -28,8 +28,7 @@ public final class VehicleMoves {
     }
 
     public static Result handle(Player p, double px, double py, double pz, float pyRot, float pxRot) {
-        Entity v = Entity.rootVehicleOf(p);
-        if (v == null || v.getControllingPassenger() != p || v != p.lastVehicle) return Result.IGNORED;
+        if (!(p.rootVehicle() instanceof Entity v) || v.getControllingPassenger() != p || v != p.lastVehicle) return Result.IGNORED;
         double ox = v.x(), oy = v.y(), oz = v.z();
         double tx = Math.clamp(px, -3.0E7, 3.0E7), ty = Math.clamp(py, -2.0E7, 2.0E7), tz = Math.clamp(pz, -3.0E7, 3.0E7);
         float yRot = Mth.wrapDegrees(pyRot), xRot = Mth.wrapDegrees(pxRot);

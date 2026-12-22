@@ -838,10 +838,10 @@ class CancelResyncE2ETest {
     void entityPlaceCancelKeepsArmorStandItem() throws Exception {
         give(HOT0, "minecraft:armor_stand", 3);
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
-        on(org.domi.furnace.api.event.entity.EntityPlaceEvent.class, e -> { log.add(e.entity().type()); e.setCancelled(true); });
+        on(org.domi.furnace.api.event.entity.EntityPlaceEvent.class, e -> { log.add(e.entity().type() + " " + e.block().y() + " " + e.blockFace() + " " + e.isMainHand()); e.setCancelled(true); });
         useItemOn(0, gx, GY, gz, 1, 5);
         await(ContainerSetSlot.ID, k -> setSlot(k, -2, 0, 3), "거치대 3개로 되돌림");
-        assertEquals(List.of("minecraft:armor_stand"), log);
+        assertEquals(List.of("minecraft:armor_stand " + GY + " up true"), log);
         assertEquals(3, count(HOT0));
     }
 

@@ -1,0 +1,92 @@
+// EntityStore 구역 목록(자리 배열 + 위치 배열): 넣기·빼기·옮기기를 무작위로 거듭해도 찾는 순서가 "구역마다 넣은 순서" 그대로인가,
+// 폭발용 찾기(collectBlast)가 거리 안 엔티티를 빠짐없이 같은 순서로 주는가.
+package org.domi.furnace.server.entity;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.TreeMap;
+import org.domi.furnace.api.GameVersion;
+import org.domi.furnace.server.block.BlockPlacementTest;
+import org.domi.furnace.server.item.ItemContext;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+class EntityStoreSectionTest {
+    @BeforeAll
+    static void install() {
+        ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
+                org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+    }
+
+    @Test
+    void orderSurvivesRandomEdits() {
+        var level = new BlockPlacementTest.TestLevel();
+        EntityStore store = new EntityStore();
+        Map<Long, List<Entity>> model = new TreeMap<>();
+        List<Entity> live = new ArrayList<>();
+        Random r = new Random(11);
+        String[] kinds = {"tnt", "tnt", "cow", "armor_stand"};
+        for (int step = 0; step < 12_000; step++) {
+            int op = r.nextInt(step < 6_000 ? 5 : 8);
+            if (op < 2 || live.isEmpty()) {
+                Entity e = Entities.create(level, "minecraft:" + kinds[r.nextInt(kinds.length)]);
+                e.moveTo(r.nextDouble() * 40, 100 + r.nextDouble() * 40, r.nextDouble() * 40, 0, 0);
+                store.add(e);
+                live.add(e);
+                model.computeIfAbsent(e.sectionKey(), k -> new ArrayList<>()).add(e);
+            } else if (op < 4) {
+                Entity e = live.get(r.nextInt(live.size()));
+                long from = e.sectionKey();
+                e.moveTo(e.x() + r.nextGaussian() * 3, e.y() + r.nextGaussian() * 3, e.z() + r.nextGaussian() * 3, 0, 0);
+                store.moved(e);
+                if (from != e.sectionKey()) {
+                    model.get(from).remove(e);
+                    model.computeIfAbsent(e.sectionKey(), k -> new ArrayList<>()).add(e);
+                }
+            } else {
+                Entity e = live.remove(r.nextInt(live.size()));
+                assertTrue(store.remove(e));
+                model.get(e.sectionKey()).remove(e);
+            }
+            if (step % 40 == 0) check(store, model, r);
+        }
+    }
+
+    private static void check(EntityStore store, Map<Long, List<Entity>> model, Random r) {
+        double cx = r.nextDouble() * 40, cy = 100 + r.nextDouble() * 40, cz = r.nextDouble() * 40, reach = 1 + r.nextInt(12);
+        AABB box = new AABB(cx - reach - 1, cy - reach - 1, cz - reach - 1, cx + reach + 1, cy + reach + 1, cz + reach + 1);
+        List<Entity> all = new ArrayList<>(), tnt = new ArrayList<>(), near = new ArrayList<>();
+        for (int sx = Entity.floor(box.minX() - 2) >> 4; sx <= Entity.floor(box.maxX() + 2) >> 4; sx++)
+            for (int sz : order(Entity.floor(box.minZ() - 2) >> 4, Entity.floor(box.maxZ() + 2) >> 4))
+                for (int sy : order(Entity.floor(box.minY() - 4) >> 4, Entity.floor(box.maxY()) >> 4))
+                    for (Entity e : model.getOrDefault(Entity.sectionKey(sx, sy, sz), List.of())) {
+                        if (!e.boundingBox().intersects(box)) continue;
+                        all.add(e);
+                        if (e instanceof PrimedTnt) tnt.add(e);
+                        double dx = e.x() - cx, dy = e.y() - cy, dz = e.z() - cz;
+                        if (Math.sqrt(dx * dx + dy * dy + dz * dz) / reach <= 1.0) near.add(e);
+                    }
+        List<Entity> got = new ArrayList<>();
+        store.forEachIn(box, got::add);
+        assertEquals(all, got);
+        got.clear();
+        store.forEachIn(box, PrimedTnt.class, got::add);
+        assertEquals(tnt, got);
+        got.clear();
+        Entity[] rest = store.collectBlast(null, box, cx, cy, cz, reach, new Entity[2], got::add);
+        for (int i = 0; rest[i] != null; i++) got.add(rest[i]);
+        assertEquals(near, got);
+    }
+
+    /** 바닐라 LongSortedSet 순서: 음수는 비트를 자른 뒤라 뒤로 간다. */
+    private static List<Integer> order(int lo, int hi) {
+        List<Integer> out = new ArrayList<>();
+        for (int i = lo; i <= hi; i++) if (i >= 0) out.add(i);
+        for (int i = lo; i <= hi; i++) if (i < 0) out.add(i);
+        return out;
+    }
+}

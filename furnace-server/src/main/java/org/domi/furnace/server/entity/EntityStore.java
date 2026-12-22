@@ -32,31 +32,118 @@ public final class EntityStore {
     /**
      * 구역 하나(바닐라 EntitySection + ClassInstanceMultiMap): 넣은 순서 목록과, 한 번이라도 찾은 클래스별 목록.
      * 클래스별 목록은 전체 목록을 그 클래스로 거른 것과 순서까지 같다(넣기·빼기를 같이 한다).
+     * 전체 목록은 자리 배열이다: 빼면 그 자리를 비워 두고(뒤를 당기지 않는다 — TNT 수천 개가 든 구역에서 하나씩 빠질 때 O(1)) 배열이 차면 순서대로 다시 채운다.
+     * 자리마다 위치를 나란히 들고 있어({@link Entity#setPosRaw} 가 고친다) 폭발이 엔티티 객체를 만지지 않고 먼 것을 거른다.
      */
-    private static final class Section {
-        final ArrayList<Entity> all = new ArrayList<>();
+    static final class Section {
+        /** 넣은 순서. 빠진 자리는 null(위치는 NaN — 어떤 거리 비교에도 걸리지 않는다). [0, size) 만 본다. */
+        Entity[] all = new Entity[8];
+        private double[] xs = new double[8], ys = new double[8], zs = new double[8];
+        int size;
+        private int live;
+        /** 든 엔더 드래곤 수(폭발은 부위 때문에 드래곤을 거리로 거를 수 없다). */
+        private int dragons;
         private Class<?>[] classes = new Class<?>[0];
         private ArrayList<Entity>[] lists = newLists(0);
 
         @SuppressWarnings("unchecked")
         private static ArrayList<Entity>[] newLists(int n) { return (ArrayList<Entity>[]) new ArrayList[n]; }
 
+        boolean isEmpty() { return live == 0; }
+
         void add(Entity e) {
-            all.add(e);
+            if (size == all.length) makeRoom();
+            put(size++, e);
+            live++;
+            if (e instanceof EnderDragon) dragons++;
             for (int i = 0; i < classes.length; i++) if (classes[i].isInstance(e)) lists[i].add(e);
         }
 
-        void remove(Entity e) {
-            all.remove(e);
-            for (int i = 0; i < classes.length; i++) if (classes[i].isInstance(e)) lists[i].remove(e);
+        private void put(int i, Entity e) {
+            all[i] = e;
+            xs[i] = e.x();
+            ys[i] = e.y();
+            zs[i] = e.z();
+            e.section = this;
+            e.sectionSlot = i;
         }
 
-        /** 그 클래스의 엔티티(넣은 순서). Entity 이상이면 전체 목록. */
-        ArrayList<Entity> find(Class<?> cls) {
-            if (cls == null || cls.isAssignableFrom(Entity.class)) return all;
+        /** 빈 자리를 당겨 채우고, 그래도 절반 넘게 차 있으면 두 배로. */
+        private void makeRoom() {
+            Entity[] old = all;
+            int n = size, cap = live * 2 > old.length ? old.length * 2 : old.length;
+            if (cap != old.length) {
+                all = new Entity[cap];
+                xs = java.util.Arrays.copyOf(xs, cap);
+                ys = java.util.Arrays.copyOf(ys, cap);
+                zs = java.util.Arrays.copyOf(zs, cap);
+            }
+            int m = 0;
+            for (int i = 0; i < n; i++) {
+                Entity e = old[i];
+                if (e == null) continue;
+                all[m] = e;
+                xs[m] = xs[i];
+                ys[m] = ys[i];
+                zs[m] = zs[i];
+                e.sectionSlot = m++;
+            }
+            if (all == old) java.util.Arrays.fill(all, m, n, null);
+            size = m;
+        }
+
+        void remove(Entity e) {
+            int i = e.sectionSlot;
+            if (e.section == this) {
+                e.section = null;
+            } else {   // 다른 저장소에 먼저 들어갔다 — 자리는 그쪽 것이므로 찾아서 뺀다
+                for (i = 0; i < size && all[i] != e; i++) { }
+                if (i == size) return;
+            }
+            all[i] = null;
+            xs[i] = Double.NaN;
+            live--;
+            if (live == 0) size = 0;
+            if (e instanceof EnderDragon) dragons--;
+            for (int k = 0; k < classes.length; k++) if (classes[k].isInstance(e)) lists[k].remove(e);
+        }
+
+        /** 자리 i 의 엔티티가 움직였다. */
+        void position(int i, double x, double y, double z) {
+            xs[i] = x;
+            ys[i] = y;
+            zs[i] = z;
+        }
+
+        /** 상자와 겹치는 그 클래스(null 이면 모두)의 엔티티를 넣은 순서로 out 에 더한다(null 이면 만든다). */
+        ArrayList<Entity> hits(AABB box, Class<?> cls, ArrayList<Entity> out) {
+            if (cls == null || cls.isAssignableFrom(Entity.class)) {
+                for (int i = 0, n = size; i < n; i++) {
+                    Entity e = all[i];
+                    if (e != null && e.boundingBox().intersects(box)) (out == null ? out = new ArrayList<>(4) : out).add(e);
+                }
+                return out;
+            }
+            ArrayList<Entity> list = find(cls);
+            for (int i = 0, n = list.size(); i < n; i++) {
+                Entity e = list.get(i);
+                if (e.boundingBox().intersects(box)) (out == null ? out = new ArrayList<>(4) : out).add(e);
+            }
+            return out;
+        }
+
+        void forEach(Consumer<Entity> out) {
+            for (int i = 0; i < size; i++) {
+                Entity e = all[i];
+                if (e != null) out.accept(e);
+            }
+        }
+
+        /** 그 클래스의 엔티티(넣은 순서). */
+        private ArrayList<Entity> find(Class<?> cls) {
             for (int i = 0; i < classes.length; i++) if (classes[i] == cls) return lists[i];
             ArrayList<Entity> l = new ArrayList<>();
-            for (int i = 0, n = all.size(); i < n; i++) if (cls.isInstance(all.get(i))) l.add(all.get(i));
+            for (int i = 0; i < size; i++) if (cls.isInstance(all[i])) l.add(all[i]);
             int n = classes.length;
             classes = java.util.Arrays.copyOf(classes, n + 1);
             lists = java.util.Arrays.copyOf(lists, n + 1);
@@ -139,7 +226,7 @@ public final class EntityStore {
         Section s = bySection.get(key);
         if (s == null) return;
         s.remove(e);
-        if (s.all.isEmpty()) {
+        if (s.isEmpty()) {
             bySection.remove(key);
             sections.remove(key);
         }
@@ -158,8 +245,7 @@ public final class EntityStore {
         for (int sy = minSy; sy <= maxSy; sy++) {
             Section sec = section(Entity.sectionKey(cx, sy, cz));
             if (sec == null) continue;
-            ArrayList<Entity> list = sec.all;
-            for (int i = 0, n = list.size(); i < n; i++) out.accept(list.get(i));
+            sec.forEach(out);
         }
     }
 
@@ -181,8 +267,7 @@ public final class EntityStore {
     private void columnRange(int sx, int z0, int z1, Consumer<Entity> out) {
         long from = Entity.sectionKey(sx, 0, z0), to = Entity.sectionKey(sx, -1, z1);   // y 마스크 0 이 가장 작고 -1 이 가장 크다
         for (Section sec : sections.subMap(from, true, to, true).values()) {
-            ArrayList<Entity> list = sec.all;
-            for (int i = 0, n = list.size(); i < n; i++) out.accept(list.get(i));
+            sec.forEach(out);
         }
     }
 
@@ -237,12 +322,7 @@ public final class EntityStore {
                     int sy = wrapY ? ys[yi] : y0 + yi;
                     Section sec = section(Entity.sectionKey(sx, sy, sz));
                     if (sec == null) continue;
-                    ArrayList<Entity> list = sec.find(cls);
-                    ArrayList<Entity> hit = null;
-                    for (int i = 0, n = list.size(); i < n; i++) {
-                        Entity ent = list.get(i);
-                        if (ent.boundingBox().intersects(box)) (hit == null ? hit = new ArrayList<>(4) : hit).add(ent);
-                    }
+                    ArrayList<Entity> hit = sec.hits(box, cls, null);
                     if (hit != null) for (Entity ent : hit) out.accept(ent);
                 }
             }
@@ -265,14 +345,53 @@ public final class EntityStore {
                     int sy = wrapY ? ys[yi] : y0 + yi;
                     Section sec = section(Entity.sectionKey(sx, sy, sz));
                     if (sec == null) continue;
-                    ArrayList<Entity> list = sec.all;
-                    for (int i = 0, n = list.size(); i < n; i++) {
-                        Entity ent = list.get(i);
-                        if (ent.boundingBox().intersects(box)) out.accept(ent);
+                    for (int i = 0, n = sec.size; i < n; i++) {
+                        Entity ent = sec.all[i];
+                        if (ent != null && ent.boundingBox().intersects(box)) out.accept(ent);
                     }
                 }
             }
         }
+    }
+
+    /**
+     * 폭발이 볼 엔티티: getEntities(except, box, 모두) 를 같은 순서로 훑되, 중심에서 발까지가 reach 를 넘는 것은 폭발이 아무 일도 하지 않으므로
+     * (바닐라 Explosion.explode 의 거리 / reach > 1) 담지 않는다 — 부위를 따로 보는 엔더 드래곤만 거리와 상관없이 담는다. 거르기는 위치 배열만 읽는다.
+     * buf 에 담고(모자라면 늘린 배열) 마지막 다음 자리를 null 로 둔다. 돌려준 배열은 부른 쪽이 다시 쓴다.
+     * push(null 이면 없음): 아직 담은 것이 없는 동안 만난 "밀리기만 하는 점화된 TNT"({@link PrimedTnt#onlyPushedByBlast})는 담지 않고 바로 넘긴다
+     * (저장소를 바꾸면 안 된다). 다른 엔티티가 하나라도 앞에 있으면 담아서 차례를 지킨다.
+     */
+    public Entity[] collectBlast(Entity except, AABB box, double cx, double cy, double cz, double reach, Entity[] buf, Consumer<PrimedTnt> push) {
+        int x0 = Entity.floor(box.minX() - 2.0) >> 4, y0 = Entity.floor(box.minY() - 4.0) >> 4, z0 = Entity.floor(box.minZ() - 2.0) >> 4;
+        int x1 = Entity.floor(box.maxX() + 2.0) >> 4, y1 = Entity.floor(box.maxY() + 0.0) >> 4, z1 = Entity.floor(box.maxZ() + 2.0) >> 4;
+        int[] zs = z0 < 0 != z1 < 0 ? maskedOrder(z0, z1, 4194303) : null, ys = y0 < 0 != y1 < 0 ? maskedOrder(y0, y1, 1048575) : null;
+        double far = reach * reach * (1.0 + 1.0E-6);   // 반올림 여유 — 정확한 판정은 폭발이 다시 한다
+        int n = 0;
+        for (int sx = x0; sx <= x1; sx++) {
+            for (int zi = 0; zi <= z1 - z0; zi++) {
+                int sz = zs != null ? zs[zi] : z0 + zi;
+                for (int yi = 0; yi <= y1 - y0; yi++) {
+                    Section sec = section(Entity.sectionKey(sx, ys != null ? ys[yi] : y0 + yi, sz));
+                    if (sec == null) continue;
+                    double[] px = sec.xs, py = sec.ys, pz = sec.zs;
+                    boolean dragons = sec.dragons > 0;
+                    for (int i = 0, m = sec.size; i < m; i++) {
+                        double dx = px[i] - cx, dy = py[i] - cy, dz = pz[i] - cz;
+                        if (!(dx * dx + dy * dy + dz * dz <= far) && !(dragons && sec.all[i] instanceof EnderDragon)) continue;
+                        Entity e = sec.all[i];
+                        if (e == except) continue;
+                        if (n == 0 && push != null && e instanceof PrimedTnt t && t.onlyPushedByBlast()) {
+                            push.accept(t);
+                        } else if (e.boundingBox().intersects(box)) {
+                            if (n + 1 == buf.length) buf = java.util.Arrays.copyOf(buf, buf.length * 2);
+                            buf[n++] = e;
+                        }
+                    }
+                }
+            }
+        }
+        buf[n] = null;
+        return buf;
     }
 
     private static int[] maskedOrder(int lo, int hi, int mask) {
@@ -293,7 +412,7 @@ public final class EntityStore {
     public List<Entity> inChunk(int cx, int cz) {
         List<Entity> out = new ArrayList<>();
         long from = Entity.sectionKey(cx, 0, cz), to = Entity.sectionKey(cx, -1, cz);
-        for (Section sec : sections.subMap(from, true, to, true).values()) out.addAll(sec.all);
+        for (Section sec : sections.subMap(from, true, to, true).values()) sec.forEach(out::add);
         return out;
     }
 

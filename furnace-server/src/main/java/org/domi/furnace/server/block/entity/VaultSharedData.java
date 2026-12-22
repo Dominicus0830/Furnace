@@ -64,6 +64,12 @@ public class VaultSharedData {
 
     void markDirty() { isDirty = true; }
 
+    /** 호환 보기 전용: 필드 대입(갱신 표시 없음). */
+    public void putDisplayItem(ItemStack stack) { displayItem = stack; }
+
+    /** 호환 보기 전용: 연결된 플레이어를 바꾼다(갱신 표시 없음). */
+    public void replaceConnectedPlayers(java.util.Collection<UUID> players) { connectedPlayers = new LinkedHashSet<>(players); }
+
     // ------------------------------------------------------------------ NBT
 
     /** 코덱 해석 결과를 반영한다(copyFrom: 세 필드 모두). */

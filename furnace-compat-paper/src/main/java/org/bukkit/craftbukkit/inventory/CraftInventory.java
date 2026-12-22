@@ -32,6 +32,26 @@ public class CraftInventory implements Inventory {
     private final java.util.Map<Integer, InventoryParts.Pending> pending = new java.util.HashMap<>();
     private long seq;
 
+    private net.minecraft.world.Container nmsView;
+
+    /** Paper {@code CraftInventory(Container)}: NMS 컨테이너를 감싼 Bukkit 인벤토리(플러그인이 상속해 쓰기도 한다). */
+    public CraftInventory(net.minecraft.world.Container container) {
+        this(new org.domi.furnace.compat.nms.NmsContainerInventory(container), typeOf(container), container::getOwner);
+    }
+
+    private static InventoryType typeOf(net.minecraft.world.Container c) {
+        if (!(c instanceof net.minecraft.world.inventory.CraftingContainer)) return InventoryType.CHEST;
+        return c.getContainerSize() >= 9 ? InventoryType.WORKBENCH : InventoryType.CRAFTING;
+    }
+
+    /** Paper {@code getInventory()}: 감싼 NMS 컨테이너(컨테이너를 감싼 것은 같은 객체, 서버 인벤토리는 살아 있는 보기). */
+    public net.minecraft.world.Container getInventory() {
+        if (handle instanceof org.domi.furnace.compat.nms.NmsContainerInventory c) return c.container();
+        net.minecraft.world.Container view = nmsView;
+        if (view == null) nmsView = view = new org.domi.furnace.compat.nms.NmsHandleContainer(this);
+        return view;
+    }
+
     public CraftInventory(org.domi.furnace.api.inventory.Inventory handle, InventoryType type, java.util.function.Supplier<InventoryHolder> holder) {
         this.handle = handle;
         this.type = type;
