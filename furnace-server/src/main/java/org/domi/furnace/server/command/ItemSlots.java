@@ -226,13 +226,27 @@ public final class ItemSlots {
                     return true;
                 }
             };
-            case OFFHAND -> window(p, 45);
+            case OFFHAND -> equipping(p, es, window(p, 45));
             case BODY -> new SlotAccess() {   // Player.getItemBySlot(BODY) 는 빈 칸, setItemSlot 은 아무것도 하지 않는다
                 public ItemStack get() { return ItemStack.EMPTY; }
 
                 public boolean set(ItemStack s) { return true; }
             };
-            default -> window(p, PlayerData.vanillaToWindowSlot(slot));
+            default -> equipping(p, es, window(p, PlayerData.vanillaToWindowSlot(slot)));
+        };
+    }
+
+    /** SlotAccess.forEquipmentSlot → Player.setItemSlot: 쓴 뒤 onEquipItem(장착 소리·equip/unequip). */
+    private static SlotAccess equipping(Player p, EquipmentSlot es, SlotAccess inner) {
+        return new SlotAccess() {
+            public ItemStack get() { return inner.get(); }
+
+            public boolean set(ItemStack s) {
+                ItemStack old = inner.get();
+                if (!inner.set(s)) return false;
+                p.onEquipItem(es, old, s);
+                return true;
+            }
         };
     }
 

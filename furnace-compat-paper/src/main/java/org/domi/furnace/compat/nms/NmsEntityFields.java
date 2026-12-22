@@ -678,29 +678,29 @@ public final class NmsEntityFields {
         self.furnaceSetNamedField(key, key, value == null ? null : value.name());
     }
 
-    /** 명세 {@code BlockPos 필드 => server} 줄의 읽기(null 이면 null). */
+    /** NmsEntityServerFields 의 BlockPos 필드 읽기(null 이면 null). */
     public static net.minecraft.core.BlockPos namedBlockPos(net.minecraft.world.entity.Entity self, String key) {
         var p = (org.domi.furnace.api.world.BlockPos) self.furnaceNamedField(key, key);
         return p == null ? null : new net.minecraft.core.BlockPos(p.x(), p.y(), p.z());
     }
 
-    /** 명세 {@code BlockPos 필드 => server ... write} 줄의 쓰기. */
+    /** NmsEntityServerFields 의 BlockPos 필드 쓰기. */
     public static void setNamedBlockPos(net.minecraft.world.entity.Entity self, String key, net.minecraft.core.BlockPos value) {
         self.furnaceSetNamedField(key, key, value == null ? null : new org.domi.furnace.api.world.BlockPos(value.getX(), value.getY(), value.getZ()));
     }
 
-    /** 명세 {@code Vec3 필드 => server} 줄의 읽기. */
+    /** NmsEntityServerFields 의 Vec3 필드 읽기. */
     public static net.minecraft.world.phys.Vec3 namedVec3(net.minecraft.world.entity.Entity self, String key) {
         double[] v = (double[]) self.furnaceNamedField(key, key);
         return v == null ? null : new net.minecraft.world.phys.Vec3(v[0], v[1], v[2]);
     }
 
-    /** 명세 {@code Vec3 필드 => server ... write} 줄의 쓰기. */
+    /** NmsEntityServerFields 의 Vec3 필드 쓰기. */
     public static void setNamedVec3(net.minecraft.world.entity.Entity self, String key, net.minecraft.world.phys.Vec3 value) {
         self.furnaceSetNamedField(key, key, new double[] {value.x, value.y, value.z});
     }
 
-    /** 명세 {@code Direction 필드 => server} 줄의 읽기: 서버는 방향을 바닐라 3D 번호(0~5, 없으면 -1)로 든다. */
+    /** NmsEntityServerFields 의 Direction 필드 읽기: 서버는 방향을 바닐라 3D 번호(0~5, 없으면 -1)로 든다. */
     public static net.minecraft.core.Direction namedDirection(net.minecraft.world.entity.Entity self, String key) {
         int d = (Integer) self.furnaceNamedField(key, key);
         return d < 0 ? null : net.minecraft.core.Direction.from3DDataValue(d);
@@ -711,7 +711,7 @@ public final class NmsEntityFields {
     }
 
     /**
-     * 명세 {@code DamageSource 필드 => server} 줄의 읽기: 서버 피해 원인(종류·원인·직접·위치)으로 만든 새 객체, 없으면 null. 월드 밖 엔티티는 넣은 값이 없다(null).
+     * NmsEntityServerFields 의 DamageSource 필드 읽기: 서버 피해 원인(종류·원인·직접·위치)으로 만든 새 객체, 없으면 null. 월드 밖 엔티티는 넣은 값이 없다(null).
      * 차이: Paper 는 맞을 때의 그 객체를 돌려준다(== 비교는 다르다).
      */
     public static net.minecraft.world.damagesource.DamageSource namedDamageSource(net.minecraft.world.entity.Entity self, String key) {
@@ -719,7 +719,7 @@ public final class NmsEntityFields {
         return h == null ? null : NmsEntityOverrides.sourceOf(h);
     }
 
-    /** 명세 {@code DamageSource 필드 => server ... write} 줄의 쓰기: 원인·직접 엔티티는 이 region 이 보는 것만(아니면 UnsupportedNmsCall). */
+    /** NmsEntityServerFields 의 DamageSource 필드 쓰기: 원인·직접 엔티티는 이 region 이 보는 것만(아니면 UnsupportedNmsCall). */
     public static void setNamedDamageSource(net.minecraft.world.entity.Entity self, String key, net.minecraft.world.damagesource.DamageSource value) {
         var h = value == null ? null : NmsEntityOverrides.hurtOf(value, 0.0F);
         if (h != null && (value.getEntity() != null && h.causing() == null || value.getDirectEntity() != null && h.direct() == null)) {
@@ -729,7 +729,7 @@ public final class NmsEntityFields {
     }
 
     /**
-     * 명세 {@code 목표 필드 => server} 줄의 읽기: 몹이 쥔 서버 목표의 shim(같은 서버 목표는 같은 객체, 없으면 null). 월드 밖 몹은 선택기에 든 목표만
+     * NmsEntityServerFields 의 목표 필드 읽기: 몹이 쥔 서버 목표의 shim(같은 서버 목표는 같은 객체, 없으면 null). 월드 밖 몹은 선택기에 든 목표만
      * (선택기 밖의 목표는 넣을 때 짝지을 수 없어 UnsupportedNmsCall).
      */
     public static <G extends net.minecraft.world.entity.ai.goal.Goal> G namedGoal(net.minecraft.world.entity.Mob self, String key, Class<G> type) {
@@ -748,7 +748,7 @@ public final class NmsEntityFields {
         return type.cast(v);
     }
 
-    /** 명세 {@code 목표 필드 => server ... write} 줄의 쓰기: 이 몹으로 만든 목표만(월드 밖 몹은 UnsupportedNmsCall). */
+    /** NmsEntityServerFields 의 목표 필드 쓰기: 이 몹으로 만든 목표만(월드 밖 몹은 UnsupportedNmsCall). */
     public static void setNamedGoal(net.minecraft.world.entity.Mob self, String key, net.minecraft.world.entity.ai.goal.Goal value) {
         NmsGoals.on(self, key, g -> {
             try {
@@ -761,7 +761,7 @@ public final class NmsEntityFields {
     }
 
     /**
-     * 명세 {@code 엔티티 필드 => server} 줄의 읽기: 서버 값의 UUID 를 이 월드에서 찾은 엔티티(없으면 null). 월드 밖 엔티티는 넣은 객체 그대로.
+     * NmsEntityServerFields 의 엔티티 필드 읽기: 서버 값의 UUID 를 이 월드에서 찾은 엔티티(없으면 null). 월드 밖 엔티티는 넣은 객체 그대로.
      * 가리키던 엔티티가 이 월드에 더는 없으면 UnsupportedNmsCall(Paper 는 지워진 객체도 돌려준다 — 서버는 그 객체를 내보내지 않는다).
      */
     public static <E extends net.minecraft.world.entity.Entity> E namedEntity(net.minecraft.world.entity.Entity self, String key, Class<E> type) {
@@ -774,7 +774,7 @@ public final class NmsEntityFields {
         return type.cast(e);
     }
 
-    /** 명세 {@code 엔티티 필드 => server ... write} 줄의 쓰기: 이 region 이 보는 엔티티만(아니면 UnsupportedNmsCall). 바닐라 대입처럼 값만 바꾼다. */
+    /** NmsEntityServerFields 의 엔티티 필드 쓰기: 이 region 이 보는 엔티티만(아니면 UnsupportedNmsCall). 바닐라 대입처럼 값만 바꾼다. */
     public static void setNamedEntity(net.minecraft.world.entity.Entity self, String key, net.minecraft.world.entity.Entity value) {
         self.furnaceSetNamedField(key, key, value == null ? null : value.getUUID());
         self.furnaceRememberDetachedRef(key, value);

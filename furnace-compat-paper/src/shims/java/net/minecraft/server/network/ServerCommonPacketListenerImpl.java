@@ -22,7 +22,7 @@ class ServerCommonPacketListenerImpl {
 
     protected ServerCommonPacketListenerImpl(ServerPlayer owner) {
         this.player = owner;
-        this.connection = new net.minecraft.network.Connection(this);
+        this.connection = net.minecraft.network.Connection.compatFor(this);
     }
 
     private org.domi.furnace.api.entity.Player f() { return player.getBukkitEntity().furnaceHandle(); }

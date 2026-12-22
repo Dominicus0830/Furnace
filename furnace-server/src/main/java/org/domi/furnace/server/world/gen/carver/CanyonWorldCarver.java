@@ -33,7 +33,7 @@ public final class CanyonWorldCarver extends WorldCarver {
         int lavaId = reg.defaultStateId("minecraft:lava");
 
         double x      = originChunk.getBlockX(random.nextInt(16));
-        int    startY = canyon.y().sample(random, settings.minY(), settings.height());
+        int    startY = canyon.y().sample(random, settings.minY(), settings.genDepth());
         double y      = startY;
         double z      = originChunk.getBlockZ(random.nextInt(16));
 
@@ -50,7 +50,7 @@ public final class CanyonWorldCarver extends WorldCarver {
                 originChunk.x(), originChunk.z(), x, y, z, yaw, vertRot, yScale, initThick, maxStep, tunnelSeed);
             // Print widthFactors at key low-y indices (by=2 → idx=65, by=3 → idx=66)
             LegacyRandom wfCheck = new LegacyRandom(tunnelSeed);
-            float[] wfArr = initWidthFactors(settings.height(), canyon, wfCheck);
+            float[] wfArr = initWidthFactors(settings.genDepth(), canyon, wfCheck);
             System.out.printf("DBG_WF wf[65]=%.6f wf[66]=%.6f (by=2 idx=65, by=3 idx=66, minY=%d)%n",
                 wfArr[65], wfArr[66], settings.minY());
         }
@@ -75,7 +75,7 @@ public final class CanyonWorldCarver extends WorldCarver {
             SurfaceSystem surfaceSystem, NoiseChunk nc, int[] surfaceYGrid) {
 
         LegacyRandom br = new LegacyRandom(seed);
-        float[] widthFactors = initWidthFactors(settings.height(), config, br);
+        float[] widthFactors = initWidthFactors(settings.genDepth(), config, br);
 
         float yawDir = 0, pitchDir = 0;
 

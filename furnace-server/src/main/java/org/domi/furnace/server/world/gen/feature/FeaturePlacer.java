@@ -104,9 +104,9 @@ public final class FeaturePlacer {
                             seeded = true;
                         }
                         synchronized (start) {
-                            // 바닐라: 호출마다 새 쓰기 상자(getWritableArea) — 조각이 상자를 넓혀도(네더 화석) 다음 시작점에 새지 않는다
+                            // 바닐라: 호출마다 새 쓰기 상자(getWritableArea: 월드의 맨 아래·맨 위 층은 뺀다) — 조각이 상자를 넓혀도(네더 화석) 다음 시작점에 새지 않는다
                             BoundingBox writableBox = new BoundingBox(
-                                cx * 16, Integer.MIN_VALUE / 2, cz * 16, cx * 16 + 15, Integer.MAX_VALUE / 2, cz * 16 + 15);
+                                cx * 16, view.minBuildHeight() + 1, cz * 16, cx * 16 + 15, view.maxBuildHeight() - 1, cz * 16 + 15);
                             start.placeInChunk(structureEngine, view, featureRandom, regionRandom, writableBox, cx, cz);
                         }
                     }
@@ -155,8 +155,8 @@ public final class FeaturePlacer {
                     if (placed || changed > 0) {
                         System.out.printf(
                             "  FURNACE step=%d idx=%d id=%s placed=%s changed=%d firstChange=%s%n",
-                            step, idx, featureId, placed, changed, firstChange(before, after, cx, cz));
-                        logChangedBlocks(before, after, cx, cz, step, idx, featureId);
+                            step, idx, featureId, placed, changed, firstChange(before, after, cx, cz, view.minBuildHeight()));
+                        logChangedBlocks(before, after, cx, cz, view.minBuildHeight(), step, idx, featureId);
                     }
                 }
             }
@@ -166,11 +166,12 @@ public final class FeaturePlacer {
     /** 현재 origin(view.cx/cz) 뿐 아니라 3x3 grid 전체(48x48)를 스냅샷 — cross-origin spill(이웃 청크로의
      * 나무 캐노피 유출) 탐지용. 좌표는 view.cx()*16-16 ~ +31 범위(중심 청크 기준 -1..+2 offset). */
     private static int[] snapshotGrid(FeatureWorldView view) {
-        int[] snapshot = new int[384 * 48 * 48];
+        int minY = view.minBuildHeight(), maxY = view.maxBuildHeight();
+        int[] snapshot = new int[(maxY - minY) * 48 * 48];
         int index = 0;
         int minX = view.cx() * 16 - 16;
         int minZ = view.cz() * 16 - 16;
-        for (int y = -64; y < 320; y++) {
+        for (int y = minY; y < maxY; y++) {
             for (int lz = 0; lz < 48; lz++) {
                 for (int lx = 0; lx < 48; lx++) {
                     snapshot[index++] = view.getBlock(minX + lx, y, minZ + lz);
@@ -188,11 +189,11 @@ public final class FeaturePlacer {
         return changed;
     }
 
-    private static String firstChange(int[] before, int[] after, int cx, int cz) {
+    private static String firstChange(int[] before, int[] after, int cx, int cz, int minY) {
         for (int i = 0; i < before.length; i++) {
             if (before[i] == after[i]) continue;
             int plane = 48 * 48;
-            int y = -64 + i / plane;
+            int y = minY + i / plane;
             int rem = i % plane;
             int lz = rem / 48 - 16;
             int lx = rem % 48 - 16;
@@ -202,11 +203,11 @@ public final class FeaturePlacer {
         return "-";
     }
 
-    private static void logChangedBlocks(int[] before, int[] after, int cx, int cz, int step, int idx, String id) {
+    private static void logChangedBlocks(int[] before, int[] after, int cx, int cz, int minY, int step, int idx, String id) {
         for (int i = 0; i < before.length; i++) {
             if (before[i] == after[i]) continue;
             int plane = 48 * 48;
-            int y = -64 + i / plane;
+            int y = minY + i / plane;
             int rem = i % plane;
             int lz = rem / 48 - 16;
             int lx = rem % 48 - 16;

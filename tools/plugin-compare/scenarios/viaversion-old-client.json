@@ -1,0 +1,141 @@
+{
+ "name": "viaversion-old-client",
+ "plugins": [
+  "viaversion",
+  "viabackwards"
+ ],
+ "version": "1.20.4",
+ "steps": [
+  {
+   "label": "둘러보기",
+   "look": [
+    0.5,
+    -58.4,
+    5.5
+   ]
+  },
+  {
+   "label": "걷기",
+   "move": "forward",
+   "ms": 1500
+  },
+  {
+   "label": "제자리",
+   "console": "tp Tester 0.5 -60 0.5 0 0",
+   "wait": 2000
+  },
+  {
+   "label": "채팅",
+   "chat": "hello from another version"
+  },
+  {
+   "label": "아이템 받기",
+   "console": "give Tester minecraft:stone 16"
+  },
+  {
+   "label": "칼 받기",
+   "console": "give Tester minecraft:diamond_sword[minecraft:enchantments={levels:{\"minecraft:sharpness\":3}},minecraft:custom_name='\"Blade\"'] 1"
+  },
+  {
+   "label": "블록 놓기",
+   "place": [
+    0,
+    -61,
+    2
+   ]
+  },
+  {
+   "label": "블록 캐기(창조)",
+   "console": "gamemode creative Tester"
+  },
+  {
+   "label": "캐기",
+   "dig": [
+    0,
+    -60,
+    2
+   ]
+  },
+  {
+   "label": "상자 놓기",
+   "console": "setblock 1 -60 2 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:13b,id:\"minecraft:mace\",count:1}]}"
+  },
+  {
+   "label": "상자 열기",
+   "useBlock": [
+    1,
+    -60,
+    2
+   ]
+  },
+  {
+   "label": "꺼내기",
+   "click": 0
+  },
+  {
+   "label": "내 칸에 놓기",
+   "click": 27
+  },
+  {
+   "label": "상자 닫기",
+   "close": true
+  },
+  {
+   "label": "새 블록",
+   "console": "setblock 2 -60 3 minecraft:crafter"
+  },
+  {
+   "label": "엔티티",
+   "console": "summon minecraft:armadillo 3 -60 3 {NoAI:1b}"
+  },
+  {
+   "label": "제목",
+   "console": "title Tester title {\"text\":\"Hi\",\"color\":\"red\"}"
+  },
+  {
+   "label": "점수판",
+   "console": "scoreboard objectives add t dummy \"Board\""
+  },
+  {
+   "label": "점수판 보이기",
+   "console": "scoreboard objectives setdisplay sidebar t"
+  },
+  {
+   "label": "점수",
+   "console": "scoreboard players set Tester t 7"
+  },
+  {
+   "label": "네더",
+   "console": "execute in minecraft:the_nether run tp Tester 0.5 100 0.5",
+   "wait": 4000
+  },
+  {
+   "label": "돌아오기",
+   "console": "execute in minecraft:overworld run tp Tester 0.5 -60 0.5 0 0",
+   "wait": 4000
+  },
+  {
+   "label": "같은 버전 친구",
+   "join": "Friend",
+   "version": "1.21.1",
+   "wait": 3000
+  },
+  {
+   "label": "친구 채팅",
+   "bot": "Friend",
+   "chat": "hi there"
+  },
+  {
+   "label": "내가 본 친구",
+   "sneak": true
+  },
+  {
+   "label": "버전 명령",
+   "console": "viaversion list"
+  },
+  {
+   "label": "친구 나감",
+   "quit": "Friend"
+  }
+ ]
+}

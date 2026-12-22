@@ -57,7 +57,7 @@ public final class ChunkReadView implements ChunkInternals.ChunkView {
     private final long[] blockEntities;
     /** 이 판을 낸 때의 컬럼 수정 카운터(재사용 판정용). */
     final long modCount;
-    /** 빛이 켜져 있었나, 빛 층(ChunkLight 순서 — 0 = 빛 섹션 MIN_SECTION, 서버가 더 고치지 않는 배열). 빛 자료가 없으면 층은 null. */
+    /** 빛이 켜져 있었나, 빛 층(ChunkLight 의 틀 그대로, 서버가 더 고치지 않는 배열). 빛 자료가 없으면 층은 null. */
     private final boolean lightReady;
     private final byte[][] skyLayers, blockLayers;
 
@@ -141,19 +141,22 @@ public final class ChunkReadView implements ChunkInternals.ChunkView {
 
     @Override public boolean lightReady() { return lightReady; }
 
+    /** 층 배열의 첫 섹션({@link org.domi.furnace.server.light.ChunkLight#frameMinSection}). */
+    private int lightMinSection() { return org.domi.furnace.server.light.ChunkLight.frameMinSection(minY, minY + sections.length * 16); }
+
     @Override
     public int light(boolean sky, int x, int y, int z) {
         if (skyLayers == null) return -1;
-        int i = org.domi.furnace.server.light.ChunkLight.sectionIndex(y);
-        if (i < 0 || i >= org.domi.furnace.server.light.ChunkLight.SECTIONS) return -1;   // 서버 빛 배열 밖 — 자료 없음
+        int i = (y >> 4) - lightMinSection();
+        if (i < 0 || i >= skyLayers.length) return -1;   // 서버 빛 배열 밖 — 자료 없음
         return org.domi.furnace.server.light.ChunkLight.get(sky ? skyLayers[i] : blockLayers[i], x, y, z);
     }
 
     @Override
     public byte[] lightLayer(boolean sky, int sectionY) {
         if (skyLayers == null) return null;
-        int i = sectionY - org.domi.furnace.server.light.ChunkLight.MIN_SECTION;
-        if (i < 0 || i >= org.domi.furnace.server.light.ChunkLight.SECTIONS) return null;
+        int i = sectionY - lightMinSection();
+        if (i < 0 || i >= skyLayers.length) return null;
         return (sky ? skyLayers[i] : blockLayers[i]).clone();
     }
 

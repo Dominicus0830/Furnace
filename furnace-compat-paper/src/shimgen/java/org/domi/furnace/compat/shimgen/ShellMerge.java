@@ -342,7 +342,8 @@ final class ShellMerge {
             dropped.add(key);
             replacedStubs.add(n + " " + key.substring(0, key.indexOf('(')) + " " + key.substring(key.indexOf('(')));
         }
-        if (adds.isEmpty() && dropped.isEmpty() && !goal) return null;
+        List<String> itfs = nms ? missingInterfaces(n, own, adds) : List.of();
+        if (adds.isEmpty() && dropped.isEmpty() && itfs.isEmpty() && !goal) return null;
         boolean shellCanUse = paperCanUse;
         SigTable.Member addCanUse = goalCanUse;
         byte[] original = g.existing.bytesOf(n);
@@ -350,6 +351,19 @@ final class ShellMerge {
         ClassWriter cw = new ClassWriter(cr, 0);   // 원래 메서드는 바이트 그대로 복사된다
         cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
             private boolean sawClinit;
+
+            @Override
+            public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                if (itfs.isEmpty()) {
+                    super.visit(version, access, name, signature, superName, interfaces);
+                    return;
+                }
+                List<String> all = new ArrayList<>(interfaces == null ? List.of() : List.of(interfaces));
+                all.addAll(itfs);
+                StringBuilder sig = signature == null ? null : new StringBuilder(signature);
+                if (sig != null) for (String i : itfs) sig.append('L').append(i).append(';');
+                super.visit(version, access, name, sig == null ? null : sig.toString(), superName, all.toArray(String[]::new));
+            }
 
             @Override
             public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
@@ -428,6 +442,52 @@ final class ShellMerge {
             }
         }, 0);
         return cw.toByteArray();
+    }
+
+    /**
+     * Paper 클래스가 직접 구현하는데 손 shim 에는 빠진 NMS 인터페이스(2026-12-22: 툴팁이 {@code ItemEnchantments} 를 {@code TooltipProvider} 로 형 변환하다
+     * 던졌다). 껍데기 세계에 있는 인터페이스이고 그 추상 메서드가 모두 손 shim·더한 멤버·상위에 있을 때만 — 하나라도 없으면 그대로 두고 보고서에 적는다.
+     * 제네릭 인터페이스는 형 인자를 지어내지 않도록 넣지 않는다.
+     */
+    private List<String> missingInterfaces(String n, Decl own, List<Add> adds) {
+        SigTable.Cls paper = g.table(n).classes().get(n);
+        if (paper == null || paper.interfaces().isEmpty()) return List.of();
+        Set<String> have = interfaceClosure(own, null);
+        if (have == null) return List.of();
+        Set<String> declared = new java.util.HashSet<>(own.methods().keySet());
+        for (Add a : adds) if (a.m().kind() == 'M') declared.add(a.m().name() + a.m().desc());
+        List<String> out = new ArrayList<>();
+        for (String i : paper.interfaces()) {
+            if (have.contains(i) || !i.startsWith("net/minecraft/")) continue;
+            String why = interfaceGap(i, own, declared);
+            if (why != null) {
+                skip("interface not added: " + why, n + " implements " + i);
+                continue;
+            }
+            out.add(i);
+            count("interface");
+        }
+        return out;
+    }
+
+    /** 인터페이스를 못 더하는 까닭(더할 수 있으면 null). */
+    private String interfaceGap(String itf, Decl own, Set<String> declared) {
+        ArrayDeque<String> todo = new ArrayDeque<>(List.of(itf));
+        Set<String> seen = new java.util.HashSet<>();
+        while (!todo.isEmpty()) {
+            String i = todo.poll();
+            if (!seen.add(i) || !i.startsWith("net/minecraft/")) continue;
+            SigTable.Cls ci = g.table(i).classes().get(i);
+            if (ci == null || !g.shells.contains(i) && !g.existing.has(i)) return "it is not in the shell world";
+            if (ci.signature() != null && ci.signature().startsWith("<")) return "it is generic";
+            for (SigTable.Member m : g.table(i).members(i)) {
+                String key = m.name() + m.desc();
+                if (m.kind() != 'M' || (m.access() & Opcodes.ACC_ABSTRACT) == 0) continue;
+                if (!declared.contains(key) && !methodInherited(own, key)) return "an abstract method has no body in the hand shim";
+            }
+            todo.addAll(ci.interfaces());
+        }
+        return null;
     }
 
     /** T-263 G0: 바닐라·Paper 가 같은 짧은 값 몸통(빈 void·리터럴·인자·살아 있는 정적 필드 반환)이면 그 몸통(표지 없음). */

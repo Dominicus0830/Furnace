@@ -45,9 +45,9 @@ class LightUpdateBroadcastTest {
 
         LightUpdate u = level.light.stream().filter(p -> p.chunkX() == 0 && p.chunkZ() == 0).findFirst().orElseThrow();
         int idx = (-40 >> 4) - (level.minBuildHeight() >> 4) + 1;   // 빛 섹션 첨자
-        assertNotEquals(0, u.blockMask() & 1L << idx);
-        assertEquals(0, u.blockMask() & 1L << (idx + 3));   // 멀리 떨어진 섹션은 안 담는다
-        assertEquals(Long.bitCount(u.blockMask()), u.blockData().length);
+        assertTrue(u.blockMask().get(idx));
+        assertFalse(u.blockMask().get(idx + 3));   // 멀리 떨어진 섹션은 안 담는다
+        assertEquals(u.blockMask().cardinality(), u.blockData().length);
 
         // 한 번 보낸 변경은 다시 안 간다
         level.light.clear();
@@ -71,7 +71,7 @@ class LightUpdateBroadcastTest {
 
     @Test
     void emptyBitSet_hasZeroLongs() {
-        LightUpdate u = new LightUpdate(1, -2, 0, 0, 0, 0, new byte[0][], new byte[0][]);
+        LightUpdate u = new LightUpdate(1, -2, new java.util.BitSet(), new java.util.BitSet(), new java.util.BitSet(), new java.util.BitSet(), new byte[0][], new byte[0][]);
         ByteBuf buf = Unpooled.buffer();
         u.write(buf);
         // VarInt 1, VarInt -2(5바이트), BitSet 4개 각 0, 배열 2개 각 0

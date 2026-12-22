@@ -498,12 +498,13 @@ public abstract class AbstractContainerMenu {
 
     /**
      * tryItemClickBehaviourOverride: 든 아이템이 가방이면 overrideStackedOnOther(가방을 든 채 칸을 우클릭), 아니면 칸의 아이템이 가방일 때
-     * overrideOtherStackedOnMe(가방 칸을 다른 걸 든 채 우클릭). 가방은 기능 플래그 minecraft:bundle 이 켜져 있어야 한다(isItemEnabled).
+     * overrideOtherStackedOnMe(가방 칸을 다른 걸 든 채 우클릭). 1.21.1 의 가방 아이템은
+     * 요구 기능이 없어(Items 등록에 requiredFeatures 호출 없음) 늘 켜진 아이템이다 — 기능 플래그 minecraft:bundle 은 제작법 데이터팩만 켠다.
      * 가방은 스택을 제자리에서 바꾸므로 여기서는 새 스택을 칸·커서에 다시 둔다.
      */
     private boolean tryItemClickBehaviourOverride(MenuPlayer player, boolean primary, Slot slot, ItemStack slotItem, ItemStack held) {
         if (primary) return false;   // ClickAction.PRIMARY 는 가방이 쓰지 않는다
-        if (isBundle(held) && org.domi.furnace.server.data.FeatureFlags.isEnabled("minecraft:bundle")) {   // BundleItem.overrideStackedOnOther
+        if (isBundle(held)) {   // BundleItem.overrideStackedOnOther
             BundleContents c = BundleContents.of(held);
             if (c != null) {
                 if (slotItem.isEmpty()) {
@@ -517,7 +518,7 @@ public abstract class AbstractContainerMenu {
                 return true;
             }
         }
-        if (isBundle(slotItem) && org.domi.furnace.server.data.FeatureFlags.isEnabled("minecraft:bundle") && slot.allowModification(player)) {   // overrideOtherStackedOnMe
+        if (isBundle(slotItem) && slot.allowModification(player)) {   // overrideOtherStackedOnMe
             BundleContents c = BundleContents.of(slotItem);
             if (c != null) {
                 ItemStack newCarried = held;

@@ -25,4 +25,21 @@ public record KnownPacksClientbound() implements Packet {
         Types.writeString(buf, "core");            // id
         Types.writeString(buf, GameVersion.MINECRAFT);          // version
     }
+
+    /**
+     * 클라이언트의 답(Serverbound Select Known Packs 본문)이 여기서 보낸 목록과 똑같은가 — 바닐라 SynchronizeRegistriesTask.handleResponse 는
+     * 목록이 같을 때만 "아는 팩"으로 치고, 아니면 아무 팩도 모른다고 본다. 64개를 넘으면 바닐라 코덱처럼 디코드 오류다.
+     */
+    public static boolean matches(ByteBuf answer) {
+        int n = Types.readVarInt(answer);
+        if (n < 0 || n > MAX_ANSWER) throw new io.netty.handler.codec.DecoderException(n + " elements exceeded max size of: " + MAX_ANSWER);
+        boolean same = n == 1;
+        for (int i = 0; i < n; i++) {
+            String namespace = Types.readString(answer, 32767), id = Types.readString(answer, 32767), version = Types.readString(answer, 32767);
+            same &= namespace.equals("minecraft") && id.equals("core") && version.equals(GameVersion.MINECRAFT);
+        }
+        return same;
+    }
+
+    private static final int MAX_ANSWER = 64;
 }

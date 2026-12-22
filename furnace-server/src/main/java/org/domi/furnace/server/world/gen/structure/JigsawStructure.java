@@ -77,7 +77,7 @@ public final class JigsawStructure extends StructureType {
     @Override
     public Optional<Stub> findGenerationPoint(GenContext c) {
         LegacyRandom random = c.random;
-        int y0 = startHeight.sample(random, c.terrain.minY(), c.terrain.genDepth());
+        int y0 = startHeight.sample(random, c.terrain.contextMinY(), c.terrain.contextDepth());
         int px = c.minBlockX(), pz = c.minBlockZ();
         PoolAliases aliases = PoolAliases.create(poolAliases, px, y0, pz, c.seed);
         return addPieces(c, c.engine.pools().ref(startPool), startJigsawName, maxDepth, px, y0, pz, useExpansionHack, projectHeightmap, maxDistanceFromCenter,

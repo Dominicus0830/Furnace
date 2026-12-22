@@ -75,12 +75,12 @@ class RelightBench {
                 Object[] sink = new Object[1];
                 at(w, r -> {
                     RegionLevel lv = r.level();
-                    int lightBase = (lv.minBuildHeight() >> 4) - 1 - org.domi.furnace.server.light.ChunkLight.MIN_SECTION;
+                    int lightBase = org.domi.furnace.server.light.ChunkLight.baseIndex(lv.minBuildHeight(), lv.maxBuildHeight());
                     int count = ((lv.maxBuildHeight() - lv.minBuildHeight()) >> 4) + 2;
-                    long all = (1L << count) - 1;
+                    long[] all = org.domi.furnace.server.light.LightMarks.all(count, true);
                     long p0 = System.nanoTime();
                     for (int x = 0; x < 32; x++) for (int z = 0; z < 32; z++) {
-                        sink[0] = LightUpdate.of(C0 + x, C0 + z, r.ownedChunk(C0 + x, C0 + z).light(), all, all, lightBase, count);
+                        sink[0] = LightUpdate.of(C0 + x, C0 + z, r.ownedChunk(C0 + x, C0 + z).light(), all, lightBase, count);
                     }
                     pkt[0] = (System.nanoTime() - p0) / 1e6 / 1024;
                 });

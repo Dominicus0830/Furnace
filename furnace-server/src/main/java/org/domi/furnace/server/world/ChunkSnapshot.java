@@ -11,7 +11,7 @@ import java.util.List;
 public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] worldSurfaceHeightmap,
                              Section[] sections, List<BlockEntitySnapshot> blockEntities, SaveData save, Light light) {
 
-    /** 빛 배열 복사본(26섹션, 아직 빛이 없는 청크면 ChunkSnapshot.light 가 null). */
+    /** 빛 배열 복사본(ChunkLight 의 틀 그대로, 아직 빛이 없는 청크면 ChunkSnapshot.light 가 null). */
     public record Light(byte[][] sky, byte[][] block) {}
 
     /** 빛 배열을 뺀 사본(저장하면 isLightOn=0 — 바닐라가 열 때 다시 계산한다). */
@@ -277,7 +277,7 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
     private static Light copyLight(ChunkColumn col) {
         var l = col.light();
         if (l == null) return null;
-        int n = org.domi.furnace.server.light.ChunkLight.SECTIONS;
+        int n = l.sections;
         byte[][] sky = new byte[n][], block = new byte[n][];
         for (int i = 0; i < n; i++) {
             sky[i] = copyLayer(l.sky(i));

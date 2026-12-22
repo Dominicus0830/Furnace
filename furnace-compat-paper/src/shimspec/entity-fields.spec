@@ -15,7 +15,7 @@ class net.minecraft.world.entity.projectile.Projectile  owner=org.domi.furnace.c
   ownerUUID:Ljava/util/UUID; => server read=owner
   cachedOwner => org.domi.furnace.compat.nms.NmsEntityFields.cachedOwner read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
-  lastDeflectedBy:Lnet/minecraft/world/entity/Entity; => server read=owner write
+  lastDeflectedBy => org.domi.furnace.compat.nms.NmsEntityServerFields.projectileLastDeflectedBy read=owner write
 class net.minecraft.world.entity.projectile.AbstractHurtingProjectile  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   accelerationPower:D => server read=owner write
   isIncendiary => org.domi.furnace.compat.nms.NmsEntityFields.abstractHurtingProjectileIsIncendiary read=owner write
@@ -50,15 +50,15 @@ class net.minecraft.world.entity.npc.Villager  owner=org.domi.furnace.compat.nms
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   lastRestockCheckDayTime:J => server read=owner write
   chasing:Z => client
-  lastTradedPlayer:Lnet/minecraft/world/entity/player/Player; => server read=owner write
-  increaseProfessionLevelOnUpdate:Z => server read=owner write
+  lastTradedPlayer => org.domi.furnace.compat.nms.NmsEntityServerFields.villagerLastTradedPlayer read=owner write
+  increaseProfessionLevelOnUpdate => org.domi.furnace.compat.nms.NmsEntityServerFields.villagerIncreaseProfessionLevelOnUpdate read=owner write
 class net.minecraft.world.entity.vehicle.MinecartTNT  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   fuse:I => server read=owner write
 class net.minecraft.world.entity.projectile.windcharge.WindCharge  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   noDeflectTicks:I => server read=owner write
 class net.minecraft.world.entity.animal.AbstractSchoolingFish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   schoolSize:I => server read=owner write
-  leader:Lnet/minecraft/world/entity/animal/AbstractSchoolingFish; => server read=owner write
+  leader => org.domi.furnace.compat.nms.NmsEntityServerFields.abstractSchoolingFishLeader read=owner write
 class net.minecraft.world.entity.vehicle.MinecartFurnace  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   zPush:D => server read=owner write
   fuel:I => server read=owner write
@@ -85,7 +85,7 @@ class net.minecraft.world.entity.animal.allay.Allay  owner=org.domi.furnace.comp
   dancingAnimationTicks:F => client
   spinningAnimationTicks:F => client
   spinningAnimationTicks0:F => client
-  jukeboxPos:Lnet/minecraft/core/BlockPos; => server read=owner write
+  jukeboxPos => org.domi.furnace.compat.nms.NmsEntityServerFields.allayJukeboxPos read=owner write
 class net.minecraft.world.entity.animal.Bee  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   setRolling(Z)V -> @hand write
   hivePos => org.domi.furnace.compat.nms.NmsEntityFields.hivePos read=owner write
@@ -128,15 +128,15 @@ class net.minecraft.world.entity.vehicle.Boat  owner=org.domi.furnace.compat.nms
   bubbleMultiplier:F => client
   bubbleAngle:F => client
   bubbleAngleO:F => client
-  isAboveBubbleColumn:Z => server read=owner write
+  isAboveBubbleColumn => org.domi.furnace.compat.nms.NmsEntityServerFields.boatIsAboveBubbleColumn read=owner write
 class net.minecraft.world.entity.projectile.EvokerFangs  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   warmupDelayTicks:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   ownerUUID:Ljava/util/UUID; => server read=owner write
   sentSpikeEvent:Z => server read=owner write
   clientSideAttackStarted:Z => client
-  owner:Lnet/minecraft/world/entity/LivingEntity; => server read=owner write
-  lifeTicks:I => server read=owner write
+  owner => org.domi.furnace.compat.nms.NmsEntityServerFields.evokerFangsOwner read=owner write
+  lifeTicks => org.domi.furnace.compat.nms.NmsEntityServerFields.evokerFangsLifeTicks read=owner write
 class net.minecraft.world.entity.monster.Zoglin  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   attackAnimationRemainingTicks:I => server read=owner write
 class net.minecraft.world.entity.monster.piglin.Piglin  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -151,7 +151,7 @@ class net.minecraft.world.entity.monster.Ravager  owner=org.domi.furnace.compat.
 class net.minecraft.world.entity.animal.horse.SkeletonHorse  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   isTrap:Z => server read=owner write
   trapTime:I => server read=owner write
-  skeletonTrapGoal => server read=owner
+  skeletonTrapGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.skeletonHorseSkeletonTrapGoal read=owner
 class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # 말의 칸(서버 말의 칸에 묶인 NmsEntityContainer, 2026-12-17)
   inventory => org.domi.furnace.compat.nms.NmsEntityFields.inventory read=owner write
@@ -206,7 +206,7 @@ class net.minecraft.world.entity.animal.Panda  owner=org.domi.furnace.compat.nms
   rollAmount:F => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   sitAmountO:F => server read=owner write
-  sitAmount:F => server read=owner write
+  sitAmount => org.domi.furnace.compat.nms.NmsEntityServerFields.pandaSitAmount read=owner write
 class net.minecraft.world.entity.OminousItemSpawner  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   spawnItemAfterTicks:J => server read=owner write
 class net.minecraft.world.entity.ExperienceOrb  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -217,12 +217,12 @@ class net.minecraft.world.entity.ExperienceOrb  owner=org.domi.furnace.compat.nm
   sourceEntityId => org.domi.furnace.compat.nms.NmsEntityFields.sourceEntityId read=owner write
   triggerEntityId => org.domi.furnace.compat.nms.NmsEntityFields.experienceOrbTriggerEntityId read=owner write
   spawnReason => org.domi.furnace.compat.nms.NmsEntityFields.experienceOrbSpawnReason read=owner write
-  followingPlayer:Lnet/minecraft/world/entity/player/Player; => server read=owner write
+  followingPlayer => org.domi.furnace.compat.nms.NmsEntityServerFields.experienceOrbFollowingPlayer read=owner write
 class net.minecraft.world.entity.projectile.EyeOfEnder  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   tz:D => server read=owner write
   tx:D => server read=owner write
-  life:I => server read=owner write
-  surviveAfterDeath:Z => server read=owner write
+  life => org.domi.furnace.compat.nms.NmsEntityServerFields.eyeOfEnderLife read=owner write
+  surviveAfterDeath => org.domi.furnace.compat.nms.NmsEntityServerFields.eyeOfEnderSurviveAfterDeath read=owner write
   ty:D => server read=owner write
 class net.minecraft.world.entity.monster.ZombifiedPiglin  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   playFirstAngerSoundIn:I => server read=owner write
@@ -230,7 +230,7 @@ class net.minecraft.world.entity.monster.ZombifiedPiglin  owner=org.domi.furnace
   ticksUntilNextAlert:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   persistentAngerTarget:Ljava/util/UUID; => server read=owner write
-  pathfinderGoalHurtByTarget:Lnet/minecraft/world/entity/ai/goal/target/HurtByTargetGoal; => server read=owner write
+  pathfinderGoalHurtByTarget => org.domi.furnace.compat.nms.NmsEntityServerFields.zombifiedPiglinPathfinderGoalHurtByTarget read=owner write
 class net.minecraft.world.entity.monster.Vindicator  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   isJohnny:Z => server read=owner write
 class net.minecraft.world.entity.monster.Ghast  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -268,11 +268,11 @@ class net.minecraft.world.entity.vehicle.MinecartHopper  owner=org.domi.furnace.
   enabled:Z => server read=owner write
 class net.minecraft.world.entity.projectile.ShulkerBullet  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   flightSteps:I => server read=owner write
-  finalTarget:Lnet/minecraft/world/entity/Entity; => server read=owner write
-  targetDeltaX:D => server read=owner write
-  targetDeltaY:D => server read=owner write
-  targetDeltaZ:D => server read=owner write
-  currentMoveDirection:Lnet/minecraft/core/Direction; => server read=owner write
+  finalTarget => org.domi.furnace.compat.nms.NmsEntityServerFields.shulkerBulletFinalTarget read=owner write
+  targetDeltaX => org.domi.furnace.compat.nms.NmsEntityServerFields.shulkerBulletTargetDeltaX read=owner write
+  targetDeltaY => org.domi.furnace.compat.nms.NmsEntityServerFields.shulkerBulletTargetDeltaY read=owner write
+  targetDeltaZ => org.domi.furnace.compat.nms.NmsEntityServerFields.shulkerBulletTargetDeltaZ read=owner write
+  currentMoveDirection => org.domi.furnace.compat.nms.NmsEntityServerFields.shulkerBulletCurrentMoveDirection read=owner write
 class net.minecraft.world.entity.boss.wither.WitherBoss  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   destroyBlocksTick:I => server read=owner write
   canPortal => org.domi.furnace.compat.nms.NmsEntityFields.witherBossCanPortal read=owner write
@@ -301,7 +301,7 @@ class net.minecraft.world.entity.LightningBolt  owner=org.domi.furnace.compat.nm
   flashes:I => server read=owner write
   life:I => server read=owner write
   seed:J => server read=owner write
-  cause:Lnet/minecraft/server/level/ServerPlayer; => server read=owner write
+  cause => org.domi.furnace.compat.nms.NmsEntityServerFields.lightningBoltCause read=owner write
 class net.minecraft.world.entity.monster.Blaze  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   nextHeightOffsetChangeTick:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
@@ -315,8 +315,8 @@ class net.minecraft.world.entity.animal.Animal  owner=org.domi.furnace.compat.nm
   finalizeSpawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;I)V -> @hand write
 class net.minecraft.world.entity.animal.horse.Llama  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   didSpit => org.domi.furnace.compat.nms.NmsEntityFields.llamaDidSpit read=owner write
-  caravanHead:Lnet/minecraft/world/entity/animal/horse/Llama; => server read=owner write
-  caravanTail:Lnet/minecraft/world/entity/animal/horse/Llama; => server read=owner write
+  caravanHead => org.domi.furnace.compat.nms.NmsEntityServerFields.llamaCaravanHead read=owner write
+  caravanTail => org.domi.furnace.compat.nms.NmsEntityServerFields.llamaCaravanTail read=owner write
 class net.minecraft.world.entity.animal.IronGolem  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.animal.IronGolem.class, "DATA_FLAGS_ID")
@@ -360,9 +360,9 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
   posPointer:I => server read=owner write
   yRotA => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonYRotA read=owner write
   sittingDamageReceived => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonSittingDamageReceived read=owner write
-  fightOrigin:Lnet/minecraft/core/BlockPos; => server read=owner write
-  podium:Lnet/minecraft/core/BlockPos; => server read=owner write
-  nearestCrystal:Lnet/minecraft/world/entity/boss/enderdragon/EndCrystal; => server read=owner write
+  fightOrigin => org.domi.furnace.compat.nms.NmsEntityServerFields.enderDragonFightOrigin read=owner write
+  podium => org.domi.furnace.compat.nms.NmsEntityServerFields.enderDragonPodium read=owner write
+  nearestCrystal => org.domi.furnace.compat.nms.NmsEntityServerFields.enderDragonNearestCrystal read=owner write
 # 드래곤 단계 표(EnderDragonPhase 손 몸통)가 단계 클래스를 이름으로 든다 — 단계 객체의 몸통은 전체 껍데기에서
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance
   getPhase
@@ -459,7 +459,7 @@ class net.minecraft.world.entity.monster.Vex  owner=org.domi.furnace.compat.nms.
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   hasLimitedLife:Z => server read=owner write
   limitedLifeTicks:I => server read=owner write
-  boundOrigin:Lnet/minecraft/core/BlockPos; => server read=owner write
+  boundOrigin => org.domi.furnace.compat.nms.NmsEntityServerFields.vexBoundOrigin read=owner write
 class net.minecraft.world.entity.monster.Zombie  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_DROWNED_CONVERSION_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.Zombie.class, "DATA_DROWNED_CONVERSION_ID")
@@ -468,16 +468,16 @@ class net.minecraft.world.entity.monster.Zombie  owner=org.domi.furnace.compat.n
   inWaterTime:I => server read=owner write
   conversionTime:I => server read=owner write
   shouldBurnInDay:Z => server read=owner write
-  canBreakDoors:Z => server read=owner write
-  breakDoorGoal:Lnet/minecraft/world/entity/ai/goal/BreakDoorGoal; => server read=owner
+  canBreakDoors => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieCanBreakDoors read=owner write
+  breakDoorGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieBreakDoorGoal read=owner
 class net.minecraft.world.entity.monster.ZombieVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_CONVERTING_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.ZombieVillager.class, "DATA_CONVERTING_ID")
   # <<< 엔티티 데이터 칸 상수
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   villagerXp:I => server read=owner write
-  conversionStarter:Ljava/util/UUID; => server read=owner write
-  villagerConversionTime:I => server read=owner write
+  conversionStarter => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieVillagerConversionStarter read=owner write
+  villagerConversionTime => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieVillagerVillagerConversionTime read=owner write
 class net.minecraft.world.entity.projectile.FireworkRocketEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ATTACHED_TO_TARGET = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.projectile.FireworkRocketEntity.class, "DATA_ATTACHED_TO_TARGET")
@@ -674,7 +674,7 @@ class net.minecraft.world.entity.animal.Pig  owner=org.domi.furnace.compat.nms.N
   steering => org.domi.furnace.compat.nms.NmsEntityFields.steering read=owner
 class net.minecraft.world.entity.monster.Strider  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   steering => org.domi.furnace.compat.nms.NmsEntityFields.steering read=owner
-  temptGoal:Lnet/minecraft/world/entity/ai/goal/TemptGoal; => server read=owner write
+  temptGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.striderTemptGoal read=owner write
 # 보기의 상위(껍데기 ItemBasedSteering 의 Paper 몸통을 쓰고 공개 메서드·필드를 서버에 묶는다)
 ref net.minecraft.world.entity.ItemBasedSteering
   <init>(Lnet/minecraft/network/syncher/SynchedEntityData;Lnet/minecraft/network/syncher/EntityDataAccessor;Lnet/minecraft/network/syncher/EntityDataAccessor;)V
@@ -745,18 +745,18 @@ ref net.minecraft.util.random.SimpleWeightedRandomList$Builder
   build
 class net.minecraft.world.entity.animal.Parrot  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   partyParrot => org.domi.furnace.compat.nms.NmsEntityFields.parrotPartyParrot read=owner write
-  jukebox:Lnet/minecraft/core/BlockPos; => server read=owner write
+  jukebox => org.domi.furnace.compat.nms.NmsEntityServerFields.parrotJukebox read=owner write
 class net.minecraft.world.entity.monster.Witch  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   usingTime => org.domi.furnace.compat.nms.NmsEntityFields.witchUsingTime read=owner write
 class net.minecraft.world.entity.monster.Phantom  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   shouldBurnInDay:Z => server read=owner write
-  anchorPoint:Lnet/minecraft/core/BlockPos; => server read=owner write
-  moveTargetPoint:Lnet/minecraft/world/phys/Vec3; => server read=owner write
+  anchorPoint => org.domi.furnace.compat.nms.NmsEntityServerFields.phantomAnchorPoint read=owner write
+  moveTargetPoint => org.domi.furnace.compat.nms.NmsEntityServerFields.phantomMoveTargetPoint read=owner write
   spawningEntity:Ljava/util/UUID; => server read=owner write
 class net.minecraft.world.entity.monster.AbstractSkeleton  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   shouldBurnInDay:Z => server read=owner write
-  bowGoal:Lnet/minecraft/world/entity/ai/goal/RangedBowAttackGoal; => server read=owner
-  meleeGoal:Lnet/minecraft/world/entity/ai/goal/MeleeAttackGoal; => server read=owner
+  bowGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.abstractSkeletonBowGoal read=owner
+  meleeGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.abstractSkeletonMeleeGoal read=owner
 # 주민 소문 표 보기(NmsLinkedGossipContainer)가 상위로 삼는 Paper 클래스 — 몸통은 전체 껍데기에서
 class net.minecraft.world.entity.ai.gossip.GossipType
   MAJOR_NEGATIVE
@@ -830,4 +830,4 @@ class net.minecraft.world.entity.monster.piglin.AbstractPiglin owner=org.domi.fu
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_IMMUNE_TO_ZOMBIFICATION = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.piglin.AbstractPiglin.class, "DATA_IMMUNE_TO_ZOMBIFICATION")
   # <<< 엔티티 데이터 칸 상수
-  timeInOverworld:I => server read=owner write
+  timeInOverworld => org.domi.furnace.compat.nms.NmsEntityServerFields.abstractPiglinTimeInOverworld read=owner write

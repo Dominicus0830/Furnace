@@ -13,10 +13,21 @@ public final class NmsItemFields {
 
     private NmsItemFields() {}
 
+    /** 바닐라 ItemStack.components: 그 스택을 읽고 쓰는 살아 있는 지도(값의 주인은 스택). */
+    public static net.minecraft.core.component.PatchedDataComponentMap stackComponents(net.minecraft.world.item.ItemStack self) { return self.furnaceComponentMap(); }
+
     private static String path(Item self) {
         String id = self.furnaceKey();
         if (!id.startsWith("minecraft:")) throw new IllegalStateException("not a vanilla item: " + id);
         return id.substring("minecraft:".length());
+    }
+
+    /** 바닐라 Item.requiredFeatures: 1.21.1 의 Items 등록에는 requiredFeatures 를 부르는 아이템이 없어 모두 속성 묶음의 기본값(바닐라 기능만)이다 — 가방도. */
+    public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(Item self) { return net.minecraft.world.flag.FeatureFlags.VANILLA_SET; }
+
+    /** 바닐라 MenuType.requiredFeatures: 1.21.1 의 창 종류는 모두 기능 인자 없이 등록돼 기본값이다. */
+    public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(net.minecraft.world.inventory.MenuType<?> self) {
+        return net.minecraft.world.flag.FeatureFlags.VANILLA_SET;
     }
 
     /** 바닐라 Item.craftingRemainingItem: Material#getCraftingRemainingItem 과 같은 표(양동이·유리병), 없으면 null. */
@@ -42,6 +53,16 @@ public final class NmsItemFields {
                 if (b != standing && b.asItem() == item) return b;
             }
             throw new IllegalStateException("no wall block for " + item);
+        });
+    }
+
+    /** 바닐라 Item.BY_BLOCK. 공기는 AirItem 이라(BlockItem 이 아니다) 표에 없다. */
+    public static java.util.Map<Block, Item> byBlock() {
+        return new NmsLazyMap<>(() -> {
+            java.util.Map<Block, Item> m = new java.util.HashMap<>();
+            for (Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK)
+                if (b.asItem() instanceof net.minecraft.world.item.BlockItem i) m.put(b, i);
+            return m;
         });
     }
 

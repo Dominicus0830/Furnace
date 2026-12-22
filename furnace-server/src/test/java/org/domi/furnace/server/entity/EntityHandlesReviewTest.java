@@ -227,6 +227,7 @@ class EntityHandlesReviewTest {
             long after = rnd.nextLong();
             rnd.setSeed(seed);
             rnd.nextInt(4);
+            if (allow) { rnd.nextFloat(); rnd.nextFloat(); }   // 맞으면 playHurtSound 의 getVoicePitch 가 같은 난수를 두 번 쓴다
             assertEquals(rnd.nextLong(), after, "굴림은 한 번 그대로(Paper 도 isInvulnerableTo 에서만 막는다)");
             if (allow) assertTrue(p.vitals().health() < before, "바닐라: 플레이어도 cramming 피해");
             else assertEquals(before, p.vitals().health(), "Paper 기본: 플레이어는 cramming 피해 없음");

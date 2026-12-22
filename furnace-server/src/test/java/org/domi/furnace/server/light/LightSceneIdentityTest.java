@@ -68,10 +68,10 @@ class LightSceneIdentityTest {
             if (c == null) return;
             int si = 0, bi = 0;
             for (int i = 0; i < count; i++) {
-                if ((u.skyMask() & 1L << i) != 0) c[i] = u.skyData()[si++].clone();
-                if ((u.emptySkyMask() & 1L << i) != 0) c[i] = new byte[2048];
-                if ((u.blockMask() & 1L << i) != 0) c[count + i] = u.blockData()[bi++].clone();
-                if ((u.emptyBlockMask() & 1L << i) != 0) c[count + i] = new byte[2048];
+                if (u.skyMask().get(i)) c[i] = u.skyData()[si++].clone();
+                if (u.emptySkyMask().get(i)) c[i] = new byte[2048];
+                if (u.blockMask().get(i)) c[count + i] = u.blockData()[bi++].clone();
+                if (u.emptyBlockMask().get(i)) c[count + i] = new byte[2048];
             }
             if (si != u.skyData().length || bi != u.blockData().length) throw new AssertionError("빛 패킷 배열 수가 마스크와 다르다");
         }
@@ -267,7 +267,7 @@ class LightSceneIdentityTest {
         h.add(l.lightEnabled);
         for (int i = 0; i < ChunkLight.SECTIONS; i++) {
             for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
-                int wy = ChunkLight.MIN_Y + i * 16 + y;
+                int wy = ChunkLight.MIN_SECTION * 16 + i * 16 + y;
                 h.add(l.skyAt(x, wy, z) | l.blockAt(x, wy, z) << 4);
             }
         }

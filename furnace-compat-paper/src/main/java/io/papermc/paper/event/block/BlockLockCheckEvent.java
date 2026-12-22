@@ -1,6 +1,6 @@
 // Paper BlockLockCheckEvent: 플레이어가 용기·신호기를 열려 할 때 잠금 검사 직전. 잠기지 않은 블록·관전자에게도 불린다.
 // 결과 ALLOW 면 열쇠와 관계없이 열고, DENY 면 막는다(관전자도). DEFAULT 는 바닐라 검사(관전자이거나 열쇠가 맞으면 연다).
-// Adventure 판 알림 글·소리(getLockedMessage·setLockedSound·denyWithMessageAndSound)는 없다(NoSuchMethodError) — Furnace API 이벤트에는 있다.
+// 막히면 lockedMessage 를 액션 바에 띄우고 lockedSound 를 그 플레이어에게 들려준다(null 이면 없음).
 package io.papermc.paper.event.block;
 
 import io.papermc.paper.block.LockableTileState;
@@ -17,14 +17,22 @@ public class BlockLockCheckEvent extends BlockEvent {
 
     private final Player player;
     private final ItemStack heldKey;
+    private net.kyori.adventure.text.Component lockedMessage;
+    private net.kyori.adventure.sound.Sound lockedSound;
     private ItemStack itemStack;
     private Result result = Result.DEFAULT;
 
     /** heldKey: 누를 때의 주 손(null 이면 지금 주 손 — Paper 와 같다). 서버 내부용. */
-    public BlockLockCheckEvent(Block block, Player player, ItemStack heldKey) {
+    public BlockLockCheckEvent(Block block, Player player, ItemStack heldKey, net.kyori.adventure.text.Component lockedMessage, net.kyori.adventure.sound.Sound lockedSound) {
         super(block);
         this.player = player;
         this.heldKey = heldKey;
+        this.lockedMessage = lockedMessage;
+        this.lockedSound = lockedSound;
+    }
+
+    public BlockLockCheckEvent(Block block, Player player, net.kyori.adventure.text.Component lockedMessage, net.kyori.adventure.sound.Sound lockedSound) {
+        this(block, player, null, lockedMessage, lockedSound);
     }
 
     public LockableTileState getBlockState() {
@@ -56,6 +64,20 @@ public class BlockLockCheckEvent extends BlockEvent {
 
     /** null 은 DEFAULT 로 본다(Paper 는 null 을 그대로 두고 ALLOW·DENY 가 아니면 바닐라 검사를 한다 — 같은 결과). */
     public void setResult(Result result) { this.result = result == null ? Result.DEFAULT : result; }
+
+    public void denyWithMessageAndSound(net.kyori.adventure.text.Component lockedMessage, net.kyori.adventure.sound.Sound lockedSound) {
+        this.result = Result.DENY;
+        this.lockedMessage = lockedMessage;
+        this.lockedSound = lockedSound;
+    }
+
+    public net.kyori.adventure.text.Component getLockedMessage() { return lockedMessage; }
+
+    public void setLockedMessage(net.kyori.adventure.text.Component lockedMessage) { this.lockedMessage = lockedMessage; }
+
+    public net.kyori.adventure.sound.Sound getLockedSound() { return lockedSound; }
+
+    public void setLockedSound(net.kyori.adventure.sound.Sound lockedSound) { this.lockedSound = lockedSound; }
 
     @Override
     public HandlerList getHandlers() { return HANDLER_LIST; }
