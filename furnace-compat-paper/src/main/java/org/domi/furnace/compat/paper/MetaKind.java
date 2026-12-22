@@ -154,6 +154,15 @@ public enum MetaKind {
         boolean appliesTo(String itemType) { return itemType.equals("minecraft:goat_horn"); }
     },
 
+    /** 블록 정보를 담는 아이템(Paper TILE_ENTITY — 방패 제외). 블록 컴포넌트는 저장 때 "unhandled" 에 담긴다. */
+    BLOCK_STATE("TILE_ENTITY", Set.of()) {
+        @Override
+        boolean appliesTo(String itemType) {
+            if (!itemType.startsWith("minecraft:")) return false;
+            return itemType.endsWith("_sign") || itemType.endsWith("shulker_box") || BLOCK_ITEMS.contains(itemType.substring(10));
+        }
+    },
+
     /** 가죽 투구·갑옷·바지·신발·늑대 갑옷: 염색 색과 장식(Paper COLORABLE_ARMOR). */
     COLORABLE_ARMOR("COLORABLE_ARMOR", Set.of("minecraft:dyed_color", "minecraft:trim")) {
         @Override
@@ -164,6 +173,13 @@ public enum MetaKind {
             };
         }
     };
+
+    /** 표지판·셜커 상자 말고 블록 정보를 담는 아이템(Paper CraftMetaBlockState). */
+    private static final Set<String> BLOCK_ITEMS = Set.of("barrel", "beacon", "beehive", "bee_nest", "bell", "blast_furnace", "brewing_stand",
+            "calibrated_sculk_sensor", "campfire", "soul_campfire", "chest", "trapped_chest", "ender_chest", "chiseled_bookshelf", "command_block",
+            "chain_command_block", "repeating_command_block", "comparator", "crafter", "daylight_detector", "decorated_pot", "dispenser",
+            "dropper", "enchanting_table", "furnace", "hopper", "jigsaw", "jukebox", "lectern", "sculk_catalyst", "sculk_sensor",
+            "sculk_shrieker", "smoker", "spawner", "structure_block", "suspicious_gravel", "suspicious_sand", "trial_spawner", "vault");
 
     private static final Set<String> METAL_ARMOR = armorNames();
 

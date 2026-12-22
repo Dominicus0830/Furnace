@@ -63,7 +63,7 @@ class ItemMetaKindsTest {
                 base + "CraftMetaFirework", base + "CraftMetaCharge", base + "CraftMetaBook", base + "CraftMetaBookSigned", base + "CraftMetaKnowledgeBook",
                 base + "CraftMetaEnchantedBook", base + "CraftMetaBundle", base + "CraftMetaCompass", base + "CraftMetaCrossbow",
                 base + "CraftMetaSuspiciousStew", base + "CraftMetaSpawnEgg", base + "CraftMetaTropicalFishBucket", base + "CraftMetaAxolotlBucket",
-                base + "CraftMetaOminousBottle", base + "CraftMetaMusicInstrument");
+                base + "CraftMetaOminousBottle", base + "CraftMetaMusicInstrument", base + "CraftMetaBlockState");
         java.util.List<String> wrong = new java.util.ArrayList<>();
         java.util.Map<String, Integer> pending = new java.util.TreeMap<>();
         int matched = 0;

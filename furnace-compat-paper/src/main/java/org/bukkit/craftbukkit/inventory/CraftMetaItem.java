@@ -121,6 +121,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
         if (kind == MetaKind.AXOLOTL_BUCKET) return new CraftMetaAxolotlBucket(work, flags, pdc);
         if (kind == MetaKind.OMINOUS_BOTTLE) return new CraftMetaOminousBottle(work, flags, pdc);
         if (kind == MetaKind.MUSIC_INSTRUMENT) return new CraftMetaMusicInstrument(work, flags, pdc);
+        if (kind == MetaKind.BLOCK_STATE) return new CraftMetaBlockState(work, flags, pdc);
         return new CraftMetaItem(work, flags, pdc);
     }
 

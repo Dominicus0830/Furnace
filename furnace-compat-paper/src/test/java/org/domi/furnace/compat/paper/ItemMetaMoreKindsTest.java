@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.DyeColor;
+import org.bukkit.block.Chest;
+import org.bukkit.block.ShulkerBox;
 import org.bukkit.Material;
 import org.bukkit.MusicInstrument;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -19,6 +21,7 @@ import org.bukkit.entity.TropicalFish;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.AxolotlBucketMeta;
+import org.bukkit.inventory.meta.BlockStateMeta;
 import org.bukkit.inventory.meta.BundleMeta;
 import org.bukkit.inventory.meta.CompassMeta;
 import org.bukkit.inventory.meta.CrossbowMeta;
@@ -155,6 +158,24 @@ class ItemMetaMoreKindsTest {
         AxolotlBucketMeta axolotl = meta(Material.AXOLOTL_BUCKET);
         axolotl.setVariant(Axolotl.Variant.BLUE);
         assertEquals(Axolotl.Variant.BLUE, roundTrip(Material.AXOLOTL_BUCKET, axolotl).getVariant());
+    }
+
+    @Test
+    void shulkerBoxKeepsContents() throws Exception {
+        BlockStateMeta m = meta(Material.SHULKER_BOX);
+        assertFalse(m.hasBlockState());
+        ShulkerBox box = (ShulkerBox) m.getBlockState();
+        box.getSnapshotInventory().setItem(3, new ItemStack(Material.DIRT, 7));
+        m.setBlockState(box);
+        assertTrue(m.hasBlockState());
+        BlockStateMeta back = roundTrip(Material.SHULKER_BOX, m);
+        ShulkerBox read = (ShulkerBox) back.getBlockState();
+        assertEquals(new ItemStack(Material.DIRT, 7), read.getSnapshotInventory().getItem(3));
+        assertNull(read.getSnapshotInventory().getItem(0));
+        Chest chest = (Chest) ((BlockStateMeta) meta(Material.CHEST)).getBlockState();
+        assertThrows(IllegalArgumentException.class, () -> back.setBlockState(chest));
+        back.clearBlockState();
+        assertFalse(back.hasBlockState());
     }
 
     @Test
