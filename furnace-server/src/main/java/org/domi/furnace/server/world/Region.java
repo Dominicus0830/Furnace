@@ -1884,7 +1884,7 @@ public final class Region {
                 if (p.itemHold != null) p.stopUsingItem();   // 플러그인 아이템 동작의 오래 쓰기: 나가서 끊김
                 p.cancelWorldTeleport();   // 걸어 둔 플러그인 텔레포트는 거짓으로 끝난다
                 players.remove(p.entityId());
-                for (ChunkPos cp : p.loadedChunks()) world.unsubscribeChunk(cp, p);
+                List<ChunkPos> received = unsubscribeAll(p);
                 for (Integer eid : p.tracked().keySet()) world.removeTracker(eid, p);
                 untrackedAll(p);
                 // 저장은 ConnectionHandler.channelInactive가 IO 위치+인벤토리로 수행(여기선 0,0,0 위험).
@@ -1892,6 +1892,7 @@ public final class Region {
                 world.updateSleepingPlayerList();   // ServerLevel EntityCallbacks.onTrackingEnd
                 broadcastRemove(p.entityId());
                 if (level != null) level.playerLeft(p);
+                chunksForgotten(p, received);
                 p.worldKnown(null, world.levelServices().gameEvents());
                 continue;
             }
@@ -3758,13 +3759,31 @@ public final class Region {
      * 리스폰하면 {@link Player#chunkUntracked} 가 거짓이 되고 새 플레이어처럼 시야 전체를 처음부터 다시 받는다(lastCenter·queuedCenter 가 비어 SetCenterChunk 도 다시 간다).
      */
     private void dropChunkTracking(Player p) {
-        for (ChunkPos cp : p.loadedChunks()) world.unsubscribeChunk(cp, p);
+        List<ChunkPos> received = unsubscribeAll(p);
         p.loadedChunks().clear();
         p.pendingChunks().clear();
         p.cornerLoads().clear();
         p.lastCenter(null);
         p.queuedCenter(null);
         p.trackedViewDistance(-1);
+        chunksForgotten(p, received);
+    }
+
+    /** 그 플레이어의 청크 구독을 모두 푼다. 돌려준 값은 이미 받은 청크들(PlayerChunkUnloadEvent 를 듣는 이가 없으면 빈 목록). */
+    private List<ChunkPos> unsubscribeAll(Player p) {
+        boolean tell = world.levelServices().gameEvents().wantsPlayerChunkUnload();
+        List<ChunkPos> received = tell ? new ArrayList<>() : List.of();
+        for (ChunkPos cp : p.loadedChunks()) {
+            if (tell && world.chunkReceived(cp, p)) received.add(cp);
+            world.unsubscribeChunk(cp, p);
+        }
+        return received;
+    }
+
+    /** Paper RegionizedPlayerChunkLoader.sendUnloadChunkRaw: 받았던 청크마다 PlayerChunkUnloadEvent(퇴장·차원 이동·죽어서 빠질 때도). */
+    private void chunksForgotten(Player p, List<ChunkPos> received) {
+        var ge = world.levelServices().gameEvents();
+        for (ChunkPos cp : received) ge.playerChunkUnload(p, world.dimension(), cp.x(), cp.z());
     }
 
     /**
@@ -3774,7 +3793,7 @@ public final class Region {
     void detachForDimensionChange(Player p) {
         world.assertOwns(this);
         if (p.stowedRiders() == null) p.dropPassengersOnRemoval();   // Entity.setRemoved(CHANGED_DIMENSION): 위에 탄 것은 이 레벨에 내린다
-        for (ChunkPos cp : p.loadedChunks()) world.unsubscribeChunk(cp, p);
+        List<ChunkPos> received = unsubscribeAll(p);
         p.loadedChunks().clear();
         p.pendingChunks().clear();
         p.cornerLoads().clear();
@@ -3790,6 +3809,7 @@ public final class Region {
             if (stopTracking(other, p.entityId())) other.send(new RemoveEntities(java.util.List.of(p.entityId())));
         }
         if (level != null) level.playerChangedDimension(p);
+        chunksForgotten(p, received);
     }
 
     /**
@@ -3902,20 +3922,29 @@ public final class Region {
      * SetCenterChunk 는 중심이 바뀔 때만 보낸다(applyChunkTrackingView).
      */
     private void updateChunks(Player p) {
+        chunksForgotten(p, updateView(p));   // 처리기가 플레이어를 옮겨도 되게 시야 처리가 다 끝난 뒤에 알린다
+    }
+
+    /** {@link #updateChunks} 의 몸통. 돌려준 값은 시야를 벗어난, 이미 받았던 청크들(PlayerChunkUnloadEvent 를 듣는 이가 없으면 빈 목록). */
+    private List<ChunkPos> updateView(Player p) {
         ChunkPos center = p.chunkPos();
         int vd = trackingDistance(p);
         boolean vdChanged = vd != p.trackedViewDistance();
-        if (!vdChanged && center.equals(p.lastCenter()) && center.equals(p.queuedCenter())) return;
+        if (!vdChanged && center.equals(p.lastCenter()) && center.equals(p.queuedCenter())) return List.of();
         List<ChunkPos> toForget = new ArrayList<>();
+        List<ChunkPos> received = List.of();
         boolean moved = !center.equals(p.lastCenter());
         if (moved || vdChanged) {
             // 시야 밖이 된 청크는 대기 청크가 많든 적든 항상 정리한다(구독 해제·대기열 제거). 예전엔 대기가 512를 넘으면 건너뛰어
             // 클라가 버린 청크가 구독에 남고 오래된 위치의 대기 청크가 계속 생성·직렬화됐다.
+            boolean tell = world.levelServices().gameEvents().wantsPlayerChunkUnload();
+            if (tell) received = new ArrayList<>();
             var it = p.loadedChunks().iterator();
             while (it.hasNext()) {
                 ChunkPos cp = it.next();
                 if (!ChunkTrackingView.contains(center.x(), center.z(), vd, cp.x(), cp.z())) {
                     it.remove();
+                    if (tell && world.chunkReceived(cp, p)) received.add(cp);
                     world.unsubscribeChunk(cp, p);
                     // 아직 안 보낸(pending) 청크면 forget 패킷 불필요 — 큐서만 제거.
                     if (!p.pendingChunks().remove(cp)) toForget.add(cp);
@@ -3925,7 +3954,7 @@ public final class Region {
             for (ChunkPos cp : toForget) p.send(new UnloadChunk(cp.x(), cp.z()));
             p.lastCenter(center);
         }
-        if (!vdChanged && center.equals(p.queuedCenter())) return;
+        if (!vdChanged && center.equals(p.queuedCenter())) return received;
         // 대기열은 언제나 지금 시야 전체를 담고 새 중심 기준으로 정렬한다(대기열은 좌표뿐이라 싸다). 실제 작업량은
         // sendQueuedChunks 의 동시 진행 상한이 막는다 — 예전처럼 대기가 많다고 새 중심의 청크를 안 넣으면 큰 시야에서
         // 플레이어 바로 옆 청크가 대기열에 없어 한참 비어 보였다.
@@ -3952,6 +3981,7 @@ public final class Region {
         collectCornerLoads(p, center, vd);
         p.queuedCenter(center);
         p.trackedViewDistance(vd);
+        return received;
     }
 
     /**

@@ -26,6 +26,11 @@ public final class TemplatePlacer {
         return RANDOMIZABLE_CONTAINERS.contains(name) || name.endsWith("shulker_box");
     }
 
+    /** Paper CraftLootable(RandomizableContainerBlockEntity 하위 상태)인가 — 변형기 길에서만 쓴다. 장식 단지는 아니고 제작기는 맞다. */
+    private static boolean isLootable(String name) {
+        return !name.equals("minecraft:decorated_pot") && (isRandomizableContainer(name) || name.equals("minecraft:crafter"));
+    }
+
     /**
      * @param pos     템플릿 원점의 월드 위치
      * @param pivot   placeInWorld의 두 번째 위치(프로세서에 전달)
@@ -45,9 +50,15 @@ public final class TemplatePlacer {
         boolean sink = view.sinkMode();
         int savedFlags = view.liveWriteFlags(), savedDepth = sink ? view.setSinkDepth(-1) : -1;
         if (sink) view.setLiveWriteFlags(flags);
+        // Paper: 템플릿 본문은 감싸개를 벗기고 칸마다 변형기를 직접 부른다(침수·모양 갱신은 변형기를 거치지 않는다). 엔티티는 감싼 레벨로 넣는다
+        PlaceHook hook = view.placeHook(null);
         try {
-            return placeBody(t, view, shapes, table, ctx, posX, posY, posZ, pivX, pivY, pivZ, st, random, flags, list, sink);
+            placeBody(t, view, shapes, table, ctx, posX, posY, posZ, pivX, pivY, pivZ, st, random, flags, list, sink, hook);
+            view.placeHook(hook);
+            if (!st.ignoreEntities) addEntities(t, view, posX, posY, posZ, st);
+            return true;
         } finally {
+            view.placeHook(hook);
             if (sink) {
                 view.setLiveWriteFlags(savedFlags);
                 view.setSinkDepth(savedDepth);
@@ -55,9 +66,9 @@ public final class TemplatePlacer {
         }
     }
 
-    private static boolean placeBody(StructureTemplate t, FeatureWorldView view, BlockShapes shapes, BlockStateTable table, Processor.Ctx ctx,
+    private static void placeBody(StructureTemplate t, FeatureWorldView view, BlockShapes shapes, BlockStateTable table, Processor.Ctx ctx,
                                      int posX, int posY, int posZ, int pivX, int pivY, int pivZ,
-                                     PlaceSettings st, LegacyRandom random, int flags, List<BlockInfo> list, boolean sink) {
+                                     PlaceSettings st, LegacyRandom random, int flags, List<BlockInfo> list, boolean sink, PlaceHook hook) {
         // 사용자 블록 표시를 받는 배치이고 템플릿에 있을 때만: 놓는 칸마다 템플릿의 원래 칸을 함께 본다(지형 맞춤 프로세서는 높이를 바꾼다)
         var custom = view.customBlocks() == null || t.customBlocks().isEmpty() ? null : new CustomCells(t);
         List<BlockInfo> processed = processBlockInfos(ctx, posX, posY, posZ, pivX, pivY, pivZ, st, list, custom == null ? null : custom.originals);
@@ -83,10 +94,12 @@ public final class TemplatePlacer {
                 view.setLiveWriteFlags(flags);
             }
             NbtCompound beNbt = info.nbt();
-            boolean transformed = st.hook != null && st.hook.transformsBlocks();
+            boolean transformed = hook != null && hook.transformsBlocks();
             if (transformed) {
-                // Paper: 변형기가 있으면 놓기 직전 상태(상자면 전리품 시드를 먼저 뽑아 실은)를 변형기에 넘기고 돌려받은 상태·NBT 를 놓는다
-                BlockInfo t2 = st.hook.block(new BlockInfo(x, y, z, state, beNbt == null ? null : beNbt.copy()));
+                // Paper: 변형기가 있으면 놓기 직전 상태(CraftLootable 이면 전리품 시드를 먼저 뽑아 실은)를 변형기에 넘기고 돌려받은 상태·NBT 를 놓는다
+                NbtCompound in = beNbt == null ? null : beNbt.copy();
+                if (in != null && isLootable(table.name(state))) in.putLong("LootTableSeed", random.nextLong());
+                BlockInfo t2 = hook.block(new BlockInfo(x, y, z, state, in));
                 state = t2.state();
                 beNbt = t2.nbt();
             }
@@ -168,8 +181,6 @@ public final class TemplatePlacer {
         }
         // 침수·모양 갱신이 끝난 뒤: 바탕 상태로 되돌려 놓고 표시를 단다
         if (custom != null) for (CustomCell c : custom.placed) view.customBlocks().put(c.x(), c.y(), c.z(), c.state(), c.row());
-        if (!st.ignoreEntities) addEntities(t, view, posX, posY, posZ, st);
-        return true;
     }
 
     /** 놓은 사용자 블록 칸: 월드 좌표, 돌리지 않은 바탕 상태, 템플릿에 적힌 표시. */
@@ -266,13 +277,8 @@ public final class TemplatePlacer {
             String eid = nbt.tags().get("id") instanceof String sid ? sid : "";
             // finalizeEntities 이고 몹이면: 만들어 moveTo → finalizeSpawn(world, …, STRUCTURE) → addFreshEntityWithPassengers(T-221)
             if (st.finalizeEntities && !NOT_MOBS.contains(eid) && view.addTemplateMob(nbt, wx, wy, wz, newYaw, xRot)) continue;
-            if (st.hook != null) {   // Paper TransformerGeneratorAccess#addFreshEntity → transformEntity
-                nbt = st.hook.entity(nbt);
-                if (nbt == null) continue;
-            }
-            // 플러그인 배치(T-211 2단계): getLevel → 레벨의 addFreshEntityWithPassengers
-            if (view.pluginTemplateEntity(eid, wx, wy, wz)) continue;
-            view.addEntityNbt(nbt, wx, wz);
+            // 플러그인 배치(T-211 2단계)면 getLevel → 레벨의 addFreshEntityWithPassengers, 아니면 그 청크에 NBT 로
+            view.addTemplateEntity(nbt, eid, wx, wy, wz);
         }
     }
 

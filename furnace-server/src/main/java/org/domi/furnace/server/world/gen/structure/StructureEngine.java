@@ -359,6 +359,81 @@ public final class StructureEngine {
         if (ids != null) out.removeIf(s -> !ids.contains(s.structureId()));
     }
 
+    /** 새 시작점을 받아들일지 정하는 곳(플러그인 이벤트 — Paper AsyncStructureSpawnEvent). */
+    public interface StartGate {
+        /** 물어볼 이가 있는가. 거짓이면 모두 받아들인다. */
+        boolean active();
+
+        boolean allow(StructureStart start);
+    }
+
+    /** 구조물을 청크에 놓기 직전에 변형기를 묻는 곳(플러그인 이벤트 — Paper AsyncStructureGenerateEvent). */
+    public interface PlaceGate {
+        boolean active();
+
+        /** box 는 지금 쓸 수 있는 상자. 바꿀 것이 없으면 null. */
+        org.domi.furnace.server.world.gen.structure.template.PlaceHook open(org.domi.furnace.server.world.gen.feature.FeatureWorldView view, StructureStart start,
+                org.domi.furnace.api.event.world.StructureGenerateEvent.Cause cause, BoundingBox box, int cx, int cz);
+    }
+
+    private volatile PlaceGate placeGate;
+
+    public void placeGate(PlaceGate g) { this.placeGate = g; }
+
+    public PlaceGate placeGate() { return placeGate; }
+
+    private volatile StartGate startGate;
+
+    public void startGate(StartGate g) { this.startGate = g; }
+
+    /** 같은 월드의 생성기를 갈아 끼울 때: 이벤트를 묻는 곳을 물려받는다. */
+    public void gatesFrom(StructureEngine old) {
+        startGate = old.startGate;
+        placeGate = old.placeGate;
+    }
+
+    /** 시작점 하나에 대한 결정. 묻는 중이면 답이 아직 없다. */
+    private record Decision(Thread by, java.util.concurrent.CompletableFuture<Boolean> answer) {}
+
+    private record StartKey(String id, int chunkX, int chunkZ) {}
+
+    private final Map<StartKey, Decision> decisions = new ConcurrentHashMap<>();
+
+    /**
+     * Paper ChunkGenerator.tryGenerateStructure 의 AsyncStructureSpawnEvent 자리: 거절된 시작점을 뺀다(다른 후보로 바꾸지 않는다).
+     * 이 서버는 같은 시작점을 이웃 청크마다 다시 계산하므로 시작점마다 한 번만 묻고, 거절은 월드에 남겨({@link StructureReferences#refuse})
+     * 서버를 다시 켜거나 플러그인이 빠진 뒤에도 옛 땅의 거절된 구조물이 새 땅에서 잘려 나오지 않게 한다.
+     */
+    public void dropRefused(List<StructureStart> out) {
+        if (out.isEmpty()) return;
+        if (references.anyRefused()) out.removeIf(s -> references.refused(s.structureId(), s.chunkX(), s.chunkZ()));
+        StartGate gate = startGate;
+        if (gate != null && gate.active()) out.removeIf(s -> !allowed(gate, s));
+    }
+
+    private boolean allowed(StartGate gate, StructureStart s) {
+        StartKey key = new StartKey(s.structureId(), s.chunkX(), s.chunkZ());
+        Decision mine = new Decision(Thread.currentThread(), new java.util.concurrent.CompletableFuture<>());
+        Decision before = decisions.putIfAbsent(key, mine);
+        if (before != null) {
+            // 처리기 안에서 같은 시작점을 다시 물으면(구조물 찾기 등) 자기 답을 기다리지 않는다
+            return !before.answer().isDone() && before.by() == Thread.currentThread() || before.answer().join();
+        }
+        boolean allow = true;
+        try {
+            // 이미 있는 시작점(저장됐거나 불러온 청크)은 다시 묻지 않는다 — 바닐라는 저장된 시작점을 읽는다
+            StoredStarts stored = storedStarts;
+            Set<String> ids = references.knownOrMinus(s.structureId(), s.chunkX(), s.chunkZ()) >= 0 || stored == null ? null : stored.at(s.chunkX(), s.chunkZ());
+            if (ids != null) allow = ids.contains(s.structureId());
+            else if (references.knownOrMinus(s.structureId(), s.chunkX(), s.chunkZ()) < 0) allow = gate.allow(s);
+            if (!allow) references.refuse(s.structureId(), s.chunkX(), s.chunkZ());
+        } finally {
+            mine.answer().complete(allow);
+            decisions.put(key, new Decision(null, mine.answer()));   // 물은 스레드를 붙들지 않는다
+        }
+        return allow;
+    }
+
     /** createStructures 의 세트 하나 부분 — 가중치 순서로 하나를 고른다(세트마다 난수가 따로라 세트별로 떼어 계산해도 같다). */
     private void startsForSet(StructureRegistry.SetDef set, int cx, int cz, TerrainAccess terrain, List<StructureStart> out) {
         {
@@ -416,6 +491,7 @@ public final class StructureEngine {
         List<StructureStart> out = new ArrayList<>(1);
         startsForSet(set, cx, cz, terrain, out);
         keepStored(cx, cz, out);
+        dropRefused(out);
         String id = out.isEmpty() ? "" : out.get(0).structureId();
         if (setStartCache.size() > (1 << 16)) setStartCache.clear();
         setStartCache.put(key, id);

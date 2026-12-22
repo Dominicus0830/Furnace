@@ -53,16 +53,34 @@ public final class StructureStart {
     public BoundingBox rawBox() { return rawBox; }
     public String terrainAdaptation() { return terrainAdaptation; }
 
-    /** 바닐라 StructureStart.placeInChunk. */
+    /**
+     * 바닐라 StructureStart.placeInChunk. 놓을 조각이 있으면 그 직전에 플러그인에게 변형기를 묻고(Paper AsyncStructureGenerateEvent), 조각의 쓰기가 그것을 거친다.
+     *
+     * @param cause 이벤트에 실을 까닭
+     */
     public void placeInChunk(StructureEngine engine, FeatureWorldView view, WorldgenRandom random, NoiseRandom regionRandom,
-                             BoundingBox writableBox, int cx, int cz) {
+                             BoundingBox writableBox, int cx, int cz, org.domi.furnace.api.event.world.StructureGenerateEvent.Cause cause) {
         if (pieces.isEmpty()) return;
         BoundingBox first = pieces.get(0).boundingBox();
         int pivotX = first.minX() + (first.maxX() - first.minX() + 1) / 2;
         int pivotZ = first.minZ() + (first.maxZ() - first.minZ() + 1) / 2;
         PostCtx ctx = new PostCtx(engine, view, random, regionRandom, writableBox, cx, cz, pivotX, first.minY(), pivotZ);
-        for (StructurePiece p : pieces) {
-            if (p.boundingBox().intersects(writableBox)) p.postProcess(ctx);
+        List<StructurePiece> here = new java.util.ArrayList<>(pieces.size());
+        for (StructurePiece p : pieces) if (p.boundingBox().intersects(writableBox)) here.add(p);
+        if (!here.isEmpty()) {
+            StructureEngine.PlaceGate gate = engine.placeGate();
+            var hook = gate == null || !gate.active() ? null : gate.open(view, this, cause, writableBox, cx, cz);
+            if (hook == null) {
+                for (StructurePiece p : here) p.postProcess(ctx);
+            } else {
+                var before = view.placeHook(hook);
+                try {
+                    for (StructurePiece p : here) p.postProcess(ctx);
+                } finally {
+                    view.placeHook(before);
+                    hook.finish();
+                }
+            }
         }
         if (type != null) {
             int depth = view.setSinkDepth(-1);   // Paper: afterPlace 는 감싸지 않은 레벨에 — 통로 쓰기는 인자 3개

@@ -7,12 +7,12 @@ import org.domi.furnace.api.worldgen.DecorationRegion;
 
 public interface TemplateTransform {
 
-    /** 블록 변형기가 있는가(Paper canTransformBlocks). 거짓이면 block 을 부르지 않고, 상자 전리품 시드는 놓은 뒤 평소대로 뽑는다. */
+    /** 블록 변형기가 있는가(Paper canTransformBlocks). 거짓이면 block 을 부르지 않는다. */
     boolean transformsBlocks();
 
     /**
-     * 놓기 직전 칸 하나(월드 좌표, 회전·대칭·처리기 뒤 상태, 블록 엔티티 NBT 사본 또는 null — 전리품 시드는 아직 없다). 돌려준 상태·NBT 를 그 자리에 놓는다.
-     * 상자 전리품 시드는 Paper 처럼 변형기 쪽이 정한다.
+     * 놓기 직전 칸 하나(월드 좌표, 회전·대칭·처리기 뒤 상태, 블록 엔티티 NBT 사본 또는 null — 전리품 상자면 뽑아 둔 LootTableSeed 까지).
+     * 돌려준 상태·NBT 를 그 자리에 놓는다.
      */
     TemplateBlock block(DecorationRegion region, TemplateBlock current);
 

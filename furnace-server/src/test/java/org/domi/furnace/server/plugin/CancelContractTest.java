@@ -274,6 +274,9 @@ class CancelContractTest {
         // --- 월드 경계(서버 설정자에서 불린다): 취소하면 크기·중심이 그대로, 처리기가 고친 값이 쓰인다
         TABLE.put("WorldBorderCenterChangeEvent", new Entry(Kind.SERVER_DRIVEN, "world.WorldBorderEventsTest#centerChangeCanBeCancelledAndChanged"));
         TABLE.put("WorldBorderBoundsChangeEvent", new Entry(Kind.SERVER_DRIVEN, "world.WorldBorderEventsTest#boundsChangeCanBeCancelledAndChanged"));
+        // --- 구조물: 찾기를 취소하면 못 찾은 것, 시작점을 취소하면 그 구조물이 생기지 않는다
+        TABLE.put("StructuresLocateEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.StructureEventsTest#locateEventCanCancelAnswerAndChangeTheSearch"));
+        TABLE.put("StructureStartEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.StructureEventsTest#cancelledStartNeverExistsAndStaysRefused"));
         // --- 서버
         TABLE.put("FunctionExecuteEvent", new Entry(Kind.SERVER_DRIVEN, "command.exec.FunctionHookTest#cancellingExecuteSkipsWholeFunctionBodyOnly"));
         TABLE.put("GameRuleChangeEvent", new Entry(Kind.SERVER_DRIVEN, "command.builtin.GameRuleEventTest#cancelledGameruleKeepsValueAndStillSucceeds"));

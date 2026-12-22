@@ -119,7 +119,8 @@ final class FeatureInternalsImpl implements FeatureInternals {
 
     @Override
     public void placeStructureNow(org.domi.furnace.api.world.World world, StructureStartHandle start, int[] box, int chunkX, int chunkZ, Random random,
-                                  Supplier<Random> levelRandom, Object session, LevelSink sink) {
+                                  Supplier<Random> levelRandom, Object session, LevelSink sink,
+                                  org.domi.furnace.api.event.world.StructureGenerateEvent.Cause cause) {
         Objects.requireNonNull(random, "random");
         if (!(start instanceof StartHandle sh)) throw new IllegalArgumentException("not a structure start made by the Furnace server: " + start);
         if (box == null || box.length != 6) throw new IllegalArgumentException("box must be minX, minY, minZ, maxX, maxY, maxZ");
@@ -130,6 +131,6 @@ final class FeatureInternalsImpl implements FeatureInternals {
         if (r == null || !r.chunkLoaded(new ChunkPos(chunkX, chunkZ))) throw new IllegalStateException("the chunk is not loaded: " + chunkX + ", " + chunkZ);
         LiveStructures.Session s = sink == null ? null : (LiveStructures.Session) Objects.requireNonNull(session, "session");
         LiveStructures.placeInChunk(r.level(), gen, sh.start(), new BoundingBox(box[0], box[1], box[2], box[3], box[4], box[5]), chunkX, chunkZ,
-                new JavaRandomWorldgen(random), levelRandom, s, writeSink(sink));
+                new JavaRandomWorldgen(random), levelRandom, s, writeSink(sink), cause);
     }
 }

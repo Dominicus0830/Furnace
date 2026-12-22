@@ -854,8 +854,7 @@ public final class StrongholdStructure extends StructureType {
                 int wx = getWorldX(5, 6), wy = getWorldY(3), wz = getWorldZ(5, 6);
                 if (box.isInside(wx, wy, wz)) {
                     hasPlacedSpawner = true;
-                    c.view.setBlock(wx, wy, wz, s.SPAWNER);
-                    c.view.putGeneratedBlockEntity(wx, wy, wz, spawnerNbt(wx, wy, wz));
+                    c.view.setBlockEntity(wx, wy, wz, s.SPAWNER, spawnerNbt(wx, wy, wz));
                 }
             }
         }

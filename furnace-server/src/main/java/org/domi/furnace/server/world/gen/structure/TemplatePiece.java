@@ -145,6 +145,8 @@ public abstract class TemplatePiece extends StructurePiece {
         }
         nbt.putString("LootTable", lootTable);
         nbt.putLong("LootTableSeed", seed);
-        c.view.putGeneratedBlockEntity(x, y, z, nbt);
+        // Paper setCraftLootTable: 변형기를 거치면 채운 상자를 한 번 더 놓는다
+        if (c.view.transformsBlocks()) c.view.setBlockEntity(x, y, z, state, nbt);
+        else c.view.putGeneratedBlockEntity(x, y, z, nbt);
     }
 }

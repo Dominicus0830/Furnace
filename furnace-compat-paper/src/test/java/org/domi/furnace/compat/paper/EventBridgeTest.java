@@ -173,6 +173,15 @@ class EventBridgeTest {
             fire.put(io.papermc.paper.event.block.BlockPreDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockPreDispenseEvent(w, new BlockPos(1, 64, 2),
                     org.domi.furnace.api.item.ItemStack.of("minecraft:stick"), 3));
             fire.put(io.papermc.paper.event.block.BlockFailedDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockFailedDispenseEvent(w, new BlockPos(1, 64, 2)));
+            fire.put(io.papermc.paper.event.packet.PlayerChunkLoadEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChunkLoadEvent(p, w, 3, 4));
+            fire.put(io.papermc.paper.event.packet.PlayerChunkUnloadEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChunkUnloadEvent(p, w, 3, 4));
+            fire.put(io.papermc.paper.event.world.StructuresLocateEvent.class, () -> new org.domi.furnace.api.event.world.StructuresLocateEvent(w, new BlockPos(1, 64, 2),
+                    java.util.List.of("minecraft:village_plains"), 100, false));
+            fire.put(org.bukkit.event.world.AsyncStructureSpawnEvent.class, () -> new org.domi.furnace.api.event.world.StructureStartEvent(w, "minecraft:village_plains",
+                    new org.domi.furnace.api.world.StructureStartInfo.Box(0, 60, 0, 40, 80, 40), 0, 0));
+            fire.put(org.bukkit.event.world.AsyncStructureGenerateEvent.class, () -> new org.domi.furnace.api.event.world.StructureGenerateEvent(w, true,
+                    org.domi.furnace.api.event.world.StructureGenerateEvent.Cause.WORLD_GENERATION, "minecraft:village_plains",
+                    new org.domi.furnace.api.world.StructureStartInfo.Box(0, -63, 0, 15, 318, 15), 0, 0));
             fire.put(org.bukkit.event.world.EntitiesUnloadEvent.class, () -> new org.domi.furnace.api.event.world.EntitiesUnloadEvent(w, 3, 4, java.util.List.of()));
             fire.put(io.papermc.paper.event.block.TargetHitEvent.class, () -> new org.domi.furnace.api.event.block.TargetHitEvent(w, new BlockPos(1, 64, 2), targetProj, "north", 9));
             fire.put(io.papermc.paper.event.block.DragonEggFormEvent.class, () -> new org.domi.furnace.api.event.block.DragonEggFormEvent(w, new BlockPos(1, 64, 2),
