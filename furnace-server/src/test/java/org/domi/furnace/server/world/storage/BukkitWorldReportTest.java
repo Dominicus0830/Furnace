@@ -55,7 +55,7 @@ class BukkitWorldReportTest {
     }
 
     @Test
-    void reportsRulesWeatherAndUnknownFilesOfImportedDimensions(@TempDir Path universe) throws Exception {
+    void importsRulesAndWeatherAndReportsUnknownFiles(@TempDir Path universe) throws Exception {
         touch(universe.resolve("world/region/r.0.0.mca"));
         touch(universe.resolve("world_nether/DIM-1/region/r.0.0.mca"));
         touch(universe.resolve("world_nether/paper-world.yml"));
@@ -63,7 +63,7 @@ class BukkitWorldReportTest {
         NbtCompound data = new NbtCompound();
         NbtCompound rules = new NbtCompound();
         rules.putString("keepInventory", "true");
-        rules.putString("doDaylightCycle", "true");   // 주 월드 기본값과 같음 — 보고하지 않는다
+        rules.putString("doDaylightCycle", "true");   // 주 월드 기본값과 같음 — 갈라지지 않는다
         data.putCompound("GameRules", rules);
         data.putBoolean("raining", true);
         levelDat(universe.resolve("world_nether"), data);
@@ -73,10 +73,21 @@ class BukkitWorldReportTest {
         var report = BukkitWorldReport.build(universe, "world", main, imported);
 
         String all = String.join("\n", report.notImported());
-        assertTrue(all.contains("Time, weather, spawn point and world border"), all);
+        assertTrue(all.contains("The world border of the Nether and End is not imported"), all);
+        assertFalse(all.contains("keepInventory") || all.contains("weather (rain"), "가져온 것은 보고하지 않는다: " + all);
+        NbtCompound state = main.dimensionState.get("minecraft:the_nether");
+        assertEquals(java.util.Map.of("keepInventory", "true"), state.getCompound("GameRules").tags(), "주 월드와 다른 규칙만");
+        assertTrue(state.getBoolean("raining"));
+        assertNull(main.dimensionState.get("minecraft:the_end"));
+
+        // 차원 폴더가 이미 있어 가져오지 않은 월드(갈라진 상태도 없다)면 차이를 보고한다
+        var again = BukkitWorldImport.run(universe, "world", universe.resolve("world"), newLevel());
+        all = String.join("\n", BukkitWorldReport.build(universe, "world", newLevel(), again).notImported());
         assertTrue(all.contains("world_nether/level.dat: 1 game rules differ from the main world") && all.contains("keepInventory"), all);
         assertFalse(all.contains("doDaylightCycle"), all);
         assertTrue(all.contains("weather (rain true, thunder false)"), all);
+        report = BukkitWorldReport.build(universe, "world", main, imported);
+        all = String.join("\n", report.notImported());
         assertTrue(all.contains("world_nether/paper-world.yml"), all);
         assertTrue(all.contains("world_nether/mystery.bin: unknown file"), all);
         assertTrue(report.extras().isEmpty());

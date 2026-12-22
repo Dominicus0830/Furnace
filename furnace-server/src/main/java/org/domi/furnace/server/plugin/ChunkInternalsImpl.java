@@ -5335,8 +5335,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public String explosionBlockInteraction(org.domi.furnace.api.world.World world, String interaction) {
-        handle(world);   // Furnace 월드인지 확인(게임 규칙은 서버 전체 값)
-        var rules = host.core().gameRules();
+        handle(world);   // Furnace 월드인지 확인
+        var rules = host.core().rulesOf(world.dimension());
         return org.domi.furnace.server.block.ChunkLevel.destroyType(interaction, rules::getBoolean).name();
     }
 
