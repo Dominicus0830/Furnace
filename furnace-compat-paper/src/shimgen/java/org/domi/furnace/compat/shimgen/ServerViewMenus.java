@@ -19,6 +19,9 @@ import org.objectweb.asm.Opcodes;
  * </ul>
  * 대상: {@code AbstractContainerMenu} 하위이고, 호환 쪽 클래스에 ShimCtor 생성자만 있는 클래스(손으로 Paper 생성자를 쓴 AnvilMenu·ItemCombinerMenu·
  * InventoryMenu·RecipeBookMenu 는 빠진다 — 그쪽은 손 몸통이 서버 창 짝을 맡는다).
+ *
+ * <p>몹 목표(2026-12-22, docs/compat/plugin-built-goals-2026-12-22.md)도 같은 틀이다: {@code Goal} 하위 클래스의 객체는 서버 목표의 보기이거나 플러그인이
+ * Paper 몸통으로 만든 목표다. 다른 점은 {@link OwnGoals}(쌍둥이 생성자·{@code canUse}).
  */
 final class ServerViewMenus {
     static final String MENU_ROOT = "net/minecraft/world/inventory/AbstractContainerMenu";
@@ -33,7 +36,35 @@ final class ServerViewMenus {
     /** existing: 호환 쪽(합치기 전) 클래스 바이트 — 없으면 null. */
     ServerViewMenus(Function<String, byte[]> existing) { this.existing = existing; }
 
+    private final Map<String, Boolean> goalMemo = new HashMap<>();
+
+    /** 호환 쪽에 있는 바닐라 목표 클래스인가({@code Goal}·{@code WrappedGoal} 자신은 뺀다 — 그 둘은 손 몸통이 두 가지 객체를 다 맡는다). */
+    boolean isGoal(String n) {
+        Boolean b = goalMemo.get(n);
+        if (b == null) goalMemo.put(n, b = goal(n));
+        return b;
+    }
+
+    private boolean goal(String n) {
+        if (n.equals(OwnGoals.ROOT) || n.equals(OwnGoals.WRAPPED) || !n.startsWith("net/minecraft/")) return false;
+        String first = null;
+        for (String s = n; s != null; ) {
+            byte[] b = existing.apply(s);
+            if (b == null) return false;
+            ClassReader r = new ClassReader(b);
+            if ((r.getAccess() & Opcodes.ACC_INTERFACE) != 0) return false;
+            if (first == null) first = r.getSuperName();
+            if (s.equals(OwnGoals.ROOT)) {
+                supers.put(n, first);
+                return true;
+            }
+            s = r.getSuperName();
+        }
+        return false;
+    }
+
     boolean is(String n) {
+        if (isGoal(n)) return true;
         Boolean b = memo.get(n);
         if (b == null) {
             b = compute(n);
@@ -131,7 +162,8 @@ final class ServerViewMenus {
         mv.visitVarInsn(Opcodes.ALOAD, 0);
         mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, VIEW_TEST, "()Z", false);
         mv.visitJumpInsn(Opcodes.IFEQ, go);
-        if (superName != null) superCall(mv, superName, name, desc);   // 손 상위가 서버 창 보기를 맡는 메서드(stillValid·quickMoveStack 등)
+        if (OwnGoals.VIEW_CAN_USE.equals(superName)) OwnGoals.serverCanUse(mv);   // 목표의 canUse: Goal 에서 추상이라 상위 대신 서버 목표에 바로 묻는다
+        else if (superName != null) superCall(mv, superName, name, desc);   // 손 상위가 서버 창 보기를 맡는 메서드(stillValid·quickMoveStack 등)
         else {
             mv.visitLdcInsn(owner.replace('/', '.') + "#" + name + desc);
             mv.visitMethodInsn(Opcodes.INVOKESTATIC, FullShells.SHELL_HELPER, "unsupported", "(Ljava/lang/String;)Ljava/lang/RuntimeException;", false);

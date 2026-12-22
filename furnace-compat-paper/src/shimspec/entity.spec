@@ -42,7 +42,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   lastCrystalSoundPlayTick:I => server read=owner write
   wasInPowderSnow:Z => server read=owner write
   wasTouchingWater:Z => server read=owner write
-  # 스냅샷 값(핸들을 만든 때·아직 월드에 없으면 기록한 값)
+  # 주인 스레드면 지금 값, 아니면 핸들을 만든 때 값(ChunkInternals#entityPlaceNow), 아직 월드에 없으면 기록한 값
   getUUID -> @hand read=snapshot
   getStringUUID -> @hand read=snapshot
   getId -> @hand read=snapshot

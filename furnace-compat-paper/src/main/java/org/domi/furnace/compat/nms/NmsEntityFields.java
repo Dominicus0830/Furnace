@@ -940,4 +940,24 @@ public final class NmsEntityFields {
     public static void patrolTarget(net.minecraft.world.entity.monster.PatrollingMonster self, net.minecraft.core.BlockPos value) {
         self.furnaceSetField("PatrollingMonster#patrolTarget", EntityField.PATROL_TARGET, value == null ? new int[0] : new int[] {value.getX(), value.getY(), value.getZ()});
     }
+
+    /** Paper {@code PathfinderMob.movingTarget}: 칸 찾아가기 목표(MoveToBlockGoal)가 정한 칸(없으면 null). */
+    public static net.minecraft.core.BlockPos movingTarget(net.minecraft.world.entity.PathfinderMob self) {
+        int[] p = (int[]) self.furnaceField("PathfinderMob#movingTarget", EntityField.MOVING_TARGET);
+        return p == null ? null : new net.minecraft.core.BlockPos(p[0], p[1], p[2]);
+    }
+
+    public static void movingTarget(net.minecraft.world.entity.PathfinderMob self, net.minecraft.core.BlockPos value) {
+        self.furnaceSetField("PathfinderMob#movingTarget", EntityField.MOVING_TARGET, value == null ? new int[0] : new int[] {value.getX(), value.getY(), value.getZ()});
+    }
+
+    /**
+     * Paper {@code Mob.goalFloat}: 설정 {@code spawner-nerfed-mobs-should-jump} 가 켜졌을 때만 뜨기 목표 생성자가 넣고, 의식 없는(aware=false) 몹의 틱이 쓴다.
+     * Furnace 에는 그 설정이 없어(늘 꺼짐) Paper 의 꺼진 값인 null 이다. 넣는 것은 서버 틱이 읽지 않으므로 던진다.
+     */
+    public static net.minecraft.world.entity.ai.goal.FloatGoal goalFloat(net.minecraft.world.entity.Mob self) { return null; }
+
+    public static void goalFloat(net.minecraft.world.entity.Mob self, net.minecraft.world.entity.ai.goal.FloatGoal value) {
+        if (value != null) throw new UnsupportedNmsCall("Mob#goalFloat", "spawner-nerfed-mobs-should-jump is not a Furnace setting - unaware mobs do not run a float goal");
+    }
 }

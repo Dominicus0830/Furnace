@@ -1,0 +1,31 @@
+{
+ "name": "sethome",
+ "plugins": [
+  "sethome"
+ ],
+ "setup": [
+  "op Tester"
+ ],
+ "steps": [
+  {
+   "chat": "/sethome",
+   "wait": 2500
+  },
+  {
+   "console": "tp Tester 20 -60 20",
+   "wait": 2000
+  },
+  {
+   "chat": "/home",
+   "wait": 3000
+  },
+  {
+   "chat": "/delhome",
+   "wait": 2500
+  },
+  {
+   "chat": "/home",
+   "wait": 2500
+  }
+ ]
+}

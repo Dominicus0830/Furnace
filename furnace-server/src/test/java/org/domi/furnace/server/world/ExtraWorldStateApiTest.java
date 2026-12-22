@@ -18,7 +18,7 @@ import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 
-/** T-141 B: 추가 월드의 World 상태 API — 폴더(네더 환경 = <이름>/DIM-1), 시계 주인 아님(쓰기 false), 스폰 저장 왕복(내리기·다시 불러오기, 자동 저장·종료). PR #369 검토 재현에서 옮김. */
+/** T-141 B: 추가 월드의 World 상태 API — 폴더(네더 환경 = <이름>/DIM-1), 자기 시계, 스폰 저장 왕복(내리기·다시 불러오기, 자동 저장·종료). PR #369 검토 재현에서 옮김. */
 class ExtraWorldStateApiTest {
     @TempDir Path tmp;
     FurnaceSchedulerImpl sched;
@@ -71,9 +71,11 @@ class ExtraWorldStateApiTest {
     void extraWorldSpawnSurvivesUnloadReload() throws Exception {
         var host = core.plugins();
         var h = host.createWorld(WorldCreator.named("rs").generator(WorldGenerator.VOID).build()).get(60, TimeUnit.SECONDS);
-        assertFalse(h.ownsClock());
-        assertFalse(h.setDayTime(5));
-        assertFalse(h.setWeather(true, null, 0, null, 0));
+        assertTrue(h.ownsClock());
+        assertTrue(h.setDayTime(5));
+        assertTrue(h.setWeather(true, null, 0, null, 0));
+        assertEquals(0, core.world().dayTime(), "추가 월드 시각은 주 월드를 건드리지 않는다");
+        assertFalse(core.clock().rainingFlag());
         var mainSpawn = core.world().defaultSpawn();
         assertTrue(h.setSpawnLocation(123, 77, -45, 30f));
         assertEquals(mainSpawn, core.world().defaultSpawn(), "추가 월드 스폰은 주 월드를 건드리지 않는다");

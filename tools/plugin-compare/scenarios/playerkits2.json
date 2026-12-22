@@ -1,0 +1,45 @@
+{
+ "name": "playerkits2",
+ "plugins": [
+  "playerkits2"
+ ],
+ "setup": [
+  "op Tester"
+ ],
+ "steps": [
+  {
+   "console": "give Tester diamond 3",
+   "wait": 1500
+  },
+  {
+   "chat": "/kit create starter",
+   "wait": 3000
+  },
+  {
+   "close": true
+  },
+  {
+   "console": "clear Tester",
+   "wait": 1500
+  },
+  {
+   "chat": "/kit claim starter",
+   "wait": 3000
+  },
+  {
+   "console": "data get entity Tester Inventory",
+   "wait": 2000
+  },
+  {
+   "chat": "/kit",
+   "wait": 3000
+  },
+  {
+   "close": true
+  },
+  {
+   "chat": "/kit info starter",
+   "wait": 2500
+  }
+ ]
+}
