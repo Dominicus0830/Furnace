@@ -526,6 +526,15 @@ class EventBridgeTest {
                     server.await(server.overworld().scheduler(lecternPos).submit(() -> bus.call(ev)));
                 } else bus.call(en.getValue().get());
                 assertEquals(1, seen((Class<? extends Event>) en.getKey()).size(), en.getKey().getSimpleName() + " 이 처리기에 오지 않았다");
+                if (en.getKey() == org.bukkit.event.block.BlockFormEvent.class) {   // 엔티티가 만든 블록은 하위 이벤트로 온다
+                    assertFalse(seen(org.bukkit.event.block.BlockFormEvent.class).get(0) instanceof org.bukkit.event.block.EntityBlockFormEvent);
+                    RecorderPlugin.SEEN.clear();
+                    bus.call(new org.domi.furnace.api.event.block.BlockFormEvent(w, bp, org.domi.furnace.api.world.BlockData.of("minecraft:air"),
+                            org.domi.furnace.api.world.BlockData.of("minecraft:snow"), pig));
+                    var formed = org.junit.jupiter.api.Assertions.assertInstanceOf(org.bukkit.event.block.EntityBlockFormEvent.class, RecorderPlugin.SEEN.get(0));
+                    assertEquals(pig.uniqueId(), formed.getEntity().getUniqueId());
+                    assertEquals(org.bukkit.Material.SNOW, formed.getNewState().getType());
+                }
                 if (en.getKey() == org.bukkit.event.player.PlayerFishEvent.class) {
                     var fe = (org.bukkit.event.player.PlayerFishEvent) seen(org.bukkit.event.player.PlayerFishEvent.class).get(0);
                     assertEquals(org.bukkit.inventory.EquipmentSlot.OFF_HAND, fe.getHand(), "낚시 손이 Paper 처럼 간다");

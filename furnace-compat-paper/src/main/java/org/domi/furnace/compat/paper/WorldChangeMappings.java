@@ -181,6 +181,8 @@ final class WorldChangeMappings {
                 }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.block.BlockFormEvent.class, org.bukkit.event.block.BlockFormEvent.class,
                 f -> f instanceof org.domi.furnace.api.event.block.BlockSpreadEvent || f instanceof org.domi.furnace.api.event.block.DragonEggFormEvent ? null
+                        : f.entity() != null && Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity by   // 엔티티가 만든 블록은 하위 이벤트(처리기 목록은 같다)
+                        ? new org.bukkit.event.block.EntityBlockFormEvent(by, Compat.block(f.world(), f.pos()), BlockStateSnapshots.of(f.world(), f.pos(), f.newData()))
                         : new org.bukkit.event.block.BlockFormEvent(Compat.block(f.world(), f.pos()), BlockStateSnapshots.of(f.world(), f.pos(), f.newData())),
                 (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.block.BlockSpreadEvent.class, org.bukkit.event.block.BlockSpreadEvent.class,

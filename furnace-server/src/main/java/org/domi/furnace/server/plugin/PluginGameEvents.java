@@ -1846,6 +1846,12 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public boolean blockFormBy(String dimension, org.domi.furnace.server.block.Pos pos, int oldState, int newState, org.domi.furnace.server.entity.Rider by) {
+        if (!wBlockForm.on()) return true;
+        return !bus().call(new BlockFormEvent(dimension, bp(pos), data(oldState), data(newState), riderHandle(by))).isCancelled();
+    }
+
+    @Override
     public boolean blockSpread(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.Pos source, int oldState, int newState) {
         if (!wBlockSpread.on()) return true;
         return !bus().call(new BlockSpreadEvent(dimension, bp(pos), bp(source), data(oldState), data(newState))).isCancelled();

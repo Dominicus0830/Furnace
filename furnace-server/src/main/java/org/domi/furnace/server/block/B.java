@@ -51,6 +51,13 @@ public final class B {
         return true;
     }
 
+    /** CraftEventFactory.handleBlockFormEvent(엔티티 판): {@link #form} 과 같고 만든 엔티티를 싣는다. */
+    public static boolean formBy(BlockLevel level, Pos pos, int newState, org.domi.furnace.server.entity.Rider by) {
+        if (!level.gameEvents().blockFormBy(level.dimension(), pos, level.getBlockState(pos), newState, by)) return false;
+        level.setBlock(pos, newState, 3);
+        return true;
+    }
+
     /** CraftEventFactory.handleBlockSpreadEvent: 플러그인 BlockSpreadEvent 가 허락하면 setBlock(flags) 하고 true. */
     public static boolean spread(BlockLevel level, Pos source, Pos pos, int newState, int flags) {
         if (!level.gameEvents().blockSpread(level.dimension(), pos, source, level.getBlockState(pos), newState)) return false;

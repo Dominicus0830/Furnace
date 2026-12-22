@@ -116,6 +116,11 @@ class NmsBlockChangeEventsTest {
             assertEquals(2, form.size());
             assertTrue(serverBlock(f).contains("snow"), serverBlock(f));
             assertTrue(serverBlock(f.above()).contains("air"), serverBlock(f.above()));
+            var cow = net.minecraft.world.entity.EntityType.COW.create(level);
+            set(f, Blocks.AIR.defaultBlockState());
+            assertTrue(on(f, () -> CraftEventFactory.handleBlockFormEvent(level, f, Blocks.SNOW.defaultBlockState(), cow)));
+            assertEquals(cow.getBukkitEntity().getUniqueId(), org.junit.jupiter.api.Assertions.assertInstanceOf(org.bukkit.event.block.EntityBlockFormEvent.class, form.get(2)).getEntity().getUniqueId());
+            assertTrue(serverBlock(f).contains("snow"), serverBlock(f));
 
             BlockPos t = p.south();
             assertTrue(on(t, () -> CraftEventFactory.handleBlockSpreadEvent(level, p, t, Blocks.MYCELIUM.defaultBlockState())));
