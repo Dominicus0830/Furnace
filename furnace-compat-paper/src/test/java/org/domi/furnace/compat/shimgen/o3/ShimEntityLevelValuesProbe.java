@@ -160,9 +160,10 @@ public final class ShimEntityLevelValuesProbe {
         check(out, "no unknown sound", false, sounds.containsValue(null) || sounds.containsKey(null));
         check(out, "cave spider", "minecraft:entity.parrot.imitate.spider", sounds.get(EntityType.CAVE_SPIDER).getLocation().toString());
 
-        check(out, "good", ChatFormatting.BLUE, Attributes.MAX_HEALTH.value().getStyle(true));
-        check(out, "bad", ChatFormatting.RED, Attributes.BURNING_TIME.value().getStyle(true));
-        check(out, "neither", ChatFormatting.GRAY, Attributes.SCALE.value().getStyle(false));
+        var style = net.minecraft.world.entity.ai.attributes.Attribute.class.getMethod("getStyle", boolean.class);   // 몸통은 전체 껍데기에만 있다
+        check(out, "good", ChatFormatting.BLUE, style.invoke(Attributes.MAX_HEALTH.value(), true));
+        check(out, "bad", ChatFormatting.RED, style.invoke(Attributes.BURNING_TIME.value(), true));
+        check(out, "neither", ChatFormatting.GRAY, style.invoke(Attributes.SCALE.value(), false));
 
         Class<?> grass = Class.forName("net.minecraft.world.level.GrassColor");
         check(out, "no colour picture on a server", 0, grass.getMethod("get", double.class, double.class).invoke(null, 0.5, 0.5));
