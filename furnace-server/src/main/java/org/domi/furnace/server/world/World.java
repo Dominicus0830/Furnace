@@ -1012,6 +1012,29 @@ public final class World {
         }, ioLane(chunkX, chunkZ));
     }
 
+    /** {@link #readStoredViewAsync} 의 결과. loaded 면 월드에 올라와 있다(view 는 null). */
+    public record StoredView(boolean loaded, ChunkReadView view) {}
+
+    /**
+     * 저장된 다 만든 청크의 내용을 월드에 올리지 않고 읽는다(region·티켓·이벤트·엔티티 없음). 주인 region 이 있으면 그 작업 안에서 로드 여부를 본다 — 내리는 중인 청크는
+     * 같은 region 작업이 저장을 레인에 넣은 뒤에야 "없음"으로 보이므로 그 뒤에 선 읽기가 옛 내용을 읽지 않는다. 아무 스레드.
+     */
+    public CompletableFuture<StoredView> readStoredViewAsync(int chunkX, int chunkZ) {
+        ChunkPos cp = new ChunkPos(chunkX, chunkZ);
+        CompletableFuture<Boolean> loaded = submitAtOwnedChunk(cp, r -> r.chunkLoaded(cp));
+        if (loaded == null) return readStoredColumn(chunkX, chunkZ);
+        return loaded.thenCompose(on -> on ? CompletableFuture.completedFuture(new StoredView(true, null)) : readStoredColumn(chunkX, chunkZ));
+    }
+
+    private CompletableFuture<StoredView> readStoredColumn(int chunkX, int chunkZ) {
+        if (!(worldSource instanceof AnvilWorldSource anvil)) return CompletableFuture.completedFuture(new StoredView(false, null));
+        return anvil.readStoredColumnAsync(chunkX, chunkZ, ioLane(chunkX, chunkZ), ioDecodeExecutor()).thenApply(col -> {
+            if (col == null) return new StoredView(false, null);
+            col.promotePendingBlockEntities(chunkX, chunkZ, true);   // 블록 엔티티 칸(불러오기 길의 설치 앞 단계와 같다)
+            return new StoredView(false, col.publishReadView(chunkX, chunkZ));   // 이 컬럼은 아무도 쥐지 않는다 — 이 스레드가 주인
+        });
+    }
+
     /** 그 청크의 엔티티 묶음을 IO 레인에서 읽는다(없거나 저장소가 없으면 null 로 끝난다). */
     public CompletableFuture<NbtCompound> loadEntitiesAsync(int chunkX, int chunkZ) {
         if (!(worldSource instanceof AnvilWorldSource anvil) || anvil.entityStore() == null) return CompletableFuture.completedFuture(null);

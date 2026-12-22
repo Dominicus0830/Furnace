@@ -47,7 +47,17 @@ class ChunkAccess {
     /** Furnace: 이 shim 의 거울(N2b-4 — 플러그인 쓰기를 주인이 서버로 들여온다). */
     final FurnaceChunkMirror furnaceMirror;
 
-    protected ChunkAccess(World furnaceWorld, int chunkX, int chunkZ) {
+    /**
+     * Furnace: 이 shim 이 월드의 청크가 아니라 한 순간의 내용(디스크에서 읽은 청크, 빈 생성 중 청크)이면 그 내용, 아니면 null. 있으면 모든 읽기가 스레드와 상관없이 이것을
+     * 보고, 쓰기는 이 shim 에만 남는다(거울은 처음부터 죽어 있다 — 내린 청크의 shim 과 같은 규칙).
+     */
+    final org.domi.furnace.api.internal.ChunkInternals.ChunkView furnaceFixedView;
+
+    protected ChunkAccess(World furnaceWorld, int chunkX, int chunkZ) { this(furnaceWorld, chunkX, chunkZ, null); }
+
+    /** 호환 모듈 전용: fixed 가 있으면 월드에 올라오지 않은 청크의 내용(위 {@link #furnaceFixedView}). */
+    ChunkAccess(World furnaceWorld, int chunkX, int chunkZ, org.domi.furnace.api.internal.ChunkInternals.ChunkView fixed) {
+        this.furnaceFixedView = fixed;
         this.furnaceWorld = java.util.Objects.requireNonNull(furnaceWorld, "world");
         this.pos = new ChunkPos(chunkX, chunkZ);
         this.chunkPos = this.pos;
@@ -57,6 +67,7 @@ class ChunkAccess {
         for (int i = 0; i < sections.length; i++) sections[i] = LevelChunkSection.furnaceView(this, i, counts == null ? null : counts[i]);
         for (Heightmap.Types t : Heightmap.Types.values()) if (t.keepAfterWorldgen()) heightmaps.put(t, Heightmap.furnaceView(this, t));
         this.furnaceMirror = new FurnaceChunkMirror(this, sections);
+        if (fixed != null) furnaceMirror.neverInWorld();
     }
 
     /**
@@ -64,6 +75,7 @@ class ChunkAccess {
      * (블록·바이옴 읽기와 쓰기는 하위 클래스가 생성 단계로 잇는다).
      */
     protected ChunkAccess(World furnaceWorld, int chunkX, int chunkZ, boolean generating) {
+        this.furnaceFixedView = null;
         this.furnaceWorld = java.util.Objects.requireNonNull(furnaceWorld, "world");
         this.pos = new ChunkPos(chunkX, chunkZ);
         this.chunkPos = this.pos;
@@ -77,10 +89,10 @@ class ChunkAccess {
         try {
             var b = NmsChunks.bridge();
             int[][] out = new int[n][];
-            if (b.ownsChunk(furnaceWorld, pos.x, pos.z)) {
+            if (furnaceFixedView == null && b.ownsChunk(furnaceWorld, pos.x, pos.z)) {
                 for (int i = 0; i < n; i++) out[i] = b.sectionCountsNow(furnaceWorld, pos.x, i, pos.z);
             } else {
-                var v = b.chunkView(furnaceWorld, pos.x, pos.z);
+                var v = furnaceFixedView != null ? furnaceFixedView : b.chunkView(furnaceWorld, pos.x, pos.z);
                 if (v == null) return null;
                 for (int i = 0; i < n && i < v.sectionCount(); i++) out[i] = v.sectionCounts(i);
             }
@@ -363,6 +375,7 @@ class ChunkAccess {
      * 로드돼 있지 않으면 0(Furnace 의 청크 보기는 로드된 동안만 산다).
      */
     public long getInhabitedTime() {
+        if (furnaceFixedView != null) return furnaceFixedView.inhabitedTime();
         long t = org.domi.furnace.compat.nms.NmsOwner.call(furnaceWorld, pos.getMinBlockX(), org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, pos.getMinBlockZ(),
                 "ChunkAccess#getInhabitedTime", () -> NmsChunks.bridge().inhabitedTimeNow(furnaceWorld, pos.x, pos.z));
         return Math.max(0L, t);
@@ -756,6 +769,7 @@ class ChunkAccess {
     public static volatile java.util.function.Consumer<String> testAfterForeignView;
 
     private org.domi.furnace.api.internal.ChunkInternals.ChunkView furnaceForeignView0(String what) {
+        if (furnaceFixedView != null) return furnaceFixedView;
         var b = NmsChunks.bridge();
         if (b.ownsChunk(furnaceWorld, pos.x, pos.z)) return null;
         var v = b.chunkView(furnaceWorld, pos.x, pos.z);

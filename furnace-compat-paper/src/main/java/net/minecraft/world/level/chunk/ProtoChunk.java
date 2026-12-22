@@ -23,6 +23,11 @@ public class ProtoChunk extends ChunkAccess {
         super(furnaceWorld, chunkX, chunkZ, generating);
     }
 
+    /** 호환 모듈 전용: 월드에 올라오지 않은 청크의 내용(null 이면 서버 청크의 보기). */
+    ProtoChunk(org.domi.furnace.api.world.World furnaceWorld, int chunkX, int chunkZ, org.domi.furnace.api.internal.ChunkInternals.ChunkView fixed) {
+        super(furnaceWorld, chunkX, chunkZ, fixed);
+    }
+
     @Override
     public BlockState getBlockState(BlockPos pos) { return getBlockState(pos.getX(), pos.getY(), pos.getZ()); }
 
