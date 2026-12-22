@@ -1,5 +1,5 @@
 // Paper/Spigot 월드 가져오기 보고서. 가져온 것은 BukkitWorldImport 가 하고, 이 클래스는
-//  - 가져오지 않은 것(Bukkit 월드별 게임 규칙·날씨, 월드별 paper-world.yml, 모르는 파일)과
+//  - 가져오지 않은 것(월드별 paper-world.yml, 모르는 파일, 차원 폴더가 이미 있어 건너뛴 월드의 게임 규칙·날씨)과
 //  - 서버 폴더에 있는 추가 Bukkit 월드(Multiverse 등이 만든 <이름>/)와 어떻게 올리는지를
 // 첫 기동 때 한 번 furnace-world-import-report.txt 로 남기고 로그에 요약한다. 월드 파일은 읽기만 하고 바꾸지 않는다.
 package org.domi.furnace.server.world.storage;
@@ -83,7 +83,10 @@ public final class BukkitWorldReport {
             if (!Files.isDirectory(bukkitWorld, LinkOption.NOFOLLOW_LINKS)) continue;
             String label = levelName + dim.worldSuffix;
             NbtCompound data = readData(bukkitWorld.resolve(LevelStorage.LEVEL_DAT));
-            if (data != null) {
+            // 이번이나 전에 가져왔으면 규칙·시간·날씨도 함께 왔다(BukkitWorldImport.importState)
+            boolean taken = (dim == BukkitWorldImport.Dim.NETHER ? imported.nether() : imported.end()) == BukkitWorldImport.Outcome.IMPORTED
+                    || main.dimensionState.containsKey(dim.levelKey);
+            if (data != null && !taken) {
                 diffGameRules(label, data, main, lines);
                 if (data.getBoolean("raining") != main.raining || data.getBoolean("thundering") != main.thundering) {
                     lines.add(Lang.t("bukkitreport.weather", label, data.getBoolean("raining"), data.getBoolean("thundering")));

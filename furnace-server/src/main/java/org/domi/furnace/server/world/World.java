@@ -305,11 +305,11 @@ public final class World {
 
     /**
      * 다른 차원과 서버 상태를 공유한다(Dimensions.register): 접속자 목록(탭 목록은 차원과 무관), 월드 시계(바닐라 DerivedLevelData —
-     * 네더·엔드의 시간·날씨 데이터는 오버월드 것), 엔티티 id 공간.
+     * 네더·엔드의 시간·날씨 데이터는 오버월드 것. 자기 시계를 받은 추가 월드는 빼고), 엔티티 id 공간.
      */
     void shareServerState(World overworld) {
         this.online = overworld.online;
-        this.clock = overworld.clock;
+        if (!ownClock) this.clock = overworld.clock;
         this.entityIds = overworld.entityIds;
     }
 
@@ -1157,6 +1157,17 @@ public final class World {
         if (spawnChunks) refreshSpawnTicket();   // 바닐라 setDefaultSpawnPos: 옛 START 티켓을 놓고 새 자리에 다시 건다
     }
 
+    private volatile boolean ownSpawn;
+
+    /** 주 월드의 네더·엔드가 오버월드 스폰을 따라가지 않고 자기 스폰을 가졌는가(플러그인이 이 월드 스폰을 바꿨을 때). */
+    public boolean hasOwnSpawn() { return ownSpawn; }
+
+    /** 이 월드만의 스폰을 단다(오버월드 스폰을 바꿔도 따라가지 않는다). */
+    public void ownSpawn(SpawnPoint spawn) {
+        ownSpawn = true;
+        defaultSpawn(spawn);
+    }
+
     // ------------------------------------------------------------------ 스폰 청크(바닐라 ServerLevel.setDefaultSpawnPos 의 START 티켓)
 
     /** 스폰 청크 티켓을 쓰는 월드인가(주 오버월드만 — 바닐라 prepareLevels 가 오버월드에만 setDefaultSpawnPos 를 부른다). */
@@ -1252,6 +1263,25 @@ public final class World {
     private volatile WorldClock clock = new WorldClock();
 
     public WorldClock clock() { return clock; }
+
+    private volatile boolean ownClock;
+
+    /** 이 월드가 오버월드와 따로 흐르는 시계를 가졌는가(추가 월드, 플러그인이 시간·날씨를 바꾼 네더·엔드). */
+    public boolean hasOwnClock() { return ownClock; }
+
+    /** 이 월드만의 시계를 단다. */
+    public void ownClock(WorldClock c) {
+        ownClock = true;
+        clock = c;
+    }
+
+    // 게임 규칙(월드마다 — Paper ServerLevel.getGameRules). 추가 월드는 WorldManager 가, 기본 세 차원은 ServerCore 가 단다.
+    private volatile GameRules gameRules;
+
+    /** 이 월드의 게임 규칙(서버에 아직 안 붙었으면 null). */
+    public GameRules gameRules() { return gameRules; }
+
+    public void gameRules(GameRules r) { this.gameRules = r; }
 
     /** 바닐라 Level.skyDarken 칸 — {@link #updateSkyBrightness}가 매 전역 틱 정한다(첫 틱 전은 바닐라 초기값 0). 아무 스레드가 읽는다. */
     private volatile int skyDarken = 0;
