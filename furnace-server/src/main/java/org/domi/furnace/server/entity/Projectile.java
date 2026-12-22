@@ -14,6 +14,12 @@ public abstract class Projectile extends Entity {
     private Targetable owner;
     public boolean leftOwner;
     public boolean hasBeenShot;
+    /** Paper projectileSource 가 발사기인 경우의 발사기 자리(바닐라에 없고 저장하지 않는다). 없으면 null. */
+    private Pos dispenserSource;
+
+    public void setDispenserSource(Pos pos) { dispenserSource = pos; }
+
+    public Pos dispenserSource() { return dispenserSource; }
 
     /** 맞은 대상: 블록이면 pos·face, 엔티티/플레이어면 target. 빗나감은 null. */
     public record Hit(Targetable target, Pos blockPos, int face, double x, double y, double z) {

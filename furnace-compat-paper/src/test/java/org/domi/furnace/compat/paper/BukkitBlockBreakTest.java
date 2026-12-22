@@ -71,6 +71,16 @@ class BukkitBlockBreakTest {
     void clear(List<Entity> es) { owner(() -> { es.forEach(Entity::remove); return null; }); }
 
     @Test
+    void applyBoneMealGrowsCrops() {
+        Block b = fresh();
+        set(b, "minecraft:wheat[age=0]");
+        assertTrue((Boolean) owner(() -> b.applyBoneMeal(org.bukkit.block.BlockFace.UP)));
+        assertNotEquals("minecraft:wheat[age=0]", owner(() -> b.getBlockData().getAsString()));
+        set(b, "minecraft:stone");
+        assertFalse((Boolean) owner(() -> b.applyBoneMeal(org.bukkit.block.BlockFace.UP)));
+    }
+
+    @Test
     void ownerThreadOnly() {
         Block b = fresh();
         assertThrows(ThreadOwnershipException.class, b::getLightLevel);
