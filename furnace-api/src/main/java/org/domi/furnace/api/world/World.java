@@ -830,6 +830,12 @@ public interface World {
      */
     default ExplosionOutcome explodeNow(ExplosionSpec spec) { throw new UnsupportedOperationException("explodeNow"); }
 
+    /** 비 세기 0..1(틱 사이 보간 전, 하늘빛 없는 차원은 0). 아무 스레드. */
+    default float rainStrength() { throw new UnsupportedOperationException("rainStrength"); }
+
+    /** 천둥 세기 0..1(보간 전, 비 세기를 곱하지 않은 값, 하늘빛 없는 차원은 0). 아무 스레드. */
+    default float thunderStrength() { throw new UnsupportedOperationException("thunderStrength"); }
+
     /** 이 월드의 pvp 를 켜거나 끈다(저장되지 않는다. 플러그인이 켤 때마다 건다). 아무 스레드. */
     default void setPvp(boolean on) { throw new UnsupportedOperationException("setPvp"); }
 

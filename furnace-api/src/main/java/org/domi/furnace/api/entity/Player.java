@@ -299,6 +299,12 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 그 플레이어만의 날씨(없으면 null — 월드 날씨를 따른다). */
     default PlayerWeather playerWeather() { throw new UnsupportedOperationException("playerWeather"); }
 
+    /** 그 플레이어만의 날씨가 쓰는 비 세기 {지금, 직전 틱}(Paper pluginRainPosition·Previous). */
+    default float[] pluginRainPositions() { throw new UnsupportedOperationException("pluginRainPositions"); }
+
+    /** 플러그인이 인벤토리 창의 제작 격자를 바꿨다 — 결과 칸을 다시 셈한다(Paper InventoryMenu.slotsChanged). */
+    default void pluginCraftGridChanged() { throw new UnsupportedOperationException("pluginCraftGridChanged"); }
+
     /**
      * 그 플레이어만의 날씨를 정하고 알린다(Paper setPlayerWeather(type, plugin)).
      * plugin 이 false 이고 이미 날씨가 정해져 있으면 아무것도 하지 않는다.
