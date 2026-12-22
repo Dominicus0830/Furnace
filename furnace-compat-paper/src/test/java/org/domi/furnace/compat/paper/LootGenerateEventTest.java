@@ -133,7 +133,7 @@ class LootGenerateEventTest {
             var items = unpack(server, at, chest);
             assertEquals(64, count(items, "minecraft:diamond"));
             assertEquals(64, java.util.Arrays.stream(items).filter(s -> s != null && !s.isEmpty()).mapToInt(ItemStack::count).sum(), "바꾼 전리품만");
-            assertEquals(1, java.util.Arrays.stream(items).filter(s -> s != null && !s.isEmpty()).count(), "플러그인이 준 묶음은 다시 쪼개지지 않는다");
+            assertTrue(java.util.Arrays.stream(items).filter(s -> s != null && !s.isEmpty()).count() > 1, "플러그인이 준 묶음도 바닐라 전리품처럼 쪼개져 흩어진다(Paper: 이벤트가 쪼개기 앞)");
         }
     }
 

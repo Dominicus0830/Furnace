@@ -209,7 +209,7 @@ class CancelContractTest {
         TABLE.put("PlayerFishEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "fishCastCancelThrowsNoHookAndLeavesRodAlone"));
         // --- 접속 단계(핸드셰이크): 취소하면 로그인 끊기 패킷만 나가고 서버 상태는 만들어지지 않는다
         TABLE.put("PlayerHandshakeEvent", new Entry(Kind.SERVER_DRIVEN, "net.LoginPhaseEventsTest#cancelledHandshakeDisconnectsBeforeLogin"));
-        // --- 전리품: 쪼개기·섞기 뒤에 불리고 취소하면 컨테이너를 건드리지 않는다(호환 계층 LootGenerateEventTest 가 Bukkit 쪽을 증명)
+        // --- 전리품: 굴린 뒤·쪼개기 전에 불리고 취소하면 컨테이너를 건드리지 않는다(호환 계층 LootGenerateEventTest 가 Bukkit 쪽을 증명)
         TABLE.put("LootGenerateEvent", new Entry(Kind.SERVER_DRIVEN, "loot.LootGenerateReviewTest#cancelLeavesTheContainerUntouched"));
         // 다시 채우기: 털 수 없으면 취소된 채로 시작, 취소하면 채우지 않고 표·기록 그대로(호환 계층 EventBridgeTest 가 Bukkit 쪽)
         TABLE.put("LootableReplenishEvent", new Entry(Kind.SERVER_DRIVEN, "loot.LootableReplenishTest#cancelledReplenishLeavesContainerUntouched"));

@@ -292,8 +292,8 @@ class ServerLevel {
      */
     public void setDayTime(long time) { getWorld().furnaceHandle().setDayTime(time); }
 
-    /** 바닐라 getGameRules: 이 월드의 규칙 보기({@link net.minecraft.world.level.GameRules}). */
-    public net.minecraft.world.level.GameRules getGameRules() { return new net.minecraft.world.level.GameRules(getWorld().furnaceHandle()); }
+    /** 바닐라 getGameRules: 레벨 데이터의 규칙 묶음 — 서버 월드면 그 월드를 보는 묶음({@link net.minecraft.world.level.GameRules}). */
+    public net.minecraft.world.level.GameRules getGameRules() { return serverLevelData.getGameRules(); }
 
     private volatile net.minecraft.world.level.StructureManager structureManager;
 

@@ -1,7 +1,7 @@
 package net.minecraft.world.level.storage.loot.parameters;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.google.common.collect.BiMap;
+import com.google.common.collect.HashBiMap;
 import net.minecraft.resources.ResourceLocation;
 
 /** 바닐라 1.21.1 의 전리품 매개변수 묶음 23개 — 필수·허용 키와 등록 이름은 바닐라 클래스를 실행해 읽은 값이다(2026-11-27). */
@@ -14,7 +14,8 @@ class LootContextParamSets {
         return set;
     }
 
-    private static final Map<ResourceLocation, LootContextParamSet> REGISTRY = new LinkedHashMap<>();
+    /** Paper 와 같은 형식이어야 한다 — 코덱(Paper 몸통)이 이 표의 뒤집은 보기로 이름을 찾는다. */
+    private static final BiMap<ResourceLocation, LootContextParamSet> REGISTRY = HashBiMap.create();
 
     public static final LootContextParamSet EMPTY = register("empty", LootContextParamSet.builder().build());
     public static final LootContextParamSet CHEST = register("chest", LootContextParamSet.builder().required(LootContextParams.ORIGIN).optional(LootContextParams.THIS_ENTITY).build());
