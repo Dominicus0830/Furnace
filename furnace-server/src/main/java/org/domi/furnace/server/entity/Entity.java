@@ -145,6 +145,9 @@ public abstract non-sealed class Entity implements Rider {
     long storedSection;
     /** 이 엔티티를 가진 EntityStore(없으면 null) — contains 를 해시 없이(EntityStore.holds). */
     EntityStore store;
+    /** 저장소 구역 목록과 그 안의 자리(EntityStore.Section 이 쓴다). 어느 구역에도 없으면 null. */
+    EntityStore.Section section;
+    int sectionSlot;
     // 탑승(바닐라 Entity.vehicle/passengers/boardingCooldown). 승객이 없으면 공유 빈 목록이라 틱 비용이 없다.
     private Entity vehicle;
     private java.util.List<Rider> passengers = java.util.List.of();
@@ -474,6 +477,7 @@ public abstract non-sealed class Entity implements Rider {
         x = nx;
         y = ny;
         z = nz;
+        if (section != null) section.position(sectionSlot, nx, ny, nz);
         int bx = floor(nx), by = floor(ny), bz = floor(nz);
         if (bx != blockX || by != blockY || bz != blockZ) {
             blockX = bx;
@@ -2187,6 +2191,9 @@ public abstract non-sealed class Entity implements Rider {
 
     /** shouldBlockExplode: 내가 일으킨 폭발이 그 블록을 부수는가(기본 예). */
     public boolean shouldBlockExplode(ChunkLevel level, Pos pos, int state, float power) { return true; }
+
+    /** 위 둘이 지금 기본값 그대로인가(참이면 폭발 광선이 칸마다 묻지 않는다). 위 둘을 덮는 종류는 이것도 덮는다. */
+    public boolean plainBlockExplosion() { return true; }
 
     /** 폭발 밀림 방향 계산에 쓰는 높이(생물은 눈높이, 점화된 TNT 는 발치). */
     public double eyeYForExplosion() { return y() + bbHeight() * 0.85; }

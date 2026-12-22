@@ -295,6 +295,20 @@ public abstract class ChunkLevel implements BlockLevel {
 
     private ChunkColumn chunkAt(Pos pos) { return chunk(pos.x() >> 4, pos.z() >> 4); }
 
+    /** 폭발이 돌려 쓰는 둘레 비트판(쓰는 동안 null — 폭발 안의 폭발은 새 것을 받는다). */
+    private ExplosionGrid explosionGrid;
+
+    final ExplosionGrid takeExplosionGrid() {
+        ExplosionGrid g = explosionGrid;
+        explosionGrid = null;
+        return g != null ? g : new ExplosionGrid();
+    }
+
+    final void giveBackExplosionGrid(ExplosionGrid g) { explosionGrid = g; }
+
+    /** 블록 읽기가 청크 그대로인가 — {@link #getBlockState} 를 바꿔 끼운 레벨(시험)은 거짓을 돌려 폭발이 비트판 없이 칸마다 묻게 한다. */
+    protected boolean readsChunkBlocks() { return true; }
+
     @Override
     public CustomBlockEntry customBlockAt(Pos pos) {
         if (isOutsideBuildHeight(pos.y())) return null;
