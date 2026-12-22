@@ -1958,6 +1958,8 @@ public interface ChunkInternals {
         LAST_LAVA_CONTACT(int[].class),
         /** Paper {@code LivingEntity.lastClimbablePos}(Optional&lt;BlockPos&gt;): 마지막으로 사다리·덩굴에 닿은 칸 {x,y,z}(없으면 null). 생물만 갖는다. */
         LAST_CLIMBABLE_POS(int[].class),
+        /** 순찰 몬스터(Paper PatrollingMonster.patrolTarget)의 목표 칸. 없으면 빈 값. */
+        PATROL_TARGET(int[].class),
         /** Paper {@code LivingEntity.frictionState}(adventure TriState): 0 NOT_SET, 1 FALSE, 2 TRUE. 생물·플레이어. */
         FRICTION_STATE(Integer.class),
         /** Paper {@code Evoker.wololoTarget}: 목표 양의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0) — SetField 는 null 을 못 받는다). */
