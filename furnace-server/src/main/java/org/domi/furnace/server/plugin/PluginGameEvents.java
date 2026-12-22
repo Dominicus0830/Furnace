@@ -178,6 +178,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wWitchThrowPotion;
     private final EventBusImpl.Flag wPotionSplash, wWaterSplash, wLingeringSplash, wExpBottle, wCloudApply, wProjectileCollide, wSpawnerSpawn, wTrialSpawnerSpawn, wEntityZap, wVillagerCareer;
     private final EventBusImpl.Flag wEnterLove, wSpellCast, wBatSleep, wPiglinBarter, wHorseJump, wStriderTemp, wWitchReady, wFertilizeEgg, wArrowCount;
+    private final EventBusImpl.Flag wExhaustion, wRecipeDiscover, wRecipeClick, wRecipeSettings, wHarvest, wBucketEntity, wPlayerChunkLoad, wPlayerChunkUnload, wUnknownEntity, wRaidTrigger, wRaidWave, wRaidFinish, wRaidStop, wInternalError;
     private final EventBusImpl.Flag wEntityDye;
     private final EventBusImpl.Flag wWardenAngerChange;
     private final EventBusImpl.Flag wPufferFishStateChange;
@@ -410,6 +411,20 @@ public final class PluginGameEvents implements GameEvents {
         wWitchReady = b.flag(org.domi.furnace.api.event.entity.WitchReadyPotionEvent.class);
         wFertilizeEgg = b.flag(org.domi.furnace.api.event.entity.EntityFertilizeEggEvent.class);
         wArrowCount = b.flag(org.domi.furnace.api.event.entity.ArrowBodyCountChangeEvent.class);
+        wExhaustion = b.flag(org.domi.furnace.api.event.player.PlayerExhaustionEvent.class);
+        wRecipeDiscover = b.flag(org.domi.furnace.api.event.player.PlayerRecipeDiscoverEvent.class);
+        wRecipeClick = b.flag(org.domi.furnace.api.event.player.PlayerRecipeBookClickEvent.class);
+        wRecipeSettings = b.flag(org.domi.furnace.api.event.player.PlayerRecipeBookSettingsChangeEvent.class);
+        wHarvest = b.flag(org.domi.furnace.api.event.player.PlayerHarvestBlockEvent.class);
+        wBucketEntity = b.flag(org.domi.furnace.api.event.player.PlayerBucketEntityEvent.class);
+        wPlayerChunkLoad = b.flag(org.domi.furnace.api.event.player.PlayerChunkLoadEvent.class);
+        wPlayerChunkUnload = b.flag(org.domi.furnace.api.event.player.PlayerChunkUnloadEvent.class);
+        wUnknownEntity = b.flag(org.domi.furnace.api.event.player.PlayerUseUnknownEntityEvent.class);
+        wRaidTrigger = b.flag(org.domi.furnace.api.event.world.RaidTriggerEvent.class);
+        wRaidWave = b.flag(org.domi.furnace.api.event.world.RaidSpawnWaveEvent.class);
+        wRaidFinish = b.flag(org.domi.furnace.api.event.world.RaidFinishEvent.class);
+        wRaidStop = b.flag(org.domi.furnace.api.event.world.RaidStopEvent.class);
+        wInternalError = b.flag(org.domi.furnace.api.event.server.ServerInternalErrorEvent.class);
         wEntityDye = b.flag(org.domi.furnace.api.event.entity.EntityDyeEvent.class);
         wWardenAngerChange = b.flag(org.domi.furnace.api.event.entity.WardenAngerChangeEvent.class);
         wPufferFishStateChange = b.flag(org.domi.furnace.api.event.entity.PufferFishStateChangeEvent.class);
@@ -3407,14 +3422,23 @@ public final class PluginGameEvents implements GameEvents {
     public java.util.List<ItemStack> piglinBarter(Entity piglin, ItemStack input, java.util.List<ItemStack> outcome) {
         if (!wPiglinBarter.on()) return outcome;
         var given = new java.util.IdentityHashMap<org.domi.furnace.api.item.ItemStack, ItemStack>();
-        var list = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>(outcome.size());
-        for (ItemStack s : outcome) {
+        var list = apiItems(outcome, given);
+        var ev = bus().call(new org.domi.furnace.api.event.entity.PiglinBarterEvent(EntityHandle.of(host, piglin), ApiConvert.item(input, items()), list));
+        return ev.isCancelled() ? null : serverItems(list, given);
+    }
+
+    /** 물건 목록 → 바꿀 수 있는 API 목록. given 에 짝을 적어 두면 손대지 않은 것은 원래 스택으로 되돌아온다. */
+    private java.util.ArrayList<org.domi.furnace.api.item.ItemStack> apiItems(java.util.List<ItemStack> stacks, java.util.Map<org.domi.furnace.api.item.ItemStack, ItemStack> given) {
+        var list = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>(stacks.size());
+        for (ItemStack s : stacks) {
             var a = ApiConvert.item(s, items());
             given.put(a, s);
             list.add(a);
         }
-        var ev = bus().call(new org.domi.furnace.api.event.entity.PiglinBarterEvent(EntityHandle.of(host, piglin), ApiConvert.item(input, items()), list));
-        if (ev.isCancelled()) return null;
+        return list;
+    }
+
+    private java.util.List<ItemStack> serverItems(java.util.List<org.domi.furnace.api.item.ItemStack> list, java.util.Map<org.domi.furnace.api.item.ItemStack, ItemStack> given) {
         var out = new java.util.ArrayList<ItemStack>(list.size());
         for (var a : list) {
             ItemStack original = a == null ? null : given.get(a);
@@ -3455,5 +3479,105 @@ public final class PluginGameEvents implements GameEvents {
         if (!wArrowCount.on()) return newAmount;
         var ev = bus().call(new org.domi.furnace.api.event.entity.ArrowBodyCountChangeEvent(api(e), reset, oldAmount, newAmount));
         return ev.isCancelled() ? null : (Integer) ev.newAmount();
+    }
+
+    // ------------------------------------------------------------------ 허기·조합법 책·열매·양동이·청크 보내기·모르는 엔티티·습격(Paper)
+
+    @Override
+    public float exhaustion(Player p, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason reason, float amount) {
+        if (!wExhaustion.on()) return amount;
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerExhaustionEvent(host.player(p), reason, amount));
+        return ev.isCancelled() ? Float.NaN : ev.exhaustion();
+    }
+
+    @Override
+    public boolean recipeDiscover(Player p, String recipe) {
+        return !wRecipeDiscover.on() || !bus().call(new org.domi.furnace.api.event.player.PlayerRecipeDiscoverEvent(host.player(p), recipe)).isCancelled();
+    }
+
+    @Override
+    public RecipeClick recipeBookClick(Player p, String recipe, boolean makeAll) {
+        if (!wRecipeClick.on()) return new RecipeClick(recipe, makeAll);
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerRecipeBookClickEvent(host.player(p), recipe, makeAll));
+        return ev.isCancelled() || ev.recipe() == null ? null : new RecipeClick(ev.recipe(), ev.makeAll());
+    }
+
+    @Override public boolean wantsRecipeBookSettings() { return wRecipeSettings.on(); }
+
+    @Override
+    public void recipeBookSettings(Player p, int type, boolean open, boolean filtering) {
+        if (wRecipeSettings.on()) bus().call(new org.domi.furnace.api.event.player.PlayerRecipeBookSettingsChangeEvent(host.player(p), org.domi.furnace.api.event.player.PlayerRecipeBookSettingsChangeEvent.Book.values()[type], open, filtering));
+    }
+
+    @Override
+    public java.util.List<ItemStack> harvestBlock(Player p, String dimension, org.domi.furnace.server.block.Pos pos, int state, java.util.List<ItemStack> drops) {
+        if (!wHarvest.on()) return drops;
+        var given = new java.util.IdentityHashMap<org.domi.furnace.api.item.ItemStack, ItemStack>();
+        var list = apiItems(drops, given);
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerHarvestBlockEvent(host.player(p), new BlockSnapshot(dimension, bp(pos), data(state)), handOf(0), list));
+        return ev.isCancelled() ? null : serverItems(list, given);
+    }
+
+    @Override
+    public ItemStack bucketEntity(Player p, Entity mob, ItemStack held, ItemStack filled, int hand) {
+        if (!wBucketEntity.on()) return filled;
+        var given = ApiConvert.item(filled, items());
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerBucketEntityEvent(host.player(p), EntityHandle.of(host, mob), ApiConvert.item(held, items()), given, handOf(hand)));
+        return ev.isCancelled() ? null : fromApi(ev.entityBucket(), given, filled);
+    }
+
+    @Override public boolean wantsPlayerChunkLoad() { return wPlayerChunkLoad.on(); }
+
+    @Override
+    public void playerChunkLoad(Player p, String dimension, int cx, int cz) {
+        if (wPlayerChunkLoad.on()) bus().call(new org.domi.furnace.api.event.player.PlayerChunkLoadEvent(host.player(p), dimension, cx, cz));
+    }
+
+    @Override public boolean wantsPlayerChunkUnload() { return wPlayerChunkUnload.on(); }
+
+    @Override
+    public void playerChunkUnload(Player p, String dimension, int cx, int cz) {
+        if (wPlayerChunkUnload.on()) bus().call(new org.domi.furnace.api.event.player.PlayerChunkUnloadEvent(host.player(p), dimension, cx, cz));
+    }
+
+    @Override public boolean wantsUseUnknownEntity() { return wUnknownEntity.on(); }
+
+    @Override
+    public void useUnknownEntity(Player p, int entityId, boolean attack, int hand, double[] at) {
+        if (wUnknownEntity.on()) bus().call(new org.domi.furnace.api.event.player.PlayerUseUnknownEntityEvent(host.player(p), entityId, attack, handOf(hand),
+                at == null ? null : new org.domi.furnace.api.math.Vector3d(at[0], at[1], at[2])));
+    }
+
+    private static org.domi.furnace.api.world.RaidInfo info(org.domi.furnace.server.world.raid.Raid raid) { return WorldHandle.raidInfo(raid.level().dimension(), raid); }
+
+    @Override
+    public boolean raidTrigger(org.domi.furnace.server.world.raid.Raid raid, Player player) {
+        return !wRaidTrigger.on() || !bus().call(new org.domi.furnace.api.event.world.RaidTriggerEvent(info(raid), host.player(player))).isCancelled();
+    }
+
+    @Override
+    public void raidSpawnWave(org.domi.furnace.server.world.raid.Raid raid, Entity leader, java.util.List<? extends Entity> raiders) {
+        if (!wRaidWave.on()) return;
+        var out = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>(raiders.size());
+        for (Entity e : raiders) out.add(EntityHandle.of(host, e));
+        bus().call(new org.domi.furnace.api.event.world.RaidSpawnWaveEvent(info(raid), leader == null ? null : EntityHandle.of(host, leader), out));
+    }
+
+    @Override
+    public void raidFinish(org.domi.furnace.server.world.raid.Raid raid, java.util.List<Player> winners) {
+        if (!wRaidFinish.on()) return;
+        var out = new java.util.ArrayList<org.domi.furnace.api.entity.Player>(winners.size());
+        for (Player p : winners) out.add(host.player(p));
+        bus().call(new org.domi.furnace.api.event.world.RaidFinishEvent(info(raid), out));
+    }
+
+    @Override
+    public void raidStop(org.domi.furnace.server.world.raid.Raid raid, org.domi.furnace.api.event.world.RaidStopEvent.Reason reason) {
+        if (wRaidStop.on()) bus().call(new org.domi.furnace.api.event.world.RaidStopEvent(info(raid), reason));
+    }
+
+    @Override
+    public void internalError(String message, Throwable error, boolean async) {
+        if (wInternalError.on()) bus().call(new org.domi.furnace.api.event.server.ServerInternalErrorEvent(message, error, async));
     }
 }

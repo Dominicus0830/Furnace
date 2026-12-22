@@ -55,6 +55,23 @@ class ViewDistanceChangeTrackingTest {
         return all;
     }
 
+    /** 청크 이벤트만 적는 바깥 환경. */
+    private static org.domi.furnace.server.entity.PlayerVitals.Env chunkEvents(java.util.Set<ChunkPos> loaded, java.util.Set<ChunkPos> unloaded) {
+        var events = new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public boolean wantsPlayerChunkLoad() { return true; }
+            @Override public boolean wantsPlayerChunkUnload() { return true; }
+            @Override public void playerChunkLoad(Player p, String dimension, int cx, int cz) { loaded.add(new ChunkPos(cx, cz)); }
+            @Override public void playerChunkUnload(Player p, String dimension, int cx, int cz) { unloaded.add(new ChunkPos(cx, cz)); }
+        };
+        return (org.domi.furnace.server.entity.PlayerVitals.Env) java.lang.reflect.Proxy.newProxyInstance(ViewDistanceChangeTrackingTest.class.getClassLoader(),
+                new Class<?>[] {org.domi.furnace.server.entity.PlayerVitals.Env.class}, (o, m, args) -> {
+                    if (m.getName().equals("gameEvents")) return events;
+                    if (m.isDefault()) return java.lang.reflect.InvocationHandler.invokeDefault(o, m, args);
+                    if (m.getReturnType() == boolean.class) return false;
+                    return m.getName().equals("difficulty") ? Difficulty.PEACEFUL : null;
+                });
+    }
+
     private static long count(List<String> seq, String name) { return seq.stream().filter(name::equals).count(); }
 
     @Test
@@ -67,6 +84,9 @@ class ViewDistanceChangeTrackingTest {
             EmbeddedChannel ch = new EmbeddedChannel();
             Player a = new Player(1, UUID.randomUUID(), "A", ch);
             a.viewDistance(4);
+            var loaded = java.util.concurrent.ConcurrentHashMap.<ChunkPos>newKeySet();
+            var unloaded = java.util.concurrent.ConcurrentHashMap.<ChunkPos>newKeySet();
+            a.vitals().env(chunkEvents(loaded, unloaded));
             a.publishPosition(8.5, -60, 8.5, 0, 0, true);
             a.drainPending();
             w.playerOnline(a);
@@ -74,6 +94,8 @@ class ViewDistanceChangeTrackingTest {
             w.startTicking();
             List<String> join = settle(w, ch);
             assertEquals(ChunkTrackingViewTest.vanillaCount(4), count(join, "chunk"), "접속 시야 4 = 바닐라 둥근 모양 109: " + join);
+            assertEquals(ChunkTrackingViewTest.vanillaCount(4), loaded.size(), "보낸 청크마다 PlayerChunkLoadEvent");
+            assertEquals(0, unloaded.size());
 
             // 클라이언트 렌더 거리 4 → 2: 움직이지 않아도 바깥 청크(109 - 45 = 64)를 내린다. 중심은 그대로라 center 는 다시 안 보낸다.
             a.viewDistance(2);
@@ -81,6 +103,8 @@ class ViewDistanceChangeTrackingTest {
             assertEquals(ChunkTrackingViewTest.vanillaCount(4) - ChunkTrackingViewTest.vanillaCount(2), count(shrink, "unload"), "줄임: " + shrink);
             assertEquals(0, count(shrink, "chunk"), "줄임: " + shrink);
             assertFalse(shrink.contains("center"), "줄임: " + shrink);
+            assertEquals(ChunkTrackingViewTest.vanillaCount(4) - ChunkTrackingViewTest.vanillaCount(2), unloaded.size(), "잊은 청크마다 PlayerChunkUnloadEvent");
+            assertFalse(unloaded.contains(C00));
             assertEquals(ChunkTrackingViewTest.vanillaCount(2), a.loadedChunks().size());
 
             // 2 → 4: 움직이지 않아도 다시 보낸다.

@@ -1428,4 +1428,57 @@ public interface GameEvents {
 
     /** 몸에 박힌 화살 수가 바뀌기 직전(ArrowBodyCountChangeEvent). 쓸 수, 취소면 null. */
     default Integer arrowCountChange(org.domi.furnace.server.entity.Rider e, int oldAmount, int newAmount, boolean reset) { return newAmount; }
+
+    /** 허기 소모가 쌓이기 직전(EntityExhaustionEvent). 쌓을 양, 취소면 NaN. */
+    default float exhaustion(Player p, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason reason, float amount) { return amount; }
+
+    /** 모르던 조합법을 배우기 직전(PlayerRecipeDiscoverEvent). 취소면 false. */
+    default boolean recipeDiscover(Player p, String recipe) { return true; }
+
+    /** 조합법 책에서 누른 조합법과 모두 채우기. */
+    record RecipeClick(String recipe, boolean makeAll) {}
+
+    /** 조합법 책 누르기(Paper PlayerRecipeBookClickEvent). 쓸 값, 취소면 null. */
+    default RecipeClick recipeBookClick(Player p, String recipe, boolean makeAll) { return new RecipeClick(recipe, makeAll); }
+
+    default boolean wantsRecipeBookSettings() { return false; }
+
+    /** 조합법 책 설정이 바뀌기 직전(PlayerRecipeBookSettingsChangeEvent). type 은 바닐라 순서(제작대·화로·용광로·훈연기). */
+    default void recipeBookSettings(Player p, int type, boolean open, boolean filtering) {}
+
+    /** 열매를 손으로 따기 직전(PlayerHarvestBlockEvent). 떨어뜨릴 것들, 취소면 null. */
+    default java.util.List<ItemStack> harvestBlock(Player p, String dimension, Pos pos, int state, java.util.List<ItemStack> drops) { return drops; }
+
+    /** 물 양동이로 몹을 담기 직전(PlayerBucketEntityEvent·PlayerBucketFishEvent). 받을 양동이, 취소면 null. */
+    default ItemStack bucketEntity(Player p, Entity mob, ItemStack held, ItemStack filled, int hand) { return filled; }
+
+    default boolean wantsPlayerChunkLoad() { return false; }
+
+    /** 청크를 플레이어에게 보낸 직후(Paper PlayerChunkLoadEvent). */
+    default void playerChunkLoad(Player p, String dimension, int cx, int cz) {}
+
+    default boolean wantsPlayerChunkUnload() { return false; }
+
+    /** 청크를 잊으라고 알린 직후(Paper PlayerChunkUnloadEvent). */
+    default void playerChunkUnload(Player p, String dimension, int cx, int cz) {}
+
+    default boolean wantsUseUnknownEntity() { return false; }
+
+    /** 서버에 없는 엔티티 번호를 누르거나 때림(Paper PlayerUseUnknownEntityEvent). at 은 누른 자리 {x, y, z} 또는 null. */
+    default void useUnknownEntity(Player p, int entityId, boolean attack, int hand, double[] at) {}
+
+    /** 습격을 일으키거나 키우기 직전(RaidTriggerEvent). 취소면 false. */
+    default boolean raidTrigger(org.domi.furnace.server.world.raid.Raid raid, Player player) { return true; }
+
+    /** 파도 하나가 다 나온 직후(RaidSpawnWaveEvent). */
+    default void raidSpawnWave(org.domi.furnace.server.world.raid.Raid raid, Entity leader, java.util.List<? extends Entity> raiders) {}
+
+    /** 습격이 이기거나 진 직후(RaidFinishEvent). */
+    default void raidFinish(org.domi.furnace.server.world.raid.Raid raid, java.util.List<Player> winners) {}
+
+    /** 습격이 멈추기 직전(RaidStopEvent). */
+    default void raidStop(org.domi.furnace.server.world.raid.Raid raid, org.domi.furnace.api.event.world.RaidStopEvent.Reason reason) {}
+
+    /** 서버가 넘기고 계속 도는 안쪽 오류(ServerInternalErrorEvent). async 는 틱 스레드 밖(파일 스레드)인가. */
+    default void internalError(String message, Throwable error, boolean async) {}
 }

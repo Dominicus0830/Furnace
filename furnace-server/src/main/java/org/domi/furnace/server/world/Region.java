@@ -3516,35 +3516,6 @@ public final class Region {
     }
 
     /**
-     * 명령 텔레포트로 다른 차원에(바닐라 ServerPlayer.teleportTo(level, …) 의 changeDimension(DimensionTransition(level, pos, ZERO, yaw,
-     * pitch, DO_NOTHING))): 이 region 에 있으면 떼어 목적 차원으로 보내고 참, 없으면(다른 region 으로 넘어갔다) 거짓.
-     * done 은 목적지가 정해진 뒤(되돌림 포함) 한 번 불린다.
-     */
-    public boolean teleportAcross(Player p, String dimension, double x, double y, double z, float yaw, float pitch, Runnable done) {
-        world.assertOwns(this);
-        if (p.isVehicle() && players.get(p.entityId()) == p) {   // Paper ServerPlayer.teleportTo 의 다른 레벨 갈래(CraftPlayer.teleport): 승객이 있으면 옮기지 않는다
-            done.run();
-            return true;
-        }
-        if (players.remove(p.entityId()) == null) return false;
-        var plan = new org.domi.furnace.server.entity.PortalTravel(dimension, org.domi.furnace.server.entity.Entity.floor(x), org.domi.furnace.server.entity.Entity.floor(z), 0, 0,
-                lvl -> new org.domi.furnace.server.entity.DimensionTransition(lvl, x, y, z, 0, 0, 0, yaw, pitch));
-        final int cooldown = p.portalCooldown;
-        detachForDimensionChange(p);
-        World src = world;
-        src.travelService().travel(plan, (target, t) -> {
-            try {
-                if (target == null || t == null || !(target instanceof RegionLevel rl) || !p.changeDimension(rl.world(), t, cooldown)) {
-                    src.runAt(p.x(), p.z(), r -> r.adopt(p));   // 갈 곳이 없다 — 원래 자리로
-                }
-            } finally {
-                done.run();
-            }
-        });
-        return true;
-    }
-
-    /**
      * 플러그인 다른 월드 텔레포트(Paper CraftPlayer#teleport 의 다른 월드 가지: portalProcess = null → PlayerList.respawn(위치)). 플레이어 틱
      * 순회 안에서 부른다 — 보냈으면 참(호출자가 순회에서 뺀다). 그새 죽었으면 done(거짓). 탈것에서 내리고 깨운 뒤, 목적이 지금 월드면
      * (그 월드에 와 있거나 다른 월드 요청 뒤에 걸린 같은 월드 요청) 같은 월드 텔레포트로, 목적 월드를 쓸 수 없으면 그 자리에 둔 채
@@ -3621,7 +3592,8 @@ public final class Region {
                 p.send(new org.domi.furnace.server.net.protocol.play.SetCamera(p.id()));
                 done.run();
             };
-            if (!teleportAcross(p, dimension, x, y, z, yaw, pitch, finish)) finish.run();
+            // Paper teleportTo(level, …, SPECTATE) = CraftPlayer.teleport: 취소돼도 바깥 쪽 카메라 패킷은 간다
+            if (!p.pluginTeleportToWorld(world.otherWorld(dimension), x, y, z, yaw, pitch, "SPECTATE", 0, ok -> finish.run(), world::otherWorld)) finish.run();
             return;
         }
         p.cameraField(target);
@@ -3911,19 +3883,26 @@ public final class Region {
         if (moved || vdChanged) {
             // 시야 밖이 된 청크는 대기 청크가 많든 적든 항상 정리한다(구독 해제·대기열 제거). 예전엔 대기가 512를 넘으면 건너뛰어
             // 클라가 버린 청크가 구독에 남고 오래된 위치의 대기 청크가 계속 생성·직렬화됐다.
+            boolean unloadEvent = p.gameEvents().wantsPlayerChunkUnload();
+            List<ChunkPos> told = unloadEvent ? new ArrayList<>() : List.of();
             var it = p.loadedChunks().iterator();
             while (it.hasNext()) {
                 ChunkPos cp = it.next();
                 if (!ChunkTrackingView.contains(center.x(), center.z(), vd, cp.x(), cp.z())) {
                     it.remove();
+                    World.Subscription was = unloadEvent ? world.subscriptionOf(cp, p) : null;
                     world.unsubscribeChunk(cp, p);
                     // 아직 안 보낸(pending) 청크면 forget 패킷 불필요 — 큐서만 제거.
-                    if (!p.pendingChunks().remove(cp)) toForget.add(cp);
+                    if (!p.pendingChunks().remove(cp)) {
+                        toForget.add(cp);
+                        if (was != null && was.sent && !was.loadEventQueued) told.add(cp);
+                    }
                 }
             }
             if (moved) p.send(new SetCenterChunk(center.x(), center.z()));
             for (ChunkPos cp : toForget) p.send(new UnloadChunk(cp.x(), cp.z()));
             p.lastCenter(center);
+            for (ChunkPos cp : told) p.gameEvents().playerChunkUnload(p, world.dimension(), cp.x(), cp.z());
         }
         if (!vdChanged && center.equals(p.queuedCenter())) return;
         // 대기열은 언제나 지금 시야 전체를 담고 새 중심 기준으로 정렬한다(대기열은 좌표뿐이라 싸다). 실제 작업량은
@@ -4234,7 +4213,8 @@ public final class Region {
                             if (tap != null) tap.accept(cp, body);
                             p.send(LevelChunkWithLight.ofShared(body));
                             sent.incrementAndGet();
-                            world.chunkDelivered(cp, p, sub);   // 청크가 채널 큐에 들어간 뒤 보류된 변경을 흘려보낸다
+                            world.chunkDelivered(cp, p, sub);
+                            world.chunkLoadEvent(cp, p, sub);   // 청크가 채널 큐에 들어간 뒤 보류된 변경을 흘려보낸다
                         }
                     })
                     .exceptionally(ex -> {           // 실패해도 배치 닫아 클라 무한 로딩 방지

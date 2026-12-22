@@ -154,7 +154,7 @@ public interface BlockActor {
     /** 머리 칸 장비(물속 채굴 속도 — 친수성). */
     default ItemStack headItem() { return ItemStack.EMPTY; }
 
-    /** Player.causeFoodExhaustion. */
+    /** Player.causeFoodExhaustion — 블록을 캔 소모(Block.playerDestroy)에만 쓴다. */
     default void causeFoodExhaustion(float amount) {}
 
     /** 엔티티 id(파괴 단계 패킷의 주인). */

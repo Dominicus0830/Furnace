@@ -1307,7 +1307,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 바닐라 ServerPlayer.awardRecipes — 새로 배운 것만 ADD 로 알린다. @return 새로 배운 수 */
     public int awardRecipes(java.util.Collection<org.domi.furnace.server.data.ResourceId> ids,
                             org.domi.furnace.server.recipe.RecipeManager recipes) {
-        var added = recipeBook.addRecipes(ids, recipes);
+        var added = recipeBook.addRecipes(ids, recipes, id -> gameEvents().recipeDiscover(this, id.toString()));
         // 바닐라 ServerRecipeBook.addRecipes: 레시피마다 recipe_unlocked 를 ADD 패킷보다 먼저
         var adv = advancements;
         if (adv != null) for (var id : added) adv.trigger("minecraft:recipe_unlocked", id);
@@ -1563,7 +1563,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         synchronized (knockbackLock) { hurtMarked = false; }
     }
 
-    org.domi.furnace.server.plugin.GameEvents gameEvents() {
+    public org.domi.furnace.server.plugin.GameEvents gameEvents() {
         var env = vitals.env();
         return env == null ? org.domi.furnace.server.plugin.GameEvents.NONE : env.gameEvents();
     }
@@ -3206,16 +3206,32 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 서버가 플레이어를 (x,y,z)로 옮긴다 — 연결의 IO 스레드가 보정 텔레포트를 보내고 이동 대기열을 비운다. */
     public void teleportTo(double x, double y, double z) {
-        if (!vitals().env().gameEvents().playerTeleport(this, x, y, z)) return;   // 플러그인 PlayerTeleportEvent 취소
+        if (x != x() || y != y() || z != z()) {   // Paper: 제자리 보정(SPIGOT-5171)은 이벤트가 없다
+            var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw(), pitch(), "UNKNOWN", 0);
+            if (t == null || t.x() != x || t.y() != y || t.z() != z || t.yaw() != yaw() || t.pitch() != pitch()) {
+                arriveAfterEvent(t);
+                return;
+            }
+        }
         if (wakeThen(() -> teleportTo0(x, y, z))) return;
         teleportTo0(x, y, z);
     }
 
-    /** 엔더 진주 순간이동(Paper changeDimension, TeleportCause ENDER_PEARL): PlayerTeleportEvent 를 취소하면 false. */
-    public boolean pearlTeleport(double x, double y, double z) {
-        if (!vitals().env().gameEvents().playerTeleport(this, x, y, z, yaw(), pitch(), "ENDER_PEARL")) return false;
-        teleportTo0(x, y, z);
-        return true;
+    /**
+     * 엔더 진주 순간이동(Paper ServerPlayer.changeDimension, TeleportCause ENDER_PEARL): PlayerTeleportEvent 가 정한 도착 위치, 취소하거나 도착을 비우면 null.
+     * 처리기가 다른 월드로 바꾸면 그 월드로 보낸다(그 월드가 없으면 null).
+     */
+    public org.domi.furnace.server.plugin.GameEvents.TeleportTarget pearlTeleport(double x, double y, double z) {
+        var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw(), pitch(), "ENDER_PEARL", 0);
+        if (t == null) return null;
+        if (!t.dimension().equals(dimension())) {
+            var target = currentLevel instanceof org.domi.furnace.server.world.RegionLevel rl ? rl.world().otherWorld(t.dimension()) : null;
+            if (target == null || target.isUnloaded()) return null;
+            return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY, ok -> { }) ? t : null;
+        }
+        if (t.x() == x && t.y() == y && t.z() == z && t.yaw() == yaw() && t.pitch() == pitch()) teleportTo0(x, y, z);
+        else correctTo(t.x(), t.y(), t.z(), t.yaw(), t.pitch());
+        return t;
     }
 
     private void teleportTo0(double x, double y, double z) {
@@ -3240,14 +3256,33 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /**
      * ServerPlayer.teleportRelative(dx, dy, dz): connection.teleport(x + dx, …, RelativeMovement.ALL) — 다섯 축 모두 상대값으로 보내
-     * 클라이언트가 자기 위치에 dx·dy·dz 를 더한다(회전은 0 을 더한다). Paper 처럼 PlayerTeleportEvent 를 거친다.
+     * 클라이언트가 자기 위치에 dx·dy·dz 를 더한다(회전은 0 을 더한다). Paper 처럼 PlayerTeleportEvent 를 거친다: 이벤트의 to 는 더한 뒤의 자리이고,
+     * 처리기가 자리를 바꾸면 지금 자리와의 차이를 보내고, 취소하면 0 을 더하는 보정만 보낸다. 시선을 바꾸면 절대 보정으로 간다(닿는 자리는 같다).
      */
     public void teleportRelative(double dx, double dy, double dz) {
-        double nx = x() + dx, ny = y() + dy, nz = z() + dz;
-        if (!vitals().env().gameEvents().playerTeleport(this, nx, ny, nz)) return;
-        if (wakeThen(() -> teleportRelative0(dx, dy, dz))) return;
-        teleportRelative0(dx, dy, dz);
+        double x = x(), y = y(), z = z(), nx = x + dx, ny = y + dy, nz = z + dz;
+        double mx = dx, my = dy, mz = dz;
+        if (nx != x || ny != y || nz != z) {
+            var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), nx, ny, nz, yaw(), pitch(), "UNKNOWN", TP_RELATIVE_ALL);
+            if (t == null) {
+                teleportRelative0(0.0, 0.0, 0.0);
+                return;
+            }
+            if (t.yaw() != yaw() || t.pitch() != pitch()) {
+                arriveAfterEvent(t);
+                return;
+            }
+            if (t.x() != nx) mx = t.x() - x;
+            if (t.y() != ny) my = t.y() - y;
+            if (t.z() != nz) mz = t.z() - z;
+        }
+        double fx = mx, fy = my, fz = mz;
+        if (wakeThen(() -> teleportRelative0(fx, fy, fz))) return;
+        teleportRelative0(fx, fy, fz);
     }
+
+    private static final int TP_RELATIVE_ALL = org.domi.furnace.api.entity.Entity.TP_RELATIVE_X | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y
+            | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z | org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW | org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH;
 
     /** 깬 뒤의 위치(일어설 자리)에서 상대 이동을 더한다 — 자고 있던 중이면 침대 위가 아니라 일어선 자리 기준. */
     private void teleportRelative0(double dx, double dy, double dz) {
@@ -3258,11 +3293,27 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** connection.teleport(x, y, z, yRot, xRot): 회전까지 정해 보정 텔레포트. */
     public void teleportTo(double x, double y, double z, float yaw, float pitch) { teleportTo(x, y, z, yaw, pitch, "UNKNOWN"); }
 
-    /** 같은 보정 텔레포트에 원인(Bukkit TeleportCause 이름)을 붙여 PlayerTeleportEvent 를 거친다. */
-    public void teleportTo(double x, double y, double z, float yaw, float pitch, String cause) {
-        if (!vitals().env().gameEvents().playerTeleport(this, x, y, z, yaw, pitch, cause)) return;   // 플러그인 PlayerTeleportEvent 취소
-        if (wakeThen(() -> correctTo(x, y, z, yaw, pitch))) return;
-        correctTo(x, y, z, yaw, pitch);
+    /**
+     * 같은 보정 텔레포트에 원인(Bukkit TeleportCause 이름)을 붙여 PlayerTeleportEvent 를 거친다(Paper ServerGamePacketListenerImpl.teleport). 처리기가 바꾼 자리로
+     * 가고(월드는 바꿀 수 없다), 취소하면 지금 자리로 보정만 보내고 null. 자리와 시선이 지금과 똑같으면 이벤트 없이 보정한다.
+     */
+    public org.domi.furnace.server.plugin.GameEvents.TeleportTarget teleportTo(double x, double y, double z, float yaw, float pitch, String cause) {
+        var t = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(dimension(), x, y, z, yaw, pitch);
+        if (x != x() || y != y() || z != z() || yaw != yaw() || pitch != pitch()) {
+            t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw, pitch, cause, 0);
+        }
+        arriveAfterEvent(t);
+        return t;
+    }
+
+    /** 이벤트가 정한 자리로 보정. null(취소)이면 Paper 처럼 지금 자리로 되돌리는 보정만 보낸다. */
+    private void arriveAfterEvent(org.domi.furnace.server.plugin.GameEvents.TeleportTarget t) {
+        if (t == null) {
+            correctTo(x(), y(), z(), yaw(), pitch());
+            return;
+        }
+        Runnable go = () -> correctTo(t.x(), t.y(), t.z(), t.yaw(), t.pitch());
+        if (!wakeThen(go)) go.run();
     }
 
     /**

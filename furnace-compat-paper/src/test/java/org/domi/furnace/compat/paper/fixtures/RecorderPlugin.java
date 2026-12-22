@@ -443,6 +443,21 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.entity.WitchThrowPotionEvent e) { rec(e); }
     // WaterBottleSplashEvent 는 PotionSplashEvent, PigZapEvent 는 EntityZapEvent, (Trial)SpawnerSpawnEvent 는 EntitySpawnEvent 의 목록으로 온다
+    @EventHandler public void on(org.bukkit.event.entity.EntityExhaustionEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerRecipeDiscoverEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerRecipeBookClickEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerHarvestBlockEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerBucketEntityEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.packet.PlayerChunkLoadEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.packet.PlayerChunkUnloadEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.raid.RaidTriggerEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.raid.RaidSpawnWaveEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.raid.RaidFinishEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.raid.RaidStopEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.server.ServerExceptionEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.PotionSplashEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.LingeringPotionSplashEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.ExpBottleEvent e) { rec(e); }

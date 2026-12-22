@@ -660,6 +660,24 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.entity.WitchReadyPotionEvent.class, () -> new org.domi.furnace.api.event.entity.WitchReadyPotionEvent(witch2, stone));
             fire.put(io.papermc.paper.event.entity.EntityFertilizeEggEvent.class, () -> new org.domi.furnace.api.event.entity.EntityFertilizeEggEvent(turtle2, turtle2, p, stone, 4));
             fire.put(org.bukkit.event.entity.ArrowBodyCountChangeEvent.class, () -> new org.domi.furnace.api.event.entity.ArrowBodyCountChangeEvent(pig, false, 1, 2));
+            var cod3 = server.await(server.overworld().spawnEntity("minecraft:cod", to));
+            var raid3 = new org.domi.furnace.api.world.RaidInfo(7, w, lecternPos, org.domi.furnace.api.world.RaidStatus.ONGOING, true, true, 1, 1, 5, 1, 24.0F, 0, false, java.util.Set.of(), 1L, List.of());
+            fire.put(org.bukkit.event.entity.EntityExhaustionEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExhaustionEvent(p, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP, 0.05F));
+            fire.put(org.bukkit.event.player.PlayerRecipeDiscoverEvent.class, () -> new org.domi.furnace.api.event.player.PlayerRecipeDiscoverEvent(p, "minecraft:stick"));
+            fire.put(com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent.class, () -> new org.domi.furnace.api.event.player.PlayerRecipeBookClickEvent(p, "minecraft:stick", true));
+            fire.put(org.bukkit.event.player.PlayerRecipeBookClickEvent.class, () -> new org.domi.furnace.api.event.player.PlayerRecipeBookClickEvent(p, "minecraft:oak_planks", false));
+            fire.put(org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerRecipeBookSettingsChangeEvent(p, org.domi.furnace.api.event.player.PlayerRecipeBookSettingsChangeEvent.Book.SMOKER, true, false));
+            fire.put(org.bukkit.event.player.PlayerHarvestBlockEvent.class, () -> new org.domi.furnace.api.event.player.PlayerHarvestBlockEvent(p, new org.domi.furnace.api.world.BlockSnapshot(w, lecternPos, stoneData), org.domi.furnace.api.entity.Hand.MAIN_HAND, new java.util.ArrayList<>(List.of(stone))));
+            fire.put(org.bukkit.event.player.PlayerBucketEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerBucketEntityEvent(p, cod3, stone, stone, org.domi.furnace.api.entity.Hand.MAIN_HAND));
+            fire.put(com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerUseUnknownEntityEvent(p, 5, false, org.domi.furnace.api.entity.Hand.MAIN_HAND, null));
+            fire.put(io.papermc.paper.event.packet.PlayerChunkLoadEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChunkLoadEvent(p, w, 0, 0));
+            fire.put(io.papermc.paper.event.packet.PlayerChunkUnloadEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChunkUnloadEvent(p, w, 0, 0));
+            fire.put(org.bukkit.event.raid.RaidTriggerEvent.class, () -> new org.domi.furnace.api.event.world.RaidTriggerEvent(raid3, p));
+            fire.put(org.bukkit.event.raid.RaidSpawnWaveEvent.class, () -> new org.domi.furnace.api.event.world.RaidSpawnWaveEvent(raid3, evoker3, List.of(evoker3)));
+            fire.put(org.bukkit.event.raid.RaidFinishEvent.class, () -> new org.domi.furnace.api.event.world.RaidFinishEvent(raid3, List.of(p)));
+            fire.put(com.destroystokyo.paper.event.server.ServerExceptionEvent.class,
+                    () -> new org.domi.furnace.api.event.server.ServerInternalErrorEvent("Entity threw exception", new IllegalStateException("x"), false));
+            fire.put(org.bukkit.event.raid.RaidStopEvent.class, () -> new org.domi.furnace.api.event.world.RaidStopEvent(raid3, org.domi.furnace.api.event.world.RaidStopEvent.Reason.TIMEOUT));
             fire.put(io.papermc.paper.event.player.PlayerNameEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerNameEntityEvent(p, pig, org.domi.furnace.api.text.Text.text("Ham"), true));
             fire.put(io.papermc.paper.event.player.PlayerShieldDisableEvent.class, () -> new org.domi.furnace.api.event.player.PlayerShieldDisableEvent(p, pig, 100));
             fire.put(com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent(p, "ko_kr", 8, 0, true, 127, true, false, true));
@@ -760,6 +778,52 @@ class EventBridgeTest {
                     assertTrue(((org.bukkit.event.world.ChunkLoadEvent) seen(org.bukkit.event.world.ChunkLoadEvent.class).get(0)).isNewChunk(),
                             "서버 이벤트의 newChunk 가 Bukkit isNewChunk 로 이어진다(A15-04)");
                 }
+            }
+        }
+    }
+
+    /** 허기 양·누른 조합법·딴 열매·받을 양동이를 Bukkit 처리기가 바꾸면 Furnace 이벤트로 돌아가고, 물고기는 PlayerBucketFishEvent 로 온다. */
+    @Test
+    void playerValuesRoundTrip() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
+            Player p = server.join("Dana").player();
+            server.tick(2);
+            var to = new org.domi.furnace.api.world.Location("minecraft:overworld", 1.5, 65, 1.5, 0, 0);
+            var events = server.api().events();
+            var main = org.domi.furnace.api.entity.Hand.MAIN_HAND;
+            RecorderPlugin.ACTIONS.put("EntityExhaustionEvent", e -> ((org.bukkit.event.entity.EntityExhaustionEvent) e).setExhaustion(1.5F));
+            assertEquals(1.5F, events.call(new org.domi.furnace.api.event.player.PlayerExhaustionEvent(p, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.REGEN, 6.0F)).exhaustion());
+
+            var lookup = InventoryResultMappings.recipeLookup;
+            InventoryResultMappings.recipeLookup = id -> null;   // 그런 조합법이 없으면 Bukkit 의 낡은 이벤트는 오지 않는다
+            try {
+                RecorderPlugin.SEEN.clear();
+                RecorderPlugin.ACTIONS.put("PlayerRecipeBookClickEvent", e -> {
+                    var x = (com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent) e;
+                    x.setRecipe(org.bukkit.NamespacedKey.minecraft("torch"));
+                    x.setMakeAll(false);
+                });
+                var click = events.call(new org.domi.furnace.api.event.player.PlayerRecipeBookClickEvent(p, "minecraft:stick", true));
+                assertEquals("minecraft:torch", click.recipe());
+                assertFalse(click.makeAll());
+                assertEquals(1, RecorderPlugin.SEEN.size());
+            } finally {
+                InventoryResultMappings.recipeLookup = lookup;
+            }
+
+            var berries = org.domi.furnace.api.item.ItemStack.of("minecraft:sweet_berries");
+            RecorderPlugin.ACTIONS.put("PlayerHarvestBlockEvent", e -> ((org.bukkit.event.player.PlayerHarvestBlockEvent) e).getItemsHarvested().get(0).setAmount(9));
+            var harvest = events.call(new org.domi.furnace.api.event.player.PlayerHarvestBlockEvent(p, new org.domi.furnace.api.world.BlockSnapshot("minecraft:overworld", new org.domi.furnace.api.world.BlockPos(1, 64, 1),
+                    org.domi.furnace.api.world.BlockData.of("minecraft:sweet_berry_bush")), main, new java.util.ArrayList<>(List.of(berries))));
+            assertEquals(List.of(9), harvest.items().stream().map(x -> x.amount()).toList());
+
+            var water = org.domi.furnace.api.item.ItemStack.of("minecraft:water_bucket");
+            var filled = org.domi.furnace.api.item.ItemStack.of("minecraft:cod_bucket");
+            for (String kind : List.of("cod", "axolotl")) {
+                var mob = server.await(server.overworld().spawnEntity("minecraft:" + kind, to));
+                String name = kind.equals("cod") ? "PlayerBucketFishEvent" : "PlayerBucketEntityEvent";
+                RecorderPlugin.ACTIONS.put(name, e -> ((org.bukkit.event.player.PlayerBucketEntityEvent) e).getEntityBucket().setType(org.bukkit.Material.LAVA_BUCKET));
+                assertEquals("minecraft:lava_bucket", events.call(new org.domi.furnace.api.event.player.PlayerBucketEntityEvent(p, mob, water, filled, main)).entityBucket().type(), kind);
             }
         }
     }

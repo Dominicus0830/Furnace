@@ -2498,6 +2498,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         world.runAt(sx, sz, r -> {
             r.adopt(p);
             p.joinHurry(null);
+            if (p.gameEvents().wantsPlayerChunkLoad()) {   // 편입 전에 보낸 스폰 청크의 몫
+                for (ChunkPos cp : spawnChunks) if (p.loadedChunks().contains(cp)) p.gameEvents().playerChunkLoad(p, world.dimension(), cp.x(), cp.z());
+            }
             org.domi.furnace.server.entity.PlayerVehicleSave.restore(p, r.level(), savedRoot);   // placeNewPlayer 의 RootVehicle
         });
         spawnChunksDelivered = true;
@@ -2802,7 +2805,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 int type = Types.readVarInt(frame);
                 boolean open = frame.readBoolean(), filtering = frame.readBoolean();
                 Player p = player;
-                if (p != null) p.recipeBook().setBookSetting(type, open, filtering);
+                if (p == null) return;
+                if (type < 0 || type >= org.domi.furnace.server.recipe.RecipeBook.TYPES || !p.gameEvents().wantsRecipeBookSettings()) {
+                    p.recipeBook().setBookSetting(type, open, filtering);
+                } else {
+                    onLine(p, r -> {   // Paper: 값을 바꾸기 직전에 이벤트(플레이어 스레드에서)
+                        p.gameEvents().recipeBookSettings(p, type, open, filtering);
+                        p.recipeBook().setBookSetting(type, open, filtering);
+                    });
+                }
             }
             case PacketIds.PLAY_SERVERBOUND_RECIPE_BOOK_SEEN_RECIPE -> { // recipe_book_seen_recipe: 강조 해제
                 var id = org.domi.furnace.server.data.ResourceId.tryParse(Types.readString(frame, 32767));
@@ -3435,11 +3446,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private java.util.concurrent.CompletableFuture<?> handlePlaceRecipe(org.domi.furnace.server.world.Region here, Player p, int containerId, String recipeId, boolean shift) {
         if (p.vitals().isDeadOrDying()) return null;   // 죽은 플레이어의 창 조작은 무시
         var rm = menus.recipes();
-        if (rm == null) return null;
         org.domi.furnace.server.data.ResourceId rid = org.domi.furnace.server.data.ResourceId.tryParse(recipeId);
         if (rid == null) return null;
-        var entry = rm.craftingEntry(rid);
-        if (entry == null) return null;
         var menu = p.containerMenu();
         if (menu == null || menu.containerId != containerId || !(menu instanceof org.domi.furnace.server.menu.RecipeBookMenu rbm)) return null;
         int[] bp = menu.containerBlockPos();
@@ -3447,10 +3455,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (p.containerMenu() != menu || p.vitals().isDeadOrDying()) return;   // 큐에서 기다리는 사이 닫혔거나 죽었다
             if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) { menu.sendAllDataToRemote(); return; }
             if (!menu.stillValid(menus)) { log.debug("Player {} interacted with invalid menu {}", p.name(), menu); return; }
+            var clicked = p.gameEvents().recipeBookClick(p, rid.toString(), shift);   // Paper: 창 확인 뒤, 조합법을 찾기 전
+            var chosen = clicked == null ? null : org.domi.furnace.server.data.ResourceId.tryParse(clicked.recipe());
+            var entry = chosen == null || rm == null ? null : rm.craftingEntry(chosen);
+            if (entry == null || p.containerMenu() != menu) return;   // 막혔거나 그런 조합법이 없거나 처리기가 창을 닫았다
             rbm.beginPlacingRecipe();
             try {
                 new org.domi.furnace.server.menu.ServerPlaceRecipe(rbm, menus, inv, (cid, r) ->
-                        menus.out(new org.domi.furnace.server.net.protocol.play.PlaceGhostRecipe(cid, r.id().toString()))).recipeClicked(entry, shift);
+                        menus.out(new org.domi.furnace.server.net.protocol.play.PlaceGhostRecipe(cid, r.id().toString()))).recipeClicked(entry, clicked.makeAll());
             } finally {
                 rbm.finishPlacingRecipe(entry);
             }
@@ -3691,6 +3703,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     return;
                 }
             }
+        }
+        if ((e == null || e.isRemoved()) && p.gameEvents().wantsUseUnknownEntity()) {
+            var elsewhere = region.level().world().entityIndex().get(entityId);   // 다른 region 의 엔티티는 모르는 엔티티가 아니다
+            if (elsewhere == null || elsewhere == e) p.gameEvents().useUnknownEntity(p, entityId, action == 1, action == 1 ? 0 : hand, action == 2 ? new double[] {hitX, hitY, hitZ} : null);
         }
         if (e == null || e.isRemoved()) return;
         double dx = p.x() - e.x(), dy = p.y() + 1.62 - e.y(), dz = p.z() - e.z();

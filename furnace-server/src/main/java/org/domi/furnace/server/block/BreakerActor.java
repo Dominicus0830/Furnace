@@ -82,7 +82,7 @@ public class BreakerActor extends PlayerActor {
     @Override public boolean eyeInWater() { return eyeInWater; }
     @Override public ItemStack headItem() { return head; }
     @Override public int entityId() { return player().entityId(); }
-    @Override public void causeFoodExhaustion(float amount) { player().vitals().causeFoodExhaustion(amount); }
+    @Override public void causeFoodExhaustion(float amount) { player().vitals().causeFoodExhaustion(amount, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.BLOCK_MINED); }
 
     /**
      * Player.blockActionRestricted(level, pos, gameMode): 모험·관전만 제한 — 관전은 늘, 모험은 mayBuild 가 아니면

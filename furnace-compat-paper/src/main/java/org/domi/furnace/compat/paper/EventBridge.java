@@ -341,7 +341,9 @@ public final class EventBridge {
                 rl.callEvent(b);
             } catch (Throwable t) {
                 Throwable cause = t instanceof EventException ee && ee.getCause() != null ? ee.getCause() : t;
-                owner.logger().log(Level.SEVERE, "Could not pass event " + b.getEventName() + " to " + owner.bukkitDescription().getFullName(), cause);
+                String message = "Could not pass event " + b.getEventName() + " to " + owner.bukkitDescription().getFullName();
+                owner.logger().log(Level.SEVERE, message, cause);
+                ServerExceptions.event(rl, b, message, t);
             }
         }
         m.push.accept(f, b);

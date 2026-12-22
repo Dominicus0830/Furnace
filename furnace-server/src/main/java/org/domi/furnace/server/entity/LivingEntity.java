@@ -2370,6 +2370,11 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** LivingEntity.randomTeleport(x, y, z, particleEffects): 발밑이 단단한 곳까지 내려가 몸이 들어가는지 보고 옮긴다. 실패하면 제자리. */
     public boolean randomTeleport(double nx, double ny, double nz, boolean particleEffects) {
+        return Boolean.TRUE.equals(tryRandomTeleport(nx, ny, nz, particleEffects));
+    }
+
+    /** 위와 같고 EntityTeleportEvent 가 취소됐으면(도착을 비워도) null — 후렴과는 그때 더 시도하지 않는다(Paper Optional.empty). */
+    public Boolean tryRandomTeleport(double nx, double ny, double nz, boolean particleEffects) {
         double ox = x(), oy = y(), oz = z();
         double d3 = ny;
         boolean ok = false;
@@ -2392,7 +2397,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
             }
         }
         if (!ok) return false;
-        teleportTo(nx, d3, nz);
+        var to = level.gameEvents().entityTeleport(this, new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(dimensionKey(), nx, d3, nz, yRot(), xRot()));
+        if (to == null) return null;
+        teleportTo(to.x(), to.y(), to.z());   // Paper: 자리만 쓴다(월드·시선은 버린다)
         if (particleEffects) broadcastEntityEvent((byte) 46);
         if (this instanceof PathfinderMob m) m.getNavigation().stop();
         return true;

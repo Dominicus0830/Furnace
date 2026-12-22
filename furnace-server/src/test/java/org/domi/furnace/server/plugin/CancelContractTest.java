@@ -120,7 +120,7 @@ class CancelContractTest {
         TABLE.put("HangingBreakEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "hangingBreakEventCancelKeepsFrameAndCarriesRemover"));
         TABLE.put("PlayerAttemptPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "pickupEventsFollowPaperOrderAndCancelStopsPickup"));
         TABLE.put("EntityPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "pickupEventsFollowPaperOrderAndCancelStopsPickup"));
-        TABLE.put("PlayerTeleportEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "teleportCancelKeepsPositionAndSendsNothing"));
+        TABLE.put("PlayerTeleportEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "teleportCancelSendsThePlayerBackToWhereItIs"));
         TABLE.put("PlayerGameModeChangeEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "gameModeChangeCancelKeepsMode"));
         TABLE.put("PlayerSetSpawnEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "spawnChangeCancelKeepsRespawnPoint"));
         TABLE.put("PlayerSpawnChangeEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "spawnChangeEventCancelKeepsRespawnPoint"));
@@ -196,6 +196,12 @@ class CancelContractTest {
         TABLE.put("EnchantItemEvent", new Entry(Kind.SERVER_DRIVEN, ENCHANT + "enchantItemCancelKeepsItemLapisLevelsAndSeed"));
         TABLE.put("EntityUnleashEvent", new Entry(Kind.SERVER_DRIVEN, "entity.LeashEventTest#cancelledUnleashKeepsTheLeash"));
         TABLE.put("PlayerLeashEntityEvent", new Entry(Kind.SERVER_DRIVEN, "entity.LeashEventTest#cancelledLeashKeepsTheLead"));
+        TABLE.put("PlayerExhaustionEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerRaidEventHooksTest#exhaustionTellsTheReasonAndUsesWhatTheEventSays"));
+        TABLE.put("PlayerRecipeDiscoverEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerRaidEventHooksTest#refusedRecipeIsNotLearnedAndKnownOnesAreNotAsked"));
+        TABLE.put("PlayerRecipeBookClickEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "recipeBookClickAndSettingsReachPlugins"));
+        TABLE.put("PlayerHarvestBlockEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "harvestAndBucketCancelResend"));
+        TABLE.put("PlayerBucketEntityEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "harvestAndBucketCancelResend"));
+        TABLE.put("RaidTriggerEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerRaidEventHooksTest#raidTriggerCancelTakesTheOmenAndStartsNothing"));
         TABLE.put("PotionSplashEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PotionMobEventHooksTest#cancelledSplashShowsNothingButThePotionIsGone"));
         TABLE.put("WaterBottleSplashEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PotionMobEventHooksTest#cancelledSplashShowsNothingButThePotionIsGone"));
         TABLE.put("LingeringPotionSplashEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PotionMobEventHooksTest#cancelledSplashShowsNothingButThePotionIsGone"));

@@ -42,22 +42,18 @@ public final class Teleports {
         return w != null ? w : source.level();
     }
 
-    /** 대상의 지금 차원 안에서 옮긴다(teleport(source, target, 대상 차원, …)). */
-    static java.util.concurrent.CompletableFuture<Void> teleport(CommandSource source, Rider target, double x, double y, double z, float yaw, float pitch) {
-        return teleport(source, target, target.dimensionKey(), x, y, z, yaw, pitch);
-    }
-
     /**
      * 대상을 dimension 의 (x, y, z) 로 옮기고 회전을 맞춘다(바닐라 TeleportCommand.performTeleport → Entity.teleportTo(level, …)).
      * 일은 대상의 주인 스레드로 보낸다.
      * 플레이어: 목적 레벨에 포스트 텔레포트 티켓(5틱), 탈것에서 내리고, 자던 중이면 깨운 뒤 같은 차원이면 연결의 보정 텔레포트,
-     * 다른 차원이면 차원 변경(속도 0, 도착 뒤 처리 없음).
+     * 다른 차원이면 Paper 처럼 플러그인 텔레포트와 같은 길(CraftPlayer.teleport). 어느 쪽이든 PlayerTeleportEvent 의 원인은 COMMAND.
+     * entityEvent 면 그 밖의 엔티티는 EntityTeleportEvent 를 거친다(/tp 만 — /spreadplayers 는 Paper 도 부르지 않는다). 취소하면 그 엔티티만 그대로다.
      * 그 밖, 같은 차원: 위치·회전, 승객 자리, 수평 이동만 남기고(y 속도 0) 땅에 선 상태로, 길 찾기 중단.
      * 그 밖, 다른 차원: 승객을 내리고 목적 차원에 새로 만든다(속도 그대로 — 바닐라는 속도·땅·길 찾기 손질을 옛 엔티티에 한다).
      * 일이 끝나면(주인을 못 찾아 건너뛴 경우도) 완료되는 future 를 돌려준다.
      */
     static java.util.concurrent.CompletableFuture<Void> teleport(CommandSource source, Rider target, String dimension,
-                                                                 double x, double y, double z, float yaw, float pitch) {
+                                                                 double x, double y, double z, float yaw, float pitch, boolean entityEvent) {
         var done = new java.util.concurrent.CompletableFuture<Void>();
         World world = worldOf(source, target);
         World dest = source.getServer().world(dimension);
@@ -68,13 +64,16 @@ public final class Teleports {
         } else if (target instanceof Entity en) {
             org.domi.furnace.server.command.EntityOps.runOnOwner(source, en, e -> {
                 try {
-                    if (e.isRemoved()) {
+                    var to = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(across ? dimension : e.dimensionKey(), x, y, z, yaw, pitch);
+                    if (entityEvent && !e.isRemoved()) to = e.level().gameEvents().entityTeleport(e, to);
+                    if (e.isRemoved() || to == null) {
                         done.complete(null);
-                    } else if (across) {
-                        if (!e.teleportToDimension(dimension, x, y, z, yaw, pitch, () -> done.complete(null))) done.complete(null);
+                    } else if (!to.dimension().equals(e.dimensionKey())) {
+                        if (source.getServer().world(to.dimension()) == null
+                                || !e.teleportToDimension(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.pitch(), () -> done.complete(null))) done.complete(null);
                     } else {
-                        e.teleportSameLevel(x, y, z, yaw, pitch);
-                        if (e instanceof LivingEntity le) le.setYHeadRot(yaw);
+                        e.teleportSameLevel(to.x(), to.y(), to.z(), to.yaw(), to.pitch());
+                        if (e instanceof LivingEntity le) le.setYHeadRot(to.yaw());
                         e.setDeltaMovement(e.vx(), 0.0, e.vz());
                         e.setOnGround(true);
                         if (e instanceof PathfinderMob m) m.getNavigation().stop();
@@ -101,10 +100,13 @@ public final class Teleports {
                 if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
                 if (p.isSleeping()) PlayerSleeping.stopSleepInBed(p, region.level(), true, true);
                 if (p.dimension().equals(dimension) || source.getServer().world(dimension) == null) {
-                    p.teleportTo(x, y, z, yaw, pitch);
+                    p.teleportTo(x, y, z, yaw, pitch, "COMMAND");
                     done.complete(null);
-                } else if (!region.teleportAcross(p, dimension, x, y, z, yaw, pitch, () -> done.complete(null))) {
-                    done.completeExceptionally(org.domi.furnace.server.command.EntityOps.ownerNotFound(p));   // runOnPlayerOwner 가 같은 region 스레드 작업 안에서 players 에 있음을 확인했고 그 사이 다른 코드가 돌지 않으므로 players.remove 는 실패하지 않는다
+                } else {
+                    region.setCamera(p, null);   // Paper ServerPlayer.teleportTo(level, …) 의 첫 줄
+                    // 취소됐거나 옮길 수 없으면 거짓 — 명령은 바닐라처럼 성공으로 센다
+                    if (!p.pluginTeleportToWorld(source.getServer().world(dimension), x, y, z, yaw, pitch, "COMMAND", 0, ok -> done.complete(null),
+                            source.getServer()::world)) done.complete(null);
                 }
             } catch (Throwable t) {
                 done.completeExceptionally(t);

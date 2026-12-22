@@ -213,7 +213,9 @@ public final class SimplePluginManager implements PluginManager {
             try {
                 rl.callEvent(event);
             } catch (Throwable ex) {
-                server.getLogger().log(Level.SEVERE, "Could not pass event " + event.getEventName() + " to " + rl.getPlugin().getDescription().getFullName(), ex);
+                String message = "Could not pass event " + event.getEventName() + " to " + rl.getPlugin().getDescription().getFullName();
+                server.getLogger().log(Level.SEVERE, message, ex);
+                org.domi.furnace.compat.paper.ServerExceptions.event(rl, event, message, ex);
             }
         }
     }

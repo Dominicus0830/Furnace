@@ -315,19 +315,23 @@ public final class Raid {
             boolean was = active;
             active = level.hasChunkAt(center);
             if (level.difficulty() == 0) {
-                stop();
+                stop(org.domi.furnace.api.event.world.RaidStopEvent.Reason.PEACE);
                 return;
             }
             if (was != active) setBarVisible(active);
             if (!active) return;
             if (!level.isVillage(center)) moveRaidCenterToNearbyVillageSection();
             if (!level.isVillage(center)) {
-                if (groupsSpawned > 0) status = Status.LOSS;
-                else stop();
+                if (groupsSpawned > 0) {
+                    status = Status.LOSS;
+                    level.gameEvents().raidFinish(this, List.of());
+                } else {
+                    stop(org.domi.furnace.api.event.world.RaidStopEvent.Reason.NOT_IN_VILLAGE);
+                }
             }
             ticksActive++;
             if (ticksActive >= MAX_DURATION) {
-                stop();
+                stop(org.domi.furnace.api.event.world.RaidStopEvent.Reason.TIMEOUT);
                 return;
             }
             int alive = getTotalRaidersAlive();
@@ -375,7 +379,7 @@ public final class Raid {
                     k++;
                 }
                 if (k > 3) {
-                    stop();
+                    stop(org.domi.furnace.api.event.world.RaidStopEvent.Reason.UNSPAWNABLE);
                     break;
                 }
             }
@@ -384,20 +388,23 @@ public final class Raid {
                     postRaidTicks++;
                 } else {
                     status = Status.VICTORY;
+                    List<Player> winners = new ArrayList<>();
                     for (UUID u : heroesOfTheVillage) {
                         Player p = findPlayer(u);
                         if (p != null && !p.isSpectator()) {
                             p.vitals().addEffect(new MobEffectInstance(MobEffect.HERO_OF_THE_VILLAGE, 48000, raidOmenLevel - 1, false, false, true));
                             p.awardStat("minecraft:raid_win", 1);
                             p.triggerAdvancement(a -> a.triggerPlayerOnly("minecraft:hero_of_the_village"));   // 바닐라 HERO_OF_THE_VILLAGE
+                            winners.add(p);
                         }
                     }
+                    level.gameEvents().raidFinish(this, winners);
                 }
             }
         } else if (isOver()) {
             celebrationTicks++;
             if (celebrationTicks >= MAX_CELEBRATION_TICKS) {
-                stop();
+                stop(org.domi.furnace.api.event.world.RaidStopEvent.Reason.FINISHED);
                 return;
             }
             if (celebrationTicks % 20 == 0) {
@@ -467,7 +474,8 @@ public final class Raid {
 
     /** spawnGroup: 종류 순서대로 기본 수 + 추가 수(Raid 전용 난수). 첫 지도자 가능 몹이 파도 대장, 파괴수는 파도에 따라 기수를 태운다. */
     public void spawnGroup(Pos pos) {
-        boolean leader = false;
+        Raider leader = null;
+        List<Raider> spawned = new ArrayList<>();
         int wave = groupsSpawned + 1;
         totalHealth = 0.0F;
         DifficultyInstance di = level.getCurrentDifficultyAt(pos);
@@ -477,12 +485,13 @@ public final class Raid {
             int k = 0;
             for (int l = 0; l < j; l++) {
                 if (!(Entities.create(level, t.entityType) instanceof Raider r)) break;
-                if (!leader && r.canBeLeader()) {
+                if (leader == null && r.canBeLeader()) {
                     r.setPatrolLeader(true);
                     setLeader(wave, r);
-                    leader = true;
+                    leader = r;
                 }
                 joinRaid(wave, r, pos, false);
+                spawned.add(r);
                 if (t == RaiderType.RAVAGER) {
                     Raider rider = null;
                     if (wave == getNumGroups(2)) rider = Entities.create(level, "minecraft:pillager") instanceof Raider x ? x : null;
@@ -495,6 +504,7 @@ public final class Raid {
                         joinRaid(wave, rider, pos, false);
                         rider.moveTo(pos.x(), pos.y(), pos.z(), 0.0F, 0.0F);
                         rider.startRiding(r);
+                        spawned.add(rider);
                     }
                 }
             }
@@ -502,6 +512,7 @@ public final class Raid {
         waveSpawnPos = null;
         groupsSpawned++;
         updateBossbar();
+        level.gameEvents().raidSpawnWave(this, leader, spawned);
     }
 
     /** joinRaid. */
@@ -587,6 +598,12 @@ public final class Raid {
             }
         }
         for (Raider r : remove) removeFromRaid(r, true);
+    }
+
+    /** 까닭이 있는 멈춤: RaidStopEvent 를 부르고 멈춘다(Paper 가 부르는 다섯 자리). */
+    private void stop(org.domi.furnace.api.event.world.RaidStopEvent.Reason reason) {
+        level.gameEvents().raidStop(this, reason);
+        stop();
     }
 
     public void stop() {

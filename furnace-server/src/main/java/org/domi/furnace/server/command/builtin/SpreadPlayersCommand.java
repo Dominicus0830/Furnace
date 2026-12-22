@@ -363,7 +363,7 @@ public final class SpreadPlayersCommand {
             List<CompletableFuture<Void>> moves = new java.util.ArrayList<>(placements.size());
             for (Placement p : placements) {
                 float yaw = p.target().riderYRot(), pitch = p.target().riderXRot();
-                moves.add(Teleports.teleport(source, p.target(), dimension, p.x(), p.y(), p.z(), yaw, pitch));
+                moves.add(Teleports.teleport(source, p.target(), dimension, p.x(), p.y(), p.z(), yaw, pitch, false));
             }
             return org.domi.furnace.server.command.EntityOps.awaitAsync(source, CompletableFuture.allOf(moves.toArray(new CompletableFuture[0])), v -> {
                 source.sendSuccess(() -> Text.translatable("commands.spreadplayers.success." + (respectTeams ? "teams" : "entities"),

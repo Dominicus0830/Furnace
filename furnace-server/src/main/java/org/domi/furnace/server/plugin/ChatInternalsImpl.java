@@ -25,13 +25,19 @@ public final class ChatInternalsImpl implements ChatInternals {
         if (VanillaArgs.serverThread()) {
             // 서버 스레드(플러그인 명령 본문)에서는 바로 푼다 — 전역에서 끝나는 future 를 전역에서 기다리면 멈춘다
             try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
-                return java.util.concurrent.CompletableFuture.completedFuture(view(
-                        org.domi.furnace.server.command.arguments.MessageArgument.resolveChatMessageNow(src, m.message(), argument)));
+                var resolved = org.domi.furnace.server.command.arguments.MessageArgument.resolveChatMessageNow(src, m.message(), argument);
+                if (!decoratesCommands()) return java.util.concurrent.CompletableFuture.completedFuture(view(resolved));
+                // 꾸밈은 비동기 이벤트라 채팅 실행기에서 돌고 거기서 끝난다(서버 스레드에서 기다려도 풀리게)
+                return java.util.concurrent.CompletableFuture.supplyAsync(() -> view(decorateCommand(src.getPlayer(), resolved)),
+                        org.domi.furnace.server.chat.ChatChain.executor());
             } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException e) {
                 return java.util.concurrent.CompletableFuture.failedFuture(VanillaArgs.error(e));
             }
         }
-        return org.domi.furnace.server.command.arguments.MessageArgument.resolveChatMessage(src, m.message(), argument).thenApply(ChatInternalsImpl::view);
+        return org.domi.furnace.server.command.arguments.MessageArgument.resolveChatMessage(src, m.message(), argument)
+                .thenCompose(resolved -> !decoratesCommands() ? java.util.concurrent.CompletableFuture.completedFuture(resolved)
+                        : java.util.concurrent.CompletableFuture.supplyAsync(() -> decorateCommand(src.getPlayer(), resolved), org.domi.furnace.server.chat.ChatChain.executor()))
+                .thenApply(ChatInternalsImpl::view);
     }
 
     @Override
@@ -54,6 +60,19 @@ public final class ChatInternalsImpl implements ChatInternals {
         Decorator d = decorator;
         if (d == null || !d.active()) return message;
         return d.decorate(host.player(player), message);
+    }
+
+    /** 명령의 메시지 인자를 꾸미는 처리기가 있는가. */
+    public boolean decoratesCommands() {
+        Decorator d = decorator;
+        return d != null && d.activeForCommands();
+    }
+
+    /** 명령 메시지 꾸밈(Paper MessageArgument 의 ChatDecorator 자리). player 는 명령을 낸 플레이어(아니면 null). */
+    public PlayerChatMessage decorateCommand(org.domi.furnace.server.entity.Player player, PlayerChatMessage message) {
+        Decorator d = decorator;
+        if (d == null) return message;
+        return message.withUnsignedContent(d.decorateCommand(player == null ? null : host.player(player), message.decoratedContent()));
     }
 
     /** 서버 메시지를 다리 보기로. */

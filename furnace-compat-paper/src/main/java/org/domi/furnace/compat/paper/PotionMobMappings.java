@@ -144,20 +144,8 @@ final class PotionMobMappings {
         EventBridge.reg(org.domi.furnace.api.event.entity.BatToggleSleepEvent.class, org.bukkit.event.entity.BatToggleSleepEvent.class,
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Bat bat ? new org.bukkit.event.entity.BatToggleSleepEvent(bat, f.awake()) : null, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.entity.PiglinBarterEvent.class, org.bukkit.event.entity.PiglinBarterEvent.class,
-                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Piglin piglin ? new org.bukkit.event.entity.PiglinBarterEvent(piglin, CompatItems.copyOf(f.input()), bukkit(f.outcome())) : null,
-                (f, b) -> {
-                    var now = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>();
-                    for (var s : b.getOutcome()) if (s != null) now.add(CompatItems.toFurnace(s));
-                    if (now.equals(f.outcome())) return;
-                    f.outcome().clear();
-                    f.outcome().addAll(now);
-                },
-                (f, b) -> {
-                    var now = bukkit(f.outcome());
-                    if (now.equals(b.getOutcome())) return;
-                    b.getOutcome().clear();
-                    b.getOutcome().addAll(now);
-                });
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Piglin piglin ? new org.bukkit.event.entity.PiglinBarterEvent(piglin, CompatItems.copyOf(f.input()), PlayerRaidMappings.bukkit(f.outcome())) : null,
+                (f, b) -> PlayerRaidMappings.store(f.outcome(), b.getOutcome()), (f, b) -> PlayerRaidMappings.show(b.getOutcome(), f.outcome()));
         EventBridge.reg(org.domi.furnace.api.event.entity.HorseJumpEvent.class, org.bukkit.event.entity.HorseJumpEvent.class,
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.AbstractHorse horse ? new org.bukkit.event.entity.HorseJumpEvent(horse, f.power()) : null,
                 (f, b) -> f.power(b.getPower()), (f, b) -> b.setPower(f.power()));
@@ -179,10 +167,4 @@ final class PotionMobMappings {
     }
 
     private static org.bukkit.entity.Villager.Profession profession(String key) { return Registry.VILLAGER_PROFESSION.get(NamespacedKey.fromString(key)); }
-
-    private static List<org.bukkit.inventory.ItemStack> bukkit(List<org.domi.furnace.api.item.ItemStack> list) {
-        var out = new java.util.ArrayList<org.bukkit.inventory.ItemStack>(list.size());
-        for (var s : list) if (s != null) out.add(CompatItems.copyOf(s));
-        return out;
-    }
 }
