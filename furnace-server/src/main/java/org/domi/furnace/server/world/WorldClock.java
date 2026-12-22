@@ -1,4 +1,5 @@
 // 전역 틱으로 진행하는 시간·날씨(바닐라 ServerLevel.tickTime·advanceWeatherCycle). 패킷은 sink 로 내보낸다.
+// 추가 월드는 월드마다 하나(Paper: 월드마다 level.dat). 주 월드의 네더·엔드는 바닐라처럼 오버월드 것을 함께 쓰다가 플러그인이 바꾸면 갈라진다.
 package org.domi.furnace.server.world;
 
 import java.util.Random;
@@ -41,8 +42,40 @@ public final class WorldClock {
     /** TimeSkipEvent 원인(API 열거형과 같은 차례). */
     public static final int SKIP_COMMAND = 0, SKIP_CUSTOM = 1, SKIP_NIGHT_SKIP = 2;
 
-    private static final String OVERWORLD = "minecraft:overworld";
+    /** 이 시계의 주인 월드(이벤트에 적힌다). */
+    private final String dimension;
     private volatile Hooks hooks = new Hooks() { };
+
+    public WorldClock() { this("minecraft:overworld"); }
+
+    public WorldClock(String dimension) { this.dimension = dimension; }
+
+    /** 저장된 시간·날씨로 시작하는 그 월드의 시계. */
+    public static WorldClock of(String dimension, org.domi.furnace.server.world.storage.LevelData d) {
+        WorldClock c = new WorldClock(dimension);
+        c.restore(d.gameTime, d.dayTime, d.clearWeatherTime, d.rainTime, d.thunderTime, d.raining, d.thundering);
+        return c;
+    }
+
+    /** 지금 시간·날씨를 level.dat 칸으로 옮긴다. */
+    public synchronized void saveTo(org.domi.furnace.server.world.storage.LevelData d) {
+        d.gameTime = gameTime;
+        d.dayTime = dayTime;
+        d.clearWeatherTime = clearWeatherTime;
+        d.rainTime = rainTime;
+        d.thunderTime = thunderTime;
+        d.raining = raining;
+        d.thundering = thundering;
+    }
+
+    /** 지금 시각에서 갈라져 나온 시계(날씨는 맑음 — 하늘빛 없는 차원의 level.dat 은 Paper 에서도 날씨가 흐르지 않아 늘 맑다). */
+    public synchronized WorldClock split(String dimension) {
+        WorldClock c = new WorldClock(dimension);
+        c.restore(gameTime, dayTime, 0, 0, 0, false, false);
+        c.tickCount = tickCount;
+        c.hooks = hooks;
+        return c;
+    }
 
     public void hooks(Hooks h) { hooks = h == null ? new Hooks() { } : h; }
 
@@ -125,7 +158,7 @@ public final class WorldClock {
 
     /** /weather (바닐라 setWeatherParameters). */
     public synchronized void setWeatherParameters(int clearTime, int weatherTime, boolean raining, boolean thundering) {
-        setWeatherParameters(OVERWORLD, clearTime, weatherTime, raining, thundering);
+        setWeatherParameters(dimension, clearTime, weatherTime, raining, thundering);
     }
 
     /** Paper ServerLevel.setWeatherParameters: 시간 셋을 먼저 정하고 비·천둥은 COMMAND 이벤트를 거친다. */
@@ -139,7 +172,7 @@ public final class WorldClock {
 
     /** 칸 하나씩 바꾸기(플러그인 API — Paper CraftWorld 의 setStorm·setWeatherDuration 등). null 인 칸은 그대로. */
     public synchronized void setWeather(Boolean raining, Boolean thundering, Integer rainTime, Integer thunderTime, Integer clearWeatherTime) {
-        setWeather(OVERWORLD, raining, thundering, rainTime, thunderTime, clearWeatherTime);
+        setWeather(dimension, raining, thundering, rainTime, thunderTime, clearWeatherTime);
     }
 
     /** 비·천둥은 PLUGIN 이벤트를 거친다(CraftWorld#setStorm·setThundering). 시간 칸은 이벤트 없이 바로. */
@@ -201,7 +234,7 @@ public final class WorldClock {
     public synchronized void skipNight(GameRules rules, Runnable wakeUpAllPlayers) {
         boolean cancelled = false;
         if (rules.getBoolean("doDaylightCycle")) {
-            var amount = hooks.timeSkip(OVERWORLD, SKIP_NIGHT_SKIP, nextMorning(dayTime) - dayTime);
+            var amount = hooks.timeSkip(dimension, SKIP_NIGHT_SKIP, nextMorning(dayTime) - dayTime);
             if (amount.isPresent()) dayTime += amount.getAsLong();
             else cancelled = true;
         }
@@ -211,9 +244,9 @@ public final class WorldClock {
 
     /** ServerLevel.resetWeatherCycle: SLEEP 이벤트를 거치고, 값이 꺼진 쪽만 시간을 0 으로. */
     public synchronized void resetWeatherCycle() {
-        changeRaining(OVERWORLD, false, CAUSE_SLEEP);
+        changeRaining(dimension, false, CAUSE_SLEEP);
         if (!raining) rainTime = 0;
-        changeThundering(OVERWORLD, false, CAUSE_SLEEP);
+        changeThundering(dimension, false, CAUSE_SLEEP);
         if (!thundering) thunderTime = 0;
     }
 
@@ -253,8 +286,8 @@ public final class WorldClock {
             thunderTime = j;
             rainTime = k;
             clearWeatherTime = i;
-            changeThundering(OVERWORLD, th, CAUSE_NATURAL);
-            changeRaining(OVERWORLD, ra, CAUSE_NATURAL);
+            changeThundering(dimension, th, CAUSE_NATURAL);
+            changeRaining(dimension, ra, CAUSE_NATURAL);
         }
         oThunderLevel = thunderLevel;
         thunderLevel = Math.clamp(thunderLevel + (thundering ? 0.01f : -0.01f), 0f, 1f);

@@ -1,0 +1,34 @@
+{
+ "name": "oneblock",
+ "plugins": [
+  "oneblock"
+ ],
+ "setup": [
+  "op Tester"
+ ],
+ "steps": [
+  {
+   "chat": "/ob join",
+   "wait": 6000
+  },
+  {
+   "chat": "/ob",
+   "wait": 3000
+  },
+  {
+   "close": true
+  },
+  {
+   "console": "data get entity Tester Pos",
+   "wait": 2000
+  },
+  {
+   "chat": "/ob leave",
+   "wait": 3000
+  },
+  {
+   "chat": "/ob version",
+   "wait": 2500
+  }
+ ]
+}

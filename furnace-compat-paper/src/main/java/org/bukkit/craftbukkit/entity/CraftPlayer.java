@@ -1488,7 +1488,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void sendRawMessage(java.util.UUID sender, String message) {
         if (message == null) throw new IllegalArgumentException("message cannot be null");   // CraftPlayer 와 같다
-        handle.sendMessage(Compat.message(message));
+        for (var line : Compat.messageLines(message)) handle.sendMessage(line);
     }
 
     @Override

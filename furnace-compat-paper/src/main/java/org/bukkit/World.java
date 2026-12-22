@@ -528,8 +528,7 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** 데이터가 효과마다 정해진 종류인 레벨 이벤트를 radius 칸 안 플레이어에게. */
     <T> void playEffect(Location location, Effect effect, T data, int radius);
 
-    // ---- 시간·날씨·스폰·폴더(T-141). Furnace 는 모든 차원이 오버월드의 시계와 날씨를 함께 쓴다(바닐라 DerivedLevelData) —
-    // 오버월드가 아닌 월드에서 바꾸면 아무 일도 하지 않는다(경고 한 번). Paper 는 월드마다 따로 가진다.
+    // ---- 시간·날씨·스폰·폴더(T-141). Paper 처럼 바꾸기는 그 월드에만 듣는다.
 
     /** 하루 시각 0..23999(getFullTime 의 24000 나머지). */
     long getTime();

@@ -1,15 +1,17 @@
 package net.minecraft.world.level;
 
 /**
- * 바닐라 게임 규칙 묶음(Mojang 이름 shim, T-203·NMS shim 5c). 값을 베끼지 않고 서버의 규칙({@link org.domi.furnace.api.world.GameRuleRegistry} —
- * /gamerule·Bukkit {@code World#setGameRule} 과 같은 상태)을 본다. 아무 스레드에서 읽고 쓴다.
- * <p>Paper 와 다른 점: Paper 는 월드마다 규칙을 따로 들지만 Furnace 는 서버에 한 벌이다(Bukkit 어댑터와 같다). 바꾸기는 {@code /gamerule} 처럼 즉시
- * 적용·알림이고, 이벤트({@code WorldGameRuleChangeEvent})는 내지 않는다 — Paper 도 이 NMS 길에서는 내지 않는다.
+ * 바닐라 게임 규칙 묶음(Mojang 이름 shim, T-203·NMS shim 5c). 값을 베끼지 않고 그 월드의 규칙(/gamerule·Bukkit {@code World#setGameRule} 과
+ * 같은 상태)을 본다. 아무 스레드에서 읽고 쓴다. 월드 없이 만든 묶음({@code new GameRules()})은 바닐라처럼 기본값에서 시작하는 따로 떨어진 값이다.
+ * <p>바꾸기는 {@code /gamerule} 처럼 즉시 적용·알림이고 그 월드만 바뀐다. 이벤트({@code WorldGameRuleChangeEvent})는 내지 않는다 — Paper 도 이
+ * NMS 길에서는 내지 않는다.
  * 규칙 상수 51개는 바닐라 1.21.1 순서·이름 그대로다(서버 jar 에서 기계로 뽑음).
  */
 class GameRules {
 
     private final org.domi.furnace.api.world.World world;
+    /** 월드 없는 묶음에서 바꾼 값(규칙 이름 → Boolean·Integer). */
+    private final java.util.Map<String, Object> detached = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 호환 모듈 전용 — world 는 규칙을 가진 월드(없으면 null). */
     public GameRules(org.domi.furnace.api.world.World world) { this.world = world; }
@@ -77,14 +79,23 @@ class GameRules {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public <T extends Value<T>> T getRule(Key<T> key) {
         Key raw = key;
-        return (T) (key.bool ? new BooleanValue(raw) : new IntegerValue(raw));
+        return (T) (key.bool ? new BooleanValue(this, raw) : new IntegerValue(this, raw));
     }
 
     public boolean getBoolean(Key<BooleanValue> key) { return getRule(key).get(); }
 
     public int getInt(Key<IntegerValue> key) { return getRule(key).get(); }
 
-    private static org.domi.furnace.api.world.GameRuleRegistry registry() { return org.domi.furnace.api.Furnace.server().gameRules(); }
+    private <V> V read(org.domi.furnace.api.world.GameRule<V> rule) {
+        if (world != null) return world.gameRule(rule);
+        Object v = detached.get(rule.name());
+        return v != null ? rule.type().cast(v) : org.domi.furnace.api.Furnace.server().gameRules().defaultValue(rule);
+    }
+
+    private <V> void write(org.domi.furnace.api.world.GameRule<V> rule, V value) {
+        if (world != null) world.setGameRule(rule, value);
+        else detached.put(rule.name(), value);
+    }
 
     /** 바닐라 규칙 열쇠: 이름(예: doDaylightCycle)으로 구별된다. */
     public static final class Key<T extends Value<T>> {
@@ -115,11 +126,15 @@ class GameRules {
         }
     }
 
-    /** 바닐라 규칙 값. 서버의 그 규칙을 가리키는 보기다(같은 열쇠의 보기는 모두 같은 값을 본다). */
+    /** 바닐라 규칙 값. 그 묶음의 규칙을 가리키는 보기다(같은 월드·같은 열쇠의 보기는 모두 같은 값을 본다). */
     public abstract static class Value<T extends Value<T>> {
+        final GameRules rules;
         final Key<T> key;
 
-        Value(Key<T> key) { this.key = key; }
+        Value(GameRules rules, Key<T> key) {
+            this.rules = rules;
+            this.key = key;
+        }
 
         /** 바닐라 serialize: 지금 값의 글자. */
         public abstract String serialize();
@@ -129,24 +144,24 @@ class GameRules {
     }
 
     public static class BooleanValue extends Value<BooleanValue> {
-        BooleanValue(Key<BooleanValue> key) { super(key); }
+        BooleanValue(GameRules rules, Key<BooleanValue> key) { super(rules, key); }
 
-        public boolean get() { return registry().get(key.<Boolean>furnace()); }
+        public boolean get() { return rules.read(key.<Boolean>furnace()); }
 
         /** Paper set(값, 레벨): 바꾸고 규칙의 효과·알림(/gamerule 과 같다). */
-        public void set(boolean value, net.minecraft.server.level.ServerLevel level) { registry().set(key.<Boolean>furnace(), value); }
+        public void set(boolean value, net.minecraft.server.level.ServerLevel level) { rules.write(key.<Boolean>furnace(), value); }
 
         @Override
         public String serialize() { return Boolean.toString(get()); }
     }
 
     public static class IntegerValue extends Value<IntegerValue> {
-        IntegerValue(Key<IntegerValue> key) { super(key); }
+        IntegerValue(GameRules rules, Key<IntegerValue> key) { super(rules, key); }
 
-        public int get() { return registry().get(key.<Integer>furnace()); }
+        public int get() { return rules.read(key.<Integer>furnace()); }
 
         /** Paper set(값, 레벨): 바꾸고 규칙의 효과·알림(/gamerule 과 같다). */
-        public void set(int value, net.minecraft.server.level.ServerLevel level) { registry().set(key.<Integer>furnace(), value); }
+        public void set(int value, net.minecraft.server.level.ServerLevel level) { rules.write(key.<Integer>furnace(), value); }
 
         @Override
         public String serialize() { return Integer.toString(get()); }
