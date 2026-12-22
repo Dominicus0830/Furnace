@@ -34,11 +34,14 @@ public final class EntityStore {
      * 클래스별 목록은 전체 목록을 그 클래스로 거른 것과 순서까지 같다(넣기·빼기를 같이 한다).
      * 전체 목록은 자리 배열이다: 빼면 그 자리를 비워 두고(뒤를 당기지 않는다 — TNT 수천 개가 든 구역에서 하나씩 빠질 때 O(1)) 배열이 차면 순서대로 다시 채운다.
      * 자리마다 위치를 나란히 들고 있어({@link Entity#setPosRaw} 가 고친다) 폭발이 엔티티 객체를 만지지 않고 먼 것을 거른다.
+     * 경계 상자도 나란히 들고 있어(엔티티가 상자를 바꿀 때마다 고친다) 상자 조회가 겹치는 엔티티의 객체만 만진다.
+     * 붐비는 구역은 1칸 너비 기둥 16×16 으로 나눈 색인을 더 둔다({@link #near}) — 한 구역에 수천이 몰려 서로를 훑으면 전부 견주기가 n² 이 된다. 찾은 것은 자리 번호로 정렬해 순서를 지킨다.
      */
     static final class Section {
         /** 넣은 순서. 빠진 자리는 null(위치는 NaN — 어떤 거리 비교에도 걸리지 않는다). [0, size) 만 본다. */
         Entity[] all = new Entity[8];
         private double[] xs = new double[8], ys = new double[8], zs = new double[8];
+        private double[] x0 = new double[8], y0 = new double[8], z0 = new double[8], x1 = new double[8], y1 = new double[8], z1 = new double[8];
         int size;
         private int live;
         /** 든 엔더 드래곤 수(폭발은 부위 때문에 드래곤을 거리로 거를 수 없다). */
@@ -64,6 +67,7 @@ public final class EntityStore {
             xs[i] = e.x();
             ys[i] = e.y();
             zs[i] = e.z();
+            box(i, e.boundingBox());
             e.section = this;
             e.sectionSlot = i;
         }
@@ -77,6 +81,12 @@ public final class EntityStore {
                 xs = java.util.Arrays.copyOf(xs, cap);
                 ys = java.util.Arrays.copyOf(ys, cap);
                 zs = java.util.Arrays.copyOf(zs, cap);
+                x0 = java.util.Arrays.copyOf(x0, cap);
+                y0 = java.util.Arrays.copyOf(y0, cap);
+                z0 = java.util.Arrays.copyOf(z0, cap);
+                x1 = java.util.Arrays.copyOf(x1, cap);
+                y1 = java.util.Arrays.copyOf(y1, cap);
+                z1 = java.util.Arrays.copyOf(z1, cap);
             }
             int m = 0;
             for (int i = 0; i < n; i++) {
@@ -86,10 +96,17 @@ public final class EntityStore {
                 xs[m] = xs[i];
                 ys[m] = ys[i];
                 zs[m] = zs[i];
+                x0[m] = x0[i];
+                y0[m] = y0[i];
+                z0[m] = z0[i];
+                x1[m] = x1[i];
+                y1[m] = y1[i];
+                z1[m] = z1[i];
                 e.sectionSlot = m++;
             }
             if (all == old) java.util.Arrays.fill(all, m, n, null);
             size = m;
+            indexed = false;   // 자리 번호가 바뀌었다
         }
 
         void remove(Entity e) {
@@ -102,11 +119,130 @@ public final class EntityStore {
             }
             all[i] = null;
             xs[i] = Double.NaN;
+            x0[i] = Double.NaN;
             live--;
-            if (live == 0) size = 0;
+            if (indexed) unlink(i);
+            if (live == 0) {
+                size = 0;
+                indexed = false;
+            }
             if (e instanceof EnderDragon) dragons--;
-            for (int k = 0; k < classes.length; k++) if (classes[k].isInstance(e)) lists[k].remove(e);
+            for (int k = 0; k < classes.length; k++) if (classes[k].isInstance(e)) removeFrom(lists[k], e, i);
         }
+
+        /** 클래스별 목록에서 뺀다. 목록도 넣은 순서라 자리 번호가 오름차순이다 — 이진 탐색으로 찾고, 자리가 남의 것이 된 드문 때만 처음부터 찾는다. */
+        private static void removeFrom(ArrayList<Entity> list, Entity e, int slot) {
+            int lo = 0, hi = list.size() - 1;
+            while (lo <= hi) {
+                int mid = lo + hi >>> 1, at = list.get(mid).sectionSlot;
+                if (list.get(mid) == e) {
+                    list.remove(mid);
+                    return;
+                }
+                if (at < slot) lo = mid + 1;
+                else hi = mid - 1;
+            }
+            list.remove(e);
+        }
+
+        // ---- 기둥 색인(붐비는 구역만, 처음 조회할 때 만든다)
+
+        /** 이만큼은 살아 있어야 색인을 쓴다. */
+        private static final int CROWD = 48;
+        private boolean indexed;
+        /** 색인의 (0, 0) 기둥 좌표. 상자가 구역 밖으로 나가면 가장자리 기둥으로 친다(넣기와 찾기가 같은 규칙이라 빠뜨리지 않는다). */
+        private int baseX, baseZ;
+        /** 색인에 든 상자의 가장 큰 너비(x·z). */
+        private double widest;
+        /** 기둥마다 첫 자리와 수, 자리마다 앞·뒤 자리와 기둥(-1 없음). */
+        private int[] head, count, prev, next, column;
+        /** 찾은 자리를 담는 버퍼: [0] 이 개수. 쓰는 동안은 null(조회 안의 조회는 새 것을 받는다). */
+        private int[] spare;
+
+        private static int clamp(int c) { return c < 0 ? 0 : Math.min(c, 15); }
+
+        private void index() {
+            if (head == null) {
+                head = new int[256];
+                count = new int[256];
+            }
+            if (column == null || column.length != all.length) {
+                prev = new int[all.length];
+                next = new int[all.length];
+                column = new int[all.length];
+            }
+            java.util.Arrays.fill(head, -1);
+            java.util.Arrays.fill(count, 0);
+            java.util.Arrays.fill(column, -1);
+            widest = 0.0;
+            for (int i = 0; i < size; i++) {
+                if (all[i] == null) continue;
+                baseX = Entity.floor(xs[i]) & ~15;
+                baseZ = Entity.floor(zs[i]) & ~15;
+                break;
+            }
+            indexed = true;
+            for (int i = 0; i < size; i++) if (all[i] != null) link(i);
+        }
+
+        /** 자리 i 를 상자의 작은 쪽 모서리가 있는 기둥에 둔다. */
+        private void link(int i) {
+            double w = Math.max(x1[i] - x0[i], z1[i] - z0[i]);
+            if (w > widest) widest = w;
+            int c = clamp(Entity.floor(z0[i]) - baseZ) << 4 | clamp(Entity.floor(x0[i]) - baseX);
+            if (column[i] == c) return;
+            unlink(i);
+            int h = head[c];
+            column[i] = c;
+            prev[i] = -1;
+            next[i] = h;
+            if (h >= 0) prev[h] = i;
+            head[c] = i;
+            count[c]++;
+        }
+
+        private void unlink(int i) {
+            int c = column[i];
+            if (c < 0) return;
+            column[i] = -1;
+            count[c]--;
+            if (prev[i] >= 0) next[prev[i]] = next[i];
+            else head[c] = next[i];
+            if (next[i] >= 0) prev[next[i]] = prev[i];
+        }
+
+        /**
+         * 상자와 겹치는(nextHit 과 같은 비교) 자리들을 오름차순으로 [1..] 에, 개수를 [0] 에. 다 쓰면 {@link #release} 로 돌려준다.
+         * 한산하거나 둘레 기둥에 든 것이 많아 전부 훑는 편이 나으면 null.
+         */
+        int[] near(AABB box) {
+            if (live < CROWD) return null;
+            if (!indexed) index();
+            // 겹치면 x0 < 상자 끝 이고 x0 > 상자 처음 - 너비 다. 뺄셈 반올림을 덮게 조금 넓힌다
+            int ax = clamp(Entity.floor(box.minX() - widest - 1.0E-3) - baseX), bx = clamp(Entity.floor(box.maxX()) - baseX);
+            int az = clamp(Entity.floor(box.minZ() - widest - 1.0E-3) - baseZ), bz = clamp(Entity.floor(box.maxZ()) - baseZ);
+            if ((bx - ax + 1) * (bz - az + 1) > 128) return null;
+            int n = 0;
+            for (int cz = az; cz <= bz; cz++) for (int cx = ax; cx <= bx; cx++) n += count[cz << 4 | cx];
+            if (n * 3 > size) return null;
+            int[] out = spare;
+            spare = null;
+            if (out == null || out.length <= n) out = new int[Math.max(16, n * 2)];
+            double qx0 = box.minX(), qy0 = box.minY(), qz0 = box.minZ(), qx1 = box.maxX(), qy1 = box.maxY(), qz1 = box.maxZ();
+            int k = 0;
+            for (int cz = az; cz <= bz; cz++) {
+                for (int cx = ax; cx <= bx; cx++) {
+                    for (int i = head[cz << 4 | cx]; i >= 0; i = next[i]) {
+                        if (x0[i] < qx1 && x1[i] > qx0 && z0[i] < qz1 && z1[i] > qz0 && y0[i] < qy1 && y1[i] > qy0) out[++k] = i;
+                    }
+                }
+            }
+            out[0] = k;
+            if (k > 1) java.util.Arrays.sort(out, 1, k + 1);
+            return out;
+        }
+
+        void release(int[] near) { spare = near; }
 
         /** 자리 i 의 엔티티가 움직였다. */
         void position(int i, double x, double y, double z) {
@@ -115,16 +251,48 @@ public final class EntityStore {
             zs[i] = z;
         }
 
+        /** 자리 i 의 엔티티의 경계 상자가 바뀌었다. */
+        void box(int i, AABB b) {
+            x0[i] = b.minX();
+            y0[i] = b.minY();
+            z0[i] = b.minZ();
+            x1[i] = b.maxX();
+            y1[i] = b.maxY();
+            z1[i] = b.maxZ();
+            if (indexed) link(i);
+        }
+
+        /** 자리 i 부터 상자와 겹치는(AABB.intersects 와 같은 비교) 첫 자리. 없으면 -1. 빈 자리는 x0 이 NaN 이라 걸리지 않는다. */
+        int nextHit(int i, AABB box) {
+            double qx0 = box.minX(), qy0 = box.minY(), qz0 = box.minZ(), qx1 = box.maxX(), qy1 = box.maxY(), qz1 = box.maxZ();
+            double[] x0 = this.x0, x1 = this.x1;
+            for (int n = size; i < n; i++) {
+                if (x0[i] < qx1 && x1[i] > qx0 && z0[i] < qz1 && z1[i] > qz0 && y0[i] < qy1 && y1[i] > qy0) return i;
+            }
+            return -1;
+        }
+
         /** 상자와 겹치는 그 클래스(null 이면 모두)의 엔티티를 넣은 순서로 out 에 더한다(null 이면 만든다). */
         ArrayList<Entity> hits(AABB box, Class<?> cls, ArrayList<Entity> out) {
-            if (cls == null || cls.isAssignableFrom(Entity.class)) {
-                for (int i = 0, n = size; i < n; i++) {
+            boolean any = cls == null || cls.isAssignableFrom(Entity.class);
+            ArrayList<Entity> list = any ? null : find(cls);
+            // 그 클래스가 드물면 그 목록만, 아니면 색인이나 상자 배열로(객체를 하나씩 만지는 것보다 싸다). 순서는 어느 쪽이든 넣은 순서다
+            if (any || list.size() * 4 > size) {
+                int[] near = near(box);
+                if (near != null) {
+                    for (int k = 1; k <= near[0]; k++) {
+                        Entity e = all[near[k]];
+                        if (any || cls.isInstance(e)) (out == null ? out = new ArrayList<>(4) : out).add(e);
+                    }
+                    release(near);
+                    return out;
+                }
+                for (int i = nextHit(0, box); i >= 0; i = nextHit(i + 1, box)) {
                     Entity e = all[i];
-                    if (e != null && e.boundingBox().intersects(box)) (out == null ? out = new ArrayList<>(4) : out).add(e);
+                    if (any || cls.isInstance(e)) (out == null ? out = new ArrayList<>(4) : out).add(e);
                 }
                 return out;
             }
-            ArrayList<Entity> list = find(cls);
             for (int i = 0, n = list.size(); i < n; i++) {
                 Entity e = list.get(i);
                 if (e.boundingBox().intersects(box)) (out == null ? out = new ArrayList<>(4) : out).add(e);
@@ -312,15 +480,11 @@ public final class EntityStore {
         int x0 = Entity.floor(box.minX() - 2.0) >> 4, y0 = Entity.floor(box.minY() - 4.0) >> 4, z0 = Entity.floor(box.minZ() - 2.0) >> 4;
         int x1 = Entity.floor(box.maxX() + 2.0) >> 4, y1 = Entity.floor(box.maxY() + 0.0) >> 4, z1 = Entity.floor(box.maxZ() + 2.0) >> 4;
         // TreeMap 순서(마스크된 z, y 순)를 유지하면서 칸마다 직접 조회한다(열 전체 스캔·목록 복사 없이).
-        // 범위가 0 을 가로지르지 않으면 오름차순이 곧 마스크 순서라 배열을 만들지 않는다(X1: 깔때기·밀기 조회마다 할당하던 것).
-        boolean wrapZ = z0 < 0 != z1 < 0, wrapY = y0 < 0 != y1 < 0;
-        int[] zs = wrapZ ? maskedOrder(z0, z1, 4194303) : null, ys = wrapY ? maskedOrder(y0, y1, 1048575) : null;
         for (int sx = x0; sx <= x1; sx++) {
-            for (int zi = 0, zn = wrapZ ? zs.length : z1 - z0 + 1; zi < zn; zi++) {
-                int sz = wrapZ ? zs[zi] : z0 + zi;
-                for (int yi = 0, yn = wrapY ? ys.length : y1 - y0 + 1; yi < yn; yi++) {
-                    int sy = wrapY ? ys[yi] : y0 + yi;
-                    Section sec = section(Entity.sectionKey(sx, sy, sz));
+            for (int zi = 0, zn = z1 - z0; zi <= zn; zi++) {
+                int sz = masked(z0, z1, zi);
+                for (int yi = 0, yn = y1 - y0; yi <= yn; yi++) {
+                    Section sec = section(Entity.sectionKey(sx, masked(y0, y1, yi), sz));
                     if (sec == null) continue;
                     ArrayList<Entity> hit = sec.hits(box, cls, null);
                     if (hit != null) for (Entity ent : hit) out.accept(ent);
@@ -331,24 +495,23 @@ public final class EntityStore {
 
     /**
      * forEachIn 과 같은 순서로, 사본 없이 돈다(밀기용: 콜백이 저장소를 바꾸지 않아야 한다).
-     * 구역 범위가 한 부호 안이면 순서 배열도 만들지 않는다.
      */
     public void forEachInNoCopy(AABB box, Consumer<Entity> out) {
         int x0 = Entity.floor(box.minX() - 2.0) >> 4, y0 = Entity.floor(box.minY() - 4.0) >> 4, z0 = Entity.floor(box.minZ() - 2.0) >> 4;
         int x1 = Entity.floor(box.maxX() + 2.0) >> 4, y1 = Entity.floor(box.maxY() + 0.0) >> 4, z1 = Entity.floor(box.maxZ() + 2.0) >> 4;
-        boolean wrapZ = z0 < 0 != z1 < 0, wrapY = y0 < 0 != y1 < 0;
-        int[] zs = wrapZ ? maskedOrder(z0, z1, 4194303) : null, ys = wrapY ? maskedOrder(y0, y1, 1048575) : null;
         for (int sx = x0; sx <= x1; sx++) {
-            for (int zi = 0, zn = wrapZ ? zs.length : z1 - z0 + 1; zi < zn; zi++) {
-                int sz = wrapZ ? zs[zi] : z0 + zi;
-                for (int yi = 0, yn = wrapY ? ys.length : y1 - y0 + 1; yi < yn; yi++) {
-                    int sy = wrapY ? ys[yi] : y0 + yi;
-                    Section sec = section(Entity.sectionKey(sx, sy, sz));
+            for (int zi = 0, zn = z1 - z0; zi <= zn; zi++) {
+                int sz = masked(z0, z1, zi);
+                for (int yi = 0, yn = y1 - y0; yi <= yn; yi++) {
+                    Section sec = section(Entity.sectionKey(sx, masked(y0, y1, yi), sz));
                     if (sec == null) continue;
-                    for (int i = 0, n = sec.size; i < n; i++) {
-                        Entity ent = sec.all[i];
-                        if (ent != null && ent.boundingBox().intersects(box)) out.accept(ent);
+                    int[] near = sec.near(box);
+                    if (near == null) {
+                        for (int i = sec.nextHit(0, box); i >= 0; i = sec.nextHit(i + 1, box)) out.accept(sec.all[i]);
+                        continue;
                     }
+                    for (int k = 1; k <= near[0]; k++) out.accept(sec.all[near[k]]);
+                    sec.release(near);
                 }
             }
         }
@@ -364,14 +527,13 @@ public final class EntityStore {
     public Entity[] collectBlast(Entity except, AABB box, double cx, double cy, double cz, double reach, Entity[] buf, Consumer<PrimedTnt> push) {
         int x0 = Entity.floor(box.minX() - 2.0) >> 4, y0 = Entity.floor(box.minY() - 4.0) >> 4, z0 = Entity.floor(box.minZ() - 2.0) >> 4;
         int x1 = Entity.floor(box.maxX() + 2.0) >> 4, y1 = Entity.floor(box.maxY() + 0.0) >> 4, z1 = Entity.floor(box.maxZ() + 2.0) >> 4;
-        int[] zs = z0 < 0 != z1 < 0 ? maskedOrder(z0, z1, 4194303) : null, ys = y0 < 0 != y1 < 0 ? maskedOrder(y0, y1, 1048575) : null;
         double far = reach * reach * (1.0 + 1.0E-6);   // 반올림 여유 — 정확한 판정은 폭발이 다시 한다
         int n = 0;
         for (int sx = x0; sx <= x1; sx++) {
             for (int zi = 0; zi <= z1 - z0; zi++) {
-                int sz = zs != null ? zs[zi] : z0 + zi;
+                int sz = masked(z0, z1, zi);
                 for (int yi = 0; yi <= y1 - y0; yi++) {
-                    Section sec = section(Entity.sectionKey(sx, ys != null ? ys[yi] : y0 + yi, sz));
+                    Section sec = section(Entity.sectionKey(sx, masked(y0, y1, yi), sz));
                     if (sec == null) continue;
                     double[] px = sec.xs, py = sec.ys, pz = sec.zs;
                     boolean dragons = sec.dragons > 0;
@@ -394,19 +556,8 @@ public final class EntityStore {
         return buf;
     }
 
-    private static int[] maskedOrder(int lo, int hi, int mask) {
-        int[] v = new int[hi - lo + 1];
-        for (int i = 0; i < v.length; i++) v[i] = lo + i;
-        boolean sorted = true;
-        for (int i = 1; i < v.length; i++) if ((v[i] & mask) < (v[i - 1] & mask)) sorted = false;
-        if (!sorted) {
-            Integer[] boxed = new Integer[v.length];
-            for (int i = 0; i < v.length; i++) boxed[i] = v[i];
-            java.util.Arrays.sort(boxed, java.util.Comparator.comparingInt(t -> t & mask));
-            for (int i = 0; i < v.length; i++) v[i] = boxed[i];
-        }
-        return v;
-    }
+    /** lo..hi 를 SectionPos.asLong 의 부호 없는 순서로 늘어놓은 k 번째: 0 을 가로지르면 0..hi 다음 lo..-1, 아니면 오름차순. */
+    static int masked(int lo, int hi, int k) { return lo < 0 && hi >= 0 ? k <= hi ? k : lo + (k - hi - 1) : lo + k; }
 
     /** 그 청크(모든 높이)의 엔티티(구역 순·넣은 순). */
     public List<Entity> inChunk(int cx, int cz) {

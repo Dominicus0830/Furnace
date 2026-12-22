@@ -134,8 +134,9 @@ public final class Clip {
         double ex = lerp(-1.0E-7, tx, fx), ey = lerp(-1.0E-7, ty, fy), ez = lerp(-1.0E-7, tz, fz);
         double sx = lerp(-1.0E-7, fx, tx), sy = lerp(-1.0E-7, fy, ty), sz = lerp(-1.0E-7, fz, tz);
         int i = ExplosionGrid.floor(sx) - g.ox, j = ExplosionGrid.floor(sy) - g.oy, k = ExplosionGrid.floor(sz) - g.oz;
-        int[] rows = g.rows;
-        if ((rows[j << 5 | k] & 1 << i) != 0 && blocked(level, ctx, g, i, j, k, fx, fy, fz, tx, ty, tz)) return false;
+        long[] rows = g.rows;
+        int shift = g.shift;
+        if ((rows[j << shift | k] & 1L << i) != 0 && blocked(level, ctx, g, i, j, k, fx, fy, fz, tx, ty, tz)) return false;
         double dx = ex - sx, dy = ey - sy, dz = ez - sz;
         int lx = sign(dx), ly = sign(dy), lz = sign(dz);
         double stepX = lx == 0 ? Double.MAX_VALUE : lx / dx;
@@ -152,7 +153,7 @@ public final class Clip {
             } else {
                 k += lz; tZ += stepZ;
             }
-            if ((rows[j << 5 | k] & 1 << i) != 0 && blocked(level, ctx, g, i, j, k, fx, fy, fz, tx, ty, tz)) return false;
+            if ((rows[j << shift | k] & 1L << i) != 0 && blocked(level, ctx, g, i, j, k, fx, fy, fz, tx, ty, tz)) return false;
         }
         return true;
     }
