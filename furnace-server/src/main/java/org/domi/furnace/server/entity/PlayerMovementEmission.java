@@ -136,6 +136,11 @@ public final class PlayerMovementEmission {
 
     /** 발밑 블록의 stepOn 중 플레이어에게 의미 있는 것(조각 감지기 STEP 진동·비명체 비명·레드스톤 광석 켜기·거북 알 깨기·마그마 피해). */
     private static void stepOn(ChunkLevel level, Pos pos, int state, Player p, double x, double y, double z) {
+        var custom = org.domi.furnace.server.block.CustomBlockHooks.get();   // 사용자 블록이면 그 동작(바탕 블록의 디딤 반응 대신)
+        if (custom != null && custom.carrier(state)) {
+            var entry = level.customBlockAt(pos);
+            if (entry != null && custom.playerStepOn(level, pos, entry, state, p)) return;
+        }
         int b = B.block(state);
         if (b == SCULK_SENSOR || b == CALIBRATED) {
             org.domi.furnace.server.block.types.SculkSensorBlock.stepOnBy(level, pos, state, p, new Vec3(x, y, z));

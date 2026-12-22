@@ -411,6 +411,15 @@ public interface BlockLevel {
     /** 블록 엔티티(없으면 null — 블록 엔티티 체계가 들어오기 전에는 상자만). */
     Object getBlockEntity(Pos pos);
 
+    /** 그 칸의 사용자 블록 표시(공개 API CustomBlocks), 없거나 이 레벨이 표시를 들지 않으면 null. */
+    default CustomBlockEntry customBlockAt(Pos pos) { return null; }
+
+    /**
+     * state 를 쓰면서 그 칸에 사용자 블록 표시 entry 를 단다 — 표시는 칸을 쓴 바로 뒤, 놓기 반응·이웃 갱신보다 먼저 달린다. 칸이 이미 state 면 표시만 단다.
+     * 달았으면 true. 표시를 들지 않는 레벨은 false.
+     */
+    default boolean setCustomBlock(Pos pos, int state, CustomBlockEntry entry, int flags) { return false; }
+
     /** ContainerOpenersCounter.getEntitiesOfClass(Player, 칸 상자 ± radius): 그 용기를 연 창을 가진 플레이어 수. */
     default int countContainerOpeners(Pos pos, double radius, Object container) { return 0; }
 
@@ -534,7 +543,7 @@ public interface BlockLevel {
 
     /** Paper Block.dropResources(…, dropExperience): spawnAfterBreak 에 dropExperience 를 그대로 넘긴다. */
     default void dropResources(int state, Pos pos, Object blockEntity, BlockActor entity, ItemStack tool, boolean dropExperience) {
-        BlockBehavior b = BlockBehaviors.of(state);
+        BlockBehavior b = BlockBehaviors.at(this, pos, state);
         for (ItemStack s : b.getDrops(state, this, pos, blockEntity, entity, tool)) popResource(pos, s);
         b.spawnAfterBreak(state, this, pos, tool, dropExperience);
     }
@@ -544,7 +553,7 @@ public interface BlockLevel {
      * 드롭 목록 → 경험치 표본(getExpDrop) → BlockBreakBlockEvent → 드롭 놓기 → spawnAfterBreak(…, false) → popExperience.
      */
     default void dropResourcesFromSource(int state, Pos pos, Object blockEntity, Pos source) {
-        BlockBehavior b = BlockBehaviors.of(state);
+        BlockBehavior b = BlockBehaviors.at(this, pos, state);
         java.util.List<ItemStack> drops = new java.util.ArrayList<>(b.getDrops(state, this, pos, blockEntity, null, ItemStack.EMPTY));
         int exp = b.expDrop(state, this, pos, ItemStack.EMPTY);
         org.domi.furnace.server.plugin.GameEvents ge = gameEvents();

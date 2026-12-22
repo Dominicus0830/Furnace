@@ -2672,7 +2672,7 @@ public final class Region {
     public float destroyProgress(Player p, org.domi.furnace.server.block.Pos pos) {
         world.assertOwns(this);
         int state = level().getBlockState(pos);
-        return org.domi.furnace.server.block.BlockBehaviors.of(state).getDestroyProgress(state, breakerActor(p), level(), pos);
+        return org.domi.furnace.server.block.BlockBehaviors.at(level(), pos, state).getDestroyProgress(state, breakerActor(p), level(), pos);
     }
 
     private void tickBreaking(Player p) {

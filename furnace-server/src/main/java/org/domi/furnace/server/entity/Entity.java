@@ -1575,7 +1575,7 @@ public abstract non-sealed class Entity implements Rider {
         checkFallDamage(my, onGround, onState, onPos);
         if (isRemoved()) return;
         if (horizontalCollision) setDeltaMovement(collX ? 0.0 : vx, vy, collZ ? 0.0 : vz);
-        var behavior = BlockBehaviors.of(onState);
+        var behavior = BlockBehaviors.at(level, onPos, onState);
         if (dy != my) behavior.updateEntityAfterFallOn(level, this);
         if (onGround) behavior.stepOn(level, onPos, onState, this);
         applyMovementEmission(onPos, onState, mx, my, mz, dx, dy, dz);
