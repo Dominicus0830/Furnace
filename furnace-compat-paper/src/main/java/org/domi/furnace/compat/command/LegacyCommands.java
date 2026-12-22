@@ -22,6 +22,7 @@ import org.domi.furnace.api.command.BasicCommand;
 import org.domi.furnace.api.command.CommandSender;
 import org.domi.furnace.api.plugin.FurnacePlugin;
 import org.domi.furnace.api.plugin.PluginDescription;
+import org.domi.furnace.api.text.Text;
 import org.domi.furnace.compat.thread.PrimaryThread;
 
 public final class LegacyCommands {
@@ -167,7 +168,7 @@ public final class LegacyCommands {
         String[] args = java.util.Arrays.copyOfRange(tokens, 1, tokens.length);
         String lower = label.toLowerCase(Locale.ROOT);   // SimpleCommandMap.dispatch 처럼 소문자로 넘긴다
         if (!PrimaryThread.isPrimary()) {
-            server.scheduler().global().execute(() -> runNow(cmd, sender, lower, args));
+            server.scheduler().global().execute(() -> reporting(sender, lower, args, () -> runNow(cmd, sender, lower, args)));
             return true;
         }
         return runNow(cmd, sender, lower, args);
@@ -206,8 +207,19 @@ public final class LegacyCommands {
         try (PrimaryThread.Scope ignored = PrimaryThread.enter()) {
             return cmd.execute(sender, label, args);
         } catch (LegacyCommandException e) {
-            cmd.reportFailure(sender, e);
-            return false;
+            // Paper 처럼 Bukkit CommandException 으로 호출자에게 던진다. 친 명령이면 서버 명령 등록소가 로그·command.failed 를 맡는다.
+            throw new org.bukkit.command.CommandException(e.getMessage(), e.getCause());
+        }
+    }
+
+    /** 전역으로 넘긴 실행은 받을 호출자가 없어 여기서 서버 명령과 같이 알린다. */
+    private static void reporting(CommandSender sender, String label, String[] args, Runnable run) {
+        try {
+            run.run();
+        } catch (org.bukkit.command.CommandException e) {
+            java.util.logging.Logger.getLogger("Minecraft").log(Level.SEVERE, "Command exception: /" + label + " " + String.join(" ", args), e);
+            sender.sendMessage(Text.translatable("command.failed").color(org.domi.furnace.api.text.NamedTextColor.RED)
+                    .hoverText(Text.text(e.getMessage())));
         }
     }
 
@@ -226,7 +238,7 @@ public final class LegacyCommands {
             if (PrimaryThread.isPrimary()) {
                 runTyped(sender, label, exec);
             } else {
-                server.scheduler().global().execute(() -> runTyped(sender, label, exec));
+                server.scheduler().global().execute(() -> reporting(sender, label, exec, () -> runTyped(sender, label, exec)));
             }
         }
 
