@@ -48,6 +48,7 @@ class AdapterBoundaryStaticTest {
             Map.entry("org/domi/furnace/server/plugin/VillagerGossipEdits", "api.internal.ChunkInternals.EntityEdit 의 주민 소문 쓰기를 서버 상태에 적용(다리)"),
             Map.entry("org/domi/furnace/server/plugin/PlayerCooldownEdits", "api.internal.ChunkInternals.EntityEdit 의 플레이어 재사용 대기 쓰기를 서버 상태에 적용(다리)"),
             Map.entry("org/domi/furnace/server/plugin/ChatInternalsImpl", "api.internal.ChatInternals 서버 쪽 구현(다리)"),
+            Map.entry("org/domi/furnace/server/plugin/ConnectionInternalsImpl", "api.internal.ConnectionInternals 서버 쪽 구현(다리) — 플러그인의 netty 처리기가 접속의 패킷을 보게"),
             Map.entry("org/domi/furnace/server/plugin/InternalsImpl", "api.internal.Internals 진입점 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/ScratchWorldsImpl", "api.internal.ScratchWorlds 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/PluginHost", "서버가 다리 진입점(InternalsImpl)을 하나 들고 호환 어댑터에게 internals() 로 내준다"),

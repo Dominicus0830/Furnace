@@ -21,8 +21,18 @@ public class PacketEncoder<T extends PacketListener> extends MessageToByteEncode
     /** 호환 모듈 전용. */
     public ProtocolInfo<T> protocolInfoForCompat() { return protocolInfo; }
 
+    /** 이 아래(소켓 쪽)에 바이트를 기다리는 플러그인 처리기가 있다 — 패킷 객체를 받으면 깨지므로 끝 처리기로 바로 넘긴다({@link Connection}). */
+    volatile boolean skipByteHandlers;
+
     @Override
-    public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) {
+    public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
+        if (skipByteHandlers) {
+            ChannelHandlerContext sink = ctx.pipeline().context(Connection.SINK);
+            if (sink != null && sink.handler() instanceof io.netty.channel.ChannelOutboundHandler h) {
+                h.write(sink, msg, promise);
+                return;
+            }
+        }
         ctx.write(msg, promise);
     }
 

@@ -36,11 +36,14 @@ class ClientboundPlayerInfoUpdatePacket implements NmsPacket {
         this.entries = List.of(new Entry(player));
     }
 
-    /** 항목을 그대로(ProtocolLib 이 빈 패킷을 만들 때도 쓴다 — 필드는 그 뒤 라이브러리가 채운다). */
-    private ClientboundPlayerInfoUpdatePacket(EnumSet<Action> actions, List<Entry> entries) {
+    /** Paper: 항목을 그대로(ProtocolLib 이 빈 패킷을 만들 때도 쓴다 — 필드는 그 뒤 라이브러리가 채운다). */
+    public ClientboundPlayerInfoUpdatePacket(EnumSet<Action> actions, List<Entry> entries) {
         this.actions = actions == null ? EnumSet.noneOf(Action.class) : actions;
         this.entries = entries == null ? List.of() : entries;
     }
+
+    /** Paper: 항목 하나. */
+    public ClientboundPlayerInfoUpdatePacket(EnumSet<Action> actions, Entry entry) { this(actions, List.of(entry)); }
 
     /** 이 모듈 전용: 동작·항목으로 만든다(Furnace 패킷에서 되돌릴 때). */
     public static ClientboundPlayerInfoUpdatePacket of(EnumSet<Action> actions, List<Entry> entries) {

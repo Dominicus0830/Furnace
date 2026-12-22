@@ -5863,10 +5863,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             default -> null;
         };
         if (pkt == null) { closeFlushed(ctx); return; }
-        ByteBuf buf = ctx.alloc().buffer();
-        Types.writeVarInt(buf, pkt.id());
-        pkt.write(buf);
-        ctx.writeAndFlush(buf).addListener(io.netty.channel.ChannelFutureListener.CLOSE);
+        // 다른 패킷처럼 플러그인 패킷 리스너·처리기를 거친다(play 단계에만 붙어 있다). 버려도 내보내기는 그대로다(사유 없이 닫힌다)
+        Object msg = org.domi.furnace.server.net.io.SharedChunkFrames.encode(ctx.channel(), pkt);
+        if (msg == null) { closeFlushed(ctx); return; }
+        ctx.writeAndFlush(msg).addListener(io.netty.channel.ChannelFutureListener.CLOSE);
     }
 
     /**

@@ -191,6 +191,19 @@ public final class PacketServiceImpl implements PacketService {
     /** 서버 내부에서 보낼 때(변장 등): 버전 변환 계층으로 인코딩한 패킷. 플러그인 리스너는 거친다. */
     public RawPacket encode(ClientboundPacket packet) { return encodeOutbound(packet, false); }
 
+    /** 접속 걸개(플러그인의 netty 처리기)를 이미 지난 패킷. 패킷 리스너는 거친다. */
+    public RawPacket encodePastTap(ClientboundPacket packet) {
+        RawPacket r = encodeOutbound(packet, false);
+        return new RawPacket(r.id(), r.body(), r.source(), false, true);
+    }
+
+    /** {@link #encodePastTap} 의 번들판. */
+    public java.util.List<RawPacket> encodeBundlePastTap(java.util.List<? extends ClientboundPacket> packets) {
+        java.util.List<RawPacket> out = encodeBundle(packets, false);
+        out.replaceAll(r -> new RawPacket(r.id(), r.body(), r.source(), false, true));
+        return out;
+    }
+
     private RawPacket encodeOutbound(ClientboundPacket packet, boolean silent) {
         Objects.requireNonNull(packet, "packet");
         if (packet.type().direction() != PacketDirection.CLIENTBOUND) throw new IllegalArgumentException("not a server-to-client packet: " + packet.type());
@@ -273,10 +286,17 @@ public final class PacketServiceImpl implements PacketService {
         p.channel().attr(PacketTap.KEY).set(new Tap(p));
     }
 
+    /** 이 접속에 걸개를 건다(하나뿐, null 이면 뗀다). play 에 들어가기 전이면 아무 일도 없다. 아무 스레드. */
+    public void connectionTap(org.domi.furnace.server.entity.Player p, ConnectionTap tap) {
+        if (p.channel().attr(PacketTap.KEY).get() instanceof Tap t) t.connection = tap;
+    }
+
     private final class Tap implements PacketTap {
 
         private final org.domi.furnace.server.entity.Player player;
         private PlayerHandle api;   // 이벤트 루프에서만
+        /** 이 접속에만 걸린 걸개(플러그인의 netty 처리기). 없으면 null — 그때 드는 비용은 이 칸을 읽는 것뿐이다. */
+        private volatile ConnectionTap connection;
 
         Tap(org.domi.furnace.server.entity.Player player) { this.player = player; }
 
@@ -288,6 +308,100 @@ public final class PacketServiceImpl implements PacketService {
 
         @Override
         public org.domi.furnace.server.net.protocol.Packet outbound(org.domi.furnace.server.net.protocol.Packet packet) {
+            org.domi.furnace.server.net.protocol.Packet out = listeners(packet);
+            ConnectionTap c = connection;
+            if (c != null && out != null && !skipsTap(packet)) out = tapped(c, out);
+            if (out != null && out != packet) packet.discard();   // 다른 것을 보낸다 — 원래 패킷이 든 본문(청크)은 여기서 놓는다. 버리면 부른 쪽이 놓는다
+            return out;
+        }
+
+        /** 걸개를 거치지 않는 패킷: 조용히 보낸 것, 처리기를 이미 지난 것. */
+        private static boolean skipsTap(org.domi.furnace.server.net.protocol.Packet original) {
+            return original instanceof RawPacket r && (r.silent() || r.pastTap());
+        }
+
+        /** 걸개에 보일 값. 풀 수 없거나 보지 않는 종류면 null. */
+        private ClientboundPacket tapValue(ConnectionTap c, org.domi.furnace.server.net.protocol.Packet p) {
+            PacketType<?> type = codec.clientboundType(p.id());
+            if (type == null || !codec.readable(type) || !c.wantsOutbound(type)) return null;
+            if (p instanceof RawPacket r && r.source() instanceof ClientboundPacket src) return src;
+            try {
+                return (ClientboundPacket) codec.decode(type, p.id(), Unpooled.wrappedBuffer(bytesOf(p)));
+            } catch (RuntimeException e) {
+                log.debug("Decode failed ({}), sending it without showing it to the pipeline handlers: {}", type, e.toString());
+                return null;
+            }
+        }
+
+        private org.domi.furnace.server.net.protocol.Packet tapped(ConnectionTap c, org.domi.furnace.server.net.protocol.Packet p) {
+            ClientboundPacket value = tapValue(c, p);
+            if (value == null) return p;
+            ClientboundPacket out;
+            try {
+                out = c.outbound(value);
+            } catch (RuntimeException | Error e) {
+                log.error(Lang.t("packet.listener-error", "netty", value.type()), e);
+                return p;
+            }
+            if (out == value) return p;
+            if (out == null) return null;
+            try {
+                return encodeOutbound(out, true);
+            } catch (RuntimeException e) {
+                log.warn(Lang.t("packet.encode-failed-send-original", out.type(), e.toString()));
+                return p;
+            }
+        }
+
+        @Override
+        public boolean tapsBundles() { return connection != null; }
+
+        @Override
+        public List<org.domi.furnace.server.net.protocol.Packet> outboundBundle(List<org.domi.furnace.server.net.protocol.Packet> packets) {
+            List<org.domi.furnace.server.net.protocol.Packet> sent = new ArrayList<>(packets.size());
+            boolean skip = false;
+            for (var p : packets) {
+                skip |= skipsTap(p);   // 번들은 한 번에 만들어지므로 하나가 건너뛰면 모두 그렇다
+                var q = listeners(p);
+                if (q != p) p.discard();
+                if (q != null) sent.add(q);
+            }
+            ConnectionTap c = connection;
+            if (c == null || skip || sent.isEmpty()) return sent;
+            List<ConnectionTap.Item> items = new ArrayList<>(sent.size());
+            for (var p : sent) items.add(new ConnectionTap.Item(p, tapValue(c, p)));
+            List<org.domi.furnace.server.net.protocol.Packet> out;
+            try {
+                List<?> kept = c.outboundBundle(items);
+                out = new ArrayList<>();
+                if (kept != null) {
+                    for (Object o : kept) out.add(o instanceof ConnectionTap.Item i ? i.packet() : encodeOutbound((ClientboundPacket) o, true));
+                }
+            } catch (RuntimeException | Error e) {
+                log.error(Lang.t("packet.listener-error", "netty", "bundle"), e);
+                return sent;
+            }
+            for (var p : sent) if (out.stream().noneMatch(o -> o == p)) p.discard();
+            return out;
+        }
+
+        /** 패킷 본문 바이트(읽기 위치를 옮기거나 놓지 않는다). */
+        private static byte[] bytesOf(org.domi.furnace.server.net.protocol.Packet packet) {
+            // 청크 패킷의 write 는 본문을 놓는다 — 놓지 않고 복사해 읽는다. 손대지 않으면 원래 패킷(공유 압축 프레임 길)을 그대로,
+            // 취소면 부른 쪽이 한 번만 놓는다(PR #399 검토 R2·S3: 예전엔 여기서 놓고 취소 때 또 놓아 IllegalReferenceCountException)
+            if (packet instanceof org.domi.furnace.server.net.protocol.play.LevelChunkWithLight chunk) return ByteBufUtil.getBytes(chunk.body());
+            if (packet instanceof RawPacket r) return r.body();
+            ByteBuf b = Unpooled.buffer();
+            try {
+                packet.write(b);
+                return ByteBufUtil.getBytes(b);
+            } finally {
+                b.release();
+            }
+        }
+
+        /** 종류별 패킷 리스너를 거친다. 원래 패킷은 놓지 않는다({@link #outbound} 가 놓는다). */
+        private org.domi.furnace.server.net.protocol.Packet listeners(org.domi.furnace.server.net.protocol.Packet packet) {
             RawPacket raw = packet instanceof RawPacket r ? r : null;
             if (raw != null && raw.silent()) return packet;
             int id = packet.id();
@@ -302,19 +416,7 @@ public final class PacketServiceImpl implements PacketService {
                 if (raw != null && raw.source() instanceof Packet src) {
                     value = src;
                 } else if (codec.readable(type)) {
-                    if (packet instanceof org.domi.furnace.server.net.protocol.play.LevelChunkWithLight chunk) {
-                        // 청크 패킷의 write 는 본문을 놓는다 — 놓지 않고 복사해 읽는다. 손대지 않으면 원래 패킷(공유 압축 프레임 길)을 그대로,
-                        // 취소면 부른 쪽이 한 번만 놓는다(PR #399 검토 R2·S3: 예전엔 여기서 놓고 취소 때 또 놓아 IllegalReferenceCountException)
-                        bytes = ByteBufUtil.getBytes(chunk.body());
-                    } else {
-                        ByteBuf b = Unpooled.buffer();
-                        try {
-                            packet.write(b);
-                            bytes = ByteBufUtil.getBytes(b);
-                        } finally {
-                            b.release();
-                        }
-                    }
+                    bytes = bytesOf(packet);
                     value = codec.decode(type, id, Unpooled.wrappedBuffer(bytes));
                 } else {
                     value = unreadable(type);
@@ -322,33 +424,81 @@ public final class PacketServiceImpl implements PacketService {
             } catch (RuntimeException e) {
                 if (type.typed()) {
                     log.warn(Lang.t("packet.decode-failed", type, e.toString()));
-                    return unchanged(packet, id, bytes);
+                    return unchanged(packet, id, bytes, null);
                 }
                 log.debug("Generic decode failed ({}), passing it to the listener without content: {}", type, e.toString());
                 value = unreadable(type);
             }
             EventImpl ev = fire(rs, type, value, raw != null);
             if (ev.cancelled) return null;   // 부른 쪽이 원래 패킷을 놓는다(discard)
-            if (!ev.modified) return unchanged(packet, id, bytes);
-            RawPacket replaced;
+            if (!ev.modified) return unchanged(packet, id, bytes, ev.readable ? value : null);
             try {
-                replaced = encodeOutbound((ClientboundPacket) ev.value, true);
+                return encodeOutbound((ClientboundPacket) ev.value, true);
             } catch (RuntimeException e) {
                 log.warn(Lang.t("packet.encode-failed-send-original", type, e.toString()));
-                return unchanged(packet, id, bytes);
+                return unchanged(packet, id, bytes, ev.readable ? value : null);
             }
-            packet.discard();   // 바꾼 것을 보낸다 — 원래 패킷이 든 본문(청크)은 여기서 놓는다
-            return replaced;
         }
 
-        /** 손대지 않은 원래 패킷: 이미 쓴 바이트가 있으면 그것(다시 쓰지 않게), 청크는 본문을 놓지 않았으므로 원래 패킷 그대로. */
-        private static org.domi.furnace.server.net.protocol.Packet unchanged(org.domi.furnace.server.net.protocol.Packet packet, int id, byte[] bytes) {
+        /** 손대지 않은 원래 패킷: 이미 쓴 바이트가 있으면 그것(다시 쓰지 않게, 푼 값은 걸개가 다시 쓴다), 청크는 본문을 놓지 않았으므로 원래 패킷 그대로. */
+        private static org.domi.furnace.server.net.protocol.Packet unchanged(org.domi.furnace.server.net.protocol.Packet packet, int id, byte[] bytes, Packet value) {
             if (packet instanceof org.domi.furnace.server.net.protocol.play.LevelChunkWithLight) return packet;
-            return bytes != null ? new RawPacket(id, bytes, null, true) : packet;
+            return bytes != null ? new RawPacket(id, bytes, value, true) : packet;
         }
 
         @Override
         public ByteBuf inbound(int packetId, ByteBuf body, boolean pluginPacket) {
+            ConnectionTap c = connection;
+            if (c == null || pluginPacket) return inboundListeners(packetId, body, pluginPacket);   // 플러그인이 넣은 것은 처리기를 지난 뒤의 자리다
+            PacketType<?> type = codec.serverboundType(packetId);
+            if (type == null || !codec.readable(type) || !c.wantsInbound(type)) return inboundListeners(packetId, body, false);
+            ServerboundPacket value, out;
+            try {
+                value = (ServerboundPacket) codec.decode(type, packetId, body.duplicate());
+            } catch (RuntimeException e) {
+                return inboundListeners(packetId, body, false);   // 잘못된 패킷 — 서버 본래 처리(바닐라처럼 끊기 등)에 맡긴다
+            }
+            try {
+                out = c.inbound(value);
+            } catch (RuntimeException | Error e) {
+                log.error(Lang.t("packet.listener-error", "netty", type), e);
+                out = value;
+            }
+            if (out == null) return null;
+            if (out == value) return inboundListeners(packetId, body, false);
+            ByteBuf frame;
+            try {
+                frame = frame(out);
+            } catch (RuntimeException e) {
+                log.warn(Lang.t("packet.encode-failed-handle-original", out.type(), e.toString()));
+                return inboundListeners(packetId, body, false);
+            }
+            ByteBuf changed = frame.duplicate();
+            ByteBuf r = null;
+            try {
+                r = inboundListeners(Types.readVarInt(changed), changed, false);
+            } finally {
+                if (r != changed) frame.release();
+            }
+            return r == changed ? frame : r;
+        }
+
+        /** [VarInt id][본문]. */
+        private ByteBuf frame(Packet packet) {
+            ByteBuf b = Unpooled.buffer();
+            try {
+                int id = codec.encode(packet, b);
+                ByteBuf frame = Unpooled.buffer(b.readableBytes() + 5);
+                Types.writeVarInt(frame, id);
+                frame.writeBytes(b);
+                return frame;
+            } finally {
+                b.release();
+            }
+        }
+
+        /** 종류별 받는 패킷 리스너를 거친다(규약은 {@link PacketTap#inbound}). */
+        private ByteBuf inboundListeners(int packetId, ByteBuf body, boolean pluginPacket) {
             Reg[][] table = inbound;
             Reg[] rs = packetId >= 0 && packetId < table.length ? table[packetId] : null;
             if (rs == null) return body;
@@ -364,18 +514,11 @@ public final class PacketServiceImpl implements PacketService {
             EventImpl ev = fire(rs, type, value, pluginPacket);
             if (ev.cancelled) return null;
             if (!ev.modified) return body;
-            ByteBuf b = Unpooled.buffer();
             try {
-                int id = codec.encode(ev.value, b);
-                ByteBuf frame = Unpooled.buffer(b.readableBytes() + 5);
-                Types.writeVarInt(frame, id);
-                frame.writeBytes(b);
-                return frame;
+                return frame(ev.value);
             } catch (RuntimeException e) {
                 log.warn(Lang.t("packet.encode-failed-handle-original", type, e.toString()));
                 return body;
-            } finally {
-                b.release();
             }
         }
 

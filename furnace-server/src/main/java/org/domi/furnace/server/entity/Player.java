@@ -918,13 +918,16 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (packets.isEmpty()) return;
         java.util.List<Packet> copy = java.util.List.copyOf(packets);
         runOnLoop(() -> {
+            // 플러그인의 netty 처리기가 달린 접속은 Paper 처럼 번들을 통째로 본다 — 변장까지 끝낸 목록을 한 번에 넘긴다
+            boolean whole = org.domi.furnace.server.net.PacketTaps.tapsBundles(channel);
+            java.util.List<Packet> list = whole ? org.domi.furnace.server.net.PacketTaps.outboundBundle(channel, viewed(copy)) : copy;
             java.util.List<Object> frames = new java.util.ArrayList<>(copy.size() + 4);
             int total = 0;
             try {
                 frames.add(delimiterFrame());
                 int n = 0;
-                for (Packet p : copy) {
-                    Object view = viewRewriter.rewrite(this, p);   // 플레이어별 변장(규칙이 없으면 그대로)
+                for (Packet p : list) {
+                    Object view = whole ? p : viewRewriter.rewrite(this, p);   // 플레이어별 변장(규칙이 없으면 그대로)
                     Packet[] many = view == p ? new Packet[] {p} : view instanceof Packet[] arr ? arr : view instanceof Packet one ? new Packet[] {one} : new Packet[0];
                     if (n > 0 && n + many.length > BUNDLE_MAX) {   // 변장으로 늘어난 수까지 세어 넘을 때만 나눈다
                         frames.add(delimiterFrame());
@@ -932,7 +935,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
                         n = 0;
                     }
                     for (Packet one : many) {
-                        Object msg = org.domi.furnace.server.net.io.SharedChunkFrames.encode(channel, one);
+                        Object msg = whole ? org.domi.furnace.server.net.io.SharedChunkFrames.encodeTapped(channel, one)
+                                : org.domi.furnace.server.net.io.SharedChunkFrames.encode(channel, one);
                         if (msg == null) continue;   // 플러그인 리스너가 취소
                         frames.add(msg);
                         n++;
@@ -951,6 +955,17 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
             for (Object f : frames) channel.write(f);
             scheduleFlush();
         });
+    }
+
+    /** 변장을 거친 목록(늘거나 줄 수 있다). */
+    private java.util.List<Packet> viewed(java.util.List<Packet> packets) {
+        java.util.List<Packet> out = new java.util.ArrayList<>(packets.size());
+        for (Packet p : packets) {
+            Object view = viewRewriter.rewrite(this, p);
+            if (view instanceof Packet[] many) java.util.Collections.addAll(out, many);
+            else if (view instanceof Packet one) out.add(one);
+        }
+        return out;
     }
 
     /** 구분자 프레임 — 플러그인 패킷 리스너를 거치지 않는다(취소·묵음 번들에서도 짝이 맞아야 한다). */
@@ -1070,10 +1085,14 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         }
         final Packet out = packet;
         runOnLoop(() -> {
-            ByteBuf buf = channel.alloc().buffer();
-            Types.writeVarInt(buf, out.id());
-            out.write(buf);
-            channel.writeAndFlush(buf).addListener(io.netty.channel.ChannelFutureListener.CLOSE);
+            // 다른 패킷처럼 플러그인 패킷 리스너·처리기를 거친다. 버려도 내보내기는 그대로다(사유 없이 닫힌다)
+            Object msg = org.domi.furnace.server.net.io.SharedChunkFrames.encode(channel, out);
+            if (msg != null) {
+                channel.writeAndFlush(msg).addListener(io.netty.channel.ChannelFutureListener.CLOSE);
+                return;
+            }
+            channel.flush();
+            channel.close();
         });
     }
 
