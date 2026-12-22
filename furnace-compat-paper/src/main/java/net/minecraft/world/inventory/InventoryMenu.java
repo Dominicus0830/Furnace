@@ -97,6 +97,20 @@ public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.craft
         return org.domi.furnace.compat.nms.NmsMenus.bukkitView(owner, live);
     }
 
+    private CraftingContainer craftGrid;
+
+    /** 바닐라 getCraftSlots: 2×2 제작 격자(창 칸 1..4) — 같은 객체를 준다. */
+    public CraftingContainer getCraftSlots() {
+        if (craftGrid == null) craftGrid = new org.domi.furnace.compat.nms.NmsCraftingGrid(this, CRAFT_SLOT_START, 2, 2);
+        return craftGrid;
+    }
+
+    /** 바닐라 slotsChanged: 제작 격자를 다시 셈해 결과 칸을 고친다 — 셈은 서버 창의 주인 스레드에서 한다. */
+    public void slotsChanged(net.minecraft.world.Container container) {
+        if (live == null) throw new UnsupportedNmsCall("InventoryMenu#slotsChanged", "an inventory window a plugin made has no server recipes");
+        live.handle().pluginCraftGridChanged();
+    }
+
     @Override
     public boolean stillValid(Player player) { return true; }
 

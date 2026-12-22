@@ -517,6 +517,33 @@ class PluginApiFormEventsTest {
     }
 
     @Test
+    void teleportRefusedForPassengersIsReportedAndCanBeAllowed() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        boolean[] allow = {false};
+        on(org.domi.furnace.api.event.entity.EntityTeleportEvent.class, e -> log.add("teleport"));
+        on(org.domi.furnace.api.event.entity.EntityTeleportBlockedEvent.class, e -> { log.add("blocked"); e.setRetainPassengers(allow[0]); });
+        var handle = at(r -> {
+            var level = r.level();
+            Boat boat = new Boat(level, level.nextEntityId());
+            boat.moveTo(8, -60, 8, 0, 0);
+            Cow cow = new Cow(level, level.nextEntityId());
+            cow.moveTo(8, -60, 8, 0, 0);
+            level.addFreshEntity(boat);
+            level.addFreshEntity(cow);
+            cow.startRiding(boat);
+            return org.domi.furnace.server.plugin.EntityHandle.of(host, boat);
+        });
+        var to = new org.domi.furnace.api.world.Location("minecraft:overworld", 9, -60, 9, 0, 0);
+        boolean refused = at(r -> handle.teleport(to)).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals(false, refused);
+        assertEquals(List.of("blocked"), log);
+        allow[0] = true;
+        boolean moved = at(r -> handle.teleport(to)).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals(true, moved);
+        assertEquals(List.of("blocked", "blocked", "teleport"), log);
+    }
+
+    @Test
     void dismountCarriesReason() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         on(VehicleExitEvent.class, e -> log.add("exit:" + e.reason()));

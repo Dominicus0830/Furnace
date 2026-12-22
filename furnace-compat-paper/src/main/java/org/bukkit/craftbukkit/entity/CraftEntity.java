@@ -617,7 +617,11 @@ public class CraftEntity implements Entity {
 
     @Override
     public java.util.List<org.bukkit.entity.Entity> getPassengers() {
-        if (handle instanceof org.domi.furnace.api.entity.Player) return new java.util.ArrayList<>();   // 서버 플레이어는 승객을 태우지 않는다(탈 것만)
+        if (handle instanceof org.domi.furnace.api.entity.Player p) {   // 플레이어는 상태 손잡이 없이
+            java.util.List<org.bukkit.entity.Entity> out = new java.util.ArrayList<>();
+            for (var r : p.passengers()) out.add(Compat.entity(r));
+            return out;
+        }
         return EntityStates.read(handle, EntityState.class, s -> {
             java.util.List<org.bukkit.entity.Entity> out = new java.util.ArrayList<>();
             for (var p : s.passengers()) out.add(Compat.entity(p));
@@ -630,6 +634,7 @@ public class CraftEntity implements Entity {
         if (passenger == null) throw new IllegalArgumentException("Entity passenger cannot be null");
         if (this.equals(passenger)) throw new IllegalArgumentException("Entity cannot ride itself.");
         var p = furnace(passenger);
+        if (handle instanceof org.domi.furnace.api.entity.Player self) return self.addPassenger(p);
         return EntityStates.read(handle, EntityState.class, s -> s.addPassenger(p), false, "Entity#addPassenger");
     }
 
@@ -638,18 +643,29 @@ public class CraftEntity implements Entity {
         if (passenger == null) throw new IllegalArgumentException("Entity passenger cannot be null");
         var p = furnace(passenger);
         // Paper 는 승객 쪽 stopRiding 을 부르고 늘 true — 그 승객이 다른 탈것에 타 있어도 내린다
+        if (p instanceof org.domi.furnace.api.entity.Player rider) {
+            try {
+                rider.leaveVehicle();
+            } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException notOwner) {   // 결과가 필요 없다 — 그 플레이어의 스레드로 예약
+                rider.entityScheduler().execute(rider::leaveVehicle, null, 1L);
+            }
+            return true;
+        }
         EntityStates.write(p, EntityState.class, EntityState::leaveVehicle, "Entity#removePassenger");
         return true;
     }
 
     @Override
     public boolean isEmpty() {
-        if (handle instanceof org.domi.furnace.api.entity.Player) return true;   // 서버 플레이어는 승객을 태우지 않는다
+        if (handle instanceof org.domi.furnace.api.entity.Player p) return p.passengers().isEmpty();
         return EntityStates.read(handle, EntityState.class, s -> s.passengers().isEmpty(), true, "Entity#isEmpty");
     }
 
     @Override
-    public boolean eject() { return EntityStates.read(handle, EntityState.class, EntityState::ejectPassengers, false, "Entity#eject"); }
+    public boolean eject() {
+        if (handle instanceof org.domi.furnace.api.entity.Player p) return p.ejectPassengers();
+        return EntityStates.read(handle, EntityState.class, EntityState::ejectPassengers, false, "Entity#eject");
+    }
 
     @Override
     public org.bukkit.entity.Entity getVehicle() {
@@ -664,7 +680,10 @@ public class CraftEntity implements Entity {
     }
 
     @Override
-    public boolean leaveVehicle() { return EntityStates.read(handle, EntityState.class, EntityState::leaveVehicle, false, "Entity#leaveVehicle"); }
+    public boolean leaveVehicle() {
+        if (handle instanceof org.domi.furnace.api.entity.Player p) return p.leaveVehicle();
+        return EntityStates.read(handle, EntityState.class, EntityState::leaveVehicle, false, "Entity#leaveVehicle");
+    }
 
     // ---- Paper Entity 값(바닐라·Paper 필드 — 소유 스레드면 지금 값, 쓰기는 소유 스레드로)
 
@@ -851,14 +870,13 @@ public class CraftEntity implements Entity {
         return list.isEmpty() ? null : list.get(0);
     }
 
-    /** Paper: 자기 자신은 안 되고, 있던 승객을 내린 뒤 강제 없이 태운다(바닐라 startRiding(vehicle)). 플레이어 승객은 서버 탑승 길(강제)로. */
+    /** Paper: 자기 자신은 안 되고, 있던 승객을 내린 뒤 강제 없이 태운다(바닐라 startRiding(vehicle)). */
     @Override
     @Deprecated
     public boolean setPassenger(org.bukkit.entity.Entity passenger) {
         if (this.equals(passenger)) throw new IllegalArgumentException("Entity cannot ride itself.");
         if (!isEmpty()) eject();
         CraftEntity c = (CraftEntity) passenger;
-        if (c instanceof CraftPlayer || this instanceof CraftPlayer) return addPassenger(passenger);
         return c.getHandle().startRiding(getHandle());
     }
 

@@ -320,9 +320,14 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         // Paper CraftEntity#teleport(loc, cause, flags): 승객을 데리고 또는 탈것에 탄 채로 다른 월드로는 못 간다
         if (retainPassengers && cur.isVehicle() && !to.world().equals(here)) return false;
         if (retainVehicle && cur.vehicle() != null && !to.world().equals(here)) return false;
-        if ((!retainPassengers && cur.isVehicle()) || cur.isRemoved()) return false;
+        if (cur.isRemoved()) return false;
         if (!to.world().equals(here) && host.core().world(to.world()) == null) return false;
         var events = cur.level().gameEvents();
+        if (!retainPassengers && cur.isVehicle()) {
+            // Paper 는 조용히 거절한다. 듣는 플러그인이 승객을 내렸거나 데려가라고 하면 이어 간다(데려가기는 같은 월드만)
+            boolean keep = events.teleportBlockedByPassengers(cur, to);
+            if (cur.isRemoved() || cur.isVehicle() && (!keep || !to.world().equals(here))) return false;
+        }
         var t = events.entityTeleport(cur, new GameEvents.TeleportTarget(to.world(), to.x(), to.y(), to.z(), to.yaw(), to.pitch()));
         if (t == null) return false;
         if (t.dimension().equals(here)) {

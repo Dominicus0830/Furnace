@@ -1,0 +1,13 @@
+{
+  "name": "chunky",
+  "plugins": ["chunky"],
+  "setup": ["op Tester"],
+  "steps": [
+    {"chat": "/chunky radius 80", "wait": 2000},
+    {"chat": "/chunky center 1000 1000", "wait": 2000},
+    {"chat": "/chunky start", "wait": 20000},
+    {"chat": "/chunky progress", "wait": 3000},
+    {"chat": "/chunky start", "wait": 3000},
+    {"chat": "/chunky cancel", "wait": 2000}
+  ]
+}

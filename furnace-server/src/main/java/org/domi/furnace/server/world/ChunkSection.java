@@ -323,6 +323,11 @@ public final class ChunkSection {
         // 비공기 수는 재계수 뒤에 고친다 — 재계수가 쓰기 전 블록과 쓰기 전 비공기 수를 함께 봐야 한다
         if (wasAir && !nowAir) nonAirCount++;
         else if (!wasAir && nowAir) nonAirCount--;
+        if (nonAirBits != null && nonAirBitsVersion == version - 1) {
+            nonAirBitsVersion = version;
+            if (nowAir) nonAirBits[idx >> 6] &= ~(1L << idx);
+            else nonAirBits[idx >> 6] |= 1L << idx;
+        }
         if (scratch != null) scratch[idx] = stateId;
         else blocks.set(idx, stateId);
         return old;
@@ -331,6 +336,32 @@ public final class ChunkSection {
     public int getBlock(int x, int y, int z) {
         int idx = blockIndex(x, y, z);
         return scratch != null ? scratch[idx] : blocks.get(idx);
+    }
+
+    /**
+     * 공기 아닌 칸 비트(섹션 로컬 인덱스 y*256+z*16+x)와 그것을 만든 때의 {@link #version}. 폭발이 물을 때만 만들고(512바이트), 칸 쓰기는 비트만 고친다.
+     * 다른 바뀜은 version 이 달라져 다음에 물을 때 다시 만든다.
+     */
+    private long[] nonAirBits;
+    private int nonAirBitsVersion;
+
+    /** 공기 아닌 칸 비트 — 공기뿐이면 null. 부른 쪽은 고치지 않는다. 주인 스레드. */
+    long[] nonAirBits() {
+        if (scratch == null) {
+            if (nonAirCount == 0) return nonAirBits = null;
+            if (nonAirBits != null && nonAirBitsVersion == version) return nonAirBits;
+        }
+        long[] bits = scratch == null && nonAirBits != null ? nonAirBits : new long[64];
+        for (int w = 0; w < 64; w++) {
+            long v = 0;
+            for (int i = 0; i < 64; i++) if (!isAir(blockAt(w << 6 | i))) v |= 1L << i;
+            bits[w] = v;
+        }
+        if (scratch == null) {   // 열린 scratch 는 바깥이 version 없이 고친다 — 그때는 간직하지 않는다
+            nonAirBits = bits;
+            nonAirBitsVersion = version;
+        }
+        return bits;
     }
 
     /** 섹션 로컬 인덱스(y*256+z*16+x)의 블록. scratch 를 열지 않는다. */

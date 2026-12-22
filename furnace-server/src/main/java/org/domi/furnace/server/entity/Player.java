@@ -210,6 +210,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** 플러그인이 부른 리스폰(client_command 0 과 같은 길). 어느 스레드에서든. */
         default void requestRespawn() {}
 
+        /** 블록 없이 owner 의 엔더 인벤토리 창을 연다(연결 스레드에서 이뤄진다). 어느 스레드에서든. */
+        default void openEnderChest(Player owner) {}
+
         /** 그 칸 용기의 창을 연다(블록을 오른쪽 클릭한 것과 같은 길 — 잠금·이벤트·거리 검사 포함). 어느 스레드에서든. */
         default void openContainerAt(int x, int y, int z) {}
 
@@ -503,7 +506,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     // ------------------------------------------------------------------ 탑승(승객으로서의 플레이어)
     // 탈것은 region 스레드가 바꾸고 IO 스레드가 읽는다(위치 패킷을 회전만으로 다룰지). 입력(PlayerInput)은 IO 가 쓰고 region 이 읽는다.
 
-    private volatile Entity vehicle;
+    private volatile Rider vehicle;
+    /** 바닐라 Entity.passengers — 이 플레이어 위에 탄 것(소유 region 스레드가 쓰고 아무나 읽는다, 바꿀 수 없는 목록). */
+    private volatile java.util.List<Rider> passengers = java.util.List.of();
+    /** 마지막으로 set_passengers 로 알린 목록(소유 region 스레드, Region.syncPlayerPassengers). */
+    public java.util.List<Rider> sentPassengers = java.util.List.of();
     private int boardingCooldown;
     /** Paper Cap Entity Collisions(T-122) — Entity.numCollisions 와 같다(PushScratch 만 쓴다). */
     int numCollisions;
@@ -511,10 +518,59 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     private volatile float inputXxa, inputZza;
     private volatile boolean inputJumping;
 
-    @Override public Entity vehicle() { return vehicle; }
+    @Override public Rider vehicle() { return vehicle; }
+
+    @Override public java.util.List<Rider> passengers() { return passengers; }
+
+    @Override public void setPassengersField(java.util.List<Rider> list) { passengers = list; }
+
+    @Override public org.domi.furnace.server.block.ChunkLevel levelNow() { return currentLevel; }
+
+    /** 지금 레벨에서 빠지는 중(차원 이동·리스폰): 이 동안 승객은 "탈것이 지워졌다" 규칙으로 내린다. */
+    private boolean leavingLevel;
+
+    /** Entity.isRemoved: 죽고 20틱 뒤·엔드 크레딧 중·퇴장 처리 뒤, 또는 레벨을 떠나는 중. */
+    @Override public boolean isRemoved() { return leavingLevel || removedFromLevel || quitMountHandled; }
+
+    /**
+     * 바닐라 setRemoved(UNLOADED_TO_CHUNK 이 아닌 이유)의 승객 부분: 레벨을 떠나는 플레이어 위의 것은 모두 제자리(둘 중 높은 y)에 내린다.
+     * 다른 차원 이동·리스폰·죽고 20틱 뒤에 소유 region 스레드가 부른다.
+     */
+    public void dropPassengersOnRemoval() {
+        if (passengers.isEmpty()) return;
+        boolean was = leavingLevel;
+        leavingLevel = true;
+        try {
+            Entity.ejectPassengers(this, org.domi.furnace.api.event.entity.DismountReason.VEHICLE_REMOVED);
+        } finally {
+            leavingLevel = was;
+        }
+    }
+
+    /** 플레이어가 region 사이를 넘어가는 동안 함께 데려가는 승객 묶음(없으면 null) — 떠나는 region 이 넣고 편입하는 region 이 한 번 꺼낸다. */
+    private volatile org.domi.furnace.server.world.RiderGroup stowedRiders;
+
+    public org.domi.furnace.server.world.RiderGroup stowedRiders() { return stowedRiders; }
+
+    public void stowedRiders(org.domi.furnace.server.world.RiderGroup g) { stowedRiders = g; }
+
+    /** Entity.positionRider(passenger): 승객 위치 = 내 승객 부착점 − 승객의 탈것 부착점. */
+    @Override
+    public void positionRider(Rider r) {
+        if (!hasPassenger(r)) return;
+        // LivingEntity.getPassengerRidingPosition: 지금 자세의 몸 크기 × 크기 배율. 플레이어 자세에는 승객 부착점이 따로 없어 (0, 높이, 0)
+        double top = bbHeight() * PlayerAttributes.value(this, org.domi.furnace.server.attribute.Attribute.SCALE);
+        Vec3 off = r.vehicleAttachmentPoint(this);
+        r.setRidingPos(x - off.x(), y + top - off.y(), z - off.z());
+    }
+
+    /** Entity.getDismountLocationForPassenger 기본: 내 몸통 꼭대기 가운데. */
+    @Override public Vec3 getDismountLocationForPassenger(Rider r) { return new Vec3(x, boundingBox().maxY(), z); }
+
+    @Override public Rider getControllingPassenger() { return null; }
 
     @Override
-    public void setVehicleField(Entity v) {
+    public void setVehicleField(Rider v) {
         vehicle = v;
         if (v != null) ridingGeneration = spawnGeneration;
     }
@@ -593,10 +649,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     }
 
     /** canRide: 웅크리지 않았고 다시 타기 기다림이 끝났다(Entity.canRide). */
-    @Override public boolean canRide(Entity v) { return !sneaking && boardingCooldown <= 0; }
+    @Override public boolean canRide(Rider v) { return !sneaking && boardingCooldown <= 0; }
 
     /** Player 의 탈것 부착점(0, 0.6, 0). */
-    @Override public Vec3 vehicleAttachmentPoint(Entity v) { return EntityAttachments.rotate(EntityAttachments.PLAYER_VEHICLE, yaw); }
+    @Override public Vec3 vehicleAttachmentPoint(Rider v) { return EntityAttachments.rotate(EntityAttachments.PLAYER_VEHICLE, yaw); }
 
     /** positionRider 가 플레이어를 옮긴다(region 스레드). 클라이언트는 탈것에 맞춰 스스로 그리므로 보내지 않는다. */
     @Override
@@ -606,7 +662,20 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         positionWritten(nx, nz);
     }
 
-    public boolean startRiding(Entity v, boolean force) { return Entity.mount(this, v, force); }
+    /**
+     * ServerPlayer.startRiding. 플레이어 위에 타면 바닐라처럼 그 자리에서 탈것 위로 옮기고 보정 텔레포트를 보낸 뒤 탈것의 상태 효과를 알린다
+     * (엔티티 탈것은 다음 탑승 틱이 자리를 맞추고, 효과는 추적기가 보는 사람 모두에게 이미 보낸다).
+     */
+    @Override
+    public boolean startRiding(Rider v, boolean force) {
+        if (!Entity.mount(this, v, force)) return false;
+        if (v instanceof Player vp) {
+            vp.positionRider(this);
+            correctTo(x, y, z, yaw, pitch);
+            for (var pkt : vp.vitals().effectPackets()) send(pkt);
+        }
+        return true;
+    }
 
     private boolean dismountForced;
 
@@ -623,19 +692,18 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** ServerPlayer.stopRiding → LivingEntity.dismountVehicle → ServerPlayer.dismountTo(연결이 순간이동시킨다). */
     @Override
     public void stopRiding() {
-        Entity v = vehicle;
+        Rider v = vehicle;
         Entity.unlinkVehicle(this);
         if (v == null || v == vehicle) return;
-        double nx, ny, nz;
-        if (!v.isRemoved() && !org.domi.furnace.server.block.B.isTag(v.level().getBlockState(v.blockPosition()), "minecraft:portals")) {
-            Vec3 p = v.getDismountLocationForPassenger(this);
-            nx = p.x(); ny = p.y(); nz = p.z();
-        } else {
-            nx = x; ny = Math.max(y, v.y()); nz = z;
+        if (v instanceof Player vp) {
+            // 내린 사람에게 먼저 알린다 — 클라이언트가 아직 탄 줄 알면 아래 텔레포트한 자리를 탈것 위로 되돌린다. 나머지 보는 사람은 틱 끝(Region.syncPlayerPassengers)
+            send(org.domi.furnace.server.net.protocol.play.SetPassengers.of(vp));
+            for (var e : vp.vitals().activeEffects()) send(new org.domi.furnace.server.net.protocol.play.RemoveMobEffect(vp.entityId(), e.effect().registryId()));
         }
+        Vec3 p = Entity.dismountSpot(this, v);
         pending = null;
-        setRidingPos(nx, ny, nz);
-        teleportTo(nx, ny, nz);
+        setRidingPos(p.x(), p.y(), p.z());
+        if (!isDisconnected()) teleportTo(p.x(), p.y(), p.z());   // 함께 끊겼으면(서버 종료) 보낼 연결이 없다
     }
 
     /**
@@ -731,7 +799,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (vehicle != null && ridingGeneration != spawnGeneration) detachFromVehicle();
         if (vehicle != null && vehicle.isRemoved()) Entity.stopRidingForced(this);
         if (boardingCooldown > 0) boardingCooldown--;
-        Entity root = Entity.rootVehicleOf(this);
+        Entity root = rootVehicle() instanceof Entity e ? e : null;   // 플레이어 탈것은 조종할 수 없다
         if (root != null && root.getControllingPassenger() == this) {
             lastVehicle = root;
             vehicleFirstGood[0] = vehicleLastGood[0] = root.x();
@@ -2266,6 +2334,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public void markEntityDataResend() {
         resendEntityData = true;
         armorAttributesSent = false;
+        runOnOwner(this::dropPassengersOnRemoval);   // PlayerList.respawn: 옛 엔티티가 지워지며 승객이 내린다
         runOnOwner(() -> PlayerLocationEffects.reset(this));   // 새 엔티티: 위치 효과 상태도 처음부터
         runOnOwner(() -> ElytraFlight.resetForRespawn(this));   // 새 엔티티: 겉날개 상태는 소유 스레드에서 지운다
         runOnOwner(() -> remainingFireTicks = -FIRE_IMMUNE_TICKS);   // 새 엔티티: 불도 처음 상태로
@@ -3046,6 +3115,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch, String cause, int flags,
                                   java.util.function.Function<String, org.domi.furnace.server.world.World> worlds) {
         if (isDisconnected() || !hasTeleporter() || vitals().health() <= 0.0F) return false;   // 죽은 플레이어는 이벤트 없이 false(CraftPlayer#teleport)
+        if (isVehicle() && (flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_PASSENGERS) == 0) return false;   // 승객이 있으면 이벤트 없이 false
         int rel = flags & (org.domi.furnace.api.entity.Entity.TP_RELATIVE_X | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z
                 | org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW | org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH);
         // CraftPlayer#teleport: PlayerTeleportEvent 를 부르고 통과하면 event.getTo() 로 간다(처리기가 setTo 로 바꾼 자리). 상대 축 집합은 요청한 그대로.
@@ -3137,6 +3207,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         var wt = worldTeleporter;
         if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE) != 0 && vehicle != null) return false;
         if (isDisconnected() || wt == null || vitals().health() <= 0.0F) return false;
+        if (isVehicle()) return false;   // 승객을 태운 채로는 RETAIN_PASSENGERS 여도 다른 월드로 못 간다
         var t = vitals().env().gameEvents().playerTeleportTarget(this, target.dimension(), x, y, z, yaw, pitch, cause, 0);
         if (t == null) return false;
         if (t.dimension().equals(target.dimension())) return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, done);
@@ -3639,6 +3710,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public org.domi.furnace.api.entity.PlayerWeather playerWeather() { return weather; }
 
+    /** 플러그인 날씨의 비 세기 {지금, 직전}(Paper pluginRainPosition·Previous). */
+    public float[] pluginRainPositions() { return new float[] {pluginRainPosition, pluginRainPositionPrevious}; }
+
     /** Paper ServerPlayer.setPlayerWeather — 주의: DOWNFALL 이 STOP_RAINING 을 보내는 것도 Paper(CraftBukkit) 그대로다. */
     public void setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather type, boolean plugin) {
         if (!plugin && weather != null) return;
@@ -3702,6 +3776,13 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 플레이어의 엔더 상자 27칸(어느 엔더 상자를 열든 같다). */
     public EnderChestInventory enderChest() { return enderChest; }
+
+    private volatile Player enderChestViewOwner;
+
+    /** 마지막으로 연(여는 중인) 엔더 상자 창의 인벤토리 주인 — 연 적이 없으면 null. */
+    public Player enderChestViewOwner() { return enderChestViewOwner; }
+
+    public void setEnderChestViewOwner(Player owner) { enderChestViewOwner = owner; }
 
     public org.domi.furnace.server.menu.InventoryMenu inventoryMenu() { return inventoryMenu; }
 

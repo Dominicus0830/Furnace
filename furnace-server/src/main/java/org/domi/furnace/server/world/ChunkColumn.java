@@ -585,6 +585,15 @@ public final class ChunkColumn {
         return sections;
     }
 
+    /** 읽기 전용(공유 섹션을 복사하지 않음): 구역 높이 sy(월드 y >> 4)의 공기 아닌 칸 비트(y*256+z*16+x), 공기뿐이면 null. 폭발 계산용, 주인 스레드. */
+    public long[] nonAirBits(int sy) { return sections[sy - (minY >> 4)].nonAirBits(); }
+
+    /** 그 구역(월드 y >> 4)의 바뀜 표 — 구역 객체가 갈리거나 블록이 바뀌면 달라진다. 주인 스레드. */
+    public long sectionStamp(int sy) {
+        ChunkSection s = sections[sy - (minY >> 4)];
+        return (long) System.identityHashCode(s) << 32 | s.version() & 0xFFFFFFFFL;
+    }
+
     /** 읽기 전용(공유 섹션을 복사하지 않음): 그 구역(0 = 맨 아래)의 모든 칸이 한 상태면 그 상태, 아니면 -1. */
     public int sectionUniformBlock(int sectionIndex) { return sections[sectionIndex].uniformBlock(); }
 

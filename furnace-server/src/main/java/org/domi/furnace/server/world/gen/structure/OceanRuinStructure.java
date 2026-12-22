@@ -142,7 +142,7 @@ public final class OceanRuinStructure extends StructureType {
             String loot = cold ? "minecraft:archaeology/ocean_ruin_cold" : "minecraft:archaeology/ocean_ruin_warm";
             Processors.Rule rule = new Processors.Rule(Processors.blockMatch(from), Processors.alwaysTrue(), Processors.alwaysTruePos(),
                 e.blocks().defaultStateId(to), Processors.appendLoot(loot));
-            st.processors.add(new Processors.Capped(new Processors.RuleProcessor(List.of(rule)), 5, 5));
+            st.processors.add(new Processors.Capped(new Processors.RuleProcessor(List.of(rule)), 5));
             return st;
         }
 

@@ -145,8 +145,11 @@ public abstract non-sealed class Entity implements Rider {
     long storedSection;
     /** 이 엔티티를 가진 EntityStore(없으면 null) — contains 를 해시 없이(EntityStore.holds). */
     EntityStore store;
+    /** 저장소 구역 목록과 그 안의 자리(EntityStore.Section 이 쓴다). 어느 구역에도 없으면 null. */
+    EntityStore.Section section;
+    int sectionSlot;
     // 탑승(바닐라 Entity.vehicle/passengers/boardingCooldown). 승객이 없으면 공유 빈 목록이라 틱 비용이 없다.
-    private Entity vehicle;
+    private Rider vehicle;
     private java.util.List<Rider> passengers = java.util.List.of();
     private int boardingCooldown;
 
@@ -474,6 +477,7 @@ public abstract non-sealed class Entity implements Rider {
         x = nx;
         y = ny;
         z = nz;
+        if (section != null) section.position(sectionSlot, nx, ny, nz);
         int bx = floor(nx), by = floor(ny), bz = floor(nz);
         if (bx != blockX || by != blockY || bz != blockZ) {
             blockX = bx;
@@ -531,10 +535,12 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     /** Entity.reapplyPosition: 나와 내 승객 사슬 전체의 승객을 탈것 위치에 다시 놓는다. */
-    public void reapplyPosition() {
-        for (Rider r : passengers) {
-            positionRider(r);
-            if (r instanceof Entity e) e.reapplyPosition();
+    public void reapplyPosition() { reapplyPosition(this); }
+
+    public static void reapplyPosition(Rider v) {
+        for (Rider r : v.passengers()) {
+            v.positionRider(r);
+            reapplyPosition(r);
         }
     }
 
@@ -2188,6 +2194,9 @@ public abstract non-sealed class Entity implements Rider {
     /** shouldBlockExplode: 내가 일으킨 폭발이 그 블록을 부수는가(기본 예). */
     public boolean shouldBlockExplode(ChunkLevel level, Pos pos, int state, float power) { return true; }
 
+    /** 위 둘이 지금 기본값 그대로인가(참이면 폭발 광선이 칸마다 묻지 않는다). 위 둘을 덮는 종류는 이것도 덮는다. */
+    public boolean plainBlockExplosion() { return true; }
+
     /** 폭발 밀림 방향 계산에 쓰는 높이(생물은 눈높이, 점화된 TNT 는 발치). */
     public double eyeYForExplosion() { return y() + bbHeight() * 0.85; }
 
@@ -2411,9 +2420,9 @@ public abstract non-sealed class Entity implements Rider {
     /** saveWithoutId: 공통 필드 뒤 addAdditionalSaveData. */
     public NbtCompound saveWithoutId(NbtCompound tag) {
         NbtList pos = new NbtList((byte) 6);
-        pos.add(vehicle != null ? vehicle.x : x);   // 탄 것은 탈것의 x·z
+        pos.add(vehicle != null ? vehicle.x() : x);   // 탄 것은 탈것의 x·z
         pos.add(y);
-        pos.add(vehicle != null ? vehicle.z : z);
+        pos.add(vehicle != null ? vehicle.z() : z);
         tag.put("Pos", pos);
         NbtList motion = new NbtList((byte) 6);
         motion.add(vx);
@@ -2639,22 +2648,25 @@ public abstract non-sealed class Entity implements Rider {
     // ------------------------------------------------------------------ 탑승(바닐라 Entity 의 vehicle/passengers 부분)
 
     @Override
-    public final Entity vehicle() { return vehicle; }
+    public final Rider vehicle() { return vehicle; }
 
     @Override
     public final boolean isPassenger() { return vehicle != null; }
 
-    /** getPassengers: 바꿀 수 없는 목록(바뀔 때마다 새 목록). */
+    @Override
     public final java.util.List<Rider> passengers() { return passengers; }
 
+    @Override
     public final boolean isVehicle() { return !passengers.isEmpty(); }
 
-    public final Rider firstPassenger() { return passengers.isEmpty() ? null : passengers.get(0); }
-
-    public final boolean hasPassenger(Rider r) { return passengers.contains(r); }
+    @Override
+    public void setVehicleField(Rider v) { vehicle = v; }
 
     @Override
-    public void setVehicleField(Entity v) { vehicle = v; }
+    public void setPassengersField(java.util.List<Rider> list) { passengers = list; }
+
+    @Override
+    public final org.domi.furnace.server.block.ChunkLevel levelNow() { return level; }
 
     @Override
     public void setBoardingCooldown(int ticks) { boardingCooldown = ticks; }
@@ -2694,52 +2706,6 @@ public abstract non-sealed class Entity implements Rider {
 
     public void setShiftKeyDown(boolean v) { setSharedFlag(FLAG_SHIFT_KEY_DOWN, v); }
 
-    /** getRootVehicle. */
-    public final Entity rootVehicle() {
-        Entity e = this;
-        while (e.vehicle != null) e = e.vehicle;
-        return e;
-    }
-
-    /** getRootVehicle 의 승객판(플레이어 승객은 자기 탈것에서 올라간다). */
-    public static Entity rootVehicleOf(Rider r) { return r instanceof Entity e ? e.rootVehicle() : r.vehicle() == null ? null : r.vehicle().rootVehicle(); }
-
-    /** isPassengerOfSameVehicle: 뿌리 탈것이 같다. */
-    public final boolean isPassengerOfSameVehicle(Rider r) { return rootVehicle() == rootVehicleOf(r); }
-
-    /** hasIndirectPassenger: 승객의 승객까지. */
-    public final boolean hasIndirectPassenger(Rider r) {
-        Entity v = r.vehicle();
-        if (v == null) return false;
-        return v == this || hasIndirectPassenger(v);
-    }
-
-    /** getIndirectPassengers(승객의 승객까지, 앞에서부터). */
-    public final void collectIndirectPassengers(java.util.List<Rider> out) {
-        for (Rider r : passengers) {
-            out.add(r);
-            if (r instanceof Entity e) e.collectIndirectPassengers(out);
-        }
-    }
-
-    /** countPlayerPassengers() > 0: 승객의 승객까지 플레이어가 있다(TickRateManager.isEntityFrozen). */
-    public final boolean carriesPlayer() {
-        for (Rider r : passengers) {
-            if (r instanceof Player || r instanceof Entity e && e.carriesPlayer()) return true;
-        }
-        return false;
-    }
-
-    /** hasExactlyOnePlayerPassenger: 승객의 승객까지 센 플레이어가 꼭 하나. */
-    public final boolean hasExactlyOnePlayerPassenger() {
-        if (passengers.isEmpty()) return false;
-        java.util.List<Rider> all = new java.util.ArrayList<>();
-        collectIndirectPassengers(all);
-        int n = 0;
-        for (Rider r : all) if (r instanceof Player) n++;
-        return n == 1;
-    }
-
     /**
      * Entity.shouldBeSaved 의 탈것 부분: 승객이 아니고, 플레이어 하나만 태운 탈것이 아니다
      * (그런 탈것은 그 플레이어 데이터의 RootVehicle 로 저장된다).
@@ -2747,10 +2713,10 @@ public abstract non-sealed class Entity implements Rider {
     public final boolean savedWithChunk() { return vehicle == null && !hasExactlyOnePlayerPassenger(); }
 
     /** startRiding(vehicle) = startRiding(vehicle, false). */
-    public boolean startRiding(Entity v) { return startRiding(v, false); }
+    public boolean startRiding(Rider v) { return startRiding(v, false); }
 
     /** startRiding(vehicle, force): 승객 쪽 canRide·탈것 쪽 canAddPassenger 를 보고(force 면 생략) 탄다. */
-    public boolean startRiding(Entity v, boolean force) { return mount(this, v, force); }
+    public boolean startRiding(Rider v, boolean force) { return mount(this, v, force); }
 
     /**
      * 월드에 아직 넣지 않은 묶음 안에서 강제로 태우기(바닐라 loadEntityRecursive 의 startRiding(vehicle, true)). 탑승 이벤트는 내지 않는다 — Paper 는 탈것이
@@ -2777,7 +2743,7 @@ public abstract non-sealed class Entity implements Rider {
         for (int i = passengers.size() - 1; i >= 0; i--) {
             Rider p = passengers.get(i);
             p.setVehicleField(null);
-            removePassenger(p);
+            removePassenger(this, p);
         }
         return true;
     }
@@ -2785,34 +2751,46 @@ public abstract non-sealed class Entity implements Rider {
     /**
      * 바닐라 Entity.startRiding 본문(Rider 공용): 같은 탈것이면 거짓, 탈것이 승객을 못 받으면 거짓, 탈것 사슬에 내가 있으면 거짓.
      * 이미 탔으면 내리고, 자세를 서기로 바꾸고, 연결한다. 끝에서 탈것 + 승객 전체의 플레이어에게 started_riding.
+     * 부르는 스레드가 두 쪽을 모두 가져야 한다. 승객이 다른 region 에 있었으면 그 자리에서 탈것의 region 으로 옮긴다.
      */
-    static boolean mount(Rider r, Entity v, boolean force) { return mount(r, v, force, true); }
+    static boolean mount(Rider r, Rider v, boolean force) { return mount(r, v, force, true); }
 
-    private static boolean mount(Rider r, Entity v, boolean force, boolean events) {
-        if (v == r.vehicle()) return false;
-        if (!v.couldAcceptPassenger()) return false;
-        for (Entity e = v; e.vehicle != null; e = e.vehicle) if (e.vehicle == r) return false;
-        if (!force && !(r.canRide(v) && v.canAddPassenger(r))) return false;
-        if (events && v.level != null && !v.level.gameEvents().entityMount(r, v)) return false;   // 플러그인 VehicleEnterEvent·EntityMountEvent 취소
+    private static boolean mount(Rider r, Rider v, boolean force, boolean events) {
+        if (v == r.vehicle() || v == r) return false;
+        // 바닐라 startRiding 첫 줄(레벨이 다르면 거짓). 사라진 플레이어(죽고 20틱 뒤·퇴장)는 바닐라에서 레벨에 없는 것이라 탈것·승객이 될 수 없다
+        if (v instanceof Player || r instanceof Player) {
+            if (events && !r.dimensionKey().equals(v.dimensionKey())) return false;
+            if (v instanceof Player && v.isRemoved() || r instanceof Player && r.isRemoved()) return false;
+        }
+        if (v instanceof Entity ve && !ve.couldAcceptPassenger()) return false;
+        if (r.hasIndirectPassenger(v)) return false;
+        if (!force && !(r.canRide(v) && (v instanceof Entity ve ? ve.canAddPassenger(r) : !v.isVehicle()))) return false;
+        if (events && !gameEventsOf(v).entityMount(r, v)) return false;   // 플러그인 VehicleEnterEvent·EntityMountEvent 취소
         if (r.isPassenger()) dismount(r, org.domi.furnace.api.event.entity.DismountReason.SWITCH_VEHICLE);
         if (r instanceof Entity e) e.setPose(POSE_STANDING);
         r.setVehicleField(v);
-        v.addPassenger(r);
+        addPassenger(v, r);
         notifyStartedRiding(v);
+        if (events) org.domi.furnace.server.world.Region.gatherRiders(r);
         return true;
     }
 
-    /** 바닐라 startRiding 끝: 탈것과 그 승객들(getSelfAndPassengers) 중 플레이어마다 started_riding. */
-    private static void notifyStartedRiding(Entity v) {
-        for (Rider p : v.passengers()) {
-            if (p instanceof Player pl) pl.triggerAdvancement(a -> a.triggerPlayerOnly("minecraft:started_riding"));
-            else if (p instanceof Entity e) notifyStartedRiding(e);
-        }
+    private static org.domi.furnace.server.plugin.GameEvents gameEventsOf(Rider r) {
+        if (r instanceof Player p) return p.gameEvents();
+        var level = ((Entity) r).level;
+        return level == null ? org.domi.furnace.server.plugin.GameEvents.NONE : level.gameEvents();
+    }
+
+    /** 바닐라 startRiding 끝: 탈것과 그 승객들(getIndirectPassengers) 중 플레이어마다 started_riding. */
+    private static void notifyStartedRiding(Rider v) {
+        java.util.List<Rider> all = new java.util.ArrayList<>();
+        v.collectIndirectPassengers(all);
+        for (Rider p : all) if (p instanceof Player pl) pl.triggerAdvancement(a -> a.triggerPlayerOnly("minecraft:started_riding"));
     }
 
     /** canRide(vehicle): 웅크리지 않았고 다시 타기 기다림이 끝났다. */
     @Override
-    public boolean canRide(Entity v) { return !isShiftKeyDown() && boardingCooldown <= 0; }
+    public boolean canRide(Rider v) { return !isShiftKeyDown() && boardingCooldown <= 0; }
 
     /** canAddPassenger: 기본은 승객이 없을 때만. */
     protected boolean canAddPassenger(Rider r) { return passengers.isEmpty(); }
@@ -2821,45 +2799,53 @@ public abstract non-sealed class Entity implements Rider {
     protected boolean couldAcceptPassenger() { return true; }
 
     /** addPassenger: 서버에서 플레이어는 첫 승객이 플레이어가 아니면 맨 앞에 넣는다(조종자가 된다). 그 승객을 출처로 entity_mount. */
-    protected void addPassenger(Rider r) {
-        if (r.vehicle() != this) throw new IllegalStateException("Use x.startRiding(y), not y.addPassenger(x)");
+    private static void addPassenger(Rider v, Rider r) {
+        if (r.vehicle() != v) throw new IllegalStateException("Use x.startRiding(y), not y.addPassenger(x)");
+        java.util.List<Rider> passengers = v.passengers();
         if (passengers.isEmpty()) {
-            passengers = java.util.List.of(r);
+            v.setPassengersField(java.util.List.of(r));
         } else {
             java.util.ArrayList<Rider> l = new java.util.ArrayList<>(passengers);
-            if (r instanceof Player && !(firstPassenger() instanceof Player)) l.add(0, r);
+            if (r instanceof Player && !(v.firstPassenger() instanceof Player)) l.add(0, r);
             else l.add(r);
-            passengers = java.util.List.copyOf(l);
+            v.setPassengersField(java.util.List.copyOf(l));
         }
-        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_MOUNT, r);
+        ridingGameEvent(v, org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_MOUNT, r);
+    }
+
+    /** 탈것 자리에서 승객을 출처로 내는 게임 이벤트. */
+    private static void ridingGameEvent(Rider v, org.domi.furnace.server.world.gameevent.GameEvent event, Rider r) {
+        var level = v.levelNow();
+        if (level != null) level.gameEvent(event, new Vec3(v.x(), v.y(), v.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(r));
     }
 
     /** removePassenger: 빼고 그 승객의 다시 타기 기다림을 60 틱으로, 그 승객을 출처로 entity_dismount. */
-    protected void removePassenger(Rider r) {
-        if (r.vehicle() == this) throw new IllegalStateException("Use x.stopRiding(y), not y.removePassenger(x)");
+    private static void removePassenger(Rider v, Rider r) {
+        java.util.List<Rider> passengers = v.passengers();
+        if (r.vehicle() == v) throw new IllegalStateException("Use x.stopRiding(y), not y.removePassenger(x)");
         if (passengers.size() == 1 && passengers.get(0) == r) {
-            passengers = java.util.List.of();
+            v.setPassengersField(java.util.List.of());
         } else {
             java.util.ArrayList<Rider> l = new java.util.ArrayList<>(passengers.size());
             for (Rider p : passengers) if (p != r) l.add(p);
-            passengers = java.util.List.copyOf(l);
+            v.setPassengersField(java.util.List.copyOf(l));
         }
         r.setBoardingCooldown(60);
-        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DISMOUNT, r);
+        ridingGameEvent(v, org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DISMOUNT, r);
     }
 
     /** removeVehicle: 연결만 끊는다. */
     public final void removeVehicle() { unlinkVehicle(this); }
 
     static void unlinkVehicle(Rider r) {
-        Entity v = r.vehicle();
+        Rider v = r.vehicle();
         if (v != null) {
             boolean forced = r.dismountForced() || v.isRemoved();
             var reason = r.dismountReason();
             if (reason == null) reason = v.isRemoved() ? org.domi.furnace.api.event.entity.DismountReason.VEHICLE_REMOVED : org.domi.furnace.api.event.entity.DismountReason.OTHER;
-            if (v.level != null && !v.level.gameEvents().entityDismount(r, v, !forced, reason) && !forced) return;   // 플러그인 VehicleExitEvent·EntityDismountEvent 취소
+            if (!gameEventsOf(v).entityDismount(r, v, !forced, reason) && !forced) return;   // 플러그인 VehicleExitEvent·EntityDismountEvent 취소
             r.setVehicleField(null);
-            v.removePassenger(r);
+            removePassenger(v, r);
         }
     }
 
@@ -2926,11 +2912,28 @@ public abstract non-sealed class Entity implements Rider {
     /** ejectPassengers: 뒤에서부터 내린다. */
     public void ejectPassengers() { ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.EJECT); }
 
-    public void ejectPassengers(org.domi.furnace.api.event.entity.DismountReason reason) {
-        for (int i = passengers.size() - 1; i >= 0; i--) stopRidingForced(passengers.get(i), reason);
+    public void ejectPassengers(org.domi.furnace.api.event.entity.DismountReason reason) { ejectPassengers(this, reason); }
+
+    /** ejectPassengers(엔티티·플레이어 공용). */
+    public static void ejectPassengers(Rider v, org.domi.furnace.api.event.entity.DismountReason reason) {
+        java.util.List<Rider> passengers = v.passengers();
+        for (int i = passengers.size() - 1; i >= 0; i--) if (passengers.get(i).vehicle() == v) stopRidingForced(passengers.get(i), reason);
     }
 
-    /** positionRider(passenger): 내 승객이면 setPos 로 옮긴다. */
+    /**
+     * LivingEntity.dismountVehicle 의 내릴 자리: 승객이 지워졌으면 그 자리, 탈것이 남아 있고 차원문 블록 위가 아니면 탈것이 정한 자리, 아니면
+     * 제자리에서 둘 중 높은 y.
+     */
+    static Vec3 dismountSpot(Rider r, Rider v) {
+        if (r.isRemoved()) return new Vec3(r.x(), r.y(), r.z());
+        var level = r.levelNow();
+        if (!v.isRemoved() && (level == null || !org.domi.furnace.server.block.B.isTag(level.getBlockState(v.blockPosition()), "minecraft:portals"))) {
+            return v.getDismountLocationForPassenger(r);
+        }
+        return new Vec3(r.x(), Math.max(r.y(), v.y()), r.z());
+    }
+
+    @Override
     public final void positionRider(Rider r) {
         if (hasPassenger(r)) placeRider(r);
     }
@@ -2955,7 +2958,7 @@ public abstract non-sealed class Entity implements Rider {
 
     /** getVehicleAttachmentPoint(vehicle): 종류의 탈것 부착점. */
     @Override
-    public Vec3 vehicleAttachmentPoint(Entity v) { return EntityAttachments.vehicle(type, yRot, dimensionScale()); }
+    public Vec3 vehicleAttachmentPoint(Rider v) { return EntityAttachments.vehicle(type, yRot, dimensionScale()); }
 
     @Override
     public void setRidingPos(double nx, double ny, double nz) { setPos(nx, ny, nz); }
@@ -2976,15 +2979,17 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     /** getDismountLocationForPassenger: 기본은 내 몸통 꼭대기 가운데. */
+    @Override
     public Vec3 getDismountLocationForPassenger(Rider r) { return new Vec3(x, bb.maxY(), z); }
 
     /** getControllingPassenger: 조종하는 승객(기본 없음). */
+    @Override
     public Rider getControllingPassenger() { return null; }
 
     public final boolean hasControllingPassenger() { return getControllingPassenger() != null; }
 
     /** getControlledVehicle: 내가 조종하는 탈것. */
-    public final Entity getControlledVehicle() { return vehicle != null && vehicle.getControllingPassenger() == this ? vehicle : null; }
+    public final Entity getControlledVehicle() { return vehicle instanceof Entity v && v.getControllingPassenger() == this ? v : null; }
 
     /** dismountsUnderwater: dismounts_underwater 종류 태그. */
     public boolean dismountsUnderwater() { return typeInTag("minecraft:dismounts_underwater"); }

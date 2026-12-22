@@ -54,6 +54,9 @@ class net.minecraft.server.MinecraftServer
   serverThread:Ljava/lang/Thread; => org.domi.furnace.compat.nms.NmsServerState.serverThread pure
   nextTickTimeNanos:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTimeNanos pure
   lastTick:J => org.domi.furnace.compat.nms.NmsServerState.lastTick pure
+  # 플러그인 수요(2026-12-22): 데이터 픽서는 DataFixers.getDataFixer 와 같은 객체, recentTps 는 1·5·15분 TPS 를 담는 늘 같은 배열
+  fixerUpper:Lcom/mojang/datafixers/DataFixer; => org.domi.furnace.compat.nms.NmsServerState.fixerUpper pure
+  recentTps:[D => org.domi.furnace.compat.nms.NmsServerState.recentTps pure
   commandStorage:Lnet/minecraft/world/level/storage/CommandStorage; => org.domi.furnace.compat.nms.NmsServerState.commandStorage pure
   # 다시 읽히는 데이터(2026-12-20): 서버 데이터 팩 자원·레시피·발전 과제·함수·명령을 비추는 묶음(NmsServerResources)
   resources:Lnet/minecraft/server/MinecraftServer$ReloadableResources; => org.domi.furnace.compat.nms.NmsServerResources.resources pure
@@ -78,6 +81,9 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   seenCredits:Z => org.domi.furnace.compat.nms.NmsServerFields.seenCredits read=any write
   # 플러그인이 직접 만든 ServerPlayer(FancyNpcs 등)가 읽고 쓰는 공개 필드(gameProfile 은 Player 의 손 필드)(2026-12-22)
   listName:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsPlayerState.listName read=any write
+  # ServerPlayer.updateWeather(PlayerList.sendLevelInfo 가 부름)가 읽는 그 플레이어 날씨의 비 세기 — 읽기만
+  pluginRainPosition:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPosition read=any
+  pluginRainPositionPrevious:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPositionPrevious read=any
   wonGame:Z => org.domi.furnace.compat.nms.NmsServerFields.wonGame read=any
   # 열린 창 닫기(Player.containerMenu 리다이렉트와 짝 — 서버가 창을 닫고 필드를 맞춘다, 2026-12-17)
   closeContainer()V -> @hand write

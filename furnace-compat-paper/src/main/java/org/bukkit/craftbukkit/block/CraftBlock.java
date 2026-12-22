@@ -388,8 +388,11 @@ public class CraftBlock implements Block {
     @Override
     public void setBlockData(BlockData data, boolean applyPhysics) {
         Objects.requireNonNull(data, "BlockData cannot be null");
-        if (!applyPhysics) throw new UnsupportedFeature("Block#setBlockData(applyPhysics=false)", "Furnace setBlock always updates the neighbours");
         if (!(data instanceof CompatBlockData d)) throw new IllegalArgumentException("not a BlockData created by Furnace: " + data.getClass().getName());
+        if (!applyPhysics) {
+            setWithoutPhysics(d);
+            return;
+        }
         var block = furnaceBlock();
         boolean set;
         try {
@@ -400,6 +403,20 @@ public class CraftBlock implements Block {
         }
         // 바닐라 setBlock 은 같은 상태면 false 다 — 이미 그 상태면 할 일이 없는 것(Paper 도 조용히 끝난다)
         if (!set && !sameAsNow(block, d.furnace())) throw new IllegalStateException("could not change the block - the chunk is not loaded or the height is out of range (Furnace does not load chunks synchronously): " + pos);
+    }
+
+    /** Paper {@code CraftBlock.setTypeAndData(applyPhysics=false)}: 플래그 2(알림) | 16(모양 갱신 없음) | 1024(onPlace 없음). */
+    private void setWithoutPhysics(CompatBlockData d) {
+        int state = Compat.furnace().blockTypes().stateId(d.furnace());
+        var world = furnaceWorld();
+        Runnable write = () -> org.domi.furnace.compat.nms.NmsChunks.bridge().setBlockNow(world, pos.x(), pos.y(), pos.z(), state, 2 | 16 | 1024, 512);
+        try {
+            write.run();
+        } catch (ThreadOwnershipException notOwner) {
+            Owned.write(world.scheduler(pos).execute(write), "Block#setBlockData" + pos);
+            return;
+        }
+        if (!sameAsNow(furnaceBlock(), d.furnace())) throw new IllegalStateException("could not change the block - the chunk is not loaded or the height is out of range (Furnace does not load chunks synchronously): " + pos);
     }
 
     private static boolean sameAsNow(org.domi.furnace.api.world.Block block, org.domi.furnace.api.world.BlockData want) {
@@ -482,6 +499,9 @@ public class CraftBlock implements Block {
 
     /** Paper: 칸 좌표(NMS BlockPos). */
     public net.minecraft.core.BlockPos getPosition() { return new net.minecraft.core.BlockPos(getX(), getY(), getZ()); }
+
+    /** Paper CraftBlock.getHandle(): 이 블록이 있는 서버 월드(NMS shim). */
+    public net.minecraft.world.level.LevelAccessor getHandle() { return ((org.bukkit.craftbukkit.CraftWorld) getWorld()).getHandle(); }
 
     /** Paper CraftBlock.at(world, pos): 그 월드 그 칸의 Block. world 는 서버 월드(Level)여야 한다. */
     public static CraftBlock at(net.minecraft.world.level.LevelAccessor world, net.minecraft.core.BlockPos pos) {

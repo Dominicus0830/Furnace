@@ -206,7 +206,7 @@ public final class FurnacePropertiesFile {
                 commented("plugins.libraries.require-checksum", false, "cfg.help.plugins.libraries.require-checksum"),
                 opt("plugins.libraries.cache", "", "cfg.help.plugins.libraries.cache"),
                 opt("plugins.libraries.timeout-seconds", 30, "cfg.help.plugins.libraries.timeout-seconds"),
-                opt("plugins.libraries.max-size-mb", 64, "cfg.help.plugins.libraries.max-size-mb")
+                commented("plugins.libraries.max-size-mb", 256, "cfg.help.plugins.libraries.max-size-mb")
         )));
         return s;
     }

@@ -336,4 +336,65 @@ class RidingTest {
         assertTrue(c.passengers().isEmpty());
         assertTrue(teleports.isEmpty(), "다시 태어난 자리를 덮어쓰지 않는다");
     }
+
+    private static Player player(BlockPlacementTest.TestLevel level, int id, EmbeddedChannel ch) {
+        Player p = new Player(id, UUID.randomUUID(), "p" + id, ch);
+        p.applyMove(0.5, -60, 0.5, 0, 0, true);
+        p.currentLevel = level;
+        return p;
+    }
+
+    /** 플레이어 위 승객 자리: 자세의 몸 높이 × 크기 속성 − 승객의 탈것 부착점. 고리·자기 자신은 거절. */
+    @Test
+    void passengerOnPlayerSitsOnTopOfTheCurrentPose() {
+        var level = new BlockPlacementTest.TestLevel();
+        Player p = player(level, 910, new ConcurrentEmbeddedChannel());
+        Zombie z = zombie(level);
+        assertFalse(p.startRiding(p, true), "자기 자신");
+        assertTrue(z.startRiding(p, true));
+        assertEquals(List.of(z), p.passengers());
+        assertTrue(p.isVehicle());
+        assertNull(z.save(), "플레이어 위의 것은 청크에 저장하지 않는다(바닐라: 승객은 탈것이 저장)");
+        p.positionRider(z);
+        assertEquals(0.5, z.x(), 1e-9);
+        assertEquals(-60 + 1.8 - 0.7, z.y(), 1e-6);
+        p.sneaking(true);
+        p.positionRider(z);
+        assertEquals(-60 + 1.5 - 0.7, z.y(), 1e-6, "웅크리면 낮아진다");
+        p.sneaking(false);
+        Player top = player(level, 911, new ConcurrentEmbeddedChannel());
+        assertTrue(top.startRiding(z, true));
+        assertFalse(p.startRiding(top, true), "자기 승객 위에는 못 탄다");
+        assertSame(p, top.rootVehicle());
+        z.stopRiding();
+        assertEquals(-60 + 1.8, z.y(), 1e-6, "몸통 꼭대기에 내린다");
+        assertSame(z, top.vehicle(), "위에 탄 사람은 그대로");
+    }
+
+    /** ServerPlayer.startRiding·stopRiding: 플레이어 위에 탄 사람은 탈것 플레이어의 상태 효과를 받고, 내리면 지워진다. */
+    @Test
+    void ridingAPlayerSharesItsEffectsWithTheRider() {
+        var level = new BlockPlacementTest.TestLevel();
+        Player p = player(level, 912, new ConcurrentEmbeddedChannel());
+        var ch = new ConcurrentEmbeddedChannel();
+        Player rider = player(level, 913, ch);
+        rider.teleporter(t -> {});
+        p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.SPEED, 200, 1));
+        assertTrue(rider.startRiding(p, true));
+        assertEquals(1, count(drain(ch), org.domi.furnace.server.net.protocol.play.UpdateMobEffect.ID, 912));
+        rider.stopRiding();
+        var sent = drain(ch);
+        assertEquals(1, count(sent, org.domi.furnace.server.net.protocol.play.RemoveMobEffect.ID, 912));
+        assertArrayEquals(new int[0], passengersPacket(sent, 912), "내린 사람에게 먼저 빈 목록");
+    }
+
+    private static int count(List<ByteBuf> packets, int id, int entity) {
+        int n = 0;
+        for (ByteBuf b : packets) {
+            b.markReaderIndex();
+            if (Types.readVarInt(b) == id && Types.readVarInt(b) == entity) n++;
+            b.resetReaderIndex();
+        }
+        return n;
+    }
 }

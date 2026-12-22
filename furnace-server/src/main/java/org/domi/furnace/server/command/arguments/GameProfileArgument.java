@@ -58,7 +58,8 @@ public final class GameProfileArgument implements ArgumentType<GameProfileArgume
         while (reader.canRead() && reader.peek() != ' ') reader.skip();
         String name = reader.getString().substring(start, reader.getCursor());
         return source -> {
-            Optional<GameProfile> p = source.getServer().profileCache().get(name);
+            // Paper: 캐시에 없으면 친 이름 그대로 찾는다(바닐라는 소문자로 바꿔 오프라인 UUID 를 만들어, 접속한 적 없는 이름의 op·화이트리스트가 그 사람에게 안 먹는다)
+            Optional<GameProfile> p = source.getServer().profileCache().get(name, true);
             return List.of(p.orElseThrow(ERROR_UNKNOWN_PLAYER::create));
         };
     }

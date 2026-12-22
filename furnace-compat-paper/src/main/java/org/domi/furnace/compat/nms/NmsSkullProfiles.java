@@ -1,0 +1,59 @@
+package org.domi.furnace.compat.nms;
+
+import com.google.common.cache.CacheBuilder;
+import com.google.common.cache.CacheLoader;
+import com.google.common.cache.LoadingCache;
+import com.mojang.authlib.GameProfile;
+import com.mojang.datafixers.util.Pair;
+import java.time.Duration;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.function.Function;
+import org.domi.furnace.api.Furnace;
+import org.domi.furnace.api.entity.ProfileData;
+
+/**
+ * Paper {@code SkullBlockEntity} 의 정적 프로필 캐시 둘과 주 스레드 실행기(2026-12-22). Paper 는 서버가 켜질 때 {@code setup} 으로 채운다. 캐시 규칙(마지막으로 쓴 뒤 10분, 256개)은 Paper 와 같고,
+ * 찾는 일은 Furnace 의 프로필 조회가 한다(조회가 꺼진 오프라인 서버는 인증 서버에 묻지 않는다).
+ */
+public final class NmsSkullProfiles {
+
+    private NmsSkullProfiles() {}
+
+    private static <K> LoadingCache<K, CompletableFuture<Optional<GameProfile>>> cache(Function<K, CompletableFuture<Optional<GameProfile>>> load) {
+        return CacheBuilder.newBuilder().expireAfterAccess(Duration.ofMinutes(10L)).maximumSize(256L).build(new CacheLoader<>() {
+            @Override
+            public CompletableFuture<Optional<GameProfile>> load(K key) { return load.apply(key); }
+        });
+    }
+
+    private static final LoadingCache<Pair<UUID, GameProfile>, CompletableFuture<Optional<GameProfile>>> BY_ID = cache(p -> full(p.getFirst()));
+
+    private static final LoadingCache<String, CompletableFuture<Optional<GameProfile>>> BY_NAME = cache(name -> byName(name)
+            .thenCompose(found -> found.isEmpty() ? CompletableFuture.completedFuture(Optional.<GameProfile>empty())
+                    : BY_ID.getUnchecked(new Pair<>(found.get().getId(), found.get())).thenApply(f -> f.or(() -> found))));
+
+    public static LoadingCache<String, CompletableFuture<Optional<GameProfile>>> byNameCache() { return BY_NAME; }
+
+    public static LoadingCache<Pair<UUID, GameProfile>, CompletableFuture<Optional<GameProfile>>> byIdCache() { return BY_ID; }
+
+    private static Optional<GameProfile> profile(Optional<ProfileData> p) { return p.map(d -> Profiles.of(d.id(), d.name(), d.properties())); }
+
+    private static CompletableFuture<Optional<GameProfile>> byName(String name) {
+        var server = Furnace.server();
+        Optional<ProfileData> known = server.profileByName(name);
+        if (known.isPresent() || !server.profileLookups()) return CompletableFuture.completedFuture(profile(known));
+        return server.fetchProfileByName(name).thenApply(NmsSkullProfiles::profile);
+    }
+
+    /** 스킨까지 든 프로필(못 받으면 비었다). */
+    private static CompletableFuture<Optional<GameProfile>> full(UUID id) {
+        var server = Furnace.server();
+        return server.profileLookups() ? server.fetchProfile(id).thenApply(NmsSkullProfiles::profile) : CompletableFuture.completedFuture(Optional.empty());
+    }
+
+    /** Paper {@code mainThreadExecutor}(서버 객체 자신). */
+    public static Executor mainThread() { return task -> net.minecraft.server.MinecraftServer.getServer().execute(task); }
+}

@@ -16,7 +16,7 @@ public abstract class CommandNode<S> implements Comparable<CommandNode<S>> {
     private volatile Map<String, CommandNode<S>> children = new LinkedHashMap<>();
     private volatile Map<String, LiteralCommandNode<S>> literals = new LinkedHashMap<>();
     private volatile Map<String, ArgumentCommandNode<S, ?>> arguments = new LinkedHashMap<>();
-    private final Predicate<S> requirement;
+    private volatile Predicate<S> requirement;
     private final CommandNode<S> redirect;
     private final RedirectModifier<S> modifier;
     private final boolean forks;
@@ -45,6 +45,9 @@ public abstract class CommandNode<S> implements Comparable<CommandNode<S>> {
     public Predicate<S> getRequirement() { return requirement; }
 
     public boolean isFork() { return forks; }
+
+    /** 원래 조건이 거절해도 extra 가 받으면 쓸 수 있게 한다(Paper 의 바닐라 명령 권한 — Brigadier 에는 없다). */
+    public synchronized void allowAlso(Predicate<S> extra) { requirement = requirement.or(extra); }
 
     public synchronized void addChild(CommandNode<S> node) {
         if (node instanceof RootCommandNode) throw new UnsupportedOperationException("Cannot add a RootCommandNode as a child to any other CommandNode");

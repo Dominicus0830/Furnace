@@ -41,12 +41,15 @@ class Item {
     public static Item byKey(String key) {
         Objects.requireNonNull(key, "key");
         String k = key.indexOf(':') < 0 ? "minecraft:" + key : key;
-        return BY_KEY.computeIfAbsent(k, Item::create);
+        Item known = BY_KEY.get(k);
+        if (known != null) return known;
+        // computeIfAbsent 를 쓰지 않는다: 만드는 중에 하위 클래스의 정적 초기화가 다시 byKey 를 부를 수 있다. 먼저 들어간 객체가 이긴다.
+        Item made = create(k), first = BY_KEY.putIfAbsent(k, made);
+        return first == null ? made : first;
     }
 
     /**
-     * 표에 있는 이름은 그 바닐라 클래스로, 없는 이름(바닐라에 없는 종류)은 Item 으로. BY_KEY.computeIfAbsent 안에서 불리므로 생성 Item 하위 클래스의
-     * 정적 초기화가 byKey 를 부르면(예: 명세로 {@code Items.X} 값을 가진 필드를 달면) "Recursive update" 가 난다 — 그런 필드는 다른 곳에 둔다.
+     * 표에 있는 이름은 그 바닐라 클래스로, 없는 이름(바닐라에 없는 종류)은 Item 으로. 하위 클래스의 정적 초기화가 byKey 를 다시 불러도 된다({@link #byKey}).
      */
     private static Item create(String key) {
         String cls = org.domi.furnace.compat.nms.NmsKinds.itemClass(key);

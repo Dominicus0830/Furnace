@@ -181,6 +181,29 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 지금 탄 탈것(바닐라 {@code getVehicle} — Paper 는 어느 스레드에서나 필드를 읽는다). 타고 있지 않으면 empty. 항목은 지금 만든 핸들이다. */
     default java.util.Optional<Entity> vehicle() { throw new UnsupportedOperationException("vehicle"); }
 
+    /** 이 플레이어 위에 탄 승객(타는 순서, 바꿀 수 없는 목록). 어느 스레드에서나 읽는다. 항목은 지금 만든 핸들이다. */
+    default java.util.List<Entity> passengers() { throw new UnsupportedOperationException("passengers"); }
+
+    /**
+     * passenger(엔티티나 다른 플레이어)를 이 플레이어 위에 태운다. 바닐라 {@code passenger.startRiding(player, true)} 와 같다 — 승객 수 제한·웅크림을 보지 않는다.
+     * 승객은 플레이어를 따라다니고, 플레이어가 죽어 사라지거나·리스폰하거나·다른 차원으로 가거나·나가면 내린다. 승객이 있는 동안 {@link #teleport} 는
+     * {@link #TP_RETAIN_PASSENGERS} 없이는 거짓이다(Paper).
+     *
+     * <p>이미 타 있거나, 자기 자신이거나, 자기 탈것 사슬에 있거나, 다른 월드에 있거나, 플러그인이 EntityMountEvent 를 취소했거나, 어느 한쪽이 사라졌으면 false.
+     * <p>이 플레이어의 region 스레드에서 부른다({@link #entityScheduler}·이벤트 처리기). 아니면 ThreadOwnershipException. 승객이 다른 region 에 있으면
+     * 그 region 을 잠깐 빌려 이 플레이어의 region 으로 데려온다.
+     */
+    default boolean addPassenger(Entity passenger) { throw new UnsupportedOperationException("addPassenger"); }
+
+    /** passenger 가 이 플레이어 위에 타 있으면 내린다. 내렸으면 true. 스레드 규칙은 {@link #addPassenger} 와 같다. */
+    default boolean removePassenger(Entity passenger) { throw new UnsupportedOperationException("removePassenger"); }
+
+    /** 승객을 모두 내린다. 승객이 있었으면 true. 스레드 규칙은 {@link #addPassenger} 와 같다. */
+    default boolean ejectPassengers() { throw new UnsupportedOperationException("ejectPassengers"); }
+
+    /** 이 플레이어가 탈것에서 내린다. 타고 있었으면 true. 스레드 규칙은 {@link #addPassenger} 와 같다. */
+    default boolean leaveVehicle() { throw new UnsupportedOperationException("leaveVehicle"); }
+
     /** Paper applyMending: 경험치로 손상된 수선 장비를 고치고(PlayerItemMendEvent) 남은 경험치를 돌려준다. 소유 스레드로 넘겨 기다린다. */
     default CompletableFuture<Integer> applyMending(int amount) { return CompletableFuture.failedFuture(new UnsupportedOperationException("applyMending")); }
 
@@ -275,6 +298,12 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /** 그 플레이어만의 날씨(없으면 null — 월드 날씨를 따른다). */
     default PlayerWeather playerWeather() { throw new UnsupportedOperationException("playerWeather"); }
+
+    /** 그 플레이어만의 날씨가 쓰는 비 세기 {지금, 직전 틱}(Paper pluginRainPosition·Previous). */
+    default float[] pluginRainPositions() { throw new UnsupportedOperationException("pluginRainPositions"); }
+
+    /** 플러그인이 인벤토리 창의 제작 격자를 바꿨다 — 결과 칸을 다시 셈한다(Paper InventoryMenu.slotsChanged). */
+    default void pluginCraftGridChanged() { throw new UnsupportedOperationException("pluginCraftGridChanged"); }
 
     /**
      * 그 플레이어만의 날씨를 정하고 알린다(Paper setPlayerWeather(type, plugin)).
@@ -666,6 +695,15 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /** 엔더 상자 인벤토리 핸들(27칸, 어느 엔더 상자를 열든 같은 칸). 지원하지 않는 구현은 UnsupportedOperationException. */
     default Inventory enderChest() { throw new UnsupportedOperationException("enderChest"); }
+
+    /**
+     * owner 의 엔더 인벤토리를 상자 창("Ender Chest")으로 이 사람에게 연다(Bukkit openInventory(owner.getEnderChest())). 블록이 없으므로
+     * 뚜껑·소리·거리 검사는 없다. 어느 스레드에서든.
+     */
+    default void openEnderChest(Player owner) { throw new UnsupportedOperationException("openEnderChest"); }
+
+    /** 마지막으로 연(여는 중인) 엔더 상자 창의 인벤토리 주인. 엔더 상자 창을 연 적이 없으면 null. */
+    default Player enderChestViewOwner() { return null; }
 
     /** 지금 고른 단축 칸(0..8). 어느 스레드에서든 읽을 수 있다. 구현이 없으면 UnsupportedOperationException 을 던진다. */
     default int heldSlot() { throw new UnsupportedOperationException("heldSlot"); }

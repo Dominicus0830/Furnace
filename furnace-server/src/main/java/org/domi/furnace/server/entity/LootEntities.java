@@ -116,6 +116,12 @@ public final class LootEntities {
             try (var menuHeld = p.menuLock().hold()) { return PlayerData.snapshotNbt(p); }
         }
         public LootEntity vehicle() { return p.vehicle() == null ? null : of(p.vehicle()); }
+        public List<LootEntity> passengers() {
+            if (!p.isVehicle()) return List.of();
+            List<LootEntity> l = new java.util.ArrayList<>();
+            for (Rider r : p.passengers()) l.add(of(r));
+            return l;
+        }
         public double[] steppingOnPos() { return center(p.blockPosition().below()); }
         public double[] movementAffectedByPos() { return bottomCenter(p.blockPosition().below()); }
         public double[] velocity() { double[] m = p.serverMovement(); return new double[] {m[0], m[1], m[2]}; }

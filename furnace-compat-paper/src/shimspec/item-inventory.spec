@@ -39,10 +39,32 @@ class net.minecraft.world.item.DyeItem
   ITEM_BY_COLOR = org.domi.furnace.compat.nms.NmsItemFields.dyeByColor()   # 색 → 염료(Paper 는 생성자가 채운다, 12-20)
 class net.minecraft.world.item.SpawnEggItem
   defaultType:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.spawnEggType pure
+  BY_ID = org.domi.furnace.compat.nms.NmsItemFields.spawnEggs()
 class net.minecraft.world.item.BucketItem
   content:Lnet/minecraft/world/level/material/Fluid; => NmsItemFields.bucketContent pure
 class net.minecraft.world.item.MobBucketItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.mobBucketType pure
+ref net.minecraft.world.item.AnimalArmorItem$BodyType
+  EQUESTRIAN
+  CANINE
+ref net.minecraft.world.entity.vehicle.AbstractMinecart$Type
+  RIDEABLE
+  CHEST
+  FURNACE
+  TNT
+  SPAWNER
+  HOPPER
+  COMMAND_BLOCK
+class net.minecraft.world.item.AnimalArmorItem
+  bodyType:Lnet/minecraft/world/item/AnimalArmorItem$BodyType; => NmsItemFields.armorBodyType pure
+class net.minecraft.world.item.BannerPatternItem
+  bannerPattern:Lnet/minecraft/tags/TagKey; => NmsItemFields.bannerPattern pure
+class net.minecraft.world.item.InstrumentItem
+  instruments:Lnet/minecraft/tags/TagKey; => NmsItemFields.instruments pure
+class net.minecraft.world.item.MinecartItem
+  type:Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type; => NmsItemFields.minecartType pure
+class net.minecraft.world.item.SolidBucketItem
+  placeSound:Lnet/minecraft/sounds/SoundEvent; => NmsItemFields.solidBucketSound pure
 class net.minecraft.world.item.TieredItem
   tier:Lnet/minecraft/world/item/Tier; => NmsItemFields.tier pure   # 도구 재질(아이템 이름 앞 wooden·stone·iron·golden·diamond·netherite)
 class net.minecraft.world.item.ArmorItem
