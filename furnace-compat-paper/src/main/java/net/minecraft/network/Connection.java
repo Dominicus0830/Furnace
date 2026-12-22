@@ -738,9 +738,19 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 
     /** 호환 모듈 전용: 단계·방향 표(파이프라인의 인코더·디코더가 들고 있다). */
     private static final class ProtocolInfos {
-        static final ProtocolInfo<PacketListener> SERVERBOUND = org.domi.furnace.compat.nms.ShimProtocols.<PacketListener>unbound(ConnectionProtocol.PLAY, PacketFlow.SERVERBOUND).bind(b -> b);
-        static final ProtocolInfo<PacketListener> CLIENTBOUND = org.domi.furnace.compat.nms.ShimProtocols.<PacketListener>unbound(ConnectionProtocol.PLAY, PacketFlow.CLIENTBOUND).bind(b -> b);
+        static final ProtocolInfo<PacketListener> SERVERBOUND = play(net.minecraft.network.protocol.game.GameProtocols.SERVERBOUND_TEMPLATE);
+        static final ProtocolInfo<PacketListener> CLIENTBOUND = play(net.minecraft.network.protocol.game.GameProtocols.CLIENTBOUND_TEMPLATE);
 
         private ProtocolInfos() {}
+
+        @SuppressWarnings("unchecked")
+        private static ProtocolInfo<PacketListener> play(ProtocolInfo.Unbound<?, io.netty.buffer.ByteBuf> template) {
+            return ((ProtocolInfo.Unbound<PacketListener, io.netty.buffer.ByteBuf>) template).bind(ProtocolInfos::buffer);
+        }
+
+        /** 바닐라처럼 play 단계의 버퍼는 레지스트리를 안다. 서버가 바뀔 수 있어 쓸 때 묻는다. */
+        private static io.netty.buffer.ByteBuf buffer(io.netty.buffer.ByteBuf b) {
+            return b instanceof RegistryFriendlyByteBuf ? b : new RegistryFriendlyByteBuf(b, net.minecraft.server.MinecraftServer.getServer().registryAccess());
+        }
     }
 }

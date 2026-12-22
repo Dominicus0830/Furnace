@@ -788,15 +788,6 @@ public interface ChunkInternals {
     }
 
     /**
-     * 서버→클라이언트 play 패킷의 와이어 본문(id 없이)을 이 서버 버전의 코덱으로 읽어 값으로 돌려준다 — NMS 의
-     * {@code new XxxPacket(FriendlyByteBuf)} 생성자가 같은 일을 한다. 필드 기반 타입 레코드나 범용(GenericPacket) 종류만 읽는다.
-     * 모양이 어긋나거나 읽을 수 없는 종류면 IllegalArgumentException. 아무 스레드.
-     */
-    default org.domi.furnace.api.packet.Packet decodeClientboundBody(String wireName, byte[] body) {
-        throw new UnsupportedOperationException("decodeClientboundBody");
-    }
-
-    /**
      * 아직 월드에 없는 NMS 엔티티의 칸(엔티티 데이터 설계 3.2): 서버가 어느 월드에도 속하지 않은 빈 레벨에서 그 종류를 만들어 ops 를
      * {@link #addNmsEntityNow} 와 같은 길로 차례로 재생한 뒤 칸을 읽고 버린다. 서버 엔티티 정의 한 곳만 정답이다(로드한 태그·setter 의 칸 효과 포함).
      * 전역 엔티티 번호·월드 난수를 쓰지 않는다. 아무 스레드. 만들 수 없는 종류는 IllegalArgumentException.

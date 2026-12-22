@@ -20,6 +20,9 @@ public interface PacketCodecInternals {
     /** 이 번호의 내용을 읽을 수 있는가(모르는 번호면 거짓). */
     boolean readable(PacketDirection direction, int id);
 
+    /** 읽은 값과 본문에서 쓴 바이트 수. 뒤에 남은 바이트를 어떻게 볼지는 부른 쪽이 정한다(바닐라는 거절). */
+    record Decoded(Packet packet, int length) {}
+
     /** 본문을 값으로. 모르는 번호·읽을 수 없는 종류·모양이 어긋난 본문이면 예외. */
-    Packet decode(PacketDirection direction, int id, byte[] body);
+    Decoded decode(PacketDirection direction, int id, byte[] body);
 }

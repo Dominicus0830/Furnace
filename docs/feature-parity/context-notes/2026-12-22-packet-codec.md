@@ -3,6 +3,7 @@
 플러그인이 `GameProtocols…bind(…).codec()` 이나 패킷 클래스의 `STREAM_CODEC` 으로 NMS 패킷을 바이트로 쓰고 읽는다(AxGraves 의 AxAPI 등). 바이트는 바닐라 1.21.1 과 같다.
 
 - **종류마다 길을 고르는 규칙**(`NmsPacketCodecs`): 패킷 클래스에 `STREAM_CODEC` 이 있으면 그것(껍데기에서는 Paper 몸통 그대로), 없으면 서버 코덱 다리(shim ↔ Furnace 패킷 ↔ 서버가 접속자와 주고받는 코덱). Paper 몸통이 돌 수 없는 종류는 생성기 표 `PacketShimGenerator.BRIDGED_CODECS` 가 `STREAM_CODEC` 상수에 다리를 넣는다. 어느 쪽이든 못 바꾸는 값은 까닭을 밝혀 던진다 — 틀린 바이트를 내지 않는다.
+- 통로의 `PacketEncoder#encode`·`PacketDecoder#decode` 도 이 코덱으로 바이트를 쓰고 읽는다(ViaVersion 처럼 처리기를 직접 부르는 플러그인). 서버가 스스로 주고받는 패킷은 이 길을 지나지 않고, 단계 바꾸기(ProtocolSwapHandler)도 하지 않는다.
 - 번호와 예외 문장은 `IdDispatchCodec`(바닐라와 같음)이 맡는다.
 - **확인:** `PacketCodecShellTest`(껍데기 시험)가 바닐라 jar 가 쓴 본문 3,240개(182종)를 읽고 다시 써서 바이트를 견준다. AxGraves 는 `tools/plugin-compare/scenarios/axgraves.json` 으로 Paper 와 나란히: 죽기 → 무덤 우클릭 → 시프트 클릭 둘 → 무덤 사라짐 → 인벤토리에 아이템.
 - **남은 것**(시험의 `GAPS` 에 까닭과 함께): `player_chat`·`disguised_chat`(ChatType.Bound·글 꾸밈 코덱이 빈 껍데기), 엔티티 데이터 속 진동 입자, 저장 범위를 벗어난 아이템 구성 요소 값(최대 묶음 0). `edit_book` 의 32자 넘는 제목 거절은 Paper 와 같다.
