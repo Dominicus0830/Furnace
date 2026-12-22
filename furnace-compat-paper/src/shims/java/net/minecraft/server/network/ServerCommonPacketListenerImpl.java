@@ -140,4 +140,8 @@ class ServerCommonPacketListenerImpl {
 
     @Override
     public boolean isAcceptingMessages() { return f().isOnline(); }
+
+    // 받는 패킷 처리 메서드: 그 플레이어의 클라이언트가 보낸 것처럼 서버에 넣는다({@link org.domi.furnace.compat.nms.NmsInbound}).
+    public void handleCookieResponse(net.minecraft.network.protocol.cookie.ServerboundCookieResponsePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handleResourcePackResponse(net.minecraft.network.protocol.common.ServerboundResourcePackPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
 }
