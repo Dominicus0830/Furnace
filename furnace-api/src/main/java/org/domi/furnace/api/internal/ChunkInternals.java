@@ -1036,6 +1036,11 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("setPlayerField");
     }
 
+    /** {@link #detachedPlayer} 로 만든 플레이어의 네트워크 번호를 바꾼다(바닐라 {@code Entity#setId}). 다른 플레이어면 IllegalArgumentException. */
+    default void renumberDetachedPlayer(org.domi.furnace.api.entity.Player player, int id) {
+        throw new UnsupportedOperationException("renumberDetachedPlayer");
+    }
+
     default void moveDetachedPlayer(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yRot, float xRot) {
         throw new UnsupportedOperationException("moveDetachedPlayer");
     }
@@ -1351,6 +1356,9 @@ public interface ChunkInternals {
          * 가상 호출이 고른다(호환 쪽은 맨 위 클래스에만 몸통을 둔다). 그 메서드가 없는 종류면 IllegalArgumentException. 돌려줌: null.
          */
         record VirtualCall(String method) implements EntityEdit {}
+
+        /** 바닐라 {@code LivingEntity#die(DamageSource)} 직접 호출: 체력은 그대로 두고 죽음 처리만 돈다(사망 이벤트에서 취소될 수 있다). source 의 양은 안 본다. 돌려줌: null. */
+        record Die(EntityOverrides.Hurt source) implements EntityEdit {}
 
         /**
          * Paper {@code LivingEntity#addEffect(효과, 준 엔티티, 원인, fireEvent)}: fireEvent 가 거짓이면 EntityPotionEffectEvent 없이 건다. 효과를 돌리는 중이면 큐에 들어간다.

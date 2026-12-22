@@ -409,6 +409,9 @@ R	net/minecraft/network/protocol/game/ClientboundSystemChatPacket	content	Lnet/m
 R	net/minecraft/network/protocol/game/ClientboundSystemChatPacket	overlay	Z	-
 C	net/minecraft/network/protocol/game/ServerGamePacketListener	1537	java/lang/Object	net/minecraft/network/protocol/ping/ServerPingPacketListener,net/minecraft/network/protocol/common/ServerCommonPacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/game/ServerPacketListener	1537	java/lang/Object	net/minecraft/network/ServerboundPacketListener	-	-	paper-server-1.21.1
+C	net/minecraft/network/protocol/game/VecDeltaCodec	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/protocol/game/VecDeltaCodec
+M	net/minecraft/network/protocol/game/VecDeltaCodec	<init>	()V	1	-
 C	net/minecraft/network/protocol/ping/ServerPingPacketListener	1537	java/lang/Object	net/minecraft/network/PacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/status/ServerStatus	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/network/protocol/status/ServerStatus
@@ -1128,6 +1131,7 @@ F	net/minecraft/world/entity/Entity	onGround	Z	1	-
 F	net/minecraft/world/entity/Entity	onGroundNoBlocks	Z	2	-
 F	net/minecraft/world/entity/Entity	origin	Lorg/bukkit/util/Vector;	2	-
 F	net/minecraft/world/entity/Entity	originWorld	Ljava/util/UUID;	2	-
+F	net/minecraft/world/entity/Entity	packetPositionCodec	Lnet/minecraft/network/protocol/game/VecDeltaCodec;	18	-
 F	net/minecraft/world/entity/Entity	passengers	Lcom/google/common/collect/ImmutableList;	1	Lcom/google/common/collect/ImmutableList<Lnet/minecraft/world/entity/Entity;>;
 F	net/minecraft/world/entity/Entity	persist	Z	1	-
 F	net/minecraft/world/entity/Entity	persistentInvisibility	Z	1	-
@@ -1224,6 +1228,7 @@ M	net/minecraft/world/entity/Entity	setCustomNameVisible	(Z)V	1	-
 M	net/minecraft/world/entity/Entity	setDeltaMovement	(DDD)V	1	-
 M	net/minecraft/world/entity/Entity	setDeltaMovement	(Lnet/minecraft/world/phys/Vec3;)V	1	-
 M	net/minecraft/world/entity/Entity	setGlowingTag	(Z)V	17	-
+M	net/minecraft/world/entity/Entity	setId	(I)V	1	-
 M	net/minecraft/world/entity/Entity	setInvisible	(Z)V	1	-
 M	net/minecraft/world/entity/Entity	setOnGround	(Z)V	1	-
 M	net/minecraft/world/entity/Entity	setPos	(DDD)V	1	-
@@ -1575,6 +1580,7 @@ M	net/minecraft/world/entity/LivingEntity	<init>	(Lnet/minecraft/world/entity/En
 M	net/minecraft/world/entity/LivingEntity	aiStep	()V	1	-
 M	net/minecraft/world/entity/LivingEntity	animateHurt	(F)V	1	-
 M	net/minecraft/world/entity/LivingEntity	calculateEntityAnimation	(Z)V	1	-
+M	net/minecraft/world/entity/LivingEntity	die	(Lnet/minecraft/world/damagesource/DamageSource;)V	1	-
 M	net/minecraft/world/entity/LivingEntity	getBrain	()Lnet/minecraft/world/entity/ai/Brain;	1	()Lnet/minecraft/world/entity/ai/Brain<*>;
 M	net/minecraft/world/entity/LivingEntity	getLastHurtByMob	()Lnet/minecraft/world/entity/LivingEntity;	1	-
 M	net/minecraft/world/entity/LivingEntity	getUsedItemHand	()Lnet/minecraft/world/InteractionHand;	1	-

@@ -51,9 +51,17 @@ class LivingEntity {
         else furnaceWalkEdit("LivingEntity#updateWalkAnimation", "updateWalk", distance, 0.0F);
     }
 
-    /** 바닐라처럼 0 과 최대 체력 사이로 자른다. */
+    /**
+     * 바닐라처럼 0 과 최대 체력 사이로 자른다(NaN 은 Paper 처럼 최대 체력). Bukkit 의 {@code setHealth(0)} 과 달리 0 이어도 {@link #die} 를 부르지 않는다 —
+     * 월드에 있는 엔티티는 값만 바뀌고, 죽음 처리는 부르는 쪽이 {@code die} 로 한다(바닐라 {@code handleEntityEvent(3)} 이 그렇게 한다).
+     */
     public void setHealth(float health) {
         float max = getMaxHealth();
+        if (Float.isNaN(health)) health = max;
+        if (health <= 0.0F && furnaceHandleOrNull() != null && !furnaceOutsideWorld()) {
+            org.domi.furnace.compat.nms.NmsEntityFields.setNamed(this, "LivingEntity#health", 0.0F);
+            return;
+        }
         getBukkitEntity().setHealth(Math.max(0f, Math.min(health, max)));
     }
 
@@ -389,5 +397,14 @@ class LivingEntity {
     public void jumpFromGround() {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#jumpFromGround");
         furnaceVirtualCall("jumpFromGround");
+    }
+
+    /**
+     * 바닐라 {@code die(DamageSource)}: 서버 생물의 죽음 처리 한 번(체력은 그대로 — Paper 와 같다). 종류별 재정의는 서버 쪽 가상 호출이 고르고, 접속한 플레이어는
+     * ServerPlayer 의 죽음(사망 화면·메시지·떨구기)이다. 월드 밖은 UnsupportedNmsCall.
+     */
+    public void die(net.minecraft.world.damagesource.DamageSource source) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#die");
+        furnaceDie(org.domi.furnace.compat.nms.NmsEntityOverrides.hurtOf(source, 0.0F));
     }
 }

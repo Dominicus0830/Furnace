@@ -339,6 +339,15 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public void endDetachedUse() { detachedUse.set(false); }
 
+    /** 월드에 없는 플레이어에게 플러그인이 새로 준 번호(바닐라 {@code Entity#setId}, 없으면 null). */
+    private volatile Integer detachedNumber;
+
+    /** 바닐라 {@code Entity#setId}: 월드에 없는 플레이어만(접속한 플레이어는 추적 표가 번호로 찾는다). */
+    public void renumberDetached(int id) {
+        if (!detached) throw new IllegalStateException("only a detached player can get another network id: " + name());
+        detachedNumber = id;
+    }
+
     /** 월드에 없는 플레이어의 자리·방향(바닐라 Entity#absMoveTo 가 이미 고른 값). 다른 플레이어에게는 쓰지 않는다. */
     public void moveDetached(double x, double y, double z, float yaw, float pitch) {
         if (!detached) throw new IllegalStateException("only a detached player is moved this way: " + name());
@@ -1202,7 +1211,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         });
     }
 
-    public int entityId() { return entityId; }
+    public int entityId() { return detached && detachedNumber != null ? detachedNumber : entityId; }
     /** ServerPlayer.raidOmenPosition: 습격 징조를 받은 자리(끝날 때 습격을 연다). 저장은 PlayerVitals(raid_omen_position). */
     public org.domi.furnace.server.block.Pos raidOmenPosition() { return vitals().raidOmenPosition(); }
 
@@ -1309,7 +1318,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     // ------------------------------------------------------------------ Targetable(몹이 겨냥하는 대상으로서의 플레이어)
 
-    @Override public int id() { return entityId; }
+    @Override public int id() { return entityId(); }
 
     /** 눈 높이: 잠(SLEEPING_DIMENSIONS) 0.2, 웅크림 1.27, 서기 1.62. */
     @Override public double eyeY() { return y + (fallFlying ? 0.4 : sleepingPos != null ? 0.2 : isSwimPose() || autoSpinAttackTicks > 0 ? 0.4 : isCrouchPose() ? 1.27 : 1.62); }

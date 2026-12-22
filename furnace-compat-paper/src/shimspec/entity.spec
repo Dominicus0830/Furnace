@@ -43,6 +43,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   origin => org.domi.furnace.compat.nms.NmsEntityCommonFields.origin read=owner write
   originWorld => org.domi.furnace.compat.nms.NmsEntityCommonFields.originWorld read=owner write
   visibleByDefault => org.domi.furnace.compat.nms.NmsEntityCommonFields.visibleByDefault read=owner write
+  packetPositionCodec => org.domi.furnace.compat.nms.NmsEntityCommonFields.packetPositionCodec read=any
+  setId(I)V -> @hand write
   pistonDeltas => org.domi.furnace.compat.nms.NmsEntityCommonFields.pistonDeltas read=owner
   spawnedViaMobSpawner:Z => server read=owner write
   fromNetherPortal:Z => server read=owner write
@@ -219,6 +221,7 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   getLastHurtByMob -> @hand read=owner
   aiStep -> @hand write
   jumpFromGround -> @hand write
+  die(Lnet/minecraft/world/damagesource/DamageSource;)V -> @hand write
   tickEffects -> @hand write
   refreshDirtyAttributes -> @hand write
   removeEffectNoUpdate(Lnet/minecraft/core/Holder;Lorg/bukkit/event/entity/EntityPotionEffectEvent$Cause;)Lnet/minecraft/world/effect/MobEffectInstance; -> @hand write
@@ -503,3 +506,5 @@ ref net.minecraft.world.entity.WalkAnimationState
   position()F
   position(F)F
   isMoving
+ref net.minecraft.network.protocol.game.VecDeltaCodec   # Entity.packetPositionCodec
+  <init>()V

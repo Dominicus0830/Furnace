@@ -64,6 +64,7 @@ final class CommonNamedFields {
             if (d != null && d.length != 3) throw new IllegalArgumentException("Entity#spawnOrigin takes x, y, z");
             e.spawnOrigin(d);
         });
+        put("LivingEntity#health", LivingEntity.class, LivingEntity::health, (e, v) -> e.setHealth((Float) v));   // 바닐라 setHealth: 값만(0 이어도 죽음 처리는 없다)
         put("LivingEntity#effectsDirty", LivingEntity.class, e -> false, (e, v) -> {
             if ((Boolean) v) e.updateEffectStatus();
         });

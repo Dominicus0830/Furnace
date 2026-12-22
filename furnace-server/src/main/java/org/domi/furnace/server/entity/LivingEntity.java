@@ -1000,23 +1000,37 @@ public abstract class LivingEntity extends Entity implements Targetable {
      */
     public void dieFromApi() {
         setHealth(0f);
-        // 바닐라 generic 피해는 원인 엔티티가 없다 — 마지막으로 때린 쪽(lastDamageAttacker)·진행 중인 피해의 직접 원인이 die 안의 killedEntity(감염·killed 통계)로 새지 않게 잠깐 비운다.
-        // 피해 이벤트 처리기 안에서 불리면 바깥 hurt 가 이어지므로 die 뒤 되돌린다.
+        dieFrom(new org.domi.furnace.server.entity.damage.DamageSource(DamageType.byKey(Damage.GENERIC.type()), null, null, null));
+    }
+
+    /**
+     * 바닐라 {@code die(DamageSource)} 를 밖에서 직접 부른 것(NMS {@code LivingEntity#die}). 체력은 건드리지 않고 피해 이벤트·토템도 거치지 않는다.
+     * 원인·직접 엔티티·위치는 이 죽음의 것만 보인다(바깥 피해가 처리 중이면 끝난 뒤 되돌린다). 사망 소리는 Paper playDeathSound 처럼 여기서도 난다.
+     */
+    public void dieFrom(org.domi.furnace.server.entity.damage.DamageSource src) {
+        if (isRemoved() || dead || level == null) return;
         Targetable attacker = lastDamageAttacker;
         Entity direct = pendingDirect;
         int directId = pendingDirectId;
         double[] eventPos = pendingEventPos;
-        lastDamageAttacker = null;
-        pendingDirect = null;
-        pendingDirectId = -2;
-        pendingEventPos = null;
+        Object[] deathSound = pendingDeathSound;
+        lastDamageAttacker = src.attacker();
+        pendingDirect = src.directEntity();
+        pendingDirectId = src.direct() != null ? src.direct().id() : -2;
+        pendingEventPos = src.position();
+        pendingDeathSound = null;
+        String ds = isSilent() ? null : getDeathSound();
+        if (ds != null && level.gameEvents().wantsEntityDeath()) pendingDeathSound = new Object[] {ds, getSoundVolume(), getVoicePitch()};
+        else makeSound(ds);
         try {
-            org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> { die(Damage.GENERIC); return true; });   // 바깥 피해의 덧붙임도 generic 죽음에 붙지 않게
+            // 바깥 피해의 덧붙임(블록·위치 …)이 이 죽음에 붙지 않게 비우고 돈다
+            org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> { die(Damage.of(src.type())); return true; });
         } finally {
             lastDamageAttacker = attacker;
             pendingDirect = direct;
             pendingDirectId = directId;
             pendingEventPos = eventPos;
+            pendingDeathSound = deathSound;
         }
     }
 

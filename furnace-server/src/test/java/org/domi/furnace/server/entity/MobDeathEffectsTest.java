@@ -125,4 +125,48 @@ class MobDeathEffectsTest {
         golem.aiStep();
         assertTrue(B.is(level.getBlockState(FEET), "minecraft:snow"));
     }
+
+    /** NMS 의 die(원인) 직접 호출: 체력은 그대로, 사망 이벤트가 그 원인을 싣고, 취소되면 살아 있다. 사망 소리는 이벤트가 취소되지 않았을 때 난다. */
+    @Test
+    void dieFromCarriesItsSourceAndCanBeCancelled() {
+        var killings = new ArrayList<org.domi.furnace.server.entity.damage.DeathSource>();
+        boolean[] cancel = {true};
+        var level = new BlockPlacementTest.TestLevel() {
+            private final GameEvents events = new GameEvents() {
+                @Override public boolean wantsEntityDeath() { return true; }
+
+                @Override
+                public EntityDeathOutcome entityDeath(LivingEntity e, List<ItemStack> drops, int exp, org.domi.furnace.server.entity.damage.DeathSource killing) {
+                    killings.add(killing);
+                    return new EntityDeathOutcome(cancel[0], 4.0F, drops, exp);
+                }
+            };
+
+            @Override public GameEvents gameEvents() { return events; }
+        };
+        var sounds = new ArrayList<String>();
+        var cow = new Cow(level, level.nextEntityId()) {
+            @Override public void playSound(String sound, float volume, float pitch) { sounds.add(sound); }
+        };
+        cow.moveTo(0.5, -60, 0.5, 0, 0);
+        level.addFreshEntity(cow);
+        var zombie = new Zombie(level, level.nextEntityId());
+        zombie.moveTo(3.5, -60, 0.5, 0, 0);
+        level.addFreshEntity(zombie);
+        cow.dieFrom(DamageSource.by(DamageType.MOB_ATTACK, zombie));
+        assertEquals(1, killings.size());
+        assertEquals("mob_attack", killings.get(0).type());
+        assertSame(zombie, killings.get(0).causing());
+        assertFalse(cow.isDeadOrDying());
+        assertEquals(List.of(), sounds, "취소하면 소리도 없다");
+        cancel[0] = false;
+        cow.dieFrom(new DamageSource(DamageType.byKey("minecraft:lava"), null, null, null));
+        assertEquals("lava", killings.get(1).type());
+        assertNull(killings.get(1).causing());
+        assertEquals(List.of("entity.cow.death"), sounds);
+        assertEquals(Entity.POSE_DYING, cow.getPose());
+        assertEquals(4.0F, cow.health(), "die 는 체력을 건드리지 않는다(취소 때 되살린 값 그대로)");
+        cow.dieFrom(new DamageSource(DamageType.byKey("minecraft:lava"), null, null, null));
+        assertEquals(2, killings.size(), "이미 죽었으면 아무 일도 없다");
+    }
 }
