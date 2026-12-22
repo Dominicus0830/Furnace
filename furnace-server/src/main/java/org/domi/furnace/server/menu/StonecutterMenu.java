@@ -93,6 +93,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
             input = stack;
             setupRecipeList(stack);
         }
+        firePrepareResult(owner, resultSlot);
     }
 
     private void setupRecipeList(ItemStack stack) {

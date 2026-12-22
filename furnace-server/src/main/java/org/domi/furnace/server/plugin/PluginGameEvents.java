@@ -137,6 +137,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCraftItem;
     private final EventBusImpl.Flag wSmithItem;
     private final EventBusImpl.Flag wSpongeAbsorb;
+    private final EventBusImpl.Flag wPrepareResult;
     private final EventBusImpl.Flag wBlockReceive, wSculkBloom;
     private final EventBusImpl.Flag wShearBlock;
     private final EventBusImpl.Flag wCanBuild;
@@ -466,6 +467,7 @@ public final class PluginGameEvents implements GameEvents {
         wShearBlock = b.flag(org.domi.furnace.api.event.block.PlayerShearBlockEvent.class);
         wBlockReceive = b.flag(org.domi.furnace.api.event.block.BlockReceiveGameEvent.class);
         wSculkBloom = b.flag(org.domi.furnace.api.event.block.SculkBloomEvent.class);
+        wPrepareResult = b.flag(org.domi.furnace.api.event.inventory.PrepareResultEvent.class);
         wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
         wBlockDispenseArmor = b.flag(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class);
         wBlockPreDispense = b.flag(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class);
@@ -2475,6 +2477,14 @@ public final class PluginGameEvents implements GameEvents {
         var ev = bus().call(new EnchantItemEvent(host.player(p), snap(menu), tablePos(table), ApiConvert.item(item, items()), button, cost, map,
                 hint, levelHint));
         return ev.isCancelled() ? null : new EnchantApply(ev.expLevelCost(), ev.enchants());
+    }
+
+    @Override
+    public ItemStack prepareResult(Player p, AbstractContainerMenu menu, ItemStack result) {
+        if (!wPrepareResult.on()) return null;
+        var given = ApiConvert.item(result, items());
+        var ev = bus().call(new org.domi.furnace.api.event.inventory.PrepareResultEvent(host.player(p), snap(menu), given));
+        return ev.result() == given ? null : fromApi(ev.result(), given, result);
     }
 
     @Override

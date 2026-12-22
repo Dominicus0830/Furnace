@@ -901,6 +901,9 @@ public interface GameEvents {
     record AnvilPrepared(ItemStack result, int repairCost, int maximumRepairCost) {}
 
     /** 모루 결과를 정한 직후: 바꾼 값, null 이면 그대로(구독자 없음 포함). */
+    /** 작업대 결과가 정해진 직후(PrepareResultEvent): 바뀐 결과, 그대로면 null. */
+    default ItemStack prepareResult(Player p, AbstractContainerMenu menu, ItemStack result) { return null; }
+
     default AnvilPrepared prepareAnvil(Player p, AbstractContainerMenu menu, ItemStack result, int repairCost, int maximumRepairCost, String renameText) { return null; }
 
     /** 모루 손상 결과: 취소거나, 손상된 뒤 모양(anvil·chipped_anvil·damaged_anvil, 없애면 null). */
