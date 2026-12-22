@@ -813,7 +813,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (hurt) {
             float kb = (float) attributeValue(Attribute.ATTACK_KNOCKBACK) + ItemTools.enchantmentLevel(weapon, "minecraft:knockback");
             if (kb > 0.0F) {
-                t.knockback(kb * 0.5F, org.domi.furnace.server.entity.ai.control.Mth.sin(yRot() * (float) (Math.PI / 180.0)), -org.domi.furnace.server.entity.ai.control.Mth.cos(yRot() * (float) (Math.PI / 180.0)));
+                t.knockback(kb * 0.5F, org.domi.furnace.server.entity.ai.control.Mth.sin(yRot() * (float) (Math.PI / 180.0)), -org.domi.furnace.server.entity.ai.control.Mth.cos(yRot() * (float) (Math.PI / 180.0)), this, "ENTITY_ATTACK");
                 setDeltaMovement(vx() * 0.6, vy(), vz() * 0.6);
             }
             EnchantEffects.thorns(level, t, this);   // doPostAttackEffects: 맞은 쪽 장비의 가시

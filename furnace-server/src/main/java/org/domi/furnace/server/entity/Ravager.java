@@ -120,7 +120,7 @@ public class Ravager extends Raider {
     private void strongKnockback(Targetable e) {
         double dx = e.x() - x(), dz = e.z() - z();
         double d = Math.max(dx * dx + dz * dz, 0.001);
-        e.addDeltaMovement(dx / d * 4.0, 0.2, dz / d * 4.0);
+        e.pushBy(dx / d * 4.0, 0.2, dz / d * 4.0, this);
         if (e instanceof Entity en) en.hurtMarked = true;
         else if (e instanceof Player pl) pl.markHurt();   // 바닐라 target.hurtMarked = true — 다음 틱 머리에서 보낸다
     }

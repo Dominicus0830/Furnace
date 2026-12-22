@@ -332,7 +332,7 @@ public class Turtle extends Animal {
             if (turtle.isBaby()) return false;
             if (turtle.hasEgg()) return true;
             if (turtle.random().nextInt(reducedTickDelay(700)) != 0) return false;
-            return !turtle.closerToCenter(turtle.getHomePos(), 64.0);
+            return !turtle.closerToCenter(turtle.getHomePos(), 64.0) && turtle.level().gameEvents().turtleGoHome(turtle);   // Paper TurtleGoHomeEvent
         }
 
         @Override

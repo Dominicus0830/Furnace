@@ -108,7 +108,7 @@
 | `StructureGrowEvent` | `SERVER_DRIVEN` | - | 묘목 성장(자연 성장·뼛가루·발사기 뼛가루; 취소하면 묘목 그대로, 블록 목록을 빼거나 바꿀 수 있다) |
 | `BlockDropItemEvent` | `SERVER_DRIVEN` | - | 플레이어가 블록을 부수고 떨어질 아이템이 정해진 뒤 월드에 넣기 전(취소하면 아무것도 안 떨어진다; 목록에서 빼면 그 아이템만 안 떨어진다; BlockBreakEvent 에서 dropItems 를 끄면 부르지 않는다) |
 | `BlockPreDispenseEvent` | `SERVER_DRIVEN` | - | 발사기·공급기가 고른 칸을 내보내기 직전(취소하면 아무것도 안 내보내고 스택도 그대로, 실패 소리도 없다; 공급기는 앞에 용기가 없을 때만 부른다) |
-| `EntityKnockbackEvent` | `SERVER_DRIVEN` | - | 생물(플레이어 포함)이 밀리기 직전(지금은 폭발 밀림만; 취소하면 밀리지 않고 폭발 패킷의 밀림도 0, 벡터를 바꾸면 그 벡터) |
+| `EntityKnockbackEvent` | `SERVER_DRIVEN` | - | 생물(플레이어 포함)이 밀리기 직전(피해·공격·휩쓸기·방패·폭발·플러그인; 취소하면 밀리지 않고 폭발 패킷의 밀림도 0, 벡터를 바꾸면 그 벡터) |
 | `ItemDespawnEvent` | `SERVER_DRIVEN` | - | 바닥 아이템이 나이가 차 사라지기 직전(취소하면 나이를 0 으로 되돌려 처음부터 센다) |
 | `ItemMergeEvent` | `SERVER_DRIVEN` | - | 바닥 아이템 둘이 합쳐지기 직전(취소하면 개수도 나이도 그대로) |
 | `EntityTransformEvent` | `SERVER_DRIVEN` | - | 몹이 다른 몹으로 바뀌기 직전(좀비류·주민·돼지·호글린·해골 등; 취소하면 옛 몹이 그대로 남고, 장비는 Paper 처럼 이미 새 몹으로 옮겨진 뒤다) |
@@ -176,6 +176,23 @@
 | `EnchantItemEvent` | `SERVER_DRIVEN` | - | 아이템, 청금석, 경험 레벨, 마법 부여 시드 |
 | `EntityUnleashEvent` | `SERVER_DRIVEN` | - | 끈 아이템을 떨구는지. 붙잡은 쪽이나 묶인 쪽이 없어진 때와 다른 차원으로 옮긴 때는 Paper 처럼 취소해도 풀린다 |
 | `PlayerLeashEntityEvent` | `SERVER_DRIVEN` | - | (없음, 플레이어의 클라이언트에 끈 상태와 창을 다시 보낸다) |
+| `EntityPushedByAttackEvent` | `SERVER_DRIVEN` | - | 밀리지 않는다 |
+| `WitchThrowPotionEvent` | `SERVER_DRIVEN` | - | 물약을 던지지 않는다 |
+| `EntityDyeEvent` | `SERVER_DRIVEN` | - | 목줄 색이 그대로고 염료도 줄지 않는다 |
+| `WardenAngerChangeEvent` | `SERVER_DRIVEN` | - | 화남 값이 그대로다 |
+| `PufferFishStateChangeEvent` | `SERVER_DRIVEN` | - | 이번 틱에는 모양이 바뀌지 않고 다음 틱에 다시 묻는다 |
+| `ShulkerDuplicateEvent` | `SERVER_DRIVEN` | - | 새 셜커가 생기지 않는다(원래 셜커는 이미 순간 이동했다) |
+| `TameableDeathMessageEvent` | `SERVER_DRIVEN` | - | 주인에게 메시지를 보내지 않는다 |
+| `ElderGuardianAppearanceEvent` | `SERVER_DRIVEN` | - | 화면에 나타나지 않는다. 채굴 피로는 걸린다 |
+| `EntityLoadCrossbowEvent` | `CLIENT_PREDICTED` | 가방 전체 | 장전하지 않고 화살도 줄지 않는다 |
+| `EntityEnterBlockEvent` | `SERVER_DRIVEN` | - | 벌이 들어가지 않고 400틱 동안 다시 들어가려 하지 않는다 |
+| `TurtleGoHomeEvent` | `SERVER_DRIVEN` | - | 돌아가기를 시작하지 않는다 |
+| `EnderDragonFireballHitEvent` | `SERVER_DRIVEN` | - | 숨결 구름이 생기지 않는다. 화염구는 사라진다 |
+| `EnderDragonFlameEvent` | `SERVER_DRIVEN` | - | 숨결 구름이 생기지 않는다 |
+| `EnderDragonShootFireballEvent` | `SERVER_DRIVEN` | - | 화염구가 생기지 않는다. 드래곤은 쏜 것으로 치고 다음 행동으로 간다 |
+| `PlayerNameEntityEvent` | `SERVER_DRIVEN` | - | 이름이 붙지 않고 이름표도 줄지 않는다 |
+| `PlayerShieldDisableEvent` | `SERVER_DRIVEN` | - | 방패를 계속 쓸 수 있다 |
+| `PlayerNaturallySpawnCreaturesEvent` | `SERVER_DRIVEN` | - | 그 플레이어 둘레에는 이번 틱에 몹이 저절로 생기지 않는다 |
 | `EndermanAttackPlayerEvent` | `SERVER_DRIVEN` | - | 쳐다보지 않은 것으로 친다. 처음부터 취소돼 있으면(바닐라 판정이 아님) 취소를 풀어 화내게 할 수 있다 |
 | `EndermanEscapeEvent` | `SERVER_DRIVEN` | - | 순간 이동하지 않는다 |
 | `EntityJumpEvent` | `SERVER_DRIVEN` | - | 뛰지 않는다(플레이어가 아닌 엔티티) |

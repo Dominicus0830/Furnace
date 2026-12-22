@@ -47,6 +47,12 @@ public interface Targetable {
     /** knockback(strength, dx, dz). */
     void knockback(double strength, double dx, double dz);
 
+    /** Paper knockback(strength, dx, dz, attacker, cause): 밀림 이벤트에 민 쪽과 까닭(EntityKnockbackEvent.Cause 이름)을 싣는다. */
+    default void knockback(double strength, double dx, double dz, Rider attacker, String cause) { knockback(strength, dx, dz); }
+
+    /** Paper Entity.push(dx, dy, dz, pusher): 속도에 더하고 hasImpulse 를 세운다. 앞에서 EntityPushedByEntityAttackEvent. */
+    default void pushBy(double dx, double dy, double dz, Rider pusher) { addDeltaMovement(dx, dy, dz); }
+
     /** 사망 메시지·로그에 쓰는 이름. */
     org.domi.furnace.api.text.Text displayName();
 

@@ -1483,6 +1483,14 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         runOnOwnerOrNow(() -> motion.push(dx, dy, dz));
     }
 
+    @Override
+    public void pushBy(double dx, double dy, double dz, Rider pusher) {
+        runOnOwnerOrNow(() -> {
+            double[] k = gameEvents().entityPushedByAttack(this, pusher, new double[] {dx, dy, dz});
+            if (k != null) motion.push(k[0], k[1], k[2]);
+        });
+    }
+
     /** setDeltaMovement(현재 + 벡터) — hasImpulse 는 세우지 않는다(Explosion.explode). */
     public void addVelocityNoImpulse(double dx, double dy, double dz) {
         runOnOwnerOrNow(() -> {
@@ -1628,9 +1636,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
      * 기준은 서버 물리 그림자 속도(바닐라 deltaMovement).
      */
     @Override
-    public void knockback(double strength, double dx, double dz) {
+    public void knockback(double strength, double dx, double dz) { knockback(strength, dx, dz, null, "UNKNOWN"); }
+
+    /** Paper 처럼 저항이 1 이라 세기가 0 이어도 속도는 절반이 된다. */
+    @Override
+    public void knockback(double strength, double dx, double dz, Rider attacker, String cause) {
         strength *= 1.0 - attributes().value(org.domi.furnace.server.attribute.Attribute.KNOCKBACK_RESISTANCE);
-        if (strength <= 0.0) return;
         var rnd = java.util.concurrent.ThreadLocalRandom.current();
         while (dx * dx + dz * dz < 1.0E-5F) {
             dx = (rnd.nextDouble() - rnd.nextDouble()) * 0.01;
@@ -1639,7 +1650,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         double len = Math.sqrt(dx * dx + dz * dz);
         double nx = dx / len * strength, nz = dz / len * strength;
         final double str = strength;
-        runOnOwnerOrNow(() -> motion.applyKnockback(str, nx, nz));
+        runOnOwnerOrNow(() -> {
+            double[] v = motion.velocity();
+            double[] n = LivingEntity.knockedBack(gameEvents(), this, attacker, cause, str, v, motion.knockedBack(str, nx, nz));
+            if (n != null) motion.setVelocity(n[0], n[1], n[2]);
+        });
     }
 
     /**

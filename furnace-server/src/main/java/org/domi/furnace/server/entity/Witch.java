@@ -165,8 +165,11 @@ public class Witch extends Raider implements RangedAttackMob {
         } else if (h <= 3.0 && !hasEffectOn(target, MobEffect.WEAKNESS) && random.nextFloat() < 0.25F) {
             potion = "minecraft:weakness";
         }
+        ItemStack item = ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "splash_potion"), 1), "minecraft:potion_contents", java.util.Map.of("potion", potion));
+        if (target instanceof Rider r) item = level.gameEvents().witchThrowPotion(this, r, item);   // Paper WitchThrowPotionEvent
+        if (item == null) return;
         ThrownPotion tp = new ThrownPotion(level, level.nextEntityId());
-        tp.setItem(ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "splash_potion"), 1), "minecraft:potion_contents", java.util.Map.of("potion", potion)));
+        tp.setItem(item);
         tp.startAt(this);
         tp.setXRot(tp.xRot() - -20.0F);
         tp.shoot(dx, dy + h * 0.2, dz, 0.75F, 8.0F);

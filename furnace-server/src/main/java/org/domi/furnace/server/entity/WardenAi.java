@@ -301,9 +301,9 @@ public final class WardenAi {
                     }
                     w.playSound("minecraft:entity.warden.sonic_boom", 3.0F, 1.0F);
                     if (e.hurtByMob(new Entity.Damage("sonic_boom", false, false, false), 10.0F, w)) {
-                        double kr = e instanceof LivingEntity le ? le.attributeValue(Attribute.KNOCKBACK_RESISTANCE) : 0.0;
+                        double kr = HoglinBase.knockbackResistance(e);
                         double v = 0.5 * (1.0 - kr), h = 2.5 * (1.0 - kr);
-                        e.addDeltaMovement(nx * h, ny * v, nz * h);   // Entity.push
+                        e.pushBy(nx * h, ny * v, nz * h, w);
                     }
                 });
             }

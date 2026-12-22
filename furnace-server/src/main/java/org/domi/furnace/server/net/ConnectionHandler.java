@@ -1479,8 +1479,18 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             p.viewDistance(effectiveViewDistance());   // 게임 중 렌더거리 변경 반영(청크 보내기)
             final int distance = clientViewDistance;
             onPlayerRegion(ctx, p, () -> {
-                // Paper ServerPlayer.updateOptions: 새 값을 적용하기 전에, 언어가 바뀐 때만
+                // Paper ServerPlayer.updateOptions: 새 값을 적용하기 전에 — 설정 이벤트는 올 때마다, 손과 언어는 바뀐 때만
                 var core = login.core;
+                if (core != null) {
+                    boolean right = mainArm != 0;
+                    if (core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent.class)) {
+                        core.events().call(new org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent(core.plugins().player(p), locale, vd, chatMode,
+                                colors, skinParts, right, filtering, listing));
+                    }
+                    if (right != (p.mainArm() != 0) && core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerChangedMainHandEvent.class)) {
+                        core.events().call(new org.domi.furnace.api.event.player.PlayerChangedMainHandEvent(core.plugins().player(p), right));
+                    }
+                }
                 if (!locale.equals(p.locale()) && core != null && core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerLocaleChangeEvent.class)) {
                     core.events().call(new org.domi.furnace.api.event.player.PlayerLocaleChangeEvent(core.plugins().player(p), locale));
                 }
@@ -1490,7 +1500,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 p.clientOptions(skinParts, mainArm);
                 p.allowsListing(listing);
                 p.clientInfoRaw(vd, colors, filtering);
-            }, org.domi.furnace.api.event.player.PlayerLocaleChangeEvent.class);
+            }, org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent.class, org.domi.furnace.api.event.player.PlayerChangedMainHandEvent.class,
+                    org.domi.furnace.api.event.player.PlayerLocaleChangeEvent.class);
         }
     }
 

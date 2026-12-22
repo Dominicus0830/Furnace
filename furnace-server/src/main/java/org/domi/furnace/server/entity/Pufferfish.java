@@ -83,27 +83,26 @@ public class Pufferfish extends AbstractFish {
     @Override
     public void tick() {
         if (isAlive() && isEffectiveAi()) {
+            boolean step = true;   // Paper: 단계 바뀜을 취소하면 이번 틱은 세지 않는다
             if (inflateCounter > 0) {
-                if (getPuffState() == 0) {
-                    playSound("entity.puffer_fish.blow_up", getSoundVolume(), getVoicePitch());
-                    setPuffState(1);
-                } else if (inflateCounter > 40 && getPuffState() == 1) {
-                    playSound("entity.puffer_fish.blow_up", getSoundVolume(), getVoicePitch());
-                    setPuffState(2);
-                }
-                inflateCounter++;
+                if (getPuffState() == 0) step = puff("entity.puffer_fish.blow_up", 1);
+                else if (inflateCounter > 40 && getPuffState() == 1) step = puff("entity.puffer_fish.blow_up", 2);
+                if (step) inflateCounter++;
             } else if (getPuffState() != 0) {
-                if (deflateTimer > 60 && getPuffState() == 2) {
-                    playSound("entity.puffer_fish.blow_out", getSoundVolume(), getVoicePitch());
-                    setPuffState(1);
-                } else if (deflateTimer > 100 && getPuffState() == 1) {
-                    playSound("entity.puffer_fish.blow_out", getSoundVolume(), getVoicePitch());
-                    setPuffState(0);
-                }
-                deflateTimer++;
+                if (deflateTimer > 60 && getPuffState() == 2) step = puff("entity.puffer_fish.blow_out", 1);
+                else if (deflateTimer > 100 && getPuffState() == 1) step = puff("entity.puffer_fish.blow_out", 0);
+                if (step) deflateTimer++;
             }
         }
         super.tick();
+    }
+
+    /** 부풂 단계를 바꾼다. 플러그인이 취소하면(PufferFishStateChangeEvent) 그대로 두고 false. */
+    private boolean puff(String sound, int state) {
+        if (!level.gameEvents().pufferFishStateChange(this, state)) return false;
+        playSound(sound, getSoundVolume(), getVoicePitch());
+        setPuffState(state);
+        return true;
     }
 
     @Override
