@@ -687,6 +687,7 @@ final class Mappings {
                     if (CompatInventories.isDrag(f.clickType())) return null;
                     EventInventories.CompatRecipe recipe = f instanceof org.domi.furnace.api.event.inventory.CraftItemEvent ce
                             ? EventInventories.CompatRecipe.of(ce.recipe(), ce.result()) : null;
+                    boolean smith = f instanceof org.domi.furnace.api.event.inventory.SmithItemEvent;
                     org.bukkit.inventory.InventoryView view = CompatInventories.eventView(f.player(), () -> CompatInventories.view(f.player(), f.inventory(), f.menu(), f.cursor(),
                             recipe == null ? CompatInventories.Extras.NONE : new CompatInventories.Extras(recipe, false, null, null, null)));
                     int raw = f.slot();
@@ -697,7 +698,7 @@ final class Mappings {
                         hotbar = hr >= 0 ? f.inventory().get(hr) : CompatItems.toFurnace(view.getBottomInventory().getItem(40));
                     }
                     boolean creative = f.player().gameMode() == org.domi.furnace.api.entity.GameMode.CREATIVE;
-                    var action = recipe != null
+                    var action = recipe != null || smith
                             ? CompatInventories.resultAction(f.clickType(), raw, f.button(), f.current(), f.cursor(), hotbar, creative)
                             : CompatInventories.action(f.clickType(), raw, f.button(), raw >= 0 ? f.current() : org.domi.furnace.api.item.ItemStack.EMPTY,
                                     f.cursor(), hotbar, creative, f.clickType().equals("pickup_all") && sameTypeIn(f.inventory(), f.cursor()));
@@ -706,6 +707,11 @@ final class Mappings {
                         return ct == org.bukkit.event.inventory.ClickType.NUMBER_KEY
                                 ? new org.bukkit.event.inventory.CraftItemEvent(recipe, view, st, raw, ct, action, f.button())
                                 : new org.bukkit.event.inventory.CraftItemEvent(recipe, view, st, raw, ct, action);
+                    }
+                    if (smith) {
+                        return ct == org.bukkit.event.inventory.ClickType.NUMBER_KEY
+                                ? new org.bukkit.event.inventory.SmithItemEvent(view, st, raw, ct, action, f.button())
+                                : new org.bukkit.event.inventory.SmithItemEvent(view, st, raw, ct, action);
                     }
                     return ct == org.bukkit.event.inventory.ClickType.NUMBER_KEY || ct == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND
                             ? new org.bukkit.event.inventory.InventoryClickEvent(view, st, raw, ct, action, f.button())
@@ -1162,6 +1168,15 @@ final class Mappings {
                 }, (f, b) -> {
                     if (b.getBurnTime() != f.burnTime()) b.setBurnTime(f.burnTime());
                     if (b.isBurning() != f.isBurning()) b.setBurning(f.isBurning());
+                });
+        // FurnaceExtractEvent 는 자기 처리기 목록이 없어 BlockExpEvent 목록으로 간다
+        EventBridge.reg(org.domi.furnace.api.event.inventory.FurnaceExtractEvent.class, org.bukkit.event.block.BlockExpEvent.class,
+                f -> new org.bukkit.event.inventory.FurnaceExtractEvent(Compat.player(f.player()), Compat.block(f.world(), f.pos()),
+                        CompatItems.copyOf(f.item()).getType(), f.amount(), f.experience()),
+                (f, b) -> {
+                    if (b.getExpToDrop() != f.experience()) f.setExperience(b.getExpToDrop());
+                }, (f, b) -> {
+                    if (b.getExpToDrop() != f.experience()) b.setExpToDrop(f.experience());
                 });
         // 화로 제련은 Bukkit 에서 BlockCookEvent 처리기 목록으로 간다(FurnaceSmeltEvent 는 하위 클래스). 모닥불·훈연기의 BlockCookEvent 는 아직 없다
         EventBridge.reg(org.domi.furnace.api.event.inventory.FurnaceSmeltEvent.class, org.bukkit.event.block.BlockCookEvent.class,

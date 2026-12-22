@@ -763,6 +763,9 @@ public interface GameEvents {
     /** 제작 결과를 정하기 직전(recipe 는 없으면 null): 결과 칸에 둘 스택. 메뉴 스레드에서. */
     default ItemStack prepareCraft(Player p, AbstractContainerMenu menu, String recipe, ItemStack result) { return result; }
 
+    /** 화로 결과를 꺼내며 경험치를 내기 직전: 낼 경험치. blockPos 는 화로 위치(x, y, z). */
+    default int furnaceExtract(Player p, ItemStack stack, int count, int experience, int[] blockPos) { return experience; }
+
     /** 화로가 연료를 태우기 직전: null 이면 취소. 화로 region 스레드에서. */
     default FurnaceBurn furnaceBurn(String dimension, Pos pos, int state, ItemStack fuel, int burnTime) { return new FurnaceBurn(burnTime, true); }
 

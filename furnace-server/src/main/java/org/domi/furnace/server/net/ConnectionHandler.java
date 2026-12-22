@@ -4256,6 +4256,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             return c == null ? null : c.recipes();
         }
 
+        @Override public int furnaceExtract(ItemStack stack, int count, int experience, int[] blockPos) {
+            var c = login.core;
+            return c == null || blockPos == null ? experience : c.gameEvents().furnaceExtract(p, stack, count, experience, blockPos);
+        }
+
         @Override public ItemStack prepareCraft(org.domi.furnace.server.menu.AbstractContainerMenu menu, String recipe, ItemStack result) {
             var c = login.core;
             return c == null ? result : c.gameEvents().prepareCraft(p, menu, recipe, result);   // 플러그인 PrepareItemCraftEvent
