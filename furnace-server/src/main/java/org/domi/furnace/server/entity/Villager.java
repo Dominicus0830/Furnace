@@ -30,14 +30,14 @@ import org.domi.furnace.server.world.poi.PoiType;
 import org.domi.furnace.server.world.poi.PoiTypes;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.npc.Villager")
-public final class Villager extends AgeableMob implements Merchant, InventoryCarrier {
+public final class Villager extends AgeableMob implements AbstractVillager, Merchant, InventoryCarrier {
     /** canBeLeashed(디컴파일 y): AbstractVillager(cmf)는 못 맨다. */
     @Override
     public boolean canBeLeashed() { return false; }
 
 
     /** 바닐라 AbstractVillager 하위(주민·떠돌이 상인)인가. 대상 종류 AbstractVillager.class 대신 쓴다. */
-    public static boolean isAbstractVillager(Targetable t) { return t instanceof Villager || t instanceof WanderingTrader; }
+    public static boolean isAbstractVillager(Targetable t) { return t instanceof AbstractVillager; }
 
     /** AgeableMob 16 아기 여부, AbstractVillager 17 불만 카운터, Villager 18 마을 사람 데이터. */
     public static final int DATA_BABY = EntityDataIds.AgeableMob_DATA_BABY_ID, DATA_UNHAPPY = EntityDataIds.AbstractVillager_DATA_UNHAPPY_COUNTER, DATA_VILLAGER_DATA = EntityDataIds.Villager_DATA_VILLAGER_DATA;

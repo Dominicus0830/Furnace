@@ -51,7 +51,8 @@ public final class EntityOps {
 
     /**
      * 플레이어를 가진 region 스레드에서 task 를 돌린다. 플레이어의 지금 차원 월드에서 위치로 보내고, 도착한 region 의 players 에
-     * 있는지 **먼저** 확인한 뒤에만 task 를 부른다(아니면 한 틱 뒤 지금 위치·차원으로 다시, 최대 40틱). 끝내 못 찾으면(접속 끊김·차원 이동 중) onFail.
+     * 있는지 **먼저** 확인한 뒤에만 task 를 부른다(아니면 한 틱 뒤 지금 위치·차원으로 다시, 최대 40틱 — 막 접속해 아직 region 에 없는
+     * 플레이어는 들어갈 때까지). 끝내 못 찾으면(접속 끊김·차원 이동 중) onFail.
      */
     public static void runOnPlayerOwner(CommandSource source, Player p, java.util.function.Consumer<org.domi.furnace.server.world.Region> task, Runnable onFail) {
         runOnPlayerOwner(source, p, task, onFail, PLAYER_OWNER_RETRY_TICKS);
@@ -65,9 +66,11 @@ public final class EntityOps {
             if (region.players().get(p.entityId()) == p) {
                 task.accept(region);
             } else if (!p.isDisconnected() && tries > 0) {
+                // 막 접속해 스폰 청크를 기다리는 중이면 바로 들어가게 재촉하고, 들어갈 때까지는 횟수를 세지 않는다(청크 생성은 몇 초 걸릴 수 있다)
+                int left = p.hurryJoin() ? PLAYER_OWNER_RETRY_TICKS : tries - 1;
                 // 넘기기 대기·차원 이동 중일 수 있다 — 한 틱(50ms) 뒤 지금 위치·차원으로 다시
                 CompletableFuture.delayedExecutor(50, java.util.concurrent.TimeUnit.MILLISECONDS)
-                        .execute(() -> runOnPlayerOwner(source, p, task, onFail, tries - 1));
+                        .execute(() -> runOnPlayerOwner(source, p, task, onFail, left));
             } else {
                 onFail.run();
             }

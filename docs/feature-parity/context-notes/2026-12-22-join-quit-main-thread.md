@@ -17,6 +17,5 @@ leave_game 통계 → 열린 창 닫기(DISCONNECT) → `PlayerQuitEvent` → �
 - 조인 이벤트에서 바꾼 게임 모드의 탭 갱신은 이제 본인 탭 항목보다 먼저 나간다(Paper 도 그 자리에서 `broadcastAll`).
 
 ## 남은 차이
-- 퇴장 이벤트 안의 다른 월드 텔레포트는 저장되지 않는다.
-- `PlayerRespawnEvent`·`PluginMessageEvent`(Bukkit 리스너는 이미 전역)·플레이 중 `PlayerChannelEvent` 는 연결 스레드 그대로다.
 - 접속 전(`region` 에 들어가기 전) 조인 처리기의 인벤토리 쓰기는 첫 플레이어 틱에 적용된다(호환 계층은 겹쳐 보여 준다).
+- 리스폰 같은 게임 중 이벤트와 퇴장 이벤트 안의 다른 월드 이동은 `2026-12-22-play-events-tick-thread.md` 에서 고쳤다.

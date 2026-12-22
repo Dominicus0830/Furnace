@@ -34,13 +34,13 @@ public final class Registries {
     public static final ResourceKey<Registry<net.minecraft.world.level.block.entity.BlockEntityType<?>>> BLOCK_ENTITY_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("block_entity_type"));
     public static final ResourceKey<Registry<net.minecraft.world.level.saveddata.maps.MapDecorationType>> MAP_DECORATION_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("map_decoration_type"));
     public static final ResourceKey<Registry<Object>> ARMOR_MATERIAL = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("armor_material"));
-    public static final ResourceKey<Registry<Object>> MENU = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("menu"));
+    public static final ResourceKey<Registry<net.minecraft.world.inventory.MenuType<?>>> MENU = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("menu"));
     public static final ResourceKey<Registry<Object>> STAT_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("stat_type"));
     public static final ResourceKey<Registry<Object>> CUSTOM_STAT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("custom_stat"));
     public static final ResourceKey<Registry<Object>> BANNER_PATTERN = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("banner_pattern"));
     public static final ResourceKey<Registry<Object>> CHAT_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("chat_type"));
     public static final ResourceKey<Registry<net.minecraft.world.damagesource.DamageType>> DAMAGE_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("damage_type"));
-    public static final ResourceKey<Registry<Object>> DIMENSION_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("dimension_type"));
+    public static final ResourceKey<Registry<net.minecraft.world.level.dimension.DimensionType>> DIMENSION_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("dimension_type"));
     public static final ResourceKey<Registry<net.minecraft.world.item.enchantment.Enchantment>> ENCHANTMENT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("enchantment"));
     public static final ResourceKey<Registry<Object>> JUKEBOX_SONG = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("jukebox_song"));
     public static final ResourceKey<Registry<net.minecraft.world.entity.decoration.PaintingVariant>> PAINTING_VARIANT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("painting_variant"));

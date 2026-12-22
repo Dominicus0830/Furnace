@@ -54,7 +54,7 @@ public final class MenuSession implements Menu.Listener {
         return t != null ? t : api.title();
     }
 
-    /** 연결 스레드에서 menuLock 을 쥔 채: open_screen 에 실을 제목. 보낸 값으로 기억해 둔다(그 뒤 바뀐 것은 opened() 가 다시 보낸다). */
+    /** 창 일 차례에 menuLock 을 쥔 채: open_screen 에 실을 제목. 보낸 값으로 기억해 둔다(그 뒤 바뀐 것은 opened() 가 다시 보낸다). */
     public Text titleForOpen() {
         shownTitle = title();
         return shownTitle;
@@ -201,7 +201,7 @@ public final class MenuSession implements Menu.Listener {
         }
         var host0 = player.handle().inventoryHost();
         if (host0 == null) return;
-        host0.execute(() -> {
+        host0.menuTask(() -> {
             try (var menuHeld = player.handle().menuLock().hold()) {
                 if (menu == null) return;
                 container.internal++;
@@ -216,7 +216,7 @@ public final class MenuSession implements Menu.Listener {
     }
 
     /**
-     * 알림에 실린 제목은 쓰지 않는다 — 두 스레드가 거의 함께 setTitle 하면 알림이 거꾸로 올 수 있어, 연결 스레드에서 그때의 제목을 다시 읽어
+     * 알림에 실린 제목은 쓰지 않는다 — 두 스레드가 거의 함께 setTitle 하면 알림이 거꾸로 올 수 있어, 창 일 차례에 그때의 제목을 다시 읽어
      * 화면과 다를 때만 보낸다.
      */
     @Override
@@ -225,12 +225,12 @@ public final class MenuSession implements Menu.Listener {
     private void scheduleTitleSync() {
         var host0 = player.handle().inventoryHost();
         if (host0 == null) return;
-        host0.execute(() -> {
+        host0.menuTask(() -> {
             try (var menuHeld = player.handle().menuLock().hold()) { syncTitle(); }
         });
     }
 
-    /** 연결 스레드에서 menuLock 을 쥔 채: 보일 제목이 화면과 다르면 같은 창 번호로 다시 연다. */
+    /** 창 일 차례에 menuLock 을 쥔 채: 보일 제목이 화면과 다르면 같은 창 번호로 다시 연다. */
     private void syncTitle() {
         if (menu == null || shownTitle == null) return;
         Text now = title();

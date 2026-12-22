@@ -2696,6 +2696,9 @@ public interface ChunkInternals {
     /** server.properties 의 region-file-compression 이 고른 압축 종류(1 gzip, 2 deflate, 3 없음, 4 lz4). */
     default int regionFileCompression() { return 2; }
 
+    /** lz4-java 블록 스트림 형식(지역 파일 압축 종류 4)으로 압축하거나 푼다. 깨진 자료면 IOException. */
+    default byte[] lz4Stream(byte[] data, boolean compress) throws java.io.IOException { throw new UnsupportedOperationException(); }
+
     /** server.properties 의 sync-chunk-writes(바닐라 DedicatedServer#forceSynchronousWrites). */
     default boolean syncChunkWrites() { return false; }
 

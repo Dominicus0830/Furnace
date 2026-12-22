@@ -37,6 +37,34 @@ public final class AdvancementsProbe {
     static org.domi.furnace.server.data.DataPackManager packs;
     static FurnaceTestServer server;
 
+    static void commands(List<String> out, org.domi.furnace.api.advancement.Advancements api, org.domi.furnace.api.entity.Player player, ServerPlayer sp) throws Exception {
+        var commands = new com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack>();
+        ShimBlockComponentsProbe.call(Class.forName("net.minecraft.server.commands.AdvancementCommands"), "register", commands);
+        var source = ((net.minecraft.commands.CommandSourceStack) ShimBlockComponentsProbe.call(sp, "createCommandSourceStack")).withPermission(2);
+        check(out, "command grant", 1, commands.execute("advancement grant @s only minecraft:story/mine_stone", source));
+        check(out, "done after the command", true, api.progress(player, "minecraft:story/mine_stone").isDone());
+        check(out, "command revoke", 1, commands.execute("advancement revoke @s only minecraft:story/mine_stone", source));
+        check(out, "not done after the command", false, api.progress(player, "minecraft:story/mine_stone").isDone());
+        check(out, "command grant one criterion", 1, commands.execute("advancement grant @s only minecraft:husbandry/balanced_diet carrot", source));
+        check(out, "criterion after the command", true, api.progress(player, "minecraft:husbandry/balanced_diet").awardedCriteria().contains("carrot"));
+        check(out, "command revoke one criterion", 1, commands.execute("advancement revoke @s only minecraft:husbandry/balanced_diet carrot", source));
+        // 권한 단계가 모자라면 명령이 보이지 않고, 위치를 바꾼 출처도 정한 단계를 지킨다
+        for (var low : List.of(source.withPermission(0), source.withPermission(1).withPosition(net.minecraft.world.phys.Vec3.ZERO))) {
+            try {
+                commands.execute("advancement grant @s only minecraft:story/mine_stone", low);
+                out.add("a source below level 2 must not run the command");
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {
+                // 모르는 명령
+            }
+        }
+        try {
+            commands.execute("advancement revoke @s only minecraft:husbandry/balanced_diet carrot", source);
+            out.add("revoking a criterion the player does not have must fail");
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {
+            // 바닐라 commands.advancement.revoke.criterion.to.one.failure
+        }
+    }
+
     public static List<String> run() {
         List<String> out = new ArrayList<>();
         try {
@@ -140,6 +168,12 @@ public final class AdvancementsProbe {
             var cow = (net.minecraft.world.entity.animal.Animal) EntityType.COW.create(level);
             cow.setPos(new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5));
             var apiAt = new org.domi.furnace.api.world.BlockPos(at.getX(), at.getY(), at.getZ());
+            // 바닐라 /advancement 명령(상수마다 몸통이 있는 열거형 Action.GRANT·REVOKE 가 실제로 일한다, 2026-12-22)
+            server.awaitPlayersTicking();
+            server.onRegion(new org.domi.furnace.api.world.BlockPos((int) Math.floor(sp.getX()), (int) sp.getY(), (int) Math.floor(sp.getZ())), () -> {
+                ShimBlockEntityStateProbe.part(out, "commands", () -> commands(out, api, tp.player(), sp));
+                return null;
+            });
             server.onRegion(apiAt, () -> level.addFreshEntity(cow, SpawnReason.CUSTOM));
             server.tick(2);
             server.onRegion(apiAt, () -> { trigger("TAME_ANIMAL", sp, cow); return null; });

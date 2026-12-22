@@ -538,9 +538,20 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
         return (CommandSourceStack) (Object) net.minecraft.commands.CommandSourceStack.furnaceOf(view);
     }
 
-    /** NMS 출처 → 실행 자리(서버가 준 자리로 만든 것이면 그 자리 그대로). */
+    /** NMS 출처 → 실행 자리(서버가 준 자리로 만든 것이면 그 자리 그대로, with* 로 바꿨으면 바꾼 값을 얹은 자리). */
     public static CommandSourceView view(CommandSourceStack s) {
-        if (s instanceof net.minecraft.commands.CommandSourceStack nms && nms.furnaceView() != null) return nms.furnaceView();
+        return s instanceof net.minecraft.commands.CommandSourceStack nms ? view(s, nms.furnaceView(), nms.furnacePermissionOverride(), nms.furnaceMoved()) : view(s, null, null, false);
+    }
+
+    /** 선택자를 푸는 자리: Paper {@code EntitySelector.checkPermissions} 가 허락하는 출처면 서버의 단계 2 확인도 지난다. */
+    public static CommandSourceView selectorView(CommandSourceStack s) {
+        return s instanceof net.minecraft.commands.CommandSourceStack nms && org.domi.furnace.compat.nms.NmsSelectors.allowSelectors(nms)
+                ? view(s, nms.furnaceView(), Math.max(2, org.domi.furnace.compat.nms.NmsSelectors.permissionLevel(nms)), nms.furnaceMoved()) : view(s);
+    }
+
+    private static CommandSourceView view(CommandSourceStack s, CommandSourceView base, Integer permission, boolean moved) {
+        if (base != null && !moved && (permission == null || base.permissionLevel().orElse(-1) == permission)) return base;
+        var level = permission == null ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(permission);
         org.bukkit.Location l = s.getLocation();
         org.domi.furnace.api.command.CommandSender sender = org.domi.furnace.compat.paper.Compat.furnaceSender(s.getSender());
         org.bukkit.entity.Entity executor = s.getExecutor();
@@ -556,6 +567,8 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
             public float yaw() { return l.getYaw(); }
             public float pitch() { return l.getPitch(); }
             public org.domi.furnace.api.entity.Entity executor() { return ex; }
+            public java.util.OptionalInt permissionLevel() { return level; }
+            public CommandSourceView base() { return base; }
         };
     }
 

@@ -56,6 +56,66 @@ class EntityStoreSectionTest {
         }
     }
 
+    /** 붐비는 구역(기둥 색인): 0 을 가로지르는 좁은 곳에 몰린 여러 크기의 엔티티 — 넣기·빼기·옮기기·크기 바꾸기를 섞어 상자 조회를 모델과 견준다. */
+    @Test
+    void crowdedSectionsKeepOrder() {
+        var level = new BlockPlacementTest.TestLevel();
+        EntityStore store = new EntityStore();
+        Map<Long, List<Entity>> model = new TreeMap<>();
+        List<Entity> live = new ArrayList<>();
+        Random r = new Random(23);
+        String[] kinds = {"experience_orb", "tnt", "cow", "armor_stand", "slime", "boat", "minecart", "ghast"};
+        for (int step = 0; step < 20_000; step++) {
+            int op = r.nextInt(step < 6_000 ? 4 : step < 14_000 ? 10 : 16);
+            if (op < 2 && live.size() < 1500 || live.isEmpty()) {
+                Entity e = Entities.create(level, "minecraft:" + kinds[r.nextInt(kinds.length - (step < 9_000 ? 1 : 0))]);
+                e.moveTo(r.nextDouble() * 24 - 12, r.nextDouble() * 20 - 10, r.nextDouble() * 24 - 12, 0, 0);
+                store.add(e);
+                live.add(e);
+                model.computeIfAbsent(e.sectionKey(), k -> new ArrayList<>()).add(e);
+            } else if (op < 7) {
+                Entity e = live.get(r.nextInt(live.size()));
+                if (e instanceof Slime s && r.nextBoolean()) {
+                    s.setSize(1 + r.nextInt(4), false);
+                    continue;
+                }
+                long from = e.sectionKey();
+                double d = r.nextInt(4) == 0 ? 6 : 0.4;
+                double nx = e.x() + r.nextGaussian() * d, nz = e.z() + r.nextGaussian() * d;
+                if (r.nextInt(4) == 0) nx = Math.rint(nx);
+                e.setPos(nx, e.y() + r.nextGaussian() * d, nz);
+                store.moved(e);
+                if (from != e.sectionKey()) {
+                    model.get(from).remove(e);
+                    model.computeIfAbsent(e.sectionKey(), k -> new ArrayList<>()).add(e);
+                }
+            } else {
+                Entity e = live.remove(r.nextInt(live.size()));
+                assertTrue(store.remove(e));
+                model.get(e.sectionKey()).remove(e);
+            }
+            if (step % 4 != 0) continue;
+            Entity c = live.isEmpty() ? null : live.get(r.nextInt(live.size()));
+            if (c == null) continue;
+            AABB box = r.nextBoolean() ? c.boundingBox() : c.boundingBox().inflate(r.nextInt(3) * 0.5, 0.5, r.nextInt(3) * 0.5);
+            List<Entity> want = new ArrayList<>(), got = new ArrayList<>();
+            for (int sx = Entity.floor(box.minX() - 2) >> 4; sx <= Entity.floor(box.maxX() + 2) >> 4; sx++)
+                for (int sz : order(Entity.floor(box.minZ() - 2) >> 4, Entity.floor(box.maxZ() + 2) >> 4))
+                    for (int sy : order(Entity.floor(box.minY() - 4) >> 4, Entity.floor(box.maxY()) >> 4))
+                        for (Entity e : model.getOrDefault(Entity.sectionKey(sx, sy, sz), List.of())) if (e.boundingBox().intersects(box)) want.add(e);
+            store.forEachInNoCopy(box, got::add);
+            assertEquals(want, got, "단계 " + step);
+            got.clear();
+            store.forEachIn(box, got::add);
+            assertEquals(want, got);
+            for (Class<? extends Entity> cls : List.of(Mob.class, ExperienceOrb.class, LivingEntity.class)) {
+                got.clear();
+                store.forEachIn(box, cls, got::add);
+                assertEquals(want.stream().filter(cls::isInstance).toList(), got);
+            }
+        }
+    }
+
     private static void check(EntityStore store, Map<Long, List<Entity>> model, Random r) {
         double cx = r.nextDouble() * 40, cy = 100 + r.nextDouble() * 40, cz = r.nextDouble() * 40, reach = 1 + r.nextInt(12);
         AABB box = new AABB(cx - reach - 1, cy - reach - 1, cz - reach - 1, cx + reach + 1, cy + reach + 1, cz + reach + 1);

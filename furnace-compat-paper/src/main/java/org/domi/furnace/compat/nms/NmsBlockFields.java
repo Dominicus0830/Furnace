@@ -247,6 +247,41 @@ public final class NmsBlockFields {
         return it.unimi.dsi.fastutil.objects.Object2IntMaps.unmodifiable(m);
     }
 
+    /**
+     * 바닐라 ComposterBlock.COMPOSTABLES(아이템 → 단계가 오를 확률, 없으면 -1): 바닐라는 부트스트랩이 채운다. 클래스 초기화는 블록 표를 만드는 도중일 수 있어
+     * 서버 퇴비 표에서 처음 쓸 때 짠다. 읽기 전용 — 플러그인이 넣어도 서버 퇴비통에 닿지 않으므로 조용히 따로 적히지 않게 던진다.
+     */
+    @SuppressWarnings("unchecked")
+    public static it.unimi.dsi.fastutil.objects.Object2FloatMap<net.minecraft.world.level.ItemLike> compostables() {
+        class Lazy implements java.lang.reflect.InvocationHandler {
+            private volatile it.unimi.dsi.fastutil.objects.Object2FloatMap<net.minecraft.world.level.ItemLike> table;
+
+            @Override
+            public Object invoke(Object proxy, java.lang.reflect.Method m, Object[] args) throws Throwable {
+                var t = table;
+                if (t == null) table = t = compostTable();
+                try {
+                    return m.invoke(t, args);
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    throw e.getCause();
+                }
+            }
+        }
+        return (it.unimi.dsi.fastutil.objects.Object2FloatMap<net.minecraft.world.level.ItemLike>) java.lang.reflect.Proxy.newProxyInstance(
+                NmsBlockFields.class.getClassLoader(), new Class<?>[] {it.unimi.dsi.fastutil.objects.Object2FloatMap.class}, new Lazy());
+    }
+
+    private static it.unimi.dsi.fastutil.objects.Object2FloatMap<net.minecraft.world.level.ItemLike> compostTable() {
+        var m = new it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap<net.minecraft.world.level.ItemLike>();
+        m.defaultReturnValue(-1F);
+        var server = org.domi.furnace.compat.paper.Compat.furnace().gameRegistries();
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            float chance = server.compostChance(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString());
+            if (chance >= 0F) m.put(item, chance);
+        }
+        return it.unimi.dsi.fastutil.objects.Object2FloatMaps.unmodifiable(m);
+    }
+
     /** 바닐라 Door·TrapDoor·Button·PressurePlate 블록의 type: 정의 인자 block_set_type 이름의 바닐라 블록 묶음 종류. */
     public static net.minecraft.world.level.block.state.properties.BlockSetType blockSetType(Block self) {
         String n = param(self, "block_set_type");

@@ -4485,6 +4485,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public int regionFileCompression() { return org.domi.furnace.server.world.anvil.Compression.writeType(); }
 
     @Override
+    public byte[] lz4Stream(byte[] data, boolean compress) throws java.io.IOException {
+        int lz4 = org.domi.furnace.server.world.anvil.Compression.LZ4;
+        return compress ? org.domi.furnace.server.world.anvil.Compression.compress(lz4, data) : org.domi.furnace.server.world.anvil.Compression.decompress(lz4, data);
+    }
+
+    @Override
     public boolean syncChunkWrites() {
         var s = host.core().settings();
         return s != null && s.get().syncChunkWrites;   // server.properties 가 없는 시험 서버는 기본값(거짓)
