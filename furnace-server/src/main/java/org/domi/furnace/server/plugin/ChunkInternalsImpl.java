@@ -1243,6 +1243,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.OnCommandBlock cb -> {
                 return commandBlockOp(e, cb);
             }
+            case EntityEdit.OnLootable lo -> {
+                if (!(e instanceof org.domi.furnace.server.entity.ContainerEntity ce)) throw new IllegalArgumentException("not a lootable container entity: " + e.type().name());
+                return lootableOp(ce.lootableData(), lo);
+            }
             case EntityEdit.OnAnger a -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Warden warden)) throw new IllegalArgumentException("not a warden: " + e);
                 var anger = warden.angerManagement();
@@ -2411,6 +2415,52 @@ final class ChunkInternalsImpl implements ChunkInternals {
             default -> throw new IllegalArgumentException("command block field " + op.key());
         }
         return null;
+    }
+
+    @Override
+    public Object blockEntityLootableNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnLootable op) {
+        if (!(blockEntity instanceof org.domi.furnace.server.block.entity.ContainerBlockEntity be) || be.lootableData() == null)
+            throw new IllegalArgumentException("not a lootable container block entity: " + blockEntity);
+        return lootableOp(be.lootableData(), op);
+    }
+
+    /** 전리품 용기 다시 채우기 기록 조작(EntityEdit.OnLootable) — 블록 엔티티·엔티티 공통. */
+    private static Object lootableOp(org.domi.furnace.server.loot.LootableData d, EntityEdit.OnLootable op) {
+        switch (op.op()) {
+            case "get" -> {
+                return switch (op.key()) {
+                    case "lastFill" -> d.lastFill();
+                    case "nextRefill" -> d.nextRefill();
+                    case "numRefills" -> d.numRefills();
+                    default -> throw new IllegalArgumentException("lootable field " + op.key());
+                };
+            }
+            case "set" -> {
+                switch (op.key()) {
+                    case "lastFill" -> d.setLastFill((Long) op.value());
+                    case "nextRefill" -> d.setNextRefill((Long) op.value());
+                    case "numRefills" -> d.setNumRefills((Integer) op.value());
+                    default -> throw new IllegalArgumentException("lootable field " + op.key());
+                }
+                return null;
+            }
+            case "hasLooted" -> { return d.hasPlayerLooted(op.player()); }
+            case "lastLooted" -> { return d.getLastLooted(op.player()); }
+            case "setLooted" -> {
+                d.setPlayerLootedState(op.player(), Boolean.TRUE.equals(op.value()));
+                return null;
+            }
+            case "load" -> {
+                d.load(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) op.value()));
+                return null;
+            }
+            case "save" -> {
+                var base = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+                d.save(base);
+                return ApiNbt.toApi(base);
+            }
+            default -> throw new IllegalArgumentException("lootable op " + op.op());
+        }
     }
 
     @Override

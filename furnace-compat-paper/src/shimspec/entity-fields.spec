@@ -656,3 +656,26 @@ ref net.minecraft.world.entity.ai.gossip.GossipContainer
   remove(Lnet/minecraft/world/entity/ai/gossip/GossipType;)V
   store
   update
+
+# 전리품 용기 다시 채우기 기록(lootableData 의 보기 NmsLinkedLootableData 의 상위 — Paper 몸통을 쓰고 세 칸만 서버 용기에 묶는다. 털어 간 플레이어 목록은 보기가 서버 조작으로 따로 보낸다, 2026-12-22)
+ref com.destroystokyo.paper.loottable.PaperLootableInventoryData
+  <init>()V
+  lastFill:J => bound port write
+  nextRefill:J => bound port write
+  numRefills:I => bound port write
+  canPlayerLoot
+  getLastFill
+  getLastLooted
+  getNextRefill
+  hasPlayerLooted
+  loadNbt
+  saveNbt
+  setNextRefill
+  setPlayerLootedState
+  shouldClearLootTable
+  shouldReplenish
+ref com.destroystokyo.paper.loottable.PaperLootableInventoryData$LootTableInterface
+  paperConfig
+  setSeed
+  hasLootTable
+  getInventoryForEvent
