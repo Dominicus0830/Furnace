@@ -1703,6 +1703,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
 
         @Override
+        public Object namedObject(Object goal, String key) {
+            check();
+            Object v = NamedGoalFields.readObject(goal0(goal), key);
+            if (v instanceof org.domi.furnace.server.block.Pos p) return new int[] {p.x(), p.y(), p.z()};
+            return v instanceof org.domi.furnace.server.entity.Entity e ? org.domi.furnace.api.Furnace.server().internals().wrapEntity(e) : v;
+        }
+
+        @Override
         public void setNamedField(Object goal, String key, Object value) {
             check();
             NamedGoalFields.write(goal0(goal), key, value);
@@ -1972,6 +1980,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case LAST_LAVA_CONTACT -> posArray(e.lastLavaContactPos());
             case LAST_CLIMBABLE_POS -> posArray(living(e, "lastClimbablePos").lastClimbablePos());
             case PATROL_TARGET -> posArray(raider(e).getPatrolTarget());
+            case MOVING_TARGET -> posArray(pathfinder(e).movingTarget());
             case FRICTION_STATE -> living(e, "frictionState").frictionState;
             case INVULNERABLE_TIME -> e instanceof org.domi.furnace.server.entity.LivingEntity le ? le.invulnerableTime : 0;
             case EXP_SOURCE_ENTITY_ID -> {
@@ -2042,6 +2051,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case LAST_LAVA_CONTACT -> e.setLastLavaContactPos(posOf((int[]) f.value()));
             case LAST_CLIMBABLE_POS -> living(e, "lastClimbablePos").lastClimbablePos(posOf((int[]) f.value()));
             case PATROL_TARGET -> raider(e).setPatrolTargetRaw(posOf((int[]) f.value()));
+            case MOVING_TARGET -> pathfinder(e).setMovingTarget(posOf((int[]) f.value()));
             case FRICTION_STATE -> living(e, "frictionState").frictionState = (Integer) f.value();
             case INVULNERABLE_TIME -> {
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.invulnerableTime = (Integer) f.value();
@@ -2263,6 +2273,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
         if (internal instanceof org.domi.furnace.server.entity.Entity e) e.remove(why, because);
     }
+
+    @Override
+    public double entityPlaceNow(org.domi.furnace.api.entity.Entity entity, int what) {
+        return entity instanceof EntityHandle h ? h.placeNow(what) : ChunkInternals.super.entityPlaceNow(entity, what);
+    }
+
+    @Override
+    public boolean entityValidNow(org.domi.furnace.api.entity.Entity entity) { return entity instanceof EntityHandle h ? h.validNow() : entity.isValid(); }
 
     @Override
     public void entityDiscardNow(org.domi.furnace.api.entity.Entity entity) {
@@ -3279,6 +3297,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case LAST_LAVA_CONTACT -> posArray(sp.lastLavaContactPos());
             case LAST_CLIMBABLE_POS -> throw new UnsupportedOperationException("a player does not track the last climbable position");
             case PATROL_TARGET -> throw new IllegalArgumentException("a player is not a patrolling monster");
+            case MOVING_TARGET -> throw new IllegalArgumentException("a player is not a pathfinding mob");
             case FRICTION_STATE -> sp.vitals().frictionState();
             case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
             case INVULNERABLE_TIME -> v.invulnerableTime();
@@ -3327,6 +3346,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case LAST_LAVA_CONTACT -> sp.setLastLavaContactPos(posOf((int[]) value));
             case LAST_CLIMBABLE_POS -> throw new UnsupportedOperationException("a player does not track the last climbable position");
             case PATROL_TARGET -> throw new IllegalArgumentException("a player is not a patrolling monster");
+            case MOVING_TARGET -> throw new IllegalArgumentException("a player is not a pathfinding mob");
             case FRICTION_STATE -> sp.vitals().setFrictionState((Integer) value);
             case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
             case INVULNERABLE_TIME -> v.setInvulnerableTime((Integer) value);
@@ -4299,6 +4319,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public boolean syncChunkWrites() {
         var s = host.core().settings();
         return s != null && s.get().syncChunkWrites;   // server.properties 가 없는 시험 서버는 기본값(거짓)
+    }
+
+    private static org.domi.furnace.server.entity.PathfinderMob pathfinder(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.PathfinderMob p) return p;
+        throw new IllegalArgumentException("not a pathfinding mob: " + e.type().name());
     }
 
     private static org.domi.furnace.server.entity.Raider raider(org.domi.furnace.server.entity.Entity e) {

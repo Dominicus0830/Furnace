@@ -1218,6 +1218,26 @@ public interface ChunkInternals {
                    org.domi.furnace.api.item.ItemStack offHand) {}
 
     /**
+     * 그 엔티티의 지금 자리 값 하나: 0·1·2 좌표, 3 몸 방향, 4 위아래 방향, 5 머리 방향(살아 있지 않은 엔티티는 몸 방향). 소유 스레드면 지금 값,
+     * 월드에서 빠졌으면 마지막 값(바닐라 객체는 지워진 뒤에도 제자리를 답한다), 다른 스레드면 핸들을 만든 때의 값.
+     */
+    default double entityPlaceNow(org.domi.furnace.api.entity.Entity entity, int what) {
+        var l = entity.location();
+        return switch (what) {
+            case 0 -> l.x();
+            case 1 -> l.y();
+            case 2 -> l.z();
+            case 3 -> l.yaw();
+            case 4 -> l.pitch();
+            case 5 -> entity.headYaw();
+            default -> throw new IllegalArgumentException("what: " + what);
+        };
+    }
+
+    /** 그 엔티티가 지금 월드에 있고 지워지지 않았는가. 소유 스레드가 아니면 핸들을 만든 때의 값, 이미 빠진 엔티티는 어디서나 거짓. */
+    default boolean entityValidNow(org.domi.furnace.api.entity.Entity entity) { return entity.isValid(); }
+
+    /**
      * 그 엔티티를 가진 스레드(전역 빌림 포함). 월드에 있는 엔티티에 바닐라 조작 하나를 한다(NMS shim 5b — Axiom 엔티티 조작). 돌려주는 값은 조작마다
      * {@link EntityEdit} 에 적었다. 플레이어는 {@link EntityEdit.SaveWithoutId} 만 되고 나머지는 IllegalArgumentException(플레이어 이동·탑승은 접속
      * 처리기를 거친다). 엔티티가 사라졌으면 IllegalStateException, 주인이 아니면 ThreadOwnershipException.
@@ -1981,6 +2001,8 @@ public interface ChunkInternals {
         LAST_CLIMBABLE_POS(int[].class),
         /** 순찰 몬스터(Paper PatrollingMonster.patrolTarget)의 목표 칸. 없으면 빈 값. */
         PATROL_TARGET(int[].class),
+        /** Paper {@code PathfinderMob.movingTarget}: 칸 찾아가기 목표가 정한 칸 {x, y, z} 또는 null(읽기), 쓰기는 같은 꼴(비우려면 빈 배열). */
+        MOVING_TARGET(int[].class),
         /** Paper {@code LivingEntity.frictionState}(adventure TriState): 0 NOT_SET, 1 FALSE, 2 TRUE. 생물·플레이어. */
         FRICTION_STATE(Integer.class),
         /** Paper {@code Evoker.wololoTarget}: 목표 양의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0) — SetField 는 null 을 못 받는다). */
@@ -2272,6 +2294,12 @@ public interface ChunkInternals {
          * 서버 클래스에 선언된 원시형 인스턴스 필드) 값. 상자 꼴. 호출은 그 몹의 주인 스레드에서만.
          */
         default Object namedField(Object goal, String key) { throw new UnsupportedOperationException("namedField"); }
+
+        /**
+         * 필드 리다이렉트 {@code => goal-own} 의 읽기(서버 목표의 보기일 때): {@link #namedField} 에 더해 엔티티 필드는 API 엔티티, 위치 필드는 {@code int[]{x, y, z}},
+         * 빈 필드는 null. 서버 목표에 같은 이름의 값이 없으면 IllegalArgumentException.
+         */
+        default Object namedObject(Object goal, String key) { throw new UnsupportedOperationException("namedObject"); }
 
         /** {@link #namedField} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(final·형이 다른 값은 IllegalArgumentException). */
         default void setNamedField(Object goal, String key, Object value) { throw new UnsupportedOperationException("setNamedField"); }
