@@ -309,7 +309,7 @@ class ServerPlayer {
     public void setServerLevel(ServerLevel level) { setLevel(java.util.Objects.requireNonNull(level, "level")); }
 
     /** Paper {@code setLevel}. null 이면 그대로 둔다(Paper 는 월드 없는 상태가 된다). */
-    protected void setLevel(net.minecraft.world.level.Level level) {
+    public void setLevel(net.minecraft.world.level.Level level) {
         outsideOnly("ServerPlayer#setLevel");
         if (level != null) org.domi.furnace.compat.nms.NmsPlayerFiles.port().setDimension(getBukkitEntity().furnaceHandle(), level.dimension().location().toString());
     }
