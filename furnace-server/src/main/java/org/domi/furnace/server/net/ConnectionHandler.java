@@ -4704,6 +4704,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         } else {
             send(ctx, new ChangeDifficulty(1, false));   // 서버 핸들 없이(시험): 접속 때와 같은 바닐라 기본 easy
         }
+        for (Packet removed : p.takeLeftBehind()) send(ctx, removed);   // removePlayerImmediately — 바닐라는 부활 패킷 뒤다
         world = target;
         p.dimension(target.dimension());
         if (worldGone(core, target)) {   // 차원을 바꾸는 바로 그 순간 내렸다(내리기는 플레이어를 이미 봤으므로 여기서만 걸린다)
@@ -4789,6 +4790,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var sp = spawnTransition(target);
             x = sp.x(); y = sp.y(); z = sp.z(); yaw = sp.yRot(); pitch = sp.xRot();
         }
+        for (Packet removed : p.takeLeftBehind()) send(ctx, removed);   // PlayerList.respawn: removePlayerImmediately 가 부활 패킷보다 먼저
         var vitals = p.vitals();
         var prev = vitals.previousGameMode();
         long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;
@@ -4914,6 +4916,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         respawnPending = false;
         Player p = player;
         if (p == null || !ctx.channel().isActive() || !p.vitals().isDeadOrDying()) return;
+        for (Packet removed : p.takeLeftBehind()) send(ctx, removed);   // 다른 차원에서 왔다 — PlayerList.respawn: removePlayerImmediately 가 맨 먼저
         org.domi.furnace.server.ServerCore core = login.core;
         float pitch = 0f;
         if (core != null && core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerRespawnEvent.class)) {

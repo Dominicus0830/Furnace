@@ -3835,10 +3835,12 @@ public abstract class ChunkLevel implements BlockLevel {
         seenIndex.remove(p);
     }
 
-    /** 플레이어가 다른 차원으로 갔다 — 추적만 지운다(클라이언트는 리스폰 패킷에서 엔티티를 모두 버리므로 제거 패킷은 보내지 않는다). */
+    /** 플레이어를 이 레벨에서 뗐다(차원 이동·엔드 관문) — 추적을 지우고, 보이던 것은 지우라고 보낼 목록에 둔다(보내는 때는 {@link Player#takeLeftBehind}). */
     public void playerChangedDimension(Player p) {
         p.releaseAllTracks();
-        for (Entity e : entities.all()) if (e.tracker != null) e.tracker.forgetPlayer(p);
+        java.util.List<Integer> seen = new java.util.ArrayList<>();
+        for (Entity e : entities.all()) if (e.tracker != null && e.tracker.forgetPlayer(p)) seen.add(e.id());
+        p.leaveBehind(seen);
         seenIndex.remove(p);
     }
 
