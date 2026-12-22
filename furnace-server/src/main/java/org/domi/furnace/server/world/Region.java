@@ -675,6 +675,7 @@ public final class Region {
         if (c.hasCustomBlocks()) level().syncCustomBlockEntities(c, cp.x(), cp.z(), org.domi.furnace.server.block.CustomBlockHooks.get());
         // 새로 생성된 청크는 바닐라처럼 저장 대상(dirty)으로 남긴다. 디스크에서 읽은 청크는 깨끗하다.
         if (c.dirty()) dirtyChunks.add(cp);
+        if (c.hasCustomBlocks()) level().notifyGeneratedCustomBlocks(c, cp.x(), cp.z());
         return c;
     }
 
@@ -884,6 +885,7 @@ public final class Region {
         boolean created = col.newlyCreated();
         col.newlyCreated(false);
         world.levelServices().gameEvents().chunkLoad(world.dimension(), cp.x(), cp.z(), created);   // 플러그인 ChunkLoadEvent
+        if (col.hasCustomBlocks()) level().notifyGeneratedCustomBlocks(col, cp.x(), cp.z());
         col.populateEventPending(created);
         if (col.entitiesLoaded()) entitiesReady(cp, col);   // 디스크 엔티티를 기다리는 청크는 다 읽은 뒤(loadEntities)
         f.complete(col);
@@ -971,6 +973,7 @@ public final class Region {
         }
         lv.runLightUpdates();
         if (!fresh.blockEntities().isEmpty()) lv.registerBlockEntities(fresh);
+        if (fresh.hasCustomBlocks()) lv.syncCustomBlockEntities(fresh, cx, cz, org.domi.furnace.server.block.CustomBlockHooks.get());
         if (generationEntities) {
             lv.addWorldGenChunkEntities(fresh);
             if (fresh.freshlyGenerated()) {
@@ -984,6 +987,7 @@ public final class Region {
         }
         fresh.markDirty();
         dirtyChunks.add(cp);
+        if (fresh.hasCustomBlocks()) lv.notifyGeneratedCustomBlocks(fresh, cx, cz);
         resendChunk(cp);
         return Boolean.TRUE;
     }
