@@ -10,4 +10,10 @@ public class CraftInventoryAbstractHorse extends CraftInventory implements Abstr
     public CraftInventoryAbstractHorse(org.domi.furnace.api.inventory.Inventory handle, java.util.function.Supplier<InventoryHolder> holder) {
         super(handle, InventoryType.CHEST, holder);
     }
+
+    @Override
+    public org.bukkit.inventory.ItemStack getSaddle() { return getItem(0); }
+
+    @Override
+    public void setSaddle(org.bukkit.inventory.ItemStack stack) { setItem(0, stack); }
 }

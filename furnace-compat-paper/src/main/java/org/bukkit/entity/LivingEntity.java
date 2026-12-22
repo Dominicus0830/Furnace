@@ -124,6 +124,9 @@ public interface LivingEntity extends Entity, io.papermc.paper.entity.Frictional
 
     // ---- 공기·무적·피해(Paper)
 
+    /** 바닐라 LivingEntity.knockback 처럼 밀친다(넉백 저항 적용). */
+    void knockback(double strength, double directionX, double directionZ);
+
     int getRemainingAir();
 
     void setRemainingAir(int ticks);

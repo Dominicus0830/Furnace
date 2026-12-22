@@ -11,6 +11,9 @@ public interface LivingValues extends EntityValues {
 
     default void setAir(int ticks) { throw new UnsupportedOperationException("setAir"); }
 
+    /** 바닐라 LivingEntity.knockback(세기, 때린 쪽 x, z 방향): 넉백 저항을 적용해 밀친다. */
+    default void knockback(double strength, double x, double z) { throw new UnsupportedOperationException("knockback"); }
+
     /** 최대 공기(Paper maxAirTicks — 기본은 종류 값, NBT Bukkit.MaxAirSupply). */
     default int maxAir() { throw new UnsupportedOperationException("maxAir"); }
 
