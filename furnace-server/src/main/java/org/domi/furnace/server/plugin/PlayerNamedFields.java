@@ -42,6 +42,10 @@ public final class PlayerNamedFields {
         put("LivingEntity#yHeadRot", Player::yaw, null);   // 서버 플레이어의 머리 각도는 보는 각도와 같다
         put("LivingEntity#absorptionAmount", p -> p.vitals().absorption(), (p, v) -> p.vitals().setAbsorption((Float) v));
         put("LivingEntity#deathTime", p -> p.vitals().deathTime(), null);
+        put("LivingEntity#lastDamageSource", p -> p.vitals().lastDamage().source(),
+                (p, v) -> p.vitals().setLastDamage(new org.domi.furnace.server.entity.PlayerVitals.LastDamage((org.domi.furnace.server.entity.damage.DamageSource) v, p.vitals().lastDamage().stamp())));
+        put("LivingEntity#lastDamageStamp", p -> p.vitals().lastDamage().stamp(),
+                (p, v) -> p.vitals().setLastDamage(new org.domi.furnace.server.entity.PlayerVitals.LastDamage(p.vitals().lastDamage().source(), (Long) v)));
         put("LivingEntity#swinging", Player::isSwinging, (p, v) -> p.swingState((Boolean) v, p.swingTime()));
         put("LivingEntity#swingTime", Player::swingTime, (p, v) -> p.swingState(p.isSwinging(), (Integer) v));
         put("LivingEntity#lastHurtByMobTimestamp", Player::getLastHurtByMobTimestamp, null);

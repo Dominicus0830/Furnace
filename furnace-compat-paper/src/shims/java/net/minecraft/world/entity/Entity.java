@@ -551,6 +551,8 @@ class Entity {
      * {@link #furnaceLook} 과 같이 ThreadOwnershipException(조용히 null 을 주면 isPassenger() 참과 모순). 틱 스레드가 아니면 주인 region 을 기다린다.
      * 그 사이 사라진 엔티티는 null(바닐라도 사라진 탈것은 목록에서 빠진다).
      */
+    public Entity furnaceByUuid(java.util.UUID id, String what) { return byUuid(id, what); }
+
     private Entity byUuid(java.util.UUID id, String what) {
         CraftEntity cached = org.domi.furnace.compat.paper.Compat.cachedEntity(id);
         if (cached != null) return cached.getHandle();
@@ -1608,6 +1610,7 @@ class Entity {
         String id = EntityType.getKey(d.type).toString();
         int x = (int) Math.floor(d.x), y = (int) Math.floor(d.y), z = (int) Math.floor(d.z);
         var world = level.getWorld().furnaceHandle();
+        if (this instanceof LivingEntity held) held.furnaceFlushEquipment();
         var ops = d.beginAdd(world);
         String why = spawnReason == null ? null : spawnReason.name();
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
@@ -1752,6 +1755,7 @@ class Entity {
         java.util.List<Entity> riders = d.passengersCopy();
         java.util.List<org.domi.furnace.api.internal.ChunkInternals.NmsEntitySpec> ps = new java.util.ArrayList<>(riders.size());
         for (Entity p : riders) ps.add(p.furnaceSpec(world));
+        if (this instanceof LivingEntity held) held.furnaceFlushEquipment();
         return new org.domi.furnace.api.internal.ChunkInternals.NmsEntitySpec(EntityType.getKey(d.type).toString(), d.beginAdd(world), ps);
     }
 

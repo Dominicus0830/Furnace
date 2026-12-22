@@ -626,6 +626,12 @@ public final class ShimGenerator {
             switch (b.spec().body()) {
                 case HAND, FAST -> { }
                 case REDIRECT -> sb.append(mirrorField(c, m, in));   // 거울(리플렉션 신원뿐 — 값은 늘 FieldRedirects 접근자로)
+                case CLIENT -> {
+                    if ((m.access() & 0x0008) != 0) problems.add(b.spec().where() + ": => client is for instance fields: " + m.name());
+                    sb.append(in).append("@org.domi.furnace.compat.nms.NmsClientField ").append(fieldMods(c, m)).append(fieldType(m)).append(' ').append(m.name());
+                    if (b.spec().target() != null) sb.append(" = ").append(b.spec().target());
+                    sb.append(";\n");
+                }
                 case VALUE -> sb.append(in).append(fieldMods(c, m)).append(fieldType(m)).append(' ').append(m.name()).append(" = ").append(b.spec().target()).append(";\n");
                 case DECLARE -> {
                     if ((m.access() & 0x0018) == 0x0018) problems.add(b.spec().where() + ": write static final fields as = value or = @hand: " + m.name());

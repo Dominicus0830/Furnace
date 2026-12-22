@@ -63,6 +63,12 @@ final class ShimSpec {
         /** 필드 초기값(자바 식). */
         VALUE,
         /**
+         * 서버 엔티티 shim 의 자기 필드(2026-12-22, 설계 docs/compat/entity-kind-fields-2026-12-22.md): {@code 이름 => client [= 처음 값]}.
+         * Paper 서버에서도 플러그인이 직접 쓰기 전까지 처음 값 그대로인 필드(클라이언트에서만 바뀌는 보간·애니메이션 칸)만 적는다. shim 객체가 값을 들고,
+         * 이 필드를 쓰는 Paper 몸통은 그대로 복사된다({@code @NmsClientField}).
+         */
+        CLIENT,
+        /**
          * 인스턴스 필드 리다이렉트(설계 shell-refs-and-field-redirect-2026-11-27 4장): {@code 이름 => 대상클래스.메서드 읽기검사 [write]}.
          * 생성 접근자(FieldRedirects)가 소유 검사 뒤 대상 정적 메서드 한 쌍({@code m(Decl)T}·{@code m(Decl,T)V})을 부른다. 연결기가 플러그인 바이트코드의
          * GETFIELD·PUTFIELD 를 그 접근자 호출로, 리플렉션 걸개가 {@code Field.get*·set*}·핸들을 접근자로 바꾼다. shim 에는 같은 모양의 거울 필드(값 없음, 신원뿐)를 둔다.
@@ -93,7 +99,7 @@ final class ShimSpec {
         boolean fieldDesc() { return desc != null && !desc.startsWith("("); }
 
         /** 필드만 맞는 줄인가(서술자가 필드이거나 리다이렉트 줄). 잠금·서명표 멤버를 고를 때 메서드를 거른다. */
-        boolean fieldOnly() { return fieldDesc() || body == Body.REDIRECT; }
+        boolean fieldOnly() { return fieldDesc() || body == Body.REDIRECT || body == Body.CLIENT; }
     }
 
     /**
@@ -285,6 +291,10 @@ final class ShimSpec {
         }
         String rest = t.substring(i).strip();
         if (rest.isEmpty()) return new Member(name, desc, Body.DECLARE, null, null, file, no);
+        if (rest.startsWith("=>") && rest.substring(2).strip().matches("client(\\s*=.*)?")) {
+            String init = rest.substring(2).strip().substring("client".length()).strip();
+            return new Member(name, desc, Body.CLIENT, init.isEmpty() ? null : init.substring(1).strip(), null, file, no);
+        }
         if (rest.startsWith("=>")) return redirect(imports, t, name, desc, rest.substring(2).strip(), file, no);
         if (rest.startsWith("=")) {
             String expr = rest.substring(1).strip();

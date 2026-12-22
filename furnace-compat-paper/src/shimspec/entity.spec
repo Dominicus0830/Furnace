@@ -163,6 +163,17 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   hasGlowingTag:Z => server read=owner write
   invulnerable:Z => server read=owner write
   wasEyeInWater:Z => server read=owner write
+  xOld => org.domi.furnace.compat.nms.NmsEntityServerFields.entityXOld read=owner write
+  yOld => org.domi.furnace.compat.nms.NmsEntityServerFields.entityYOld read=owner write
+  zOld => org.domi.furnace.compat.nms.NmsEntityServerFields.entityZOld read=owner write
+  numCollisions => org.domi.furnace.compat.nms.NmsEntityServerFields.entityNumCollisions read=owner write
+  persistentInvisibility => org.domi.furnace.compat.nms.NmsEntityServerFields.entityPersistentInvisibility read=owner write
+  verticalCollisionBelow => org.domi.furnace.compat.nms.NmsEntityServerFields.entityVerticalCollisionBelow read=owner write
+  walkDist => org.domi.furnace.compat.nms.NmsEntityServerFields.entityWalkDist read=owner write
+  wasOnFire => org.domi.furnace.compat.nms.NmsEntityServerFields.entityWasOnFire read=owner write
+  hasVisualFire => org.domi.furnace.compat.nms.NmsEntityServerFields.entityHasVisualFire read=owner write
+  freezeLocked => org.domi.furnace.compat.nms.NmsEntityServerFields.entityFreezeLocked read=owner write
+  xRot => org.domi.furnace.compat.nms.NmsEntityServerFields.entityXRot read=owner write
 class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ARROW_COUNT_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_ARROW_COUNT_ID")
@@ -223,6 +234,22 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   zza:F => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   noJumpDelay:I => server read=owner write
+  # 클라이언트에서만 바뀌는 칸(자기 필드 — entity-client.spec 머리말): 서버에서는 Paper 도 늘 처음 값
+  lerpSteps:I => client
+  lerpX:D => client
+  lerpY:D => client
+  lerpZ:D => client
+  lerpYRot:D => client
+  lerpXRot:D => client
+  lerpYHeadRot:D => client
+  lerpHeadSteps:I => client
+  deathScore:I => client
+  lastHurtByPlayer => org.domi.furnace.compat.nms.NmsEntityServerFields.livingEntityLastHurtByPlayer read=owner write
+  lastHurtByMob => org.domi.furnace.compat.nms.NmsEntityServerFields.livingEntityLastHurtByMob read=owner write
+  lastDamageStamp => org.domi.furnace.compat.nms.NmsEntityServerFields.livingEntityLastDamageStamp read=owner write
+  skipDropExperience => org.domi.furnace.compat.nms.NmsEntityServerFields.livingEntitySkipDropExperience read=owner write
+  # 12-22: 마지막 피해 원인
+  lastDamageSource => org.domi.furnace.compat.nms.NmsEntityServerFields.livingEntityLastDamageSource read=owner write
 class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_PLAYER_MAIN_HAND = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MAIN_HAND")
@@ -283,6 +310,7 @@ class net.minecraft.world.entity.decoration.BlockAttachedEntity  owner=org.domi.
 class net.minecraft.world.entity.decoration.HangingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   getDirection -> @hand read=owner
   rotate -> @hand write
+  direction => org.domi.furnace.compat.nms.NmsEntityServerFields.hangingEntityDirection read=owner write
 class net.minecraft.world.entity.decoration.ItemFrame  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ITEM = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ItemFrame.class, "DATA_ITEM")
@@ -334,6 +362,18 @@ class net.minecraft.world.entity.decoration.ArmorStand  owner=org.domi.furnace.c
   canTick => org.domi.furnace.compat.nms.NmsEntityFields.armorStandCanTick read=owner write
   canMove => org.domi.furnace.compat.nms.NmsEntityFields.armorStandCanMove read=owner write
   lastHit => org.domi.furnace.compat.nms.NmsEntityFields.armorStandLastHit read=owner write
+  # 자세·장비 목록·투명(12-22, docs/compat/entity-kind-fields-2026-12-22.md)
+  headPose => org.domi.furnace.compat.nms.NmsEntityFields.armorStandHeadPose read=owner write
+  bodyPose => org.domi.furnace.compat.nms.NmsEntityFields.armorStandBodyPose read=owner write
+  leftArmPose => org.domi.furnace.compat.nms.NmsEntityFields.armorStandLeftArmPose read=owner write
+  rightArmPose => org.domi.furnace.compat.nms.NmsEntityFields.armorStandRightArmPose read=owner write
+  leftLegPose => org.domi.furnace.compat.nms.NmsEntityFields.armorStandLeftLegPose read=owner write
+  rightLegPose => org.domi.furnace.compat.nms.NmsEntityFields.armorStandRightLegPose read=owner write
+  handItems => org.domi.furnace.compat.nms.NmsEntityFields.armorStandHandItems read=any
+  armorItems => org.domi.furnace.compat.nms.NmsEntityFields.armorStandArmorItems read=any
+  noTickPoseDirty => org.domi.furnace.compat.nms.NmsEntityFields.armorStandNoTickPoseDirty read=any write
+  noTickEquipmentDirty => org.domi.furnace.compat.nms.NmsEntityServerFields.armorStandNoTickEquipmentDirty read=owner write
+  invisible:Z => server read=owner write
 class net.minecraft.world.entity.AreaEffectCloud  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   duration:I => server read=owner write
   <init>(Lnet/minecraft/world/level/Level;DDD)V -> @hand
@@ -345,6 +385,7 @@ class net.minecraft.world.entity.AreaEffectCloud  owner=org.domi.furnace.compat.
   ownerUUID:Ljava/util/UUID; => server read=owner write
   radiusOnUse:F => server read=owner write
   reapplicationDelay:I => server read=owner write
+  owner => org.domi.furnace.compat.nms.NmsEntityServerFields.areaEffectCloudOwner read=owner write
 # 낙타 앉기·서기(FancyNpcs): 서버 낙타가 바닐라 규칙으로, 월드 밖 낙타는 기록·재생
 class net.minecraft.world.entity.animal.camel.Camel  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
@@ -356,6 +397,12 @@ class net.minecraft.world.entity.animal.camel.Camel  owner=org.domi.furnace.comp
   standUpInstantly -> @hand write
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   dashCooldown:I => server read=owner write
+  sitAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  sitPoseAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  sitUpAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  idleAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  dashAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  idleAnimationTimeout:I => client
 # 염소 뿔 달기·떼기(FancyNpcs): 반응 없는 칸 두 번 쓰기
 class net.minecraft.world.entity.animal.goat.Goat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
@@ -364,6 +411,8 @@ class net.minecraft.world.entity.animal.goat.Goat  owner=org.domi.furnace.compat
   # <<< 엔티티 데이터 칸 상수
   addHorns -> @hand write
   removeHorns -> @hand write
+  isLoweringHead:Z => client
+  lowerHeadTick:I => client
 # 앉은 자세(FancyNpcs 는 이벤트 없는 꼴로 부른다): Paper 처럼 한 인자 꼴은 EntityToggleSitEvent 를 내고, 두 인자 꼴은 고른다. 서버 엔티티가 하고 월드 밖은 기록·재생
 class net.minecraft.world.entity.TamableAnimal  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
@@ -377,6 +426,7 @@ class net.minecraft.world.entity.TamableAnimal  owner=org.domi.furnace.compat.nm
   orderedToSit:Z => server read=owner write
 class net.minecraft.world.entity.animal.Cat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   setTame(ZZ)V -> @hand write
+  temptGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.catTemptGoal read=owner write
 class net.minecraft.world.entity.animal.Fox  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_TRUSTED_ID_0 = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.animal.Fox.class, "DATA_TRUSTED_ID_0")
@@ -390,6 +440,9 @@ class net.minecraft.world.entity.animal.Fox  owner=org.domi.furnace.compat.nms.N
   interestedAngle:F => server read=owner write
   interestedAngleO:F => server read=owner write
   ticksSinceEaten:I => server read=owner write
+  landTargetGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.foxLandTargetGoal read=owner write
+  turtleEggTargetGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.foxTurtleEggTargetGoal read=owner write
+  fishTargetGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.foxFishTargetGoal read=owner write
 # 걷기 애니메이션 상태의 상위(껍데기 WalkAnimationState 의 Paper 몸통을 쓰고 공개 메서드를 서버 생물에 묶는다)
 ref net.minecraft.world.entity.WalkAnimationState
   <init>
