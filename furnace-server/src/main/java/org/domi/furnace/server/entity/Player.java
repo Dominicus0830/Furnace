@@ -1661,6 +1661,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 먹기·마시기 중인 손(없으면 -1)과 남은 틱 — region 스레드 전용. */
     public int usingHand = -1, usingTicks;
+    /** Paper LivingEntity.eatStartTime·totalEatTimeTicks(몹 {@link LivingEntity} 와 같은 뜻, 기록만). */
+    public long eatStartTime = -1L;
+    public int totalEatTimeTicks;
     /** 플러그인 아이템 동작이 시작한 오래 쓰기(없으면 null — 바닐라 아이템). 끝낸 쪽이 먼저 null 로 두지 않으면 stopUsingItem 이 끊긴 것으로 알린다. */
     public org.domi.furnace.server.block.ItemBehaviorHooks.Hold itemHold;
 
@@ -1689,7 +1692,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (itemHold != null) stopUsingItem();   // 플러그인 동작의 오래 쓰기를 다른 쓰기가 밀어냈다
         boolean was = usingHand >= 0;
         usingHand = hand;
-        usingTicks = ticks;
+        usingTicks = totalEatTimeTicks = ticks;
+        eatStartTime = System.nanoTime();
         if (!was) itemInteractEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_START);
     }
 
@@ -1700,6 +1704,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         int hand = usingHand;
         itemHold = null;
         usingHand = -1;
+        totalEatTimeTicks = 0;
+        eatStartTime = -1L;
         itemInteractEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH);
         if (hold != null) hold.cancelled(this, hand, usingTicks);
     }

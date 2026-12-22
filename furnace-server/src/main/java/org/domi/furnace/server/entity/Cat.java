@@ -140,6 +140,35 @@ public class Cat extends TamableAnimal {
     public void tick() {
         super.tick();
         if (temptGoal != null && temptGoal.isRunning() && !isTame() && tickCount % 100 == 0) playSound("entity.cat.beg_for_food", 1.0F, 1.0F);
+        handleLieDown();
+    }
+
+    // 바닐라 필드 이름 그대로(NMS shim 이 이 이름으로 읽는다): 눕기·편히 쉬기 자세의 진행 정도와 앞 틱 값
+    private float lieDownAmount, lieDownAmountO, lieDownAmountTail, lieDownAmountOTail, relaxStateOneAmount, relaxStateOneAmountO;
+
+    /** Cat.handleLieDown: 누워 있거나 쉬는 동안 5틱마다 골골 소리(높이는 난수 두 번), 자세 진행 정도. */
+    private void handleLieDown() {
+        if ((isLying() || isRelaxStateOne()) && tickCount % 5 == 0) playSound("entity.cat.purr", 0.6F + 0.4F * (random.nextFloat() - random.nextFloat()), 1.0F);
+        updateLieDownAmount();
+        updateRelaxStateOneAmount();
+    }
+
+    private void updateLieDownAmount() {
+        lieDownAmountO = lieDownAmount;
+        lieDownAmountOTail = lieDownAmountTail;
+        if (isLying()) {
+            lieDownAmount = Math.min(1.0F, lieDownAmount + 0.15F);
+            lieDownAmountTail = Math.min(1.0F, lieDownAmountTail + 0.08F);
+        } else {
+            lieDownAmount = Math.max(0.0F, lieDownAmount - 0.22F);
+            lieDownAmountTail = Math.max(0.0F, lieDownAmountTail - 0.13F);
+        }
+    }
+
+    private void updateRelaxStateOneAmount() {
+        relaxStateOneAmountO = relaxStateOneAmount;
+        if (isRelaxStateOne()) relaxStateOneAmount = Math.min(1.0F, relaxStateOneAmount + 0.1F);
+        else relaxStateOneAmount = Math.max(0.0F, relaxStateOneAmount - 0.13F);
     }
 
     @Override

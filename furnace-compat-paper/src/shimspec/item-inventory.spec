@@ -4,6 +4,15 @@ import org.domi.furnace.compat.nms.NmsRegistryHolders
 # 머리(접근·상속·제네릭)는 서명표 잠금이 붙이고, 몸통은 src/shims/java 조각이 가진다. 빠진 바닐라·Paper 멤버는 합치기(T-261)가 던지는 몸통으로 덧붙인다.
 # 연결 줄(->)은 아직 쓰지 않는다 — T-263 S2(정답기 자동 채택) 뒤.
 class net.minecraft.world.food.FoodData
+  foodLevel:I => org.domi.furnace.compat.nms.NmsFoodFields.foodLevel port write
+  saturationLevel:F => org.domi.furnace.compat.nms.NmsFoodFields.saturationLevel port write
+  exhaustionLevel:F => org.domi.furnace.compat.nms.NmsFoodFields.exhaustionLevel port write
+  tickTimer:I => org.domi.furnace.compat.nms.NmsFoodFields.tickTimer port write
+  lastFoodLevel:I => org.domi.furnace.compat.nms.NmsFoodFields.lastFoodLevel port write
+  saturatedRegenRate:I => org.domi.furnace.compat.nms.NmsFoodFields.saturatedRegenRate port write
+  unsaturatedRegenRate:I => org.domi.furnace.compat.nms.NmsFoodFields.unsaturatedRegenRate port write
+  starvationRate:I => org.domi.furnace.compat.nms.NmsFoodFields.starvationRate port write
+  entityhuman => org.domi.furnace.compat.nms.NmsFoodFields.entityhuman port
 class net.minecraft.world.inventory.Slot
 class net.minecraft.world.inventory.MenuType
   requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure

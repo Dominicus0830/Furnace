@@ -19,6 +19,11 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   tags => org.domi.furnace.compat.nms.NmsEntityTags.tags read=owner
   persist => org.domi.furnace.compat.nms.NmsEntityFields.entityPersist read=owner write
   activatedTick => org.domi.furnace.compat.nms.NmsEntityFields.entityActivatedTick read=owner write
+  # moonrise 추적기·청크 칸(2026-12-22): 추적기는 ChunkMap.entityMap 의 것, 칸은 지금 자리에서 센다. 쓰기는 서버 몫이라 잇지 않는다
+  trackedEntity => org.domi.furnace.compat.nms.NmsEntitySections.trackedEntity read=owner
+  sectionX:I => org.domi.furnace.compat.nms.NmsEntitySections.sectionX read=owner
+  sectionY:I => org.domi.furnace.compat.nms.NmsEntitySections.sectionY read=owner
+  sectionZ:I => org.domi.furnace.compat.nms.NmsEntitySections.sectionZ read=owner
   valid => org.domi.furnace.compat.nms.NmsEntityFields.valid read=any write
   inWorld => org.domi.furnace.compat.nms.NmsEntityFields.inWorld read=any write
   dimensions => org.domi.furnace.compat.nms.NmsEntityFields.dimensions read=owner write
@@ -203,6 +208,8 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   useItem => org.domi.furnace.compat.nms.NmsEntityFields.useItem read=owner write
   shieldBlockingDelay => org.domi.furnace.compat.nms.NmsEntityFields.shieldBlockingDelay read=owner write
   discardFriction => org.domi.furnace.compat.nms.NmsEntityFields.livingEntityDiscardFriction read=owner write
+  eatStartTime:J => org.domi.furnace.compat.nms.NmsEntityFields.eatStartTime read=owner write
+  totalEatTimeTicks:I => org.domi.furnace.compat.nms.NmsEntityFields.totalEatTimeTicks read=owner write
   useItemRemaining => org.domi.furnace.compat.nms.NmsEntityFields.useItemRemaining read=owner write
   yya:F => server read=owner write
   swingingArm => org.domi.furnace.compat.nms.NmsEntityFields.swingingArm read=owner write
@@ -478,6 +485,13 @@ class net.minecraft.world.entity.TamableAnimal  owner=org.domi.furnace.compat.nm
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   orderedToSit:Z => server read=owner write
 class net.minecraft.world.entity.animal.Cat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  avoidPlayersGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.catAvoidPlayersGoal read=owner write
+  lieDownAmount:F => server read=owner write
+  lieDownAmountO:F => server read=owner write
+  lieDownAmountTail:F => server read=owner write
+  lieDownAmountOTail:F => server read=owner write
+  relaxStateOneAmount:F => server read=owner write
+  relaxStateOneAmountO:F => server read=owner write
   setTame(ZZ)V -> @hand write
   temptGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.catTemptGoal read=owner write
 class net.minecraft.world.entity.animal.Fox  owner=org.domi.furnace.compat.nms.NmsEntityOwner

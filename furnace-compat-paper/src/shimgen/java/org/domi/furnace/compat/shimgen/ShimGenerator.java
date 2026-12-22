@@ -50,6 +50,12 @@ public final class ShimGenerator {
 
     /** 리다이렉트 색인 열한째 칸: 접근자의 self 가 Object(선언 클래스가 공개가 아니라 이름을 못 쓴다 — => bound 만). */
     public static final String OBJECT_SELF = "object-self";
+
+    /**
+     * 색인 열한째 칸(2026-12-22, 엔티티 안쪽 목표·Phantom.AttackPhase): 필드의 형이 공개가 아니라 접근자가 그 형을 이름으로 못 쓴다 — 읽기는 Object 를 돌려주고 쓰기는
+     * Object 를 받는다. 읽는 쪽(몸통 복사·연결기)이 필드의 형으로 CHECKCAST 한다. 한 필드가 {@link #OBJECT_SELF} 와 함께 쓰는 일은 없다(그쪽은 => bound 만).
+     */
+    public static final String OBJECT_VALUE = "object-value";
     /** 묶인 보기 메서드 색인(명세 {@code -> @bound} 줄): 클래스(내부 이름)·이름·서술자 — 전체 껍데기 빌드가 그 몸통 앞에 머리를 붙인다(BoundCalls). */
     public static final String BOUND_CALLS_INDEX = "META-INF/furnace/bound-calls.tsv";
 
@@ -916,9 +922,9 @@ public final class ShimGenerator {
         ShimLock.Member f = b.lock();
         String what = f.owner() + "#" + f.name();
         if (f.kind() != 'F') { problems.add(m.where() + ": => redirects fields only: " + what); return; }
-        // 공개가 아닌 클래스(2026-12-20, 벌집 BeeData)는 => bound 만: 접근자가 그 형을 이름으로 못 써 self 를 Object 로 받는다(색인 열한째 칸 object-self)
-        if ((lock.classes.get(f.owner()).effectiveAccess() & 0x0001) == 0 && !ShimSpec.isBoundField(m.target())) {
-            problems.add(m.where() + ": the accessor class cannot name " + f.owner() + " (not public) - redirect fields of public classes only (or => bound)");
+        // 공개가 아닌 클래스(2026-12-20, 벌집 BeeData)는 => bound·goal·goal-own 만: 접근자가 그 형을 이름으로 못 써 self 를 Object 로 받는다(색인 열한째 칸 object-self)
+        if ((lock.classes.get(f.owner()).effectiveAccess() & 0x0001) == 0 && !ShimSpec.isOwnValueField(m.target())) {
+            problems.add(m.where() + ": the accessor class cannot name " + f.owner() + " (not public) - redirect fields of public classes only (or => bound, goal, goal-own)");
         }
         if ((f.access() & 0x0008) != 0) problems.add(m.where() + ": => redirects instance fields only (static fields take = value or the link trap): " + what);
         if ((f.access() & 0x4000) != 0) problems.add(m.where() + ": an enum constant cannot be redirected: " + what);
@@ -972,6 +978,13 @@ public final class ShimGenerator {
         return false;
     }
 
+    /** 필드 서술자의 형이 공개가 아닌 바닐라 클래스인가(접근자 클래스가 이름을 못 쓴다). */
+    private boolean hiddenType(String desc) {
+        if (!desc.startsWith("L")) return false;
+        ShimLock.Cls c = lock.classes.get(desc.substring(1, desc.length() - 1));
+        return c != null && (c.effectiveAccess() & 0x0001) == 0;
+    }
+
     String fieldRedirects(List<String> index) {
         StringBuilder sb = new StringBuilder();
         Map<String, String> stems = new TreeMap<>();
@@ -986,7 +999,8 @@ public final class ShimGenerator {
                 String prev = stems.put(stem, n + "#" + f.name());
                 if (prev != null) { problems.add(s.where() + ": accessor name " + stem + " is taken by " + prev + " (same simple class and field name in two packages)"); continue; }
                 String self = JavaTypes.source(n);
-                String type = JavaTypes.descType(f.desc());
+                boolean objectValue = hiddenType(f.desc()) && !ShimSpec.isOwnValueField(s.target());
+                String type = objectValue ? "Object" : JavaTypes.descType(f.desc());
                 String target = s.target().replace('$', '.');
                 String what = JavaTypes.simple(n) + "#" + f.name();
                 boolean port = s.kind() == ShimSpec.Kind.PORT;
@@ -1061,7 +1075,7 @@ public final class ShimGenerator {
                     else sb.append("        ").append(target).append("(self, v);\n    }\n");
                 }
                 index.add(String.join("\t", n, f.name(), f.desc(), Integer.toString(f.access() & 0xFFFF), FIELD_REDIRECTS, "get$" + stem, s.write() ? "set$" + stem : "-",
-                        s.kind().token, s.write() ? (port ? "port" : "write") : "-"));
+                        s.kind().token, s.write() ? (port ? "port" : "write") : "-") + (objectValue ? "\t-\t" + OBJECT_VALUE : ""));
             }
         }
         if (index.isEmpty()) return null;

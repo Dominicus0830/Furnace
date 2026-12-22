@@ -249,7 +249,7 @@ public final class ShimGoalSubclassProbe {
         for (String l : new String(ShimGoalSubclassProbe.class.getClassLoader().getResourceAsStream("META-INF/furnace/field-redirects.tsv").readAllBytes(),
                 java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
             String[] r = l.split("\t");
-            if (r.length < 3 || !r[0].startsWith("net/minecraft/world/entity/ai/goal/")) continue;
+            if (r.length < 3 || !r[0].startsWith("net/minecraft/world/entity/")) continue;   // ai/goal 의 목표와 몹 안쪽 목표(Cat$CatAvoidEntityGoal …)
             String key = r[0].substring(r[0].lastIndexOf('/') + 1) + "#" + r[1];
             if (!keys.contains(key)) continue;
             ClassNode cn = new ClassNode();

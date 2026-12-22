@@ -1099,10 +1099,11 @@ class Entity {
         Detached d = detached;
         if (d != null) {
             if (flag == org.domi.furnace.api.internal.ChunkInternals.EntityFlag.ON_GROUND) d.onGround = value;
-            int bit = switch (flag) {
-                case ON_FIRE -> 0;
-                case INVISIBLE -> 5;
-                case GLOWING_TAG -> 6;
+            // 열거형 switch 를 쓰지 않는다: javac 가 Entity$1 을 만들어 Paper 의 Entity$1(회전·대칭 표)을 가린다
+            int bit = switch (flag.name()) {
+                case "ON_FIRE" -> 0;
+                case "INVISIBLE" -> 5;
+                case "GLOWING_TAG" -> 6;
                 default -> -1;
             };
             if (bit >= 0) d.flags = (byte) (value ? d.flags | 1 << bit : d.flags & ~(1 << bit));

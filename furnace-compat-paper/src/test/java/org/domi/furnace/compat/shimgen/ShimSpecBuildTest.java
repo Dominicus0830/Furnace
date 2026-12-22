@@ -164,8 +164,11 @@ class ShimSpecBuildTest {
         // 공개가 아닌 선언 클래스(색인 열한째 칸 object-self)면 접근자의 self 는 Object
         boolean objectSelf = idx.lines().anyMatch(l -> l.startsWith(n + "\t" + f.name() + "\t" + f.desc() + "\t") && l.endsWith("\t" + ShimGenerator.OBJECT_SELF));
         String selfT = objectSelf ? "java/lang/Object" : n;
-        String gk = "M get$" + stem + " (L" + selfT + ";)" + f.desc();
-        String sk = "M set$" + stem + " (L" + selfT + ";" + f.desc() + ")V";
+        // 공개가 아닌 값 형(같은 칸 object-value)이면 주고받는 값은 Object
+        boolean objectValue = idx.lines().anyMatch(l -> l.startsWith(n + "\t" + f.name() + "\t" + f.desc() + "\t") && l.endsWith("\t" + ShimGenerator.OBJECT_VALUE));
+        String valueT = objectValue ? "Ljava/lang/Object;" : f.desc();
+        String gk = "M get$" + stem + " (L" + selfT + ";)" + valueT;
+        String sk = "M set$" + stem + " (L" + selfT + ";" + valueT + ")V";
         String owner = sc.owner() == null ? null : sc.owner().replace('.', '/');
         boolean port = sm.kind() == ShimSpec.Kind.PORT;
         checkAccessor(acc, gk, sm.kind() == ShimSpec.Kind.READ_OWNER ? owner + ".read" : resolvedTarget(target, tName), out);

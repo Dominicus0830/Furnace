@@ -2407,7 +2407,7 @@ public interface ChunkInternals {
         default Object namedField(Object goal, String key) { throw new UnsupportedOperationException("namedField"); }
 
         /**
-         * 필드 리다이렉트 {@code => goal-own} 의 읽기(서버 목표의 보기일 때): {@link #namedField} 에 더해 엔티티 필드는 API 엔티티, 위치 필드는 {@code int[]{x, y, z}},
+         * 필드 리다이렉트 {@code => goal-own} 의 읽기(서버 목표의 보기일 때): {@link #namedField} 에 더해 엔티티 필드는 API 엔티티, 위치 필드는 {@code int[]{x, y, z}}, 위치 목록은 그 배열의 목록,
          * 빈 필드는 null. 서버 목표에 같은 이름의 값이 없으면 IllegalArgumentException.
          */
         default Object namedObject(Object goal, String key) { throw new UnsupportedOperationException("namedObject"); }

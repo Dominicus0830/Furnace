@@ -29,6 +29,7 @@ class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnac
   piercedAndKilledEntities => org.domi.furnace.compat.nms.NmsMobValueFields.piercedAndKilledEntities read=owner write
   soundEvent => org.domi.furnace.compat.nms.NmsEntityCommonFields.soundEvent read=owner write
   shakeTime:I => server read=owner write
+  lastState => org.domi.furnace.compat.nms.NmsEntityFields.abstractArrowLastState read=owner write
   inGround:Z => server read=owner write
   inGroundTime:I => server read=owner write
   pickupItemStack => org.domi.furnace.compat.nms.NmsEntityFields.pickupItemStack read=owner write
@@ -89,6 +90,9 @@ class net.minecraft.world.entity.animal.allay.Allay  owner=org.domi.furnace.comp
   spinningAnimationTicks0:F => client
   jukeboxPos => org.domi.furnace.compat.nms.NmsEntityServerFields.allayJukeboxPos read=owner write
 class net.minecraft.world.entity.animal.Bee  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  beePollinateGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.beePollinateGoal read=owner write
+  goToHiveGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.beeGoToHiveGoal read=owner write
+  goToKnownFlowerGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.beeGoToKnownFlowerGoal read=owner write
   setRolling(Z)V -> @hand write
   hivePos => org.domi.furnace.compat.nms.NmsEntityFields.hivePos read=owner write
   savedFlowerPos => org.domi.furnace.compat.nms.NmsEntityFields.savedFlowerPos read=owner write
@@ -180,6 +184,8 @@ class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furn
   isJumping:Z => client
   bodyArmorAccess => org.domi.furnace.compat.nms.NmsEntityFields.abstractHorseBodyArmorAccess read=any
 class net.minecraft.world.entity.animal.Wolf  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  interestedAngle:F => server read=owner write
+  interestedAngleO:F => server read=owner write
   shakeAnim:F => server read=owner write
   isShaking:Z => server read=owner write
   isWet:Z => server read=owner write
@@ -199,6 +205,7 @@ class net.minecraft.world.entity.animal.Pufferfish  owner=org.domi.furnace.compa
   inflateCounter:I => server read=owner write
   deflateTimer => org.domi.furnace.compat.nms.NmsEntityFields.pufferfishDeflateTimer read=owner write
 class net.minecraft.world.entity.animal.Panda  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  lookAtPlayerGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.pandaLookAtPlayerGoal read=owner write
   rollDelta => org.domi.furnace.compat.nms.NmsMobValueFields.rollDelta read=owner write
   onBackAmountO:F => server read=owner write
   rollAmountO:F => server read=owner write
@@ -790,8 +797,11 @@ class net.minecraft.world.entity.animal.Parrot  owner=org.domi.furnace.compat.nm
   MOB_SOUND_MAP = org.domi.furnace.compat.nms.NmsParrotSounds.map()
   jukebox => org.domi.furnace.compat.nms.NmsEntityServerFields.parrotJukebox read=owner write
 class net.minecraft.world.entity.monster.Witch  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  healRaidersGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.witchHealRaidersGoal read=owner write
+  attackPlayersGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.witchAttackPlayersGoal read=owner write
   usingTime => org.domi.furnace.compat.nms.NmsEntityFields.witchUsingTime read=owner write
 class net.minecraft.world.entity.monster.Phantom  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  attackPhase => org.domi.furnace.compat.nms.NmsMobGoalFields.phantomAttackPhase read=owner write
   shouldBurnInDay:Z => server read=owner write
   anchorPoint => org.domi.furnace.compat.nms.NmsEntityServerFields.phantomAnchorPoint read=owner write
   moveTargetPoint => org.domi.furnace.compat.nms.NmsEntityServerFields.phantomMoveTargetPoint read=owner write

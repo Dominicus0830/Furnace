@@ -41,3 +41,8 @@
 | ShoulderRidingEntity rideCooldownCounter | 서버에 `ShoulderRidingEntity` 클래스가 없음 | 바닐라에서 이 형은 앵무새뿐이라 서버 `Parrot` 이 든다. 틱마다 1 더하기, 100 넘으면 앉기가 같다 |
 | AbstractArrow·LightningBolt·FireworkRocketEntity·Creeper·MushroomCow·Panda·ZombieVillager·Interaction·Mob·Player 의 ⑧ 묶음 필드 | 값의 형이 서버와 달라 증명기 대상 밖 | 필드마다 주고받는 꼴은 [몹 값 설계](../../compat/mob-values-2026-12-22.md) |
 | Entity packetPositionCodec | 클라이언트가 이동 패킷을 풀 때만 쓰는 값, 서버에 짝이 없음 | 엔티티 보기가 처음 값(ZERO)을 든다. Paper 서버도 바꾸지 않는다 |
+| LivingEntity eatStartTime·totalEatTimeTicks | Paper `onSyncedDataUpdated` 도 씀 | 그 자리는 클라이언트 쪽만(`isClientSide`). 서버 쪽 `startUsingItem`·`stopUsingItem` 은 같음. 플레이어는 `Player` 가 든다 |
+| Bee·Panda·Ocelot·Cat·Silverfish·Guardian·Witch 의 목표 필드, Phantom attackPhase | 값의 형이 서버와 달라 증명기 대상 밖 | [몹 안쪽 목표 설계](../../compat/mob-own-goals-2026-12-22.md) |
+| FoodData 필드 여덟 개 | 엔티티가 아니라 플레이어의 허기 객체 | 서버 `FoodData` 의 같은 이름 칸을 그대로 읽고 쓴다(`PlayerNamedFields`) |
+| Entity trackedEntity·sectionX·sectionY·sectionZ | 서버에 같은 칸이 없음 | 추적기는 `ChunkMap.entityMap`, 칸은 지금 자리에서 센다. 읽기만 |
+| AbstractArrow lastState | 값의 형이 서버와 다름(번호) | 박힌 블록 상태, 안 박혔으면 null |

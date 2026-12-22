@@ -473,6 +473,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
     // ------------------------------------------------------------------ 아이템 사용(활 당기기 등)
 
     public int useItemRemaining;
+    /** Paper 의 먹기 시간 기록(쓰기 시작한 때와 그때의 전체 틱, 안 쓰면 -1·0). 서버는 기록만 한다 — 지연 보상으로 일찍 끝내지 않는다. */
+    private long eatStartTime = -1L;
+    private int totalEatTimeTicks;
     private int usingHandIndex;
 
     public boolean isUsingItem() { return ((Byte) entityData.get(DATA_LIVING_FLAGS) & 1) != 0; }
@@ -515,7 +518,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
         ItemStack s = handItem(hand);
         if ((s.isEmpty() || isUsingItem()) && !force) return;
         useItem = s;
-        useItemRemaining = getUseDuration(s);
+        useItemRemaining = totalEatTimeTicks = getUseDuration(s);
+        eatStartTime = System.nanoTime();
         usingHandIndex = hand;
         setLivingEntityFlag(1, true);
         setLivingEntityFlag(2, hand == 1);
@@ -528,7 +532,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
         setLivingEntityFlag(1, false);
         if (was) gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH);
         useItem = ItemStack.EMPTY;
-        useItemRemaining = 0;
+        useItemRemaining = totalEatTimeTicks = 0;
+        eatStartTime = -1L;
     }
 
     /** 쓰는 중인 손(-1 없음). */

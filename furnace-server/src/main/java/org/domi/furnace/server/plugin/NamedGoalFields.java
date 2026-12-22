@@ -42,6 +42,7 @@ public final class NamedGoalFields {
         if (h == null) throw new IllegalArgumentException(goal.getClass().getSimpleName() + " has no instance field for " + key);
         Object v = h.get(goal);
         if (v == null || v instanceof org.domi.furnace.server.entity.Entity || v instanceof org.domi.furnace.server.block.Pos) return v;
+        if (v instanceof java.util.List<?> l && l.stream().allMatch(org.domi.furnace.server.block.Pos.class::isInstance)) return v;   // 위치 목록(벌의 못 가는 벌집)
         throw new IllegalArgumentException(key + " holds a server value that has no vanilla counterpart: " + v.getClass().getSimpleName());
     }
 
@@ -89,7 +90,8 @@ public final class NamedGoalFields {
         if (h <= 0 || h == key.length() - 1 || key.indexOf('.') >= 0) throw new IllegalArgumentException("bad field key: " + key);
         String cls = key.substring(0, h);
         for (Class<?> x = c; x != null && Goal.class.isAssignableFrom(x); x = x.getSuperclass()) {
-            if (!x.getSimpleName().equals(cls)) continue;
+            // 몹 안쪽 목표("Bee$BeePollinateGoal")는 바깥 이름까지, 그 밖은 단순 이름
+            if (!(cls.indexOf('$') < 0 ? x.getSimpleName() : GoalClasses.exactName(x)).equals(cls)) continue;
             try {
                 return x.getDeclaredField(key.substring(h + 1));
             } catch (NoSuchFieldException e) {

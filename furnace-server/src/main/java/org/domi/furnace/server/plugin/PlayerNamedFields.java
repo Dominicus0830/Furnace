@@ -61,6 +61,8 @@ public final class PlayerNamedFields {
         put("LivingEntity#fallFlyTicks", p -> p.fallFlyTicks, (p, v) -> p.fallFlyTicks = (Integer) v);
         put("LivingEntity#swimAmount", p -> p.swimAmount, (p, v) -> p.swimAmount = (Float) v);
         put("LivingEntity#swimAmountO", p -> p.swimAmountO, (p, v) -> p.swimAmountO = (Float) v);
+        put("LivingEntity#eatStartTime", p -> p.eatStartTime, (p, v) -> p.eatStartTime = (Long) v);
+        put("LivingEntity#totalEatTimeTicks", p -> p.totalEatTimeTicks, (p, v) -> p.totalEatTimeTicks = (Integer) v);
         put("LivingEntity#autoSpinAttackTicks", p -> p.autoSpinAttackTicks, (p, v) -> p.autoSpinAttackTicks = (Integer) v);
         put("LivingEntity#autoSpinAttackDmg", p -> p.autoSpinAttackDmg, (p, v) -> p.autoSpinAttackDmg = (Float) v);
         put("LivingEntity#autoSpinAttackItemStack", p -> p.autoSpinAttackItem == null ? null : ApiConvert.item(p.autoSpinAttackItem),
@@ -103,6 +105,10 @@ public final class PlayerNamedFields {
         put("WardenSpawnTracker#ticksSinceLastWarning", p -> p.wardenSpawnTracker().ticksSinceLastWarning(), (p, v) -> p.wardenSpawnTracker().ticksSinceLastWarning((Integer) v));
         put("WardenSpawnTracker#warningLevel", p -> p.wardenSpawnTracker().getWarningLevel(), (p, v) -> p.wardenSpawnTracker().setWarningLevel((Integer) v));
         put("WardenSpawnTracker#cooldownTicks", p -> p.wardenSpawnTracker().cooldownTicks(), (p, v) -> p.wardenSpawnTracker().cooldownTicks((Integer) v));
+        // 허기(FoodData): 바닐라 필드에 바로 넣는 것과 같다(자르지 않는다)
+        for (String n : new String[] {"foodLevel", "saturationLevel", "exhaustionLevel", "tickTimer", "lastFoodLevel", "saturatedRegenRate", "unsaturatedRegenRate", "starvationRate"}) {
+            own("FoodData#" + n, p -> p.vitals().foodData(), org.domi.furnace.server.entity.FoodData.class, n);
+        }
         // 게임 모드·블록 캐기(ServerPlayerGameMode)
         put("ServerPlayerGameMode#gameModeForPlayer", p -> p.vitals().gameMode().name(), (p, v) -> p.vitals().setGameModeRaw(GameMode.valueOf((String) v)));
         put("ServerPlayerGameMode#previousGameModeForPlayer", p -> p.vitals().previousGameMode() == null ? null : p.vitals().previousGameMode().name(),

@@ -24,6 +24,7 @@ class net.minecraft.world.entity.monster.breeze.Breeze  owner=org.domi.furnace.c
   shoot => client = new net.minecraft.world.entity.AnimationState()
   inhale => client = new net.minecraft.world.entity.AnimationState()
 class net.minecraft.world.entity.monster.Guardian  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  guardianAttackGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.guardianAttackGoal read=owner write
   clientSideTailAnimation:F => client = java.util.concurrent.ThreadLocalRandom.current().nextFloat()
   clientSideTailAnimationO:F => client
   clientSideTailAnimationSpeed:F => client
@@ -35,9 +36,15 @@ class net.minecraft.world.entity.monster.Guardian  owner=org.domi.furnace.compat
   randomStrollGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.guardianRandomStrollGoal read=owner write
 class net.minecraft.world.entity.monster.Illusioner  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   clientSideIllusionTicks:I => client
+  clientSideIllusionOffsets => client = org.domi.furnace.compat.nms.NmsMobGoalFields.illusionOffsets()
 class net.minecraft.world.entity.animal.axolotl.Axolotl  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   modelRotationValues => client = new java.util.HashMap<>()
 class net.minecraft.world.entity.npc.WanderingTrader  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   wanderTarget => org.domi.furnace.compat.nms.NmsEntityServerFields.wanderingTraderWanderTarget read=owner write
   canDrinkMilk => org.domi.furnace.compat.nms.NmsEntityServerFields.wanderingTraderCanDrinkMilk read=owner write
   canDrinkPotion => org.domi.furnace.compat.nms.NmsEntityServerFields.wanderingTraderCanDrinkPotion read=owner write
+class net.minecraft.world.entity.animal.Ocelot  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  temptGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.ocelotTemptGoal read=owner write
+  ocelotAvoidPlayersGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.ocelotAvoidPlayersGoal read=owner write
+class net.minecraft.world.entity.monster.Silverfish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  friendsGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.silverfishFriendsGoal read=owner write

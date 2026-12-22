@@ -93,9 +93,10 @@ final class NmsFieldMirrors {
                 Class<?> acc = accessorClass(fr.accessor().replace('/', '.'), c);
                 MethodHandles.Lookup l = MethodHandles.publicLookup();
                 Class<?> self = fr.objectSelf() ? Object.class : c;   // 공개가 아닌 선언 클래스는 접근자가 Object 로 받는다
-                MethodHandle g = l.findStatic(acc, fr.getter(), MethodType.methodType(f.getType(), self));
-                MethodHandle st = fr.setter() == null ? null : l.findStatic(acc, fr.setter(), MethodType.methodType(void.class, self, f.getType()));
-                if (fr.objectSelf()) {
+                Class<?> value = fr.objectValue() ? Object.class : f.getType();   // 공개가 아닌 값 형도 마찬가지
+                MethodHandle g = l.findStatic(acc, fr.getter(), MethodType.methodType(value, self));
+                MethodHandle st = fr.setter() == null ? null : l.findStatic(acc, fr.setter(), MethodType.methodType(void.class, self, value));
+                if (fr.objectSelf() || fr.objectValue()) {
                     g = g.asType(MethodType.methodType(f.getType(), c));
                     if (st != null) st = st.asType(MethodType.methodType(void.class, c, f.getType()));
                 }

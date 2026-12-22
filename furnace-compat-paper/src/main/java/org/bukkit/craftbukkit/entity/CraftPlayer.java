@@ -633,6 +633,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override public void setSleepingIgnored(boolean isSleeping) { handle.setSleepingIgnored(isSleeping); }
 
     @Override public double getHealthScale() { return handle.healthScale(); }
+    /** Paper: 화면에 보일 체력(배율을 켰으면 배율로). */
+    public float getScaledHealth() { return (float) (isHealthScaled() ? getHealth() * getHealthScale() / getMaxHealth() : getHealth()); }
+
     @Override public boolean isHealthScaled() { return handle.isHealthScaled(); }
 
     @Override

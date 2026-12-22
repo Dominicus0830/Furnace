@@ -159,6 +159,9 @@ public final class PlayerVitals {
     private final java.util.List<Packet> pendingEffectPackets = new java.util.ArrayList<>();
     private float lastDataAbsorption;
     private FoodData food = new FoodData();
+
+    /** 허기 객체 그대로(NMS FoodData 필드 보기용, region 스레드). */
+    public synchronized FoodData foodData() { return food; }
     private int xpLevel, xpTotal, xpSeed, score;
     private float xpProgress;
     private int air = MAX_AIR;

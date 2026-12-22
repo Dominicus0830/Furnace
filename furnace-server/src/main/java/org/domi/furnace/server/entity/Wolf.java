@@ -250,9 +250,15 @@ public class Wolf extends TamableAnimal implements NeutralMob {
         }
     }
 
+    /** 바닐라 이름 그대로(NMS shim 이 읽는다): 먹이를 든 플레이어를 볼 때 머리 기울기. */
+    private float interestedAngle, interestedAngleO;
+
     @Override
     public void tick() {
         super.tick();
+        interestedAngleO = interestedAngle;
+        if (isInterested()) interestedAngle += (1.0F - interestedAngle) * 0.4F;
+        else interestedAngle += (0.0F - interestedAngle) * 0.4F;
         if (!isWet && isInWaterRainOrBubble() ) isWet = true;
         if (isWet && !isInWaterRainOrBubble() && !isShaking && !getNavigation().isInProgress() && onGround()) {
             isShaking = true;
