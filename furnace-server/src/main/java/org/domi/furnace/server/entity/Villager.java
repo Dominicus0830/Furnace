@@ -519,7 +519,7 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         List<Villager> want = all.stream().filter(v -> v.wantsToSpawnGolem(time)).limit(5L).toList();
         if (want.size() < minVillagers) return;
         IronGolem g = org.domi.furnace.server.entity.spawn.SpawnUtil.trySpawnMob(level, blockPosition(), 10, 8, 6,
-                org.domi.furnace.server.entity.spawn.SpawnUtil.LEGACY_IRON_GOLEM,
+                org.domi.furnace.server.entity.spawn.SpawnUtil.LEGACY_IRON_GOLEM, "minecraft:iron_golem", "VILLAGE_DEFENSE",
                 (l, p) -> {
                     IronGolem ig = new IronGolem(l, l.nextEntityId());
                     ig.spawnReason("VILLAGE_DEFENSE");
@@ -687,21 +687,27 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
 
     /** 바닐라 AbstractVillager.addOffersFromItemListings: 후보에서 하나씩 무작위로 뽑아(nextInt(남은 수)) 거래가 만들어지면 더한다. 모두 count 개가 될 때까지. */
     static void addOffersFromItemListings(MerchantOffers target, VillagerTrades.ItemListing[] listings, int count,
-                                          org.domi.furnace.server.block.RandomSource r, VillagerTrades.TradeContext ctx) {
+                                          org.domi.furnace.server.block.RandomSource r, VillagerTrades.TradeContext ctx, Entity merchant) {
         java.util.ArrayList<VillagerTrades.ItemListing> pool = new java.util.ArrayList<>(java.util.Arrays.asList(listings));
         int added = 0;
         while (added < count && !pool.isEmpty()) {
             MerchantOffer offer = pool.remove(r.nextInt(pool.size())).getOffer(ctx, r);
             if (offer != null) {
-                target.add(offer);
-                added++;
+                added++;   // Paper: 이벤트가 취소한 거래도 수에는 든다
+                offer = acquire(merchant, offer);
+                if (offer != null) target.add(offer);
             }
         }
     }
 
+    /** Paper VillagerAcquireTradeEvent — 월드에 있는 상인만. 취소면 null. */
+    static MerchantOffer acquire(Entity merchant, MerchantOffer offer) {
+        return merchant.tracker == null || merchant.level == null ? offer : merchant.level.gameEvents().villagerAcquireTrade(merchant, offer);
+    }
+
     private void addOffersFromItemListings(MerchantOffers target, VillagerTrades.ItemListing[] listings, int count, org.domi.furnace.server.block.RandomSource r) {
         addOffersFromItemListings(target, listings, count, r, new VillagerTrades.TradeContext(TYPES.get(villagerData()[0]), level.lootData(),
-                (int) Math.floor(x()), (int) Math.floor(y()), (int) Math.floor(z()), level.explorerMaps()));
+                (int) Math.floor(x()), (int) Math.floor(y()), (int) Math.floor(z()), level.explorerMaps()), this);
     }
 
     /** 바닐라 increaseMerchantCareer: 레벨을 하나 올리고 그 레벨의 거래를 더한다. */
@@ -729,9 +735,17 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
      */
     public void restock() {
         for (MerchantOffer o : offers()) o.updateDemand();
-        for (MerchantOffer o : offers()) o.resetUses();
+        for (MerchantOffer o : offers()) if (level.gameEvents().villagerReplenishTrade(this, o)) o.resetUses();
+        resendOffersToTradingPlayer();
         lastRestockGameTime = level.gameTime();
         numberOfRestocksToday++;
+    }
+
+    /** 바닐라 resendOffersToTradingPlayer: 거래 화면을 연 플레이어가 있으면 바뀐 거래 목록을 다시 보낸다. */
+    private void resendOffersToTradingPlayer() {
+        Player p = tradingPlayer == null ? null : tradingPlayer.entityPlayer();
+        if (p == null || p.containerMenu() == null || offers().isEmpty()) return;
+        p.send(new org.domi.furnace.server.net.protocol.play.MerchantOffersPacket(p.containerMenu().containerId, offers(), villagerLevel(), villagerXp(), showProgressBar(), canRestock()));
     }
 
     /** allowedToRestock: 오늘 처음이거나, 두 번 미만이고 마지막 보충 뒤 2400틱이 지났다. */
@@ -757,8 +771,9 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
     /** resetNumberOfRestocks: catchUpDemand(못 한 보충 수만큼 수요 갱신) 뒤 0. */
     private void resetNumberOfRestocks() {
         int missed = 2 - numberOfRestocksToday;
-        if (missed > 0) for (MerchantOffer o : offers()) o.resetUses();
+        if (missed > 0) for (MerchantOffer o : offers()) if (level.gameEvents().villagerReplenishTrade(this, o)) o.resetUses();
         for (int i = 0; i < missed; i++) for (MerchantOffer o : offers()) o.updateDemand();
+        resendOffersToTradingPlayer();
         numberOfRestocksToday = 0;
     }
 

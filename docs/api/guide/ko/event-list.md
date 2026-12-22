@@ -3,7 +3,7 @@ title = "이벤트 전체 목록"
 description = "Furnace 의 모든 이벤트: 언제 불리는지, 취소할 수 있는지, 무엇을 바꿀 수 있는지."
 +++
 
-Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:events)를, 각 메서드의 자세한 설명은 [이벤트 레퍼런스](ref:event)를 참고하세요.
+Furnace 의 이벤트는 모두 271개입니다. 사용법은 [이벤트](api:events)를, 각 메서드의 자세한 설명은 [이벤트 레퍼런스](ref:event)를 참고하세요.
 
 - **취소** 열의 ○ 는 `setCancelled(true)` 로 동작을 막을 수 있는 이벤트입니다.
 - **바꿀 수 있는 것** 열은 핸들러에서 결과를 바꾸는 메서드입니다. 이벤트가 돌려주는 목록처럼 객체를 직접 고쳐 바꾸는 값은 설명에 적혀 있습니다.
@@ -54,7 +54,7 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | `PlayerHandshakeEvent` | 로그인하려는 연결의 핸드셰이크를 받은 직후(버전과 포워딩 검사를 통과한 뒤, Login Start 전)에 연결의 네트워크 스레드에서 불립니다. 가상 호스트(hostname)별로 거르거나, 버전과 주소를 보고 미리 끊을 때 씁니다. 블로킹 작업은 하지 않습니다. 그 스레드의 다른 연결이 멈춥니다. | ○ | `kickMessage`·`disallow` |
 | `PlayerHideEntityEvent` | 플레이어에게서 엔티티가 숨겨졌습니다(Paper·Bukkit PlayerHideEntityEvent 와 같은 자리): 플러그인이 숨겨 보이지 않게 됐을 때(EntityViews.hide· setVisibleByDefault) 그 호출 스레드에서 불립니다. |  |  |
 | `PlayerInsertLecternBookEvent` | 플레이어가 책을 독서대에 올리기 직전(빈 독서대, 올릴 수 있는 책)에 불립니다(Paper PlayerInsertLecternBookEvent). 취소하면 올리지 않습니다. book 을 바꾸면 그 책이 독서대에 올라가고 손의 책은 한 권 줄어듭니다. | ○ | `setBook` |
-| `PlayerInteractEntityEvent` | 플레이어가 엔티티를 오른쪽 클릭했을 때(interact 패킷의 INTERACT) 그 엔티티를 가진 region 스레드에서 바닐라 처리 전에 불립니다. 취소하면 상호작용(거래 창, 탑승, 이름표, 양동이 등)이 일어나지 않고 손 아이템을 다시 보냅니다. | ○ |  |
+| `PlayerInteractEntityEvent` | 플레이어가 엔티티를 오른쪽 클릭했을 때(interact 패킷의 INTERACT) 그 엔티티를 가진 region 스레드에서 바닐라 처리 전에 불립니다. 취소하면 상호작용(거래 창, 탑승, 이름표, 양동이 등)이 일어나지 않고 손 아이템을 다시 보냅니다. 한 지점을 누르는 INTERACT_AT(갑옷 거치대)은 PlayerInteractAtEntityEvent 입니다. | ○ |  |
 | `PlayerInteractEvent` | 플레이어가 손에 든 것을 쓰거나 블록을 눌렀을 때 클릭한 칸(또는 플레이어)을 가진 region 스레드에서 불립니다. 취소하면 아무 일도 일어나지 않습니다. 왼쪽 클릭의 LEFT_CLICK_BLOCK 은 부수기 시작(player_action START) 때 불립니다. | ○ |  |
 | `PlayerItemBreakEvent` | 플레이어의 내구도 아이템이 다 닳아 부서질 때, 칸의 마지막 한 개를 줄이기 직전에 불립니다(Paper PlayerItemBreakEvent). 취소할 수 없습니다. 이 뒤 아이템은 하나 줄고 내구도는 0 으로 돌아갑니다. |  |  |
 | `PlayerItemConsumeEvent` | 음식, 물약, 우유 등을 다 먹기(마시기) 직전에 플레이어를 가진 region 스레드에서 불립니다. 취소하면 효과도 소비도 없고 손 칸을 다시 보냅니다. | ○ |  |
@@ -75,7 +75,7 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | `PlayerOpenBookEvent` | 서명된 책을 들고 사용해 읽기 화면이 열리기 직전에 불립니다. 취소하면 열리지 않습니다. 책 덮기는 클라이언트가 알리지 않아 이벤트가 없습니다. | ○ |  |
 | `PlayerPickupExperienceEvent` | 플레이어가 경험치 구슬을 줍기 직전(주울 수 있는 시간이 됐을 때)에 구슬이 있는 region 스레드에서 불립니다(Paper PlayerPickupExperienceEvent). 취소하면 구슬은 그대로 남고 주울 수 있는 대기 시간도 바뀌지 않습니다. | ○ |  |
 | `PlayerPickupItemEvent` | 플레이어가 바닥 아이템을 줍기 직전에 그 아이템 엔티티를 가진 region 스레드에서 불립니다. 취소하면 줍지 않습니다. | ○ | `setFlyAtPlayer` |
-| `PlayerPortalEvent` | 플레이어가 차원문(지옥문, 엔드 포털, 엔드 관문)에 충분히 머물러 다른 곳으로 넘어가기 직전에 플레이어의 region 스레드에서 불립니다. 목적지 좌표는 목적 차원 쪽에서 청크를 올린 뒤 정해지므로 이 이벤트에는 없습니다. 목적 차원(toWorld)만 알려 줍니다. | ○ |  |
+| `PlayerPortalEvent` | 플레이어가 차원문(지옥문, 엔드 포털, 엔드 관문)에 충분히 머물러 다른 곳으로 넘어가기 직전에 플레이어의 region 스레드에서 불립니다. 지옥문·엔드로 가는 문은 도착 자리(to)와 지옥문을 찾고 만드는 반경을 바꿀 수 있습니다(Paper PlayerPortalEvent). 엔드 관문과 엔드에서 나가는 문은 to 가 null 이고 목적 차원(toWorld)만 알려 줍니다. 엔드 포털로 엔드에서 돌아올 때는 리스폰 위치가 따로 정해집니다. 취소하면 넘어가지 않습니다(차원문 대기 시간은 이미 쓴 상태입니다). | ○ | `to`, `searchRadius`, `canCreatePortal`, `creationRadius` |
 | `PlayerPostRespawnEvent` | 플레이어가 죽어서(또는 엔드 크레딧 뒤) 리스폰을 마친 뒤(Paper PlayerPostRespawnEvent) 그 플레이어를 가진 region 스레드에서 불립니다. 다른 차원으로 리스폰했으면 PlayerChangedWorldEvent 다음입니다. 취소할 수 없고, 알리기만 합니다. |  |  |
 | `PlayerPurchaseEvent` | 플레이어가 플러그인이 만든 상인(CustomMerchant)에서 거래 결과를 가져가기 직전에 불립니다(Paper PlayerPurchaseEvent). 취소하면 결과가 사라지고 지불 재료는 그대로입니다. | ○ | `setTrade`·`setRewardExp`·`setIncreaseUses` |
 | `PlayerQuitEvent` | 접속 종료. 퇴장 메시지를 바꾸거나 null 로 없앨 수 있습니다. 전역 스레드에서 불리고, 플레이어의 region 을 빌려 둔 채라 여기서 바꾼 인벤토리·위치 등이 그대로 저장됩니다(Paper 처럼 저장·월드에서 빼기는 이 이벤트 뒤). |  | `quitMessage` |
@@ -96,14 +96,20 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | `PlayerSwapHandItemsEvent` | 두 손의 아이템을 바꾸기 직전(F 키)에 플레이어를 가진 region 스레드에서 불립니다. 취소하면 바꾸지 않습니다. 바꾼 뒤 각 손에 들어갈 아이템을 고칠 수 있습니다(null 은 빈 손). | ○ | `setMainHandItem`·`setOffHandItem` |
 | `PlayerTakeLecternBookEvent` | 플레이어가 독서대 화면의 "책 꺼내기" 버튼을 눌러 책을 가져가기 직전(건축 권한을 확인한 뒤)에 불립니다(Paper PlayerTakeLecternBookEvent). 취소하면 책이 독서대에 남습니다. | ○ |  |
 | `PlayerTeleportEndGatewayEvent` | 플레이어가 엔드 관문으로 건널 때(Paper PlayerTeleportEndGatewayEvent) 도착 위치가 정해진 뒤, 그 플레이어를 가진 region 스레드에서 불립니다. 취소하거나 to 를 null 로 두면 옮기지 않고, to 를 바꾸면 그 좌표·방향으로 갑니다(월드는 지금 월드 그대로입니다). | ○ | `to` |
-| `PlayerTeleportEvent` | 서버가 플레이어를 옮기기 직전에 텔레포트를 요청한 스레드에서 불립니다. region 소유 스레드가 아닐 수 있습니다. 취소하면 옮기지 않습니다. 같은 차원 안 이동과 플러그인의 다른 월드 텔레포트(to 의 월드가 다릅니다)에 불립니다. 포털·명령 차원 이동과 원인 구분은 다음 단계에서 다룹니다. | ○ | `to` |
+| `PlayerTeleportEvent` | 서버가 플레이어를 옮기기 직전에 텔레포트를 요청한 스레드에서 불립니다. region 소유 스레드가 아닐 수 있습니다. 취소하면 옮기지 않습니다. 같은 차원 안 이동과 플러그인의 다른 월드 텔레포트(to 의 월드가 다릅니다)에 불립니다. 차원문으로 넘어갈 때는 도착 자리가 정해진 뒤 떠나온 region 스레드에서 불립니다. | ○ | `to` |
 | `PlayerToggleFlightEvent` | 크리에이티브 등 비행 가능 플레이어가 날기를 켜거나 끌 때(클라이언트 패킷) 플레이어를 가진 region 스레드에서 불립니다. 취소하면 서버 쪽 날기 상태를 바꾸지 않습니다. | ○ |  |
 | `PlayerToggleSneakEvent` | 웅크림(Shift)을 누르거나 뗀 직후(클라이언트 패킷)에 플레이어를 가진 region 스레드에서 불립니다. 취소하면 서버 쪽 웅크리기 상태를 바꾸지 않습니다. | ○ |  |
 | `PlayerToggleSprintEvent` | 달리기를 시작하거나 멈출 때(클라이언트 패킷) 플레이어를 가진 region 스레드에서 불립니다. 취소하면 서버 쪽 달리기 상태를 바꾸지 않습니다. | ○ |  |
-| `PlayerTrackEntityEvent` | 플레이어가 엔티티를 보기 시작하는 순간(스폰 묶음 add_entity, 메타데이터, 속성 등을 그 플레이어에게 보내기 바로 전)에 그 엔티티를 가진 region 스레드에서 불립니다. Paper PlayerTrackEntityEvent 와 같은 자리입니다. |  |  |
+| `PlayerTrackEntityEvent` | 플레이어가 엔티티(다른 플레이어 포함)를 보기 시작하는 순간(스폰 묶음 add_entity, 메타데이터, 속성 등을 그 플레이어에게 보내기 바로 전)에 region 스레드에서 불립니다. Paper PlayerTrackEntityEvent 와 같은 자리입니다. 취소하면 스폰 묶음을 보내지 않아 그 플레이어에게 보이지 않습니다(추적은 이어지므로 시야를 벗어났다 돌아오면 다시 불립니다). 구독자가 없으면 서버는 이 이벤트를 만들지 않습니다. | ○ |  |
 | `PlayerTradeEvent` | 플레이어가 주민·떠돌이 상인에게서 거래 결과를 가져가기 직전에 불립니다(Paper PlayerTradeEvent). 취소하면 결과가 사라지고 지불 재료는 그대로입니다. | ○ | `setTrade`·`setRewardExp`·`setIncreaseUses` |
 | `PlayerVelocityEvent` | 서버가 플레이어에게 속도 패킷(set_entity_motion)을 보내기 직전, 플레이어를 가진 region 스레드에서 불립니다 (밀치기·폭발 등으로 hurtMarked 가 선 틱 머리, 근접 공격 뒤 즉시 보내기). 취소하면 보내지 않고 다음 틱에 다시 시도합니다. | ○ | `setVelocity` |
 | `PluginMessageEvent` | 클라이언트가 플레이 단계에서 보낸 커스텀 페이로드(바닐라 minecraft:brand 는 서버가 따로 읽고 이 이벤트로는 오지 않습니다). 전역 스레드에서 클라이언트가 보낸 순서대로 불립니다. 오래 걸리는 일은 넘깁니다. |  |  |
+| `PlayerArmorStandManipulateEvent` | 플레이어가 갑옷 거치대의 장비를 넣거나 빼거나 바꾸기 직전에 거치대를 가진 region 스레드에서 불립니다(Paper PlayerArmorStandManipulateEvent). 취소하면 그대로입니다. | ○ |  |
+| `PlayerEggThrowEvent` | 플레이어가 던진 달걀이 부딪혀 깨지는 순간 달걀의 region 스레드에서 불립니다(Paper PlayerEggThrowEvent). 부화할지, 몇 마리인지, 무엇이 태어날지 바꿀 수 있습니다. 이어서 던진 이와 상관없이 ThrownEggHatchEvent 가 불립니다. |  | `hatching`, `hatches`, `hatchType` |
+| `PlayerInteractAtEntityEvent` | 플레이어가 엔티티의 한 지점을 오른쪽 클릭했을 때(interact 패킷의 INTERACT_AT) 그 엔티티를 가진 region 스레드에서 처리 전에 불립니다(Paper PlayerInteractAtEntityEvent). 갑옷 거치대의 장비 바꾸기가 이 클릭에서 일어납니다. 이어지는 일반 클릭은 PlayerInteractEntityEvent 입니다. 취소하면 아무 일도 일어나지 않고 클라이언트의 엔티티와 손 아이템을 되돌립니다. | ○ |  |
+| `PlayerInventorySlotChangeEvent` | 플레이어 인벤토리 칸의 내용이 바뀐 것을 서버가 알아챈 순간 플레이어의 region 스레드에서 불립니다(Paper PlayerInventorySlotChangeEvent). 알림이고 되돌릴 수 없습니다. 제작 결과 칸과 상자 같은 다른 보관함의 칸은 알리지 않습니다. |  | `triggerAdvancements` |
+| `PlayerPickupArrowEvent` | 플레이어가 박힌 화살이나 삼지창을 줍기 직전 화살의 region 스레드에서 불립니다(Paper PlayerPickupArrowEvent). 크리에이티브 전용 화살과 줍지 못하는 화살, 인벤토리에 들어갈 자리가 없을 때는 불리지 않습니다. 취소하면 줍지 않습니다. item() 의 아이템을 바꾸면 바꾼 것이 들어옵니다. | ○ |  |
+| `PlayerUntrackEntityEvent` | 플레이어가 엔티티(다른 플레이어 포함)를 그만 보게 되는 순간 region 스레드에서 불립니다(Paper PlayerUntrackEntityEvent). 알림만이고 취소할 수 없습니다. |  |  |
 
 ## 엔티티 이벤트
 
@@ -134,7 +140,7 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | `EntityMountEvent` | 엔티티(플레이어 포함)가 다른 엔티티에 타기 직전에 탈것의 region 스레드에서 불립니다. entity() 가 타는 쪽입니다. 취소하면 타지 못합니다. 보트나 광산 수레에 살아 있는 것이 탈 때는 먼저 VehicleEnterEvent 가 불립니다. 그것이 취소되면 이 이벤트는 불리지 않습니다. | ○ |  |
 | `EntityPickupItemEvent` | 생물(플레이어)이 바닥 아이템을 줍기 직전에 아이템 엔티티를 가진 region 스레드에서 불립니다. 취소하면 줍지 않습니다. | ○ |  |
 | `EntityPlaceEvent` | 플레이어가 아이템으로 개체(갑옷 거치대·보트·광산 수레·엔드 수정)를 놓기 직전에 불립니다. 취소하면 놓이지 않고 아이템도 그대로입니다. entity() 가 놓일 개체입니다. | ○ |  |
-| `EntityPortalEvent` | 플레이어가 아닌 엔티티가 차원문(지옥문, 엔드 포털, 엔드 관문)에 충분히 머물러 다른 곳으로 넘어가기 직전에 엔티티의 region 스레드에서 불립니다. 목적지 좌표는 목적 차원 쪽에서 정해지므로 목적 차원(toWorld)만 알려 줍니다. 취소하면 넘어가지 않습니다. | ○ |  |
+| `EntityPortalEvent` | 플레이어가 아닌 엔티티가 차원문(지옥문, 엔드 포털, 엔드 관문)에 충분히 머물러 다른 곳으로 넘어가기 직전에 엔티티의 region 스레드에서 불립니다. 지옥문·엔드 포털은 도착 자리(to)와 지옥문을 찾고 만드는 반경을 바꿀 수 있습니다(Paper EntityPortalEvent). 엔드 관문은 to 가 null 이고 목적 차원만 알려 줍니다. 취소하면 넘어가지 않습니다. | ○ | `to`, `searchRadius`, `canCreatePortal`, `creationRadius` |
 | `EntityPortalExitEvent` | 플레이어가 아닌 엔티티가 차원문(지옥문, 엔드 포털, 엔드 관문)을 지나 도착 위치로 옮겨지기 직전에 엔티티의 region 스레드에서 불립니다 (Paper Entity#changeDimension 의 EntityPortalExitEvent — 같은 자리의 EntityTeleportEvent 뒤). | ○ | `to`·`after` |
 | `EntityPoseChangeEvent` | 엔티티 자세가 바뀌기 직전에(Paper Entity#setPose 의 EntityPoseChangeEvent) 그 엔티티의 region 스레드에서 불립니다. 취소할 수 없습니다. 자세가 고정된 엔티티(fixedPose)나 같은 자세로 바꾸는 호출은 내지 않습니다. |  |  |
 | `EntityPotionEffectEvent` | 살아 있는 엔티티(플레이어 포함)의 상태 효과가 걸리거나 바뀌거나 지워지기 직전에(Paper EntityPotionEffectEvent) 그 엔티티의 소유 스레드에서 불립니다. 취소하면 그 변경이 없던 일이 됩니다. 이미 같은 종류가 있을 때 override 를 바꾸면 새 값으로 덮을지를 플러그인이 정합니다. | ○ | `override` |
@@ -165,6 +171,16 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | `TurtleLayEggEvent` | 거북이 알을 낳기 직전(Paper TurtleLayEggEvent) 그 거북의 region 스레드에서 불립니다. 알 개수는 거북 난수로 이미 정해져 있고(1~4), 취소하면 알을 놓지 않습니다(알 품기는 끝납니다). eggCount 를 1 미만으로 두면 취소로 취급하고, 4 를 넘으면 4 로 줄입니다. | ○ | `eggCount` |
 | `TurtleStartDiggingEvent` | 거북이 알을 낳으려 땅을 파기 시작할 때(Paper TurtleStartDiggingEvent) 그 거북의 region 스레드에서 불립니다. 취소하면 파기 상태가 켜지지 않고(카운터가 0 에 머물러), 도착해 있는 동안 매 틱 다시 불립니다. | ○ |  |
 | `WitchConsumePotionEvent` | 마녀가 손에 든 물약을 다 마시고 효과를 받기 직전(Paper WitchConsumePotionEvent) 그 마녀의 region 스레드에서 불립니다. 마시는 물약이 아닌 아이템이면 부르지 않습니다. | ○ | `potion` |
+| `EntityAirChangeEvent` | 엔티티(플레이어 포함)의 남은 공기가 바뀌기 직전 엔티티의 region 스레드에서 불립니다(Paper EntityAirChangeEvent). 물속에서 줄 때, 물 밖에서 찰 때, 플러그인이 바꿀 때 모두입니다. 취소하면 공기는 그대로고 클라이언트에 지금 값을 다시 보냅니다. | ○ | `amount` |
+| `EntityMoveEvent` | 플레이어가 아닌 살아 있는 엔티티가 한 틱 동안 움직이거나 방향을 바꾼 뒤 엔티티의 region 스레드에서 불립니다(Paper EntityMoveEvent). 플레이어는 PlayerMoveEvent 입니다. 취소하면 틱 시작의 자리로 돌아가고, to 를 바꾸면 그 자리로 갑니다(같은 월드). 엔티티마다 매 틱 불리므로 처리기는 가벼워야 합니다. 구독자가 없으면 서버는 이 이벤트를 만들지 않습니다. | ○ | `to` |
+| `EntityPortalEnterEvent` | 엔티티(플레이어 포함)가 차원문 칸(지옥문, 엔드 포털, 엔드 관문)에 닿아 있는 틱마다 엔티티의 region 스레드에서 불립니다(Paper EntityPortalEnterEvent). 취소하면 닿지 않은 것으로 쳐서 차원문 대기가 시작되거나 이어지지 않습니다. | ○ |  |
+| `EntityPortalReadyEvent` | 엔티티(플레이어 포함)가 지옥문에서 기다릴 만큼 기다려 넘어갈 준비가 된 순간 엔티티의 region 스레드에서 불립니다(Paper EntityPortalReadyEvent). 갈 월드를 바꿀 수 있습니다. 취소하면 차원문 대기를 처음부터 다시 합니다. 이어서 PlayerPortalEvent·EntityPortalEvent 가 불립니다. | ○ | `targetWorld` |
+| `PhantomPreSpawnEvent` | 잠을 오래 안 잔 플레이어 위에 팬텀을 만들기 직전, 한 마리마다 그 플레이어의 region 스레드에서 불립니다(Paper PhantomPreSpawnEvent). | ○ | `abortSpawn` |
+| `PreCreatureSpawnEvent` | 몹을 만들기도 전에, 스폰하려고 자리를 고른 순간 그 자리의 region 스레드에서 불립니다(Paper PreCreatureSpawnEvent). 자연 스폰(자리 검사보다 앞), 스폰 알, 발사기, 양동이, 떠돌이 상인, 지옥문의 좀비화 피글린, 마을 철 골렘, 워든이 부릅니다. 몹을 만들지 않으므로 CreatureSpawnEvent 를 취소하는 것보다 쌉니다. 이 이벤트 뒤에도 자리 검사에서 떨어져 스폰하지 않을 수 있습니다. | ○ | `abortSpawn` |
+| `PreSpawnerSpawnEvent` | 스포너가 몹을 만들기 직전, 자리를 고른 순간 스포너의 region 스레드에서 불립니다(Paper PreSpawnerSpawnEvent). 취소하면 이 한 마리를 건너뛰고, 스포너는 스폰한 것처럼 다음 주기를 기다립니다. | ○ | `abortSpawn` |
+| `ThrownEggHatchEvent` | 달걀이 부딪혀 깨지는 순간(누가 던졌든, 발사기든) 달걀의 region 스레드에서 불립니다(Paper ThrownEggHatchEvent). 플레이어가 던졌으면 PlayerEggThrowEvent 가 먼저입니다. |  | `hatching`, `hatches`, `hatchType` |
+| `VillagerAcquireTradeEvent` | 주민이나 떠돌이 상인에게 새 거래가 생기는 순간 그 엔티티의 region 스레드에서 거래마다 한 번 불립니다(Paper VillagerAcquireTradeEvent). 거래를 다른 것으로 바꿀 수 있고, 취소하면 그 거래는 생기지 않습니다. | ○ | `recipe` |
+| `VillagerReplenishTradeEvent` | 주민이 직업 블록에서 물건을 다시 채울 때 거래마다 한 번 엔티티의 region 스레드에서 불립니다(Paper VillagerReplenishTradeEvent). 취소하면 그 거래의 사용 횟수가 그대로 남습니다. | ○ |  |
 
 ## 블록 이벤트
 

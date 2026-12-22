@@ -27,6 +27,8 @@ class PhantomSpawnerTest {
 
     private static final class Night extends BlockPlacementTest.TestLevel {
         long day = 18000;
+        org.domi.furnace.server.plugin.GameEvents events = org.domi.furnace.server.plugin.GameEvents.NONE;
+        @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() { return events; }
 
         @Override
         protected LevelServices services() {
@@ -74,5 +76,25 @@ class PhantomSpawnerTest {
         day.day = 1000;
         assertEquals(0, run(day, player(2_000_000_000), true), "낮에는 안 난다");
         assertEquals(0, run(new Night(), player(2_000_000_000), false), "적대 몹 스폰이 꺼지면 안 난다");
+    }
+
+    /** Paper PhantomPreSpawnEvent: 취소하면 그 한 마리를 건너뛰고, 그만두라고 하면 무리 전체를 멈춘다. */
+    @Test
+    void preSpawnEventCanSkipOrAbort() {
+        int[] asked = {0};
+        for (var pre : new org.domi.furnace.server.plugin.GameEvents.PreSpawn[] {org.domi.furnace.server.plugin.GameEvents.PreSpawn.SKIP, org.domi.furnace.server.plugin.GameEvents.PreSpawn.ABORT}) {
+            var level = new Night();
+            asked[0] = 0;
+            level.events = new org.domi.furnace.server.plugin.GameEvents() {
+                @Override public PreSpawn phantomPreSpawn(String dimension, org.domi.furnace.server.block.Pos at, Player target) {
+                    asked[0]++;
+                    assertEquals("Alex", target.name());
+                    return pre;
+                }
+            };
+            run(level, player(2_000_000_000), true);
+            assertTrue(asked[0] > 0);
+            assertTrue(level.entities().tickSnapshot().isEmpty(), pre.name());
+        }
     }
 }

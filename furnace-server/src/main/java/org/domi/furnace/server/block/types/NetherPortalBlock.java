@@ -66,7 +66,9 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
     /** entityInside: 포털을 쓸 수 있으면 안에 있다고 표시(플레이어는 Region 이 따로 본다). */
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, Entity entity) {
-        if (entity.canUsePortal(false)) entity.setAsInsidePortal(this, pos);
+        if (entity.canUsePortal(false) && level.gameEvents().entityPortalEnter(entity, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER)) {
+            entity.setAsInsidePortal(this, pos);
+        }
     }
 
     /** getPortalTransitionTime: 플레이어만 기다린다 — 엔티티는 0. */
@@ -84,11 +86,18 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
      * 사각형 안의 상대 위치. 목적 쪽(complete)에서 가까운 지옥문을 찾고, 없으면 원천 축으로 만든다.
      */
     @Override
-    public PortalTravel prepareTravel(ChunkLevel level, Traveler t, Pos pos) {
-        String key = NETHER.equals(level.dimension()) ? OVERWORLD : NETHER;
-        boolean toNether = NETHER.equals(key);
-        DimensionType to = DimensionType.byLevelKey(key);
+    public PortalTravel prepareTravel(ChunkLevel level, Traveler t, Pos pos) { return prepareTravel(level, t, pos, targetDimension(level)); }
+
+    /** 이 레벨의 지옥문이 보내는 차원: 네더 종류의 월드면 오버월드, 그 밖은 네더. */
+    public static String targetDimension(ChunkLevel level) {
+        return NETHER.equals(level.dimension()) || level.dimensionType().sameLevel(DimensionType.NETHER) ? OVERWORLD : NETHER;
+    }
+
+    /** 목적 차원을 정한 판(EntityPortalReadyEvent 가 바꾼 월드). */
+    public PortalTravel prepareTravel(ChunkLevel level, Traveler t, Pos pos, String key) {
+        DimensionType to = level.dimensionTypeOf(key);
         if (to == null) return null;
+        boolean toNether = to.sameLevel(DimensionType.NETHER);
         double scale = DimensionType.teleportationScale(level.dimensionType(), to);
         Pos exit = level.clampToBorderOf(key, t.x() * scale, t.y(), t.z() * scale);   // 목적 레벨의 보더(getPortalDestination)
         // 원천 포털: getDimensionTransitionFromExit 의 entity.level().getBlockState(entryPos)
@@ -106,22 +115,31 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
             rel = new double[] {0.5, 0.0, 0.0};
         }
         int createAxis = isPortal(entry) ? axis(entry) : Dir.AXIS_X;
-        int search = PortalForcer.searchRadius(toNether) + 21;   // 찾은 지옥문의 사각형(최대 21)까지
-        return new PortalTravel(key, exit.x(), exit.z(), search, PortalForcer.createRadius(), target -> {
-            Pos found = PortalForcer.findClosestPortalPosition(target, exit, toNether);
+        // Paper: 이벤트의 도착 자리는 보더 안으로 자른 칸(회전 0)
+        return plan(level, t, new PortalTravel.Exit(key, exit.x(), exit.y(), exit.z(), 0.0F, 0.0F, PortalForcer.searchRadius(toNether), true,
+                PortalForcer.defaultCreationRadius()), exit, srcAxis, rel, createAxis);
+    }
+
+    /** 도착 자리 at(찾기·만들기의 가운데 칸 exit)로 가는 계획. 이벤트가 값을 바꾸면 새 월드의 보더로 다시 잘라 만든다(Paper getPortalDestination). */
+    private PortalTravel plan(ChunkLevel level, Traveler t, PortalTravel.Exit at, Pos exit, int srcAxis, double[] rel, int createAxis) {
+        int search = at.searchRadius() + 21;   // 찾은 지옥문의 사각형(최대 21)까지
+        return new PortalTravel(at.dimension(), exit.x(), exit.z(), search, at.canCreate() ? PortalForcer.createRadius(at.creationRadius()) : 0, target -> {
+            Pos found = PortalForcer.findClosestPortalPosition(target, exit, at.searchRadius());
             BlockUtil.FoundRectangle rect;
             if (found != null) {
                 int st = target.getBlockState(found);
                 rect = BlockUtil.getLargestRectangleAround(found, axis(st), 21, Dir.AXIS_Y, 21, p -> target.getBlockState(p) == st);
+            } else if (!at.canCreate()) {
+                return null;   // Paper: 새로 만들지 말라고 했다
             } else {
-                rect = PortalForcer.createPortal(target, exit, createAxis, t.entity());
+                rect = PortalForcer.createPortal(target, exit, createAxis, t.entity(), at.creationRadius());
                 if (rect == null) {
                     LOG.error("Unable to create a portal, likely target out of worldborder");
                     return null;
                 }
             }
             return transition(target, rect, srcAxis, rel, t, found);
-        });
+        }, at, to -> plan(level, t, to, level.clampToBorderOf(to.dimension(), to.x(), to.y(), to.z()), srcAxis, rel, createAxis));
     }
 
     /** createDimensionTransition: 출구 사각형 안의 같은 상대 위치, 축이 다르면 90도 돌리고 속도도 돌린다, 충돌 없는 자리로 민다. */

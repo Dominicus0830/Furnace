@@ -1886,6 +1886,7 @@ public final class Region {
                 players.remove(p.entityId());
                 for (ChunkPos cp : p.loadedChunks()) world.unsubscribeChunk(cp, p);
                 for (Integer eid : p.tracked().keySet()) world.removeTracker(eid, p);
+                untrackedAll(p);
                 // 저장은 ConnectionHandler.channelInactive가 IO 위치+인벤토리로 수행(여기선 0,0,0 위험).
                 world.playerOffline(p.entityId());   // 다른 관찰자는 grace 후 탭에서 뺀다
                 world.updateSleepingPlayerList();   // ServerLevel EntityCallbacks.onTrackingEnd
@@ -2042,7 +2043,19 @@ public final class Region {
     private boolean stopTracking(Player a, int eid) {
         if (a.tracked().remove(eid) == null) return false;
         world.removeTracker(eid, a);
+        untracked(a, world.onlinePlayer(eid));
         return true;
+    }
+
+    /** 플레이어 a 가 플레이어 b 를 그만 본다(Paper PlayerUntrackEntityEvent). 이미 나가 찾을 수 없으면 부르지 않는다. */
+    private void untracked(Player a, Player b) {
+        if (b != null) world.levelServices().gameEvents().playerUntrackEntity(a, b);
+    }
+
+    /** a 가 보던 플레이어 모두(나감·차원 이동). */
+    private void untrackedAll(Player a) {
+        if (!world.levelServices().gameEvents().listensUntrack()) return;
+        for (Integer eid : a.tracked().keySet().toArray(new Integer[0])) untracked(a, world.onlinePlayer(eid));
     }
 
     // ------------------------------------------------------------------ 생존(낙하·물·공기·허기)
@@ -3349,9 +3362,10 @@ public final class Region {
             int s = level.getBlockState(pos);
             var b = org.domi.furnace.server.block.B.behavior(s);
             if (b instanceof org.domi.furnace.server.block.types.NetherPortalBlock np) {
-                p.setAsInsidePortal(np, pos);
+                if (level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER)) p.setAsInsidePortal(np, pos);
             } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock ep
                     && org.domi.furnace.server.block.types.EndPortalBlock.insideShape(box, pos)) {
+                if (!level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_END)) continue;
                 if (world.dimensionType().sameLevel(DimensionType.END) && !p.seenCredits) {
                     showEndCredits(p);
                     return true;
@@ -3397,14 +3411,20 @@ public final class Region {
                 return true;
             }
             var travel = world.travelService();
-            var plan = pp.prepareTravel(level, org.domi.furnace.server.entity.Traveler.of(p));
+            boolean[] cancelled = {false};
+            var plan = pp.prepareTravel(level, org.domi.furnace.server.entity.Traveler.of(p), p, cancelled);
+            if (cancelled[0]) p.portalProcess(null);
             if (plan == null || plan.targetDimension().equals(world.dimension()) || !travel.isLevelEnabled(plan.targetDimension())) return false;
-            if (!events.playerPortal(p, plan.targetDimension(), cause)) return false;   // 플러그인 PlayerPortalEvent 취소
-            if (world.dimensionType().sameLevel(DimensionType.END) && pp.portal() instanceof org.domi.furnace.server.block.types.EndPortalBlock) {
+            if (plan.exit() == null) {   // 엔드에서 나가는 문: 리스폰 자리로(Paper 도 도착 자리를 묻는 PlayerPortalEvent 없이 PlayerRespawnEvent)
+                if (!events.playerPortal(p, plan.targetDimension(), cause)) return false;
                 sendAcrossToRespawn(p);   // findRespawnPositionAndUseSpawnBlock(false, DO_NOTHING)
                 return true;
             }
-            sendAcross(p, plan);
+            var to = events.playerPortal(p, plan.exit(), cause);
+            // Paper 는 엔드로 가는 문의 단상을 이벤트 앞에서 만든다 — 취소하거나 다른 곳으로 돌려도 단상은 새로 깔린다
+            if (cause == org.domi.furnace.server.plugin.GameEvents.PORTAL_END && !plan.exit().equals(to)) travel.travel(plan, (target, t) -> { });
+            if (to == null || !travel.isLevelEnabled(to.dimension())) return false;
+            sendAcross(p, to.equals(plan.exit()) ? plan : plan.redirect().apply(to), cause == org.domi.furnace.server.plugin.GameEvents.PORTAL_END ? "END_PORTAL" : "NETHER_PORTAL");
             return true;
         } else if (pp.getPortalTime() == timeBefore + 1 && timeBefore % PREWARM_INTERVAL_TICKS == 0) {
             prewarmPortal(p, pp);   // 기다림이 막 시작됐다(그 뒤로는 유예가 지나기 전마다) — 목적 청크를 미리 올린다
@@ -3470,8 +3490,8 @@ public final class Region {
             if (target instanceof RegionLevel rl && t != null && rl.world() == src) {
                 src.runAt(p.x(), p.z(), r -> r.adopt(p));
                 p.teleportTo(t.x(), t.y(), t.z(), t.yRot(), t.xRot());
-            } else if (target == null || t == null || !(target instanceof RegionLevel rl) || !p.changeDimension(rl.world(), t, cooldown)) {
-                src.runAt(p.x(), p.z(), r -> r.adopt(p));   // 갈 곳이 없다 — 원래 자리로
+            } else {
+                askThenArrive(src, p, target, t, cooldown, "UNKNOWN");   // Paper: 리스폰 자리의 전이에는 원인이 없다
             }
         });
     }
@@ -3661,16 +3681,55 @@ public final class Region {
         setCamera(p, null);
     }
 
-    /** 이 region 에서 떼어 목적 차원으로 보낸다. 목적지를 못 정하면 이 월드로 되돌린다. */
-    void sendAcross(Player p, org.domi.furnace.server.entity.PortalTravel plan) {
+    /**
+     * 이 region 에서 떼어 목적 차원으로 보낸다. 목적지를 못 정하면 이 월드로 되돌린다. PlayerTeleportEvent 를 듣는 처리기가 있으면 목적지가 정해진 뒤
+     * 떠나온 칸의 region 스레드로 돌아와 부르고(Paper ServerPlayer.changeDimension), 취소면 그 자리에, 아니면 이벤트가 정한 자리로 간다.
+     */
+    void sendAcross(Player p, org.domi.furnace.server.entity.PortalTravel plan, String cause) {
         final int cooldown = p.portalCooldown;
         detachForDimensionChange(p);
         World src = world;
-        src.travelService().travel(plan, (target, t) -> {
-            if (target == null || t == null || !(target instanceof RegionLevel rl) || !p.changeDimension(rl.world(), t, cooldown)) {
-                src.runAt(p.x(), p.z(), r -> r.adopt(p));   // 갈 곳이 없다 — 원래 자리로
+        src.travelService().travel(plan, (target, t) -> askThenArrive(src, p, target, t, cooldown, cause));
+    }
+
+    /** 목적지(target·t)가 정해진 플레이어를 PlayerTeleportEvent 를 거쳐 보낸다. 아무 스레드에서나. 갈 곳이 없으면 원래 자리로. */
+    private static void askThenArrive(World src, Player p, org.domi.furnace.server.block.ChunkLevel target, org.domi.furnace.server.entity.DimensionTransition t,
+                                      int cooldown, String cause) {
+        if (target == null || t == null || !(target instanceof RegionLevel rl)) {
+            src.runAt(p.x(), p.z(), r -> r.adopt(p));
+            return;
+        }
+        if (!src.levelServices().gameEvents().listensPlayerTeleport()) {
+            arriveOrReturn(src, p, rl, t, cooldown);
+            return;
+        }
+        final String dim = rl.world().dimension();
+        src.runAt(p.x(), p.z(), r -> {
+            var to = src.levelServices().gameEvents().playerTeleportTarget(p, dim, t.x(), t.y(), t.z(), t.yRot(), t.xRot(), cause, 0);
+            if (to == null || !src.travelService().isLevelEnabled(to.dimension())) {
+                r.adopt(p);
+                return;
             }
+            var fixed = new org.domi.furnace.server.entity.PortalTravel(to.dimension(), org.domi.furnace.server.entity.Entity.floor(to.x()),
+                    org.domi.furnace.server.entity.Entity.floor(to.z()), 0, 0, lvl -> t.redirected(lvl, to.x(), to.y(), to.z(), t.vx(), t.vy(), t.vz(), to.yaw(), to.pitch()));
+            src.travelService().travel(fixed, (lvl, t2) -> {
+                if (lvl instanceof RegionLevel l2 && t2 != null) arriveOrReturn(src, p, l2, t2, cooldown);
+                else src.runAt(p.x(), p.z(), back -> back.adopt(p));
+            });
         });
+    }
+
+    /** 목적 region 스레드에서: 다른 차원이면 넘어가고, 이벤트가 떠나온 차원으로 돌렸으면 제자리로 되돌려 그 차원 안에서 옮긴다. */
+    private static void arriveOrReturn(World src, Player p, RegionLevel target, org.domi.furnace.server.entity.DimensionTransition t, int cooldown) {
+        if (target.world() == src) {
+            src.runAt(p.x(), p.z(), r -> {
+                r.adopt(p);
+                p.correctTo(t.x(), t.y(), t.z(), t.yRot(), t.xRot());
+                if (t.ticketPos() != null) src.placePortalTicket(t.ticketPos().x(), t.ticketPos().z());
+            });
+        } else if (!p.changeDimension(target.world(), t, cooldown)) {
+            src.runAt(p.x(), p.z(), r -> r.adopt(p));   // 갈 곳이 없다 — 원래 자리로
+        }
     }
 
     /**
@@ -3704,6 +3763,7 @@ public final class Region {
         p.queuedCenter(null);
         p.trackedViewDistance(-1);
         for (Integer eid : p.tracked().keySet()) world.removeTracker(eid, p);
+        untrackedAll(p);
         p.leaveBehind(p.tracked().keySet());   // 지우라는 패킷은 부활 패킷과의 바닐라 순서에 맞춰 연결이, 같은 레벨이면 adopt 가 보낸다
         p.tracked().clear();
         p.missingTicks().clear();
@@ -4460,7 +4520,9 @@ public final class Region {
     }
 
     private void spawnPlayerFor(Player a, EntityView b) {
-        a.sendBundle(playerPairing(world, b));
+        Player shown = world.onlinePlayer(b.entityId());
+        // Paper TrackedEntity.updatePlayer: PlayerTrackEntityEvent 가 취소되면 추적은 하되 스폰 묶음을 보내지 않는다
+        if (shown == null || world.levelServices().gameEvents().playerTrackEntity(a, shown)) a.sendBundle(playerPairing(world, b));
         startTracking(a, b.entityId(), new double[]{b.x(), b.y(), b.z(), b.yaw(), b.pitch(), b.generation(), headRotp(b.yaw()),
                 org.domi.furnace.server.entity.view.EntityViewRules.epochFor(a, b.uuid())});
     }

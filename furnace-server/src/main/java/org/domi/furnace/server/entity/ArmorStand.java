@@ -234,11 +234,11 @@ public class ArmorStand extends LivingEntity {
             EquipmentSlot byHeight = slotAt(hitY);
             // 손이 비었으면 높이로 고른 칸을 시도하고, 막혔으면 빈 손 기본 칸(주 손)을 쓴다
             EquipmentSlot chosen = isDisabled(byHeight) ? target : byHeight;
-            return canUseSlot(chosen) && swapSlot(p, chosen, held, ws);
+            return canUseSlot(chosen) && swapSlot(p, chosen, held, ws, hand);
         }
         if (isDisabled(target)) return false;
         if (target.type() == EquipmentSlot.Type.HAND && !showArms()) return false;
-        return swapSlot(p, target, held, ws);
+        return swapSlot(p, target, held, ws, hand);
     }
 
     private EquipmentSlot slotAt(double hitY) {
@@ -272,10 +272,14 @@ public class ArmorStand extends LivingEntity {
         };
     }
 
-    private boolean swapSlot(Player p, EquipmentSlot slot, ItemStack held, int windowSlot) {
+    private boolean swapSlot(Player p, EquipmentSlot slot, ItemStack held, int windowSlot, int hand) {
         ItemStack cur = getItemBySlot(slot);
         if (!cur.isEmpty() && (disabledSlots & 1 << slotBit(slot) + 8) != 0) return false;
         if (cur.isEmpty() && (disabledSlots & 1 << slotBit(slot) + 16) != 0) return false;
+        if (level != null && !level.gameEvents().armorStandManipulate(p, this, held, cur, slot, hand)) {
+            org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
+            return true;
+        }
         var inv = p.inventory();
         if (p.vitals().isCreative() && cur.isEmpty() && !held.isEmpty()) {
             setItemSlot(slot, held.withCount(1));

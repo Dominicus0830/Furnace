@@ -2572,15 +2572,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 int entityId = Types.readVarInt(frame);
                 int action = Types.readVarInt(frame);
                 int hand = 0;
-                float hitY = 0.0F;
-                if (action == 2) { frame.readFloat(); hitY = frame.readFloat(); frame.readFloat(); }
+                float hitX = 0.0F, hitY = 0.0F, hitZ = 0.0F;
+                if (action == 2) { hitX = frame.readFloat(); hitY = frame.readFloat(); hitZ = frame.readFloat(); }
                 if (action != 1) hand = Types.readVarInt(frame);
                 frame.readBoolean();
                 Player actor = player;
                 int h = hand;
-                double hy = hitY;
-                if (actor != null && actor.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR) {
-                    onLine(actor, region -> handleInteractEntity(region, actor, entityId, action, h, hy));   // 손으로 먹이·이름표 — 인벤토리 줄(A04)
+                float hx = hitX, hy = hitY, hz = hitZ;
+                if (actor != null) {   // 관전자도 온다: 왼쪽 클릭은 그 엔티티의 시점으로, 오른쪽 클릭은 상자 수레 같은 창 열기
+                    onLine(actor, region -> handleInteractEntity(region, actor, entityId, action, h, hx, hy, hz));   // 손으로 먹이·이름표 — 인벤토리 줄(A04)
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE -> { // Keep Alive (serverbound)
@@ -3591,7 +3591,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** 바닐라 handleInteract: 6칸(제곱 36) 안의 엔티티만. 공격(1)은 때리고, 상호작용(0·2)은 주민이면 거래 화면을 연다. */
-    private void handleInteractEntity(org.domi.furnace.server.world.Region region, Player p, int entityId, int action, int hand, double hitY) {
+    private void handleInteractEntity(org.domi.furnace.server.world.Region region, Player p, int entityId, int action, int hand, float hitX, float hitY, float hitZ) {
         if (action != 1 && p.followsBehaviorUse(hand, false)) {   // 플러그인 아이템 동작이 받아들인 클릭에 딸려 온 왼손 패킷
             org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
             return;
@@ -3603,8 +3603,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 // ServerPlayer.attack: 관전자는 때리지 않고 그 대상의 시점으로
                 if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) { if (tp != p) region.setCamera(p, tp); }
                 else region.attackPlayer(p, tp);
-            } else if (action == 0 && tp != p && dx * dx + dy * dy + dz * dz < 36.0) {
-                region.useItemOnEntity(p, hand, tp);   // 플러그인 아이템 동작(Item.interactLivingEntity)
+            } else if (action != 1 && tp != p && dx * dx + dy * dy + dz * dz < 36.0) {
+                final ItemStack held = p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45);
+                var ge = region.level().gameEvents();
+                if (action == 2 ? ge.playerInteractAtEntity(p, tp, hand, held, hitX, hitY, hitZ) : ge.playerInteractPlayer(p, tp, hand, held)) {
+                    if (action == 0) region.useItemOnEntity(p, hand, tp);   // 플러그인 아이템 동작(Item.interactLivingEntity)
+                } else {
+                    org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
+                }
             }
             return;
         }
@@ -3628,10 +3634,22 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (e == null || e.isRemoved()) return;
         double dx = p.x() - e.x(), dy = p.y() + 1.62 - e.y(), dz = p.z() - e.z();
         if (dx * dx + dy * dy + dz * dz >= 36.0) return;
-        if (action == 0 && !region.level().gameEvents().playerInteractEntity(p, e, hand, heldBefore)) {
-            // 플러그인 PlayerInteractEntityEvent 취소: 아무 상호작용도 하지 않고, 클라이언트가 예측한 손 아이템 변화를 되돌린다
-            org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
-            return;
+        if (action != 1) {
+            var ge = region.level().gameEvents();
+            boolean go = action == 2 ? ge.playerInteractAtEntity(p, e, hand, heldBefore, hitX, hitY, hitZ) : ge.playerInteractEntity(p, e, hand, heldBefore);
+            if (!go) {   // 플러그인 취소: 아무 상호작용도 하지 않고, 클라이언트가 예측한 손 아이템과 엔티티 모습을 되돌린다
+                org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
+                resendInteracted(p, e, heldBefore);
+                return;
+            }
+            // Paper: 처리기가 든 것을 바꿨으면 클라이언트가 예측한 모습을 되돌리고 상호작용은 이어 간다
+            if (p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45).itemId() != heldBefore.itemId()) resendInteracted(p, e, heldBefore);
+            if (e.isRemoved()) return;
+            if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) {   // Player.interactOn: 관전자는 창이 있는 것(MenuProvider)만 연다
+                if (action == 0 && e instanceof org.domi.furnace.server.entity.AbstractMinecartContainer c) c.interact(p, hand);
+                else if (action == 0 && e instanceof org.domi.furnace.server.entity.ChestBoat boat) boat.interactWithContainerVehicle(p);
+                return;
+            }
         }
         var hooks = e.overrides;
         if (action == 0 && hooks != null && hooks.interact(p, hand)) {   // 사용자 엔티티 종류의 상호작용(Entity#interact 재정의)
@@ -3707,6 +3725,26 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 case CONSUME -> interactedWith(p, heldBefore, e);
                 case PASS -> { }
             }
+        }
+    }
+
+    /**
+     * 플러그인이 클릭을 막은 뒤 클라이언트가 미리 바꿔 그린 모습을 되돌린다(Paper performInteraction): 엔티티 데이터 모두, 끈을 들었으면 끈,
+     * 알레이·말은 장비, 물 양동이로 담기는 것은 스폰 묶음 통째로.
+     */
+    private void resendInteracted(Player p, org.domi.furnace.server.entity.Entity e, ItemStack held) {
+        if (e.isRemoved()) return;
+        String item = org.domi.furnace.server.item.ItemTools.itemName(held);
+        if (e.tracker != null && e instanceof org.domi.furnace.server.entity.Bucketable && item.equals("minecraft:water_bucket")) p.sendBundle(e.tracker.pairingPackets());
+        if (e instanceof org.domi.furnace.server.entity.Mob m && item.equals("minecraft:lead")) {
+            p.send(new org.domi.furnace.server.net.protocol.play.SetEntityLink(e.id(), m.isLeashed() ? m.getLeashHolder().id() : 0));
+        }
+        p.send(new org.domi.furnace.server.net.protocol.play.SetEntityData(e.id(), e.entityData().allValues()));
+        if (e instanceof org.domi.furnace.server.entity.Allay || e instanceof org.domi.furnace.server.entity.AbstractHorse) {
+            var le = (org.domi.furnace.server.entity.LivingEntity) e;
+            java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> eq = new java.util.ArrayList<>();
+            for (var slot : org.domi.furnace.server.entity.EquipmentSlot.values()) eq.add(new org.domi.furnace.server.net.protocol.play.SetEquipment.Entry(slot, le.getItemBySlot(slot)));
+            p.send(new org.domi.furnace.server.net.protocol.play.SetEquipment(e.id(), eq));
         }
     }
 
@@ -4410,6 +4448,20 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             int ws = org.domi.furnace.server.entity.PlayerInventory.windowSlot(slot.containerIndex());
             if (onConnectionThread() && !firesAdvancementEvents()) fireInventoryChanged(ws);
             else inventoryChangedLater(p, ws);
+        }
+
+        /** Paper 의 4인자 판: 듣는 처리기가 있으면 플레이어 region 에서 PlayerInventorySlotChangeEvent 를 부르고, 처리기가 막지 않으면 발전 과제 판정을 잇는다. */
+        @Override public void slotChanged(org.domi.furnace.server.menu.AbstractContainerMenu m, int slotIndex, ItemStack before, ItemStack stack) {
+            if (login.core == null || !anySubscriber(org.domi.furnace.api.event.player.PlayerInventorySlotChangeEvent.class)) {
+                slotChanged(m, slotIndex, stack);
+                return;
+            }
+            var slot = m.getSlot(slotIndex);
+            if (!(slot.container instanceof org.domi.furnace.server.menu.PlayerInventoryContainer)) return;
+            int inventorySlot = slot.containerIndex(), ws = org.domi.furnace.server.entity.PlayerInventory.windowSlot(inventorySlot);
+            onLoop(ctx, () -> onPlayerRegion(ctx, p, () -> {
+                if (login.core.gameEvents().playerInventorySlotChange(p, slotIndex, inventorySlot, before, stack)) fireInventoryChanged(ws);
+            }, org.domi.furnace.api.event.player.PlayerInventorySlotChangeEvent.class));
         }
     }
 

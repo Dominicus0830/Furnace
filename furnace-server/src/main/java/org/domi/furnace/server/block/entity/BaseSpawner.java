@@ -151,6 +151,12 @@ public abstract class BaseSpawner {
                     org.domi.furnace.server.entity.spawn.SpawnReason.SPAWNER, at, level.random())) {
                 continue;
             }
+            var pre = level.gameEvents().preSpawnerSpawn(level.dimension(), x, y, z, id, pos);
+            if (pre != org.domi.furnace.server.plugin.GameEvents.PreSpawn.GO) {   // Paper: 스폰한 것처럼 다음 주기를 기다린다
+                spawned = true;
+                if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.ABORT) break;
+                continue;
+            }
             Entity e = loadEntityRecursive(level, tag, en -> {
                 en.moveTo(x, y, z, en.yRot(), en.xRot());
                 return en;

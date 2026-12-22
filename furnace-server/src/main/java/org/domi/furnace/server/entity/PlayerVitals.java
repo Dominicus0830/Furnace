@@ -1858,10 +1858,21 @@ public final class PlayerVitals {
                 // 숨: MobEffectUtil.hasWaterBreathing(물숨쉬기·전도체의 힘) 이나 무적 능력이면 줄지 않는다(물속에서는 차오르지도 않는다 — 바닐라 그대로)
                 if (s.chunkLoaded() && s.eyeInWater() && !s.eyeInBubbleColumn()) {
                     if (!abilities.invulnerable && !effects.containsKey(MobEffect.WATER_BREATHING) && !effects.containsKey(MobEffect.CONDUIT_POWER)) {
-                        air = decreaseAirSupply(air);
-                        if (air == -20) {
-                            air = 0;
-                            after.add(() -> hurt(DamageType.DROWN, 2.0f));
+                        if (env.gameEvents().listensAirChange()) {   // 이벤트는 값 잠금 밖에서
+                            int next = decreaseAirSupply(air);
+                            after.add(() -> {
+                                changeAir(next);
+                                if (air() == -20) {
+                                    changeAir(0);
+                                    hurt(DamageType.DROWN, 2.0f);
+                                }
+                            });
+                        } else {
+                            air = decreaseAirSupply(air);
+                            if (air == -20) {
+                                air = 0;
+                                after.add(() -> hurt(DamageType.DROWN, 2.0f));
+                            }
                         }
                     }
                     // 바닐라 LivingEntity.baseTick(btn.aw 487~512): 눈이 물에 잠긴 승객은 탈것이 dismounts_underwater 면 내린다(숨 피해 뒤)
@@ -1870,7 +1881,9 @@ public final class PlayerVitals {
                         if (v != null && v.dismountsUnderwaterEntry()) Entity.dismount(player, org.domi.furnace.api.event.entity.DismountReason.UNDERWATER);
                     });
                 } else if (air < maxAir) {
-                    air = Math.min(air + 4, maxAir);
+                    int next = Math.min(air + 4, maxAir);
+                    if (env.gameEvents().listensAirChange()) after.add(() -> changeAir(next));
+                    else air = next;
                 }
             }
             if (hurtTime > 0) hurtTime--;
@@ -1981,6 +1994,15 @@ public final class PlayerVitals {
     public synchronized void setMaxAir(int v) { maxAir = v; }
 
     public synchronized void setAir(int v) { air = v; }
+
+    /** Paper Entity.setAirSupply: EntityAirChangeEvent 를 거쳐 바꾼다(주인 스레드, 값 잠금 밖). 취소면 지금 값을 다시 보낸다. */
+    public void changeAir(int v) {
+        int amount = player == null || player.isDetached() ? v : env().gameEvents().entityAirChange(player, v);
+        synchronized (this) {
+            if (amount != org.domi.furnace.server.plugin.GameEvents.AIR_CANCELLED) air = amount;
+            else if (air != v) lastDataAir = Integer.MIN_VALUE;
+        }
+    }
 
     /** 엔티티 NBT "Invulnerable"(바닐라 Entity.invulnerable) — 플러그인 setInvulnerable. */
     public synchronized boolean invulnerableFlag() { return invulnerableFlag; }

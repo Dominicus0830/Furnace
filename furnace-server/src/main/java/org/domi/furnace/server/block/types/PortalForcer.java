@@ -27,14 +27,24 @@ public final class PortalForcer {
     public static int searchRadius(boolean toNether) { return toNether ? SEARCH_NETHER : SEARCH_OVERWORLD; }
 
     /** 만들기 때 쓰는 반경(나선 16 + 틀). */
-    public static int createRadius() { return CREATE_RADIUS + FRAME_WIDTH; }
+    public static int createRadius() { return createRadius(CREATE_RADIUS); }
+
+    /** 나선 반경이 creationRadius 일 때(차원문 이벤트가 바꾼 값) 만들기에 쓰는 반경. */
+    public static int createRadius(int creationRadius) { return creationRadius + FRAME_WIDTH; }
+
+    /** 바닐라 나선 반경(차원문 이벤트의 creationRadius 처음 값). */
+    public static int defaultCreationRadius() { return CREATE_RADIUS; }
 
     /**
      * findClosestPortalPosition: 반경 안 nether_portal POI 중 보더 안이고 지금도 지옥문인 칸 — 거리²가 가장 작고, 같으면 낮은 y.
      * (바닐라는 POI 를 먼저 ensureLoadedAndValid 한다 — Furnace 는 탐색 범위 청크를 미리 올려 둔다.)
      */
     public static Pos findClosestPortalPosition(ChunkLevel level, Pos pos, boolean toNether) {
-        int r = searchRadius(toNether);
+        return findClosestPortalPosition(level, pos, searchRadius(toNether));
+    }
+
+    /** 찾기 반경을 정한 판(차원문 이벤트가 바꾼 값). */
+    public static Pos findClosestPortalPosition(ChunkLevel level, Pos pos, int r) {
         List<PoiRecord> list = level.poiManager().getInSquare(t -> t == PoiTypes.NETHER_PORTAL, pos, r, PoiManager.Occupancy.ANY);
         Pos best = null;
         double bestD = 0;
@@ -58,6 +68,11 @@ public final class PortalForcer {
 
     /** createPortal: 지옥문(2×3 안, 흑요석 틀)을 만든다. 보더 밖이라 못 만들면 null. */
     public static BlockUtil.FoundRectangle createPortal(ChunkLevel level, Pos pos, int axis, Object entity) {
+        return createPortal(level, pos, axis, entity, CREATE_RADIUS);
+    }
+
+    /** 나선 반경을 정한 판(차원문 이벤트가 바꾼 값). */
+    public static BlockUtil.FoundRectangle createPortal(ChunkLevel level, Pos pos, int axis, Object entity, int radius) {
         int dir = axis == Dir.AXIS_X ? Dir.EAST : Dir.SOUTH;   // Direction.get(POSITIVE, axis)
         double bestD = -1.0;
         Pos best = null;
@@ -66,7 +81,7 @@ public final class PortalForcer {
         int maxY = Math.min(level.maxBuildHeight(), level.minBuildHeight() + level.dimensionType().logicalHeight()) - 1;
         int minY = level.minBuildHeight();
         int sx = Dir.DX[dir], sz = Dir.DZ[dir];
-        for (int[] c : spiralAround(pos, CREATE_RADIUS, Dir.EAST, Dir.SOUTH)) {
+        for (int[] c : spiralAround(pos, radius, Dir.EAST, Dir.SOUTH)) {
             int x = c[0], z = c[2];
             int top = Math.min(maxY, level.getMotionBlockingHeight(x, z));
             if (!level.withinBorder(x, z) || !level.withinBorder(x + sx, z + sz)) continue;

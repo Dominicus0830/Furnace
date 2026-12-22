@@ -11,6 +11,17 @@ import org.domi.furnace.server.block.ChunkLevel;
  * @param searchRadius 디스크에 있는 청크만 미리 올릴 반경(블록) — 포털 POI 탐색
  * @param createRadius 없으면 생성해서라도 미리 올릴 반경(블록) — 포털·단상 만들기, 도착 칸
  * @param complete     목적 레벨 → 목적지(null 이면 이동하지 않는다)
+ * @param exit         차원문 이벤트(Paper callPortalEvent)에 싣는 도착 자리와 찾기·만들기 값. 이벤트를 부르지 않는 이동이면 null
+ * @param redirect     이벤트가 바꾼 값으로 다시 만든 계획(exit 가 null 이면 null)
  */
 public record PortalTravel(String targetDimension, int centerX, int centerZ, int searchRadius, int createRadius,
-                           Function<ChunkLevel, DimensionTransition> complete) {}
+                           Function<ChunkLevel, DimensionTransition> complete, Exit exit, Function<Exit, PortalTravel> redirect) {
+
+    /** 차원문 이벤트가 보고 바꾸는 값(Paper CraftPortalEvent): 도착 월드·위치·회전, 지옥문 찾기 반경, 새로 만들어도 되는가, 만들기 반경. */
+    public record Exit(String dimension, double x, double y, double z, float yaw, float pitch, int searchRadius, boolean canCreate, int creationRadius) {}
+
+    public PortalTravel(String targetDimension, int centerX, int centerZ, int searchRadius, int createRadius,
+                        Function<ChunkLevel, DimensionTransition> complete) {
+        this(targetDimension, centerX, centerZ, searchRadius, createRadius, complete, null, null);
+    }
+}
