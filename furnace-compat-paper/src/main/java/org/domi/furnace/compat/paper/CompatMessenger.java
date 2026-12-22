@@ -2,7 +2,7 @@
 //
 // - 받는 채널 등록 → Furnace registerPluginChannel(그 플러그인 껍데기 이름으로): 접속자·새 접속자에게 minecraft:register 로 알린다
 //   (CraftBukkit sendSupportedChannels). 그 플러그인의 마지막 리스너가 빠지면 Furnace 쪽 등록도 푼다.
-// - 받은 메시지: 껍데기마다 Furnace PluginMessageEvent 를 한 번 구독하고(연결 스레드), 그 플러그인의 등록이 있는 채널이면
+// - 받은 메시지: 껍데기마다 Furnace PluginMessageEvent 를 한 번 구독하고(플레이어 region 의 틱 스레드), 그 플러그인의 등록이 있는 채널이면
 //   전역 스레드("주 스레드")로 넘겨 리스너를 부른다 — Paper 는 custom_payload 를 주 스레드에서 처리한다(ensureRunningOnSameThread).
 // - 플러그인이 꺼지면 받는·보내는 등록을 모두 푼다(Bukkit disablePlugin).
 package org.domi.furnace.compat.paper;
@@ -113,7 +113,7 @@ public final class CompatMessenger extends StandardMessenger {
 
     // ------------------------------------------------------------------ 받기
 
-    /** 연결 스레드: 이 플러그인이 받는 채널이면 전역 스레드로 넘긴다. */
+    /** 플레이어 region 의 틱 스레드: 이 플러그인이 받는 채널이면 전역 스레드로 넘긴다. */
     private void received(BukkitPluginAdapter a, PluginMessageEvent e) {
         JavaPlugin jp = a.javaPlugin();
         String channel;
