@@ -1,17 +1,15 @@
-// Paper/Spigot(CraftBukkit) 월드 배치 가져오기. Bukkit 은 차원마다 월드 폴더를 따로 둔다
-// (<level>_nether/DIM-1, <level>_the_end/DIM1, 각자 level.dat). Furnace 는 바닐라 배치(<level>/DIM-1, <level>/DIM1)를 읽으므로
-// 기동 때 바닐라 폴더가 비어 있으면 Bukkit 폴더를 복사해 온다. 원본은 지우지도 고치지도 않는다.
+// 기본 네더·엔드·데이터 팩 차원의 폴더를 Paper(CraftBukkit) 배치로 둔다: <level>_nether/DIM-1, <level>_the_end/DIM1,
+// <level>_<이름공간>_<경로>/dimensions/<이름공간>/<경로>. 바닐라와 옛 Furnace 는 같은 폴더를 <level>/ 아래에 두므로 기동 때 옮긴다.
+// 옮기기는 이름 바꾸기 한 번이다(복사하지 않는다 — 중간에 꺼져도 청크는 두 자리 중 한 곳에 온전히 있다). 못 옮기면(다른 디스크, 열린 파일)
+// 이번 실행은 옛 자리를 그대로 쓰고 다음 기동 때 다시 해 본다. 두 자리에 다 청크가 있으면 안 쓰는 쪽을 지우지 않고 .replaced-<시각> 폴더로 치운다.
 package org.domi.furnace.server.world.storage;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -27,10 +25,10 @@ import org.slf4j.LoggerFactory;
 public final class BukkitWorldImport {
 
     private static final Logger log = LoggerFactory.getLogger(BukkitWorldImport.class);
-    /** 복사 중 임시 폴더 접미사 — 중단되면 다음 기동 때 지우고 다시 복사한다. */
+    /** 옛 Furnace 가 Paper 폴더를 복사하다 중단되면 남기던 임시 폴더 접미사 — 있으면 지운다. */
     static final String TMP_SUFFIX = ".furnace-import";
-    /** 가져오기를 마친 차원 폴더에 남기는 표시 파일(내용 = 원본 경로). */
-    static final String MARKER = "furnace-imported-from.txt";
+    /** 안 쓰는 옛 폴더를 치우지 못했을 때 그 안에 두는 표시. 있으면 다음 기동도 그 폴더를 보지 않는다. */
+    static final String IGNORED = "furnace-not-used.txt";
 
     /** Bukkit 월드 폴더 접미사와 그 안의 바닐라 차원 폴더. */
     enum Dim {
@@ -48,100 +46,174 @@ public final class BukkitWorldImport {
         }
     }
 
-    public enum Outcome { NONE, IMPORTED, SKIPPED_EXISTING }
+    /**
+     * NONE: 이미 Paper 배치이거나 새 차원. IMPORTED: Paper 가 쓰던 폴더를 그 자리에서 이어 쓴다(규칙·시간 등도 가져온다).
+     * MOVED: 주 월드 폴더 안에서 옮겨 왔다. KEPT: 옮기지 못해 주 월드 폴더 안의 것을 쓴다.
+     */
+    public enum Outcome { NONE, IMPORTED, MOVED, KEPT }
+
+    /** 차원 하나를 둘 자리. root 아래 DIM-1·DIM1·dimensions/… 에 청크가 있다(KEPT 면 주 월드 폴더). */
+    public record Placement(Path root, Outcome outcome) {}
 
     /** 차원별 결과. dragonFightImported 는 엔드에서 level.dat DragonFight 를 가져왔는지. */
-    public record Result(Outcome nether, Outcome end, boolean dragonFightImported) {
-        public boolean anyImported() { return nether == Outcome.IMPORTED || end == Outcome.IMPORTED; }
+    public record Result(Placement netherAt, Placement endAt, boolean dragonFightImported) {
+        public Outcome nether() { return netherAt.outcome(); }
+
+        public Outcome end() { return endAt.outcome(); }
+
+        public boolean anyImported() { return nether() == Outcome.IMPORTED || end() == Outcome.IMPORTED; }
+
+        /** 그 기본 차원의 월드 폴더. */
+        public Path root(String levelKey) {
+            if (levelKey.equals(Dim.NETHER.levelKey)) return netherAt.root();
+            if (levelKey.equals(Dim.END.levelKey)) return endAt.root();
+            throw new IllegalArgumentException(levelKey);
+        }
     }
 
     private BukkitWorldImport() {}
 
+    /** 이 level.dat 을 Furnace 가 연 적이 있는가(ServerBrands). 브랜드를 더하기 전에 물을 것. */
+    public static boolean usedByFurnace(LevelData levelData, String currentBrand) {
+        return levelData.serverBrands.contains("Furnace") || levelData.serverBrands.contains(currentBrand);
+    }
+
     /**
-     * @param universe  월드 컨테이너(--universe)
-     * @param levelName level-name(또는 --world)
-     * @param worldDir  universe/levelName — 잠근 월드 폴더
-     * @param levelData 이미 읽은(또는 새로 만든) level.dat — 엔드를 가져오면 DragonFight 를 채운다
+     * @param universe    월드 컨테이너(--universe)
+     * @param levelName   level-name(또는 --world)
+     * @param worldDir    universe/levelName — 잠근 월드 폴더
+     * @param levelData   이미 읽은(또는 새로 만든) level.dat — Paper 폴더를 이어 쓰면 갈라진 상태·DragonFight 를 채운다
+     * @param usedByFurnace {@link #usedByFurnace} — 두 자리에 다 청크가 있을 때 어느 쪽이 쓰던 것인지 가른다
      */
-    public static Result run(Path universe, String levelName, Path worldDir, LevelData levelData) throws IOException {
-        Outcome nether = importDim(universe, levelName, worldDir, Dim.NETHER);
-        Outcome end = importDim(universe, levelName, worldDir, Dim.END);
-        if (nether == Outcome.IMPORTED) importState(universe, levelName, Dim.NETHER, levelData);
-        if (end == Outcome.IMPORTED) importState(universe, levelName, Dim.END, levelData);
+    public static Result run(Path universe, String levelName, Path worldDir, LevelData levelData, boolean usedByFurnace) throws IOException {
+        Placement nether = place(universe.resolve(levelName + Dim.NETHER.worldSuffix), worldDir, Dim.NETHER.folder, Dim.NETHER.levelKey, levelData, usedByFurnace);
+        Placement end = place(universe.resolve(levelName + Dim.END.worldSuffix), worldDir, Dim.END.folder, Dim.END.levelKey, levelData, usedByFurnace);
         boolean fight = false;
-        if (end == Outcome.IMPORTED) {
+        if (end.outcome() == Outcome.IMPORTED) {
             // CraftBukkit 은 엔드 월드의 PrimaryLevelData(<level>_the_end/level.dat)에 드래곤 전투를 저장한다.
             // 주 level.dat 의 DragonFight 는 기본값이라 그대로 두면 드래곤·관문 상태를 잃는다.
-            NbtCompound df = readDragonFight(universe.resolve(levelName + Dim.END.worldSuffix).resolve(LevelStorage.LEVEL_DAT));
+            Path dat = end.root().resolve(LevelStorage.LEVEL_DAT);
+            NbtCompound df = readDragonFight(dat);
             if (df != null) {
                 levelData.dragonFight = df;
                 fight = true;
-                log.info(Lang.t("import.dragon-fight", universe.resolve(levelName + Dim.END.worldSuffix).resolve(LevelStorage.LEVEL_DAT)));
+                log.info(Lang.t("import.dragon-fight", dat));
             }
         }
         return new Result(nether, end, fight);
     }
 
-    /** CraftBukkit 은 차원마다 level.dat 이 따로다: 주 월드와 다른 규칙·시간·날씨·스폰을 그 차원의 갈라진 상태로 가져온다. */
-    private static void importState(Path universe, String levelName, Dim dim, LevelData levelData) {
-        importState(universe.resolve(levelName + dim.worldSuffix), dim.levelKey, levelData);
-    }
-
-    private static void importState(Path bukkitWorld, String levelKey, LevelData levelData) {
-        Path file = bukkitWorld.resolve(LevelStorage.LEVEL_DAT);
-        NbtCompound data = BukkitWorldReport.readData(file);
-        NbtCompound state = data == null ? null : org.domi.furnace.server.world.DimensionState.ofLevelDat(data, levelData);
-        if (state == null) return;
-        levelData.dimensionState.put(levelKey, state);
-        log.info(Lang.t("import.dimension-state", file, state.getCompound("GameRules").tags()));
-    }
-
-    private static Outcome importDim(Path universe, String levelName, Path worldDir, Dim dim) throws IOException {
-        return importFolder(universe.resolve(levelName + dim.worldSuffix), worldDir, dim.folder);
-    }
-
-    /** 데이터 팩이 더한 차원: {@code <level>_<이름공간>_<경로>/dimensions/<이름공간>/<경로>} 를 주 월드로 복사하고 갈라진 상태도 가져온다. */
-    public static Outcome runPack(Path universe, String levelName, Path worldDir, org.domi.furnace.server.world.DimensionType type, LevelData levelData) throws IOException {
+    /** 데이터 팩이 더한 차원: {@code <level>_<이름공간>_<경로>/dimensions/<이름공간>/<경로>}. */
+    public static Placement runPack(Path universe, String levelName, Path worldDir, org.domi.furnace.server.world.DimensionType type, LevelData levelData,
+                                    boolean usedByFurnace) throws IOException {
         Path bukkitWorld = universe.resolve(org.domi.furnace.server.world.PackDimensions.worldName(levelName, type.levelKey())).normalize();
-        Outcome o = importFolder(bukkitWorld, worldDir, type.folder());
-        if (o == Outcome.IMPORTED) importState(bukkitWorld, type.levelKey(), levelData);
-        return o;
+        return place(bukkitWorld, worldDir, type.folder(), type.levelKey(), levelData, usedByFurnace);
     }
 
-    private static Outcome importFolder(Path bukkitWorld, Path worldDir, String folder) throws IOException {
-        Path src = bukkitWorld.resolve(folder);
-        Path dest = worldDir.resolve(folder);
+    private static Placement place(Path bukkitWorld, Path worldDir, String folder, String levelKey, LevelData levelData, boolean usedByFurnace) throws IOException {
         Path tmp = worldDir.resolve(folder + TMP_SUFFIX);
-        if (!Files.isDirectory(src, LinkOption.NOFOLLOW_LINKS)) {
-            if (Files.exists(tmp)) deleteTree(tmp);   // 원본이 사라졌으면 남은 임시 폴더만 치운다
-            return Outcome.NONE;
-        }
-        if (Files.exists(dest, LinkOption.NOFOLLOW_LINKS) && containsFile(dest)) {
-            if (Files.isRegularFile(dest.resolve(MARKER), LinkOption.NOFOLLOW_LINKS)) {
-                log.debug("{} 는 이미 {} 에서 가져왔다", dest, src);
-            } else {
-                log.warn(Lang.t("import.both-present", src, dest, dest, dest));
-            }
-            return Outcome.SKIPPED_EXISTING;
-        }
-        log.info(Lang.t("import.detected", src, dest));
-        if (Files.exists(tmp, LinkOption.NOFOLLOW_LINKS)) {
+        if (Files.isDirectory(tmp, LinkOption.NOFOLLOW_LINKS)) {
             log.info(Lang.t("import.stale-temp", tmp));
             deleteTree(tmp);
         }
-        Files.createDirectories(tmp.getParent());
-        long[] stats = copyTree(src, tmp);
-        // 가져온 폴더 표시 — 다음 기동부터 "둘 다 있다" 경고를 내지 않는다(바닐라는 모르는 파일을 무시한다).
-        Files.writeString(tmp.resolve(MARKER), src.toAbsolutePath().normalize() + System.lineSeparator());
-        // 빈 폴더만 남은 dest(파일 0개)는 우리가 지워도 잃는 것이 없다.
-        if (Files.exists(dest, LinkOption.NOFOLLOW_LINKS)) deleteTree(dest);
-        try {
-            Files.move(tmp, dest, StandardCopyOption.ATOMIC_MOVE);
-        } catch (java.nio.file.AtomicMoveNotSupportedException e) {
-            Files.move(tmp, dest);
+        Path old = worldDir.resolve(folder);
+        if (oldFolderInUse(old, bukkitWorld.resolve(folder), usedByFurnace)) {
+            return moveFromMainWorld(old, bukkitWorld, folder) ? new Placement(bukkitWorld, Outcome.MOVED) : new Placement(worldDir, Outcome.KEPT);
         }
-        log.info(Lang.t("import.done", dest, stats[0], stats[1], bukkitWorld));
-        return Outcome.IMPORTED;
+        Path dat = bukkitWorld.resolve(LevelStorage.LEVEL_DAT);
+        if (!Files.isRegularFile(dat)) return new Placement(bukkitWorld, Outcome.NONE);
+        NbtCompound data = BukkitWorldReport.readData(dat);
+        if (data != null && DimensionLevelDat.writtenByFurnace(data)) return new Placement(bukkitWorld, Outcome.NONE);
+        log.info(Lang.t("import.in-place", bukkitWorld));
+        // CraftBukkit 은 차원마다 level.dat 이 따로다: 주 월드와 다른 규칙·시간·날씨·스폰을 그 차원의 갈라진 상태로 가져온다
+        NbtCompound state = data == null ? null : org.domi.furnace.server.world.DimensionState.ofLevelDat(data, levelData);
+        if (state != null) {
+            levelData.dimensionState.put(levelKey, state);
+            log.info(Lang.t("import.dimension-state", dat, state.getCompound("GameRules").tags()));
+        }
+        return new Placement(bukkitWorld, Outcome.IMPORTED);
+    }
+
+    /** 주 월드 폴더 안의 옛 자리에 있는 것이 쓰던 데이터인가. 안 쓰는 것은 여기서 치운다. */
+    private static boolean oldFolderInUse(Path old, Path dest, boolean usedByFurnace) throws IOException {
+        if (!Files.exists(old, LinkOption.NOFOLLOW_LINKS)) return false;
+        if (Files.isDirectory(old, LinkOption.NOFOLLOW_LINKS) && !containsFile(old)) {
+            deleteTree(old);   // 파일이 없는 빈 폴더
+            return false;
+        }
+        if (Files.exists(old.resolve(IGNORED))) return false;
+        if (!hasChunks(old) && Files.isDirectory(dest) && containsFile(dest)) return false;   // 플러그인이 옛 경로에 쓴 파일 따위 — 그대로 둔다
+        if (usedByFurnace || !hasChunks(dest)) return true;
+        // Paper 에서 처음 넘어온 서버: Paper 는 자기 폴더만 쓰고 주 월드 폴더 안의 것은 옛 바닐라 시절 것이다
+        Path world = dest;
+        for (int i = old.getFileName().toString().startsWith("DIM") ? 1 : 3; i > 0; i--) world = world.getParent();
+        Path aside = asideName(world);
+        Path to = aside.resolve(world.relativize(dest).toString());
+        try {
+            Files.createDirectories(to.getParent());
+            Files.move(old, to, StandardCopyOption.ATOMIC_MOVE);
+            log.warn(Lang.t("import.unused-set-aside", dest, old, to));
+        } catch (IOException e) {
+            Files.writeString(old.resolve(IGNORED), dest.toAbsolutePath().normalize() + System.lineSeparator());
+            log.warn(Lang.t("import.unused-left", dest, old));
+        }
+        return false;
+    }
+
+    /** 옛 자리의 차원 폴더를 Paper 자리로 이름만 바꿔 옮긴다. 못 옮기면 모두 되돌리고 false. */
+    private static boolean moveFromMainWorld(Path old, Path bukkitWorld, String folder) {
+        Path dest = bukkitWorld.resolve(folder), aside = null;
+        for (Path p : new Path[] {old, bukkitWorld}) {
+            if (Files.exists(p, LinkOption.NOFOLLOW_LINKS) && !Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) {   // 운영자가 다른 디스크로 이어 둔 링크 등
+                log.warn(Lang.t("import.move-link", p, old));
+                return false;
+            }
+        }
+        try {
+            if (Files.exists(bukkitWorld, LinkOption.NOFOLLOW_LINKS) && containsFile(bukkitWorld)) {
+                // 그 자리에 다른 월드가 있다(전에 복사해 온 Paper 원본, 옛 백업을 되돌린 뒤 등). 통째로 치운다 — level.dat 만 남으면 그 상태를 잘못 가져온다
+                aside = asideName(bukkitWorld);
+                Files.move(bukkitWorld, aside, StandardCopyOption.ATOMIC_MOVE);
+            } else if (Files.exists(dest, LinkOption.NOFOLLOW_LINKS)) {
+                deleteTree(dest);   // 파일이 없는 빈 폴더
+            }
+            Files.createDirectories(dest.getParent());
+            Files.move(old, dest, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) {
+            log.warn(Lang.t("import.move-failed", old, dest), e);
+            if (aside != null && Files.exists(aside)) {
+                try {
+                    if (Files.exists(bukkitWorld)) deleteTree(bukkitWorld);   // 방금 만든 빈 폴더뿐
+                    Files.move(aside, bukkitWorld, StandardCopyOption.ATOMIC_MOVE);
+                } catch (IOException e2) {
+                    log.warn(Lang.t("import.aside-not-restored", aside, bukkitWorld), e2);
+                }
+            }
+            return false;
+        }
+        log.info(Lang.t("import.moved", old, dest));
+        if (aside != null) log.warn(Lang.t("import.replaced-set-aside", bukkitWorld, aside));
+        return true;
+    }
+
+    /** 치워 둘 새 폴더 이름(없는 이름). */
+    private static Path asideName(Path world) {
+        String base = world.getFileName() + ".replaced-" + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        Path p = world.resolveSibling(base);
+        for (int i = 2; Files.exists(p, LinkOption.NOFOLLOW_LINKS); i++) p = world.resolveSibling(base + "-" + i);
+        return p;
+    }
+
+    /** 차원 폴더에 지역 파일이 하나라도 있는가. */
+    private static boolean hasChunks(Path dim) throws IOException {
+        for (String sub : new String[] {"region", "entities", "poi"}) {
+            Path d = dim.resolve(sub);
+            if (!Files.isDirectory(d)) continue;
+            try (var ds = Files.newDirectoryStream(d, "*.mca")) {
+                if (ds.iterator().hasNext()) return true;
+            }
+        }
+        return false;
     }
 
     /** <level>_the_end/level.dat 의 Data.DragonFight. 없거나 읽지 못하면 null(경고만). */
@@ -227,29 +299,6 @@ public final class BukkitWorldImport {
         try (Stream<Path> s = Files.walk(dir)) {
             return s.anyMatch(p -> !Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS));
         }
-    }
-
-    /** src 를 dst(없어야 함)로 통째 복사. 심볼릭 링크는 따라가지 않고 링크 그대로 복사한다. 반환 {파일 수, 바이트}. */
-    private static long[] copyTree(Path src, Path dst) throws IOException {
-        long[] stats = new long[2];
-        Files.walkFileTree(src, new SimpleFileVisitor<>() {
-            @Override
-            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-                Files.createDirectory(dst.resolve(src.relativize(dir).toString()));
-                return FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                if (file.getFileName().toString().equals("session.lock")) return FileVisitResult.CONTINUE;
-                Files.copy(file, dst.resolve(src.relativize(file).toString()),
-                        StandardCopyOption.COPY_ATTRIBUTES, LinkOption.NOFOLLOW_LINKS);
-                stats[0]++;
-                stats[1] += attrs.size();
-                return FileVisitResult.CONTINUE;
-            }
-        });
-        return stats;
     }
 
     private static void deleteTree(Path root) throws IOException {

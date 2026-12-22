@@ -34,7 +34,7 @@ class LevelStorageSource {
 
     /**
      * 그 월드의 저장 손잡이(CraftBukkit {@code ServerLevel.convertable} 과 같은 모양): 컨테이너 = 레벨 폴더의 부모, 레벨 이름 = 레벨 폴더 이름,
-     * 차원 = 차원 줄기 키. 기본 세 차원은 주 월드 폴더를 같이 쓰므로 네더의 {@code getDimensionPath(NETHER)} 는 서버가 청크를 두는 world/DIM-1 이다.
+     * 차원 = 차원 줄기 키. 네더의 {@code getDimensionPath(NETHER)} 는 서버가 청크를 두는 world_nether/DIM-1 이다.
      */
     public static LevelStorageAccess furnaceAccess(org.domi.furnace.api.world.World world, ResourceKey<LevelStem> stem) {
         Path level = world.levelFolder().toAbsolutePath().normalize();

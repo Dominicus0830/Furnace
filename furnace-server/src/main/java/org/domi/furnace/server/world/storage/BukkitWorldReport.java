@@ -71,8 +71,13 @@ public final class BukkitWorldReport {
         for (String f : new String[] {"bukkit.yml", "spigot.yml", "config/paper-global.yml", "paper.yml"}) {
             if (Files.isRegularFile(serverDir.resolve(f))) return true;
         }
-        return Files.isDirectory(universe.resolve(levelName + BukkitWorldImport.Dim.NETHER.worldSuffix))
-                || Files.isDirectory(universe.resolve(levelName + BukkitWorldImport.Dim.END.worldSuffix));
+        // 폴더가 있다는 것만으로는 모른다 — Furnace 도 같은 배치를 쓴다
+        for (BukkitWorldImport.Dim dim : BukkitWorldImport.Dim.values()) {
+            Path dat = universe.resolve(levelName + dim.worldSuffix).resolve(LevelStorage.LEVEL_DAT);
+            NbtCompound data = Files.isRegularFile(dat) ? readData(dat) : null;
+            if (data != null && !DimensionLevelDat.writtenByFurnace(data)) return true;
+        }
+        return false;
     }
 
     /** 파일을 쓰지 않는 분석(시험용으로 따로 둠). */
@@ -83,6 +88,7 @@ public final class BukkitWorldReport {
             if (!Files.isDirectory(bukkitWorld, LinkOption.NOFOLLOW_LINKS)) continue;
             String label = levelName + dim.worldSuffix;
             NbtCompound data = readData(bukkitWorld.resolve(LevelStorage.LEVEL_DAT));
+            if (data != null && DimensionLevelDat.writtenByFurnace(data)) continue;   // Furnace 가 쓰던 폴더
             // 이번이나 전에 가져왔으면 규칙·시간·날씨도 함께 왔다(BukkitWorldImport.importState)
             boolean taken = (dim == BukkitWorldImport.Dim.NETHER ? imported.nether() : imported.end()) == BukkitWorldImport.Outcome.IMPORTED
                     || main.dimensionState.containsKey(dim.levelKey);
@@ -142,7 +148,7 @@ public final class BukkitWorldReport {
                 out.add(new ExtraWorld(name, null, Lang.t("bukkitreport.level-dat-unreadable")));
                 continue;
             }
-            if (data.contains(LevelData.FURNACE_WORLD)) continue;   // Furnace 가 만든 월드
+            if (data.contains(LevelData.FURNACE_WORLD) || DimensionLevelDat.writtenByFurnace(data)) continue;   // Furnace 가 만든 월드
             if (!WorldCreator.isValidName(name)) {   // 예외 문구를 읽지 않고 이름 규칙을 먼저 본다
                 out.add(new ExtraWorld(name, null, Lang.t("bukkitreport.bad-name")));
                 continue;
