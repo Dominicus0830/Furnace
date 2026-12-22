@@ -1922,6 +1922,9 @@ public final class ServerCore {
             @Override public org.domi.furnace.api.worldgen.ChunkGenerationHooks generationHooks(String key) {
                 return pluginHost.generationHooks(key);
             }
+            @Override public org.domi.furnace.api.storage.WorldStorageProvider worldStorage(String key) {
+                return pluginHost.worldStorage(key);
+            }
         });
     }
 

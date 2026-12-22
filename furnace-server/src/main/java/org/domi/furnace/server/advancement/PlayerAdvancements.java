@@ -87,6 +87,8 @@ public final class PlayerAdvancements {
 
     public PlayerAdvancements(Path worldDir, java.util.UUID uuid, AdvancementManager manager, Host host) {
         this.file = worldDir.resolve("advancements").resolve(uuid + ".json");
+        this.backend = org.domi.furnace.server.entity.PlayerStorages.of(worldDir);
+        this.uuid = uuid;
         this.host = host;
         this.manager = manager;
         load();
@@ -94,9 +96,36 @@ public final class PlayerAdvancements {
 
     // ------------------------------------------------------------------ 읽기·쓰기
 
+    /** 플러그인 저장 백엔드(점검 묶음 마 2부). null 이면 바닐라 파일. */
+    private final org.domi.furnace.server.entity.PlayerStorages.Bound backend;
+    private final java.util.UUID uuid;
+    /** 백엔드에서 읽지 못했다 — 이번 접속 동안 저장하지 않는다(빈 진행으로 백엔드의 것을 덮지 않게). */
+    private volatile boolean loadFailed;
+
+    /** 읽을 것(없으면 null). 백엔드면 그 바이트, 아니면 파일. */
+    private Reader openReader() throws IOException {
+        if (backend == null) return Files.isRegularFile(file) ? Files.newBufferedReader(file, StandardCharsets.UTF_8) : null;
+        byte[] bytes;
+        try {
+            bytes = backend.read(org.domi.furnace.api.storage.PlayerStorage.Kind.ADVANCEMENTS, uuid);
+        } catch (org.domi.furnace.server.world.anvil.StorageBackendException e) {
+            loadFailed = true;
+            log.error(org.domi.furnace.server.i18n.Lang.t("storage.player-stats-not-loaded", "advancements", uuid), e);
+            return null;
+        }
+        return bytes == null ? null : new java.io.StringReader(new String(bytes, StandardCharsets.UTF_8));
+    }
+
     private synchronized void load() {
-        if (Files.isRegularFile(file)) {
-            try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+        Reader opened;
+        try {
+            opened = openReader();
+        } catch (IOException e) {
+            log.error("Couldn't parse player advancements in {}", file, e);
+            opened = null;
+        }
+        if (opened != null) {
+            try (Reader r = opened) {
                 JsonObject root = JsonParser.parseReader(r).getAsJsonObject();
                 List<Map.Entry<ResourceId, AdvancementProgress>> loaded = new ArrayList<>();
                 for (var e : root.entrySet()) {
@@ -148,6 +177,17 @@ public final class PlayerAdvancements {
             root.add(e.getKey().toString(), o);
         }
         root.addProperty("DataVersion", DATA_VERSION);
+        if (backend != null) {
+            if (loadFailed) return;   // 읽지 못한 진행을 빈 것으로 덮지 않는다
+            try {
+                java.io.StringWriter sw = new java.io.StringWriter();
+                GSON.toJson(root, GSON.newJsonWriter(sw));
+                backend.write(org.domi.furnace.api.storage.PlayerStorage.Kind.ADVANCEMENTS, uuid, sw.toString().getBytes(StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                log.error("Couldn't save player advancements to {}", file, e);
+            }
+            return;
+        }
         try {
             Files.createDirectories(file.getParent());
             try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {

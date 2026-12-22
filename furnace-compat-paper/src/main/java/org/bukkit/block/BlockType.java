@@ -12,6 +12,9 @@ public interface BlockType extends Keyed {
     /** 대응하는 재료. */
     Material asMaterial();
 
+    /** Paper: 이 월드에서 기능 플래그로 켜져 있는가. */
+    default boolean isEnabledByFeature(org.bukkit.World world) { return org.bukkit.Bukkit.getDataPackManager().isEnabledByFeature(this, world); }
+
     /** Paper: 대응하는 아이템 종류가 있는가(AIR 는 있다). */
     default boolean hasItemType() { return asMaterial().isItem(); }
 

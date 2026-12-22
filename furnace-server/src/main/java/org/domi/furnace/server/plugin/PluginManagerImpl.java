@@ -104,6 +104,12 @@ public final class PluginManagerImpl implements PluginManager {
         return b == null ? null : b.generationHooks();
     }
 
+    /** 플러그인 저장 백엔드(부트스트랩이 없으면 null). */
+    public StorageStore storage() {
+        PluginBootstrapper b = boot;
+        return b == null ? null : b.storage();
+    }
+
     /** 다른 서버 소프트웨어 형식(Bukkit 등) 플러그인을 한 번이라도 올렸는가 — world.tick-when-empty=auto 가 Paper 쪽으로 간다. */
     private volatile boolean foreignLoaded;
 
@@ -448,6 +454,7 @@ public final class PluginManagerImpl implements PluginManager {
         host.packetsImpl().unregisterAll(p);
         host.services().unregisterAll(p);   // 이 플러그인이 올린 서비스 제공자
         host.translations().unregisterAll(p);   // 이 플러그인이 올린 번역 저장소
+        host.itemBehaviors().removeAll(p);   // 아이템 동작(바닐라로 돌아간다)
         host.virtualImpl().removeAll(p);   // 가상 엔티티·가짜 탭 줄
         host.entityViewsImpl().removeAll(p);   // 보이기·숨기기·변장 규칙
         host.playerViewsImpl().removeAll(p);   // 가상 블록·바이옴 층, 장비 덮어쓰기, 개인 보더
@@ -465,6 +472,11 @@ public final class PluginManagerImpl implements PluginManager {
             host.chunkTicketsImpl().releaseAll(p);   // 청크 티켓
         } catch (RuntimeException e) {
             log.warn(Lang.t("plugin.cleanup-chunk-tickets-failed", l.description().name()), e);
+        }
+        try {
+            host.tickZonesImpl().removeAll(p);   // 틱 구역
+        } catch (RuntimeException e) {
+            log.warn(Lang.t("plugin.cleanup-tick-zones-failed", l.description().name()), e);
         }
         // 설명 파일의 그 노드가 아직 올라 있을 때만 지운다 — 다른 플러그인이 같은 이름을 갈아 끼웠으면 그것은 남긴다
         for (Permission perm : l.description().permissions()) host.permissionsImpl().unregister(perm);
