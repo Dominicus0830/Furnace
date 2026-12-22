@@ -16,7 +16,7 @@
 ## PlayerLaunchProjectileEvent · PlayerElytraBoostEvent (월드 밖 엔티티 길 확정)
 - 앞 노트의 "새 Backing 필요" 판단은 틀렸다. 스폰 이벤트(CreatureSpawn·ProjectileLaunch)가 이미 `EntityHandle.of(host, 아직 월드에 없는 서버 엔티티)` 를 싣고, 그 핸들의 `stateNow` 는 "엔티티를 따라가는 대기열이 쥔 서버 엔티티"를 직접 읽고 써서 월드 목록에 오르기 전에도 소유 스레드(이벤트 처리기 안)에서 바로 동작한다. 같은 길을 쓰므로 분리 핸들·조작 재생은 필요 없다. 호환 `Compat.entity` 도 같은 핸들을 Craft 엔티티로 감싼다.
 - Paper 순서(javap): 눈덩이·달걀·진주·경험치 병·물약·바람 충격구는 만들고 `shootFromRotation` 한 뒤 이벤트 → 취소·`addFreshEntity` 실패면 `updateInventory` + FAIL, 아니면 통계 → `shouldConsume` 이면 소모, 아니면 손 다시 보내기. 폭죽(블록 위)은 취소·넣기 실패 → FAIL, 폭죽 부스트는 취소·넣기 실패여도 결과는 SUCCESS(손 아이템 그대로)이고 손만 다시 보낸다. 이전 서버는 부스트 실패를 FAIL 로 돌렸다(Paper 와 다름) — 고쳤다.
-- 삼지창 던지기(TridentItem)도 Paper 가 같은 이벤트를 부르지만 Furnace 서버의 삼지창은 RangedWeapons 쪽 별도 길이라 이번엔 넣지 않았다.
+- 삼지창(TridentItem.releaseUsing)도 같은 이벤트를 부른다: `Tridents.release` 가 쏜 직후 월드에 넣기 전에 부르고, 취소면 손·내구도 그대로 되돌리며, consume 을 끄면 던진 뒤에도 손에 그대로 둔다(내구도도 안 씀). Paper 는 내구도를 이벤트 뒤 shouldConsume 일 때만 깎는데 Furnace 는 먼저 깎고 되돌리는 순서라 결과는 같다.
 
 ## PlayerLinksSendEvent · 플레이어 일찍 만들기 (도미니코 선택 A, Paper 와 같음 확인)
 - Paper 는 `PlayerList.canPlayerLogin`(PlayerLoginEvent 앞)에서 `new ServerPlayer(server, 오버월드, profile, ClientInformation.createDefault())` 를 만들어 구성 리스너에 넘기고, `getPlayerForLogin` 이 같은 객체를 재사용하며(`updateOptions` 만 갱신) 저장 데이터는 `placeNewPlayer` 에서 읽는다. 생성자는 월드 공유 스폰에 놓는다. 구성 단계 `PlayerLinksSendEvent` 는 이 객체의 CraftPlayer 를 싣는다.

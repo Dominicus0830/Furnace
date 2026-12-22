@@ -383,6 +383,9 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     public void setTicksFrozen(int ticks) { if (writable()) e.setTicksFrozen(ticks); }
 
     @Override
+    public String entitySpawnReason() { check(); return e.spawnReason(); }
+
+    @Override
     public double[] spawnOrigin() { check(); return e.spawnOrigin(); }
 
     @Override
@@ -995,6 +998,18 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void setTridentDealtDamage(boolean v) { if (writable()) trident().setDealtDamage(v); }
 
         @Override public java.util.UUID projectileOwner() { check(); return p.ownerUuid(); }
+
+        @Override
+        public org.domi.furnace.api.world.BlockPos projectileDispenser() {
+            check();
+            var at = p.dispenserSource();
+            return at == null ? null : new org.domi.furnace.api.world.BlockPos(at.x(), at.y(), at.z());
+        }
+
+        @Override
+        public void setProjectileDispenser(org.domi.furnace.api.world.BlockPos at) {
+            if (writable()) p.setDispenserSource(at == null ? null : new org.domi.furnace.server.block.Pos(at.x(), at.y(), at.z()));
+        }
 
         @Override
         public void setProjectileOwner(java.util.UUID owner) {

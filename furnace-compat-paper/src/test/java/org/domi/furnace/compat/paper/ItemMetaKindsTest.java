@@ -60,7 +60,10 @@ class ItemMetaKindsTest {
         String base = "org.bukkit.craftbukkit.inventory.";
         java.util.Set<String> done = java.util.Set.of(base + "CraftMetaItem", base + "CraftMetaArmor", base + "CraftMetaColorableArmor",
                 base + "CraftMetaLeatherArmor", base + "CraftMetaSkull", base + "CraftMetaBanner", base + "CraftMetaMap", base + "CraftMetaPotion",
-                base + "CraftMetaFirework", base + "CraftMetaCharge", base + "CraftMetaBook", base + "CraftMetaBookSigned", base + "CraftMetaKnowledgeBook");
+                base + "CraftMetaFirework", base + "CraftMetaCharge", base + "CraftMetaBook", base + "CraftMetaBookSigned", base + "CraftMetaKnowledgeBook",
+                base + "CraftMetaEnchantedBook", base + "CraftMetaBundle", base + "CraftMetaCompass", base + "CraftMetaCrossbow",
+                base + "CraftMetaSuspiciousStew", base + "CraftMetaSpawnEgg", base + "CraftMetaTropicalFishBucket", base + "CraftMetaAxolotlBucket",
+                base + "CraftMetaOminousBottle", base + "CraftMetaMusicInstrument", base + "CraftMetaBlockState", base + "CraftMetaShield");
         java.util.List<String> wrong = new java.util.ArrayList<>();
         java.util.Map<String, Integer> pending = new java.util.TreeMap<>();
         int matched = 0;

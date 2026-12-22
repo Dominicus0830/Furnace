@@ -82,6 +82,7 @@ public interface CustomBlockBehavior {
     /**
      * 이 칸이 다른 사용자 블록의 복사로 생겼다(/clone·구조물 블록·템플릿 배치). 데이터와 아이템 칸은 이미 옮겨져 있고 {@link #placed} 는 불리지 않는다.
      * 데이터에 든 유일한 값(짝 엔티티 UUID 등)을 새로 정할 자리. 배치가 모두 끝난 뒤 불린다.
+     * 청크 생성 중에 템플릿이 놓은 칸은 그 청크가 월드에 붙은 뒤(종류가 그때 등록돼 있지 않으면 등록될 때) 한 번 불린다.
      */
     default void copied(CustomBlock block) {}
 

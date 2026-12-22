@@ -25,6 +25,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      * 리스폰 지점이 없거나 그 블록이 없어졌으면 empty. 그 둘레 청크를 동기로 본다(없으면 불러온다). region·전역 스레드에서는 그 region 을 빌려 보고,
      * 빌릴 수 없으면 IllegalStateException.
      */
+    /** 죽어 있으면(또는 크레딧 화면이면) 리스폰 단추를 누른 것처럼 되살린다. 아니면 아무것도 하지 않는다. 연결 스레드에서 이뤄진다. */
+    default void requestRespawn() { throw new UnsupportedOperationException("requestRespawn"); }
+
     default java.util.Optional<org.domi.furnace.api.world.Location> respawnLocationNow() { throw new UnsupportedOperationException("respawnLocationNow"); }
 
     /**

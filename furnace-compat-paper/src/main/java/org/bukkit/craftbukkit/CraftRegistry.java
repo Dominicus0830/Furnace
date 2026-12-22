@@ -32,6 +32,30 @@ public class CraftRegistry<B extends Keyed, M> implements Registry<B> {
     @Override
     public String toString() { return body.toString(); }
 
+    @Override
+    public boolean hasTag(io.papermc.paper.registry.tag.TagKey<B> key) {
+        String id = serverId();
+        return key.registryKey().key().asString().equals(id)
+                && org.domi.furnace.compat.paper.CompatTags.registries().tag(id, key.key().asString()).isPresent();
+    }
+
+    /** 내용은 물을 때마다 읽는다(데이터 팩 리로드 뒤 새 내용 — Paper 의 이름 붙은 태그 묶음과 같다). */
+    @Override
+    public io.papermc.paper.registry.tag.Tag<B> getTag(io.papermc.paper.registry.tag.TagKey<B> key) {
+        if (!hasTag(key)) throw new java.util.NoSuchElementException("No tag " + key + " found");
+        String id = key.registryKey().key().asString(), tag = key.key().asString();
+        return new io.papermc.paper.registry.set.NamedRegistryKeySetImpl<>(key, () ->
+                org.domi.furnace.compat.paper.CompatTags.registries().tag(id, tag).orElse(java.util.List.of()).stream()
+                        .map(e -> io.papermc.paper.registry.TypedKey.create(key.registryKey(), net.kyori.adventure.key.Key.key(e))).toList());
+    }
+
+    private String serverId() {
+        for (var e : io.papermc.paper.registry.PaperRegistries.all()) {
+            if (e.registry().get() == this) return e.serverId();
+        }
+        throw new UnsupportedOperationException(this + " doesn't have tags");
+    }
+
     /** Paper CraftRegistry.getMinecraftRegistry() — 서버의 레지스트리 묶음(T-264, 덫 계측 11-23 에서 6개 플러그인이 리플렉션으로 부름). */
     public static net.minecraft.core.RegistryAccess getMinecraftRegistry() { return net.minecraft.core.RegistryAccess.SERVER; }
 
