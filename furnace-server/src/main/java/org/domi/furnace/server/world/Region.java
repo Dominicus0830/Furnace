@@ -1185,6 +1185,13 @@ public final class Region {
         return c == null ? ChunkSection.AIR : c.getBlock(x & 15, y, z & 15);
     }
 
+    /** 클라이언트에 보낼 칸 상태(다른 모양으로 보이는 사용자 블록이면 그 모양). 이 region 스레드에서만. */
+    public int clientBlock(int x, int y, int z) {
+        world.assertOwns(this);
+        ChunkColumn c = world.loadedChunk(x >> 4, z >> 4);
+        return c == null ? ChunkSection.AIR : org.domi.furnace.server.block.CustomBlockHooks.clientState(c, x & 15, y, z & 15, c.getBlock(x & 15, y, z & 15));
+    }
+
     /** 바이옴 quart 의 레지스트리 id(청크가 없거나 이 region 것이 아니면 -1). 이 region 스레드에서만. */
     /** ownedChunk 와 같은 답을 레벨의 조회 캐시로(레벨이 아직 없으면 바로 찾는다). */
     private ChunkColumn cachedChunk(int cx, int cz) {
@@ -2759,6 +2766,10 @@ public final class Region {
 
             public void sendBlockUpdate(org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos) {
                 org.domi.furnace.server.plugin.ClientResync.block(p, level, pos);
+            }
+
+            public void clientBreakSpeed(double factor) {
+                p.clientBreakSpeed(factor);
             }
 
             public boolean allowBreak(org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos, int state) {

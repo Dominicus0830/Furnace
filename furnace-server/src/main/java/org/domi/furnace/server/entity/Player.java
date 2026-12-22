@@ -2040,7 +2040,42 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         pairingAttributesSnap = first ? pkt : org.domi.furnace.server.net.protocol.play.UpdateAttributes.snapshot(entityId, map.syncable());
         send(pkt);
         vitals.broadcastToTrackers(pkt);
+        if (clientBreakSpeed != 1.0) {   // 진짜 값이 방금 나갔다 — 캐는 중인 사용자 블록 배율을 다시 씌운다
+            for (var i : out) if (i.attribute() == org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED) { sendClientBreakSpeed(); break; }
+        }
     }
+
+    /** 본인 클라이언트에만 보인 block_break_speed 배율(1 = 진짜 값). 서버 속성은 바꾸지 않는다. region 스레드 전용. */
+    private double clientBreakSpeed = 1.0;
+    /** 클라이언트에만 붙이는 수정자 id(서버 속성 맵에는 없다). */
+    static final String CLIENT_BREAK_SPEED_MODIFIER = "furnace:custom_block_break_speed";
+
+    /**
+     * 캐는 칸이 다른 모양으로 보이는 사용자 블록일 때: 클라이언트가 그 모양으로 예측하는 캐기 진행이 서버 진행과 같도록 block_break_speed 를
+     * 그 플레이어에게만 factor 배로 보인다(진짜 기본값·수정자 + 곱하기 수정자 하나). 1 이면 진짜 값으로 되돌린다. region 스레드 전용.
+     */
+    public void clientBreakSpeed(double factor) {
+        if (!(factor >= 0.0) || Double.isInfinite(factor)) factor = 1.0;
+        if (factor == clientBreakSpeed) return;
+        clientBreakSpeed = factor;
+        sendClientBreakSpeed();
+    }
+
+    private void sendClientBreakSpeed() {
+        var real = attributes().get(org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED);
+        if (real == null) return;
+        var shown = new org.domi.furnace.server.attribute.AttributeInstance(real.attribute(), () -> {});
+        shown.setBaseValue(real.baseValue());
+        for (var m : real.modifiers().values()) shown.addOrReplaceModifier(m);
+        if (clientBreakSpeed != 1.0) {
+            shown.addOrReplaceModifier(new org.domi.furnace.server.attribute.AttributeModifier(CLIENT_BREAK_SPEED_MODIFIER, clientBreakSpeed - 1.0,
+                    org.domi.furnace.server.attribute.AttributeModifier.ADD_MULTIPLIED_TOTAL));
+        }
+        send(new org.domi.furnace.server.net.protocol.play.UpdateAttributes(entityId, java.util.List.of(shown)));
+    }
+
+    /** 시험용: 지금 클라이언트에 보인 캐기 배율. */
+    public double clientBreakSpeed() { return clientBreakSpeed; }
 
     /**
      * /attribute 가 맵에 직접 단 기본값과 수정자(장비·효과·달리기·위치 효과 수정자는 제외). PlayerAttributes.value 가 이것을 합쳐 쓴다.

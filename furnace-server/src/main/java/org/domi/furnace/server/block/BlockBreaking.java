@@ -45,6 +45,12 @@ public final class BlockBreaking {
 
         /** 부수기를 도중에 그만둠(BlockDamageAbortEvent). */
         default void blockDamageAbort(BlockLevel level, Pos pos) {}
+
+        /**
+         * 클라이언트 캐기 예측 배율: 클라이언트가 이 칸을 서버와 같은 속도로 캐도록 플레이어 block_break_speed 를 그 플레이어에게만 factor 배로 보인다
+         * (1 이면 진짜 값으로 되돌림). 다른 모양으로 보이는 사용자 블록만 1 이 아니다.
+         */
+        default void clientBreakSpeed(double factor) {}
     }
 
     /** BlockBreakEvent 가 정한 것: 허가, setDropItems, 떨굴 경험치. */
@@ -106,11 +112,13 @@ public final class BlockBreaking {
                 Boolean insta = host.blockDamage(level, pos, f >= 1.0F);   // Paper: 공기여도 f 는 1.0 으로 넘어간다
                 if (insta == null) return;
                 if (!air && insta) {
+                    setClientBreakSpeed(host, 1.0);
                     destroyAndAck(level, player, host, pos);
                 } else {
                     if (isDestroyingBlock) host.sendBlockUpdate(level, destroyPos);   // 다른 블록을 시작함(클라 즉시 파괴를 서버가 거부)
                     isDestroyingBlock = true;
                     destroyPos = pos;
+                    setClientBreakSpeed(host, air ? 1.0 : CustomBlockHooks.breakSpeedFactor(level, pos, state, player, f));
                     int i = (int) (f * 10.0F);
                     level.destroyBlockProgress(player.entityId(), pos, i);
                     lastSentState = i;
@@ -124,12 +132,14 @@ public final class BlockBreaking {
                         float f = BlockBehaviors.at(level, pos, state).getDestroyProgress(state, player, level, pos) * (float) (j + 1);
                         if (f >= 0.7F) {
                             isDestroyingBlock = false;
+                            setClientBreakSpeed(host, 1.0);
                             level.destroyBlockProgress(player.entityId(), pos, -1);
                             destroyAndAck(level, player, host, pos);
                             return;
                         }
                         if (!hasDelayedDestroy) {
                             isDestroyingBlock = false;
+                            setClientBreakSpeed(host, 1.0);
                             hasDelayedDestroy = true;
                             delayedDestroyPos = pos;
                             delayedTickStart = destroyProgressStart;
@@ -139,6 +149,7 @@ public final class BlockBreaking {
             }
             case ABORT_DESTROY_BLOCK -> {
                 isDestroyingBlock = false;
+                setClientBreakSpeed(host, 1.0);
                 if (!destroyPos.equals(pos)) level.destroyBlockProgress(player.entityId(), destroyPos, -1);   // 바닐라는 경고 로그도 남긴다
                 level.destroyBlockProgress(player.entityId(), pos, -1);
                 host.blockDamageAbort(level, pos);
@@ -176,10 +187,20 @@ public final class BlockBreaking {
                 level.destroyBlockProgress(player.entityId(), destroyPos, -1);
                 lastSentState = -1;
                 isDestroyingBlock = false;
+                setClientBreakSpeed(host, 1.0);
             } else {
                 incrementDestroyProgress(level, player, state, destroyPos, destroyProgressStart);
             }
         }
+    }
+
+    /** 지금 클라이언트에 보인 캐기 배율(1 = 진짜 값). 같은 값이면 다시 보내지 않는다. */
+    private double clientBreakSpeed = 1.0;
+
+    private void setClientBreakSpeed(Host host, double factor) {
+        if (factor == clientBreakSpeed) return;
+        clientBreakSpeed = factor;
+        host.clientBreakSpeed(factor);
     }
 
     private float incrementDestroyProgress(BlockLevel level, BreakerActor player, int state, Pos pos, int startTick) {

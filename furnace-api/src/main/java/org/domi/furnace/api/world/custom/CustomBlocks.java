@@ -12,7 +12,7 @@ import org.domi.furnace.api.world.World;
 
 /**
  * 새 블록 종류를 코드로 정의한다. 사용자 블록은 청크에 <b>바닐라 바탕 상태</b>({@link CustomBlockSpec#carrier()}, 예:
- * {@code minecraft:note_block[instrument=banjo,note=3,powered=false]})로 저장되고 클라이언트도 그 상태를 본다(겉모양은 자원 팩 몫).
+ * {@code minecraft:note_block[instrument=banjo,note=3,powered=false]})로 저장되고 클라이언트는 그 상태나 명세의 appearance 를 본다(겉모양은 자원 팩 몫).
  * 그 칸이 사용자 블록이라는 표시(종류 키 + 데이터)는 청크 영속 데이터({@code ChunkBukkitValues} 의 {@code furnace:custom_blocks})에 따로 남아,
  * Furnace 없이 월드를 열어도 바탕 상태 블록으로 멀쩡히 보인다.
  * <p>표시가 있는 칸은 바탕 상태의 바닐라 동작(음표 블록의 음 바꾸기·악기 바꾸기 등) 대신 {@link CustomBlockBehavior} 가 반응하고,
