@@ -391,6 +391,7 @@ public final class TrialSpawner {
             mob.setPersistenceRequired();
             if (sd.equipment() instanceof NbtCompound eq) mob.equip(level, eq);
         }
+        e.spawnedViaMobSpawner = true;
         if (!level.addFreshEntityWithPassengers(e.spawnReason("TRIAL_SPAWNER"))) return Optional.empty();
         int flame = isOminous ? 1 : 0;
         level.levelEvent(null, 3011, pos, flame);

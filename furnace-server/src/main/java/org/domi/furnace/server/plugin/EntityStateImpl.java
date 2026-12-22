@@ -667,11 +667,15 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             if (t != null) m.doHurtTarget(t);
         }
 
-        private static org.domi.furnace.server.effect.MobEffect effectType(String key) {
+        static org.domi.furnace.server.effect.MobEffect effectType(String key) {
             String k = key.indexOf(':') < 0 ? "minecraft:" + key : key;
             var t = org.domi.furnace.server.effect.MobEffect.byName(k);
             if (t == null) throw new IllegalArgumentException("unknown effect: " + key);
             return t;
+        }
+
+        static MobEffectInstance toServer(MobEffect effect) {
+            return new MobEffectInstance(effectType(effect.type()), effect.duration(), effect.amplifier(), effect.ambient(), effect.particles(), effect.icon());
         }
 
         static MobEffect toApi(MobEffectInstance i) {

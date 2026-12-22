@@ -35,8 +35,24 @@ class Entity {
 
     /** 호환 모듈 전용({@code generation} 필드 쓰기). */
     public void furnaceSetGenerationField(boolean value) { furnaceGeneration = value; }
-    /** Paper 필드: 스폰 이유. NMS 로 만든 엔티티를 넣을 때 엔티티에 붙는다. 월드의 엔티티 shim 에서는 읽어도 null 이다(채워 두지 않는다). */
-    public org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason;
+    /** 호환 모듈 전용({@code spawnReason} 필드 읽기). 월드 밖에서 저장을 읽었으면(load) 거기 적힌·짐작한 이유가 있다(Paper 와 같다). 플레이어는 늘 DEFAULT. */
+    public org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason furnaceSpawnReason() {
+        if (this instanceof net.minecraft.world.entity.player.Player) return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT;
+        String name = (String) furnaceNamedField("Entity#spawnReason", "Entity#spawnReason");
+        if (name != null) {
+            for (var r : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.values()) if (r.name().equals(name)) return r;
+        }
+        return detached != null && name == null ? null : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT;
+    }
+
+    /** 호환 모듈 전용({@code spawnReason} 필드 쓰기). */
+    public void furnaceSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason value) {
+        furnaceSetNamedField("Entity#spawnReason", "Entity#spawnReason", value == null ? null : value.name());
+    }
+
+    /** 호환 모듈 전용({@code bukkitEntity} 필드 읽기): 아직 안 만들었으면 null. */
+    public CraftEntity furnaceBukkitRaw() { return bukkit; }
+
     /** Paper 필드 {@code Entity.forceDrops} 의 저장 칸 — 서버에 같은 개념이 없는 Paper 쪽 상태라 엔티티마다 제 값을 쥔다(필드 리다이렉트로만 읽고 쓴다). */
     private volatile boolean furnaceForceDrops;
 
@@ -591,7 +607,8 @@ class Entity {
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.EjectPassengers
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal
-                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCooldowns)) {
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCooldowns
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCombat)) {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }
         try {
@@ -685,6 +702,9 @@ class Entity {
     public boolean furnaceIsConnectedPlayer() {
         return detached == null && bukkit != null && f() instanceof org.domi.furnace.api.entity.Player;
     }
+
+    /** 호환 모듈 전용(NmsMobEffectOps): 효과 조작 하나. 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceEffectEdit(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit op) { return furnaceEdit(what, op); }
 
     /** 호환 모듈 전용(손 {@code Animal#spawnChildFromBreeding}): 서버 동물의 번식 하나(op 는 EntityEdit.OnBreed). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceBreedEdit(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBreed op) { return furnaceEdit(what, op); }
@@ -1624,7 +1644,6 @@ class Entity {
             LOG.log(System.Logger.Level.ERROR, "Attempted Double World add on " + this, new Throwable());
             return AddResult.ADDED;
         }
-        if (events && spawnReason == null) spawnReason = reason;
         if (d.removed) return AddResult.REFUSED;
         if (events && this instanceof net.minecraft.world.entity.item.ItemEntity item) {
             // Paper ServerLevel#addEntity: 지운 것 다음에 빈 아이템이면 거짓, 그다음 captureDrops 가 차 있으면 세상에 넣지 않고 목록에 싣고 참(스폰 이벤트 없음)
@@ -1640,7 +1659,7 @@ class Entity {
         var world = level.getWorld().furnaceHandle();
         furnaceFlushDetached();
         var ops = d.beginAdd(world);
-        String why = spawnReason == null ? null : spawnReason.name();
+        String why = events && reason != null ? reason.name() : null;   // 엔티티가 든 이유가 없을 때만 그 이유도 된다(서버 addingWithReason)
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         org.domi.furnace.api.internal.ChunkInternals.NmsEntityAdd r;
         try {
@@ -1745,12 +1764,11 @@ class Entity {
         java.util.List<Entity> order = getSelfAndPassengers().toList();
         for (Entity e : order) {
             e.furnaceGeneration = false;
-            if (e.spawnReason == null) e.spawnReason = reason;
         }
         int x = (int) Math.floor(d.x), y = (int) Math.floor(d.y), z = (int) Math.floor(d.z);
         var world = level.getWorld().furnaceHandle();
         var spec = furnaceSpec(world);
-        String why = spawnReason == null ? null : spawnReason.name();
+        String why = reason == null ? null : reason.name();
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         org.domi.furnace.api.internal.ChunkInternals.NmsGroupAdd group;
         try {

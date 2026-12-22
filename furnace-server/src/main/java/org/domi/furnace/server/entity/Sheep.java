@@ -18,6 +18,14 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class Sheep extends Animal {
     public static final int DATA_WOOL_ID = EntityDataIds.Sheep_DATA_WOOL_ID;
     private EatBlockGoal eatBlockGoal;
+    /** 바닐라 eatAnimationTick: 풀 뜯기 목표의 남은 틱(매 틱 옮겨 적는다). */
+    public int eatAnimationTick;
+
+    @Override
+    protected void customServerAiStep() {
+        eatAnimationTick = eatBlockGoal.getEatAnimationTick();
+        super.customServerAiStep();
+    }
 
     /** 염료 섞기 레시피(순서 무관 2칸): 바닐라 crafting_shapeless 중 재료 2개짜리. */
     private static final Map<Long, DyeColor> MIX = Map.of(

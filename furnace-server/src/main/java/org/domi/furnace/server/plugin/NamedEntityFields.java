@@ -16,7 +16,7 @@ import org.domi.furnace.server.entity.Entity;
  * 찾을 수 없어 쓰기를 건너뛴다: 호환 쪽 객체가 값을 기억하고, 월드에 넣을 때 재생되는 같은 조작이 진짜 값을 넣는다.
  * 위치 필드({@code Pos})는 API {@code BlockPos}, 벡터 필드({@code double[3]})는 새 {@code double[3]} 으로 오간다(12-22).
  * 피해 원인 필드({@code damage.DamageSource})는 {@link ChunkInternalsImpl} 가 {@code EntityOverrides.Hurt} 로 바꿔 오간다. 몹이 쥔 목표 필드는 {@code MobGoals.heldGoal}·{@code holdGoal} 로만.
- * final {@code float[]}·{@code double[][]} 필드는 서버 배열 객체 그대로(12-22): 원소 쓰기가 곧 서버 값이고, 쓰기는 내용만 옮긴다.
+ * final {@code float[]}·{@code double[]}·{@code double[][]} 필드는 서버 배열 객체 그대로(12-22): 원소 쓰기가 곧 서버 값이고, 쓰기는 내용만 옮긴다.
  * 열거형 필드(12-06)는 상수 이름(String, null 이면 null)으로 오가고, 호환 쪽이 같은 이름의 바닐라 상수로 바꾼다(상수 이름 목록이 같다는 것은 필드 짝 증명기가 본다).
  * 쓰기는 바닐라 필드 대입처럼 값만 바꾼다(부수 효과 없음). 스레드 규칙은 부르는 쪽({@link ChunkInternalsImpl} 의 엔티티 편집 — 주인 스레드)이 지킨다.
  */
@@ -56,6 +56,8 @@ public final class NamedEntityFields {
 
     /** 읽기(주인 스레드에서). 시험도 쓴다. */
     public static Object read(Entity e, String key) {
+        var common = CommonNamedFields.of(key);
+        if (common != null) return common.get(e, key);
         if (key.equals(STUCK)) return e.stuckSpeedMultiplier();
         if (key.equals(ITEMS)) {
             var out = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>();
@@ -97,6 +99,11 @@ public final class NamedEntityFields {
 
     /** 쓰기(주인 스레드에서). 시험도 쓴다. */
     public static void write(Entity e, String key, Object value) {
+        var common = CommonNamedFields.of(key);
+        if (common != null) {
+            common.set(e, key, value);
+            return;
+        }
         if (key.equals(STUCK)) {
             e.stuckSpeedMultiplier((double[]) value);
             return;
@@ -171,7 +178,7 @@ public final class NamedEntityFields {
     }
 
     /** key 가 서버 필드로 풀리는지(명세 줄 검사 시험용). 안 풀리면 IllegalArgumentException. */
-    public static void resolvable(String key) { slot(key); }
+    public static void resolvable(String key) { if (CommonNamedFields.of(key) == null) slot(key); }
 
     private static void check(Entity e, Slot s, String key) {
         if (!s.owner.isInstance(e)) throw new IllegalArgumentException(e.type().name() + " has no field " + key);
@@ -195,7 +202,7 @@ public final class NamedEntityFields {
             boolean value = t == org.domi.furnace.server.block.Pos.class || t == double[].class || t == org.domi.furnace.server.entity.damage.DamageSource.class
                     || org.domi.furnace.server.entity.ai.Goal.class.isAssignableFrom(t);
             // 바닐라에서 final 인 배열 칸(드래곤 자취·위더 머리 각도): 서버 배열 그 자체를 준다 — 원소를 고치면 곧 서버 값이다
-            boolean live = Modifier.isFinal(f.getModifiers()) && (t == float[].class || t == double[][].class);
+            boolean live = Modifier.isFinal(f.getModifiers()) && (t == float[].class || t == double[].class || t == double[][].class);
             if (Modifier.isStatic(f.getModifiers()) || !(f.getType().isPrimitive() || f.getType() == java.util.UUID.class || f.getType() == String.class || ref || value || live || f.getType().isEnum())) {
                 throw new IllegalArgumentException("not a primitive, UUID, String, enum, position, vector or entity instance field: " + key);
             }

@@ -37,6 +37,16 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   generation => org.domi.furnace.compat.nms.NmsEntityFields.generation read=any write
   id => org.domi.furnace.compat.nms.NmsEntityFields.id read=owner
   projectileSource => org.domi.furnace.compat.nms.NmsEntityFields.projectileSource read=any write
+  # 모든 엔티티가 함께 드는 값(2026-12-22, NmsEntityCommonFields)
+  bb => org.domi.furnace.compat.nms.NmsEntityCommonFields.bb read=owner write
+  spawnReason => org.domi.furnace.compat.nms.NmsEntityCommonFields.spawnReason read=owner write
+  origin => org.domi.furnace.compat.nms.NmsEntityCommonFields.origin read=owner write
+  originWorld => org.domi.furnace.compat.nms.NmsEntityCommonFields.originWorld read=owner write
+  visibleByDefault => org.domi.furnace.compat.nms.NmsEntityCommonFields.visibleByDefault read=owner write
+  pistonDeltas => org.domi.furnace.compat.nms.NmsEntityCommonFields.pistonDeltas read=owner
+  bukkitEntity => org.domi.furnace.compat.nms.NmsEntityCommonFields.bukkitEntity read=owner
+  spawnedViaMobSpawner:Z => server read=owner write
+  fromNetherPortal:Z => server read=owner write
   yo:D => server read=owner write
   zo:D => server read=owner write
   lastCrystalSoundPlayTick:I => server read=owner write
@@ -174,6 +184,13 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   hasVisualFire:Z => server read=owner write
   freezeLocked:Z => server read=owner write
   xRot:F => server read=owner write
+# 최근 피해 기록(NmsLinkedCombatTracker 가 상속한다)
+ref net.minecraft.world.damagesource.CombatTracker
+  <init>(Lnet/minecraft/world/entity/LivingEntity;)V
+  recordDamage
+  getDeathMessage
+  getCombatDuration
+  recheckStatus
 class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ARROW_COUNT_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_ARROW_COUNT_ID")
@@ -203,6 +220,21 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   getLastHurtByMob -> @hand read=owner
   aiStep -> @hand write
   jumpFromGround -> @hand write
+  tickEffects -> @hand write
+  refreshDirtyAttributes -> @hand write
+  removeEffectNoUpdate(Lnet/minecraft/core/Holder;Lorg/bukkit/event/entity/EntityPotionEffectEvent$Cause;)Lnet/minecraft/world/effect/MobEffectInstance; -> @hand write
+  effectsDirty => org.domi.furnace.compat.nms.NmsEntityCommonFields.effectsDirty read=owner write
+  combatTracker => org.domi.furnace.compat.nms.NmsLinkedCombatTracker.of read=owner
+  lastHandItemStacks => org.domi.furnace.compat.nms.NmsEntityCommonFields.lastHandItemStacks read=owner
+  lastArmorItemStacks => org.domi.furnace.compat.nms.NmsEntityCommonFields.lastArmorItemStacks read=owner
+  lastBodyItemStack => org.domi.furnace.compat.nms.NmsEntityCommonFields.lastBodyItemStack read=owner write
+  autoSpinAttackTicks => org.domi.furnace.compat.nms.NmsEntityCommonFields.autoSpinAttackTicks read=owner write
+  autoSpinAttackDmg => org.domi.furnace.compat.nms.NmsEntityCommonFields.autoSpinAttackDmg read=owner write
+  autoSpinAttackItemStack => org.domi.furnace.compat.nms.NmsEntityCommonFields.autoSpinAttackItemStack read=owner write
+  oAttackAnim:F => server read=owner write
+  swimAmount:F => server read=owner write
+  swimAmountO:F => server read=owner write
+  fallFlyTicks:I => server read=owner write
   isAlive -> @hand read=snapshot
   isFallFlying -> @hand read=owner
   isUsingItem -> @hand read=owner
@@ -322,6 +354,7 @@ class net.minecraft.world.entity.decoration.HangingEntity  owner=org.domi.furnac
   rotate -> @hand write
   direction:Lnet/minecraft/core/Direction; => server read=owner write
 class net.minecraft.world.entity.decoration.ItemFrame  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  cachedMapId => org.domi.furnace.compat.nms.NmsEntityCommonFields.cachedMapId read=owner write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ITEM = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ItemFrame.class, "DATA_ITEM")
   DATA_ROTATION = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ItemFrame.class, "DATA_ROTATION")
@@ -384,7 +417,9 @@ class net.minecraft.world.entity.decoration.ArmorStand  owner=org.domi.furnace.c
   noTickPoseDirty => org.domi.furnace.compat.nms.NmsEntityFields.armorStandNoTickPoseDirty read=any write
   noTickEquipmentDirty:Z => server read=owner write
   invisible:Z => server read=owner write
+ref net.minecraft.world.item.alchemy.PotionContents
 class net.minecraft.world.entity.AreaEffectCloud  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  potionContents => org.domi.furnace.compat.nms.NmsEntityCommonFields.potionContents read=owner write
   duration:I => server read=owner write
   <init>(Lnet/minecraft/world/level/Level;DDD)V -> @hand
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)

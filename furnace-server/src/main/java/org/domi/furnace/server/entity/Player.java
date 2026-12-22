@@ -1860,6 +1860,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     private volatile boolean fallFlying;
     /** LivingEntity.fallFlyTicks. */
     public int fallFlyTicks;
+    /** LivingEntity.swimAmount(O): 헤엄 자세로 기우는 정도(서버 계산에는 안 쓰인다 — 플러그인이 읽는다). */
+    public float swimAmount, swimAmountO;
     /** 서버가 굴리는 deltaMovement(비행 중에만 갱신 — 충돌 피해·로켓 가속에 쓴다). */
     public double flyVx, flyVy, flyVz;
     private boolean sharedFlagsForce;

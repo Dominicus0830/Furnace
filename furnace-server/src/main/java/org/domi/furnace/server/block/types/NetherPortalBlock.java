@@ -42,7 +42,10 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
                     && SpawnPlacements.isValidSpawn(level.getBlockState(p), cl, p, "minecraft:zombified_piglin")) {
                 // EntityType.spawn(level, pos, STRUCTURE): 내려놓기 없음 → 무작위 방향 → finalizeSpawn → 소리 → 탈것째 추가. 쿨다운은 몹에만(1.21.1 바이트코드)
                 Mob mob = cl.spawnMob("minecraft:zombified_piglin", p.above(), false, false, SpawnReason.STRUCTURE, "NETHER_PORTAL");
-                if (mob != null) mob.setPortalCooldown();
+                if (mob != null) {
+                    mob.setPortalCooldown();
+                    mob.fromNetherPortal = true;   // Paper: 포털이 낳은 좀비 피글린
+                }
             }
         }
     }

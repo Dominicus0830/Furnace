@@ -196,6 +196,28 @@ public final class PlayerVitals {
         });
         return c;
     }
+
+    /** 호환 계층(바닐라 CombatTracker.recordDamage — 피해 없이 기록만). */
+    public synchronized void recordCombat(DamageSource s, float amount) {
+        combat.recordDamage(s.type(), amount, fallLocation(), fallDistance, tickCount, health > 0, DamageSource.nameOf(s.causing()), DamageSource.nameOf(s.direct()),
+                s.causing() instanceof Player || s.causing() instanceof LivingEntity);
+    }
+
+    /** 바닐라 CombatTracker.getDeathMessage. */
+    public Text combatDeathMessage() {
+        Text name = player.displayName();
+        synchronized (this) {
+            Targetable credit = player.getKillCredit();
+            return combat.getDeathMessage(name, credit == null ? null : credit.displayName());
+        }
+    }
+
+    /** 바닐라 CombatTracker.getCombatDuration. */
+    public synchronized int combatDuration() { return combat.combatDuration(tickCount); }
+
+    /** 바닐라 CombatTracker.recheckStatus. */
+    public synchronized void recheckCombat() { combat.recheckStatus(tickCount, health > 0); }
+
     private boolean inWater;
     private String lastClimbable;              // 매달린 순간의 FallLocation 이름(칸을 다시 볼 수 없을 때만 쓴다)
     private org.domi.furnace.server.block.Pos lastClimbablePos;   // 바닐라 lastClimbablePos: 마지막으로 매달린 칸

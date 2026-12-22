@@ -1165,6 +1165,19 @@ final class ChunkInternalsImpl implements ChunkInternals {
             "Passengers", "Paper.OriginWorld", "Paper.Origin", "Paper.SpawnReason", "Paper.FromMobSpawner", "Paper.FromNetherPortal", "Paper.FreezeLock", "BukkitValues",
             "SelectedItem");
 
+    private static Object combat(EntityEdit.OnCombat c, java.util.function.Consumer<org.domi.furnace.api.internal.EntityOverrides.Hurt> record,
+                                 java.util.function.Supplier<org.domi.furnace.api.text.Text> message, java.util.function.IntSupplier duration, Runnable recheck) {
+        switch (c.op()) {
+            case "recordDamage" -> record.accept(java.util.Objects.requireNonNull(c.source(), "source"));
+            case "getDeathMessage" -> { return message.get(); }
+            case "getCombatDuration" -> { return duration.getAsInt(); }
+            case "recheckStatus" -> recheck.run();
+            default -> throw new IllegalArgumentException("unknown combat op " + c.op());
+        }
+        return null;
+    }
+
+
     @Override
     public Object entityEditNow(org.domi.furnace.api.entity.Entity entity, EntityEdit edit) {
         if (entity instanceof PlayerHandle ph) {
@@ -1190,6 +1203,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 var w = ph.serverWorldNow();
                 return PlayerCooldownEdits.apply(cd, sp, (w != null ? w : host.core().world()).itemRegistry());
+            }
+            if (edit instanceof EntityEdit.OnCombat c) {   // 전투 기록(CombatTracker 보기)
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var v = sp.vitals();
+                return combat(c, h -> v.recordCombat(damageSourceOf(sp.currentLevel, h), c.amount()), v::combatDeathMessage, v::combatDuration, v::recheckCombat);
             }
             if (edit instanceof EntityEdit.OnPortal po) {   // 포털 처리 상태(플레이어 판 — 대기 시간은 플레이어 규칙)
                 var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
@@ -1231,6 +1249,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case EntityEdit.ReadAdditional r -> applySetter(e, r);
             case EntityEdit.VirtualCall v -> e.virtualCall(v.method());
+            case EntityEdit.AddEffect a -> {
+                return living(e, "addEffect").addEffect(EntityStateImpl.Living.toServer(a.effect()), a.cause(), a.fireEvent());
+            }
+            case EntityEdit.RemoveEffectNoUpdate r -> {
+                var gone = living(e, "removeEffectNoUpdate").removeEffectNoUpdate(EntityStateImpl.Living.effectType(r.type()), r.cause());
+                return gone == null ? null : EntityStateImpl.Living.toApi(gone);
+            }
             case EntityEdit.DefaultCall c -> {
                 if (c.hook() == org.domi.furnace.server.entity.EntityHooks.HURT) return defaultHurt(e, c.args());
                 return e.defaultCall(c.hook(), c.args());
@@ -1459,6 +1484,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     case "onSynced" -> { s.onSynced(); yield null; }
                     default -> throw new IllegalArgumentException("unknown steering op " + st.op());
                 };
+            }
+            case EntityEdit.OnCombat c -> {
+                var le = living(e, "combat tracker");
+                return combat(c, h -> le.recordCombat(damageSourceOf(e.level(), h), c.amount()), le::combatDeathMessage,
+                        () -> le.getCombatTracker().combatDuration(le.tickCount), le::recheckCombat);
             }
             case EntityEdit.OnCooldowns cd -> throw new IllegalArgumentException("only players have item cooldowns: " + e);
             case EntityEdit.OnGossip go -> {
@@ -2421,13 +2451,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
             throw new org.domi.furnace.api.concurrent.ThreadOwnershipException("ServerLevel#addFreshEntity: the entity ended at " + e.x() + ", " + e.z()
                     + " but was routed to the region of " + x + ", " + z);
         }
-        if (spawnReason != null) e.spawnReason(spawnReason);
+        if (spawnReason != null) e.addingWithReason(spawnReason);
         // Paper ServerLevel#addEntity: 빈 아이템 엔티티는 넣지 않는다(이벤트 전에 거짓, 지우지 않음)
         if (fireEvents && e instanceof org.domi.furnace.server.entity.ItemEntity ie && ie.getItem().isEmpty()) return NmsEntityAdd.REFUSED;
         // 몹 목표 설계 M3: 넣기 전 객체를 진짜 엔티티로 옮긴다(스폰 이벤트 전 — 처리기가 넣기 전 객체를 써도 넣을 엔티티를 본다)
         var handle = EntityHandle.of(host, e);
         bindBeforeEvents(e, handle, ops);
         int r = lv.addFreshEntityResult(e, fireEvents);
+        e.addedWithReason();
         if (r == org.domi.furnace.server.block.ChunkLevel.ADDED) return new NmsEntityAdd(handle, false, false);
         // Paper doEntityAddEventCalling: 이벤트를 취소했거나 처리기가 지웠으면 그 엔티티를 지운다. UUID 겹침은 지우지 않는다
         return new NmsEntityAdd(null, r == org.domi.furnace.server.block.ChunkLevel.ADD_CANCELLED, r == org.domi.furnace.server.block.ChunkLevel.ADD_DUPLICATE);
@@ -3265,7 +3296,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             throw new org.domi.furnace.api.concurrent.ThreadOwnershipException("ServerLevel#tryAddFreshEntityWithPassengers: the entity ended at " + e.x() + ", "
                     + e.z() + " but was routed to the region of " + x + ", " + z);
         }
-        if (spawnReason != null) for (var m : made) if (m != null) m.spawnReason(spawnReason);
+        if (spawnReason != null) for (var m : made) if (m != null) m.addingWithReason(spawnReason);
         // 몹 목표 설계 M3: 스폰 이벤트 전에 넣기 전 객체를 진짜 엔티티로 옮긴다(태우지 못한 승객도 — 넣지 못하면 호환 계층이 되돌린다)
         List<NmsEntitySpec> specs = new java.util.ArrayList<>(count);
         flatten(root, specs);
@@ -3277,6 +3308,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             bindBeforeEvents(m, handles.get(i), specs.get(i).ops());
         }
         int added = lv.addFreshEntityGroupResult(e);
+        for (var m : made) if (m != null) m.addedWithReason();
         if (added != org.domi.furnace.server.block.ChunkLevel.ADDED) {
             return new NmsGroupAdd(out, added == org.domi.furnace.server.block.ChunkLevel.ADD_DUPLICATE ? GroupResult.UUID_TAKEN : GroupResult.CANCELLED);
         }
