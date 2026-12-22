@@ -28,6 +28,7 @@ import org.domi.furnace.api.profiler.Timing;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.command.CommandSource;
+import org.domi.furnace.server.command.Commands;
 import org.domi.furnace.server.command.brigadier.Arguments;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandDispatcher;
@@ -47,6 +48,9 @@ final class CommandRegistryImpl implements CommandRegistry {
     private final PluginHost host;
     /** 플러그인 → 그 플러그인이 등록한 루트 노드 이름들. */
     private final Map<FurnacePlugin, Set<String>> owned = new ConcurrentHashMap<>();
+
+    /** 플러그인 명령이 덮은 바닐라 노드 — 그 이름이 비면 되돌린다. */
+    private final Map<String, CommandNode<CommandSource>> shadowed = new java.util.HashMap<>();
 
     CommandRegistryImpl(PluginHost host) { this.host = host; }
 
@@ -83,6 +87,7 @@ final class CommandRegistryImpl implements CommandRegistry {
         String namespace = plugin.name().toLowerCase(Locale.ROOT).replace(' ', '_');
         Set<String> registered = new LinkedHashSet<>();
         for (String n : names) {
+            if (plugin instanceof org.domi.furnace.api.internal.OverridesVanillaCommands) shadowVanilla(n);
             String ns = namespace + ":" + n;
             boolean nsFree = dispatcher().getRoot().getChild(ns) == null;
             if (nsFree) {
@@ -102,6 +107,24 @@ final class CommandRegistryImpl implements CommandRegistry {
         owned.computeIfAbsent(plugin, k -> ConcurrentHashMap.newKeySet()).addAll(registered);
         resendTrees();
         return List.copyOf(registered);
+    }
+
+    /** 루트의 name 이 바닐라 명령이면("minecraft:name" 이 같은 곳을 가리킨다) 비켜 둔다. 서버 자체 명령·플러그인 명령은 그대로. */
+    private void shadowVanilla(String name) {
+        var root = dispatcher().getRoot();
+        CommandNode<CommandSource> at = root.getChild(name);
+        CommandNode<CommandSource> alias = root.getChild(Commands.VANILLA_NAMESPACE_PREFIX + name);
+        if (at == null || alias == null || rootKind(name) != RootKind.VANILLA) return;
+        if (alias.getRedirect() != at && (at.getRedirect() == null || alias.getRedirect() != at.getRedirect())) return;
+        root.removeChild(name);
+        shadowed.put(name, at);
+    }
+
+    private void restoreVanilla(String name) {
+        CommandNode<CommandSource> node = shadowed.get(name);
+        if (node == null || dispatcher().getRoot().getChild(name) != null) return;
+        dispatcher().getRoot().addChild(node);
+        shadowed.remove(name);
     }
 
     // ---- API 트리 → 서버 Brigadier 노드
@@ -199,6 +222,7 @@ final class CommandRegistryImpl implements CommandRegistry {
         Set<String> names = owned.get(plugin);
         if (names == null || !names.remove(name)) return false;
         dispatcher().getRoot().removeChild(name);
+        restoreVanilla(name);
         resendTrees();
         return true;
     }
@@ -293,7 +317,10 @@ final class CommandRegistryImpl implements CommandRegistry {
         specs.remove(plugin);
         Set<String> names = owned.remove(plugin);
         if (names == null || names.isEmpty()) return;
-        for (String n : names) dispatcher().getRoot().removeChild(n);
+        for (String n : names) {
+            dispatcher().getRoot().removeChild(n);
+            restoreVanilla(n);
+        }
         resendTrees();
     }
 

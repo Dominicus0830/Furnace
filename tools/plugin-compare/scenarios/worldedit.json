@@ -1,0 +1,24 @@
+{
+  "name": "worldedit",
+  "plugins": ["worldedit"],
+  "steps": [
+    { "chat": "//pos1 2,-60,2" },
+    { "chat": "//pos2 5,-58,5" },
+    { "chat": "//set stone", "wait": 3000 },
+    { "chat": "//count stone" },
+    { "chat": "//replace stone oak_planks", "wait": 3000 },
+    { "chat": "//copy" },
+    { "console": "tp Tester 0.5 -60 8.5", "wait": 2000 },
+    { "chat": "//paste", "wait": 3000 },
+    { "chat": "//undo", "wait": 3000 },
+    { "chat": "//redo", "wait": 3000 },
+    { "chat": "//size" },
+    { "chat": "//wand" },
+    { "chat": "//schem save probe" , "wait": 3000},
+    { "chat": "//schem list" },
+    { "complete": "//set sto" },
+    { "chat": "/br sphere glass 3" },
+    { "chat": "//sphere glowstone 3", "wait": 3000 },
+    { "chat": "/undo 5", "wait": 3000 }
+  ]
+}

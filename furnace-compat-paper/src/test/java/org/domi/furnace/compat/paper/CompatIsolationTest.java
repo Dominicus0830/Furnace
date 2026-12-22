@@ -118,6 +118,22 @@ class CompatIsolationTest {
         assertTrue(r.compatClasses().contains("org.bukkit.Bukkit"));
     }
 
+    /** 첫 Bukkit 플러그인(하나뿐이어도)의 정적 초기화에서 Bukkit 서버가 보인다. 이 JVM 의 다른 시험이 정한 서버가 가리지 않게 별도 JVM 에서 본다. */
+    @Test
+    void aSoleBukkitPluginSeesTheServerInItsStaticInitializer() throws Exception {
+        Path dir = Files.createDirectories(tmp.resolve("s7"));
+        Jars.bukkit(dir.resolve("plugins").resolve("bukkit-plugins").resolve("static.jar"), """
+                name: StaticServer
+                version: 1.0
+                main: org.domi.furnace.compat.paper.fixtures.StaticServerPlugin
+                api-version: '1.21'
+                """, java.util.Map.of(), org.domi.furnace.compat.paper.fixtures.StaticServerPlugin.class);
+        Run r = run(dir, e -> true);
+        assertEquals(0, r.exit(), r.output());
+        assertTrue(r.output().contains("plugins=[StaticServer]"), r.output());
+        assertFalse(r.output().contains("the server is not ready yet"), r.output());
+    }
+
     @Test
     void theServerRunsIdenticallyWhenTheCompatModuleIsNotOnTheClasspathAtAll() throws Exception {
         Run with = run(Files.createDirectories(tmp.resolve("s4")), e -> true);

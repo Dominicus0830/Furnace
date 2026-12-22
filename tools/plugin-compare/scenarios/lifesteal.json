@@ -1,0 +1,13 @@
+{
+  "name": "lifesteal",
+  "plugins": ["lifestealz"],
+  "setup": ["op Tester"],
+  "steps": [
+    {"chat": "/withdrawheart 1", "wait": 3000},
+    {"chat": "/withdrawheart 1 confirm", "wait": 3000},
+    {"useItem": true, "wait": 3000},
+    {"chat": "/hearts", "wait": 2000},
+    {"console": "kill Tester", "wait": 6000},
+    {"chat": "/hearts", "wait": 2000}
+  ]
+}

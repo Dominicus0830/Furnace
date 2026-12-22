@@ -102,15 +102,22 @@ class BlockEntityWorldAdapterTest {
     }
 
     @Test
-    void setBlockDataWithStateAndTheRejectedPhysicsFlag() {
+    void setBlockDataWithStateAndWithoutPhysics() {
         owner(() -> {
             Block b = block(2, 0, 0);
             b.setBlockData(Bukkit.createBlockData("oak_stairs[facing=south,half=top]"));
             assertEquals("minecraft:oak_stairs[facing=south,half=top,shape=straight,waterlogged=false]", b.getBlockData().getAsString());
-            assertThrows(UnsupportedFeature.class, () -> b.setType(Material.STONE, false));
-            assertEquals(Material.OAK_STAIRS, b.getType(), "거절된 호출은 아무것도 바꾸지 않는다");
+            b.setType(Material.STONE, false);
+            assertEquals(Material.STONE, b.getType());
+            block(2, 6, 0).setType(Material.SAND, false);   // 놓기 반응이 없으면 받침 없는 모래도 떨어지지 않는다
             assertThrows(IllegalArgumentException.class, () -> b.setType(Material.DIAMOND_SWORD));
             b.setType(Material.AIR);
+            return null;
+        });
+        server.tick(10);
+        owner(() -> {
+            assertEquals(Material.SAND, block(2, 6, 0).getType());
+            block(2, 6, 0).setType(Material.AIR);
             return null;
         });
     }

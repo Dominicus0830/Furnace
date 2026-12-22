@@ -153,7 +153,7 @@ public final class OptionKeys {
             new Option("plugins.libraries.require-checksum", "ON/OFF", "false"),
             new Option("plugins.libraries.cache", "path", ""),
             new Option("plugins.libraries.timeout-seconds", "number", "30"),
-            new Option("plugins.libraries.max-size-mb", "number", "64"),
+            new Option("plugins.libraries.max-size-mb", "number", "256"),
             // 설정 자체(O2)
             new Option(ConfigMigration.KEY, "number", Integer.toString(ConfigMigration.CURRENT)),
             new Option(ConfigPresets.KEY, "text", "none"),
