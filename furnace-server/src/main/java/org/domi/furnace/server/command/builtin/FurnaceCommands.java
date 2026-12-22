@@ -26,7 +26,8 @@ public final class FurnaceCommands {
     private FurnaceCommands() {}
 
     public static void register(CommandDispatcher<CommandSource> d, Furnace server) {
-        d.register(literal("version").executes(c -> {
+        // Paper 와 같은 별칭: /ver·/about, /pl
+        for (String name : new String[] {"version", "ver", "about"}) d.register(literal(name).executes(c -> {
             c.getSource().sendSuccess(() -> Text.text(versionLine(server)), false);
             return 1;
         })
@@ -40,7 +41,7 @@ public final class FurnaceCommands {
                             for (Text line : lines) c.getSource().sendSuccess(() -> line, false);
                             return lines.isEmpty() ? 0 : 1;
                         })));
-        d.register(literal("plugins").executes(c -> {
+        for (String name : new String[] {"plugins", "pl"}) d.register(literal(name).executes(c -> {
             PluginManager pm = server.plugins();
             List<FurnacePlugin> list = new ArrayList<>(pm.plugins());
             list.sort(Comparator.comparing(p -> p.name().toLowerCase(Locale.ROOT)));

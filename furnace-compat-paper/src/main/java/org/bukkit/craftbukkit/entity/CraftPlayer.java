@@ -1918,6 +1918,18 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     // ---- 불·명령 태그(플레이어는 상태 손잡이가 없어 Furnace Player 로)
 
     @Override
+    public boolean isInvulnerable() { return handle.isInvulnerable(); }
+
+    @Override
+    public void setInvulnerable(boolean flag) { handle.setInvulnerable(flag); }
+
+    @Override
+    public boolean isGlowing() { return handle.isGlowing(); }
+
+    @Override
+    public void setGlowing(boolean flag) { handle.setGlowingTag(flag); }
+
+    @Override
     public int getFireTicks() { return handle.fireTicks(); }
 
     @Override
