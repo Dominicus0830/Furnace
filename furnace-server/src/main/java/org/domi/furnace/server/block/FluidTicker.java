@@ -226,19 +226,23 @@ public final class FluidTicker {
 
     /** canPassThroughWall: 두 칸의 맞닿은 충돌 모양 면을 합쳐도 면 전체를 막지 않는가. */
     private static boolean canPassThroughWall(int dir, BlockLevel level, Pos pos, int state, Pos np, int ns) {
+        if (isOpen(state) && isOpen(ns)) return true;
         Shape a = B.behavior(state).getCollisionShape(state, level, pos, CollisionContext.EMPTY);
         Shape b = B.behavior(ns).getCollisionShape(ns, level, np, CollisionContext.EMPTY);
         return !Shape.mergedFaceOccludes(a, b, dir);
     }
 
+    /** 충돌 모양이 어디서나 빈 칸(공기, 그리고 아무 유체에도 서지 않는 문맥의 물·용암) — 흐름이 묻는 칸의 대부분이라 모양을 묻지 않는다. */
+    private static boolean isOpen(int state) { return B.isAir(state) || B.behavior(state) instanceof LiquidBlock; }
+
     /** canHoldFluid: 유체를 담는 블록이면 그 블록에 묻고, 문·표지판·사다리·사탕수수·거품 기둥·차원문·구조물 공기는 거절, 나머지는 움직임을 막지 않으면. */
     private static boolean canHoldFluid(BlockLevel level, Pos pos, int state, int fluidType) {
         BlockBehavior b = B.behavior(state);
         if (b.isLiquidContainer(state)) return b.canPlaceLiquid(null, level, pos, state, fluidType);
+        if (B.INFO.blocksMotion(state)) return false;   // 아래 거절과 결과가 같아 먼저 본다(돌·흙에서 태그를 묻지 않는다)
         int block = B.block(state);
         if (b instanceof DoorBlock || B.isTag(state, "minecraft:signs") || block == LADDER || block == SUGAR_CANE || block == BUBBLE_COLUMN) return false;
-        if (block == NETHER_PORTAL || block == END_PORTAL || block == END_GATEWAY || block == STRUCTURE_VOID) return false;
-        return !B.INFO.blocksMotion(state);
+        return block != NETHER_PORTAL && block != END_PORTAL && block != END_GATEWAY && block != STRUCTURE_VOID;
     }
 
     /** canPassThrough: 같은 갈래의 원천이 아니고 벽을 지나며 담을 수 있는가. */
@@ -277,19 +281,57 @@ public final class FluidTicker {
      * 퍼짐 원점에서 찾는 거리 MAX_SLOPE_FIND 만큼 가고 이웃 한 칸을 더 보므로 반경 MAX_SLOPE_FIND + 1 이면 충분하다(범위를 벗어나면 예외).
      */
     private static final class SpreadCache {
-        static final int R = MAX_SLOPE_FIND + 1, W = 2 * R + 1;
+        static final int R = MAX_SLOPE_FIND + 1, W = 2 * R + 1, CENTER = R * W + R;
+        /** 방향마다 옆 칸까지의 자리 차이. */
+        static final int[] STEP = {0, 0, -1, 1, -W, W};
+        private static final byte SEEN = 1, ENTER = 2, OPEN = 4;
+        final BlockLevel level;
+        final Pos origin;
+        final boolean water;
+        final int flowing;
         final int[] states = new int[W * W];
-        final boolean[] hasState = new boolean[W * W];
-        final byte[] holes = new byte[W * W];   // 0 모름, 1 아님, 2 구멍
-        static int idx(Pos origin, Pos p) {
-            int dx = p.x() - origin.x() + R, dz = p.z() - origin.z() + R;
-            if ((dx | dz) < 0 || dx >= W || dz >= W) throw new IllegalStateException("fluid spread cell is out of range: " + dx + "," + dz);
-            return dx * W + dz;
+        private final byte[] info = new byte[W * W];    // 0 모름, 아니면 SEEN | ENTER | OPEN
+        private final byte[] holes = new byte[W * W];   // 0 모름, 1 아님, 2 구멍
+
+        SpreadCache(BlockLevel level, Pos origin, boolean water) {
+            this.level = level;
+            this.origin = origin;
+            this.water = water;
+            this.flowing = flowingType(water);
         }
+
+        Pos pos(int i) { return new Pos(origin.x() + i / W - R, origin.y(), origin.z() + i % W - R); }
+
         /** 그 칸의 상태(청크가 안 올라왔으면 -1 — Paper getBlockStateIfLoaded). */
-        int state(BlockLevel level, int i, Pos p) {
-            if (!hasState[i]) { states[i] = stateIfLoaded(level, p); hasState[i] = true; }
+        int state(int i) {
+            if (info[i] == 0) read(i);
             return states[i];
+        }
+
+        private void read(int i) {
+            Pos p = pos(i);
+            int s = stateIfLoaded(level, p);
+            states[i] = s;
+            byte f = SEEN;
+            if (s >= 0) {
+                if (!isSourceOfThisType(B.fluid(s), water) && canHoldFluid(level, p, s, flowing)) f |= ENTER;
+                if (isOpen(s)) f |= OPEN;
+            }
+            info[i] = f;
+        }
+
+        /** canPassThrough(흐르는 유체): from 에서 dir 쪽 옆 칸 to 로. 두 칸 모두 이미 읽었고 to 는 올라온 칸이다. */
+        boolean canPass(int from, int fromState, int dir, int to) {
+            if ((info[to] & ENTER) == 0) return false;
+            return (info[from] & info[to] & OPEN) != 0 || canPassThroughWall(dir, level, pos(from), fromState, pos(to), states[to]);
+        }
+
+        boolean hole(int i) {
+            if (holes[i] == 0) {
+                Pos p = pos(i), below = p.below();
+                holes[i] = (byte) (isWaterHole(level, flowing, p, states[i], below, level.getBlockState(below), water) ? 2 : 1);
+            }
+            return holes[i] == 2;
         }
     }
 
@@ -297,20 +339,15 @@ public final class FluidTicker {
     static int[] getSpread(BlockLevel level, Pos pos, int state, boolean water) {
         int best = 1000;
         int[] out = {-1, -1, -1, -1, -1, -1};
-        SpreadCache c = new SpreadCache();
-        int flowing = flowingType(water);
+        SpreadCache c = new SpreadCache(level, pos, water);
         for (int dir : Dir.HORIZONTAL) {
-            Pos np = pos.relative(dir);
-            int key = SpreadCache.idx(pos, np);
-            int ns = c.state(level, key, np);
+            int i = SpreadCache.CENTER + SpreadCache.STEP[dir];
+            int ns = c.state(i);
             if (ns < 0) continue;
-            int nf = B.fluid(ns);
+            Pos np = pos.relative(dir);
             int newFluid = getNewLiquid(level, np, ns, water);
-            if (canPassThrough(level, Fluids.type(newFluid), pos, state, dir, np, ns, nf, water)) {
-                Pos below = np.below();
-                if (c.holes[key] == 0) c.holes[key] = (byte) (isWaterHole(level, flowing, np, ns, below, level.getBlockState(below), water) ? 2 : 1);
-                boolean hole = c.holes[key] == 2;
-                int dist = hole ? 0 : slopeDistance(level, np, 1, Dir.opposite(dir), ns, pos, c, water);
+            if (canPassThrough(level, Fluids.type(newFluid), pos, state, dir, np, ns, B.fluid(ns), water)) {
+                int dist = c.hole(i) ? 0 : slopeDistance(c, i, 1, Dir.opposite(dir), slopeFindDistance(level, water));
                 if (dist < best) java.util.Arrays.fill(out, -1);
                 if (dist <= best) {
                     out[dir] = newFluid;
@@ -321,27 +358,18 @@ public final class FluidTicker {
         return out;
     }
 
-    /** getSlopeDistance: 흐름이 지나갈 수 있는 칸을 따라 가장 가까운 구멍까지 거리(찾는 거리 안에 없으면 1000). */
-    private static int slopeDistance(BlockLevel level, Pos pos, int depth, int excludedDir, int state, Pos origin, SpreadCache c, boolean water) {
+    /** getSlopeDistance: 흐름이 지나갈 수 있는 칸을 따라 가장 가까운 구멍까지 거리(찾는 거리 find 안에 없으면 1000). from 은 이미 읽은 칸이다. */
+    private static int slopeDistance(SpreadCache c, int from, int depth, int excludedDir, int find) {
         int best = 1000;
-        int flowing = flowingType(water);
+        int state = c.states[from];
         for (int dir : Dir.HORIZONTAL) {
             if (dir == excludedDir) continue;
-            Pos np = pos.relative(dir);
-            int key = SpreadCache.idx(origin, np);
-            int ns = c.state(level, key, np);
-            if (ns < 0) continue;
-            int nf = B.fluid(ns);
-            if (canPassThrough(level, flowing, pos, state, dir, np, ns, nf, water)) {
-                if (c.holes[key] == 0) {
-                    Pos below = np.below();
-                    c.holes[key] = (byte) (isWaterHole(level, flowing, np, ns, below, level.getBlockState(below), water) ? 2 : 1);
-                }
-                if (c.holes[key] == 2) return depth;
-                if (depth < slopeFindDistance(level, water)) {
-                    int d = slopeDistance(level, np, depth + 1, Dir.opposite(dir), ns, origin, c, water);
-                    if (d < best) best = d;
-                }
+            int to = from + SpreadCache.STEP[dir];
+            if (c.state(to) < 0 || !c.canPass(from, state, dir, to)) continue;
+            if (c.hole(to)) return depth;
+            if (depth < find) {
+                int d = slopeDistance(c, to, depth + 1, Dir.opposite(dir), find);
+                if (d < best) best = d;
             }
         }
         return best;
@@ -414,10 +442,7 @@ public final class FluidTicker {
      * 패치가 옆으로 퍼지기·새 유체 계산·퍼질 방향·경사 거리 네 곳에서 이것으로 읽어 안 올라온 청크 쪽은 건너뛴다(바닐라는 getBlockState 라 void_air).
      * 그래서 BlockFromToEvent 의 목적 칸은 늘 올라온 청크다.
      */
-    private static int stateIfLoaded(BlockLevel level, Pos p) {
-        if (!level.isOutsideBuildHeight(p.y()) && !level.hasChunkAt(p)) return -1;
-        return level.getBlockState(p);
-    }
+    private static int stateIfLoaded(BlockLevel level, Pos p) { return level.getBlockStateIfLoaded(p); }
 
     /** Level.isLoaded: 높이 안이고 청크가 있다. */
     private static boolean isLoaded(BlockLevel level, Pos p) { return !level.isOutsideBuildHeight(p.y()) && level.hasChunkAt(p); }
