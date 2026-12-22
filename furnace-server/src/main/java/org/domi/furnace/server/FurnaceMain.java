@@ -234,6 +234,9 @@ public final class FurnaceMain {
 
         // region 은 동적(Folia 방식): 가까운 청크끼리 한 region, 떨어진 무리끼리는 작업 스레드 풀에서 병렬.
         FurnaceSchedulerImpl scheduler = new FurnaceSchedulerImpl(config.tickNanos(), config.regionThreads());
+        // 전역 지연 작업(플러그인 runDelayed·Bukkit 스케줄러·자동 저장)은 처음부터 서버 틱으로만 센다 — 건너뛴 틱은 스케줄러도 건너뛴다(A14-04).
+        // 플러그인이 켜지며 건 작업은 Paper 처럼 시작이 끝난 뒤 첫 서버 틱부터 돈다(월드 준비·다른 플러그인 켜기·ServerLoadEvent 가 먼저)
+        ((org.domi.furnace.server.sched.GlobalThread) scheduler.global()).driveByServerTicks();
         // 공유 region 풀(S4, 기본 켬): 모든 차원·추가 월드가 워커 풀 하나를 쓰고 region-threads 는 서버 전체 워커 수다.
         // furnace.properties 'shared-region-pool=false'(또는 -Dfurnace.sharedRegionPool=false)면 차원마다 따로(이전 방식).
         var regionPoolSettings = org.domi.furnace.server.config.RegionPoolSettings.load(furnaceProps, log::warn);
@@ -746,6 +749,7 @@ public final class FurnaceMain {
         onGlobal(scheduler, () -> core.plugins().pluginsImpl().enableAfterWorlds());
         core.plugins().pluginsImpl().startWatcher();   // plugins.dev-mode.auto-reload 일 때만
         core.loadFunctions();   // 플러그인(onLoad·onEnable)·Furnace 명령이 모두 등록된 뒤 함수를 파싱한다 — 그 명령을 쓰는 함수가 시작 때 빠지지 않게
+        core.events().call(new org.domi.furnace.api.event.server.ServerLoadEvent());   // Paper loadWorld0 끝: 플러그인을 다 켠 뒤, 접속을 받기 전, 첫 서버 틱 전
         network.start();
 
         // 바닐라 자동 저장 주기마다 level.dat 도 저장한다(/save-off 면 건너뜀).
@@ -761,8 +765,6 @@ public final class FurnaceMain {
         console.attach(core);
         InterruptConfirm.installIfEnabled(org.domi.furnace.server.config.OperatorOptions.current());
         // 전역 틱: 시간·날씨(바닐라 ServerLevel.tick 의 전역 부분). 고정 박자 — /tps 의 전역 값이 이 박동이다.
-        // 전역 지연 작업(플러그인 runLater·Bukkit 스케줄러·자동 저장)은 이 박동이 낸 서버 틱으로 센다 — 건너뛴 틱은 스케줄러도 건너뛴다(A14-04)
-        ((org.domi.furnace.server.sched.GlobalThread) scheduler.global()).driveByServerTicks();
         var beat = new FixedRateBeat(scheduler, core::scheduledTick, 50_000_000L);
         core.tickDeadline(() -> beat.next);   // 바닐라 nextTickTimeNanos(호환 MinecraftServer 필드)
         beat.start();
@@ -774,7 +776,6 @@ public final class FurnaceMain {
 
         log.info("Done ({})! For help, type \"help\"",
                 String.format(java.util.Locale.ROOT, "%.3fs", (System.nanoTime() - startNanos) / 1.0E9));
-        core.events().call(new org.domi.furnace.api.event.server.ServerLoadEvent());
         shutdown.await();
     }
 
