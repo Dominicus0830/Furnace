@@ -106,4 +106,32 @@ public interface EntityValues {
 
     /** 바닐라 isShiftKeyDown. */
     default boolean sneaking() { throw new UnsupportedOperationException("sneaking"); }
+
+    // ---- 겹침·소리·이름
+
+    /** 발을 그 자리에 두면 지금 몸 크기로 블록·단단한 엔티티·월드 보더에 걸리는가(바닐라 !noCollision). 그 자리의 청크는 부르는 region 의 것이어야 한다. */
+    default boolean collidesAt(double x, double y, double z) { throw new UnsupportedOperationException("collidesAt"); }
+
+    /** 이 엔티티가 이 상자를 차지한다면 걸리는가(바닐라 !noCollision). */
+    default boolean collidesIn(org.domi.furnace.api.world.Aabb box) { throw new UnsupportedOperationException("collidesIn"); }
+
+    /** 헤엄칠 때 나는 소리의 키(바닐라 getSwimSound). 스켈레톤 말은 지금 땅을 딛고 있는지에 따라 다르다. */
+    default String swimSound() { throw new UnsupportedOperationException("swimSound"); }
+
+    /** 물에 천천히 들어갈 때 나는 소리의 키(바닐라 getSwimSplashSound). */
+    default String swimSplashSound() { throw new UnsupportedOperationException("swimSplashSound"); }
+
+    /** 물에 빠르게 들어갈 때 나는 소리의 키(바닐라 getSwimHighSpeedSplashSound). */
+    default String swimHighSpeedSplashSound() { throw new UnsupportedOperationException("swimHighSpeedSplashSound"); }
+
+    /** 팀 접두사·접미사·색을 입힌 이름(바닐라 getDisplayName — 마우스를 올리면 엔티티 정보가 뜬다). 메인 점수판의 팀을 쓴다. */
+    default org.domi.furnace.api.text.Text teamDisplayName() { throw new UnsupportedOperationException("teamDisplayName"); }
+
+    /**
+     * 이 아이템·화살·경험치 구슬이 taker 에게 빨려 들어가는 모습을 보는 플레이어에게 보낸다(바닐라 LivingEntity.take). 모습뿐이고 이 엔티티는
+     * 그대로 남는다. 그 밖의 엔티티면 아무 일도 없다.
+     *
+     * @param takerId 줍는 쪽의 엔티티 번호
+     */
+    default void playTakenBy(int takerId, int amount) { throw new UnsupportedOperationException("playTakenBy"); }
 }

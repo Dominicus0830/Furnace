@@ -22,6 +22,9 @@ public final class NmsBoundCalls {
     /** 할당 보기를 묶는다. */
     public static void bind(Object view, NmsBoundView handle) { ALLOCATED.put(view, handle); }
 
+    /** 묶음을 푼다(그 뒤로는 제 필드의 값). */
+    public static void unbind(Object view) { ALLOCATED.remove(view); }
+
     /** self 가 묶인 보기면 그 손잡이, 아니면 null. */
     public static NmsBoundView view(Object self) {
         if (self instanceof NmsBoundView v) return v.furnaceBound() ? v : null;

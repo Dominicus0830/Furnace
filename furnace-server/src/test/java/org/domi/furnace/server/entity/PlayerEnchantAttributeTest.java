@@ -177,7 +177,7 @@ class PlayerEnchantAttributeTest {
             if (ref.nextFloat() < 0.04F) expected++;
             if (expected != seen) {
                 seen = expected;
-                if (ref.nextFloat() < 0.04F) expected++;
+                for (int k = 0; k < 3; k++) if (ref.nextFloat() < 0.04F) expected++;   // 네더라이트 부츠의 속성 수정자 셋마다 한 번(collectEquipmentChanges)
             }
         }
         assertEquals(expected, dmg);

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.server.block.B;
+import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockPlacementTest;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.damage.DamageSource;
@@ -128,26 +129,32 @@ class MobDeathEffectsTest {
 
     /** NMS 의 die(원인) 직접 호출: 체력은 그대로, 사망 이벤트가 그 원인을 싣고, 취소되면 살아 있다. 사망 소리는 이벤트가 취소되지 않았을 때 난다. */
     @Test
+    @SuppressWarnings("unchecked")
     void dieFromCarriesItsSourceAndCanBeCancelled() {
         var killings = new ArrayList<org.domi.furnace.server.entity.damage.DeathSource>();
         boolean[] cancel = {true};
+        var sounds = new ArrayList<String>();
+        java.util.function.UnaryOperator<org.domi.furnace.api.event.entity.DeathSound>[] edit = new java.util.function.UnaryOperator[] {java.util.function.UnaryOperator.identity()};
         var level = new BlockPlacementTest.TestLevel() {
             private final GameEvents events = new GameEvents() {
                 @Override public boolean wantsEntityDeath() { return true; }
 
                 @Override
-                public EntityDeathOutcome entityDeath(LivingEntity e, List<ItemStack> drops, int exp, org.domi.furnace.server.entity.damage.DeathSource killing) {
+                public EntityDeathOutcome entityDeath(LivingEntity e, List<ItemStack> drops, int exp, org.domi.furnace.server.entity.damage.DeathSource killing,
+                                                      org.domi.furnace.api.event.entity.DeathSound sound) {
                     killings.add(killing);
-                    return new EntityDeathOutcome(cancel[0], 4.0F, drops, exp);
+                    return new EntityDeathOutcome(cancel[0], 4.0F, drops, exp, edit[0].apply(sound));
                 }
             };
 
             @Override public GameEvents gameEvents() { return events; }
+
+            @Override
+            public void playSound(BlockActor except, double x, double y, double z, String sound, String source, float volume, float pitch) {
+                sounds.add(sound + " " + source + " " + volume);
+            }
         };
-        var sounds = new ArrayList<String>();
-        var cow = new Cow(level, level.nextEntityId()) {
-            @Override public void playSound(String sound, float volume, float pitch) { sounds.add(sound); }
-        };
+        var cow = new Cow(level, level.nextEntityId());
         cow.moveTo(0.5, -60, 0.5, 0, 0);
         level.addFreshEntity(cow);
         var zombie = new Zombie(level, level.nextEntityId());
@@ -163,10 +170,37 @@ class MobDeathEffectsTest {
         cow.dieFrom(new DamageSource(DamageType.byKey("minecraft:lava"), null, null, null));
         assertEquals("lava", killings.get(1).type());
         assertNull(killings.get(1).causing());
-        assertEquals(List.of("entity.cow.death"), sounds);
+        assertEquals(List.of("minecraft:entity.cow.death neutral 0.4"), sounds);
         assertEquals(Entity.POSE_DYING, cow.getPose());
         assertEquals(4.0F, cow.health(), "die 는 체력을 건드리지 않는다(취소 때 되살린 값 그대로)");
         cow.dieFrom(new DamageSource(DamageType.byKey("minecraft:lava"), null, null, null));
         assertEquals(2, killings.size(), "이미 죽었으면 아무 일도 없다");
+
+        // Paper setShouldPlayDeathSound·setDeathSound: 끄거나 다른 소리로 바꾼다. 조용한 몹은 꺼진 채로 온다
+        sounds.clear();
+        edit[0] = s -> s.withPlay(false);
+        var off = spawnCow(level);
+        off.dieFrom(new DamageSource(DamageType.byKey("minecraft:lava"), null, null, null));
+        assertEquals(List.of(), sounds);
+        edit[0] = s -> s.withSound("minecraft:entity.pig.death").withCategory("master").withVolume(2.0F);
+        var other = spawnCow(level);
+        other.dieFrom(new DamageSource(DamageType.byKey("minecraft:lava"), null, null, null));
+        assertEquals(List.of("minecraft:entity.pig.death master 2.0"), sounds);
+        sounds.clear();
+        var seen = new ArrayList<org.domi.furnace.api.event.entity.DeathSound>();
+        edit[0] = s -> { seen.add(s); return s; };
+        var silent = spawnCow(level);
+        silent.setSilent(true);
+        silent.dieFrom(new DamageSource(DamageType.byKey("minecraft:lava"), null, null, null));
+        assertEquals(List.of(), sounds);
+        assertFalse(seen.get(0).play());
+        assertEquals("minecraft:entity.cow.death", seen.get(0).sound());
+    }
+
+    private static Cow spawnCow(BlockPlacementTest.TestLevel level) {
+        var cow = new Cow(level, level.nextEntityId());
+        cow.moveTo(0.5, -60, 0.5, 0, 0);
+        level.addFreshEntity(cow);
+        return cow;
     }
 }

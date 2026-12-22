@@ -77,6 +77,19 @@ final class CommonNamedFields {
     }
 
     static {
+        put("Leashable#leashHolder", Entity.class, e -> leashable(e).getLeashHolder() == null ? null : BrainValues.uuidOf(leashable(e).getLeashHolder()),
+                (e, v) -> leashable(e).leashData(v == null ? null : rider(e, v.toString()), leashable(e).leashPending()));
+        put("Leashable#leashPending", Entity.class, e -> leashable(e).leashPending() instanceof org.domi.furnace.server.block.Pos p ? BrainValues.toApi(p) : leashable(e).leashPending(),
+                (e, v) -> leashable(e).leashData(leashable(e).getLeashHolder(), v instanceof org.domi.furnace.api.world.BlockPos p ? new org.domi.furnace.server.block.Pos(p.x(), p.y(), p.z()) : (java.util.UUID) v));
+        put("LivingEntity#attributesToSync", LivingEntity.class, e -> names(e.attributes().pendingSync()), (e, v) -> e.attributes().pendingSync(attributes(v)));
+        put("LivingEntity#attributesToUpdate", LivingEntity.class, e -> names(e.attributes().pendingUpdate()), (e, v) -> e.attributes().pendingUpdate(attributes(v)));
+        put("LivingEntity#dirtyAttribute", LivingEntity.class, e -> null, (e, v) -> attributes(v).forEach(e.attributes()::markDirty));
+        put("LivingEntity#activeLocationEffects", LivingEntity.class, e -> join(e.activeLocationEffects()), null);   // "minecraft:soul_speed 3" 들
+        put("LivingEntity#forcedEffect", LivingEntity.class, e -> null, (e, v) -> {   // [종류, 지속, 세기, 주변, 입자, 그림]
+            var f = (java.util.List<?>) v;
+            e.forceAddEffect(EntityStateImpl.Living.toServer(new org.domi.furnace.api.entity.MobEffect((String) f.get(0), (Integer) f.get(1), (Integer) f.get(2),
+                    (Boolean) f.get(3), (Boolean) f.get(4), (Boolean) f.get(5))));
+        });
         put("AbstractArrow#piercingIgnoreEntityIds", AbstractArrow.class, a -> join(a.piercedEntityIds()),
                 (a, v) -> a.piercedEntityIds(v == null ? null : new java.util.HashSet<>(split((String) v, Integer::valueOf))));
         put("AbstractArrow#piercedAndKilledEntities", AbstractArrow.class, a -> a.piercedAndKilled() == null ? null : uuids(a.piercedAndKilled()),
@@ -117,7 +130,7 @@ final class CommonNamedFields {
         static final org.domi.furnace.server.world.ItemRegistry ALL = org.domi.furnace.server.world.ItemRegistry.load("items/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt");
     }
 
-    private static String join(java.util.Collection<?> values) {
+    static String join(java.util.Collection<?> values) {
         return values == null ? null : values.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
     }
 
@@ -125,6 +138,24 @@ final class CommonNamedFields {
         var out = new java.util.ArrayList<T>();
         if (!joined.isEmpty()) for (String s : joined.split(",")) out.add(of.apply(s));
         return out;
+    }
+
+    private static org.domi.furnace.server.entity.Leashable leashable(Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.Leashable l) return l;
+        throw new IllegalArgumentException(e.type().name() + " cannot hold a leash");
+    }
+
+    /** 속성 목록 ↔ 쉼표로 이은 이름("minecraft:generic.max_health,…"). */
+    static String names(java.util.List<org.domi.furnace.server.attribute.Attribute> attributes) {
+        return join(attributes.stream().map(org.domi.furnace.server.attribute.Attribute::name).toList());
+    }
+
+    static java.util.List<org.domi.furnace.server.attribute.Attribute> attributes(Object names) {
+        return split((String) names, n -> {
+            var a = org.domi.furnace.server.attribute.Attribute.byName(n);
+            if (a == null) throw new IllegalArgumentException("unknown attribute " + n);
+            return a;
+        });
     }
 
     private static String uuids(java.util.List<Rider> riders) {

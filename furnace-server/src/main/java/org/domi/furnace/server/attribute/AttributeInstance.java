@@ -114,7 +114,8 @@ public final class AttributeInstance {
         if (!state.byId.isEmpty()) { state = State.EMPTY; setDirty(); }
     }
 
-    private void setDirty() {
+    /** 값이 바뀐 것으로 친다(바닐라 setDirty): 다시 계산하고, 모음의 보낼 목록·갱신 목록에 든다. */
+    void setDirty() {
         dirty = true;
         onDirty.run();
     }

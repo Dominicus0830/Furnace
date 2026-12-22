@@ -117,13 +117,13 @@ public final class AttributeCommand {
     private static AttributeMap mapOf(Rider r) throws CommandSyntaxException {
         if (r instanceof LivingEntity le) return le.attributes();
         if (r instanceof Player p) return p.attributes();
-        throw ERROR_NOT_LIVING_ENTITY.create(r.displayName());
+        throw ERROR_NOT_LIVING_ENTITY.create(name(r));
     }
 
     /** 바닐라 getAttributeInstance: 이 엔티티에 그 속성이 없으면 failed.no_attribute. */
     private static AttributeInstance instance(Rider r, Attribute a) throws CommandSyntaxException {
         AttributeInstance i = mapOf(r).get(a);
-        if (i == null) throw ERROR_NO_SUCH_ATTRIBUTE.create(r.displayName(), attrName(a));
+        if (i == null) throw ERROR_NO_SUCH_ATTRIBUTE.create(name(r), attrName(a));
         return i;
     }
 
@@ -190,41 +190,44 @@ public final class AttributeCommand {
     static int opGet(CommandSource s, Rider r, Attribute a, double scale) throws CommandSyntaxException {
         instance(r, a);
         double v = mapOf(r).value(a);
-        s.sendSuccess(() -> Text.translatable("commands.attribute.value.get.success", attrName(a), r.displayName(), v), false);
+        s.sendSuccess(() -> Text.translatable("commands.attribute.value.get.success", attrName(a), name(r), v), false);
         return (int) (v * scale);
     }
 
     static int opGetBase(CommandSource s, Rider r, Attribute a, double scale) throws CommandSyntaxException {
         double v = instance(r, a).baseValue();
-        s.sendSuccess(() -> Text.translatable("commands.attribute.base_value.get.success", attrName(a), r.displayName(), v), false);
+        s.sendSuccess(() -> Text.translatable("commands.attribute.base_value.get.success", attrName(a), name(r), v), false);
         return (int) (v * scale);
     }
 
     static int opGetModifier(CommandSource s, Rider r, Attribute a, String id, double scale) throws CommandSyntaxException {
         AttributeModifier m = instance(r, a).getModifier(id);
-        if (m == null) throw ERROR_NO_SUCH_MODIFIER.create(r.displayName(), attrName(a), id);
+        if (m == null) throw ERROR_NO_SUCH_MODIFIER.create(name(r), attrName(a), id);
         double v = m.amount();
-        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.value.get.success", id, attrName(a), r.displayName(), v), false);
+        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.value.get.success", id, attrName(a), name(r), v), false);
         return (int) (v * scale);
     }
 
     static int opSetBase(CommandSource s, Rider r, Attribute a, double value) throws CommandSyntaxException {
         instance(r, a).setBaseValue(value);
-        s.sendSuccess(() -> Text.translatable("commands.attribute.base_value.set.success", attrName(a), r.displayName(), value), true);
+        s.sendSuccess(() -> Text.translatable("commands.attribute.base_value.set.success", attrName(a), name(r), value), true);
         return 1;
     }
 
     static int opAddModifier(CommandSource s, Rider r, Attribute a, String id, double value, int op) throws CommandSyntaxException {
         AttributeInstance i = instance(r, a);
-        if (i.hasModifier(id)) throw ERROR_MODIFIER_ALREADY_PRESENT.create(r.displayName(), attrName(a), id);
+        if (i.hasModifier(id)) throw ERROR_MODIFIER_ALREADY_PRESENT.create(name(r), attrName(a), id);
         i.addOrReplaceModifier(new AttributeModifier(id, value, op));
-        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.add.success", id, attrName(a), r.displayName()), true);
+        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.add.success", id, attrName(a), name(r)), true);
         return 1;
     }
 
     static int opRemoveModifier(CommandSource s, Rider r, Attribute a, String id) throws CommandSyntaxException {
-        if (!instance(r, a).removeModifier(id)) throw ERROR_NO_SUCH_MODIFIER.create(r.displayName(), attrName(a), id);
-        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.remove.success", id, attrName(a), r.displayName()), true);
+        if (!instance(r, a).removeModifier(id)) throw ERROR_NO_SUCH_MODIFIER.create(name(r), attrName(a), id);
+        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.remove.success", id, attrName(a), name(r)), true);
         return 1;
     }
+
+    /** 바닐라 AttributeCommand 는 getDisplayName 이 아니라 getName(팀 서식·호버 없음)을 쓴다. */
+    private static Text name(Rider r) { return r instanceof Player p ? Text.text(p.name()) : ((org.domi.furnace.server.entity.Entity) r).getName(); }
 }

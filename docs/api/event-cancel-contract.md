@@ -174,6 +174,8 @@
 | `BrewingStandFuelEvent` | `SERVER_DRIVEN` | - | 블레이즈 가루, 연료 |
 | `PrepareItemEnchantEvent` | `SERVER_DRIVEN` | - | 제안 세 칸이 모두 비고, 재료는 그대로 |
 | `EnchantItemEvent` | `SERVER_DRIVEN` | - | 아이템, 청금석, 경험 레벨, 마법 부여 시드 |
+| `EntityUnleashEvent` | `SERVER_DRIVEN` | - | 끈 아이템을 떨구는지. 붙잡은 쪽이나 묶인 쪽이 없어진 때와 다른 차원으로 옮긴 때는 Paper 처럼 취소해도 풀린다 |
+| `PlayerLeashEntityEvent` | `SERVER_DRIVEN` | - | (없음, 플레이어의 클라이언트에 끈 상태와 창을 다시 보낸다) |
 | `EntityMountEvent` | `SERVER_DRIVEN` | - | 타는 상태(탈 수 없다) |
 | `EntityDismountEvent` | `SERVER_DRIVEN` | - | 타는 상태(자발적 하차만 취소 가능, 죽음·강제 하차는 취소할 수 없다) |
 | `VehicleEnterEvent` | `SERVER_DRIVEN` | - | 타는 상태 |

@@ -170,7 +170,7 @@ public final class CommandSource {
     /** 바닐라 withEntity: 이름·표시명도 엔티티 것으로. 위치·회전은 그대로(execute as). */
     public CommandSource withEntity(Rider e) {
         if (entity == e) return this;
-        String name = e == null ? textName : e instanceof Player p ? p.name() : e.displayName().getString();
+        String name = e == null ? textName : e instanceof Player p ? p.name() : ((org.domi.furnace.server.entity.Entity) e).getName().getString();
         Text display = e == null ? displayName : e.displayName();
         return new CommandSource(server, output, e, level, name, display, permissionLevel, silent, x, y, z, yRot, xRot, anchor, callback,
                 execution, signedArguments, traceOutput, sink);

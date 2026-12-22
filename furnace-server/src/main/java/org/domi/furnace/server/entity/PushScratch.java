@@ -20,14 +20,19 @@ public final class PushScratch {
     private CollisionRule myRule = CollisionRule.ALWAYS;
 
     private final Consumer<Entity> entityVisitor = e -> {
-        if (e == self || e.isSpectator() || !e.isPushable()) return;
+        if (e == self || e.isSpectator() || !e.isPushable() || e.collisionExempt(self) || exempts(self, e)) return;
         if (!teams || teamAllows(e.getTeam())) entities.add(e);
     };
 
     private final Consumer<Player> playerVisitor = p -> {
-        if (p == self || !p.isPushableByEntities()) return;   // Player.isPushable = LivingEntity.isPushable
+        if (p == self || !p.isPushableByEntities() || p.collisionExempt(self) || exempts(self, p)) return;   // Player.isPushable = LivingEntity.isPushable
         if (!teams || teamAllows(p.team())) players.add(p);
     };
+
+    /** CraftBukkit canCollideWithBukkit 의 예외 목록 쪽: 미는 쪽 목록에 후보가 있는가(후보 쪽 목록은 후보가 스스로 본다). */
+    static boolean exempts(Rider pusher, Rider candidate) {
+        return pusher instanceof Player p ? p.collisionExempt(candidate) : ((Entity) pusher).collisionExempt(candidate);
+    }
 
     /** EntitySelector.pushableBy 의 팀 충돌 규칙(서버 쪽: 항상 검사). */
     private boolean teamAllows(PlayerTeam other) {

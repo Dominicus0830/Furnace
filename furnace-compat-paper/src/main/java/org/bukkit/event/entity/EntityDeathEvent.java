@@ -8,7 +8,7 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * 생물이 죽었다(플레이어는 하위 클래스 PlayerDeathEvent). 떨어뜨릴 아이템·경험치·취소·되살릴 체력은 Furnace 사망 이벤트에 잇는다(바꾸면 반영된다 — Paper 1.21.1 과 같다).
- * 취소하면 죽지 않고 체력이 getReviveHealth 가 된다. 죽인 피해는 getDamageSource. Paper 의 사망 소리 설정(shouldPlayDeathSound·setDeathSound 등)은 아직 없다.
+ * 취소하면 죽지 않고 체력이 getReviveHealth 가 된다. 죽인 피해는 getDamageSource. 사망 소리도 거기에 잇는다.
  */
 public class EntityDeathEvent extends EntityEvent implements Cancellable {
 
@@ -18,6 +18,11 @@ public class EntityDeathEvent extends EntityEvent implements Cancellable {
     private int dropExp;
     private boolean cancelled;
     private double reviveHealth;
+    private boolean shouldPlayDeathSound;
+    private org.bukkit.Sound deathSound;
+    private org.bukkit.SoundCategory deathSoundCategory;
+    private float deathSoundVolume;
+    private float deathSoundPitch;
 
     private final org.bukkit.damage.DamageSource damageSource;
 
@@ -65,6 +70,28 @@ public class EntityDeathEvent extends EntityEvent implements Cancellable {
 
     /** 호환 계층 전용: 검사 없이 Furnace 값을 옮긴다. */
     public void initReviveHealth(double reviveHealth) { this.reviveHealth = reviveHealth; }
+
+    /** Paper: 사망 소리를 낼지(조용한 엔티티 등은 처음부터 거짓). */
+    public boolean shouldPlayDeathSound() { return shouldPlayDeathSound; }
+
+    public void setShouldPlayDeathSound(boolean playDeathSound) { this.shouldPlayDeathSound = playDeathSound; }
+
+    /** Paper: 그 종류에 사망 소리가 없으면 null. */
+    public org.bukkit.Sound getDeathSound() { return deathSound; }
+
+    public void setDeathSound(org.bukkit.Sound sound) { this.deathSound = sound; }
+
+    public org.bukkit.SoundCategory getDeathSoundCategory() { return deathSoundCategory; }
+
+    public void setDeathSoundCategory(org.bukkit.SoundCategory soundCategory) { this.deathSoundCategory = soundCategory; }
+
+    public float getDeathSoundVolume() { return deathSoundVolume; }
+
+    public void setDeathSoundVolume(float volume) { this.deathSoundVolume = volume; }
+
+    public float getDeathSoundPitch() { return deathSoundPitch; }
+
+    public void setDeathSoundPitch(float pitch) { this.deathSoundPitch = pitch; }
 
     /** Paper: 취소하면 죽지 않는다. */
     @Override

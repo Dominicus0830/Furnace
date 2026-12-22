@@ -53,6 +53,11 @@ class ServerCommonPacketListenerImpl {
         return !connection.isConnecting() && !connection.isConnected() || org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect(this);
     }
 
+    /** Paper: 내보내기를 잠깐 모았다 한꺼번에 보내는 최적화의 켜기·끄기. 여기서는 모으지 않아 할 일이 없다(보내는 패킷과 순서는 같다). */
+    public void suspendFlushing() {}
+
+    public void resumeFlushing() {}
+
     /** 호환 모듈 전용: 접속이 끝났다 — 연결의 가상 채널을 닫는다. */
     public void compatDisconnected() { connection.disconnected(); }
 
@@ -135,4 +140,8 @@ class ServerCommonPacketListenerImpl {
 
     @Override
     public boolean isAcceptingMessages() { return f().isOnline(); }
+
+    // 받는 패킷 처리 메서드: 그 플레이어의 클라이언트가 보낸 것처럼 서버에 넣는다({@link org.domi.furnace.compat.nms.NmsInbound}).
+    public void handleCookieResponse(net.minecraft.network.protocol.cookie.ServerboundCookieResponsePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handleResourcePackResponse(net.minecraft.network.protocol.common.ServerboundResourcePackPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
 }

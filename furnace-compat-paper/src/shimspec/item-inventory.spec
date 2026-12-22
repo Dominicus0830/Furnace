@@ -97,6 +97,11 @@ ref net.minecraft.core.component.DataComponentMap
   get
   keySet
 
+# 위치에 따라 켜지는 마법 부여 효과(12-22): NmsLocationEnchantments 가 서버가 켜 둔 효과를 정의의 효과 객체로 바꾼다
+ref net.minecraft.world.item.enchantment.ConditionalEffect
+  effect()Ljava/lang/Object;
+ref net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect
+
 # 마법 부여 정의의 장비 칸 묶음(12-05): 손 Enchantment 가 서버 정의의 칸 이름을 바닐라 열거형으로 바꾼다
 ref net.minecraft.world.entity.EquipmentSlotGroup
   values

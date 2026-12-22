@@ -161,6 +161,86 @@ class MinecraftServer {
         }
     }
 
+    /**
+     * CraftBukkit: 플러그인이 다음 틱 주 스레드 일을 바로 넣는 대기열. 넣는 즉시 {@link #execute}(전역 스레드)로 넘기므로 늘 비어 보인다
+     * (Paper 도 다음 틱에 비운다).
+     */
+    public final java.util.Queue<Runnable> processQueue = new org.domi.furnace.compat.nms.NmsProcessQueue(this::execute);
+
+    /** 바닐라 addTickable: 서버가 도는 동안 틱마다 전역 스레드에서 부른다(빼는 길은 바닐라에도 없다). */
+    public void addTickable(Runnable tickable) {
+        java.util.Objects.requireNonNull(tickable, "tickable");
+        org.domi.furnace.api.Furnace.server().scheduler().global().runAtFixedRate(tickable, 1, 1);
+    }
+
+    /** 바닐라 전용 서버가 넘기는 값: 나가는 접속에 프록시를 쓰지 않는다. */
+    public java.net.Proxy getProxy() { return java.net.Proxy.NO_PROXY; }
+
+    /** 바닐라 halt: 서버를 끈다. 끝날 때까지 기다리지 않는다(기다리기를 청해도 — 전역 스레드에서 기다리면 교착). */
+    public void halt(boolean waitForServer) { CraftServer.INSTANCE.shutdown(); }
+
+    /** 바닐라 isReady: 서버가 떠서 플러그인이 부를 수 있는 동안은 참. */
+    public boolean isReady() { return org.domi.furnace.compat.nms.NmsServerState.running(this); }
+
+    /** 바닐라 wrapRunnable: 지금 틱 번호를 붙인 서버 작업. */
+    public TickTask wrapRunnable(Runnable task) { return new TickTask(org.domi.furnace.compat.nms.NmsServerState.tickCount(this), task); }
+
+    /**
+     * Paper saveEverything: 접속자와 모든 월드를 저장한다. {@code flush}·{@code force} 는 Furnace 저장이 늘 끝까지 쓰므로 차이가 없고,
+     * 저장 안 함(save-off) 월드는 {@code force} 여도 Bukkit 저장 규칙을 따른다. 저장한 월드가 있으면 참.
+     */
+    public boolean saveEverything(boolean suppressLog, boolean flush, boolean force) {
+        CraftServer.INSTANCE.savePlayers();
+        var worlds = CraftServer.INSTANCE.getWorlds();
+        for (var w : worlds) w.save();
+        return !worlds.isEmpty();
+    }
+
+    /** Paper safeShutdown: 서버를 끈다(기다리기를 청해도 기다리지 않는다 — {@link #halt}). {@code isRestarting} 이면 다시 시작. */
+    public void safeShutdown(boolean waitForShutdown, boolean isRestarting) {
+        if (isRestarting) CraftServer.INSTANCE.spigot().restart();
+        else halt(waitForShutdown);
+    }
+
+    /** 바닐라 buildServerStatus: 서버 목록에 답하는 값(설명·인원·버전·아이콘·서명 채팅 강제)을 지금 값으로 만든다. */
+    public net.minecraft.network.protocol.status.ServerStatus buildServerStatus() {
+        byte[] png = org.domi.furnace.api.internal.Internals.get().serverIconPng();
+        boolean secureChat = onlineModeNow() && Boolean.parseBoolean(
+                org.domi.furnace.api.internal.Internals.get().serverProperties().getProperty("enforce-secure-profile", "true"));
+        return new net.minecraft.network.protocol.status.ServerStatus(
+                io.papermc.paper.adventure.PaperAdventure.asVanilla(CraftServer.INSTANCE.motd()),
+                java.util.Optional.of(buildPlayerStatus()),
+                java.util.Optional.of(new net.minecraft.network.protocol.status.ServerStatus.Version(getServerVersion(), CraftServer.INSTANCE.getUnsafe().getProtocolVersion())),
+                png == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.network.protocol.status.ServerStatus.Favicon(png)),
+                secureChat);
+    }
+
+    private boolean onlineModeNow() { return org.domi.furnace.compat.nms.NmsServerFields.onlineMode(this); }
+
+    /** 바닐라 getStatus: 서버 목록 답. Furnace 는 부를 때마다 새로 만든다. */
+    public net.minecraft.network.protocol.status.ServerStatus getStatus() { return buildServerStatus(); }
+
+    /** 바닐라 invalidateStatus: 다음 답에서 새로 만들게 한다 — 늘 새로 만들므로 할 일이 없다. */
+    public void invalidateStatus() {}
+
+    /** 바닐라 buildPlayerStatus: 인원과 표본 최대 12명(목록 노출을 끈 사람은 이름 없는 프로필). */
+    private net.minecraft.network.protocol.status.ServerStatus.Players buildPlayerStatus() {
+        var online = getPlayerList().getPlayers();
+        List<com.mojang.authlib.GameProfile> sample = new ArrayList<>();
+        if (!Boolean.parseBoolean(org.domi.furnace.api.internal.Internals.get().serverProperties().getProperty("hide-online-players", "false"))) {
+            List<net.minecraft.server.level.ServerPlayer> shuffled = new ArrayList<>(online);
+            java.util.Collections.shuffle(shuffled);
+            for (var p : shuffled.subList(0, Math.min(12, shuffled.size()))) {
+                sample.add(p.getBukkitEntity().isAllowingServerListings() ? p.getGameProfile()
+                        : new com.mojang.authlib.GameProfile(new java.util.UUID(0L, 0L), "Anonymous Player"));
+            }
+        }
+        return new net.minecraft.network.protocol.status.ServerStatus.Players(getMaxPlayers(), online.size(), sample);
+    }
+
+    /** 바닐라 executeIfPossible: {@link #execute} 와 같다(꺼지는 중이면 그 실행기가 거절한다). */
+    public void executeIfPossible(Runnable task) { execute(task); }
+
     /** 접속자 목록(2번 묶음). */
     public net.minecraft.server.players.PlayerList getPlayerList() { return DedicatedServer.INSTANCE.getPlayerList(); }
 

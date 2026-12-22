@@ -755,6 +755,13 @@ public abstract class LivingEntity extends Entity implements Targetable {
     @Override
     public boolean isCurrentlyGlowing() { return hasEffect(org.domi.furnace.server.effect.MobEffect.GLOWING) || super.isCurrentlyGlowing(); }
 
+    /** 바닐라 forceAddEffect: 견주지 않고 갈아 끼운다(이벤트 없음). */
+    public void forceAddEffect(org.domi.furnace.server.effect.MobEffectInstance i) {
+        if (!canBeAffected(i)) return;
+        if (activeEffects.put(i.effect(), i) == null) onEffectAdded(i);
+        else onEffectUpdated(i);
+    }
+
     protected void onEffectAdded(org.domi.furnace.server.effect.MobEffectInstance i) {
         updateEffectStatus();
         applyEffectAttributes(i);
@@ -1057,12 +1064,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     @Override
     public boolean hurtByMob(Damage source, float amount, Mob attacker) { return hurtBy(source, amount, attacker); }
-
-    @Override
-    public org.domi.furnace.api.text.Text displayName() {
-        if (hasCustomName()) return getCustomName();
-        return org.domi.furnace.api.text.Text.translatable("entity.minecraft." + type.name().substring("minecraft:".length()));
-    }
 
     /** 마지막으로 이 엔티티를 때린 몹(100틱 지나거나 죽으면 비운다)과 맞은 때의 tickCount. */
     protected Targetable lastHurtByMob;
@@ -1374,13 +1375,17 @@ public abstract class LivingEntity extends Entity implements Targetable {
             byStack.computeIfAbsent(st, k -> new java.util.ArrayDeque<>()).add(ie);
         }
         var killing = org.domi.furnace.server.entity.damage.DeathSource.of(source.type(), lastDamageAttacker instanceof Rider r ? r : null, pendingDirect, pendingEventPos);
-        var out = ge.entityDeath(this, stacks, exp, killing);
+        // Paper populateFields: 소리는 무적 창 안의 죽음(sound 가 없다)·조용한 엔티티면 꺼진 채로 이벤트에 실린다 — 처리기가 켜거나 바꿀 수 있다
+        var ds = sound != null ? new org.domi.furnace.api.event.entity.DeathSound(!isSilent(), soundKey((String) sound[0]), soundSource(), (Float) sound[1], (Float) sound[2])
+                : new org.domi.furnace.api.event.entity.DeathSound(false, soundKey(getDeathSound()), soundSource(), getSoundVolume(), getVoicePitch());
+        var out = ge.entityDeath(this, stacks, exp, killing, ds);
         if (out.cancelled()) {
             dead = false;
             setHealth(out.reviveHealth());
             return;
         }
-        if (sound != null) playSound((String) sound[0], (Float) sound[1], (Float) sound[2]);
+        ds = out.sound();
+        if (ds.audible()) level.playSound(null, x(), y(), z(), ds.sound(), ds.category(), ds.volume(), ds.pitch());
         awardKillCredit(source);   // 장비를 비우기 전(바닐라·Paper 순서) — player_killed_entity 조건이 떨군 장비를 본다
         for (Runnable r : afterDeath) r.run();
         if (killedBySource()) {
@@ -1400,6 +1405,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
         afterDeath(credit);
     }
+
+    private static String soundKey(String name) { return name == null || name.indexOf(':') >= 0 ? name : "minecraft:" + name; }
 
     /** 사망 이벤트를 부르기 전 드롭을 모으는 중이면 그 목록(아니면 null) — spawnAtLocation 이 아이템 엔티티를 넣지 않고 여기에 둔다. */
     private java.util.List<ItemEntity> deathCapture;
@@ -1556,6 +1563,28 @@ public abstract class LivingEntity extends Entity implements Targetable {
      */
     public boolean collides = true;
 
+    /** 밀림 예외 목록(CraftBukkit LivingEntity.collidableExemptions). 비어 있으면 null. 바꿀 때 새 목록으로 갈아 끼운다. 저장되지 않는다. */
+    private volatile java.util.Set<java.util.UUID> collisionExemptions;
+
+    public java.util.Set<java.util.UUID> collisionExemptions() {
+        var s = collisionExemptions;
+        return s == null ? java.util.Set.of() : s;
+    }
+
+    /** 목록에 넣거나 뺀다. 바뀌었으면 true. */
+    public synchronized boolean setCollisionExempt(java.util.UUID other, boolean exempt) {
+        var now = new java.util.HashSet<>(collisionExemptions());
+        if (!(exempt ? now.add(other) : now.remove(other))) return false;
+        collisionExemptions = now.isEmpty() ? null : java.util.Set.copyOf(now);
+        return true;
+    }
+
+    @Override
+    public final boolean collisionExempt(Rider other) {
+        var s = collisionExemptions;
+        return s != null && s.contains(other.uuid());
+    }
+
     /** LivingEntity.isPushable: 살아 있고 관전자가 아니며 사다리 등에 매달리지 않았다(+ CraftBukkit collides). */
     @Override
     public boolean isPushable() { return isAlive() && !isSpectator() && !onClimbable() && collides; }
@@ -1566,6 +1595,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public void baseTick() {
         oAttackAnim = attackAnim;
         int oldAir = getAirSupply();
+        LocationEffects.tick(level, locationHost);
         super.baseTick();
         if (isAlive()) {
             if (isInWall()) hurt(new Damage("in_wall", false, false, false), 1.0F);
@@ -1584,6 +1614,11 @@ public abstract class LivingEntity extends Entity implements Targetable {
             } else if (getAirSupply() < maxAirSupplyNow()) {
                 setAirSupply(increaseAirSupply(getAirSupply()));
             }
+            org.domi.furnace.server.block.Pos at = blockPosition();
+            if (!at.equals(lastPos)) {
+                lastPos = at;
+                onChangedBlock();
+            }
         }
         if (isDeadOrDying() && !isRemoved()) tickDeath();
         if (invulnerableTime > 0) invulnerableTime--;
@@ -1598,6 +1633,66 @@ public abstract class LivingEntity extends Entity implements Targetable {
         tickEffects();   // btn.aw 오프셋 765(eo): 무적 시간·사망 틱·마지막으로 때린 쪽 기록 뒤 — 효과 피해가 줄어든 무적 시간을 본다
         yBodyRotO = yBodyRot;
         yHeadRotO = yHeadRot;
+    }
+
+    /** 바닐라 lastPos: 지난번 위치 효과를 돌린 블록 칸. */
+    private org.domi.furnace.server.block.Pos lastPos;
+    /** 위치에 따라 켜지는 마법 부여의 상태(바닐라 activeLocationDependentEnchantments). region 스레드 전용. */
+    private final LocationEffects locationEffects = new LocationEffects();
+    private final LocationEffects.Host locationHost = new LocationHost();
+
+    /** onChangedBlock: 블록 칸이 바뀌었거나 떨어진 뒤 땅에 닿았다. */
+    protected void onChangedBlock() { locationEffects.run(level, locationHost); }
+
+    /** 켜져 있는 효과의 비트(LocationEffects.active). */
+    public int activeLocationEffects(String enchantment) { return locationEffects.active(locationHost, enchantment); }
+
+    /** 켜진 효과(LocationEffects.describe) — 호환 계층의 activeLocationDependentEnchantments. */
+    public java.util.List<String> activeLocationEffects() { return locationEffects.describe(locationHost); }
+
+    private final class LocationHost implements LocationEffects.Host {
+        @Override public Targetable self() { return LivingEntity.this; }
+        @Override public Rider rider() { return LivingEntity.this; }
+        @Override public ItemStack boots() { return getItemBySlot(EquipmentSlot.FEET); }
+        @Override public boolean isPassenger() { return LivingEntity.this.isPassenger(); }
+        @Override public boolean isFlying() { return isFallFlyingFlag(); }
+        @Override public boolean onGround() { return LivingEntity.this.onGround(); }
+        @Override public boolean onSoulBlock() { return B.isTag(level.getBlockState(getBlockPosBelowThatAffectsMyMovement()), "minecraft:soul_speed_blocks"); }
+
+        @Override
+        public boolean hasModifier(Attribute attr, String id) {
+            var inst = attributes().get(attr);
+            return inst != null && inst.hasModifier(id);
+        }
+
+        @Override
+        public void addModifier(Attribute attr, org.domi.furnace.server.attribute.AttributeModifier modifier) {
+            var inst = attributes().get(attr);
+            if (inst != null) inst.addOrReplaceTransientModifier(modifier);
+        }
+
+        @Override
+        public void removeModifier(Attribute attr, String id) {
+            var inst = attributes().get(attr);
+            if (inst != null) inst.removeModifier(id);
+        }
+
+        /** Entity.getKnownMovement: 플레이어가 조종하면 그 플레이어의 움직임. */
+        @Override
+        public double[] knownMovement() {
+            return getControllingPassenger() instanceof Player p && isAlive() ? p.knownMovement() : new double[]{vx(), vy(), vz()};
+        }
+
+        @Override public int tickCount() { return tickCount; }
+        @Override public org.domi.furnace.server.block.RandomSource random() { return random; }
+        @Override public boolean isSilent() { return LivingEntity.this.isSilent(); }
+        @Override public String soundSource() { return LivingEntity.this.soundSource(); }
+    }
+
+    /** LivingEntity.isInvulnerableTo: 마법 부여가 막는 피해(차가운 걸음 부츠의 마그마 블록·모닥불)도. */
+    @Override
+    public boolean isInvulnerableTo(Damage source) {
+        return super.isInvulnerableTo(source) || EnchantEffects.immuneToDamage(getItemBySlot(EquipmentSlot.FEET), source.type());
     }
 
     public int removeArrowTime;
@@ -1668,6 +1763,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
             if (a == Attribute.MAX_HEALTH) {
                 float max = maxHealth();
                 if (health() > max) setHealth(max);
+            } else if (a == Attribute.MAX_ABSORPTION) {
+                float max = (float) attributeValue(Attribute.MAX_ABSORPTION);
+                if (absorptionAmount > max) setAbsorptionAmount(max);
             }
         }
     }
@@ -1887,6 +1985,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                             org.domi.furnace.server.attribute.AttributeModifier.operationOf(e.operation())));
                 }
             }
+            if (slot == EquipmentSlot.FEET) locationEffects.bootsChanged(level, locationHost, last, cur);
         }
         if (changes != null && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEquipment(id(), changes));
     }
@@ -2299,6 +2398,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     @Override
     protected void checkFallDamage(double dy, boolean ground, int state, org.domi.furnace.server.block.Pos pos) {
         if (ground && fallDistance > 0.0F) {
+            onChangedBlock();
             LandingParticles.spawn(level, x(), y(), z(), blockPosition(), pos, state, fallDistance, attributeValue(Attribute.SAFE_FALL_DISTANCE));
         }
         super.checkFallDamage(dy, ground, state, pos);

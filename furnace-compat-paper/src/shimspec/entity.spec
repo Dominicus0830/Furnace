@@ -40,6 +40,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   collisionLoadChunks => org.domi.furnace.compat.nms.NmsEntityFields.collisionLoadChunks read=any write
   forceDrops => org.domi.furnace.compat.nms.NmsEntityFields.forceDrops read=any write
   generation => org.domi.furnace.compat.nms.NmsEntityFields.generation read=any write
+  pluginRemoved:Z => org.domi.furnace.compat.nms.NmsEntityFields.pluginRemoved read=owner write
   id => org.domi.furnace.compat.nms.NmsEntityFields.id read=owner
   projectileSource => org.domi.furnace.compat.nms.NmsEntityFields.projectileSource read=any write
   # 모든 엔티티가 함께 드는 값(2026-12-22, NmsEntityCommonFields)
@@ -102,11 +103,17 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   save -> @hand read=owner
   saveAsPassenger(Lnet/minecraft/nbt/CompoundTag;)Z -> @hand read=owner
   saveWithoutId(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag; -> @hand read=owner
+  saveAsPassenger(Lnet/minecraft/nbt/CompoundTag;Z)Z -> @hand read=owner
+  saveWithoutId(Lnet/minecraft/nbt/CompoundTag;Z)Lnet/minecraft/nbt/CompoundTag; -> @hand read=owner
   # 주인 스레드에서 바꾼다
   discard() -> @hand write
   remove(Lnet/minecraft/world/entity/Entity$RemovalReason;)V -> @hand write
   setPosRaw(DDD)V -> @hand write
   teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z -> @hand write
+  # 다른 레벨로 옮기기·지움 표시(2026-12-22, docs/compat/entity-dimension-2026-12-22.md)
+  changeDimension -> @hand write
+  setRemoved(Lnet/minecraft/world/entity/Entity$RemovalReason;)V -> @hand write
+  setRemoved(Lnet/minecraft/world/entity/Entity$RemovalReason;Lorg/bukkit/event/entity/EntityRemoveEvent$Cause;)V -> @hand write
   setYHeadRot -> @hand write
   # 자세(Paper setPose: 고정 자세·같은 자세 무시, EntityPoseChangeEvent). fixedPose 는 서버 같은 이름 필드
   setPose(Lnet/minecraft/world/entity/Pose;)V -> @hand write
@@ -214,6 +221,9 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   yya:F => server read=owner write
   swingingArm => org.domi.furnace.compat.nms.NmsEntityFields.swingingArm read=owner write
   drops => org.domi.furnace.compat.nms.NmsEntityFields.drops read=any write
+  # 죽음 처리 한 번 안에서만 쓰는 Paper 쪽 값(서버의 죽음 처리는 제 것을 쓴다)
+  expToDrop:I => client
+  silentDeath:Z => client
   clearEquipmentSlots => org.domi.furnace.compat.nms.NmsEntityFields.clearEquipmentSlots read=any write
   clearedEquipmentSlots => org.domi.furnace.compat.nms.NmsEntityFields.clearedEquipmentSlots read=any write
   swingTime:I => server read=owner write
@@ -258,6 +268,7 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   absorptionAmount:F => server read=owner write
   attackAnim:F => server read=owner write
   collides:Z => server read=owner write
+  collidableExemptions:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsEntityCopies.collidableExemptions read=owner   # Bukkit getCollidableExemptions 와 같은 살아 있는 보기
   dead:Z => server read=owner write
   deathTime:I => server read=owner write
   isTickingEffects:Z => server read=owner write
@@ -314,6 +325,11 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   # 서버 플레이어 값(2026-12-22): 서버의 PlayerNamedFields 표
   lastLevelUpTime:I => org.domi.furnace.compat.nms.NmsEntityFields.lastLevelUpTime read=owner write
   enchantmentSeed:I => org.domi.furnace.compat.nms.NmsEntityFields.enchantmentSeed read=owner write
+  # 어깨의 몹(2026-12-22): 접속한 플레이어의 칸 보기는 틱마다 새로 떠지므로 서버의 지금 값을 바로 읽고 쓴다
+  getShoulderEntityLeft -> org.domi.furnace.compat.nms.NmsPlayerState.shoulderEntityLeft read=owner
+  getShoulderEntityRight -> org.domi.furnace.compat.nms.NmsPlayerState.shoulderEntityRight read=owner
+  setShoulderEntityLeft -> org.domi.furnace.compat.nms.NmsPlayerState.shoulderEntityLeft write
+  setShoulderEntityRight -> org.domi.furnace.compat.nms.NmsPlayerState.shoulderEntityRight write
   timeEntitySatOnShoulder:J => org.domi.furnace.compat.nms.NmsEntityFields.timeEntitySatOnShoulder read=owner write
   hurtDir:F => org.domi.furnace.compat.nms.NmsEntityFields.hurtDir read=owner write
   fauxSleeping:Z => org.domi.furnace.compat.nms.NmsEntityFields.fauxSleeping read=owner write
@@ -327,6 +343,7 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   currentImpulseImpactPos:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.currentImpulseImpactPos read=owner write
   currentExplosionCause:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsEntityFields.currentExplosionCause read=owner write
 class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  changeDimension -> org.domi.furnace.compat.nms.NmsEntityOps.changeDimension write
   age:I => server read=owner write
   health:I => server read=owner write
   getItem -> @hand read=snapshot
