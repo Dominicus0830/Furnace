@@ -41,6 +41,35 @@ class BlockTypeAndSlimeApiTest {
     }
 
     @Test
+    void typedBlockTypes() {
+        var stairs = Registry.BLOCK.get(Material.OAK_STAIRS.getKey());
+        assertEquals(org.bukkit.block.data.type.Stairs.class, stairs.getBlockDataClass());
+        assertEquals(org.bukkit.block.data.BlockData.class, Registry.BLOCK.get(Material.STONE.getKey()).getBlockDataClass());
+        var typed = stairs.typed(org.bukkit.block.data.type.Stairs.class);
+        assertEquals("minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+                typed.createBlockData(d -> d.setFacing(org.bukkit.block.BlockFace.WEST)).getAsString());
+        assertEquals("Cannot type block type minecraft:oak_stairs to blockdata type Slab",
+                assertThrows(IllegalArgumentException.class, () -> stairs.typed(org.bukkit.block.data.type.Slab.class)).getMessage());
+        assertEquals(1.5F, Registry.BLOCK.get(Material.STONE.getKey()).getHardness());
+        assertEquals("block.minecraft.oak_stairs", stairs.translationKey());
+    }
+
+    @Test
+    void typedItemTypes() {
+        var head = Registry.ITEM.get(Material.PLAYER_HEAD.getKey());
+        assertEquals(org.bukkit.inventory.meta.SkullMeta.class, head.getItemMetaClass());
+        var stack = head.typed(org.bukkit.inventory.meta.SkullMeta.class).createItemStack(3, m -> m.setNoteBlockSound(org.bukkit.NamespacedKey.minecraft("block.bell.use")));
+        assertEquals(3, stack.getAmount());
+        assertEquals("minecraft:block.bell.use", ((org.bukkit.inventory.meta.SkullMeta) stack.getItemMeta()).getNoteBlockSound().toString());
+        var stone = Registry.ITEM.get(Material.STONE.getKey());
+        assertEquals(org.bukkit.inventory.meta.ItemMeta.class, stone.getItemMetaClass());
+        assertThrows(IllegalArgumentException.class, () -> stone.typed(org.bukkit.inventory.meta.SkullMeta.class));
+        assertThrows(UnsupportedOperationException.class, () -> Registry.ITEM.get(Material.AIR.getKey()).getItemMetaClass());
+        assertEquals(Material.BUCKET, Registry.ITEM.get(Material.LAVA_BUCKET.getKey()).getCraftingRemainingItem().asMaterial());
+        assertEquals(64, stone.getMaxStackSize());
+    }
+
+    @Test
     void materialLegacyNameLookup() {
         assertEquals(Material.STONE, Material.getMaterial("STONE", true));
         assertNull(Material.getMaterial("stone", true));

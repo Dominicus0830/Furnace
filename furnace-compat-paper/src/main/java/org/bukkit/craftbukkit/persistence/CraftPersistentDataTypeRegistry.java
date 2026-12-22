@@ -4,7 +4,6 @@ import java.util.List;
 import net.minecraft.nbt.Tag;
 import org.bukkit.NamespacedKey;
 import org.bukkit.persistence.ListPersistentDataType;
-import org.bukkit.persistence.PersistentDataAdapterContext;
 import org.bukkit.persistence.PersistentDataType;
 
 /**
@@ -49,21 +48,6 @@ public final class CraftPersistentDataTypeRegistry {
             return (PersistentDataType<T, T>) (PersistentDataType<?, ?>) PersistentDataType.LIST.listTypeFrom(primitive(l.elementType()));
         }
         if (List.class.isAssignableFrom(type.getPrimitiveType())) throw new IllegalArgumentException("list types must be created with PersistentDataType.LIST: " + type);
-        return new Same<>(type.getPrimitiveType());
-    }
-
-    private record Same<T>(Class<T> kind) implements PersistentDataType<T, T> {
-
-        @Override
-        public Class<T> getPrimitiveType() { return kind; }
-
-        @Override
-        public Class<T> getComplexType() { return kind; }
-
-        @Override
-        public T toPrimitive(T value, PersistentDataAdapterContext context) { return value; }
-
-        @Override
-        public T fromPrimitive(T value, PersistentDataAdapterContext context) { return value; }
+        return new org.domi.furnace.compat.nms.NmsSameDataType<>(type.getPrimitiveType());
     }
 }
