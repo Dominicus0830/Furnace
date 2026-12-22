@@ -1,5 +1,5 @@
 // 클라이언트가 플레이 단계에서 보낸 커스텀 페이로드(바닐라 minecraft:brand 는 서버가 따로 읽고 이 이벤트로는 오지 않는다).
-// 그 플레이어가 선 region 의 틱 스레드에서 불린다. 오래 걸리는 일은 넘긴다.
+// 전역 스레드에서 클라이언트가 보낸 순서대로 불린다. 오래 걸리는 일은 넘긴다.
 package org.domi.furnace.api.event.player;
 
 import org.domi.furnace.api.entity.Player;

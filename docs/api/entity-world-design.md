@@ -69,7 +69,7 @@ Bukkit 은 "메인 스레드 한 개"를 가정하지만 Furnace 는 region 스�
 | `PlayerDropItemEvent` | O | 플레이어의 region | `Region.playerDrop` 시작 (취소 = 인벤토리로 돌려줌) |
 | `PlayerPickupItemEvent` | O | 아이템이 있는 region | `ItemEntity.playerTouch` 시작 |
 | `InventoryClickEvent` | O | 메뉴 처리 스레드(블록 메뉴는 그 블록의 region) | `applyContainerClick` (취소 = 서버가 클릭을 재현하지 않고 전체 재전송) |
-| `InventoryOpenEvent` | O | 연결 이벤트 루프 | 제작대·블록 메뉴 열기 직전 (취소 = 열지 않음) |
+| `InventoryOpenEvent` | O | 플레이어 region 틱 | 제작대·블록 메뉴 열기 직전 (취소 = 열지 않음) |
 | `InventoryCloseEvent` | X | 닫기를 처리하는 스레드 | `doCloseContainer` |
 | `ChunkLoadEvent` | X | 그 청크의 region | `Region.finishLoad` 설치 직후 |
 | `ChunkUnloadEvent` | X | 그 청크의 region | `Region.evictIdleChunks` 에서 내리기 직전 이후 |

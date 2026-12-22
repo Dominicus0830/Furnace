@@ -103,18 +103,19 @@ class PlayEventThreadTest {
         });
     }
 
-    /** 클라이언트가 보낸 순서대로(채널 등록 → 그 채널의 메시지 → …), 모두 region 틱 스레드. */
+    /** 채널·메시지는 전역 스레드에서 보낸 순서대로, 리소스 팩·언어는 region 틱 스레드에서 보낸 순서대로. */
     @Test
-    void packetEventsRunOnThePlayersRegionInOrder() throws Exception {
+    void packetEventsRunOnServerThreadsInOrder() throws Exception {
         on(PlayerChannelEvent.class, e -> { });
-        on(PluginMessageEvent.class, e -> { });
+        List<String> bodies = new CopyOnWriteArrayList<>();
+        on(PluginMessageEvent.class, e -> bodies.add(new String(e.data(), java.nio.charset.StandardCharsets.UTF_8)));
         on(PlayerResourcePackStatusEvent.class, e -> { });
         List<String> locales = new CopyOnWriteArrayList<>();
         on(PlayerLocaleChangeEvent.class, e -> locales.add((e.player().locale() + "->" + e.locale()).toLowerCase(java.util.Locale.ROOT)));
         try (TestClient c = TestClient.join(port, "Alex")) {
             Player p = online(c);
             payload(c, "minecraft:register", "my:chan");
-            payload(c, "my:chan", "hi");
+            for (int i = 0; i < 20; i++) payload(c, "my:chan", "m" + i);
             c.write(PacketIds.PLAY_SERVERBOUND_RESOURCE_PACK, b -> { Types.writeUuid(b, new UUID(1, 2)); Types.writeVarInt(b, 3); });
             c.write(PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, b -> {
                 Types.writeString(b, "ko_kr");
@@ -127,9 +128,14 @@ class PlayEventThreadTest {
                 b.writeBoolean(true);
             });
             until(() -> "ko_kr".equals(p.locale()), "언어가 바뀐다");
+            until(() -> bodies.size() == 20, "메시지가 모두 온다");
         }
-        assertEquals(List.of("PlayerChannelEvent region", "PluginMessageEvent region", "PlayerResourcePackStatusEvent region",
-                "PlayerLocaleChangeEvent region"), log);
+        List<String> sent = new java.util.ArrayList<>();
+        for (int i = 0; i < 20; i++) sent.add("m" + i);
+        assertEquals(sent, bodies);
+        assertEquals("PlayerChannelEvent global", log.stream().filter(s -> s.contains("Channel") || s.contains("Message")).findFirst().orElseThrow());
+        assertTrue(log.stream().filter(s -> s.startsWith("PluginMessageEvent")).allMatch("PluginMessageEvent global"::equals), log.toString());
+        assertEquals(List.of("PlayerResourcePackStatusEvent region", "PlayerLocaleChangeEvent region"), log.stream().filter(s -> s.endsWith(" region")).toList());
         assertEquals(List.of("en_us->ko_kr"), locales);
     }
 

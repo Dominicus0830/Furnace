@@ -293,6 +293,22 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         else task.run();
     }
 
+    /**
+     * 이벤트 루프에서: 플러그인 채널·메시지 이벤트를 전역 스레드에서(Paper 의 주 스레드). 틱 스레드가 아닌 까닭은 순서다 — 플레이어가 메시지 사이에
+     * 다른 region 으로 옮겨 가면 두 틱 스레드 사이에서 앞뒤가 바뀔 수 있지만, 전역 스레드는 하나라 온 순서대로 부른다.
+     */
+    @SafeVarargs
+    private final void onMain(ChannelHandlerContext c, Player p, Runnable task, Class<? extends org.domi.furnace.api.event.Event>... events) {
+        if (!anySubscriber(events)) return;
+        try {
+            login.core.scheduler().global().execute(() -> {
+                if (!p.isDisconnected()) task.run();   // Paper: 끊긴 연결의 패킷은 버린다
+            });
+        } catch (java.util.concurrent.RejectedExecutionException closed) {
+            // 종료 중 — 부를 플러그인이 없다
+        }
+    }
+
     /** 창을 여닫는 일(InventoryOpenEvent·InventoryCloseEvent): 이 연결의 앞선 일 뒤에, {@link #onPlayerRegion} 에서. 아무 스레드에서나 부른다. */
     private void queueMenuTask(ChannelHandlerContext c, Player p, Runnable task) {
         menuTasks.add(task);
@@ -3063,7 +3079,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 // play 단계면 바로 알린다. 구성 단계(Player 가 아직 없다)에서 알린 채널은 play 진입 때 한꺼번에(announceChannels)
                 Player p = player;
                 if (inPlay && p != null && !changed.isEmpty()) {
-                    onPlayerRegion(ctx, p, () -> fireChannelEvents(p, changed, reg ? org.domi.furnace.api.event.player.PlayerChannelEvent.Action.REGISTER
+                    onMain(ctx, p, () -> fireChannelEvents(p, changed, reg ? org.domi.furnace.api.event.player.PlayerChannelEvent.Action.REGISTER
                             : org.domi.furnace.api.event.player.PlayerChannelEvent.Action.UNREGISTER), org.domi.furnace.api.event.player.PlayerChannelEvent.class);
                 }
                 return;
@@ -3074,14 +3090,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (p == null || c == null || !c.events().hasSubscribers(org.domi.furnace.api.event.player.PluginMessageEvent.class)) return;
             byte[] data = new byte[n];
             frame.readBytes(data);
-            onPlayerRegion(ctx, p, () -> c.events().call(new org.domi.furnace.api.event.player.PluginMessageEvent(c.plugins().player(p), channel, data)),
+            onMain(ctx, p, () -> c.events().call(new org.domi.furnace.api.event.player.PluginMessageEvent(c.plugins().player(p), channel, data)),
                     org.domi.furnace.api.event.player.PluginMessageEvent.class);
         } catch (Exception e) {
             log.debug("custom_payload 파싱 실패", e);
         }
     }
 
-    /** 채널마다 PlayerChannelEvent 하나(Bukkit addChannel·removeChannel 처럼 실제로 바뀐 채널만). 접속 중에는 연결 스레드, 그 뒤에는 플레이어 region. */
+    /** 채널마다 PlayerChannelEvent 하나(Bukkit addChannel·removeChannel 처럼 실제로 바뀐 채널만). 전역 스레드에서(접속 중에는 접속 처리를 맡은 스레드). */
     private void fireChannelEvents(Player p, java.util.List<String> channels, org.domi.furnace.api.event.player.PlayerChannelEvent.Action action) {
         org.domi.furnace.server.ServerCore c = login.core;
         if (p == null || c == null || channels.isEmpty() || !c.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerChannelEvent.class)) return;
