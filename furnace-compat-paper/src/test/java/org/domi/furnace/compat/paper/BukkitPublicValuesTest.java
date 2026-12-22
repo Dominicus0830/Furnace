@@ -26,4 +26,14 @@ class BukkitPublicValuesTest {
         assertEquals(org.bukkit.material.MaterialData.class, Material.DIAMOND.data);
         for (Material m : Material.values()) if (!m.isLegacy()) org.junit.jupiter.api.Assertions.assertNotNull(m.data, m.name());
     }
+
+    /** OneBlock 이 리플렉션으로 읽는 Paper 의 이름 표. */
+    @Test
+    void byNameFieldHoldsEveryConstant() throws Exception {
+        var field = Material.class.getDeclaredField("BY_NAME");
+        field.setAccessible(true);
+        var table = (java.util.Map<?, ?>) field.get(null);
+        assertEquals(Material.values().length, table.size());
+        assertEquals(Material.STONE, table.get("STONE"));
+    }
 }

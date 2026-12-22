@@ -1956,8 +1956,14 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
 
     private static final Map<String, Material> BY_KEY = new HashMap<>();
 
+    /** 상수 이름 → 상수. Paper 와 같은 이름의 필드 — 리플렉션으로 읽는 플러그인(OneBlock)이 있다. */
+    private static final Map<String, Material> BY_NAME = new HashMap<>();
+
     static {
-        for (Material m : values()) if (!m.legacy) BY_KEY.put(m.name().toLowerCase(Locale.ROOT), m);
+        for (Material m : values()) {
+            BY_NAME.put(m.name(), m);
+            if (!m.legacy) BY_KEY.put(m.name().toLowerCase(Locale.ROOT), m);
+        }
     }
 
     private final boolean block;
@@ -2160,12 +2166,7 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
 
     /** 정확한 상수 이름으로만 찾는다(Bukkit 의 getMaterial). 없으면 null. */
     public static Material getMaterial(String name) {
-        if (name == null) return null;
-        try {
-            return valueOf(name);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+        return BY_NAME.get(name);
     }
 
     /** Paper: 옛(LEGACY_) 상수만 번호가 있다 — 지금 상수는 IllegalArgumentException("Cannot get ID of Modern Material"). */
