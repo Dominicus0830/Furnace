@@ -113,10 +113,13 @@ class TickZonesTest {
             p.inventory(new PlayerInventory());
             p.applyMove(8.5, -60, 8.5, 0, 0, true);
             r.adopt(p);
-            for (int x = 0; x <= 5; x++) {
-                ChunkPos cp = new ChunkPos(x, 0);
-                r.chunkAtBlocking(cp);
-                core.world().subscribeChunk(cp, p);
+            // 바닐라 ENTITY_TICKING 은 둘레 2칸이 다 올라온 청크만 — 줄 (0..5, 0) 과 그 둘레 2 를 올린다(Region.readyLevel)
+            for (int x = -2; x <= 7; x++) {
+                for (int z = -2; z <= 2; z++) {
+                    ChunkPos cp = new ChunkPos(x, z);
+                    r.chunkAtBlocking(cp);
+                    core.world().subscribeChunk(cp, p);
+                }
             }
             Mob inside = zombie(r, 40.5), outside = zombie(r, 72.5);
             keep[0] = inside;
