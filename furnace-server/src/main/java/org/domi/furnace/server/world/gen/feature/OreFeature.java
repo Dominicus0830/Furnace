@@ -154,7 +154,7 @@ public final class OreFeature implements ConfiguredFeature {
             int px = x + dx, py = y + dy, pz = z + dz;
             int current = view.getBlock(px, py, pz);
             for (Target target : targets) {
-                if (target.matches(current) && shouldPlace(view, random, px, py, pz)) {
+                if (target.matches(current, random) && shouldPlace(view, random, px, py, pz)) {
                     view.trySetBlock(px, py, pz, target.stateId());
                     break;
                 }
@@ -166,7 +166,7 @@ public final class OreFeature implements ConfiguredFeature {
     private boolean tryPlace(FeatureWorldView view, WorldgenRandom random, int x, int y, int z) {
         int current = view.getBlock(x, y, z);
         for (Target target : targets) {
-            if (target.matches(current) && shouldPlace(view, random, x, y, z)) {
+            if (target.matches(current, random) && shouldPlace(view, random, x, y, z)) {
                 view.setBlock(x, y, z, target.stateId());
                 return true;
             }
@@ -228,13 +228,20 @@ public final class OreFeature implements ConfiguredFeature {
         return y >= view.minY() && y < (view.maxY() + 1);
     }
 
-    public record Target(List<Integer> replaceStateIds, int stateId) {
+    /**
+     * 바닐라 RuleTest 와 놓을 상태. replaceStateIds 가 null 이면 무엇이든(always_true), 비어 있으면 아무것도 아니다(데이터 팩이 비운 태그).
+     * probability 가 ALWAYS 가 아니면 상태가 맞을 때만 nextFloat 를 한 번 쓴다(random_block_match·random_blockstate_match).
+     */
+    public record Target(List<Integer> replaceStateIds, float probability, int stateId) {
         public Target(int replaceStateId, int stateId) {
-            this(List.of(replaceStateId), stateId);
+            this(List.of(replaceStateId), ALWAYS, stateId);
         }
 
-        boolean matches(int stateId) {
-            return replaceStateIds.isEmpty() || replaceStateIds.contains(stateId);
+        /** 확률을 보지 않는다(난수도 쓰지 않는다). */
+        public static final float ALWAYS = Float.POSITIVE_INFINITY;
+
+        boolean matches(int stateId, WorldgenRandom random) {
+            return (replaceStateIds == null || replaceStateIds.contains(stateId)) && (probability == ALWAYS || random.nextFloat() < probability);
         }
     }
 }

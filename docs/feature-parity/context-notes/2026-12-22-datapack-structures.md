@@ -14,6 +14,8 @@
 - 팩 JSON 은 형식 이름에 `minecraft:` 를 뺄 수 있다. 읽을 때 채우되 블록 상태 `Properties` 안의 `type`(반 블록 등)은 건드리지 않는다.
 - `capped` 처리의 limit 이 상수면 난수를 쓰지 않고, 최소·최대가 같은 uniform 은 한 번 쓴다.
 - 이 서버는 이웃의 구조물 시작점을 저장된 것에서 읽지 않고 다시 계산한다. 팩이 있을 때만, 시작 청크가 디스크에 있으면 저장된 시작점 id 로 거른다(`StructureEngine.keepStored`). `/locate` 도 같다.
+- 광석이 바꿀 블록 태그가 비면 아무것도 바꾸지 않아야 하는데, 전에는 빈 목록을 "무엇이든"으로 읽어 물·공기·구조물 블록까지 광석이 됐다(팩이 `stone_ore_replaceables` 를 비우면 나던 결함, 가짜 바닐라 루트 시험에서 드러남). `OreFeature.Target` 이 둘을 나눈다.
+- 구조물 템플릿 속 사용자 블록(공개 API)은 `FeatureWorldView.generating()` 이 받아 추가 코드 없이 따라온다.
 
 ## 한계(가정·미구현)
 - 팩의 바이옴·바닐라 지형지물 덮어쓰기·노이즈 설정은 읽지 않는다. 조각 풀이 쓰는 지형지물은 내장에 없는 이름만 팩에서 읽는다. 풀 안에 바로 적은 placed feature 는 받지 않는다(그 풀을 뺀다).
@@ -23,4 +25,4 @@
 - 규칙 처리의 블록 태그는 풀을 처음 읽을 때 고정된다(바닐라는 `/reload` 를 따라간다). 내장 자료도 전부터 같다.
 - Mojang 바이트코드로 다시 대조하지 않은 것: `HeightProvider` 의 biased·very_biased·trapezoid 난수 순서(기존 `PlacementModifier` 구현과 바닐라 식 기준).
 
-시험: `DatapackStructuresTest`, `HeightProviderTest`.
+시험: `DatapackStructuresTest`, `HeightProviderTest`, `OreFeatureTest`.

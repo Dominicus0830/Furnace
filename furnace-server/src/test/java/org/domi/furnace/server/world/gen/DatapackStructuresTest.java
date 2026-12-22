@@ -187,9 +187,9 @@ class DatapackStructuresTest {
         List<StructureTemplate.CustomBlock> marks = new ArrayList<>();
         for (int x = 0; x < BASE_X; x++) marks.add(new StructureTemplate.CustomBlock(x, 0, 2, machine(x)));
         marks.add(new StructureTemplate.CustomBlock(3, 1, 0, machine(100)));   // 처리 목록이 바꾸는 석탄 칸 — 옮기지 않는다
-        template(p, "mypack", "tower_base", StructureTemplate.ofWorld(BASE_X, 2, BASE_Z, bottom.blocks(), List.of(), marks));
+        template(p, "mypack", "tower_base", StructureTemplate.ofWorld(BASE_X, 2, BASE_Z, bottom.palettes().get(0), List.of(), marks));
         var peak = top();
-        template(p, "mypack", "tower_top", StructureTemplate.ofWorld(1, 3, 1, peak.blocks(), List.of(), List.of(new StructureTemplate.CustomBlock(0, 2, 0, machine(50)))));
+        template(p, "mypack", "tower_top", StructureTemplate.ofWorld(1, 3, 1, peak.palettes().get(0), List.of(), List.of(new StructureTemplate.CustomBlock(0, 2, 0, machine(50)))));
         start();
         NoiseWorldSource flat = flat(List.of("mypack:towers")), noise = NoiseWorldSource.overworld(1234L, REG, REGS);
         for (var at : List.of(java.util.Map.entry(flat, find(flat, TOWERS)), java.util.Map.entry(noise, noise.structureLocator().findNearest(TOWERS, 0, 70, 0, 100)))) {

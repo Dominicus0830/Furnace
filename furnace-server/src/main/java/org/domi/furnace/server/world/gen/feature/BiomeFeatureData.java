@@ -876,9 +876,9 @@ public final class BiomeFeatureData {
             ArrayList<OreFeature.Target> targets = new ArrayList<>();
             for (JsonElement el : config.getAsJsonArray("targets")) {
                 JsonObject targetObj = el.getAsJsonObject();
-                List<Integer> replaceIds = parseTargetPredicate(targetObj.getAsJsonObject("target"));
-                int stateId = parseState(targetObj.getAsJsonObject("state"));
-                targets.add(new OreFeature.Target(replaceIds, stateId));
+                JsonObject test = targetObj.getAsJsonObject("target");
+                float probability = test.has("probability") ? test.get("probability").getAsFloat() : OreFeature.Target.ALWAYS;
+                targets.add(new OreFeature.Target(parseTargetPredicate(test), probability, parseState(targetObj.getAsJsonObject("state"))));
             }
             int size = config.get("size").getAsInt();
             float discard = config.has("discard_chance_on_air_exposure")
@@ -1441,18 +1441,16 @@ public final class BiomeFeatureData {
 
         private TreeIntProvider treeIntProvider(JsonElement el, int fallback) { return TreeIntProvider.parse(el, fallback); }
 
+        /** 바닐라 RuleTest 가 받는 상태들. null = 무엇이든(always_true). 확률은 부르는 쪽이 읽는다. */
         private List<Integer> parseTargetPredicate(JsonObject target) {
             String type = target.get("predicate_type").getAsString();
-            if (type.equals("minecraft:block_match")) {
-                return List.of(registry.stateIdOrAir(blockName(target.get("block"))));
-            }
-            if (type.equals("minecraft:tag_match")) {
-                return tagStates(target.get("tag").getAsString());
-            }
-            if (type.equals("minecraft:always_true")) {
-                return List.of();
-            }
-            return List.of();
+            return switch (type) {
+                case "minecraft:always_true" -> null;
+                case "minecraft:tag_match" -> tagStates(target.get("tag").getAsString());
+                case "minecraft:block_match", "minecraft:random_block_match" -> List.copyOf(stateIdsOf(blockName(target.get("block"))));
+                case "minecraft:blockstate_match", "minecraft:random_blockstate_match" -> List.of(parseState(target.getAsJsonObject("block_state")));
+                default -> throw new IllegalArgumentException("unknown rule test " + type);
+            };
         }
 
         private Set<Integer> parseTagReference(JsonElement el) {
