@@ -20,6 +20,38 @@ final class LootTablesImpl implements LootTables {
     }
 
     @Override
+    public void register(org.domi.furnace.api.plugin.FurnacePlugin plugin, String table, String json) {
+        Objects.requireNonNull(plugin, "plugin");
+        Objects.requireNonNull(json, "json");
+        data().editLootTable(plugin, key(table), false, before -> json);
+    }
+
+    @Override
+    public void modify(org.domi.furnace.api.plugin.FurnacePlugin plugin, String table, java.util.function.UnaryOperator<String> editor) {
+        Objects.requireNonNull(plugin, "plugin");
+        Objects.requireNonNull(editor, "editor");
+        data().editLootTable(plugin, key(table), true, editor);
+    }
+
+    @Override
+    public boolean unregister(org.domi.furnace.api.plugin.FurnacePlugin plugin, String table) {
+        Objects.requireNonNull(plugin, "plugin");
+        return data().removeLootEdits(plugin, key(table));
+    }
+
+    /** 플러그인이 꺼질 때. */
+    void removeAll(org.domi.furnace.api.plugin.FurnacePlugin plugin) {
+        var dp = host.core().dataPacks();
+        if (dp != null) dp.removeLootEdits(plugin, null);
+    }
+
+    private org.domi.furnace.server.data.DataPackManager data() {
+        var dp = host.core().dataPacks();
+        if (dp == null) throw new IllegalStateException("this server has no data packs");
+        return dp;
+    }
+
+    @Override
     public boolean exists(String table) {
         var dp = host.core().dataPacks();
         return dp != null && dp.loot() != null && dp.loot().has(key(table));
