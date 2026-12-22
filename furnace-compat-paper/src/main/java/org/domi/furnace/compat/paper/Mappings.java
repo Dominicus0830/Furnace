@@ -34,6 +34,7 @@ final class Mappings {
         WorldChangeMappings.register();
         BlockWorldMappings.register();
         KnockbackMappings.register();
+        ProfileMappings.register();
     }
 
     private static final java.util.Map<Object, String> FORMAT_BASE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
@@ -1218,8 +1219,9 @@ final class Mappings {
                 f -> new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(f.uniqueId(), f.name(), f.address(), true), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.class, org.bukkit.event.player.AsyncPlayerPreLoginEvent.class,
                 f -> new org.bukkit.event.player.AsyncPlayerPreLoginEvent(f.name(), f.address(), f.address(), f.uniqueId(),
-                        f.connection() != null && f.connection().isTransferred(), org.bukkit.Bukkit.createProfile(f.uniqueId(), f.name()), hostname(f.connection())),
+                        f.connection() != null && f.connection().isTransferred(), ProfileMappings.bukkit(f.profile()), hostname(f.connection())),
                 (f, b) -> {
+                    f.profile(ProfileMappings.data(b.getPlayerProfile()));   // Paper: 처리기가 정한 프로필로 접속을 이어 간다
                     var r = org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.Result.valueOf(b.getLoginResult().name());
                     if (r == org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED) {
                         if (f.result() != r) f.allow();
@@ -1228,6 +1230,7 @@ final class Mappings {
                     }
                 },
                 (f, b) -> {
+                    if (!ProfileMappings.data(b.getPlayerProfile()).equals(f.profile())) b.setPlayerProfile(ProfileMappings.bukkit(f.profile()));
                     var r = org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result.valueOf(f.result().name());
                     // 둘 다 허용이면 손대지 않는다 — 허용 상태에서 앞 처리기가 미리 넣은 사유(setKickMessage)를 지우지 않게
                     if (r == org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED && b.getLoginResult() == r) return;

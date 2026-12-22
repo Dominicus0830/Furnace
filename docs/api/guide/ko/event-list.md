@@ -3,7 +3,7 @@ title = "이벤트 전체 목록"
 description = "Furnace 의 모든 이벤트: 언제 불리는지, 취소할 수 있는지, 무엇을 바꿀 수 있는지."
 +++
 
-Furnace 의 이벤트는 모두 314개입니다. 사용법은 [이벤트](api:events)를, 각 메서드의 자세한 설명은 [이벤트 레퍼런스](ref:event)를 참고하세요.
+Furnace 의 이벤트는 모두 323개입니다. 사용법은 [이벤트](api:events)를, 각 메서드의 자세한 설명은 [이벤트 레퍼런스](ref:event)를 참고하세요.
 
 - **취소** 열의 ○ 는 `setCancelled(true)` 로 동작을 막을 수 있는 이벤트입니다.
 - **바꿀 수 있는 것** 열은 핸들러에서 결과를 바꾸는 메서드입니다. 이벤트가 돌려주는 목록처럼 객체를 직접 고쳐 바꾸는 값은 설명에 적혀 있습니다.
@@ -121,6 +121,7 @@ Furnace 의 이벤트는 모두 314개입니다. 사용법은 [이벤트](api:ev
 | `PlayerNameEntityEvent` | 플레이어가 이름표로 엔티티의 이름을 짓기 직전. 이름과 대상을 바꾸거나 취소할 수 있습니다. 대상의 region 스레드에서 불립니다. | ○ | `entity`, `name`, `persistent` |
 | `PlayerNaturallySpawnCreaturesEvent` | 틱마다 플레이어 둘레의 자연 스폰을 하기 전에 플레이어마다 불립니다. 스폰 반경을 줄이거나 취소할 수 있습니다. 취소하면 그 플레이어 둘레에서는 이번 틱에 몹이 저절로 생기지 않습니다(다른 플레이어 둘레면 생깁니다). 플레이어의 region 스레드에서 불립니다. | ○ | `spawnRadius` |
 | `PlayerShieldDisableEvent` | 도끼에 맞아 플레이어의 방패를 잠시 못 쓰게 되기 직전. 시간을 바꾸거나 취소할 수 있습니다. 플레이어의 region 스레드에서 불립니다. | ○ | `cooldown` |
+| `PlayerPreLoginEvent` | AsyncPlayerPreLoginEvent 다음에 전역 스레드에서 한 번 더 묻습니다. 처음 값은 앞 이벤트의 결과이고, 구독자가 있으면 이 이벤트의 결과가 접속을 정합니다. 구독자가 있는 동안 모든 접속이 전역 스레드를 거칩니다. 새 코드는 AsyncPlayerPreLoginEvent 를 씁니다(Bukkit 의 옛 PlayerPreLoginEvent 자리). |  | `allow`, `disallow` |
 
 ## 엔티티 이벤트
 
@@ -354,6 +355,14 @@ Furnace 의 이벤트는 모두 314개입니다. 사용법은 [이벤트](api:ev
 | `ServiceRegisterEvent` | 서비스 제공자가 등록된 직후에 불립니다. 등록을 부른 스레드에서 불리므로 전역 스레드가 아닐 수 있습니다. |  |  |
 | `ServiceUnregisterEvent` | 서비스 제공자가 풀린 직후(플러그인이 꺼져 풀린 경우 포함). 해제를 부른 스레드에서 불립니다. |  |  |
 | `UnknownCommandEvent` | 명령을 읽다가 문법 오류(없는 명령·인자 오류)가 나면, 오류 문구를 보내기 직전에 전역 스레드에서 불립니다(Paper UnknownCommandEvent). message 가 null 이면 아무 문구도 보내지 않습니다. |  | `message` |
+| `FillProfileEvent` | 세션 서버가 머리(skull)의 스킨이 든 프로필을 준 뒤, 그 값을 쓰기 전에 불립니다. 못 받았으면 불리지 않습니다. 비동기 이벤트입니다. 블로킹 작업을 해도 됩니다. |  | `properties` |
+| `LookupProfileEvent` | 이름으로 Mojang 에 물어 프로필을 찾은 뒤, 그 결과를 쓰기 전에 불립니다. 플러그인이 PreLookupProfileEvent 에서 UUID 를 정했거나 못 찾았으면 불리지 않습니다. 비동기 이벤트입니다. 블로킹 작업을 해도 됩니다. |  | `properties` |
+| `PreFillProfileEvent` | 머리(skull)의 프로필에 스킨을 채우려고 세션 서버에 묻기 직전에 불립니다. 프로필에 "textures" 속성이 있으면 묻지 않고 그대로 씁니다. 비동기 이벤트입니다. 블로킹 작업을 해도 됩니다. |  | `profile`, `properties` |
+| `PreLookupProfileEvent` | 이름으로 Mojang 에 UUID 를 묻기 직전에 불립니다(사용자 캐시에 없을 때만). UUID 를 정해 주면 묻지 않고 그 값을 씁니다. 비동기 이벤트입니다. 블로킹 작업을 해도 됩니다. |  | `uniqueId`, `properties` |
+| `ProfileWhitelistVerifyEvent` | 접속하려는 사람이 화이트리스트에 걸리는지 서버가 정한 뒤, 그 답을 쓰기 전에 불립니다. 화이트리스트가 꺼져 있어도 불립니다. 처리기는 답과 쫓아낼 때의 문구를 바꿀 수 있습니다. 접속 연결의 네트워크 스레드에서 불립니다(PlayerLoginEvent 와 같습니다). |  | `setWhitelisted`, `kickMessage` |
+| `ServerQueryEvent` | GameSpy4 질의(enable-query)에 답하기 직전에 불립니다. 처리기는 답에 실을 값을 바꿀 수 있습니다. 전체 정보(FULL) 답은 5초 동안 다시 쓰이므로 그 사이의 질의에는 불리지 않습니다. 비동기 이벤트입니다(질의 전용 스레드). 오래 걸리면 그동안 다른 질의가 답을 못 받습니다. |  | `motd`, `map`, `currentPlayers`, `maxPlayers`, `port`, `hostname`, `gameVersion`, `serverVersion`, `plugins`, `players` |
+| `WhitelistStateUpdateEvent` | 화이트리스트에 누군가를 넣거나 빼기 직전에 불립니다(명령·API 모두). 취소하면 목록이 그대로다 — 명령의 답은 바닐라 성공 문구 그대로 나갑니다(Paper 와 같습니다). 바꾸는 스레드(명령이면 전역 스레드)에서 불립니다. | ○ |  |
+| `WhitelistToggleEvent` | 화이트리스트를 켜거나 끄기 직전에 불립니다(명령·API 모두). 막을 수는 없습니다. 바꾸는 스레드(명령이면 전역 스레드)에서 불립니다. |  |  |
 
 ## 탈것 이벤트
 

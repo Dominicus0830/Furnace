@@ -192,6 +192,7 @@ class CancelContractTest {
         TABLE.put("EnchantItemEvent", new Entry(Kind.SERVER_DRIVEN, ENCHANT + "enchantItemCancelKeepsItemLapisLevelsAndSeed"));
         TABLE.put("EntityUnleashEvent", new Entry(Kind.SERVER_DRIVEN, "entity.LeashEventTest#cancelledUnleashKeepsTheLeash"));
         TABLE.put("PlayerLeashEntityEvent", new Entry(Kind.SERVER_DRIVEN, "entity.LeashEventTest#cancelledLeashKeepsTheLead"));
+        TABLE.put("WhitelistStateUpdateEvent", new Entry(Kind.SERVER_DRIVEN, "net.PreLoginEventsTest#whitelistChangesAreAnnouncedAndCanBeRefused"));
         TABLE.put("EntityPushedByAttackEvent", new Entry(Kind.SERVER_DRIVEN, "entity.CombatEventHooksTest#attackPushesCanBeRefused"));
         TABLE.put("WitchThrowPotionEvent", new Entry(Kind.SERVER_DRIVEN, "entity.CombatEventHooksTest#witchThrowsTheChosenPotionOrNothing"));
         TABLE.put("EntityDyeEvent", new Entry(Kind.SERVER_DRIVEN, "entity.CombatEventHooksTest#collarColorCanBeChangedOrRefused"));

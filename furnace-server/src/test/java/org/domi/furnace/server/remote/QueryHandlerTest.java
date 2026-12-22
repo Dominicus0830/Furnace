@@ -27,7 +27,8 @@ class QueryHandlerTest {
         @Override public String motd() { return "A Minecraft Server"; }
         @Override public String levelName() { return "world"; }
         @Override public String version() { return "1.21.1"; }
-        @Override public String plugins() { return ""; }
+        @Override public String serverVersion() { return "Furnace"; }
+        @Override public java.util.List<org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo> plugins() { return java.util.List.of(); }
         @Override public int playerCount() { return names.length; }
         @Override public int maxPlayers() { return 20; }
         @Override public int hostPort() { return 25565; }
@@ -92,8 +93,44 @@ class QueryHandlerTest {
         assertArrayEquals(SID, new byte[] {r[1], r[2], r[3], r[4]});
         String body = s(r, 5, r.length);
         assertEquals(z("splitnum") + "\u0080\u0000" + z("hostname", "A Minecraft Server", "gametype", "SMP", "game_id", "MINECRAFT", "version", "1.21.1",
-                "plugins", "", "map", "world", "numplayers", "2", "maxplayers", "20", "hostport", "25565", "hostip", "10.0.0.5")
+                "plugins", "Furnace", "map", "world", "numplayers", "2", "maxplayers", "20", "hostport", "25565", "hostip", "10.0.0.5")
                 + "\u0000\u0001" + z("player_") + "\u0000" + z("Alex", "Steve") + "\u0000", body);
+    }
+
+    @Test
+    void theAnswerIsWrittenFromTheEvent() {
+        var seen = new java.util.ArrayList<String>();
+        var changing = new QueryHandler.Info() {
+            @Override public String motd() { return "m"; }
+            @Override public String levelName() { return "world"; }
+            @Override public String version() { return "1.21.1"; }
+            @Override public String serverVersion() { return "Furnace on x"; }
+            @Override public List<org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo> plugins() {
+                return List.of(new org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo("A", "1;2"),
+                        new org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo("B", null));
+            }
+            @Override public int playerCount() { return 1; }
+            @Override public int maxPlayers() { return 20; }
+            @Override public int hostPort() { return 25565; }
+            @Override public String hostIp() { return "h"; }
+            @Override public String[] playerNames() { return names; }
+            @Override public void answering(org.domi.furnace.api.event.server.ServerQueryEvent e) {
+                seen.add(e.type() + " " + e.address().getHostAddress() + " " + e.plugins().size() + " " + e.players().size());
+                e.motd("changed");
+                e.currentPlayers(77);
+                e.players(List.of("Ghost"));
+            }
+        };
+        QueryHandler h = new QueryHandler(changing, now::get, () -> token);
+        h.handle(CLIENT, handshakeReq(), 7);
+        byte[] basic = h.handle(CLIENT, statReq(token, false), 11);
+        assertEquals(z("changed", "SMP", "world", "77", "20"), s(basic, 5, basic.length - 4));
+        byte[] full = h.handle(CLIENT, statReq(token, true), 15);
+        String body = s(full, 5, full.length);
+        assertEquals(true, body.contains(z("plugins", "Furnace on x: A 1,2; B", "map", "world", "numplayers", "77")), body);
+        assertEquals(true, body.endsWith(z("player_") + "\u0000" + z("Ghost") + "\u0000"), body);
+        h.handle(CLIENT, statReq(token, true), 15);
+        assertEquals(List.of("BASIC 127.0.0.1 0 0", "FULL 127.0.0.1 2 2"), seen, "5초 안의 전체 정보 질의는 앞 답을 다시 쓴다");
     }
 
     @Test
@@ -169,7 +206,8 @@ class QueryHandlerTest {
             @Override public String motd() { return "가A"; }   // 가 = 0xAC00 → 하위 바이트 0x00
             @Override public String levelName() { return "w"; }
             @Override public String version() { return "v"; }
-            @Override public String plugins() { return ""; }
+            @Override public String serverVersion() { return "Furnace"; }
+        @Override public java.util.List<org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo> plugins() { return java.util.List.of(); }
             @Override public int playerCount() { return 0; }
             @Override public int maxPlayers() { return 1; }
             @Override public int hostPort() { return 1; }

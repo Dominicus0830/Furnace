@@ -15,6 +15,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
+import org.domi.furnace.api.event.server.ServerQueryEvent;
+import org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort("net.minecraft.server.rcon.thread.QueryThreadGs4")
@@ -25,14 +27,18 @@ public final class QueryHandler {
         String motd();
         String levelName();
         String version();
-        /** 바닐라는 항상 빈 문자열. */
-        String plugins();
+        /** 서버 소프트웨어 이름과 버전(Paper: "이름 on Bukkit 버전"). FULL 답의 plugins 칸 앞머리다(바닐라는 그 칸이 빈 문자열). */
+        String serverVersion();
+        /** FULL 답에 실을 플러그인. */
+        java.util.List<PluginInfo> plugins();
         int playerCount();
         int maxPlayers();
         /** 게임 포트(질의 포트가 아님 — 바닐라와 같다). */
         int hostPort();
         String hostIp();
         String[] playerNames();
+        /** 답을 쓰기 직전. 플러그인이 답에 실을 값을 바꾼다(Paper GS4QueryEvent). */
+        default void answering(ServerQueryEvent event) {}
     }
 
     static final long CLEAN_INTERVAL_MS = 30_000L;
@@ -149,17 +155,39 @@ public final class QueryHandler {
         return len - off - 4 < 0 ? 0 : b[off] << 24 | (b[off + 1] & 0xFF) << 16 | (b[off + 2] & 0xFF) << 8 | b[off + 3] & 0xFF;
     }
 
+    private ServerQueryEvent ask(SocketAddress from, ServerQueryEvent.Type type) {
+        boolean full = type == ServerQueryEvent.Type.FULL;
+        var ev = new ServerQueryEvent(type, from instanceof InetSocketAddress isa ? isa.getAddress() : null, info.motd(), info.levelName(), info.playerCount(),
+                info.maxPlayers(), info.hostPort(), info.hostIp(), info.version(), info.serverVersion(),
+                full ? info.plugins() : java.util.List.of(), full ? java.util.List.of(info.playerNames()) : java.util.List.of());
+        info.answering(ev);
+        return ev;
+    }
+
+    /** Paper 의 plugins 칸: 서버 버전, 플러그인이 있으면 ": 이름 버전; 이름 버전"(버전 속 세미콜론은 쉼표로). */
+    private static String pluginsField(ServerQueryEvent ev) {
+        StringBuilder sb = new StringBuilder(ev.serverVersion());
+        String sep = ": ";
+        for (PluginInfo p : ev.plugins()) {
+            sb.append(sep).append(p.name());
+            if (p.version() != null) sb.append(' ').append(p.version().replace(";", ","));
+            sep = "; ";
+        }
+        return sb.toString();
+    }
+
     private byte[] basicStat(SocketAddress from) {
+        ServerQueryEvent ev = ask(from, ServerQueryEvent.Type.BASIC);
         Out o = new Out();
         o.b(0);
         o.raw(challenges.get(from).sessionId);
-        o.str(info.motd());
+        o.str(ev.motd());
         o.str("SMP");
-        o.str(info.levelName());
-        o.str(Integer.toString(info.playerCount()));
-        o.str(Integer.toString(info.maxPlayers()));
-        o.shortLE((short) info.hostPort());
-        o.str(info.hostIp());
+        o.str(ev.map());
+        o.str(Integer.toString(ev.currentPlayers()));
+        o.str(Integer.toString(ev.maxPlayers()));
+        o.shortLE((short) ev.port());
+        o.str(ev.hostname());
         return o.bytes();
     }
 
@@ -172,6 +200,7 @@ public final class QueryHandler {
             return c;
         }
         lastFull = now;
+        ServerQueryEvent ev = ask(from, ServerQueryEvent.Type.FULL);
         Out o = new Out();
         o.b(0);
         o.raw(sid);
@@ -179,30 +208,30 @@ public final class QueryHandler {
         o.b(128);
         o.b(0);
         o.str("hostname");
-        o.str(info.motd());
+        o.str(ev.motd());
         o.str("gametype");
         o.str("SMP");
         o.str("game_id");
         o.str("MINECRAFT");
         o.str("version");
-        o.str(info.version());
+        o.str(ev.gameVersion());
         o.str("plugins");
-        o.str(info.plugins());
+        o.str(pluginsField(ev));
         o.str("map");
-        o.str(info.levelName());
+        o.str(ev.map());
         o.str("numplayers");
-        o.str(Integer.toString(info.playerCount()));
+        o.str(Integer.toString(ev.currentPlayers()));
         o.str("maxplayers");
-        o.str(Integer.toString(info.maxPlayers()));
+        o.str(Integer.toString(ev.maxPlayers()));
         o.str("hostport");
-        o.str(Integer.toString(info.hostPort()));
+        o.str(Integer.toString(ev.port()));
         o.str("hostip");
-        o.str(info.hostIp());
+        o.str(ev.hostname());
         o.b(0);
         o.b(1);
         o.str("player_");
         o.b(0);
-        for (String n : info.playerNames()) o.str(n);
+        for (String n : ev.players()) o.str(n);
         o.b(0);
         fullCache = o.bytes();
         return fullCache.clone();

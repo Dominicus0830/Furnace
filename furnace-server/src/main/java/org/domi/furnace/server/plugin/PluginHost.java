@@ -468,7 +468,7 @@ public final class PluginHost implements Furnace {
         if (!org.domi.furnace.server.players.GameProfile.isValidPlayerName(name)) {
             return java.util.concurrent.CompletableFuture.completedFuture(java.util.Optional.empty());
         }
-        return core.sessionService().lookupByName(name).thenApply(found -> {
+        return core.profileEvents().lookup(name, () -> core.sessionService().lookupByName(name)).thenApply(found -> {
             found.ifPresent(core.profileCache()::add);
             return found.map(PluginHost::profileData);
         });

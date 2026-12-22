@@ -942,7 +942,14 @@ public final class FurnaceMain {
         }
         @Override public String levelName() { return config.levelName(); }
         @Override public String version() { return GameVersion.MINECRAFT; }
-        @Override public String plugins() { return ""; }
+        @Override public String serverVersion() { return "Furnace on " + GameVersion.MINECRAFT + "-R0.1-SNAPSHOT"; }   // Paper 의 "이름 on Bukkit 버전" 꼴
+        @Override public java.util.List<org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo> plugins() {
+            return core.plugins().plugins().plugins().stream().map(p -> new org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo(
+                    p.description().name(), p.description().version())).toList();
+        }
+        @Override public void answering(org.domi.furnace.api.event.server.ServerQueryEvent event) {
+            if (core.events().hasSubscribers(org.domi.furnace.api.event.server.ServerQueryEvent.class)) core.events().call(event);
+        }
         @Override public int playerCount() { return core.players().size(); }
         @Override public int maxPlayers() { return core.maxPlayers(); }
         @Override public int hostPort() { return config.port(); }

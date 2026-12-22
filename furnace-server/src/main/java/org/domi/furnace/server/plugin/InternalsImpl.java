@@ -206,7 +206,7 @@ public final class InternalsImpl implements Internals {
 
     @Override
     public org.domi.furnace.api.entity.ProfileData lookupProfileByName(String name) {
-        return host.core().sessionService().lookupByName(name).join().map(PluginHost::profileData).orElse(null);
+        return host.core().profileEvents().lookup(name, () -> host.core().sessionService().lookupByName(name)).join().map(PluginHost::profileData).orElse(null);
     }
 
     @Override
