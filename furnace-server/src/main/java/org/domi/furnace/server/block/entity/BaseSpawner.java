@@ -181,6 +181,7 @@ public abstract class BaseSpawner {
                 if (onlyId) mob.finalizeSpawnGroup(level.random(), level.getCurrentDifficultyAt(mob.blockPosition()), null);
                 if (sd.equipment() instanceof NbtCompound eq) mob.equip(level, eq);
             }
+            e.spawnedViaMobSpawner = true;
             if (!level.addFreshEntityWithPassengers(e.spawnReason("SPAWNER"))) {
                 delay(level, pos);
                 return;

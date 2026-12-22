@@ -37,7 +37,7 @@ class LevelSettings {
         this.hardcore = false;
         this.difficulty = null;
         this.allowCommands = false;
-        this.gameRules = new GameRules(world.furnaceHandle());
+        this.gameRules = GameRules.furnaceOf(world.furnaceHandle());
         this.dataConfiguration = WorldDataConfiguration.DEFAULT;
         this.live = world;
     }

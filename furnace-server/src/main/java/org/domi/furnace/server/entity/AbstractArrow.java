@@ -45,7 +45,7 @@ public abstract class AbstractArrow extends Projectile {
     private String soundEvent = "entity.arrow.hit";
     private java.util.Set<Integer> piercedEntities;
     /** 관통으로 죽인 생물들(killed_by_crossbow 용 — 관통 화살이 처음 맞을 때 만든다). */
-    private java.util.List<LivingEntity> piercedAndKilled;
+    private java.util.List<Rider> piercedAndKilled;
     protected ItemStack pickupItem = ItemStack.EMPTY;
     /** 쏜 무기(firedFromWeapon) — 힘·밀어내기 계산용. 무기 없이 생긴 화살은 null. */
     private ItemStack firedFromWeapon;
@@ -150,21 +150,22 @@ public abstract class AbstractArrow extends Projectile {
     }
 
     /** AbstractArrow.doKnockback: 밀어내기 레벨(#arrows) × 0.6 × (1 − 넉백 저항)만큼 수평 속도 방향으로, 위로 0.1. */
-    protected void doKnockback(LivingEntity target) {
+    protected void doKnockback(Targetable target) {
         double kb = 0.0;
         if (firedFromWeapon != null && (this instanceof Arrow || this instanceof SpectralArrow)) {
             int punch = org.domi.furnace.server.item.ItemTools.enchantmentLevel(firedFromWeapon, "minecraft:punch");
             if (punch > 0) kb = (float) punch;
         }
         if (kb > 0.0) {
-            double resist = Math.max(0.0, 1.0 - target.attributeValue(org.domi.furnace.server.attribute.Attribute.KNOCKBACK_RESISTANCE));
+            var key = org.domi.furnace.server.attribute.Attribute.KNOCKBACK_RESISTANCE;
+            double resist = Math.max(0.0, 1.0 - (target instanceof Player p ? p.attributes().value(key) : ((LivingEntity) target).attributeValue(key)));
             double hx = vx(), hz = vz();
             double len = Math.sqrt(hx * hx + hz * hz);
             if (len < 1.0E-5F) return;
             double sx = hx / len * (kb * 0.6 * resist), sz = hz / len * (kb * 0.6 * resist);
             if (sx * sx + sz * sz > 0.0) {
                 target.addDeltaMovement(sx, 0.1, sz);
-                target.hasImpulse = true;
+                if (target instanceof Entity e) e.hasImpulse = true;   // 플레이어는 addDeltaMovement 가 스스로 세운다
             }
         }
     }
@@ -355,6 +356,10 @@ public abstract class AbstractArrow extends Projectile {
         }
         Targetable owner = getOwner();
         if (owner instanceof LivingEntity le && !(target instanceof CartTarget)) le.setLastHurtMob(target);
+        else if (owner instanceof Player op) {   // 길들인 늑대가 주인이 쏜 대상을 문다(다른 region 의 플레이어일 수 있다)
+            Targetable victim = target instanceof LivingEntity || target instanceof Player ? target : null;
+            op.runOnOwnerOrNow(() -> op.setLastHurtMob(victim));
+        }
         boolean enderman = target instanceof Entity e && e.type().name().equals("minecraft:enderman");
         Entity burnTarget = target instanceof Entity e ? e : target instanceof CartTarget c ? c.cart : null;   // 수레도 불이 붙는다
         int oldFire = burnTarget != null ? burnTarget.remainingFireTicks() : 0;
@@ -374,23 +379,7 @@ public abstract class AbstractArrow extends Projectile {
         });
         if (hurt) {
             if (enderman) return;
-            if (target instanceof LivingEntity le) {
-                if (getPierceLevel() <= 0) le.setArrowCount(le.getArrowCount() + 1);   // 몸에 박힌 화살
-                doKnockback(le);
-                doPostHurtEffects(le);
-                if (!le.isAlive() && piercedAndKilled != null) piercedAndKilled.add(le);
-                // 바닐라: 쇠뇌로 쏜 화살이 죽였으면 killed_by_crossbow(관통이면 지금까지 죽인 목록, 아니면 이번 대상)
-                if (owner instanceof Player op && isShotFromCrossbow()) {
-                    if (piercedAndKilled != null) {
-                        var victims = AdvTriggers.lootOfAll(piercedAndKilled);
-                        op.triggerAdvancement(a -> a.triggerVictims("minecraft:killed_by_crossbow", victims));
-                    } else if (!le.isAlive()) {
-                        var victims = AdvTriggers.lootOfAll(java.util.List.of(le));
-                        op.triggerAdvancement(a -> a.triggerVictims("minecraft:killed_by_crossbow", victims));
-                    }
-                }
-            }
-            if (target instanceof Player pl && getPierceLevel() <= 0) pl.runOnOwner(() -> pl.setArrowCount(pl.arrowCount() + 1));   // 다른 region 의 플레이어일 수 있다
+            if (target instanceof LivingEntity || target instanceof Player) hitLiving(target, owner);
             playSound(soundEvent, 1.0F, 1.2F / (random.nextFloat() * 0.2F + 0.9F));
             if (getPierceLevel() <= 0) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
         } else {
@@ -423,7 +412,38 @@ public abstract class AbstractArrow extends Projectile {
         hasImpulse = true;
     }
 
-    protected void doPostHurtEffects(LivingEntity target) {}
+    /**
+     * 바닐라 onHitEntity 의 살아 있는 대상 갈래(몹·플레이어 같은 순서): 박힌 화살 수 → 밀어내기 → 화살 효과 → 맞힌 플레이어에게 소리 → 관통으로 죽인 목록 →
+     * 쇠뇌로 죽였으면 killed_by_crossbow(관통이면 지금까지 죽인 목록, 아니면 이번 대상).
+     */
+    private void hitLiving(Targetable target, Targetable owner) {
+        if (getPierceLevel() <= 0) {   // 몸에 박힌 화살
+            if (target instanceof LivingEntity le) le.setArrowCount(le.getArrowCount() + 1);
+            else if (target instanceof Player pl) pl.runOnOwner(() -> pl.setArrowCount(pl.arrowCount() + 1));   // 다른 region 의 플레이어일 수 있다
+        }
+        doKnockback(target);
+        doPostHurtEffects(target);
+        if (owner instanceof Player op && target instanceof Player && target != owner && !isSilent()) {
+            op.send(new org.domi.furnace.server.net.protocol.play.GameEvent(org.domi.furnace.server.net.protocol.play.GameEvent.ARROW_HIT_PLAYER, 0.0F));
+        }
+        boolean killed = !target.isAlive();
+        if (killed && piercedAndKilled != null) piercedAndKilled.add((Rider) target);
+        if (owner instanceof Player op && isShotFromCrossbow() && (piercedAndKilled != null || killed)) {
+            var victims = AdvTriggers.lootOfAll(piercedAndKilled != null ? piercedAndKilled : java.util.List.of((Rider) target));
+            op.triggerAdvancement(a -> a.triggerVictims("minecraft:killed_by_crossbow", victims));
+        }
+    }
+
+    /** 바닐라 doPostHurtEffects: 맞은 몹이나 플레이어에게 {@link #hitEffects} 를 건다(원인 ARROW). */
+    protected final void doPostHurtEffects(Targetable target) {
+        for (var e : hitEffects()) {
+            if (target instanceof LivingEntity le) le.addEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
+            else if (target instanceof Player p) p.vitals().addEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
+        }
+    }
+
+    /** 맞은 대상에게 걸 효과(걸 때마다 새 사본). 물약 화살·분광 화살만 있다. */
+    protected java.util.List<org.domi.furnace.server.effect.MobEffectInstance> hitEffects() { return java.util.List.of(); }
 
     @Override
     protected void onHitBlock(Hit hit) {
@@ -442,6 +462,7 @@ public abstract class AbstractArrow extends Projectile {
         setPierceLevel((byte) 0);
         setSoundEvent(defaultHitGroundSound());
         piercedEntities = null;
+        if (piercedAndKilled != null) piercedAndKilled.clear();
     }
 
     /** AbstractArrow.playerTouch: 땅에 박혔고 흔들림이 끝나면 줍기 규칙에 따라 인벤토리로. */
@@ -488,7 +509,7 @@ public abstract class AbstractArrow extends Projectile {
         tag.put("damage", baseDamage);
         tag.putBoolean("crit", isCritArrow());
         tag.putByte("PierceLevel", getPierceLevel());
-        tag.putString("SoundEvent", "minecraft:" + soundEvent);
+        tag.putString("SoundEvent", soundEvent.indexOf(':') < 0 ? "minecraft:" + soundEvent : soundEvent);
     }
 
     @Override

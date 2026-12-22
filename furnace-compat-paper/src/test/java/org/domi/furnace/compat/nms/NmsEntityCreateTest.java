@@ -129,7 +129,7 @@ class NmsEntityCreateTest {
             n.load(tag);
             n.absMoveTo(x, y, z, 90.0F, 10.0F);
             n.setUUID(id);
-            n.spawnReason = SpawnReason.CUSTOM;
+            NmsEntityCommonFields.spawnReason(n, SpawnReason.CUSTOM);   // 플러그인 바이트코드의 필드 쓰기는 이 접근자로 이어진다
             n.furnaceSetGenerationField(false);
             assertTrue(level.moonrise$getEntityLookup().addNewEntity(n));
             return n;
@@ -164,7 +164,7 @@ class NmsEntityCreateTest {
         e.absMoveTo(at.x() + 0.5, at.y(), at.z() + 4.5, 0, 0);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         assertEquals(List.of("minecraft:pig CUSTOM"), spawnEvents);
-        assertEquals(SpawnReason.CUSTOM, e.spawnReason);
+        assertEquals(SpawnReason.CUSTOM, NmsEntityCommonFields.spawnReason(e));
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)), "Paper: 두 번 넣기는 오류 기록만 남기고 참");
         on(() -> { e.getBukkitEntity().remove(); return null; });
 

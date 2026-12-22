@@ -10,22 +10,22 @@ import java.util.UUID;
  */
 class HoverEvent {
 
-    private final Action<?> action;
-    private final Object value;
+    private final TypedHoverEvent<?> event;
 
     public <T> HoverEvent(Action<T> action, T value) {
-        this.action = Objects.requireNonNull(action, "action");
-        this.value = Objects.requireNonNull(value, "value");
+        this(new TypedHoverEvent<>(Objects.requireNonNull(action, "action"), Objects.requireNonNull(value, "value")));
     }
 
-    public Action<?> getAction() { return action; }
+    private HoverEvent(TypedHoverEvent<?> event) { this.event = event; }
+
+    public Action<?> getAction() { return event.action; }
 
     /** 그 종류의 이벤트면 값, 다르면 null(바닐라와 같다). */
     @SuppressWarnings("unchecked")
-    public <T> T getValue(Action<T> other) { return action == other ? (T) value : null; }
+    public <T> T getValue(Action<T> other) { return event.action == other ? (T) event.value : null; }
 
     /** 호환 모듈 전용. */
-    org.domi.furnace.api.text.HoverEvent furnace() { return action.toFurnace(value); }
+    org.domi.furnace.api.text.HoverEvent furnace() { return event.action.toFurnace(event.value); }
 
     /** 호환 모듈 전용. */
     static HoverEvent fromFurnace(org.domi.furnace.api.text.HoverEvent e) {
@@ -39,14 +39,17 @@ class HoverEvent {
 
     @Override
     public boolean equals(Object o) {
-        return this == o || o instanceof HoverEvent h && action == h.action && value.equals(h.value);
+        return this == o || o instanceof HoverEvent h && event.equals(h.event);
     }
 
     @Override
-    public String toString() { return "HoverEvent{action=" + action + ", value='" + value + "'}"; }
+    public String toString() { return "HoverEvent{action=" + event.action + ", value='" + event.value + "'}"; }
 
     @Override
-    public int hashCode() { return 31 * action.hashCode() + value.hashCode(); }
+    public int hashCode() { return event.hashCode(); }
+
+    /** 종류와 그 값 한 쌍. */
+    record TypedHoverEvent<T>(Action<T> action, T value) {}
 
     /** 이벤트 종류(바닐라 1.21.1: 세 개). */
     public static class Action<T> implements net.minecraft.util.StringRepresentable {

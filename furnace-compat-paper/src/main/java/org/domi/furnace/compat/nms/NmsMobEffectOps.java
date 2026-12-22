@@ -82,6 +82,20 @@ public final class NmsMobEffectOps {
         return true;
     }
 
+    /** Paper addEffect(…, fireEvent=false). */
+    public static boolean addSilently(net.minecraft.world.entity.LivingEntity e, MobEffectInstance effect, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+        NmsEntityOwner.write(e, "LivingEntity#addEffect");
+        return (Boolean) e.furnaceEffectEdit("LivingEntity#addEffect", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.AddEffect(furnace(effect), cause(cause), false));
+    }
+
+    /** Paper removeEffectNoUpdate(종류, 원인). */
+    public static MobEffectInstance removeNoUpdate(net.minecraft.world.entity.LivingEntity e, Holder<MobEffect> effect, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+        NmsEntityOwner.write(e, "LivingEntity#removeEffectNoUpdate");
+        var gone = (org.domi.furnace.api.entity.MobEffect) e.furnaceEffectEdit("LivingEntity#removeEffectNoUpdate",
+                new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.RemoveEffectNoUpdate(key(effect), cause(cause)));
+        return gone == null ? null : nms(gone);
+    }
+
     /** Paper removeEffect(종류): 원인 UNKNOWN. */
     public static boolean remove(LivingEntity e, Holder<MobEffect> effect) { return remove(e, effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN); }
 

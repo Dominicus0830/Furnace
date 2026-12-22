@@ -24,6 +24,21 @@ public final class EntityStates {
         return !(handle instanceof org.domi.furnace.api.entity.Player) && handle.isOwnedByCurrentThread();
     }
 
+    /**
+     * 그 생물이 이 속성을 갖고 있나. 손잡이는 만든 순간의 속성 목록을 드니, 그 뒤 registerAttribute 로 생긴 속성은 몹의 소유 스레드에서 지금
+     * 상태로 다시 본다.
+     */
+    public static boolean hasAttribute(org.domi.furnace.api.entity.LivingEntity handle, org.domi.furnace.api.entity.attribute.Attribute attribute) {
+        if (handle.attribute(attribute).isPresent()) return true;
+        return live(handle) && read(handle, org.domi.furnace.api.entity.LivingEntityState.class, s -> s.attribute(attribute).isPresent(), false, "LivingEntity#getAttribute");
+    }
+
+    /** 그 생물의 속성 목록 — {@link #hasAttribute} 처럼 몹의 소유 스레드에서는 지금 목록. */
+    public static java.util.List<org.domi.furnace.api.entity.attribute.Attribute> attributeKeys(org.domi.furnace.api.entity.LivingEntity handle) {
+        return live(handle) ? read(handle, org.domi.furnace.api.entity.LivingEntityState.class, org.domi.furnace.api.entity.LivingEntityState::attributes, handle.attributes(), "AttributeMap")
+                : handle.attributes();
+    }
+
     /** 소유 스레드의 지금 상태(사라졌으면 empty). 상태 손잡이가 없는 엔티티(플레이어)는 UnsupportedFeature. */
     private static Optional<EntityState> now(Entity handle, String what) {
         try {

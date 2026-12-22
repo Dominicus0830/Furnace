@@ -30,6 +30,9 @@ import org.junit.jupiter.api.Test;
 @Tag("full-shells")
 class EnumConstOracleTest {
 
+    /** 바닐라는 처음 부를 때 채우고 Paper 는 클래스 초기화 때 미리 채우는 캐시(여러 스레드가 함께 쓰므로) — 우리는 Paper 를 따른다. */
+    private static final java.util.Set<String> PAPER_EAGER = java.util.Set.of("com.mojang.math.OctahedralGroup#rotatedDirections");
+
     @Test
     void paperBuiltEnumConstantsMatchVanilla() throws Exception {
         List<String> enums = new ArrayList<>();
@@ -99,6 +102,10 @@ class EnumConstOracleTest {
                             if (b != null && !(b instanceof Number n && n.doubleValue() == 0) && !(b instanceof Boolean bo && !bo)) nonNullShim++;
                             compared++;
                             String fa = fmt(a, 0), fb = fmt(b, 0);
+                            if (PAPER_EAGER.contains(name + "#" + f.getName())) {
+                                assertTrue(a == null && b != null, name + "#" + f.getName() + " must be lazy in vanilla and ready in Paper");
+                                continue;
+                            }
                             if (!fa.equals(fb) && diff == null) diff = f.getName() + ": vanilla=" + fa + " shim=" + fb;
                         }
                         fieldsCompared += compared;

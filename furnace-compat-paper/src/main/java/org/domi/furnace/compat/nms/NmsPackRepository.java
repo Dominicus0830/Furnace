@@ -112,14 +112,25 @@ public final class NmsPackRepository extends PackRepository {
     /** 팩 내용 열기: 서버가 팩 파일을 들고 있어 여기서는 이름만 가진 열린 팩을 준다(닫기는 할 일 없음). */
     private static final class Resources implements Pack.ResourcesSupplier {
         @Override
-        public PackResources openPrimary(PackLocationInfo location) { return new Opened(location.id()); }
+        public PackResources openPrimary(PackLocationInfo location) { return new Opened(location.id(), location); }
 
         @Override
-        public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) { return new Opened(location.id()); }
+        public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) { return new Opened(location.id(), location); }
     }
 
     /** 연 팩(이름만 — 자원은 서버가 읽는다). 자원 보기({@link NmsResourceManager})의 출처로도 쓴다. */
-    record Opened(String packId) implements PackResources {
+    record Opened(String packId, PackLocationInfo known) implements PackResources {
+        /** 자리를 아직 모르는 팩(이름만) — 물을 때 저장소에서 찾는다. */
+        Opened(String packId) { this(packId, null); }
+
+        /** 저장소에서 빠진 팩이면 이름만으로 만든 자리다. */
+        @Override
+        public PackLocationInfo location() {
+            if (known != null) return known;
+            Pack pack = packRepository(null).getPack(packId);
+            return pack != null ? pack.location() : new PackLocationInfo(packId, Component.literal(packId), PackSource.DEFAULT, Optional.empty());
+        }
+
         @Override
         public void close() {}
     }

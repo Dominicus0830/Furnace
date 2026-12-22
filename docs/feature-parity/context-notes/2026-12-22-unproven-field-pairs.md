@@ -31,3 +31,6 @@
 | LivingEntity lastDamageStamp | Paper `handleDamageEvent` | 클라이언트만 부르는 메서드 |
 | Zombie canBreakDoors | 메서드 참조 `canBreakDoors()` 를 필드 핸들로 봄 | 같은 이름의 메서드라 필드와 무관 |
 | Boat isAboveBubbleColumn, EvokerFangs lifeTicks, Entity xOld·yOld·zOld·walkDist·persistentInvisibility, ArmorStand noTickEquipmentDirty | 바이트코드 정렬이 옆 필드도 가리킴 | 같은 메서드에서 나란히 쓰는 이웃 필드 때문. 쓰는 자리와 식은 짝끼리 같음 |
+| AbstractMinecartContainer·ChestBoat maxStack | 서버에 쓰는 메서드가 없음 | Paper `setMaxStackSize` 는 플러그인만 부르고, 서버 칸은 이 접근자로만 바뀐다. 처음 값 99 도 같다 |
+| Sheep eatAnimationTick | Paper `aiStep`·`handleEntityEvent` 도 씀 | 두 곳 모두 클라이언트 쪽만(`isClientSide`, 엔티티 사건 받기). 서버 쪽 `customServerAiStep` 은 같음 |
+| LivingEntity swimAmount·fallFlyTicks | 쓰는 횟수 2 대 1 | if/else 두 대입과 삼항식 하나. 같은 식 |
