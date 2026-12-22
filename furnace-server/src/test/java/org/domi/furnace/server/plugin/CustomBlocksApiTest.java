@@ -331,4 +331,99 @@ class CustomBlocksApiTest {
         assertNull(back.customBlockAt(2, y, 9), "칸을 쓰면 표시가 빠진다");
         assertFalse(back.hasCustomBlocks());
     }
+
+    @Test
+    void appearanceMustKeepClientPredictionsOfTheCarrier() {
+        var api = host.customBlocks();
+        // 같은 충돌·빛·미끄러짐이면 다른 블록으로 보여도 된다
+        api.register(a, "stone_look", CustomBlockSpec.of(CARRIER).appearance(BlockData.of("minecraft:stone")), new CustomBlockBehavior() {});
+        api.register(a, "bell_look", CustomBlockSpec.of(CARRIER).appearance(BlockData.parse("minecraft:note_block[instrument=bell,note=7]")), new CustomBlockBehavior() {});
+        String[][] bad = {
+                {"minecraft:oak_slab", "collision shape"},
+                {"minecraft:glass", "light"},
+                {"minecraft:packed_ice", "movement factors"},
+                {"minecraft:bedrock", "unbreakable"},
+                {"minecraft:chest", "block entity"},
+                {"minecraft:scaffolding", "collision"},
+        };
+        for (String[] b : bad) {
+            var e = assertThrows(IllegalArgumentException.class,
+                    () -> api.register(a, "bad", CustomBlockSpec.of(CARRIER).appearance(BlockData.of(b[0])), new CustomBlockBehavior() {}), b[0]);
+            assertTrue(e.getMessage().contains(b[1]), b[0] + ": " + e.getMessage());
+        }
+        assertThrows(IllegalArgumentException.class, () -> CustomBlockSpec.of(CARRIER).appearance(BlockData.of("minecraft:air")));
+    }
+
+    @Test
+    void clientsSeeTheAppearanceInChunkBodiesResyncAndBreakParticles() throws Exception {
+        var api = host.customBlocks();
+        CustomBlockType t = api.register(a, "ruby_ore", CustomBlockSpec.of(CARRIER).appearance(BlockData.of("minecraft:stone")), new CustomBlockBehavior() {});
+        var world = host.worldHandle("minecraft:overworld");
+        assertTrue(api.place(world, AT, t, null, null).get(30, TimeUnit.SECONDS));
+        int carrier = carrierState(), stone = B.defaultState("minecraft:stone");
+        int idx = ((AT.y() + 64) & 15) << 8 | (AT.z() & 15) << 4 | (AT.x() & 15), sec = (AT.y() + 64) >> 4;
+        int[] out = inRegion(r -> {
+            ChunkColumn col = r.chunkAtBlocking(C00);
+            var level = r.level();
+            return new int[] {
+                    ChunkSnapshot.of(0, 0, col).sections()[sec].blockAt(idx),
+                    ChunkSnapshot.forClient(0, 0, col).sections()[sec].blockAt(idx),
+                    level.getBlockState(pos(AT)),
+                    level.clientBlockState(pos(AT)),
+                    r.clientBlock(AT.x(), AT.y(), AT.z()),
+                    CustomBlockHooks.clientState(level, pos(AT), carrier),
+                    ChunkSnapshot.forClient(0, 0, col).sections()[sec].packetNonEmpty() == ChunkSnapshot.of(0, 0, col).sections()[sec].packetNonEmpty() ? 1 : 0,
+            };
+        });
+        assertEquals(carrier, out[0], "저장·서버 스냅샷은 바탕 상태");
+        assertEquals(stone, out[1], "클라이언트 본문은 모양");
+        assertEquals(carrier, out[2]);
+        assertEquals(stone, out[3], "되돌려 보내기도 모양");
+        assertEquals(stone, out[4]);
+        assertEquals(stone, out[5], "부수기 입자 상태도 모양");
+        assertEquals(1, out[6], "섹션 개수는 그대로");
+
+        // 등록이 빠지면 모양 세대가 올라 본문이 바탕 상태로 돌아간다
+        int before = CustomBlockHooks.epoch();
+        assertTrue(api.unregister(a, "ruby_ore"));
+        assertTrue(CustomBlockHooks.epoch() > before);
+        int back = inRegion(r -> ChunkSnapshot.forClient(0, 0, r.chunkAtBlocking(C00)).sections()[sec].blockAt(idx));
+        assertEquals(carrier, back);
+    }
+
+    @Test
+    void breakSpeedIsScaledOnlyForTheBreakingClientWhileDigging() throws Exception {
+        var api = host.customBlocks();
+        CustomBlockType t = api.register(a, "ruby_ore", CustomBlockSpec.of(CARRIER).appearance(BlockData.of("minecraft:stone"))
+                .breakAs(BlockData.of("minecraft:iron_ore")), new CustomBlockBehavior() {});
+        var world = host.worldHandle("minecraft:overworld");
+        assertTrue(api.place(world, AT, t, null, null).get(30, TimeUnit.SECONDS));
+        PlayerInventory inv = new PlayerInventory();
+        var p = player(inv);
+        p.applyMove(AT.x() + 0.5, AT.y(), AT.z() + 2.5, 0, 0, true);
+        int carrier = carrierState(), stone = B.defaultState("minecraft:stone");
+        double[] out = inRegion(r -> {
+            r.adopt(p);
+            var level = r.level();
+            var actor = new BreakerActor(p, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, 0, false, 36);
+            float server = BlockBehaviors.at(level, pos(AT), carrier).getDestroyProgress(carrier, actor, level, pos(AT));
+            float client = BlockBehaviors.of(stone).getDestroyProgress(stone, actor, level, pos(AT));
+            double[] seen = new double[3];
+            var bb = new org.domi.furnace.server.block.BlockBreaking();
+            var hostStub = new org.domi.furnace.server.block.BlockBreaking.Host() {
+                public void sendBlockUpdate(org.domi.furnace.server.block.BlockLevel l, Pos at) {}
+                public void clientBreakSpeed(double f) { p.clientBreakSpeed(f); }
+            };
+            bb.handleAction(level, actor, hostStub, pos(AT), org.domi.furnace.server.block.BlockBreaking.START_DESTROY_BLOCK, 320, true);
+            seen[0] = p.clientBreakSpeed();
+            bb.handleAction(level, actor, hostStub, pos(AT), org.domi.furnace.server.block.BlockBreaking.ABORT_DESTROY_BLOCK, 320, true);
+            seen[1] = p.clientBreakSpeed();
+            seen[2] = p.attributes().value(org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED);
+            return new double[] {server, client, seen[0], seen[1], seen[2]};
+        });
+        assertNotEquals(out[0], out[1], 0.0, "철광석과 돌은 캐는 속도가 다르다");
+        assertEquals(out[0] / out[1], out[2], 1e-6, "클라이언트 예측 = 서버 진행");
+        assertEquals(1.0, out[3], "그만두면 진짜 값으로");
+        assertEquals(1.0, out[4], "서버 속성은 그대로");
+    }
 }

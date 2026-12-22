@@ -103,7 +103,7 @@ public final class TickZonesImpl implements TickZones {
     private void publish(World w) {
         List<TickZoneSet.Zone> zs = new ArrayList<>();
         for (ZoneImpl z : active) {
-            if (z.server == w) zs.add(new TickZoneSet.Zone(z.minX, z.minZ, z.maxX, z.maxZ, z.frozen, z.speed));
+            if (z.server == w) zs.add(new TickZoneSet.Zone(z.minX, z.minZ, z.maxX, z.maxZ, z.frozen, z.speed, z.activation, z.step));
         }
         w.tickZones(TickZoneSet.of(zs));
     }
@@ -116,6 +116,8 @@ public final class TickZonesImpl implements TickZones {
         // 아래 셋은 owner0 잠금 안에서만 쓰고 읽는다
         private boolean frozen, removed;
         private int speed = FOLLOW_GAME_RULE;
+        private int activation = FOLLOW_CONFIG;
+        private TickZoneSet.Step step;
 
         ZoneImpl(TickZonesImpl owner0, FurnacePlugin owner, World server, int minX, int minZ, int maxX, int maxZ) {
             this.owner0 = owner0;
@@ -148,8 +150,47 @@ public final class TickZonesImpl implements TickZones {
         public void setFrozen(boolean value) {
             synchronized (owner0) {
                 live();
-                if (frozen == value) return;
+                if (frozen == value && step == null) return;
                 frozen = value;
+                step = null;
+                owner0.publish(server);
+            }
+        }
+
+        @Override
+        public boolean step(int ticks) {
+            if (ticks < 1) throw new IllegalArgumentException("ticks must be at least 1: " + ticks);
+            synchronized (owner0) {
+                live();
+                if (!frozen) return false;
+                step = new TickZoneSet.Step(ticks, server.gameTime());
+                owner0.publish(server);
+                return true;
+            }
+        }
+
+        @Override
+        public void stopStepping() {
+            synchronized (owner0) {
+                live();
+                if (step == null) return;
+                step = null;
+                owner0.publish(server);
+            }
+        }
+
+        @Override
+        public int entityActivationRange() {
+            synchronized (owner0) { return activation; }
+        }
+
+        @Override
+        public void setEntityActivationRange(int blocks) {
+            if (blocks < FOLLOW_CONFIG) throw new IllegalArgumentException("activation range must be 0 or more, or FOLLOW_CONFIG: " + blocks);
+            synchronized (owner0) {
+                live();
+                if (activation == blocks) return;
+                activation = blocks;
                 owner0.publish(server);
             }
         }

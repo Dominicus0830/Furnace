@@ -83,9 +83,10 @@ class EntityApiGapPart2Test {
         var at = new BlockPos(bx, origin.y(), 0);
         server.loadChunk(at.chunkX(), -1);
         server.loadChunk(at.chunkX(), 0);
-        var viewer = (LivingEntity) server.onRegion(at, () -> world.spawnEntity(new Location(world, bx + 0.5, origin.y(), -3.5, 0f, 0f), EntityType.ZOMBIE));
-        var near = (LivingEntity) server.onRegion(at, () -> world.spawnEntity(new Location(world, bx + 0.5, origin.y(), 0.5), EntityType.ZOMBIE));
-        var far = (LivingEntity) server.onRegion(at, () -> world.spawnEntity(new Location(world, bx + 0.5, origin.y(), 4.5), EntityType.ZOMBIE));
+        // 좀비는 5% 로 새끼(키 0.975)가 나와 시선(눈높이 1.74) 아래로 빠지므로 키가 늘 같은 스켈레톤을 쓴다
+        var viewer = (LivingEntity) server.onRegion(at, () -> world.spawnEntity(new Location(world, bx + 0.5, origin.y(), -3.5, 0f, 0f), EntityType.SKELETON));
+        var near = (LivingEntity) server.onRegion(at, () -> world.spawnEntity(new Location(world, bx + 0.5, origin.y(), 0.5), EntityType.SKELETON));
+        var far = (LivingEntity) server.onRegion(at, () -> world.spawnEntity(new Location(world, bx + 0.5, origin.y(), 4.5), EntityType.SKELETON));
         server.onRegion(at, () -> {
             viewer.setAI(false);
             near.setAI(false);

@@ -65,6 +65,10 @@ public final class Consuming {
         if (adv != null && !s.isEmpty() && adv.hasListeners("minecraft:using_item")) {   // ServerPlayer.updateUsingItem: 쓰는 동안 매 틱 using_item
             adv.trigger("minecraft:using_item", org.domi.furnace.server.ServerCore.lootStackOf(s));
         }
+        if (p.itemHold != null) {   // 플러그인 아이템 동작이 시작한 오래 쓰기: 바닐라 아이템 처리 대신
+            p.itemHold.tick(p, s);
+            return;
+        }
         if (n0(s).equals("minecraft:goat_horn")) {   // 염소 뿔: 사용 시간(instrument 의 use_duration)이 지나면 끝
             if (--p.usingTicks <= 0) p.stopUsingItem();
             return;
