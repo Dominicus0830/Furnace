@@ -34,8 +34,8 @@ final class ScoreboardInternalsImpl {
         @Override public Board newBoard() { return wrap(host.core().scoreboards().newBoard()); }
 
         @Override
-        public List<Board> boards() {
-            List<Board> out = new ArrayList<>();
+        public java.util.List<Board> all() {
+            java.util.List<Board> out = new java.util.ArrayList<>();
             for (ServerScoreboard b : host.core().scoreboards().all()) out.add(wrap(b));
             return out;
         }

@@ -36,19 +36,33 @@ class IdDispatchCodec {
     /** 종류 → 번호. 없으면 -1. */
     public int idOf(T type) { return toId.getInt(type); }
 
+    /** 바닐라: 번호를 읽고 그 종류의 코덱으로 본문을 읽는다. 모르는 번호·본문 실패는 DecoderException. */
     @Override
     public V decode(B input) {
-        throw new net.minecraft.network.codec.IdDispatchCodec.Unsupported("decode");
+        int id = net.minecraft.network.VarInt.read(input);
+        if (id < 0 || id >= byId.size()) throw new io.netty.handler.codec.DecoderException("Received unknown packet id " + id);
+        Entry<B, V, T> entry = byId.get(id);
+        try {
+            return entry.serializer().decode(input);
+        } catch (Exception e) {
+            throw new io.netty.handler.codec.DecoderException("Failed to decode packet '" + entry.type() + "'", e);
+        }
     }
 
+    /** 바닐라: 번호를 쓰고 그 종류의 코덱으로 본문을 쓴다. 이 표에 없는 종류·본문 실패는 EncoderException. */
     @Override
     public void encode(B output, V value) {
-        throw new net.minecraft.network.codec.IdDispatchCodec.Unsupported("encode");
-    }
-
-    /** 이 단계의 코덱은 등록부 모양만 있다(패킷 바이트 변환은 다음 단계). */
-    static final class Unsupported extends org.domi.furnace.compat.nms.UnsupportedNmsCall {
-        Unsupported(String what) { super("net.minecraft.network.codec.IdDispatchCodec#" + what, "packet byte conversion is not connected yet (ProtocolLib bridge stage 3)"); }
+        T type = typeGetter.apply(value);
+        int id = toId.getOrDefault(type, UNKNOWN_TYPE);
+        if (id == UNKNOWN_TYPE) throw new io.netty.handler.codec.EncoderException("Sending unknown packet '" + type + "'");
+        net.minecraft.network.VarInt.write(output, id);
+        try {
+            @SuppressWarnings("unchecked")
+            StreamCodec<? super B, V> serializer = (StreamCodec<? super B, V>) byId.get(id).serializer();
+            serializer.encode(output, value);
+        } catch (Exception e) {
+            throw new io.netty.handler.codec.EncoderException("Failed to encode packet '" + type + "'", e);
+        }
     }
 
     record Entry<B, V, T>(StreamCodec<? super B, ? extends V> serializer, T type) {}

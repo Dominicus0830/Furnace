@@ -22,6 +22,8 @@ public class ClientboundLevelChunkPacketData {
     private final CompoundTag heightmaps;
     private final byte[] buffer;
     private final List<BlockEntityInfo> blockEntitiesData;
+    /** Paper: 블록 엔티티가 너무 많아 따로 보내는 패킷 — Furnace 는 나누지 않아 늘 비어 있다. */
+    private final java.util.List<net.minecraft.network.protocol.Packet<?>> extraPackets = new java.util.ArrayList<>();
 
     /**
      * 바닐라: 바이트에서 읽기. 하이트맵 NBT 가 없으면(태그 0) 빈 compound 로 받는다 — 패킷 라이브러리가 빈 자료를 0 버퍼로 만들 때

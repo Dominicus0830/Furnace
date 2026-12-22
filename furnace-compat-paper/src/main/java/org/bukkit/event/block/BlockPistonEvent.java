@@ -11,7 +11,7 @@ public abstract class BlockPistonEvent extends BlockEvent implements Cancellable
     private boolean cancelled;
     private final BlockFace direction;
 
-    protected BlockPistonEvent(Block block, BlockFace direction) {
+    public BlockPistonEvent(Block block, BlockFace direction) {
         super(block);
         this.direction = direction;
     }

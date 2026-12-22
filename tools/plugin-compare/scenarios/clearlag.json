@@ -1,0 +1,16 @@
+{
+  "name": "clearlag",
+  "plugins": ["clearlag"],
+  "steps": [
+    {"chat": "/clearlag"},
+    {"console": "summon item 3 -59 3 {Item:{id:\"minecraft:stone\",count:5},PickupDelay:32767}"},
+    {"console": "summon zombie 5 -60 5 {NoAI:1b}"},
+    {"console": "summon arrow 4 -58 4"},
+    {"chat": "/clearlag help"},
+    {"chat": "/clearlag now", "wait": 4000},
+    {"chat": "/clearlag clear", "wait": 4000},
+    {"chat": "/clearlag stats", "wait": 3000},
+    {"chat": "/clearlag time"},
+    {"chat": "/clearlag reload", "wait": 3000}
+  ]
+}

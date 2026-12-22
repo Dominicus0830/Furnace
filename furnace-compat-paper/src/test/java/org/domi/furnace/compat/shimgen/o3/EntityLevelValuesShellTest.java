@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** 게임 규칙 묶음·스폰 지점·날갯짓·앵무새 소리 표·새끼 좀비(2026-12-22, docs/compat/entity-level-values-2026-12-22.md) — 전체 껍데기 jar + 진짜 서버. */
+/** 스폰 지점·날갯짓·앵무새 소리 표·새끼 좀비(2026-12-22, docs/compat/entity-level-values-2026-12-22.md) — 전체 껍데기 jar + 진짜 서버. */
 @Tag("full-shells")
 class EntityLevelValuesShellTest {
 

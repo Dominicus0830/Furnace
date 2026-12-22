@@ -15,6 +15,9 @@ public interface BlockLevel {
 
     int getBlockState(Pos pos);
 
+    /** 좌표 객체 없이 읽기(신호 계산처럼 같은 둘레를 수없이 읽는 곳). 늘 {@link #getBlockState(Pos)} 와 같은 답이어야 한다. */
+    default int getBlockState(int x, int y, int z) { return getBlockState(new Pos(x, y, z)); }
+
     /** 유체 상태(Fluids). */
     int getFluidState(Pos pos);
 
@@ -143,9 +146,17 @@ public interface BlockLevel {
 
     /** 바닐라 getDirectSignalTo: 6방향 이웃의 직접 신호 최댓값(15 면 멈춘다). */
     default int getDirectSignalTo(Pos pos) {
+        return directSignalTo(pos.x(), pos.y(), pos.z(), -1);
+    }
+
+    private int directSignalTo(int x, int y, int z, int mute) {
         int best = 0;
         for (int d : Dir.ALL) {
-            best = Math.max(best, getDirectSignal(pos.relative(d), d));
+            int ax = x + Dir.DX[d], ay = y + Dir.DY[d], az = z + Dir.DZ[d];
+            int s = getBlockState(ax, ay, az);
+            BlockBehavior b = BlockBehaviors.of(s);
+            if (!b.mayEmitSignal() || b.block == mute) continue;
+            best = Math.max(best, b.getDirectSignal(s, this, new Pos(ax, ay, az), d));
             if (best >= 15) return best;
         }
         return best;
@@ -153,23 +164,32 @@ public interface BlockLevel {
 
     /** getSignal(pos, dir): 그 블록이 dir 쪽(이웃 쪽에서 본 방향)으로 내는 신호 — 전도체면 직접 신호 최댓값. */
     default int getSignal(Pos pos, int dir) {
-        int s = getBlockState(pos);
+        return signal(pos.x(), pos.y(), pos.z(), dir, -1);
+    }
+
+    /** mute(블록 번호, -1 이면 없음)인 블록은 신호를 내지 않는 것으로 친다. 신호를 못 내는 블록은 부르지 않고, 부를 때만 좌표 객체를 만든다. */
+    private int signal(int x, int y, int z, int dir, int mute) {
+        int s = getBlockState(x, y, z);
         BlockBehavior b = BlockBehaviors.of(s);
-        int i = b.getSignal(s, this, pos, dir);
-        return b.isRedstoneConductor(s, this, pos) ? Math.max(i, getDirectSignalTo(pos)) : i;
+        int i = b.mayEmitSignal() && b.block != mute ? b.getSignal(s, this, new Pos(x, y, z), dir) : 0;
+        return BlockInfo.get().redstoneConductor(s) ? Math.max(i, directSignalTo(x, y, z, mute)) : i;
     }
 
     default boolean hasSignal(Pos pos, int dir) { return getSignal(pos, dir) > 0; }
 
     default boolean hasNeighborSignal(Pos pos) {
-        for (int d : Dir.ALL) if (getSignal(pos.relative(d), d) > 0) return true;
+        int x = pos.x(), y = pos.y(), z = pos.z();
+        for (int d : Dir.ALL) if (signal(x + Dir.DX[d], y + Dir.DY[d], z + Dir.DZ[d], d, -1) > 0) return true;
         return false;
     }
 
-    default int getBestNeighborSignal(Pos pos) {
-        int best = 0;
+    default int getBestNeighborSignal(Pos pos) { return getBestNeighborSignal(pos, -1); }
+
+    /** 블록 mute 가 내는 신호를 뺀 최댓값(가루는 세기를 셀 때 가루끼리의 신호를 뺀다). */
+    default int getBestNeighborSignal(Pos pos, int mute) {
+        int best = 0, x = pos.x(), y = pos.y(), z = pos.z();
         for (int d : Dir.ALL) {
-            int v = getSignal(pos.relative(d), d);
+            int v = signal(x + Dir.DX[d], y + Dir.DY[d], z + Dir.DZ[d], d, mute);
             if (v >= 15) return 15;
             best = Math.max(best, v);
         }

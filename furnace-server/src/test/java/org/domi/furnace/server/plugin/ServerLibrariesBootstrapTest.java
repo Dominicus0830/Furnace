@@ -259,8 +259,8 @@ class ServerLibrariesBootstrapTest {
             assertFalse(g.artifacts().isEmpty(), g.id());
             assertFalse(g.markers().isEmpty(), g.id());
             for (ServerLibraries.Artifact a : g.artifacts()) assertNotNull(a.sha256(), a.coordinate());
-            // 표지는 패키지 경로(a/b/) 또는 JDBC 주소 앞머리(jdbc:sqlite: — 드라이버 이름 없이 주소만 쓰는 플러그인)
-            for (String m : g.markers()) assertTrue(m.endsWith("/") && !m.startsWith("/") || m.matches("jdbc:[a-z0-9]+:"), m);
+            // 표지는 패키지 경로(a/b/), JDBC 주소 앞머리(jdbc:sqlite: — 드라이버 이름 없이 주소만 쓰는 플러그인), 또는 묶음 id(실행 중에 받는 플러그인이 적는 좌표 이름)
+            for (String m : g.markers()) assertTrue(m.endsWith("/") && !m.startsWith("/") || m.matches("jdbc:[a-z0-9]+:") || m.equals(g.id()), m);
         }
         assertEquals(List.of("guava", "commons-lang3", "commons-io", "authlib"),
                 d.closure(List.of("authlib")).stream().map(ServerLibraries.Group::id).toList());

@@ -1613,6 +1613,7 @@ public final class Region {
         players.put(p.entityId(), p);
         observedPlayers = players.size();
         world.playerOnline(p);   // 멱등 — 접속 등록이 누락돼도 탭/가시성 기준 집합에 항상 포함
+        p.takeLeftBehind().forEach(p::send);   // 부활 패킷 없이 같은 레벨로 돌아왔다(엔드 관문·되돌림) — 클라이언트에 남은 떠난 자리의 엔티티
         RiderGroup riders = p.stowedRiders();
         if (riders != null) {   // 이 플레이어 위에 탄 채 함께 넘어온 것
             p.stowedRiders(null);
@@ -3363,6 +3364,7 @@ public final class Region {
      */
     private void showEndCredits(Player p) {
         detachForDimensionChange(p);
+        p.takeLeftBehind().forEach(p::send);
         world.playerRemovedFromLevel(p, false);   // removePlayerImmediately: 차원 레벨 목록에서 즉시(20틱 기다리지 않는다)
         if (!p.wonGame) {
             p.wonGame = true;
@@ -3696,6 +3698,7 @@ public final class Region {
         p.queuedCenter(null);
         p.trackedViewDistance(-1);
         for (Integer eid : p.tracked().keySet()) world.removeTracker(eid, p);
+        p.leaveBehind(p.tracked().keySet());   // 지우라는 패킷은 부활 패킷과의 바닐라 순서에 맞춰 연결이, 같은 레벨이면 adopt 가 보낸다
         p.tracked().clear();
         p.missingTicks().clear();
         for (Player other : players.values()) {
@@ -3712,9 +3715,8 @@ public final class Region {
         world.assertOwns(this);
         if (players.get(p.entityId()) != p) return false;
         players.remove(p.entityId());
-        // 떼기는 이 플레이어를 옛 탈것(과 보던 엔티티 모두)의 관찰자에서 빼므로, 곧 빠질 옛 탈것의 RemoveEntities 를 받지 못한다.
-        // 다른 차원은 리스폰이 클라이언트 월드를 비우지만 같은 레벨(엔드 관문)·되돌림은 옛 탈것이 남는다 — 먼저 지우라고 보낸다.
-        if (!p.tracked().isEmpty()) p.send(new RemoveEntities(java.util.List.copyOf(p.tracked().keySet())));
+        // 떼기는 이 플레이어를 옛 탈것(과 보던 엔티티 모두)의 관찰자에서 빼므로, 곧 빠질 옛 탈것의 RemoveEntities 를 받지 못한다 —
+        // 다른 차원이면 연결이 부활 패킷 뒤에, 같은 레벨(엔드 관문)·되돌림이면 adopt 가 지우라고 보낸다.
         detachForDimensionChange(p);
         return true;
     }

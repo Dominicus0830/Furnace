@@ -1053,7 +1053,12 @@ class Entity {
             d.add(op);
             return;
         }
-        furnaceEdit(what, (org.domi.furnace.api.internal.ChunkInternals.EntityEdit) op);
+        try {
+            furnaceEdit(what, (org.domi.furnace.api.internal.ChunkInternals.EntityEdit) op);
+        } catch (UnsupportedNmsCall e) {
+            // Paper 는 사라진 엔티티의 필드를 바꿔도 조용하다(죽은 객체에 쓸 뿐) — 결과 없는 설정만 넘긴다
+            if (!String.valueOf(e.getMessage()).contains("the entity is gone")) throw e;
+        }
     }
 
     private void furnaceSetFlag(String what, org.domi.furnace.api.internal.ChunkInternals.EntityFlag flag, boolean value) {

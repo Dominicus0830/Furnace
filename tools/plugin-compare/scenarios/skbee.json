@@ -1,0 +1,92 @@
+{
+ "name": "skbee",
+ "plugins": [
+  "skript",
+  "skbee"
+ ],
+ "files": {
+  "plugins/Skript/scripts/sb.sk": [
+   "command /sbnbt:",
+   "\ttrigger:",
+   "\t\tgive player diamond sword",
+   "\t\tset {_n} to nbt compound of player's tool",
+   "\t\tset string tag \"my_tag\" of custom nbt of player's tool to \"hello\"",
+   "\t\tsend \"tag=%string tag \"my_tag\" of custom nbt of player's tool%\"",
+   "\t\tsend \"pos=%tag \"Pos\" of nbt of player%\"",
+   "\t\tsend \"health=%tag \"Health\" of nbt of player%\"",
+   "command /sbboard:",
+   "\ttrigger:",
+   "\t\tset title of scoreboard of player to \"&6Board\"",
+   "\t\tset line 2 of scoreboard of player to \"&aline two\"",
+   "\t\tset line 1 of scoreboard of player to \"&bline one\"",
+   "command /sbent:",
+   "\ttrigger:",
+   "\t\tspawn zombie at player",
+   "\t\tset {_z} to last spawned entity",
+   "\t\tadd \"{NoAI:1b,CustomName:'\\\"Bob\\\"',CustomNameVisible:1b}\" to nbt of {_z}",
+   "\t\tsend \"zombie=%tag \"CustomName\" of nbt of {_z}%\"",
+   "command /sbitem:",
+   "\ttrigger:",
+   "\t\tset {_i} to apple",
+   "\t\tset {_c} to nbt compound of {_i}",
+   "\t\tsend \"apple=%{_i}%\"",
+   "\t\tset unbreakable component of player's tool to true",
+   "command /sbtext:",
+   "\ttrigger:",
+   "\t\tset {_t} to text component from \"&cclick me\"",
+   "\t\tset hover event of {_t} to a new hover event showing \"tip\"",
+   "\t\tset click event of {_t} to a new click event to run command \"/list\"",
+   "\t\tsend component {_t} to player",
+   "command /sbstruct:",
+   "\ttrigger:",
+   "\t\tset block at location(3, -60, 3, world \"world\") to stone",
+   "\t\tset {_s} to structure named \"test:one\"",
+   "\t\tfill structure {_s} between location(3,-60,3, world \"world\") and location(4,-59,4, world \"world\")",
+   "\t\tsave structure {_s}",
+   "\t\tplace structure {_s} at location(8,-60,8, world \"world\")",
+   "\t\tsend \"block=%block at location(8,-60,8, world \"world\")%\"",
+   "command /sbbound:",
+   "\ttrigger:",
+   "\t\tcreate bound with id \"b1\" between location(-5,-64,-5, world \"world\") and location(5,0,5, world \"world\")",
+   "\t\tsend \"bounds=%ids of all bounds% in=%bounds at player%\""
+  ]
+ },
+ "steps": [
+  {
+   "chat": "/skbee info",
+   "wait": 3000
+  },
+  {
+   "chat": "/sbnbt",
+   "wait": 2500
+  },
+  {
+   "chat": "/sbboard",
+   "wait": 2500
+  },
+  {
+   "chat": "/sbent",
+   "wait": 2500
+  },
+  {
+   "chat": "/sbitem",
+   "wait": 2500
+  },
+  {
+   "chat": "/sbtext",
+   "wait": 2500
+  },
+  {
+   "chat": "/sbstruct",
+   "wait": 3000
+  },
+  {
+   "chat": "/sbbound",
+   "wait": 2500
+  },
+  {
+   "console": "skript reload sb",
+   "wait": 6000
+  }
+ ]
+}

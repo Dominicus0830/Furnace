@@ -22,7 +22,7 @@
 | `chunkTrackingView` | Paper 도 늘 `EMPTY` 다(청크 보내기는 moonrise). 쓴 값만 든다 |
 
 ## 통계와 점수판
-- `CraftScoreboardManager.forAllObjectives` 가 주 점수판과 플러그인 점수판 전부를 돈다. NMS 점수판의 `forAllObjectives` 는 늘 빈 결과였는데 서버 목표를 기준별로 묶어 준다.
+- `CraftScoreboardManager.forAllObjectives` 와 기준별 목표 표는 같은 날 먼저 병합된 다른 묶음의 것을 쓴다.
 - NMS `ServerStatsCounter.setValue` 는 이제 통계만 바꾼다. 전에는 점수판 목표도 같은 값으로 맞춰서 `awardStat` 이 두 번 더했을 것이다.
 
 ## 막아 둔 것

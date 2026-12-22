@@ -59,6 +59,27 @@ public final class NmsParticles {
         return true;
     }
 
+    /**
+     * 옵션 있는 종류의 코덱: 옵션 클래스의 정적 메서드 {@code method(ParticleType)} 이나 상수 {@code field}(바닐라도 종류마다 이 둘 가운데 하나를 준다).
+     * 몸통은 전체 껍데기에만 있다 — 얇은 호환 모듈에서는 UnsupportedNmsCall.
+     */
+    @SuppressWarnings("unchecked")
+    public static <C> C optionCodec(ParticleType<?> type, Class<?> options, String method, String field) {
+        try {
+            for (var m : options.getMethods()) {
+                if (m.getName().equals(method) && m.getParameterCount() == 1 && m.getParameterTypes()[0] == ParticleType.class) return (C) m.invoke(null, type);
+            }
+            return (C) options.getField(field).get(null);
+        } catch (NoSuchFieldException e) {
+            throw new UnsupportedNmsCall("ParticleType#" + method + "(" + options.getSimpleName() + ")", "particle codecs come with the full shells only - convert through the Furnace particle value instead");
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            throw new IllegalStateException(e.getCause());
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** 종류 → "minecraft:…" 이름. 등록되지 않은 종류(플러그인이 만든 하위 클래스)면 IllegalArgumentException(바닐라 레지스트리 코덱과 같다). */
     public static String name(ParticleType<?> type, String at) {
         ResourceLocation l = registry().getKey(type);

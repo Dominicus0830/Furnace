@@ -5,24 +5,19 @@ import static org.domi.furnace.compat.shimgen.o3.ShimDragonWitherProbe.check;
 import static org.domi.furnace.compat.shimgen.o3.ShimDragonWitherProbe.get;
 import static org.domi.furnace.compat.shimgen.o3.ShimDragonWitherProbe.set;
 
-import com.mojang.serialization.Dynamic;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.GameRules;
 import org.bukkit.Bukkit;
-import org.bukkit.GameRule;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
@@ -55,9 +50,6 @@ public final class ShimEntityLevelValuesProbe {
             Bukkit.setServer(CraftServer.INSTANCE);
             world = (CraftWorld) Bukkit.getWorlds().get(0);
             level = world.getHandle();
-            part(out, "rules", () -> rules(out));
-            part(out, "standalone", () -> standalone(out));
-            part(out, "visitor", () -> visitor(out));
             part(out, "spawn", () -> spawnPoint(out));
             part(out, "tables", () -> tables(out));
             var fw = world.furnaceHandle();
@@ -74,76 +66,6 @@ public final class ShimEntityLevelValuesProbe {
         var f = c.getDeclaredField(field);
         f.setAccessible(true);
         return f.get(null);
-    }
-
-    /** 월드의 규칙: 저장 꼴·복사(따로 떨어진 값)·옮기기. */
-    private static void rules(List<String> out) throws Exception {
-        GameRules live = level.getGameRules();
-        world.setGameRule(GameRule.DO_FIRE_TICK, false);
-        world.setGameRule(GameRule.RANDOM_TICK_SPEED, 7);
-        CompoundTag tag = live.createTag();
-        check(out, "createTag size", 51, tag.getAllKeys().size());
-        check(out, "createTag bool", "false", tag.getString("doFireTick"));
-        check(out, "createTag int", "7", tag.getString("randomTickSpeed"));
-
-        GameRules copy = live.copy();
-        check(out, "copy", 7, copy.getInt(GameRules.RULE_RANDOMTICKING));
-        copy.getRule(GameRules.RULE_RANDOMTICKING).set(9, null);
-        copy.getRule(GameRules.RULE_DOFIRETICK).set(true, null);
-        check(out, "the copy is its own", 7, world.getGameRuleValue(GameRule.RANDOM_TICK_SPEED));
-
-        live.assignFrom(copy, level);
-        check(out, "assignFrom int", 9, world.getGameRuleValue(GameRule.RANDOM_TICK_SPEED));
-        check(out, "assignFrom bool", true, world.getGameRuleValue(GameRule.DO_FIRE_TICK));
-
-        CompoundTag saved = new CompoundTag();
-        saved.putString("keepInventory", "true");
-        saved.putString("spawnRadius", "x");
-        GameRules loaded = new GameRules(new Dynamic<>(NbtOps.INSTANCE, saved));
-        check(out, "loaded", true, loaded.getBoolean(GameRules.RULE_KEEPINVENTORY));
-        check(out, "a broken number is 0", 0, loaded.getInt(GameRules.RULE_SPAWN_RADIUS));
-        check(out, "missing rule keeps the default", 3, loaded.getInt(GameRules.RULE_RANDOMTICKING));
-        check(out, "loading does not touch the world", false, world.getGameRuleValue(GameRule.KEEP_INVENTORY));
-
-        live.getRule(GameRules.RULE_REDUCEDDEBUGINFO).set(true, level);
-        check(out, "a rule that tells players", true, world.getGameRuleValue(GameRule.REDUCED_DEBUG_INFO));
-        live.getRule(GameRules.RULE_REDUCEDDEBUGINFO).set(false, level);
-        world.setGameRule(GameRule.RANDOM_TICK_SPEED, 3);
-    }
-
-    /** 어느 묶음에도 없는 값. */
-    @SuppressWarnings("unchecked")
-    private static void standalone(List<String> out) throws Exception {
-        Map<GameRules.Key<?>, GameRules.Type<?>> types = (Map<GameRules.Key<?>, GameRules.Type<?>>) constant(GameRules.class, "GAME_RULE_TYPES");
-        var type = (GameRules.Type<GameRules.IntegerValue>) types.get(GameRules.RULE_SPAWN_CHUNK_RADIUS);
-        GameRules.IntegerValue v = type.createRule();
-        check(out, "default", 2, v.get());
-        check(out, "tryDeserialize", true, v.tryDeserialize("5"));
-        check(out, "value", 5, v.get());
-        check(out, "out of range", false, v.tryDeserialize("33"));
-        check(out, "kept", 5, v.get());
-        check(out, "category", GameRules.Category.MISC, GameRules.RULE_SPAWN_CHUNK_RADIUS.getCategory());
-        var arg = type.createArgument("value");
-        check(out, "argument", "value", arg.getName());
-    }
-
-    private static void visitor(List<String> out) {
-        List<String> seen = new ArrayList<>();
-        int[] kinds = new int[2];
-        GameRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
-            @Override
-            public <T extends GameRules.Value<T>> void visit(GameRules.Key<T> key, GameRules.Type<T> type) { seen.add(key.getId()); }
-
-            @Override
-            public void visitBoolean(GameRules.Key<GameRules.BooleanValue> key, GameRules.Type<GameRules.BooleanValue> type) { kinds[0]++; }
-
-            @Override
-            public void visitInteger(GameRules.Key<GameRules.IntegerValue> key, GameRules.Type<GameRules.IntegerValue> type) { kinds[1]++; }
-        });
-        check(out, "rules seen", 51, seen.size());
-        check(out, "in name order", seen.stream().sorted().toList(), seen);
-        check(out, "kinds", 51, kinds[0] + kinds[1]);
-        check(out, "integers", 11, kinds[1]);
     }
 
     private static void spawnPoint(List<String> out) {

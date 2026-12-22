@@ -58,6 +58,9 @@ public final class BuiltInRegistries {
     public static final Registry<net.minecraft.core.particles.ParticleType<?>> PARTICLE_TYPE = root(org.domi.furnace.compat.nms.NmsParticles.registry());
     public static final Registry<net.minecraft.world.entity.ai.village.poi.PoiType> POINT_OF_INTEREST_TYPE = root(org.domi.furnace.compat.nms.NmsPoiTypes.registry());
 
+    /** 창 종류(바닐라 registerSimple, 기본값 없음 — 창 열기 패킷이 번호를 싣는다). */
+    public static final Registry<net.minecraft.world.inventory.MenuType<?>> MENU = root(org.domi.furnace.compat.nms.NmsMenuTypes.registry());
+
     /** 명령 인자 형식(바닐라 registerSimple, 기본값 없음). 처음 읽을 때 Paper 와 같은 순서로 채우고 {@code ArgumentTypeInfos} 표도 채운다. */
     public static final Registry<Object> COMMAND_ARGUMENT_TYPE = registerSimple(Registries.COMMAND_ARGUMENT_TYPE, org.domi.furnace.compat.nms.NmsArgumentTypes::bootstrap);
 

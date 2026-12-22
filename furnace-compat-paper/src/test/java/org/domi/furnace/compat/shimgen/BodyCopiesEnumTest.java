@@ -89,6 +89,121 @@ class BodyCopiesEnumTest {
         assertEquals(failedBefore + 1, org.domi.furnace.compat.nms.NmsShell.staticValueFailures());
     }
 
+    static final String Q = "net/minecraft/zz/Q";
+    static final String QCTOR = "(Ljava/lang/String;ILjava/lang/String;)V";
+
+    /**
+     * 상수마다 몸통이 있는 열거형(2026-12-22): Q.A = new Q$1("A", 0, "a") { act() = 1 }, Q.B = new Q$2("B", 1, "b") { act() = 2 }. 상수가 몸통 클래스의
+     * 객체가 되어 상수별 답이 나오고, 이름·서수·선언 클래스·필드는 그대로다.
+     */
+    @Test
+    void constantsWithBodiesBecomeTheirBodyClasses() throws Exception {
+        Path compat = tmp.resolve("compat");
+        Files.createDirectories(compat);
+        String l = "L" + Q + ";";
+        List<String> lines = new java.util.ArrayList<>(List.of("#furnace-sig-table\t2\tpaper-server-test",
+                "C\t17441\t" + Q + "\tjava/lang/Enum\t-\tLjava/lang/Enum<" + l + ">;\t-",
+                "F\t16409\t" + Q + "\tA\t" + l + "\t-", "F\t16409\t" + Q + "\tB\t" + l + "\t-", "F\t18\t" + Q + "\tlabel\tLjava/lang/String;\t-",
+                "M\t0\t" + Q + "\t<init>\t" + QCTOR + "\t-", "M\t1\t" + Q + "\tlabel\t()Ljava/lang/String;\t-", "M\t1025\t" + Q + "\tact\t()I\t-",
+                "M\t9\t" + Q + "\tvalueOf\t(Ljava/lang/String;)" + l + "\t-", "M\t9\t" + Q + "\tvalues\t()[" + l + "\t-", "E\t" + Q + "\tA,B"));
+        for (int i = 1; i <= 2; i++) {
+            lines.add("C\t16432\t" + Q + "$" + i + "\t" + Q + "\t-\t-\t-");
+            lines.add("M\t0\t" + Q + "$" + i + "\t<init>\t" + QCTOR + "\t-");
+            lines.add("M\t1\t" + Q + "$" + i + "\tact\t()I\t-");
+        }
+        FullShells g = new FullShells(table(String.join("\n", lines) + "\n"), table(EMPTY), table(EMPTY), new FullShells.Existing(List.of(compat)));
+        Map<String, byte[]> out = g.generate();
+        BodyCopies c = BodyCopies.apply(g, out, bodyEnumJar());
+        assertEquals(2, c.copiedEnumConsts, c.index());
+
+        Path dir = tmp.resolve("shells");
+        for (var e : out.entrySet()) {
+            Path p = dir.resolve(e.getKey() + ".class");
+            Files.createDirectories(p.getParent());
+            Files.write(p, e.getValue());
+        }
+        try (URLClassLoader cl = new URLClassLoader(new URL[]{dir.toUri().toURL()}, getClass().getClassLoader())) {
+            Class<?> q = Class.forName("net.minecraft.zz.Q", true, cl);
+            Object[] values = (Object[]) q.getMethod("values").invoke(null);
+            assertEquals(List.of("A:0:a:1", "B:1:b:2"), java.util.Arrays.stream(values).map(v -> {
+                try {
+                    return ((Enum<?>) v).name() + ":" + ((Enum<?>) v).ordinal() + ":" + q.getMethod("label").invoke(v) + ":" + q.getMethod("act").invoke(v);
+                } catch (ReflectiveOperationException e) {
+                    return e.toString();
+                }
+            }).toList());
+            assertEquals("net.minecraft.zz.Q$1", values[0].getClass().getName());
+            assertEquals(q, ((Enum<?>) values[0]).getDeclaringClass());
+            assertEquals(values[1], q.getMethod("valueOf", String.class).invoke(null, "B"));
+        }
+    }
+
+    private Path bodyEnumJar() throws Exception {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_ABSTRACT | Opcodes.ACC_ENUM, Q, null, "java/lang/Enum", null);
+        for (String f : List.of("A", "B")) cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_ENUM, f, "L" + Q + ";", null, null).visitEnd();
+        cw.visitField(Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL, "label", "Ljava/lang/String;", null, null).visitEnd();
+        MethodVisitor mv = cw.visitMethod(0, "<init>", QCTOR, null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitVarInsn(Opcodes.ALOAD, 1);
+        mv.visitVarInsn(Opcodes.ILOAD, 2);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Enum", "<init>", "(Ljava/lang/String;I)V", false);
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitVarInsn(Opcodes.ALOAD, 3);
+        mv.visitFieldInsn(Opcodes.PUTFIELD, Q, "label", "Ljava/lang/String;");
+        done(mv, Opcodes.RETURN);
+        mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "label", "()Ljava/lang/String;", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitFieldInsn(Opcodes.GETFIELD, Q, "label", "Ljava/lang/String;");
+        done(mv, Opcodes.ARETURN);
+        cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "act", "()I", null, null).visitEnd();
+        mv = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        mv.visitCode();
+        Map<String, byte[]> classes = new java.util.TreeMap<>();
+        for (int i = 0; i < 2; i++) {
+            String body = Q + "$" + (i + 1), name = i == 0 ? "A" : "B";
+            mv.visitTypeInsn(Opcodes.NEW, body);
+            mv.visitInsn(Opcodes.DUP);
+            mv.visitLdcInsn(name);
+            mv.visitInsn(Opcodes.ICONST_0 + i);
+            mv.visitLdcInsn(name.toLowerCase(java.util.Locale.ROOT));
+            mv.visitMethodInsn(Opcodes.INVOKESPECIAL, body, "<init>", QCTOR, false);
+            mv.visitFieldInsn(Opcodes.PUTSTATIC, Q, name, "L" + Q + ";");
+            classes.put(body, bodyClass(body, i + 1));
+        }
+        done(mv, Opcodes.RETURN);
+        cw.visitEnd();
+        classes.put(Q, cw.toByteArray());
+        return jar("body-enum.jar", classes);
+    }
+
+    private static byte[] bodyClass(String body, int answer) {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V21, Opcodes.ACC_FINAL | Opcodes.ACC_SUPER | Opcodes.ACC_ENUM, body, null, Q, null);
+        MethodVisitor mv = cw.visitMethod(0, "<init>", QCTOR, null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitVarInsn(Opcodes.ALOAD, 1);
+        mv.visitVarInsn(Opcodes.ILOAD, 2);
+        mv.visitVarInsn(Opcodes.ALOAD, 3);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, Q, "<init>", QCTOR, false);
+        done(mv, Opcodes.RETURN);
+        mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "act", "()I", null, null);
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ICONST_0 + answer);
+        done(mv, Opcodes.IRETURN);
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    private static void done(MethodVisitor mv, int ret) {
+        mv.visitInsn(ret);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+    }
+
     private Path paperJar() throws Exception {
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
         cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_FINAL | Opcodes.ACC_ENUM, P, "Ljava/lang/Enum<L" + P + ";>;", "java/lang/Enum", null);
