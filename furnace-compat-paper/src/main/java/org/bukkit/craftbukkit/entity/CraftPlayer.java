@@ -773,6 +773,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     public void setGameMode(GameMode mode) {
+        if (furnaceOutsideWorld()) return;   // Paper: 접속 처리기가 없으면 아무것도 하지 않는다
         handle.setGameMode(org.domi.furnace.api.entity.GameMode.valueOf(mode.name()));
     }
 

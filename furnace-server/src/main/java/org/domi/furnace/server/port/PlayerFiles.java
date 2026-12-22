@@ -21,6 +21,7 @@ import org.domi.furnace.server.entity.PlayerData;
 import org.domi.furnace.server.entity.PlayerFileGate;
 import org.domi.furnace.server.entity.PlayerInventory;
 import org.domi.furnace.server.i18n.Lang;
+import org.domi.furnace.server.menu.PluginWindowGate;
 import org.domi.furnace.server.plugin.ApiConvert;
 import org.domi.furnace.server.plugin.ApiNbt;
 import org.domi.furnace.server.plugin.PlayerHandle;
@@ -76,6 +77,24 @@ public final class PlayerFiles implements PlayerFilePort {
             throw new IllegalStateException("the save file of player " + id + " is in use (the player is logging in or another plugin thread is editing it)");
         }
         return h;
+    }
+
+    /** 플러그인 구간이 다른 창의 일을 기다리는 한도. 클릭 하나는 이보다 훨씬 짧다. */
+    private static final long WINDOWS_WAIT_MS = 1_000L;
+
+    @Override
+    public Hold windows() {
+        if (!PluginWindowGate.enter(WINDOWS_WAIT_MS)) return null;
+        return new Hold() {
+            private boolean released;
+
+            @Override
+            public void release() {
+                if (released) return;
+                released = true;
+                PluginWindowGate.leave();
+            }
+        };
     }
 
     // ------------------------------------------------------------------ 파일

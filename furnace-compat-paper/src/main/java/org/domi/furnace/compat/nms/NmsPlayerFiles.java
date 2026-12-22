@@ -20,7 +20,7 @@ import org.domi.furnace.compat.thread.PrimaryThread;
  *
  * <p><b>자리</b>: Paper 플러그인은 "접속하지 않은 것을 보고 → 읽고 → 고치고 → 쓴다"를 주 스레드 한 구간에서 하므로 그 사이 그 플레이어가 들어오지 못한다.
  * 여기서는 그 구간({@link PrimaryThread} 의 가장 바깥 표시) 동안 서버의 자리를 쥔다 — {@link #lookup} 이 "없다"를 보여 주기 직전에 보는 자리를,
- * 파일을 읽거나 쓸 때 고치는 자리를. 표시된 구간 밖(비동기 작업)에서는 Paper 에서도 지켜 주는 것이 없으므로 파일 일 하나 동안만 쥔다.
+ * 파일을 읽거나 쓸 때 고치는 자리를. 같은 구간 동안 플러그인 창의 클릭·닫기와 접속 이벤트도 끼지 않는다({@link PlayerFilePort#windows}). 표시된 구간 밖(비동기 작업)에서는 Paper 에서도 지켜 주는 것이 없으므로 파일 일 하나 동안만 쥔다.
  *
  * <p><b>쓰기</b>: 월드 밖 플레이어 객체가 모르는 키(통계 밖의 플러그인·새 판 값)를 지우지 않게, 읽은 직후의 저장 꼴과 견주어 달라진 키만 지금 파일에
  * 옮긴다. 읽은 적 없는 객체는 Paper 처럼 만든 것을 통째로 쓴다.
@@ -63,11 +63,17 @@ public final class NmsPlayerFiles {
     private static final class Holds {
         final Map<Object, PlayerFilePort.Hold> watching = new HashMap<>(4);
         final Map<UUID, PlayerFilePort.Hold> editing = new HashMap<>(4);
+        /** 플러그인 창들의 자리 — 파일 자리보다 먼저 잡고 나중에 놓는다. */
+        PlayerFilePort.Hold windows;
 
         void release() {
             HOLDS.remove();
-            watching.values().forEach(PlayerFilePort.Hold::release);
-            editing.values().forEach(PlayerFilePort.Hold::release);
+            try {
+                watching.values().forEach(PlayerFilePort.Hold::release);
+                editing.values().forEach(PlayerFilePort.Hold::release);
+            } finally {
+                if (windows != null) windows.release();
+            }
         }
     }
 
@@ -80,6 +86,7 @@ public final class NmsPlayerFiles {
         h = new Holds();
         if (!PrimaryThread.atEnd(h::release)) return null;
         HOLDS.set(h);
+        h.windows = port().windows();
         return h;
     }
 

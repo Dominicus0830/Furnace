@@ -37,6 +37,12 @@ public interface PlayerFilePort {
     Hold edit(UUID id, Object owner);
 
     /**
+     * 플러그인이 만든 창들의 자리: 쥔 동안 다른 스레드의 플러그인 창 클릭·닫기와 접속 이벤트가 돌지 않는다(Paper 에서는 모두 한 스레드의 다른 구간이다).
+     * 잡은 스레드가 놓아야 한다. 한도 안에 못 잡으면 null — 자리 없이 그대로 진행한다.
+     */
+    Hold windows();
+
+    /**
      * 파일의 NBT 전체(없거나 읽지 못하면 null — 읽지 못한 까닭은 서버가 경고로 남긴다). 막 나간 플레이어의 퇴장 저장이 남아 있으면 그것이 쓰인 뒤에 읽는다.
      * @throws IllegalStateException 퇴장 저장이 제때 끝나지 않았거나, 이 서버보다 새/옛 판으로 저장된 파일이다
      */

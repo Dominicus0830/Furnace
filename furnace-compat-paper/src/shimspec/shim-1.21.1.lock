@@ -3252,6 +3252,9 @@ C	net/minecraft/world/inventory/LoomMenu	33	net/minecraft/world/inventory/Abstra
 C	net/minecraft/world/inventory/MenuConstructor	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/world/inventory/MenuConstructor	Ljava/lang/FunctionalInterface;
 C	net/minecraft/world/inventory/MenuType	33	java/lang/Object	net/minecraft/world/flag/FeatureElement	<T:Lnet/minecraft/world/inventory/AbstractContainerMenu;>Ljava/lang/Object;Lnet/minecraft/world/flag/FeatureElement;	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/MerchantContainer	33	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
+Q	net/minecraft/world/inventory/MerchantContainer
+M	net/minecraft/world/inventory/MerchantContainer	<init>	(Lnet/minecraft/world/item/trading/Merchant;)V	1	-
 C	net/minecraft/world/inventory/MerchantMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/PlayerEnderChestContainer	33	net/minecraft/world/SimpleContainer	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/inventory/PlayerEnderChestContainer

@@ -2964,11 +2964,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Runnable body = () -> applyContainerClick(p, menu, stateId, slotNum, button, type, changed, carried);
         int[] bp = menu.containerBlockPos();
         if (bp == null) {   // 블록 없는 창(인벤토리 창·플러그인 창·거래 등): 인벤토리 줄(지금 스레드)에서 바로
-            try (var menuHeld = p.menuLock().hold()) {
-                // 플러그인 보관함 메뉴: 보는 사람들의 클릭을 한 줄로 세우고 결과를 메뉴에 되돌려 쓴다
-                if (menu.pluginOwner() instanceof org.domi.furnace.server.plugin.MenuSession ms && ms.api().isStorage()) ms.runStorageClick(body);
-                else body.run();
-            }
+            menu.runWhole(() -> {
+                try (var menuHeld = p.menuLock().hold()) {
+                    // 플러그인 보관함 메뉴: 보는 사람들의 클릭을 한 줄로 세우고 결과를 메뉴에 되돌려 쓴다
+                    if (menu.pluginOwner() instanceof org.domi.furnace.server.plugin.MenuSession ms && ms.api().isStorage()) ms.runStorageClick(body);
+                    else body.run();
+                }
+            });
             return null;
         }
         return runOnMenuBlock(here, p, menu, bp, body);
@@ -3378,7 +3380,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         };
         int[] bp = menu.containerBlockPos();
         if (bp == null) {
-            try (var menuHeld = p.menuLock().hold()) { body.run(); }   // 인벤토리 줄(지금 스레드)
+            menu.runWhole(() -> {   // 인벤토리 줄(지금 스레드)
+                try (var menuHeld = p.menuLock().hold()) { body.run(); }
+            });
             return null;
         }
         return runOnMenuBlock(here, p, menu, bp, body);
@@ -3745,8 +3749,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      */
     private void doCloseContainer(Player p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason) {
         var menu = p.containerMenu();
-        if (login.core != null) login.core.gameEvents().inventoryClose(p, menu, reason);   // 플러그인 InventoryCloseEvent(메뉴 세션은 이벤트 뒤에 끝난다)
-        closeMenuQuietly(p, menu, true);
+        menu.runClosing(() -> {
+            if (login.core != null) login.core.gameEvents().inventoryClose(p, menu, reason);   // 플러그인 InventoryCloseEvent(메뉴 세션은 이벤트 뒤에 끝난다)
+            closeMenuQuietly(p, menu, true);
+        });
     }
 
     /**
@@ -3768,7 +3774,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      */
     void nmsCloseContainer(Player p, org.domi.furnace.server.menu.AbstractContainerMenu menu,
                            org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason, boolean close, boolean packet, boolean removed) {
-        if (reason != null && login.core != null) login.core.gameEvents().inventoryCloseEvent(p, menu, reason);
+        if (reason != null && login.core != null) menu.runClosing(() -> login.core.gameEvents().inventoryCloseEvent(p, menu, reason));
         if (!close) return;
         var now = p.containerMenu();   // Paper 처럼 이벤트 뒤의 지금 창(처리기가 다른 창을 열었으면 그 창)을 닫는다
         if (packet) menus.out(new ContainerClose(now.containerId));
@@ -4025,6 +4031,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** 접속 때 PlayerCommandSendEvent 구독자가 있어 명령 트리 전송을 PlayerJoinEvent 뒤로 미뤘는가(접속 순서에서 한 번만 정한다). */
     private boolean deferCommandTree;
 
+    /** 접속 이벤트가 플러그인 창의 클릭이 끝나기를 기다리는 한도. */
+    private static final long JOIN_WINDOW_WAIT_MS = 10_000L;
+
     /**
      * 바닐라 placeNewPlayer 의 접속 알림을 만들고 PlayerJoinEvent 를 불러 방송할 알림을 돌려준다(없으면 null).
      * 방송은 부른 쪽이 내보내기를 확인한 뒤에 한다(Paper). 접속자 본인도 받는다.
@@ -4036,7 +4045,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 : Text.translatable("multiplayer.player.joined.renamed", p.displayName(), previousName);
         msg = msg.color(org.domi.furnace.api.text.NamedTextColor.YELLOW);
         if (core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerJoinEvent.class)) {
-            msg = core.events().call(new org.domi.furnace.api.event.player.PlayerJoinEvent(core.plugins().player(p), msg)).joinMessage();
+            // 접속하지 않은 이 플레이어를 비추던 플러그인 창을 처리기가 접속한 플레이어로 옮긴다 — 그동안 그 창의 클릭이 끼지 않게
+            var event = new org.domi.furnace.api.event.player.PlayerJoinEvent(core.plugins().player(p), msg);
+            if (!org.domi.furnace.server.menu.PluginWindowGate.beside(() -> core.events().call(event), JOIN_WINDOW_WAIT_MS)) {
+                log.warn(Lang.t("net.plugin-window-busy-join", p.name(), JOIN_WINDOW_WAIT_MS / 1000));
+            }
+            msg = event.joinMessage();
         }
         return msg;
     }
@@ -5325,8 +5339,16 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         Player p = player;
         if (p != null) {
-            org.domi.furnace.server.entity.PlayerData.QuitSave quitSave = null;
-            try {
+            playerLeft(p, quit);
+            world.playerOffline(p.entityId());   // adopt 전에 끊긴 경우에도 접속자 집합에서 즉시 제거(누수 방지, 관찰자는 다음 틱에 탭 제거)
+        }
+        fireConnectionClose(ctx, p != null, quit);
+    }
+
+    /** 플레이어로 들어온 연결이 닫혔다: 퇴장 이벤트·알림 → 창 닫기 → 저장. 도중에 던져도 저장을 기다리는 재접속이 걸리지 않는다. */
+    private void playerLeft(Player p, org.domi.furnace.api.net.QuitReason quit) {
+        org.domi.furnace.server.entity.PlayerData.QuitSave quitSave = null;
+        try {
             org.domi.furnace.server.ServerCore core = login.core;
             if (core != null) {
                 // 바닐라 onDisconnect → removePlayerFromWorld: "이름 lost connection: 사유" 로그, 노란 퇴장 알림.
@@ -5366,12 +5388,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             p.cancelWorldTeleport();   // 걸어 둔 플러그인 텔레포트는 거짓으로(편입 전에 끊겨 꺼낼 region 이 없을 수도 있다)
             if (quitSave == null) quitSave = org.domi.furnace.server.entity.PlayerData.reserveQuitSave(world.worldDir(), p);
             saveOnLine(p, quitSave);
-            } finally {
-                if (quitSave != null && !quitSave.armed()) quitSave.release();   // 위에서 던졌다 — 저장할 것이 없으니 기다리는 접속을 풀어 준다
-            }
-            world.playerOffline(p.entityId());   // adopt 전에 끊긴 경우에도 접속자 집합에서 즉시 제거(누수 방지, 관찰자는 다음 틱에 탭 제거)
+        } finally {
+            if (quitSave != null && !quitSave.armed()) quitSave.release();   // 위에서 던졌다 — 저장할 것이 없으니 기다리는 접속을 풀어 준다
         }
-        fireConnectionClose(ctx, p != null, quit);
     }
 
     /** Paper PlayerConnectionCloseEvent: 인증을 마친 연결만(PlayerQuitEvent 뒤). */

@@ -48,10 +48,17 @@ public final class MenuLock {
      * 다른 플레이어 메뉴 잠금을 쥐고 있을 때 R2 를 본 뒤 기다린다.
      */
     public static void acquire(ReentrantLock lock, Player owner) {
+        if (PluginWindowGate.mine() && PluginWindowGate.take(lock, owner)) return;   // 플러그인 창의 일: 한도까지 기다리고 끝날 때까지 쥔다
         if (lock.tryLock()) return;
         Scope s = SCOPE.get();
         if (s.size > 0) checkNesting(s, owner);
         lock.lock();
+    }
+
+    /** {@link PluginWindowGate#touch}: 문 안에서 잡았다 놓는다(쥐는 구간이면 문이 계속 쥔다). */
+    void touch() {
+        acquire(lock, inventory.owner());
+        lock.unlock();
     }
 
     /** 지금 스레드가 이 잠금을 쥐었는가. */
