@@ -624,6 +624,7 @@ F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Ent
 F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/entity/player/ChatVisiblity;	2	-
 F	net/minecraft/server/level/ServerPlayer	enteredNetherPosition	Lnet/minecraft/world/phys/Vec3;	2	-
+F	net/minecraft/server/level/ServerPlayer	isChangingDimension	Z	1	-
 F	net/minecraft/server/level/ServerPlayer	isRealPlayer	Z	1	-
 F	net/minecraft/server/level/ServerPlayer	language	Ljava/lang/String;	1	-
 F	net/minecraft/server/level/ServerPlayer	listName	Lnet/minecraft/network/chat/Component;	1	-
@@ -2598,6 +2599,12 @@ C	net/minecraft/world/entity/animal/CatVariant	65585	java/lang/Record	-	-	-	pape
 R	net/minecraft/world/entity/animal/CatVariant	texture	Lnet/minecraft/resources/ResourceLocation;	-
 C	net/minecraft/world/entity/animal/Chicken	33	net/minecraft/world/entity/animal/Animal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/Chicken	eggTime	I	1	-
+F	net/minecraft/world/entity/animal/Chicken	flap	F	1	-
+F	net/minecraft/world/entity/animal/Chicken	flapSpeed	F	1	-
+F	net/minecraft/world/entity/animal/Chicken	flapping	F	1	-
+F	net/minecraft/world/entity/animal/Chicken	nextFlap	F	2	-
+F	net/minecraft/world/entity/animal/Chicken	oFlap	F	1	-
+F	net/minecraft/world/entity/animal/Chicken	oFlapSpeed	F	1	-
 M	net/minecraft/world/entity/animal/Chicken	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Chicken;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/Cod	33	net/minecraft/world/entity/animal/AbstractSchoolingFish	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/animal/Cod	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Cod;>;Lnet/minecraft/world/level/Level;)V
@@ -2646,7 +2653,14 @@ F	net/minecraft/world/entity/animal/Panda	sitAmount	F	2	-
 F	net/minecraft/world/entity/animal/Panda	sitAmountO	F	2	-
 M	net/minecraft/world/entity/animal/Panda	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Panda;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/Parrot	33	net/minecraft/world/entity/animal/ShoulderRidingEntity	net/minecraft/world/entity/VariantHolder,net/minecraft/world/entity/animal/FlyingAnimal	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/animal/Parrot	MOB_SOUND_MAP	Ljava/util/Map;	24	Ljava/util/Map<Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/sounds/SoundEvent;>;
+F	net/minecraft/world/entity/animal/Parrot	flap	F	1	-
+F	net/minecraft/world/entity/animal/Parrot	flapSpeed	F	1	-
+F	net/minecraft/world/entity/animal/Parrot	flapping	F	2	-
 F	net/minecraft/world/entity/animal/Parrot	jukebox	Lnet/minecraft/core/BlockPos;	2	-
+F	net/minecraft/world/entity/animal/Parrot	nextFlap	F	2	-
+F	net/minecraft/world/entity/animal/Parrot	oFlap	F	1	-
+F	net/minecraft/world/entity/animal/Parrot	oFlapSpeed	F	1	-
 F	net/minecraft/world/entity/animal/Parrot	partyParrot	Z	2	-
 M	net/minecraft/world/entity/animal/Parrot	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Parrot;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/Pig	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/ItemSteerable,net/minecraft/world/entity/Saddleable	-	-	paper-server-1.21.1
@@ -3146,6 +3160,8 @@ F	net/minecraft/world/entity/monster/Zoglin	attackAnimationRemainingTicks	I	2	-
 M	net/minecraft/world/entity/monster/Zoglin	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Zoglin;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Zombie	33	net/minecraft/world/entity/monster/Monster	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/Zombie	DATA_DROWNED_CONVERSION_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
+F	net/minecraft/world/entity/monster/Zombie	SPEED_MODIFIER_BABY_ID	Lnet/minecraft/resources/ResourceLocation;	26	-
+F	net/minecraft/world/entity/monster/Zombie	babyModifier	Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;	18	-
 F	net/minecraft/world/entity/monster/Zombie	breakDoorGoal	Lnet/minecraft/world/entity/ai/goal/BreakDoorGoal;	18	-
 F	net/minecraft/world/entity/monster/Zombie	canBreakDoors	Z	2	-
 F	net/minecraft/world/entity/monster/Zombie	conversionTime	I	1	-
@@ -4075,6 +4091,8 @@ M	net/minecraft/world/level/ExplosionDamageCalculator	getEntityDamageAmount	(Lne
 M	net/minecraft/world/level/ExplosionDamageCalculator	getKnockbackMultiplier	(Lnet/minecraft/world/entity/Entity;)F	1	-
 M	net/minecraft/world/level/ExplosionDamageCalculator	shouldBlockExplode	(Lnet/minecraft/world/level/Explosion;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;F)Z	1	-
 M	net/minecraft/world/level/ExplosionDamageCalculator	shouldDamageEntity	(Lnet/minecraft/world/level/Explosion;Lnet/minecraft/world/entity/Entity;)Z	1	-
+C	net/minecraft/world/level/FoliageColor	33	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/FoliageColor	pixels	[I	10	-
 C	net/minecraft/world/level/GameRules	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/GameType	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/GameType;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
 E	net/minecraft/world/level/GameType	4
@@ -4082,6 +4100,8 @@ F	net/minecraft/world/level/GameType	ADVENTURE	Lnet/minecraft/world/level/GameTy
 F	net/minecraft/world/level/GameType	CREATIVE	Lnet/minecraft/world/level/GameType;	16409	-
 F	net/minecraft/world/level/GameType	SPECTATOR	Lnet/minecraft/world/level/GameType;	16409	-
 F	net/minecraft/world/level/GameType	SURVIVAL	Lnet/minecraft/world/level/GameType;	16409	-
+C	net/minecraft/world/level/GrassColor	33	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/GrassColor	pixels	[I	10	-
 C	net/minecraft/world/level/ItemLike	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/Level	1057	java/lang/Object	net/minecraft/world/level/LevelAccessor,java/lang/AutoCloseable	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/Level	levelData	Lnet/minecraft/world/level/storage/WritableLevelData;	17	-

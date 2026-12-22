@@ -263,6 +263,12 @@ class net.minecraft.world.entity.animal.armadillo.Armadillo  owner=org.domi.furn
   peekAnimationState => client = new net.minecraft.world.entity.AnimationState()
   peekReceivedClient:Z => client
 class net.minecraft.world.entity.animal.Chicken  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  flap:F => server read=owner write
+  oFlap:F => server read=owner write
+  flapSpeed:F => server read=owner write
+  oFlapSpeed:F => server read=owner write
+  flapping:F => server read=owner write
+  nextFlap:F => server read=owner write
   eggTime:I => server read=owner write
 class net.minecraft.world.entity.vehicle.MinecartHopper  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   enabled:Z => server read=owner write
@@ -470,6 +476,9 @@ class net.minecraft.world.entity.monster.Zombie  owner=org.domi.furnace.compat.n
   shouldBurnInDay:Z => server read=owner write
   canBreakDoors:Z => server read=owner write
   breakDoorGoal:Lnet/minecraft/world/entity/ai/goal/BreakDoorGoal; => server read=owner
+  SPEED_MODIFIER_BABY_ID = net.minecraft.resources.ResourceLocation.withDefaultNamespace("baby")
+  # Paper 생성자가 만드는 값 그대로(서버 setBaby 도 0.5 배수 더하기)
+  babyModifier:Lnet/minecraft/world/entity/ai/attributes/AttributeModifier; => client = new net.minecraft.world.entity.ai.attributes.AttributeModifier(SPEED_MODIFIER_BABY_ID, 0.5, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE)
 class net.minecraft.world.entity.monster.ZombieVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_CONVERTING_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.ZombieVillager.class, "DATA_CONVERTING_ID")
@@ -746,6 +755,13 @@ ref net.minecraft.util.random.SimpleWeightedRandomList$Builder
 class net.minecraft.world.entity.animal.Parrot  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   partyParrot => org.domi.furnace.compat.nms.NmsEntityFields.parrotPartyParrot read=owner write
   jukebox:Lnet/minecraft/core/BlockPos; => server read=owner write
+  flap:F => server read=owner write
+  oFlap:F => server read=owner write
+  flapSpeed:F => server read=owner write
+  oFlapSpeed:F => server read=owner write
+  flapping:F => server read=owner write
+  nextFlap:F => server read=owner write
+  MOB_SOUND_MAP = org.domi.furnace.compat.nms.NmsParrotSounds.map()
 class net.minecraft.world.entity.monster.Witch  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   usingTime => org.domi.furnace.compat.nms.NmsEntityFields.witchUsingTime read=owner write
 class net.minecraft.world.entity.monster.Phantom  owner=org.domi.furnace.compat.nms.NmsEntityOwner

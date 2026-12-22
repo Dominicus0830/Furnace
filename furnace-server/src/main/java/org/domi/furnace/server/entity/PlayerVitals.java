@@ -798,6 +798,7 @@ public final class PlayerVitals {
 
     /** 바닐라 Player.isInvulnerableTo(+ Entity): 무적 플래그(원인이 창조 모드 플레이어면 뚫린다)·게임룰(익사·낙하·불·동결 피해). */
     private boolean isInvulnerableTo(DamageType type, Rider causing) {
+        if (player.changingDimension) return true;   // ServerPlayer.isInvulnerableTo: 차원을 옮기는 중
         if (invulnerableFlag && !type.bypassesInvulnerability() && !(causing instanceof Player c && c.vitals().instabuild())) return true;
         if (effects.containsKey(MobEffect.FIRE_RESISTANCE) && type.isFire()) return true;   // LivingEntity.hurt: 화염 저항
         if (type.isDrowning()) return !env.gameRule(player.dimension(), "drowningDamage");

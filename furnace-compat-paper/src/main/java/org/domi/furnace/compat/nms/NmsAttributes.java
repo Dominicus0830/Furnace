@@ -22,6 +22,15 @@ public final class NmsAttributes {
     private static final Set<String> NOT_SYNCED = Set.of("minecraft:generic.attack_damage", "minecraft:generic.attack_knockback",
             "minecraft:generic.follow_range", "minecraft:generic.knockback_resistance", "minecraft:zombie.spawn_reinforcements");
 
+    /** 바닐라 1.21.1 Attributes 의 setSentiment: 여기 없는 것은 POSITIVE(값이 커지면 좋다). */
+    private static Attribute.Sentiment sentiment(String id) {
+        return switch (id) {
+            case "minecraft:generic.burning_time", "minecraft:generic.fall_damage_multiplier" -> Attribute.Sentiment.NEGATIVE;
+            case "minecraft:generic.gravity", "minecraft:generic.scale" -> Attribute.Sentiment.NEUTRAL;
+            default -> Attribute.Sentiment.POSITIVE;
+        };
+    }
+
     private static volatile NmsMappedRegistry<Attribute> registry;
 
     public static Registry<Attribute> registry() { return mapped(); }
@@ -42,7 +51,7 @@ public final class NmsAttributes {
                                     .orElseThrow(() -> new IllegalStateException("server attribute without a definition: " + id));
                             String path = id.substring(id.indexOf(':') + 1);
                             reg.add(ResourceLocation.parse(id), new RangedAttribute("attribute.name." + path, a.defaultValue(), a.minValue(), a.maxValue())
-                                    .setSyncable(!NOT_SYNCED.contains(id)));
+                                    .setSyncable(!NOT_SYNCED.contains(id)).setSentiment(sentiment(id)));
                         }
                     });
                     registry = r;

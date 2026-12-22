@@ -3373,7 +3373,7 @@ public final class Region {
 
     /** Entity.handlePortal(플레이어): 시간이 차면 원천 쪽 계획을 만들어 목적 차원으로 보낸다. 보냈으면 참(이 region 에서 빠졌다). */
     private boolean handlePlayerPortal(Player p) {
-        if (p.portalCooldown > 0) p.portalCooldown--;
+        if (p.portalCooldown > 0 && !p.changingDimension) p.portalCooldown--;   // ServerPlayer.processPortalCooldown
         var pp = p.portalProcess();
         if (pp == null) return false;
         boolean canUse = p.vehicle() == null && !p.vitals().isDeadOrDying();

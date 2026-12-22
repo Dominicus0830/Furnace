@@ -3380,6 +3380,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** Player.getDimensionChangingDelay: 넘어간 뒤 포털을 다시 못 쓰는 틱. */
     public static final int DIMENSION_CHANGING_DELAY = 10;
     public int portalCooldown;
+    /**
+     * ServerPlayer.isChangingDimension: 포털로 다른 차원에 옮긴 때부터 클라이언트가 그 위치를 확인(accept_teleportation)할 때까지 참. 그동안
+     * 피해를 받지 않고 포털 대기 시간이 줄지 않는다. 연결 스레드가 쓰고 region 이 읽는다.
+     */
+    public volatile boolean changingDimension;
     private PortalProcessor portalProcess;
     /** ServerPlayer.seenCredits(저장)·wonGame(크레딧 화면 중). */
     public boolean seenCredits;

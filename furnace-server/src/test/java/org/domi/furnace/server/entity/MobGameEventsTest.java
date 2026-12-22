@@ -35,12 +35,47 @@ class MobGameEventsTest {
         List<Ev> of(GameEvent e) { return events.stream().filter(x -> x.event == e).toList(); }
 
         final List<double[]> teleportSounds = new ArrayList<>();
+        int parrotFlySounds;
 
         @Override
         public void playSound(org.domi.furnace.server.block.BlockActor except, double x, double y, double z, String sound, String source, float volume, float pitch) {
             if (sound.endsWith("entity.enderman.teleport")) teleportSounds.add(new double[] {x, y, z});
+            if (sound.endsWith("entity.parrot.fly")) parrotFlySounds++;
             super.playSound(except, x, y, z, sound, source, volume, pitch);
         }
+    }
+
+    /** 닭·앵무새의 calculateFlapping·isFlapping·onFlap: 공중을 1칸 남짓 갈 때마다 FLAP 진동, 앵무새는 날갯짓 소리도. */
+    @Test
+    void chickenAndParrotFlapWhileFalling() {
+        for (String type : List.of("minecraft:chicken", "minecraft:parrot")) {
+            var level = new RecLevel();
+            Mob bird = spawn(level, type, 0.5, 0.5);
+            bird.moveTo(0.5, -40, 0.5, 0, 0);
+            level.events.clear();
+            for (int i = 0; i < 60 && !bird.onGround(); i++) bird.tick();
+            var flaps = level.of(GameEvent.FLAP);
+            assertTrue(flaps.size() >= 2, type + " " + flaps.size());
+            assertSame(bird, flaps.get(0).ctx.sourceEntity());
+            assertEquals(type.endsWith("parrot") ? flaps.size() : 0, level.parrotFlySounds, type);
+        }
+    }
+
+    /** 박쥐는 매달리지 않은 동안 10틱마다. */
+    @Test
+    void batFlapsEveryTenTicks() {
+        var level = new RecLevel();
+        Bat bat = spawn(level, "minecraft:bat", 0.5, 0.5);
+        bat.moveTo(0.5, -40, 0.5, 0, 0);
+        bat.setResting(false);
+        level.events.clear();
+        int due = 0;
+        for (int i = 0; i < 40; i++) {
+            bat.tick();
+            if (!bat.isResting() && bat.tickCount % 10 == 0) due++;
+        }
+        assertTrue(due > 0);
+        assertEquals(due, level.of(GameEvent.FLAP).size());
     }
 
     private static final Entity.Damage MOB = new Entity.Damage("mob_attack", false, false, false);
