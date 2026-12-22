@@ -10,6 +10,9 @@ public enum GameMode {
     /** 바닐라 게임 모드 번호. */
     public int getValue() { return value; }
 
+    /** Paper: 크리에이티브·관전은 다치지 않는다. */
+    public boolean isInvulnerable() { return this == CREATIVE || this == SPECTATOR; }
+
     public static GameMode getByValue(int value) {
         for (GameMode m : values()) if (m.value == value) return m;
         return null;

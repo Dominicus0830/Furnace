@@ -63,6 +63,11 @@ public class FallingBlockEntity extends Entity {
         setStartPos(blockPosition());
     }
 
+    /** new FallingBlockEntity(level, x, y, z, state)(Paper World#spawn 의 FallingBlock — 월드에는 넣지 않는다). */
+    static FallingBlockEntity atBlock(ChunkLevel level, double x, double y, double z, int state) {
+        return new FallingBlockEntity(level, level.nextEntityId(), x, y, z, state);
+    }
+
     /** Paper CraftWorld#spawnFallingBlock: 생성자 그대로(칸을 바꾸지 않음), time = 1. 월드에는 넣지 않는다. */
     public static FallingBlockEntity forApi(ChunkLevel level, double x, double y, double z, int state) {
         FallingBlockEntity e = new FallingBlockEntity(level, level.nextEntityId(), x, y, z, state);

@@ -1487,11 +1487,12 @@ public final class Region {
     }
 
     /**
-     * 플레이어 티켓이 붙잡은 청크인가(바닐라 PlayerTicketTracker: 서버 시야 안 체비셰프 정사각). 구독은 둥근 모양만이라, 정사각에만 있는
-     * 모서리 청크와 둥근 모양을 막 벗어난 청크는 이 판정으로 안 내린다. 티켓을 다는 플레이어(관전자 규칙 포함)만 센다.
+     * 레벨 31 티켓이 FULL(레벨 ≤ 33)로 붙잡은 청크인가: 플레이어 티켓(바닐라 PlayerTicketTracker — 서버 시야 안 체비셰프 정사각에 레벨 31, 둘레로 +1 씩
+     * 번져 시야 + 2 까지 FULL)과 /forceload·플러그인 ticking 티켓(그 청크와 둘레 2). 구독은 둥근 모양만이라 정사각 모서리·시야 + 1·+ 2 고리는 이
+     * 판정으로 안 내린다. 티켓을 다는 플레이어(관전자 규칙 포함)만 센다.
      */
     private boolean heldByPlayerTicket(ChunkPos cp) {
-        return ticketPlayerWithin(cp.x(), cp.z(), Math.clamp(world.viewDistance(), 2, 32));
+        return ticketPlayerWithin(cp.x(), cp.z(), Math.clamp(world.viewDistance(), 2, 32) + 2) || ticking31Within(cp.x(), cp.z(), 2);
     }
 
     /** 구독자 0인 "있는 청크"를 grace 후 퇴출(dirty면 저장). 로드 중인 청크는 끝날 때까지 둔다. 매 틱 호출. */
@@ -1764,7 +1765,7 @@ public final class Region {
             // 판정(바닐라 1.21.1): 무작위 틱 = TickingTracker ≤ 32(randomTicking), 예약 틱·블록 엔티티 = blockTicking, 블록 이벤트 = blockEventTicking, 엔티티 섹션 = ChunkHolder
             // ENTITY_TICKING(시야 거리 — 버리기·사라짐 검사), 엔티티 틱 = TickingTracker ≤ 31(시뮬레이션 거리 — 엔티티 tick·추적)
             level.tickBlocks(tickingChunks, n, frozen ? 0 : spawnChunkCount, frozen || n == 0 ? 0 : naturalSpawnChunkCount(), this::randomTicking,
-                    this::blockTicking, this::blockEventTicking, k -> naturalSpawningAllowed(Regionizer.chunkX(k), Regionizer.chunkZ(k)), this::entityTicking,
+                    this::blockTicking, this::blockEventTicking, this::entitySectionTicking, this::entityTicking,
                     pl -> players.containsKey(pl.entityId()), players.values(), frozen, zones);
             lap(0);
             level.lightTickEnd();   // 끄면 runLightUpdates 그대로, 켜면 빛 작업에 넘긴다
@@ -1837,6 +1838,8 @@ public final class Region {
             if (level != null && checkInsidePortals(p)) { it.remove(); continue; }
             if (level != null && handlePlayerPortal(p)) { it.remove(); continue; }
             org.domi.furnace.server.map.MapItems.tick(p, MapTerrain::new, p.dimension(), world.dayTime());   // Inventory.tick 의 지도 + 갱신 패킷
+            var enchantHooks = org.domi.furnace.server.block.EnchantmentHooks.get();
+            if (enchantHooks != null) enchantHooks.tick(p);
             var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 같은 자리의 플러그인 아이템 동작 inventoryTick
             if (itemHooks != null) itemHooks.inventoryTick(p);
             if (p.takeXpDelay > 0) p.takeXpDelay--;
@@ -2160,7 +2163,7 @@ public final class Region {
             int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
             if (!closeToPlayer(cx, cz, NATURAL_SPAWN_RANGE)) continue;
             ChunkColumn col = ownedChunk(cx, cz);
-            if (col == null || !naturalSpawningAllowed(cx, cz)) continue;
+            if (col == null || !naturalSpawningAllowed(cx, cz) || readyLevel(cx, cz) < 3) continue;   // 바닐라: 엔티티 틱 단계에 오른 청크만
             if (zones != null && zones.frozenAt(cx, cz)) continue;   // 얼린 틱 구역: /tick freeze 처럼 tickChunks 를 통째로 건너뛴다(inhabitedTime 도)
             col.inhabitedTime(col.inhabitedTime() + 1);   // LevelChunk.incrementInhabitedTime(1)
             if (n == tickingChunks.length) tickingChunks = java.util.Arrays.copyOf(tickingChunks, n * 2);
@@ -2316,7 +2319,101 @@ public final class Region {
         int cx = (int) (key >> 32), cz = (int) key;
         ChunkColumn col = level != null ? level.chunkCached(cx, cz) : ownedChunk(cx, cz);
         if (col == null || !col.entitiesLoaded()) return false;
-        return inBlockTickingRange(cx, cz, true);
+        return inBlockTickingRange(cx, cz, true) && readyLevel(cx, cz) >= 2;
+    }
+
+    /**
+     * 엔티티 섹션이 ENTITY_TICKING 인가(키 x << 32 | z): 티켓 레벨 ≤ 31({@link #naturalSpawningAllowed})이고 청크가 그 단계에 올랐다(둘레 2 청크가 FULL).
+     * 엔티티 틱 목록(entityTickList)·사라짐 검사가 이것을 따른다.
+     */
+    private boolean entitySectionTicking(long key) {
+        int cx = (int) (key >> 32), cz = (int) key;
+        return naturalSpawningAllowed(cx, cz) && readyLevel(cx, cz) >= 3;
+    }
+
+    // ------------------------------------------------------------------ 청크 단계 오르기(바닐라 ChunkMap.prepareTickingChunk·prepareEntityTickingChunk)
+
+    /**
+     * 그 청크가 오를 수 있는 가장 높은 단계(티켓과 별개): 0 안 올라옴, 1 FULL(올라옴), 2 BLOCK_TICKING(둘레 1 청크가 모두 FULL), 3 ENTITY_TICKING(둘레 2 청크가 모두 FULL).
+     * 바닐라는 티켓 레벨이 32·31 이어도 이웃이 다 FULL 이 되기 전엔 그 단계로 올리지 않는다(getChunkRangeFuture(holder, 1·2, FULL)) — 순간 이동 직후처럼
+     * 이웃이 생성 중이면 예약 틱·블록 엔티티·무작위 틱·엔티티 틱이 미뤄진다. 그래서 틱 받는 청크는 늘 이웃 칸을 읽을 수 있다(안 올라온 이웃을 void_air 로 읽지 않는다).
+     * 실제 단계 = min(티켓 단계, 이 값). 합치기 반경 덕에 올라온 이웃은 늘 같은 region 이다. 청크 집합이 그대로인 동안은 한 번 본 값을 기억한다({@link #readyMemo}).
+     */
+    int readyLevel(int cx, int cz) {
+        long key = (long) cx << 32 | cz & 0xFFFFFFFFL;
+        long v = world.chunkSetVersion.get();
+        if (v != readyMemoVersion) {   // 청크가 오르내렸다 — 기억을 버린다
+            readyMemo.clear();
+            readyMemoVersion = v;
+        }
+        int memo = readyMemo.get(key);
+        if (memo >= 0) return memo;
+        int r = computeReadyLevel(cx, cz);
+        readyMemo.put(key, r);
+        return r;
+    }
+
+    private int computeReadyLevel(int cx, int cz) {
+        if (loadedForReady(cx, cz) == null) return 0;
+        for (int ring = 1; ring <= 2; ring++) {
+            for (int d = -ring; d <= ring; d++) {   // 체비셰프 거리가 정확히 ring 인 칸
+                if (loadedForReady(cx + d, cz - ring) == null || loadedForReady(cx + d, cz + ring) == null) return ring;
+                if (d != -ring && d != ring && (loadedForReady(cx - ring, cz + d) == null || loadedForReady(cx + ring, cz + d) == null)) return ring;
+            }
+        }
+        return 3;
+    }
+
+    private ChunkColumn loadedForReady(int cx, int cz) { return level != null ? level.chunkCached(cx, cz) : ownedChunk(cx, cz); }
+
+    /** {@link #readyLevel} 기억(청크 키 → 단계). 로드된 청크 집합이 바뀌면(World.chunkSetVersion) 버린다. 이 region 스레드에서만. */
+    private final ReadyMemo readyMemo = new ReadyMemo();
+    private long readyMemoVersion = -1;
+
+    /** 열린 주소 long → 단계(0..3) 표. 비우기는 세대 번호를 올리는 것으로(배열을 지우지 않는다). */
+    static final class ReadyMemo {
+        private long[] keys = new long[1024];
+        private int[] stamps = new int[1024];
+        private byte[] vals = new byte[1024];
+        private int stamp = 1, size;
+
+        void clear() {
+            size = 0;
+            if (++stamp == 0) {   // 한 바퀴 돌면 진짜로 지운다
+                java.util.Arrays.fill(stamps, 0);
+                stamp = 1;
+            }
+        }
+
+        private static int mix(long k) { long h = k * 0x9E3779B97F4A7C15L; return (int) (h ^ h >>> 32); }
+
+        int get(long key) {
+            int m = keys.length - 1;
+            for (int i = mix(key) & m; stamps[i] == stamp; i = i + 1 & m) if (keys[i] == key) return vals[i];
+            return -1;
+        }
+
+        void put(long key, int v) {
+            if (size * 2 >= keys.length) grow();
+            int m = keys.length - 1, i = mix(key) & m;
+            while (stamps[i] == stamp && keys[i] != key) i = i + 1 & m;
+            if (stamps[i] != stamp) size++;
+            keys[i] = key;
+            stamps[i] = stamp;
+            vals[i] = (byte) v;
+        }
+
+        private void grow() {
+            long[] ok = keys;
+            int[] os = stamps;
+            byte[] ov = vals;
+            int live = stamp;
+            keys = new long[ok.length * 2];
+            stamps = new int[ok.length * 2];
+            vals = new byte[ok.length * 2];
+            size = 0;
+            for (int i = 0; i < ok.length; i++) if (os[i] == live) put(ok[i], ov[i]);
+        }
     }
 
     /**
@@ -2350,7 +2447,7 @@ public final class Region {
     public boolean isEntityTickingLoaded(int cx, int cz) {
         world.assertOwns(this);
         ChunkColumn col = ownedChunk(cx, cz);
-        return col != null && col.entitiesLoaded() && naturalSpawningAllowed(cx, cz);   // 바닐라 amt: getFullStatus() == ENTITY_TICKING(시야 거리)
+        return col != null && col.entitiesLoaded() && naturalSpawningAllowed(cx, cz) && readyLevel(cx, cz) >= 3;   // 바닐라 amt: getFullStatus() == ENTITY_TICKING(시야 거리)
     }
 
     /**
@@ -2361,6 +2458,11 @@ public final class Region {
      */
     public int fullChunkStatus(int cx, int cz) {
         world.assertOwns(this);
+        return Math.min(ticketChunkStatus(cx, cz), readyLevel(cx, cz));   // 티켓이 허락해도 이웃이 다 올라와야 그 단계에 오른다
+    }
+
+    /** 티켓 레벨만 본 단계(이웃 준비는 안 본다): 3 ENTITY_TICKING, 2 BLOCK_TICKING, 1 FULL, 0 그 밖. */
+    private int ticketChunkStatus(int cx, int cz) {
         if (naturalSpawningAllowed(cx, cz)) return 3;   // 레벨 ≤ 31: 강제·플러그인 ticking·포털 티켓 가운데, 시야 안 플레이어
         int view = Math.clamp(world.viewDistance(), 2, 32);
         if (ticking31Within(cx, cz, 1) || world.blockTicketed(cx, cz) || ticketPlayerWithin(cx, cz, view + 1)) return 2;
@@ -2390,6 +2492,7 @@ public final class Region {
     private boolean ticking31Within(int cx, int cz, int r) {
         var forced = world.forcedChunksOrNull();
         boolean anyForced = forced != null && forced.size() > 0;
+        if (!anyForced && !world.anyPluginTicking()) return false;
         for (int dz = -r; dz <= r; dz++) {
             for (int dx = -r; dx <= r; dx++) {
                 if (anyForced && forced.contains(cx + dx, cz + dz) || world.pluginTicking(cx + dx, cz + dz)) return true;
@@ -3639,8 +3742,8 @@ public final class Region {
     }
 
     /**
-     * 바닐라 플레이어 티켓(DistanceManager.PlayerTicketTracker)은 시야 안 체비셰프 정사각 전부를 엔티티 틱 단계로 올려 둔다 — 보내는 것만
-     * 둥근 모양이다. 구독은 보낼 집합(둥근 모양)만 하므로, 정사각에만 있는 모서리 청크는 구독 없이 올려만 둔다. 그중 아직 안 올라온 것을
+     * 바닐라 플레이어 티켓(DistanceManager.PlayerTicketTracker)은 시야 안 체비셰프 정사각 전부를 엔티티 틱 단계로, 그 둘레 두 고리를 FULL 로
+     * 올려 둔다 — 보내는 것만 둥근 모양이다. 구독은 보낼 집합(둥근 모양)만 하므로, 정사각에만 있는 모서리 청크는 구독 없이 올려만 둔다. 그중 아직 안 올라온 것을
      * 가까운 것부터 모은다(구독하지 않으니 블록 변경 방송·빛 경계에는 끼지 않는다). 올라온 뒤 안 내리는 것은 evictIdleChunks 가 맡는다.
      */
     private void collectCornerLoads(Player p, ChunkPos center, int vd) {
@@ -3649,7 +3752,8 @@ public final class Region {
         // 관전자(규칙 꺼짐)여도 모은다 — 올릴 때(loadCornerChunks)만 거른다. 제자리에서 모드·게임룰이 바뀌어도 이 목록이 이미 있어 모서리가
         // 올라온다(바닐라는 skipPlayer 변화를 보고 티켓을 단다). 구역 확보(want)도 올릴 때 한다 — 관전자에게 구역을 걸지 않으려고.
         // 범위는 바닐라 플레이어 티켓처럼 *서버* 시야 정사각이다(클라 시야가 더 작아도 — heldByPlayerTicket·naturalSpawningAllowed 와 같은 판정).
-        int sq = Math.max(vd, Math.clamp(world.viewDistance(), 2, 32));
+        // 시야 안은 레벨 31, 거기서 청크마다 +1 이라 시야 + 2 고리까지 FULL(레벨 33)로 올라 있다 — 그래야 시야 끝 청크도 둘레가 차서 틱 단계에 오른다.
+        int sq = Math.max(vd, Math.clamp(world.viewDistance(), 2, 32)) + 2;
         List<ChunkPos> list = new ArrayList<>();
         for (int dx = -sq; dx <= sq; dx++) {
             for (int dz = -sq; dz <= sq; dz++) {

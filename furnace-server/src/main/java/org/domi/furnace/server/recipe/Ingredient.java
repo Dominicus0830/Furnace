@@ -29,10 +29,23 @@ public final class Ingredient {
 
     public Ingredient(List<Value> values) { this(values, List.of()); }
 
-    public Ingredient(List<Value> values, List<ItemStack> exact) {
+    public Ingredient(List<Value> values, List<ItemStack> exact) { this(values, exact, null); }
+
+    private Ingredient(List<Value> values, List<ItemStack> exact, Filter filter) {
         this.values = values;
         this.exact = exact;
+        this.filter = filter;
     }
+
+    /** 플러그인 판정(API RecipeChoice.Matching). source 는 API 로 되돌릴 때 그대로 주는 원본. */
+    public record Filter(Object source, java.util.function.Predicate<ItemStack> test) {}
+
+    private final Filter filter;
+
+    public Ingredient filtered(Filter f) { return new Ingredient(values, exact, f); }
+
+    /** 없으면 null. */
+    public Filter filter() { return filter; }
 
     /** 정확히 같은 스택만 받는 부분(아이템·컴포넌트가 모두 같아야 한다). */
     public List<ItemStack> exact() { return exact; }
@@ -41,9 +54,9 @@ public final class Ingredient {
 
     public boolean isEmpty() { return values.isEmpty() && exact.isEmpty(); }
 
-    @Override public boolean equals(Object o) { return o instanceof Ingredient i && values.equals(i.values) && exact.equals(i.exact); }
+    @Override public boolean equals(Object o) { return o instanceof Ingredient i && values.equals(i.values) && exact.equals(i.exact) && java.util.Objects.equals(filter, i.filter); }
 
-    @Override public int hashCode() { return 31 * values.hashCode() + exact.hashCode(); }
+    @Override public int hashCode() { return 31 * (31 * values.hashCode() + exact.hashCode()) + java.util.Objects.hashCode(filter); }
 
     /**
      * 바닐라 Ingredient.test: 빈 재료는 빈 스택만, 아니면 값(아이템·태그)에 든 아이템이면 된다(개수·컴포넌트 무시).
@@ -52,8 +65,10 @@ public final class Ingredient {
         if (stack == null) return false;
         if (isEmpty()) return stack.isEmpty();
         if (stack.isEmpty()) return false;
-        for (ItemStack e : exact) if (e.itemId() == stack.itemId() && e.patch().equals(stack.patch())) return true;
-        return !values.isEmpty() && Arrays.binarySearch(sorted(ctx), stack.itemId()) >= 0;
+        boolean base = false;
+        for (ItemStack e : exact) if (e.itemId() == stack.itemId() && e.patch().equals(stack.patch())) { base = true; break; }
+        if (!base) base = !values.isEmpty() && Arrays.binarySearch(sorted(ctx), stack.itemId()) >= 0;
+        return base && (filter == null || filter.test().test(stack));
     }
 
     private int[] sorted(RecipeContext ctx) {

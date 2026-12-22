@@ -466,6 +466,9 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public void setAir(int ticks) { if (writable()) le.setAirSupply(ticks); }
 
         @Override
+        public void knockback(double strength, double x, double z) { if (writable()) le.knockback(strength, x, z); }
+
+        @Override
         public int maxAir() { check(); return le.maxAirSupplyNow(); }
 
         @Override
@@ -630,6 +633,16 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void setAbsorption(float amount) { if (writable()) le.setAbsorptionAmount(amount); }
 
         @Override public void swing(boolean offHand) { if (writable()) le.swing(offHand ? 1 : 0); }
+
+        @Override public void damageEquipment(String slot, int amount) {
+            if (writable() && le.level() != null) org.domi.furnace.server.entity.EnchantEffects.damageSlotByApi(le.level(), le, slot, amount);
+        }
+
+        @Override public org.domi.furnace.api.item.ItemStack damageItemStack(org.domi.furnace.api.item.ItemStack stack, int amount) {
+            if (!writable()) return stack;
+            var out = org.domi.furnace.server.entity.EnchantEffects.damageStackByApi(le.level(), le, ApiConvert.item(stack), amount);
+            return ApiConvert.item(out, host.core().world().itemRegistry());
+        }
 
         @Override public void playHurtAnimation(float yaw) { if (writable()) le.broadcastHurtAnimation(yaw); }
 

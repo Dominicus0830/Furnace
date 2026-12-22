@@ -381,7 +381,7 @@ class HologramEntitiesTest {
             ok();
             assertEquals(List.of("consumer:[in:ARMOR_STAND:true, after:true:true]"), HoloProbe.log("consumer:"), "Consumer 는 돌려주기 전에 같은 틱에 돈다");
             assertEquals(1, HoloProbe.log("bad:IAE:").size(), () -> "추상 종류는 IllegalArgumentException(Paper): " + HoloProbe.LOG);
-            assertEquals(List.of("zombie:UnsupportedFeature"), HoloProbe.log("zombie:"), "아직 없는 종류는 무엇이 없는지 말한다");
+            assertEquals(List.of("zombie:none"), HoloProbe.log("zombie:"), "Paper 처럼 World#spawn 은 모든 종류를 받는다");
         }
     }
 

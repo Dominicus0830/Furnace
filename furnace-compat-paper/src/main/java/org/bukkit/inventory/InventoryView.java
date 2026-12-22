@@ -29,6 +29,8 @@ public interface InventoryView {
 
     void setCursor(ItemStack item);
 
+    boolean setProperty(Property prop, int value);
+
     ItemStack getCursor();
 
     /** 그 raw 칸이 든 인벤토리, 창 밖(-999)·-1 이면 null. */

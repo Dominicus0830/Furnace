@@ -251,6 +251,7 @@ class VirtualChannelTest {
                                 + (Bukkit.isPrimaryThread() ? "" : " (off main)"));
                     }, Bukkit.getPluginManager().getPlugin("Vc"));
             assertFalse(NmsServerFields.processedDisconnect(listener), "접속 중에는 끊김 처리 전");
+            assertFalse(listener.isDisconnected(), "Paper isDisconnected: 접속 중");
             Thread t = new Thread(() -> listener.disconnectAsync(net.minecraft.network.chat.Component.literal("bye async"),
                     org.bukkit.event.player.PlayerKickEvent.Cause.PLUGIN));
             t.start();
@@ -261,6 +262,7 @@ class VirtualChannelTest {
                 Thread.sleep(10);
             }
             assertTrue(NmsServerFields.processedDisconnect(listener), "끊긴 뒤에는 끊김 처리가 끝났다");
+            assertTrue(listener.isDisconnected(), "Paper isDisconnected: 끊김 처리 뒤");
             assertFalse(p.isConnected(), "내보내졌다");
             assertEquals("bye async", kicked.get(), "내보내기 이벤트의 사유");
             // 끊김 처리가 끝난 접속에는 보내지 않는다(Paper send)

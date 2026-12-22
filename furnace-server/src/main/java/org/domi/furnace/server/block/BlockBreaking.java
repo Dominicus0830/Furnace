@@ -259,6 +259,8 @@ public final class BlockBreaking {
                 ItemStack tool = player.itemInHand(BlockActor.MAIN_HAND);
                 boolean correct = block.correctToolForDrops(player, willState);
                 mineBlock(level, player, willState, pos, tool);
+                var enchantHooks = EnchantmentHooks.get();   // 플러그인 마법부여 효과
+                if (enchantHooks != null) enchantHooks.mine(level, player, pos, willState, tool);
                 var itemHooks = ItemBehaviorHooks.get();   // 플러그인 아이템 동작의 mineBlock
                 if (itemHooks != null) itemHooks.mineBlock(level, player, pos, willState, tool);
                 if (removed && correct) {
@@ -300,7 +302,7 @@ public final class BlockBreaking {
             REPEATING_COMMAND_BLOCK = B.id("repeating_command_block"), STRUCTURE_BLOCK = B.id("structure_block"), JIGSAW = B.id("jigsaw");
 
     /** GameMasterBlock: 명령 블록 3종·구조물 블록·직소 블록. */
-    static boolean isGameMasterBlock(int state) {
+    public static boolean isGameMasterBlock(int state) {
         int b = B.block(state);
         return b == COMMAND_BLOCK || b == CHAIN_COMMAND_BLOCK || b == REPEATING_COMMAND_BLOCK || b == STRUCTURE_BLOCK || b == JIGSAW;
     }

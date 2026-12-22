@@ -113,6 +113,9 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     }
 
     /** 소유 region 스레드에서 만든다. */
+    /** 지금의 서버 엔티티(사라졌으면 null). */
+    Entity serverEntity() { return tasks.owner() instanceof Entity e ? e : null; }
+
     public static EntityHandle of(PluginHost host, Entity e) {
         if (e instanceof org.domi.furnace.server.entity.Villager v) return new VillagerHandle(host, v);
         if (e instanceof org.domi.furnace.server.trade.Merchant && e instanceof org.domi.furnace.server.entity.Mob m) return new MerchantHandle(host, m);

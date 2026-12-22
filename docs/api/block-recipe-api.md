@@ -38,8 +38,28 @@ server.recipes().restore("minecraft:stick");
 - 레시피 북: 등록만으로는 아무도 배우지 않는다(바닐라와 같다). `Player.discoverRecipes(keys)`·`undiscoverRecipes(keys)`·`hasDiscoveredRecipe(key)`.
 - 제작 이벤트(`PrepareItemCraftEvent`·`CraftItemEvent`)는 이전 묶음에서 이미 있고 플러그인 레시피에도 똑같이 발화한다.
 
+### 재료를 코드로 판정하기
+
+`RecipeChoice.matching(base, 판정)` 은 `base` 에 든 아이템 중 판정이 참인 것만 재료로 친다(이름·PDC·수량 따위).
+
+```java
+var named = RecipeChoice.matching(RecipeChoice.item("stick"), s -> s.amount() >= 2);
+```
+
+- 제작·화로류·석재 절단기·대장장이 작업대 어디서나 같은 판정을 쓴다. 클라이언트 레시피 북에는 `base` 만 보인다.
+- 판정은 그 region 스레드에서 자주 불리므로 가볍게 만들고, 월드를 바꾸지 않는다. 예외를 던지면 안 맞는 것으로 치고 한 번 기록한다.
+
 ## 4. 남긴 것
 
 - 대장장이 장식(`smithing_trim`)·특수 제작은 값으로 등록하지 못한다(읽기만).
-- 결과가 입력에 따라 달라지는 레시피(`assemble` 콜백), 레시피별 재료 컴포넌트 일치(1.21.1 `Ingredient` 에는 없음 — 이후 버전 대비 API 변경 필요)는 다음 단계.
+- 결과가 입력에 따라 달라지는 레시피(`assemble` 콜백)는 `PrepareItemCraftEvent` 의 `setResult` 로 한다.
 - 레시피 변경 이벤트(`RecipeRegisterEvent` 같은 것)는 만들지 않았다. 필요하면 `RecipeRegistry` 리스너로.
+
+## 5. 마법부여 효과를 코드로 — `Furnace.enchantmentBehaviors()`
+
+`register(plugin, "myplugin:vampire", behavior)` 로 마법부여 키에 동작을 붙인다(키는 `bootstrap-registries.md` 로 더한 마법부여나 바닐라 마법부여).
+
+- `onAttack(player, target, stack, level)` — 그 마법부여가 붙은 손 아이템으로 엔티티를 때린 뒤.
+- `onMine(player, world, pos, data, stack, level)` — 블록을 캔 뒤.
+- `onTick(player, slot, stack, level)` — 손·갑옷 칸에 들고 있는 동안 매 틱.
+- 바닐라 효과는 그대로 돌고 뒤에 더해진다. 등록이 없으면 바닐라 길만 돈다. 플러그인이 꺼지면 함께 내려간다.

@@ -1335,17 +1335,17 @@ public abstract class LivingEntity extends Entity implements Targetable {
         for (Runnable r : afterDeath) r.run();
         if (killedBySource()) {
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DIE);   // 스컬크 촉매가 여기서 경험치를 가져간다
+            java.util.List<ItemEntity> spawned = ge.wantsDeathDrops() ? new java.util.ArrayList<>() : null;
             for (ItemStack st : out.drops()) {
                 var q = byStack.get(st);
                 ItemEntity ie = q == null ? null : q.poll();
-                if (ie != null) {
-                    level.addFreshEntity(ie);
-                } else {
-                    var fresh = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), st);   // CraftWorld.dropItem(몸 위치)
-                    fresh.setDefaultPickUpDelay();
-                    level.addFreshEntity(fresh);
+                if (ie == null) {
+                    ie = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), st);   // CraftWorld.dropItem(몸 위치)
+                    ie.setDefaultPickUpDelay();
                 }
+                if (level.addFreshEntity(ie) && spawned != null) spawned.add(ie);
             }
+            if (spawned != null) ge.deathDrops(this, spawned);
             if (!wasExperienceConsumed() && out.droppedExp() > 0) ExperienceOrb.award(level, x(), y(), z(), out.droppedExp(), ExperienceOrb.ENTITY_DEATH, ExperienceOrb.uuidOf(damageSourceEntity()), uuid());
         }
         if (tracker != null) tracker.broadcast(new EntityEvent(id(), (byte) 3));

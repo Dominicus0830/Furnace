@@ -76,6 +76,14 @@ public interface LivingEntity extends Entity, io.papermc.paper.entity.Frictional
     /** Paper: 죽을 때 소리(없으면 null). */
     org.bukkit.Sound getDeathSound();
 
+    org.bukkit.Sound getDrinkingSound(org.bukkit.inventory.ItemStack itemStack);
+
+    org.bukkit.Sound getEatingSound(org.bukkit.inventory.ItemStack itemStack);
+
+    org.bukkit.inventory.ItemStack damageItemStack(org.bukkit.inventory.ItemStack stack, int amount);
+
+    void damageItemStack(org.bukkit.inventory.EquipmentSlot slot, int amount);
+
     /** Paper: 떨어진 높이(칸)에 맞는 낙하 소리 — 4 칸 넘으면 큰 소리. */
     org.bukkit.Sound getFallDamageSound(int fallHeight);
 
@@ -123,6 +131,9 @@ public interface LivingEntity extends Entity, io.papermc.paper.entity.Frictional
     void setRemoveWhenFarAway(boolean remove);
 
     // ---- 공기·무적·피해(Paper)
+
+    /** 바닐라 LivingEntity.knockback 처럼 밀친다(넉백 저항 적용). */
+    void knockback(double strength, double directionX, double directionZ);
 
     int getRemainingAir();
 
