@@ -83,6 +83,8 @@
 | `chunks-per-tick` | auto\|수 | auto | auto 또는 1 이상 | 플레이어당 틱마다 보내는 청크 수. auto = 클라이언트가 알린 만큼(최대 64, 바닐라), 준비된 청크만 배치로. 수 = 그 수로 고정(예전 동작, 예전 기본 16) |  |
 | `velocity-secret` | 글자 | (없음) | - | 비어 있지 않으면 Velocity 모던 포워딩을 켠다(프록시와 같은 비밀값) |  |
 | `bungeecord` | ON/OFF | false | true|false | BungeeCord 레거시 IP 포워딩. velocity-secret 과 함께 쓸 수 없다 | online-mode 조합 경고 |
+| `proxy-required-message` | 글 | (빈 값) | 아무 글 | 프록시를 거치지 않은 접속에 보이는 안내문. 비우면 Paper·Spigot 문구 | |
+| `hide-hashed-seed` | ON/OFF | false | true\|false | 클라이언트에 보내는 hashed seed 를 섞는다. 바닐라와 달리 바이옴 경계 색이 조금 다를 수 있다 | |
 | `chat.strict-order` | ON/OFF | true | true|false | true(바닐라): 순서가 어긋난 채팅이면 서명 체인을 끊는다. false: 그 메시지만 버린다 |  |
 | `chat.unsigned-as-system` | ON/OFF | false | true|false | 채팅을 서명 없는 시스템 메시지로 보낸다(채팅 신고 불가) | true 면 경고 |
 | `server-brand` | 글자 | Furnace | - | F3 서버 브랜드와 level.dat ServerBrands |  |

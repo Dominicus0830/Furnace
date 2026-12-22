@@ -403,7 +403,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (login.bungeecord) {
             var fwd = org.domi.furnace.server.net.auth.BungeeForwarding.parse(hs.serverAddress());
             if (fwd == null) {
-                disconnect(ctx, Text.text(org.domi.furnace.server.net.auth.BungeeForwarding.NOT_FORWARDED));
+                disconnect(ctx, Text.text(login.proxyRequiredMessageOr(org.domi.furnace.server.net.auth.BungeeForwarding.NOT_FORWARDED)));
                 return;
             }
             int port = ctx.channel().remoteAddress() instanceof java.net.InetSocketAddress isa ? isa.getPort() : 0;
@@ -906,7 +906,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             return;
         }
         if (!frame.readBoolean()) {
-            disconnect(ctx, Text.text("This server requires you to connect with Velocity."));
+            disconnect(ctx, Text.text(login.proxyRequiredMessageOr("This server requires you to connect with Velocity.")));
             return;
         }
         org.domi.furnace.server.net.auth.VelocityForwarding.Forwarded fwd;
@@ -1673,7 +1673,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             send(ctx, new LoginPlay(eid, coreJ.difficultyOf(world).hardcore(), loginLevelKeys(coreJ),
                     login.maxPlayers, world.viewDistance(), coreJ.simulationDistance(), rules.getBoolean("reducedDebugInfo"),
                     !rules.getBoolean("doImmediateRespawn"), rules.getBoolean("doLimitedCrafting"), dimIndex, world.dimension(),
-                    coreJ.biomeZoomSeed(world), vitals.gameMode().id(), prevMode == null ? -1 : prevMode.id(),
+                    coreJ.clientHashedSeed(world), vitals.gameMode().id(), prevMode == null ? -1 : prevMode.id(),
                     world.isDebugLevel(), world.isFlatLevel(), vitals.lastDeathDimension(), vitals.lastDeathPos(), coreJ.enforceSecureProfile()));
             send(ctx, coreJ.difficultyPacket(world));   // Paper PlayerList.placeNewPlayer: 들어간 월드의 level.dat 값
         } else {
@@ -1857,7 +1857,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         }
         send(ctx, new GameEvent(GameEvent.START_WAITING_FOR_CHUNKS, 0f));
-        send(ctx, new org.domi.furnace.server.net.protocol.play.TickingState(loginWorld.tickState().rate(), loginWorld.tickState().frozen()));
+        send(ctx, new org.domi.furnace.server.net.protocol.play.TickingState(loginWorld.effectiveTickRate(), loginWorld.tickState().frozen()));
         send(ctx, new org.domi.furnace.server.net.protocol.play.TickingStep(loginWorld.tickState().globalStepsLeft()));
         for (Packet effectPacket : p.vitals().effectPackets()) send(ctx, effectPacket);   // 바닐라: sendLevelInfo 다음 활성 효과
         // 조인 이벤트에서 옮겼으면 그 자리(ix·iz)가 청크 중심 — Paper 는 틱에서 지금 위치 둘레 청크를 보낸다(스폰 자리 청크를 보내지 않는다).
@@ -4322,7 +4322,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         }
         send(ctx, new GameEvent(GameEvent.START_WAITING_FOR_CHUNKS, 0f));
-        send(ctx, new org.domi.furnace.server.net.protocol.play.TickingState(world.tickState().rate(), world.tickState().frozen()));
+        send(ctx, new org.domi.furnace.server.net.protocol.play.TickingState(world.effectiveTickRate(), world.tickState().frozen()));
         send(ctx, new org.domi.furnace.server.net.protocol.play.TickingStep(world.tickState().globalStepsLeft()));
     }
 
@@ -4367,7 +4367,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         if (t.missingRespawnBlock()) send(ctx, new GameEvent(GameEvent.NO_RESPAWN_BLOCK_AVAILABLE, 0f));
         var prev = vitals.previousGameMode();
-        long hashedSeed = core != null ? core.biomeZoomSeed(target) : 0L;
+        long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(target), target.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), target.isDebugLevel(), target.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), portalCooldown,
@@ -4465,7 +4465,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         var vitals = p.vitals();
         var prev = vitals.previousGameMode();
-        long hashedSeed = core != null ? core.biomeZoomSeed(target) : 0L;
+        long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(target), target.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), target.isDebugLevel(), target.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), p.portalCooldown,
@@ -4523,7 +4523,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         org.domi.furnace.server.ServerCore core = login.core;
         var vitals = p.vitals();
         var prev = vitals.previousGameMode();
-        long hashedSeed = core != null ? core.biomeZoomSeed(world) : 0L;
+        long hashedSeed = core != null ? core.clientHashedSeed(world) : 0L;
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(world), world.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), world.isDebugLevel(), world.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), v.portalCooldown(),
@@ -4611,7 +4611,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         send(ctx, vitals.abilitiesPacket());
         if (missingRespawnBlock) send(ctx, new GameEvent(GameEvent.NO_RESPAWN_BLOCK_AVAILABLE, 0f));
         var prev = vitals.previousGameMode();
-        long hashedSeed = core != null ? core.biomeZoomSeed(world) : 0L;
+        long hashedSeed = core != null ? core.clientHashedSeed(world) : 0L;
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(world), world.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), world.isDebugLevel(), world.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), 0, (byte) 0));
@@ -4695,7 +4695,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             vitals.setRespawnPosition(null, null, 0.0F, false, false, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLAYER_RESPAWN);   // 리스폰 지점을 이어받지 않는다
         }
         var prev = vitals.previousGameMode();
-        long hashedSeed = core != null ? core.biomeZoomSeed(target) : 0L;
+        long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(target), target.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), target.isDebugLevel(), target.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), 0,

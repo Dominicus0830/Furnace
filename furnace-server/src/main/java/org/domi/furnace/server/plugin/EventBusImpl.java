@@ -342,7 +342,7 @@ public final class EventBusImpl implements EventBus {
         }
     }
 
-    private static String nameOf(FurnacePlugin plugin) {
+    static String nameOf(FurnacePlugin plugin) {
         try {
             return plugin.name();
         } catch (RuntimeException ex) {   // 설명이 없는 플러그인 객체(시험용)
