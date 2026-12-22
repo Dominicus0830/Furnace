@@ -144,6 +144,26 @@ class DeferredBlockTicksTest {
     }
 
     @Test
+    void clearingBlockEventsDropsOnlyTheBox() {
+        var level = new BlockPlacementTest.TestLevel();
+        int piston = B.prop("facing").with(B.defaultState(B.id("piston")), "east");
+        int rb = B.defaultState(B.id("redstone_block"));
+        Pos in = new Pos(4, -60, 4), out = new Pos(4, -60, 9);
+        for (Pos p : List.of(in, out)) {
+            level.setBlock(p, piston, 3);
+            level.setBlock(p.west(), rb, 3);   // 피스톤이 늘리기 이벤트를 건다
+        }
+        level.clearBlockEvents(-20, -64, -20, 10, 0, 8);
+        for (int t = 0; t < 3; t++) {
+            level.runScheduledTicks(k -> true);
+            level.runBlockEvents();
+            level.tickBlockEntities(k -> true);
+        }
+        assertEquals("minecraft:piston[extended=false,facing=east]", Blocks.get().describe(level.getBlockState(in)), "상자 안: 이벤트를 버렸다");
+        assertEquals("minecraft:piston[extended=true,facing=east]", Blocks.get().describe(level.getBlockState(out)), "상자 밖: 그대로 돈다");
+    }
+
+    @Test
     void blockEventsOutOfRangeWaitForTheChunk() {
         var level = new BlockPlacementTest.TestLevel();
         int piston = B.prop("facing").with(B.defaultState(B.id("piston")), "east");

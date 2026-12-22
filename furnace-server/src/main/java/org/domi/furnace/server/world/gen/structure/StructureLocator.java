@@ -119,6 +119,22 @@ public final class StructureLocator {
         return new Found((cx << 4) + off[0], off[1], (cz << 4) + off[2], id);
     }
 
+    /** {@link #presence} 의 답: 없음 · 이미 만들어진 시작점이 있음 · 만들면 생길 자리. */
+    public enum Presence { ABSENT, PRESENT, EXPECTED }
+
+    /** 바닐라 StructureCheck.checkStart: 저장됐거나 불러온 시작점이면 references 로, 모르면 생성기로 답한다. */
+    public Presence presence(String id, int cx, int cz, boolean skipKnown) {
+        int references = engine.references().get(id, cx, cz);
+        if (engine.references().knownOrMinus(id, cx, cz) >= 0) return skipKnown && references > 0 ? Presence.ABSENT : Presence.PRESENT;
+        for (StructureRegistry.SetDef set : engine.placementsFor(id)) {
+            if (engine.isStructureChunk(set, cx, cz) && id.equals(engine.startOf(set, cx, cz, terrain))) return Presence.EXPECTED;
+        }
+        return Presence.ABSENT;
+    }
+
+    /** 바닐라 StructureCheck.incrementReference. 이미 가리킨 시작점이면 false. */
+    public boolean addReference(String id, int cx, int cz) { return engine.references().tryAddReference(id, cx, cz); }
+
     private static double distSqr(int ox, int oy, int oz, Found f) {
         double dx = f.x() - ox, dy = f.y() - oy, dz = f.z() - oz;
         return dx * dx + dy * dy + dz * dz;

@@ -91,6 +91,9 @@ final class FeatureInternalsImpl implements FeatureInternals {
 
         @Override
         public int[] pieceBoxes() { return org.domi.furnace.server.world.gen.structure.ChunkStructures.refOf(start).pieces(); }
+
+        @Override
+        public org.domi.furnace.api.nbt.NbtCompound toNbt() { return ApiNbt.toApi(org.domi.furnace.server.world.gen.structure.ChunkStructures.startNbt(start, 0)); }
     }
 
     private static NoiseWorldSource noise(WorldHandle h) {

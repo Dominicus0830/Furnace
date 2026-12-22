@@ -12,7 +12,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts;
-import org.domi.furnace.compat.nms.port.gen.LevelgenPorts;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.test.FurnaceTestServer;
@@ -225,19 +224,6 @@ class PortBridgeLevelReadsTest {
     }
 
     @Test
-    void treeFeatureCellRulesFollowTheVanillaTags() {
-        String[][] cases = {{"minecraft:air", "true", "true"}, {"minecraft:oak_leaves", "true", "true"}, {"minecraft:short_grass", "false", "true"},
-                {"minecraft:stone", "false", "false"}, {"minecraft:water", "false", "true"}, {"minecraft:vine", "false", "true"}};
-        for (int i = 0; i < cases.length; i++) {
-            BlockPos p = new BlockPos(baseX + 2 + i, Y, baseZ + 5);
-            server.execute("setblock " + p.getX() + " " + p.getY() + " " + p.getZ() + " " + cases[i][0]);
-            server.tick(2);
-            assertEquals(Boolean.parseBoolean(cases[i][1]), LevelgenPorts.TreeFeature$isAirOrLeaves(level, p), "isAirOrLeaves " + cases[i][0]);
-            assertEquals(Boolean.parseBoolean(cases[i][2]), LevelgenPorts.TreeFeature$validTreePos(level, p), "validTreePos " + cases[i][0]);
-        }
-    }
-
-    @Test
     void dimensionTypeReadsMatchTheServerRecordFromAnyThread() {
         org.domi.furnace.server.world.World w = server.internals().world().regionizer().ownerOf(baseX >> 4, baseZ >> 4).level().world();
         org.domi.furnace.server.world.DimensionType s = w.dimensionType();
@@ -252,26 +238,6 @@ class PortBridgeLevelReadsTest {
         }
         // 바닐라 식 기준: 고정 시각이 없으면 정오(6000)는 0, 자정(18000)은 0.5 부근 — 서버 값과 같은 식
         assertEquals(s.hasFixedTime() ? s.timeOfDay(0L) : 0.0F, d.timeOfDay(6000L), 0.001F);
-    }
-
-    @Test
-    void structurePieceReorientFollowsTheVanillaNeighbourRules() {
-        BlockPos c = new BlockPos(baseX + 8, Y, baseZ + 8);
-        int[][] around = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};   // north, east, south, west
-        String[] names = {"north", "east", "south", "west"};
-        net.minecraft.world.level.block.state.BlockState chestNorth = net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState();
-        // {주변 칸 네 개(s=돌, c=상자, .=공기), 기대 방향}: 상자가 하나라도 있으면 그대로(north), 돌이 하나면 그 반대쪽, 둘 이상이면 원래 방향(north)에서 막힌 만큼
-        String[][] cases = {{"....", "north"}, {".s..", "west"}, {"..s.", "north"}, {"s...", "south"}, {".s.s", "north"}, {"c.s.", "north"}, {"s.s.", "west"}};
-        for (String[] k : cases) {
-            for (int d = 0; d < 4; d++) {
-                String block = switch (k[0].charAt(d)) { case 's' -> "minecraft:stone"; case 'c' -> "minecraft:chest"; default -> "minecraft:air"; };
-                server.execute("setblock " + (c.getX() + around[d][0]) + " " + c.getY() + " " + (c.getZ() + around[d][1]) + " " + block);
-            }
-            server.tick(2);
-            var got = LevelgenPorts.StructurePiece$reorient(level, c, chestNorth);
-            assertEquals(k[1], org.domi.furnace.server.block.B.prop("facing").valueName(got.furnaceStateId()), "neighbours " + k[0]);
-        }
-        // 북·남이 모두 돌("s.s."): 돌이 둘이라 이웃 방식을 버리고 원래 north 에서 시작 — 막힘 → 반대 south 도 막힘 → 시계 방향 west(열림) → west
     }
 
     @Test

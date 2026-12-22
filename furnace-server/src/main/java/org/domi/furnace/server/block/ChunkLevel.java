@@ -1470,6 +1470,11 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 틱 끝 블록 이벤트 처리(바닐라 runBlockEvents): 블록이 그대로면 triggerEvent, 참이면 64칸 안에 방송. 모든 청크가 틱 범위다. */
     public void runBlockEvents() { runBlockEvents(null); }
 
+    /** 바닐라 clearBlockEvents: 상자 안 칸의 기다리는 블록 이벤트를 버린다. */
+    public void clearBlockEvents(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        blockEvents.removeIf(e -> e.x() >= minX && e.x() <= maxX && e.y() >= minY && e.y() <= maxY && e.z() >= minZ && e.z() <= maxZ);
+    }
+
     private final java.util.ArrayList<BlockEventData> blockEventsToReschedule = new java.util.ArrayList<>();
     private final ChunkPredicateMemo blockEventMemo = new ChunkPredicateMemo();
 

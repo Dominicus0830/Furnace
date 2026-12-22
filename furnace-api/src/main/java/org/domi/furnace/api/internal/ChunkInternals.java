@@ -217,6 +217,11 @@ public interface ChunkInternals {
      */
     record ChunkStructures(List<org.domi.furnace.api.world.StructureStartInfo> starts, int[] startReferences, java.util.Map<String, long[]> references) {}
 
+    /** 그 청크가 시작점인 구조물의 저장 꼴(바닐라 {@code StructureStart.createTag} — 조각 전부). 그 시작점이 없거나 로드돼 있지 않으면 null. 그 청크의 주인 스레드에서만. */
+    default org.domi.furnace.api.nbt.NbtCompound structureStartNow(World world, int chunkX, int chunkZ, String structure) {
+        throw new UnsupportedOperationException("structureStartNow");
+    }
+
     /** 그 청크의 구조물 시작점·참조. 로드돼 있지 않으면 null. 그 청크의 주인 스레드에서만. */
     default ChunkStructures chunkStructuresNow(World world, int chunkX, int chunkZ) {
         throw new UnsupportedOperationException("chunkStructuresNow");
@@ -290,6 +295,8 @@ public interface ChunkInternals {
             EFFECT_FROM_NEIGHBOUR_SHAPES = 10, EFFECT_SCHEDULE_BLOCK_TICK = 11, EFFECT_SCHEDULE_FLUID_TICK = 12, EFFECT_POI_ADD = 13, EFFECT_POI_REMOVE = 14,
             EFFECT_HAS_BLOCK_TICK = 15, EFFECT_WILL_BLOCK_TICK = 16, EFFECT_HAS_FLUID_TICK = 17, EFFECT_WILL_FLUID_TICK = 18,
             EFFECT_BLOCK_EVENT = 19;
+    /** 그 칸부터 (a, b, c) 칸까지(같은 청크 안)의 기다리는 블록 이벤트를 버린다(바닐라 clearBlockEvents). */
+    int EFFECT_CLEAR_BLOCK_EVENTS = 20;
 
     /**
      * 그 칸의 주인 스레드에서 쪼갠 Level.setBlock 조각 하나를 서버의 같은 코드로 한다(T-204). 원점 칸의 청크가 로드돼 있지 않으면 -1, 값이 있는 종류는

@@ -4400,6 +4400,13 @@ R	net/minecraft/world/level/biome/Climate$Sampler	erosion	Lnet/minecraft/world/l
 R	net/minecraft/world/level/biome/Climate$Sampler	depth	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
 R	net/minecraft/world/level/biome/Climate$Sampler	weirdness	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
 R	net/minecraft/world/level/biome/Climate$Sampler	spawnTarget	Ljava/util/List;	-
+C	net/minecraft/world/level/biome/FeatureSorter	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/biome/FeatureSorter
+M	net/minecraft/world/level/biome/FeatureSorter	buildFeaturesPerStep	(Ljava/util/List;Ljava/util/function/Function;Z)Ljava/util/List;	9	<T:Ljava/lang/Object;>(Ljava/util/List<TT;>;Ljava/util/function/Function<TT;Ljava/util/List<Lnet/minecraft/core/HolderSet<Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;>;>;>;Z)Ljava/util/List<Lnet/minecraft/world/level/biome/FeatureSorter$StepFeatureData;>;
+C	net/minecraft/world/level/biome/FeatureSorter$StepFeatureData	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/world/level/biome/FeatureSorter$StepFeatureData
+R	net/minecraft/world/level/biome/FeatureSorter$StepFeatureData	features	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;>;
+R	net/minecraft/world/level/biome/FeatureSorter$StepFeatureData	indexMapping	Ljava/util/function/ToIntFunction;	Ljava/util/function/ToIntFunction<Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;>;
 C	net/minecraft/world/level/block/AbstractBannerBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/AbstractBannerBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/AbstractCandleBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -5667,6 +5674,10 @@ Q	net/minecraft/world/level/gameevent/vibrations/VibrationSystem$Listener
 M	net/minecraft/world/level/gameevent/vibrations/VibrationSystem$Listener	<init>	(Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem;)V	1	-
 C	net/minecraft/world/level/gameevent/vibrations/VibrationSystem$User	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
 Q	net/minecraft/world/level/gameevent/vibrations/VibrationSystem$User
+C	net/minecraft/world/level/levelgen/Aquifer	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/Aquifer
+C	net/minecraft/world/level/levelgen/Aquifer$FluidPicker	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/Aquifer$FluidPicker
 C	net/minecraft/world/level/levelgen/BelowZeroRetrogen	49	java/lang/Object	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/level/levelgen/BelowZeroRetrogen	hasBedrockHole	(II)Z	1	-
 M	net/minecraft/world/level/levelgen/BelowZeroRetrogen	hasBedrockHoles	()Z	1	-
@@ -5923,6 +5934,8 @@ M	net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfigura
 C	net/minecraft/world/level/levelgen/feature/configurations/SimpleRandomFeatureConfiguration	33	java/lang/Object	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/levelgen/feature/configurations/SimpleRandomFeatureConfiguration
 M	net/minecraft/world/level/levelgen/feature/configurations/SimpleRandomFeatureConfiguration	<init>	(Lnet/minecraft/core/HolderSet;)V	1	(Lnet/minecraft/core/HolderSet<Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;>;)V
+C	net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings
 C	net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight	33	net/minecraft/world/level/levelgen/heightproviders/HeightProvider	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight
 M	net/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight	of	(Lnet/minecraft/world/level/levelgen/VerticalAnchor;Lnet/minecraft/world/level/levelgen/VerticalAnchor;I)Lnet/minecraft/world/level/levelgen/heightproviders/BiasedToBottomHeight;	9	-
@@ -6038,12 +6051,48 @@ Q	net/minecraft/world/level/levelgen/structure/LegacyStructureDataHandler
 C	net/minecraft/world/level/levelgen/structure/Structure	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	65585	java/lang/Record	-	-	25	paper-server-1.21.1
 R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	biomes	Lnet/minecraft/core/HolderSet;	Lnet/minecraft/core/HolderSet<Lnet/minecraft/world/level/biome/Biome;>;
-R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	spawnOverrides	Ljava/util/Map;	-
+R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	spawnOverrides	Ljava/util/Map;	Ljava/util/Map<Lnet/minecraft/world/entity/MobCategory;Lnet/minecraft/world/level/levelgen/structure/StructureSpawnOverride;>;
 R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	step	Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;	-
 R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	terrainAdaptation	Lnet/minecraft/world/level/levelgen/structure/TerrainAdjustment;	-
+C	net/minecraft/world/level/levelgen/structure/StructureCheck	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/structure/StructureCheck
+M	net/minecraft/world/level/levelgen/structure/StructureCheck	<init>	(Lnet/minecraft/world/level/chunk/storage/ChunkScanAccess;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/LevelHeightAccessor;Lnet/minecraft/world/level/biome/BiomeSource;JLcom/mojang/datafixers/DataFixer;)V	1	(Lnet/minecraft/world/level/chunk/storage/ChunkScanAccess;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/dimension/LevelStem;>;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/LevelHeightAccessor;Lnet/minecraft/world/level/biome/BiomeSource;JLcom/mojang/datafixers/DataFixer;)V
+M	net/minecraft/world/level/levelgen/structure/StructureCheck	checkStart	(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/levelgen/structure/Structure;Lnet/minecraft/world/level/levelgen/structure/placement/StructurePlacement;Z)Lnet/minecraft/world/level/levelgen/structure/StructureCheckResult;	1	-
+M	net/minecraft/world/level/levelgen/structure/StructureCheck	incrementReference	(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/levelgen/structure/Structure;)V	1	-
+M	net/minecraft/world/level/levelgen/structure/StructureCheck	onStructureLoad	(Lnet/minecraft/world/level/ChunkPos;Ljava/util/Map;)V	1	(Lnet/minecraft/world/level/ChunkPos;Ljava/util/Map<Lnet/minecraft/world/level/levelgen/structure/Structure;Lnet/minecraft/world/level/levelgen/structure/StructureStart;>;)V
+C	net/minecraft/world/level/levelgen/structure/StructureCheckResult	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/levelgen/structure/StructureCheckResult;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/structure/StructureCheckResult
+E	net/minecraft/world/level/levelgen/structure/StructureCheckResult	3
+F	net/minecraft/world/level/levelgen/structure/StructureCheckResult	CHUNK_LOAD_NEEDED	Lnet/minecraft/world/level/levelgen/structure/StructureCheckResult;	16409	-
+F	net/minecraft/world/level/levelgen/structure/StructureCheckResult	START_NOT_PRESENT	Lnet/minecraft/world/level/levelgen/structure/StructureCheckResult;	16409	-
+F	net/minecraft/world/level/levelgen/structure/StructureCheckResult	START_PRESENT	Lnet/minecraft/world/level/levelgen/structure/StructureCheckResult;	16409	-
+C	net/minecraft/world/level/levelgen/structure/StructurePiece	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/structure/StructurePiece
+M	net/minecraft/world/level/levelgen/structure/StructurePiece	getBoundingBox	()Lnet/minecraft/world/level/levelgen/structure/BoundingBox;	1	-
+C	net/minecraft/world/level/levelgen/structure/StructureSpawnOverride	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/structure/StructureSpawnOverride
+R	net/minecraft/world/level/levelgen/structure/StructureSpawnOverride	boundingBox	Lnet/minecraft/world/level/levelgen/structure/StructureSpawnOverride$BoundingBoxType;	-
+R	net/minecraft/world/level/levelgen/structure/StructureSpawnOverride	spawns	Lnet/minecraft/util/random/WeightedRandomList;	-
+C	net/minecraft/world/level/levelgen/structure/StructureSpawnOverride$BoundingBoxType	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/levelgen/structure/StructureSpawnOverride$BoundingBoxType;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/structure/StructureSpawnOverride$BoundingBoxType
+E	net/minecraft/world/level/levelgen/structure/StructureSpawnOverride$BoundingBoxType	2
 C	net/minecraft/world/level/levelgen/structure/TerrainAdjustment	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/levelgen/structure/TerrainAdjustment;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
 Q	net/minecraft/world/level/levelgen/structure/TerrainAdjustment
 E	net/minecraft/world/level/levelgen/structure/TerrainAdjustment	5
+C	net/minecraft/world/level/levelgen/structure/pieces/PiecesContainer	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/structure/pieces/PiecesContainer
+R	net/minecraft/world/level/levelgen/structure/pieces/PiecesContainer	pieces	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/world/level/levelgen/structure/StructurePiece;>;
+M	net/minecraft/world/level/levelgen/structure/pieces/PiecesContainer	isEmpty	()Z	1	-
+M	net/minecraft/world/level/levelgen/structure/pieces/PiecesContainer	load	(Lnet/minecraft/nbt/ListTag;Lnet/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext;)Lnet/minecraft/world/level/levelgen/structure/pieces/PiecesContainer;	9	-
+M	net/minecraft/world/level/levelgen/structure/pieces/PiecesContainer	pieces	()Ljava/util/List;	1	()Ljava/util/List<Lnet/minecraft/world/level/levelgen/structure/StructurePiece;>;
+C	net/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext
+R	net/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext	resourceManager	Lnet/minecraft/server/packs/resources/ResourceManager;	-
+R	net/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext	registryAccess	Lnet/minecraft/core/RegistryAccess;	-
+R	net/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext	structureTemplateManager	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;	-
+M	net/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext	<init>	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;)V	1	-
+C	net/minecraft/world/level/levelgen/structure/placement/StructurePlacement	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/structure/placement/StructurePlacement
 C	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate
 F	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	entityInfoList	Ljava/util/List;	17	Ljava/util/List<Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$StructureEntityInfo;>;

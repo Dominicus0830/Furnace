@@ -19,6 +19,9 @@ public final class PdcViews {
     /** Furnace 몸(ItemPdc·LivePdc)을 플러그인이 받는 CraftPersistentDataContainer 로 감싼다(T-264 P2c-4, 생성자는 패키지 전용). */
     public static org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer craft(PersistentDataContainer body) { return CraftAccess.newPdc(body); }
 
+    /** 바뀌었는지 기억하는 쪽(구조물 시작점). */
+    public static org.bukkit.craftbukkit.persistence.DirtyCraftPersistentDataContainer craftDirty(PersistentDataContainer body) { return CraftAccess.newDirtyPdc(body); }
+
     /** 감싼 Furnace 몸. */
     public static PersistentDataContainer body(org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer c) { return CraftAccess.pdcBody(c); }
 

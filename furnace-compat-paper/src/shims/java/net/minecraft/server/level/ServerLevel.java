@@ -243,6 +243,18 @@ class ServerLevel {
                 block.defaultBlockState().furnaceStateId(), type, data, 0L, "ServerLevel#blockEvent");
     }
 
+    /** 바닐라 clearBlockEvents: 상자 안 칸의 기다리는 블록 이벤트를 버린다(다른 스레드에서 부르면 청크마다 그 주인 작업으로 넘긴다). */
+    public void clearBlockEvents(net.minecraft.world.level.levelgen.structure.BoundingBox box) {
+        for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
+            for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
+                org.domi.furnace.compat.nms.NmsEffects.run(this,
+                        new net.minecraft.core.BlockPos(Math.max(box.minX(), cx << 4), box.minY(), Math.max(box.minZ(), cz << 4)),
+                        org.domi.furnace.compat.nms.NmsEffects.CLEAR_BLOCK_EVENTS, Math.min(box.maxX(), (cx << 4) + 15), box.maxY(), Math.min(box.maxZ(), (cz << 4) + 15),
+                        0L, "ServerLevel#clearBlockEvents");
+            }
+        }
+    }
+
     /** 바닐라 getFluidTicks: 서버 유체 예약 틱에 건 보기. */
     public net.minecraft.world.ticks.LevelTicks<net.minecraft.world.level.material.Fluid> getFluidTicks() {
         var t = fluidTicks;

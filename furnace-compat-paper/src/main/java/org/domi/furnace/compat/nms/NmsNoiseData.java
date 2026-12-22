@@ -76,6 +76,21 @@ public final class NmsNoiseData {
         return (NoiseGeneratorSettings) h.value();
     }
 
+    /**
+     * 그 월드가 쓰는 노이즈 설정의 손잡이(바닐라 {@code NoiseBasedChunkGenerator.generatorSettings()}) — 노이즈 생성기가 아니면 dummy 를 담은 이름 없는 손잡이.
+     * 전체 껍데기가 없으면 null.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Holder<NoiseGeneratorSettings> worldSettings(org.domi.furnace.api.world.World world) {
+        String id = org.domi.furnace.api.Furnace.server().internals().scratchWorlds().noiseSettings(world);
+        try {
+            if (id == null) return Holder.direct(NoiseGeneratorSettings.dummy());
+            return (Holder) built().settings.values.get(ResourceKey.create(NOISE_SETTINGS, ResourceLocation.parse(id)));
+        } catch (UnsupportedNmsCall e) {
+            return null;
+        }
+    }
+
     /** 부트스트랩이 값을 넣는 레지스트리(이름 순서 = 넣은 차례). 바닐라처럼 같은 키를 두 번 넣으면 던진다. */
     private static final class Lookup implements HolderGetter<Object> {
         final ResourceKey<Registry<Object>> registry;
