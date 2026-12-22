@@ -136,6 +136,8 @@ public final class NeighborUpdater {
     public static void executeUpdate(BlockLevel level, int state, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
         var events = level.gameEvents();
         if (events.wantsBlockPhysics() && !events.blockPhysics(level.dimension(), pos, state, sourcePos, sourceBlock)) return;   // 플러그인 BlockPhysicsEvent 취소
-        BlockBehaviors.at(level, pos, state).neighborChanged(state, level, pos, sourceBlock, sourcePos, moved);
+        BlockBehavior b = BlockBehaviors.at(level, pos, state);
+        var hook = VanillaBlockHooks.of(b, state);
+        if (hook == null || !hook.neighborChanged(level, pos, state, sourcePos)) b.neighborChanged(state, level, pos, sourceBlock, sourcePos, moved);
     }
 }

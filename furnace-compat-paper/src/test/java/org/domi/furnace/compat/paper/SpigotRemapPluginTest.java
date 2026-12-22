@@ -75,6 +75,24 @@ class SpigotRemapPluginTest {
             }
             """;
 
+    /** Mojang 이름 jar(nightcore·FancyNpcs 꼴) — 이름 바꾸기 없이 Mojang 이름을 쓰되 도우미는 Mojang·Spigot 이름을 차례로 문자열로 찾는다. */
+    private static final String MOJANG_PLUGIN = """
+            package spig;
+            import org.bukkit.plugin.java.JavaPlugin;
+            import org.domi.furnace.compat.paper.fixtures.NmsProbe;
+            public final class SpigPlugin extends JavaPlugin {
+                @Override public void onEnable() {
+                    try {
+                        Class<?> pos = Class.forName("net.minecraft.core.BlockPos");
+                        NmsProbe.put("m.mojang", Refl.name(pos, "getX"));
+                        NmsProbe.put("m.spigot", Refl.name(pos, "u"));
+                        try { Refl.name(pos, "noSuchMember"); } catch (NoSuchMethodException e) { NmsProbe.put("m.missing", true); }
+                    } catch (Throwable t) { NmsProbe.put("m.error", t); }
+                    NmsProbe.put("enabled", true);
+                }
+            }
+            """;
+
     private static final String DIRECT = """
             package spig;
             import net.minecraft.network.chat.IChatBaseComponent;
@@ -174,6 +192,32 @@ class SpigotRemapPluginTest {
         return jar;
     }
 
+    /** Mojang 이름 jar: 이름 바꾸기 대상이 아니라는 표지(매니페스트 이름 공간 또는 루트 paper-plugin.yml)만 다르게 둔다. */
+    private Path mojangJar(String manifestNamespace, boolean paperPluginYml) throws Exception {
+        Map<String, String> sources = new java.util.HashMap<>();
+        sources.put("spig.SpigPlugin", MOJANG_PLUGIN);
+        sources.put("spig.Refl", REFL);
+        Path jar = JarCompiler.jar(tmp.resolve("mojang.jar"), YML, sources, Set.of("net.minecraft."));
+        if (manifestNamespace != null) addManifest(jar, manifestNamespace);
+        if (paperPluginYml) {
+            Path copy = jar.resolveSibling("with-paper-yml.jar");
+            try (var in = new java.util.jar.JarFile(jar.toFile()); var out = new java.util.jar.JarOutputStream(java.nio.file.Files.newOutputStream(copy))) {
+                var en = in.entries();
+                while (en.hasMoreElements()) {
+                    var e = en.nextElement();
+                    out.putNextEntry(new java.util.jar.JarEntry(e.getName()));
+                    try (var is = in.getInputStream(e)) { is.transferTo(out); }
+                    out.closeEntry();
+                }
+                out.putNextEntry(new java.util.jar.JarEntry("paper-plugin.yml"));
+                out.write(YML.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                out.closeEntry();
+            }
+            java.nio.file.Files.move(copy, jar, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        return jar;
+    }
+
     private static void addManifest(Path jar, String ns) throws Exception {
         Path copy = jar.resolveSibling("with-manifest.jar");
         var man = new java.util.jar.Manifest();
@@ -247,6 +291,41 @@ class SpigotRemapPluginTest {
             assertEquals(Boolean.TRUE, NmsProbe.get("enabled"));
             assertTrue(NmsProbe.get("direct") instanceof LinkageError, "Mojang 이름이라고 밝힌 jar 는 바꾸지 않는다 — Spigot 이름은 shim 에 없다: " + NmsProbe.get("direct"));
             assertTrue(NmsProbe.get("reflect") instanceof ClassNotFoundException, String.valueOf(NmsProbe.get("reflect")));
+        }
+    }
+
+    /** nightcore 꼴: paper-plugin.yml 만 있고 이름 공간이 없다 — Paper 는 이름 바꾸기를 건너뛰지만 리플렉션 재작성(Spigot 이름으로 찾기)은 건다. */
+    @Test
+    void paperPluginYmlJarKeepsMojangNamesButResolvesSpigotNamesInReflection() throws Exception {
+        try (FurnaceTestServer server = start(mojangJar(null, true), "files")) {
+            assertEquals(null, NmsProbe.get("m.error"), () -> String.valueOf(NmsProbe.get("m.error")));
+            assertEquals("getX", NmsProbe.get("m.mojang"), "Mojang 이름은 그대로 찾는다");
+            assertEquals("getX", NmsProbe.get("m.spigot"), "Spigot 이름('u')도 Mojang 이름으로 바꿔 찾는다(Paper PaperReflection 의 getOrDefault 와 같다)");
+            assertEquals(Boolean.TRUE, NmsProbe.get("m.missing"), "대응표에도 없는 이름은 그대로 못 찾는다");
+            assertEquals(Boolean.TRUE, NmsProbe.get("enabled"));
+        }
+    }
+
+    /** FancyNpcs 꼴: paper-plugin.yml jar 의 클래스·멤버 이름은 Spigot 으로 바꾸지 않는다(바꾸면 Mojang Registry 가 Spigot Registry 가 된다). */
+    @Test
+    void paperPluginYmlJarClassNamesAreNotRemapped() throws Exception {
+        Path jar = pluginJar(null);
+        Path copy = jar.resolveSibling("spig-paper.jar");
+        try (var in = new java.util.jar.JarFile(jar.toFile()); var out = new java.util.jar.JarOutputStream(java.nio.file.Files.newOutputStream(copy))) {
+            var en = in.entries();
+            while (en.hasMoreElements()) {
+                var e = en.nextElement();
+                out.putNextEntry(new java.util.jar.JarEntry(e.getName()));
+                try (var is = in.getInputStream(e)) { is.transferTo(out); }
+                out.closeEntry();
+            }
+            out.putNextEntry(new java.util.jar.JarEntry("paper-plugin.yml"));
+            out.write(YML.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        try (FurnaceTestServer server = start(copy, "files")) {
+            assertEquals(Boolean.TRUE, NmsProbe.get("enabled"));
+            assertTrue(NmsProbe.get("direct") instanceof LinkageError, "Spigot 이름 클래스를 바꾸지 않는다: " + NmsProbe.get("direct"));
         }
     }
 

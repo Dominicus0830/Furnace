@@ -145,6 +145,7 @@ public class VaultBlockEntity extends BlockEntity {
         static void setVaultState(ChunkLevel level, Pos pos, int oldState, int newState, VaultConfig config, VaultSharedData sh) {
             VaultState oldVs = VaultState.byName(VAULT_STATE.valueName(oldState)), newVs = VaultState.byName(VAULT_STATE.valueName(newState));
             level.setBlock(pos, newState, 3);
+            if (oldVs != newVs) level.gameEvents().vaultStateChange(level.dimension(), pos, oldVs, newVs);
             if (oldVs == VaultState.EJECTING) level.playSound(null, pos, "minecraft:block.vault.close_shutter", "blocks", 1.0F, 1.0F);
             boolean ominous = OMINOUS.is(newState);
             switch (newVs) {

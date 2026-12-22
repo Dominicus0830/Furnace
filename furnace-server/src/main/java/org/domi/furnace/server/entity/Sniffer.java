@@ -108,7 +108,9 @@ public class Sniffer extends Animal {
     public State getState() { return State.byId((Integer) entityData.get(DATA_STATE)); }
 
     private Sniffer setState(State state) {
+        State old = getState();
         entityData.set(DATA_STATE, state.id());   // 훅이 크기를 다시 잰다
+        if (old != state && level != null) level.gameEvents().snifferStateChange(this, old, state);
         return this;
     }
 

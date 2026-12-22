@@ -672,6 +672,7 @@ public final class Region {
         level().addWorldGenChunkEntities(c);
         // 동기 경로도 비동기 finishLoad 와 같게 블록 엔티티를 틱 목록에
         if (!c.blockEntities().isEmpty()) level().registerBlockEntities(c);
+        if (c.hasCustomBlocks()) level().syncCustomBlockEntities(c, cp.x(), cp.z(), org.domi.furnace.server.block.CustomBlockHooks.get());
         // 새로 생성된 청크는 바닐라처럼 저장 대상(dirty)으로 남긴다. 디스크에서 읽은 청크는 깨끗하다.
         if (c.dirty()) dirtyChunks.add(cp);
         return c;
@@ -864,6 +865,7 @@ public final class Region {
         loadEntities(cp, col);
         if (level().addWorldGenChunkEntities(col)) dirtyChunks.add(cp);
         if (!col.blockEntities().isEmpty()) level().registerBlockEntities(col);
+        if (col.hasCustomBlocks()) level().syncCustomBlockEntities(col, cp.x(), cp.z(), org.domi.furnace.server.block.CustomBlockHooks.get());
         if (col.freshlyGenerated()) {
             col.freshlyGenerated(false);
             try {
@@ -1480,7 +1482,7 @@ public final class Region {
     /** POI 가 바뀌었으면 poi/ 에 쓴다(바닐라 SectionStorage.saveDirty — 자동 저장과 내릴 때). */
     private void savePoi(int cx, int cz, ChunkColumn col) {
         var poi = col.poi();
-        if (poi == null || !poi.dirty()) return;
+        if (poi == null || !poi.dirty() || !world.chunkSaving(cx, cz)) return;   // 저장 안 함이면 dirty 를 남겨 둔다
         var root = poi.save(org.domi.furnace.server.world.anvil.AnvilChunkCodec.DATA_VERSION);
         poi.clearDirty();
         if (root != null) world.savePoiAsync(cx, cz, root);
@@ -1589,6 +1591,14 @@ public final class Region {
             org.slf4j.LoggerFactory.getLogger(Region.class).error(Lang.t("world.chunk-save-lost-unloaded", cp));
             return;
         }
+        col.markDirty();
+        dirtyChunks.add(cp);
+    }
+
+    /** 저장을 다시 켠 청크 — 꺼 둔 동안의 변경이 다음 저장에 실리게(World#chunkSaving). */
+    void markForSave(ChunkPos cp) {
+        ChunkColumn col = world.loadedChunk(cp.x(), cp.z());
+        if (col == null) return;
         col.markDirty();
         dirtyChunks.add(cp);
     }
@@ -2536,7 +2546,7 @@ public final class Region {
         if (r.weaponDamage() > 0) {
             var actor = breakerActor(p);
             ItemStack w = actor.itemInHand(org.domi.furnace.server.block.BlockActor.MAIN_HAND);
-            org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level(), actor, org.domi.furnace.server.block.BlockActor.MAIN_HAND, w, r.weaponDamage());
+            org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level(), actor, org.domi.furnace.server.block.BlockActor.MAIN_HAND, w, r.weaponDamage(), org.domi.furnace.api.event.entity.ItemDamageCause.ATTACK, target);
             writeBackHand(p, actor);
         }
         return r;
@@ -3444,7 +3454,7 @@ public final class Region {
             p.teleportTo(p.x(), p.y(), p.z(), yaw, pitch, "SPECTATE");   // Paper: teleportTo(…, SPECTATE) — 취소돼도 카메라 패킷은 간다
             p.send(new org.domi.furnace.server.net.protocol.play.SetCamera(p.id()));
             world.otherWorld(dimension).addTicket((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4, 1, 5);
-            if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p);
+            if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
             if (p.isSleeping() && level != null) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, level, true, true);
             Runnable finish = () -> {
                 p.send(new org.domi.furnace.server.net.protocol.play.SetCamera(p.id()));
@@ -3455,7 +3465,7 @@ public final class Region {
         }
         p.cameraField(target);
         world.addTicket((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4, 1, 5);   // POST_TELEPORT 티켓
-        if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p);
+        if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
         if (p.isSleeping() && level != null) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, level, true, true);
         p.teleportTo(x, y, z, yaw, pitch, "SPECTATE");   // Paper: teleportTo(…, SPECTATE) — 취소돼도 카메라 패킷은 간다
         p.send(new org.domi.furnace.server.net.protocol.play.SetCamera(now.id()));
@@ -3892,7 +3902,7 @@ public final class Region {
         if (p.chunkBatchOpen()) return;
         int adaptive = p.chunkSendRate().nextBudget();   // 바닐라 PlayerChunkSender: 클라이언트가 알린 속도·미확인 배치 한도
         if (adaptive <= 0) return;
-        int budget = Math.min(Math.min(world.chunksPerTick(), adaptive), world.maxChunkSendsInFlight() - p.chunkSendsInFlight().get());
+        int budget = p.capChunkBudget(Math.min(Math.min(world.chunksPerTick(), adaptive), world.maxChunkSendsInFlight() - p.chunkSendsInFlight().get()));
         if (budget <= 0) return;
         List<ChunkPos> batch = new ArrayList<>(Math.min(budget, p.pendingChunks().size()));
         var it = p.pendingChunks().iterator();
@@ -3930,7 +3940,7 @@ public final class Region {
         // 겹치면 클라이언트가 재는 배치 시간(ChunkBatchSizeCalculator)이 어긋난다. 미리 불러오기는 계속한다.
         boolean batchOpen = p.chunkBatchOpen();
         int adaptive = p.chunkSendRate().nextBudget();   // 미확인 배치가 한도면 0 — 그래도 생성 요청은 계속 건다
-        int budget = batchOpen ? 0 : Math.min(Math.max(adaptive, 0), AUTO_MAX_CHUNKS_PER_TICK);
+        int budget = batchOpen ? 0 : p.capChunkBudget(Math.min(Math.max(adaptive, 0), AUTO_MAX_CHUNKS_PER_TICK));
         int genSlots = world.maxChunkSendsInFlight() - p.chunkPrefetches().size();
         // 생성 칸(T-170): 디스크에 없는 청크는 이 수까지만 건다. 다 차면 생성 거리를 넘긴 미리 불러오기 몇 개만 더 보고 그만 훑는다.
         int genFree = Integer.MIN_VALUE;   // 디스크에 없는 청크를 처음 만날 때 센다(원하기 시작한 사람을 바로 인원에 넣으려고)

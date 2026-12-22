@@ -76,6 +76,19 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
             return b;
         }
 
+        /** 상태마다 map[상태] 로 바꾼 새 배열, 바뀌는 칸이 없으면 null. 팔레트에 해당 상태가 없는 섹션은 펼치지 않는다. */
+        int[] blocksMapped(int[] map) {
+            if (blockSrc != null && !blockSrc.maybeHas(s -> map[s] != s)) return null;
+            int[] src = blocks(), out = null;
+            for (int i = 0; i < src.length; i++) {
+                int to = map[src[i]];
+                if (to == src[i]) continue;
+                if (out == null) out = src.clone();
+                out[i] = to;
+            }
+            return out;
+        }
+
         /** 바이옴 id 64개. 같은 배열을 돌려준다 — 고치지 않는다. */
         public int[] biomes() {
             int[] b = biomes;
@@ -121,6 +134,7 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
         }
         List<BlockEntitySnapshot> beOut = new ArrayList<>();
         for (var be : col.blockEntities().values()) {
+            if (be instanceof org.domi.furnace.server.block.entity.CustomBlockEntity) continue;   // 사용자 블록의 것은 서버 안에만(클라이언트는 그 칸을 바탕 블록으로 안다)
             var p = be.pos();
             if (be instanceof ChestBlockEntity) {
                 // 바닐라 상자 getUpdateTag 는 빈 컴파운드 → 청크 패킷에는 null(TAG_END). 내용물은 클라이언트로 보내지 않는다.
@@ -135,23 +149,26 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
     }
 
     /**
-     * region 스레드서 호출 — 클라이언트로 보낼 본문용: {@link #of} 에서 다른 모양으로 보이는 사용자 블록 칸만 그 모양으로 바꾼다
-     * (그런 칸이 없으면 of 그대로). 모양은 바탕 상태와 공기 여부·유체·움직임 막기가 같다고 등록 때 검사하므로 섹션 개수·높이맵·빛은 그대로다.
+     * region 스레드서 호출 — 클라이언트로 보낼 본문용: {@link #of} 에서 다른 상태로 보이는 칸(그냥 놓인 바닐라 블록의 덮개 표, 사용자 블록의 모양)만
+     * 바꾼다(그런 칸이 없으면 of 그대로). 보이는 상태는 진짜 상태와 공기 여부·유체·움직임 막기가 같다고 등록 때 검사하므로 섹션 개수·높이맵·빛은 그대로다.
      */
     public static ChunkSnapshot forClient(int chunkX, int chunkZ, ChunkColumn col) {
         ChunkSnapshot base = of(chunkX, chunkZ, col);
-        if (!col.hasCustomBlocks()) return base;
         var h = org.domi.furnace.server.block.CustomBlockHooks.get();
-        if (h == null || !h.anyAppearance()) return base;
+        int[] natural = org.domi.furnace.server.block.CustomBlockHooks.vanillaLooks();
+        boolean custom = h != null && col.hasCustomBlocks() && (natural != null || h.anyAppearance());
+        if (natural == null && !custom) return base;
         Section[] secs = base.sections();
         int[][] edited = new int[secs.length][];
+        if (natural != null) for (int i = 0; i < secs.length; i++) edited[i] = secs[i].blocksMapped(natural);
         int minY = col.minY();
-        col.forEachCustomBlock((lx, y, lz, entry) -> {
+        if (custom) col.forEachCustomBlock((lx, y, lz, entry) -> {
             int si = (y - minY) >> 4, idx = ((y - minY) & 15) << 8 | lz << 4 | lx;
             if (si < 0 || si >= secs.length) return;
-            int state = edited[si] != null ? edited[si][idx] : secs[si].blockAt(idx);
+            int state = secs[si].blockAt(idx);
             int shown = h.appearance(entry, state);
-            if (shown == state) return;
+            if (shown < 0) return;   // 등록되지 않은 표시 — 그냥 놓인 블록과 같다
+            if (shown == (edited[si] != null ? edited[si][idx] : state)) return;
             if (edited[si] == null) edited[si] = secs[si].blocks().clone();
             edited[si][idx] = shown;
         });
@@ -182,6 +199,7 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
         List<BlockEntitySnapshot> chests = new ArrayList<>();
         List<BlockEntitySnapshot> generated = new ArrayList<>();
         for (var be : col.blockEntities().values()) {
+            if (be instanceof org.domi.furnace.server.block.entity.CustomBlockEntity) continue;   // 칸 표시와 함께 저장한다(customBlocksNbt)
             if (!(be instanceof ChestBlockEntity ce)) {
                 // 종류별 블록 엔티티는 바닐라 저장 꼴(id·x·y·z 포함) 그대로 — 코덱이 생성 블록 엔티티와 같은 길로 쓴다.
                 var p = be.pos();

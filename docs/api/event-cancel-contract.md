@@ -159,6 +159,14 @@
 | `WitchConsumePotionEvent` | `SERVER_DRIVEN` | - | 마신 물약(null 이면 취소) |
 | `TurtleStartDiggingEvent` | `SERVER_DRIVEN` | - | 파는 위치 |
 | `TurtleLayEggEvent` | `SERVER_DRIVEN` | - | 알 개수(1 미만이면 취소) |
+| `EntityPlaceEvent` | `CLIENT_PREDICTED` | - | 개체가 놓이지 않고 손의 아이템을 다시 보낸다 |
+| `PlayerCauldronWashEvent` | `CLIENT_PREDICTED` | - | 아이템과 가마솥 물(클라이언트 되돌림) |
+| `BlockExtinguishEvent` | `CLIENT_PREDICTED` | - | 켜진 양초(블록을 다시 보낸다) |
+| `EntityFireTicksChangeEvent` | `SERVER_DRIVEN` | - | 남은 불 시간 |
+| `EntityCollideEvent` | `SERVER_DRIVEN` | - | 그 둘 사이의 밀기 없음 |
+| `PlayerOpenBookEvent` | `SERVER_DRIVEN` | - | 읽기 화면이 안 열린다 |
+| `PrivateMessageEvent` | `SERVER_DRIVEN` | - | 아무에게도 가지 않는다 |
+| `CrafterCraftEvent` | `SERVER_DRIVEN` | - | 제작기 아홉 칸, 결과는 나오지 않는다 |
 | `SheepDyeWoolEvent` | `SERVER_DRIVEN` | - | 양털 색, 염료 |
 | `BeaconEffectEvent` | `SERVER_DRIVEN` | - | 그 플레이어에게 주는 비콘 효과 |
 | `BrewingStandFuelEvent` | `SERVER_DRIVEN` | - | 블레이즈 가루, 연료 |

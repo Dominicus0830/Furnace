@@ -41,7 +41,7 @@ public class ThrownEnderpearl extends ThrowableProjectile {
         Targetable owner = getOwner();
         // isAllowedToTeleportOwner(같은 차원): 생물은 살아 있고 자고 있지 않을 때, 그 밖의 엔티티는 살아 있을 때
         if (owner instanceof Player p && !p.isDisconnected() && p.isAlive() && !p.isSleeping()) {
-            if (p.vehicle() != null) p.stopRiding();
+            if (p.vehicle() != null) Entity.dismount(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
             // Paper: 순간이동(PlayerTeleportEvent ENDER_PEARL)을 먼저 하고, 취소되면 진주만 사라진다 — 엔더마이트는 도착한 자리에
             if (!p.pearlTeleport(x(), y(), z())) {
                 discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
@@ -58,7 +58,7 @@ public class ThrownEnderpearl extends ThrowableProjectile {
             playTeleportSound();
         } else if (owner instanceof Entity e && (e instanceof LivingEntity le ? le.isAlive() && !le.isSleeping() : e.isAlive())) {
             // 1.21.1: 플레이어가 아닌 주인은 순간이동·낙하 거리 초기화·소리만(엔더마이트·낙하 피해 없음)
-            if (e.vehicle() != null) e.stopRiding();
+            if (e.vehicle() != null) Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
             e.teleportTo(x(), y(), z());
             e.resetFallDistance();
             playTeleportSound();

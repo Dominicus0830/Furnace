@@ -33,6 +33,12 @@ public final class BlockPlacement {
         ItemStack copy = stack;
         if (!suppressBlockUse) {
             BlockBehavior b = BlockBehaviors.at(level, pos, state);
+            var hook = VanillaBlockHooks.of(b, state);
+            InteractionResult hooked = hook == null ? null : hook.use(level, pos, state, player, hand, player.itemInHand(hand), hit);
+            if (hooked != null) {
+                if (hooked.consumesAction()) player.trigger("minecraft:item_used_on_block", pos, copy);
+                return hooked;
+            }
             ItemInteractionResult ir = b.useItemOn(player.itemInHand(hand), state, level, pos, player, hand, hit);
             if (ir.consumesAction()) {
                 player.trigger("minecraft:item_used_on_block", pos, copy);
@@ -75,6 +81,11 @@ public final class BlockPlacement {
      */
     static boolean openSpectatorMenu(BlockLevel level, BlockActor player, Pos pos, int state) {
         BlockBehavior b = BlockBehaviors.of(state);
+        if (BlockBehaviors.isCustomAt(level, pos, state)) {   // 사용자 블록: 바탕 블록의 창이 아니라 자기 아이템 칸(오른쪽 클릭으로 여는 것만)
+            if (!(level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.CustomContainerBlockEntity c) || !c.logic().openOnUse()) return false;
+            player.openContainer(pos);
+            return true;
+        }
         if (b instanceof org.domi.furnace.server.block.types.SmithingTableBlock) player.openSmithing(pos);   // CraftingTableBlock 의 하위라 먼저
         else if (b instanceof org.domi.furnace.server.block.types.CraftingTableBlock) player.openCraftingTable(pos);
         else if (b instanceof org.domi.furnace.server.block.types.StonecutterBlock) player.openStonecutter(pos);

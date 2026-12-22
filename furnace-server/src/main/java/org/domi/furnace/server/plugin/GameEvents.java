@@ -429,7 +429,47 @@ public interface GameEvents {
     default boolean fireworkExplode(org.domi.furnace.server.entity.Entity firework) { return true; }
 
     /** Paper EntityDamageItemEvent(플레이어가 아닌 살아 있는 개체): 줄인 뒤 피해량 → 실제 피해량(0 이하면 안 깎는다), 취소면 -1. */
-    default int entityDamageItem(org.domi.furnace.server.entity.Entity e, org.domi.furnace.server.entity.ItemStack item, int damage) { return damage; }
+    default void vaultStateChange(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.entity.VaultState oldState, org.domi.furnace.server.block.entity.VaultState newState) {}
+
+    default void trialSpawnerStateChange(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.entity.TrialSpawnerState oldState,
+                                         org.domi.furnace.server.block.entity.TrialSpawnerState newState, boolean ominous) {}
+
+    default void snifferStateChange(org.domi.furnace.server.entity.Sniffer sniffer, org.domi.furnace.server.entity.Sniffer.State oldState,
+                                    org.domi.furnace.server.entity.Sniffer.State newState) {}
+
+    /** 자동 제작기가 만들기 직전. 반환: 내놓을 결과, 취소면 null. */
+    default org.domi.furnace.server.entity.ItemStack crafterCraft(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.data.ResourceId recipe,
+                                                                  org.domi.furnace.server.entity.ItemStack[] matrix, org.domi.furnace.server.entity.ItemStack result) { return result; }
+
+    default void inventoryMoved(String dimension, double sx, double sy, double sz, double dx, double dy, double dz, org.domi.furnace.server.entity.ItemStack item) {}
+
+    /** false 면 양초를 끄지 않는다. player 는 끈 쪽(없으면 null). */
+    default boolean blockExtinguish(String dimension, org.domi.furnace.server.block.Pos pos, Object player) { return true; }
+
+    /** 남은 불 시간이 바뀌기 직전. 반환: 쓸 값(취소면 old). holder 는 Entity 나 Player. */
+    default int fireTicksChange(Object holder, int oldTicks, int newTicks) { return newTicks; }
+
+    /** false 면 놓지 않는다. */
+    default boolean entityPlace(Object player, org.domi.furnace.server.entity.Entity entity) { return true; }
+
+    /** EntityCollideEvent 를 듣는 곳이 있는가(틱마다 읽는다). */
+    default boolean watchesCollide() { return false; }
+
+    default boolean entityCollide(org.domi.furnace.server.entity.Entity pusher, Object other) { return true; }
+
+    default boolean cauldronWash(Object player, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.entity.ItemStack item) { return true; }
+
+    default boolean playerOpenBook(org.domi.furnace.server.entity.Player p, int hand) { return true; }
+
+    /** true 면 화살 없이도 활을 당긴다. */
+    default boolean bowWithoutArrow(org.domi.furnace.server.entity.Player p, int hand) { return false; }
+
+    /** 음식 먹기의 허기 변화. saturation[0] 은 더해질 포만감(바꿀 수 있다). */
+    default int foodLevelChange(org.domi.furnace.server.entity.Player p, int newLevel, org.domi.furnace.server.entity.ItemStack item, float[] saturation) {
+        return foodLevelChange(p, newLevel, item);
+    }
+
+    default int entityDamageItem(org.domi.furnace.server.entity.Entity e, org.domi.furnace.server.entity.ItemStack item, int damage, org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) { return damage; }
 
     /** Paper EntityToggleGlideEvent·EntityToggleSwimEvent: 상태가 바뀌기 직전. 취소(거짓)면 바꾸지 않는다. */
     default boolean playerToggleGlide(Player p, boolean gliding) { return true; }
@@ -465,7 +505,7 @@ public interface GameEvents {
      * 플레이어 아이템이 깎이기 직전(Paper PlayerItemDamageEvent, 내구성으로 줄인 뒤·깎기 전). damage 는 줄인 뒤, original 은 줄이기 전.
      * 반환: 플러그인이 바꾼 피해량, 취소하면 -1(Paper 처럼 호출자가 인벤토리를 다시 보낸다).
      */
-    default int playerItemDamage(Player p, ItemStack item, int damage, int original) { return damage; }
+    default int playerItemDamage(Player p, ItemStack item, int damage, int original, org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) { return damage; }
 
     /** 플레이어 아이템이 부서질 때, 칸의 마지막 한 개를 줄이기 직전(Paper PlayerItemBreakEvent). item 은 내구가 최대에 이른 모습. */
     default void playerItemBreak(Player p, ItemStack item) {}
@@ -939,7 +979,7 @@ public interface GameEvents {
     default void playerShowPlayer(Player viewer, Player shown) {}
 
     /** 탈것에서 내리기 직전(cancellable 이 false 면 취소해도 소용없다 — 호출한 쪽이 반환값을 무시한다). false 면 취소. */
-    default boolean entityDismount(org.domi.furnace.server.entity.Rider rider, Entity vehicle, boolean cancellable) { return true; }
+    default boolean entityDismount(org.domi.furnace.server.entity.Rider rider, Entity vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) { return true; }
 
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 낚시·차원문·책
 

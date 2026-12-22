@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import org.domi.furnace.server.ConcurrentEmbeddedChannel;
 import org.domi.furnace.server.ServerCore;
+import org.domi.furnace.server.TestPluginContexts;
 import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.Pos;
@@ -346,5 +347,52 @@ class PluginBlockMenuE2ETest {
         handle().setCursorItem(null);
         drain();
         assertTrue(handle().cursorItem().isEmpty());
+    }
+
+    /** 사용자 블록의 아이템 칸 창: 정한 모양·제목으로 열리고, shift-클릭은 넣어도 되는 칸에만 넣으며, 블록이 빠지면 닫힌다. */
+    @Test
+    void customBlockInventoryOpensWithItsShapeAndObeysTheSlotRules() throws Exception {
+        TestPluginContexts.init(plugin, host, "menu-blocks", tmp);
+        var spec = org.domi.furnace.api.world.custom.CustomBlockSpec.of(org.domi.furnace.api.world.BlockData.of("minecraft:note_block"))
+                .inventory(org.domi.furnace.api.world.custom.CustomBlockInventory.of(org.domi.furnace.api.menu.MenuType.HOPPER, org.domi.furnace.api.text.Text.text("Mill")));
+        var type = host.customBlocks().register(plugin, "mill", spec, new org.domi.furnace.api.world.custom.CustomBlockBehavior() {
+            @Override
+            public boolean canInsert(org.domi.furnace.api.world.custom.CustomBlock b, int slot, org.domi.furnace.api.item.ItemStack s, org.domi.furnace.api.world.BlockFace side) {
+                return slot == 2 && side == null;
+            }
+        });
+        try {
+            var world = host.worldHandle("minecraft:overworld");
+            var pos = new org.domi.furnace.api.world.BlockPos(spot.x(), spot.y(), spot.z());
+            assertTrue(host.customBlocks().place(world, pos, type, null, null).get(30, TimeUnit.SECONDS));
+            var dirt = org.domi.furnace.api.item.ItemStack.of("minecraft:dirt");
+            boolean asked = at(r -> {
+                var b = host.customBlocks().atNow(world, pos).orElseThrow();
+                b.setItem(0, dirt);   // 넣기 금지 칸에 이미 같은 아이템 — 합쳐지면 안 된다
+                return b.openInventory(handle());
+            });
+            assertTrue(asked);
+            settle();
+            assertEquals(1, count(OpenScreen.ID));
+            assertEquals("minecraft:hopper", openType());
+            assertTrue(new String(out.stream().filter(k -> k.id() == OpenScreen.ID).findFirst().orElseThrow().body(), StandardCharsets.UTF_8).contains("Mill"));
+
+            p.inventory().set(9, ApiConvert.item(dirt.withAmount(10), core.world().itemRegistry()));
+            at(r -> {
+                org.domi.furnace.server.world.MenuBlockContext.runIn(r, () -> p.containerMenu().quickMoveStack(null, 5));   // 배낭 첫 칸
+                return null;
+            });
+            int[] n = at(r -> {
+                var b = host.customBlocks().atNow(world, pos).orElseThrow();
+                return new int[] {b.item(0).amount(), b.item(1).amount(), b.item(2).amount()};
+            });
+            assertArrayEquals(new int[] {1, 0, 10}, n);
+
+            at(r -> r.level().destroyBlock(spot, false));
+            settle();
+            assertNull(openType(), "블록이 빠지면 창이 닫힌다");
+        } finally {
+            host.customBlocks().removeAll(plugin);
+        }
     }
 }

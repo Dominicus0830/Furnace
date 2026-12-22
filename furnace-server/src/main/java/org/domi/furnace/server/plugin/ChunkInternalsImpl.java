@@ -906,6 +906,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         if (lv == null || lv.isOutsideBuildHeight(y)) return null;
         Pos p = new Pos(x, y, z);
         Object be = create ? lv.getBlockEntity(p) : lv.getBlockEntityIfPresent(p);
+        if (be instanceof org.domi.furnace.server.block.entity.CustomBlockEntity) return null;   // 바닐라로는 블록 엔티티가 없는 블록이다
         if (be != null) return be;
         ChunkColumn col = column(world, x >> 4, z >> 4, "LevelChunk#getBlockEntity");
         var nbt = col == null ? null : col.generatedBlockEntity(x & 15, y, z & 15);
@@ -919,6 +920,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         Pos p = new Pos(x, y, z);
         ChunkColumn col = column(world, x >> 4, z >> 4, "LevelChunk#removeBlockEntity");
         Object be = col == null ? null : col.blockEntityAt(x, y, z);
+        if (be instanceof org.domi.furnace.server.block.entity.CustomBlockEntity) return null;   // 사용자 블록의 것은 표시와 함께만 빠진다
         if (be == null && col != null) {
             var nbt = col.generatedBlockEntity(x & 15, y, z & 15);
             if (nbt != null) be = new GeneratedBlockEntityRef(col, x, y, z, nbt);
@@ -1120,7 +1122,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     if (r.vehicle() instanceof PlayerHandle) throw new IllegalArgumentException("riding a player is not supported");
                     return sp.startRiding(org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Entity.class), r.force());
                 }
-                if (edit instanceof EntityEdit.StopRiding) sp.stopRiding();   // 플레이어는 탈것이 될 수 없어 승객이 없다 — ejectPassengers 는 할 일이 없다
+                if (edit instanceof EntityEdit.StopRiding) org.domi.furnace.server.entity.Entity.dismount(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);   // 플레이어는 탈것이 될 수 없어 승객이 없다 — ejectPassengers 는 할 일이 없다
                 return null;
             }
             if (edit instanceof EntityEdit.OnCooldowns cd) {   // 아이템 재사용 대기 표(ItemCooldowns 보기)
@@ -1168,8 +1170,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var v = org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Entity.class);
                 return e.startRiding(v, r.force());
             }
-            case EntityEdit.StopRiding s -> e.stopRiding();
-            case EntityEdit.EjectPassengers s -> e.ejectPassengers();
+            case EntityEdit.StopRiding s -> org.domi.furnace.server.entity.Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
+            case EntityEdit.EjectPassengers s -> e.ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
             case EntityEdit.ClearContent s -> {
                 // 바닐라 ContainerEntity#clearChestVehicleContent: unpackChestVehicleLootTable(null) 뒤 칸 비우기
                 if (!(e instanceof org.domi.furnace.server.entity.ContainerEntity ce)) throw new IllegalArgumentException("not a container entity: " + e);
@@ -1242,6 +1244,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case EntityEdit.OnCommandBlock cb -> {
                 return commandBlockOp(e, cb);
+            }
+            case EntityEdit.OnLootable lo -> {
+                if (!(e instanceof org.domi.furnace.server.entity.ContainerEntity ce)) throw new IllegalArgumentException("not a lootable container entity: " + e.type().name());
+                return lootableOp(ce.lootableData(), lo);
             }
             case EntityEdit.OnAnger a -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Warden warden)) throw new IllegalArgumentException("not a warden: " + e);
@@ -2411,6 +2417,52 @@ final class ChunkInternalsImpl implements ChunkInternals {
             default -> throw new IllegalArgumentException("command block field " + op.key());
         }
         return null;
+    }
+
+    @Override
+    public Object blockEntityLootableNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnLootable op) {
+        if (!(blockEntity instanceof org.domi.furnace.server.block.entity.ContainerBlockEntity be) || be.lootableData() == null)
+            throw new IllegalArgumentException("not a lootable container block entity: " + blockEntity);
+        return lootableOp(be.lootableData(), op);
+    }
+
+    /** 전리품 용기 다시 채우기 기록 조작(EntityEdit.OnLootable) — 블록 엔티티·엔티티 공통. */
+    private static Object lootableOp(org.domi.furnace.server.loot.LootableData d, EntityEdit.OnLootable op) {
+        switch (op.op()) {
+            case "get" -> {
+                return switch (op.key()) {
+                    case "lastFill" -> d.lastFill();
+                    case "nextRefill" -> d.nextRefill();
+                    case "numRefills" -> d.numRefills();
+                    default -> throw new IllegalArgumentException("lootable field " + op.key());
+                };
+            }
+            case "set" -> {
+                switch (op.key()) {
+                    case "lastFill" -> d.setLastFill((Long) op.value());
+                    case "nextRefill" -> d.setNextRefill((Long) op.value());
+                    case "numRefills" -> d.setNumRefills((Integer) op.value());
+                    default -> throw new IllegalArgumentException("lootable field " + op.key());
+                }
+                return null;
+            }
+            case "hasLooted" -> { return d.hasPlayerLooted(op.player()); }
+            case "lastLooted" -> { return d.getLastLooted(op.player()); }
+            case "setLooted" -> {
+                d.setPlayerLootedState(op.player(), Boolean.TRUE.equals(op.value()));
+                return null;
+            }
+            case "load" -> {
+                d.load(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) op.value()));
+                return null;
+            }
+            case "save" -> {
+                var base = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+                d.save(base);
+                return ApiNbt.toApi(base);
+            }
+            default -> throw new IllegalArgumentException("lootable op " + op.op());
+        }
     }
 
     @Override

@@ -104,7 +104,8 @@ public class FallingBlockEntity extends Entity {
         fallDamageMax = max;
     }
 
-    @Override public int spawnData() { return blockState; }
+    /** 클라이언트에 보내는 블록 상태(그냥 놓인 블록의 보이는 상태를 따른다). */
+    @Override public int spawnData() { return org.domi.furnace.server.block.CustomBlockHooks.vanillaLook(blockState); }
 
     @Override protected double defaultGravity() { return 0.04; }
 

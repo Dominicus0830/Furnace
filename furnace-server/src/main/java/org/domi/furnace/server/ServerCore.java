@@ -449,6 +449,20 @@ public final class ServerCore {
         return w.zoomSeedOr(biomeZoomSeed);
     }
 
+    // hide-hashed-seed: 0 이면 끔. 켜면 기동마다 새 비밀값을 섞어, 클라이언트가 받는 해시로 시드를 맞춰 볼 수 없게 한다.
+    private volatile long seedSalt;
+
+    public void hideHashedSeed(boolean hide) {
+        this.seedSalt = hide ? new java.security.SecureRandom().nextLong() | 1L : 0L;
+    }
+
+    /** LoginPlay·Respawn 에 싣는 hashed seed. 서버 안의 바이옴 판정은 {@link #biomeZoomSeed(World)} 그대로다. */
+    public long clientHashedSeed(World w) {
+        long hashed = biomeZoomSeed(w);
+        long salt = seedSalt;
+        return salt == 0 ? hashed : org.domi.furnace.server.world.BiomeZoom.obfuscateSeed(hashed ^ salt);
+    }
+
     /** 그 월드의 생성 시드(정하지 않았으면 서버 시드). */
     public long seedOf(World w) { return w.seedOr(levelData.seed); }
 
@@ -1355,8 +1369,10 @@ public final class ServerCore {
     /** 모든 접속자에게 틱 속도·정지 상태(ClientboundTickingStatePacket)를 알린다. */
     public void broadcastTickState() {
         var ts = tickState();
-        var pkt = new org.domi.furnace.server.net.protocol.play.TickingState(ts.rate(), ts.frozen());
-        for (Player p : players()) p.send(pkt);
+        for (Player p : players()) {
+            World w = world(p.dimension());   // 월드마다 속도가 다를 수 있다
+            p.send(new org.domi.furnace.server.net.protocol.play.TickingState(w == null ? ts.rate() : w.effectiveTickRate(), ts.frozen()));
+        }
     }
 
     /** 정지 중 남은 진행 틱 수(ClientboundTickingStepPacket). */
@@ -1634,8 +1650,12 @@ public final class ServerCore {
         int radius = settings.get().spawnProtection;
         if (radius <= 0) return false;
         var spawn = world.defaultSpawn();
-        return Math.max(Math.abs(x - spawn.x()), Math.abs(z - spawn.z())) <= radius;
+        if (Math.max(Math.abs(x - spawn.x()), Math.abs(z - spawn.z())) > radius) return false;
+        // 권한 플러그인이 이 권한을 주면 지나간다. 준 적 없으면 바닐라처럼 OP 만(Paper 에는 이 권한이 없다)
+        return pluginHost == null || !pluginHost.player(p).hasPermission(SPAWN_PROTECTION_BYPASS);
     }
+
+    public static final String SPAWN_PROTECTION_BYPASS = "furnace.spawnprotection.bypass";
 
     /** 바닐라 Level.mayInteract(ServerLevel): 스폰 보호 밖이고 월드 보더 안. */
     public boolean mayInteract(Player p, int x, int z) {
@@ -2433,10 +2453,13 @@ public final class ServerCore {
      * 먼저 돌아야 플러그인이 자기 훅을 뗄 수 있다(H2 OnExitDatabaseCloser — 예전엔 exit 먼저라 LuckPerms 종료 때 NoClassDefFoundError).
      * 부른 스레드(전역·명령)에서 exit 하면 훅과 교착이라 따로 띄운다.
      */
-    public void halt() {
+    public void halt() { halt(0); }
+
+    /** {@link #halt()} 를 그 종료 코드로(Furnace#shutdown(int)). */
+    public void halt(int exitCode) {
         java.util.function.IntConsumer exit = haltExit;
         if (exit == null) return;
-        ShutdownSequence.stopThread(() -> shutdownSequence, exit).start();
+        ShutdownSequence.stopThread(() -> shutdownSequence, ignored -> exit.accept(exitCode)).start();
     }
 
     /**

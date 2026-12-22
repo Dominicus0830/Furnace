@@ -380,7 +380,7 @@ public final class ItemUse {
         boat.setVariant(org.domi.furnace.server.entity.Boat.Type.byName(type));
         boat.setYRot(player.yRot());
         if (!cl.noCollision(boat, boat.boundingBox())) return Holder.fail(stack);
-        if (!cl.addFreshEntity(boat)) {
+        if (!cl.gameEvents().entityPlace(player.handle(), boat) || !cl.addFreshEntity(boat)) {
             player.resyncHands();
             return Holder.fail(stack);
         }
@@ -753,7 +753,7 @@ public final class ItemUse {
             Prop shape = B.prop("shape");
             double d = shape.has(state) && shape.valueName(state).startsWith("ascending_") ? 0.5 : 0.0;
             var cart = org.domi.furnace.server.entity.AbstractMinecart.create(cl, pos.x() + 0.5, pos.y() + 0.0625 + d, pos.z() + 0.5, type, stack, player);
-            if (!cl.addFreshEntity(cart)) {
+            if (!cl.gameEvents().entityPlace(player.handle(), cart) || !cl.addFreshEntity(cart)) {
                 player.resyncHands();
                 return InteractionResult.FAIL;
             }
@@ -857,7 +857,7 @@ public final class ItemUse {
         stand.moveTo(bx, by + yOff, bz, wrapDegrees(cl.random().nextFloat() * 360.0F), 0.0F);
         org.domi.furnace.server.entity.EntityStackConfig.apply(cl, stack, player, stand);
         stand.moveTo(stand.x(), stand.y(), stand.z(), yaw, 0.0F);
-        if (!cl.addFreshEntity(stand)) {
+        if (!cl.gameEvents().entityPlace(player.handle(), stand) || !cl.addFreshEntity(stand)) {
             player.resyncHands();
             return InteractionResult.FAIL;
         }
@@ -956,7 +956,7 @@ public final class ItemUse {
         var crystal = new org.domi.furnace.server.entity.EndCrystal(cl, cl.nextEntityId());
         crystal.moveTo(x + 0.5, y, z + 0.5, 0.0F, 0.0F);
         crystal.setShowBottom(false);
-        if (!cl.addFreshEntity(crystal)) {
+        if (!cl.gameEvents().entityPlace(player.handle(), crystal) || !cl.addFreshEntity(crystal)) {
             player.resyncHands();
             return InteractionResult.FAIL;
         }

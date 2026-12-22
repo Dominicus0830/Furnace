@@ -563,6 +563,11 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("blockEntitySpawnerOpNow");
     }
 
+        /** 전리품 용기 블록 엔티티의 다시 채우기 기록 조작 하나({@link EntityEdit.OnLootable}). 스레드 규칙은 {@link #blockEntityNamedFieldNow} 와 같다. 전리품 용기가 아니면 IllegalArgumentException. */
+    default Object blockEntityLootableNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnLootable op) {
+        throw new UnsupportedOperationException("blockEntityLootableNow");
+    }
+
     /**
      * 주인 스레드: 명령 블록 블록 엔티티의 BaseCommandBlock 필드 하나 읽기·쓰기({@link EntityEdit.OnCommandBlock} — 명령 블록 수레와 같은 op).
      * 명령 블록이 아니면 IllegalArgumentException.
@@ -1434,6 +1439,17 @@ public interface ChunkInternals {
             public OnCommandBlock { java.util.Objects.requireNonNull(key, "key"); }
 
             public OnCommandBlock(String key) { this(key, false, null); }
+        }
+
+        /**
+         * 전리품 용기(상자류 블록 엔티티·상자 수레·상자 배)의 다시 채우기 기록({@code PaperLootableInventoryData} 의 묶인 보기) 조작 하나. op: {@code get}(key = lastFill·nextRefill: Long, numRefills: Integer),
+         * {@code set}(key, value — 바닐라 필드 대입처럼 값만), {@code hasLooted}(player, Boolean), {@code lastLooted}(player, Long 또는 null), {@code setLooted}(player, value Boolean),
+         * {@code load}(value 는 NbtCompound — Paper loadNbt 처럼 있는 칸만 덮어씀, null), {@code save}(Paper saveNbt 가 채운 새 NbtCompound 를 돌려줌). 전리품 용기가 아니면 IllegalArgumentException.
+         */
+        record OnLootable(String op, String key, Object value, java.util.UUID player) implements EntityEdit {
+            public OnLootable { java.util.Objects.requireNonNull(op, "op"); }
+
+            public OnLootable(String op, String key) { this(op, key, null, null); }
         }
 
         /**

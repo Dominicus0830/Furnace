@@ -17,11 +17,13 @@ import org.domi.furnace.api.entity.Player;
 import org.domi.furnace.api.item.ItemUseContext;
 import org.domi.furnace.api.item.ItemUseResult;
 import org.domi.furnace.api.plugin.FurnacePlugin;
+import org.domi.furnace.api.world.BlockData;
 import org.domi.furnace.api.world.BlockFace;
 import org.domi.furnace.api.world.BlockPos;
 import org.domi.furnace.api.world.World;
 import org.domi.furnace.api.world.custom.CustomBlock;
 import org.domi.furnace.api.world.custom.CustomBlockBehavior;
+import org.domi.furnace.api.world.custom.CustomBlockInventory;
 import org.domi.furnace.api.world.custom.CustomBlockSpec;
 import org.domi.furnace.api.world.custom.CustomBlockType;
 import org.domi.furnace.api.world.custom.CustomBlocks;
@@ -35,6 +37,7 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.CollisionContext;
 import org.domi.furnace.server.block.CustomBlockEntry;
 import org.domi.furnace.server.block.CustomBlockHooks;
+import org.domi.furnace.server.block.CustomBlockLogic;
 import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
@@ -44,6 +47,9 @@ import org.domi.furnace.server.block.PlayerActor;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.block.Shape;
+import org.domi.furnace.server.block.entity.BlockEntity;
+import org.domi.furnace.server.block.entity.CustomContainerBlockEntity;
+import org.domi.furnace.server.block.entity.CustomTickingBlockEntity;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.i18n.Lang;
 import org.domi.furnace.server.world.ChunkColumn;
@@ -53,7 +59,12 @@ import org.slf4j.LoggerFactory;
 final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
 
     /** 등록 하나: 바탕 상태·흉내 상태는 서버 상태 번호로 풀어 둔다. item 은 사용자 아이템 키를 단 서버 스택(없으면 null). */
-    private record Reg(FurnacePlugin plugin, CustomBlockType type, int carrier, int appearance, int breakAs, ItemStack item) {}
+    private record Reg(FurnacePlugin plugin, CustomBlockType type, int carrier, int appearance, int breakAs, ItemStack item) {
+        CustomBlockInventory inventory() { return type.spec().inventory(); }
+
+        /** 칸마다 블록 엔티티가 있는 종류인가. */
+        boolean hasEntity() { return inventory() != null || type.spec().ticking(); }
+    }
 
     private static final Pattern NAME = Pattern.compile("[a-z0-9_./-]+");
 
@@ -67,8 +78,14 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
     private volatile boolean anyAppearance;
     /** 종류 키 → 보이는 상태(지난 rebuild 때). 바뀐 키의 불러온 칸을 클라이언트에 다시 보낸다. */
     private Map<String, Integer> shownLooks = Map.of();
+    /** 그냥 놓인 바닐라 블록의 보이는 상태(상태 → 정한 플러그인·보일 상태). 이 객체의 락 안에서만. */
+    private final Map<Integer, Look> vanilla = new java.util.HashMap<>();
+    /** 지난 rebuild 때 블록 엔티티를 가진 등록. 바뀌면 불러온 칸의 블록 엔티티를 다시 맞춘다. */
+    private java.util.Set<Reg> entityRegs = java.util.Set.of();
     /** 틱마다 불리는 걸개의 예외 경고는 동작마다 한 번만. */
     private final java.util.Set<CustomBlockBehavior> tickFailed = ConcurrentHashMap.newKeySet();
+
+    private record Look(FurnacePlugin plugin, int shown) {}
 
     CustomBlocksImpl(PluginHost host) { this.host = host; }
 
@@ -118,6 +135,7 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
     synchronized void removeAll(FurnacePlugin plugin) {
         boolean any = regs.values().removeIf(r -> r.plugin() == plugin);
         if (any) rebuild();
+        clearVanillaLooks(plugin);
     }
 
     private void rebuild() {
@@ -137,18 +155,33 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         if (regs.isEmpty()) CustomBlockHooks.uninstall(this);
         else CustomBlockHooks.install(this);
         // 보이는 상태가 바뀐 종류: 본문 캐시를 버리고(세대) 이미 보낸 칸은 다시 보낸다
+        int[] natural = CustomBlockHooks.vanillaLooks();
+        if (natural != null) for (Reg r : regs.values()) if (natural[r.carrier()] != r.carrier()) shown.put(r.type().key(), r.appearance());   // 등록되면 바닐라 덮개를 벗는다
         java.util.Set<String> changed = new java.util.HashSet<>();
         for (var e : shown.entrySet()) if (!e.getValue().equals(shownLooks.get(e.getKey()))) changed.add(e.getKey());
         for (String k : shownLooks.keySet()) if (!shown.containsKey(k)) changed.add(k);
         shownLooks = Map.copyOf(shown);
         if (!changed.isEmpty()) {
             CustomBlockHooks.bumpEpoch();
-            resendLoaded(changed);
+            forEachLoaded((level, col, cx, cz) -> col.forEachCustomBlock((lx, y, lz, e) -> {
+                if (changed.contains(e.key())) level.sendBlockUpdated(new Pos(cx << 4 | lx, y, cz << 4 | lz));   // 그 청크를 받은 플레이어에게 틱 끝 변경 방송으로
+            }));
+        }
+        java.util.Set<Reg> entities = new java.util.HashSet<>();
+        for (Reg r : regs.values()) if (r.hasEntity()) entities.add(r);
+        if (!entities.equals(entityRegs)) {
+            entityRegs = java.util.Set.copyOf(entities);
+            forEachLoaded((level, col, cx, cz) -> level.syncCustomBlockEntities(col, cx, cz, CustomBlockHooks.get()));
         }
     }
 
-    /** 불러온 청크에서 keys 종류의 표시가 붙은 칸을 그 청크를 받은 플레이어에게 다시 보낸다(틱 끝 변경 방송으로). */
-    private void resendLoaded(java.util.Set<String> keys) {
+    @FunctionalInterface
+    private interface LoadedChunk {
+        void visit(ChunkLevel level, ChunkColumn col, int cx, int cz);
+    }
+
+    /** 불러온 청크마다 그 region 스레드에서(지금 region 스레드 밖이면 나중에). */
+    private void forEachLoaded(LoadedChunk visit) {
         var core = host.core();
         if (core == null) return;
         for (var w : core.worlds()) {
@@ -158,11 +191,7 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
                     int cx = coords[i], cz = coords[i + 1];
                     if (!r.ownsChunk(cx, cz)) continue;
                     ChunkColumn col = w.loadedChunkColumn(cx, cz);
-                    if (col == null || !col.hasCustomBlocks()) continue;
-                    var level = r.level();
-                    col.forEachCustomBlock((lx, y, lz, e) -> {
-                        if (keys.contains(e.key())) level.sendBlockUpdated(new Pos(cx << 4 | lx, y, cz << 4 | lz));
-                    });
+                    if (col != null) visit.visit(r.level(), col, cx, cz);
                 }
             });
         }
@@ -210,6 +239,62 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         } catch (NoSuchMethodException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    // ------------------------------------------------------------------ 그냥 놓인 바닐라 블록의 보이는 상태
+
+    @Override
+    public synchronized void showVanillaAs(FurnacePlugin plugin, Map<BlockData, BlockData> looks) {
+        Objects.requireNonNull(plugin, "plugin");
+        Objects.requireNonNull(looks, "looks");
+        var blocks = host.core().world().blockRegistry();
+        BlockInfo info = BlockInfo.get();
+        Map<Integer, Integer> add = new java.util.HashMap<>();
+        for (var e : looks.entrySet()) {   // 모두 검사한 뒤에 바꾼다
+            int from = ApiConvert.stateId(Objects.requireNonNull(e.getKey(), "state"), blocks), to = ApiConvert.stateId(Objects.requireNonNull(e.getValue(), "shown state"), blocks);
+            Look other = vanilla.get(from);
+            if (other != null && other.plugin() != plugin) throw new IllegalArgumentException(e.getKey() + " is already shown differently by " + other.plugin().name());
+            String why = info.isAir(from) ? "air" : info.hasBlockEntity(from) ? "block entity"
+                    : !Fluids.isEmpty(BlockBehaviors.of(from).getFluidState(from)) ? "fluid"
+                    : from == to ? null : appearanceMismatch(from, to, info.destroyTime(B.block(from)));
+            if (why != null) throw new IllegalArgumentException("cannot show " + e.getKey() + " as " + e.getValue() + ": " + why);
+            Integer twice = add.put(from, to);
+            if (twice != null && twice != to) throw new IllegalArgumentException(e.getKey() + " is given twice with different shown states");
+        }
+        add.forEach((from, to) -> {
+            if (from.equals(to)) vanilla.remove(from);
+            else vanilla.put(from, new Look(plugin, to));
+        });
+        applyVanillaLooks();
+    }
+
+    @Override
+    public synchronized void clearVanillaLooks(FurnacePlugin plugin) {
+        if (vanilla.values().removeIf(l -> l.plugin() == plugin)) applyVanillaLooks();
+    }
+
+    @Override
+    public BlockData vanillaLook(BlockData state) {
+        var blocks = host.core().world().blockRegistry();
+        return ApiConvert.block(CustomBlockHooks.vanillaLook(ApiConvert.stateId(state, blocks)), blocks);
+    }
+
+    /** 표를 새로 끼우고, 보이는 상태가 달라진 칸을 다시 보낸다. */
+    private void applyVanillaLooks() {
+        int count = org.domi.furnace.server.block.Blocks.get().stateCount();
+        int[] old = CustomBlockHooks.vanillaLooks(), now = null;
+        if (!vanilla.isEmpty()) {
+            now = new int[count];
+            for (int i = 0; i < count; i++) now[i] = i;
+            for (var e : vanilla.entrySet()) now[e.getKey()] = e.getValue().shown();
+        }
+        boolean[] changed = new boolean[count];
+        boolean any = false;
+        for (int i = 0; i < count; i++) any |= changed[i] = (old == null ? i : old[i]) != (now == null ? i : now[i]);
+        if (!any) return;
+        CustomBlockHooks.vanillaLooks(now);
+        CustomBlockHooks.bumpEpoch();
+        forEachLoaded((level, col, cx, cz) -> col.forEachBlock(s -> changed[s], (lx, y, lz) -> level.sendBlockUpdated(new Pos(cx << 4 | lx, y, cz << 4 | lz))));
     }
 
     @Override
@@ -311,7 +396,7 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
     @Override
     public int appearance(CustomBlockEntry entry, int state) {
         Reg r = regs.get(entry.key());
-        return r == null || r.carrier() != state ? state : r.appearance();
+        return r == null || r.carrier() != state ? -1 : r.appearance();
     }
 
     @Override
@@ -326,8 +411,31 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         if (r == null || r.carrier() != oldState) return false;
         var h = new Handle(r, level, pos, entry, null);
         call(r, "removed", () -> r.type().behavior().removed(h));
+        // 바닐라 용기의 onRemove: 내용물 쏟기 → 비교기 갱신
+        ItemStack[] left = null;
+        if (entry.cell().entity() instanceof CustomContainerBlockEntity c) {
+            if (c.lootTable != null) level.unpackContainerLoot(c);
+            left = c.takeAll();
+        } else if (entry.cell().stored() != null) {   // 지금 판의 종류에는 아이템 칸이 없지만 전에 담아 둔 것이 있다
+            left = CustomContainerBlockEntity.storedItems(pos, oldState, entry.cell().stored());
+        }
+        if (left != null && (r.inventory() == null || r.inventory().dropOnRemove())) {
+            for (ItemStack s : left) if (s != null && !s.isEmpty()) level.dropItemStack(pos.x(), pos.y(), pos.z(), s);
+        }
+        if (r.inventory() != null) level.updateNeighbourForOutputSignal(pos, B.block(oldState));
         return true;
     }
+
+    @Override
+    public BlockEntity newBlockEntity(CustomBlockEntry entry, Pos pos, int state) {
+        Reg r = regs.get(entry.key());
+        if (r == null || r.carrier() != state || !r.hasEntity()) return null;
+        var logic = new Logic(r);
+        return r.inventory() != null ? new CustomContainerBlockEntity(pos, state, r.inventory().size(), logic) : new CustomTickingBlockEntity(pos, state, logic);
+    }
+
+    @Override
+    public boolean current(CustomBlockEntry entry, CustomBlockLogic logic) { return logic instanceof Logic l && l.reg == regs.get(entry.key()); }
 
     @Override
     public boolean playerStepOn(BlockLevel level, Pos pos, CustomBlockEntry entry, int state, org.domi.furnace.server.entity.Player player) {
@@ -387,8 +495,9 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
             var rnd = ThreadLocalRandom.current();
             for (int n = 0; n < randomTickSpeed; n++) {
                 if (rnd.nextInt(4096) != 0) continue;
-                if (level.customBlockAt(pos) != e || level.getBlockState(pos) != r.carrier()) return;
-                var h = new Handle(r, level, pos, e, null);
+                CustomBlockEntry now = level.customBlockAt(pos);   // 앞 칸의 걸개가 데이터를 바꿨을 수 있다
+                if (!e.samePlacement(now) || level.getBlockState(pos) != r.carrier()) return;
+                var h = new Handle(r, level, pos, now, null);
                 callTick(r, () -> r.type().behavior().randomTick(h));
             }
         });
@@ -427,6 +536,66 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         }
     }
 
+    /** {@link #callTick} 의 값 있는 판. */
+    private <T> T callTick(Reg r, Supplier<T> body, T fallback) {
+        try {
+            return body.get();
+        } catch (RuntimeException | LinkageError e) {
+            if (tickFailed.add(r.type().behavior())) failed(r, "tick", e);
+            return fallback;
+        }
+    }
+
+    /** 블록 엔티티가 플러그인 동작에 묻는 입구. 등록이 빠졌으면(블록 엔티티를 내리기 전 짧은 틈) 아무것도 하지 않고 넣고 빼기를 막는다. */
+    private final class Logic implements CustomBlockLogic {
+        private final Reg reg;
+
+        Logic(Reg reg) { this.reg = reg; }
+
+        /** 그 칸의 손잡이, 등록이나 표시가 빠졌으면 null. */
+        private Handle at(BlockLevel level, Pos pos) {
+            if (regs.get(reg.type().key()) != reg) return null;
+            CustomBlockEntry e = level.customBlockAt(pos);
+            return e == null || !e.key().equals(reg.type().key()) ? null : new Handle(reg, level, pos, e, null);
+        }
+
+        @Override public boolean ticking() { return reg.type().spec().ticking(); }
+
+        @Override
+        public void blockTick(BlockLevel level, Pos pos) {
+            var h = at(level, pos);
+            if (h != null) callTick(reg, () -> reg.type().behavior().blockTick(h));
+        }
+
+        @Override
+        public boolean canInsert(BlockLevel level, Pos pos, int slot, ItemStack stack, int face) {
+            var h = at(level, pos);
+            return h != null && callTick(reg, () -> reg.type().behavior().canInsert(h, slot, apiItem(stack), side(face)), false);
+        }
+
+        @Override
+        public boolean canExtract(BlockLevel level, Pos pos, int slot, ItemStack stack, int face) {
+            var h = at(level, pos);
+            return h != null && callTick(reg, () -> reg.type().behavior().canExtract(h, slot, apiItem(stack), side(face)), false);
+        }
+
+        @Override
+        public void inventoryChanged(BlockLevel level, Pos pos) {
+            var h = at(level, pos);
+            if (h != null) callTick(reg, () -> reg.type().behavior().inventoryChanged(h));
+        }
+
+        private static BlockFace side(int face) { return face == NO_FACE ? null : BlockFace.values()[face]; }
+
+        @Override public String menuType() { return reg.inventory().shape().key(); }
+
+        @Override public org.domi.furnace.api.text.Text title() { return reg.inventory().title(); }
+
+        @Override public boolean openOnUse() { return reg.inventory().openOnUse(); }
+    }
+
+    private org.domi.furnace.api.item.ItemStack apiItem(ItemStack s) { return ApiConvert.item(s, host.core().world().itemRegistry()); }
+
     private Player apiPlayer(BlockActor actor) {
         return actor instanceof PlayerActor pa && pa.player() != null ? host.player(pa.player()) : null;
     }
@@ -448,7 +617,7 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
 
     // ------------------------------------------------------------------ 손잡이
 
-    /** 칸 하나의 손잡이. entry 는 만들 때의 표시 — 칸에 아직 같은 표시가 있으면 살아 있다. actor 는 부수는·놓는 행위자(전리품 문맥), 없으면 null. */
+    /** 칸 하나의 손잡이. entry 는 마지막으로 본 표시 — 칸에 아직 같은 놓임의 표시가 있으면 살아 있다. actor 는 부수는·놓는 행위자(전리품 문맥), 없으면 null. */
     private final class Handle implements CustomBlock {
         private final Reg reg;
         private final BlockLevel level;
@@ -470,16 +639,63 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
 
         @Override public BlockPos pos() { return new BlockPos(pos.x(), pos.y(), pos.z()); }
 
-        @Override public org.domi.furnace.api.nbt.NbtCompound data() { return ApiNbt.toApi(entry.data().copy()); }
+        @Override
+        public org.domi.furnace.api.nbt.NbtCompound data() {
+            isPresent();   // 다른 손잡이가 바꾼 데이터를 따라간다
+            return ApiNbt.toApi(entry.data().copy());
+        }
 
         @Override
         public void setData(org.domi.furnace.api.nbt.NbtCompound data) {
             if (!isPresent()) return;
-            var next = new CustomBlockEntry(entry.key(), data == null ? null : ApiNbt.toServer(data));
+            var next = entry.withData(data == null ? null : ApiNbt.toServer(data));
             if (level.setCustomBlock(pos, reg.carrier(), next, BlockLevel.UPDATE_ALL)) entry = next;
         }
 
-        @Override public boolean isPresent() { return level.customBlockAt(pos) == entry; }
+        @Override
+        public boolean isPresent() {
+            CustomBlockEntry now = level.customBlockAt(pos);
+            if (!entry.samePlacement(now)) return false;
+            entry = now;
+            return true;
+        }
+
+        /** 아이템 칸(블록이 빠진 뒤에도 쏟기 전까지 내용이 있다), 아직 놓이지 않았거나 등록이 빠졌으면 null. */
+        private CustomContainerBlockEntity container(int slot) {
+            CustomBlockInventory inv = reg.inventory();
+            if (inv == null) throw new IllegalStateException("custom block type has no inventory: " + reg.type().key());
+            Objects.checkIndex(slot, inv.size());
+            return entry.cell().entity() instanceof CustomContainerBlockEntity c ? c : null;
+        }
+
+        @Override
+        public org.domi.furnace.api.item.ItemStack item(int slot) {
+            var c = container(slot);
+            return apiItem(c == null ? ItemStack.EMPTY : c.items[slot]);
+        }
+
+        @Override
+        public void setItem(int slot, org.domi.furnace.api.item.ItemStack stack) {
+            var c = container(slot);
+            if (c == null) return;
+            c.items[slot] = stack == null || stack.isEmpty() ? ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry());
+            if (isPresent()) c.setChanged(level);
+        }
+
+        @Override
+        public Optional<org.domi.furnace.api.inventory.Inventory> inventory() {
+            return reg.inventory() == null || !isPresent() ? Optional.empty() : host.worldHandle(level.dimension()).inventoryAtNow(pos());
+        }
+
+        @Override
+        public boolean openInventory(Player player) {
+            if (!(Objects.requireNonNull(player, "player") instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);
+            if (reg.inventory() == null || !isPresent()) return false;
+            var inv = ph.handle().inventoryHost();
+            if (inv == null) return false;
+            inv.openContainerAt(pos.x(), pos.y(), pos.z());
+            return true;
+        }
 
         @Override
         public void scheduleTick(int delay) {
@@ -624,6 +840,7 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
             Player api = apiPlayer(player);
             if (api == null) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            boolean opens = reg.inventory() != null && reg.inventory().openOnUse();
             var items = host.core().world().itemRegistry();
             var ctx = new ItemUseContext(api, host.worldHandle(level.dimension()), ApiConvert.item(stack, items), hand == BlockActor.MAIN_HAND,
                     new BlockPos(pos.x(), pos.y(), pos.z()), BlockFace.values()[hit.face()]);
@@ -631,7 +848,8 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
             ItemUseResult r = call(reg, "use", () -> behavior().use(h, ctx), ItemUseResult.PASS);
             if (ctx.replacement() != null) player.setItemInHand(hand, ApiConvert.item(ctx.replacement(), items));
             return switch (r) {
-                case PASS -> ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;   // 손에 든 아이템 사용으로
+                case PASS -> opens ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION   // 아이템 칸 열기(useWithoutItem)로
+                        : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;   // 손에 든 아이템 사용으로
                 case SUCCESS -> ItemInteractionResult.SUCCESS;
                 case CONSUME -> ItemInteractionResult.CONSUME;
                 case FAIL -> ItemInteractionResult.FAIL;
@@ -639,7 +857,11 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         }
 
         @Override
-        public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) { return InteractionResult.PASS; }
+        public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+            if (reg.inventory() == null || !reg.inventory().openOnUse() || !(level.getBlockEntity(pos) instanceof CustomContainerBlockEntity)) return InteractionResult.PASS;
+            player.openContainer(pos);
+            return InteractionResult.CONSUME;
+        }
 
         @Override
         public void attack(int state, BlockLevel level, Pos pos, BlockActor player) {
@@ -661,6 +883,17 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
 
         @Override public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {}
 
+        // ---- 비교기: 아이템 칸이 있으면 바닐라 용기처럼 찬 정도
+
+        @Override public boolean hasAnalogOutputSignal(int state) { return reg.inventory() != null || vanilla.hasAnalogOutputSignal(state); }
+
+        @Override
+        public int getAnalogOutputSignal(int state, BlockLevel level, Pos pos) {
+            if (reg.inventory() == null) return vanilla.getAnalogOutputSignal(state, level, pos);
+            return level.getBlockEntity(pos) instanceof CustomContainerBlockEntity c
+                    ? org.domi.furnace.server.block.types.ChestBlock.redstoneSignalFromContainer(List.<ItemStack[]>of(c.items)) : 0;
+        }
+
         // ---- 바탕 상태 그대로(상태만으로 정해지는 것)
 
         @Override public int getFluidState(int state) { return vanilla.getFluidState(state); }
@@ -676,10 +909,6 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         @Override public int getSignal(int state, BlockLevel level, Pos pos, int dir) { return vanilla.getSignal(state, level, pos, dir); }
 
         @Override public int getDirectSignal(int state, BlockLevel level, Pos pos, int dir) { return vanilla.getDirectSignal(state, level, pos, dir); }
-
-        @Override public boolean hasAnalogOutputSignal(int state) { return vanilla.hasAnalogOutputSignal(state); }
-
-        @Override public int getAnalogOutputSignal(int state, BlockLevel level, Pos pos) { return vanilla.getAnalogOutputSignal(state, level, pos); }
 
         @Override public boolean isRedstoneConductor(int state, BlockLevel level, Pos pos) { return vanilla.isRedstoneConductor(state, level, pos); }
 

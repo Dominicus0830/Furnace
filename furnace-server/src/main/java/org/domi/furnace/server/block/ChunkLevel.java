@@ -313,9 +313,20 @@ public abstract class ChunkLevel implements BlockLevel {
         if (col == null) return false;
         int lx = pos.x() & 15, lz = pos.z() & 15;
         if (col.getBlock(lx, pos.y(), lz) == state) {
+            CustomBlockEntry old = col.customBlockAt(lx, pos.y(), lz);
+            boolean same = old != null && old.samePlacement(entry);   // 데이터만 바꾸기 — 클라이언트에 보이는 것이 없다
+            if (old != null && !same) {   // 다른 사용자 블록으로 덮는다: 앞의 것은 빠진다
+                col.putCustomBlock(lx, pos.y(), lz, null);
+                customBlockRemoved(pos, old, state);
+                col = chunkAt(pos);   // 빠진 걸개가 칸을 바꿨으면 놓지 않는다
+                if (col == null || col.getBlock(lx, pos.y(), lz) != state || col.customBlockAt(lx, pos.y(), lz) != null) return false;
+            }
             col.putCustomBlock(lx, pos.y(), lz, entry);
             markDirty(pos.x() >> 4, pos.z() >> 4);
-            if ((flags & UPDATE_CLIENTS) != 0) markChanged(pos);   // 보이는 모양이 바뀔 수 있다(다른 모양 종류)
+            if (!same) {
+                attachCustomBlockEntity(col, pos, entry, CustomBlockHooks.get());
+                if ((flags & UPDATE_CLIENTS) != 0) markChanged(pos);   // 보이는 모양이 바뀔 수 있다(다른 모양 종류)
+            }
             return true;
         }
         attachEntry = entry;
@@ -327,7 +338,50 @@ public abstract class ChunkLevel implements BlockLevel {
             attachPos = null;
         }
         ChunkColumn now = chunkAt(pos);   // 빛 작업 모드에서는 쓰는 동안 컬럼이 사본으로 바뀔 수 있다
-        return now != null && now.customBlockAt(lx, pos.y(), lz) == entry;
+        return now != null && entry.samePlacement(now.customBlockAt(lx, pos.y(), lz));
+    }
+
+    /** 표시가 빠진 뒤의 반응(내용물 쏟기 포함). 등록된 종류라 플러그인이 맡았으면 true — 아니면 보관하던 내용물만 쏟고 바닐라 반응으로 넘긴다. */
+    private boolean customBlockRemoved(Pos pos, CustomBlockEntry gone, int oldState) {
+        CustomBlockHooks.Handler h = CustomBlockHooks.get();
+        if (h != null && h.removed(this, pos, gone, oldState)) return true;
+        ItemStack[] left = null;
+        if (gone.cell().entity() instanceof org.domi.furnace.server.block.entity.CustomContainerBlockEntity c) left = c.takeAll();
+        else if (gone.cell().stored() != null) left = org.domi.furnace.server.block.entity.CustomContainerBlockEntity.storedItems(pos, oldState, gone.cell().stored());
+        if (left != null) for (ItemStack s : left) if (s != null && !s.isEmpty()) dropItemStack(pos.x(), pos.y(), pos.z(), s);
+        return false;
+    }
+
+    /** 표시의 종류가 블록 엔티티를 가지면 만들어 칸에 둔다(저장된 내용이 있으면 읽는다). h 는 지금 처리기(null 이면 등록 없음). */
+    private void attachCustomBlockEntity(ChunkColumn col, Pos pos, CustomBlockEntry entry, CustomBlockHooks.Handler h) {
+        BlockEntity be = h == null ? null : h.newBlockEntity(entry, pos, col.getBlock(pos.x() & 15, pos.y(), pos.z() & 15));
+        if (be == null) return;
+        var stored = entry.cell().stored();
+        boolean load = stored != null && be instanceof org.domi.furnace.server.block.entity.ContainerBlockEntity;
+        if (load) {
+            be.loadWithBukkitValues(stored);
+            be.loadComponents(stored);
+        }
+        entry.cell().attach(be, load);
+        addBlockEntity(col, be);
+        if (load) be.onAddedToLevel(this);
+    }
+
+    /**
+     * 이 청크의 사용자 블록 칸마다 블록 엔티티를 지금 등록에 맞춘다: 빠진 종류의 것은 내려 저장 꼴로 표시에 두고(열린 창은 닫힌다), 등록된 종류의 것은 올린다.
+     * 청크를 불러온 뒤와 등록이 바뀐 뒤에 부른다(여러 번 불러도 같다).
+     */
+    public void syncCustomBlockEntities(ChunkColumn col, int cx, int cz, CustomBlockHooks.Handler h) {
+        col.forEachCustomBlock((lx, y, lz, e) -> {
+            Pos pos = new Pos(cx << 4 | lx, y, cz << 4 | lz);
+            BlockEntity be = e.cell().entity();
+            if (be != null) {
+                if (h != null && h.current(e, ((org.domi.furnace.server.block.entity.CustomBlockEntity) be).logic())) return;
+                e.cell().detach();
+                removeBlockEntity(col, pos);
+            }
+            attachCustomBlockEntity(col, pos, e, h);
+        });
     }
 
     // ------------------------------------------------------------------ 구조물 질의(StructureManager)
@@ -496,7 +550,7 @@ public abstract class ChunkLevel implements BlockLevel {
             if ((flags & UPDATE_CLIENTS) != 0) sendBlockUpdated(pos, old, state);
             if ((flags & UPDATE_NEIGHBORS) != 0) {
                 blockUpdated(pos, blocks.blockOf(old));
-                if (BlockBehaviors.of(state).hasAnalogOutputSignal(state)) updateNeighbourForOutputSignal(pos, blocks.blockOf(state));
+                if (BlockBehaviors.at(this, pos, state).hasAnalogOutputSignal(state)) updateNeighbourForOutputSignal(pos, blocks.blockOf(state));
             }
             if ((flags & UPDATE_KNOWN_SHAPE) == 0 && recursionLeft > 0) {
                 int f = flags & ~(UPDATE_NEIGHBORS | UPDATE_SUPPRESS_DROPS);
@@ -581,14 +635,14 @@ public abstract class ChunkLevel implements BlockLevel {
         col.setBlock(lx, pos.y(), lz, state);
         if (attachEntry != null && pos.equals(attachPos)) {   // setCustomBlock: 놓기 반응·이웃 갱신보다 먼저 표시를 단다
             col.putCustomBlock(lx, pos.y(), lz, attachEntry);
+            attachCustomBlockEntity(col, pos, attachEntry, CustomBlockHooks.get());
             attachEntry = null;
         }
         markDirty(pos.x() >> 4, pos.z() >> 4);
         if (col.light() != null && org.domi.furnace.server.light.LightTables.hasDifferentLightProperties(old, state)) {
             lightEngine().blockChanged(pos.x(), pos.y(), pos.z());   // 하늘빛 원천을 고치고 검사를 건다(계산은 틱 끝 runLightUpdates)
         }
-        CustomBlockHooks.Handler custom = gone == null ? null : CustomBlockHooks.get();
-        if (custom == null || !custom.removed(this, pos, gone, old)) BlockBehaviors.of(old).onRemove(old, this, pos, state, moved);
+        if (gone == null || !customBlockRemoved(pos, gone, old)) BlockBehaviors.of(old).onRemove(old, this, pos, state, moved);
         if (blocks.blockOf(col.getBlock(lx, pos.y(), lz)) != blocks.blockOf(state)) return -1;
         if (doPlace) BlockBehaviors.at(this, pos, state).onPlace(state, this, pos, old, moved);
         if (info.hasBlockEntity(state)) createBlockEntity(col, pos, state);
@@ -852,7 +906,10 @@ public abstract class ChunkLevel implements BlockLevel {
         handlingTick = true;
         blockTicks.tick(now, 65536, chunkTicking, (pos, type) -> {
             int s = getBlockState(pos);
-            if (blocks.blockOf(s) == type) BlockBehaviors.at(this, pos, s).tick(s, this, pos, random);
+            if (blocks.blockOf(s) != type) return;
+            BlockBehavior b = BlockBehaviors.at(this, pos, s);
+            var hook = VanillaBlockHooks.of(b, s);   // 플러그인 BlockHooks(등록이 없으면 null)
+            if (hook == null || !hook.scheduledTick(this, pos, s)) b.tick(s, this, pos, random);
         });
         fluidTicks.tick(now, 65536, chunkTicking, (pos, type) -> {
             int f = getFluidState(pos);
@@ -974,7 +1031,10 @@ public abstract class ChunkLevel implements BlockLevel {
                 // (바닐라는 같은 객체가 그 자리에서 바뀐다)
                 int st = sections[si].getBlock(p.x() - x0, p.y() - y0, p.z() - z0);
                 BlockBehavior b = BlockBehaviors.at(this, p, st);   // 사용자 블록(바탕 상태가 무작위 틱 받는 블록이어도)은 바닐라 무작위 틱을 받지 않는다
-                if (b.isRandomlyTicking(st)) b.randomTick(st, this, p, random);
+                if (b.isRandomlyTicking(st)) {
+                    var hook = VanillaBlockHooks.of(b, st);
+                    if (hook == null || !hook.randomTick(this, p, st)) b.randomTick(st, this, p, random);
+                }
                 int f = b.getFluidState(st);
                 if (Fluids.isLava(f)) FluidTicker.randomTick(this, p, f, random);
             }
@@ -2356,6 +2416,7 @@ public abstract class ChunkLevel implements BlockLevel {
         mob.finalizeSpawnGroup(random, getCurrentDifficultyAt(mob.blockPosition()), null, org.domi.furnace.server.entity.spawn.SpawnReason.BUCKET);
         mob.makeSound(mob.ambientSoundForSpawn());
         org.domi.furnace.server.entity.EntityStackConfig.apply(this, bucket, null, mob);
+        mob.spawnReason("BUCKET");
         addFreshEntityWithPassengers(mob);
         if (mob instanceof org.domi.furnace.server.entity.Bucketable b) {
             b.loadFromBucketTag(org.domi.furnace.server.entity.Bucketable.bucketTag(bucket));
