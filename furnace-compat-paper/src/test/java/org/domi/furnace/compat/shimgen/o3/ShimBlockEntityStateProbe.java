@@ -1,0 +1,250 @@
+package org.domi.furnace.compat.shimgen.o3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.craftbukkit.CraftServer;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.domi.furnace.compat.CompatTestPlugin;
+import org.domi.furnace.test.FurnaceTestServer;
+
+/**
+ * 블록 엔티티 안쪽 상태(2026-12-22) — 전체 껍데기 쪽. {@link BlockEntityStateShellTest} 가 전체 껍데기 로더에 올려 부른다. 월드에 놓은 블록마다
+ * Paper 몸통의 loadAdditional 로 저장물을 싣고(필드 대입이 서버로 간다) 서버가 저장한 꼴을 보고, 거꾸로 Paper 몸통의 saveAdditional(필드 읽기)이 서버 값을 내는지 본다.
+ * 같은 일을 월드 밖 블록 엔티티로도 한다.
+ */
+public final class ShimBlockEntityStateProbe {
+    private ShimBlockEntityStateProbe() {}
+
+    static void check(List<String> out, String what, Object expected, Object actual) { ShimBlockComponentsProbe.check(out, what, expected, actual); }
+
+    static Object call(Object self, String name, Object... args) throws Exception { return ShimBlockComponentsProbe.call(self, name, args); }
+
+    private static final BlockPos POS = new BlockPos(3, 120, 3);
+
+    interface Part {
+        void run() throws Exception;
+    }
+
+    static void part(List<String> out, String name, Part p) {
+        try {
+            p.run();
+        } catch (Exception | LinkageError e) {
+            java.io.StringWriter w = new java.io.StringWriter();
+            e.printStackTrace(new java.io.PrintWriter(w));
+            out.add(name + " threw " + w.toString().lines().limit(9).toList());
+        }
+    }
+
+    public static List<String> run() throws Exception {
+        FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
+        List<String> out = new ArrayList<>();
+        try {
+            Bukkit.setServer(CraftServer.INSTANCE);
+            World w = Bukkit.getWorlds().get(0);
+            server.loadChunk(0, 0);
+            server.onRegion(new org.domi.furnace.api.world.BlockPos(3, 120, 3), () -> {
+                part(out, "load and save", () -> loadAndSave(out, w));
+                part(out, "furnace", () -> furnace(out, w));
+                part(out, "campfire", () -> campfire(out, w));
+                part(out, "single items", () -> singleItems(out, w));
+                part(out, "objects", () -> objects(out, w));
+                return null;
+            });
+            server.tick(1);
+        } finally {
+            server.close();
+        }
+        return out;
+    }
+
+    static BlockEntity place(World w, Material m) {
+        w.getBlockAt(3, 120, 3).setType(Material.AIR);
+        w.getBlockAt(3, 120, 3).setType(m);
+        return ((CraftWorld) w).getHandle().getBlockEntity(POS);
+    }
+
+    static CompoundTag nbt(String snbt) throws Exception { return TagParser.parseTag(snbt); }
+
+    static CompoundTag serverSave(BlockEntity be, ServerLevel level) { return be.saveWithoutMetadata(level.registryAccess()); }
+
+    /** 종류마다 저장물 하나: Paper loadAdditional → 서버 저장, 서버 → Paper saveAdditional. 월드 안과 밖 모두. */
+    static void loadAndSave(List<String> out, World w) throws Exception {
+        ServerLevel level = ((CraftWorld) w).getHandle();
+        String stack = "{id:\"minecraft:apple\",count:3}";
+        Object[][] rows = {
+                {Material.JIGSAW, "{name:\"a:b\",target:\"c:d\",pool:\"e:f\",joint:\"aligned\",final_state:\"minecraft:stone\",placement_priority:2,selection_priority:3}"},
+                {Material.END_GATEWAY, "{Age:77L,exit_portal:[I;1,70,-5],ExactTeleport:1b}"},
+                {Material.CHEST, "{Items:[{Slot:4b,id:\"minecraft:apple\",count:3}]}"},
+                {Material.CHEST, "{LootTable:\"minecraft:chests/simple_dungeon\",LootTableSeed:55L}"},
+                {Material.BARREL, "{Items:[{Slot:0b,id:\"minecraft:apple\",count:3}]}"},
+                {Material.HOPPER, "{Items:[{Slot:4b,id:\"minecraft:apple\",count:3}],TransferCooldown:5}"},
+                {Material.SUSPICIOUS_SAND, "{item:" + stack + "}"},
+                {Material.SUSPICIOUS_SAND, "{LootTable:\"minecraft:archaeology/desert_well\",LootTableSeed:9L}"},
+                {Material.DECORATED_POT, "{sherds:[\"minecraft:brick\",\"minecraft:angler_pottery_sherd\",\"minecraft:brick\",\"minecraft:arms_up_pottery_sherd\"],item:" + stack + "}"},
+                {Material.DECORATED_POT, "{LootTable:\"minecraft:pots/trial_chambers/corridor\",LootTableSeed:7L}"},
+                {Material.CAMPFIRE, "{Items:[{Slot:1b,id:\"minecraft:potato\",count:1}],CookingTimes:[I;1,2,3,4],CookingTotalTimes:[I;100,200,300,400]}"},
+                {Material.FURNACE, "{BurnTime:5s,CookTime:6s,CookTimeTotal:200s,RecipesUsed:{\"a:one\":2,\"a:two\":3}}"},
+        };
+        for (Object[] r : rows) {
+            Material m = (Material) r[0];
+            CompoundTag want = nbt((String) r[1]);
+            BlockEntity in = place(w, m);
+            BlockEntity loose = ((net.minecraft.world.level.block.EntityBlock) in.getBlockState().getBlock()).newBlockEntity(POS, in.getBlockState());
+            for (BlockEntity be : new BlockEntity[] {in, loose}) {
+                String what = m + (be == loose ? " (outside the world)" : "") + " " + r[1];
+                part(out, what, () -> {
+                    call(be, "loadAdditional", want.copy(), level.registryAccess());
+                    CompoundTag saved = serverSave(be, level), paper = new CompoundTag();
+                    call(be, "saveAdditional", paper, level.registryAccess());
+                    for (String k : want.getAllKeys()) {
+                        check(out, what + " server " + k, want.get(k), saved.get(k));
+                        check(out, what + " paper " + k, want.get(k), paper.get(k));
+                    }
+                });
+            }
+        }
+    }
+
+    static void furnace(List<String> out, World w) throws Exception {
+        ServerLevel level = ((CraftWorld) w).getHandle();
+        BlockEntity be = place(w, Material.FURNACE);
+        var used = org.domi.furnace.compat.nms.NmsRecipesUsed.of(be);
+        FurnaceRecipes.check(out, be, used);
+        check(out, "server recipe counts", nbt("{\"a:x\":4,\"a:z\":9}"), serverSave(be, level).get("RecipesUsed"));
+        check(out, "blast furnace recipes", "blasting",
+                org.domi.furnace.compat.nms.NmsBlockEntityMisc.furnaceRecipes(place(w, Material.BLAST_FURNACE)).toString());
+    }
+
+    /** fastutil 을 만지는 부분. */
+    static final class FurnaceRecipes {
+        @SuppressWarnings("unchecked")
+        static void check(List<String> out, BlockEntity be, Object view) {
+            var m = (it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<ResourceLocation>) view;
+            ResourceLocation x = ResourceLocation.parse("a:x"), y = ResourceLocation.parse("a:y"), z = ResourceLocation.parse("a:z");
+            ShimBlockEntityStateProbe.check(out, "same recipe map", true, m == org.domi.furnace.compat.nms.NmsRecipesUsed.of(be));
+            ShimBlockEntityStateProbe.check(out, "addTo returns old", 0, m.addTo(x, 1));
+            m.addTo(x, 2);
+            m.put(y, 5);
+            m.put(z, 7);
+            ShimBlockEntityStateProbe.check(out, "recipe count", 3, m.getInt(x));
+            for (var it = m.object2IntEntrySet().iterator(); it.hasNext(); ) {
+                var e = it.next();
+                if (e.getKey().equals(y)) it.remove();
+                else if (e.getKey().equals(z)) e.setValue(9);
+            }
+            m.merge(x, 1, Integer::sum);
+            ShimBlockEntityStateProbe.check(out, "recipe keys", java.util.Set.of(x, z), new java.util.HashSet<>(m.keySet()));
+            ShimBlockEntityStateProbe.check(out, "recipe map equals", java.util.Map.of(x, 4, z, 9), new java.util.HashMap<>(m));
+        }
+    }
+
+    static void campfire(List<String> out, World w) throws Exception {
+        ServerLevel level = ((CraftWorld) w).getHandle();
+        BlockEntity be = place(w, Material.CAMPFIRE);
+        @SuppressWarnings("unchecked") NonNullList<ItemStack> items = (NonNullList<ItemStack>) call(be, "getItems");
+        check(out, "campfire slots", 4, items.size());
+        // 이 시험은 아이템 코덱이 레지스트리를 처음 채운다(loadAndSave): 그 도중 초기화된 Items 상수가 공기로 굳으면 안 된다
+        check(out, "item constant set while the registry was filling", "minecraft:potato", Items.POTATO.toString());
+        items.set(2, new ItemStack(Items.POTATO));
+        org.domi.furnace.compat.nms.NmsCampfires.time(be)[2] = 321;   // 주인 스레드: 서버 배열 그대로
+        org.domi.furnace.compat.nms.NmsCampfires.stop(be)[2] = true;
+        CompoundTag saved = serverSave(be, level);
+        check(out, "campfire item", "minecraft:potato", saved.getList("Items", 10).getCompound(0).getString("id"));
+        check(out, "campfire time", 321, saved.getIntArray("CookingTotalTimes")[2]);
+        var state = (org.bukkit.block.Campfire) w.getBlockAt(3, 120, 3).getState();
+        check(out, "bukkit sees the stopped slot", true, state.isCookingDisabled(2));
+        check(out, "bukkit campfire time", 321, state.getCookTimeTotal(2));
+        check(out, "same server array", true, org.domi.furnace.compat.nms.NmsCampfires.time(be) == org.domi.furnace.compat.nms.NmsCampfires.time(be));
+
+        BlockEntity loose = new net.minecraft.world.level.block.entity.CampfireBlockEntity(POS, be.getBlockState());
+        org.domi.furnace.compat.nms.NmsCampfires.progress(loose)[1] = 44;
+        check(out, "loose campfire keeps its array in the saved form", 44, serverSave(loose, level).getIntArray("CookingTimes")[1]);
+    }
+
+    static void singleItems(List<String> out, World w) throws Exception {
+        ServerLevel level = ((CraftWorld) w).getHandle();
+        BlockEntity sand = place(w, Material.SUSPICIOUS_SAND);
+        ItemStack apple = new ItemStack(Items.APPLE);
+        apple.setCount(3);
+        org.domi.furnace.compat.nms.NmsBlockEntityItems.brushable(sand, apple);
+        apple.shrink(1);   // 넣은 객체가 칸에 묶인다
+        check(out, "assigned stack stays linked", 2, serverSave(sand, level).getCompound("item").getInt("count"));
+        ((ItemStack) call(sand, "getItem")).setCount(5);
+        check(out, "read stack writes through", 5, serverSave(sand, level).getCompound("item").getInt("count"));
+
+        BlockEntity chest = place(w, Material.CHEST);
+        NonNullList<ItemStack> list = NonNullList.withSize(27, ItemStack.EMPTY);
+        ItemStack bread = new ItemStack(Items.BREAD);
+        list.set(26, bread);
+        call(chest, "setItems", list);
+        bread.setCount(9);
+        check(out, "whole list", 9, ((org.bukkit.block.Chest) w.getBlockAt(3, 120, 3).getState()).getBlockInventory().getItem(26).getAmount());
+        try {
+            call(chest, "setItems", NonNullList.withSize(5, ItemStack.EMPTY));
+            out.add("a list of another size must be refused");
+        } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+            // 서버 칸 수는 고정
+        }
+
+        BlockEntity juke = place(w, Material.JUKEBOX);
+        org.domi.furnace.compat.nms.NmsBlockEntityItems.jukebox(juke, new ItemStack(Items.MUSIC_DISC_13));
+        check(out, "record without playing", "minecraft:jukebox[has_record=false]", w.getBlockAt(3, 120, 3).getBlockData().getAsString());
+        check(out, "record item", "minecraft:music_disc_13", serverSave(juke, level).getCompound("RecordItem").getString("id"));
+    }
+
+    static void objects(List<String> out, World w) throws Exception {
+        ServerLevel level = ((CraftWorld) w).getHandle();
+        BlockEntity head = place(w, Material.PLAYER_HEAD);
+        check(out, "no owner", null, call(head, "getOwnerProfile"));
+        var profile = new net.minecraft.world.item.component.ResolvableProfile(new com.mojang.authlib.GameProfile(new java.util.UUID(1, 2), "Steve"));
+        org.domi.furnace.compat.nms.NmsHeadsAndBanners.owner(head, profile);
+        check(out, "same owner object", true, call(head, "getOwnerProfile") == profile);
+        check(out, "saved owner", "Steve", serverSave(head, level).getCompound("profile").getString("name"));
+
+        BlockEntity banner = place(w, Material.RED_BANNER);
+        check(out, "banner base", net.minecraft.world.item.DyeColor.RED, call(banner, "getBaseColor"));
+        check(out, "no patterns", true, call(banner, "getPatterns") == call(banner, "getPatterns"));
+        BlockEntity bed = place(w, Material.BLUE_BED);
+        check(out, "bed color", net.minecraft.world.item.DyeColor.BLUE, call(bed, "getColor"));
+
+        BlockEntity beacon = place(w, Material.BEACON);
+        var speed = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse("speed")).orElseThrow();
+        org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary(beacon, speed);
+        check(out, "beacon effect", "minecraft:speed", serverSave(beacon, level).getString("primary_effect"));
+        check(out, "beacon effect holder", speed, org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary(beacon));
+
+        BlockEntity pot = place(w, Material.DECORATED_POT);
+        check(out, "pot not wobbled", null, org.domi.furnace.compat.nms.NmsBlockEntityMisc.wobbleStyle(pot));
+        check(out, "pot event", true, call(pot, "triggerEvent", 1, 1));
+        check(out, "pot wobble", "NEGATIVE", String.valueOf(org.domi.furnace.compat.nms.NmsBlockEntityMisc.wobbleStyle(pot)));
+
+        BlockEntity structure = place(w, Material.STRUCTURE_BLOCK);
+        call(structure, "setMirror", net.minecraft.world.level.block.Mirror.FRONT_BACK);
+        check(out, "structure mirror", "FRONT_BACK", serverSave(structure, level).getString("mirror"));
+
+        BlockEntity conduit = place(w, Material.CONDUIT);
+        List<BlockPos> blocks = org.domi.furnace.compat.nms.NmsBlockEntityMisc.effectBlocks(conduit);
+        blocks.add(new BlockPos(1, 2, 3));
+        blocks.add(new BlockPos(4, 5, 6));
+        blocks.remove(new BlockPos(1, 2, 3));
+        check(out, "conduit frame", List.of(new BlockPos(4, 5, 6)), blocks);
+
+        // 월드 밖에서 붙인 영속 데이터·이름은 저장 꼴에
+        BlockEntity table = new net.minecraft.world.level.block.entity.EnchantingTableBlockEntity(POS, net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE.defaultBlockState());
+        call(table, "setCustomName", net.minecraft.network.chat.Component.literal("책상"));
+        check(out, "table name", "책상", ((net.minecraft.network.chat.Component) call(table, "getCustomName")).getString());
+    }
+}

@@ -3,8 +3,14 @@ class net.minecraft.world.level.block.entity.BaseContainerBlockEntity
   lockKey:Lnet/minecraft/world/LockCode; => org.domi.furnace.compat.nms.NmsContainerNameLock.lockKey port write   # 서버 용기의 열쇠 글자(lock)
   name:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.name port write   # 서버 용기의 이름(customName JSON)
 class net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity
+  lootTable:Lnet/minecraft/resources/ResourceKey; => org.domi.furnace.compat.nms.NmsBlockLoot.table port write   # 아직 안 푼 전리품 표(12-22 안쪽 상태)
+  lootTableSeed:J => org.domi.furnace.compat.nms.NmsBlockLoot.seed port write
   lootableData:Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData; => org.domi.furnace.compat.nms.NmsLootables.blockEntity port   # 다시 채우기 기록 보기(서버 용기에 묶임, 2026-12-22)
 class net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
+  # 쓴 레시피·레시피 찾개(12-22 안쪽 상태)
+  recipesUsed:Lit/unimi/dsi/fastutil/objects/Object2IntOpenHashMap; => org.domi.furnace.compat.nms.NmsRecipesUsed.of port   # 서버 표의 살아 있는 보기
+  quickCheck:Lnet/minecraft/world/item/crafting/RecipeManager$CachedCheck; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.furnaceCheck port
+  recipeType:Lnet/minecraft/world/item/crafting/RecipeType; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.furnaceRecipes port
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   cookSpeedMultiplier:D => server=FurnaceBlockEntity port write
   # 태우기·굽기 정수(12-20): 서버 화로의 같은 이름 필드 — 서버 틱이 도우미로 나뉘어 짝 증명(FieldProof)이 안 돼 손 대상(NmsBlockEntityInts)
@@ -14,23 +20,29 @@ class net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
   cookingTotalTime:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.furnaceCookingTotalTime port write
   dataAccess:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsFurnaceData.dataAccess port   # 창 숫자 4칸 보기(위 네 필드로 읽고 씀)
   fuelCache = null   # 연료 표 늦은 캐시 — Paper 도 처음엔 null, 처음 getFuel 이 짠다
-  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 # 화로 창 숫자 칸(12-20): 화로 dataAccess 보기 NmsFurnaceData 가 구현한다
 ref net.minecraft.world.inventory.ContainerData
   get
   set
   getCount
 class net.minecraft.world.level.block.entity.BannerBlockEntity
+  patterns:Lnet/minecraft/world/level/block/entity/BannerPatternLayers; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.patterns port write   # 서버 무늬(저장 꼴 ↔ Paper 코덱, 12-22)
+  baseColor:Lnet/minecraft/world/item/DyeColor; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.bannerBase port write   # 만들 때 블록 색 — 서버 동작에 안 쓰는 값
+  serialisingForNetwork:Ljava/lang/ThreadLocal; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.serialisingForNetwork port
   name:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.bannerName port write   # 서버 배너의 이름(customName JSON)
 class net.minecraft.world.level.block.entity.BarrelBlockEntity
-  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 class net.minecraft.world.level.block.entity.BeaconBlockEntity
+  primaryPower:Lnet/minecraft/core/Holder; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary port write   # 서버 신호기 효과(12-22)
+  secondaryPower:Lnet/minecraft/core/Holder; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.secondary port write
   lastCheckY:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.beaconLastCheckY port write
   effectRange:D => org.domi.furnace.compat.nms.NmsBlockEntityValues.beaconEffectRange port write
   levels:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.beaconLevels port write   # 서버 블록 엔티티의 같은 이름 정수 필드
   name:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.beaconName port write   # 서버 신호기의 이름(customName JSON)
   lockKey:Lnet/minecraft/world/LockCode; => org.domi.furnace.compat.nms.NmsContainerNameLock.beaconLockKey port write   # 서버 신호기의 열쇠 글자(lock)
 class net.minecraft.world.level.block.entity.BedBlockEntity
+  color:Lnet/minecraft/world/item/DyeColor; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.bed port write   # 만들 때 블록 색(12-22)
 class net.minecraft.world.level.block.entity.BeehiveBlockEntity
   IGNORED_BEE_TAGS = org.domi.furnace.compat.nms.NmsBeehive.ignoredBeeTags()
   # 담긴 벌·꽃 위치(12-20): 서버 벌 목록의 살아 있는 보기(원소는 서버 벌에 묶인 BeeData), 꽃 위치는 서버 값
@@ -58,8 +70,10 @@ class net.minecraft.world.level.block.entity.BrewingStandBlockEntity
   brewTime:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.brewingBrewTime port write
   fuel:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.brewingFuel port write
   recipeBrewTime:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.brewingRecipeBrewTime port write
-  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 class net.minecraft.world.level.block.entity.BrushableBlockEntity
+  item:Lnet/minecraft/world/item/ItemStack; => org.domi.furnace.compat.nms.NmsBlockEntityItems.brushable port write   # 묻힌 아이템(서버 값에 묶인 스택, 12-22)
+  lootTable:Lnet/minecraft/resources/ResourceKey; => org.domi.furnace.compat.nms.NmsBlockLoot.brushable port write
   brushCount:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableBrushCount port write
   hitDirection:Lnet/minecraft/core/Direction; => org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableHitDirection port write
   brushCountResetsAtTick:J => org.domi.furnace.compat.nms.NmsBlockEntityValues.brushableBrushCountResetsAtTick port write
@@ -71,12 +85,18 @@ class net.minecraft.world.level.block.entity.SculkSensorBlockEntity
   rangeOverride:Ljava/lang/Integer; => org.domi.furnace.compat.nms.NmsBlockEntityValues.sculkRangeOverride port write   # 서버 스컬크 감지체의 듣는 범위 덮어쓰기
 class net.minecraft.world.level.block.entity.CalibratedSculkSensorBlockEntity
 class net.minecraft.world.level.block.entity.CampfireBlockEntity
+  # 음식 네 칸과 굽는 시각(12-22): 목록은 살아 있는 보기, 배열은 주인 스레드에서 서버 배열 그대로
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockEntityItems.campfire port
+  cookingProgress:[I => org.domi.furnace.compat.nms.NmsCampfires.progress port
+  cookingTime:[I => org.domi.furnace.compat.nms.NmsCampfires.time port
+  stopCooking:[Z => org.domi.furnace.compat.nms.NmsCampfires.stop port
+  quickCheck:Lnet/minecraft/world/item/crafting/RecipeManager$CachedCheck; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.campfireCheck port
 class net.minecraft.world.level.block.entity.ChestBlockEntity
-  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 class net.minecraft.world.level.block.entity.TrappedChestBlockEntity
 class net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity
   lastInteractedSlot:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.bookshelfSlot port write   # 서버 블록 엔티티의 같은 이름 정수 필드
-  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(바닐라 final — 대입 없음)
 class net.minecraft.world.level.block.entity.CommandBlockEntity
   auto:Z => org.domi.furnace.compat.nms.NmsBlockEntityValues.commandBlockAuto port write
   conditionMet:Z => org.domi.furnace.compat.nms.NmsBlockEntityValues.commandBlockConditionMet port write
@@ -92,23 +112,52 @@ class net.minecraft.world.level.block.entity.ComparatorBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   output:I => server port write
 class net.minecraft.world.level.block.entity.ConduitBlockEntity
+  effectBlocks:Ljava/util/List; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.effectBlocks port   # 틀 칸 목록 보기(12-22)
+  destroyTargetUUID:Ljava/util/UUID; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.conduitTarget port write
+  activeRotation:F   # 클라이언트 회전 — 서버는 안 쓴다(Paper 처음 값 0)
   tickCount:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.conduitTickCount port write
   isActive:Z => org.domi.furnace.compat.nms.NmsBlockEntityValues.conduitIsActive port write
   isHunting:Z => org.domi.furnace.compat.nms.NmsBlockEntityValues.conduitIsHunting port write
   nextAmbientSoundActivation:J => org.domi.furnace.compat.nms.NmsBlockEntityValues.conduitNextAmbientSoundActivation port write
 class net.minecraft.world.level.block.entity.CrafterBlockEntity
   craftingTicksRemaining:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.crafterTicks port write   # 서버 블록 엔티티의 같은 이름 정수 필드
-  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
   containerData:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsBlockEntityValues.crafterData port   # 칸 잠금·신호 10칸(서버 조합기)
 class net.minecraft.world.level.block.entity.DaylightDetectorBlockEntity
 class net.minecraft.world.level.block.entity.DecoratedPotBlockEntity
+  decorations:Lnet/minecraft/world/level/block/entity/PotDecorations; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.decorations port write   # 서버 장식 넷(12-22)
+  item:Lnet/minecraft/world/item/ItemStack; => org.domi.furnace.compat.nms.NmsBlockEntityItems.pot port write   # 담긴 아이템(전리품 표를 풀지 않는 날것)
+  lootTable:Lnet/minecraft/resources/ResourceKey; => org.domi.furnace.compat.nms.NmsBlockLoot.table port write
+  lootTableSeed:J => org.domi.furnace.compat.nms.NmsBlockLoot.seed port write
+  wobbleStartedAtTick:J => org.domi.furnace.compat.nms.NmsBlockEntityMisc.wobbleStart port write
+  lastWobbleStyle:Lnet/minecraft/world/level/block/entity/DecoratedPotBlockEntity$WobbleStyle; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.wobbleStyle port write
+class net.minecraft.world.level.block.entity.DecoratedPotBlockEntity$WobbleStyle
+  POSITIVE
+  NEGATIVE
 class net.minecraft.world.level.block.entity.DispenserBlockEntity
-  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 class net.minecraft.world.level.block.entity.DropperBlockEntity
 class net.minecraft.world.level.block.entity.EnchantingTableBlockEntity
+  name:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.enchantingName port write   # 월드 밖은 저장 꼴 CustomName — 서버는 마법 부여대 블록 엔티티를 두지 않는다
+  # 책 움직임(클라이언트만 — Paper 서버도 처음 값 0 그대로)
+  time:I
+  flip:F
+  oFlip:F
+  flipT:F
+  flipA:F
+  open:F
+  oOpen:F
+  rot:F
+  oRot:F
+  tRot:F
 class net.minecraft.world.level.block.entity.EnderChestBlockEntity
 class net.minecraft.world.level.block.entity.TheEndPortalBlockEntity
 class net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity
+  # 서버 관문의 값(12-22)
+  age:J => org.domi.furnace.compat.nms.NmsJigsaws.gatewayAge port write
+  teleportCooldown:I => org.domi.furnace.compat.nms.NmsJigsaws.gatewayCooldown port write
+  exitPortal:Lnet/minecraft/core/BlockPos; => org.domi.furnace.compat.nms.NmsJigsaws.gatewayExit port write
+  exactTeleport:Z => org.domi.furnace.compat.nms.NmsJigsaws.gatewayExact port write
 class net.minecraft.world.level.block.entity.FurnaceBlockEntity
 class net.minecraft.world.level.block.entity.SmokerBlockEntity
 class net.minecraft.world.level.block.entity.SignBlockEntity
@@ -121,8 +170,9 @@ class net.minecraft.world.level.block.entity.HangingSignBlockEntity
 class net.minecraft.world.level.block.entity.HopperBlockEntity
   tickedGameTime:J => org.domi.furnace.compat.nms.NmsBlockEntityValues.hopperTickedGameTime port write
   cooldownTime:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.hopperCooldown port write   # 서버 블록 엔티티의 같은 이름 정수 필드
-  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 class net.minecraft.world.level.block.entity.JukeboxBlockEntity
+  item:Lnet/minecraft/world/item/ItemStack; => org.domi.furnace.compat.nms.NmsBlockEntityItems.jukebox port write   # 음반(값만 — 재생은 setTheItem, 12-22)
 class net.minecraft.world.level.block.entity.LecternBlockEntity
   page:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.lecternPage port write
   pageCount:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.lecternPageCount port write
@@ -144,17 +194,22 @@ class net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity
   progressOld:F => org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerProgressOld port write
   openCount:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerOpenCount port write
   animationStatus => org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerAnimationStatus port write
-  itemStacks:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
+  itemStacks:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 class net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity$AnimationStatus
   CLOSED
   OPENING
   OPENED
   CLOSING
 class net.minecraft.world.level.block.entity.SkullBlockEntity
+  owner:Lnet/minecraft/world/item/component/ResolvableProfile; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.owner port write   # 머리 주인·소리(12-22)
+  noteBlockSound:Lnet/minecraft/resources/ResourceLocation; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.noteBlockSound port write
+  animationTickCount:I   # 클라이언트 움직임 — 서버는 안 쓴다
+  isAnimating:Z
   customName:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.skullName port write   # 서버 머리의 이름(customName JSON)
 class net.minecraft.world.level.block.entity.SpawnerBlockEntity
   getSpawner -> @hand read=any   # 스포너 보기(NmsLinkedSpawner — 월드에 놓이면 서버 스포너, 월드 밖은 자기 내용, 2026-12-20)
 class net.minecraft.world.level.block.entity.StructureBlockEntity
+  mirror:Lnet/minecraft/world/level/block/Mirror; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.structureMirror port write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   powered:Z => server port write
   # 값 필드(손 대상 — 서버 구조 블록 엔티티의 같은 값을 shim 값으로 오간다, 12-19)
@@ -212,3 +267,13 @@ ref net.minecraft.world.level.block.entity.SignText
   getMessages
   getColor
   hasGlowingText()Z
+# 배너 무늬·단지 장식 값(12-22): Paper 레코드가 이긴다 — 서버 저장 꼴과 오가는 데 쓰는 멤버만
+ref net.minecraft.world.level.block.entity.BannerPatternLayers
+  EMPTY
+  CODEC
+ref net.minecraft.world.level.block.entity.PotDecorations
+  load
+  ordered
+# 레시피 찾개·종류(12-22)
+ref net.minecraft.world.item.crafting.RecipeManager$CachedCheck
+ref net.minecraft.world.item.crafting.RecipeType
