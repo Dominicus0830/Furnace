@@ -33,9 +33,36 @@ public final class NamedEntityFields {
     /** 서버가 같은 이름 필드 하나로 들지 않는 값: {@code Entity#stuckSpeedMultiplier}(서버는 x·y·z 세 칸, {@code double[3]} 으로 오간다). */
     private static final String STUCK = "Entity#stuckSpeedMultiplier";
 
+    /**
+     * 상자 수레·상자 배의 칸(바닐라 {@code itemStacks} 필드 — 메서드와 달리 전리품 표를 풀지 않는다): 읽기는 칸 전부의 목록, 쓰기는 {@code #item/번호} 로 한 칸.
+     */
+    private static final String ITEMS = "ContainerEntity#items", ITEM = "ContainerEntity#item/";
+    /** 지금 그 용기의 창을 열고 있는 플레이어의 UUID 목록(Paper {@code transaction}, 읽기만). */
+    private static final String VIEWERS = "ContainerEntity#viewers";
+
+    private static org.domi.furnace.server.entity.ContainerEntity container(Entity e, String key) {
+        if (e instanceof org.domi.furnace.server.entity.ContainerEntity ce) return ce;
+        throw new IllegalArgumentException(key + ": not a container entity: " + e);
+    }
+
+    private static java.util.List<java.util.UUID> viewers(org.domi.furnace.server.entity.ContainerEntity ce) {
+        var out = new java.util.ArrayList<java.util.UUID>();
+        ce.asEntity().level().services().forEachConnectedPlayer(p -> {
+            if (p.containerMenu() instanceof org.domi.furnace.server.menu.ContainerBackedMenu m
+                    && m.container() instanceof org.domi.furnace.server.world.EntityContainer c && c.entity() == ce) out.add(p.uuid());
+        });
+        return out;
+    }
+
     /** 읽기(주인 스레드에서). 시험도 쓴다. */
     public static Object read(Entity e, String key) {
         if (key.equals(STUCK)) return e.stuckSpeedMultiplier();
+        if (key.equals(ITEMS)) {
+            var out = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>();
+            for (var s : container(e, key).chestVehicleItems()) out.add(ApiConvert.item(s == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : s));
+            return out;
+        }
+        if (key.equals(VIEWERS)) return viewers(container(e, key));
         Slot s = slot(key);
         check(e, s, key);
         Object v = s.handle.get(e);
@@ -72,6 +99,12 @@ public final class NamedEntityFields {
     public static void write(Entity e, String key, Object value) {
         if (key.equals(STUCK)) {
             e.stuckSpeedMultiplier((double[]) value);
+            return;
+        }
+        if (key.startsWith(ITEM)) {
+            if (!(value instanceof org.domi.furnace.api.item.ItemStack item)) throw new IllegalArgumentException(key + " takes an item stack: " + value);
+            var items = container(e, key).chestVehicleItems();
+            items[java.util.Objects.checkIndex(Integer.parseInt(key.substring(ITEM.length())), items.length)] = ApiConvert.item(item);
             return;
         }
         Slot s = slot(key);

@@ -121,6 +121,8 @@ class net.minecraft.world.entity.vehicle.Boat  owner=org.domi.furnace.compat.nms
   inputRight:Z => client
   inputUp:Z => client
   inputDown:Z => client
+  # 노 돌아간 각도(서버 배열 그대로 — 바닐라 final, 2026-12-22)
+  paddlePositions => org.domi.furnace.compat.nms.NmsEntityFields.boatPaddlePositions read=owner
   bubbleMultiplier:F => client
   bubbleAngle:F => client
   bubbleAngleO:F => client
@@ -147,6 +149,7 @@ class net.minecraft.world.entity.monster.Ravager  owner=org.domi.furnace.compat.
 class net.minecraft.world.entity.animal.horse.SkeletonHorse  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   isTrap:Z => server read=owner write
   trapTime:I => server read=owner write
+  skeletonTrapGoal => server read=owner
 class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # 말의 칸(서버 말의 칸에 묶인 NmsEntityContainer, 2026-12-17)
   inventory => org.domi.furnace.compat.nms.NmsEntityFields.inventory read=owner write
@@ -163,6 +166,15 @@ class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furn
   eatingCounter:I => server read=owner write
   temper:I => server read=owner write
   maxDomestication => org.domi.furnace.compat.nms.NmsEntityFields.abstractHorseMaxDomestication read=owner write
+  # 말(2026-12-22): 주인·먹기/입 동작 정도는 서버 값, 뛰기 예약·뛰는 중은 바닐라 서버가 쓰지 않는 클라이언트 쪽 값
+  owner => org.domi.furnace.compat.nms.NmsEntityFields.abstractHorseOwner read=owner write
+  eatAnim:F => server read=owner write
+  eatAnimO:F => server read=owner write
+  mouthAnim:F => server read=owner write
+  mouthAnimO:F => server read=owner write
+  playerJumpPendingScale:F => client
+  isJumping:Z => client
+  bodyArmorAccess => org.domi.furnace.compat.nms.NmsEntityFields.abstractHorseBodyArmorAccess read=any
 class net.minecraft.world.entity.animal.Wolf  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   shakeAnim:F => server read=owner write
   isShaking:Z => server read=owner write
@@ -786,3 +798,9 @@ ref com.destroystokyo.paper.loottable.PaperLootableInventoryData$LootTableInterf
   setSeed
   hasLootTable
   getInventoryForEvent
+class net.minecraft.world.entity.animal.sniffer.Sniffer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  feelingHappyAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  scentingAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  sniffingAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  diggingAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  risingAnimationState => client = new net.minecraft.world.entity.AnimationState()

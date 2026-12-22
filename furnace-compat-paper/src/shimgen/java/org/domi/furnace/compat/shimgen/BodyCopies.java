@@ -1624,6 +1624,13 @@ final class BodyCopies {
         d.needs.add(t);
     }
 
+    /**
+     * Paper 생성자가 늘 같은 처음 상태의 새 객체를 넣는 final 필드 가운데 접근자의 보기도 새 엔티티에서 바로 그 상태인 것(2026-12-22): 생성자의 쓰기를 거울
+     * 칸에 그대로 둔다(거울은 아무도 읽지 않는다). {@code new PaperLootableInventoryData()} 는 인자가 없다.
+     */
+    private static final Set<String> CTOR_FRESH_VIEWS = Set.of(
+            "net/minecraft/world/entity/vehicle/AbstractMinecartContainer.lootableData", "net/minecraft/world/entity/vehicle/ChestBoat.lootableData");
+
     /** 필드 접근: 바로 읽고 쓸 수 없으면(손 shim 에 없는 필드 등) Paper 의 단순 접근자(getX/setX — 몸통이 그 필드 읽기·쓰기 하나뿐)로 바꿔 본다. */
     /** 지금 훑는 생성자에서 상위·this 생성자 호출을 지났는가(필드 쓰기 판정용). */
     private boolean ctorAfterSuper;
@@ -1801,6 +1808,7 @@ final class BodyCopies {
         }
         if (mirrors.contains(f.owner + "." + name + ":" + desc)) {
             if (op == Opcodes.PUTFIELD && blockConstructorWrite(self, f.owner)) return;
+            if (op == Opcodes.PUTFIELD && self.name().equals("<init>") && self.owner().equals(f.owner) && CTOR_FRESH_VIEWS.contains(f.owner + "." + name)) return;
             // => bound(2026-12-16): 껍데기 필드가 new 로 만든 객체의 값 자리 — 선언 클래스 생성자의 쓰기는 그대로(묶인 보기는 생성 중엔 묶이지 않은 것으로 본다)
             RedirectFieldChecks.Redirect br = redirectOf.get(f.owner + "." + name + ":" + desc);
             if (op == Opcodes.PUTFIELD && br != null && br.bound() && self.name().equals("<init>") && self.owner().equals(f.owner)) return;

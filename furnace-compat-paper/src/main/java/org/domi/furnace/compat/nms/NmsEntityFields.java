@@ -817,6 +817,32 @@ public final class NmsEntityFields {
     public static net.minecraft.world.entity.boss.EnderDragonPart enderDragonWing2(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return self.getSubEntities()[7]; }
 
     /** {@code WitherBoss} 옆 머리 둘의 각도 — 서버 배열 그 자체. */
+    /** 말의 주인(서버 이름은 ownerUUID). */
+    public static java.util.UUID abstractHorseOwner(net.minecraft.world.entity.animal.horse.AbstractHorse self) {
+        return (java.util.UUID) self.furnaceNamedField("AbstractHorse#owner", "AbstractHorse#ownerUUID");
+    }
+
+    public static void abstractHorseOwner(net.minecraft.world.entity.animal.horse.AbstractHorse self, java.util.UUID v) {
+        self.furnaceSetNamedField("AbstractHorse#owner", "AbstractHorse#ownerUUID", v);
+    }
+
+    /** 몸통 갑옷 한 칸짜리 용기 — Paper 의 익명 클래스 그대로(말의 getBodyArmorItem·setBodyArmorItem 을 부른다). 말마다 하나. */
+    public static net.minecraft.world.Container abstractHorseBodyArmorAccess(net.minecraft.world.entity.animal.horse.AbstractHorse self) {
+        return self.furnacePaperValue("AbstractHorse#bodyArmorAccess", () -> {
+            try {
+                var c = Class.forName("net.minecraft.world.entity.animal.horse.AbstractHorse$1", true, net.minecraft.world.entity.Entity.class.getClassLoader())
+                        .getDeclaredConstructor(net.minecraft.world.entity.animal.horse.AbstractHorse.class);
+                c.setAccessible(true);
+                return (net.minecraft.world.Container) c.newInstance(self);
+            } catch (ReflectiveOperationException e) {
+                throw new UnsupportedNmsCall("AbstractHorse#bodyArmorAccess", "the Paper container class is not available: " + e);
+            }
+        });
+    }
+
+    /** 배의 두 노가 돌아간 각도(서버 배열). */
+    public static float[] boatPaddlePositions(net.minecraft.world.entity.vehicle.Boat self) { return (float[]) self.furnaceArrayField("Boat#paddlePositions", "Boat#paddlePositions"); }
+
     public static float[] witherBossXRotHeads(net.minecraft.world.entity.boss.wither.WitherBoss self) { return (float[]) self.furnaceArrayField("WitherBoss#xRotHeads", "WitherBoss#xRotHeads"); }
 
     public static float[] witherBossYRotHeads(net.minecraft.world.entity.boss.wither.WitherBoss self) { return (float[]) self.furnaceArrayField("WitherBoss#yRotHeads", "WitherBoss#yRotHeads"); }

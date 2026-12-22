@@ -1695,8 +1695,9 @@ public interface ChunkInternals {
                 java.util.Objects.requireNonNull(key, "key");
                 if (!(value == null || value instanceof java.util.UUID || value instanceof String || value instanceof Boolean || value instanceof Byte || value instanceof Short || value instanceof Character || value instanceof Integer
                         || value instanceof Long || value instanceof Float || value instanceof Double || value instanceof double[] || value instanceof float[] || value instanceof double[][] || value instanceof org.domi.furnace.api.world.GlobalPos
-                        || value instanceof org.domi.furnace.api.world.BlockPos || value instanceof EntityOverrides.Hurt)) {
-                    throw new IllegalArgumentException(key + " takes a primitive, UUID, enum constant name, vector, array, position or damage source: " + value);
+                        || value instanceof org.domi.furnace.api.world.BlockPos || value instanceof EntityOverrides.Hurt
+                        || value instanceof org.domi.furnace.api.item.ItemStack)) {
+                    throw new IllegalArgumentException(key + " takes a primitive, UUID, enum constant name, vector, array, position, damage source or item stack: " + value);
                 }
             }
         }

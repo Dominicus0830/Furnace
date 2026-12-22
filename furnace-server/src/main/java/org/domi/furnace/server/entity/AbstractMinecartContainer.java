@@ -16,6 +16,8 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
     private long lootTableSeed;
     /** Paper lootableData: 다시 채우기 기록(Paper.LootableData). */
     private final org.domi.furnace.server.loot.LootableData lootableData = new org.domi.furnace.server.loot.LootableData();
+    /** Paper maxStack: 한 칸에 들어가는 최대 개수(플러그인이 바꾼다, 저장하지 않는다). */
+    private int maxStack = 99;
 
     protected AbstractMinecartContainer(EntityType type, ChunkLevel level, int id, int size) {
         super(type, level, id);
@@ -45,6 +47,8 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
     }
 
     @Override public ItemStack[] chestVehicleItems() { return items; }
+
+    @Override public int maxStackSize() { return maxStack; }
 
     @Override public Entity asEntity() { return this; }
 
