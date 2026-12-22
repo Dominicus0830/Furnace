@@ -259,6 +259,13 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
             roots.putIfAbsent(node.getName(), node);
         }
 
+        /** Paper Brigadier 의 {@code removeCommand}({@link BrigadierPatch}): 서버 루트에서 그 이름을 내린다(주인을 가리지 않는다). */
+        public void removeCommand(String name) {
+            registry().removeRoot(callerPlugin(), name);
+            roots.remove(name);
+            shadows.remove(name);
+        }
+
         /** Paper ApiMirrorRootNode: 서버 루트의 자식 전부. 이 등록기가 붙인 노드는 그대로, 나머지(바닐라·다른 곳의 명령)는 이름뿐인 그림자 노드다. */
         @Override
         public Collection<CommandNode<CommandSourceStack>> getChildren() {

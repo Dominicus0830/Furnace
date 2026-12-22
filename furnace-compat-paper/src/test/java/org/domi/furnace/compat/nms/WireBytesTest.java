@@ -235,6 +235,27 @@ class WireBytesTest {
         }
     }
 
+    /** packetevents(GrimAC 등)는 취소한 패킷의 바이트를 비운 채 흘린다 — 바닐라처럼 읽지 않고 넘긴다(전에는 빈 본문을 읽다 접속을 끊었다). */
+    @Test
+    void emptiedBodiesAreSkippedBothWays() throws Exception {
+        Bytes h = listen();
+        h.onWrite = b -> has(b, "drop") ? new byte[0] : b;
+        h.onRead = b -> has(b, "dropme") ? new byte[0] : b;
+        try (TestPlayer p = server.join("Empty")) {
+            List<String> got = commands();
+            settle(p);
+            p.clearReceived();
+            say(p, "drop");
+            say(p, "keep");
+            p.command("dropme");
+            p.command("after");
+            settle(p);
+            assertEquals("keep", lines(p).getFirst());
+            assertEquals(List.of("after"), got);
+            assertTrue(p.isConnected());
+        }
+    }
+
     /** 옛 클라이언트에는 구성 단계가 없다 — 플러그인이 서버가 보내는 것을 보는 그 자리에서 대신 답한다. */
     @Test
     void answersInjectedWhileTheServerIsWritingArriveAfterThatWrite() throws Exception {

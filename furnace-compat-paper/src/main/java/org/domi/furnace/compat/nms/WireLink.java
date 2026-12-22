@@ -128,6 +128,11 @@ public final class WireLink extends ChannelDuplexHandler implements VirtualChann
 
     /** 가상 파이프라인을 끝까지 지난 보내는 본문. */
     public void toSocket(ByteBuf body, ChannelPromise done) {
+        if (!body.isReadable()) {   // 플러그인이 비워서 버린 패킷(packetevents 의 취소)
+            body.release();
+            done.trySuccess();
+            return;
+        }
         ChannelPromise p = ctx.newPromise();
         p.addListener(f -> {
             if (f.isSuccess()) done.trySuccess();
@@ -157,7 +162,7 @@ public final class WireLink extends ChannelDuplexHandler implements VirtualChann
      * 끝난 뒤에 넘긴다 — 바닐라도 처리는 주 스레드로 미뤄져 보내는 코드 한가운데로 되돌아 들어오지 않는다. 그 뒤에 온 것도 줄 끝에 서서 순서를 지킨다.
      */
     public void toServer(Object body) {
-        if (closed) {
+        if (closed || body instanceof ByteBuf b && !b.isReadable()) {   // 빈 것 = 플러그인이 비워서 버린 패킷. 바닐라의 decoder 도 읽지 않는다
             ReferenceCountUtil.release(body);
         } else if (writing > 0 || !late.isEmpty()) {
             if (late.isEmpty()) execute(this::deliverLate);

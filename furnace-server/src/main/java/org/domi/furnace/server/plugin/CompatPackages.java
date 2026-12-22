@@ -21,6 +21,9 @@ public final class CompatPackages {
      */
     public static String paperBrigadierPackage() { return "io/papermc/paper/command/brigadier/"; }
 
+    /** {@code SharedLibraryLoader} 가 이름으로 부르는 Brigadier 고침({@code UnaryOperator<byte[]>}). */
+    public static String brigadierPatchClass() { return "org.domi.furnace.compat.command.BrigadierPatch"; }
+
     static boolean isCompat(String className) {
         for (String p : PREFIXES) if (className.startsWith(p)) return true;
         return false;

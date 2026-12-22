@@ -55,6 +55,9 @@ public abstract class CommandNode<S> implements Comparable<CommandNode<S>> {
         }
     }
 
+    /** Paper 가 더한 메서드(진짜 jar 에는 BrigadierPatch 가 넣는다). */
+    public void removeCommand(String name) { children.remove(name); }
+
     public Predicate<S> getRequirement() { return requirement; }
 
     public boolean isFork() { return forks; }
