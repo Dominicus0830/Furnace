@@ -10,6 +10,9 @@ import com.google.gson.JsonObject;
  * cellHeight = 4 * size_vertical
  * lavaFloorY = -54 (오버월드 글로벌 상수; aquifer lava floor)
  *
+ * minY·height 는 실제로 노이즈를 채우는 범위다(차원 높이로 잘렸을 수 있다). 자르기 전 값은 ownMinY·ownHeight(바닐라 ChunkGenerator.getMinY·
+ * getGenDepth), genDepth 는 높이 기준점을 풀 때 쓰는 깊이(WorldGenerationContext.getGenDepth — 둘 중 작은 높이라 잘린 범위보다 클 수 있다).
+ *
  * defaultBlock / defaultFluid 는 바닐라 Name 문자열 그대로 저장.
  * 블록 상태 ID 해석은 Task 13 의 BlockRegistry 에서 수행.
  */
@@ -26,7 +29,10 @@ public record NoiseSettings(
         boolean aquifersEnabled,
         String name,
         boolean legacyRandomSource,
-        boolean oreVeinsEnabled
+        boolean oreVeinsEnabled,
+        int ownMinY,
+        int ownHeight,
+        int genDepth
 ) {
 
     /**
@@ -38,7 +44,7 @@ public record NoiseSettings(
         if (lo == minY && hi == minY + height) return this;
         if (hi <= lo) throw new IllegalArgumentException("noise settings " + name + " do not reach the dimension height");
         return new NoiseSettings(lo, hi - lo, cellWidth, cellHeight, seaLevel, defaultBlock, defaultFluid, lavaFloorY, aquifersEnabled, name,
-                legacyRandomSource, oreVeinsEnabled);
+                legacyRandomSource, oreVeinsEnabled, ownMinY, ownHeight, Math.min(levelHeight, ownHeight));
     }
 
     /** 노이즈 설정 JSON 의 기본 블록(default_block·default_fluid) 상태 번호 — 속성을 적었으면 그 상태. */
@@ -90,6 +96,6 @@ public record NoiseSettings(
         boolean legacy = noiseSettingsJson.has("legacy_random_source") && noiseSettingsJson.get("legacy_random_source").getAsBoolean();
         boolean oreVeins = noiseSettingsJson.has("ore_veins_enabled") && noiseSettingsJson.get("ore_veins_enabled").getAsBoolean();
         return new NoiseSettings(minY, height, cellWidth, cellHeight, seaLevel,
-                defaultBlock, defaultFluid, lavaFloor, aquifersEnabled, name, legacy, oreVeins);
+                defaultBlock, defaultFluid, lavaFloor, aquifersEnabled, name, legacy, oreVeins, minY, height, height);
     }
 }

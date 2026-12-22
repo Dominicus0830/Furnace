@@ -132,15 +132,16 @@ public final class BiomeFeatureData {
     /** @param seaLevel ChunkGenerator.getSeaLevel — 노이즈 설정의 sea_level(오버월드 63, 네더 32). basalt_columns 가 쓴다. */
     public static BiomeFeatureData load(WorldgenData data, Iterable<String> biomeIds,
                                         List<String> registryOrder, BlockRegistry registry, int genMinY, int genDepth, int seaLevel) {
-        return load(data, biomeIds, registryOrder, registry, genMinY, genDepth, seaLevel, null);
+        return load(data, biomeIds, registryOrder, registry, genMinY, genDepth, genDepth, seaLevel, null);
     }
 
     /**
+     * generatorDepth 는 ChunkGenerator.getGenDepth(차원 높이로 자르지 않은 생성기 높이 — 거대 균류가 본다).
      * 바이옴 생성 설정을 바꿔 쓰는 생성기(바닐라 ChunkGenerator 의 generationSettingsGetter — 평지 adjustGenerationSettings)용.
      * {@code stepsOf} 는 바이옴 → 단계별 목록(원소는 placed feature id 문자열 또는 인라인 {@link PlacedFeature}). null 이면 바이옴 JSON 그대로.
      */
     public static BiomeFeatureData load(WorldgenData data, Iterable<String> biomeIds, List<String> registryOrder, BlockRegistry registry,
-                                        int genMinY, int genDepth, int seaLevel,
+                                        int genMinY, int genDepth, int generatorDepth, int seaLevel,
                                         java.util.function.Function<String, List<List<Object>>> stepsOf) {
         // biome id별 base 온도 — FreezeTopLayer 동결 게이트용. FreezeTopLayer가 조회에 쓰는
         // FeatureWorldView.getBiomeId는 REGISTRY 순서 인덱스를 돌려주므로 registryOrder로 인덱싱해야 한다.
@@ -166,7 +167,7 @@ public final class BiomeFeatureData {
             }
         }
 
-        Loader loader = new Loader(data, registry, biomeTemps, biomeFrozen, genMinY, genDepth, seaLevel);
+        Loader loader = new Loader(data, registry, biomeTemps, biomeFrozen, genMinY, genDepth, generatorDepth, seaLevel);
         Map<String, List<List<PlacedFeature>>> loaded = new LinkedHashMap<>();
         for (String biomeId : biomeIds) {
             loader.biome = biomeId;
@@ -363,14 +364,15 @@ public final class BiomeFeatureData {
         private final Map<String, PlacedFeature> placedCache = new HashMap<>();
         private final Map<String, ConfiguredFeature> configuredCache = new HashMap<>();
 
-        private final int genMinY, genDepth, seaLevel;
+        private final int genMinY, genDepth, generatorDepth, seaLevel;
         private final StateProps props;
         /** 데이터 팩이 바이옴·지형지물을 바꾸는가 — 그때만 읽지 못한 것 하나를 알리고 빼고 이어 간다(내장 자료의 실패는 코드 잘못이라 그대로 던진다). */
         private final boolean fromPacks;
         /** 지금 읽는 바이옴(알림용). */
         private String biome;
 
-        Loader(WorldgenData data, BlockRegistry registry, float[] biomeTemps, boolean[] biomeFrozen, int genMinY, int genDepth, int seaLevel) {
+        Loader(WorldgenData data, BlockRegistry registry, float[] biomeTemps, boolean[] biomeFrozen, int genMinY, int genDepth, int generatorDepth, int seaLevel) {
+            this.generatorDepth = generatorDepth;
             this.seaLevel = seaLevel;
             this.genMinY = genMinY;
             this.genDepth = genDepth;
@@ -636,7 +638,7 @@ public final class BiomeFeatureData {
                     parseState(config.getAsJsonObject("valid_base_block")), parseState(config.getAsJsonObject("stem_state")),
                     parseState(config.getAsJsonObject("hat_state")), parseState(config.getAsJsonObject("decor_state")),
                     predicates().parse(config.getAsJsonObject("replaceable_blocks")),
-                    config.has("planted") && config.get("planted").getAsBoolean(), genDepth, registry);
+                    config.has("planted") && config.get("planted").getAsBoolean(), generatorDepth, registry);
             }
             if (type.equals("minecraft:nether_forest_vegetation")) {
                 StateProvider provider = parseToPlaceProvider(config.getAsJsonObject("state_provider"));

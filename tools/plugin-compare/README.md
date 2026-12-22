@@ -30,3 +30,7 @@ BOT_MODULES=../bot-test node compare.js scenarios/essentials.json \
 - 라이브러리·바닐라 파일은 `~/.cache/furnace-plugin-compare` 를 같이 쓴다(`--cache`). Maven Central 이 429 를 주면 플러그인 어댑터가 깨져 헛 차이가 나온다. 경고가 보이면 캐시를 채우고 다시 돌린다.
 - 도는 중에 Furnace jar 를 다시 만들지 않는다. 시나리오를 동시에 두 개 돌리지 않는다(포트가 겹친다).
 - 기동 로그의 "moved too quickly"(Paper 만)와 worldgen 설정 오류 줄은 봇·시험 설정 때문이라 결함이 아니다.
+
+## 다른 버전 접속
+- 봇 버전은 기본 1.21.1 이고, 각본의 `version` 이나 `join` 단계의 `version` 으로 바꾼다(ViaVersion 등).
+- `place` 단계는 그 블록 위에 손에 든 것을 놓는다.

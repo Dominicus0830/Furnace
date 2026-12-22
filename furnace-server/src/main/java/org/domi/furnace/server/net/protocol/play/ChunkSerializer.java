@@ -3,6 +3,7 @@ package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.util.BitSet;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
@@ -34,7 +35,7 @@ public final class ChunkSerializer {
     public static void serialize(ByteBuf buf, ChunkSnapshot snap, int blockDirectBits, int biomeDirectBits,
                                  int minY, boolean hasSkyLight) {
         final int LIGHT_SECTIONS = snap.sections().length + 2;
-        final int lightBase = (minY >> 4) - 1 - org.domi.furnace.server.light.ChunkLight.MIN_SECTION;
+        final int lightBase = org.domi.furnace.server.light.ChunkLight.baseIndex(minY, minY + snap.sections().length * 16);
         buf.writeInt(snap.chunkX());
         buf.writeInt(snap.chunkZ());
 
@@ -69,22 +70,22 @@ public final class ChunkSerializer {
         // --- 라이트 --- (ClientboundLightUpdatePacketData: 모두 0 이면 empty 마스크, 아니면 데이터)
         byte[][] sky = snap.light() == null ? null : snap.light().sky();
         byte[][] blk = snap.light() == null ? null : snap.light().block();
-        long skyMask = 0, blockMask = 0, emptySky = 0, emptyBlock = 0;
+        BitSet skyMask = new BitSet(LIGHT_SECTIONS), blockMask = new BitSet(LIGHT_SECTIONS), emptySky = new BitSet(LIGHT_SECTIONS), emptyBlock = new BitSet(LIGHT_SECTIONS);
         for (int i = 0; i < LIGHT_SECTIONS; i++) {
             if (sky == null) {
-                if (hasSkyLight) skyMask |= 1L << i;     // 빛이 없는 청크: 예전 동작(하늘빛 전부 15)
+                if (hasSkyLight) skyMask.set(i);     // 빛이 없는 청크: 예전 동작(하늘빛 전부 15)
                 continue;
             }
             if (hasSkyLight) {
-                if (isZero(sky[lightBase + i])) emptySky |= 1L << i; else skyMask |= 1L << i;
+                if (isZero(sky[lightBase + i])) emptySky.set(i); else skyMask.set(i);
             }
-            if (isZero(blk[lightBase + i])) emptyBlock |= 1L << i; else blockMask |= 1L << i;
+            if (isZero(blk[lightBase + i])) emptyBlock.set(i); else blockMask.set(i);
         }
-        if (sky == null) emptyBlock = (1L << LIGHT_SECTIONS) - 1;
-        writeBitSet(buf, skyMask);
-        writeBitSet(buf, blockMask);
-        writeBitSet(buf, emptySky);
-        writeBitSet(buf, emptyBlock);
+        if (sky == null) emptyBlock.set(0, LIGHT_SECTIONS);
+        LightUpdate.writeBitSet(buf, skyMask);
+        LightUpdate.writeBitSet(buf, blockMask);
+        LightUpdate.writeBitSet(buf, emptySky);
+        LightUpdate.writeBitSet(buf, emptyBlock);
         writeLayers(buf, sky, skyMask, lightBase, LIGHT_SECTIONS);
         writeLayers(buf, blk, blockMask, lightBase, LIGHT_SECTIONS);
     }
@@ -107,22 +108,12 @@ public final class ChunkSerializer {
         return true;
     }
 
-    private static void writeLayers(ByteBuf buf, byte[][] layers, long mask, int base, int count) {
-        Types.writeVarInt(buf, Long.bitCount(mask));
+    private static void writeLayers(ByteBuf buf, byte[][] layers, BitSet mask, int base, int count) {
+        Types.writeVarInt(buf, mask.cardinality());
         for (int i = 0; i < count; i++) {
-            if ((mask & (1L << i)) == 0) continue;
+            if (!mask.get(i)) continue;
             Types.writeVarInt(buf, 2048);
             buf.writeBytes(layers == null ? FULL_SKYLIGHT : layers[base + i]);
-        }
-    }
-
-    /** FriendlyByteBuf.writeBitSet: toLongArray(뒤쪽 0 long 은 빠진다 — 빈 집합은 길이 0, 예전에는 [0] 을 보냈다). */
-    private static void writeBitSet(ByteBuf buf, long mask) {
-        if (mask == 0) {
-            Types.writeVarInt(buf, 0);
-        } else {
-            Types.writeVarInt(buf, 1);
-            buf.writeLong(mask);
         }
     }
 }

@@ -72,7 +72,7 @@ public final class LevelLight {
      * 바깥으로 번지는 빛과 바깥에서 들어오는 빛은 빠져 있다 — 올릴 때 {@link #attachPrecomputed} 로 가장자리를 맞춘다.
      */
     public static ChunkLight computeIsolated(int cx, int cz, StateReader blocks, int bedrockState, int minY, int maxY, boolean hasSkyLight) {
-        ChunkLight own = new ChunkLight();
+        ChunkLight own = ChunkLight.forHeight(minY, maxY);
         LightWorld w = new LightWorld() {
             public ChunkLight light(int x, int z) { return x == cx && z == cz ? own : null; }
             public int state(int x, int y, int z) { return y < minY || y >= maxY ? StateIds.VOID_AIR : blocks.state(x, y, z); }
@@ -330,13 +330,13 @@ public final class LevelLight {
 
     public int skyLight(int x, int y, int z) {
         ChunkLight cl = world.light(x >> 4, z >> 4);
-        if (cl == null || y < ChunkLight.MIN_Y || y >= ChunkLight.MAX_Y) return 0;
+        if (cl == null || y < cl.minY || y >= cl.maxY) return 0;
         return cl.skyAt(x, y, z);
     }
 
     public int blockLight(int x, int y, int z) {
         ChunkLight cl = world.light(x >> 4, z >> 4);
-        if (cl == null || y < ChunkLight.MIN_Y || y >= ChunkLight.MAX_Y) return 0;
+        if (cl == null || y < cl.minY || y >= cl.maxY) return 0;
         return cl.blockAt(x, y, z);
     }
 }

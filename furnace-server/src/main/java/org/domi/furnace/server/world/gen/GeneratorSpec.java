@@ -14,6 +14,7 @@ import java.util.Map;
 import org.domi.furnace.server.i18n.Lang;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.server.net.registry.RegistrySet;
 
@@ -38,7 +39,7 @@ public record GeneratorSpec(String settingsId, JsonObject inlineSettings, Biomes
         WorldgenPacks.Item it = packs.item(WorldgenPacks.Kind.DIMENSION, ResourceId.parse(dim.levelId));
         if (it == null) return null;
         try {
-            return parse(dim, it.json().getAsJsonObject().getAsJsonObject("generator"), data, registries);
+            return parse(dim.levelId, it.json().getAsJsonObject().getAsJsonObject("generator"), data, registries);
         } catch (RuntimeException e) {
             packs.reject(it, WorldgenPacks.Kind.DIMENSION, String.valueOf(e.getMessage()));
             return null;
@@ -52,15 +53,20 @@ public record GeneratorSpec(String settingsId, JsonObject inlineSettings, Biomes
 
     /** level.dat 의 생성기 compound. 읽지 못하면 IllegalArgumentException. */
     public static GeneratorSpec fromLevelDat(NoiseWorldSource.Dimension dim, NbtCompound generator, RegistrySet registries) {
+        return fromStem(dim.levelId, generator, registries);
+    }
+
+    /** 차원 levelKey 의 생성기 compound(level.dat 이나 {@link #stemNbt} 의 generator). 읽지 못하면 IllegalArgumentException. */
+    public static GeneratorSpec fromStem(String levelKey, NbtCompound generator, RegistrySet registries) {
         try {
-            return parse(dim, WorldgenPacks.normalize(json(generator)).getAsJsonObject(),
+            return parse(levelKey, WorldgenPacks.normalize(json(generator)).getAsJsonObject(),
                     WorldgenData.load("worldgen/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG), registries);
         } catch (IllegalStateException | ClassCastException | NullPointerException | UnsupportedOperationException e) {
             throw new IllegalArgumentException("malformed generator: " + e.getMessage(), e);
         }
     }
 
-    static GeneratorSpec parse(NoiseWorldSource.Dimension dim, JsonObject generator, WorldgenData data, RegistrySet registries) {
+    static GeneratorSpec parse(String levelKey, JsonObject generator, WorldgenData data, RegistrySet registries) {
         if (generator == null) throw new IllegalArgumentException("No key generator");
         String type = generator.has("type") ? id(generator.get("type")) : "";
         switch (type) {
@@ -76,7 +82,7 @@ public record GeneratorSpec(String settingsId, JsonObject inlineSettings, Biomes
         Biomes biomes = biomes(generator.getAsJsonObject("biome_source"), data, registries);
         JsonElement settings = generator.get("settings");
         if (settings == null) throw new IllegalArgumentException("No key settings");
-        if (settings.isJsonObject()) return new GeneratorSpec("furnace:inline/" + dim.name().toLowerCase(java.util.Locale.ROOT), settings.getAsJsonObject(), biomes, null);
+        if (settings.isJsonObject()) return new GeneratorSpec("furnace:inline/" + levelKey.replace(':', '/'), settings.getAsJsonObject(), biomes, null);
         String settingsId = id(settings);
         if (!data.hasNoiseSettings(settingsId)) throw new IllegalArgumentException("unknown noise settings " + settingsId);
         return new GeneratorSpec(settingsId, null, biomes, null);
@@ -184,6 +190,52 @@ public record GeneratorSpec(String settingsId, JsonObject inlineSettings, Biomes
         return new ArrayList<>(seen);
     }
 
+    /** 이 생성기의 계열 — 네더·엔드의 노이즈 설정을 그대로 쓰면 그 차원, 아니면 오버월드. 바닐라에는 없는 구분이라 지형에는 쓰이지 않는다. */
+    public NoiseWorldSource.Dimension family() {
+        for (var d : NoiseWorldSource.Dimension.values()) if (d.noiseSettingsId().equals(settingsId)) return d;
+        return NoiseWorldSource.Dimension.OVERWORLD;
+    }
+
+    /** 팩의 차원 정의(dimension/*.json) → level.dat 에 적는 compound. 정수는 Int(바이트는 참·거짓 자리), 소수는 Double. */
+    public static NbtCompound stemNbt(JsonElement stem) {
+        if (nbt(stem) instanceof NbtCompound c) return c;
+        throw new IllegalArgumentException("not a JSON object");
+    }
+
+    private static Object nbt(JsonElement e) {
+        if (e instanceof JsonObject o) {
+            NbtCompound c = new NbtCompound();
+            for (var en : o.entrySet()) if (!en.getValue().isJsonNull()) c.put(en.getKey(), nbt(en.getValue()));
+            return c;
+        }
+        if (e instanceof JsonArray a) {
+            List<Object> items = new ArrayList<>(a.size());
+            for (JsonElement x : a) items.add(nbt(x));
+            boolean mixed = items.stream().anyMatch(Double.class::isInstance);   // [0, 0.5] 처럼 섞인 수는 모두 소수로(NBT 목록은 한 종류)
+            NbtList l = new NbtList(items.isEmpty() ? NbtIo.TAG_END : mixed ? NbtIo.TAG_DOUBLE : tag(items.get(0)));
+            for (Object x : items) {
+                Object v = mixed && x instanceof Number n ? n.doubleValue() : x;
+                if (tag(v) != (mixed ? NbtIo.TAG_DOUBLE : tag(items.get(0)))) throw new IllegalArgumentException("a list mixes value types");
+                l.add(v);
+            }
+            return l;
+        }
+        JsonPrimitive p = e.getAsJsonPrimitive();
+        if (p.isString()) return p.getAsString();
+        if (p.isBoolean()) return (byte) (p.getAsBoolean() ? 1 : 0);
+        double d = p.getAsDouble();
+        if (d == Math.rint(d) && Math.abs(d) <= Integer.MAX_VALUE && !p.getAsString().contains(".")) return (int) d;
+        return d;
+    }
+
+    private static byte tag(Object v) {
+        if (v instanceof Byte) return NbtIo.TAG_BYTE;
+        if (v instanceof Integer) return NbtIo.TAG_INT;
+        if (v instanceof Double) return NbtIo.TAG_DOUBLE;
+        if (v instanceof String) return NbtIo.TAG_STRING;
+        return v instanceof NbtList ? NbtIo.TAG_LIST : NbtIo.TAG_COMPOUND;
+    }
+
     /** NBT → JSON(바닐라 코덱이 level.dat 에 쓴 것을 그대로 읽는다). 바이트는 참·거짓이다(이 정의에 바이트 정수는 없다). */
     private static JsonElement json(Object v) {
         if (v instanceof NbtCompound c) {
@@ -194,6 +246,11 @@ public record GeneratorSpec(String settingsId, JsonObject inlineSettings, Biomes
         if (v instanceof NbtList l) {
             JsonArray a = new JsonArray();
             for (Object x : l.items()) a.add(json(x));
+            return a;
+        }
+        if (v instanceof int[] ints) {   // NbtOps 는 정수 목록을 배열 태그로 적는다
+            JsonArray a = new JsonArray();
+            for (int i : ints) a.add(i);
             return a;
         }
         if (v instanceof Byte b) return new JsonPrimitive(b != 0);

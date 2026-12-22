@@ -764,6 +764,19 @@ public final class ShimGenerator {
             sb.append(in).append("    throw org.domi.furnace.compat.nms.NmsShell.unsupported(\"").append(n.replace('/', '.')).append('#').append(m.name()).append(m.desc()).append("\");\n");
             sb.append(in).append("}\n");
         }
+        // 바닐라가 직접 쓴 equals·hashCode·toString 은 final 이 아니다 — javac 가 만들면 final 이라 틀에 적어 모양을 맞춘다
+        if (c.isRecord()) {
+            for (String m : lock.explicitObjectMethods.getOrDefault(n, List.of())) {
+                String head = switch (m) {
+                    case "equals" -> "boolean equals(Object o)";
+                    case "hashCode" -> "int hashCode()";
+                    default -> "String toString()";
+                };
+                sb.append(in).append(mark).append("@Override\n").append(in).append("public ").append(head).append(" {\n");
+                sb.append(in).append("    throw org.domi.furnace.compat.nms.NmsShell.unsupported(\"").append(n.replace('/', '.')).append('#').append(m).append("\");\n");
+                sb.append(in).append("}\n");
+            }
+        }
         for (ShimLock.Member m : stubsFor.getOrDefault(n, List.of())) {
             ShimLock.Member concrete = new ShimLock.Member('M', n, m.name(), m.desc(), m.access() & ~0x0400 & ~0x0200, m.signature());
             sb.append(in).append(mark).append("@Override\n");

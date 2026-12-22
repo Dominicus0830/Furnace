@@ -12,6 +12,9 @@ class Item {
 
     private static final ConcurrentHashMap<String, Item> BY_KEY = new ConcurrentHashMap<>();
 
+    /** 바닐라 BY_BLOCK: 블록 → 그 블록을 놓는 아이템(블록 아이템 생성자가 채우는 표 — 블록 아이템이 없는 블록은 없다). */
+    public static final java.util.Map<net.minecraft.world.level.block.Block, Item> BY_BLOCK = org.domi.furnace.compat.nms.NmsItemFields.byBlock();
+
     /** 공기(빈 스택의 종류). */
     static final Item AIR = byKey("minecraft:air");
 
