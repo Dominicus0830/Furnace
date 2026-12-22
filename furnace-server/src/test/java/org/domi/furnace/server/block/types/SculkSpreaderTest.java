@@ -25,7 +25,7 @@ class SculkSpreaderTest {
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
     }
 
-    static final class Lvl extends BlockPlacementTest.TestLevel {
+    static class Lvl extends BlockPlacementTest.TestLevel {
         long time = 100;
         final LevelServices svc = new LevelServices.Delegating(LevelServices.DEFAULT) {
             @Override public long gameTime() { return time; }
@@ -92,6 +92,24 @@ class SculkSpreaderTest {
                 }
         assertTrue(sculk > 1, "여러 칸이 스컬크가 됐다: " + sculk);
         return new String[] {sb.toString(), Long.toString(r.nextLong())};
+    }
+
+    @Test
+    void sculkBloomEventCanRechargeOrCancelNewCursors() {
+        var answer = new int[] {-1};
+        var l = new Lvl() {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override public int sculkBloom(String d, Pos p, int charge) { return answer[0]; }
+                };
+            }
+        };
+        SculkSpreader sp = SculkSpreader.createLevelSpreader();
+        sp.addCursors(l, AIR, 5);
+        assertTrue(sp.getCursors().isEmpty(), "취소하면 덩어리가 안 생긴다");
+        answer[0] = 7;
+        sp.addCursors(l, AIR, 5);
+        assertEquals(7, sp.getCursors().get(0).getCharge(), "처리기가 정한 전하");
     }
 
     @Test

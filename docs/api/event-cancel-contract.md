@@ -118,6 +118,10 @@
 | `BellRevealRaiderEvent` | `SERVER_DRIVEN` | - | 종이 울려 습격자 하나를 빛나게 하기 직전(취소하면 그 습격자만 빛나지 않는다; 일괄 거르기는 BellResonateEvent 목록) |
 | `BlockDispenseArmorEvent` | `SERVER_DRIVEN` | - | 발사기가 앞 생물에게 갑옷을 입히기 직전(취소하면 입히지 않고 아이템을 던진다; 아이템을 바꾸면 스택은 줄지 않고 바뀐 아이템의 다른 발사 동작이 있으면 그것이 대신 돈다) |
 | `BlockFertilizeEvent` | `SERVER_DRIVEN` | - | 뼛가루(플레이어·발사기)가 자라게 한 블록 목록(취소하면 아무것도 안 바뀌고 뼛가루는 이미 줄어 있다; 나무면 StructureGrowEvent 와 같은 목록) |
+| `SpongeAbsorbEvent` | `SERVER_DRIVEN` | - | 스펀지가 빨아들일 물·해초(취소하면 그대로고 스펀지도 안 젖는다) |
+| `PlayerShearBlockEvent` | `SERVER_DRIVEN` | - | 가위로 깎는 호박·벌집(블록·아이템·가위 내구도 그대로) |
+| `BlockReceiveGameEvent` | `SERVER_DRIVEN` | - | 진동을 받는 것(취소하면 감지체·워든이 반응하지 않는다) |
+| `SculkBloomEvent` | `SERVER_DRIVEN` | - | 스컬크 촉매의 새 덩어리(취소하면 안 생긴다) |
 | `SignChangeEvent` | `SERVER_DRIVEN` | - | 표지판 글(취소하면 그대로) |
 | `EntityCompostItemEvent` | `SERVER_DRIVEN` | - | 퇴비 아이템, 퇴비통 단계 |
 | `PlayerBedEnterEvent` | `SERVER_DRIVEN` | - | 잠자기, 침대 점유. (리스폰 지점은 바닐라처럼 이벤트 앞 단계에서 이미 정해진다. Paper 처럼 못 자는 이유(`result`)가 있어도 불리고, `useBed` ALLOW 는 그 이유를 무시하고 잠든다) |
