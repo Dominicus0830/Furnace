@@ -31,7 +31,7 @@ public class CraftMetaShield extends CraftMetaItem implements ShieldMeta, BlockS
 
     private CraftMetaShield(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc, boolean normalize) {
         super(work, flags, pdc);
-        if (normalize) PatternLayers.normalize(this);
+        if (normalize) CraftMetaBanner.normalizePatterns(this);
     }
 
     @Override
@@ -50,25 +50,25 @@ public class CraftMetaShield extends CraftMetaItem implements ShieldMeta, BlockS
     }
 
     @Override
-    public List<Pattern> getPatterns() { return PatternLayers.load(this); }
+    public List<Pattern> getPatterns() { return CraftMetaBanner.loadPatterns(this); }
 
     @Override
-    public void setPatterns(List<Pattern> patterns) { PatternLayers.store(this, new ArrayList<>(patterns)); }
+    public void setPatterns(List<Pattern> patterns) { CraftMetaBanner.storePatterns(this, new ArrayList<>(patterns)); }
 
     @Override
-    public void addPattern(Pattern pattern) { PatternLayers.add(this, pattern); }
+    public void addPattern(Pattern pattern) { CraftMetaBanner.addPattern(this, pattern); }
 
     @Override
-    public Pattern getPattern(int i) { return PatternLayers.load(this).get(i); }
+    public Pattern getPattern(int i) { return CraftMetaBanner.loadPatterns(this).get(i); }
 
     @Override
-    public Pattern removePattern(int i) { return PatternLayers.remove(this, i); }
+    public Pattern removePattern(int i) { return CraftMetaBanner.removePattern(this, i); }
 
     @Override
-    public void setPattern(int i, Pattern pattern) { PatternLayers.set(this, i, pattern); }
+    public void setPattern(int i, Pattern pattern) { CraftMetaBanner.setPattern(this, i, pattern); }
 
     @Override
-    public int numberOfPatterns() { return PatternLayers.load(this).size(); }
+    public int numberOfPatterns() { return CraftMetaBanner.loadPatterns(this).size(); }
 
     @Override
     public boolean hasBlockState() { return getBaseColor() != null || numberOfPatterns() > 0; }
@@ -107,7 +107,7 @@ public class CraftMetaShield extends CraftMetaItem implements ShieldMeta, BlockS
     void serializeKind(Map<String, Object> out) {
         DyeColor base = getBaseColor();
         if (base != null) out.put("base-color", base.toString());
-        PatternLayers.serialize(this, out);
+        CraftMetaBanner.serializePatterns(this, out);
     }
 
     @Override
@@ -117,6 +117,6 @@ public class CraftMetaShield extends CraftMetaItem implements ShieldMeta, BlockS
             if (!(base instanceof String name)) throw new IllegalArgumentException("base-color(" + base + ") is not a valid " + String.class);
             setBaseColor(DyeColor.valueOf(name));
         }
-        PatternLayers.deserialize(this, map);
+        CraftMetaBanner.deserializePatterns(this, map);
     }
 }
