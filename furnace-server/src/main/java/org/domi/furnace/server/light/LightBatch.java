@@ -26,9 +26,9 @@ public final class LightBatch implements LightWorld {
         }
     }
 
-    /** 바뀐 빛 섹션 표시를 받는 쪽(ChunkHolder.sectionLightChanged 와 같은 꼴 — 키 = sx<<32 | sz, {하늘빛, 블록빛} 마스크). */
+    /** 바뀐 빛 섹션 표시를 받는 쪽(ChunkHolder.sectionLightChanged 와 같은 꼴 — 키 = sx<<32 | sz, 표시 = {@link LightMarks}). */
     public interface Marks {
-        void mark(long chunkKey, long skyMask, long blockMask);
+        void mark(long chunkKey, long[] marks);
     }
 
     private final int minY, maxY, unloadedState;
@@ -41,7 +41,7 @@ public final class LightBatch implements LightWorld {
     private int size;
     private final List<Column> columns = new ArrayList<>();
 
-    // 바뀐 섹션 표시(작업 안에서 모은다): 키 → {하늘빛, 블록빛}
+    // 바뀐 섹션 표시(작업 안에서 모은다): 키 → LightMarks
     private final java.util.HashMap<Long, long[]> marks = new java.util.HashMap<>();
     private int lastX = Integer.MIN_VALUE, lastY, lastZ;
     private boolean lastSky;
@@ -90,7 +90,7 @@ public final class LightBatch implements LightWorld {
     /** 계산이 끝난 뒤 region 스레드에서: 바꾼 빛을 보이는 쪽에 넣고 바뀐 섹션 표시를 넘긴다. */
     public void publish(Marks out) {
         for (Column c : columns) c.copy.publishTo(c.visible);
-        for (var e : marks.entrySet()) out.mark(e.getKey(), e.getValue()[0], e.getValue()[1]);
+        for (var e : marks.entrySet()) out.mark(e.getKey(), e.getValue());
     }
 
     // ------------------------------------------------------------------ LightWorld
@@ -142,7 +142,7 @@ public final class LightBatch implements LightWorld {
             long key = (long) sx << 32 | (sz & 0xFFFFFFFFL);
             int idx = sy - base;
             if (idx < 0 || idx >= count) continue;
-            marks.computeIfAbsent(key, k -> new long[2])[sky ? 0 : 1] |= 1L << idx;
+            LightMarks.set(marks.computeIfAbsent(key, k -> LightMarks.create(count)), idx, sky);
         }
     }
 

@@ -639,9 +639,12 @@ public final class CraftServer implements Server {
         // Paper: 폴더에 level.dat 이 있으면 저장된 생성기·구조물·시드를 쓴다(설명서의 type·generatorSettings·generateStructures·seed 는 새 월드만)
         var stored = f().storedWorldCreator(name);
         // 공급자·생성기의 WorldInfo: 서버가 생성기를 만들기 직전에 채우고(prepare — 시드는 level.dat 의 것), 월드가 생기면 그 CraftWorld 를 따른다
+        // 높이는 그 환경의 기본 월드와 같다(Paper: 같은 LevelStem 의 차원 타입 — 데이터 팩이 바꿨을 수 있다)
+        World base = getWorlds().stream().filter(w -> w.getEnvironment() == creator.environment()).findFirst().orElse(null);
+        boolean normal = env == org.domi.furnace.api.world.WorldEnvironment.NORMAL;
         var info = provider == null && generator == null ? null : org.domi.furnace.compat.paper.BukkitBiomeProviders.worldInfo(name,
                 creator.environment(), stored != null && stored.seed().isPresent() ? stored.seed().getAsLong() : creator.seed(),
-                env == org.domi.furnace.api.world.WorldEnvironment.NORMAL ? -64 : 0, env == org.domi.furnace.api.world.WorldEnvironment.NORMAL ? 320 : 256);
+                base != null ? base.getMinHeight() : normal ? -64 : 0, base != null ? base.getMaxHeight() : normal ? 320 : 256);
         if (provider == null && generator != null) provider = generator.getDefaultBiomeProvider(info);   // CraftServer: 생성기의 기본 공급자
         var biomes = provider == null ? null : org.domi.furnace.compat.paper.BukkitBiomeProviders.adapt(provider, info);
         var hooks = generator == null ? null : org.domi.furnace.compat.paper.BukkitChunkGenerators.adapt(generator, info);   // CustomChunkGenerator

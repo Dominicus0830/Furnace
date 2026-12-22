@@ -117,14 +117,15 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         this.pipeline           = new ChunkPipeline(this, poolFrom);
     }
 
-    /**
-     * 오버월드 NoiseWorldSource 를 생성한다.
-     *
-     * @param seed       월드 시드
-     * @param reg        블록 레지스트리 (state id 해석용)
-     * @param registries 바이옴 레지스트리 (BiomeSampler 로드용)
-     */
-    /** 차원별 생성 설정 — 노이즈 설정 id, 차원 높이(dimension_type), 바이옴 파라미터 목록. */
+    /** 월드 높이(LevelHeightAccessor) — 최저 y 와 섹션 수. */
+    public record LevelHeight(int minY, int sectionCount) {
+        /** 기본 월드에서 그 차원의 높이(데이터 팩이 차원 타입을 바꿨으면 바뀐 것). */
+        public static LevelHeight of(Dimension dim) { return org.domi.furnace.server.world.DimensionType.byLevelKey(dim.levelId).levelHeight(); }
+
+        public int height() { return sectionCount * 16; }
+    }
+
+    /** 차원별 생성 설정 — 노이즈 설정 id, 바닐라 차원 높이(dimension_type — 데이터 팩이 없을 때), 바이옴 파라미터 목록. */
     public enum Dimension {
         OVERWORLD("minecraft:overworld", -64, 24, "biome_parameters.json", "minecraft:overworld", ""),
         NETHER("minecraft:nether", 0, 16, "biome_parameters_nether.json", "minecraft:the_nether", "DIM-1"),
@@ -181,7 +182,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     /** level.dat 의 생성기 정의로 만든다(바닐라 프리셋에 없는 바이옴 배치·노이즈 설정). 데이터 팩이 그 차원을 정의했으면 그쪽이 먼저다. */
     public static NoiseWorldSource of(Dimension dim, GeneratorSpec spec, long seed, BlockRegistry reg, RegistrySet registries) {
-        return create(dim, spec.settingsId(), seed, reg, registries, null, spec.flat(), null, null, spec);
+        return create(dim, spec.settingsId(), seed, reg, registries, null, spec.flat(), null, null, spec, null);
     }
 
     /**
@@ -227,8 +228,14 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
      */
     public static NoiseWorldSource flat(long seed, BlockRegistry reg, RegistrySet registries, FlatSpec spec,
                                         org.domi.furnace.api.worldgen.BiomeProvider provider) {
+        return flat(seed, reg, registries, spec, provider, null);
+    }
+
+    /** level 은 월드 높이(null 이면 오버월드 것). */
+    public static NoiseWorldSource flat(long seed, BlockRegistry reg, RegistrySet registries, FlatSpec spec,
+                                        org.domi.furnace.api.worldgen.BiomeProvider provider, LevelHeight level) {
         if (registries.indexOf("minecraft:worldgen/biome", spec.biome()) < 0) throw new IllegalArgumentException("unknown biome: " + spec.biome());
-        return create(Dimension.OVERWORLD, "minecraft:overworld", seed, reg, registries, provider != null ? null : spec.biome(), spec, null, provider);
+        return create(Dimension.OVERWORLD, "minecraft:overworld", seed, reg, registries, provider != null ? null : spec.biome(), spec, null, provider, null, level);
     }
 
     /**
@@ -237,6 +244,12 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
      */
     public static NoiseWorldSource create(Dimension dim, String noiseSettings, long seed, BlockRegistry reg, RegistrySet registries, String fixedBiome,
                                           org.domi.furnace.api.worldgen.BiomeProvider provider) {
+        return create(dim, noiseSettings, seed, reg, registries, fixedBiome, provider, null);
+    }
+
+    /** level 은 월드 높이(null 이면 그 차원 것). */
+    public static NoiseWorldSource create(Dimension dim, String noiseSettings, long seed, BlockRegistry reg, RegistrySet registries, String fixedBiome,
+                                          org.domi.furnace.api.worldgen.BiomeProvider provider, LevelHeight level) {
         if (dim == Dimension.OVERWORLD && !knownNoiseSettings(noiseSettings)) {
             throw new IllegalArgumentException("unsupported overworld noise settings: " + noiseSettings);
         }
@@ -246,7 +259,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         if (provider == null && fixedBiome != null && registries.indexOf("minecraft:worldgen/biome", fixedBiome) < 0) {
             throw new IllegalArgumentException("unknown biome: " + fixedBiome);
         }
-        return create(dim, noiseSettings, seed, reg, registries, provider != null ? null : fixedBiome, null, null, provider);
+        return create(dim, noiseSettings, seed, reg, registries, provider != null ? null : fixedBiome, null, null, provider, null, level);
     }
 
     /** FlatLevelSource 의 생성 문맥 값(ChunkGenerator.getMinY / getGenDepth / getSeaLevel). */
@@ -295,13 +308,17 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     private static NoiseWorldSource create(Dimension dim, String noiseSettingsId, long seed, BlockRegistry reg, RegistrySet registries, String fixedBiome,
                                            FlatSpec flat, ChunkPipeline poolFrom, org.domi.furnace.api.worldgen.BiomeProvider biomeProvider) {
-        return create(dim, noiseSettingsId, seed, reg, registries, fixedBiome, flat, poolFrom, biomeProvider, null);
+        return create(dim, noiseSettingsId, seed, reg, registries, fixedBiome, flat, poolFrom, biomeProvider, null, null);
     }
 
-    /** levelSpec: level.dat 이 적은 생성기 정의(바닐라 프리셋이면 null). 데이터 팩의 차원 정의가 있으면 받은 설정 전부보다 그것이 먼저다. */
+    /**
+     * levelSpec: level.dat 이 적은 생성기 정의(바닐라 프리셋이면 null). 데이터 팩의 차원 정의가 있으면 받은 설정 전부보다 그것이 먼저다.
+     * lv: 월드 높이(null 이면 기본 월드의 그 차원 것 — 데이터 팩이 바꿨을 수 있다).
+     */
     private static NoiseWorldSource create(Dimension dim, String noiseSettingsId, long seed, BlockRegistry reg, RegistrySet registries, String fixedBiome,
                                            FlatSpec flat, ChunkPipeline poolFrom, org.domi.furnace.api.worldgen.BiomeProvider biomeProvider,
-                                           GeneratorSpec levelSpec) {
+                                           GeneratorSpec levelSpec, LevelHeight lv) {
+        if (lv == null) lv = LevelHeight.of(dim);
         WorldgenData data = WorldgenData.load("worldgen/" + GameVersion.RESOURCE_TAG);
         GeneratorSpec spec = GeneratorSpec.fromPacks(dim, data, registries);
         if (spec == null) spec = levelSpec;
@@ -315,10 +332,14 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         JsonObject settingsJson = data.noiseSettings(noiseSettingsId);
         NoiseSettings settings = NoiseSettings.fromJson(noiseSettingsId, settingsJson);
         // WorldGenerationContext: minGenY = max(차원 min, 생성기 min), genDepth = min(차원 높이, 노이즈 높이)
-        int genMinY = Math.max(dim.minY, flat != null ? FLAT_MIN_Y : settings.minY());
-        int genDepth = Math.min(dim.sectionCount * 16, flat != null ? FLAT_GEN_DEPTH : settings.height());
-        settings = settings.clampTo(dim.minY, dim.sectionCount * 16);
+        int genMinY = Math.max(lv.minY(), flat != null ? FLAT_MIN_Y : settings.minY());
+        int genDepth = Math.min(lv.height(), flat != null ? FLAT_GEN_DEPTH : settings.height());
+        settings = settings.clampTo(lv.minY(), lv.height());
         NoiseRouter router = NoiseRouter.build(data, settings, seed);
+        // 차원이 노이즈 범위보다 넓으면 그 밖의 쿼트에도 바이옴이 있다(장식 목록도 거기서 고른다) — 노이즈 청크의 기후 표에는 없는 자리다.
+        // 네더·엔드 기본값(노이즈 128칸)은 기후가 y 에 매이지 않아 표로 충분하다.
+        if (settings.minY() != lv.minY() || settings.height() < lv.height()
+                && (!noiseSettingsId.equals(dim.noiseSettingsId()) || !lv.equals(LevelHeight.of(dim)))) router.useExactClimate();
 
         int stoneId = NoiseSettings.state(reg, settingsJson, "default_block");  // overworld stone, nether netherrack
         int waterId = NoiseSettings.state(reg, settingsJson, "default_fluid");  // 기본 유체(네더는 용암)
@@ -332,10 +353,10 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         // 플러그인 바이옴 공급자(CraftBukkit CustomWorldChunkManager): 바이옴 원천 자리만 바꾼다 — 노이즈 설정·지형은 그대로
         // 평지는 기후 0(바닐라 평지의 RandomState 는 NoiseGeneratorSettings.dummy())
         ProvidedBiomes provided = biomeProvider == null ? null : new ProvidedBiomes(biomeProvider, registries, flat != null ? null : router);
-        BiomeSampler biomeSampler = provided != null ? BiomeSampler.provided(provided, dim.sectionCount, dim.minY)
-                                  : source0 != null ? BiomeSampler.of(source0, registries, router, dim.sectionCount, dim.minY)
-                                  : dim == Dimension.END ? BiomeSampler.theEnd(registries, router, dim.sectionCount)
-                                                         : BiomeSampler.load(params, registries, dim.sectionCount).minY(dim.minY);
+        BiomeSampler biomeSampler = provided != null ? BiomeSampler.provided(provided, lv.sectionCount(), lv.minY())
+                                  : source0 != null ? BiomeSampler.of(source0, registries, router, lv.sectionCount(), lv.minY())
+                                  : dim == Dimension.END ? BiomeSampler.theEnd(registries, router, lv.sectionCount())
+                                                         : BiomeSampler.load(params, registries, lv.sectionCount()).minY(lv.minY());
 
         java.util.List<String> biomeEntries = registries.entries("minecraft:worldgen/biome");
         String[] registryBiomeNames = biomeEntries.toArray(new String[0]);
@@ -357,7 +378,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         };
         // 바닐라는 possibleBiomes 의 바이옴에만 adjustGenerationSettings 를 부른다: 공급자 목록에 평지 바이옴이 없으면 층을 지우지 않는다
         FlatLayers flatLayers = flat != null ? FlatLayers.of(flat, reg, provided == null || possible.contains(flat.biome())) : null;
-        FeaturePlacer featurePlacer = loadFeaturePlacer(data, possible, biomeEntries, reg, seed, genMinY, genDepth,
+        FeaturePlacer featurePlacer = loadFeaturePlacer(data, possible, biomeEntries, reg, seed, genMinY, genDepth, flat != null ? FLAT_GEN_DEPTH : settings.ownHeight(),
                 flat != null ? FLAT_SEA_LEVEL : settings.seaLevel(), router, flatLayers == null ? null : b -> flatLayers.generationSteps(data, b));
         StructurePlacementCatalog structurePlacementCatalog = StructurePlacementCatalog.load(data);
         List<SpawnTarget> spawnTargets = loadSpawnTargets(settingsJson);
@@ -379,7 +400,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         source.flatSpec = flat;
         source.levelSpec = levelSpec;
         source.dimension = dim;
-        surfaceSystem.attachChunkBiomes(source.chunkBiomeSource(), dim.minY, dim.sectionCount * 16);
+        source.levelMinY = lv.minY();
+        source.levelSections = lv.sectionCount();
+        surfaceSystem.attachChunkBiomes(source.chunkBiomeSource(), lv.minY(), lv.height());
         source.flatLayers = flatLayers;
         source.fixedBiomeName = provided != null ? null : fixedBiome;
         source.biomeProvider = biomeProvider;
@@ -388,6 +411,8 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     }
 
     private Dimension dimension = Dimension.OVERWORLD;
+    /** 월드 높이(차원 타입의 min_y, height / 16) — 노이즈가 채우는 높이보다 클 수 있고 나머지는 공기다. */
+    private int levelMinY, levelSections;
     // 만든 설정(freshCopy 가 같은 것을 다시 만든다)
     private String noiseSettingsId;
     private RegistrySet registries;
@@ -405,7 +430,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     @Override
     public NoiseWorldSource freshCopy(long newSeed, org.domi.furnace.api.worldgen.BiomeProvider biomes) {
         org.domi.furnace.api.worldgen.BiomeProvider p = biomes != null ? biomes : biomeProvider;
-        NoiseWorldSource n = create(dimension, noiseSettingsId, newSeed, reg, registries, p != null ? null : fixedBiomeName, flatSpec, pipeline, p, levelSpec);
+        NoiseWorldSource n = create(dimension, noiseSettingsId, newSeed, reg, registries, p != null ? null : fixedBiomeName, flatSpec, pipeline, p, levelSpec, new LevelHeight(levelMinY, levelSections));
         n.structureEngine().setStructuresEnabled(structureEngine.structuresEnabled());
         n.structureEngine().templateManager(structureEngine.templateManager());
         GenHooks h = genHooks;
@@ -443,7 +468,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
      * 있어, 동률이면 그 청크의 sampleChunk 배열을 읽는다(SurfaceSystem.storedBiome 과 같은 방식). 아무 스레드.
      */
     public String storedBiomeAtQuart(int qx, int qy, int qz) {
-        int dq0 = dimension.minY >> 2, dqN = dimension.sectionCount * 4;
+        int dq0 = levelMinY >> 2, dqN = levelSections * 4;
         int y = Math.max(dq0, Math.min(dq0 + dqN - 1, qy));
         ReplacedGenerator o = override;
         if (o != null) return o.noiseBiome(qx, y, qz);
@@ -464,9 +489,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     @Override public String fixedBiome() { return dimension == Dimension.OVERWORLD ? fixedBiomeName : null; }
 
-    @Override public int levelMinY() { return dimension.minY; }
+    @Override public int levelMinY() { return levelMinY; }
 
-    @Override public int levelMaxY() { return dimension.minY + dimension.sectionCount * 16; }
+    @Override public int levelMaxY() { return levelMinY + levelSections * 16; }
 
     /** 평지 생성기(FlatLevelSource)인가. */
     public boolean isFlat() { return flatLayers != null; }
@@ -475,7 +500,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     public int flatBiomeId() { return flatLayers != null ? flatBiomeId : -1; }
 
     /** 평지: 맨 위 층 바로 위 y(스폰 기준 — 예전 SuperflatWorldSource.surfaceY 와 같다). */
-    public int flatSurfaceY() { return dimension.minY + Math.min(flatLayers.states().length, dimension.sectionCount * 16); }
+    public int flatSurfaceY() { return levelMinY + Math.min(flatLayers.states().length, levelSections * 16); }
 
     /**
      * 평지 층(FlatLevelGeneratorSettings.getLayers): 아래부터 펼친 상태. adjustGenerationSettings 가 MOTION_BLOCKING 이 아닌 층을
@@ -565,10 +590,10 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     private static FeaturePlacer loadFeaturePlacer(
             WorldgenData data, List<String> possibleBiomes, List<String> registryOrder, BlockRegistry reg, long seed,
-            int genMinY, int genDepth, int seaLevel, NoiseRouter router,
+            int genMinY, int genDepth, int generatorDepth, int seaLevel, NoiseRouter router,
             java.util.function.Function<String, List<List<Object>>> stepsOf) {
         try {
-            BiomeFeatureData biomeFeatureData = BiomeFeatureData.load(data, possibleBiomes, registryOrder, reg, genMinY, genDepth, seaLevel, stepsOf);
+            BiomeFeatureData biomeFeatureData = BiomeFeatureData.load(data, possibleBiomes, registryOrder, reg, genMinY, genDepth, generatorDepth, seaLevel, stepsOf);
             return new FeaturePlacer(seed, biomeFeatureData, FeatureSorter.build(biomeFeatureData), reg, router.random());
         } catch (IllegalArgumentException e) {
             if (e.getMessage() != null && e.getMessage().startsWith("Worldgen resource not found:")) {
@@ -894,13 +919,13 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         GenHooks hooks = genHooks;
         boolean vanillaNoise = hooks == null || hooks.vanilla(org.domi.furnace.api.worldgen.GenerationStage.NOISE, chunkX, chunkZ);
         // 바닐라 노이즈를 끈 청크는 공기에서 시작한다(바이옴은 그대로 샘플한다)
-        int[] blockIds = vanillaNoise ? nc.generateBlockIds(stoneId, aquifer) : new int[dimension.sectionCount * 4096];
+        int[] blockIds = vanillaNoise ? nc.generateBlockIds(stoneId, aquifer) : new int[levelSections * 4096];
 
-        ChunkColumn col = new ChunkColumn(0, reg.directBits(), biomeDirectBits, dimension.minY, dimension.sectionCount);
-        if (blockIds.length != dimension.sectionCount * 4096) {
+        ChunkColumn col = new ChunkColumn(0, reg.directBits(), biomeDirectBits, levelMinY, levelSections);
+        if (blockIds.length != levelSections * 4096) {
             // 노이즈 높이가 차원 높이보다 낮다(네더 0..127 / 차원 0..255) — 나머지는 공기.
-            int[] full = new int[dimension.sectionCount * 4096];
-            System.arraycopy(blockIds, 0, full, (minY - dimension.minY) * 256, blockIds.length);
+            int[] full = new int[levelSections * 4096];
+            System.arraycopy(blockIds, 0, full, (minY - levelMinY) * 256, blockIds.length);
             blockIds = full;
         }
 
@@ -923,11 +948,11 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     /** FlatLevelSource.fillFromNoise: 남은(null 이 아닌) 층을 차원 최저 높이부터 채운다. 표면 규칙·대수층 없음. */
     private Generated generateFlat(int chunkX, int chunkZ) {
-        int[] blockIds = new int[dimension.sectionCount * 4096];
+        int[] blockIds = new int[levelSections * 4096];
         GenHooks hooks = genHooks;
         if (hooks == null || hooks.vanilla(org.domi.furnace.api.worldgen.GenerationStage.NOISE, chunkX, chunkZ)) {
             int[] filled = flatLayers.filled();
-            for (int i = 0, n = Math.min(filled.length, dimension.sectionCount * 16); i < n; i++) {
+            for (int i = 0, n = Math.min(filled.length, levelSections * 16); i < n; i++) {
                 if (filled[i] >= 0) java.util.Arrays.fill(blockIds, i * 256, i * 256 + 256, filled[i]);
             }
         }
@@ -935,10 +960,10 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         if (biomeProvider != null) {
             biomeIds = biomeSampler.sampleChunk(chunkX, chunkZ, null);   // 공급자(기후 0) — 바닐라 fillBiomesFromNoise 순서
         } else {
-            biomeIds = new int[dimension.sectionCount * 64];
+            biomeIds = new int[levelSections * 64];
             java.util.Arrays.fill(biomeIds, flatBiomeId);
         }
-        ChunkColumn col = new ChunkColumn(0, reg.directBits(), biomeDirectBits, dimension.minY, dimension.sectionCount);
+        ChunkColumn col = new ChunkColumn(0, reg.directBits(), biomeDirectBits, levelMinY, levelSections);
         col.loadGenerated(blockIds, biomeIds);
         if (hooks != null) {
             hooks.chunkStage(org.domi.furnace.api.worldgen.GenerationStage.NOISE, col, chunkX, chunkZ, biomeIds);
@@ -991,7 +1016,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
             carverHook(col, chunkX, chunkZ, biomeIds);
             return;
         }
-        CarvingMask mask = new CarvingMask(settings.minY(), settings.height());
+        CarvingMask mask = new CarvingMask(settings.minY(), settings.genDepth());
         Aquifer aquifer = reuse != null ? reuse : settings.aquifersEnabled()
             ? new NoiseBasedAquifer(nc, chunkX, chunkZ, router, settings, router.aquiferRandom(), stoneId, waterId, lavaId)
             : new DisabledAquifer(settings.seaLevel(), settings.lavaFloorY(), waterId, lavaId);
@@ -1174,9 +1199,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     // ---- TerrainAccess ----
     @Override public int seaLevel() { return flatLayers != null ? FLAT_SEA_LEVEL : settings.seaLevel(); }
 
-    @Override public int minY() { return flatLayers != null ? FLAT_MIN_Y : settings.minY(); }
+    @Override public int minY() { return flatLayers != null ? FLAT_MIN_Y : settings.ownMinY(); }
 
-    @Override public int genDepth() { return flatLayers != null ? FLAT_GEN_DEPTH : settings.height(); }
+    @Override public int genDepth() { return flatLayers != null ? FLAT_GEN_DEPTH : settings.ownHeight(); }
 
     @Override
     public int firstOccupiedHeight(int heightmap, int blockX, int blockZ) {
@@ -1208,14 +1233,14 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
      */
     private int flatBaseHeight(int heightmap) {
         int[] filled = flatLayers.filled();
-        int top = Math.min(filled.length, dimension.minY + dimension.sectionCount * 16);
+        int top = Math.min(filled.length, levelMinY + levelSections * 16);
         for (int i = top - 1; i >= 0; i--) {
             int st = filled[i];
             if (st < 0) continue;
             boolean hit = heightmap == HM_OCEAN_FLOOR_WG ? org.domi.furnace.server.world.BlockAttrs.get().blocksMotion(st) : !ChunkSection.isAir(st);
-            if (hit) return dimension.minY + i + 1;
+            if (hit) return levelMinY + i + 1;
         }
-        return dimension.minY;
+        return levelMinY;
     }
 
     @Override
@@ -1235,16 +1260,16 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     public int nativeBaseBlock(int blockX, int blockY, int blockZ) {
         if (flatLayers != null) {
             // FlatLevelSource.getBaseColumn: 층(null 은 공기), 그 위는 공기
-            int i = blockY - dimension.minY;
+            int i = blockY - levelMinY;
             int[] filled = flatLayers.filled();
-            return i >= 0 && i < filled.length && i < dimension.sectionCount * 16 && filled[i] >= 0 ? filled[i] : ChunkSection.AIR;
+            return i >= 0 && i < filled.length && i < levelSections * 16 && filled[i] >= 0 ? filled[i] : ChunkSection.AIR;
         }
         // 바닐라 NoiseBasedChunkGenerator.getBaseColumn = iterateNoiseColumn: 노이즈·대수층·광맥만, 표면 규칙 없음(높이 질의와 같다).
         // 예전에는 표면 규칙까지 한 청크를 만들어 읽었다 — 네더 화석은 청크마다 이웃 청크 표면을 몇 번씩 새로 만들었고(네더 생성 CPU 의
         // 큰 몫), 오버월드는 표면 규칙이 공기·물에 놓는 블록(빙산·악지 기둥)을 바닥으로 보았다.
         // 높이 질의와 같이 플러그인 NOISE·SURFACE 훅은 보지 않는다(ChunkGenerationHooks 규칙).
-        int i = blockY - dimension.minY;
-        if (i < 0 || i >= dimension.sectionCount * 16) return ChunkSection.AIR;
+        int i = blockY - levelMinY;
+        if (i < 0 || i >= levelSections * 16) return ChunkSection.AIR;
         int cx = Math.floorDiv(blockX, 16);
         int cz = Math.floorDiv(blockZ, 16);
         long key = chunkKey(cx, cz);
@@ -1310,10 +1335,14 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         for (int lz = 0; lz < 16; lz++) {
             for (int lx = 0; lx < 16; lx++) {
                 int column = lz * 16 + lx;
-                int ws = minY, of = minY;
+                int ws = levelMinY, of = levelMinY;   // 채운 것이 없는 기둥: getBaseHeight 는 월드 최저 높이
+                boolean top = false;
                 for (int y = maxY; y >= minY; y--) {
-                    int state = ids[(y - dimension.minY) * 256 + column];
-                    if (ws == minY && !ChunkSection.isAir(state)) ws = y + 1;
+                    int state = ids[(y - levelMinY) * 256 + column];
+                    if (!top && !ChunkSection.isAir(state)) {
+                        ws = y + 1;
+                        top = true;
+                    }
                     if (isSolid(state)) { of = y + 1; break; }
                 }
                 heights[column] = ws - 1;
@@ -1333,9 +1362,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
             ? new NoiseBasedAquifer(nc, chunkX, chunkZ, router, settings, router.aquiferRandom(), stoneId, waterId, lavaId)
             : new DisabledAquifer(seaLevel, lavaFloor, waterId, lavaId);
         int[] blockIds = nc.generateBlockIds(stoneId, aquifer);
-        if (blockIds.length != dimension.sectionCount * 4096) {
-            int[] full = new int[dimension.sectionCount * 4096];
-            System.arraycopy(blockIds, 0, full, (minY - dimension.minY) * 256, blockIds.length);
+        if (blockIds.length != levelSections * 4096) {
+            int[] full = new int[levelSections * 4096];
+            System.arraycopy(blockIds, 0, full, (minY - levelMinY) * 256, blockIds.length);
             blockIds = full;
         }
         return blockIds;
@@ -1517,9 +1546,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     /** 바닐라 ChunkAccess.fillBiomesFromNoise 순서(구역 아래→위, 구역 안 x·y·z)로 채운 청크 바이옴 배열(저장 순서 y·z·x). */
     private int[] overrideChunkBiomes(ReplacedGenerator o, int cx, int cz) {
-        int dq0 = dimension.minY >> 2, n = dimension.sectionCount * 4;
+        int dq0 = levelMinY >> 2, n = levelSections * 4;
         int[] out = new int[n * 16];
-        for (int sec = 0; sec < dimension.sectionCount; sec++) {
+        for (int sec = 0; sec < levelSections; sec++) {
             for (int x = 0; x < 4; x++) {
                 for (int y = 0; y < 4; y++) {
                     for (int z = 0; z < 4; z++) {
@@ -1600,11 +1629,11 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
         @Override public int chunkX() { return cx; }
         @Override public int chunkZ() { return cz; }
-        @Override public int minY() { return dimension.minY; }
-        @Override public int height() { return dimension.sectionCount * 16; }
+        @Override public int minY() { return levelMinY; }
+        @Override public int height() { return levelSections * 16; }
 
         private boolean inside(int x, int y, int z) {
-            return (x >> 4) == cx && (z >> 4) == cz && y >= dimension.minY && y < dimension.minY + dimension.sectionCount * 16;
+            return (x >> 4) == cx && (z >> 4) == cz && y >= levelMinY && y < levelMinY + levelSections * 16;
         }
 
         @Override
@@ -1621,8 +1650,8 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
         @Override
         public String biome(int qx, int qy, int qz) {
-            int dq0 = dimension.minY >> 2;
-            int y = Math.max(0, Math.min(dimension.sectionCount * 4 - 1, qy - dq0));
+            int dq0 = levelMinY >> 2;
+            int y = Math.max(0, Math.min(levelSections * 4 - 1, qy - dq0));
             return biomeName(col.sections()[y >> 2].getBiome(qx & 3, y & 3, qz & 3));
         }
     }
@@ -1642,17 +1671,17 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         GenHooks hooks = genHooks;
         int[] biomeIds = overrideChunkBiomes(o, chunkX, chunkZ);
         chunkBiomeCache.put(chunkKey(chunkX, chunkZ), biomeIds.clone());
-        ChunkColumn col = new ChunkColumn(0, reg.directBits(), biomeDirectBits, dimension.minY, dimension.sectionCount);
-        col.loadGenerated(new int[dimension.sectionCount * 4096], biomeIds);
+        ChunkColumn col = new ChunkColumn(0, reg.directBits(), biomeDirectBits, levelMinY, levelSections);
+        col.loadGenerated(new int[levelSections * 4096], biomeIds);
         Stage stage = new Stage(col, chunkX, chunkZ);
         boolean[] biomesChanged = {false};
         o.fillFromNoise(stage, () -> {
             boolean vanillaNoise = hooks == null || hooks.vanilla(org.domi.furnace.api.worldgen.GenerationStage.NOISE, chunkX, chunkZ);
             if (vanillaNoise) {
                 int[] blockIds = nc.generateBlockIds(stoneId, aquifer);
-                if (blockIds.length != dimension.sectionCount * 4096) {
-                    int[] full = new int[dimension.sectionCount * 4096];
-                    System.arraycopy(blockIds, 0, full, (minY - dimension.minY) * 256, blockIds.length);
+                if (blockIds.length != levelSections * 4096) {
+                    int[] full = new int[levelSections * 4096];
+                    System.arraycopy(blockIds, 0, full, (minY - levelMinY) * 256, blockIds.length);
                     blockIds = full;
                 }
                 if (!stage.written) col.loadGenerated(blockIds, biomeIds);
@@ -1660,7 +1689,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
                     // 바닐라 doFill 은 공기 아닌 칸만 놓는다 — 플러그인이 먼저 쓴 칸은 노이즈가 공기인 곳에서 남는다
                     for (int i = 0; i < blockIds.length; i++) {
                         if (ChunkSection.isAir(blockIds[i])) continue;
-                        int y = dimension.minY + (i >> 8);
+                        int y = levelMinY + (i >> 8);
                         col.setBlock(i & 15, y, (i >> 4) & 15, blockIds[i]);
                     }
                 }

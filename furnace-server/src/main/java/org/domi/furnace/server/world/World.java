@@ -142,7 +142,7 @@ public final class World {
                 : new Regionizer(this, pool, sectionShift, mergeRadius, tickNanos);
         this.closeHook = regionizer::close;
         if (scheduler instanceof org.domi.furnace.server.sched.FurnaceSchedulerImpl impl) {
-            if (type == DimensionType.OVERWORLD) impl.installRouter((cx, cz) -> chunkScheduler(cx, cz), closeHook);
+            if (type.sameLevel(DimensionType.OVERWORLD)) impl.installRouter((cx, cz) -> chunkScheduler(cx, cz), closeHook);
             else impl.addCloseHook(closeHook);
         }
     }

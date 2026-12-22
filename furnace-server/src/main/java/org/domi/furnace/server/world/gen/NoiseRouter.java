@@ -44,6 +44,9 @@ public final class NoiseRouter {
 
     boolean exactClimate() { return exactClimate; }
 
+    /** 기후를 쿼트마다 직접 계산하게 한다 — 노이즈 청크를 만들기 전에만 부른다. */
+    void useExactClimate() { exactClimate = true; }
+
     private final java.util.concurrent.atomic.AtomicLongArray pslCache = new java.util.concurrent.atomic.AtomicLongArray(1 << 16);
     private static final int PSL_NONE = Integer.MAX_VALUE;   // 지표 없음(바닐라 MAX_VALUE)
 

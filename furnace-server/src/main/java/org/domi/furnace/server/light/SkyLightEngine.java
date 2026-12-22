@@ -51,7 +51,7 @@ public final class SkyLightEngine extends LightEngine {
             for (int lx = 0; lx < 16; lx++) {
                 int x = cx * 16 + lx, z = cz * 16 + lz;
                 int above = ChunkSection.AIR;
-                int result = ChunkLight.NO_BLOCKER;
+                int result = noBlocker;
                 for (int y = world.maxY() - 1; y >= world.minY(); y--) {
                     if ((y & 15) == 15 && y - 15 >= world.minY()) {
                         int si = (y >> 4) - minSection;
@@ -76,7 +76,7 @@ public final class SkyLightEngine extends LightEngine {
                     }
                     above = here;
                 }
-                cl.lowestSource[lx + lz * 16] = Math.max(result, ChunkLight.NO_BLOCKER);
+                cl.lowestSource[lx + lz * 16] = Math.max(result, noBlocker);
             }
         }
     }
@@ -111,18 +111,18 @@ public final class SkyLightEngine extends LightEngine {
         int aboveY = y;
         int aboveState = stateAtY;
         int by = y - 1;
-        while (by >= ChunkLight.NO_BLOCKER) {
+        while (by >= noBlocker) {
             int bs = state(x, by, z);
             if (blocks(aboveState, bs)) return aboveY;
             aboveState = bs;
             aboveY = by;
             by--;
         }
-        return ChunkLight.NO_BLOCKER;
+        return noBlocker;
     }
 
     /** 바깥에서 보는 값: 막는 블록이 없는 열은 Integer.MIN_VALUE. */
-    private int reported(int raw) { return raw == ChunkLight.NO_BLOCKER ? Integer.MIN_VALUE : raw; }
+    private int reported(int raw) { return raw == noBlocker ? Integer.MIN_VALUE : raw; }
 
     private int lowestAt(int x, int z, int missing) {
         ChunkLight cl = world.light(x >> 4, z >> 4);
@@ -154,7 +154,7 @@ public final class SkyLightEngine extends LightEngine {
     }
 
     private void updateSourcesInColumn(int x, int z, int lowest) {
-        int bottomY = ChunkLight.MIN_Y;
+        int bottomY = lightMinY;
         // 낮아진 원천 아래 15 였던 칸을 지운다
         if (lowest > bottomY) {
             for (int y = lowest - 1; y >= bottomY; y--) {
@@ -168,7 +168,7 @@ public final class SkyLightEngine extends LightEngine {
         int neighborMax = Math.max(Math.max(lowestAt(x - 1, z, Integer.MIN_VALUE), lowestAt(x + 1, z, Integer.MIN_VALUE)),
                 Math.max(lowestAt(x, z - 1, Integer.MIN_VALUE), lowestAt(x, z + 1, Integer.MIN_VALUE)));
         int start = Math.max(lowest, bottomY);
-        for (int y = start; y < ChunkLight.MAX_Y; y++) {
+        for (int y = start; y < lightMaxY; y++) {
             long p = pack(x, y, z);
             if (level(p) == 15) return;
             setLevel(p, 15);
@@ -221,10 +221,10 @@ public final class SkyLightEngine extends LightEngine {
     public void propagateLightSources(int cx, int cz) {
         ChunkLight cl = world.light(cx, cz);
         // 모든 열이 15 로 채우는 구역(모든 열의 시작 높이보다 위)은 한 번에 채운다 — 칸마다 쓰는 것과 같은 값이다.
-        int maxStart = ChunkLight.MIN_Y;
+        int maxStart = lightMinY;
         for (int raw : cl.lowestSource) maxStart = Math.max(maxStart, reported(raw));
-        int fillBottom = ChunkLight.MIN_Y + ((maxStart - ChunkLight.MIN_Y + 15) >> 4 << 4);
-        for (int y = fillBottom; y < ChunkLight.MAX_Y; y += 16) cl.fillSkyFull(ChunkLight.sectionIndex(y));   // 공유 FULL 층
+        int fillBottom = lightMinY + ((maxStart - lightMinY + 15) >> 4 << 4);
+        for (int y = fillBottom; y < lightMaxY; y += 16) cl.fillSkyFull(cl.sectionIndex(y));   // 공유 FULL 층
         for (int lz = 0; lz < 16; lz++) {
             for (int lx = 0; lx < 16; lx++) {
                 int x = cx * 16 + lx, z = cz * 16 + lz;
@@ -232,15 +232,15 @@ public final class SkyLightEngine extends LightEngine {
                 int n = lowestAt(x, z - 1, Integer.MIN_VALUE), s = lowestAt(x, z + 1, Integer.MIN_VALUE),
                         w = lowestAt(x - 1, z, Integer.MIN_VALUE), e = lowestAt(x + 1, z, Integer.MIN_VALUE);
                 int neighborMax = Math.max(Math.max(n, s), Math.max(w, e));
-                int start = Math.max(ChunkLight.MIN_Y, lowest);
+                int start = Math.max(lightMinY, lowest);
                 // 채운 구역: 값은 이미 15 — 대기열에 넣는 칸(y == lowest 또는 y < neighborMax)만 위에서 아래 순서 그대로 본다
-                int hi = Math.min(ChunkLight.MAX_Y - 1, Math.max(neighborMax == Integer.MIN_VALUE ? Integer.MIN_VALUE : neighborMax - 1, lowest));
+                int hi = Math.min(lightMaxY - 1, Math.max(neighborMax == Integer.MIN_VALUE ? Integer.MIN_VALUE : neighborMax - 1, lowest));
                 for (int y = hi; y >= Math.max(start, fillBottom); y--) {
                     if (y == lowest || y < neighborMax) {
                         enqueueIncrease(pack(x, y, z), increaseSkySourceInDirections(y == lowest, y < n, y < s, y < w, y < e));
                     }
                 }
-                for (int y = Math.min(ChunkLight.MAX_Y, fillBottom) - 1; y >= start; y--) {
+                for (int y = Math.min(lightMaxY, fillBottom) - 1; y >= start; y--) {
                     cl.setSky(x, y, z, 15);
                     if (y == lowest || y < neighborMax) {
                         enqueueIncrease(pack(x, y, z), increaseSkySourceInDirections(y == lowest, y < n, y < s, y < w, y < e));

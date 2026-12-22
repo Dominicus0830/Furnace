@@ -35,7 +35,7 @@ class ChunkFieldCensusTest {
 
     private static final Map<String, Kind> COLUMN = new TreeMap<>(Map.ofEntries(
         // 상수·정적 표
-        e("SECTION_COUNT", Kind.FIXED), e("MIN_Y", Kind.FIXED), e("MAX_Y", Kind.FIXED), e("HEIGHTMAP_BITS", Kind.FIXED),
+        e("SECTION_COUNT", Kind.FIXED), e("MIN_Y", Kind.FIXED), e("MAX_Y", Kind.FIXED),
         e("DEFAULT_BIOME_DIRECT_BITS", Kind.FIXED), e("UNSET_HEIGHT", Kind.FIXED),
         e("HAS_BE", Kind.FIXED), e("TOP_MB_NO_LEAVES", Kind.FIXED), e("TOP_MB", Kind.FIXED),
         e("TOP_OCEAN_FLOOR", Kind.FIXED), e("TOP_WORLD_SURFACE", Kind.FIXED),
@@ -96,15 +96,15 @@ class ChunkFieldCensusTest {
         e("LIGHT_FROZEN", Kind.FIXED)));
 
     private static final Map<String, Kind> LIGHT = new TreeMap<>(Map.ofEntries(
-        e("MIN_SECTION", Kind.FIXED), e("SECTIONS", Kind.FIXED), e("MIN_Y", Kind.FIXED), e("MAX_Y", Kind.FIXED),
-        e("NO_BLOCKER", Kind.FIXED), e("LAYER_BYTES", Kind.FIXED), e("ZERO", Kind.FIXED), e("FULL", Kind.FIXED),
+        e("MIN_SECTION", Kind.FIXED), e("SECTIONS", Kind.FIXED), e("minSection", Kind.FIXED), e("sections", Kind.FIXED),
+        e("minY", Kind.FIXED), e("maxY", Kind.FIXED), e("noBlocker", Kind.FIXED), e("LAYER_BYTES", Kind.FIXED), e("ZERO", Kind.FIXED), e("FULL", Kind.FIXED),
         // 빛 배열·하늘빛 원천은 바닐라 DataLayer·ChunkSkyLightSources 와 같은 파생 상태 — 바닐라처럼 낡은 채로 둔다(D2 추천 A)
         e("sky", Kind.VANILLA_DERIVED), e("block", Kind.VANILLA_DERIVED), e("lowestSource", Kind.VANILLA_DERIVED),
         e("lightEnabled", Kind.UNRELATED),
         // 빛 작업 쓰기 사본 관리(T-064)
-        e("base", Kind.UNRELATED), e("ownSky", Kind.UNRELATED), e("ownBlock", Kind.UNRELATED),
-        // 공개 스냅샷과 나눠 쓰는 배열 표시(T-205) — 쓸 때 사본을 뜨게 할 뿐, adoptLayersFrom 이 지운다
-        e("viewSky", Kind.UNRELATED), e("viewBlock", Kind.UNRELATED)));
+        e("base", Kind.UNRELATED), e("OWN_SKY", Kind.FIXED), e("OWN_BLOCK", Kind.FIXED), e("VIEW_SKY", Kind.FIXED), e("VIEW_BLOCK", Kind.FIXED),
+        // 층마다의 표시: 사본이 바꿔 가진 층, 공개 스냅샷과 나눠 쓰는 층(T-205) — 쓸 때 사본을 뜨게 할 뿐, adoptLayersFrom 이 뒤쪽을 지운다
+        e("marks", Kind.UNRELATED)));
 
     private static Map.Entry<String, Kind> e(String k, Kind v) { return Map.entry(k, v); }
 

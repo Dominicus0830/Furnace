@@ -494,7 +494,7 @@ public final class MineshaftStructure extends StructureType {
                         fillColumnBetween(c, s.chain, wx, wz, i + 2, i + j);
                         return;
                     }
-                    up = j <= 50 && replaceable && py < 320 - 1;
+                    up = j <= 50 && replaceable && py < c.view.maxBuildHeight() - 1;
                 }
             }
         }

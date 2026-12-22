@@ -126,9 +126,9 @@ public final class WorldgenPacks {
                     log.error("Failed to parse {} from pack {}", file, pack, ex);
                 }
             }
-            if (k == Kind.BIOME) {
+            if (k == Kind.BIOME || k == Kind.DIMENSION_TYPE) {
                 m.values().removeIf(it -> {
-                    String why = PackBiomes.problem(it.json());
+                    String why = k == Kind.BIOME ? PackBiomes.problem(it.json()) : org.domi.furnace.server.world.PackDimensionTypes.problem(it.json());
                     if (why != null) log.error(Lang.t("worldgen-packs.rejected", k.dir, it.id(), it.pack(), why));
                     return why != null;
                 });

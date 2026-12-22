@@ -289,10 +289,10 @@ public final class FurnaceMain {
         int biomeCount = registries.entries("minecraft:worldgen/biome").size();
         int biomeDirectBits = Math.max(1, 32 - Integer.numberOfLeadingZeros(biomeCount - 1));
         ChunkWorkerPool chunkPool = new ChunkWorkerPool(Runtime.getRuntime().availableProcessors());
-        var dimension = NoiseWorldSource.Dimension.OVERWORLD;
+        var dimension = org.domi.furnace.server.world.DimensionType.byLevelKey("minecraft:overworld");   // 높이는 데이터 팩이 바꿨을 수 있다
         var regionStore = new org.domi.furnace.server.world.anvil.RegionFileStore(dimension.storageDir(worldDir), "region", props.syncChunkWrites);
         var chunkCodec = new org.domi.furnace.server.world.anvil.AnvilChunkCodec(blockRegistry, itemRegistry,
-                registries.entries("minecraft:worldgen/biome"), plainsBiome, dimension.minY, dimension.sectionCount);
+                registries.entries("minecraft:worldgen/biome"), plainsBiome, dimension.minY(), dimension.sectionCount());
         // 오버월드 생성기: level.dat 의 생성기가 minecraft:flat 이면 평지(바닐라 FlatLevelSource 층), 아니면 노이즈
         var generator = levelData.overworldGenerator();
         // 평지는 바닐라 FlatLevelSource 처럼 같은 생성 경로(지형지물·호수·빈 공간 발판)를 쓰는 평지 모드 생성기
@@ -326,7 +326,7 @@ public final class FurnaceMain {
         // 디버그 월드: 오버월드 생성기가 minecraft:debug 면 모든 블록 상태 격자(바닐라 DebugLevelSource, 바이옴 plains)
         boolean debugWorld = levelData.isDebugWorld() && !org.domi.furnace.server.world.gen.GeneratorSpec.definedByPack(NoiseWorldSource.Dimension.OVERWORLD);
         org.domi.furnace.server.world.gen.DebugWorldSource debugSource = debugWorld
-                ? new org.domi.furnace.server.world.gen.DebugWorldSource(blockRegistry, plainsBiome) : null;
+                ? new org.domi.furnace.server.world.gen.DebugWorldSource(blockRegistry, plainsBiome, dimension.minY(), dimension.sectionCount()) : null;
         // 월드젠 단계 훅(furnace.properties worldgen-hooks.overworld, 기본 없음) — 스폰 계산·첫 청크보다 먼저 건다
         org.domi.furnace.server.world.gen.GenHooks.attach(flatSource != null ? flatSource : noiseSource,
                 worldSettings.generationHooks("minecraft:overworld"), pluginBoot.generationHooks()::get, "minecraft:overworld",
@@ -357,10 +357,10 @@ public final class FurnaceMain {
                         : genSettings.turns() ? "turns " + genSettings.turnOwners() + " x " + genSettings.turnQuota() : "budget / exploring players",
                 genTickGuard ? "on" : "off");
         World world = regionPool != null
-                ? new World(org.domi.furnace.server.world.DimensionType.OVERWORLD, anvilSource, chunkPool, scheduler, regionPool,
+                ? new World(dimension, anvilSource, chunkPool, scheduler, regionPool,
                         config.regionSectionShift(), config.regionMergeRadius(), config.viewDistance(),
                         config.entityViewDistance(), blockRegistry.directBits(), biomeDirectBits, ioPool, genPool)
-                : new World(anvilSource, chunkPool,
+                : new World(dimension, anvilSource, chunkPool,
                         scheduler, config.regionThreads(), config.regionSectionShift(), config.regionMergeRadius(), config.viewDistance(),
                         config.entityViewDistance(), blockRegistry.directBits(), biomeDirectBits, ioPool, genPool);
         world.worldDir(worldDir);
@@ -450,7 +450,7 @@ public final class FurnaceMain {
                 universe, blockRegistry, itemRegistry, registries, plainsBiome, biomeDirectBits, chunkPool, scheduler, regionPool, config,
                 props.syncChunkWrites, ioPool, genPool), dimensions, levelData, levelName);
         java.util.List<org.domi.furnace.server.world.anvil.RegionFileStore> extraStores = new java.util.ArrayList<>();
-        for (var type : java.util.List.of(org.domi.furnace.server.world.DimensionType.NETHER, org.domi.furnace.server.world.DimensionType.END)) {
+        for (var type : java.util.List.of(org.domi.furnace.server.world.DimensionType.byLevelKey("minecraft:the_nether"), org.domi.furnace.server.world.DimensionType.byLevelKey("minecraft:the_end"))) {
             // 차원별 시드(furnace.properties dimension-seed.*, 기본 없음 = 주 월드 시드 — 바닐라)
             long dimSeed = worldSettings.seedFor(type.levelKey(), config.levelSeed());
             if (dimSeed != config.levelSeed()) log.info(Lang.t("world.dimension-seed", type.levelKey(), dimSeed));
@@ -467,7 +467,7 @@ public final class FurnaceMain {
             w.generatesStructures(levelData.generateFeatures);
             w.seed(dimSeed);
             w.defaultSpawn(defaultSpawn);
-            if (type == org.domi.furnace.server.world.DimensionType.END) {   // ServerLevel: 엔드는 드래곤 전투를 가진다(level.dat DragonFight)
+            if (type.sameLevel(org.domi.furnace.server.world.DimensionType.END)) {   // ServerLevel: 엔드는 드래곤 전투를 가진다(level.dat DragonFight)
                 w.enableDragonFight(level.dragonFightData());
                 w.dragonFightSaver(d -> level.dragonFight = d);
             }
@@ -1070,16 +1070,13 @@ public final class FurnaceMain {
         }
     }
 
-    /** 데이터 팩의 새 차원과 차원 종류 변경은 쓰지 않는다 — 팩마다 말없이 빠지지 않게 알린다. */
+    /** 데이터 팩의 새 차원은 만들지 않는다 — 팩마다 말없이 빠지지 않게 알린다. */
     private static void reportUnsupportedDimensions() {
         var packs = org.domi.furnace.server.world.gen.WorldgenPacks.current();
         var known = new java.util.HashSet<String>();
         for (var d : NoiseWorldSource.Dimension.values()) known.add(d.levelId);
         for (var it : packs.items(org.domi.furnace.server.world.gen.WorldgenPacks.Kind.DIMENSION).values()) {
             if (!known.contains(it.id().toString())) log.warn(Lang.t("worldgen-packs.dimension-unsupported", it.id(), it.pack()));
-        }
-        for (var it : packs.items(org.domi.furnace.server.world.gen.WorldgenPacks.Kind.DIMENSION_TYPE).values()) {
-            if (it.id().namespace().equals("minecraft")) log.warn(Lang.t("worldgen-packs.dimension-type-unsupported", it.id(), it.pack()));
         }
     }
 

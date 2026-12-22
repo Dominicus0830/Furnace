@@ -1,4 +1,5 @@
-// 바닐라 DimensionType(1.21.1 내장 overworld / the_nether / the_end)과 차원 레벨 키·저장 폴더. 값은 data/minecraft/dimension_type/*.json 과 같다.
+// 바닐라 DimensionType(1.21.1 내장 overworld / the_nether / the_end)과 차원 레벨 키·저장 폴더. 상수 값은 data/minecraft/dimension_type/*.json 과 같고,
+// 데이터 팩이 바꾼 값은 levels()·byLevelKey()·byTypeKey() 로 읽는다.
 package org.domi.furnace.server.world;
 
 import java.util.List;
@@ -96,17 +97,40 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
     /** 서버가 띄우는 차원(바닐라 createLevels 순서: 오버월드 → 네더 → 엔드 — LevelStem 레지스트리 순서). */
     public static final List<DimensionType> ALL = List.of(OVERWORLD, NETHER, END);
 
+    private record Levels(org.domi.furnace.server.world.gen.WorldgenPacks from, List<DimensionType> types) {}
+
+    private static volatile Levels levels;
+
+    /** 기본 차원 셋의 실제 타입 — 데이터 팩이 차원 타입이나 dimension/<차원>.json 의 type 을 바꿨으면 바뀐 것(높이·빛·좌표 비 등), 아니면 {@link #ALL}. */
+    public static List<DimensionType> levels() {
+        var packs = org.domi.furnace.server.world.gen.WorldgenPacks.current();
+        Levels l = levels;
+        if (l == null || l.from != packs) {
+            levels = l = new Levels(packs, ALL.stream().map(t -> PackDimensionTypes.level(packs, t)).toList());
+        }
+        return l.types;
+    }
+
+    /** 기본 차원의 타입({@link #levels}), 기본 차원이 아니면 null. */
     public static DimensionType byLevelKey(String key) {
-        for (DimensionType t : ALL) if (t.levelKey.equals(key)) return t;
+        for (DimensionType t : levels()) if (t.levelKey.equals(key)) return t;
         return null;
     }
+
+    /** 같은 레벨(차원 키)인가 — 데이터 팩이 타입 값을 바꿔도 오버월드는 오버월드다. */
+    public boolean sameLevel(DimensionType o) { return levelKey.equals(o.levelKey); }
 
     /** 바닐라 minecraft:overworld_caves(오버월드 + 천장). 레벨 키는 쓰는 월드가 정한다. */
     private static final DimensionType OVERWORLD_CAVES = new DimensionType("minecraft:overworld", "minecraft:overworld_caves", -64, 384, 384,
             true, true, false, true, 1.0, -1L, true, false, false, NoiseWorldSource.Dimension.OVERWORLD);
 
-    /** 바닐라 차원 타입 키(minecraft:overworld · the_nether · the_end · overworld_caves)의 값, 모르면 null. */
-    public static DimensionType vanillaType(String typeKey) {
+    /** 차원 타입 키의 값: 데이터 팩이 정의했으면 그것, 아니면 내장(overworld · the_nether · the_end · overworld_caves). 모르면 null. */
+    public static DimensionType byTypeKey(String typeKey) {
+        var d = PackDimensionTypes.definition(typeKey);
+        return d != null ? fromDefinition(typeKey, typeKey, d, NoiseWorldSource.Dimension.OVERWORLD) : builtin(typeKey);
+    }
+
+    static DimensionType builtin(String typeKey) {
         for (DimensionType t : ALL) if (t.typeKey.equals(typeKey)) return t;
         return OVERWORLD_CAVES.typeKey.equals(typeKey) ? OVERWORLD_CAVES : null;
     }
@@ -118,7 +142,7 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
                 monsterSpawnBlockLightLimit, ambientLight);
     }
 
-    /** 플러그인이 등록한 차원 타입 정의(W2)로 서버 값을 만든다. */
+    /** 플러그인이 등록하거나 데이터 팩이 적은 차원 타입 정의로 서버 값을 만든다. */
     public static DimensionType fromDefinition(String levelKey, String typeKey, org.domi.furnace.api.worldgen.DimensionTypeDefinition d,
                                                NoiseWorldSource.Dimension gen) {
         return new DimensionType(levelKey, typeKey, d.minY(), d.height(), d.logicalHeight(), d.hasSkyLight(), d.hasCeiling(), d.ultraWarm(),
@@ -137,6 +161,9 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
 
     /** 블록 높이 상한(배타). */
     public int maxY() { return minY + height; }
+
+    /** 생성기에 넘기는 월드 높이. */
+    public NoiseWorldSource.LevelHeight levelHeight() { return new NoiseWorldSource.LevelHeight(minY, sectionCount()); }
 
     /** 섹션 수. */
     public int sectionCount() { return height >> 4; }

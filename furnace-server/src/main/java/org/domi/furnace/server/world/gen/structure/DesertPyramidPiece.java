@@ -27,7 +27,6 @@ public final class DesertPyramidPiece extends StructurePiece {
     public static final int WIDTH = 21;
     public static final int HEIGHT = 15;
     public static final int DEPTH = 21;
-    private static final int MIN_Y = -64; // ChunkColumn.MIN_Y
 
     /** vanilla ScatteredFeaturePiece.heightPosition — 최초 postProcess 호출에서 1회만 계산.-1=미계산. */
     private int heightPosition = -1;
@@ -86,7 +85,7 @@ public final class DesertPyramidPiece extends StructurePiece {
 
         for (int x = 0; x < WIDTH; x++) {
             for (int z = 0; z < DEPTH; z++) {
-                fillColumnDown(view, writableBox, sandstone, x, -5, z, MIN_Y);
+                fillColumnDown(view, writableBox, sandstone, x, -5, z, view.minBuildHeight());
             }
         }
 

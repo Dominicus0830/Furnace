@@ -720,8 +720,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
         ChunkColumn col = column(world, x >> 4, z >> 4, "LayerLightEventListener#getLightValue");
         var cl = col == null ? null : col.light();
         if (cl == null) return -1;
-        int i = org.domi.furnace.server.light.ChunkLight.sectionIndex(y);
-        if (i < 0 || i >= org.domi.furnace.server.light.ChunkLight.SECTIONS) return -1;   // 서버 빛 배열 밖(오버월드보다 넓은 차원) — 자료 없음
+        int i = cl.sectionIndex(y);
+        if (i < 0 || i >= cl.sections) return -1;   // 빛 배열 밖 — 자료 없음
         return sky ? cl.skyAt(x, y, z) : cl.blockAt(x, y, z);
     }
 
@@ -729,8 +729,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public byte[] lightLayerNow(org.domi.furnace.api.world.World world, int chunkX, int sectionY, int chunkZ, boolean sky) {
         ChunkColumn col = column(world, chunkX, chunkZ, "LayerLightEventListener#getDataLayerData");
         var cl = col == null ? null : col.light();
-        int i = sectionY - org.domi.furnace.server.light.ChunkLight.MIN_SECTION;
-        if (cl == null || i < 0 || i >= org.domi.furnace.server.light.ChunkLight.SECTIONS) return null;
+        if (cl == null) return null;
+        int i = sectionY - cl.minSection;
+        if (i < 0 || i >= cl.sections) return null;
         return (sky ? cl.sky(i) : cl.block(i)).clone();
     }
 
@@ -3737,8 +3738,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public void onSavedDataSave(org.domi.furnace.api.world.World world, Runnable save) { handle(world).handle().addSavedDataHook(save); }
 
-    /** 차원 타입의 하늘 효과 키: 바닐라 내장 타입은 그 JSON 값, 플러그인 타입은 등록한 정의, 모르면 바닐라 코덱 기본값(overworld). */
+    /** 차원 타입의 하늘 효과 키: 데이터 팩이 정의했으면 그 값, 바닐라 내장 타입은 그 JSON 값, 플러그인 타입은 등록한 정의, 모르면 바닐라 코덱 기본값(overworld). */
     private String effectsOf(String typeKey) {
+        var packed = org.domi.furnace.server.world.PackDimensionTypes.definition(typeKey);
+        if (packed != null) return packed.effects();
         switch (typeKey) {
             case "minecraft:the_nether": return org.domi.furnace.api.worldgen.DimensionTypeDefinition.EFFECTS_NETHER;
             case "minecraft:the_end": return org.domi.furnace.api.worldgen.DimensionTypeDefinition.EFFECTS_END;

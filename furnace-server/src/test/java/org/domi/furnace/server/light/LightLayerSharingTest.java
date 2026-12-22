@@ -27,14 +27,14 @@ class LightLayerSharingTest {
         assertEquals(1, a.ownedLayers(), "한 칸 쓰기는 그 층 하나만 복사");
         assertEquals(12, a.blockAt(3, 10, 4));
         assertEquals(0, b.blockAt(3, 10, 4), "다른 청크는 공유 층을 그대로 본다");
-        assertTrue(ChunkLight.isKnownZero(b.block(ChunkLight.sectionIndex(10))));
+        assertTrue(ChunkLight.isKnownZero(b.block(((10 >> 4) - ChunkLight.MIN_SECTION))));
         assertTrue(ChunkLight.sharedIntact());
     }
 
     @Test
     void fullLayer_isSharedUntilWritten_thenCopiedWithItsValues() {
         ChunkLight a = new ChunkLight(), b = new ChunkLight();
-        int sec = ChunkLight.sectionIndex(100);
+        int sec = ((100 >> 4) - ChunkLight.MIN_SECTION);
         a.fillSkyFull(sec);
         b.fillSkyFull(sec);
         assertSame(a.sky(sec), b.sky(sec), "모두 15 인 층은 공유");
