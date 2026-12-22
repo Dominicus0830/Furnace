@@ -36,7 +36,7 @@ public final class CherryTrunkPlacer extends TrunkPlacer {
     @Override
     public List<FoliageAttachment> placeTrunk(
             FeatureWorldView view, WorldgenRandom random, int height, BlockPos origin, TreeConfig config, List<BlockPos> logs) {
-        setDirtAt(view, origin, config, logs);
+        setDirtAt(view, random, origin, config, logs);
         int max = Math.max(0, height - 1 + branchStartOffsetFromTop.sample(random));
         int max1 = Math.max(0, height - 1 + secondBranchStartOffsetFromTop.sample(random));
         if (max1 >= max) max1++;
@@ -54,7 +54,7 @@ public final class CherryTrunkPlacer extends TrunkPlacer {
         }
 
         for (int i = 0; i < trunkTop; i++) {
-            placeLog(view, new BlockPos(origin.x(), origin.y() + i, origin.z()), config, logs);
+            placeLog(view, random, new BlockPos(origin.x(), origin.y() + i, origin.z()), config, logs);
         }
 
         List<FoliageAttachment> list = new ArrayList<>();
@@ -88,7 +88,7 @@ public final class CherryTrunkPlacer extends TrunkPlacer {
         for (int i = 0; i < straightSteps; i++) {
             cx += dir.dx();
             cz += dir.dz();
-            placeLog(view, new BlockPos(cx, cy, cz), axisStateId(config, dir), config, logs);
+            placeLog(view, random, new BlockPos(cx, cy, cz), axisOf(dir), config, logs);
         }
 
         boolean goUp = targetY > cy;
@@ -102,18 +102,15 @@ public final class CherryTrunkPlacer extends TrunkPlacer {
             boolean vertical = random.nextFloat() < f;
             if (vertical) {
                 cy += goUp ? 1 : -1;
-                placeLog(view, new BlockPos(cx, cy, cz), config.trunkStateId(), config, logs);
+                placeLog(view, random, new BlockPos(cx, cy, cz), config, logs);
             } else {
                 cx += dir.dx();
                 cz += dir.dz();
-                placeLog(view, new BlockPos(cx, cy, cz), axisStateId(config, dir), config, logs);
+                placeLog(view, random, new BlockPos(cx, cy, cz), axisOf(dir), config, logs);
             }
         }
     }
 
-    // axis: 0=x, 1=y, 2=z (FancyTrunkPlacer.axisTrunkStateId과 동일한 blockstates 오프셋 규약).
-    private static int axisStateId(TreeConfig config, TreeFeature.Direction dir) {
-        int axis = dir.dx() != 0 ? 0 : 2;
-        return config.trunkStateId() + (axis - 1);
-    }
+    // axis: 0=x, 1=y, 2=z
+    private static int axisOf(TreeFeature.Direction dir) { return dir.dx() != 0 ? 0 : 2; }
 }

@@ -173,6 +173,17 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     public static final java.util.Set<String> OVERWORLD_NOISE_SETTINGS =
             java.util.Set.of("minecraft:overworld", "minecraft:large_biomes", "minecraft:amplified");
 
+    /** 오버월드에 쓸 수 있는 노이즈 설정 id — 바닐라 셋이거나 데이터 팩이 정의한 것. */
+    public static boolean knownNoiseSettings(String id) {
+        return OVERWORLD_NOISE_SETTINGS.contains(id)
+                || WorldgenPacks.current().item(WorldgenPacks.Kind.NOISE_SETTINGS, org.domi.furnace.server.data.ResourceId.parse(id)) != null;
+    }
+
+    /** level.dat 의 생성기 정의로 만든다(바닐라 프리셋에 없는 바이옴 배치·노이즈 설정). 데이터 팩이 그 차원을 정의했으면 그쪽이 먼저다. */
+    public static NoiseWorldSource of(Dimension dim, GeneratorSpec spec, long seed, BlockRegistry reg, RegistrySet registries) {
+        return create(dim, spec.settingsId(), seed, reg, registries, null, spec.flat(), null, null, spec);
+    }
+
     /**
      * 오버월드를 지정한 noise_settings 로 만든다(바닐라 WorldPresets: large_biomes·amplified 는 같은 차원·바이옴 원천에
      * 노이즈 라우터만 다르다 — 큰 바이옴 기후 노이즈, 증폭 지형 depth/factor/jaggedness).
@@ -186,7 +197,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
      * fixedBiome 이 null 이면 multi_noise. 모든 칸이 그 바이옴이라 가능한 바이옴 목록(지형지물 순서·구조물 후보)도 그것 하나다.
      */
     public static NoiseWorldSource overworld(long seed, BlockRegistry reg, RegistrySet registries, String noiseSettings, String fixedBiome) {
-        if (!OVERWORLD_NOISE_SETTINGS.contains(noiseSettings)) {
+        if (!knownNoiseSettings(noiseSettings)) {
             throw new IllegalArgumentException("unsupported overworld noise settings: " + noiseSettings);
         }
         if (fixedBiome != null && registries.indexOf("minecraft:worldgen/biome", fixedBiome) < 0) {
@@ -226,7 +237,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
      */
     public static NoiseWorldSource create(Dimension dim, String noiseSettings, long seed, BlockRegistry reg, RegistrySet registries, String fixedBiome,
                                           org.domi.furnace.api.worldgen.BiomeProvider provider) {
-        if (dim == Dimension.OVERWORLD && !OVERWORLD_NOISE_SETTINGS.contains(noiseSettings)) {
+        if (dim == Dimension.OVERWORLD && !knownNoiseSettings(noiseSettings)) {
             throw new IllegalArgumentException("unsupported overworld noise settings: " + noiseSettings);
         }
         if (dim != Dimension.OVERWORLD && !dim.noiseSettings.equals(noiseSettings)) {
@@ -284,16 +295,36 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     private static NoiseWorldSource create(Dimension dim, String noiseSettingsId, long seed, BlockRegistry reg, RegistrySet registries, String fixedBiome,
                                            FlatSpec flat, ChunkPipeline poolFrom, org.domi.furnace.api.worldgen.BiomeProvider biomeProvider) {
+        return create(dim, noiseSettingsId, seed, reg, registries, fixedBiome, flat, poolFrom, biomeProvider, null);
+    }
+
+    /** levelSpec: level.dat 이 적은 생성기 정의(바닐라 프리셋이면 null). 데이터 팩의 차원 정의가 있으면 받은 설정 전부보다 그것이 먼저다. */
+    private static NoiseWorldSource create(Dimension dim, String noiseSettingsId, long seed, BlockRegistry reg, RegistrySet registries, String fixedBiome,
+                                           FlatSpec flat, ChunkPipeline poolFrom, org.domi.furnace.api.worldgen.BiomeProvider biomeProvider,
+                                           GeneratorSpec levelSpec) {
         WorldgenData data = WorldgenData.load("worldgen/" + GameVersion.RESOURCE_TAG);
+        GeneratorSpec spec = GeneratorSpec.fromPacks(dim, data, registries);
+        if (spec == null) spec = levelSpec;
+        if (spec != null) {
+            noiseSettingsId = spec.settingsId();
+            flat = spec.flat();
+            fixedBiome = flat != null && biomeProvider == null ? flat.biome() : null;
+            if (spec.inlineSettings() != null) data.inlineNoiseSettings(noiseSettingsId, spec.inlineSettings());
+        }
+        GeneratorSpec.Biomes source0 = spec == null ? null : spec.biomes();   // 평지면 null — 바이옴 하나
         JsonObject settingsJson = data.noiseSettings(noiseSettingsId);
         NoiseSettings settings = NoiseSettings.fromJson(noiseSettingsId, settingsJson);
+        // WorldGenerationContext: minGenY = max(차원 min, 생성기 min), genDepth = min(차원 높이, 노이즈 높이)
+        int genMinY = Math.max(dim.minY, flat != null ? FLAT_MIN_Y : settings.minY());
+        int genDepth = Math.min(dim.sectionCount * 16, flat != null ? FLAT_GEN_DEPTH : settings.height());
+        settings = settings.clampTo(dim.minY, dim.sectionCount * 16);
         NoiseRouter router = NoiseRouter.build(data, settings, seed);
 
-        int stoneId = reg.defaultStateId(settings.defaultBlock());  // overworld stone, nether netherrack
-        int waterId = reg.defaultStateId(settings.defaultFluid());  // 기본 유체(네더는 용암)
+        int stoneId = NoiseSettings.state(reg, settingsJson, "default_block");  // overworld stone, nether netherrack
+        int waterId = NoiseSettings.state(reg, settingsJson, "default_fluid");  // 기본 유체(네더는 용암)
         int lavaId  = reg.defaultStateId("minecraft:lava");
 
-        JsonArray params = switch (dim) {
+        JsonArray params = source0 != null ? source0.params() : switch (dim) {
             case OVERWORLD -> fixedBiome != null ? fixedBiomeParameters(fixedBiome) : data.biomeParameters();
             case NETHER -> data.resourceArray(dim.biomeParameters);
             case END -> endBiomeList();
@@ -302,8 +333,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         // 평지는 기후 0(바닐라 평지의 RandomState 는 NoiseGeneratorSettings.dummy())
         ProvidedBiomes provided = biomeProvider == null ? null : new ProvidedBiomes(biomeProvider, registries, flat != null ? null : router);
         BiomeSampler biomeSampler = provided != null ? BiomeSampler.provided(provided, dim.sectionCount, dim.minY)
+                                  : source0 != null ? BiomeSampler.of(source0, registries, router, dim.sectionCount, dim.minY)
                                   : dim == Dimension.END ? BiomeSampler.theEnd(registries, router, dim.sectionCount)
-                                                         : BiomeSampler.load(params, registries, dim.sectionCount);
+                                                         : BiomeSampler.load(params, registries, dim.sectionCount).minY(dim.minY);
 
         java.util.List<String> biomeEntries = registries.entries("minecraft:worldgen/biome");
         String[] registryBiomeNames = biomeEntries.toArray(new String[0]);
@@ -312,17 +344,17 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         SurfaceSystem surfaceSystem = SurfaceSystem.create(data, settings, reg, seed,
             registryBiomeNames, biomeSampler, router);
 
-        OverworldCarvers overworldCarvers = flat != null ? OverworldCarvers.none() : switch (dim) {
+        // FeatureSorter index는 vanilla possibleBiomes() 순서에 의존(=파라미터 목록 첫등장 distinct).
+        // registry 전체 순서를 쓰면 다른 차원 biome이 섞여 광석 index가 어긋난다.
+        List<String> possible = provided != null ? provided.possible() : possibleBiomeOrder(params, registries);
+        // 바닐라 차원은 모든 바이옴의 카버가 같다 — 팩이 바이옴·카버나 바이옴 배치를 바꿨을 때만 바이옴 정의에서 읽는다
+        boolean ownCarvers = source0 != null || data.packs().touches(WorldgenPacks.Kind.BIOME, WorldgenPacks.Kind.CONFIGURED_CARVER);
+        OverworldCarvers overworldCarvers = flat != null ? OverworldCarvers.none()
+            : ownCarvers ? OverworldCarvers.forBiomes(data, possible, biomeEntries) : switch (dim) {
             case OVERWORLD -> OverworldCarvers.load();
             case NETHER -> OverworldCarvers.loadNether();
             case END -> OverworldCarvers.none();
         };
-        // FeatureSorter index는 vanilla possibleBiomes() 순서에 의존(=파라미터 목록 첫등장 distinct).
-        // registry 전체 순서를 쓰면 다른 차원 biome이 섞여 광석 index가 어긋난다.
-        List<String> possible = provided != null ? provided.possible() : possibleBiomeOrder(params, registries);
-        // WorldGenerationContext: minGenY = max(차원 min, 생성기 min), genDepth = min(차원 높이, 노이즈 높이)
-        int genMinY = Math.max(dim.minY, flat != null ? FLAT_MIN_Y : settings.minY());
-        int genDepth = Math.min(dim.sectionCount * 16, flat != null ? FLAT_GEN_DEPTH : settings.height());
         // 바닐라는 possibleBiomes 의 바이옴에만 adjustGenerationSettings 를 부른다: 공급자 목록에 평지 바이옴이 없으면 층을 지우지 않는다
         FlatLayers flatLayers = flat != null ? FlatLayers.of(flat, reg, provided == null || possible.contains(flat.biome())) : null;
         FeaturePlacer featurePlacer = loadFeaturePlacer(data, possible, biomeEntries, reg, seed, genMinY, genDepth,
@@ -345,6 +377,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         source.noiseSettingsId = noiseSettingsId;
         source.registries = registries;
         source.flatSpec = flat;
+        source.levelSpec = levelSpec;
         source.dimension = dim;
         surfaceSystem.attachChunkBiomes(source.chunkBiomeSource(), dim.minY, dim.sectionCount * 16);
         source.flatLayers = flatLayers;
@@ -359,6 +392,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     private String noiseSettingsId;
     private RegistrySet registries;
     private FlatSpec flatSpec;
+    private GeneratorSpec levelSpec;
 
     /**
      * 같은 설정·새 시드의 처음 상태 생성기(T-203 임시 월드). 시드에 매인 부분(노이즈 라우터·표면·지형지물·구조물 배치)은 새로 만들고,
@@ -371,7 +405,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     @Override
     public NoiseWorldSource freshCopy(long newSeed, org.domi.furnace.api.worldgen.BiomeProvider biomes) {
         org.domi.furnace.api.worldgen.BiomeProvider p = biomes != null ? biomes : biomeProvider;
-        NoiseWorldSource n = create(dimension, noiseSettingsId, newSeed, reg, registries, p != null ? null : fixedBiomeName, flatSpec, pipeline, p);
+        NoiseWorldSource n = create(dimension, noiseSettingsId, newSeed, reg, registries, p != null ? null : fixedBiomeName, flatSpec, pipeline, p, levelSpec);
         n.structureEngine().setStructuresEnabled(structureEngine.structuresEnabled());
         n.structureEngine().templateManager(structureEngine.templateManager());
         GenHooks h = genHooks;
@@ -498,7 +532,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     }
 
     /** TheEndBiomeSource.possibleBiomes 순서(the_end, highlands, midlands, small islands, barrens) — 파라미터 목록 형식으로. */
-    private static JsonArray endBiomeList() {
+    static JsonArray endBiomeList() {
         JsonArray a = new JsonArray();
         for (String b : new String[]{"minecraft:the_end", "minecraft:end_highlands", "minecraft:end_midlands", "minecraft:small_end_islands", "minecraft:end_barrens"}) {
             JsonObject o = new JsonObject();
@@ -962,7 +996,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
             ? new NoiseBasedAquifer(nc, chunkX, chunkZ, router, settings, router.aquiferRandom(), stoneId, waterId, lavaId)
             : new DisabledAquifer(settings.seaLevel(), settings.lavaFloorY(), waterId, lavaId);
 
-        WorldgenRandom worldgenRandom = new WorldgenRandom();
+        WorldgenRandom worldgenRandom = overworldCarvers.random();
         // carve regrass용 스냅샷 — vanilla WORLD_SURFACE_WG처럼 carve 이전(buildSurface 직후) 상태로 고정.
         int[] surfaceYGrid = surfaceSystem.surfaceYGrid(col);
 
@@ -973,7 +1007,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
                 org.domi.furnace.server.world.gen.carver.WorldCarver.ChunkPos originPos =
                     new org.domi.furnace.server.world.gen.carver.WorldCarver.ChunkPos(originX, originZ);
                 int carverIndex = 0;
-                for (OverworldCarvers.Entry entry : overworldCarvers.entries()) {
+                List<OverworldCarvers.Entry> carvers = !overworldCarvers.perBiome() ? overworldCarvers.entries()
+                    : overworldCarvers.entries(carverBiome(originX, originZ));
+                for (OverworldCarvers.Entry entry : carvers) {
                     worldgenRandom.setLargeFeatureSeed(this.seed + carverIndex, originX, originZ);
                     if (entry.carver().isStartChunk(entry.config(), worldgenRandom)) {
                         entry.carver().carve(col, entry.config(), chunkX, chunkZ,
@@ -985,6 +1021,21 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
             }
         }
         carverHook(col, chunkX, chunkZ, biomeIds);
+    }
+
+    // carverBiome 의 직접 사상 캐시 — 청크 하나가 둘레 289청크를 묻고 이웃 청크가 같은 답을 다시 묻는다. 칸: 사용 표시 1 · 바이옴 19 · cx 22 · cz 22비트.
+    private final java.util.concurrent.atomic.AtomicLongArray carverBiomes = new java.util.concurrent.atomic.AtomicLongArray(CARVER_BIOME_SLOTS);
+    private static final int CARVER_BIOME_SLOTS = 1 << 12;
+
+    /** 바닐라 ChunkAccess.carverBiome: 그 청크의 카버 목록을 정하는 바이옴 — 청크 모서리(최소 x, y 0, 최소 z). */
+    private int carverBiome(int cx, int cz) {
+        long key = (long) (cx & 0x3FFFFF) << 22 | cz & 0x3FFFFF;
+        int slot = (cx & 63) << 6 | cz & 63;
+        long v = carverBiomes.get(slot);
+        if (v < 0 && (v & 0xFFFFFFFFFFFL) == key) return (int) (v >>> 44) & 0x7FFFF;
+        int id = biomeSampler.sampleQuart(cx << 2, 0, cz << 2, router);
+        carverBiomes.set(slot, 1L << 63 | (long) id << 44 | key);
+        return id;
     }
 
     private void carverHook(ChunkColumn col, int chunkX, int chunkZ, int[] biomeIds) {

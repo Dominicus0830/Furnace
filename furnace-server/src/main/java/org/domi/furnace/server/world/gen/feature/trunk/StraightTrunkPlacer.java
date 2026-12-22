@@ -15,9 +15,9 @@ public final class StraightTrunkPlacer extends TrunkPlacer {
     @Override
     public List<FoliageAttachment> placeTrunk(
             FeatureWorldView view, WorldgenRandom random, int height, BlockPos origin, TreeConfig config, List<BlockPos> logs) {
-        setDirtAt(view, origin, config, logs);
+        setDirtAt(view, random, origin, config, logs);
         for (int i = 0; i < height; i++) {
-            placeLog(view, new BlockPos(origin.x(), origin.y() + i, origin.z()), config, logs);
+            placeLog(view, random, new BlockPos(origin.x(), origin.y() + i, origin.z()), config, logs);
         }
         return List.of(new FoliageAttachment(new BlockPos(origin.x(), origin.y() + height, origin.z()), 0, false));
     }

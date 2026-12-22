@@ -27,30 +27,34 @@ public abstract class TrunkPlacer {
     public abstract List<FoliageAttachment> placeTrunk(
         FeatureWorldView view, WorldgenRandom random, int height, BlockPos origin, TreeConfig config, List<BlockPos> logs);
 
-    protected final boolean placeLog(FeatureWorldView view, BlockPos pos, TreeConfig config, List<BlockPos> logs) {
-        return placeLog(view, pos, config.trunkStateId(), config, logs);
+    protected final boolean placeLog(FeatureWorldView view, WorldgenRandom random, BlockPos pos, TreeConfig config, List<BlockPos> logs) {
+        return placeLog(view, random, pos, -1, config, logs);
     }
 
-    // fancy_trunk_placer의 대각선 가지처럼 axis가 y가 아닌 로그를 심을 때 사용.
-    protected final boolean placeLog(FeatureWorldView view, BlockPos pos, int stateId, TreeConfig config, List<BlockPos> logs) {
-        if (!TreeFeature.validTreePos(view, pos, config)) return false;
-        view.setBlock(pos.x(), pos.y(), pos.z(), stateId);
+    // fancy_trunk_placer의 대각선 가지처럼 axis를 정해 심을 때 사용(0=x, 1=y, 2=z, -1 이면 trunk_provider 가 준 그대로).
+    protected final boolean placeLog(FeatureWorldView view, WorldgenRandom random, BlockPos pos, int axis, TreeConfig config, List<BlockPos> logs) {
+        if (!validTreePos(view, pos, config)) return false;
+        int state = config.trunkProvider().getState(random, pos.x(), pos.y(), pos.z());
+        view.setBlock(pos.x(), pos.y(), pos.z(), axis < 0 ? state : config.props().withAxis(state, axis));
         logs.add(pos);
         return true;
     }
 
-    protected final void setDirtAt(FeatureWorldView view, BlockPos pos, TreeConfig config, List<BlockPos> logs) {
+    protected final void setDirtAt(FeatureWorldView view, WorldgenRandom random, BlockPos pos, TreeConfig config, List<BlockPos> logs) {
         int below = view.getBlock(pos.x(), pos.y() - 1, pos.z());
         if (config.forceDirt() || !TreeFeature.isDirt(below, config)) {
             BlockPos dirtPos = new BlockPos(pos.x(), pos.y() - 1, pos.z());
-            view.setBlock(dirtPos.x(), dirtPos.y(), dirtPos.z(), config.dirtStateId());
+            view.setBlock(dirtPos.x(), dirtPos.y(), dirtPos.z(), config.dirtProvider().getState(random, dirtPos.x(), dirtPos.y(), dirtPos.z()));
             logs.add(dirtPos);
         }
     }
 
+    /** 줄기가 이 칸에 자랄 수 있는가 — 바닐라처럼 줄기 종류가 넓힐 수 있다. */
+    protected boolean validTreePos(FeatureWorldView view, BlockPos pos, TreeConfig config) { return TreeFeature.validTreePos(view, pos, config); }
+
     public boolean isFree(FeatureWorldView view, BlockPos pos, TreeConfig config) {
         int state = view.getBlock(pos.x(), pos.y(), pos.z());
-        return TreeFeature.validTreePos(view, pos, config)
+        return validTreePos(view, pos, config)
             || TreeFeature.isLog(state, config);
     }
 

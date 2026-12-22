@@ -569,7 +569,7 @@ org/bukkit/craftbukkit/inventory/CraftInventoryAbstractHorse 38 adff830d270b58b0
 org/bukkit/craftbukkit/inventory/CraftInventoryAnvil 49 dd4f36c52d08e97f
 org/bukkit/craftbukkit/inventory/CraftInventoryBeacon 36 2303dfcdd7ca3c8d
 org/bukkit/craftbukkit/inventory/CraftInventoryBrewer 41 548a8cd44b5a62b6
-org/bukkit/craftbukkit/inventory/CraftInventoryCartography 36 2303dfcdd7ca3c8d
+org/bukkit/craftbukkit/inventory/CraftInventoryCartography 38 17a0f632c5416b5b
 org/bukkit/craftbukkit/inventory/CraftInventoryChiseledBookshelf 37 9a23d15d7ec073fb
 org/bukkit/craftbukkit/inventory/CraftInventoryCrafter 36 2303dfcdd7ca3c8d
 org/bukkit/craftbukkit/inventory/CraftInventoryCrafting 40 80860ce557617a7e
