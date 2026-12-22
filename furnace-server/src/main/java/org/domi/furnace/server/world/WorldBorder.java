@@ -102,6 +102,8 @@ public final class WorldBorder {
     private volatile double[] staticBounds;
     /** 차원 좌표 비(DimensionType.coordinateScale). 1 이 아니면 getCenterX/Z 가 저장된 중심을 이 값으로 나눈다. */
     private final double coordinateScale;
+    /** 패킷에 실을 때 중심에 곱하는 값({@link #standalone} 만 1 이 아니다). */
+    private final double clientScale;
     /** Paper 의 WorldBorder.world != null 자리: 한 월드의 경계일 때만 달려, 크기·중심을 바꾸기 직전과 보간이 끝날 때 이벤트를 부른다. 복사본·개인 보더는 없음. */
     private volatile Events events;
 
@@ -136,9 +138,27 @@ public final class WorldBorder {
     }
 
     public WorldBorder(LongSupplier millis, double coordinateScale) {
+        this(millis, coordinateScale, 1.0);
+    }
+
+    private WorldBorder(LongSupplier millis, double coordinateScale, double clientScale) {
         this.millis = millis;
         this.coordinateScale = coordinateScale;
+        this.clientScale = clientScale;
     }
+
+    /**
+     * 추가 월드가 혼자 갖는 보더(CraftBukkit): 중심은 그 월드 좌표 그대로이고 나누지 않는다. 클라이언트는 좌표 비가 있는 차원의 중심을 스스로
+     * 나누므로 보낼 때 그 비를 곱한다.
+     */
+    public static WorldBorder standalone(double dimensionScale) {
+        return new WorldBorder(() -> System.nanoTime() / 1_000_000L, 1.0, dimensionScale);
+    }
+
+    /** 패킷에 싣는 중심 — 클라이언트가 자기 차원의 좌표 비로 나누면 {@link #getCenterX} 가 되는 값. */
+    public synchronized double clientCenterX() { return centerX * clientScale; }
+
+    public synchronized double clientCenterZ() { return centerZ * clientScale; }
 
     public double coordinateScale() { return coordinateScale; }
 
