@@ -52,6 +52,12 @@ public final class BiomeWeather {
 
     public static void removeCustom(String biome) { CUSTOM.remove(biome); }
 
+    /** 바이옴 정의(데이터 팩)가 바뀌었다 — 읽어 둔 것을 버린다. */
+    public static void reload() {
+        data = null;
+        CACHE.clear();
+    }
+
     private static Climate load(String biome) {
         try {
             WorldgenData d = data;

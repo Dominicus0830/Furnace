@@ -131,6 +131,17 @@ public final class DensityFunctions {
     public static DensityFunction blendOffset() { return BlendOffset.INSTANCE; }
     public static DensityFunction blendDensity(DensityFunction input) { return new BlendDensity(input); }
 
+    /** 바닐라 BeardifierMarker — 데이터 팩이 밀도 함수 안에 직접 적은 구조물 다듬기 자리. 청크 문맥 밖에서는 0. */
+    public static DensityFunction beardifierMarker() { return BeardifierMarker.INSTANCE; }
+
+    public enum BeardifierMarker implements DensityFunction.SimpleFunction {
+        INSTANCE;
+
+        @Override public double compute(DensityFunction.FunctionContext ctx) { return 0.0; }
+        @Override public double minValue() { return 0.0; }
+        @Override public double maxValue() { return 0.0; }
+    }
+
     // ================================================================
     // Constant
     // ================================================================
@@ -809,6 +820,10 @@ public final class DensityFunctions {
         if (df instanceof RangeChoice rc) {
             double[] in = new double[2];
             cellBounds(rc.input(), oracle, yMin, yMax, in);
+            if (Double.isNaN(in[0]) || Double.isNaN(in[1])) {   // 무한 구간(구조물 다듬기) × 0 — 어느 쪽이든 될 수 있다
+                in[0] = Double.NEGATIVE_INFINITY;
+                in[1] = Double.POSITIVE_INFINITY;
+            }
             boolean canInRange  = in[1] >= rc.minInclusive() && in[0] < rc.maxExclusive();
             boolean canOutRange = in[0] < rc.minInclusive() || in[1] >= rc.maxExclusive();
             if (canInRange && !canOutRange) {

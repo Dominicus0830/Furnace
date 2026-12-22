@@ -18,7 +18,7 @@ public final class ForkingTrunkPlacer extends TrunkPlacer {
     @Override
     public List<FoliageAttachment> placeTrunk(
             FeatureWorldView view, WorldgenRandom random, int height, BlockPos origin, TreeConfig config, List<BlockPos> logs) {
-        setDirtAt(view, origin, config, logs);
+        setDirtAt(view, random, origin, config, logs);
         TreeFeature.Direction dir1 = TreeFeature.getRandomDirection(random);
         int splitStart = height - random.nextInt(4) - 1;
         int branchLen = 3 - random.nextInt(3);
@@ -34,7 +34,7 @@ public final class ForkingTrunkPlacer extends TrunkPlacer {
                 z += dir1.dz();
                 branchLen--;
             }
-            if (placeLog(view, new BlockPos(x, py, z), config, logs)) {
+            if (placeLog(view, random, new BlockPos(x, py, z), config, logs)) {
                 topY = OptionalInt.of(py + 1);
             }
         }
@@ -54,7 +54,7 @@ public final class ForkingTrunkPlacer extends TrunkPlacer {
                     x += dir2.dx();
                     z += dir2.dz();
                     int py = origin.y() + y;
-                    if (placeLog(view, new BlockPos(x, py, z), config, logs)) {
+                    if (placeLog(view, random, new BlockPos(x, py, z), config, logs)) {
                         secondTopY = OptionalInt.of(py + 1);
                     }
                 }

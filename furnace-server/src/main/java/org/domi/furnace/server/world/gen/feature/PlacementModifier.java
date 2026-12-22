@@ -228,6 +228,7 @@ public sealed interface PlacementModifier
         }
 
         enum Type {
+            WORLD_SURFACE,
             WORLD_SURFACE_WG,
             MOTION_BLOCKING,
             MOTION_BLOCKING_NO_LEAVES,
@@ -240,6 +241,7 @@ public sealed interface PlacementModifier
             int y = switch (type) {
                 case OCEAN_FLOOR -> view.getOceanFloorY(pos.x(), pos.z()) + 1;
                 case OCEAN_FLOOR_WG -> view.getWgOceanFloorHeight(pos.x(), pos.z());
+                case WORLD_SURFACE -> view.getSurfaceY(pos.x(), pos.z()) + 1;
                 case WORLD_SURFACE_WG -> view.getWorldSurfaceWgY(pos.x(), pos.z()) + 1;
                 // exactMotionBlocking(네더·엔드 차원): vanilla MOTION_BLOCKING(blocksMotion || 유체) 라이브 높이맵 — chorus 처럼
                 // blocksMotion 이 아닌 식물은 높이에 반영되지 않는다(엔드 chorus_plant 가 같은 청크 앞선 식물 위로 올라타지 않음, 순정 월드로 확인).
@@ -364,7 +366,7 @@ public sealed interface PlacementModifier
                 case OCEAN_FLOOR_WG -> view.getWgOceanFloorHeight(pos.x(), pos.z());
                 case OCEAN_FLOOR -> view.getOceanFloorY(pos.x(), pos.z());
                 case WORLD_SURFACE_WG -> view.getWorldSurfaceWgY(pos.x(), pos.z());
-                case MOTION_BLOCKING, MOTION_BLOCKING_NO_LEAVES -> view.getSurfaceY(pos.x(), pos.z());
+                case WORLD_SURFACE, MOTION_BLOCKING, MOTION_BLOCKING_NO_LEAVES -> view.getSurfaceY(pos.x(), pos.z());
             };
             int relativeY = pos.y() - surfaceY;
             return relativeY >= minRelative && relativeY <= maxRelative ? Stream.of(pos) : Stream.empty();
@@ -379,7 +381,7 @@ public sealed interface PlacementModifier
     }
 
     sealed interface HeightProvider
-            permits UniformHeight, BiasedToBottomHeight, VeryBiasedToBottomHeight, TrapezoidHeight, ConstantHeight {
+            permits UniformHeight, BiasedToBottomHeight, VeryBiasedToBottomHeight, TrapezoidHeight, ConstantHeight, WeightedListHeight {
         int sample(WorldgenRandom random);
     }
 
@@ -429,6 +431,17 @@ public sealed interface PlacementModifier
         @Override
         public int sample(WorldgenRandom random) {
             return y;
+        }
+    }
+
+    /** 바닐라 WeightedListHeight: 무게로 하나 고르고(nextInt 한 번) 그것을 뽑는다. */
+    record WeightedListHeight(HeightProvider[] data, int[] weights) implements HeightProvider {
+        @Override
+        public int sample(WorldgenRandom random) {
+            int total = 0;
+            for (int w : weights) total += w;
+            int v = random.nextInt(total);
+            for (int i = 0; ; i++) if ((v -= weights[i]) < 0) return data[i].sample(random);
         }
     }
 

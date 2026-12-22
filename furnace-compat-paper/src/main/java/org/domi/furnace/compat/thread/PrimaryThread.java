@@ -15,7 +15,33 @@ public final class PrimaryThread {
     /** 가장 바깥 enter() 가 연 region 빌림 구간(전역 스레드에서만, 아니면 없음). */
     private static final ThreadLocal<GlobalScheduler.RegionAccess> ACCESS = new ThreadLocal<>();
 
+    /** region 스레드에서 동기 이벤트를 내는 중인 깊이. 플러그인에게만 주 스레드로 보이고 {@link #isPrimary()} 는 바뀌지 않는다. */
+    private static final ThreadLocal<int[]> REGION_EVENT = ThreadLocal.withInitial(() -> new int[1]);
+
     private PrimaryThread() {}
+
+    /**
+     * Paper 에서 동기 이벤트 처리기는 주 스레드라 {@code Bukkit.isPrimaryThread()} 가 true 다. region 스레드에서 false 면
+     * 플러그인(Skript)이 callSync 로 전역에 넘기고 기다리다가 그 region 을 빌리려는 전역과 서로 기다린다.
+     * 호환 계층의 넘기기 판단(명령 dispatch 등)은 {@link #isPrimary()} 그대로라 전역으로 간다. 닫을 때까지만 유효하다.
+     */
+    public static EventScope markRegionEvent() {
+        REGION_EVENT.get()[0]++;
+        return EventScope.INSTANCE;
+    }
+
+    /** {@link #markRegionEvent()} 구간 안인가. */
+    public static boolean inRegionEvent() { return REGION_EVENT.get()[0] > 0; }
+
+    /** {@link #markRegionEvent()} 의 닫는 손잡이. */
+    public static final class EventScope implements AutoCloseable {
+        private static final EventScope INSTANCE = new EventScope();
+
+        private EventScope() {}
+
+        @Override
+        public void close() { REGION_EVENT.get()[0]--; }
+    }
 
     /** 이 스레드를 "주 스레드"로 표시한다. try-with-resources 로 닫는다(겹쳐 들어와도 된다). */
     public static Scope enter() {
@@ -30,6 +56,18 @@ public final class PrimaryThread {
             if (a != GlobalScheduler.RegionAccess.NONE) ACCESS.set(a);
         }
         return Scope.INSTANCE;
+    }
+
+    /** 네트워크 스레드에서: {@link #enter()} 표시를 잠깐 가리고 작업을 돌린다(표시 없이 돌아야 하는 처리기용). 전역 스레드의 빌림 구간은 건드리지 않는다. */
+    public static void withoutMark(Runnable task) {
+        int[] d = DEPTH.get();
+        int held = d[0];
+        d[0] = 0;
+        try {
+            task.run();
+        } finally {
+            d[0] = held;
+        }
     }
 
     /** 전역 스레드면 region 빌림 구간을 연다(서버가 없거나 다른 스레드면 빈 손잡이). */

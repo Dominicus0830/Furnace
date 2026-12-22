@@ -1,4 +1,5 @@
-// 바닐라 TimeCommand·WeatherCommand·DifficultyCommand·GameRuleCommand.
+// 바닐라 TimeCommand·WeatherCommand·DifficultyCommand·GameRuleCommand. 모두 명령을 친 월드의 값을 보고 바꾼다(source.getLevel()).
+// 네더·엔드는 갈라지지 않았으면 오버월드와 값을 함께 쓴다(바닐라 DerivedLevelData).
 package org.domi.furnace.server.command.builtin;
 
 import static org.domi.furnace.server.command.Commands.argument;
@@ -40,12 +41,12 @@ public final class WorldCommands {
                 .then(literal("query")
                         .then(literal("daytime").executes(c -> queryTime(c.getSource(), dayTime(c.getSource()))))
                         .then(literal("gametime").executes(c -> queryTime(c.getSource(),
-                                (int) (c.getSource().getServer().clock().gameTime() % Integer.MAX_VALUE))))
+                                (int) (c.getSource().level().clock().gameTime() % Integer.MAX_VALUE))))
                         .then(literal("day").executes(c -> queryTime(c.getSource(),
-                                (int) (c.getSource().getServer().clock().dayTime() / 24000L % Integer.MAX_VALUE))))));
+                                (int) (c.getSource().level().clock().dayTime() / 24000L % Integer.MAX_VALUE))))));
     }
 
-    private static int dayTime(CommandSource s) { return (int) (s.getServer().clock().dayTime() % 24000L); }
+    private static int dayTime(CommandSource s) { return (int) (s.level().clock().dayTime() % 24000L); }
 
     private static int queryTime(CommandSource source, int time) {
         source.sendSuccess(() -> Text.translatable("commands.time.query", time), false);
@@ -53,7 +54,7 @@ public final class WorldCommands {
     }
 
     private static int setTime(CommandSource source, int time) {
-        WorldClock clock = source.getServer().clock();
+        WorldClock clock = source.level().clock();
         // Paper TimeCommand.setTime: 그 월드의 TimeSkipEvent(COMMAND, 건너뛸 양 = 새 시각 - 지금), 취소하지 않았으면 지금 + 건너뛸 양
         clock.timeSkip(source.level().dimension(), WorldClock.SKIP_COMMAND, time - clock.dayTime())
                 .ifPresent(skip -> clock.setDayTime(clock.dayTime() + skip));
@@ -62,7 +63,7 @@ public final class WorldCommands {
     }
 
     private static int addTime(CommandSource source, int amount) {
-        WorldClock clock = source.getServer().clock();
+        WorldClock clock = source.level().clock();
         clock.timeSkip(source.level().dimension(), WorldClock.SKIP_COMMAND, amount).ifPresent(skip -> clock.setDayTime(clock.dayTime() + skip));
         int t = dayTime(source);
         source.sendSuccess(() -> Text.translatable("commands.time.set", t), true);
@@ -82,23 +83,23 @@ public final class WorldCommands {
     }
 
     private static int duration(CommandSource s, int time, int[] range) {
-        return time == -1 ? WorldClock.sample(s.getServer().clock().random(), range) : time;
+        return time == -1 ? WorldClock.sample(s.level().clock().random(), range) : time;
     }
 
     private static int setClear(CommandSource s, int time) {
-        s.getServer().clock().setWeatherParameters(s.level().dimension(), duration(s, time, WorldClock.RAIN_DELAY), 0, false, false);
+        s.level().clock().setWeatherParameters(s.level().dimension(), duration(s, time, WorldClock.RAIN_DELAY), 0, false, false);
         s.sendSuccess(() -> Text.translatable("commands.weather.set.clear"), true);
         return time;
     }
 
     private static int setRain(CommandSource s, int time) {
-        s.getServer().clock().setWeatherParameters(s.level().dimension(), 0, duration(s, time, WorldClock.RAIN_DURATION), true, false);
+        s.level().clock().setWeatherParameters(s.level().dimension(), 0, duration(s, time, WorldClock.RAIN_DURATION), true, false);
         s.sendSuccess(() -> Text.translatable("commands.weather.set.rain"), true);
         return time;
     }
 
     private static int setThunder(CommandSource s, int time) {
-        s.getServer().clock().setWeatherParameters(s.level().dimension(), 0, duration(s, time, WorldClock.THUNDER_DURATION), true, true);
+        s.level().clock().setWeatherParameters(s.level().dimension(), 0, duration(s, time, WorldClock.THUNDER_DURATION), true, true);
         s.sendSuccess(() -> Text.translatable("commands.weather.set.thunder"), true);
         return time;
     }
@@ -153,7 +154,7 @@ public final class WorldCommands {
     }
 
     private static int setRule(CommandSource source, GameRules.Rule rule, int value) {
-        GameRules rules = source.getServer().gameRules();
+        GameRules rules = source.getServer().rulesOf(source.level());
         // Paper WorldGameRuleChangeEvent: 플러그인이 값(문자열)을 바꾸거나 취소한다. 취소돼도 값 바뀜 처리(onChanged)는 그대로 돌고 성공 알림은 지금 값으로 간다.
         String v = source.getServer().gameEvents().gameRuleChange(source, rule.name(), GameRules.serialize(rule, value));
         if (v == null) rules.set(rule.name(), rules.raw(rule.name()));
@@ -165,7 +166,7 @@ public final class WorldCommands {
     }
 
     private static int queryRule(CommandSource source, GameRules.Rule rule) {
-        int v = source.getServer().gameRules().raw(rule.name());
+        int v = source.getServer().rulesOf(source.level()).raw(rule.name());
         String shown = GameRules.serialize(rule, v);
         source.sendSuccess(() -> Text.translatable("commands.gamerule.query", rule.name(), shown), false);
         return v;

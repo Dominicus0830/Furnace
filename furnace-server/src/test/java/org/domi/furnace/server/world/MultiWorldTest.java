@@ -87,7 +87,7 @@ class MultiWorldTest {
         assertTrue(w.isExtraWorld());
         assertEquals("void1", w.levelName());
         assertEquals(core.levelData().seed, w.seed(), "시드를 정하지 않으면 주 월드 시드(바닐라)");
-        assertSame(core.world().clock(), w.clock(), "시계는 오버월드와 공유");
+        assertNotSame(core.world().clock(), w.clock(), "추가 월드는 자기 시계(Paper: 자기 level.dat)");
         assertTrue(Files.isRegularFile(tmp.resolve("void1/level.dat")));
         assertEquals(List.of("minecraft:overworld", "minecraft:void1"), dims.levelKeys());
         assertEquals(core.world().worldDir(), w.worldDir(), "playerdata·stats 등 서버 공용 데이터는 주 월드 폴더(그 월드 폴더에 두면 재접속 때 못 찾는다)");

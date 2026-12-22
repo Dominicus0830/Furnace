@@ -1,4 +1,4 @@
-// 데이터 팩의 월드젠 자료(구조물·구조물 세트·조각 풀·처리 목록·지형지물 정의와 바이옴·구조물 태그) — 서버 내장 바닐라 자료 위에 겹친다.
+// 데이터 팩의 월드젠 자료(구조물·지형지물·바이옴·노이즈 설정·밀도 함수·카버·기본 차원 생성기 정의와 바이옴·구조물 태그) — 서버 내장 바닐라 자료 위에 겹친다.
 //  - 정의(JSON)는 바닐라 worldgen 레지스트리처럼 서버 시작 때 한 번만 읽어 고정한다(/reload 로 안 바뀐다). 태그는 /reload 때 다시 읽는다.
 //  - 바닐라 팩에서 온 것은 담지 않는다: 그 몫은 지금까지처럼 내장 자료(classpath worldgen/<판>)로 읽는다. 겹칠 팩이 없으면 결과가 전과 같다.
 //  - 잘못된 항목은 DynamicRegistries 와 같이 오류를 남기고 그 항목만 뺀다(바닐라는 월드를 열지 않는다).
@@ -46,11 +46,15 @@ public final class WorldgenPacks {
 
     public enum Kind {
         STRUCTURE("structure"), STRUCTURE_SET("structure_set"), TEMPLATE_POOL("template_pool"), PROCESSOR_LIST("processor_list"),
-        PLACED_FEATURE("placed_feature"), CONFIGURED_FEATURE("configured_feature");
+        PLACED_FEATURE("placed_feature"), CONFIGURED_FEATURE("configured_feature"),
+        BIOME("biome"), NOISE_SETTINGS("noise_settings"), DENSITY_FUNCTION("density_function"), NOISE("noise"), CONFIGURED_CARVER("configured_carver"),
+        PARAMETER_LIST("multi_noise_biome_source_parameter_list"), DIMENSION("dimension", true), DIMENSION_TYPE("dimension_type", true);
 
         public final String dir;
 
-        Kind(String name) { this.dir = "worldgen/" + name; }
+        Kind(String name) { this("worldgen/" + name, true); }
+
+        Kind(String dir, boolean root) { this.dir = dir; }
     }
 
     /** 팩에서 온 정의 하나. */
@@ -67,7 +71,7 @@ public final class WorldgenPacks {
     private record Tags(Map<String, List<String>> biomes, Map<String, List<String>> structures) {}
 
     /** 팩이 없는 내장 자료만(시험·도구, 데이터 팩을 읽기 전). */
-    public static final WorldgenPacks BUILTIN = new WorldgenPacks(Map.of(), null, Set.of());
+    public static final WorldgenPacks BUILTIN = new WorldgenPacks(Map.of(), null);
 
     private static volatile WorldgenPacks current = BUILTIN;
 
@@ -76,33 +80,38 @@ public final class WorldgenPacks {
 
     private final Map<Kind, Map<ResourceId, Item>> items;
     private final Predicate<ResourceId> filtered;   // 바닐라 것을 숨기는 팩 filter(없으면 null)
-    private final Set<String> packBiomes;           // 팩이 worldgen/biome 으로 정의한 이름 — 태그가 가리켜도 "없는 항목"으로 치지 않는다
     private final Set<String> reported = ConcurrentHashMap.newKeySet();
     private volatile Tags tags;
     private volatile StructureRegistry view;
 
-    private WorldgenPacks(Map<Kind, Map<ResourceId, Item>> items, Predicate<ResourceId> filtered, Set<String> packBiomes) {
+    private WorldgenPacks(Map<Kind, Map<ResourceId, Item>> items, Predicate<ResourceId> filtered) {
         this.items = items;
         this.filtered = filtered;
-        this.packBiomes = packBiomes;
     }
 
     // ------------------------------------------------------------------ 설치
 
     /** 서버 시작: rm 의 팩들을 읽어 지금 것으로 건다(생성기를 만들기 전에). */
     public static WorldgenPacks install(ResourceManager rm) {
-        WorldgenPacks p = read(rm);
+        return install(read(rm), rm);
+    }
+
+    /** {@link #read} 로 읽어 둔 것을 건다 — 팩 바이옴을 넣은 레지스트리(RegistrySet.current)가 이미 걸려 있어야 태그가 그 바이옴을 안다. */
+    public static WorldgenPacks install(WorldgenPacks p, ResourceManager rm) {
         p.reloadTags(rm);
         current = p;
+        PackBiomes.install(p);
         return p;
     }
 
     /** 이것이 지금 것이면 내린다(서버 종료·시험 정리). */
     public static void uninstall(WorldgenPacks p) {
-        if (p != null && current == p) current = BUILTIN;
+        if (p == null || current != p) return;
+        current = BUILTIN;
+        PackBiomes.install(BUILTIN);
     }
 
-    static WorldgenPacks read(ResourceManager rm) {
+    public static WorldgenPacks read(ResourceManager rm) {
         Map<Kind, Map<ResourceId, Item>> items = new EnumMap<>(Kind.class);
         for (Kind k : Kind.values()) {
             Map<ResourceId, Item> m = new TreeMap<>(FILE_ORDER);
@@ -117,13 +126,16 @@ public final class WorldgenPacks {
                     log.error("Failed to parse {} from pack {}", file, pack, ex);
                 }
             }
+            if (k == Kind.BIOME) {
+                m.values().removeIf(it -> {
+                    String why = PackBiomes.problem(it.json());
+                    if (why != null) log.error(Lang.t("worldgen-packs.rejected", k.dir, it.id(), it.pack(), why));
+                    return why != null;
+                });
+            }
             if (!m.isEmpty()) items.put(k, Collections.unmodifiableMap(m));
         }
-        Set<String> biomes = new HashSet<>();
-        for (var e : rm.listResources("worldgen/biome", id -> id.path().endsWith(EXT)).entrySet()) {
-            if (!PackRepository.VANILLA.equals(e.getValue().packId())) biomes.add(elementId("worldgen/biome", e.getKey()).toString());
-        }
-        return new WorldgenPacks(items, rm.filtersAbove(PackRepository.VANILLA), biomes);
+        return new WorldgenPacks(items, rm.filtersAbove(PackRepository.VANILLA));
     }
 
     private static ResourceId elementId(String dir, ResourceId file) {
@@ -136,8 +148,8 @@ public final class WorldgenPacks {
      */
     public Runnable reloadTags(ResourceManager rm) {
         Tags before = tags;
-        Set<String> biomes = new HashSet<>(packBiomes);
-        biomes.addAll(RegistrySet.current().entries(BIOME));
+        Set<String> biomes = new HashSet<>(RegistrySet.current().entries(BIOME));
+        for (ResourceId id : items(Kind.BIOME).keySet()) biomes.add(id.toString());
         Map<String, List<String>> b = TagLoader.loadOverBuiltin(rm, BIOME, tagBase(BIOME), biomes);
         Map<String, List<String>> s = TagLoader.loadOverBuiltin(rm, STRUCTURE, tagBase(STRUCTURE), structures().ids());
         tags = b == null && s == null ? null : new Tags(b, s);
@@ -156,6 +168,12 @@ public final class WorldgenPacks {
 
     /** 팩 항목 하나(없으면 null — 내장 자료를 본다). */
     public Item item(Kind kind, ResourceId id) { return items(kind).get(id); }
+
+    /** 팩이 이 종류들 가운데 하나라도 넣거나(덮거나) 바닐라 것을 숨기는가. */
+    public boolean touches(Kind... kinds) {
+        for (Kind k : kinds) if (items.containsKey(k)) return true;
+        return filtered != null;
+    }
 
     /** 팩의 filter 가 이 바닐라 항목을 숨기는가. */
     public boolean hidesBuiltin(Kind kind, ResourceId id) {
@@ -185,6 +203,12 @@ public final class WorldgenPacks {
     }
 
     // ------------------------------------------------------------------ 태그
+
+    /** 팩을 겹친 바이옴 태그의 구성원(없는 태그면 빈 목록). 팩이 바이옴 태그를 건드리지 않으면 null — 내장 태그를 쓴다. */
+    public List<String> biomeTag(String tag) {
+        Tags t = tags;
+        return t == null || t.biomes == null ? null : t.biomes.getOrDefault(tag, List.of());
+    }
 
     /** 팩을 겹친 구조물 태그의 구성원(없는 태그면 null). {@link #overridesStructureTags} 가 참일 때만 묻는다. */
     public List<String> structureTag(String tag) {

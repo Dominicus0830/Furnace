@@ -819,6 +819,12 @@ public final class InternalsImpl implements Internals {
     public ChatInternalsImpl chat() { return chat; }
 
     @Override
+    public org.domi.furnace.api.internal.ConnectionInternals connection(org.domi.furnace.api.entity.Player player) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a player of this server: " + player);
+        return ph.handle().channel() == null ? null : new ConnectionInternalsImpl(host.packetsImpl(), ph.handle());
+    }
+
+    @Override
     public org.domi.furnace.api.world.World wrapWorld(Object internalWorld) {
         if (internalWorld instanceof World w) {
             WorldHandle h = host.worldHandle(w.dimension());
