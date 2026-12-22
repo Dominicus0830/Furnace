@@ -420,6 +420,8 @@ class net.minecraft.world.entity.projectile.FishingHook  owner=org.domi.furnace.
   hookedIn => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookHookedIn read=owner write
 class net.minecraft.world.entity.monster.PatrollingMonster  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   patrolling => org.domi.furnace.compat.nms.NmsEntityFields.patrolling read=owner write   # 서버는 Raider 가 든다(PatrollingMonster 하위는 Raider 뿐)
+  patrolLeader => org.domi.furnace.compat.nms.NmsEntityFields.patrolLeader read=owner write
+  patrolTarget => org.domi.furnace.compat.nms.NmsEntityFields.patrolTarget read=owner write
 class net.minecraft.world.entity.raid.Raider  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   IS_CELEBRATING = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.raid.Raider.class, "IS_CELEBRATING")
