@@ -47,6 +47,22 @@ class BukkitCreateWorldTest {
         return FurnaceTestServer.builder().failFast(false).multiWorld(true).pluginJar(recorderJar()).start();
     }
 
+    /** Paper getWorldFolder: 네더·엔드 환경이어도 level.dat 이 있는 <이름>/ 이고 청크는 그 아래 DIM-1·DIM1(BlueMap·Chunky·FAWE 가 이렇게 찾는다). */
+    @Test
+    void worldFolderIsTheNamedFolderInEveryEnvironment() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            Path container = Bukkit.getWorldContainer().toPath().toAbsolutePath().normalize();
+            for (var e : Map.of(World.Environment.NORMAL, "", World.Environment.NETHER, "DIM-1", World.Environment.THE_END, "DIM1").entrySet()) {
+                String name = "folder_" + e.getKey().name().toLowerCase(java.util.Locale.ROOT);
+                World w = new WorldCreator(name).environment(e.getKey()).createWorld();
+                Path folder = w.getWorldFolder().toPath().toAbsolutePath().normalize();
+                assertEquals(container.resolve(name), folder, name);
+                assertTrue(java.nio.file.Files.isRegularFile(folder.resolve("level.dat")), name + " level.dat");
+                assertTrue(java.nio.file.Files.isDirectory(folder.resolve(e.getValue()).resolve("data")), name + " 의 차원 폴더는 만들 때부터 있다");
+            }
+        }
+    }
+
     /** 돌아올 때 월드가 돌고 Init → Load 가 지나갔다. 같은 이름은 이벤트 없이 같은 월드(설정이 달라도 — Paper 는 이름만 본다). */
     @Test
     void createWorldReturnsRunningWorldAfterInitAndLoad() throws Exception {
