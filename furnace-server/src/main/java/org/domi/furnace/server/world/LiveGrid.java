@@ -29,6 +29,10 @@ public final class LiveGrid {
     public final FeatureWorldView view;
     /** 구조물 몹(T-221): 배치 중 마무리한 몹 — 사본을 반영할 때 레벨에 넣는다. */
     private final java.util.List<Entity> pendingMobs = new java.util.ArrayList<>();
+    /** 템플릿에서 옮겨 올 사용자 블록 칸(보통 비어 있다). */
+    private final java.util.List<CustomCell> customCells = new java.util.ArrayList<>();
+
+    private record CustomCell(Pos pos, int state, NbtCompound row) {}
 
     public LiveGrid(RegionLevel level, int centerX, int centerZ, int radius, long seed) {
         this.level = level;
@@ -50,6 +54,7 @@ public final class LiveGrid {
             }
         }
         view = FeatureWorldView.liveGrid(copy, biomes, centerX, centerZ, radius, seed);
+        view.customBlocks((x, y, z, state, row) -> customCells.add(new CustomCell(new Pos(x, y, z), state, row)));
     }
 
     /**
@@ -93,6 +98,8 @@ public final class LiveGrid {
 
     public int commit(int flags) {
         int changed = 0;
+        // 바닐라 템플릿의 NBT 칸처럼(placeInWorld 의 Clearable.tryClear) 사용자 블록을 놓을 칸은 먼저 비워 쏟지 않게 한다
+        for (CustomCell c : customCells) org.domi.furnace.server.block.entity.Clearables.clearAt(level, c.pos());
         for (int i = 0; i < live.length; i++) {
             ChunkColumn l = live[i], cp = copy[i];
             if (l == null) continue;
@@ -120,6 +127,11 @@ public final class LiveGrid {
         }
         for (Entity e : pendingMobs) level.addFreshEntity(e);   // 구조물 몹: 바닐라 addFreshEntityWithPassengers 가 자신·승객마다 부른 차례(스폰 이유는 마무리 때)
         pendingMobs.clear();
+        for (CustomCell c : customCells) {
+            var entry = org.domi.furnace.server.block.CustomBlockEntry.read(c.row());
+            if (entry != null) org.domi.furnace.server.block.CustomBlockHooks.finishCopy(level, c.pos(), c.state(), entry, flags);
+        }
+        customCells.clear();
         return changed;
     }
 
