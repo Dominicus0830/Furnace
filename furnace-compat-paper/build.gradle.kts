@@ -79,9 +79,9 @@ the<SourceSetContainer>()["main"].java.srcDir(generateNmsProtocolShims)
 // 바닐라 jar 없이 돈다(잠금 파일이 서명표에서 푼 선언을 담는다). 형식: src/shimspec/README.md. 결과물은 build/generated 에만(커밋 안 함).
 dependencies {
     "shimgenImplementation"(project(":vanilla-extract"))   // 잠금 파일 만들 때 서명표 읽개(SigTable)
-    "shimgenImplementation"("org.ow2.asm:asm:9.8")            // 제네릭 서명 읽기
-    "shimgenImplementation"("org.ow2.asm:asm-tree:9.8")       // 몸통 복사(BodyCopies): Paper 메서드 몸통을 트리로 읽어 껍데기에 옮긴다
-    "shimgenImplementation"("org.ow2.asm:asm-analysis:9.8")   // 몸통 복사: 정적 초기화를 필드 하나씩 자를 때 스택 깊이 분석
+    "shimgenImplementation"("org.ow2.asm:asm:9.9.1")            // 제네릭 서명 읽기
+    "shimgenImplementation"("org.ow2.asm:asm-tree:9.9.1")       // 몸통 복사(BodyCopies): Paper 메서드 몸통을 트리로 읽어 껍데기에 옮긴다
+    "shimgenImplementation"("org.ow2.asm:asm-analysis:9.9.1")   // 몸통 복사: 정적 초기화를 필드 하나씩 자를 때 스택 깊이 분석
 }
 val mcVersion: String = (rootProject.extra["mc"] as java.util.Properties).getProperty("mc.version")
 val shimSpecDir = layout.projectDirectory.dir("src/shimspec")
@@ -117,7 +117,7 @@ val generateNmsShims by tasks.registering(JavaExec::class) {
 dependencies {
     testImplementation(shimgen.output)
     testImplementation(project(":vanilla-extract"))
-    testImplementation("org.ow2.asm:asm-analysis:9.7.1")   // 몸통 복사 시험(BodyCopies 가 정적 초기화를 자를 때 쓴다) — 시험 경로의 asm 9.7.1 과 맞춘다
+    testImplementation("org.ow2.asm:asm-analysis:9.9.1")   // 몸통 복사 시험(BodyCopies 가 정적 초기화를 자를 때 쓴다) — 시험 경로의 asm 판과 맞춘다
 }
 the<SourceSetContainer>()["main"].java.srcDir(files(nmsShimOut).builtBy(generateNmsShims))
 
@@ -275,9 +275,10 @@ dependencies {
     compileOnly("it.unimi.dsi:fastutil:8.5.12")
     testImplementation("it.unimi.dsi:fastutil:8.5.12")
     // H6: 플러그인 클래스를 올릴 때 CraftBukkit 버전 접미사·리플렉션 이름을 바꾸는 바이트코드 변환(BSD). 서버 fatJar 에 함께 싣는다.
-    implementation("org.ow2.asm:asm-commons:9.7.1")
+    // 판은 최신 Java 클래스 파일을 읽을 수 있어야 한다: 못 읽으면 JDK 클래스(Object 등)가 "없음"이 되어 상속 멤버가 전부 미지원 덫이 된다
+    implementation("org.ow2.asm:asm-commons:9.9.1")
     // H7a: 없는 NMS 심볼 호출을 덫으로 바꿀 때 메서드 하나를 트리로 다룬다(asm-commons 가 이미 끌어오는 것을 명시)
-    implementation("org.ow2.asm:asm-tree:9.7.1")
+    implementation("org.ow2.asm:asm-tree:9.9.1")
     // T-141 E: Player.spigot() 의 BungeeCord 채팅 컴포넌트. 서버에 싣지 않는다 — 쓰는 플러그인이 있으면 서버 라이브러리 묶음 bungeecord-chat 으로 받는다
     compileOnly("net.md-5:bungeecord-chat:1.20-R0.2")
 

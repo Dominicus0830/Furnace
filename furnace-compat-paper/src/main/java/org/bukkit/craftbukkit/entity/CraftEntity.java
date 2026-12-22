@@ -129,6 +129,22 @@ public class CraftEntity implements Entity {
 
     /** Paper: 처음 월드에 들어간 자리(아직이면 null). 월드는 저장된 UID(Paper.OriginWorld)가 있으면 그 월드, 없으면 지금 월드. */
     @Override
+    public org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason getEntitySpawnReason() {
+        if (handle instanceof org.domi.furnace.api.entity.Player) return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT;
+        String name = EntityStates.read(handle, EntityState.class, EntityState::entitySpawnReason, null, "Entity#getEntitySpawnReason");
+        if (name == null) return null;
+        for (var r : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.values()) if (r.name().equals(name)) return r;
+        return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT;
+    }
+
+    @Override
+    public boolean isTicking() {
+        Location l = getLocation();
+        var world = ((org.bukkit.craftbukkit.CraftWorld) l.getWorld()).furnaceHandle();
+        return world.chunkLoadLevelNow(l.getBlockX() >> 4, l.getBlockZ() >> 4) == org.domi.furnace.api.world.ChunkLoadLevel.ENTITY_TICKING;
+    }
+
+    @Override
     public Location getOrigin() {
         double[] o;
         java.util.UUID world;

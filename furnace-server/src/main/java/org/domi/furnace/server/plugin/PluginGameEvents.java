@@ -192,7 +192,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wInventoryMoveItem, wInventoryPickupItem;
     private final EventBusImpl.Flag wBlockForm;
     private final EventBusImpl.Flag wBlockSpread;
-    private final EventBusImpl.Flag wBlockFade;
+    private final EventBusImpl.Flag wBlockFade, wBlockMoistureChange, wCauldronLevelChange;
     private final EventBusImpl.Flag wBlockDestroy;
     private final EventBusImpl.Flag wBlockDropItem;
     private final EventBusImpl.Flag wTargetHit;
@@ -350,6 +350,8 @@ public final class PluginGameEvents implements GameEvents {
         wBlockForm = b.flag(BlockFormEvent.class);
         wBlockSpread = b.flag(BlockSpreadEvent.class);
         wBlockFade = b.flag(BlockFadeEvent.class);
+        wCauldronLevelChange = b.flag(org.domi.furnace.api.event.block.BlockCauldronLevelChangeEvent.class);
+        wBlockMoistureChange = b.flag(org.domi.furnace.api.event.block.BlockMoistureChangeEvent.class);
         wBlockDestroy = b.flag(org.domi.furnace.api.event.block.BlockDestroyEvent.class);
         wEntitiesUnload = b.flag(org.domi.furnace.api.event.world.EntitiesUnloadEvent.class);
         wDragonEggForm = b.flag(org.domi.furnace.api.event.block.DragonEggFormEvent.class);
@@ -1846,6 +1848,21 @@ public final class PluginGameEvents implements GameEvents {
     public boolean blockSpread(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.Pos source, int oldState, int newState) {
         if (!wBlockSpread.on()) return true;
         return !bus().call(new BlockSpreadEvent(dimension, bp(pos), bp(source), data(oldState), data(newState))).isCancelled();
+    }
+
+    @Override
+    public int cauldronLevelChange(String dimension, org.domi.furnace.server.block.Pos pos, int oldState, int newState, Object who, String reason) {
+        if (!wCauldronLevelChange.on()) return newState;
+        org.domi.furnace.api.entity.Entity ent = who instanceof Player p ? host.player(p) : who instanceof Entity e ? EntityHandle.of(host, e) : null;
+        var ev = bus().call(new org.domi.furnace.api.event.block.BlockCauldronLevelChangeEvent(dimension, bp(pos), data(oldState), data(newState), ent, reason));
+        if (ev.isCancelled()) return -1;
+        return ev.newData().equals(data(newState)) ? newState : ApiConvert.stateId(ev.newData(), host.core().world().blockRegistry());
+    }
+
+    @Override
+    public boolean blockMoistureChange(String dimension, org.domi.furnace.server.block.Pos pos, int oldState, int newState) {
+        if (!wBlockMoistureChange.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.block.BlockMoistureChangeEvent(dimension, bp(pos), data(oldState), data(newState))).isCancelled();
     }
 
     @Override

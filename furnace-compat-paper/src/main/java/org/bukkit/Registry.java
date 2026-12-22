@@ -19,9 +19,28 @@ import org.bukkit.potion.PotionType;
 /**
  * 키로 찾는 값 목록(1.21.1 Bukkit·Paper 의 Registry). 이 호환 계층에 값 타입이 있는 레지스트리만 상수로 둔다 — 없는 것(구조물·변종 등)은
  * 상수 자체가 없어 그 필드를 읽는 플러그인은 NoSuchFieldError 로 그 자리에서 멈춘다(엉뚱한 빈 목록을 주지 않는다).
- * Paper 의 adventure Key·TypedKey 판 getOrThrow 는 Adventure 를 쓸 때만 받아 오므로 없다.
  */
 public interface Registry<T extends Keyed> extends Iterable<T> {
+
+    /** 전리품 표(바닐라 이름 목록). */
+    Registry<org.bukkit.loot.LootTables> LOOT_TABLES = new SimpleRegistry<>(org.bukkit.loot.LootTables.class);
+
+    /** 통계. */
+    Registry<Statistic> STATISTIC = new SimpleRegistry<>(Statistic.class);
+
+    default T get(net.kyori.adventure.key.Key key) {
+        return key instanceof NamespacedKey k ? get(k) : get(new NamespacedKey(key.namespace(), key.value()));
+    }
+
+    default T get(io.papermc.paper.registry.TypedKey<T> key) { return get(key.key()); }
+
+    default T getOrThrow(net.kyori.adventure.key.Key key) {
+        T value = get(key);
+        if (value == null) throw new java.util.NoSuchElementException("No value for " + key + " in " + this);
+        return value;
+    }
+
+    default T getOrThrow(io.papermc.paper.registry.TypedKey<T> key) { return getOrThrow(key.key()); }
 
     /** 그림 변종. */
     Registry<Art> ART = new SimpleRegistry<>(Art.class);
@@ -136,6 +155,9 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
             k -> new org.bukkit.craftbukkit.generator.structure.CraftStructureType(k, null)));
     /** 상태 효과 종류. */
     Registry<PotionEffectType> EFFECT = org.domi.furnace.compat.paper.CompatRegistries.fixed(PotionEffectType.class, PotionEffectType.all());
+
+    /** {@link #EFFECT} 의 Paper 이름. */
+    Registry<PotionEffectType> POTION_EFFECT_TYPE = EFFECT;
     /** 입자 종류. */
     Registry<Particle> PARTICLE_TYPE = new SimpleRegistry<>(Particle.class);
     /** 물약 종류. */
@@ -184,6 +206,14 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
 
     Stream<T> stream();
 
+    /** Paper: 그 이름의 태그가 있는가. 태그가 없는 레지스트리는 UnsupportedOperationException. */
+    default boolean hasTag(io.papermc.paper.registry.tag.TagKey<T> key) { throw new UnsupportedOperationException(this + " doesn't have tags"); }
+
+    /** Paper: 이름 붙은 태그. 없으면 NoSuchElementException, 태그가 없는 레지스트리면 UnsupportedOperationException. */
+    default io.papermc.paper.registry.tag.Tag<T> getTag(io.papermc.paper.registry.tag.TagKey<T> key) {
+        throw new UnsupportedOperationException(this + " doesn't have tags");
+    }
+
     /** 사람이 쓴 이름("Diamond Sword"·"minecraft:stone")으로 찾기: 소문자로, 공백 묶음은 '_' 로 바꿔 키로 읽는다. 없으면 null. */
     default T match(String input) {
         if (input == null) throw new IllegalArgumentException("input must not be null");
@@ -219,5 +249,17 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         public Iterator<T> iterator() { return map.values().iterator(); }
 
         public Class<T> getType() { return type; }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public boolean hasTag(io.papermc.paper.registry.tag.TagKey<T> key) { return Bukkit.getUnsafe().getTag(key) != null; }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public io.papermc.paper.registry.tag.Tag<T> getTag(io.papermc.paper.registry.tag.TagKey<T> key) {
+            io.papermc.paper.registry.tag.Tag<T> tag = Bukkit.getUnsafe().getTag(key);
+            if (tag == null) throw new java.util.NoSuchElementException("No tag " + key + " found");
+            return tag;
+        }
     }
 }

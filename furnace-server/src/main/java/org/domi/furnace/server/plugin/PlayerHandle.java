@@ -1011,6 +1011,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public void requestRespawn() {
+        var ih = p.inventoryHost();
+        if (ih != null && !p.isDisconnected()) ih.requestRespawn();
+    }
+
+    @Override
     public void openMenu(org.domi.furnace.api.menu.Menu menu) {
         java.util.Objects.requireNonNull(menu, "menu");
         if (p.isDisconnected()) return;
@@ -1616,6 +1622,21 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     // ------------------------------------------------------------------ 불·명령 태그(바닐라 Entity 필드 — 플레이어 쪽은 volatile·동기화 집합)
+
+    @Override
+    public boolean isInvulnerable() { return p.vitals().invulnerableFlag(); }
+
+    @Override
+    public void setInvulnerable(boolean invulnerable) { p.vitals().setInvulnerableFlag(invulnerable); }
+
+    @Override
+    public boolean hasGlowingTag() { return p.hasGlowingTag(); }
+
+    @Override
+    public boolean isGlowing() { return p.isCurrentlyGlowing(); }
+
+    @Override
+    public void setGlowingTag(boolean glowing) { p.setGlowingTag(glowing); }
 
     @Override
     public int fireTicks() { return p.remainingFireTicks(); }

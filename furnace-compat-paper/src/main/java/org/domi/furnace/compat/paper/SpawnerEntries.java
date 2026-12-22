@@ -54,7 +54,7 @@ public final class SpawnerEntries {
         return org.bukkit.craftbukkit.entity.CraftEntitySnapshot.create((net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(entity));
     }
 
-    private static NbtCompound entityTag(EntitySnapshot s) {
+    public static NbtCompound entityTag(EntitySnapshot s) {
         return (NbtCompound) net.minecraft.nbt.NbtBridge.toFurnace(((org.bukkit.craftbukkit.entity.CraftEntitySnapshot) s).getData());
     }
 

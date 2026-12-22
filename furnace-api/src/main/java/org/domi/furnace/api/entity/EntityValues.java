@@ -59,6 +59,9 @@ public interface EntityValues {
     /** Paper Entity#getOrigin: 처음 월드에 들어간 자리 {x, y, z}(아직 안 들어갔거나 모르면 null, 플레이어는 늘 null). */
     default double[] spawnOrigin() { return null; }
 
+    /** Paper Entity#getEntitySpawnReason: CraftBukkit SpawnReason 이름. */
+    default String entitySpawnReason() { return null; }
+
     /** origin 의 차원 키(null 이면 지금 있는 차원). */
     default java.util.UUID spawnOriginWorld() { return null; }
 

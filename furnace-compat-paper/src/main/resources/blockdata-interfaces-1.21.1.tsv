@@ -1,0 +1,1061 @@
+# 블록 → Paper 1.21.1 BlockData 하위 인터페이스(org.bukkit.block.data. 기준). craft-identity 관측에서 만든다.
+minecraft:acacia_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:acacia_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:acacia_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:acacia_fence_gate	Directional,Openable,Powerable,type.Gate
+minecraft:acacia_hanging_sign	Attachable,Rotatable,Waterlogged,type.HangingSign
+minecraft:acacia_leaves	Waterlogged,type.Leaves
+minecraft:acacia_log	Orientable
+minecraft:acacia_planks	
+minecraft:acacia_pressure_plate	Powerable
+minecraft:acacia_sapling	type.Sapling
+minecraft:acacia_sign	Rotatable,Waterlogged,type.Sign
+minecraft:acacia_slab	Waterlogged,type.Slab
+minecraft:acacia_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:acacia_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:acacia_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
+minecraft:acacia_wall_sign	Directional,Waterlogged,type.WallSign
+minecraft:acacia_wood	Orientable
+minecraft:activator_rail	Powerable,Rail,Waterlogged,type.RedstoneRail
+minecraft:air	
+minecraft:allium	
+minecraft:amethyst_block	
+minecraft:amethyst_cluster	Directional,Waterlogged,type.AmethystCluster
+minecraft:ancient_debris	
+minecraft:andesite	
+minecraft:andesite_slab	Waterlogged,type.Slab
+minecraft:andesite_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:andesite_wall	Waterlogged,type.Wall
+minecraft:anvil	Directional
+minecraft:attached_melon_stem	Directional
+minecraft:attached_pumpkin_stem	Directional
+minecraft:azalea	
+minecraft:azalea_leaves	Waterlogged,type.Leaves
+minecraft:azure_bluet	
+minecraft:bamboo	Ageable,type.Bamboo,type.Sapling
+minecraft:bamboo_block	Orientable
+minecraft:bamboo_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:bamboo_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:bamboo_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:bamboo_fence_gate	Directional,Openable,Powerable,type.Gate
+minecraft:bamboo_hanging_sign	Attachable,Rotatable,Waterlogged,type.HangingSign
+minecraft:bamboo_mosaic	
+minecraft:bamboo_mosaic_slab	Waterlogged,type.Slab
+minecraft:bamboo_mosaic_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:bamboo_planks	
+minecraft:bamboo_pressure_plate	Powerable
+minecraft:bamboo_sapling	
+minecraft:bamboo_sign	Rotatable,Waterlogged,type.Sign
+minecraft:bamboo_slab	Waterlogged,type.Slab
+minecraft:bamboo_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:bamboo_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:bamboo_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
+minecraft:bamboo_wall_sign	Directional,Waterlogged,type.WallSign
+minecraft:barrel	Directional,Openable,type.Barrel
+minecraft:barrier	Waterlogged
+minecraft:basalt	Orientable
+minecraft:beacon	
+minecraft:bedrock	
+minecraft:bee_nest	Directional,type.Beehive
+minecraft:beehive	Directional,type.Beehive
+minecraft:beetroots	Ageable
+minecraft:bell	Directional,Powerable,type.Bell
+minecraft:big_dripleaf	Directional,Waterlogged,type.BigDripleaf,type.Dripleaf
+minecraft:big_dripleaf_stem	Directional,Waterlogged,type.Dripleaf
+minecraft:birch_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:birch_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:birch_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:birch_fence_gate	Directional,Openable,Powerable,type.Gate
+minecraft:birch_hanging_sign	Attachable,Rotatable,Waterlogged,type.HangingSign
+minecraft:birch_leaves	Waterlogged,type.Leaves
+minecraft:birch_log	Orientable
+minecraft:birch_planks	
+minecraft:birch_pressure_plate	Powerable
+minecraft:birch_sapling	type.Sapling
+minecraft:birch_sign	Rotatable,Waterlogged,type.Sign
+minecraft:birch_slab	Waterlogged,type.Slab
+minecraft:birch_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:birch_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:birch_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
+minecraft:birch_wall_sign	Directional,Waterlogged,type.WallSign
+minecraft:birch_wood	Orientable
+minecraft:black_banner	Rotatable
+minecraft:black_bed	Directional,type.Bed
+minecraft:black_candle	Lightable,Waterlogged,type.Candle
+minecraft:black_candle_cake	Lightable
+minecraft:black_carpet	
+minecraft:black_concrete	
+minecraft:black_concrete_powder	
+minecraft:black_glazed_terracotta	Directional
+minecraft:black_shulker_box	Directional
+minecraft:black_stained_glass	
+minecraft:black_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:black_terracotta	
+minecraft:black_wall_banner	Directional
+minecraft:black_wool	
+minecraft:blackstone	
+minecraft:blackstone_slab	Waterlogged,type.Slab
+minecraft:blackstone_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:blackstone_wall	Waterlogged,type.Wall
+minecraft:blast_furnace	Directional,Lightable,type.Furnace
+minecraft:blue_banner	Rotatable
+minecraft:blue_bed	Directional,type.Bed
+minecraft:blue_candle	Lightable,Waterlogged,type.Candle
+minecraft:blue_candle_cake	Lightable
+minecraft:blue_carpet	
+minecraft:blue_concrete	
+minecraft:blue_concrete_powder	
+minecraft:blue_glazed_terracotta	Directional
+minecraft:blue_ice	
+minecraft:blue_orchid	
+minecraft:blue_shulker_box	Directional
+minecraft:blue_stained_glass	
+minecraft:blue_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:blue_terracotta	
+minecraft:blue_wall_banner	Directional
+minecraft:blue_wool	
+minecraft:bone_block	Orientable
+minecraft:bookshelf	
+minecraft:brain_coral	Waterlogged
+minecraft:brain_coral_block	
+minecraft:brain_coral_fan	Waterlogged
+minecraft:brain_coral_wall_fan	Directional,Waterlogged,type.CoralWallFan
+minecraft:brewing_stand	type.BrewingStand
+minecraft:brick_slab	Waterlogged,type.Slab
+minecraft:brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:brick_wall	Waterlogged,type.Wall
+minecraft:bricks	
+minecraft:brown_banner	Rotatable
+minecraft:brown_bed	Directional,type.Bed
+minecraft:brown_candle	Lightable,Waterlogged,type.Candle
+minecraft:brown_candle_cake	Lightable
+minecraft:brown_carpet	
+minecraft:brown_concrete	
+minecraft:brown_concrete_powder	
+minecraft:brown_glazed_terracotta	Directional
+minecraft:brown_mushroom	
+minecraft:brown_mushroom_block	MultipleFacing
+minecraft:brown_shulker_box	Directional
+minecraft:brown_stained_glass	
+minecraft:brown_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:brown_terracotta	
+minecraft:brown_wall_banner	Directional
+minecraft:brown_wool	
+minecraft:bubble_column	type.BubbleColumn
+minecraft:bubble_coral	Waterlogged
+minecraft:bubble_coral_block	
+minecraft:bubble_coral_fan	Waterlogged
+minecraft:bubble_coral_wall_fan	Directional,Waterlogged,type.CoralWallFan
+minecraft:budding_amethyst	
+minecraft:cactus	Ageable
+minecraft:cake	type.Cake
+minecraft:calcite	
+minecraft:calibrated_sculk_sensor	AnaloguePowerable,Directional,Waterlogged,type.CalibratedSculkSensor,type.SculkSensor
+minecraft:campfire	Directional,Lightable,Waterlogged,type.Campfire
+minecraft:candle	Lightable,Waterlogged,type.Candle
+minecraft:candle_cake	Lightable
+minecraft:carrots	Ageable
+minecraft:cartography_table	
+minecraft:carved_pumpkin	Directional
+minecraft:cauldron	
+minecraft:cave_air	
+minecraft:cave_vines	Ageable,type.CaveVines,type.CaveVinesPlant
+minecraft:cave_vines_plant	type.CaveVinesPlant
+minecraft:chain	Orientable,Waterlogged,type.Chain
+minecraft:chain_command_block	Directional,type.CommandBlock
+minecraft:cherry_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:cherry_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:cherry_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:cherry_fence_gate	Directional,Openable,Powerable,type.Gate
+minecraft:cherry_hanging_sign	Attachable,Rotatable,Waterlogged,type.HangingSign
+minecraft:cherry_leaves	Waterlogged,type.Leaves
+minecraft:cherry_log	Orientable
+minecraft:cherry_planks	
+minecraft:cherry_pressure_plate	Powerable
+minecraft:cherry_sapling	type.Sapling
+minecraft:cherry_sign	Rotatable,Waterlogged,type.Sign
+minecraft:cherry_slab	Waterlogged,type.Slab
+minecraft:cherry_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:cherry_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:cherry_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
+minecraft:cherry_wall_sign	Directional,Waterlogged,type.WallSign
+minecraft:cherry_wood	Orientable
+minecraft:chest	Directional,Waterlogged,type.Chest
+minecraft:chipped_anvil	Directional
+minecraft:chiseled_bookshelf	Directional,type.ChiseledBookshelf
+minecraft:chiseled_copper	
+minecraft:chiseled_deepslate	
+minecraft:chiseled_nether_bricks	
+minecraft:chiseled_polished_blackstone	
+minecraft:chiseled_quartz_block	
+minecraft:chiseled_red_sandstone	
+minecraft:chiseled_sandstone	
+minecraft:chiseled_stone_bricks	
+minecraft:chiseled_tuff	
+minecraft:chiseled_tuff_bricks	
+minecraft:chorus_flower	Ageable
+minecraft:chorus_plant	MultipleFacing
+minecraft:clay	
+minecraft:coal_block	
+minecraft:coal_ore	
+minecraft:coarse_dirt	
+minecraft:cobbled_deepslate	
+minecraft:cobbled_deepslate_slab	Waterlogged,type.Slab
+minecraft:cobbled_deepslate_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:cobbled_deepslate_wall	Waterlogged,type.Wall
+minecraft:cobblestone	
+minecraft:cobblestone_slab	Waterlogged,type.Slab
+minecraft:cobblestone_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:cobblestone_wall	Waterlogged,type.Wall
+minecraft:cobweb	
+minecraft:cocoa	Ageable,Directional,type.Cocoa
+minecraft:command_block	Directional,type.CommandBlock
+minecraft:comparator	Directional,Powerable,type.Comparator
+minecraft:composter	Levelled
+minecraft:conduit	Waterlogged
+minecraft:copper_block	
+minecraft:copper_bulb	Lightable,Powerable,type.CopperBulb
+minecraft:copper_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:copper_grate	Waterlogged
+minecraft:copper_ore	
+minecraft:copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:cornflower	
+minecraft:cracked_deepslate_bricks	
+minecraft:cracked_deepslate_tiles	
+minecraft:cracked_nether_bricks	
+minecraft:cracked_polished_blackstone_bricks	
+minecraft:cracked_stone_bricks	
+minecraft:crafter	type.Crafter
+minecraft:crafting_table	
+minecraft:creeper_head	Powerable,Rotatable,type.Skull
+minecraft:creeper_wall_head	Directional,Powerable,type.WallSkull
+minecraft:crimson_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:crimson_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:crimson_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:crimson_fence_gate	Directional,Openable,Powerable,type.Gate
+minecraft:crimson_fungus	
+minecraft:crimson_hanging_sign	Attachable,Rotatable,Waterlogged,type.HangingSign
+minecraft:crimson_hyphae	Orientable
+minecraft:crimson_nylium	
+minecraft:crimson_planks	
+minecraft:crimson_pressure_plate	Powerable
+minecraft:crimson_roots	
+minecraft:crimson_sign	Rotatable,Waterlogged,type.Sign
+minecraft:crimson_slab	Waterlogged,type.Slab
+minecraft:crimson_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:crimson_stem	Orientable
+minecraft:crimson_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:crimson_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
+minecraft:crimson_wall_sign	Directional,Waterlogged,type.WallSign
+minecraft:crying_obsidian	
+minecraft:cut_copper	
+minecraft:cut_copper_slab	Waterlogged,type.Slab
+minecraft:cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:cut_red_sandstone	
+minecraft:cut_red_sandstone_slab	Waterlogged,type.Slab
+minecraft:cut_sandstone	
+minecraft:cut_sandstone_slab	Waterlogged,type.Slab
+minecraft:cyan_banner	Rotatable
+minecraft:cyan_bed	Directional,type.Bed
+minecraft:cyan_candle	Lightable,Waterlogged,type.Candle
+minecraft:cyan_candle_cake	Lightable
+minecraft:cyan_carpet	
+minecraft:cyan_concrete	
+minecraft:cyan_concrete_powder	
+minecraft:cyan_glazed_terracotta	Directional
+minecraft:cyan_shulker_box	Directional
+minecraft:cyan_stained_glass	
+minecraft:cyan_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:cyan_terracotta	
+minecraft:cyan_wall_banner	Directional
+minecraft:cyan_wool	
+minecraft:damaged_anvil	Directional
+minecraft:dandelion	
+minecraft:dark_oak_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:dark_oak_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:dark_oak_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:dark_oak_fence_gate	Directional,Openable,Powerable,type.Gate
+minecraft:dark_oak_hanging_sign	Attachable,Rotatable,Waterlogged,type.HangingSign
+minecraft:dark_oak_leaves	Waterlogged,type.Leaves
+minecraft:dark_oak_log	Orientable
+minecraft:dark_oak_planks	
+minecraft:dark_oak_pressure_plate	Powerable
+minecraft:dark_oak_sapling	type.Sapling
+minecraft:dark_oak_sign	Rotatable,Waterlogged,type.Sign
+minecraft:dark_oak_slab	Waterlogged,type.Slab
+minecraft:dark_oak_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:dark_oak_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:dark_oak_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
+minecraft:dark_oak_wall_sign	Directional,Waterlogged,type.WallSign
+minecraft:dark_oak_wood	Orientable
+minecraft:dark_prismarine	
+minecraft:dark_prismarine_slab	Waterlogged,type.Slab
+minecraft:dark_prismarine_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:daylight_detector	AnaloguePowerable,type.DaylightDetector
+minecraft:dead_brain_coral	Waterlogged
+minecraft:dead_brain_coral_block	
+minecraft:dead_brain_coral_fan	Waterlogged
+minecraft:dead_brain_coral_wall_fan	Directional,Waterlogged,type.CoralWallFan
+minecraft:dead_bubble_coral	Waterlogged
+minecraft:dead_bubble_coral_block	
+minecraft:dead_bubble_coral_fan	Waterlogged
+minecraft:dead_bubble_coral_wall_fan	Directional,Waterlogged,type.CoralWallFan
+minecraft:dead_bush	
+minecraft:dead_fire_coral	Waterlogged
+minecraft:dead_fire_coral_block	
+minecraft:dead_fire_coral_fan	Waterlogged
+minecraft:dead_fire_coral_wall_fan	Directional,Waterlogged,type.CoralWallFan
+minecraft:dead_horn_coral	Waterlogged
+minecraft:dead_horn_coral_block	
+minecraft:dead_horn_coral_fan	Waterlogged
+minecraft:dead_horn_coral_wall_fan	Directional,Waterlogged,type.CoralWallFan
+minecraft:dead_tube_coral	Waterlogged
+minecraft:dead_tube_coral_block	
+minecraft:dead_tube_coral_fan	Waterlogged
+minecraft:dead_tube_coral_wall_fan	Directional,Waterlogged,type.CoralWallFan
+minecraft:decorated_pot	Directional,Waterlogged,type.DecoratedPot
+minecraft:deepslate	Orientable
+minecraft:deepslate_brick_slab	Waterlogged,type.Slab
+minecraft:deepslate_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:deepslate_brick_wall	Waterlogged,type.Wall
+minecraft:deepslate_bricks	
+minecraft:deepslate_coal_ore	
+minecraft:deepslate_copper_ore	
+minecraft:deepslate_diamond_ore	
+minecraft:deepslate_emerald_ore	
+minecraft:deepslate_gold_ore	
+minecraft:deepslate_iron_ore	
+minecraft:deepslate_lapis_ore	
+minecraft:deepslate_redstone_ore	Lightable
+minecraft:deepslate_tile_slab	Waterlogged,type.Slab
+minecraft:deepslate_tile_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:deepslate_tile_wall	Waterlogged,type.Wall
+minecraft:deepslate_tiles	
+minecraft:detector_rail	Powerable,Rail,Waterlogged,type.RedstoneRail
+minecraft:diamond_block	
+minecraft:diamond_ore	
+minecraft:diorite	
+minecraft:diorite_slab	Waterlogged,type.Slab
+minecraft:diorite_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:diorite_wall	Waterlogged,type.Wall
+minecraft:dirt	
+minecraft:dirt_path	
+minecraft:dispenser	Directional,type.Dispenser
+minecraft:dragon_egg	
+minecraft:dragon_head	Powerable,Rotatable,type.Skull
+minecraft:dragon_wall_head	Directional,Powerable,type.WallSkull
+minecraft:dried_kelp_block	
+minecraft:dripstone_block	
+minecraft:dropper	Directional,type.Dispenser
+minecraft:emerald_block	
+minecraft:emerald_ore	
+minecraft:enchanting_table	
+minecraft:end_gateway	
+minecraft:end_portal	
+minecraft:end_portal_frame	Directional,type.EndPortalFrame
+minecraft:end_rod	Directional
+minecraft:end_stone	
+minecraft:end_stone_brick_slab	Waterlogged,type.Slab
+minecraft:end_stone_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:end_stone_brick_wall	Waterlogged,type.Wall
+minecraft:end_stone_bricks	
+minecraft:ender_chest	Directional,Waterlogged,type.EnderChest
+minecraft:exposed_chiseled_copper	
+minecraft:exposed_copper	
+minecraft:exposed_copper_bulb	Lightable,Powerable,type.CopperBulb
+minecraft:exposed_copper_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:exposed_copper_grate	Waterlogged
+minecraft:exposed_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:exposed_cut_copper	
+minecraft:exposed_cut_copper_slab	Waterlogged,type.Slab
+minecraft:exposed_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:farmland	type.Farmland
+minecraft:fern	
+minecraft:fire	Ageable,MultipleFacing,type.Fire
+minecraft:fire_coral	Waterlogged
+minecraft:fire_coral_block	
+minecraft:fire_coral_fan	Waterlogged
+minecraft:fire_coral_wall_fan	Directional,Waterlogged,type.CoralWallFan
+minecraft:fletching_table	
+minecraft:flower_pot	
+minecraft:flowering_azalea	
+minecraft:flowering_azalea_leaves	Waterlogged,type.Leaves
+minecraft:frogspawn	
+minecraft:frosted_ice	Ageable
+minecraft:furnace	Directional,Lightable,type.Furnace
+minecraft:gilded_blackstone	
+minecraft:glass	
+minecraft:glass_pane	MultipleFacing,Waterlogged,type.Fence
+minecraft:glow_lichen	MultipleFacing,Waterlogged,type.GlowLichen
+minecraft:glowstone	
+minecraft:gold_block	
+minecraft:gold_ore	
+minecraft:granite	
+minecraft:granite_slab	Waterlogged,type.Slab
+minecraft:granite_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:granite_wall	Waterlogged,type.Wall
+minecraft:grass_block	Snowable
+minecraft:gravel	
+minecraft:gray_banner	Rotatable
+minecraft:gray_bed	Directional,type.Bed
+minecraft:gray_candle	Lightable,Waterlogged,type.Candle
+minecraft:gray_candle_cake	Lightable
+minecraft:gray_carpet	
+minecraft:gray_concrete	
+minecraft:gray_concrete_powder	
+minecraft:gray_glazed_terracotta	Directional
+minecraft:gray_shulker_box	Directional
+minecraft:gray_stained_glass	
+minecraft:gray_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:gray_terracotta	
+minecraft:gray_wall_banner	Directional
+minecraft:gray_wool	
+minecraft:green_banner	Rotatable
+minecraft:green_bed	Directional,type.Bed
+minecraft:green_candle	Lightable,Waterlogged,type.Candle
+minecraft:green_candle_cake	Lightable
+minecraft:green_carpet	
+minecraft:green_concrete	
+minecraft:green_concrete_powder	
+minecraft:green_glazed_terracotta	Directional
+minecraft:green_shulker_box	Directional
+minecraft:green_stained_glass	
+minecraft:green_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:green_terracotta	
+minecraft:green_wall_banner	Directional
+minecraft:green_wool	
+minecraft:grindstone	Directional,FaceAttachable,type.Grindstone
+minecraft:hanging_roots	Waterlogged
+minecraft:hay_block	Orientable
+minecraft:heavy_core	Waterlogged
+minecraft:heavy_weighted_pressure_plate	AnaloguePowerable
+minecraft:honey_block	
+minecraft:honeycomb_block	
+minecraft:hopper	Directional,type.Hopper
+minecraft:horn_coral	Waterlogged
+minecraft:horn_coral_block	
+minecraft:horn_coral_fan	Waterlogged
+minecraft:horn_coral_wall_fan	Directional,Waterlogged,type.CoralWallFan
+minecraft:ice	
+minecraft:infested_chiseled_stone_bricks	
+minecraft:infested_cobblestone	
+minecraft:infested_cracked_stone_bricks	
+minecraft:infested_deepslate	Orientable
+minecraft:infested_mossy_stone_bricks	
+minecraft:infested_stone	
+minecraft:infested_stone_bricks	
+minecraft:iron_bars	MultipleFacing,Waterlogged,type.Fence
+minecraft:iron_block	
+minecraft:iron_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:iron_ore	
+minecraft:iron_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:jack_o_lantern	Directional
+minecraft:jigsaw	type.Jigsaw
+minecraft:jukebox	type.Jukebox
+minecraft:jungle_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:jungle_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:jungle_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:jungle_fence_gate	Directional,Openable,Powerable,type.Gate
+minecraft:jungle_hanging_sign	Attachable,Rotatable,Waterlogged,type.HangingSign
+minecraft:jungle_leaves	Waterlogged,type.Leaves
+minecraft:jungle_log	Orientable
+minecraft:jungle_planks	
+minecraft:jungle_pressure_plate	Powerable
+minecraft:jungle_sapling	type.Sapling
+minecraft:jungle_sign	Rotatable,Waterlogged,type.Sign
+minecraft:jungle_slab	Waterlogged,type.Slab
+minecraft:jungle_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:jungle_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:jungle_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
+minecraft:jungle_wall_sign	Directional,Waterlogged,type.WallSign
+minecraft:jungle_wood	Orientable
+minecraft:kelp	Ageable
+minecraft:kelp_plant	
+minecraft:ladder	Directional,Waterlogged,type.Ladder
+minecraft:lantern	Hangable,Waterlogged,type.Lantern
+minecraft:lapis_block	
+minecraft:lapis_ore	
+minecraft:large_amethyst_bud	Directional,Waterlogged,type.AmethystCluster
+minecraft:large_fern	Bisected
+minecraft:lava	Levelled
+minecraft:lava_cauldron	
+minecraft:lectern	Directional,Powerable,type.Lectern
+minecraft:lever	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:light	Levelled,Waterlogged,type.Light
+minecraft:light_blue_banner	Rotatable
+minecraft:light_blue_bed	Directional,type.Bed
+minecraft:light_blue_candle	Lightable,Waterlogged,type.Candle
+minecraft:light_blue_candle_cake	Lightable
+minecraft:light_blue_carpet	
+minecraft:light_blue_concrete	
+minecraft:light_blue_concrete_powder	
+minecraft:light_blue_glazed_terracotta	Directional
+minecraft:light_blue_shulker_box	Directional
+minecraft:light_blue_stained_glass	
+minecraft:light_blue_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:light_blue_terracotta	
+minecraft:light_blue_wall_banner	Directional
+minecraft:light_blue_wool	
+minecraft:light_gray_banner	Rotatable
+minecraft:light_gray_bed	Directional,type.Bed
+minecraft:light_gray_candle	Lightable,Waterlogged,type.Candle
+minecraft:light_gray_candle_cake	Lightable
+minecraft:light_gray_carpet	
+minecraft:light_gray_concrete	
+minecraft:light_gray_concrete_powder	
+minecraft:light_gray_glazed_terracotta	Directional
+minecraft:light_gray_shulker_box	Directional
+minecraft:light_gray_stained_glass	
+minecraft:light_gray_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:light_gray_terracotta	
+minecraft:light_gray_wall_banner	Directional
+minecraft:light_gray_wool	
+minecraft:light_weighted_pressure_plate	AnaloguePowerable
+minecraft:lightning_rod	Directional,Powerable,Waterlogged,type.LightningRod
+minecraft:lilac	Bisected
+minecraft:lily_of_the_valley	
+minecraft:lily_pad	
+minecraft:lime_banner	Rotatable
+minecraft:lime_bed	Directional,type.Bed
+minecraft:lime_candle	Lightable,Waterlogged,type.Candle
+minecraft:lime_candle_cake	Lightable
+minecraft:lime_carpet	
+minecraft:lime_concrete	
+minecraft:lime_concrete_powder	
+minecraft:lime_glazed_terracotta	Directional
+minecraft:lime_shulker_box	Directional
+minecraft:lime_stained_glass	
+minecraft:lime_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:lime_terracotta	
+minecraft:lime_wall_banner	Directional
+minecraft:lime_wool	
+minecraft:lodestone	
+minecraft:loom	Directional
+minecraft:magenta_banner	Rotatable
+minecraft:magenta_bed	Directional,type.Bed
+minecraft:magenta_candle	Lightable,Waterlogged,type.Candle
+minecraft:magenta_candle_cake	Lightable
+minecraft:magenta_carpet	
+minecraft:magenta_concrete	
+minecraft:magenta_concrete_powder	
+minecraft:magenta_glazed_terracotta	Directional
+minecraft:magenta_shulker_box	Directional
+minecraft:magenta_stained_glass	
+minecraft:magenta_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:magenta_terracotta	
+minecraft:magenta_wall_banner	Directional
+minecraft:magenta_wool	
+minecraft:magma_block	
+minecraft:mangrove_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:mangrove_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:mangrove_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:mangrove_fence_gate	Directional,Openable,Powerable,type.Gate
+minecraft:mangrove_hanging_sign	Attachable,Rotatable,Waterlogged,type.HangingSign
+minecraft:mangrove_leaves	Waterlogged,type.Leaves
+minecraft:mangrove_log	Orientable
+minecraft:mangrove_planks	
+minecraft:mangrove_pressure_plate	Powerable
+minecraft:mangrove_propagule	Ageable,Hangable,Waterlogged,type.MangrovePropagule,type.Sapling
+minecraft:mangrove_roots	Waterlogged
+minecraft:mangrove_sign	Rotatable,Waterlogged,type.Sign
+minecraft:mangrove_slab	Waterlogged,type.Slab
+minecraft:mangrove_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:mangrove_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:mangrove_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
+minecraft:mangrove_wall_sign	Directional,Waterlogged,type.WallSign
+minecraft:mangrove_wood	Orientable
+minecraft:medium_amethyst_bud	Directional,Waterlogged,type.AmethystCluster
+minecraft:melon	
+minecraft:melon_stem	Ageable
+minecraft:moss_block	
+minecraft:moss_carpet	
+minecraft:mossy_cobblestone	
+minecraft:mossy_cobblestone_slab	Waterlogged,type.Slab
+minecraft:mossy_cobblestone_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:mossy_cobblestone_wall	Waterlogged,type.Wall
+minecraft:mossy_stone_brick_slab	Waterlogged,type.Slab
+minecraft:mossy_stone_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:mossy_stone_brick_wall	Waterlogged,type.Wall
+minecraft:mossy_stone_bricks	
+minecraft:moving_piston	Directional,type.TechnicalPiston
+minecraft:mud	
+minecraft:mud_brick_slab	Waterlogged,type.Slab
+minecraft:mud_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:mud_brick_wall	Waterlogged,type.Wall
+minecraft:mud_bricks	
+minecraft:muddy_mangrove_roots	Orientable
+minecraft:mushroom_stem	MultipleFacing
+minecraft:mycelium	Snowable
+minecraft:nether_brick_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:nether_brick_slab	Waterlogged,type.Slab
+minecraft:nether_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:nether_brick_wall	Waterlogged,type.Wall
+minecraft:nether_bricks	
+minecraft:nether_gold_ore	
+minecraft:nether_portal	Orientable
+minecraft:nether_quartz_ore	
+minecraft:nether_sprouts	
+minecraft:nether_wart	Ageable
+minecraft:nether_wart_block	
+minecraft:netherite_block	
+minecraft:netherrack	
+minecraft:note_block	Powerable,type.NoteBlock
+minecraft:oak_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:oak_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:oak_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:oak_fence_gate	Directional,Openable,Powerable,type.Gate
+minecraft:oak_hanging_sign	Attachable,Rotatable,Waterlogged,type.HangingSign
+minecraft:oak_leaves	Waterlogged,type.Leaves
+minecraft:oak_log	Orientable
+minecraft:oak_planks	
+minecraft:oak_pressure_plate	Powerable
+minecraft:oak_sapling	type.Sapling
+minecraft:oak_sign	Rotatable,Waterlogged,type.Sign
+minecraft:oak_slab	Waterlogged,type.Slab
+minecraft:oak_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:oak_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:oak_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
+minecraft:oak_wall_sign	Directional,Waterlogged,type.WallSign
+minecraft:oak_wood	Orientable
+minecraft:observer	Directional,Powerable,type.Observer
+minecraft:obsidian	
+minecraft:ochre_froglight	Orientable
+minecraft:orange_banner	Rotatable
+minecraft:orange_bed	Directional,type.Bed
+minecraft:orange_candle	Lightable,Waterlogged,type.Candle
+minecraft:orange_candle_cake	Lightable
+minecraft:orange_carpet	
+minecraft:orange_concrete	
+minecraft:orange_concrete_powder	
+minecraft:orange_glazed_terracotta	Directional
+minecraft:orange_shulker_box	Directional
+minecraft:orange_stained_glass	
+minecraft:orange_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:orange_terracotta	
+minecraft:orange_tulip	
+minecraft:orange_wall_banner	Directional
+minecraft:orange_wool	
+minecraft:oxeye_daisy	
+minecraft:oxidized_chiseled_copper	
+minecraft:oxidized_copper	
+minecraft:oxidized_copper_bulb	Lightable,Powerable,type.CopperBulb
+minecraft:oxidized_copper_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:oxidized_copper_grate	Waterlogged
+minecraft:oxidized_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:oxidized_cut_copper	
+minecraft:oxidized_cut_copper_slab	Waterlogged,type.Slab
+minecraft:oxidized_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:packed_ice	
+minecraft:packed_mud	
+minecraft:pearlescent_froglight	Orientable
+minecraft:peony	Bisected
+minecraft:petrified_oak_slab	Waterlogged,type.Slab
+minecraft:piglin_head	Powerable,Rotatable,type.Skull
+minecraft:piglin_wall_head	Directional,Powerable,type.WallSkull
+minecraft:pink_banner	Rotatable
+minecraft:pink_bed	Directional,type.Bed
+minecraft:pink_candle	Lightable,Waterlogged,type.Candle
+minecraft:pink_candle_cake	Lightable
+minecraft:pink_carpet	
+minecraft:pink_concrete	
+minecraft:pink_concrete_powder	
+minecraft:pink_glazed_terracotta	Directional
+minecraft:pink_petals	Directional,type.PinkPetals
+minecraft:pink_shulker_box	Directional
+minecraft:pink_stained_glass	
+minecraft:pink_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:pink_terracotta	
+minecraft:pink_tulip	
+minecraft:pink_wall_banner	Directional
+minecraft:pink_wool	
+minecraft:piston	Directional,type.Piston
+minecraft:piston_head	Directional,type.PistonHead,type.TechnicalPiston
+minecraft:pitcher_crop	Ageable,Bisected,type.PitcherCrop
+minecraft:pitcher_plant	Bisected
+minecraft:player_head	Powerable,Rotatable,type.Skull
+minecraft:player_wall_head	Directional,Powerable,type.WallSkull
+minecraft:podzol	Snowable
+minecraft:pointed_dripstone	Waterlogged,type.PointedDripstone
+minecraft:polished_andesite	
+minecraft:polished_andesite_slab	Waterlogged,type.Slab
+minecraft:polished_andesite_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:polished_basalt	Orientable
+minecraft:polished_blackstone	
+minecraft:polished_blackstone_brick_slab	Waterlogged,type.Slab
+minecraft:polished_blackstone_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:polished_blackstone_brick_wall	Waterlogged,type.Wall
+minecraft:polished_blackstone_bricks	
+minecraft:polished_blackstone_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:polished_blackstone_pressure_plate	Powerable
+minecraft:polished_blackstone_slab	Waterlogged,type.Slab
+minecraft:polished_blackstone_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:polished_blackstone_wall	Waterlogged,type.Wall
+minecraft:polished_deepslate	
+minecraft:polished_deepslate_slab	Waterlogged,type.Slab
+minecraft:polished_deepslate_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:polished_deepslate_wall	Waterlogged,type.Wall
+minecraft:polished_diorite	
+minecraft:polished_diorite_slab	Waterlogged,type.Slab
+minecraft:polished_diorite_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:polished_granite	
+minecraft:polished_granite_slab	Waterlogged,type.Slab
+minecraft:polished_granite_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:polished_tuff	
+minecraft:polished_tuff_slab	Waterlogged,type.Slab
+minecraft:polished_tuff_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:polished_tuff_wall	Waterlogged,type.Wall
+minecraft:poppy	
+minecraft:potatoes	Ageable
+minecraft:potted_acacia_sapling	
+minecraft:potted_allium	
+minecraft:potted_azalea_bush	
+minecraft:potted_azure_bluet	
+minecraft:potted_bamboo	
+minecraft:potted_birch_sapling	
+minecraft:potted_blue_orchid	
+minecraft:potted_brown_mushroom	
+minecraft:potted_cactus	
+minecraft:potted_cherry_sapling	
+minecraft:potted_cornflower	
+minecraft:potted_crimson_fungus	
+minecraft:potted_crimson_roots	
+minecraft:potted_dandelion	
+minecraft:potted_dark_oak_sapling	
+minecraft:potted_dead_bush	
+minecraft:potted_fern	
+minecraft:potted_flowering_azalea_bush	
+minecraft:potted_jungle_sapling	
+minecraft:potted_lily_of_the_valley	
+minecraft:potted_mangrove_propagule	
+minecraft:potted_oak_sapling	
+minecraft:potted_orange_tulip	
+minecraft:potted_oxeye_daisy	
+minecraft:potted_pink_tulip	
+minecraft:potted_poppy	
+minecraft:potted_red_mushroom	
+minecraft:potted_red_tulip	
+minecraft:potted_spruce_sapling	
+minecraft:potted_torchflower	
+minecraft:potted_warped_fungus	
+minecraft:potted_warped_roots	
+minecraft:potted_white_tulip	
+minecraft:potted_wither_rose	
+minecraft:powder_snow	
+minecraft:powder_snow_cauldron	Levelled
+minecraft:powered_rail	Powerable,Rail,Waterlogged,type.RedstoneRail
+minecraft:prismarine	
+minecraft:prismarine_brick_slab	Waterlogged,type.Slab
+minecraft:prismarine_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:prismarine_bricks	
+minecraft:prismarine_slab	Waterlogged,type.Slab
+minecraft:prismarine_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:prismarine_wall	Waterlogged,type.Wall
+minecraft:pumpkin	
+minecraft:pumpkin_stem	Ageable
+minecraft:purple_banner	Rotatable
+minecraft:purple_bed	Directional,type.Bed
+minecraft:purple_candle	Lightable,Waterlogged,type.Candle
+minecraft:purple_candle_cake	Lightable
+minecraft:purple_carpet	
+minecraft:purple_concrete	
+minecraft:purple_concrete_powder	
+minecraft:purple_glazed_terracotta	Directional
+minecraft:purple_shulker_box	Directional
+minecraft:purple_stained_glass	
+minecraft:purple_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:purple_terracotta	
+minecraft:purple_wall_banner	Directional
+minecraft:purple_wool	
+minecraft:purpur_block	
+minecraft:purpur_pillar	Orientable
+minecraft:purpur_slab	Waterlogged,type.Slab
+minecraft:purpur_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:quartz_block	
+minecraft:quartz_bricks	
+minecraft:quartz_pillar	Orientable
+minecraft:quartz_slab	Waterlogged,type.Slab
+minecraft:quartz_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:rail	Rail,Waterlogged
+minecraft:raw_copper_block	
+minecraft:raw_gold_block	
+minecraft:raw_iron_block	
+minecraft:red_banner	Rotatable
+minecraft:red_bed	Directional,type.Bed
+minecraft:red_candle	Lightable,Waterlogged,type.Candle
+minecraft:red_candle_cake	Lightable
+minecraft:red_carpet	
+minecraft:red_concrete	
+minecraft:red_concrete_powder	
+minecraft:red_glazed_terracotta	Directional
+minecraft:red_mushroom	
+minecraft:red_mushroom_block	MultipleFacing
+minecraft:red_nether_brick_slab	Waterlogged,type.Slab
+minecraft:red_nether_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:red_nether_brick_wall	Waterlogged,type.Wall
+minecraft:red_nether_bricks	
+minecraft:red_sand	
+minecraft:red_sandstone	
+minecraft:red_sandstone_slab	Waterlogged,type.Slab
+minecraft:red_sandstone_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:red_sandstone_wall	Waterlogged,type.Wall
+minecraft:red_shulker_box	Directional
+minecraft:red_stained_glass	
+minecraft:red_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:red_terracotta	
+minecraft:red_tulip	
+minecraft:red_wall_banner	Directional
+minecraft:red_wool	
+minecraft:redstone_block	
+minecraft:redstone_lamp	Lightable
+minecraft:redstone_ore	Lightable
+minecraft:redstone_torch	Lightable
+minecraft:redstone_wall_torch	Directional,Lightable,type.RedstoneWallTorch
+minecraft:redstone_wire	AnaloguePowerable,type.RedstoneWire
+minecraft:reinforced_deepslate	
+minecraft:repeater	Directional,Powerable,type.Repeater
+minecraft:repeating_command_block	Directional,type.CommandBlock
+minecraft:respawn_anchor	type.RespawnAnchor
+minecraft:rooted_dirt	
+minecraft:rose_bush	Bisected
+minecraft:sand	
+minecraft:sandstone	
+minecraft:sandstone_slab	Waterlogged,type.Slab
+minecraft:sandstone_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:sandstone_wall	Waterlogged,type.Wall
+minecraft:scaffolding	Waterlogged,type.Scaffolding
+minecraft:sculk	
+minecraft:sculk_catalyst	type.SculkCatalyst
+minecraft:sculk_sensor	AnaloguePowerable,Waterlogged,type.SculkSensor
+minecraft:sculk_shrieker	Waterlogged,type.SculkShrieker
+minecraft:sculk_vein	MultipleFacing,Waterlogged,type.SculkVein
+minecraft:sea_lantern	
+minecraft:sea_pickle	Waterlogged,type.SeaPickle
+minecraft:seagrass	
+minecraft:short_grass	
+minecraft:shroomlight	
+minecraft:shulker_box	Directional
+minecraft:skeleton_skull	Powerable,Rotatable,type.Skull
+minecraft:skeleton_wall_skull	Directional,Powerable,type.WallSkull
+minecraft:slime_block	
+minecraft:small_amethyst_bud	Directional,Waterlogged,type.AmethystCluster
+minecraft:small_dripleaf	Bisected,Directional,Waterlogged,type.Dripleaf,type.SmallDripleaf
+minecraft:smithing_table	
+minecraft:smoker	Directional,Lightable,type.Furnace
+minecraft:smooth_basalt	
+minecraft:smooth_quartz	
+minecraft:smooth_quartz_slab	Waterlogged,type.Slab
+minecraft:smooth_quartz_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:smooth_red_sandstone	
+minecraft:smooth_red_sandstone_slab	Waterlogged,type.Slab
+minecraft:smooth_red_sandstone_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:smooth_sandstone	
+minecraft:smooth_sandstone_slab	Waterlogged,type.Slab
+minecraft:smooth_sandstone_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:smooth_stone	
+minecraft:smooth_stone_slab	Waterlogged,type.Slab
+minecraft:sniffer_egg	Hatchable
+minecraft:snow	type.Snow
+minecraft:snow_block	
+minecraft:soul_campfire	Directional,Lightable,Waterlogged,type.Campfire
+minecraft:soul_fire	
+minecraft:soul_lantern	Hangable,Waterlogged,type.Lantern
+minecraft:soul_sand	
+minecraft:soul_soil	
+minecraft:soul_torch	
+minecraft:soul_wall_torch	Directional
+minecraft:spawner	
+minecraft:sponge	
+minecraft:spore_blossom	
+minecraft:spruce_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:spruce_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:spruce_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:spruce_fence_gate	Directional,Openable,Powerable,type.Gate
+minecraft:spruce_hanging_sign	Attachable,Rotatable,Waterlogged,type.HangingSign
+minecraft:spruce_leaves	Waterlogged,type.Leaves
+minecraft:spruce_log	Orientable
+minecraft:spruce_planks	
+minecraft:spruce_pressure_plate	Powerable
+minecraft:spruce_sapling	type.Sapling
+minecraft:spruce_sign	Rotatable,Waterlogged,type.Sign
+minecraft:spruce_slab	Waterlogged,type.Slab
+minecraft:spruce_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:spruce_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:spruce_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
+minecraft:spruce_wall_sign	Directional,Waterlogged,type.WallSign
+minecraft:spruce_wood	Orientable
+minecraft:sticky_piston	Directional,type.Piston
+minecraft:stone	
+minecraft:stone_brick_slab	Waterlogged,type.Slab
+minecraft:stone_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:stone_brick_wall	Waterlogged,type.Wall
+minecraft:stone_bricks	
+minecraft:stone_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:stone_pressure_plate	Powerable
+minecraft:stone_slab	Waterlogged,type.Slab
+minecraft:stone_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:stonecutter	Directional
+minecraft:stripped_acacia_log	Orientable
+minecraft:stripped_acacia_wood	Orientable
+minecraft:stripped_bamboo_block	Orientable
+minecraft:stripped_birch_log	Orientable
+minecraft:stripped_birch_wood	Orientable
+minecraft:stripped_cherry_log	Orientable
+minecraft:stripped_cherry_wood	Orientable
+minecraft:stripped_crimson_hyphae	Orientable
+minecraft:stripped_crimson_stem	Orientable
+minecraft:stripped_dark_oak_log	Orientable
+minecraft:stripped_dark_oak_wood	Orientable
+minecraft:stripped_jungle_log	Orientable
+minecraft:stripped_jungle_wood	Orientable
+minecraft:stripped_mangrove_log	Orientable
+minecraft:stripped_mangrove_wood	Orientable
+minecraft:stripped_oak_log	Orientable
+minecraft:stripped_oak_wood	Orientable
+minecraft:stripped_spruce_log	Orientable
+minecraft:stripped_spruce_wood	Orientable
+minecraft:stripped_warped_hyphae	Orientable
+minecraft:stripped_warped_stem	Orientable
+minecraft:structure_block	type.StructureBlock
+minecraft:structure_void	
+minecraft:sugar_cane	Ageable
+minecraft:sunflower	Bisected
+minecraft:suspicious_gravel	Brushable
+minecraft:suspicious_sand	Brushable
+minecraft:sweet_berry_bush	Ageable
+minecraft:tall_grass	Bisected
+minecraft:tall_seagrass	Bisected
+minecraft:target	AnaloguePowerable
+minecraft:terracotta	
+minecraft:tinted_glass	
+minecraft:tnt	type.TNT
+minecraft:torch	
+minecraft:torchflower	
+minecraft:torchflower_crop	Ageable
+minecraft:trapped_chest	Directional,Waterlogged,type.Chest
+minecraft:trial_spawner	type.TrialSpawner
+minecraft:tripwire	Attachable,MultipleFacing,Powerable,type.Tripwire
+minecraft:tripwire_hook	Attachable,Directional,Powerable,type.TripwireHook
+minecraft:tube_coral	Waterlogged
+minecraft:tube_coral_block	
+minecraft:tube_coral_fan	Waterlogged
+minecraft:tube_coral_wall_fan	Directional,Waterlogged,type.CoralWallFan
+minecraft:tuff	
+minecraft:tuff_brick_slab	Waterlogged,type.Slab
+minecraft:tuff_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:tuff_brick_wall	Waterlogged,type.Wall
+minecraft:tuff_bricks	
+minecraft:tuff_slab	Waterlogged,type.Slab
+minecraft:tuff_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:tuff_wall	Waterlogged,type.Wall
+minecraft:turtle_egg	Hatchable,type.TurtleEgg
+minecraft:twisting_vines	Ageable
+minecraft:twisting_vines_plant	
+minecraft:vault	Directional,type.Vault
+minecraft:verdant_froglight	Orientable
+minecraft:vine	MultipleFacing
+minecraft:void_air	
+minecraft:wall_torch	Directional
+minecraft:warped_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:warped_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:warped_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:warped_fence_gate	Directional,Openable,Powerable,type.Gate
+minecraft:warped_fungus	
+minecraft:warped_hanging_sign	Attachable,Rotatable,Waterlogged,type.HangingSign
+minecraft:warped_hyphae	Orientable
+minecraft:warped_nylium	
+minecraft:warped_planks	
+minecraft:warped_pressure_plate	Powerable
+minecraft:warped_roots	
+minecraft:warped_sign	Rotatable,Waterlogged,type.Sign
+minecraft:warped_slab	Waterlogged,type.Slab
+minecraft:warped_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:warped_stem	Orientable
+minecraft:warped_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:warped_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
+minecraft:warped_wall_sign	Directional,Waterlogged,type.WallSign
+minecraft:warped_wart_block	
+minecraft:water	Levelled
+minecraft:water_cauldron	Levelled
+minecraft:waxed_chiseled_copper	
+minecraft:waxed_copper_block	
+minecraft:waxed_copper_bulb	Lightable,Powerable,type.CopperBulb
+minecraft:waxed_copper_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:waxed_copper_grate	Waterlogged
+minecraft:waxed_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:waxed_cut_copper	
+minecraft:waxed_cut_copper_slab	Waterlogged,type.Slab
+minecraft:waxed_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:waxed_exposed_chiseled_copper	
+minecraft:waxed_exposed_copper	
+minecraft:waxed_exposed_copper_bulb	Lightable,Powerable,type.CopperBulb
+minecraft:waxed_exposed_copper_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:waxed_exposed_copper_grate	Waterlogged
+minecraft:waxed_exposed_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:waxed_exposed_cut_copper	
+minecraft:waxed_exposed_cut_copper_slab	Waterlogged,type.Slab
+minecraft:waxed_exposed_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:waxed_oxidized_chiseled_copper	
+minecraft:waxed_oxidized_copper	
+minecraft:waxed_oxidized_copper_bulb	Lightable,Powerable,type.CopperBulb
+minecraft:waxed_oxidized_copper_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:waxed_oxidized_copper_grate	Waterlogged
+minecraft:waxed_oxidized_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:waxed_oxidized_cut_copper	
+minecraft:waxed_oxidized_cut_copper_slab	Waterlogged,type.Slab
+minecraft:waxed_oxidized_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:waxed_weathered_chiseled_copper	
+minecraft:waxed_weathered_copper	
+minecraft:waxed_weathered_copper_bulb	Lightable,Powerable,type.CopperBulb
+minecraft:waxed_weathered_copper_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:waxed_weathered_copper_grate	Waterlogged
+minecraft:waxed_weathered_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:waxed_weathered_cut_copper	
+minecraft:waxed_weathered_cut_copper_slab	Waterlogged,type.Slab
+minecraft:waxed_weathered_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:weathered_chiseled_copper	
+minecraft:weathered_copper	
+minecraft:weathered_copper_bulb	Lightable,Powerable,type.CopperBulb
+minecraft:weathered_copper_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:weathered_copper_grate	Waterlogged
+minecraft:weathered_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:weathered_cut_copper	
+minecraft:weathered_cut_copper_slab	Waterlogged,type.Slab
+minecraft:weathered_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:weeping_vines	Ageable
+minecraft:weeping_vines_plant	
+minecraft:wet_sponge	
+minecraft:wheat	Ageable
+minecraft:white_banner	Rotatable
+minecraft:white_bed	Directional,type.Bed
+minecraft:white_candle	Lightable,Waterlogged,type.Candle
+minecraft:white_candle_cake	Lightable
+minecraft:white_carpet	
+minecraft:white_concrete	
+minecraft:white_concrete_powder	
+minecraft:white_glazed_terracotta	Directional
+minecraft:white_shulker_box	Directional
+minecraft:white_stained_glass	
+minecraft:white_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:white_terracotta	
+minecraft:white_tulip	
+minecraft:white_wall_banner	Directional
+minecraft:white_wool	
+minecraft:wither_rose	
+minecraft:wither_skeleton_skull	Powerable,Rotatable,type.Skull
+minecraft:wither_skeleton_wall_skull	Directional,Powerable,type.WallSkull
+minecraft:yellow_banner	Rotatable
+minecraft:yellow_bed	Directional,type.Bed
+minecraft:yellow_candle	Lightable,Waterlogged,type.Candle
+minecraft:yellow_candle_cake	Lightable
+minecraft:yellow_carpet	
+minecraft:yellow_concrete	
+minecraft:yellow_concrete_powder	
+minecraft:yellow_glazed_terracotta	Directional
+minecraft:yellow_shulker_box	Directional
+minecraft:yellow_stained_glass	
+minecraft:yellow_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
+minecraft:yellow_terracotta	
+minecraft:yellow_wall_banner	Directional
+minecraft:yellow_wool	
+minecraft:zombie_head	Powerable,Rotatable,type.Skull
+minecraft:zombie_wall_head	Directional,Powerable,type.WallSkull
