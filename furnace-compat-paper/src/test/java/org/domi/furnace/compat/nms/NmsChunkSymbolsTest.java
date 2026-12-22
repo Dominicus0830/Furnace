@@ -1,7 +1,6 @@
 package org.domi.furnace.compat.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -139,11 +138,6 @@ class NmsChunkSymbolsTest {
             {"net/minecraft/world/level/levelgen/Heightmap", "update", "(III" + STATE + ")Z"},
     };
 
-    /** 아직 없어야 하는 것(플러그인 호출 위치에서 덫이 걸린다). 따로 만드는 하이트맵은 N2b-6 통합에서 쓰는 플러그인이 나오면. */
-    static final String[][] ABSENT = {
-            {"net/minecraft/world/level/levelgen/Heightmap", "<init>", "(" + ACCESS + TYPES + ")V"},
-    };
-
     @Test
     void vanillaDescriptorsArePresent() {
         List<String> missing = new ArrayList<>();
@@ -166,7 +160,7 @@ class NmsChunkSymbolsTest {
     }
 
     @Test
-    void n2bSurfaceStaysTrapped() {
-        for (String[] m : ABSENT) assertFalse(NmsSymbols.RUNTIME.hasMethod(m[0], m[1], m[2]), m[0] + "#" + m[1] + m[2]);
+    void pluginMadeHeightmapConstructorIsPresent() {
+        assertTrue(NmsSymbols.RUNTIME.hasMethod("net/minecraft/world/level/levelgen/Heightmap", "<init>", "(" + ACCESS + TYPES + ")V"));
     }
 }
