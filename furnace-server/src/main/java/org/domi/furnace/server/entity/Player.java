@@ -990,6 +990,29 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         });
     }
 
+    /**
+     * 여러 패킷을 차례대로 보낸다. 하나씩 {@link #send} 한 것과 같되 이벤트 루프 작업은 하나다(플레이어가 많을 때 한 틱에 수백 개를 보내는 길).
+     * 하나가 예외를 내도 나머지는 보낸다. 부른 뒤에는 목록을 고치면 안 된다.
+     */
+    public void sendAll(java.util.List<? extends Packet> packets) {
+        if (packets.isEmpty()) return;
+        for (int i = 0; i < packets.size(); i++) observeOutgoing(packets.get(i));
+        runOnLoop(() -> {
+            int written = 0;
+            RuntimeException failed = null;
+            for (int i = 0; i < packets.size(); i++) {
+                try {
+                    written += writeViewed(packets.get(i));
+                } catch (RuntimeException e) {
+                    if (failed == null) failed = e;
+                    else failed.addSuppressed(e);
+                }
+            }
+            if (written > 0) scheduleFlush();
+            if (failed != null) throw failed;
+        });
+    }
+
     /** 바닐라 번들 안 패킷 상한(BundlerInfo: 클라이언트가 4096 개를 넘으면 연결을 끊는다). */
     public static final int BUNDLE_MAX = org.domi.furnace.api.packet.PacketService.BUNDLE_MAX;
 

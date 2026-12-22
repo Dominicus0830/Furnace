@@ -37,6 +37,23 @@ import org.domi.furnace.server.world.gen.SuperflatWorldSource;
 import org.junit.jupiter.api.Test;
 
 class LagSceneBench {
+    /**
+     * 바닐라가 JDK 전역 난수를 쓰는 곳(InsideBrownianWalk 의 Collections.shuffle, knockback 의 Math.random)도 같은 씨앗으로 맞춘다.
+     * 안 맞추면 주민 장면은 같은 코드라도 돌릴 때마다 해시가 다르다. --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED 가 필요하다.
+     */
+    private static void seedJdkRandoms() {
+        try {
+            var shuffle = java.util.Collections.class.getDeclaredField("r");
+            shuffle.setAccessible(true);
+            shuffle.set(null, new java.util.Random(11));
+            var math = Class.forName("java.lang.Math$RandomNumberGeneratorHolder").getDeclaredField("randomNumberGenerator");
+            math.setAccessible(true);
+            ((java.util.Random) math.get(null)).setSeed(12);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            System.out.println("LAGHASH 주의: JDK 전역 난수를 못 맞췄다(--add-opens 없음) — 주민 장면은 견줄 수 없다: " + e);
+        }
+    }
+
     private static final int Y = -60;   // 평지 땅 위 첫 칸
 
     @Test
@@ -57,6 +74,7 @@ class LagSceneBench {
         int ticks = Integer.getInteger("furnace.bench.ticks", 200), skip = Integer.getInteger("furnace.bench.skip", 0);
         int view = Integer.getInteger("furnace.bench.view", 10);
         long capNs = Integer.getInteger("furnace.bench.capSec", 60) * 1_000_000_000L;
+        if (Boolean.getBoolean("furnace.bench.hash")) seedJdkRandoms();
         if (Boolean.getBoolean("furnace.bench.vanilla")) {
             EntityActivationSettings.install(EntityActivationSettings.OFF);
             EntityHandleSettings.install(EntityHandleSettings.VANILLA);
@@ -81,7 +99,14 @@ class LagSceneBench {
         int nPlayers = f[0].equals("players") ? Integer.parseInt(f[1]) : 1;
         java.util.Random pr = new java.util.Random(7);
         int pspan = f[0].equals("players") && f.length > 2 ? Integer.parseInt(f[2]) : 0;
+        int jump = Integer.getInteger("furnace.bench.jump", 0);   // players: 틱마다 1/jump 확률로 순간 이동
+        var sent = new java.util.zip.CRC32[nPlayers];   // 플레이어끼리 보기 패킷(생성·제거·움직임)만 연결마다 차례대로
+        java.util.Set<Integer> seenIds = java.util.Set.of(org.domi.furnace.server.net.protocol.play.MoveEntityPosRot.ID, org.domi.furnace.server.net.protocol.play.MoveEntityRot.ID,
+                org.domi.furnace.server.net.protocol.play.TeleportEntity.ID, org.domi.furnace.server.net.protocol.play.SetHeadRotation.ID,
+                org.domi.furnace.server.net.protocol.play.RemoveEntities.ID, org.domi.furnace.server.net.protocol.play.SpawnEntity.ID);
+        long[] sentCount = new long[1];
         for (int i = 0; i < nPlayers; i++) {
+            sent[i] = new java.util.zip.CRC32();
             var ch = new ConcurrentEmbeddedChannel();
             channels.add(ch);
             Player p = new Player(w.entityIds().next(), new UUID(1, i), "P" + i, ch);
@@ -121,6 +146,10 @@ class LagSceneBench {
             if (pspan > 0) for (int i = 0; i < nPlayers; i++) {   // 모두 천천히 걷는다
                 Player p = players.get(i);
                 double a = (t + i) * 0.05, x = p.x() + Math.cos(a) * 0.2, z = p.z() + Math.sin(a) * 0.2;
+                if (jump > 0 && pr.nextInt(jump) == 0) {   // 가끔 멀리 뛴다(시야 밖으로 나갔다 들어오기·큰 이동)
+                    x = pr.nextInt(pspan) - pspan / 2 + 0.5;
+                    z = pr.nextInt(pspan) - pspan / 2 + 0.5;
+                }
                 p.publishPosition(x, Y, z, (float) Math.toDegrees(a) % 360f, 0, true);
                 p.pushMove(x, Y, z, true);
             }
@@ -137,12 +166,20 @@ class LagSceneBench {
                 phases[tt] = new long[before.length];
                 for (int i = 0; i < before.length; i++) phases[tt][i] = r.phaseSum[i] - before[i];
                 left[0] = r.level().entities().size();
+                if (Boolean.getBoolean("furnace.bench.hashEach")) System.out.println("TICKHASH " + tt + " " + SceneKit.entities(r.level()));   // 어느 틱에서 갈라지는지 찾을 때
             }).get();
             Thread dr = new Thread(null, () -> {
-                for (var ch : channels) {
+                for (int i = 0; i < channels.size(); i++) {
+                    var ch = channels.get(i);
                     ch.runPendingTasks();
                     Object o;
-                    while ((o = ch.readOutbound()) != null) io.netty.util.ReferenceCountUtil.release(o);
+                    while ((o = ch.readOutbound()) != null) {
+                        if (pspan > 0 && o instanceof io.netty.buffer.ByteBuf b && b.isReadable() && seenIds.contains(org.domi.furnace.server.net.io.Types.readVarInt(b.duplicate()))) {
+                            sent[i].update(b.nioBuffer());
+                            sentCount[0]++;
+                        }
+                        io.netty.util.ReferenceCountUtil.release(o);
+                    }
                 }
             }, "bench-drain", 1L << 30);
             dr.start();
@@ -173,6 +210,11 @@ class LagSceneBench {
                 }
             }
             hash[0] = "light=" + Long.toHexString(light.getValue()) + " blocks=" + h + " entities=" + SceneKit.entities(level) + " random=" + level.random().nextLong();
+            if (pspan > 0) {
+                long all = 0;
+                for (var c : sent) all = all * 31 + c.getValue();
+                hash[0] += " sent=" + sentCount[0] + "/" + Long.toHexString(all);
+            }
         }).get();
         int from = Math.min(skip, done - 1), n = done - from;
         long sum = 0, over = 0, act2 = 0;

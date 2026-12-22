@@ -192,6 +192,12 @@ public final class WorldManager {
      */
     public Built build(DimensionType type, Path worldDir, WorldSource generator, org.domi.furnace.server.world.anvil.PluginChunkStorage backend) {
         Path dir = type.storageDir(worldDir);
+        try {
+            // 바닐라 ServerChunkCache 생성자의 data 폴더 mkdirs: 아직 아무도 안 간 차원도 폴더는 있다(폴더를 보고 월드를 알아보는 플러그인 — BlueMap)
+            java.nio.file.Files.createDirectories(dir.resolve("data"));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
         var store = new RegionFileStore(dir, "region", parts.syncChunkWrites());
         var codec = new AnvilChunkCodec(parts.blocks(), parts.items(), parts.registries().entries("minecraft:worldgen/biome"),
                 parts.plainsBiome(), type.minY(), type.sectionCount());

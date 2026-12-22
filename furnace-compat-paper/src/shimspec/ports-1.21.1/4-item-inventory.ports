@@ -133,6 +133,8 @@ class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContain
   setCarried(Lnet/minecraft/world/item/ItemStack;)V -> setCarried check=menu hand
   getCarried()Lnet/minecraft/world/item/ItemStack; -> getCarried check=menu live=setCarried hand
   incrementStateId()I -> incrementStateId check=menu hand
+  setRemoteSlot(ILnet/minecraft/world/item/ItemStack;)V -> setRemoteSlot check=menu hand
+  setRemoteSlotNoCopy(ILnet/minecraft/world/item/ItemStack;)V -> setRemoteSlotNoCopy check=menu hand
   stillValid(Lnet/minecraft/world/entity/player/Player;)Z -> stillValid check=menu hand
   quickMoveStack(Lnet/minecraft/world/entity/player/Player;I)Lnet/minecraft/world/item/ItemStack; -> quickMoveStack check=menu copy hand
 class net.minecraft.world.inventory.InventoryMenu = menu.InventoryMenu kind=menu

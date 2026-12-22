@@ -45,6 +45,18 @@ M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterfac
 M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface	setSeed	(Ljava/lang/Object;J)V	1025	(TT;J)V
 C	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe	1057	java/lang/Object	net/minecraft/world/item/crafting/Recipe	<C::Lnet/minecraft/world/item/crafting/RecipeInput;>Ljava/lang/Object;Lnet/minecraft/world/item/crafting/Recipe<TC;>;	-	paper-server-1.21.1
 Q	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe
+C	io/papermc/paper/plugin/lifecycle/event/types/AbstractLifecycleEventType	1057	java/lang/Object	io/papermc/paper/plugin/lifecycle/event/types/LifecycleEventType	<O::Lio/papermc/paper/plugin/lifecycle/event/LifecycleEventOwner;E::Lio/papermc/paper/plugin/lifecycle/event/LifecycleEvent;C::Lio/papermc/paper/plugin/lifecycle/event/handler/configuration/LifecycleEventHandlerConfiguration<TO;>;>Ljava/lang/Object;Lio/papermc/paper/plugin/lifecycle/event/types/LifecycleEventType<TO;TE;TC;>;	-	paper-server-1.21.1
+Q	io/papermc/paper/plugin/lifecycle/event/types/AbstractLifecycleEventType
+C	io/papermc/paper/registry/data/util/Conversions	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	io/papermc/paper/registry/data/util/Conversions
+C	io/papermc/paper/tag/TagEventConfig	65585	java/lang/Record	-	<M:Ljava/lang/Object;A:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
+Q	io/papermc/paper/tag/TagEventConfig
+R	io/papermc/paper/tag/TagEventConfig	preFlatten	Lio/papermc/paper/plugin/lifecycle/event/types/AbstractLifecycleEventType;	Lio/papermc/paper/plugin/lifecycle/event/types/AbstractLifecycleEventType<Lio/papermc/paper/plugin/bootstrap/BootstrapContext;+Lio/papermc/paper/plugin/lifecycle/event/registrar/ReloadableRegistrarEvent<Lio/papermc/paper/tag/PreFlattenTagRegistrar<TA;>;>;*>;
+R	io/papermc/paper/tag/TagEventConfig	postFlatten	Lio/papermc/paper/plugin/lifecycle/event/types/AbstractLifecycleEventType;	Lio/papermc/paper/plugin/lifecycle/event/types/AbstractLifecycleEventType<Lio/papermc/paper/plugin/bootstrap/BootstrapContext;+Lio/papermc/paper/plugin/lifecycle/event/registrar/ReloadableRegistrarEvent<Lio/papermc/paper/tag/PostFlattenTagRegistrar<TA;>;>;*>;
+R	io/papermc/paper/tag/TagEventConfig	cause	Lio/papermc/paper/plugin/lifecycle/event/registrar/ReloadableRegistrarEvent$Cause;	-
+R	io/papermc/paper/tag/TagEventConfig	fromIdConverter	Ljava/util/function/Function;	Ljava/util/function/Function<Lnet/minecraft/resources/ResourceLocation;Ljava/util/Optional<+TM;>;>;
+R	io/papermc/paper/tag/TagEventConfig	toIdConverter	Ljava/util/function/Function;	Ljava/util/function/Function<TM;Lnet/minecraft/resources/ResourceLocation;>;
+R	io/papermc/paper/tag/TagEventConfig	apiRegistryKey	Lio/papermc/paper/registry/RegistryKey;	Lio/papermc/paper/registry/RegistryKey<TA;>;
 C	net/minecraft/CrashReportCategory	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/CrashReportCategory
 M	net/minecraft/CrashReportCategory	<init>	(Ljava/lang/String;)V	1	-
@@ -317,6 +329,11 @@ M	net/minecraft/network/VarInt	hasContinuationBit	(B)Z	9	-
 M	net/minecraft/network/VarInt	read	(Lio/netty/buffer/ByteBuf;)I	9	-
 M	net/minecraft/network/VarInt	write	(Lio/netty/buffer/ByteBuf;I)Lio/netty/buffer/ByteBuf;	9	-
 M	net/minecraft/network/VarInt	writeOld	(Lio/netty/buffer/ByteBuf;I)Lio/netty/buffer/ByteBuf;	9	-
+C	net/minecraft/network/chat/ChatDecorator	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/chat/ChatDecorator
+A	net/minecraft/network/chat/ChatDecorator	Ljava/lang/FunctionalInterface;
+M	net/minecraft/network/chat/ChatDecorator	decorate	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/commands/CommandSourceStack;Lnet/minecraft/network/chat/Component;)Ljava/util/concurrent/CompletableFuture;	1	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/commands/CommandSourceStack;Lnet/minecraft/network/chat/Component;)Ljava/util/concurrent/CompletableFuture<Lnet/minecraft/network/chat/Component;>;
+M	net/minecraft/network/chat/ChatDecorator	decorate	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/chat/Component;)Ljava/util/concurrent/CompletableFuture;	132097	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/chat/Component;)Ljava/util/concurrent/CompletableFuture<Lnet/minecraft/network/chat/Component;>;
 C	net/minecraft/network/chat/ChatType	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/network/chat/ChatType
 R	net/minecraft/network/chat/ChatType	chat	Lnet/minecraft/network/chat/ChatTypeDecoration;	-
@@ -440,11 +457,13 @@ F	net/minecraft/server/MinecraftServer	enforceWhitelist	Z	2	-
 F	net/minecraft/server/MinecraftServer	fixerUpper	Lcom/mojang/datafixers/DataFixer;	17	-
 F	net/minecraft/server/MinecraftServer	functionManager	Lnet/minecraft/server/ServerFunctionManager;	18	-
 F	net/minecraft/server/MinecraftServer	hasStopped	Z	2	-
+F	net/minecraft/server/MinecraftServer	improvedChatDecorator	Lnet/minecraft/network/chat/ChatDecorator;	17	-
 F	net/minecraft/server/MinecraftServer	isDemo	Z	2	-
 F	net/minecraft/server/MinecraftServer	isRestarting	Z	66	-
 F	net/minecraft/server/MinecraftServer	isSaving	Z	66	-
 F	net/minecraft/server/MinecraftServer	lastTick	J	2	-
 F	net/minecraft/server/MinecraftServer	localIp	Ljava/lang/String;	2	-
+F	net/minecraft/server/MinecraftServer	metricsRecorder	Lnet/minecraft/util/profiling/metrics/profiling/MetricsRecorder;	2	-
 F	net/minecraft/server/MinecraftServer	motd	Lnet/kyori/adventure/text/Component;	2	-
 F	net/minecraft/server/MinecraftServer	nextTickTimeNanos	J	2	-
 F	net/minecraft/server/MinecraftServer	onlineMode	Z	2	-
@@ -852,10 +871,19 @@ M	net/minecraft/stats/StatType	getRegistry	()Lnet/minecraft/core/Registry;	1	()L
 M	net/minecraft/stats/StatType	iterator	()Ljava/util/Iterator;	1	()Ljava/util/Iterator<Lnet/minecraft/stats/Stat<TT;>;>;
 C	net/minecraft/stats/StatsCounter	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/stats/StatsCounter	stats	Lit/unimi/dsi/fastutil/objects/Object2IntMap;	20	Lit/unimi/dsi/fastutil/objects/Object2IntMap<Lnet/minecraft/stats/Stat<*>;>;
+C	net/minecraft/tags/TagEntry	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/tags/TagEntry
 C	net/minecraft/tags/TagKey	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
 R	net/minecraft/tags/TagKey	registry	Lnet/minecraft/resources/ResourceKey;	Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<TT;>;>;
 R	net/minecraft/tags/TagKey	location	Lnet/minecraft/resources/ResourceLocation;	-
 X	net/minecraft/tags/TagKey	toString
+C	net/minecraft/tags/TagLoader	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/tags/TagLoader
+C	net/minecraft/tags/TagLoader$EntryWithSource	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/tags/TagLoader$EntryWithSource
+R	net/minecraft/tags/TagLoader$EntryWithSource	entry	Lnet/minecraft/tags/TagEntry;	-
+R	net/minecraft/tags/TagLoader$EntryWithSource	source	Ljava/lang/String;	-
+X	net/minecraft/tags/TagLoader$EntryWithSource	toString
 C	net/minecraft/tags/TagNetworkSerialization	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/tags/TagNetworkSerialization
 C	net/minecraft/tags/TagNetworkSerialization$NetworkPayload	49	java/lang/Object	-	-	25	paper-server-1.21.1
@@ -902,6 +930,11 @@ F	net/minecraft/util/profiling/metrics/MetricCategory	MAIL_BOXES	Lnet/minecraft/
 F	net/minecraft/util/profiling/metrics/MetricCategory	PATH_FINDING	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
 F	net/minecraft/util/profiling/metrics/MetricCategory	TICK_LOOP	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
 C	net/minecraft/util/profiling/metrics/ProfilerMeasured	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/util/profiling/metrics/profiling/InactiveMetricsRecorder	33	java/lang/Object	net/minecraft/util/profiling/metrics/profiling/MetricsRecorder	-	-	paper-server-1.21.1
+Q	net/minecraft/util/profiling/metrics/profiling/InactiveMetricsRecorder
+F	net/minecraft/util/profiling/metrics/profiling/InactiveMetricsRecorder	INSTANCE	Lnet/minecraft/util/profiling/metrics/profiling/MetricsRecorder;	25	-
+C	net/minecraft/util/profiling/metrics/profiling/MetricsRecorder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/profiling/metrics/profiling/MetricsRecorder
 C	net/minecraft/util/random/SimpleWeightedRandomList	33	net/minecraft/util/random/WeightedRandomList	-	<E:Ljava/lang/Object;>Lnet/minecraft/util/random/WeightedRandomList<Lnet/minecraft/util/random/WeightedEntry$Wrapper<TE;>;>;	-	paper-server-1.21.1
 Q	net/minecraft/util/random/SimpleWeightedRandomList
 M	net/minecraft/util/random/SimpleWeightedRandomList	builder	()Lnet/minecraft/util/random/SimpleWeightedRandomList$Builder;	9	<E:Ljava/lang/Object;>()Lnet/minecraft/util/random/SimpleWeightedRandomList$Builder<TE;>;
