@@ -300,6 +300,7 @@ public final class PlayerVitals {
             }
         }
         invulnerableFlag = tag.getBoolean("Invulnerable");
+        player.setGlowingTag(tag.getBoolean("Glowing"));
         xpProgress = tag.getFloat("XpP");
         xpLevel = tag.getIntOr0("XpLevel");
         xpTotal = tag.getIntOr0("XpTotal");
@@ -398,6 +399,8 @@ public final class PlayerVitals {
         }
         tag.putBoolean("FallFlying", player.isFallFlying());
         tag.putBoolean("Invulnerable", invulnerableFlag);
+        if (player.hasGlowingTag()) tag.putBoolean("Glowing", true);   // 바닐라는 켜졌을 때만 쓴다
+        else tag.tags().remove("Glowing");
         tag.putFloat("XpP", xpProgress);
         tag.putInt("XpLevel", xpLevel);
         tag.putInt("XpTotal", xpTotal);
@@ -766,9 +769,9 @@ public final class PlayerVitals {
         if (!abilities.invulnerable) food.addExhaustion(amount);
     }
 
-    /** 바닐라 Player.isInvulnerableTo(+ Entity): 무적 플래그·게임룰(익사·낙하·불·동결 피해). */
-    private boolean isInvulnerableTo(DamageType type) {
-        if (invulnerableFlag && !type.bypassesInvulnerability()) return true;
+    /** 바닐라 Player.isInvulnerableTo(+ Entity): 무적 플래그(원인이 창조 모드 플레이어면 뚫린다)·게임룰(익사·낙하·불·동결 피해). */
+    private boolean isInvulnerableTo(DamageType type, Rider causing) {
+        if (invulnerableFlag && !type.bypassesInvulnerability() && !(causing instanceof Player c && c.vitals().instabuild())) return true;
         if (effects.containsKey(MobEffect.FIRE_RESISTANCE) && type.isFire()) return true;   // LivingEntity.hurt: 화염 저항
         if (type.isDrowning()) return !env.gameRule("drowningDamage");
         if (type.isFall()) return !env.gameRule("fallDamage");
@@ -893,7 +896,7 @@ public final class PlayerVitals {
 
     /** 피해 이벤트 앞의 순수 확인(상태를 바꾸지 않는다): 본문의 early return 과 같은 조건 + 쿨다운(Paper handleEntityDamage 앞). synchronized(this) 안에서. */
     private Gate passesEventGates(DamageType type, float amount, Targetable attacker, Rider causing) {
-        if (isInvulnerableTo(type)) return null;
+        if (isInvulnerableTo(type, causing)) return null;
         boolean fallOnPvpServer = env.pvp(player.dimension()) && type.isFall();
         if (!fallOnPvpServer && spawnInvulnerableTime > 0 && !type.bypassesInvulnerability()) return null;
         if (attacker instanceof Player ap && !player.canHarmPlayer(ap, env.pvp(player.dimension()))) return null;
@@ -940,13 +943,13 @@ public final class PlayerVitals {
             org.domi.furnace.server.entity.damage.ServerDamagePreview.applyCalc(calc, m, before);
         }
         // Paper actuallyHurt 머리: 원인이 플레이어면 PlayerAttackEntityCooldownResetEvent → 그 플레이어의 공격 쿨다운 초기화(처리기는 잠금 밖에서)
-        if (causing instanceof Player ap && !isInvulnerableTo(type)) ap.resetAttackCooldownByDamage(events, player);
+        if (causing instanceof Player ap && !isInvulnerableTo(type, causing)) ap.resetAttackCooldownByDamage(events, player);
         boolean died;
         boolean newHurt;
         float amountAfter;
         float shieldBase = -1.0f, shieldF = 0.0f;   // Paper actuallyHurt: 사람이 방패로 다 막았으면(f ≤ 0) 발전 과제를 (BASE, f, true) 로 한 번 더
         synchronized (this) {
-            if (isInvulnerableTo(type)) return false;
+            if (isInvulnerableTo(type, causing)) return false;
             boolean fallOnPvpServer = env.pvp(player.dimension()) && type.isFall();
             if (!fallOnPvpServer && spawnInvulnerableTime > 0 && !type.bypassesInvulnerability()) return false;
             // ServerPlayer.hurt: 때린 쪽(화살이면 주인)이 플레이어인데 canHarmPlayer 가 거짓(pvp 꺼짐·같은 팀이고 아군 피해 꺼짐)이면 무시
@@ -1034,7 +1037,7 @@ public final class PlayerVitals {
      * synchronized(this) 안에서. 방패 갈래에 들어갔으면 true.
      */
     private boolean actuallyHurt(DamageType type, float f, double[] m, Rider causing, Rider direct, Shields.Source shield) {
-        if (isInvulnerableTo(type)) return false;
+        if (isInvulnerableTo(type, causing)) return false;
         float resisted = (float) -m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE];
         if (m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE] < 0.0) queueDamageStat("minecraft:damage_resisted", resisted);
         if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) player.hurtHelmet(f, causing);
@@ -1850,6 +1853,11 @@ public final class PlayerVitals {
     public synchronized void setMaxAir(int v) { maxAir = v; }
 
     public synchronized void setAir(int v) { air = v; }
+
+    /** 엔티티 NBT "Invulnerable"(바닐라 Entity.invulnerable) — 플러그인 setInvulnerable. */
+    public synchronized boolean invulnerableFlag() { return invulnerableFlag; }
+
+    public synchronized void setInvulnerableFlag(boolean v) { invulnerableFlag = v; }
 
     public synchronized int invulnerableTime() { return invulnerableTime; }
 

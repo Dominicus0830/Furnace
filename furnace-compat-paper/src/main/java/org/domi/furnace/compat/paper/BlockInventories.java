@@ -45,6 +45,7 @@ public final class BlockInventories {
         var type = InventoryResultMappings.containerType(inv.type());
         if (type == org.bukkit.event.inventory.InventoryType.BREWING) return new org.bukkit.craftbukkit.inventory.CraftInventoryBrewer(inv, holder);
         if (type == org.bukkit.event.inventory.InventoryType.JUKEBOX) return new org.bukkit.craftbukkit.inventory.CraftInventoryJukebox(inv, holder);
+        if (type == org.bukkit.event.inventory.InventoryType.CHISELED_BOOKSHELF) return new org.bukkit.craftbukkit.inventory.CraftInventoryChiseledBookshelf(inv, holder);
         var kind = cookingKind(type);
         if (kind != null) return new org.bukkit.craftbukkit.inventory.CraftInventoryFurnace(inv, type, kind, holder);
         return new CraftInventory(inv, type, holder);

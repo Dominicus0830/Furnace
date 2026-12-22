@@ -235,7 +235,7 @@ public final class ChunkPipeline {
                             viewBiomeGrid[i] = grid[i].biomeIds;
                         }
                         FeatureWorldView view = new FeatureWorldView(
-                            viewGrid, viewBiomeGrid, ox, oz, cx, cz, GRID_RADIUS, false, source.seed());
+                            viewGrid, viewBiomeGrid, ox, oz, cx, cz, GRID_RADIUS, false, source.seed()).generating();
                         // origin 주변 3x3 청크의 biome 이름 합집합 — 5x5 grid에 이미 샘플된 값을 재사용(origin마다 9청크를 다시 샘플하지 않음)
                         Set<String> neighborBiomes = new java.util.HashSet<>();
                         for (int sdz = -1; sdz <= 1; sdz++) {
@@ -290,7 +290,7 @@ public final class ChunkPipeline {
             viewGrid[i] = grid[i].col;
             viewBiomeGrid[i] = grid[i].biomeIds;
         }
-        FeatureWorldView view = new FeatureWorldView(viewGrid, viewBiomeGrid, cx, cz, cx, cz, GRID_RADIUS, true, source.seed());
+        FeatureWorldView view = new FeatureWorldView(viewGrid, viewBiomeGrid, cx, cz, cx, cz, GRID_RADIUS, true, source.seed()).generating();
         List<int[]> fluidTicks = postProcessMarks(view, marks, cx, cz);
         center.col.clearPostProcessMarks();
         return fluidTicks;
@@ -311,7 +311,7 @@ public final class ChunkPipeline {
             String name = e.table().name(state);
             if (name.equals("minecraft:water") || name.equals("minecraft:lava")) continue;
             int s2 = org.domi.furnace.server.world.block.ShapeUpdater.updateFromNeighbourShapes(view, e.shapes(), state, x, y, z);
-            if (s2 != state) view.setBlock(x, y, z, s2);
+            if (s2 != state && !view.keepsShape(x, y, z)) view.setBlock(x, y, z, s2);
         }
         return fluidTicks;
     }
@@ -527,7 +527,7 @@ public final class ChunkPipeline {
         ChunkColumn[] cols = new ChunkColumn[grid.length];
         int[][] biomes = new int[grid.length][];
         for (int i = 0; i < grid.length; i++) { cols[i] = grid[i].col; biomes[i] = grid[i].biomeIds; }
-        FeatureWorldView view = new FeatureWorldView(cols, biomes, ox, oz, ox, oz, GRID_RADIUS, false, source.seed());
+        FeatureWorldView view = new FeatureWorldView(cols, biomes, ox, oz, ox, oz, GRID_RADIUS, false, source.seed()).generating();
         Set<String> neighborBiomes = new java.util.HashSet<>();
         for (int sdz = -1; sdz <= 1; sdz++)
             for (int sdx = -1; sdx <= 1; sdx++)
@@ -560,7 +560,7 @@ public final class ChunkPipeline {
         ChunkColumn[] cols = new ChunkColumn[grid.length];
         int[][] biomes = new int[grid.length][];
         for (int i = 0; i < grid.length; i++) { cols[i] = grid[i].col; biomes[i] = grid[i].biomeIds; }
-        FeatureWorldView view = new FeatureWorldView(cols, biomes, c.cx, c.cz, c.cx, c.cz, GRID_RADIUS, true, source.seed());
+        FeatureWorldView view = new FeatureWorldView(cols, biomes, c.cx, c.cz, c.cx, c.cz, GRID_RADIUS, true, source.seed()).generating();
         List<int[]> fluidTicks = postProcessMarks(view, marks, c.cx, c.cz);
         c.col.clearPostProcessMarks();
         return fluidTicks;

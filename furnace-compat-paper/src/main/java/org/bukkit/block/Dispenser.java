@@ -1,6 +1,8 @@
-// 생성됨: tools/compat/gen-bukkit-block-state-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.block;
 
-/** Paper 1.21.1 Dispenser 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.1 Dispenser 의 형(종류 가르기용). */
 public interface Dispenser extends Container, org.bukkit.Nameable, com.destroystokyo.paper.loottable.LootableBlockInventory {
+
+    /** 이 발사기를 쏜 쪽으로 다루는 객체. 그 자리가 더는 발사기가 아니면 null. */
+    org.bukkit.projectiles.BlockProjectileSource getBlockProjectileSource();
 }

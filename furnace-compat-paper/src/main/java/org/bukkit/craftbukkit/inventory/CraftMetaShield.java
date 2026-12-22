@@ -1,6 +1,7 @@
-// Bukkit ShieldMeta — 바탕 색은 minecraft:base_color, 무늬 겹은 현수막 아이템과 같은 minecraft:banner_patterns 컴포넌트에서 읽고 쓴다.
+// Paper 1.21.1 CraftMetaShield — 무늬는 minecraft:banner_patterns, 바탕 색은 minecraft:base_color. BlockStateMeta 로는 현수막 상태로 보인다.
 package org.bukkit.craftbukkit.inventory;
 
+import com.google.common.base.Preconditions;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -16,23 +17,19 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.BlockStateMeta;
 import org.bukkit.inventory.meta.ShieldMeta;
 import org.domi.furnace.api.item.ItemStack;
+import org.domi.furnace.api.nbt.NbtList;
 import org.domi.furnace.api.nbt.Snbt;
 import org.domi.furnace.compat.paper.BannerLayers;
 import org.domi.furnace.compat.paper.ItemPdc;
 import org.domi.furnace.compat.paper.MetaKind;
 
-/** Paper CraftMetaShield: 방패 메타. 블록 상태로는 바탕 색 현수막(놓이지 않은 것)으로 보인다. */
 @DelegateDeserialization(SerializableMeta.class)
 public class CraftMetaShield extends CraftMetaItem implements ShieldMeta, BlockStateMeta {
 
-    private static final String BASE_COLOR = "minecraft:base_color";
+    static final String PATTERNS = "minecraft:banner_patterns";
+    static final String BASE_COLOR = "minecraft:base_color";
 
-    CraftMetaShield(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { this(work, flags, pdc, true); }
-
-    private CraftMetaShield(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc, boolean normalize) {
-        super(work, flags, pdc);
-        if (normalize) CraftMetaBanner.normalizePatterns(this);
-    }
+    CraftMetaShield(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { super(work, flags, pdc); }
 
     @Override
     MetaKind kind() { return MetaKind.SHIELD; }
@@ -50,73 +47,93 @@ public class CraftMetaShield extends CraftMetaItem implements ShieldMeta, BlockS
     }
 
     @Override
-    public List<Pattern> getPatterns() { return CraftMetaBanner.loadPatterns(this); }
+    public List<Pattern> getPatterns() {
+        String raw = work.components().get(PATTERNS);
+        if (raw == null || !(Snbt.parse(raw) instanceof NbtList l)) return new ArrayList<>();
+        return BannerLayers.read(l, Integer.MAX_VALUE);
+    }
 
     @Override
-    public void setPatterns(List<Pattern> patterns) { CraftMetaBanner.storePatterns(this, new ArrayList<>(patterns)); }
+    public void setPatterns(List<Pattern> patterns) {
+        if (patterns.isEmpty()) clearComponent(PATTERNS);
+        else setComponent(PATTERNS, Snbt.write(BannerLayers.write(new ArrayList<>(patterns))));
+    }
 
     @Override
-    public void addPattern(Pattern pattern) { CraftMetaBanner.addPattern(this, pattern); }
+    public void addPattern(Pattern pattern) {
+        List<Pattern> l = getPatterns();
+        l.add(pattern);
+        setPatterns(l);
+    }
 
     @Override
-    public Pattern getPattern(int i) { return CraftMetaBanner.loadPatterns(this).get(i); }
+    public Pattern getPattern(int i) { return getPatterns().get(i); }
 
     @Override
-    public Pattern removePattern(int i) { return CraftMetaBanner.removePattern(this, i); }
+    public Pattern removePattern(int i) {
+        List<Pattern> l = getPatterns();
+        Pattern removed = l.remove(i);
+        setPatterns(l);
+        return removed;
+    }
 
     @Override
-    public void setPattern(int i, Pattern pattern) { CraftMetaBanner.setPattern(this, i, pattern); }
+    public void setPattern(int i, Pattern pattern) {
+        List<Pattern> l = getPatterns();
+        l.set(i, pattern);
+        setPatterns(l);
+    }
 
     @Override
-    public int numberOfPatterns() { return CraftMetaBanner.loadPatterns(this).size(); }
+    public int numberOfPatterns() { return getPatterns().size(); }
 
     @Override
     public boolean hasBlockState() { return getBaseColor() != null || numberOfPatterns() > 0; }
 
     @Override
+    public void clearBlockState() {
+        clearComponent(BASE_COLOR);
+        clearComponent(PATTERNS);
+    }
+
+    @Override
     public BlockState getBlockState() {
-        DyeColor base = getBaseColor();
-        Material banner = Material.valueOf((base == null ? DyeColor.WHITE : base).name() + "_BANNER");
-        Banner state = (Banner) banner.createBlockData().createBlockState();
-        state.setPatterns(getPatterns());
-        return state;
+        DyeColor color = getBaseColor();
+        Material material = Material.getMaterial((color == null ? DyeColor.WHITE : color).name() + "_BANNER");
+        Banner banner = (Banner) org.bukkit.craftbukkit.block.data.CraftBlockData.newData(material, null).createBlockState();
+        banner.setPatterns(getPatterns());
+        return banner;
     }
 
     @Override
     public void setBlockState(BlockState blockState) {
-        if (blockState == null) throw new IllegalArgumentException("blockState must not be null");
-        if (!(blockState instanceof Banner banner)) throw new IllegalArgumentException("Invalid blockState");
+        Preconditions.checkArgument(blockState != null, "blockState must not be null");
+        Preconditions.checkArgument(blockState instanceof Banner, "Invalid blockState");
+        Banner banner = (Banner) blockState;
         setBaseColor(banner.getBaseColor());
         setPatterns(banner.getPatterns());
     }
 
     @Override
-    public void clearBlockState() {
-        setBaseColor(null);
-        setPatterns(List.of());
-    }
-
-    @Override
-    public CraftMetaShield clone() {
-        CraftMetaShield c = new CraftMetaShield(work, EnumSet.copyOf(flags), pdc.copy(), false);
-        c.emptyLore = emptyLore;
-        return c;
-    }
+    public CraftMetaShield clone() { return (CraftMetaShield) super.clone(); }
 
     @Override
     void serializeKind(Map<String, Object> out) {
-        DyeColor base = getBaseColor();
-        if (base != null) out.put("base-color", base.toString());
-        CraftMetaBanner.serializePatterns(this, out);
+        DyeColor color = getBaseColor();
+        if (color != null) out.put("base-color", color.name());
+        List<Pattern> patterns = getPatterns();
+        if (!patterns.isEmpty()) out.put("patterns", List.copyOf(patterns));
     }
 
     @Override
     void deserializeKind(Map<String, Object> map) {
-        Object base = map.get("base-color");
-        if (base != null) {
-            if (!(base instanceof String name)) throw new IllegalArgumentException("base-color(" + base + ") is not a valid " + String.class);
-            setBaseColor(DyeColor.valueOf(name));
+        if (map.get("base-color") instanceof String name) setBaseColor(DyeColor.valueOf(name));
+        Object raw = map.get("patterns");
+        if (raw == null) return;
+        if (!(raw instanceof Iterable<?> list)) throw new IllegalArgumentException("patterns(" + raw + ") is not a valid " + Iterable.class);
+        for (Object o : list) {
+            Preconditions.checkArgument(o instanceof Pattern, "Object (%s) in pattern list is not valid", o == null ? null : o.getClass());
+            addPattern((Pattern) o);
         }
-        CraftMetaBanner.deserializePatterns(this, map);
     }
 }

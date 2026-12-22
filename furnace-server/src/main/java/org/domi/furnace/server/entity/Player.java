@@ -207,6 +207,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
         /** 플러그인 Menu 를 연다(연결 스레드에서 이뤄진다). 어느 스레드에서든. */
         default void openPluginMenu(org.domi.furnace.server.plugin.MenuSession session) {}
+        /** 플러그인이 부른 리스폰(client_command 0 과 같은 길). 어느 스레드에서든. */
+        default void requestRespawn() {}
 
         /** 그 칸 용기의 창을 연다(블록을 오른쪽 클릭한 것과 같은 길 — 잠금·이벤트·거리 검사 포함). 어느 스레드에서든. */
         default void openContainerAt(int x, int y, int z) {}
@@ -1280,8 +1282,15 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 이번 틱 눈이 물속인가(바닐라 wasEyeInWater && isInWater — 자세 계산이 매 틱 넣는다). */
     public volatile boolean underWaterTick;
 
-    /** 발광 효과가 있는가(LivingEntity.isCurrentlyGlowing 의 서버 쪽: 공유 플래그 6). */
-    public boolean isCurrentlyGlowing() { return vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.GLOWING); }
+    /** 엔티티 NBT "Glowing"(바닐라 Entity.hasGlowingTag). 어느 스레드에서나 쓰고 다음 틱 공유 플래그로 나간다. */
+    private volatile boolean glowingTag;
+
+    public boolean hasGlowingTag() { return glowingTag; }
+
+    public void setGlowingTag(boolean v) { glowingTag = v; }
+
+    /** Entity.isCurrentlyGlowing + LivingEntity: 발광 태그나 발광 효과(공유 플래그 6). */
+    public boolean isCurrentlyGlowing() { return glowingTag || vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.GLOWING); }
 
     @Override public boolean isPlayer() { return true; }
 

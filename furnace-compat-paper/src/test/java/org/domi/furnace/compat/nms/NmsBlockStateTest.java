@@ -143,7 +143,13 @@ class NmsBlockStateTest {
             Block b = (Block) f.get(null);
             assertEquals(i, reg.getId(b), f.getName());
             assertSame(b, reg.byId(i));
-            assertEquals(f.getName().toLowerCase(java.util.Locale.ROOT), b.furnaceKey().getPath());
+            // 바닐라 필드 이름은 화분 진달래 둘만 등록 이름(…_bush)과 다르다
+            String path = switch (f.getName()) {
+                case "POTTED_AZALEA" -> "potted_azalea_bush";
+                case "POTTED_FLOWERING_AZALEA" -> "potted_flowering_azalea_bush";
+                default -> f.getName().toLowerCase(java.util.Locale.ROOT);
+            };
+            assertEquals(path, b.furnaceKey().getPath());
             i++;
         }
         assertEquals(1060, i);

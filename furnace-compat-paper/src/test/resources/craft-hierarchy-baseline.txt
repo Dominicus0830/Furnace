@@ -27,7 +27,6 @@ interfaces org/bukkit/craftbukkit/block/CraftFurnaceFurnace paper-only= furnace-
 interfaces org/bukkit/craftbukkit/block/banner/CraftPatternType paper-only=org/bukkit/craftbukkit/util/Handleable furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftAbstractVillager paper-only=org/bukkit/inventory/InventoryHolder furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftPlayer paper-only= furnace-only=org/domi/furnace/compat/paper/FurnacePermissibleSource
-interfaces org/bukkit/craftbukkit/inventory/CraftMetaItem paper-only=org/bukkit/inventory/meta/BlockDataMeta furnace-only=
 interfaces org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial paper-only=org/bukkit/craftbukkit/util/Handleable furnace-only=
 interfaces org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern paper-only=org/bukkit/craftbukkit/util/Handleable furnace-only=
 interfaces org/bukkit/craftbukkit/potion/CraftPotionEffectType paper-only=io/papermc/paper/world/flag/PaperFeatureDependent,org/bukkit/craftbukkit/util/Handleable furnace-only=

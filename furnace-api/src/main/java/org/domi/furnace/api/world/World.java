@@ -242,6 +242,14 @@ public interface World {
     }
 
     /**
+     * Paper BlockProjectileSource#launchProjectile: at 의 발사기에서 item(투사체 아이템)의 투사체를 발사기 방향으로 쏜다. 발사기 내용물은 줄지 않는다.
+     * velocity(x,y,z)가 있으면 속도를 덮고, beforeAdd 는 월드에 넣기 전에 부른다. 발사기가 아니면 IllegalArgumentException.
+     */
+    default Entity shootFromDispenserNow(BlockPos at, String item, double[] velocity, java.util.function.Consumer<Entity> beforeAdd) {
+        throw new UnsupportedOperationException("shootFromDispenserNow");
+    }
+
+    /**
      * Paper CraftWorld#strikeLightning: 번개를 만들어 LightningStrikeEvent(CUSTOM)를 거쳐 월드에 넣는다. effect 가 참이면 피해·불이 없는 보이기용.
      * 이벤트가 취소돼도 만든 번개를 돌려준다(Paper 와 같다). center 칸을 가진 region 스레드에서만 된다.
      */
@@ -973,6 +981,10 @@ public interface World {
      * dropExperience 면 경험치를 낸다. 그 뒤 칸을 그 자리 유체(없으면 공기)로 바꾼다. 얼음은 물이 되고 거북알은 하나 줄어든다.
      * 칸을 바꿨고 드롭 조건도 맞았을 때만 true. 소유 스레드 전용, 청크가 없으면 IllegalStateException.
      */
+    default boolean applyBoneMealNow(BlockPos pos, String face) {
+        throw new UnsupportedOperationException("applyBoneMealNow");
+    }
+
     default boolean breakNaturallyNow(BlockPos pos, org.domi.furnace.api.item.ItemStack tool, boolean triggerEffect, boolean dropExperience) {
         throw new UnsupportedOperationException("breakNaturallyNow");
     }

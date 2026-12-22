@@ -25,6 +25,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      * 리스폰 지점이 없거나 그 블록이 없어졌으면 empty. 그 둘레 청크를 동기로 본다(없으면 불러온다). region·전역 스레드에서는 그 region 을 빌려 보고,
      * 빌릴 수 없으면 IllegalStateException.
      */
+    /** 죽어 있으면(또는 크레딧 화면이면) 리스폰 단추를 누른 것처럼 되살린다. 아니면 아무것도 하지 않는다. 연결 스레드에서 이뤄진다. */
+    default void requestRespawn() { throw new UnsupportedOperationException("requestRespawn"); }
+
     default java.util.Optional<org.domi.furnace.api.world.Location> respawnLocationNow() { throw new UnsupportedOperationException("respawnLocationNow"); }
 
     /**
@@ -783,6 +786,19 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 바닐라 ServerRecipeBook.toNbt / fromNbt(아는 레시피를 지우지 않고 더한다, 모르는 레시피는 오류를 남기고 버린다). */
     default org.domi.furnace.api.nbt.NbtCompound recipeBookNbt() { throw new UnsupportedOperationException("recipeBookNbt"); }
     default void loadRecipeBookNbt(org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("loadRecipeBookNbt"); }
+
+    /** 피해를 받지 않는가(NBT Invulnerable). 창조 모드 플레이어의 공격과 /kill 은 여전히 닿는다. 어느 스레드에서나 부른다. */
+    default boolean isInvulnerable() { throw new UnsupportedOperationException("isInvulnerable"); }
+
+    default void setInvulnerable(boolean invulnerable) { throw new UnsupportedOperationException("setInvulnerable"); }
+
+    /** 발광 표시(NBT Glowing). 발광 효과와는 별개다. */
+    default boolean hasGlowingTag() { throw new UnsupportedOperationException("hasGlowingTag"); }
+
+    /** 지금 발광하는가(표시나 발광 효과). */
+    default boolean isGlowing() { throw new UnsupportedOperationException("isGlowing"); }
+
+    default void setGlowingTag(boolean glowing) { throw new UnsupportedOperationException("setGlowingTag"); }
 
     /** 남은 불 틱(바닐라 Entity.getRemainingFireTicks). */
     default int fireTicks() { throw new UnsupportedOperationException("fireTicks"); }
