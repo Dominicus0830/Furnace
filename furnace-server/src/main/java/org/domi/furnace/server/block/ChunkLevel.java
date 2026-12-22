@@ -1394,10 +1394,15 @@ public abstract class ChunkLevel implements BlockLevel {
         SoundPacket pkt = new SoundPacket(id == null ? -1 : id, sound, SoundPacket.source(source), x, y, z, volume, pitch, seed);
         Object skip = except == null ? null : except.handle();
         services().forEachConnectedPlayer(p -> {
-            if (p == skip) return;
+            if (p == skip || hiddenSource(p, skip)) return;
             double dx = x - p.x(), dy = y - p.y(), dz = z - p.z();
             if (dx * dx + dy * dy + dz * dz < range * range) p.send(pkt);
         });
+    }
+
+    /** CraftBukkit PlayerList.broadcast: 소리를 낸 플레이어(except)를 볼 수 없게 숨긴 사람에게는 보내지 않는다. */
+    private static boolean hiddenSource(Player listener, Object source) {
+        return source instanceof Player s && !org.domi.furnace.server.entity.view.EntityViewRules.canSee(listener, s.uuid());
     }
 
     /**
@@ -1430,7 +1435,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 id == null ? -1 : id, sound, SoundPacket.source(source), entityId, volume, pitch, seed);
         Object skip = except == null ? null : except.handle();
         services().forEachConnectedPlayer(p -> {
-            if (p == skip) return;
+            if (p == skip || hiddenSource(p, skip)) return;
             double dx = x - p.x(), dy = y - p.y(), dz = z - p.z();
             if (dx * dx + dy * dy + dz * dz < range * range) p.send(pkt);
         });

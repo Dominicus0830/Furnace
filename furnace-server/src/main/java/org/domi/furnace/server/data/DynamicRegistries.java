@@ -131,13 +131,42 @@ public final class DynamicRegistries {
                 String id = e.getKey().toString();
                 if (e.getValue().json() != null) d.put(id, e.getValue().json());
                 if (e.getValue().source() != null) src.put(id, e.getValue().source());
-                if (!e.getValue().known()) data.put(id, JsonNbt.compound(e.getValue().json()));
+                if (!e.getValue().known()) data.put(id, RegistryNbt.encode(registry, e.getValue().json()));
             }
             set = set.with(registry, ids, data);
             defs.put(registry, Collections.unmodifiableMap(d));
             sources.put(registry, Collections.unmodifiableMap(src));
         }
-        return new DynamicRegistries(set, defs, sources);
+        return new DynamicRegistries(set.withCore(coreData(defs, rm)), defs, sources);
+    }
+
+    /** 위에서 정의를 읽지 않는 동기화 레지스트리(목록은 내장, 내용은 minecraft:core 를 모르는 클라에게만 간다). */
+    private static final List<String> CORE_ONLY = List.of("minecraft:worldgen/biome", "minecraft:dimension_type", "minecraft:damage_type");
+
+    /** 바닐라 항목의 전송 데이터: 파일은 지금 읽어 두고(/reload 뒤에도 시작 때 것), NBT 는 처음 필요할 때 한 번 만든다. */
+    private static RegistrySet.CoreData coreData(Map<String, Map<String, JsonObject>> defs, ResourceManager rm) {
+        Map<String, byte[]> files = new HashMap<>();
+        if (rm != null) {
+            for (String registry : CORE_ONLY) {
+                String dir = directory(registry);
+                for (var e : rm.listResources(dir, id -> id.path().endsWith(".json")).entrySet()) {
+                    ResourceId file = e.getKey();
+                    String id = file.withPath(file.path().substring(dir.length() + 1, file.path().length() - ".json".length())).toString();
+                    try (InputStream in = e.getValue().open().get()) {
+                        files.put(registry + " " + id, in.readAllBytes());
+                    } catch (Exception ex) {
+                        log.error("Failed to parse {} from pack {}", file, e.getValue().packId(), ex);
+                    }
+                }
+            }
+        }
+        Map<String, NbtCompound> made = new java.util.concurrent.ConcurrentHashMap<>();
+        return (registry, entry) -> made.computeIfAbsent(registry + " " + entry, key -> {
+            JsonObject json = defs.getOrDefault(registry, Map.of()).get(entry);
+            byte[] file = json == null ? files.get(key) : null;
+            if (file != null) json = JsonParser.parseString(new String(file, StandardCharsets.UTF_8)).getAsJsonObject();
+            return json == null ? null : RegistryNbt.encode(registry, json);
+        });
     }
 
     private static final String EDITOR_SOURCE = "plugin:paper-registry-events";

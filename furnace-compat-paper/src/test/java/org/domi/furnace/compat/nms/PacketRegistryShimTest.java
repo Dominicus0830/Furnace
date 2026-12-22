@@ -199,7 +199,8 @@ class PacketRegistryShimTest {
         assertNotNull(channels);
         channels.setAccessible(true);
         List<?> original = (List<?>) channels.get(conn);
-        assertTrue(original.isEmpty(), "지금은 실제 소켓 채널을 내보내지 않는다");
+        assertEquals(1, original.size(), "새 접속을 받는 가상 서버 채널 하나");
+        assertTrue(((ChannelFuture) original.getFirst()).channel().isActive());
         List<ChannelFuture> replacement = new ArrayList<>();
         channels.set(conn, replacement);
         assertSame(replacement, channels.get(conn));

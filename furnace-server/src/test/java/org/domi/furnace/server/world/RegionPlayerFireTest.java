@@ -62,6 +62,12 @@ class RegionPlayerFireTest {
         p.pushCheckedMove(at(4.5, 4.5), true);   // 용암 밖
         sched.region(rp).execute(() -> w.regionAt(rp).tick()).get();
         assertTrue(p.isOnFire(), "불·용암 밖으로 나와도 붙은 불은 계속 탄다");
+
+        p.vitals().loadGameTypes(null, GameMode.CREATIVE, true);   // Player.setRemainingFireTicks: 피해를 받지 않는 능력이면 길어야 1틱
+        p.setRemainingFireTicks(300);
+        assertEquals(1, p.remainingFireTicks());
+        p.setRemainingFireTicks(-5);
+        assertEquals(-5, p.remainingFireTicks());
         io.shutdown(); sched.close();
     }
 }

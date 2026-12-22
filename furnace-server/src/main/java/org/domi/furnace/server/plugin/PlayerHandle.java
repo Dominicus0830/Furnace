@@ -917,6 +917,29 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public java.util.Set<String> listeningPluginChannels() { return p.pluginChannels().snapshot(); }
 
     @Override
+    public boolean addListeningPluginChannel(String channel) { return changeChannel(channel, true); }
+
+    @Override
+    public boolean removeListeningPluginChannel(String channel) { return changeChannel(channel, false); }
+
+    private boolean changeChannel(String channel, boolean add) {
+        java.util.Objects.requireNonNull(channel, "channel");
+        byte[] name = channel.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        java.util.List<String> changed;
+        try {
+            changed = add ? p.pluginChannels().add(name) : p.pluginChannels().remove(name);
+        } catch (org.domi.furnace.server.net.PluginChannels.InvalidChannelException e) {
+            throw new IllegalArgumentException(e.getMessage());
+        }
+        for (String c : changed) {
+            core().events().call(new org.domi.furnace.api.event.player.PlayerChannelEvent(this, c, add
+                    ? org.domi.furnace.api.event.player.PlayerChannelEvent.Action.REGISTER
+                    : org.domi.furnace.api.event.player.PlayerChannelEvent.Action.UNREGISTER));
+        }
+        return !changed.isEmpty();
+    }
+
+    @Override
     public void sendPluginMessage(String channel, byte[] data) {
         if (org.domi.furnace.server.data.ResourceId.tryParse(channel) == null) throw new IllegalArgumentException("invalid channel name: " + channel);
         p.send(new org.domi.furnace.server.net.protocol.play.CustomPayloadPacket(channel, data.clone(), true));
