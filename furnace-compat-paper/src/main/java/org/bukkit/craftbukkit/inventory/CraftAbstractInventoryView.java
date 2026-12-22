@@ -78,4 +78,7 @@ public abstract class CraftAbstractInventoryView implements InventoryView {
 
     @Override
     public int countSlots() { return getTopInventory().getSize() + getBottomInventory().getSize(); }
+
+    @Override
+    public boolean setProperty(Property prop, int value) { return getPlayer().setWindowProperty(prop, value); }
 }

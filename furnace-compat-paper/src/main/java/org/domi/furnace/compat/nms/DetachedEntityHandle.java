@@ -359,7 +359,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 "noActionTime", "bodyYaw", "forwardsMovement", "sidewaysMovement", "upwardsMovement", "riptiding", "usingHand", "useItemRemaining", "useItemDuration"}) POLICY.put(lvk + n, Policy.READ);
         for (String n : new String[] {"setAir", "knockback", "setMaxAir", "setNoDamageTicks", "setMaxNoDamageTicks", "setLastDamage", "setKiller", "setGliding", "setSwimming", "setJumping",
                 "setCanPickupItems", "setShieldBlockingDelay", "setFrictionState", "hurtSource", "setArrowCount", "setRemoveArrowTime", "setStingerCount", "setRemoveStingerTime",
-                "setNoActionTime", "setBodyYaw", "setRiptiding", "setUseItemRemaining", "startUsingItem", "stopUsingItem", "completeUsingItem"}) POLICY.put(lvk + n, Policy.WRITE);
+                "setNoActionTime", "setBodyYaw", "setRiptiding", "setUseItemRemaining", "startUsingItem", "stopUsingItem", "completeUsingItem", "damageEquipment", "damageItemStack"}) POLICY.put(lvk + n, Policy.WRITE);
         for (String n : new String[] {"passengers", "vehicle"}) POLICY.put(es + n, Policy.LINKS);
         for (String n : new String[] {"addPassenger", "removePassenger", "ejectPassengers", "leaveVehicle"}) POLICY.put(es + n, Policy.RIDE);
         for (String n : new String[] {"health", "maxHealth", "tamed", "effects", "effect", "isCollidable", "attribute", "attributes", "removeWhenFarAway",

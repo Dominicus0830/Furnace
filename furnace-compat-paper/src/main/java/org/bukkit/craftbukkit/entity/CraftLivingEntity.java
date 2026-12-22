@@ -251,6 +251,48 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         return soundOf(EntityStates.read(furnaceHandle(), LivingEntityState.class, s -> s.fallSound(big), null, "LivingEntity#getFallDamageSound"));
     }
 
+    // Paper LivingEntity#getDrinkingSound0·getEatingSound0: 종류별 재정의(떠돌이 상인·여우·스니퍼·염소·아르마딜로) 뒤 아이템의 소리.
+    @Override
+    public org.bukkit.Sound getDrinkingSound(org.bukkit.inventory.ItemStack itemStack) {
+        com.google.common.base.Preconditions.checkArgument(itemStack != null, "itemStack must not be null");
+        if (getType() == org.bukkit.entity.EntityType.WANDERING_TRADER) {
+            return itemStack.getType() == org.bukkit.Material.MILK_BUCKET ? org.bukkit.Sound.ENTITY_WANDERING_TRADER_DRINK_MILK : org.bukkit.Sound.ENTITY_WANDERING_TRADER_DRINK_POTION;
+        }
+        return itemStack.getType() == org.bukkit.Material.HONEY_BOTTLE ? org.bukkit.Sound.ITEM_HONEY_BOTTLE_DRINK : org.bukkit.Sound.ENTITY_GENERIC_DRINK;
+    }
+
+    @Override
+    public org.bukkit.Sound getEatingSound(org.bukkit.inventory.ItemStack itemStack) {
+        com.google.common.base.Preconditions.checkArgument(itemStack != null, "itemStack must not be null");
+        org.bukkit.entity.EntityType type = getType();
+        if (type == org.bukkit.entity.EntityType.FOX) return org.bukkit.Sound.ENTITY_FOX_EAT;
+        if (type == org.bukkit.entity.EntityType.SNIFFER) return org.bukkit.Sound.ENTITY_SNIFFER_EAT;
+        if (type == org.bukkit.entity.EntityType.ARMADILLO) return org.bukkit.Sound.ENTITY_ARMADILLO_EAT;
+        if (this instanceof org.bukkit.entity.Goat goat) return goat.isScreaming() ? org.bukkit.Sound.ENTITY_GOAT_SCREAMING_EAT : org.bukkit.Sound.ENTITY_GOAT_EAT;
+        return itemStack.getType() == org.bukkit.Material.HONEY_BOTTLE ? org.bukkit.Sound.ITEM_HONEY_BOTTLE_DRINK : org.bukkit.Sound.ENTITY_GENERIC_EAT;
+    }
+
+    // Paper damageItemStack: CraftItemStack 은 그 자리에서 깎고, 일반 ItemStack 은 원본을 두고 깎은 새 것을 돌려준다.
+    @Override
+    public org.bukkit.inventory.ItemStack damageItemStack(org.bukkit.inventory.ItemStack stack, int amount) {
+        var in = org.domi.furnace.compat.paper.CompatItems.toFurnace(stack);
+        if (in.isEmpty()) return stack;
+        var at = getLocation();   // 다른 region 스레드에서 불러도 주인 region 에서 깎고 결과를 기다린다
+        var out = org.domi.furnace.compat.nms.NmsOwner.call(((org.bukkit.craftbukkit.CraftWorld) getWorld()).furnaceHandle(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), "LivingEntity#damageItemStack",
+                () -> lv(v -> v.damageItemStack(in, amount), in, "LivingEntity#damageItemStack"));
+        var result = org.domi.furnace.compat.paper.CompatItems.copyOf(out);
+        if (!(stack instanceof org.bukkit.craftbukkit.inventory.CraftItemStack)) return result;
+        if (!out.isEmpty()) stack.setItemMeta(result.getItemMeta());
+        stack.setAmount(out.isEmpty() ? 0 : out.amount());
+        return stack;
+    }
+
+    @Override
+    public void damageItemStack(org.bukkit.inventory.EquipmentSlot slot, int amount) {
+        String name = switch (slot.name()) { case "HAND" -> "mainhand"; case "OFF_HAND" -> "offhand"; default -> slot.name().toLowerCase(java.util.Locale.ROOT); };
+        lvWrite(s -> s.damageEquipment(name, amount), "LivingEntity#damageItemStack");
+    }
+
     @Override
     public org.bukkit.Sound getFallDamageSound(int fallHeight) { return fall(fallHeight > 4); }
 

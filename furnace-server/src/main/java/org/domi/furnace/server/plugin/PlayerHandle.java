@@ -1923,6 +1923,21 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public void swing(boolean offHand) { onOwner(() -> { p.swing(offHand ? 1 : 0, true); return null; }); }
 
+    @Override
+    public void damageEquipment(String slot, int amount) {
+        onOwner(() -> {
+            if (p.currentLevel != null) org.domi.furnace.server.entity.EnchantEffects.damageSlotByApi(p.currentLevel, p, slot, amount);
+            return null;
+        });
+    }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack damageItemStack(org.domi.furnace.api.item.ItemStack stack, int amount) {
+        if (p.currentLevel == null) return stack;   // 월드에 없는 플레이어는 깎지 않는다
+        return onOwner(() -> ApiConvert.item(org.domi.furnace.server.entity.EnchantEffects.damageStackByApi(p.currentLevel, p, ApiConvert.item(stack), amount),
+                host.core().world().itemRegistry())).join();
+    }
+
     /** Paper: broadcastAndSend — 본인과 보는 플레이어. */
     @Override
     public void playHurtAnimation(float yaw) {
