@@ -112,6 +112,21 @@ class PluginSystemTest {
     }
 
     @Test
+    void providesFillsDependAndLoadsRealNamedPluginFirst() throws Exception {
+        Path dir = tmp.resolve("plugins");
+        // 이름 순으로는 Fake 가 먼저지만, Fake 가 provides 로 내놓는 이름 Real 의 진짜 플러그인이 먼저 올라간다(Paper: FAWE 와 WorldEdit)
+        jar(dir.resolve("a.jar"), "furnace-plugin.yml", "name: Fake\nversion: 1\nmain: org.domi.furnace.server.plugin.TestPlugins$Gamma\nprovides: [Real]\n", TestPlugins.Gamma.class);
+        jar(dir.resolve("b.jar"), "furnace-plugin.yml", "name: Real\nversion: 1\nmain: org.domi.furnace.server.plugin.TestPlugins$Gamma\n", TestPlugins.Gamma.class);
+        // 필수 의존 Virt 는 진짜 이름이 없어도 Prov 가 provides 로 내놓으면 채워진다
+        jar(dir.resolve("c.jar"), "furnace-plugin.yml", "name: Needs\nversion: 1\nmain: org.domi.furnace.server.plugin.TestPlugins$Gamma\ndepend: [Virt]\n", TestPlugins.Gamma.class);
+        jar(dir.resolve("d.jar"), "furnace-plugin.yml", "name: Zprov\nversion: 1\nmain: org.domi.furnace.server.plugin.TestPlugins$Gamma\nprovides: [Virt]\n", TestPlugins.Gamma.class);
+
+        loadAll(dir);
+        List<String> names = host.plugins().plugins().stream().map(FurnacePlugin::name).toList();
+        assertEquals(List.of("Real", "Fake", "Zprov", "Needs"), names, "Real 이 Fake 보다, Zprov 가 Needs 보다 먼저");
+    }
+
+    @Test
     void commandsRegisterNamespacedOnConflictAndUnregisterOnDisable() throws Exception {
         Path dir = tmp.resolve("plugins");
         jar(dir.resolve("a.jar"), "furnace-plugin.yml", "name: Alpha\nversion: 1\nmain: org.domi.furnace.server.plugin.TestPlugins$Alpha\n",

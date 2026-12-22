@@ -74,7 +74,7 @@ public final class Shields {
     /** Player 의 isBlocking: 쓰는 아이템이 방패이고 72000 - 남은 틱 ≥ 5. */
     public static boolean isBlocking(Player p) {
         int ws = usingWindowSlot(p);
-        if (ws < 0 || !isShield(p.inventory().get(ws))) return false;
+        if (ws < 0 || p.itemHold != null || !isShield(p.inventory().get(ws))) return false;   // itemHold: 플러그인 동작의 오래 쓰기(막기가 아니다)
         return USE_DURATION - p.usingTicks >= p.vitals().shieldBlockingDelay();   // Paper: 플러그인이 바꿀 수 있는 지연
     }
 

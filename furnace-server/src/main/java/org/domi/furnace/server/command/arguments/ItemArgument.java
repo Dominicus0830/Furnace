@@ -8,8 +8,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.command.CommandSource;
+import org.domi.furnace.server.command.SharedSuggestions;
 import org.domi.furnace.server.command.brigadier.ArgumentType;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
@@ -17,13 +19,17 @@ import org.domi.furnace.server.command.brigadier.Dynamic2CommandExceptionType;
 import org.domi.furnace.server.command.brigadier.DynamicCommandExceptionType;
 import org.domi.furnace.server.command.brigadier.SimpleCommandExceptionType;
 import org.domi.furnace.server.command.brigadier.StringReader;
+import org.domi.furnace.server.command.brigadier.Suggestions;
+import org.domi.furnace.server.command.brigadier.SuggestionsBuilder;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ComponentPatch;
+import org.domi.furnace.server.item.CustomItemLookup;
 import org.domi.furnace.server.item.ComponentType;
 import org.domi.furnace.server.item.DataComponents;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemPrototypes;
+import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort({"net.minecraft.commands.arguments.item.ItemArgument", "net.minecraft.commands.arguments.item.ItemParser"})
@@ -77,7 +83,7 @@ public final class ItemArgument implements ArgumentType<ItemArgument.ItemInput> 
         int start = reader.getCursor();
         ItemInput in;
         try {
-            in = parseItem(reader);
+            in = parseItem(reader, new Suggesting());
         } catch (CommandSyntaxException e) {
             reader.setCursor(start);
             throw e;
@@ -86,26 +92,86 @@ public final class ItemArgument implements ArgumentType<ItemArgument.ItemInput> 
         return in;
     }
 
-    private static ItemInput parseItem(StringReader reader) throws CommandSyntaxException {
+    private static ItemInput parseItem(StringReader reader, Suggesting sg) throws CommandSyntaxException {
         int idStart = reader.getCursor();
         ResourceId id = ResourceLocationArgument.id().parse(reader);
         Integer num = ItemContext.id("minecraft:item", id.toString());
-        if (num == null) {
+        ItemStack custom = num == null ? CustomItemLookup.find(id.toString()) : null;   // 플러그인이 등록한 사용자 아이템(바닐라에 없는 id 일 때만)
+        if (num == null && custom == null) {
             reader.setCursor(idStart);
             throw ERROR_UNKNOWN_ITEM.createWithContext(reader, id.toString());
         }
-        Map<String, Object> patch = new LinkedHashMap<>();
-        if (reader.canRead() && reader.peek() == '[') readComponents(reader, patch);
-        return new ItemInput(id.toString(), num, ComponentPatch.ofNormalized(patch));
+        Map<String, Object> patch = custom == null ? new LinkedHashMap<>() : new LinkedHashMap<>(custom.patch().entries());
+        sg.next = b -> suggestIfEmpty(b, "[");
+        if (reader.canRead() && reader.peek() == '[') readComponents(reader, patch, sg);
+        if (custom == null) return new ItemInput(id.toString(), num, ComponentPatch.ofNormalized(patch));
+        // 적은 컴포넌트는 등록된 것 위에 얹는다. custom_data 를 바꿔도 사용자 아이템 키는 남긴다
+        patch.put("minecraft:custom_data", CustomItemLookup.withKey(patch.get("minecraft:custom_data"), id.toString()));
+        return new ItemInput(ItemTools.itemName(custom), custom.itemId(), ComponentPatch.ofNormalized(patch));
     }
 
-    private static void readComponents(StringReader reader, Map<String, Object> out) throws CommandSyntaxException {
+    // ------------------------------------------------------------------ 제안(바닐라 ItemParser.fillSuggestions)
+    // 보통은 클라이언트가 스스로 제안하고, 사용자 아이템이 있을 때만 서버에 묻는다(CommandTreePacket). 콘솔 자동완성도 이 길이다.
+
+    /** 지금까지 읽은 자리에서 낼 제안(읽어 가며 갈아 끼운다). */
+    private static final class Suggesting {
+        java.util.function.Consumer<SuggestionsBuilder> next = ItemArgument::suggestItem;
+    }
+
+    private static final java.util.function.Consumer<SuggestionsBuilder> NOTHING = b -> { };
+
+    @Override
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+        if (!ItemContext.installed()) return Suggestions.empty();
+        StringReader reader = new StringReader(builder.getInput());
+        reader.setCursor(builder.getStart());
+        Suggesting sg = new Suggesting();
+        try {
+            parseItem(reader, sg);
+        } catch (CommandSyntaxException e) {
+            // 읽다 만 자리의 제안을 낸다
+        }
+        SuggestionsBuilder at = builder.createOffset(reader.getCursor());
+        sg.next.accept(at);
+        return at.buildFuture();
+    }
+
+    private static void suggestItem(SuggestionsBuilder b) {
+        List<ResourceId> ids = new java.util.ArrayList<>(ItemContext.regs().names("minecraft:item"));
+        var custom = CustomItemLookup.get();
+        if (custom != null) ids.addAll(custom.keys());
+        SharedSuggestions.suggestResource(ids, b);
+    }
+
+    private static void suggestIfEmpty(SuggestionsBuilder b, String... texts) {
+        if (b.getRemaining().isEmpty()) for (String t : texts) b.suggest(t);
+    }
+
+    private static void suggestComponent(SuggestionsBuilder b, String suffix) {
+        String remaining = b.getRemainingLowerCase();
+        boolean full = remaining.indexOf(':') > -1;
+        for (ComponentType t : DataComponents.all()) {
+            if (t.isTransient()) continue;
+            ResourceId id = ResourceId.parse(t.name());
+            if (full ? SharedSuggestions.matchesSubStr(remaining, id.toString())
+                    : SharedSuggestions.matchesSubStr(remaining, id.namespace()) || SharedSuggestions.matchesSubStr(remaining, id.path())) b.suggest(id + suffix);
+        }
+    }
+
+    private static void suggestAssignmentOrRemoval(SuggestionsBuilder b) {
+        b.suggest("!");
+        suggestComponent(b, "=");
+    }
+
+    private static void readComponents(StringReader reader, Map<String, Object> out, Suggesting sg) throws CommandSyntaxException {
         reader.expect('[');
+        sg.next = ItemArgument::suggestAssignmentOrRemoval;
         Set<ComponentType> seen = new HashSet<>();
         while (reader.canRead() && reader.peek() != ']') {
             reader.skipWhitespace();
             if (reader.canRead() && reader.peek() == '!') {
                 reader.skip();
+                sg.next = b -> suggestComponent(b, "");
                 ComponentType t = readComponentType(reader);
                 if (!seen.add(t)) throw ERROR_REPEATED_COMPONENT.create(t.name());
                 out.put(t.name(), null);
@@ -113,18 +179,23 @@ public final class ItemArgument implements ArgumentType<ItemArgument.ItemInput> 
             } else {
                 ComponentType t = readComponentType(reader);
                 if (!seen.add(t)) throw ERROR_REPEATED_COMPONENT.create(t.name());
+                sg.next = b -> suggestIfEmpty(b, "=");
                 reader.skipWhitespace();
                 reader.expect('=');
+                sg.next = NOTHING;
                 reader.skipWhitespace();
                 out.put(t.name(), readValue(reader, t));
                 reader.skipWhitespace();
             }
+            sg.next = b -> suggestIfEmpty(b, ",", "]");
             if (!reader.canRead() || reader.peek() != ',') break;
             reader.skip();
             reader.skipWhitespace();
+            sg.next = ItemArgument::suggestAssignmentOrRemoval;
             if (!reader.canRead()) throw ERROR_EXPECTED_COMPONENT.createWithContext(reader);
         }
         reader.expect(']');
+        sg.next = NOTHING;
     }
 
     /** 저장하지 않는(transient) 종류는 모르는 종류로 본다. */

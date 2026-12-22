@@ -4,7 +4,8 @@ package org.domi.furnace.api.entity.custom;
 import org.domi.furnace.api.nbt.NbtCompound;
 
 /**
- * 필요한 것만 재정의한다. 재정의하지 않은 걸개는 바탕 종류의 바닐라 동작 그대로다.
+ * 필요한 것만 재정의한다. 재정의하지 않은 걸개는 바탕 종류의 바닐라 동작 그대로다(재정의하지 않은 {@code rideTick}·{@code move} 등은 서버가 거치지도 않는다).
+ * 바탕 종류와 다른 모습으로 보이게 하려면 {@link #attach} 에서 {@code entityViews().disguise(plugin, entity.entity(), Disguise.as("minecraft:…"))} 를 부른다.
  * <pre>{@code
  * customEntities().register(plugin, "guard", "minecraft:zombie", () -> new CustomEntityBehavior() {
  *     int alerts;
@@ -34,6 +35,24 @@ public interface CustomEntityBehavior {
 
     /** 바닐라 {@code Entity#tick()} 자리. 기본은 바탕 종류의 틱 그대로. */
     default void tick(CustomEntity entity) { entity.tickDefault(); }
+
+    /** 바닐라 {@code Entity#rideTick()} 자리(무엇에 타고 있을 때 {@link #tick} 대신 불린다 — 기본 몸통이 다시 {@link #tick} 을 부른다). */
+    default void rideTick(CustomEntity entity) { entity.rideTickDefault(); }
+
+    /**
+     * 바닐라 {@code Entity#move(MoverType, Vec3)} 자리(자기 이동·피스톤·셜커·탄 플레이어). 막으려면 기본을 부르지 않고, 늦추려면 값을 줄여
+     * {@link CustomEntity#moveDefault} 를 부른다.
+     */
+    default void move(CustomEntity entity, MoverType mover, double dx, double dy, double dz) { entity.moveDefault(mover, dx, dy, dz); }
+
+    /** 바닐라 {@code Entity#handlePortal()} 자리(포탈을 타는 처리). 부르지 않으면 포탈에 들어가도 차원을 옮기지 않는다. */
+    default void handlePortal(CustomEntity entity) { entity.handlePortalDefault(); }
+
+    /** 생물만: 바닐라 {@code LivingEntity#isAffectedByFluids()}. 거짓이면 물·용암에서 뜨거나 느려지지 않고 땅처럼 움직인다. */
+    default boolean affectedByFluids(CustomEntity entity) { return entity.affectedByFluidsDefault(); }
+
+    /** 탈것일 때: 바닐라 {@code Entity#dismountsUnderwater()}. 참이면 승객의 눈이 물에 잠길 때 내리게 한다. */
+    default boolean dismountsUnderwater(CustomEntity entity) { return entity.dismountsUnderwaterDefault(); }
 
     /**
      * 플레이어의 오른쪽 클릭(바닐라 {@code Entity#interact} 자리 — PlayerInteractEntityEvent 가 취소되지 않았을 때, 이름표·끈·거래보다 먼저).

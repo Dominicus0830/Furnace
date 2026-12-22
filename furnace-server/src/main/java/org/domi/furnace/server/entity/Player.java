@@ -1515,12 +1515,32 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 먹기·마시기 중인 손(없으면 -1)과 남은 틱 — region 스레드 전용. */
     public int usingHand = -1, usingTicks;
+    /** 플러그인 아이템 동작이 시작한 오래 쓰기(없으면 null — 바닐라 아이템). 끝낸 쪽이 먼저 null 로 두지 않으면 stopUsingItem 이 끊긴 것으로 알린다. */
+    public org.domi.furnace.server.block.ItemBehaviorHooks.Hold itemHold;
+
+    /** 플러그인 아이템 동작이 마지막으로 받아들인 오른쪽 클릭의 차례(손 × 2 + 허공이면 1)와 그 틱. */
+    private int behaviorUseStep, behaviorUseTick = Integer.MIN_VALUE / 2;
+
+    /** 플러그인 아이템 동작이 이 오른쪽 클릭(entity·block = air 거짓, 허공 = 참)을 받아들였다. */
+    public void behaviorUsed(int hand, boolean air) {
+        behaviorUseStep = hand * 2 + (air ? 1 : 0);
+        behaviorUseTick = combatTicks;
+    }
+
+    /**
+     * 방금 플러그인 아이템 동작이 받아들인 클릭에 딸려 온 패킷인가. 클라이언트는 서버 쪽 동작을 몰라 못 쓴 것으로 보고 한 번의 클릭에 엔티티·블록 → 허공 → 왼손
+     * 순서로 이어 보낸다 — 바닐라라면 첫 결과에서 멈췄을 것이라 버린다. 받아들인 동작이 없으면 늘 거짓.
+     */
+    public boolean followsBehaviorUse(int hand, boolean air) {
+        return combatTicks - behaviorUseTick <= 1 && hand * 2 + (air ? 1 : 0) > behaviorUseStep;
+    }
 
     /**
      * LivingEntity.startUsingItem 의 서버 쪽: 쓰는 손·남은 틱을 두고, 쓰던 중이 아니었으면 item_interact_start 게임 이벤트.
      * 손·틱을 바꾸는 곳은 모두 이것과 stopUsingItem 을 거친다(region 스레드).
      */
     public void startUsingItem(int hand, int ticks) {
+        if (itemHold != null) stopUsingItem();   // 플러그인 동작의 오래 쓰기를 다른 쓰기가 밀어냈다
         boolean was = usingHand >= 0;
         usingHand = hand;
         usingTicks = ticks;
@@ -1530,8 +1550,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** LivingEntity.stopUsingItem: 쓰던 중이었으면 멈추고 item_interact_finish(다 먹음·놓음·취소 모두). */
     public void stopUsingItem() {
         if (usingHand < 0) return;
+        var hold = itemHold;
+        int hand = usingHand;
+        itemHold = null;
         usingHand = -1;
         itemInteractEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH);
+        if (hold != null) hold.cancelled(this, hand, usingTicks);
     }
 
     private void itemInteractEvent(org.domi.furnace.server.world.gameevent.GameEvent event) {
@@ -2052,7 +2076,42 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         pairingAttributesSnap = first ? pkt : org.domi.furnace.server.net.protocol.play.UpdateAttributes.snapshot(entityId, map.syncable());
         send(pkt);
         vitals.broadcastToTrackers(pkt);
+        if (clientBreakSpeed != 1.0) {   // 진짜 값이 방금 나갔다 — 캐는 중인 사용자 블록 배율을 다시 씌운다
+            for (var i : out) if (i.attribute() == org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED) { sendClientBreakSpeed(); break; }
+        }
     }
+
+    /** 본인 클라이언트에만 보인 block_break_speed 배율(1 = 진짜 값). 서버 속성은 바꾸지 않는다. region 스레드 전용. */
+    private double clientBreakSpeed = 1.0;
+    /** 클라이언트에만 붙이는 수정자 id(서버 속성 맵에는 없다). */
+    static final String CLIENT_BREAK_SPEED_MODIFIER = "furnace:custom_block_break_speed";
+
+    /**
+     * 캐는 칸이 다른 모양으로 보이는 사용자 블록일 때: 클라이언트가 그 모양으로 예측하는 캐기 진행이 서버 진행과 같도록 block_break_speed 를
+     * 그 플레이어에게만 factor 배로 보인다(진짜 기본값·수정자 + 곱하기 수정자 하나). 1 이면 진짜 값으로 되돌린다. region 스레드 전용.
+     */
+    public void clientBreakSpeed(double factor) {
+        if (!(factor >= 0.0) || Double.isInfinite(factor)) factor = 1.0;
+        if (factor == clientBreakSpeed) return;
+        clientBreakSpeed = factor;
+        sendClientBreakSpeed();
+    }
+
+    private void sendClientBreakSpeed() {
+        var real = attributes().get(org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED);
+        if (real == null) return;
+        var shown = new org.domi.furnace.server.attribute.AttributeInstance(real.attribute(), () -> {});
+        shown.setBaseValue(real.baseValue());
+        for (var m : real.modifiers().values()) shown.addOrReplaceModifier(m);
+        if (clientBreakSpeed != 1.0) {
+            shown.addOrReplaceModifier(new org.domi.furnace.server.attribute.AttributeModifier(CLIENT_BREAK_SPEED_MODIFIER, clientBreakSpeed - 1.0,
+                    org.domi.furnace.server.attribute.AttributeModifier.ADD_MULTIPLIED_TOTAL));
+        }
+        send(new org.domi.furnace.server.net.protocol.play.UpdateAttributes(entityId, java.util.List.of(shown)));
+    }
+
+    /** 시험용: 지금 클라이언트에 보인 캐기 배율. */
+    public double clientBreakSpeed() { return clientBreakSpeed; }
 
     /**
      * /attribute 가 맵에 직접 단 기본값과 수정자(장비·효과·달리기·위치 효과 수정자는 제외). PlayerAttributes.value 가 이것을 합쳐 쓴다.

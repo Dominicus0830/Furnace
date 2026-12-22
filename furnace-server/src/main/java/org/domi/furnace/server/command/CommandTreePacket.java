@@ -119,6 +119,8 @@ public final class CommandTreePacket implements Packet {
             ClientCommandNode c = ClientCommandNode.nativeArgument(arg.getName(), arg.getType());
             if (arg.getCustomSuggestions() != null) {
                 c.setSuggestionProvider(arg.getCustomSuggestions() instanceof NamedSuggestionProvider n ? n.id() : NamedSuggestionProvider.ASK_SERVER);
+            } else if (arg.getType() instanceof org.domi.furnace.server.command.arguments.ItemArgument && org.domi.furnace.server.item.CustomItemLookup.get() != null) {
+                c.setSuggestionProvider(NamedSuggestionProvider.ASK_SERVER);   // 클라이언트가 모르는 사용자 아이템 키도 제안되게
             }
             return c;
         }

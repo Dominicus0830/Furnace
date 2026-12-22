@@ -437,4 +437,33 @@ class LoginPhaseEventsTest {
             awaitPlayer("Allowed");
         }
     }
+
+    /** 사전 로그인 처리기가 로그인 질의를 보내 답을 기다린다. 모르는 채널(바닐라 클라이언트)은 빈 값이고 로그인은 이어진다. */
+    @Test
+    void preLoginCanAskTheClientWithALoginQuery() throws Exception {
+        List<String> answers = new CopyOnWriteArrayList<>();
+        on(AsyncPlayerPreLoginEvent.class, e -> {
+            for (String channel : List.of("test:hello", "test:unknown")) {
+                var answer = e.connection().loginQuery(channel, channel.getBytes(StandardCharsets.UTF_8)).orTimeout(20, java.util.concurrent.TimeUnit.SECONDS).join();
+                answers.add(answer.map(b -> new String(b, StandardCharsets.UTF_8)).orElse("(none)"));
+            }
+        });
+        try (TestClient c = TestClient.open(port)) {
+            handshake(c, "localhost", 25565);
+            c.write(0x00, b -> { Types.writeString(b, "Asker"); Types.writeUuid(b, new UUID(0, 0)); });
+            for (boolean known : new boolean[] {true, false}) {
+                ByteBuf q = c.await(0x04);
+                int id = Types.readVarInt(q);
+                String channel = Types.readString(q, 32767);
+                assertEquals(known ? "test:hello" : "test:unknown", channel);
+                c.write(0x02, b -> {
+                    Types.writeVarInt(b, id);
+                    b.writeBoolean(known);
+                    if (known) b.writeBytes("world".getBytes(StandardCharsets.UTF_8));
+                });
+            }
+            c.await(0x02);   // Login Success
+        }
+        assertEquals(List.of("world", "(none)"), answers);
+    }
 }

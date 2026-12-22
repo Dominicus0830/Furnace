@@ -1352,6 +1352,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 };
             }
             case EntityEdit.OnCooldowns cd -> throw new IllegalArgumentException("only players have item cooldowns: " + e);
+            case EntityEdit.OnGossip go -> {
+                return VillagerGossipEdits.apply(go, e);
+            }
             case EntityEdit.OnPortal po -> {
                 return PortalEdits.apply(po, e::portalProcess, e::portalProcess, (pp, can) -> pp.processPortalTeleportation(e.level(), e, can));
             }

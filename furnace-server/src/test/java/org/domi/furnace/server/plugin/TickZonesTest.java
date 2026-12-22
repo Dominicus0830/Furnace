@@ -67,8 +67,8 @@ class TickZonesTest {
 
     @Test
     void snapshotKeepsOnlyEffectiveZonesAndNewestSpeedWins() {
-        assertSame(TickZoneSet.EMPTY, TickZoneSet.of(List.of(new TickZoneSet.Zone(0, 0, 3, 3, false, -1))), "효과 없는 구역은 사본에 들지 않는다");
-        TickZoneSet s = TickZoneSet.of(List.of(new TickZoneSet.Zone(0, 0, 3, 3, false, 10), new TickZoneSet.Zone(2, 2, 5, 5, true, 0)));
+        assertSame(TickZoneSet.EMPTY, TickZoneSet.of(List.of(new TickZoneSet.Zone(0, 0, 3, 3, false, -1, -1, null))), "효과 없는 구역은 사본에 들지 않는다");
+        TickZoneSet s = TickZoneSet.of(List.of(new TickZoneSet.Zone(0, 0, 3, 3, false, 10, -1, null), new TickZoneSet.Zone(2, 2, 5, 5, true, 0, -1, null)));
         assertEquals(10, s.randomTickSpeedAt(1, 1, 3));
         assertEquals(0, s.randomTickSpeedAt(2, 3, 3), "겹치면 나중 구역");
         assertEquals(3, s.randomTickSpeedAt(9, 9, 3), "밖은 게임 규칙");
@@ -141,6 +141,83 @@ class TickZonesTest {
         });
         assertTrue(r2[0] >= 1, "풀면 좀비가 다시 돈다");
         assertEquals(0, r2[1], "풀면 남은 예약이 돈다");
+    }
+
+    /** step(N): 얼린 구역이 N 틱만 돌고 다시 언다. 얼리지 않은 구역은 거절. */
+    @Test
+    void stepRunsTheFrozenZoneForExactlyThatManyTicks() throws Exception {
+        TickZone zone = host.tickZones().create(plugin, api(), 2, 0, 2, 0);
+        assertFalse(zone.step(3), "얼리지 않은 구역");
+        zone.setFrozen(true);
+        assertThrows(IllegalArgumentException.class, () -> zone.step(0));
+        Mob[] mob = new Mob[1];
+        onRegion(r -> {
+            Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
+            p.inventory(new PlayerInventory());
+            p.applyMove(8.5, -60, 8.5, 0, 0, true);
+            r.adopt(p);
+            for (int x = 0; x <= 3; x++) {
+                ChunkPos cp = new ChunkPos(x, 0);
+                r.chunkAtBlocking(cp);
+                core.world().subscribeChunk(cp, p);
+            }
+            mob[0] = zombie(r, 40.5);
+            r.tick();
+            return null;
+        });
+        assertEquals(0, mob[0].tickCount);
+        assertTrue(zone.step(3));
+        onRegion(r -> {
+            for (int i = 0; i < 6; i++) r.tick();
+            return null;
+        });
+        assertEquals(3, mob[0].tickCount, "3 틱만 진행");
+        assertTrue(zone.step(5));
+        onRegion(r -> {
+            r.tick();
+            return null;
+        });
+        zone.stopStepping();
+        onRegion(r -> {
+            r.tick();
+            return null;
+        });
+        assertEquals(4, mob[0].tickCount, "그만두면 곧바로 다시 언다");
+        assertTrue(zone.frozen());
+    }
+
+    /** 구역 활성 범위: 0 이면 멀어도 활성, 작으면 설정 범위 안이어도 비활성. 구역 밖 몹은 설정 그대로. */
+    @Test
+    void zoneActivationRangeReplacesTheConfiguredRange() throws Exception {
+        org.domi.furnace.server.config.EntityActivationSettings.install(org.domi.furnace.server.config.EntityActivationSettings.DEFAULT);
+        try {
+            TickZone far = host.tickZones().create(plugin, api(), 4, 0, 4, 0);
+            far.setEntityActivationRange(0);
+            TickZone near = host.tickZones().create(plugin, api(), 1, 0, 1, 0);
+            near.setEntityActivationRange(4);
+            assertEquals(0, far.entityActivationRange());
+            boolean[] out = onRegion(r -> {
+                Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
+                p.inventory(new PlayerInventory());
+                p.applyMove(8.5, -60, 8.5, 0, 0, true);
+                r.adopt(p);
+                for (int x = 0; x <= 5; x++) {
+                    ChunkPos cp = new ChunkPos(x, 0);
+                    r.chunkAtBlocking(cp);
+                    core.world().subscribeChunk(cp, p);
+                }
+                Mob always = zombie(r, 68.5), restricted = zombie(r, 24.5), plain = zombie(r, 34.5);
+                r.tick();
+                return new boolean[] {org.domi.furnace.server.entity.EntityActivation.isMarkedActive(always),
+                        org.domi.furnace.server.entity.EntityActivation.isMarkedActive(restricted),
+                        org.domi.furnace.server.entity.EntityActivation.isMarkedActive(plain)};
+            });
+            assertTrue(out[0], "범위 0 구역의 60칸 몹");
+            assertFalse(out[1], "범위 4 구역의 16칸 몹");
+            assertTrue(out[2], "구역 밖 26칸 몹(설정 범위 32 안)");
+        } finally {
+            org.domi.furnace.server.config.EntityActivationSettings.install(org.domi.furnace.server.config.EntityActivationSettings.OFF);
+        }
     }
 
     private static Mob zombie(Region r, double x) {

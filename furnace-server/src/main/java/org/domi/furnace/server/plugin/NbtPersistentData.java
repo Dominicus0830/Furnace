@@ -71,6 +71,10 @@ final class NbtPersistentData implements PersistentDataContainer {
     /** 저장된 NBT 값 → API 값. 종류가 맞지 않으면 null. 배열은 사본. */
     @SuppressWarnings("unchecked")
     private <T> T convert(Object v, PersistentDataType<T> type) {
+        if (type.storageType() != null) {   // 사용자 종류: 저장 종류로 읽은 뒤 되돌린다
+            Object stored = convert(v, type.storageType());
+            return stored == null ? null : type.fromStorage(stored);
+        }
         PersistentDataType<?> elem = type.elementType();
         if (elem != null) {
             if (!(v instanceof NbtList l)) return null;
@@ -91,7 +95,14 @@ final class NbtPersistentData implements PersistentDataContainer {
     }
 
     /** API 값 → NBT 값. 종류에 맞지 않으면 IllegalArgumentException. */
+    @SuppressWarnings("unchecked")
     private static Object toNbt(Object value, PersistentDataType<?> type) {
+        if (type.storageType() != null) {
+            if (!type.javaType().isInstance(value)) return mismatch(value, type);
+            Object stored = ((PersistentDataType<Object>) type).toStorage(value);
+            if (stored == null) throw new IllegalArgumentException(type + " encoded a value to null");
+            return toNbt(stored, type.storageType());
+        }
         PersistentDataType<?> elem = type.elementType();
         if (elem != null) {
             if (!(value instanceof java.util.List<?> list)) throw new IllegalArgumentException(value.getClass().getSimpleName() + " is not a " + type + " value");
