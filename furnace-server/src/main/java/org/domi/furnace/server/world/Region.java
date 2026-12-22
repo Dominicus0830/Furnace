@@ -1893,6 +1893,7 @@ public final class Region {
                 broadcastRemove(p.entityId());
                 if (level != null) level.playerLeft(p);
                 chunksForgotten(p, received);
+                p.worldKnown(null, world.levelServices().gameEvents());
                 continue;
             }
             p.tickDropSpam();
@@ -2656,6 +2657,7 @@ public final class Region {
     public void attack(Player p, org.domi.furnace.server.entity.LivingEntity target) {
         world.assertOwns(this);
         if (!players.containsKey(p.entityId()) || !target.isAlive()) return;
+        if (!world.levelServices().gameEvents().prePlayerAttack(p, target, true)) return;   // Paper PrePlayerAttackEntityEvent
         meleeAttack(p, target);
     }
 
@@ -2664,6 +2666,7 @@ public final class Region {
         world.assertOwns(this);
         if (target == p || !players.containsKey(p.entityId()) || !players.containsKey(target.entityId()) || !target.isAlive()) return;
         if (target.gameMode() == GameMode.SPECTATOR) return;
+        if (!world.levelServices().gameEvents().prePlayerAttack(p, target, true)) return;   // Paper PrePlayerAttackEntityEvent
         meleeAttack(p, target);
     }
 
@@ -2698,7 +2701,8 @@ public final class Region {
     public void attackEntity(Player p, org.domi.furnace.server.entity.Entity target) {
         world.assertOwns(this);
         if (!players.containsKey(p.entityId()) || target.isRemoved()) return;
-        if (!target.isAttackable() || target.skipAttackInteraction(p)) return;
+        boolean willAttack = target.isAttackable() && !target.skipAttackInteraction(p);
+        if (!world.levelServices().gameEvents().prePlayerAttack(p, target, willAttack) || !willAttack) return;   // Paper PrePlayerAttackEntityEvent
         // Player.attack: redirectable_projectile 는 시선 방향으로 튕기고(AIM_DEFLECT, 주인은 플레이어) 피해·소모 없이 끝난다
         if (target instanceof org.domi.furnace.server.entity.Projectile fb && fb.isRedirectable()) {
             // Paper: 튕기기 전에 피해 이벤트(마법 부여 추가 피해 × 공격 세기, BASE 하나) — 취소면 아무 일 없이 끝난다
@@ -3231,6 +3235,7 @@ public final class Region {
         if (!removedBefore && p.vitals().removedAfterDeath()) {
             p.dropPassengersOnRemoval();   // Entity.setRemoved: 위에 탄 것이 내린다
             world.playerRemovedFromLevel(p, true);
+            p.worldKnown(null, world.levelServices().gameEvents());
         }
         p.wardenSpawnTracker().tick();   // ServerPlayer.tick
         if (p.stats() != null) {   // 바닐라 Player.tick 의 시간 통계(time_since_rest 는 깨어 있을 때만)
@@ -3270,11 +3275,22 @@ public final class Region {
         boolean enterBlock = adv != null && adv.hasListeners("minecraft:enter_block");
         boolean slide = adv != null && adv.hasListeners("minecraft:slide_down_block");
         // 바닐라는 첫 꿀 칸의 doSlideMovement 가 vy 를 -0.05 로 묶어 다음 칸은 isSlidingDown 이 거짓 — 한 move 에 한 칸만 미끄러진다
-        boolean slid = false;
+        boolean slid = false, heard = level.gameEvents().listensInsideBlock();
         for (int bx = x0; bx <= x1; bx++) for (int by = y0; by <= y1; by++) for (int bz = z0; bz <= z1; bz++) {
             int s = level.getBlockState(new org.domi.furnace.server.block.Pos(bx, by, bz));
             var beh = org.domi.furnace.server.block.B.behavior(s);
-            if (beh instanceof org.domi.furnace.server.block.types.CampfireBlock cf) {
+            boolean blocked = heard && org.domi.furnace.server.block.InsideBlocks.reacts(s) && !org.domi.furnace.server.block.InsideBlocks.isPortal(beh)
+                    && !level.gameEvents().entityInsideBlock(p, new org.domi.furnace.server.block.Pos(bx, by, bz));   // Paper EntityInsideBlockEvent
+            if (blocked) {
+                // 이 칸은 아무것도 하지 않는다(아래 enter_block 은 entityInside 밖이라 그대로)
+            } else if (beh instanceof org.domi.furnace.server.block.types.BasePressurePlateBlock plate) {
+                plate.pressedBy(s, level, new org.domi.furnace.server.block.Pos(bx, by, bz));
+            } else if (beh instanceof org.domi.furnace.server.block.types.TripWireBlock wire) {
+                wire.pressedBy(s, level, new org.domi.furnace.server.block.Pos(bx, by, bz));
+            } else if (beh instanceof org.domi.furnace.server.block.types.WitherRoseBlock) {
+                if (level.difficulty() != 0) p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.WITHER, 40),
+                        org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.WITHER_ROSE);
+            } else if (beh instanceof org.domi.furnace.server.block.types.CampfireBlock cf) {
                 cf.entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(bx, by, bz), p.vitals());
             } else if (beh instanceof org.domi.furnace.server.block.types.BaseFireBlock fb) {
                 org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage(), new org.domi.furnace.server.block.Pos(bx, by, bz));
@@ -3294,7 +3310,7 @@ public final class Region {
             if (enterBlock) adv.trigger("minecraft:enter_block", org.domi.furnace.server.loot.LootBlockState.of(world.blockRegistry(), s));
             // HoneyBlock.entityInside: 미끄러지는 중이면 maybeDoSlideAchievement(20틱마다 slide_down_block) → maybeDoSlideEffects
             // (플레이어 이동은 서버가 아는 변위로)
-            if (!slid && beh instanceof org.domi.furnace.server.block.types.HoneyBlock
+            if (!slid && !blocked && beh instanceof org.domi.furnace.server.block.types.HoneyBlock
                     && (shadowPass ? shadowSlide != null && shadowSlide.x() == bx && shadowSlide.y() == by && shadowSlide.z() == bz
                             : org.domi.furnace.server.block.types.HoneyBlock.isSlidingDown(new org.domi.furnace.server.block.Pos(bx, by, bz), onGround,
                                     px, py, pz, vy, 0.6))) {
@@ -3358,10 +3374,12 @@ public final class Region {
         int y0 = (int) Math.floor(box.minY() + 1.0E-7), y1 = (int) Math.floor(box.maxY() - 1.0E-7);
         int z0 = (int) Math.floor(box.minZ() + 1.0E-7), z1 = (int) Math.floor(box.maxZ() - 1.0E-7);
         if (!level.hasChunksAt(x0, z0, x1, z1)) return false;
+        boolean heard = level.gameEvents().listensInsideBlock();
         for (int bx = x0; bx <= x1; bx++) for (int by = y0; by <= y1; by++) for (int bz = z0; bz <= z1; bz++) {
             var pos = new org.domi.furnace.server.block.Pos(bx, by, bz);
             int s = level.getBlockState(pos);
             var b = org.domi.furnace.server.block.B.behavior(s);
+            if (heard && org.domi.furnace.server.block.InsideBlocks.isPortal(b) && !level.gameEvents().entityInsideBlock(p, pos)) continue;   // Paper EntityInsideBlockEvent
             if (b instanceof org.domi.furnace.server.block.types.NetherPortalBlock np) {
                 if (level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER)) p.setAsInsidePortal(np, pos);
             } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock ep
@@ -3386,6 +3404,7 @@ public final class Region {
     private void showEndCredits(Player p) {
         detachForDimensionChange(p);
         p.takeLeftBehind().forEach(p::send);
+        p.worldKnown(null, world.levelServices().gameEvents());
         world.playerRemovedFromLevel(p, false);   // removePlayerImmediately: 차원 레벨 목록에서 즉시(20틱 기다리지 않는다)
         if (!p.wonGame) {
             p.wonGame = true;
@@ -3856,6 +3875,7 @@ public final class Region {
         if (dims != null) {
             for (World other : dims.all()) if (other != world) other.updateSleepingPlayerList();
         }
+        p.worldKnown(world.dimension(), world.levelServices().gameEvents());   // 떠난 월드에서 빠짐 → 이 월드에 들어옴
         if (level != null) level.afterDimensionTransition(t);
         if (fromDimension != null) triggerDimensionChange(p, fromDimension, world.dimension());
         if (changedFrom != null && !changedFrom.equals(world.dimension())) world.levelServices().gameEvents().playerChangedWorld(p, changedFrom);

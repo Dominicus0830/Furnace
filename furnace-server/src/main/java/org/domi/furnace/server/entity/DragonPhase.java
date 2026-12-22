@@ -235,7 +235,7 @@ public abstract class DragonPhase {
                         DragonFireball fb = new DragonFireball(dragon.level(), dragon.level().nextEntityId());
                         fb.launchFrom(dragon, dir.x(), dir.y(), dir.z());
                         fb.moveTo(d6, d7, d8, 0.0F, 0.0F);
-                        dragon.level().addFreshEntity(fb);
+                        if (dragon.level().gameEvents().dragonShootFireball(dragon, fb)) dragon.level().addFreshEntity(fb);   // Paper EnderDragonShootFireballEvent
                         fireballCharge = 0;
                         if (currentPath != null) while (!currentPath.isDone()) currentPath.advance();
                         dragon.getPhaseManager().setPhase(HOLDING_PATTERN);
@@ -538,7 +538,8 @@ public abstract class DragonPhase {
                 flame.setDuration(200);
                 flame.setParticle(AreaEffectCloud.DRAGON_BREATH_PARTICLE);
                 flame.setEffects(List.of(new MobEffectInstance(MobEffect.INSTANT_DAMAGE, 0, 0)));
-                dragon.level().addFreshEntity(flame);
+                if (dragon.level().gameEvents().dragonFlame(dragon, flame)) dragon.level().addFreshEntity(flame);   // Paper EnderDragonFlameEvent
+                else end();
             }
         }
 

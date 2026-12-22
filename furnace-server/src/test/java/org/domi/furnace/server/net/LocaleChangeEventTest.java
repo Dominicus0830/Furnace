@@ -50,14 +50,16 @@ class LocaleChangeEventTest {
         TestServers.drainIoPools();
     }
 
-    private static void info(TestClient c, String locale) throws Exception {
+    private static void info(TestClient c, String locale) throws Exception { info(c, locale, 1); }
+
+    private static void info(TestClient c, String locale, int mainArm) throws Exception {
         c.write(0x0A, b -> {
             Types.writeString(b, locale);
             b.writeByte(8);
             Types.writeVarInt(b, 0);
             b.writeBoolean(true);
             b.writeByte(0x7F);
-            Types.writeVarInt(b, 1);
+            Types.writeVarInt(b, mainArm);
             b.writeBoolean(false);
             b.writeBoolean(true);
         });
@@ -82,6 +84,30 @@ class LocaleChangeEventTest {
             info(c, "ko_kr");
             Thread.sleep(300);
             assertEquals(n, seen.size(), "같은 언어면 안 불린다");
+        }
+    }
+
+    /** Paper updateOptions: 설정 이벤트는 올 때마다, 손 이벤트는 바뀐 때만, 둘 다 새 값을 적용하기 전에. */
+    @Test
+    void optionsFireEveryTimeAndMainHandOnlyWhenItChanges() throws Exception {
+        List<String> seen = new CopyOnWriteArrayList<>();
+        try (TestClient c = TestClient.join(port, "Hand")) {
+            Player p = null;
+            for (int i = 0; i < 1500 && (p = core.playerByName("Hand")) == null; i++) Thread.sleep(20);
+            assertNotNull(p);
+            Thread.sleep(300);   // 접속하며 보낸 설정이 지나가게
+            final Player who = p;
+            core.plugins().eventsImpl().subscribe(plugin, org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent.class,
+                    e -> seen.add("options " + e.locale() + " " + e.rightHanded() + " " + e.viewDistance() + " " + e.chatVisibility() + " " + e.skinParts() + " " + e.allowsListing()));
+            core.plugins().eventsImpl().subscribe(plugin, org.domi.furnace.api.event.player.PlayerChangedMainHandEvent.class,
+                    e -> seen.add("hand " + e.rightHanded() + " was " + who.mainArm()));
+            info(c, "ko_kr", 1);
+            info(c, "ko_kr", 0);
+            info(c, "ko_kr", 0);
+            for (int i = 0; i < 500 && seen.size() < 4; i++) Thread.sleep(20);
+            assertEquals(List.of("options ko_kr true 8 0 127 true", "options ko_kr false 8 0 127 true", "hand false was 1", "options ko_kr false 8 0 127 true"), seen);
+            for (int i = 0; i < 100 && p.mainArm() != 0; i++) Thread.sleep(20);
+            assertEquals(0, p.mainArm());
         }
     }
 }

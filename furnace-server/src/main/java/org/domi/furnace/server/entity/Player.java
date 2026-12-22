@@ -542,6 +542,21 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** Entity.isRemoved: 죽고 20틱 뒤·엔드 크레딧 중·퇴장 처리 뒤, 또는 레벨을 떠나는 중. */
     @Override public boolean isRemoved() { return leavingLevel || removedFromLevel || quitMountHandled; }
 
+    /** 들어 있다고 알린 월드(없으면 null). */
+    private volatile String knownWorld;
+
+    /**
+     * 플레이어가 월드에 들어왔거나(world) 빠졌다(null) — Paper EntityAddToWorldEvent·EntityRemoveFromWorldEvent 를 짝 맞춰 부른다. 이미 그 상태면
+     * 아무것도 안 하고, 빠지지 않은 채 다시 들어오면(20틱 안에 리스폰) 빠짐을 먼저 알린다.
+     */
+    public void worldKnown(String world, org.domi.furnace.server.plugin.GameEvents events) {
+        String was = knownWorld;
+        if (java.util.Objects.equals(was, world)) return;
+        knownWorld = world;
+        if (was != null) events.entityInWorld(this, was, false);
+        if (world != null) events.entityInWorld(this, world, true);
+    }
+
     /**
      * 바닐라 setRemoved(UNLOADED_TO_CHUNK 이 아닌 이유)의 승객 부분: 레벨을 떠나는 플레이어 위의 것은 모두 제자리(둘 중 높은 y)에 내린다.
      * 다른 차원 이동·리스폰·죽고 20틱 뒤에 소유 region 스레드가 부른다.
@@ -1468,6 +1483,14 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         runOnOwnerOrNow(() -> motion.push(dx, dy, dz));
     }
 
+    @Override
+    public void pushBy(double dx, double dy, double dz, Rider pusher) {
+        runOnOwnerOrNow(() -> {
+            double[] k = gameEvents().entityPushedByAttack(this, pusher, new double[] {dx, dy, dz});
+            if (k != null) motion.push(k[0], k[1], k[2]);
+        });
+    }
+
     /** setDeltaMovement(현재 + 벡터) — hasImpulse 는 세우지 않는다(Explosion.explode). */
     public void addVelocityNoImpulse(double dx, double dy, double dz) {
         runOnOwnerOrNow(() -> {
@@ -1613,9 +1636,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
      * 기준은 서버 물리 그림자 속도(바닐라 deltaMovement).
      */
     @Override
-    public void knockback(double strength, double dx, double dz) {
+    public void knockback(double strength, double dx, double dz) { knockback(strength, dx, dz, null, "UNKNOWN"); }
+
+    /** Paper 처럼 저항이 1 이라 세기가 0 이어도 속도는 절반이 된다. */
+    @Override
+    public void knockback(double strength, double dx, double dz, Rider attacker, String cause) {
         strength *= 1.0 - attributes().value(org.domi.furnace.server.attribute.Attribute.KNOCKBACK_RESISTANCE);
-        if (strength <= 0.0) return;
         var rnd = java.util.concurrent.ThreadLocalRandom.current();
         while (dx * dx + dz * dz < 1.0E-5F) {
             dx = (rnd.nextDouble() - rnd.nextDouble()) * 0.01;
@@ -1624,7 +1650,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         double len = Math.sqrt(dx * dx + dz * dz);
         double nx = dx / len * strength, nz = dz / len * strength;
         final double str = strength;
-        runOnOwnerOrNow(() -> motion.applyKnockback(str, nx, nz));
+        runOnOwnerOrNow(() -> {
+            double[] v = motion.velocity();
+            double[] n = LivingEntity.knockedBack(gameEvents(), this, attacker, cause, str, v, motion.knockedBack(str, nx, nz));
+            if (n != null) motion.setVelocity(n[0], n[1], n[2]);
+        });
     }
 
     /**

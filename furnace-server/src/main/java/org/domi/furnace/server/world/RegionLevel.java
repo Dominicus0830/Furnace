@@ -383,10 +383,11 @@ public final class RegionLevel extends ChunkLevel {
                 spawnState = org.domi.furnace.server.entity.spawn.NaturalSpawner.createState(capChunkCount, entities().tickSnapshot(), this, world.spawnPolicy());
             }
             boolean spawnPassives = gameTime() % 400L == 0L;
+            java.util.function.LongPredicate spawnNear = frozen || !gameEvents().listensNaturalSpawn() ? null : naturalSpawnNear(gameEvents(), regionPlayers, world.viewDistance());
             for (int i = 0; i < count; i++) {
                 long k = tickingChunks[i];
                 int cx = Regionizer.chunkX(k), cz = Regionizer.chunkZ(k);
-                if (spawnState != null && i < spawnCount && withinBorder(new org.domi.furnace.server.block.Pos(cx * 16 + 8, 64, cz * 16 + 8))) {
+                if (spawnState != null && i < spawnCount && (spawnNear == null || spawnNear.test(k)) && withinBorder(new org.domi.furnace.server.block.Pos(cx * 16 + 8, 64, cz * 16 + 8))) {
                     org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnForChunk(this, cx, cz, spawnState, spawnAnimals, spawnMonsters, spawnPassives);
                 }
                 if (randomTicking.test(k)) tickChunk(cx, cz, zones == null ? speed : zones.randomTickSpeedAt(cx, cz, speed));   // ServerLevel.shouldTickBlocksAt
@@ -411,5 +412,28 @@ public final class RegionLevel extends ChunkLevel {
         activateRange(regionPlayers);   // Spigot ActivationRange.activateEntities(드래곤 전투 뒤, 엔티티 틱 앞)
         tickEntities(entitySection, entityTick, zoneFrozen);
         tickBlockEntities(blockTicking);
+    }
+
+    /**
+     * Paper ServerChunkCache.tickChunks: 플레이어마다 PlayerNaturallySpawnCreaturesEvent 를 부르고, 청크 가운데가 그 반경 안인 플레이어가 있을 때만
+     * 스폰한다. 아무도 바꾸지 않았으면 null(늘 하던 128 블록 판정 그대로).
+     */
+    static java.util.function.LongPredicate naturalSpawnNear(org.domi.furnace.server.plugin.GameEvents events, Iterable<Player> players, int viewDistance) {
+        int radius = Math.min(8, viewDistance);
+        java.util.List<double[]> near = new java.util.ArrayList<>();
+        boolean changed = false;
+        for (Player p : players) {
+            int r = events.naturalSpawnRadius(p, radius);
+            changed |= r != radius;
+            if (r < 0 || p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) continue;
+            double blocks = r == radius ? 128.0 : r * 16.0;
+            near.add(new double[] {p.x(), p.z(), blocks * blocks});
+        }
+        if (!changed) return null;
+        return k -> {
+            double mx = Regionizer.chunkX(k) * 16 + 8, mz = Regionizer.chunkZ(k) * 16 + 8;
+            for (double[] n : near) if ((mx - n[0]) * (mx - n[0]) + (mz - n[1]) * (mz - n[1]) < n[2]) return true;
+            return false;
+        };
     }
 }

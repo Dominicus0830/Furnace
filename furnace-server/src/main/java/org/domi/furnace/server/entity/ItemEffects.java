@@ -133,12 +133,16 @@ public final class ItemEffects {
         if (target instanceof Mob m0 && m0.getLeashHolder() == p) return false;   // Mob.interact: 내가 맨 끈 풀기가 이름표보다 먼저(끈 맺기 lead 는 이름표가 앞선다)
         if (target instanceof Mob && !target.isAlive()) return false;   // Mob.interact: 죽었으면 PASS
         if (target.isAlive()) {
+            org.domi.furnace.api.text.Text name;
             try {
-                target.setCustomName(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json));
+                name = org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json);
             } catch (RuntimeException e) {
                 return false;   // 읽을 수 없는 이름은 컴포넌트 자체가 만들어질 수 없다
             }
-            if (target instanceof Mob m) m.setPersistenceRequired();
+            var named = target.level().gameEvents().playerNameEntity(p, target, name);   // Paper PlayerNameEntityEvent
+            if (named == null) return false;
+            named.entity().setCustomName(named.name());
+            if (named.persistent() && named.entity() instanceof Mob m) m.setPersistenceRequired();
             if (!p.vitals().isCreative()) {
                 var inv = p.inventory();
                 inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));

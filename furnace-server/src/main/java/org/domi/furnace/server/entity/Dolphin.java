@@ -427,7 +427,7 @@ public class Dolphin extends WaterAnimal {
         public void start() {
             var list = nearbyItems();
             if (!list.isEmpty()) {
-                getNavigation().moveToEntityAt(list.get(0).blockPosition(), 1.2F);
+                getNavigation().moveToEntity(list.get(0), 1.2F);
                 playSound("entity.dolphin.play", 1.0F, 1.0F);
             }
             cooldown = 0;
@@ -451,7 +451,7 @@ public class Dolphin extends WaterAnimal {
                 drop(stack);
                 setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
             } else if (!list.isEmpty()) {
-                getNavigation().moveToEntityAt(list.get(0).blockPosition(), 1.2F);
+                getNavigation().moveToEntity(list.get(0), 1.2F);
             }
         }
 
@@ -468,7 +468,7 @@ public class Dolphin extends WaterAnimal {
                     0.3F * -Mth.sin(yr) * Mth.cos(xr) + Mth.cos(f1) * f2,
                     0.3F * Mth.sin(xr) * 1.5F,
                     0.3F * Mth.cos(yr) * Mth.cos(xr) + Mth.sin(f1) * f2);
-            level().addFreshEntity(ie);
+            dropItemEntity(ie);
         }
     }
 

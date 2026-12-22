@@ -245,7 +245,7 @@ public final class Consuming {
             if (v.health() <= 0.0F && level != null && !level.gameRule("keepInventory")) {
                 var ie = new ItemEntity(level, level.nextEntityId(), p.x(), p.y(), p.z(), bottle);   // spawnAtLocation(stack, 0)
                 ie.setDefaultPickUpDelay();
-                level.addFreshEntity(ie);
+                if (level.gameEvents().entityDropItem(p, ie)) level.addFreshEntity(ie);
                 inv.set(ws, ItemStack.EMPTY);
                 return;
             }

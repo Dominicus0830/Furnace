@@ -59,7 +59,7 @@ public class ThrownTrident extends AbstractArrow {
                 if (pickup == Pickup.ALLOWED) {
                     var ie = new ItemEntity(level, level.nextEntityId(), x(), y() + 0.1F, z(), getPickupItem());
                     ie.setDefaultPickUpDelay();
-                    level.addFreshEntity(ie);
+                    dropItemEntity(ie);
                 }
                 discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
             } else {

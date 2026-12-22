@@ -299,6 +299,7 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
                 Shulker s = new Shulker(level, level.nextEntityId());
                 s.entityData.set(DATA_COLOR_ID, (Byte) entityData.get(DATA_COLOR_ID));
                 s.moveTo(ox, oy, oz, 0.0F, 0.0F);
+                if (!level.gameEvents().shulkerDuplicate(s, this)) return;   // Paper ShulkerDuplicateEvent
                 level.addFreshEntity(s);
             }
         }

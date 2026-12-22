@@ -347,7 +347,9 @@ public class Wolf extends TamableAnimal implements NeutralMob {
             String c = name.substring("minecraft:".length(), name.length() - "_dye".length());
             for (DyeColor d : DyeColor.values()) {
                 if (d.key().equals(c) && d != getCollarColor()) {
-                    setCollarColor(d);
+                    int color = level.gameEvents().entityDye(this, p, d.id());   // Paper EntityDyeEvent
+                    if (color < 0) return false;
+                    setCollarColor(DyeColor.byId(color));
                     usePlayerItem(p, hand, held);
                     return true;
                 }

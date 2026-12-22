@@ -214,9 +214,10 @@ final class PlayerEntityEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityTransformEvent.class, org.bukkit.event.entity.EntityTransformEvent.class,
                 f -> {
                     var from = Compat.entity(f.entity());
-                    var to = Compat.entity(f.transformedEntity());
-                    if (from == null || to == null) return null;
-                    return new org.bukkit.event.entity.EntityTransformEvent(from, java.util.List.of(to),
+                    var to = new java.util.ArrayList<org.bukkit.entity.Entity>();
+                    for (var e : f.transformedEntities()) if (Compat.entity(e) != null) to.add(Compat.entity(e));
+                    if (from == null || to.isEmpty()) return null;
+                    return new org.bukkit.event.entity.EntityTransformEvent(from, to,
                             org.bukkit.event.entity.EntityTransformEvent.TransformReason.valueOf(f.reason().name()));
                 },
                 (f, b) -> {});

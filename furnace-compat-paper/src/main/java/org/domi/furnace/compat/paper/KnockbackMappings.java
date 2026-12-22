@@ -52,5 +52,17 @@ final class KnockbackMappings {
                     f.setKnockback(k.getX(), k.getY(), k.getZ());
                 },
                 (f, b) -> b.setKnockback(vec(f.knockback())));
+        // Paper Entity.push(…, 때린 쪽): 위 Paper 이벤트의 하위라 처리기 목록을 같이 쓴다
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityPushedByAttackEvent.class, io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent.class,
+                f -> {
+                    var target = Compat.entity(f.entity());
+                    return target == null ? null : new io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent(target,
+                            io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.PUSH, Compat.entity(f.pusher()), vec(f.knockback()));
+                },
+                (f, b) -> {
+                    Vector k = b.getKnockback();
+                    if (!same(k, vec(f.knockback()))) f.setKnockback(k.getX(), k.getY(), k.getZ());
+                },
+                (f, b) -> b.setKnockback(vec(f.knockback())));
     }
 }

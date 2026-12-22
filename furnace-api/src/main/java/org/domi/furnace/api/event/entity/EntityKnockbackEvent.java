@@ -1,6 +1,7 @@
 // 생물(플레이어 포함)이 밀리기 직전에 그 생물의 region 스레드에서 불린다(Paper CraftEventFactory.callEntityKnockbackEvent).
-// 지금 서버가 부르는 원인: EXPLOSION(폭발 밀림 — 계산기 배수·폭발 밀림 저항을 곱한 뒤, 속도에 더하기 전).
-// knockback() 은 지금 속도에 더할 벡터다. 바꾸면 그 벡터가 더해지고(폭발이면 맞은 플레이어 목록·폭발 패킷의 밀림도 그 값), 취소하면 밀리지 않는다(0).
+// 원인: DAMAGE(때린 엔티티가 없는 피해), ENTITY_ATTACK, SWEEP_ATTACK(휩쓸기), SHIELD_BLOCK(막은 쪽이 밀림), EXPLOSION, UNKNOWN(플러그인이 knockback 을 부름).
+// 화살의 밀어내기나 워든의 음파처럼 그냥 미는 것은 EntityPushedByAttackEvent 다.
+// knockback() 은 지금 속도에 더할 벡터다. 바꾸면 그 벡터가 더해지고(폭발이면 맞은 플레이어 목록·폭발 패킷의 밀림도 그 값), 취소하면 밀리지 않는다.
 package org.domi.furnace.api.event.entity;
 
 import org.domi.furnace.api.entity.Entity;

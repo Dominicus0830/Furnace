@@ -194,10 +194,13 @@ public final class PlayerInventory {
     }
 
     /** Inventory.pickSlot(inventoryIndex): 알맞은 핫바 칸을 고르고 그 칸과 inventoryIndex(0..35) 칸을 맞바꾼다. */
-    public void pickSlot(int inventoryIndex) {
+    public void pickSlot(int inventoryIndex) { pickSlot(inventoryIndex, suitableHotbarSlot()); }
+
+    /** Paper pickSlot(slot, targetSlot): 올 핫바 칸까지 정한 판. */
+    public void pickSlot(int inventoryIndex, int hotbar) {
         acquire();
         try {
-            selected = suitableHotbarSlot();
+            selected = hotbar;
             int a = 36 + selected, b = windowSlot(inventoryIndex);
             ItemStack t = slots[a];
             slots[a] = slots[b];

@@ -21,7 +21,7 @@ class SculkSensorVibrationTest {
     static final BlockRegistry REG = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
 
     /** 게임 시간이 흐르는 시험 레벨. */
-    static final class Lvl extends BlockPlacementTest.TestLevel {
+    static class Lvl extends BlockPlacementTest.TestLevel {
         long time = 100;
         final LevelServices svc = new LevelServices.Delegating(LevelServices.DEFAULT) {
             @Override public long gameTime() { return time; }
@@ -92,6 +92,27 @@ class SculkSensorVibrationTest {
         l2.gameEvent(GameEvent.BLOCK_PLACE, new Vec3(3.5, -59.5, 0.5), GameEventContext.ofState(B.defaultState("minecraft:white_wool")));
         for (int i = 0; i < 10; i++) l2.step();
         assertEquals("inactive", phase(l2), "양털 상태 이벤트는 흡수");
+    }
+
+    @Test
+    void blockReceiveGameEventCancelLeavesSensorQuiet() {
+        var heard = new java.util.ArrayList<String>();
+        Lvl l = new Lvl() {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override public boolean blockReceiveGameEvent(String d, Pos at, String event, Object source, boolean canReceive) {
+                        heard.add(event + "@" + at.x() + "," + at.y() + "," + at.z() + "|" + canReceive);
+                        return false;
+                    }
+                };
+            }
+        };
+        l.setBlock(S, B.defaultState("minecraft:sculk_sensor"), 3);
+        heard.clear();
+        place(l, 4);
+        for (int i = 0; i < 10; i++) l.step();
+        assertEquals("inactive", phase(l), "취소하면 진동이 안 간다");
+        assertEquals("minecraft:block_place@0,-60,0|true", heard.get(0));
     }
 
     @Test

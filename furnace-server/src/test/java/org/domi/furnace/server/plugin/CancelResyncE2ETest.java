@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import org.domi.furnace.api.event.block.BlockBreakEvent;
+import org.domi.furnace.api.event.block.BlockCanBuildEvent;
 import org.domi.furnace.api.event.block.BlockPlaceEvent;
 import org.domi.furnace.api.event.entity.EntitySpawnEvent;
 import org.domi.furnace.api.event.entity.ProjectileLaunchEvent;
@@ -293,6 +294,41 @@ class CancelResyncE2ETest {
     }
 
     @Test
+    void blockCanBuildCanRefusePlacement() throws Exception {
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(BlockCanBuildEvent.class, e -> { log.add(e.data().type() + "|" + e.isBuildable() + "|" + e.offHand()); e.setBuildable(false); });
+        give(HOT0, "minecraft:stone", 5);
+        useItemOn(0, gx, GY, gz, 1, 7);
+        await(BlockChangedAck.ID, k -> true, "ack");
+        assertEquals(AIR, blockAt(gx, GY + 1, gz), "못 놓는다고 하면 놓이지 않는다");
+        assertEquals(5, count(HOT0));
+        assertEquals(List.of("minecraft:stone|true|false"), log);
+    }
+
+    @Test
+    void shearingAPumpkinCanBeCancelledOrDropSomethingElse() throws Exception {
+        var cancel = new java.util.concurrent.atomic.AtomicBoolean(true);
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.block.PlayerShearBlockEvent.class, e -> {
+            log.add(e.item().type() + "|" + e.drops().get(0).type() + "x" + e.drops().get(0).amount());
+            e.setCancelled(cancel.get());
+            e.setDrops(List.of());
+        });
+        give(HOT0, "minecraft:pumpkin", 1);
+        useItemOn(0, gx, GY, gz, 1, 7);
+        await(BlockChangedAck.ID, k -> true, "ack");
+        give(HOT0, "minecraft:shears", 1);
+        useItemOn(0, gx, GY + 1, gz, 4, 8);
+        await(BlockChangedAck.ID, k -> true, "ack 2");
+        assertEquals(B.defaultState("minecraft:pumpkin"), blockAt(gx, GY + 1, gz), "취소하면 그대로");
+        cancel.set(false);
+        useItemOn(0, gx, GY + 1, gz, 4, 9);
+        await(BlockChangedAck.ID, k -> true, "ack 3");
+        assertTrue(blockAt(gx, GY + 1, gz) != B.defaultState("minecraft:pumpkin"), "깎인다");
+        assertEquals(List.of("minecraft:shears|minecraft:pumpkin_seedsx4", "minecraft:shears|minecraft:pumpkin_seedsx4"), log);
+    }
+
+    @Test
     void blockPlaceWithoutCancelStillConsumes() throws Exception {
         give(HOT0, "minecraft:stone", 5);
         useItemOn(0, gx, GY, gz, 1, 7);
@@ -481,6 +517,131 @@ class CancelResyncE2ETest {
         stop[1] = false;
         interactAt(eid, 0, 1.6f, 0);
         until(() -> count(HOT0) == 0, "허용하면 거치대가 쓴다");
+    }
+
+    private String under() throws Exception {
+        return org.domi.furnace.server.block.Blocks.get().describe(blockAt((int) Math.floor(p.x()), GY + 1, (int) Math.floor(p.z())));
+    }
+
+    private void putUnder(String block) throws Exception {
+        Pos at = new Pos((int) Math.floor(p.x()), GY + 1, (int) Math.floor(p.z()));
+        at(r -> r.level().setBlock(at, B.defaultState(block), 2 | 16));
+    }
+
+    /** 바닐라 Entity.checkInsideBlocks 는 플레이어에게도 돈다: 압력판·철사 덫을 처음 밟으면 눌리고, 위더 장미는 시듦을 건다. Paper EntityInsideBlockEvent 를 취소하면 셋 다 없다. */
+    @Test
+    void playerPressesPlatesAndWiresUnlessInsideBlockIsCancelled() throws Exception {
+        boolean[] stop = {true};
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.entity.EntityInsideBlockEvent.class, e -> { log.add(e.block().toString()); e.setCancelled(stop[0]); });
+        for (String block : new String[] {"minecraft:stone_pressure_plate", "minecraft:light_weighted_pressure_plate", "minecraft:tripwire", "minecraft:wither_rose"}) {
+            stop[0] = true;
+            log.clear();
+            putUnder(block);
+            String before = under();
+            tick(2);
+            assertFalse(log.isEmpty(), block);
+            assertEquals(before, under(), block + ": 취소하면 그대로");
+            assertFalse(p.vitals().hasEffect(org.domi.furnace.server.effect.MobEffect.WITHER));
+            stop[0] = false;
+            tick(1);
+            if (block.endsWith("rose")) assertTrue(p.vitals().hasEffect(org.domi.furnace.server.effect.MobEffect.WITHER), block);
+            else assertNotEquals(before, under(), block + ": 밟으면 눌린다");
+        }
+    }
+
+    /** Paper EntityAddToWorldEvent·EntityRemoveFromWorldEvent: 플레이어도 나갈 때 빠진다. */
+    @Test
+    void playerLeavesTheWorldOnQuit() throws Exception {
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.entity.EntityRemoveFromWorldEvent.class, e -> log.add("-" + e.entity().type() + " " + e.world()));
+        on(org.domi.furnace.api.event.entity.EntityAddToWorldEvent.class, e -> log.add("+" + e.entity().type()));
+        ch.close();
+        until(() -> !log.isEmpty(), "퇴장 " + log);
+        assertEquals(List.of("-minecraft:player minecraft:overworld"), log);
+    }
+
+    /** Paper PrePlayerAttackEntityEvent: 피해를 재기 전에 막는다. */
+    @Test
+    void preAttackCancelLeavesTheTargetUnhurt() throws Exception {
+        var cow = new Cow[1];
+        int eid = at(r -> {
+            var l = r.level();
+            cow[0] = new Cow(l, l.nextEntityId());
+            cow[0].moveTo(p.x() + 1.5, p.y(), p.z(), 0, 0);
+            l.addFreshEntity(cow[0]);
+            return cow[0].id();
+        });
+        boolean[] stop = {true};
+        List<Boolean> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.PrePlayerAttackEntityEvent.class, e -> { log.add(e.willAttack()); e.setCancelled(stop[0]); });
+        float full = cow[0].health();
+        send(frame(0x16, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 1); b.writeBoolean(false); }));
+        until(() -> log.size() == 1, "공격 전 이벤트");
+        tick(1);
+        assertEquals(List.of(true), log);
+        assertEquals(full, cow[0].health());
+        stop[0] = false;
+        send(frame(0x16, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 1); b.writeBoolean(false); }));
+        until(() -> cow[0].health() < full, "허용하면 다친다");
+    }
+
+    /** Paper PlayerPickItemEvent: 취소하면 칸이 그대로, 바꾼 단축 칸으로 옮긴다. */
+    @Test
+    void pickItemCancelAndRedirect() throws Exception {
+        give(9, "minecraft:diamond", 1);   // 창 칸 9 = 인벤토리 번호 9
+        boolean[] stop = {true};
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.PlayerPickItemEvent.class, e -> { log.add(e.targetSlot() + " " + e.sourceSlot()); e.targetSlot(4); e.setCancelled(stop[0]); });
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PICK_ITEM, b -> Types.writeVarInt(b, 9)));
+        until(() -> log.size() == 1, "고르기 이벤트");
+        tick(1);
+        assertEquals(1, count(9));
+        stop[0] = false;
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PICK_ITEM, b -> Types.writeVarInt(b, 9)));
+        until(() -> count(40) == 1, "넷째 단축 칸으로");
+        assertEquals(4, p.inventory().selected());
+        assertEquals("0 9", log.getFirst());
+    }
+
+    /** Paper PlayerFlowerPotManipulateEvent·PlayerOpenSignEvent. */
+    @Test
+    void flowerPotAndSignCancelKeepThemAsTheyWere() throws Exception {
+        Pos pot = new Pos(gx, GY + 1, gz);
+        at(r -> r.level().setBlock(pot, B.defaultState("minecraft:flower_pot"), 3));
+        give(HOT0, "minecraft:poppy", 1);
+        boolean[] stop = {true};
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.PlayerFlowerPotManipulateEvent.class, e -> { log.add(e.item().type() + " " + e.placing()); e.setCancelled(stop[0]); });
+        on(org.domi.furnace.api.event.player.PlayerOpenSignEvent.class, e -> { log.add("sign " + e.front() + " " + e.cause()); e.setCancelled(stop[0]); });
+        useItemOn(0, gx, GY + 1, gz, 1, 5);
+        until(() -> log.size() == 1, "심기 " + log);
+        tick(1);
+        assertEquals("minecraft:poppy true", log.getFirst());
+        assertEquals(B.defaultState("minecraft:flower_pot"), blockAt(gx, GY + 1, gz));
+        assertEquals(1, count(HOT0));
+        stop[0] = false;
+        useItemOn(0, gx, GY + 1, gz, 1, 6);
+        until(() -> count(HOT0) == 0, "허용하면 심는다");
+        assertEquals(B.defaultState("minecraft:potted_poppy"), blockAt(gx, GY + 1, gz));
+        stop[0] = true;
+        log.clear();
+        useItemOn(0, gx, GY + 1, gz, 1, 7);
+        until(() -> log.size() == 1, "꺼내기 " + log);
+        tick(1);
+        assertEquals("minecraft:poppy false", log.getFirst());
+        assertEquals(B.defaultState("minecraft:potted_poppy"), blockAt(gx, GY + 1, gz));
+
+        log.clear();
+        out.clear();
+        at(r -> r.level().setBlock(pot, B.defaultState("minecraft:oak_sign"), 3));
+        useItemOn(0, gx, GY + 1, gz, 1, 8);
+        until(() -> log.size() == 1, "표지판 " + log);
+        assertTrue(log.getFirst().endsWith("INTERACT"), log.toString());
+        assertTrue(none(org.domi.furnace.server.net.protocol.play.OpenSignEditor.ID, k -> true), "취소하면 편집 화면이 안 열린다");
+        stop[0] = false;
+        useItemOn(0, gx, GY + 1, gz, 1, 9);
+        await(org.domi.furnace.server.net.protocol.play.OpenSignEditor.ID, k -> true, "편집 화면");
     }
 
     /** Paper PlayerTrackEntityEvent: 취소하면 스폰 묶음을 보내지 않고, 사라질 때 PlayerUntrackEntityEvent 가 온다. */

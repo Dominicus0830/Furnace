@@ -108,7 +108,7 @@
 | `StructureGrowEvent` | `SERVER_DRIVEN` | - | 묘목 성장(자연 성장·뼛가루·발사기 뼛가루; 취소하면 묘목 그대로, 블록 목록을 빼거나 바꿀 수 있다) |
 | `BlockDropItemEvent` | `SERVER_DRIVEN` | - | 플레이어가 블록을 부수고 떨어질 아이템이 정해진 뒤 월드에 넣기 전(취소하면 아무것도 안 떨어진다; 목록에서 빼면 그 아이템만 안 떨어진다; BlockBreakEvent 에서 dropItems 를 끄면 부르지 않는다) |
 | `BlockPreDispenseEvent` | `SERVER_DRIVEN` | - | 발사기·공급기가 고른 칸을 내보내기 직전(취소하면 아무것도 안 내보내고 스택도 그대로, 실패 소리도 없다; 공급기는 앞에 용기가 없을 때만 부른다) |
-| `EntityKnockbackEvent` | `SERVER_DRIVEN` | - | 생물(플레이어 포함)이 밀리기 직전(지금은 폭발 밀림만; 취소하면 밀리지 않고 폭발 패킷의 밀림도 0, 벡터를 바꾸면 그 벡터) |
+| `EntityKnockbackEvent` | `SERVER_DRIVEN` | - | 생물(플레이어 포함)이 밀리기 직전(피해·공격·휩쓸기·방패·폭발·플러그인; 취소하면 밀리지 않고 폭발 패킷의 밀림도 0, 벡터를 바꾸면 그 벡터) |
 | `ItemDespawnEvent` | `SERVER_DRIVEN` | - | 바닥 아이템이 나이가 차 사라지기 직전(취소하면 나이를 0 으로 되돌려 처음부터 센다) |
 | `ItemMergeEvent` | `SERVER_DRIVEN` | - | 바닥 아이템 둘이 합쳐지기 직전(취소하면 개수도 나이도 그대로) |
 | `EntityTransformEvent` | `SERVER_DRIVEN` | - | 몹이 다른 몹으로 바뀌기 직전(좀비류·주민·돼지·호글린·해골 등; 취소하면 옛 몹이 그대로 남고, 장비는 Paper 처럼 이미 새 몹으로 옮겨진 뒤다) |
@@ -118,6 +118,10 @@
 | `BellRevealRaiderEvent` | `SERVER_DRIVEN` | - | 종이 울려 습격자 하나를 빛나게 하기 직전(취소하면 그 습격자만 빛나지 않는다; 일괄 거르기는 BellResonateEvent 목록) |
 | `BlockDispenseArmorEvent` | `SERVER_DRIVEN` | - | 발사기가 앞 생물에게 갑옷을 입히기 직전(취소하면 입히지 않고 아이템을 던진다; 아이템을 바꾸면 스택은 줄지 않고 바뀐 아이템의 다른 발사 동작이 있으면 그것이 대신 돈다) |
 | `BlockFertilizeEvent` | `SERVER_DRIVEN` | - | 뼛가루(플레이어·발사기)가 자라게 한 블록 목록(취소하면 아무것도 안 바뀌고 뼛가루는 이미 줄어 있다; 나무면 StructureGrowEvent 와 같은 목록) |
+| `SpongeAbsorbEvent` | `SERVER_DRIVEN` | - | 스펀지가 빨아들일 물·해초(취소하면 그대로고 스펀지도 안 젖는다) |
+| `PlayerShearBlockEvent` | `SERVER_DRIVEN` | - | 가위로 깎는 호박·벌집(블록·아이템·가위 내구도 그대로) |
+| `BlockReceiveGameEvent` | `SERVER_DRIVEN` | - | 진동을 받는 것(취소하면 감지체·워든이 반응하지 않는다) |
+| `SculkBloomEvent` | `SERVER_DRIVEN` | - | 스컬크 촉매의 새 덩어리(취소하면 안 생긴다) |
 | `SignChangeEvent` | `SERVER_DRIVEN` | - | 표지판 글(취소하면 그대로) |
 | `EntityCompostItemEvent` | `SERVER_DRIVEN` | - | 퇴비 아이템, 퇴비통 단계 |
 | `PlayerBedEnterEvent` | `SERVER_DRIVEN` | - | 잠자기, 침대 점유. (리스폰 지점은 바닐라처럼 이벤트 앞 단계에서 이미 정해진다. Paper 처럼 못 자는 이유(`result`)가 있어도 불리고, `useBed` ALLOW 는 그 이유를 무시하고 잠든다) |
@@ -176,6 +180,45 @@
 | `EnchantItemEvent` | `SERVER_DRIVEN` | - | 아이템, 청금석, 경험 레벨, 마법 부여 시드 |
 | `EntityUnleashEvent` | `SERVER_DRIVEN` | - | 끈 아이템을 떨구는지. 붙잡은 쪽이나 묶인 쪽이 없어진 때와 다른 차원으로 옮긴 때는 Paper 처럼 취소해도 풀린다 |
 | `PlayerLeashEntityEvent` | `SERVER_DRIVEN` | - | (없음, 플레이어의 클라이언트에 끈 상태와 창을 다시 보낸다) |
+| `WhitelistStateUpdateEvent` | `SERVER_DRIVEN` | - | 목록이 그대로다(명령의 답은 성공 문구 그대로) |
+| `EntityPushedByAttackEvent` | `SERVER_DRIVEN` | - | 밀리지 않는다 |
+| `WitchThrowPotionEvent` | `SERVER_DRIVEN` | - | 물약을 던지지 않는다 |
+| `EntityDyeEvent` | `SERVER_DRIVEN` | - | 목줄 색이 그대로고 염료도 줄지 않는다 |
+| `WardenAngerChangeEvent` | `SERVER_DRIVEN` | - | 화남 값이 그대로다 |
+| `PufferFishStateChangeEvent` | `SERVER_DRIVEN` | - | 이번 틱에는 모양이 바뀌지 않고 다음 틱에 다시 묻는다 |
+| `ShulkerDuplicateEvent` | `SERVER_DRIVEN` | - | 새 셜커가 생기지 않는다(원래 셜커는 이미 순간 이동했다) |
+| `TameableDeathMessageEvent` | `SERVER_DRIVEN` | - | 주인에게 메시지를 보내지 않는다 |
+| `ElderGuardianAppearanceEvent` | `SERVER_DRIVEN` | - | 화면에 나타나지 않는다. 채굴 피로는 걸린다 |
+| `EntityLoadCrossbowEvent` | `CLIENT_PREDICTED` | 가방 전체 | 장전하지 않고 화살도 줄지 않는다 |
+| `EntityEnterBlockEvent` | `SERVER_DRIVEN` | - | 벌이 들어가지 않고 400틱 동안 다시 들어가려 하지 않는다 |
+| `TurtleGoHomeEvent` | `SERVER_DRIVEN` | - | 돌아가기를 시작하지 않는다 |
+| `EnderDragonFireballHitEvent` | `SERVER_DRIVEN` | - | 숨결 구름이 생기지 않는다. 화염구는 사라진다 |
+| `EnderDragonFlameEvent` | `SERVER_DRIVEN` | - | 숨결 구름이 생기지 않는다 |
+| `EnderDragonShootFireballEvent` | `SERVER_DRIVEN` | - | 화염구가 생기지 않는다. 드래곤은 쏜 것으로 치고 다음 행동으로 간다 |
+| `PlayerNameEntityEvent` | `SERVER_DRIVEN` | - | 이름이 붙지 않고 이름표도 줄지 않는다 |
+| `PlayerShieldDisableEvent` | `SERVER_DRIVEN` | - | 방패를 계속 쓸 수 있다 |
+| `PlayerNaturallySpawnCreaturesEvent` | `SERVER_DRIVEN` | - | 그 플레이어 둘레에는 이번 틱에 몹이 저절로 생기지 않는다 |
+| `EndermanAttackPlayerEvent` | `SERVER_DRIVEN` | - | 쳐다보지 않은 것으로 친다. 처음부터 취소돼 있으면(바닐라 판정이 아님) 취소를 풀어 화내게 할 수 있다 |
+| `EndermanEscapeEvent` | `SERVER_DRIVEN` | - | 순간 이동하지 않는다 |
+| `EntityJumpEvent` | `SERVER_DRIVEN` | - | 뛰지 않는다(플레이어가 아닌 엔티티) |
+| `EntityPathfindEvent` | `SERVER_DRIVEN` | - | 그 자리로는 길을 찾지 않는다 |
+| `ExperienceOrbMergeEvent` | `SERVER_DRIVEN` | - | 두 구슬이 따로 남는다 |
+| `SkeletonHorseTrapEvent` | `SERVER_DRIVEN` | - | 함정이 그대로 남아 다음 틱에 다시 살핀다 |
+| `SlimeWanderEvent` | `SERVER_DRIVEN` | - | 떠돌며 뛰지 않는다 |
+| `SlimeSwimEvent` | `SERVER_DRIVEN` | - | 물·용암에서 떠오르려 뛰지 않는다 |
+| `SlimeTargetLivingEntityEvent` | `SERVER_DRIVEN` | - | 그 표적을 쫓지 않는다 |
+| `SlimeChangeDirectionEvent` | `SERVER_DRIVEN` | - | 방향을 바꾸지 않는다 |
+| `SlimeSplitEvent` | `SERVER_DRIVEN` | - | 작은 슬라임이 나오지 않는다(수도 바꿀 수 있다) |
+| `EntityInsideBlockEvent` | `SERVER_DRIVEN` | - | 그 블록의 효과(압력판·철사 덫·선인장·위더 장미·거미줄 …)가 없다. 플레이어의 느려짐은 클라이언트가 스스로 계산해 막지 못한다 |
+| `EntityDropItemEvent` | `SERVER_DRIVEN` | - | 아이템이 나오지 않는다 |
+| `SheepRegrowWoolEvent` | `SERVER_DRIVEN` | - | 털이 자라지 않는다 |
+| `VehicleEntityCollisionEvent` | `SERVER_DRIVEN` | - | 밀거나 태우지 않는다 |
+| `PlayerAdvancementCriterionGrantEvent` | `SERVER_DRIVEN` | - | 조건을 채우지 않은 상태로 되돌린다 |
+| `PlayerReadyArrowEvent` | `SERVER_DRIVEN` | - | 그 화살을 건너뛰고 다음 화살을 찾는다 |
+| `PlayerFlowerPotManipulateEvent` | `CLIENT_PREDICTED` | 클릭한 칸, 그 손 칸 | 심거나 꺼내지 않는다 |
+| `PlayerOpenSignEvent` | `SERVER_DRIVEN` | - | 표지판 편집 화면이 열리지 않는다 |
+| `PlayerPickItemEvent` | `SERVER_DRIVEN` | - | 칸을 바꾸지 않는다(칸은 서버가 옮긴다) |
+| `PrePlayerAttackEntityEvent` | `SERVER_DRIVEN` | - | 피해를 재기 전에 끝난다 |
 | `EntityPortalEnterEvent` | `SERVER_DRIVEN` | - | 그 틱에 닿지 않은 것으로 친다(플레이어의 화면 일렁임은 클라이언트가 스스로 그린다) |
 | `EntityPortalReadyEvent` | `SERVER_DRIVEN` | - | 대기를 처음부터 다시 센다. 막혀도 재사용 대기가 걸려, 플레이어가 아닌 엔티티는 문에서 벗어났다가 다시 들어와야 한다(Paper 와 같음) |
 | `PlayerInteractAtEntityEvent` | `CLIENT_PREDICTED` | 그 손 칸 | 엔티티의 한 지점 클릭(갑옷 거치대 장비 등) |

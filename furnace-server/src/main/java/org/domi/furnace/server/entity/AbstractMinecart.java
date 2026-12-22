@@ -140,9 +140,12 @@ public abstract class AbstractMinecart extends Entity {
     @Override public boolean isPickable() { return !isRemoved(); }
 
     /** canCollideWith = Boat.canVehicleCollide. */
-    @Override public boolean canCollideWith(Entity e) { return (e.canBeCollidedWith() || e.isPushable()) && !isPassengerOfSameVehicle(e); }
+    @Override public boolean canCollideWith(Entity e) { return (e.canBeCollidedWith() || e.isPushable()) && !isPassengerOfSameVehicle(e) && collides(e); }
 
-    @Override public boolean canCollideWithPlayer(Player p) { return p.isPushableByEntities() && !isPassengerOfSameVehicle(p); }
+    @Override public boolean canCollideWithPlayer(Player p) { return p.isPushableByEntities() && !isPassengerOfSameVehicle(p) && collides(p); }
+
+    /** VehicleEntityCollisionEvent. */
+    private boolean collides(Rider other) { return level.gameEvents().vehicleEntityCollision(this, other); }
 
     @Override public boolean collidesOnlyWithHardColliders() { return false; }
 
@@ -217,7 +220,7 @@ public abstract class AbstractMinecart extends Entity {
         if (stack.isEmpty()) return;
         var ie = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), stack);
         ie.setDefaultPickUpDelay();
-        level.addFreshEntity(ie);
+        dropItemEntity(ie);
     }
 
     /** animateHurt 의 서버 쪽 몫은 없다(클라이언트 전용). */
@@ -269,16 +272,20 @@ public abstract class AbstractMinecart extends Entity {
         if (getMinecartType() == Type.RIDEABLE && vx() * vx() + vz() * vz() > 0.01) {
             List<Entity> list = level.getEntities(this, box, en -> !en.isSpectator() && en.isPushable() && !en.collisionExempt(this));
             for (Entity en : list) {
-                if (!(en instanceof IronGolem) && !(en instanceof AbstractMinecart) && !isVehicle() && !en.isPassenger()) en.startRiding(this);
-                else en.push(this);
+                if (!(en instanceof IronGolem) && !(en instanceof AbstractMinecart) && !isVehicle() && !en.isPassenger()) {
+                    if (collides(en)) en.startRiding(this);
+                } else if (isPassengerOfSameVehicle(en) || collides(en)) {
+                    en.push(this);
+                }
             }
             // 플레이어는 태우지 않고 Player.push(this)(일반 Entity.push): 수레만 밀린다. 바닐라 목록 안 순서와 달리 엔티티 뒤에 둔다.
             List<Player> players = new java.util.ArrayList<>();
             level.forEachPlayerIn(box, players::add);
-            for (Player p : players) if (p.isAlive() && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR) pushedByPlayer(p);
+            for (Player p : players) if (p.isAlive() && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR
+                    && (isPassengerOfSameVehicle(p) || collides(p))) pushedByPlayer(p);
         } else {
             for (Entity en : level.getEntities(this, box, en -> !en.isSpectator())) {
-                if (!hasPassenger(en) && en.isPushable() && en instanceof AbstractMinecart) en.push(this);
+                if (!hasPassenger(en) && en.isPushable() && en instanceof AbstractMinecart && collides(en)) en.push(this);
             }
         }
         updateInWaterStateAndDoFluidPushing();
@@ -498,7 +505,7 @@ public abstract class AbstractMinecart extends Entity {
     @Override
     public void push(Entity en) {
         if (en.noPhysics || noPhysics) return;
-        if (hasPassenger(en)) return;
+        if (hasPassenger(en) || !collides(en)) return;
         double dx = en.x() - x(), dz = en.z() - z();
         double dd = dx * dx + dz * dz;
         if (!(dd >= 1.0E-4F)) return;
@@ -550,7 +557,7 @@ public abstract class AbstractMinecart extends Entity {
     public void pushByPlayer(Player p) { pushedBy(p); }
 
     public void pushedBy(Player p) {
-        if (noPhysics || hasPassenger(p)) return;
+        if (noPhysics || hasPassenger(p) || !collides(p)) return;
         double dx = p.x() - x(), dz = p.z() - z();
         double dd = dx * dx + dz * dz;
         if (!(dd >= 1.0E-4F)) return;

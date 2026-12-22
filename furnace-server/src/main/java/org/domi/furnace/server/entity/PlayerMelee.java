@@ -46,6 +46,7 @@ public final class PlayerMelee {
         @Override public boolean isPlayer() { return false; }
         @Override public boolean hurtByMob(Entity.Damage source, float amount, Mob attacker) { return entity.hurt(source, amount); }
         @Override public void addDeltaMovement(double dx, double dy, double dz) { entity.push(dx, dy, dz); }
+        @Override public void pushBy(double dx, double dy, double dz, Rider pusher) { entity.pushBy(dx, dy, dz, pusher); }
         @Override public void knockback(double strength, double dx, double dz) {}
         @Override public org.domi.furnace.api.text.Text displayName() { return entity.displayName(); }
     }
@@ -157,8 +158,8 @@ public final class PlayerMelee {
         float sin = org.domi.furnace.server.block.Dir.sin(yr), cos = org.domi.furnace.server.block.Dir.cos(yr);
         float k = knockback(weapon) + (sprintHit ? 1.0F : 0.0F);
         if (k > 0.0F) {
-            if (isLiving(target)) target.knockback(k * 0.5F, sin, -cos);
-            else target.addDeltaMovement(-sin * k * 0.5F, 0.1, cos * k * 0.5F);   // push
+            if (isLiving(target)) target.knockback(k * 0.5F, sin, -cos, p, "ENTITY_ATTACK");
+            else target.pushBy(-sin * k * 0.5F, 0.1, cos * k * 0.5F, p);   // push
             p.scaleVelocityAfterAttack();   // 바닐라: 때린 쪽 속도 × (0.6, 1, 0.6)
             p.sprinting(false);
         }
@@ -172,7 +173,7 @@ public final class PlayerMelee {
                 float m = (l + enchantDamageBonus(weapon, le)) * h;
                 // Paper: playerAttack(p).sweep() 로 먼저 때리고, 들어갔을 때만 밀고 공격 뒤 효과(바닐라는 밀기 → 때리기 → 효과, 늘)
                 if (org.domi.furnace.server.entity.damage.DamageContext.run(SWEEP, () -> le.hurtBy(Entity.Damage.playerAttack(p).withWeapon(weapon), m, p))) {
-                    le.knockback(0.4F, sin, -cos);
+                    le.knockback(0.4F, sin, -cos, p, "SWEEP_ATTACK");
                     postAttack(level, p, weapon, le);
                 }
             }
@@ -180,7 +181,7 @@ public final class PlayerMelee {
                 if (o == p || o == target || p.isAlliedTo(o) || !o.isAlive() || !o.boundingBox().intersects(box) || distSqr(p, o) >= 9.0) continue;
                 float m = (l + enchantDamageBonus(weapon, o)) * h;
                 if (org.domi.furnace.server.entity.damage.DamageContext.run(SWEEP, () -> hurt(level, p, o, m, weapon))) {
-                    o.knockback(0.4F, sin, -cos);
+                    o.knockback(0.4F, sin, -cos, p, "SWEEP_ATTACK");
                     postAttack(level, p, weapon, o);
                 }
             }
@@ -228,7 +229,7 @@ public final class PlayerMelee {
             boolean r = victim.vitals().hurt(DamageType.PLAYER_ATTACK, amount, p, victim.shieldSource(DamageType.PLAYER_ATTACK.key(), p, null));
             if (victim.vitals().lastHurtFresh) {
                 // 방향이 거의 0 일 때의 보정은 knockback 안에서(엔티티 난수 소비 없음)
-                victim.knockback(0.4F, p.x() - victim.x(), p.z() - victim.z());
+                victim.knockback(0.4F, LivingEntity.hideFar(p.x() - victim.x()), LivingEntity.hideFar(p.z() - victim.z()), p, "ENTITY_ATTACK");
             }
             return r;
         }

@@ -67,12 +67,17 @@ public final class ServerCore {
 
                     @Override
                     public java.util.concurrent.CompletableFuture<java.util.Optional<org.domi.furnace.server.players.GameProfile>> lookupByName(String name) {
-                        return sessionService().lookupByNameRetrying(name, attempts, delay);
+                        return profileEvents().lookup(name, () -> sessionService().lookupByNameRetrying(name, attempts, delay));
                     }
 
                     @Override
                     public java.util.concurrent.CompletableFuture<java.util.Optional<org.domi.furnace.server.players.GameProfile>> fetchProfile(java.util.UUID id) {
                         return sessionService().fetchProfileRetrying(id, attempts, delay);
+                    }
+
+                    @Override
+                    public java.util.concurrent.CompletableFuture<java.util.Optional<org.domi.furnace.server.players.GameProfile>> fetchProfile(org.domi.furnace.server.players.GameProfile known) {
+                        return profileEvents().fill(known, p -> fetchProfile(p.id()));
                     }
                 }));
         this.world = world;
@@ -113,6 +118,7 @@ public final class ServerCore {
                 (org.domi.furnace.api.concurrent.ThreadOwner) scheduler.global(), org.domi.furnace.server.function.FunctionLibrary.EMPTY);
         world.levelServices(levelServices);
         this.pluginHost = new org.domi.furnace.server.plugin.PluginHost(this, java.nio.file.Path.of("plugins"));
+        if (lists != null) lists.listener(new org.domi.furnace.server.plugin.PlayerListEvents(events()));
         org.domi.furnace.server.map.MapStore.initializeListener(id -> events().call(new org.domi.furnace.api.event.server.MapInitializeEvent(id)));
     }
 
@@ -610,6 +616,8 @@ public final class ServerCore {
 
             public void broadcast(Text message) { broadcastSystemMessage(message, false); }
 
+            public boolean criterionGranted(String advancement, String criterion) { return gameEvents().playerCriterionGrant(p, advancement, criterion); }
+
             public Text advancementDone(String advancement, Text message) { return gameEvents().playerAdvancementDone(p, advancement, message); }
 
             public boolean announceAdvancements() { return rulesOf(p.dimension()).getBoolean("announceAdvancements"); }
@@ -755,6 +763,11 @@ public final class ServerCore {
 
     /** 이벤트 버스(구독자가 없으면 이벤트 객체를 만들지 않도록 hasSubscribers 로 먼저 묻는다). */
     public org.domi.furnace.server.plugin.EventBusImpl events() { return pluginHost.eventsImpl(); }
+
+    /** 프로필 조회 둘레의 플러그인 이벤트. */
+    public org.domi.furnace.server.plugin.ProfileEvents profileEvents() {
+        return new org.domi.furnace.server.plugin.ProfileEvents(events(), pluginHost.loginEventExecutor());
+    }
 
     /** 워치독용 전역 틱 박동(마지막 scheduledTick 시작 시각)과 그 스레드. */
     /** 0 = 첫 전역 틱 전(기동 중). 워치독은 첫 틱 전에는 멈춘 것으로 보지 않는다. */

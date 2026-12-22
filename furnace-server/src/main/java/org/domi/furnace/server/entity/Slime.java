@@ -132,17 +132,26 @@ public class Slime extends Mob implements Enemy {
             float w = bbWidth();
             float half = w / 2.0F;
             int newSize = size / 2;
-            int count = 2 + random.nextInt(3);
+            int count = level.gameEvents().slimeSplit(this, 2 + random.nextInt(3));   // Paper SlimeSplitEvent
+            var children = new java.util.ArrayList<Slime>(count);
             for (int i = 0; i < count; i++) {
                 float ox = (i % 2 - 0.5F) * half;
                 float oz = (i / 2 - 0.5F) * half;
                 Slime child = (Slime) Entities.create(level, type.name());
                 if (child != null) {
                     if (persistenceRequired) child.persistenceRequired = true;
+                    child.aware = aware;
+                    child.setCustomName(getCustomName());
+                    child.setNoAi(isNoAi());
+                    child.setInvulnerable(isInvulnerable());
                     child.setSize(newSize, true);
                     child.moveTo(x() + ox, y() + 0.5, z() + oz, random.nextFloat() * 360.0F, 0.0F);
-                    level.addFreshEntity(child.spawnReason("SLIME_SPLIT"));
+                    children.add(child);
                 }
+            }
+            // CraftBukkit: 모두 만든 뒤 EntityTransformEvent(SPLIT) 하나, 그다음 넣는다
+            if (!children.isEmpty() && level.gameEvents().entityTransform(this, children, "SPLIT")) {
+                for (Slime child : children) level.addFreshEntity(child.spawnReason("SLIME_SPLIT"));
             }
         }
         super.remove(reason, cause);
@@ -277,7 +286,9 @@ public class Slime extends Mob implements Enemy {
         public boolean canUse() {
             Targetable t = slime.getTarget();
             if (t == null) return false;
-            return !slime.canAttackType(t) ? false : slime.getMoveControl() instanceof SlimeMoveControl;
+            // Paper: 살아 있는 표적만, 떠돌기가 켜졌을 때만, SlimeTargetLivingEntityEvent
+            return t.isAlive() && slime.canAttackType(t) && slime.getMoveControl() instanceof SlimeMoveControl && slime.canWander
+                    && slime.level().gameEvents().slimeTarget(slime, (Rider) t);
         }
 
         @Override
@@ -290,7 +301,7 @@ public class Slime extends Mob implements Enemy {
         public boolean canContinueToUse() {
             Targetable t = slime.getTarget();
             if (t == null) return false;
-            return !slime.canAttackType(t) ? false : --growTiredTimer > 0;
+            return t.isAlive() && slime.canAttackType(t) && --growTiredTimer > 0 && slime.canWander && slime.level().gameEvents().slimeTarget(slime, (Rider) t);
         }
 
         @Override public boolean requiresUpdateEveryTick() { return true; }
@@ -313,7 +324,8 @@ public class Slime extends Mob implements Enemy {
         }
 
         @Override
-        public boolean canUse() { return (slime.isInWater() || slime.isInLava()) && slime.getMoveControl() instanceof SlimeMoveControl; }
+        public boolean canUse() { return (slime.isInWater() || slime.isInLava()) && slime.getMoveControl() instanceof SlimeMoveControl
+                && slime.canWander && slime.level().gameEvents().slimeWander(slime, true); }
 
         @Override public boolean requiresUpdateEveryTick() { return true; }
 
@@ -348,6 +360,9 @@ public class Slime extends Mob implements Enemy {
                 nextRandomizeTime = adjustedTickDelay(40 + slime.random().nextInt(60));
                 chosenDegrees = slime.random().nextInt(360);
                 if (!slime.canWander) return;   // Paper: SlimeChangeDirectionEvent 보다 앞에서 꺼짐 확인(난수는 이미 썼다)
+                float yaw = slime.level().gameEvents().slimeChangeDirection(slime, chosenDegrees);
+                if (Float.isNaN(yaw)) return;
+                chosenDegrees = yaw;
             }
             if (slime.getMoveControl() instanceof SlimeMoveControl c) c.setDirection(chosenDegrees, false);
         }
@@ -361,7 +376,7 @@ public class Slime extends Mob implements Enemy {
             setFlags(EnumSet.of(Flag.JUMP, Flag.MOVE));
         }
 
-        @Override public boolean canUse() { return !slime.isPassenger(); }
+        @Override public boolean canUse() { return !slime.isPassenger() && slime.canWander && slime.level().gameEvents().slimeWander(slime, false); }
 
         @Override public boolean requiresUpdateEveryTick() { return true; }
 

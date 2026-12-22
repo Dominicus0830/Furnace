@@ -3,6 +3,7 @@ package org.domi.furnace.api.event.player;
 
 import java.net.InetAddress;
 import java.util.UUID;
+import org.domi.furnace.api.entity.ProfileData;
 import org.domi.furnace.api.event.Event;
 import org.domi.furnace.api.net.PlayerConnection;
 import org.domi.furnace.api.text.Text;
@@ -17,15 +18,21 @@ public final class AsyncPlayerPreLoginEvent extends Event {
     private Result result = Result.ALLOWED;
     private Text kickMessage = Text.empty();
     private final PlayerConnection connection;
+    private ProfileData profile;
 
     public AsyncPlayerPreLoginEvent(String name, UUID uniqueId, InetAddress address) {
         this(name, uniqueId, address, null);
     }
 
     public AsyncPlayerPreLoginEvent(String name, UUID uniqueId, InetAddress address, PlayerConnection connection) {
+        this(new ProfileData(uniqueId, name), address, connection);
+    }
+
+    public AsyncPlayerPreLoginEvent(ProfileData profile, InetAddress address, PlayerConnection connection) {
         super(true);   // 접속 이벤트 전용 스레드 "User Authenticator #N" 에서 불린다(Paper 와 같은 이름, isAsynchronous()=true)
-        this.name = name;
-        this.uniqueId = uniqueId;
+        this.name = profile.name();
+        this.uniqueId = profile.id();
+        this.profile = profile;
         this.address = address;
         this.connection = connection;
     }
@@ -38,6 +45,12 @@ public final class AsyncPlayerPreLoginEvent extends Event {
     public UUID uniqueId() { return uniqueId; }
 
     public InetAddress address() { return address; }
+
+    /** 이 접속이 쓸 프로필(UUID, 이름, 스킨 속성). 처음 값은 인증 서버나 프록시가 준 것이다. */
+    public ProfileData profile() { return profile; }
+
+    /** 프로필을 바꾼다. 화이트리스트·밴 검사부터 월드에 들어간 뒤까지 모두 이 프로필을 쓴다. {@link #name()}·{@link #uniqueId()} 는 처음 값 그대로다. */
+    public void profile(ProfileData profile) { this.profile = java.util.Objects.requireNonNull(profile, "profile"); }
 
     public Result result() { return result; }
 

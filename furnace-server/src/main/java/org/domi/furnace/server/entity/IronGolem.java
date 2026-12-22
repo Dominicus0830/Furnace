@@ -131,7 +131,7 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
         float dmg = (int) f > 0 ? f / 2.0F + random.nextInt((int) f) : f;
         boolean hurt = t.hurtByMob(new Damage("mob_attack", false, false, false), dmg, this);
         if (hurt) {
-            double kbRes = t instanceof LivingEntity le ? le.attributeValue(Attribute.KNOCKBACK_RESISTANCE) : t instanceof Player ? 0.0 : 0.0;
+            double kbRes = HoglinBase.knockbackResistance(t);
             double d1 = Math.max(0.0, 1.0 - kbRes);
             t.addDeltaMovement(0.0, 0.4F * d1, 0.0);
         }

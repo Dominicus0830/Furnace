@@ -82,11 +82,18 @@ public final class SculkSpreader {
         tag.putList("cursors", list);
     }
 
-    public void addCursors(Pos pos, int charge) {
+    public void addCursors(Pos pos, int charge) { addCursors(null, pos, charge); }
+
+    /** level 이 있으면 새 덩어리마다 SculkBloomEvent(월드 생성 제외, Paper addCursor). */
+    public void addCursors(BlockLevel level, Pos pos, int charge) {
         while (charge > 0) {
             int i = Math.min(charge, MAX_CHARGE);
-            addCursor(new ChargeCursor(pos, i));
             charge -= i;
+            if (level != null && !isWorldGeneration && cursors.size() < MAX_CURSORS) {
+                i = level.gameEvents().sculkBloom(level.dimension(), pos, i);
+                if (i < 0) continue;
+            }
+            addCursor(new ChargeCursor(pos, i));
         }
     }
 

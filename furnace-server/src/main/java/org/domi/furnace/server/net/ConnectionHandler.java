@@ -1200,27 +1200,25 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** 바닐라 verifyLoginAndFinishConnectionSetup: 로그인 검사 → 압축 → 중복 접속 정리 → Login Success. */
     private void startVerifying(ChannelHandlerContext ctx, org.domi.furnace.server.players.GameProfile profile) {
         loginPhase = LoginPhase.VERIFYING;
-        this.playerName = profile.name();
-        this.playerUuid = profile.id();
-        info.name = profile.name();
-        info.uniqueId = profile.id();
-        this.profileProperties = profile.properties();
+        useProfile(profile);
         org.domi.furnace.server.ServerCore core = login.core;
+        java.net.InetAddress addr = clientAddress(ctx) instanceof java.net.InetSocketAddress isa ? isa.getAddress() : null;
         if (core != null && core.events().hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.class)) {
             // 플러그인이 블로킹 작업(DB 등)을 해도 되도록 접속 이벤트 전용 플랫폼 스레드("User Authenticator #N", Paper 와 같은 풀 모양)에서
             // 부르고, 결과를 들고 연결 스레드로 돌아온다. 플러그인 비동기 실행기와 나눠 두어 그쪽이 밀려도 접속이 줄 서지 않는다(T-034).
-            java.net.InetAddress addr = clientAddress(ctx) instanceof java.net.InetSocketAddress isa ? isa.getAddress() : null;
             java.util.concurrent.Executor loginEvents = core.plugins().loginEventExecutor();
             try {
                 loginEvents.execute(() -> {
-                    var ev = core.events().call(new org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent(profile.name(), profile.id(), addr, info));
+                    var ev = core.events().call(new org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent(
+                            org.domi.furnace.server.plugin.ProfileEvents.data(profile), addr, info));
+                    var wanted = org.domi.furnace.server.plugin.ProfileEvents.profile(ev.profile());
+                    // Paper profile.complete(true): 처리기가 스킨 없는 프로필로 바꿨으면 그 UUID 의 스킨을 세션 서버에서 받는다(이 스레드는 막아도 된다)
+                    var chosen = wanted.equals(profile) ? profile : core.profileEvents().withSkin(wanted, core.profileCache().profileLookups(),
+                            id -> core.sessionService().fetchProfile(id));
                     ctx.channel().eventLoop().execute(() -> {
                         if (!ctx.channel().isActive()) return;
-                        if (ev.result() != org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED) {
-                            disconnect(ctx, ev.kickMessage());
-                            return;
-                        }
-                        finishVerifying(ctx, profile);
+                        useProfile(chosen);   // Paper: 처리기가 바꾼 프로필(이름·UUID·스킨)로 이어 간다
+                        syncPreLogin(ctx, chosen, addr, ev.result(), ev.kickMessage());
                     });
                 });
             } catch (java.util.concurrent.RejectedExecutionException closed) {
@@ -1228,7 +1226,34 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             return;
         }
-        finishVerifying(ctx, profile);
+        syncPreLogin(ctx, profile, addr, org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED, Text.empty());
+    }
+
+    private void useProfile(org.domi.furnace.server.players.GameProfile profile) {
+        this.playerName = profile.name();
+        this.playerUuid = profile.id();
+        info.name = profile.name();
+        info.uniqueId = profile.id();
+        this.profileProperties = profile.properties();
+    }
+
+    /** Paper callPlayerPreLoginEvents 의 뒷부분: PlayerPreLoginEvent 를 듣는 쪽이 있으면 전역 스레드에서 한 번 더 묻고, 그 답이 앞 이벤트의 답을 대신한다. */
+    private void syncPreLogin(ChannelHandlerContext ctx, org.domi.furnace.server.players.GameProfile profile, java.net.InetAddress addr,
+                              org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.Result result, Text message) {
+        org.domi.furnace.server.ServerCore core = login.core;
+        if (core == null || !core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerPreLoginEvent.class)) {
+            if (result != org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED) disconnect(ctx, message);
+            else finishVerifying(ctx, profile);
+            return;
+        }
+        core.scheduler().global().execute(() -> {
+            var ev = core.events().call(new org.domi.furnace.api.event.player.PlayerPreLoginEvent(profile.name(), profile.id(), addr, result, message));
+            ctx.channel().eventLoop().execute(() -> {
+                if (!ctx.channel().isActive()) return;
+                if (ev.result() != org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED) disconnect(ctx, ev.kickMessage());
+                else finishVerifying(ctx, profile);
+            });
+        });
     }
 
     /** 바닐라 접속 검사(+PlayerLoginEvent) → 압축 → 로그인 성공. */
@@ -1237,11 +1262,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (login.lists != null) {
             int online = 0;
             for (Player p : world.onlinePlayers()) if (!p.isDisconnected()) online++;
-            Text reason = login.lists.canPlayerLogin(clientAddress(ctx), profile, online, login.maxPlayers);
+            var refusal = login.lists.loginRefusal(clientAddress(ctx), profile, online, login.maxPlayers);
+            Text reason = refusal == null ? null : refusal.message();
             if (core != null && core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerLoginEvent.class)) {
                 java.net.InetAddress addr = clientAddress(ctx) instanceof java.net.InetSocketAddress isa ? isa.getAddress() : null;
                 var ev = core.events().call(new org.domi.furnace.api.event.player.PlayerLoginEvent(profile.name(), profile.id(), addr,
-                        loginResult(reason), reason, info));
+                        loginResult(refusal), reason, info));
                 reason = ev.result() == org.domi.furnace.api.event.player.PlayerLoginEvent.Result.ALLOWED ? null : ev.kickMessage();
             }
             if (reason != null) { disconnect(ctx, reason); return; }
@@ -1479,8 +1505,18 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             p.viewDistance(effectiveViewDistance());   // 게임 중 렌더거리 변경 반영(청크 보내기)
             final int distance = clientViewDistance;
             onPlayerRegion(ctx, p, () -> {
-                // Paper ServerPlayer.updateOptions: 새 값을 적용하기 전에, 언어가 바뀐 때만
+                // Paper ServerPlayer.updateOptions: 새 값을 적용하기 전에 — 설정 이벤트는 올 때마다, 손과 언어는 바뀐 때만
                 var core = login.core;
+                if (core != null) {
+                    boolean right = mainArm != 0;
+                    if (core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent.class)) {
+                        core.events().call(new org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent(core.plugins().player(p), locale, vd, chatMode,
+                                colors, skinParts, right, filtering, listing));
+                    }
+                    if (right != (p.mainArm() != 0) && core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerChangedMainHandEvent.class)) {
+                        core.events().call(new org.domi.furnace.api.event.player.PlayerChangedMainHandEvent(core.plugins().player(p), right));
+                    }
+                }
                 if (!locale.equals(p.locale()) && core != null && core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerLocaleChangeEvent.class)) {
                     core.events().call(new org.domi.furnace.api.event.player.PlayerLocaleChangeEvent(core.plugins().player(p), locale));
                 }
@@ -1490,7 +1526,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 p.clientOptions(skinParts, mainArm);
                 p.allowsListing(listing);
                 p.clientInfoRaw(vd, colors, filtering);
-            }, org.domi.furnace.api.event.player.PlayerLocaleChangeEvent.class);
+            }, org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent.class, org.domi.furnace.api.event.player.PlayerChangedMainHandEvent.class,
+                    org.domi.furnace.api.event.player.PlayerLocaleChangeEvent.class);
         }
     }
 
@@ -2821,10 +2858,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
                 Player pp = player;
                 if (pp != null) onLine(pp, r -> {   // 칸을 옮기고 고른 칸을 바꾼다 — 인벤토리 줄에서 받은 순서대로(A04)
-                    inv.pickSlot(slot);
+                    int[] picked = r.level() == null ? new int[] {inv.suitableHotbarSlot(), slot}
+                            : r.level().gameEvents().playerPickItem(pp, inv.suitableHotbarSlot(), slot);   // Paper PlayerPickItemEvent
+                    if (picked == null) return;
+                    int source = picked[1];
+                    inv.pickSlot(source, picked[0]);
                     int sel = inv.selected();
                     pp.send(new org.domi.furnace.server.net.protocol.play.ContainerSetSlot(-2, 0, sel, inv.get(inv.heldWindowSlot())));
-                    pp.send(new org.domi.furnace.server.net.protocol.play.ContainerSetSlot(-2, 0, slot, inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(slot))));
+                    pp.send(new org.domi.furnace.server.net.protocol.play.ContainerSetSlot(-2, 0, source, inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(source))));
                     pp.send(new SetHeldSlot(sel));
                 });
             }
@@ -4496,14 +4537,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private boolean closing;
 
     /** 바닐라 접속 거부 사유 → PlayerLoginEvent 결과 종류. */
-    private static org.domi.furnace.api.event.player.PlayerLoginEvent.Result loginResult(Text reason) {
-        if (reason == null) return org.domi.furnace.api.event.player.PlayerLoginEvent.Result.ALLOWED;
-        String key = reason.translationKey();
-        if (key == null) return org.domi.furnace.api.event.player.PlayerLoginEvent.Result.KICK_OTHER;
-        if (key.startsWith("multiplayer.disconnect.banned")) return org.domi.furnace.api.event.player.PlayerLoginEvent.Result.KICK_BANNED;
-        if (key.equals("multiplayer.disconnect.not_whitelisted")) return org.domi.furnace.api.event.player.PlayerLoginEvent.Result.KICK_WHITELIST;
-        if (key.equals("multiplayer.disconnect.server_full")) return org.domi.furnace.api.event.player.PlayerLoginEvent.Result.KICK_FULL;
-        return org.domi.furnace.api.event.player.PlayerLoginEvent.Result.KICK_OTHER;
+    private static org.domi.furnace.api.event.player.PlayerLoginEvent.Result loginResult(org.domi.furnace.server.players.PlayerLists.Refusal refusal) {
+        if (refusal == null) return org.domi.furnace.api.event.player.PlayerLoginEvent.Result.ALLOWED;
+        return switch (refusal.kind()) {
+            case BANNED -> org.domi.furnace.api.event.player.PlayerLoginEvent.Result.KICK_BANNED;
+            case WHITELIST -> org.domi.furnace.api.event.player.PlayerLoginEvent.Result.KICK_WHITELIST;
+            case FULL -> org.domi.furnace.api.event.player.PlayerLoginEvent.Result.KICK_FULL;
+        };
     }
 
     /** 접속 때 PlayerCommandSendEvent 구독자가 있어 명령 트리 전송을 PlayerJoinEvent 뒤로 미뤘는가(접속 순서에서 한 번만 정한다). */
@@ -4520,6 +4560,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      */
     private Text callJoinEvent(org.domi.furnace.server.ServerCore core, Player p) {
         p.vitals().markSpawnOrigin(p.x(), p.y(), p.z(), p.dimensionKey());   // Paper Entity#getOrigin
+        p.worldKnown(p.dimensionKey(), world.levelServices().gameEvents());   // Paper: addNewPlayer 가 조인 이벤트보다 먼저
         Text msg = previousName == null || previousName.equalsIgnoreCase(p.name())
                 ? Text.translatable("multiplayer.player.joined", p.displayName())
                 : Text.translatable("multiplayer.player.joined.renamed", p.displayName(), previousName);
@@ -5075,6 +5116,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         String to = arrived.dimension();
         p.runOnOwner(() -> org.domi.furnace.server.world.Region.triggerDimensionChange(p, to, to));
+        p.worldKnown(null, arrived.levelServices().gameEvents());
+        p.worldKnown(to, arrived.levelServices().gameEvents());
         if (!from.equals(to)) arrived.levelServices().gameEvents().playerChangedWorld(p, from);
         req.done().accept(true);
     }
@@ -5308,7 +5351,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             final String dim = world.dimension();
             final float fyaw = yaw, fpitch = pitch;
             final double fx = x, fy = y, fz = z;
-            p.runOnOwner(() -> world.levelServices().gameEvents().playerPostRespawn(p, dim, fx, fy, fz, fyaw, fpitch));
+            p.runOnOwner(() -> {
+                var events = world.levelServices().gameEvents();
+                p.worldKnown(null, events);   // 20틱이 지나기 전에 되살아났으면 아직 들어 있다
+                p.worldKnown(dim, events);
+                events.playerPostRespawn(p, dim, fx, fy, fz, fyaw, fpitch);
+            });
         }
     }
 

@@ -129,7 +129,8 @@ public final class PlayerListCommands {
     public static void kickUnlistedPlayers(ServerCore server) {
         if (!server.enforceWhitelist() || !server.lists().isUsingWhitelist()) return;
         for (Player p : server.players()) {
-            if (!server.lists().isWhiteListed(ServerCore.profileOf(p))) {
+            var profile = ServerCore.profileOf(p);
+            if (!server.lists().getWhiteList().isListed(profile) && !server.lists().isOp(profile)) {
                 p.kick(new Disconnect(Text.translatable("multiplayer.disconnect.not_whitelisted")), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.WHITELIST);
             }
         }

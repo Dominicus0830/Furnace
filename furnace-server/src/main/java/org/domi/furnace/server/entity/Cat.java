@@ -213,7 +213,9 @@ public class Cat extends TamableAnimal {
                     String c = name.substring("minecraft:".length(), name.length() - "_dye".length());
                     for (DyeColor d : DyeColor.values()) {
                         if (d.key().equals(c) && d != getCollarColor()) {
-                            setCollarColor(d);
+                            int color = level.gameEvents().entityDye(this, p, d.id());   // Paper EntityDyeEvent
+                            if (color < 0) return false;
+                            setCollarColor(DyeColor.byId(color));
                             usePlayerItem(p, hand, held);
                             return true;
                         }
@@ -464,7 +466,7 @@ public class Cat extends TamableAnimal {
             var level = cat.level();
             for (ItemStack s : level.giftLoot("minecraft:gameplay/cat_morning_gift", cat.lootEntity(), cat.x(), cat.y(), cat.z())) {
                 float rad = cat.yBodyRot() * (float) (Math.PI / 180.0);
-                level.addFreshEntity(new ItemEntity(level, level.nextEntityId(),
+                cat.dropItemEntity(new ItemEntity(level, level.nextEntityId(),
                         at.x() - org.domi.furnace.server.entity.ai.control.Mth.sin(rad), at.y(), at.z() + org.domi.furnace.server.entity.ai.control.Mth.cos(rad), s));
             }
         }

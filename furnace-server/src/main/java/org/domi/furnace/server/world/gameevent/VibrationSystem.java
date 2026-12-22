@@ -258,7 +258,8 @@ public interface VibrationSystem {
             Optional<Vec3> lp = user.getPositionSource().getPosition(level);
             if (lp.isEmpty()) return false;
             Vec3 v = lp.get();
-            if (!user.canReceiveVibration(level, containing(pos), event, ctx)) return false;
+            boolean can = user.canReceiveVibration(level, containing(pos), event, ctx);
+            if (!level.gameEvents().blockReceiveGameEvent(level.dimension(), containing(v), event.name, ctx.sourceEntity(), can)) return false;
             if (isOccluded(level, pos, v)) return false;
             scheduleVibration(level, data, event, ctx, pos, v);
             return true;

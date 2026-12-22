@@ -30,20 +30,21 @@ public class DragonFireball extends AbstractHurtingProjectile {
         cloud.setEffects(List.of(new MobEffectInstance(MobEffect.INSTANT_DAMAGE, 1, 1)));
         cloud.setParticle(AreaEffectCloud.DRAGON_BREATH_PARTICLE);
         // 바닐라 getEntitiesOfClass(LivingEntity, NO_SPECTATORS)는 플레이어도 담는다. 순서는 엔티티 뒤에 플레이어(가정: 바닐라는 섹션 순 한 목록)
-        java.util.List<double[]> cands = new java.util.ArrayList<>();
-        for (Entity e : near) cands.add(new double[] {e.x(), e.y(), e.z()});
+        java.util.List<Rider> cands = new java.util.ArrayList<>(near);
         level.forEachPlayerIn(boundingBox().inflate(4.0, 2.0, 4.0), p -> {
-            if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR) cands.add(new double[] {p.x(), p.y(), p.z()});
+            if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR) cands.add(p);
         });
-        for (double[] c : cands) {
-            double dx = c[0] - x(), dy = c[1] - y(), dz = c[2] - z();
+        for (Rider c : cands) {
+            double dx = c.x() - x(), dy = c.y() - y(), dz = c.z() - z();
             if (dx * dx + dy * dy + dz * dz < 16.0) {
-                cloud.moveTo(c[0], c[1], c[2], 0.0F, 0.0F);
+                cloud.moveTo(c.x(), c.y(), c.z(), 0.0F, 0.0F);
                 break;
             }
         }
-        level.levelEvent(null, 2006, blockPosition(), isSilent() ? -1 : 1);
-        level.addFreshEntity(cloud);
+        if (level.gameEvents().dragonFireballHit(this, cands, cloud)) {   // Paper EnderDragonFireballHitEvent
+            level.levelEvent(null, 2006, blockPosition(), isSilent() ? -1 : 1);
+            level.addFreshEntity(cloud);
+        }
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 }

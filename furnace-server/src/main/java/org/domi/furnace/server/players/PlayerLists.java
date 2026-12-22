@@ -23,6 +23,27 @@ public final class PlayerLists {
     private volatile boolean doWhiteList;
     private final Path directory;
 
+    /** 화이트리스트가 바뀌거나 쓰일 때 불리는 쪽(플러그인 이벤트). */
+    public interface Listener {
+        /** 켜거나 끄기 직전. */
+        default void whitelistToggled(boolean enabled) {}
+
+        /** 넣거나 빼기 직전. 거짓이면 바꾸지 않는다. */
+        default boolean whitelistChanging(GameProfile profile, boolean added) { return true; }
+
+        /** 접속 검사. 들여보내면 null, 아니면 쫓아낼 문구. message 는 기본 문구다. */
+        default org.domi.furnace.api.text.Text whitelistChecked(GameProfile profile, boolean enabled, boolean whitelisted, boolean op, org.domi.furnace.api.text.Text message) {
+            return whitelisted ? null : message;
+        }
+    }
+
+    private volatile Listener listener = new Listener() {};
+
+    public void listener(Listener l) {
+        this.listener = l;
+        whitelist.changing(l::whitelistChanging);
+    }
+
     /** 서버 작업 디렉터리(목록 파일이 있는 곳). */
     public Path directory() { return directory; }
 
@@ -59,6 +80,7 @@ public final class PlayerLists {
 
     /** /whitelist on|off — server.properties 의 white-list 도 갱신해 저장한다. */
     public void setUsingWhiteList(boolean v) {
+        listener.whitelistToggled(v);   // Paper WhitelistToggleEvent
         doWhiteList = v;
         settings.update(p -> p.whiteList.with(v));
     }
@@ -103,6 +125,18 @@ public final class PlayerLists {
      */
     public org.domi.furnace.api.text.Text canPlayerLogin(java.net.SocketAddress address, GameProfile profile,
                                                                     int onlinePlayers, int maxPlayers) {
+        Refusal r = loginRefusal(address, profile, onlinePlayers, maxPlayers);
+        return r == null ? null : r.message();
+    }
+
+    /** 접속을 막은 까닭의 종류(Bukkit PlayerLoginEvent.Result 와 같은 갈래). */
+    public enum RefusalKind { BANNED, WHITELIST, FULL }
+
+    /** 접속을 막은 까닭과 문구. */
+    public record Refusal(RefusalKind kind, org.domi.furnace.api.text.Text message) {}
+
+    /** {@link #canPlayerLogin} 과 같은 검사를 하고 막은 까닭도 돌려준다. 통과면 null. */
+    public Refusal loginRefusal(java.net.SocketAddress address, GameProfile profile, int onlinePlayers, int maxPlayers) {
         UserBanListEntry ban = bans.isListed(profile) ? bans.get(profile) : null;
         if (ban != null) {
             var t = org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.banned.reason", ban.getReason());
@@ -110,11 +144,12 @@ public final class PlayerLists {
                 t = t.append(org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.banned.expiration",
                         BAN_DATE_FORMAT.get().format(ban.getExpires())));
             }
-            return t;
+            return new Refusal(RefusalKind.BANNED, t);
         }
-        if (!isWhiteListed(profile)) {
-            return org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.not_whitelisted");
-        }
+        boolean op = ops.isListed(profile);
+        var unlisted = listener.whitelistChecked(profile, doWhiteList, !doWhiteList || op || whitelist.isListed(profile), op,   // Paper ProfileWhitelistVerifyEvent
+                org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.not_whitelisted"));
+        if (unlisted != null) return new Refusal(RefusalKind.WHITELIST, unlisted);
         IpBanListEntry ipBan = address != null && ipBans.isBanned(address) ? ipBans.get(address) : null;
         if (ipBan != null) {
             var t = org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.banned_ip.reason", ipBan.getReason());
@@ -122,10 +157,10 @@ public final class PlayerLists {
                 t = t.append(org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.banned_ip.expiration",
                         BAN_DATE_FORMAT.get().format(ipBan.getExpires())));
             }
-            return t;
+            return new Refusal(RefusalKind.BANNED, t);
         }
         if (onlinePlayers >= maxPlayers && !ops.canBypassPlayerLimit(profile)) {
-            return org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.server_full");
+            return new Refusal(RefusalKind.FULL, org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.server_full"));
         }
         return null;
     }

@@ -152,14 +152,15 @@ public abstract class SignBlock extends BaseEntityBlock {
         } else if (executed) {
             return InteractionResult.SUCCESS;
         } else if (!otherPlayerIsEditingSign(player, sign) && player.mayBuild() && sign.text(front).allPlainText(player.isTextFilteringEnabled())) {
-            openTextEdit(player, sign, front);
+            openTextEdit(level, player, sign, front, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.INTERACT);
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }
 
     /** openTextEdit: 편집 허락 후 화면을 연다(블록 갱신 + open_sign_editor). */
-    public static void openTextEdit(BlockActor player, SignBlockEntity sign, boolean front) {
+    public static void openTextEdit(BlockLevel level, BlockActor player, SignBlockEntity sign, boolean front, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause cause) {
+        if (player.handle() instanceof org.domi.furnace.server.entity.Player p && !level.gameEvents().playerOpenSign(p, sign.pos(), front, cause)) return;   // Paper PlayerOpenSignEvent
         sign.setAllowedPlayerEditor(player.uuid());
         player.openTextEdit(sign.pos(), sign.blockState(), front);
     }
@@ -168,7 +169,7 @@ public abstract class SignBlock extends BaseEntityBlock {
     public static void afterPlaced(BlockLevel level, Pos pos, BlockActor player, ItemStack stack) {
         if (player == null || stack.patch().entries().get("minecraft:block_entity_data") != null) return;
         if (level.getBlockEntity(pos) instanceof SignBlockEntity sign && B.behavior(level.getBlockState(pos)) instanceof SignBlock) {
-            openTextEdit(player, sign, true);
+            openTextEdit(level, player, sign, true, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.PLACE);
         }
     }
 }

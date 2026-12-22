@@ -83,7 +83,10 @@ public class Ravager extends Raider {
                 // CraftBukkit(+Paper 새 상태): EntityChangeBlockEvent 를 막은 잎은 건너뛴다
                 if (B.isTag(st, "minecraft:leaves") && B.entityChange(level, this, p, B.fluidLeftover(st))) destroyed = level.destroyBlock(p, true, null, 512) || destroyed;
             }
-            if (!destroyed && onGround()) jumpFromGround();
+            if (!destroyed && onGround()) {
+                if (level.gameEvents().entityJump(this)) jumpFromGround();   // Paper EntityJumpEvent
+                else setJumping(false);
+            }
         }
         if (roarTick > 0) {
             roarTick--;
@@ -117,7 +120,7 @@ public class Ravager extends Raider {
     private void strongKnockback(Targetable e) {
         double dx = e.x() - x(), dz = e.z() - z();
         double d = Math.max(dx * dx + dz * dz, 0.001);
-        e.addDeltaMovement(dx / d * 4.0, 0.2, dz / d * 4.0);
+        e.pushBy(dx / d * 4.0, 0.2, dz / d * 4.0, this);
         if (e instanceof Entity en) en.hurtMarked = true;
         else if (e instanceof Player pl) pl.markHurt();   // 바닐라 target.hurtMarked = true — 다음 틱 머리에서 보낸다
     }

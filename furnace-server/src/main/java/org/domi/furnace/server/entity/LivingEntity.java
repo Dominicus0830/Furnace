@@ -392,10 +392,11 @@ public abstract class LivingEntity extends Entity implements Targetable {
                 dx = -d[0];
                 dz = -d[1];
             } else if (pendingPos != null || pendingDirect != null || attacker != null) {
-                dx = (pendingPos != null ? pendingPos[0] : pendingDirect != null ? pendingDirect.x() : attacker.x()) - x();
-                dz = (pendingPos != null ? pendingPos[2] : pendingDirect != null ? pendingDirect.z() : attacker.z()) - z();
+                dx = hideFar((pendingPos != null ? pendingPos[0] : pendingDirect != null ? pendingDirect.x() : attacker.x()) - x());
+                dz = hideFar((pendingPos != null ? pendingPos[2] : pendingDirect != null ? pendingDirect.z() : attacker.z()) - z());
             }
-            knockback(0.4F, dx, dz);
+            Rider by = knockbackAttacker(attacker, pendingDirect);
+            knockback(0.4F, dx, dz, by, by == null ? "DAMAGE" : "ENTITY_ATTACK");
         }
         // die 가 죽인 피해(damageSource)로 읽는다. Paper 는 막은 피해를 마지막 피해(getLastDamageSource)로 남기지 않으므로 막았으면 끝에서 되돌린다.
         Targetable prevDamageAttacker = lastDamageAttacker;
@@ -1266,12 +1267,16 @@ public abstract class LivingEntity extends Entity implements Targetable {
         return true;
     }
 
-    /** LivingEntity.knockback(strength, x, z): 방향(x,z)의 반대로 밀린다(저항 속성은 아직 없다). */
     @Override
-    public void knockback(double strength, double dx, double dz) {
+    public void knockback(double strength, double dx, double dz) { knockback(strength, dx, dz, null, "UNKNOWN"); }
+
+    /**
+     * LivingEntity.knockback(strength, x, z): 방향(x,z)의 반대로 밀린다. Paper 처럼 저항이 1 이라 세기가 0 이어도 속도는 절반이 된다
+     * (바닐라는 여기서 그만둔다).
+     */
+    @Override
+    public void knockback(double strength, double dx, double dz, Rider attacker, String cause) {
         strength *= 1.0 - attributeValue(Attribute.KNOCKBACK_RESISTANCE);
-        if (strength <= 0.0) return;
-        hasImpulse = true;
         // 방향이 거의 0 이면 Math.random 으로 다시 뽑는다(엔티티 난수는 쓰지 않는다)
         while (dx * dx + dz * dz < 1.0E-5F) {
             dx = (Math.random() - Math.random()) * 0.01;
@@ -1279,7 +1284,34 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
         double len = Math.sqrt(dx * dx + dz * dz);
         double nx = len < 1.0E-5 ? 0.0 : dx / len * strength, nz = len < 1.0E-5 ? 0.0 : dz / len * strength;
-        setDeltaMovement(vx() / 2.0 - nx, onGround() ? Math.min(0.4, vy() / 2.0 + strength) : vy(), vz() / 2.0 - nz);
+        double[] v = {vx(), vy(), vz()};
+        double[] n = knockedBack(level.gameEvents(), this, attacker, cause, strength, v,
+                new double[] {v[0] / 2.0 - nx, onGround() ? Math.min(0.4, v[1] / 2.0 + strength) : v[1], v[2] / 2.0 - nz});
+        if (n == null) return;
+        hasImpulse = true;
+        setDeltaMovement(n[0], n[1], n[2]);
+    }
+
+    /**
+     * 밀림 이벤트(Paper CraftEventFactory.callEntityKnockbackEvent): next 는 밀린 뒤 속도. 듣는 곳이 없거나 바꾸지 않았으면 next 그대로,
+     * 바꿨으면 지금 속도 + 바꾼 벡터, 취소면 null.
+     */
+    static double[] knockedBack(org.domi.furnace.server.plugin.GameEvents ge, Rider target, Rider attacker, String cause, double strength,
+                                double[] velocity, double[] next) {
+        if (!ge.listensKnockback()) return next;
+        double[] d = {next[0] - velocity[0], next[1] - velocity[1], next[2] - velocity[2]};
+        double[] k = ge.entityKnockedBack(target, attacker, cause, strength, velocity, d);
+        if (k == null) return null;
+        if (k[0] == d[0] && k[1] == d[1] && k[2] == d[2]) return next;
+        return new double[] {velocity[0] + k[0], velocity[1] + k[1], velocity[2] + k[2]};
+    }
+
+    /** Paper hurt: 원인이 200칸 넘게 떨어져 있으면 그 축의 방향을 무작위로 바꾼다(플레이어가 피해 원인의 먼 위치를 알아내지 못하게). */
+    static double hideFar(double d) { return d > 200.0 || d < -200.0 ? Math.random() - Math.random() : d; }
+
+    /** 밀림의 원인 엔티티(Paper source.getEntity): 피해를 준 엔티티, 없으면 쏜 이 없는 화살·삼지창 자신. */
+    static Rider knockbackAttacker(Targetable attacker, Object direct) {
+        return attacker instanceof Rider r ? r : direct instanceof AbstractArrow a ? a : null;
     }
 
     /** LivingEntity.die: 전리품·경험치를 떨군 뒤 죽음 이벤트(3)를 알린다. */
@@ -1323,7 +1355,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             if (org.domi.furnace.server.block.B.isAir(level.getBlockState(pos)) && org.domi.furnace.server.block.B.canSurvive(rose, level, pos)
                     && org.domi.furnace.server.block.B.formBy(level, pos, rose, this)) return;
         }
-        level.addFreshEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "wither_rose"), 1)));
+        dropItemEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "wither_rose"), 1)));
     }
 
     private void awardKillCredit(Damage source) {
@@ -1506,8 +1538,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             deathCapture.add(ie);
             return ie;
         }
-        level.addFreshEntity(ie);
-        return ie;
+        return dropItemEntity(ie);
     }
 
     /** 전리품 조건이 보는 이 엔티티. */
@@ -1802,8 +1833,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
             if (!inWater || onGround() && !(d3 > d4)) {
                 if (!isInLava() || onGround() && !(d3 > d4)) {
                     if ((onGround() || inWater && d3 <= d4) && noJumpDelay == 0) {
-                        jumpFromGround();
-                        noJumpDelay = 10;
+                        if (level.gameEvents().entityJump(this)) {   // Paper EntityJumpEvent
+                            jumpFromGround();
+                            noJumpDelay = 10;
+                        } else {
+                            jumping = false;
+                        }
                     }
                 } else {
                     jumpInLiquid(true);

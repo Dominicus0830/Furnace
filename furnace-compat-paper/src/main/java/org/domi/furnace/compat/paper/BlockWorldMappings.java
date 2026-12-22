@@ -184,5 +184,54 @@ final class BlockWorldMappings {
                     }
                     if (!now.equals(f.blocks())) f.setBlocks(now);
                 });
+        // SpongeAbsorbEvent: 목록은 고칠 수 있다(Paper)
+        EventBridge.reg(org.domi.furnace.api.event.block.SpongeAbsorbEvent.class, org.bukkit.event.block.SpongeAbsorbEvent.class,
+                f -> {
+                    var states = new java.util.ArrayList<org.bukkit.block.BlockState>();
+                    for (var sn : f.blocks()) states.add(new org.bukkit.craftbukkit.block.CraftBlockState(sn.world(), sn.pos(), CompatBlockData.of(sn.data())));
+                    return new org.bukkit.event.block.SpongeAbsorbEvent(Compat.block(f.world(), f.pos()), states);
+                },
+                (f, b) -> {
+                    var now = new java.util.ArrayList<org.domi.furnace.api.world.BlockSnapshot>();
+                    for (var st : b.getBlocks()) {
+                        now.add(new org.domi.furnace.api.world.BlockSnapshot(f.world(),
+                                new org.domi.furnace.api.world.BlockPos(st.getX(), st.getY(), st.getZ()), ((CompatBlockData) st.getBlockData()).furnace()));
+                    }
+                    if (!now.equals(f.blocks())) f.setBlocks(now);
+                });
+        // BlockCanBuildEvent: setBuildable 로 결과를 뒤집는다
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockCanBuildEvent.class, org.bukkit.event.block.BlockCanBuildEvent.class,
+                f -> new org.bukkit.event.block.BlockCanBuildEvent(Compat.block(f.world(), f.pos()), f.player() == null ? null : Compat.player(f.player()),
+                        CompatBlockData.of(f.data()), f.isBuildable(), f.offHand() ? org.bukkit.inventory.EquipmentSlot.OFF_HAND : org.bukkit.inventory.EquipmentSlot.HAND),
+                (f, b) -> f.setBuildable(b.isBuildable()),
+                (f, b) -> b.setBuildable(f.isBuildable()));
+        // PlayerShearBlockEvent: 취소와 떨어질 아이템 목록
+        EventBridge.reg(org.domi.furnace.api.event.block.PlayerShearBlockEvent.class, io.papermc.paper.event.block.PlayerShearBlockEvent.class,
+                f -> {
+                    var drops = new java.util.ArrayList<org.bukkit.inventory.ItemStack>();
+                    for (var item : f.drops()) drops.add(CompatItems.copyOf(item));
+                    return new io.papermc.paper.event.block.PlayerShearBlockEvent(Compat.player(f.player()), Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item()),
+                            f.offHand() ? org.bukkit.inventory.EquipmentSlot.OFF_HAND : org.bukkit.inventory.EquipmentSlot.HAND, drops);
+                },
+                (f, b) -> {
+                    var now = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>();
+                    for (var item : b.getDrops()) now.add(CompatItems.toFurnace(item));
+                    if (!now.equals(f.drops())) f.setDrops(now);
+                });
+        // BlockReceiveGameEvent: 취소(받지 않음)를 되돌릴 수 있다. 게임 이벤트가 레지스트리에 없으면 건너뛴다
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockReceiveGameEvent.class, org.bukkit.event.block.BlockReceiveGameEvent.class,
+                f -> {
+                    var key = org.bukkit.NamespacedKey.fromString(f.event());
+                    var ge = key == null ? null : org.bukkit.GameEvent.getByKey(key);
+                    if (ge == null) return null;
+                    var e = new org.bukkit.event.block.BlockReceiveGameEvent(ge, Compat.block(f.world(), f.pos()), f.entity() == null ? null : Compat.entity(f.entity()));
+                    e.setCancelled(f.isCancelled());
+                    return e;
+                },
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.block.SculkBloomEvent.class, org.bukkit.event.block.SculkBloomEvent.class,
+                f -> new org.bukkit.event.block.SculkBloomEvent(Compat.block(f.world(), f.pos()), f.charge()),
+                (f, b) -> f.setCharge(b.getCharge()),
+                (f, b) -> b.setCharge(f.charge()));
     }
 }

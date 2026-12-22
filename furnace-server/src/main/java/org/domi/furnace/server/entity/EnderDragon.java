@@ -297,7 +297,7 @@ public class EnderDragon extends Mob implements Enemy {
             LivingEntity le = (LivingEntity) e;
             double dx = e.x() - cx, dz = e.z() - cz;
             double d = Math.max(dx * dx + dz * dz, 0.1);
-            e.push(dx / d * 4.0, 0.2F, dz / d * 4.0);
+            e.pushBy(dx / d * 4.0, 0.2F, dz / d * 4.0, this);
             if (!phaseManager.getCurrentPhase().isSitting() && le.getLastHurtByMobTimestamp() < e.tickCount - 2) {
                 le.hurtByMob(new Damage("mob_attack", false, false, false), 5.0F, this);
                 EnchantEffects.thorns(level, le, this);   // doPostAttackEffects
@@ -308,7 +308,7 @@ public class EnderDragon extends Mob implements Enemy {
         for (Player p : players) {
             double dx = p.x() - cx, dz = p.z() - cz;
             double d = Math.max(dx * dx + dz * dz, 0.1);
-            p.addDeltaMovement(dx / d * 4.0, 0.2F, dz / d * 4.0);
+            p.pushBy(dx / d * 4.0, 0.2F, dz / d * 4.0, this);
             // 바닐라는 플레이어도 같은 목록이라 마지막으로 맞은 틱 검사를 똑같이 받는다
             if (!phaseManager.getCurrentPhase().isSitting() && p.getLastHurtByMobTimestamp() < p.combatTicks() - 2) {
                 p.hurtByMob(new Damage("mob_attack", false, false, false), 5.0F, this);

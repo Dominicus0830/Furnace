@@ -14,7 +14,6 @@ import org.domi.furnace.server.item.ItemTools;
 public final class MaceSmash {
     private MaceSmash() {}
 
-    private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     public static boolean isMace(ItemStack s) { return !s.isEmpty() && ItemTools.itemName(s).equals("minecraft:mace"); }
 
@@ -88,7 +87,7 @@ public final class MaceSmash {
             if (o == p || o == target || p.isAlliedTo(o) || !o.isAlive() || o.vitals().isSpectator() || !o.boundingBox().intersects(box)) continue;
             double dx = target.x() - o.x(), dy = target.y() - o.y(), dz = target.z() - o.z();
             if (dx * dx + dy * dy + dz * dz > 3.5 * 3.5) continue;
-            push(o, o.x() - target.x(), o.y() - target.y(), o.z() - target.z(), heavy, armorKnockbackResistance(o));
+            push(o, o.x() - target.x(), o.y() - target.y(), o.z() - target.z(), heavy, HoglinBase.knockbackResistance(o));
         }
     }
 
@@ -99,14 +98,6 @@ public final class MaceSmash {
         if (e instanceof ArmorStand as && as.isMarker()) return false;
         double dx = target.x() - e.x(), dy = target.y() - e.y(), dz = target.z() - e.z();
         return dx * dx + dy * dy + dz * dz <= 3.5 * 3.5;
-    }
-
-    /** 플레이어는 속성 시스템이 없어 방어구 칸의 knockback_resistance 합(0~1)으로 본다. */
-    private static double armorKnockbackResistance(Player o) {
-        float sum = 0.0F;
-        String[] names = {"head", "chest", "legs", "feet"};
-        for (int i = 0; i < 4; i++) sum += ItemTools.attributeBonus(o.equipment(ARMOR[i]), "minecraft:generic.knockback_resistance", names[i]);
-        return Math.clamp(sum, 0.0F, 1.0F);
     }
 
     /** 힘 = (3.5 - 거리) × 0.7F × (낙하 > 5 이면 2배) × (1 - 넉백 저항). 양수면 (방향×힘).x, 0.7F, .z 만큼 민다. */
