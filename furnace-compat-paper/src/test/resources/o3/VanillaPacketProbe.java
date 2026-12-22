@@ -79,12 +79,42 @@ public final class VanillaPacketProbe {
         return b;
     }
 
+    private static final Set<String> COUNT_READERS = Set.of("readCollection", "readMap", "readCount", "readWithCount");
+
+    /**
+     * 바닐라에 줄 버퍼. 바닐라는 배열·목록 길이를 읽으면 남은 바이트를 보지 않고 그만큼 자리를 잡는다 — 무작위 조각에서는 몇 GB 가 된다(러너는 메모리 부족이
+     * 한 번만 나도 시험 JVM 을 끈다). 남은 바이트보다 긴 길이는 어차피 끝까지 못 읽으므로 자리를 잡기 전에 거절한다. 길이가 아닌 큰 수는 그대로 둔다.
+     */
+    private static final class Frame extends io.netty.buffer.UnpooledHeapByteBuf {
+        private int highBits;   // 잇달아 읽은 이어짐 비트(VarInt) 수
+
+        Frame(byte[] bytes) { super(io.netty.buffer.UnpooledByteBufAllocator.DEFAULT, bytes, bytes.length); }
+
+        @Override public int readInt() {
+            int v = super.readInt();
+            if (v > readableBytes() && calledBy(f -> f.getClassName().startsWith("net.minecraft.nbt.") && f.getClassName().contains("Tag"))) throw new io.netty.handler.codec.DecoderException("length " + v);
+            return v;
+        }
+
+        @Override public byte readByte() {
+            byte b = super.readByte();
+            highBits = b < 0 ? highBits + 1 : 0;
+            if (highBits >= 3 && calledBy(f -> COUNT_READERS.contains(f.getMethodName()))) throw new io.netty.handler.codec.DecoderException("count");
+            return b;
+        }
+
+        /** 부른 쪽 가까이(버퍼·스트림 감싸개를 지나)에 그 자리가 있나. */
+        private static boolean calledBy(java.util.function.Predicate<StackWalker.StackFrame> at) {
+            return StackWalker.getInstance().walk(st -> st.skip(2).limit(9).anyMatch(at));
+        }
+    }
+
     /** 바닐라가 읽어 다시 쓴 바이트(번호 포함). 못 읽거나 두 번째에 달라지면 null. */
     public static byte[] canon(boolean cb, byte[] frame) {
         StreamCodec<ByteBuf, Object> c = cb ? clientbound : serverbound;
         try {
             ByteBuf out = Unpooled.buffer();
-            c.encode(out, c.decode(Unpooled.wrappedBuffer(frame)));
+            c.encode(out, c.decode(new Frame(frame)));
             return ByteBufUtil.getBytes(out);
         } catch (Throwable t) {
             return null;
@@ -95,8 +125,7 @@ public final class VanillaPacketProbe {
         Random r = new Random(seed);
         Set<String> seen = new LinkedHashSet<>();
         List<byte[]> out = new ArrayList<>();
-        long end = System.nanoTime() + 250_000_000L;
-        for (int i = 0; i < tries && out.size() < want && System.nanoTime() < end; i++) {
+        for (int i = 0; i < tries && out.size() < want; i++) {
             byte[] a = canon(cb, ByteBufUtil.getBytes(noise(r, id)));
             if (a == null || !seen.add(ByteBufUtil.hexDump(a))) continue;
             byte[] again = canon(cb, a);

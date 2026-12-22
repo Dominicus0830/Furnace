@@ -24,6 +24,9 @@ import org.junit.jupiter.api.Test;
 @Tag("full-shells")
 class PacketCodecShellTest {
 
+    /** 종류마다 무작위 조각을 몇 번 만들어 보나. 시간이 아니라 횟수로 끊어 어느 기계에서나 같은 표본이 나온다. */
+    private static final int TRIES = 600;
+
     private static final String ITEM_RANGE = "outside of range [1:99]";
 
     /** 아직 못 바꾸는 값: 종류 → 실패 글의 한 토막(모두 까닭을 밝힌 거절이고, 틀린 바이트는 없다). 고쳐졌는데 남아 있으면 시험이 알려 준다. */
@@ -86,7 +89,7 @@ class PacketCodecShellTest {
                     for (var e : new TreeMap<>((Map<String, Integer>) vp.getMethod("kinds", boolean.class).invoke(null, cb)).entrySet()) {
                         String name = (cb ? "clientbound/" : "serverbound/") + e.getKey();
                         Thread.currentThread().setContextClassLoader(van);
-                        List<byte[]> s = new ArrayList<>((List<byte[]>) samples.invoke(null, cb, e.getValue(), 20, 20000, 7L + e.getValue()));
+                        List<byte[]> s = new ArrayList<>((List<byte[]>) samples.invoke(null, cb, e.getValue(), 20, TRIES, 7L + e.getValue()));
                         s.addAll(made.getOrDefault(e.getKey(), List.of()));
                         kinds++;
                         frames += s.size();
