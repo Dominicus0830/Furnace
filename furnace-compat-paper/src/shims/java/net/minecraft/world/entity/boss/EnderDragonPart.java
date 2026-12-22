@@ -25,4 +25,11 @@ class EnderDragonPart {
         this.name = FURNACE_NAMES[i];
         this.size = net.minecraft.world.entity.EntityDimensions.scalable(FURNACE_SIZES[i][0], FURNACE_SIZES[i][1]);
     }
+
+    // Paper 몸통과 같은 일(부위 필드를 읽는 몸통은 감싸는 손 shim 이라 합쳐지지 않는다)
+
+    public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose pose) { return size; }
+
+    /** 부위는 자기 자신이자 본체다. */
+    public boolean is(net.minecraft.world.entity.Entity entity) { return this == entity || parentMob == entity; }
 }

@@ -328,7 +328,7 @@ public class EnderDragon extends Mob implements Enemy {
     }
 
     /** checkWalls: 상자 안 블록 — 몹 그리핑이면 dragon_immune 아닌 것을 지우고(지웠으면 무작위 칸에 2008), 못 지운 것이 있으면 벽 안. */
-    private boolean checkWalls(AABB box) {
+    public boolean checkWalls(AABB box) {
         int i = (int) Math.floor(box.minX()), j = (int) Math.floor(box.minY()), k = (int) Math.floor(box.minZ());
         int l = (int) Math.floor(box.maxX()), i1 = (int) Math.floor(box.maxY()), j1 = (int) Math.floor(box.maxZ());
         boolean blocked = false, removed = false;

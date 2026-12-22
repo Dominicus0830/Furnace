@@ -133,7 +133,18 @@ class net.minecraft.world.level.storage.loot.parameters.LootContextParams
 class net.minecraft.world.level.storage.loot.parameters.LootContextParamSet
 class net.minecraft.world.level.storage.loot.parameters.LootContextParamSets
 class net.minecraft.world.level.storage.loot.LootParams
+# 플러그인이 만든 전리품 표: 손 조각이 내용을 들고, 굴리기는 Paper 몸통이 아래 형식들로 한다(서버 데이터 팩 표는 서버 다리)
 class net.minecraft.world.level.storage.loot.LootTable
+ref net.minecraft.world.level.storage.loot.LootContext
+  getRandom
+ref net.minecraft.world.level.storage.loot.LootContext$Builder
+  <init>
+  withOptionalRandomSeed
+  create
+ref net.minecraft.world.level.storage.loot.LootPool
+ref net.minecraft.world.level.storage.loot.functions.LootItemFunction
+ref net.minecraft.world.level.storage.loot.functions.LootItemFunctions
+  compose
 # 길 종류 캐시(ServerLevel.pathTypesByPosCache — 설계 level-shim-roots-design 1.1): 손 하위 클래스 NmsPathTypeCache 가 늘 계산(서버 길찾기와 같은 답)
 ref net.minecraft.world.level.pathfinder.PathType
 ref net.minecraft.world.level.pathfinder.PathTypeCache
@@ -149,8 +160,11 @@ class net.minecraft.world.entity.boss.EnderDragonPart  owner=org.domi.furnace.co
   name = @hand
   parentMob = @hand
   size = @hand
+  getDimensions -> @hand pure
+  is -> @hand pure
 # 습격(ServerLevel.raids — 설계 level-shim-roots-design 1.2): 서버 습격을 비추는 손 보기. 틱·파도·저장은 서버(부르면 H7 덫)
 class net.minecraft.world.entity.raid.Raid
+  raidEvent:Lnet/minecraft/server/level/ServerBossEvent; => org.domi.furnace.compat.nms.NmsLiveBossEvent.raid port
 class net.minecraft.world.entity.raid.Raids
 # 지도 깃발 표식(MapItemSavedData#getBanners 가 서버 깃발 목록으로 만든다 — 지도 표식 쓰기 다리 2026-12-20)
 ref net.minecraft.world.level.saveddata.maps.MapBanner

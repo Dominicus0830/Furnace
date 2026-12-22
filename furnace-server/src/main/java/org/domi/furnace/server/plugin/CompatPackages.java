@@ -11,6 +11,7 @@ public final class CompatPackages {
     /** 이름 접두(점 표기). */
     static final List<String> PREFIXES = List.of(
             "org.bukkit.", "io.papermc.", "com.destroystokyo.",
+            "com.velocitypowered.natives.",
             "org.domi.furnace.compat.",
             "org.objectweb.asm.",
             "net.minecraft.");   // 호환 jar 의 getHandle NMS shim(H6). 서버 본체 클래스는 다른 이름이다

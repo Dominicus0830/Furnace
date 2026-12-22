@@ -296,6 +296,9 @@ public abstract non-sealed class Entity implements Rider {
         if (section != null) section.box(sectionSlot, b);
     }
 
+    /** 바닐라 {@code setBoundingBox}: 경계 상자만 바꾼다(다음 자리 옮김이 다시 만든다). */
+    public void setBoundingBox(AABB box) { bb = java.util.Objects.requireNonNull(box); }
+
     public boolean onGround() { return onGround; }
 
     public void setOnGround(boolean v) {
@@ -2488,6 +2491,8 @@ public abstract non-sealed class Entity implements Rider {
         if (org.domi.furnace.server.entity.view.EntityViewRules.isHiddenByDefaultBy(org.domi.furnace.server.entity.view.EntityViewRules.NO_PLUGIN, uuid)) tag.putBoolean("Bukkit.visibleByDefault", false);
         if (freezeLocked) tag.putBoolean("Paper.FreezeLock", true);
         if (spawnReason != null) tag.putString("Paper.SpawnReason", spawnReason);
+        if (spawnedViaMobSpawner) tag.putBoolean("Paper.FromMobSpawner", true);
+        if (fromNetherPortal) tag.putBoolean("Paper.FromNetherPortal", true);
         if (spawnOrigin != null) {   // Paper Entity#getOrigin: NBT Paper.Origin(x,y,z). 월드는 Paper 가 UUID 라 Furnace 는 차원 키를 따로 쓴다
             NbtList o = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_DOUBLE);
             for (double d : spawnOrigin) o.add(d);
@@ -2582,7 +2587,13 @@ public abstract non-sealed class Entity implements Rider {
             org.domi.furnace.server.entity.view.EntityViewRules.setHiddenByDefault(org.domi.furnace.server.entity.view.EntityViewRules.NO_PLUGIN, uuid, true, apiTasks(), false);
         }
         if (tag.contains("Paper.FreezeLock")) freezeLocked = tag.getBoolean("Paper.FreezeLock");
+        spawnedViaMobSpawner = tag.getBoolean("Paper.FromMobSpawner");
+        fromNetherPortal = tag.getBoolean("Paper.FromNetherPortal");
         if (tag.contains("Paper.SpawnReason")) spawnReason = tag.getString("Paper.SpawnReason");
+        if (spawnReason == null) {   // Paper: 이유가 없는 옛 저장은 스포너 표시·사라지지 않는 동물에서 짐작한다
+            boolean animal = this instanceof Mob m && (this instanceof Animal || this instanceof AbstractFish) && !m.removeWhenFarAway(0.0);
+            spawnReason = spawnedViaMobSpawner ? "SPAWNER" : animal && !tag.getBoolean("PersistenceRequired") ? "NATURAL" : "DEFAULT";
+        }
         if (tag.tags().get("Paper.Origin") instanceof NbtList o && o.size() == 3 && o.get(0) instanceof Double && o.get(1) instanceof Double && o.get(2) instanceof Double) {
             spawnOrigin = new double[] {(Double) o.get(0), (Double) o.get(1), (Double) o.get(2)};
             spawnOriginWorld = OriginWorld.read(tag);
@@ -2899,6 +2910,9 @@ public abstract non-sealed class Entity implements Rider {
 
     public java.util.UUID spawnOriginWorld() { return spawnOriginWorld; }
 
+    /** 호환 계층(Paper 필드 {@code origin}): 처음 자리를 바꾼다(null 이면 모름). */
+    public void spawnOrigin(double[] at) { spawnOrigin = at == null ? null : at.clone(); }
+
     /** 처음 레벨에 넣을 때 한 번(이미 있으면 그대로) — 바닐라 밖 Paper 규칙. */
     public void markOrigin(String dimension) {
         if (spawnOrigin != null) return;
@@ -2908,10 +2922,27 @@ public abstract non-sealed class Entity implements Rider {
 
     /** 플러그인 CreatureSpawnEvent 의 스폰 이유(CraftBukkit SpawnReason 이름). 레벨에 넣기 전에 정하며, 없으면 DEFAULT. */
     private String spawnReason;
+    /** Paper: 스포너(시련 스포너 포함)·네더 차원문 블록이 낳은 엔티티 표시(NBT Paper.FromMobSpawner·Paper.FromNetherPortal). */
+    public boolean spawnedViaMobSpawner, fromNetherPortal;
 
     public String spawnReason() { return spawnReason == null ? "DEFAULT" : spawnReason; }
 
     public Entity spawnReason(String reason) { spawnReason = reason; return this; }
+
+    /** 이번 스폰 이벤트에만 실을 이유(없으면 null) — Paper {@code addFreshEntity(entity, reason)} 의 이벤트는 엔티티가 든 이유가 아니라 이 인자를 싣는다. */
+    private String spawnEventReason;
+
+    /** 스폰 이벤트에 실을 이유. */
+    public String spawnEventReason() { return spawnEventReason == null ? spawnReason() : spawnEventReason; }
+
+    /** Paper {@code ServerLevel#addEntity(entity, reason)} 의 머리: 이유가 아직 없으면 이것이 되고, 이미 있으면(저장에서 읽음 …) 이벤트에만 싣는다. */
+    public void addingWithReason(String reason) {
+        if (spawnReason == null) spawnReason = reason;
+        spawnEventReason = reason;
+    }
+
+    /** 넣기가 끝났다 — 다시 넣을 때는 든 이유로 돌아간다. */
+    public void addedWithReason() { spawnEventReason = null; }
 
     @Override public boolean dismountForced() { return dismountForced; }
 

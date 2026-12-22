@@ -403,7 +403,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 "endermanTeleportTowards", "rangedAttack", "leashTo", "unleash", "setLootTable", "setLootSeed"}) {
             POLICY.put(ms + n, Policy.WRITE);
         }
-        for (String n : new String[] {"attribute", "defaultValue", "baseValue", "value", "modifiers", "modifier", "hasModifier"}) POLICY.put(ai + n, Policy.READ);
+        for (String n : new String[] {"attribute", "defaultValue", "baseValue", "value", "modifiers", "modifier", "hasModifier", "isPermanent"}) POLICY.put(ai + n, Policy.READ);
         for (String n : new String[] {"setBaseValue", "addModifier", "addTransientModifier", "setModifier", "removeModifier", "clearModifiers"}) POLICY.put(ai + n, Policy.WRITE);
     }
 
