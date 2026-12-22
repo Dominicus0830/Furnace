@@ -12,6 +12,12 @@ class DedicatedServer {
 
     public boolean isDedicatedServer() { return true; }
 
+    /** Paper: 플러그인 폴더(Bukkit 의 것과 같다). */
+    public java.io.File getPluginsFolder() { return org.bukkit.craftbukkit.CraftServer.INSTANCE.getPluginsFolder(); }
+
+    /** 창(GUI)은 띄우지 않는다. */
+    public boolean hasGui() { return false; }
+
     /** 바닐라 전용 서버와 같다: 콘솔 명령 결과를 관리자에게도 알린다. */
     @Override
     public boolean shouldInformAdmins() { return true; }

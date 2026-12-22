@@ -46,6 +46,9 @@ class PlayerList {
 
     public int getPlayerCount() { return CraftServer.INSTANCE.getOnlinePlayers().size(); }
 
+    /** 바닐라 saveAll: 접속자를 모두 저장한다. */
+    public void saveAll() { CraftServer.INSTANCE.savePlayers(); }
+
     public int getMaxPlayers() { return CraftServer.INSTANCE.getMaxPlayers(); }
 
     /** 바닐라: 콘솔에 한 줄, 그리고 모든 접속자에게(overlay 면 액션바 자리). */

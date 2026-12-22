@@ -53,6 +53,11 @@ class ServerCommonPacketListenerImpl {
         return !connection.isConnecting() && !connection.isConnected() || org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect(this);
     }
 
+    /** Paper: 내보내기를 잠깐 모았다 한꺼번에 보내는 최적화의 켜기·끄기. 여기서는 모으지 않아 할 일이 없다(보내는 패킷과 순서는 같다). */
+    public void suspendFlushing() {}
+
+    public void resumeFlushing() {}
+
     /** 호환 모듈 전용: 접속이 끝났다 — 연결의 가상 채널을 닫는다. */
     public void compatDisconnected() { connection.disconnected(); }
 
