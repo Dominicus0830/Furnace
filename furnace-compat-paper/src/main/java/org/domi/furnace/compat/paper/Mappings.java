@@ -690,6 +690,13 @@ final class Mappings {
                     boolean smith = f instanceof org.domi.furnace.api.event.inventory.SmithItemEvent;
                     org.bukkit.inventory.InventoryView view = CompatInventories.eventView(f.player(), () -> CompatInventories.view(f.player(), f.inventory(), f.menu(), f.cursor(),
                             recipe == null ? CompatInventories.Extras.NONE : new CompatInventories.Extras(recipe, false, null, null, null)));
+                    if (f instanceof org.domi.furnace.api.event.inventory.InventoryCreativeEvent cr) {
+                        var type = cr.slot() < 0 ? org.bukkit.event.inventory.InventoryType.SlotType.OUTSIDE   // Paper 의 칸 종류 나눔
+                                : cr.slot() >= 36 ? org.bukkit.event.inventory.InventoryType.SlotType.QUICKBAR
+                                : cr.slot() >= 5 && cr.slot() < 9 ? org.bukkit.event.inventory.InventoryType.SlotType.ARMOR
+                                : org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER;
+                        return new org.bukkit.event.inventory.InventoryCreativeEvent(view, type, cr.slot() < 0 ? -999 : cr.slot(), CompatItems.copyOf(cr.item()));
+                    }
                     int raw = f.slot();
                     var ct = CompatInventories.click(f.clickType(), raw, f.button());
                     org.domi.furnace.api.item.ItemStack hotbar = org.domi.furnace.api.item.ItemStack.EMPTY;
@@ -716,7 +723,13 @@ final class Mappings {
                     return ct == org.bukkit.event.inventory.ClickType.NUMBER_KEY || ct == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND
                             ? new org.bukkit.event.inventory.InventoryClickEvent(view, st, raw, ct, action, f.button())
                             : new org.bukkit.event.inventory.InventoryClickEvent(view, st, raw, ct, action);
-                }, (f, b) -> {});
+                }, (f, b) -> {
+                    if (f instanceof org.domi.furnace.api.event.inventory.InventoryCreativeEvent cr && b instanceof org.bukkit.event.inventory.InventoryCreativeEvent made) {
+                        var now = made.getCursor() == null ? org.domi.furnace.api.item.ItemStack.EMPTY : CompatItems.toFurnace(made.getCursor());
+                        if (!Objects.equals(now, cr.item())) cr.setItem(now);
+                        if (made.getResult() == org.bukkit.event.Event.Result.ALLOW) cr.allow();
+                    }
+                });
         EventBridge.reg(org.domi.furnace.api.event.inventory.InventoryClickEvent.class, org.bukkit.event.inventory.InventoryDragEvent.class,
                 f -> {
                     if (!CompatInventories.isDrag(f.clickType())) return null;

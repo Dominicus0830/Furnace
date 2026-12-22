@@ -2922,19 +2922,39 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 // 바닐라: 슬롯 1..45만, 개수·아이템 유효. 비정상 값은 다른 플레이어(공유 상자 경유)까지 클라이언트를 깨뜨린다.
                 Player cp = player;
                 boolean creative = cp != null && cp.gameMode() == org.domi.furnace.server.world.GameMode.CREATIVE && !cp.vitals().isDeadOrDying();
-                if (creative && slot >= 1 && slot < org.domi.furnace.server.entity.PlayerInventory.SIZE && validStack(stack)) {
-                    // 바닐라 handleSetCreativeModeSlot: 인벤토리 창의 칸에 놓고, 클라이언트가 이미 아는 값으로 받아들이고, 변경을 방송한다.
+                boolean inSlot = slot >= 1 && slot < org.domi.furnace.server.entity.PlayerInventory.SIZE;
+                boolean valid = validStack(stack);
+                // Paper InventoryCreativeEvent: 버리기(-) 는 늘, 칸 놓기는 그 칸의 지금 아이템과 다를 때
+                if (creative && (inSlot || slot < 0)) {
                     onLine(cp, r -> {   // 인벤토리 줄(A04)
                         if (cp.vitals().isDeadOrDying()) return;   // 큐에서 기다리는 사이 죽었다 — 사망 드롭 목록 뒤에 아이템이 생기지 않게
+                        var core = login.core;
+                        boolean changes = true;
+                        if (inSlot) {
+                            try (var menuHeld = cp.menuLock().hold()) {
+                                var now = cp.inventoryMenu().getSlot(slot).getItem();
+                                changes = !org.domi.furnace.server.menu.Stacks.matches(now, stack);
+                            }
+                        }
+                        var set = core == null || !changes ? new org.domi.furnace.server.plugin.GameEvents.CreativeSet(stack, false)
+                                : core.gameEvents().creativeSlot(cp, inSlot ? slot : -1, stack);
                         try (var menuHeld = cp.menuLock().hold()) {
                             var im = cp.inventoryMenu();
-                            im.getSlot(slot).setByPlayer(stack);
-                            im.setRemoteSlot(slot, stack);
-                            im.broadcastChanges();
+                            if (set == null) {   // 취소: 클라이언트가 놓은 것을 서버 값으로 되돌린다
+                                if (inSlot) im.sendAllDataToRemote();
+                                return;
+                            }
+                            if (!set.allow() && !valid) return;   // 바닐라: 검사를 못 넘는 값은 조용히 무시
+                            if (inSlot) {
+                                // 바닐라 handleSetCreativeModeSlot: 인벤토리 창의 칸에 놓고, 클라이언트가 이미 아는 값으로 받아들이고, 변경을 방송한다.
+                                im.getSlot(slot).setByPlayer(set.item());
+                                im.setRemoteSlot(slot, stack);
+                                im.broadcastChanges();
+                                return;
+                            }
                         }
+                        if (!set.item().isEmpty() && cp.tryCreativeDrop()) spawnDrop(set.item(), false, true);   // 크리에이티브 창 밖으로 버리기 — player.drop(stack, true)
                     });
-                } else if (creative && slot < 0 && validStack(stack) && !stack.isEmpty() && cp.tryCreativeDrop()) {
-                    spawnDrop(stack, false, true);   // 크리에이티브 창 밖으로 버리기 — player.drop(stack, true)
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON -> { // Use Item On: hand, pos, face, cursorXYZ, insideBlock, sequence
