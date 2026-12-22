@@ -23,11 +23,32 @@ public final class NmsChunks {
     private static volatile Cached cached;
     private static volatile BiomeTable biomes;
 
+    private static volatile java.util.function.Consumer<java.util.concurrent.atomic.AtomicInteger> entityCounter;
+
+    /** NMS {@code Entity.ENTITY_COUNTER} 를 채우는 곳(shim Entity 초기화 때 등록) — 지금 서버와, 다리를 새 서버에 맺을 때마다 서버 발급기를 건넨다. */
+    public static void bindEntityCounter(java.util.function.Consumer<java.util.concurrent.atomic.AtomicInteger> sink) {
+        entityCounter = sink;
+        if (org.domi.furnace.api.Furnace.serverOrNull() != null) giveEntityCounter(bridge());
+    }
+
+    private static void giveEntityCounter(ChunkInternals bridge) {
+        var sink = entityCounter;
+        if (sink == null) return;
+        try {
+            sink.accept(bridge.entityIdCounter());
+        } catch (UnsupportedOperationException stubBridge) {
+            // 번호 발급기가 없는 시험용 다리
+        }
+    }
+
     /** 서버의 청크 내부 다리(서버마다 처음 한 번 꺼낸다). */
     public static ChunkInternals bridge() {
         var server = org.domi.furnace.api.Furnace.server();
         Cached c = cached;
-        if (c == null || c.server != server) cached = c = new Cached(server, server.internals().chunks());
+        if (c == null || c.server != server) {
+            cached = c = new Cached(server, server.internals().chunks());
+            giveEntityCounter(c.bridge);
+        }
         return c.bridge;
     }
 

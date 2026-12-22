@@ -6,10 +6,10 @@
 //   비동기 이벤트(isAsync()==true): 어느 스레드에서든 불릴 수 있다. 처리기는 월드·엔티티 상태를 바로 만지지 말고 스케줄러로 넘긴다.
 //     이름이 Async 로 시작하는 이벤트(AsyncPlayerPreLoginEvent, AsyncPlayerConfigureEvent, AsyncChatEvent)가 여기에 해당한다. Paper 와 같다.
 //   연결 스레드 이벤트(isAsync()==false 지만 region/전역 스레드가 아니다): 그 플레이어 연결의 네트워크 스레드에서 불린다.
-//     PlayerHandshakeEvent, PlayerLoginEvent, PlayerCreateEvent, PlayerSpawnLocationEvent, PlayerJoinEvent, PlayerQuitEvent, PlayerRespawnEvent,
-//     채팅 명령의 PlayerCommandPreprocessEvent, PlayerChannelEvent, PluginMessageEvent, ServerListPingEvent 가 이에 해당한다.
+//     PlayerHandshakeEvent, PlayerLoginEvent, PlayerRespawnEvent, 채팅 명령의 PlayerCommandPreprocessEvent, PlayerChannelEvent, PluginMessageEvent, ServerListPingEvent 가 이에 해당한다.
 //     Paper 에서 동기인 이벤트이므로 옮겨 온 코드가 놀라지 않게 isAsync() 는 false 로 둔다.
 //     그래도 월드·엔티티 상태는 비동기 이벤트처럼 스케줄러(player.scheduler() 등)로 넘긴다.
+//     접속·퇴장(PlayerCreateEvent, PlayerSpawnLocationEvent, PlayerJoinEvent, PlayerQuitEvent)은 전역 스레드다 — openRegionAccess 로 월드를 바로 만질 수 있다.
 //     각 이벤트 문서가 발화 스레드를 적는다.
 package org.domi.furnace.api.event;
 

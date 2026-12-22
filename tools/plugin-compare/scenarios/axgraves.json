@@ -1,0 +1,15 @@
+{
+  "name": "axgraves",
+  "plugins": ["axgraves"],
+  "setup": ["op Tester"],
+  "steps": [
+    {"console": "give Tester diamond 5", "wait": 1000},
+    {"console": "give Tester iron_chestplate", "wait": 1000},
+    {"console": "kill Tester", "wait": 6000},
+    {"console": "tp Tester 0.5 -60 0.5", "wait": 3000},
+    {"useEntity": "armor_stand", "wait": 3000},
+    {"click": {"slot": 0}, "wait": 1500},
+    {"close": true},
+    {"chat": "/axgraves list", "wait": 2000}
+  ]
+}

@@ -77,6 +77,8 @@ public interface BlockLevel {
     int UPDATE_NEIGHBORS = 1, UPDATE_CLIENTS = 2, UPDATE_INVISIBLE = 4, UPDATE_IMMEDIATE = 8, UPDATE_KNOWN_SHAPE = 16,
             UPDATE_SUPPRESS_DROPS = 32, UPDATE_MOVE_BY_PISTON = 64, UPDATE_NONE = 4, UPDATE_ALL = 3, UPDATE_ALL_IMMEDIATE = 11,
             UPDATE_LIMIT = 512;
+    /** Paper 의 추가 플래그: 놓기 반응(onPlace)을 건너뛴다(Bukkit setBlockData(applyPhysics=false)). 바닐라는 쓰지 않는다. */
+    int UPDATE_SKIP_PLACE = 1024;
 
     boolean setBlock(Pos pos, int state, int flags, int recursionLeft);
 

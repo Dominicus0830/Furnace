@@ -45,6 +45,16 @@ public abstract class JavaPlugin extends PluginBase {
     /** Paper: 수명주기 관리자 — onEnable 이 끝나면 등록이 닫힌다. */
     private final io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> lifecycleEventManager =
             org.domi.furnace.compat.lifecycle.PluginLifecycleManager.forPlugin(this);
+    // Paper JavaPlugin 과 같은 이름·형식의 필드다. 플러그인이 리플렉션으로 읽고 바꾼다(EssentialsX 는 logger 를 갈아 끼운다) —
+    // 아래 접근자는 이 필드를 돌려줘야 바꾼 값이 보인다.
+    private org.bukkit.plugin.PluginLoader loader;
+    private Server server;
+    private File file;
+    private PluginDescriptionFile description;
+    private io.papermc.paper.plugin.configuration.PluginMeta pluginMeta;
+    private File dataFolder;
+    private ClassLoader classLoader;
+    private Logger logger;
     private FileConfiguration newConfig;
     private File configFile;
     private boolean naggable = true;
@@ -53,7 +63,7 @@ public abstract class JavaPlugin extends PluginBase {
         PluginInit i = PluginInit.take();
         if (i == null) throw new IllegalStateException("JavaPlugin requires to be created by Furnace's Bukkit compatibility loader");
         this.init = i;
-        this.configFile = new File(i.dataFolder(), "config.yml");
+        setUp();
     }
 
     /** Paper 시험용 초기화 생성자: 서버가 만든 플러그인에서는 쓸 수 없다. */
@@ -63,27 +73,41 @@ public abstract class JavaPlugin extends PluginBase {
             throw new IllegalStateException("Cannot use initialization constructor at runtime");
         }
         this.init = PluginInit.manual(description, java.util.logging.Logger.getLogger(description.getName()), dataFolder, file, this.getClass().getClassLoader());
-        this.configFile = new File(dataFolder, "config.yml");
+        setUp();
+    }
+
+    private void setUp() {
+        this.server = Bukkit.getServer();
+        this.file = init.jar();
+        this.description = init.description();
+        this.pluginMeta = init.description();
+        this.dataFolder = init.dataFolder();
+        this.classLoader = init.loader();
+        this.logger = init.logger();
+        this.configFile = new File(init.dataFolder(), "config.yml");
     }
 
     @Override
-    public final File getDataFolder() { return init.dataFolder(); }
+    public final File getDataFolder() { return dataFolder; }
 
     /** Paper: 모든 플러그인이 같은 위임 로더를 돌려준다. */
     @Override
     @Deprecated(forRemoval = true)
-    public final org.bukkit.plugin.PluginLoader getPluginLoader() { return LoaderHolder.INSTANCE; }
+    public final org.bukkit.plugin.PluginLoader getPluginLoader() {
+        if (loader == null) loader = LoaderHolder.INSTANCE;
+        return loader;
+    }
 
     private static final class LoaderHolder {
         static final org.bukkit.plugin.PluginLoader INSTANCE = new io.papermc.paper.plugin.manager.DummyBukkitPluginLoader();
     }
 
     @Override
-    public final PluginDescriptionFile getDescription() { return init.description(); }
+    public final PluginDescriptionFile getDescription() { return description; }
 
     /** Paper: plugin.yml 플러그인의 pluginMeta 는 설명 파일 그 자체. */
     @Override
-    public final io.papermc.paper.plugin.configuration.PluginMeta getPluginMeta() { return init.description(); }
+    public final io.papermc.paper.plugin.configuration.PluginMeta getPluginMeta() { return pluginMeta; }
 
     @Override
     public final io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> getLifecycleManager() { return lifecycleEventManager; }
@@ -125,7 +149,7 @@ public abstract class JavaPlugin extends PluginBase {
         if (resourcePath == null || resourcePath.isEmpty()) throw new IllegalArgumentException("ResourcePath cannot be null or empty");
         resourcePath = resourcePath.replace('\\', '/');
         InputStream in = getResource(resourcePath);
-        if (in == null) throw new IllegalArgumentException("The embedded resource '" + resourcePath + "' cannot be found in " + init.jar());
+        if (in == null) throw new IllegalArgumentException("The embedded resource '" + resourcePath + "' cannot be found in " + file);
         File outFile = new File(getDataFolder(), resourcePath);
         // 데이터 폴더 밖으로 나가는 경로(../)는 막는다
         try {
@@ -151,7 +175,7 @@ public abstract class JavaPlugin extends PluginBase {
     @Override
     public InputStream getResource(String filename) {
         if (filename == null) throw new IllegalArgumentException("Filename cannot be null");
-        return init.loader().getResourceAsStream(filename);
+        return classLoader.getResourceAsStream(filename);
     }
 
     /** jar 안의 텍스트 파일(없으면 null). Paper 와 같이 protected final. */
@@ -161,12 +185,12 @@ public abstract class JavaPlugin extends PluginBase {
     }
 
     /** Paper 와 같이 덮어쓸 수 있다(final 아님). */
-    protected File getFile() { return init.jar(); }
+    protected File getFile() { return file; }
 
-    protected final ClassLoader getClassLoader() { return init.loader(); }
+    protected final ClassLoader getClassLoader() { return classLoader; }
 
     @Override
-    public final Server getServer() { return Bukkit.getServer(); }
+    public final Server getServer() { return server != null ? server : Bukkit.getServer(); }
 
     @Override
     public final boolean isEnabled() { return init.owner() != null && init.owner().isEnabled(); }
@@ -188,7 +212,7 @@ public abstract class JavaPlugin extends PluginBase {
 
     /** Paper 는 final 이 아니다 — 자기 로거를 돌려주도록 덮어쓰는 플러그인(Multiverse·LagFixer 등)이 있다. */
     @Override
-    public Logger getLogger() { return init.logger(); }
+    public Logger getLogger() { return logger; }
 
     /**
      * Paper: 켜짐 상태를 바꾼다. Furnace 에서는 플러그인 관리자의 켜기·끄기로 넘겨(FurnacePlugin#setEnabled) 수명 함수와
