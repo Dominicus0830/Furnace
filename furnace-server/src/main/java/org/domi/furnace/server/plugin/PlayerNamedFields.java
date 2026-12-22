@@ -65,6 +65,12 @@ public final class PlayerNamedFields {
         put("LivingEntity#autoSpinAttackItemStack", p -> p.autoSpinAttackItem == null ? null : ApiConvert.item(p.autoSpinAttackItem),
                 (p, v) -> p.autoSpinAttackItem = v == null ? null : ApiConvert.item((org.domi.furnace.api.item.ItemStack) v));
         put("ServerPlayer#isChangingDimension", p -> p.changingDimension, (p, v) -> p.changingDimension = (Boolean) v);
+        // 던져 둔 낚시찌: 쓰기는 이 플레이어의 레벨이 보는 낚시찌만
+        put("Player#fishing", p -> p.fishing == null ? null : p.fishing.uuid(), (p, v) -> {
+            Object hook = v == null || p.currentLevel == null ? null : p.currentLevel.entities().get((java.util.UUID) v);
+            if (v != null && !(hook instanceof org.domi.furnace.server.entity.FishingHook)) throw new IllegalArgumentException("Player#fishing: no fishing hook " + v + " in this region");
+            p.fishing = (org.domi.furnace.server.entity.FishingHook) hook;
+        });
         put("ServerPlayer#wonGame", p -> p.wonGame, (p, v) -> p.wonGame = (Boolean) v);
         put("ServerPlayer#enteredNetherPosition", p -> p.enteredNetherPosition == null ? null : p.enteredNetherPosition.clone(),
                 (p, v) -> p.enteredNetherPosition = v == null ? null : ((double[]) v).clone());

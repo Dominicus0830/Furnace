@@ -834,7 +834,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         tag.putString("id", id);
         var bolt = (org.domi.furnace.server.entity.LightningBolt) org.domi.furnace.server.entity.Entities.load(level, tag);
         bolt.moveTo(at.x(), at.y(), at.z(), 0f, 0f);
-        bolt.setVisualOnly(effect);
+        bolt.setEffect(effect);
         level.strikeLightning(bolt, GameEvents.LIGHTNING_CUSTOM);
         return EntityHandle.of(host, bolt);
     }

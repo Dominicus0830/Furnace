@@ -38,3 +38,5 @@
 | Parrot flap·oFlap·flapSpeed·oFlapSpeed·flapping | Paper 는 `calculateFlapping`, 서버는 `aiStep` 안에 펴 씀 | 부르는 자리·순서·식이 같음 |
 | ServerPlayer isChangingDimension | 서버 플레이어는 엔티티 폴더의 `ServerPlayer` 가 아니라 `Player`·`PlayerVitals` | 접속한 플레이어 표(`PlayerNamedFields`)가 그 칸을 읽고 쓴다. ServerPlayer 의 칸은 모두 증명기 대상 밖이다 |
 | ServerPlayer lastSentHealth·lastSentFood·lastSentExp·newExp·newLevel·newTotalExp·keepLevel·spawnExtraParticlesOnFall·containerCounter·timeOffset·relativeTime·levitationStartTime | 위와 같이 서버 엔티티 클래스가 아님 | 까닭과 서버 칸은 [플레이어 자체 값 설계](../../compat/player-own-values-2026-12-22.md) |
+| ShoulderRidingEntity rideCooldownCounter | 서버에 `ShoulderRidingEntity` 클래스가 없음 | 바닐라에서 이 형은 앵무새뿐이라 서버 `Parrot` 이 든다. 틱마다 1 더하기, 100 넘으면 앉기가 같다 |
+| AbstractArrow·LightningBolt·FireworkRocketEntity·Creeper·MushroomCow·Panda·ZombieVillager·Interaction·Mob·Player 의 ⑧ 묶음 필드 | 값의 형이 서버와 달라 증명기 대상 밖 | 필드마다 주고받는 꼴은 [몹 값 설계](../../compat/mob-values-2026-12-22.md) |

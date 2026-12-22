@@ -111,6 +111,17 @@ public class Interaction extends Entity {
 
     public long lastInteractionTime() { return interactionTime; }
 
+    /** 호환 필드 연결({@code attack}·{@code interaction}): 플레이어(null 이면 기록 없음)와 게임 시각. */
+    public void lastAttack(java.util.UUID player, long time) {
+        attackPlayer = player == null ? null : uuidInts(player);
+        attackTime = time;
+    }
+
+    public void lastInteraction(java.util.UUID player, long time) {
+        interactionPlayer = player == null ? null : uuidInts(player);
+        interactionTime = time;
+    }
+
     private static java.util.UUID fromInts(int[] u) {
         return u == null ? null : new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
     }

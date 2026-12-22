@@ -46,6 +46,15 @@ public abstract class AbstractArrow extends Projectile {
     private java.util.Set<Integer> piercedEntities;
     /** 관통으로 죽인 생물들(killed_by_crossbow 용 — 관통 화살이 처음 맞을 때 만든다). */
     private java.util.List<Rider> piercedAndKilled;
+
+    /** 호환 필드 연결({@code piercingIgnoreEntityIds}·{@code piercedAndKilledEntities}): 없으면 null, 돌려주는 모음은 사본. */
+    public java.util.Set<Integer> piercedEntityIds() { return piercedEntities == null ? null : new java.util.LinkedHashSet<>(piercedEntities); }
+
+    public void piercedEntityIds(java.util.Set<Integer> ids) { piercedEntities = ids == null ? null : new java.util.HashSet<>(ids); }
+
+    public java.util.List<Rider> piercedAndKilled() { return piercedAndKilled == null ? null : new java.util.ArrayList<>(piercedAndKilled); }
+
+    public void piercedAndKilled(java.util.List<Rider> killed) { piercedAndKilled = killed == null ? null : new java.util.ArrayList<>(killed); }
     protected ItemStack pickupItem = ItemStack.EMPTY;
     /** 쏜 무기(firedFromWeapon) — 힘·밀어내기 계산용. 무기 없이 생긴 화살은 null. */
     private ItemStack firedFromWeapon;
