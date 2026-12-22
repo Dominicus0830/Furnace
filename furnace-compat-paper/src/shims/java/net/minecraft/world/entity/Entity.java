@@ -211,7 +211,7 @@ class Entity {
     private volatile RemovalReason gone;
 
     /** 호환 모듈 전용 — 이 shim 이 지웠으면 그 이유, 아니면 null. */
-    public final RemovalReason furnaceGone() { return gone; }
+    public RemovalReason furnaceGone() { return gone; }
 
     private org.domi.furnace.api.world.World furnaceWorld() { return ((CraftWorld) getBukkitEntity().getWorld()).furnaceHandle(); }
 
