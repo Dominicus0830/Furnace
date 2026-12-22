@@ -934,6 +934,12 @@ public interface GameEvents {
     /** 블록을 놓을 수 있는지 판정한 뒤(BlockCanBuildEvent): 처리기가 정한 값. who 는 플레이어가 아니면 null. */
     default boolean blockCanBuild(String dimension, org.domi.furnace.server.block.Pos pos, Object who, int state, boolean canBuild, int hand) { return canBuild; }
 
+    /** 가위로 블록을 깎기 직전(PlayerShearBlockEvent): 떨어질 아이템, 취소면 null. */
+    default java.util.List<ItemStack> shearBlock(String dimension, org.domi.furnace.server.block.Pos pos, Player who, ItemStack shears, int hand,
+                                                 java.util.List<ItemStack> drops) {
+        return drops;
+    }
+
     /** 스펀지 흡수를 듣는 처리기가 있는가. */
     default boolean wantsSpongeAbsorb() { return false; }
 

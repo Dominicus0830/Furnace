@@ -306,6 +306,29 @@ class CancelResyncE2ETest {
     }
 
     @Test
+    void shearingAPumpkinCanBeCancelledOrDropSomethingElse() throws Exception {
+        var cancel = new java.util.concurrent.atomic.AtomicBoolean(true);
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.block.PlayerShearBlockEvent.class, e -> {
+            log.add(e.item().type() + "|" + e.drops().get(0).type() + "x" + e.drops().get(0).amount());
+            e.setCancelled(cancel.get());
+            e.setDrops(List.of());
+        });
+        give(HOT0, "minecraft:pumpkin", 1);
+        useItemOn(0, gx, GY, gz, 1, 7);
+        await(BlockChangedAck.ID, k -> true, "ack");
+        give(HOT0, "minecraft:shears", 1);
+        useItemOn(0, gx, GY + 1, gz, 4, 8);
+        await(BlockChangedAck.ID, k -> true, "ack 2");
+        assertEquals(B.defaultState("minecraft:pumpkin"), blockAt(gx, GY + 1, gz), "취소하면 그대로");
+        cancel.set(false);
+        useItemOn(0, gx, GY + 1, gz, 4, 9);
+        await(BlockChangedAck.ID, k -> true, "ack 3");
+        assertTrue(blockAt(gx, GY + 1, gz) != B.defaultState("minecraft:pumpkin"), "깎인다");
+        assertEquals(List.of("minecraft:shears|minecraft:pumpkin_seedsx4", "minecraft:shears|minecraft:pumpkin_seedsx4"), log);
+    }
+
+    @Test
     void blockPlaceWithoutCancelStillConsumes() throws Exception {
         give(HOT0, "minecraft:stone", 5);
         useItemOn(0, gx, GY, gz, 1, 7);

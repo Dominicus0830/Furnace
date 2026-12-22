@@ -236,6 +236,8 @@ class EventBridgeTest {
                     List.of(new org.domi.furnace.api.world.BlockSnapshot(w, new BlockPos(2, 64, 2), org.domi.furnace.api.world.BlockData.of("minecraft:air")))));
             fire.put(org.bukkit.event.block.BlockCanBuildEvent.class, () -> new org.domi.furnace.api.event.block.BlockCanBuildEvent(w, new BlockPos(1, 64, 2),
                     null, org.domi.furnace.api.world.BlockData.of("minecraft:stone"), true, false));
+            fire.put(io.papermc.paper.event.block.PlayerShearBlockEvent.class, () -> new org.domi.furnace.api.event.block.PlayerShearBlockEvent(w, new BlockPos(1, 64, 2),
+                    p, org.domi.furnace.api.item.ItemStack.of("minecraft:shears"), false, List.of()));
             fire.put(org.bukkit.event.block.BlockCookEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceSmeltEvent(w, bp, "minecraft:furnace",
                     org.domi.furnace.api.item.ItemStack.of("minecraft:iron_ore"), org.domi.furnace.api.item.ItemStack.of("minecraft:iron_ingot")));
 

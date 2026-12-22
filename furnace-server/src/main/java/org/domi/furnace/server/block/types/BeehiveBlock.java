@@ -78,8 +78,13 @@ public class BeehiveBlock extends BaseEntityBlock {
         boolean used = false;
         if (HONEY_LEVEL.intValue(state) >= MAX_HONEY_LEVELS) {
             if (B.holds(stack, "shears")) {
+                var drops = java.util.List.of(B.stack("honeycomb", 3));
+                if (player.handle() instanceof Player p) {
+                    drops = level.gameEvents().shearBlock(level.dimension(), pos, p, stack, hand, drops);
+                    if (drops == null) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+                }
                 level.playSound(player, player.x(), player.y(), player.z(), "minecraft:block.beehive.shear", "blocks", 1.0F, 1.0F);
-                dropHoneycomb(level, pos);
+                for (ItemStack drop : drops) level.popResource(pos, drop);
                 org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level, player, hand, stack, 1);
                 used = true;
                 level.gameEvent("minecraft:shear", pos, player, -1);

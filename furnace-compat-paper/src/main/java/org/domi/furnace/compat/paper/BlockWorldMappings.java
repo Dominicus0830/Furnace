@@ -195,5 +195,18 @@ final class BlockWorldMappings {
                         CompatBlockData.of(f.data()), f.isBuildable(), f.offHand() ? org.bukkit.inventory.EquipmentSlot.OFF_HAND : org.bukkit.inventory.EquipmentSlot.HAND),
                 (f, b) -> f.setBuildable(b.isBuildable()),
                 (f, b) -> b.setBuildable(f.isBuildable()));
+        // PlayerShearBlockEvent: 취소와 떨어질 아이템 목록
+        EventBridge.reg(org.domi.furnace.api.event.block.PlayerShearBlockEvent.class, io.papermc.paper.event.block.PlayerShearBlockEvent.class,
+                f -> {
+                    var drops = new java.util.ArrayList<org.bukkit.inventory.ItemStack>();
+                    for (var item : f.drops()) drops.add(CompatItems.copyOf(item));
+                    return new io.papermc.paper.event.block.PlayerShearBlockEvent(Compat.player(f.player()), Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item()),
+                            f.offHand() ? org.bukkit.inventory.EquipmentSlot.OFF_HAND : org.bukkit.inventory.EquipmentSlot.HAND, drops);
+                },
+                (f, b) -> {
+                    var now = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>();
+                    for (var item : b.getDrops()) now.add(CompatItems.toFurnace(item));
+                    if (!now.equals(f.drops())) f.setDrops(now);
+                });
     }
 }

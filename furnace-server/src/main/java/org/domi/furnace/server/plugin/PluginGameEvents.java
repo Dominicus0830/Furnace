@@ -134,6 +134,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCraftItem;
     private final EventBusImpl.Flag wSmithItem;
     private final EventBusImpl.Flag wSpongeAbsorb;
+    private final EventBusImpl.Flag wShearBlock;
     private final EventBusImpl.Flag wCanBuild;
     private final EventBusImpl.Flag wInventoryCreative;
     private final EventBusImpl.Flag wFurnaceExtract;
@@ -384,6 +385,7 @@ public final class PluginGameEvents implements GameEvents {
         wStructureGrow = b.flag(org.domi.furnace.api.event.world.StructureGrowEvent.class);
         wSpongeAbsorb = b.flag(org.domi.furnace.api.event.block.SpongeAbsorbEvent.class);
         wCanBuild = b.flag(org.domi.furnace.api.event.block.BlockCanBuildEvent.class);
+        wShearBlock = b.flag(org.domi.furnace.api.event.block.PlayerShearBlockEvent.class);
         wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
         wBlockDispenseArmor = b.flag(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class);
         wBlockPreDispense = b.flag(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class);
@@ -2293,6 +2295,17 @@ public final class PluginGameEvents implements GameEvents {
         var reg = host.core().world().blockRegistry();
         return bus().call(new org.domi.furnace.api.event.block.BlockCanBuildEvent(dimension, bp(pos), who instanceof Player p ? host.player(p) : null,
                 ApiConvert.block(state, reg), canBuild, hand == org.domi.furnace.server.block.BlockActor.OFF_HAND)).isBuildable();
+    }
+
+    @Override
+    public java.util.List<ItemStack> shearBlock(String dimension, org.domi.furnace.server.block.Pos pos, Player who, ItemStack shears, int hand,
+                                                java.util.List<ItemStack> drops) {
+        if (!wShearBlock.on()) return drops;
+        var api = drops.stream().map(s -> ApiConvert.item(s, items())).toList();
+        var ev = bus().call(new org.domi.furnace.api.event.block.PlayerShearBlockEvent(dimension, bp(pos), host.player(who), ApiConvert.item(shears, items()),
+                hand == org.domi.furnace.server.block.BlockActor.OFF_HAND, api));
+        if (ev.isCancelled()) return null;
+        return ev.drops().equals(api) ? drops : ev.drops().stream().map(s -> ApiConvert.item(s, items())).toList();
     }
 
     @Override
