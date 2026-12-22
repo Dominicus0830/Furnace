@@ -42,6 +42,11 @@ class NamedFieldsSpecTest {
 
     /** 서버에 같은 이름 클래스가 없고 다른 서버 객체의 칸을 보기가 조작으로 읽고 쓰는 칸 → 그 서버 클래스·필드(있는지만 본다). ItemCooldowns 는 서버 플레이어가 표를 든다(2026-12-21). */
     private static final Map<String, String[]> ELSEWHERE = Map.ofEntries(
+            // 드래곤 전투: 형이 다른 값은 DragonFightCalls 가 바꿔 읽고 쓴다
+            Map.entry("EndDragonFight#dragonUUID", new String[] {"org.domi.furnace.server.entity.EndDragonFight", "dragonUUID"}),
+            Map.entry("EndDragonFight#portalLocation", new String[] {"org.domi.furnace.server.entity.EndDragonFight", "portalLocation"}),
+            Map.entry("EndDragonFight#respawnStage", new String[] {"org.domi.furnace.server.entity.EndDragonFight", "respawnStage"}),
+            Map.entry("EndDragonFight#respawnCrystals", new String[] {"org.domi.furnace.server.entity.EndDragonFight", "respawnCrystals"}),
             Map.entry("ItemCooldowns#cooldowns", new String[] {"org.domi.furnace.server.entity.Player", "cooldowns"}),
             Map.entry("ItemCooldowns#tickCount", new String[] {"org.domi.furnace.server.entity.Player", "cooldownTick"}),
             // 명령 블록 상태(2026-12-21): 보기가 서버 BaseCommandBlock 의 칸을 EntityEdit.OnCommandBlock 으로 읽고 쓴다(글 칸은 Component ↔ Text 로 바꾼다)

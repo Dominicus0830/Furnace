@@ -59,14 +59,14 @@ public class SkeletonHorse extends AbstractHorse {
 
     public void setTrapTime(int v) { trapTime = v; }
 
-    private final TrapGoal trapGoal = new TrapGoal(this);
+    private final TrapGoal skeletonTrapGoal = new TrapGoal(this);
 
     /** setTrap: 바뀔 때 덫 목표를 넣거나(우선순위 1) 뺀다. */
     public void setTrap(boolean v) {
         if (v == isTrap) return;
         isTrap = v;
-        if (v) goalSelector.addGoal(1, trapGoal);
-        else goalSelector.removeGoal(trapGoal);
+        if (v) goalSelector.addGoal(1, skeletonTrapGoal);
+        else goalSelector.removeGoal(skeletonTrapGoal);
     }
 
     /** 바닐라 SkeletonTrapGoal. */

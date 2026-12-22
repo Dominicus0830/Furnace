@@ -147,8 +147,11 @@ class net.minecraft.world.entity.boss.EnderDragonPart  owner=org.domi.furnace.co
   name = @hand
   parentMob = @hand
   size = @hand
+  getDimensions -> @hand pure
+  is -> @hand pure
 # 습격(ServerLevel.raids — 설계 level-shim-roots-design 1.2): 서버 습격을 비추는 손 보기. 틱·파도·저장은 서버(부르면 H7 덫)
 class net.minecraft.world.entity.raid.Raid
+  raidEvent:Lnet/minecraft/server/level/ServerBossEvent; => org.domi.furnace.compat.nms.NmsLiveBossEvent.raid port
 class net.minecraft.world.entity.raid.Raids
 # 지도 깃발 표식(MapItemSavedData#getBanners 가 서버 깃발 목록으로 만든다 — 지도 표식 쓰기 다리 2026-12-20)
 ref net.minecraft.world.level.saveddata.maps.MapBanner

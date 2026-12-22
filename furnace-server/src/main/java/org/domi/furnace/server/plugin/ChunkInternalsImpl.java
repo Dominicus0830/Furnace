@@ -283,6 +283,19 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public Object dragonFightFieldNow(org.domi.furnace.api.world.DragonFightAccess fight, String field) { return DragonFightCalls.read(((DragonFightAccessImpl) fight).fight(), field); }
+
+    @Override
+    public void dragonFightFieldNow(org.domi.furnace.api.world.DragonFightAccess fight, String field, Object value) {
+        DragonFightCalls.write(((DragonFightAccessImpl) fight).fight(), field, value);
+    }
+
+    @Override
+    public Object dragonFightCallNow(org.domi.furnace.api.world.DragonFightAccess fight, ChunkInternals.DragonFightCall c) {
+        return DragonFightCalls.call(((DragonFightAccessImpl) fight).fight(), c);
+    }
+
+    @Override
     public org.domi.furnace.api.world.RaidInfo raidStartNow(org.domi.furnace.api.world.World world, java.util.UUID player, BlockPos pos) {
         return handle(world).raidStartNow(player, pos);
     }
@@ -1344,6 +1357,23 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.OnDragonPhase d -> {
                 if (!(e instanceof org.domi.furnace.server.entity.EnderDragon dragon)) throw new IllegalArgumentException("not an ender dragon: " + e);
                 var phases = dragon.getPhaseManager();
+                switch (d.op()) {   // 단계가 아니라 드래곤 자신의 조작
+                    case "hasFight" -> { return dragon.getDragonFight() != null; }
+                    case "setFight" -> {
+                        var fight = d.id() == 0 ? null : dragon.level().dragonFight();
+                        if (d.id() != 0 && fight == null) throw new IllegalArgumentException("the region of this dragon has no dragon fight");
+                        dragon.setDragonFight(fight);
+                        return null;
+                    }
+                    case "closestNode" -> { return d.vec() == null ? dragon.findClosestNode() : dragon.findClosestNode(d.vec()[0], d.vec()[1], d.vec()[2]); }
+                    case "findPath" -> {
+                        var end = d.vec().length == 1 ? null : new org.domi.furnace.server.entity.ai.navigation.Node((int) d.vec()[1], (int) d.vec()[2], (int) d.vec()[3]);
+                        dragon.findClosestNode();   // 노드 24개가 아직이면 만든다(바닐라는 만들기 전이면 NullPointerException)
+                        return NavBridge.toValue(dragon.findPath(d.id(), (int) d.vec()[0], end));
+                    }
+                    case "checkWalls" -> { return dragon.checkWalls(new org.domi.furnace.server.entity.AABB(d.vec()[0], d.vec()[1], d.vec()[2], d.vec()[3], d.vec()[4], d.vec()[5])); }
+                    default -> { }
+                }
                 if (!d.op().equals("id") && (d.id() < 0 || d.id() >= org.domi.furnace.server.entity.DragonPhase.COUNT)) throw new IllegalArgumentException("no dragon phase " + d.id());
                 return switch (d.op()) {
                     case "id" -> phases.getCurrentPhase().id();
