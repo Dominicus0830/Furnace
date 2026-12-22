@@ -23,7 +23,15 @@ public final class PacketDelivery {
 
     private PacketDelivery() {}
 
-    public static void deliver(Player p, Packet<?> packet) {
+    public static void deliver(Player p, Packet<?> packet) { deliver(p, packet, null); }
+
+    /** {@link #deliver} 와 같지만 그 접속의 파이프라인 처리기를 이미 지난 패킷이다 — 처리기에 다시 보이지 않는다. */
+    public static void deliverPastHandlers(Player p, Packet<?> packet) {
+        deliver(p, packet, org.domi.furnace.api.internal.Internals.get().connection(p));
+    }
+
+    /** past 가 있으면 처리기 걸개를 건너뛰어 보내고, 없으면 ProtocolLib 다리가 다시 보이지 않게 표지를 붙여 보낸다. */
+    private static void deliver(Player p, Packet<?> packet, org.domi.furnace.api.internal.ConnectionInternals past) {
         if (packet == null) return;   // 바닐라 Connection#send 는 null 을 그대로 내려보내다 인코딩에서 실패한다 — 여기서는 보낼 것이 없다
         if (packet instanceof BundlePacket<?> bundle) {
             List<ClientboundPacket> out = new ArrayList<>();
@@ -33,6 +41,10 @@ public final class PacketDelivery {
                     throw new IllegalArgumentException("a bundle cannot contain a bundle (vanilla also fails to encode the inner bundle and drops the connection)");
                 }
                 out.add(convert(sub));
+            }
+            if (past != null) {
+                past.sendBundlePastTap(out);
+                return;
             }
             for (ClientboundPacket c : out) DeliveredPackets.mark(c);
             p.sendPacketBundle(out.toArray(ClientboundPacket[]::new));
@@ -45,6 +57,10 @@ public final class PacketDelivery {
             return;
         }
         ClientboundPacket c = convert(packet);
+        if (past != null) {
+            past.sendPastTap(c);
+            return;
+        }
         DeliveredPackets.mark(c);
         p.sendPacket(c);
     }

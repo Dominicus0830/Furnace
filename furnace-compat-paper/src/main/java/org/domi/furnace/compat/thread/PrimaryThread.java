@@ -64,6 +64,18 @@ public final class PrimaryThread {
         return Scope.INSTANCE;
     }
 
+    /** 네트워크 스레드에서: {@link #enter()} 표시를 잠깐 가리고 작업을 돌린다(표시 없이 돌아야 하는 처리기용). 전역 스레드의 빌림 구간은 건드리지 않는다. */
+    public static void withoutMark(Runnable task) {
+        int[] d = DEPTH.get();
+        int held = d[0];
+        d[0] = 0;
+        try {
+            task.run();
+        } finally {
+            d[0] = held;
+        }
+    }
+
     /** 전역 스레드면 region 빌림 구간을 연다(서버가 없거나 다른 스레드면 빈 손잡이). */
     private static GlobalScheduler.RegionAccess openAccess() {
         try {

@@ -87,6 +87,9 @@ public final class CompatInventories {
             case FURNACE, BLAST_FURNACE, SMOKER -> {
                 return new CraftInventoryView(p, new CraftInventoryFurnace(cells, type, BlockInventories.cookingKind(type), () -> null), type, title, cursor);
             }
+            case CARTOGRAPHY -> {
+                return new CraftInventoryView(p, new org.bukkit.craftbukkit.inventory.CraftInventoryCartography(SnapshotInventory.slots(key, contents, top)), type, title, cursor);
+            }
             default -> {
                 return new CraftInventoryView(p, plain, type, title, cursor);
             }

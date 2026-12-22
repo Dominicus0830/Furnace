@@ -80,6 +80,16 @@ public final class ServerboundBridge {
 
     public static boolean supports(PacketType<?> t) { return refusal(t) == null; }
 
+    /** 같은 값인가: 서명 있는 채팅은 레코드 equals 가 byte[] 를 객체로 비교하므로 내용으로 본다(PR #389 검토 S2). */
+    public static boolean same(ServerboundPacket a, ServerboundPacket b) {
+        if (a instanceof org.domi.furnace.api.packet.serverbound.ServerboundChatPacket x && b instanceof org.domi.furnace.api.packet.serverbound.ServerboundChatPacket y) {
+            return x.message().equals(y.message()) && x.timestamp().equals(y.timestamp()) && x.salt() == y.salt()
+                    && java.util.Arrays.equals(x.signature(), y.signature()) && x.lastSeenOffset() == y.lastSeenOffset()
+                    && x.lastSeenAcknowledged() == y.lastSeenAcknowledged();
+        }
+        return a.equals(b);
+    }
+
     private static final Set<PacketType<?>> TYPED = Set.of(PacketTypes.Serverbound.CHAT_COMMAND, PacketTypes.Serverbound.CHAT,
             PacketTypes.Serverbound.CLIENT_COMMAND, PacketTypes.Serverbound.CLIENT_INFORMATION, PacketTypes.Serverbound.INTERACT,
             PacketTypes.Serverbound.MOVE_PLAYER, PacketTypes.Serverbound.PLAYER_ACTION, PacketTypes.Serverbound.PLAYER_COMMAND,

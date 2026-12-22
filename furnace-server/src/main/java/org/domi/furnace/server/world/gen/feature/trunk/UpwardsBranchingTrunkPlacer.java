@@ -2,6 +2,7 @@ package org.domi.furnace.server.world.gen.feature.trunk;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.domi.furnace.server.world.gen.carver.WorldgenRandom;
 import org.domi.furnace.server.world.gen.feature.BlockPos;
 import org.domi.furnace.server.world.gen.feature.FeatureWorldView;
@@ -11,24 +12,27 @@ import org.domi.furnace.server.world.gen.feature.TreeIntProvider;
 
 // vanilla UpwardsBranchingTrunkPlacer 포팅 (맹그로브 등). 몸통을 곧게 올리며 매 로그마다 확률적으로
 // 곁가지를 낸다.
-//
-// canGrowThrough(#minecraft:mangrove_logs_can_grow_through)는 의도적으로 구현하지 않음 —
-// worldgen-oracle의 OracleMain이 이 태그를 바인딩하지 않아(datagen 모드 미바인딩 태그는 공집합)
-// oracle(ground truth) 기준으로도 이 분기는 항상 false이므로, 표준 validTreePos만으로 oracle과
-// byte-exact 일치한다(result.md Caveats 참조).
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.feature.trunkplacers.UpwardsBranchingTrunkPlacer")
 public final class UpwardsBranchingTrunkPlacer extends TrunkPlacer {
     private final TreeIntProvider extraBranchSteps;
     private final float placeBranchPerLogProbability;
     private final TreeIntProvider extraBranchLength;
+    private final Set<Integer> canGrowThrough;   // can_grow_through 의 전 상태
 
     public UpwardsBranchingTrunkPlacer(
             int baseHeight, int heightRandA, int heightRandB,
-            TreeIntProvider extraBranchSteps, float placeBranchPerLogProbability, TreeIntProvider extraBranchLength) {
+            TreeIntProvider extraBranchSteps, float placeBranchPerLogProbability, TreeIntProvider extraBranchLength,
+            Set<Integer> canGrowThrough) {
         super(baseHeight, heightRandA, heightRandB);
         this.extraBranchSteps = extraBranchSteps;
         this.placeBranchPerLogProbability = placeBranchPerLogProbability;
         this.extraBranchLength = extraBranchLength;
+        this.canGrowThrough = canGrowThrough;
+    }
+
+    @Override
+    protected boolean validTreePos(FeatureWorldView view, BlockPos pos, TreeConfig config) {
+        return super.validTreePos(view, pos, config) || canGrowThrough.contains(view.getBlock(pos.x(), pos.y(), pos.z()));
     }
 
     @Override
@@ -38,14 +42,14 @@ public final class UpwardsBranchingTrunkPlacer extends TrunkPlacer {
 
         for (int i = 0; i < height; i++) {
             int y = origin.y() + i;
-            boolean placed = placeLog(view, new BlockPos(origin.x(), y, origin.z()), config, logs);
+            boolean placed = placeLog(view, random, new BlockPos(origin.x(), y, origin.z()), config, logs);
             if (placed && i < height - 1 && random.nextFloat() < placeBranchPerLogProbability) {
                 TreeFeature.Direction dir = TreeFeature.getRandomDirection(random);
                 int sampleA = extraBranchLength.sample(random);
                 int sampleB = extraBranchLength.sample(random);
                 int max = Math.max(0, sampleA - sampleB - 1);
                 int steps = extraBranchSteps.sample(random);
-                placeBranch(view, config, logs, list, origin.x(), origin.z(), height, y, dir, max, steps);
+                placeBranch(view, random, config, logs, list, origin.x(), origin.z(), height, y, dir, max, steps);
             }
             if (i == height - 1) {
                 list.add(new FoliageAttachment(new BlockPos(origin.x(), y + 1, origin.z()), 0, false));
@@ -56,7 +60,7 @@ public final class UpwardsBranchingTrunkPlacer extends TrunkPlacer {
     }
 
     private void placeBranch(
-            FeatureWorldView view, TreeConfig config, List<BlockPos> logs, List<FoliageAttachment> attachments,
+            FeatureWorldView view, WorldgenRandom random, TreeConfig config, List<BlockPos> logs, List<FoliageAttachment> attachments,
             int startX, int startZ, int height, int y, TreeFeature.Direction dir, int extraBranchLength, int extraBranchSteps) {
         int i = y + extraBranchLength;
         int x = startX;
@@ -69,7 +73,7 @@ public final class UpwardsBranchingTrunkPlacer extends TrunkPlacer {
                 x += dir.dx();
                 z += dir.dz();
                 i = i2;
-                if (placeLog(view, new BlockPos(x, i2, z), config, logs)) {
+                if (placeLog(view, random, new BlockPos(x, i2, z), config, logs)) {
                     i = i2 + 1;
                 }
                 attachments.add(new FoliageAttachment(new BlockPos(x, i2, z), 0, false));

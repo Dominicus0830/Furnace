@@ -988,13 +988,16 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (packets.isEmpty()) return;
         java.util.List<Packet> copy = java.util.List.copyOf(packets);
         runOnLoop(() -> {
+            // 플러그인의 netty 처리기가 달린 접속은 Paper 처럼 번들을 통째로 본다 — 변장까지 끝낸 목록을 한 번에 넘긴다
+            boolean whole = org.domi.furnace.server.net.PacketTaps.tapsBundles(channel);
+            java.util.List<Packet> list = whole ? org.domi.furnace.server.net.PacketTaps.outboundBundle(channel, viewed(copy)) : copy;
             java.util.List<Object> frames = new java.util.ArrayList<>(copy.size() + 4);
             int total = 0;
             try {
                 frames.add(delimiterFrame());
                 int n = 0;
-                for (Packet p : copy) {
-                    Object view = viewRewriter.rewrite(this, p);   // 플레이어별 변장(규칙이 없으면 그대로)
+                for (Packet p : list) {
+                    Object view = whole ? p : viewRewriter.rewrite(this, p);   // 플레이어별 변장(규칙이 없으면 그대로)
                     Packet[] many = view == p ? new Packet[] {p} : view instanceof Packet[] arr ? arr : view instanceof Packet one ? new Packet[] {one} : new Packet[0];
                     if (n > 0 && n + many.length > BUNDLE_MAX) {   // 변장으로 늘어난 수까지 세어 넘을 때만 나눈다
                         frames.add(delimiterFrame());
@@ -1002,7 +1005,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
                         n = 0;
                     }
                     for (Packet one : many) {
-                        Object msg = org.domi.furnace.server.net.io.SharedChunkFrames.encode(channel, one);
+                        Object msg = whole ? org.domi.furnace.server.net.io.SharedChunkFrames.encodeTapped(channel, one)
+                                : org.domi.furnace.server.net.io.SharedChunkFrames.encode(channel, one);
                         if (msg == null) continue;   // 플러그인 리스너가 취소
                         frames.add(msg);
                         n++;
@@ -1021,6 +1025,17 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
             for (Object f : frames) channel.write(f);
             scheduleFlush();
         });
+    }
+
+    /** 변장을 거친 목록(늘거나 줄 수 있다). */
+    private java.util.List<Packet> viewed(java.util.List<Packet> packets) {
+        java.util.List<Packet> out = new java.util.ArrayList<>(packets.size());
+        for (Packet p : packets) {
+            Object view = viewRewriter.rewrite(this, p);
+            if (view instanceof Packet[] many) java.util.Collections.addAll(out, many);
+            else if (view instanceof Packet one) out.add(one);
+        }
+        return out;
     }
 
     /** 구분자 프레임 — 플러그인 패킷 리스너를 거치지 않는다(취소·묵음 번들에서도 짝이 맞아야 한다). */
@@ -1171,10 +1186,14 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         }
         final Packet out = packet;
         runOnLoop(() -> {
-            ByteBuf buf = channel.alloc().buffer();
-            Types.writeVarInt(buf, out.id());
-            out.write(buf);
-            channel.writeAndFlush(buf).addListener(io.netty.channel.ChannelFutureListener.CLOSE);
+            // 다른 패킷처럼 플러그인 패킷 리스너·처리기를 거친다. 버려도 내보내기는 그대로다(사유 없이 닫힌다)
+            Object msg = org.domi.furnace.server.net.io.SharedChunkFrames.encode(channel, out);
+            if (msg != null) {
+                channel.writeAndFlush(msg).addListener(io.netty.channel.ChannelFutureListener.CLOSE);
+                return;
+            }
+            channel.flush();
+            channel.close();
         });
     }
 
@@ -3115,7 +3134,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch, String cause, int flags,
                                   java.util.function.Function<String, org.domi.furnace.server.world.World> worlds) {
         if (isDisconnected() || !hasTeleporter() || vitals().health() <= 0.0F) return false;   // 죽은 플레이어는 이벤트 없이 false(CraftPlayer#teleport)
-        if (isVehicle() && (flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_PASSENGERS) == 0) return false;   // 승객이 있으면 이벤트 없이 false
+        if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_PASSENGERS) == 0 && passengersBlockTeleport(dimension(), x, y, z, yaw, pitch)) return false;
         int rel = flags & (org.domi.furnace.api.entity.Entity.TP_RELATIVE_X | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z
                 | org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW | org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH);
         // CraftPlayer#teleport: PlayerTeleportEvent 를 부르고 통과하면 event.getTo() 로 간다(처리기가 setTo 로 바꾼 자리). 상대 축 집합은 요청한 그대로.
@@ -3200,6 +3219,16 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         return pluginTeleportToWorld(target, x, y, z, yaw, pitch, cause, flags, done, null);
     }
 
+    /**
+     * 승객 때문에 플러그인 텔레포트를 거절하는가. Paper 는 조용히 거절한다 — Furnace 는 EntityTeleportBlockedEvent 로 알리고, 처리기가 승객을 내렸거나
+     * 데려가라고 하면(같은 월드만) 이어 간다.
+     */
+    private boolean passengersBlockTeleport(String world, double x, double y, double z, float yaw, float pitch) {
+        if (!isVehicle()) return false;
+        boolean keep = vitals().env().gameEvents().teleportBlockedByPassengers(this, new org.domi.furnace.api.world.Location(world, x, y, z, yaw, pitch));
+        return isDisconnected() || isVehicle() && (!keep || !world.equals(dimension()));
+    }
+
     /** worlds: 처리기가 도착 월드를 바꿨을 때 찾는 곳(null 이면 바꾼 월드로는 못 가 false). */
     public boolean pluginTeleportToWorld(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, String cause,
                                          int flags, java.util.function.Consumer<Boolean> done,
@@ -3207,7 +3236,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         var wt = worldTeleporter;
         if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE) != 0 && vehicle != null) return false;
         if (isDisconnected() || wt == null || vitals().health() <= 0.0F) return false;
-        if (isVehicle()) return false;   // 승객을 태운 채로는 RETAIN_PASSENGERS 여도 다른 월드로 못 간다
+        if (passengersBlockTeleport(target.dimension(), x, y, z, yaw, pitch)) return false;   // RETAIN_PASSENGERS 여도 다른 월드로는 못 데려간다
         var t = vitals().env().gameEvents().playerTeleportTarget(this, target.dimension(), x, y, z, yaw, pitch, cause, 0);
         if (t == null) return false;
         if (t.dimension().equals(target.dimension())) return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, done);
