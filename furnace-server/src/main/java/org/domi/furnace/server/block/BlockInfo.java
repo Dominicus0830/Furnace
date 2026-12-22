@@ -170,10 +170,8 @@ public final class BlockInfo {
 
     // ------------------------------------------------------------------ 상태 질의(바닐라 BlockStateBase)
 
-    public boolean isAir(int state) {
-        String n = blocks.nameOfState(state);
-        return n.equals("minecraft:air") || n.equals("minecraft:cave_air") || n.equals("minecraft:void_air");
-    }
+    /** 공기 세 가지(air·cave_air·void_air). 이동·광선이 칸마다 부르므로 이름이 아니라 번호로 본다. */
+    public boolean isAir(int state) { return org.domi.furnace.server.world.ChunkSection.isAir(state); }
 
     /** BlockStateBase.canBeReplaced() — Properties.replaceable 플래그. */
     public boolean replaceable(int state) { return (flags[state] & REPLACEABLE) != 0; }
