@@ -201,7 +201,7 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
 
     // ------------------------------------------------------------------ 구조물 몹(T-221)
 
-    /** 템플릿이 놓은 사용자 블록 칸(표시까지 옮길 것) — 실제 레벨에 반영하는 격자만 받는다. */
+    /** 템플릿이 놓은 사용자 블록 칸(표시까지 옮길 것) — 실제 레벨에 반영하는 격자와 청크 생성 view 가 받는다. */
     @FunctionalInterface
     public interface CustomBlockSink {
         /** state: 돌리지 않은 바탕 상태. row: CustomBlockEntry.write 꼴(고치지 않는다). */
@@ -212,8 +212,39 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
 
     public void customBlocks(CustomBlockSink s) { this.customBlocks = s; }
 
-    /** null 이면 이 배치는 표시를 옮기지 않는다(월드젠·플러그인 레벨). */
+    /** null 이면 이 배치는 표시를 옮기지 않는다(플러그인 레벨 통로). */
     public CustomBlockSink customBlocks() { return customBlocks; }
+
+    private boolean generating;
+
+    /** 청크 생성(장식·후처리) view 로 쓴다: 템플릿의 사용자 블록 표시를 생성 중인 청크에 바로 단다. */
+    public FeatureWorldView generating() {
+        generating = true;
+        customBlocks = this::putGeneratedCustomBlock;
+        return this;
+    }
+
+    private void putGeneratedCustomBlock(int x, int y, int z, int state, org.domi.furnace.server.net.io.nbt.NbtCompound row) {
+        int nx = Math.floorDiv(x, 16), nz = Math.floorDiv(z, 16);
+        ChunkColumn c = !inWorldY(y) ? null : gridCols == null ? (inCenterChunk(x, z) ? col : null) : inWriteRange(nx, nz) ? cell(nx, nz) : null;
+        if (c == null) return;
+        var entry = org.domi.furnace.server.block.CustomBlockEntry.read(row);
+        if (entry == null) return;
+        entry.cell().awaitingCopied(true);   // copied 걸개는 청크가 레벨에 붙은 뒤 region 스레드에서
+        c.setBlock(x - nx * 16, y, z - nz * 16, state);
+        c.putCustomBlock(x - nx * 16, y, z - nz * 16, entry);
+    }
+
+    /**
+     * 생성 중 이웃 모양 갱신이 바꾸지 않을 칸인가: 이미 표시를 단 사용자 블록 칸(바탕 상태가 바뀌면 표시가 빠진다). 다른 블록으로 덮어쓰는 것은 막지 않는다.
+     * 모양이 실제로 바뀔 때만 묻는다.
+     */
+    public boolean keepsShape(int x, int y, int z) {
+        if (!generating || !inWorldY(y)) return false;
+        int nx = Math.floorDiv(x, 16), nz = Math.floorDiv(z, 16);
+        ChunkColumn c = gridCols == null ? (inCenterChunk(x, z) ? col : null) : inReadRange(nx, nz) ? cell(nx, nz) : null;
+        return c != null && c.customBlockAt(x - nx * 16, y, z - nz * 16) != null;
+    }
 
     /** 몹을 만들고 마무리할 world(배치 길마다 — 월드젠 장식·실제 레벨·플러그인 레벨). */
     private org.domi.furnace.server.world.gen.structure.StructureMobs.Env mobEnv;

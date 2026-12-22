@@ -27,34 +27,27 @@ public class CompatBlockData extends CraftBlockData {
     private static final java.util.Map<String, Class<? extends CompatBlockData>> SUBCLASSES = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.concurrent.atomic.AtomicInteger GENERATED = new java.util.concurrent.atomic.AtomicInteger();
 
-    /** 속성 이름 → 붙일 Bukkit 인터페이스. 속성이 있는 블록만 그 인터페이스가 된다(instanceof 로 종류를 가르는 플러그인이 맞게). */
-    private static final java.util.Map<String, Class<?>> ROLE = java.util.Map.ofEntries(
-            java.util.Map.entry("age", org.bukkit.block.data.Ageable.class),
-            java.util.Map.entry("facing", org.bukkit.block.data.Directional.class),
-            java.util.Map.entry("level", org.bukkit.block.data.Levelled.class),
-            java.util.Map.entry("lit", org.bukkit.block.data.Lightable.class),
-            java.util.Map.entry("powered", org.bukkit.block.data.Powerable.class),
-            java.util.Map.entry("waterlogged", org.bukkit.block.data.Waterlogged.class),
-            java.util.Map.entry("half", org.bukkit.block.data.Bisected.class),
-            java.util.Map.entry("open", org.bukkit.block.data.Openable.class),
-            java.util.Map.entry("rotation", org.bukkit.block.data.Rotatable.class),
-            java.util.Map.entry("axis", org.bukkit.block.data.Orientable.class),
-            java.util.Map.entry("snowy", org.bukkit.block.data.Snowable.class),
-            java.util.Map.entry("attached", org.bukkit.block.data.Attachable.class));
+    /** 블록 → 붙일 Bukkit 하위 인터페이스(Paper 1.21.1 의 org.bukkit.craftbukkit.block.impl.Craft* 가 구현하는 것과 같다). */
+    private static final java.util.Map<String, String[]> ROLES = roles();
 
-    /** 블록 종류 이름 → 붙일 Bukkit 하위 종류 인터페이스(Paper 의 org.bukkit.block.data.type.*). 속성이 모자란 종류는 건너뛴다. */
-    private static final java.util.Map<String, Class<?>> TYPE_ROLE = java.util.Map.ofEntries(
-            java.util.Map.entry("note_block", org.bukkit.block.data.type.NoteBlock.class),
-            java.util.Map.entry("tripwire", org.bukkit.block.data.type.Tripwire.class),
-            java.util.Map.entry("fire", org.bukkit.block.data.type.Fire.class),
-            java.util.Map.entry("observer", org.bukkit.block.data.type.Observer.class),
-            java.util.Map.entry("farmland", org.bukkit.block.data.type.Farmland.class));
-
-    private static final java.util.List<String> FACES = java.util.List.of("north", "east", "south", "west", "up", "down");
+    private static java.util.Map<String, String[]> roles() {
+        java.util.Map<String, String[]> out = new java.util.HashMap<>();
+        try (var in = CompatBlockData.class.getResourceAsStream("/blockdata-interfaces-1.21.1.tsv")) {
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+                int tab = line.indexOf('\t');
+                if (line.startsWith("#") || tab < 0 || tab == line.length() - 1) continue;
+                out.put(line.substring(0, tab), java.util.Arrays.stream(line.substring(tab + 1).split(","))
+                        .map(n -> "org/bukkit/block/data/" + n.replace('.', '/')).toArray(String[]::new));
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return out;
+    }
 
     /** 종류에 맞는 하위 클래스로 만든다(없으면 이 클래스 그대로). */
     static CompatBlockData make(org.domi.furnace.api.world.BlockData data, Set<String> specified) {
-        Class<? extends CompatBlockData> c = SUBCLASSES.computeIfAbsent(data.type(), t -> subclassFor(t, data));
+        Class<? extends CompatBlockData> c = SUBCLASSES.computeIfAbsent(data.type(), CompatBlockData::subclassFor);
         if (c == CompatBlockData.class) return new CompatBlockData(data, specified);
         try {
             return c.getDeclaredConstructor(org.domi.furnace.api.world.BlockData.class, Set.class).newInstance(data, specified);
@@ -63,35 +56,13 @@ public class CompatBlockData extends CraftBlockData {
         }
     }
 
-    private static Class<? extends CompatBlockData> subclassFor(String type, org.domi.furnace.api.world.BlockData sample) {
-        java.util.TreeSet<String> ifaces = new java.util.TreeSet<>();
-        var info = Compat.furnace().blockTypes().get(type);
-        for (var e : ROLE.entrySet()) {
-            if (!sample.properties().containsKey(e.getKey())) continue;
-            if (e.getKey().equals("half")) {
-                var vals = info.flatMap(t -> t.property("half")).map(pi -> pi.values()).orElse(java.util.List.of());
-                if (!(vals.contains("top") || vals.contains("upper"))) continue;
-            }
-            ifaces.add(e.getValue().getName().replace('.', '/'));
-        }
-        // MultipleFacing: 동서남북이 모두 true/false 속성인 블록(울타리·덩굴·불·철사·유리판). 벽·레드스톤 가루는 값이 none/side/up 이라 빠진다.
-        boolean multi = true;
-        for (String f : FACES.subList(0, 4)) {
-            var vals = info.flatMap(t -> t.property(f)).map(pi -> pi.values()).orElse(java.util.List.of());
-            if (!(vals.contains("true") && vals.contains("false"))) { multi = false; break; }
-        }
-        if (multi) ifaces.add(org.bukkit.block.data.MultipleFacing.class.getName().replace('.', '/'));
-        Class<?> typed = TYPE_ROLE.get(type.contains(":") ? type.substring(type.indexOf(':') + 1) : type);
-        if (typed != null && roleFits(typed, sample)) ifaces.add(typed.getName().replace('.', '/'));
-        else if ((type.endsWith("_bed") || type.equals("bed")) && sample.properties().containsKey("part") && sample.properties().containsKey("occupied")) ifaces.add(org.bukkit.block.data.type.Bed.class.getName().replace('.', '/'));
-        // 이름으로 가르는 종류 인터페이스(속성 이름만으로는 상자·피스톤 등과 구분되지 않는다)
-        if (sample.properties().containsKey("shape") && type.endsWith("_stairs")) ifaces.add("org/bukkit/block/data/type/Stairs");
-        if (sample.properties().containsKey("type") && type.endsWith("_slab")) ifaces.add("org/bukkit/block/data/type/Slab");
-        if (ifaces.isEmpty()) return CompatBlockData.class;
+    private static Class<? extends CompatBlockData> subclassFor(String type) {
+        String[] ifaces = ROLES.get(type);
+        if (ifaces == null) return CompatBlockData.class;
         String self = "org/domi/furnace/compat/paper/CompatBlockData$G" + GENERATED.incrementAndGet();
         String sup = "org/domi/furnace/compat/paper/CompatBlockData";
         org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
-        cw.visit(org.objectweb.asm.Opcodes.V21, org.objectweb.asm.Opcodes.ACC_FINAL | org.objectweb.asm.Opcodes.ACC_SYNTHETIC, self, null, sup, ifaces.toArray(new String[0]));
+        cw.visit(org.objectweb.asm.Opcodes.V21, org.objectweb.asm.Opcodes.ACC_FINAL | org.objectweb.asm.Opcodes.ACC_SYNTHETIC, self, null, sup, ifaces);
         String desc = "(Lorg/domi/furnace/api/world/BlockData;Ljava/util/Set;)V";
         var mv = cw.visitMethod(0, "<init>", desc, null, null);
         mv.visitCode();
@@ -110,14 +81,6 @@ public class CompatBlockData extends CraftBlockData {
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("BlockData subclass " + self, e);
         }
-    }
-
-    /** 그 종류 인터페이스가 쓰는 속성이 이 블록에 다 있는가(없으면 붙이지 않아 호출이 예외를 내지 않게). */
-    private static boolean roleFits(Class<?> role, org.domi.furnace.api.world.BlockData sample) {
-        var p = sample.properties();
-        if (role == org.bukkit.block.data.type.NoteBlock.class) return p.containsKey("note") && p.containsKey("instrument") && p.containsKey("powered");
-        if (role == org.bukkit.block.data.type.Farmland.class) return p.containsKey("moisture");
-        return true;
     }
 
     public boolean hasProp(String name) { return data.properties().containsKey(name); }
@@ -149,6 +112,15 @@ public class CompatBlockData extends CraftBlockData {
         int max = Integer.MIN_VALUE;
         for (String v : propValues(name)) max = Math.max(max, Integer.parseInt(v));
         return max;
+    }
+
+    public int minProp(String name) { return propValues(name).stream().mapToInt(Integer::parseInt).min().orElseThrow(); }
+
+    /** prefix0 … prefix(n-1) 중 true 인 번호. */
+    public java.util.Set<Integer> trueIndexes(String prefix, int n) {
+        java.util.Set<Integer> out = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < n; i++) if (boolProp(prefix + i)) out.add(i);
+        return java.util.Collections.unmodifiableSet(out);
     }
 
     public boolean boolProp(String name) { return Boolean.parseBoolean(rawProp(name)); }

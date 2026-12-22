@@ -17,6 +17,13 @@ public record CustomBlockEntry(String key, NbtCompound data, Cell cell) {
         /** 블록 엔티티로 올리지 않은 저장 NBT(등록이 없는 동안 그대로 보관), 없으면 null. */
         private NbtCompound stored;
 
+        /** 청크 생성 중 놓였고 아직 copied 걸개를 부르지 않았다(청크와 함께 저장된다). */
+        private boolean awaitingCopied;
+
+        public boolean awaitingCopied() { return awaitingCopied; }
+
+        public void awaitingCopied(boolean v) { awaitingCopied = v; }
+
         public BlockEntity entity() { return entity; }
 
         public NbtCompound stored() { return stored; }

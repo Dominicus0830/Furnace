@@ -9,7 +9,6 @@ import org.bukkit.plugin.Plugin;
 
 /**
  * Paper 1.21.1 WorldCreator(새 월드 설명서 — {@link Bukkit#createWorld}). 값과 기본값은 Paper 와 같다(시드는 무작위, 구조물 켬, NORMAL).
- * Furnace 에서 다른 점: Adventure TriState 를 쓰는 keepSpawnLoaded 는 없고 옛 keepSpawnInMemory 만 있다 — docs/api/compat-paper.md.
  */
 public class WorldCreator {
 
@@ -158,6 +157,16 @@ public class WorldCreator {
     }
 
     public boolean hardcore() { return hardcore; }
+
+    public WorldCreator keepSpawnLoaded(net.kyori.adventure.util.TriState keepSpawnLoaded) {
+        com.google.common.base.Preconditions.checkArgument(keepSpawnLoaded != null, "keepSpawnLoaded");
+        this.keepSpawnLoaded = keepSpawnLoaded == net.kyori.adventure.util.TriState.NOT_SET ? null : keepSpawnLoaded == net.kyori.adventure.util.TriState.TRUE;
+        return this;
+    }
+
+    public net.kyori.adventure.util.TriState keepSpawnLoaded() {
+        return keepSpawnLoaded == null ? net.kyori.adventure.util.TriState.NOT_SET : net.kyori.adventure.util.TriState.byBoolean(keepSpawnLoaded);
+    }
 
     /** Paper: keepSpawnLoaded(TriState.byBoolean(v)). */
     @Deprecated(forRemoval = true)

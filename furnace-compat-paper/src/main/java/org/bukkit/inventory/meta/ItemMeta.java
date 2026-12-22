@@ -203,4 +203,10 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
     void setVersion(int version);
 
     ItemMeta clone();
+
+    /** 옛 영속 데이터 통로({@link #getPersistentDataContainer} 와 같은 내용). */
+    @Deprecated
+    default org.bukkit.inventory.meta.tags.CustomItemTagContainer getCustomTagContainer() {
+        return new org.bukkit.craftbukkit.inventory.tags.DeprecatedCustomTagContainer(getPersistentDataContainer());
+    }
 }

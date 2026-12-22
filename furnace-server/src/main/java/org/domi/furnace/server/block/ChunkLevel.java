@@ -384,6 +384,22 @@ public abstract class ChunkLevel implements BlockLevel {
         });
     }
 
+    /**
+     * 청크 생성 중 구조물이 놓은 사용자 블록 칸에 copied 걸개를 부른다(칸마다 한 번 — 종류가 아직 등록되지 않았으면 등록될 때까지 미룬다).
+     * 청크가 레벨에 붙은 뒤와 종류가 등록된 뒤에 부른다.
+     */
+    public void notifyGeneratedCustomBlocks(ChunkColumn col, int cx, int cz) {
+        if (CustomBlockHooks.get() == null) return;
+        col.forEachCustomBlock((lx, y, lz, seen) -> {
+            if (!seen.cell().awaitingCopied()) return;
+            CustomBlockEntry e = col.customBlockAt(lx, y, lz);   // 앞 칸의 걸개가 바꿨을 수 있다
+            if (e == null || !e.cell().awaitingCopied() || !CustomBlockHooks.active(e, col.getBlock(lx, y, lz))) return;
+            e.cell().awaitingCopied(false);
+            markDirty(cx, cz);
+            CustomBlockHooks.notifyCopied(this, new Pos(cx << 4 | lx, y, cz << 4 | lz), e);
+        });
+    }
+
     // ------------------------------------------------------------------ 구조물 질의(StructureManager)
 
     private static final org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref[] NO_REFS = new org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref[0];

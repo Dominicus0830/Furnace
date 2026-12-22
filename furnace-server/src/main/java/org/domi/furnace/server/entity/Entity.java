@@ -2443,6 +2443,7 @@ public abstract non-sealed class Entity implements Rider {
         if (persistentInvisibility) tag.putBoolean("Bukkit.invisible", true);
         if (org.domi.furnace.server.entity.view.EntityViewRules.isHiddenByDefaultBy(org.domi.furnace.server.entity.view.EntityViewRules.NO_PLUGIN, uuid)) tag.putBoolean("Bukkit.visibleByDefault", false);
         if (freezeLocked) tag.putBoolean("Paper.FreezeLock", true);
+        if (spawnReason != null) tag.putString("Paper.SpawnReason", spawnReason);
         if (spawnOrigin != null) {   // Paper Entity#getOrigin: NBT Paper.Origin(x,y,z). 월드는 Paper 가 UUID 라 Furnace 는 차원 키를 따로 쓴다
             NbtList o = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_DOUBLE);
             for (double d : spawnOrigin) o.add(d);
@@ -2537,6 +2538,7 @@ public abstract non-sealed class Entity implements Rider {
             org.domi.furnace.server.entity.view.EntityViewRules.setHiddenByDefault(org.domi.furnace.server.entity.view.EntityViewRules.NO_PLUGIN, uuid, true, apiTasks(), false);
         }
         if (tag.contains("Paper.FreezeLock")) freezeLocked = tag.getBoolean("Paper.FreezeLock");
+        if (tag.contains("Paper.SpawnReason")) spawnReason = tag.getString("Paper.SpawnReason");
         if (tag.tags().get("Paper.Origin") instanceof NbtList o && o.size() == 3 && o.get(0) instanceof Double && o.get(1) instanceof Double && o.get(2) instanceof Double) {
             spawnOrigin = new double[] {(Double) o.get(0), (Double) o.get(1), (Double) o.get(2)};
             spawnOriginWorld = OriginWorld.read(tag);

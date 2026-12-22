@@ -1059,8 +1059,8 @@ class Blocks {
     public static final Block RAW_IRON_BLOCK = NmsBlocks.get("minecraft:raw_iron_block");
     public static final Block RAW_COPPER_BLOCK = NmsBlocks.get("minecraft:raw_copper_block");
     public static final Block RAW_GOLD_BLOCK = NmsBlocks.get("minecraft:raw_gold_block");
-    public static final Block POTTED_AZALEA_BUSH = NmsBlocks.get("minecraft:potted_azalea_bush");
-    public static final Block POTTED_FLOWERING_AZALEA_BUSH = NmsBlocks.get("minecraft:potted_flowering_azalea_bush");
+    public static final Block POTTED_AZALEA = NmsBlocks.get("minecraft:potted_azalea_bush");
+    public static final Block POTTED_FLOWERING_AZALEA = NmsBlocks.get("minecraft:potted_flowering_azalea_bush");
     public static final Block OCHRE_FROGLIGHT = NmsBlocks.get("minecraft:ochre_froglight");
     public static final Block VERDANT_FROGLIGHT = NmsBlocks.get("minecraft:verdant_froglight");
     public static final Block PEARLESCENT_FROGLIGHT = NmsBlocks.get("minecraft:pearlescent_froglight");

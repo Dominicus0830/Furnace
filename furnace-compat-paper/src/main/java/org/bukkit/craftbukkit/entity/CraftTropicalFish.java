@@ -14,6 +14,17 @@ public class CraftTropicalFish extends io.papermc.paper.entity.PaperSchoolableFi
 
     private void setVariant(int v) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), M, s -> s.setTropicalFishVariant(v), "TropicalFish#setPackedVariant"); }
 
+    // Paper 와 같은 정적 변환(열대어 양동이 메타가 함께 쓴다)
+    public static org.bukkit.DyeColor getPatternColor(int data) { return org.bukkit.DyeColor.getByWoolData((byte) (data >> 24 & 255)); }
+
+    public static org.bukkit.DyeColor getBodyColor(int data) { return org.bukkit.DyeColor.getByWoolData((byte) (data >> 16 & 255)); }
+
+    public static org.bukkit.entity.TropicalFish.Pattern getPattern(int data) { return patternOf(data & 65535); }
+
+    public static int getData(org.bukkit.DyeColor patternColor, org.bukkit.DyeColor bodyColor, org.bukkit.entity.TropicalFish.Pattern pattern) {
+        return pack(bodyColor, patternColor, pattern);
+    }
+
     private static int pack(org.bukkit.DyeColor body, org.bukkit.DyeColor patternColor, org.bukkit.entity.TropicalFish.Pattern pattern) {
         return DATA[pattern.ordinal()] | body.getWoolData() << 16 | patternColor.getWoolData() << 24;
     }

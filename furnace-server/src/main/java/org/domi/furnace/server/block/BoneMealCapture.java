@@ -16,6 +16,11 @@ public final class BoneMealCapture {
      * 뼛가루는 취소돼도 이미 줄어 있다(Paper 와 같음). 이미 기록 중이면(중첩) 그대로 돌린다.
      */
     public static <T> T run(BlockLevel level, Pos clicked, Player who, boolean byPlayer, Supplier<T> action, Predicate<T> consumed) {
+        return run(level, clicked, who, byPlayer, action, consumed, () -> { });
+    }
+
+    /** 위와 같고, 이벤트가 취소되면 cancelled 를 부른다. */
+    static <T> T run(BlockLevel level, Pos clicked, Player who, boolean byPlayer, Supplier<T> action, Predicate<T> consumed, Runnable cancelled) {
         if (level.blockCapture() != null || !level.gameEvents().wantsBonemealGrow()) return action.get();
         var cap = new BlockCapture();
         if (!level.captureInto(cap)) return action.get();
@@ -30,6 +35,7 @@ public final class BoneMealCapture {
                 ? level.gameEvents().bonemealGrow(level.dimension(), clicked, cap.treeType, byPlayer, who, cap.snapshot())
                 : cap.snapshot();
         if (chosen != null) cap.apply(level, chosen);
+        else cancelled.run();
         return result;
     }
 }
