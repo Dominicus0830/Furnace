@@ -360,6 +360,12 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     public void setRemainingAir(int ticks) { lvWrite(s -> s.setAir(ticks), "LivingEntity#setRemainingAir"); }
 
     @Override
+    public void knockback(double strength, double directionX, double directionZ) {
+        com.google.common.base.Preconditions.checkArgument(strength > 0, "Knockback strength must be > 0");
+        lvWrite(s -> s.knockback(strength, directionX, directionZ), "LivingEntity#knockback");
+    }
+
+    @Override
     public int getMaximumAir() { return lv(org.domi.furnace.api.entity.LivingValues::maxAir, 300, "LivingEntity#getMaximumAir"); }
 
     @Override
