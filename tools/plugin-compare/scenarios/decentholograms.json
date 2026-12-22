@@ -1,0 +1,17 @@
+{
+  "name": "decentholograms",
+  "plugins": ["decentholograms"],
+  "steps": [
+    {"chat": "/dh create test First line", "wait": 4000},
+    {"chat": "/dh line add test 1 &bSecond %player%", "wait": 3000},
+    {"chat": "/dh line add test 1 #ICON:DIAMOND", "wait": 3000},
+    {"chat": "/dh list", "wait": 2500},
+    {"console": "tp Tester 40.5 -60 40.5", "wait": 3000},
+    {"console": "tp Tester 0.5 -60 0.5", "wait": 4000},
+    {"chat": "/dh line set test 1 1 Changed", "wait": 3000},
+    {"chat": "/dh movehere test", "wait": 3000},
+    {"join": "Second", "wait": 5000},
+    {"quit": "Second"},
+    {"chat": "/dh delete test", "wait": 3000}
+  ]
+}

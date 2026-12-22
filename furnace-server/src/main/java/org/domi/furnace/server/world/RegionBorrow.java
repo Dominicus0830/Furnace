@@ -60,6 +60,14 @@ public final class RegionBorrow {
         return new Handle(s);
     }
 
+    /** {@link #open()} 과 같되 새로 여는 구간이 빌리러 기다리는 합의 한도를 줄인다(이미 열린 구간이면 그대로). */
+    public static RegionAccess open(long maxWaitMillis) {
+        boolean fresh = CURRENT.get() == null;
+        RegionAccess a = open();
+        if (fresh && a != RegionAccess.NONE) CURRENT.get().maxWaitNanos = Math.max(0L, maxWaitMillis) * 1_000_000L;
+        return a;
+    }
+
     private static Scope enter(boolean tick) {
         Scope s = new Scope(Thread.currentThread(), tick);
         CURRENT.set(s);
@@ -202,6 +210,11 @@ public final class RegionBorrow {
         return claim(() -> e.level() instanceof RegionLevel rl ? rl.region() : null);
     }
 
+    /** 그 region 을 도는 스레드가 전역 스레드의 결과를 막고 기다리는가(GlobalWait) — 전역 스레드가 그 region 을 기다리면 둘 다 선다. */
+    public static boolean waitsOnGlobal(Region r) {
+        return r != null && org.domi.furnace.api.concurrent.GlobalWait.isWaiting(r.tickThread);
+    }
+
     /** 관측: (빌린 횟수, 기다린 시간 합 ns, 못 빌린 횟수 — 한도 초과·서로 기다림, 빌려 받은 횟수). */
     public static long[] stats() { return new long[] {BORROWS.get(), WAIT_SUM.get(), TIMEOUTS.get(), LOANS.get()}; }
 
@@ -279,6 +292,8 @@ public final class RegionBorrow {
         final Thread owner;
         /** region 틱에서 저절로 열린 구간인가(틱 끝에 닫힌다). 아니면 전역 구간. */
         final boolean tick;
+        /** {@link RegionBorrow#open(long)} 이 줄인 한도(안 줄였으면 최댓값). */
+        long maxWaitNanos = Long.MAX_VALUE;
         int depth;
         boolean closed;
         final List<Hold> held = new ArrayList<>();
@@ -406,7 +421,7 @@ public final class RegionBorrow {
 
         Region borrow(Regionizer rz, Region r) {
             if (failed.contains(r)) return null;
-            long limit = tick ? WAIT_NANOS : primaryWaitNanos;
+            long limit = Math.min(maxWaitNanos, tick ? WAIT_NANOS : primaryWaitNanos);
             long budget = Math.max(0L, limit - waited);
             long t0 = System.nanoTime();
             String[] why = new String[1];

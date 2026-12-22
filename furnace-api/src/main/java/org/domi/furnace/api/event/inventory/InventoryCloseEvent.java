@@ -1,4 +1,4 @@
-// 창이 닫히기 직전(커서와 제작 격자를 돌려주기 전)에 닫기를 처리하는 스레드에서 불린다. reason() 은 닫힌 까닭이다(Paper InventoryCloseEvent.Reason 과 같은 값).
+// 창이 닫히기 직전(커서와 제작 격자를 돌려주기 전)에 닫기를 처리하는 스레드(접속이 끊겨 닫히면 전역 스레드)에서 불린다. reason() 은 닫힌 까닭이다(Paper InventoryCloseEvent.Reason 과 같은 값).
 package org.domi.furnace.api.event.inventory;
 
 import java.util.Objects;

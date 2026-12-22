@@ -1,0 +1,23 @@
+{
+  "name": "luckperms",
+  "plugins": ["luckperms"],
+  "setup": [],
+  "steps": [
+    {"console": "lp creategroup vip", "wait": 3000},
+    {"console": "lp group vip permission set essentials.fly true", "wait": 2500},
+    {"console": "lp group vip meta setprefix 10 \"&6[VIP] \"", "wait": 2500},
+    {"console": "lp user Tester parent add vip", "wait": 3000},
+    {"console": "lp user Tester info", "wait": 3000},
+    {"console": "lp group vip permission info", "wait": 3000},
+    {"console": "lp user Tester permission check essentials.fly", "wait": 3000},
+    {"console": "deop Tester"},
+    {"chat": "/lp info", "wait": 3000},
+    {"console": "lp user Tester permission set minecraft.command.gamemode true", "wait": 3000},
+    {"chat": "/gamemode creative", "wait": 2500},
+    {"complete": "/game"},
+    {"console": "lp user Tester permission unset minecraft.command.gamemode", "wait": 3000},
+    {"chat": "/gamemode survival", "wait": 2500},
+    {"chat": "hello there", "wait": 2000},
+    {"console": "lp listgroups", "wait": 3000}
+  ]
+}

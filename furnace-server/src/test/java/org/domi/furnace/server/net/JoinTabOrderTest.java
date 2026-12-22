@@ -323,7 +323,8 @@ class JoinTabOrderTest {
                 if (e.player().name().equals("Alex")) e.player().setGameMode(GameMode.SPECTATOR);
             });
             try (TestClient alex = TestClient.join(port, "Alex")) {
-                List<Frame> tabs = readUntil(alex, InitializeBorder.ID).stream().filter(f -> f.id() == PlayerInfoUpdate.ID).toList();
+                // 이벤트 안에서 바꾼 게임 모드 알림(update_game_mode)은 Paper 처럼 그 자리에서 나가 본인 탭 항목보다 먼저 온다 — 올리는 항목만 본다
+                List<Frame> tabs = readUntil(alex, InitializeBorder.ID).stream().filter(f -> !addedUuids(f).isEmpty()).toList();
                 assertEquals(GameMode.SPECTATOR.id(), firstGameMode(tabs.get(0)), "본인 항목도 이벤트 뒤의 게임 모드");
                 List<Frame> bobFrames = awaitTabEntry(bob, alex.uuid);
                 Frame entry = bobFrames.get(bobFrames.size() - 1);

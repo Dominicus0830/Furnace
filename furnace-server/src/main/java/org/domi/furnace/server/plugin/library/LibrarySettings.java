@@ -5,7 +5,7 @@
 //   plugins.libraries.require-checksum=false 켜면 설명 파일의 sha256 이나 잠금 파일(libraries.lock) 기록이 없는 jar 는 받지 않는다
 //   plugins.libraries.cache=       받은 파일과 libraries.lock 을 두는 폴더(비우면 plugins/.libraries)
 //   plugins.libraries.timeout-seconds=30     요청 하나의 제한 시간(1~600)
-//   plugins.libraries.max-size-mb=64         파일 하나의 크기 상한(1~1024)
+//   plugins.libraries.max-size-mb=256        파일 하나의 크기 상한(1~1024). Paper 는 상한이 없고 DuckDB 처럼 80MB 를 넘는 라이브러리가 있다
 // Paper/Bukkit 호환 플러그인용(H4 묶음 B) — enabled 와 따로 움직인다. offline·cache·timeout-seconds·max-size-mb 는 함께 쓴다:
 //   plugins.compat.libraries=needed          Paper 가 싣는 라이브러리(Guava·Adventure·SnakeYAML·Brigadier 등, ServerLibraries)를
 //                                            needed: plugins/bukkit-plugins/ 의 플러그인 클래스가 쓰는 묶음만 / all: 호환 플러그인이 하나라도 있으면 전부 / off: 안 받는다
@@ -43,7 +43,7 @@ public record LibrarySettings(boolean enabled, boolean offline, boolean transiti
 
     /** cache 가 null 이면 plugins 폴더 아래 이 이름. */
     public static final String DEFAULT_CACHE_DIR = ".libraries";
-    public static final LibrarySettings DEFAULT = new LibrarySettings(false, false, true, false, null, 30, 64, CompatMode.NEEDED, true, true);
+    public static final LibrarySettings DEFAULT = new LibrarySettings(false, false, true, false, null, 30, 256, CompatMode.NEEDED, true, true);
 
     /** furnace.properties 키(설정 점검·오타 경고용). */
     public static final java.util.Set<String> KEYS = java.util.Set.of("plugins.libraries.enabled", "plugins.libraries.offline",
@@ -77,7 +77,7 @@ public record LibrarySettings(boolean enabled, boolean offline, boolean transiti
         boolean require = bool(p, "plugins.libraries.require-checksum", false, log);
         String cache = p.getProperty("plugins.libraries.cache", "").strip();
         int timeout = number(p, "plugins.libraries.timeout-seconds", 30, 1, 600, log);
-        int max = number(p, "plugins.libraries.max-size-mb", 64, 1, 1024, log);
+        int max = number(p, "plugins.libraries.max-size-mb", 256, 1, 1024, log);
         CompatMode compat = compatMode(p, log);
         boolean mojang = bool(p, "plugins.compat.libraries.mojang", true, log);
         boolean declared = bool(p, "plugins.compat.libraries.declared", true, log);

@@ -40,7 +40,7 @@ class LibrarySettingsTest {
         LibrarySettings s = read("plugins.libraries.enabled=yes\nplugins.libraries.timeout-seconds=0\nplugins.libraries.max-size-mb=abc\n");
         assertFalse(s.enabled());
         assertEquals(30, s.timeoutSeconds());
-        assertEquals(64, s.maxSizeMb());
+        assertEquals(256, s.maxSizeMb());
     }
 
     @Test

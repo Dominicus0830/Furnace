@@ -162,7 +162,7 @@ Furnace 이벤트가 알리지 않는 값은 지어내지 않는다. 읽기는 �
 
 ## 스레드 (H2 가 H1 에 넘긴 D1·D2 에 대한 결정)
 
-Bukkit 은 메인 스레드 하나를 가정한다. 이 1차는 Furnace 이벤트가 불리는 스레드(region·global·채팅은 비동기) 그대로 Bukkit 처리기를 부른다. `Block#getType` 같은 월드 읽기는 소유 region 스레드에서만 안전하다.
+Bukkit 은 메인 스레드 하나를 가정한다. 이 1차는 Furnace 이벤트가 불리는 스레드(region·global·채팅은 비동기) 그대로 Bukkit 처리기를 부른다. `Block#getType` 같은 월드 읽기는 소유 region 스레드와 전역 스레드(처리기 동안 region 을 빌린다)에서 안전하다. 접속·퇴장 이벤트는 Paper 처럼 전역 스레드("주 스레드")에서 불린다(2026-12-22).
 
 - **D1(옛 "주 스레드" 직렬화): (c) 경쟁을 감수하고 문서화한다.** 옛 플러그인이 정적 필드·`HashMap` 을 여러 region 스레드에서 동시에 만지면 경쟁이 날 수 있다. `PrimaryThread.enter()` 로 처리기를 감싸 상호 배제하는 방식(a)은 교착 위험이 있어 이 PR 에서 하지 않았다. 실제 플러그인으로 문제가 확인되면(H4) 후속에서 정한다.
 - **D2(기본 실행기·`JavaPlugin.getCommand`·`getScheduler`): 위 "JavaPlugin 의 명령·스케줄러·서비스" 절에서 해결했다.** `PluginCommand` 가 Bukkit 규칙대로 실행기를 만들 때 플러그인 본체로 정한다.
