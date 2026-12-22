@@ -229,6 +229,29 @@ class JoinQuitMainThreadTest {
         }
     }
 
+    /** 전역 스레드의 작업이 창 열기 결과를 기다리는 사이 그 플레이어가 끊겨 퇴장이 전역 스레드 줄에 서 있어도 서로 기다리지 않는다. */
+    @Test
+    void openingAWindowOnTheGlobalThreadWhileTheQuitIsQueued() throws Exception {
+        on(PlayerQuitEvent.class, e -> { });
+        CountDownLatch busy = new CountDownLatch(1);
+        try (TestClient c = TestClient.join(port, "Alex")) {
+            Player p = online(c);
+            var opened = sched.global().submit(() -> {
+                busy.countDown();
+                try {
+                    until(() -> PlayerData.hasPendingSave(core.world().worldDir(), c.uuid), "퇴장이 줄에 선다");
+                    return core.plugins().player(p).openBlockMenu(BlockMenu.CRAFTING_TABLE, 0, 0, 0, true).get(5, TimeUnit.SECONDS).toString();
+                } catch (Exception ex) {
+                    return ex.toString();
+                }
+            });
+            assertTrue(busy.await(10, TimeUnit.SECONDS));
+            c.close();
+            assertEquals("true", opened.get(15, TimeUnit.SECONDS));
+            until(() -> log.contains("PlayerQuitEvent") && core.playerByUuid(c.uuid) == null, "퇴장이 끝난다");
+        }
+    }
+
     /** 여럿이 한꺼번에 드나들며 처리기가 저마다 월드를 만져도 모두 끝나고 처리기가 던지지 않는다. */
     @Test
     void manyJoinsAndQuitsTouchingTheWorldAllFinish() throws Exception {
