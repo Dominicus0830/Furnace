@@ -24,7 +24,8 @@ public final class LootData {
     private static final Logger log = LoggerFactory.getLogger(LootData.class);
 
     private final LootRegistries registries;
-    private final Map<String, LootTable> tables;
+    /** 읽기 불가 맵 — 플러그인 편집은 통째로 바꿔 건다({@link #putTable}). */
+    private volatile Map<String, LootTable> tables;
     private final Map<String, LootCondition> predicates;
     private final Map<String, LootFunction> modifiers;
     private final Map<String, EnchantmentProvider> enchantmentProviders;
@@ -47,6 +48,11 @@ public final class LootData {
      * 바닐라는 마법부여를 동적 레지스트리로 시작 때 한 번 읽는다 — /reload 로 새 마법부여가 생기지 않는다.
      */
     public static LootData load(ResourceManager rm, LootRegistries regs, Map<String, com.google.gson.JsonObject> enchantments) {
+        return load(rm, regs, enchantments, null);
+    }
+
+    /** edits: 플러그인이 코드로 등록·고친 전리품 표(없으면 null). */
+    public static LootData load(ResourceManager rm, LootRegistries regs, Map<String, com.google.gson.JsonObject> enchantments, LootEdits edits) {
         EntityPredicate.nbtUsed = false;
         EntityPredicate.variantUsed = false;   // 리로드마다 다시 센다(이후 읽는 조건이 켠다)
         // 인챈트 정의 먼저(전리품 함수가 참조). 레지스트리 순서 = 파일 id 순(path → namespace).
@@ -60,7 +66,9 @@ public final class LootData {
         }
         Map<String, LootCondition> predicates = parseAll(rm, "predicate", e -> LootCondition.parse(e, regs));
         Map<String, LootFunction> modifiers = parseAll(rm, "item_modifier", e -> LootFunction.parse(e, regs));
-        Map<String, LootTable> tables = parseAll(rm, "loot_table", e -> LootTable.parse(e.getAsJsonObject(), regs));
+        Map<String, JsonElement> tableJson = read(rm, "loot_table");
+        if (edits != null) edits.applyTo(tableJson);
+        Map<String, LootTable> tables = parse("loot_table", tableJson, e -> LootTable.parse(e.getAsJsonObject(), regs));
         Map<String, EnchantmentProvider> providers = parseAll(rm, "enchantment_provider", e -> EnchantmentProvider.parse(e, regs));
         return new LootData(regs, tables, predicates, modifiers, providers);
     }
@@ -69,8 +77,12 @@ public final class LootData {
     public EnchantmentProvider enchantmentProvider(String id) { return enchantmentProviders.get(LootJson.id(id)); }
 
     private static <T> Map<String, T> parseAll(ResourceManager rm, String dir, Function<JsonElement, T> parser) {
+        return parse(dir, read(rm, dir), parser);
+    }
+
+    private static <T> Map<String, T> parse(String dir, Map<String, JsonElement> json, Function<JsonElement, T> parser) {
         Map<String, T> out = new LinkedHashMap<>();
-        for (var e : read(rm, dir).entrySet()) {
+        for (var e : json.entrySet()) {
             try {
                 out.put(e.getKey(), parser.apply(e.getValue()));
             } catch (RuntimeException ex) {
@@ -120,6 +132,14 @@ public final class LootData {
     public LootTable table(String id) { return tables.getOrDefault(LootJson.id(id), LootTable.EMPTY); }
 
     public Map<String, LootTable> tables() { return tables; }
+
+    /** 표 하나를 바꿔 건다(table 이 null 이면 뺀다). 읽는 쪽은 잠금 없이 옛 맵이나 새 맵을 본다. */
+    synchronized void putTable(String id, LootTable table) {
+        Map<String, LootTable> next = new LinkedHashMap<>(tables);
+        if (table == null) next.remove(id);
+        else next.put(id, table);
+        tables = Collections.unmodifiableMap(next);
+    }
 
     public int size() { return tables.size(); }
 

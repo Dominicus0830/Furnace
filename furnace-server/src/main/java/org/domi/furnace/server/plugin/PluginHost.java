@@ -627,6 +627,12 @@ public final class PluginHost implements Furnace {
         return l;
     }
 
+    /** 플러그인이 꺼질 때: 만든 적이 있으면 그 플러그인의 전리품 편집을 되돌린다. */
+    void removeLootEdits(org.domi.furnace.api.plugin.FurnacePlugin plugin) {
+        var l = lootTables;
+        if (l != null) l.removeAll(plugin);
+    }
+
     @Override
     public org.domi.furnace.api.world.LootableRules lootableRules() {
         var c = org.domi.furnace.server.config.LootableSettings.current();
