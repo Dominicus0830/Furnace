@@ -114,6 +114,7 @@ class MultiWorldTest {
     void packDimensionBehavesLikeADefaultDimension() throws Exception {
         DimensionType type = DimensionType.OVERWORLD.forPack("hp:sky", org.domi.furnace.server.world.gen.NoiseWorldSource.Dimension.OVERWORLD);
         World w = manager.build(type, core.world().worldDir(), new org.domi.furnace.server.world.gen.DebugWorldSource(reg, 0, type.minY(), type.sectionCount())).world();
+        assertTrue(Files.isDirectory(type.storageDir(core.world().worldDir()).resolve("data")), "바닐라처럼 아무도 안 간 차원도 폴더가 있다");
         dims.register(w);
         assertFalse(w.isExtraWorld());
         assertSame(core.clockOf("minecraft:overworld"), core.clockOf("hp:sky"));
