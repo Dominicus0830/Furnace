@@ -69,6 +69,16 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
     @Override
     protected void playSound(BlockSource s) { s.level().levelEvent(null, event, s.pos(), 0); }
 
+    /** 발사기에서 쏠 때와 같은 자리·속도로 만든 투사체(월드에는 아직 안 넣음). 플러그인의 launchProjectile 이 쓴다. */
+    Projectile aimed(BlockSource s, ChunkLevel level, ItemStack stack) {
+        int dir = s.facing();
+        double[] p = position.at(s);
+        Projectile proj = factory.create(level, p[0], p[1], p[2], stack, dir);
+        if (shoots) proj.shoot(Dir.DX[dir], Dir.DY[dir], Dir.DZ[dir], power, uncertainty);
+        proj.setDispenserSource(s.pos());
+        return proj;
+    }
+
     /**
      * OminousItemSpawner.spawnItem 의 ProjectileItem 경로: asProjectile(level, 위치, 스택, 아래) → shoot(아래, 힘, 흩어짐) → 설정이 정한 이벤트(기본 1002 는 정하지 않은 것).
      * 아직 월드에 넣지 않은 투사체를 돌려준다. (바닐라는 소유자를 생성기 엔티티로 두지만 생물이 아니라 여기서는 두지 않는다 — 생성기는 같은 틱에 사라진다.)

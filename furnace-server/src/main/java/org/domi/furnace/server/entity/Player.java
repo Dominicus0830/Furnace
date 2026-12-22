@@ -207,6 +207,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
         /** 플러그인 Menu 를 연다(연결 스레드에서 이뤄진다). 어느 스레드에서든. */
         default void openPluginMenu(org.domi.furnace.server.plugin.MenuSession session) {}
+        /** 플러그인이 부른 리스폰(client_command 0 과 같은 길). 어느 스레드에서든. */
+        default void requestRespawn() {}
 
         /**
          * 블록에 매인 바닐라 창(제작대·모루 등)을 (x,y,z) 칸 것으로 연다 — 연결 스레드에서 이뤄지고, 열렸으면(InventoryOpenEvent 가 안 막았으면) done 이 true.

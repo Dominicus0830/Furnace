@@ -90,6 +90,11 @@ public final class DispenseBehaviors {
         return get(stack) instanceof ProjectileDispense pd ? pd.launchDown(level, x, y, z, eventPos, stack) : null;
     }
 
+    /** 그 아이템의 투사체를 발사기 자리에서 겨눈 것(월드에는 아직 안 넣음). 투사체 아이템이 아니면 null. */
+    public static org.domi.furnace.server.entity.Projectile aimedProjectile(BlockSource s, ChunkLevel level, ItemStack stack) {
+        return get(stack) instanceof ProjectileDispense pd ? pd.aimed(s, level, stack) : null;
+    }
+
     private static void register(String item, DispenseItemBehavior b) { REGISTRY.put("minecraft:" + item, b); }
 
     private static boolean isEmptyBlock(BlockLevel level, Pos p) { return B.isAir(level.getBlockState(p)); }
