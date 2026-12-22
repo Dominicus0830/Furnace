@@ -75,4 +75,27 @@ class PlayerList {
             p.updateCommands();
         }
     }
+
+    /** 바닐라 save: 그 플레이어의 자료를 저장한다. */
+    public void save(ServerPlayer player) { player.getBukkitEntity().saveData(); }
+
+    /** Paper saveAll(간격): Furnace 는 플레이어별 마지막 저장 시각을 내지 않아 간격과 상관없이 접속자를 모두 저장한다. */
+    public void saveAll(int interval) { saveAll(); }
+
+    /** 바닐라 removeAll: 접속자를 모두 서버 종료 문구로 내보낸다. */
+    public void removeAll() { removeAll(false); }
+
+    public void removeAll(boolean isRestarting) {
+        for (ServerPlayer p : getPlayers()) {
+            p.connection.disconnect(net.kyori.adventure.text.Component.translatable(
+                    isRestarting ? "multiplayer.disconnect.restarting" : "multiplayer.disconnect.server_shutdown"));
+        }
+    }
+
+    /** Paper isWhiteListed: 허용 목록을 안 쓰거나, OP 이거나, 목록에 있으면 참. */
+    public boolean isWhiteListed(com.mojang.authlib.GameProfile profile) {
+        if (!CraftServer.INSTANCE.hasWhitelist()) return true;
+        var p = CraftServer.INSTANCE.getOfflinePlayer(profile.getId());
+        return p.isOp() || p.isWhitelisted();
+    }
 }
