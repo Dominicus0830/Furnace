@@ -1530,6 +1530,18 @@ public final class PlayerVitals {
         if (kill) die(DamageType.GENERIC, null, null, org.domi.furnace.server.entity.damage.DeathSource.GENERIC, false);
     }
 
+    /** 바닐라 {@code LivingEntity#setHealth}(NMS): 값만 바꾼다 — 0 이어도 사망 이벤트·떨구기는 없다(그 일은 die 가 한다). */
+    public synchronized void setHealthValue(float h) { setHealthRaw(h); }
+
+    /** 바닐라 {@code ServerPlayer#die(DamageSource)} 를 밖에서 직접 부른 것(NMS): 체력은 그대로 두고 죽음 처리만 한다(Paper 와 같다). 주인 스레드. */
+    public void dieFrom(org.domi.furnace.server.entity.damage.DamageSource src) {
+        org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> {
+            die(src.type(), src.causing(), src.direct(),
+                    org.domi.furnace.server.entity.damage.DeathSource.of(src.type().key(), src.causing(), src.direct(), src.position()), false);
+            return true;
+        });
+    }
+
     public synchronized void setFoodLevel(int food) { this.food.foodLevel(Math.clamp(food, 0, 20)); }
 
     /** NMS FoodData 의 setter 하나(field 0 허기 0..20, 1 포화, 2 소모) — 나머지 값은 건드리지 않아 그 사이 틱이 바꾼 값이 남는다. */

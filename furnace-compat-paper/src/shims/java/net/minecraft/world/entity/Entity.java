@@ -361,6 +361,35 @@ class Entity {
         return f().entityId();
     }
 
+    /**
+     * 바닐라 {@code setId}: 아직 월드에 없는 엔티티의 번호를 바꾼다(넣은 뒤에도 그 번호다 — 플러그인이 패킷으로만 보여 주는 가짜 엔티티, 바닐라 recreateFromPacket).
+     * 월드에 있는 엔티티는 서버의 추적·지역 표가 번호로 찾으므로 바꿀 수 없다(UnsupportedNmsCall).
+     */
+    public void setId(int id) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setId");
+        Detached d = detached;
+        if (d == null) {
+            if (id == getId()) return;
+            if (furnaceOutsideWorld()) {   // 바닐라 생성자로 만든 플레이어(플러그인 NPC)
+                org.domi.furnace.compat.nms.NmsChunks.bridge().renumberDetachedPlayer((org.domi.furnace.api.entity.Player) f(), id);
+                return;
+            }
+            throw new UnsupportedNmsCall("Entity#setId", "the network id of an entity that is already in a world cannot change");
+        }
+        d.renumber(id);
+    }
+
+    /** 바닐라 {@code packetPositionCodec} 칸(클라이언트가 이동 패킷을 풀 때만 쓴다). 얇은 껍데기에는 그 클래스 몸통이 없어 처음 읽을 때 만든다. */
+    private volatile Object furnacePositionCodec;
+
+    public Object furnacePositionCodec(java.util.function.Supplier<?> make) {
+        Object c = furnacePositionCodec;
+        if (c == null) synchronized (this) {
+            if ((c = furnacePositionCodec) == null) furnacePositionCodec = c = make.get();
+        }
+        return c;
+    }
+
     // ------------------------------------------------------------------ 모습·탑승 읽기 (NMS shim 5번 묶음)
 
     /** 바닐라 getBlockX·Y·Z: 지금 칸 좌표(내림). */
@@ -608,6 +637,7 @@ class Entity {
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.EjectPassengers
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCooldowns
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.Die
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCombat)) {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }
@@ -999,6 +1029,10 @@ class Entity {
     /** 인자 없는 바닐라 가상 메서드 하나를 서버 엔티티에서 한 번 돈다({@code EntityEdit.VirtualCall}). 종류별 재정의는 서버 쪽 가상 호출이 고른다. */
     protected void furnaceVirtualCall(String method) {
         furnaceEdit("Entity#" + method, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.VirtualCall(method));
+    }
+
+    protected void furnaceDie(org.domi.furnace.api.internal.EntityOverrides.Hurt source) {
+        furnaceEdit("LivingEntity#die", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.Die(source));
     }
 
     /** 바닐라 {@code setPosRaw}: 자리만 바꾼다(이전 자리·회전은 그대로). */
@@ -2059,7 +2093,7 @@ class Entity {
         volatile org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData session;
 
         /** 바닐라 생성자가 받은 엔티티 번호(서버 전역 발급기에서 만들 때 잡는다). 넣은 뒤에도 같은 번호다. */
-        final int entityId;
+        volatile int entityId;
 
         /** 이 월드 밖 엔티티의 shim(효과 이벤트의 Bukkit 엔티티를 {@link #craft} 로 얻는다). */
         private final Entity shim;
@@ -2089,6 +2123,17 @@ class Entity {
         synchronized void add(org.domi.furnace.api.internal.ChunkInternals.EntityOp op) {
             ops.add(op);
             replay(op);
+        }
+
+        /** 번호를 바꾼다: 맨 앞 묶음의 EntityId 기록도 바꿔 넣을 때 같은 번호로 만든다(레벨 없이 만든 엔티티는 기록이 없다 — 월드에 못 넣는다). */
+        synchronized void renumber(int id) {
+            entityId = id;
+            for (int i = 0; i < ops.size(); i++) {
+                if (ops.get(i) instanceof org.domi.furnace.api.internal.ChunkInternals.EntityOp.EntityId) {
+                    ops.set(i, new org.domi.furnace.api.internal.ChunkInternals.EntityOp.EntityId(id));
+                    return;
+                }
+            }
         }
 
         private void replay(org.domi.furnace.api.internal.ChunkInternals.EntityOp op) {

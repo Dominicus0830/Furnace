@@ -56,6 +56,7 @@ public final class PlayerNamedFields {
         put("LivingEntity#lastHurtByMobTimestamp", Player::getLastHurtByMobTimestamp, null);
         put("LivingEntity#lastHurtMobTimestamp", Player::getLastHurtMobTimestamp, null);
         put("LivingEntity#attackStrengthTicker", p -> p.attackStrengthTicker, (p, v) -> p.attackStrengthTicker = (Integer) v);
+        put("LivingEntity#health", p -> p.vitals().health(), (p, v) -> p.vitals().setHealthValue((Float) v));
         put("LivingEntity#effectsDirty", p -> false, (p, v) -> java.util.Objects.requireNonNull((Boolean) v));   // 플레이어의 투명·발광은 물을 때마다 효과에서 계산한다 — 늦게 맞출 것이 없다
         put("LivingEntity#fallFlyTicks", p -> p.fallFlyTicks, (p, v) -> p.fallFlyTicks = (Integer) v);
         put("LivingEntity#swimAmount", p -> p.swimAmount, (p, v) -> p.swimAmount = (Float) v);

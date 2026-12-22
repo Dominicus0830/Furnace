@@ -1215,6 +1215,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var v = sp.vitals();
                 return combat(c, h -> v.recordCombat(damageSourceOf(sp.currentLevel, h), c.amount()), v::combatDeathMessage, v::combatDuration, v::recheckCombat);
             }
+            if (edit instanceof EntityEdit.Die d) {
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                sp.vitals().dieFrom(damageSourceOf(sp.currentLevel, d.source()));
+                return null;
+            }
             if (edit instanceof EntityEdit.OnPortal po) {   // 포털 처리 상태(플레이어 판 — 대기 시간은 플레이어 규칙)
                 var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 return PortalEdits.apply(po, sp::portalProcess, sp::portalProcess,
@@ -1491,6 +1496,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     default -> throw new IllegalArgumentException("unknown steering op " + st.op());
                 };
             }
+            case EntityEdit.Die d -> living(e, "die").dieFrom(damageSourceOf(e.level(), d.source()));
             case EntityEdit.OnCombat c -> {
                 var le = living(e, "combat tracker");
                 return combat(c, h -> le.recordCombat(damageSourceOf(e.level(), h), c.amount()), le::combatDeathMessage,
@@ -3347,6 +3353,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var spawn = w.defaultSpawn();   // 바닐라 Player(level, sharedSpawnPos, sharedSpawnAngle, profile) → moveTo(x+0.5, y+1, z+0.5, angle, 0)
         p.moveDetached(spawn.x() + 0.5, spawn.y() + 1, spawn.z() + 0.5, spawn.yaw(), 0.0F);
         return host.player(p);
+    }
+
+    @Override
+    public void renumberDetachedPlayer(org.domi.furnace.api.entity.Player player, int id) {
+        if (!(player instanceof PlayerHandle ph) || !ph.handle().isDetached()) {
+            throw new IllegalArgumentException("not a detached player made by detachedPlayer: " + player);
+        }
+        ph.handle().renumberDetached(id);
     }
 
     @Override
