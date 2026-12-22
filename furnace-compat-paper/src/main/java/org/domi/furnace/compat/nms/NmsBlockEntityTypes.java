@@ -45,7 +45,7 @@ public final class NmsBlockEntityTypes {
                         if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the block entity type registry list");
                         for (String id : ids) {
                             ResourceLocation loc = ResourceLocation.parse(id);
-                            reg.add(loc, new BlockEntityType<>(loc));
+                            reg.add(loc, BlockEntityType.furnaceTyped(loc));
                         }
                     });
                     registry = r;
