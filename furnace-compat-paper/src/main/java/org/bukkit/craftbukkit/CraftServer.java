@@ -696,6 +696,9 @@ public final class CraftServer implements Server {
         if (creator.keepSpawnLoaded() == net.kyori.adventure.util.TriState.FALSE) {
             w.setGameRule(org.domi.furnace.api.world.GameRule.integer("spawnChunkRadius"), 0);
         }
+        // Paper CraftServer.createWorld → prepareLevels: 만든(다시 연) 월드도 spawnChunkRadius 만큼 스폰 둘레를 올려 둔다
+        // (없으면 만든 직후 그 월드의 블록을 읽는 플러그인이 실패한다 — Multiverse-Portals 의 안전 위치 검사)
+        w.enableSpawnChunks();
         return w;
     }
 
