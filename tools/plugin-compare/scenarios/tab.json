@@ -1,0 +1,15 @@
+{
+  "name": "tab",
+  "plugins": ["tab-was-taken"],
+  "steps": [
+    {"wait": 4000, "label": "접속 뒤 4초"},
+    {"console": "gamemode creative Tester", "wait": 3000},
+    {"join": "Second", "wait": 4000},
+    {"chat": "/tab help", "wait": 2500},
+    {"chat": "/tab bossbar send Tester ServerInfo 5", "wait": 3000},
+    {"chat": "/tab parse Tester %player%", "wait": 3000},
+    {"chat": "/tab scoreboard toggle", "wait": 3000},
+    {"chat": "/tab scoreboard toggle", "wait": 3000},
+    {"quit": "Second", "wait": 3000}
+  ]
+}
