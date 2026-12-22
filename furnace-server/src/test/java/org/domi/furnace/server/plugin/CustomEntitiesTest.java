@@ -19,6 +19,8 @@ import org.domi.furnace.server.TestPluginContexts;
 import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.entity.Entity;
+import org.domi.furnace.server.entity.EntityHooks;
+import org.domi.furnace.api.entity.custom.MoverType;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
@@ -158,6 +160,34 @@ class CustomEntitiesTest {
             var loaded = org.domi.furnace.server.entity.Entities.load(se.level(), saved);
             assertTrue(se.level().addFreshEntity(loaded));
             assertNull(loaded.overrides, "등록이 없으면 바닐라 바탕 종류 그대로");
+            return null;
+        });
+    }
+
+    /** move·rideTick 등은 재정의한 것만 걸린다. move 를 줄이면 그만큼만 가고, affectedByFluids 는 동작 값이다. */
+    @Test
+    void moveAndOtherHooksOnlyWhenOverridden() throws Exception {
+        var api = host.customEntities();
+        var slow = api.register(plugin, "slow", "minecraft:zombie", () -> new CustomEntityBehavior() {
+            @Override public void move(CustomEntity e, MoverType mover, double dx, double dy, double dz) {
+                log.add("move:" + mover);
+                e.moveDefault(mover, dx / 2, dy / 2, dz / 2);
+            }
+            @Override public boolean affectedByFluids(CustomEntity e) { return false; }
+        });
+        var plain = api.register(plugin, "guard", "minecraft:zombie", Guard::new);
+        var at = new Location("minecraft:overworld", 8.5, -50, 8.5);
+        onRegion(() -> {
+            var se = (org.domi.furnace.server.entity.LivingEntity) host.internals().entityNow(api.spawnNow(slow, at), Object.class);
+            double x = se.x();
+            se.move(Entity.MOVER_SELF, 1.0, 0, 0);
+            assertEquals(x + 0.5, se.x(), 1e-6);
+            assertEquals(List.of("move:SELF"), log);
+            assertTrue(se.overrides.has(EntityHooks.AFFECTED_BY_FLUIDS));
+            assertFalse(se.overrides.isAffectedByFluids());
+            assertFalse(se.overrides.has(EntityHooks.RIDE_TICK) || se.overrides.has(EntityHooks.HANDLE_PORTAL));
+            var other = (Entity) host.internals().entityNow(api.spawnNow(plain, at), Object.class);
+            assertEquals(EntityHooks.TICK | EntityHooks.HURT, other.overrides.mask(), "재정의하지 않으면 바닐라 길 그대로");
             return null;
         });
     }

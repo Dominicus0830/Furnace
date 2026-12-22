@@ -706,6 +706,11 @@ class Entity {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBreed(op, partner));
     }
 
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedGossipContainer}): 서버 주민 소문 표의 조작 하나(op 는 EntityEdit.OnGossip). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceGossipEdit(String what, String op, java.util.UUID target, int type, int value) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnGossip(op, target, type, value));
+    }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedItemCooldowns}): 서버 플레이어 아이템 재사용 대기 표의 조작 하나(op 는 EntityEdit.OnCooldowns). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceCooldownsEdit(String what, String op, String item, int ticks) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCooldowns(op, item, ticks));

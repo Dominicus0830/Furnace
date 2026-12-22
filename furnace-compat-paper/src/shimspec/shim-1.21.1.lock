@@ -2137,6 +2137,28 @@ F	net/minecraft/world/entity/ai/goal/target/TargetGoal	reachCache	I	2	-
 F	net/minecraft/world/entity/ai/goal/target/TargetGoal	reachCacheTime	I	2	-
 F	net/minecraft/world/entity/ai/goal/target/TargetGoal	unseenMemoryTicks	I	4	-
 F	net/minecraft/world/entity/ai/goal/target/TargetGoal	unseenTicks	I	2	-
+C	net/minecraft/world/entity/ai/gossip/GossipContainer	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/gossip/GossipContainer
+F	net/minecraft/world/entity/ai/gossip/GossipContainer	gossips	Ljava/util/Map;	17	-
+M	net/minecraft/world/entity/ai/gossip/GossipContainer	<init>	()V	1	-
+M	net/minecraft/world/entity/ai/gossip/GossipContainer	add	(Ljava/util/UUID;Lnet/minecraft/world/entity/ai/gossip/GossipType;I)V	1	-
+M	net/minecraft/world/entity/ai/gossip/GossipContainer	decay	()V	1	-
+M	net/minecraft/world/entity/ai/gossip/GossipContainer	getCountForType	(Lnet/minecraft/world/entity/ai/gossip/GossipType;Ljava/util/function/DoublePredicate;)J	1	-
+M	net/minecraft/world/entity/ai/gossip/GossipContainer	getGossipEntries	()Ljava/util/Map;	1	()Ljava/util/Map<Ljava/util/UUID;Lit/unimi/dsi/fastutil/objects/Object2IntMap<Lnet/minecraft/world/entity/ai/gossip/GossipType;>;>;
+M	net/minecraft/world/entity/ai/gossip/GossipContainer	getReputation	(Ljava/util/UUID;Ljava/util/function/Predicate;)I	1	(Ljava/util/UUID;Ljava/util/function/Predicate<Lnet/minecraft/world/entity/ai/gossip/GossipType;>;)I
+M	net/minecraft/world/entity/ai/gossip/GossipContainer	remove	(Ljava/util/UUID;Lnet/minecraft/world/entity/ai/gossip/GossipType;)V	1	-
+M	net/minecraft/world/entity/ai/gossip/GossipContainer	remove	(Ljava/util/UUID;Lnet/minecraft/world/entity/ai/gossip/GossipType;I)V	1	-
+M	net/minecraft/world/entity/ai/gossip/GossipContainer	remove	(Lnet/minecraft/world/entity/ai/gossip/GossipType;)V	1	-
+M	net/minecraft/world/entity/ai/gossip/GossipContainer	store	(Lcom/mojang/serialization/DynamicOps;)Ljava/lang/Object;	1	<T:Ljava/lang/Object;>(Lcom/mojang/serialization/DynamicOps<TT;>;)TT;
+M	net/minecraft/world/entity/ai/gossip/GossipContainer	transferFrom	(Lnet/minecraft/world/entity/ai/gossip/GossipContainer;Lnet/minecraft/util/RandomSource;I)V	1	-
+M	net/minecraft/world/entity/ai/gossip/GossipContainer	update	(Lcom/mojang/serialization/Dynamic;)V	1	(Lcom/mojang/serialization/Dynamic<*>;)V
+C	net/minecraft/world/entity/ai/gossip/GossipType	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/entity/ai/gossip/GossipType;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
+E	net/minecraft/world/entity/ai/gossip/GossipType	5
+F	net/minecraft/world/entity/ai/gossip/GossipType	MAJOR_NEGATIVE	Lnet/minecraft/world/entity/ai/gossip/GossipType;	16409	-
+F	net/minecraft/world/entity/ai/gossip/GossipType	MAJOR_POSITIVE	Lnet/minecraft/world/entity/ai/gossip/GossipType;	16409	-
+F	net/minecraft/world/entity/ai/gossip/GossipType	MINOR_NEGATIVE	Lnet/minecraft/world/entity/ai/gossip/GossipType;	16409	-
+F	net/minecraft/world/entity/ai/gossip/GossipType	MINOR_POSITIVE	Lnet/minecraft/world/entity/ai/gossip/GossipType;	16409	-
+F	net/minecraft/world/entity/ai/gossip/GossipType	TRADING	Lnet/minecraft/world/entity/ai/gossip/GossipType;	16409	-
 C	net/minecraft/world/entity/ai/memory/ExpirableValue	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/memory/ExpirableValue	timeToLive	J	2	-
 M	net/minecraft/world/entity/ai/memory/ExpirableValue	<init>	(Ljava/lang/Object;J)V	1	(TT;J)V
@@ -2833,6 +2855,7 @@ C	net/minecraft/world/entity/npc/Npc	1537	java/lang/Object	-	-	-	paper-server-1.
 C	net/minecraft/world/entity/npc/Villager	33	net/minecraft/world/entity/npc/AbstractVillager	net/minecraft/world/entity/ReputationEventHandler,net/minecraft/world/entity/npc/VillagerDataHolder	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/npc/Villager	assignProfessionWhenSpawned	Z	2	-
 F	net/minecraft/world/entity/npc/Villager	foodLevel	I	2	-
+F	net/minecraft/world/entity/npc/Villager	gossips	Lnet/minecraft/world/entity/ai/gossip/GossipContainer;	18	-
 F	net/minecraft/world/entity/npc/Villager	lastGossipDecayTime	J	2	-
 F	net/minecraft/world/entity/npc/Villager	lastGossipTime	J	2	-
 F	net/minecraft/world/entity/npc/Villager	lastRestockCheckDayTime	J	2	-

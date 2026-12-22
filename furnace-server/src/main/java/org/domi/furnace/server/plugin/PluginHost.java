@@ -364,6 +364,11 @@ public final class PluginHost implements Furnace {
     @Override
     public ItemBehaviorsImpl itemBehaviors() { return itemBehaviors; }
 
+    private final CustomItemsImpl customItems = new CustomItemsImpl(this);
+
+    @Override
+    public CustomItemsImpl customItems() { return customItems; }
+
     private final CustomBlocksImpl customBlocks = new CustomBlocksImpl(this);
 
     @Override
@@ -630,6 +635,12 @@ public final class PluginHost implements Furnace {
         var l = lootTables;
         if (l == null) lootTables = l = new LootTablesImpl(this, internals.chunksImpl());
         return l;
+    }
+
+    /** 플러그인이 꺼질 때: 만든 적이 있으면 그 플러그인의 전리품 편집을 되돌린다. */
+    void removeLootEdits(org.domi.furnace.api.plugin.FurnacePlugin plugin) {
+        var l = lootTables;
+        if (l != null) l.removeAll(plugin);
     }
 
     @Override

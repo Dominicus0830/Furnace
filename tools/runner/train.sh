@@ -86,7 +86,8 @@ run() {
   fi
   gw :vanilla-extract:signatureGate -PsigBaselinePrune=true > "$LOGD/regen-sig-$ts.log" 2>&1
   gw :furnace-compat-paper:shimLock > "$LOGD/regen-lock-$ts.log" 2>&1
-  git add -A; git diff --cached --quiet || git -c user.name=furnace-runner -c user.email=furnace-runner@users.noreply.github.com commit -q -m "chore(compat): 열차 생성 결과 반영 (Craft 표·서명 기준선·shim 잠금)"
+  python3 -I tools/compat/entity-data-spec.py > "$LOGD/regen-entity-$ts.log" 2>&1   # 엔티티 데이터 명세(entity.spec) — 서명표가 있는 러너에서만 만들 수 있다
+  git add -A; git diff --cached --quiet || git -c user.name=furnace-runner -c user.email=furnace-runner@users.noreply.github.com commit -q -m "chore(compat): 열차 생성 결과 반영 (Craft 표·서명 기준선·shim 잠금·엔티티 명세)"
   if [ -n "${TRAIN_DRY:-}" ]; then say "(시험) 합침 #${merged[*]}, 생성 커밋 $(git log --oneline -1 | cut -c1-60)"; return 0; fi
   local tb="runner-train/$ts"
   git push -q "https://x-access-token:$TOKEN@github.com/$REPO.git" "HEAD:refs/heads/$tb" || { say "열차 브랜치 올리기 실패"; return 2; }

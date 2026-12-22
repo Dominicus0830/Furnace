@@ -111,6 +111,15 @@ public final class PluginChunkStorage {
         }
     }
 
+    /** 백업 기준점(API beginBackup). 백엔드가 지원하지 않으면 null. */
+    public org.domi.furnace.api.storage.StorageSnapshot beginBackup() throws IOException {
+        try {
+            return backend.beginBackup();
+        } catch (RuntimeException e) {
+            throw new IOException("storage backend " + key + " failed: beginBackup", e);
+        }
+    }
+
     /** 저장소 하나가 닫혔다. 마지막이면 백엔드를 닫는다. */
     void release() throws IOException {
         if (open.decrementAndGet() > 0 || !closed.compareAndSet(false, true)) return;

@@ -38,6 +38,30 @@ class NmsCompatReportReadTest {
         return p;
     }
 
+    /** 루트에 paper-plugin.yml 을 더 넣은 jar(매니페스트 속성 없음). */
+    private Path paperPluginJar(String name, String content) throws IOException {
+        Path p = tmp.resolve(name);
+        Manifest man = new Manifest();
+        man.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(p), man)) {
+            out.putNextEntry(new JarEntry("paper-plugin.yml"));
+            out.write("name: X\n".getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+            out.putNextEntry(new JarEntry("x/A.class"));
+            out.write(("Êþ" + content).getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        return p;
+    }
+
+    @Test
+    void paperPluginWithoutNamespaceIsMojangNamed() throws Exception {
+        // Paper PluginRemapper: 속성이 없어도 paper-plugin.yml 이 있으면 다시 매기지 않는다(그렇지 않으면 Mojang 의 Registry 를 Spigot 의 Registry(=IdMap)로 잘못 바꾼다)
+        var r = NmsCompatReport.read(paperPluginJar("p.jar", "net/minecraft/core/registries/BuiltInRegistries"));
+        assertFalse(r.needsSpigotMappings());
+        assertEquals("Mojang", r.namespace());
+    }
+
     @Test
     void needsLooksAtTheManifestAndNmsReferences() throws Exception {
         assertTrue(NmsCompatReport.read(jar("a.jar", null, "net/minecraft/server/level/EntityPlayer")).needsSpigotMappings());

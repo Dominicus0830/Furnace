@@ -45,7 +45,7 @@ public final class DbBoot implements PluginBootstrap {
 
 ## 4. 백엔드와 상관없이 디스크에 남는 것
 
-level.dat, `data/`(지도·습격·점수판·구조물 참조), 세션 잠금은 월드 폴더에 그대로 있다. `/backup` 은 디스크만 뜨므로 백엔드 데이터는 백업에 없다 — 백엔드가 맡는다.
+level.dat, `data/`(지도·습격·점수판·구조물 참조), 세션 잠금은 월드 폴더에 그대로 있다. `/furnace backup` 은 백엔드가 `beginBackup()` 을 지원하면 그 데이터도 담는다(월드는 `<월드>/…/plugin-storage/`, 플레이어는 `<주 월드>/plugin-player-storage/`). `beginBackup` 은 틱을 붙잡은 동안 불리니 기준점만 잡고, 실제 내보내기는 `StorageSnapshot#writeTo` 에서 한다. 지원하지 않으면(기본) 경고를 남기고 백업에서 빠진다. 복원은 백엔드가 맡는다.
 플레이어 데이터는 아래 6장의 백엔드가 따로 맡는다.
 
 ## 5. 플러그인이 꺼질 때
