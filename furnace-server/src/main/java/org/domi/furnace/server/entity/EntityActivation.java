@@ -33,6 +33,10 @@ public final class EntityActivation {
         int wakeAnimals, wakeVillagers, wakeMonsters, wakeFlying;
         // 종류별 상자(플레이어마다 다시 쓴다 — Paper ActivationType.boundingBox)
         private final double[][] box = new double[TYPES][6];
+        /** 활성 범위를 정한 틱 구역(없으면 null). Region 이 엔티티 틱 앞에서 건다. */
+        private org.domi.furnace.server.world.TickZoneSet zones;
+
+        public void zones(org.domi.furnace.server.world.TickZoneSet z) { zones = z; }
 
         public boolean on() { return on; }
 
@@ -65,9 +69,9 @@ public final class EntityActivation {
         };
     }
 
-    /** Paper initializeEntityActivationState: 늘 도는 엔티티(범위 0 이하인 종류, 투사체·탈것·폭발물·보스 등). 종류 판정은 생성 때 한 번(Entity.alwaysActiveKind). */
+    /** Paper initializeEntityActivationState: 늘 도는 엔티티(범위 0 이하인 종류, 투사체·탈것·폭발물·보스 등). 종류 판정은 생성 때 한 번(Entity.alwaysActiveKind). 플러그인이 뺀 엔티티(pluginAlwaysActive)도. */
     static boolean alwaysActive(Entity e, EntityActivationSettings s) {
-        return e.alwaysActiveKind || range(s, e.activationType) <= 0;
+        return e.alwaysActiveKind || e.pluginAlwaysActive || range(s, e.activationType) <= 0;
     }
 
     /** 설정과 상관없이 늘 도는 엔티티 종류(Paper 목록 — 투사체·탈것·폭발물·보스 등). Entity 생성 때 한 번 부른다. */
@@ -105,7 +109,9 @@ public final class EntityActivation {
         st.wakeVillagers = Math.min(st.wakeVillagers + 1, s.wakeVillagersMax());
         st.wakeMonsters = Math.min(st.wakeMonsters + 1, s.wakeMonstersMax());
         st.wakeFlying = Math.min(st.wakeFlying + 1, s.wakeFlyingMax());
+        var zones = st.zones;
         int maxRange = Math.max(s.monsters(), s.animals());
+        if (zones != null) maxRange = Math.max(maxRange, zones.maxActivationRange());
         maxRange = Math.max(maxRange, s.raiders());
         maxRange = Math.max(maxRange, s.misc());
         maxRange = Math.max(maxRange, s.flyingMonsters());
@@ -125,13 +131,24 @@ public final class EntityActivation {
                 b[3] = pb.maxX() + r; b[4] = pb.maxY() + height; b[5] = pb.maxZ() + r;
             }
             AABB maxBB = pb.inflate(maxRange, height, maxRange);
-            for (Entity e : level.getEntities(null, maxBB, null)) activateEntity(e, st, s, now);
+            for (Entity e : level.getEntities(null, maxBB, null)) activateEntity(e, st, s, now, pb, height);
         }
     }
 
+    /** 그 엔티티가 선 청크의 틱 구역 활성 범위, 없으면 -1. */
+    private static int zoneRange(Entity e, LevelState st) {
+        var zones = st.zones;
+        return zones == null ? -1 : zones.activationRangeAt(e.chunkX(), e.chunkZ());
+    }
+
     /** Paper activateEntity. */
-    private static void activateEntity(Entity e, LevelState st, EntityActivationSettings s, long now) {
+    private static void activateEntity(Entity e, LevelState st, EntityActivationSettings s, long now, AABB player, int height) {
         if (now > e.activatedTick) {
+            int zoneRange = zoneRange(e, st);
+            if (zoneRange >= 0 && !e.alwaysActiveKind && !e.pluginAlwaysActive) {   // 틱 구역이 정한 범위(0 = 늘)
+                if (zoneRange == 0 || e.boundingBox().intersects(player.inflate(zoneRange, height, zoneRange))) e.activatedTick = now;
+                return;
+            }
             if (alwaysActive(e, s)) {
                 e.activatedTick = now;
                 return;
@@ -230,7 +247,8 @@ public final class EntityActivation {
         EntityActivationSettings s = st.settings;
         if (e instanceof FireworkRocketEntity || e instanceof ItemEntity && itemGravityTick(e)) return true;
         // 늘 활성: 늘 도는 종류, 새로 생긴 지 10초 안, 죽음, 포털 안·포털 대기
-        if (alwaysActive(e, s) || e.tickCount < 20 * 10 || !e.isAlive() || e.portalProcess != null && !e.portalProcess.hasExpired() || e.portalCooldown > 0) {
+        int zoneRange = zoneRange(e, st);
+        if (zoneRange == 0 || (zoneRange < 0 ? alwaysActive(e, s) : e.alwaysActiveKind || e.pluginAlwaysActive) || e.tickCount < 20 * 10 || !e.isAlive() || e.portalProcess != null && !e.portalProcess.hasExpired() || e.portalCooldown > 0) {
             return true;
         }
         if (e instanceof Mob mob && mob.getLeashHolder() instanceof Player) return true;   // 플레이어가 묶은 몹

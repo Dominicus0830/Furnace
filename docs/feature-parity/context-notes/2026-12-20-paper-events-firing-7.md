@@ -58,7 +58,3 @@
 - 서버 훅은 `LayeredCauldronBlock.changeLevel`(이벤트→setBlockAndUpdate→선택적 게임 이벤트). 이벤트는 아이템 교환·통계·소리 앞에서 불리고, 취소하면 SUCCESS 로 끝난다(Paper 동일). 자연 변화는 entity null.
 - newState 를 바꾸면 그 상태로 설정된다(호환 다리가 CompatBlockData 로 되돌림).
 
-## PlayerEditBookEvent (Bukkit) + BookMeta
-- Furnace 쪽 이벤트·서버 훅(ConnectionHandler.handleEditBook)은 이미 있었고 호환 계층에 Bukkit 클래스·BookMeta 가 없었다. 이번에 `BookMeta`(문자열·Adventure 두 API, Generation), `CraftMetaBook`(깃펜 책, BOOK)·`CraftMetaBookSigned`(서명한 책, BOOK_SIGNED, Paper 와 같은 클래스 이름), `MetaKind.BOOK/BOOK_SIGNED`, Bukkit `PlayerEditBookEvent` 를 넣었다.
-- Paper handleEditBookEvent 맞춤: 칸은 핫바만 0~8, 보조 손은 -1, 새 메타는 고친 뒤의 책, isSigning 은 새 책이 written_book 인가. 서명 쪽은 글 그대로(Component.literal) → § 서식을 풀지 않는다.
-- 한계: Furnace API 이벤트의 쪽이 순수 글자라 처리기가 서식 있는 Component 쪽으로 바꾸면 서명 책에서는 글자만 저장된다. BookMeta.Spigot·toBuilder 는 아직 없다. 깃펜 책 한 쪽은 1024자·최대 100쪽, 제목 32자(Paper 와 같다).

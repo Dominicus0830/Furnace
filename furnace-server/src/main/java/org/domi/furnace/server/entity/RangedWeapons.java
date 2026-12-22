@@ -134,7 +134,7 @@ public final class RangedWeapons {
         if (Tridents.isTrident(weapon)) return Tridents.use(level, actor, p, hand) ? "CONSUME" : "FAIL";
         if (isBow(weapon)) {   // BowItem#use: 탄약이 있거나 무한 재료면 시작, 아니면 fail
             boolean has = !projectile(p, actor, weapon).stack().isEmpty();
-            if (!p.hasInfiniteMaterials() && !has) return "FAIL";
+            if (!p.hasInfiniteMaterials() && !has && !p.vitals().env().gameEvents().bowWithoutArrow(p, hand)) return "FAIL";
             start(p, hand, BOW_USE_TICKS);
             return "CONSUME";
         }
@@ -336,7 +336,7 @@ public final class RangedWeapons {
             if (!crossbow && !level.gameEvents().entityShootBow(p, weapon, ammo, proj, hand, speed)) return SHOT_CANCELLED;
             if (!level.addFreshEntity(proj)) continue;   // 플러그인이 발사를 취소: 이 발은 내구도도 쓰지 않는다
             launched++;
-            BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), crossbow && isFirework(ammo) ? 3 : 1);
+            BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), crossbow && isFirework(ammo) ? 3 : 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON, null);
             if (actor.itemInHand(hand).isEmpty()) break;
         }
         return launched;

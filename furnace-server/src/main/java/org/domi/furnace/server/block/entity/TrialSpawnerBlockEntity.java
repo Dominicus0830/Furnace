@@ -59,7 +59,10 @@ public class TrialSpawnerBlockEntity extends BlockEntity implements TrialSpawner
     @Override
     public void setState(BlockLevel level, TrialSpawnerState state) {
         setChanged(level);
+        TrialSpawnerState old = TrialSpawnerState.byName(TrialSpawner.STATE.valueName(blockState));
+        boolean ominous = TrialSpawner.OMINOUS.is(blockState);
         level.setBlockAndUpdate(pos, TrialSpawner.STATE.with(blockState, state.getSerializedName()));
+        if (old != state) level.gameEvents().trialSpawnerStateChange(level.dimension(), pos, old, state, ominous);
     }
 
     /** markUpdated: 저장 표시 + 클라이언트에 블록 엔티티 데이터를 다시 보낸다. */

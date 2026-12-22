@@ -154,8 +154,9 @@ public final class ExplosionBridgeProbe {
             // 7. 드래곤 부위가 맞으면 계산기의 getEntityDamageAmount 가 그 부위(EnderDragonPart) 객체로 불린다(바닐라 Level.getEntities 가 부위도 준다)
             var dragonAt = new org.domi.furnace.api.world.Location(tp.player().location().world(), loc.x() - 20, loc.y() + 10, loc.z() + 20, 0f, 0f);
             var dragonApi = server.await(server.overworld().spawnEntity("minecraft:ender_dragon", dragonAt));
-            server.tick(2);
+            // 부위 자리는 드래곤 틱(aiStep)이 정한다 — 바닐라처럼 둘레 2칸이 다 올라와 엔티티 틱 단계가 된 뒤에야 돈다. 두 번 돌 때까지 기다린다
             var dragon = (net.minecraft.world.entity.boss.enderdragon.EnderDragon) ((org.bukkit.craftbukkit.entity.CraftEntity) Compat.entity(dragonApi)).getHandle();
+            for (int i = 0; i < 600 && on(() -> Compat.entity(dragonApi).getTicksLived()) < 2; i++) server.tick(1);
             List<String> hits = new java.util.concurrent.CopyOnWriteArrayList<>();
             ExplosionDamageCalculator partCalc = new ExplosionDamageCalculator() {
                 @Override

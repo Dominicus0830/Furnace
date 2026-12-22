@@ -24,6 +24,17 @@ class CrafterBlockEntityTest {
         RecipeManager rm;
         @Override public void levelEvent(BlockActor except, int type, Pos pos, int data) { levelEvents.add(new int[] {type, data}); }
         @Override public Object recipes() { return rm; }
+        /** null 이면 플러그인 없음. */
+        java.util.function.UnaryOperator<ItemStack> onCraft;
+        @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+            if (onCraft == null) return super.gameEvents();
+            return new org.domi.furnace.server.plugin.GameEvents() {
+                @Override public boolean has(Class<? extends org.domi.furnace.api.event.Event> type) { return true; }
+                @Override public ItemStack crafterCraft(String dimension, Pos pos, org.domi.furnace.server.data.ResourceId recipe, ItemStack[] matrix, ItemStack result) {
+                    return onCraft.apply(result);
+                }
+            };
+        }
     }
 
     RecipeManager rm;
@@ -129,5 +140,27 @@ class CrafterBlockEntityTest {
         assertArrayEquals(new int[] {1049, 0}, level.levelEvents.get(0));
         assertArrayEquals(new int[] {2010, Dir.EAST}, level.levelEvents.get(1));
         assertTrue(be.items[4].isEmpty());
+    }
+
+    @Test
+    void crafterCraftEventCancelKeepsIngredients() {
+        Lvl level = new Lvl();
+        level.rm = rm;
+        int st = eastCrafter();
+        level.setBlock(POS, st, 3);
+        level.setBlock(POS.relative(Dir.EAST), B.defaultState("minecraft:barrel"), 3);
+        var be = (CrafterBlockEntity) level.getBlockEntity(POS);
+        be.items[0] = item("oak_log", 3);
+        var block = (CrafterBlock) B.behavior(st);
+        var chest = HopperBlockEntity.getContainerAt(level, POS.relative(Dir.EAST));
+        level.onCraft = r -> null;
+        block.tick(st, level, POS, level.random());
+        assertEquals(3, be.items[0].count(), "취소하면 재료가 그대로");
+        assertTrue(chest.get(0).isEmpty());
+        assertFalse(B.prop("crafting").is(level.getBlockState(POS)));
+        level.onCraft = r -> item("stick", 2);
+        block.tick(st, level, POS, level.random());
+        assertEquals("minecraft:stick", ItemTools.itemName(chest.get(0)), "바꾼 결과를 내놓는다");
+        assertEquals(2, be.items[0].count());
     }
 }

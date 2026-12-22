@@ -63,6 +63,18 @@ public class FallingBlockEntity extends Entity {
         setStartPos(blockPosition());
     }
 
+    /** new FallingBlockEntity(level, x, y, z, state)(Paper World#spawn 의 FallingBlock — 월드에는 넣지 않는다). */
+    static FallingBlockEntity atBlock(ChunkLevel level, double x, double y, double z, int state) {
+        return new FallingBlockEntity(level, level.nextEntityId(), x, y, z, state);
+    }
+
+    /** Paper CraftWorld#spawnFallingBlock: 생성자 그대로(칸을 바꾸지 않음), time = 1. 월드에는 넣지 않는다. */
+    public static FallingBlockEntity forApi(ChunkLevel level, double x, double y, double z, int state) {
+        FallingBlockEntity e = new FallingBlockEntity(level, level.nextEntityId(), x, y, z, state);
+        e.time = 1;
+        return e;
+    }
+
     /** FallingBlockEntity.fall(level, pos, state): 칸을 유체(없으면 공기)로 바꾸고 엔티티를 만든다. */
     public static FallingBlockEntity fall(ChunkLevel level, Pos pos, int state) {
         FallingBlockEntity e = new FallingBlockEntity(level, level.nextEntityId(), pos.x() + 0.5, pos.y(), pos.z() + 0.5, state);
@@ -92,7 +104,8 @@ public class FallingBlockEntity extends Entity {
         fallDamageMax = max;
     }
 
-    @Override public int spawnData() { return blockState; }
+    /** 클라이언트에 보내는 블록 상태(그냥 놓인 블록의 보이는 상태를 따른다). */
+    @Override public int spawnData() { return org.domi.furnace.server.block.CustomBlockHooks.vanillaLook(blockState); }
 
     @Override protected double defaultGravity() { return 0.04; }
 
@@ -109,7 +122,7 @@ public class FallingBlockEntity extends Entity {
         time++;
         applyGravity();
         move(MOVER_SELF, vx(), vy(), vz());
-        handlePortal();
+        handlePortalEntry();
         if (!isRemoved() || forceTickAfterTeleportToDuplicate) {
             Pos pos = blockPosition();
             boolean concrete = behavior instanceof ConcretePowderBlock;

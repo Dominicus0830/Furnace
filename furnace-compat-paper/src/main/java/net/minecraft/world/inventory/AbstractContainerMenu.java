@@ -91,6 +91,12 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
         if (!held.isEmpty()) setCarried(held);
     }
 
+    /**
+     * 호환 모듈 전용 — 서버가 연 창의 보기인가(플러그인이 NMS 로 만든 모루의 짝 포함). 몸통 복사가 명세 창 클래스(ChestMenu 등)의 Paper 필드를 쓰는
+     * 메서드 앞에 부른다: 보기 객체는 Paper 필드가 비어 있어 껍데기처럼 던지고, 플러그인이 Paper 생성자로 만든 창만 Paper 몸통으로 돈다(ServerViewMenus).
+     */
+    public final boolean furnaceServerView() { return mirror != null; }
+
     /** 서버 창이 있는가(서버가 연 창의 보기이거나 서버 창에 붙은 플러그인 창). */
     private boolean furnaceServerWindow() { return mirror != null || furnaceDriven != null; }
 
@@ -115,6 +121,27 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
         if (this.title != null) throw new IllegalStateException("Title already set");
         this.title = title;
     }
+
+    /** 플러그인이 만든 창의 데이터 칸(Paper {@code dataSlots} 자리, 2026-12-21). 서버 창에 붙일 때 서버 창이 이 칸을 물어 클라이언트에 보낸다. */
+    private final java.util.List<DataSlot> furnaceDataSlots = new java.util.ArrayList<>();
+
+    /**
+     * Paper addDataSlot: 플러그인이 만든 창의 데이터 칸을 단다(바닐라 창 생성자의 {@code addDataSlot(s)}). 값 보내기·바뀜 알리기는 서버 창에 붙은 뒤 서버 몸통이
+     * 맡는다. 서버가 연 창의 보기는 서버 창의 칸이 이미 있고, 서버 창에 붙은 뒤 더한 칸은 서버 창에 닿지 않아 {@code UnsupportedNmsCall}(바닐라는 생성자에서만 단다).
+     */
+    protected DataSlot addDataSlot(DataSlot slot) {
+        if (mirror != null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#addDataSlot", "a server window view already has its data slots");
+        synchronized (slots) {
+            if (furnaceDriven != null) {
+                throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#addDataSlot", "data slots added after the window is open are not sent to the client");
+            }
+            furnaceDataSlots.add(java.util.Objects.requireNonNull(slot, "slot"));
+        }
+        return slot;
+    }
+
+    /** 호환 모듈 전용 — 플러그인이 만든 창의 데이터 칸(붙일 때 서버 창이 센다). */
+    public final java.util.List<DataSlot> furnaceDataSlots() { return furnaceDataSlots; }
 
     protected Slot addSlot(Slot slot) {
         slot.index = slots.size();

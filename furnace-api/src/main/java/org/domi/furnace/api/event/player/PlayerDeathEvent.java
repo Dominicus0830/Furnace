@@ -31,6 +31,7 @@ public final class PlayerDeathEvent extends PlayerEvent implements Cancellable {
     private final float maxHealth;
     private float reviveHealth;
     private boolean cancelled;
+    private org.domi.furnace.api.event.entity.KillingDamage killingDamage = org.domi.furnace.api.event.entity.KillingDamage.GENERIC;
 
     public PlayerDeathEvent(Player player, Text deathMessage, boolean keepInventory) {
         this(player, deathMessage, keepInventory, List.of(), 0);
@@ -50,6 +51,16 @@ public final class PlayerDeathEvent extends PlayerEvent implements Cancellable {
         this.droppedExp = droppedExp;
         this.maxHealth = maxHealth;
         this.reviveHealth = maxHealth;
+    }
+
+    /** 죽인 피해(종류·주인·직접 엔티티·명시 위치). 서버가 부른 이벤트가 아니면 generic. */
+    public org.domi.furnace.api.event.entity.KillingDamage killingDamage() { return killingDamage; }
+
+    /** 서버 전용: 죽인 피해를 싣는다. */
+    public PlayerDeathEvent withKillingDamage(org.domi.furnace.api.event.entity.KillingDamage damage) {
+        if (damage == null) throw new IllegalArgumentException("damage must not be null");
+        this.killingDamage = damage;
+        return this;
     }
 
     public Text deathMessage() { return deathMessage; }

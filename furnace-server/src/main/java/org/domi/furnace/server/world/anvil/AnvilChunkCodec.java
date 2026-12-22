@@ -475,6 +475,7 @@ public final class AnvilChunkCodec {
         NbtCompound extra = new NbtCompound();
         for (var e : root.tags().entrySet()) if (!KNOWN_KEYS.contains(e.getKey())) extra.put(e.getKey(), e.getValue());
         if (extraStructures != null) extra.put("structures", extraStructures);
+        org.domi.furnace.server.world.ChunkSnapshot.takeCustomBlocks(extra, col);   // 사용자 블록 표시는 컬럼이 따로 든다
         if (!extra.tags().isEmpty()) col.extraNbt(extra);
         return col;
     }

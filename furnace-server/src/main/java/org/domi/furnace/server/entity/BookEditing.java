@@ -54,14 +54,21 @@ public final class BookEditing {
     }
 
     /** signBook: 깃펜 책이면 서명한 책, 아니면 null. */
-    public static ItemStack sign(ItemStack book, String title, List<String> pages, String author) {
+    public static ItemStack sign(ItemStack book, String title, List<String> pages, String author) { return sign(book, title, pages, author, null); }
+
+    /** signBook, 쪽 글을 따로 받는다(null 이면 pages 를 글자 그대로의 글로 쓴다 — PlayerEditBookEvent 에서 플러그인이 서식 있는 쪽을 넣었을 때). */
+    public static ItemStack sign(ItemStack book, String title, List<String> pages, String author, List<org.domi.furnace.api.text.Text> pageTexts) {
         if (!is(book, "minecraft:writable_book")) return null;
         Map<String, Object> rest = new LinkedHashMap<>(book.patch().entries());
         rest.remove("minecraft:writable_book_content");
         ItemStack written = new ItemStack(ItemContext.id("minecraft:item", "written_book"), book.count(), ComponentPatch.ofNormalized(rest));
         List<Object> list = new ArrayList<>();
-        for (String page : pages.subList(0, Math.min(100, pages.size()))) {
-            list.add(filterable(org.domi.furnace.api.text.Text.text(page).toJson()));   // Component.literal(page)
+        if (pageTexts != null) {
+            for (org.domi.furnace.api.text.Text page : pageTexts.subList(0, Math.min(100, pageTexts.size()))) list.add(filterable(page.toJson()));
+        } else {
+            for (String page : pages.subList(0, Math.min(100, pages.size()))) {
+                list.add(filterable(org.domi.furnace.api.text.Text.text(page).toJson()));   // Component.literal(page)
+            }
         }
         Map<String, Object> content = new LinkedHashMap<>();
         content.put("title", filterable(title));

@@ -173,7 +173,7 @@ public final class PlayerViewsImpl implements PlayerViews {
             w.handle().submitAtOwnedChunk(cp, r -> {
                 if (!r.chunkLoaded(cp)) return null;
                 List<int[]> real = new ArrayList<>(list.size());
-                for (int[] c : list) real.add(new int[] {c[0], c[1], c[2], r.getBlock(c[0], c[1], c[2])});
+                for (int[] c : list) real.add(new int[] {c[0], c[1], c[2], r.clientBlock(c[0], c[1], c[2])});
                 sendCells(v, real);
                 return null;
             });

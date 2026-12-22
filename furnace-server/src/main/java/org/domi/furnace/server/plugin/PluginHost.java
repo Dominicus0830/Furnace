@@ -100,11 +100,23 @@ public final class PluginHost implements Furnace {
         return java.util.concurrent.CompletableFuture.allOf(out.toArray(new java.util.concurrent.CompletableFuture[0]));
     }
 
+    private final ScoreboardsImpl scoreboards = new ScoreboardsImpl(this);
+
+    @Override
+    public org.domi.furnace.api.scoreboard.Scoreboards scoreboards() { return scoreboards; }
+
     @Override
     public org.domi.furnace.api.bossbar.ServerBossBars serverBossBars() { return new ServerBossBarsImpl(core, this); }
 
     @Override
     public org.domi.furnace.api.world.TickControl tickControl() { return new TickControlImpl(core); }
+
+    private final TickZonesImpl tickZones = new TickZonesImpl();
+
+    public TickZonesImpl tickZonesImpl() { return tickZones; }
+
+    @Override
+    public org.domi.furnace.api.world.TickZones tickZones() { return tickZones; }
 
     @Override
     public org.domi.furnace.api.entity.CustomMerchant createMerchant(org.domi.furnace.api.text.Text title) {
@@ -300,6 +312,12 @@ public final class PluginHost implements Furnace {
         return e != null && e.active() ? e.definition() : null;
     }
 
+    /** 그 키의 저장 백엔드 공급자(점검 묶음 마) — 없거나 플러그인이 꺼졌으면 null. 아무 스레드. */
+    public org.domi.furnace.api.storage.WorldStorageProvider worldStorage(String key) {
+        var store = plugins.storage();
+        return store == null ? null : store.world(key);
+    }
+
     /** 그 키의 월드젠 단계 훅(W3) — 없거나 플러그인이 꺼졌으면 null. 아무 스레드. */
     public org.domi.furnace.api.worldgen.ChunkGenerationHooks generationHooks(String key) {
         var store = plugins.generationHooks();
@@ -324,8 +342,47 @@ public final class PluginHost implements Furnace {
     @Override
     public DifficultySettingsImpl difficulty() { return difficulty; }
 
+    private final MapsImpl maps = new MapsImpl(this);
+
+    @Override
+    public org.domi.furnace.api.map.Maps maps() { return maps; }
+
     @Override
     public PluginRecipes recipes() { return recipes; }
+
+    private final BrewingRecipesImpl brewing = new BrewingRecipesImpl();
+    private final DispenseBehaviorsImpl dispenseBehaviors = new DispenseBehaviorsImpl(this);
+
+    @Override
+    public BrewingRecipesImpl brewing() { return brewing; }
+
+    @Override
+    public DispenseBehaviorsImpl dispenseBehaviors() { return dispenseBehaviors; }
+
+    private final ItemBehaviorsImpl itemBehaviors = new ItemBehaviorsImpl(this);
+
+    @Override
+    public ItemBehaviorsImpl itemBehaviors() { return itemBehaviors; }
+
+    private final EnchantmentBehaviorsImpl enchantmentBehaviors = new EnchantmentBehaviorsImpl(this);
+
+    @Override
+    public EnchantmentBehaviorsImpl enchantmentBehaviors() { return enchantmentBehaviors; }
+
+    private final CustomItemsImpl customItems = new CustomItemsImpl(this);
+
+    @Override
+    public CustomItemsImpl customItems() { return customItems; }
+
+    private final CustomBlocksImpl customBlocks = new CustomBlocksImpl(this);
+
+    @Override
+    public CustomBlocksImpl customBlocks() { return customBlocks; }
+
+    private final ProtectionImpl protection = new ProtectionImpl(this);
+
+    @Override
+    public org.domi.furnace.api.protection.Protection protection() { return protection; }
 
     private final ServiceRegistryImpl services = new ServiceRegistryImpl(this);
     private final AccessListsImpl access = new AccessListsImpl(this);
@@ -570,6 +627,26 @@ public final class PluginHost implements Furnace {
 
     @Override
     public String name() { return "Furnace"; }
+
+    private final CustomEntitiesImpl customEntities = new CustomEntitiesImpl(this);
+
+    @Override
+    public CustomEntitiesImpl customEntities() { return customEntities; }
+
+    private volatile LootTablesImpl lootTables;
+
+    @Override
+    public org.domi.furnace.api.loot.LootTables lootTables() {
+        var l = lootTables;
+        if (l == null) lootTables = l = new LootTablesImpl(this, internals.chunksImpl());
+        return l;
+    }
+
+    /** 플러그인이 꺼질 때: 만든 적이 있으면 그 플러그인의 전리품 편집을 되돌린다. */
+    void removeLootEdits(org.domi.furnace.api.plugin.FurnacePlugin plugin) {
+        var l = lootTables;
+        if (l != null) l.removeAll(plugin);
+    }
 
     @Override
     public org.domi.furnace.api.world.LootableRules lootableRules() {

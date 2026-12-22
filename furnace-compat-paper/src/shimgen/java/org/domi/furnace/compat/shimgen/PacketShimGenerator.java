@@ -8,7 +8,8 @@
 //  - 필드에 나오는 net.minecraft 타입 중 호환 계층에 없는 것: 빈 shim(enum 은 상수까지). 멤버를 부르면 기존 덫(UnsupportedNmsLink)이 잡는다.
 //  - 패킷 처리자 표지 인터페이스(상태·방향별) 중 없는 것.
 //  - 덧붙임 파일(packet-shim-extras.txt)의 손으로 쓴 멤버(바닐라 편의 생성자·변환 접근자·상수)를 해당 클래스 몸통에 넣는다.
-// Mojang 라이브러리 타입(authlib·DFU·fastutil)은 호환 계층 컴파일 경로에 없어 Object 로 지운다(그 서술자를 쓰는 생성자는 바닐라와 달라진다).
+// Mojang 라이브러리 타입(authlib·DFU)은 호환 계층 컴파일 경로에 없어 Object 로 지운다(그 서술자를 쓰는 생성자는 바닐라와 달라진다).
+// fastutil 은 컴파일 경로(compileOnly)에 있고 서버가 플러그인에게 같은 라이브러리를 주므로 지우지 않고 바닐라 서술자 그대로 둔다(2026-12-21 — 지우면 Paper 몸통의 필드 짝이 안 맞는다).
 package org.domi.furnace.compat.shimgen;
 
 import java.io.IOException;
@@ -86,6 +87,9 @@ public final class PacketShimGenerator {
     /** 맨 위 클래스 '$' 없는 전체 이름 → 그 파일의 내용 조각들. */
     private final Map<String, Unit> units = new TreeMap<>();
     /** 지운 타입(Object 로). */
+    /** 지우지 않는 라이브러리 형식의 이름 접두(호환 계층 컴파일 경로에 있고 실행 때 서버가 준다). */
+    static final String KEPT_LIBRARY_PREFIX = "it.unimi.dsi.fastutil.";
+
     private final Set<String> erased = new LinkedHashSet<>();
 
     PacketShimGenerator(PacketSchema schema, Path srcDir, Map<String, String> extras) {
@@ -194,7 +198,10 @@ public final class PacketShimGenerator {
     Map<String, String> generate() {
         // 1) 바깥 타입: 라이브러리는 지우고, 없는 net.minecraft 타입은 빈 shim
         for (TypeDecl d : schema.types().values()) {
-            if (d.kind() == TypeDecl.Kind.LIB) { erased.add(d.binaryName()); continue; }
+            if (d.kind() == TypeDecl.Kind.LIB) {
+                if (!d.binaryName().startsWith(KEPT_LIBRARY_PREFIX)) erased.add(d.binaryName());
+                continue;
+            }
             if (!d.binaryName().startsWith("net.minecraft.")) throw new IllegalStateException("types outside net.minecraft must be erased as libraries: " + d.binaryName());
             if (handWritten(d.binaryName()) || specClasses.contains(d.binaryName())) continue;
             if (!topLevel(d.binaryName()).equals(d.binaryName()) && handWritten(topLevel(d.binaryName()))) {
@@ -368,6 +375,9 @@ public final class PacketShimGenerator {
         return sb.toString();
     }
 
+    /** 서버 코덱이 읽는 연결 상태(play). */
+    private static final List<String> PLAY_STATES = List.of("game", "common", "cookie", "ping");
+
     private String packet(PacketDef p) {
         String name = simple(p.binaryName());
         String pkg = p.javaPackage();
@@ -393,6 +403,11 @@ public final class PacketShimGenerator {
             } else {
                 fields(sb, p.fields(), pkg, "private");
                 if (!p.fields().isEmpty()) ctor(sb, name, p.fields(), pkg, p.publicConstructor() ? "public" : "private");
+                if (p.direction() == PacketDirection.CLIENTBOUND && PLAY_STATES.contains(p.state()) && p.superType() == null && !p.fields().isEmpty()
+                        && !(p.fields().size() == 1 && java(p.fields().get(0).type(), pkg).endsWith("FriendlyByteBuf"))
+                        && !extra.contains("FriendlyByteBuf buf)")) {
+                    bufCtor(sb, name, key, p.fields(), pkg);
+                }
                 getters(sb, p.fields(), pkg);
                 if (inheritsPacket && p.fields().isEmpty()) {
                     values = schema.struct(schema.resolve(p.superType().name(), pkg)).orElseThrow().fields();
@@ -428,6 +443,16 @@ public final class PacketShimGenerator {
         if (fields.isEmpty()) return;
         sb.append('\n');
         for (FieldDef f : fields) sb.append("    ").append(vis).append(" final ").append(java(f.type(), pkg)).append(' ').append(f.name()).append(";\n");
+    }
+
+    /** 바닐라의 {@code new XxxPacket(FriendlyByteBuf)}: 와이어 본문을 서버 코덱으로 읽어 필드를 채운다(서버→클라이언트 패킷만). */
+    private void bufCtor(StringBuilder sb, String name, String key, List<FieldDef> fields, String pkg) {
+        sb.append("\n    @SuppressWarnings(\"unchecked\")\n    private ").append(name).append("(net.minecraft.network.FriendlyByteBuf buf) {\n");
+        sb.append("        Object[] v = org.domi.furnace.compat.nms.NmsPacketBody.readBody(\"").append(key).append("\", buf);\n");
+        for (int i = 0; i < fields.size(); i++) {
+            sb.append("        this.").append(fields.get(i).name()).append(" = (").append(java(fields.get(i).type(), pkg)).append(") v[").append(i).append("];\n");
+        }
+        sb.append("    }\n");
     }
 
     private void ctor(StringBuilder sb, String name, List<FieldDef> fields, String pkg, String vis) {

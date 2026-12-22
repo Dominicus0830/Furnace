@@ -174,11 +174,10 @@ public abstract class AbstractMinecart extends Entity {
 
     // ------------------------------------------------------------------ 피해(VehicleEntity.hurt)
 
-    @Override
-    public boolean hurt(Damage source, float amount) { return hurtBy(source, amount, null); }
+    @Override protected boolean hurtBody(Damage source, float amount) { return hurtBy(source, amount, null); }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isRemoved()) return true;
         if (isInvulnerableTo(source)) return false;
         amount = level.gameEvents().vehicleDamage(this, attacker, amount);   // Paper VehicleDamageEvent: 취소(NaN)면 피해 없음
@@ -232,7 +231,7 @@ public abstract class AbstractMinecart extends Entity {
         if (getHurtTime() > 0) setHurtTime(getHurtTime() - 1);
         if (getDamage() > 0.0F) setDamage(getDamage() - 1.0F);
         checkBelowWorld();
-        handlePortal();
+        handlePortalEntry();
         applyGravity();
         int i = floor(x()), j = floor(y()), k = floor(z());
         if (B.isTag(level.getBlockState(new Pos(i, j - 1, k)), "minecraft:rails")) j--;

@@ -57,6 +57,9 @@ public final class NmsServerFields {
         org.domi.furnace.api.Furnace.server().internals().setLatency(self.furnacePlayer(), value);
     }
 
+    /** {@code PlayerList.players}: 지금 접속자의 사본(바꿀 수 없음). */
+    public static java.util.List<ServerPlayer> playerListPlayers(net.minecraft.server.players.PlayerList self) { return self.getPlayers(); }
+
     /** {@code CommandSourceStack.server}. */
     public static MinecraftServer stackServer(CommandSourceStack self) { return MinecraftServer.getServer(); }
 
@@ -180,6 +183,22 @@ public final class NmsServerFields {
 
     /** {@code MinecraftServer.singleplayerProfile}: 전용 서버는 늘 null(싱글플레이 열기 서버가 아니다). */
     public static com.mojang.authlib.GameProfile singleplayerProfile(MinecraftServer self) { return null; }
+
+    /** {@code StatsCounter.stats}: 서버 통계를 비추는 맵 보기(통계 보기마다 하나). 서버에 주인이 없는 통계 객체는 이 서버에서 만들어지지 않는다. */
+    public static it.unimi.dsi.fastutil.objects.Object2IntMap statsMap(net.minecraft.stats.StatsCounter self) {
+        if (self instanceof net.minecraft.stats.ServerStatsCounter server) return server.furnaceStatsView();
+        throw new UnsupportedOperationException("StatsCounter.stats: not a view of the server statistics");
+    }
+
+    /** {@code ServerStatsCounter.dirty}: 서버 통계의 바뀐 표시 보기(통계 보기마다 하나). */
+    public static java.util.Set statsDirty(net.minecraft.stats.ServerStatsCounter self) { return self.furnaceDirtyView(); }
+
+    /** {@code ServerStatsCounter.file}: 그 플레이어의 통계 파일(world/stats/&lt;uuid&gt;.json). 저장 폴더가 없는 서버(시험)는 파일 이름만. */
+    public static java.io.File statsFile(net.minecraft.stats.ServerStatsCounter self) {
+        java.util.UUID owner = self.furnaceOwner();
+        java.nio.file.Path path = org.domi.furnace.api.internal.Internals.get().stats().file(owner);
+        return path != null ? path.toFile() : new java.io.File(owner + ".json");
+    }
 
     private static final java.util.Map<java.util.UUID, net.minecraft.stats.ServerStatsCounter> STATS = new java.util.concurrent.ConcurrentHashMap<>();
 

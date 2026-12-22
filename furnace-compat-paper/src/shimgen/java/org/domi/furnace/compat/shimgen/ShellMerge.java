@@ -84,6 +84,7 @@ final class ShellMerge {
     /** shells: 이미 만든 껍데기(이름 → 바이트). 껍데기 참조 틀은 호환 쪽 바이트가 없으므로 손 하위의 상위 사슬을 껍데기로 읽는다. */
     ShellMerge(FullShells g, Set<String> overlay, Map<String, byte[]> shells) {
         this.g = g;
+        this.menus = new ServerViewMenus(g.existing::bytesOf);
         this.overlay = overlay;
         this.shells = shells;
         for (String n : overlay) {
@@ -116,9 +117,13 @@ final class ShellMerge {
         return out;
     }
 
-    private record Add(SigTable.Member m, int access, Object value, boolean shell, Bridge bridge, CraftConversions.Conv conv) {
-        Add(SigTable.Member m, int access, Object value, boolean shell) { this(m, access, value, shell, null, null); }
-        Add(SigTable.Member m, int access, Object value, boolean shell, Bridge bridge) { this(m, access, value, shell, bridge, null); }
+    /** 플러그인이 만든 바닐라 창 클래스(Paper 인스턴스 필드를 더한다). */
+    private final ServerViewMenus menus;
+
+    private record Add(SigTable.Member m, int access, Object value, boolean shell, Bridge bridge, CraftConversions.Conv conv, boolean superCall) {
+        Add(SigTable.Member m, int access, Object value, boolean shell) { this(m, access, value, shell, null, null, false); }
+        Add(SigTable.Member m, int access, Object value, boolean shell, Bridge bridge) { this(m, access, value, shell, bridge, null, false); }
+        Add(SigTable.Member m, int access, Object value, boolean shell, Bridge bridge, CraftConversions.Conv conv) { this(m, access, value, shell, bridge, conv, false); }
     }
 
     /** 다리 몸통이 부를 접근자(owner 의 name+desc). widen 이면 같은 클래스의 더 좁은 메서드를 그대로 돌려주고(컴파일러 다리), 아니면 Paper 반환형으로 좁힌다. */
@@ -151,6 +156,12 @@ final class ShellMerge {
                 if (own.fields().containsKey(key)) continue;
                 if (fieldInherited(own, key)) {
                     skip("field already resolves through a supertype", what);
+                    continue;
+                }
+                if ((m.access() & Opcodes.ACC_STATIC) == 0 && menus.is(n)) {
+                    // 플러그인이 만든 바닐라 창(2026-12-21, ServerViewMenus): Paper 생성자가 채우는 필드 — 서버 창 보기에서는 비어 있고 몸통 복사가 가드를 끼운다
+                    adds.add(new Add(m, m.access() & 0xFFFF, null, false));
+                    count("instance field (plugin-built menu)");
                     continue;
                 }
                 if ((m.access() & Opcodes.ACC_STATIC) == 0) {
@@ -188,6 +199,13 @@ final class ShellMerge {
             boolean isStatic = (m.access() & Opcodes.ACC_STATIC) != 0;
             boolean isPrivate = (m.access() & Opcodes.ACC_PRIVATE) != 0;
             if (isCtor && own.isInterface()) continue;
+            if (!isCtor && !isStatic && !isPrivate && menus.handSuper(n, key) != null) {
+                // 플러그인이 만든 바닐라 창(2026-12-21): Paper 가 다시 선언한 메서드(ChestMenu.stillValid 등) — 손 상위가 서버 창 보기를 맡으므로 "상위로 넘기기"
+                // 몸통을 껍데기 표지와 함께 더한다(몸통 복사가 Paper 몸통 + 보기 가드로 바꾼다. 못 바꾸면 지금처럼 상위가 돈다)
+                adds.add(new Add(m, m.access() & 0xFFFF & ~(Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE), null, true, null, null, true));
+                count("super call (plugin-built menu override)");
+                continue;
+            }
             if (!isCtor && methodInherited(own, key)) {
                 skip("method already resolves through a supertype", what);
                 continue;
@@ -270,6 +288,13 @@ final class ShellMerge {
                         FieldVisitor fv = cv.visitField(a.access(), a.m().name(), a.m().desc(), a.m().signature(), a.value());
                         if (a.shell()) fv.visitAnnotation(FullShells.SHELL_MEMBER, false).visitEnd();
                         fv.visitEnd();
+                    } else if (a.superCall()) {
+                        MethodVisitor mv = cv.visitMethod(a.access(), a.m().name(), a.m().desc(), a.m().signature(), null);
+                        mv.visitAnnotation(FullShells.SHELL_MEMBER, false).visitEnd();
+                        mv.visitCode();
+                        ServerViewMenus.superCall(mv, own.superName(), a.m().name(), a.m().desc());
+                        mv.visitMaxs(ServerViewMenus.superCallStack(a.m().desc()), Type.getArgumentsAndReturnSizes(a.m().desc()) >> 2);
+                        mv.visitEnd();
                     } else if (a.bridge() != null) {
                         bridgeBody(cv, n, a.access(), a.m(), a.bridge());
                     } else if (a.conv() != null) {

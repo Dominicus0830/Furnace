@@ -205,6 +205,52 @@ public interface World {
      */
     default Entity spawnEntityNow(String type, Location at) { throw new UnsupportedOperationException("spawnEntityNow"); }
 
+    /**
+     * 스폰 까닭(Bukkit CreatureSpawnEvent.SpawnReason 이름)과 randomizeData(거짓이면 몹의 finalizeSpawn 을 건너뜀)를 정하는 spawnEntityNow.
+     */
+    default Entity spawnEntityNow(String type, Location at, String reason, boolean randomizeData) { throw new UnsupportedOperationException("spawnEntityNow"); }
+
+    /**
+     * Paper CraftWorld#spawn: /summon 이 아니라 종류별 생성자로 만들고, randomizeData 면 몹의 finalizeSpawn, 그다음 beforeAdd(아직 월드에 없는 엔티티), 그다음 reason 으로 넣는다.
+     * 스폰 이벤트가 취소돼도 만든 엔티티를 돌려준다(Paper 와 같다). at 칸을 가진 region 스레드에서만 된다.
+     */
+    default Entity spawnWithSetupNow(String type, Location at, String reason, boolean randomizeData, java.util.function.Consumer<Entity> beforeAdd) {
+        throw new UnsupportedOperationException("spawnWithSetupNow");
+    }
+
+    /**
+     * Paper CraftWorld#strikeLightning: 번개를 만들어 LightningStrikeEvent(CUSTOM)를 거쳐 월드에 넣는다. effect 가 참이면 피해·불이 없는 보이기용.
+     * 이벤트가 취소돼도 만든 번개를 돌려준다(Paper 와 같다). center 칸을 가진 region 스레드에서만 된다.
+     */
+    default Entity strikeLightningNow(Location at, boolean effect) { throw new UnsupportedOperationException("strikeLightningNow"); }
+
+    /**
+     * Paper CraftWorld#spawnArrow: type(minecraft:arrow·spectral_arrow·trident)을 at 에 (yaw·pitch 포함) 만들어 shoot(dx, dy, dz, speed, spread) 한 뒤 DEFAULT 로 월드에 넣는다.
+     * 스폰 이벤트가 취소돼도 만든 엔티티를 돌려준다(Paper 와 같다). at 칸을 가진 region 스레드에서만 된다.
+     */
+    default Entity spawnArrowNow(String type, Location at, double dx, double dy, double dz, float speed, float spread) { throw new UnsupportedOperationException("spawnArrowNow"); }
+
+    /**
+     * Paper CraftWorld#findLightningRod / #findLightningTarget: at 의 열(MOTION_BLOCKING 높이)에서 벼락이 칠 피뢰침 위 칸(없으면 null).
+     * target 이 참이면 피뢰침이 없을 때 하늘이 보이는 생물의 칸까지 찾는다(그래도 없으면 null). 칸 좌표 그대로(중심 보정 없음). at 칸을 가진 region 스레드에서만 된다.
+     */
+    default Location findLightningNow(Location at, boolean target) { throw new UnsupportedOperationException("findLightningNow"); }
+
+    /**
+     * Paper CraftWorld#spawnFallingBlock: 떨어지는 블록을 (x, y, z) 그대로(칸 중심으로 옮기지 않고, 칸을 바꾸지 않고) time=1 로 만들어 CUSTOM 으로 월드에 넣는다.
+     * 스폰 이벤트가 취소돼도 만든 엔티티를 돌려준다(Paper 와 같다). center 칸을 가진 region 스레드에서만 된다.
+     */
+    default Entity spawnFallingBlockNow(Location at, BlockData data) { throw new UnsupportedOperationException("spawnFallingBlockNow"); }
+
+    /** /forceload 로 붙잡은 청크인가(Paper World#isChunkForceLoaded). 어느 스레드에서나 된다. */
+    default boolean isChunkForced(int chunkX, int chunkZ) { throw new UnsupportedOperationException("isChunkForced"); }
+
+    /** 청크를 붙잡거나 놓는다(바닐라 ServerLevel.setChunkForced, Paper World#setChunkForceLoaded). 바뀌었으면 true. 붙잡으면 주인 region 이 불러온다. */
+    default boolean setChunkForced(int chunkX, int chunkZ, boolean forced) { throw new UnsupportedOperationException("setChunkForced"); }
+
+    /** 붙잡은 청크의 ChunkPos.asLong 키(x 가 아래 32비트, z 가 위 32비트), 바닐라 파일 순서. */
+    default long[] forcedChunkKeys() { throw new UnsupportedOperationException("forcedChunkKeys"); }
+
     /** nearbyEntities 의 동기 버전. center 칸을 가진 region 스레드에서만 되고(아니면 ThreadOwnershipException), 곧바로 목록을 돌려준다. 청크가 로드돼 있지 않으면 빈 목록. */
     default List<Entity> nearbyEntitiesNow(Location center, double radius) { throw new UnsupportedOperationException("nearbyEntitiesNow"); }
 
@@ -304,6 +350,12 @@ public interface World {
      * 그 region 스레드에서 부르면 곧바로 끝난 Future 를 준다(Bukkit 블록 인벤토리처럼 동기로 쓸 수 있다).
      */
     default Optional<Inventory> inventoryAtNow(BlockPos pos) { throw new UnsupportedOperationException("inventoryAtNow"); }
+
+    /** 그 청크의 로드 단계(티켓 단계). 그 청크를 가진 region 스레드에서만(아니면 ThreadOwnershipException). */
+    default ChunkLoadLevel chunkLoadLevelNow(int chunkX, int chunkZ) { throw new UnsupportedOperationException("chunkLoadLevelNow"); }
+
+    /** 그 칸의 바닐라 노이즈 라우터 값(읽기만, 시드와 좌표만의 함수라 아무 스레드). 노이즈 생성기 월드가 아니면(평지·플러그인 생성기) empty. */
+    default Optional<NoiseSample> noiseSample(int x, int y, int z) { throw new UnsupportedOperationException("noiseSample"); }
 
     // ------------------------------------------------------------------ 바이옴
 
@@ -413,6 +465,22 @@ public interface World {
      */
     default CompletableFuture<EntityCounts> entityCounts() {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("entityCounts"));
+    }
+
+    /**
+     * {틱 받는 청크 수, 그 청크들의 블록 엔티티 수, 블록 엔티티 틱 목록 크기}(Paper getChunkCount·getTileEntityCount·getTickableTileEntityCount).
+     * region 마다 자기 몫을 세어 합친다(틱 순간이 섞일 수 있다).
+     */
+    default CompletableFuture<int[]> blockEntityCounts() {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("blockEntityCounts"));
+    }
+
+    /**
+     * 게임 이벤트(진동 등)를 그 칸 가운데에서 보낸다(Paper CraftWorld#sendGameEvent = ServerLevel.gameEvent(entity, event, pos)).
+     * eventKey 는 "minecraft:..." 키, source 는 원인 엔티티의 uuid(없으면 null). 그 칸의 청크가 로드돼 있지 않으면 아무 일도 없다. 아무 스레드.
+     */
+    default CompletableFuture<Void> sendGameEvent(String eventKey, BlockPos pos, java.util.UUID source) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("sendGameEvent"));
     }
 
     // ------------------------------------------------------------------ 마을·POI·습격
@@ -724,6 +792,12 @@ public interface World {
      */
     default boolean createExplosionNow(org.domi.furnace.api.entity.Entity source, double x, double y, double z, float power, boolean fire,
                                        ExplosionInteraction interaction, boolean excludeSource) { throw new UnsupportedOperationException("createExplosionNow"); }
+
+    /**
+     * {@link #createExplosionNow} 과 같되 규칙 덮어쓰기({@link ExplosionRules})를 받고 터진 칸·밀린 플레이어를 돌려준다. 폭발 패킷도 보낸다.
+     * 중심 칸을 가진 region 스레드에서만(아니면 ThreadOwnershipException).
+     */
+    default ExplosionOutcome explodeNow(ExplosionSpec spec) { throw new UnsupportedOperationException("explodeNow"); }
 
     /** 이 월드의 pvp 를 켜거나 끈다(저장되지 않는다. 플러그인이 켤 때마다 건다). 아무 스레드. */
     default void setPvp(boolean on) { throw new UnsupportedOperationException("setPvp"); }

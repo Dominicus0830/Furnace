@@ -97,16 +97,73 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
      */
     Entity spawnEntity(Location loc, EntityType type);
 
-    /**
-     * clazz 형의 엔티티를 만든다(spawnEntity 와 같은 경로·스레드 규칙). Furnace 가 그 형으로 감싸는 종류(ArmorStand·Pig)만 된다 —
-     * Entity·LivingEntity 처럼 종류가 정해지지 않은 형은 IllegalArgumentException(Paper 와 같다), 그 밖의 Bukkit 형은 UnsupportedFeature.
-     */
+    /** Paper: /forceload 로 붙잡은 청크인가. */
+    boolean isChunkForceLoaded(int x, int z);
+
+    /** Paper: 청크를 붙잡거나 놓는다(바닐라 setChunkForced). */
+    void setChunkForceLoaded(int x, int z, boolean forced);
+
+    /** Paper: 붙잡은 청크 전부(읽기 전용 사본). */
+    @NotNull
+    Collection<Chunk> getForceLoadedChunks();
+
+    /** Paper CraftWorld#playNote: 악기 소리를 RECORDS 분류·음량 3.0·음 높이로 낸다. */
+    default void playNote(@NotNull Location loc, @NotNull Instrument instrument, @NotNull Note note) {
+        playSound(loc, instrument.getSound(), SoundCategory.RECORDS, 3.0f, note.getPitch());
+    }
+
+    /** Paper: 그 청크가 불러져 있고 플레이어에게 보내졌으면 그 플레이어들(읽기 전용). */
+    @NotNull
+    default Collection<org.bukkit.entity.Player> getPlayersSeeingChunk(int x, int z) {
+        if (!isChunkLoaded(x, z)) return java.util.Collections.emptySet();
+        long key = org.bukkit.Chunk.getChunkKey(x, z);
+        java.util.Set<org.bukkit.entity.Player> out = new java.util.HashSet<>();
+        for (org.bukkit.entity.Player p : getPlayers()) if (p.isChunkSent(key)) out.add(p);
+        return java.util.Collections.unmodifiableSet(out);
+    }
+
+    @NotNull
+    default Collection<org.bukkit.entity.Player> getPlayersSeeingChunk(@NotNull Chunk chunk) { return getPlayersSeeingChunk(chunk.getX(), chunk.getZ()); }
+
+    /** Paper: 칸을 바꾸지 않고 (x, y, z) 그대로 떨어지는 블록을 만든다(time = 1, 스폰 원인 CUSTOM). */
+    @NotNull
+    org.bukkit.entity.FallingBlock spawnFallingBlock(@NotNull Location location, @NotNull org.bukkit.block.data.BlockData data) throws IllegalArgumentException;
+
+    /** @deprecated 옛 자료 값은 무시한다(Paper 와 같다 — 기본 상태). */
+    @Deprecated
+    @NotNull
+    org.bukkit.entity.FallingBlock spawnFallingBlock(@NotNull Location location, @NotNull org.bukkit.material.MaterialData data) throws IllegalArgumentException;
+
+    /** @deprecated 자료 값 byte 는 무시한다(Paper 와 같다). */
+    @Deprecated
+    @NotNull
+    org.bukkit.entity.FallingBlock spawnFallingBlock(@NotNull Location location, @NotNull Material material, byte data) throws IllegalArgumentException;
+
+    /** Paper 와 같다: 번개를 쳐 피해·불을 낸다. 이벤트(LightningStrikeEvent CUSTOM)가 취소돼도 만든 번개를 돌려준다. */
+    @NotNull
+    org.bukkit.entity.LightningStrike strikeLightning(@NotNull Location loc);
+
+    org.bukkit.entity.Arrow spawnArrow(@NotNull Location location, @NotNull org.bukkit.util.Vector direction, float speed, float spread);
+
+    <T extends org.bukkit.entity.AbstractArrow> T spawnArrow(@NotNull Location location, @NotNull org.bukkit.util.Vector direction, float speed, float spread, @NotNull Class<T> clazz);
+
+    <T extends org.bukkit.entity.LivingEntity> T spawn(@NotNull Location location, @NotNull Class<T> clazz, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason,
+            boolean randomizeData, java.util.function.Consumer<? super T> function);
+
+    /** Paper: loc 열에서 벼락이 칠 피뢰침 위 칸(없으면 null). */
+    Location findLightningRod(@NotNull Location location);
+
+    /** Paper: loc 열에서 벼락이 칠 칸 — 피뢰침, 없으면 하늘이 보이는 생물(그래도 없으면 null). */
+    Location findLightningTarget(@NotNull Location location);
+
+    /** 피해·불 없이 보이기만 하는 번개. */
+    @NotNull
+    org.bukkit.entity.LightningStrike strikeLightningEffect(@NotNull Location loc);
+
+    /** clazz 형의 엔티티를 만들어 CUSTOM 으로 넣는다(Paper 와 같다). 종류가 정해지지 않는 형은 IllegalArgumentException. */
     <T extends Entity> T spawn(Location location, Class<T> clazz);
 
-    /**
-     * spawn 뒤 같은 스레드에서 곧바로 function 을 부른다 — 같은 틱 안이라 보는 플레이어는 고친 뒤 모습을 처음부터 본다.
-     * Paper 는 월드에 넣기 전에 부르므로 스폰 이벤트 처리기가 고친 모습을 보지만 여기서는 고치기 전 모습을 본다.
-     */
+    /** function 은 월드에 넣기 전(스폰 이벤트 전)에 부른다(Paper 와 같다). */
     <T extends Entity> T spawn(Location location, Class<T> clazz, java.util.function.Consumer<? super T> function);
 
     /** loc 둘레(x·y·z 반 길이 상자)와 충돌 상자가 겹치는 엔티티(플레이어 포함, Paper 와 같다). 소유 스레드 조건은 {@link #getNearbyEntities(org.bukkit.util.BoundingBox)} 와 같다. */
@@ -199,6 +256,45 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     boolean isChunkLoaded(int x, int z);
 
+    /** Paper: ChunkPos.asLong 키(x 가 아래 32비트)로 청크를 얻는다. */
+    default Chunk getChunkAt(long chunkKey) { return getChunkAt(chunkKey, true); }
+
+    /** Paper: ChunkPos.asLong 키로 청크를 얻는다(generate 를 {@link #getChunkAt(int, int, boolean)} 에 넘김). */
+    default Chunk getChunkAt(long chunkKey, boolean generate) { return getChunkAt((int) chunkKey, (int) (chunkKey >> 32), generate); }
+
+    /** Paper: 청크를 불러온다(없으면 만든다). */
+    void loadChunk(Chunk chunk);
+
+    /** Paper: loadChunk(x, z, true). */
+    void loadChunk(int x, int z);
+
+    /** Paper: 청크를 불러온다. generate=false 면 이미 저장된 청크만. 불러왔으면 true. */
+    boolean loadChunk(int x, int z, boolean generate);
+
+    /** Paper CraftWorld: 불러온 청크는 쓰이는 중으로 본다. */
+    boolean isChunkInUse(int x, int z);
+
+    /** Paper: 불러와져 엔티티가 로드된 청크에 있는 엔티티 수. */
+    int getEntityCount();
+
+    /** Paper: 블록 엔티티 수. */
+    int getTileEntityCount();
+
+    /** Paper: 틱 목록에 든 블록 엔티티 수. */
+    int getTickableTileEntityCount();
+
+    /** Paper: 틱 받는 청크 수(FullChunkStatus ≥ BLOCK_TICKING). */
+    int getChunkCount();
+
+    /** Paper: 상자 범위와 겹치는 청크 전부(x 바깥, z 안쪽 순). */
+    default Collection<Chunk> getIntersectingChunks(org.bukkit.util.BoundingBox box) {
+        int minX = (int) Math.floor(box.getMinX()) >> 4, maxX = (int) Math.floor(box.getMaxX()) >> 4;
+        int minZ = (int) Math.floor(box.getMinZ()) >> 4, maxZ = (int) Math.floor(box.getMaxZ()) >> 4;
+        java.util.List<Chunk> out = new java.util.ArrayList<>((maxX - minX + 1) * (maxZ - minZ + 1));
+        for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) out.add(getChunkAt(x, z));
+        return out;
+    }
+
     /** Paper: 그 청크를 내린다(저장). */
     default boolean unloadChunk(Chunk chunk) { return unloadChunk(chunk.getX(), chunk.getZ()); }
 
@@ -275,6 +371,13 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     /** 그 청크를 보는 플레이어에게 청크를 다시 보낸다. 올라와 있지 않으면 false(Paper 와 같다). */
     boolean refreshChunk(int x, int z);
+
+    /** Paper 1.21.1: 이 버전에서는 지원되지 않아 UnsupportedOperationException(Paper 와 같다). */
+    @Deprecated
+    boolean regenerateChunk(int x, int z);
+
+    /** Paper: 그 칸 가운데에서 게임 이벤트를 보낸다(진동 등). */
+    void sendGameEvent(@org.jetbrains.annotations.Nullable org.bukkit.entity.Entity sourceEntity, @org.jetbrains.annotations.NotNull GameEvent data, @org.jetbrains.annotations.NotNull org.bukkit.util.Vector position);
 
     // ---- 비동기 청크(Paper async chunks API). 결과는 그 청크를 가진 region 스레드에서 완료된다(Paper 는 주 스레드).
 
@@ -501,6 +604,10 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
         return out;
     }
 
+    /** Paper: 주어진 형 가운데 하나인 엔티티만(getEntitiesByClasses 와 같다). */
+    @SuppressWarnings("unchecked")
+    default <T extends Entity> Collection<T> getEntitiesByClass(Class<T>... classes) { return (Collection<T>) getEntitiesByClasses(classes); }
+
     /** 주어진 형 가운데 하나인 엔티티만. */
     default Collection<Entity> getEntitiesByClasses(Class<?>... classes) {
         List<Entity> out = new ArrayList<>();
@@ -525,6 +632,12 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     default org.bukkit.entity.Item dropItemNaturally(Location location, org.bukkit.inventory.ItemStack item) { return dropItemNaturally(location, item, null); }
 
     org.bukkit.entity.Item dropItemNaturally(Location location, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<? super org.bukkit.entity.Item> function);
+
+    /** 이 월드에 켜진 기능 플래그(Paper). */
+    java.util.Set<FeatureFlag> getFeatureFlags();
+
+    /** 이 차원 종류의 영원히 타는 블록(infiniburn 태그) 모음(Paper). */
+    java.util.Collection<org.bukkit.Material> getInfiniburn();
 
     int getMinHeight();
 
@@ -571,6 +684,19 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     boolean createExplosion(Location loc, float power, boolean setFire, boolean breakBlocks, Entity source);
 
     boolean createExplosion(Entity source, Location loc, float power, boolean setFire, boolean breakBlocks, boolean excludeSourceFromDamage);
+
+    /** Paper: 원인 위치에서, 불 켬·블록 부숨·원인은 피해에서 뺌(setFire 기본 true). */
+    default boolean createExplosion(Entity source, float power) { return createExplosion(source, source.getLocation(), power, true, true); }
+
+    default boolean createExplosion(Entity source, float power, boolean setFire) { return createExplosion(source, source.getLocation(), power, setFire, true); }
+
+    default boolean createExplosion(Entity source, float power, boolean setFire, boolean breakBlocks) { return createExplosion(source, source.getLocation(), power, setFire, breakBlocks); }
+
+    default boolean createExplosion(Entity source, Location loc, float power) { return createExplosion(source, loc, power, true, true); }
+
+    default boolean createExplosion(Entity source, Location loc, float power, boolean setFire) { return createExplosion(source, loc, power, setFire, true); }
+
+    default boolean createExplosion(Entity source, Location loc, float power, boolean setFire, boolean breakBlocks) { return createExplosion(source, loc, power, setFire, breakBlocks, true); }
 
     /** 하드코어 월드인가(Paper CraftWorld#isHardcore). */
     boolean isHardcore();

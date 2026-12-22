@@ -43,6 +43,19 @@ class NmsFullChunkStatusTest {
     @AfterAll
     static void stop() { server.close(); }
 
+    /**
+     * 바닐라는 티켓 레벨만으로 단계에 오르지 않고 둘레 청크가 다 올라온 뒤에 오른다(블록 틱 둘레 1, 엔티티 틱 둘레 2 — ChunkMap.prepareTickingChunk).
+     * 티켓이 건 청크들은 비동기로 올라오므로 기대 단계에 닿을 때까지 몇 틱 기다린다(단계는 올라오기만 하고 티켓 레벨을 넘지 않는다).
+     */
+    private static void assertStatus(FullChunkStatus expected, int cx, int cz) {
+        FullChunkStatus s = statusOnOwner(cx, cz);
+        for (int i = 0; i < 600 && s != expected; i++) {
+            server.tick(1);
+            s = statusOnOwner(cx, cz);
+        }
+        assertEquals(expected, s, "청크 " + cx + "," + cz);
+    }
+
     private static FullChunkStatus statusOnOwner(int cx, int cz) {
         server.loadChunk(cx, cz);
         return server.onRegion(new BlockPos(cx << 4, 64, cz << 4), () -> {
@@ -57,11 +70,11 @@ class NmsFullChunkStatusTest {
     /** 플레이어 시야 티켓(시야 안 모든 청크에 레벨 31): 시야 안 ENTITY_TICKING, +1 BLOCK_TICKING, +2 FULL, 그 밖 INACCESSIBLE(바닐라 — Paper 는 시뮬레이션 거리 기준). */
     @Test
     void playerTicketLevels() {
-        assertEquals(FullChunkStatus.ENTITY_TICKING, statusOnOwner(pcx, pcz));
-        assertEquals(FullChunkStatus.ENTITY_TICKING, statusOnOwner(pcx + VIEW, pcz));
-        assertEquals(FullChunkStatus.BLOCK_TICKING, statusOnOwner(pcx + VIEW + 1, pcz));
-        assertEquals(FullChunkStatus.FULL, statusOnOwner(pcx, pcz - VIEW - 2));
-        assertEquals(FullChunkStatus.INACCESSIBLE, statusOnOwner(pcx - VIEW - 3, pcz));
+        assertStatus(FullChunkStatus.ENTITY_TICKING, pcx, pcz);
+        assertStatus(FullChunkStatus.ENTITY_TICKING, pcx + VIEW, pcz);
+        assertStatus(FullChunkStatus.BLOCK_TICKING, pcx + VIEW + 1, pcz);
+        assertStatus(FullChunkStatus.FULL, pcx, pcz - VIEW - 2);
+        assertStatus(FullChunkStatus.INACCESSIBLE, pcx - VIEW - 3, pcz);
         assertTrue(FullChunkStatus.BLOCK_TICKING.isOrAfter(FullChunkStatus.FULL));
         assertTrue(FullChunkStatus.BLOCK_TICKING.isOrAfter(FullChunkStatus.BLOCK_TICKING));
         assertTrue(!FullChunkStatus.FULL.isOrAfter(FullChunkStatus.BLOCK_TICKING));
@@ -73,10 +86,10 @@ class NmsFullChunkStatusTest {
         int fx = 100, fz = 100;
         server.execute("forceload add " + (fx << 4) + " " + (fz << 4));
         server.tick(2);
-        assertEquals(FullChunkStatus.ENTITY_TICKING, statusOnOwner(fx, fz));
-        assertEquals(FullChunkStatus.BLOCK_TICKING, statusOnOwner(fx + 1, fz + 1));
-        assertEquals(FullChunkStatus.FULL, statusOnOwner(fx - 2, fz));
-        assertEquals(FullChunkStatus.INACCESSIBLE, statusOnOwner(fx + 3, fz));
+        assertStatus(FullChunkStatus.ENTITY_TICKING, fx, fz);
+        assertStatus(FullChunkStatus.BLOCK_TICKING, fx + 1, fz + 1);
+        assertStatus(FullChunkStatus.FULL, fx - 2, fz);
+        assertStatus(FullChunkStatus.INACCESSIBLE, fx + 3, fz);
         server.execute("forceload remove " + (fx << 4) + " " + (fz << 4));
         server.tick(2);
     }
@@ -87,11 +100,11 @@ class NmsFullChunkStatusTest {
         int fx = 60, fz = -60;
         server.internals().world().addTicket(fx, fz, 3, 6000);
         server.tick(2);
-        assertEquals(FullChunkStatus.ENTITY_TICKING, statusOnOwner(fx, fz));
-        assertEquals(FullChunkStatus.ENTITY_TICKING, statusOnOwner(fx + 1, fz - 1));
-        assertEquals(FullChunkStatus.BLOCK_TICKING, statusOnOwner(fx - 2, fz));
-        assertEquals(FullChunkStatus.FULL, statusOnOwner(fx + 3, fz + 3));
-        assertEquals(FullChunkStatus.INACCESSIBLE, statusOnOwner(fx, fz + 4));
+        assertStatus(FullChunkStatus.ENTITY_TICKING, fx, fz);
+        assertStatus(FullChunkStatus.ENTITY_TICKING, fx + 1, fz - 1);
+        assertStatus(FullChunkStatus.BLOCK_TICKING, fx - 2, fz);
+        assertStatus(FullChunkStatus.FULL, fx + 3, fz + 3);
+        assertStatus(FullChunkStatus.INACCESSIBLE, fx, fz + 4);
     }
 
     /** 플러그인 티켓: 틱 없는 것은 그 청크만 FULL, 틱 있는 것(레벨 31)은 가운데 ENTITY_TICKING·둘레 1 BLOCK_TICKING·둘레 2 FULL. */
@@ -101,15 +114,15 @@ class NmsFullChunkStatusTest {
         int hx = -60, hz = -60;
         server.await(w.addPluginTicket(hx, hz, hx, hz, false));
         server.tick(2);
-        assertEquals(FullChunkStatus.FULL, statusOnOwner(hx, hz));
-        assertEquals(FullChunkStatus.INACCESSIBLE, statusOnOwner(hx + 1, hz));
+        assertStatus(FullChunkStatus.FULL, hx, hz);
+        assertStatus(FullChunkStatus.INACCESSIBLE, hx + 1, hz);
         int tx = -60, tz = 60;
         server.await(w.addPluginTicket(tx, tz, tx, tz, true));
         server.tick(2);
-        assertEquals(FullChunkStatus.ENTITY_TICKING, statusOnOwner(tx, tz));
-        assertEquals(FullChunkStatus.BLOCK_TICKING, statusOnOwner(tx - 1, tz + 1));
-        assertEquals(FullChunkStatus.FULL, statusOnOwner(tx, tz - 2));
-        assertEquals(FullChunkStatus.INACCESSIBLE, statusOnOwner(tx + 3, tz));
+        assertStatus(FullChunkStatus.ENTITY_TICKING, tx, tz);
+        assertStatus(FullChunkStatus.BLOCK_TICKING, tx - 1, tz + 1);
+        assertStatus(FullChunkStatus.FULL, tx, tz - 2);
+        assertStatus(FullChunkStatus.INACCESSIBLE, tx + 3, tz);
         w.removePluginTicket(hx, hz, hx, hz, false);
         w.removePluginTicket(tx, tz, tx, tz, true);
         server.tick(2);
@@ -123,11 +136,11 @@ class NmsFullChunkStatusTest {
         server.execute("setworldspawn " + (sx << 4) + " 64 " + (sz << 4));
         server.tick(2);
         assertEquals(sx, Math.floorDiv(w.defaultSpawn().x(), 16), "스폰이 옮겨졌다");
-        assertEquals(FullChunkStatus.ENTITY_TICKING, statusOnOwner(sx, sz));
-        assertEquals(FullChunkStatus.ENTITY_TICKING, statusOnOwner(sx - 1, sz + 1));
-        assertEquals(FullChunkStatus.BLOCK_TICKING, statusOnOwner(sx + 2, sz));
-        assertEquals(FullChunkStatus.FULL, statusOnOwner(sx, sz - 3));
-        assertEquals(FullChunkStatus.INACCESSIBLE, statusOnOwner(sx + 4, sz));
+        assertStatus(FullChunkStatus.ENTITY_TICKING, sx, sz);
+        assertStatus(FullChunkStatus.ENTITY_TICKING, sx - 1, sz + 1);
+        assertStatus(FullChunkStatus.BLOCK_TICKING, sx + 2, sz);
+        assertStatus(FullChunkStatus.FULL, sx, sz - 3);
+        assertStatus(FullChunkStatus.INACCESSIBLE, sx + 4, sz);
     }
 
     /** 틱 스레드가 아닌 스레드(FAWE 일꾼)는 주인을 기다려 같은 값, 다른 region 스레드는 교착을 피해 ThreadOwnershipException. */

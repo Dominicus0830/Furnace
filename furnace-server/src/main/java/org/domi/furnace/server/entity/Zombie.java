@@ -121,8 +121,8 @@ public class Zombie extends Monster {
      * 확률(지원군 속성)로 7~40칸 밖에 좀비를 불러온다. 부른 쪽은 -0.05, 불려온 쪽은 -0.05 의 영구 보정.
      */
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
-        if (!super.hurtBy(source, amount, attacker)) return false;
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
+        if (!super.hurtByBody(source, amount, attacker)) return false;
         if (level == null) return false;
         Targetable target = getTarget();
         if (target == null) target = attacker;

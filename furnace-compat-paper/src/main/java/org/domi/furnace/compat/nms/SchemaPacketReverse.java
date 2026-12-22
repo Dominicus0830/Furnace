@@ -260,8 +260,45 @@ final class SchemaPacketReverse {
             case "section_blocks_update" -> SchemaPacketReverse::sectionBlocks;
             case "damage_event" -> SchemaPacketReverse::damageEvent;
             case "update_attributes" -> SchemaPacketReverse::attributes;
+            case "award_stats" -> SchemaPacketReverse::awardStats;
+            case "s:container_click" -> SchemaPacketReverse::containerClick;
             default -> null;   // set_player_team·set_objective·map_item_data 는 2b-4
         };
+    }
+
+    /** 목록 {type, value, amount} → Object2IntMap&lt;Stat&gt;(레지스트리에 없는 통계는 거절, 같은 통계는 마지막 값). */
+    private static Object[] awardStats(PacketStruct m, Back b, String at) {
+        var map = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<net.minecraft.stats.Stat<?>>();
+        int i = 0;
+        for (Object o : (Collection<?>) need(m.get("stats"), at + ".stats")) {
+            String here = at + ".stats[" + i++ + "]";
+            PacketStruct s = (PacketStruct) need(o, here);
+            net.minecraft.stats.Stat<?> stat = NmsStatsMap.statOf((String) need(s.get("type"), here + ".type"), (String) need(s.get("value"), here + ".value"));
+            if (stat == null) throw new IllegalArgumentException(here + " is not a registered statistic: " + s);
+            map.put(stat, num(s.get("amount"), here + ".amount").intValue());
+        }
+        return new Object[] {map};
+    }
+
+    /** 목록 {slot, item} → Int2ObjectMap&lt;ItemStack&gt;(같은 칸은 마지막 값), 나머지는 이름으로. 스키마 필드 순서(…, carriedItem, changedSlots)로 낸다. */
+    private static Object[] containerClick(PacketStruct m, Back b, String at) {
+        Object[] out = new Object[b.names().size()];
+        for (int i = 0; i < out.length; i++) {
+            String n = b.names().get(i);
+            if (n.equals("changed_slots")) {
+                var map = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<Object>();
+                int k = 0;
+                for (Object o : (Collection<?>) need(m.get("changed_slots"), at + ".changed_slots")) {
+                    String here = at + ".changed_slots[" + k++ + "]";
+                    PacketStruct s = (PacketStruct) need(o, here);
+                    map.put(num(s.get("slot"), here + ".slot").intValue(), itemStack(s.get("item"), here + ".item"));
+                }
+                out[i] = map;
+            } else {
+                out[i] = inv(b, i, m.get(n), at);
+            }
+        }
+        return out;
     }
 
     /** 구조물 블록 설정: size 는 Vec3i(값 shim 이 없는 타입)로 직접, 나머지는 이름으로. */

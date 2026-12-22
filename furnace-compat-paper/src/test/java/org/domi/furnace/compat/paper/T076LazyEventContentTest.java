@@ -75,7 +75,9 @@ class T076LazyEventContentTest {
             "deserialize", "serializeAsBytes", "deserializeBytes", "isSimilar", "equals", "hashCode", "clone", "toString",
             // Paper 편의 메서드(사본·조회)
             "of", "empty", "asOne", "asQuantity", "withType", "getLore", "getItemFlags", "hasItemFlag", "getTranslationKey", "translationKey",
-            "isRepairableBy", "canRepair", "getMaxItemUseDuration", "displayName", "getI18NDisplayName", "ensureServerConversions", "asHoverEvent", "computeTooltipLines");
+            "isRepairableBy", "canRepair",
+            // 평범한 스택은 원본을 두고 깎은 사본을 돌려준다(CraftItemStack 은 setItemMeta·setAmount 로 깎아 번호가 오른다)
+            "damage", "getMaxItemUseDuration", "displayName", "getI18NDisplayName", "ensureServerConversions", "asHoverEvent", "computeTooltipLines");
 
     @Test
     void everyPublicMethodOfItemStackIsClassifiedAsMutatorOrReader() {

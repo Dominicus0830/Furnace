@@ -292,6 +292,9 @@ public class FishingHook extends Projectile {
         else setDeltaMovement(vx() / len * dist, vy() / len * dist, vz() / len * dist);
     }
 
+    /** 호환 필드 리다이렉트 {@code hookedIn} 쓰기: 바닐라 필드 대입처럼 값만(동기화 값은 Paper 몸통이 이어서 쓴다). */
+    public void setHookedInField(Object e) { hookedIn = e; }
+
     private void setHookedEntity(Object e) {
         hookedIn = e;
         entityData.set(DATA_HOOKED_ENTITY, e == null ? 0 : hId() + 1);

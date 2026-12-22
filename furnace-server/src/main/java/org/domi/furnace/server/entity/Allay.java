@@ -107,12 +107,12 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (attacker instanceof Player p) {
             var liked = getBrain().getMemory(MemoryModuleType.LIKED_PLAYER);
             if (liked.isPresent() && p.uuid().equals(liked.get())) return false;
         }
-        return super.hurtBy(source, amount, attacker);
+        return super.hurtByBody(source, amount, attacker);
     }
 
     @Override public String getAmbientSound() { return hasItemInHand() ? "entity.allay.ambient_with_item" : "entity.allay.ambient_without_item"; }

@@ -32,12 +32,13 @@ public final class BlockPlacement {
         boolean suppressBlockUse = player.isSecondaryUseActive() && haveItem;
         ItemStack copy = stack;
         if (!suppressBlockUse) {
-            BlockBehavior b = BlockBehaviors.of(state);
+            BlockBehavior b = BlockBehaviors.at(level, pos, state);
             ItemInteractionResult ir = b.useItemOn(player.itemInHand(hand), state, level, pos, player, hand, hit);
             if (ir.consumesAction()) {
                 player.trigger("minecraft:item_used_on_block", pos, copy);
                 return ir.result();
             }
+            if (ir == ItemInteractionResult.FAIL && b instanceof CustomBlockHooks.Bound) return InteractionResult.FAIL;   // 사용자 블록이 거절: 아이템 사용도 없다
             if (ir == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == BlockActor.MAIN_HAND) {
                 InteractionResult r = b.useWithoutItem(state, level, pos, player, hit);
                 if (r.consumesAction()) {
@@ -74,6 +75,11 @@ public final class BlockPlacement {
      */
     static boolean openSpectatorMenu(BlockLevel level, BlockActor player, Pos pos, int state) {
         BlockBehavior b = BlockBehaviors.of(state);
+        if (BlockBehaviors.isCustomAt(level, pos, state)) {   // 사용자 블록: 바탕 블록의 창이 아니라 자기 아이템 칸(오른쪽 클릭으로 여는 것만)
+            if (!(level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.CustomContainerBlockEntity c) || !c.logic().openOnUse()) return false;
+            player.openContainer(pos);
+            return true;
+        }
         if (b instanceof org.domi.furnace.server.block.types.SmithingTableBlock) player.openSmithing(pos);   // CraftingTableBlock 의 하위라 먼저
         else if (b instanceof org.domi.furnace.server.block.types.CraftingTableBlock) player.openCraftingTable(pos);
         else if (b instanceof org.domi.furnace.server.block.types.StonecutterBlock) player.openStonecutter(pos);
@@ -105,6 +111,19 @@ public final class BlockPlacement {
 
     /** Item.useOn — 블록 아이템은 설치, 아니면 아이템 종류별(ItemUse). */
     private static InteractionResult itemUseOn(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
+        var hooks = ItemBehaviorHooks.get();   // 플러그인 아이템 동작이 먼저, PASS 면 바닐라
+        if (hooks != null && hooks.handles(stack)) {
+            InteractionResult r = hooks.use(level, player, hand, stack, hit);
+            if (r != InteractionResult.PASS) {
+                if (player.handle() instanceof org.domi.furnace.server.entity.Player p) p.behaviorUsed(hand, false);
+                return r;
+            }
+        }
+        var customBlocks = CustomBlockHooks.get();   // 사용자 블록 아이템이면 그 블록을 놓는다
+        if (customBlocks != null) {
+            InteractionResult r = customBlocks.place(level, player, hand, stack, hit);
+            if (r != null) return r;
+        }
         BlockItems.Entry e = BlockItems.entry(stack.itemId());
         if (e == null) return ItemUse.useOn(level, player, hand, hit);
         return switch (e.kind()) {
@@ -317,6 +336,12 @@ public final class BlockPlacement {
     }
 
     /** 모험 모드 can_place_on — 술어 평가는 블록 술어 체계가 들어오면. 지금은 구성 요소가 없으면 거부. */
+    /** 모험 모드에서 손 아이템의 술어({@code minecraft:can_break}·{@code can_place_on})가 그 칸의 블록에 맞는가. */
+    public static boolean adventureAllows(ItemStack stack, String predicate, BlockLevel level, Pos pos) {
+        Object c = stack.isEmpty() ? null : component(stack, predicate);
+        return c != null && AdventurePredicate.test(c, level, pos);
+    }
+
     static boolean canPlaceOnInAdventure(ItemStack stack, BlockLevel level, Pos pos) {
         Object c = component(stack, "minecraft:can_place_on");
         if (c == null) return false;

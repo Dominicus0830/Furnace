@@ -203,6 +203,12 @@ public class CraftBlockState implements BlockState {
     public boolean isCollidable() { return getType().isCollidable(); }
 
     @Override
+    public java.util.Collection<org.bukkit.inventory.ItemStack> getDrops() { return getDrops(null); }
+
+    @Override
+    public java.util.Collection<org.bukkit.inventory.ItemStack> getDrops(org.bukkit.inventory.ItemStack tool) { return getDrops(tool, null); }
+
+    @Override
     public java.util.Collection<org.bukkit.inventory.ItemStack> getDrops(org.bukkit.inventory.ItemStack tool, org.bukkit.entity.Entity entity) {
         return getBlock().getDrops(tool, entity);
     }

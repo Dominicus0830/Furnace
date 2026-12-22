@@ -344,8 +344,8 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         String es = "EntityState#", ev = "EntityValues#", ls = "LivingEntityState#", as = "ArmorStandState#", ai = "AttributeInstance#";
         for (String n : new String[] {"uniqueId", "type", "isValid", "remove", "location"}) POLICY.put(es + n, Policy.OVERRIDE);
         for (String n : new String[] {"headYaw", "customName", "isCustomNameVisible", "isSilent", "isNoGravity", "isInvulnerable", "hasGlowingTag", "isInvisible", "boundingBox",
-                "noPhysics", "pose", "fixedPose", "fireTicks", "tags"}) POLICY.put(es + n, Policy.READ);
-        for (String n : new String[] {"setCustomName", "setCustomNameVisible", "setSilent", "setNoGravity", "setInvulnerable", "setGlowingTag", "setNoPhysics", "setPose", "setFireTicks", "addTag", "removeTag"}) {
+                "noPhysics", "alwaysTickActive", "trackingRange", "trackingInterval", "pose", "fixedPose", "fireTicks", "tags"}) POLICY.put(es + n, Policy.READ);
+        for (String n : new String[] {"setCustomName", "setCustomNameVisible", "setSilent", "setNoGravity", "setInvulnerable", "setGlowingTag", "setNoPhysics", "setAlwaysTickActive", "setTrackingRange", "setTrackingInterval", "setPose", "setFireTicks", "addTag", "removeTag"}) {
             POLICY.put(es + n, Policy.WRITE);
         }
         for (String n : new String[] {"onGround", "inWater", "inRain", "inBubbleColumn", "inLava", "underWater", "inPowderSnow", "ticksLived", "fallDistance", "portalCooldown",
@@ -357,9 +357,9 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 "canPickupItems", "canBreatheUnderwater", "shieldBlockingDelay", "frictionState", "usingItem", "blocking",
                 "arrowCount", "removeArrowTime", "stingerCount", "removeStingerTime",
                 "noActionTime", "bodyYaw", "forwardsMovement", "sidewaysMovement", "upwardsMovement", "riptiding", "usingHand", "useItemRemaining", "useItemDuration"}) POLICY.put(lvk + n, Policy.READ);
-        for (String n : new String[] {"setAir", "setMaxAir", "setNoDamageTicks", "setMaxNoDamageTicks", "setLastDamage", "setKiller", "setGliding", "setSwimming", "setJumping",
+        for (String n : new String[] {"setAir", "knockback", "setMaxAir", "setNoDamageTicks", "setMaxNoDamageTicks", "setLastDamage", "setKiller", "setGliding", "setSwimming", "setJumping",
                 "setCanPickupItems", "setShieldBlockingDelay", "setFrictionState", "hurtSource", "setArrowCount", "setRemoveArrowTime", "setStingerCount", "setRemoveStingerTime",
-                "setNoActionTime", "setBodyYaw", "setRiptiding", "setUseItemRemaining", "startUsingItem", "stopUsingItem", "completeUsingItem"}) POLICY.put(lvk + n, Policy.WRITE);
+                "setNoActionTime", "setBodyYaw", "setRiptiding", "setUseItemRemaining", "startUsingItem", "stopUsingItem", "completeUsingItem", "damageEquipment", "damageItemStack"}) POLICY.put(lvk + n, Policy.WRITE);
         for (String n : new String[] {"passengers", "vehicle"}) POLICY.put(es + n, Policy.LINKS);
         for (String n : new String[] {"addPassenger", "removePassenger", "ejectPassengers", "leaveVehicle"}) POLICY.put(es + n, Policy.RIDE);
         for (String n : new String[] {"health", "maxHealth", "tamed", "effects", "effect", "isCollidable", "attribute", "attributes", "removeWhenFarAway",

@@ -84,6 +84,14 @@ final class BodyCopies {
     static final List<String> VANILLA_BODIED = List.of("net/minecraft/world/phys/shapes/", "net/minecraft/world/level/gameevent/GameEvent");
     /** true 면 복사를 끈다(-PnoBodyCopies). */
     static final String OFF_PROP = "furnace.copies.off";
+
+    /**
+     * 켜면(측정용, 2026-12-21) 막힌 몸통을 첫 이유에서 멈추지 않고 끝까지 읽어 모든 이유와 못 옮긴 의존을 body-copies-all-reasons.txt 에 적는다.
+     * 뿌리 목록(sole-roots)은 첫 이유만 세서 생성자처럼 다른 이유로도 막힌 몸통을 부풀린다 — 한 뿌리를 풀면 실제로 몇 개가 사는지 미리 볼 때 쓴다.
+     * 생성 결과(옮긴 몸통)는 같다. gradle -PbodyCopiesAllReasons.
+     */
+    static final String ALL_REASONS_PROP = "furnace.copies.allReasons";
+    private final boolean allReasons = Boolean.getBoolean(ALL_REASONS_PROP);
     static final String LAMBDA_PREFIX = "lambda$";
     static final String COPY_LAMBDA_PREFIX = "lambda$copy$";
     private static final String SHIM_CTOR = "Lorg/domi/furnace/compat/nms/ShimCtor;";
@@ -128,8 +136,12 @@ final class BodyCopies {
         final Map<String, String[]> acc = new HashMap<>();   // 이 몸통에서 접근자로 바꿀 필드 접근("소유.이름:서술자|op" → {이름, 서술자})
         boolean namesRecord;                             // 몸통이 java/lang/Record 를 형식으로 적는다(상위 생성자 호출 제외)
         String namesLooseRecord;                         // 몸통이 적는 "Record 를 상속 안 한 레코드 shim"(하나만 기억)
+        boolean viewGuard;                               // 플러그인이 만든 바닐라 창의 필드를 쓴다 — 서버 창 보기면 던지는 가드를 앞에 끼운다(ServerViewMenus)
+
+        final List<String> allDead = new ArrayList<>();         // ALL_REASONS_PROP 때만 채운다
 
         void dead(String why, String on) {
+            allDead.add(why + "\t" + on);
             if (dead == null) {
                 dead = why;
                 deadOn = on;
@@ -138,6 +150,8 @@ final class BodyCopies {
     }
 
     private final FullShells g;
+    /** 플러그인이 만든 바닐라 창 클래스(2026-12-21). */
+    private final ServerViewMenus menus;
     private final Map<String, byte[]> out;
     private final ZipFile paper;
     private ZipFile vanilla;   // null 이면 VANILLA_BODIED 꾸러미는 옮기지 않는다
@@ -175,6 +189,7 @@ final class BodyCopies {
 
     private BodyCopies(FullShells g, Map<String, byte[]> out, ZipFile paper) {
         this.g = g;
+        this.menus = new ServerViewMenus(g.existing::bytesOf);
         this.out = out;
         this.paper = paper;
         for (RedirectFieldChecks.Redirect r : g.existing.redirects()) {
@@ -1397,8 +1412,16 @@ final class BodyCopies {
         MethodInsnNode cut = alwaysThrowCut(k);
         if (cut == null) for (TryCatchBlockNode tc : mn.tryCatchBlocks) if (tc.type != null) needClass(d, tc.type);
         AbstractInsnNode skip = null;
+        int pendingNew = 0;
+        ctorAfterSuper = false;
         for (AbstractInsnNode in : mn.instructions) {
-            if (d.dead != null) break;
+            if (d.dead != null && !allReasons) break;
+            // 생성자 안 상위·this 생성자 호출 뒤인지(NEW 짝이 없는 INVOKESPECIAL <init>) — 그 뒤의 리다이렉트 필드 쓰기는 this 가 이미 만들어진 뒤다
+            if (in.getOpcode() == Opcodes.NEW) pendingNew++;
+            else if (in instanceof MethodInsnNode cm && cm.getOpcode() == Opcodes.INVOKESPECIAL && cm.name.equals("<init>")) {
+                if (pendingNew > 0) pendingNew--;
+                else ctorAfterSuper = true;
+            }
             if (cut != null && in == cut) {
                 method(d, k, cut.getOpcode(), cut.owner, cut.name, cut.desc);
                 break;   // 그 뒤는 닿지 않는다 — emitCut 이 잘라 낸다
@@ -1547,13 +1570,16 @@ final class BodyCopies {
     }
 
     /** 필드 접근: 바로 읽고 쓸 수 없으면(손 shim 에 없는 필드 등) Paper 의 단순 접근자(getX/setX — 몸통이 그 필드 읽기·쓰기 하나뿐)로 바꿔 본다. */
+    /** 지금 훑는 생성자에서 상위·this 생성자 호출을 지났는가(필드 쓰기 판정용). */
+    private boolean ctorAfterSuper;
+
     private void field(Deps d, Key self, int op, String owner, String name, String desc) {
         Deps t = new Deps();
         fieldDirect(t, self, op, owner, name, desc);
         // 생성자 안 GETFIELD 는 검증기상 상위 생성자 호출 뒤일 수밖에 없어 접근자 호출로 바꿔도 된다(PUTFIELD 는 앞일 수 있어 안 됨)
         RedirectFieldChecks.Redirect deadR = t.dead != null && t.dead.startsWith("field redirect mirror") ? redirectOf.get(t.deadOn) : null;
         boolean boundSubCtorPut = deadR != null && deadR.bound() && op == Opcodes.PUTFIELD && !self.owner().equals(deadR.decl());
-        if (t.dead == null || op == Opcodes.GETSTATIC || op == Opcodes.PUTSTATIC || (self.name().equals("<init>") && op != Opcodes.GETFIELD && !boundSubCtorPut) || isSlice(self)
+        if (t.dead == null || op == Opcodes.GETSTATIC || op == Opcodes.PUTSTATIC || (self.name().equals("<init>") && op != Opcodes.GETFIELD && !boundSubCtorPut && !ctorAfterSuperPut(self, deadR)) || isSlice(self)
                 || !(t.dead.startsWith("field missing") || t.dead.startsWith("instance field") || t.dead.startsWith("field redirect mirror")
                         || t.dead.startsWith("private field of another class"))) {
             merge(d, t);
@@ -1564,7 +1590,7 @@ final class BodyCopies {
             RedirectFieldChecks.Redirect r = redirectOf.get(t.deadOn);
             String m = r == null ? null : op == Opcodes.GETFIELD ? r.getter() : r.setter();
             // 생성자 쓰기는 상위 생성자 호출 앞일 수 있어 막지만, => bound 의 남(하위 클래스) 생성자 쓰기는 상위 클래스 필드라 늘 그 뒤다
-            boolean ctorPut = op == Opcodes.PUTFIELD && self.name().equals("<init>") && !(r != null && r.bound() && !self.owner().equals(r.decl()));
+            boolean ctorPut = op == Opcodes.PUTFIELD && self.name().equals("<init>") && !ctorAfterSuper && !(r != null && r.bound() && !self.owner().equals(r.decl()));
             if (m != null && r.accessors() != null && !ctorPut) {
                 String md = op == Opcodes.GETFIELD ? "(L" + r.selfType() + ";)" + r.desc() : "(L" + r.selfType() + ";" + r.desc() + ")V";
                 d.acc.put(owner + "." + name + ":" + desc + "|" + op, new String[] {m, md, "static", r.accessors()});
@@ -1595,6 +1621,12 @@ final class BodyCopies {
         d.needCtorsOf.addAll(t.needCtorsOf);
         d.lambdas.addAll(t.lambdas);
         d.acc.putAll(t.acc);
+        d.viewGuard |= t.viewGuard;
+    }
+
+    /** 상위 생성자 호출 뒤의 리다이렉트 필드 쓰기는 생성 중인 객체에도 접근자(월드 밖 객체는 기록)로 보낼 수 있다. */
+    private boolean ctorAfterSuperPut(Key self, RedirectFieldChecks.Redirect r) {
+        return ctorAfterSuper && r != null && r.accessors() != null;
     }
 
     int viaAccessorCount;
@@ -1718,6 +1750,30 @@ final class BodyCopies {
             RedirectFieldChecks.Redirect br = redirectOf.get(f.owner + "." + name + ":" + desc);
             if (op == Opcodes.PUTFIELD && br != null && br.bound() && self.name().equals("<init>") && self.owner().equals(f.owner)) return;
             d.dead("field redirect mirror (the value lives on the server object)", f.owner + "." + name + ":" + desc);
+            return;
+        }
+        if (menus.is(f.owner)) {
+            // 플러그인이 만든 바닐라 창(2026-12-21, ServerViewMenus): 합치기가 더한 Paper 필드. 값은 Paper 생성자가 넣고 서버 창 보기에서는 비어 있다 —
+            // 이 클래스(·하위)와 그 안쪽 클래스의 몸통만 쓰고(안쪽 객체는 Paper 생성자 안에서만 생긴다), 이 클래스 인스턴스 메서드는 보기 가드를 받는다
+            boolean own = menus.within(self.owner(), f.owner);
+            if (!own && !self.owner().startsWith(f.owner + "$")) {
+                d.dead("instance field of a menu class whose objects can be server window views, used from another class", what);
+                return;
+            }
+            if (own && !self.name().equals("<init>") && !self.name().startsWith(LAMBDA_PREFIX)) {
+                MethodNode pm = paperMethod(self);
+                if (pm != null && (pm.access & Opcodes.ACC_STATIC) == 0) d.viewGuard = true;
+            }
+            d.needCtorsOf.add(f.owner);
+            for (String k : m.shellMethods) {
+                if (!k.startsWith("<init>(") || k.startsWith("<init>(" + SHIM_CTOR)) continue;
+                Key c = new Key(f.owner, "<init>", k.substring(6));
+                if (!alive.contains(c) && !deps.containsKey(c)) {
+                    d.dead("instance field of a class whose constructor cannot be copied", c.id());
+                    return;
+                }
+                if (!c.equals(self)) d.needs.add(c);
+            }
             return;
         }
         if (m.generated) {
@@ -2120,7 +2176,7 @@ final class BodyCopies {
 
     /** 생성 껍데기이고 손 shim 과 합쳐지지 않았으며 이미 nest 속성을 갖지 않았다(껍데기 참조 틀로 손 바깥에 적힌 것). */
     private boolean pureShell(String n) {
-        if (!g.shells.contains(n) || g.existing.has(n)) return false;
+        if (!g.shells.contains(n) && !g.existing.has(n)) return false;
         ClassNode cn = new ClassNode();
         byte[] b = out.get(n);
         if (b == null) return false;
@@ -2242,6 +2298,7 @@ final class BodyCopies {
                     MethodVisitor mv = cv.visitMethod(access, name, descriptor, signature, exceptions);
                     MethodInsnNode cut = alwaysThrowCut(k);
                     if (cut != null) emitCut(mv, n, paperMethod(k), deps.get(k).acc, cut);
+                    else if (deps.get(k).viewGuard) emitGuarded(mv, n, paperMethod(k), deps.get(k).acc);
                     else emit(mv, n, paperMethod(k), deps.get(k).acc);
                     return null;   // 던지는 몸통·@NmsShellMember 는 버린다
                 }
@@ -2468,6 +2525,30 @@ final class BodyCopies {
         for (TryCatchBlockNode tc : copy.tryCatchBlocks) tc.accept(mv);
         mv.visitMaxs(copy.maxStack, copy.maxLocals);
         mv.visitEnd();
+    }
+
+    /**
+     * 플러그인이 만든 바닐라 창의 필드를 쓰는 인스턴스 메서드(2026-12-21, ServerViewMenus): 맨 앞에 "서버 창 보기면 껍데기처럼 던지기"를 끼우고 Paper 몸통을 잇는다.
+     * 끼운 곳의 프레임은 첫 프레임 앞이라 처음 지역 변수와 같다(F_SAME) — Paper 몸통의 첫 명령 자리에 이미 프레임이 있으면 그것이 같은 자리를 맡는다.
+     */
+    int viewGuards;
+
+    private void emitGuarded(MethodVisitor mv, String owner, MethodNode mn, Map<String, String[]> acc) {
+        MethodNode copy = new MethodNode(Opcodes.ASM9, mn.access, mn.name, mn.desc, mn.signature, null);
+        mn.accept(renamer(owner, copy, acc));
+        boolean frameAtStart = false;
+        for (AbstractInsnNode in = copy.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (in instanceof FrameNode) { frameAtStart = true; break; }
+            if (in.getOpcode() >= 0) break;
+        }
+        mv.visitCode();
+        String up = menus.handSuper(owner, mn.name + mn.desc) == null ? null : model(owner).superName;
+        ServerViewMenus.guard(mv, owner, mn.name, mn.desc, !frameAtStart, up);
+        copy.instructions.accept(mv);
+        for (TryCatchBlockNode tc : copy.tryCatchBlocks) tc.accept(mv);
+        mv.visitMaxs(Math.max(copy.maxStack, up == null ? 1 : ServerViewMenus.superCallStack(mn.desc)), copy.maxLocals);
+        mv.visitEnd();
+        viewGuards++;
     }
 
     private static MethodVisitor renamer(String owner, MethodVisitor copy, Map<String, String[]> viaAccessor) {
@@ -2934,7 +3015,7 @@ final class BodyCopies {
     String summary() {
         return "body copies: " + (copiedShells + copiedMerged) + " methods (" + copiedShells + " in shells, " + copiedMerged + " merged into hand shims, "
                 + copiedLambdas + " lambda bodies) of " + candidates + " throwing candidates; " + copiedStatics + " static field values of " + staticCandidates
-                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer (" + effectSlices + " writer-call statements); " + viaAccessorCount + " field accesses via accessors; " + viaRedirectCount + " via field redirects; " + viaChainCount + " via field chains; " + paperDiffers + " analysed bodies use Paper-only API; " + copiedBridges + " erasure bridges copied; " + copiedEnumConsts + " enum constants built by Paper constructors";
+                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer (" + effectSlices + " writer-call statements); " + viaAccessorCount + " field accesses via accessors; " + viaRedirectCount + " via field redirects; " + viaChainCount + " via field chains; " + paperDiffers + " analysed bodies use Paper-only API; " + copiedBridges + " erasure bridges copied; " + copiedEnumConsts + " enum constants built by Paper constructors; " + viewGuards + " plugin-built menu bodies behind the server window view guard";
     }
 
     private Set<String> rootsOf(Key k, Map<Key, Set<String>> memo, Set<Key> stack) {
@@ -2982,6 +3063,15 @@ final class BodyCopies {
         blockers.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(2000)
                 .forEach(x -> bl.append(x.getValue()).append('\t').append(x.getKey()).append('\n'));
         Files.writeString(dir.resolve("body-copies-blockers.tsv"), bl.toString(), StandardCharsets.UTF_8);
+        if (allReasons) {
+            StringBuilder all = new StringBuilder("# removed member, then every reason (DEAD) and every dependency that was not copied (NEED) — build output only, never commit\n");
+            deps.entrySet().stream().filter(e -> !alive.contains(e.getKey())).sorted(Map.Entry.comparingByKey(java.util.Comparator.comparing(Key::id))).forEach(e -> {
+                all.append(e.getKey().id()).append('\n');
+                for (String r : new LinkedHashSet<>(e.getValue().allDead)) all.append("  DEAD\t").append(r).append('\n');
+                for (Key n : e.getValue().needs) if (!alive.contains(n)) all.append("  NEED\t").append(n.id()).append('\t').append(removedWhy.get(n)).append('\n');
+            });
+            Files.writeString(dir.resolve("body-copies-all-reasons.txt"), all.toString(), StandardCharsets.UTF_8);
+        }
         // 멤버마다 빠진 까닭(직접 원인) — 한 클래스·레지스트리가 왜 안 옮겨졌는지 거슬러 볼 때
         StringBuilder rm = new StringBuilder("# member\treason\tblocking member — build output only, never commit\n");
         removedWhy.entrySet().stream().sorted(Map.Entry.comparingByKey(java.util.Comparator.comparing(Key::id)))

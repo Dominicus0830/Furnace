@@ -111,22 +111,25 @@ public interface RegionAccessor extends Keyed {
 
     default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
-        throw new UnsupportedFeature("RegionAccessor#spawn", "entities in a region being generated are not available yet (T-218)");
+        return spawn(location, clazz, reason, (java.util.function.Consumer<? super T>) null);
     }
 
     default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, java.util.function.Consumer<? super T> function) {
-        throw new UnsupportedFeature("RegionAccessor#spawn", "entities in a region being generated are not available yet (T-218)");
+        return spawn(location, clazz, function, reason);
     }
 
     default org.bukkit.entity.Entity spawnEntity(Location location, org.bukkit.entity.EntityType type,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
-        throw new UnsupportedFeature("RegionAccessor#spawnEntity", "entities in a region being generated are not available yet (T-218)");
+        return spawnEntity(location, type, reason, null);
     }
 
     default org.bukkit.entity.Entity spawnEntity(Location location, org.bukkit.entity.EntityType type,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, java.util.function.Consumer<? super org.bukkit.entity.Entity> function) {
-        throw new UnsupportedFeature("RegionAccessor#spawnEntity", "entities in a region being generated are not available yet (T-218)");
+        com.google.common.base.Preconditions.checkArgument(type.getEntityClass() != null, "%s is not a valid EntityType, must have an entity class", type);
+        @SuppressWarnings("unchecked")
+        Class<org.bukkit.entity.Entity> clazz = (Class<org.bukkit.entity.Entity>) type.getEntityClass();
+        return spawn(location, clazz, reason, function);
     }
 
     default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,

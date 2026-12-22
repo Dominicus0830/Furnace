@@ -111,7 +111,7 @@ final class Mappings {
                 (f, b) -> pushText(b.getJoinMessage(), f.joinMessage(), t -> f.joinMessage(t)),
                 (f, b) -> pullText(f.joinMessage(), b.getJoinMessage(), b::setJoinMessage));
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerQuitEvent.class, org.bukkit.event.player.PlayerQuitEvent.class,
-                f -> new org.bukkit.event.player.PlayerQuitEvent(p(f.player()), Compat.legacy(f.quitMessage())),
+                f -> new org.bukkit.event.player.PlayerQuitEvent(p(f.player()), Compat.legacy(f.quitMessage()), quitReason(f.reason())),
                 (f, b) -> pushText(b.getQuitMessage(), f.quitMessage(), t -> f.quitMessage(t)),
                 (f, b) -> pullText(f.quitMessage(), b.getQuitMessage(), b::setQuitMessage));
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerKickEvent.class, org.bukkit.event.player.PlayerKickEvent.class,
@@ -401,6 +401,42 @@ final class Mappings {
                     var e = (org.bukkit.event.player.PlayerItemMendEvent) b;
                     if (e.getRepairAmount() != f.repairAmount()) e.setRepairAmount(f.repairAmount());
                 });
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerEditBookEvent.class, org.bukkit.event.player.PlayerEditBookEvent.class,
+                f -> {
+                    var factory = org.bukkit.Bukkit.getItemFactory();
+                    var previous = (org.bukkit.inventory.meta.BookMeta) factory.getItemMeta(org.bukkit.Material.WRITABLE_BOOK);
+                    previous.setPages(f.previousPages());
+                    org.bukkit.inventory.meta.BookMeta now;
+                    if (f.isSigning()) {
+                        now = (org.bukkit.inventory.meta.BookMeta) factory.getItemMeta(org.bukkit.Material.WRITTEN_BOOK);
+                        now.setTitle(f.title());
+                        now.setAuthor(f.player().name());
+                        var texts = new java.util.ArrayList<net.kyori.adventure.text.Component>();
+                        for (String page : f.pages()) texts.add(net.kyori.adventure.text.Component.text(page));
+                        now.pages(texts);
+                    } else {
+                        now = (org.bukkit.inventory.meta.BookMeta) factory.getItemMeta(org.bukkit.Material.WRITABLE_BOOK);
+                        now.setPages(f.pages());
+                    }
+                    int slot = f.slot() >= 0 && f.slot() <= 8 ? f.slot() : -1;
+                    return new org.bukkit.event.player.PlayerEditBookEvent(p(f.player()), slot, previous, now, f.isSigning());
+                },
+                (f, b) -> {
+                    var e = (org.bukkit.event.player.PlayerEditBookEvent) b;
+                    var meta = e.getNewBookMeta();
+                    if (e.isSigning()) {
+                        f.setTitle(meta.hasTitle() ? meta.getTitle() : "");
+                        f.setAuthor(meta.hasAuthor() ? meta.getAuthor() : null);
+                        var texts = new java.util.ArrayList<org.domi.furnace.api.text.Text>();
+                        for (var page : meta.pages()) texts.add(AdventureBridge.text(page));
+                        f.setPageTexts(texts);
+                        f.setPages(meta.hasPages() ? meta.getPages() : java.util.List.of());
+                    } else {
+                        f.setTitle(null);
+                        f.setPageTexts(null);
+                        f.setPages(meta.hasPages() ? meta.getPages() : java.util.List.of());
+                    }
+                }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerExpChangeEvent.class, org.bukkit.event.player.PlayerExpChangeEvent.class,
                 f -> new org.bukkit.event.player.PlayerExpChangeEvent(p(f.player()), f.amount()),
                 (f, b) -> {
@@ -548,7 +584,8 @@ final class Mappings {
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkLoadEvent.class, org.bukkit.event.world.ChunkLoadEvent.class,
                 f -> new org.bukkit.event.world.ChunkLoadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), f.newChunk()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkUnloadEvent.class, org.bukkit.event.world.ChunkUnloadEvent.class,
-                f -> new org.bukkit.event.world.ChunkUnloadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ())), (f, b) -> {});
+                f -> new org.bukkit.event.world.ChunkUnloadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), f.saveChunk()),
+                (f, b) -> f.saveChunk(b.isSaveChunk()));
     }
 
     private static void registerOther() {
@@ -693,8 +730,10 @@ final class Mappings {
         // 사망: 플레이어는 Furnace PlayerDeathEvent(메시지·유지 여부·드롭·경험치를 되돌려 쓴다), 몹은 Furnace EntityDeathEvent. Bukkit 은 둘 다 EntityDeathEvent 목록이다.
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerDeathEvent.class, org.bukkit.event.entity.EntityDeathEvent.class,
                 f -> {
-                    var b = new org.bukkit.event.entity.PlayerDeathEvent(p(f.player()), bukkitDrops(f.drops()), f.droppedExp(), Compat.legacy(f.deathMessage()),
-                            f.keepInventory(), f.keepLevel());
+                    var b = new org.bukkit.event.entity.PlayerDeathEvent(p(f.player()), DamageModifiers.source(f.killingDamage()), bukkitDrops(f.drops()), f.droppedExp(),
+                            Compat.legacy(f.deathMessage()));
+                    b.setKeepInventory(f.keepInventory());
+                    b.setKeepLevel(f.keepLevel());
                     b.setNewExp(f.newExp());
                     b.setNewLevel(f.newLevel());
                     b.setNewTotalExp(f.newTotalExp());
@@ -749,7 +788,7 @@ final class Mappings {
                 f -> {
                     if (f.entity() instanceof org.domi.furnace.api.entity.Player) return null;   // 플레이어는 위 짝
                     if (!(Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le)) return null;
-                    var b = new org.bukkit.event.entity.EntityDeathEvent(le, bukkitDrops(f.drops()), f.droppedExp());
+                    var b = new org.bukkit.event.entity.EntityDeathEvent(le, DamageModifiers.source(f.killingDamage()), bukkitDrops(f.drops()), f.droppedExp());
                     b.initReviveHealth(f.reviveHealth());
                     return b;
                 },
@@ -867,6 +906,16 @@ final class Mappings {
     }
 
     /** PlayerKickEvent#getLeaveMessage 의 기본값("§e이름 left the game"). */
+    /** Paper QuitReason 에는 서버 종료가 없다(종료 때는 DISCONNECTED). */
+    private static org.bukkit.event.player.PlayerQuitEvent.QuitReason quitReason(org.domi.furnace.api.net.QuitReason r) {
+        return switch (r) {
+            case KICKED -> org.bukkit.event.player.PlayerQuitEvent.QuitReason.KICKED;
+            case TIMED_OUT -> org.bukkit.event.player.PlayerQuitEvent.QuitReason.TIMED_OUT;
+            case ERRONEOUS_STATE -> org.bukkit.event.player.PlayerQuitEvent.QuitReason.ERRONEOUS_STATE;
+            case DISCONNECTED, SERVER_SHUTDOWN -> org.bukkit.event.player.PlayerQuitEvent.QuitReason.DISCONNECTED;
+        };
+    }
+
     private static String defaultLeaveMessage(org.domi.furnace.api.entity.Player player) { return "§e" + player.name() + " left the game"; }
 
     /**
@@ -1116,6 +1165,9 @@ final class Mappings {
     }
 
     private static void registerLogin() {
+        // Paper PlayerConnectionCloseEvent: 인증을 마친 연결이 닫힘(연결 스레드)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerConnectionCloseEvent.class, com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(f.uniqueId(), f.name(), f.address(), true), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.class, org.bukkit.event.player.AsyncPlayerPreLoginEvent.class,
                 f -> new org.bukkit.event.player.AsyncPlayerPreLoginEvent(f.name(), f.address(), f.address(), f.uniqueId(),
                         f.connection() != null && f.connection().isTransferred(), org.bukkit.Bukkit.createProfile(f.uniqueId(), f.name()), hostname(f.connection())),

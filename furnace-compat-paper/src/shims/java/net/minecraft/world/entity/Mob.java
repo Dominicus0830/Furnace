@@ -110,10 +110,15 @@ class Mob {
 
     public void setNoAi(boolean noAi) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#setNoAi");
-        org.domi.furnace.compat.nms.NmsGoals.on(this, "Mob#setNoAi", g -> {
+        // 넣기 전 몹이면 샌드박스에 하고 넣을 때 같은 차례로 재생한다(Paper 와 같이 생성자에서 불러도 된다)
+        org.domi.furnace.compat.nms.NmsGoals.onMob(this, "Mob#setNoAi", g -> {
             g.setNoAi(noAi);
             return null;
-        });
+        }, box -> box.locked("Mob#setNoAi", g -> {
+            g.setNoAi(noAi);
+            box.record(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.GoalSetNoAi(noAi));
+            return null;
+        }));
     }
 
     /**

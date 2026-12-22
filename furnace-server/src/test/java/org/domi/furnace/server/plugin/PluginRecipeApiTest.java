@@ -101,6 +101,18 @@ class PluginRecipeApiTest {
 
     // ------------------------------------------------------------------ 제작대
 
+    /** 재료 판정 코드: base 에 든 아이템 중 판정이 참인 것만 만들어지고, API 로 되돌리면 같은 Matching 이다. */
+    @Test
+    void matchingChoiceFiltersByCode() {
+        var choice = RecipeChoice.matching(RecipeChoice.item("gravel"), s -> s.amount() >= 2);
+        host.recipes().register(plugin, "myplugin:picky", new Recipe.Shaped(List.of("G", "G"), Map.of('G', choice), new ItemStack("minecraft:bone", 3)));
+        assertNull(craft(grid(2, 2, "gravel", "", "gravel", "")), "낱개는 판정이 거짓");
+        var two = new org.domi.furnace.server.entity.ItemStack(core.world().itemRegistry().idOf("minecraft:gravel"), 2);
+        assertEquals("minecraft:bonex3", craft(CraftingInput.of(1, 2, List.of(two, two))));
+        var back = (Recipe.Shaped) host.recipes().get("myplugin:picky").orElseThrow();
+        assertEquals(choice, back.ingredients().get('A'));
+    }
+
     @Test
     void shapedRecipeCraftsAndMirrorsLikeVanilla() {
         var reg = host.recipes();

@@ -164,8 +164,8 @@ public class Warden extends Monster implements VibrationSystem {
     }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
-        boolean hurt = super.hurtBy(source, amount, attacker);
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
+        boolean hurt = super.hurtByBody(source, amount, attacker);
         if (!isNoAi() && !isDiggingOrEmerging() && attacker != null) {
             increaseAngerAt(attacker, AngerManagement.AngerLevel.ANGRY.minimumAnger + ON_HURT_ANGER_BOOST, false);
             Entity direct = directCause();

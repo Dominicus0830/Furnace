@@ -14,6 +14,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   # <<< 엔티티 데이터 칸 상수
   # 렌더 거리 배율(static, 서버는 읽지 않는다 — 바닐라 clinit 의 1.0)
   viewScale = 1.0D
+  # 건축 막기 표지(서버 엔티티는 아직 읽지 않는다 — 껍데기 자기 칸, 수레 생성자가 쓴다, 2026-12-21)
+  blocksBuilding => org.domi.furnace.compat.nms.NmsPaperEntityValues.entityBlocksBuilding read=owner write
   tags => org.domi.furnace.compat.nms.NmsEntityTags.tags read=owner
   persist => org.domi.furnace.compat.nms.NmsEntityFields.entityPersist read=owner write
   activatedTick => org.domi.furnace.compat.nms.NmsEntityFields.entityActivatedTick read=owner write
@@ -25,6 +27,10 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   eyeHeight => org.domi.furnace.compat.nms.NmsEntityFields.eyeHeight read=owner write
   inBlockState => org.domi.furnace.compat.nms.NmsEntityFields.inBlockState read=owner write
   maxAirTicks => org.domi.furnace.compat.nms.NmsEntityFields.maxAirTicks read=owner write
+  invulnerableTime => org.domi.furnace.compat.nms.NmsEntityFields.invulnerableTime read=owner write
+  lastLavaContact => org.domi.furnace.compat.nms.NmsEntityFields.lastLavaContact read=owner write
+  removalReason => org.domi.furnace.compat.nms.NmsEntityFields.entityRemovalReason read=owner write
+  portalProcess => org.domi.furnace.compat.nms.NmsEntityFields.portalProcess read=owner write
   fluidOnEyes => org.domi.furnace.compat.nms.NmsEntityFields.fluidOnEyes read=owner
   collisionLoadChunks => org.domi.furnace.compat.nms.NmsEntityFields.collisionLoadChunks read=any write
   forceDrops => org.domi.furnace.compat.nms.NmsEntityFields.forceDrops read=any write
@@ -155,6 +161,8 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   DATA_HEALTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_HEALTH_ID")
   DATA_LIVING_ENTITY_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_LIVING_ENTITY_FLAGS")
   # <<< 엔티티 데이터 칸 상수
+  lastClimbablePos => org.domi.furnace.compat.nms.NmsEntityFields.lastClimbablePos read=owner write
+  frictionState => org.domi.furnace.compat.nms.NmsEntityFields.frictionState read=owner write
   useItem => org.domi.furnace.compat.nms.NmsEntityFields.useItem read=owner write
   shieldBlockingDelay => org.domi.furnace.compat.nms.NmsEntityFields.shieldBlockingDelay read=owner write
   discardFriction => org.domi.furnace.compat.nms.NmsEntityFields.livingEntityDiscardFriction read=owner write
@@ -162,6 +170,8 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   yya:F => server read=owner write
   swingingArm => org.domi.furnace.compat.nms.NmsEntityFields.swingingArm read=owner write
   drops => org.domi.furnace.compat.nms.NmsEntityFields.drops read=any write
+  clearEquipmentSlots => org.domi.furnace.compat.nms.NmsEntityFields.clearEquipmentSlots read=any write
+  clearedEquipmentSlots => org.domi.furnace.compat.nms.NmsEntityFields.clearedEquipmentSlots read=any write
   swingTime:I => server read=owner write
   # 걷기 애니메이션(서버 생물의 WalkAnimationState 에 묶인 보기 NmsLinkedWalkAnimation, 2026-12-19)
   walkAnimation => org.domi.furnace.compat.nms.NmsEntityFields.walkAnimation read=owner
@@ -209,13 +219,17 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   DATA_SHOULDER_LEFT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_LEFT")
   DATA_SHOULDER_RIGHT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_RIGHT")
   # <<< 엔티티 데이터 칸 상수
+  # 바닐라 정적 상수(플러그인 하위 클래스가 getDefaultDimensions 에서 쓴다 — GSit): Player 의 서 있는 몸 크기·눈 높이·탈것 붙임 자리. 값은 바닐라 클래스 초기화와 같다
+  STANDING_DIMENSIONS = org.domi.furnace.compat.nms.NmsEntityFields.standingDimensions()
   containerMenu => org.domi.furnace.compat.nms.NmsEntityFields.containerMenu read=any write
   affectsSpawning => org.domi.furnace.compat.nms.NmsEntityFields.affectsSpawning read=owner write
   experienceLevel => org.domi.furnace.compat.nms.NmsEntityFields.experienceLevel read=owner write
   totalExperience => org.domi.furnace.compat.nms.NmsEntityFields.totalExperience read=owner write
+  sleepCounter => org.domi.furnace.compat.nms.NmsEntityFields.sleepCounter read=owner write
   experienceProgress => org.domi.furnace.compat.nms.NmsEntityFields.experienceProgress read=owner write
   inventoryMenu => org.domi.furnace.compat.nms.NmsEntityFields.inventoryMenu read=any
   abilities:Lnet/minecraft/world/entity/player/Abilities; => NmsEntityFields.abilities read=any
+  cooldowns => org.domi.furnace.compat.nms.NmsEntityFields.cooldowns read=any
   isSwimming -> @hand read=owner
 class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   age:I => server read=owner write
@@ -224,6 +238,7 @@ class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   bobOffs:F => server read=owner
   pickupDelay:I => server read=owner write
+  canMobPickup => org.domi.furnace.compat.nms.NmsEntityFields.itemEntityCanMobPickup read=owner write
   despawnRate:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   target:Ljava/util/UUID; => server read=owner write

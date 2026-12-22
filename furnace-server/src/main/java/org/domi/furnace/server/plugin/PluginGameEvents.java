@@ -110,6 +110,8 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCombust;
     private final EventBusImpl.Flag wEntityDamageCalculate;
     private final EventBusImpl.Flag wEntityDeath;
+    private final EventBusImpl.Flag wDeathDrops;
+    private final EventBusImpl.Flag wCriticalHit;
     private final EventBusImpl.Flag wProjectileLaunch;
     private final EventBusImpl.Flag wItemSpawn;
     private final EventBusImpl.Flag wCreatureSpawn;
@@ -135,6 +137,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wTradeSelect;
     private final EventBusImpl.Flag wInventoryClose;
     private final EventBusImpl.Flag wChunkLoad;
+    private final EventBusImpl.Flag wRegionTickStart, wRegionTickEnd;
     private final EventBusImpl.Flag wEntitiesLoad;
     private final EventBusImpl.Flag wChunkPopulate;
     private final EventBusImpl.Flag wWorldSave;
@@ -218,6 +221,8 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wAttackCooldownReset;
     private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook, wLecternPageChange, wInsertLecternBook, wPlayerTrade, wPlayerPurchase, wPlayerFailMove, wToggleGlide, wToggleSwim, wEntityDamageItem, wStopUsingItem, wRiptide, wFireworkExplode;
+    private final EventBusImpl.Flag wVaultState, wTrialSpawnerState, wSnifferState, wCrafterCraft;
+    private final EventBusImpl.Flag wItemMoved, wExtinguish, wFireTicks, wEntityPlace, wCollide, wCauldronWash, wOpenBook, wBowNoArrow;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -254,6 +259,8 @@ public final class PluginGameEvents implements GameEvents {
         wCombust = b.flag(org.domi.furnace.api.event.entity.EntityCombustEvent.class);
         wEntityDamageCalculate = b.flag(EntityDamageCalculateEvent.class);
         wEntityDeath = b.flag(EntityDeathEvent.class);
+        wDeathDrops = b.flag(org.domi.furnace.api.event.entity.DeathDropsSpawnedEvent.class);
+        wCriticalHit = b.flag(org.domi.furnace.api.event.player.PlayerCriticalHitEvent.class);
         wProjectileLaunch = b.flag(ProjectileLaunchEvent.class);
         wItemSpawn = b.flag(ItemSpawnEvent.class);
         wCreatureSpawn = b.flag(CreatureSpawnEvent.class);
@@ -281,6 +288,8 @@ public final class PluginGameEvents implements GameEvents {
         wTradeSelect = b.flag(org.domi.furnace.api.event.inventory.TradeSelectEvent.class);
         wInventoryClose = b.flag(InventoryCloseEvent.class);
         wChunkLoad = b.flag(ChunkLoadEvent.class);
+        wRegionTickStart = b.flag(org.domi.furnace.api.event.server.RegionTickStartEvent.class);
+        wRegionTickEnd = b.flag(org.domi.furnace.api.event.server.RegionTickEndEvent.class);
         wEntitiesLoad = b.flag(org.domi.furnace.api.event.world.EntitiesLoadEvent.class);
         wChunkPopulate = b.flag(org.domi.furnace.api.event.world.ChunkPopulateEvent.class);
         wWorldSave = b.flag(org.domi.furnace.api.event.world.WorldSaveEvent.class);
@@ -416,6 +425,18 @@ public final class PluginGameEvents implements GameEvents {
         wCampfireStart = b.flag(CampfireStartEvent.class);
         wVehicleEnter = b.flag(VehicleEnterEvent.class);
         wEntityMount = b.flag(EntityMountEvent.class);
+        wItemMoved = b.flag(org.domi.furnace.api.event.inventory.InventoryItemMovedEvent.class);
+        wExtinguish = b.flag(org.domi.furnace.api.event.block.BlockExtinguishEvent.class);
+        wFireTicks = b.flag(org.domi.furnace.api.event.entity.EntityFireTicksChangeEvent.class);
+        wEntityPlace = b.flag(org.domi.furnace.api.event.entity.EntityPlaceEvent.class);
+        wCollide = b.flag(org.domi.furnace.api.event.entity.EntityCollideEvent.class);
+        wCauldronWash = b.flag(org.domi.furnace.api.event.player.PlayerCauldronWashEvent.class);
+        wOpenBook = b.flag(org.domi.furnace.api.event.player.PlayerOpenBookEvent.class);
+        wBowNoArrow = b.flag(org.domi.furnace.api.event.player.PlayerBowWithoutArrowEvent.class);
+        wVaultState = b.flag(org.domi.furnace.api.event.block.VaultStateChangeEvent.class);
+        wTrialSpawnerState = b.flag(org.domi.furnace.api.event.block.TrialSpawnerStateChangeEvent.class);
+        wSnifferState = b.flag(org.domi.furnace.api.event.entity.SnifferStateChangeEvent.class);
+        wCrafterCraft = b.flag(org.domi.furnace.api.event.block.CrafterCraftEvent.class);
         wVehicleExit = b.flag(VehicleExitEvent.class);
         wEntityDismount = b.flag(EntityDismountEvent.class);
         wPlayerFish = b.flag(PlayerFishEvent.class);
@@ -447,7 +468,7 @@ public final class PluginGameEvents implements GameEvents {
                               org.domi.furnace.server.entity.Rider direct) {
         if (!wEntityDamage.on()) return amount;
         EntityDamageEvent ev = bus().call(new EntityDamageEvent(EntityHandle.of(host, e), causeKey(cause), amount,
-                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)));
+                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withWeapon(weaponOf(direct)));
         return ev.isCancelled() ? -1f : ev.damage();
     }
 
@@ -456,7 +477,7 @@ public final class PluginGameEvents implements GameEvents {
                               org.domi.furnace.server.entity.Rider direct) {
         if (!wEntityDamage.on()) return amount;
         EntityDamageEvent ev = bus().call(new EntityDamageEvent(host.player(p), causeKey(cause), amount,
-                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)));
+                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withWeapon(weaponOf(direct)));
         return ev.isCancelled() ? -1f : ev.damage();
     }
 
@@ -472,7 +493,7 @@ public final class PluginGameEvents implements GameEvents {
         var x = org.domi.furnace.server.entity.damage.DamageContext.take();
         if (x != null && x.direct() != null) direct = x.direct();
         var ev = sourced(new EntityDamageEvent(EntityHandle.of(host, e), causeKey(cause), amount,
-                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withPreview(preview, m), x, e.level().dimension(), cause);
+                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withWeapon(weaponOf(direct)).withPreview(preview, m), x, e.level().dimension(), cause);
         return org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> !bus().call(ev).isCancelled());
     }
 
@@ -484,7 +505,7 @@ public final class PluginGameEvents implements GameEvents {
         var x = org.domi.furnace.server.entity.damage.DamageContext.take();
         if (x != null && x.direct() != null) direct = x.direct();
         var ev = sourced(new EntityDamageEvent(host.player(p), causeKey(cause), amount,
-                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withPreview(preview, m), x, p.dimension(), cause);
+                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withWeapon(weaponOf(direct)).withPreview(preview, m), x, p.dimension(), cause);
         return org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> !bus().call(ev).isCancelled());
     }
 
@@ -496,7 +517,7 @@ public final class PluginGameEvents implements GameEvents {
         if (x != null && x.direct() != null) direct = x.direct();
         // 단계 배열 없이 부르면 호환 계층이 Paper 처럼 BASE 하나(함수 ZERO)로 만든다
         var ev = sourced(new EntityDamageEvent(EntityHandle.of(host, e), causeKey(cause), amount,
-                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)), x, e.level().dimension(), cause);
+                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withWeapon(weaponOf(direct)), x, e.level().dimension(), cause);
         if (startCancelled) ev.setCancelled(true);
         org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> { bus().call(ev); return true; });
         return ev.isCancelled() ? Float.NaN : ev.damage();
@@ -513,6 +534,12 @@ public final class PluginGameEvents implements GameEvents {
         var ev = bus().call(new org.domi.furnace.api.event.entity.EntityCombustEvent(riderHandle(target), seconds, riderHandle(combuster), byBlock,
                 block == null ? null : world, apiPos(block)));
         return ev.isCancelled() ? Float.NaN : ev.duration();
+    }
+
+    /** EntityDamageEvent#weapon 의 값(바닐라 DamageSource.getWeaponItem). 스택은 지금 잡고(불변), API 값으로는 물을 때 바꾼다. */
+    private java.util.function.Supplier<org.domi.furnace.api.item.ItemStack> weaponOf(org.domi.furnace.server.entity.Rider direct) {
+        ItemStack s = ApiDamage.weapon(direct);
+        return s == null || s.isEmpty() ? null : () -> ApiConvert.item(s, items());
     }
 
     /** 부른 쪽이 건 Paper 덧붙임(블록·이벤트용 때린 엔티티·표시)과 #is_explosion 여부를 이벤트에 싣는다. */
@@ -543,6 +570,14 @@ public final class PluginGameEvents implements GameEvents {
         return bus().call(new EntityDamageCalculateEvent(host.player(p), causeKey(cause), riderHandle(causing), riderHandle(direct), base, absorption, rules));
     }
 
+    /** 서버의 죽인 피해 → API 값(엔티티는 핸들, 명시 위치는 죽은 쪽 차원). */
+    public org.domi.furnace.api.event.entity.KillingDamage killingDamage(org.domi.furnace.server.entity.damage.DeathSource k, String dimension) {
+        if (k == null) return org.domi.furnace.api.event.entity.KillingDamage.GENERIC;
+        double[] at = k.location();
+        return new org.domi.furnace.api.event.entity.KillingDamage(causeKey(k.type()), riderHandle(k.causing()), riderHandle(k.direct()),
+                at == null ? null : new org.domi.furnace.api.world.Location(dimension, at[0], at[1], at[2]));
+    }
+
     private static String causeKey(String cause) { return cause.indexOf(':') < 0 ? "minecraft:" + cause : cause; }
 
     private org.domi.furnace.api.entity.Entity riderHandle(org.domi.furnace.server.entity.Rider r) {
@@ -550,12 +585,31 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean wantsEntityDeath() { return wEntityDeath.on(); }
+    public boolean wantsEntityDeath() { return wEntityDeath.on() || wDeathDrops.on(); }   // 떨어진 개체를 모으려면 같은 길을 탄다
 
     @Override
-    public EntityDeathOutcome entityDeath(LivingEntity e, java.util.List<ItemStack> drops, int droppedExp) {
+    public float criticalHit(Player p, org.domi.furnace.server.entity.Targetable target, boolean vanilla) {
+        if (!wCriticalHit.on()) return vanilla ? 1.5F : Float.NaN;
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerCriticalHitEvent(host.player(p), handleOf(target), vanilla));
+        return ev.critical() ? ev.multiplier() : Float.NaN;
+    }
+
+    @Override
+    public boolean wantsDeathDrops() { return wDeathDrops.on(); }
+
+    @Override
+    public void deathDrops(org.domi.furnace.server.entity.Rider victim, java.util.List<org.domi.furnace.server.entity.ItemEntity> items) {
+        if (!wDeathDrops.on() || items.isEmpty()) return;
+        bus().call(new org.domi.furnace.api.event.entity.DeathDropsSpawnedEvent(riderHandle(victim),
+                items.stream().<org.domi.furnace.api.entity.Entity>map(i -> EntityHandle.of(host, i)).toList()));
+    }
+
+    @Override
+    public EntityDeathOutcome entityDeath(LivingEntity e, java.util.List<ItemStack> drops, int droppedExp,
+                                          org.domi.furnace.server.entity.damage.DeathSource killing) {
         var conv = new ApiDrops(drops, items());
-        var ev = bus().call(new EntityDeathEvent((org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, e), conv.api(), droppedExp, e.maxHealth()));
+        var ev = bus().call(new EntityDeathEvent((org.domi.furnace.api.entity.LivingEntity) EntityHandle.of(host, e), conv.api(), droppedExp, e.maxHealth())
+                .withKillingDamage(killingDamage(killing, e.level().dimension())));
         if (ev.isCancelled()) return new EntityDeathOutcome(true, ev.reviveHealth(), java.util.List.of(), 0);
         return new EntityDeathOutcome(false, ev.reviveHealth(), conv.back(ev.drops(), "EntityDeathEvent"), ev.droppedExp());
     }
@@ -807,9 +861,17 @@ public final class PluginGameEvents implements GameEvents {
 
     @Override
     public int foodLevelChange(Player p, int newLevel, ItemStack item) {
+        return foodLevelChange(p, newLevel, item, new float[1]);
+    }
+
+    @Override
+    public int foodLevelChange(Player p, int newLevel, ItemStack item, float[] saturation) {
         if (!wFoodLevelChange.on()) return newLevel;
-        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerFoodLevelChangeEvent(host.player(p), newLevel,
-                item == null ? null : ApiConvert.item(item, items())));
+        var ev = new org.domi.furnace.api.event.player.PlayerFoodLevelChangeEvent(host.player(p), newLevel,
+                item == null ? null : ApiConvert.item(item, items()));
+        ev.setSaturation(saturation[0]);
+        ev = bus().call(ev);
+        saturation[0] = ev.saturation();
         return ev.isCancelled() ? FOOD_CANCELLED : ev.foodLevel();
     }
 
@@ -927,6 +989,9 @@ public final class PluginGameEvents implements GameEvents {
     public boolean wantsEntitiesLoad() { return wEntitiesLoad.on(); }
 
     @Override
+    public void customEntityAdded(org.domi.furnace.server.entity.Entity e) { host.customEntities().added(e); }
+
+    @Override
     public void entitiesLoad(String dimension, int cx, int cz, java.util.List<org.domi.furnace.server.entity.Entity> loaded) {
         if (!wEntitiesLoad.on()) return;
         var handles = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>(loaded.size());
@@ -949,15 +1014,36 @@ public final class PluginGameEvents implements GameEvents {
     public void chunkLoad(String dimension, int cx, int cz) { chunkLoad(dimension, cx, cz, false); }
 
     @Override
+    public boolean wantsRegionTick() { return wRegionTickStart.on() || wRegionTickEnd.on(); }
+
+    @Override
+    public org.domi.furnace.api.world.RegionTick regionTickStart(org.domi.furnace.server.world.Region r, boolean worldTicking) {
+        RegionTickView view = new RegionTickView(host, r, worldTicking);
+        if (wRegionTickStart.on()) bus().call(new org.domi.furnace.api.event.server.RegionTickStartEvent(view));
+        return view;
+    }
+
+    @Override
+    public void regionTickEnd(org.domi.furnace.api.world.RegionTick view, long nanos) {
+        try {
+            if (wRegionTickEnd.on()) bus().call(new org.domi.furnace.api.event.server.RegionTickEndEvent(view, nanos));
+        } finally {
+            ((RegionTickView) view).close();
+        }
+    }
+
+    @Override
     public void chunkLoad(String dimension, int cx, int cz, boolean newChunk) {
         if (!wChunkLoad.on()) return;
         bus().call(new ChunkLoadEvent(dimension, cx, cz, newChunk));
     }
 
     @Override
-    public void chunkUnload(String dimension, int cx, int cz) {
-        if (!wChunkUnload.on()) return;
-        bus().call(new ChunkUnloadEvent(dimension, cx, cz));
+    public boolean chunkUnload(String dimension, int cx, int cz) {
+        if (!wChunkUnload.on()) return true;
+        var e = new ChunkUnloadEvent(dimension, cx, cz);
+        bus().call(e);
+        return e.saveChunk();
     }
 
     // ------------------------------------------------------------------ 3단계: 플레이어
@@ -1193,9 +1279,9 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public int entityDamageItem(Entity e, ItemStack item, int damage) {
+    public int entityDamageItem(Entity e, ItemStack item, int damage, org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) {
         if (!wEntityDamageItem.on()) return damage;
-        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityDamageItemEvent(EntityHandle.of(host, e), ApiConvert.item(item, items()), damage));
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityDamageItemEvent(EntityHandle.of(host, e), ApiConvert.item(item, items()), damage, cause, apiOther(other)));
         return ev.isCancelled() ? -1 : Math.max(0, ev.damage());
     }
 
@@ -1281,10 +1367,14 @@ public final class PluginGameEvents implements GameEvents {
                 ApiConvert.item(oldItem, items()), ApiConvert.item(newItem, items())));
     }
 
+    private org.domi.furnace.api.entity.Entity apiOther(Object o) {
+        return o instanceof org.domi.furnace.server.entity.Rider r ? api(r) : null;
+    }
+
     @Override
-    public int playerItemDamage(Player p, ItemStack item, int damage, int original) {
+    public int playerItemDamage(Player p, ItemStack item, int damage, int original, org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) {
         if (!wPlayerItemDamage.on()) return damage;
-        var e = bus().call(new org.domi.furnace.api.event.player.PlayerItemDamageEvent(host.player(p), ApiConvert.item(item, items()), damage, original));
+        var e = bus().call(new org.domi.furnace.api.event.player.PlayerItemDamageEvent(host.player(p), ApiConvert.item(item, items()), damage, original, cause, apiOther(other)));
         return e.isCancelled() ? -1 : Math.max(0, e.damage());
     }
 
@@ -2237,15 +2327,112 @@ public final class PluginGameEvents implements GameEvents {
         return !me || !bus().call(new EntityMountEvent(who, mount)).isCancelled();
     }
 
+    private org.domi.furnace.api.entity.Entity apiHolder(Object o) {
+        return o instanceof Player p ? host.player(p) : EntityHandle.of(host, (Entity) o);
+    }
+
     @Override
-    public boolean entityDismount(org.domi.furnace.server.entity.Rider rider, Entity vehicle, boolean cancellable) {
+    public void inventoryMoved(String dimension, double sx, double sy, double sz, double dx, double dy, double dz, ItemStack item) {
+        if (!wItemMoved.on()) return;
+        bus().call(new org.domi.furnace.api.event.inventory.InventoryItemMovedEvent(new Location(dimension, sx, sy, sz), new Location(dimension, dx, dy, dz),
+                ApiConvert.item(item, items())));
+    }
+
+    @Override
+    public boolean blockExtinguish(String dimension, org.domi.furnace.server.block.Pos pos, Object player) {
+        if (!wExtinguish.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.block.BlockExtinguishEvent(dimension, bp(pos), player instanceof Player p ? host.player(p) : null)).isCancelled();
+    }
+
+    @Override
+    public int fireTicksChange(Object holder, int oldTicks, int newTicks) {
+        if (!wFireTicks.on()) return newTicks;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityFireTicksChangeEvent(apiHolder(holder), oldTicks, newTicks));
+        return ev.isCancelled() ? oldTicks : ev.newTicks();
+    }
+
+    @Override
+    public boolean entityPlace(Object player, Entity entity) {
+        if (!wEntityPlace.on() || !(player instanceof Player p)) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityPlaceEvent(EntityHandle.of(host, entity), host.player(p))).isCancelled();
+    }
+
+    @Override
+    public boolean watchesCollide() { return wCollide.on(); }
+
+    @Override
+    public boolean entityCollide(Entity pusher, Object other) {
+        if (!wCollide.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityCollideEvent(EntityHandle.of(host, pusher), apiHolder(other))).isCancelled();
+    }
+
+    @Override
+    public boolean cauldronWash(Object player, org.domi.furnace.server.block.Pos pos, ItemStack item) {
+        if (!wCauldronWash.on() || !(player instanceof Player p)) return true;
+        return !bus().call(new org.domi.furnace.api.event.player.PlayerCauldronWashEvent(host.player(p), bp(pos), ApiConvert.item(item, items()))).isCancelled();
+    }
+
+    @Override
+    public boolean playerOpenBook(Player p, int hand) {
+        if (!wOpenBook.on()) return true;
+        var h = hand == 0 ? org.domi.furnace.api.entity.Hand.MAIN_HAND : org.domi.furnace.api.entity.Hand.OFF_HAND;
+        var book = ApiConvert.item(p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), items());
+        return !bus().call(new org.domi.furnace.api.event.player.PlayerOpenBookEvent(host.player(p), h, book)).isCancelled();
+    }
+
+    @Override
+    public boolean bowWithoutArrow(Player p, int hand) {
+        if (!wBowNoArrow.on()) return false;
+        var h = hand == 0 ? org.domi.furnace.api.entity.Hand.MAIN_HAND : org.domi.furnace.api.entity.Hand.OFF_HAND;
+        return bus().call(new org.domi.furnace.api.event.player.PlayerBowWithoutArrowEvent(host.player(p), h)).allowed();
+    }
+
+    @Override
+    public void vaultStateChange(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.entity.VaultState oldState,
+                                 org.domi.furnace.server.block.entity.VaultState newState) {
+        if (!wVaultState.on()) return;
+        bus().call(new org.domi.furnace.api.event.block.VaultStateChangeEvent(dimension, bp(pos), org.domi.furnace.api.event.block.VaultStateChangeEvent.State.valueOf(oldState.name()),
+                org.domi.furnace.api.event.block.VaultStateChangeEvent.State.valueOf(newState.name())));
+    }
+
+    @Override
+    public void trialSpawnerStateChange(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.entity.TrialSpawnerState oldState,
+                                        org.domi.furnace.server.block.entity.TrialSpawnerState newState, boolean ominous) {
+        if (!wTrialSpawnerState.on()) return;
+        bus().call(new org.domi.furnace.api.event.block.TrialSpawnerStateChangeEvent(dimension, bp(pos), org.domi.furnace.api.event.block.TrialSpawnerStateChangeEvent.State.valueOf(oldState.name()),
+                org.domi.furnace.api.event.block.TrialSpawnerStateChangeEvent.State.valueOf(newState.name()), ominous));
+    }
+
+    @Override
+    public void snifferStateChange(org.domi.furnace.server.entity.Sniffer sniffer, org.domi.furnace.server.entity.Sniffer.State oldState,
+                                   org.domi.furnace.server.entity.Sniffer.State newState) {
+        if (!wSnifferState.on()) return;
+        bus().call(new org.domi.furnace.api.event.entity.SnifferStateChangeEvent(EntityHandle.of(host, sniffer),
+                org.domi.furnace.api.event.entity.SnifferStateChangeEvent.State.valueOf(oldState.name()),
+                org.domi.furnace.api.event.entity.SnifferStateChangeEvent.State.valueOf(newState.name())));
+    }
+
+    @Override
+    public ItemStack crafterCraft(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.data.ResourceId recipe,
+                                  ItemStack[] matrix, ItemStack result) {
+        if (!wCrafterCraft.on()) return result;
+        var in = new org.domi.furnace.api.item.ItemStack[matrix.length];
+        for (int i = 0; i < in.length; i++) in[i] = ApiConvert.item(matrix[i], items());
+        var shown = ApiConvert.item(result, items());
+        var ev = bus().call(new org.domi.furnace.api.event.block.CrafterCraftEvent(dimension, bp(pos), recipe.toString(), in, shown));
+        if (ev.isCancelled()) return null;
+        return ev.result() == shown ? result : ApiConvert.item(ev.result(), items());
+    }
+
+    @Override
+    public boolean entityDismount(org.domi.furnace.server.entity.Rider rider, Entity vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) {
         boolean ve = wVehicleExit.on() && isVehicleEvent(rider, vehicle);
         boolean me = wEntityDismount.on();
         if (!ve && !me) return true;
         var who = api(rider);
         var mount = EntityHandle.of(host, vehicle);
-        if (ve && bus().call(new VehicleExitEvent(mount, who, cancellable)).isCancelled() && cancellable) return false;
-        return !me || !bus().call(new EntityDismountEvent(who, mount, cancellable)).isCancelled() || !cancellable;
+        if (ve && bus().call(new VehicleExitEvent(mount, who, cancellable, reason)).isCancelled() && cancellable) return false;
+        return !me || !bus().call(new EntityDismountEvent(who, mount, cancellable, reason)).isCancelled() || !cancellable;
     }
 
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 낚시·차원문·책
@@ -2414,6 +2601,6 @@ public final class PluginGameEvents implements GameEvents {
     public BookEdit editBook(Player p, int slot, java.util.List<String> previousPages, java.util.List<String> pages, String title) {
         if (!wPlayerEditBook.on()) return new BookEdit(pages, title);
         var ev = bus().call(new PlayerEditBookEvent(host.player(p), slot, previousPages, pages, title));
-        return ev.isCancelled() ? null : new BookEdit(ev.pages(), ev.title());
+        return ev.isCancelled() ? null : new BookEdit(ev.pages(), ev.title(), ev.author(), ev.pageTexts());
     }
 }

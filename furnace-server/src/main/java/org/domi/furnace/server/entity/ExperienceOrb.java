@@ -67,6 +67,8 @@ public final class ExperienceOrb extends Entity {
 
     public java.util.UUID sourceEntityId() { return sourceEntityId; }
 
+    public void setSourceEntityId(java.util.UUID id) { sourceEntityId = id; }
+
     public java.util.UUID triggerEntityId() { return triggerEntityId; }
 
     public String spawnReason() { return spawnReason; }
@@ -178,7 +180,7 @@ public final class ExperienceOrb extends Entity {
     }
 
     @Override
-    public boolean hurt(Damage source, float amount) {
+    protected boolean hurtBody(Damage source, float amount) {
         if (isInvulnerableTo(source)) return false;
         markHurt();
         health = (int) (health - amount);

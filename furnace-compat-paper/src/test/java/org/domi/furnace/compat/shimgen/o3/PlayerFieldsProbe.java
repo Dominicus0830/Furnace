@@ -28,6 +28,24 @@ public final class PlayerFieldsProbe {
             check(out, "chatVisibility", "FULL", String.valueOf(FieldRedirects.get$ServerPlayer$chatVisibility(sp)));
             check(out, "onlineMode", Compat.furnace().onlineMode(), FieldRedirects.get$MinecraftServer$onlineMode(MinecraftServer.getServer()));
             check(out, "singleplayerProfile", null, FieldRedirects.get$MinecraftServer$singleplayerProfile(MinecraftServer.getServer()));
+            // Player.sleepCounter·LivingEntity.frictionState: 서버 플레이어의 값(자는 틱 수·마찰 상태)
+            check(out, "sleepCounter default", 0, FieldRedirects.get$Player$sleepCounter(sp));
+            FieldRedirects.set$Player$sleepCounter(sp, 7);
+            check(out, "sleepCounter set", 7, FieldRedirects.get$Player$sleepCounter(sp));
+            FieldRedirects.set$Player$sleepCounter(sp, 0);
+            // ServerPlayer.gameProfile(공개 필드, 플러그인이 대입)·listName(서버 탭 이름)
+            check(out, "gameProfile name", tp.player().name(), sp.gameProfile.getName());
+            var swapped = new com.mojang.authlib.GameProfile(sp.gameProfile.getId(), "SwappedName");
+            sp.gameProfile = swapped;
+            if (sp.getGameProfile() != swapped) out.add("gameProfile assignment must stay until the server profile changes");
+            check(out, "listName default", null, FieldRedirects.get$ServerPlayer$listName(sp));
+            FieldRedirects.set$ServerPlayer$listName(sp, net.minecraft.network.chat.Component.literal("Tab Name"));
+            check(out, "listName set", "Tab Name", FieldRedirects.get$ServerPlayer$listName(sp).getString());
+            FieldRedirects.set$ServerPlayer$listName(sp, null);
+            check(out, "frictionState default", net.kyori.adventure.util.TriState.NOT_SET, FieldRedirects.get$LivingEntity$frictionState(sp));
+            FieldRedirects.set$LivingEntity$frictionState(sp, net.kyori.adventure.util.TriState.TRUE);
+            check(out, "frictionState set", net.kyori.adventure.util.TriState.TRUE, FieldRedirects.get$LivingEntity$frictionState(sp));
+            FieldRedirects.set$LivingEntity$frictionState(sp, net.kyori.adventure.util.TriState.NOT_SET);
             try {
                 Class<?> stats = Class.forName("net.minecraft.stats.Stats");
                 Object customType = stats.getField("CUSTOM").get(null);
@@ -41,8 +59,28 @@ public final class PlayerFieldsProbe {
                 counter.setValue(sp, jumpStat, 5);
                 check(out, "stat after set (server)", 5, bukkit.getStatistic(org.bukkit.Statistic.JUMP));
                 check(out, "stat after set (counter)", 5, counter.getValue(jumpStat));
-            } catch (ReflectiveOperationException e) {
-                out.add("stats: " + e);
+                // 통계 맵·바뀐 표시·파일 보기(2026-12-21): Paper 몸통(getValue(종류, 값)·toJson·markAllDirty·parseLocal)이 서버 통계를 읽고 쓴다
+                check(out, "stat by type and value", 5, call(counter, "getValue", new Class<?>[] {Class.forName("net.minecraft.stats.StatType"), Object.class}, customType, jumpId));
+                var map = FieldRedirects.get$StatsCounter$stats(counter);
+                check(out, "stats map getInt", 5, map.getInt(jumpStat));
+                check(out, "stats map contains", true, map.containsKey(jumpStat));
+                boolean mapHasJump = false;
+                for (var e : ((it.unimi.dsi.fastutil.objects.Object2IntMap<net.minecraft.stats.Stat<?>>) map).object2IntEntrySet()) mapHasJump |= e.getKey().equals(jumpStat) && e.getIntValue() == 5;
+                check(out, "stats map entry set", true, mapHasJump);
+                java.lang.reflect.Method toJson = net.minecraft.stats.ServerStatsCounter.class.getDeclaredMethod("toJson");
+                toJson.setAccessible(true);
+                String json = (String) toJson.invoke(counter);
+                check(out, "toJson has jump " + json, true, json.contains("\"minecraft:custom\":{") && json.contains("\"minecraft:jump\":5") && json.contains("\"DataVersion\""));
+                var dirty = FieldRedirects.get$ServerStatsCounter$dirty(counter);
+                dirty.clear();
+                check(out, "dirty cleared", 0, dirty.size());
+                call(counter, "markAllDirty", new Class<?>[0]);
+                check(out, "dirty after markAllDirty", true, dirty.contains(jumpStat));
+                check(out, "file name", sp.getUUID() + ".json", FieldRedirects.get$ServerStatsCounter$file(counter).getName());
+                call(counter, "parseLocal", new Class<?>[] {Class.forName("com.mojang.datafixers.DataFixer"), String.class}, net.minecraft.util.datafix.DataFixers.getDataFixer(), "{\"stats\":{\"minecraft:custom\":{\"minecraft:jump\":9}},\"DataVersion\":3955}");
+                check(out, "parseLocal merges", 9, bukkit.getStatistic(org.bukkit.Statistic.JUMP));
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                out.add("stats: " + e + (e.getCause() != null ? " cause " + e.getCause() + " at " + e.getCause().getStackTrace()[0] + " / " + e.getCause().getStackTrace()[1] : ""));
             }
             // 플레이어 날씨·리스폰 지점(서버 값), 패킷 처리자의 player·cserver(손 필드)
             check(out, "weather none", null, FieldRedirects.get$ServerPlayer$weather(sp));
@@ -178,6 +216,11 @@ public final class PlayerFieldsProbe {
         var f = java.util.concurrent.CompletableFuture.supplyAsync(call::getAsInt);
         for (int i = 0; i < 400 && !f.isDone(); i++) { server.tick(1); Thread.sleep(5); }
         return f.get(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private static Object call(Object target, String name, Class<?>[] types, Object... args) throws ReflectiveOperationException {
+        java.lang.reflect.Method m = target.getClass().getMethod(name, types);
+        return m.invoke(target, args);
     }
 
     private static void check(List<String> out, String what, Object expected, Object actual) {

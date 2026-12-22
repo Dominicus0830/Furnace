@@ -63,12 +63,13 @@ public final class EnchantEffects {
      * ItemStack.hurtAndBreak(amount, level, owner, onBreak): 내구성 확률로 줄이고(레벨 난수) 깎고, 다 닳으면 하나 줄인다.
      * 반환: 새 스택, 부서졌는지는 {@code broke} 로. holder 가 플레이어면 Paper 의 PlayerItemDamageEvent·PlayerItemBreakEvent 를 부른다.
      */
-    static ItemStack hurtStack(ChunkLevel level, Object holder, ItemStack stack, int amount, boolean[] broke) {
+    static ItemStack hurtStack(ChunkLevel level, Object holder, ItemStack stack, int amount, boolean[] broke,
+                               org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) {
         if (!ItemTools.isDamageable(stack)) return stack;
         if (amount > 0) {
             int original = amount;
             int unbreaking = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
-            if (unbreaking > 0) {
+            if (unbreaking > 0 && level != null) {
                 boolean armor = ItemContext.isInTag("minecraft:item", "minecraft:enchantable/armor", stack.itemId());
                 float chance = armor ? (2.0F + 2.0F * (unbreaking - 1)) / (10.0F + 5.0F * (unbreaking - 1))
                         : (float) unbreaking / (2.0F + (unbreaking - 1));
@@ -76,7 +77,7 @@ public final class EnchantEffects {
                 for (int j = 0; j < amount; j++) if (level.random().nextFloat() < chance) removed++;
                 amount -= removed;
             }
-            amount = ItemDamage.fire(level == null ? org.domi.furnace.server.plugin.GameEvents.NONE : level.gameEvents(), holder, stack, amount, original);   // Paper PlayerItemDamageEvent
+            amount = ItemDamage.fire(level == null ? org.domi.furnace.server.plugin.GameEvents.NONE : level.gameEvents(), holder, stack, amount, original, cause, other);   // Paper PlayerItemDamageEvent
             if (amount <= 0) return stack;
         }
         int newDamage = ItemTools.damage(stack) + amount;
@@ -89,11 +90,21 @@ public final class EnchantEffects {
         return damaged;
     }
 
+    /** API 로 깎는 길: 까닭은 PLUGIN. */
+    static ItemStack hurtStack(ChunkLevel level, Object holder, ItemStack stack, int amount, boolean[] broke) {
+        return hurtStack(level, holder, stack, amount, broke, org.domi.furnace.api.event.entity.ItemDamageCause.PLUGIN, null);
+    }
+
     /** 장비 칸의 아이템을 깎는다(owner 가 크리에이티브 플레이어면 그대로). 부서지면 칸을 비우고 부서짐 이벤트. */
     static void damageEquipment(ChunkLevel level, Targetable owner, EquipmentSlot slot, ItemStack stack, int amount) {
+        damageEquipment(level, owner, slot, stack, amount, org.domi.furnace.api.event.entity.ItemDamageCause.ENCHANTMENT, null);
+    }
+
+    static void damageEquipment(ChunkLevel level, Targetable owner, EquipmentSlot slot, ItemStack stack, int amount,
+                                org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) {
         if (owner instanceof Player p && p.vitals().instabuild()) return;   // hasInfiniteMaterials
         boolean[] broke = {false};
-        ItemStack result = hurtStack(level, owner, stack, amount, broke);
+        ItemStack result = hurtStack(level, owner, stack, amount, broke, cause, other);
         if (owner instanceof Player p) {
             int ws = windowSlot(p, slot);
             if (ws < 0) return;
@@ -113,6 +124,24 @@ public final class EnchantEffects {
         }
     }
 
+    /** Bukkit LivingEntity#damageItemStack(칸): ItemStack.hurtAndBreak(amount, owner, slot). slot 은 바닐라 칸 이름(mainhand·head …). */
+    public static void damageSlotByApi(ChunkLevel level, Targetable owner, String slot, int amount) {
+        EquipmentSlot at = EquipmentSlot.valueOf(slot.toUpperCase(java.util.Locale.ROOT));
+        ItemStack stack = stackIn(owner, at);
+        if (!stack.isEmpty()) damageEquipment(level, owner, at, stack, amount);
+    }
+
+    /** Bukkit LivingEntity#damageItemStack(아이템): 칸 없이 깎은 결과를 돌려준다(가정: 칸이 없어 부서짐 연출은 보내지 않는다). */
+    public static ItemStack damageStackByApi(ChunkLevel level, Targetable owner, ItemStack stack, int amount) {
+        if (stack.isEmpty() || owner instanceof Player p && p.vitals().instabuild()) return stack;
+        boolean[] broke = {false};
+        ItemStack result = hurtStack(level, owner, stack, amount, broke);
+        if (owner instanceof Player p && result != stack) {
+            AdvTriggers.durability(p, stack, broke[0] ? Math.max(ItemTools.damage(result), ItemTools.maxDamage(stack)) : ItemTools.damage(result));
+        }
+        return result;
+    }
+
     /** 가시: victim 의 장비 칸마다. attacker 는 때린 쪽(null 이면 아무것도 안 한다). */
     public static void thorns(ChunkLevel level, Targetable victim, Targetable attacker) {
         if (level == null || attacker == null || victim == null || !(victim instanceof LivingEntity || victim instanceof Player)) return;
@@ -125,7 +154,7 @@ public final class EnchantEffects {
             // DamageEntity(min 1, max 5, thorns): Mth.randomBetween(때린 쪽 난수, 1, 5)
             float amount = randomOf(attacker).nextFloat() * (5.0F - 1.0F) + 1.0F;
             hurtByThorns(attacker, victim, amount);
-            damageEquipment(level, victim, slot, stack, 2);   // DamageItem(2)
+            damageEquipment(level, victim, slot, stack, 2, org.domi.furnace.api.event.entity.ItemDamageCause.ENCHANTMENT, attacker);   // DamageItem(2)
         }
     }
 

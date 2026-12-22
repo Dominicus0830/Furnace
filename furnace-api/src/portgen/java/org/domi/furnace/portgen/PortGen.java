@@ -571,6 +571,12 @@ public final class PortGen {
             default -> retType(m);
         };
         b.append("\n    @LinkTarget(check = \"port\")\n    public static ").append(ret).append(' ').append(stub).append('(').append(String.join(", ", ps)).append(") {\n");
+        if (recv == Recv.ENTITY && ret.equals("void") && m.name().startsWith("set") && inout.isEmpty() && !m.flags().contains("write")) {
+            // 월드 밖 엔티티(T-212)의 설정자: 바닐라는 그 객체 값을 바꾼다 — 기록했다가 넣을 때(스폰 이벤트 전, 주인 스레드) 같은 호출로 재생한다
+            List<String> args = new ArrayList<>(List.of("self"));
+            for (int i = 0; i < m.params().size(); i++) args.add("a" + i);
+            b.append("        if (Peers.deferDetached(self, ").append(w).append(", () -> ").append(stub).append('(').append(String.join(", ", args)).append("))) return;\n");
+        }
         b.append("        try {\n");
         List<String> call = new ArrayList<>();
         if (recv != null) switch (recv) {

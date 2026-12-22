@@ -128,18 +128,35 @@ public final class ServerLibraries {
             new Group("commons-io", "Apache Commons IO", List.of(
                     new Artifact("commons-io:commons-io:2.15.1", "a58af12ee1b68cfd2ebb0c27caef164f084381a00ec81a48cc275fd7ea54e154", C)),
                     List.of("org/apache/commons/io/"), List.of()),
-            new Group("log4j", "Log4j API (including the slf4j bridge to the server log)", List.of(
+            new Group("commons-codec", "Apache Commons Codec (shipped by Paper)", List.of(
+                    new Artifact("commons-codec:commons-codec:1.16.0", "56595fb20b0b85bc91d0d503dad50bb7f1b9afc0eed5dffa6cbb25929000484d", C)),
+                    List.of("org/apache/commons/codec/"), List.of()),
+            // Paper 1.21.1 이 서버 jar 에 싣는 maven-artifact(버전 비교 ComparableVersion 등, Paper 라이브러리 로더가 쓴다)와 그 의존 plexus-utils.
+            // FancyHolograms·FancyNpcs 가 업데이트 확인에 그대로 쓴다(2026-12-21 실측)
+            // Paper 1.21.1 이 서버 jar 에 싣는 lz4-java(net.jpountz — XXHashFactory·LZ4Factory). 자기 해시·압축에 쓰는 플러그인이 그대로 쓴다(ItemsAdder 2026-12-21 실측)
+            new Group("lz4-java", "LZ4 and xxHash (lz4-java, shipped by Paper)", List.of(
+                    new Artifact("org.lz4:lz4-java:1.8.0", "d74a3334fb35195009b338a951f918203d6bbca3d1d359033dc33edd1cadc9ef", C)),
+                    List.of("net/jpountz/"), List.of()),
+            new Group("maven-artifact", "Apache Maven Artifact (version comparison, shipped by Paper)", List.of(
+                    new Artifact("org.apache.maven:maven-artifact:3.9.6", "ad7a0fb408f8e47585ccc0d0011e0b501d93bfc9888d369bbd4a043d19475073", C),
+                    new Artifact("org.codehaus.plexus:plexus-utils:3.5.1", "86e0255d4c879c61b4833ed7f13124e8bb679df47debb127326e7db7dd49a07b", C)),
+                    List.of("org/apache/maven/artifact/"), List.of("commons-lang3")),
+            // Paper 처럼 log4j-core 위에서: 플러그인이 루트 로거를 core Logger 로 바꿔 필터·어펜더를 단다(AuthMe·DiscordSRV 등). 호환 계층이 서버 로그 허브에 잇는다
+            // (compat.log.Log4jServerBridge — 서버 로그가 log4j 루트의 필터·어펜더를 지나고, 플러그인 log4j 로그는 서버 콘솔·파일로).
+            new Group("log4j", "Log4j (API, core and iostreams as shipped by Paper, joined to the server log)", List.of(
                     new Artifact("org.apache.logging.log4j:log4j-api:2.22.1", "5d7beae7ff15d8516d6517121d7f12a79a6ac180df64b5fcec55d5be21056e53", C),
-                    new Artifact("org.apache.logging.log4j:log4j-to-slf4j:2.22.1", "85a84842958e58dd8a89a3acf901a64b774704ce1511ece9f8eef70724884f92", C)),
+                    new Artifact("org.apache.logging.log4j:log4j-core:2.22.1", "46dccecac556623d8e2ce8648496824a82951d139062a4e61148aff1a25ed18d", C),
+                    new Artifact("org.apache.logging.log4j:log4j-iostreams:2.22.1", "ecf583f2c73042a1d60f9a59937bda70b2a9146f6aa502db0926fca10e940af6", C)),
                     List.of("org/apache/logging/log4j/"), List.of()),
             // Paper 1.21.1 이 서버 jar 에 싣는 JDBC 드라이버 둘(META-INF/libraries.list 의 sha256 그대로, N2b-6). 플러그인이 Class.forName("org.sqlite.JDBC") 처럼
             // 이름으로만 찾아도(FAWE 기록 DB) 점 표기 표지로 잡힌다.
             new Group("sqlite-jdbc", "SQLite JDBC driver (shipped by Paper)", List.of(
                     new Artifact("org.xerial:sqlite-jdbc:3.46.0.0", "e697df15be3f95219d80773c5f1002030e33e932adda186c1c86fd51df6691a9", C)),
-                    List.of("org/sqlite/"), List.of()),
+                    // 드라이버 이름 없이 주소만 쓰는 플러그인도 있다(DriverManager.getConnection("jdbc:sqlite:…"), SimpleLogin 2026-12-21) — 주소 앞머리도 표지
+                    List.of("org/sqlite/", "jdbc:sqlite:"), List.of()),
             new Group("mysql-connector-j", "MySQL JDBC driver (shipped by Paper)", List.of(
                     new Artifact("com.mysql:mysql-connector-j:8.4.0", "d77962877d010777cff997015da90ee689f0f4bb76848340e1488f2b83332af5", C)),
-                    List.of("com/mysql/cj/", "com/mysql/jdbc/"), List.of()),
+                    List.of("com/mysql/cj/", "com/mysql/jdbc/", "jdbc:mysql:"), List.of()),
             new Group("brigadier", "Mojang Brigadier", List.of(
                     new Artifact("com.mojang:brigadier:1.3.10", "c8ee4136e474ac7723ca2b432ec8d1a2bc88ef7d1ec57c314ba9e33cdc83dd75", M)),
                     // Paper Brigadier 명령 API(Commands·CommandSourceStack·CustomArgumentType)만 보이는 플러그인도 Brigadier 트리를 만든다
@@ -147,6 +164,10 @@ public final class ServerLibraries {
             new Group("authlib", "Mojang authlib (GameProfile, Property)", List.of(
                     new Artifact("com.mojang:authlib:6.0.54", "319ea7b53b5e52f62ad3e2b81e9db7f0751240edac548bd74f5f19e35dc21a3b", M)),
                     List.of("com/mojang/authlib/"), List.of("guava", "commons-io", "commons-lang3")),
+            // 바닐라·Paper 가 싣는 com.mojang:logging(LogUtils.getLogger 등 — slf4j 위에 있다). Veinminer 가 그대로 쓴다(2026-12-21 실측)
+            new Group("mojang-logging", "Mojang logging (LogUtils)", List.of(
+                    new Artifact("com.mojang:logging:1.2.7", "3dc3190204bac5f4184d8405bfe1f724f73a6a15a0d3f36ec7f69e6872c1a76c", M)),
+                    List.of("com/mojang/logging/"), List.of()),
             new Group("datafixerupper", "Mojang DataFixerUpper (Codec, DynamicOps)", List.of(
                     new Artifact("com.mojang:datafixerupper:8.0.16", "ffc138bc2596c291781b0d5e211ccac51f0f2345f27fc2742f335cedf7e2870d", M)),
                     List.of("com/mojang/serialization/", "com/mojang/datafixers/"), List.of("guava", "fastutil"))));

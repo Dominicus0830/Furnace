@@ -71,11 +71,17 @@ class EntityTickRangeTest {
         return core.world().submitAtChunk(C00, fn::apply).get(120, TimeUnit.SECONDS);
     }
 
+    /**
+     * 청크 줄 (fromX..toX, 0) 과 그 둘레 2 를 올린다. 바닐라는 플레이어 시야 + 2 를 FULL 로 올려 두어 그 줄 청크가 둘레를 갖춰 엔티티 틱 단계에
+     * 오른다(Region.readyLevel). 시험 클라이언트는 청크를 받지 않아 시야 청크가 저절로 다 올라오지 않으므로 손으로 올린다.
+     */
     private void load(Region r, Player p, int fromX, int toX) {
-        for (int x = fromX; x <= toX; x++) {
-            ChunkPos cp = new ChunkPos(x, 0);
-            r.chunkAtBlocking(cp);
-            core.world().subscribeChunk(cp, p);   // 구독이 없으면 몇 틱 뒤 퇴출된다
+        for (int x = fromX - 2; x <= toX + 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                ChunkPos cp = new ChunkPos(x, z);
+                r.chunkAtBlocking(cp);
+                core.world().subscribeChunk(cp, p);   // 구독이 없으면 몇 틱 뒤 퇴출된다
+            }
         }
     }
 

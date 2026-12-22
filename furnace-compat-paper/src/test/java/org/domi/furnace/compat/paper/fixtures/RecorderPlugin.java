@@ -108,7 +108,6 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.block.BlockFadeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.block.MoistureChangeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.block.CauldronLevelChangeEvent e) { rec(e); }
-    @EventHandler public void on(org.bukkit.event.player.PlayerEditBookEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.block.BlockDestroyEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.block.BlockExplodeEvent e) { rec(e); }
@@ -201,6 +200,8 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.entity.EntityInteractEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerItemDamageEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerItemBreakEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.block.CrafterCraftEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerTakeLecternBookEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerLecternPageChangeEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerInsertLecternBookEvent e) { rec(e); }
@@ -308,6 +309,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent e) { rec(e); }
 
     @EventHandler public void on(PlayerExpChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerEditBookEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerExpCooldownChangeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerItemMendEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent e) { rec(e); }

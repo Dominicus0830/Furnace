@@ -43,9 +43,16 @@ public final class PlayerStats {
     private final Map<Stat, Integer> values = new LinkedHashMap<>();
     private final Set<Stat> dirty = new LinkedHashSet<>();
     private final Path file;
+    /** 플러그인 저장 백엔드(점검 묶음 마 2부). null 이면 바닐라 파일. */
+    private final org.domi.furnace.server.entity.PlayerStorages.Bound backend;
+    private final UUID uuid;
+    /** 백엔드에서 읽지 못했다 — 이번 접속 동안 저장하지 않는다(빈 통계로 백엔드의 것을 덮지 않게). */
+    private volatile boolean loadFailed;
 
     public PlayerStats(Path worldDir, UUID uuid) {
         this.file = worldDir.resolve("stats").resolve(uuid + ".json");
+        this.backend = org.domi.furnace.server.entity.PlayerStorages.of(worldDir);
+        this.uuid = uuid;
         load();
     }
 
@@ -99,6 +106,34 @@ public final class PlayerStats {
         dirty.add(s);
     }
 
+    /** 값이 있는 통계 전부(서버 안쪽 이름 → 값, 들어간 순서). */
+    public synchronized Map<String, Integer> all() {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (var e : values.entrySet()) {
+            Stat s = e.getKey();
+            out.put(nameOf(s), e.getValue());
+        }
+        return out;
+    }
+
+    private static String nameOf(Stat s) { return "minecraft:custom".equals(s.type()) ? s.value() : s.type() + ":" + s.value(); }
+
+    /** 클라이언트에 아직 안 보낸(바뀐) 통계 이름(바뀐 순서). */
+    public synchronized java.util.List<String> dirtyNames() {
+        java.util.List<String> out = new java.util.ArrayList<>(dirty.size());
+        for (Stat s : dirty) out.add(nameOf(s));
+        return out;
+    }
+
+    /** 바닐라 {@code dirty.add}: 모르는 통계는 무시. */
+    public synchronized void markDirty(String name) {
+        Stat s = parse(name);
+        if (valid(s)) dirty.add(s);
+    }
+
+    /** 바닐라 {@code dirty.clear}. */
+    public synchronized void clearDirty() { dirty.clear(); }
+
     /** 바닐라 markAllDirty(접속할 때). */
     public synchronized void markAllDirty() { dirty.addAll(values.keySet()); }
 
@@ -112,9 +147,29 @@ public final class PlayerStats {
 
     // ------------------------------------------------------------------ 파일
 
+    private Reader openReader() throws IOException {
+        if (backend == null) return Files.isRegularFile(file) ? Files.newBufferedReader(file, StandardCharsets.UTF_8) : null;
+        byte[] bytes;
+        try {
+            bytes = backend.read(org.domi.furnace.api.storage.PlayerStorage.Kind.STATS, uuid);
+        } catch (org.domi.furnace.server.world.anvil.StorageBackendException e) {
+            loadFailed = true;
+            log.error(org.domi.furnace.server.i18n.Lang.t("storage.player-stats-not-loaded", "stats", uuid), e);
+            return null;
+        }
+        return bytes == null ? null : new java.io.StringReader(new String(bytes, StandardCharsets.UTF_8));
+    }
+
     private void load() {
-        if (!Files.isRegularFile(file)) return;
-        try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+        Reader opened;
+        try {
+            opened = openReader();
+        } catch (IOException e) {
+            log.error("Couldn't read statistics file {}", file, e);
+            return;
+        }
+        if (opened == null) return;
+        try (Reader r = opened) {
             JsonObject root = JsonParser.parseReader(r).getAsJsonObject();
             if (!root.has("stats")) return;
             for (var t : root.getAsJsonObject("stats").entrySet()) {
@@ -146,6 +201,15 @@ public final class PlayerStats {
         JsonObject root = new JsonObject();
         root.add("stats", stats);
         root.addProperty("DataVersion", GameVersion.DATA_VERSION);
+        if (backend != null) {
+            if (loadFailed) return;   // 읽지 못한 통계를 빈 것으로 덮지 않는다
+            try {
+                backend.write(org.domi.furnace.api.storage.PlayerStorage.Kind.STATS, uuid, root.toString().getBytes(StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                log.error("Couldn't save stats", e);
+            }
+            return;
+        }
         try {
             Files.createDirectories(file.getParent());
             Files.writeString(file, root.toString(), StandardCharsets.UTF_8);

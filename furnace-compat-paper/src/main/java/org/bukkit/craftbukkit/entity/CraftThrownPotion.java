@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
 /** POTION 의 감싸개(Paper CraftThrownPotion 이름·상위). */
-public class CraftThrownPotion extends org.bukkit.craftbukkit.entity.CraftThrowableProjectile implements org.bukkit.entity.ThrownPotion {
+public class CraftThrownPotion extends org.bukkit.craftbukkit.entity.CraftThrowableProjectile implements org.bukkit.entity.ThrownPotion, org.bukkit.entity.SplashPotion, org.bukkit.entity.LingeringPotion {
 
     public CraftThrownPotion(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 

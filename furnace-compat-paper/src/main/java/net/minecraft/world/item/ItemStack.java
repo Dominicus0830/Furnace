@@ -78,6 +78,15 @@ public final class ItemStack {
     public net.minecraft.world.entity.Entity getEntityRepresentation() { return !isEmpty() ? entityRepresentation : null; }
     private Map<String, String> components;
     private Set<String> removed;
+    /**
+     * 사용자 데이터(custom_data)의 살아 있는 값(2026-12-21): 바닐라는 컴포넌트 지도가 객체를 그대로 쥐어 {@code CustomData.getUnsafe()} 로 얻은 묶음을
+     * 제자리에서 고치면 아이템이 바뀐다(FastNbt·ItemsAdder 가 이 길로 쓴다). Furnace 는 컴포넌트를 SNBT 꼴로 쥐므로, 읽을 때 만든 객체를 기억해 두었다가
+     * 다음에 컴포넌트를 읽거나 내보낼 때 바뀐 내용을 되쓴다({@link #syncLiveCustom}).
+     */
+    private net.minecraft.world.item.component.CustomData liveCustom;
+    private String liveCustomRaw;
+    private String liveCustomEnc;
+    private boolean syncingCustom;
     /** 접속한 플레이어의 손 칸에 묶인 보기면 값이 있다({@link #liveHand}) — 바꾸면 그 칸에 되쓴다. */
     private LiveSlot live;
 
@@ -120,6 +129,7 @@ public final class ItemStack {
     /** 호환 모듈 전용 — 지금 값(비었으면 Furnace EMPTY). */
     public org.domi.furnace.api.item.ItemStack furnaceValue() {
         if (isEmpty()) return org.domi.furnace.api.item.ItemStack.EMPTY;
+        syncLiveCustom();
         return new org.domi.furnace.api.item.ItemStack(item.furnaceKey(), count, components, removed);
     }
 
@@ -129,6 +139,7 @@ public final class ItemStack {
         this.item = Item.byKey(value.type());
         this.count = value.amount();
         this.components = value.components();
+        this.liveCustom = null;
         this.removed = value.removedComponents();
         changed();
     }
@@ -185,6 +196,7 @@ public final class ItemStack {
 
     public ItemStack copy() {
         if (isEmpty()) return EMPTY;
+        syncLiveCustom();
         ItemStack out = new ItemStack(item, count, components, removed);
         out.popTime = popTime;   // 바닐라 copy 가 popTime 을 옮긴다
         return out;
@@ -210,6 +222,7 @@ public final class ItemStack {
      */
     private org.domi.furnace.api.item.ItemStack componentView() {
         if (this == EMPTY) return null;
+        syncLiveCustom();
         return new org.domi.furnace.api.item.ItemStack(item.furnaceKey(), Math.max(count, 0), components, removed);
     }
 
@@ -231,10 +244,12 @@ public final class ItemStack {
      */
     @org.domi.furnace.compat.nms.NmsFieldChain("components:Lnet/minecraft/core/component/PatchedDataComponentMap;|asPatch()Lnet/minecraft/core/component/DataComponentPatch;")
     public net.minecraft.core.component.DataComponentPatch furnaceComponentsAsPatch() {
+        syncLiveCustom();
         return this == EMPTY ? net.minecraft.core.component.DataComponentPatch.EMPTY : net.minecraft.core.component.DataComponentPatch.furnaceOf(components, removed);
     }
 
     public net.minecraft.core.component.DataComponentPatch getComponentsPatch() {
+        syncLiveCustom();
         return isEmpty() ? net.minecraft.core.component.DataComponentPatch.EMPTY : net.minecraft.core.component.DataComponentPatch.furnaceOf(components, removed);
     }
 
@@ -384,7 +399,42 @@ public final class ItemStack {
     public <T> T get(net.minecraft.core.component.DataComponentType<? extends T> t) {
         var k = (net.minecraft.core.component.DataComponents.Type<Object, T>) type(t);
         var v = componentView();
-        return v == null ? null : k.toNms(v.get(k.furnace()));
+        if (v == null) return null;
+        if (k == net.minecraft.core.component.DataComponents.CUSTOM_DATA) return (T) liveCustomData(v);
+        return k.toNms(v.get(k.furnace()));
+    }
+
+    /** custom_data 읽기: 같은 값이면 같은 객체를 돌려줘 {@code getUnsafe()} 로 제자리에서 고친 내용이 이어진다. */
+    @SuppressWarnings("unchecked")
+    private net.minecraft.world.item.component.CustomData liveCustomData(org.domi.furnace.api.item.ItemStack v) {
+        var k = (net.minecraft.core.component.DataComponents.Type<String, net.minecraft.world.item.component.CustomData>) net.minecraft.core.component.DataComponents.CUSTOM_DATA;
+        String raw = v.get(k.furnace());
+        if (raw == null) { liveCustom = null; return null; }
+        if (liveCustom != null && raw.equals(liveCustomRaw)) return liveCustom;
+        var created = k.toNms(raw);
+        liveCustom = created;
+        liveCustomRaw = raw;
+        liveCustomEnc = k.toFurnace(created);
+        return created;
+    }
+
+    /** 살아 있는 custom_data 가 제자리에서 바뀌었으면 컴포넌트에 되쓴다. */
+    @SuppressWarnings("unchecked")
+    private void syncLiveCustom() {
+        var c = liveCustom;
+        if (c == null || syncingCustom || this == EMPTY) return;
+        var k = (net.minecraft.core.component.DataComponents.Type<String, net.minecraft.world.item.component.CustomData>) net.minecraft.core.component.DataComponents.CUSTOM_DATA;
+        String enc = k.toFurnace(c);
+        if (enc.equals(liveCustomEnc)) return;
+        syncingCustom = true;
+        try {
+            var next = new org.domi.furnace.api.item.ItemStack(item.furnaceKey(), Math.max(count, 0), components, removed).with(k.furnace(), enc);
+            this.components = next.components();
+            this.removed = next.removedComponents();
+            liveCustomRaw = enc;
+            liveCustomEnc = enc;
+        } finally { syncingCustom = false; }
+        changed();
     }
 
     public <T> T getOrDefault(net.minecraft.core.component.DataComponentType<? extends T> t, T fallback) {
@@ -445,6 +495,8 @@ public final class ItemStack {
     public static boolean isSameItemSameComponents(ItemStack a, ItemStack b) {
         if (!a.is(b.getItem())) return false;
         if (a.isEmpty() && b.isEmpty()) return true;
+        a.syncLiveCustom();
+        b.syncLiveCustom();
         return a.components.equals(b.components) && a.removed.equals(b.removed);
     }
 

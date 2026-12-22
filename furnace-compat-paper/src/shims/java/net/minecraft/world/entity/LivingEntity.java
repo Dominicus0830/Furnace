@@ -63,6 +63,9 @@ class LivingEntity {
      */
     public net.minecraft.world.entity.ai.attributes.AttributeInstance getAttribute(
             net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) {
+        // 월드에 넣기 전 엔티티(플러그인 하위 클래스 생성자 등)는 세션 위 기록 상태를 본다 — Paper 처럼 속성을 읽고 쓰고, 쓰기는 넣을 때 재생된다
+        if (getBukkitEntity().furnaceHandle() instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stateNow().orElse(null) instanceof org.domi.furnace.api.entity.LivingEntityState st)
+            return net.minecraft.world.entity.ai.attributes.AttributeInstance.furnaceOfDetached(st, attribute);
         return net.minecraft.world.entity.ai.attributes.AttributeInstance.furnaceOf(
                 (org.domi.furnace.api.entity.LivingEntity) getBukkitEntity().furnaceHandle(), attribute);
     }
@@ -242,6 +245,18 @@ class LivingEntity {
 
     /** Paper {@code LivingEntity.drops}: dropAllDeathLoot 가 모으는 임시 목록(서버와 무관한 Paper 쪽 상태라 엔티티마다 제 목록을 쥔다). */
     private volatile java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity> furnaceDrops = new java.util.ArrayList<>();
+
+    /** Paper {@code LivingEntity.clearEquipmentSlots}(기본 true)·{@code clearedEquipmentSlots}(빈 집합)의 저장 칸 — 서버와 무관한 Paper 쪽 상태. */
+    private volatile boolean furnaceClearEquipmentSlots = true;
+    private volatile java.util.Set<net.minecraft.world.entity.EquipmentSlot> furnaceClearedEquipmentSlots = new java.util.HashSet<>();
+
+    public boolean furnaceClearEquipmentSlotsField() { return furnaceClearEquipmentSlots; }
+
+    public void furnaceSetClearEquipmentSlotsField(boolean value) { furnaceClearEquipmentSlots = value; }
+
+    public java.util.Set<net.minecraft.world.entity.EquipmentSlot> furnaceClearedEquipmentSlotsField() { return furnaceClearedEquipmentSlots; }
+
+    public void furnaceSetClearedEquipmentSlotsField(java.util.Set<net.minecraft.world.entity.EquipmentSlot> value) { furnaceClearedEquipmentSlots = value; }
 
     /** 호환 모듈 전용({@code drops} 필드 읽기): 이 엔티티의 같은 목록 객체. */
     public java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity> furnaceDropsField() { return furnaceDrops; }

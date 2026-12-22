@@ -74,7 +74,7 @@ public final class Shields {
     /** Player 의 isBlocking: 쓰는 아이템이 방패이고 72000 - 남은 틱 ≥ 5. */
     public static boolean isBlocking(Player p) {
         int ws = usingWindowSlot(p);
-        if (ws < 0 || !isShield(p.inventory().get(ws))) return false;
+        if (ws < 0 || p.itemHold != null || !isShield(p.inventory().get(ws))) return false;   // itemHold: 플러그인 동작의 오래 쓰기(막기가 아니다)
         return USE_DURATION - p.usingTicks >= p.vitals().shieldBlockingDelay();   // Paper: 플러그인이 바꿀 수 있는 지연
     }
 
@@ -91,6 +91,10 @@ public final class Shields {
      * 부서지면 손 비우기·부서짐 이벤트(47/48)·broken 통계, 사용 끝, 다른 사람에게 item.shield.break.
      */
     public static void hurtCurrentlyUsedShield(Player p, float amount, org.domi.furnace.server.block.BlockLevel level) {
+        hurtCurrentlyUsedShield(p, amount, level, null);
+    }
+
+    public static void hurtCurrentlyUsedShield(Player p, float amount, org.domi.furnace.server.block.BlockLevel level, Object attacker) {
         int ws = usingWindowSlot(p);
         if (ws < 0) return;
         ItemStack stack = p.inventory().get(ws);
@@ -99,7 +103,7 @@ public final class Shields {
         if (amount < 3.0F) return;
         int dmg = 1 + (int) Math.floor(amount);
         int hand = p.usingHand;
-        if (!hurtAndBreak(p, ws, stack, dmg, level == null ? null : level.random())) return;
+        if (!hurtAndBreak(p, ws, stack, dmg, level == null ? null : level.random(), org.domi.furnace.api.event.entity.ItemDamageCause.SHIELD_BLOCK, attacker)) return;
         p.awardStat("minecraft:broken:minecraft:shield", 1);
         var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) (47 + hand));
         p.send(ev);
@@ -112,7 +116,7 @@ public final class Shields {
     }
 
     /** ItemStack.hurtAndBreak(플레이어): 부서졌으면 true(칸은 하나 줄인다). */
-    static boolean hurtAndBreak(Player p, int ws, ItemStack stack, int amount, RandomSource random) {
+    static boolean hurtAndBreak(Player p, int ws, ItemStack stack, int amount, RandomSource random, org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) {
         if (!ItemTools.isDamageable(stack) || p.hasInfiniteMaterials()) return false;
         int original = amount;
         int unbreaking = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
@@ -122,7 +126,7 @@ public final class Shields {
             for (int j = 0; j < amount; j++) if (random.nextFloat() < chance) removed++;
             amount -= removed;
         }
-        if (original > 0) amount = ItemDamage.fire(p.gameEvents(), p, stack, amount, original);   // Paper PlayerItemDamageEvent
+        if (original > 0) amount = ItemDamage.fire(p.gameEvents(), p, stack, amount, original, cause, other);   // Paper PlayerItemDamageEvent
         if (amount <= 0) return false;
         int nd = ItemTools.damage(stack) + amount;
         AdvTriggers.durability(p, stack, nd);

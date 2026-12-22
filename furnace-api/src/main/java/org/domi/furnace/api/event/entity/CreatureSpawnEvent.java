@@ -8,6 +8,8 @@ import org.domi.furnace.api.entity.Entity;
 public final class CreatureSpawnEvent extends EntitySpawnEvent {
 
     public enum SpawnReason {
+        /** 물고기·아홀로틀·올챙이 양동이를 비움. */
+        BUCKET,
         /** 자연 스폰(몹 상한 안에서 주기적으로 일어나며 고양이, 팬텀, 떠돌이 상인을 포함한다). */
         NATURAL,
         /** 닭 기수·거미 기수처럼 다른 몹을 타고 나타남. */

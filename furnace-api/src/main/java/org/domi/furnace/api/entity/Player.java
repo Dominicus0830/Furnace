@@ -175,6 +175,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 총 경험치 필드만 바꾼다(Paper setTotalExperience). */
     default void setTotalExperience(int total) { throw new UnsupportedOperationException("setTotalExperience"); }
 
+    /** 지금 탄 탈것(바닐라 {@code getVehicle} — Paper 는 어느 스레드에서나 필드를 읽는다). 타고 있지 않으면 empty. 항목은 지금 만든 핸들이다. */
+    default java.util.Optional<Entity> vehicle() { throw new UnsupportedOperationException("vehicle"); }
+
     /** Paper applyMending: 경험치로 손상된 수선 장비를 고치고(PlayerItemMendEvent) 남은 경험치를 돌려준다. 소유 스레드로 넘겨 기다린다. */
     default CompletableFuture<Integer> applyMending(int amount) { return CompletableFuture.failedFuture(new UnsupportedOperationException("applyMending")); }
 
@@ -583,6 +586,12 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      * InventoryOpenEvent 가 취소했다)다. {@code force} 면 그 칸에 그 블록이 없어도, 멀어도 창이 유지된다. 어느 스레드에서든 부를 수 있다.
      */
     default java.util.concurrent.CompletableFuture<Boolean> openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force) {
+        return openBlockMenu(kind, x, y, z, force, null);
+    }
+
+    /** 위와 같고 {@code title} 이 null 이 아니면 그 제목으로 연다(Paper MenuType#create 의 제목). null 이면 그 창의 기본 제목. */
+    default java.util.concurrent.CompletableFuture<Boolean> openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force,
+            org.domi.furnace.api.text.Text title) {
         throw new UnsupportedOperationException("openBlockMenu");
     }
 
@@ -623,6 +632,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /** 열린 블록 창(제작대·모루 등)의 제목 번역 키(container.crafting 등). 모르거나 열린 창이 없으면 null. */
     default String openContainerTitleKey() { return null; }
+
+    /** 열린 블록 창이 플러그인이 정한 제목으로 열렸으면 그 제목(아니면 null — 기본 제목은 {@link #openContainerTitleKey}). */
+    default org.domi.furnace.api.text.Text openContainerTitle() { return null; }
 
     /** 이 플레이어에게서 그 엔티티(플레이어 포함)를 숨긴다. {@link EntityViews#hide} 를 본다. */
     default void hideEntity(org.domi.furnace.api.plugin.FurnacePlugin plugin, Entity target) {

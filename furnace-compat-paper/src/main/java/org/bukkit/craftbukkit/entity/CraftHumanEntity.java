@@ -116,6 +116,12 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
     public void setCooldown(org.bukkit.Material material, int ticks) {
         String key = cooldownItem(material);
         if (ticks < 0) throw new IllegalArgumentException("Cannot have negative cooldown");
+        // Paper ServerItemCooldowns.addCooldown: PlayerItemCooldownEvent 를 먼저 부르고, 취소면 걸지 않으며 바뀐 틱으로 건다
+        if (this instanceof org.bukkit.entity.Player player) {
+            var event = new io.papermc.paper.event.player.PlayerItemCooldownEvent(player, material, ticks);
+            if (!event.callEvent()) return;
+            ticks = event.getCooldown();
+        }
         human().setItemCooldown(key, ticks);
     }
 
@@ -180,6 +186,27 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
     @Override
     public void setItemOnCursor(org.bukkit.inventory.ItemStack item) {
         human().setCursorItem(org.domi.furnace.compat.paper.CompatItems.toFurnace(item));
+    }
+
+    /**
+     * Paper MenuType#create(..).open() 용: 그 종류의 바닐라 창을 내 자리에서 force 로, 준 제목으로 연다(블록이 없어도 된다).
+     * 열리지 않으면(InventoryOpenEvent 가 막음) null. 연결 스레드에서 이뤄지므로 끝날 때까지 최대 10초 기다린다.
+     */
+    public org.bukkit.inventory.InventoryView furnaceOpenMenu(org.domi.furnace.api.menu.BlockMenu kind, net.kyori.adventure.text.Component title) {
+        org.bukkit.Location location = getLocation();
+        boolean opened;
+        try {
+            opened = human().openBlockMenu(kind, location.getBlockX(), location.getBlockY(), location.getBlockZ(), true,
+                    title == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(title)).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("opening the " + kind + " window did not finish in time", e);
+        }
+        return opened ? getOpenInventory() : null;
     }
 
     @Override
@@ -378,4 +405,7 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
         for (String k : recipePlayer().discoveredRecipes()) out.add(org.bukkit.NamespacedKey.fromString(k));
         return java.util.Collections.unmodifiableSet(out);
     }
+
+    @Override
+    public boolean setWindowProperty(org.bukkit.inventory.InventoryView.Property prop, int value) { return false; }
 }

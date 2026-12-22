@@ -27,10 +27,12 @@ class ItemDamageEventTest {
         boolean cancel;
         int set = -2;   // -2: 그대로
         final List<String> log = new ArrayList<>();
+        final List<org.domi.furnace.api.event.entity.ItemDamageCause> causes = new ArrayList<>();
         @Override public GameEvents gameEvents() {
             return new GameEvents() {
-                @Override public int playerItemDamage(Player p, ItemStack item, int damage, int original) {
+                @Override public int playerItemDamage(Player p, ItemStack item, int damage, int original, org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) {
                     log.add("damage:" + damage + "/" + original);
+                    causes.add(cause);
                     return cancel ? -1 : set == -2 ? damage : set;
                 }
                 @Override public void playerItemBreak(Player p, ItemStack item) {
@@ -93,13 +95,23 @@ class ItemDamageEventTest {
         var pig = new Pig(new DimensionTestLevel(org.domi.furnace.server.block.types.EndPortalBlock.OVERWORLD), 5);
         int[] mode = {0};   // 0 그대로, 1 취소, 2 피해량 7
         var events = new GameEvents() {
-            @Override public int entityDamageItem(Entity e, ItemStack item, int damage) { return mode[0] == 1 ? -1 : mode[0] == 2 ? 7 : damage; }
+            @Override public int entityDamageItem(Entity e, ItemStack item, int damage, org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) { return mode[0] == 1 ? -1 : mode[0] == 2 ? 7 : damage; }
         };
         var tool = pickaxe(1, 0);
-        assertEquals(3, ItemDamage.fire(events, pig, tool, 3, 3));
+        assertEquals(3, ItemDamage.fire(events, pig, tool, 3, 3, org.domi.furnace.api.event.entity.ItemDamageCause.ITEM_USE, null));
         mode[0] = 1;
-        assertEquals(-1, ItemDamage.fire(events, pig, tool, 3, 3));
+        assertEquals(-1, ItemDamage.fire(events, pig, tool, 3, 3, org.domi.furnace.api.event.entity.ItemDamageCause.ITEM_USE, null));
         mode[0] = 2;
-        assertEquals(7, ItemDamage.fire(events, pig, tool, 3, 3));
+        assertEquals(7, ItemDamage.fire(events, pig, tool, 3, 3, org.domi.furnace.api.event.entity.ItemDamageCause.ITEM_USE, null));
+    }
+
+    @Test
+    void causeIsCarriedToTheEvent() {
+        var level = new Lvl();
+        var p = player();
+        var actor = new PlayerActor(p, pickaxe(1, 0), ItemStack.EMPTY, 0);
+        BlockBreaking.hurtAndBreak(level, actor, 0, actor.itemInHand(0), 1);
+        BlockBreaking.hurtAndBreak(level, actor, 0, actor.itemInHand(0), 1, org.domi.furnace.api.event.entity.ItemDamageCause.BLOCK_BREAK, null);
+        assertEquals(List.of(org.domi.furnace.api.event.entity.ItemDamageCause.ITEM_USE, org.domi.furnace.api.event.entity.ItemDamageCause.BLOCK_BREAK), level.causes);
     }
 }

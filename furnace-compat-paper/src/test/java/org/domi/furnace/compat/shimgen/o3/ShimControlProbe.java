@@ -75,6 +75,15 @@ public final class ShimControlProbe {
         }
     }
 
+    /** 껍데기 전용 {@code getCommandBlock()} 는 반사로 부른다(얇은 틀엔 없다). */
+    static net.minecraft.world.level.BaseCommandBlock commandBlockOf(Object holder) {
+        try {
+            return (net.minecraft.world.level.BaseCommandBlock) holder.getClass().getMethod("getCommandBlock").invoke(holder);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     static org.domi.furnace.server.entity.Mob serverMob(Mob m) {
         return Internals.get().entityNow(((CraftEntity) m.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Mob.class);
     }
@@ -360,6 +369,35 @@ public final class ShimControlProbe {
                     // 서버가 정한다
                 }
 
+                // Entity.lastLavaContact: 서버 값(처음엔 null), 쓰면 서버 칸이 바뀌고 null 로 비운다
+                check(out, "lastLavaContact start", null, FieldRedirects.get$Entity$lastLavaContact(chicken));
+                FieldRedirects.set$Entity$lastLavaContact(chicken, new net.minecraft.core.BlockPos(4, 5, 6));
+                check(out, "lastLavaContact set", new net.minecraft.core.BlockPos(4, 5, 6), FieldRedirects.get$Entity$lastLavaContact(chicken));
+                check(out, "lastLavaContact server", new org.domi.furnace.server.block.Pos(4, 5, 6), s.lastLavaContactPos());
+                FieldRedirects.set$Entity$lastLavaContact(chicken, null);
+                check(out, "lastLavaContact cleared", null, FieldRedirects.get$Entity$lastLavaContact(chicken));
+
+                // Mob.handDropChances·armorDropChances: 서버 배열 그대로(원소를 바꾸면 서버가 바뀐다), Entity.invulnerableTime: 서버 값
+                var dcMob = (net.minecraft.world.entity.Mob) chicken;
+                float[] armorChances = FieldRedirects.get$Mob$armorDropChances(dcMob);
+                check(out, "armorDropChances length", 4, armorChances.length);
+                check(out, "handDropChances length", 2, FieldRedirects.get$Mob$handDropChances(dcMob).length);
+                armorChances[1] = 0.5F;
+                check(out, "armorDropChances live", 0.5F, FieldRedirects.get$Mob$armorDropChances(dcMob)[1]);
+                check(out, "invulnerableTime start", s.invulnerableTime, FieldRedirects.get$Entity$invulnerableTime(chicken));
+                FieldRedirects.set$Entity$invulnerableTime(chicken, 7);
+                check(out, "invulnerableTime set", 7, s.invulnerableTime);
+
+                // LivingEntity.clearEquipmentSlots(기본 true)·clearedEquipmentSlots(빈 집합): Paper 쪽 상태
+                check(out, "clearEquipmentSlots default", true, FieldRedirects.get$LivingEntity$clearEquipmentSlots(chicken));
+                check(out, "clearedEquipmentSlots default", true, FieldRedirects.get$LivingEntity$clearedEquipmentSlots(chicken).isEmpty());
+
+                // Evoker.wololoTarget: 서버 목표 양(처음엔 null, null 쓰기도 통과)
+                var evoker = (net.minecraft.world.entity.monster.Evoker) EntityType.EVOKER.create(level);
+                check(out, "wololoTarget start", null, FieldRedirects.get$Evoker$wololoTarget(evoker));
+                FieldRedirects.set$Evoker$wololoTarget(evoker, null);
+                check(out, "wololoTarget cleared", null, FieldRedirects.get$Evoker$wololoTarget(evoker));
+
                 // Entity.fluidHeight: 걸친 유체 높이 표(수정 불가), collisionLoadChunks 는 늘 거짓
                 var fh = FieldRedirects.get$Entity$fluidHeight(chicken);
                 check(out, "fluidHeight water", s.fluidHeight(true), fh.getDouble(net.minecraft.tags.FluidTags.WATER));
@@ -544,6 +582,18 @@ public final class ShimControlProbe {
 
                 // AbstractVillager.tradingPlayer: 거래 중이 아니면 null, 같은 값(null)만 쓸 수 있다
                 var villager = (net.minecraft.world.entity.npc.AbstractVillager) villagerMob;
+                // Villager.gossips: 서버 주민의 소문 표에 묶인 같은 보기, 쓰기가 서버 표에 닿고 읽기는 서버 값을 본다
+                var vGossips = FieldRedirects.get$Villager$gossips((net.minecraft.world.entity.npc.Villager) villagerMob);
+                check(out, "gossips same view", true, vGossips == FieldRedirects.get$Villager$gossips((net.minecraft.world.entity.npc.Villager) villagerMob));
+                var gossipTarget = java.util.UUID.nameUUIDFromBytes("gossip-probe".getBytes());
+                vGossips.add(gossipTarget, net.minecraft.world.entity.ai.gossip.GossipType.TRADING, 10);
+                vGossips.add(gossipTarget, net.minecraft.world.entity.ai.gossip.GossipType.MAJOR_POSITIVE, 4);
+                check(out, "gossip reputation", 10 * 1 + 4 * 5, vGossips.getReputation(gossipTarget, t -> true));
+                check(out, "gossip reaches server", 10 * 1 + 4 * 5, ((org.domi.furnace.server.entity.Villager) serverMob(villagerMob)).getGossips().getReputation(gossipTarget, t -> true));
+                vGossips.remove(gossipTarget, net.minecraft.world.entity.ai.gossip.GossipType.MAJOR_POSITIVE);
+                check(out, "gossip after remove type", 10, vGossips.getReputation(gossipTarget, t -> true));
+                vGossips.remove(net.minecraft.world.entity.ai.gossip.GossipType.TRADING);
+                check(out, "gossip cleared", 0, vGossips.getReputation(gossipTarget, t -> true));
                 check(out, "tradingPlayer none", null, FieldRedirects.get$AbstractVillager$tradingPlayer(villager));
                 FieldRedirects.set$AbstractVillager$tradingPlayer(villager, null);
                 var anyPlayer = level.players().isEmpty() ? null : level.players().get(0);
@@ -690,6 +740,23 @@ public final class ShimControlProbe {
                 check(out, "bodyArmorItem written", false, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
                 FieldRedirects.set$Mob$bodyArmorItem(chicken, net.minecraft.world.item.ItemStack.EMPTY);
                 check(out, "bodyArmorItem cleared", true, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
+                // Mob.bodyArmorDropChance(protected float): 서버 몹의 동물 갑옷 드롭 확률(기본 0.085)
+                check(out, "bodyArmorDropChance default", 0.085F, FieldRedirects.get$Mob$bodyArmorDropChance(chicken));
+                FieldRedirects.set$Mob$bodyArmorDropChance(chicken, 0.25F);
+                check(out, "bodyArmorDropChance set", 0.25F, FieldRedirects.get$Mob$bodyArmorDropChance(chicken));
+                check(out, "bodyArmorDropChance reaches server", 0.25F, ((org.domi.furnace.server.entity.Mob) s).bodyArmorDropChance());
+                FieldRedirects.set$Mob$bodyArmorDropChance(chicken, 0.085F);
+                // Entity.removalReason·LivingEntity.lastClimbablePos·frictionState: 살아 있는 서버 몹의 값
+                check(out, "removalReason alive", null, FieldRedirects.get$Entity$removalReason(chicken));
+                check(out, "lastClimbablePos none", java.util.Optional.empty(), FieldRedirects.get$LivingEntity$lastClimbablePos(chicken));
+                FieldRedirects.set$LivingEntity$lastClimbablePos(chicken, java.util.Optional.of(new net.minecraft.core.BlockPos(3, 64, -5)));
+                check(out, "lastClimbablePos set", java.util.Optional.of(new net.minecraft.core.BlockPos(3, 64, -5)), FieldRedirects.get$LivingEntity$lastClimbablePos(chicken));
+                FieldRedirects.set$LivingEntity$lastClimbablePos(chicken, java.util.Optional.empty());
+                check(out, "frictionState mob default", net.kyori.adventure.util.TriState.NOT_SET, FieldRedirects.get$LivingEntity$frictionState(chicken));
+                FieldRedirects.set$LivingEntity$frictionState(chicken, net.kyori.adventure.util.TriState.FALSE);
+                check(out, "frictionState mob set", net.kyori.adventure.util.TriState.FALSE, FieldRedirects.get$LivingEntity$frictionState(chicken));
+                check(out, "frictionState reaches server", 1, ((org.domi.furnace.server.entity.LivingEntity) s).frictionState);
+                FieldRedirects.set$LivingEntity$frictionState(chicken, net.kyori.adventure.util.TriState.NOT_SET);
                 // AbstractVillager.offers: 서버 거래 목록에 묶인 같은 목록, 고치면 서버로 되쓰고 서버가 바꾸면 따라온다
                 // 직업 없는 주민은 목록이 비어 있다 — 서버에 거래 둘을 넣고(다른 거래 값 모양: 재료 하나·둘) 껍데기가 따라오는지 본다
                 java.util.function.BiFunction<String, Integer, org.domi.furnace.api.item.ItemStack> api = (id, n) -> new org.domi.furnace.api.item.ItemStack(id, n, java.util.Map.of(), java.util.Set.of());
@@ -960,6 +1027,91 @@ public final class ShimControlProbe {
                     load.putShort("Delay", (short) 77);
                     spwn.load(level, nmsAt, load);
                     check(out, "spawner load", 77, sc.spawner().intValue("Delay"));
+                }
+                // 명령 블록 블록 엔티티의 getCommandBlock: 월드 밖은 자기 저장 꼴, 월드에 놓이면 서버 명령 블록
+                {
+                    var bpos = new net.minecraft.core.BlockPos(at.x(), at.y() + 3, at.z());
+                    var bstate = net.minecraft.world.level.block.Blocks.COMMAND_BLOCK.defaultBlockState();
+                    var det = new net.minecraft.world.level.block.entity.CommandBlockEntity(bpos, bstate);
+                    var dcb = commandBlockOf(det);
+                    check(out, "command block be same view", true, dcb == commandBlockOf(det));
+                    check(out, "command block be default command", "", dcb.getCommand());
+                    check(out, "command block be default track", true, dcb.isTrackOutput());
+                    check(out, "command block be default count", 0, dcb.getSuccessCount());
+                    dcb.setCommand("say detached");
+                    dcb.setCustomName(net.minecraft.network.chat.Component.literal("Det"));
+                    check(out, "command block be detached read back", "say detached", dcb.getCommand());
+                    check(out, "command block be detached name", "Det", dcb.getName().getString());
+                    check(out, "command block be detached saved", "say detached", det.saveWithoutMetadata(null).getString("Command"));
+                    level.setBlock(bpos, bstate, 3);
+                    var live = (net.minecraft.world.level.block.entity.CommandBlockEntity) level.getBlockEntity(bpos);
+                    var lcb = commandBlockOf(live);
+                    check(out, "command block be live same view", true, lcb == commandBlockOf(live));
+                    check(out, "command block be live default", "", lcb.getCommand());
+                    lcb.setCommand("say live");
+                    lcb.setSuccessCount(3);
+                    lcb.setLastOutput(net.minecraft.network.chat.Component.literal("hello"));
+                    check(out, "command block be live read back", "say live", lcb.getCommand());
+                    check(out, "command block be live count", 3, lcb.getSuccessCount());
+                    check(out, "command block be live output", "hello", lcb.getLastOutput().getString());
+                    var savedBe = live.saveWithoutMetadata(null);
+                    check(out, "command block be server command", "say live", savedBe.getString("Command"));
+                    check(out, "command block be server count", 3, savedBe.getInt("SuccessCount"));
+                    var awardStats = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<net.minecraft.stats.Stat<?>>();
+                    awardStats.put(org.domi.furnace.compat.nms.NmsStatsMap.statOf("minecraft:mined", "minecraft:stone"), 17);
+                    awardStats.put(org.domi.furnace.compat.nms.NmsStatsMap.statOf("minecraft:custom", "minecraft:jump"), 4);
+                    var awardFurnace = (org.domi.furnace.api.packet.clientbound.ClientboundAwardStatsPacket) org.domi.furnace.compat.nms.SchemaPacketBridge.toFurnace(
+                            new net.minecraft.network.protocol.game.ClientboundAwardStatsPacket(awardStats));
+                    check(out, "award stats packet entries", 2, awardFurnace.stats().size());
+                    var bsender = lcb.getBukkitSender(null);
+                    check(out, "command block be bukkit sender is block sender", true,
+                            bsender instanceof org.bukkit.command.BlockCommandSender);
+                    check(out, "command block be bukkit sender block", true,
+                            ((org.bukkit.command.BlockCommandSender) bsender).getBlock() != null);
+                    check(out, "command block be detached perform", false, dcb.performCommand(level));
+                    lcb.setCommand("");
+                    check(out, "command block be live perform", true, lcb.performCommand(level));
+                    lcb.setCommand("say live");
+                    lcb.setTrackOutput(false);
+                    check(out, "command block be server track", false, live.saveWithoutMetadata(null).getBoolean("TrackOutput"));
+                    var viaSave = lcb.save(new net.minecraft.nbt.CompoundTag(), null);
+                    check(out, "command block be view save command", "say live", viaSave.getString("Command"));
+                    var toLoad = new net.minecraft.nbt.CompoundTag();
+                    toLoad.putString("Command", "say loaded");
+                    toLoad.putInt("SuccessCount", 9);
+                    lcb.load(toLoad, null);
+                    check(out, "command block be load reached server", "say loaded", live.saveWithoutMetadata(null).getString("Command"));
+                    check(out, "command block be load count", 9, lcb.getSuccessCount());
+                }
+                // 명령 블록 수레의 getCommandBlock: 수레마다 같은 보기, 월드 밖은 칸 값·기록, 월드 안은 서버 수레의 명령 블록
+                {
+                    var mc = (net.minecraft.world.entity.vehicle.MinecartCommandBlock) EntityType.COMMAND_BLOCK_MINECART.create(level);
+                    var ccb = commandBlockOf(mc);
+                    check(out, "command cart same view", true, ccb == commandBlockOf(mc));
+                    check(out, "command cart default command", "", ccb.getCommand());
+                    check(out, "command cart default track", true, ccb.isTrackOutput());
+                    ccb.setCommand("say cart");
+                    ccb.setCustomName(net.minecraft.network.chat.Component.literal("Cart"));
+                    ccb.setSuccessCount(2);
+                    check(out, "command cart detached read back", "say cart", ccb.getCommand());
+                    check(out, "command cart detached name", "Cart", ccb.getName().getString());
+                    mc.moveTo(at.x() + 0.5, at.y(), at.z() + 2.5, 0.0F, 0.0F);
+                    if (!level.addFreshEntity(mc, SpawnReason.CUSTOM)) out.add("command cart not added");
+                    var sc = Internals.get().entityNow(((CraftEntity) mc.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.MinecartCommandBlock.class);
+                    check(out, "command cart same view after adding", true, ccb == commandBlockOf(mc));
+                    check(out, "command cart replay command", "say cart", sc.commandBlock().command());
+                    check(out, "command cart replay name", "Cart", sc.commandBlock().name().plainText());
+                    check(out, "command cart replay count", 2, sc.commandBlock().successCount());
+                    ccb.setCommand("say two");
+                    check(out, "command cart write to server", "say two", sc.commandBlock().command());
+                    sc.commandBlock().setSuccessCount(5);
+                    check(out, "command cart follows server", 5, ccb.getSuccessCount());
+                    ccb.setLastOutput(net.minecraft.network.chat.Component.literal("out"));
+                    check(out, "command cart output reached server", "out", sc.commandBlock().lastOutput().plainText());
+                    ccb.setTrackOutput(false);
+                    check(out, "command cart track reached server", false, sc.commandBlock().isTrackOutput());
+                    var cartSave = ccb.save(new net.minecraft.nbt.CompoundTag(), null);
+                    check(out, "command cart view save", "say two", cartSave.getString("Command"));
                 }
                 return null;
             });

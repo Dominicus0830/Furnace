@@ -308,7 +308,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     // ------------------------------------------------------------------ 피해·죽음
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source)) return false;
         if (source.type().equals("drown") || attacker instanceof WitherBoss) return false;
         if (getInvulnerableTicks() > 0 && !source.bypassesInvulnerability()) return false;
@@ -319,7 +319,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
         if (attacker instanceof Entity e && e.type().is("minecraft:wither_friends")) return false;
         if (destroyBlocksTick <= 0) destroyBlocksTick = 20;
         for (int i = 0; i < idleHeadUpdates.length; i++) idleHeadUpdates[i] += 3;
-        return super.hurtBy(source, amount, attacker);
+        return super.hurtByBody(source, amount, attacker);
     }
 
     @Override

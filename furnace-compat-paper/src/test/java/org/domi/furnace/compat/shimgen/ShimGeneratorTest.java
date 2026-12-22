@@ -541,6 +541,16 @@ class ShimGeneratorTest {
         assertEquals(2, leaf.size(), "명세의 <init> 와 바닐라 (EntityType, Level) 생성자");
         assertEquals(ShimSpec.Body.FRESH, leaf.get(1).body());
         assertEquals(ShimSpec.FRESH_CTOR_DESC, leaf.get(1).desc());
+        // 상위 사슬(2026-12-21): 바닐라 생성자 (EntityType, Level) 를 선언한 상위에만 붙고, 명세에 없는 상위는 class 줄이 된다. net.minecraft 밖에서 멈춘다.
+        java.util.Map<String, String> supers = java.util.Map.of("net/minecraft/zz/Leaf", "net/minecraft/zz/Mid", "net/minecraft/zz/Mid", "net/minecraft/zz/Root",
+                "net/minecraft/zz/Root", "java/lang/Object");
+        e2.addFreshAncestors(supers::get, n -> !n.equals("net/minecraft/zz/Mid"));
+        assertEquals(List.of("<init>"), e2.classes.get("net.minecraft.zz.Root").members().stream().map(ShimSpec.Member::name).toList());
+        assertEquals(ShimSpec.Body.FRESH, e2.classes.get("net.minecraft.zz.Root").members().get(0).body());
+        assertFalse(e2.classes.containsKey("net.minecraft.zz.Mid"), "선언하지 않은 상위는 건너뛴다");
+        e2.addFreshAncestors(supers::get, n -> true);
+        assertEquals(2, e2.classes.get("net.minecraft.zz.Leaf").members().size(), "이미 있으면 다시 붙이지 않는다");
+        assertEquals(1, e2.classes.get("net.minecraft.zz.Root").members().size());
         Files.writeString(dir.resolve("kind-classes-test.txt"), "# c\nB minecraft:a net.minecraft.zz.Leaf\nI minecraft:b net.minecraft.zz.Other\n", StandardCharsets.UTF_8);
         Files.writeString(dir.resolve("kind-classes-old.txt"), "B minecraft:a net.minecraft.zz.Leaf\n", StandardCharsets.UTF_8);
         assertThrows(IllegalArgumentException.class, () -> ShimSpec.readDir(dir));

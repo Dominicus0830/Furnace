@@ -66,7 +66,7 @@ public class MinecartTNT extends AbstractMinecart {
 
     /** hurt: 불붙은 화살이 직접 원인이면 먼저 화살 속도²로 터진 뒤 평소 피해(이미 지워졌으면 그대로 true). */
     @Override
-    public boolean hurtByVia(Damage source, float amount, Targetable attacker, Entity direct) {
+    protected boolean hurtByViaBody(Damage source, float amount, Targetable attacker, Entity direct) {
         if (direct instanceof AbstractArrow arrow && arrow.isOnFire()) {
             explode(attacker, arrow.vx() * arrow.vx() + arrow.vy() * arrow.vy() + arrow.vz() * arrow.vz());
         }

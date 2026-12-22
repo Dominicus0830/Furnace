@@ -431,6 +431,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public boolean setInhabitedTimeNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ, long ticks) {
+        ChunkColumn col = column(world, chunkX, chunkZ, "ChunkAccess#setInhabitedTime");
+        if (col == null) return false;
+        col.setInhabitedTime(ticks);
+        return true;
+    }
+
+    @Override
     public org.domi.furnace.api.nbt.NbtCompound loadedChunkNbtNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
         ChunkColumn col = column(world, chunkX, chunkZ, "ChunkSerializer#write");
         if (col == null) return null;
@@ -628,6 +636,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("waiting for the publication was interrupted", e);
         }
+    }
+
+    @Override
+    public boolean loadChunkForPrimary(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        return org.domi.furnace.server.world.RegionBorrow.loadChunkForPrimary(handle(world).handle(), chunkX, chunkZ);
     }
 
     // ------------------------------------------------------------------ 거울·들여오기(N2b-4)
@@ -893,6 +906,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         if (lv == null || lv.isOutsideBuildHeight(y)) return null;
         Pos p = new Pos(x, y, z);
         Object be = create ? lv.getBlockEntity(p) : lv.getBlockEntityIfPresent(p);
+        if (be instanceof org.domi.furnace.server.block.entity.CustomBlockEntity) return null;   // 바닐라로는 블록 엔티티가 없는 블록이다
         if (be != null) return be;
         ChunkColumn col = column(world, x >> 4, z >> 4, "LevelChunk#getBlockEntity");
         var nbt = col == null ? null : col.generatedBlockEntity(x & 15, y, z & 15);
@@ -906,6 +920,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         Pos p = new Pos(x, y, z);
         ChunkColumn col = column(world, x >> 4, z >> 4, "LevelChunk#removeBlockEntity");
         Object be = col == null ? null : col.blockEntityAt(x, y, z);
+        if (be instanceof org.domi.furnace.server.block.entity.CustomBlockEntity) return null;   // 사용자 블록의 것은 표시와 함께만 빠진다
         if (be == null && col != null) {
             var nbt = col.generatedBlockEntity(x & 15, y, z & 15);
             if (nbt != null) be = new GeneratedBlockEntityRef(col, x, y, z, nbt);
@@ -1107,8 +1122,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     if (r.vehicle() instanceof PlayerHandle) throw new IllegalArgumentException("riding a player is not supported");
                     return sp.startRiding(org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Entity.class), r.force());
                 }
-                if (edit instanceof EntityEdit.StopRiding) sp.stopRiding();   // 플레이어는 탈것이 될 수 없어 승객이 없다 — ejectPassengers 는 할 일이 없다
+                if (edit instanceof EntityEdit.StopRiding) org.domi.furnace.server.entity.Entity.dismount(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);   // 플레이어는 탈것이 될 수 없어 승객이 없다 — ejectPassengers 는 할 일이 없다
                 return null;
+            }
+            if (edit instanceof EntityEdit.OnCooldowns cd) {   // 아이템 재사용 대기 표(ItemCooldowns 보기)
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var w = ph.serverWorldNow();
+                return PlayerCooldownEdits.apply(cd, sp, (w != null ? w : host.core().world()).itemRegistry());
+            }
+            if (edit instanceof EntityEdit.OnPortal po) {   // 포털 처리 상태(플레이어 판 — 대기 시간은 플레이어 규칙)
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                return PortalEdits.apply(po, sp::portalProcess, sp::portalProcess,
+                        (pp, can) -> pp.processPlayerPortalTeleportation(sp.currentLevel, sp.vitals().invulnerableAbility(), can));
             }
             if (!(edit instanceof EntityEdit.SaveWithoutId)) throw new IllegalArgumentException("not supported for a player: " + edit);
             var tag = org.domi.furnace.server.command.builtin.DataCommands.entityData(ph.handle());
@@ -1119,6 +1144,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
         switch (edit) {
             case EntityEdit.SaveWithoutId s -> {
                 return ApiNbt.toApi(org.domi.furnace.server.command.builtin.DataCommands.entityData(e));
+            }
+            case EntityEdit.DefaultCall c -> {
+                if (c.hook() == org.domi.furnace.server.entity.EntityHooks.HURT) return defaultHurt(e, c.args());
+                return e.defaultCall(c.hook(), c.args());
             }
             case EntityEdit.Load l -> {
                 var tag = ApiNbt.toServer(l.tag());
@@ -1141,8 +1170,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var v = org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Entity.class);
                 return e.startRiding(v, r.force());
             }
-            case EntityEdit.StopRiding s -> e.stopRiding();
-            case EntityEdit.EjectPassengers s -> e.ejectPassengers();
+            case EntityEdit.StopRiding s -> org.domi.furnace.server.entity.Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
+            case EntityEdit.EjectPassengers s -> e.ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
             case EntityEdit.ClearContent s -> {
                 // 바닐라 ContainerEntity#clearChestVehicleContent: unpackChestVehicleLootTable(null) 뒤 칸 비우기
                 if (!(e instanceof org.domi.furnace.server.entity.ContainerEntity ce)) throw new IllegalArgumentException("not a container entity: " + e);
@@ -1212,6 +1241,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case EntityEdit.OnSpawner sp -> {
                 return spawnerOp(e, sp);
+            }
+            case EntityEdit.OnCommandBlock cb -> {
+                return commandBlockOp(e, cb);
             }
             case EntityEdit.OnAnger a -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Warden warden)) throw new IllegalArgumentException("not a warden: " + e);
@@ -1320,6 +1352,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     case "onSynced" -> { s.onSynced(); yield null; }
                     default -> throw new IllegalArgumentException("unknown steering op " + st.op());
                 };
+            }
+            case EntityEdit.OnCooldowns cd -> throw new IllegalArgumentException("only players have item cooldowns: " + e);
+            case EntityEdit.OnGossip go -> {
+                return VillagerGossipEdits.apply(go, e);
+            }
+            case EntityEdit.OnPortal po -> {
+                return PortalEdits.apply(po, e::portalProcess, e::portalProcess, (pp, can) -> pp.processPortalTeleportation(e.level(), e, can));
             }
             case EntityEdit.OnRaid ignored -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Raider raider)) throw new IllegalArgumentException("not a raider: " + e);
@@ -1899,10 +1938,27 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case HURT_MARKED -> e.hurtMarked;
             case DELTA_MOVEMENT -> new double[] {e.vx(), e.vy(), e.vz()};
             case SUPPORTING_BLOCK -> supportingBlock(e);
+            case LAST_LAVA_CONTACT -> posArray(e.lastLavaContactPos());
+            case LAST_CLIMBABLE_POS -> posArray(living(e, "lastClimbablePos").lastClimbablePos());
+            case FRICTION_STATE -> living(e, "frictionState").frictionState;
+            case INVULNERABLE_TIME -> e instanceof org.domi.furnace.server.entity.LivingEntity le ? le.invulnerableTime : 0;
+            case EXP_SOURCE_ENTITY_ID -> {
+                if (!(e instanceof org.domi.furnace.server.entity.ExperienceOrb o)) throw new IllegalArgumentException("not an experience orb: " + e);
+                yield o.sourceEntityId();
+            }
+            case HAND_DROP_CHANCES -> mob(e).handDropChancesArray();
+            case ARMOR_DROP_CHANCES -> mob(e).armorDropChancesArray();
+            case BODY_ARMOR_DROP_CHANCE -> mob(e).bodyArmorDropChance();
+            case EVOKER_WOLOLO_TARGET -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Evoker ev)) throw new IllegalArgumentException("not an evoker: " + e);
+                var s = ev.getWololoTarget();
+                yield s == null ? null : s.uuid();
+            }
             case MAX_AIR -> e.maxAirSupplyNow();
             case FLUID_HEIGHT -> new double[] {e.fluidHeight(true), e.fluidHeight(false)};
             case FLUID_ON_EYES -> new boolean[] {e.isEyeInWater(), e.isEyeInLava()};
             case EXPERIENCE_LEVEL, EXPERIENCE_TOTAL, EXPERIENCE_PROGRESS -> throw new IllegalArgumentException("only a player has experience: " + e);
+            case SLEEP_COUNTER -> throw new IllegalArgumentException("only a player has a sleep counter: " + e);
             case AFFECTS_SPAWNING -> throw new IllegalArgumentException("only a player has affectsSpawning: " + e);
             case SWINGING_ARM -> living(e, "swingingArm").swingingArmIndex();
             case BEE_HIVE_POS -> posArray(bee(e).getHivePos());
@@ -1910,6 +1966,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case USE_ITEM -> apiItem(living(e, "useItem").useItemRaw());
             case USE_ITEM_REMAINING -> living(e, "useItemRemaining").useItemRemaining;
             case PICKUP_ITEM -> apiItem(arrow(e).pickupItemRaw());
+            case HOOKED_IN -> BrainValues.uuidOf(hook(e).hookedIn());
+            case FIREWORK_ATTACHED_TO -> BrainValues.uuidOf(rocket(e).attachedTo());
+            case FIRED_FROM_WEAPON -> {
+                var w = arrow(e).getWeaponItem();
+                yield w == null ? org.domi.furnace.api.item.ItemStack.EMPTY : apiItem(w);
+            }
             case BREED_ITEM -> {
                 var b = animal(e).breedItem();
                 yield b == null ? null : apiItem(b);
@@ -1945,6 +2007,25 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case MAX_AIR -> e.maxAirTicks = (Integer) f.value();
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
+            case LAST_LAVA_CONTACT -> e.setLastLavaContactPos(posOf((int[]) f.value()));
+            case LAST_CLIMBABLE_POS -> living(e, "lastClimbablePos").lastClimbablePos(posOf((int[]) f.value()));
+            case FRICTION_STATE -> living(e, "frictionState").frictionState = (Integer) f.value();
+            case INVULNERABLE_TIME -> {
+                if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.invulnerableTime = (Integer) f.value();
+                else if ((Integer) f.value() != 0) throw new UnsupportedOperationException("only a living entity has an invulnerable time: " + e);
+            }
+            case EXP_SOURCE_ENTITY_ID -> {
+                if (!(e instanceof org.domi.furnace.server.entity.ExperienceOrb o)) throw new IllegalArgumentException("not an experience orb: " + e);
+                java.util.UUID id = (java.util.UUID) f.value();
+                o.setSourceEntityId(new java.util.UUID(0L, 0L).equals(id) ? null : id);
+            }
+            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES -> throw new UnsupportedOperationException("the drop chance arrays are final");
+            case BODY_ARMOR_DROP_CHANCE -> mob(e).bodyArmorDropChance((Float) f.value());
+            case EVOKER_WOLOLO_TARGET -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Evoker ev)) throw new IllegalArgumentException("not an evoker: " + e);
+                Object s = f.value() == null || new java.util.UUID(0L, 0L).equals(f.value()) ? null : e.level().getTargetableByUuid((java.util.UUID) f.value());
+                ev.setWololoTarget(s instanceof org.domi.furnace.server.entity.Sheep x ? x : null);
+            }
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
             case OLD_X -> e.xo = (Double) f.value();
@@ -1957,14 +2038,47 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
             case EXPERIENCE_LEVEL, EXPERIENCE_TOTAL, EXPERIENCE_PROGRESS -> throw new IllegalArgumentException("only a player has experience: " + e);
+            case SLEEP_COUNTER -> throw new IllegalArgumentException("only a player has a sleep counter: " + e);
             case AFFECTS_SPAWNING -> throw new IllegalArgumentException("only a player has affectsSpawning: " + e);
             case BEE_HIVE_POS -> bee(e).setHivePos(posOf((int[]) f.value()));
             case BEE_FLOWER_POS -> bee(e).setSavedFlowerPos(posOf((int[]) f.value()));
             case USE_ITEM -> living(e, "useItem").setUseItemRaw(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
             case USE_ITEM_REMAINING -> living(e, "useItemRemaining").useItemRemaining = (Integer) f.value();
             case PICKUP_ITEM -> arrow(e).setPickupItemStack(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
+            case FIREWORK_ATTACHED_TO -> {
+                java.util.UUID id = (java.util.UUID) f.value();
+                Object t = null;
+                if (!new java.util.UUID(0L, 0L).equals(id)) {
+                    // 이 region 이 못 보는 생물(아직 월드 밖·다른 월드)은 붙지 않는다 — 서버는 다른 곳의 객체를 쥐지 않는다
+                    t = e.level().getTargetableByUuid(id);
+                    if (!(t instanceof org.domi.furnace.server.entity.Player) && !(t instanceof org.domi.furnace.server.entity.LivingEntity)) t = null;
+                }
+                rocket(e).setAttachedToField(t);
+            }
+            case HOOKED_IN -> {
+                java.util.UUID id = (java.util.UUID) f.value();
+                Object t = null;
+                if (!new java.util.UUID(0L, 0L).equals(id)) {
+                    t = e.level().getTargetableByUuid(id);   // 이 region 이 못 보는 엔티티는 null(위 로켓과 같다)
+                }
+                hook(e).setHookedInField(t);
+            }
+            case FIRED_FROM_WEAPON -> {
+                var w = (org.domi.furnace.api.item.ItemStack) f.value();
+                arrow(e).setFiredFromWeapon(w.isEmpty() ? null : ApiConvert.item(w));
+            }
             case BREED_ITEM -> animal(e).setBreedItem(((org.domi.furnace.api.item.ItemStack) f.value()).isEmpty() ? null : ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
         }
+    }
+
+    private static org.domi.furnace.server.entity.FireworkRocketEntity rocket(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.FireworkRocketEntity r) return r;
+        throw new IllegalArgumentException("not a firework rocket: " + e);
+    }
+
+    private static org.domi.furnace.server.entity.FishingHook hook(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.FishingHook h) return h;
+        throw new IllegalArgumentException("not a fishing hook: " + e);
     }
 
     private static org.domi.furnace.server.entity.Bee bee(org.domi.furnace.server.entity.Entity e) {
@@ -1980,6 +2094,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     private static org.domi.furnace.server.entity.AbstractArrow arrow(org.domi.furnace.server.entity.Entity e) {
         if (e instanceof org.domi.furnace.server.entity.AbstractArrow a) return a;
         throw new IllegalArgumentException("not an arrow: " + e);
+    }
+
+    private static org.domi.furnace.server.entity.Mob mob(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.Mob m) return m;
+        throw new IllegalArgumentException("not a mob: " + e);
     }
 
     private static org.domi.furnace.server.entity.Animal animal(org.domi.furnace.server.entity.Entity e) {
@@ -2125,6 +2244,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public org.domi.furnace.api.packet.Packet decodeClientboundBody(String wireName, byte[] body) {
+        String name = wireName.indexOf(':') < 0 ? "minecraft:" + wireName : wireName;
+        org.domi.furnace.api.packet.PacketType<?> type = org.domi.furnace.api.packet.PacketTypes.byName(org.domi.furnace.api.packet.PacketDirection.CLIENTBOUND, name);
+        if (type == null) throw new IllegalArgumentException("unknown clientbound packet: " + name);
+        var codec = host.packetsImpl().codec();
+        if (!codec.readable(type)) throw new IllegalArgumentException("the content of " + name + " cannot be read by this server version");
+        int[] ids = codec.ids(type);
+        if (ids.length == 0) throw new IllegalArgumentException(name + " is not a play packet of this protocol version");
+        return codec.decode(type, ids[0], io.netty.buffer.Unpooled.wrappedBuffer(body));
+    }
+
+    @Override
     public int reserveEntityId(org.domi.furnace.api.world.World world, String kind) {
         String k = kind.indexOf(':') < 0 ? "minecraft:" + kind : kind;
         return handle(world).handle().entityIds().reserve(entityIdCount(k));
@@ -2223,6 +2354,78 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return null;
     }
 
+    /** 명령 블록 수레 조작(EntityEdit.OnCommandBlock): 수레의 BaseCommandBlock 필드 하나. */
+    private static Object commandBlockOp(org.domi.furnace.server.entity.Entity e, EntityEdit.OnCommandBlock op) {
+        if (!(e instanceof org.domi.furnace.server.entity.MinecartCommandBlock cart)) throw new IllegalArgumentException("not a command block minecart: " + e.type().name());
+        if (op.key().equals("sync")) {   // MinecartCommandBase#onUpdated: 명령·마지막 출력 칸 데이터를 지금 값으로
+            cart.syncCommandData();
+            return null;
+        }
+        if (op.key().equals("perform")) return performCommandBlock(cart.commandBlock(), cart.level());
+        return commandBlockField(cart.commandBlock(), op);
+    }
+
+    /**
+     * BaseCommandBlock.performCommand 의 서버 위임(Paper 처럼 동기 결과): 소유 스레드에서 서버 performCommand 를 부르면 명령이 도는 동안 이 틱 안에서
+     * 결과를 기다린다(예산을 넘기면 PENDING — 명령은 이미 시작됐으니 Paper 의 true 와 같게 true). 이미 이번 틱에 돌았거나(NOT_RUN)
+     * 앞 실행이 아직 도는 중(BUSY)이면 false. 호출 스레드가 소유 스레드가 아니면 호출 쪽(ownedLevel·엔티티 편집 큐)이 주 스레드로 넘긴다.
+     */
+    private static Object performCommandBlock(org.domi.furnace.server.block.entity.BaseCommandBlock b, org.domi.furnace.server.block.BlockLevel level) {
+        var r = b.performCommand(level, lv -> {});
+        return r == org.domi.furnace.server.block.entity.BaseCommandBlock.Performed.RAN
+                || r == org.domi.furnace.server.block.entity.BaseCommandBlock.Performed.PENDING;
+    }
+
+    /** BaseCommandBlock 필드 하나(수레·명령 블록 공통). 쓰기는 바닐라 필드 대입이라 명령을 바꿔도 성공 횟수는 그대로다. */
+    private static Object commandBlockField(org.domi.furnace.server.block.entity.BaseCommandBlock b, EntityEdit.OnCommandBlock op) {
+        Object v = op.value();
+        switch (op.key()) {
+            case "command" -> {
+                if (!op.write()) return b.command();
+                int count = b.successCount();
+                b.setCommand((String) v);
+                b.setSuccessCount(count);
+            }
+            case "customName" -> {
+                if (!op.write()) return b.customName();
+                b.setCustomName((org.domi.furnace.api.text.Text) v);
+            }
+            case "lastOutput" -> {
+                if (!op.write()) return b.rawLastOutput();
+                b.setLastOutput((org.domi.furnace.api.text.Text) v);
+            }
+            case "successCount" -> {
+                if (!op.write()) return b.successCount();
+                b.setSuccessCount((Integer) v);
+            }
+            case "trackOutput" -> {
+                if (!op.write()) return b.isTrackOutput();
+                b.setTrackOutput((Boolean) v);
+            }
+            case "updateLastExecution" -> {
+                if (!op.write()) return b.updateLastExecution();
+                b.setUpdateLastExecution((Boolean) v);
+            }
+            case "lastExecution" -> {
+                if (!op.write()) return b.lastExecution();
+                b.setLastExecution((Long) v);
+            }
+            default -> throw new IllegalArgumentException("command block field " + op.key());
+        }
+        return null;
+    }
+
+    @Override
+    public Object blockEntityCommandBlockNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnCommandBlock op) {
+        if (!(blockEntity instanceof org.domi.furnace.server.block.entity.CommandBlockEntity be))
+            throw new IllegalArgumentException("not a command block entity: " + blockEntity);
+        if (op.key().equals("perform")) {
+            var pos = be.pos();
+            return performCommandBlock(be.logic(), ownedLevel(world, pos.x(), pos.z(), "BaseCommandBlock#performCommand"));
+        }
+        return commandBlockField(be.logic(), op);
+    }
+
     @Override
     public Object blockEntitySpawnerOpNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnSpawner op) {
         if (!(blockEntity instanceof org.domi.furnace.server.block.entity.SpawnerBlockEntity be))
@@ -2308,6 +2511,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.MobCall mc -> mobCall(e, mc);
             case EntityEdit.OwnerCall oc -> ownerCall(e, oc);
             case EntityEdit.OnSpawner sp -> spawnerOp(e, sp);
+            case EntityEdit.OnCommandBlock cb -> commandBlockOp(e, cb);
             case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> setData(e, id, d);
             case EntityOp.GoalPin g -> goalOp(e, g);
@@ -2318,8 +2522,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityOp.GoalRemove g -> goalOp(e, g);
             case EntityOp.GoalRemoveFromSet g -> goalOp(e, g);
             case EntityOp.GoalControlFlag g -> goalOp(e, g);
+            case EntityOp.GoalSetNoAi g -> goalOp(e, g);
             case EntityOp.GoalConfigure g -> goalOp(e, g);
             case EntityOp.AddHook h -> { }   // 넣을 때만 — bindBeforeEvents
+            case EntityOp.AfterInsert h -> { }   // 넣을 때만 — bindBeforeEvents 가 서버 엔티티에 단다
+            case EntityOp.Overrides o -> { }   // 넣을 때만 — bindBeforeEvents
             // 다시 재생(샌드박스를 처음부터 열 때·넣을 때): 효과 이벤트는 부른 때 이미 났다 — 그때의 결정을 이벤트 없이 차례로 쓴다
             case EntityOp.StateCall c -> org.domi.furnace.server.entity.LivingEntity.withPotionReplay(c.potionDecisions(),
                     () -> StateCalls.invoke(EntityStateImpl.of(host, e), c.path()));
@@ -2374,6 +2581,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 sel(mob, g.targets()).removeFromSet(hit::contains);
             }
             case EntityOp.GoalControlFlag g -> sel(mob, g.targets()).setControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.values()[g.control()], g.enabled());
+            case EntityOp.GoalSetNoAi g -> mob.setNoAi(g.noAi());
             case EntityOp.GoalConfigure g -> {
                 Object[] a = g.args().toArray();
                 for (int i = 0; i < a.length; i++) a[i] = goalArg(a[i]);
@@ -2406,7 +2614,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     private static boolean goalEdit(EntityOp op) {
         return op instanceof EntityOp.GoalPin || op instanceof EntityOp.GoalCreate || op instanceof EntityOp.GoalAdopt || op instanceof EntityOp.GoalAdd
                 || op instanceof EntityOp.GoalAddWrapped || op instanceof EntityOp.GoalRemove || op instanceof EntityOp.GoalRemoveFromSet || op instanceof EntityOp.GoalControlFlag
-                || op instanceof EntityOp.GoalConfigure;
+                || op instanceof EntityOp.GoalSetNoAi || op instanceof EntityOp.GoalConfigure;
     }
 
     private static org.domi.furnace.server.entity.ai.GoalSelector sel(org.domi.furnace.server.entity.Mob mob, boolean targets) {
@@ -2430,7 +2638,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
      * 재생을 마친 엔티티를 넣기 전(스폰 이벤트 전, 주인 스레드): 목표 ref 를 진짜 서버 객체로 옮기고 보기 shim 을 붙인 뒤 ref 표를 뗀다(호환 객체를 서버 몹이
      * 붙잡지 않게), 그리고 {@link EntityOp.AddHook} 을 부른다.
      */
-    private static void bindBeforeEvents(org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.entity.Entity handle, List<EntityOp> ops) {
+    private void bindBeforeEvents(org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.entity.Entity handle, List<EntityOp> ops) {
         if (e instanceof org.domi.furnace.server.entity.Mob m && m.compatGoalRefs != null) {
             var refs = m.compatGoalRefs;
             m.compatGoalRefs = null;
@@ -2442,7 +2650,89 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 else if (en.getValue() instanceof org.domi.furnace.server.entity.ai.Goal g) g.compatView = view;
             }
         }
+        for (EntityOp op : ops) if (op instanceof EntityOp.Overrides o) e.overrides = new OverrideHooks(host, o.overrides());   // 첫 틱 전에(T-237)
         for (EntityOp op : ops) if (op instanceof EntityOp.AddHook h) h.beforeEvents().accept(handle);
+        Runnable after = null;
+        for (EntityOp op : ops) {
+            if (!(op instanceof EntityOp.AfterInsert a)) continue;
+            Runnable prev = after, next = () -> a.hook().accept(handle);
+            after = prev == null ? next : () -> { prev.run(); next.run(); };
+        }
+        e.afterInsert = after;
+    }
+
+    /** 호환 계층의 재정의 걸개({@code api.internal.EntityOverrides})를 서버 엔티티가 아는 {@link org.domi.furnace.server.entity.EntityHooks} 로 감싼다(비트 값은 같다). */
+    static final class OverrideHooks extends org.domi.furnace.server.entity.EntityHooks {
+        private final PluginHost host;
+        private final org.domi.furnace.api.internal.EntityOverrides o;
+
+        OverrideHooks(PluginHost host, org.domi.furnace.api.internal.EntityOverrides o) {
+            super(o.mask());
+            this.host = host;
+            this.o = o;
+        }
+
+        @Override public void tick() { o.tick(); }
+        @Override public void rideTick() { o.rideTick(); }
+        @Override public void move(int mover, double dx, double dy, double dz) { o.move(mover, dx, dy, dz); }
+        @Override public void handlePortal() { o.handlePortal(); }
+        @Override public boolean isAffectedByFluids() { return o.isAffectedByFluids(); }
+        @Override public boolean dismountsUnderwater() { return o.dismountsUnderwater(); }
+
+        /**
+         * 서버 피해 입구 값 → 바닐라 DamageSource 꼴: 위치 있는 출처면 그 원인·직접·위치, 아니면 원인 = 때린 쪽, 직접 = 직접 엔티티(없으면 때린 쪽 — 바닐라 근접 피해는
+         * DamageSource(type, attacker) 로 둘이 같다). 원래 서버 값은 origin 으로 실어 같은 출처의 super.hurt 가 그대로 쓰게 한다.
+         */
+        @Override
+        public boolean hurt(org.domi.furnace.server.entity.Entity.Damage source, float amount, org.domi.furnace.server.entity.Targetable attacker,
+                            org.domi.furnace.server.entity.Entity direct, org.domi.furnace.server.entity.damage.DamageSource positioned) {
+            String type = typeKey(source.type());
+            org.domi.furnace.api.entity.Entity causing, dir;
+            double[] pos = null;
+            if (positioned != null) {
+                causing = api(positioned.causing());
+                dir = api(positioned.direct());
+                pos = positioned.position() == null ? null : positioned.position().clone();
+            } else {
+                causing = api(attacker);
+                dir = direct != null ? api(direct) : causing;
+            }
+            return o.hurt(new org.domi.furnace.api.internal.EntityOverrides.Hurt(type, amount, causing, dir, pos,
+                    new HurtOrigin(type, source, attacker, direct, positioned)));
+        }
+
+        private org.domi.furnace.api.entity.Entity api(Object t) {
+            return t instanceof org.domi.furnace.server.entity.Player p ? host.player(p)
+                    : t instanceof org.domi.furnace.server.entity.Entity e ? EntityHandle.of(host, e) : null;
+        }
+    }
+
+    /** 서버가 만든 피해의 원래 값(걸개 → 플러그인 → super.hurt 로 돌아올 때 그대로 쓴다). */
+    private record HurtOrigin(String type, org.domi.furnace.server.entity.Entity.Damage source, org.domi.furnace.server.entity.Targetable attacker,
+                              org.domi.furnace.server.entity.Entity direct, org.domi.furnace.server.entity.damage.DamageSource positioned) {}
+
+    private static String typeKey(String type) { return type.indexOf(':') < 0 ? "minecraft:" + type : type; }
+
+    /**
+     * 플러그인 재정의 안의 {@code super.hurt(source, amount)}(T-237 HURT): 서버가 만든 출처를 그대로 넘겼으면 원래 서버 값으로, 플러그인이 만든 출처면
+     * Paper 피해 API 와 같은 길(ApiDamage — 엔티티는 그 레벨에서 uuid 로 찾는다)로 서버 피해를 걸개 없이 한 번 돈다. 주인 스레드(entityNow 가 봤다).
+     */
+    private static Object defaultHurt(org.domi.furnace.server.entity.Entity e, List<Object> args) {
+        if (args.size() != 1 || !(args.get(0) instanceof org.domi.furnace.api.internal.EntityOverrides.Hurt h)) {
+            throw new IllegalArgumentException("hurt takes one Hurt: " + args);
+        }
+        if (h.origin() instanceof HurtOrigin o && o.type().equals(typeKey(h.type()))) {
+            return e.hurtDefault(o.source(), h.amount(), o.attacker(), o.direct(), o.positioned());
+        }
+        var level = e.level();
+        if (level == null) return false;
+        var src = ApiDamage.source(level, h.type(), h.causing() == null ? null : h.causing().uniqueId(),
+                h.direct() == null ? null : h.direct().uniqueId(), h.position());
+        var attacker = src.attacker();
+        var direct = src.directEntity();
+        if (direct == attacker) direct = null;   // 근접(직접 = 원인)은 때린 쪽만 있는 피해
+        String path = h.type().startsWith("minecraft:") ? h.type().substring("minecraft:".length()) : h.type();
+        return e.hurtDefault(ApiDamage.of(path, attacker), h.amount(), attacker, direct, h.position() != null ? src : null);
     }
 
     /** 바닐라 SynchedEntityData#set: 칸 번호·값 종류를 그 종류의 배치로 확인하고 서버 칸에 쓴다(값이 바뀌면 종류별 훅). */
@@ -2907,12 +3197,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var pos = sp.motion().supportingBlockPos();
                 yield pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()};
             }
+            case LAST_LAVA_CONTACT -> posArray(sp.lastLavaContactPos());
+            case LAST_CLIMBABLE_POS -> throw new UnsupportedOperationException("a player does not track the last climbable position");
+            case FRICTION_STATE -> sp.vitals().frictionState();
+            case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
+            case INVULNERABLE_TIME -> v.invulnerableTime();
+            case EXP_SOURCE_ENTITY_ID -> throw new IllegalArgumentException("a player is not an experience orb");
+            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES, BODY_ARMOR_DROP_CHANCE -> throw new IllegalArgumentException("a player is not a mob");
             case FLUID_HEIGHT -> new double[] {sp.motion().fluidHeight(true), sp.motion().fluidHeight(false)};
             case FLUID_ON_EYES -> new boolean[] {sp.motion().eyeInWater(), sp.motion().eyeInLava()};
             case AFFECTS_SPAWNING -> sp.affectsSpawning();
             case BEE_HIVE_POS, BEE_FLOWER_POS -> throw new IllegalArgumentException("a player is not a bee");
             case USE_ITEM -> sp.usingHand < 0 ? org.domi.furnace.api.item.ItemStack.EMPTY : apiItem(sp.inventory().get(sp.usingHand == 0 ? sp.inventory().heldWindowSlot() : 45));
             case USE_ITEM_REMAINING -> sp.usingHand < 0 ? 0 : sp.usingTicks;
+            case SLEEP_COUNTER -> sp.sleepCounter();
             case EXPERIENCE_LEVEL -> sp.vitals().xpLevel();
             case EXPERIENCE_TOTAL -> sp.vitals().xpTotal();
             case EXPERIENCE_PROGRESS -> sp.vitals().xpProgress();
@@ -2926,7 +3224,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SWINGING_ARM -> sp.swingingArmIndex();
             case TRADING_PLAYER -> throw new IllegalArgumentException("a player is not a merchant");
             case BREED_ITEM -> throw new IllegalArgumentException("a player is not an animal");
-            case PICKUP_ITEM -> throw new IllegalArgumentException("a player is not an arrow");
+            case PICKUP_ITEM, FIRED_FROM_WEAPON -> throw new IllegalArgumentException("a player is not an arrow");
+            case HOOKED_IN -> throw new IllegalArgumentException("a player is not a fishing hook");
+            case FIREWORK_ATTACHED_TO -> throw new IllegalArgumentException("a player is not a firework rocket");
         };
     }
 
@@ -2944,12 +3244,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case MAX_AIR -> sp.vitals().setMaxAir((Integer) value);
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
+            case LAST_LAVA_CONTACT -> sp.setLastLavaContactPos(posOf((int[]) value));
+            case LAST_CLIMBABLE_POS -> throw new UnsupportedOperationException("a player does not track the last climbable position");
+            case FRICTION_STATE -> sp.vitals().setFrictionState((Integer) value);
+            case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
+            case INVULNERABLE_TIME -> v.setInvulnerableTime((Integer) value);
+            case EXP_SOURCE_ENTITY_ID -> throw new IllegalArgumentException("a player is not an experience orb");
+            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES, BODY_ARMOR_DROP_CHANCE -> throw new IllegalArgumentException("a player is not a mob");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
             case AFFECTS_SPAWNING -> sp.affectsSpawning((Boolean) value);
             case BEE_HIVE_POS, BEE_FLOWER_POS -> throw new IllegalArgumentException("a player is not a bee");
             case USE_ITEM -> { }   // 플레이어가 쓰는 아이템은 쓰는 손의 아이템이다(바닐라도 틱마다 손과 맞춘다)
             case USE_ITEM_REMAINING -> { if (sp.usingHand >= 0) sp.usingTicks = (Integer) value; }
+            case SLEEP_COUNTER -> sp.sleepCounter((Integer) value);
             case EXPERIENCE_LEVEL -> v.setXpLevelRaw((Integer) value);
             case EXPERIENCE_TOTAL -> v.setXpTotalRaw((Integer) value);
             case EXPERIENCE_PROGRESS -> v.setXpProgressRaw((Float) value);
@@ -2963,7 +3271,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
             case BREED_ITEM -> throw new IllegalArgumentException("a player is not an animal");
-            case PICKUP_ITEM -> throw new IllegalArgumentException("a player is not an arrow");
+            case PICKUP_ITEM, FIRED_FROM_WEAPON -> throw new IllegalArgumentException("a player is not an arrow");
+            case HOOKED_IN -> throw new IllegalArgumentException("a player is not a fishing hook");
+            case FIREWORK_ATTACHED_TO -> throw new IllegalArgumentException("a player is not a firework rocket");
         }
     }
 
@@ -3053,6 +3363,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
         try (var held = p.menuLock().hold()) {
             return p.nextContainerCounter();
         }
+    }
+
+    @Override
+    public void playerResetPositionNow(org.domi.furnace.api.entity.Player player) {
+        org.domi.furnace.server.entity.PlayerMoveValidator.resetPosition(serverPlayer0(player));
     }
 
     @Override
@@ -3175,6 +3490,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
         if (r == null) return null;
         var ie = r.playerDrop(p, ApiConvert.item(stack), dropAround, includeThrower, callEvent);
         return ie == null ? null : EntityHandle.of(host, ie);
+    }
+
+    @Override
+    public float destroySpeed(org.domi.furnace.api.item.ItemStack tool, int stateId, boolean considerEnchants) {
+        var stack = tool == null || tool.isEmpty() ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(tool);
+        float f = stateId < 0 || stateId >= org.domi.furnace.server.block.Blocks.get().stateCount() ? 1.0F : org.domi.furnace.server.item.ItemTools.destroySpeed(stack, stateId);
+        if (f > 1.0F && considerEnchants) f += (float) org.domi.furnace.server.entity.PlayerAttributes.enchantMiningEfficiency(stack);   // Paper: forEachModifier(MAINHAND) 만
+        return f;
     }
 
     @Override
@@ -3471,12 +3794,16 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     private List<org.domi.furnace.api.item.ItemStack> lootRolled(org.domi.furnace.api.world.World world, String tableId, LootRollParams p, long seed, boolean raw) {
+        return rollLoot(world, tableId, lootParamsOf(p), seed, raw);
+    }
+
+    /** 공개 API({@link LootTablesImpl})와 다리가 함께 쓰는 굴리기 — 서버 LootParams 를 받는다. */
+    List<org.domi.furnace.api.item.ItemStack> rollLoot(org.domi.furnace.api.world.World world, String tableId, org.domi.furnace.server.loot.LootParams lp, long seed, boolean raw) {
         var core = host.core();
         var w = handle(world).handle();
         var dp = core.dataPacks();
         if (dp == null || dp.loot() == null) return List.of();
         var table = dp.loot().table(tableId);
-        var lp = lootParamsOf(p);
         List<org.domi.furnace.api.item.ItemStack> out = new java.util.ArrayList<>();
         for (var st : raw ? core.rollLootRaw(w, table, lp, seed) : core.rollLoot(w, table, lp, seed)) out.add(apiItem(st));
         return out;
@@ -3485,12 +3812,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public List<org.domi.furnace.api.item.ItemStack> lootFill(org.domi.furnace.api.world.World world, String tableId, LootRollParams p, long seed,
                                                               List<org.domi.furnace.api.item.ItemStack> contents, boolean plugin, Object holderToken) {
+        return fillLoot(world, tableId, lootParamsOf(p), seed, contents, plugin, holderToken, p.thisEntity(), p.attackingEntity(), p.origin(), p.luck());
+    }
+
+    /** 공개 API({@link LootTablesImpl})와 다리가 함께 쓰는 채우기 — 이벤트에 실을 값(엔티티·위치·운)은 따로 받는다. */
+    List<org.domi.furnace.api.item.ItemStack> fillLoot(org.domi.furnace.api.world.World world, String tableId, org.domi.furnace.server.loot.LootParams lp, long seed,
+                                                       List<org.domi.furnace.api.item.ItemStack> contents, boolean plugin, Object holderToken,
+                                                       org.domi.furnace.api.entity.Entity thisEntity, org.domi.furnace.api.entity.Entity attacker, double[] origin, float luck) {
         var core = host.core();
         var w = handle(world).handle();
         var dp = core.dataPacks();
         if (dp == null || dp.loot() == null) return contents;
         var table = dp.loot().table(tableId);
-        var lp = lootParamsOf(p);
         var cells = new org.domi.furnace.server.loot.LootStack[contents.size()];
         for (int i = 0; i < cells.length; i++) {
             var c = contents.get(i);
@@ -3498,8 +3831,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
         var before = cells.clone();
         core.fillLoot(w, table, lp, seed, cells, review -> host.core().gameEvents().lootGenerate(w.dimension(), tableId.indexOf(':') < 0 ? "minecraft:" + tableId : tableId,
-                p.thisEntity(), p.attackingEntity() instanceof org.domi.furnace.api.entity.Player ? p.attackingEntity() : null, null, null, holderToken,
-                p.origin(), p.luck(), review, plugin));
+                thisEntity, attacker instanceof org.domi.furnace.api.entity.Player ? attacker : null, null, null, holderToken,
+                origin, luck, review, plugin));
         List<org.domi.furnace.api.item.ItemStack> out = new java.util.ArrayList<>(cells.length);
         for (int i = 0; i < cells.length; i++) {
             if (cells[i] == before[i]) { out.add(contents.get(i)); continue; }   // 건드리지 않은 칸은 받은 그대로
@@ -3555,7 +3888,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     /** API 엔티티 → 전리품 엔티티 보기(주인 스레드만 — 아니면 ThreadOwnershipException). null 이면 null. */
-    private static org.domi.furnace.server.loot.LootEntity lootEntity(org.domi.furnace.api.entity.Entity e) {
+    static org.domi.furnace.server.loot.LootEntity lootEntity(org.domi.furnace.api.entity.Entity e) {
         if (e == null) return null;
         Object internal;
         try {

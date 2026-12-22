@@ -103,8 +103,8 @@ class NmsLinkerTest {
 
     private static final String SUB = """
             package linky;
-            public class MyEntity extends net.minecraft.world.entity.LivingEntity {
-                public MyEntity() { super(null); }
+            public class MyEntity extends net.minecraft.world.item.Item {
+                public MyEntity() { super((net.minecraft.world.item.Item.Properties) null); }
             }
             """;
 
@@ -311,7 +311,7 @@ class NmsLinkerTest {
         NmsClassTransformer t = new NmsClassTransformer("Linky", Set.of(), NmsClassTransformer.Options.DEFAULT, NmsSymbols.RUNTIME);
         Loader loader = new Loader(classes, t);
         Class<?> present = loader.loadClass("linky.MyEntity");
-        assertEquals(net.minecraft.world.entity.LivingEntity.class, present.getSuperclass(), "defined on top of the shim parent");
+        assertEquals(net.minecraft.world.item.Item.class, present.getSuperclass(), "defined on top of the shim parent");
         assertEquals(0, java.util.Arrays.stream(present.getDeclaredMethods()).filter(m -> !java.lang.reflect.Modifier.isStatic(m.getModifiers())).count(),
                 "instance methods are removed");
         var e = assertThrows(java.lang.reflect.InvocationTargetException.class, () -> present.getDeclaredConstructors()[0].newInstance(new Object[present.getDeclaredConstructors()[0].getParameterCount()]));
@@ -341,7 +341,8 @@ class NmsLinkerTest {
         var level = (net.minecraft.server.level.ServerLevel) ((sun.misc.Unsafe) f.get(null)).allocateInstance(c);
         assertEquals(7, level.getMinBuildHeight());
         assertTrue(NmsLinker.inheritable(NmsSymbols.RUNTIME, "net/minecraft/world/item/context/BlockPlaceContext"));
-        assertFalse(NmsLinker.inheritable(NmsSymbols.RUNTIME, "net/minecraft/world/entity/LivingEntity"));
+        assertTrue(NmsLinker.inheritable(NmsSymbols.RUNTIME, "net/minecraft/world/entity/LivingEntity"), "엔티티 사슬은 상속해도 된다(T-237)");
+        assertFalse(NmsLinker.inheritable(NmsSymbols.RUNTIME, "net/minecraft/world/level/block/Block"));
     }
 
     @Test
@@ -465,8 +466,8 @@ class NmsLinkerTest {
         Path jar = JarCompiler.jar(tmp.resolve("sub.jar"), "name: S\nversion: '1'\nmain: linky.MyEntity\n",
                 Map.of("linky.MyEntity", SUB), Set.of("net.minecraft."));
         NmsCompatReport r = NmsCompatReport.scan("S", jar, NmsSymbols.RUNTIME);
-        assertTrue(r.missing().contains("extends linky.MyEntity -> net.minecraft.world.entity.LivingEntity"), r.missing().toString());
-        assertTrue(r.gaps().contains("extends\tnet.minecraft.world.entity.LivingEntity"), r.gaps().toString());
+        assertTrue(r.missing().contains("extends linky.MyEntity -> net.minecraft.world.item.Item"), r.missing().toString());
+        assertTrue(r.gaps().contains("extends\tnet.minecraft.world.item.Item"), r.gaps().toString());
         assertEquals(1, r.gradeC());
         assertThrows(UnsupportedNmsCall.class, () -> NmsClassTransformer.forJar("S", jar, new NmsClassTransformer.Options(true, false)),
                 "strict 는 정의 거부될 클래스가 있는 jar 를 로드 전에 거절한다");
@@ -481,10 +482,10 @@ class NmsLinkerTest {
                         "net.minecraft.world.level.chunk.UpgradeData", STUBS.get("net.minecraft.world.level.chunk.UpgradeData")),
                 Set.of("net.minecraft."));
         NmsCompatReport r = NmsCompatReport.scan("I", jar, NmsSymbols.RUNTIME);
-        assertTrue(r.missing().contains("extends linky.MyEntity -> net.minecraft.world.entity.LivingEntity"), r.missing().toString());
+        assertTrue(r.missing().contains("extends linky.MyEntity -> net.minecraft.world.item.Item"), r.missing().toString());
         assertTrue(r.missing().stream().noneMatch(m -> m.contains("extends linky.MyLevel")), r.missing().toString());
         assertTrue(r.missing().contains("net.minecraft.server.level.ServerLevel#<init>(0)"), "Object 의 생성자로 찾지 않는다: " + r.missing());
-        assertEquals(1, r.gradeC(), "LivingEntity 상속 하나만 등급 C");
+        assertEquals(1, r.gradeC(), "Item 상속 하나만 등급 C");
     }
 
     /** 상속해도 되는 shim(과 그 상위 사슬)의 final 인스턴스 메서드는 바닐라도 final 인 것뿐이어야 한다 — 재정의가 정의를 깨지 않게(검토 #480). */
@@ -497,7 +498,10 @@ class NmsLinkerTest {
                 "Entity#getBlockX", "Entity#getBlockY", "Entity#getBlockZ", "Level#getChunkIfLoaded", "Entity#discard", "Entity#setPosRaw",
                 "Entity#getX", "Entity#getY", "Entity#getZ", "Entity#isRemoved", "Entity#setPos", "Entity#setGlowingTag", "Entity#getBbWidth", "Entity#getBbHeight", "Entity#getEyeHeight", "LivingEntity#addEffect");
         for (Class<?> c : List.of(net.minecraft.world.item.context.UseOnContext.class, net.minecraft.world.item.context.BlockPlaceContext.class,
-                net.minecraft.server.level.ServerLevel.class, net.minecraft.server.level.ServerPlayer.class)) {
+                net.minecraft.server.level.ServerLevel.class, net.minecraft.server.level.ServerPlayer.class,
+                // T-237: 엔티티 종류 클래스와 그 상위 사슬(GSit 좌석·상자, LagFixer 배)
+                net.minecraft.world.entity.decoration.ArmorStand.class, net.minecraft.world.entity.AreaEffectCloud.class,
+                net.minecraft.world.entity.monster.Shulker.class, net.minecraft.world.entity.vehicle.ChestBoat.class)) {
             assertTrue(NmsLinker.inheritable(NmsSymbols.RUNTIME, c.getName().replace('.', '/')), c.getName());
             for (Class<?> k = c; k != null && k.getName().startsWith("net.minecraft."); k = k.getSuperclass()) {
                 for (var m : k.getDeclaredMethods()) {

@@ -217,6 +217,45 @@ public interface Entity {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("setNoPhysics"));
     }
 
+    /**
+     * 엔티티 활성 범위(Spigot·Paper entity-activation-range)를 이 엔티티에는 걸지 않는가 — 참이면 플레이어에게서 멀어도 늘 제 틱을 돈다.
+     * 핸들을 만든 시점 값. 활성 범위 설정이 꺼져 있으면 아무 뜻이 없다(모든 엔티티가 늘 제 틱을 돈다).
+     */
+    default boolean alwaysTickActive() { return false; }
+
+    /**
+     * {@link #alwaysTickActive()} 를 바꾼다(Furnace 전용). 플러그인 NPC·보스처럼 멀리서도 움직여야 하는 몹에 쓴다. 엔티티 틱 범위(시뮬레이션 거리)
+     * 밖의 엔티티를 돌게 하지는 않는다. 저장되지 않는다. 플레이어는 UnsupportedOperationException 으로 완료한다. 엔티티가 사라졌으면 false.
+     */
+    default CompletableFuture<Boolean> setAlwaysTickActive(boolean alwaysActive) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("setAlwaysTickActive"));
+    }
+
+    /**
+     * 이 엔티티만의 추적 거리(블록) — 플레이어가 이 거리 안에 있을 때 클라이언트에 보인다. -1 은 서버 기본값(종류·설정). 핸들을 만든 시점 값.
+     */
+    default int trackingRange() { return -1; }
+
+    /**
+     * {@link #trackingRange()} 를 바꾼다(Furnace 전용): 멀리서도 보여야 하는 표지·보스는 크게, 가까이서만 보이면 되는 장식은 작게. 0 이면 아무에게도
+     * 보내지 않고, -1 이면 기본값으로 돌린다. 서버의 방송 거리 비율({@code entity-broadcast-range-percentage})은 그대로 곱해지고, 플레이어의 시야 거리를
+     * 넘어 보이지는 않는다. 저장되지 않는다. 플레이어는 UnsupportedOperationException 으로 완료한다. 엔티티가 사라졌으면 false.
+     */
+    default CompletableFuture<Boolean> setTrackingRange(int blocks) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("setTrackingRange"));
+    }
+
+    /** 이 엔티티만의 위치·속도 갱신 간격(틱). 0 은 종류 기본값. 핸들을 만든 시점 값. */
+    default int trackingInterval() { return 0; }
+
+    /**
+     * {@link #trackingInterval()} 을 바꾼다(Furnace 전용): 1 이면 매 틱 보내고, 크게 하면 덜 보낸다(값 갱신·충격은 간격과 상관없이 곧바로 간다).
+     * 0 이면 종류 기본값. 저장되지 않는다. 플레이어는 UnsupportedOperationException 으로 완료한다. 엔티티가 사라졌으면 false.
+     */
+    default CompletableFuture<Boolean> setTrackingInterval(int ticks) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("setTrackingInterval"));
+    }
+
     // ------------------------------------------------------------------ 지금 상태(이름·플래그·탑승·효과)
 
     /**

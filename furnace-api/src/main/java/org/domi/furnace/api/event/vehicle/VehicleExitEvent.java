@@ -4,11 +4,13 @@ package org.domi.furnace.api.event.vehicle;
 
 import org.domi.furnace.api.entity.Entity;
 import org.domi.furnace.api.event.Cancellable;
+import org.domi.furnace.api.event.entity.DismountReason;
 
 public final class VehicleExitEvent extends VehicleEvent implements Cancellable {
 
     private final Entity exited;
     private final boolean cancellable;
+    private final DismountReason reason;
     private boolean cancelled;
 
     @Override
@@ -18,13 +20,21 @@ public final class VehicleExitEvent extends VehicleEvent implements Cancellable 
     public void setCancelled(boolean cancelled) { this.cancelled = cancelled; }
 
     public VehicleExitEvent(Entity vehicle, Entity exited, boolean cancellable) {
+        this(vehicle, exited, cancellable, DismountReason.OTHER);
+    }
+
+    public VehicleExitEvent(Entity vehicle, Entity exited, boolean cancellable, DismountReason reason) {
         super(vehicle);
+        this.reason = reason;
         this.exited = exited;
         this.cancellable = cancellable;
     }
 
     /** 내리는 쪽. */
     public Entity exited() { return exited; }
+
+    /** 내리게 된 까닭. */
+    public DismountReason reason() { return reason; }
 
     /** false 면 취소해도 소용없다. */
     public boolean isCancellable() { return cancellable; }

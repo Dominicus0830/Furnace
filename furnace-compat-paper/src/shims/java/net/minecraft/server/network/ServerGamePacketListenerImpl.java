@@ -38,6 +38,11 @@ class ServerGamePacketListenerImpl {
         player.furnaceCloseMenu(reason, false, true, true);
     }
 
+    /** 바닐라: 이동 검증의 처음·마지막 좋은 위치를 지금 위치로 맞춘다(플러그인이 플레이어를 탈것에 태운 직후 불러 되돌림 판정을 막는다). */
+    public void resetPosition() {
+        org.domi.furnace.compat.nms.NmsChunks.bridge().playerResetPositionNow(player.getBukkitEntity().furnaceHandle());
+    }
+
     /** Paper: 이벤트 없이 위치·각도를 정한다(월드는 바꾸지 않는다 — 좌표만). 절대 좌표 텔레포트. */
     public void teleport(org.bukkit.Location dest) {
         java.util.Objects.requireNonNull(dest, "dest");

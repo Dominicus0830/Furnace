@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import org.domi.furnace.server.ConcurrentEmbeddedChannel;
 import org.domi.furnace.server.ServerCore;
+import org.domi.furnace.server.TestPluginContexts;
 import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.Pos;
@@ -161,7 +162,8 @@ class PluginBlockMenuE2ETest {
 
     private int count(int id) { return (int) out.stream().filter(k -> k.id() == id).count(); }
 
-    private static final org.domi.furnace.api.menu.BlockMenu[] KINDS = org.domi.furnace.api.menu.BlockMenu.values();
+    /** 블록에 매인 창 여덟(블록 없이 여는 창은 아래 detachedKindsOpenWithoutABlock). */
+    private static final org.domi.furnace.api.menu.BlockMenu[] KINDS = java.util.Arrays.copyOfRange(org.domi.furnace.api.menu.BlockMenu.values(), 0, 8);
 
     /** 연결 스레드(EmbeddedChannel 이벤트 루프)가 대기열을 돌려야 끝난다 — 끝날 때까지 돌린다. */
     private boolean open(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force) throws Exception {
@@ -195,6 +197,48 @@ class PluginBlockMenuE2ETest {
             assertEquals(expect[i], p.containerMenu().menuType());
             assertFalse(p.containerMenu().checkReachable, "force 면 검사를 끈다");
         }
+    }
+
+    /** Paper MenuType#create 의 블록 없는 창: 화로·양조대·신호기·책 선반·제작기가 안 놓인 블록 엔티티로 열리고, 준 제목으로 열린다. */
+    @Test
+    void detachedKindsOpenWithoutABlock() throws Exception {
+        var K = org.domi.furnace.api.menu.BlockMenu.class;
+        Object[][] cases = {{org.domi.furnace.api.menu.BlockMenu.FURNACE, "minecraft:furnace"}, {org.domi.furnace.api.menu.BlockMenu.BLAST_FURNACE, "minecraft:blast_furnace"},
+                {org.domi.furnace.api.menu.BlockMenu.SMOKER, "minecraft:smoker"}, {org.domi.furnace.api.menu.BlockMenu.BREWING_STAND, "minecraft:brewing_stand"},
+                {org.domi.furnace.api.menu.BlockMenu.BEACON, "minecraft:beacon"}, {org.domi.furnace.api.menu.BlockMenu.LECTERN, "minecraft:lectern"},
+                {org.domi.furnace.api.menu.BlockMenu.CRAFTER, "minecraft:crafter_3x3"}};
+        int x = (int) Math.floor(p.x()), y = (int) Math.floor(p.y()), z = (int) Math.floor(p.z());
+        for (Object[] c : cases) {
+            out.clear();
+            var kind = (org.domi.furnace.api.menu.BlockMenu) c[0];
+            var f = handle().openBlockMenu(kind, x, y, z, true, org.domi.furnace.api.text.Text.text("Mine " + kind));
+            long deadline = System.nanoTime() + 20_000_000_000L;
+            while (!f.isDone()) {
+                ch.runPendingTasks();
+                assertTrue(System.nanoTime() < deadline, "창 열기가 끝나지 않음");
+                Thread.sleep(5);
+            }
+            drain();
+            assertTrue(f.get(), kind + " 열림");
+            assertEquals(1, count(OpenScreen.ID), kind + " open_screen 하나");
+            assertEquals(c[1], p.containerMenu().menuType(), kind.toString());
+            assertFalse(p.containerMenu().checkReachable, kind + ": 검사 없음");
+            assertTrue(p.containerMenu().stillValid(null), kind + ": 늘 유효");
+            assertEquals("Mine " + kind, ((org.domi.furnace.api.text.Text) handle().openContainerTitle()).plainText(), kind + ": 준 제목");
+        }
+    }
+
+    /** 블록 없는 화로 창의 칸에 쓰기·빼기가 된다. */
+    @Test
+    void detachedFurnaceTakesAndKeepsItems() throws Exception {
+        int x = (int) Math.floor(p.x()), y = (int) Math.floor(p.y()), z = (int) Math.floor(p.z());
+        assertTrue(open(org.domi.furnace.api.menu.BlockMenu.FURNACE, x, y, z, true));
+        var menu = p.containerMenu();
+        // region 문맥(MenuBlockContext) 밖에서 칸에 쓰기·빼기가 된다 — 안 놓인 블록 엔티티라 월드를 건드리지 않는다
+        menu.getSlot(1).set(new org.domi.furnace.server.entity.ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:coal"), 5));
+        assertEquals(5, menu.getSlot(1).getItem().count(), "연료 칸에 들어갔다");
+        assertEquals(2, menu.getSlot(1).remove(2).count());
+        assertEquals(3, menu.getSlot(1).getItem().count());
     }
 
     @Test
@@ -303,5 +347,52 @@ class PluginBlockMenuE2ETest {
         handle().setCursorItem(null);
         drain();
         assertTrue(handle().cursorItem().isEmpty());
+    }
+
+    /** 사용자 블록의 아이템 칸 창: 정한 모양·제목으로 열리고, shift-클릭은 넣어도 되는 칸에만 넣으며, 블록이 빠지면 닫힌다. */
+    @Test
+    void customBlockInventoryOpensWithItsShapeAndObeysTheSlotRules() throws Exception {
+        TestPluginContexts.init(plugin, host, "menu-blocks", tmp);
+        var spec = org.domi.furnace.api.world.custom.CustomBlockSpec.of(org.domi.furnace.api.world.BlockData.of("minecraft:note_block"))
+                .inventory(org.domi.furnace.api.world.custom.CustomBlockInventory.of(org.domi.furnace.api.menu.MenuType.HOPPER, org.domi.furnace.api.text.Text.text("Mill")));
+        var type = host.customBlocks().register(plugin, "mill", spec, new org.domi.furnace.api.world.custom.CustomBlockBehavior() {
+            @Override
+            public boolean canInsert(org.domi.furnace.api.world.custom.CustomBlock b, int slot, org.domi.furnace.api.item.ItemStack s, org.domi.furnace.api.world.BlockFace side) {
+                return slot == 2 && side == null;
+            }
+        });
+        try {
+            var world = host.worldHandle("minecraft:overworld");
+            var pos = new org.domi.furnace.api.world.BlockPos(spot.x(), spot.y(), spot.z());
+            assertTrue(host.customBlocks().place(world, pos, type, null, null).get(30, TimeUnit.SECONDS));
+            var dirt = org.domi.furnace.api.item.ItemStack.of("minecraft:dirt");
+            boolean asked = at(r -> {
+                var b = host.customBlocks().atNow(world, pos).orElseThrow();
+                b.setItem(0, dirt);   // 넣기 금지 칸에 이미 같은 아이템 — 합쳐지면 안 된다
+                return b.openInventory(handle());
+            });
+            assertTrue(asked);
+            settle();
+            assertEquals(1, count(OpenScreen.ID));
+            assertEquals("minecraft:hopper", openType());
+            assertTrue(new String(out.stream().filter(k -> k.id() == OpenScreen.ID).findFirst().orElseThrow().body(), StandardCharsets.UTF_8).contains("Mill"));
+
+            p.inventory().set(9, ApiConvert.item(dirt.withAmount(10), core.world().itemRegistry()));
+            at(r -> {
+                org.domi.furnace.server.world.MenuBlockContext.runIn(r, () -> p.containerMenu().quickMoveStack(null, 5));   // 배낭 첫 칸
+                return null;
+            });
+            int[] n = at(r -> {
+                var b = host.customBlocks().atNow(world, pos).orElseThrow();
+                return new int[] {b.item(0).amount(), b.item(1).amount(), b.item(2).amount()};
+            });
+            assertArrayEquals(new int[] {1, 0, 10}, n);
+
+            at(r -> r.level().destroyBlock(spot, false));
+            settle();
+            assertNull(openType(), "블록이 빠지면 창이 닫힌다");
+        } finally {
+            host.customBlocks().removeAll(plugin);
+        }
     }
 }

@@ -12,10 +12,10 @@ public final class ItemDamage {
      * 내구성으로 줄인 피해량 damage(줄이기 전 original)에 대한 PlayerItemDamageEvent. 반환: 실제로 깎을 피해량(0 이하면 안 깎는다), 취소면 -1.
      * Paper 처럼 피해량이 바뀌었거나 취소됐으면 인벤토리를 다시 보낸다. 플레이어가 아닌 살아 있는 개체면 EntityDamageItemEvent, 그 밖엔 그대로.
      */
-    public static int fire(GameEvents events, Object holder, ItemStack stack, int damage, int original) {
-        if (holder instanceof Entity e && holder instanceof LivingEntity) return events.entityDamageItem(e, stack, damage);   // Paper EntityDamageItemEvent: 플레이어가 아닌 개체
+    public static int fire(GameEvents events, Object holder, ItemStack stack, int damage, int original, org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) {
+        if (holder instanceof Entity e && holder instanceof LivingEntity) return events.entityDamageItem(e, stack, damage, cause, other);   // Paper EntityDamageItemEvent: 플레이어가 아닌 개체
         if (!(holder instanceof Player p)) return damage;
-        int r = events.playerItemDamage(p, stack, damage, original);
+        int r = events.playerItemDamage(p, stack, damage, original, cause, other);
         if (r < 0 || r != damage) ClientResync.inventory(p);
         return r;
     }

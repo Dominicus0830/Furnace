@@ -259,13 +259,13 @@ public class Axolotl extends Animal implements Bucketable {
     }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         float health = health();
         if (!isNoAi() && level.random().nextInt(3) == 0 && (level.random().nextInt(3) < amount || health / maxHealth() < 0.5F) && amount < health && isInWater()
                 && (attacker != null || directCause() != null) && !isPlayingDead()) {
             axolotlBrain().setMemory(MemoryModuleType.PLAY_DEAD_TICKS, PLAYDEAD_TICKS);
         }
-        return super.hurtBy(source, amount, attacker);
+        return super.hurtByBody(source, amount, attacker);
     }
 
     /** 공격 대상이 죽었을 때: 마지막으로 때린 플레이어가 20칸 안에 있으면 재생 효과를 준다. */

@@ -68,7 +68,7 @@ public final class Tridents {
         if (tooDamaged(s)) return;
         String sound = sound(s);
         ItemStack original = s;
-        BlockBreaking.hurtAndBreak(level, actor, hand, s, 1);
+        BlockBreaking.hurtAndBreak(level, actor, hand, s, 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON, null);
         ItemStack cur = actor.itemInHand(hand);
         if (spin == 0.0F) {
             var t = new ThrownTrident(level, level.nextEntityId(), p, cur);

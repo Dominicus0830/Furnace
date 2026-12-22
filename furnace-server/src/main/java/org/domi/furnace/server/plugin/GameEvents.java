@@ -94,14 +94,23 @@ public interface GameEvents {
     /** 몹 사망 이벤트(EntityDeathEvent) 구독자가 있는가 — 거짓이면 LivingEntity.die 는 바닐라 순서 그대로 드롭을 바로 던진다(비용 0). */
     default boolean wantsEntityDeath() { return false; }
 
+    /** PlayerCriticalHitEvent: 치명타면 배율, 아니면 NaN. 처리기가 없으면 바닐라 그대로. */
+    default float criticalHit(Player p, org.domi.furnace.server.entity.Targetable target, boolean vanilla) { return vanilla ? 1.5F : Float.NaN; }
+
+    default boolean wantsDeathDrops() { return false; }
+
+    /** DeathDropsSpawnedEvent: 죽으면서 월드에 나온 아이템 개체. 죽은 자리를 가진 region 스레드. */
+    default void deathDrops(org.domi.furnace.server.entity.Rider victim, java.util.List<org.domi.furnace.server.entity.ItemEntity> items) {}
+
     /**
      * 몹 사망 이벤트 결과. drops 의 원래 항목은 넘긴 스택 객체 그대로다(부른 쪽이 신원으로 이미 만든 아이템 엔티티와 짝짓는다).
      * cancelled 면 죽지 않고 체력을 reviveHealth 로 둔다.
      */
     record EntityDeathOutcome(boolean cancelled, float reviveHealth, java.util.List<ItemStack> drops, int droppedExp) {}
 
-    /** 몹 사망 이벤트. wantsEntityDeath 가 참일 때 소유 region 스레드에서 die 가 부른다. drops 는 나올 아이템, droppedExp 는 낼 경험치. */
-    default EntityDeathOutcome entityDeath(LivingEntity e, java.util.List<ItemStack> drops, int droppedExp) {
+    /** 몹 사망 이벤트. wantsEntityDeath 가 참일 때 소유 region 스레드에서 die 가 부른다. drops 는 나올 아이템, droppedExp 는 낼 경험치, killing 은 죽인 피해. */
+    default EntityDeathOutcome entityDeath(LivingEntity e, java.util.List<ItemStack> drops, int droppedExp,
+                                           org.domi.furnace.server.entity.damage.DeathSource killing) {
         return new EntityDeathOutcome(false, 0f, drops, droppedExp);
     }
 
@@ -260,11 +269,26 @@ public interface GameEvents {
 
     default void chunkLoad(String dimension, int cx, int cz) {}
 
+    /** RegionTickStartEvent·RegionTickEndEvent 를 듣는 처리기가 있는가. 거짓이면 region 틱은 아래 둘을 부르지 않는다. */
+    default boolean wantsRegionTick() { return false; }
+
+    /** region 틱 머리(그 region 스레드, 월드 진행 앞). 끝에 regionTickEnd 로 돌려줄 보기, 부를 것이 없으면 null. */
+    default org.domi.furnace.api.world.RegionTick regionTickStart(org.domi.furnace.server.world.Region r, boolean worldTicking) { return null; }
+
+    /** region 틱 끝(그 region 스레드). nanos 는 regionTickStart 부터 잰 시간. 보기를 닫는다. */
+    default void regionTickEnd(org.domi.furnace.api.world.RegionTick view, long nanos) {}
+
     /** 월드 저장 시작(Paper ServerLevel.save 맨 앞). */
     default void worldSave(String dimension) {}
 
     /** 새 청크의 ChunkPopulateEvent(엔티티까지 불러온 직후). */
     default void chunkPopulate(String dimension, int cx, int cz) {}
+
+    /**
+     * 영속 데이터에 사용자 엔티티 종류 키가 있는 엔티티가 레벨에 막 들어왔다(불러오기·차원 이동, 스폰 이벤트 전, 주인 스레드): 그 종류가 등록돼 있으면
+     * 동작을 단다({@code e.overrides}). 없으면 그대로 둔다(바닐라 바탕 종류로 남고 키는 보관).
+     */
+    default void customEntityAdded(org.domi.furnace.server.entity.Entity e) {}
 
     /** 청크 엔티티 로드 이벤트를 듣는 처리기가 있는가. */
     default boolean wantsEntitiesLoad() { return false; }
@@ -280,7 +304,8 @@ public interface GameEvents {
     /** newChunk: 저장된 청크를 읽은 것이 아니라 이번에 생성기가 만든 청크. 기본은 3인자 판을 부른다. */
     default void chunkLoad(String dimension, int cx, int cz, boolean newChunk) { chunkLoad(dimension, cx, cz); }
 
-    default void chunkUnload(String dimension, int cx, int cz) {}
+    /** 청크를 내린 뒤 불린다. 청크 데이터를 저장해야 하면 true(처리기가 saveChunk 를 끄면 false). */
+    default boolean chunkUnload(String dimension, int cx, int cz) { return true; }
 
     // ------------------------------------------------------------------ 3단계: 플레이어
 
@@ -404,7 +429,47 @@ public interface GameEvents {
     default boolean fireworkExplode(org.domi.furnace.server.entity.Entity firework) { return true; }
 
     /** Paper EntityDamageItemEvent(플레이어가 아닌 살아 있는 개체): 줄인 뒤 피해량 → 실제 피해량(0 이하면 안 깎는다), 취소면 -1. */
-    default int entityDamageItem(org.domi.furnace.server.entity.Entity e, org.domi.furnace.server.entity.ItemStack item, int damage) { return damage; }
+    default void vaultStateChange(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.entity.VaultState oldState, org.domi.furnace.server.block.entity.VaultState newState) {}
+
+    default void trialSpawnerStateChange(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.entity.TrialSpawnerState oldState,
+                                         org.domi.furnace.server.block.entity.TrialSpawnerState newState, boolean ominous) {}
+
+    default void snifferStateChange(org.domi.furnace.server.entity.Sniffer sniffer, org.domi.furnace.server.entity.Sniffer.State oldState,
+                                    org.domi.furnace.server.entity.Sniffer.State newState) {}
+
+    /** 자동 제작기가 만들기 직전. 반환: 내놓을 결과, 취소면 null. */
+    default org.domi.furnace.server.entity.ItemStack crafterCraft(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.data.ResourceId recipe,
+                                                                  org.domi.furnace.server.entity.ItemStack[] matrix, org.domi.furnace.server.entity.ItemStack result) { return result; }
+
+    default void inventoryMoved(String dimension, double sx, double sy, double sz, double dx, double dy, double dz, org.domi.furnace.server.entity.ItemStack item) {}
+
+    /** false 면 양초를 끄지 않는다. player 는 끈 쪽(없으면 null). */
+    default boolean blockExtinguish(String dimension, org.domi.furnace.server.block.Pos pos, Object player) { return true; }
+
+    /** 남은 불 시간이 바뀌기 직전. 반환: 쓸 값(취소면 old). holder 는 Entity 나 Player. */
+    default int fireTicksChange(Object holder, int oldTicks, int newTicks) { return newTicks; }
+
+    /** false 면 놓지 않는다. */
+    default boolean entityPlace(Object player, org.domi.furnace.server.entity.Entity entity) { return true; }
+
+    /** EntityCollideEvent 를 듣는 곳이 있는가(틱마다 읽는다). */
+    default boolean watchesCollide() { return false; }
+
+    default boolean entityCollide(org.domi.furnace.server.entity.Entity pusher, Object other) { return true; }
+
+    default boolean cauldronWash(Object player, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.entity.ItemStack item) { return true; }
+
+    default boolean playerOpenBook(org.domi.furnace.server.entity.Player p, int hand) { return true; }
+
+    /** true 면 화살 없이도 활을 당긴다. */
+    default boolean bowWithoutArrow(org.domi.furnace.server.entity.Player p, int hand) { return false; }
+
+    /** 음식 먹기의 허기 변화. saturation[0] 은 더해질 포만감(바꿀 수 있다). */
+    default int foodLevelChange(org.domi.furnace.server.entity.Player p, int newLevel, org.domi.furnace.server.entity.ItemStack item, float[] saturation) {
+        return foodLevelChange(p, newLevel, item);
+    }
+
+    default int entityDamageItem(org.domi.furnace.server.entity.Entity e, org.domi.furnace.server.entity.ItemStack item, int damage, org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) { return damage; }
 
     /** Paper EntityToggleGlideEvent·EntityToggleSwimEvent: 상태가 바뀌기 직전. 취소(거짓)면 바꾸지 않는다. */
     default boolean playerToggleGlide(Player p, boolean gliding) { return true; }
@@ -440,7 +505,7 @@ public interface GameEvents {
      * 플레이어 아이템이 깎이기 직전(Paper PlayerItemDamageEvent, 내구성으로 줄인 뒤·깎기 전). damage 는 줄인 뒤, original 은 줄이기 전.
      * 반환: 플러그인이 바꾼 피해량, 취소하면 -1(Paper 처럼 호출자가 인벤토리를 다시 보낸다).
      */
-    default int playerItemDamage(Player p, ItemStack item, int damage, int original) { return damage; }
+    default int playerItemDamage(Player p, ItemStack item, int damage, int original, org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) { return damage; }
 
     /** 플레이어 아이템이 부서질 때, 칸의 마지막 한 개를 줄이기 직전(Paper PlayerItemBreakEvent). item 은 내구가 최대에 이른 모습. */
     default void playerItemBreak(Player p, ItemStack item) {}
@@ -920,7 +985,7 @@ public interface GameEvents {
     default void playerShowPlayer(Player viewer, Player shown) {}
 
     /** 탈것에서 내리기 직전(cancellable 이 false 면 취소해도 소용없다 — 호출한 쪽이 반환값을 무시한다). false 면 취소. */
-    default boolean entityDismount(org.domi.furnace.server.entity.Rider rider, Entity vehicle, boolean cancellable) { return true; }
+    default boolean entityDismount(org.domi.furnace.server.entity.Rider rider, Entity vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) { return true; }
 
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 낚시·차원문·책
 
@@ -1015,7 +1080,9 @@ public interface GameEvents {
     default void borderBoundsFinish(String dimension, double from, double to, double durationMs) {}
 
     /** 책 편집 결과(제목이 null 이 아니면 서명). */
-    record BookEdit(java.util.List<String> pages, String title) {}
+    record BookEdit(java.util.List<String> pages, String title, String author, java.util.List<org.domi.furnace.api.text.Text> pageTexts) {
+        public BookEdit(java.util.List<String> pages, String title) { this(pages, title, null, null); }
+    }
 
     /** 깃펜 책 저장·서명 직전(연결 스레드): 최종 값, null 이면 취소. */
     default BookEdit editBook(Player p, int slot, java.util.List<String> previousPages, java.util.List<String> pages, String title) { return new BookEdit(pages, title); }

@@ -14,8 +14,8 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class FireworkRocketEntity extends Projectile {
     public static final int DATA_ID_FIREWORKS_ITEM = EntityDataIds.FireworkRocketEntity_DATA_ID_FIREWORKS_ITEM, DATA_ATTACHED_TO_TARGET = EntityDataIds.FireworkRocketEntity_DATA_ATTACHED_TO_TARGET, DATA_SHOT_AT_ANGLE = EntityDataIds.FireworkRocketEntity_DATA_SHOT_AT_ANGLE;
     private int life, lifetime;
-    /** 붙은 플레이어(바닐라 attachedToEntity — 저장하지 않는다). */
-    private Player attached;
+    /** 붙은 생물(바닐라 attachedToEntity — 저장하지 않는다): 서버 {@link Player} 나 {@link LivingEntity}. */
+    private Object attached;
 
     public FireworkRocketEntity(ChunkLevel level, int id) { super(EntityType.FIREWORK_ROCKET, level, id); }
 
@@ -43,15 +43,28 @@ public class FireworkRocketEntity extends Projectile {
         attached = shooter;
     }
 
-    public Player attachedTo() { return attached; }
+    /** 붙은 생물({@link Player} 나 {@link LivingEntity}, 없으면 null). */
+    public Object attachedTo() { return attached; }
 
-    /** Paper CraftFirework#setAttachedTo: 붙은 대상과 동기화 값(그 엔티티 번호)을 같이 바꾼다. */
-    public void setAttachedTo(Player p) {
-        attached = p;
-        entityData.set(DATA_ATTACHED_TO_TARGET, p == null ? null : p.entityId());
+    /** Paper CraftFirework#setAttachedTo(LivingEntity): 붙은 대상과 동기화 값(그 엔티티 번호)을 같이 바꾼다. 대상은 서버 {@link Player}·{@link LivingEntity}·null. */
+    public void setAttachedTo(Object living) {
+        if (living != null && !(living instanceof Player) && !(living instanceof LivingEntity)) throw new IllegalArgumentException("not a living entity: " + living);
+        attached = living;
+        entityData.set(DATA_ATTACHED_TO_TARGET, living == null ? null : living instanceof Player p ? p.entityId() : ((LivingEntity) living).id());
+    }
+
+    /** 호환 필드 리다이렉트 {@code attachedToEntity} 쓰기: 바닐라 대입처럼 필드만(동기화 값은 그대로 — 바닐라도 생성자 밖에서는 필드만 바꾼다). */
+    public void setAttachedToField(Object living) {
+        if (living != null && !(living instanceof Player) && !(living instanceof LivingEntity)) throw new IllegalArgumentException("not a living entity: " + living);
+        attached = living;
     }
 
     /** Paper World#spawn(FIREWORK) 는 새 FireworkRocketEntity(level, x, y, z, 빈 아이템) — 빈 NBT 로 읽으면 0 이 되는 수명을 그 생성자처럼 정한다(비행 시간 1, 난수 소비 같음). */
+    public void stillForSpawn() {   // Paper World#spawn(randomizeData=false): 정해진 속도·수명
+        setDeltaMovement(0.0, 0.05, 0.0);
+        lifetime = 16;
+    }
+
     public void applyNewObjectDefaults() { lifetime = 10 + random.nextInt(6) + random.nextInt(7); }
 
     public int life() { return life; }
@@ -75,7 +88,23 @@ public class FireworkRocketEntity extends Projectile {
         return new double[] {vx + (lx * 0.1 + (lx * 1.5 - vx) * 0.5), vy + (ly * 0.1 + (ly * 1.5 - vy) * 0.5), vz + (lz * 0.1 + (lz * 1.5 - vz) * 0.5)};
     }
 
-    /** LivingEntity.getHandHoldingItemAngle(로켓): 주 손(로켓이 다른 손에만 있으면 그 손) 쪽 yaw ±80° 시선의 절반. */
+    /**
+     * 붙은 생물(플레이어 아닌)을 따라간다 — 바닐라 tick 의 attachedToEntity 갈래: 겉날개 비행이면 시선 쪽으로 그 생물을 가속하고, 그 자리로 옮기고
+     * 그 생물의 속도를 받는다. 그 생물이 다른 region 이면(경계를 막 넘은 틱) 그 상태를 만지지 않고 이번 틱은 제자리에 둔다 — 다음 틱 같은 region 이 되면 다시 따라간다.
+     */
+    private void followLiving(LivingEntity le) {
+        if (le.level() != level) return;
+        if (le.isFallFlyingFlag()) {
+            double[] look = org.domi.furnace.server.block.Clip.viewVector(le.xRot(), le.yRot());
+            double[] v = boost(le.vx(), le.vy(), le.vz(), look[0], look[1], look[2]);
+            le.setDeltaMovement(v[0], v[1], v[2]);
+        }
+        // 손 자리 보정은 없다 — 바닐라 Entity.getHandHoldingItemAngle 은 플레이어가 아니면 0
+        setPos(le.x(), le.y(), le.z());
+        setDeltaMovement(le.vx(), le.vy(), le.vz());
+    }
+
+    /** Entity.getHandHoldingItemAngle(로켓): 주 손(로켓이 다른 손에만 있으면 그 손) 쪽 yaw ±80° 시선의 절반(플레이어만 — 다른 생물은 0). */
     private static double[] handAngle(Player p) {
         var inv = p.inventory();
         boolean main = "minecraft:firework_rocket".equals(ItemTools.itemName(inv.get(36 + inv.selected())));
@@ -115,8 +144,9 @@ public class FireworkRocketEntity extends Projectile {
         if (entityData.get(DATA_ATTACHED_TO_TARGET) != null) {
             // 붙은 플레이어의 상태는 같은 region 스레드일 때만 바꾼다. 다른 region 이면 위치(volatile)만 따라가
             // 다음 틱 handOffEntities 가 로켓을 플레이어 region 으로 넘긴다(그 사이 가속은 빠진다).
-            Player p = attached;
-            if (p != null && p.currentLevel != level) {
+            Player p = attached instanceof Player x ? x : null;
+            if (attached instanceof LivingEntity le) followLiving(le);
+            else if (p != null && p.currentLevel != level) {
                 setPos(p.x(), p.y(), p.z());
                 double[] m = p.knownMovement();
                 setDeltaMovement(m[0], m[1], m[2]);
@@ -194,18 +224,25 @@ public class FireworkRocketEntity extends Projectile {
         List<?> ex = explosions();
         float amount = ex.isEmpty() ? 0.0F : 5.0F + ex.size() * 2;
         if (amount <= 0.0F) return;
-        Player p = attached;
-        if (p != null) {   // 붙은 대상은 거리·시야 없이 전부 — 플레이어 소유 스레드에서
+        Object attachedNow = attached;
+        Damage src = new Damage("fireworks", false, true, false);
+        if (attachedNow instanceof Player p) {   // 붙은 대상은 거리·시야 없이 전부 — 플레이어 소유 스레드에서
             Rider owner = getOwner() instanceof Rider r ? r : null;
-            var src = org.domi.furnace.server.entity.damage.DamageSource.by(
+            var ps = org.domi.furnace.server.entity.damage.DamageSource.by(
                     org.domi.furnace.server.entity.damage.DamageType.byKey("fireworks"), this, owner);
             float a = amount;
-            p.runOnOwner(() -> p.vitals().hurt(src, a));
+            p.runOnOwner(() -> p.vitals().hurt(ps, a));
+        } else if (attachedNow instanceof LivingEntity le) {
+            var owner = getOwner();
+            if (le.level() == level) le.hurtByVia(src, amount, owner, this);
+            else {   // 다른 region 의 생물은 그 주인 스레드에서(엔티티 작업 대기열 — 다음 틱)
+                float a = amount;
+                le.apiTasks().schedule(() -> le.hurtByVia(src, a, owner, this), null, 1L, -1L);
+            }
         }
-        Damage src = new Damage("fireworks", false, true, false);
         AABB box = boundingBox().inflate(5.0);
         for (Entity e : level.getEntities(this, box, en -> en instanceof LivingEntity)) {
-            if ((Object) e == p) continue;   // 바닐라: living != attachedToEntity (붙은 대상은 위에서 따로 맞았다)
+            if ((Object) e == attachedNow) continue;   // 바닐라: living != attachedToEntity (붙은 대상은 위에서 따로 맞았다)
             double d = (e.x() - x()) * (e.x() - x()) + (e.y() - y()) * (e.y() - y()) + (e.z() - z()) * (e.z() - z());
             if (d > 25.0 || !canSee(e.x(), e.y(), e.z()) && !canSee(e.x(), e.y() + 0.5 * e.bbHeight(), e.z())) continue;
             ((LivingEntity) e).hurtByVia(src, amount * (float) Math.sqrt((5.0 - Math.sqrt(d)) / 5.0), getOwner(), this);

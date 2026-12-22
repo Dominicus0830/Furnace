@@ -259,6 +259,7 @@ dependencies {
     compileOnly("org.slf4j:slf4j-api:2.0.16")
     // Plugin#getLog4JLogger 의 반환형(서버·바닐라 판이 log4j-api 를 싣는다)
     compileOnly("org.apache.logging.log4j:log4j-api:2.22.1")
+    compileOnly("org.apache.logging.log4j:log4j-core:2.22.1")   // 서버 로그를 log4j-core 루트에 잇는 다리(compat.log, 플러그인이 log4j 를 쓸 때만 공유 로더에 올라온다)
     // N3 1단계: 패킷 등록부 shim 의 형식 인자(ByteBuf)·서버 소켓 채널 목록(ChannelFuture). 서버가 netty 를 싣고 있다.
     compileOnly("io.netty:netty-codec:4.1.115.Final")   // transport·buffer 를 함께 끌어온다
     // T-212: NMS GsonHelper(FAWE 옛 도식 변환기)의 서명이 Gson 형식을 받는다. 서버가 gson 을 싣고 있다(Paper 도 플러그인에 gson 을 준다).
@@ -287,6 +288,7 @@ dependencies {
     testImplementation(project(":furnace-test"))
     testImplementation("org.slf4j:slf4j-api:2.0.16")
     testImplementation("org.apache.logging.log4j:log4j-api:2.22.1")
+    testImplementation("org.apache.logging.log4j:log4j-core:2.22.1")
     testImplementation("net.md-5:bungeecord-chat:1.20-R0.2")
     testImplementation("ch.qos.logback:logback-classic:1.5.12")   // H4: 서버 로그의 예외를 모아 플러그인 실패 원인을 읽는다
     testImplementation(platform("org.junit:junit-bom:6.0.0"))
@@ -503,9 +505,12 @@ val fullShellsDataSlots = rootProject.layout.projectDirectory.file("furnace-serv
 val fullShellsPaperJar = file("$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar")
 val fullShellsVanillaJar = file("$fullShellsCache/$mcVersion/work/server-mojmap.jar")   // 바닐라 몸통 꾸러미(모양 격자 — BodyCopies.VANILLA_BODIED)
 val noBodyCopies = providers.gradleProperty("noBodyCopies").map { it != "false" }.orElse(false)
+// 측정용: 막힌 몸통의 모든 이유를 body-copies-all-reasons.txt 에(BodyCopies.ALL_REASONS_PROP). 생성 결과는 같다
+val bodyCopiesAllReasons = providers.gradleProperty("bodyCopiesAllReasons").map { it != "false" }.orElse(false)
 val bodyCopiesArgs = CommandLineArgumentProvider {
     if (noBodyCopies.get()) listOf("-Dfurnace.copies.off=true")
-    else listOf("-Dfurnace.copies.paperJar=" + fullShellsPaperJar.absolutePath, "-Dfurnace.copies.vanillaJar=" + fullShellsVanillaJar.absolutePath)
+    else listOf("-Dfurnace.copies.paperJar=" + fullShellsPaperJar.absolutePath, "-Dfurnace.copies.vanillaJar=" + fullShellsVanillaJar.absolutePath,
+        "-Dfurnace.copies.allReasons=" + bodyCopiesAllReasons.get())
 }
 val generateFullShells by tasks.registering(JavaExec::class) {
     group = "build"
@@ -534,6 +539,7 @@ val generateFullShells by tasks.registering(JavaExec::class) {
     inputs.files(fullShellsPaperJar).optional().withPathSensitivity(PathSensitivity.NONE)
     inputs.files(fullShellsVanillaJar).optional().withPathSensitivity(PathSensitivity.NONE)
     inputs.property("noBodyCopies", noBodyCopies)
+    inputs.property("bodyCopiesAllReasons", bodyCopiesAllReasons)
     jvmArgumentProviders.add(bodyCopiesArgs)
     val writeFp = providers.gradleProperty("fullShellsFpWrite").isPresent
     argumentProviders.add(CommandLineArgumentProvider {
@@ -649,7 +655,7 @@ tasks.register<Test>("fullShellsTest") {
     jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dfurnace.fullShells.compatJar=" + tasks.jar.get().archiveFile.get().asFile.absolutePath) })
     // 실제 실행과 같은 모양의 따로 된 로더: 껍데기 jar(합친 손 shim 이 이긴다, T-261) → 호환 jar → 호환 실행 의존 → 서버 제공 라이브러리 → 바닐라 라이브러리(부모는 플랫폼 로더)
     jvmArgumentProviders.add(CommandLineArgumentProvider {
-        // 바닐라의 log4j→slf4j 백엔드(log4j-slf4j2-impl)는 Furnace 가 싣지 않는다 — 서버 제공 log4j-to-slf4j 와 함께 있으면 로그 초기화가 실패한다
+        // 바닐라의 slf4j→log4j 백엔드(log4j-slf4j2-impl)는 Furnace 가 싣지 않는다 — 서버 slf4j 는 logback 이고, log4j 는 호환 다리(compat.log)가 서버 로그에 잇는다
         val libs = fileTree(fullShellsLibs) { include("**/*.jar"); exclude("**/log4j-slf4j2-impl-*.jar") }.files.sorted()
         val cp = listOf(fullShellsJar.get().archiveFile.get().asFile, tasks.jar.get().archiveFile.get().asFile) +
             fullShellsMain.runtimeClasspath.files.filter { it.isFile } + fullShellsServerLibs.files + libs +

@@ -170,7 +170,7 @@ public final class MobItemUse {
             double d0 = e.x() + (r.nextDouble() - 0.5) * 16.0;
             double d1 = Math.clamp(e.y() + (double) (r.nextInt(16) - 8), (double) min, (double) max);
             double d2 = e.z() + (r.nextDouble() - 0.5) * 16.0;
-            if (e.isPassenger()) e.stopRiding();
+            if (e.isPassenger()) Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
             Vec3 old = new Vec3(e.x(), e.y(), e.z());
             if (e.randomTeleport(d0, d1, d2, true)) {
                 level.gameEvent(GameEvent.TELEPORT, old, GameEventContext.of(e));

@@ -51,6 +51,12 @@ public interface BlockData extends Cloneable {
     boolean requiresCorrectToolForDrops();
 
     /** tool 이 이 상태의 맞는 도구인가(맞는 도구가 필요 없는 블록이면 항상 참). */
+    /** Paper: 도구로 이 블록 상태를 캘 때의 속도(효율 인챈트 없이). */
+    default float getDestroySpeed(org.bukkit.inventory.ItemStack itemStack) { return getDestroySpeed(itemStack, false); }
+
+    /** Paper: 도구로 이 블록 상태를 캘 때의 속도. considerEnchants 면 효율 인챈트를 더한다. */
+    float getDestroySpeed(org.bukkit.inventory.ItemStack itemStack, boolean considerEnchants);
+
     boolean isPreferredTool(org.bukkit.inventory.ItemStack tool);
 
     /** 빈 세계에서 그 면이 support 를 받칠 만큼 단단한가. face 는 6방향만. */

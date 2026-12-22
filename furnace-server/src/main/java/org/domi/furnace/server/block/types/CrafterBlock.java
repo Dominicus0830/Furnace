@@ -115,6 +115,10 @@ public class CrafterBlock extends BaseEntityBlock {
             level.levelEvent(null, 1050, pos, 0);
             return;
         }
+        if (level.gameEvents().has(org.domi.furnace.api.event.block.CrafterCraftEvent.class)) {   // Paper CrafterCraftEvent
+            result = level.gameEvents().crafterCraft(level.dimension(), pos, entry.id(), be.items.clone(), result);
+            if (result == null) return;
+        }
         be.setCraftingTicksRemaining(6);
         level.setBlock(pos, CRAFTING.with(state, true), 2);
         result = org.domi.furnace.server.map.MapItems.postProcess(result);   // onCraftedBySystem

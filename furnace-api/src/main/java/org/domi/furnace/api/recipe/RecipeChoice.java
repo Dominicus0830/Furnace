@@ -46,6 +46,23 @@ public sealed interface RecipeChoice {
         }
     }
 
+    /**
+     * base 에 든 아이템 중 test 가 참인 것만(Furnace 전용). 예: 내구도와 상관없이 표시(영속 데이터)만 보는 재료. test 는 제작·화로가 도는 region
+     * 스레드 어디서든 불리므로 상태를 바꾸지 않는 함수여야 한다(던지면 거짓). 레시피 북의 표시와 자동 채우기는 base 로 판단한다.
+     * Matching 은 {@link Any} 안에 넣을 수 없다.
+     */
+    record Matching(RecipeChoice base, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> test) implements RecipeChoice {
+        public Matching {
+            Objects.requireNonNull(base, "base");
+            Objects.requireNonNull(test, "test");
+            if (base instanceof Matching) throw new IllegalArgumentException("a matching choice cannot wrap another matching choice");
+        }
+    }
+
+    static RecipeChoice matching(RecipeChoice base, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> test) {
+        return new Matching(base, test);
+    }
+
     /** 비어 있는 재료(그 칸에는 아무것도 놓지 않는다). 대장장이 작업대 칸에만 쓴다. */
     RecipeChoice NONE = new Any(List.of());
 

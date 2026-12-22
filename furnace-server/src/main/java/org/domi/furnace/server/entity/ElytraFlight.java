@@ -114,7 +114,7 @@ public final class ElytraFlight {
 
     /** ItemStack.hurtAndBreak(1, player, CHEST): 무한 재료면 그대로, 내구성 확률, 부서지면 entity_event 50. */
     private static void hurtChest(Player p, ChunkLevel level, ItemStack chest) {
-        if (Shields.hurtAndBreak(p, CHEST_SLOT, chest, 1, level == null ? null : level.random())) {
+        if (Shields.hurtAndBreak(p, CHEST_SLOT, chest, 1, level == null ? null : level.random(), org.domi.furnace.api.event.entity.ItemDamageCause.ELYTRA_GLIDE, null)) {
             var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) 50);
             p.send(ev);
             p.vitals().broadcastToTrackers(ev);

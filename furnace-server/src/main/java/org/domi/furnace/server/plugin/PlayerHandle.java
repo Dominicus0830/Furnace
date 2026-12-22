@@ -600,6 +600,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public java.util.Optional<org.domi.furnace.api.entity.Entity> vehicle() {
+        var v = p.vehicle();
+        return v == null ? java.util.Optional.empty() : java.util.Optional.of(EntityHandle.of(host, v));
+    }
+
+    @Override
     public void setShoulderEntity(boolean left, org.domi.furnace.api.nbt.NbtCompound tag) {
         org.domi.furnace.server.entity.PlayerShoulders.set(p, left, tag == null ? new org.domi.furnace.server.net.io.nbt.NbtCompound() : ApiNbt.toServer(tag));
     }
@@ -1007,7 +1013,8 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
-    public java.util.concurrent.CompletableFuture<Boolean> openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force) {
+    public java.util.concurrent.CompletableFuture<Boolean> openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force,
+            org.domi.furnace.api.text.Text title) {
         java.util.Objects.requireNonNull(kind, "kind");
         var done = new java.util.concurrent.CompletableFuture<Boolean>();
         var ih = p.inventoryHost();
@@ -1015,7 +1022,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
             done.complete(false);
             return done;
         }
-        ih.openBlockMenu(kind, x, y, z, force, done);
+        ih.openBlockMenu(kind, x, y, z, force, title, done);
         return done;
     }
 
@@ -1122,6 +1129,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public String openContainerType() {
         var m = p.containerMenu();
         return m == null || m == p.inventoryMenu() ? null : ApiConvert.menuType(m);
+    }
+
+    @Override
+    public org.domi.furnace.api.text.Text openContainerTitle() {
+        var m = p.containerMenu();
+        return m == null || m == p.inventoryMenu() ? null : m.titleText;
     }
 
     @Override
@@ -1725,6 +1738,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void setAir(int ticks) { p.vitals().setAir(ticks); }
 
     @Override
+    public void knockback(double strength, double x, double z) { onOwner(() -> { p.knockback(strength, x, z); return null; }); }
+
+    @Override
     public int maxAir() { return p.vitals().maxAir(); }
 
     @Override
@@ -1906,6 +1922,21 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public void swing(boolean offHand) { onOwner(() -> { p.swing(offHand ? 1 : 0, true); return null; }); }
+
+    @Override
+    public void damageEquipment(String slot, int amount) {
+        onOwner(() -> {
+            if (p.currentLevel != null) org.domi.furnace.server.entity.EnchantEffects.damageSlotByApi(p.currentLevel, p, slot, amount);
+            return null;
+        });
+    }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack damageItemStack(org.domi.furnace.api.item.ItemStack stack, int amount) {
+        if (p.currentLevel == null) return stack;   // 월드에 없는 플레이어는 깎지 않는다
+        return onOwner(() -> ApiConvert.item(org.domi.furnace.server.entity.EnchantEffects.damageStackByApi(p.currentLevel, p, ApiConvert.item(stack), amount),
+                host.core().world().itemRegistry())).join();
+    }
 
     /** Paper: broadcastAndSend — 본인과 보는 플레이어. */
     @Override

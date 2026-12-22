@@ -21,4 +21,19 @@ public interface StatsInternals {
      * 같은 값으로(Paper CraftStatistic.setStatistic 의 forAllObjectives). 모르는 통계는 무시.
      */
     void set(UUID player, String stat, int value);
+
+    /** 그 플레이어의 모든 통계(값이 있는 것만, 서버 안쪽 이름 → 값). 호환 계층 NMS StatsCounter.stats 보기가 읽는다. */
+    java.util.Map<String, Integer> all(UUID player);
+
+    /** 클라이언트에 아직 안 보낸(바뀐) 통계 이름. 접속하지 않은 플레이어는 늘 빈 목록. */
+    java.util.List<String> dirty(UUID player);
+
+    /** 그 통계를 바뀐 것으로 표시한다(바닐라 {@code dirty.add}). 접속하지 않은 플레이어는 무시. */
+    void markDirty(UUID player, String stat);
+
+    /** 바뀐 표시를 모두 지운다(바닐라 {@code dirty.clear}). 접속하지 않은 플레이어는 무시. */
+    void clearDirty(UUID player);
+
+    /** 그 플레이어의 통계 파일(world/stats/&lt;uuid&gt;.json). 저장 폴더가 없는 서버(시험)는 null. */
+    java.nio.file.Path file(UUID player);
 }

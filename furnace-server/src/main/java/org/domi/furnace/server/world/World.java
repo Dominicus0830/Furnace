@@ -212,6 +212,13 @@ public final class World {
     /** 내렸는가(다시 쓰지 않는다). */
     public boolean isUnloaded() { return unloaded; }
 
+    /** 플러그인 틱 구역(API TickZones)의 이 차원 몫 — 바꾸는 쪽은 통째로 갈아 끼우고, region 틱은 머리에서 한 번 읽는다. */
+    private volatile TickZoneSet tickZones = TickZoneSet.EMPTY;
+
+    public TickZoneSet tickZones() { return tickZones; }
+
+    public void tickZones(TickZoneSet zones) { this.tickZones = zones == null ? TickZoneSet.EMPTY : zones; }
+
     /**
      * 추가 월드 내리기의 마지막 단계: 게임 틱을 끄고 region 작업 스레드를 닫고 스케줄러 종료 훅에서 뗀다. 저장은 부르는 쪽이 먼저 끝낸다.
      * 이 뒤 이 월드에 넣는 작업은 받아들여지지 않는다.
@@ -317,6 +324,7 @@ public final class World {
         for (long k : f.sortedKeys()) {
             ChunkPos cp = new ChunkPos(ForcedChunks.xOf(k), ForcedChunks.zOf(k));
             runAtChunk(cp, r -> r.loadChunk(cp));
+            loadLevel31Ring(cp.x(), cp.z(), cp.x(), cp.z());
         }
     }
 
@@ -358,9 +366,18 @@ public final class World {
         return c == null ? null : c.loadToken();
     }
 
-    void putChunk(int cx, int cz, ChunkColumn c) { chunks.put(mapKey(Regionizer.chunkKey(cx, cz)), c); }
+    void putChunk(int cx, int cz, ChunkColumn c) {
+        chunks.put(mapKey(Regionizer.chunkKey(cx, cz)), c);
+        chunkSetVersion.incrementAndGet();
+    }
 
-    void removeChunk(int cx, int cz) { chunks.remove(mapKey(Regionizer.chunkKey(cx, cz))); }
+    /** 로드된 청크 집합이 바뀔 때마다 는다(Region.readyLevel 기억을 버리는 신호). 여러 region 스레드가 올리므로 원자적으로. */
+    final java.util.concurrent.atomic.AtomicLong chunkSetVersion = new java.util.concurrent.atomic.AtomicLong();
+
+    void removeChunk(int cx, int cz) {
+        chunks.remove(mapKey(Regionizer.chunkKey(cx, cz)));
+        chunkSetVersion.incrementAndGet();
+    }
 
     CompletableFuture<ChunkColumn> loadingChunk(long key) { return loading.get(mapKey(key)); }
 
@@ -861,6 +878,7 @@ public final class World {
         if (prev != Long.MIN_VALUE && now - prev < Math.max(1, autosaveTicks / 2)) return;
         if (!lastDiskLog.compareAndSet(prev, now)) return;
         if (!(worldSource instanceof AnvilWorldSource anvil) || ioPool == null) return;
+        if (anvil.store().backend() != null) return;   // 플러그인 저장 백엔드 — 디스크 크기가 뜻이 없다
         long[] lane = ioLanes == null ? new long[2] : ioLanes.drainStats();
         java.nio.file.Path dir = anvil.store().regionDir();
         ioPool.execute(() -> {
@@ -977,6 +995,8 @@ public final class World {
                 synchronized (anvil.entityLock(chunkX, chunkZ)) {
                     return anvil.readEntities(chunkX, chunkZ);
                 }
+            } catch (org.domi.furnace.server.world.anvil.StorageBackendException e) {
+                throw e;   // 플러그인 백엔드: 빈 엔티티로 올려 덮어쓰지 않게 실패로 넘긴다(Region.loadEntities)
             } catch (Exception e) {
                 org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.entity-read-failed", chunkX, chunkZ), e);
                 return null;
@@ -1680,11 +1700,12 @@ public final class World {
      */
     private CompletableFuture<byte[]> startBodySerialization(ChunkPos cp, ChunkColumn col, boolean speculative, boolean prefetchPath) {
         // 스냅샷(약 390KB)은 본문 직렬화에만 쓰므로 컬럼에 붙들어 두지 않는다 — 본문 캐시가 그 뒤를 대신한다.
-        ChunkSnapshot snapshot = ChunkSnapshot.of(cp.x(), cp.z(), col);
+        ChunkSnapshot snapshot = ChunkSnapshot.forClient(cp.x(), cp.z(), col);
         bodySnapshots.incrementAndGet();
         // 스냅샷과 같은 동기 구간에서 수정 카운터를 잡는다 — 풀 직렬화가 도는 동안 편집이 끼면
-        // 카운터가 달라져 낡은 본문을 캐시에 넣지 않는다.
+        // 카운터가 달라져 낡은 본문을 캐시에 넣지 않는다. 사용자 블록 모양 세대도 같이(등록이 바뀌면 넣지 않는다).
         long version = col.modCount();
+        int looks = org.domi.furnace.server.block.CustomBlockHooks.epoch();
         BodyJob f = new BodyJob(speculative);
         col.inflightSerializedBody(f);
         // 결과(성공·실패)는 주인 스레드 태스크 안에서 진행 표시를 내린 뒤 완료한다 — 그 뒤 요청이 끝난(실패한)
@@ -1710,7 +1731,7 @@ public final class World {
             return submitAtChunk(cp, r2 -> {
                 if (ChunkTrace.ON && traceSer[1] != 0L) ChunkTrace.nanos("hop.ser", System.nanoTime() - traceSer[1]);
                 if (col.inflightSerializedBody() == f) col.inflightSerializedBody(null);
-                if (ex == null && col.modCount() == version) col.cachedSerializedBody(body);
+                if (ex == null && col.modCount() == version && org.domi.furnace.server.block.CustomBlockHooks.epoch() == looks) col.cachedSerializedBody(body, looks);
                 return body;
             }).whenComplete((body2, ex2) -> {
                 if (ex != null) f.completeExceptionally(ex);
@@ -1792,7 +1813,8 @@ public final class World {
             col.lightWaits(0);
             try {
                 bodySnapshots.incrementAndGet();
-                col.cachedSerializedBody(serializeChunkBody(ChunkSnapshot.of(cp.x(), cp.z(), col)));
+                int looks = org.domi.furnace.server.block.CustomBlockHooks.epoch();
+                col.cachedSerializedBody(serializeChunkBody(ChunkSnapshot.forClient(cp.x(), cp.z(), col)), looks);
             } catch (RuntimeException e) {
                 // 실패하면 캐시 없이 보낸다 — 배치 안의 예전 경로(serializedChunkBody)가 다시 해 보고 실패를 기록한다
                 org.slf4j.LoggerFactory.getLogger(World.class).warn(Lang.t("world.chunk-body-serialize-failed", cp), e);
@@ -2158,6 +2180,7 @@ public final class World {
         if (changed && forced) {
             ChunkPos cp = new ChunkPos(cx, cz);
             runAtChunk(cp, r -> r.loadChunk(cp));
+            loadLevel31Ring(cx, cz, cx, cz);   // 레벨 31: 둘레 2 까지 FULL
         }
         return changed;
     }
@@ -2224,6 +2247,7 @@ public final class World {
                 }
             }
         }
+        if (ticking) loadLevel31Ring(minCx, minCz, maxCx, maxCz);
         return CompletableFuture.allOf(loads.toArray(new CompletableFuture[0]));
     }
 
@@ -2247,6 +2271,29 @@ public final class World {
 
     /** 플러그인 티켓이 그 청크에 엔티티·블록 엔티티 틱을 주는가. */
     boolean pluginTicking(int cx, int cz) { return !pluginTicking.isEmpty() && pluginTicking.containsKey(Regionizer.chunkKey(cx, cz)); }
+
+    /** 엔티티 틱 단계를 주는 플러그인 티켓이 하나라도 있는가. */
+    boolean anyPluginTicking() { return !pluginTicking.isEmpty(); }
+
+    /**
+     * 레벨 31 티켓(/forceload·플러그인 ticking 티켓)이 FULL 로 올리는 둘레(바닐라: 레벨이 청크마다 +1 씩 번져 거리 2 가 33 = FULL)를 올린다.
+     * 그래야 그 청크가 블록 틱(둘레 1)·엔티티 틱(둘레 2) 단계에 오른다(Region.readyLevel). 안 내리는 것은 Region 퇴출 판정(ticking31Within)이 맡는다.
+     * 기다리지 않는다 — 플러그인이 받는 Future 는 티켓 칸 자체만 기다린다(Paper addPluginChunkTicket 도 둘레를 기다리지 않는다).
+     */
+    private void loadLevel31Ring(int minCx, int minCz, int maxCx, int maxCz) {
+        if (unloaded) return;
+        for (int cz = minCz - 2; cz <= maxCz + 2; cz++) {
+            for (int cx = minCx - 2; cx <= maxCx + 2; cx++) {
+                if (cx >= minCx && cx <= maxCx && cz >= minCz && cz <= maxCz) continue;
+                ChunkPos cp = new ChunkPos(cx, cz);
+                try {
+                    runAtChunk(cp, r -> r.loadChunk(cp));
+                } catch (RuntimeException e) {   // 닫히는 중
+                    log.debug("loading ticket ring chunk {} failed", cp, e);
+                }
+            }
+        }
+    }
 
     /** Entity.placePortalTicket: 그 칸 청크에 포털 티켓(거리 3, 300틱). */
     public void placePortalTicket(int blockX, int blockZ) { addTicket(blockX >> 4, blockZ >> 4, 3, 300); }

@@ -174,7 +174,7 @@ public abstract class HangingEntity extends Entity {
     public abstract void playPlacementSound();
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source)) return false;
         if (!isRemoved()) {
             var cause = source.explosion() ? HangingBreakEvent.Cause.EXPLOSION : attacker != null ? HangingBreakEvent.Cause.ENTITY : HangingBreakEvent.Cause.DEFAULT;
@@ -186,7 +186,7 @@ public abstract class HangingEntity extends Entity {
         return true;
     }
 
-    @Override public boolean hurt(Damage source, float amount) { return hurtBy(source, amount, null); }
+    @Override protected boolean hurtBody(Damage source, float amount) { return hurtBy(source, amount, null); }
 
     @Override
     public boolean skipAttackInteraction(Player attacker) {
@@ -202,7 +202,7 @@ public abstract class HangingEntity extends Entity {
 
     /** 걸이 엔티티는 움직임으로 밀리면 떨어진다. */
     @Override
-    public void move(int mover, double dx, double dy, double dz) {
+    protected void moveBody(int mover, double dx, double dy, double dz) {
         if (!isRemoved() && dx * dx + dy * dy + dz * dz > 0.0) {
             if (!level.gameEvents().hangingBreak(this, HangingBreakEvent.Cause.PHYSICS, null) || isRemoved()) return;
             kill();

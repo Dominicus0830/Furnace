@@ -29,7 +29,8 @@ import org.slf4j.LoggerFactory;
  *       접미사를 실행 때 푼다. {@code Class.forName(String)} 은 호출자 민감이라 부른 클래스를 상수로 넘긴다), NMS 이름을 담은 클래스의
  *       {@code Class#getDeclaredField} 류·{@code Lookup#find*}({@link NmsReflect}, 없으면 경고 한 번 뒤 원래 예외).</li>
  *   <li>Paper 가 옛 플러그인을 위해 바꿔 주는 Bukkit 필드 이름({@link ApiRenames} — 예: {@code ItemFlag.HIDE_POTION_EFFECTS} →
- *       {@code HIDE_ADDITIONAL_TOOLTIP})과 그 {@code valueOf}.</li>
+ *       {@code HIDE_ADDITIONAL_TOOLTIP})과 그 {@code valueOf}, 클래스에서 인터페이스가 된 Bukkit 형의 호출({@link ApiInterfaces} — 예: 옛
+ *       {@code InventoryView} 의 {@code INVOKEVIRTUAL} → {@code INVOKEINTERFACE}).</li>
  *   <li>옵션 {@code version-package=versioned} 이면 {@code Class#getName}·{@code getPackageName}·{@code Package#getName} → 접미사를 붙여 읽는 다리.</li>
  *   <li>NMS 청크 거울 쓰기 장벽(N2b-4): 참조 배열 {@code VarHandle} 쓰기({@link NmsArrays} — NMS 이름 힌트가 없는 클래스에도, FAWE 의 섹션 CAS 는
  *       worldedit-core 에 있다)와, NMS 이름 힌트가 있는 클래스의 {@code Field.get}(앞)·{@code Field.set*}(뒤, 범주 1 값)({@link NmsReflect#beforeFieldGet}·
@@ -60,17 +61,21 @@ public final class NmsClassTransformer implements ClassTransformer {
      * @param versionedPackage {@code plugins.compat.nms.version-package=versioned} — 플러그인이 읽는 CraftBukkit 이름에 버전 접미사를 붙인다
      * @param spigot           Spigot 이름 → Mojang 이름 대응표(H7d, {@code plugins.compat.nms.spigot-mappings}). null 이면 바꾸지 않는다.
      *                         있어도 매니페스트가 Mojang 이름이라고 밝힌 jar 에는 쓰지 않는다
+     * @param reflectOnly      true 면 {@code spigot} 대응표를 클래스·멤버 이름 바꾸기에는 쓰지 않고 문자열 리플렉션 조회(Class#getDeclaredMethod 등)에만 쓴다
+     *                         (paper-plugin.yml 만 있고 이름 공간이 없는 jar — Paper 도 이름 바꾸기는 건너뛰고 리플렉션 재작성만 건다)
      */
-    public record Options(boolean strict, boolean versionedPackage, SpigotMappings spigot) {
+    public record Options(boolean strict, boolean versionedPackage, SpigotMappings spigot, boolean reflectOnly) {
         public static final Options DEFAULT = new Options(false, false, null);
 
+        public Options(boolean strict, boolean versionedPackage, SpigotMappings spigot) { this(strict, versionedPackage, spigot, false); }
+
         /** Spigot 이름 대응표 없이. */
-        public Options(boolean strict, boolean versionedPackage) { this(strict, versionedPackage, null); }
+        public Options(boolean strict, boolean versionedPackage) { this(strict, versionedPackage, null, false); }
     }
 
     /** 이 바이트 조각이 하나도 없으면 바꿀 것이 없다(상수 풀의 UTF-8 이름을 바로 훑는다). */
     private static final String[] NEEDLES = utf8(concat(new String[]{CraftNames.VERSIONED_INTERNAL, "forName", "loadClass", "findClass", "net/minecraft/",
-            "org/bukkit/craftbukkit/", VARHANDLE}, ApiRenames.OWNERS));
+            "org/bukkit/craftbukkit/", VARHANDLE}, concat(ApiRenames.OWNERS, ApiInterfaces.OWNERS)));
     /** 리플렉션 멤버 다리는 NMS 이름(리터럴 조각 포함)을 담은 클래스에만 건다 — 일반 플러그인 코드의 리플렉션은 건드리지 않는다. */
     private static final String[] NMS_HINTS = utf8("minecraft", "craftbukkit");
     private static final String[] NAME_READS = utf8("getName", "getPackageName");
@@ -101,7 +106,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         this.own = own;
         this.options = options;
         this.symbols = symbols;
-        this.spigot = options.spigot() == null ? null : new SpigotRemapper(options.spigot(), symbols, own,
+        this.spigot = options.spigot() == null || options.reflectOnly() ? null : new SpigotRemapper(options.spigot(), symbols, own,
                 jar == null ? null : new RawHeads(jar, own)::head);   // 원래 이름 머리 — 물려받은 NMS 멤버 이름 바꾸기
         this.heads = new JarHeads(jar, own, spigot);
     }
@@ -117,11 +122,13 @@ public final class NmsClassTransformer implements ClassTransformer {
      */
     public static NmsClassTransformer forJar(String plugin, Path jar, Options options, java.util.function.Supplier<SpigotMappings> lateSpigot) {
         NmsCompatReport report;
+        boolean reflectJar;   // Spigot 이름 jar 가 아니어도 NMS 이름을 담아 문자열 리플렉션 조회에 대응표가 필요하다
         try {
             NmsCompatReport.Read read = NmsCompatReport.read(jar);
-            if (options.spigot() == null && lateSpigot != null && read.needsSpigotMappings()) {
+            reflectJar = read.needsReflectMappings() && !read.needsSpigotMappings();
+            if (options.spigot() == null && lateSpigot != null && (read.needsSpigotMappings() || read.needsReflectMappings())) {
                 SpigotMappings late = lateSpigot.get();
-                if (late != null) options = new Options(options.strict(), options.versionedPackage(), late);
+                if (late != null) options = new Options(options.strict(), options.versionedPackage(), late, reflectJar);
             }
             report = NmsCompatReport.analyze(plugin, read, NmsSymbols.RUNTIME, options.spigot());
         } catch (IOException e) {
@@ -130,7 +137,10 @@ public final class NmsClassTransformer implements ClassTransformer {
             return new NmsClassTransformer(plugin, Set.of(), new Options(options.strict(), options.versionedPackage()), NmsSymbols.RUNTIME, null);
         }
         // 매니페스트가 Mojang 이름이라고 밝힌 jar 는 바꾸지 않는다(Paper 와 같다)
-        if (options.spigot() != null && !report.spigotMapped()) options = new Options(options.strict(), options.versionedPackage());
+        if (options.spigot() != null && !report.spigotMapped() && !options.reflectOnly()) {
+            options = reflectJar ? new Options(options.strict(), options.versionedPackage(), options.spigot(), true)
+                    : new Options(options.strict(), options.versionedPackage());
+        }
         SpigotMappings.register(plugin, options.spigot());
         report.log();
         if (options.strict() && report.unsupported() > 0) {
@@ -148,7 +158,13 @@ public final class NmsClassTransformer implements ClassTransformer {
     public byte[] transform(ClassFiles files, String className, byte[] bytes) {
         String hay = latin1(bytes);   // 문턱 조각 찾기는 이 한 벌로(복사 한 번)
         boolean names = options.versionedPackage() && contains(hay, NAME_READS);
-        if (!contains(hay, NEEDLES) && !names && !mayRedirect(hay, bytes)) return null;
+        // Spigot 이름 jar 는 NMS 이름이 없는 일반 도우미 클래스(예: Reflex.getMethod(Class, String, ...))도 이름을 문자열로 받아 리플렉션하므로
+        // Paper 의 ReflectionRemapper 처럼 Class 멤버 호출을 모두 연다(런타임에 NMS 클래스일 때만 바꾸고 나머지는 이름 그대로)
+        boolean spigotMembers = spigot != null || (options.spigot() != null && options.reflectOnly());
+        boolean linkable = contains(hay, NEEDLES) || names || mayRedirect(hay, bytes);
+        if (!linkable && !(spigotMembers && callsRewrittenReflection(bytes))) return null;
+        // 이름 바꾸기 없이 리플렉션 조회만 옮기는 jar 는 리플렉션 호출만 갈아 끼운다 — 없는 클래스 리터럴을 NmsLinker 덫으로 바꾸면 Mojang·Spigot 이름을 차례로 시도하는 코드의 ClassNotFoundException 처리가 깨진다
+        boolean reflectionOnly = !linkable && spigot == null;
         boolean members = contains(hay, NMS_HINTS);
         ClassReader reader = new ClassReader(bytes);
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
@@ -202,8 +218,8 @@ public final class NmsClassTransformer implements ClassTransformer {
         }
         // Field.setLong·setDouble 걸개는 값(범주 2)을 지역 변수 하나에 잠시 둔다 — 그 메서드의 원래 maxLocals 뒤 칸(이름·서술자는 이름을 바꾼 뒤)
         Map<String, Integer> wideLocals = symbols.hasRedirects() && callsWideFieldSet(bytes) ? maxLocals(reader, remapper) : null;
-        ClassVisitor chain = new ReflectionRewriter(writer, changed, plugin, members, names, symbols.hasRedirects(), wideLocals);
-        chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads.with(files));
+        ClassVisitor chain = new ReflectionRewriter(new ApiInterfaces(writer, changed), changed, plugin, members, spigotMembers, names, symbols.hasRedirects(), wideLocals);
+        if (!reflectionOnly) chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads.with(files));
         if (pre != null) pre.accept(chain);
         else reader.accept(new ClassRemapper(chain, remapper), 0);
         if (!changed[0] && !changed[1] && !changed[2] && !changed[3]) return null;
@@ -505,6 +521,8 @@ public final class NmsClassTransformer implements ClassTransformer {
         private final boolean[] changed;
         private final String plugin;
         private final boolean members;
+        /** Spigot 이름 jar — Class 멤버 다리를 NMS 이름 문턱 없이 단다. */
+        private final boolean classMembers;
         private final boolean names;
         /** 필드 리다이렉트가 있다 — Field.get*·set*·Lookup 필드 핸들 걸개를 NMS 이름 문턱 없이 단다(설계 4.4). */
         private final boolean redirect;
@@ -514,12 +532,13 @@ public final class NmsClassTransformer implements ClassTransformer {
         /** Field.setLong·setDouble 이 있는 클래스의 메서드별 원래 maxLocals(없으면 null — 그 호출이 없다). */
         private final Map<String, Integer> wideLocals;
 
-        ReflectionRewriter(ClassVisitor next, boolean[] changed, String plugin, boolean members, boolean names, boolean redirect,
+        ReflectionRewriter(ClassVisitor next, boolean[] changed, String plugin, boolean members, boolean classMembers, boolean names, boolean redirect,
                 Map<String, Integer> wideLocals) {
             super(Opcodes.ASM9, next);
             this.changed = changed;
             this.plugin = plugin;
             this.members = members;
+            this.classMembers = classMembers;
             this.names = names;
             this.redirect = redirect;
             this.wideLocals = wideLocals;
@@ -685,7 +704,7 @@ public final class NmsClassTransformer implements ClassTransformer {
                         }
                     }
                     if (opcode == Opcodes.INVOKEVIRTUAL && owner.equals("java/lang/Class")) {
-                        if (members && CLASS_MEMBER_BRIDGES.contains(mname)) {
+                        if ((members || classMembers) && CLASS_MEMBER_BRIDGES.contains(mname)) {
                             bridge(REFLECT, mname, "(Ljava/lang/Class;" + desc.substring(1, desc.indexOf(')')) + S + desc.substring(desc.indexOf(')')));
                             return;
                         }

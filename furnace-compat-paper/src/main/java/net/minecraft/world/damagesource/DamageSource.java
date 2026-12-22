@@ -27,6 +27,8 @@ public class DamageSource {
     private boolean poison = false;
     private Entity customEventDamager = null;
     private boolean critical;
+    // Furnace: 서버 피해 걸개가 만든 출처의 원래 서버 값(T-237 — 같은 출처로 super.hurt 하면 그대로 쓴다)
+    private Object furnaceOrigin;
 
     public DamageSource(Holder<DamageType> type, Entity directEntity, Entity causingEntity, Vec3 position) {
         this.type = type;
@@ -155,6 +157,15 @@ public class DamageSource {
     public DamageType type() { return type.value(); }
 
     public Holder<DamageType> typeHolder() { return type; }
+
+    /** 호환 모듈 전용: 서버 피해 걸개가 만든 출처면 원래 서버 값, 아니면 null. */
+    public Object furnaceOrigin() { return furnaceOrigin; }
+
+    /** 호환 모듈 전용: 서버 피해 걸개가 만든 출처에 원래 서버 값을 단다. */
+    public DamageSource furnaceOrigin(Object origin) {
+        this.furnaceOrigin = origin;
+        return this;
+    }
 
     public boolean isCritical() { return critical; }
 

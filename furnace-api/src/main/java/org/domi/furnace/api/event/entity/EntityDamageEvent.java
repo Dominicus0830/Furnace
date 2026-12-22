@@ -24,6 +24,8 @@ public final class EntityDamageEvent extends EntityEvent implements Cancellable,
     private org.domi.furnace.api.world.BlockData damagerState;
     private Entity customDamager;
     private int flags;
+    private java.util.function.Supplier<org.domi.furnace.api.item.ItemStack> weaponSource;
+    private org.domi.furnace.api.item.ItemStack weapon;
 
     /** {@link #withSource} 의 표시: 휩쓸기 공격. */
     public static final int SWEEP = 1;
@@ -162,6 +164,24 @@ public final class EntityDamageEvent extends EntityEvent implements Cancellable,
         this.customDamager = customDamager;
         this.flags = flags;
         return this;
+    }
+
+    /**
+     * 서버 전용: 피해를 준 무기. 처리기가 {@link #weapon()} 을 부를 때에만 바꾼다(피해마다 아이템을 바꾸지 않게).
+     */
+    public EntityDamageEvent withWeapon(java.util.function.Supplier<org.domi.furnace.api.item.ItemStack> source) {
+        this.weaponSource = source;
+        return this;
+    }
+
+    /**
+     * 이 피해를 준 무기(바닐라 DamageSource.getWeaponItem): 때린 생물·플레이어의 주 손 아이템, 화살이면 쏜 활·쇠뇌, 던진 삼지창이면 그 삼지창.
+     * 무기가 없으면(환경 피해, 맨손, 무기 없이 생긴 화살) 빈 아이템. 값은 복사본이라 바꿔도 손의 아이템은 그대로다.
+     */
+    public org.domi.furnace.api.item.ItemStack weapon() {
+        var w = weapon;
+        if (w == null) weapon = w = weaponSource == null ? org.domi.furnace.api.item.ItemStack.EMPTY : weaponSource.get();
+        return w;
     }
 
     /** 서버 전용: 피해의 명시 위치(바닐라 DamageSource 의 damageSourcePosition — 침대·리스폰 정박기 폭발 중심, /damage … at). */

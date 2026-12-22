@@ -140,6 +140,7 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStartSpectatingEntityEvent(p, p, p));
             fire.put(com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStopSpectatingEntityEvent(p, p));
             fire.put(org.bukkit.event.player.PlayerExpCooldownChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent(p, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PLUGIN));
+            fire.put(org.bukkit.event.player.PlayerEditBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerEditBookEvent(p, 2, java.util.List.of("a"), java.util.List.of("b"), null));
             fire.put(org.bukkit.event.player.PlayerExpChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpChangeEvent(p, 7));
             fire.put(org.bukkit.event.block.BlockBreakEvent.class, () -> new org.domi.furnace.api.event.block.BlockBreakEvent(w, new BlockPos(1, 64, 2), "minecraft:stone", p));
             fire.put(io.papermc.paper.event.block.BlockBreakBlockEvent.class, () -> new org.domi.furnace.api.event.block.BlockBreakBlockEvent(w, new BlockPos(1, 64, 2),
@@ -248,11 +249,17 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.block.BrewingStartEvent.class, () -> new org.domi.furnace.api.event.inventory.BrewingStartEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:nether_wart"), 400));
             // 이 시험 서버엔 레시피 데이터가 없어 레시피 조회를 바꿔 끼운다
-            InventoryResultMappings.recipeLookup = id -> CompatRecipes.toBukkit(id, new org.domi.furnace.api.recipe.Recipe.Cooking(
+            InventoryResultMappings.recipeLookup = id -> CompatRecipes.toBukkit(id, id.endsWith("planks") ? new org.domi.furnace.api.recipe.Recipe.Shapeless("",
+                    org.domi.furnace.api.recipe.RecipeCategory.MISC, List.of(org.domi.furnace.api.recipe.RecipeChoice.item("oak_log")),
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:oak_planks")) : new org.domi.furnace.api.recipe.Recipe.Cooking(
                     id.contains("campfire") ? org.domi.furnace.api.recipe.Recipe.CookingKind.CAMPFIRE : org.domi.furnace.api.recipe.Recipe.CookingKind.SMOKING,
                     org.domi.furnace.api.recipe.RecipeChoice.item("beef"), org.domi.furnace.api.item.ItemStack.of("minecraft:cooked_beef"), 0.35f));
             fire.put(org.bukkit.event.inventory.FurnaceStartSmeltEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceStartSmeltEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_smoking", 100));
+            fire.put(org.bukkit.event.block.CrafterCraftEvent.class, () -> new org.domi.furnace.api.event.block.CrafterCraftEvent(w, bp, "minecraft:oak_planks",
+                    new org.domi.furnace.api.item.ItemStack[0], org.domi.furnace.api.item.ItemStack.of("minecraft:oak_planks")));
+            fire.put(com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent.class, () -> new org.domi.furnace.api.event.player.PlayerConnectionCloseEvent("Dana",
+                    p.uniqueId(), null, org.domi.furnace.api.net.ConnectionPhase.PLAY, true, org.domi.furnace.api.net.QuitReason.DISCONNECTED));
             fire.put(org.bukkit.event.entity.SheepDyeWoolEvent.class, () -> new org.domi.furnace.api.event.entity.SheepDyeWoolEvent(sheep, p, 1));
             fire.put(com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTeleportEndGatewayEvent(p, p.location(), p.location(), gwPos));
             var launchSnow = server.await(server.overworld().spawnEntity("minecraft:snowball", p.location()));
@@ -404,7 +411,6 @@ class EventBridgeTest {
                     org.domi.furnace.api.world.BlockData.AIR));
             fire.put(org.bukkit.event.block.MoistureChangeEvent.class, () -> new org.domi.furnace.api.event.block.BlockMoistureChangeEvent(w, bp, stoneData,
                     org.domi.furnace.api.world.BlockData.AIR));
-            fire.put(org.bukkit.event.player.PlayerEditBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerEditBookEvent(p, 0, List.of("a"), List.of("b"), null));
             fire.put(org.bukkit.event.block.CauldronLevelChangeEvent.class, () -> new org.domi.furnace.api.event.block.BlockCauldronLevelChangeEvent(w, bp, stoneData,
                     org.domi.furnace.api.world.BlockData.AIR, null, "UNKNOWN"));
             fire.put(com.destroystokyo.paper.event.block.BlockDestroyEvent.class, () -> new org.domi.furnace.api.event.block.BlockDestroyEvent(w, bp, stoneData,
@@ -642,11 +648,42 @@ class EventBridgeTest {
             RecorderPlugin.ACTIONS.put("PlayerExpChangeEvent", e -> ((org.bukkit.event.player.PlayerExpChangeEvent) e).setAmount(99));
             assertEquals(99, bus.call(new org.domi.furnace.api.event.player.PlayerExpChangeEvent(p, 7)).amount());
 
+            RecorderPlugin.ACTIONS.put("PlayerEditBookEvent", e -> {
+                var ev = (org.bukkit.event.player.PlayerEditBookEvent) e;
+                assertEquals(2, ev.getSlot());
+                assertTrue(ev.isSigning());
+                var meta = ev.getNewBookMeta();
+                assertEquals("T", meta.getTitle());
+                assertEquals("Dana", meta.getAuthor());
+                assertEquals(java.util.List.of("p1"), meta.getPages());
+                meta.setTitle("New");
+                meta.setAuthor("Bob");
+                meta.pages(net.kyori.adventure.text.Component.text("§cx"), net.kyori.adventure.text.Component.text("y"));
+                ev.setNewBookMeta(meta);
+            });
+            var book = bus.call(new org.domi.furnace.api.event.player.PlayerEditBookEvent(p, 2, java.util.List.of("old"), java.util.List.of("p1"), "T"));
+            assertEquals("New", book.title());
+            assertEquals("Bob", book.author());
+            assertEquals(2, book.pageTexts().size());
+
             RecorderPlugin.ACTIONS.put("PlayerExpCooldownChangeEvent", e -> ((org.bukkit.event.player.PlayerExpCooldownChangeEvent) e).setNewCooldown(9));
             assertEquals(9, bus.call(new org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent(p, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PICKUP_ORB)).newCooldown());
 
             RecorderPlugin.ACTIONS.put("EntityDamageEvent", e -> ((org.bukkit.event.entity.EntityDamageEvent) e).setDamage(1.5));
             assertEquals(1.5f, bus.call(new org.domi.furnace.api.event.entity.EntityDamageEvent(p, "minecraft:fall", 3f)).damage());
+
+            RecorderPlugin.ACTIONS.put("SignChangeEvent", e -> {
+                var ev = (org.bukkit.event.block.SignChangeEvent) e;
+                assertEquals(4, ev.lines().size());
+                assertEquals("one", ev.getLine(0));
+                ev.line(1, net.kyori.adventure.text.Component.text("two", net.kyori.adventure.text.format.NamedTextColor.RED));
+                ev.setLine(2, "§athree");
+            });
+            var sign = bus.call(new org.domi.furnace.api.event.block.SignChangeEvent("minecraft:overworld", new BlockPos(1, 64, 2), p, true,
+                    java.util.List.of(org.domi.furnace.api.text.Text.text("one"), org.domi.furnace.api.text.Text.empty(), org.domi.furnace.api.text.Text.empty(), org.domi.furnace.api.text.Text.empty())));
+            assertEquals("one", sign.line(0).plainText());
+            assertEquals("two", sign.line(1).plainText());
+            assertEquals("three", sign.line(2).plainText());
 
             RecorderPlugin.ACTIONS.put("PaperServerListPingEvent", e -> {
                 var b = (com.destroystokyo.paper.event.server.PaperServerListPingEvent) e;
@@ -900,6 +937,8 @@ class EventBridgeTest {
             tp.close();
             server.tick(3);
             assertEquals(1, seen(org.bukkit.event.player.PlayerQuitEvent.class).size());
+            assertEquals(org.bukkit.event.player.PlayerQuitEvent.QuitReason.DISCONNECTED,
+                    ((org.bukkit.event.player.PlayerQuitEvent) seen(org.bukkit.event.player.PlayerQuitEvent.class).get(0)).getReason());
         }
     }
 }

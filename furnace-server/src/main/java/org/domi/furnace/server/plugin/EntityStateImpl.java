@@ -183,6 +183,41 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     @Override
+    public boolean alwaysTickActive() {
+        check();
+        return e.pluginAlwaysActive;
+    }
+
+    @Override
+    public void setAlwaysTickActive(boolean alwaysActive) {
+        if (writable()) e.pluginAlwaysActive = alwaysActive;
+    }
+
+    @Override
+    public int trackingRange() {
+        check();
+        return e.pluginTrackingRange;
+    }
+
+    @Override
+    public void setTrackingRange(int blocks) {
+        if (blocks < -1) throw new IllegalArgumentException("tracking range: " + blocks);
+        if (writable()) e.level().setTrackingRange(e, blocks);
+    }
+
+    @Override
+    public int trackingInterval() {
+        check();
+        return e.pluginTrackingInterval;
+    }
+
+    @Override
+    public void setTrackingInterval(int ticks) {
+        if (ticks < 0) throw new IllegalArgumentException("tracking interval: " + ticks);
+        if (writable()) e.level().setTrackingInterval(e, ticks);
+    }
+
+    @Override
     public org.domi.furnace.api.entity.Pose pose() {
         check();
         return org.domi.furnace.api.entity.Pose.byId(e.getPose());
@@ -258,21 +293,21 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (!writable()) return false;
         Rider r = rider(passenger);
         if (r == null || r.vehicle() != e) return false;
-        r.stopRiding();
+        org.domi.furnace.server.entity.Entity.dismount(r, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
         return true;
     }
 
     @Override
     public boolean ejectPassengers() {
         if (!writable() || !e.isVehicle()) return false;
-        e.ejectPassengers();
+        e.ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
         return true;
     }
 
     @Override
     public boolean leaveVehicle() {
         if (!writable() || e.vehicle() == null) return false;
-        e.stopRiding();
+        org.domi.furnace.server.entity.Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
         return true;
     }
 
@@ -429,6 +464,9 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override
         public void setAir(int ticks) { if (writable()) le.setAirSupply(ticks); }
+
+        @Override
+        public void knockback(double strength, double x, double z) { if (writable()) le.knockback(strength, x, z); }
 
         @Override
         public int maxAir() { check(); return le.maxAirSupplyNow(); }
@@ -595,6 +633,16 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void setAbsorption(float amount) { if (writable()) le.setAbsorptionAmount(amount); }
 
         @Override public void swing(boolean offHand) { if (writable()) le.swing(offHand ? 1 : 0); }
+
+        @Override public void damageEquipment(String slot, int amount) {
+            if (writable() && le.level() != null) org.domi.furnace.server.entity.EnchantEffects.damageSlotByApi(le.level(), le, slot, amount);
+        }
+
+        @Override public org.domi.furnace.api.item.ItemStack damageItemStack(org.domi.furnace.api.item.ItemStack stack, int amount) {
+            if (!writable()) return stack;
+            var out = org.domi.furnace.server.entity.EnchantEffects.damageStackByApi(le.level(), le, ApiConvert.item(stack), amount);
+            return ApiConvert.item(out, host.core().world().itemRegistry());
+        }
 
         @Override public void playHurtAnimation(float yaw) { if (writable()) le.broadcastHurtAnimation(yaw); }
 
@@ -1066,20 +1114,24 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public java.util.UUID fireworkAttachedTo() {
             check();
-            var a = firework().attachedTo();
-            return a == null ? null : a.uuid();
+            return BrainValues.uuidOf(firework().attachedTo());
         }
 
         @Override
-        public boolean setFireworkAttachedTo(java.util.UUID player) {
+        public boolean setFireworkAttachedTo(java.util.UUID living) {
             if (!writable()) return false;
-            if (player == null) {
+            if (living == null) {
                 firework().setAttachedTo(null);
                 return true;
             }
-            var found = host.core().players().stream().filter(x -> x.uuid().equals(player)).findFirst();
-            if (found.isEmpty()) return false;
-            firework().setAttachedTo(found.get());
+            // Paper CraftFirework#setAttachedTo(LivingEntity): 플레이어든 다른 생물이든 — 플레이어는 서버 목록, 그 밖은 로켓 region 의 엔티티
+            var found = host.core().players().stream().filter(x -> x.uuid().equals(living)).findFirst();
+            if (found.isPresent()) {
+                firework().setAttachedTo(found.get());
+                return true;
+            }
+            if (!(firework().level().getTargetableByUuid(living) instanceof org.domi.furnace.server.entity.LivingEntity le)) return false;
+            firework().setAttachedTo(le);
             return true;
         }
 

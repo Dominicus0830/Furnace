@@ -180,8 +180,8 @@ public class ArmorStand extends LivingEntity {
 
     /** Paper ArmorStand.move: canMove 가 거짓이면 움직이지 않는다. */
     @Override
-    public void move(int mover, double dx, double dy, double dz) {
-        if (canMove) super.move(mover, dx, dy, dz);
+    protected void moveBody(int mover, double dx, double dy, double dz) {
+        if (canMove) super.moveBody(mover, dx, dy, dz);
     }
 
     @Override public boolean isPickable() { return !isMarker(); }
@@ -280,7 +280,7 @@ public class ArmorStand extends LivingEntity {
     // ------------------------------------------------------------------ 피해
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isDeadOrDying() || isRemoved()) return false;
         if (source.bypassesInvulnerability()) {
             if (nonLivingDamageCancelled(source, amount, attacker, true, false)) return false;   // Paper 피해 이벤트(BASE 하나)

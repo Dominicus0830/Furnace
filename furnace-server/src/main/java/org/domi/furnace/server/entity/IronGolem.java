@@ -146,9 +146,9 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
     }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         int before = crackiness();
-        boolean hurt = super.hurtBy(source, amount, attacker);
+        boolean hurt = super.hurtByBody(source, amount, attacker);
         if (hurt && crackiness() != before) playSound("entity.iron_golem.damage", 1.0F, 1.0F);
         return hurt;
     }

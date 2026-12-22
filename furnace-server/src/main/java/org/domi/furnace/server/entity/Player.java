@@ -20,6 +20,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** Paper Entity.lastLavaContact: 마지막 용암 훑기에서 닿은 칸(용암 피해의 블록), 용암 밖이면 null. 소유 region 스레드만. */
     org.domi.furnace.server.block.Pos lastLavaContact;
 
+    public org.domi.furnace.server.block.Pos lastLavaContactPos() { return lastLavaContact; }
+
+    public void setLastLavaContactPos(org.domi.furnace.server.block.Pos p) { lastLavaContact = p; }
+
     private Targetable lastHurtByMob, lastHurtMob;
     private int combatTicks, lastHurtByMobTimestamp, lastHurtMobTimestamp;
 
@@ -204,11 +208,14 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** 플러그인 Menu 를 연다(연결 스레드에서 이뤄진다). 어느 스레드에서든. */
         default void openPluginMenu(org.domi.furnace.server.plugin.MenuSession session) {}
 
+        /** 그 칸 용기의 창을 연다(블록을 오른쪽 클릭한 것과 같은 길 — 잠금·이벤트·거리 검사 포함). 어느 스레드에서든. */
+        default void openContainerAt(int x, int y, int z) {}
+
         /**
          * 블록에 매인 바닐라 창(제작대·모루 등)을 (x,y,z) 칸 것으로 연다 — 연결 스레드에서 이뤄지고, 열렸으면(InventoryOpenEvent 가 안 막았으면) done 이 true.
          * force 면 열린 창은 거리·블록 검사를 하지 않는다(CraftBukkit checkReachable=false). 어느 스레드에서든.
          */
-        default void openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force,
+        default void openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force, org.domi.furnace.api.text.Text title,
                 java.util.concurrent.CompletableFuture<Boolean> done) { done.complete(false); }
 
         /** 열린 플러그인 Menu 의 제목을 바꾼다(같은 창 번호로 화면을 다시 열고 내용을 다시 보낸다). 연결 스레드에서 불러야 한다. */
@@ -605,6 +612,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     @Override public void setDismountForced(boolean forced) { dismountForced = forced; }
 
+    private org.domi.furnace.api.event.entity.DismountReason dismountReason;
+
+    @Override public org.domi.furnace.api.event.entity.DismountReason dismountReason() { return dismountReason; }
+
+    @Override public void setDismountReason(org.domi.furnace.api.event.entity.DismountReason reason) { dismountReason = reason; }
+
     /** ServerPlayer.stopRiding → LivingEntity.dismountVehicle → ServerPlayer.dismountTo(연결이 순간이동시킨다). */
     @Override
     public void stopRiding() {
@@ -668,15 +681,17 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public int remainingFireTicks() { return remainingFireTicks; }
 
-    public void setRemainingFireTicks(int ticks) { remainingFireTicks = ticks; }
+    public void setRemainingFireTicks(int ticks) {
+        remainingFireTicks = Entity.fireTicksChange(this, vitals.env().gameEvents(), remainingFireTicks, ticks, false);
+    }
 
     /** Entity.clearFire: 0 으로(면역 틱으로 되돌리지 않는다). */
-    public void clearFire() { remainingFireTicks = 0; }
+    public void clearFire() { setRemainingFireTicks(0); }
 
     /** LivingEntity.igniteForTicks: 태우는 시간 속성(불 보호 인챈트가 줄인다)을 곱해 올림하고, 지금보다 길 때만 늘린다. */
     public void igniteForTicks(int ticks) {
         int t = (int) Math.ceil(ticks * PlayerAttributes.value(this, org.domi.furnace.server.attribute.Attribute.BURNING_TIME));
-        if (remainingFireTicks < t) remainingFireTicks = t;
+        if (remainingFireTicks < t) setRemainingFireTicks(t);
     }
 
     /** Paper igniteForSeconds(초): EntityCombustEvent 를 부르고, 취소가 아니면 붙인다. */
@@ -740,7 +755,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public void rideTick() {
         double ox = x, oy = y, oz = z;   // ServerPlayer.rideTick: 전후 위치 차로 탑승 거리 통계
         if (sneaking && vehicle != null) {
-            stopRiding();
+            Entity.dismount(this, org.domi.furnace.api.event.entity.DismountReason.SNEAK);
             sneaking = false;
             return;
         }
@@ -1450,15 +1465,19 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /**
      * Player.hurtArmor → doHurtEquipment: 방어구(ArmorItem)마다 max(1, 피해/4) 내구도를 깎고 다 닳으면 부서진다(entity_event 49..52).
-     * TODO(내구성 인챈트·불 저항 아이템).
+     * TODO(불 저항 아이템).
      */
-    public void hurtArmor(float amount) { hurtEquipment(amount, 0, 3); }
+    public void hurtArmor(float amount) { hurtArmor(amount, null); }
+
+    public void hurtArmor(float amount, Object attacker) { hurtEquipment(amount, 0, 3, attacker); }
 
     /** Player.hurtHelmet(cmx.c) → doHurtEquipment(HEAD): 투구만 깎는다(떨어지는 모루·블록·종유석 — #damages_helmet). */
-    public void hurtHelmet(float amount) { hurtEquipment(amount, 0, 0); }
+    public void hurtHelmet(float amount) { hurtHelmet(amount, null); }
+
+    public void hurtHelmet(float amount, Object attacker) { hurtEquipment(amount, 0, 0, attacker); }
 
     /** doHurtEquipment: 방어구 칸 first..last(0 머리 .. 3 발) 중 방어구가 max(1, 피해/4) 내구도를 잃는다. */
-    private void hurtEquipment(float amount, int first, int last) {
+    private void hurtEquipment(float amount, int first, int last, Object attacker) {
         if (amount <= 0.0F) return;   // Inventory.hurtArmor: 피해 0(방패로 막음)이면 그대로
         amount /= 4.0F;
         if (amount < 1.0F) amount = 1.0F;
@@ -1469,15 +1488,17 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
             String name = stack.isEmpty() ? "" : org.domi.furnace.server.item.ItemTools.itemName(stack);
             boolean armorItem = name.endsWith("_helmet") || name.endsWith("_chestplate") || name.endsWith("_leggings") || name.endsWith("_boots");
             if (!armorItem || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
-            int nd = org.domi.furnace.server.item.ItemTools.damage(stack) + n;
-            AdvTriggers.durability(this, stack, nd);
-            if (nd >= org.domi.furnace.server.item.ItemTools.maxDamage(stack)) {
-                inventory.set(ws, ItemStack.EMPTY);
+            // ItemStack.hurtAndBreak: 내구성 인챈트 확률(레벨 난수)·PlayerItemDamageEvent·PlayerItemBreakEvent
+            boolean[] broke = {false};
+            ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);
+            if (result == stack) continue;
+            int nd = broke[0] ? org.domi.furnace.server.item.ItemTools.damage(stack) + n : org.domi.furnace.server.item.ItemTools.damage(result);
+            AdvTriggers.durability(this, stack, broke[0] ? Math.max(nd, org.domi.furnace.server.item.ItemTools.maxDamage(stack)) : nd);
+            inventory.set(ws, result);
+            if (broke[0]) {
                 var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(entityId, (byte) (49 + i));
                 send(ev);
                 vitals.broadcastToTrackers(ev);
-            } else {
-                inventory.set(ws, org.domi.furnace.server.item.ItemTools.withDamage(stack, nd));
             }
         }
     }
@@ -1499,12 +1520,32 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 먹기·마시기 중인 손(없으면 -1)과 남은 틱 — region 스레드 전용. */
     public int usingHand = -1, usingTicks;
+    /** 플러그인 아이템 동작이 시작한 오래 쓰기(없으면 null — 바닐라 아이템). 끝낸 쪽이 먼저 null 로 두지 않으면 stopUsingItem 이 끊긴 것으로 알린다. */
+    public org.domi.furnace.server.block.ItemBehaviorHooks.Hold itemHold;
+
+    /** 플러그인 아이템 동작이 마지막으로 받아들인 오른쪽 클릭의 차례(손 × 2 + 허공이면 1)와 그 틱. */
+    private int behaviorUseStep, behaviorUseTick = Integer.MIN_VALUE / 2;
+
+    /** 플러그인 아이템 동작이 이 오른쪽 클릭(entity·block = air 거짓, 허공 = 참)을 받아들였다. */
+    public void behaviorUsed(int hand, boolean air) {
+        behaviorUseStep = hand * 2 + (air ? 1 : 0);
+        behaviorUseTick = combatTicks;
+    }
+
+    /**
+     * 방금 플러그인 아이템 동작이 받아들인 클릭에 딸려 온 패킷인가. 클라이언트는 서버 쪽 동작을 몰라 못 쓴 것으로 보고 한 번의 클릭에 엔티티·블록 → 허공 → 왼손
+     * 순서로 이어 보낸다 — 바닐라라면 첫 결과에서 멈췄을 것이라 버린다. 받아들인 동작이 없으면 늘 거짓.
+     */
+    public boolean followsBehaviorUse(int hand, boolean air) {
+        return combatTicks - behaviorUseTick <= 1 && hand * 2 + (air ? 1 : 0) > behaviorUseStep;
+    }
 
     /**
      * LivingEntity.startUsingItem 의 서버 쪽: 쓰는 손·남은 틱을 두고, 쓰던 중이 아니었으면 item_interact_start 게임 이벤트.
      * 손·틱을 바꾸는 곳은 모두 이것과 stopUsingItem 을 거친다(region 스레드).
      */
     public void startUsingItem(int hand, int ticks) {
+        if (itemHold != null) stopUsingItem();   // 플러그인 동작의 오래 쓰기를 다른 쓰기가 밀어냈다
         boolean was = usingHand >= 0;
         usingHand = hand;
         usingTicks = ticks;
@@ -1514,8 +1555,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** LivingEntity.stopUsingItem: 쓰던 중이었으면 멈추고 item_interact_finish(다 먹음·놓음·취소 모두). */
     public void stopUsingItem() {
         if (usingHand < 0) return;
+        var hold = itemHold;
+        int hand = usingHand;
+        itemHold = null;
         usingHand = -1;
         itemInteractEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH);
+        if (hold != null) hold.cancelled(this, hand, usingTicks);
     }
 
     private void itemInteractEvent(org.domi.furnace.server.world.gameevent.GameEvent event) {
@@ -2036,7 +2081,42 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         pairingAttributesSnap = first ? pkt : org.domi.furnace.server.net.protocol.play.UpdateAttributes.snapshot(entityId, map.syncable());
         send(pkt);
         vitals.broadcastToTrackers(pkt);
+        if (clientBreakSpeed != 1.0) {   // 진짜 값이 방금 나갔다 — 캐는 중인 사용자 블록 배율을 다시 씌운다
+            for (var i : out) if (i.attribute() == org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED) { sendClientBreakSpeed(); break; }
+        }
     }
+
+    /** 본인 클라이언트에만 보인 block_break_speed 배율(1 = 진짜 값). 서버 속성은 바꾸지 않는다. region 스레드 전용. */
+    private double clientBreakSpeed = 1.0;
+    /** 클라이언트에만 붙이는 수정자 id(서버 속성 맵에는 없다). */
+    static final String CLIENT_BREAK_SPEED_MODIFIER = "furnace:custom_block_break_speed";
+
+    /**
+     * 캐는 칸이 다른 모양으로 보이는 사용자 블록일 때: 클라이언트가 그 모양으로 예측하는 캐기 진행이 서버 진행과 같도록 block_break_speed 를
+     * 그 플레이어에게만 factor 배로 보인다(진짜 기본값·수정자 + 곱하기 수정자 하나). 1 이면 진짜 값으로 되돌린다. region 스레드 전용.
+     */
+    public void clientBreakSpeed(double factor) {
+        if (!(factor >= 0.0) || Double.isInfinite(factor)) factor = 1.0;
+        if (factor == clientBreakSpeed) return;
+        clientBreakSpeed = factor;
+        sendClientBreakSpeed();
+    }
+
+    private void sendClientBreakSpeed() {
+        var real = attributes().get(org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED);
+        if (real == null) return;
+        var shown = new org.domi.furnace.server.attribute.AttributeInstance(real.attribute(), () -> {});
+        shown.setBaseValue(real.baseValue());
+        for (var m : real.modifiers().values()) shown.addOrReplaceModifier(m);
+        if (clientBreakSpeed != 1.0) {
+            shown.addOrReplaceModifier(new org.domi.furnace.server.attribute.AttributeModifier(CLIENT_BREAK_SPEED_MODIFIER, clientBreakSpeed - 1.0,
+                    org.domi.furnace.server.attribute.AttributeModifier.ADD_MULTIPLIED_TOTAL));
+        }
+        send(new org.domi.furnace.server.net.protocol.play.UpdateAttributes(entityId, java.util.List.of(shown)));
+    }
+
+    /** 시험용: 지금 클라이언트에 보인 캐기 배율. */
+    public double clientBreakSpeed() { return clientBreakSpeed; }
 
     /**
      * /attribute 가 맵에 직접 단 기본값과 수정자(장비·효과·달리기·위치 효과 수정자는 제외). PlayerAttributes.value 가 이것을 합쳐 쓴다.
@@ -2947,7 +3027,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
             ih.closeContainerFromAnyThread(open, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.TELEPORT);
         }
         Runnable go = () -> {
-            if (!retainVehicle && vehicle != null) stopRiding();
+            if (!retainVehicle && vehicle != null) Entity.dismount(this, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
             relativeCorrectTo(x, y, z, yaw, pitch, rel);
         };
         if (vehicle != null && !retainVehicle) runOnOwner(go);
@@ -3086,7 +3166,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** CraftPlayer#teleport 의 탈것 내리기·깨우기(소유 region 스레드). */
     public void leaveSeatsForTeleport() {
-        if (vehicle != null) stopRiding();
+        if (vehicle != null) Entity.dismount(this, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
         if (sleepingPos != null) PlayerSleeping.stopSleepInBed(this, currentLevel, true, true);
     }
 
@@ -3366,6 +3446,31 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public int cooldownRemaining(int itemId) {
         int[] c = cooldowns.get(itemId);
         return c == null ? 0 : Math.max(0, c[1] - cooldownTick);
+    }
+
+    /** 그 아이템의 대기 {시작, 끝} 틱 사본(없으면 null). */
+    public int[] cooldownSpan(int itemId) {
+        int[] c = cooldowns.get(itemId);
+        return c == null ? null : c.clone();
+    }
+
+    /** 대기 표의 지금 틱(바닐라 ItemCooldowns.tickCount). */
+    public int cooldownTick() { return cooldownTick; }
+
+    /** 바닐라 tickCount 필드 쓰기(값만 바꾼다). */
+    public void cooldownTick(int tick) { cooldownTick = tick; }
+
+    /** 아이템 번호 → {시작, 끝} 사본(만나는 순서). */
+    public java.util.Map<Integer, int[]> cooldownsSnapshot() {
+        var m = new java.util.LinkedHashMap<Integer, int[]>();
+        cooldowns.forEach((k, v) -> m.put(k, v.clone()));
+        return m;
+    }
+
+    /** ItemCooldowns.removeCooldown: 지우고(있었든 없었든) 끝났다고 알린다(바닐라 onCooldownEnded 는 늘 불린다). */
+    public void removeCooldown(int itemId) {
+        cooldowns.remove(itemId);
+        send(new org.domi.furnace.server.net.protocol.play.Cooldown(itemId, 0));
     }
 
     /** ItemCooldowns.tick: 틱마다 한 칸 가고, 끝난 것은 지우며 끝났다고 알린다. */

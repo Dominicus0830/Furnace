@@ -24,7 +24,10 @@ public class CraftFirework extends org.bukkit.craftbukkit.entity.CraftProjectile
     @Override
     public org.bukkit.entity.LivingEntity getAttachedTo() {
         java.util.UUID id = EntityStates.read(furnaceHandle(), P, ProjectileState::fireworkAttachedTo, null, "Firework#getAttachedTo");
-        return id == null ? null : org.bukkit.Bukkit.getPlayer(id);
+        if (id == null) return null;
+        org.bukkit.entity.Player p = org.bukkit.Bukkit.getPlayer(id);
+        if (p != null) return p;
+        return org.bukkit.Bukkit.getEntity(id) instanceof org.bukkit.entity.LivingEntity le ? le : null;
     }
 
     @Override

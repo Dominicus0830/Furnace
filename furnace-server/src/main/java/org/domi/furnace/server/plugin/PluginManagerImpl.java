@@ -104,6 +104,12 @@ public final class PluginManagerImpl implements PluginManager {
         return b == null ? null : b.generationHooks();
     }
 
+    /** 플러그인 저장 백엔드(부트스트랩이 없으면 null). */
+    public StorageStore storage() {
+        PluginBootstrapper b = boot;
+        return b == null ? null : b.storage();
+    }
+
     /** 다른 서버 소프트웨어 형식(Bukkit 등) 플러그인을 한 번이라도 올렸는가 — world.tick-when-empty=auto 가 Paper 쪽으로 간다. */
     private volatile boolean foreignLoaded;
 
@@ -440,12 +446,20 @@ public final class PluginManagerImpl implements PluginManager {
         host.removeAttachments(p);
         host.removeChannels(p);
         host.recipes().removeAll(p);
+        host.brewing().removeAll(p);   // 양조 레시피
+        host.customEntities().removeAll(p);   // 사용자 엔티티 종류(붙은 동작은 다음 입구에서 떨어진다)
+        host.dispenseBehaviors().removeAll(p);   // 발사기 동작
+        host.removeLootEdits(p);   // 코드로 등록·고친 전리품 표
         host.gameRules().unregisterAll(p);
         host.difficulty().unregisterAll(p);
         org.domi.furnace.server.loot.EnchantmentToggles.removeOwner(p.name());   // 이 플러그인이 끈 마법부여
         host.packetsImpl().unregisterAll(p);
         host.services().unregisterAll(p);   // 이 플러그인이 올린 서비스 제공자
         host.translations().unregisterAll(p);   // 이 플러그인이 올린 번역 저장소
+        host.enchantmentBehaviors().removeAll(p);   // 마법부여 효과
+        host.customItems().removeAll(p);   // 사용자 아이템 종류(있던 스택은 이름·텍스처를 가진 바탕 아이템)
+        host.itemBehaviors().removeAll(p);   // 아이템 동작(바닐라로 돌아간다)
+        host.customBlocks().removeAll(p);   // 사용자 블록 종류(놓인 칸은 바탕 상태의 바닐라 블록, 표시는 남는다)
         host.virtualImpl().removeAll(p);   // 가상 엔티티·가짜 탭 줄
         host.entityViewsImpl().removeAll(p);   // 보이기·숨기기·변장 규칙
         host.playerViewsImpl().removeAll(p);   // 가상 블록·바이옴 층, 장비 덮어쓰기, 개인 보더
@@ -463,6 +477,11 @@ public final class PluginManagerImpl implements PluginManager {
             host.chunkTicketsImpl().releaseAll(p);   // 청크 티켓
         } catch (RuntimeException e) {
             log.warn(Lang.t("plugin.cleanup-chunk-tickets-failed", l.description().name()), e);
+        }
+        try {
+            host.tickZonesImpl().removeAll(p);   // 틱 구역
+        } catch (RuntimeException e) {
+            log.warn(Lang.t("plugin.cleanup-tick-zones-failed", l.description().name()), e);
         }
         // 설명 파일의 그 노드가 아직 올라 있을 때만 지운다 — 다른 플러그인이 같은 이름을 갈아 끼웠으면 그것은 남긴다
         for (Permission perm : l.description().permissions()) host.permissionsImpl().unregister(perm);
@@ -916,7 +935,7 @@ public final class PluginManagerImpl implements PluginManager {
 
         /** libraries jar(순서대로 — URLClassLoader 와 같은 순서)에서 찾아 변환기를 거친다. 바꿀 것이 없으면 URLClassLoader 그대로. */
         private Class<?> findLibrary(String name, String path) throws ClassNotFoundException {
-            for (Path lib : libraries) {
+            for (Path lib : searchedJars()) {
                 java.util.jar.JarFile jf;
                 java.util.jar.JarEntry entry;
                 byte[] raw;
@@ -938,6 +957,26 @@ public final class PluginManagerImpl implements PluginManager {
                 }
             }
             return super.findClass(name);
+        }
+
+        /**
+         * 변환기를 거칠 라이브러리 jar 들: 자동 로딩이 받아 둔 것 + 플러그인이 실행 중에 이 로더의 클래스패스에 더한 jar 파일(Libby 같은 라이브러리 내려받기
+         * 도우미가 {@code addURL} 로 붙인다 — Paper 는 그런 jar 도 이름 바꾸기를 거친다). 순서는 URLClassLoader 와 같다.
+         */
+        private List<Path> searchedJars() {
+            URL[] urls = getURLs();
+            if (urls.length <= 1 + libraries.size()) return libraries;
+            List<Path> all = new ArrayList<>(libraries);
+            for (URL u : urls) {
+                if (u.equals(jarUrl) || !"file".equals(u.getProtocol()) || !u.getPath().endsWith(".jar")) continue;
+                try {
+                    Path p = Path.of(u.toURI());
+                    if (!all.contains(p)) all.add(p);
+                } catch (java.net.URISyntaxException | RuntimeException ignored) {
+                    // 경로로 바꿀 수 없는 주소는 URLClassLoader 에 맡긴다
+                }
+            }
+            return all;
         }
 
         /** 다 읽어야 서명자를 알 수 있다(JarEntry.getCodeSigners). */

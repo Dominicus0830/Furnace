@@ -33,12 +33,11 @@ public class EndCrystal extends Entity {
         }
     }
 
-    @Override
-    public boolean hurt(Damage source, float amount) { return hurtBy(source, amount, null); }
+    @Override protected boolean hurtBody(Damage source, float amount) { return hurtBy(source, amount, null); }
 
     /** 맞으면(드래곤에게는 아님) 사라지고, 폭발 피해가 아니면 위력 6 으로 터진 뒤 전투에 알린다. */
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source)) return false;
         if (attacker instanceof EnderDragon) return false;
         if (!isRemoved()) {

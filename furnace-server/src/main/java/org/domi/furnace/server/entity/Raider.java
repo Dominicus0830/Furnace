@@ -97,9 +97,9 @@ public abstract class Raider extends Monster {
 
     /** Raider.hurt: 습격 중이면 맞기 전에 보스바를 갱신한다. */
     @Override
-    public boolean hurt(Damage source, float amount) {
+    protected boolean hurtBody(Damage source, float amount) {
         if (hasActiveRaid()) currentRaid.updateBossbar();
-        return super.hurt(source, amount);
+        return super.hurtBody(source, amount);
     }
 
     /** Raider.isCaptain: 머리에 불길한 깃발을 쓴 순찰 지도자. */

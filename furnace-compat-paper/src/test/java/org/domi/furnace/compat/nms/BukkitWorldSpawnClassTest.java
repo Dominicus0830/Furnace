@@ -1,0 +1,116 @@
+package org.domi.furnace.compat.nms;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.craftbukkit.CraftServer;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.entity.EntityType;
+import org.domi.furnace.api.world.BlockPos;
+import org.domi.furnace.compat.paper.Compat;
+import org.domi.furnace.test.FurnaceTestServer;
+import org.domi.furnace.test.TestPlayer;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+
+/** Paper CraftWorld#spawn(위치, 클래스): 모든 소환 가능한 종류, 묶음 형, 넣기 전 function, randomizeData. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class BukkitWorldSpawnClassTest {
+
+    FurnaceTestServer server;
+    CraftWorld world;
+    BlockPos at;
+
+    @BeforeAll
+    void start() {
+        server = FurnaceTestServer.builder().failFast(false).start();
+        Bukkit.setServer(CraftServer.INSTANCE);
+        TestPlayer tp = server.join("Spawns");
+        server.tick(3);
+        var loc = tp.player().location();
+        at = new BlockPos((int) Math.floor(loc.x()) + 3, (int) Math.floor(loc.y()) + 1, (int) Math.floor(loc.z()) + 3);
+        world = (CraftWorld) Compat.player(tp.player()).getWorld();
+    }
+
+    @AfterAll
+    void stop() { server.close(); }
+
+    <T> T on(java.util.function.Supplier<T> task) { return server.onRegion(at, task); }
+
+    Location loc() { return new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5, 90f, 0f); }
+
+    @Test
+    void everySpawnableClassSpawnsItsType() {
+        List<String> wrong = new ArrayList<>();
+        for (EntityType type : EntityType.values()) {
+            if (type == EntityType.UNKNOWN || type == EntityType.PLAYER || type == EntityType.FISHING_BOBBER) continue;
+            on(() -> {
+                try {
+                    var e = world.spawn(loc(), type.getEntityClass());
+                    if (!type.getEntityClass().isInstance(e) || e.getType() != type) wrong.add(type + " -> " + e.getType() + " " + e.getClass().getSimpleName());
+                    e.remove();
+                } catch (Throwable t) {
+                    wrong.add(type + ": " + t);
+                }
+                return null;
+            });
+        }
+        assertEquals(List.of(), wrong);
+    }
+
+    @Test
+    void groupClassesPickTheSameKindAsPaper() {
+        on(() -> {
+            assertEquals(EntityType.ARROW, world.spawn(loc(), org.bukkit.entity.AbstractArrow.class).getType());
+            assertEquals(EntityType.HORSE, world.spawn(loc(), org.bukkit.entity.AbstractHorse.class).getType());
+            assertEquals(EntityType.FIREBALL, world.spawn(loc(), org.bukkit.entity.Fireball.class).getType());
+            assertEquals(EntityType.MINECART, world.spawn(loc(), org.bukkit.entity.Minecart.class).getType());
+            assertEquals(Material.SPLASH_POTION, world.spawn(loc(), org.bukkit.entity.SplashPotion.class).getItem().getType());
+            assertEquals(Material.LINGERING_POTION, world.spawn(loc(), org.bukkit.entity.LingeringPotion.class).getItem().getType());
+            assertThrows(ClassCastException.class, () -> world.spawn(loc(), org.bukkit.entity.TippedArrow.class));   // Paper 의 CraftArrow 도 TippedArrow 가 아니다
+            assertThrows(IllegalArgumentException.class, () -> world.spawn(loc(), org.bukkit.entity.Monster.class));
+            assertThrows(IllegalArgumentException.class, () -> world.spawn(loc(), org.bukkit.entity.Player.class));
+            return null;
+        });
+    }
+
+    @Test
+    void functionRunsBeforeTheEntityIsAdded() {
+        on(() -> {
+            boolean[] added = {true};
+            var zombie = world.spawn(loc(), org.bukkit.entity.Zombie.class, z -> {
+                added[0] = world.getEntities().stream().anyMatch(x -> x.getUniqueId().equals(z.getUniqueId()));
+                z.setCustomName("미리");
+            });
+            assertFalse(added[0]);
+            assertEquals("미리", zombie.getCustomName());
+            assertTrue(world.getEntities().stream().anyMatch(x -> x.getUniqueId().equals(zombie.getUniqueId())));
+            zombie.remove();
+            return null;
+        });
+    }
+
+    @Test
+    void randomizeDataOffAndSpawnReasonOverloads() {
+        on(() -> {
+            var item = world.spawn(loc(), org.bukkit.entity.Item.class, false, null);
+            assertEquals(Material.STONE, item.getItemStack().getType());
+            assertEquals(0.0, item.getVelocity().length(), 1e-9);
+            item.remove();
+            var pig = (org.bukkit.entity.Entity) world.spawnEntity(loc(), EntityType.PIG,
+                    org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.COMMAND);
+            pig.remove();
+            world.spawnEntity(loc(), EntityType.COW, false).remove();
+            return null;
+        });
+    }
+}

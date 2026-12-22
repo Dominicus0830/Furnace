@@ -157,14 +157,37 @@ final class ShimSpec {
         }
         // 엔티티 종류 클래스: 바닐라 생성자 (EntityType, Level) — 플러그인이 new Shulker(EntityType.SHULKER, level) 처럼 직접 만든다
         for (String[] k : kinds) {
+            if (k[0].equals("E") && firstLine.containsKey(k[2])) addFresh(k[2], file, firstLine.get(k[2]));
+        }
+    }
+
+    /** 클래스(점 이름)에 FRESH 생성자를 붙인다(이미 있으면 그대로). 명세에 없는 클래스는 멤버 하나뿐인 class 줄로 더한다. */
+    private void addFresh(String cls, String file, int line) {
+        Cls c = classes.get(cls);
+        if (c == null) c = new Cls(cls, null, List.of(), file, line);
+        for (Member m : c.members()) if (m.name().equals("<init>") && FRESH_CTOR_DESC.equals(m.desc())) return;
+        List<Member> ms = new ArrayList<>(c.members());
+        ms.add(new Member("<init>", FRESH_CTOR_DESC, Body.FRESH, null, null, file, line));
+        classes.put(cls, new Cls(c.name(), c.owner(), List.copyOf(ms), c.file(), c.line(), c.ref()));
+    }
+
+    /**
+     * 엔티티 종류 클래스의 상위 사슬({@code Entity} 까지, 추상 클래스 포함)에도 바닐라 생성자 {@code (EntityType, Level)} 를 FRESH 로 붙인다(2026-12-21).
+     * 바닐라·Paper 의 하위 생성자는 {@code super(type, level)}·{@code this(type, level)} 로 이 생성자를 거쳐 {@code Entity(EntityType, Level)} 까지 간다 —
+     * 이 생성자가 없으면 그 사슬을 거치는 생성자(투사체·수레·몹의 다른 모양 생성자)와 그것을 부르는 Paper 몸통이 모두 막힌다. FRESH 는 표지를 실어
+     * 그 클래스의 생성기 전용 생성자로 넘기므로 {@code EntityType#create} 와 같은 월드 밖 엔티티가 된다(객체의 클래스는 {@code new} 한 클래스).
+     * 사슬은 판에 따라 바뀌므로 명세에 적지 않고 잠금(서명표)에서 푼다: {@code superOf} 는 내부 이름의 상위(모르면 null),
+     * {@code declaresFresh} 는 그 클래스가 바닐라 생성자 {@code (EntityType, Level)} 를 선언하는가. 잠금을 풀 때와 생성할 때 같은 규칙으로 부른다.
+     */
+    void addFreshAncestors(java.util.function.Function<String, String> superOf, java.util.function.Predicate<String> declaresFresh) {
+        for (String[] k : List.copyOf(kinds)) {
             if (!k[0].equals("E")) continue;
-            Cls c = classes.get(k[2]);
-            boolean has = false;
-            for (Member m : c.members()) if (m.name().equals("<init>") && FRESH_CTOR_DESC.equals(m.desc())) has = true;
-            if (has) continue;
-            List<Member> ms = new ArrayList<>(c.members());
-            ms.add(new Member("<init>", FRESH_CTOR_DESC, Body.FRESH, null, null, file, firstLine.get(k[2])));
-            classes.put(k[2], new Cls(c.name(), c.owner(), List.copyOf(ms), c.file(), c.line()));
+            Cls kind = classes.get(k[2]);
+            String n = superOf.apply(k[2].replace('.', '/'));
+            while (n != null && n.startsWith("net/minecraft/")) {
+                if (declaresFresh.test(n)) addFresh(n.replace('/', '.'), kind.file(), kind.line());
+                n = superOf.apply(n);
+            }
         }
     }
 

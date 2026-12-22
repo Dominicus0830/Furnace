@@ -53,7 +53,14 @@ public final class PlayerVehicleSave {
         if (v == null) return;
         Entity root = v.rootVehicle();
         boolean removeMount = root.hasExactlyOnePlayerPassenger();
-        p.detachFromVehicle();   // 끊긴 플레이어라 내릴 자리로 옮기지 않는다
+        p.setDismountForced(true);   // 접속 종료로 내리는 것은 플러그인이 취소할 수 없다
+        p.setDismountReason(org.domi.furnace.api.event.entity.DismountReason.DISCONNECT);
+        try {
+            p.detachFromVehicle();   // 끊긴 플레이어라 내릴 자리로 옮기지 않는다
+        } finally {
+            p.setDismountForced(false);
+            p.setDismountReason(null);
+        }
         if (removeMount) {
             java.util.List<Rider> all = new java.util.ArrayList<>();
             root.collectIndirectPassengers(all);

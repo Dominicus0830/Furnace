@@ -399,6 +399,9 @@ public interface ChunkInternals {
      */
     long inhabitedTimeNow(World world, int chunkX, int chunkZ);
 
+    /** 로드된 청크의 머문 시간을 정한다(바닐라 ChunkAccess#setInhabitedTime, 음수도 그대로). 소유 스레드에서만. 로드돼 있지 않으면 false. */
+    boolean setInhabitedTimeNow(World world, int chunkX, int chunkZ, long ticks);
+
     /**
      * 로드된 청크를 디스크에 쓰는 꼴 그대로 직렬화한 NBT(바닐라 ChunkSerializer#write). 소유 스레드에서만. 로드돼 있지 않으면 null(디스크 저장소가 없는 월드는 기본 바이옴 번호로 쓴다).
      */
@@ -444,6 +447,13 @@ public interface ChunkInternals {
      * 로드돼 있지 않으면 null.
      */
     ChunkView awaitChunkView(World world, int chunkX, int chunkZ);
+
+    /**
+     * 옛 주 스레드 코드(전역 스레드의 빌림 구간 — Bukkit 동기 작업·명령·이벤트)가 안 올라온 청크를 만질 때 Paper 처럼 그 자리에서 올린다
+     * (Paper ServerChunkCache.getChunk(x, z, FULL, true) 가 주 스레드에서 디스크를 읽거나 생성한다). 이미 올라와 있으면 곧바로 true.
+     * 구간 밖(region 스레드·비동기·구간을 안 연 전역 작업)이면 올리지 않고 false. 실패(생성 실패·한도 초과·닫힌 월드)도 false.
+     */
+    default boolean loadChunkForPrimary(World world, int chunkX, int chunkZ) { return isLoaded(world, chunkX, chunkZ); }
 
     /** 이번 로드에 붙은 호환 계층 청크 객체(LevelChunk shim). 없거나 사라졌으면(약한 참조) null. 아무 스레드. */
     Object chunkShim(World world, int chunkX, int chunkZ);
@@ -551,6 +561,14 @@ public interface ChunkInternals {
      */
     default Object blockEntitySpawnerOpNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnSpawner op) {
         throw new UnsupportedOperationException("blockEntitySpawnerOpNow");
+    }
+
+    /**
+     * 주인 스레드: 명령 블록 블록 엔티티의 BaseCommandBlock 필드 하나 읽기·쓰기({@link EntityEdit.OnCommandBlock} — 명령 블록 수레와 같은 op).
+     * 명령 블록이 아니면 IllegalArgumentException.
+     */
+    default Object blockEntityCommandBlockNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnCommandBlock op) {
+        throw new UnsupportedOperationException("blockEntityCommandBlockNow");
     }
 
     /** {@link #blockEntityNamedFieldNow} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(저장 표시·패킷 없음). final 필드·형이 다른 값은 IllegalArgumentException. */
@@ -713,6 +731,15 @@ public interface ChunkInternals {
      */
     default int reserveEntityId(World world, String kind) {
         throw new UnsupportedOperationException("reserveEntityId");
+    }
+
+    /**
+     * 서버→클라이언트 play 패킷의 와이어 본문(id 없이)을 이 서버 버전의 코덱으로 읽어 값으로 돌려준다 — NMS 의
+     * {@code new XxxPacket(FriendlyByteBuf)} 생성자가 같은 일을 한다. 필드 기반 타입 레코드나 범용(GenericPacket) 종류만 읽는다.
+     * 모양이 어긋나거나 읽을 수 없는 종류면 IllegalArgumentException. 아무 스레드.
+     */
+    default org.domi.furnace.api.packet.Packet decodeClientboundBody(String wireName, byte[] body) {
+        throw new UnsupportedOperationException("decodeClientboundBody");
     }
 
     /**
@@ -1028,6 +1055,9 @@ public interface ChunkInternals {
     /** 바닐라 {@code ServerGamePacketListenerImpl#teleport(Location)}(Paper internalTeleport): 이벤트 없이 좌표·각도를 정하고 클라이언트에 보정 위치를 보낸다. */
     default void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch) { throw new UnsupportedOperationException("playerCorrectNow"); }
 
+    /** 바닐라 {@code ServerGamePacketListenerImpl#resetPosition}: 이동 검증의 처음·마지막 좋은 위치를 플레이어의 지금 위치로 맞춘다(탈것에 태운 직후 같은 때). */
+    default void playerResetPositionNow(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("playerResetPositionNow"); }
+
     /**
      * Paper {@code internalTeleport(x, y, z, yaw, pitch, Set<RelativeMovement>)}: 이벤트 없이 보정 텔레포트. relative 는 {@code Entity.TP_RELATIVE_*} 비트 —
      * 그 축의 값은 지금 값에 더하는 변위이고 클라이언트에도 그 축의 상대 깃발과 변위 그대로 간다.
@@ -1097,6 +1127,14 @@ public interface ChunkInternals {
     default org.domi.furnace.api.entity.Entity dropItemNow(World world, org.domi.furnace.api.entity.Player player, org.domi.furnace.api.item.ItemStack stack,
                                                           boolean dropAround, boolean includeThrower, boolean callEvent) {
         throw new UnsupportedOperationException("dropItemNow");
+    }
+
+    /**
+     * Paper {@code BlockData#getDestroySpeed(item, considerEnchants)}: 그 도구의 Tool 규칙 속도(없으면 1), 1 보다 크고 considerEnchants 면
+     * 거기에 그 아이템 인챈트의 채굴 효율 속성 값(MAINHAND 수정자만)을 더한다. 고정 표 — 아무 스레드.
+     */
+    default float destroySpeed(org.domi.furnace.api.item.ItemStack tool, int stateId, boolean considerEnchants) {
+        throw new UnsupportedOperationException("destroySpeed");
     }
 
     /** 바닐라 {@code ItemStack#isCorrectToolForDrops(state)}: 그 도구의 Tool 규칙이 이 블록 상태(상태 번호)를 맞는 도구로 치는가. 고정 표 — 아무 스레드. */
@@ -1387,6 +1425,18 @@ public interface ChunkInternals {
         }
 
         /**
+         * 명령 블록·명령 블록 수레의 {@code BaseCommandBlock}(NMS {@code getCommandBlock()} 의 묶인 보기) 필드 하나. key 는 바닐라 필드 이름 — {@code command}(String)·
+         * {@code customName}(Text, 없으면 null)·{@code lastOutput}(Text, 없으면 null)·{@code successCount}(Integer)·{@code trackOutput}(Boolean)·
+         * {@code updateLastExecution}(Boolean)·{@code lastExecution}(Long), 수레만 {@code sync}(쓰기, 칸 데이터를 지금 값으로 맞춤 — 바닐라 {@code MinecartCommandBase.onUpdated}). write 가 거짓이면 읽어 돌려주고, 참이면 value 를 바닐라 필드 대입처럼 그대로 넣는다
+         * (명령을 바꿔도 성공 횟수는 그대로 — 바닐라 {@code setCommand} 가 아니라 필드 대입이다, null). 명령 블록이 아니거나 모르는 key 면 IllegalArgumentException.
+         */
+        record OnCommandBlock(String key, boolean write, Object value) implements EntityEdit, EntityOp {
+            public OnCommandBlock { java.util.Objects.requireNonNull(key, "key"); }
+
+            public OnCommandBlock(String key) { this(key, false, null); }
+        }
+
+        /**
          * 워든 분노 관리({@code Warden.angerManagement} 의 묶인 보기 — 바닐라 {@code AngerManagement} 의 같은 이름 메서드). op 는 {@code increase}(target 에 amount 더함, 돌려줌 Integer),
          * {@code clear}(target 분노 지움, null), {@code active}(target 의 분노 — target 이 null 이면 가장 높은 값, Integer), {@code activeEntity}(필터를 통과한 맨 위 용의자의 UUID 또는 null),
          * {@code tick}(분노 식히기·UUID 변환 한 번, null). target 은 같은 레벨 엔티티·플레이어 UUID(없으면 IllegalArgumentException). 워든이 아니면 IllegalArgumentException.
@@ -1442,6 +1492,40 @@ public interface ChunkInternals {
             public OnSteering(String op) { this(op, 0); }
         }
 
+        /**
+         * 엔티티(플레이어 포함)가 머무는 포털의 처리 상태({@code Entity.portalProcess} 의 NMS 보기 — 서버 PortalProcessor 하나). op:
+         * {@code state}(돌려줌 {@link PortalState}, 없으면 null), {@code set}(portal=포털 블록 이름, x·y·z=들어온 칸, value=portalTime, flag=insidePortalThisTick
+         * 로 새 처리기를 둔다 — 돌려줌 새 token), {@code clear}(없앤다), {@code entry}(들어온 칸을 x·y·z 로), {@code inside}(flag 로 이번 틱 표시),
+         * {@code process}(processPortalTeleportation — flag=canChangeDimensions, 돌려줌 Boolean). state·set·clear 밖의 op 는 token 이 지금 처리기와
+         * 다르면(그사이 바뀌었거나 없어짐) IllegalStateException. 포털이 아닌 블록 이름은 IllegalArgumentException.
+         */
+        record OnPortal(String op, int token, String portal, int x, int y, int z, int value, boolean flag) implements EntityEdit {
+            public OnPortal { java.util.Objects.requireNonNull(op, "op"); }
+            public OnPortal(String op, int token) { this(op, token, null, 0, 0, 0, 0, false); }
+        }
+
+        /**
+         * 플레이어의 아이템 재사용 대기({@code Player.cooldowns} 의 NMS 보기 — 서버 플레이어의 대기 표 하나, 플레이어만). op: {@code span}(item → int[]{시작, 끝} 틱,
+         * 없으면 null), {@code tick}(지금 틱 — Integer), {@code setTick}(ticks 로), {@code add}(item 에 ticks 만큼 — 클라이언트에 알림), {@code remove}(item 을 지우고
+         * 끝났다고 알림), {@code tickAll}(바닐라 tick — 한 틱 가고 끝난 것을 지움), {@code all}(아이템 이름 → int[]{시작, 끝} 사본). 모르는 아이템 이름은 IllegalArgumentException.
+         */
+        record OnCooldowns(String op, String item, int ticks) implements EntityEdit {
+            public OnCooldowns { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
+        /**
+         * 주민의 소문 표({@code Villager.gossips} 의 NMS 보기 — 서버 주민의 GossipContainer 하나, 주민만). op: {@code entries}(대상 UUID → int[5]{종류 선언 순서대로 값, 없으면 0} 사본),
+         * {@code add}(target·type 에 value 를 더함 — 한도 규칙은 서버가 적용), {@code removeType}(target 의 type 을 지움, target 이 null 이면 모든 대상), {@code decay}(하루치),
+         * {@code put}(target·type 의 값을 value 로 덮어씀, 0 이면 지움), {@code mergeMax}(target·type 의 값을 큰 쪽으로), {@code clear}(모두 지움).
+         * type 은 Paper GossipType 의 선언 순서(0~4). 주민이 아니면 IllegalArgumentException.
+         */
+        record OnGossip(String op, java.util.UUID target, int type, int value) implements EntityEdit {
+            public OnGossip { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
+        /** {@link OnPortal} {@code state} 의 답: 처리기 표지(token — 같은 처리기면 같다), 포털 블록 이름, 들어온 칸, 머문 시간, 이번 틱 안에 있었는가. */
+        record PortalState(int token, String portal, int x, int y, int z, int time, boolean inside) {}
+
         /** 습격자가 속한 습격({@code Raider.raid} — 읽기 전용): 돌려줌 {@code org.domi.furnace.api.world.RaidInfo}, 습격 밖이면 null. 습격자가 아니면 IllegalArgumentException. */
         record OnRaid() implements EntityEdit {}
 
@@ -1463,6 +1547,18 @@ public interface ChunkInternals {
             public OnControl {
                 java.util.Objects.requireNonNull(edit, "edit");
                 if (which < ControlEdit.MOVE || which > ControlEdit.BODY) throw new IllegalArgumentException("control " + which);
+            }
+        }
+
+        /**
+         * 걸개 메서드 하나의 서버 기본 몸통(T-237): 플러그인 하위 클래스 재정의 안의 {@code super.x()} 처럼, 그 엔티티의 걸개({@link EntityOverrides})를 거치지 않고
+         * 서버 몸통을 한 번 돈다(재진입 없음 — 그 안에서 바닐라가 가상 호출하는 다른 메서드는 여전히 걸개를 본다). hook 은 {@link EntityOverrides#TICK} 같은
+         * 비트 하나, args 는 그 메서드의 인자(TICK 은 없음). 돌려줌: 그 메서드의 값(void 는 null).
+         */
+        record DefaultCall(int hook, java.util.List<Object> args) implements EntityEdit {
+            public DefaultCall {
+                if (Integer.bitCount(hook) != 1) throw new IllegalArgumentException("one hook bit: " + hook);
+                args = java.util.List.copyOf(args);
             }
         }
 
@@ -1842,6 +1938,24 @@ public interface ChunkInternals {
         DELTA_MOVEMENT(double[].class),
         /** {@code Entity.mainSupportingBlockPos}: {@code int[] {x, y, z}} 또는 null(읽기 전용 — 지지 블록은 서버 이동 계산이 정한다). */
         SUPPORTING_BLOCK(int[].class),
+        /** Paper {@code Entity.lastLavaContact}: 마지막으로 닿은 용암 칸 {@code int[] {x, y, z}} 또는 null(읽기), 쓰기는 같은 꼴(비우려면 빈 배열). */
+        LAST_LAVA_CONTACT(int[].class),
+        /** Paper {@code LivingEntity.lastClimbablePos}(Optional&lt;BlockPos&gt;): 마지막으로 사다리·덩굴에 닿은 칸 {x,y,z}(없으면 null). 생물만 갖는다. */
+        LAST_CLIMBABLE_POS(int[].class),
+        /** Paper {@code LivingEntity.frictionState}(adventure TriState): 0 NOT_SET, 1 FALSE, 2 TRUE. 생물·플레이어. */
+        FRICTION_STATE(Integer.class),
+        /** Paper {@code Evoker.wololoTarget}: 목표 양의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0) — SetField 는 null 을 못 받는다). */
+        EVOKER_WOLOLO_TARGET(java.util.UUID.class),
+        /** Paper {@code Entity.invulnerableTime}: 피해 뒤 무적 시간(생물만 — 서버에 다른 엔티티는 없다, 읽으면 0). */
+        INVULNERABLE_TIME(Integer.class),
+        /** Paper {@code ExperienceOrb.sourceEntityId}: 구슬을 만든 엔티티 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0)). */
+        EXP_SOURCE_ENTITY_ID(java.util.UUID.class),
+        /** Paper {@code Mob.handDropChances}(public final float[]): 서버 배열 그대로(읽기 전용 — 원소를 바꾸면 서버가 바뀐다). */
+        HAND_DROP_CHANCES(float[].class),
+        /** Paper {@code Mob.armorDropChances}(public final float[]): 서버 배열 그대로. */
+        ARMOR_DROP_CHANCES(float[].class),
+        /** Paper {@code Mob.bodyArmorDropChance}(protected float): 동물 갑옷 칸의 드롭 확률(몹만). */
+        BODY_ARMOR_DROP_CHANCE(Float.class),
         /** Paper {@code Entity.maxAirTicks}: 최대 공기(플러그인이 안 바꿨으면 종류 기본값). 플레이어도 같다(PlayerVitals). */
         MAX_AIR(Integer.class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
@@ -1857,6 +1971,8 @@ public interface ChunkInternals {
         USE_ITEM_REMAINING(Integer.class),
         /** Paper {@code Player.affectsSpawning}: 스폰·사라짐 판정에 들어가는 플레이어인가(플레이어만). */
         AFFECTS_SPAWNING(Boolean.class),
+        /** Paper {@code Player.sleepCounter}(protected int): 자는 틱 수(서버 플레이어의 잠 세는 값 — 100 이면 충분히 잠). */
+        SLEEP_COUNTER(Integer.class),
         EXPERIENCE_LEVEL(Integer.class),
         /** {@code Player.totalExperience}: 총 경험치(플레이어만; 필드만 바꾼다 — 다음 틱 값이 달라졌으면 클라이언트에 알린다). */
         EXPERIENCE_TOTAL(Integer.class),
@@ -1874,6 +1990,12 @@ public interface ChunkInternals {
         BREED_ITEM(org.domi.furnace.api.item.ItemStack.class),
         /** {@code AbstractArrow.pickupItemStack}: 줍는 아이템(저장된 값 그대로, 빈 스택 가능; 읽고 쓸 수 있다). */
         PICKUP_ITEM(org.domi.furnace.api.item.ItemStack.class),
+        /** {@code AbstractArrow.firedFromWeapon}: 쏜 무기(없으면 빈 스택 — SetField 는 null 을 못 받아 빈 스택이 "무기 없음"; 서버도 빈 무기와 없는 무기를 같게 다룬다). 읽고 쓸 수 있다. */
+        FIRED_FROM_WEAPON(org.domi.furnace.api.item.ItemStack.class),
+        /** {@code FishingHook.hookedIn}: 걸린 엔티티의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0)) — 낚시찌와 같은 월드의 엔티티만. 필드만 바꾼다. */
+        HOOKED_IN(java.util.UUID.class),
+        /** {@code FireworkRocketEntity.attachedToEntity}: 붙은 생물의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0)) — 로켓과 같은 region 이 보는 생물만. 필드만 바꾼다. */
+        FIREWORK_ATTACHED_TO(java.util.UUID.class),
         /** {@code Entity.xo}: 지난 틱 시작 때의 X(접속한 플레이어는 서버 틱 시작 자리 — 필드만 바꾼다). */
         OLD_X(Double.class),
         /** {@code Entity.yo}: 지난 틱 시작 때의 Y. */
@@ -2195,11 +2317,30 @@ public interface ChunkInternals {
         /** 바닐라 {@code setControlFlag}(GoalControl 순서 번호). */
         record GoalControlFlag(boolean targets, int control, boolean enabled) implements EntityOp {}
 
+        /** 바닐라 {@code Mob#setNoAi}(넣기 전 몹의 AI 끄기 — 플러그인 하위 클래스 생성자가 흔히 부른다). */
+        record GoalSetNoAi(boolean noAi) implements EntityOp {}
+
         /**
          * 넣을 엔티티의 재생을 마친 뒤, 스폰 이벤트 전에 주인 스레드에서 그 엔티티의 핸들로 부른다(넣기 전 객체가 이벤트 처리기 안에서 넣을 엔티티를 보게 —
          * 몹 목표 설계 M3 검토 3). 샌드박스 재생에서는 아무것도 안 한다.
          */
         record AddHook(java.util.function.Consumer<org.domi.furnace.api.entity.Entity> beforeEvents) implements EntityOp {}
+
+        /**
+         * 넣을 엔티티가 레벨 목록에 들어간 직후, 스폰 이벤트 전에 주인 스레드에서 그 엔티티의 핸들로 부른다 — 핸들로 서버 엔티티를 바로 찾을 수 있다
+         * (넣기 전에 부른 이식 줄 설정자를 재생, T-212·T-237). 던지면 넣기를 되돌리고 그 예외가 넣은 쪽으로 간다. 샌드박스 재생에서는 아무것도 안 한다.
+         */
+        record AfterInsert(java.util.function.Consumer<org.domi.furnace.api.entity.Entity> hook) implements EntityOp {
+            public AfterInsert { java.util.Objects.requireNonNull(hook, "hook"); }
+        }
+
+        /**
+         * 플러그인 하위 클래스의 재정의 걸개(T-237): 넣을 때 재생을 마친 뒤, 스폰 이벤트 전에 주인 스레드에서 서버 엔티티에 단다(첫 틱부터 재정의가 돈다).
+         * 샌드박스 재생에서는 아무것도 안 한다.
+         */
+        record Overrides(EntityOverrides overrides) implements EntityOp {
+            public Overrides { java.util.Objects.requireNonNull(overrides, "overrides"); }
+        }
 
         /**
          * 월드 밖 엔티티의 Bukkit 보기(설계 furnace/designs/detached-bukkit-entity-design-2026-11-27.md): 상태 손잡이({@code EntityState}·{@code LivingEntityState}·

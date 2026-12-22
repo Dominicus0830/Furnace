@@ -4,6 +4,8 @@ package org.domi.furnace.api.event.player;
 
 import org.domi.furnace.api.entity.Player;
 import org.domi.furnace.api.event.Cancellable;
+import org.domi.furnace.api.event.entity.ItemDamageCause;
+import org.domi.furnace.api.entity.Entity;
 import org.domi.furnace.api.item.ItemStack;
 
 public final class PlayerItemDamageEvent extends PlayerEvent implements Cancellable {
@@ -11,11 +13,19 @@ public final class PlayerItemDamageEvent extends PlayerEvent implements Cancella
     private final ItemStack item;
     private final int originalDamage;
     private int damage;
+    private final ItemDamageCause cause;
+    private final Entity other;
     private boolean cancelled;
 
     /** @param item 깎이는 아이템(깎이기 전 모습)  @param damage 내구성으로 줄인 뒤 피해량  @param originalDamage 줄이기 전 피해량 */
     public PlayerItemDamageEvent(Player player, ItemStack item, int damage, int originalDamage) {
+        this(player, item, damage, originalDamage, ItemDamageCause.ITEM_USE, null);
+    }
+
+    public PlayerItemDamageEvent(Player player, ItemStack item, int damage, int originalDamage, ItemDamageCause cause, Entity other) {
         super(player);
+        this.cause = cause;
+        this.other = other;
         this.item = item;
         this.damage = damage;
         this.originalDamage = originalDamage;
@@ -28,6 +38,12 @@ public final class PlayerItemDamageEvent extends PlayerEvent implements Cancella
     public void setDamage(int damage) { this.damage = damage; }
 
     public int originalDamage() { return originalDamage; }
+
+    /** 깎인 까닭. */
+    public ItemDamageCause cause() { return cause; }
+
+    /** 상대 개체: 때린 대상(ATTACK)이나 때려 온 쪽(ARMOR_HIT·SHIELD_BLOCK·가시). 없거나 모르면 null. */
+    public Entity other() { return other; }
 
     @Override
     public boolean isCancelled() { return cancelled; }

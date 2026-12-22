@@ -50,6 +50,14 @@ public final class ChatCommands {
     }
 
     private static void sendMessage(CommandSource source, Collection<Player> targets, PlayerChatMessage message) {
+        var server = source.getServer();
+        if (server.events().hasSubscribers(org.domi.furnace.api.event.server.PrivateMessageEvent.class)) {
+            java.util.List<org.domi.furnace.api.entity.Player> to = new java.util.ArrayList<>(targets.size());
+            for (Player t : targets) to.add(server.plugins().player(t));
+            org.domi.furnace.api.entity.Player from = source.entity() instanceof Player p ? server.plugins().player(p) : null;
+            if (server.events().call(new org.domi.furnace.api.event.server.PrivateMessageEvent(source.getTextName(), from, java.util.List.copyOf(to),
+                    message.decoratedContent())).isCancelled()) return;
+        }
         ChatType.Bound incoming = ChatType.MSG_COMMAND_INCOMING.bind(source.getDisplayName());
         for (Player target : targets) {
             ChatType.Bound outgoing = ChatType.MSG_COMMAND_OUTGOING.bind(source.getDisplayName()).withTargetName(Text.text(target.name()));

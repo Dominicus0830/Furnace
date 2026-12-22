@@ -137,10 +137,10 @@ public class Bat extends PathfinderMob {
     public boolean causeFallDamage(float distance, float multiplier, Damage source) { return false; }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source)) return false;
         if (isResting()) setResting(false);
-        return super.hurtBy(source, amount, attacker);
+        return super.hurtByBody(source, amount, attacker);
     }
 
     @Override

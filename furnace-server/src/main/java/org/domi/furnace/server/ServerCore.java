@@ -935,6 +935,18 @@ public final class ServerCore {
     /** 접속 처리가 쓰는 로그인 맥락(MOTD·최대 인원·아이콘의 살아 있는 값을 가진다). 로그인 맥락이 {@code core(...)} 로 스스로 붙인다. */
     public void attachLogin(org.domi.furnace.server.net.ServerLoginContext login) { this.login = login; }
 
+    /** 접속자에게 보내는 서버 자원 팩(플러그인이 바꿨으면 그 값, 아니면 server.properties). 없으면 null. */
+    public org.domi.furnace.server.config.ServerProperties.ResourcePackInfo serverResourcePack() {
+        var l = login;
+        return l != null ? l.resourcePack() : settings().get().serverResourcePackInfo.orElse(null);
+    }
+
+    /** 서버 자원 팩 바꾸기 — 이후 접속하는 사람부터 받는다(null 이면 없앰). */
+    public void setServerResourcePack(org.domi.furnace.server.config.ServerProperties.ResourcePackInfo info) {
+        var l = login;
+        if (l != null) l.resourcePack(info);
+    }
+
     /** MOTD 원문 — 플러그인이 바꿨으면 그 값, 아니면 server.properties. */
     public String motdRaw() {
         var l = login;
@@ -1709,7 +1721,8 @@ public final class ServerCore {
         public void broadcastToTrackers(int entityId, org.domi.furnace.server.net.protocol.Packet packet) { world.broadcastToTrackers(entityId, packet); }
         public org.domi.furnace.server.entity.PlayerVitals.DeathOutcome death(Player player, Text message, boolean keepInventory,
                                                                               java.util.List<org.domi.furnace.server.entity.ItemStack> drops, int droppedExp,
-                                                                              float maxHealth) {
+                                                                              float maxHealth,
+                                                                              org.domi.furnace.server.entity.damage.DeathSource killing) {
             var events = events();
             if (!events.hasSubscribers(org.domi.furnace.api.event.player.PlayerDeathEvent.class)) {
                 return org.domi.furnace.server.entity.PlayerVitals.DeathOutcome.unchanged(message, keepInventory, drops, droppedExp);
@@ -1717,7 +1730,8 @@ public final class ServerCore {
             // 플러그인이 건드리지 않은 아이템은 변환 없이 원래 스택으로 되돌려 쓴다(API 값으로 한 번 갔다 오면 달라질 수 있는 컴포넌트 보호)
             var conv = new org.domi.furnace.server.plugin.ApiDrops(drops, world.itemRegistry());
             var ev = events.call(new org.domi.furnace.api.event.player.PlayerDeathEvent(pluginHost.player(player), message, keepInventory, conv.api(),
-                    droppedExp, maxHealth));
+                    droppedExp, maxHealth).withKillingDamage(pluginHost.gameEvents() instanceof org.domi.furnace.server.plugin.PluginGameEvents pg
+                            ? pg.killingDamage(killing, player.dimension()) : org.domi.furnace.api.event.entity.KillingDamage.GENERIC));
             if (ev.isCancelled()) {
                 return new org.domi.furnace.server.entity.PlayerVitals.DeathOutcome(message, keepInventory, keepInventory, drops, droppedExp,
                         0, 0, 0, java.util.List.of(), true, true, ev.reviveHealth());
@@ -1907,6 +1921,9 @@ public final class ServerCore {
             }
             @Override public org.domi.furnace.api.worldgen.ChunkGenerationHooks generationHooks(String key) {
                 return pluginHost.generationHooks(key);
+            }
+            @Override public org.domi.furnace.api.storage.WorldStorageProvider worldStorage(String key) {
+                return pluginHost.worldStorage(key);
             }
         });
     }

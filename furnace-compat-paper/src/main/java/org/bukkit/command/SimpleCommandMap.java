@@ -54,6 +54,13 @@ public class SimpleCommandMap implements CommandMap {
     public boolean register(String label, String fallbackPrefix, Command command) {
         if (label == null || command == null) throw new IllegalArgumentException("label and command must not be null");
         String lower = label.toLowerCase(Locale.ROOT).trim();
+        if (lower.isEmpty() || lower.indexOf(' ') >= 0 || lower.indexOf(':') >= 0) {
+            // 공백 든 이름(plugin.yml "ob j:" 등)은 Paper 에서도 칠 수 없는 이름이다 — 플러그인을 실패시키지 않고 건너뛴다
+            org.bukkit.plugin.Plugin owner = command instanceof org.bukkit.command.PluginIdentifiableCommand pc ? pc.getPlugin() : null;
+            org.slf4j.LoggerFactory.getLogger(owner == null ? "Furnace" : owner.getName())
+                    .warn(org.domi.furnace.compat.i18n.CompatLang.t("compat.command-name-skipped", label));
+            return false;
+        }
         CompatCommands.Attached at;
         synchronized (this) {
             CompatCommands.Attached prev = attached.get(command);

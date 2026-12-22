@@ -195,11 +195,11 @@ public class Armadillo extends Animal {
     }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isScared()) amount = (amount - 1.0F) / 2.0F;
         currentAttacker = attacker;
         try {
-            return super.hurtBy(source, amount, attacker);
+            return super.hurtByBody(source, amount, attacker);
         } finally {
             currentAttacker = null;
         }

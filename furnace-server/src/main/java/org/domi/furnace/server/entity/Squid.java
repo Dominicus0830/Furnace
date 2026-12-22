@@ -93,8 +93,8 @@ public class Squid extends WaterAnimal {
     }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
-        if (super.hurtBy(source, amount, attacker) && getLastHurtByMob() != null) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
+        if (super.hurtByBody(source, amount, attacker) && getLastHurtByMob() != null) {
             spawnInk();
             return true;
         }

@@ -35,6 +35,38 @@ final class StatsInternalsImpl implements StatsInternals {
         file.save();
     }
 
+    @Override
+    public java.util.Map<String, Integer> all(UUID player) {
+        PlayerStats live = live(player);
+        if (live != null) return live.all();
+        PlayerStats file = offline(player);
+        return file == null ? java.util.Map.of() : file.all();
+    }
+
+    @Override
+    public java.util.List<String> dirty(UUID player) {
+        PlayerStats live = live(player);
+        return live == null ? java.util.List.of() : live.dirtyNames();
+    }
+
+    @Override
+    public void markDirty(UUID player, String stat) {
+        PlayerStats live = live(player);
+        if (live != null) live.markDirty(stat);
+    }
+
+    @Override
+    public void clearDirty(UUID player) {
+        PlayerStats live = live(player);
+        if (live != null) live.clearDirty();
+    }
+
+    @Override
+    public java.nio.file.Path file(UUID player) {
+        var dir = host.core().world().worldDir();
+        return dir == null ? null : dir.resolve("stats").resolve(player + ".json");
+    }
+
     private PlayerStats live(UUID player) {
         var p = host.core().playerByUuid(player);
         return p != null ? p.stats() : null;

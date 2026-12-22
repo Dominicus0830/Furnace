@@ -119,13 +119,13 @@ public class Guardian extends Monster {
     }
 
     @Override
-    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (!isMoving() && !org.domi.furnace.server.entity.damage.DamageType.keyHasTag(source.type(), "minecraft:avoids_guardian_thorns")
                 && !source.type().equals("thorns") && attacker != null && !org.domi.furnace.server.entity.damage.DamageType.keyHasTag(source.type(), "minecraft:is_projectile")) {
             attacker.hurtByMob(new Damage("thorns", false, false, false), 2.0F, this);
         }
         if (randomStrollGoal != null) randomStrollGoal.trigger();
-        return super.hurtBy(source, amount, attacker);
+        return super.hurtByBody(source, amount, attacker);
     }
 
     @Override

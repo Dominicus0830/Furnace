@@ -34,8 +34,8 @@ public final class EntityTracker {
     }
 
     private final Entity entity;
-    private final int range;
-    private final int updateInterval;
+    private int range;
+    private int updateInterval;
     private final boolean trackDelta;
     /** 보는 플레이어 → 이 region 에 없는 채로 지난 틱 수(넘겨진 플레이어를 잠시 기다린다). */
     private final Map<Player, Integer> seenBy = new LinkedHashMap<>();
@@ -57,7 +57,7 @@ public final class EntityTracker {
     public EntityTracker(Entity entity, int range) {
         this.entity = entity;
         this.range = range;
-        this.updateInterval = entity.type().updateInterval();
+        this.updateInterval = entity.pluginTrackingInterval > 0 ? entity.pluginTrackingInterval : entity.type().updateInterval();
         this.trackDelta = entity.type().trackDeltas();
         this.lastSectionKey = entity.sectionKey();
         this.baseX = entity.x();
@@ -104,6 +104,12 @@ public final class EntityTracker {
 
     /** 추적 거리(블록, 방송 비율 적용). */
     public int range() { return range; }
+
+    /** 추적 거리를 바꾼다(플러그인). 보임은 부른 쪽이 {@link #updatePlayers} 로 다시 정한다. */
+    public void setRange(int range) { this.range = range; }
+
+    /** 갱신 간격을 바꾼다(플러그인, 1 이상). */
+    public void setUpdateInterval(int ticks) { this.updateInterval = ticks; }
 
     /** 보는 사람마다(엔티티를 다른 레벨로 옮길 때 그 레벨 색인에 올린다). */
     public void forEachViewer(java.util.function.Consumer<Player> out) {

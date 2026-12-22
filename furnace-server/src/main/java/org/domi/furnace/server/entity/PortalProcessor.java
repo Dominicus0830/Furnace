@@ -44,6 +44,12 @@ public final class PortalProcessor {
 
     public Portal portal() { return portal; }
 
+    /** 호환 모듈(Entity.portalProcess 쓰기)이 넘긴 처리기의 상태를 그대로 옮긴다(머문 시간·이번 틱 표시). */
+    public void restore(int portalTime, boolean insidePortalThisTick) {
+        this.portalTime = portalTime;
+        this.insidePortalThisTick = insidePortalThisTick;
+    }
+
     public boolean hasExpired() { return portalTime <= 0; }
 
     public Pos getEntryPosition() { return entryPosition; }

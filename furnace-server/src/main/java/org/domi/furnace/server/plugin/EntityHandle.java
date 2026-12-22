@@ -55,6 +55,9 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     private final org.domi.furnace.api.entity.Pose pose;
     private final boolean fixedPose;
     private final boolean noPhysics;
+    private final boolean alwaysTickActive;
+    private final int trackingRange;
+    private final int trackingInterval;
     /** 충돌 상자(만든 순간 값). */
     private final org.domi.furnace.api.world.Aabb boundingBox;
     /** 떨어진 아이템 엔티티의 아이템(불변이라 참조만 복사, API 값은 처음 물을 때 만든다)·줍기 지연. 아이템 엔티티가 아니면 null·0. */
@@ -80,6 +83,9 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         this.pose = org.domi.furnace.api.entity.Pose.byId(e.getPose());
         this.fixedPose = e.fixedPose;
         this.noPhysics = e.noPhysics;
+        this.alwaysTickActive = e.pluginAlwaysActive;
+        this.trackingRange = e.pluginTrackingRange;
+        this.trackingInterval = e.pluginTrackingInterval;
         this.boundingBox = ApiBoxes.of(e.boundingBox());
         if (e instanceof org.domi.furnace.server.entity.ItemEntity ie) {
             droppedStack = ie.getItem();
@@ -107,6 +113,9 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     }
 
     /** 소유 region 스레드에서 만든다. */
+    /** 지금의 서버 엔티티(사라졌으면 null). */
+    Entity serverEntity() { return tasks.owner() instanceof Entity e ? e : null; }
+
     public static EntityHandle of(PluginHost host, Entity e) {
         if (e instanceof org.domi.furnace.server.entity.Villager v) return new VillagerHandle(host, v);
         if (e instanceof org.domi.furnace.server.trade.Merchant && e instanceof org.domi.furnace.server.entity.Mob m) return new MerchantHandle(host, m);
@@ -317,7 +326,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         var t = events.entityTeleport(cur, new GameEvents.TeleportTarget(to.world(), to.x(), to.y(), to.z(), to.yaw(), to.pitch()));
         if (t == null) return false;
         if (t.dimension().equals(here)) {
-            if (!retainVehicle && cur.vehicle() != null) cur.stopRiding();
+            if (!retainVehicle && cur.vehicle() != null) org.domi.furnace.server.entity.Entity.dismount(cur, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
             cur.moveTo(t.x(), t.y(), t.z(), t.yaw(), t.pitch());
             cur.setDeltaMovement(0.0, 0.0, 0.0);   // Paper moveTo 처럼 텔레포트하면 속도를 지운다
             if (cur instanceof LivingEntity le) le.setYHeadRot(t.yaw());   // SPIGOT-619: 머리 방향도 맞춘다
@@ -328,7 +337,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
             return true;
         }
         if (host.core().world(t.dimension()) == null) return false;
-        if (cur.vehicle() != null) cur.stopRiding();
+        if (cur.vehicle() != null) org.domi.furnace.server.entity.Entity.dismount(cur, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
         if (!cur.isAlive()) {   // Paper changeDimension 맨 앞: 죽는 중이면 null(옮기지 않음) — teleport 는 true
             done.run();
             return true;
@@ -419,6 +428,41 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     public CompletableFuture<Boolean> setNoPhysics(boolean value) {
         return onEntity(e -> {
             e.noPhysics = value;
+            return true;
+        }, false, false);
+    }
+
+    @Override
+    public boolean alwaysTickActive() { return alwaysTickActive; }
+
+    @Override
+    public CompletableFuture<Boolean> setAlwaysTickActive(boolean value) {
+        return onEntity(e -> {
+            e.pluginAlwaysActive = value;
+            return true;
+        }, false, false);
+    }
+
+    @Override
+    public int trackingRange() { return trackingRange; }
+
+    @Override
+    public CompletableFuture<Boolean> setTrackingRange(int blocks) {
+        if (blocks < -1) throw new IllegalArgumentException("tracking range: " + blocks);
+        return onEntity(e -> {
+            e.level().setTrackingRange(e, blocks);
+            return true;
+        }, false, false);
+    }
+
+    @Override
+    public int trackingInterval() { return trackingInterval; }
+
+    @Override
+    public CompletableFuture<Boolean> setTrackingInterval(int ticks) {
+        if (ticks < 0) throw new IllegalArgumentException("tracking interval: " + ticks);
+        return onEntity(e -> {
+            e.level().setTrackingInterval(e, ticks);
             return true;
         }, false, false);
     }
