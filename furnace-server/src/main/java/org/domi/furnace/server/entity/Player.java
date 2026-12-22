@@ -1503,12 +1503,32 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 먹기·마시기 중인 손(없으면 -1)과 남은 틱 — region 스레드 전용. */
     public int usingHand = -1, usingTicks;
+    /** 플러그인 아이템 동작이 시작한 오래 쓰기(없으면 null — 바닐라 아이템). 끝낸 쪽이 먼저 null 로 두지 않으면 stopUsingItem 이 끊긴 것으로 알린다. */
+    public org.domi.furnace.server.block.ItemBehaviorHooks.Hold itemHold;
+
+    /** 플러그인 아이템 동작이 마지막으로 받아들인 오른쪽 클릭의 차례(손 × 2 + 허공이면 1)와 그 틱. */
+    private int behaviorUseStep, behaviorUseTick = Integer.MIN_VALUE / 2;
+
+    /** 플러그인 아이템 동작이 이 오른쪽 클릭(entity·block = air 거짓, 허공 = 참)을 받아들였다. */
+    public void behaviorUsed(int hand, boolean air) {
+        behaviorUseStep = hand * 2 + (air ? 1 : 0);
+        behaviorUseTick = combatTicks;
+    }
+
+    /**
+     * 방금 플러그인 아이템 동작이 받아들인 클릭에 딸려 온 패킷인가. 클라이언트는 서버 쪽 동작을 몰라 못 쓴 것으로 보고 한 번의 클릭에 엔티티·블록 → 허공 → 왼손
+     * 순서로 이어 보낸다 — 바닐라라면 첫 결과에서 멈췄을 것이라 버린다. 받아들인 동작이 없으면 늘 거짓.
+     */
+    public boolean followsBehaviorUse(int hand, boolean air) {
+        return combatTicks - behaviorUseTick <= 1 && hand * 2 + (air ? 1 : 0) > behaviorUseStep;
+    }
 
     /**
      * LivingEntity.startUsingItem 의 서버 쪽: 쓰는 손·남은 틱을 두고, 쓰던 중이 아니었으면 item_interact_start 게임 이벤트.
      * 손·틱을 바꾸는 곳은 모두 이것과 stopUsingItem 을 거친다(region 스레드).
      */
     public void startUsingItem(int hand, int ticks) {
+        if (itemHold != null) stopUsingItem();   // 플러그인 동작의 오래 쓰기를 다른 쓰기가 밀어냈다
         boolean was = usingHand >= 0;
         usingHand = hand;
         usingTicks = ticks;
@@ -1518,8 +1538,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** LivingEntity.stopUsingItem: 쓰던 중이었으면 멈추고 item_interact_finish(다 먹음·놓음·취소 모두). */
     public void stopUsingItem() {
         if (usingHand < 0) return;
+        var hold = itemHold;
+        int hand = usingHand;
+        itemHold = null;
         usingHand = -1;
         itemInteractEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH);
+        if (hold != null) hold.cancelled(this, hand, usingTicks);
     }
 
     private void itemInteractEvent(org.domi.furnace.server.world.gameevent.GameEvent event) {

@@ -109,7 +109,10 @@ public final class BlockPlacement {
         var hooks = ItemBehaviorHooks.get();   // 플러그인 아이템 동작이 먼저, PASS 면 바닐라
         if (hooks != null && hooks.handles(stack)) {
             InteractionResult r = hooks.use(level, player, hand, stack, hit);
-            if (r != InteractionResult.PASS) return r;
+            if (r != InteractionResult.PASS) {
+                if (player.handle() instanceof org.domi.furnace.server.entity.Player p) p.behaviorUsed(hand, false);
+                return r;
+            }
         }
         var customBlocks = CustomBlockHooks.get();   // 사용자 블록 아이템이면 그 블록을 놓는다
         if (customBlocks != null) {

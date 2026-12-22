@@ -1768,6 +1768,7 @@ public final class Region {
                 // ServerPlayer.disconnect: 자고 있었으면 깨운다(목록 갱신은 빠진 뒤 — onTrackingEnd)
                 if (p.isSleeping() && level != null) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, level, true, false);
                 org.domi.furnace.server.entity.PlayerVehicleSave.onDisconnect(p, world.playerIo(), world.worldDir());   // PlayerList.remove 의 탈것
+                if (p.itemHold != null) p.stopUsingItem();   // 플러그인 아이템 동작의 오래 쓰기: 나가서 끊김
                 p.cancelWorldTeleport();   // 걸어 둔 플러그인 텔레포트는 거짓으로 끝난다
                 it.remove();
                 for (ChunkPos cp : p.loadedChunks()) world.unsubscribeChunk(cp, p);
@@ -2471,6 +2472,11 @@ public final class Region {
         if (!players.containsKey(p.entityId())) return;
         var actor = breakerActor(p);
         if (actor.itemInHand(hand).isEmpty()) return;
+        if (p.itemHold != null) return;   // 플러그인 동작으로 오래 쓰는 중: 사용 중 표시가 클라이언트에 닿기 전에 되풀이해 보낸 클릭
+        if (p.followsBehaviorUse(hand, true)) {   // 플러그인 동작이 받아들인 클릭에 딸려 온 패킷
+            org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
+            return;
+        }
         if (!world.levelServices().gameEvents().playerInteract(p, hand, null, 0, 0, actor.itemInHand(hand))) {   // 플러그인 PlayerInteractEvent(허공 우클릭) 취소
             org.domi.furnace.server.plugin.ClientResync.hand(p, hand);   // 클라이언트 예측 되돌림
             return;
@@ -2482,6 +2488,7 @@ public final class Region {
             if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
             var r = itemHooks.use(level(), actor, hand, actor.itemInHand(hand), null);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) {
+                p.behaviorUsed(hand, true);
                 if (r.shouldSwing()) p.swing(hand, true);
                 writeBackHand(p, actor);
                 return;
@@ -2505,6 +2512,31 @@ public final class Region {
         actor.flushOpenBook();   // 쪽을 푼 서명된 책: 칸 갱신 뒤에 open_book
     }
 
+    /**
+     * 플러그인 아이템 동작의 엔티티 쓰기(Player.interactOn → Item.interactLivingEntity 자리). PASS 가 아니면 받아들인 것 — 엔티티 자신의 반응은 건너뛴다.
+     * 소비했으면 entity_interact 게임 이벤트. 이 플레이어가 이 region 소속일 때만.
+     */
+    public org.domi.furnace.server.block.InteractionResult useItemOnEntity(Player p, int hand, org.domi.furnace.server.entity.Rider target) {
+        final var pass = org.domi.furnace.server.block.InteractionResult.PASS;
+        var hooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();
+        if (hooks == null) return pass;
+        world.assertOwns(this);
+        if (!players.containsKey(p.entityId()) || p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return pass;
+        var actor = breakerActor(p);
+        ItemStack held = actor.itemInHand(hand);
+        if (held.isEmpty() || !hooks.handles(held)) return pass;
+        var r = hooks.useOnEntity(level(), actor, hand, held, target);
+        if (r == pass) return pass;
+        p.behaviorUsed(hand, false);
+        if (r.shouldSwing()) p.swing(hand, true);
+        writeBackHand(p, actor);
+        if (r.consumesAction()) {
+            level().gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_INTERACT, new org.domi.furnace.server.entity.Vec3(target.x(), target.y(), target.z()),
+                    org.domi.furnace.server.world.gameevent.GameEventContext.of(p));
+        }
+        return r;
+    }
+
     /** 솔 사용 틱(BrushItem.onUseTick): 계속 쓰면 true, 시선이 블록을 벗어났으면 false. 이 플레이어가 이 region 소속일 때만. */
     public boolean tickBrush(Player p) {
         world.assertOwns(this);
@@ -2520,7 +2552,12 @@ public final class Region {
         world.assertOwns(this);
         if (p.usingHand >= 0 && players.containsKey(p.entityId())) {
             var using = breakerActor(p).itemInHand(p.usingHand);
-            if (!using.isEmpty()) level().gameEvents().playerStopUsingItem(p, using, org.domi.furnace.server.entity.MobItemUse.duration(using) - p.usingTicks);   // Paper PlayerStopUsingItemEvent
+            if (!using.isEmpty()) level().gameEvents().playerStopUsingItem(p, using,
+                    (p.itemHold != null ? p.itemHold.duration() : org.domi.furnace.server.entity.MobItemUse.duration(using)) - p.usingTicks);   // Paper PlayerStopUsingItemEvent
+            if (p.itemHold != null) {   // 플러그인 아이템 동작이 시작한 오래 쓰기
+                p.itemHold.release(p, using);
+                return;
+            }
             var actor = breakerActor(p);
             if (org.domi.furnace.server.entity.RangedWeapons.usesRelease(actor.itemInHand(p.usingHand))) {
                 org.domi.furnace.server.entity.RangedWeapons.release(level(), actor, p);
