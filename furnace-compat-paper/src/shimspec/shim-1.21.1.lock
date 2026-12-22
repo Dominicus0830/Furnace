@@ -426,6 +426,7 @@ F	net/minecraft/server/MinecraftServer	commandStorage	Lnet/minecraft/world/level
 F	net/minecraft/server/MinecraftServer	console	Lorg/bukkit/command/ConsoleCommandSender;	1	-
 F	net/minecraft/server/MinecraftServer	customBossEvents	Lnet/minecraft/server/bossevents/CustomBossEvents;	18	-
 F	net/minecraft/server/MinecraftServer	enforceWhitelist	Z	2	-
+F	net/minecraft/server/MinecraftServer	fixerUpper	Lcom/mojang/datafixers/DataFixer;	17	-
 F	net/minecraft/server/MinecraftServer	functionManager	Lnet/minecraft/server/ServerFunctionManager;	18	-
 F	net/minecraft/server/MinecraftServer	hasStopped	Z	2	-
 F	net/minecraft/server/MinecraftServer	isDemo	Z	2	-
@@ -442,6 +443,7 @@ F	net/minecraft/server/MinecraftServer	port	I	2	-
 F	net/minecraft/server/MinecraftServer	preventProxyConnections	Z	2	-
 F	net/minecraft/server/MinecraftServer	profiler	Lnet/minecraft/util/profiling/ProfilerFiller;	2	-
 F	net/minecraft/server/MinecraftServer	pvp	Z	2	-
+F	net/minecraft/server/MinecraftServer	recentTps	[D	131089	-
 F	net/minecraft/server/MinecraftServer	resources	Lnet/minecraft/server/MinecraftServer$ReloadableResources;	1	-
 F	net/minecraft/server/MinecraftServer	running	Z	66	-
 F	net/minecraft/server/MinecraftServer	serverThread	Ljava/lang/Thread;	17	-
