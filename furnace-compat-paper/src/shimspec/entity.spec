@@ -172,13 +172,6 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   hasGlowingTag:Z => server read=owner write
   invulnerable:Z => server read=owner write
   wasEyeInWater:Z => server read=owner write
-# 최근 피해 기록(NmsLinkedCombatTracker 가 상속한다)
-ref net.minecraft.world.damagesource.CombatTracker
-  <init>(Lnet/minecraft/world/entity/LivingEntity;)V
-  recordDamage
-  getDeathMessage
-  getCombatDuration
-  recheckStatus
   xOld => org.domi.furnace.compat.nms.NmsEntityServerFields.entityXOld read=owner write
   yOld => org.domi.furnace.compat.nms.NmsEntityServerFields.entityYOld read=owner write
   zOld => org.domi.furnace.compat.nms.NmsEntityServerFields.entityZOld read=owner write
@@ -190,6 +183,13 @@ ref net.minecraft.world.damagesource.CombatTracker
   hasVisualFire => org.domi.furnace.compat.nms.NmsEntityServerFields.entityHasVisualFire read=owner write
   freezeLocked => org.domi.furnace.compat.nms.NmsEntityServerFields.entityFreezeLocked read=owner write
   xRot => org.domi.furnace.compat.nms.NmsEntityServerFields.entityXRot read=owner write
+# 최근 피해 기록(NmsLinkedCombatTracker 가 상속한다)
+ref net.minecraft.world.damagesource.CombatTracker
+  <init>(Lnet/minecraft/world/entity/LivingEntity;)V
+  recordDamage
+  getDeathMessage
+  getCombatDuration
+  recheckStatus
 class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ARROW_COUNT_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_ARROW_COUNT_ID")
