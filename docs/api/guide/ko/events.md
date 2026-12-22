@@ -55,9 +55,10 @@ public final class WelcomePlugin extends FurnacePlugin implements Listener {
 
 | 이벤트 | 스레드 | 핸들러에서 할 수 있는 것 |
 |---|---|---|
-| 블록·엔티티·인벤토리·월드 이벤트(대부분) | 해당 블록·엔티티를 소유한 region 스레드 | 해당 위치의 블록·엔티티를 동기 API 로 바로 읽고 쓸 수 있습니다 |
+| 블록·엔티티·인벤토리·월드 이벤트(대부분), 리스폰·언어 변경·리소스 팩 응답 | 해당 블록·엔티티를 소유한 region 스레드 | 해당 위치의 블록·엔티티를 동기 API 로 바로 읽고 쓸 수 있습니다 |
 | 서버 이벤트(명령, 플러그인 활성화·비활성화 등) | 전역 스레드 | 전역 상태를 다룰 수 있습니다. 월드는 스케줄러로 넘깁니다 |
-| 접속·입장·퇴장·리스폰·채팅 명령 | 해당 플레이어의 연결 스레드 | 월드·엔티티는 `player.scheduler()` 로 넘깁니다 |
+| 입장·퇴장(`PlayerCreateEvent`·`PlayerSpawnLocationEvent`·`PlayerJoinEvent`·`PlayerQuitEvent`), 플러그인 채널·메시지, 채팅 명령 | 전역 스레드 | 월드는 스케줄러로 넘기거나 `openRegionAccess` 구간에서 바로 다룹니다 |
+| 핸드셰이크·로그인 검사(`PlayerHandshakeEvent`·`PlayerLoginEvent`) | 해당 플레이어의 연결 스레드 | 월드·엔티티는 스케줄러로 넘깁니다 |
 | 이름이 `Async` 로 시작하는 이벤트 | 그 밖의 스레드 | 블로킹 작업(DB 등)을 실행해도 됩니다. 월드·엔티티는 스케줄러로 넘깁니다 |
 
 각 이벤트가 호출되는 스레드는 [이벤트 레퍼런스](ref:event)의 설명에 나와 있습니다. 이 규칙이 생긴 배경은 [스레드와 스케줄러](api:threading)에서 설명합니다.
@@ -102,9 +103,9 @@ public final class GriefLog extends FurnacePlugin implements Listener {
 | 2 | `AsyncPlayerPreLoginEvent` | 접속 전용 스레드 | 인증 후 DB 조회, 접속 거부 |
 | 3 | `PlayerLoginEvent` | 연결 스레드 | 밴·화이트리스트·인원 제한 검사 결과 변경 |
 | 4 | `AsyncPlayerConfigureEvent` | 접속 전용 스레드 | 구성 단계에서 리소스 팩·쿠키 주고받기, 데이터 미리 읽기 |
-| 5 | `PlayerCreateEvent` | 연결 스레드 | Player 객체가 막 생성된 시점. 여기서 부여한 권한은 처음 전송되는 명령 목록부터 반영됩니다 |
-| 6 | `PlayerSpawnLocationEvent` | 연결 스레드 | 처음 나타날 위치·차원 변경 |
-| 7 | `PlayerJoinEvent` | 연결 스레드 | 입장 메시지 변경 |
+| 5 | `PlayerCreateEvent` | 전역 스레드 | Player 객체가 막 생성된 시점. 여기서 부여한 권한은 처음 전송되는 명령 목록부터 반영됩니다 |
+| 6 | `PlayerSpawnLocationEvent` | 전역 스레드 | 처음 나타날 위치·차원 변경 |
+| 7 | `PlayerJoinEvent` | 전역 스레드 | 입장 메시지 변경 |
 
 2번과 4번은 블로킹 작업을 해도 되는 전용 스레드에서 호출됩니다. 따라서 DB 응답을 기다려도 다른 접속이 지연되지 않습니다.
 

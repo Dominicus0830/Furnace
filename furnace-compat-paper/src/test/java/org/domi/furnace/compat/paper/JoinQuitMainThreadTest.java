@@ -12,8 +12,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.WorldCreator;
+import org.bukkit.WorldType;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerEvent;
 import org.bukkit.inventory.ItemStack;
 import org.domi.furnace.compat.paper.fixtures.Jars;
@@ -104,5 +108,55 @@ class JoinQuitMainThreadTest {
             server.tick(3);
         }
         assertEquals(List.of(new ItemStack(Material.DIAMOND, 5) + " x=20.5"), back);
+    }
+
+    /** 퇴장 처리기가 다른 월드로 옮기면 그 월드·자리·그 뒤의 변경이 저장된다(Paper: 이벤트 안에서 곧바로 옮겨지고 저장은 뒤). */
+    @Test
+    void teleportToAnotherWorldInTheQuitHandlerIsSaved() throws Exception {
+        List<String> back = new CopyOnWriteArrayList<>();
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).multiWorld(true).pluginJar(jar()).start()) {
+            World other = new WorldCreator("other").type(WorldType.FLAT).createWorld();
+            RecorderPlugin.ACTIONS.put("PlayerChangedWorldEvent", e -> log.add("changed from " + ((PlayerChangedWorldEvent) e).getFrom().getName()));
+            RecorderPlugin.ACTIONS.put("PlayerQuitEvent", e -> {
+                Player p = ((PlayerEvent) e).getPlayer();
+                boolean ok = p.teleport(new Location(other, 20.5, -50, 7.5, 90f, 0f));
+                p.getInventory().setItem(3, new ItemStack(Material.DIAMOND, 5));
+                log.add("quit " + ok + " " + p.getWorld().getName() + " x=" + p.getLocation().getX());
+            });
+            TestPlayer tp = server.join("Dana");
+            server.tick(3);
+            String home = Bukkit.getPlayerExact("Dana").getWorld().getName();
+            tp.close();
+            for (int i = 0; i < 100 && log.size() < 2; i++) server.tick(1);
+            server.tick(3);
+            assertEquals(List.of("changed from " + home, "quit true other x=20.5"), log);
+            assertEquals(null, Bukkit.getPlayerExact("Dana"));
+            assertEquals(List.of(), other.getPlayers());
+            RecorderPlugin.ACTIONS.remove("PlayerQuitEvent");
+            RecorderPlugin.ACTIONS.put("PlayerJoinEvent", e -> {
+                Player p = ((PlayerEvent) e).getPlayer();
+                back.add(p.getInventory().getItem(3) + " " + p.getWorld().getName() + " x=" + p.getLocation().getX() + " z=" + p.getLocation().getZ());
+            });
+            server.join("Dana");
+            server.tick(3);
+        }
+        assertEquals(List.of(new ItemStack(Material.DIAMOND, 5) + " other x=20.5 z=7.5"), back);
+    }
+
+    /** 리스폰 처리기도 되살아날 자리의 블록·엔티티를 곧바로 다룬다. */
+    @Test
+    void respawnHandlerTouchesTheWorldLikeOnPaper() throws Exception {
+        RecorderPlugin.ACTIONS.put("PlayerRespawnEvent", e -> touch("respawn", (PlayerEvent) e, Material.STONE));
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar()).start()) {
+            server.join("Dana");
+            server.tick(3);
+            Player p = Bukkit.getPlayerExact("Dana");
+            p.setHealth(0);
+            server.tick(3);
+            p.spigot().respawn();
+            for (int i = 0; i < 100 && log.isEmpty(); i++) server.tick(1);
+        }
+        assertEquals(1, log.size());
+        assertTrue(log.get(0).endsWith(" block=STONE drop=true"), log.toString());
     }
 }

@@ -201,6 +201,20 @@ public final class Commands {
 
     /** 플레이어가 쓸 수 있는 노드만 담은 명령 트리를 보낸다. */
     public void sendCommands(Player player) {
+        // Paper: 트리는 비동기 스레드에서 만들고 PlayerCommandSendEvent 는 메인 스레드에서 — 네트워크·비동기 스레드에서 불렀으면 전역 스레드로 넘긴다
+        var events = server.events();
+        if (!server.scheduler().isTickThread()
+                && (events.hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class)
+                || events.hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class))) {
+            try {
+                server.scheduler().global().execute(() -> {
+                    if (!player.isDisconnected()) player.send(treeFor(CommandSource.player(server, player)));
+                });
+                return;
+            } catch (java.util.concurrent.RejectedExecutionException closed) {
+                // 서버가 멈추는 중 — 이 스레드에서 보낸다
+            }
+        }
         player.send(treeFor(CommandSource.player(server, player)));
     }
 
