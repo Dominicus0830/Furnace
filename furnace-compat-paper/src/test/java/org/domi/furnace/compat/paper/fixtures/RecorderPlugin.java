@@ -102,6 +102,8 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.block.BlockCookEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.block.BlockExpEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.block.SpongeAbsorbEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.block.TNTPrimeEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.block.TNTPrimeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.inventory.PrepareGrindstoneEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.inventory.PrepareSmithingEvent e) { rec(e); }
     /** 모루·숫돌·대장장이 결과도 이 형이라 그 밖의 것만 적는다. */

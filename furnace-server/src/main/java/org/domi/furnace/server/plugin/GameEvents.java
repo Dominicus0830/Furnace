@@ -1022,6 +1022,9 @@ public interface GameEvents {
     /** 스컬크 덩어리가 생기기 직전(SculkBloomEvent): 처리기가 정한 전하, 취소면 -1. */
     default int sculkBloom(String dimension, org.domi.furnace.server.block.Pos at, int charge) { return charge; }
 
+    /** TNT 점화 직전(TNTPrimeEvent): 거짓이면 점화하지 않는다. cause 는 TntPrimeEvent.Cause 이름, who 는 일으킨 쪽. */
+    default boolean tntPrime(String dimension, org.domi.furnace.server.block.Pos pos, String cause, Object who, org.domi.furnace.server.block.Pos source) { return true; }
+
     /** 스펀지 흡수를 듣는 처리기가 있는가. */
     default boolean wantsSpongeAbsorb() { return false; }
 

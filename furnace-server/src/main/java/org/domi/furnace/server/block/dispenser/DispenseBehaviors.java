@@ -275,6 +275,10 @@ public final class DispenseBehaviors {
                     level.setBlockAndUpdate(p, LIT.with(state, true));
                     level.gameEvent("minecraft:block_change", p, null, -1);
                 } else if (B.behavior(state) instanceof TntBlock) {
+                    if (!TntBlock.allow(level, p, "DISPENSER", null, s.pos())) {
+                        setSuccess(false);
+                        return stack;
+                    }
                     TntBlock.prime(level, p, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.block(level.dimension(), s.pos(), s.state(), org.domi.furnace.api.event.cause.CauseEntry.DISPENSE, null) : null);
                     level.removeBlock(p, false);
                 } else {

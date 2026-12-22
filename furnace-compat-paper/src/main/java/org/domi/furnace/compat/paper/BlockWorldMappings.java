@@ -223,5 +223,25 @@ final class BlockWorldMappings {
                 f -> new org.bukkit.event.block.SculkBloomEvent(Compat.block(f.world(), f.pos()), f.charge()),
                 (f, b) -> f.setCharge(b.getCharge()),
                 (f, b) -> b.setCharge(f.charge()));
+        // TNTPrimeEvent 는 Bukkit 것과 Paper 것 둘이 있고 불리는 원인이 다르다(Bukkit 먼저, Paper 는 취소 안 됐을 때)
+        EventBridge.reg(org.domi.furnace.api.event.block.TntPrimeEvent.class, org.bukkit.event.block.TNTPrimeEvent.class,
+                f -> f.cause() == org.domi.furnace.api.event.block.TntPrimeEvent.Cause.EXPLODED ? null
+                        : new org.bukkit.event.block.TNTPrimeEvent(Compat.block(f.world(), f.pos()), org.bukkit.event.block.TNTPrimeEvent.PrimeCause.valueOf(f.cause().name()),
+                                f.entity() == null ? null : Compat.entity(f.entity()), f.source() == null ? null : Compat.block(f.world(), f.source())),
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.block.TntPrimeEvent.class, com.destroystokyo.paper.event.block.TNTPrimeEvent.class,
+                f -> {
+                    var reason = switch (f.cause()) {
+                        case FIRE -> com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE;
+                        case REDSTONE -> com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.REDSTONE;
+                        case PLAYER -> com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.ITEM;
+                        case PROJECTILE -> com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.PROJECTILE;
+                        case EXPLODED -> com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.EXPLOSION;
+                        default -> null;
+                    };
+                    return reason == null || f.isCancelled() ? null
+                            : new com.destroystokyo.paper.event.block.TNTPrimeEvent(Compat.block(f.world(), f.pos()), reason, f.entity() == null ? null : Compat.entity(f.entity()));
+                },
+                (f, b) -> {});
     }
 }

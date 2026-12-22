@@ -137,6 +137,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCraftItem;
     private final EventBusImpl.Flag wSmithItem;
     private final EventBusImpl.Flag wSpongeAbsorb;
+    private final EventBusImpl.Flag wTntPrime;
     private final EventBusImpl.Flag wPrepareResult;
     private final EventBusImpl.Flag wBlockReceive, wSculkBloom;
     private final EventBusImpl.Flag wShearBlock;
@@ -468,6 +469,7 @@ public final class PluginGameEvents implements GameEvents {
         wBlockReceive = b.flag(org.domi.furnace.api.event.block.BlockReceiveGameEvent.class);
         wSculkBloom = b.flag(org.domi.furnace.api.event.block.SculkBloomEvent.class);
         wPrepareResult = b.flag(org.domi.furnace.api.event.inventory.PrepareResultEvent.class);
+        wTntPrime = b.flag(org.domi.furnace.api.event.block.TntPrimeEvent.class);
         wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
         wBlockDispenseArmor = b.flag(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class);
         wBlockPreDispense = b.flag(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class);
@@ -2819,6 +2821,14 @@ public final class PluginGameEvents implements GameEvents {
         if (!wSculkBloom.on()) return charge;
         var ev = bus().call(new org.domi.furnace.api.event.block.SculkBloomEvent(dimension, bp(at), charge));
         return ev.isCancelled() ? -1 : ev.charge();
+    }
+
+    @Override
+    public boolean tntPrime(String dimension, org.domi.furnace.server.block.Pos pos, String cause, Object who, org.domi.furnace.server.block.Pos source) {
+        if (!wTntPrime.on()) return true;
+        org.domi.furnace.api.entity.Entity e = who instanceof Player pl ? host.player(pl) : who instanceof Entity en ? EntityHandle.of(host, en) : null;
+        return !bus().call(new org.domi.furnace.api.event.block.TntPrimeEvent(dimension, bp(pos),
+                org.domi.furnace.api.event.block.TntPrimeEvent.Cause.valueOf(cause), e, source == null ? null : bp(source))).isCancelled();
     }
 
     @Override

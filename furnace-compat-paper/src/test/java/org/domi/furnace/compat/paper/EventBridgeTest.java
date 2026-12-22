@@ -266,6 +266,10 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.block.BlockReceiveGameEvent.class, () -> new org.domi.furnace.api.event.block.BlockReceiveGameEvent(w, new BlockPos(1, 64, 2),
                     "minecraft:step", p, false));
             fire.put(org.bukkit.event.block.SculkBloomEvent.class, () -> new org.domi.furnace.api.event.block.SculkBloomEvent(w, new BlockPos(1, 64, 2), 5));
+            fire.put(org.bukkit.event.block.TNTPrimeEvent.class, () -> new org.domi.furnace.api.event.block.TntPrimeEvent(w, new BlockPos(1, 64, 2),
+                    org.domi.furnace.api.event.block.TntPrimeEvent.Cause.DISPENSER, null, new BlockPos(1, 65, 2)));
+            fire.put(com.destroystokyo.paper.event.block.TNTPrimeEvent.class, () -> new org.domi.furnace.api.event.block.TntPrimeEvent(w, new BlockPos(1, 64, 2),
+                    org.domi.furnace.api.event.block.TntPrimeEvent.Cause.EXPLODED, null, null));
             fire.put(org.bukkit.event.block.BlockCookEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceSmeltEvent(w, bp, "minecraft:furnace",
                     org.domi.furnace.api.item.ItemStack.of("minecraft:iron_ore"), org.domi.furnace.api.item.ItemStack.of("minecraft:iron_ingot")));
 
