@@ -179,6 +179,58 @@ class DatapackStructuresTest {
         assertEquals("minecraft:jigsaw", WorldgenIndex.entries("minecraft:worldgen/structure").get("mypack:tower"));
     }
 
+    /** 팩 구조물에 든 사용자 블록: 데이터·담긴 아이템이 청크 경계 양쪽에 모두 남고, 월드에 붙은 뒤 copied 를 부르라는 표시가 붙는다. */
+    @Test
+    void customBlocksInPackStructuresKeepTheirData() throws Exception {
+        Path p = towerPack();
+        var bottom = base(GOLD);
+        List<StructureTemplate.CustomBlock> marks = new ArrayList<>();
+        for (int x = 0; x < BASE_X; x++) marks.add(new StructureTemplate.CustomBlock(x, 0, 2, machine(x)));
+        marks.add(new StructureTemplate.CustomBlock(3, 1, 0, machine(100)));   // 처리 목록이 바꾸는 석탄 칸 — 옮기지 않는다
+        template(p, "mypack", "tower_base", StructureTemplate.ofWorld(BASE_X, 2, BASE_Z, bottom.blocks(), List.of(), marks));
+        var peak = top();
+        template(p, "mypack", "tower_top", StructureTemplate.ofWorld(1, 3, 1, peak.blocks(), List.of(), List.of(new StructureTemplate.CustomBlock(0, 2, 0, machine(50)))));
+        start();
+        NoiseWorldSource flat = flat(List.of("mypack:towers")), noise = NoiseWorldSource.overworld(1234L, REG, REGS);
+        for (var at : List.of(java.util.Map.entry(flat, find(flat, TOWERS)), java.util.Map.entry(noise, noise.structureLocator().findNearest(TOWERS, 0, 70, 0, 100)))) {
+            var seen = new java.util.TreeSet<Integer>();
+            int cx = at.getValue().x() >> 4, cz = at.getValue().z() >> 4, chunks = 0, rows = 0;
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                ChunkColumn col = at.getKey().generateWithFeatures(cx + dx, cz + dz);
+                var saved = col.customBlocksNbt(cx + dx, cz + dz);
+                if (saved == null) continue;
+                chunks++;
+                for (Object o : saved.items()) {
+                    NbtCompound row = (NbtCompound) o;
+                    int[] pos = (int[]) row.tags().get("pos");
+                    int n = ((NbtCompound) row.tags().get("data")).getInt("n");
+                    assertEquals("test:machine", row.getString("id"));
+                    assertEquals(n, ((NbtCompound) row.tags().get("block_entity")).getInt("n"));
+                    assertTrue(row.contains("generated"), "copied 는 아직 부르지 않았다");
+                    assertEquals(state(n == 50 ? DIAMOND : GOLD), col.getBlock(pos[0] & 15, pos[1], pos[2] & 15));
+                    seen.add(n);
+                    rows++;
+                }
+            }
+            var want = new java.util.TreeSet<>(java.util.stream.IntStream.range(0, BASE_X).boxed().toList());
+            want.add(50);
+            assertEquals(want, seen);
+            assertEquals(want.size(), rows, "한 칸에 하나씩");
+            assertTrue(chunks >= 2, "청크 경계를 넘는다");
+        }
+    }
+
+    /** 사용자 블록 저장 줄(CustomBlockEntry.write 꼴): 데이터와 블록 엔티티에 같은 번호. */
+    private static NbtCompound machine(int n) {
+        NbtCompound data = new NbtCompound(), be = new NbtCompound(), row = new NbtCompound();
+        data.putInt("n", n);
+        be.putInt("n", n);
+        row.putString("id", "test:machine");
+        row.putCompound("data", data);
+        row.putCompound("block_entity", be);
+        return row;
+    }
+
     /** 노이즈 오버월드에서도 태그로 고른 바이옴(평원)에 생긴다. 지형은 팩이 없을 때와 같은 자리에서 찾은 바닐라 마을도 그대로 있다. */
     @Test
     void packStructureGeneratesInNoiseTerrain() throws Exception {
