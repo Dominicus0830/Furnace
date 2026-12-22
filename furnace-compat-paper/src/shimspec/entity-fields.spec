@@ -605,6 +605,14 @@ ref net.minecraft.world.level.BaseCommandBlock
   usedBy
 
 # 열거형 필드 => server 의 형식(컴파일용 틀 — 실행 때는 진짜 껍데기, 12-06)
+ref net.minecraft.world.entity.player.Player$BedSleepingProblem
+  NOT_POSSIBLE_HERE
+  NOT_POSSIBLE_NOW
+  TOO_FAR_AWAY
+  OBSTRUCTED
+  OTHER_PROBLEM
+  NOT_SAFE
+  getMessage
 ref net.minecraft.world.entity.monster.SpellcasterIllager$IllagerSpell
 ref net.minecraft.world.entity.projectile.FishingHook$FishHookState
 ref net.minecraft.world.entity.projectile.AbstractArrow$Pickup
@@ -622,6 +630,12 @@ class net.minecraft.world.entity.monster.warden.Warden  owner=org.domi.furnace.c
   tendrilAnimationO:I => client
   heartAnimation:I => client
   heartAnimationO:I => client
+# 플레이어마다 하나인 워든 경고 추적(2026-12-22): 플레이어가 준 보기는 서버 값에, 플러그인이 만든 것은 자기 필드로 돈다
+ref net.minecraft.world.entity.monster.warden.WardenSpawnTracker
+  <init>(III)V
+  ticksSinceLastWarning:I => bound port write
+  warningLevel:I => bound port write
+  cooldownTicks:I => bound port write
 ref net.minecraft.world.entity.monster.warden.AngerManagement
   <init>(Ljava/util/function/Predicate;Ljava/util/List;)V
   tick

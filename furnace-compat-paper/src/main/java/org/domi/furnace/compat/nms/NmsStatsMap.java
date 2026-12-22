@@ -90,7 +90,7 @@ public final class NmsStatsMap extends AbstractObject2IntMap<Stat<?>> {
     public int put(Stat<?> key, int value) {
         String name = serverName(key);
         int old = Internals.get().stats().get(owner, name);
-        Internals.get().stats().set(owner, name, value);
+        Internals.get().stats().setValue(owner, name, value);
         return old;
     }
 

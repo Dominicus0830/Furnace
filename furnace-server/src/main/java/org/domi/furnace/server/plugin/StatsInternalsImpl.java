@@ -36,6 +36,13 @@ final class StatsInternalsImpl implements StatsInternals {
     }
 
     @Override
+    public void setValue(UUID player, String stat, int value) {
+        PlayerStats live = live(player);
+        if (live != null) live.set(stat, value);
+        else set(player, stat, value);
+    }
+
+    @Override
     public java.util.Map<String, Integer> all(UUID player) {
         PlayerStats live = live(player);
         if (live != null) return live.all();

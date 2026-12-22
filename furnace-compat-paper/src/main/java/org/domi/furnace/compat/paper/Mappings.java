@@ -330,7 +330,7 @@ final class Mappings {
                     return e == null ? null : new org.bukkit.event.player.PlayerHideEntityEvent(p(f.player()), e);
                 }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.class, org.bukkit.event.player.PlayerGameModeChangeEvent.class,
-                f -> new org.bukkit.event.player.PlayerGameModeChangeEvent(p(f.player()), GameMode.valueOf(f.newGameMode().name()),
+                f -> org.domi.furnace.compat.nms.NmsGameModes.event(p(f.player()), GameMode.valueOf(f.newGameMode().name()),
                         org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.valueOf(f.cause().name()), AdventureBridge.component(f.cancelMessage())),
                 (f, b) -> {
                     var message = AdventureBridge.text(b.cancelMessage());

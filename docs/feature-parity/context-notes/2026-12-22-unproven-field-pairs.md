@@ -37,3 +37,4 @@
 | Chicken flap·flapSpeed·flapping | 바이트코드 정렬이 옆 필드도 가리킴 | 세 칸을 한 메서드에서 이어 쓰기 때문. 식은 같음 |
 | Parrot flap·oFlap·flapSpeed·oFlapSpeed·flapping | Paper 는 `calculateFlapping`, 서버는 `aiStep` 안에 펴 씀 | 부르는 자리·순서·식이 같음 |
 | ServerPlayer isChangingDimension | 서버 플레이어는 엔티티 폴더의 `ServerPlayer` 가 아니라 `Player`·`PlayerVitals` | 접속한 플레이어 표(`PlayerNamedFields`)가 그 칸을 읽고 쓴다. ServerPlayer 의 칸은 모두 증명기 대상 밖이다 |
+| ServerPlayer lastSentHealth·lastSentFood·lastSentExp·newExp·newLevel·newTotalExp·keepLevel·spawnExtraParticlesOnFall·containerCounter·timeOffset·relativeTime·levitationStartTime | 위와 같이 서버 엔티티 클래스가 아님 | 까닭과 서버 칸은 [플레이어 자체 값 설계](../../compat/player-own-values-2026-12-22.md) |

@@ -603,6 +603,8 @@ M	net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecra
 C	net/minecraft/server/level/ChunkMap	33	net/minecraft/world/level/chunk/storage/ChunkStorage	net/minecraft/server/level/ChunkHolder$PlayerProvider,net/minecraft/server/level/GeneratingChunkMap	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ChunkMap	playerMap	Lnet/minecraft/server/level/PlayerMap;	18	-
 C	net/minecraft/server/level/ChunkResult	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+C	net/minecraft/server/level/ChunkTrackingView	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/level/ChunkTrackingView
 C	net/minecraft/server/level/ClientInformation	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/server/level/ClientInformation	language	Ljava/lang/String;	-
 R	net/minecraft/server/level/ClientInformation	viewDistance	I	-
@@ -650,22 +652,40 @@ F	net/minecraft/server/level/ServerPlayer	advancements	Lnet/minecraft/server/Pla
 F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/entity/player/ChatVisiblity;	2	-
+F	net/minecraft/server/level/ServerPlayer	chunkTrackingView	Lnet/minecraft/server/level/ChunkTrackingView;	2	-
+F	net/minecraft/server/level/ServerPlayer	containerCounter	I	2	-
+F	net/minecraft/server/level/ServerPlayer	enteredLavaOnVehiclePosition	Lnet/minecraft/world/phys/Vec3;	2	-
 F	net/minecraft/server/level/ServerPlayer	enteredNetherPosition	Lnet/minecraft/world/phys/Vec3;	2	-
 F	net/minecraft/server/level/ServerPlayer	isChangingDimension	Z	1	-
 F	net/minecraft/server/level/ServerPlayer	isRealPlayer	Z	1	-
+F	net/minecraft/server/level/ServerPlayer	keepLevel	Z	1	-
 F	net/minecraft/server/level/ServerPlayer	language	Ljava/lang/String;	1	-
+F	net/minecraft/server/level/ServerPlayer	lastKnownClientMovement	Lnet/minecraft/world/phys/Vec3;	2	-
+F	net/minecraft/server/level/ServerPlayer	lastSentExp	I	1	-
+F	net/minecraft/server/level/ServerPlayer	lastSentFood	I	2	-
+F	net/minecraft/server/level/ServerPlayer	lastSentHealth	F	2	-
+F	net/minecraft/server/level/ServerPlayer	levitationStartPos	Lnet/minecraft/world/phys/Vec3;	2	-
+F	net/minecraft/server/level/ServerPlayer	levitationStartTime	I	2	-
 F	net/minecraft/server/level/ServerPlayer	listName	Lnet/minecraft/network/chat/Component;	1	-
+F	net/minecraft/server/level/ServerPlayer	newExp	I	1	-
+F	net/minecraft/server/level/ServerPlayer	newLevel	I	1	-
+F	net/minecraft/server/level/ServerPlayer	newTotalExp	I	1	-
 F	net/minecraft/server/level/ServerPlayer	pluginRainPosition	F	2	-
 F	net/minecraft/server/level/ServerPlayer	pluginRainPositionPrevious	F	2	-
 F	net/minecraft/server/level/ServerPlayer	recipeBook	Lnet/minecraft/stats/ServerRecipeBook;	18	-
+F	net/minecraft/server/level/ServerPlayer	relativeTime	Z	1	-
 F	net/minecraft/server/level/ServerPlayer	respawnAngle	F	2	-
 F	net/minecraft/server/level/ServerPlayer	respawnDimension	Lnet/minecraft/resources/ResourceKey;	2	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/Level;>;
 F	net/minecraft/server/level/ServerPlayer	respawnForced	Z	2	-
 F	net/minecraft/server/level/ServerPlayer	respawnPosition	Lnet/minecraft/core/BlockPos;	2	-
 F	net/minecraft/server/level/ServerPlayer	seenCredits	Z	1	-
 F	net/minecraft/server/level/ServerPlayer	server	Lnet/minecraft/server/MinecraftServer;	17	-
+F	net/minecraft/server/level/ServerPlayer	spawnExtraParticlesOnFall	Z	2	-
+F	net/minecraft/server/level/ServerPlayer	startingToFallPosition	Lnet/minecraft/world/phys/Vec3;	2	-
 F	net/minecraft/server/level/ServerPlayer	stats	Lnet/minecraft/stats/ServerStatsCounter;	18	-
 F	net/minecraft/server/level/ServerPlayer	textFilter	Lnet/minecraft/server/network/TextFilter;	18	-
+F	net/minecraft/server/level/ServerPlayer	timeOffset	J	1	-
+F	net/minecraft/server/level/ServerPlayer	wardenSpawnTracker	Lnet/minecraft/world/entity/monster/warden/WardenSpawnTracker;	1	-
 F	net/minecraft/server/level/ServerPlayer	weather	Lorg/bukkit/WeatherType;	1	-
 F	net/minecraft/server/level/ServerPlayer	wonGame	Z	1	-
 M	net/minecraft/server/level/ServerPlayer	closeContainer	()V	1	-
@@ -675,7 +695,17 @@ M	net/minecraft/server/level/ServerPlayer	doCloseContainer	()V	1	-
 M	net/minecraft/server/level/ServerPlayer	setCamera	(Lnet/minecraft/world/entity/Entity;)V	1	-
 M	net/minecraft/server/level/ServerPlayer	setRespawnPosition	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/BlockPos;FZZLcom/destroystokyo/paper/event/player/PlayerSetSpawnEvent$Cause;)Z	1	(Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/Level;>;Lnet/minecraft/core/BlockPos;FZZLcom/destroystokyo/paper/event/player/PlayerSetSpawnEvent$Cause;)Z
 C	net/minecraft/server/level/ServerPlayerGameMode	33	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/server/level/ServerPlayerGameMode	delayedDestroyPos	Lnet/minecraft/core/BlockPos;	2	-
+F	net/minecraft/server/level/ServerPlayerGameMode	delayedTickStart	I	2	-
+F	net/minecraft/server/level/ServerPlayerGameMode	destroyPos	Lnet/minecraft/core/BlockPos;	2	-
+F	net/minecraft/server/level/ServerPlayerGameMode	destroyProgressStart	I	2	-
+F	net/minecraft/server/level/ServerPlayerGameMode	gameModeForPlayer	Lnet/minecraft/world/level/GameType;	2	-
+F	net/minecraft/server/level/ServerPlayerGameMode	gameTicks	I	2	-
+F	net/minecraft/server/level/ServerPlayerGameMode	hasDelayedDestroy	Z	2	-
+F	net/minecraft/server/level/ServerPlayerGameMode	isDestroyingBlock	Z	2	-
+F	net/minecraft/server/level/ServerPlayerGameMode	lastSentState	I	2	-
 F	net/minecraft/server/level/ServerPlayerGameMode	level	Lnet/minecraft/server/level/ServerLevel;	1	-
+F	net/minecraft/server/level/ServerPlayerGameMode	previousGameModeForPlayer	Lnet/minecraft/world/level/GameType;	2	-
 C	net/minecraft/server/level/ThreadedLevelLightEngine	33	net/minecraft/world/level/lighting/LevelLightEngine	java/lang/AutoCloseable	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/TicketType	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/server/level/progress/ChunkProgressListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -3271,6 +3301,12 @@ F	net/minecraft/world/entity/monster/warden/Warden	sonicBoomAnimationState	Lnet/
 F	net/minecraft/world/entity/monster/warden/Warden	tendrilAnimation	I	2	-
 F	net/minecraft/world/entity/monster/warden/Warden	tendrilAnimationO	I	2	-
 M	net/minecraft/world/entity/monster/warden/Warden	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Monster;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/monster/warden/WardenSpawnTracker	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/monster/warden/WardenSpawnTracker
+F	net/minecraft/world/entity/monster/warden/WardenSpawnTracker	cooldownTicks	I	1	-
+F	net/minecraft/world/entity/monster/warden/WardenSpawnTracker	ticksSinceLastWarning	I	1	-
+F	net/minecraft/world/entity/monster/warden/WardenSpawnTracker	warningLevel	I	2	-
+M	net/minecraft/world/entity/monster/warden/WardenSpawnTracker	<init>	(III)V	1	-
 C	net/minecraft/world/entity/npc/AbstractVillager	1057	net/minecraft/world/entity/AgeableMob	net/minecraft/world/entity/npc/InventoryCarrier,net/minecraft/world/entity/npc/Npc,net/minecraft/world/item/trading/Merchant	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/npc/AbstractVillager	inventory	Lnet/minecraft/world/SimpleContainer;	18	-
 F	net/minecraft/world/entity/npc/AbstractVillager	offers	Lnet/minecraft/world/item/trading/MerchantOffers;	4	-
@@ -3387,21 +3423,36 @@ F	net/minecraft/world/entity/player/Player	abilities	Lnet/minecraft/world/entity
 F	net/minecraft/world/entity/player/Player	affectsSpawning	Z	1	-
 F	net/minecraft/world/entity/player/Player	containerMenu	Lnet/minecraft/world/inventory/AbstractContainerMenu;	1	-
 F	net/minecraft/world/entity/player/Player	cooldowns	Lnet/minecraft/world/item/ItemCooldowns;	18	-
+F	net/minecraft/world/entity/player/Player	currentExplosionCause	Lnet/minecraft/world/entity/Entity;	1	-
 F	net/minecraft/world/entity/player/Player	currentImpulseContextResetGraceTime	I	2	-
+F	net/minecraft/world/entity/player/Player	currentImpulseImpactPos	Lnet/minecraft/world/phys/Vec3;	1	-
 F	net/minecraft/world/entity/player/Player	enchantmentSeed	I	1	-
 F	net/minecraft/world/entity/player/Player	experienceLevel	I	1	-
 F	net/minecraft/world/entity/player/Player	experienceProgress	F	1	-
 F	net/minecraft/world/entity/player/Player	fauxSleeping	Z	1	-
+F	net/minecraft/world/entity/player/Player	flyingFallDamage	Lnet/kyori/adventure/util/TriState;	1	-
 F	net/minecraft/world/entity/player/Player	hurtDir	F	1	-
 F	net/minecraft/world/entity/player/Player	ignoreFallDamageFromCurrentImpulse	Z	2	-
 F	net/minecraft/world/entity/player/Player	inventoryMenu	Lnet/minecraft/world/inventory/InventoryMenu;	17	-
 F	net/minecraft/world/entity/player/Player	lastDeathLocation	Ljava/util/Optional;	2	Ljava/util/Optional<Lnet/minecraft/core/GlobalPos;>;
 F	net/minecraft/world/entity/player/Player	lastLevelUpTime	I	2	-
+F	net/minecraft/world/entity/player/Player	reducedDebugInfo	Z	2	-
 F	net/minecraft/world/entity/player/Player	sleepCounter	I	1	-
 F	net/minecraft/world/entity/player/Player	takeXpDelay	I	1	-
 F	net/minecraft/world/entity/player/Player	timeEntitySatOnShoulder	J	2	-
 F	net/minecraft/world/entity/player/Player	totalExperience	I	1	-
+F	net/minecraft/world/entity/player/Player	wasUnderwater	Z	4	-
 M	net/minecraft/world/entity/player/Player	isSwimming	()Z	1	-
+C	net/minecraft/world/entity/player/Player$BedSleepingProblem	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/player/Player$BedSleepingProblem;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/entity/player/Player$BedSleepingProblem
+E	net/minecraft/world/entity/player/Player$BedSleepingProblem	6
+F	net/minecraft/world/entity/player/Player$BedSleepingProblem	NOT_POSSIBLE_HERE	Lnet/minecraft/world/entity/player/Player$BedSleepingProblem;	16409	-
+F	net/minecraft/world/entity/player/Player$BedSleepingProblem	NOT_POSSIBLE_NOW	Lnet/minecraft/world/entity/player/Player$BedSleepingProblem;	16409	-
+F	net/minecraft/world/entity/player/Player$BedSleepingProblem	NOT_SAFE	Lnet/minecraft/world/entity/player/Player$BedSleepingProblem;	16409	-
+F	net/minecraft/world/entity/player/Player$BedSleepingProblem	OBSTRUCTED	Lnet/minecraft/world/entity/player/Player$BedSleepingProblem;	16409	-
+F	net/minecraft/world/entity/player/Player$BedSleepingProblem	OTHER_PROBLEM	Lnet/minecraft/world/entity/player/Player$BedSleepingProblem;	16409	-
+F	net/minecraft/world/entity/player/Player$BedSleepingProblem	TOO_FAR_AWAY	Lnet/minecraft/world/entity/player/Player$BedSleepingProblem;	16409	-
+M	net/minecraft/world/entity/player/Player$BedSleepingProblem	getMessage	()Lnet/minecraft/network/chat/Component;	1	-
 C	net/minecraft/world/entity/player/ProfilePublicKey	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/entity/player/ProfilePublicKey	data	Lnet/minecraft/world/entity/player/ProfilePublicKey$Data;	-
 C	net/minecraft/world/entity/player/StackedContents	33	java/lang/Object	-	-	-	paper-server-1.21.1

@@ -18,6 +18,41 @@ import org.bukkit.inventory.ItemStack;
  */
 public class CraftEventFactory {
 
+    // ------------------------------------------------------------------ 통계 올리기(NMS StatsCounter#increment)
+
+    /** Paper: 이벤트를 내지 않는 통계(이동 거리·시간)면 null. */
+    public static org.bukkit.event.Cancellable handleStatisticsIncrease(net.minecraft.world.entity.player.Player player, net.minecraft.stats.Stat<?> statistic,
+            int current, int newValue) {
+        var event = org.domi.furnace.compat.paper.PaperEventMappings.statisticIncrement(((net.minecraft.server.level.ServerPlayer) player).getBukkitEntity(),
+                net.minecraft.stats.ServerStatsCounter.furnaceName(statistic), current, newValue);
+        if (event != null) Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    // ------------------------------------------------------------------ 침대에 눕기(NMS ServerPlayer#startSleepInBed)
+
+    /** 바닐라 판정을 이벤트로 옮겨 묻는다: ALLOW 면 눕기, DENY 면 OTHER_PROBLEM, 그대로면 바닐라 판정. */
+    public static com.mojang.datafixers.util.Either<net.minecraft.world.entity.player.Player.BedSleepingProblem, net.minecraft.util.Unit> callPlayerBedEnterEvent(
+            net.minecraft.world.entity.player.Player player, net.minecraft.core.BlockPos bed,
+            com.mojang.datafixers.util.Either<net.minecraft.world.entity.player.Player.BedSleepingProblem, net.minecraft.util.Unit> nmsBedResult) {
+        var problem = nmsBedResult.left().orElse(null);
+        org.bukkit.event.player.PlayerBedEnterEvent.BedEnterResult result = nmsBedResult.right().isPresent()
+                ? org.bukkit.event.player.PlayerBedEnterEvent.BedEnterResult.OK : switch (problem.name()) {
+                    case "NOT_POSSIBLE_HERE", "NOT_POSSIBLE_NOW", "TOO_FAR_AWAY", "NOT_SAFE", "OBSTRUCTED" ->
+                            org.bukkit.event.player.PlayerBedEnterEvent.BedEnterResult.valueOf(problem.name());
+                    default -> org.bukkit.event.player.PlayerBedEnterEvent.BedEnterResult.OTHER_PROBLEM;
+                };
+        var event = new org.bukkit.event.player.PlayerBedEnterEvent((org.bukkit.entity.Player) player.getBukkitEntity(),
+                org.bukkit.craftbukkit.block.CraftBlock.at(player.level(), bed), result);
+        Bukkit.getPluginManager().callEvent(event);
+        // switch 를 쓰면 합성 클래스 $1 이 생겨 Paper 의 것과 겹친다
+        if (event.useBed() == org.bukkit.event.Event.Result.ALLOW) return com.mojang.datafixers.util.Either.right(net.minecraft.util.Unit.INSTANCE);
+        if (event.useBed() == org.bukkit.event.Event.Result.DENY) {
+            return com.mojang.datafixers.util.Either.left(net.minecraft.world.entity.player.Player.BedSleepingProblem.OTHER_PROBLEM);
+        }
+        return nmsBedResult;
+    }
+
     // ------------------------------------------------------------------ 상호작용·발사기·거래·표지판·활(6부 1)
 
     public static org.bukkit.event.player.PlayerInteractEvent callPlayerInteractEvent(net.minecraft.world.entity.player.Player who,

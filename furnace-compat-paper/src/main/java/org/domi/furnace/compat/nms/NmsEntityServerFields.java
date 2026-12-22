@@ -363,4 +363,53 @@ public final class NmsEntityServerFields {
     public static boolean serverPlayerIsChangingDimension(net.minecraft.server.level.ServerPlayer self) { return (Boolean) NmsEntityFields.named(self, "ServerPlayer#isChangingDimension"); }
 
     public static void serverPlayerIsChangingDimension(net.minecraft.server.level.ServerPlayer self, boolean value) { NmsEntityFields.setNamed(self, "ServerPlayer#isChangingDimension", value); }
+
+    // ServerPlayer
+    public static float serverPlayerLastSentHealth(net.minecraft.server.level.ServerPlayer self) { return (Float) NmsEntityFields.named(self, "ServerPlayer#lastSentHealth"); }
+
+    public static void serverPlayerLastSentHealth(net.minecraft.server.level.ServerPlayer self, float value) { NmsEntityFields.setNamed(self, "ServerPlayer#lastSentHealth", value); }
+
+    public static int serverPlayerLastSentFood(net.minecraft.server.level.ServerPlayer self) { return (Integer) NmsEntityFields.named(self, "ServerPlayer#lastSentFood"); }
+
+    public static void serverPlayerLastSentFood(net.minecraft.server.level.ServerPlayer self, int value) { NmsEntityFields.setNamed(self, "ServerPlayer#lastSentFood", value); }
+
+    public static int serverPlayerLastSentExp(net.minecraft.server.level.ServerPlayer self) { return (Integer) NmsEntityFields.named(self, "ServerPlayer#lastSentExp"); }
+
+    public static void serverPlayerLastSentExp(net.minecraft.server.level.ServerPlayer self, int value) { NmsEntityFields.setNamed(self, "ServerPlayer#lastSentExp", value); }
+
+    public static int serverPlayerNewExp(net.minecraft.server.level.ServerPlayer self) { return (Integer) NmsEntityFields.named(self, "ServerPlayer#newExp"); }
+
+    public static void serverPlayerNewExp(net.minecraft.server.level.ServerPlayer self, int value) { NmsEntityFields.setNamed(self, "ServerPlayer#newExp", value); }
+
+    public static int serverPlayerNewLevel(net.minecraft.server.level.ServerPlayer self) { return (Integer) NmsEntityFields.named(self, "ServerPlayer#newLevel"); }
+
+    public static void serverPlayerNewLevel(net.minecraft.server.level.ServerPlayer self, int value) { NmsEntityFields.setNamed(self, "ServerPlayer#newLevel", value); }
+
+    public static int serverPlayerNewTotalExp(net.minecraft.server.level.ServerPlayer self) { return (Integer) NmsEntityFields.named(self, "ServerPlayer#newTotalExp"); }
+
+    public static void serverPlayerNewTotalExp(net.minecraft.server.level.ServerPlayer self, int value) { NmsEntityFields.setNamed(self, "ServerPlayer#newTotalExp", value); }
+
+    public static boolean serverPlayerKeepLevel(net.minecraft.server.level.ServerPlayer self) { return (Boolean) NmsEntityFields.named(self, "ServerPlayer#keepLevel"); }
+
+    public static void serverPlayerKeepLevel(net.minecraft.server.level.ServerPlayer self, boolean value) { NmsEntityFields.setNamed(self, "ServerPlayer#keepLevel", value); }
+
+    public static boolean serverPlayerSpawnExtraParticlesOnFall(net.minecraft.server.level.ServerPlayer self) { return (Boolean) NmsEntityFields.named(self, "ServerPlayer#spawnExtraParticlesOnFall"); }
+
+    public static void serverPlayerSpawnExtraParticlesOnFall(net.minecraft.server.level.ServerPlayer self, boolean value) { NmsEntityFields.setNamed(self, "ServerPlayer#spawnExtraParticlesOnFall", value); }
+
+    public static int serverPlayerContainerCounter(net.minecraft.server.level.ServerPlayer self) { return (Integer) NmsEntityFields.named(self, "ServerPlayer#containerCounter"); }
+
+    public static void serverPlayerContainerCounter(net.minecraft.server.level.ServerPlayer self, int value) { NmsEntityFields.setNamed(self, "ServerPlayer#containerCounter", value); }
+
+    public static long serverPlayerTimeOffset(net.minecraft.server.level.ServerPlayer self) { return (Long) NmsEntityFields.named(self, "ServerPlayer#timeOffset"); }
+
+    public static void serverPlayerTimeOffset(net.minecraft.server.level.ServerPlayer self, long value) { NmsEntityFields.setNamed(self, "ServerPlayer#timeOffset", value); }
+
+    public static boolean serverPlayerRelativeTime(net.minecraft.server.level.ServerPlayer self) { return (Boolean) NmsEntityFields.named(self, "ServerPlayer#relativeTime"); }
+
+    public static void serverPlayerRelativeTime(net.minecraft.server.level.ServerPlayer self, boolean value) { NmsEntityFields.setNamed(self, "ServerPlayer#relativeTime", value); }
+
+    public static int serverPlayerLevitationStartTime(net.minecraft.server.level.ServerPlayer self) { return (Integer) NmsEntityFields.named(self, "ServerPlayer#levitationStartTime"); }
+
+    public static void serverPlayerLevitationStartTime(net.minecraft.server.level.ServerPlayer self, int value) { NmsEntityFields.setNamed(self, "ServerPlayer#levitationStartTime", value); }
 }

@@ -12,6 +12,13 @@ class ServerPlayerGameMode {
     /** 바닐라: 이 게임 모드의 플레이어. */
     protected final ServerPlayer player;
 
+    /**
+     * Paper: 블록 부수기 이벤트 동안 그 플레이어에게 가는 블록 엔티티 패킷을 붙잡았는가. 이 서버는 붙잡지 않고 이벤트가 끝난 뒤 스스로 다시 보내므로
+     * 부수기 이벤트 안에서도 거짓이다(플러그인이 쓴 값은 들고 있는다).
+     */
+    public boolean captureSentBlockEntities;
+    public boolean capturedBlockEntity;
+
     public ServerPlayerGameMode(ServerPlayer player) { this.player = java.util.Objects.requireNonNull(player, "player"); }
 
     /** 호환 모듈 전용: 이 게임 모드의 플레이어. */
@@ -23,6 +30,15 @@ class ServerPlayerGameMode {
     /** 바닐라: 바로 앞 게임 모드(바꾼 적이 없으면 null — 서버 플레이어의 것, 저장·접속 사이에도 이어진다). */
     public GameType getPreviousGameModeForPlayer() {
         return ((org.bukkit.craftbukkit.entity.CraftPlayer) player.getBukkitEntity()).furnaceHandle().previousGameMode().map(m -> GameType.valueOf(m.name())).orElse(null);
+    }
+
+    /**
+     * Paper changeGameModeForPlayer(모드, 까닭, 취소 문구): 이벤트를 거쳐 모드·능력을 바꾸고 탭 목록에 알린다(게임 이벤트 패킷·탈것·카메라는
+     * {@code ServerPlayer#setGameMode} 의 몫). 이미 그 모드면 null, 취소되면 취소된 이벤트. 아무 스레드.
+     */
+    public org.bukkit.event.player.PlayerGameModeChangeEvent changeGameModeForPlayer(GameType gameMode,
+            org.bukkit.event.player.PlayerGameModeChangeEvent.Cause cause, net.kyori.adventure.text.Component cancelMessage) {
+        return org.domi.furnace.compat.nms.NmsGameModes.change(player, gameMode, cause, cancelMessage, false);
     }
 
     /** 바닐라: 서바이벌·모험이면 참. */
