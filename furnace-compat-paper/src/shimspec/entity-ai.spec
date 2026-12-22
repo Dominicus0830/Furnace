@@ -1,5 +1,9 @@
 # 엔티티 AI 영역(영역 3) 손 shim 이전(2026-11-27): 속성·관심 지점 클래스. 머리는 잠금 파일, 몸통은 src/shims/java 조각.
 class net.minecraft.world.entity.ai.attributes.Attribute
+ref net.minecraft.world.entity.ai.attributes.Attribute$Sentiment
+  POSITIVE
+  NEUTRAL
+  NEGATIVE
 class net.minecraft.world.entity.ai.attributes.RangedAttribute
 class net.minecraft.world.entity.ai.attributes.Attributes
 class net.minecraft.world.entity.ai.attributes.AttributeMap

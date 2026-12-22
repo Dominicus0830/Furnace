@@ -16,6 +16,15 @@ import org.domi.furnace.api.Furnace;
  */
 public final class NmsAttributes {
 
+    /** 바닐라 1.21.1 Attributes 정의의 감정(적지 않은 것은 POSITIVE). */
+    private static Attribute.Sentiment sentiment(String id) {
+        return switch (id) {
+            case "minecraft:generic.burning_time", "minecraft:generic.fall_damage_multiplier" -> Attribute.Sentiment.NEGATIVE;
+            case "minecraft:generic.gravity", "minecraft:generic.scale" -> Attribute.Sentiment.NEUTRAL;
+            default -> Attribute.Sentiment.POSITIVE;
+        };
+    }
+
     private NmsAttributes() {}
 
     /** 바닐라 1.21.1 에서 setSyncable(true) 를 부르지 않는 속성. */
@@ -42,7 +51,7 @@ public final class NmsAttributes {
                                     .orElseThrow(() -> new IllegalStateException("server attribute without a definition: " + id));
                             String path = id.substring(id.indexOf(':') + 1);
                             reg.add(ResourceLocation.parse(id), new RangedAttribute("attribute.name." + path, a.defaultValue(), a.minValue(), a.maxValue())
-                                    .setSyncable(!NOT_SYNCED.contains(id)));
+                                    .setSyncable(!NOT_SYNCED.contains(id)).setSentiment(sentiment(id)));
                         }
                     });
                     registry = r;

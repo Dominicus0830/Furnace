@@ -19,6 +19,18 @@ public class CraftInventoryView extends CraftAbstractInventoryView {
     private final String title;
     /** 이벤트 시점의 커서(빈 것은 EMPTY). 이벤트 밖에서 만든 창은 null — 커서를 모른다. */
     private final org.domi.furnace.api.item.ItemStack cursor;
+    /** 플러그인이 만든 NMS 창의 보기면 그 창(커서는 창이 쥔다). 아니면 null. */
+    private final net.minecraft.world.inventory.AbstractContainerMenu container;
+
+    /** Paper 생성자: NMS 창을 비추는 보기(그 창의 {@code getBukkitView}). 종류는 위쪽 인벤토리, 제목은 창의 제목이다. */
+    public CraftInventoryView(HumanEntity player, Inventory viewing, net.minecraft.world.inventory.AbstractContainerMenu container) {
+        this.player = (CraftPlayer) player;
+        this.top = viewing;
+        this.type = viewing.getType();
+        this.title = org.bukkit.craftbukkit.util.CraftChatMessage.fromComponent(container.getTitle());
+        this.cursor = null;
+        this.container = container;
+    }
 
     public CraftInventoryView(CraftPlayer player, Inventory top, InventoryType type, String title, org.domi.furnace.api.item.ItemStack cursor) {
         this.player = player;
@@ -26,6 +38,7 @@ public class CraftInventoryView extends CraftAbstractInventoryView {
         this.type = type;
         this.title = title;
         this.cursor = cursor;
+        this.container = null;
     }
 
     @Override
@@ -42,12 +55,17 @@ public class CraftInventoryView extends CraftAbstractInventoryView {
 
     @Override
     public void setCursor(ItemStack item) {
+        if (container != null) {
+            container.setCarried(CraftItemStack.asNMSCopy(item));
+            return;
+        }
         throw new UnsupportedFeature("InventoryView#setCursor", "there is no Furnace API to change the cursor item");
     }
 
     /** 커서 아이템(비었으면 AIR). 이벤트 밖에서 얻은 창은 UnsupportedFeature. */
     @Override
     public ItemStack getCursor() {
+        if (container != null) return CraftItemStack.asCraftMirror(container.getCarried());
         if (cursor == null) throw new UnsupportedFeature("InventoryView#getCursor", "the cursor item is only known inside an inventory event");
         return CompatItems.copyOf(cursor);
     }

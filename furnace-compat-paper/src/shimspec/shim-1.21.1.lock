@@ -1607,6 +1607,12 @@ M	net/minecraft/world/entity/ai/Brain	useDefaultActivity	()V	1	-
 C	net/minecraft/world/entity/ai/Brain$MemoryValue	48	java/lang/Object	-	<U:Ljava/lang/Object;>Ljava/lang/Object;	24	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/Brain$MemoryValue
 C	net/minecraft/world/entity/ai/attributes/Attribute	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/entity/ai/attributes/Attribute$Sentiment	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/ai/attributes/Attribute$Sentiment;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/attributes/Attribute$Sentiment
+E	net/minecraft/world/entity/ai/attributes/Attribute$Sentiment	3
+F	net/minecraft/world/entity/ai/attributes/Attribute$Sentiment	NEGATIVE	Lnet/minecraft/world/entity/ai/attributes/Attribute$Sentiment;	16409	-
+F	net/minecraft/world/entity/ai/attributes/Attribute$Sentiment	NEUTRAL	Lnet/minecraft/world/entity/ai/attributes/Attribute$Sentiment;	16409	-
+F	net/minecraft/world/entity/ai/attributes/Attribute$Sentiment	POSITIVE	Lnet/minecraft/world/entity/ai/attributes/Attribute$Sentiment;	16409	-
 C	net/minecraft/world/entity/ai/attributes/AttributeInstance	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/attributes/AttributeMap	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/attributes/AttributeModifier	65585	java/lang/Record	-	-	-	paper-server-1.21.1
@@ -3259,6 +3265,7 @@ C	net/minecraft/world/inventory/CraftingMenu	33	net/minecraft/world/inventory/Re
 C	net/minecraft/world/inventory/DataSlot	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/inventory/DataSlot
 M	net/minecraft/world/inventory/DataSlot	<init>	()V	1	-
+M	net/minecraft/world/inventory/DataSlot	checkAndClearUpdateFlag	()Z	1	-
 M	net/minecraft/world/inventory/DataSlot	get	()I	1025	-
 M	net/minecraft/world/inventory/DataSlot	set	(I)V	1025	-
 C	net/minecraft/world/inventory/DispenserMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
@@ -3272,6 +3279,7 @@ C	net/minecraft/world/inventory/LoomMenu	33	net/minecraft/world/inventory/Abstra
 C	net/minecraft/world/inventory/MenuConstructor	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/world/inventory/MenuConstructor	Ljava/lang/FunctionalInterface;
 C	net/minecraft/world/inventory/MenuType	33	java/lang/Object	net/minecraft/world/flag/FeatureElement	<T:Lnet/minecraft/world/inventory/AbstractContainerMenu;>Ljava/lang/Object;Lnet/minecraft/world/flag/FeatureElement;	-	paper-server-1.21.1
+F	net/minecraft/world/inventory/MenuType	requiredFeatures	Lnet/minecraft/world/flag/FeatureFlagSet;	18	-
 C	net/minecraft/world/inventory/MerchantMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/PlayerEnderChestContainer	33	net/minecraft/world/SimpleContainer	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/inventory/PlayerEnderChestContainer
@@ -3383,6 +3391,7 @@ F	net/minecraft/world/item/InstrumentItem	instruments	Lnet/minecraft/tags/TagKey
 C	net/minecraft/world/item/Item	33	java/lang/Object	net/minecraft/world/flag/FeatureElement,net/minecraft/world/level/ItemLike	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/Item	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/item/Item;>;
 F	net/minecraft/world/item/Item	craftingRemainingItem	Lnet/minecraft/world/item/Item;	18	-
+F	net/minecraft/world/item/Item	requiredFeatures	Lnet/minecraft/world/flag/FeatureFlagSet;	18	-
 C	net/minecraft/world/item/Item$Properties	33	java/lang/Object	-	-	9	paper-server-1.21.1
 Q	net/minecraft/world/item/Item$Properties
 C	net/minecraft/world/item/ItemCooldowns	33	java/lang/Object	-	-	-	paper-server-1.21.1

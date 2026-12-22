@@ -750,7 +750,30 @@ class EventBridgeTest {
             assertEquals(org.domi.furnace.api.event.block.BlockLockCheckEvent.Result.DENY, lc.result());
             assertTrue(lc.isUsingCustomKeyItem());
             assertEquals("minecraft:tripwire_hook", lc.keyItem().type());
-            assertEquals("container.isLocked", lc.lockedMessage().translationKey(), "Bukkit 쪽에 없는 알림 글은 그대로");
+            assertEquals("container.isLocked", lc.lockedMessage().translationKey(), "처리기가 안 바꾼 알림 글은 그대로");
+            assertEquals("minecraft:block.chest.locked", lc.lockedSound().key());
+            RecorderPlugin.ACTIONS.put("BlockLockCheckEvent", e -> {
+                var l = (io.papermc.paper.event.block.BlockLockCheckEvent) e;
+                assertEquals("block.chest.locked", l.getLockedSound().name().value());
+                l.denyWithMessageAndSound(net.kyori.adventure.text.Component.text("no entry"), null);
+            });
+            var said = bus.call(lockCheck(p, "minecraft:overworld", bp));
+            assertEquals(org.domi.furnace.api.event.block.BlockLockCheckEvent.Result.DENY, said.result());
+            assertEquals(Text.text("no entry"), said.lockedMessage());
+            assertEquals(null, said.lockedSound());
+
+            // Paper PlayerGameModeChangeEvent: 까닭이 보이고 취소 글이 돌아온다
+            RecorderPlugin.ACTIONS.put("PlayerGameModeChangeEvent", e -> {
+                var g = (org.bukkit.event.player.PlayerGameModeChangeEvent) e;
+                assertEquals(org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.COMMAND, g.getCause());
+                assertEquals(net.kyori.adventure.text.Component.empty(), g.cancelMessage());
+                g.setCancelled(true);
+                g.cancelMessage(net.kyori.adventure.text.Component.text("stay"));
+            });
+            var mode = bus.call(new org.domi.furnace.api.event.player.PlayerGameModeChangeEvent(p, GameMode.CREATIVE,
+                    org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause.COMMAND, Text.empty()));
+            assertTrue(mode.isCancelled());
+            assertEquals(Text.text("stay"), mode.cancelMessage());
             RecorderPlugin.ACTIONS.put("BlockLockCheckEvent", e -> ((io.papermc.paper.event.block.BlockLockCheckEvent) e).resetKeyItem());
             var reset = lockCheck(p, "minecraft:overworld", bp);
             reset.setKeyItem(org.domi.furnace.api.item.ItemStack.of("minecraft:stone"));

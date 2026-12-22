@@ -76,8 +76,11 @@ public final class PlayerVitals {
         /** 플러그인 이벤트 입구(피해·텔레포트). 기본은 아무것도 안 한다. */
         default org.domi.furnace.server.plugin.GameEvents gameEvents() { return org.domi.furnace.server.plugin.GameEvents.NONE; }
 
-        /** 게임 모드가 바뀌기 직전(플러그인 PlayerGameModeChangeEvent) — false 면 바꾸지 않는다. */
-        default boolean allowGameModeChange(Player player, GameMode mode) { return true; }
+        /** 게임 모드가 바뀌기 직전(플러그인 PlayerGameModeChangeEvent) — false 면 바꾸지 않는다. onCancel(null 가능)은 취소 글이 있으면 받는다. */
+        default boolean allowGameModeChange(Player player, GameMode mode, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause cause,
+                                            java.util.function.Consumer<Text> onCancel) {
+            return true;
+        }
 
         /** 월드 보더 밖 피해량(0 = 없음). */
         default float borderDamage(double x, double y, double z) { return 0f; }
@@ -481,10 +484,15 @@ public final class PlayerVitals {
      * 바닐라 ServerPlayer.setGameMode: 같으면 false. 바꾸면 능력 → 탭 목록(전원) → 게임 이벤트 3 → 능력 순으로 알린다.
      */
     public boolean setGameMode(GameMode mode) {
+        return setGameMode(mode, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause.PLUGIN, null);
+    }
+
+    /** cause 는 플러그인 이벤트에 실린다. onCancel 이 있으면(명령) 이벤트가 취소될 때 취소 글을 받는다. */
+    public boolean setGameMode(GameMode mode, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause cause, java.util.function.Consumer<Text> onCancel) {
         synchronized (this) {
             if (mode == gameMode) return false;
         }
-        if (!env.allowGameModeChange(player, mode)) return false;
+        if (!env.allowGameModeChange(player, mode, cause, onCancel)) return false;
         Packet abilitiesPkt;
         synchronized (this) {
             if (mode == gameMode) return false;

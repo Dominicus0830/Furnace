@@ -6,6 +6,7 @@ import org.domi.furnace.compat.nms.NmsRegistryHolders
 class net.minecraft.world.food.FoodData
 class net.minecraft.world.inventory.Slot
 class net.minecraft.world.inventory.MenuType
+  requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure
 
 # 패킷 생성기의 빈 채움 shim 은 Object 를 상속해 Paper 와 상속 사슬이 달랐다(몸통 복사가 그 형식을 쓰는 몸통 전부를 버림, 12-05).
 # 명세 줄로 옮겨 Paper 머리(상위 클래스·제네릭)를 받는다.
@@ -26,6 +27,7 @@ class net.minecraft.stats.ServerRecipeBook
 
 # 아이템 하위 클래스 필드(12-05): 아이템 객체는 아이템 표가 ShimCtor 로 만들어 Paper 생성자 필드가 비어 있다 — 바닐라 Items 등록 인자로 잇는다
 class net.minecraft.world.item.Item
+  requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure   # 1.21.1 은 모든 아이템이 바닐라 기능만
   builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.item pure   # 바닐라 등록 손잡이 — ITEM 의 같은 이름
   craftingRemainingItem:Lnet/minecraft/world/item/Item; => NmsItemFields.craftingRemainingItem pure   # 제작 뒤 남는 아이템(양동이·유리병, 없으면 null)
 # 아이템 속성 묶음(2026-12-20): 손 Item(Properties) 생성자의 인자 형식 — Paper 처럼 얼린 ITEM 레지스트리에서 던진다(조각 Item.java)
