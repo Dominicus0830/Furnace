@@ -629,6 +629,11 @@ public final class NmsEntityFields {
     /** 바닐라 {@code Entity.passengers}: 지금 바로 탄 승객의 변경 불가 목록(읽을 때마다 새 사본). */
     public static com.google.common.collect.ImmutableList passengers(net.minecraft.world.entity.Entity self) { return self.furnacePassengersField(); }
 
+    /** {@code Entity.passengers} 쓰기: 월드 밖 탈것만({@code Entity#furnaceSetPassengersField}). */
+    public static void passengers(net.minecraft.world.entity.Entity self, com.google.common.collect.ImmutableList value) {
+        self.furnaceSetPassengersField(value);
+    }
+
     /** 바닐라 {@code Player.abilities}: 서버 값을 비춘 능력 보기(손 getAbilities 와 같은 객체). 접속한 플레이어(서버 플레이어)만. */
     public static net.minecraft.world.entity.player.Abilities abilities(net.minecraft.world.entity.player.Player self) {
         if (self instanceof net.minecraft.server.level.ServerPlayer sp) return sp.getAbilities();
@@ -898,4 +903,18 @@ public final class NmsEntityFields {
     public static boolean patrolling(net.minecraft.world.entity.monster.PatrollingMonster self) { return (Boolean) named(self, "Raider#patrolling"); }
 
     public static void patrolling(net.minecraft.world.entity.monster.PatrollingMonster self, boolean value) { setNamed(self, "Raider#patrolling", value); }
+
+    public static boolean patrolLeader(net.minecraft.world.entity.monster.PatrollingMonster self) { return (Boolean) named(self, "Raider#patrolLeader"); }
+
+    public static void patrolLeader(net.minecraft.world.entity.monster.PatrollingMonster self, boolean value) { setNamed(self, "Raider#patrolLeader", value); }
+
+    /** Paper {@code PatrollingMonster.patrolTarget}: 순찰 목표 칸(없으면 null). */
+    public static net.minecraft.core.BlockPos patrolTarget(net.minecraft.world.entity.monster.PatrollingMonster self) {
+        int[] p = (int[]) self.furnaceField("PatrollingMonster#patrolTarget", EntityField.PATROL_TARGET);
+        return p == null ? null : new net.minecraft.core.BlockPos(p[0], p[1], p[2]);
+    }
+
+    public static void patrolTarget(net.minecraft.world.entity.monster.PatrollingMonster self, net.minecraft.core.BlockPos value) {
+        self.furnaceSetField("PatrollingMonster#patrolTarget", EntityField.PATROL_TARGET, value == null ? new int[0] : new int[] {value.getX(), value.getY(), value.getZ()});
+    }
 }
