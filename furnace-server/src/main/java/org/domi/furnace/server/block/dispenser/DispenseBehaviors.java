@@ -568,7 +568,7 @@ public final class DispenseBehaviors {
         protected ItemStack execute(BlockSource s, ItemStack stack) {
             BlockLevel level = s.level();
             Pos p = s.front();
-            setSuccess(tryShearBeehive(level, p) || level instanceof ChunkLevel cl && DispenserEquip.shear(cl, p));
+            setSuccess(tryShearBeehive(level, p) || level instanceof ChunkLevel cl && DispenserEquip.shear(cl, s.pos(), p, stack));
             return isSuccess() ? hurtAndBreak(level, stack, 1) : stack;
         }
 
