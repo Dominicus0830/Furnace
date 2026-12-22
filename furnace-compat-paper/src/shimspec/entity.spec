@@ -40,6 +40,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   collisionLoadChunks => org.domi.furnace.compat.nms.NmsEntityFields.collisionLoadChunks read=any write
   forceDrops => org.domi.furnace.compat.nms.NmsEntityFields.forceDrops read=any write
   generation => org.domi.furnace.compat.nms.NmsEntityFields.generation read=any write
+  pluginRemoved:Z => org.domi.furnace.compat.nms.NmsEntityFields.pluginRemoved read=owner write
   id => org.domi.furnace.compat.nms.NmsEntityFields.id read=owner
   projectileSource => org.domi.furnace.compat.nms.NmsEntityFields.projectileSource read=any write
   # 모든 엔티티가 함께 드는 값(2026-12-22, NmsEntityCommonFields)
@@ -102,6 +103,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   save -> @hand read=owner
   saveAsPassenger(Lnet/minecraft/nbt/CompoundTag;)Z -> @hand read=owner
   saveWithoutId(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag; -> @hand read=owner
+  saveAsPassenger(Lnet/minecraft/nbt/CompoundTag;Z)Z -> @hand read=owner
+  saveWithoutId(Lnet/minecraft/nbt/CompoundTag;Z)Lnet/minecraft/nbt/CompoundTag; -> @hand read=owner
   # 주인 스레드에서 바꾼다
   discard() -> @hand write
   remove(Lnet/minecraft/world/entity/Entity$RemovalReason;)V -> @hand write
@@ -265,6 +268,7 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   absorptionAmount:F => server read=owner write
   attackAnim:F => server read=owner write
   collides:Z => server read=owner write
+  collidableExemptions:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsEntityCopies.collidableExemptions read=owner   # Bukkit getCollidableExemptions 와 같은 살아 있는 보기
   dead:Z => server read=owner write
   deathTime:I => server read=owner write
   isTickingEffects:Z => server read=owner write

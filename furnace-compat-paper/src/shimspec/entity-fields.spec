@@ -117,6 +117,7 @@ class net.minecraft.world.entity.vehicle.Boat  owner=org.domi.furnace.compat.nms
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   bubbleColumnDirectionIsDown:Z => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 열거형 — 서버 상수 이름으로 오감, 12-06)
+  leashData:Lnet/minecraft/world/entity/Leashable$LeashData; => org.domi.furnace.compat.nms.NmsLeashes.data read=owner write
   oldStatus:Lnet/minecraft/world/entity/vehicle/Boat$Status; => server read=owner write
   status:Lnet/minecraft/world/entity/vehicle/Boat$Status; => server read=owner write
   lerpSteps:I => client
@@ -637,6 +638,11 @@ ref net.minecraft.world.entity.player.Player$BedSleepingProblem
 ref net.minecraft.world.entity.monster.SpellcasterIllager$IllagerSpell
 ref net.minecraft.world.entity.projectile.FishingHook$FishHookState
 ref net.minecraft.world.entity.projectile.AbstractArrow$Pickup
+# 끈 정보(12-22): 필드는 그 엔티티의 서버 끈(NmsLeashes)에 묶인다. delayedLeashHolderId 는 클라이언트만 쓰는 값
+class net.minecraft.world.entity.Leashable
+ref net.minecraft.world.entity.Leashable$LeashData
+  leashHolder:Lnet/minecraft/world/entity/Entity; => bound port write
+  delayedLeashInfo:Lcom/mojang/datafixers/util/Either; => bound port write
 ref net.minecraft.world.entity.vehicle.Boat$Status
 class net.minecraft.world.entity.item.PrimedTnt  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   changeDimension -> org.domi.furnace.compat.nms.NmsEntityOps.changeDimension write

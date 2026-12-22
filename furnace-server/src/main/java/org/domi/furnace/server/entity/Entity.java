@@ -133,6 +133,8 @@ public abstract non-sealed class Entity implements Rider {
     boolean isTemporarilyActive;
     private boolean invulnerable;
     private RemovalReason removalReason;
+    /** Paper pluginRemoved: 플러그인이 Entity#remove 로 지웠다. */
+    public boolean pluginRemoved;
     /** mainSupportingBlockPos 와 onGroundNoBlocks(바닐라 checkSupportingBlock). */
     private Pos supportingBlock;
     private boolean onGroundNoBlocks;
@@ -2338,6 +2340,12 @@ public abstract non-sealed class Entity implements Rider {
 
     protected String swimHighSpeedSplashSound() { return "minecraft:entity.generic.splash"; }
 
+    /** Paper Entity.getSwimSound0·getSwimSplashSound0·getSwimHighSpeedSplashSound0: 바깥에서 읽는 헤엄 소리(헤엄·천천히 입수·빠르게 입수). */
+    public final String[] swimSounds() { return new String[] {getSwimSound(), swimSplashSound(), swimHighSpeedSplashSound()}; }
+
+    /** CraftBukkit LivingEntity.collidableExemptions 에 other 가 있는가(생물만 목록이 있다). 밀 후보를 고를 때 양쪽을 본다. */
+    public boolean collisionExempt(Rider other) { return false; }
+
     public double fluidHeight(boolean water) { return water ? waterHeight : lavaHeight; }
 
     /** updateFluidHeightAndDoFluidPushing(tag, speed): 걸친 유체 칸의 높이를 재고 흐름 쪽으로 민다. */
@@ -2745,8 +2753,13 @@ public abstract non-sealed class Entity implements Rider {
     /** 선택자 name=: 커스텀 이름의 문자열. 없으면 null(종류 번역 이름 비교는 아직 없음). */
     @Override public String selectorName() { return hasCustomName() ? getCustomName().getString() : null; }
 
-    /** 바닐라 Entity.getDisplayName: getName(팀 서식·hover 는 아직 없음). */
-    @Override public org.domi.furnace.api.text.Text displayName() { return getName(); }
+    /** 바닐라 Entity.getDisplayName: 팀 서식(접두사·이름·접미사·색) + 엔티티 호버(show_entity: 종류·UUID·이름) + 삽입 텍스트(UUID). */
+    @Override public org.domi.furnace.api.text.Text displayName() {
+        var n = getName();
+        return org.domi.furnace.server.scores.PlayerTeam.formatNameForTeam(getTeam(), n)
+                .hoverEvent(org.domi.furnace.api.text.HoverEvent.showEntity(type.name(), uuid(), n))
+                .insertion(uuid().toString());
+    }
 
     // ------------------------------------------------------------------ 명령 태그(Entity.tags, NBT "Tags")
 

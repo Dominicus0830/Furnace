@@ -991,25 +991,108 @@ public final class World {
      * 예외로 끝난다(바닐라처럼 실패한 future). 아무 스레드.
      */
     public CompletableFuture<NbtCompound> readStoredAsync(int kind, int chunkX, int chunkZ) {
+        return readStoredBytesAsync(kind, chunkX, chunkZ).thenApply(b -> {
+            try {
+                return b == null ? null : NbtIo.read(b);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
+    }
+
+    /** {@link #readStoredAsync} 와 같고 NBT 로 풀지 않은 바이트(NMS shim — 월드 지역 파일의 청크 스트림). */
+    public CompletableFuture<byte[]> readStoredBytesAsync(int kind, int chunkX, int chunkZ) {
         if (!(worldSource instanceof AnvilWorldSource anvil)) return CompletableFuture.completedFuture(null);
-        org.domi.furnace.server.world.anvil.RegionFileStore store = switch (kind) {
+        org.domi.furnace.server.world.anvil.RegionFileStore store = storedStore(anvil, kind);
+        if (store == null) return CompletableFuture.completedFuture(null);
+        Object lock = storedLock(anvil, kind, chunkX, chunkZ);
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                checkStoredOpen();
+                if (lock == null) return store.readChunk(chunkX, chunkZ);
+                synchronized (lock) { return store.readChunk(chunkX, chunkZ); }
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }, ioLane(chunkX, chunkZ));
+    }
+
+    /** 그 저장소의 디스크에 지금 이 청크가 있는가(바닐라 RegionFile#hasChunk — IO 레인에 선 저장은 세지 않는다). 아무 스레드. */
+    public boolean hasStored(int kind, int chunkX, int chunkZ) throws java.io.IOException {
+        if (!(worldSource instanceof AnvilWorldSource anvil)) return false;
+        checkStoredOpen();
+        org.domi.furnace.server.world.anvil.RegionFileStore store = storedStore(anvil, kind);
+        return store != null && store.hasChunk(chunkX, chunkZ);
+    }
+
+    /** 그 저장소에서 이 청크가 드는 지역 파일의 자리(파일이 아직 없어도). 디스크에 저장하지 않거나 내린 월드면 null. 아무 스레드. */
+    public java.nio.file.Path storedRegionFile(int kind, int chunkX, int chunkZ) {
+        if (unloaded || !(worldSource instanceof AnvilWorldSource anvil)) return null;
+        org.domi.furnace.server.world.anvil.RegionFileStore store = storedStore(anvil, kind);
+        return store == null ? null : store.regionFile(chunkX, chunkZ);
+    }
+
+    /**
+     * 내린 월드의 저장소는 닫혀 있다 — 다시 열면 같은 폴더를 다시 불러온 월드와 파일을 따로 쥐어 섹터 표가 어긋나므로 거절한다. IO 레인 안에서 부른다: 내리기는 표시를 세운 뒤
+     * 레인을 비우고 저장소를 닫으므로, 표시 전에 지난 작업은 닫기 전에 끝난다.
+     */
+    private void checkStoredOpen() throws java.io.IOException {
+        if (unloaded) throw new java.io.IOException("unloaded world: " + dimension());
+    }
+
+    private static org.domi.furnace.server.world.anvil.RegionFileStore storedStore(AnvilWorldSource anvil, int kind) {
+        return switch (kind) {
             case STORED_CHUNK -> anvil.store();
             case STORED_POI -> anvil.poiStore();
             case STORED_ENTITIES -> anvil.entityStore();
             default -> throw new IllegalArgumentException("stored kind " + kind);
         };
+    }
+
+    /** 덧붙이기(읽고·쓰기)와 엇갈리지 않게 쥐는 잠금(청크 저장소는 레인만으로 충분해 null). */
+    private static Object storedLock(AnvilWorldSource anvil, int kind, int chunkX, int chunkZ) {
+        return kind == STORED_POI ? anvil.poiLock(chunkX, chunkZ) : kind == STORED_ENTITIES ? anvil.entityLock(chunkX, chunkZ) : null;
+    }
+
+    /**
+     * 바닐라 RegionFileStorage#write(NMS shim — 플러그인이 월드 저장 파일을 직접 고친다): 그 청크의 저장된 NBT 바이트를 통째로 바꾼다. null 이면 지운다. 그 파일의
+     * IO 레인에서 앞선 저장 뒤에 쓰고, 뒤에 넣은 저장·읽기는 이 뒤에 선다. 올라와 있는 청크는 바뀌지 않으며 다음 저장이 다시 덮는다(바닐라와 같다). 저장소가 없는
+     * 월드면 아무것도 하지 않고, 쓰기 실패는 예외로 끝난다. 아무 스레드.
+     */
+    public CompletableFuture<Void> writeStoredAsync(int kind, int chunkX, int chunkZ, byte[] bytes) {
+        if (!(worldSource instanceof AnvilWorldSource anvil)) return CompletableFuture.completedFuture(null);
+        org.domi.furnace.server.world.anvil.RegionFileStore store = storedStore(anvil, kind);
         if (store == null) return CompletableFuture.completedFuture(null);
-        Object lock = kind == STORED_POI ? anvil.poiLock(chunkX, chunkZ) : kind == STORED_ENTITIES ? anvil.entityLock(chunkX, chunkZ) : null;
-        return CompletableFuture.supplyAsync(() -> {
+        Object lock = storedLock(anvil, kind, chunkX, chunkZ);
+        return CompletableFuture.runAsync(() -> {
             try {
-                byte[] bytes;
-                if (lock == null) bytes = store.readChunk(chunkX, chunkZ);
-                else synchronized (lock) { bytes = store.readChunk(chunkX, chunkZ); }
-                return bytes == null ? null : NbtIo.read(bytes);
+                checkStoredOpen();
+                if (lock == null) putStored(store, chunkX, chunkZ, bytes);
+                else synchronized (lock) { putStored(store, chunkX, chunkZ, bytes); }
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
         }, ioLane(chunkX, chunkZ));
+    }
+
+    private static void putStored(org.domi.furnace.server.world.anvil.RegionFileStore store, int chunkX, int chunkZ, byte[] bytes) throws java.io.IOException {
+        if (bytes == null) store.clearChunk(chunkX, chunkZ);
+        else store.writeChunk(chunkX, chunkZ, bytes);
+    }
+
+    /** 바닐라 RegionFileStorage#flush: 지금까지 레인에 넣은 저장이 끝난 뒤 그 저장소의 열린 파일을 디스크에 내린다. 아무 스레드. */
+    public CompletableFuture<Void> flushStoredAsync(int kind) {
+        if (!(worldSource instanceof AnvilWorldSource anvil)) return CompletableFuture.completedFuture(null);
+        org.domi.furnace.server.world.anvil.RegionFileStore store = storedStore(anvil, kind);
+        if (store == null) return CompletableFuture.completedFuture(null);
+        return ioBarrier().thenRunAsync(() -> {
+            try {
+                checkStoredOpen();
+                store.flush();
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }, ioDecodeExecutor());
     }
 
     /** {@link #readStoredViewAsync} 의 결과. loaded 면 월드에 올라와 있다(view 는 null). */

@@ -32,6 +32,29 @@ public interface LivingEntity extends Entity, io.papermc.paper.entity.Frictional
     /** 맞는 흔들림 애니메이션(yaw 0 = 앞에서 맞음)을 보여 준다. 피해는 없다. */
     void playHurtAnimation(float yaw);
 
+    /** 마지막으로 맞은 방향(도). 플레이어가 아니면 0. */
+    float getHurtDirection();
+
+    /** 마지막으로 맞은 방향을 넣는다. 플레이어가 아니면 UnsupportedOperationException. */
+    @Deprecated
+    void setHurtDirection(float hurtDirection);
+
+    /** 밀림 예외 목록. 살아 있는 목록이라 더하고 빼면 곧바로 듣는다. */
+    @org.jetbrains.annotations.NotNull
+    java.util.Set<java.util.UUID> getCollidableExemptions();
+
+    /** 이 칸의 장비가 부서지는 모습을 보는 플레이어 모두에게 보낸다(아이템은 그대로). */
+    void broadcastSlotBreak(@org.jetbrains.annotations.NotNull org.bukkit.inventory.EquipmentSlot slot);
+
+    /** 이 칸의 장비가 부서지는 모습을 그 플레이어들에게만 보낸다. */
+    void broadcastSlotBreak(@org.jetbrains.annotations.NotNull org.bukkit.inventory.EquipmentSlot slot, @org.jetbrains.annotations.NotNull java.util.Collection<Player> players);
+
+    /** 아이템 묶음 전체를 줍는 모습. */
+    default void playPickupItemAnimation(@org.jetbrains.annotations.NotNull Item item) { playPickupItemAnimation(item, item.getItemStack().getAmount()); }
+
+    /** 이 생물이 그 아이템을 줍는 모습을 보여 준다(아이템은 그대로 남는다). */
+    void playPickupItemAnimation(@org.jetbrains.annotations.NotNull Item item, int quantity);
+
     /** 대상을 때린다(플레이어는 근접 공격, 몹은 doHurtTarget). */
     void attack(Entity target);
 

@@ -176,6 +176,38 @@ class ShellMergeTest {
         }
     }
 
+    /**
+     * 추상 상위에 Paper 가 몸통을 두었어도 실제 객체가 되는 손 하위가 모두 몸통을 가지면 덧붙이지 않는다 — 덧붙인 던지는 몸통은 로더가 그 이름의 호출을
+     * 막게 해 잘 되던 기능을 깨뜨린다(FAWE 의 CraftBlockData#getAsString, 2026-12-22). 몸통 없는 하위가 하나라도 있으면 덧붙인다(AbstractMethodError 대신).
+     */
+    @Test
+    void abstractSuperCoveredByHandSubclassIsNotMerged() throws Exception {
+        Path dir = tmp.resolve("covered");
+        int itf = Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT, abs = Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT;
+        write(dir, "net/minecraft/zz/Data", itf, "java/lang/Object", null,
+                cw -> cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "str", "()I", null, null).visitEnd());
+        for (String base : List.of("Covered", "Gap")) {
+            write(dir, "net/minecraft/zz/" + base, abs, "java/lang/Object", new String[]{"net/minecraft/zz/Data"}, cw -> ctor(cw, "java/lang/Object"));
+        }
+        write(dir, "net/minecraft/zz/CoveredImpl", Opcodes.ACC_PUBLIC, "net/minecraft/zz/Covered", null, cw -> {
+            ctor(cw, "net/minecraft/zz/Covered");
+            ret(cw, Opcodes.ACC_PUBLIC, "str", 3);
+        });
+        write(dir, "net/minecraft/zz/GapImpl", Opcodes.ACC_PUBLIC, "net/minecraft/zz/Gap", null, cw -> ctor(cw, "net/minecraft/zz/Gap"));
+        String paper = String.join("\n", "#furnace-sig-table\t2\tpaper-server-test",
+                "C\t1537\tnet/minecraft/zz/Data\tjava/lang/Object\t-\t-\t-",
+                "M\t1025\tnet/minecraft/zz/Data\tstr\t()I\t-",
+                "C\t1057\tnet/minecraft/zz/Covered\tjava/lang/Object\tnet/minecraft/zz/Data\t-\t-",
+                "M\t1\tnet/minecraft/zz/Covered\tstr\t()I\t-",
+                "C\t1057\tnet/minecraft/zz/Gap\tjava/lang/Object\tnet/minecraft/zz/Data\t-\t-",
+                "M\t1\tnet/minecraft/zz/Gap\tstr\t()I\t-",
+                "");
+        FullShells g = new FullShells(table(paper), table(EMPTY), table(EMPTY), new FullShells.Existing(List.of(dir)));
+        g.generate();
+        Map<String, byte[]> merged = new ShellMerge(g, FullShells.Existing.classesIn(dir)).merge();
+        assertEquals(Set.of("net/minecraft/zz/Gap"), merged.keySet());
+    }
+
     @Test
     void addedMembersCarryTheMarkerOriginalsDoNot() throws Exception {
         Run r = run();

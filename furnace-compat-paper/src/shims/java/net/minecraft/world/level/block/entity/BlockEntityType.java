@@ -4,9 +4,57 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * 블록 엔티티 종류 shim(Mojang 이름, T-182). 지금은 레지스트리 값으로만 쓴다 — 청크 패킷의 블록 엔티티 항목(ClientboundLevelChunkPacketData.BlockEntityInfo)과
- * {@code BuiltInRegistries.BLOCK_ENTITY_TYPE}. 종류 상수(CHEST 등)·블록 엔티티 만들기는 아직 없다.
+ * {@code BuiltInRegistries.BLOCK_ENTITY_TYPE}. 종류 상수(CHEST 등)는 레지스트리 값과 같은 객체다.
  */
 class BlockEntityType {
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, BlockEntityType<?>> BY_KEY = new java.util.concurrent.ConcurrentHashMap<>();
+
+    // 바닐라 1.21.1 종류 상수. 이름은 필드 이름의 소문자이고, 레지스트리도 같은 객체를 쓴다(furnaceTyped).
+    public static final BlockEntityType<BannerBlockEntity> BANNER = typed("minecraft:banner");
+    public static final BlockEntityType<BarrelBlockEntity> BARREL = typed("minecraft:barrel");
+    public static final BlockEntityType<BeaconBlockEntity> BEACON = typed("minecraft:beacon");
+    public static final BlockEntityType<BedBlockEntity> BED = typed("minecraft:bed");
+    public static final BlockEntityType<BeehiveBlockEntity> BEEHIVE = typed("minecraft:beehive");
+    public static final BlockEntityType<BellBlockEntity> BELL = typed("minecraft:bell");
+    public static final BlockEntityType<BlastFurnaceBlockEntity> BLAST_FURNACE = typed("minecraft:blast_furnace");
+    public static final BlockEntityType<BrewingStandBlockEntity> BREWING_STAND = typed("minecraft:brewing_stand");
+    public static final BlockEntityType<BrushableBlockEntity> BRUSHABLE_BLOCK = typed("minecraft:brushable_block");
+    public static final BlockEntityType<CalibratedSculkSensorBlockEntity> CALIBRATED_SCULK_SENSOR = typed("minecraft:calibrated_sculk_sensor");
+    public static final BlockEntityType<CampfireBlockEntity> CAMPFIRE = typed("minecraft:campfire");
+    public static final BlockEntityType<ChestBlockEntity> CHEST = typed("minecraft:chest");
+    public static final BlockEntityType<ChiseledBookShelfBlockEntity> CHISELED_BOOKSHELF = typed("minecraft:chiseled_bookshelf");
+    public static final BlockEntityType<CommandBlockEntity> COMMAND_BLOCK = typed("minecraft:command_block");
+    public static final BlockEntityType<ComparatorBlockEntity> COMPARATOR = typed("minecraft:comparator");
+    public static final BlockEntityType<ConduitBlockEntity> CONDUIT = typed("minecraft:conduit");
+    public static final BlockEntityType<CrafterBlockEntity> CRAFTER = typed("minecraft:crafter");
+    public static final BlockEntityType<DaylightDetectorBlockEntity> DAYLIGHT_DETECTOR = typed("minecraft:daylight_detector");
+    public static final BlockEntityType<DecoratedPotBlockEntity> DECORATED_POT = typed("minecraft:decorated_pot");
+    public static final BlockEntityType<DispenserBlockEntity> DISPENSER = typed("minecraft:dispenser");
+    public static final BlockEntityType<DropperBlockEntity> DROPPER = typed("minecraft:dropper");
+    public static final BlockEntityType<EnchantingTableBlockEntity> ENCHANTING_TABLE = typed("minecraft:enchanting_table");
+    public static final BlockEntityType<EnderChestBlockEntity> ENDER_CHEST = typed("minecraft:ender_chest");
+    public static final BlockEntityType<TheEndGatewayBlockEntity> END_GATEWAY = typed("minecraft:end_gateway");
+    public static final BlockEntityType<TheEndPortalBlockEntity> END_PORTAL = typed("minecraft:end_portal");
+    public static final BlockEntityType<FurnaceBlockEntity> FURNACE = typed("minecraft:furnace");
+    public static final BlockEntityType<HangingSignBlockEntity> HANGING_SIGN = typed("minecraft:hanging_sign");
+    public static final BlockEntityType<HopperBlockEntity> HOPPER = typed("minecraft:hopper");
+    public static final BlockEntityType<JigsawBlockEntity> JIGSAW = typed("minecraft:jigsaw");
+    public static final BlockEntityType<JukeboxBlockEntity> JUKEBOX = typed("minecraft:jukebox");
+    public static final BlockEntityType<LecternBlockEntity> LECTERN = typed("minecraft:lectern");
+    public static final BlockEntityType<SpawnerBlockEntity> MOB_SPAWNER = typed("minecraft:mob_spawner");
+    public static final BlockEntityType<net.minecraft.world.level.block.piston.PistonMovingBlockEntity> PISTON = typed("minecraft:piston");
+    public static final BlockEntityType<SculkCatalystBlockEntity> SCULK_CATALYST = typed("minecraft:sculk_catalyst");
+    public static final BlockEntityType<SculkSensorBlockEntity> SCULK_SENSOR = typed("minecraft:sculk_sensor");
+    public static final BlockEntityType<SculkShriekerBlockEntity> SCULK_SHRIEKER = typed("minecraft:sculk_shrieker");
+    public static final BlockEntityType<ShulkerBoxBlockEntity> SHULKER_BOX = typed("minecraft:shulker_box");
+    public static final BlockEntityType<SignBlockEntity> SIGN = typed("minecraft:sign");
+    public static final BlockEntityType<SkullBlockEntity> SKULL = typed("minecraft:skull");
+    public static final BlockEntityType<SmokerBlockEntity> SMOKER = typed("minecraft:smoker");
+    public static final BlockEntityType<StructureBlockEntity> STRUCTURE_BLOCK = typed("minecraft:structure_block");
+    public static final BlockEntityType<TrappedChestBlockEntity> TRAPPED_CHEST = typed("minecraft:trapped_chest");
+    public static final BlockEntityType<TrialSpawnerBlockEntity> TRIAL_SPAWNER = typed("minecraft:trial_spawner");
+    public static final BlockEntityType<net.minecraft.world.level.block.entity.vault.VaultBlockEntity> VAULT = typed("minecraft:vault");
 
     private final ResourceLocation id;
 
@@ -16,7 +64,13 @@ class BlockEntityType {
      */
     public final java.util.Set<net.minecraft.world.level.block.Block> validBlocks = new ValidBlocks();
 
-    /** 이 모듈 전용(레지스트리가 만든다). */
+    @SuppressWarnings("unchecked")
+    private static <T extends BlockEntity> BlockEntityType<T> typed(String key) { return (BlockEntityType<T>) furnaceTyped(ResourceLocation.parse(key)); }
+
+    /** 호환 모듈 전용: 이 이름의 하나뿐인 값(상수와 레지스트리가 함께 쓴다). */
+    public static BlockEntityType<?> furnaceTyped(ResourceLocation key) { return BY_KEY.computeIfAbsent(key.toString(), k -> new BlockEntityType<>(key)); }
+
+    /** 이 모듈 전용. */
     public BlockEntityType(ResourceLocation id) { this.id = id; }
 
     private final class ValidBlocks extends java.util.AbstractSet<net.minecraft.world.level.block.Block> {

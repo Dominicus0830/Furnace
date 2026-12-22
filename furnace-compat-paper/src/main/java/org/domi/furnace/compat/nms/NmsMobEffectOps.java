@@ -55,7 +55,7 @@ public final class NmsMobEffectOps {
     public static Map<Holder<MobEffect>, MobEffectInstance> map(LivingEntity e) {
         Map<Holder<MobEffect>, MobEffectInstance> out = new LinkedHashMap<>();
         for (var i : list(e)) out.put(i.getEffect(), i);
-        return out;
+        return java.util.Collections.unmodifiableMap(out);   // 사본이라 여기에 넣은 것은 서버에 닿지 않는다 — 조용히 버리지 않고 던진다
     }
 
     public static MobEffectInstance get(LivingEntity e, Holder<MobEffect> effect) {
@@ -86,6 +86,13 @@ public final class NmsMobEffectOps {
     public static boolean addSilently(net.minecraft.world.entity.LivingEntity e, MobEffectInstance effect, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
         NmsEntityOwner.write(e, "LivingEntity#addEffect");
         return (Boolean) e.furnaceEffectEdit("LivingEntity#addEffect", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.AddEffect(furnace(effect), cause(cause), false));
+    }
+
+    /** 바닐라 forceAddEffect: 지금 효과와 견주지 않고 갈아 끼운다(이벤트 없음). */
+    public static void force(net.minecraft.world.entity.LivingEntity e, MobEffectInstance effect) {
+        if (e.furnaceIsConnectedPlayer()) throw new UnsupportedNmsCall("LivingEntity#forceAddEffect", "not supported for connected players");
+        NmsEntityFields.setNamed(e, "LivingEntity#forcedEffect",
+                List.of(key(effect.getEffect()), effect.getDuration(), effect.getAmplifier(), effect.isAmbient(), effect.isVisible(), effect.showIcon()));
     }
 
     /** Paper removeEffectNoUpdate(종류, 원인). */

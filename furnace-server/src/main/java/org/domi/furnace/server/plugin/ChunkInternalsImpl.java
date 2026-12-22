@@ -81,13 +81,46 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public java.util.concurrent.CompletableFuture<org.domi.furnace.api.nbt.NbtCompound> storedNbt(org.domi.furnace.api.world.World world, int kind, int chunkX, int chunkZ) {
-        int k = switch (kind) {
+        return handle(world).handle().readStoredAsync(storedKind(kind), chunkX, chunkZ).thenApply(t -> t == null ? null : ApiNbt.toApi(t));
+    }
+
+    private static int storedKind(int kind) {
+        return switch (kind) {
             case STORED_CHUNK -> org.domi.furnace.server.world.World.STORED_CHUNK;
             case STORED_POI -> org.domi.furnace.server.world.World.STORED_POI;
             case STORED_ENTITIES -> org.domi.furnace.server.world.World.STORED_ENTITIES;
             default -> throw new IllegalArgumentException("stored kind " + kind);
         };
-        return handle(world).handle().readStoredAsync(k, chunkX, chunkZ).thenApply(t -> t == null ? null : ApiNbt.toApi(t));
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<byte[]> storedBytes(org.domi.furnace.api.world.World world, int kind, int chunkX, int chunkZ) {
+        return handle(world).handle().readStoredBytesAsync(storedKind(kind), chunkX, chunkZ);
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Void> writeStoredBytes(org.domi.furnace.api.world.World world, int kind, int chunkX, int chunkZ, byte[] nbt) {
+        return handle(world).handle().writeStoredAsync(storedKind(kind), chunkX, chunkZ, nbt);
+    }
+
+    @Override
+    public boolean hasStored(org.domi.furnace.api.world.World world, int kind, int chunkX, int chunkZ) throws java.io.IOException {
+        return handle(world).handle().hasStored(storedKind(kind), chunkX, chunkZ);
+    }
+
+    @Override
+    public java.nio.file.Path storedRegionFile(org.domi.furnace.api.world.World world, int kind, int chunkX, int chunkZ) {
+        return handle(world).handle().storedRegionFile(storedKind(kind), chunkX, chunkZ);
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Void> storedBarrier(org.domi.furnace.api.world.World world) {
+        return handle(world).handle().ioBarrier();
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Void> flushStored(org.domi.furnace.api.world.World world, int kind) {
+        return handle(world).handle().flushStoredAsync(storedKind(kind));
     }
 
     @Override

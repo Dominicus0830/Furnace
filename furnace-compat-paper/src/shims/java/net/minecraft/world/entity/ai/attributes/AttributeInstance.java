@@ -27,6 +27,8 @@ class AttributeInstance {
 
     private final Holder<Attribute> attribute;
     private final org.domi.furnace.api.entity.LivingEntity entity;
+    /** 이 속성을 가진 엔티티(엔티티에 붙지 않은 속성이면 null). */
+    private final net.minecraft.world.entity.LivingEntity self;
     private final org.domi.furnace.api.entity.attribute.Attribute furnace;
     /** 월드 밖 엔티티의 속성: 세션 위 기록 프록시(DetachedEntityHandle). 읽기는 세션 값, 쓰기는 기록되어 넣을 때 재생된다. 아니면 null. */
     private final org.domi.furnace.api.entity.attribute.AttributeInstance sessionInstance;
@@ -42,6 +44,7 @@ class AttributeInstance {
     public AttributeInstance(Holder<Attribute> attribute, java.util.function.Consumer<AttributeInstance> onDirty) {
         this.attribute = java.util.Objects.requireNonNull(attribute, "attribute");
         this.entity = null;
+        this.self = null;
         this.furnace = null;
         this.sessionInstance = null;
         this.onDirty = java.util.Objects.requireNonNull(onDirty, "onDirty");
@@ -53,6 +56,20 @@ class AttributeInstance {
     }
 
     private void detachedDirty() { onDirty.accept(this); }
+
+    /** 바닐라: 값이 그대로여도 바뀐 것으로 친다 — 엔티티에 붙은 속성은 서버가 다음 틱에 다시 보내고 최대 체력·흡수 상한을 다시 맞춘다. */
+    protected void setDirty() {
+        if (plain()) detachedDirty();
+        else org.domi.furnace.compat.nms.NmsEntityFields.setNamed(self, "LivingEntity#dirtyAttribute", attribute.getRegisteredName());
+    }
+
+    /** 바닐라: 저장되지 않는 수정자 하나를 단다. 같은 id 가 있으면 IllegalArgumentException. */
+    private void addModifier(AttributeModifier modifier) { addTransientModifier(modifier); }
+
+    private java.util.Collection<AttributeModifier> getModifiersOrEmpty(AttributeModifier.Operation op) { return getModifiers(op).values(); }
+
+    /** 바닐라: 지금 기본값과 수정자로 다시 계산한 값. */
+    private double calculateValue() { return getValue(); }
 
     private double detachedValue() {
         double d = detachedBase;
@@ -78,15 +95,17 @@ class AttributeInstance {
         return true;
     }
 
-    private AttributeInstance(Holder<Attribute> attribute, org.domi.furnace.api.entity.LivingEntity entity, org.domi.furnace.api.entity.attribute.Attribute furnace) {
+    private AttributeInstance(net.minecraft.world.entity.LivingEntity self, Holder<Attribute> attribute, org.domi.furnace.api.entity.LivingEntity entity, org.domi.furnace.api.entity.attribute.Attribute furnace) {
+        this.self = self;
         this.attribute = attribute;
         this.entity = entity;
         this.furnace = furnace;
         this.sessionInstance = null;
     }
 
-    private AttributeInstance(Holder<Attribute> attribute, org.domi.furnace.api.entity.attribute.Attribute furnace,
+    private AttributeInstance(net.minecraft.world.entity.LivingEntity self, Holder<Attribute> attribute, org.domi.furnace.api.entity.attribute.Attribute furnace,
                               org.domi.furnace.api.entity.attribute.AttributeInstance sessionInstance) {
+        this.self = self;
         this.attribute = attribute;
         this.entity = null;
         this.furnace = furnace;
@@ -97,15 +116,15 @@ class AttributeInstance {
     private boolean plain() { return entity == null && sessionInstance == null; }
 
     /** 호환 모듈 전용 — 월드 밖 엔티티(Paper 의 넣기 전 NMS 엔티티)의 속성. 그 엔티티가 이 속성을 가지면 세션 보기, 아니면 null. */
-    public static AttributeInstance furnaceOfDetached(org.domi.furnace.api.entity.LivingEntityState state, Holder<Attribute> attribute) {
+    public static AttributeInstance furnaceOfDetached(net.minecraft.world.entity.LivingEntity self, org.domi.furnace.api.entity.LivingEntityState state, Holder<Attribute> attribute) {
         var a = org.domi.furnace.compat.nms.NmsAttributes.furnace(attribute);
-        return state.attribute(a).map(i -> new AttributeInstance(attribute, a, i)).orElse(null);
+        return state.attribute(a).map(i -> new AttributeInstance(self, attribute, a, i)).orElse(null);
     }
 
     /** 호환 모듈 전용 — 그 엔티티가 이 속성을 가지면 그 보기, 아니면 null(바닐라 getAttribute). */
-    public static AttributeInstance furnaceOf(org.domi.furnace.api.entity.LivingEntity entity, Holder<Attribute> attribute) {
+    public static AttributeInstance furnaceOf(net.minecraft.world.entity.LivingEntity self, org.domi.furnace.api.entity.LivingEntity entity, Holder<Attribute> attribute) {
         var a = org.domi.furnace.compat.nms.NmsAttributes.furnace(attribute);
-        return EntityStates.hasAttribute(entity, a) ? new AttributeInstance(attribute, entity, a) : null;
+        return EntityStates.hasAttribute(entity, a) ? new AttributeInstance(self, attribute, entity, a) : null;
     }
 
     public Holder<Attribute> getAttribute() { return attribute; }

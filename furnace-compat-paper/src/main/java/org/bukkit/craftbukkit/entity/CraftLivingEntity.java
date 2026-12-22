@@ -826,4 +826,49 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         java.util.UUID id = target.getUniqueId();
         lvWrite(s -> s.attack(id), "LivingEntity#attack");
     }
+
+    @Override
+    public float getHurtDirection() { return lv(org.domi.furnace.api.entity.LivingValues::hurtDirection, 0.0F, "LivingEntity#getHurtDirection"); }
+
+    @Override
+    @Deprecated
+    public void setHurtDirection(float hurtDirection) { throw new UnsupportedOperationException("Cannot set the hurt direction on a non player"); }
+
+    @Override
+    public java.util.Set<java.util.UUID> getCollidableExemptions() {
+        return new org.domi.furnace.compat.paper.CollisionExemptionSet(furnaceHandle());
+    }
+
+    /** 바닐라 LivingEntity.entityEventForEquipmentBreak. */
+    private static byte breakEvent(org.bukkit.inventory.EquipmentSlot slot) {
+        return switch (slot.name()) {
+            case "HAND" -> 47;
+            case "OFF_HAND" -> 48;
+            case "HEAD" -> 49;
+            case "CHEST" -> 50;
+            case "LEGS" -> 51;
+            case "FEET" -> 52;
+            default -> 65;   // BODY
+        };
+    }
+
+    @Override
+    public void broadcastSlotBreak(org.bukkit.inventory.EquipmentSlot slot) {
+        byte event = breakEvent(slot);
+        lvWrite(s -> s.playEntityEvent(event), "LivingEntity#broadcastSlotBreak");
+    }
+
+    @Override
+    public void broadcastSlotBreak(org.bukkit.inventory.EquipmentSlot slot, java.util.Collection<org.bukkit.entity.Player> players) {
+        if (players.isEmpty()) return;
+        var packet = new org.domi.furnace.api.packet.clientbound.ClientboundEntityEventPacket(getEntityId(), breakEvent(slot));
+        for (org.bukkit.entity.Player p : players) if (p.isOnline()) ((CraftPlayer) p).furnaceHandle().sendPacket(packet);
+    }
+
+    @Override
+    public void playPickupItemAnimation(org.bukkit.entity.Item item, int quantity) {
+        int taker = getEntityId();
+        org.domi.furnace.compat.paper.EntityStates.write(((CraftEntity) item).furnaceHandle(), org.domi.furnace.api.entity.EntityState.class, s -> s.playTakenBy(taker, quantity),
+                "LivingEntity#playPickupItemAnimation");
+    }
 }

@@ -290,6 +290,27 @@ class Entity {
         return true;
     }
 
+    /** Paper {@code saveAsPassenger(tag, includeAll)}: includeAll 이 거짓이면 새 엔티티의 밑그림이 되게 자리·UUID 를 뺀다(승객까지). */
+    public boolean saveAsPassenger(net.minecraft.nbt.CompoundTag tag, boolean includeAll) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveAsPassenger");
+        if (includeAll) return saveAsPassenger(tag);
+        var full = new net.minecraft.nbt.CompoundTag();
+        if (!saveAsPassenger(full)) return false;
+        org.domi.furnace.compat.nms.NmsEntityCopies.strip(full, full.getString("id"));
+        for (String k : full.getAllKeys()) tag.put(k, full.get(k));
+        return true;
+    }
+
+    /** Paper {@code saveWithoutId(tag, includeAll)}: 빼는 것은 {@link #saveAsPassenger(net.minecraft.nbt.CompoundTag, boolean)} 와 같다. */
+    public net.minecraft.nbt.CompoundTag saveWithoutId(net.minecraft.nbt.CompoundTag tag, boolean includeAll) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveWithoutId");
+        if (includeAll) return saveWithoutId(tag);
+        var full = saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        org.domi.furnace.compat.nms.NmsEntityCopies.strip(full, EntityType.getKey(getType()).toString());
+        for (String k : full.getAllKeys()) tag.put(k, full.get(k));
+        return tag;
+    }
+
     /**
      * 바닐라 {@code Entity#remove(reason)}(NMS shim 5e-3 — Axiom 엔티티 지우기): 그 이유로 지운다(이벤트 없음 — Paper 도 원인이 없으면 EntityRemoveEvent 를
      * 내지 않는다). 아직 월드에 없는 엔티티는 지운 것으로만 표시한다(넣으면 거짓). 플레이어는 지원하지 않는다({@link #discard} 와 같다).
@@ -800,6 +821,7 @@ class Entity {
     /** 월드에 들어간 직후: 서버 쪽이 이제야 생긴 보기를 잇는다. */
     private void furnaceAttached() {
         furnaceDetachedArrays = null;
+        org.domi.furnace.compat.nms.NmsLeashes.attached(this);
         if (furnacePaperValue("WitherBoss#bossEvent") instanceof org.domi.furnace.compat.nms.NmsLiveBossEvent bar) bar.attached(this);
     }
 

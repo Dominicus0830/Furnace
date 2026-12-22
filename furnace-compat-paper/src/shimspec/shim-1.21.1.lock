@@ -284,6 +284,8 @@ C	net/minecraft/data/worldgen/NoiseData	33	java/lang/Object	-	-	-	paper-server-1
 Q	net/minecraft/data/worldgen/NoiseData
 M	net/minecraft/data/worldgen/NoiseData	bootstrap	(Lnet/minecraft/data/worldgen/BootstrapContext;)V	9	-
 C	net/minecraft/locale/Language	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/nbt/StreamTagVisitor	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/nbt/StreamTagVisitor
 C	net/minecraft/network/ConnectionProtocol	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/network/ConnectionProtocol;>;	-	paper-server-1.21.1
 E	net/minecraft/network/ConnectionProtocol	5
 F	net/minecraft/network/ConnectionProtocol	CONFIGURATION	Lnet/minecraft/network/ConnectionProtocol;	16409	-
@@ -902,6 +904,7 @@ A	net/minecraft/util/TaskChainer	Ljava/lang/FunctionalInterface;
 C	net/minecraft/util/datafix/DataFixTypes	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/util/datafix/DataFixTypes;>;	-	paper-server-1.21.1
 Q	net/minecraft/util/datafix/DataFixTypes
 E	net/minecraft/util/datafix/DataFixTypes	19
+F	net/minecraft/util/datafix/DataFixTypes	POI_CHUNK	Lnet/minecraft/util/datafix/DataFixTypes;	16409	-
 C	net/minecraft/util/profiling/InactiveProfiler	33	java/lang/Object	net/minecraft/util/profiling/ProfileCollector	-	-	paper-server-1.21.1
 Q	net/minecraft/util/profiling/InactiveProfiler
 F	net/minecraft/util/profiling/InactiveProfiler	INSTANCE	Lnet/minecraft/util/profiling/InactiveProfiler;	25	-
@@ -1171,6 +1174,7 @@ F	net/minecraft/world/entity/Entity	persist	Z	1	-
 F	net/minecraft/world/entity/Entity	persistentInvisibility	Z	1	-
 F	net/minecraft/world/entity/Entity	pistonDeltas	[D	18	-
 F	net/minecraft/world/entity/Entity	pistonDeltasGameTime	J	2	-
+F	net/minecraft/world/entity/Entity	pluginRemoved	Z	1	-
 F	net/minecraft/world/entity/Entity	portalCooldown	I	1	-
 F	net/minecraft/world/entity/Entity	portalProcess	Lnet/minecraft/world/entity/PortalProcessor;	1	-
 F	net/minecraft/world/entity/Entity	projectileSource	Lorg/bukkit/projectiles/ProjectileSource;	1	-
@@ -1261,7 +1265,9 @@ M	net/minecraft/world/entity/Entity	removeVehicle	()V	1	-
 M	net/minecraft/world/entity/Entity	removeVehicle	(Z)V	1	-
 M	net/minecraft/world/entity/Entity	save	(Lnet/minecraft/nbt/CompoundTag;)Z	1	-
 M	net/minecraft/world/entity/Entity	saveAsPassenger	(Lnet/minecraft/nbt/CompoundTag;)Z	1	-
+M	net/minecraft/world/entity/Entity	saveAsPassenger	(Lnet/minecraft/nbt/CompoundTag;Z)Z	1	-
 M	net/minecraft/world/entity/Entity	saveWithoutId	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	1	-
+M	net/minecraft/world/entity/Entity	saveWithoutId	(Lnet/minecraft/nbt/CompoundTag;Z)Lnet/minecraft/nbt/CompoundTag;	1	-
 M	net/minecraft/world/entity/Entity	setCustomName	(Lnet/minecraft/network/chat/Component;)V	1	-
 M	net/minecraft/world/entity/Entity	setCustomNameVisible	(Z)V	1	-
 M	net/minecraft/world/entity/Entity	setDeltaMovement	(DDD)V	1	-
@@ -1540,6 +1546,10 @@ M	net/minecraft/world/entity/ItemBasedSteering	setSaddle	(Z)V	1	-
 M	net/minecraft/world/entity/ItemBasedSteering	tickBoost	()V	1	-
 C	net/minecraft/world/entity/ItemSteerable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/Leashable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/entity/Leashable$LeashData	49	java/lang/Object	-	-	25	paper-server-1.21.1
+Q	net/minecraft/world/entity/Leashable$LeashData
+F	net/minecraft/world/entity/Leashable$LeashData	delayedLeashInfo	Lcom/mojang/datafixers/util/Either;	1	Lcom/mojang/datafixers/util/Either<Ljava/util/UUID;Lnet/minecraft/core/BlockPos;>;
+F	net/minecraft/world/entity/Leashable$LeashData	leashHolder	Lnet/minecraft/world/entity/Entity;	1	-
 C	net/minecraft/world/entity/LerpingModel	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/LightningBolt	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/LightningBolt	blocksSetOnFire	I	2	-
@@ -1564,6 +1574,7 @@ F	net/minecraft/world/entity/LivingEntity	autoSpinAttackTicks	I	4	-
 F	net/minecraft/world/entity/LivingEntity	brain	Lnet/minecraft/world/entity/ai/Brain;	4	Lnet/minecraft/world/entity/ai/Brain<*>;
 F	net/minecraft/world/entity/LivingEntity	clearEquipmentSlots	Z	4	-
 F	net/minecraft/world/entity/LivingEntity	clearedEquipmentSlots	Ljava/util/Set;	4	Ljava/util/Set<Lnet/minecraft/world/entity/EquipmentSlot;>;
+F	net/minecraft/world/entity/LivingEntity	collidableExemptions	Ljava/util/Set;	1	Ljava/util/Set<Ljava/util/UUID;>;
 F	net/minecraft/world/entity/LivingEntity	collides	Z	1	-
 F	net/minecraft/world/entity/LivingEntity	combatTracker	Lnet/minecraft/world/damagesource/CombatTracker;	1	-
 F	net/minecraft/world/entity/LivingEntity	dead	Z	4	-
@@ -1655,6 +1666,7 @@ F	net/minecraft/world/entity/Mob	goalSelector	Lnet/minecraft/world/entity/ai/goa
 F	net/minecraft/world/entity/Mob	handDropChances	[F	17	-
 F	net/minecraft/world/entity/Mob	handItems	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 F	net/minecraft/world/entity/Mob	jumpControl	Lnet/minecraft/world/entity/ai/control/JumpControl;	4	-
+F	net/minecraft/world/entity/Mob	leashData	Lnet/minecraft/world/entity/Leashable$LeashData;	2	-
 F	net/minecraft/world/entity/Mob	lookControl	Lnet/minecraft/world/entity/ai/control/LookControl;	4	-
 F	net/minecraft/world/entity/Mob	lootTable	Lnet/minecraft/resources/ResourceKey;	1	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;
 F	net/minecraft/world/entity/Mob	lootTableSeed	J	1	-
@@ -2654,6 +2666,8 @@ M	net/minecraft/world/entity/ai/village/poi/PoiRecord	hasSpace	()Z	1	-
 M	net/minecraft/world/entity/ai/village/poi/PoiRecord	isOccupied	()Z	1	-
 C	net/minecraft/world/entity/ai/village/poi/PoiSection	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/village/poi/PoiSection
+M	net/minecraft/world/entity/ai/village/poi/PoiSection	<init>	(Ljava/lang/Runnable;)V	1	-
+M	net/minecraft/world/entity/ai/village/poi/PoiSection	codec	(Ljava/lang/Runnable;)Lcom/mojang/serialization/Codec;	9	(Ljava/lang/Runnable;)Lcom/mojang/serialization/Codec<Lnet/minecraft/world/entity/ai/village/poi/PoiSection;>;
 C	net/minecraft/world/entity/ai/village/poi/PoiType	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/entity/ai/village/poi/PoiType	matchingStates	Ljava/util/Set;	Ljava/util/Set<Lnet/minecraft/world/level/block/state/BlockState;>;
 R	net/minecraft/world/entity/ai/village/poi/PoiType	maxTickets	I	-
@@ -3766,6 +3780,7 @@ F	net/minecraft/world/entity/vehicle/Boat	invFriction	F	2	-
 F	net/minecraft/world/entity/vehicle/Boat	isAboveBubbleColumn	Z	2	-
 F	net/minecraft/world/entity/vehicle/Boat	landFriction	F	2	-
 F	net/minecraft/world/entity/vehicle/Boat	lastYd	D	2	-
+F	net/minecraft/world/entity/vehicle/Boat	leashData	Lnet/minecraft/world/entity/Leashable$LeashData;	2	-
 F	net/minecraft/world/entity/vehicle/Boat	lerpSteps	I	2	-
 F	net/minecraft/world/entity/vehicle/Boat	lerpX	D	2	-
 F	net/minecraft/world/entity/vehicle/Boat	lerpXRot	D	2	-
@@ -4176,6 +4191,13 @@ M	net/minecraft/world/item/crafting/SmokingRecipe	<init>	(Ljava/lang/String;Lnet
 C	net/minecraft/world/item/crafting/StonecutterRecipe	33	net/minecraft/world/item/crafting/SingleItemRecipe	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/item/crafting/StonecutterRecipe
 M	net/minecraft/world/item/crafting/StonecutterRecipe	<init>	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V	1	-
+C	net/minecraft/world/item/enchantment/ConditionalEffect	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
+Q	net/minecraft/world/item/enchantment/ConditionalEffect
+R	net/minecraft/world/item/enchantment/ConditionalEffect	effect	Ljava/lang/Object;	TT;
+R	net/minecraft/world/item/enchantment/ConditionalEffect	requirements	Ljava/util/Optional;	-
+M	net/minecraft/world/item/enchantment/ConditionalEffect	effect	()Ljava/lang/Object;	1	()TT;
+C	net/minecraft/world/item/enchantment/effects/EnchantmentLocationBasedEffect	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/enchantment/effects/EnchantmentLocationBasedEffect
 C	net/minecraft/world/item/trading/ItemCost	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/item/trading/ItemCost
 R	net/minecraft/world/item/trading/ItemCost	item	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;
@@ -5498,17 +5520,50 @@ M	net/minecraft/world/level/chunk/status/WorldGenContext	lightEngine	()Lnet/mine
 M	net/minecraft/world/level/chunk/status/WorldGenContext	mainThreadMailBox	()Lnet/minecraft/util/thread/ProcessorHandle;	1	-
 M	net/minecraft/world/level/chunk/status/WorldGenContext	structureManager	()Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;	1	-
 C	net/minecraft/world/level/chunk/storage/ChunkIOErrorReporter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/chunk/storage/ChunkScanAccess	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/chunk/storage/ChunkScanAccess
 C	net/minecraft/world/level/chunk/storage/ChunkSerializer	33	java/lang/Object	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/level/chunk/storage/ChunkSerializer	write	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkAccess;)Lnet/minecraft/nbt/CompoundTag;	9	-
 C	net/minecraft/world/level/chunk/storage/ChunkStorage	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.21.1
-M	net/minecraft/world/level/chunk/storage/ChunkStorage	close	()V	1	-
+C	net/minecraft/world/level/chunk/storage/IOWorker	33	java/lang/Object	net/minecraft/world/level/chunk/storage/ChunkScanAccess,java/lang/AutoCloseable	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/chunk/storage/IOWorker
+F	net/minecraft/world/level/chunk/storage/IOWorker	storage	Lnet/minecraft/world/level/chunk/storage/RegionFileStorage;	17	-
+M	net/minecraft/world/level/chunk/storage/IOWorker	<init>	(Lnet/minecraft/world/level/chunk/storage/RegionStorageInfo;Ljava/nio/file/Path;Z)V	4	-
+M	net/minecraft/world/level/chunk/storage/IOWorker	close	()V	1	-
+M	net/minecraft/world/level/chunk/storage/IOWorker	scanChunk	(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/nbt/StreamTagVisitor;)Ljava/util/concurrent/CompletableFuture;	1	(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/nbt/StreamTagVisitor;)Ljava/util/concurrent/CompletableFuture<Ljava/lang/Void;>;
 C	net/minecraft/world/level/chunk/storage/RegionFile	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/chunk/storage/RegionFile
+M	net/minecraft/world/level/chunk/storage/RegionFile	clear	(Lnet/minecraft/world/level/ChunkPos;)V	1	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	close	()V	1	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	doesChunkExist	(Lnet/minecraft/world/level/ChunkPos;)Z	1	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	flush	()V	1	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	getChunkDataInputStream	(Lnet/minecraft/world/level/ChunkPos;)Ljava/io/DataInputStream;	33	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	getChunkDataOutputStream	(Lnet/minecraft/world/level/ChunkPos;)Ljava/io/DataOutputStream;	1	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	getOversizedData	(II)Lnet/minecraft/nbt/CompoundTag;	32	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	getPath	()Ljava/nio/file/Path;	1	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	hasChunk	(Lnet/minecraft/world/level/ChunkPos;)Z	1	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	isOversized	(II)Z	32	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	recalculateHeader	()Z	0	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	setOversized	(IIZ)V	32	-
+C	net/minecraft/world/level/chunk/storage/RegionFileStorage	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/chunk/storage/RegionFileStorage
+M	net/minecraft/world/level/chunk/storage/RegionFileStorage	close	()V	1	-
+M	net/minecraft/world/level/chunk/storage/RegionFileStorage	flush	()V	1	-
+M	net/minecraft/world/level/chunk/storage/RegionFileStorage	getRegionFile	(Lnet/minecraft/world/level/ChunkPos;Z)Lnet/minecraft/world/level/chunk/storage/RegionFile;	1	-
+M	net/minecraft/world/level/chunk/storage/RegionFileStorage	moonrise$getRegionFileIfExists	(II)Lnet/minecraft/world/level/chunk/storage/RegionFile;	49	-
+M	net/minecraft/world/level/chunk/storage/RegionFileStorage	read	(Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/nbt/CompoundTag;	1	-
+M	net/minecraft/world/level/chunk/storage/RegionFileStorage	write	(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/nbt/CompoundTag;)V	1	-
 C	net/minecraft/world/level/chunk/storage/RegionFileVersion	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/chunk/storage/RegionStorageInfo	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/level/chunk/storage/RegionStorageInfo	level	Ljava/lang/String;	-
 R	net/minecraft/world/level/chunk/storage/RegionStorageInfo	dimension	Lnet/minecraft/resources/ResourceKey;	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/Level;>;
 R	net/minecraft/world/level/chunk/storage/RegionStorageInfo	type	Ljava/lang/String;	-
 C	net/minecraft/world/level/chunk/storage/SectionStorage	1057	java/lang/Object	java/lang/AutoCloseable	<R:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
+C	net/minecraft/world/level/chunk/storage/SimpleRegionStorage	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/chunk/storage/SimpleRegionStorage
+F	net/minecraft/world/level/chunk/storage/SimpleRegionStorage	worker	Lnet/minecraft/world/level/chunk/storage/IOWorker;	17	-
+M	net/minecraft/world/level/chunk/storage/SimpleRegionStorage	<init>	(Lnet/minecraft/world/level/chunk/storage/RegionStorageInfo;Ljava/nio/file/Path;Lcom/mojang/datafixers/DataFixer;ZLnet/minecraft/util/datafix/DataFixTypes;)V	1	-
+M	net/minecraft/world/level/chunk/storage/SimpleRegionStorage	close	()V	1	-
 C	net/minecraft/world/level/dimension/LevelStem	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/level/dimension/LevelStem	type	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/dimension/DimensionType;>;
 R	net/minecraft/world/level/dimension/LevelStem	generator	Lnet/minecraft/world/level/chunk/ChunkGenerator;	-
@@ -5968,6 +6023,8 @@ M	net/minecraft/world/level/levelgen/structure/BoundingBox	move	(Lnet/minecraft/
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	moved	(III)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;	1	-
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	orientBox	(IIIIIIIIILnet/minecraft/core/Direction;)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;	9	-
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	toString	()Ljava/lang/String;	1	-
+C	net/minecraft/world/level/levelgen/structure/LegacyStructureDataHandler	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/structure/LegacyStructureDataHandler
 C	net/minecraft/world/level/levelgen/structure/Structure	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	65585	java/lang/Record	-	-	25	paper-server-1.21.1
 R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	biomes	Lnet/minecraft/core/HolderSet;	Lnet/minecraft/core/HolderSet<Lnet/minecraft/world/level/biome/Biome;>;
@@ -6079,7 +6136,9 @@ C	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	65585	java
 Q	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory
 R	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	path	Ljava/nio/file/Path;	-
 M	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	<init>	(Ljava/nio/file/Path;)V	1	-
+M	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	directoryName	()Ljava/lang/String;	1	-
 M	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	iconFile	()Ljava/nio/file/Path;	1	-
+M	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	path	()Ljava/nio/file/Path;	1	-
 C	net/minecraft/world/level/storage/PlayerDataStorage	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/PrimaryLevelData	33	java/lang/Object	net/minecraft/world/level/storage/ServerLevelData,net/minecraft/world/level/storage/WorldData	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/ServerLevelData	1537	java/lang/Object	net/minecraft/world/level/storage/WritableLevelData	-	-	paper-server-1.21.1
@@ -6108,6 +6167,8 @@ C	net/minecraft/world/level/storage/loot/parameters/LootContextParam	33	java/lan
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParamSet	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParamSets	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParams	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/phys/shapes/CollisionContext	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/phys/shapes/CollisionContext
 C	net/minecraft/world/phys/shapes/DiscreteVoxelShape	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/phys/shapes/DiscreteVoxelShape
 M	net/minecraft/world/phys/shapes/DiscreteVoxelShape	isEmpty	()Z	1	-

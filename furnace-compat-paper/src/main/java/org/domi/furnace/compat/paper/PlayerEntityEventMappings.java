@@ -30,6 +30,18 @@ final class PlayerEntityEventMappings {
                     b.setMainHandItem(CompatItems.copyOf(f.mainHandItem()));
                     b.setOffHandItem(CompatItems.copyOf(f.offHandItem()));
                 });
+        // Bukkit EntityUnleashEvent·PlayerUnleashEntityEvent(같은 처리기 목록 — 플레이어가 풀면 하위 클래스로 한 번만), PlayerLeashEntityEvent
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityUnleashEvent.class, org.bukkit.event.entity.EntityUnleashEvent.class,
+                f -> f.player() != null ? null : new org.bukkit.event.entity.EntityUnleashEvent(Compat.entity(f.entity()),
+                        org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.valueOf(f.reason().name()), f.dropLead()),
+                (f, b) -> f.setDropLead(b.isDropLeash()), (f, b) -> b.setDropLeash(f.dropLead()));
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityUnleashEvent.class, org.bukkit.event.player.PlayerUnleashEntityEvent.class,
+                f -> f.player() == null ? null : new org.bukkit.event.player.PlayerUnleashEntityEvent(Compat.entity(f.entity()), p(f.player()),
+                        hand(f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND), f.dropLead()),
+                (f, b) -> f.setDropLead(b.isDropLeash()), (f, b) -> b.setDropLeash(f.dropLead()));
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerLeashEntityEvent.class, org.bukkit.event.entity.PlayerLeashEntityEvent.class,
+                f -> new org.bukkit.event.entity.PlayerLeashEntityEvent(Compat.entity(f.entity()), Compat.entity(f.holder()), p(f.player()),
+                        hand(f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND)), (f, b) -> {});
         // Bukkit EntityMountEvent·Paper EntityDismountEvent: 타는 쪽과 탈것
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityMountEvent.class, org.bukkit.event.entity.EntityMountEvent.class,
                 f -> new org.bukkit.event.entity.EntityMountEvent(Compat.entity(f.entity()), Compat.entity(f.mount())), (f, b) -> {});
@@ -72,7 +84,7 @@ final class PlayerEntityEventMappings {
                 f -> Compat.entity(f.hanging()) instanceof org.bukkit.entity.Hanging h
                         ? new org.bukkit.event.hanging.HangingPlaceEvent(h, f.player() == null ? null : p(f.player()), Compat.block(f.world(), f.block()),
                                 Mappings.face(f.blockFace()), f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND,
-                                CompatItems.copyOf(f.item())) : null,
+                                f.item().isEmpty() ? null : CompatItems.copyOf(f.item())) : null,
                 (f, b) -> {});
         // Bukkit PlayerBucketFillEvent·PlayerBucketEmptyEvent: 뜨기·붓기 직전. 취소하면 월드가 그대로고, getItemStack 으로 손에 줄/남길 아이템을 바꾼다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerBucketFillEvent.class, org.bukkit.event.player.PlayerBucketFillEvent.class,

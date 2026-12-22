@@ -854,6 +854,7 @@ public final class PlayerVitals {
         if (player.changingDimension) return true;   // ServerPlayer.isInvulnerableTo: 차원을 옮기는 중
         if (invulnerableFlag && !type.bypassesInvulnerability() && !(causing instanceof Player c && c.vitals().instabuild())) return true;
         if (effects.containsKey(MobEffect.FIRE_RESISTANCE) && type.isFire()) return true;   // LivingEntity.hurt: 화염 저항
+        if (EnchantEffects.immuneToDamage(player.equipment(EquipmentSlot.FEET), type.key())) return true;   // LivingEntity.isInvulnerableTo: 차가운 걸음
         if (type.isDrowning()) return !env.gameRule(player.dimension(), "drowningDamage");
         if (type.isFall()) return !env.gameRule(player.dimension(), "fallDamage");
         if (type.isFire()) return !env.gameRule(player.dimension(), "fireDamage");

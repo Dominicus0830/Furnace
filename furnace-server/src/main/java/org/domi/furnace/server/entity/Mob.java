@@ -1,6 +1,7 @@
 // 바닐라 Mob: 몹 플래그(NoAI·왼손잡이·공격 중)와 영속(PersistenceRequired). AI·길찾기는 아직 없다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.UnleashReason;
 import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -991,6 +992,15 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     public Rider getLeashHolder() { return leashHolder; }
 
+    @Override public Object leashPending() { return leashPending; }
+
+    @Override
+    public void leashData(Rider holder, Object pending) {
+        leashHolder = holder;
+        holderSeenHere = holder instanceof Entity he && level != null && level.entities().contains(he);
+        leashPending = pending;
+    }
+
     /** canBeLeashed(y): 적대 몹(Enemy)은 못 맨다. */
     public boolean canBeLeashed() { return !(this instanceof Enemy); }
 
@@ -1010,7 +1020,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
     }
 
     @Override
-    protected void removeAfterChangingDimensions() { dropLeash(true, false); }
+    protected void removeAfterChangingDimensions() {
+        if (isLeashed()) unleash(UnleashReason.UNKNOWN, false, false);
+    }
 
     /** setLeashedTo(holder, broadcast)(b): 이으면 타고 있던 탈것에서 내린다. */
     public void setLeashedTo(Rider holder, boolean broadcast) {
@@ -1033,7 +1045,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** leashTooFarBehaviour(z): 10칸 넘으면 끊고 이동 목표를 끈다. */
     protected void leashTooFarBehaviour() {
-        dropLeash(true, true);
+        unleash(UnleashReason.DISTANCE, true, true);
         goalSelector.disableControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.MOVE);
     }
 
@@ -1058,7 +1070,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     @Override
     public boolean startRiding(Rider v, boolean force) {
         boolean ok = super.startRiding(v, force);
-        if (ok && isLeashed()) dropLeash(true, true);
+        if (ok && isLeashed()) unleash(UnleashReason.UNKNOWN, true, true);
         return ok;
     }
 
@@ -1072,11 +1084,11 @@ public abstract class Mob extends LivingEntity implements Leashable {
             if (level.entities().contains(he)) {
                 holderSeenHere = true;
             } else {
-                if (holderSeenHere) dropLeash(true, true);
+                if (holderSeenHere) unleashGone();
                 return;
             }
         }
-        if (!isAlive() || !holderAlive(leashHolder)) dropLeash(true, true);
+        if (!isAlive() || !holderAlive(leashHolder)) unleashGone();
         Rider holder = leashHolder;
         if (holder == null) return;
         if (holder instanceof Player p && !p.dimensionKey().equals(level.dimension())) return;   // 플레이어는 위치 읽기만 허용
@@ -1107,26 +1119,6 @@ public abstract class Mob extends LivingEntity implements Leashable {
         }
     }
 
-    /**
-     * Entity.interact 의 끈 부분(bsr:1763): 내가 맨 끈이면 풀고, 끈 아이템을 들었고 맬 수 있으면 맨다(손 아이템 1개 감소 — 크리에이티브도).
-     * 처리했으면 true. Mob.interact 에서 이름표·알 다음, mobInteract 앞에 부른다.
-     */
-    public boolean interactLeash(Player p, int hand, ItemStack held) {
-        if (!isAlive()) return false;
-        if (leashHolder == p) {
-            dropLeash(true, !p.hasInfiniteMaterials());
-            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_INTERACT, p);
-            return true;
-        }
-        if (!held.isEmpty() && org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:lead") && canHaveALeashAttachedToIt()) {
-            setLeashedTo(p, true);
-            var inv = p.inventory();
-            inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
-            return true;
-        }
-        return false;
-    }
-
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
@@ -1149,7 +1141,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
             tag.putCompound("body_armor_item", ItemStackNbt.write(bodyArmorItem));
             tag.putFloat("body_armor_drop_chance", bodyArmorDropChance);
         }
-        Object leash = leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? holderUuid(leashHolder) : leashPending;
+        Object leash = Leashable.holderPluginRemoved(leashHolder) ? null : leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? holderUuid(leashHolder) : leashPending;
         if (leash instanceof java.util.UUID u) {
             NbtCompound c = new NbtCompound();
             c.putIntArray("UUID", Entity.uuidToInts(u));

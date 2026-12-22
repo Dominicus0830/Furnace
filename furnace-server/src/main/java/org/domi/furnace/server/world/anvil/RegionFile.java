@@ -260,6 +260,23 @@ public final class RegionFile implements Closeable {
         if (oldLoc != 0) release(oldLoc);
     }
 
+    /**
+     * 바닐라 RegionFile.clear: 그 청크의 자리를 비운다. 순서도 바닐라와 같다 — 헤더(위치 0, 시각 지금) → 외부 파일 삭제 → 섹터 해제. 없던 청크면 아무것도 하지 않는다.
+     */
+    synchronized void clearChunk(int chunkX, int chunkZ) throws IOException {
+        int idx = index(chunkX, chunkZ);
+        int old = locations[idx];
+        if (old == 0) return;
+        locations[idx] = 0;
+        writeIntAt(header, idx * 4, 0);
+        writeIntAt(header, SECTOR + idx * 4, clock.getAsInt());
+        pwrite(0, header, 0, header.length);
+        headerDirty = false;
+        step();
+        Files.deleteIfExists(externalPath(chunkX, chunkZ));
+        release(old);
+    }
+
     /** 옛 섹터 해제. 로드 때 겹침이 있었으면 아직 살아 있는 다른 항목의 섹터를 다시 표시한다. */
     private void release(int loc) {
         used.clear(loc >>> 8, loc & 0xFF);

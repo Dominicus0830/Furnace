@@ -1,5 +1,6 @@
 package net.minecraft.world.entity.ai.village.poi;
 
+import ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread;
 import com.mojang.datafixers.util.Pair;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -18,9 +19,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
 import org.domi.furnace.api.internal.ChunkInternals;
 import org.domi.furnace.compat.nms.NmsChunks;
 import org.domi.furnace.compat.nms.NmsEffects;
+import org.domi.furnace.compat.nms.NmsLevelStorages;
 import org.domi.furnace.compat.nms.NmsOwner;
 import org.domi.furnace.compat.nms.NmsPoiTypes;
 
@@ -47,8 +50,14 @@ class PoiManager {
     private final ServerLevel level;
 
     private PoiManager(ServerLevel level) {
-        super(org.domi.furnace.compat.nms.ShimCtor.TAG);
+        super(diskStorage(level, NmsLevelStorages.folder(level, ChunkInternals.STORED_POI)), PoiSection::codec, PoiSection::new, level.registryAccess(), level.getServer(), level);
+        NmsLevelStorages.bind(moonrise$getRegionStorage(), level, ChunkInternals.STORED_POI);
         this.level = level;
+    }
+
+    private static SimpleRegionStorage diskStorage(ServerLevel level, java.nio.file.Path folder) {
+        return NmsLevelStorages.orNull(folder, () -> new SimpleRegionStorage(NmsLevelStorages.info(level, "poi"), folder,
+                net.minecraft.util.datafix.DataFixers.getDataFixer(), NmsLevelStorages.sync(), net.minecraft.util.datafix.DataFixTypes.POI_CHUNK));
     }
 
     /** 호환 모듈 전용 — {@link ServerLevel} 이 하나 만들어 쥔다. */
@@ -57,10 +66,21 @@ class PoiManager {
     /** 호환 모듈 전용(필드 리다이렉트 {@code world}): 이 저장소가 속한 레벨. */
     public ServerLevel furnaceLevel() { return level; }
 
+    // ------------------------------------------------------------------ 디스크(서버 월드의 poi/ 폴더 — 서버 저장 차례로)
+
     @Override
-    public void close() {
-        // 서버가 저장한다 — 닫을 것이 없다
+    public final net.minecraft.nbt.CompoundTag moonrise$read(int chunkX, int chunkZ) throws java.io.IOException {
+        return RegionFileIOThread.loadData(level, chunkX, chunkZ, RegionFileIOThread.RegionFileType.POI_DATA, RegionFileIOThread.getIOBlockingPriorityForCurrentThread());
     }
+
+    @Override
+    public final void moonrise$write(int chunkX, int chunkZ, net.minecraft.nbt.CompoundTag data) throws java.io.IOException {
+        RegionFileIOThread.scheduleSave(level, chunkX, chunkZ, data, RegionFileIOThread.RegionFileType.POI_DATA);
+    }
+
+    /** Paper 와 같이 아무것도 하지 않는다(저장소는 서버가 닫는다). */
+    @Override
+    public final void moonrise$close() throws java.io.IOException {}
 
     // ------------------------------------------------------------------ 서버 조회
 

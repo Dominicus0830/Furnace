@@ -35,6 +35,9 @@ class RegionFileVersion {
             in -> { throw new UnsupportedOperationException(); }, out -> { throw new UnsupportedOperationException(); }));
     public static final RegionFileVersion DEFAULT = VERSION_DEFLATE;
 
+    /** 바닐라: 고른 종류({@code configure} 가 바꾼다). null 이면 server.properties 를 읽은 서버의 값. 플러그인이 여는 지역 파일의 기본 종류일 뿐 서버 저장은 바꾸지 않는다. */
+    private static volatile RegionFileVersion selected;
+
     private final int id;
     private final String optionName;
     private final StreamWrapper<InputStream> inputWrapper;
@@ -67,12 +70,15 @@ class RegionFileVersion {
 
     /** 바닐라: server.properties region-file-compression 이 고른 종류. Furnace 만의 종류(zstd)면 바닐라 기본(deflate)으로 답한다. */
     public static RegionFileVersion getSelected() {
+        RegionFileVersion s = selected;
+        return s != null ? s : getCompressionFormat();
+    }
+
+    /** Paper: 새 지역 파일의 종류(Paper 설정) — Furnace 에서는 서버가 쓰는 종류. */
+    public static RegionFileVersion getCompressionFormat() {
         RegionFileVersion v = fromId(org.domi.furnace.api.Furnace.server().internals().chunks().regionFileCompression());
         return v == null || v == VERSION_CUSTOM ? DEFAULT : v;
     }
-
-    /** Paper: {@link #getSelected()} 와 같다. */
-    public static RegionFileVersion getCompressionFormat() { return getSelected(); }
 
     public int getId() { return id; }
 

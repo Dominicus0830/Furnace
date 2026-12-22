@@ -10,9 +10,8 @@ class net.minecraft.world.entity.ai.attributes.AttributeMap
 class net.minecraft.world.entity.ai.attributes.AttributeInstance
 class net.minecraft.world.entity.ai.attributes.AttributeSupplier
 class net.minecraft.world.entity.ai.village.poi.PoiTypes
-class net.minecraft.world.level.chunk.storage.SectionStorage
-# 관심 지점 저장소(2026-12-18): Paper 처럼 SectionStorage 를 상속한다. 칸 데이터는 서버가 들고 있어 조회·티켓은 서버 PoiManager 로 가고(손 조각),
-# Paper 의 구역 저장소 필드는 쓰지 않는다. 기록·구역 형식은 껍데기(ref).
+# 관심 지점 저장소(2026-12-18): Paper 처럼 SectionStorage(손 shim)를 상속한다. 칸 데이터는 서버가 들고 있어 조회·티켓은 서버 PoiManager 로 가고(손 조각),
+# Paper 의 구역 칸은 늘 비어 있다. 기록·구역 형식은 껍데기(ref).
 class net.minecraft.world.entity.ai.village.poi.PoiManager
   world => org.domi.furnace.compat.nms.NmsEntityFields.poiWorld pure
   add -> @hand read=any
@@ -41,6 +40,8 @@ class net.minecraft.world.entity.ai.village.poi.PoiManager
   ensureLoadedAndValid -> @hand read=any
   checkConsistencyWithBlocks -> @hand read=any
 ref net.minecraft.world.entity.ai.village.poi.PoiSection
+  <init>(Ljava/lang/Runnable;)V
+  codec
 ref net.minecraft.world.entity.ai.village.poi.PoiRecord
   <init>(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;Ljava/lang/Runnable;)V
   acquireTicket

@@ -69,7 +69,7 @@ class CraftItemStackMirrorTest {
             this.server = s;
             TestPlayer tp = server.join("Mira");
             server.awaitPlayersTicking();
-            var map = net.minecraft.world.entity.ai.attributes.AttributeMap.furnaceOf(tp.player());
+            var map = ((org.bukkit.craftbukkit.entity.CraftPlayer) org.bukkit.Bukkit.getPlayer("Mira")).getHandle().getAttributes();
             Field f = map.getClass().getDeclaredField("supplier");
             f.setAccessible(true);
             AttributeSupplier supplier = (AttributeSupplier) f.get(map);

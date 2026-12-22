@@ -908,6 +908,11 @@ public final class NmsEntityFields {
 
     public static void witchUsingTime(net.minecraft.world.entity.monster.Witch self, int value) { setNamed(self, "Witch#usingTime", value); }
 
+    /** Paper {@code Entity.pluginRemoved}: 플러그인이 {@code Entity#remove} 로 지웠는가. */
+    public static boolean pluginRemoved(net.minecraft.world.entity.Entity self) { return (Boolean) named(self, "Entity#pluginRemoved"); }
+
+    public static void pluginRemoved(net.minecraft.world.entity.Entity self, boolean value) { setNamed(self, "Entity#pluginRemoved", value); }
+
     public static boolean entityPersist(net.minecraft.world.entity.Entity self) { return (Boolean) named(self, "Entity#persist"); }
 
     public static void entityPersist(net.minecraft.world.entity.Entity self, boolean value) { setNamed(self, "Entity#persist", value); }

@@ -1576,10 +1576,23 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     }
 
     @Override
-    public void sendHurtAnimation(float yaw) {
+    public void sendHurtAnimation(float yaw) { sendHurtAnimation(yaw, this); }
+
+    /** Paper: target 이 맞는 흔들림을 이 플레이어에게만. */
+    public void sendHurtAnimation(float yaw, org.bukkit.entity.Entity target) {
         if (!handle.isOnline()) return;
-        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundHurtAnimationPacket(getEntityId(), yaw));
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundHurtAnimationPacket(target.getEntityId(), yaw + 90.0F));
     }
+
+    @Override
+    public void sendEntityEffect(org.bukkit.EntityEffect effect, org.bukkit.entity.Entity target) {
+        if (!handle.isOnline() || !effect.isApplicableTo(target)) return;
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundEntityEventPacket(target.getEntityId(), effect.getData()));
+    }
+
+    /** Paper: 고개만 돌리는 패킷(그 방향의 먼 곳을 눈으로 보게 한다). */
+    @Override
+    public void setRotation(float yaw, float pitch) { handle.setRotation(yaw, pitch); }
 
     @Override
     public void sendBlockDamage(org.bukkit.Location loc, float progress) { sendBlockDamage(loc, progress, getEntityId()); }

@@ -862,4 +862,25 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /** 태그를 뗀다. 있었으면 true. */
     default boolean removeTag(String tag) { throw new UnsupportedOperationException("removeTag"); }
+
+    // ---- 겉날개 가속·회전 공격
+
+    /** 마지막으로 맞은 방향(도)을 넣는다(바닐라 Player.hurtDir). 클라이언트로는 보내지 않는다. */
+    default void setHurtDirection(float direction) { throw new UnsupportedOperationException("setHurtDirection"); }
+
+    /**
+     * 폭죽 로켓을 몸에 붙여 쏜다(Paper fireworkBoost). 겉날개로 날고 있으면 가속한다. 아이템은 줄지 않고 PlayerElytraBoostEvent 는 나지 않는다.
+     * 플레이어를 가진 region 스레드에서만 부른다.
+     *
+     * @return 쏜 폭죽, 스폰 이벤트가 취소됐으면 빈 값
+     * @throws IllegalArgumentException firework_rocket 이 아닐 때
+     */
+    default java.util.Optional<Entity> fireworkBoost(org.domi.furnace.api.item.ItemStack firework) { throw new UnsupportedOperationException("fireworkBoost"); }
+
+    /**
+     * 급류 회전 공격을 시작한다(바닐라 startAutoSpinAttack): ticks 틱 동안 돌며 처음 닿은 생물을 damage 로 때린다. 앞으로 나아가게 하지는 않는다.
+     *
+     * @param weapon 때릴 때 쓰는 무기(마법 부여가 피해에 더해진다). 없으면 빈 아이템
+     */
+    default void startSpinAttack(int ticks, float damage, org.domi.furnace.api.item.ItemStack weapon) { throw new UnsupportedOperationException("startSpinAttack"); }
 }
