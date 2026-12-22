@@ -86,6 +86,89 @@ public final class PlayerData {
         };
     }
 
+    /**
+     * 나가는 플레이어 하나의 퇴장 저장 자리. 접속자 목록에서 빼기 <b>전에</b> 잡아야 "접속하지 않음"을 본 플러그인이 옛 파일을 읽지 않는다.
+     * 저장 일은 뒤에 {@link #arm} 으로 넣는다 — 기다리는 쪽이 그 플레이어의 주인 스레드면 줄을 기다리지 않고 그 자리에서 돌린다(안 그러면 서로 기다린다).
+     */
+    public static final class QuitSave {
+        private final String key;
+        private final Player player;
+        private final Runnable release;
+        private volatile Runnable save;
+
+        private QuitSave(Path worldDir, Player player) {
+            this.key = pendingKey(worldDir, player.uuid());
+            this.player = player;
+            this.release = reserveSave(worldDir, player.uuid());
+            QUIT_SAVES.put(key, this);
+        }
+
+        /** 저장 일(여러 번 불려도 한 번만 뜨고, 뜬 뒤 {@link #release} 를 부르는 것). */
+        public void arm(Runnable save) { this.save = save; }
+
+        public boolean armed() { return save != null; }
+
+        public void release() {
+            QUIT_SAVES.remove(key, this);
+            release.run();
+        }
+    }
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, QuitSave> QUIT_SAVES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static QuitSave reserveQuitSave(Path worldDir, Player player) { return new QuitSave(worldDir, player); }
+
+    /**
+     * 잡힌 퇴장 저장이 io() 에 들어갈 때까지 기다린다(플러그인의 파일 읽기·쓰기 앞에서). 나가는 플레이어의 region 스레드에서 불러도 된다.
+     * @return 한도 안에 끝났으면 참. 저장을 뜨기 전(퇴장이 차례를 기다리거나 퇴장 처리기가 도는 중)이면 기다리지 않고 참 —
+     * 아직 접속자 목록에 있는 때라 Paper 에서도 옛 파일을 읽는다(목록에서 빠질 때는 이미 저장 일이 들어와 있다).
+     */
+    public static boolean awaitQuitSave(Path worldDir, UUID id, long timeoutMs) {
+        String key = pendingKey(worldDir, id);
+        long deadline = System.nanoTime() + timeoutMs * 1_000_000L;
+        while (true) {
+            var f = PENDING_SAVES.get(key);
+            if (f == null || f.isDone()) return true;
+            QuitSave q = QUIT_SAVES.get(key);
+            if (q != null) {
+                Runnable save = q.save;
+                if (save == null) return true;
+                if (q.player.isOnOwnerThread() && !q.player.menuLock().isHeldByCurrentThread()) {
+                    save.run();
+                    continue;
+                }
+            }
+            long left = (deadline - System.nanoTime()) / 1_000_000L;
+            if (left <= 0) return false;
+            try {
+                f.get(Math.min(left, 20L), java.util.concurrent.TimeUnit.MILLISECONDS);
+            } catch (java.util.concurrent.TimeoutException again) {
+                // 저장 일이 그새 들어왔을 수 있다 — 다시 본다
+            } catch (java.util.concurrent.ExecutionException done) {
+                return true;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+    }
+
+    /**
+     * 플러그인(Paper PlayerDataStorage.save)의 파일 쓰기: 지금 파일을 edit 에 주고 돌려받은 것을 쓴다. 이보다 먼저 뜬 저장은 덮지 못하고, 들어오는 중인
+     * 접속은 다시 읽는다({@link PlayerFileGate}). 읽지 못한 파일은 {@link #save} 와 같이 격리하고 빈 바탕으로 쓴다.
+     */
+    public static void writePluginRoot(Path worldDir, UUID id, java.util.function.UnaryOperator<NbtCompound> edit) {
+        long seq = nextSeq();
+        synchronized (lock(id)) {
+            boolean had = exists(worldDir, id);
+            NbtCompound next = edit.apply(had ? readExisting(worldDir, id) : null);
+            if (next == null) return;
+            LAST_SEQ.merge(id, seq, Math::max);
+            write(worldDir, id, next);
+            PlayerFileGate.written(id);
+        }
+    }
+
     /** 그 월드 폴더의 그 UUID 에 잡힌 퇴장 저장이 아직 io() 에 들어가지 않았는가. */
     public static boolean hasPendingSave(Path worldDir, UUID id) {
         var f = PENDING_SAVES.get(pendingKey(worldDir, id));
@@ -608,6 +691,29 @@ public final class PlayerData {
         return root;
     }
 
+    /** 저장 꼴의 인벤토리(창 칸 0..45 — 접속 때 읽는 것과 같은 해석, 제작 칸 포함). */
+    public static ItemStack[] inventoryOf(NbtCompound root) { return readInventory(root); }
+
+    /**
+     * 월드에 없는 플레이어의 저장 꼴(플러그인이 NMS 로 만든 플레이어): 접속한 플레이어의 저장과 같은 키. 칸은 부르는 쪽(그 플레이어 객체)이 준다.
+     * bukkit·Paper 묶음은 넣지 않는다.
+     */
+    public static NbtCompound detachedNbt(Player p, ItemStack[] windowSlots, ItemStack[] ender, int selected) {
+        NbtCompound root = p.vitals().saveData();
+        root.putInt("SelectedItemSlot", selected);
+        if (items != null) root.putList("EnderItems", enderItemsToNbt(ender));
+        root.putCompound("recipeBook", p.recipeBook().save());
+        root.putString("Dimension", p.dimension());
+        root.putBoolean("seenCredits", p.seenCredits);
+        p.saveTags(root);
+        p.savePersistentData(root);
+        p.saveShoulders(root);
+        p.saveFire(root);
+        p.saveAttributes(root);
+        fill(root, p.uuid(), p.x(), p.y(), p.z(), p.yaw(), p.pitch(), p.onGround(), windowSlots);
+        return root;
+    }
+
     /** 아이템 레지스트리가 있는가(없으면 EnderItems 를 읽거나 쓰지 않고 파일의 것을 그대로 둔다). */
     public static boolean hasItemRegistry() { return items != null; }
 
@@ -659,7 +765,7 @@ public final class PlayerData {
     }
 
     /** 바닐라 형식(Slot:byte, id:string)과 초기 Furnace 형식(Slot:int, Id:int)을 모두 읽는다. */
-    private static ItemStack[] readInventory(NbtCompound root) {
+    public static ItemStack[] readInventory(NbtCompound root) {
         NbtList inv = root.contains("Inventory") ? root.getList("Inventory") : null;
         ItemStack[] slots = inventoryFromNbt(inv);
         if (items == null) return slots;

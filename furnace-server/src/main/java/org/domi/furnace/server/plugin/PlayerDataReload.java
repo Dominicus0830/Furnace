@@ -19,26 +19,41 @@ public final class PlayerDataReload {
     public static boolean apply(Player p, PlayerData.Snapshot saved, RecipeManager recipes) {
         if (saved == null || saved.root() == null) return false;
         NbtCompound root = saved.root();
+        additional(p, root, saved.slots(), recipes);
+        p.loadTags(root);
+        p.mergePersistentData(root);
+        p.loadFire(root);
+        // Entity.load 의 Pos·Rotation: Paper 는 서버 위치만 바꾸고 클라이언트는 다음 이동 검사에서 그 자리로 당겨진다. 저장된 차원은 보지 않는다.
+        p.correctTo(saved.x(), saved.y(), saved.z(), saved.yaw(), saved.pitch());
+        return true;
+    }
+
+    /**
+     * 바닐라 {@code ServerPlayer#readAdditionalSaveData(tag)} 한 번(플레이어 주인 스레드). 서버의 읽기는 엔티티 공통 키(낙하 거리·공기 …)도 같이 읽어 없으면 기본값으로
+     * 되돌리므로, 그 키는 {@code entityValues}(지금 값의 저장)로 채운다 — 바닐라의 이 메서드는 공통 키를 건드리지 않는다.
+     */
+    static void additional(Player p, NbtCompound tag, NbtCompound entityValues, java.util.Set<String> entityKeys, RecipeManager recipes) {
+        NbtCompound root = new NbtCompound();
+        tag.tags().forEach((k, v) -> { if (!entityKeys.contains(k)) root.tags().put(k, v); });
+        entityValues.tags().forEach((k, v) -> { if (entityKeys.contains(k)) root.tags().put(k, v); });
+        additional(p, root, PlayerData.readInventory(root), recipes);
+    }
+
+    private static void additional(Player p, NbtCompound root, org.domi.furnace.server.entity.ItemStack[] slots, RecipeManager recipes) {
         p.loadAttributes(root);   // 바닐라 순서: attributes → active_effects → Health
         p.vitals().reload(root);
         int selected = root.getIntOr0("SelectedItemSlot");
         try (var held = p.menuLock().hold()) {   // 클라이언트 인벤토리는 다음 틱 broadcastChanges 가 맞춘다(Paper 와 같다)
-            p.inventory().load(saved.slots());
+            p.inventory().load(slots);
             if (selected >= 0 && selected < 9) p.inventory().setSelected(selected);
         }
         p.enderChest().load(PlayerData.enderItemsFromNbt(root, EnderChestInventory.SIZE));
         if (root.tags().get("recipeBook") instanceof NbtCompound book) p.recipeBook().merge(book, recipes);
         p.loadPlayHistory(root);
         p.seenCredits = root.getBoolean("seenCredits");
-        p.loadTags(root);
-        p.mergePersistentData(root);
         p.loadShoulders(root);
-        p.loadFire(root);
         ClientResync.heldSlot(p);
         ClientResync.abilities(p);
         p.send(p.recipeBook().initPacket());
-        // Entity.load 의 Pos·Rotation: Paper 는 서버 위치만 바꾸고 클라이언트는 다음 이동 검사에서 그 자리로 당겨진다. 저장된 차원은 보지 않는다.
-        p.correctTo(saved.x(), saved.y(), saved.z(), saved.yaw(), saved.pitch());
-        return true;
     }
 }

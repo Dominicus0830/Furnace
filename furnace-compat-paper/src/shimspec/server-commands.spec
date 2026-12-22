@@ -84,7 +84,8 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   # ServerPlayer.updateWeather(PlayerList.sendLevelInfo 가 부름)가 읽는 그 플레이어 날씨의 비 세기 — 읽기만
   pluginRainPosition:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPosition read=any
   pluginRainPositionPrevious:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPositionPrevious read=any
-  wonGame:Z => org.domi.furnace.compat.nms.NmsServerFields.wonGame read=any
+  wonGame:Z => org.domi.furnace.compat.nms.NmsServerFields.wonGame read=any write
+  enteredNetherPosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.enteredNetherPosition read=owner write
   # 열린 창 닫기(Player.containerMenu 리다이렉트와 짝 — 서버가 창을 닫고 필드를 맞춘다, 2026-12-17)
   closeContainer()V -> @hand write
   closeContainer(Lorg/bukkit/event/inventory/InventoryCloseEvent$Reason;)V -> @hand write
@@ -147,6 +148,8 @@ class net.minecraft.server.players.PlayerList
   doWhiteList:Z => org.domi.furnace.compat.nms.NmsStoredLists.doWhiteList pure
   # 접속자 목록 필드(2026-12-21): 부를 때의 사본(PlayerList#getPlayers 와 같다) — 리플렉션이 아닌 getfield 읽기용
   players:Ljava/util/List; => org.domi.furnace.compat.nms.NmsServerFields.playerListPlayers read=any
+  # 플레이어 저장 파일(2026-12-22): 접속하지 않은 플레이어를 읽고 고치는 플러그인(InvSee++ 꼴)
+  playerIo:Lnet/minecraft/world/level/storage/PlayerDataStorage; => org.domi.furnace.compat.nms.NmsPlayerFiles.playerIo pure
 class net.minecraft.server.level.ChunkMap
   playerMap:Lnet/minecraft/server/level/PlayerMap; => org.domi.furnace.compat.nms.NmsServerFields.chunkMapPlayerMap pure
 class net.minecraft.server.level.ChunkHolder
