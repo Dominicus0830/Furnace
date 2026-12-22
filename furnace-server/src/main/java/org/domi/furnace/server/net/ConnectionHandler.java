@@ -2024,7 +2024,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (!existing.isEmpty()) send(ctx, new org.domi.furnace.server.net.protocol.play.PlayerInfoUpdate(existing));
         p.releaseTabListing();   // 이제 다른 접속자의 region 이 다음 틱에 이 플레이어를 탭·엔티티에 올린다(Paper sentListPacket = true)
         // 바닐라 sendLevelInfo: 보더 → 시간 → 월드 공유 스폰(나침반) → 비 → 청크 대기 → 틱 상태
-        send(ctx, coreJ != null ? InitializeBorder.of(coreJ.border()) : InitializeBorder.vanillaDefault());
+        send(ctx, coreJ != null ? InitializeBorder.of(coreJ.commandBorder(loginWorld)) : InitializeBorder.vanillaDefault());
         if (coreJ != null) {
             send(ctx, loginWorld.clock().timePacket(coreJ.rulesOf(loginWorld)));
         } else {
@@ -4522,7 +4522,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** 바닐라 sendLevelInfo(그 레벨): 보더(오버월드 것) → 시간 → 공유 스폰 → [비] → 청크 대기 → 틱 상태. */
     private void sendLevelInfo(ChannelHandlerContext ctx, World level) {
         org.domi.furnace.server.ServerCore core = login.core;
-        send(ctx, core != null ? InitializeBorder.of(core.border()) : InitializeBorder.vanillaDefault());
+        send(ctx, core != null ? InitializeBorder.of(core.commandBorder(level)) : InitializeBorder.vanillaDefault());
         if (core != null) {
             send(ctx, level.clock().timePacket(core.rulesOf(level)));
         } else {
@@ -4849,7 +4849,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         send(ctx, vitals.experiencePacket());
         for (var pk : vitals.effectPackets()) send(ctx, pk);   // PlayerList.sendActivePlayerEffects(남은 효과는 Paper 에서 취소된 것뿐)
         // sendLevelInfo
-        send(ctx, core != null ? InitializeBorder.of(core.border()) : InitializeBorder.vanillaDefault());
+        send(ctx, core != null ? InitializeBorder.of(core.commandBorder(world)) : InitializeBorder.vanillaDefault());
         if (core != null) {
             send(ctx, world.clock().timePacket(core.rulesOf(world)));
         } else {

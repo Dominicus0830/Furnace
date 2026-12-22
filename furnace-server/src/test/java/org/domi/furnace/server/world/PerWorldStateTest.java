@@ -315,4 +315,74 @@ class PerWorldStateTest {
         assertThrows(IllegalArgumentException.class, () -> handle(w).setGameRule(GameRule.bool("nope"), true));
         assertThrows(IllegalArgumentException.class, () -> handle(w).gameRule(GameRule.integer("keepInventory")));
     }
+
+    // ------------------------------------------------------------------ 월드 보더
+
+    @Test
+    void extraWorldKeepsItsOwnBorder() throws Exception {
+        core.border().setSize(5000);
+        World w = create("bordered");
+        assertEquals(WorldBorder.MAX_SIZE, w.border().getSize(), "Paper: 새 월드는 기본 보더");
+        assertEquals(5000, nether.border().getSize(), "기본 차원은 오버월드를 따라간다");
+
+        run("execute in minecraft:bordered run worldborder set 200");
+        run("execute in minecraft:bordered run worldborder center 100.0 -40.0");
+        run("execute in minecraft:bordered run worldborder damage buffer 1");
+        assertEquals(200, w.border().getSize());
+        assertEquals(5000, core.border().getSize());
+        assertEquals(5000, nether.border().getSize());
+        assertTrue(w.levelServices().withinBorder(150, 0));
+        assertFalse(w.levelServices().withinBorder(-50, 0));
+        assertTrue(core.world().levelServices().withinBorder(-50, 0));
+        run("execute in minecraft:the_nether run worldborder set 3000");
+        assertEquals(3000, core.border().getSize(), "네더에서 치면 바닐라처럼 오버월드 보더");
+        assertEquals(200, w.border().getSize());
+
+        w = reload(w);
+        assertEquals(200, w.border().getSize());
+        assertEquals(100, w.border().getCenterX());
+        assertEquals(-40, w.border().getCenterZ());
+        assertEquals(1, w.border().getDamageSafeZone());
+    }
+
+    /** CraftBukkit: 추가 네더의 보더 중심은 그 월드 좌표 그대로이고, 클라이언트가 8 로 나누므로 패킷에는 8 을 곱한다. */
+    @Test
+    void extraNetherBorderCenterIsNotDivided() throws Exception {
+        World w = manager.create(WorldCreator.named("hot").environment(org.domi.furnace.api.world.WorldEnvironment.NETHER)
+                .generator(WorldGenerator.VOID).build()).get(60, TimeUnit.SECONDS);
+        w.border().setCenter(100, -16);
+        w.border().setSize(50);
+        assertEquals(100, w.border().getCenterX());
+        assertEquals(800, org.domi.furnace.server.net.protocol.play.InitializeBorder.of(w.border()).centerX());
+        assertEquals(-128, org.domi.furnace.server.net.protocol.play.SetBorderCenter.of(w.border()).centerZ());
+        w = reload(w);
+        w = reload(w);
+        assertEquals(100, w.border().getCenterX(), "저장을 거듭해도 밀리지 않는다");
+
+        core.border().setCenter(800, 0);
+        assertEquals(100, nether.border().getCenterX());
+        assertEquals(800, org.domi.furnace.server.net.protocol.play.InitializeBorder.of(nether.border()).centerX(), "기본 네더도 나누기 전 값을 보낸다");
+    }
+
+    @Test
+    void worldsThatFollowedTheMainBorderKeepIt() throws Exception {
+        World w = create("oldborder");
+        World p = create("paperborder");
+        assertTrue(manager.unload(w, true).get(60, TimeUnit.SECONDS));
+        assertTrue(manager.unload(p, true).get(60, TimeUnit.SECONDS));
+        editLevelDat("oldborder", d -> { }, true);
+        editLevelDat("paperborder", d -> d.worldBorder = new WorldBorder.Settings(1, 2, 0.2, 5, 5, 15, 77, 0, 77), true);
+        core.border().setCenter(16, 32);
+        core.border().setSize(600);
+        w = manager.load("oldborder").get(60, TimeUnit.SECONDS);
+        assertEquals(600, w.border().getSize(), "그동안 실제로 서 있던 보더");
+        assertEquals(16, w.border().getCenterX());
+        p = manager.load("paperborder").get(60, TimeUnit.SECONDS);
+        assertEquals(77, p.border().getSize(), "Paper 폴더에 적힌 보더는 그대로");
+
+        core.border().setSize(900);
+        assertEquals(600, w.border().getSize());
+        w = reload(w);
+        assertEquals(600, w.border().getSize());
+    }
 }

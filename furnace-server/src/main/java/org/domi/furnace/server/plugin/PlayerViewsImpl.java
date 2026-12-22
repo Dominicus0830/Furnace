@@ -253,9 +253,11 @@ public final class PlayerViewsImpl implements PlayerViews {
             WorldBorder b = layers.border();
             if (b == null) {
                 b = new WorldBorder();
-                b.setAbsoluteMaxSize(host.core().border().getAbsoluteMaxSize());
-                b.applySettings(host.core().border().createSettings());
-                layers.scaleOf(dim -> { var w = host.core().world(dim); return w != null ? w.border().coordinateScale() : 1.0; });
+                WorldBorder shown = shownBorder(v);
+                b.setAbsoluteMaxSize(shown.getAbsoluteMaxSize());
+                b.applySettings(shown.createSettings());
+                b.setCenter(shown.clientCenterX(), shown.clientCenterZ());   // 개인 보더의 중심은 좌표 비로 나누기 전 값
+                layers.scaleOf(dim -> { var w = host.core().world(dim); return w != null ? w.dimensionType().coordinateScale() : 1.0; });
                 layers.border(b, plugin);
                 v.send(InitializeBorder.vanillaDefault());   // ViewRewriter 가 개인 보더 상태로 바꿔 보낸다
             } else {
@@ -264,6 +266,9 @@ public final class PlayerViewsImpl implements PlayerViews {
             return new BorderHandle(v, b);
         }
     }
+
+    /** 그 사람이 지금 있는 월드에서 서버가 보여 주는 보더. */
+    private WorldBorder shownBorder(org.domi.furnace.server.entity.Player v) { return host.core().commandBorder(host.core().world(v.dimension())); }
 
     @Override
     public boolean hasBorder(Player viewer) { return viewer(viewer).viewLayers().border() != null; }
@@ -276,7 +281,7 @@ public final class PlayerViewsImpl implements PlayerViews {
         synchronized (layers) {
             if (layers.border() == null) return;
             layers.border(null, null);
-            v.send(InitializeBorder.of(host.core().border()));
+            v.send(InitializeBorder.of(shownBorder(v)));
         }
     }
 
