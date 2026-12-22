@@ -133,6 +133,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wVehicleDestroy;
     private final EventBusImpl.Flag wCraftItem;
     private final EventBusImpl.Flag wSmithItem;
+    private final EventBusImpl.Flag wSpongeAbsorb;
     private final EventBusImpl.Flag wInventoryCreative;
     private final EventBusImpl.Flag wFurnaceExtract;
     private final EventBusImpl.Flag wInventoryClick;
@@ -380,6 +381,7 @@ public final class PluginGameEvents implements GameEvents {
         wBlockDamageAbort = b.flag(org.domi.furnace.api.event.block.BlockDamageAbortEvent.class);
         wBlockDispense = b.flag(org.domi.furnace.api.event.block.BlockDispenseEvent.class);
         wStructureGrow = b.flag(org.domi.furnace.api.event.world.StructureGrowEvent.class);
+        wSpongeAbsorb = b.flag(org.domi.furnace.api.event.block.SpongeAbsorbEvent.class);
         wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
         wBlockDispenseArmor = b.flag(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class);
         wBlockPreDispense = b.flag(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class);
@@ -2280,6 +2282,21 @@ public final class PluginGameEvents implements GameEvents {
         if (cancelled) return null;
         var out = new java.util.ArrayList<long[]>();
         for (BlockSnapshot s : snaps) out.add(new long[] {s.pos().x(), s.pos().y(), s.pos().z(), ApiConvert.stateId(s.data(), reg)});
+        return out;
+    }
+
+    @Override
+    public boolean wantsSpongeAbsorb() { return wSpongeAbsorb.on(); }
+
+    @Override
+    public java.util.List<long[]> spongeAbsorb(String dimension, org.domi.furnace.server.block.Pos sponge, java.util.List<long[]> blocks) {
+        var reg = host.core().world().blockRegistry();
+        var snaps = new java.util.ArrayList<BlockSnapshot>(blocks.size());
+        for (long[] w : blocks) snaps.add(new BlockSnapshot(dimension, new BlockPos((int) w[0], (int) w[1], (int) w[2]), ApiConvert.block((int) w[3], reg)));
+        var ev = bus().call(new org.domi.furnace.api.event.block.SpongeAbsorbEvent(dimension, bp(sponge), snaps));
+        if (ev.isCancelled()) return null;
+        var out = new java.util.ArrayList<long[]>();
+        for (BlockSnapshot s : ev.blocks()) out.add(new long[] {s.pos().x(), s.pos().y(), s.pos().z(), ApiConvert.stateId(s.data(), reg)});
         return out;
     }
 

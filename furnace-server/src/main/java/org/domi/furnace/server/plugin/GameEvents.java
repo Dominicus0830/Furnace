@@ -931,6 +931,12 @@ public interface GameEvents {
     /** 뼛가루로 자란 블록 목록을 듣는 처리기(StructureGrowEvent·BlockFertilizeEvent)가 있는가. */
     default boolean wantsBonemealGrow() { return false; }
 
+    /** 스펀지 흡수를 듣는 처리기가 있는가. */
+    default boolean wantsSpongeAbsorb() { return false; }
+
+    /** 스펀지가 바꿀 칸 {x,y,z,상태}: 처리기가 고친 목록, 취소면 null. */
+    default java.util.List<long[]> spongeAbsorb(String dimension, org.domi.furnace.server.block.Pos sponge, java.util.List<long[]> blocks) { return blocks; }
+
     /**
      * 뼛가루(플레이어·발사기)가 자라게 한 블록 목록 {x,y,z,상태}: 나무면(treeType) StructureGrowEvent, 이어서 같은 목록으로 BlockFertilizeEvent.
      * 적용할 목록을 돌려준다. null 이면 취소(아무것도 안 바뀐다).

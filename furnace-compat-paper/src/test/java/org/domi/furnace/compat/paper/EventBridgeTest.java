@@ -232,6 +232,8 @@ class EventBridgeTest {
                     org.domi.furnace.api.item.ItemStack.of("minecraft:coal"), 1600));
             fire.put(org.bukkit.event.block.BlockExpEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceExtractEvent(p, w, new BlockPos(1, 64, 2),
                     org.domi.furnace.api.item.ItemStack.of("minecraft:iron_ingot"), 1, 2));
+            fire.put(org.bukkit.event.block.SpongeAbsorbEvent.class, () -> new org.domi.furnace.api.event.block.SpongeAbsorbEvent(w, new BlockPos(1, 64, 2),
+                    List.of(new org.domi.furnace.api.world.BlockSnapshot(w, new BlockPos(2, 64, 2), org.domi.furnace.api.world.BlockData.of("minecraft:air")))));
             fire.put(org.bukkit.event.block.BlockCookEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceSmeltEvent(w, bp, "minecraft:furnace",
                     org.domi.furnace.api.item.ItemStack.of("minecraft:iron_ore"), org.domi.furnace.api.item.ItemStack.of("minecraft:iron_ingot")));
 

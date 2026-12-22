@@ -174,5 +174,20 @@ final class BlockWorldMappings {
                     }
                     if (!now.equals(f.blocks())) f.setBlocks(now);
                 });
+        // SpongeAbsorbEvent: 목록은 고칠 수 있다(Paper)
+        EventBridge.reg(org.domi.furnace.api.event.block.SpongeAbsorbEvent.class, org.bukkit.event.block.SpongeAbsorbEvent.class,
+                f -> {
+                    var states = new java.util.ArrayList<org.bukkit.block.BlockState>();
+                    for (var sn : f.blocks()) states.add(new org.bukkit.craftbukkit.block.CraftBlockState(sn.world(), sn.pos(), CompatBlockData.of(sn.data())));
+                    return new org.bukkit.event.block.SpongeAbsorbEvent(Compat.block(f.world(), f.pos()), states);
+                },
+                (f, b) -> {
+                    var now = new java.util.ArrayList<org.domi.furnace.api.world.BlockSnapshot>();
+                    for (var st : b.getBlocks()) {
+                        now.add(new org.domi.furnace.api.world.BlockSnapshot(f.world(),
+                                new org.domi.furnace.api.world.BlockPos(st.getX(), st.getY(), st.getZ()), ((CompatBlockData) st.getBlockData()).furnace()));
+                    }
+                    if (!now.equals(f.blocks())) f.setBlocks(now);
+                });
     }
 }
