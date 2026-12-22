@@ -31,6 +31,9 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     /** 호환 모듈 전용 — 칸에 붙은 스택. */
     public ItemStack(ItemSlot slot) { this.slot = Objects.requireNonNull(slot, "slot"); }
 
+    /** 호환 모듈 전용 — 이 스택이 읽고 쓰는 칸. */
+    public final ItemSlot furnaceSlot() { return slot; }
+
     /** 하위 클래스용(Paper 와 같은 protected 생성자) — 공기, 개수 0. */
     protected ItemStack() { this(CompatItems.plainSlot(Material.AIR, 0)); }
 

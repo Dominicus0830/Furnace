@@ -15,10 +15,61 @@ public final class PrimaryThread {
     /** 가장 바깥 enter() 가 연 region 빌림 구간(전역 스레드에서만, 아니면 없음). */
     private static final ThreadLocal<GlobalScheduler.RegionAccess> ACCESS = new ThreadLocal<>();
 
+    /** {@link #section()} 의 깊이. */
+    private static final ThreadLocal<int[]> SECTION = ThreadLocal.withInitial(() -> new int[1]);
+    /** 가장 바깥 구간이 닫힐 때 할 일({@link #atEnd}). 없으면 비어 있다. */
+    private static final ThreadLocal<java.util.ArrayList<Runnable>> AT_END = new ThreadLocal<>();
     /** region 스레드에서 동기 이벤트를 내는 중인 깊이. 플러그인에게만 주 스레드로 보이고 {@link #isPrimary()} 는 바뀌지 않는다. */
     private static final ThreadLocal<int[]> REGION_EVENT = ThreadLocal.withInitial(() -> new int[1]);
 
     private PrimaryThread() {}
+
+    /**
+     * 지금 스레드의 가장 바깥 구간({@link #enter()} 표시나 {@link #section()})이 닫힐 때 task 를 한 번 돌린다(넣은 순서대로, region 을 돌려주기 전에).
+     * 구간 밖이면 넣지 않고 거짓.
+     * 플러그인의 동기 코드 한 구간 동안만 유효한 자리(플레이어 저장 파일의 자리 등)를 놓는 데 쓴다.
+     */
+    public static boolean atEnd(Runnable task) {
+        if (DEPTH.get()[0] == 0 && SECTION.get()[0] == 0) return false;
+        var list = AT_END.get();
+        if (list == null) AT_END.set(list = new java.util.ArrayList<>(2));
+        list.add(task);
+        return true;
+    }
+
+    /**
+     * {@link #atEnd} 의 구간만 연다: 동기 이벤트 처리기 하나처럼 {@link #isPrimary()} 는 바꾸지 않지만 Paper 에서는 주 스레드의 한 구간인 곳.
+     * 안에서 {@link #enter()} 가 열리고 닫혀도 구간은 이것이 닫힐 때 끝난다.
+     */
+    public static Section section() {
+        SECTION.get()[0]++;
+        return Section.INSTANCE;
+    }
+
+    /** {@link #section()} 의 닫는 손잡이. */
+    public static final class Section implements AutoCloseable {
+        private static final Section INSTANCE = new Section();
+
+        private Section() {}
+
+        @Override
+        public void close() {
+            if (--SECTION.get()[0] == 0 && DEPTH.get()[0] == 0) runAtEnd();
+        }
+    }
+
+    private static void runAtEnd() {
+        var list = AT_END.get();
+        if (list == null) return;
+        AT_END.remove();
+        for (Runnable r : list) {
+            try {
+                r.run();
+            } catch (RuntimeException e) {   // 하나가 던져도 나머지 자리는 놓는다
+                System.getLogger("FurnaceCompat").log(System.Logger.Level.WARNING, "end-of-scope task failed", e);
+            }
+        }
+    }
 
     /**
      * Paper 에서 동기 이벤트 처리기는 주 스레드라 {@code Bukkit.isPrimaryThread()} 가 true 다. region 스레드에서 false 면
@@ -50,6 +101,7 @@ public final class PrimaryThread {
         if (d[0] > 0 && held != null && !held.isOpen()) {   // 닫지 않은 표시가 남았고 서버가 그 구간을 이미 닫았다 — 새로 시작한다
             d[0] = 0;
             ACCESS.remove();
+            if (SECTION.get()[0] == 0) runAtEnd();
         }
         if (d[0]++ == 0) {
             GlobalScheduler.RegionAccess a = openAccess();
@@ -106,6 +158,7 @@ public final class PrimaryThread {
         public void close() {
             int[] d = DEPTH.get();
             if (d[0] > 0 && --d[0] == 0) {
+                if (SECTION.get()[0] == 0) runAtEnd();
                 GlobalScheduler.RegionAccess a = ACCESS.get();
                 if (a != null) {
                     ACCESS.remove();

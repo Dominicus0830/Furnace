@@ -61,6 +61,8 @@ class NamedFieldsSpecTest {
             Map.entry("PaperLootableInventoryData#lastFill", new String[] {"org.domi.furnace.server.loot.LootableData", "lastFill"}),
             Map.entry("PaperLootableInventoryData#nextRefill", new String[] {"org.domi.furnace.server.loot.LootableData", "nextRefill"}),
             Map.entry("PaperLootableInventoryData#numRefills", new String[] {"org.domi.furnace.server.loot.LootableData", "numRefills"}),
+            // 엔더 상자 칸(2026-12-22): 접속한 플레이어의 PlayerEnderChestContainer 만 서버 칸을 비춘 목록을 준다(NmsPlayerEnderChest)
+            Map.entry("SimpleContainer#items", new String[] {"org.domi.furnace.server.entity.EnderChestInventory", "items"}),
             // 블록 엔티티가 품은 Paper 객체(2026-12-22): 서버는 여는 사람 수·뚜껑·노래를 블록 엔티티가 직접 든다
             Map.entry("ContainerOpenersCounter#openCount", new String[] {"org.domi.furnace.server.block.entity.OpenersBlockEntity", "openCount"}),
             Map.entry("ContainerOpenersCounter#opened", new String[] {"org.domi.furnace.server.block.entity.OpenersBlockEntity", "apiOpened"}),

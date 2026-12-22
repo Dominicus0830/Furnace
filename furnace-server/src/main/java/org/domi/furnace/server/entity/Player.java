@@ -3814,7 +3814,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 지연 값을 바로 정한다(Paper 접속 처리기 latency 칸에 플러그인이 쓴 값 — 탭 목록 지연 갱신이 이 값을 보낸다). */
     public void setLatencyMs(int ms) { latencyMs = ms; }
 
-    private final EnderChestInventory enderChest = new EnderChestInventory();
+    private final EnderChestInventory enderChest = new EnderChestInventory(this::menuLock);
 
     /** 플레이어의 엔더 상자 27칸(어느 엔더 상자를 열든 같다). */
     public EnderChestInventory enderChest() { return enderChest; }

@@ -18,7 +18,13 @@ class AttributeMap {
 
     private final org.domi.furnace.api.entity.LivingEntity entity;
 
-    private AttributeMap(org.domi.furnace.api.entity.LivingEntity entity) { this.entity = entity; }
+    /** 바닐라 이름의 필드(플러그인이 리플렉션으로 읽는다): 엔티티 종류의 기본 속성. */
+    private final AttributeSupplier supplier;
+
+    private AttributeMap(org.domi.furnace.api.entity.LivingEntity entity) {
+        this.entity = entity;
+        this.supplier = AttributeSupplier.furnaceOf(NmsAttributes.defaults(entity.type()));
+    }
 
     /** 호환 모듈 전용: 그 엔티티의 속성 모음. */
     public static AttributeMap furnaceOf(org.domi.furnace.api.entity.LivingEntity entity) { return new AttributeMap(entity); }

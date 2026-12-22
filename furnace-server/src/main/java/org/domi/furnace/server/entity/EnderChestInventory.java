@@ -10,22 +10,56 @@ public final class EnderChestInventory {
 
     private final ItemStack[] items = new ItemStack[SIZE];
 
-    public EnderChestInventory() { Arrays.fill(items, ItemStack.EMPTY); }
+    /** 주인의 메뉴 잠금(주인의 클릭이 이 안에서 돈다 — 접속 준비가 인벤토리를 바꿔 끼우므로 그때그때 묻는다). 주인이 없으면 null. */
+    private final java.util.function.Supplier<org.domi.furnace.server.menu.MenuLock> owner;
 
-    public synchronized ItemStack get(int i) { return i >= 0 && i < SIZE ? items[i] : ItemStack.EMPTY; }
+    public EnderChestInventory() { this(null); }
 
-    public synchronized void set(int i, ItemStack s) { items[i] = s == null ? ItemStack.EMPTY : s; }
-
-    /** 칸이 아직 expected 와 같은 객체일 때만 바꾼다(ItemStack 은 불변이라 동일성이 바뀌었으면 칸이 바뀐 것). */
-    public synchronized boolean replace(int i, ItemStack expected, ItemStack s) {
-        if (i < 0 || i >= SIZE || items[i] != expected) return false;
-        items[i] = s == null ? ItemStack.EMPTY : s;
-        return true;
+    public EnderChestInventory(java.util.function.Supplier<org.domi.furnace.server.menu.MenuLock> owner) {
+        this.owner = owner;
+        Arrays.fill(items, ItemStack.EMPTY);
     }
 
-    public synchronized ItemStack[] snapshot() { return items.clone(); }
+    /** 플러그인 창에서 온 읽기·쓰기면 그 클릭이 끝날 때까지 주인의 클릭을 막는다. 이 객체의 모니터를 잡기 전에 부른다. */
+    private void touch() {
+        if (owner != null && org.domi.furnace.server.menu.PluginWindowGate.inWhole()) owner.get().touch();
+    }
 
-    public synchronized void load(ItemStack[] saved) {
-        for (int i = 0; i < SIZE; i++) items[i] = i < saved.length && saved[i] != null ? saved[i] : ItemStack.EMPTY;
+    public ItemStack get(int i) {
+        touch();
+        synchronized (this) {
+            return i >= 0 && i < SIZE ? items[i] : ItemStack.EMPTY;
+        }
+    }
+
+    public void set(int i, ItemStack s) {
+        touch();
+        synchronized (this) {
+            items[i] = s == null ? ItemStack.EMPTY : s;
+        }
+    }
+
+    /** 칸이 아직 expected 와 같은 객체일 때만 바꾼다(ItemStack 은 불변이라 동일성이 바뀌었으면 칸이 바뀐 것). */
+    public boolean replace(int i, ItemStack expected, ItemStack s) {
+        touch();
+        synchronized (this) {
+            if (i < 0 || i >= SIZE || items[i] != expected) return false;
+            items[i] = s == null ? ItemStack.EMPTY : s;
+            return true;
+        }
+    }
+
+    public ItemStack[] snapshot() {
+        touch();
+        synchronized (this) {
+            return items.clone();
+        }
+    }
+
+    public void load(ItemStack[] saved) {
+        touch();
+        synchronized (this) {
+            for (int i = 0; i < SIZE; i++) items[i] = i < saved.length && saved[i] != null ? saved[i] : ItemStack.EMPTY;
+        }
     }
 }
