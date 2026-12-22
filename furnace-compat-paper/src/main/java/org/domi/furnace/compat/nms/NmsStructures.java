@@ -97,6 +97,32 @@ public final class NmsStructures {
         return h == null ? StructureStart.INVALID_START : new StructureStart(structure, chunkPos, references, world, h);
     }
 
+    /** 서버가 든 조각을 Paper 조각 객체로(바닐라 저장 꼴 {@code Children} 을 {@code PiecesContainer.load} 로 푼다). 서버의 조각과 이어지지 않는 사본이다. */
+    public static net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer pieces(FeatureInternals.StructureStartHandle start) {
+        String target = "StructureStart#getPieces(" + start.structureId() + ")";
+        var nbt = start.toNbt();
+        if (nbt == null) throw new UnsupportedNmsCall(target, "the chunk that holds this start is not loaded any more");
+        var server = net.minecraft.server.MinecraftServer.getServer();
+        var context = new net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext(new NmsCurrentResources(),
+                server.registryAccess(), server.getStructureManager());
+        return net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer.load(
+                net.minecraft.nbt.CompoundTag.fromFurnace(nbt).getList("Children", net.minecraft.nbt.Tag.TAG_COMPOUND), context);
+    }
+
+    /** {@code ChunkGenerator#findNearestMapStructure} — 서버의 구조물 찾기({@code /locate structure}·탐험 지도와 같은 것). */
+    public static com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos, Holder<Structure>> findNearest(ServerLevel level, net.minecraft.core.HolderSet<Structure> structures,
+                                                                                                             net.minecraft.core.BlockPos center, int radius, boolean skipReferenced) {
+        var registry = NmsWorldgen.structures();
+        java.util.Map<String, Holder<Structure>> byId = new java.util.LinkedHashMap<>();
+        for (Holder<Structure> h : structures) {
+            var key = registry.getKey(h.value());
+            if (key != null) byId.put(key.toString(), h);   // 등록되지 않은 구조물은 어느 구조물 묶음에도 없다 — 바닐라도 못 찾는다
+        }
+        if (byId.isEmpty()) return null;
+        return level.getWorld().furnaceHandle().locateStructureNow(center.getX(), center.getY(), center.getZ(), radius, skipReferenced, java.util.List.copyOf(byId.keySet()))
+                .map(f -> com.mojang.datafixers.util.Pair.of(new net.minecraft.core.BlockPos(f.x(), f.y(), f.z()), byId.get(f.structure()))).orElse(null);
+    }
+
     /** {@link StructureStart#placeInChunk} — 유효한 시작만. */
     public static void placeInChunk(World startWorld, FeatureInternals.StructureStartHandle start, WorldGenLevel level, StructureManager structureManager,
                                     ChunkGenerator generator, RandomSource random, BoundingBox chunkBox, ChunkPos chunkPos) {

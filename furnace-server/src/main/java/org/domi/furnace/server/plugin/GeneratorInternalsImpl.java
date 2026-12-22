@@ -90,4 +90,18 @@ final class GeneratorInternalsImpl implements GeneratorInternals {
         var b = noise(world).beardifierFor(chunkX, chunkZ);
         return b == null ? (x, y, z) -> 0.0 : b::compute;
     }
+
+    @Override
+    public int structurePresence(org.domi.furnace.api.world.World world, String structure, int chunkX, int chunkZ, boolean skipReferenced) {
+        return switch (noise(world).structureLocator().presence(structure, chunkX, chunkZ, skipReferenced)) {
+            case ABSENT -> STRUCTURE_ABSENT;
+            case PRESENT -> STRUCTURE_PRESENT;
+            case EXPECTED -> STRUCTURE_EXPECTED;
+        };
+    }
+
+    @Override
+    public boolean addStructureReference(org.domi.furnace.api.world.World world, String structure, int chunkX, int chunkZ) {
+        return noise(world).structureLocator().addReference(structure, chunkX, chunkZ);
+    }
 }

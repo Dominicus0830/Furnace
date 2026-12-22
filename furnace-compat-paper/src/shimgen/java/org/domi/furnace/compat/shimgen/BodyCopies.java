@@ -101,6 +101,8 @@ final class BodyCopies {
     private static final String CLIENT_FIELD = "Lorg/domi/furnace/compat/nms/NmsClientField;";
     /** 손 조각의 ShimCtor 생성자가 컴파일 틀 전용이다(감싸개 아님) — {@code NmsFrameCtorOnly}. */
     private static final String FRAME_CTOR_ONLY = "Lorg/domi/furnace/compat/nms/NmsFrameCtorOnly;";
+    /** 손 메서드의 몸통을 같은 클래스의 다른 이름 Paper 메서드 몸통으로 바꾸는 표지({@code NmsPaperBody}). */
+    private static final String PAPER_BODY = "Lorg/domi/furnace/compat/nms/NmsPaperBody;";
     private static final String FIELD_CHAIN = "Lorg/domi/furnace/compat/nms/NmsFieldChain;";
 
     record Key(String owner, String name, String desc) {
@@ -126,6 +128,7 @@ final class BodyCopies {
         final Set<String> shellFields = new HashSet<>();
         final Set<String> clientFields = new HashSet<>();          // @NmsClientField(shim 객체가 값을 드는 필드)
         final Set<String> linkedFields = new HashSet<>();          // @NmsLinkedField(감싸개의 연결 객체 필드)
+        final Set<String> paperBodies = new HashSet<>();           // @NmsPaperBody 손 메서드(shellMethods 에도 든다 — 껍데기 수로는 세지 않는다)
         final Map<String, String> fieldChains = new HashMap<>();   // @NmsFieldChain: "필드:서술자|부름이름서술자" → 손 메서드 이름+서술자
     }
 
@@ -411,7 +414,11 @@ final class BodyCopies {
             // 주민·꿀벌이 쓰는 관심 지점 찾기(PoiManager·SectionStorage 를 읽는 정적 계산)
             "io/papermc/paper/util/PoiAccess",
             // 청크 빛 한 칸(배열 두 벌과 상태 숫자, 스레드마다 빌려 쓰는 배열 통)
-            "ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray", "ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray$SaveState");
+            "ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray", "ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray$SaveState",
+            // 구조물 확인이 청크마다 적어 두는 잠금 걸린 표 두 가지, Bukkit 난수를 바닐라 난수로 감싼 것, 스레드의 호출 기록을 로그에 적는 것
+            "ca/spottedleaf/moonrise/common/map/SynchronisedLong2ObjectMap", "ca/spottedleaf/moonrise/common/map/SynchronisedLong2BooleanMap",
+            "org/bukkit/craftbukkit/util/RandomSourceWrapper", "org/bukkit/craftbukkit/util/RandomSourceWrapper$RandomWrapper",
+            "io/papermc/paper/util/TraceUtil");
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 
@@ -2468,6 +2475,10 @@ final class BodyCopies {
                     @Override
                     public AnnotationVisitor visitAnnotation(String desc, boolean visible) {
                         if (desc.equals(FullShells.SHELL_MEMBER)) m.shellMethods.add(k);
+                        if (desc.equals(PAPER_BODY)) {
+                            m.shellMethods.add(k);
+                            m.paperBodies.add(k);
+                        }
                         if (!desc.equals(FIELD_CHAIN)) return null;
                         return new AnnotationVisitor(Opcodes.ASM9) {
                             @Override
@@ -2508,9 +2519,36 @@ final class BodyCopies {
                 throw new java.io.UncheckedIOException(x);
             }
         }
-        if (cn != null) goalTwins(cn);
+        if (cn != null) {
+            goalTwins(cn);
+            paperBodyTwins(n, cn);
+        }
         paperNodes.put(n, cn);
         return cn;
+    }
+
+    /** {@code @NmsPaperBody} 를 단 손 메서드마다 그 이름의 Paper 메서드 쌍둥이를 더한다(몸통은 표지가 가리키는 메서드의 것). 없는 이름을 가리키면 던진다. */
+    private void paperBodyTwins(String n, ClassNode paperClass) {
+        byte[] b = out.get(n);
+        if (b == null || g.shells.contains(n)) return;
+        ClassNode hand = new ClassNode();
+        new ClassReader(b).accept(hand, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        for (MethodNode h : hand.methods) {
+            if (h.invisibleAnnotations == null) continue;
+            for (var a : h.invisibleAnnotations) {
+                if (!a.desc.equals(PAPER_BODY)) continue;
+                String name = (String) a.values.get(1);
+                if ((h.access & Opcodes.ACC_PRIVATE) == 0) throw new IllegalStateException("@NmsPaperBody method must be private: " + n + "#" + h.name);
+                MethodNode from = null;
+                for (MethodNode p : paperClass.methods) if (p.name.equals(name) && p.desc.equals(h.desc) && p.instructions.size() > 0) from = p;
+                if (from == null) throw new IllegalStateException("@NmsPaperBody names no Paper method with a body: " + n + "#" + name + h.desc);
+                if (((h.access ^ from.access) & Opcodes.ACC_STATIC) != 0) throw new IllegalStateException("@NmsPaperBody method must be static exactly when Paper's is: " + n + "#" + h.name);
+                MethodNode twin = new MethodNode(Opcodes.ASM9, h.access, h.name, h.desc, h.signature, null);
+                from.accept(twin);
+                twin.visibleAnnotations = twin.invisibleAnnotations = null;
+                paperClass.methods.add(twin);
+            }
+        }
     }
 
     /** {@code Goal} 의 하위 클래스인가(껍데기 전용 클래스 포함, {@code Goal}·{@code WrappedGoal} 자신은 뺀다). */
@@ -2792,7 +2830,8 @@ final class BodyCopies {
             }, clinitEdit ? ClassReader.EXPAND_FRAMES : 0);
             out.put(n, cw.toByteArray());
             int[] st = g.classStats.get(n);
-            int roots = want.size() + assigned.size();
+            Set<String> twins = model(n).paperBodies;
+            int roots = want.size() + assigned.size() - (int) want.keySet().stream().filter(twins::contains).count();
             if (st != null) {
                 st[0] -= roots;
                 st[1] += roots;

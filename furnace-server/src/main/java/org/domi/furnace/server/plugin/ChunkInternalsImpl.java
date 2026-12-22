@@ -356,6 +356,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public org.domi.furnace.api.nbt.NbtCompound structureStartNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ, String structure) {
+        ChunkColumn col = column(world, chunkX, chunkZ, "StructureStart#getPieces");
+        var tag = col == null ? null : col.structures().startNbt(structure);
+        return tag == null ? null : ApiNbt.toApi(tag);
+    }
+
+    @Override
     public <T> T withoutPoiUpdatesNow(org.domi.furnace.api.world.World world, int x, int z, java.util.function.Supplier<T> action) {
         RegionLevel lv = ownedLevel(world, x, z, "Level#preventPoiUpdated");
         if (lv == null) return action.get();
@@ -557,7 +564,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             "Level#scheduleTick(Block)", "Level#scheduleTick(Fluid)",
             "PoiManager#add", "PoiManager#remove",
             "LevelTicks#hasScheduledTick(Block)", "LevelTicks#willTickThisTick(Block)", "LevelTicks#hasScheduledTick(Fluid)", "LevelTicks#willTickThisTick(Fluid)",
-            "ServerLevel#blockEvent"};
+            "ServerLevel#blockEvent", "ServerLevel#clearBlockEvents"};
 
     /** T-204: 쪼갠 Level.setBlock 조각 — 서버 setBlock 과 같은 코드(ChunkLevel·BlockBehavior·B). */
     @Override
@@ -587,6 +594,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             if (a < 0 || a > 4) throw new IllegalArgumentException("unknown fluid type " + a);
             return (will ? lv.willFluidTickThisTick(p, a) : lv.hasScheduledFluidTick(p, a)) ? 1 : 0;
+        }
+        if (kind == EFFECT_CLEAR_BLOCK_EVENTS) {
+            if (a >> 4 != x >> 4 || c >> 4 != z >> 4) throw new IllegalArgumentException("the box must stay in one chunk");
+            lv.clearBlockEvents(x, y, z, a, b, c);
+            return 0;
         }
         if (kind == EFFECT_BLOCK_EVENT) {
             checkState(a);

@@ -4,14 +4,14 @@ import net.minecraft.world.level.levelgen.structure.Structure.StructureSettings;
 
 /**
  * 구조물(Mojang 이름 shim, N2b-6). 레지스트리에 있는 구조물을 서로 구별하고 종류 이름을 읽는다. T-211 2단계: {@link #generate} 는 서버의 구조물
- * 생성 코드(바닐라 1.21.1 이식)로 시작을 만든다. 그 밖의 생성({@code findGenerationPoint})·설정({@code biomes()}·{@code step()})은 없다.
+ * 생성 코드(바닐라 1.21.1 이식)로 시작을 만든다. 설정({@code biomes()}·{@code step()} 등)은 서버 구조물 정의를 읽는다. 그 밖의 생성({@code findGenerationPoint})은 없다.
  */
 class Structure {
 
     private final String typeId;
 
-    /** 바닐라 {@code settings}(바이옴·몹 겹쳐쓰기·단계·지형 적응). 종류 id 로 만든 Furnace 내부 객체는 설정이 없어 null. */
-    private final StructureSettings settings;
+    /** 바닐라 {@code settings}(바이옴·몹 겹쳐쓰기·단계·지형 적응). 등록된 서버 구조물은 처음 물을 때 서버 정의에서 채운다. */
+    protected StructureSettings settings;
 
     /** 호환 모듈 전용 — 구조물 종류 id(예: minecraft:jigsaw). */
     protected Structure(String typeId) { this.typeId = typeId; this.settings = null; }
@@ -39,6 +39,25 @@ class Structure {
         return org.domi.furnace.compat.nms.NmsStructures.generate(this, registryAccess, chunkGenerator, biomeSource, randomState, structureTemplateManager,
                 seed, chunkPos, references, heightAccessor, validBiome);
     }
+
+    private StructureSettings furnaceSettings() {
+        StructureSettings s = settings;
+        if (s == null) settings = s = org.domi.furnace.compat.nms.NmsWorldgen.structureSettings(this);
+        if (s == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Structure#settings", "the structure is not one of the server's registered structures");
+        return s;
+    }
+
+    /** 바닐라 biomes: 이 구조물이 생기는 바이옴. */
+    public net.minecraft.core.HolderSet<net.minecraft.world.level.biome.Biome> biomes() { return furnaceSettings().biomes(); }
+
+    /** 바닐라 spawnOverrides: 구조물 안에서 바뀌는 몹 목록. */
+    public java.util.Map<net.minecraft.world.entity.MobCategory, StructureSpawnOverride> spawnOverrides() { return furnaceSettings().spawnOverrides(); }
+
+    /** 바닐라 step: 이 구조물을 놓는 장식 단계. */
+    public net.minecraft.world.level.levelgen.GenerationStep.Decoration step() { return furnaceSettings().step(); }
+
+    /** 바닐라 terrainAdaptation: 둘레 지형을 어떻게 맞추는가. */
+    public TerrainAdjustment terrainAdaptation() { return furnaceSettings().terrainAdaptation(); }
 
     @Override
     public String toString() { return "Structure[" + typeId + "]"; }
