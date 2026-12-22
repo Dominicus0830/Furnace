@@ -463,6 +463,11 @@ class ServerLevel {
                 particle, emitterParticle, soundEvent, configurator, true);
     }
 
+    /** 바닐라 setDefaultSpawnPos: 스폰을 바꾸고 이벤트·알림·스폰 청크 티켓까지 서버가 한다(Bukkit World#setSpawnLocation 과 같은 길). */
+    public void setDefaultSpawnPos(net.minecraft.core.BlockPos pos, float angle) {
+        getWorld().furnaceHandle().setSpawnLocation(pos.getX(), pos.getY(), pos.getZ(), angle);
+    }
+
     /**
      * 바닐라 ServerLevel#gameEvent: 둘레의 스컬크·엔티티 듣는 쪽에 알린다(서버 GameEventDispatcher — GenericGameEvent 도 서버가 부른다). 그 칸의 주인 스레드에서 돈다.
      */

@@ -324,4 +324,43 @@ public final class NmsEntityServerFields {
     public static int livingEntityFallFlyTicks(net.minecraft.world.entity.LivingEntity self) { return (Integer) NmsEntityFields.named(self, "LivingEntity#fallFlyTicks"); }
 
     public static void livingEntityFallFlyTicks(net.minecraft.world.entity.LivingEntity self, int value) { NmsEntityFields.setNamed(self, "LivingEntity#fallFlyTicks", value); }
+
+    // Chicken
+    public static float chickenFlap(net.minecraft.world.entity.animal.Chicken self) { return (Float) NmsEntityFields.named(self, "Chicken#flap"); }
+
+    public static void chickenFlap(net.minecraft.world.entity.animal.Chicken self, float value) { NmsEntityFields.setNamed(self, "Chicken#flap", value); }
+
+    public static float chickenFlapSpeed(net.minecraft.world.entity.animal.Chicken self) { return (Float) NmsEntityFields.named(self, "Chicken#flapSpeed"); }
+
+    public static void chickenFlapSpeed(net.minecraft.world.entity.animal.Chicken self, float value) { NmsEntityFields.setNamed(self, "Chicken#flapSpeed", value); }
+
+    public static float chickenFlapping(net.minecraft.world.entity.animal.Chicken self) { return (Float) NmsEntityFields.named(self, "Chicken#flapping"); }
+
+    public static void chickenFlapping(net.minecraft.world.entity.animal.Chicken self, float value) { NmsEntityFields.setNamed(self, "Chicken#flapping", value); }
+
+    // Parrot
+    public static float parrotFlap(net.minecraft.world.entity.animal.Parrot self) { return (Float) NmsEntityFields.named(self, "Parrot#flap"); }
+
+    public static void parrotFlap(net.minecraft.world.entity.animal.Parrot self, float value) { NmsEntityFields.setNamed(self, "Parrot#flap", value); }
+
+    public static float parrotOFlap(net.minecraft.world.entity.animal.Parrot self) { return (Float) NmsEntityFields.named(self, "Parrot#oFlap"); }
+
+    public static void parrotOFlap(net.minecraft.world.entity.animal.Parrot self, float value) { NmsEntityFields.setNamed(self, "Parrot#oFlap", value); }
+
+    public static float parrotFlapSpeed(net.minecraft.world.entity.animal.Parrot self) { return (Float) NmsEntityFields.named(self, "Parrot#flapSpeed"); }
+
+    public static void parrotFlapSpeed(net.minecraft.world.entity.animal.Parrot self, float value) { NmsEntityFields.setNamed(self, "Parrot#flapSpeed", value); }
+
+    public static float parrotOFlapSpeed(net.minecraft.world.entity.animal.Parrot self) { return (Float) NmsEntityFields.named(self, "Parrot#oFlapSpeed"); }
+
+    public static void parrotOFlapSpeed(net.minecraft.world.entity.animal.Parrot self, float value) { NmsEntityFields.setNamed(self, "Parrot#oFlapSpeed", value); }
+
+    public static float parrotFlapping(net.minecraft.world.entity.animal.Parrot self) { return (Float) NmsEntityFields.named(self, "Parrot#flapping"); }
+
+    public static void parrotFlapping(net.minecraft.world.entity.animal.Parrot self, float value) { NmsEntityFields.setNamed(self, "Parrot#flapping", value); }
+
+    // ServerPlayer
+    public static boolean serverPlayerIsChangingDimension(net.minecraft.server.level.ServerPlayer self) { return (Boolean) NmsEntityFields.named(self, "ServerPlayer#isChangingDimension"); }
+
+    public static void serverPlayerIsChangingDimension(net.minecraft.server.level.ServerPlayer self, boolean value) { NmsEntityFields.setNamed(self, "ServerPlayer#isChangingDimension", value); }
 }

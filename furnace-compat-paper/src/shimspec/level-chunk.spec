@@ -177,3 +177,8 @@ ref net.minecraft.world.level.Level$ExplosionInteraction
   TNT
   TRIGGER
   STANDARD
+# 풀·잎 색 표: 서버에는 색 그림이 없어 바닐라 서버도 0 으로 찬 표에서 시작한다(init 이 바꾼다)(12-22)
+class net.minecraft.world.level.GrassColor
+  pixels = new int[65536]
+class net.minecraft.world.level.FoliageColor
+  pixels = new int[65536]

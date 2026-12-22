@@ -34,3 +34,6 @@
 | AbstractMinecartContainer·ChestBoat maxStack | 서버에 쓰는 메서드가 없음 | Paper `setMaxStackSize` 는 플러그인만 부르고, 서버 칸은 이 접근자로만 바뀐다. 처음 값 99 도 같다 |
 | Sheep eatAnimationTick | Paper `aiStep`·`handleEntityEvent` 도 씀 | 두 곳 모두 클라이언트 쪽만(`isClientSide`, 엔티티 사건 받기). 서버 쪽 `customServerAiStep` 은 같음 |
 | LivingEntity swimAmount·fallFlyTicks | 쓰는 횟수 2 대 1 | if/else 두 대입과 삼항식 하나. 같은 식 |
+| Chicken flap·flapSpeed·flapping | 바이트코드 정렬이 옆 필드도 가리킴 | 세 칸을 한 메서드에서 이어 쓰기 때문. 식은 같음 |
+| Parrot flap·oFlap·flapSpeed·oFlapSpeed·flapping | Paper 는 `calculateFlapping`, 서버는 `aiStep` 안에 펴 씀 | 부르는 자리·순서·식이 같음 |
+| ServerPlayer isChangingDimension | 서버 플레이어는 엔티티 폴더의 `ServerPlayer` 가 아니라 `Player`·`PlayerVitals` | 접속한 플레이어 표(`PlayerNamedFields`)가 그 칸을 읽고 쓴다. ServerPlayer 의 칸은 모두 증명기 대상 밖이다 |

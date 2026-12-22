@@ -273,6 +273,7 @@ class NmsEntityNamedFieldTest {
         while (m.find()) {
             n++;
             if (!spec.toString().contains("NmsEntityServerFields." + m.group(1) + " ")) bad.add(m.group(1) + " - no spec line");
+            if (org.domi.furnace.server.plugin.PlayerNamedFields.has(m.group(2))) continue;   // 접속한 플레이어의 칸
             try {
                 NamedEntityFields.resolvable(m.group(2));
             } catch (IllegalArgumentException e) {

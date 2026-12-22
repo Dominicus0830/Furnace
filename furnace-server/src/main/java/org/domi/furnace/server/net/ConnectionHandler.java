@@ -2544,6 +2544,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     maybeReleaseSpawnGate();
                 } else if (tpId == correctionTpId) {
                     correctionTpId = -1;   // 보정 완료 — 이후 위치 패킷 수락 재개
+                    if (player != null) player.changingDimension = false;   // ServerPlayer.hasChangedDimension
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_COOKIE_RESPONSE -> handleCookieResponse(ctx, frame); // cookie_response(play): 플러그인이 requestCookie 로 요청한 것만 받는다
@@ -4888,6 +4889,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if ("minecraft:overworld".equals(from) && "minecraft:the_nether".equals(target.dimension())) {
             p.enteredNetherPosition = new double[] {p.x(), p.y(), p.z()};   // 바닐라: 오버월드 → 네더 이동 때 떠나는 위치 기록
         }
+        p.changingDimension = true;   // 클라이언트가 새 위치를 확인할 때까지(ACCEPT_TELEPORTATION)
         if (t.missingRespawnBlock()) send(ctx, new GameEvent(GameEvent.NO_RESPAWN_BLOCK_AVAILABLE, 0f));
         var prev = vitals.previousGameMode();
         long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;

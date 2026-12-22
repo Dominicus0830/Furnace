@@ -263,6 +263,12 @@ class net.minecraft.world.entity.animal.armadillo.Armadillo  owner=org.domi.furn
   peekAnimationState => client = new net.minecraft.world.entity.AnimationState()
   peekReceivedClient:Z => client
 class net.minecraft.world.entity.animal.Chicken  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  flap => org.domi.furnace.compat.nms.NmsEntityServerFields.chickenFlap read=owner write
+  oFlap:F => server read=owner write
+  flapSpeed => org.domi.furnace.compat.nms.NmsEntityServerFields.chickenFlapSpeed read=owner write
+  oFlapSpeed:F => server read=owner write
+  flapping => org.domi.furnace.compat.nms.NmsEntityServerFields.chickenFlapping read=owner write
+  nextFlap:F => server read=owner write
   eggTime:I => server read=owner write
 class net.minecraft.world.entity.vehicle.MinecartHopper  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   enabled:Z => server read=owner write
@@ -468,6 +474,9 @@ class net.minecraft.world.entity.monster.Zombie  owner=org.domi.furnace.compat.n
   inWaterTime:I => server read=owner write
   conversionTime:I => server read=owner write
   shouldBurnInDay:Z => server read=owner write
+  SPEED_MODIFIER_BABY_ID = net.minecraft.resources.ResourceLocation.withDefaultNamespace("baby")
+  # Paper 생성자가 만드는 값 그대로(서버 setBaby 도 0.5 배수 더하기)
+  babyModifier:Lnet/minecraft/world/entity/ai/attributes/AttributeModifier; => client = new net.minecraft.world.entity.ai.attributes.AttributeModifier(SPEED_MODIFIER_BABY_ID, 0.5, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE)
   canBreakDoors => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieCanBreakDoors read=owner write
   breakDoorGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieBreakDoorGoal read=owner
 class net.minecraft.world.entity.monster.ZombieVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -745,6 +754,13 @@ ref net.minecraft.util.random.SimpleWeightedRandomList$Builder
   build
 class net.minecraft.world.entity.animal.Parrot  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   partyParrot => org.domi.furnace.compat.nms.NmsEntityFields.parrotPartyParrot read=owner write
+  flap => org.domi.furnace.compat.nms.NmsEntityServerFields.parrotFlap read=owner write
+  oFlap => org.domi.furnace.compat.nms.NmsEntityServerFields.parrotOFlap read=owner write
+  flapSpeed => org.domi.furnace.compat.nms.NmsEntityServerFields.parrotFlapSpeed read=owner write
+  oFlapSpeed => org.domi.furnace.compat.nms.NmsEntityServerFields.parrotOFlapSpeed read=owner write
+  flapping => org.domi.furnace.compat.nms.NmsEntityServerFields.parrotFlapping read=owner write
+  nextFlap:F => server read=owner write
+  MOB_SOUND_MAP = org.domi.furnace.compat.nms.NmsParrotSounds.map()
   jukebox => org.domi.furnace.compat.nms.NmsEntityServerFields.parrotJukebox read=owner write
 class net.minecraft.world.entity.monster.Witch  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   usingTime => org.domi.furnace.compat.nms.NmsEntityFields.witchUsingTime read=owner write

@@ -59,6 +59,7 @@ public final class PlayerNamedFields {
         put("LivingEntity#autoSpinAttackDmg", p -> p.autoSpinAttackDmg, (p, v) -> p.autoSpinAttackDmg = (Float) v);
         put("LivingEntity#autoSpinAttackItemStack", p -> p.autoSpinAttackItem == null ? null : ApiConvert.item(p.autoSpinAttackItem),
                 (p, v) -> p.autoSpinAttackItem = v == null ? null : ApiConvert.item((org.domi.furnace.api.item.ItemStack) v));
+        put("ServerPlayer#isChangingDimension", p -> p.changingDimension, (p, v) -> p.changingDimension = (Boolean) v);
         put("ServerPlayer#wonGame", p -> p.wonGame, (p, v) -> p.wonGame = (Boolean) v);
         put("ServerPlayer#enteredNetherPosition", p -> p.enteredNetherPosition == null ? null : p.enteredNetherPosition.clone(),
                 (p, v) -> p.enteredNetherPosition = v == null ? null : ((double[]) v).clone());

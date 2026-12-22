@@ -193,6 +193,18 @@ class DimensionChangeTest {
             Thread.sleep(10);
         }
         assertFalse(over.submitAtChunk(new ChunkPos(1, 0), r -> r.players().containsKey(p.entityId())).get(), "오버월드에서는 빠졌다");
+        // ServerPlayer.isChangingDimension: 클라이언트가 도착 위치를 확인할 때까지 피해를 받지 않고 포털 대기 시간도 줄지 않는다
+        var source = org.domi.furnace.server.entity.damage.DamageType.GENERIC_KILL;   // 갓 들어온 플레이어의 무적(60틱)도 뚫는 피해
+        assertTrue(p.changingDimension);
+        int cooldown = p.portalCooldown;
+        Thread.sleep(300);
+        assertFalse(nether.submitAtChunk(new ChunkPos(0, 0), r -> p.vitals().hurt(source, 1.0F)).get(), "확인 전에는 피해 없음");
+        assertEquals(cooldown, p.portalCooldown, "확인 전에는 줄지 않음");
+        int confirm = (int) field("correctionTpId");
+        ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, confirm)));
+        drain();
+        assertFalse(p.changingDimension);
+        assertTrue(nether.submitAtChunk(new ChunkPos(0, 0), r -> p.vitals().hurt(source, 1.0F)).get(), "확인한 뒤에는 피해를 받는다");
         // 저장: 퇴장하면 플레이어 Dimension, 차원 flush 면 DIM-1/region
         ch.close();
         // 퇴장 저장은 ch.close() 안에서 PlayerData 전용 IO 스레드에 제출된다(청크 IO 풀 io 가 아님) — 그 큐를 비운 뒤 읽는다.
