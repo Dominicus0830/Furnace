@@ -17,10 +17,7 @@ public class SpectralArrow extends AbstractArrow {
     public SpectralArrow(ChunkLevel level, int id) { super(EntityType.SPECTRAL_ARROW, level, id); }
 
     @Override
-    protected void doPostHurtEffects(LivingEntity target) {
-        super.doPostHurtEffects(target);
-        target.addEffect(new MobEffectInstance(MobEffect.GLOWING, duration, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
-    }
+    protected java.util.List<MobEffectInstance> hitEffects() { return java.util.List.of(new MobEffectInstance(MobEffect.GLOWING, duration, 0)); }
 
     @Override
     protected void addAdditionalSaveData(org.domi.furnace.server.net.io.nbt.NbtCompound tag) {
