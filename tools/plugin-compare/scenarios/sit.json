@@ -1,0 +1,13 @@
+{
+  "name": "sit",
+  "plugins": ["stairsit"],
+  "steps": [
+    {"console": "setblock 2 -60 0 oak_stairs[facing=east]"},
+    {"chat": "/sit", "wait": 3000},
+    {"sneak": true, "wait": 1500},
+    {"sneak": false},
+    {"useBlock": [2, -60, 0], "wait": 3000},
+    {"sneak": true, "wait": 1500},
+    {"sneak": false}
+  ]
+}

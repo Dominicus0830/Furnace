@@ -5,7 +5,8 @@
 ## 이벤트 발화 스레드
 - `Event.isAsync()` — 기본 false. 동기 이벤트는 그 칸·엔티티를 가진 region(또는 전역) 스레드에서 불린다. 다른 region 것을 바로 만지면 `ThreadOwnershipException`.
 - 비동기 이벤트(`super(true)`)는 어느 스레드에서든 불릴 수 있으니 처리기는 월드·엔티티를 스케줄러로 넘겨 만진다. 이름이 `Async` 로 시작하는 `AsyncPlayerPreLoginEvent`·`AsyncPlayerConfigureEvent`·`AsyncChatEvent` 가 이것이다(Paper 와 같다, A14-03).
-- 연결 스레드 이벤트: `PlayerHandshakeEvent`·`PlayerLoginEvent`·`PlayerCreateEvent`·`PlayerSpawnLocationEvent`·`PlayerJoinEvent`·`PlayerQuitEvent`·`PlayerRespawnEvent`·채팅 명령의 `PlayerCommandPreprocessEvent`·`PlayerChannelEvent`·`PluginMessageEvent`·`ServerListPingEvent` 는 그 연결의 네트워크 스레드에서 불린다. Paper 에서 동기라 `isAsync()` 는 false 로 두지만 region/전역 스레드는 아니므로, 월드·엔티티는 비동기 이벤트처럼 스케줄러(`player.scheduler()` 등)로 넘긴다.
+- 연결 스레드 이벤트: `PlayerHandshakeEvent`·`PlayerLoginEvent`·`PlayerRespawnEvent`·채팅 명령의 `PlayerCommandPreprocessEvent`·`PlayerChannelEvent`·`PluginMessageEvent`·`ServerListPingEvent` 는 그 연결의 네트워크 스레드에서 불린다. Paper 에서 동기라 `isAsync()` 는 false 로 두지만 region/전역 스레드는 아니므로, 월드·엔티티는 비동기 이벤트처럼 스케줄러(`player.scheduler()` 등)로 넘긴다.
+- 접속·퇴장(`PlayerCreateEvent`·`PlayerSpawnLocationEvent`·`PlayerJoinEvent`·`PlayerQuitEvent`, 끊겨서 나는 `InventoryCloseEvent`)은 **전역 스레드**에서 불린다(2026-12-22, Paper 의 주 스레드 자리). `openRegionAccess` 구간에서 블록·엔티티를 바로 만질 수 있고, 오래 막혀도 다른 접속자의 네트워크는 멈추지 않는다.
 - 우선순위 합성: MONITOR 처리기가 `Cancellable` 의 취소 상태를 바꾸면 처리기마다 한 번 경고한다(다른 우선순위는 검사 비용 없음).
 
 ## 켜기·끄기 스레드

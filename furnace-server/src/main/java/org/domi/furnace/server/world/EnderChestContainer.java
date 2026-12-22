@@ -11,6 +11,7 @@ public final class EnderChestContainer extends OpenableContainer {
     private final EnderChestInventory storage;
     private final EnderChestBlockEntity chest;
 
+    /** chest 가 null 이면 블록 없이 연 창(플러그인 openInventory) — 여는 수를 세지 않고 늘 유효하다. */
     public EnderChestContainer(EnderChestInventory storage, EnderChestBlockEntity chest, RegionRunner runner) {
         super(runner);
         this.storage = storage;
@@ -18,6 +19,12 @@ public final class EnderChestContainer extends OpenableContainer {
     }
 
     @Override public OpenersBlockEntity opener() { return chest; }
+
+    @Override public void startOpen(org.domi.furnace.server.menu.MenuPlayer player) { if (chest != null) super.startOpen(player); }
+
+    @Override public void stopOpen(org.domi.furnace.server.menu.MenuPlayer player) { if (chest != null) super.stopOpen(player); }
+
+    @Override public boolean stillValid(org.domi.furnace.server.menu.MenuPlayer player) { return chest == null || super.stillValid(player); }
 
     @Override public int size() { return EnderChestInventory.SIZE; }
 

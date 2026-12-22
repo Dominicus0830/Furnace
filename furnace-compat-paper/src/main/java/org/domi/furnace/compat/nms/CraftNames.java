@@ -25,17 +25,35 @@ public final class CraftNames {
     static final String PLAIN_INTERNAL = "org/bukkit/craftbukkit/";
     static final String VERSIONED_INTERNAL = PLAIN_INTERNAL + VERSION + "/";
 
+    /** 1.20.3 에 org.bukkit 으로 옮긴 이벤트의 옛 이름 앞머리 — Paper(CraftBukkit {@code Commodore})가 옛 플러그인의 참조를 바꾼다. */
+    static final String LEGACY_EVENTS_INTERNAL = "org/spigotmc/event/entity/";
+    private static final String[] MOVED_EVENTS = {"EntityMountEvent", "EntityDismountEvent"};
+
     private CraftNames() {}
+
+    /** 옮긴 이벤트의 옛 이름(sep 구분)이면 새 이름, 아니면 같은 문자열. */
+    private static String moved(String name, char sep) {
+        if (name.indexOf("spigotmc") < 0) return name;
+        for (String e : MOVED_EVENTS) {
+            name = name.replace("org" + sep + "spigotmc" + sep + "event" + sep + "entity" + sep + e,
+                    "org" + sep + "bukkit" + sep + "event" + sep + "entity" + sep + e);
+        }
+        return name;
+    }
 
     /** 이진 이름(점 구분, 배열 이름 {@code [Lorg.bukkit...;} 포함)의 이 서버 버전 접미사를 지운다. 없으면 같은 문자열. */
     public static String canonical(String name) {
-        if (name == null || name.indexOf(VERSIONED) < 0) return name;
+        if (name == null) return name;
+        name = moved(name, '.');
+        if (name.indexOf(VERSIONED) < 0) return name;
         return name.replace(VERSIONED, PLAIN);
     }
 
     /** 내부 이름(슬래시 구분)의 이 서버 버전 접미사를 지운다. 없으면 같은 문자열. */
     public static String canonicalInternal(String internalName) {
-        if (internalName == null || !internalName.startsWith(VERSIONED_INTERNAL)) return internalName;
+        if (internalName == null) return internalName;
+        if (internalName.startsWith(LEGACY_EVENTS_INTERNAL)) return moved(internalName, '/');
+        if (!internalName.startsWith(VERSIONED_INTERNAL)) return internalName;
         return PLAIN_INTERNAL + internalName.substring(VERSIONED_INTERNAL.length());
     }
 

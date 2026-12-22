@@ -93,7 +93,6 @@ public final class PlayerData {
     public static final class QuitSave {
         private final String key;
         private final Player player;
-        private final Thread reservedBy = Thread.currentThread();
         private final Runnable release;
         private volatile Runnable save;
 
@@ -121,7 +120,8 @@ public final class PlayerData {
 
     /**
      * 잡힌 퇴장 저장이 io() 에 들어갈 때까지 기다린다(플러그인의 파일 읽기·쓰기 앞에서). 나가는 플레이어의 region 스레드에서 불러도 된다.
-     * @return 한도 안에 끝났으면 참. 퇴장을 처리하는 스레드 자신이 저장을 넣기 전에 불렀으면 기다리지 않고 참(Paper 의 퇴장 처리기와 같은 때다).
+     * @return 한도 안에 끝났으면 참. 저장을 뜨기 전(퇴장이 차례를 기다리거나 퇴장 처리기가 도는 중)이면 기다리지 않고 참 —
+     * 아직 접속자 목록에 있는 때라 Paper 에서도 옛 파일을 읽는다(목록에서 빠질 때는 이미 저장 일이 들어와 있다).
      */
     public static boolean awaitQuitSave(Path worldDir, UUID id, long timeoutMs) {
         String key = pendingKey(worldDir, id);
@@ -132,8 +132,8 @@ public final class PlayerData {
             QuitSave q = QUIT_SAVES.get(key);
             if (q != null) {
                 Runnable save = q.save;
-                if (save == null && q.reservedBy == Thread.currentThread()) return true;
-                if (save != null && q.player.isOnOwnerThread() && !q.player.menuLock().isHeldByCurrentThread()) {
+                if (save == null) return true;
+                if (q.player.isOnOwnerThread() && !q.player.menuLock().isHeldByCurrentThread()) {
                     save.run();
                     continue;
                 }

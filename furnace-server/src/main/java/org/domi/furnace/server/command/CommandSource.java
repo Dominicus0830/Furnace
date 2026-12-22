@@ -303,6 +303,17 @@ public final class CommandSource {
 
     public int permissionLevel() { return permissionLevel; }
 
+    /**
+     * Paper CommandSourceStack#hasPermission(level, "minecraft.command.이름"): 권한 단계가 모자라도 권한 플러그인이 그 노드를 준 플레이어는 바닐라 명령을 쓴다.
+     * 플러그인이 정한 값만 본다 — 정한 것이 없으면 바닐라처럼 권한 단계로만 판정한다.
+     */
+    boolean grantedCommand(String name) {
+        if (output == null) return false;
+        var handle = server.plugins().player(output);
+        String node = "minecraft.command." + name;
+        return handle.isPermissionSet(node) && handle.hasPermission(node);
+    }
+
     public String getTextName() { return textName; }
 
     public Text getDisplayName() { return displayName; }

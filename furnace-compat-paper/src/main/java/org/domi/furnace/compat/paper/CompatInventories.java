@@ -53,6 +53,7 @@ public final class CompatInventories {
         CraftInventoryCustom own = CraftInventoryCustom.of(menu);
         if (own != null) return new CraftInventoryView(p, own, own.getType(), own.titleText(), cursor);
         InventoryType type = menu != null ? menuType(menu.type()) : type(snap.type(), snap.size());
+        if (type == InventoryType.ENDER_CHEST) return enderView(p, cursor);
         int top = topSize(snap.type(), snap.size());
         java.util.List<ItemStack> contents = new java.util.ArrayList<>(snap.contents().subList(0, Math.min(top, snap.size())));
         if (extras.resultOverride() != null && !contents.isEmpty()) contents.set(0, extras.resultOverride());
@@ -147,6 +148,7 @@ public final class CompatInventories {
         String key = fp.openContainerType();
         if (key == null) key = "minecraft:player";
         InventoryType t = type(key, -1);
+        if (t == InventoryType.ENDER_CHEST) return enderView(p, null);
         // 서버 창에 붙은 플러그인 창(Paper 생성자로 만든 ChestMenu 등)은 그 창의 칸 수 — 9칸 상자 창이 기본 27칸으로 보이지 않게
         int top = key.equals("minecraft:player") ? 5
                 : made != null && made.furnaceDrivenLink() != null ? topSize(key, made.slots.size()) : t.getDefaultSize();
@@ -155,6 +157,13 @@ public final class CompatInventories {
         String title = custom != null ? Compat.legacy(custom) : titleKey != null ? titleKey : t.getDefaultTitle();
         var live = liveTop(p, key);
         return typedView(p, t, live, null, live != null ? live.size() : top, key, title, null, Extras.NONE, fp.openMerchantLink());
+    }
+
+    /** 엔더 상자 창: Paper 처럼 위쪽은 그 인벤토리 주인의 getEnderChest()(주인·종류를 보고 막는 플러그인이 있다). */
+    private static CraftInventoryView enderView(CraftPlayer p, ItemStack cursor) {
+        var owner = p.furnaceHandle().enderChestViewOwner();
+        var shown = owner == null ? p : (org.bukkit.entity.Player) Compat.player(owner);
+        return new CraftInventoryView(p, shown.getEnderChest(), InventoryType.ENDER_CHEST, InventoryType.ENDER_CHEST.getDefaultTitle(), cursor);
     }
 
     /** 거래 창: 상대 상인(주민·떠돌이 상인은 그 엔티티, 플러그인 상인은 만든 상인 객체)과 고른 거래·맞는 거래를 지금 값으로 읽는다. */
@@ -216,6 +225,7 @@ public final class CompatInventories {
         String k = key.startsWith("minecraft:") ? key.substring(10) : key;
         return switch (k) {
             case "player" -> InventoryType.CRAFTING;
+            case "ender_chest" -> InventoryType.ENDER_CHEST;
             case "dispenser" -> InventoryType.DISPENSER;
             case "hopper" -> InventoryType.HOPPER;
             case "furnace" -> InventoryType.FURNACE;

@@ -1,0 +1,18 @@
+{
+  "name": "fancyholograms",
+  "plugins": ["fancyholograms"],
+  "steps": [
+    {"chat": "/holo create text test", "wait": 4000},
+    {"chat": "/holo edit test addLine Hello <green>World", "wait": 3000},
+    {"chat": "/holo edit test billboard fixed", "wait": 3000},
+    {"chat": "/holo edit test background red", "wait": 3000},
+    {"chat": "/holo edit test scale 2", "wait": 3000},
+    {"chat": "/holo info test", "wait": 2500},
+    {"console": "tp Tester 40.5 -60 40.5", "wait": 3000},
+    {"console": "tp Tester 0.5 -60 0.5", "wait": 4000},
+    {"chat": "/holo create item gem", "wait": 3000},
+    {"chat": "/holo create block cube", "wait": 3000},
+    {"chat": "/holo remove test", "wait": 3000},
+    {"chat": "/holo list", "wait": 3000}
+  ]
+}

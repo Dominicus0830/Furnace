@@ -267,7 +267,7 @@ class NmsDetachedBukkitEntityTest {
             if (cancelSlow[0] && ev.getModifiedType() == org.bukkit.potion.PotionEffectType.SLOWNESS) ev.setCancelled(true);
         }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
         org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
-        try {
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
             assertTrue(b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 1)));
             assertTrue(b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS, 200, 0)), "Paper addPotionEffect 는 취소돼도 true");
             assertTrue(b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SPEED));
@@ -300,7 +300,7 @@ class NmsDetachedBukkitEntityTest {
             ev.setOverride(false);   // 센 효과가 덮을 때지만 처리기가 막는다
         }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
         org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
-        try {
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
             b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 100, 0));
             b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 3));
             assertEquals(0, b.getPotionEffect(org.bukkit.potion.PotionEffectType.SPEED).getAmplifier(), "덮기를 막아 약한 효과가 남는다");
@@ -309,6 +309,33 @@ class NmsDetachedBukkitEntityTest {
             assertEquals(List.of(), seen);
             assertEquals(0, on(() -> b.getPotionEffect(org.bukkit.potion.PotionEffectType.SPEED).getAmplifier()), "넣은 엔티티에도 덮은 결과");
             on(() -> { b.remove(); return null; });
+        } finally {
+            org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().unregister(rl);
+        }
+    }
+
+    /**
+     * 비동기 작업에서 월드 밖 엔티티 효과를 바꾸면 효과 이벤트는 세션 잠금 안에서 난다 — 넘기면 처리기가 그 엔티티를 읽으며 같은 잠금을 기다려 전역이 멈춘다.
+     * 잠금을 쥔 스레드는 넘기지 않으므로 Paper 처럼 예외로 곧 끝난다(PR 706 재검토 필수 1).
+     */
+    @Test
+    void aDetachedPotionChangeOnAnAsyncThreadDoesNotStallTheServer() throws Exception {
+        Entity cow = create("minecraft:cow", -6.5, 3.5);
+        var b = (org.bukkit.craftbukkit.entity.CraftLivingEntity) cow.getBukkitEntity();
+        var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> ((org.bukkit.event.entity.EntityPotionEffectEvent) e).getEntity().getLocation(),
+                org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+        org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
+        try {
+            var outcome = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                try {
+                    return b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 1)) ? "added" : "refused";
+                } catch (IllegalStateException e) {
+                    return e.getMessage();
+                }
+            }, r -> new Thread(r, "plugin-async").start()).get(10, java.util.concurrent.TimeUnit.SECONDS);
+            assertEquals("EntityPotionEffectEvent may only be triggered synchronously.", outcome);
+            assertEquals("ok", server.onGlobal(() -> "ok"), "전역이 멈추지 않았다");
+            assertEquals("ok", on(() -> "ok"), "region 이 멈추지 않았다");
         } finally {
             org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().unregister(rl);
         }
@@ -323,7 +350,7 @@ class NmsDetachedBukkitEntityTest {
         var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> seen.add("x"),
                 org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
         org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
-        try {
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
             b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 1));
             assertEquals(1, seen.size());
             b.remove();

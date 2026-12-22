@@ -46,6 +46,9 @@ public final class PluginWindowGate {
     /** 플러그인 창이 만들어졌다. */
     public static void markUsed() { used = true; }
 
+    /** 플러그인 창이 만들어진 적이 있는가(없으면 이 문을 들를 까닭이 없다). */
+    public static boolean used() { return used; }
+
     /** 지금 스레드가 문 안인가. */
     static boolean mine() { return GATE.isHeldByCurrentThread(); }
 

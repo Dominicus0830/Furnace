@@ -21,11 +21,13 @@ API 는 버전 중립이다: 내부 패킷 타입을 드러내지 않고, 단계
 | 2 | `AsyncPlayerPreLoginEvent` | 접속 이벤트 전용 플랫폼 스레드 `User Authenticator #N`(블로킹 허용, Paper 와 같은 이름) | 인증 뒤, DB 조회 후 거부 | 없음 |
 | 3 | `PlayerLoginEvent` | 연결 스레드 | 밴·화이트리스트·인원 검사 결과를 보고 바꾸기 | 없음 |
 | 4 | `AsyncPlayerConfigureEvent` | 접속 이벤트 전용 플랫폼 스레드 `User Authenticator #N`(블로킹 허용) | 구성 끝 패킷 직전. 처리기가 돌아올 때까지 구성이 멈춘다(서버가 15초마다 구성 keep-alive). 데이터 미리 읽기·거부 | 없음 |
-| 5 | `PlayerCreateEvent` | 연결 스레드 | Player 가 막 생겼고 플레이 패킷을 하나도 보내기 전. 여기서 붙인 권한이 **첫 명령 트리부터** 반영된다(LuckPerms 류, Paper #13176) | 있음(월드 밖) |
-| 6 | `PlayerSpawnLocationEvent` | 연결 스레드 | 첫 위치·차원 바꾸기(차원을 알리기 전). 없는 차원이면 무시 | 있음(월드 밖) |
-| 7 | `PlayerJoinEvent` | 연결 스레드 | 입장 메시지 바꾸기 | 있음(월드 안) |
+| 5 | `PlayerCreateEvent` | 전역 스레드 | Player 가 막 생겼고 플레이 패킷을 하나도 보내기 전. 여기서 붙인 권한이 **첫 명령 트리부터** 반영된다(LuckPerms 류, Paper #13176) | 있음(월드 밖) |
+| 6 | `PlayerSpawnLocationEvent` | 전역 스레드 | 첫 위치·차원 바꾸기(차원을 알리기 전). 없는 차원이면 무시 | 있음(월드 밖) |
+| 7 | `PlayerJoinEvent` | 전역 스레드 | 입장 메시지 바꾸기 | 있음(월드 안) |
 
-- 연결 스레드·네트워크 스레드에서 블로킹하면 그 스레드의 다른 연결이 멈춘다. 블로킹은 2·4번(접속 이벤트 전용 플랫폼 스레드 `User Authenticator #N` — 플러그인 비동기 작업과 나뉘어 있어 그쪽이 밀려도 접속이 줄 서지 않는다)에서.
+- 5~7번과 퇴장(`PlayerQuitEvent`)은 전역 스레드다(2026-12-22, Paper 의 주 스레드 자리). 처리기가 도는 동안 그 연결에 온 패킷·끊김은 모아 두었다가 끝난 뒤 온 순서대로 처리한다. 5~7번 가운데 듣는 플러그인이 하나도 없으면 접속은 연결 스레드에서 그대로 끝난다.
+- 퇴장 순서(Paper `PlayerList.remove`): 창 닫기(`InventoryCloseEvent` DISCONNECT) → `PlayerQuitEvent` → 저장 → 접속자 목록에서 빼기 → 퇴장 메시지 → `PlayerConnectionCloseEvent`.
+- 전역 스레드에서 블로킹하면 다른 접속·퇴장과 전역 작업이 밀린다. 연결 스레드·네트워크 스레드에서 블로킹하면 그 스레드의 다른 연결이 멈춘다. 블로킹은 2·4번(접속 이벤트 전용 플랫폼 스레드 `User Authenticator #N` — 플러그인 비동기 작업과 나뉘어 있어 그쪽이 밀려도 접속이 줄 서지 않는다)에서.
 - `AsyncPlayerConfigureEvent` 를 기다리는 시간도 구성 단계 시간에 들어간다. 운영자가 `connection.configuration.timeout-seconds`(기본 0 = 없음)를 걸었으면 그 안에 돌아와야 한다.
 - `AsyncPlayerConfigureEvent` 는 처음 들어올 때 한 번이다(플레이 중 재구성 때는 불리지 않는다). 서버 리소스 팩(`server.properties`)이 있으면 팩 응답이 끝난 뒤에 불린다.
 - 5·6번에서는 Player 가 아직 region 에 들어가지 않았다. 위치·인벤토리·월드를 바꾸지 말 것(위치는 6번 이벤트의 `spawnLocation` 으로).
