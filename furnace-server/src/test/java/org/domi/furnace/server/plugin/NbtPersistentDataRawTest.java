@@ -49,4 +49,21 @@ class NbtPersistentDataRawTest {
         data.set("t:deep", type, v);
         assertEquals(v, data.raw("t:deep"));
     }
+
+    /** 사용자 종류는 저장 종류의 꼴로 남고, 목록 원소로도 쓰이며, decode 가 null 이면 그 종류가 아니다. */
+    @Test
+    void mappedTypesStoreAsTheirStorageType() {
+        var uuids = PersistentDataType.mapped("uuid", java.util.UUID.class, PersistentDataType.STRING,
+                java.util.UUID::toString, s -> s.length() == 36 ? java.util.UUID.fromString(s) : null);
+        var data = new NbtPersistentData(new NbtCompound(), false);
+        var id = new java.util.UUID(1, 2);
+        data.set("t:u", uuids, id);
+        data.set("t:l", PersistentDataType.list(uuids), List.of(id, id));
+        assertEquals(id.toString(), data.get("t:u", PersistentDataType.STRING), "저장 꼴은 문자열");
+        assertEquals(id, data.get("t:u", uuids));
+        assertEquals(List.of(id, id), data.get("t:l", PersistentDataType.list(uuids)));
+        data.set("t:x", PersistentDataType.STRING, "nope");
+        org.junit.jupiter.api.Assertions.assertFalse(data.has("t:x", uuids));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> data.get("t:x", uuids));
+    }
 }
