@@ -182,6 +182,9 @@ public interface GameEvents {
         return ok ? new TeleportTarget(dimension, x, y, z, yaw, pitch) : null;
     }
 
+    /** PlayerTeleportEvent 를 듣는가 — 차원문 이동이 목적지를 정한 뒤 떠나온 region 에 돌아와 물을지 정한다. */
+    default boolean listensPlayerTeleport() { return false; }
+
     /** BlockLockCheckEvent 구독자가 있는가 — 없으면 호출하는 쪽이 알림 글·이벤트를 만들지 않는다. */
     default boolean wantsBlockLockCheck() { return false; }
 
@@ -999,8 +1002,71 @@ public interface GameEvents {
     /** 탈것에 타기 직전(탈것의 region 스레드). false 면 취소. */
     default boolean entityMount(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle) { return true; }
 
+    /** 달걀이 깨질 때 부화할 수와 종류. */
+    record EggHatch(boolean hatching, int count, String type) {}
+
+    /** 달걀이 깨진다(Paper PlayerEggThrowEvent — 던진 이가 플레이어일 때 → ThrownEggHatchEvent). */
+    default EggHatch eggHatch(Entity egg, Player thrower, EggHatch vanilla) { return vanilla; }
+
+    /** 박힌 화살을 줍기 직전(Paper PlayerPickupArrowEvent). item 은 월드 밖 아이템 엔티티 — 처리기가 바꾼 아이템을 부른 쪽이 읽는다. false 면 줍지 않는다. */
+    default boolean playerPickupArrow(Player p, org.domi.furnace.server.entity.ItemEntity item, Entity arrow) { return true; }
+
+    /** {@link #playerPickupArrow} 를 듣는가. */
+    default boolean listensPickupArrow() { return false; }
+
+    /** 플레이어 인벤토리 칸이 바뀌었다(Paper PlayerInventorySlotChangeEvent). 발전 과제 판정을 이어도 되면 참. */
+    default boolean playerInventorySlotChange(Player p, int rawSlot, int slot, ItemStack before, ItemStack after) { return true; }
+
+    /** 상인에게 거래가 생기기 직전(Paper VillagerAcquireTradeEvent). 쓸 거래, 취소면 null. */
+    default org.domi.furnace.server.trade.MerchantOffer villagerAcquireTrade(Entity merchant, org.domi.furnace.server.trade.MerchantOffer offer) { return offer; }
+
+    /** 거래를 다시 채우기 직전(Paper VillagerReplenishTradeEvent). false 면 사용 횟수를 그대로 둔다. */
+    default boolean villagerReplenishTrade(Entity merchant, org.domi.furnace.server.trade.MerchantOffer offer) { return true; }
+
+    /** 스폰 직전 이벤트의 결과: 이어 간다 · 이 한 마리만 건너뛴다 · 이번 시도 전체를 그만둔다. */
+    enum PreSpawn { GO, SKIP, ABORT }
+
+    /** 몹을 만들기 전, 자리만 고른 순간(Paper PreCreatureSpawnEvent). reason 은 CreatureSpawnEvent 이유 이름. */
+    default PreSpawn preCreatureSpawn(String dimension, double x, double y, double z, String type, String reason) { return PreSpawn.GO; }
+
+    /** 스포너(Paper PreSpawnerSpawnEvent). */
+    default PreSpawn preSpawnerSpawn(String dimension, double x, double y, double z, String type, Pos spawner) { return PreSpawn.GO; }
+
+    /** 팬텀(Paper PhantomPreSpawnEvent). */
+    default PreSpawn phantomPreSpawn(String dimension, Pos at, Player target) { return PreSpawn.GO; }
+
+    /** 플레이어가 아닌 살아 있는 엔티티가 이 틱에 움직였다(Paper EntityMoveEvent). null 이면 그대로, 아니면 거기로 옮긴다. */
+    default TeleportTarget entityMove(Entity e, double fx, double fy, double fz, float fyaw, float fpitch) { return null; }
+
+    /** {@link #entityMove} 를 듣는가. */
+    default boolean listensEntityMove() { return false; }
+
+    /** 엔티티의 한 지점을 오른쪽 클릭(INTERACT_AT, Paper PlayerInteractAtEntityEvent). x·y·z 는 엔티티 위치에서 잰 값. false 면 취소. */
+    default boolean playerInteractAtEntity(Player p, org.domi.furnace.server.entity.Rider target, int hand, ItemStack inHand, float x, float y, float z) { return true; }
+
+    /** 다른 플레이어를 오른쪽 클릭(INTERACT). false 면 취소. */
+    default boolean playerInteractPlayer(Player p, Player target, int hand, ItemStack inHand) { return true; }
+
+    /** 갑옷 거치대 장비를 바꾸기 직전(Paper PlayerArmorStandManipulateEvent). false 면 그대로 둔다. */
+    default boolean armorStandManipulate(Player p, Entity stand, ItemStack inHand, ItemStack onStand, org.domi.furnace.server.entity.EquipmentSlot slot, int hand) { return true; }
+
+    /** {@link #entityAirChange} 의 취소. */
+    int AIR_CANCELLED = Integer.MIN_VALUE;
+
+    /** 공기를 바꾸기 직전(Paper EntityAirChangeEvent). 이벤트가 정한 값 또는 {@link #AIR_CANCELLED}. */
+    default int entityAirChange(org.domi.furnace.server.entity.Rider who, int amount) { return amount; }
+
+    /** 공기 이벤트를 듣는가 — 플레이어는 값 잠금 밖에서 불러야 해서 따로 묻는다. */
+    default boolean listensAirChange() { return false; }
+
+    /** 플레이어가 엔티티나 다른 플레이어를 그만 본다(Paper PlayerUntrackEntityEvent). */
+    default void playerUntrackEntity(Player viewer, org.domi.furnace.server.entity.Rider e) {}
+
+    /** {@link #playerUntrackEntity} 를 듣는가. */
+    default boolean listensUntrack() { return false; }
+
     /** 플레이어가 엔티티를 보기 시작한다(스폰 묶음을 보내기 바로 전, Paper PlayerTrackEntityEvent 자리). 엔티티 소유 region 스레드에서. */
-    default void playerTrackEntity(Player viewer, Entity e) {}
+    default boolean playerTrackEntity(Player viewer, org.domi.furnace.server.entity.Rider e) { return true; }
 
     /** 관찰자에게 플레이어가 다시 보이게 됐다(Paper trackAndShowEntity 의 PlayerShowEntityEvent — 지금은 프로필 교체의 재등록). 관찰자 region 스레드에서. */
     default void playerShowPlayer(Player viewer, Player shown) {}
@@ -1023,6 +1089,28 @@ public interface GameEvents {
 
     /** 플레이어가 아닌 엔티티가 차원문으로 넘어가기 직전. false 면 취소. */
     default boolean entityPortal(Entity e, String toDimension, int cause) { return true; }
+
+    /**
+     * 플레이어가 지옥문·엔드 포털로 넘어가기 직전, 도착 자리를 아는 판(Paper ServerPlayer.callPortalEvent). 이벤트가 정한 값을 돌려주고 취소면 null.
+     * 기본은 목적 차원만 묻는 판.
+     */
+    default org.domi.furnace.server.entity.PortalTravel.Exit playerPortal(Player p, org.domi.furnace.server.entity.PortalTravel.Exit exit, int cause) {
+        return playerPortal(p, exit.dimension(), cause) ? exit : null;
+    }
+
+    /** 플레이어가 아닌 엔티티의 같은 판(Paper Entity.callPortalEvent). */
+    default org.domi.furnace.server.entity.PortalTravel.Exit entityPortal(Entity e, org.domi.furnace.server.entity.PortalTravel.Exit exit, int cause) {
+        return entityPortal(e, exit.dimension(), cause) ? exit : null;
+    }
+
+    /** EntityPortalEvent 를 듣는가 — 도착 높이를 목적 차원에서 먼저 알아와야 하는 포털(엔드에서 나가기)이 본다. */
+    default boolean listensEntityPortal() { return false; }
+
+    /** 차원문 칸에 닿은 틱마다(Paper EntityPortalEnterEvent). cause 는 PORTAL_*. false 면 닿지 않은 것으로 친다. */
+    default boolean entityPortalEnter(org.domi.furnace.server.entity.Rider who, Pos pos, int cause) { return true; }
+
+    /** 지옥문 대기가 찬 순간(Paper EntityPortalReadyEvent). 갈 차원 이름("" 은 없음)을 받아 이벤트가 정한 것을 돌려준다. null 이면 취소(대기를 처음부터). */
+    default String entityPortalReady(org.domi.furnace.server.entity.Rider who, String toDimension) { return toDimension; }
 
     /** 플러그인 teleport 의 도착 위치(차원 키·좌표·회전). */
     record TeleportTarget(String dimension, double x, double y, double z, float yaw, float pitch) {}

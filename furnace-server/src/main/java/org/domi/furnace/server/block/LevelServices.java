@@ -32,6 +32,9 @@ public interface LevelServices {
     /** 그 차원 레벨의 보더 {minX, minZ, maxX, maxZ}(바닐라 server.getLevel(key).getWorldBorder()). 모르는 차원·서버 없는 레벨은 이 레벨 것. */
     default double[] borderBoundsOf(String dimension) { return borderBounds(); }
 
+    /** 그 차원 레벨의 차원 타입. 기본 차원이 아닌데 모르는 이름이면 null. */
+    default org.domi.furnace.server.world.DimensionType dimensionTypeOf(String dimension) { return org.domi.furnace.server.world.DimensionType.byLevelKey(dimension); }
+
     boolean isRaining();
 
     boolean isThundering();
@@ -336,6 +339,7 @@ public interface LevelServices {
         public boolean withinBorder(int x, int z) { return d.withinBorder(x, z); }
         public double[] borderBounds() { return d.borderBounds(); }
         public double[] borderBoundsOf(String dimension) { return d.borderBoundsOf(dimension); }
+        public org.domi.furnace.server.world.DimensionType dimensionTypeOf(String dimension) { return d.dimensionTypeOf(dimension); }
         public boolean isRaining() { return d.isRaining(); }
         public boolean isThundering() { return d.isThundering(); }
         public float rainLevel() { return d.rainLevel(); }

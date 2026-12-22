@@ -478,7 +478,16 @@ public abstract class AbstractArrow extends Projectile {
     @Override
     public void playerTouch(Player player) {
         if ((inGround || isNoPhysics()) && shakeTime <= 0) {
-            if (tryPickup(player)) {
+            ItemStack picked = null;
+            if (pickup == Pickup.ALLOWED && level.gameEvents().listensPickupArrow()) {   // Paper: 들어갈 자리가 있을 때만 PlayerPickupArrowEvent
+                ItemStack stack = getPickupItem();
+                if (!stack.isEmpty() && player.inventory().canHold(stack, 64) > 0) {
+                    var item = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), stack);
+                    if (!level.gameEvents().playerPickupArrow(player, item, this)) return;
+                    picked = item.getItem();
+                }
+            }
+            if (picked != null ? player.inventory().add(picked, false, 64, false).isEmpty() : tryPickup(player)) {
                 player.take(this, 1);
                 discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
             }

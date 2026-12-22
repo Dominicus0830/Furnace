@@ -12,7 +12,7 @@ class PaperNeverFiredEventsTest {
 
     @Test
     void neverFiredEventsExistAndStayUnbridged() throws Exception {
-        assertEquals(4, EventBridge.paperNeverFiredEvents().size());
+        assertEquals(5, EventBridge.paperNeverFiredEvents().size());
         for (String name : EventBridge.paperNeverFiredEvents()) {
             Class<? extends Event> c = Class.forName(name).asSubclass(Event.class);
             assertTrue(EventBridge.paperNeverFires(c), name);

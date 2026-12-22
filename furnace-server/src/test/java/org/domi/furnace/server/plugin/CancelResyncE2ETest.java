@@ -447,6 +447,63 @@ class CancelResyncE2ETest {
         assertEquals(0, (int) at(r -> cow[0].inLoveTime()), "사랑 상태가 되지 않는다");
     }
 
+    private void interactAt(int eid, float x, float y, float z) {
+        send(frame(0x16, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 2); b.writeFloat(x); b.writeFloat(y); b.writeFloat(z); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
+    }
+
+    /** 갑옷 거치대는 INTERACT_AT 으로만 만진다: 지점 클릭 취소도, 장비 바꾸기 취소도 거치대와 손을 그대로 둔다(Paper PlayerInteractAtEntityEvent·PlayerArmorStandManipulateEvent). */
+    @Test
+    void interactAtAndArmorStandCancelLeaveTheStandAlone() throws Exception {
+        give(HOT0, "minecraft:diamond_helmet", 1);
+        var stand = new org.domi.furnace.server.entity.ArmorStand[1];
+        int eid = at(r -> {
+            var l = r.level();
+            stand[0] = new org.domi.furnace.server.entity.ArmorStand(l, l.nextEntityId());
+            stand[0].moveTo(p.x() + 1.5, p.y(), p.z(), 0, 0);
+            l.addFreshEntity(stand[0]);
+            return stand[0].id();
+        });
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        boolean[] stop = {true, true};
+        on(org.domi.furnace.api.event.player.PlayerInteractAtEntityEvent.class, e -> { log.add("at " + e.target().type() + " " + Math.round(e.position().y() * 10)); e.setCancelled(stop[0]); });
+        on(org.domi.furnace.api.event.player.PlayerArmorStandManipulateEvent.class, e -> { log.add("stand " + e.playerItem().type() + " " + e.slot()); e.setCancelled(stop[1]); });
+        interactAt(eid, 0, 1.6f, 0);
+        until(() -> log.size() == 1, "지점 클릭 " + log);
+        tick(1);
+        assertEquals(List.of("at minecraft:armor_stand 16"), log);
+        assertEquals(1, count(HOT0));
+        stop[0] = false;
+        interactAt(eid, 0, 1.6f, 0);
+        until(() -> log.size() == 3, "장비 바꾸기 " + log);
+        tick(1);
+        assertEquals("stand minecraft:diamond_helmet HEAD", log.get(2));
+        assertEquals(1, count(HOT0), "장비 바꾸기를 취소하면 투구가 손에 남는다");
+        stop[1] = false;
+        interactAt(eid, 0, 1.6f, 0);
+        until(() -> count(HOT0) == 0, "허용하면 거치대가 쓴다");
+    }
+
+    /** Paper PlayerTrackEntityEvent: 취소하면 스폰 묶음을 보내지 않고, 사라질 때 PlayerUntrackEntityEvent 가 온다. */
+    @Test
+    void cancelledTrackHidesTheEntity() throws Exception {
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.PlayerTrackEntityEvent.class, e -> { log.add("+" + e.entity().type()); e.setCancelled(true); });
+        on(org.domi.furnace.api.event.player.PlayerUntrackEntityEvent.class, e -> log.add("-" + e.entity().type()));
+        Cow[] cow = new Cow[1];
+        out.clear();
+        at(r -> {
+            var l = r.level();
+            cow[0] = new Cow(l, l.nextEntityId());
+            cow[0].moveTo(p.x() + 1.5, p.y(), p.z(), 0, 0);
+            l.addFreshEntity(cow[0]);
+            return null;
+        });
+        until(() -> log.contains("+minecraft:cow"), "보기 시작 " + log);
+        assertTrue(none(org.domi.furnace.server.net.protocol.play.AddEntity.ID, k -> true), "취소하면 스폰을 보내지 않는다");
+        at(r -> { cow[0].discard(); return null; });
+        until(() -> log.contains("-minecraft:cow"), "그만 보기 " + log);
+    }
+
     // ------------------------------------------------------------------ 던지기·놓기로 엔티티를 만드는 아이템
 
     @Test

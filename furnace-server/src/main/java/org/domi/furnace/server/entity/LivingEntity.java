@@ -1822,6 +1822,22 @@ public abstract class LivingEntity extends Entity implements Targetable {
         else travel(xxa, yya, zza);   // btn.a(exc): isControlledByLocalInstance(→ isEffectiveAi = !NoAI)가 아니면 움직이지 않는다 — NoAI 몹은 떨어지지도 밀리지도 않는다
         tickFreezing();
         pushEntities();
+        if (level != null && level.gameEvents().listensEntityMove()) fireMove();
+    }
+
+    /** Paper EntityMoveEvent: 이 틱에 자리나 방향이 바뀌었으면. 취소면 틱 시작의 자리로, 바꿨으면 그 자리로(absMoveTo). */
+    private void fireMove() {
+        if (tracker == null || xo == x() && yo == y() && zo == z() && yRotO == yRot() && xRotO == xRot()) return;
+        var to = level.gameEvents().entityMove(this, xo, yo, zo, yRotO, xRotO);
+        if (to == null) return;
+        setPos(to.x(), to.y(), to.z());
+        setYRot(to.yaw() % 360.0F);
+        setXRot(Math.clamp(to.pitch(), -90.0F, 90.0F) % 360.0F);
+        xo = x();
+        yo = y();
+        zo = z();
+        yRotO = yRot();
+        xRotO = xRot();
     }
 
     /** 바닐라 SPEED_MODIFIER_POWDER_SNOW_ID: 얼어 있는 만큼 이동 속도를 깎는 수정자(transient — 저장하지 않는다). */

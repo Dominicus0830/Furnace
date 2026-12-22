@@ -55,6 +55,8 @@ class NaturalSpawnerTest {
         Player player;
         long day = 1000;
         boolean dark;
+        org.domi.furnace.server.plugin.GameEvents events = org.domi.furnace.server.plugin.GameEvents.NONE;
+        @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() { return events; }
 
         @Override public int getSkyLight(Pos pos) { return dark ? 0 : super.getSkyLight(pos); }
         @Override public int getBlockLight(Pos pos) { return dark ? 0 : super.getBlockLight(pos); }
@@ -115,6 +117,37 @@ class NaturalSpawnerTest {
         long monsters = level.entities().tickSnapshot().stream().filter(e -> e instanceof Monster).count();
         assertTrue(monsters > 0, "밤 평원에서 몬스터가 났다");
         assertTrue(monsters <= 70 + 8, "몬스터 상한(묶음 하나만큼 넘을 수 있다): " + monsters);
+    }
+
+    /** Paper PreCreatureSpawnEvent: 몹을 만들기 전에 묻고, 막힌 종류는 하나도 나지 않는다. */
+    @Test
+    void preCreatureSpawnCancelStopsThatType() {
+        var level = new Arena();
+        level.day = 18000;
+        level.dark = true;
+        var p = new Player(10, java.util.UUID.randomUUID(), "Sam", new org.domi.furnace.server.ConcurrentEmbeddedChannel());
+        p.vitals().env(new PlayerVitalsTest.TestEnv());
+        p.vitals().loadGameTypes(null, org.domi.furnace.server.world.GameMode.SURVIVAL, false);
+        p.applyMove(8.5, -60, 8.5, 0, 0, true);
+        level.player = p;
+        var asked = new java.util.TreeSet<String>();
+        level.events = new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public PreSpawn preCreatureSpawn(String dimension, double x, double y, double z, String type, String reason) {
+                assertEquals("NATURAL", reason);
+                asked.add(type);
+                return type.equals("minecraft:zombie") ? PreSpawn.SKIP : type.equals("minecraft:creeper") ? PreSpawn.ABORT : PreSpawn.GO;
+            }
+        };
+        var state = org.domi.furnace.server.entity.spawn.NaturalSpawner.createState(289, level.entities().tickSnapshot(), level);
+        for (int i = 0; i < 600; i++) {
+            for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 2; cz++) {
+                org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnForChunk(level, cx, cz, state, false, true, false);
+            }
+        }
+        assertTrue(asked.contains("minecraft:zombie") && asked.contains("minecraft:creeper"), asked.toString());
+        var types = level.entities().tickSnapshot().stream().map(e -> e.type().name()).collect(java.util.stream.Collectors.toSet());
+        assertFalse(types.isEmpty(), "막지 않은 몬스터는 난다");
+        assertFalse(types.contains("minecraft:zombie") || types.contains("minecraft:creeper"), types.toString());
     }
 
     private static java.util.List<String> chunkGenSpawns(long seed, int cx, int cz) {

@@ -1917,6 +1917,10 @@ public final class ServerCore {
         public boolean withinBorder(int x, int z) { return border.isWithinBounds(x, z); }
         public double[] borderBounds() { return bounds(border); }
         public double[] borderBoundsOf(String dimension) { return bounds(borderOf(dimension)); }
+        public org.domi.furnace.server.world.DimensionType dimensionTypeOf(String dimension) {
+            var w = world.otherWorld(dimension);
+            return w != null ? w.dimensionType() : org.domi.furnace.server.world.DimensionType.byLevelKey(dimension);
+        }
         public boolean isRaining() { return clock.isRaining(); }
         public boolean isThundering() { return clock.isThundering(); }
         public float rainLevel() { return clock.rainLevel(); }

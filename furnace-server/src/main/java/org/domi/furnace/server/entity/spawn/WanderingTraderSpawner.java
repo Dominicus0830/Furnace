@@ -206,6 +206,7 @@ public final class WanderingTraderSpawner {
 
     /** EntityType.spawn(level, pos, EVENT): create → 무작위 방향 → finalizeSpawn(레벨 난수) → 추가 → 주변 소리. */
     private static org.domi.furnace.server.entity.Entity spawnEvent(ChunkLevel level, String type, Pos pos) {
+        if (level.gameEvents().preCreatureSpawn(level.dimension(), pos.x(), pos.y(), pos.z(), type, "NATURAL") != org.domi.furnace.server.plugin.GameEvents.PreSpawn.GO) return null;
         if (!(Entities.create(level, type) instanceof Mob mob)) return null;
         mob.moveTo(pos.x() + 0.5, pos.y(), pos.z() + 0.5,
                 org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(level.random().nextFloat() * 360.0F), 0.0F);

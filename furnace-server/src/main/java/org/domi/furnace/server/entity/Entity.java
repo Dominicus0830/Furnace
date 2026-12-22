@@ -335,7 +335,7 @@ public abstract non-sealed class Entity implements Rider {
      * 바닐라 fudgePositionAfterSizeChange(옛 크기): 옛 몸 가운데에서 커진 만큼(+1e-6)의 상자로 새 몸이 들어갈 빈 곳을 찾아 옮긴다. 못 찾고 너비·높이가
      * 둘 다 커졌으면 높이는 옛 높이로 한 번 더(높이 1e-6 상자, 발은 1e-6 위로). 빈 곳 찾기는 이 엔티티의 블록 충돌 문맥.
      */
-    private boolean fudgePositionAfterSizeChange(float ow, float oh) {
+    boolean fudgePositionAfterSizeChange(float ow, float oh) {
         float nw = dimW, nh = dimH;
         double cx = x, cy = y + (double) oh / 2.0, cz = z;
         double dw = (double) Math.max(0.0F, nw - ow) + 1.0E-6, dh = (double) Math.max(0.0F, nh - oh) + 1.0E-6;
@@ -768,12 +768,26 @@ public abstract non-sealed class Entity implements Rider {
                 return;
             }
             if (travel != null) {
-                PortalTravel plan = portalProcess.prepareTravel(level, Traveler.of(this));
-                if (plan != null && !plan.targetDimension().equals(level.dimension()) && travel.isLevelEnabled(plan.targetDimension())
-                        && canChangeDimensions(level.dimension(), plan.targetDimension())
-                        && level.gameEvents().entityPortal(this, plan.targetDimension(), cause)) {   // 플러그인 EntityPortalEvent 취소
-                    travelAcross(plan, travel);
+                boolean[] cancelled = {false};
+                PortalTravel plan = portalProcess.prepareTravel(level, Traveler.of(this), this, cancelled);
+                if (cancelled[0]) portalProcess = null;
+                if (plan == null || plan.targetDimension().equals(level.dimension()) || !travel.isLevelEnabled(plan.targetDimension())) return;
+                if (plan.exit() == null && level.gameEvents().listensEntityPortal()) {
+                    // 엔드에서 나가는 문: 도착 높이는 목적 차원만 안다 — 거기서 정해 돌아온 뒤 묻는다(다음 틱에 떠난다)
+                    final String sourceDim = level.dimension();
+                    final EntityTasks q = apiTasks();
+                    final int why = cause;
+                    travel.travel(plan, (target, t) -> {
+                        if (t == null) return;
+                        var exit = new PortalTravel.Exit(t.newLevel().dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot(), 0, true, 0);
+                        q.schedule(() -> {
+                            if (isRemoved() || level == null || !level.dimension().equals(sourceDim)) return;
+                            askThenTravel(org.domi.furnace.server.block.types.EndPortalBlock.redirected(Traveler.of(this), exit), travel, why);
+                        }, null, 0, 0);
+                    });
+                    return;
                 }
+                askThenTravel(plan, travel, cause);
                 return;
             }
             DimensionTransition t = portalProcess.getPortalDestination(level, this);
@@ -784,6 +798,20 @@ public abstract non-sealed class Entity implements Rider {
         } else if (portalProcess.hasExpired()) {
             portalProcess = null;
         }
+    }
+
+    /** EntityPortalEvent(취소·바뀐 도착 자리·반경)를 묻고 떠난다. */
+    private void askThenTravel(PortalTravel plan, org.domi.furnace.server.block.LevelServices.DimensionTravel travel, int cause) {
+        if (plan.exit() == null) {
+            if (canChangeDimensions(level.dimension(), plan.targetDimension()) && level.gameEvents().entityPortal(this, plan.targetDimension(), cause)) travelAcross(plan, travel);
+            return;
+        }
+        PortalTravel.Exit to = level.gameEvents().entityPortal(this, plan.exit(), cause);
+        // Paper 는 엔드로 가는 문의 단상을 이벤트 앞에서 만든다 — 취소하거나 다른 곳으로 돌려도 단상은 새로 깔린다
+        if (plan.createRadius() > 0 && cause == org.domi.furnace.server.plugin.GameEvents.PORTAL_END && !plan.exit().equals(to)) travel.travel(plan, (target, t) -> { });
+        if (to == null || !isAlive() || isRemoved() || !travel.isLevelEnabled(to.dimension())) return;
+        PortalTravel go = to.equals(plan.exit()) ? plan : plan.redirect().apply(to);
+        if (go.targetDimension().equals(level.dimension()) || canChangeDimensions(level.dimension(), go.targetDimension())) travelAcross(go, travel);
     }
 
     /**
@@ -2193,7 +2221,18 @@ public abstract non-sealed class Entity implements Rider {
 
     public int getAirSupply() { return (Integer) entityData.get(DATA_AIR_SUPPLY); }
 
-    public void setAirSupply(int v) { entityData.set(DATA_AIR_SUPPLY, v); }
+    /** Paper Entity.setAirSupply: 월드에 있으면 EntityAirChangeEvent 를 부른다. 취소면 지금 값을 다시 보낸다. */
+    public void setAirSupply(int v) {
+        if (tracker != null && level != null && level.gameEvents().listensAirChange()) {
+            int amount = level.gameEvents().entityAirChange(this, v);
+            if (amount == org.domi.furnace.server.plugin.GameEvents.AIR_CANCELLED) {
+                if (getAirSupply() != v) entityData.set(DATA_AIR_SUPPLY, getAirSupply(), true);
+                return;
+            }
+            v = amount;
+        }
+        entityData.set(DATA_AIR_SUPPLY, v);
+    }
 
     public int getMaxAirSupply() { return 300; }
 

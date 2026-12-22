@@ -9,5 +9,8 @@ public interface MenuListener {
 
     void slotChanged(AbstractContainerMenu menu, int slotIndex, ItemStack stack);
 
+    /** 바뀌기 전 내용까지 아는 판(Paper ContainerListener.slotChanged 4인자). */
+    default void slotChanged(AbstractContainerMenu menu, int slotIndex, ItemStack before, ItemStack stack) { slotChanged(menu, slotIndex, stack); }
+
     default void dataChanged(AbstractContainerMenu menu, int dataIndex, int value) { }
 }

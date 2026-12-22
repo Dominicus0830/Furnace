@@ -30,7 +30,7 @@ public final class SpawnUtil {
     };
 
     /** trySpawnMob: factory 는 (level, 칸) → 놓을 준비가 된 몹(EntityType.create 의 위치·회전·finalizeSpawn 까지). 성공하면 놓은 몹, 아니면 null. */
-    public static <T extends Mob> T trySpawnMob(ChunkLevel level, Pos pos, int attempts, int xz, int yOffset, Strategy strategy, BiFunction<ChunkLevel, Pos, T> factory) {
+    public static <T extends Mob> T trySpawnMob(ChunkLevel level, Pos pos, int attempts, int xz, int yOffset, Strategy strategy, String type, String reason, BiFunction<ChunkLevel, Pos, T> factory) {
         for (int i = 0; i < attempts; i++) {
             int dx = level.random().nextIntBetweenInclusive(-xz, xz);
             int dz = level.random().nextIntBetweenInclusive(-xz, xz);
@@ -38,6 +38,9 @@ public final class SpawnUtil {
             if (!level.withinBorder(m)) continue;
             Pos found = moveToPossibleSpawnPosition(level, yOffset, m, strategy);
             if (found == null) continue;
+            var pre = level.gameEvents().preCreatureSpawn(level.dimension(), found.x(), found.y(), found.z(), type, reason);
+            if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.ABORT) return null;
+            if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.SKIP) continue;
             T e = factory.apply(level, found);
             if (e != null) {
                 if (e.checkSpawnRules(level, SpawnReason.MOB_SUMMONED) && e.checkSpawnObstruction(level)) {

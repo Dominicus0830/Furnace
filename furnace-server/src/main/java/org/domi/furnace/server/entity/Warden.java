@@ -288,6 +288,9 @@ public class Warden extends Monster implements VibrationSystem {
             if (!level.withinBorder(p)) continue;
             Pos found = moveToPossibleSpawnPosition(level, 6, p);
             if (found == null) continue;
+            var pre = level.gameEvents().preCreatureSpawn(level.dimension(), found.x(), found.y(), found.z(), "minecraft:warden", "NATURAL");
+            if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.ABORT) return false;
+            if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.SKIP) continue;
             Warden w = new Warden(level, level.nextEntityId());
             w.moveTo(found.x() + 0.5, found.y(), found.z() + 0.5, org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(r.nextFloat() * 360.0F), 0.0F);
             w.setYHeadRot(w.yRot());
