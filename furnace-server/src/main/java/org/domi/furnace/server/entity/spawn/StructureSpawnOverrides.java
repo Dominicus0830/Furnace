@@ -18,6 +18,8 @@ import org.domi.furnace.server.world.gen.structure.StructureRegistry;
 
 public final class StructureSpawnOverrides {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger("Furnace");
+
     /** StructureSpawnOverride: bounding_box(piece=조각 안, full=구조물 전체 상자 안)와 그 안에서 쓸 목록. */
     public record Override(boolean piece, List<BiomeSpawns.SpawnerData> spawns) {}
 
@@ -63,19 +65,28 @@ public final class StructureSpawnOverrides {
         Map<String, Map<MobCategory, Override>> out = new HashMap<>();
         for (var e : jsons.entrySet()) {
             if (!(e.getValue().get("spawn_overrides") instanceof JsonObject so)) continue;
-            Map<MobCategory, Override> cats = new EnumMap<>(MobCategory.class);
-            for (var c : so.entrySet()) {
-                JsonObject o = c.getValue().getAsJsonObject();
-                List<BiomeSpawns.SpawnerData> list = new ArrayList<>();
-                for (JsonElement el : o.getAsJsonArray("spawns")) {
-                    JsonObject s = el.getAsJsonObject();
-                    list.add(new BiomeSpawns.SpawnerData(s.get("type").getAsString(), s.get("weight").getAsInt(),
-                        s.get("minCount").getAsInt(), s.get("maxCount").getAsInt()));
-                }
-                cats.put(MobCategory.byKey(c.getKey()), new Override("piece".equals(o.get("bounding_box").getAsString()), List.copyOf(list)));
+            try {
+                out.put(e.getKey(), parseOne(so));
+            } catch (RuntimeException ex) {
+                // 데이터 팩의 잘못된 정의 하나가 서버 데이터 읽기를 막지 않게 — 그 구조물만 덮어쓰기 없음
+                log.error("Failed to parse the spawn_overrides of structure {}", e.getKey(), ex);
             }
-            out.put(e.getKey(), cats);
         }
         return out;
+    }
+
+    private static Map<MobCategory, Override> parseOne(JsonObject so) {
+        Map<MobCategory, Override> cats = new EnumMap<>(MobCategory.class);
+        for (var c : so.entrySet()) {
+            JsonObject o = c.getValue().getAsJsonObject();
+            List<BiomeSpawns.SpawnerData> list = new ArrayList<>();
+            for (JsonElement el : o.getAsJsonArray("spawns")) {
+                JsonObject s = el.getAsJsonObject();
+                list.add(new BiomeSpawns.SpawnerData(StructureRegistry.id(s.get("type").getAsString()), s.get("weight").getAsInt(),
+                    s.get("minCount").getAsInt(), s.get("maxCount").getAsInt()));
+            }
+            cats.put(MobCategory.byKey(c.getKey()), new Override("piece".equals(o.get("bounding_box").getAsString()), List.copyOf(list)));
+        }
+        return cats;
     }
 }

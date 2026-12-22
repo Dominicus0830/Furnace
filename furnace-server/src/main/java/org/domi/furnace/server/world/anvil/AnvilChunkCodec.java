@@ -393,9 +393,14 @@ public final class AnvilChunkCodec {
 
     // ------------------------------------------------------------------ read
 
+    /** 완성된 청크인가(Status 가 full 이거나 없음). */
+    public static boolean isFull(NbtCompound root) {
+        return !(root.tags().get("Status") instanceof String status) || status.equals("minecraft:full") || status.equals("full");
+    }
+
     /** 완성되지 않은 청크(Status ≠ full)는 null — 호출 측이 새로 생성한다. */
     public ChunkColumn fromNbt(NbtCompound root) {
-        if (root.tags().get("Status") instanceof String status && !status.equals("minecraft:full") && !status.equals("full")) {
+        if (!isFull(root)) {
             return null;
         }
         ChunkColumn col = new ChunkColumn(defaultBiome, registry.directBits(), ChunkColumn.DEFAULT_BIOME_DIRECT_BITS, minY, sectionCount);
