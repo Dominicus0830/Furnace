@@ -130,6 +130,18 @@ public final class ServerLoginContext {
         return this;
     }
 
+    /** 프록시를 거치지 않은 접속에 보이는 안내문(furnace.properties proxy-required-message, 빈 값 = 기본 문구). */
+    private volatile String proxyRequiredMessage = "";
+
+    public ServerLoginContext proxyRequiredMessage(String message) {
+        this.proxyRequiredMessage = message == null ? "" : message;
+        return this;
+    }
+
+    String proxyRequiredMessageOr(String fallback) {
+        return proxyRequiredMessage.isEmpty() ? fallback : proxyRequiredMessage;
+    }
+
     /** BungeeCord 레거시 IP 포워딩(Spigot settings.bungeecord). 켜면 핸드셰이크 주소 칸에서 실제 IP·UUID·속성을 읽는다. */
     volatile boolean bungeecord;
 

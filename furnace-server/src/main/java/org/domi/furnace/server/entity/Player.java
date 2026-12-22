@@ -3615,6 +3615,19 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 클라이언트가 알려 주는 틱당 청크 수에 맞춘 전송 속도(바닐라 PlayerChunkSender). */
     public org.domi.furnace.server.world.ChunkSendRate chunkSendRate() { return chunkSendRate; }
 
+    /** 플러그인이 정한 틱당 청크 전송 상한(0 = 없음). */
+    private volatile int chunkSendLimit;
+
+    public int chunkSendLimit() { return chunkSendLimit; }
+
+    public void chunkSendLimit(int perTick) { this.chunkSendLimit = perTick; }
+
+    /** 그 예산을 플레이어 상한으로 자른다. */
+    public int capChunkBudget(int budget) {
+        int limit = chunkSendLimit;
+        return limit > 0 ? Math.min(budget, limit) : budget;
+    }
+
     private volatile String clientBrand;
 
     /** 클라이언트가 minecraft:brand 로 알린 이름(없으면 null). */

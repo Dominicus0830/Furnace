@@ -46,13 +46,15 @@ public final class Attribute {
 
     private final int id;
     private final String name;
-    private final double base, min, max;
+    private final double base, min, vanillaMax;
+    private volatile double max;   // 보통 vanillaMax. 플러그인이 올리면 그 값(AttributeLimits)
 
     private Attribute(int id, String name, double base, double min, double max) {
         this.id = id;
         this.name = name;
         this.base = base;
         this.min = min;
+        this.vanillaMax = max;
         this.max = max;
     }
 
@@ -83,4 +85,9 @@ public final class Attribute {
     public double defaultValue() { return base; }
 
     public double sanitize(double v) { return Double.isNaN(v) ? min : Math.clamp(v, min, max); }
+
+    public double max() { return max; }
+
+    /** 상한을 바닐라와 value 가운데 큰 값으로(AttributeLimits). */
+    public void raiseMax(double value) { this.max = Math.max(vanillaMax, value); }
 }

@@ -499,6 +499,15 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public int sendViewDistance() { return p.viewDistance(); }
 
     @Override
+    public int chunkSendLimit() { return p.chunkSendLimit(); }
+
+    @Override
+    public void setChunkSendLimit(int chunksPerTick) {
+        if (chunksPerTick < 0) throw new IllegalArgumentException("chunk send limit must be 0 or more: " + chunksPerTick);
+        p.chunkSendLimit(chunksPerTick);
+    }
+
+    @Override
     public void setSendViewDistance(int chunks) {
         synchronized (p.distanceLock) {
             p.apiDistances(p.apiTickDistance(), p.apiLoadDistance(), chunks);

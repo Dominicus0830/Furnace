@@ -68,6 +68,12 @@ public interface Furnace {
     /** "여기서 부수기·놓기·공격할 수 있나" 묻기({@link org.domi.furnace.api.protection.Protection}). */
     default org.domi.furnace.api.protection.Protection protection() { throw new UnsupportedOperationException("protection"); }
 
+    /** 속성 상한 올리기({@link org.domi.furnace.api.entity.attribute.AttributeLimits}). 부르지 않으면 바닐라 범위다. */
+    default org.domi.furnace.api.entity.attribute.AttributeLimits attributeLimits() { throw new UnsupportedOperationException("attributeLimits"); }
+
+    /** 플러그인끼리 값을 함께 읽는 저장소({@link org.domi.furnace.api.service.SharedData}). */
+    default org.domi.furnace.api.service.SharedData sharedData() { throw new UnsupportedOperationException("sharedData"); }
+
     /** "1.21.1". */
     String minecraftVersion();
 
@@ -221,6 +227,9 @@ public interface Furnace {
     /** 사용자 엔티티 종류({@link org.domi.furnace.api.entity.custom.CustomEntities}) — 바닐라 바탕 종류 위에 플러그인 동작을 얹는다. */
     default org.domi.furnace.api.entity.custom.CustomEntities customEntities() { throw new UnsupportedOperationException("customEntities"); }
 
+    /** 바닐라 블록 종류의 무작위·예약 틱, 이웃 갱신, 오른쪽 클릭, 디딤에 코드를 끼운다. */
+    default org.domi.furnace.api.world.BlockHooks blockHooks() { throw new UnsupportedOperationException("blockHooks"); }
+
     /** 사용자 블록 종류({@link org.domi.furnace.api.world.custom.CustomBlocks}) — 바닐라 바탕 상태 위에 플러그인 동작을 얹는다. */
     default org.domi.furnace.api.world.custom.CustomBlocks customBlocks() { throw new UnsupportedOperationException("customBlocks"); }
 
@@ -306,6 +315,12 @@ public interface Furnace {
 
     /** 서버를 정상 종료한다(/stop 과 같다). */
     void shutdown();
+
+    /**
+     * {@link #shutdown()} 처럼 플러그인 끄기·저장을 마친 뒤 그 종료 코드(0~255)로 끝낸다. 0 이 아닌 값으로 "비정상이라 끈다"·"다시 켜 달라"를
+     * 실행 스크립트나 감시 도구에 알린다.
+     */
+    default void shutdown(int exitCode) { throw new UnsupportedOperationException("shutdown(int)"); }
 
     /**
      * 서버가 시작한 뒤 센 서버 틱 번호(바닐라 MinecraftServer.tickCount. 틱 머리에서 하나 오르며 0 부터 센다). 저장되지 않고 /tick freeze 중에도 오른다.

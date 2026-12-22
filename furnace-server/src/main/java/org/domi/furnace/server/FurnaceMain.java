@@ -222,6 +222,7 @@ public final class FurnaceMain {
         profileCache.setProfileLookups(props.onlineMode || config.bungeecord() || !config.velocitySecret().isEmpty());
         var loginContext = org.domi.furnace.server.net.ServerLoginContext.fromProperties(props, serverKeys, playerLists,
                 profileCache, Path.of("server-icon.png")).velocitySecret(config.velocitySecret()).bungeecord(config.bungeecord())
+                .proxyRequiredMessage(ConfigLoader.proxyRequiredMessage(furnaceProps))
                 .limits(org.domi.furnace.server.net.ConnectionLimits.load(furnaceProps, log::warn)
                         .withVanillaRateLimit(props.rateLimitPacketsPerSecond));
 
@@ -475,6 +476,7 @@ public final class FurnaceMain {
         core.bungeeCordForwarding(config.bungeecord());
         core.port(config.port());
         core.proxyAndLimits(config.velocitySecret(), loginContext.limits());
+        core.hideHashedSeed(ConfigLoader.hideHashedSeed(furnaceProps));
         core.worldSettings(worldSettings);   // 이름별 생성기 설정(T-222) — 플러그인 호환 계층의 createWorld 가 묻는다
         // 클라에 보내는 세트: 데이터 팩을 읽었으면 데이터 주도 레지스트리(변종·마법부여 등)를 다시 만든 것, 아니면 플러그인 바이옴·차원 타입까지
         core.registries(dataPacks != null ? dataPacks.dynamicRegistries().registries() : registries);
