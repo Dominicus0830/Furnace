@@ -211,6 +211,14 @@ public interface World {
     default Entity spawnEntityNow(String type, Location at, String reason, boolean randomizeData) { throw new UnsupportedOperationException("spawnEntityNow"); }
 
     /**
+     * Paper CraftWorld#spawn: /summon 이 아니라 종류별 생성자로 만들고, randomizeData 면 몹의 finalizeSpawn, 그다음 beforeAdd(아직 월드에 없는 엔티티), 그다음 reason 으로 넣는다.
+     * 스폰 이벤트가 취소돼도 만든 엔티티를 돌려준다(Paper 와 같다). at 칸을 가진 region 스레드에서만 된다.
+     */
+    default Entity spawnWithSetupNow(String type, Location at, String reason, boolean randomizeData, java.util.function.Consumer<Entity> beforeAdd) {
+        throw new UnsupportedOperationException("spawnWithSetupNow");
+    }
+
+    /**
      * Paper CraftWorld#strikeLightning: 번개를 만들어 LightningStrikeEvent(CUSTOM)를 거쳐 월드에 넣는다. effect 가 참이면 피해·불이 없는 보이기용.
      * 이벤트가 취소돼도 만든 번개를 돌려준다(Paper 와 같다). center 칸을 가진 region 스레드에서만 된다.
      */

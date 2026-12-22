@@ -60,6 +60,11 @@ public class FireworkRocketEntity extends Projectile {
     }
 
     /** Paper World#spawn(FIREWORK) 는 새 FireworkRocketEntity(level, x, y, z, 빈 아이템) — 빈 NBT 로 읽으면 0 이 되는 수명을 그 생성자처럼 정한다(비행 시간 1, 난수 소비 같음). */
+    public void stillForSpawn() {   // Paper World#spawn(randomizeData=false): 정해진 속도·수명
+        setDeltaMovement(0.0, 0.05, 0.0);
+        lifetime = 16;
+    }
+
     public void applyNewObjectDefaults() { lifetime = 10 + random.nextInt(6) + random.nextInt(7); }
 
     public int life() { return life; }

@@ -275,10 +275,12 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public org.bukkit.entity.Entity spawnEntity(org.bukkit.Location loc, org.bukkit.entity.EntityType type) {
-        if (type == null || type == org.bukkit.entity.EntityType.UNKNOWN) throw new IllegalArgumentException("Cannot spawn an entity of type " + type);
-        org.domi.furnace.api.entity.Entity e = handle.spawnEntityNow(type.getKey().toString(), Compat.location(loc));
-        if (e == null) throw new IllegalStateException("entity spawn was cancelled (a plugin cancelled the spawn event): " + type);
-        return Compat.entity(e);
+        return spawn0(loc, type.getEntityClass(), null, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, true);
+    }
+
+    @Override
+    public org.bukkit.entity.Entity spawnEntity(org.bukkit.Location loc, org.bukkit.entity.EntityType type, boolean randomizeData) {
+        return spawn0(loc, type.getEntityClass(), null, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, randomizeData);
     }
 
     @Override
@@ -365,16 +367,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return spawnFallingBlock(location, material.createBlockData());
     }
 
-    /** Bukkit 형 → 종류 키. Compat 이 그 형으로 감싸는 종류만. */
-    private static String spawnKey(Class<?> clazz) {
-        if (clazz == org.bukkit.entity.ArmorStand.class) return "minecraft:armor_stand";
-        if (clazz == org.bukkit.entity.Pig.class) return "minecraft:pig";
-        if (clazz == org.bukkit.entity.Arrow.class || clazz == org.bukkit.entity.TippedArrow.class) return "minecraft:arrow";
-        if (clazz == org.bukkit.entity.SpectralArrow.class) return "minecraft:spectral_arrow";
-        if (clazz == org.bukkit.entity.Trident.class) return "minecraft:trident";
-        return null;
-    }
-
     @Override
     public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz) { return spawn(location, clazz, (java.util.function.Consumer<? super T>) null); }
 
@@ -400,31 +392,51 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return spawn0(location, clazz, function, reason, randomizeData);
     }
 
-    private <T extends org.bukkit.entity.Entity> T spawn0(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
-            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, boolean randomizeData) {
-        if (location == null) throw new IllegalArgumentException("Location cannot be null");
-        if (clazz == null) throw new IllegalArgumentException("Entity class cannot be null");
-        String key = spawnKey(clazz);
-        if (key == null) {
-            if (!clazz.isInterface() || clazz.getPackageName().equals("org.bukkit.entity") && isAbstractKind(clazz)) {
-                throw new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName());
-            }
-            throw new UnsupportedFeature("World#spawn(" + clazz.getSimpleName() + ")", "there is no adapter yet that wraps this Bukkit entity type (only ArmorStand, Pig and the arrows)");
+    /** Bukkit 형 → 종류(Paper CraftEntityTypes 의 등록 표와 같다: 종류마다 getEntityClass). */
+    private static final java.util.Map<Class<?>, org.bukkit.entity.EntityType> SPAWN_TYPES = spawnTypes();
+
+    private static java.util.Map<Class<?>, org.bukkit.entity.EntityType> spawnTypes() {
+        java.util.Map<Class<?>, org.bukkit.entity.EntityType> out = new java.util.HashMap<>();
+        for (var t : org.bukkit.entity.EntityType.values()) {
+            if (t.getEntityClass() != null && t != org.bukkit.entity.EntityType.PLAYER && t != org.bukkit.entity.EntityType.FISHING_BOBBER) out.put(t.getEntityClass(), t);
         }
-        org.domi.furnace.api.entity.Entity e = handle.spawnEntityNow(key, Compat.location(location), reason.name(), randomizeData);
-        if (e == null) throw new IllegalStateException("entity spawn was cancelled (a plugin cancelled the spawn event): " + clazz.getSimpleName());
-        T out = clazz.cast(Compat.entity(e));
-        if (function != null) function.accept(out);
         return out;
     }
 
-    /** 종류가 하나로 정해지지 않는 Bukkit 형(Paper 도 소환하지 못한다). */
-    private static boolean isAbstractKind(Class<?> c) {
-        return c == org.bukkit.entity.Entity.class || c == org.bukkit.entity.LivingEntity.class || c == org.bukkit.entity.Mob.class
-                || c == org.bukkit.entity.Creature.class || c == org.bukkit.entity.Ageable.class || c == org.bukkit.entity.Breedable.class
-                || c == org.bukkit.entity.Animals.class || c == org.bukkit.entity.Steerable.class || c == org.bukkit.entity.Vehicle.class
-                || c == org.bukkit.entity.Enemy.class || c == org.bukkit.entity.Monster.class || c == org.bukkit.entity.HumanEntity.class
-                || c == org.bukkit.entity.Player.class;
+    private <T extends org.bukkit.entity.Entity> T spawn0(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
+            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, boolean randomizeData) {
+        com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
+        com.google.common.base.Preconditions.checkArgument(clazz != null, "Entity class cannot be null");
+        // Paper createEntity: 묶음 형은 대표 종류로 바꾼다
+        Class<?> target = clazz;
+        java.util.function.Consumer<org.bukkit.entity.Entity> prepare = null;
+        if (clazz == org.bukkit.entity.AbstractArrow.class) target = org.bukkit.entity.Arrow.class;
+        else if (clazz == org.bukkit.entity.AbstractHorse.class) target = org.bukkit.entity.Horse.class;
+        else if (clazz == org.bukkit.entity.Fireball.class || clazz == org.bukkit.entity.SizedFireball.class) target = org.bukkit.entity.LargeFireball.class;
+        else if (clazz == org.bukkit.entity.LingeringPotion.class) {
+            target = org.bukkit.entity.ThrownPotion.class;
+            prepare = e -> ((org.bukkit.entity.ThrownPotion) e).setItem(new org.bukkit.inventory.ItemStack(org.bukkit.Material.LINGERING_POTION, 1));
+        } else if (clazz == org.bukkit.entity.Minecart.class) target = org.bukkit.entity.minecart.RideableMinecart.class;
+        else if (clazz == org.bukkit.entity.SplashPotion.class) target = org.bukkit.entity.ThrownPotion.class;
+        else if (clazz == org.bukkit.entity.TippedArrow.class) {
+            target = org.bukkit.entity.Arrow.class;
+            prepare = e -> ((org.bukkit.entity.Arrow) e).setBasePotionType(org.bukkit.potion.PotionType.WATER);
+        }
+        org.bukkit.entity.EntityType type = SPAWN_TYPES.get(target);
+        if (type == null) {
+            if (org.bukkit.craftbukkit.entity.CraftEntity.class.isAssignableFrom(target)) {
+                throw new IllegalArgumentException(String.format("Cannot spawn an entity from its CraftBukkit implementation class '%s' use the Bukkit class instead. You can get the Bukkit representation via Entity#getType()#getEntityClass()", target.getName()));
+            }
+            throw new IllegalArgumentException("Cannot spawn an entity for " + target.getName());
+        }
+        if (!type.isEnabledByFeature(this)) throw new IllegalArgumentException("Cannot spawn an entity for " + target.getName() + " because it is not an enabled feature");
+        var before = prepare;
+        org.domi.furnace.api.entity.Entity e = handle.spawnWithSetupNow(type.getKey().toString(), Compat.location(location), reason.name(), randomizeData, made -> {
+            org.bukkit.entity.Entity bukkit = Compat.entity(made);
+            if (before != null) before.accept(bukkit);
+            if (function != null) function.accept(clazz.cast(bukkit));
+        });
+        return clazz.cast(Compat.entity(e));
     }
 
     // ---- 메타데이터(월드 UID 로)
