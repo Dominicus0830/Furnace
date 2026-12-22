@@ -16,8 +16,8 @@ import org.domi.furnace.compat.paper.RaidRef;
 /**
  * 습격 shim(Mojang 이름, 설계 docs/compat/level-shim-roots-design-2026-12-16.md 1.2). 서버 습격 한 건을 비추는 보기 — 값은 {@link RaidRef} 로 그 습격을 든
  * region 스레드에서 곧바로 읽고 쓴다(다른 스레드면 ThreadOwnershipException, Paper 도 주 스레드 밖 접근은 잘못이다). 습격이 내려가 사라졌으면 마지막 모습을 읽는다.
- * 같은 습격은 늘 같은 객체다({@link Raids} 가 번호별로 든다). 습격 틱·파도 소환·습격자 넣고 빼기·저장은 서버가 돌리므로 이 보기에는 없다(부르면 H7 덫 —
- * 서버 틱이 정답, 두 번 돌리지 않는다). 플러그인이 습격을 새로 만드는 Paper 생성자도 같다(서버 습격 목록 밖 습격은 거짓 상태).
+ * 같은 습격은 늘 같은 객체다({@link Raids} 가 번호별로 든다). 습격 틱·파도 소환·습격자 넣고 빼기·저장은 서버 습격의 같은 메서드로 보낸다(RaidCall, 12-22).
+ * 플러그인이 습격을 새로 만드는 Paper 생성자는 없다(서버 습격 목록 밖 습격은 거짓 상태).
  * 몸통이 이 클래스 메서드만 부르는 Paper 메서드(isOver·getEnchantOdds 등)는 생성기가 Paper 몸통으로 합친다.
  */
 class Raid {
@@ -139,5 +139,70 @@ class Raid {
         if (handle.isEmpty()) return null;
         var bukkit = org.domi.furnace.compat.paper.Compat.entity(handle.get());
         return bukkit instanceof org.bukkit.craftbukkit.entity.CraftEntity c && c.getHandle() instanceof Raider r ? r : null;
+    }
+
+    // ------------------------------------------------------------------ 서버 습격의 같은 이름 메서드(12-22, RaidCall)
+
+    private Object call(org.domi.furnace.api.internal.ChunkInternals.RaidCall c) {
+        return access(a -> {
+            try {
+                return org.domi.furnace.compat.nms.NmsChunks.bridge().raidCallNow(a, c);
+            } catch (IllegalArgumentException refused) {
+                throw new UnsupportedNmsCall("Raid#" + c.op(), refused.getMessage());
+            }
+        }, c.op());
+    }
+
+    private Object call(String op) { return call(new org.domi.furnace.api.internal.ChunkInternals.RaidCall(op)); }
+
+    private Object call(String op, int wave, int n, Raider raider, BlockPos pos, boolean flag) {
+        return call(new org.domi.furnace.api.internal.ChunkInternals.RaidCall(op, wave, n, raider == null ? null : raider.getUUID(),
+                pos == null ? null : new org.domi.furnace.api.world.BlockPos(pos.getX(), pos.getY(), pos.getZ()), flag));
+    }
+
+    private static BlockPos pos(Object v) {
+        return v instanceof org.domi.furnace.api.world.BlockPos p ? new BlockPos(p.x(), p.y(), p.z()) : null;
+    }
+
+    /** 바닐라 tick: 서버 습격의 틱 한 번(서버가 매 틱 도는 것에 더해 — Paper 에서 직접 부른 것과 같다). */
+    public void tick() { call("tick"); }
+
+    public void updateBossbar() { call("updateBossbar"); }
+
+    private void updatePlayers() { call("updatePlayers"); }
+
+    private void updateRaiders() { call("updateRaiders"); }
+
+    private void moveRaidCenterToNearbyVillageSection() { call("moveRaidCenterToNearbyVillageSection"); }
+
+    private boolean shouldSpawnGroup() { return (Boolean) call("shouldSpawnGroup"); }
+
+    private void spawnGroup(BlockPos pos) { call("spawnGroup", 0, 0, null, pos, false); }
+
+    private void playSound(BlockPos pos) { call("playSound", 0, 0, null, pos, false); }
+
+    private void setCenter(BlockPos pos) { call("setCenter", 0, 0, null, pos, false); }
+
+    private java.util.Optional<BlockPos> getValidSpawnPos(int proximity) { return java.util.Optional.ofNullable(pos(call("getValidSpawnPos", proximity, 0, null, null, false))); }
+
+    private BlockPos findRandomSpawnPos(int proximity, int tries) { return pos(call("findRandomSpawnPos", proximity, tries, null, null, false)); }
+
+    public void setLeader(int wave, Raider raider) { call("setLeader", wave, 0, raider, null, false); }
+
+    public void removeLeader(int wave) { call("removeLeader", wave, 0, null, null, false); }
+
+    /** 바닐라 addWaveMob. 월드에 있는 습격자만(월드 밖이면 UnsupportedNmsCall — 서버 습격은 월드의 몹을 든다). */
+    public boolean addWaveMob(int wave, Raider raider, boolean updateHealth) { return (Boolean) call("addWaveMob", wave, 0, raider, null, updateHealth); }
+
+    /** 바닐라 joinRaid. {@link #addWaveMob} 과 같은 제한. */
+    public void joinRaid(int wave, Raider raider, BlockPos pos, boolean existing) { call("joinRaid", wave, 0, raider, pos, existing); }
+
+    public void removeFromRaid(Raider raider, boolean wanderedOut) { call("removeFromRaid", 0, 0, raider, null, wanderedOut); }
+
+    /** 바닐라 save: 서버가 raids.dat 에 적는 것과 같은 태그를 더한다. */
+    public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag nbt) {
+        var t = net.minecraft.nbt.CompoundTag.fromFurnace((org.domi.furnace.api.nbt.NbtCompound) call("save"));
+        for (String k : t.getAllKeys()) nbt.put(k, t.get(k));
+        return nbt;
     }
 }

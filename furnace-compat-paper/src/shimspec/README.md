@@ -186,6 +186,10 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
 - 대상 낱말 `goal`·`goal-own`(2026-12-16·12-22, 몹 목표 클래스 전용, 설계 `docs/compat/plugin-built-goals-2026-12-22.md`): 플러그인이 Paper 몸통으로 만든 목표면
   자기 필드, 서버 목표의 보기면 서버 목표. `goal` 은 서버에 같은 이름 원시형 필드가 있어야 하고(`NmsGoalFieldTest`), `goal-own` 은 그 증명이 없는 필드다 —
   보기에서는 `NmsGoals#boundField` 가 주인 몹·엔티티·위치만 답하고 나머지는 이름을 밝혀 던진다.
+- 대상 낱말 `server`(엔티티·블록 엔티티)가 다루는 형: 원시형·UUID·열거형(12-06), `BlockPos`·`Vec3`·`Direction`·`DamageSource`·엔티티·몹 목표(12-22, 최상위 엔티티 클래스만).
+  꼴마다 `NmsEntityFields.named<꼴>`·`setNamed<꼴>` 한 쌍이 있고, 서버 쪽은 `NamedEntityFields`(플레이어는 `PlayerNamedFields`)다. 이 region 에 없는 엔티티를 쓰면 던진다.
+- 대상 낱말 `client [= 처음 값]`(2026-12-22, 설계 `docs/compat/entity-kind-fields-2026-12-22.md`): 리다이렉트가 아니라 shim 객체가 스스로 드는 진짜 필드(`@NmsClientField`).
+  **Paper 서버에서도 플러그인이 쓰기 전까지 늘 처음 값인 필드만** 적는다. PUTFIELD 하는 Paper 메서드를 모두 보고 `isClientSide` 안이거나 서버가 부르지 않는 것인지 확인한다.
 - 메서드 줄 `-> @bound`(2026-12-16, `ref` 줄 전용): 전체 껍데기 빌드(`BoundCalls`)가 그 몸통 앞에 "묶인 보기면 서버로"(`NmsBoundCalls`) 머리를 붙인다.
   바닐라에서 final 이라 보기 하위 클래스가 덮을 수 없는 메서드용(행동의 `tryStart` 등). 묶인 보기는 손 하위 클래스(`NmsBoundView`) 또는 생성자 없이 만든 바닐라 객체를
   `NmsBoundCalls.bind` 로 등록한 것. `bound` 필드는 공개 열거형도 된다(상수 이름으로 오감). 읽기 전용 객체 필드도 되는데, 값은 묶인 보기가 만든다(`Brain.sensors` — 두뇌 보기의 감지기 지도). 색인 `META-INF/furnace/bound-calls.tsv`.

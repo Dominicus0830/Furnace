@@ -69,6 +69,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected String lastDamageType = "generic";
     private long lastDamageStamp = Long.MIN_VALUE / 2;
     private Targetable lastDamageAttacker;
+    /** 바닐라 lastDamageSource(원인·직접·위치까지). 40틱 규칙은 읽는 쪽이 lastDamageStamp 로 본다. */
+    private org.domi.furnace.server.entity.damage.DamageSource lastDamageSource;
 
     /** getLastDamageSource().getEntity(): 최근 40틱 안에 입은 피해를 일으킨 쪽(없으면 null). */
     public Targetable getLastDamageAttacker() {
@@ -246,6 +248,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     private double[] pendingPos;
     /** damage_event 에 실을 명시 위치와 직접 엔티티 id(-1 없음, -2 원인만 있음 = 직접 없음, -3 hurtBySource 밖). */
     private double[] pendingEventPos;
+    private org.domi.furnace.server.entity.damage.DamageSource pendingSource;
     private int pendingDirectId = -3;
 
     /** 원인·직접 엔티티·위치를 가진 피해(/damage). 원인이 살아 있는 것이 아니면 때린 쪽 없이 직접 엔티티만 본다. */
@@ -254,12 +257,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
         // getSourcePosition: 명시 위치, 없으면 직접 엔티티(플레이어도) 위치. damage_event 에는 명시 위치만 싣는다.
         pendingPos = src.position() != null ? src.position() : src.direct() instanceof Player ? src.sourcePosition() : null;
         pendingEventPos = src.position();
+        pendingSource = src;
         pendingDirectId = src.direct() != null ? src.direct().id() : src.causing() != null ? -2 : -3;
         try {
             return hurtByVia(Damage.of(src.type()), amount, src.attacker(), src.directEntity());
         } finally {
             pendingPos = null;
             pendingEventPos = null;
+            pendingSource = null;
             pendingDirectId = -3;
         }
     }
@@ -397,9 +402,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
         Targetable prevDamageAttacker = lastDamageAttacker;
         String prevDamageType = lastDamageType;
         long prevDamageStamp = lastDamageStamp;
+        var prevDamageSource = lastDamageSource;
         lastDamageType = source.type();
         lastDamageAttacker = attacker;
         lastDamageStamp = level.gameTime();
+        lastDamageSource = pendingSource != null ? pendingSource : new org.domi.furnace.server.entity.damage.DamageSource(DamageType.byKey(source.type()),
+                attacker instanceof Rider ar ? ar : null, pendingDirect != null ? pendingDirect : attacker instanceof Rider dr ? dr : null, null);
         if (isDeadOrDying()) {
             if (!checkTotemDeathProtection(source)) {
                 if (fresh) {
@@ -418,6 +426,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             lastDamageAttacker = prevDamageAttacker;
             lastDamageType = prevDamageType;
             lastDamageStamp = prevDamageStamp;
+            lastDamageSource = prevDamageSource;
         } else {   // Paper hurt 끝: 막지 않았으면 효과마다 onMobHurt(벌레 들끓음)
             if (!activeEffects.isEmpty()) {
                 var t = org.domi.furnace.server.effect.MobEffectTriggers.Target.of(this);
@@ -721,10 +730,15 @@ public abstract class LivingEntity extends Entity implements Targetable {
      * LivingEntity.updateInvisibilityStatus: 효과가 바뀌면 투명 효과가 있을 때만 투명으로 두고(효과가 하나도 없으면 해제),
      * 몸에서 나는 효과 입자 목록을 맞춘다 — 입자는 클라이언트가 이 목록을 보고 스스로 뿌린다.
      */
-    private void updateInvisibilityStatus() {
+    protected void updateInvisibilityStatus() {
         setInvisible(!activeEffects.isEmpty() && hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY));
         updateEffectParticles();
-        syncGlowingFlag();   // 바닐라 updateGlowingStatus(같은 effectsDirty 시점에 이어서 부른다)
+    }
+
+    /** 효과가 바뀐 시점(바닐라 effectsDirty)의 갱신 둘: updateInvisibilityStatus · updateGlowingStatus. */
+    private void updateEffectStatus() {
+        updateInvisibilityStatus();
+        syncGlowingFlag();
     }
 
     /** 바닐라 updateSynchronizedMobEffectParticles / removeEffectParticles: 효과가 없으면 목록만 비우고 환경 표시는 그대로 둔다. */
@@ -738,13 +752,13 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public boolean isCurrentlyGlowing() { return hasEffect(org.domi.furnace.server.effect.MobEffect.GLOWING) || super.isCurrentlyGlowing(); }
 
     protected void onEffectAdded(org.domi.furnace.server.effect.MobEffectInstance i) {
-        updateInvisibilityStatus();
+        updateEffectStatus();
         applyEffectAttributes(i);
         i.effect().onEffectStarted(effectHost, i.amplifier());
     }
 
     protected void onEffectUpdated(org.domi.furnace.server.effect.MobEffectInstance i) {
-        updateInvisibilityStatus();
+        updateEffectStatus();
         applyEffectAttributes(i);
     }
 
@@ -847,7 +861,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     private final java.util.List<ProcessableEffect> effectsToProcess = new java.util.ArrayList<>();
 
     protected void onEffectRemoved(org.domi.furnace.server.effect.MobEffectInstance e) {
-        updateInvisibilityStatus();
+        updateEffectStatus();
         for (Object[] m : e.effect().attributeModifiers()) {
             Attribute a = Attribute.byName((String) m[0]);
             if (a != null && attributes().get(a) != null) attributes().get(a).removeModifier((String) m[1]);

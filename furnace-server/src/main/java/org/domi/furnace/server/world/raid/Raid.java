@@ -180,6 +180,9 @@ public final class Raid {
 
     public Pos center() { return center; }
 
+    /** 바닐라 Raid.setCenter. */
+    public void setCenter(Pos v) { center = v; }
+
     void level(ChunkLevel l) { this.level = l; }
 
     public ChunkLevel level() { return level; }
@@ -247,7 +250,7 @@ public final class Raid {
 
     public boolean hasMoreWaves() { return hasBonusWave() ? !hasSpawnedBonusWave() : !isFinalWave(); }
 
-    private boolean shouldSpawnGroup() {
+    public boolean shouldSpawnGroup() {
         return raidCooldownTicks == 0 && (groupsSpawned < numGroups || shouldSpawnBonusGroup()) && getTotalRaidersAlive() == 0;
     }
 
@@ -411,7 +414,7 @@ public final class Raid {
     }
 
     /** moveRaidCenterToNearbyVillageSection: 둘레 ±2 섹션 중 마을인 섹션 가운데(+8) 가장 가까운 곳으로(x → y → z 순서, 같으면 먼저). */
-    private void moveRaidCenterToNearbyVillageSection() {
+    public void moveRaidCenterToNearbyVillageSection() {
         int sx = center.x() >> 4, sy = center.y() >> 4, sz = center.z() >> 4;
         Pos best = null;
         long bd = Long.MAX_VALUE;
@@ -432,7 +435,7 @@ public final class Raid {
         if (best != null) center = best;
     }
 
-    private Pos getValidSpawnPos(int i) {
+    public Pos getValidSpawnPos(int i) {
         for (int j = 0; j < 3; j++) {
             Pos p = findRandomSpawnPos(i, 1);
             if (p != null) return p;
@@ -441,7 +444,7 @@ public final class Raid {
     }
 
     /** findRandomSpawnPos: 레벨 난수로 각도·흔들림, 지표 높이, 마을 밖(또는 i ≥ 2)이면서 파괴수가 설 수 있는 칸. */
-    private Pos findRandomSpawnPos(int i, int tries) {
+    public Pos findRandomSpawnPos(int i, int tries) {
         int k = i == 0 ? 2 : 2 - i;
         RandomSource lr = level.random();
         for (int l = 0; l < tries; l++) {
@@ -463,7 +466,7 @@ public final class Raid {
     }
 
     /** spawnGroup: 종류 순서대로 기본 수 + 추가 수(Raid 전용 난수). 첫 지도자 가능 몹이 파도 대장, 파괴수는 파도에 따라 기수를 태운다. */
-    private void spawnGroup(Pos pos) {
+    public void spawnGroup(Pos pos) {
         boolean leader = false;
         int wave = groupsSpawned + 1;
         totalHealth = 0.0F;
@@ -569,7 +572,7 @@ public final class Raid {
     public void addHeroOfTheVillage(Player p) { heroesOfTheVillage.add(p.uuid()); }
 
     /** updateRaiders: 사라졌거나 112칸 밖이면 빼고, 600틱 넘게 마을 밖에서 오래 놀면 바깥 시간을 센다(30 이면 뺀다). */
-    private void updateRaiders() {
+    public void updateRaiders() {
         List<Raider> remove = new ArrayList<>();
         for (Set<Raider> set : groupRaiderMap.values()) {
             for (Raider r : set) {
@@ -600,7 +603,7 @@ public final class Raid {
     }
 
     /** updatePlayers: 살아 있고 그 자리의 습격(getRaidAt)이 이 습격인 플레이어. */
-    private void updatePlayers() {
+    public void updatePlayers() {
         Set<Player> valid = new LinkedHashSet<>();
         level.forEachPlayer(p -> {
             if (!p.vitals().isDeadOrDying() && level.raids().getNearbyRaid(p.blockPosition(), VALID_RAID_RADIUS_SQR) == this) valid.add(p);
@@ -691,7 +694,7 @@ public final class Raid {
     }
 
     /** playSound: 각 플레이어 쪽으로 13칸 당긴 자리에서 습격 뿔피리(64칸 안이거나 보스바 대상). 씨앗은 Raid 난수. */
-    private void playSound(Pos pos) {
+    public void playSound(Pos pos) {
         long seed = random.nextLong();
         double cx = pos.x() + 0.5, cz = pos.z() + 0.5;
         level.forEachPlayer(p -> {

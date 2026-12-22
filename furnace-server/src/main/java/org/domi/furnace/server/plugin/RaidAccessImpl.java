@@ -23,6 +23,8 @@ final class RaidAccessImpl implements RaidAccess {
         this.toApi = toApi;
     }
 
+    Raid raid() { return raid; }
+
     @Override
     public RaidInfo info() { return toApi.apply(raid); }
 

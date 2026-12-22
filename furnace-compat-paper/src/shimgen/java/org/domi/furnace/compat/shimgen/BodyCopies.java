@@ -97,6 +97,8 @@ final class BodyCopies {
     private static final String SHIM_CTOR = "Lorg/domi/furnace/compat/nms/ShimCtor;";
     /** 감싸개 손 shim 의 연결 객체 필드 표지(읽기만 복사해도 된다). */
     private static final String LINKED_FIELD = "Lorg/domi/furnace/compat/nms/NmsLinkedField;";
+    /** 감싸개 손 shim 의 자기 필드 표지(명세 {@code => client} — 읽기·쓰기 몸통 모두 복사해도 된다). */
+    private static final String CLIENT_FIELD = "Lorg/domi/furnace/compat/nms/NmsClientField;";
     /** 손 조각의 ShimCtor 생성자가 컴파일 틀 전용이다(감싸개 아님) — {@code NmsFrameCtorOnly}. */
     private static final String FRAME_CTOR_ONLY = "Lorg/domi/furnace/compat/nms/NmsFrameCtorOnly;";
     private static final String FIELD_CHAIN = "Lorg/domi/furnace/compat/nms/NmsFieldChain;";
@@ -122,6 +124,7 @@ final class BodyCopies {
         final Set<String> shellMethods = new HashSet<>();          // @NmsShellMember 메서드
         final Map<String, Integer> fields = new HashMap<>();       // 이름:서술자 → 접근
         final Set<String> shellFields = new HashSet<>();
+        final Set<String> clientFields = new HashSet<>();          // @NmsClientField(shim 객체가 값을 드는 필드)
         final Set<String> linkedFields = new HashSet<>();          // @NmsLinkedField(감싸개의 연결 객체 필드)
         final Map<String, String> fieldChains = new HashMap<>();   // @NmsFieldChain: "필드:서술자|부름이름서술자" → 손 메서드 이름+서술자
     }
@@ -1850,6 +1853,7 @@ final class BodyCopies {
             return;
         }
         // 손 shim: 손으로 선언한 필드만(합치기는 인스턴스 필드를 더하지 않는다), 감싸개 클래스(ShimCtor) 는 연결 객체 필드 읽기만
+        if (m.clientFields.contains(name + ":" + desc)) return;
         if (m.shimCtor && !m.frameCtorOnly) {
             if (op != Opcodes.GETFIELD || !m.linkedFields.contains(name + ":" + desc)) d.dead("instance field of a wrapper hand shim", f.owner + "." + name + ":" + desc);
         }
@@ -2124,6 +2128,7 @@ final class BodyCopies {
                     public AnnotationVisitor visitAnnotation(String desc, boolean visible) {
                         if (desc.equals(FullShells.SHELL_MEMBER)) m.shellFields.add(k);
                         if (desc.equals(LINKED_FIELD)) m.linkedFields.add(k);
+                        if (desc.equals(CLIENT_FIELD)) m.clientFields.add(k);
                         return null;
                     }
                 };
