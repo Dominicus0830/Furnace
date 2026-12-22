@@ -254,4 +254,16 @@ class Mob {
         }
         return v;
     }
+
+    /** 바닐라 {@code Mob#dropLeash(broadcast, dropItem)}: 매인 끈을 푼다(서버 몹의 같은 메서드 — 이동 제한도 지운다). */
+    public void dropLeash(boolean broadcastPacket, boolean dropLeash) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#dropLeash");
+        furnaceMobCall("Mob#dropLeash", "dropLeash", 0, broadcastPacket, dropLeash);
+    }
+
+    /** 바닐라 {@code customServerAiStep()}: 서버 몹의 같은 가상 메서드 한 번(종류별 AI). 월드 밖은 UnsupportedNmsCall. */
+    protected void customServerAiStep() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#customServerAiStep");
+        furnaceVirtualCall("customServerAiStep");
+    }
 }

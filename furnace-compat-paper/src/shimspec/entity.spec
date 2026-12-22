@@ -98,8 +98,15 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   startRiding(Lnet/minecraft/world/entity/Entity;)Z -> @hand write
   startRiding(Lnet/minecraft/world/entity/Entity;Z)Z -> @hand write
   stopRiding() -> @hand write
+  # 탑승 끊기(2026-12-22): 서버의 같은 조작 — 하위 재선언(LivingEntity·Player·ServerPlayer)은 서버 가상 호출이 맡는다
+  stopRiding(Z)V -> @hand write
+  removeVehicle()V -> @hand write
+  removeVehicle(Z)V -> @hand write
+  stuckSpeedMultiplier:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.stuckSpeedMultiplier read=owner write
   ejectPassengers -> @hand write
   load -> @hand write
+  # 종류마다 재정의한 가상 메서드: 맨 위 몸통 하나가 서버 엔티티의 같은 가상 메서드를 부른다(하위 shim 은 다시 선언하지 않는다, 2026-12-22)
+  baseTick -> @hand write
   absMoveTo(DDDFF)V -> @hand write
   setUUID -> @hand write
   # 단순 설정(월드의 엔티티는 주인 스레드에서 서버가, 아직 월드에 없는 엔티티는 기록해 넣을 때 재생)
@@ -174,6 +181,7 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   clearEquipmentSlots => org.domi.furnace.compat.nms.NmsEntityFields.clearEquipmentSlots read=any write
   clearedEquipmentSlots => org.domi.furnace.compat.nms.NmsEntityFields.clearedEquipmentSlots read=any write
   swingTime:I => server read=owner write
+  attackStrengthTicker:I => org.domi.furnace.compat.nms.NmsEntityFields.attackStrengthTicker read=owner write
   # 걷기 애니메이션(서버 생물의 WalkAnimationState 에 묶인 보기 NmsLinkedWalkAnimation, 2026-12-19)
   walkAnimation => org.domi.furnace.compat.nms.NmsEntityFields.walkAnimation read=owner
   calculateEntityAnimation(Z)V -> @hand write
@@ -182,6 +190,8 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   brain => NmsEntityFields.brain read=owner
   getBrain -> @hand read=owner
   getLastHurtByMob -> @hand read=owner
+  aiStep -> @hand write
+  jumpFromGround -> @hand write
   isAlive -> @hand read=snapshot
   isFallFlying -> @hand read=owner
   isUsingItem -> @hand read=owner
@@ -232,6 +242,16 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   abilities:Lnet/minecraft/world/entity/player/Abilities; => NmsEntityFields.abilities read=any
   cooldowns => org.domi.furnace.compat.nms.NmsEntityFields.cooldowns read=any
   isSwimming -> @hand read=owner
+  # 서버 플레이어 값(2026-12-22): 서버의 PlayerNamedFields 표
+  lastLevelUpTime:I => org.domi.furnace.compat.nms.NmsEntityFields.lastLevelUpTime read=owner write
+  enchantmentSeed:I => org.domi.furnace.compat.nms.NmsEntityFields.enchantmentSeed read=owner write
+  timeEntitySatOnShoulder:J => org.domi.furnace.compat.nms.NmsEntityFields.timeEntitySatOnShoulder read=owner write
+  hurtDir:F => org.domi.furnace.compat.nms.NmsEntityFields.hurtDir read=owner write
+  fauxSleeping:Z => org.domi.furnace.compat.nms.NmsEntityFields.fauxSleeping read=owner write
+  takeXpDelay:I => org.domi.furnace.compat.nms.NmsEntityFields.takeXpDelay read=owner write
+  ignoreFallDamageFromCurrentImpulse:Z => org.domi.furnace.compat.nms.NmsEntityFields.ignoreFallDamageFromCurrentImpulse read=owner write
+  currentImpulseContextResetGraceTime:I => org.domi.furnace.compat.nms.NmsEntityFields.currentImpulseContextResetGraceTime read=owner write
+  lastDeathLocation:Ljava/util/Optional; => org.domi.furnace.compat.nms.NmsEntityFields.lastDeathLocation read=owner write
 class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   age:I => server read=owner write
   health:I => server read=owner write
@@ -295,6 +315,7 @@ class net.minecraft.world.entity.EquipmentSlot
   getName -> @hand pure
   getSerializedName -> @hand pure
   isArmor -> @hand pure
+  limit(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack; -> @hand pure
   byName -> @hand pure
 # 자리를 받는 바닐라 생성자(GSit 이 앉는 자리로 만든다). (EntityType, Level) 생성자는 종류 표의 클래스마다 생성기가 붙인다(몸통 종류 FRESH, 명세에 쓰지 않음)
 class net.minecraft.world.entity.decoration.ArmorStand  owner=org.domi.furnace.compat.nms.NmsEntityOwner
