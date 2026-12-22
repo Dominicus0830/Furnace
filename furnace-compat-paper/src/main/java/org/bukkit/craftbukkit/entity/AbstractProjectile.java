@@ -29,7 +29,9 @@ public abstract class AbstractProjectile extends CraftEntity implements Projecti
      */
     @Override
     public ProjectileSource getShooter() {
-        var dispenser = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), PS, org.domi.furnace.api.entity.ProjectileState::projectileDispenser, null, "Projectile#getShooter");
+        // 발사기 기록은 그 엔티티를 가진 스레드에서만 읽는다(다른 스레드에서는 주인 UUID 길 — getOwnerUniqueId 와 같다)
+        var dispenser = !org.domi.furnace.compat.paper.EntityStates.live(furnaceHandle()) ? null
+                : org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), PS, org.domi.furnace.api.entity.ProjectileState::projectileDispenser, null, "Projectile#getShooter");
         if (dispenser != null) return new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(getWorld().getBlockAt(dispenser.x(), dispenser.y(), dispenser.z()));
         UUID id = getOwnerUniqueId();
         if (id == null) return null;
