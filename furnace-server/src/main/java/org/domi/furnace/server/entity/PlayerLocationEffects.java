@@ -177,7 +177,7 @@ public final class PlayerLocationEffects {
                 if (!B.is(level.getBlockState(pos), "minecraft:water")) continue;
                 if (!Fluids.isWaterSource(level.getFluidState(pos))) continue;
                 if (!level.isUnobstructed(Shape.BLOCK.move(x, oy, z))) continue;
-                if (level.setBlockAndUpdate(pos, frosted)) level.gameEventFrom("minecraft:block_place", pos, p, frosted);
+                if (B.formBy(level, pos, frosted, p)) level.gameEventFrom("minecraft:block_place", pos, p, frosted);
             }
         }
     }

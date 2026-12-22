@@ -31,11 +31,16 @@ public final class MemoryModuleType<U> {
 
     private final String name;
     private final Codec<U> codec;
+    /** 만든 순서 번호 — 브레인이 기억을 배열로 들 때 쓰는 자리. */
+    final int index;
 
     private MemoryModuleType(String name, Codec<U> codec) {
         this.name = name;
         this.codec = codec;
+        this.index = REGISTRY.size();
     }
+
+    static int count() { return REGISTRY.size(); }
 
     public String name() { return name; }
 

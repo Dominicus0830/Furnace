@@ -339,6 +339,15 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public void endDetachedUse() { detachedUse.set(false); }
 
+    /** 월드에 없는 플레이어에게 플러그인이 새로 준 번호(바닐라 {@code Entity#setId}, 없으면 null). */
+    private volatile Integer detachedNumber;
+
+    /** 바닐라 {@code Entity#setId}: 월드에 없는 플레이어만(접속한 플레이어는 추적 표가 번호로 찾는다). */
+    public void renumberDetached(int id) {
+        if (!detached) throw new IllegalStateException("only a detached player can get another network id: " + name());
+        detachedNumber = id;
+    }
+
     /** 월드에 없는 플레이어의 자리·방향(바닐라 Entity#absMoveTo 가 이미 고른 값). 다른 플레이어에게는 쓰지 않는다. */
     public void moveDetached(double x, double y, double z, float yaw, float pitch) {
         if (!detached) throw new IllegalStateException("only a detached player is moved this way: " + name());
@@ -981,6 +990,29 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         });
     }
 
+    /**
+     * 여러 패킷을 차례대로 보낸다. 하나씩 {@link #send} 한 것과 같되 이벤트 루프 작업은 하나다(플레이어가 많을 때 한 틱에 수백 개를 보내는 길).
+     * 하나가 예외를 내도 나머지는 보낸다. 부른 뒤에는 목록을 고치면 안 된다.
+     */
+    public void sendAll(java.util.List<? extends Packet> packets) {
+        if (packets.isEmpty()) return;
+        for (int i = 0; i < packets.size(); i++) observeOutgoing(packets.get(i));
+        runOnLoop(() -> {
+            int written = 0;
+            RuntimeException failed = null;
+            for (int i = 0; i < packets.size(); i++) {
+                try {
+                    written += writeViewed(packets.get(i));
+                } catch (RuntimeException e) {
+                    if (failed == null) failed = e;
+                    else failed.addSuppressed(e);
+                }
+            }
+            if (written > 0) scheduleFlush();
+            if (failed != null) throw failed;
+        });
+    }
+
     /** 바닐라 번들 안 패킷 상한(BundlerInfo: 클라이언트가 4096 개를 넘으면 연결을 끊는다). */
     public static final int BUNDLE_MAX = org.domi.furnace.api.packet.PacketService.BUNDLE_MAX;
 
@@ -1202,7 +1234,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         });
     }
 
-    public int entityId() { return entityId; }
+    public int entityId() { return detached && detachedNumber != null ? detachedNumber : entityId; }
     /** ServerPlayer.raidOmenPosition: 습격 징조를 받은 자리(끝날 때 습격을 연다). 저장은 PlayerVitals(raid_omen_position). */
     public org.domi.furnace.server.block.Pos raidOmenPosition() { return vitals().raidOmenPosition(); }
 
@@ -1309,7 +1341,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     // ------------------------------------------------------------------ Targetable(몹이 겨냥하는 대상으로서의 플레이어)
 
-    @Override public int id() { return entityId; }
+    @Override public int id() { return entityId(); }
 
     /** 눈 높이: 잠(SLEEPING_DIMENSIONS) 0.2, 웅크림 1.27, 서기 1.62. */
     @Override public double eyeY() { return y + (fallFlying ? 0.4 : sleepingPos != null ? 0.2 : isSwimPose() || autoSpinAttackTicks > 0 ? 0.4 : isCrouchPose() ? 1.27 : 1.62); }
@@ -3425,6 +3457,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** Player.getDimensionChangingDelay: 넘어간 뒤 포털을 다시 못 쓰는 틱. */
     public static final int DIMENSION_CHANGING_DELAY = 10;
     public int portalCooldown;
+    /**
+     * ServerPlayer.isChangingDimension: 포털로 다른 차원에 옮긴 때부터 클라이언트가 그 위치를 확인(accept_teleportation)할 때까지 참. 그동안
+     * 피해를 받지 않고 포털 대기 시간이 줄지 않는다. 연결 스레드가 쓰고 region 이 읽는다.
+     */
+    public volatile boolean changingDimension;
     private PortalProcessor portalProcess;
     /** ServerPlayer.seenCredits(저장)·wonGame(크레딧 화면 중). */
     public boolean seenCredits;
@@ -3628,6 +3665,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 마지막으로 받은 이동 패킷의 이동량(블록/틱) — 던지기 속도에 더해진다(바닐라 getKnownMovement). */
     public double[] knownMovement() { return new double[] {moveDx, moveDy, moveDz}; }
+
+    /** 바닐라 setKnownMovement: 다음 이동 패킷이 덮어쓴다. */
+    public void setKnownMovement(double[] v) { moveDx = v[0]; moveDy = v[1]; moveDz = v[2]; }
+
+    /** 바닐라 setCamera(this): 관전 시점을 자기 자신으로. 소유 region 스레드. */
+    public void resetCamera() { ownerRegion.setCamera(this, null); }
 
     // ------------------------------------------------------------------ 아이템 재사용 대기(ItemCooldowns)
 

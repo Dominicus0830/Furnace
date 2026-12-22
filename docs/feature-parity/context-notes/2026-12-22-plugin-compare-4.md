@@ -6,7 +6,7 @@
 비동기 블록 읽기(게시 조각), 설정 객체 가시성, 새 월드 스폰 청크, 플레이어 `setCollidable`, adventure 옛 직렬화의 참·거짓 값, 전역 region 스케줄러 작업의 주 스레드 표시, 사라진 엔티티 NMS 설정은 조용히, 떨어진 아이템 이름, 빈 마법 부여 칸, PacketEvents 접속 오류, SQLite·MySQL 라이브러리, PlugManX 용 `pluginInit` 칸.
 
 ## 기록만 (고치지 않음)
-- squaremap 지도 그리기: moonrise `ChunkSystem` 이 껍데기만이라 실패. 청크 시스템 내부라 설계 필요.
+- squaremap 지도 그리기: moonrise `ChunkSystem` 이 껍데기만이라 실패. 청크 시스템 내부라 설계 필요. → 고침: [2026-12-22-chunk-stage-loads.md](2026-12-22-chunk-stage-loads.md)
 - ViaVersion: `ChannelInitializeListenerHolder` 가 껍데기만. netty 파이프라인 다리(PR 1415 계열) 몫.
 - BlueMap: 네더·엔드 지도 이름이 `dim_1`·`dim1`(월드 폴더 배치가 바닐라식). Paper 는 `world_nether`·`world_the_end`.
 - GrimAC: 끌 때 `CommandNode.removeCommand`(Paper 가 고친 brigadier)·`ServerConnectionListener` 채널 목록이 비어 오류. 기능에는 영향 없음.

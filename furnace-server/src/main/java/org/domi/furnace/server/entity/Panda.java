@@ -70,6 +70,14 @@ public class Panda extends Animal {
     boolean gotBamboo, didBite;
     public int rollCounter;
     private double rollX, rollZ;
+
+    /** 바닐라 rollDelta: 구르기를 시작할 때 정한 수평 속도. */
+    public double[] rollDelta() { return new double[] {rollX, 0.0, rollZ}; }
+
+    public void rollDelta(double x, double z) {
+        rollX = x;
+        rollZ = z;
+    }
     private float sitAmount, sitAmountO, onBackAmount, onBackAmountO, rollAmount, rollAmountO;
     PandaLookAtPlayerGoal lookAtPlayerGoal;
     private int sitCooldown, lieOnBackCooldown, breedUnhappyCooldown;

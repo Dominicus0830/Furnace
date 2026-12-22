@@ -10,7 +10,6 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.entity.damage.DamageType;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.DamageEvent;
-import org.domi.furnace.server.net.protocol.play.EntityEvent;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.LivingEntity")
@@ -1001,23 +1000,37 @@ public abstract class LivingEntity extends Entity implements Targetable {
      */
     public void dieFromApi() {
         setHealth(0f);
-        // 바닐라 generic 피해는 원인 엔티티가 없다 — 마지막으로 때린 쪽(lastDamageAttacker)·진행 중인 피해의 직접 원인이 die 안의 killedEntity(감염·killed 통계)로 새지 않게 잠깐 비운다.
-        // 피해 이벤트 처리기 안에서 불리면 바깥 hurt 가 이어지므로 die 뒤 되돌린다.
+        dieFrom(new org.domi.furnace.server.entity.damage.DamageSource(DamageType.byKey(Damage.GENERIC.type()), null, null, null));
+    }
+
+    /**
+     * 바닐라 {@code die(DamageSource)} 를 밖에서 직접 부른 것(NMS {@code LivingEntity#die}). 체력은 건드리지 않고 피해 이벤트·토템도 거치지 않는다.
+     * 원인·직접 엔티티·위치는 이 죽음의 것만 보인다(바깥 피해가 처리 중이면 끝난 뒤 되돌린다). 사망 소리는 Paper playDeathSound 처럼 여기서도 난다.
+     */
+    public void dieFrom(org.domi.furnace.server.entity.damage.DamageSource src) {
+        if (isRemoved() || dead || level == null) return;
         Targetable attacker = lastDamageAttacker;
         Entity direct = pendingDirect;
         int directId = pendingDirectId;
         double[] eventPos = pendingEventPos;
-        lastDamageAttacker = null;
-        pendingDirect = null;
-        pendingDirectId = -2;
-        pendingEventPos = null;
+        Object[] deathSound = pendingDeathSound;
+        lastDamageAttacker = src.attacker();
+        pendingDirect = src.directEntity();
+        pendingDirectId = src.direct() != null ? src.direct().id() : -2;
+        pendingEventPos = src.position();
+        pendingDeathSound = null;
+        String ds = isSilent() ? null : getDeathSound();
+        if (ds != null && level.gameEvents().wantsEntityDeath()) pendingDeathSound = new Object[] {ds, getSoundVolume(), getVoicePitch()};
+        else makeSound(ds);
         try {
-            org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> { die(Damage.GENERIC); return true; });   // 바깥 피해의 덧붙임도 generic 죽음에 붙지 않게
+            // 바깥 피해의 덧붙임(블록·위치 …)이 이 죽음에 붙지 않게 비우고 돈다
+            org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> { die(Damage.of(src.type())); return true; });
         } finally {
             lastDamageAttacker = attacker;
             pendingDirect = direct;
             pendingDirectId = directId;
             pendingEventPos = eventPos;
+            pendingDeathSound = deathSound;
         }
     }
 
@@ -1270,8 +1283,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public void die(Damage source) {
         if (isRemoved() || dead) return;
         var ge = level.gameEvents();
+        Targetable credit = getKillCredit();   // 바닐라는 드롭 앞에서 본다
         if (ge.wantsEntityDeath()) {
-            dieWithEvent(source, ge);
+            dieWithEvent(source, ge, credit);
             return;
         }
         // getKillCredit().awardKillScore(this, deathScore, source): lastHurtByPlayer, 없으면 lastHurtByMob
@@ -1282,7 +1296,28 @@ public abstract class LivingEntity extends Entity implements Targetable {
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DIE);   // 스컬크 촉매가 여기서 경험치를 가져간다
             dropAllDeathLoot(source);
         }
-        if (tracker != null) tracker.broadcast(new EntityEvent(id(), (byte) 3));
+        afterDeath(credit);
+    }
+
+    /** 바닐라 die 의 끝: 위더 장미 → 엔티티 이벤트 3 → DYING 자세. */
+    private void afterDeath(Targetable credit) {
+        if (credit instanceof WitherBoss) createWitherRose();
+        broadcastEntityEvent((byte) 3);
+        setPose(POSE_DYING);
+    }
+
+    /**
+     * LivingEntity.createWitherRose: 위더가 죽인 몹 자리에 위더 장미를 심고, 못 심으면(mobGriefing 끔·빈칸 아님·설 수 없음·이벤트 취소) 아이템으로 떨군다.
+     * 플레이어는 Paper 에서 장미가 없다(ServerPlayer.die 가 dead 를 켜지 않아 createWitherRose 가 바로 끝난다).
+     */
+    private void createWitherRose() {
+        if (level.gameRule("mobGriefing")) {
+            var pos = blockPosition();
+            int rose = org.domi.furnace.server.block.B.defaultState("minecraft:wither_rose");
+            if (org.domi.furnace.server.block.B.isAir(level.getBlockState(pos)) && org.domi.furnace.server.block.B.canSurvive(rose, level, pos)
+                    && org.domi.furnace.server.block.B.formBy(level, pos, rose, this)) return;
+        }
+        level.addFreshEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "wither_rose"), 1)));
     }
 
     private void awardKillCredit(Damage source) {
@@ -1310,7 +1345,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
      * (드롭·경험치·사망 소리·엔티티 이벤트 3 없음). 아니면 소리 → 점수 → entity_die → 이벤트 목록대로 드롭 → 경험치.
      * 플러그인이 손대지 않은 아이템은 미리 만든 아이템 엔티티를 그대로 넣고, 바뀌거나 새로 넣은 아이템은 몸 위치에 새로 만든다.
      */
-    private void dieWithEvent(Damage source, org.domi.furnace.server.plugin.GameEvents ge) {
+    private void dieWithEvent(Damage source, org.domi.furnace.server.plugin.GameEvents ge, Targetable credit) {
         Object[] sound = pendingDeathSound;
         pendingDeathSound = null;
         dead = true;
@@ -1358,7 +1393,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             if (spawned != null) ge.deathDrops(this, spawned);
             if (!wasExperienceConsumed() && out.droppedExp() > 0) ExperienceOrb.award(level, x(), y(), z(), out.droppedExp(), ExperienceOrb.ENTITY_DEATH, ExperienceOrb.uuidOf(damageSourceEntity()), uuid());
         }
-        if (tracker != null) tracker.broadcast(new EntityEvent(id(), (byte) 3));
+        afterDeath(credit);
     }
 
     /** 사망 이벤트를 부르기 전 드롭을 모으는 중이면 그 목록(아니면 null) — spawnAtLocation 이 아이템 엔티티를 넣지 않고 여기에 둔다. */
@@ -1468,7 +1503,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     protected void tickDeath() {
         deathTime++;
-        if (deathTime >= 20 && !isRemoved()) remove(RemovalReason.KILLED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
+        if (deathTime >= 20 && !isRemoved()) {
+            broadcastEntityEvent((byte) 60);   // 사라질 때의 흰 연기
+            remove(RemovalReason.KILLED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
+        }
     }
 
     /** LivingEntity.remove: 죽음·버림이면 효과마다 onMobRemoved(돌풍·거미줄·슬라임)를 부르고 효과를 비운 뒤(triggerOnDeathMobEffects) 뺀다. */

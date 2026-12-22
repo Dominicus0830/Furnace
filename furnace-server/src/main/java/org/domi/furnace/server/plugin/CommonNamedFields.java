@@ -5,15 +5,25 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import org.domi.furnace.server.entity.AABB;
+import org.domi.furnace.server.entity.AbstractArrow;
 import org.domi.furnace.server.entity.AreaEffectCloud;
+import org.domi.furnace.server.entity.Creeper;
 import org.domi.furnace.server.entity.Entity;
 import org.domi.furnace.server.entity.EquipmentSlot;
+import org.domi.furnace.server.entity.Interaction;
 import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.entity.LightningBolt;
 import org.domi.furnace.server.entity.LivingEntity;
+import org.domi.furnace.server.entity.Mooshroom;
+import org.domi.furnace.server.entity.Panda;
+import org.domi.furnace.server.entity.Player;
+import org.domi.furnace.server.entity.Rider;
+import org.domi.furnace.server.entity.ZombieVillager;
 
 /**
  * 서버가 같은 이름·같은 꼴의 필드로 들지 않는 엔티티 값(12-22): {@link NamedEntityFields} 가 반사로 풀기 전에 이 표를 먼저 본다.
  * 꼴 — 경계 상자 {@code double[6]}, 처음 자리 {@code double[3]}(모르면 null), 물약 내용은 바닐라 저장 꼴 SNBT, 마지막으로 알린 장비는 칸마다 한 줄.
+ * 번호·UUID 여럿은 쉼표로 이은 글, 거래는 {@code List<MerchantRecipe>}, 소문은 저장 꼴 SNBT 이고 없으면 모두 null.
  * {@code LivingEntity#effectsDirty} 는 서버가 효과를 바꿀 때마다 곧바로 갱신해 늘 거짓이다 — 참을 쓰면 그 갱신(투명·발광·입자)을 지금 한 번 한다.
  */
 final class CommonNamedFields {
@@ -54,6 +64,7 @@ final class CommonNamedFields {
             if (d != null && d.length != 3) throw new IllegalArgumentException("Entity#spawnOrigin takes x, y, z");
             e.spawnOrigin(d);
         });
+        put("LivingEntity#health", LivingEntity.class, LivingEntity::health, (e, v) -> e.setHealth((Float) v));   // 바닐라 setHealth: 값만(0 이어도 죽음 처리는 없다)
         put("LivingEntity#effectsDirty", LivingEntity.class, e -> false, (e, v) -> {
             if ((Boolean) v) e.updateEffectStatus();
         });
@@ -63,6 +74,82 @@ final class CommonNamedFields {
         }
         put("AreaEffectCloud#potionContents", AreaEffectCloud.class, e -> ApiNbt.toApi(e.potionContentsTag()).toString(),
                 (e, v) -> e.potionContentsTag(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) org.domi.furnace.api.nbt.Snbt.parse((String) v))));
+    }
+
+    static {
+        put("AbstractArrow#piercingIgnoreEntityIds", AbstractArrow.class, a -> join(a.piercedEntityIds()),
+                (a, v) -> a.piercedEntityIds(v == null ? null : new java.util.HashSet<>(split((String) v, Integer::valueOf))));
+        put("AbstractArrow#piercedAndKilledEntities", AbstractArrow.class, a -> a.piercedAndKilled() == null ? null : uuids(a.piercedAndKilled()),
+                (a, v) -> a.piercedAndKilled(v == null ? null : split((String) v, id -> rider(a, id))));
+        put("LightningBolt#hitEntities", LightningBolt.class, b -> uuids(b.hitEntities()), null);
+        put("Creeper#entityIgniter", Creeper.class, Creeper::igniterUuid, (c, v) -> c.entityIgniter = v == null ? null : rider(c, v.toString()));
+        put("Interaction#attack", Interaction.class, i -> action(i.lastAttackPlayer(), i.lastAttackTime()), (i, v) -> action((String) v, i::lastAttack));
+        put("Interaction#interaction", Interaction.class, i -> action(i.lastInteractionPlayer(), i.lastInteractionTime()), (i, v) -> action((String) v, i::lastInteraction));
+        put("Panda#rollDelta", Panda.class, Panda::rollDelta, (p, v) -> p.rollDelta(((double[]) v)[0], ((double[]) v)[2]));
+        put("ZombieVillager#tradeOffers", ZombieVillager.class, z -> z.offers() == null ? null
+                : z.offers().stream().map(o -> EntityHandle.MerchantHandle.toApi(o, Items.ALL)).toList(), (z, v) -> {
+            if (v == null) {
+                z.setOffers(null);
+                return;
+            }
+            var offers = new org.domi.furnace.server.trade.MerchantOffers();
+            for (Object r : (java.util.List<?>) v) offers.add(EntityHandle.MerchantHandle.toServer((org.domi.furnace.api.entity.MerchantRecipe) r, Items.ALL));
+            z.setOffers(offers);
+        });
+        // 소문은 목록이라 {v: [...]} 로 싸서 오간다
+        put("ZombieVillager#gossips", ZombieVillager.class, z -> {
+            if (z.gossips() == null) return null;
+            var box = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+            box.putList("v", z.gossips());
+            return ApiNbt.toApi(box).toString();
+        }, (z, v) -> z.setGossips(v == null ? null
+                : ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) org.domi.furnace.api.nbt.Snbt.parse((String) v)).getList("v")));
+        put("MushroomCow#stewEffects", Mooshroom.class, m -> m.stewEffectEntries() == null ? null
+                : join(m.stewEffectEntries().stream().map(e -> e.getKey() + "=" + e.getValue()).toList()),
+                (m, v) -> m.setStewEffectEntries(v == null ? null : split((String) v, e -> {
+                    int at = e.indexOf('=');
+                    return Map.entry(e.substring(0, at), Integer.valueOf(e.substring(at + 1)));
+                })));
+    }
+
+    /** 거래 아이템 이름표(처음 쓸 때 한 번 읽는다). */
+    private static final class Items {
+        static final org.domi.furnace.server.world.ItemRegistry ALL = org.domi.furnace.server.world.ItemRegistry.load("items/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt");
+    }
+
+    private static String join(java.util.Collection<?> values) {
+        return values == null ? null : values.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+    }
+
+    private static <T> java.util.List<T> split(String joined, Function<String, T> of) {
+        var out = new java.util.ArrayList<T>();
+        if (!joined.isEmpty()) for (String s : joined.split(",")) out.add(of.apply(s));
+        return out;
+    }
+
+    private static String uuids(java.util.List<Rider> riders) {
+        return join(riders.stream().map(r -> r instanceof Player p ? p.uuid() : ((Entity) r).uuid()).toList());
+    }
+
+    /** 이 엔티티의 레벨이 보는 엔티티·플레이어. 못 찾으면 IllegalArgumentException(조용히 빼지 않는다). */
+    private static Rider rider(Entity near, String uuid) {
+        var id = java.util.UUID.fromString(uuid);
+        if (near.level().getTargetableByUuid(id) instanceof Rider r) return r;
+        Entity e = near.level().entities().get(id);
+        if (e == null) throw new IllegalArgumentException("no entity " + id + " in this region");
+        return e;
+    }
+
+    /** 상호작용 기록 하나: "UUID 게임시각". */
+    private static String action(java.util.UUID player, long time) { return player == null ? null : player + " " + time; }
+
+    private static void action(String value, java.util.function.ObjLongConsumer<java.util.UUID> to) {
+        if (value == null) {
+            to.accept(null, 0L);
+            return;
+        }
+        int at = value.indexOf(' ');
+        to.accept(java.util.UUID.fromString(value.substring(0, at)), Long.parseLong(value.substring(at + 1)));
     }
 
     private CommonNamedFields() {}

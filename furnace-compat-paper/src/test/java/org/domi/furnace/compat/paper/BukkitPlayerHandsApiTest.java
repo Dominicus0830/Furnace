@@ -27,6 +27,27 @@ class BukkitPlayerHandsApiTest {
         return f.join();
     }
 
+    /** 다른 스레드가 손에 넣고 바로 던지면 넣은 것이 던져진다(넣기와 던지기가 다른 줄에 서서 빈손으로 보던 간헐 실패). */
+    @Test
+    void dropRightAfterSettingTheHandFromAnotherThreadSeesTheNewItem() throws Exception {
+        try (FurnaceTestServer s = FurnaceTestServer.builder().failFast(false).start()) {
+            this.server = s;
+            TestPlayer tp = server.join("Rhea");
+            server.awaitPlayersTicking();
+            server.tick(2);
+            Player p = Compat.player(tp.player());
+            for (int i = 0; i < 20; i++) {
+                p.getInventory().setItemInMainHand(new ItemStack(Material.STONE, 5));
+                var dropped = tp.player().dropSelected(false);
+                Thread.sleep(5);   // 틱 전에 region 이 받은 작업을 비울 틈
+                for (int t = 0; t < 200 && !dropped.isDone(); t++) server.tick(1);
+                assertTrue(server.await(dropped), "넣은 것보다 먼저 돌았다");
+                server.tick(1);
+                assertEquals(4, p.getInventory().getItemInMainHand().getAmount());
+            }
+        }
+    }
+
     @Test
     void dropItemThrowsOneOrAllFromTheHand() throws Exception {
         try (FurnaceTestServer s = FurnaceTestServer.builder().failFast(false).start()) {

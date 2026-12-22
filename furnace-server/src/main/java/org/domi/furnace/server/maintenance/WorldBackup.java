@@ -142,7 +142,7 @@ public final class WorldBackup {
         if (Files.exists(staging)) throw new IOException(Lang.t("backup.staging-exists", staging));
         log.info(Lang.t("backup.started", reason, name));
         List<World> worlds = hooks.worlds();
-        // 백업할 월드 폴더(주 월드 + 추가 월드). 네더·엔드는 주 월드 폴더 안(DIM-1, DIM1)이다.
+        // 백업할 월드 폴더(주 월드 + 추가 월드). 네더·엔드는 자기 폴더(<level>_nether, <level>_the_end)다.
         java.util.LinkedHashSet<Path> roots = new java.util.LinkedHashSet<>();
         roots.add(hooks.mainWorldDir().toAbsolutePath().normalize());
         for (World w : worlds) roots.add(w.levelRoot().toAbsolutePath().normalize());

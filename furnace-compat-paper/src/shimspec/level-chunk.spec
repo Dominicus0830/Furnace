@@ -121,6 +121,8 @@ ref net.minecraft.util.profiling.ProfilerFiller
 ref net.minecraft.util.profiling.InactiveProfiler
   INSTANCE
 class net.minecraft.world.level.Level
+  # 물리 갱신이 스택을 넘친 자리(감시 스레드가 읽는 진단 값): 쓰는 몸통도 읽는 몸통도 껍데기 쪽이라 평범한 정적 필드
+  lastPhysicsProblem = null
   levelData:Lnet/minecraft/world/level/storage/WritableLevelData; => NmsLevelFields.levelData read=any
   # Paper 표지: 월드별 pvp — 서버 월드 값(World.isPvp/setPvp)을 읽고 쓴다(설계 level-shim-roots-design 2.1)
   pvpMode:Z => NmsLevelFields.pvpMode port write   # 서버 setPvp 는 아무 스레드라 접근자 검사가 필요 없다
@@ -177,3 +179,8 @@ ref net.minecraft.world.level.Level$ExplosionInteraction
   TNT
   TRIGGER
   STANDARD
+# 풀·잎 색 표: 서버에는 색 그림이 없어 바닐라 서버도 0 으로 찬 표에서 시작한다(init 이 바꾼다)(12-22)
+class net.minecraft.world.level.GrassColor
+  pixels = new int[65536]
+class net.minecraft.world.level.FoliageColor
+  pixels = new int[65536]

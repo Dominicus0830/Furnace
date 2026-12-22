@@ -178,6 +178,18 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
         partyParrot = playing;
     }
 
+    /** 날갯짓 상태(바닐라 이름 그대로). flapSpeed 는 다음 날갯짓까지의 거리(nextFlap)를 정한다. */
+    private float flap, flapSpeed, oFlapSpeed, oFlap, flapping = 1.0F, nextFlap = 1.0F;
+
+    @Override
+    protected boolean isFlapping() { return flyDist > nextFlap; }
+
+    @Override
+    protected void onFlap() {
+        playSound("entity.parrot.fly", 0.15F, 1.0F);
+        nextFlap = flyDist + flapSpeed / 2.0F;
+    }
+
     @Override
     protected void aiStep() {
         if (jukebox == null || !closerToCenterThan(jukebox, 3.46)
@@ -187,7 +199,13 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
         }
         if (level.random().nextInt(400) == 0) imitateNearbyMobs();
         super.aiStep();
+        oFlap = flap;
+        oFlapSpeed = flapSpeed;
+        flapSpeed = Math.clamp(flapSpeed + (onGround() || isPassenger() ? -1.0F : 4.0F) * 0.3F, 0.0F, 1.0F);
+        if (!onGround() && flapping < 1.0F) flapping = 1.0F;
+        flapping *= 0.9F;
         if (!onGround() && vy() < 0.0) setDeltaMovement(vx(), vy() * 0.6, vz());
+        flap += flapping * 2.0F;
     }
 
     /** Vec3i.closerToCenterThan(position, distance): 칸 가운데와 이 몹의 거리가 distance 보다 작다. */

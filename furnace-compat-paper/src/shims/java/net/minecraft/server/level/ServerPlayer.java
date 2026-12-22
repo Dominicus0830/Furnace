@@ -390,12 +390,14 @@ class ServerPlayer {
      * Paper 는 이벤트를 내고 모드·능력을 바꾼 뒤 connection(null)에 모드 패킷을 보내다 NullPointerException 을 낸다.
      */
     public boolean setGameMode(net.minecraft.world.level.GameType gameMode) {
-        if (furnaceDetached) {
-            if (java.util.Objects.requireNonNull(gameMode, "gameMode") == net.minecraft.world.level.GameType.DEFAULT_MODE) return false;
-            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#setGameMode", "a player that is not in a world has no connection to send"
-                    + " the game mode to (Paper throws NullPointerException after the change event)");
-        }
-        return getBukkitEntity().furnaceHandle().setGameMode(org.domi.furnace.api.entity.GameMode.valueOf(gameMode.name()));
+        return setGameMode(gameMode, org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.UNKNOWN, null) != null;
+    }
+
+    /** Paper setGameMode(모드, 까닭, 취소 문구): 바꿨으면 그 이벤트, 같은 모드였거나 취소되면 null. 아무 스레드. */
+    public org.bukkit.event.player.PlayerGameModeChangeEvent setGameMode(net.minecraft.world.level.GameType gameMode,
+            org.bukkit.event.player.PlayerGameModeChangeEvent.Cause cause, net.kyori.adventure.text.Component message) {
+        var e = org.domi.furnace.compat.nms.NmsGameModes.change(this, gameMode, cause, message, true);
+        return e == null || e.isCancelled() ? null : e;
     }
 
     private volatile net.minecraft.world.entity.player.Abilities furnaceAbilities;

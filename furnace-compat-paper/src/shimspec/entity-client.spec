@@ -16,6 +16,7 @@ class net.minecraft.world.entity.ambient.Bat  owner=org.domi.furnace.compat.nms.
   flyAnimationState => client = new net.minecraft.world.entity.AnimationState()
   restAnimationState => client = new net.minecraft.world.entity.AnimationState()
 class net.minecraft.world.entity.monster.breeze.Breeze  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  jumpTrailStartedTick:I => client
   idle => client = new net.minecraft.world.entity.AnimationState()
   slide => client = new net.minecraft.world.entity.AnimationState()
   slideBack => client = new net.minecraft.world.entity.AnimationState()

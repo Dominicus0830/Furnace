@@ -121,6 +121,7 @@ public final class Crossbow {
             if (isFirework(ammo)) {
                 var rocket = new FireworkRocketEntity(shooter.level(), shooter.level().nextEntityId(), shooter.x(), shooter.eyeY() - 0.15F, shooter.z(), ammo);
                 rocket.setOwner(shooter);
+                rocket.spawnedBy(shooter.uuid());
                 rocket.setShotAtAngle(true);
                 proj = rocket;
             } else {

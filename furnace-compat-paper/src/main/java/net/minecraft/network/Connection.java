@@ -63,6 +63,8 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** 이 연결을 쓰는 서버 쪽 처리자. 접속이 열릴 때 만든 연결은 게임에 들어가기 전까지 null. */
     private volatile PacketListener packetListener;
     private final VirtualChannel virtual;
+    /** 바닐라: 아직 안 이어진 연결이 이어지면 할 일(Paper 몸통 runOnceConnected·flushQueue 가 쓴다). 이 shim 의 연결은 이미 이어져 있어 끊긴 뒤에만 쌓인다. */
+    private final java.util.Queue<?> pendingActions = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     /** 호환 모듈 전용. */
     protected Connection() { this((PacketListener) null); }
@@ -476,6 +478,9 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         }
         submit(packet, listener);
     }
+
+    /** 바닐라 sendPacket: 대기열을 거치지 않고 바로 보낸다(대기열에서 꺼낸 패킷도 이 길로 나간다). 여기서는 {@link #send} 와 같다. */
+    private void sendPacket(Packet<?> packet, PacketSendListener listener, boolean flush) { send(packet, listener, flush); }
 
     /** 이 패킷을 이 연결에서 실제로 내보내는 작업. 패킷 라이브러리가 필드를 읽고 바꿀 수 있게 이름 있는 클래스·비 final 필드다. */
     private static final class Send implements Runnable {

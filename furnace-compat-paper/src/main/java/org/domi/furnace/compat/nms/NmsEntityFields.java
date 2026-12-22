@@ -1227,6 +1227,56 @@ public final class NmsEntityFields {
         setNamed(self, "ServerPlayer#enteredNetherPosition", value == null ? null : new double[] {value.x, value.y, value.z});
     }
 
+    // 플레이어 자체 값(2026-12-22): 서버의 PlayerNamedFields 표
+    public static boolean wasUnderwater(net.minecraft.world.entity.player.Player self) { return (Boolean) named(self, "Player#wasUnderwater"); }
+
+    public static void wasUnderwater(net.minecraft.world.entity.player.Player self, boolean value) { setNamed(self, "Player#wasUnderwater", value); }
+
+    public static boolean reducedDebugInfo(net.minecraft.world.entity.player.Player self) { return (Boolean) named(self, "Player#reducedDebugInfo"); }
+
+    public static void reducedDebugInfo(net.minecraft.world.entity.player.Player self, boolean value) { setNamed(self, "Player#reducedDebugInfo", value); }
+
+    /** {@code Player.flyingFallDamage}: 서버는 정하지 않음을 null 로 든다. */
+    public static net.kyori.adventure.util.TriState flyingFallDamage(net.minecraft.world.entity.player.Player self) {
+        return net.kyori.adventure.util.TriState.byBoolean((Boolean) named(self, "Player#flyingFallDamage"));
+    }
+
+    public static void flyingFallDamage(net.minecraft.world.entity.player.Player self, net.kyori.adventure.util.TriState value) { setNamed(self, "Player#flyingFallDamage", value.toBoolean()); }
+
+    /** {@code Player.currentExplosionCause}: 서버 값의 UUID 를 레벨에서 찾는다(없거나 월드 밖이면 null). */
+    public static net.minecraft.world.entity.Entity currentExplosionCause(net.minecraft.world.entity.player.Player self) {
+        net.minecraft.world.entity.Entity[] held = new net.minecraft.world.entity.Entity[1];
+        if (self.furnaceDetachedRef("Player#currentExplosionCause", held)) return held[0];
+        return named(self, "Player#currentExplosionCause") instanceof java.util.UUID id && self.level() instanceof net.minecraft.server.level.ServerLevel l ? l.getEntity(id) : null;
+    }
+
+    public static void currentExplosionCause(net.minecraft.world.entity.player.Player self, net.minecraft.world.entity.Entity value) {
+        setNamed(self, "Player#currentExplosionCause", value == null ? null : value.getUUID());
+        self.furnaceRememberDetachedRef("Player#currentExplosionCause", value);
+    }
+
+    public static net.minecraft.world.phys.Vec3 currentImpulseImpactPos(net.minecraft.world.entity.player.Player self) { return vec((double[]) named(self, "Player#currentImpulseImpactPos")); }
+
+    public static void currentImpulseImpactPos(net.minecraft.world.entity.player.Player self, net.minecraft.world.phys.Vec3 value) { setNamed(self, "Player#currentImpulseImpactPos", doubles(value)); }
+
+    public static net.minecraft.world.phys.Vec3 lastKnownClientMovement(net.minecraft.server.level.ServerPlayer self) { return vec((double[]) named(self, "ServerPlayer#lastKnownClientMovement")); }
+
+    public static void lastKnownClientMovement(net.minecraft.server.level.ServerPlayer self, net.minecraft.world.phys.Vec3 value) { setNamed(self, "ServerPlayer#lastKnownClientMovement", doubles(value)); }
+
+    public static net.minecraft.world.phys.Vec3 levitationStartPos(net.minecraft.server.level.ServerPlayer self) { return vec((double[]) named(self, "ServerPlayer#levitationStartPos")); }
+
+    public static void levitationStartPos(net.minecraft.server.level.ServerPlayer self, net.minecraft.world.phys.Vec3 value) { setNamed(self, "ServerPlayer#levitationStartPos", doubles(value)); }
+
+    public static net.minecraft.world.phys.Vec3 startingToFallPosition(net.minecraft.server.level.ServerPlayer self) { return vec((double[]) named(self, "ServerPlayer#startingToFallPosition")); }
+
+    public static void startingToFallPosition(net.minecraft.server.level.ServerPlayer self, net.minecraft.world.phys.Vec3 value) { setNamed(self, "ServerPlayer#startingToFallPosition", doubles(value)); }
+
+    public static net.minecraft.world.phys.Vec3 enteredLavaOnVehiclePosition(net.minecraft.server.level.ServerPlayer self) { return vec((double[]) named(self, "ServerPlayer#enteredLavaOnVehiclePosition")); }
+
+    public static void enteredLavaOnVehiclePosition(net.minecraft.server.level.ServerPlayer self, net.minecraft.world.phys.Vec3 value) { setNamed(self, "ServerPlayer#enteredLavaOnVehiclePosition", doubles(value)); }
+
+    private static double[] doubles(net.minecraft.world.phys.Vec3 v) { return v == null ? null : new double[] {v.x, v.y, v.z}; }
+
     private static net.minecraft.world.phys.Vec3 vec(double[] v) { return v == null ? null : new net.minecraft.world.phys.Vec3(v[0], v[1], v[2]); }
 
     /** {@code LivingEntity.attackStrengthTicker}: 플레이어만 바닐라가 올리고 지운다. 다른 생물은 아무도 바꾸지 않는 칸이라 쓴 값 그대로(처음 0). */

@@ -43,6 +43,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   origin => org.domi.furnace.compat.nms.NmsEntityCommonFields.origin read=owner write
   originWorld => org.domi.furnace.compat.nms.NmsEntityCommonFields.originWorld read=owner write
   visibleByDefault => org.domi.furnace.compat.nms.NmsEntityCommonFields.visibleByDefault read=owner write
+  packetPositionCodec => org.domi.furnace.compat.nms.NmsEntityCommonFields.packetPositionCodec read=any
+  setId(I)V -> @hand write
   pistonDeltas => org.domi.furnace.compat.nms.NmsEntityCommonFields.pistonDeltas read=owner
   spawnedViaMobSpawner:Z => server read=owner write
   fromNetherPortal:Z => server read=owner write
@@ -219,6 +221,7 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   getLastHurtByMob -> @hand read=owner
   aiStep -> @hand write
   jumpFromGround -> @hand write
+  die(Lnet/minecraft/world/damagesource/DamageSource;)V -> @hand write
   tickEffects -> @hand write
   refreshDirtyAttributes -> @hand write
   removeEffectNoUpdate(Lnet/minecraft/core/Holder;Lorg/bukkit/event/entity/EntityPotionEffectEvent$Cause;)Lnet/minecraft/world/effect/MobEffectInstance; -> @hand write
@@ -288,6 +291,7 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   DATA_SHOULDER_LEFT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_LEFT")
   DATA_SHOULDER_RIGHT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_RIGHT")
   # <<< 엔티티 데이터 칸 상수
+  fishing => org.domi.furnace.compat.nms.NmsMobValueFields.fishing read=owner write
   # 바닐라 정적 상수(플러그인 하위 클래스가 getDefaultDimensions 에서 쓴다 — GSit): Player 의 서 있는 몸 크기·눈 높이·탈것 붙임 자리. 값은 바닐라 클래스 초기화와 같다
   STANDING_DIMENSIONS = org.domi.furnace.compat.nms.NmsEntityFields.standingDimensions()
   containerMenu => org.domi.furnace.compat.nms.NmsEntityFields.containerMenu read=any write
@@ -310,6 +314,11 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   ignoreFallDamageFromCurrentImpulse:Z => org.domi.furnace.compat.nms.NmsEntityFields.ignoreFallDamageFromCurrentImpulse read=owner write
   currentImpulseContextResetGraceTime:I => org.domi.furnace.compat.nms.NmsEntityFields.currentImpulseContextResetGraceTime read=owner write
   lastDeathLocation:Ljava/util/Optional; => org.domi.furnace.compat.nms.NmsEntityFields.lastDeathLocation read=owner write
+  wasUnderwater:Z => org.domi.furnace.compat.nms.NmsEntityFields.wasUnderwater read=owner write
+  reducedDebugInfo:Z => org.domi.furnace.compat.nms.NmsEntityFields.reducedDebugInfo read=owner write
+  flyingFallDamage:Lnet/kyori/adventure/util/TriState; => org.domi.furnace.compat.nms.NmsEntityFields.flyingFallDamage read=owner write
+  currentImpulseImpactPos:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.currentImpulseImpactPos read=owner write
+  currentExplosionCause:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsEntityFields.currentExplosionCause read=owner write
 class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   age:I => server read=owner write
   health:I => server read=owner write
@@ -497,3 +506,5 @@ ref net.minecraft.world.entity.WalkAnimationState
   position()F
   position(F)F
   isMoving
+ref net.minecraft.network.protocol.game.VecDeltaCodec   # Entity.packetPositionCodec
+  <init>()V

@@ -24,7 +24,7 @@ public final class PoiCompetitorScan {
                     List<Targetable> nearby = villager.getBrain().getMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES).get();
                     Villager winner = villager;
                     for (Targetable t : nearby) {
-                        if (t instanceof Villager v && v != villager && v.isAlive() && competesForSameJobsite(jobSite, type, v)) winner = selectWinner(winner, v);
+                        if (t instanceof Villager v && v != villager && present(v, MemoryModuleType.JOB_SITE) && v.isAlive() && competesForSameJobsite(jobSite, type, v)) winner = selectWinner(winner, v);
                     }
                 }
                 return true;

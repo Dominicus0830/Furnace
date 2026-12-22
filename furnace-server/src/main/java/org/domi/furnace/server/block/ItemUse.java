@@ -923,7 +923,10 @@ public final class ItemUse {
         int f = hit.face();
         var rocket = new org.domi.furnace.server.entity.FireworkRocketEntity(cl, cl.nextEntityId(),
                 hit.x() + Dir.DX[f] * 0.15, hit.y() + Dir.DY[f] * 0.15, hit.z() + Dir.DZ[f] * 0.15, stack);
-        if (player.handle() instanceof org.domi.furnace.server.entity.Targetable t) rocket.setOwner(t);
+        if (player.handle() instanceof org.domi.furnace.server.entity.Targetable t) {
+            rocket.setOwner(t);
+            if (t instanceof org.domi.furnace.server.entity.Player pl) rocket.spawnedBy(pl.uuid());
+        }
         boolean consume = true;
         if (player.handle() instanceof org.domi.furnace.server.entity.Player pl) {   // Paper PlayerLaunchProjectileEvent: 월드에 넣기 전
             var launch = cl.gameEvents().playerLaunchProjectile(pl, stack, rocket);

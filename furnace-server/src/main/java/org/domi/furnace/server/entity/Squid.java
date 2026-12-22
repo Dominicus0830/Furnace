@@ -25,6 +25,8 @@ public class Squid extends WaterAnimal {
     private float tentacleSpeed;
     private float speed;
     private float rotateSpeed;
+    /** 몸통 앞뒤 기울기(도). 바닐라 서버도 계산한다 — 먹물이 나가는 방향에 쓴다. */
+    private float xBodyRot, xBodyRotO;
     private float tx, ty, tz;
 
     public Squid(ChunkLevel level, int id) { this(EntityType.SQUID, level, id); }
@@ -61,6 +63,7 @@ public class Squid extends WaterAnimal {
     @Override
     protected void aiStep() {
         super.aiStep();
+        xBodyRotO = xBodyRot;
         tentacleMovement += tentacleSpeed;
         if (tentacleMovement > (float) (Math.PI * 2)) {
             tentacleMovement -= (float) (Math.PI * 2);
@@ -84,11 +87,13 @@ public class Squid extends WaterAnimal {
             double vx = vx(), vz = vz();
             yBodyRot += (-((float) Mth.atan2(vx, vz)) * (180.0F / (float) Math.PI) - yBodyRot) * 0.1F;
             setYRot(yBodyRot);
+            xBodyRot += (-((float) Mth.atan2(Math.sqrt(vx * vx + vz * vz), vy())) * (180.0F / (float) Math.PI) - xBodyRot) * 0.1F;
         } else {
             double vy = vy();
             if (hasEffect(MobEffect.LEVITATION)) vy = 0.05 * (getEffect(MobEffect.LEVITATION).amplifier() + 1);
             else vy -= isNoGravity() ? 0.0 : defaultGravity();
             setDeltaMovement(0.0, vy * 0.98F, 0.0);
+            xBodyRot += (-90.0F - xBodyRot) * 0.02F;
         }
     }
 
@@ -103,11 +108,24 @@ public class Squid extends WaterAnimal {
 
     private void spawnInk() {
         playSound(getSquirtSound(), getSoundVolume(), getVoicePitch());
+        double[] at = rotateVector(0.0, -1.0, 0.0);
         for (int i = 0; i < 30; i++) {
-            random.nextFloat();
-            random.nextFloat();
-            random.nextFloat();   // 입자 속도: 위치 x, z 와 배율(0.3 + r × 2) — 입자를 보내지 않아도 소비 수는 같다
+            double[] d = rotateVector(random.nextFloat() * 0.6 - 0.3, -1.0, random.nextFloat() * 0.6 - 0.3);
+            double s = 0.3 + (double) (random.nextFloat() * 2.0F);
+            level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple(inkParticle()),
+                    at[0] + x(), at[1] + y() + 0.5, at[2] + z(), 0, d[0] * s, d[1] * s, d[2] * s, 0.1F);
         }
+    }
+
+    /** 바닐라 getInkParticle. */
+    protected String inkParticle() { return "squid_ink"; }
+
+    /** 바닐라 rotateVector: 지난 틱의 몸통 기울기(x 축)와 몸통 방향(y 축)만큼 돌린다. */
+    private double[] rotateVector(double x, double y, double z) {
+        float a = xBodyRotO * (float) (Math.PI / 180.0), b = -yBodyRotO * (float) (Math.PI / 180.0);
+        float ca = Mth.cos(a), sa = Mth.sin(a), cb = Mth.cos(b), sb = Mth.sin(b);
+        double y1 = y * ca + z * sa, z1 = z * ca - y * sa;
+        return new double[] {x * cb + z1 * sb, y1, z1 * cb - x * sb};
     }
 
     @Override

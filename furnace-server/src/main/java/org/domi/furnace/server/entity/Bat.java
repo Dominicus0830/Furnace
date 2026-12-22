@@ -158,4 +158,8 @@ public class Bat extends PathfinderMob {
     /** getMovementEmission = EVENTS: 게임 이벤트만 내고 걸음·헤엄 소리는 이동으로 내지 않는다. */
     @Override
     protected MovementEmission getMovementEmission() { return MovementEmission.EVENTS; }
+
+    /** 공중을 나는 동안 날갯짓 진동(FLAP)을 내는 때(Entity.applyMovementEmission). */
+    @Override
+    protected boolean isFlapping() { return !isResting() && tickCount % 10 == 0; }
 }

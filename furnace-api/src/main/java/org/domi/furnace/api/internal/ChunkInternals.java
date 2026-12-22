@@ -1036,6 +1036,11 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("setPlayerField");
     }
 
+    /** {@link #detachedPlayer} 로 만든 플레이어의 네트워크 번호를 바꾼다(바닐라 {@code Entity#setId}). 다른 플레이어면 IllegalArgumentException. */
+    default void renumberDetachedPlayer(org.domi.furnace.api.entity.Player player, int id) {
+        throw new UnsupportedOperationException("renumberDetachedPlayer");
+    }
+
     default void moveDetachedPlayer(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yRot, float xRot) {
         throw new UnsupportedOperationException("moveDetachedPlayer");
     }
@@ -1351,6 +1356,9 @@ public interface ChunkInternals {
          * 가상 호출이 고른다(호환 쪽은 맨 위 클래스에만 몸통을 둔다). 그 메서드가 없는 종류면 IllegalArgumentException. 돌려줌: null.
          */
         record VirtualCall(String method) implements EntityEdit {}
+
+        /** 바닐라 {@code LivingEntity#die(DamageSource)} 직접 호출: 체력은 그대로 두고 죽음 처리만 돈다(사망 이벤트에서 취소될 수 있다). source 의 양은 안 본다. 돌려줌: null. */
+        record Die(EntityOverrides.Hurt source) implements EntityEdit {}
 
         /**
          * Paper {@code LivingEntity#addEffect(효과, 준 엔티티, 원인, fireEvent)}: fireEvent 가 거짓이면 EntityPotionEffectEvent 없이 건다. 효과를 돌리는 중이면 큐에 들어간다.
@@ -1718,8 +1726,8 @@ public interface ChunkInternals {
                 if (!(value == null || value instanceof java.util.UUID || value instanceof String || value instanceof Boolean || value instanceof Byte || value instanceof Short || value instanceof Character || value instanceof Integer
                         || value instanceof Long || value instanceof Float || value instanceof Double || value instanceof double[] || value instanceof float[] || value instanceof double[][] || value instanceof org.domi.furnace.api.world.GlobalPos
                         || value instanceof org.domi.furnace.api.world.BlockPos || value instanceof EntityOverrides.Hurt
-                        || value instanceof org.domi.furnace.api.item.ItemStack)) {
-                    throw new IllegalArgumentException(key + " takes a primitive, UUID, enum constant name, vector, array, position, damage source or item stack: " + value);
+                        || value instanceof org.domi.furnace.api.item.ItemStack || value instanceof java.util.List<?>)) {
+                    throw new IllegalArgumentException(key + " takes a primitive, UUID, enum constant name, vector, array, position, damage source, item stack or list: " + value);
                 }
             }
         }
@@ -2649,6 +2657,9 @@ public interface ChunkInternals {
         /** {@link #blockEntityPositionsNow} 와 같은 값(새 배열). */
         long[] blockEntityPositions();
 
+        /** 플레이어가 이 청크 가까이 머문 틱 수(이 스냅샷을 낸 순간). */
+        default long inhabitedTime() { return 0L; }
+
         /** {@link #lightReadyNow} 와 같은 판정이다(이 스냅샷을 낸 순간). */
         boolean lightReady();
 
@@ -2955,6 +2966,20 @@ public interface ChunkInternals {
      */
     default java.util.concurrent.CompletableFuture<org.domi.furnace.api.nbt.NbtCompound> storedNbt(World world, int kind, int chunkX, int chunkZ) {
         throw new UnsupportedOperationException("storedNbt");
+    }
+
+    /**
+     * 저장된 청크 읽기({@link #storedChunk})의 결과. loaded 면 그 청크가 월드에 올라와 있다(view 는 null — 올라온 청크를 읽을 것). 아니면 view 는 디스크에 저장된
+     * 다 만든 청크의 내용이고, 저장된 적이 없거나 다 만들지 않은 청크면 null.
+     */
+    record StoredChunk(boolean loaded, ChunkView view) {}
+
+    /**
+     * 바닐라 청크 불러오기의 첫 단계({@code ChunkStatus.EMPTY})만: 디스크에 저장된 청크의 내용을 월드에 올리지 않고 읽는다 — region·티켓·불러오기 이벤트·엔티티·생성이 없다.
+     * 앞서 넣은 저장 뒤에 줄 선다. 읽기·디코드 실패와 받지 않는 판은 예외로 끝난다(백업·다시 생성은 하지 않는다). 아무 스레드(기다리지 않는다), 끝나는 스레드는 정해져 있지 않다.
+     */
+    default java.util.concurrent.CompletableFuture<StoredChunk> storedChunk(World world, int chunkX, int chunkZ) {
+        throw new UnsupportedOperationException("storedChunk");
     }
 
     // ------------------------------------------------------------------ 엔티티 모습 읽기(NMS shim 5번 묶음)

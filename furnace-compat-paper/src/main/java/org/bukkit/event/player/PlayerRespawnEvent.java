@@ -12,6 +12,7 @@ public class PlayerRespawnEvent extends PlayerEvent {
     private final boolean isBedSpawn;
     private final boolean isAnchorSpawn;
     private final RespawnReason respawnReason;
+    private final java.util.Set<RespawnFlag> respawnFlags;
 
     public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn) {
         this(respawnPlayer, respawnLocation, isBedSpawn, false);
@@ -22,12 +23,23 @@ public class PlayerRespawnEvent extends PlayerEvent {
     }
 
     public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn, boolean isAnchorSpawn, RespawnReason respawnReason) {
+        this(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, respawnReason, com.google.common.collect.ImmutableSet.builder());
+    }
+
+    public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn, boolean isAnchorSpawn, RespawnReason respawnReason,
+            com.google.common.collect.ImmutableSet.Builder<RespawnFlag> respawnFlags) {
         super(respawnPlayer);
         this.respawnLocation = respawnLocation;
         this.isBedSpawn = isBedSpawn;
         this.isAnchorSpawn = isAnchorSpawn;
         this.respawnReason = respawnReason;
+        if (isBedSpawn) respawnFlags.add(RespawnFlag.BED_SPAWN);
+        if (isAnchorSpawn) respawnFlags.add(RespawnFlag.ANCHOR_SPAWN);
+        this.respawnFlags = respawnFlags.build();
     }
+
+    /** 되살아나는 자리의 표지(침대·정박기·엔드 포털) — 바꿀 수 없는 집합. */
+    public @NotNull java.util.Set<RespawnFlag> getRespawnFlags() { return respawnFlags; }
 
     /** 리스폰 정박기에서 되살아나는가. */
     public boolean isAnchorSpawn() { return isAnchorSpawn; }

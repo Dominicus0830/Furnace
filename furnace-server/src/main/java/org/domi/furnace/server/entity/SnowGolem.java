@@ -70,7 +70,7 @@ public class SnowGolem extends AbstractGolem implements RangedAttackMob {
             int by = (int) Math.floor(y());
             int bz = (int) Math.floor(z() + (i / 2 % 2 * 2 - 1) * 0.25F);
             Pos p = new Pos(bx, by, bz);
-            if (B.isAir(level.getBlockState(p)) && B.behavior(snow).canSurvive(snow, level, p)) level.setBlock(p, snow, 3);
+            if (B.isAir(level.getBlockState(p)) && B.behavior(snow).canSurvive(snow, level, p) && B.formBy(level, p, snow, this)) level.gameEventFrom("minecraft:block_place", p, this, snow);
         }
     }
 

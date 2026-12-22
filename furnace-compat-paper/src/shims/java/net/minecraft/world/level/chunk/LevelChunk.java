@@ -29,15 +29,24 @@ class LevelChunk {
     /** 바닐라: 참이면 저장하지 않는다. Furnace 는 이 필드를 보지 않는다(받기만 한다 — 설계 3.8). */
     public boolean mustNotSave;
 
-    private LevelChunk(Level level, int chunkX, int chunkZ) {
-        super(level.getWorld().furnaceHandle(), chunkX, chunkZ);
+    private LevelChunk(Level level, int chunkX, int chunkZ, org.domi.furnace.api.internal.ChunkInternals.ChunkView fixed) {
+        super(level.getWorld().furnaceHandle(), chunkX, chunkZ, fixed);
+        this.loaded = fixed == null;
         this.level = (net.minecraft.server.level.ServerLevel) level;
         this.locX = chunkX;
         this.locZ = chunkZ;
     }
 
     /** 호환 모듈 전용: 로드된 청크의 새 보기(로드 여부는 부르는 쪽이 확인한다). 정체성 캐시({@code NmsChunks.loadedChunk})만 부른다. */
-    public static LevelChunk furnaceView(Level level, int chunkX, int chunkZ) { return new LevelChunk(level, chunkX, chunkZ); }
+    public static LevelChunk furnaceView(Level level, int chunkX, int chunkZ) { return new LevelChunk(level, chunkX, chunkZ, null); }
+
+    /**
+     * 호환 모듈 전용: 디스크에 저장된 다 만든 청크(월드에 올리지 않은 것)의 LevelChunk — 바닐라 ChunkSerializer.read 가 {@link ImposterProtoChunk} 안에 만드는 것의 자리.
+     * 내용은 읽은 순간 그대로이고 쓰기는 이 객체에만 남는다(Paper 는 그 청크를 이어서 올리면 쓴 것이 남는다).
+     */
+    public static LevelChunk furnaceStored(Level level, int chunkX, int chunkZ, org.domi.furnace.api.internal.ChunkInternals.ChunkView stored) {
+        return new LevelChunk(level, chunkX, chunkZ, java.util.Objects.requireNonNull(stored, "stored"));
+    }
 
     public Level getLevel() { return level; }
 
@@ -99,6 +108,7 @@ class LevelChunk {
      * ThreadOwnershipException({@link org.domi.furnace.compat.nms.NmsOwner}).
      */
     public net.minecraft.server.level.FullChunkStatus getFullStatus() {
+        if (furnaceFixedView != null) return net.minecraft.server.level.FullChunkStatus.FULL;   // 바닐라: 단계를 묻는 자리가 아직 없으면 FULL
         if (furnaceMirror.dead()) return net.minecraft.server.level.FullChunkStatus.INACCESSIBLE;
         var p = getPos();
         int s = org.domi.furnace.compat.nms.NmsOwner.call(furnaceWorld, p.getMinBlockX(), org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, p.getMinBlockZ(), "LevelChunk#getFullStatus",

@@ -16,7 +16,13 @@ import org.domi.furnace.api.Furnace;
  */
 public final class NmsAttributes {
 
-    /** 바닐라 1.21.1 Attributes 정의의 감정(적지 않은 것은 POSITIVE). */
+    private NmsAttributes() {}
+
+    /** 바닐라 1.21.1 에서 setSyncable(true) 를 부르지 않는 속성. */
+    private static final Set<String> NOT_SYNCED = Set.of("minecraft:generic.attack_damage", "minecraft:generic.attack_knockback",
+            "minecraft:generic.follow_range", "minecraft:generic.knockback_resistance", "minecraft:zombie.spawn_reinforcements");
+
+    /** 바닐라 1.21.1 Attributes 의 setSentiment: 여기 없는 것은 POSITIVE(값이 커지면 좋다). */
     private static Attribute.Sentiment sentiment(String id) {
         return switch (id) {
             case "minecraft:generic.burning_time", "minecraft:generic.fall_damage_multiplier" -> Attribute.Sentiment.NEGATIVE;
@@ -24,12 +30,6 @@ public final class NmsAttributes {
             default -> Attribute.Sentiment.POSITIVE;
         };
     }
-
-    private NmsAttributes() {}
-
-    /** 바닐라 1.21.1 에서 setSyncable(true) 를 부르지 않는 속성. */
-    private static final Set<String> NOT_SYNCED = Set.of("minecraft:generic.attack_damage", "minecraft:generic.attack_knockback",
-            "minecraft:generic.follow_range", "minecraft:generic.knockback_resistance", "minecraft:zombie.spawn_reinforcements");
 
     private static volatile NmsMappedRegistry<Attribute> registry;
 

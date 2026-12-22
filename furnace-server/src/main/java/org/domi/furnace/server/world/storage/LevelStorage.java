@@ -129,9 +129,11 @@ public final class LevelStorage implements AutoCloseable {
         }
     }
 
-    public synchronized void saveLevelData(LevelData data) throws IOException {
+    public void saveLevelData(LevelData data) throws IOException { saveData(data.toNbt(System.currentTimeMillis())); }
+
+    synchronized void saveData(NbtCompound data) throws IOException {
         NbtCompound root = new NbtCompound();
-        root.putCompound("Data", data.toNbt(System.currentTimeMillis()));
+        root.putCompound("Data", data);
         Path tmp = Files.createTempFile(dir, "level", ".dat");
         try (OutputStream out = Files.newOutputStream(tmp)) {
             NbtIo.writeGzip(out, root, "");

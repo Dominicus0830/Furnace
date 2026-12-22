@@ -78,6 +78,7 @@ ignore .graphifyignore
 #     장면 해시(SceneHash)·IdentityKit 금 파일 시험이 대표적이다 — 서버 코드가 바뀌면 이 시험들이 "결과가 그대로인가"를 본다. 합쳐 1분 안팎.
 #     새 시험이 ProcessBuilder·SceneHash·ForkMain 을 쓰면 여기에 넣어야 한다(test_test_impact.py 가 확인한다).
 always org/domi/furnace/server/ShutdownHookOrderTest
+always org/domi/furnace/server/StartupTaskOrderTest
 always org/domi/furnace/server/block/RandomSeedsTest
 always org/domi/furnace/server/block/ScheduledTickSceneGoldenTest
 always org/domi/furnace/server/entity/EntityCollisionSceneGoldenTest

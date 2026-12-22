@@ -91,6 +91,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public java.util.concurrent.CompletableFuture<StoredChunk> storedChunk(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        return handle(world).handle().readStoredViewAsync(chunkX, chunkZ).thenApply(s -> new StoredChunk(s.loaded(), s.view()));
+    }
+
+    @Override
     public boolean ownsChunk(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
         return org.domi.furnace.server.world.RegionBorrow.claimChunk(handle(world).handle(), chunkX, chunkZ);
     }
@@ -1210,6 +1215,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var v = sp.vitals();
                 return combat(c, h -> v.recordCombat(damageSourceOf(sp.currentLevel, h), c.amount()), v::combatDeathMessage, v::combatDuration, v::recheckCombat);
             }
+            if (edit instanceof EntityEdit.Die d) {
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                sp.vitals().dieFrom(damageSourceOf(sp.currentLevel, d.source()));
+                return null;
+            }
             if (edit instanceof EntityEdit.OnPortal po) {   // 포털 처리 상태(플레이어 판 — 대기 시간은 플레이어 규칙)
                 var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 return PortalEdits.apply(po, sp::portalProcess, sp::portalProcess,
@@ -1486,6 +1496,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     default -> throw new IllegalArgumentException("unknown steering op " + st.op());
                 };
             }
+            case EntityEdit.Die d -> living(e, "die").dieFrom(damageSourceOf(e.level(), d.source()));
             case EntityEdit.OnCombat c -> {
                 var le = living(e, "combat tracker");
                 return combat(c, h -> le.recordCombat(damageSourceOf(e.level(), h), c.amount()), le::combatDeathMessage,
@@ -3345,6 +3356,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public void renumberDetachedPlayer(org.domi.furnace.api.entity.Player player, int id) {
+        if (!(player instanceof PlayerHandle ph) || !ph.handle().isDetached()) {
+            throw new IllegalArgumentException("not a detached player made by detachedPlayer: " + player);
+        }
+        ph.handle().renumberDetached(id);
+    }
+
+    @Override
     public void moveDetachedPlayer(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yRot, float xRot) {
         if (!(player instanceof PlayerHandle ph) || !ph.handle().isDetached()) {
             throw new IllegalArgumentException("not a detached player made by detachedPlayer: " + player);
@@ -5002,14 +5021,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
             switch (edit) {
                 case ChunkInternals.BrainEdit.GetMemory g -> {
                     var t = memory(g.memory());
-                    if (t == null || !brain.memoryEntries().containsKey(t)) return null;
+                    if (t == null || !brain.isMemoryRegistered(t)) return null;
                     var v = brain.memoryValue(t);
                     if (v == null) return new ChunkInternals.BrainSlot(false, null, 0L);
                     return new ChunkInternals.BrainSlot(true, toNeutral(BrainValues.shape(t), v.getValue()), v.getTimeToLive(), v);
                 }
                 case ChunkInternals.BrainEdit.SetMemory m -> {
                     var t = memory(m.memory());
-                    if (t == null || !brain.memoryEntries().containsKey(t)) return null;   // 바닐라 setMemoryInternal: 등록 안 된 기억은 그대로
+                    if (t == null || !brain.isMemoryRegistered(t)) return null;   // 바닐라 setMemoryInternal: 등록 안 된 기억은 그대로
                     brain.setMemoryRaw(t, fromNeutral(mob, BrainValues.shape(t), m.value()), m.ttl());
                     return null;
                 }

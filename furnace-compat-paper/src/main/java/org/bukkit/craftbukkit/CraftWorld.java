@@ -1027,7 +1027,14 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
-    public java.io.File getWorldFolder() { return handle.folder().toFile(); }
+    public java.io.File getWorldFolder() {
+        // Paper: level.dat 이 있는 월드 폴더(네더 환경 추가 월드도 <이름>/ — 청크는 그 아래 DIM-1). 플러그인은 여기에 DIM-1 을 붙여 청크를 찾는다.
+        // 네더·엔드 폴더를 옮기지 못해 아직 주 월드 폴더 안에 있으면(BukkitWorldImport KEPT) 차원 폴더를 준다 — 주 월드 폴더를 주면 region/ 이 오버월드 청크라 지우는 플러그인이 위험하다.
+        java.nio.file.Path level = handle.levelFolder();
+        var main = Compat.furnace().world("minecraft:overworld");
+        boolean shared = main == null || level.equals(main.levelFolder());
+        return (shared ? handle.folder() : level).toFile();
+    }
 
     @Override
     public List<org.bukkit.entity.Entity> getEntities() {

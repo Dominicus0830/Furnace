@@ -611,13 +611,26 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public java.util.concurrent.CompletableFuture<Boolean> dropSelected(boolean all) {
         var done = new java.util.concurrent.CompletableFuture<Boolean>();
         if (p.isDisconnected()) { done.completeExceptionally(new IllegalStateException("disconnected player: " + p.name())); return RegionFuture.wrap(done); }
-        serverWorldNow().runAt(p.x(), p.z(), region -> {
+        java.util.function.Consumer<org.domi.furnace.server.world.Region> drop = region -> {
             try {
                 done.complete(org.domi.furnace.server.net.ConnectionHandler.dropSelected(region, p, all, ws -> { }));
             } catch (Throwable t) {
                 done.completeExceptionally(t);
             }
-        });
+        };
+        var here = org.domi.furnace.server.world.RegionBorrow.claim(() -> p.ownerRegion) ? p.ownerRegion : null;
+        if (here != null && here.ownsPlayer(p)) {
+            drop.accept(here);
+        } else if (p.ownerRegion == null) {
+            serverWorldNow().runAt(p.x(), p.z(), drop);
+        } else {
+            // 다른 스레드: 칸 쓰기(PlayerInventoryHandle.set)와 같은 줄에 선다 — 바로 앞에서 손에 넣은 아이템보다 먼저 돌아 빈손으로 보지 않게
+            p.runOnOwner(() -> {
+                var r = p.ownerRegion;
+                if (r != null && r.ownsPlayer(p)) drop.accept(r);
+                else serverWorldNow().runAt(p.x(), p.z(), drop);   // 그사이 다른 region 으로 옮겼다
+            });
+        }
         return RegionFuture.wrap(done);
     }
 

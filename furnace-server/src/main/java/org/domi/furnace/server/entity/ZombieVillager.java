@@ -53,6 +53,29 @@ public class ZombieVillager extends Zombie {
 
     public void setGossips(NbtList g) { gossips = g; }
 
+    /** 호환 필드 연결: 소문 NBT(없으면 null). */
+    public NbtList gossips() { return gossips; }
+
+    /** 호환 필드 연결: 치료되면 돌려줄 거래(없으면 null). */
+    public MerchantOffers offers() { return tradeOffers; }
+
+    private static NbtCompound writeOffers(MerchantOffers offers) {
+        NbtList recipes = new NbtList((byte) 10);
+        for (MerchantOffer o : offers) recipes.add(Villager.writeOffer(o));
+        NbtCompound wrapper = new NbtCompound();
+        wrapper.putList("Recipes", recipes);
+        return wrapper;
+    }
+
+    private static MerchantOffers readOffers(NbtCompound tag) {
+        MerchantOffers out = new MerchantOffers();
+        if (tag.tags().get("Recipes") instanceof NbtList list) for (int i = 0; i < list.size(); i++) {
+            MerchantOffer o = list.get(i) instanceof NbtCompound c ? Villager.readOffer(c) : null;
+            if (o != null) out.add(o);
+        }
+        return out;
+    }
+
     public boolean isConverting() { return (Boolean) entityData.get(DATA_CONVERTING_ID); }
 
     @Override protected boolean convertsInWater() { return false; }
@@ -204,13 +227,7 @@ public class ZombieVillager extends Zombie {
         vd.putString("profession", "minecraft:" + Villager.PROFESSIONS.get(d[1]));
         vd.putInt("level", d[2]);
         tag.putCompound("VillagerData", vd);
-        if (tradeOffers != null && !tradeOffers.isEmpty()) {
-            NbtList recipes = new NbtList((byte) 10);
-            for (MerchantOffer o : tradeOffers) recipes.add(Villager.writeOffer(o));
-            NbtCompound wrapper = new NbtCompound();
-            wrapper.putList("Recipes", recipes);
-            tag.putCompound("Offers", wrapper);
-        }
+        if (tradeOffers != null && !tradeOffers.isEmpty()) tag.putCompound("Offers", writeOffers(tradeOffers));
         if (gossips != null) tag.putList("Gossips", gossips);
         tag.putInt("ConversionTime", isConverting() ? villagerConversionTime : -1);
         if (conversionStarter != null) tag.putIntArray("ConversionPlayer", uuidToInts(conversionStarter));
@@ -225,13 +242,7 @@ public class ZombieVillager extends Zombie {
             String prof = vd.tags().get("profession") instanceof String s ? s.replace("minecraft:", "") : "none";
             setVillagerData(type, prof, Math.max(1, vd.getIntOr0("level")));
         }
-        if (tag.tags().get("Offers") instanceof NbtCompound w && w.tags().get("Recipes") instanceof NbtList list) {
-            tradeOffers = new MerchantOffers();
-            for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c) {
-                MerchantOffer o = Villager.readOffer(c);
-                if (o != null) tradeOffers.add(o);
-            }
-        }
+        if (tag.tags().get("Offers") instanceof NbtCompound w && w.tags().get("Recipes") instanceof NbtList) tradeOffers = readOffers(w);
         if (tag.tags().get("Gossips") instanceof NbtList g) gossips = g;
         if (tag.contains("ConversionTime") && tag.getInt("ConversionTime") > -1) {
             UUID starter = tag.tags().get("ConversionPlayer") instanceof int[] u && u.length == 4

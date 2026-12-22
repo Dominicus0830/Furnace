@@ -324,6 +324,27 @@ class PlayerVitalsTest {
     }
 
     @Test
+    void lastDeathRemembersTheDimension() {
+        player.dimension("minecraft:the_nether");
+        v.kill();
+        assertEquals("minecraft:the_nether", v.lastDeathDimension(), "회복 나침반이 가리킬 차원");
+    }
+
+    /** NMS 의 setHealth(0) 은 값만, die(원인) 은 죽음 처리만 한다(둘 다 바닐라 그대로). */
+    @Test
+    void rawHealthAndDirectDeathAreSeparate() {
+        v.setHealthValue(0.0F);
+        assertEquals(0.0F, v.health());
+        assertNull(v.death(), "값만 바꾸면 죽음 처리는 없다");
+        v.setHealthValue(12.0F);
+        v.dieFrom(new org.domi.furnace.server.entity.damage.DamageSource(org.domi.furnace.server.entity.damage.DamageType.byKey("minecraft:lava"), null, null, null));
+        assertNotNull(v.death());
+        assertEquals(12.0F, v.health(), "die 는 체력을 건드리지 않는다");
+        channel.runPendingTasks();
+        assertTrue(drain().contains(org.domi.furnace.server.net.protocol.play.PlayerCombatKill.ID), "사망 화면");
+    }
+
+    @Test
     void deathRemovesEntityAfterTwentyTicksAndRespawnResets() {
         v.giveExperienceLevels(5);
         v.kill();

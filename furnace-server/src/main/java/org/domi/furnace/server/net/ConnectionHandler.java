@@ -2057,6 +2057,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var props = coreJ.settings().get();
             var rules = coreJ.rulesOf(world);
             var level = coreJ.levelData();
+            vitals.setReducedDebugInfo(rules.getBoolean("reducedDebugInfo"));
             send(ctx, new LoginPlay(eid, coreJ.difficultyOf(world).hardcore(), loginLevelKeys(coreJ),
                     login.maxPlayers, world.viewDistance(), coreJ.simulationDistance(), rules.getBoolean("reducedDebugInfo"),
                     !rules.getBoolean("doImmediateRespawn"), rules.getBoolean("doLimitedCrafting"), dimIndex, world.dimension(),
@@ -2544,6 +2545,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     maybeReleaseSpawnGate();
                 } else if (tpId == correctionTpId) {
                     correctionTpId = -1;   // 보정 완료 — 이후 위치 패킷 수락 재개
+                    if (player != null) player.changingDimension = false;   // ServerPlayer.hasChangedDimension
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_COOKIE_RESPONSE -> handleCookieResponse(ctx, frame); // cookie_response(play): 플러그인이 requestCookie 로 요청한 것만 받는다
@@ -4888,6 +4890,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if ("minecraft:overworld".equals(from) && "minecraft:the_nether".equals(target.dimension())) {
             p.enteredNetherPosition = new double[] {p.x(), p.y(), p.z()};   // 바닐라: 오버월드 → 네더 이동 때 떠나는 위치 기록
         }
+        p.changingDimension = true;   // 클라이언트가 새 위치를 확인할 때까지(ACCEPT_TELEPORTATION)
         if (t.missingRespawnBlock()) send(ctx, new GameEvent(GameEvent.NO_RESPAWN_BLOCK_AVAILABLE, 0f));
         var prev = vitals.previousGameMode();
         long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;
@@ -5207,6 +5210,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", "minecraft:block.respawn_anchor.deplete"), null,
                     org.domi.furnace.server.net.protocol.play.SoundPacket.source("blocks"), Math.floor(x), Math.floor(y), Math.floor(z), 1.0F, 1.0F,
                     depleteSoundSeed));
+        }
+        if (core != null && core.difficultyOf(core.world()).hardcore()) {   // handleClientCommand: 하드코어에서 죽으면 관전자로
+            vitals.setGameMode(org.domi.furnace.server.world.GameMode.SPECTATOR, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH, null);
+            core.setGameRule(world, "spectatorsGenerateChunks", 0);
         }
         if (respawnFrom != null) {   // 다른 차원에서 왔다 — 이제 이 차원 region 에 넣는다
             String changedFrom = respawnFrom;

@@ -60,9 +60,10 @@ public final class ChunkReadView implements ChunkInternals.ChunkView {
     /** 빛이 켜져 있었나, 빛 층(ChunkLight 의 틀 그대로, 서버가 더 고치지 않는 배열). 빛 자료가 없으면 층은 null. */
     private final boolean lightReady;
     private final byte[][] skyLayers, blockLayers;
+    private final long inhabitedTime;
 
     ChunkReadView(Object loadToken, long version, int minY, SectionView[] sections, int[][] heights, long[] blockEntities, long modCount,
-                  boolean lightReady, byte[][] skyLayers, byte[][] blockLayers) {
+                  boolean lightReady, byte[][] skyLayers, byte[][] blockLayers, long inhabitedTime) {
         this.loadToken = loadToken;
         this.version = version;
         this.minY = minY;
@@ -73,6 +74,7 @@ public final class ChunkReadView implements ChunkInternals.ChunkView {
         this.lightReady = lightReady;
         this.skyLayers = skyLayers;
         this.blockLayers = blockLayers;
+        this.inhabitedTime = inhabitedTime;
     }
 
     /** 이 판의 빛이 지금 빛과 같은가(같은 ChunkLight 의 같은 층 참조·켜짐). 재사용 판정용, 주인 스레드. */
@@ -138,6 +140,8 @@ public final class ChunkReadView implements ChunkInternals.ChunkView {
     }
 
     @Override public long[] blockEntityPositions() { return blockEntities.clone(); }
+
+    @Override public long inhabitedTime() { return inhabitedTime; }
 
     @Override public boolean lightReady() { return lightReady; }
 

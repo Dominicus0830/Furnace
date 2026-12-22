@@ -22,6 +22,9 @@ public interface StatsInternals {
      */
     void set(UUID player, String stat, int value);
 
+    /** 통계 값만 정한다(NMS {@code ServerStatsCounter#setValue}): {@link #set} 과 같지만 점수판 목표는 건드리지 않는다. */
+    default void setValue(UUID player, String stat, int value) { set(player, stat, value); }
+
     /** 그 플레이어의 모든 통계(값이 있는 것만, 서버 안쪽 이름 → 값). 호환 계층 NMS StatsCounter.stats 보기가 읽는다. */
     java.util.Map<String, Integer> all(UUID player);
 
