@@ -1077,10 +1077,41 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (channel == null) return;   // 연결 없는 플레이어(월드에 없는 플레이어·시험용) — 보낼 곳이 없다
         if (org.domi.furnace.server.net.PacketTaps.deferInsideListener(channel, task)) return;   // 리스너 안에서 보냄 — 지금 패킷 앞에
         try {
-            channel.eventLoop().execute(task);
+            channel.eventLoop().execute(holdSends ? () -> holdOrRun(task) : task);
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
             // 닫힌 루프 — 패킷을 버린다
         }
+    }
+
+    /** 접속 이벤트를 전역 스레드에서 부르는 동안 LoginPlay 등 첫 패킷 앞으로 새치기하지 않게 보내기를 모은다(보통은 거짓). */
+    private volatile boolean holdSends;
+    /** 모은 보내기 — 이벤트 루프에서만. null 이면 이미 풀렸다. */
+    private java.util.ArrayDeque<Runnable> heldSends;
+
+    private void holdOrRun(Runnable task) {
+        if (heldSends != null) heldSends.add(task);
+        else task.run();
+    }
+
+    /** 아직 아무 데도 공개하지 않은 플레이어의 보내기를 모으기 시작한다. */
+    public void holdSends() {
+        heldSends = new java.util.ArrayDeque<>();
+        holdSends = true;
+    }
+
+    /** 모은 보내기를 이 시점의 차례에 내보낸다(부르기 전에 낸 것 다음, 뒤에 낼 것 앞). 모으지 않았으면 아무것도 하지 않는다. */
+    public void releaseSends() {
+        if (!holdSends) return;
+        try {
+            channel.eventLoop().execute(() -> {
+                java.util.ArrayDeque<Runnable> q = heldSends;
+                heldSends = null;
+                for (Runnable r; q != null && (r = q.poll()) != null;) r.run();
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // 닫힌 루프 — 패킷을 버린다
+        }
+        holdSends = false;
     }
 
     /** 이 연결의 엔티티 모습 바꾸기(변장) 상태 — 이벤트 루프에서만. */
@@ -2561,10 +2592,15 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         return r == null || r.ownsPlayer(this);
     }
 
-    /** 주인 region 이 플레이어 틱마다 부른다. */
-    public void drainOwnerTasks() {
+    /** 미뤄 둔 작업을 넣은 순서대로 지금 돌린다(주인 스레드 — 또는 그 region 을 빌린 스레드). */
+    public void runOwnerTasks() {
         Runnable t;
         while ((t = ownerTasks.poll()) != null) t.run();
+    }
+
+    /** 주인 region 이 플레이어 틱마다 부른다. */
+    public void drainOwnerTasks() {
+        runOwnerTasks();
         apiTasks.tick();   // 플러그인 EntityScheduler 작업
     }
 
