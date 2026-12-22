@@ -31,12 +31,12 @@ class net.minecraft.world.entity.monster.Guardian  owner=org.domi.furnace.compat
   clientSideCachedAttackTarget => client
   clientSideAttackTime:I => client
   clientSideTouchedGround:Z => client
-  randomStrollGoal:Lnet/minecraft/world/entity/ai/goal/RandomStrollGoal; => server read=owner write
+  randomStrollGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.guardianRandomStrollGoal read=owner write
 class net.minecraft.world.entity.monster.Illusioner  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   clientSideIllusionTicks:I => client
 class net.minecraft.world.entity.animal.axolotl.Axolotl  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   modelRotationValues => client = new java.util.HashMap<>()
 class net.minecraft.world.entity.npc.WanderingTrader  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  wanderTarget:Lnet/minecraft/core/BlockPos; => server read=owner write
-  canDrinkMilk:Z => server read=owner write
-  canDrinkPotion:Z => server read=owner write
+  wanderTarget => org.domi.furnace.compat.nms.NmsEntityServerFields.wanderingTraderWanderTarget read=owner write
+  canDrinkMilk => org.domi.furnace.compat.nms.NmsEntityServerFields.wanderingTraderCanDrinkMilk read=owner write
+  canDrinkPotion => org.domi.furnace.compat.nms.NmsEntityServerFields.wanderingTraderCanDrinkPotion read=owner write

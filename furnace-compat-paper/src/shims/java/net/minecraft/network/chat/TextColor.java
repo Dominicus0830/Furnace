@@ -12,18 +12,27 @@ import net.minecraft.ChatFormatting;
 class TextColor {
 
     private final int value;
-    private final String name;
+    public final String name;
+    /** Paper: 이름 있는 색이 온 서식 코드(없으면 null). */
+    public final ChatFormatting format;
 
-    private TextColor(int value, String name) {
+    private TextColor(int value, String name, ChatFormatting format) {
         this.value = value & 0xFFFFFF;
         this.name = name;
+        this.format = format;
     }
 
-    public static TextColor fromRgb(int rgb) { return new TextColor(rgb, null); }
+    private TextColor(int value) {
+        this.value = value & 0xFFFFFF;
+        this.name = null;
+        this.format = null;
+    }
+
+    public static TextColor fromRgb(int rgb) { return new TextColor(rgb); }
 
     /** 색 서식이 아니면 null. */
     public static TextColor fromLegacyFormat(ChatFormatting f) {
-        return f != null && f.isColor() ? new TextColor(f.getColor(), f.getName()) : null;
+        return f != null && f.isColor() ? new TextColor(f.getColor(), f.getName(), f) : null;
     }
 
     public int getValue() { return value; }
@@ -43,7 +52,8 @@ class TextColor {
 
     /** 호환 모듈 전용 — 이름 있는 Furnace 색은 이름을 지킨다. */
     public static TextColor fromFurnace(org.domi.furnace.api.text.TextColor c) {
-        return c == null ? null : new TextColor(c.value(), c.isNamed() ? c.name() : null);
+        if (c == null) return null;
+        return c.isNamed() ? new TextColor(c.value(), c.name(), ChatFormatting.getByName(c.name())) : new TextColor(c.value());
     }
 
     @Override

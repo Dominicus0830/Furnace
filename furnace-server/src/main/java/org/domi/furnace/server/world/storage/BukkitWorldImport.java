@@ -84,19 +84,34 @@ public final class BukkitWorldImport {
 
     /** CraftBukkit 은 차원마다 level.dat 이 따로다: 주 월드와 다른 규칙·시간·날씨·스폰을 그 차원의 갈라진 상태로 가져온다. */
     private static void importState(Path universe, String levelName, Dim dim, LevelData levelData) {
-        Path file = universe.resolve(levelName + dim.worldSuffix).resolve(LevelStorage.LEVEL_DAT);
+        importState(universe.resolve(levelName + dim.worldSuffix), dim.levelKey, levelData);
+    }
+
+    private static void importState(Path bukkitWorld, String levelKey, LevelData levelData) {
+        Path file = bukkitWorld.resolve(LevelStorage.LEVEL_DAT);
         NbtCompound data = BukkitWorldReport.readData(file);
         NbtCompound state = data == null ? null : org.domi.furnace.server.world.DimensionState.ofLevelDat(data, levelData);
         if (state == null) return;
-        levelData.dimensionState.put(dim.levelKey, state);
+        levelData.dimensionState.put(levelKey, state);
         log.info(Lang.t("import.dimension-state", file, state.getCompound("GameRules").tags()));
     }
 
     private static Outcome importDim(Path universe, String levelName, Path worldDir, Dim dim) throws IOException {
-        Path bukkitWorld = universe.resolve(levelName + dim.worldSuffix);
-        Path src = bukkitWorld.resolve(dim.folder);
-        Path dest = worldDir.resolve(dim.folder);
-        Path tmp = worldDir.resolve(dim.folder + TMP_SUFFIX);
+        return importFolder(universe.resolve(levelName + dim.worldSuffix), worldDir, dim.folder);
+    }
+
+    /** 데이터 팩이 더한 차원: {@code <level>_<이름공간>_<경로>/dimensions/<이름공간>/<경로>} 를 주 월드로 복사하고 갈라진 상태도 가져온다. */
+    public static Outcome runPack(Path universe, String levelName, Path worldDir, org.domi.furnace.server.world.DimensionType type, LevelData levelData) throws IOException {
+        Path bukkitWorld = universe.resolve(org.domi.furnace.server.world.PackDimensions.worldName(levelName, type.levelKey())).normalize();
+        Outcome o = importFolder(bukkitWorld, worldDir, type.folder());
+        if (o == Outcome.IMPORTED) importState(bukkitWorld, type.levelKey(), levelData);
+        return o;
+    }
+
+    private static Outcome importFolder(Path bukkitWorld, Path worldDir, String folder) throws IOException {
+        Path src = bukkitWorld.resolve(folder);
+        Path dest = worldDir.resolve(folder);
+        Path tmp = worldDir.resolve(folder + TMP_SUFFIX);
         if (!Files.isDirectory(src, LinkOption.NOFOLLOW_LINKS)) {
             if (Files.exists(tmp)) deleteTree(tmp);   // 원본이 사라졌으면 남은 임시 폴더만 치운다
             return Outcome.NONE;
@@ -114,7 +129,7 @@ public final class BukkitWorldImport {
             log.info(Lang.t("import.stale-temp", tmp));
             deleteTree(tmp);
         }
-        Files.createDirectories(worldDir);
+        Files.createDirectories(tmp.getParent());
         long[] stats = copyTree(src, tmp);
         // 가져온 폴더 표시 — 다음 기동부터 "둘 다 있다" 경고를 내지 않는다(바닐라는 모르는 파일을 무시한다).
         Files.writeString(tmp.resolve(MARKER), src.toAbsolutePath().normalize() + System.lineSeparator());
@@ -174,6 +189,7 @@ public final class BukkitWorldImport {
                 case NORMAL -> "minecraft:overworld";
                 case NETHER -> "minecraft:the_nether";
                 case THE_END -> "minecraft:the_end";
+                case CUSTOM -> throw new IllegalArgumentException("no such folder layout");   // layoutEnvironment 는 돌려주지 않는다
             };
             NbtCompound dims = wgs.contains("dimensions") ? wgs.getCompound("dimensions") : new NbtCompound();
             NbtCompound gen = dims.contains(dimKey) && dims.getCompound(dimKey).contains("generator")

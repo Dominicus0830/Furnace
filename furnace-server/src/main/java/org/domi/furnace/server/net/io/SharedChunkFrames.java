@@ -38,7 +38,7 @@ public final class SharedChunkFrames {
                 && ch.pipeline().get("compress") instanceof CompressionEncoder enc) {
             byte[] frame = frame(enc, l.shared());
             l.body().release();
-            return new CompressionEncoder.Precompressed(Unpooled.wrappedBuffer(frame));
+            return new CompressionEncoder.Precompressed(Unpooled.wrappedBuffer(frame), LevelChunkWithLight.ID, l.shared());
         }
         ByteBuf buf = ch.alloc().buffer();
         Types.writeVarInt(buf, packet.id());

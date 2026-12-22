@@ -871,6 +871,18 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         if (handle.listeningPluginChannels().contains(wire)) handle.sendPluginMessage(wire, message);
     }
 
+    /** Paper CraftPlayer.addChannel — 클라이언트가 알리지 않은 채널도 듣는 것으로 친다(채널 128개를 넘으면 IllegalStateException). */
+    public void addChannel(String channel) {
+        com.google.common.base.Preconditions.checkState(System.getProperty("paper.disableChannelLimit") != null
+                || handle.listeningPluginChannels().size() < 128, "Cannot register channel. Too many channels registered!");
+        handle.addListeningPluginChannel(org.bukkit.plugin.messaging.StandardMessenger.validateAndCorrectChannel(channel));
+    }
+
+    /** Paper CraftPlayer.removeChannel. */
+    public void removeChannel(String channel) {
+        handle.removeListeningPluginChannel(org.bukkit.plugin.messaging.StandardMessenger.validateAndCorrectChannel(channel));
+    }
+
     /** 클라이언트가 minecraft:register 로 알린 채널(Bukkit 이름 — "bungeecord:main" 은 "BungeeCord", Bukkit 이 받지 않는 이름은 뺀다). */
     @Override
     public java.util.Set<String> getListeningPluginChannels() {

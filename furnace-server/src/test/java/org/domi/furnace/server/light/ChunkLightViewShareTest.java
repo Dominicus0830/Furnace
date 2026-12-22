@@ -18,7 +18,7 @@ class ChunkLightViewShareTest {
         ChunkLight cl = new ChunkLight();
         cl.setBlock(1, 2, 3, 9);
         cl.setSky(4, 5, 6, 7);
-        int s = ChunkLight.sectionIndex(2);
+        int s = ((2 >> 4) - ChunkLight.MIN_SECTION);
         byte[][] sky = refs(), block = refs();
         cl.shareLayersWithView(sky, block);
         assertSame(cl.block(s), block[s], "넘길 때는 복사하지 않는다");
@@ -35,14 +35,14 @@ class ChunkLightViewShareTest {
         byte[] mine = cl.block(s);
         cl.setBlock(2, 2, 3, 4);
         assertSame(mine, cl.block(s), "복사한 뒤로는 그 자리에서 쓴다(넘기기 전까지 한 번만 복사)");
-        assertEquals(7, ChunkLight.get(sky[ChunkLight.sectionIndex(5)], 4, 5, 6), "다른 층은 그대로");
+        assertEquals(7, ChunkLight.get(sky[((5 >> 4) - ChunkLight.MIN_SECTION)], 4, 5, 6), "다른 층은 그대로");
     }
 
     @Test
     void writeCopyPublishAndAdoptDropTheViewMark() {
         ChunkLight visible = new ChunkLight();
         visible.setBlock(0, 0, 0, 5);
-        int s = ChunkLight.sectionIndex(0);
+        int s = ((0 >> 4) - ChunkLight.MIN_SECTION);
         byte[][] sky = refs(), block = refs();
         visible.shareLayersWithView(sky, block);
         // 빛 작업(T-064): 쓰기 사본은 원본 층을 고치지 않고, 게시는 새 층으로 바꿔 끼운다 — 그 새 층은 스냅샷 것이 아니다

@@ -63,6 +63,8 @@ public final class CreatureSpawnEvent extends EntitySpawnEvent {
         SPELL,
         /** /summon 명령. */
         COMMAND,
+        /** 물약 효과(점액 분출·벌레 먹힘)가 끝나거나 맞으며 나옴. */
+        POTION_EFFECT,
         /** 플러그인이 월드 핸들로 만듦. */
         CUSTOM,
         /** 위 어디에도 속하지 않음. */

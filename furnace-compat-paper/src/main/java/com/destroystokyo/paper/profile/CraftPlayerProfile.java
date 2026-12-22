@@ -56,6 +56,13 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
         properties.addAll(value.properties());
     }
 
+    /** Paper: NMS 프로필의 복사본. */
+    public static PlayerProfile asBukkitCopy(com.mojang.authlib.GameProfile nms) {
+        CraftPlayerProfile profile = new CraftPlayerProfile(nms.getId(), nms.getName());
+        profile.properties.addAll(ProfileValue.fromApi(org.domi.furnace.compat.nms.Profiles.properties(nms)));
+        return profile;
+    }
+
     /** 서버가 찾은 프로필의 복사본(Paper asBukkitCopy). */
     public static PlayerProfile asBukkitCopy(ProfileData data) {
         CraftPlayerProfile profile = new CraftPlayerProfile(data.id(), data.name());

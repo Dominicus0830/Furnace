@@ -764,6 +764,19 @@ public final class ShimGenerator {
             sb.append(in).append("    throw org.domi.furnace.compat.nms.NmsShell.unsupported(\"").append(n.replace('/', '.')).append('#').append(m.name()).append(m.desc()).append("\");\n");
             sb.append(in).append("}\n");
         }
+        // 바닐라가 직접 쓴 equals·hashCode·toString 은 final 이 아니다 — javac 가 만들면 final 이라 틀에 적어 모양을 맞춘다
+        if (c.isRecord()) {
+            for (String m : lock.explicitObjectMethods.getOrDefault(n, List.of())) {
+                String head = switch (m) {
+                    case "equals" -> "boolean equals(Object o)";
+                    case "hashCode" -> "int hashCode()";
+                    default -> "String toString()";
+                };
+                sb.append(in).append(mark).append("@Override\n").append(in).append("public ").append(head).append(" {\n");
+                sb.append(in).append("    throw org.domi.furnace.compat.nms.NmsShell.unsupported(\"").append(n.replace('/', '.')).append('#').append(m).append("\");\n");
+                sb.append(in).append("}\n");
+            }
+        }
         for (ShimLock.Member m : stubsFor.getOrDefault(n, List.of())) {
             ShimLock.Member concrete = new ShimLock.Member('M', n, m.name(), m.desc(), m.access() & ~0x0400 & ~0x0200, m.signature());
             sb.append(in).append(mark).append("@Override\n");
@@ -950,14 +963,9 @@ public final class ShimGenerator {
     private static final Map<String, String> BOXES = Map.of("Z", "Boolean", "B", "Byte", "S", "Short", "C", "Character", "I", "Integer", "J", "Long", "F", "Float", "D", "Double");
 
     /** 잠금의 상위 사슬에 바닐라 BlockEntity 가 있는가(=> server 대상 고르기). */
-    boolean isBlockEntity(String n) { return extendsClass(n, "net/minecraft/world/level/block/entity/BlockEntity"); }
-
-    /** 잠금의 상위 사슬에 바닐라 Entity 가 있는가(=> server 엔티티 참조 필드). */
-    boolean isEntity(String n) { return extendsClass(n, "net/minecraft/world/entity/Entity"); }
-
-    private boolean extendsClass(String n, String base) {
+    boolean isBlockEntity(String n) {
         for (String c = n; c != null; ) {
-            if (c.equals(base)) return true;
+            if (c.equals("net/minecraft/world/level/block/entity/BlockEntity")) return true;
             ShimLock.Cls lc = lock.classes.get(c);
             c = lc == null ? null : lc.superName();
         }
@@ -1026,16 +1034,10 @@ public final class ShimGenerator {
                 boolean server = ShimSpec.isServerField(s.target());
                 String boxed = server ? (f.desc().equals("Ljava/util/UUID;") ? "java.util.UUID" : BOXES.get(f.desc())) : null;
                 // 열거형 필드(12-06): 서버 상수 이름으로 오간다(NmsEntityFields.namedEnum/setNamedEnum — 엔티티만)
-                boolean enumField = server && boxed == null && !isBlockEntity(n) && !f.desc().equals("Lnet/minecraft/core/Direction;") && f.desc().startsWith("L") && lock.classes.containsKey(f.desc().substring(1, f.desc().length() - 1))
+                boolean enumField = server && boxed == null && !isBlockEntity(n) && f.desc().startsWith("L") && lock.classes.containsKey(f.desc().substring(1, f.desc().length() - 1))
                         && lock.classes.get(f.desc().substring(1, f.desc().length() - 1)).isEnum();
-                // 위치·벡터·엔티티 필드(12-22): NmsEntityFields.named<꼴>/setNamed<꼴>
-                String form = !server || boxed != null || enumField || isBlockEntity(n) ? null
-                        : f.desc().equals("Lnet/minecraft/core/BlockPos;") ? "BlockPos" : f.desc().equals("Lnet/minecraft/world/phys/Vec3;") ? "Vec3"
-                        : f.desc().equals("Lnet/minecraft/core/Direction;") ? "Direction" : f.desc().equals("Lnet/minecraft/world/damagesource/DamageSource;") ? "DamageSource"
-                        : f.desc().startsWith("L") && extendsClass(f.desc().substring(1, f.desc().length() - 1), "net/minecraft/world/entity/ai/goal/Goal") ? "Goal"
-                        : f.desc().startsWith("L") && isEntity(f.desc().substring(1, f.desc().length() - 1)) ? "Entity" : null;
-                if (server && ((boxed == null && !enumField && form == null) || n.indexOf('$') >= 0)) {
-                    problems.add(s.where() + ": => server links primitive or UUID fields (and enum, BlockPos, Vec3, Direction, DamageSource, goal and entity fields of entities) of top-level entity or block entity classes only: " + n + "#" + f.name() + ":" + f.desc());
+                if (server && ((boxed == null && !enumField) || n.indexOf('$') >= 0)) {
+                    problems.add(s.where() + ": => server links primitive or UUID fields (and enum fields of entities) of top-level entity or block entity classes only: " + n + "#" + f.name() + ":" + f.desc());
                     continue;
                 }
                 // 블록 엔티티(2026-12-06): 서버 블록 엔티티의 같은 이름 필드 — 스레드 규칙은 저장과 같아 대상이 스스로 지킨다(port 만)
@@ -1048,8 +1050,6 @@ public final class ShimGenerator {
                 String key = (server && !blockEntity ? ShimSpec.serverClassName(s.target(), JavaTypes.simple(n)) : JavaTypes.simple(n)) + "#" + f.name();
                 if (s.kind() == ShimSpec.Kind.READ_OWNER) sb.append("        ").append(sc.owner().replace('$', '.')).append(".read(self, \"").append(what).append("\");\n");
                 if (enumField) sb.append("        return org.domi.furnace.compat.nms.NmsEntityFields.namedEnum(self, \"").append(key).append("\", ").append(type).append(".class);\n    }\n");
-                else if (form != null) sb.append("        return org.domi.furnace.compat.nms.NmsEntityFields.named").append(form).append("(self, \"").append(key).append('"')
-                        .append(form.equals("Entity") || form.equals("Goal") ? ", " + type + ".class" : "").append(");\n    }\n");
                 else if (server) sb.append("        return (").append(boxed).append(") ").append(fields).append(".named(self, \"").append(key).append("\");\n    }\n");
                 else sb.append("        return ").append(target).append("(self);\n    }\n");
                 if (s.write()) {
@@ -1057,7 +1057,6 @@ public final class ShimGenerator {
                     sb.append("        if (self == null) throw new NullPointerException(\"Cannot assign field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
                     if (!port) sb.append("        ").append(sc.owner().replace('$', '.')).append(".write(self, \"").append(what).append("\");\n");
                     if (enumField) sb.append("        org.domi.furnace.compat.nms.NmsEntityFields.setNamedEnum(self, \"").append(key).append("\", v);\n    }\n");
-                    else if (form != null) sb.append("        org.domi.furnace.compat.nms.NmsEntityFields.setNamed").append(form).append("(self, \"").append(key).append("\", v);\n    }\n");
                     else if (server) sb.append("        ").append(fields).append(".setNamed(self, \"").append(key).append("\", v);\n    }\n");
                     else sb.append("        ").append(target).append("(self, v);\n    }\n");
                 }

@@ -109,7 +109,7 @@ public final class Regionizer {
         this.tickNanos = tickNanos;
         if (STATS) log.info(Lang.t("world.tickstats-on"));
         // 차원마다 작업 스레드가 따로다(오버월드 furnace-region-N, 네더 furnace-region-the_nether-N …)
-        String dim = world.dimensionType() == DimensionType.OVERWORLD ? "" : world.dimension().substring(world.dimension().indexOf(':') + 1) + "-";
+        String dim = world.dimensionType().sameLevel(DimensionType.OVERWORLD) ? "" : world.dimension().substring(world.dimension().indexOf(':') + 1) + "-";
         this.pool = new SharedScheduler(threads, "furnace-region-" + dim);
         this.ownsPool = true;
         pool.register(this);

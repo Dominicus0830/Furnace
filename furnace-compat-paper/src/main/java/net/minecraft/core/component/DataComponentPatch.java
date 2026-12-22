@@ -57,15 +57,16 @@ public final class DataComponentPatch {
             if (v.isEmpty()) {
                 gone.add(key);
             } else {
-                values.put(key, snbtOf(e.getKey(), v.get()));
+                values.put(key, furnaceSnbt(e.getKey(), v.get()));
             }
         }
         this.set = Map.copyOf(values);
         this.removed = Set.copyOf(gone);
     }
 
+    /** 호환 모듈 전용: 그 종류의 값 → 저장 꼴 SNBT. */
     @SuppressWarnings("unchecked")
-    private static String snbtOf(DataComponentType<?> type, Object value) {
+    public static String furnaceSnbt(DataComponentType<?> type, Object value) {
         if (value instanceof org.domi.furnace.compat.nms.RawComponentValue r) return r.snbt();
         if (type instanceof DataComponents.Type<?, ?> t) return ((DataComponents.Type<?, Object>) t).toSnbt(value);
         throw new IllegalArgumentException("Unsupported component value for " + type.furnaceKey() + ": " + value.getClass().getName());
@@ -107,14 +108,18 @@ public final class DataComponentPatch {
         for (var e : set.entrySet()) {
             DataComponentType<?> t = knownType(e.getKey());
             if (t == null) continue;
-            Object v = t instanceof DataComponents.Type<?, ?> k ? k.fromSnbt(e.getValue()) : new org.domi.furnace.compat.nms.RawComponentValue(e.getValue());
-            out.add(new java.util.AbstractMap.SimpleImmutableEntry<>(t, java.util.Optional.of(v)));
+            out.add(new java.util.AbstractMap.SimpleImmutableEntry<>(t, java.util.Optional.of(furnaceValue(t, e.getValue()))));
         }
         for (String key : removed) {
             DataComponentType<?> t = knownType(key);
             if (t != null) out.add(new java.util.AbstractMap.SimpleImmutableEntry<>(t, java.util.Optional.empty()));
         }
         return java.util.Collections.unmodifiableSet(out);
+    }
+
+    /** 호환 모듈 전용: 저장 꼴 SNBT → 그 종류의 값(값 변환이 없는 종류는 {@link org.domi.furnace.compat.nms.RawComponentValue}). */
+    public static Object furnaceValue(DataComponentType<?> type, String snbt) {
+        return type instanceof DataComponents.Type<?, ?> k ? k.fromSnbt(snbt) : new org.domi.furnace.compat.nms.RawComponentValue(snbt);
     }
 
     /** 서버 레지스트리에 없는 키(바닐라 패치에는 있을 수 없는 항목)는 null — entrySet 이 건너뛴다. */
