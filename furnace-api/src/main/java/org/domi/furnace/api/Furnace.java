@@ -62,6 +62,9 @@ public interface Furnace {
 
     String version();
 
+    /** "여기서 부수기·놓기·공격할 수 있나" 묻기({@link org.domi.furnace.api.protection.Protection}). */
+    default org.domi.furnace.api.protection.Protection protection() { throw new UnsupportedOperationException("protection"); }
+
     /** "1.21.1". */
     String minecraftVersion();
 

@@ -379,6 +379,11 @@ public final class PluginHost implements Furnace {
     @Override
     public CustomBlocksImpl customBlocks() { return customBlocks; }
 
+    private final ProtectionImpl protection = new ProtectionImpl(this);
+
+    @Override
+    public org.domi.furnace.api.protection.Protection protection() { return protection; }
+
     private final ServiceRegistryImpl services = new ServiceRegistryImpl(this);
     private final AccessListsImpl access = new AccessListsImpl(this);
     private final TranslationServiceImpl translations = new TranslationServiceImpl();

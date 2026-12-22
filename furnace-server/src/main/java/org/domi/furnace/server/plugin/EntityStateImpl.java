@@ -466,6 +466,9 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public void setAir(int ticks) { if (writable()) le.setAirSupply(ticks); }
 
         @Override
+        public void knockback(double strength, double x, double z) { if (writable()) le.knockback(strength, x, z); }
+
+        @Override
         public int maxAir() { check(); return le.maxAirSupplyNow(); }
 
         @Override
