@@ -8,6 +8,22 @@ public class WorldgenRandom extends LegacyRandom {
         super(0L);
     }
 
+    /**
+     * 시드를 다시 정해도 남은 정규분포 값을 버리지 않는 것 — 바닐라 WorldgenRandom.setSeed 는 감싼 난수에만 시드를 넘기고 자기 gaussianSource 는
+     * 그대로 둔다. 바닐라 카버는 정규분포를 쓰지 않아 차이가 없고, 데이터 팩 카버(clamped_normal)에서만 드러난다.
+     */
+    public static WorldgenRandom keepingGaussian() {
+        return new WorldgenRandom() {
+            @Override
+            public void setSeed(long seed) {
+                boolean pending = gaussianPending();
+                double value = pendingGaussian();
+                super.setSeed(seed);
+                if (pending) restoreState(debugState(), true, value);
+            }
+        };
+    }
+
     /** 바닐라 WorldgenRandom.setLargeFeatureSeed — vanilla: chunkX*rand ^ chunkZ*rand1 ^ baseSeed */
     public void setLargeFeatureSeed(long worldSeed, int x, int z) {
         setSeed(worldSeed);

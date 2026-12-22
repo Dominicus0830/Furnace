@@ -253,8 +253,8 @@ public final class FurnaceMain {
         ItemRegistry itemRegistry = ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt");
         org.domi.furnace.server.entity.PlayerData.itemRegistry(itemRegistry);
         // 게임 레지스트리 훅: 플러그인 바이옴·차원 타입을 바닐라 항목 뒤에 붙인 세트(바닐라 인덱스는 그대로)
-        RegistrySet registries = pluginBoot.collectGameRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"));
-        RegistrySet.install(registries);   // 데이터 팩을 읽으면 그쪽(동기화 레지스트리를 다시 만든 것)으로 바뀐다
+        RegistrySet bootRegistries = pluginBoot.collectGameRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"));
+        RegistrySet.install(bootRegistries);   // 데이터 팩을 읽으면 그쪽(동기화 레지스트리를 다시 만든 것)으로 바뀐다
         pluginBoot.collectGenerationHooks();   // 월드젠 단계 훅(W3) — 월드를 만들기 전에
         pluginBoot.collectStorage();   // 저장 백엔드(점검 묶음 마) — 월드를 만들기 전에
         openPlayerStorage(pluginBoot, furnaceProps, worldDir);   // 플레이어 데이터 백엔드(2부) — 첫 접속 전에
@@ -265,7 +265,7 @@ public final class FurnaceMain {
         try {
             Path vanillaRoot = org.domi.furnace.server.data.VanillaData.ensure(Path.of("."));
             dataPacks = org.domi.furnace.server.data.DataPackManager.start(vanillaRoot, worldDir, levelData,
-                    registries, newWorld,
+                    bootRegistries, newWorld,
                     props.initialEnabledPacks, props.initialDisabledPacks, pluginBoot.dataPackHooks());
         } catch (java.io.IOException e) {   // 공식 jar 를 못 구함 — 예상된 실패: 메시지에 원인과 할 일이 다 들어 있다
             log.error(Lang.t("data.vanilla-failed", e.getMessage()));
@@ -277,8 +277,11 @@ public final class FurnaceMain {
         // 데이터 팩 없이 시작해도 블록 동작 표(가마솥·퇴비통 등 아이템 번호를 읽는 정적 초기화)가 처음 만들어질 때 아이템 번호표가 있어야 한다.
         // 없으면 첫 청크 로드마다 CauldronInteraction 정적 초기화 실패가 청크 수만큼 찍히고 청크가 하나도 열리지 않는다(진짜 서버는 데이터 팩이 먼저 깔려 해당 없음).
         if (!org.domi.furnace.server.item.ItemContext.installed()) {
-            org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(registries));
+            org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(bootRegistries));
         }
+        // 이 아래는 모두 팩까지 넣은 레지스트리를 쓴다 — 팩 바이옴이 청크 저장·전송과 생성기에서 같은 번호여야 한다.
+        final RegistrySet registries = dataPacks != null ? dataPacks.dynamicRegistries().registries() : bootRegistries;
+        reportUnsupportedDimensions();
         // 생성기·바이옴 공급자 플러그인을 정한 기본 차원(T-219, world-generator.*·world-biome-provider.*) — 월드 전 플러그인을 켠 뒤 붙인다
         java.util.List<String> pluginGenerated = org.domi.furnace.server.world.DefaultWorldGenerators.pending(worldSettings, levelName);
         int plainsBiome = Math.max(0,
@@ -308,12 +311,21 @@ public final class FurnaceMain {
         // 노이즈 생성기는 평지가 아닐 때만 만든다(평지에서는 쓰지 않는다)
         NoiseWorldSource noiseSource = null;
         if (flatSource == null) {
-            noiseSource = NoiseWorldSource.overworld(config.levelSeed(), blockRegistry, registries, overworldNoiseSettings(levelData),
-                    levelData.overworldFixedBiome());
+            noiseSource = overworldSource(levelData, config.levelSeed(), blockRegistry, registries);
             applyWorldGenOptions(levelData, noiseSource);
         }
+        // 데이터 팩의 dimension/overworld.json 이 level.dat 보다 먼저라 평지·노이즈가 서로 바뀔 수 있다(바닐라 WorldDimensions.bake)
+        if (flatSource != null && !flatSource.isFlat()) {
+            noiseSource = flatSource;
+            flatSource = null;
+        } else if (noiseSource != null && noiseSource.isFlat()) {
+            flatSource = noiseSource;
+            noiseSource = null;
+        }
+        boolean flatWorld = flatSource != null;
         // 디버그 월드: 오버월드 생성기가 minecraft:debug 면 모든 블록 상태 격자(바닐라 DebugLevelSource, 바이옴 plains)
-        org.domi.furnace.server.world.gen.DebugWorldSource debugSource = levelData.isDebugWorld()
+        boolean debugWorld = levelData.isDebugWorld() && !org.domi.furnace.server.world.gen.GeneratorSpec.definedByPack(NoiseWorldSource.Dimension.OVERWORLD);
+        org.domi.furnace.server.world.gen.DebugWorldSource debugSource = debugWorld
                 ? new org.domi.furnace.server.world.gen.DebugWorldSource(blockRegistry, plainsBiome) : null;
         // 월드젠 단계 훅(furnace.properties worldgen-hooks.overworld, 기본 없음) — 스폰 계산·첫 청크보다 먼저 건다
         org.domi.furnace.server.world.gen.GenHooks.attach(flatSource != null ? flatSource : noiseSource,
@@ -352,7 +364,7 @@ public final class FurnaceMain {
                         scheduler, config.regionThreads(), config.regionSectionShift(), config.regionMergeRadius(), config.viewDistance(),
                         config.entityViewDistance(), blockRegistry.directBits(), biomeDirectBits, ioPool, genPool);
         world.worldDir(worldDir);
-        world.levelKind(levelData.isFlatWorld(), levelData.isDebugWorld());   // 클라이언트 login/respawn 의 is_flat·is_debug
+        world.levelKind(flatWorld, debugWorld);   // 클라이언트 login/respawn 의 is_flat·is_debug
         world.generatesStructures(levelData.generateFeatures);
         // 생성기 플러그인을 기다리는 새 오버월드는 스폰을 그 생성기를 붙인 뒤 정한다(Paper: STARTUP 플러그인 → 월드 만들기 → setInitialSpawn)
         boolean spawnDeferred = !levelData.initialized && debugSource == null && pluginGenerated.contains("minecraft:overworld");
@@ -451,7 +463,7 @@ public final class FurnaceMain {
                     org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelName, type.levelKey()), dimSeed, type.storageDir(worldDir)));
             extraStores.addAll(built.stores());
             World w = built.world();
-            w.levelKind(levelData.isFlatWorld(), levelData.isDebugWorld());   // 바닐라: 월드 하나의 모든 차원이 같은 값
+            w.levelKind(flatWorld, debugWorld);   // 바닐라: 월드 하나의 모든 차원이 같은 값
             w.generatesStructures(levelData.generateFeatures);
             w.seed(dimSeed);
             w.defaultSpawn(defaultSpawn);
@@ -480,7 +492,7 @@ public final class FurnaceMain {
         core.hideHashedSeed(ConfigLoader.hideHashedSeed(furnaceProps));
         core.worldSettings(worldSettings);   // 이름별 생성기 설정(T-222) — 플러그인 호환 계층의 createWorld 가 묻는다
         // 클라에 보내는 세트: 데이터 팩을 읽었으면 데이터 주도 레지스트리(변종·마법부여 등)를 다시 만든 것, 아니면 플러그인 바이옴·차원 타입까지
-        core.registries(dataPacks != null ? dataPacks.dynamicRegistries().registries() : registries);
+        core.registries(registries);
         if (dataPacks != null) core.dataPacks(dataPacks);
         coreRef.set(core);
         loginContext.core(core);
@@ -1058,12 +1070,40 @@ public final class FurnaceMain {
         }
     }
 
+    /** 데이터 팩의 새 차원과 차원 종류 변경은 쓰지 않는다 — 팩마다 말없이 빠지지 않게 알린다. */
+    private static void reportUnsupportedDimensions() {
+        var packs = org.domi.furnace.server.world.gen.WorldgenPacks.current();
+        var known = new java.util.HashSet<String>();
+        for (var d : NoiseWorldSource.Dimension.values()) known.add(d.levelId);
+        for (var it : packs.items(org.domi.furnace.server.world.gen.WorldgenPacks.Kind.DIMENSION).values()) {
+            if (!known.contains(it.id().toString())) log.warn(Lang.t("worldgen-packs.dimension-unsupported", it.id(), it.pack()));
+        }
+        for (var it : packs.items(org.domi.furnace.server.world.gen.WorldgenPacks.Kind.DIMENSION_TYPE).values()) {
+            if (it.id().namespace().equals("minecraft")) log.warn(Lang.t("worldgen-packs.dimension-type-unsupported", it.id(), it.pack()));
+        }
+    }
+
+    /** level.dat 의 오버월드 노이즈 생성기 — 바닐라 프리셋이면 그대로, 아니면 적힌 바이옴 배치·노이즈 설정을 읽어서. */
+    static NoiseWorldSource overworldSource(LevelData levelData, long seed, BlockRegistry blocks, RegistrySet registries) {
+        var dim = NoiseWorldSource.Dimension.OVERWORLD;
+        if (levelData.overworldNeedsSpec() && !org.domi.furnace.server.world.gen.GeneratorSpec.definedByPack(dim)) {
+            try {
+                return NoiseWorldSource.of(dim, org.domi.furnace.server.world.gen.GeneratorSpec.fromLevelDat(dim, levelData.overworldGenerator(), registries),
+                        seed, blocks, registries);
+            } catch (IllegalArgumentException e) {
+                log.warn(Lang.t("world.generator-unsupported", e.getMessage()));
+                return NoiseWorldSource.overworld(seed, blocks, registries);
+            }
+        }
+        return NoiseWorldSource.overworld(seed, blocks, registries, overworldNoiseSettings(levelData), levelData.overworldFixedBiome());
+    }
+
     /** level.dat 오버월드 노이즈 생성기의 noise_settings — Furnace 가 모르는 설정이면 경고하고 기본 오버월드. */
     static String overworldNoiseSettings(LevelData levelData) {
         String id = levelData.overworldNoiseSettings();
         var gen = levelData.overworldGenerator();
         boolean flat = gen != null && ("minecraft:flat".equals(gen.tags().get("type")) || "minecraft:debug".equals(gen.tags().get("type")));
-        if (id != null && NoiseWorldSource.OVERWORLD_NOISE_SETTINGS.contains(id)) return id;
+        if (id != null && NoiseWorldSource.knownNoiseSettings(id)) return id;
         if (!flat) {
             log.warn(Lang.t("world.generator-unsupported", id != null ? id : gen != null ? gen.tags().get("type") : "?"));
         }

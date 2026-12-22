@@ -535,6 +535,9 @@ public interface Internals {
     /** 채팅 다리(호환 계층 전용). */
     default ChatInternals chat() { throw new UnsupportedOperationException("chat"); }
 
+    /** 접속 하나의 네트워크 스레드·패킷 길 다리(호환 계층 전용). 연결이 없는 플레이어(가짜 플레이어)면 null. */
+    default ConnectionInternals connection(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("connection"); }
+
     /** 레지스트리 늦은 쓰기 다리(호환 계층 전용 — NMS 바이옴 등록·태그 다시 묶기). */
     default RegistryInternals registries() { throw new UnsupportedOperationException("registries"); }
 
