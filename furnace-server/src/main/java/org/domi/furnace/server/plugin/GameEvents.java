@@ -786,6 +786,9 @@ public interface GameEvents {
     /** 눈·얼음·흑요석·콘크리트처럼 블록이 만들어지기 직전(pos 의 oldState 가 newState 로). false 면 취소. */
     default boolean blockForm(String dimension, Pos pos, int oldState, int newState) { return true; }
 
+    /** 엔티티가 만든 블록(눈 골렘의 눈·차가운 걸음의 얼음·위더 장미 — Bukkit EntityBlockFormEvent). false 면 취소. */
+    default boolean blockFormBy(String dimension, Pos pos, int oldState, int newState, org.domi.furnace.server.entity.Rider by) { return true; }
+
     /** 풀·균사체·버섯·덩굴·불이 source 에서 pos 로 번지기 직전. false 면 취소. */
     default boolean blockSpread(String dimension, Pos pos, Pos source, int oldState, int newState) { return true; }
 

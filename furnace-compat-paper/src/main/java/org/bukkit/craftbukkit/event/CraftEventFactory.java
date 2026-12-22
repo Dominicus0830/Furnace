@@ -435,11 +435,21 @@ public class CraftEventFactory {
         return handleBlockFormEvent(world, pos, block, 3);
     }
 
-    /** Paper: 생김(눈 쌓임·얼음 얼기·콘크리트 굳기) — 엔티티 없는 꼴. 취소되지 않았으면 놓고 참. */
+    /** Paper: 엔티티가 만든 블록(눈 골렘·차가운 걸음·위더 장미). */
+    public static boolean handleBlockFormEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState block, net.minecraft.world.entity.Entity entity) {
+        return handleBlockFormEvent(world, pos, block, 3, entity);
+    }
+
     public static boolean handleBlockFormEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState block, int flag) {
+        return handleBlockFormEvent(world, pos, block, flag, null);
+    }
+
+    /** Paper: 생김(눈 쌓임·얼음 얼기·콘크리트 굳기). entity 가 있으면 EntityBlockFormEvent. 취소되지 않았으면 놓고 참. */
+    public static boolean handleBlockFormEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState block, int flag, net.minecraft.world.entity.Entity entity) {
         var state = org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(world, pos, flag);
         state.setData(block);
-        var event = new org.bukkit.event.block.BlockFormEvent(state.getBlock(), state);
+        var event = entity == null ? new org.bukkit.event.block.BlockFormEvent(state.getBlock(), state)
+                : new org.bukkit.event.block.EntityBlockFormEvent(entity.getBukkitEntity(), state.getBlock(), state);
         Bukkit.getPluginManager().callEvent(event);
         if (!event.isCancelled()) state.update(true);
         return !event.isCancelled();

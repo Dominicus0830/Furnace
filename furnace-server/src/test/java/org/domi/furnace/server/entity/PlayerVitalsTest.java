@@ -324,6 +324,13 @@ class PlayerVitalsTest {
     }
 
     @Test
+    void lastDeathRemembersTheDimension() {
+        player.dimension("minecraft:the_nether");
+        v.kill();
+        assertEquals("minecraft:the_nether", v.lastDeathDimension(), "회복 나침반이 가리킬 차원");
+    }
+
+    @Test
     void deathRemovesEntityAfterTwentyTicksAndRespawnResets() {
         v.giveExperienceLevels(5);
         v.kill();
