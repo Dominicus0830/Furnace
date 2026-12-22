@@ -931,6 +931,9 @@ public interface GameEvents {
     /** 뼛가루로 자란 블록 목록을 듣는 처리기(StructureGrowEvent·BlockFertilizeEvent)가 있는가. */
     default boolean wantsBonemealGrow() { return false; }
 
+    /** 블록을 놓을 수 있는지 판정한 뒤(BlockCanBuildEvent): 처리기가 정한 값. who 는 플레이어가 아니면 null. */
+    default boolean blockCanBuild(String dimension, org.domi.furnace.server.block.Pos pos, Object who, int state, boolean canBuild, int hand) { return canBuild; }
+
     /** 스펀지 흡수를 듣는 처리기가 있는가. */
     default boolean wantsSpongeAbsorb() { return false; }
 

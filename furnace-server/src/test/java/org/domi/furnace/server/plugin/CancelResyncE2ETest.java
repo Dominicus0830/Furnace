@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import org.domi.furnace.api.event.block.BlockBreakEvent;
+import org.domi.furnace.api.event.block.BlockCanBuildEvent;
 import org.domi.furnace.api.event.block.BlockPlaceEvent;
 import org.domi.furnace.api.event.entity.EntitySpawnEvent;
 import org.domi.furnace.api.event.entity.ProjectileLaunchEvent;
@@ -290,6 +291,18 @@ class CancelResyncE2ETest {
         assertEquals(AIR, blockAt(gx, GY + 1, gz), "취소하면 블록이 놓이지 않는다");
         assertEquals(5, count(HOT0), "취소하면 아이템이 줄지 않는다");
         assertEquals(List.of("minecraft:stone"), log);
+    }
+
+    @Test
+    void blockCanBuildCanRefusePlacement() throws Exception {
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(BlockCanBuildEvent.class, e -> { log.add(e.data().type() + "|" + e.isBuildable() + "|" + e.offHand()); e.setBuildable(false); });
+        give(HOT0, "minecraft:stone", 5);
+        useItemOn(0, gx, GY, gz, 1, 7);
+        await(BlockChangedAck.ID, k -> true, "ack");
+        assertEquals(AIR, blockAt(gx, GY + 1, gz), "못 놓는다고 하면 놓이지 않는다");
+        assertEquals(5, count(HOT0));
+        assertEquals(List.of("minecraft:stone|true|false"), log);
     }
 
     @Test

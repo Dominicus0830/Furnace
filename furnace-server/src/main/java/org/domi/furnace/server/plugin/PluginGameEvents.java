@@ -134,6 +134,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCraftItem;
     private final EventBusImpl.Flag wSmithItem;
     private final EventBusImpl.Flag wSpongeAbsorb;
+    private final EventBusImpl.Flag wCanBuild;
     private final EventBusImpl.Flag wInventoryCreative;
     private final EventBusImpl.Flag wFurnaceExtract;
     private final EventBusImpl.Flag wInventoryClick;
@@ -382,6 +383,7 @@ public final class PluginGameEvents implements GameEvents {
         wBlockDispense = b.flag(org.domi.furnace.api.event.block.BlockDispenseEvent.class);
         wStructureGrow = b.flag(org.domi.furnace.api.event.world.StructureGrowEvent.class);
         wSpongeAbsorb = b.flag(org.domi.furnace.api.event.block.SpongeAbsorbEvent.class);
+        wCanBuild = b.flag(org.domi.furnace.api.event.block.BlockCanBuildEvent.class);
         wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
         wBlockDispenseArmor = b.flag(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class);
         wBlockPreDispense = b.flag(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class);
@@ -2283,6 +2285,14 @@ public final class PluginGameEvents implements GameEvents {
         var out = new java.util.ArrayList<long[]>();
         for (BlockSnapshot s : snaps) out.add(new long[] {s.pos().x(), s.pos().y(), s.pos().z(), ApiConvert.stateId(s.data(), reg)});
         return out;
+    }
+
+    @Override
+    public boolean blockCanBuild(String dimension, org.domi.furnace.server.block.Pos pos, Object who, int state, boolean canBuild, int hand) {
+        if (!wCanBuild.on()) return canBuild;
+        var reg = host.core().world().blockRegistry();
+        return bus().call(new org.domi.furnace.api.event.block.BlockCanBuildEvent(dimension, bp(pos), who instanceof Player p ? host.player(p) : null,
+                ApiConvert.block(state, reg), canBuild, hand == org.domi.furnace.server.block.BlockActor.OFF_HAND)).isBuildable();
     }
 
     @Override

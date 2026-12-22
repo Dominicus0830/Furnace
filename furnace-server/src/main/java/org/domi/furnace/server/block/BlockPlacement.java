@@ -274,7 +274,7 @@ public final class BlockPlacement {
                         break;
                     }
                 }
-                return result >= 0 && level.isUnobstructed(result, pos, null) ? result : -1;
+                return result >= 0 && canBuild(ctx, result, level.isUnobstructed(result, pos, null)) ? result : -1;
             }
             case GAME_MASTER -> {
                 if (ctx.player() != null && !ctx.player().canUseGameMasterBlocks()) return -1;
@@ -294,8 +294,13 @@ public final class BlockPlacement {
     /** BlockItem.canPlace: (mustSurvive 면) 살아남고 행위자 충돌 문맥으로 막히지 않아야. 비계는 mustSurvive = false. */
     private static boolean canPlace(BlockItems.Entry e, PlaceContext ctx, int s) {
         boolean mustSurvive = e.kind() != BlockItems.Kind.SCAFFOLDING;
-        return (!mustSurvive || BlockBehaviors.of(s).canSurvive(s, ctx.level(), ctx.clickedPos()))
-                && ctx.level().isUnobstructed(s, ctx.clickedPos(), ctx.player());
+        return canBuild(ctx, s, (!mustSurvive || BlockBehaviors.of(s).canSurvive(s, ctx.level(), ctx.clickedPos()))
+                && ctx.level().isUnobstructed(s, ctx.clickedPos(), ctx.player()));
+    }
+
+    /** Paper BlockItem.canPlace 끝의 BlockCanBuildEvent. */
+    private static boolean canBuild(PlaceContext ctx, int s, boolean result) {
+        return ctx.level().gameEvents().blockCanBuild(ctx.level().dimension(), ctx.clickedPos(), ctx.player(), s, result, ctx.hand());
     }
 
     /** placeBlock: 기본 11, 두 칸 높이는 위를 먼저 비우고(27), 침대는 26. */

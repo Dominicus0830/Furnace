@@ -189,5 +189,11 @@ final class BlockWorldMappings {
                     }
                     if (!now.equals(f.blocks())) f.setBlocks(now);
                 });
+        // BlockCanBuildEvent: setBuildable 로 결과를 뒤집는다
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockCanBuildEvent.class, org.bukkit.event.block.BlockCanBuildEvent.class,
+                f -> new org.bukkit.event.block.BlockCanBuildEvent(Compat.block(f.world(), f.pos()), f.player() == null ? null : Compat.player(f.player()),
+                        CompatBlockData.of(f.data()), f.isBuildable(), f.offHand() ? org.bukkit.inventory.EquipmentSlot.OFF_HAND : org.bukkit.inventory.EquipmentSlot.HAND),
+                (f, b) -> f.setBuildable(b.isBuildable()),
+                (f, b) -> b.setBuildable(f.isBuildable()));
     }
 }
