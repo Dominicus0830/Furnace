@@ -454,4 +454,13 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerChangedMainHandEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.server.WhitelistToggleEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.server.WhitelistStateUpdateEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerPreLoginEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.profile.PreLookupProfileEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.profile.LookupProfileEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.profile.PreFillProfileEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.profile.FillProfileEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.server.GS4QueryEvent e) { rec(e); }
 }

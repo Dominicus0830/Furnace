@@ -176,6 +176,7 @@
 | `EnchantItemEvent` | `SERVER_DRIVEN` | - | 아이템, 청금석, 경험 레벨, 마법 부여 시드 |
 | `EntityUnleashEvent` | `SERVER_DRIVEN` | - | 끈 아이템을 떨구는지. 붙잡은 쪽이나 묶인 쪽이 없어진 때와 다른 차원으로 옮긴 때는 Paper 처럼 취소해도 풀린다 |
 | `PlayerLeashEntityEvent` | `SERVER_DRIVEN` | - | (없음, 플레이어의 클라이언트에 끈 상태와 창을 다시 보낸다) |
+| `WhitelistStateUpdateEvent` | `SERVER_DRIVEN` | - | 목록이 그대로다(명령의 답은 성공 문구 그대로) |
 | `EntityPushedByAttackEvent` | `SERVER_DRIVEN` | - | 밀리지 않는다 |
 | `WitchThrowPotionEvent` | `SERVER_DRIVEN` | - | 물약을 던지지 않는다 |
 | `EntityDyeEvent` | `SERVER_DRIVEN` | - | 목줄 색이 그대로고 염료도 줄지 않는다 |

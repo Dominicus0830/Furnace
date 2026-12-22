@@ -53,6 +53,9 @@ public final class ProfileFill {
 
         /** 세션 서버 profile/&lt;uuid&gt;?unsigned=false(서명된 속성 포함). 못 찾거나 실패하면 empty. */
         CompletableFuture<Optional<GameProfile>> fetchProfile(UUID id);
+
+        /** 이름 등 이미 아는 값이 있을 때(Paper 는 이 값을 PreFillProfileEvent 로 플러그인에 보인다). */
+        default CompletableFuture<Optional<GameProfile>> fetchProfile(GameProfile known) { return fetchProfile(known.id()); }
     }
 
     /** 칸이 어디에 있든 "지금 값을 fn 에 넘겨 null 이 아닌 값을 돌려주면 그것으로 바꾸는" 갱신을 그 칸의 소유 스레드에서 해 주는 쪽. fn 은 여러 번 불릴 수 있다. */
@@ -179,7 +182,7 @@ public final class ProfileFill {
         private final Backend backend;
         private final Executor pool;
         private final Cache<String, Optional<GameProfile>> byName = new Cache<>();
-        private final Cache<UUID, Optional<GameProfile>> byId = new Cache<>();
+        private final Cache<GameProfile, Optional<GameProfile>> byId = new Cache<>();
         private volatile boolean stopped;
 
         Service(Backend backend, Executor pool) {
@@ -229,7 +232,7 @@ public final class ProfileFill {
             if (profile.get("id") instanceof int[] ints) {
                 UUID id = uuid(ints);
                 String name = profile.get("name") instanceof String n ? n : "";
-                return fetchById(id).thenApply(found -> canonical(found.orElseGet(() -> new GameProfile(id, name))));
+                return fetchById(new GameProfile(id, name)).thenApply(found -> canonical(found.orElseGet(() -> new GameProfile(id, name))));
             }
             String name = (String) profile.get("name");
             return fetchByName(name).thenApply(found -> canonical(found.orElseGet(() -> new GameProfile(NIL_UUID, name))));
@@ -240,13 +243,13 @@ public final class ProfileFill {
             if (name == null || !GameProfile.isValidPlayerName(name)) return CompletableFuture.completedFuture(Optional.empty());
             return byName.get(name, () -> backend.profileByName(name).thenCompose(found -> {
                 if (found.isEmpty()) return CompletableFuture.completedFuture(Optional.<GameProfile>empty());
-                return fetchById(found.get().id()).thenApply(session -> session.isPresent() ? session : found);
+                return fetchById(found.get()).thenApply(session -> session.isPresent() ? session : found);
             }));
         }
 
-        /** SkullBlockEntity.fetchGameProfile(uuid). */
-        CompletableFuture<Optional<GameProfile>> fetchById(UUID id) {
-            return byId.get(id, () -> backend.fetchProfile(id));
+        /** SkullBlockEntity.fetchGameProfile(uuid, 이름). 기억하는 열쇠도 Paper 처럼 프로필 전체다. */
+        CompletableFuture<Optional<GameProfile>> fetchById(GameProfile known) {
+            return byId.get(known, () -> backend.fetchProfile(known));
         }
 
         /**

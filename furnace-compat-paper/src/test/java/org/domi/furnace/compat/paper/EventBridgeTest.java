@@ -628,6 +628,18 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent(p, "ko_kr", 8, 0, true, 127, true, false, true));
             fire.put(org.bukkit.event.player.PlayerChangedMainHandEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChangedMainHandEvent(p, false));
             fire.put(com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent.class, () -> new org.domi.furnace.api.event.player.PlayerNaturallySpawnCreaturesEvent(p, 8));
+            var profile = new org.domi.furnace.api.entity.ProfileData(java.util.UUID.randomUUID(), "Prof");
+            fire.put(com.destroystokyo.paper.event.server.WhitelistToggleEvent.class, () -> new org.domi.furnace.api.event.server.WhitelistToggleEvent(true));
+            fire.put(io.papermc.paper.event.server.WhitelistStateUpdateEvent.class, () -> new org.domi.furnace.api.event.server.WhitelistStateUpdateEvent(profile, org.domi.furnace.api.event.server.WhitelistStateUpdateEvent.Status.ADDED));
+            fire.put(com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent.class, () -> new org.domi.furnace.api.event.server.ProfileWhitelistVerifyEvent(profile, true, false, false, Text.text("no")));
+            fire.put(org.bukkit.event.player.PlayerPreLoginEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPreLoginEvent("Prof", profile.id(),
+                    java.net.InetAddress.getLoopbackAddress(), org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED, Text.empty()));
+            fire.put(com.destroystokyo.paper.event.profile.PreLookupProfileEvent.class, () -> new org.domi.furnace.api.event.server.PreLookupProfileEvent("Prof"));
+            fire.put(com.destroystokyo.paper.event.profile.LookupProfileEvent.class, () -> new org.domi.furnace.api.event.server.LookupProfileEvent(profile));
+            fire.put(com.destroystokyo.paper.event.profile.PreFillProfileEvent.class, () -> new org.domi.furnace.api.event.server.PreFillProfileEvent(profile));
+            fire.put(com.destroystokyo.paper.event.profile.FillProfileEvent.class, () -> new org.domi.furnace.api.event.server.FillProfileEvent(profile));
+            fire.put(com.destroystokyo.paper.event.server.GS4QueryEvent.class, () -> new org.domi.furnace.api.event.server.ServerQueryEvent(org.domi.furnace.api.event.server.ServerQueryEvent.Type.FULL,
+                    java.net.InetAddress.getLoopbackAddress(), "m", "world", 1, 20, 25565, "h", "1.21.1", "Furnace", java.util.List.of(), java.util.List.of("Alex")));
 
             // 시험이 빠뜨린 짝이 없는지: 다리가 아는 이벤트 = 이 시험이 발행한 이벤트
             assertEquals(EventBridge.bridgedEvents(), new HashSet<Class<?>>(fire.keySet()));

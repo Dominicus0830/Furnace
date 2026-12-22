@@ -16,7 +16,8 @@ class QueryServerTest {
         @Override public String motd() { return "Hello"; }
         @Override public String levelName() { return "world"; }
         @Override public String version() { return "1.21.1"; }
-        @Override public String plugins() { return ""; }
+        @Override public String serverVersion() { return "Furnace"; }
+        @Override public java.util.List<org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo> plugins() { return java.util.List.of(); }
         @Override public int playerCount() { return 1; }
         @Override public int maxPlayers() { return 8; }
         @Override public int hostPort() { return 25565; }

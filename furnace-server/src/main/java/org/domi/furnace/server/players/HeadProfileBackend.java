@@ -25,6 +25,9 @@ public final class HeadProfileBackend implements ProfileFill.Backend {
         CompletableFuture<Optional<GameProfile>> lookupByName(String name);
 
         CompletableFuture<Optional<GameProfile>> fetchProfile(UUID id);
+
+        /** 이름 등 이미 아는 값이 있을 때. */
+        default CompletableFuture<Optional<GameProfile>> fetchProfile(GameProfile known) { return fetchProfile(known.id()); }
     }
 
     public static final int MAX_CONCURRENT = 4;
@@ -62,8 +65,11 @@ public final class HeadProfileBackend implements ProfileFill.Backend {
     }
 
     @Override
-    public CompletableFuture<Optional<GameProfile>> fetchProfile(UUID id) {
-        return limiter.submit(() -> sessions.fetchProfile(id)).handle((found, error) -> {
+    public CompletableFuture<Optional<GameProfile>> fetchProfile(UUID id) { return fetchProfile(new GameProfile(id, "")); }
+
+    @Override
+    public CompletableFuture<Optional<GameProfile>> fetchProfile(GameProfile known) {
+        return limiter.submit(() -> sessions.fetchProfile(known)).handle((found, error) -> {
             if (error == null) return found;
             if (cache.usesAuthentication()) throw new java.util.concurrent.CompletionException(unwrap(error));
             return Optional.<GameProfile>empty();   // 오프라인 모드: 닿지 않으면 바닐라처럼 없는 것

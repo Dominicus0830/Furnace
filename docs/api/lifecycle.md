@@ -18,7 +18,7 @@ API 는 버전 중립이다: 내부 패킷 타입을 드러내지 않고, 단계
 | 순서 | 이벤트 | 스레드 | 할 수 있는 것 | Player |
 |---|---|---|---|---|
 | 1 | `PlayerHandshakeEvent` | 연결의 네트워크 스레드 | 가상 호스트(`hostname`)·버전·주소로 거르기. 취소하면 로그인 끊기 패킷 | 없음 |
-| 2 | `AsyncPlayerPreLoginEvent` | 접속 이벤트 전용 플랫폼 스레드 `User Authenticator #N`(블로킹 허용, Paper 와 같은 이름) | 인증 뒤, DB 조회 후 거부 | 없음 |
+| 2 | `AsyncPlayerPreLoginEvent` | 접속 이벤트 전용 플랫폼 스레드 `User Authenticator #N`(블로킹 허용, Paper 와 같은 이름) | 인증 뒤, DB 조회 후 거부, 프로필(이름·UUID·스킨) 바꾸기 | 없음 |
 | 3 | `PlayerLoginEvent` | 연결 스레드 | 밴·화이트리스트·인원 검사 결과를 보고 바꾸기 | 없음 |
 | 4 | `AsyncPlayerConfigureEvent` | 접속 이벤트 전용 플랫폼 스레드 `User Authenticator #N`(블로킹 허용) | 구성 끝 패킷 직전. 처리기가 돌아올 때까지 구성이 멈춘다(서버가 15초마다 구성 keep-alive). 데이터 미리 읽기·거부 | 없음 |
 | 5 | `PlayerCreateEvent` | 전역 스레드 | Player 가 막 생겼고 플레이 패킷을 하나도 보내기 전. 여기서 붙인 권한이 **첫 명령 트리부터** 반영된다(LuckPerms 류, Paper #13176) | 있음(월드 밖) |
