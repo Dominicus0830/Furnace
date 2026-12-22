@@ -24,17 +24,17 @@ public final class CompatItems {
         return new ItemStack(plainSlot(type, amount));
     }
 
-    /** Furnace → Bukkit 평범한 사본. 빈 스택이면 null 이 아니라 AIR 스택이다(칸에서 꺼낼 때는 {@link #mirror}). */
+    /** Furnace → Bukkit 사본(Paper 처럼 CraftItemStack). 빈 스택이면 null 이 아니라 AIR 스택이다(칸에서 꺼낼 때는 {@link #mirror}). */
     public static ItemStack copyOf(org.domi.furnace.api.item.ItemStack s) { return copyOf(s, s.amount()); }
 
-    /** 개수를 따로 정해 Furnace → Bukkit 평범한 사본(Bukkit 스택의 0·음수 개수를 복사할 때). */
+    /** 개수를 따로 정해 Furnace → Bukkit 사본(Bukkit 스택의 0·음수 개수를 복사할 때). */
     public static ItemStack copyOf(org.domi.furnace.api.item.ItemStack s, int amount) {
-        return new ItemStack(new PlainSlot(s, amount));
+        return org.bukkit.craftbukkit.inventory.CraftItemStack.furnaceCopy(s, amount);
     }
 
     /** 칸을 비추는 스택. 칸이 비었으면 null (Bukkit 의 getItem 처럼). */
     public static ItemStack mirror(ItemSlot slot) {
-        return slot.get().isEmpty() ? null : new ItemStack(slot);
+        return slot.get().isEmpty() ? null : org.bukkit.craftbukkit.inventory.CraftItemStack.furnaceMirror(slot);
     }
 
     /** Bukkit → Furnace. null·공기·아이템이 아닌 종류·개수 0 이하는 EMPTY(칸을 비운다). */

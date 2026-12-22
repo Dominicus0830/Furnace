@@ -1133,6 +1133,16 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return ApiNbt.toApi((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.thaw(org.domi.furnace.server.net.io.nbt.NbtTags.copy(tag)));
     }
 
+    /**
+     * 바닐라·Paper {@code Entity#saveWithoutId} 가 스스로 적는 키(Paper 1.21.1 바이트코드의 차례)와 서버가 더 붙이는 키 — 플레이어의 저장에서 이것을 빼면
+     * {@code Player#addAdditionalSaveData} 가 적는 것이다(서버 플레이어는 한 번에 저장해 둘로 나뉘어 있지 않다).
+     */
+    private static final java.util.Set<String> ENTITY_KEYS = java.util.Set.of("Pos", "Motion", "Rotation", "FallDistance", "Fire", "Air", "OnGround", "Invulnerable",
+            "PortalCooldown", "UUID", "WorldUUIDLeast", "WorldUUIDMost", "Bukkit.updateLevel", "Bukkit.persist", "Bukkit.visibleByDefault", "Bukkit.invisible",
+            "Bukkit.MaxAirSupply", "Spigot.ticksLived", "CustomName", "CustomNameVisible", "Silent", "NoGravity", "Glowing", "TicksFrozen", "HasVisualFire", "Tags",
+            "Passengers", "Paper.OriginWorld", "Paper.Origin", "Paper.SpawnReason", "Paper.FromMobSpawner", "Paper.FromNetherPortal", "Paper.FreezeLock", "BukkitValues",
+            "SelectedItem");
+
     @Override
     public Object entityEditNow(org.domi.furnace.api.entity.Entity entity, EntityEdit edit) {
         if (entity instanceof PlayerHandle ph) {
@@ -1150,7 +1160,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (edit instanceof EntityEdit.StartRiding r) {
                     return sp.startRiding(org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Rider.class), r.force());
                 }
-                if (edit instanceof EntityEdit.StopRiding) org.domi.furnace.server.entity.Entity.dismount(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
+                if (edit instanceof EntityEdit.StopRiding s) org.domi.furnace.server.entity.Entity.leaveVehicle(sp, s.suppressCancellation(), s.unlinkOnly());
                 else org.domi.furnace.server.entity.Entity.ejectPassengers(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
                 return null;
             }
@@ -1164,6 +1174,24 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return PortalEdits.apply(po, sp::portalProcess, sp::portalProcess,
                         (pp, can) -> pp.processPlayerPortalTeleportation(sp.currentLevel, sp.vitals().invulnerableAbility(), can));
             }
+            if (edit instanceof EntityEdit.GetNamedField g) {
+                return PlayerNamedFields.read(org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class), g.key());
+            }
+            if (edit instanceof EntityEdit.SetNamedField f) {
+                PlayerNamedFields.write(org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class), f.key(), f.value());
+                return null;
+            }
+            if (edit instanceof EntityEdit.SaveAdditional) {
+                var tag = org.domi.furnace.server.command.builtin.DataCommands.entityData(ph.handle());
+                tag.tags().keySet().removeAll(ENTITY_KEYS);
+                return ApiNbt.toApi(tag);
+            }
+            if (edit instanceof EntityEdit.ReadAdditional r) {
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var now = org.domi.furnace.server.command.builtin.DataCommands.entityData(ph.handle());
+                PlayerDataReload.additional(sp, ApiNbt.toServer(r.tag()), now, ENTITY_KEYS, host.core().recipes());
+                return null;
+            }
             if (!(edit instanceof EntityEdit.SaveWithoutId)) throw new IllegalArgumentException("not supported for a player: " + edit);
             var tag = org.domi.furnace.server.command.builtin.DataCommands.entityData(ph.handle());
             tag.tags().remove("SelectedItem");   // /data 비교용으로 붙이는 키 — 바닐라 Player#saveWithoutId 에는 없다
@@ -1174,6 +1202,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.SaveWithoutId s -> {
                 return ApiNbt.toApi(org.domi.furnace.server.command.builtin.DataCommands.entityData(e));
             }
+            case EntityEdit.SaveAdditional s -> {
+                return ApiNbt.toApi(e.additionalSaveData());
+            }
+            case EntityEdit.ReadAdditional r -> applySetter(e, r);
+            case EntityEdit.VirtualCall v -> e.virtualCall(v.method());
             case EntityEdit.DefaultCall c -> {
                 if (c.hook() == org.domi.furnace.server.entity.EntityHooks.HURT) return defaultHurt(e, c.args());
                 return e.defaultCall(c.hook(), c.args());
@@ -1198,7 +1231,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var v = org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Rider.class);
                 return e.startRiding(v, r.force());
             }
-            case EntityEdit.StopRiding s -> org.domi.furnace.server.entity.Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
+            case EntityEdit.StopRiding s -> org.domi.furnace.server.entity.Entity.leaveVehicle(e, s.suppressCancellation(), s.unlinkOnly());
             case EntityEdit.EjectPassengers s -> e.ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
             case EntityEdit.ClearContent s -> {
                 // 바닐라 ContainerEntity#clearChestVehicleContent: unpackChestVehicleLootTable(null) 뒤 칸 비우기
@@ -1961,6 +1994,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.AnimateHurt h -> living(e, "animateHurt").animateHurt();
             case EntityEdit.SetField f -> writeField(e, f);
             case EntityEdit.SetNamedField f -> NamedEntityFields.write(e, f.key(), f.value());
+            case EntityEdit.ReadAdditional r -> e.additionalSaveData((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(r.tag())));
             default -> throw new IllegalArgumentException("not a setter: " + op);
         }
     }
@@ -2553,6 +2587,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (!(e instanceof org.domi.furnace.server.entity.Bee bee)) throw new IllegalArgumentException("rolling on a non-bee: " + e.type().name());
                 bee.setRolling(mc.a());
             }
+            case "dropLeash" -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("leash on a non-mob: " + e.type().name());
+                mob.dropLeash(mc.a(), mc.b());
+            }
+            case "refreshBrain" -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Villager v)) throw new IllegalArgumentException("villager brain on a non-villager: " + e.type().name());
+                v.refreshBrain(v.level());
+            }
             default -> throw new IllegalArgumentException("mob call " + mc.op());
         }
     }
@@ -2608,6 +2650,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.StopUsingItem u -> applySetter(e, u);
             case EntityEdit.AnimateHurt h -> applySetter(e, h);
             case EntityEdit.SetField f -> applySetter(e, f);
+            case EntityEdit.ReadAdditional r -> applySetter(e, r);
             case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), c.gameTime());   // 재생: 부른 때 월드의 시간(샌드박스 시간은 0)
             case EntityEdit.SitPose sp -> sitPose(e, sp);
@@ -2952,6 +2995,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             slots = null;
             return slots();
+        }
+
+        @Override
+        public synchronized org.domi.furnace.api.nbt.NbtCompound saveAdditional() {
+            rethrowIfFailed();
+            return ApiNbt.toApi(entity.additionalSaveData());
         }
 
         @Override
