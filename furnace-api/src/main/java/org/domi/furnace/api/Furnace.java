@@ -54,6 +54,9 @@ public interface Furnace {
     /** 데이터 팩 전리품 표를 굴리거나 상자를 채운다({@link org.domi.furnace.api.loot.LootTables}). */
     default org.domi.furnace.api.loot.LootTables lootTables() { throw new UnsupportedOperationException("lootTables"); }
 
+    /** 아이템 동작 등록({@link org.domi.furnace.api.item.ItemBehaviors}) — 아이템 종류나 사용자 아이템 키에 사용·공격·캐기·틱 처리기를 붙인다. */
+    default org.domi.furnace.api.item.ItemBehaviors itemBehaviors() { throw new UnsupportedOperationException("itemBehaviors"); }
+
     String version();
 
     /** "1.21.1". */

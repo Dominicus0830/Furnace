@@ -346,6 +346,11 @@ public final class PluginHost implements Furnace {
     @Override
     public DispenseBehaviorsImpl dispenseBehaviors() { return dispenseBehaviors; }
 
+    private final ItemBehaviorsImpl itemBehaviors = new ItemBehaviorsImpl(this);
+
+    @Override
+    public ItemBehaviorsImpl itemBehaviors() { return itemBehaviors; }
+
     private final ServiceRegistryImpl services = new ServiceRegistryImpl(this);
     private final AccessListsImpl access = new AccessListsImpl(this);
     private final TranslationServiceImpl translations = new TranslationServiceImpl();
