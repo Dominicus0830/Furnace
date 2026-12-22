@@ -148,6 +148,24 @@ class JavaPluginWiringTest {
         }
     }
 
+    /** 플러그인은 Paper JavaPlugin 의 private 필드를 이름으로 읽고 바꾼다(EssentialsX 는 logger 를 갈아 끼운다). */
+    @Test
+    void paperNamedFieldsAreVisibleToReflectionAndWritesShowInGetters() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            JavaPlugin p = plugin();
+            for (String name : new String[] {"file", "description", "dataFolder", "classLoader", "server", "logger", "pluginMeta", "naggable"}) {
+                var field = JavaPlugin.class.getDeclaredField(name);
+                field.setAccessible(true);
+                assertNotNull(field.get(p), name);
+            }
+            var logger = JavaPlugin.class.getDeclaredField("logger");
+            logger.setAccessible(true);
+            var mine = java.util.logging.Logger.getLogger("swapped");
+            logger.set(p, mine);
+            assertSame(mine, p.getLogger());
+        }
+    }
+
     // ------------------------------------------------------------------ 명령
 
     @Test
