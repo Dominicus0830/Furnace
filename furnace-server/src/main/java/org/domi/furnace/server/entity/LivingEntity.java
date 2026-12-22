@@ -2379,14 +2379,13 @@ public abstract class LivingEntity extends Entity implements Targetable {
                 }
             }
             if (found) {
-                teleportTo(nx, d3, nz);
+                setPos(nx, d3, nz);
                 if (level.noCollision(this, boundingBox()) && !level.containsAnyLiquid(boundingBox())) ok = true;
+                setPos(ox, oy, oz);   // Paper: 자리만 재 보고 되돌린 뒤 정말 옮길 때만 teleportTo(속도가 지워진다)
             }
         }
-        if (!ok) {
-            teleportTo(ox, oy, oz);
-            return false;
-        }
+        if (!ok) return false;
+        teleportTo(nx, d3, nz);
         if (particleEffects) broadcastEntityEvent((byte) 46);
         if (this instanceof PathfinderMob m) m.getNavigation().stop();
         return true;

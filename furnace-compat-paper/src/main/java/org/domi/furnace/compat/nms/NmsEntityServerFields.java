@@ -211,6 +211,11 @@ public final class NmsEntityServerFields {
 
     public static void entityNumCollisions(net.minecraft.world.entity.Entity self, int value) { NmsEntityFields.setNamed(self, "Entity#numCollisions", value); }
 
+    /** Paper {@code Entity.preserveMotion}: 다음 {@code moveTo} 한 번은 속도를 남긴다. */
+    public static boolean entityPreserveMotion(net.minecraft.world.entity.Entity self) { return (Boolean) NmsEntityFields.named(self, "Entity#preserveMotion"); }
+
+    public static void entityPreserveMotion(net.minecraft.world.entity.Entity self, boolean value) { NmsEntityFields.setNamed(self, "Entity#preserveMotion", value); }
+
     public static boolean entityPersistentInvisibility(net.minecraft.world.entity.Entity self) { return (Boolean) NmsEntityFields.named(self, "Entity#persistentInvisibility"); }
 
     public static void entityPersistentInvisibility(net.minecraft.world.entity.Entity self, boolean value) { NmsEntityFields.setNamed(self, "Entity#persistentInvisibility", value); }

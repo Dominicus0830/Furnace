@@ -718,7 +718,27 @@ class Entity {
 
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedNavigation}): 서버 몹 길찾기의 조작 하나. 월드 밖이면 UnsupportedNmsCall, 스레드 규칙은 다른 조작과 같다. */
     public Object furnaceNavEdit(String what, org.domi.furnace.api.internal.ChunkInternals.NavEdit edit) {
-        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnNav(edit));
+        Detached d = detached;
+        if (d == null) return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnNav(edit));
+        // 월드 밖(생성자 안의 setCanOpenDoors 등): 길찾기 자신의 값은 샌드박스 몹에서 읽고, 쓰기는 기록해 넣을 때 잇는다. 길 찾기·움직이기는 월드가 있어야 한다
+        var in = edit instanceof org.domi.furnace.api.internal.ChunkInternals.NavEdit.On on ? on.edit() : edit;
+        try {
+            return switch (in) {
+                case org.domi.furnace.api.internal.ChunkInternals.NavEdit.SetFlag f -> d.navigate(edit);
+                case org.domi.furnace.api.internal.ChunkInternals.NavEdit.SetNumber n -> d.navigate(edit);
+                case org.domi.furnace.api.internal.ChunkInternals.NavEdit.SetNamedField f -> d.navigate(edit);
+                case org.domi.furnace.api.internal.ChunkInternals.NavEdit.Select s -> d.navigate(edit);
+                case org.domi.furnace.api.internal.ChunkInternals.NavEdit.Kind k -> d.readNavigation(edit);
+                case org.domi.furnace.api.internal.ChunkInternals.NavEdit.Held h -> d.readNavigation(edit);
+                case org.domi.furnace.api.internal.ChunkInternals.NavEdit.Test t -> d.readNavigation(edit);
+                case org.domi.furnace.api.internal.ChunkInternals.NavEdit.Get g -> d.readNavigation(edit);
+                case org.domi.furnace.api.internal.ChunkInternals.NavEdit.GetPath g -> d.readNavigation(edit);
+                case org.domi.furnace.api.internal.ChunkInternals.NavEdit.GetNamedField g -> d.readNavigation(edit);
+                default -> throw notInWorld(what);
+            };
+        } catch (IllegalArgumentException refused) {
+            throw new UnsupportedNmsCall(what, String.valueOf(refused.getMessage()));
+        }
     }
 
     /** 호환 모듈 전용({@code Mob#getPathfindingMalus}·{@code setPathfindingMalus}): 서버 몹 길 종류 비용 표의 읽기·쓰기 하나. 규칙은 {@link #furnaceNavEdit} 와 같다. */
@@ -1719,8 +1739,11 @@ class Entity {
 
     /** 바닐라 {@code Entity#moveTo(x, y, z, yRot, xRot)}. {@link #moveTo(net.minecraft.world.phys.Vec3)} 참고. */
     public void moveTo(double x, double y, double z, float yRot, float xRot) {
-        if (detached != null) {
-            absMoveTo(x, y, z, yRot, xRot);
+        Detached d = detached;
+        if (d != null) {
+            org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#moveTo");
+            d.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.MoveTo(x, y, z, yRot, xRot));
+            d.at(x, y, z, yRot, xRot);
             return;
         }
         if (f() instanceof org.domi.furnace.api.entity.Player) {   // 바닐라: 좌표·각도만 바꾸고 클라이언트에는 알리지 않는다(Paper CraftPlayer 도 그대로 부른다)
@@ -2195,6 +2218,25 @@ class Entity {
         synchronized void add(org.domi.furnace.api.internal.ChunkInternals.EntityOp op) {
             ops.add(op);
             replay(op);
+        }
+
+        /** 길찾기 쓰기 하나: 샌드박스가 받아들인 것만 기록한다. */
+        synchronized Object navigate(org.domi.furnace.api.internal.ChunkInternals.NavEdit edit) {
+            var op = new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnNav(edit);
+            session().apply(op);
+            ops.add(op);
+            return null;
+        }
+
+        synchronized Object readNavigation(org.domi.furnace.api.internal.ChunkInternals.NavEdit read) { return session().navigation(read); }
+
+        /** moveTo 뒤의 거울 자리(바닐라 {@code setYRot}·{@code setXRot}: 각도를 자르지 않고, 유한하지 않으면 그대로 둔다). */
+        void at(double x, double y, double z, float yRot, float xRot) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            if (Float.isFinite(yRot)) this.yRot = this.yHeadRot = yRot;   // Paper: 끝에 setYHeadRot(yRot)
+            if (Float.isFinite(xRot)) this.xRot = xRot;
         }
 
         /** 번호를 바꾼다: 맨 앞 묶음의 EntityId 기록도 바꿔 넣을 때 같은 번호로 만든다(레벨 없이 만든 엔티티는 기록이 없다 — 월드에 못 넣는다). */

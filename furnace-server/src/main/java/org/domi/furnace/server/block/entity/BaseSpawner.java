@@ -172,6 +172,7 @@ public abstract class BaseSpawner {
                 delay(level, pos);
                 return;
             }
+            e.preserveMotion = true;   // Paper: 스폰 데이터의 Motion 을 남긴다
             e.moveTo(e.x(), e.y(), e.z(), random.nextFloat() * 360.0F, 0.0F);
             if (e instanceof Mob mob) {
                 if (sd.lightLimits() == null && !mob.checkSpawnRules(level, org.domi.furnace.server.entity.spawn.SpawnReason.SPAWNER)

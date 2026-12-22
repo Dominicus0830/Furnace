@@ -929,7 +929,9 @@ public final class ShimGenerator {
         if ((f.access() & 0x0008) != 0) problems.add(m.where() + ": => redirects instance fields only (static fields take = value or the link trap): " + what);
         if ((f.access() & 0x4000) != 0) problems.add(m.where() + ": an enum constant cannot be redirected: " + what);
         // long·double·float 필드도 된다(PR F): Field.setLong·setDouble 걸개는 값을 지역 변수 한 칸에 두는 꼴(NmsClassTransformer.ReflectionRewriter.FIELD_WIDE_SETS)
-        if (m.write() && (f.access() & 0x0010) != 0) problems.add(m.where() + ": " + what + " is final in vanilla - drop write (plugins cannot write it either)");
+        boolean isFinal = (f.access() & 0x0010) != 0;
+        if (m.write() && isFinal && !m.finalWrite()) problems.add(m.where() + ": " + what + " is final in vanilla - drop write (plugins cannot write it either), or write-final when its constructor must reach the server value");
+        if (m.finalWrite() && !isFinal) problems.add(m.where() + ": " + what + " is not final in vanilla - use write");
         boolean port = m.kind() == ShimSpec.Kind.PORT;
         if (c.owner() == null && (m.kind() == ShimSpec.Kind.READ_OWNER || m.write() && !port)) {
             problems.add(m.where() + ": " + (m.kind() == ShimSpec.Kind.READ_OWNER ? m.kind().token : "write") + " needs owner=<owner rule class> on the class line (or port when the target checks on the server side)");

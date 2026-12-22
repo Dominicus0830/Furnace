@@ -160,6 +160,7 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
 
 - 대상 `C.m` 은 정적 메서드 한 쌍: 읽기 `m(Decl)T`, 쓰기 `m(Decl, T)V`. 읽기 검사는 `pure | read=any | read=snapshot | read=owner | port` 중 하나,
   쓰기는 `write`(검사 낱말 뒤에). `read=owner` 와 (`port` 아닌) `write` 는 class 줄 `owner=` 가 있어야 한다. `port` 는 필드 줄에만.
+- 바닐라 `final` 필드는 `write` 대신 `write-final`(2026-12-22): 그 클래스의 Paper 생성자가 인자로 정하는 값(낚시찌의 `luck`·`lureSpeed`)을 서버 객체에 넣어야 할 때만.
 - 인스턴스 필드만. 바닐라 `final` 에 `write`·정적 필드·열거형 상수·공개가 아닌 클래스는 빌드 실패. `long`·`double`·`float` 필드도 지금은 빌드 실패
   (리플렉션 쓰기 걸개가 범주 1 값만 다룬다 — `setLong`·`setDouble` 이 거울에만 써지지 않게, 그 꼴을 넣는 PR 이 함께 푼다). 손·패킷 shim 클래스에도 붙는다.
 - 생성기: shim 에 **거울 필드**(Paper 와 같은 이름·형식·접근, 값 없음 — `final` 이면 상수가 되지 않게 초기화 블록에서 기본값)를 선언하고 접근자 클래스 `org.domi.furnace.compat.nms.gen.FieldRedirects` 에

@@ -432,7 +432,7 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   customServerAiStep -> @hand write
   dropLeash(ZZ)V -> @hand write
   # 길찾기(entity-navigation.spec): 서버 몹 길찾기에 잇는 보기
-  navigation => org.domi.furnace.compat.nms.NmsEntityFields.navigation read=owner
+  navigation => org.domi.furnace.compat.nms.NmsEntityFields.navigation read=owner write
   getNavigation -> @hand read=owner
   # 제어(entity-controls.spec, 2026-12-16): 서버 몹 제어에 묶인 보기
   moveControl => org.domi.furnace.compat.nms.NmsEntityFields.moveControl read=owner

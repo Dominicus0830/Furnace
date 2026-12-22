@@ -39,6 +39,26 @@ public class Warden extends Monster implements VibrationSystem {
     private final DynamicGameEventListener<VibrationSystem.Listener> dynamicListener =
             new DynamicGameEventListener<>(new VibrationSystem.Listener(this));
 
+    /** 바닐라 onSyncedDataUpdated(DATA_POSE): 나오기·파고들기·포효·냄새 맡기 자세가 마지막으로 시작된 {@code tickCount}(없으면 -1) — 서버에서는 플러그인만 읽는다. */
+    private final int[] poseStarts = {-1, -1, -1, -1};
+
+    public int[] poseStarts() { return poseStarts.clone(); }
+
+    @Override
+    public void setPose(int pose) {
+        int before = getPose();
+        super.setPose(pose);
+        if (getPose() == before) return;
+        int i = switch (getPose()) {
+            case POSE_EMERGING -> 0;
+            case POSE_DIGGING -> 1;
+            case POSE_ROARING -> 2;
+            case POSE_SNIFFING -> 3;
+            default -> -1;
+        };
+        if (i >= 0) poseStarts[i] = tickCount;
+    }
+
     public Warden(ChunkLevel level, int id) {
         super(EntityType.WARDEN, level, id);
         xpReward = 5;

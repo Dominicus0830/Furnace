@@ -45,8 +45,8 @@ public class FishingHook extends Projectile {
     /** 걸린 엔티티(Entity 또는 Player). */
     private Object hookedIn;
     FishHookState currentState = FishHookState.FLYING;
-    final int luck;
-    final int lureSpeed;
+    int luck;
+    int lureSpeed;
     // Paper 의 낚시찌 조절 값(기본은 Paper 와 같다 — 기다림 100~600, 끌림 20~80, 각도 0~360)
     int minWaitTime = 100, maxWaitTime = 600, minLureTime = 20, maxLureTime = 80;
     float minLureAngle = 0.0F, maxLureAngle = 360.0F;

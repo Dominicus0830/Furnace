@@ -82,6 +82,11 @@ class net.minecraft.world.entity.animal.frog.Tadpole  owner=org.domi.furnace.com
 class net.minecraft.world.entity.animal.allay.Allay  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   inventory => org.domi.furnace.compat.nms.NmsEntityCommonFields.inventory read=owner
   duplicationCooldown:J => server read=owner write
+  # 진동 자료(서버 값에 묶인 보기)·사용자·듣개(12-22, NmsEntityVibrations)
+  vibrationData => org.domi.furnace.compat.nms.NmsEntityVibrations.data read=any write
+  vibrationUser => org.domi.furnace.compat.nms.NmsEntityVibrations.allayUser read=any
+  dynamicVibrationListener => org.domi.furnace.compat.nms.NmsEntityVibrations.listener read=any
+  dynamicJukeboxListener => org.domi.furnace.compat.nms.NmsEntityVibrations.jukeboxListener read=any
   forceDancing => org.domi.furnace.compat.nms.NmsEntityFields.allayForceDancing read=owner write
   holdingItemAnimationTicks:F => client
   holdingItemAnimationTicks0:F => client
@@ -250,6 +255,8 @@ class net.minecraft.world.entity.monster.Endermite  owner=org.domi.furnace.compa
   life:I => server read=owner write
 class net.minecraft.world.entity.monster.Drowned  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   searchingForLand:Z => server read=owner write
+  waterNavigation => org.domi.furnace.compat.nms.NmsEntityFields.drownedWaterNavigation read=any
+  groundNavigation => org.domi.furnace.compat.nms.NmsEntityFields.drownedGroundNavigation read=any
 class net.minecraft.world.entity.monster.Creeper  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   entityIgniter => org.domi.furnace.compat.nms.NmsMobValueFields.entityIgniter read=owner write
   oldSwell:I => server read=owner write
@@ -335,6 +342,8 @@ class net.minecraft.world.entity.animal.Animal  owner=org.domi.furnace.compat.nm
   spawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;)V -> @hand write
   finalizeSpawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;)V -> @hand write
   finalizeSpawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;I)V -> @hand write
+class net.minecraft.world.entity.animal.horse.AbstractChestedHorse  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  babyDimensions => org.domi.furnace.compat.nms.NmsEntityFields.babyDimensions pure
 class net.minecraft.world.entity.animal.horse.Llama  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   didSpit => org.domi.furnace.compat.nms.NmsEntityFields.llamaDidSpit read=owner write
   caravanHead => org.domi.furnace.compat.nms.NmsEntityServerFields.llamaCaravanHead read=owner write
@@ -533,8 +542,9 @@ class net.minecraft.world.entity.projectile.FishingHook  owner=org.domi.furnace.
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 열거형 — 서버 상수 이름으로 오감, 12-06)
   currentState:Lnet/minecraft/world/entity/projectile/FishingHook$FishHookState; => server read=owner write
   applyLure => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookApplyLure read=owner write
-  luck:I => server read=owner
-  lureSpeed => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookLureSpeed read=owner
+  luck:I => server read=owner write-final
+  lureSpeed => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookLureSpeed read=owner write-final
+  syncronizedRandom => client = net.minecraft.util.RandomSource.create()
   maxLureAngle => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookMaxLureAngle read=owner write
   maxLureTime => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookMaxLureTime read=owner write
   maxWaitTime => org.domi.furnace.compat.nms.NmsEntityFields.fishingHookMaxWaitTime read=owner write
@@ -652,6 +662,14 @@ class net.minecraft.world.entity.item.PrimedTnt  owner=org.domi.furnace.compat.n
 # 워든 분노 관리(Warden.angerManagement — 서버 워든 분노 표에 묶인 보기 NmsLinkedAnger, 2026-12-17)
 class net.minecraft.world.entity.monster.warden.Warden  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   angerManagement => org.domi.furnace.compat.nms.NmsEntityFields.angerManagement read=owner write
+  # 진동 자료·사용자·듣개와 자세 애니메이션(12-22)
+  vibrationData => org.domi.furnace.compat.nms.NmsEntityVibrations.data read=any write
+  vibrationUser => org.domi.furnace.compat.nms.NmsEntityVibrations.wardenUser read=any
+  dynamicGameEventListener => org.domi.furnace.compat.nms.NmsEntityVibrations.listener read=any
+  emergeAnimationState => org.domi.furnace.compat.nms.NmsEntityFields.wardenEmerge read=owner
+  diggingAnimationState => org.domi.furnace.compat.nms.NmsEntityFields.wardenDigging read=owner
+  roarAnimationState => org.domi.furnace.compat.nms.NmsEntityFields.wardenRoar read=owner
+  sniffAnimationState => org.domi.furnace.compat.nms.NmsEntityFields.wardenSniff read=owner
   attackAnimationState => client = new net.minecraft.world.entity.AnimationState()
   sonicBoomAnimationState => client = new net.minecraft.world.entity.AnimationState()
   tendrilAnimation:I => client
@@ -701,6 +719,8 @@ ref net.minecraft.world.item.trading.MerchantOffers
 # 스포너 수레의 스포너(getSpawner — 수레마다 같은 보기 NmsLinkedSpawner, 서버 수레 BaseSpawner 에 묶임, 2026-12-19)
 class net.minecraft.world.entity.vehicle.MinecartSpawner  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   getSpawner -> @hand read=owner
+  spawner => org.domi.furnace.compat.nms.NmsEntityFields.cartSpawner read=owner
+  ticker => org.domi.furnace.compat.nms.NmsEntityFields.cartSpawnerTicker read=any
 ref net.minecraft.world.level.BaseSpawner
   <init>()V
   spawnDelay:I => bound port write

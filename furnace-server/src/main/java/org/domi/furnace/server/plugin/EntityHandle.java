@@ -362,7 +362,6 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         if (t.dimension().equals(here)) {
             if (!retainVehicle && cur.vehicle() != null) org.domi.furnace.server.entity.Entity.dismount(cur, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
             cur.moveTo(t.x(), t.y(), t.z(), t.yaw(), t.pitch());
-            cur.setDeltaMovement(0.0, 0.0, 0.0);   // Paper moveTo 처럼 텔레포트하면 속도를 지운다
             if (cur instanceof LivingEntity le) le.setYHeadRot(t.yaw());   // SPIGOT-619: 머리 방향도 맞춘다
             // 목적 칸이 다른 region 이면 이 region 틱 끝(handOffEntities)에 그 region 이 이 객체째 이어 받는다 — 걸어서 경계를 넘을 때와 같은 길이라
             // 엔티티 번호·추적 상태·플러그인 대기열이 그대로다(Paper 는 같은 엔티티를 moveTo). 그동안 남의 칸이라 이 region 에선 틱하지 않는다.

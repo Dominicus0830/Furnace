@@ -38,6 +38,18 @@ public class Drowned extends Zombie implements RangedAttackMob {
     }
 
     @Override
+    public java.util.List<String> heldNavigations() { return java.util.List.of("waterNavigation", "groundNavigation"); }
+
+    @Override
+    public org.domi.furnace.server.entity.ai.navigation.PathNavigation heldNavigation(String field) {
+        return switch (field) {
+            case "waterNavigation" -> waterNavigation;
+            case "groundNavigation" -> groundNavigation;
+            default -> super.heldNavigation(field);
+        };
+    }
+
+    @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
         map.add(Attribute.STEP_HEIGHT, 1.0);
