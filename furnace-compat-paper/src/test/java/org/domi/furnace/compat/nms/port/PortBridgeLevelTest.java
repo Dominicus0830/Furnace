@@ -355,7 +355,9 @@ class PortBridgeLevelTest {
         run(r, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.conduitTickCount(conduit, 9));
         assertEquals(9, on(r, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.conduitTickCount(conduit)));
         var d = new net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity(new BlockPos(baseX + 46, Y, baseZ + 8), Blocks.SHULKER_BOX.defaultBlockState());
-        assertThrows(org.domi.furnace.compat.nms.UnsupportedNmsCall.class, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerOpenCount(d));
+        assertEquals(0, org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerOpenCount(d));   // 월드 밖 객체는 제 칸을 든다(2026-12-22 NmsDetachedFields)
+        org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerOpenCount(d, 2);
+        assertEquals(2, org.domi.furnace.compat.nms.NmsBlockEntityValues.shulkerOpenCount(d));
     }
 
     @Test

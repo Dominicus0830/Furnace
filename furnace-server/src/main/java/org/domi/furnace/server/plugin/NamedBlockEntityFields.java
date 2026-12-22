@@ -10,7 +10,9 @@ import org.domi.furnace.server.block.entity.BlockEntity;
 /**
  * 필드 리다이렉트의 {@code server} 대상(블록 엔티티): 호환 명세가 고른 바닐라 블록 엔티티 원시형 인스턴스 필드를 서버 블록 엔티티의 같은 이름 필드로 읽고 쓴다.
  * 손 대상(구조 블록 등, 2026-12-19)은 원시형 밖의 값도 읽는다: 문자열, 정수 배열(사본으로 오간다), 서버 {@code ResourceId}(문자열로, 비었으면 null), 열거형(상수 이름 문자열로),
- * 표지판 면 {@code SignText}(저장 꼴 API NBT 로 — 바닐라 SignText 코덱과 같은 키, 2026-12-20).
+ * 표지판 면 {@code SignText}(저장 꼴 API NBT 로 — 바닐라 SignText 코덱과 같은 키, 2026-12-20), 칸 위치 {@code Pos}(int[3], 없으면 null),
+ * 아이템 {@code ItemStack}(API 아이템으로. 쓸 때 {기대, 다음, boolean[1]} 을 주면 아직 기대한 값일 때만 바꾼다, 2026-12-22).
+ * 한 필드로 못 옮기는 값은 {@link BlockEntityValueOps}.
  * key {@code "바닐라단순클래스이름#필드"} — 서버 클래스 이름은 바닐라와 다를 수 있어(화로 셋 → FurnaceBlockEntity) 실제 객체의 클래스에서 위로 같은 이름 필드를 찾는다.
  * 원시형과 불변 UUID 만 잇는다. 쓰기는 바닐라 필드 대입처럼 값만 바꾼다(부수 효과 없음). 스레드 규칙은 부르는 쪽(호환 ChunkAccess — 그 칸의 주인 스레드)이 지킨다.
  */
@@ -21,7 +23,33 @@ public final class NamedBlockEntityFields {
     private static boolean plain(Class<?> t) { return t.isPrimitive() || t == java.util.UUID.class || t == String.class || t == int[].class; }
 
     private static boolean converted(Class<?> t) {
-        return t == org.domi.furnace.server.data.ResourceId.class || t.isEnum() || t == org.domi.furnace.server.block.entity.SignText.class;
+        return t == org.domi.furnace.server.data.ResourceId.class || t.isEnum() || t == org.domi.furnace.server.block.entity.SignText.class
+                || t == org.domi.furnace.server.block.Pos.class || t == org.domi.furnace.server.entity.ItemStack.class;
+    }
+
+    /** 형식을 가리지 않는 자리({@link #raw}·{@link #setRaw} — {@link BlockEntityValueOps} 가 값을 바꿔 준다). */
+    private static final ClassValue<ConcurrentHashMap<String, VarHandle>> RAW = new ClassValue<>() {
+        @Override
+        protected ConcurrentHashMap<String, VarHandle> computeValue(Class<?> type) { return new ConcurrentHashMap<>(); }
+    };
+
+    static Object raw(BlockEntity be, String field) { return rawHandle(be, field).get(be); }
+
+    static void setRaw(BlockEntity be, String field, Object value) { rawHandle(be, field).set(be, value); }
+
+    private static VarHandle rawHandle(BlockEntity be, String field) {
+        return RAW.get(be.getClass()).computeIfAbsent(field, n -> {
+            for (Class<?> k = be.getClass(); k != null && BlockEntity.class.isAssignableFrom(k); k = k.getSuperclass()) {
+                try {
+                    return MethodHandles.privateLookupIn(k, MethodHandles.lookup()).unreflectVarHandle(k.getDeclaredField(n));
+                } catch (NoSuchFieldException e) {
+                    continue;
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            throw new IllegalArgumentException(be.getClass().getSimpleName() + " has no field " + n);
+        });
     }
 
     /** (서버 클래스, 필드 이름) → 자리. 없는 필드는 {@link #NONE}. */
@@ -124,6 +152,8 @@ public final class NamedBlockEntityFields {
 
     /** 읽기(그 칸의 주인 스레드에서, 떨어진 것은 아무 스레드). */
     public static Object read(BlockEntity be, String key) {
+        Object special = BlockEntityValueOps.read(be, key);
+        if (special != BlockEntityValueOps.PASS) return special;
         if (be instanceof org.domi.furnace.server.block.entity.SculkSensorBlockEntity s && key.equals("SculkSensorBlockEntity#rangeOverride")) return s.rangeOverride();
         if (be instanceof org.domi.furnace.server.block.entity.CrafterBlockEntity c && key.equals("CrafterBlockEntity#containerData")) {
             int[] data = new int[10];
@@ -160,11 +190,14 @@ public final class NamedBlockEntityFields {
         if (v instanceof Enum<?> e) return e.name();
         if (v != null && s.type == org.domi.furnace.server.data.ResourceId.class) return v.toString();
         if (v instanceof org.domi.furnace.server.block.entity.SignText t) return ApiNbt.toApi(t.save());
+        if (v instanceof org.domi.furnace.server.block.Pos p) return new int[] {p.x(), p.y(), p.z()};
+        if (s.type == org.domi.furnace.server.entity.ItemStack.class) return ApiConvert.item((org.domi.furnace.server.entity.ItemStack) v);
         return v;
     }
 
     /** 쓰기. */
     public static void write(BlockEntity be, String key, Object value) {
+        if (BlockEntityValueOps.write(be, key, value)) return;
         if (be instanceof org.domi.furnace.server.block.entity.SculkSensorBlockEntity sensor && key.equals("SculkSensorBlockEntity#rangeOverride")) {
             sensor.setRangeOverride((Integer) value);
             return;
@@ -216,6 +249,20 @@ public final class NamedBlockEntityFields {
             var text = org.domi.furnace.server.block.entity.SignText.load(ApiNbt.toServer(tag));
             if (text == null) throw new IllegalArgumentException(key + " is not a sign text: " + tag);
             s.handle.set(be, text);
+            return;
+        }
+        if (s.type == org.domi.furnace.server.block.Pos.class) {
+            if (value != null && !(value instanceof int[] a && a.length == 3)) throw new IllegalArgumentException(key + " takes int[3] or null: " + value);
+            int[] a = (int[]) value;
+            s.handle.set(be, a == null ? null : new org.domi.furnace.server.block.Pos(a[0], a[1], a[2]));
+            return;
+        }
+        if (s.type == org.domi.furnace.server.entity.ItemStack.class) {
+            if (value instanceof Object[] a) {
+                if (!BlockEntityValueOps.swaps((org.domi.furnace.server.entity.ItemStack) s.handle.get(be), a[0], (boolean[]) a[2])) return;
+                value = a[1];
+            }
+            s.handle.set(be, BlockEntityValueOps.item(key, value));
             return;
         }
         if (s.type == int[].class) {

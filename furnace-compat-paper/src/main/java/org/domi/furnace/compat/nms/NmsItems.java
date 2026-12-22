@@ -36,6 +36,14 @@ public final class NmsItems {
         return r;
     }
 
-    /** 이름의 아이템. 모르면 공기(바닐라 DefaultedRegistry.get 과 같다). */
-    public static Item get(String key) { return registry().get(ResourceLocation.parse(key)); }
+    /**
+     * 이름의 아이템. 모르면 공기(바닐라 DefaultedRegistry.get 과 같다). 레지스트리를 채우는 도중(아이템 하위 클래스의 정적 초기화가 {@code Items} 를 처음 부르면)에는 아직 안 들어간
+     * 아이템도 서버 목록에 있으면 그 객체를 준다 — 공기를 주면 {@code Items.BREAD} 같은 상수가 끝까지 공기로 굳는다.
+     */
+    public static Item get(String key) {
+        ResourceLocation id = ResourceLocation.parse(key);
+        DefaultedRegistry<Item> r = registry();
+        if (!r.containsKey(id) && Furnace.server().gameRegistries().builtIn("minecraft:item").contains(id.toString())) return Item.byKey(id.toString());
+        return r.get(id);
+    }
 }

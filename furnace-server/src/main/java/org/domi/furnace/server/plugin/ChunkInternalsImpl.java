@@ -4241,7 +4241,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public org.domi.furnace.api.nbt.NbtCompound normalizeBlockEntityNbt(int stateId, org.domi.furnace.api.nbt.NbtCompound tag) {
         checkState(stateId);
         var be = detachedBlockEntity(stateId, new Pos(0, 0, 0), tag);
-        if (be == null) return null;
+        if (be == null) {
+            if (!org.domi.furnace.server.block.Blocks.get().nameOfState(stateId).equals("minecraft:enchanting_table")) return null;
+            // 바닐라 EnchantingTableBlockEntity 는 이름만 저장한다(서버는 이 블록 엔티티를 두지 않는다)
+            var table = new org.domi.furnace.api.nbt.NbtCompound().putString("id", "minecraft:enchanting_table");
+            for (String k : new String[] {"CustomName", "PublicBukkitValues"}) if (tag.contains(k)) table.put(k, tag.get(k));
+            return table.copy();
+        }
         var out = be.saveWithoutMetadata();
         out.putString("id", be.type());
         return ApiNbt.toApi((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.thaw(org.domi.furnace.server.net.io.nbt.NbtTags.copy(out)));
