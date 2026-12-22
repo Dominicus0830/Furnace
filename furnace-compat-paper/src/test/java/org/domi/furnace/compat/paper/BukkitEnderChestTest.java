@@ -38,4 +38,21 @@ class BukkitEnderChestTest {
         ec.clear();
         assertNull(ec.getItem(5) == null || ec.getItem(5).getType() == Material.AIR ? null : ec.getItem(5));
     }
+
+    @Test
+    void openInventoryShowsAnotherPlayersEnderChest() {
+        var a = server.join("Rhea");
+        var b = server.join("Sol");
+        org.bukkit.entity.Player viewer = Compat.player(a.player());
+        org.bukkit.entity.Player owner = Compat.player(b.player());
+        owner.getEnderChest().setItem(2, new ItemStack(Material.EMERALD, 4));
+        var view = viewer.openInventory(owner.getEnderChest());
+        assertEquals(InventoryType.ENDER_CHEST, view.getTopInventory().getType());
+        server.tick(5);
+        a.sync();
+        var open = viewer.getOpenInventory().getTopInventory();
+        assertEquals(InventoryType.ENDER_CHEST, open.getType());
+        assertEquals(owner, open.getHolder());
+        assertEquals(new ItemStack(Material.EMERALD, 4), open.getItem(2));
+    }
 }

@@ -210,6 +210,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** 플러그인이 부른 리스폰(client_command 0 과 같은 길). 어느 스레드에서든. */
         default void requestRespawn() {}
 
+        /** 블록 없이 owner 의 엔더 인벤토리 창을 연다(연결 스레드에서 이뤄진다). 어느 스레드에서든. */
+        default void openEnderChest(Player owner) {}
+
         /** 그 칸 용기의 창을 연다(블록을 오른쪽 클릭한 것과 같은 길 — 잠금·이벤트·거리 검사 포함). 어느 스레드에서든. */
         default void openContainerAt(int x, int y, int z) {}
 
@@ -3737,6 +3740,13 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 플레이어의 엔더 상자 27칸(어느 엔더 상자를 열든 같다). */
     public EnderChestInventory enderChest() { return enderChest; }
+
+    private volatile Player enderChestViewOwner;
+
+    /** 마지막으로 연(여는 중인) 엔더 상자 창의 인벤토리 주인 — 연 적이 없으면 null. */
+    public Player enderChestViewOwner() { return enderChestViewOwner; }
+
+    public void setEnderChestViewOwner(Player owner) { enderChestViewOwner = owner; }
 
     public org.domi.furnace.server.menu.InventoryMenu inventoryMenu() { return inventoryMenu; }
 

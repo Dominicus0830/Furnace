@@ -1,0 +1,16 @@
+{
+  "name": "menus",
+  "plugins": ["crazycrates"],
+  "steps": [
+    {"chat": "/crates", "wait": 3000},
+    {"close": true},
+    {"chat": "/cc help", "wait": 2500},
+    {"chat": "/cc list", "wait": 2500},
+    {"chat": "/cc give physical CrateExample 1 Tester", "wait": 3000},
+    {"chat": "/cc give virtual CrateExample 2 Tester", "wait": 3000},
+    {"chat": "/cc preview CrateExample", "wait": 3000},
+    {"click": 0},
+    {"close": true},
+    {"chat": "/cc set CrateExample", "wait": 2500}
+  ]
+}

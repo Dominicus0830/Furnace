@@ -1,0 +1,20 @@
+{
+  "name": "griefprevention",
+  "plugins": ["griefprevention"],
+  "steps": [
+    {"console": "deop Tester"},
+    {"console": "give Tester golden_shovel 1"},
+    {"console": "give Tester stick 1"},
+    {"hold": 0},
+    {"look": [5, -61, 5]},
+    {"useBlock": [5, -61, 5], "wait": 2500},
+    {"useBlock": [18, -61, 18], "wait": 100, "label": "먼 모서리(닿지 않으면 tp)"},
+    {"console": "tp Tester 14.5 -60 14.5"},
+    {"useBlock": [16, -61, 16], "wait": 3000},
+    {"chat": "/claimslist", "wait": 2500},
+    {"chat": "/trustlist"},
+    {"chat": "/abandonclaim", "wait": 2500},
+    {"chat": "/claimslist", "wait": 2500},
+    {"chat": "/kill", "wait": 4000}
+  ]
+}

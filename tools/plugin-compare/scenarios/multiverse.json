@@ -1,0 +1,16 @@
+{
+  "name": "multiverse",
+  "plugins": ["multiverse-core"],
+  "setup": ["op Tester"],
+  "steps": [
+    {"chat": "/mv create flat1 normal --world-type flat", "wait": 15000},
+    {"chat": "/mv list", "wait": 3000},
+    {"chat": "/mv tp flat1", "wait": 6000},
+    {"chat": "/mv info flat1", "wait": 3000},
+    {"chat": "/mv setspawn", "wait": 2000},
+    {"chat": "/mv gamerule set keepInventory true flat1", "wait": 3000},
+    {"chat": "/mv tp world", "wait": 5000},
+    {"chat": "/mv unload flat1", "wait": 5000},
+    {"chat": "/mv load flat1", "wait": 8000}
+  ]
+}

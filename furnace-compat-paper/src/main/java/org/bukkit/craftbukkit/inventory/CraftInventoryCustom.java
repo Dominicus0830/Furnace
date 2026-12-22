@@ -113,6 +113,11 @@ public class CraftInventoryCustom extends CraftInventory {
 
     /** HumanEntity#openInventory: 플러그인이 만든 인벤토리만 열 수 있다. */
     public static org.bukkit.inventory.InventoryView open(org.bukkit.craftbukkit.entity.CraftPlayer p, org.bukkit.inventory.Inventory inventory) {
+        if (inventory.getType() == InventoryType.ENDER_CHEST && inventory instanceof CraftInventory ender && !(inventory instanceof CraftInventoryCustom)
+                && ender.getHolder() instanceof org.bukkit.craftbukkit.entity.CraftPlayer owner) {
+            p.furnaceHandle().openEnderChest(owner.furnaceHandle());
+            return new CraftInventoryView(p, ender, InventoryType.ENDER_CHEST, InventoryType.ENDER_CHEST.getDefaultTitle(), null);
+        }
         if (!(inventory instanceof CraftInventoryCustom own)) {
             throw new UnsupportedFeature("HumanEntity#openInventory(" + inventory.getType() + ")",
                     "Furnace can only open inventories made by a plugin (Bukkit.createInventory) as a window - opening block or entity storage windows is not available yet");

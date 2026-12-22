@@ -1,0 +1,17 @@
+{
+  "name": "coreprotect",
+  "plugins": ["coreprotect"],
+  "steps": [
+    {"console": "gamemode creative Tester"},
+    {"dig": [2, -61, 0], "wait": 2000},
+    {"dig": [3, -61, 0], "wait": 2000},
+    {"chat": "/co inspect", "wait": 2500},
+    {"dig": [2, -62, 0], "wait": 2500},
+    {"useBlock": [1, -61, 0], "wait": 2500},
+    {"chat": "/co inspect", "wait": 2500},
+    {"chat": "/co lookup u:Tester t:1h a:block", "wait": 4000},
+    {"chat": "/co rollback u:Tester t:1h r:20", "wait": 5000},
+    {"chat": "/co restore u:Tester t:1h r:20", "wait": 5000},
+    {"chat": "/co status", "wait": 3000}
+  ]
+}

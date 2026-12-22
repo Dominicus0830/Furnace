@@ -92,6 +92,9 @@ public final class CompatFormat implements PluginFormat {
     public void beforePluginsLoad(org.domi.furnace.api.Furnace server) {
         org.domi.furnace.compat.log.Log4jServerBridge.ensure();   // 플러그인이 log4j-core 를 쓰면 onLoad 전에 서버 로그를 log4j 루트에 잇는다
         Compat.hideWorldsForStartup(server);
+        // Paper 처럼 어떤 플러그인 클래스가 올라오기 전에 서버를 정한다. 서버는 메인 클래스를 초기화하며 올리므로(create 보다 앞),
+        // 정적 초기화에서 Bukkit 을 부르는 플러그인(WorldEdit PaperLib)이 첫 Bukkit 플러그인이면 여기서 정해 둬야 한다.
+        Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
     }
 
     /** STARTUP 플러그인을 다 켠 뒤, 스폰 청크 전에 Paper initWorld 순서로 월드를 드러내며 WorldInitEvent 를 보낸다. */
