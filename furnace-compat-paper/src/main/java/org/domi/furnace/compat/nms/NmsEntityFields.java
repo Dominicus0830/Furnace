@@ -265,6 +265,29 @@ public final class NmsEntityFields {
     /** Paper {@code AbstractHorse.inventory}: 말의 칸(0 안장, 1 몸통 갑옷, 2.. 상자) — 서버 몹의 칸에 묶인 보기. 월드 밖이면 안장·갑옷 2칸짜리 제 칸(상자 칸은 서버가 만든 뒤에야 안다). */
     public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.animal.horse.AbstractHorse self) { return self.furnaceInventoryField(() -> 2); }
 
+    /** Paper {@code Piglin.inventory}: 피글린 가방(8칸) — 서버 피글린의 칸에 묶인 보기(몹마다 같은 객체). */
+    public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.monster.piglin.Piglin self) { return self.furnaceInventoryField(() -> 8); }
+
+    /** Paper {@code Piglin.allowedBarterItems}: 물물교환 화폐 집합 — 서버 피글린의 집합을 읽고 쓰는 보기. */
+    public static java.util.Set<net.minecraft.world.item.Item> piglinAllowedBarterItems(net.minecraft.world.entity.monster.piglin.Piglin self) {
+        return new NmsPiglinItems(self, true);
+    }
+
+    /** {@code allowedBarterItems} 쓰기: 서버 집합을 그 내용으로 바꾼다. */
+    public static void piglinAllowedBarterItems(net.minecraft.world.entity.monster.piglin.Piglin self, java.util.Set<net.minecraft.world.item.Item> value) {
+        NmsPiglinItems.replace(self, true, value);
+    }
+
+    /** Paper {@code Piglin.interestItems}: "좋아하는" 아이템 집합 — {@link #piglinAllowedBarterItems} 와 같은 보기. */
+    public static java.util.Set<net.minecraft.world.item.Item> piglinInterestItems(net.minecraft.world.entity.monster.piglin.Piglin self) {
+        return new NmsPiglinItems(self, false);
+    }
+
+    /** {@code interestItems} 쓰기. */
+    public static void piglinInterestItems(net.minecraft.world.entity.monster.piglin.Piglin self, java.util.Set<net.minecraft.world.item.Item> value) {
+        NmsPiglinItems.replace(self, false, value);
+    }
+
     /** {@code inventory} 쓰기: 같은 보기만 받는다. */
     public static void inventory(net.minecraft.world.entity.animal.horse.AbstractHorse self, net.minecraft.world.SimpleContainer value) {
         if (value == inventory(self)) return;
@@ -629,6 +652,11 @@ public final class NmsEntityFields {
     /** 바닐라 {@code Entity.passengers}: 지금 바로 탄 승객의 변경 불가 목록(읽을 때마다 새 사본). */
     public static com.google.common.collect.ImmutableList passengers(net.minecraft.world.entity.Entity self) { return self.furnacePassengersField(); }
 
+    /** {@code Entity.passengers} 쓰기: 월드 밖 탈것만({@code Entity#furnaceSetPassengersField}). */
+    public static void passengers(net.minecraft.world.entity.Entity self, com.google.common.collect.ImmutableList value) {
+        self.furnaceSetPassengersField(value);
+    }
+
     /** 바닐라 {@code Player.abilities}: 서버 값을 비춘 능력 보기(손 getAbilities 와 같은 객체). 접속한 플레이어(서버 플레이어)만. */
     public static net.minecraft.world.entity.player.Abilities abilities(net.minecraft.world.entity.player.Player self) {
         if (self instanceof net.minecraft.server.level.ServerPlayer sp) return sp.getAbilities();
@@ -898,4 +926,18 @@ public final class NmsEntityFields {
     public static boolean patrolling(net.minecraft.world.entity.monster.PatrollingMonster self) { return (Boolean) named(self, "Raider#patrolling"); }
 
     public static void patrolling(net.minecraft.world.entity.monster.PatrollingMonster self, boolean value) { setNamed(self, "Raider#patrolling", value); }
+
+    public static boolean patrolLeader(net.minecraft.world.entity.monster.PatrollingMonster self) { return (Boolean) named(self, "Raider#patrolLeader"); }
+
+    public static void patrolLeader(net.minecraft.world.entity.monster.PatrollingMonster self, boolean value) { setNamed(self, "Raider#patrolLeader", value); }
+
+    /** Paper {@code PatrollingMonster.patrolTarget}: 순찰 목표 칸(없으면 null). */
+    public static net.minecraft.core.BlockPos patrolTarget(net.minecraft.world.entity.monster.PatrollingMonster self) {
+        int[] p = (int[]) self.furnaceField("PatrollingMonster#patrolTarget", EntityField.PATROL_TARGET);
+        return p == null ? null : new net.minecraft.core.BlockPos(p[0], p[1], p[2]);
+    }
+
+    public static void patrolTarget(net.minecraft.world.entity.monster.PatrollingMonster self, net.minecraft.core.BlockPos value) {
+        self.furnaceSetField("PatrollingMonster#patrolTarget", EntityField.PATROL_TARGET, value == null ? new int[0] : new int[] {value.getX(), value.getY(), value.getZ()});
+    }
 }

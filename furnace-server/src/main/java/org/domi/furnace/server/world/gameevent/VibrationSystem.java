@@ -55,7 +55,7 @@ public interface VibrationSystem {
             return projectileOwnerUuid == null ? Optional.empty() : Optional.ofNullable(level.getTargetableByUuid(projectileOwnerUuid));
         }
 
-        NbtCompound save() {
+        public NbtCompound save() {
             NbtCompound t = new NbtCompound();
             t.putString("game_event", gameEvent.name);
             t.putFloat("distance", distance);
@@ -70,7 +70,7 @@ public interface VibrationSystem {
         }
 
         /** 코덱 읽기(lenient — 못 읽으면 null). */
-        static VibrationInfo load(Object o) {
+        public static VibrationInfo load(Object o) {
             if (!(o instanceof NbtCompound t)) return null;
             if (!(t.tags().get("game_event") instanceof String name)) return null;
             GameEvent e = GameEvent.byName(name);
@@ -117,11 +117,19 @@ public interface VibrationSystem {
             tick = -1L;
         }
 
-        NbtCompound save() {
+        public NbtCompound save() {
             NbtCompound t = new NbtCompound();
             if (present && candidate != null) t.putCompound("event", candidate.save());
             t.putLong("tick", present ? tick : -1L);
             return t;
+        }
+
+        /** 저장 꼴의 후보를 그대로 넣는다(후보가 없으면 비운다). */
+        public void replace(NbtCompound t) {
+            VibrationSelector s = load(t);
+            candidate = s.candidate;
+            tick = s.tick;
+            present = s.present;
         }
 
         static VibrationSelector load(NbtCompound t) {

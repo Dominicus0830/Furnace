@@ -13,7 +13,7 @@ public record SetPassengers(int vehicleId, int[] passengerIds) implements Packet
     public static final int ID = PacketIds.PLAY_CLIENTBOUND_SET_PASSENGERS;
 
     /** 탈것의 지금 승객들로. */
-    public static SetPassengers of(org.domi.furnace.server.entity.Entity vehicle) {
+    public static SetPassengers of(org.domi.furnace.server.entity.Rider vehicle) {
         var list = vehicle.passengers();
         int[] ids = new int[list.size()];
         for (int i = 0; i < ids.length; i++) ids[i] = list.get(i).id();

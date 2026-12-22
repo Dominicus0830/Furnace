@@ -585,6 +585,15 @@ public final class ChunkColumn {
         return sections;
     }
 
+    /** 읽기 전용(공유 섹션을 복사하지 않음): 구역 높이 sy(월드 y >> 4)의 공기 아닌 칸 비트(y*256+z*16+x), 공기뿐이면 null. 폭발 계산용, 주인 스레드. */
+    public long[] nonAirBits(int sy) { return sections[sy - (minY >> 4)].nonAirBits(); }
+
+    /** 그 구역(월드 y >> 4)의 바뀜 표 — 구역 객체가 갈리거나 블록이 바뀌면 달라진다. 주인 스레드. */
+    public long sectionStamp(int sy) {
+        ChunkSection s = sections[sy - (minY >> 4)];
+        return (long) System.identityHashCode(s) << 32 | s.version() & 0xFFFFFFFFL;
+    }
+
     /** 읽기 전용(공유 섹션을 복사하지 않음): 그 구역(0 = 맨 아래)의 모든 칸이 한 상태면 그 상태, 아니면 -1. */
     public int sectionUniformBlock(int sectionIndex) { return sections[sectionIndex].uniformBlock(); }
 
@@ -1008,7 +1017,7 @@ public final class ChunkColumn {
         void visit(int lx, int worldY, int lz, org.domi.furnace.server.block.CustomBlockEntry entry);
     }
 
-    /** 저장용: 표시 목록(청크 영속 데이터의 {@code furnace:custom_blocks} 값 — {pos: [x,y,z], id, data?, block_entity?}), 없으면 null. chunkX·chunkZ 는 절대 좌표용. */
+    /** 저장용: 표시 목록(청크 영속 데이터의 {@code furnace:custom_blocks} 값 — {pos: [x,y,z], id, data?, block_entity?, generated?}), 없으면 null. chunkX·chunkZ 는 절대 좌표용. */
     public org.domi.furnace.server.net.io.nbt.NbtList customBlocksNbt(int chunkX, int chunkZ) {
         if (customBlocks == null || customBlocks.isEmpty()) return null;
         var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
@@ -1018,6 +1027,7 @@ public final class ChunkColumn {
             var c = new org.domi.furnace.server.net.io.nbt.NbtCompound();
             c.putIntArray("pos", new int[] {(chunkX << 4) | (k & 15), minY + (k >>> 8), (chunkZ << 4) | ((k >>> 4) & 15)});
             e.getValue().write(c);
+            if (e.getValue().cell().awaitingCopied()) c.putByte("generated", (byte) 1);
             list.add(c);
         }
         return list;
@@ -1032,7 +1042,9 @@ public final class ChunkColumn {
             var data = c.tags().get("data") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound d ? d : null;
             if (customBlocks == null) customBlocks = new java.util.HashMap<>();
             var be = c.tags().get("block_entity") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound d ? d : null;
-            customBlocks.put(((p[1] - minY) << 8) | ((p[2] & 15) << 4) | (p[0] & 15), org.domi.furnace.server.block.CustomBlockEntry.loaded(id, data, be));
+            var entry = org.domi.furnace.server.block.CustomBlockEntry.loaded(id, data, be);
+            entry.cell().awaitingCopied(c.contains("generated"));
+            customBlocks.put(((p[1] - minY) << 8) | ((p[2] & 15) << 4) | (p[0] & 15), entry);
         }
     }
 

@@ -48,7 +48,7 @@ class ClickEvent {
     }
 
     /** 바닐라 1.21.1 순서·이름·"서버가 보내도 되는가". */
-    public enum Action {
+    public enum Action implements net.minecraft.util.StringRepresentable {
         OPEN_URL("open_url", true),
         OPEN_FILE("open_file", false),
         RUN_COMMAND("run_command", true),

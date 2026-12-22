@@ -838,6 +838,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public int hashCode() { return System.identityHashCode(col) * 31 + java.util.Objects.hash(x, y, z); }
     }
 
+    /** 손잡이의 서버 엔티티·플레이어(그 주인 스레드만). */
+    static Object serverEntity(org.domi.furnace.api.entity.Entity e) { return org.domi.furnace.api.Furnace.server().internals().entityNow(e, Object.class); }
+
+    @Override
+    public void gameEventNow(org.domi.furnace.api.world.World world, String event, double x, double y, double z,
+            org.domi.furnace.api.entity.Entity source, int stateId) {
+        var level = ownedLevel(world, (int) Math.floor(x), (int) Math.floor(z), "gameEventNow");
+        if (level == null) return;   // 바닐라 배달원도 안 올라온 청크는 건너뛴다
+        var e = org.domi.furnace.server.world.gameevent.GameEvent.byName(event.startsWith("minecraft:") ? event.substring("minecraft:".length()) : event);
+        if (e == null) throw new IllegalArgumentException("unknown game event " + event);
+        level.gameEvent(e, new org.domi.furnace.server.entity.Vec3(x, y, z),
+                org.domi.furnace.server.world.gameevent.GameEventContext.of(source == null ? null : serverEntity(source), stateId));
+    }
+
     /** 주인 스레드의 로드된 그 칸 레벨(아니면 null — 소유 스레드가 아니면 ThreadOwnershipException). */
     private static RegionLevel ownedLevel(org.domi.furnace.api.world.World world, int x, int z, String what) {
         Region r = ownedLoaded(world, x >> 4, z >> 4, what);
@@ -942,6 +956,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public void blockEntitySetNamedFieldNow(Object blockEntity, String key, Object value) {
         NamedBlockEntityFields.write(serverBlockEntity(blockEntity, key), key, value);
+    }
+
+    @Override
+    public java.util.Map<String, String> blockEntityComponentsNow(Object blockEntity) {
+        return java.util.Map.copyOf(org.domi.furnace.server.item.ComponentPatch.ofNormalized(
+                serverBlockEntity(blockEntity, "BlockEntity#components").components()).apiForm().components());
+    }
+
+    @Override
+    public void blockEntitySetComponentsNow(Object blockEntity, java.util.Map<String, String> components) {
+        var be = serverBlockEntity(blockEntity, "BlockEntity#components");
+        java.util.Map<String, Object> raw = new java.util.LinkedHashMap<>();
+        for (var e : components.entrySet()) raw.put(e.getKey(), org.domi.furnace.server.item.Snbt.parse(e.getValue()));
+        be.setComponents(org.domi.furnace.server.item.ComponentPatch.of(raw).entries());
     }
 
     /** 필드 리다이렉트 대상: 해석한 서버 블록 엔티티만(생성 NBT 손잡이는 필드가 없다). */
@@ -1119,10 +1147,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
             if (edit instanceof EntityEdit.StartRiding || edit instanceof EntityEdit.StopRiding || edit instanceof EntityEdit.EjectPassengers) {   // 바닐라 탑승 3종(서버 엔티티의 같은 조작)
                 var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 if (edit instanceof EntityEdit.StartRiding r) {
-                    if (r.vehicle() instanceof PlayerHandle) throw new IllegalArgumentException("riding a player is not supported");
-                    return sp.startRiding(org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Entity.class), r.force());
+                    return sp.startRiding(org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Rider.class), r.force());
                 }
-                if (edit instanceof EntityEdit.StopRiding) org.domi.furnace.server.entity.Entity.dismount(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);   // 플레이어는 탈것이 될 수 없어 승객이 없다 — ejectPassengers 는 할 일이 없다
+                if (edit instanceof EntityEdit.StopRiding) org.domi.furnace.server.entity.Entity.dismount(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
+                else org.domi.furnace.server.entity.Entity.ejectPassengers(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
                 return null;
             }
             if (edit instanceof EntityEdit.OnCooldowns cd) {   // 아이템 재사용 대기 표(ItemCooldowns 보기)
@@ -1166,8 +1194,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.setYHeadRot(h.yHeadRot());
             }
             case EntityEdit.StartRiding r -> {
-                if (r.vehicle() instanceof PlayerHandle) throw new IllegalArgumentException("riding a player is not supported");
-                var v = org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Entity.class);
+                var v = org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Rider.class);
                 return e.startRiding(v, r.force());
             }
             case EntityEdit.StopRiding s -> org.domi.furnace.server.entity.Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
@@ -1944,6 +1971,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SUPPORTING_BLOCK -> supportingBlock(e);
             case LAST_LAVA_CONTACT -> posArray(e.lastLavaContactPos());
             case LAST_CLIMBABLE_POS -> posArray(living(e, "lastClimbablePos").lastClimbablePos());
+            case PATROL_TARGET -> posArray(raider(e).getPatrolTarget());
             case FRICTION_STATE -> living(e, "frictionState").frictionState;
             case INVULNERABLE_TIME -> e instanceof org.domi.furnace.server.entity.LivingEntity le ? le.invulnerableTime : 0;
             case EXP_SOURCE_ENTITY_ID -> {
@@ -2013,6 +2041,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case LAST_LAVA_CONTACT -> e.setLastLavaContactPos(posOf((int[]) f.value()));
             case LAST_CLIMBABLE_POS -> living(e, "lastClimbablePos").lastClimbablePos(posOf((int[]) f.value()));
+            case PATROL_TARGET -> raider(e).setPatrolTargetRaw(posOf((int[]) f.value()));
             case FRICTION_STATE -> living(e, "frictionState").frictionState = (Integer) f.value();
             case INVULNERABLE_TIME -> {
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.invulnerableTime = (Integer) f.value();
@@ -3249,6 +3278,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case LAST_LAVA_CONTACT -> posArray(sp.lastLavaContactPos());
             case LAST_CLIMBABLE_POS -> throw new UnsupportedOperationException("a player does not track the last climbable position");
+            case PATROL_TARGET -> throw new IllegalArgumentException("a player is not a patrolling monster");
             case FRICTION_STATE -> sp.vitals().frictionState();
             case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
             case INVULNERABLE_TIME -> v.invulnerableTime();
@@ -3296,6 +3326,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case LAST_LAVA_CONTACT -> sp.setLastLavaContactPos(posOf((int[]) value));
             case LAST_CLIMBABLE_POS -> throw new UnsupportedOperationException("a player does not track the last climbable position");
+            case PATROL_TARGET -> throw new IllegalArgumentException("a player is not a patrolling monster");
             case FRICTION_STATE -> sp.vitals().setFrictionState((Integer) value);
             case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
             case INVULNERABLE_TIME -> v.setInvulnerableTime((Integer) value);
@@ -4224,7 +4255,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public org.domi.furnace.api.nbt.NbtCompound normalizeBlockEntityNbt(int stateId, org.domi.furnace.api.nbt.NbtCompound tag) {
         checkState(stateId);
         var be = detachedBlockEntity(stateId, new Pos(0, 0, 0), tag);
-        if (be == null) return null;
+        if (be == null) {
+            if (!org.domi.furnace.server.block.Blocks.get().nameOfState(stateId).equals("minecraft:enchanting_table")) return null;
+            // 바닐라 EnchantingTableBlockEntity 는 이름만 저장한다(서버는 이 블록 엔티티를 두지 않는다)
+            var table = new org.domi.furnace.api.nbt.NbtCompound().putString("id", "minecraft:enchanting_table");
+            for (String k : new String[] {"CustomName", "PublicBukkitValues"}) if (tag.contains(k)) table.put(k, tag.get(k));
+            return table.copy();
+        }
         var out = be.saveWithoutMetadata();
         out.putString("id", be.type());
         return ApiNbt.toApi((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.thaw(org.domi.furnace.server.net.io.nbt.NbtTags.copy(out)));
@@ -4264,6 +4301,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return s != null && s.get().syncChunkWrites;   // server.properties 가 없는 시험 서버는 기본값(거짓)
     }
 
+    private static org.domi.furnace.server.entity.Raider raider(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.Raider r) return r;
+        throw new IllegalArgumentException("not a patrolling monster: " + e.type().name());
+    }
+
     private static org.domi.furnace.server.entity.LivingEntity living(org.domi.furnace.server.entity.Entity e, String what) {
         if (e instanceof org.domi.furnace.server.entity.LivingEntity le) return le;
         throw new IllegalArgumentException(what + " on an entity that is not living: " + e.type().name());
@@ -4278,20 +4320,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
             double[] k = knownMovement(p);
             var v = p.vehicle();
             return new EntityLook(p.sharedFlags(), p.pose(), k[0], k[1], k[2], p.vitals().isFlying(),
-                    p.isSpectator(), host.core().profilePermissions(org.domi.furnace.server.ServerCore.profileOf(p)), v == null ? null : v.uuid(), List.of(),
+                    p.isSpectator(), host.core().profilePermissions(org.domi.furnace.server.ServerCore.profileOf(p)), v == null ? null : v.uuid(), riderIds(p),
                     p.bbWidth(), p.bbHeight(), p.eyeHeight(), p.livingFlagsNow());
         }
         var e = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Entity.class);
         double[] k = knownMovement(e);
         var v = e.vehicle();
-        List<java.util.UUID> passengers = new java.util.ArrayList<>(e.passengers().size());
-        for (var r : e.passengers()) passengers.add(uuidOf(r));
-        return new EntityLook(e.sharedFlagsByte(), e.getPose(), k[0], k[1], k[2], false, false, 0, v == null ? null : v.uuid(), List.copyOf(passengers),
+        return new EntityLook(e.sharedFlagsByte(), e.getPose(), k[0], k[1], k[2], false, false, 0, v == null ? null : v.uuid(), riderIds(e),
                 e.bbWidth(), e.bbHeight(), e.eyeHeight(), e instanceof org.domi.furnace.server.entity.LivingEntity le ? le.livingFlags() : (byte) 0);
     }
 
-    private static java.util.UUID uuidOf(org.domi.furnace.server.entity.Rider r) {
-        return r instanceof org.domi.furnace.server.entity.Player p ? p.uuid() : ((org.domi.furnace.server.entity.Entity) r).uuid();
+    private static List<java.util.UUID> riderIds(org.domi.furnace.server.entity.Rider v) {
+        return v.passengers().stream().map(org.domi.furnace.server.entity.Rider::uuid).toList();
     }
 
     /**
@@ -4762,6 +4802,15 @@ final class ChunkInternalsImpl implements ChunkInternals {
         @SuppressWarnings({"unchecked", "rawtypes"})
         static Object apply(org.domi.furnace.server.entity.Mob mob, ChunkInternals.BrainEdit edit) {
             var brain = (org.domi.furnace.server.entity.ai.brain.Brain<org.domi.furnace.server.entity.Mob>) mob.getBrain();
+            if (brain == null) {   // 두뇌를 안 쓰는 몹(소·크리퍼): 바닐라는 등록된 기억이 하나도 없는 두뇌를 준다 — 읽으면 없음, 쓰기는 무시
+                switch (edit) {
+                    case ChunkInternals.BrainEdit.GetMemory g -> { return null; }
+                    case ChunkInternals.BrainEdit.SetMemory m -> { return null; }
+                    case ChunkInternals.BrainEdit.ClearMemories c -> { return null; }
+                    case ChunkInternals.BrainEdit.MemoryNames n -> { return List.of(); }
+                    default -> { }
+                }
+            }
             switch (edit) {
                 case ChunkInternals.BrainEdit.GetMemory g -> {
                     var t = memory(g.memory());

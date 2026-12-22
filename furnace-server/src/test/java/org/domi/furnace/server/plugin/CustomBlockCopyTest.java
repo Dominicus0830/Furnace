@@ -250,4 +250,110 @@ class CustomBlockCopyTest {
         assertEquals(true, out[0]);
         assertEquals(5, out[1]);
     }
+
+    // ------------------------------------------------------------------ 청크 생성 중 배치(플러그인 장식이 템플릿을 놓는 자리)
+
+    /** 시험 서버의 평지 월드에 장식을 단다(운영 서버는 FurnaceMain 이 묶는다). */
+    private void decorateWorld(org.domi.furnace.api.worldgen.ChunkDecorator d) {
+        org.domi.furnace.server.world.gen.ChunkDecorators.bind(core.world().worldSource(), "minecraft:overworld", 1234L, core.world().blockRegistry(),
+                RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"));
+        world().addChunkDecorator(d);
+    }
+
+    /** AT 의 상자와 그 아래 돌을 담은 템플릿. */
+    private org.domi.furnace.api.structure.Template boxTemplate() throws Exception {
+        assertTrue(structure("test:gen", 3, 0, 1.0F, true));
+        return host.structures().loadTemplate(world(), "test:gen", true).orElseThrow();
+    }
+
+    /** 원점 청크가 (cx, cz) 이면 그 청크 (9, y, 3) 에 상자가 오게 놓는 장식. */
+    private org.domi.furnace.api.worldgen.ChunkDecorator placing(org.domi.furnace.api.structure.Template t, int cx, int cz, int lx, int y, int rotation) {
+        return region -> {
+            if (region.originChunkX() != cx || region.originChunkZ() != cz) return;
+            var o = org.domi.furnace.api.structure.PlaceOptions.DEFAULT;
+            if (rotation != 0) o = o.withRotation(org.domi.furnace.api.structure.StructureRotation.values()[rotation]);
+            host.structures().placeTemplateInto(t, region, new BlockPos(cx * 16 + lx, y - 1, cz * 16 + 3), o, new java.util.Random(1), null);
+        };
+    }
+
+    @Test
+    void templatesPlacedWhileAChunkIsGeneratedCarryCustomBlocks() throws Exception {
+        var box = putBox();
+        var t = boxTemplate();
+        ChunkPos there = new ChunkPos(2, 0);
+        BlockPos at = new BlockPos(41, -58, 3);
+        decorateWorld(placing(t, 2, 0, 9, -58, 1));
+        inRegion(r -> r.chunkAtBlocking(there));
+        assertEquals("7 5", read(at));
+        assertEquals(carrier(), (int) inRegion(r -> r.level().getBlockState(new Pos(41, -58, 3))));
+        assertEquals(List.of("copied 41 7 5"), box.calls, "청크가 붙은 뒤 한 번");
+        assertEquals("7 5", read(AT));
+        inRegion(r -> {   // 저장 꼴에는 더 남지 않는다
+            r.level().notifyGeneratedCustomBlocks(r.chunkAtBlocking(there), 2, 0);
+            var row = (org.domi.furnace.server.net.io.nbt.NbtCompound) r.chunkAtBlocking(there).customBlocksNbt(2, 0).get(0);
+            assertFalse(row.contains("generated"));
+            return null;
+        });
+        assertEquals(1, box.calls.size());
+    }
+
+    @Test
+    void blocksGeneratedBeforeTheirTypeIsRegisteredGetCopiedLater() throws Exception {
+        putBox();
+        var t = boxTemplate();
+        host.customBlocks().removeAll(a);
+        inRegion(r -> null);
+        ChunkPos there = new ChunkPos(2, 0);
+        decorateWorld(placing(t, 2, 0, 9, -58, 0));
+        inRegion(r -> {
+            var col = r.chunkAtBlocking(there);
+            var saved = col.customBlocksNbt(2, 0);
+            assertTrue(((org.domi.furnace.server.net.io.nbt.NbtCompound) saved.get(0)).contains("generated"), "아직 부르지 않았다는 표시를 저장한다");
+            col.putCustomBlock(9, -58, 3, null);
+            col.loadCustomBlocks(saved);   // 저장 → 불러오기를 거쳐도
+            return null;
+        });
+        var box = new Box();
+        host.customBlocks().register(a, "box", spec(), box);
+        assertEquals("7 5", read(new BlockPos(41, -58, 3)));
+        assertEquals(List.of("copied 41 7 5"), box.calls);
+    }
+
+    /** 노이즈 월드(5x5 격자·단일 장식 레인): 이웃 원점이 옆에 놓은 블록의 모양 갱신에도 표시를 잃지 않고, 그 칸 말고는 생성 결과가 그대로다. */
+    @Test
+    void noiseWorldsKeepMarksAcrossOriginsAndOtherwiseGenerateTheSameBlocks() throws Exception {
+        var post = BlockData.parse("minecraft:oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
+        int state = ApiConvert.stateId(post, core.world().blockRegistry());
+        CustomBlockType type = host.customBlocks().register(a, "post", CustomBlockSpec.of(post), new Box());
+        NbtCompound data = new NbtCompound();
+        data.putInt("n", 9);
+        assertTrue(host.customBlocks().place(world(), AT, type, data, null).get(30, TimeUnit.SECONDS));
+        assertTrue(structure("test:post", 3, 0, 1.0F, true));
+        inRegion(r -> r.level().setBlock(P, B.defaultState("minecraft:stone"), 3));
+        inRegion(r -> r.level().setBlock(P, state, 2));
+        assertTrue(structure("test:bare", 3, 0, 1.0F, true));
+        var plain = generate("test:bare");
+        var marked = generate("test:post");
+        int differ = 0;
+        for (int y = plain.minY(); y <= plain.maxY(); y++)
+            for (int z = 0; z < 16; z++)
+                for (int x = 0; x < 16; x++) if (plain.getBlock(x, y, z) != marked.getBlock(x, y, z)) differ++;
+        assertNotEquals(state, plain.getBlock(15, 200, 3), "그냥 울타리는 옆 청크의 울타리와 이어진다");
+        assertEquals(1, differ, "사용자 블록 칸만 다르다");
+        assertFalse(plain.hasCustomBlocks());
+        assertEquals(state, marked.getBlock(15, 200, 3));
+        assertEquals(9, marked.customBlockAt(15, 200, 3).data().getInt("n"));
+    }
+
+    /** 원점 (0,0) 이 경계 칸 (15,200,3) 에, 뒤이어 이웃 원점 (1,0) 이 바로 옆 (16,200,3) 에 템플릿을 놓은 (0,0) 청크. */
+    private org.domi.furnace.server.world.ChunkColumn generate(String id) {
+        var t = host.structures().loadTemplate(world(), id, true).orElseThrow();
+        var blocks = core.world().blockRegistry();
+        var regs = RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt");
+        var n = org.domi.furnace.server.world.gen.NoiseWorldSource.overworld(12345L, blocks, regs);
+        org.domi.furnace.server.world.gen.ChunkDecorators.bind(n, "minecraft:overworld", 12345L, blocks, regs);
+        n.chunkDecorators().add(placing(t, 0, 0, 15, 200, 0));
+        n.chunkDecorators().add(placing(t, 1, 0, 0, 200, 0));
+        return n.generateWithFeatures(0, 0);
+    }
 }

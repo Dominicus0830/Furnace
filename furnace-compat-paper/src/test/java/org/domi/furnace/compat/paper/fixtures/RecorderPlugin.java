@@ -106,6 +106,8 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.block.BlockGrowEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.block.BlockFadeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.block.MoistureChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.block.CauldronLevelChangeEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.block.BlockDestroyEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.block.BlockExplodeEvent e) { rec(e); }
@@ -225,6 +227,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.player.PlayerBedLeaveEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerItemFrameChangeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.FoodLevelChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EntityPlaceEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.vehicle.VehicleDamageEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.vehicle.VehicleDestroyEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.hanging.HangingBreakEvent e) { rec(e); }

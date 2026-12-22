@@ -51,6 +51,11 @@ public final class NmsContainerNameLock {
 
     public static void skullName(BlockEntity be, Component name) { setName(be, name, "SkullBlockEntity#customName", "custom_name"); }
 
+    /** 마법 부여대(EnchantingTableBlockEntity.name): 서버가 그 블록 엔티티를 두지 않아 월드의 보기는 없다 — 월드 밖 저장 꼴만. */
+    public static Component enchantingName(BlockEntity be) { return nameOf(be, "EnchantingTableBlockEntity#customName", "CustomName"); }
+
+    public static void enchantingName(BlockEntity be, Component name) { setName(be, name, "EnchantingTableBlockEntity#customName", "CustomName"); }
+
     private static LockCode lock(BlockEntity be, String key, String tag) {
         String v = inWorld(be) ? (String) NmsBlockEntityFields.named(be, key) : be.furnaceDetachedSave().getString(tag);
         return v == null || v.isEmpty() ? noLock() : new LockCode(v);

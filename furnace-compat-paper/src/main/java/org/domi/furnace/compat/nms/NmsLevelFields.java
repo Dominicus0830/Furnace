@@ -15,4 +15,10 @@ public final class NmsLevelFields {
 
     /** Paper Level#pvpMode 쓰기(CraftWorld#setPVP 와 같다): 서버 월드의 pvp 를 바꾼다(저장되지 않는다). 아무 스레드. */
     public static void pvpMode(net.minecraft.world.level.Level self, boolean on) { self.getWorld().furnaceHandle().setPvp(on); }
+
+    /** {@code Level.rainLevel}: 서버 날씨 시계의 비 세기(보간 전). */
+    public static float rainLevel(net.minecraft.world.level.Level self) { return self.getWorld().furnaceHandle().rainStrength(); }
+
+    /** {@code Level.thunderLevel}: 서버 날씨 시계의 천둥 세기(보간 전, 비 세기를 곱하지 않은 값). */
+    public static float thunderLevel(net.minecraft.world.level.Level self) { return self.getWorld().furnaceHandle().thunderStrength(); }
 }

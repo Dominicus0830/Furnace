@@ -6,5 +6,8 @@ interface BundlerInfo {
     int BUNDLE_SIZE_LIMIT = 4096;
 
     /** 바닐라 {@code BundlerInfo.EMPTY} 와 같은 자리: 묶음이 없는 프로토콜. */
-    BundlerInfo EMPTY = new BundlerInfo() {};
+    BundlerInfo EMPTY = new None();
+
+    /** 이름 있는 클래스 — 익명이면 {@code $1} 이 Paper 의 {@code $1} 과 겹쳐 그 몸통을 옮기지 못한다. */
+    final class None implements BundlerInfo {}
 }

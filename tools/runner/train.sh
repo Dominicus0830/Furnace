@@ -6,7 +6,8 @@
 #       GH_TOKEN=<토큰> train.sh loop <분> — <분> 동안 돈다(워크플로 runner-train 이 부른다). 줄이 남아 있으면 바퀴 사이에 쉬지 않고(20초) 바로 다음 바퀴,
 #                                           줄이 비면 5분마다 본다(작업 방식 평가 12-19 수리 1: 예전엔 바퀴마다 무조건 15분 쉬어 간격 중앙값이 30분이었다).
 set -uo pipefail
-G=/work/gate; R=$G/repo-train; BASE=claude/quirky-wright-lra834; REPO=Dominicus0830/Furnace
+# 12-22 도미니코 허락: 나눈 두 반쪽을 둘째 자리에서 동시에 돌린다(TRAIN_PARALLEL 기본 켬). 싼 선별(TRAIN_SCREEN)도 12-22 08:35 허락으로 켬.
+G=/work/gate; R=${R:-$G/repo-train}; GSLOT=${GSLOT:-trainv}; TRAIN_PARALLEL=${TRAIN_PARALLEL-1}; TRAIN_SCREEN=${TRAIN_SCREEN-1}; BASE=claude/quirky-wright-lra834; REPO=Dominicus0830/Furnace
 LABEL=${TRAIN_LABEL:-runner-train}; TOKEN=${GH_TOKEN:-}; [ -z "$TOKEN" ] && [ -z "${TRAIN_DRY:-}" ] && { echo "토큰이 필요하다"; exit 2; }
 export JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8 ORG_GRADLE_PROJECT_skipOracle=true
 # 생성 파일: 합칠 때 충돌하면 열차 쪽을 두고(어차피 다시 만든다) 넘어간다
@@ -52,7 +53,7 @@ lap_log() {   # lap_log <열차> <결과> <PR...> : 바퀴 기록 한 줄(결과
 
 # run <PR...> : 묶음 하나를 합치고 다시 만들고 대조한다. 통과면 0(기준 브랜치에 올림), 아니면 반으로 나눈다.
 run() {
-  local prs=("$@") ts; ts=$(date -u +%Y%m%d-%H%M%S)
+  local prs=("$@") ts; ts=$(date -u +%Y%m%d-%H%M%S); [ "$GSLOT" != trainv ] && ts="$ts-b"   # 12-22: 동시 반쪽이 같은 초에 시작해 같은 열차 가지·관문 ID 를 쓰던 것을 막는다
   cd "$R" || return 2
   git fetch -q origin "$BASE" || return 2
   local base_sha; base_sha=$(git rev-parse FETCH_HEAD)
@@ -77,6 +78,12 @@ run() {
     fi
   done
   [ ${#merged[@]} -eq 0 ] && return 0
+  local tb="runner-train/$ts" res rc scrfail=""
+  # 12-22 싼 선별: 합친 묶음을 먼저 컴파일만 해 본다(따뜻하면 30초 안팎). 안 되면 다시 만들기·올리기·16분 대조 없이 바로 실패로 보고 나눈다.
+  if [ -n "${TRAIN_SCREEN:-}" ] && ! gw classes testClasses > "$LOGD/screen-$ts.log" 2>&1; then
+    res="$LOGD/screen-$ts.log"; scrfail=1; say "선별: 컴파일 실패 — 대조 없이 나눔 #${merged[*]}"
+  fi
+  if [ -z "$scrfail" ]; then
   # 기계 생성 파일을 한 번만 다시 만든다
   local CT=furnace-compat-paper/src/test/resources/craft-live-api-methods-1.21.1.txt
   cp "$CT" "$LOGD/craft-live.old" 2>/dev/null
@@ -89,16 +96,21 @@ run() {
   python3 -I tools/compat/entity-data-spec.py > "$LOGD/regen-entity-$ts.log" 2>&1   # 엔티티 데이터 명세(entity.spec) — 서명표가 있는 러너에서만 만들 수 있다
   git add -A; git diff --cached --quiet || git -c user.name=furnace-runner -c user.email=furnace-runner@users.noreply.github.com commit -q -m "chore(compat): 열차 생성 결과 반영 (Craft 표·서명 기준선·shim 잠금·엔티티 명세)"
   if [ -n "${TRAIN_DRY:-}" ]; then say "(시험) 합침 #${merged[*]}, 생성 커밋 $(git log --oneline -1 | cut -c1-60)"; return 0; fi
-  local tb="runner-train/$ts"
   git push -q "https://x-access-token:$TOKEN@github.com/$REPO.git" "HEAD:refs/heads/$tb" || { say "열차 브랜치 올리기 실패"; return 2; }
   say "열차 $tb: #${merged[*]} 대조 시작"
-  local res rc
-  res=$(GATE_SLOT=trainv timeout --kill-after=60 "${GATE_TIMEOUT:-5400}" $G/gate.sh "$tb" verify 2>&1 | tail -1)
-  rc=$(grep -q '통과 ✅' "$res" 2>/dev/null && echo 0 || echo 1)
+  res=$(GATE_SLOT=$GSLOT timeout --kill-after=60 "${GATE_TIMEOUT:-5400}" $G/gate.sh "$tb" verify 2>&1 | tail -1)
+  if [ ! -f "$res" ]; then   # 12-22: 관문이 결과 파일 없이 끝나면(가지 받기 실패 등) PR 탓으로 보지 않고 한 번 다시, 그래도 없으면 라벨을 둔 채 다음 바퀴로
+    say "관문 결과 없음($(echo "$res" | cut -c1-120)) — 30초 뒤 한 번 다시"; sleep 30
+    res=$(GATE_SLOT=$GSLOT timeout --kill-after=60 "${GATE_TIMEOUT:-5400}" $G/gate.sh "$tb" verify 2>&1 | tail -1)
+    if [ ! -f "$res" ]; then say "관문 결과 없음(러너 문제로 봄, 라벨 유지): $(echo "$res" | cut -c1-120)"; api -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/git/refs/heads/$tb"; return 2; fi
+  fi
+  fi   # 선별 통과 묶음만 여기까지 왔다
+  rc=1; [ -z "$scrfail" ] && grep -q '통과 ✅' "$res" 2>/dev/null && rc=0
   if [ "$rc" = 0 ]; then
+    exec {plk}>$G/state/train-push.lock; flock $plk   # 12-22: 반쪽 둘이 동시에 통과해도 기준 브랜치에는 하나씩 올린다
     cd "$R"; git checkout -q train 2>/dev/null; git fetch -q origin "$BASE"
     if [ "$(git rev-parse FETCH_HEAD)" != "$base_sha" ]; then   # 그사이 기준 브랜치가 움직였으면 합쳐서 올린다(손 파일 충돌이면 다음 열차로)
-      git -c user.name=furnace-runner -c user.email=furnace-runner@users.noreply.github.com merge -q --no-edit FETCH_HEAD || { git merge --abort; say "기준 브랜치가 움직여 충돌 — 다음 열차로"; api -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/git/refs/heads/$tb"; return 1; }
+      git -c user.name=furnace-runner -c user.email=furnace-runner@users.noreply.github.com merge -q --no-edit FETCH_HEAD || { git merge --abort; exec {plk}>&-; say "기준 브랜치가 움직여 충돌 — 다음 열차로"; api -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/git/refs/heads/$tb"; return 1; }
     fi
     if git push -q "https://x-access-token:$TOKEN@github.com/$REPO.git" "HEAD:refs/heads/$BASE"; then
       say "열차 $tb 병합: #${merged[*]}"
@@ -108,6 +120,7 @@ $(grep -h '진행률' "$res" 2>/dev/null | head -1)"; unlabel "$n"; done
     else
       say "기준 브랜치 올리기 실패(보호 규칙?)"
     fi
+    exec {plk}>&-
     api -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/git/refs/heads/$tb"
     return 0
   fi
@@ -127,12 +140,22 @@ $(cat "$res" 2>/dev/null | head -60)"
   fi
   local h=$(( ${#merged[@]} / 2 ))
   say "열차 실패 — 반으로 나눠 다시: #${merged[*]:0:h} / #${merged[*]:h}"
-  run "${merged[@]:0:h}"; run "${merged[@]:h}"
+  local A=("${merged[@]:0:h}") B=("${merged[@]:h}")
+  # 12-22: 둘째 자리(repo-train2·관문 trainv2)가 비어 있으면 앞 반쪽을 그 자리에서 동시에 돌린다. 시험 단계는 관문의 시험 자리(3개)를 함께 쓴다.
+  if [ -n "${TRAIN_PARALLEL:-}" ] && exec {slk}>$G/state/train-slot2.lock && flock -n $slk; then
+    say "반쪽 동시 실행: #${A[*]} (둘째 자리) / #${B[*]}"
+    ( R=$G/repo-train2 GSLOT=trainv2 run "${A[@]}" ) & local pa=$!
+    exec {slk}>&-   # 자식이 잠금을 쥐고 있다
+    run "${B[@]}"; wait $pa
+  else
+    [ -n "${slk:-}" ] && exec {slk}>&- 2>/dev/null
+    run "${A[@]}"; run "${B[@]}"
+  fi
 }
 
 once() {
   exec 7>$G/state/train.lock; flock -n 7 || { say "다른 열차가 도는 중"; return 0; }
-  for d in "$R" $G/repo-trainv; do
+  for d in "$R" $G/repo-trainv $G/repo-train2 $G/repo-trainv2; do
     [ -d "$d" ] || { git clone -q $G/repo "$d"; git -C "$d" remote set-url origin https://github.com/$REPO.git; }
     # 여러 PR 이 같은 자리에 덧붙이는 공용 파일은 열차 안에서만 양쪽 줄을 모두 남겨 합친다(수리 2). 합친 결과는 곧바로 컴파일·대조로 검사되므로
     # 줄이 겹치거나 어긋나면 그 열차가 실패해 반으로 나뉜다. 저장소 .gitattributes 의 *.spec/ports/links 규칙은 그대로 따로 있다.

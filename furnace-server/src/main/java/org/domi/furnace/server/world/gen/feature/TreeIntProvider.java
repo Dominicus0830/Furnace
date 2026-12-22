@@ -1,5 +1,8 @@
 package org.domi.furnace.server.world.gen.feature;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.List;
 import org.domi.furnace.server.world.gen.carver.WorldgenRandom;
 
@@ -7,6 +10,56 @@ public sealed interface TreeIntProvider permits TreeIntProvider.Constant, TreeIn
         TreeIntProvider.BiasedToBottom, TreeIntProvider.Clamped, TreeIntProvider.ClampedNormal {
 
     int sample(WorldgenRandom random);
+
+    /** vanilla IntProvider.getMaxValue. */
+    default int maxValue() {
+        return switch (this) {
+            case Constant c -> c.value();
+            case Uniform u -> u.maxInclusive();
+            case WeightedList w -> w.entries().stream().mapToInt(e -> e.data().maxValue()).max().orElse(0);
+            case BiasedToBottom b -> b.maxInclusive();
+            case Clamped c -> c.maxInclusive();
+            case ClampedNormal c -> c.maxInclusive();
+        };
+    }
+
+    /** vanilla IntProvider 코덱: 정수면 constant, 객체면 type으로 분기. 알 수 없는 형태는 조용히 대체하지 않고 예외. */
+    static TreeIntProvider parse(JsonElement el, int fallback) {
+        if (el == null || el.isJsonNull()) return new TreeIntProvider.Constant(fallback);
+        if (el.isJsonPrimitive()) return new TreeIntProvider.Constant(el.getAsInt());
+        JsonObject obj = el.getAsJsonObject();
+        // vanilla IntProvider 코덱: type 생략 시 uniform으로 해석
+        String type = obj.has("type") ? obj.get("type").getAsString() : "minecraft:uniform";
+        switch (type) {
+            case "minecraft:constant" -> {
+                return new TreeIntProvider.Constant(obj.get("value").getAsInt());
+            }
+            case "minecraft:uniform" -> {
+                return new TreeIntProvider.Uniform(obj.get("min_inclusive").getAsInt(), obj.get("max_inclusive").getAsInt());
+            }
+            case "minecraft:biased_to_bottom" -> {
+                return new TreeIntProvider.BiasedToBottom(obj.get("min_inclusive").getAsInt(), obj.get("max_inclusive").getAsInt());
+            }
+            case "minecraft:clamped" -> {
+                return new TreeIntProvider.Clamped(parse(obj.get("source"), fallback),
+                    obj.get("min_inclusive").getAsInt(), obj.get("max_inclusive").getAsInt());
+            }
+            case "minecraft:clamped_normal" -> {
+                return new TreeIntProvider.ClampedNormal(obj.get("mean").getAsFloat(), obj.get("deviation").getAsFloat(),
+                    obj.get("min_inclusive").getAsInt(), obj.get("max_inclusive").getAsInt());
+            }
+            case "minecraft:weighted_list" -> {
+                ArrayList<TreeIntProvider.WeightedList.Entry> entries = new ArrayList<>();
+                for (JsonElement entryEl : obj.getAsJsonArray("distribution")) {
+                    JsonObject entryObj = entryEl.getAsJsonObject();
+                    entries.add(new TreeIntProvider.WeightedList.Entry(
+                        entryObj.get("weight").getAsInt(), parse(entryObj.get("data"), fallback)));
+                }
+                return new TreeIntProvider.WeightedList(List.copyOf(entries));
+            }
+            default -> throw new IllegalArgumentException("unknown IntProvider: " + obj);
+        }
+    }
 
     record Constant(int value) implements TreeIntProvider {
         @Override

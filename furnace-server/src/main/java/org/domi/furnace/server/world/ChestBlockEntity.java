@@ -52,7 +52,11 @@ public final class ChestBlockEntity extends org.domi.furnace.server.block.entity
     }
 
     /** 바닐라 ChestBlockEntity.triggerEvent: 1 = 뚜껑(클라이언트로 보낸다). */
-    @Override public boolean triggerEvent(int type, int data) { return type == 1 || super.triggerEvent(type, data); }
+    @Override public boolean triggerEvent(int type, int data) {
+        if (type != 1) return super.triggerEvent(type, data);
+        lidOpen = data > 0;
+        return true;
+    }
 
     @Override public boolean isValid(int state) { return B.is(state, "chest") || B.is(state, "trapped_chest"); }
 

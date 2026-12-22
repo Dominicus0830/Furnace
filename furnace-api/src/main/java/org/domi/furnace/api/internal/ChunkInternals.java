@@ -547,6 +547,14 @@ public interface ChunkInternals {
     }
 
     /**
+     * 게임 이벤트(진동)를 그 자리에서 바로 보낸다 — NMS {@code ServerLevel.gameEvent(holder, Vec3, Context)}(2026-12-22). 그 칸의 주인 스레드만.
+     * event 는 "minecraft:…" 이름, source 는 원인 엔티티(없으면 null), stateId 는 관련 블록 상태(없으면 -1).
+     */
+    default void gameEventNow(World world, String event, double x, double y, double z, org.domi.furnace.api.entity.Entity source, int stateId) {
+        throw new UnsupportedOperationException("gameEventNow");
+    }
+
+    /**
      * 필드 리다이렉트 {@code => server}(블록 엔티티): 손잡이의 서버 블록 엔티티가 가진 같은 이름 원시형(또는 UUID) 인스턴스 필드 값. key 는
      * {@code "바닐라단순클래스이름#필드"}. 살아 있는 것은 그 칸의 주인 스레드에서, 떨어진 것은 아무 스레드. 그런 필드가 없거나 아직 해석하지 않은 생성 블록
      * 엔티티면 IllegalArgumentException.
@@ -574,6 +582,19 @@ public interface ChunkInternals {
      */
     default Object blockEntityCommandBlockNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnCommandBlock op) {
         throw new UnsupportedOperationException("blockEntityCommandBlockNow");
+    }
+
+    /**
+     * 주인 스레드: 블록 엔티티가 아이템에서 받아 둔(그 종류가 읽지 않은) 컴포넌트 — 이름 → SNBT(바닐라 BlockEntity.components). 해석한 서버 블록
+     * 엔티티가 아니면 IllegalArgumentException.
+     */
+    default java.util.Map<String, String> blockEntityComponentsNow(Object blockEntity) {
+        throw new UnsupportedOperationException("blockEntityComponentsNow");
+    }
+
+    /** {@link #blockEntityComponentsNow} 의 쓰기 — 바닐라 setComponents 처럼 통째로 바꾼다(저장 표시·패킷 없음). 알 수 없는 컴포넌트·잘못된 값이면 IllegalArgumentException. */
+    default void blockEntitySetComponentsNow(Object blockEntity, java.util.Map<String, String> components) {
+        throw new UnsupportedOperationException("blockEntitySetComponentsNow");
     }
 
     /** {@link #blockEntityNamedFieldNow} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(저장 표시·패킷 없음). final 필드·형이 다른 값은 IllegalArgumentException. */
@@ -1958,6 +1979,8 @@ public interface ChunkInternals {
         LAST_LAVA_CONTACT(int[].class),
         /** Paper {@code LivingEntity.lastClimbablePos}(Optional&lt;BlockPos&gt;): 마지막으로 사다리·덩굴에 닿은 칸 {x,y,z}(없으면 null). 생물만 갖는다. */
         LAST_CLIMBABLE_POS(int[].class),
+        /** 순찰 몬스터(Paper PatrollingMonster.patrolTarget)의 목표 칸. 없으면 빈 값. */
+        PATROL_TARGET(int[].class),
         /** Paper {@code LivingEntity.frictionState}(adventure TriState): 0 NOT_SET, 1 FALSE, 2 TRUE. 생물·플레이어. */
         FRICTION_STATE(Integer.class),
         /** Paper {@code Evoker.wololoTarget}: 목표 양의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0) — SetField 는 null 을 못 받는다). */

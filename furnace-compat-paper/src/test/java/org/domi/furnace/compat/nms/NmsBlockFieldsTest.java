@@ -57,7 +57,7 @@ class NmsBlockFieldsTest {
     @Test
     void flowerPotsHoldTheirPlant() {
         assertSame(Blocks.DANDELION, NmsBlockFields.potted((FlowerPotBlock) Blocks.POTTED_DANDELION));
-        assertSame(Blocks.AZALEA, NmsBlockFields.potted((FlowerPotBlock) Blocks.POTTED_AZALEA_BUSH), "potted_azalea_bush 의 식물은 azalea");
+        assertSame(Blocks.AZALEA, NmsBlockFields.potted((FlowerPotBlock) Blocks.POTTED_AZALEA), "potted_azalea_bush 의 식물은 azalea");
         assertSame(Blocks.AIR, NmsBlockFields.potted((FlowerPotBlock) Blocks.FLOWER_POT));
     }
 

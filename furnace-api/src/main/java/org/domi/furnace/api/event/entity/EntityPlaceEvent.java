@@ -4,15 +4,31 @@ package org.domi.furnace.api.event.entity;
 import org.domi.furnace.api.entity.Entity;
 import org.domi.furnace.api.entity.Player;
 import org.domi.furnace.api.event.Cancellable;
+import org.domi.furnace.api.world.BlockPos;
 
 public final class EntityPlaceEvent extends EntityEvent implements Cancellable {
 
     private final Player player;
 
-    public EntityPlaceEvent(Entity entity, Player player) {
+    private final BlockPos block;
+    private final String blockFace;
+    private final boolean mainHand;
+
+    public EntityPlaceEvent(Entity entity, Player player, BlockPos block, String blockFace, boolean mainHand) {
         super(entity);
         this.player = player;
+        this.block = block;
+        this.blockFace = blockFace;
+        this.mainHand = mainHand;
     }
+
+    /** 누른 칸(개체의 월드). */
+    public BlockPos block() { return block; }
+
+    /** 누른 면: down/up/north/south/west/east. */
+    public String blockFace() { return blockFace; }
+
+    public boolean isMainHand() { return mainHand; }
 
     public Player player() { return player; }
 

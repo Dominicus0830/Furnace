@@ -14,12 +14,16 @@ import org.domi.furnace.server.world.gen.structure.template.PlaceSettings;
 import org.domi.furnace.server.world.gen.structure.template.Processor;
 import org.domi.furnace.server.world.gen.structure.template.ProcessorLists;
 import org.domi.furnace.server.world.gen.structure.template.StructureTemplate;
+import org.domi.furnace.server.world.gen.structure.template.TemplateManager;
 import org.domi.furnace.server.world.gen.structure.template.TemplatePlacer;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.feature.FossilFeature")
 public final class FossilFeature implements ConfiguredFeature {
 
-    private static final Map<String, StructureTemplate> TEMPLATES = new ConcurrentHashMap<>();
+    /** 읽어 둔 화석 모양. 데이터 팩이 바뀌면(TemplateManager.epoch) 버린다. */
+    private record Templates(long epoch, Map<String, StructureTemplate> byId) {}
+
+    private static volatile Templates templates = new Templates(-1, Map.of());
     private static volatile ProcessorLists processorLists;
 
     private final BlockRegistry registry;
@@ -38,7 +42,11 @@ public final class FossilFeature implements ConfiguredFeature {
     }
 
     private StructureTemplate template(String id) {
-        return TEMPLATES.computeIfAbsent(id, k -> StructureTemplate.load(registry, k));
+        Templates t = templates;
+        long now = TemplateManager.epoch();
+        if (t.epoch() != now) templates = t = new Templates(now, new ConcurrentHashMap<>());
+        return t.byId().computeIfAbsent(id, k -> TemplateManager.loadFromPacks(registry, org.domi.furnace.server.data.ResourceId.parse(k))
+            .orElseGet(() -> StructureTemplate.load(registry, k)));
     }
 
     private List<Processor> processors(String id) {

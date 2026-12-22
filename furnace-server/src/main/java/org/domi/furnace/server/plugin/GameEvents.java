@@ -450,7 +450,10 @@ public interface GameEvents {
     default int fireTicksChange(Object holder, int oldTicks, int newTicks) { return newTicks; }
 
     /** false 면 놓지 않는다. */
-    default boolean entityPlace(Object player, org.domi.furnace.server.entity.Entity entity) { return true; }
+    default boolean entityPlace(Object player, org.domi.furnace.server.entity.Entity entity, org.domi.furnace.server.block.Pos block, int face, int hand) { return true; }
+
+    /** 승객 때문에 거절될 텔레포트(EntityTeleportBlockedEvent). 처리기가 승객을 데리고 가라고 하면 참. */
+    default boolean teleportBlockedByPassengers(org.domi.furnace.server.entity.Entity entity, org.domi.furnace.api.world.Location to) { return false; }
 
     /** EntityCollideEvent 를 듣는 곳이 있는가(틱마다 읽는다). */
     default boolean watchesCollide() { return false; }
@@ -787,6 +790,12 @@ public interface GameEvents {
     default boolean blockSpread(String dimension, Pos pos, Pos source, int oldState, int newState) { return true; }
 
     /** 얼음·눈 녹음, 불 꺼짐, 산호 죽음, 풀→흙 같은 소멸 직전(newState 는 공기일 수 있음). false 면 취소. */
+    /** Paper LayeredCauldronBlock.changeLevel(CauldronLevelChangeEvent): 가마솥 내용물이 바뀌기 직전. 반환은 실제로 놓을 새 상태(처리기가 바꿀 수 있다), 취소면 -1. who 는 바꾼 엔티티(없으면 null). */
+    default int cauldronLevelChange(String dimension, Pos pos, int oldState, int newState, Object who, String reason) { return newState; }
+
+    /** CraftEventFactory.handleMoistureChangeEvent: 경작지 습도가 바뀌기 직전. 취소(거짓)면 그대로. */
+    default boolean blockMoistureChange(String dimension, Pos pos, int oldState, int newState) { return true; }
+
     default boolean blockFade(String dimension, Pos pos, int oldState, int newState) { return true; }
 
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 마법 부여·모루·양조
@@ -970,7 +979,7 @@ public interface GameEvents {
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 탈것
 
     /** 탈것에 타기 직전(탈것의 region 스레드). false 면 취소. */
-    default boolean entityMount(org.domi.furnace.server.entity.Rider rider, Entity vehicle) { return true; }
+    default boolean entityMount(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle) { return true; }
 
     /** 플레이어가 엔티티를 보기 시작한다(스폰 묶음을 보내기 바로 전, Paper PlayerTrackEntityEvent 자리). 엔티티 소유 region 스레드에서. */
     default void playerTrackEntity(Player viewer, Entity e) {}
@@ -979,7 +988,7 @@ public interface GameEvents {
     default void playerShowPlayer(Player viewer, Player shown) {}
 
     /** 탈것에서 내리기 직전(cancellable 이 false 면 취소해도 소용없다 — 호출한 쪽이 반환값을 무시한다). false 면 취소. */
-    default boolean entityDismount(org.domi.furnace.server.entity.Rider rider, Entity vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) { return true; }
+    default boolean entityDismount(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) { return true; }
 
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 낚시·차원문·책
 

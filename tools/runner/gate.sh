@@ -13,8 +13,10 @@ export JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8 -XX:+ExitOnOutOfMemoryError" ORG
 # 단계 하나가 이보다 오래 걸리면 멈춘 것으로 보고 끊는다(초)
 STEP_TIMEOUT=${STEP_TIMEOUT:-3600}
 cd "$R" || exit 2
-git fetch -q origin "$BASE" && BASE_SHA=$(git rev-parse FETCH_HEAD)
-if [[ $REF =~ ^[0-9]+$ ]]; then git fetch -q origin "pull/$REF/head" || exit 2; NAME="pr$REF"; else git fetch -q origin "$REF" || exit 2; NAME=${REF//\//_}; fi
+# 12-22: 컨테이너 DNS(127.0.0.11)가 가끔 github.com 을 못 풀어 관문이 6초 만에 결과 없이 끝났다 — 받기를 4번까지(5·15·45초) 다시 한다
+fetch_retry() { local i; for i in 0 5 15 45; do sleep $i; git fetch -q origin "$@" && return 0; echo "받기 실패($*) — ${i}초 뒤 다시"; done; return 1; }
+fetch_retry "$BASE" && BASE_SHA=$(git rev-parse FETCH_HEAD)
+if [[ $REF =~ ^[0-9]+$ ]]; then fetch_retry "pull/$REF/head" || exit 2; NAME="pr$REF"; else fetch_retry "$REF" || exit 2; NAME=${REF//\//_}; fi
 HEAD_SHA=$(git rev-parse FETCH_HEAD)
 git reset -q --hard && git clean -qfdx -e .gradle -e build -e '*/build' && git checkout -q --detach "$HEAD_SHA"
 ID="$NAME-${HEAD_SHA:0:9}"; OUT=$G/results/$ID.md; LOG=$G/logs/$ID; mkdir -p "$LOG"
@@ -88,7 +90,7 @@ if ! step "컴파일·껍데기 생성·서명 관문·shim 잠금·껍데기 �
   fi
 fi
 [ "$MODE" != generate ] && stop_here "첫 단계(컴파일·서명 관문·shim 잠금) 실패" && break
-ASM0=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.7.1/*/asm-9.7.1.jar | head -1)
+ASM0=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.9.1/*/asm-9.9.1.jar | head -1)
 # 1b. 진행률 한 줄(토큰 절약: 사람이 jar 를 따로 세지 않게) — T-263 기준 메서드 SHIM 과 안정 기준(람다·정적 초기화 제외)
 PROG=""
 SJ=furnace-compat-paper/build/full-shells/furnace-compat-shells.jar; CJ=$(ls furnace-compat-paper/build/libs/furnace-compat-paper*.jar 2>/dev/null | grep -v -e sources -e javadoc | head -1)
@@ -104,7 +106,7 @@ fi
 # 2b. 필드 짝 증명(관문 0·1, 12-06): 명세에 새 "=> server" 줄이 있으면 러너 사본의 FieldProof 로 하나하나 증명한다 — 못 한 줄이 있으면 실패.
 #     증명기는 PR 이 아니라 러너 사본($G/proof)을 쓴다(PR 이 증명기를 고쳐 스스로 통과시키지 못하게).
 FPROOF=""
-ASM=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.7.1/*/asm-9.7.1.jar):$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.7.1/*/asm-tree-9.7.1.jar)
+ASM=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.9.1/*/asm-9.9.1.jar):$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.9.1/*/asm-tree-9.9.1.jar)
 if grep -q '^furnace-compat-paper/src/shimspec/.*\.spec$' <<< "$CHANGED"; then
   python3 -I $G/proof/new-redirects.py "$(git merge-base "$BASE_SHA" "$HEAD_SHA")" furnace-compat-paper/src/shimspec > "$LOG/new-redirects.txt" 2>/dev/null
   if [ -s "$LOG/new-redirects.txt" ]; then

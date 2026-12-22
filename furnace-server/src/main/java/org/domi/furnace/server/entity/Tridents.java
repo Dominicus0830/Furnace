@@ -74,13 +74,15 @@ public final class Tridents {
             var t = new ThrownTrident(level, level.nextEntityId(), p, cur);
             t.shootFromRotation(p.pitch(), p.yaw(), 0.0F, SHOOT_POWER, 1.0F, p.knownMovement(), p.onGround());
             if (p.hasInfiniteMaterials()) t.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
-            if (!level.addFreshEntity(t)) {   // 플러그인이 던지기를 취소: 내구도도 쓰지 않는다
+            var launch = level.gameEvents().playerLaunchProjectile(p, original, t);   // Paper PlayerLaunchProjectileEvent: 월드에 넣기 전
+            if (launch.cancelled() || !level.addFreshEntity(t)) {   // 플러그인이 던지기를 취소: 내구도도 쓰지 않는다
                 actor.setItemInHand(hand, original);
                 org.domi.furnace.server.plugin.ClientResync.inventory(p);
                 return;
             }
             level.playSound(null, t, sound, "players", 1.0F, 1.0F);
-            if (!p.hasInfiniteMaterials()) actor.setItemInHand(hand, ItemStack.EMPTY);
+            if (!launch.consume()) actor.setItemInHand(hand, original);   // consumeItem 을 끄면 내구도도 쓰지 않고 손에 그대로
+            else if (!p.hasInfiniteMaterials()) actor.setItemInHand(hand, ItemStack.EMPTY);
         }
         p.awardStat("minecraft:used:minecraft:trident", 1);
         if (spin > 0.0F) {

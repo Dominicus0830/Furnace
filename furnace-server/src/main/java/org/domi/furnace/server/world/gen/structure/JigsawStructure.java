@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.domi.furnace.server.world.gen.carver.HeightProvider;
 import org.domi.furnace.server.world.gen.carver.LegacyRandom;
 import org.domi.furnace.server.world.gen.structure.JigsawPools.Element;
 import org.domi.furnace.server.world.gen.structure.JigsawPools.Jig;
@@ -17,10 +18,10 @@ import org.domi.furnace.server.world.gen.structure.template.BlockStateTable;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.structure.structures.JigsawStructure")
 public final class JigsawStructure extends StructureType {
 
-    private final String startPool;
+    private final com.google.gson.JsonElement startPool;   // 풀 이름 또는 바로 적은 풀
     private final String startJigsawName;   // null = 없음
     private final int maxDepth;
-    private final JsonObject startHeight;
+    private final HeightProvider startHeight;
     private final boolean useExpansionHack;
     private final Integer projectHeightmap;   // null = 투영 없음
     private final int maxDistanceFromCenter;
@@ -30,15 +31,20 @@ public final class JigsawStructure extends StructureType {
 
     public JigsawStructure(StructureRegistry.Def def) {
         JsonObject j = def.json();
-        startPool = j.get("start_pool").getAsString();
+        startPool = j.get("start_pool");
+        if (startPool == null) throw new IllegalArgumentException("no key start_pool");
         startJigsawName = j.has("start_jigsaw_name") ? j.get("start_jigsaw_name").getAsString() : null;
-        maxDepth = j.get("size").getAsInt();
-        startHeight = j.getAsJsonObject("start_height");
+        maxDepth = StructureRegistry.range(j, "size", 0, 20, null);
+        startHeight = HeightProvider.fromJson(j.getAsJsonObject("start_height"));
         useExpansionHack = j.get("use_expansion_hack").getAsBoolean();
         projectHeightmap = j.has("project_start_to_heightmap")
-            ? (j.get("project_start_to_heightmap").getAsString().equals("OCEAN_FLOOR_WG") ? TerrainAccess.HM_OCEAN_FLOOR_WG : TerrainAccess.HM_WORLD_SURFACE_WG)
+            ? heightmap(j.get("project_start_to_heightmap").getAsString())
             : null;
-        maxDistanceFromCenter = j.has("max_distance_from_center") ? j.get("max_distance_from_center").getAsInt() : 80;
+        maxDistanceFromCenter = StructureRegistry.range(j, "max_distance_from_center", 1, 128, 80);
+        // 바닐라 JigsawStructure.verifyRange: 지형 맞춤이 있으면 12칸을 더 쓴다
+        if (maxDistanceFromCenter + ("none".equals(def.terrainAdaptation()) ? 0 : 12) > 128) {
+            throw new IllegalArgumentException("Structure size including terrain adaptation must not exceed 128");
+        }
         if (j.has("dimension_padding")) {
             com.google.gson.JsonElement p = j.get("dimension_padding");
             if (p.isJsonPrimitive()) {
@@ -56,36 +62,25 @@ public final class JigsawStructure extends StructureType {
         if (j.has("pool_aliases")) for (com.google.gson.JsonElement e : j.getAsJsonArray("pool_aliases")) poolAliases.add(e.getAsJsonObject());
     }
 
-    /** HeightProvider(start_height) 표본 — constant(앵커), uniform. */
-    private static int sampleHeight(JsonObject h, LegacyRandom random, int minY, int genDepth) {
-        if (!h.has("type") || h.get("type").getAsString().equals("minecraft:constant")) {
-            JsonObject anchor = h.has("value") ? h.getAsJsonObject("value") : h;
-            return anchor(anchor, minY, genDepth);
-        }
-        String type = h.get("type").getAsString();
-        if (type.equals("minecraft:uniform")) {
-            int lo = anchor(h.getAsJsonObject("min_inclusive"), minY, genDepth);
-            int hi = anchor(h.getAsJsonObject("max_inclusive"), minY, genDepth);
-            if (lo > hi) return lo;
-            return random.nextInt(hi - lo + 1) + lo;   // Mth.randomBetweenInclusive
-        }
-        throw new IllegalArgumentException("unsupported start_height: " + h);
-    }
-
-    private static int anchor(JsonObject a, int minY, int genDepth) {
-        if (a.has("absolute")) return a.get("absolute").getAsInt();
-        if (a.has("above_bottom")) return minY + a.get("above_bottom").getAsInt();
-        if (a.has("below_top")) return minY + genDepth - 1 - a.get("below_top").getAsInt();
-        throw new IllegalArgumentException("unsupported anchor: " + a);
+    /**
+     * Heightmap.Types → 이 서버의 두 높이표. 생성 전 바탕 기둥(돌·물·용암·공기뿐)에서는 바닥 두 종류(OCEAN_FLOOR·OCEAN_FLOOR_WG)가 같고,
+     * 나머지(WORLD_SURFACE·MOTION_BLOCKING…)도 물을 세는 점이 같아 서로 같다.
+     */
+    private static int heightmap(String type) {
+        return switch (type) {
+            case "OCEAN_FLOOR_WG", "OCEAN_FLOOR" -> TerrainAccess.HM_OCEAN_FLOOR_WG;
+            case "WORLD_SURFACE_WG", "WORLD_SURFACE", "MOTION_BLOCKING", "MOTION_BLOCKING_NO_LEAVES" -> TerrainAccess.HM_WORLD_SURFACE_WG;
+            default -> throw new IllegalArgumentException("unknown heightmap " + type);
+        };
     }
 
     @Override
     public Optional<Stub> findGenerationPoint(GenContext c) {
         LegacyRandom random = c.random;
-        int y0 = sampleHeight(startHeight, random, c.terrain.minY(), c.terrain.genDepth());
+        int y0 = startHeight.sample(random, c.terrain.minY(), c.terrain.genDepth());
         int px = c.minBlockX(), pz = c.minBlockZ();
         PoolAliases aliases = PoolAliases.create(poolAliases, px, y0, pz, c.seed);
-        return addPieces(c, startPool, startJigsawName, maxDepth, px, y0, pz, useExpansionHack, projectHeightmap, maxDistanceFromCenter,
+        return addPieces(c, c.engine.pools().ref(startPool), startJigsawName, maxDepth, px, y0, pz, useExpansionHack, projectHeightmap, maxDistanceFromCenter,
             aliases, paddingBottom, paddingTop, keepLiquids);
     }
 

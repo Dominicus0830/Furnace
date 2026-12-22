@@ -245,7 +245,7 @@ public final class ItemMetaSerialization {
         }
         if (!customData.isEmpty()) w = w.withComponent(CUSTOM_DATA, Snbt.write(customData));
 
-        // 아직 없는 종류(BOOK 등)는 일반 메타로 읽는다 — 그 종류의 컴포넌트는 위 "unhandled" 로 산다
+        // 아직 없는 종류는 일반 메타로 읽는다 — 그 종류의 컴포넌트는 위 "unhandled" 로 산다
         MetaKind kind = MetaKind.bySerialName(type);
         if (kind == null) kind = MetaKind.UNSPECIFIC;
         List<ItemFlag> itemFlags = new ArrayList<>();

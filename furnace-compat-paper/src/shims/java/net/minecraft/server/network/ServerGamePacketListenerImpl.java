@@ -38,6 +38,12 @@ class ServerGamePacketListenerImpl {
         player.furnaceCloseMenu(reason, false, true, true);
     }
 
+    /**
+     * 바닐라 연결 틱. Furnace 는 서버가 이 연결의 몫(블록 변경 확인 알림·이동 검증 기준 맞추기·플레이어 틱·방치 확인)을 매 틱 스스로 하므로 따로 할 일이 없다.
+     * 플러그인(GSit 등)은 텔레포트 직후에 부른다. Paper 와의 차이: 이 호출만큼 플레이어가 한 틱 더 돌지는 않는다(docs/user-todo/entries/2026-12-22-nms-connection-tick.md).
+     */
+    public void tick() {}
+
     /** 바닐라: 이동 검증의 처음·마지막 좋은 위치를 지금 위치로 맞춘다(플러그인이 플레이어를 탈것에 태운 직후 불러 되돌림 판정을 막는다). */
     public void resetPosition() {
         org.domi.furnace.compat.nms.NmsChunks.bridge().playerResetPositionNow(player.getBukkitEntity().furnaceHandle());

@@ -75,6 +75,23 @@ class BukkitEntityFireTagsDespawnTest {
     }
 
     @Test
+    void invulnerableAndGlowingOnPlayer() {
+        Player p = Compat.player(tp.player());
+        p.setInvulnerable(true);
+        p.setGlowing(true);
+        assertTrue(p.isInvulnerable());
+        assertTrue(p.isGlowing());
+        double before = p.getHealth();
+        server.tick(80);   // 접속 직후의 스폰 무적(60틱)을 넘긴다
+        owner(() -> { p.damage(4.0); return null; });
+        assertEquals(before, p.getHealth(), "Invulnerable 플레이어는 피해를 받지 않는다");
+        p.setInvulnerable(false);
+        p.setGlowing(false);
+        assertFalse(p.isInvulnerable());
+        assertFalse(p.isGlowing());
+    }
+
+    @Test
     void fireTicksAndTagsOnPlayer() {
         Player p = Compat.player(tp.player());
         p.setFireTicks(40);

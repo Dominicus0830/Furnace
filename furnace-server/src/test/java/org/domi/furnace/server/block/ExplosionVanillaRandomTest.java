@@ -37,6 +37,8 @@ class ExplosionVanillaRandomTest {
 
         @Override public int getBlockState(Pos p) { return solidView != 0 ? solidView : super.getBlockState(p); }
 
+        @Override protected boolean readsChunkBlocks() { return solidView == 0; }
+
         @Override public RandomSource random() { return rnd; }
 
         @Override

@@ -364,6 +364,7 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.entity.FoodLevelChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerFoodLevelChangeEvent(p, 15, null));
             fire.put(io.papermc.paper.event.player.PlayerItemFrameChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent(p, frame,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:stone"), org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.PLACE));
+            fire.put(org.bukkit.event.entity.EntityPlaceEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPlaceEvent(pig, p, bp, "up", true));
             fire.put(org.bukkit.event.player.PlayerBedLeaveEvent.class, () -> new org.domi.furnace.api.event.player.PlayerBedLeaveEvent(p, w, bp));
             fire.put(org.bukkit.event.world.StructureGrowEvent.class, () -> new org.domi.furnace.api.event.world.StructureGrowEvent(w, bp, "TREE", false, null,
                     java.util.List.of(new org.domi.furnace.api.world.BlockSnapshot(w, bp, org.domi.furnace.api.world.BlockData.AIR))));
@@ -409,6 +410,10 @@ class EventBridgeTest {
                     org.domi.furnace.api.world.BlockData.of("minecraft:wheat"), org.domi.furnace.api.world.BlockData.of("minecraft:wheat")));
             fire.put(org.bukkit.event.block.BlockFadeEvent.class, () -> new org.domi.furnace.api.event.block.BlockFadeEvent(w, bp, stoneData,
                     org.domi.furnace.api.world.BlockData.AIR));
+            fire.put(org.bukkit.event.block.MoistureChangeEvent.class, () -> new org.domi.furnace.api.event.block.BlockMoistureChangeEvent(w, bp, stoneData,
+                    org.domi.furnace.api.world.BlockData.AIR));
+            fire.put(org.bukkit.event.block.CauldronLevelChangeEvent.class, () -> new org.domi.furnace.api.event.block.BlockCauldronLevelChangeEvent(w, bp, stoneData,
+                    org.domi.furnace.api.world.BlockData.AIR, null, "UNKNOWN"));
             fire.put(com.destroystokyo.paper.event.block.BlockDestroyEvent.class, () -> new org.domi.furnace.api.event.block.BlockDestroyEvent(w, bp, stoneData,
                     org.domi.furnace.api.world.BlockData.AIR, 0, true));
             fire.put(org.bukkit.event.block.BlockExplodeEvent.class, () -> new org.domi.furnace.api.event.block.BlockExplodeEvent(w, bp, "minecraft:red_bed",

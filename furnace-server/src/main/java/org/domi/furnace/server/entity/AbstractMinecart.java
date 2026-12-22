@@ -291,7 +291,7 @@ public abstract class AbstractMinecart extends Entity {
 
     /** Player 가 나를 미는 일반 Entity.push(this) 의 수레 쪽 몫(플레이어 쪽 속도는 클라이언트 권위라 버린다). */
     private void pushedByPlayer(Player p) {
-        if (p.vehicle() != null && Entity.rootVehicleOf(p) == rootVehicle() || noPhysics) return;
+        if (isPassengerOfSameVehicle(p) || noPhysics) return;
         double dx = x() - p.x(), dz = z() - p.z();
         double d = Math.max(Math.abs(dx), Math.abs(dz));
         if (d >= 0.01F) {

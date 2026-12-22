@@ -33,7 +33,10 @@ public interface RegistryAccess extends HolderLookup.Provider {
         return registries().<ResourceKey<? extends Registry<?>>>map(RegistryEntry::key);
     }
 
-    default Frozen freeze() { return (Frozen) this; }
+    default Frozen freeze() {
+        // 정적 값 EMPTY 처럼 얼지 않은 묶음을 Paper 몸통이 만들어 얼린다 — 그대로 내려 캐스팅하면 클래스 초기화의 값이 빠진다
+        return this instanceof Frozen frozen ? frozen : new org.domi.furnace.compat.nms.NmsFrozenView(this);
+    }
 
     /** 얼린(바뀌지 않는) 묶음. */
     interface Frozen extends RegistryAccess {}

@@ -34,7 +34,7 @@ public final class Mount {
     }
 
     /** Entity.closerThan(other, d): 위치 사이 거리² < d². */
-    static boolean closerThan(Entity a, Entity b, double d) {
+    static boolean closerThan(org.domi.furnace.server.entity.Rider a, org.domi.furnace.server.entity.Rider b, double d) {
         double dx = a.x() - b.x(), dy = a.y() - b.y(), dz = a.z() - b.z();
         return dx * dx + dy * dy + dz * dz < d * d;
     }

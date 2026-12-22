@@ -119,6 +119,7 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         ItemStack item = apiItem == null ? null : ApiConvert.item(apiItem, host.core().world().itemRegistry());
         regs.put(key, new Reg(plugin, type, carrier, appearance, breakAs, item));
         rebuild();
+        forEachLoaded((level, col, cx, cz) -> { if (col.hasCustomBlocks()) level.notifyGeneratedCustomBlocks(col, cx, cz); });   // 등록 전에 생성된 칸
         return type;
     }
 

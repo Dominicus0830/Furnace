@@ -13,7 +13,7 @@ import org.bukkit.NamespacedKey;
  * 마법 부여 종류. 키(minecraft:sharpness)로 구분한다. 최대 레벨·비용·붙는 아이템·함께 못 붙는 것은 서버 정의(데이터 팩이 바꿀 수 있음,
  * {@code gameRegistries().enchantment})에서 읽는다 — Paper CraftEnchantment 가 NMS 정의에서 읽는 것과 같은 값.
  */
-public final class Enchantment implements Keyed {
+public class Enchantment implements Keyed {
 
     private static final Map<String, Enchantment> BY_KEY = new LinkedHashMap<>();
 
@@ -62,10 +62,10 @@ public final class Enchantment implements Keyed {
 
     private final NamespacedKey key;
 
-    private Enchantment(NamespacedKey key) { this.key = key; }
+    protected Enchantment(NamespacedKey key) { this.key = key; }
 
     private static Enchantment create(String path) {
-        Enchantment e = new Enchantment(NamespacedKey.minecraft(path));
+        Enchantment e = new org.bukkit.craftbukkit.enchantments.CraftEnchantment(NamespacedKey.minecraft(path), null);
         BY_KEY.put(path, e);
         return e;
     }
