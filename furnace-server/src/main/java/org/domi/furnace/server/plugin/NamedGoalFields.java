@@ -11,7 +11,7 @@ import org.domi.furnace.server.entity.ai.Goal;
 /**
  * 필드 리다이렉트의 {@code goal} 대상: 호환 명세가 고른 바닐라 몹 목표 클래스의 원시형 인스턴스 필드를 서버 목표의 같은 이름 필드로 읽고 쓴다.
  * key {@code "바닐라단순클래스이름#필드"} — 실제 객체의 클래스 사슬에서 단순 이름이 그 이름인 서버 클래스를 찾아 <b>그 클래스에 선언된</b> 필드만 본다
- * (하위 클래스가 같은 이름 필드를 가려도 바닐라 선언 클래스의 것을 가리킨다). 쓰기는 바닐라 필드 대입처럼 값만 바꾼다(부수 효과 없음).
+ * (하위 클래스가 같은 이름 필드를 가려도 바닐라 선언 클래스의 것을 가리킨다). 객체 필드는 엔티티와 위치만 {@link #readObject} 로 읽는다. 쓰기는 바닐라 필드 대입처럼 값만 바꾼다(부수 효과 없음).
  * 스레드 규칙은 부르는 쪽(MobGoalsImpl — 몹의 주인 스레드)이 지킨다.
  */
 public final class NamedGoalFields {
@@ -31,6 +31,33 @@ public final class NamedGoalFields {
     /** 읽기(몹의 주인 스레드에서). */
     public static Object read(Goal goal, String key) { return slot(goal.getClass(), key).handle.get(goal); }
 
+    /**
+     * 객체 필드 읽기(명세 {@code goal-own}, 2026-12-22): 값이 엔티티면 그 서버 엔티티, {@link org.domi.furnace.server.block.Pos} 면 그 값, 비었으면 null.
+     * 원시형이면 {@link #read} 와 같다. 같은 이름의 필드가 없거나 값이 그 밖의 서버 전용 형이면 IllegalArgumentException — 빈 값으로 답하지 않는다.
+     */
+    public static Object readObject(Goal goal, String key) {
+        Slot s = find(goal.getClass(), key);
+        if (s != NONE) return s.handle.get(goal);
+        VarHandle h = objectHandle(goal.getClass(), key);
+        if (h == null) throw new IllegalArgumentException(goal.getClass().getSimpleName() + " has no instance field for " + key);
+        Object v = h.get(goal);
+        if (v == null || v instanceof org.domi.furnace.server.entity.Entity || v instanceof org.domi.furnace.server.block.Pos) return v;
+        throw new IllegalArgumentException(key + " holds a server value that has no vanilla counterpart: " + v.getClass().getSimpleName());
+    }
+
+    private static final ClassValue<ConcurrentHashMap<String, java.util.Optional<VarHandle>>> OBJECTS = new ClassValue<>() {
+        @Override
+        protected ConcurrentHashMap<String, java.util.Optional<VarHandle>> computeValue(Class<?> type) { return new ConcurrentHashMap<>(); }
+    };
+
+    private static VarHandle objectHandle(Class<?> c, String key) {
+        return OBJECTS.get(c).computeIfAbsent(key, k -> {
+            Field f = field(c, k);
+            if (f == null || Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) return java.util.Optional.empty();
+            return java.util.Optional.of(handle(f));
+        }).orElse(null);
+    }
+
     /** 쓰기. */
     public static void write(Goal goal, String key, Object value) {
         Slot s = slot(goal.getClass(), key);
@@ -49,28 +76,34 @@ public final class NamedGoalFields {
     }
 
     private static Slot find(Class<?> c, String key) {
+        return SLOTS.get(c).computeIfAbsent(key, k -> {
+            Field f = field(c, k);
+            if (f == null || Modifier.isStatic(f.getModifiers()) || !f.getType().isPrimitive()) return NONE;
+            return new Slot(handle(f), f.getType(), MethodType.methodType(f.getType()).wrap().returnType(), !Modifier.isFinal(f.getModifiers()));
+        });
+    }
+
+    /** key 의 클래스 이름인 서버 목표 클래스가 선언한 필드(없으면 null). */
+    private static Field field(Class<?> c, String key) {
         int h = key.indexOf('#');
         if (h <= 0 || h == key.length() - 1 || key.indexOf('.') >= 0) throw new IllegalArgumentException("bad field key: " + key);
         String cls = key.substring(0, h);
-        String name = key.substring(h + 1);
-        return SLOTS.get(c).computeIfAbsent(key, k -> {
-            for (Class<?> x = c; x != null && Goal.class.isAssignableFrom(x); x = x.getSuperclass()) {
-                if (!x.getSimpleName().equals(cls)) continue;
-                Field f;
-                try {
-                    f = x.getDeclaredField(name);
-                } catch (NoSuchFieldException e) {
-                    return NONE;
-                }
-                if (Modifier.isStatic(f.getModifiers()) || !f.getType().isPrimitive()) return NONE;
-                try {
-                    VarHandle vh = MethodHandles.privateLookupIn(x, MethodHandles.lookup()).unreflectVarHandle(f);
-                    return new Slot(vh, f.getType(), MethodType.methodType(f.getType()).wrap().returnType(), !Modifier.isFinal(f.getModifiers()));
-                } catch (IllegalAccessException e) {
-                    throw new IllegalStateException(e);
-                }
+        for (Class<?> x = c; x != null && Goal.class.isAssignableFrom(x); x = x.getSuperclass()) {
+            if (!x.getSimpleName().equals(cls)) continue;
+            try {
+                return x.getDeclaredField(key.substring(h + 1));
+            } catch (NoSuchFieldException e) {
+                return null;
             }
-            return NONE;
-        });
+        }
+        return null;
+    }
+
+    private static VarHandle handle(Field f) {
+        try {
+            return MethodHandles.privateLookupIn(f.getDeclaringClass(), MethodHandles.lookup()).unreflectVarHandle(f);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }
