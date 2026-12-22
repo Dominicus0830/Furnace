@@ -164,7 +164,7 @@ public final class NetworkServer {
                                 .addLast("handler",
                                         new ConnectionHandler(loginContext, compressionThreshold,
                                                 scheduler, world, idAllocator));
-                        org.domi.furnace.api.internal.ChannelHook hook = loginContext.core == null ? null : loginContext.core.channelOpenHook();
+                        ChannelHooks hook = loginContext.core == null ? null : loginContext.core.channelHooks();
                         if (hook != null) hook.opened(ch);   // 플러그인이 접속 통로에 끼어들 때만 — 핸드셰이크를 읽기 전
                     }
                 });

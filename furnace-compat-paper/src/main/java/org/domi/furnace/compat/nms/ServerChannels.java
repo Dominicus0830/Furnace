@@ -96,9 +96,15 @@ public final class ServerChannels {
         if (org.domi.furnace.api.Furnace.serverOrNull() != null) Internals.get().onChannelOpen(HOOK);
     }
 
-    private static final ChannelHook HOOK = new ChannelHook() {
+    static final ChannelHook HOOK = new ChannelHook() {
         @Override
         public void opened(Object real) { ServerChannels.opened((Channel) real); }
+
+        @Override
+        public void compressed(Object real) {
+            WireLink link = WireLink.of(real);
+            if (link != null) link.connection().compatWireCompression();
+        }
 
         @Override
         public void entering(Object real, org.domi.furnace.api.entity.Player player) {

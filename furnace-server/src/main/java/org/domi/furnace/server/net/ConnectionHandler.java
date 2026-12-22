@@ -1166,7 +1166,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             send(ctx, new SetCompression(compressionThreshold)); // 비압축으로 나감
             ctx.pipeline().addAfter("frameDecoder", "decompress", new CompressionDecoder(compressionThreshold));
             ctx.pipeline().addAfter("frameEncoder", "compress", new CompressionEncoder(compressionThreshold));
-            ctx.pipeline().fireUserEventTriggered(org.domi.furnace.api.internal.Internals.COMPRESSION_ENABLED);
+            ChannelHooks hook = login.core == null ? null : login.core.channelHooks();
+            if (hook != null) hook.compressed(ctx.channel());
         }
         java.util.List<Player> dupes = duplicateSessions(playerUuid);
         if (dupes.isEmpty()) { completeLogin(ctx, profile); return; }
@@ -1595,8 +1596,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (mainRunner != null) p.holdSends();
         if (login.core != null) {
             login.core.plugins().packetsImpl().attach(p);   // 플러그인 패킷 리스너 — 첫 play 패킷(login)부터
-            var hook = login.core.channelOpenHook();
-            if (hook != null) hook.entering(ctx.channel(), login.core.plugins().player(p));   // 통로에 단 플러그인 처리기도 같은 때부터
+            ChannelHooks hook = login.core.channelHooks();
+            if (hook != null) hook.entering(ctx.channel(), p);   // 통로에 단 플러그인 처리기도 같은 때부터
         }
         p.clientBrand(clientBrand);   // 바닐라 클라이언트는 brand 를 구성 단계에서 보낸다 — Player 가 생기기 전이라 여기서 넘긴다
         p.pluginChannels(pluginChannels);

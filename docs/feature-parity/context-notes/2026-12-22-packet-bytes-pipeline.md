@@ -9,8 +9,9 @@ ViaVersion·ViaBackwards·packetevents 처럼 패킷 객체가 아니라 바이�
 - 끼어들었으면 접속마다 가상 채널(`VirtualChannel`)을 하나 만들어 플러그인에게 주고, 진짜 통로의 `handler` 바로 앞에 `WireLink` 를 단다. 압축·암호를 푼
   패킷 본문(`[VarInt 번호][내용]`)이 가상 채널의 `decoder` 앞 / `encoder` 뒤를 지나 돌아온다. 자리 이름은 바닐라와 같다.
 - 같은 가상 채널이 나중에 `ServerPlayer#connection.connection.channel` 이다. 그래서 바이트 처리기와 PR 1415 의 패킷 객체 처리기가 한 통로에 함께 있다.
-- 서버 쪽 다리는 `Internals#onChannelOpen(ChannelHook)` 하나: 통로가 열릴 때, 그 접속의 플레이어가 들어갈 때(첫 play 패킷 전).
-- 미리 압축해 접속끼리 나누는 청크 조각은 플러그인이 바이트를 안 바꿨으면 그대로 나간다(`SharedFrame`).
+- 서버 쪽 다리는 `Internals#onChannelOpen(ChannelHook)` 하나: 통로가 열릴 때, 압축이 켜질 때, 그 접속의 플레이어가 들어갈 때(첫 play 패킷 전).
+  서버 접속 코드는 자기 형식 `net.ChannelHooks` 만 알고 `InternalsImpl` 이 감싼다(어댑터 경계 ③, 허용 목록 그대로).
+- 미리 압축해 접속끼리 나누는 청크 조각은 플러그인이 바이트를 안 바꿨으면 그대로 나간다(`Internals#sharedFrame`).
 
 ## 함께 고친 서버 차이
 - 알려진 팩 답이 서버 목록과 다르면(옛·새 버전 클라이언트) 레지스트리 내용을 모두 보내야 한다. 전에는 이름만 보내 클라이언트가 끊겼다.

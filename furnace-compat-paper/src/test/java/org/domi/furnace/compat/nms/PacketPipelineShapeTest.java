@@ -118,7 +118,7 @@ class PacketPipelineShapeTest {
         try {
             Path jar = JarCompiler.jar(tmp.resolve("pipe.jar"), YML, Map.of("pipe.PipePlugin", PLUGIN), Set.of("net.minecraft."));
             try (FurnaceTestServer server = FurnaceTestServer.builder().pluginJar(jar).start()) {
-                // 예전에는 이 길이 이어져 있지 않아 "동작하지 않는다"고 경고했다 — 이제 새 접속이 이 채널을 지난다(PacketBytesTest)
+                // 예전에는 이 길이 이어져 있지 않아 "동작하지 않는다"고 경고했다 — 이제 새 접속이 이 채널을 지난다(WireBytesTest)
                 List<String> lines = logs.list.stream().map(ILoggingEvent::getFormattedMessage).filter(m -> m.contains("PipeUser")).toList();
                 assertTrue(lines.stream().anyMatch(m -> m.contains("listening channels 1")), () -> String.join("\n", lines));
                 assertTrue(lines.stream().noneMatch(m -> m.contains("packet pipeline")), () -> String.join("\n", lines));

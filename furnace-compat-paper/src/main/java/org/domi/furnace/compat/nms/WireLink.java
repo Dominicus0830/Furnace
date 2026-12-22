@@ -89,12 +89,6 @@ public final class WireLink extends ChannelDuplexHandler implements VirtualChann
     }
 
     @Override
-    public void userEventTriggered(ChannelHandlerContext ctx, Object event) {
-        if (event == Internals.COMPRESSION_ENABLED) connection.compatWireCompression();
-        ctx.fireUserEventTriggered(event);
-    }
-
-    @Override
     public void channelInactive(ChannelHandlerContext ctx) {
         closed = true;
         dropLate();
@@ -105,14 +99,13 @@ public final class WireLink extends ChannelDuplexHandler implements VirtualChann
     @Override
     public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) {
         ByteBuf body;
-        SharedFrame frame = null;
+        SharedFrame frame = msg instanceof ByteBuf ? null : Internals.get().sharedFrame(msg);
         if (msg instanceof ByteBuf b) {
             body = b;
-        } else if (msg instanceof SharedFrame f && f.body() != null) {
-            frame = f;
-            body = ctx.alloc().buffer(5 + f.body().length);
-            ByteBufs.writeVarInt(body, f.packetId());
-            body.writeBytes(f.body());
+        } else if (frame != null) {
+            body = ctx.alloc().buffer(5 + frame.body().length);
+            ByteBufs.writeVarInt(body, frame.packetId());
+            body.writeBytes(frame.body());
         } else {
             ctx.write(msg, promise);
             return;
@@ -144,7 +137,7 @@ public final class WireLink extends ChannelDuplexHandler implements VirtualChann
         if (f != null && unchanged(f, body)) {
             shared = null;
             body.release();
-            ctx.write(f, p);
+            ctx.write(f.message(), p);
             return;
         }
         ctx.write(body, p);

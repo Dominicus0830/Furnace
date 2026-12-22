@@ -825,7 +825,24 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
-    public void onChannelOpen(org.domi.furnace.api.internal.ChannelHook hook) { host.core().channelOpenHook(hook); }
+    public void onChannelOpen(org.domi.furnace.api.internal.ChannelHook hook) {
+        host.core().channelHooks(hook == null ? null : new org.domi.furnace.server.net.ChannelHooks() {
+            @Override
+            public void opened(io.netty.channel.Channel channel) { hook.opened(channel); }
+
+            @Override
+            public void compressed(io.netty.channel.Channel channel) { hook.compressed(channel); }
+
+            @Override
+            public void entering(io.netty.channel.Channel channel, org.domi.furnace.server.entity.Player player) { hook.entering(channel, host.player(player)); }
+        });
+    }
+
+    @Override
+    public org.domi.furnace.api.internal.SharedFrame sharedFrame(Object message) {
+        return message instanceof org.domi.furnace.server.net.io.CompressionEncoder.Precompressed p && p.body() != null
+                ? new org.domi.furnace.api.internal.SharedFrame(p, p.packetId(), p.body()) : null;
+    }
 
     @Override
     public org.domi.furnace.api.world.World wrapWorld(Object internalWorld) {

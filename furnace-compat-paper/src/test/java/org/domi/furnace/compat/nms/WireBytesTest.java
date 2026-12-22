@@ -37,7 +37,6 @@ import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.event.EventPriority;
 import org.domi.furnace.api.internal.Internals;
-import org.domi.furnace.api.internal.SharedFrame;
 import org.domi.furnace.api.packet.PacketTypes;
 import org.domi.furnace.compat.paper.fixtures.JarCompiler;
 import org.domi.furnace.test.FurnaceTestServer;
@@ -51,7 +50,7 @@ import org.junit.jupiter.api.io.TempDir;
  * 접속이 열릴 때 통로의 바이트 자리("decoder"·"encoder" 앞)에 끼어드는 플러그인 — 핸드셰이크부터 모든 패킷의 본문을 보고·바꾸고·버리고·더 넣는가.
  * 끼어드는 플러그인이 없으면 접속에 아무것도 더하지 않는가.
  */
-class PacketBytesTest {
+class WireBytesTest {
 
     private static final Key KEY = Key.key("test", "bytes");
 
@@ -479,8 +478,6 @@ class PacketBytesTest {
 
     // ------------------------------------------------------------------ 압축
 
-    private record Frame(int packetId, byte[] body) implements SharedFrame {}
-
     @Test
     void sharedCompressedFramesGoOutAsTheyAreUnlessChanged() throws Exception {
         Bytes h = listen();
@@ -497,7 +494,7 @@ class PacketBytesTest {
         ServerChannels.opened(real);
         assertNotNull(real.pipeline().get(WireLink.NAME));
 
-        Frame frame = new Frame(300, new byte[] {1, 2, 3});
+        var frame = new org.domi.furnace.server.net.io.CompressionEncoder.Precompressed(Unpooled.EMPTY_BUFFER, 300, new byte[] {1, 2, 3});
         assertTrue(real.pipeline().writeAndFlush(frame).isSuccess());
         assertEquals(1, h.out.size());
         org.junit.jupiter.api.Assertions.assertArrayEquals(new byte[] {(byte) 0xAC, 0x02, 1, 2, 3}, h.out.getFirst(), "풀린 본문을 본다");
@@ -508,7 +505,7 @@ class PacketBytesTest {
         assertEquals(Unpooled.wrappedBuffer(new byte[] {5, 6}), socket.get(1));
 
         assertNull(h.channel.pipeline().get("compress"));
-        real.pipeline().fireUserEventTriggered(Internals.COMPRESSION_ENABLED);
+        ServerChannels.HOOK.compressed(real);
         assertEquals(List.of(ConnectionEvent.COMPRESSION_THRESHOLD_SET), h.events);
         List<String> names = h.channel.pipeline().names();
         assertEquals(names.indexOf("splitter") + 1, names.indexOf("decompress"));

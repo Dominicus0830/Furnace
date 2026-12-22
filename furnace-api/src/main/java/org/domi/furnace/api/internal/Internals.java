@@ -548,11 +548,8 @@ public interface Internals {
     /** {@link #onChannelOpen} 의 채널에서 서버의 접속 처리기 이름 — 이 바로 앞에 단 처리기가 압축을 푼 패킷 본문을 본다. */
     String PACKET_BYTES_BEFORE = "handler";
 
-    /** 접속의 압축이 켜졌음을 알리는 채널 사용자 이벤트(압축 처리기가 달린 바로 뒤, 서버 채널의 머리에서부터 흐른다). */
-    Object COMPRESSION_ENABLED = new Object() {
-        @Override
-        public String toString() { return "furnace:compression_enabled"; }
-    };
+    /** <b>호환 어댑터 전용</b>: 서버가 접속 채널에 쓴 것이 미리 압축해 나눠 쓰는 패킷이면 그 속, 아니면 null. 불안정. */
+    default SharedFrame sharedFrame(Object message) { throw new UnsupportedOperationException("sharedFrame"); }
 
     /** 레지스트리 늦은 쓰기 다리(호환 계층 전용 — NMS 바이옴 등록·태그 다시 묶기). */
     default RegistryInternals registries() { throw new UnsupportedOperationException("registries"); }
