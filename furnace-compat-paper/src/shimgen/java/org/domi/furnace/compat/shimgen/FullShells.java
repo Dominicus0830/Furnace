@@ -471,7 +471,7 @@ public final class FullShells {
         for (String inner : nestedShells) innerClass(cw, inner);
         if (n.indexOf('$') > 0 && isAnonymousOrLocal(n)) cw.visitOuterClass(n.substring(0, n.lastIndexOf('$')), null, null);
         // 클래스 표지: 껍데기임(없는 이벤트 처리기 건너뛰기 등), NMS 밖 범위에 값 없는 필드가 있으면 초기화 덫 표시(Class.forName 다리가 "없음"으로 바꿈)
-        boolean trapInit = scope.get(n) != Scope.NMS && hasShellField(n, t, isEnum, cf);
+        boolean trapInit = scope.get(n) != Scope.NMS && !pureMath(n) && hasShellField(n, t, isEnum, cf);
         org.objectweb.asm.AnnotationVisitor ca = cw.visitAnnotation(SHELL_MEMBER, false);
         if (trapInit) ca.visit("initTrap", Boolean.TRUE);
         ca.visitEnd();
@@ -940,9 +940,17 @@ public final class FullShells {
     }
 
     /** 값 없는(표지가 붙을) 필드가 있나 — 상수 값 필드·열거형 상수는 진짜 값이 있다. */
+    /**
+     * 바닐라 jar 의 Mojang 수학 Transformation(열거형 OctahedralGroup 은 상수 대조 시험이 있어 뺀다)은 서버·월드에 닿지 않는 순수 계산이라, 값 없는 필드가 있어도 클래스 초기화를 막지 않는다
+     * (정적 값은 Paper 정적 초기화 조각이 채우고, 못 채우는 멤버는 BodyCopies 가 멤버 단위로 막는다). 2026-12-22: Transformation 하나가 12개 몸통을 막고 있었다.
+     */
+    static boolean pureMath(String n) {
+        return n.equals("com/mojang/math/Transformation") || n.equals("com/mojang/math/MatrixUtil") || n.equals("com/mojang/math/GivensParameters");
+    }
+
     /** 이 껍데기의 클래스 초기화가 던지는가(NMS 밖 범위 + 값 없는 필드). shell() 과 같은 판단. */
     boolean initTraps(String n) {
-        if (!shells.contains(n) || scope.get(n) == Scope.NMS) return false;
+        if (!shells.contains(n) || scope.get(n) == Scope.NMS || pureMath(n)) return false;
         SigTable.Cls c = decl(n);
         boolean isEnum = (c.access() & Opcodes.ACC_ENUM) != 0 && !isInterface(c.access());
         return hasShellField(n, table(n), isEnum, fills.of(n));
