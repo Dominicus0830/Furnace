@@ -904,17 +904,12 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return out;
     }
 
-    // ---- 시간·날씨·스폰·폴더(T-141) — Paper CraftWorld 와 같은 계산. 시계 주인(오버월드)이 아닌 월드의 쓰기는 경고 한 번 뒤 무시.
+    // ---- 시간·날씨·스폰·폴더(T-141) — Paper CraftWorld 와 같은 계산. 쓰기는 이 월드에만 듣는다.
 
-    private static final java.util.Set<String> WARNED_CLOCK = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<String> WARNED_DISTANCE = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    /** 호환 모듈 전용 — 시계 주인이 아닌 월드의 시간·날씨 쓰기 경고(이름마다 한 번). NMS ServerLevel 도 같은 경고를 쓴다. */
-    public void furnaceSharedClockWrite(boolean applied, String what) { sharedClockWrite(applied, what); }
-
-    private void sharedClockWrite(boolean applied, String what) {
-        if (applied || !WARNED_CLOCK.add(handle.dimension() + "|" + what)) return;
-        System.getLogger("FurnaceCompat").log(System.Logger.Level.WARNING, org.domi.furnace.compat.i18n.CompatLang.t("compat.clock-shared", what, getName()));
-    }
+    /** 시야·시뮬레이션 거리는 서버에 하나 — 주 오버월드에서 바꾼 것만 듣는다. */
+    private boolean mainOverworld() { return "minecraft:overworld".equals(handle.dimension()); }
 
     // ---- 거리(T-141 E4c): Paper RegionizedPlayerChunkLoader 의 월드 값(tick = 시뮬레이션 거리, load = 시야 거리 + 1)
 
@@ -930,7 +925,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public void setViewDistance(int viewDistance) {
         if (viewDistance < 2 || viewDistance > 32) throw new IllegalArgumentException("View distance " + viewDistance + " is out of range of [2, 32]");
-        if (handle.ownsClock()) Compat.furnace().setViewDistance(viewDistance);
+        if (mainOverworld()) Compat.furnace().setViewDistance(viewDistance);
         else serverWideWrite("setViewDistance");
     }
 
@@ -939,20 +934,20 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         if (simulationDistance < 2 || simulationDistance > 32) {
             throw new IllegalArgumentException("Simulation distance " + simulationDistance + " is out of range of [2, 32]");
         }
-        if (handle.ownsClock()) Compat.furnace().setSimulationDistance(simulationDistance);
+        if (mainOverworld()) Compat.furnace().setSimulationDistance(simulationDistance);
         else serverWideWrite("setSimulationDistance");
     }
 
     /** Paper 는 월드별 보내는 거리를 둔다. Furnace 는 아직 없다(플레이어별 Player#setSendViewDistance 는 있다) — 경고 한 번 뒤 무시. */
     @Override
     public void setSendViewDistance(int viewDistance) {
-        if (WARNED_CLOCK.add(handle.dimension() + "|setSendViewDistance")) {
+        if (WARNED_DISTANCE.add(handle.dimension() + "|setSendViewDistance")) {
             System.getLogger("FurnaceCompat").log(System.Logger.Level.WARNING, org.domi.furnace.compat.i18n.CompatLang.t("compat.send-distance-ignored", getName()));
         }
     }
 
     private void serverWideWrite(String what) {
-        if (!WARNED_CLOCK.add(handle.dimension() + "|" + what)) return;
+        if (!WARNED_DISTANCE.add(handle.dimension() + "|" + what)) return;
         System.getLogger("FurnaceCompat").log(System.Logger.Level.WARNING, org.domi.furnace.compat.i18n.CompatLang.t("compat.distance-shared", what, getName()));
     }
 
@@ -975,7 +970,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public long getFullTime() { return handle.dayTime(); }
 
     @Override
-    public void setFullTime(long time) { sharedClockWrite(handle.setDayTime(time), "setFullTime"); }
+    public void setFullTime(long time) { handle.setDayTime(time); }
 
     @Override
     public long getGameTime() { return handle.gameTime(); }
@@ -984,31 +979,31 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public boolean hasStorm() { return handle.weather().raining(); }
 
     @Override
-    public void setStorm(boolean hasStorm) { sharedClockWrite(handle.setWeather(hasStorm, null, 0, null, 0), "setStorm"); }
+    public void setStorm(boolean hasStorm) { handle.setWeather(hasStorm, null, 0, null, 0); }
 
     @Override
     public int getWeatherDuration() { return handle.weather().rainTime(); }
 
     @Override
-    public void setWeatherDuration(int duration) { sharedClockWrite(handle.setWeather(null, null, duration, null, null), "setWeatherDuration"); }
+    public void setWeatherDuration(int duration) { handle.setWeather(null, null, duration, null, null); }
 
     @Override
     public boolean isThundering() { return handle.weather().thundering(); }
 
     @Override
-    public void setThundering(boolean thundering) { sharedClockWrite(handle.setWeather(null, thundering, null, 0, 0), "setThundering"); }
+    public void setThundering(boolean thundering) { handle.setWeather(null, thundering, null, 0, 0); }
 
     @Override
     public int getThunderDuration() { return handle.weather().thunderTime(); }
 
     @Override
-    public void setThunderDuration(int duration) { sharedClockWrite(handle.setWeather(null, null, null, duration, null), "setThunderDuration"); }
+    public void setThunderDuration(int duration) { handle.setWeather(null, null, null, duration, null); }
 
     @Override
     public boolean isClearWeather() { return !hasStorm() && !isThundering(); }
 
     @Override
-    public void setClearWeatherDuration(int duration) { sharedClockWrite(handle.setWeather(null, null, null, null, duration), "setClearWeatherDuration"); }
+    public void setClearWeatherDuration(int duration) { handle.setWeather(null, null, null, null, duration); }
 
     @Override
     public int getClearWeatherDuration() { return handle.weather().clearWeatherTime(); }
@@ -1027,9 +1022,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public boolean setSpawnLocation(int x, int y, int z, float angle) {
-        boolean ok = handle.setSpawnLocation(x, y, z, angle);
-        sharedClockWrite(ok, "setSpawnLocation");
-        return ok;
+        return handle.setSpawnLocation(x, y, z, angle);
     }
 
     @Override
@@ -1095,7 +1088,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return bridge.minY(handle) + bridge.height(handle);
     }
 
-    // ---- 게임 규칙(T-141 E4a): Paper 1.21.1 CraftWorld 와 같은 검사·이벤트 순서. 값은 Furnace 서버 게임 규칙(서버 전체 하나)에 읽고 쓴다
+    // ---- 게임 규칙(T-141 E4a): Paper 1.21.1 CraftWorld 와 같은 검사·이벤트 순서. 값은 이 월드의 게임 규칙에 읽고 쓴다
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("Furnace");
     private static final java.util.Map<String, org.domi.furnace.api.world.GameRule<?>> VANILLA_RULES = new java.util.HashMap<>();
@@ -1111,7 +1104,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public String getGameRuleValue(String rule) {
         if (rule == null) return null;
         var r = VANILLA_RULES.get(rule);
-        return r == null ? "" : String.valueOf(gameRules().get(r));
+        return r == null ? "" : String.valueOf(handle.gameRule(r));
     }
 
     @Override
@@ -1137,7 +1130,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public <T> T getGameRuleValue(org.bukkit.GameRule<T> rule) {
         if (rule == null) throw new IllegalArgumentException("GameRule cannot be null");
-        return rule.getType().cast(gameRules().get(VANILLA_RULES.get(rule.getName())));
+        return rule.getType().cast(handle.gameRule(VANILLA_RULES.get(rule.getName())));
     }
 
     @Override
@@ -1159,9 +1152,9 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     /** 바닐라 GameRules.Value#deserialize: 불리언은 Boolean.parseBoolean, 정수는 빈 문자열·숫자 아님이면 0(숫자 아님은 경고 한 줄). */
     @SuppressWarnings("unchecked")
-    private static void deserialize(org.domi.furnace.api.world.GameRule<?> rule, String value) {
+    private void deserialize(org.domi.furnace.api.world.GameRule<?> rule, String value) {
         if (rule.type() == Boolean.class) {
-            gameRules().set((org.domi.furnace.api.world.GameRule<Boolean>) rule, Boolean.parseBoolean(value));
+            handle.setGameRule((org.domi.furnace.api.world.GameRule<Boolean>) rule, Boolean.parseBoolean(value));
             return;
         }
         int v = 0;
@@ -1172,7 +1165,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
                 LOG.warn("Failed to parse integer {}", value);
             }
         }
-        gameRules().set((org.domi.furnace.api.world.GameRule<Integer>) rule, v);
+        handle.setGameRule((org.domi.furnace.api.world.GameRule<Integer>) rule, v);
     }
 
     @Override
@@ -1180,13 +1173,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public void setKeepSpawnInMemory(boolean keepLoaded) {
-        // T141E4a-D1 결정 B: 게임 규칙은 서버 전체 하나라 주 오버월드(시계 주인)가 아닌 월드에서 바꾸면 무시하고 경고 한 번(시간·날씨와 같은 방침)
-        if (!handle.ownsClock()) {
-            if (WARNED_CLOCK.add(handle.dimension() + "|setKeepSpawnInMemory")) {
-                System.getLogger("FurnaceCompat").log(System.Logger.Level.WARNING, org.domi.furnace.compat.i18n.CompatLang.t("compat.keep-spawn-shared", getName()));
-            }
-            return;
-        }
         if (keepLoaded) setGameRule(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS, getGameRuleDefault(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS));
         else setGameRule(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS, 0);
     }

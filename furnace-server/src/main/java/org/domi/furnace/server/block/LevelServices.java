@@ -218,6 +218,9 @@ public interface LevelServices {
     /** 월드 스폰 지점 {x, y, z}. */
     default int[] sharedSpawnPos() { return new int[] {0, 64, 0}; }
 
+    /** 그 차원의 월드 스폰 지점(엔드 귀환 포털이 목적 월드의 것을 미리 본다). 모르는 차원이면 이 월드 것. */
+    default int[] sharedSpawnPosOf(String dimension) { return sharedSpawnPos(); }
+
     /** server.properties spawn-monsters / spawn-animals. */
     default boolean spawnMonsters() { return true; }
 
@@ -390,6 +393,7 @@ public interface LevelServices {
         public boolean biomeIs(int x, int y, int z, String tag) { return d.biomeIs(x, y, z, tag); }
         public long seed() { return d.seed(); }
         public int[] sharedSpawnPos() { return d.sharedSpawnPos(); }
+        public int[] sharedSpawnPosOf(String dimension) { return d.sharedSpawnPosOf(dimension); }
         public boolean spawnMonsters() { return d.spawnMonsters(); }
         public boolean spawnAnimals() { return d.spawnAnimals(); }
         public boolean spawnNpcs() { return d.spawnNpcs(); }

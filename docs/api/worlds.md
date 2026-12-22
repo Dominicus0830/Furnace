@@ -65,8 +65,13 @@ server.unloadWorld(world, true).thenAccept(ok -> { /* 플레이어가 있거나 
   차원 **타입**에 따라 다른 동작은 바닐라처럼 타입 값으로 정한다: 침대(`bedWorks`)·리스폰 앵커(`respawnAnchorWorks`)·피글린 좀비화(`piglinSafe`)·
   습격(`hasRaids`)·영원히 타는 블록(`infiniburn`)·지옥문 좀비 피글린(`natural`)·몬스터 스폰 밝기(`monsterSpawnLight*`)·고정 시각(`fixedTime`).
   예전에는 이 중 여러 개를 차원 키(`minecraft:the_nether` 등)로 정해 두어 기본 세 차원에서만 맞았다. 엔드 타입 월드는 드래곤 전투를 가진다(바닐라 ServerLevel).
-- **Paper 와 다른 것**: 추가 월드는 시간·날씨·게임 규칙·난이도·월드 보더를 오버월드와 공유한다(바닐라 데이터 팩 차원과 같은 방식 —
-  Paper 는 월드마다 따로). 추가 엔드 월드의 드래곤 전투 기록은 그 월드 level.dat 에 따로 남는다(CraftBukkit 과 같다).
+- **월드마다 따로인 것**(Paper 와 같다): 추가 월드의 게임 규칙·시간·날씨·시작점·난이도는 그 월드 것이고 `<이름>/level.dat` 에 남는다.
+  새 월드는 기본 규칙·시간 0·맑음으로 시작한다. `/gamerule`·`/time`·`/weather`·`/setworldspawn` 은 부른 사람이 있는 월드에만 듣고, 시간·날씨 패킷은
+  그 월드 사람에게만 간다. API: `World#gameRule`·`setGameRule`·`setDayTime`·`setWeather`·`setSpawnLocation`.
+- **Paper 와 다른 것**: 기본 네더·엔드는 바닐라처럼 오버월드의 규칙·시간·날씨·시작점을 따라간다(Paper 는 셋이 따로). 그래서 네더에서 친 `/gamerule` 은
+  바닐라처럼 세 차원에 듣는다. 플러그인이 네더·엔드 하나만 골라 바꾸면(`World#setGameRule`·Bukkit `World#setTime` 등) 바꾼 것만 그 차원 것으로 갈라지고
+  주 월드 level.dat 의 `furnace:dimension_state` 에 남는다. 월드 보더는 추가 월드도 아직 오버월드와 공유한다(Paper 는 따로).
+- 추가 엔드 월드의 드래곤 전투 기록은 그 월드 level.dat 에 따로 남는다(CraftBukkit 과 같다). 추가 월드는 스폰 청크를 붙잡지 않는다(`spawnChunkRadius` 값만 저장).
 - 접속 중인 클라이언트의 차원 이름 목록(명령 제안용)은 접속할 때 받은 것이라, 그 뒤 올린 월드는 다시 접속해야 `/execute in` 제안에 나온다(Paper 와 같다).
 - 시드를 정한 월드는 클라이언트에 보내는 hashed seed(바이옴 경계 섞기)도 그 시드로 보낸다 — 서버 쪽 바이옴 조회와 같게.
 
@@ -76,4 +81,3 @@ server.unloadWorld(world, true).thenAccept(ok -> { /* 플레이어가 있거나 
 - ~~평지의 구조물·지형지물~~ → 오버월드 높이의 추가 평지는 바닐라 평지 생성기(T-210). 남은 것: 빈 월드(VOID)의 시작 발판(바닐라 "The Void" 프리셋의 `void_start_platform`), 다른 높이 평지의 구조물·지형지물.
 - ~~Bukkit `ChunkGenerator`(`WorldCreator#generator`)로 만드는 월드~~ → 구현됨(T-217): Furnace 쪽은 훅 객체 `WorldCreator.Builder.generationHooksObject(…)`·월드 장식기 `World.addChunkDecorator(…)` — [worldgen-hooks.md](worldgen-hooks.md) 5장. 남은 것은 T-218(옛 `populate(World, Random, Chunk)`·`LimitedRegion` 엔티티 등).
 - ~~기본 세 월드를 생성기·바이옴 공급자 플러그인으로~~ → 구현됨(T-219): `furnace.properties` `world-generator.<overworld|the_nether|the_end>`·`world-biome-provider.<같은 셋>` = `플러그인[:id]`(bukkit.yml `worlds.<이름>.generator`·`biome-provider` 와 같은 뜻). 형식 어댑터가 `PluginFormat#defaultWorldGeneration` 으로 답한다. 같은 차원에 `worldgen-hooks.<차원>` 이 있으면 그것이 이긴다 — `docs/feature-parity/compat-t219-default-world-generators-2026-11-17.md`. 이름별 설정(T-222): `world-generator.name.<월드 이름>`·`world-biome-provider.name.<월드 이름>` — Bukkit `createWorld` 가 생성기·공급자를 안 받았을 때 Paper 처럼 이 설정으로 채운다(`Furnace#configuredWorldGenerator(이름)`). Furnace 자체 API 의 `createWorld` 는 이 설정을 보지 않는다 — `docs/feature-parity/compat-t222-named-world-generators-2026-11-17.md`.
-- 월드별 시간·날씨·게임 규칙(Paper 방식) — 필요하면 기본 꺼짐 옵션으로 더한다.

@@ -76,6 +76,16 @@ public class YamlConfiguration extends FileConfiguration {
 
     private static boolean isSerialized(ConfigSection s) { return s.containsAt(List.of("=="), true); }
 
+    /** Bukkit 은 값이 없는 키(`lore:`)를 set(key, null) 로 읽어 지운다. 직렬화 객체(==) 안과 목록 안의 null 은 남는다. */
+    private static void dropNulls(ConfigSection s) {
+        for (String k : List.copyOf(s.keys(false))) {
+            List<String> step = List.of(k);
+            Object v = s.getAt(step);
+            if (v == null) s.removeAt(step);
+            else if (v instanceof ConfigSection c && !isSerialized(c)) dropNulls(c);
+        }
+    }
+
     private static boolean hasSeparatorKey(ConfigSection s, char sep) {
         for (String k : s.keys(false)) {
             if (k.indexOf(sep) >= 0) return true;
@@ -123,6 +133,7 @@ public class YamlConfiguration extends FileConfiguration {
         } catch (RuntimeException e) {
             throw new InvalidConfigurationException(e);
         }
+        dropNulls(fresh);
         char sep = options().pathSeparator();
         if (sep != '.') fresh = resplit(fresh, sep);   // Paper 는 읽을 때 구분자가 든 키를 쪼갠다(PR #254 검토 R5)
         boolean pending = org.domi.furnace.compat.paper.ConfigValues.reviveTree(fresh);   // Paper 는 읽을 때 한 번 되살려 그 참조를 보관한다

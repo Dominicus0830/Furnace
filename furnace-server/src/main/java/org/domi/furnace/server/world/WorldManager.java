@@ -516,6 +516,9 @@ public final class WorldManager {
             if (spec.storage().isEmpty() && !storedStorage.isEmpty()) spec = spec.toBuilder().storage(storedStorage).build();
             org.domi.furnace.api.storage.WorldStorageProvider storageProvider = spec.storage().isEmpty() ? null : hooks.worldStorage(spec.storage());
             if (!spec.storage().isEmpty() && storageProvider == null) throw new NeedsStorageException(spec.name(), spec.storage());
+            // 규칙·날씨가 서버 전체에 하나였을 때 만든 월드: 파일의 규칙·날씨 칸은 처음 값 그대로이고 실제로 쓰던 것은 주 월드 값이다
+            if (!fresh && ld.furnaceWorld() != null && !ld.ownState()) adoptMainState(ld);
+            ld.markOwnState();
             ld.furnaceWorld(specNbt(spec));
             long seed = ld.seed;
             if (spec.biomeProvider() != null) {
@@ -560,6 +563,9 @@ public final class WorldManager {
                 ld.initialized = true;
             }
             w.defaultSpawn(new SpawnPoint(ld.spawnX, ld.spawnY, ld.spawnZ, ld.spawnAngle));
+            // Paper CraftServer.createWorld: 추가 월드는 자기 level.dat 의 규칙·시간·날씨로 돈다(새 월드는 기본 규칙·시각 0·맑음)
+            w.gameRules(GameRules.fromStrings(ld.gameRules));
+            w.ownClock(WorldClock.of(spec.key(), ld));
             final LevelData level = ld;
             if ("minecraft:the_end".equals(type.typeKey())) {
                 // 바닐라 ServerLevel: 엔드 타입 레벨은 드래곤 전투를 가진다. 데이터는 이 월드 자신의 level.dat(CraftBukkit 과 같다 — 주 엔드와 섞이지 않게)
@@ -906,9 +912,7 @@ public final class WorldManager {
         w.closeForUnload();
         e.built().closeStores();
         if (save) {
-            e.levelData().gameTime = w.gameTime();
-            e.levelData().dayTime = w.dayTime();
-            copySpawn(e.levelData(), w);
+            copyState(e.levelData(), w);
             e.storage().saveLevelData(e.levelData());
         }
         e.storage().close();
@@ -917,8 +921,28 @@ public final class WorldManager {
         return true;
     }
 
-    /** 플러그인이 바꾼 추가 월드 스폰(World#setSpawnLocation)을 level.dat 칸으로 옮긴다. */
-    private static void copySpawn(LevelData ld, World w) {
+    /** 규칙·날씨가 서버 전체에 하나였을 때 저장한 추가 월드 파일에 그때 실제로 쓰던 주 월드 값을 채운다. 시각은 그때도 함께 저장했으므로 파일 것이다. */
+    private void adoptMainState(LevelData ld) {
+        World main = dimensions.overworld();
+        GameRules rules = main == null ? null : main.gameRules();
+        // 파일에 기본값이 아닌 규칙이 있으면 Paper 에서 온 월드의 것 — 버리지 않는다
+        boolean untouched = GameRules.RULES.keySet().stream().allMatch(k -> LevelData.DEFAULT_GAME_RULES.get(k).equals(ld.gameRules.get(k)));
+        if (rules != null && untouched) {
+            ld.gameRules.clear();
+            ld.gameRules.putAll(rules.toStrings());
+        }
+        if (main == null) return;
+        long gameTime = ld.gameTime, dayTime = ld.dayTime;
+        main.clock().saveTo(ld);
+        ld.gameTime = gameTime;
+        ld.dayTime = dayTime;
+    }
+
+    /** 추가 월드의 지금 규칙·시간·날씨·스폰(World#setSpawnLocation)을 level.dat 칸으로 옮긴다. */
+    private static void copyState(LevelData ld, World w) {
+        w.clock().saveTo(ld);
+        ld.gameRules.clear();
+        ld.gameRules.putAll(w.gameRules().toStrings());
         var sp = w.defaultSpawn();
         ld.spawnX = sp.x();
         ld.spawnY = sp.y();
@@ -945,9 +969,7 @@ public final class WorldManager {
         for (Extra e : extras.values()) {
             try {
                 e.built().closeStores();
-                e.levelData().gameTime = e.world().gameTime();
-                e.levelData().dayTime = e.world().dayTime();
-                copySpawn(e.levelData(), e.world());
+                copyState(e.levelData(), e.world());
                 e.storage().saveLevelData(e.levelData());
                 e.storage().close();
             } catch (Exception ex) {
@@ -961,9 +983,7 @@ public final class WorldManager {
     public void saveLevelData() {
         for (Extra e : extras.values()) {
             synchronized (e.levelData()) {
-                e.levelData().gameTime = e.world().gameTime();
-                e.levelData().dayTime = e.world().dayTime();
-                copySpawn(e.levelData(), e.world());
+                copyState(e.levelData(), e.world());
                 try {
                     e.storage().saveLevelData(e.levelData());
                 } catch (java.io.IOException ex) {

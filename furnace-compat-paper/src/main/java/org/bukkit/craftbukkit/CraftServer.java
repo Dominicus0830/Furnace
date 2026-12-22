@@ -662,7 +662,7 @@ public final class CraftServer implements Server {
                 LOG.warning(CompatLang.t("compat.create-world-generator-dropped", name, stored.generationHooksObjectName()));
             }
             warnHardcore(creator, name);
-            return bound(Compat.world(f().createWorldNow(b.build())), info);
+            return bound(Compat.world(keepSpawn(creator, f().createWorldNow(b.build()))), info);
         }
         var b = org.domi.furnace.api.world.WorldCreator.named(name).key(creator.key().toString()).environment(env)
                 .seed(creator.seed()).generateStructures(creator.generateStructures()).biomeProvider(biomes).generationHooksObject(hooks);
@@ -675,7 +675,7 @@ public final class CraftServer implements Server {
             }
         }
         warnHardcore(creator, name);
-        return bound(Compat.world(f().createWorldNow(b.build())), info);
+        return bound(Compat.world(keepSpawn(creator, f().createWorldNow(b.build()))), info);
     }
 
     /**
@@ -694,6 +694,14 @@ public final class CraftServer implements Server {
     }
 
     /** 공급자의 WorldInfo 를 생긴 월드에 묶는다(CraftBukkit 은 CustomWorldChunkManager 에 그 CraftWorld 를 넘긴다). */
+    /** Paper: keepSpawnLoaded 가 FALSE 면 새로 만들든 다시 열든 그 월드의 spawnChunkRadius 를 이벤트 없이 0 으로. */
+    private static org.domi.furnace.api.world.World keepSpawn(org.bukkit.WorldCreator creator, org.domi.furnace.api.world.World w) {
+        if (creator.keepSpawnLoaded() == net.kyori.adventure.util.TriState.FALSE) {
+            w.setGameRule(org.domi.furnace.api.world.GameRule.integer("spawnChunkRadius"), 0);
+        }
+        return w;
+    }
+
     private static World bound(World w, org.bukkit.craftbukkit.generator.CraftWorldInfo info) {
         if (info != null && w != null) org.domi.furnace.compat.paper.BukkitBiomeProviders.bind(info, w);
         return w;
@@ -847,7 +855,9 @@ public final class CraftServer implements Server {
     }
 
     @Override
-    public boolean isPrimaryThread() { return org.domi.furnace.compat.thread.PrimaryThread.isPrimary(); }
+    public boolean isPrimaryThread() {
+        return org.domi.furnace.compat.thread.PrimaryThread.isPrimary() || org.domi.furnace.compat.thread.PrimaryThread.inRegionEvent();
+    }
 
     private final org.bukkit.Server.Spigot spigot = new org.bukkit.Server.Spigot();
 

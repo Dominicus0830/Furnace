@@ -706,7 +706,7 @@ public final class FurnaceMain {
             if (spawnDeferred) {
                 for (String key : java.util.List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end")) {
                     World w = dimensions.get(key);
-                    if (w != null) w.defaultSpawn(startSpawn);
+                    if (w != null && !w.hasOwnSpawn()) w.defaultSpawn(startSpawn);
                 }
                 saveLevelData.run();
             }

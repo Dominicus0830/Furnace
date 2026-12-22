@@ -29,8 +29,17 @@ public interface World {
     /** 아직 올라와 있는가(추가 월드를 내리면 false). 최근 값. */
     default boolean isLoaded() { return true; }
 
-    /** 게임룰 값(문자열 true/false/숫자). 모르는 이름이면 null. 최근 값이며 아무 스레드. */
+    /** 이 월드의 게임룰 값(문자열 true/false/숫자). 모르는 이름이면 null. 최근 값이며 아무 스레드. */
     String gameRule(String name);
+
+    /** 이 월드의 게임 규칙 값(바닐라·플러그인 규칙). 없는 규칙이면 IllegalArgumentException. 아무 스레드. */
+    default <T> T gameRule(GameRule<T> rule) { throw new UnsupportedOperationException("gameRule"); }
+
+    /**
+     * 이 월드의 게임 규칙만 바꾼다(다른 월드는 그대로, 효과·알림은 /gamerule 과 같다). 모든 월드를 바꾸려면 {@link GameRuleRegistry#set}.
+     * 없는 규칙이면 IllegalArgumentException. 아무 스레드.
+     */
+    default <T> void setGameRule(GameRule<T> rule, T value) { throw new UnsupportedOperationException("setGameRule"); }
 
     /** 지금 로드된 청크 수(근사, 진단용). */
     int loadedChunkCount();
@@ -775,20 +784,20 @@ public interface World {
         return editBlockEntityNbt(pos, n -> n.merge(p));
     }
 
-    // ---- 시간·날씨·스폰·폴더(T-141). 모든 차원(추가 월드 포함)이 오버월드의 시계를 함께 쓴다(바닐라 DerivedLevelData).
-    // 그래서 오버월드가 아닌 월드에서 바꾸기는 아무 일도 하지 않고 false 다(바닐라 DerivedLevelData 의 set 이 무시되는 것과 같다).
+    // ---- 시간·날씨·스폰·폴더(T-141). 바꾸기는 그 월드에만 듣는다(Paper 와 같다). 추가 월드는 자기 level.dat 에 저장한다.
+    // 네더·엔드는 바닐라처럼 오버월드와 값을 함께 쓰다가, 플러그인이 한 월드만 바꾸면 그때부터 따로 흐른다(주 level.dat 에 저장).
     // 읽기·쓰기 모두 아무 스레드.
 
     /** 하루 시각(바닐라 Level.getDayTime, 24000 을 넘어 계속 는다). */
     default long dayTime() { throw new UnsupportedOperationException("dayTime"); }
 
-    /** 하루 시각을 바꾸고 이 월드의 접속자에게 곧바로 알린다(Paper CraftWorld#setFullTime). 이 월드가 시계 주인이 아니면 false. */
+    /** 하루 시각을 바꾸고 이 월드의 접속자에게 곧바로 알린다(Paper CraftWorld#setFullTime). 바꿀 수 없는 월드면 false. */
     default boolean setDayTime(long time) { throw new UnsupportedOperationException("setDayTime"); }
 
     /** 월드가 흐른 틱(바닐라 Level.getGameTime). */
     default long gameTime() { throw new UnsupportedOperationException("gameTime"); }
 
-    /** 이 월드가 시간·날씨의 주인인가(오버월드만 true). */
+    /** 이 월드가 자기 시계를 가졌는가. 오버월드와 시간·날씨를 함께 쓰는 네더·엔드만 false(그 월드의 시간·날씨를 바꾸면 true 가 된다). */
     default boolean ownsClock() { return true; }
 
     /** level.dat 의 생성기가 평지(또는 빈 월드)인가(바닐라 isFlatWorld). 클라이언트의 지평선·안개가 달라진다. 불변. */
@@ -881,7 +890,7 @@ public interface World {
     /** 날씨 상태(level.dat 의 raining·thundering·rainTime·thunderTime·clearWeatherTime). */
     default WeatherState weather() { throw new UnsupportedOperationException("weather"); }
 
-    /** 비 깃발·남은 틱들을 바꾼다(null 인 칸은 그대로). 다음 전역 틱의 날씨 순환이 이어받는다. 시계 주인이 아니면 false. */
+    /** 비 깃발·남은 틱들을 바꾼다(null 인 칸은 그대로). 다음 전역 틱의 날씨 순환이 이어받는다. 바꿀 수 없는 월드면 false. */
     default boolean setWeather(Boolean raining, Boolean thundering, Integer rainTime, Integer thunderTime, Integer clearWeatherTime) {
         throw new UnsupportedOperationException("setWeather");
     }
@@ -890,8 +899,8 @@ public interface World {
     default Location spawnLocation() { throw new UnsupportedOperationException("spawnLocation"); }
 
     /**
-     * 월드 스폰을 바꾼다(바닐라 ServerLevel.setDefaultSpawnPos: 스폰 청크 티켓을 옮기고 모든 접속자에게 알린다). 네더·엔드는 오버월드 스폰을
-     * 함께 쓰므로 false. 추가 월드는 자기 level.dat 의 스폰을 바꾼다.
+     * 월드 스폰을 바꾼다(바닐라 ServerLevel.setDefaultSpawnPos: 스폰 청크 티켓을 옮기고 모든 접속자에게 알린다). 이 월드만 바뀐다 — 오버월드를
+     * 바꾸면 자기 스폰을 받은 적 없는 네더·엔드는 따라간다(바닐라 DerivedLevelData).
      */
     default boolean setSpawnLocation(int x, int y, int z, float angle) { throw new UnsupportedOperationException("setSpawnLocation"); }
 
