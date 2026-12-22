@@ -13,19 +13,15 @@ public final class CaveWorldCarver extends WorldCarver {
 
     /** NetherWorldCarver(nether_cave): caveBound 10, 굵기 (f*2+f)*2, 터널 yScale 5.0, 블록은 y<=minY+31 용암·그 위 cave_air(대수층·표면 승격 없음). */
     private final boolean nether;
-    private final java.util.Set<String> netherReplaceable;
 
-    public CaveWorldCarver() {
-        this.nether = false;
-        this.netherReplaceable = null;
+    public CaveWorldCarver(java.util.Set<String> replaceable) { this(replaceable, false); }
+
+    private CaveWorldCarver(java.util.Set<String> replaceable, boolean nether) {
+        super(replaceable);
+        this.nether = nether;
     }
 
-    private CaveWorldCarver(java.util.Set<String> replaceable) {
-        this.nether = true;
-        this.netherReplaceable = replaceable;
-    }
-
-    public static CaveWorldCarver nether(java.util.Set<String> replaceable) { return new CaveWorldCarver(replaceable); }
+    public static CaveWorldCarver nether(java.util.Set<String> replaceable) { return new CaveWorldCarver(replaceable, true); }
 
     // SectionPos.sectionToBlockCoord(getRange()*2-1) = (4*2-1)*16 = 112
     private static final int MAX_STEP = 112;
@@ -108,7 +104,7 @@ public final class CaveWorldCarver extends WorldCarver {
             return super.carveBlock(col, lx, y, lz, worldX, worldZ, lavaLevelY, aquifer, mask, reg, lavaId, reachedSurface,
                 surfaceSystem, nc, surfaceYGrid, chunkX, chunkZ, minY);
         }
-        if (!netherReplaceable.contains(reg.nameOf(col.getBlock(lx, y, lz)))) return false;
+        if (!replaceable.contains(reg.nameOf(col.getBlock(lx, y, lz)))) return false;
         col.setBlock(lx, y, lz, y <= minY + 31 ? lavaId : reg.stateIdOrAir("minecraft:cave_air"));
         return true;
     }

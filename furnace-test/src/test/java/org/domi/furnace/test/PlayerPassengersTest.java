@@ -202,6 +202,46 @@ class PlayerPassengersTest {
         assertEquals(ticks + 3, pig.tickCount, "새 region 에서 계속 한 번씩 돈다");
     }
 
+    /** EntityTeleportBlockedEvent: 거절을 알리고, 처리기가 데려가게 하거나 승객을 내리면 이어 간다. */
+    @Test
+    void refusedTeleportIsReportedAndTheListenerCanLetItThrough() {
+        TestPlayer rider = join("Rider");
+        assertTrue(ride(rider, base));
+        List<String> log = new CopyOnWriteArrayList<>();
+        String[] mode = {"none"};
+        var plugin = server.plugin(CounterPlugin.class);
+        server.api().events().subscribe(plugin, org.domi.furnace.api.event.entity.EntityTeleportBlockedEvent.class, e -> {
+            log.add("blocked " + e.entity().uniqueId().equals(base.uuid()) + " " + e.to().world());
+            if (mode[0].equals("retain")) e.setRetainPassengers(true);
+            if (mode[0].equals("eject")) base.player().ejectPassengers();
+        });
+        server.api().events().subscribe(plugin, org.domi.furnace.api.event.player.PlayerTeleportEvent.class, e -> {
+            if (e.player().uniqueId().equals(base.uuid())) log.add("teleport");
+        });
+        Player b = nms(base), p = nms(rider);
+        double x = b.x();
+        Location near = new Location("minecraft:overworld", x + 2, b.y(), b.z(), 0f, 0f);
+        assertFalse(check(base, r -> base.player().teleportNow(near)));
+        assertEquals(List.of("blocked true minecraft:overworld"), log);
+
+        log.clear();
+        mode[0] = "retain";
+        assertTrue(check(base, r -> base.player().teleportNow(near)));
+        server.tick(2);
+        assertEquals(List.of("blocked true minecraft:overworld", "teleport"), log);
+        assertEquals(x + 2, b.x(), 1e-6);
+        assertSame(b, p.vehicle(), "함께 갔다");
+
+        log.clear();
+        mode[0] = "eject";
+        assertTrue(check(base, r -> base.player().teleportNow(new Location("minecraft:overworld", x, b.y(), b.z(), 0f, 0f))));
+        server.tick(2);
+        assertEquals("blocked true minecraft:overworld", log.get(0));
+        assertTrue(log.contains("teleport"));
+        assertEquals(x, b.x(), 1e-6);
+        assertNull(p.vehicle(), "내려놓고 갔다");
+    }
+
     /** 두 묶음이 떨어진 region 사이를 계속 엇갈려 오가도 묶음은 갈라지지 않고 엔티티는 틱마다 한 번만 돈다. */
     @Test
     void stacksKeepTogetherWhileBouncingBetweenRegions() {

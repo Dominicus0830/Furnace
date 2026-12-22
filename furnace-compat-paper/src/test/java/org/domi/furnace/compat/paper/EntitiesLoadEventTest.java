@@ -31,15 +31,21 @@ class EntitiesLoadEventTest {
             server.loadChunk(2000, 2000);
             // 접속한 플레이어 둘레 청크가 비동기로 불러와진다 — 불러온 청크가 나오고 한동안 더 안 늘 때까지
             // 틱 수가 아니라 실제 시간으로 기다린다(느린 러너에서는 틱이 청크 읽기보다 훨씬 빨리 지나가 400틱이 금방 끝난다):
-            // 불러온 청크 수가 0.5초 동안 안 늘고 청크 로드·엔티티 이벤트 수가 같아질 때까지(둘은 다른 스레드에서 와 어느 쪽이 앞설 수 있다), 최대 240초(과부하 러너에서 청크가 60초 안에 안 뜬 적이 있다).
+            // 불러온 청크 수가 0.5초 동안 안 늘고 로드를 본 청크마다 엔티티 이벤트가 올 때까지(둘은 다른 스레드에서 와 어느 쪽이 앞설 수 있다), 최대 240초(과부하 러너에서 청크가 60초 안에 안 뜬 적이 있다).
             int last = -1;
             long stableSince = System.nanoTime(), deadline = System.nanoTime() + 240_000_000_000L;
             while (System.nanoTime() < deadline) {
                 server.tick(1);
                 Thread.sleep(2);
                 int now = (int) RecorderPlugin.SEEN.stream().filter(e -> e instanceof org.bukkit.event.world.ChunkLoadEvent).count();
-                long ents = RecorderPlugin.SEEN.stream().filter(e -> e instanceof org.bukkit.event.world.EntitiesLoadEvent).count();
-                if (now != last || now == 0 || ents != now) { stableSince = System.nanoTime(); last = now; }
+                // 플러그인이 켜지기 직전에 불러온 스폰 둘레 청크는 로드 이벤트는 놓치고 엔티티·생성 이벤트만 온다 — 로드를 본 청크만 센다
+                var loaded = new java.util.HashSet<String>();
+                var withEntities = new java.util.HashSet<String>();
+                for (var e : RecorderPlugin.SEEN) {
+                    if (e instanceof org.bukkit.event.world.ChunkLoadEvent c) loaded.add(c.getChunk().getX() + "," + c.getChunk().getZ());
+                    if (e instanceof org.bukkit.event.world.EntitiesLoadEvent c) withEntities.add(c.getChunk().getX() + "," + c.getChunk().getZ());
+                }
+                if (now != last || now == 0 || !withEntities.containsAll(loaded)) { stableSince = System.nanoTime(); last = now; }
                 else if (System.nanoTime() - stableSince > 500_000_000L) break;
             }
             var snap = java.util.List.copyOf(RecorderPlugin.SEEN);   // 한 번에 찍은 사본(청크 로드는 계속 이어질 수 있다)
@@ -58,6 +64,7 @@ class EntitiesLoadEventTest {
                 if (e instanceof org.bukkit.event.world.ChunkPopulateEvent c) populated.merge(c.getChunk().getX() + "," + c.getChunk().getZ(), 1, Integer::sum);
                 if (e instanceof org.bukkit.event.world.ChunkLoadEvent c && c.isNewChunk()) created.add(c.getChunk().getX() + "," + c.getChunk().getZ());
             }
+            populated.keySet().retainAll(loads.keySet());   // 로드 이벤트를 놓친 청크(위)는 새 청크인지 알 수 없다
             assertEquals(created, populated.keySet(), "새 청크마다 ChunkPopulateEvent");
             for (int n : populated.values()) assertEquals(1, n);
             for (int n : entities.values()) assertEquals(1, n, "청크마다 한 번: " + entities);

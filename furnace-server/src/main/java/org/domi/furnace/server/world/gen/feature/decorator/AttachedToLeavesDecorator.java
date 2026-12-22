@@ -8,7 +8,7 @@ import java.util.Set;
 import org.domi.furnace.server.world.gen.carver.WorldgenRandom;
 import org.domi.furnace.server.world.gen.feature.BlockPos;
 import org.domi.furnace.server.world.gen.feature.TreeFeature;
-import org.domi.furnace.server.world.gen.feature.TreeIntProvider;
+import org.domi.furnace.server.world.gen.feature.StateProvider;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.feature.treedecorators.AttachedToLeavesDecorator")
 public final class AttachedToLeavesDecorator implements TreeDecorator {
@@ -17,21 +17,17 @@ public final class AttachedToLeavesDecorator implements TreeDecorator {
     private final int exclusionRadiusY;
     private final int requiredEmptyBlocks;
     private final TreeFeature.Direction[] directions;
-    // block_provider(randomized_int_state_provider) 전개 — age 프로퍼티만 무작위이므로
-    // age별 state id 배열 + age 샘플러로 표현(mangrove_propagule hanging=true stage=0 waterlogged=false).
-    private final TreeIntProvider ageValues;
-    private final int[] stateIdsByAge;
+    private final StateProvider blockProvider;
 
     public AttachedToLeavesDecorator(
             float probability, int exclusionRadiusXZ, int exclusionRadiusY, int requiredEmptyBlocks,
-            TreeFeature.Direction[] directions, TreeIntProvider ageValues, int[] stateIdsByAge) {
+            TreeFeature.Direction[] directions, StateProvider blockProvider) {
         this.probability = probability;
         this.exclusionRadiusXZ = exclusionRadiusXZ;
         this.exclusionRadiusY = exclusionRadiusY;
         this.requiredEmptyBlocks = requiredEmptyBlocks;
         this.directions = directions;
-        this.ageValues = ageValues;
-        this.stateIdsByAge = stateIdsByAge;
+        this.blockProvider = blockProvider;
     }
 
     @Override
@@ -64,8 +60,7 @@ public final class AttachedToLeavesDecorator implements TreeDecorator {
                 }
             }
 
-            int age = ageValues.sample(random);
-            context.view().setBlock(target.x(), target.y(), target.z(), stateIdsByAge[age]);
+            context.view().setBlock(target.x(), target.y(), target.z(), blockProvider.getState(random, target.x(), target.y(), target.z()));
             context.decorations().add(target);
         }
     }

@@ -216,7 +216,31 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private boolean onConnectionThread() {
         Thread r = mainRunner;
         if (r != null) return r == Thread.currentThread();
-        return !handedOver && ctx.executor().inEventLoop();
+        return (!handedOver || Thread.holdsLock(handLock)) && ctx.executor().inEventLoop();
+    }
+
+    /** 맡긴 일이 아직 시작하지 않았는가. handLock 아래에서 읽고 쓴다. */
+    private boolean handQueued;
+    private final Object handLock = new Object();
+
+    /**
+     * {@link #onLoop} 와 같되, 부른 쪽이 결과를 막고 기다릴 수 있는 일(saveData·블록 창 열기). 맡긴 일이 아직 시작하지 않았으면 그 앞에 이벤트 루프에서 한다 —
+     * 기다리는 쪽이 바로 그 일을 돌릴 전역 스레드면, 모아 두었다가는 둘이 서로를 기다린다.
+     */
+    private void onLoopAwaited(ChannelHandlerContext c, Runnable task) {
+        c.executor().execute(() -> {
+            if (!handedOver) {
+                task.run();
+                return;
+            }
+            synchronized (handLock) {
+                if (handQueued) {
+                    task.run();
+                    return;
+                }
+            }
+            held.add(task);
+        });
     }
 
     /** 이 연결의 일을 연결 스레드에서 하도록 이벤트 루프 대기열에 넣는다. 차례가 왔을 때 전역 스레드에 맡겨 둔 상태면 돌려받은 뒤에 한다. */
@@ -242,11 +266,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 전역 스레드가 닫혔으면(종료 중) 아무것도 하지 않고 false — 부른 쪽이 그 자리에서 한다.
      */
     private boolean handToMain(ChannelHandlerContext c, java.util.function.BooleanSupplier work, java.util.function.Consumer<Throwable> after) {
+        synchronized (handLock) { handQueued = true; }
         handedOver = true;
         try {
             login.core.scheduler().global().execute(() -> runForMain(c, work, after));
             return true;
         } catch (java.util.concurrent.RejectedExecutionException closed) {
+            synchronized (handLock) { handQueued = false; }
             handedOver = false;
             return false;
         }
@@ -256,7 +282,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void runForMain(ChannelHandlerContext c, java.util.function.BooleanSupplier work, java.util.function.Consumer<Throwable> after) {
         Throwable failed = null;
         boolean done = true;
-        mainRunner = Thread.currentThread();
+        synchronized (handLock) {
+            handQueued = false;
+            mainRunner = Thread.currentThread();
+        }
         try {
             done = work.getAsBoolean();
         } catch (Throwable t) {
@@ -265,6 +294,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             mainRunner = null;
         }
         if (!done) {
+            synchronized (handLock) { handQueued = true; }
             java.util.concurrent.CompletableFuture.delayedExecutor(50, java.util.concurrent.TimeUnit.MILLISECONDS).execute(() -> {
                 if (!handToMain(c, work, after)) runForMain(c, work, after);   // 그 사이 전역 스레드가 닫혔다(종료) — 여기서 한다
             });
@@ -1679,7 +1709,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 };
                 // 이벤트 루프 안에서 불렀으면(인벤토리 줄의 플러그인 처리기) 바로 — 대기열에 넣고 그 결과를 기다리면 같은 스레드가 스스로를 기다린다
                 if (onConnectionThread()) open.run();
-                else onLoop(ctx, open);
+                else onLoopAwaited(ctx, open);
             }
 
             public void openPluginMenu(org.domi.furnace.server.plugin.MenuSession session) {
@@ -1727,7 +1757,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     }
                 };
                 if (onConnectionThread()) guarded.run();
-                else onLoop(ctx, guarded);
+                else onLoopAwaited(ctx, guarded);
             }
 
             public void openEntityContainer(org.domi.furnace.server.entity.ContainerEntity entity) {
@@ -5458,7 +5488,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 saving = true;   // 자리는 다음 번에 푼다
                 return false;
             }
-            if (mine) p.runOwnerTasks();   // 끊기기 전에 미뤄 둔 쓰기부터(넣은 순서)
+            if (mine) p.runOwnerTasks();   // 끊기기 전에 미뤄 둔 쓰기부터(넣은 순서) — 처리기의 쓰기가 그 뒤에서 바로 적용된다
             msg = leaveEvents(p, quit);
             saving = true;
             saveOnLine(p, release);
@@ -5494,6 +5524,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 } finally {
                     quitEventRunning = false;
                 }
+                // 들어오자마자 나가 아직 region 에 들어가지 않은 플레이어 — 미뤄진 쓰기를 해 줄 region 이 없다
+                if (p.ownerRegion == null) p.runOwnerTasks();
             }
         }
         // 바닐라 Player.remove: 인벤토리 창의 removed(커서·제작 격자는 끊긴 플레이어라 월드에 떨어진다) — 제작 격자가 저장과 겹치지 않게 저장 전에.
@@ -6106,10 +6138,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             default -> null;
         };
         if (pkt == null) { closeFlushed(ctx); return; }
-        ByteBuf buf = ctx.alloc().buffer();
-        Types.writeVarInt(buf, pkt.id());
-        pkt.write(buf);
-        ctx.writeAndFlush(buf).addListener(io.netty.channel.ChannelFutureListener.CLOSE);
+        // 다른 패킷처럼 플러그인 패킷 리스너·처리기를 거친다(play 단계에만 붙어 있다). 버려도 내보내기는 그대로다(사유 없이 닫힌다)
+        Object msg = org.domi.furnace.server.net.io.SharedChunkFrames.encode(ctx.channel(), pkt);
+        if (msg == null) { closeFlushed(ctx); return; }
+        ctx.writeAndFlush(msg).addListener(io.netty.channel.ChannelFutureListener.CLOSE);
     }
 
     /**
