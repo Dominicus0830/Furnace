@@ -87,12 +87,16 @@ public final class NmsKinds {
      * 클래스 {@code className} 의 객체를 생성기 전용 생성자로 만든다(재료는 표지에 싣는다). 클래스 하나에 한 번 생성자를 찾아 둔다 — 블록 표·아이템을
      * 처음 만들 때만 불린다(핫 경로 아님).
      */
-    public static <T> T create(String className, Class<T> base, Object payload) {
+    public static <T> T create(String className, Class<T> base, Object payload) { return create(className, base, payload, null); }
+
+    /** outer: 바깥 객체를 붙잡는 안쪽 클래스(벌의 목표 …)면 그 객체. static 클래스에서는 안 쓴다. */
+    public static <T> T create(String className, Class<T> base, Object payload, Object outer) {
         Constructor<?> c = CTORS.computeIfAbsent(className, n -> {
             try {
                 Class<?> k = Class.forName(n, false, NmsKinds.class.getClassLoader());
                 if (!base.isAssignableFrom(k)) throw new IllegalStateException(n + " is not a " + base.getName());
-                Constructor<?> ctor = k.getDeclaredConstructor(ShimCtor.class);
+                boolean inner = k.isMemberClass() && !java.lang.reflect.Modifier.isStatic(k.getModifiers());
+                Constructor<?> ctor = inner ? k.getDeclaredConstructor(k.getDeclaringClass(), ShimCtor.class) : k.getDeclaredConstructor(ShimCtor.class);
                 ctor.setAccessible(true);
                 return ctor;
             } catch (ReflectiveOperationException e) {
@@ -100,7 +104,8 @@ public final class NmsKinds {
             }
         });
         try {
-            return base.cast(c.newInstance(ShimCtor.carrying(payload)));
+            ShimCtor tag = ShimCtor.carrying(payload);
+            return base.cast(c.getParameterCount() == 1 ? c.newInstance(tag) : c.newInstance(outer, tag));
         } catch (InvocationTargetException e) {
             if (e.getCause() instanceof RuntimeException re) throw re;
             if (e.getCause() instanceof Error er) throw er;

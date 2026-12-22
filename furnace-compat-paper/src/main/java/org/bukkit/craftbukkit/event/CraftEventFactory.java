@@ -1139,6 +1139,30 @@ public class CraftEventFactory {
         return event;
     }
 
+    /** 거북·개구리가 알을 밸 때(Paper): 경험치는 1..7, 취소면 둘 다 짝짓기 상태를 끝낸다. */
+    public static io.papermc.paper.event.entity.EntityFertilizeEggEvent callEntityFertilizeEggEvent(net.minecraft.world.entity.animal.Animal breeding,
+            net.minecraft.world.entity.animal.Animal other) {
+        org.bukkit.entity.Player cause = loveCause(breeding);
+        if (cause == null) cause = loveCause(other);
+        int experience = org.domi.furnace.compat.nms.NmsEntityFields.random(breeding).nextInt(7) + 1;
+        net.minecraft.world.item.ItemStack bredWith = org.domi.furnace.compat.nms.NmsEntityFields.breedItem(breeding);
+        var event = new io.papermc.paper.event.entity.EntityFertilizeEggEvent((org.bukkit.entity.LivingEntity) breeding.getBukkitEntity(),
+                (org.bukkit.entity.LivingEntity) other.getBukkitEntity(), cause,
+                bredWith == null ? null : org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(bredWith).clone(), experience);
+        if (!event.callEvent()) {   // Animal.resetLove
+            org.domi.furnace.compat.nms.NmsEntityFields.setNamed(breeding, "Animal#inLove", 0);
+            org.domi.furnace.compat.nms.NmsEntityFields.setNamed(other, "Animal#inLove", 0);
+        }
+        return event;
+    }
+
+    /** {@code Animal.getLoveCause}: 짝짓기 상태로 만든 플레이어(같은 월드에 있을 때만). */
+    private static org.bukkit.entity.Player loveCause(net.minecraft.world.entity.animal.Animal animal) {
+        java.util.UUID id = (java.util.UUID) org.domi.furnace.compat.nms.NmsEntityFields.named(animal, "Animal#loveCause");
+        org.bukkit.entity.Player p = id == null ? null : org.bukkit.Bukkit.getPlayer(id);
+        return p != null && p.getWorld().equals(animal.getBukkitEntity().getWorld()) ? p : null;
+    }
+
     private static Block hitBlock(net.minecraft.world.entity.Entity source, net.minecraft.world.phys.HitResult position) {
         return position != null && position.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
                 ? org.bukkit.craftbukkit.block.CraftBlock.at(source.level(), ((net.minecraft.world.phys.BlockHitResult) position).getBlockPos()) : null;

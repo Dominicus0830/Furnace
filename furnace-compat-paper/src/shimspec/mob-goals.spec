@@ -470,3 +470,32 @@ ref net.minecraft.world.entity.ai.sensing.Sensing
   <init>(Lnet/minecraft/world/entity/Mob;)V
   tick
   hasLineOfSight
+# 몹 안쪽 목표(2026-12-22, docs/compat/mob-own-goals-2026-12-22.md): 몹이 필드로 쥐는 목표만 제 바닐라 클래스로 보인다(서버 이름 짝은 GoalClasses.MOB_OWN)
+ref net.minecraft.world.entity.monster.Phantom$AttackPhase
+class net.minecraft.world.entity.animal.Bee$BaseBeeGoal
+class net.minecraft.world.entity.animal.Bee$BeePollinateGoal
+  successfulPollinatingTicks:I => goal-own port write
+  lastSoundPlayedTick:I => goal-own port write
+  pollinating:Z => goal-own port write
+  pollinatingTicks:I => goal-own port write
+class net.minecraft.world.entity.animal.Bee$BeeGoToHiveGoal
+  travellingTicks:I => goal-own port write
+  ticksStuck:I => goal-own port write
+  blacklistedTargets => goal-own port
+class net.minecraft.world.entity.animal.Bee$BeeGoToKnownFlowerGoal
+  travellingTicks:I => goal-own port write
+class net.minecraft.world.entity.animal.Panda$PandaLookAtPlayerGoal
+  panda => goal-own port
+class net.minecraft.world.entity.animal.Ocelot$OcelotTemptGoal
+  ocelot => goal-own port
+class net.minecraft.world.entity.animal.Ocelot$OcelotAvoidEntityGoal
+  ocelot => goal-own port
+class net.minecraft.world.entity.animal.Cat$CatAvoidEntityGoal
+  cat => goal-own port
+class net.minecraft.world.entity.monster.Silverfish$SilverfishWakeUpFriendsGoal
+  silverfish => goal-own port
+  lookForFriends:I => goal-own port write
+class net.minecraft.world.entity.monster.Guardian$GuardianAttackGoal
+  guardian => goal-own port
+  elder:Z => goal-own port
+  attackTime:I => goal-own port write

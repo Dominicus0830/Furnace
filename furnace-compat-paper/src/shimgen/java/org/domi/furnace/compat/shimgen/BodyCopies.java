@@ -253,6 +253,7 @@ final class BodyCopies {
 
     private void run() {
         addSyntheticFields();
+        addGoalOuters();
         addInnerAccess();
         addSwitchMaps();
         markHandAncestors();
@@ -395,6 +396,8 @@ final class BodyCopies {
     static final Set<String> PAPER_PURE = Set.of("io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe",
             // 전리품 용기 다시 채우기 기록(2026-12-22): 필드 세 칸만 호환 보기(NmsLinkedLootableData)가 서버에 묶는다 — 판정·난수·NBT 몸통은 Paper 그대로
             "com/destroystokyo/paper/loottable/PaperLootableInventoryData", "com/destroystokyo/paper/loottable/PaperLootableInventoryData$1", "com/destroystokyo/paper/loottable/PaperLootableInventoryData$2",
+            // 정수 비트 계산(정적 메서드뿐, 상태 없음): GoalSelector 의 깃발 훑기
+            "ca/spottedleaf/concurrentutil/util/IntegerUtil",
             // SNBT 파서의 깊이 제한 예외: TagParser.increaseDepth 가 던진다(정적 예외 종류 하나뿐)
             "io/papermc/paper/brigadier/TagParseCommandSyntaxException",
             // 양조기 창의 숫자 세 칸(양조 시간 기본값만 다르다)과 명령 소스 감싸개(모두 넘겨주기만 한다)
@@ -451,6 +454,43 @@ final class BodyCopies {
             syntheticFields += add.size();
         }
     }
+
+    /**
+     * 몹 안쪽 목표(2026-12-22, {@code Bee$BeePollinateGoal})의 바깥 몹 {@code this$0}. 호환 쪽 컴파일은 안 쓰는 바깥 참조를 필드로 남기지 않지만 Paper
+     * 몸통은 이 필드로 몹을 본다. 필드를 더하고 보기 생성자({@code (바깥, ShimCtor)})가 받은 몹을 넣게 한다. 플러그인이 만든 목표는 Paper 생성자가 넣는다.
+     */
+    private void addGoalOuters() {
+        for (String n : List.copyOf(out.keySet())) {
+            int cut = n.lastIndexOf('$');
+            if (cut < 0 || !copyScope(n) || !g.existing.has(n) || !menus.isGoal(n)) continue;
+            String outer = "L" + n.substring(0, cut) + ";", viewCtor = "(" + outer + SHIM_CTOR + ")V";
+            ClassNode pc = paperNode(n);
+            if (pc == null || !declared(n).contains("<init>" + viewCtor)) continue;
+            var field = pc.fields.stream().filter(f -> f.name.startsWith("this$") && f.desc.equals(outer) && (f.access & Opcodes.ACC_SYNTHETIC) != 0).findFirst().orElse(null);
+            if (field == null) continue;
+            ClassNode cn = new ClassNode();
+            new ClassReader(out.get(n)).accept(cn, 0);
+            if (cn.fields.stream().anyMatch(f -> f.name.equals(field.name))) continue;
+            cn.fields.add(new org.objectweb.asm.tree.FieldNode(field.access, field.name, field.desc, null, null));
+            for (MethodNode m : cn.methods) {
+                if (!m.name.equals("<init>") || !m.desc.equals(viewCtor)) continue;
+                InsnList put = new InsnList();
+                put.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                put.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                put.add(new FieldInsnNode(Opcodes.PUTFIELD, n, field.name, field.desc));
+                m.instructions.insert(put);
+                m.maxStack = Math.max(m.maxStack, 2);
+            }
+            ClassWriter cw = new ClassWriter(0);
+            cn.accept(cw);
+            out.put(n, cw.toByteArray());
+            goalOuters.add(n + "." + field.name + ":" + field.desc);
+            syntheticFields++;
+        }
+    }
+
+    /** {@link #addGoalOuters} 가 더한 필드: 보기든 플러그인이 만든 것이든 생성자가 채우므로 몸통에 보기 가드가 필요 없다. */
+    private final Set<String> goalOuters = new HashSet<>();
 
     /**
      * 안쪽 클래스가 바깥 클래스의 물려받은 보호 멤버(다른 꾸러미 상위의 것)를 쓰는 통로 {@code access$숫자}(2026-12-22, 벌·벡스 목표의 길찾기·움직임 제어): 컴파일러가 만든
@@ -1159,13 +1199,25 @@ final class BodyCopies {
             else if (consumer instanceof MethodInsnNode mi) {
                 int args = Type.getArgumentTypes(mi.desc).length;
                 if (mi.getOpcode() != Opcodes.INVOKESTATIC && size - args - 1 == d - 1) read = COLLECTION_READS.contains(mi.name);
-                else if (mi.getOpcode() == Opcodes.INVOKESTATIC) read = mi.name.equals("copyOf") || mi.name.startsWith("unmodifiable");
+                else if (mi.getOpcode() == Opcodes.INVOKESTATIC) read = mi.name.equals("copyOf") || mi.name.startsWith("unmodifiable") || copies(mi);
+                else if (mi.name.equals("<init>")) read = copies(mi);
             } else if (consumer instanceof org.objectweb.asm.tree.TypeInsnNode t && t.getOpcode() == Opcodes.CHECKCAST) {
                 return null;
             }
             if (!read) out.add(consumer);
         }
         return out;
+    }
+
+    /** 넘긴 모음을 새 모음에 옮겨 담기만 하는 호출인가({@code Lists.newArrayList(F)}·{@code new ArrayList(F)} — F 는 읽기만 한다). */
+    private static boolean copies(MethodInsnNode mi) {
+        Type[] args = Type.getArgumentTypes(mi.desc);
+        if (args.length != 1) return false;
+        String a = args[0].getInternalName();
+        if (mi.name.equals("<init>")) {
+            return a.equals("java/util/Collection") && Set.of("java/util/ArrayList", "java/util/LinkedList", "java/util/HashSet", "java/util/LinkedHashSet").contains(mi.owner);
+        }
+        return a.equals("java/lang/Iterable") && (mi.owner.equals("com/google/common/collect/Lists") || mi.owner.equals("com/google/common/collect/Sets")) && mi.name.startsWith("new");
     }
 
     /** `F::get` 꼴: GETSTATIC F; DUP; Objects.requireNonNull; POP; invokedynamic(람다 메타팩토리, 구현이 F 의 읽기 메서드, F 하나만 잡음). */
@@ -1909,8 +1961,10 @@ final class BodyCopies {
             // 생성자 쓰기는 상위 생성자 호출 앞일 수 있어 막지만, => bound 의 남(하위 클래스) 생성자 쓰기는 상위 클래스 필드라 늘 그 뒤다
             boolean ctorPut = op == Opcodes.PUTFIELD && self.name().equals("<init>") && !ctorAfterSuper && !(r != null && r.bound() && !self.owner().equals(r.decl()));
             if (m != null && r.accessors() != null && !ctorPut) {
-                String md = op == Opcodes.GETFIELD ? "(L" + r.selfType() + ";)" + r.desc() : "(L" + r.selfType() + ";" + r.desc() + ")V";
-                d.acc.put(owner + "." + name + ":" + desc + "|" + op, new String[] {m, md, "static", r.accessors()});
+                String md = op == Opcodes.GETFIELD ? "(L" + r.selfType() + ";)" + r.valueDesc() : "(L" + r.selfType() + ";" + r.valueDesc() + ")V";
+                // 공개가 아닌 형(object-value): Object 로 받은 값을 필드의 형으로 좁힌다
+                String cast = op == Opcodes.GETFIELD && r.objectValue() ? r.desc().substring(1, r.desc().length() - 1) : null;
+                d.acc.put(owner + "." + name + ":" + desc + "|" + op, cast == null ? new String[] {m, md, "static", r.accessors()} : new String[] {m, md, "static", r.accessors(), cast});
                 viaRedirectCount++;
                 return;
             }
@@ -2070,6 +2124,7 @@ final class BodyCopies {
             d.dead("field redirect mirror (the value lives on the server object)", f.owner + "." + name + ":" + desc);
             return;
         }
+        if (goalOuters.contains(f.owner + "." + name + ":" + desc)) return;
         if (menus.is(f.owner)) {
             // 플러그인이 만든 바닐라 창(2026-12-21, ServerViewMenus): 합치기가 더한 Paper 필드. 값은 Paper 생성자가 넣고 서버 창 보기에서는 비어 있다 —
             // 이 클래스(·하위)와 그 안쪽 클래스의 몸통만 쓰고(안쪽 객체는 Paper 생성자 안에서만 생긴다), 이 클래스 인스턴스 메서드는 보기 가드를 받는다
@@ -2945,8 +3000,10 @@ final class BodyCopies {
                 if (acc != null && acc.length > 3 && "chain".equals(acc[2])) {
                     super.visitMethodInsn(Opcodes.INVOKEVIRTUAL, o, acc[0], acc[1], false);   // 받는 객체 → 사슬 끝 값
                     chained = acc[3];
-                } else if (acc != null && acc.length > 3 && "static".equals(acc[2])) super.visitMethodInsn(Opcodes.INVOKESTATIC, acc[3], acc[0], acc[1], false);   // 리다이렉트 접근자(같은 스택 효과)
-                else if (acc != null) super.visitMethodInsn(Opcodes.INVOKEVIRTUAL, o, acc[0], acc[1], false);   // 같은 스택 효과(받는 객체 → 값 / 받는 객체·값 → 없음)
+                } else if (acc != null && acc.length > 3 && "static".equals(acc[2])) {   // 리다이렉트 접근자(같은 스택 효과)
+                    super.visitMethodInsn(Opcodes.INVOKESTATIC, acc[3], acc[0], acc[1], false);
+                    if (acc.length > 4) super.visitTypeInsn(Opcodes.CHECKCAST, acc[4]);
+                } else if (acc != null) super.visitMethodInsn(Opcodes.INVOKEVIRTUAL, o, acc[0], acc[1], false);   // 같은 스택 효과(받는 객체 → 값 / 받는 객체·값 → 없음)
                 else super.visitFieldInsn(opcode, o, name, descriptor);
             }
 

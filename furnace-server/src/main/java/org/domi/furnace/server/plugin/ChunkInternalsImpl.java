@@ -1837,6 +1837,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             check();
             Object v = NamedGoalFields.readObject(goal0(goal), key);
             if (v instanceof org.domi.furnace.server.block.Pos p) return new int[] {p.x(), p.y(), p.z()};
+            if (v instanceof List<?> l) return l.stream().map(o -> (org.domi.furnace.server.block.Pos) o).map(p -> new int[] {p.x(), p.y(), p.z()}).toList();
             return v instanceof org.domi.furnace.server.entity.Entity e ? org.domi.furnace.api.Furnace.server().internals().wrapEntity(e) : v;
         }
 

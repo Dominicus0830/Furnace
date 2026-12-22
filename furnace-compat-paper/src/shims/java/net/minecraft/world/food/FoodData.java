@@ -5,8 +5,8 @@ import org.domi.furnace.compat.nms.NmsChunks;
 
 /**
  * 플레이어의 허기·포화·소모(Mojang 이름 shim, NMS shim 5번 묶음). 값을 따로 들지 않는 보기다 — 읽을 때마다 서버 플레이어의 지금 값이고, 쓰면 서버의 같은 값이
- * 바뀐다(바닐라처럼 {@code Player#getFoodData()} 가 주는 것은 그 플레이어의 것이다). 틱(자연 회복·굶주림)·eat·NBT 는 서버 안에 있어 이 shim 에는 없다
- * (호출 위치에서 실패). 접속하지 않은 플레이어는 UnsupportedNmsCall.
+ * 바뀐다(바닐라처럼 {@code Player#getFoodData()} 가 주는 것은 그 플레이어의 것이다). 필드는 {@code NmsFoodFields} 가 서버 값에 잇고 eat·틱·NBT 는 Paper
+ * 몸통이 그 필드로 돈다. 접속하지 않은 플레이어는 UnsupportedNmsCall.
  */
 class FoodData {
 
@@ -14,6 +14,9 @@ class FoodData {
 
     /** 호환 모듈 전용({@code Player#getFoodData()} 가 만든다). */
     public FoodData(Player player) { this.player = java.util.Objects.requireNonNull(player, "player"); }
+
+    /** 호환 모듈 전용: 이 허기의 플레이어. */
+    public Player compatPlayer() { return player; }
 
     private org.domi.furnace.api.entity.Player handle() {
         if (player.getBukkitEntity() instanceof org.bukkit.craftbukkit.entity.CraftPlayer cp) return cp.furnaceHandle();

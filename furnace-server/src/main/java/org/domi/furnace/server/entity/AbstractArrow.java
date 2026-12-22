@@ -41,7 +41,7 @@ public abstract class AbstractArrow extends Projectile {
     public int shakeTime;
     private int life;
     private double baseDamage = 2.0;
-    private int lastStateInGround = -1;
+    private int lastState = -1;
     private String soundEvent = "entity.arrow.hit";
     private java.util.Set<Integer> piercedEntities;
     /** 관통으로 죽인 생물들(killed_by_crossbow 용 — 관통 화살이 처음 맞을 때 만든다). */
@@ -213,7 +213,7 @@ public abstract class AbstractArrow extends Projectile {
         if (shakeTime > 0) shakeTime--;
         if (isInWaterRainOrBubble() || isInPowderSnow()) clearFire();
         if (inGround && !noPhysics) {
-            if (lastStateInGround != state && shouldFall()) startFalling();
+            if (lastState != state && shouldFall()) startFalling();
             else tickDespawn();
             inGroundTime++;
             return;
@@ -456,7 +456,7 @@ public abstract class AbstractArrow extends Projectile {
 
     @Override
     protected void onHitBlock(Hit hit) {
-        lastStateInGround = level.getBlockState(hit.blockPos());
+        lastState = level.getBlockState(hit.blockPos());
         super.onHitBlock(hit);
         // 박힌 지점으로 속도 방향의 0.05 만큼 뒤로 붙는다
         double len = Math.sqrt(vx() * vx() + vy() * vy() + vz() * vz());

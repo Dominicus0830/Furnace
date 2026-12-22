@@ -71,8 +71,24 @@ final class GoalClasses {
             Map.entry(ZombieAttackGoal.class, P + "ZombieAttackGoal"));
 
     /** 몹이 필드로 쥐는 자기만의 목표(서버 안쪽 클래스 이름 → 바닐라 클래스): 플러그인 몸통이 그 형으로 필드를 읽으므로 그 클래스의 shim 으로 보인다. */
-    private static final Map<String, String> MOB_OWN = Map.of(
-            "org.domi.furnace.server.entity.SkeletonHorse$TrapGoal", "net.minecraft.world.entity.animal.horse.SkeletonTrapGoal");
+    private static final Map<String, String> MOB_OWN = Map.ofEntries(
+            java.util.Map.entry("org.domi.furnace.server.entity.SkeletonHorse$TrapGoal", "net.minecraft.world.entity.animal.horse.SkeletonTrapGoal"),
+            own("Bee$BeePollinateGoal", "animal.Bee$BeePollinateGoal"),
+            own("Bee$BeeGoToHiveGoal", "animal.Bee$BeeGoToHiveGoal"),
+            own("Bee$BeeGoToKnownFlowerGoal", "animal.Bee$BeeGoToKnownFlowerGoal"),
+            own("Panda$PandaLookAtPlayerGoal", "animal.Panda$PandaLookAtPlayerGoal"),
+            own("Ocelot$OcelotTemptGoal", "animal.Ocelot$OcelotTemptGoal"),
+            own("Ocelot$OcelotAvoidEntityGoal", "animal.Ocelot$OcelotAvoidEntityGoal"),
+            own("Cat$CatAvoidEntityGoal", "animal.Cat$CatAvoidEntityGoal"),
+            own("Silverfish$SilverfishWakeUpFriendsGoal", "monster.Silverfish$SilverfishWakeUpFriendsGoal"),
+            own("Guardian$GuardianAttackGoal", "monster.Guardian$GuardianAttackGoal"),
+            own("Witch$NearestAttackableWitchTargetGoal", "ai.goal.target.NearestAttackableWitchTargetGoal"),
+            own("Witch$NearestHealableRaiderTargetGoal", "ai.goal.target.NearestHealableRaiderTargetGoal"));
+
+    /** 서버 몹의 안쪽 목표 → 바닐라 이름(둘 다 엔티티 패키지 아래의 이름). */
+    private static Map.Entry<String, String> own(String server, String vanilla) {
+        return Map.entry("org.domi.furnace.server.entity." + server, "net.minecraft.world.entity." + vanilla);
+    }
 
     private static final ClassValue<String> BY_CLASS = new ClassValue<>() {
         @Override

@@ -202,7 +202,9 @@ public final class NmsGoals {
             "RandomLookAroundGoal#mob", "RandomStandGoal#horse", "RandomStrollGoal#mob", "RangedAttackGoal#mob", "RangedAttackGoal#rangedAttackMob",
             "RangedBowAttackGoal#mob", "RangedCrossbowAttackGoal#mob", "ResetUniversalAngerTargetGoal#mob", "RestrictSunGoal#mob",
             "RunAroundLikeCrazyGoal#horse", "SitWhenOrderedToGoal#mob", "StrollThroughVillageGoal#mob", "SwellGoal#creeper", "TargetGoal#mob",
-            "TemptGoal#mob", "TradeWithPlayerGoal#mob", "TryFindWaterGoal#mob", "UseItemGoal#mob", "ZombieAttackGoal#zombie");
+            "TemptGoal#mob", "TradeWithPlayerGoal#mob", "TryFindWaterGoal#mob", "UseItemGoal#mob", "ZombieAttackGoal#zombie",
+            "Panda$PandaLookAtPlayerGoal#panda", "Ocelot$OcelotTemptGoal#ocelot", "Ocelot$OcelotAvoidEntityGoal#ocelot", "Cat$CatAvoidEntityGoal#cat",
+            "Silverfish$SilverfishWakeUpFriendsGoal#silverfish", "Guardian$GuardianAttackGoal#guardian");
 
     /** 주인 몹에서 곧바로 나오는 필드({@code this.level = mob.level()} 등 — 생성자에서 한 번 넣는다). */
     private static Object fromMob(Mob mob, String field) {
@@ -228,6 +230,8 @@ public final class NmsGoals {
             throw new UnsupportedNmsCall(key, "the server goal has no such value - " + none.getMessage());
         }
         if (v instanceof int[] p) return new net.minecraft.core.BlockPos(p[0], p[1], p[2]);
+        // 위치 목록은 사본이다 — 고쳐도 서버에 닿지 않으므로 고칠 수 없는 목록으로 준다
+        if (v instanceof java.util.List<?> l) return l.stream().map(p -> new net.minecraft.core.BlockPos(((int[]) p)[0], ((int[]) p)[1], ((int[]) p)[2])).toList();
         if (v instanceof org.domi.furnace.api.entity.Entity e) return ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(e)).getHandle();
         return v;
     }
@@ -301,7 +305,7 @@ public final class NmsGoals {
     private static Goal create(String vanillaClass, Made made) {
         try {
             Class<?> c = Class.forName(vanillaClass, false, NmsGoals.class.getClassLoader());
-            if (Goal.class.isAssignableFrom(c) && CONCRETE.get(c)) return NmsKinds.create(vanillaClass, Goal.class, made);
+            if (Goal.class.isAssignableFrom(c) && CONCRETE.get(c)) return NmsKinds.create(vanillaClass, Goal.class, made, made.backing().mob());
         } catch (ClassNotFoundException | IllegalStateException notAShim) {
             // 바닐라 목표 클래스 shim 이 없거나 생성기 전용 생성자가 없다 — 아래의 일반 목표로
         }

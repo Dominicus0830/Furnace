@@ -347,6 +347,15 @@ public final class NmsEntityFields {
 
     public static void useItemRemaining(net.minecraft.world.entity.LivingEntity self, int value) { self.furnaceSetField("LivingEntity#useItemRemaining", EntityField.USE_ITEM_REMAINING, value); }
 
+    /** Paper {@code LivingEntity.eatStartTime}·{@code totalEatTimeTicks}: 아이템 쓰기 시작한 때({@link System#nanoTime}, 안 쓰면 -1)와 그때의 전체 틱. */
+    public static long eatStartTime(net.minecraft.world.entity.LivingEntity self) { return (Long) named(self, "LivingEntity#eatStartTime"); }
+
+    public static void eatStartTime(net.minecraft.world.entity.LivingEntity self, long v) { setNamed(self, "LivingEntity#eatStartTime", v); }
+
+    public static int totalEatTimeTicks(net.minecraft.world.entity.LivingEntity self) { return (Integer) named(self, "LivingEntity#totalEatTimeTicks"); }
+
+    public static void totalEatTimeTicks(net.minecraft.world.entity.LivingEntity self, int v) { setNamed(self, "LivingEntity#totalEatTimeTicks", v); }
+
     /** Paper {@code Player.containerMenu}: 지금 열린 창 — 읽을 때마다 서버 창에 맞춘 보기(플러그인이 넣은 창은 서버 창이 바뀔 때까지 그대로). */
     public static net.minecraft.world.inventory.AbstractContainerMenu containerMenu(net.minecraft.world.entity.player.Player self) {
         if (self instanceof net.minecraft.server.level.ServerPlayer sp) sp.furnaceRefreshMenus();
@@ -1042,6 +1051,16 @@ public final class NmsEntityFields {
     public static int fireworkRocketEntityLife(net.minecraft.world.entity.projectile.FireworkRocketEntity self) { return (Integer) named(self, "FireworkRocketEntity#life"); }
 
     public static void fireworkRocketEntityLife(net.minecraft.world.entity.projectile.FireworkRocketEntity self, int value) { setNamed(self, "FireworkRocketEntity#life", value); }
+
+    /** Paper {@code AbstractArrow.lastState}: 박힌 블록 상태(아직 박힌 적 없으면 null). */
+    public static net.minecraft.world.level.block.state.BlockState abstractArrowLastState(net.minecraft.world.entity.projectile.AbstractArrow self) {
+        int id = (Integer) named(self, "AbstractArrow#lastState");
+        return id < 0 ? null : net.minecraft.world.level.block.Block.stateById(id);
+    }
+
+    public static void abstractArrowLastState(net.minecraft.world.entity.projectile.AbstractArrow self, net.minecraft.world.level.block.state.BlockState v) {
+        setNamed(self, "AbstractArrow#lastState", v == null ? -1 : net.minecraft.world.level.block.Block.getId(v));
+    }
 
     /** Paper {@code FallingBlockEntity.blockState}: 서버는 블록 상태 번호로 든다(필드 대입처럼 값만 — 보는 사람에게 다시 보내지 않는다). */
     public static net.minecraft.world.level.block.state.BlockState fallingBlockEntityBlockState(net.minecraft.world.entity.item.FallingBlockEntity self) {

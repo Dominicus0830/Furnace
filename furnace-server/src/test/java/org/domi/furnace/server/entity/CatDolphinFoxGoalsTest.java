@@ -60,6 +60,40 @@ class CatDolphinFoxGoalsTest {
 
     // ------------------------------------------------------------------ 고양이
 
+    /** Cat.handleLieDown: 누운 동안 5틱마다 골골 소리, 눕기 정도는 틱마다 0.15·0.08 씩 오르고 일어나면 0.22·0.13 씩 내린다. */
+    @Test
+    void lyingCatPurrsAndMovesItsPose() throws Exception {
+        var sounds = new java.util.ArrayList<String>();
+        var level = floor();
+        var cat = new Cat(level, level.nextEntityId()) {
+            @Override public void playSound(String sound, float volume, float pitch) { if (sound.equals("entity.cat.purr")) sounds.add(volume + "/" + pitch); }
+        };
+        cat.moveTo(0.5, -60, 0.5, 0, 0);
+        cat.setTame(true, false);
+        cat.setNoAi(true);
+        cat.setLying(true);
+        for (int i = 0; i < 10; i++) { cat.tickCount++; cat.tick(); }
+        assertEquals(2, sounds.size(), sounds::toString);
+        for (String x : sounds) {
+            float volume = Float.parseFloat(x.substring(0, x.indexOf('/')));
+            assertTrue(volume > 0.2F && volume < 1.0F && x.endsWith("/1.0"), x);
+        }
+        assertEquals(1.0F, pose(cat, "lieDownAmount"));
+        assertEquals(0.8F, pose(cat, "lieDownAmountTail"), 1e-5F);
+        assertEquals(0.72F, pose(cat, "lieDownAmountOTail"), 1e-5F);
+        cat.setLying(false);
+        cat.tick();
+        assertEquals(0.78F, pose(cat, "lieDownAmount"), 1e-5F);
+        assertEquals(0.67F, pose(cat, "lieDownAmountTail"), 1e-5F);
+        assertEquals(0.0F, pose(cat, "relaxStateOneAmount"));
+    }
+
+    private static float pose(Cat cat, String field) throws Exception {
+        var f = Cat.class.getDeclaredField(field);
+        f.setAccessible(true);
+        return f.getFloat(cat);
+    }
+
     // 바닐라 CatLieOnBedGoal 은 verticalSearchStart=-2 라 탐색 순서가 -2,3,-3,4,... 이다.
     // 곧 고양이 발 높이 기준 (y-3)·(y+2)·... 칸만 보고, 발 바로 밑(y-1)·같은 높이 칸은 건너뛴다. 그래서 시험은 침대보다 3칸 위에서 시작한다.
     private static final double CAT_Y = -57.0;
