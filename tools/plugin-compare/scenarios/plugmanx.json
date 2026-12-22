@@ -1,0 +1,44 @@
+{
+ "name": "plugmanx",
+ "plugins": [
+  "plugmanx",
+  "sethome"
+ ],
+ "setup": [
+  "op Tester"
+ ],
+ "steps": [
+  {
+   "chat": "/plugman list",
+   "wait": 2500
+  },
+  {
+   "chat": "/plugman info SetHome",
+   "wait": 2500
+  },
+  {
+   "chat": "/plugman disable SetHome",
+   "wait": 3000
+  },
+  {
+   "chat": "/sethome",
+   "wait": 2500
+  },
+  {
+   "chat": "/plugman enable SetHome",
+   "wait": 3000
+  },
+  {
+   "chat": "/sethome",
+   "wait": 2500
+  },
+  {
+   "chat": "/plugman reload SetHome",
+   "wait": 4000
+  },
+  {
+   "chat": "/home",
+   "wait": 3000
+  }
+ ]
+}

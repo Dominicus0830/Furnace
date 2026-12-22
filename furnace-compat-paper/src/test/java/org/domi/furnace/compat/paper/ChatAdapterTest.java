@@ -305,6 +305,13 @@ class ChatAdapterTest {
             dana.clearMessages();
             p.sendMessage("no link here, just words.");
             assertTrue(firstClick(dana.awaitMessage(m -> m.contains("no link here"))) == null, "주소 아닌 글에는 링크가 없다");
+            // CraftChatMessage.fromString: 줄마다 따로 보내고 색은 이어지며 빈 줄은 버린다
+            dana.clearMessages();
+            p.sendMessage("§aone\ntwo\n\nthree");
+            dana.awaitMessage(m -> m.contains("three"));
+            assertEquals(java.util.List.of("one", "two", "three"), dana.messages().stream().map(Text::plainText).toList());
+            org.domi.furnace.api.text.serializer.LegacyTextSerializer legacy = org.domi.furnace.api.text.serializer.LegacyTextSerializer.section();
+            assertEquals("§atwo", legacy.serialize(dana.messages().get(1)));
         }
     }
 }

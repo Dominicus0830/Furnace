@@ -92,6 +92,7 @@ public enum ChatColor {
 
     @NotNull
     public net.md_5.bungee.api.ChatColor asBungee() {
-        return net.md_5.bungee.api.ChatColor.RESET;
+        // Paper 는 상수마다 이 메서드를 덮어 같은 색을 돌려준다(RESET 고정이면 `&a` 를 태그로 바꾸는 플러그인의 색이 사라진다)
+        return net.md_5.bungee.api.ChatColor.getByChar(code);
     }
 }
