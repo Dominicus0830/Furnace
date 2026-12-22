@@ -1000,6 +1000,18 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public java.util.UUID projectileOwner() { check(); return p.ownerUuid(); }
 
         @Override
+        public org.domi.furnace.api.world.BlockPos projectileDispenser() {
+            check();
+            var at = p.dispenserSource();
+            return at == null ? null : new org.domi.furnace.api.world.BlockPos(at.x(), at.y(), at.z());
+        }
+
+        @Override
+        public void setProjectileDispenser(org.domi.furnace.api.world.BlockPos at) {
+            if (writable()) p.setDispenserSource(at == null ? null : new org.domi.furnace.server.block.Pos(at.x(), at.y(), at.z()));
+        }
+
+        @Override
         public void setProjectileOwner(java.util.UUID owner) {
             if (!writable() || owner == null) return;
             if (p.level().getTargetableByUuid(owner) instanceof org.domi.furnace.server.entity.Targetable t) p.setOwner(t);
