@@ -36,7 +36,7 @@ class LightUpdateTrackingTest {
         // 자기 청크가 전송 전이면 보내지도 보류하지도 않는다(빛은 청크 패킷에 들어간다)
         World.Subscription own = w.subscriptionOf(c, p);
         own.ready = false;
-        w.broadcastLightUpdate(c, new LightUpdate(0, 0, 0, 0, 0, 0, new byte[0][], new byte[0][]));
+        w.broadcastLightUpdate(c, new LightUpdate(0, 0, new java.util.BitSet(), new java.util.BitSet(), new java.util.BitSet(), new java.util.BitSet(), new byte[0][], new byte[0][]));
         assertTrue(own.pending.isEmpty());
     }
 }

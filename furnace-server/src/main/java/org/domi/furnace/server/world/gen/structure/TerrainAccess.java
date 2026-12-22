@@ -7,8 +7,10 @@ public interface TerrainAccess {
 
     int seaLevel();
 
+    /** ChunkGenerator.getMinY — 차원 높이로 자르지 않은 생성기 자신의 최저 높이. */
     int minY();
 
+    /** ChunkGenerator.getGenDepth — 생성기 자신의 높이. */
     int genDepth();
 
     /** getFirstOccupiedHeight(x, z, type): 최상단 점유 블록의 y (= getFirstFreeHeight - 1). */
@@ -33,6 +35,12 @@ public interface TerrainAccess {
 
     /** LevelHeightAccessor.getMaxBuildHeight(배타). */
     default int levelMaxY() { return minY() + genDepth(); }
+
+    /** WorldGenerationContext.getMinGenY: 높이 기준점(above_bottom·below_top)과 높이 제공자가 보는 최저 높이. */
+    default int contextMinY() { return Math.max(levelMinY(), minY()); }
+
+    /** WorldGenerationContext.getGenDepth. */
+    default int contextDepth() { return Math.min(levelMaxY() - levelMinY(), genDepth()); }
 
     /** 바이옴 원천이 FixedBiomeSource 면 그 바이옴(아니면 null) — findBiomeHorizontal 이 다른 식을 쓴다. */
     default String fixedBiome() { return null; }

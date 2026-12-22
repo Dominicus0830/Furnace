@@ -99,7 +99,7 @@ class StoredLightCodecTest {
         ChunkColumn col = new ChunkColumn(0, REG.directBits(), ChunkColumn.DEFAULT_BIOME_DIRECT_BITS, 0, 16);
         ChunkLight l = new ChunkLight();
         for (int i = 0; i < ChunkLight.SECTIONS; i++) {
-            int y = ChunkLight.MIN_Y + i * 16;
+            int y = ChunkLight.MIN_SECTION * 16 + i * 16;
             l.setSky(1, y + 3, 2, 9);
             l.setBlock(5, y + 7, 6, 4);
         }
@@ -165,7 +165,7 @@ class StoredLightCodecTest {
         col.setBlock(0, 96, 0, REG.defaultStateId("minecraft:stone"));
         ChunkLevel.precomputeLight(col, 0, 0, REG.defaultStateId("minecraft:bedrock"), true);
         ChunkLight light = col.light();
-        int s6 = ChunkLight.sectionIndex(96), s7 = ChunkLight.sectionIndex(112);
+        int s6 = ((96 >> 4) - ChunkLight.MIN_SECTION), s7 = ((112 >> 4) - ChunkLight.MIN_SECTION);
         assertTrue(ChunkLight.isKnownZero(light.sky(s6)) || !hasNonZero(light.sky(s6)), "전제: 지붕 아래 섹션은 모두 0");
         assertEquals(15, light.skyAt(3, 112, 5), "전제: 반 블록 줄은 밝다");
 

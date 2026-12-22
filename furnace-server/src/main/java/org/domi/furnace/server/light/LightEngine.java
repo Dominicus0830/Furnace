@@ -77,7 +77,16 @@ public abstract class LightEngine {
     private final LongLinkedSet checks = new LongLinkedSet();
     protected final LongQueue increase = new LongQueue(), decrease = new LongQueue();
 
-    protected LightEngine(LightWorld world) { this.world = world; }
+    /** 이 세계 청크의 빛 틀이 담는 블록 y 범위 [lightMinY, lightMaxY)와 원천 없음 값({@link ChunkLight#noBlocker}). */
+    protected final int lightMinY, lightMaxY, noBlocker;
+
+    protected LightEngine(LightWorld world) {
+        this.world = world;
+        int min = ChunkLight.frameMinSection(world.minY(), world.maxY());
+        this.lightMinY = min * 16;
+        this.lightMaxY = (min + ChunkLight.frameSections(world.minY(), world.maxY())) * 16;
+        this.noBlocker = lightMinY + 15;
+    }
 
     /** 그 칸의 블록 상태(안 올라온 청크는 기반암). */
     protected int stateAt(long pos) {
@@ -89,7 +98,7 @@ public abstract class LightEngine {
     /** 그 칸이 빛을 저장하는 섹션에 있는가(올라온 청크이고 높이가 범위 안). */
     protected boolean storing(long pos) {
         int y = py(pos);
-        return y >= ChunkLight.MIN_Y && y < ChunkLight.MAX_Y && world.light(px(pos) >> 4, pz(pos) >> 4) != null;
+        return y >= lightMinY && y < lightMaxY && world.light(px(pos) >> 4, pz(pos) >> 4) != null;
     }
 
     /** 이 엔진의 층(읽기용 — 공유 상수일 수 있다). */
@@ -103,13 +112,13 @@ public abstract class LightEngine {
     protected int level(long pos) {
         int x = px(pos), y = py(pos), z = pz(pos);
         ChunkLight cl = world.light(x >> 4, z >> 4);
-        return ChunkLight.get(layer(cl, ChunkLight.sectionIndex(y)), x, y, z);
+        return ChunkLight.get(layer(cl, cl.sectionIndex(y)), x, y, z);
     }
 
     protected void setLevel(long pos, int v) {
         int x = px(pos), y = py(pos), z = pz(pos);
         ChunkLight cl = world.light(x >> 4, z >> 4);
-        ChunkLight.set(writableLayer(cl, ChunkLight.sectionIndex(y)), x, y, z, v);
+        ChunkLight.set(writableLayer(cl, cl.sectionIndex(y)), x, y, z, v);
         world.lightChanged(x, y, z, isSky());
     }
 
@@ -119,7 +128,7 @@ public abstract class LightEngine {
      */
     protected void decreaseBlocked(long np) {
         int y = py(np);
-        if (y < ChunkLight.MIN_Y || y >= ChunkLight.MAX_Y) return;
+        if (y < lightMinY || y >= lightMaxY) return;
         world.decreaseBlocked(px(np), y, pz(np));
     }
 
@@ -197,7 +206,7 @@ public abstract class LightEngine {
         for (int i = 0; i < 16; i++) {
             int lx = fixedX >= 0 ? fixedX : i, lz = fixedZ >= 0 ? fixedZ : i;
             int nlx = towardDir == WEST ? 15 : towardDir == EAST ? 0 : lx, nlz = towardDir == NORTH ? 15 : towardDir == SOUTH ? 0 : lz;
-            for (int sec = 0; sec < ChunkLight.SECTIONS; sec++) {
+            for (int sec = 0; sec < cl.sections; sec++) {
                 byte[] layer = layer(cl, sec), nlayer = layer(other, sec);
                 // 내 층이 모두 0(넣을 칸 없음)이거나 건너편 층이 모두 15(lvl - 1 <= 15)면 이 구역은 아래 칸마다 continue 뿐이다 — 통째로 건너뛴다
                 if (ChunkLight.isKnownZero(layer) || ChunkLight.isKnownFull(nlayer)) continue;
@@ -209,7 +218,7 @@ public abstract class LightEngine {
                     int nb = nlayer[nidx >> 1];
                     int nl = (nidx & 1) == 0 ? nb & 15 : nb >> 4 & 15;
                     if (lvl - 1 <= nl) continue;
-                    int y = ChunkLight.MIN_Y + sec * 16 + ly;
+                    int y = lightMinY + sec * 16 + ly;
                     enqueueIncrease(pack(cx * 16 + lx, y, cz * 16 + lz), increaseOnlyOneDirection(lvl, false, towardDir));
                 }
             }
