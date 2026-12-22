@@ -3097,6 +3097,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 바닐라 handleInteract: 6칸(제곱 36) 안의 엔티티만. 공격(1)은 때리고, 상호작용(0·2)은 주민이면 거래 화면을 연다. */
     private void handleInteractEntity(org.domi.furnace.server.world.Region region, Player p, int entityId, int action, int hand, double hitY) {
+        if (action != 1 && p.followsBehaviorUse(hand, false)) {   // 플러그인 아이템 동작이 받아들인 클릭에 딸려 온 왼손 패킷
+            org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
+            return;
+        }
         Player tp = region.players().get(entityId);
         if (tp != null) {   // 다른 플레이어: 공격만(상호작용은 플레이어에게 할 것이 없다). 관전자는 공격 대신 시점이라 넘어간다
             double dx = p.x() - tp.x(), dy = p.y() + 1.62 - tp.y(), dz = p.z() - tp.z();
@@ -3104,6 +3108,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 // ServerPlayer.attack: 관전자는 때리지 않고 그 대상의 시점으로
                 if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) { if (tp != p) region.setCamera(p, tp); }
                 else region.attackPlayer(p, tp);
+            } else if (action == 0 && tp != p && dx * dx + dy * dy + dz * dz < 36.0) {
+                region.useItemOnEntity(p, hand, tp);   // 플러그인 아이템 동작(Item.interactLivingEntity)
             }
             return;
         }
@@ -3136,6 +3142,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (action == 0 && hooks != null && hooks.interact(p, hand)) {   // 사용자 엔티티 종류의 상호작용(Entity#interact 재정의)
             interactedWith(p, heldBefore, e);
             return;
+        }
+        // 플러그인 아이템 동작(Item.interactLivingEntity). 갑옷 거치대는 클라이언트가 위치 상호작용(2)에서 멈춰 0 을 보내지 않는다(이름표를 들었을 때만 0)
+        int itemAction = e instanceof org.domi.furnace.server.entity.ArmorStand
+                && !org.domi.furnace.server.item.ItemTools.itemName(heldBefore).equals("minecraft:name_tag") ? 2 : 0;
+        if (action == itemAction) {
+            var r = region.useItemOnEntity(p, hand, e);
+            if (r.consumesAction()) interactedWith(p, heldBefore, e);
+            if (r != org.domi.furnace.server.block.InteractionResult.PASS) return;
         }
         if (action == 1 && p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) {
             // ServerPlayer.attack: 관전자의 왼쪽 클릭은 공격 대신 그 엔티티의 시점으로
@@ -5098,6 +5112,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (!(Math.abs(dx) < 1.0000001 && Math.abs(dy) < 1.0000001 && Math.abs(dz) < 1.0000001)) {
                 log.warn("Rejecting UseItemOnPacket from {}: Location ({}, {}, {}) too far away from hit block {}.",
                         actor.name(), hit.x(), hit.y(), hit.z(), pos.toShortString());
+                return;
+            }
+            if (actor.followsBehaviorUse(hand, false)) {   // 플러그인 아이템 동작이 받아들인 클릭에 딸려 온 왼손 패킷: 클라이언트 예측만 되돌린다
+                sendBlockState(actor, region, pos);
+                sendBlockState(actor, region, pos.relative(face));
+                org.domi.furnace.server.plugin.ClientResync.hand(actor, hand);
                 return;
             }
             int maxY = level.maxBuildHeight();
