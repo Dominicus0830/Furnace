@@ -730,6 +730,8 @@ final class BodyCopies {
         }
         if (!(prev instanceof MethodInsnNode mi)) return false;
         String o = mi.owner, nm = mi.name;
+        // Arrays.asList 에 문자열 상수만 담은 목록(인자 종류의 EXAMPLES): 크기는 못 바뀌고 채우는 곳도 초기화뿐이다
+        if (o.equals("java/util/Arrays") && nm.equals("asList")) return stringLiteralArray(code, i);
         if (o.startsWith("com/google/common/collect/Immutable")) {
             return mi.getOpcode() == Opcodes.INVOKESTATIC ? !nm.equals("builder") && !nm.startsWith("builderWith") : nm.equals("build") || nm.equals("buildOrThrow") || nm.equals("buildKeepingLast");
         }
@@ -742,6 +744,20 @@ final class BodyCopies {
         }
         if (o.equals("java/util/Collections")) return nm.startsWith("unmodifiable") || nm.startsWith("empty") || nm.equals("singleton") || nm.equals("singletonList") || nm.equals("singletonMap");
         return o.equals("java/util/stream/Stream") && nm.equals("toList");
+    }
+
+    /** put 앞 명령이 문자열 상수 배열 하나를 만들어 Arrays.asList 에 넘기는 것뿐인가. */
+    private static boolean stringLiteralArray(List<AbstractInsnNode> code, int put) {
+        boolean array = false;
+        for (int j = 0; j < put; j++) {
+            AbstractInsnNode in = code.get(j);
+            int op = in.getOpcode();
+            if (op < 0 || op == Opcodes.DUP || op == Opcodes.AASTORE || intConst(in) != null) continue;
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode t && op == Opcodes.ANEWARRAY && t.desc.equals("java/lang/String")) array = true;
+            else if (in instanceof LdcInsnNode l && l.cst instanceof String) continue;
+            else if (!(in instanceof MethodInsnNode mi && mi.owner.equals("java/util/Arrays"))) return false;
+        }
+        return array;
     }
 
     /**
