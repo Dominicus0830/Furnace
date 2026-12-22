@@ -61,7 +61,7 @@ public class ArmorStand extends LivingEntity {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MOVEMENT_SPEED, 0.0);
+        map.add(Attribute.STEP_HEIGHT, 0.0);   // ArmorStand.createAttributes
     }
 
     @Override

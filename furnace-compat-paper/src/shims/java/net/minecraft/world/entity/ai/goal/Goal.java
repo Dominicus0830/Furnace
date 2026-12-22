@@ -9,7 +9,7 @@ import org.domi.furnace.compat.nms.NmsGoals;
  * 서버 목표에 넘긴다. 플러그인이 상속한 목표는 바닐라 몸통 그대로이고, 선택기에 넣으면 서버 어댑터가 그 메서드를 부른다(M2a).
  */
 @org.domi.furnace.compat.nms.NmsInheritable
-class Goal {
+class Goal implements org.domi.furnace.compat.nms.NmsBoundView {
 
     /** 서버 목표를 보는 shim 이면 그 몹과 서버 목표, 플러그인이 만든 목표면 null. */
     private final NmsGoals.Backing furnaceBacking;
@@ -30,6 +30,18 @@ class Goal {
 
     /** 호환 모듈 전용: 서버 목표를 보는 shim 이면 그 재료(아니면 null). */
     public final NmsGoals.Backing furnaceBacking() { return furnaceBacking; }
+
+    /** 서버 목표를 보는 shim 인가 — 하위 클래스의 Paper 몸통 앞 가드(보기면 서버 목표로)와 필드 접근자(보기면 서버 필드, 아니면 자기 필드)가 읽는다. */
+    public final boolean furnaceServerView() { return furnaceBacking != null; }
+
+    @Override
+    public final boolean furnaceBound() { return furnaceBacking != null; }
+
+    @Override
+    public final Object furnaceBoundField(String key) { return NmsGoals.boundField(this, key); }
+
+    @Override
+    public final void furnaceSetBoundField(String key, Object value) { NmsGoals.setBoundField(this, key, value); }
 
     public boolean canContinueToUse() { return furnaceBacking != null ? NmsGoals.canContinueToUse(furnaceBacking) : canUse(); }
 
