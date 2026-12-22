@@ -766,3 +766,25 @@ ref com.destroystokyo.paper.loottable.PaperLootableInventoryData$LootTableInterf
   setSeed
   hasLootTable
   getInventoryForEvent
+
+# 화면 보간 값·뭍에서의 시간. entity-data.spec 은 도구가 통째로 다시 쓰므로 손 줄이 있는 클래스는 여기에 둔다.
+class net.minecraft.world.entity.Display
+  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
+  DATA_POS_ROT_INTERPOLATION_DURATION_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Display.class, "DATA_POS_ROT_INTERPOLATION_DURATION_ID")
+  # <<< 엔티티 데이터 칸 상수
+  interpolationStartClientTick:J => client = -2147483648L
+  interpolationDuration:I => client
+  lastProgress:F => client
+  posRotInterpolationTarget => client
+class net.minecraft.world.entity.Display$TextDisplay
+  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
+  DATA_BACKGROUND_COLOR_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Display.TextDisplay.class, "DATA_BACKGROUND_COLOR_ID")
+  DATA_LINE_WIDTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Display.TextDisplay.class, "DATA_LINE_WIDTH_ID")
+  # <<< 엔티티 데이터 칸 상수
+  textRenderState:Lnet/minecraft/world/entity/Display$TextDisplay$TextRenderState; => client
+  clientDisplayCache => client
+class net.minecraft.world.entity.monster.piglin.AbstractPiglin owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
+  DATA_IMMUNE_TO_ZOMBIFICATION = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.piglin.AbstractPiglin.class, "DATA_IMMUNE_TO_ZOMBIFICATION")
+  # <<< 엔티티 데이터 칸 상수
+  timeInOverworld:I => server read=owner write
