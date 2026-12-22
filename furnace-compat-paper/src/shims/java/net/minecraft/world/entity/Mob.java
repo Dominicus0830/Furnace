@@ -224,6 +224,7 @@ class Mob {
     /** 바닐라 {@code Mob#dropLeash(broadcast, dropItem)}: 매인 끈을 푼다(서버 몹의 같은 메서드 — 이동 제한도 지운다). */
     public void dropLeash(boolean broadcastPacket, boolean dropLeash) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#dropLeash");
+        org.domi.furnace.compat.nms.NmsLeashes.forget(this);
         furnaceMobCall("Mob#dropLeash", "dropLeash", 0, broadcastPacket, dropLeash);
     }
 

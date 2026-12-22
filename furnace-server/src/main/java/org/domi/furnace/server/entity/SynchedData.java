@@ -110,6 +110,13 @@ public final class SynchedData {
         return out;
     }
 
+    /** packAll: 모든 값(번호 순). 클라이언트가 미리 바꿔 그린 값을 되돌릴 때 쓴다. */
+    public List<SetEntityData.Item> allValues() {
+        List<SetEntityData.Item> out = new ArrayList<>(values.length);
+        for (int i = 0; i < values.length; i++) out.add(new SetEntityData.Item(i, serializers[i], values[i]));
+        return out;
+    }
+
     /** getNonDefaultValues: 기본값과 다른 값들(번호 순). 없으면 null. */
     public List<SetEntityData.Item> nonDefaultValues() {
         List<SetEntityData.Item> out = null;

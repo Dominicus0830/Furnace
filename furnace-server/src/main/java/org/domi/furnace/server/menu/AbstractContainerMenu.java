@@ -194,7 +194,7 @@ public abstract class AbstractContainerMenu {
         ItemStack last = lastSlots.get(index);
         if (!Stacks.matches(last, cur)) {
             lastSlots.set(index, cur);
-            for (MenuListener l : containerListeners) l.slotChanged(this, index, cur);
+            for (MenuListener l : containerListeners) l.slotChanged(this, index, last, cur);
         }
     }
 

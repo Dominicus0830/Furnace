@@ -123,6 +123,9 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         return e instanceof LivingEntity le ? new Living(host, le) : new EntityHandle(host, e);
     }
 
+    /** 이 손잡이를 만든 서버 엔티티(지워졌어도, 메모리에서 사라졌으면 null). */
+    Entity lastServerEntity() { return lastServerEntity.get(); }
+
     @Override
     public UUID uniqueId() { return uuid; }
 
@@ -377,15 +380,24 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         // CraftBukkit 1.21.1 의 CraftEntity#teleport 는 DimensionTransition 에 (pitch, yaw) 순으로 넘겨 yRot 에 요청한 pitch 가 들어간다.
         // 포털 안에 서 있던 엔티티면 Paper 처럼 관문 이벤트(EntityTeleportEndGatewayEvent)·EntityPortalExitEvent 도 같은 자리에서 부른다
         float yRot = PAPER_SWAPS_YAW_PITCH ? t.pitch() : t.yaw();
-        var t2 = events.entityChangeDimension(cur, new GameEvents.Arrival(t.dimension(), t.x(), t.y(), t.z(), yRot, cur.xRot(), 0.0, 0.0, 0.0),
-                cur.endGatewayEntry(), cur.portalProcess() != null);
-        if (t2 == null || cur.isRemoved() || host.core().world(t2.dimension()) == null) {   // 처리기가 지웠어도 Paper 는 changeDimension 이 null 을 돌려줘도 teleport 는 true
+        Boolean moved = changeDimension(cur, new GameEvents.Arrival(t.dimension(), t.x(), t.y(), t.z(), yRot, cur.xRot(), 0.0, 0.0, 0.0), done);
+        if (moved == null) {   // Paper 는 changeDimension 이 null 을 돌려줘도 teleport 는 true
             done.run();
             return true;
         }
-        if (t2.dimension().equals(here)) {
-            // 두 번째 이벤트가 떠나온 월드로 되돌렸다: Paper changeDimension 의 같은 레벨 쪽 — 같은 엔티티를 moveTo(위치, yRot, 지금 xRot)·속도 0,
-            // resetEmptyTime(머리 방향은 맞추지 않는다). 다른 region 칸이면 위 같은 월드 이동처럼 틱 끝에 넘어간다
+        return moved;
+    }
+
+    /**
+     * Paper Entity#changeDimension 의 살아 있는지 본 뒤 몸통(소유 region 스레드): 이벤트를 내고, 정해진 월드가 이 월드면 제자리에서 옮기고 아니면 떠난다.
+     * 안 옮겼으면(취소·처리기가 지움·없는 월드) null, 떠나지 못했으면(종료 저장 기준점 뒤) false. done 은 옮겼을 때만 — 같은 월드면 곧바로, 다른 월드면 도착 뒤.
+     */
+    Boolean changeDimension(Entity cur, GameEvents.Arrival to, Runnable done) {
+        var t2 = cur.level().gameEvents().entityChangeDimension(cur, to, cur.endGatewayEntry(), cur.portalProcess() != null);
+        if (t2 == null || cur.isRemoved() || host.core().world(t2.dimension()) == null) return null;
+        if (t2.dimension().equals(cur.dimensionKey())) {
+            // 떠나온 월드 안이다(두 번째 이벤트가 되돌렸거나 처음부터): Paper changeDimension 의 같은 레벨 쪽 — 같은 엔티티를 moveTo(위치, yRot, 지금 xRot)·
+            // 속도, resetEmptyTime(머리 방향은 맞추지 않는다). 다른 region 칸이면 위 같은 월드 이동처럼 틱 끝에 넘어간다
             cur.moveTo(t2.x(), t2.y(), t2.z(), t2.yaw(), cur.xRot());
             cur.setDeltaMovement(t2.vx(), t2.vy(), t2.vz());
             cur.level().resetEmptyTime();

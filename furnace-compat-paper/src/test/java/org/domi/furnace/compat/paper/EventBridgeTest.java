@@ -320,6 +320,12 @@ class EventBridgeTest {
                     org.domi.furnace.api.event.entity.EntityTransformEvent.Reason.LIGHTNING));
             fire.put(org.bukkit.event.entity.EntityShootBowEvent.class, () -> new org.domi.furnace.api.event.entity.EntityShootBowEvent(p, org.domi.furnace.api.item.ItemStack.of("minecraft:bow"),
                     org.domi.furnace.api.item.ItemStack.of("minecraft:arrow"), pig, true, 3.0F));
+            fire.put(org.bukkit.event.entity.EntityUnleashEvent.class, () -> new org.domi.furnace.api.event.entity.EntityUnleashEvent(pig,
+                    org.domi.furnace.api.event.entity.UnleashReason.DISTANCE, true, null, null));
+            fire.put(org.bukkit.event.player.PlayerUnleashEntityEvent.class, () -> new org.domi.furnace.api.event.entity.EntityUnleashEvent(pig,
+                    org.domi.furnace.api.event.entity.UnleashReason.PLAYER_UNLEASH, true, p, org.domi.furnace.api.entity.Hand.MAIN_HAND));
+            fire.put(org.bukkit.event.entity.PlayerLeashEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLeashEntityEvent(p, pig, p,
+                    org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(org.bukkit.event.entity.EntityMountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityMountEvent(pig, lootCart));
             fire.put(org.bukkit.event.entity.EntityDismountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDismountEvent(pig, lootCart, true));
             fire.put(org.bukkit.event.vehicle.VehicleEnterEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleEnterEvent(lootCart, pig));
@@ -520,6 +526,29 @@ class EventBridgeTest {
             var bolt = server.await(server.overworld().spawnEntity("minecraft:lightning_bolt", p.location()));
             fire.put(org.bukkit.event.weather.LightningStrikeEvent.class, () -> new org.domi.furnace.api.event.entity.LightningStrikeEvent(bolt,
                     org.domi.furnace.api.event.entity.LightningStrikeEvent.Cause.TRIDENT));
+            var stand = server.await(server.overworld().spawnEntity("minecraft:armor_stand", to));
+            var egg = server.await(server.overworld().spawnEntity("minecraft:egg", to));
+            var arrow = server.await(server.overworld().spawnEntity("minecraft:arrow", to));
+            var villager = server.await(server.overworld().spawnEntity("minecraft:villager", to));
+            fire.put(org.bukkit.event.player.PlayerPortalEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPortalEvent(p, at, "minecraft:the_nether", org.domi.furnace.api.event.player.PlayerPortalEvent.Cause.NETHER_PORTAL, to, 16, true, 16));
+            fire.put(org.bukkit.event.entity.EntityPortalEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPortalEvent(pig, at, "minecraft:the_nether", org.domi.furnace.api.event.player.PlayerPortalEvent.Cause.NETHER_PORTAL, to, 16, true, 0));
+            fire.put(org.bukkit.event.entity.EntityPortalEnterEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPortalEnterEvent(pig, at, org.domi.furnace.api.event.player.PlayerPortalEvent.Cause.NETHER_PORTAL));
+            fire.put(io.papermc.paper.event.entity.EntityPortalReadyEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPortalReadyEvent(pig, "minecraft:overworld"));
+            fire.put(org.bukkit.event.player.PlayerInteractAtEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerInteractAtEntityEvent(p, pig, org.domi.furnace.api.item.ItemStack.of("minecraft:stick"), true, new org.domi.furnace.api.math.Vector3d(0, 0.5, 0)));
+            fire.put(org.bukkit.event.player.PlayerArmorStandManipulateEvent.class, () -> new org.domi.furnace.api.event.player.PlayerArmorStandManipulateEvent(p, stand, org.domi.furnace.api.item.ItemStack.of("minecraft:stick"), org.domi.furnace.api.item.ItemStack.EMPTY, org.domi.furnace.api.entity.EquipmentSlot.HEAD, true));
+            fire.put(io.papermc.paper.event.player.PlayerTrackEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTrackEntityEvent(p, pig));
+            fire.put(io.papermc.paper.event.player.PlayerUntrackEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerUntrackEntityEvent(p, pig));
+            fire.put(org.bukkit.event.entity.EntityAirChangeEvent.class, () -> new org.domi.furnace.api.event.entity.EntityAirChangeEvent(pig, 100));
+            fire.put(org.bukkit.event.player.PlayerEggThrowEvent.class, () -> new org.domi.furnace.api.event.player.PlayerEggThrowEvent(p, egg, true, 2, "minecraft:chicken"));
+            fire.put(com.destroystokyo.paper.event.entity.ThrownEggHatchEvent.class, () -> new org.domi.furnace.api.event.entity.ThrownEggHatchEvent(egg, true, 2, "minecraft:chicken"));
+            fire.put(org.bukkit.event.player.PlayerPickupArrowEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickupArrowEvent(p, itemEntity, arrow));
+            fire.put(io.papermc.paper.event.player.PlayerInventorySlotChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerInventorySlotChangeEvent(p, 36, 0, org.domi.furnace.api.item.ItemStack.of("minecraft:stick"), org.domi.furnace.api.item.ItemStack.of("minecraft:stick"), true));
+            fire.put(org.bukkit.event.entity.VillagerAcquireTradeEvent.class, () -> new org.domi.furnace.api.event.entity.VillagerAcquireTradeEvent(villager, org.domi.furnace.api.entity.MerchantRecipe.of(org.domi.furnace.api.item.ItemStack.of("minecraft:wheat"), null, org.domi.furnace.api.item.ItemStack.of("minecraft:emerald"), 12)));
+            fire.put(org.bukkit.event.entity.VillagerReplenishTradeEvent.class, () -> new org.domi.furnace.api.event.entity.VillagerReplenishTradeEvent(villager, org.domi.furnace.api.entity.MerchantRecipe.of(org.domi.furnace.api.item.ItemStack.of("minecraft:wheat"), null, org.domi.furnace.api.item.ItemStack.of("minecraft:emerald"), 12)));
+            fire.put(com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent.class, () -> new org.domi.furnace.api.event.entity.PreCreatureSpawnEvent(at, "minecraft:zombie", org.domi.furnace.api.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL, false));
+            fire.put(com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent.class, () -> new org.domi.furnace.api.event.entity.PreSpawnerSpawnEvent(at, "minecraft:zombie", org.domi.furnace.api.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER, to, false));
+            fire.put(com.destroystokyo.paper.event.entity.PhantomPreSpawnEvent.class, () -> new org.domi.furnace.api.event.entity.PhantomPreSpawnEvent(at, "minecraft:phantom", org.domi.furnace.api.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL, p, false));
+            fire.put(io.papermc.paper.event.entity.EntityMoveEvent.class, () -> new org.domi.furnace.api.event.entity.EntityMoveEvent(pig, at, to));
 
             // 시험이 빠뜨린 짝이 없는지: 다리가 아는 이벤트 = 이 시험이 발행한 이벤트
             assertEquals(EventBridge.bridgedEvents(), new HashSet<Class<?>>(fire.keySet()));

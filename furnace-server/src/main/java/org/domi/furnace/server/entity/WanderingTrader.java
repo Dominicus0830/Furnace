@@ -66,6 +66,9 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
         setTradingPlayer(null);
     }
 
+    /** 바닐라 AbstractVillager.changeDimension: 떠나기 전에 stopTrading. */
+    @Override protected void beforeDimensionChange() { setTradingPlayer(null); }
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
@@ -139,8 +142,9 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
         if (offers == null) offers = new MerchantOffers();
         VillagerTrades.ItemListing[] first = VillagerTrades.WANDERING_TRADER_TRADES[0], second = VillagerTrades.WANDERING_TRADER_TRADES[1];
         var ctx = new VillagerTrades.TradeContext("plains", level.lootData());
-        Villager.addOffersFromItemListings(offers, first, NUMBER_OF_TRADE_OFFERS, r, ctx);
+        Villager.addOffersFromItemListings(offers, first, NUMBER_OF_TRADE_OFFERS, r, ctx, this);
         MerchantOffer offer = second[r.nextInt(second.length)].getOffer(ctx, r);
+        if (offer != null) offer = Villager.acquire(this, offer);
         if (offer != null) offers.add(offer);
     }
 

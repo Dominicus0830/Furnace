@@ -32,6 +32,7 @@ public final class PlayerDeathEvent extends PlayerEvent implements Cancellable {
     private float reviveHealth;
     private boolean cancelled;
     private org.domi.furnace.api.event.entity.KillingDamage killingDamage = org.domi.furnace.api.event.entity.KillingDamage.GENERIC;
+    private org.domi.furnace.api.event.entity.DeathSound deathSound = org.domi.furnace.api.event.entity.DeathSound.NONE;
 
     public PlayerDeathEvent(Player player, Text deathMessage, boolean keepInventory) {
         this(player, deathMessage, keepInventory, List.of(), 0);
@@ -51,6 +52,15 @@ public final class PlayerDeathEvent extends PlayerEvent implements Cancellable {
         this.droppedExp = droppedExp;
         this.maxHealth = maxHealth;
         this.reviveHealth = maxHealth;
+    }
+
+    /** 죽을 때 내는 소리. 취소하면 나지 않는다. */
+    public org.domi.furnace.api.event.entity.DeathSound deathSound() { return deathSound; }
+
+    /** 소리를 바꾸거나 끈다({@code deathSound(deathSound().withPlay(false))}). */
+    public void deathSound(org.domi.furnace.api.event.entity.DeathSound sound) {
+        if (sound == null) throw new IllegalArgumentException("sound must not be null");
+        this.deathSound = sound;
     }
 
     /** 죽인 피해(종류·주인·직접 엔티티·명시 위치). 서버가 부른 이벤트가 아니면 generic. */

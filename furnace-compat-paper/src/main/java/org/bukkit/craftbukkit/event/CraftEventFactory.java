@@ -1139,6 +1139,22 @@ public class CraftEventFactory {
         return event;
     }
 
+    /** 사망 이벤트(전리품 없음). {@link org.domi.furnace.compat.nms.NmsDeathEvents}. */
+    public static org.bukkit.event.entity.EntityDeathEvent callEntityDeathEvent(net.minecraft.world.entity.LivingEntity victim,
+            net.minecraft.world.damagesource.DamageSource damageSource) {
+        return callEntityDeathEvent(victim, damageSource, new java.util.ArrayList<>(0));
+    }
+
+    public static org.bukkit.event.entity.EntityDeathEvent callEntityDeathEvent(net.minecraft.world.entity.LivingEntity victim,
+            net.minecraft.world.damagesource.DamageSource damageSource, java.util.List<net.minecraft.world.entity.Entity.DefaultDrop> drops) {
+        return callEntityDeathEvent(victim, damageSource, drops, () -> {});
+    }
+
+    public static org.bukkit.event.entity.EntityDeathEvent callEntityDeathEvent(net.minecraft.world.entity.LivingEntity victim,
+            net.minecraft.world.damagesource.DamageSource damageSource, java.util.List<net.minecraft.world.entity.Entity.DefaultDrop> drops, Runnable lootCheck) {
+        return org.domi.furnace.compat.nms.NmsDeathEvents.call(victim, damageSource, drops, lootCheck);
+    }
+
     /** 거북·개구리가 알을 밸 때(Paper): 경험치는 1..7, 취소면 둘 다 짝짓기 상태를 끝낸다. */
     public static io.papermc.paper.event.entity.EntityFertilizeEggEvent callEntityFertilizeEggEvent(net.minecraft.world.entity.animal.Animal breeding,
             net.minecraft.world.entity.animal.Animal other) {

@@ -38,7 +38,9 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
     /** entityInside: 포털을 쓸 수 있고 관문이 쿨다운이 아니면 포털 대기에 걸고 triggerCooldown. */
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, Entity entity) {
-        if (entity.canUsePortal(false) && level.getBlockEntity(pos) instanceof EndGatewayBlockEntity g && !g.isCoolingDown()) {
+        if (entity.canUsePortal(false)
+                && level.gameEvents().entityPortalEnter(entity, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_GATEWAY)
+                && level.getBlockEntity(pos) instanceof EndGatewayBlockEntity g && !g.isCoolingDown()) {
             entity.setAsInsidePortal(this, pos);
             g.triggerCooldown(level);
         }
@@ -46,7 +48,8 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
 
     /** 플레이어판(Region 이 canUsePortal 을 먼저 본다). */
     public void entityInsidePlayer(BlockLevel level, Pos pos, Player p) {
-        if (level.getBlockEntity(pos) instanceof EndGatewayBlockEntity g && !g.isCoolingDown()) {
+        if (level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_GATEWAY)
+                && level.getBlockEntity(pos) instanceof EndGatewayBlockEntity g && !g.isCoolingDown()) {
             p.setAsInsidePortal(this, pos);
             g.triggerCooldown(level);
         }

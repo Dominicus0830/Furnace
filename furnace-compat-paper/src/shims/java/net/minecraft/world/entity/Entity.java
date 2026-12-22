@@ -193,7 +193,7 @@ class Entity {
         // 바닐라 생성자로 만든 월드에 없는 플레이어(FAWE 가짜 플레이어): 지워지지 않았다(Paper 는 final 이라 ServerPlayer 가 덮지 않는다)
         if (furnaceOutsideWorld()) return false;
         Detached d = detached;
-        return d != null ? d.removed : discarded || !org.domi.furnace.compat.nms.NmsChunks.bridge().entityValidNow(f());
+        return d != null ? d.removed : gone != null || !org.domi.furnace.compat.nms.NmsChunks.bridge().entityValidNow(f());
     }
 
     /**
@@ -207,8 +207,11 @@ class Entity {
         p.kick(org.domi.furnace.api.text.Text.translatable("disconnect.disconnected"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.PLUGIN);
     }
 
-    /** 이 shim 의 {@link #discard} 가 엔티티를 지웠다(스냅샷은 그 뒤에도 살아 있는 값이다). */
-    private volatile boolean discarded;
+    /** 이 shim 이 엔티티를 지운 이유(스냅샷은 그 뒤에도 살아 있는 값이고, 서버 엔티티는 이미 없어 이유를 다시 물을 수 없다). 안 지웠으면 null. */
+    private volatile RemovalReason gone;
+
+    /** 호환 모듈 전용 — 이 shim 이 지웠으면 그 이유, 아니면 null. */
+    public RemovalReason furnaceGone() { return gone; }
 
     private org.domi.furnace.api.world.World furnaceWorld() { return ((CraftWorld) getBukkitEntity().getWorld()).furnaceHandle(); }
 
@@ -266,7 +269,7 @@ class Entity {
             b.entityDiscardNow(h);
             return null;
         });
-        discarded = true;
+        gone = RemovalReason.DISCARDED;
     }
 
     /**
@@ -285,6 +288,27 @@ class Entity {
         net.minecraft.nbt.CompoundTag t = net.minecraft.nbt.CompoundTag.fromFurnace(saved);
         for (String k : t.getAllKeys()) tag.put(k, t.get(k));
         return true;
+    }
+
+    /** Paper {@code saveAsPassenger(tag, includeAll)}: includeAll 이 거짓이면 새 엔티티의 밑그림이 되게 자리·UUID 를 뺀다(승객까지). */
+    public boolean saveAsPassenger(net.minecraft.nbt.CompoundTag tag, boolean includeAll) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveAsPassenger");
+        if (includeAll) return saveAsPassenger(tag);
+        var full = new net.minecraft.nbt.CompoundTag();
+        if (!saveAsPassenger(full)) return false;
+        org.domi.furnace.compat.nms.NmsEntityCopies.strip(full, full.getString("id"));
+        for (String k : full.getAllKeys()) tag.put(k, full.get(k));
+        return true;
+    }
+
+    /** Paper {@code saveWithoutId(tag, includeAll)}: 빼는 것은 {@link #saveAsPassenger(net.minecraft.nbt.CompoundTag, boolean)} 와 같다. */
+    public net.minecraft.nbt.CompoundTag saveWithoutId(net.minecraft.nbt.CompoundTag tag, boolean includeAll) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveWithoutId");
+        if (includeAll) return saveWithoutId(tag);
+        var full = saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        org.domi.furnace.compat.nms.NmsEntityCopies.strip(full, EntityType.getKey(getType()).toString());
+        for (String k : full.getAllKeys()) tag.put(k, full.get(k));
+        return tag;
     }
 
     /**
@@ -309,7 +333,7 @@ class Entity {
             b.entityRemoveNow(h, reason.name());
             return null;
         });
-        discarded = true;
+        gone = reason;
     }
 
     /**
@@ -349,7 +373,7 @@ class Entity {
             b.entityRemoveNow(h, reason.name(), cause.name());
             return null;
         });
-        discarded = true;
+        gone = reason;
     }
 
     /** 바닐라 Entity: 지워지지 않았는가. LivingEntity 는 체력도 본다. */
@@ -797,6 +821,7 @@ class Entity {
     /** 월드에 들어간 직후: 서버 쪽이 이제야 생긴 보기를 잇는다. */
     private void furnaceAttached() {
         furnaceDetachedArrays = null;
+        org.domi.furnace.compat.nms.NmsLeashes.attached(this);
         if (furnacePaperValue("WitherBoss#bossEvent") instanceof org.domi.furnace.compat.nms.NmsLiveBossEvent bar) bar.attached(this);
     }
 
@@ -1051,16 +1076,62 @@ class Entity {
 
     /**
      * 바닐라 {@code teleportTo(level, x, y, z, 상대, yRot, xRot)}: 같은 레벨이면 moveTo(위아래 각은 ±90 으로 자름)·승객 자리·머리 각도를 맞추고 참. 플레이어가
-     * 아닌 엔티티에서 바닐라도 상대 표시는 쓰지 않는다. 다른 레벨로 옮기기는 아직 없다(UnsupportedNmsCall — Bukkit {@code teleport} 를 쓴다).
+     * 아닌 엔티티에서 바닐라도 상대 표시는 쓰지 않는다. 다른 레벨이면 승객을 내리고 그 레벨에 같은 종류를 새로 만들어 저장 데이터를 옮긴다(이벤트 없음).
+     * 닿는 것은 목적지 region 이 받을 때라 참은 "떠났다"는 뜻이고, 이 객체는 Paper 와 달리 그대로 건너간 엔티티를 가리킨다.
      */
     public boolean teleportTo(net.minecraft.server.level.ServerLevel level, double x, double y, double z, java.util.Set<RelativeMovement> relative,
                               float yRot, float xRot) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#teleportTo");
         if (detached == null && !java.util.Objects.equals(level.getWorld().furnaceHandle(), furnaceWorld())) {
-            throw new UnsupportedNmsCall("Entity#teleportTo", "moving an entity to another level this way is not available yet - use the Bukkit teleport API");
+            return (Boolean) furnaceEdit("Entity#teleportTo", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportToLevel(
+                    level.getWorld().furnaceHandle().dimension(), x, y, z, yRot, xRot));
         }
         furnaceEdit("Entity#teleportTo", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel(x, y, z, yRot, xRot));
         return true;
+    }
+
+    /**
+     * Paper {@code Entity#changeDimension}: 이벤트(EntityTeleportEvent, 포털 안이면 관문·EntityPortalExitEvent)를 내고 승객째 그 레벨로 옮긴다. 옮기지 않았으면 null.
+     * 닿는 것은 목적지 region 이 받을 때라 {@code postDimensionTransition} 도 닿은 뒤 그 region 에서 부른다. Paper 는 새 객체를 주지만 여기서는 이 객체가 건너간
+     * 엔티티를 그대로 가리킨다. 플레이어는 ServerPlayer 가 덮는다.
+     */
+    public Entity changeDimension(net.minecraft.world.level.portal.DimensionTransition transition) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#changeDimension");
+        return furnaceChangeDimension(transition);
+    }
+
+    /** 호환 모듈 전용: {@link #changeDimension} 의 몸통. 아이템·낙하 블록·TNT 가 옮긴 뒤 하는 일은 서버 엔티티가 닿을 때 스스로 한다. */
+    public Entity furnaceChangeDimension(net.minecraft.world.level.portal.DimensionTransition t) {
+        boolean gone = detached != null || !isAlive();
+        if (gone) {   // Paper: 죽었거나 월드에 없으면 경고만 남기고 null
+            System.getLogger("Entity").log(System.Logger.Level.WARNING, "Illegal Entity Teleport " + this + " to " + t.newLevel() + ":" + t.pos(), new Throwable());
+            return null;
+        }
+        boolean moved = (Boolean) furnaceEdit("Entity#changeDimension", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.ChangeDimension(
+                t.newLevel().getWorld().furnaceHandle().dimension(), t.pos().x, t.pos().y, t.pos().z, t.yRot(), t.speed().x, t.speed().y, t.speed().z,
+                () -> t.postDimensionTransition().onTransition(this)));
+        return moved ? this : null;
+    }
+
+    /** 바닐라 {@code Entity#setRemoved(이유)}: 원인 없이 — 이벤트를 내지 않는다. */
+    public final void setRemoved(RemovalReason reason) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setRemoved");
+        setRemoved(reason, null);
+    }
+
+    /**
+     * Paper {@code Entity#setRemoved(이유, 원인)}: 하위 종류의 {@code remove} 재정의(보관함 쏟기 등)를 거치지 않고 지운다. 원인이 있으면 지우기 직전 EntityRemoveEvent.
+     * 월드 밖 엔티티와 접속한 플레이어는 {@link #remove(RemovalReason)} 와 같다.
+     */
+    public final void setRemoved(RemovalReason reason, org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setRemoved");
+        if (detached != null || f() instanceof org.domi.furnace.api.entity.Player) {
+            remove(reason, cause);
+            return;
+        }
+        if (isRemoved()) return;
+        furnaceEdit("Entity#setRemoved", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetRemoved(reason.name(), cause == null ? null : cause.name()));
+        gone = reason;
     }
 
     /** 바닐라 {@code setYHeadRot}: 살아 있는 엔티티의 머리 각도(다른 엔티티는 바닐라도 아무 일 없다). */
@@ -2283,5 +2354,21 @@ class Entity {
         }
         var l = f().location();
         return String.format(java.util.Locale.ROOT, "%s['%s'/%s, l='%s', x=%.2f, y=%.2f, z=%.2f]", getClass().getSimpleName(), getBukkitEntity().getName(), getUUID(), l.world(), getX(), getY(), getZ());
+    }
+
+    /** Paper: 사망 이벤트의 전리품 한 줄(원래 아이템·Bukkit 보기·떨구는 법). 플러그인이 다른 종류로 바꾸면 원래 떨구는 법을 쓰지 않는다. */
+    public record DefaultDrop(net.minecraft.world.item.Item item, org.bukkit.inventory.ItemStack stack,
+                              java.util.function.Consumer<net.minecraft.world.item.ItemStack> dropConsumer) {
+        public DefaultDrop(net.minecraft.world.item.ItemStack stack, java.util.function.Consumer<net.minecraft.world.item.ItemStack> dropConsumer) {
+            this(stack.getItem(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack), dropConsumer);
+        }
+
+        public void runConsumer(java.util.function.Consumer<org.bukkit.inventory.ItemStack> fallback) {
+            if (dropConsumer == null || org.bukkit.craftbukkit.inventory.CraftItemType.bukkitToMinecraft(stack.getType()) != item) {
+                fallback.accept(stack);
+            } else {
+                dropConsumer.accept(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(stack));
+            }
+        }
     }
 }

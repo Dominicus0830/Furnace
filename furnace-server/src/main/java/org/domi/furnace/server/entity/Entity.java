@@ -133,6 +133,8 @@ public abstract non-sealed class Entity implements Rider {
     boolean isTemporarilyActive;
     private boolean invulnerable;
     private RemovalReason removalReason;
+    /** Paper pluginRemoved: 플러그인이 Entity#remove 로 지웠다. */
+    public boolean pluginRemoved;
     /** mainSupportingBlockPos 와 onGroundNoBlocks(바닐라 checkSupportingBlock). */
     private Pos supportingBlock;
     private boolean onGroundNoBlocks;
@@ -333,7 +335,7 @@ public abstract non-sealed class Entity implements Rider {
      * 바닐라 fudgePositionAfterSizeChange(옛 크기): 옛 몸 가운데에서 커진 만큼(+1e-6)의 상자로 새 몸이 들어갈 빈 곳을 찾아 옮긴다. 못 찾고 너비·높이가
      * 둘 다 커졌으면 높이는 옛 높이로 한 번 더(높이 1e-6 상자, 발은 1e-6 위로). 빈 곳 찾기는 이 엔티티의 블록 충돌 문맥.
      */
-    private boolean fudgePositionAfterSizeChange(float ow, float oh) {
+    boolean fudgePositionAfterSizeChange(float ow, float oh) {
         float nw = dimW, nh = dimH;
         double cx = x, cy = y + (double) oh / 2.0, cz = z;
         double dw = (double) Math.max(0.0F, nw - ow) + 1.0E-6, dh = (double) Math.max(0.0F, nh - oh) + 1.0E-6;
@@ -766,12 +768,26 @@ public abstract non-sealed class Entity implements Rider {
                 return;
             }
             if (travel != null) {
-                PortalTravel plan = portalProcess.prepareTravel(level, Traveler.of(this));
-                if (plan != null && !plan.targetDimension().equals(level.dimension()) && travel.isLevelEnabled(plan.targetDimension())
-                        && canChangeDimensions(level.dimension(), plan.targetDimension())
-                        && level.gameEvents().entityPortal(this, plan.targetDimension(), cause)) {   // 플러그인 EntityPortalEvent 취소
-                    travelAcross(plan, travel);
+                boolean[] cancelled = {false};
+                PortalTravel plan = portalProcess.prepareTravel(level, Traveler.of(this), this, cancelled);
+                if (cancelled[0]) portalProcess = null;
+                if (plan == null || plan.targetDimension().equals(level.dimension()) || !travel.isLevelEnabled(plan.targetDimension())) return;
+                if (plan.exit() == null && level.gameEvents().listensEntityPortal()) {
+                    // 엔드에서 나가는 문: 도착 높이는 목적 차원만 안다 — 거기서 정해 돌아온 뒤 묻는다(다음 틱에 떠난다)
+                    final String sourceDim = level.dimension();
+                    final EntityTasks q = apiTasks();
+                    final int why = cause;
+                    travel.travel(plan, (target, t) -> {
+                        if (t == null) return;
+                        var exit = new PortalTravel.Exit(t.newLevel().dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot(), 0, true, 0);
+                        q.schedule(() -> {
+                            if (isRemoved() || level == null || !level.dimension().equals(sourceDim)) return;
+                            askThenTravel(org.domi.furnace.server.block.types.EndPortalBlock.redirected(Traveler.of(this), exit), travel, why);
+                        }, null, 0, 0);
+                    });
+                    return;
                 }
+                askThenTravel(plan, travel, cause);
                 return;
             }
             DimensionTransition t = portalProcess.getPortalDestination(level, this);
@@ -782,6 +798,20 @@ public abstract non-sealed class Entity implements Rider {
         } else if (portalProcess.hasExpired()) {
             portalProcess = null;
         }
+    }
+
+    /** EntityPortalEvent(취소·바뀐 도착 자리·반경)를 묻고 떠난다. */
+    private void askThenTravel(PortalTravel plan, org.domi.furnace.server.block.LevelServices.DimensionTravel travel, int cause) {
+        if (plan.exit() == null) {
+            if (canChangeDimensions(level.dimension(), plan.targetDimension()) && level.gameEvents().entityPortal(this, plan.targetDimension(), cause)) travelAcross(plan, travel);
+            return;
+        }
+        PortalTravel.Exit to = level.gameEvents().entityPortal(this, plan.exit(), cause);
+        // Paper 는 엔드로 가는 문의 단상을 이벤트 앞에서 만든다 — 취소하거나 다른 곳으로 돌려도 단상은 새로 깔린다
+        if (plan.createRadius() > 0 && cause == org.domi.furnace.server.plugin.GameEvents.PORTAL_END && !plan.exit().equals(to)) travel.travel(plan, (target, t) -> { });
+        if (to == null || !isAlive() || isRemoved() || !travel.isLevelEnabled(to.dimension())) return;
+        PortalTravel go = to.equals(plan.exit()) ? plan : plan.redirect().apply(to);
+        if (go.targetDimension().equals(level.dimension()) || canChangeDimensions(level.dimension(), go.targetDimension())) travelAcross(go, travel);
     }
 
     /**
@@ -903,6 +933,15 @@ public abstract non-sealed class Entity implements Rider {
     /** changeDimension 이 끝난 뒤 옛 쪽에서 부르는 훅(바닐라 FallingBlockEntity.changeDimension 의 재정의 자리). 기본은 아무것도 안 한다. */
     protected void afterChangedDimension(String from, String to) {}
 
+    /** changeDimension 맨 앞(원천 region 스레드, 저장 데이터를 뜨기 전): 바닐라 AbstractVillager.changeDimension 의 stopTrading 자리. 기본은 아무것도 안 한다. */
+    protected void beforeDimensionChange() {}
+
+    /**
+     * changeDimension 이 다 끝난 뒤(닿은 region 스레드, 도착한 엔티티에): 바닐라 ItemEntity(둘레 아이템과 합치기)·PrimedTnt(usedPortal)의 재정의가 super 뒤에
+     * 하는 일. 명령 텔레포트(teleportToDimension)는 바닐라처럼 부르지 않는다. 기본은 아무것도 안 한다.
+     */
+    protected void afterDimensionArrival() {}
+
     /** 탈것과 함께 건너가는 것 하나(떠난 쪽에서 뜬 상태). 엔티티는 저장 데이터로, 플레이어는 원천 region 에서 떼어 낸 그대로 옮긴다. */
     private sealed interface Carried permits CarriedEntity, CarriedPlayer { }
 
@@ -918,6 +957,7 @@ public abstract non-sealed class Entity implements Rider {
      * 내려놓기만 한다). 그다음 나를 떠서 CHANGED_DIMENSION 으로 뺀다.
      */
     private CarriedEntity depart(org.domi.furnace.server.block.LevelServices.DimensionTravel travel, String targetDimension, boolean carry) {
+        if (targetDimension != null) beforeDimensionChange();
         java.util.List<Rider> riders = carry ? passengers : java.util.List.of();
         stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
         ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
@@ -1032,10 +1072,12 @@ public abstract non-sealed class Entity implements Rider {
                 made.portalCooldown = c.cooldown();
                 made.portalProcess = c.process();
                 place.accept(made, t);
-                if (!target.addFreshEntity(made) && c.tasks() != null) c.tasks().retire();   // 넣지 못했다(UUID 겹침 등) — 대기열도 끝낸다
+                boolean added = target.addFreshEntity(made);
+                if (!added && c.tasks() != null) c.tasks().retire();   // 넣지 못했다(UUID 겹침 등) — 대기열도 끝낸다
                 e = made;
                 for (Entity r : riders) r.startRiding(made, true);
                 target.afterDimensionTransition(t);
+                if (added && place == PORTAL_PLACE) made.afterDimensionArrival();
             }
             return e;
         } finally {
@@ -1100,6 +1142,7 @@ public abstract non-sealed class Entity implements Rider {
      */
     public Entity changeDimension(DimensionTransition t) {
         if (isRemoved()) return null;
+        beforeDimensionChange();
         ChunkLevel target = t.newLevel();
         java.util.List<Rider> riders = passengers;
         stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
@@ -1128,6 +1171,7 @@ public abstract non-sealed class Entity implements Rider {
         if (level != null) level.resetEmptyTime();   // 바닐라: serverLevel.resetEmptyTime(); serverLevel2.resetEmptyTime()
         target.resetEmptyTime();
         target.afterDimensionTransition(t);
+        e.afterDimensionArrival();
         return e;
     }
 
@@ -2177,7 +2221,18 @@ public abstract non-sealed class Entity implements Rider {
 
     public int getAirSupply() { return (Integer) entityData.get(DATA_AIR_SUPPLY); }
 
-    public void setAirSupply(int v) { entityData.set(DATA_AIR_SUPPLY, v); }
+    /** Paper Entity.setAirSupply: 월드에 있으면 EntityAirChangeEvent 를 부른다. 취소면 지금 값을 다시 보낸다. */
+    public void setAirSupply(int v) {
+        if (tracker != null && level != null && level.gameEvents().listensAirChange()) {
+            int amount = level.gameEvents().entityAirChange(this, v);
+            if (amount == org.domi.furnace.server.plugin.GameEvents.AIR_CANCELLED) {
+                if (getAirSupply() != v) entityData.set(DATA_AIR_SUPPLY, getAirSupply(), true);
+                return;
+            }
+            v = amount;
+        }
+        entityData.set(DATA_AIR_SUPPLY, v);
+    }
 
     public int getMaxAirSupply() { return 300; }
 
@@ -2323,6 +2378,12 @@ public abstract non-sealed class Entity implements Rider {
     protected String swimSplashSound() { return "minecraft:entity.generic.splash"; }
 
     protected String swimHighSpeedSplashSound() { return "minecraft:entity.generic.splash"; }
+
+    /** Paper Entity.getSwimSound0·getSwimSplashSound0·getSwimHighSpeedSplashSound0: 바깥에서 읽는 헤엄 소리(헤엄·천천히 입수·빠르게 입수). */
+    public final String[] swimSounds() { return new String[] {getSwimSound(), swimSplashSound(), swimHighSpeedSplashSound()}; }
+
+    /** CraftBukkit LivingEntity.collidableExemptions 에 other 가 있는가(생물만 목록이 있다). 밀 후보를 고를 때 양쪽을 본다. */
+    public boolean collisionExempt(Rider other) { return false; }
 
     public double fluidHeight(boolean water) { return water ? waterHeight : lavaHeight; }
 
@@ -2731,8 +2792,13 @@ public abstract non-sealed class Entity implements Rider {
     /** 선택자 name=: 커스텀 이름의 문자열. 없으면 null(종류 번역 이름 비교는 아직 없음). */
     @Override public String selectorName() { return hasCustomName() ? getCustomName().getString() : null; }
 
-    /** 바닐라 Entity.getDisplayName: getName(팀 서식·hover 는 아직 없음). */
-    @Override public org.domi.furnace.api.text.Text displayName() { return getName(); }
+    /** 바닐라 Entity.getDisplayName: 팀 서식(접두사·이름·접미사·색) + 엔티티 호버(show_entity: 종류·UUID·이름) + 삽입 텍스트(UUID). */
+    @Override public org.domi.furnace.api.text.Text displayName() {
+        var n = getName();
+        return org.domi.furnace.server.scores.PlayerTeam.formatNameForTeam(getTeam(), n)
+                .hoverEvent(org.domi.furnace.api.text.HoverEvent.showEntity(type.name(), uuid(), n))
+                .insertion(uuid().toString());
+    }
 
     // ------------------------------------------------------------------ 명령 태그(Entity.tags, NBT "Tags")
 

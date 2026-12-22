@@ -119,6 +119,32 @@ class ServerPlayer {
     }
 
     /**
+     * Paper {@code ServerPlayer#changeDimension}: PlayerTeleportEvent 를 내고 그 자리로 옮긴다(Bukkit {@code teleport} 와 같은 서버 길). 자는 중이면 옮기지 않고 이
+     * 객체, 지워졌거나 취소됐으면 null. 다른 레벨이면 닿는 것은 목적지 region 이 받을 때라 {@code postDimensionTransition} 도 그때 부른다. 다른 레벨로 갈 때 태운
+     * 승객은 먼저 내린다. 엔드 관문 안에 선 플레이어에게 플러그인이 부르면 Paper 는 PlayerTeleportEndGatewayEvent 를, 여기서는 PlayerTeleportEvent 를 낸다.
+     */
+    @Override
+    public net.minecraft.world.entity.Entity changeDimension(net.minecraft.world.level.portal.DimensionTransition t) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#changeDimension");
+        if (getBukkitEntity().isSleeping()) return this;
+        if (isRemoved()) return null;
+        if (t.missingRespawnBlock()) {
+            connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(
+                    net.minecraft.network.protocol.game.ClientboundGameEventPacket.NO_RESPAWN_BLOCK_AVAILABLE, 0.0F));
+        }
+        var to = new org.bukkit.Location(t.newLevel().getWorld(), t.pos().x, t.pos().y, t.pos().z, t.yRot(), t.xRot());
+        boolean here = to.getWorld().equals(getBukkitEntity().getWorld());
+        if (!here && !getBukkitEntity().getPassengers().isEmpty()) ejectPassengers();
+        var arrived = getBukkitEntity().furnaceHandle().teleport(org.domi.furnace.compat.paper.Compat.location(to), t.cause().name(),
+                here ? org.domi.furnace.api.entity.Entity.TP_RETAIN_PASSENGERS : 0);
+        if (arrived.isDone() && !arrived.isCompletedExceptionally() && !arrived.join()) return null;
+        arrived.whenComplete((ok, err) -> {
+            if (err == null && ok) t.postDimensionTransition().onTransition(this);
+        });
+        return this;
+    }
+
+    /**
      * Paper {@code ServerPlayer#closeContainer(Reason)}: 닫기 이벤트(그 까닭) → 클라이언트에 닫으라 알림 → {@link #doCloseContainer}. 서버가 메뉴 잠금 안에서 한 번에
      * 하고(블록 매인 창은 그 칸 region 에서, 다른 region 의 틱 스레드면 그 region 에 넘기고 기다리지 않는다) 필드를 서버 창에 다시 맞춘다. 이벤트는 서버가 스스로
      * 닫을 때와 같은 길(Furnace 처리기·Bukkit 처리기 모두)이다. 월드에 없는 플레이어는 필드만 되돌린다(Paper 는 이벤트 뒤 connection 이 없어 던진다).

@@ -20,6 +20,8 @@ class SpawnerBlockEntityTest {
     static final class Lvl extends BlockPlacementTest.TestLevel {
         final RandomSource rnd;
         boolean playerNear = true;
+        org.domi.furnace.server.plugin.GameEvents events = org.domi.furnace.server.plugin.GameEvents.NONE;
+        @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() { return events; }
         final List<int[]> blockEvents = new ArrayList<>();
         Lvl(long seed) { rnd = RandomSource.create(seed); }
         @Override public RandomSource random() { return rnd; }
@@ -150,5 +152,29 @@ class SpawnerBlockEntityTest {
         assertEquals(200 + ref.nextInt(600), be.spawner().spawnDelay());
         ref.nextInt(1);   // 후보(SpawnData 하나, 가중치 1)
         assertEquals(ref.nextLong(), level.rnd.nextLong());
+    }
+
+    /** Paper PreSpawnerSpawnEvent: 막아도 스폰한 것처럼 다음 주기를 기다리고, 그만두라고 하면 남은 마릿수를 묻지 않는다. */
+    @Test
+    void preSpawnCancelCountsAsSpawned() {
+        for (var pre : new org.domi.furnace.server.plugin.GameEvents.PreSpawn[] {org.domi.furnace.server.plugin.GameEvents.PreSpawn.SKIP, org.domi.furnace.server.plugin.GameEvents.PreSpawn.ABORT}) {
+            Lvl level = new Lvl(3);
+            int[] asked = {0};
+            level.events = new org.domi.furnace.server.plugin.GameEvents() {
+                @Override public PreSpawn preSpawnerSpawn(String dimension, double x, double y, double z, String type, Pos spawner) {
+                    asked[0]++;
+                    assertEquals("minecraft:zombie", type);
+                    assertEquals(POS, spawner);
+                    return pre;
+                }
+            };
+            NbtCompound data = spawnData("minecraft:zombie", false);
+            data.putCompound("custom_spawn_rules", new NbtCompound());   // 밝기 제한 없음
+            var be = placed(level, tag(0, data, 4));
+            be.tick(level);
+            assertTrue(pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.ABORT ? asked[0] == 1 : asked[0] > 1, pre + " " + asked[0]);
+            assertTrue(level.entities().tickSnapshot().isEmpty());
+            assertTrue(be.spawner().spawnDelay() >= 200, "다음 주기를 기다린다: " + be.spawner().spawnDelay());
+        }
     }
 }

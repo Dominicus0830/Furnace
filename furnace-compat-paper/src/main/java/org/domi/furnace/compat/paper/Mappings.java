@@ -26,6 +26,7 @@ final class Mappings {
         registerInventory();
         PaperEventMappings.register();
         PlayerEntityEventMappings.register();
+        EntityEventMappings.register();
         InventoryResultMappings.register();
         registerEntityInteract();
         registerInteractAndBlocks();
@@ -766,6 +767,7 @@ final class Mappings {
                     b.getItemsToKeep().addAll(bukkitDrops(f.itemsToKeep()));
                     b.setShouldDropExperience(f.shouldDropExperience());
                     b.initReviveHealth(f.reviveHealth());
+                    deathSound(f.deathSound(), b);
                     return b;
                 },
                 (f, b) -> {
@@ -789,6 +791,7 @@ final class Mappings {
                     }
                     if (pd.shouldDropExperience() != f.shouldDropExperience()) f.shouldDropExperience(pd.shouldDropExperience());
                     if ((float) pd.getReviveHealth() != f.reviveHealth()) f.reviveHealth((float) pd.getReviveHealth());
+                    f.deathSound(deathSoundBack(f.deathSound(), pd));
                 }, (f, b) -> {
                     var pd = (org.bukkit.event.entity.PlayerDeathEvent) b;
                     String cur = Compat.legacy(f.deathMessage());
@@ -809,6 +812,7 @@ final class Mappings {
                     }
                     if (pd.shouldDropExperience() != f.shouldDropExperience()) pd.setShouldDropExperience(f.shouldDropExperience());
                     if ((float) pd.getReviveHealth() != f.reviveHealth()) pd.initReviveHealth(f.reviveHealth());
+                    deathSound(f.deathSound(), pd);
                 });
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityDeathEvent.class, org.bukkit.event.entity.EntityDeathEvent.class,
                 f -> {
@@ -816,6 +820,7 @@ final class Mappings {
                     if (!(Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le)) return null;
                     var b = new org.bukkit.event.entity.EntityDeathEvent(le, DamageModifiers.source(f.killingDamage()), bukkitDrops(f.drops()), f.droppedExp());
                     b.initReviveHealth(f.reviveHealth());
+                    deathSound(f.deathSound(), b);
                     return b;
                 },
                 (f, b) -> {   // Bukkit 처리기가 바꾼 드롭·경험치·되살릴 체력을 Furnace 이벤트로(취소는 다리가 옮긴다)
@@ -826,6 +831,7 @@ final class Mappings {
                     }
                     if (b.getDroppedExp() != f.droppedExp()) f.droppedExp(b.getDroppedExp());
                     if ((float) b.getReviveHealth() != f.reviveHealth()) f.reviveHealth((float) b.getReviveHealth());
+                    f.deathSound(deathSoundBack(f.deathSound(), b));
                 }, (f, b) -> {   // 앞선 Furnace 처리기가 바꾼 값을 Bukkit 이벤트에 맞춘다
                     if (!furnaceDrops(b.getDrops()).equals(f.drops())) {
                         b.getDrops().clear();
@@ -833,7 +839,27 @@ final class Mappings {
                     }
                     if (b.getDroppedExp() != f.droppedExp()) b.setDroppedExp(f.droppedExp());
                     if ((float) b.getReviveHealth() != f.reviveHealth()) b.initReviveHealth(f.reviveHealth());
+                    deathSound(f.deathSound(), b);
                 });
+    }
+
+    /** Furnace 사망 소리 → Bukkit 사망 이벤트의 칸. */
+    private static void deathSound(org.domi.furnace.api.event.entity.DeathSound f, org.bukkit.event.entity.EntityDeathEvent b) {
+        b.setShouldPlayDeathSound(f.play());
+        b.setDeathSound(f.sound() == null ? null : org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(f.sound())));
+        b.setDeathSoundCategory(org.bukkit.SoundCategory.valueOf(f.category().toUpperCase(java.util.Locale.ROOT)));
+        b.setDeathSoundVolume(f.volume());
+        b.setDeathSoundPitch(f.pitch());
+    }
+
+    /** Bukkit 처리기가 바꾼 사망 소리 → Furnace 값(Paper 처럼 소리나 갈래가 null 이면 나지 않는다). was 의 이름은 Bukkit 이 모르는 소리면 그대로 둔다. */
+    private static org.domi.furnace.api.event.entity.DeathSound deathSoundBack(org.domi.furnace.api.event.entity.DeathSound was, org.bukkit.event.entity.EntityDeathEvent b) {
+        var sound = b.getDeathSound();
+        var known = was.sound() == null ? null : org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(was.sound()));
+        String name = sound == known ? was.sound() : sound == null ? null : sound.getKey().toString();
+        var category = b.getDeathSoundCategory();
+        return new org.domi.furnace.api.event.entity.DeathSound(b.shouldPlayDeathSound() && category != null, name,
+                category == null ? was.category() : category.name().toLowerCase(java.util.Locale.ROOT), b.getDeathSoundVolume(), b.getDeathSoundPitch());
     }
 
     /** Furnace 드롭 목록 → Bukkit 이 바꿀 수 있는 새 목록(Paper 의 getDrops 처럼 넣고 빼고 개수를 바꿀 수 있고, 이벤트 뒤 변환해 되돌려 쓴다). */

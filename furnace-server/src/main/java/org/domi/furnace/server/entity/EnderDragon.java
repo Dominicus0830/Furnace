@@ -105,6 +105,10 @@ public class EnderDragon extends Mob implements Enemy {
 
     @Override public String getAmbientSound() { return "entity.ender_dragon.ambient"; }
 
+    @Override protected float getSoundVolume() { return 5.0F; }
+
+    @Override public String soundSource() { return "hostile"; }
+
     @Override protected String getHurtSound(Damage source) { return "entity.ender_dragon.hurt"; }
 
     @Override public boolean removeWhenFarAway(double distSqr) { return false; }

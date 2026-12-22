@@ -178,6 +178,21 @@
 | `BrewingStandFuelEvent` | `SERVER_DRIVEN` | - | 블레이즈 가루, 연료 |
 | `PrepareItemEnchantEvent` | `SERVER_DRIVEN` | - | 제안 세 칸이 모두 비고, 재료는 그대로 |
 | `EnchantItemEvent` | `SERVER_DRIVEN` | - | 아이템, 청금석, 경험 레벨, 마법 부여 시드 |
+| `EntityUnleashEvent` | `SERVER_DRIVEN` | - | 끈 아이템을 떨구는지. 붙잡은 쪽이나 묶인 쪽이 없어진 때와 다른 차원으로 옮긴 때는 Paper 처럼 취소해도 풀린다 |
+| `PlayerLeashEntityEvent` | `SERVER_DRIVEN` | - | (없음, 플레이어의 클라이언트에 끈 상태와 창을 다시 보낸다) |
+| `EntityPortalEnterEvent` | `SERVER_DRIVEN` | - | 그 틱에 닿지 않은 것으로 친다(플레이어의 화면 일렁임은 클라이언트가 스스로 그린다) |
+| `EntityPortalReadyEvent` | `SERVER_DRIVEN` | - | 대기를 처음부터 다시 센다. 막혀도 재사용 대기가 걸려, 플레이어가 아닌 엔티티는 문에서 벗어났다가 다시 들어와야 한다(Paper 와 같음) |
+| `PlayerInteractAtEntityEvent` | `CLIENT_PREDICTED` | 그 손 칸 | 엔티티의 한 지점 클릭(갑옷 거치대 장비 등) |
+| `PlayerArmorStandManipulateEvent` | `CLIENT_PREDICTED` | 그 손 칸 | 거치대와 손의 아이템 맞바꾸기 |
+| `PlayerTrackEntityEvent` | `SERVER_DRIVEN` | - | 스폰 묶음을 보내지 않는다. 보는 사람 목록에는 남는다(Paper 와 같음) |
+| `EntityAirChangeEvent` | `SERVER_DRIVEN` | 남은 공기 | 공기 양 |
+| `PlayerPickupArrowEvent` | `SERVER_DRIVEN` | - | 화살 줍기 |
+| `VillagerAcquireTradeEvent` | `SERVER_DRIVEN` | - | 그 거래 하나. 다른 거래로 메우지 않는다(Paper 와 같음) |
+| `VillagerReplenishTradeEvent` | `SERVER_DRIVEN` | - | 그 거래의 사용 횟수 되돌리기 |
+| `PreCreatureSpawnEvent` | `SERVER_DRIVEN` | - | 몹 한 마리. setAbortSpawn 이면 이번 무리 전체 |
+| `PreSpawnerSpawnEvent` | `SERVER_DRIVEN` | - | 스포너의 한 마리. 다음 주기는 그대로 기다린다 |
+| `PhantomPreSpawnEvent` | `SERVER_DRIVEN` | - | 팬텀 한 마리. setAbortSpawn 이면 이번 무리 전체 |
+| `EntityMoveEvent` | `SERVER_DRIVEN` | - | 그 틱의 이동(틱 시작의 자리로 되돌린다) |
 | `EntityMountEvent` | `SERVER_DRIVEN` | - | 타는 상태(탈 수 없다) |
 | `EntityDismountEvent` | `SERVER_DRIVEN` | - | 타는 상태(자발적 하차만 취소 가능, 죽음·강제 하차는 취소할 수 없다) |
 | `VehicleEnterEvent` | `SERVER_DRIVEN` | - | 타는 상태 |

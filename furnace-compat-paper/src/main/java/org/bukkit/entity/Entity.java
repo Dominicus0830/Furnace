@@ -374,4 +374,54 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     @org.jetbrains.annotations.Nullable
     @org.jetbrains.annotations.ApiStatus.Experimental
     EntitySnapshot createSnapshot();
+
+    /** 같은 상태의 새 엔티티를 만든다(새 UUID, 월드에는 아직 없다 — {@link #spawnAt} 으로 넣는다). */
+    @org.jetbrains.annotations.ApiStatus.Experimental
+    @org.jetbrains.annotations.NotNull
+    Entity copy();
+
+    /** 같은 상태의 새 엔티티를 그 자리에 넣는다(스폰 이유 CUSTOM). */
+    @org.jetbrains.annotations.ApiStatus.Experimental
+    @org.jetbrains.annotations.NotNull
+    Entity copy(@org.jetbrains.annotations.NotNull Location to);
+
+    /** 이 엔티티의 NBT 글(위치·UUID 는 뺀다). 저장할 수 없는 엔티티는 null. */
+    @org.jetbrains.annotations.ApiStatus.Experimental
+    @org.jetbrains.annotations.Nullable
+    String getAsString();
+
+    // ---- Paper: 스폰·겹침·소리·이름
+
+    /** {@link #spawnAt(Location, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason)} 의 DEFAULT 이유. */
+    default boolean spawnAt(@org.jetbrains.annotations.NotNull Location location) {
+        return spawnAt(location, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT);
+    }
+
+    /** {@code World#createEntity}·{@link #copy()} 로 만든 엔티티를 그 자리에 넣는다. 이미 월드에 있거나 스폰이 취소되면 false. */
+    boolean spawnAt(@org.jetbrains.annotations.NotNull Location location, @org.jetbrains.annotations.NotNull org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason);
+
+    /** 발을 그 자리에 두면 블록·단단한 엔티티에 걸리는가(이 엔티티의 월드에서 본다). */
+    boolean collidesAt(@org.jetbrains.annotations.NotNull Location location);
+
+    /** 이 엔티티가 그 상자를 차지한다면 걸리는가. */
+    boolean wouldCollideUsing(@org.jetbrains.annotations.NotNull org.bukkit.util.BoundingBox boundingBox);
+
+    /** 이 엔티티가 맞는 흔들림을 그 플레이어들에게만 보낸다. 자기 자신은 넣을 수 없다. */
+    void broadcastHurtAnimation(@org.jetbrains.annotations.NotNull java.util.Collection<Player> players);
+
+    /** 헤엄칠 때 나는 소리. */
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.Sound getSwimSound();
+
+    /** 물에 천천히 들어갈 때 나는 소리. */
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.Sound getSwimSplashSound();
+
+    /** 물에 빠르게 들어갈 때 나는 소리. */
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.Sound getSwimHighSpeedSplashSound();
+
+    /** 메인 점수판 팀의 접두사·접미사·색을 입힌 이름. */
+    @org.jetbrains.annotations.NotNull
+    net.kyori.adventure.text.Component teamDisplayName();
 }

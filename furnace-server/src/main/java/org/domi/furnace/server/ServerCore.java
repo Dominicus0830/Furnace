@@ -1848,24 +1848,27 @@ public final class ServerCore {
         public org.domi.furnace.server.entity.PlayerVitals.DeathOutcome death(Player player, Text message, boolean keepInventory,
                                                                               java.util.List<org.domi.furnace.server.entity.ItemStack> drops, int droppedExp,
                                                                               float maxHealth,
-                                                                              org.domi.furnace.server.entity.damage.DeathSource killing) {
+                                                                              org.domi.furnace.server.entity.damage.DeathSource killing,
+                                                                              org.domi.furnace.api.event.entity.DeathSound sound) {
             var events = events();
             if (!events.hasSubscribers(org.domi.furnace.api.event.player.PlayerDeathEvent.class)) {
-                return org.domi.furnace.server.entity.PlayerVitals.DeathOutcome.unchanged(message, keepInventory, drops, droppedExp);
+                return org.domi.furnace.server.entity.PlayerVitals.DeathOutcome.unchanged(message, keepInventory, drops, droppedExp, sound);
             }
             // 플러그인이 건드리지 않은 아이템은 변환 없이 원래 스택으로 되돌려 쓴다(API 값으로 한 번 갔다 오면 달라질 수 있는 컴포넌트 보호)
             var conv = new org.domi.furnace.server.plugin.ApiDrops(drops, world.itemRegistry());
-            var ev = events.call(new org.domi.furnace.api.event.player.PlayerDeathEvent(pluginHost.player(player), message, keepInventory, conv.api(),
+            var made = new org.domi.furnace.api.event.player.PlayerDeathEvent(pluginHost.player(player), message, keepInventory, conv.api(),
                     droppedExp, maxHealth).withKillingDamage(pluginHost.gameEvents() instanceof org.domi.furnace.server.plugin.PluginGameEvents pg
-                            ? pg.killingDamage(killing, player.dimension()) : org.domi.furnace.api.event.entity.KillingDamage.GENERIC));
+                            ? pg.killingDamage(killing, player.dimension()) : org.domi.furnace.api.event.entity.KillingDamage.GENERIC);
+            made.deathSound(sound);
+            var ev = events.call(made);
             if (ev.isCancelled()) {
                 return new org.domi.furnace.server.entity.PlayerVitals.DeathOutcome(message, keepInventory, keepInventory, drops, droppedExp,
-                        0, 0, 0, java.util.List.of(), true, true, ev.reviveHealth());
+                        0, 0, 0, java.util.List.of(), true, true, ev.reviveHealth(), ev.deathSound());
             }
             var finalDrops = conv.back(ev.drops(), "PlayerDeathEvent");
             var keep = conv.values(ev.itemsToKeep(), "PlayerDeathEvent getItemsToKeep");
             return new org.domi.furnace.server.entity.PlayerVitals.DeathOutcome(ev.deathMessage(), ev.keepInventory(), ev.keepLevel(),
-                    finalDrops, ev.droppedExp(), ev.newExp(), ev.newLevel(), ev.newTotalExp(), keep, ev.shouldDropExperience(), false, ev.reviveHealth());
+                    finalDrops, ev.droppedExp(), ev.newExp(), ev.newLevel(), ev.newTotalExp(), keep, ev.shouldDropExperience(), false, ev.reviveHealth(), ev.deathSound());
         }
         public boolean allowGameModeChange(Player player, org.domi.furnace.server.world.GameMode mode,
                                            org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause cause, java.util.function.Consumer<Text> onCancel) {
@@ -1914,6 +1917,10 @@ public final class ServerCore {
         public boolean withinBorder(int x, int z) { return border.isWithinBounds(x, z); }
         public double[] borderBounds() { return bounds(border); }
         public double[] borderBoundsOf(String dimension) { return bounds(borderOf(dimension)); }
+        public org.domi.furnace.server.world.DimensionType dimensionTypeOf(String dimension) {
+            var w = world.otherWorld(dimension);
+            return w != null ? w.dimensionType() : org.domi.furnace.server.world.DimensionType.byLevelKey(dimension);
+        }
         public boolean isRaining() { return clock.isRaining(); }
         public boolean isThundering() { return clock.isThundering(); }
         public float rainLevel() { return clock.rainLevel(); }

@@ -185,4 +185,16 @@ public interface LivingValues extends EntityValues {
 
     /** Paper attack(Entity): 플레이어는 근접 공격(Player.attack), 몹은 doHurtTarget, 그 밖은 아무 일도 없다. 같은 월드에서 못 찾으면 아무 일도 없다. */
     default void attack(java.util.UUID target) { throw new UnsupportedOperationException("attack"); }
+
+    /**
+     * 밀림 예외 목록(Paper getCollidableExemptions)의 사본. 저장되지 않는다. 둘 중 한쪽 목록에 상대가 있으면 서로 밀지 않는다.
+     * {@code isCollidable} 이 꺼진 엔티티는 목록과 상관없이 밀리지 않는다.
+     */
+    default java.util.Set<java.util.UUID> collisionExemptions() { throw new UnsupportedOperationException("collisionExemptions"); }
+
+    /** 밀림 예외 목록에 other 를 넣거나(true) 뺀다(false). 다음 틱부터 듣는다. 목록이 바뀌었으면 true. */
+    default boolean setCollisionExempt(java.util.UUID other, boolean exempt) { throw new UnsupportedOperationException("setCollisionExempt"); }
+
+    /** 마지막으로 맞은 방향(도, 바닐라 getHurtDir). 플레이어만 값이 있고 그 밖은 0. */
+    default float hurtDirection() { return 0.0F; }
 }

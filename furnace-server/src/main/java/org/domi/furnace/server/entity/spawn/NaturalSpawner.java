@@ -277,6 +277,9 @@ public final class NaturalSpawner {
                     if (data == null) break;
                     groupSize = data.minCount() + rnd.nextInt(1 + data.maxCount() - data.minCount());
                 }
+                var pre = level.gameEvents().preCreatureSpawn(level.dimension(), x, y, z, data.type(), "NATURAL");   // Paper: 자리 검사보다 앞
+                if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.ABORT) return;
+                if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.SKIP) continue;
                 if (!isValidSpawnPositionForType(level, cat, data, pos, distSqr, biome) || !state.canSpawn(data.type(), pos, level, cx, cz)
                         || !state.filtersAllow(cat, data.type(), level, pos, player)) continue;
                 Mob mob = getMobForSpawn(level, data.type());

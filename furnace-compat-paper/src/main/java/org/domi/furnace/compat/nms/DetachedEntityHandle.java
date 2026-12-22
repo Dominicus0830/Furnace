@@ -351,7 +351,9 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         for (String n : new String[] {"onGround", "inWater", "inRain", "inBubbleColumn", "inLava", "underWater", "inPowderSnow", "ticksLived", "fallDistance", "portalCooldown",
                 "ticksFrozen", "entitySpawnReason", "spawnOrigin", "spawnOriginWorld", "freezeLocked", "fireImmuneTicks", "visualFire", "persistent", "bbWidth", "bbHeight", "motionDirection", "sneaking", "ignoresPistonPush", "isInvisible"}) POLICY.put(ev + n, Policy.READ);
         for (String n : new String[] {"setTicksLived", "setFallDistance", "setPortalCooldown", "setTicksFrozen", "setFreezeLocked", "setVisualFire", "setInvisible", "setPersistent",
-                "setRotation", "setSneaking", "playEntityEvent"}) POLICY.put(ev + n, Policy.WRITE);
+                "setRotation", "setSneaking", "playEntityEvent", "playTakenBy"}) POLICY.put(ev + n, Policy.WRITE);
+        for (String n : new String[] {"swimSound", "swimSplashSound", "swimHighSpeedSplashSound", "teamDisplayName"}) POLICY.put(ev + n, Policy.READ);
+        for (String n : new String[] {"collidesAt", "collidesIn"}) POLICY.put(ev + n, Policy.OVERRIDE);
         String lvk = "LivingValues#";
         for (String n : new String[] {"air", "maxAir", "noDamageTicks", "maxNoDamageTicks", "lastDamage", "killer", "gliding", "swimming", "sleeping", "climbing", "jumping",
                 "canPickupItems", "canBreatheUnderwater", "shieldBlockingDelay", "frictionState", "usingItem", "blocking",
@@ -370,7 +372,8 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         for (String n : new String[] {"setSmall", "setMarker", "setArms", "setBasePlate", "setInvisible", "setPose", "setDisabledSlots", "setCanMove", "setCanTick"}) {
             POLICY.put(as + n, Policy.WRITE);
         }
-        POLICY.put(lvk + "absorption", Policy.READ);
+        for (String n : new String[] {"absorption", "collisionExemptions", "hurtDirection"}) POLICY.put(lvk + n, Policy.READ);
+        POLICY.put(lvk + "setCollisionExempt", Policy.WRITE);
         for (String n : new String[] {"hurt", "heal", "setAbsorption", "swing", "playHurtAnimation", "attack"}) POLICY.put(lvk + n, Policy.WRITE);
         String ms = "MobState#";
         for (String n : new String[] {"aware", "aggressive", "leftHanded", "sunBurnTick", "headRotSpeed", "maxHeadXRot", "experienceReward", "ageable", "age",
@@ -505,6 +508,9 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                     return DetachedEntityHandle.this.isValid();
                 case "location":
                     return DetachedEntityHandle.this.location();
+                case "collidesAt", "collidesIn":   // 월드 밖 세션에는 블록이 없어 늘 "안 걸림" 이 된다
+                    if (src.target() == null) throw unsupported("Entity collision checks");
+                    return onTarget(src.target(), path, false);
                 case "remove": {
                     Entity t = src.target();
                     if (t != null) return onTarget(t, path, true);

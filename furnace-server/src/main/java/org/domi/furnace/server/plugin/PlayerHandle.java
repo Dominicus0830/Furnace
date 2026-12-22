@@ -1881,7 +1881,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public int air() { return p.vitals().air(); }
 
     @Override
-    public void setAir(int ticks) { p.vitals().setAir(ticks); }
+    public void setAir(int ticks) { p.vitals().changeAir(ticks); }
 
     @Override
     public void knockback(double strength, double x, double z) { onOwner(() -> { p.knockback(strength, x, z); return null; }); }
@@ -2098,6 +2098,80 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         var pkt = new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), event);
         p.send(pkt);
         p.vitals().broadcastToTrackers(pkt);
+    }
+
+    @Override
+    public java.util.Set<java.util.UUID> collisionExemptions() { return p.collisionExemptions(); }
+
+    @Override
+    public boolean setCollisionExempt(java.util.UUID other, boolean exempt) { return p.setCollisionExempt(other, exempt); }
+
+    @Override
+    public float hurtDirection() { return p.vitals().hurtDir(); }
+
+    @Override
+    public void setHurtDirection(float direction) { p.vitals().setHurtDir(direction); }
+
+    @Override
+    public boolean collidesAt(double x, double y, double z) {
+        double hw = p.bbWidth() / 2.0;   // EntityDimensions.makeBoundingBox
+        return collidesIn(new org.domi.furnace.api.world.Aabb(x - hw, y, z - hw, x + hw, y + p.bbHeight(), z + hw));
+    }
+
+    /** 블록과 엔티티를 읽으므로 플레이어를 가진 region 스레드에서만. */
+    @Override
+    public boolean collidesIn(org.domi.furnace.api.world.Aabb b) {
+        if (!p.isOnOwnerThread()) throw new org.domi.furnace.api.concurrent.ThreadOwnershipException(
+                "Player.collidesIn can only be used from the region thread that owns the player (current thread: " + Thread.currentThread().getName() + ")");
+        var level = p.currentLevel;
+        return level != null && !level.noCollision(p, new org.domi.furnace.server.entity.AABB(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()));
+    }
+
+    /** 바닐라 Player.getSwimSound·getSwimSplashSound·getSwimHighSpeedSplashSound. */
+    @Override
+    public String swimSound() { return "minecraft:entity.player.swim"; }
+
+    @Override
+    public String swimSplashSound() { return "minecraft:entity.player.splash"; }
+
+    @Override
+    public String swimHighSpeedSplashSound() { return "minecraft:entity.player.splash.high_speed"; }
+
+    @Override
+    public org.domi.furnace.api.text.Text teamDisplayName() { return p.displayName(); }
+
+    /** 바닐라 LivingEntity.take 는 아이템·화살·경험치 구슬만 — 플레이어가 주워지는 일은 없다. */
+    @Override
+    public void playTakenBy(int takerId, int amount) {}
+
+    /** Paper CraftPlayer.setRotation: 그 방향의 아주 먼 곳을 눈으로 바라보게 한다(클라이언트가 고개를 돌린다). */
+    @Override
+    public void setRotation(float yaw, float pitch) {
+        double ry = Math.toRadians(yaw), rp = Math.toRadians(pitch), xz = Math.cos(rp);   // Bukkit Location.getDirection
+        lookAt(p.x() - xz * Math.sin(ry) * 9999999, p.eyeY() - Math.sin(rp) * 9999999, p.z() + xz * Math.cos(ry) * 9999999, true, -1, false);
+    }
+
+    /** Paper CraftHumanEntity.fireworkBoost: 붙은 폭죽을 만들어 CUSTOM 이유로 넣는다. */
+    @Override
+    public java.util.Optional<org.domi.furnace.api.entity.Entity> fireworkBoost(org.domi.furnace.api.item.ItemStack firework) {
+        var item = ApiConvert.item(firework);
+        if (!"minecraft:firework_rocket".equals(firework.type())) throw new IllegalArgumentException("firework must be of type minecraft:firework_rocket");
+        if (!p.isOnOwnerThread()) throw new org.domi.furnace.api.concurrent.ThreadOwnershipException(
+                "Player.fireworkBoost can only be used from the region thread that owns the player (current thread: " + Thread.currentThread().getName() + ")");
+        var level = p.currentLevel;
+        if (level == null) return java.util.Optional.empty();
+        var rocket = new org.domi.furnace.server.entity.FireworkRocketEntity(level, level.nextEntityId(), item, p);
+        rocket.spawnReason("CUSTOM");
+        return level.addFreshEntity(rocket) ? java.util.Optional.of(EntityHandle.of(host, rocket)) : java.util.Optional.empty();
+    }
+
+    @Override
+    public void startSpinAttack(int ticks, float damage, org.domi.furnace.api.item.ItemStack weapon) {
+        var item = ApiConvert.item(weapon);
+        onOwner(() -> {
+            p.startAutoSpinAttack(ticks, damage, item);
+            return null;
+        });
     }
 
     /** Paper: Player.attack(target) — 바닐라 근접 공격(공격 충전·치명타·휩쓸기·무기 내구). */
