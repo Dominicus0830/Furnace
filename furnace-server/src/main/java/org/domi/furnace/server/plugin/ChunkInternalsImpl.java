@@ -278,6 +278,16 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public Object raidCallNow(org.domi.furnace.api.world.RaidAccess raid, ChunkInternals.RaidCall c) {
+        return RaidCalls.call(((RaidAccessImpl) raid).raid(), c);
+    }
+
+    @Override
+    public org.domi.furnace.api.world.RaidInfo raidStartNow(org.domi.furnace.api.world.World world, java.util.UUID player, BlockPos pos) {
+        return handle(world).raidStartNow(player, pos);
+    }
+
+    @Override
     public ChunkInternals.ChunkStructures chunkStructuresNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
         ChunkColumn col = column(world, chunkX, chunkZ, "ChunkAccess#getAllStarts");
         if (col == null) return null;
@@ -1175,10 +1185,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
                         (pp, can) -> pp.processPlayerPortalTeleportation(sp.currentLevel, sp.vitals().invulnerableAbility(), can));
             }
             if (edit instanceof EntityEdit.GetNamedField g) {
-                return PlayerNamedFields.read(org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class), g.key());
+                Object v = PlayerNamedFields.read(org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class), g.key());
+                return v instanceof org.domi.furnace.server.entity.damage.DamageSource d ? hurtOf(host, d) : v;
             }
             if (edit instanceof EntityEdit.SetNamedField f) {
-                PlayerNamedFields.write(org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class), f.key(), f.value());
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                PlayerNamedFields.write(sp, f.key(), f.value() instanceof org.domi.furnace.api.internal.EntityOverrides.Hurt h ? damageSourceOf(sp.currentLevel, h) : f.value());
                 return null;
             }
             if (edit instanceof EntityEdit.SaveAdditional) {
@@ -1270,7 +1282,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return readField(e, g.field());
             }
             case EntityEdit.GetNamedField g -> {
-                return NamedEntityFields.read(e, g.key());
+                Object v = NamedEntityFields.read(e, g.key());
+                return v instanceof org.domi.furnace.server.entity.damage.DamageSource d ? hurtOf(host, d) : v;
             }
             case EntityEdit.GetRandom g -> {
                 return new ServerEntityRandom(e.random());
@@ -1652,6 +1665,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public String vanillaClass(Object goal) { return GoalClasses.vanillaName(goal0(goal).getClass()); }
 
         @Override
+        public Object heldGoal(String key) {
+            check();
+            return NamedEntityFields.goal(mob, key);
+        }
+
+        @Override
+        public void holdGoal(String key, Object goal) {
+            check();
+            NamedEntityFields.goal(mob, key, goal == null ? null : goal0(goal));
+        }
+
+        @Override
         public String goalName(Object goal) {
             org.domi.furnace.server.entity.ai.Goal g = goal0(goal);
             if (g instanceof CompatGoal) return null;
@@ -1993,7 +2018,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.StopUsingItem u -> living(e, "stopUsingItem").stopUsingItem();
             case EntityEdit.AnimateHurt h -> living(e, "animateHurt").animateHurt();
             case EntityEdit.SetField f -> writeField(e, f);
-            case EntityEdit.SetNamedField f -> NamedEntityFields.write(e, f.key(), f.value());
+            case EntityEdit.SetNamedField f -> NamedEntityFields.write(e, f.key(), f.value() instanceof org.domi.furnace.api.internal.EntityOverrides.Hurt h ? damageSourceOf(e.level(), h) : f.value());
             case EntityEdit.ReadAdditional r -> e.additionalSaveData((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(r.tag())));
             default -> throw new IllegalArgumentException("not a setter: " + op);
         }
@@ -2327,18 +2352,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
             return;   // 이미 지워졌다 — 바닐라도 다시 지우면 아무 일 없다
         }
         if (internal instanceof org.domi.furnace.server.entity.Entity e) e.discard();
-    }
-
-    @Override
-    public org.domi.furnace.api.packet.Packet decodeClientboundBody(String wireName, byte[] body) {
-        String name = wireName.indexOf(':') < 0 ? "minecraft:" + wireName : wireName;
-        org.domi.furnace.api.packet.PacketType<?> type = org.domi.furnace.api.packet.PacketTypes.byName(org.domi.furnace.api.packet.PacketDirection.CLIENTBOUND, name);
-        if (type == null) throw new IllegalArgumentException("unknown clientbound packet: " + name);
-        var codec = host.packetsImpl().codec();
-        if (!codec.readable(type)) throw new IllegalArgumentException("the content of " + name + " cannot be read by this server version");
-        int[] ids = codec.ids(type);
-        if (ids.length == 0) throw new IllegalArgumentException(name + " is not a play packet of this protocol version");
-        return codec.decode(type, ids[0], io.netty.buffer.Unpooled.wrappedBuffer(body));
     }
 
     @Override
@@ -2856,6 +2869,31 @@ final class ChunkInternalsImpl implements ChunkInternals {
     /** 서버가 만든 피해의 원래 값(걸개 → 플러그인 → super.hurt 로 돌아올 때 그대로 쓴다). */
     private record HurtOrigin(String type, org.domi.furnace.server.entity.Entity.Damage source, org.domi.furnace.server.entity.Targetable attacker,
                               org.domi.furnace.server.entity.Entity direct, org.domi.furnace.server.entity.damage.DamageSource positioned) {}
+
+    /** 서버 피해 원인 → 호환 계층이 바닐라 DamageSource 로 만들 재료(양은 없다). */
+    private static org.domi.furnace.api.internal.EntityOverrides.Hurt hurtOf(PluginHost host, org.domi.furnace.server.entity.damage.DamageSource d) {
+        return new org.domi.furnace.api.internal.EntityOverrides.Hurt(typeKey(d.type().key()), 0.0F, riderApi(host, d.causing()), riderApi(host, d.direct()),
+                d.position() == null ? null : d.position().clone(), d);
+    }
+
+    /** {@link #hurtOf} 의 반대: 서버가 준 값이면 그 서버 값 그대로, 아니면 이 레벨에서 엔티티를 찾는다. */
+    private static org.domi.furnace.server.entity.damage.DamageSource damageSourceOf(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.api.internal.EntityOverrides.Hurt h) {
+        if (h.origin() instanceof org.domi.furnace.server.entity.damage.DamageSource d) return d;
+        return new org.domi.furnace.server.entity.damage.DamageSource(org.domi.furnace.server.entity.damage.DamageType.byKey(h.type()),
+                riderIn(level, h.causing()), riderIn(level, h.direct()), h.position());
+    }
+
+    private static org.domi.furnace.server.entity.Rider riderIn(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.api.entity.Entity who) {
+        if (who == null) return null;
+        Object t = level.getTargetableByUuid(who.uniqueId());
+        if (t == null) t = level.entities().get(who.uniqueId());
+        if (t instanceof org.domi.furnace.server.entity.Rider r) return r;
+        throw new IllegalArgumentException("the damage source names entity " + who.uniqueId() + ", which is not in this region");
+    }
+
+    private static org.domi.furnace.api.entity.Entity riderApi(PluginHost host, org.domi.furnace.server.entity.Rider r) {
+        return r instanceof org.domi.furnace.server.entity.Player p ? host.player(p) : r instanceof org.domi.furnace.server.entity.Entity e ? EntityHandle.of(host, e) : null;
+    }
 
     private static String typeKey(String type) { return type.indexOf(':') < 0 ? "minecraft:" + type : type; }
 

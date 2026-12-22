@@ -107,6 +107,21 @@ public class ArmorStand extends LivingEntity {
 
     public boolean canUseSlot(EquipmentSlot slot) { return slot != EquipmentSlot.BODY; }
 
+    // ------------------------------------------------------------------ 투명
+
+    /** 바닐라 ArmorStand.invisible: 마지막으로 정한 투명 — 효과가 바뀌어도 거치대는 투명 효과가 아니라 이 값으로 돌아간다. */
+    private boolean invisible;
+
+    @Override
+    public void setInvisible(boolean v) {
+        invisible = v;
+        super.setInvisible(v);
+    }
+
+    /** ArmorStand.updateInvisibilityStatus: 투명 효과·효과 입자를 보지 않는다. */
+    @Override
+    protected void updateInvisibilityStatus() { setInvisible(invisible); }
+
     // ------------------------------------------------------------------ 플래그
 
     private boolean flag(int f) { return ((Byte) entityData.get(DATA_CLIENT_FLAGS) & f) != 0; }

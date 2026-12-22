@@ -27,6 +27,9 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     private final PluginHost host;
     private final World world;
 
+    @Override
+    public void enableSpawnChunks() { world.enableSpawnChunks(); }
+
     private final SpawnPolicyImpl spawnPolicy;
 
     WorldHandle(PluginHost host, World world) {
@@ -1997,6 +2000,22 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         Region r = ownedRegion(pos, "Raids#getNearbyRaid(" + pos + ")");
         if (r == null || r.level() == null) return null;
         var raid = r.level().raids().getNearbyRaid(new Pos(pos.x(), pos.y(), pos.z()), distSqr);
+        return raid == null ? null : toApi(raid);
+    }
+
+    /** 호환 계층(NMS Raids#createOrExtendRaid, player 가 null 이면 getOrCreateRaid 의 "이미 있는 습격" 갈래): 그 칸의 소유 스레드에서. */
+    org.domi.furnace.api.world.RaidInfo raidStartNow(java.util.UUID player, BlockPos pos) {
+        var level = ownedLevelAt(pos, "Raids#createOrExtendRaid(" + pos + ")");
+        if (level == null) throw new IllegalStateException("no loaded chunk at " + pos);
+        Pos p = new Pos(pos.x(), pos.y(), pos.z());
+        if (player == null) {
+            var there = level.raids().getRaidAt(p);
+            if (there == null) throw new IllegalStateException("no raid at " + pos + " (a raid outside the raid list has no server value)");
+            return toApi(there);
+        }
+        var who = level.playerByUuid(player);
+        if (who == null) throw new IllegalStateException("player " + player + " is not in the region of " + pos);
+        var raid = level.raids().createOrExtendRaid(who, p);
         return raid == null ? null : toApi(raid);
     }
 

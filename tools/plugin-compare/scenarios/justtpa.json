@@ -1,0 +1,20 @@
+{
+  "name": "justtpa",
+  "plugins": ["justtpa"],
+  "steps": [
+    {"join": "Other", "wait": 3000},
+    {"console": "op Tester"},
+    {"console": "tp Other 20.5 -60 20.5"},
+    {"chat": "/tpa Other", "wait": 2500},
+    {"chat": "/tpaccept", "bot": "Other", "wait": 7000},
+    {"console": "tp Tester 0.5 -60 0.5"},
+    {"chat": "/tpahere Other", "wait": 2500},
+    {"chat": "/tpadeny", "bot": "Other", "wait": 3000},
+    {"chat": "/tpa Other"},
+    {"chat": "/tpacancel"},
+    {"chat": "/tpareturn", "wait": 6000},
+    {"chat": "/tpa Nobody"},
+    {"chat": "/tpa Tester"},
+    {"chat": "/tpareload"}
+  ]
+}

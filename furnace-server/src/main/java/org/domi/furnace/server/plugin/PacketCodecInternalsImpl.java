@@ -37,11 +37,13 @@ final class PacketCodecInternalsImpl implements PacketCodecInternals {
     }
 
     @Override
-    public Packet decode(PacketDirection direction, int id, byte[] body) {
+    public Decoded decode(PacketDirection direction, int id, byte[] body) {
         ProtocolCodec c = codec.get();
         PacketType<?> t = type(c, direction, id);
         if (t == null) throw new IllegalArgumentException("unknown packet id " + id + " (" + direction + ")");
         if (!c.readable(t)) throw new IllegalArgumentException("the content of " + t + " cannot be read by this server version");
-        return c.decode(t, id, Unpooled.wrappedBuffer(body));
+        ByteBuf in = Unpooled.wrappedBuffer(body);
+        Packet packet = c.decode(t, id, in);
+        return new Decoded(packet, in.readerIndex());
     }
 }

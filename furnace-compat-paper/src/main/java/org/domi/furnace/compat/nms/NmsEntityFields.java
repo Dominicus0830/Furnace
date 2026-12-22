@@ -216,10 +216,10 @@ public final class NmsEntityFields {
     }
 
     /** Paper {@code Mob.handItems}(final): 손 2칸 — 서버 몹의 장비 칸에 묶인 목록(몹마다 같은 객체). */
-    public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> handItems(net.minecraft.world.entity.Mob self) { return self.furnaceEquipmentField(true); }
+    public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> handItems(net.minecraft.world.entity.Mob self) { return self.furnaceEquipmentField(0); }
 
     /** Paper {@code Mob.armorItems}(final): 방어구 4칸(발·다리·가슴·머리) — 서버 몹의 장비 칸에 묶인 목록. */
-    public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> armorItems(net.minecraft.world.entity.Mob self) { return self.furnaceEquipmentField(false); }
+    public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> armorItems(net.minecraft.world.entity.Mob self) { return self.furnaceEquipmentField(1); }
 
     /** Paper {@code Mob.bodyArmorDropChance}(protected float): 서버 몹의 동물 갑옷 드롭 확률. */
     public static float bodyArmorDropChance(net.minecraft.world.entity.Mob self) { return (Float) self.furnaceField("Mob#bodyArmorDropChance", EntityField.BODY_ARMOR_DROP_CHANCE); }
@@ -678,6 +678,108 @@ public final class NmsEntityFields {
         self.furnaceSetNamedField(key, key, value == null ? null : value.name());
     }
 
+    /** NmsEntityServerFields 의 BlockPos 필드 읽기(null 이면 null). */
+    public static net.minecraft.core.BlockPos namedBlockPos(net.minecraft.world.entity.Entity self, String key) {
+        var p = (org.domi.furnace.api.world.BlockPos) self.furnaceNamedField(key, key);
+        return p == null ? null : new net.minecraft.core.BlockPos(p.x(), p.y(), p.z());
+    }
+
+    /** NmsEntityServerFields 의 BlockPos 필드 쓰기. */
+    public static void setNamedBlockPos(net.minecraft.world.entity.Entity self, String key, net.minecraft.core.BlockPos value) {
+        self.furnaceSetNamedField(key, key, value == null ? null : new org.domi.furnace.api.world.BlockPos(value.getX(), value.getY(), value.getZ()));
+    }
+
+    /** NmsEntityServerFields 의 Vec3 필드 읽기. */
+    public static net.minecraft.world.phys.Vec3 namedVec3(net.minecraft.world.entity.Entity self, String key) {
+        double[] v = (double[]) self.furnaceNamedField(key, key);
+        return v == null ? null : new net.minecraft.world.phys.Vec3(v[0], v[1], v[2]);
+    }
+
+    /** NmsEntityServerFields 의 Vec3 필드 쓰기. */
+    public static void setNamedVec3(net.minecraft.world.entity.Entity self, String key, net.minecraft.world.phys.Vec3 value) {
+        self.furnaceSetNamedField(key, key, new double[] {value.x, value.y, value.z});
+    }
+
+    /** NmsEntityServerFields 의 Direction 필드 읽기: 서버는 방향을 바닐라 3D 번호(0~5, 없으면 -1)로 든다. */
+    public static net.minecraft.core.Direction namedDirection(net.minecraft.world.entity.Entity self, String key) {
+        int d = (Integer) self.furnaceNamedField(key, key);
+        return d < 0 ? null : net.minecraft.core.Direction.from3DDataValue(d);
+    }
+
+    public static void setNamedDirection(net.minecraft.world.entity.Entity self, String key, net.minecraft.core.Direction value) {
+        self.furnaceSetNamedField(key, key, value == null ? -1 : value.get3DDataValue());
+    }
+
+    /**
+     * NmsEntityServerFields 의 DamageSource 필드 읽기: 서버 피해 원인(종류·원인·직접·위치)으로 만든 새 객체, 없으면 null. 월드 밖 엔티티는 넣은 값이 없다(null).
+     * 차이: Paper 는 맞을 때의 그 객체를 돌려준다(== 비교는 다르다).
+     */
+    public static net.minecraft.world.damagesource.DamageSource namedDamageSource(net.minecraft.world.entity.Entity self, String key) {
+        var h = (org.domi.furnace.api.internal.EntityOverrides.Hurt) self.furnaceNamedField(key, key);
+        return h == null ? null : NmsEntityOverrides.sourceOf(h);
+    }
+
+    /** NmsEntityServerFields 의 DamageSource 필드 쓰기: 원인·직접 엔티티는 이 region 이 보는 것만(아니면 UnsupportedNmsCall). */
+    public static void setNamedDamageSource(net.minecraft.world.entity.Entity self, String key, net.minecraft.world.damagesource.DamageSource value) {
+        var h = value == null ? null : NmsEntityOverrides.hurtOf(value, 0.0F);
+        if (h != null && (value.getEntity() != null && h.causing() == null || value.getDirectEntity() != null && h.direct() == null)) {
+            throw new UnsupportedNmsCall(key, "the damage source names an entity that is not in a world");
+        }
+        self.furnaceSetNamedField(key, key, h);
+    }
+
+    /**
+     * NmsEntityServerFields 의 목표 필드 읽기: 몹이 쥔 서버 목표의 shim(같은 서버 목표는 같은 객체, 없으면 null). 월드 밖 몹은 선택기에 든 목표만
+     * (선택기 밖의 목표는 넣을 때 짝지을 수 없어 UnsupportedNmsCall).
+     */
+    public static <G extends net.minecraft.world.entity.ai.goal.Goal> G namedGoal(net.minecraft.world.entity.Mob self, String key, Class<G> type) {
+        Object v = NmsGoals.onMob(self, key, g -> {
+            Object server = g.heldGoal(key);
+            return server == null ? null : NmsGoals.goalView(self, g, server);
+        }, box -> box.locked(key, g -> {
+            Object server = g.heldGoal(key);
+            if (server == null) return null;
+            NmsGoals.sandboxList(self, box, g, false);
+            NmsGoals.sandboxList(self, box, g, true);
+            if (g.view(server) instanceof net.minecraft.world.entity.ai.goal.Goal made) return made;
+            throw new UnsupportedNmsCall(key, "the mob is not in a world yet and this goal is not in its selectors");
+        }));
+        if (v != null && !type.isInstance(v)) throw new UnsupportedNmsCall(key, "the server goal is a " + v.getClass().getName());
+        return type.cast(v);
+    }
+
+    /** NmsEntityServerFields 의 목표 필드 쓰기: 이 몹으로 만든 목표만(월드 밖 몹은 UnsupportedNmsCall). */
+    public static void setNamedGoal(net.minecraft.world.entity.Mob self, String key, net.minecraft.world.entity.ai.goal.Goal value) {
+        NmsGoals.on(self, key, g -> {
+            try {
+                g.holdGoal(key, value == null ? null : NmsGoals.serverGoal(self, g, value));
+            } catch (IllegalArgumentException refused) {
+                throw new UnsupportedNmsCall(key, refused.getMessage());
+            }
+            return null;
+        });
+    }
+
+    /**
+     * NmsEntityServerFields 의 엔티티 필드 읽기: 서버 값의 UUID 를 이 월드에서 찾은 엔티티(없으면 null). 월드 밖 엔티티는 넣은 객체 그대로.
+     * 가리키던 엔티티가 이 월드에 더는 없으면 UnsupportedNmsCall(Paper 는 지워진 객체도 돌려준다 — 서버는 그 객체를 내보내지 않는다).
+     */
+    public static <E extends net.minecraft.world.entity.Entity> E namedEntity(net.minecraft.world.entity.Entity self, String key, Class<E> type) {
+        net.minecraft.world.entity.Entity[] held = new net.minecraft.world.entity.Entity[1];
+        if (self.furnaceDetachedRef(key, held)) return type.cast(held[0]);
+        Object id = self.furnaceNamedField(key, key);
+        if (id == null) return null;
+        var e = self.furnaceByUuid((java.util.UUID) id, key);
+        if (!type.isInstance(e)) throw new UnsupportedNmsCall(key, "the entity " + id + " is no longer in this level");
+        return type.cast(e);
+    }
+
+    /** NmsEntityServerFields 의 엔티티 필드 쓰기: 이 region 이 보는 엔티티만(아니면 UnsupportedNmsCall). 바닐라 대입처럼 값만 바꾼다. */
+    public static void setNamedEntity(net.minecraft.world.entity.Entity self, String key, net.minecraft.world.entity.Entity value) {
+        self.furnaceSetNamedField(key, key, value == null ? null : value.getUUID());
+        self.furnaceRememberDetachedRef(key, value);
+    }
+
     /** 명세 {@code 필드 => server ... write} 줄의 쓰기. */
     public static void setNamed(net.minecraft.world.entity.Entity self, String key, Object value) {
         self.furnaceSetNamedField(key, key, value);
@@ -738,6 +840,42 @@ public final class NmsEntityFields {
     public static boolean livingEntityDiscardFriction(net.minecraft.world.entity.LivingEntity self) { return (Boolean) named(self, "LivingEntity#discardFriction"); }
 
     public static void livingEntityDiscardFriction(net.minecraft.world.entity.LivingEntity self, boolean value) { setNamed(self, "LivingEntity#discardFriction", value); }
+
+    /** {@code ArmorStand.handItems}(final): 손 2칸 — 몹과 같은 묶인 목록. */
+    public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> armorStandHandItems(net.minecraft.world.entity.decoration.ArmorStand self) { return self.furnaceEquipmentField(0); }
+
+    /** {@code ArmorStand.armorItems}(final): 방어구 4칸(발·다리·가슴·머리). */
+    public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> armorStandArmorItems(net.minecraft.world.entity.decoration.ArmorStand self) { return self.furnaceEquipmentField(1); }
+
+    /** Paper {@code ArmorStand.noTickPoseDirty}: 틱을 끈 거치대의 자세를 나중에 보내려는 표시 — 여기서는 자세가 곧 동기화 칸이라 밀린 자세가 없다(늘 거짓, 쓰기는 할 일 없음). */
+    public static boolean armorStandNoTickPoseDirty(net.minecraft.world.entity.decoration.ArmorStand self) { return false; }
+
+    public static void armorStandNoTickPoseDirty(net.minecraft.world.entity.decoration.ArmorStand self, boolean value) {}
+
+    // 자세 필드 6개: 바닐라는 필드와 동기화 칸을 늘 함께 바꾸고 틱에서 칸 → 필드로 맞춘다 — 동기화 칸을 그대로 읽고 쓴다
+    public static net.minecraft.core.Rotations armorStandHeadPose(net.minecraft.world.entity.decoration.ArmorStand self) { return self.getEntityData().get(net.minecraft.world.entity.decoration.ArmorStand.DATA_HEAD_POSE); }
+
+    public static void armorStandHeadPose(net.minecraft.world.entity.decoration.ArmorStand self, net.minecraft.core.Rotations value) { self.getEntityData().set(net.minecraft.world.entity.decoration.ArmorStand.DATA_HEAD_POSE, java.util.Objects.requireNonNull(value, "value")); }
+
+    public static net.minecraft.core.Rotations armorStandBodyPose(net.minecraft.world.entity.decoration.ArmorStand self) { return self.getEntityData().get(net.minecraft.world.entity.decoration.ArmorStand.DATA_BODY_POSE); }
+
+    public static void armorStandBodyPose(net.minecraft.world.entity.decoration.ArmorStand self, net.minecraft.core.Rotations value) { self.getEntityData().set(net.minecraft.world.entity.decoration.ArmorStand.DATA_BODY_POSE, java.util.Objects.requireNonNull(value, "value")); }
+
+    public static net.minecraft.core.Rotations armorStandLeftArmPose(net.minecraft.world.entity.decoration.ArmorStand self) { return self.getEntityData().get(net.minecraft.world.entity.decoration.ArmorStand.DATA_LEFT_ARM_POSE); }
+
+    public static void armorStandLeftArmPose(net.minecraft.world.entity.decoration.ArmorStand self, net.minecraft.core.Rotations value) { self.getEntityData().set(net.minecraft.world.entity.decoration.ArmorStand.DATA_LEFT_ARM_POSE, java.util.Objects.requireNonNull(value, "value")); }
+
+    public static net.minecraft.core.Rotations armorStandRightArmPose(net.minecraft.world.entity.decoration.ArmorStand self) { return self.getEntityData().get(net.minecraft.world.entity.decoration.ArmorStand.DATA_RIGHT_ARM_POSE); }
+
+    public static void armorStandRightArmPose(net.minecraft.world.entity.decoration.ArmorStand self, net.minecraft.core.Rotations value) { self.getEntityData().set(net.minecraft.world.entity.decoration.ArmorStand.DATA_RIGHT_ARM_POSE, java.util.Objects.requireNonNull(value, "value")); }
+
+    public static net.minecraft.core.Rotations armorStandLeftLegPose(net.minecraft.world.entity.decoration.ArmorStand self) { return self.getEntityData().get(net.minecraft.world.entity.decoration.ArmorStand.DATA_LEFT_LEG_POSE); }
+
+    public static void armorStandLeftLegPose(net.minecraft.world.entity.decoration.ArmorStand self, net.minecraft.core.Rotations value) { self.getEntityData().set(net.minecraft.world.entity.decoration.ArmorStand.DATA_LEFT_LEG_POSE, java.util.Objects.requireNonNull(value, "value")); }
+
+    public static net.minecraft.core.Rotations armorStandRightLegPose(net.minecraft.world.entity.decoration.ArmorStand self) { return self.getEntityData().get(net.minecraft.world.entity.decoration.ArmorStand.DATA_RIGHT_LEG_POSE); }
+
+    public static void armorStandRightLegPose(net.minecraft.world.entity.decoration.ArmorStand self, net.minecraft.core.Rotations value) { self.getEntityData().set(net.minecraft.world.entity.decoration.ArmorStand.DATA_RIGHT_LEG_POSE, java.util.Objects.requireNonNull(value, "value")); }
 
     public static boolean armorStandCanTick(net.minecraft.world.entity.decoration.ArmorStand self) { return (Boolean) named(self, "ArmorStand#canTick"); }
 

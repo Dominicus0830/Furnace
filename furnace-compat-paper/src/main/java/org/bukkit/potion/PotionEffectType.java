@@ -72,7 +72,7 @@ public abstract class PotionEffectType implements Keyed {
         return t;
     }
 
-    protected PotionEffectType() {}
+    public PotionEffectType() {}
 
     /** 이 종류의 효과(즉시 효과는 지속시간 1). */
     public abstract PotionEffect createEffect(int duration, int amplifier);

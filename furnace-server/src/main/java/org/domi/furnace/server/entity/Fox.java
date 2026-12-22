@@ -36,7 +36,7 @@ public class Fox extends Animal {
 
     private final Predicate<Targetable> preyOrTurtle = t -> t instanceof Chicken || t instanceof Rabbit;
     private NearestAttackableTargetGoal landTargetGoal;
-    private NearestAttackableTargetGoal turtleTargetGoal;
+    private NearestAttackableTargetGoal turtleEggTargetGoal;
     private NearestAttackableTargetGoal fishTargetGoal;
     private float interestedAngle, interestedAngleO;
     float crouchAmount, crouchAmountO;
@@ -70,7 +70,7 @@ public class Fox extends Animal {
     @Override
     protected void registerGoals() {
         landTargetGoal = new NearestAttackableTargetGoal(this, Animal.class, 10, false, false, t -> t instanceof Chicken || t instanceof Rabbit);
-        turtleTargetGoal = new NearestAttackableTargetGoal(this, Turtle.class, 10, false, false, t -> t instanceof Turtle tt && tt.isBaby() && !tt.isInWater());
+        turtleEggTargetGoal = new NearestAttackableTargetGoal(this, Turtle.class, 10, false, false, t -> t instanceof Turtle tt && tt.isBaby() && !tt.isInWater());
         fishTargetGoal = new NearestAttackableTargetGoal(this, AbstractFish.class, 20, false, false, t -> t instanceof AbstractSchoolingFish);
         goalSelector.addGoal(0, new FoxFloatGoal());
         goalSelector.addGoal(0, new ClimbOnTopOfPowderSnowGoal(this));
@@ -239,16 +239,16 @@ public class Fox extends Animal {
 
     private void setTargetGoals() {
         targetSelector.removeGoal(landTargetGoal);
-        targetSelector.removeGoal(turtleTargetGoal);
+        targetSelector.removeGoal(turtleEggTargetGoal);
         targetSelector.removeGoal(fishTargetGoal);
         if (foxType().equals("red")) {
             targetSelector.addGoal(4, landTargetGoal);
-            targetSelector.addGoal(4, turtleTargetGoal);
+            targetSelector.addGoal(4, turtleEggTargetGoal);
             targetSelector.addGoal(6, fishTargetGoal);
         } else {
             targetSelector.addGoal(4, fishTargetGoal);
             targetSelector.addGoal(6, landTargetGoal);
-            targetSelector.addGoal(6, turtleTargetGoal);
+            targetSelector.addGoal(6, turtleEggTargetGoal);
         }
     }
 

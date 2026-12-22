@@ -163,6 +163,31 @@ public interface ChunkInternals {
     }
 
     /**
+     * 서버 습격의 바닐라 메서드 하나(12-22, 설계 docs/compat/entity-kind-fields-2026-12-22.md 습격). op 는 바닐라 메서드 이름: tick·updateBossbar·updatePlayers·updateRaiders·
+     * moveRaidCenterToNearbyVillageSection·shouldSpawnGroup·save·removeLeader(wave)·getValidSpawnPos(wave)·findRandomSpawnPos(wave, n)·spawnGroup(pos)·playSound(pos)·setCenter(pos)·
+     * setLeader(wave, raider)·addWaveMob(wave, raider, flag)·joinRaid(wave, raider, pos, flag)·removeFromRaid(raider, flag). 안 쓰는 칸은 0·null·false.
+     */
+    record RaidCall(String op, int wave, int n, java.util.UUID raider, org.domi.furnace.api.world.BlockPos pos, boolean flag) {
+        public RaidCall { java.util.Objects.requireNonNull(op, "op"); }
+
+        public RaidCall(String op) { this(op, 0, 0, null, null, false); }
+    }
+
+    /**
+     * {@link RaidCall} 하나를 그 습격의 소유 스레드({@code World.editRaidNow} 콜백 안)에서. 돌려줌: save 는 NbtCompound, 위치 찾기는 API BlockPos(없으면 null), shouldSpawnGroup·addWaveMob 은
+     * Boolean, 나머지 null. 습격자가 이 region 에 없거나 옮길 중심이 다른 region 이면 IllegalArgumentException.
+     */
+    default Object raidCallNow(org.domi.furnace.api.world.RaidAccess raid, RaidCall call) { throw new UnsupportedOperationException("raidCallNow"); }
+
+    /**
+     * 바닐라 {@code Raids#createOrExtendRaid}(player 가 있으면) 또는 {@code Raids#getOrCreateRaid}(player 가 null): 그 칸의 소유 스레드에서. 만들지 않으면 null.
+     * getOrCreateRaid 가 새로 만든 습격은 바닐라처럼 목록에 넣지 않는다 — 그래서 보기로 비출 수 없어 이미 있는 습격만 돌려주고, 없으면 IllegalStateException.
+     */
+    default org.domi.furnace.api.world.RaidInfo raidStartNow(World world, java.util.UUID player, org.domi.furnace.api.world.BlockPos pos) {
+        throw new UnsupportedOperationException("raidStartNow");
+    }
+
+    /**
      * 청크의 구조물(바닐라 {@code ChunkAccess.structureStarts}·{@code structuresRefences}). starts 는 이 청크가 시작점인 유효한 시작점(조각 상자 포함),
      * startReferences 는 그 시작점마다 바닐라 {@code StructureStart.getReferences()}(같은 차례), references 는 구조물 id → 참조한 시작 청크({@code ChunkPos.asLong}, 저장 차례).
      */
@@ -760,15 +785,6 @@ public interface ChunkInternals {
      */
     default int reserveEntityId(World world, String kind) {
         throw new UnsupportedOperationException("reserveEntityId");
-    }
-
-    /**
-     * 서버→클라이언트 play 패킷의 와이어 본문(id 없이)을 이 서버 버전의 코덱으로 읽어 값으로 돌려준다 — NMS 의
-     * {@code new XxxPacket(FriendlyByteBuf)} 생성자가 같은 일을 한다. 필드 기반 타입 레코드나 범용(GenericPacket) 종류만 읽는다.
-     * 모양이 어긋나거나 읽을 수 없는 종류면 IllegalArgumentException. 아무 스레드.
-     */
-    default org.domi.furnace.api.packet.Packet decodeClientboundBody(String wireName, byte[] body) {
-        throw new UnsupportedOperationException("decodeClientboundBody");
     }
 
     /**
@@ -1644,8 +1660,9 @@ public interface ChunkInternals {
             public SetNamedField {
                 java.util.Objects.requireNonNull(key, "key");
                 if (!(value == null || value instanceof java.util.UUID || value instanceof String || value instanceof Boolean || value instanceof Byte || value instanceof Short || value instanceof Character || value instanceof Integer
-                        || value instanceof Long || value instanceof Float || value instanceof Double || value instanceof double[] || value instanceof org.domi.furnace.api.world.GlobalPos)) {
-                    throw new IllegalArgumentException(key + " takes a primitive, UUID, enum constant name, vector or global position: " + value);
+                        || value instanceof Long || value instanceof Float || value instanceof Double || value instanceof double[] || value instanceof org.domi.furnace.api.world.GlobalPos
+                        || value instanceof org.domi.furnace.api.world.BlockPos || value instanceof EntityOverrides.Hurt)) {
+                    throw new IllegalArgumentException(key + " takes a primitive, UUID, enum constant name, vector, position or damage source: " + value);
                 }
             }
         }
@@ -2221,6 +2238,15 @@ public interface ChunkInternals {
          * {@code args} 는 몹 다음의 매개변수(수·참거짓·{@link GoalTargets}). 맞는 생성자가 없으면 null. 바닐라 생성자의 검사 예외는 그대로 던진다.
          */
         Object vanillaGoal(String vanillaClass, Object... args);
+
+        /**
+         * 몹이 따로 쥔 목표 필드(12-22, 예 {@code Zombie#breakDoorGoal} — 선택기에 들었는지와 상관없다)의 서버 목표, 없으면 null.
+         * {@code key} 는 {@link EntityEdit.GetNamedField} 와 같은 꼴.
+         */
+        Object heldGoal(String key);
+
+        /** {@link #heldGoal} 필드에 서버 목표를 둔다(null 가능). 형이 맞지 않거나 final 이면 IllegalArgumentException. */
+        void holdGoal(String key, Object goal);
 
         /**
          * 바닐라 목표를 만든 뒤 설정하는 메서드(몹 목표 M2b-2, 예 {@code HurtByTargetGoal#setAlertOthers} — {@code call} 은 "클래스#메서드").

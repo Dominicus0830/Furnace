@@ -936,6 +936,15 @@ public final class PlayerVitals {
      * Paper 1.21.1 ServerPlayer.hurt → Player.hurt → LivingEntity.hurt: 방패 여부·무적 창 검사는 이벤트 앞 받은 값(난이도 배율 뒤)으로 하고,
      * 단계 값(Paper DamageModifier)을 Paper 식으로 정해 이벤트에 붙인다. 체력에서는 단계 합(쿨다운이면 합 - lastHurt)을 빼고 lastHurt 는 BASE+BLOCKING+FREEZING+HARD_HAT.
      */
+    /** 바닐라 lastDamageSource·lastDamageStamp(마지막으로 막지 못한 피해와 그 게임 시간). 새 몸으로 부활하면 없다. */
+    public record LastDamage(DamageSource source, long stamp) {}
+
+    private volatile LastDamage lastDamage = new LastDamage(null, 0L);
+
+    public LastDamage lastDamage() { return lastDamage; }
+
+    public void setLastDamage(LastDamage v) { lastDamage = v; }
+
     private boolean hurt(DamageType type, float amount, Targetable attacker, Shields.Source shield, Rider causing, Rider direct, double[] pos, Entity eventDirect) {
         lastHurtFresh = false;
         // Paper: 플러그인 EntityDamageEvent 는 무적·사망·화염 저항·피해 쿨다운(invulnerableTime > 10 이고 amount <= lastHurt) 확인 뒤에 낸다.
@@ -1018,6 +1027,7 @@ public final class PlayerVitals {
         }
         if (!blocked) {   // Paper LivingEntity.hurt 끝: 막지 않았으면 효과마다 onMobHurt(벌레 들끓음)
             var lv = player.currentLevel;
+            lastDamage = new LastDamage(new DamageSource(type, causing, eventDirect != null ? eventDirect : direct, pos), lv == null ? 0L : lv.gameTime());
             if (lv != null && hasAnyEffect()) {
                 var t = org.domi.furnace.server.effect.MobEffectTriggers.Target.of(lv, player);
                 for (MobEffectInstance e : activeEffects()) org.domi.furnace.server.effect.MobEffectTriggers.onMobHurt(t, e.effect(), e.amplifier());
@@ -2289,6 +2299,7 @@ public final class PlayerVitals {
         hurtDuration = 0;
         deathTime = 0;
         lastHurt = 0;
+        lastDamage = new LastDamage(null, 0L);
         spawnInvulnerableTime = SPAWN_INVULNERABLE_TICKS;
         player.clearHurtRecords();
         player.runOnOwner(player::clearUserModifiersForRespawn);   // 바닐라 restoreFrom: 기본값만 옮기고 수정자는 사라진다

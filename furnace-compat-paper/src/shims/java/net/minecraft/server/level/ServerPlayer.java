@@ -24,6 +24,7 @@ class ServerPlayer {
         this.furnaceDetached = false;
         this.gameMode = new ServerPlayerGameMode(this);
         this.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
+        this.transferCookieConnection = this.connection;
     }
 
     /**
@@ -430,6 +431,9 @@ class ServerPlayer {
 
     /** 바닐라처럼 공개 필드(Paper 도 같다). 바닐라 생성자로 만든 플레이어는 null. */
     public net.minecraft.server.network.ServerGamePacketListenerImpl connection;
+
+    /** Paper: 쿠키·전송 요청을 받는 연결. PacketEvents(GrimAC)가 이 타입의 필드를 찾아 플레이어 연결을 읽는다. */
+    public CraftPlayer.TransferCookieConnection transferCookieConnection;
 
     /** 바닐라 {@code Player#causeFoodExhaustion}: 소모를 더한다(무적 능력이면 무시, 최대 40). Paper 가 내는 소모 이벤트는 내지 않는다. */
     public void causeFoodExhaustion(float amount) {

@@ -460,6 +460,7 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   restrictRadius:F => server read=owner write
   aware => org.domi.furnace.compat.nms.NmsEntityFields.mobAware read=owner write
+  restrictCenter => org.domi.furnace.compat.nms.NmsEntityServerFields.mobRestrictCenter read=owner write
 
 # 감각(Mob.getSensing 이 돌려준다 — 생성자·필드는 Paper 몸통, 보기는 NmsLinkedSensing)
 ref net.minecraft.world.entity.ai.sensing.Sensing

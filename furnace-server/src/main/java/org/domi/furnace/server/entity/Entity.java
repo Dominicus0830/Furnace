@@ -1566,13 +1566,16 @@ public abstract non-sealed class Entity implements Rider {
         else moveBody(mover, dx, dy, dz);
     }
 
+    /** 바닐라 wasOnFire: 마지막 move 가 시작할 때 불타고 있었는가. */
+    public boolean wasOnFire;
+
     /** 바닐라 {@code Entity#move} 몸통(종류별 재정의는 이것을). */
     protected void moveBody(int mover, double dx, double dy, double dz) {
         if (noPhysics) {
             setPos(x + dx, y + dy, z + dz);
             return;
         }
-        boolean wasOnFire = isOnFire();
+        wasOnFire = isOnFire();
         // Paper EAR: 이동 값이 제 속도 그대로인가(바닐라 코드의 movement == getDeltaMovement() — 호출부가 move(SELF, vx(), vy(), vz()) 를 넘긴다)
         boolean ownVelocity = isTemporarilyActive && mover == MOVER_SELF && dx == vx && dy == vy && dz == vz;
         if (mover == MOVER_PISTON) {

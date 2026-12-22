@@ -76,6 +76,7 @@ class PacketCodecShellTest {
             System.setErr(stderr);
             var samples = vp.getMethod("samples", boolean.class, int.class, int.class, int.class, long.class);
             var canon = vp.getMethod("canon", boolean.class, byte[].class);
+            var vanillaLeft = vp.getMethod("left", boolean.class, byte[].class);
             Map<String, List<byte[]>> made = (Map<String, List<byte[]>>) vp.getMethod("made").invoke(null);
             Thread.currentThread().setContextClassLoader(shim);
             Class<?> sp = Class.forName(PacketCodecProbe.class.getName(), true, shim);
@@ -86,6 +87,7 @@ class PacketCodecShellTest {
             int kinds = 0, frames = 0;
             try {
                 var rewrite = sp.getMethod("rewrite", boolean.class, byte[].class);
+                var shimLeft = sp.getMethod("left", boolean.class, byte[].class);
                 for (boolean cb : new boolean[] {true, false}) {
                     for (var e : new TreeMap<>((Map<String, Integer>) vp.getMethod("kinds", boolean.class).invoke(null, cb)).entrySet()) {
                         String name = (cb ? "clientbound/" : "serverbound/") + e.getKey();
@@ -95,6 +97,14 @@ class PacketCodecShellTest {
                         kinds++;
                         frames += s.size();
                         if (s.isEmpty()) empty.add(name);
+                        if (!s.isEmpty() && !GAPS.containsKey(name)) {
+                            byte[] longer = Arrays.copyOf(s.getFirst(), s.getFirst().length + 3);
+                            Object want = vanillaLeft.invoke(null, cb, longer);
+                            Thread.currentThread().setContextClassLoader(shim);
+                            Object left = shimLeft.invoke(null, cb, longer);
+                            // 서버 코덱은 남는 바이트를 읽는 자리에서 바로 거절한다(-1). 바닐라는 디코더가 거절한다 — 조용히 삼키지만 않으면 된다
+                            if (!want.equals(left) && !left.equals(-1)) failures.put(name + " (extra bytes)", "vanilla leaves " + want + " but " + left);
+                        }
                         for (byte[] frame : s) {
                             Thread.currentThread().setContextClassLoader(shim);
                             Object got = rewrite.invoke(null, cb, frame);

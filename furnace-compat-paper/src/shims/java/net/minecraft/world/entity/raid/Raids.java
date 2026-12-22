@@ -7,7 +7,7 @@ import org.domi.furnace.compat.paper.RaidRef;
 
 /**
  * 레벨의 습격 목록 shim(Mojang 이름, 설계 docs/compat/level-shim-roots-design-2026-12-16.md 1.2). 서버 습격을 비추는 보기 — {@code ServerLevel.raids} 는 레벨마다 이것 하나다.
- * 서버는 습격을 그 중심 칸을 가진 region 이 들므로 찾기는 칸이 있는 {@link #getNearbyRaid} 로 한다(그 칸의 소유 스레드에서). 습격 틱·습격 시작(나쁜 징조)·저장은
+ * 서버는 습격을 그 중심 칸을 가진 region 이 들므로 찾기는 칸이 있는 {@link #getNearbyRaid} 로 한다(그 칸의 소유 스레드에서). 습격 시작은 서버의 같은 메서드로 보낸다(12-22). 습격 목록 틱(나쁜 징조)·저장은
  * 서버가 돌리므로 이 보기에는 없다(부르면 H7 덫, 서버 틱이 정답). 같은 습격은 늘 같은 {@link Raid} 객체다.
  */
 class Raids {
@@ -38,4 +38,20 @@ class Raids {
         if (info == null) return null;
         return furnaceViews.computeIfAbsent(info.id(), id -> new Raid(new RaidRef(info), level));
     }
+
+    private Raid start(net.minecraft.server.level.ServerPlayer player, BlockPos pos, String what) {
+        try {
+            var info = org.domi.furnace.compat.nms.NmsChunks.bridge().raidStartNow(level.getWorld().furnaceHandle(), player == null ? null : player.getUUID(),
+                    new org.domi.furnace.api.world.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
+            return info == null ? null : furnaceViewOf(info);
+        } catch (IllegalStateException refused) {
+            throw new UnsupportedNmsCall("Raids#" + what, refused.getMessage());
+        }
+    }
+
+    /** 바닐라 createOrExtendRaid: 서버의 같은 메서드(관전자·disableRaids·습격 없는 차원이면 null). 그 칸의 소유 스레드에서. */
+    public Raid createOrExtendRaid(net.minecraft.server.level.ServerPlayer player, BlockPos pos) { return start(java.util.Objects.requireNonNull(player, "player"), pos, "createOrExtendRaid"); }
+
+    /** 바닐라 getOrCreateRaid(비공개): 그 칸의 습격. 없을 때 목록에 넣지 않은 습격을 새로 만드는 갈래는 없다(UnsupportedNmsCall). */
+    private Raid getOrCreateRaid(ServerLevel world, BlockPos pos) { return start(null, pos, "getOrCreateRaid"); }
 }

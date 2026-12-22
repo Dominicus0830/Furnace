@@ -1,0 +1,28 @@
+{
+  "name": "grimac",
+  "plugins": ["grimac"],
+  "steps": [
+    {"chat": "/grim"},
+    {"chat": "/grim alerts"},
+    {"chat": "/grim profile Tester"},
+    {"chat": "/grim verbose"},
+    {"move": "forward", "ms": 2000},
+    {"move": ["forward", "sprint"], "ms": 2000},
+    {"move": ["forward", "sprint", "jump"], "ms": 2000},
+    {"move": ["back", "sneak"], "ms": 1500},
+    {"console": "tp Tester 0.5 -55 0.5", "wait": 3000},
+    {"console": "effect give Tester speed 10 2"},
+    {"move": ["forward", "sprint"], "ms": 2000},
+    {"console": "effect clear Tester"},
+    {"console": "summon arrow 0.5 -57 3.5 {Motion:[0.0,0.0,-1.5]}", "wait": 2500},
+    {"console": "damage Tester 2 minecraft:generic"},
+    {"move": "left", "ms": 1500},
+    {"console": "gamemode creative Tester"},
+    {"console": "gamemode survival Tester"},
+    {"console": "setblock 3 -60 0 water"},
+    {"dig": [1, -61, 1]},
+    {"chat": "/grim history Tester"},
+    {"chat": "/grim reload", "wait": 4000},
+    {"move": "right", "ms": 1500}
+  ]
+}

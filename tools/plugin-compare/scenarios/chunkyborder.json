@@ -1,0 +1,21 @@
+{
+  "name": "chunkyborder",
+  "plugins": ["chunky", "chunkyborder"],
+  "steps": [
+    {"chat": "/chunky shape square"},
+    {"chat": "/chunky center 0 0"},
+    {"chat": "/chunky radius 8"},
+    {"chat": "/chunky border add", "wait": 3000},
+    {"chat": "/chunky border list"},
+    {"console": "tp Tester 30.5 -60 0.5", "wait": 3000},
+    {"console": "tp Tester 6.5 -60 0.5 -90 0", "wait": 2000},
+    {"move": ["forward", "sprint"], "ms": 3000, "wait": 3000},
+    {"chat": "/chunky border wrap"},
+    {"chat": "/chunky border bypass", "wait": 2500},
+    {"console": "tp Tester 30.5 -60 0.5", "wait": 3000},
+    {"chat": "/chunky border bypass"},
+    {"chat": "/chunky border remove", "wait": 2500},
+    {"chat": "/chunky border load"},
+    {"chat": "/chunky reload", "wait": 3000}
+  ]
+}
