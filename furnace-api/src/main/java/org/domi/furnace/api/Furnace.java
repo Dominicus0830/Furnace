@@ -54,6 +54,9 @@ public interface Furnace {
     /** 데이터 팩 전리품 표를 굴리거나 상자를 채운다({@link org.domi.furnace.api.loot.LootTables}). */
     default org.domi.furnace.api.loot.LootTables lootTables() { throw new UnsupportedOperationException("lootTables"); }
 
+    /** 아이템 동작 등록({@link org.domi.furnace.api.item.ItemBehaviors}) — 아이템 종류나 사용자 아이템 키에 사용·공격·캐기·틱 처리기를 붙인다. */
+    default org.domi.furnace.api.item.ItemBehaviors itemBehaviors() { throw new UnsupportedOperationException("itemBehaviors"); }
+
     String version();
 
     /** "1.21.1". */
@@ -180,6 +183,9 @@ public interface Furnace {
     /** 서버 틱 제어(/tick 과 같은 상태). 서버가 주지 않으면 UnsupportedOperationException. */
     default org.domi.furnace.api.world.TickControl tickControl() { throw new UnsupportedOperationException("tickControl"); }
 
+    /** 틱 구역 — 영역 하나만 얼리기·무작위 틱 속도({@link org.domi.furnace.api.world.TickZones}). 서버가 주지 않으면 UnsupportedOperationException. */
+    default org.domi.furnace.api.world.TickZones tickZones() { throw new UnsupportedOperationException("tickZones"); }
+
     /** 지도 만들기·칠하기·사람별 그림({@link org.domi.furnace.api.map.Maps}). */
     default org.domi.furnace.api.map.Maps maps() { throw new UnsupportedOperationException("maps"); }
 
@@ -202,6 +208,9 @@ public interface Furnace {
 
     /** 플러그인 양조 레시피({@link org.domi.furnace.api.recipe.BrewingRecipes}). */
     default org.domi.furnace.api.recipe.BrewingRecipes brewing() { throw new UnsupportedOperationException("brewing"); }
+
+    /** 사용자 엔티티 종류({@link org.domi.furnace.api.entity.custom.CustomEntities}) — 바닐라 바탕 종류 위에 플러그인 동작을 얹는다. */
+    default org.domi.furnace.api.entity.custom.CustomEntities customEntities() { throw new UnsupportedOperationException("customEntities"); }
 
     /** 아이템별 발사기 동작({@link org.domi.furnace.api.item.DispenseBehaviors}). */
     default org.domi.furnace.api.item.DispenseBehaviors dispenseBehaviors() { throw new UnsupportedOperationException("dispenseBehaviors"); }

@@ -34,6 +34,18 @@ public class CraftLootTable implements LootTable {
         this.key = key;
     }
 
+    /** Paper {@code minecraftToBukkit}: 서버 표 키 → Bukkit 표(없는 표면 null). */
+    public static LootTable minecraftToBukkit(net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> minecraft) {
+        return (minecraft == null) ? null : org.bukkit.Bukkit.getLootTable(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(minecraft.location()));
+    }
+
+    /** Paper {@code bukkitToMinecraft}: Bukkit 표 → 서버 표 키. */
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> bukkitToMinecraft(LootTable table) {
+        return (table == null) ? null : net.minecraft.resources.ResourceKey.create(
+                net.minecraft.resources.ResourceKey.<net.minecraft.world.level.storage.loot.LootTable>createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("loot_table")),
+                org.bukkit.craftbukkit.util.CraftNamespacedKey.toMinecraft(table.getKey()));
+    }
+
     /** 호환 모듈 전용: 표의 형(매개변수 집합)은 처음 쓸 때 서버에서 묻는다. */
     public static CraftLootTable ofKey(NamespacedKey key) { return new CraftLootTable(key, null); }
 

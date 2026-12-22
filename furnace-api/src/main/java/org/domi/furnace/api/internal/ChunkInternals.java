@@ -1129,6 +1129,14 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("dropItemNow");
     }
 
+    /**
+     * Paper {@code BlockData#getDestroySpeed(item, considerEnchants)}: 그 도구의 Tool 규칙 속도(없으면 1), 1 보다 크고 considerEnchants 면
+     * 거기에 그 아이템 인챈트의 채굴 효율 속성 값(MAINHAND 수정자만)을 더한다. 고정 표 — 아무 스레드.
+     */
+    default float destroySpeed(org.domi.furnace.api.item.ItemStack tool, int stateId, boolean considerEnchants) {
+        throw new UnsupportedOperationException("destroySpeed");
+    }
+
     /** 바닐라 {@code ItemStack#isCorrectToolForDrops(state)}: 그 도구의 Tool 규칙이 이 블록 상태(상태 번호)를 맞는 도구로 치는가. 고정 표 — 아무 스레드. */
     default boolean correctToolForDrops(org.domi.furnace.api.item.ItemStack tool, int stateId) {
         throw new UnsupportedOperationException("correctToolForDrops");
@@ -1922,6 +1930,10 @@ public interface ChunkInternals {
         SUPPORTING_BLOCK(int[].class),
         /** Paper {@code Entity.lastLavaContact}: 마지막으로 닿은 용암 칸 {@code int[] {x, y, z}} 또는 null(읽기), 쓰기는 같은 꼴(비우려면 빈 배열). */
         LAST_LAVA_CONTACT(int[].class),
+        /** Paper {@code LivingEntity.lastClimbablePos}(Optional&lt;BlockPos&gt;): 마지막으로 사다리·덩굴에 닿은 칸 {x,y,z}(없으면 null). 생물만 갖는다. */
+        LAST_CLIMBABLE_POS(int[].class),
+        /** Paper {@code LivingEntity.frictionState}(adventure TriState): 0 NOT_SET, 1 FALSE, 2 TRUE. 생물·플레이어. */
+        FRICTION_STATE(Integer.class),
         /** Paper {@code Evoker.wololoTarget}: 목표 양의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0) — SetField 는 null 을 못 받는다). */
         EVOKER_WOLOLO_TARGET(java.util.UUID.class),
         /** Paper {@code Entity.invulnerableTime}: 피해 뒤 무적 시간(생물만 — 서버에 다른 엔티티는 없다, 읽으면 0). */
@@ -1949,6 +1961,8 @@ public interface ChunkInternals {
         USE_ITEM_REMAINING(Integer.class),
         /** Paper {@code Player.affectsSpawning}: 스폰·사라짐 판정에 들어가는 플레이어인가(플레이어만). */
         AFFECTS_SPAWNING(Boolean.class),
+        /** Paper {@code Player.sleepCounter}(protected int): 자는 틱 수(서버 플레이어의 잠 세는 값 — 100 이면 충분히 잠). */
+        SLEEP_COUNTER(Integer.class),
         EXPERIENCE_LEVEL(Integer.class),
         /** {@code Player.totalExperience}: 총 경험치(플레이어만; 필드만 바꾼다 — 다음 틱 값이 달라졌으면 클라이언트에 알린다). */
         EXPERIENCE_TOTAL(Integer.class),

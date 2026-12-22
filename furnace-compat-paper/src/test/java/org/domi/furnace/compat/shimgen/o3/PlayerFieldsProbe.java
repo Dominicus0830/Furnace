@@ -28,6 +28,15 @@ public final class PlayerFieldsProbe {
             check(out, "chatVisibility", "FULL", String.valueOf(FieldRedirects.get$ServerPlayer$chatVisibility(sp)));
             check(out, "onlineMode", Compat.furnace().onlineMode(), FieldRedirects.get$MinecraftServer$onlineMode(MinecraftServer.getServer()));
             check(out, "singleplayerProfile", null, FieldRedirects.get$MinecraftServer$singleplayerProfile(MinecraftServer.getServer()));
+            // Player.sleepCounter·LivingEntity.frictionState: 서버 플레이어의 값(자는 틱 수·마찰 상태)
+            check(out, "sleepCounter default", 0, FieldRedirects.get$Player$sleepCounter(sp));
+            FieldRedirects.set$Player$sleepCounter(sp, 7);
+            check(out, "sleepCounter set", 7, FieldRedirects.get$Player$sleepCounter(sp));
+            FieldRedirects.set$Player$sleepCounter(sp, 0);
+            check(out, "frictionState default", net.kyori.adventure.util.TriState.NOT_SET, FieldRedirects.get$LivingEntity$frictionState(sp));
+            FieldRedirects.set$LivingEntity$frictionState(sp, net.kyori.adventure.util.TriState.TRUE);
+            check(out, "frictionState set", net.kyori.adventure.util.TriState.TRUE, FieldRedirects.get$LivingEntity$frictionState(sp));
+            FieldRedirects.set$LivingEntity$frictionState(sp, net.kyori.adventure.util.TriState.NOT_SET);
             try {
                 Class<?> stats = Class.forName("net.minecraft.stats.Stats");
                 Object customType = stats.getField("CUSTOM").get(null);

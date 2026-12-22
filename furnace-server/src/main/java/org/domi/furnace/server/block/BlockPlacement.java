@@ -105,6 +105,11 @@ public final class BlockPlacement {
 
     /** Item.useOn — 블록 아이템은 설치, 아니면 아이템 종류별(ItemUse). */
     private static InteractionResult itemUseOn(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
+        var hooks = ItemBehaviorHooks.get();   // 플러그인 아이템 동작이 먼저, PASS 면 바닐라
+        if (hooks != null && hooks.handles(stack)) {
+            InteractionResult r = hooks.use(level, player, hand, stack, hit);
+            if (r != InteractionResult.PASS) return r;
+        }
         BlockItems.Entry e = BlockItems.entry(stack.itemId());
         if (e == null) return ItemUse.useOn(level, player, hand, hit);
         return switch (e.kind()) {
