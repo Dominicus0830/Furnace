@@ -4113,19 +4113,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
         @Override
         public void onEquipItem(org.domi.furnace.server.menu.EquipSlot slot, ItemStack oldItem, ItemStack newItem) {
-            if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
-            if (oldItem.isEmpty() && newItem.isEmpty()) return;
-            if (oldItem.itemId() == newItem.itemId() && oldItem.patch().equals(newItem.patch())) return;
-            if (!newItem.isEmpty() && equipmentSlotFor(newItem) == slot) {   // Equipable.getEquipSound — 슬롯에 맞는 장비일 때만
-                String sound = org.domi.furnace.server.block.ItemUse.equipSound(org.domi.furnace.server.item.ItemTools.itemName(newItem));
-                p.random().nextLong();   // playSeededSound 의 씨앗(엔티티 난수)
-                world.runAt(p.x(), p.z(), region -> region.level().playSound(null, p.x(), p.y(), p.z(), sound, "players", 1.0F, 1.0F));
-            }
-            // Player.doesEmitEquipEvent: 방어구 칸만 equip/unequip 게임 이벤트
-            if (slot.isArmor()) {
-                double ex = p.x(), ey = p.y(), ez = p.z();
-                world.runAt(ex, ez, region -> org.domi.furnace.server.entity.DispenserEquip.equipEvent(region.level(), ex, ey, ez, p, newItem));
-            }
+            p.onEquipItem(org.domi.furnace.server.entity.EquipmentSlot.valueOf(slot.name()), oldItem, newItem);
         }
 
         @Override public boolean mayBuild() {
@@ -4527,6 +4515,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             inv.set(45, now[1]);
             inv.set(ws, now[0]);
         }
+        // Paper setItemInHand(OFF_HAND) → setItemSlot → onEquipItem(주 손은 입는 아이템이 없어 아무것도 없다)
+        p.onEquipItem(org.domi.furnace.server.entity.EquipmentSlot.OFFHAND, off, now[1]);
         p.stopUsingItem();
     }
 
