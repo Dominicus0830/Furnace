@@ -353,11 +353,11 @@ class net.minecraft.world.entity.decoration.HangingEntity  owner=org.domi.furnac
   rotate -> @hand write
   direction:Lnet/minecraft/core/Direction; => server read=owner write
 class net.minecraft.world.entity.decoration.ItemFrame  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  cachedMapId => org.domi.furnace.compat.nms.NmsEntityCommonFields.cachedMapId read=owner write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ITEM = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ItemFrame.class, "DATA_ITEM")
   DATA_ROTATION = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ItemFrame.class, "DATA_ROTATION")
   # <<< 엔티티 데이터 칸 상수
+  cachedMapId => org.domi.furnace.compat.nms.NmsEntityCommonFields.cachedMapId read=owner write
   getRotation -> @hand read=owner
   setRotation(I)V -> @hand write
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
