@@ -23,6 +23,8 @@ final class ServerBossBarAccess implements LiveBossBar {
         this.level = level;
     }
 
+    @Override public UUID barId() { return bar.id(); }
+
     @Override
     public Bar bar() {
         Set<BossBar.Flag> flags = EnumSet.noneOf(BossBar.Flag.class);

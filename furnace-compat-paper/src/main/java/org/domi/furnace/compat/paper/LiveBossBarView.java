@@ -25,6 +25,11 @@ public abstract class LiveBossBarView implements BossBar {
     /** 막대를 고친다(소유 스레드가 아니면 예약 — 하위 클래스 몫). */
     protected abstract void write(java.util.function.Consumer<LiveBossBar> op, String what);
 
+    /** 호환 모듈 전용 — NMS 쪽 보기(NmsLiveBossEvent)가 같은 통로를 쓴다. */
+    public final <T> T furnaceRead(java.util.function.Function<LiveBossBar, T> op) { return read(op); }
+
+    public final void furnaceWrite(java.util.function.Consumer<LiveBossBar> op, String what) { write(op, what); }
+
     private <T> T bar(java.util.function.Function<LiveBossBar.Bar, T> op) { return read(a -> op.apply(a.bar())); }
 
     @Override

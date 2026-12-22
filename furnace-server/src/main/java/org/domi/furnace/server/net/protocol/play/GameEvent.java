@@ -19,6 +19,7 @@ public record GameEvent(int event, float value) implements Packet {
     public static final int WIN_GAME = 4;
     public static final int DEMO_EVENT = 5;      // 바닐라 ClientboundGameEventPacket.START_RAINING
     public static final int STOP_RAINING = 2;
+    public static final int ARROW_HIT_PLAYER = 6;
     public static final int RAIN_LEVEL_CHANGE = 7;
     public static final int THUNDER_LEVEL_CHANGE = 8;
     public static final int PUFFER_FISH_STING = 9;

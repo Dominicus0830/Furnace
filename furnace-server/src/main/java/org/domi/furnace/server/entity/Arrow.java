@@ -86,14 +86,16 @@ public class Arrow extends AbstractArrow {
         setPotionFromItem(getPickupItem());
     }
 
+    /** 바닐라 Arrow.doPostHurtEffects: 물약 효과는 지속 시간 1/8(적어도 1틱), 사용자 지정 효과는 그대로. */
     @Override
-    protected void doPostHurtEffects(LivingEntity target) {
-        super.doPostHurtEffects(target);
+    protected java.util.List<org.domi.furnace.server.effect.MobEffectInstance> hitEffects() {
+        var out = new java.util.ArrayList<org.domi.furnace.server.effect.MobEffectInstance>(effects.size() + custom.size());
         for (var e : effects) {
             int duration = e.isInfiniteDuration() ? e.duration() : Math.max(e.duration() / 8, 1);
-            target.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(e.effect(), duration, e.amplifier(), e.ambient(), e.visible()), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
+            out.add(new org.domi.furnace.server.effect.MobEffectInstance(e.effect(), duration, e.amplifier(), e.ambient(), e.visible()));
         }
-        for (var e : custom) target.addEffect(e.deepCopy(), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
+        for (var e : custom) out.add(e.deepCopy());
+        return out;
     }
 
     @Override

@@ -70,12 +70,17 @@ final class GoalClasses {
             Map.entry(WaterAvoidingRandomStrollGoal.class, P + "WaterAvoidingRandomStrollGoal"),
             Map.entry(ZombieAttackGoal.class, P + "ZombieAttackGoal"));
 
+    /** 몹이 필드로 쥐는 자기만의 목표(서버 안쪽 클래스 이름 → 바닐라 클래스): 플러그인 몸통이 그 형으로 필드를 읽으므로 그 클래스의 shim 으로 보인다. */
+    private static final Map<String, String> MOB_OWN = Map.of(
+            "org.domi.furnace.server.entity.SkeletonHorse$TrapGoal", "net.minecraft.world.entity.animal.horse.SkeletonTrapGoal");
+
     private static final ClassValue<String> BY_CLASS = new ClassValue<>() {
         @Override
         protected String computeValue(Class<?> c) {
             if (org.domi.furnace.server.entity.ai.WrappedGoal.class.isAssignableFrom(c)) return P + "WrappedGoal";
             for (Class<?> k = c; k != null; k = k.getSuperclass()) {
                 String n = PORTED.get(k);
+                if (n == null) n = MOB_OWN.get(k.getName());
                 if (n != null) return n;
             }
             return P + "Goal";   // 이식한 부모가 없는 몹 안쪽 목표 — 호환 계층이 바닐라 Goal 모양으로 보인다

@@ -265,6 +265,31 @@ public class AreaEffectCloud extends Entity {
         if (ownerUUID != null) tag.putIntArray("Owner", new int[] {(int) (ownerUUID.getMostSignificantBits() >> 32), (int) ownerUUID.getMostSignificantBits(), (int) (ownerUUID.getLeastSignificantBits() >> 32), (int) ownerUUID.getLeastSignificantBits()});
     }
 
+    /** 호환 계층(바닐라 필드 {@code potionContents}): 저장 모양 그대로. */
+    public NbtCompound potionContentsTag() { return savePotionContents(); }
+
+    /** 호환 계층(바닐라 필드 대입): 내용만 바꾸고 입자 색은 그대로 둔다(색은 updateColor 의 몫). 모르는 물약은 IllegalArgumentException. */
+    public void potionContentsTag(NbtCompound c) {
+        String id = potionId(c);
+        if (id != null && !Potions.exists(id)) throw new IllegalArgumentException("unknown potion " + id);
+        potion = id;
+        effects.clear();
+        effects.addAll(customEffects(c));
+        customColor = customColor(c);
+    }
+
+    private static String potionId(NbtCompound c) { return c.tags().get("potion") instanceof String s ? (s.indexOf(':') < 0 ? "minecraft:" + s : s) : null; }
+
+    private static Integer customColor(NbtCompound c) { return c.tags().get("custom_color") instanceof Number n ? n.intValue() : null; }
+
+    private static List<MobEffectInstance> customEffects(NbtCompound c) {
+        List<MobEffectInstance> custom = new ArrayList<>();
+        if (c.tags().get("custom_effects") instanceof NbtList l) {
+            for (Object o : l.items()) if (o instanceof NbtCompound ec && MobEffectInstance.load(ec) instanceof MobEffectInstance mi) custom.add(mi);
+        }
+        return custom;
+    }
+
     /** PotionContents.CODEC 저장 모양: {potion, custom_color, custom_effects}. */
     private NbtCompound savePotionContents() {
         NbtCompound c = new NbtCompound();
@@ -297,14 +322,9 @@ public class AreaEffectCloud extends Entity {
             String id = ps.indexOf(':') < 0 ? "minecraft:" + ps : ps;
             setPotionContents(Potions.exists(id) ? id : null, new ArrayList<>(), null);
         } else if (tag.tags().get("potion_contents") instanceof NbtCompound pc) {
-            String id = pc.tags().get("potion") instanceof String s ? (s.indexOf(':') < 0 ? "minecraft:" + s : s) : null;
+            String id = potionId(pc);
             if (id != null && !Potions.exists(id)) id = null;
-            Integer col = pc.tags().get("custom_color") instanceof Number n ? n.intValue() : null;
-            List<MobEffectInstance> custom = new ArrayList<>();
-            if (pc.tags().get("custom_effects") instanceof NbtList l) {
-                for (Object o : l.items()) if (o instanceof NbtCompound ec && MobEffectInstance.load(ec) instanceof MobEffectInstance mi) custom.add(mi);
-            }
-            setPotionContents(id, custom, col);
+            setPotionContents(id, customEffects(pc), customColor(pc));
         }
         if (tag.tags().get("Owner") instanceof int[] u && u.length == 4) {
             ownerUUID = new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);

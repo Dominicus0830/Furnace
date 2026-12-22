@@ -180,6 +180,30 @@ public interface ChunkInternals {
     default Object raidCallNow(org.domi.furnace.api.world.RaidAccess raid, RaidCall call) { throw new UnsupportedOperationException("raidCallNow"); }
 
     /**
+     * 드래곤 전투의 바닐라 필드 하나({@code World.editDragonFightNow} 콜백 안, 12-22). 원시형은 상자 값, {@code respawnStage} 는 상수 이름(없으면 null),
+     * {@code dragonUUID} 는 UUID, {@code portalLocation} 은 API BlockPos, {@code respawnCrystals} 는 수정 UUID 목록(부활 중이 아니면 null).
+     */
+    default Object dragonFightFieldNow(org.domi.furnace.api.world.DragonFightAccess fight, String field) { throw new UnsupportedOperationException("dragonFightFieldNow"); }
+
+    /** {@link #dragonFightFieldNow} 의 쓰기(바닐라 필드 대입처럼 값만). {@code gateways} 는 같은 값의 목록 객체를 넘겨받아 그 뒤로 전투가 그 객체를 쓴다. */
+    default void dragonFightFieldNow(org.domi.furnace.api.world.DragonFightAccess fight, String field, Object value) { throw new UnsupportedOperationException("dragonFightFieldNow"); }
+
+    /**
+     * 드래곤 전투의 바닐라 메서드 하나(콜백 안). op 는 바닐라 이름: tick·scanState·findOrCreateDragon·updatePlayers·updateCrystalCount·resetSpikeCrystals·spawnNewGateway(pos null 이면 다음 번호)·
+     * spawnExitPortal(flag)·setRespawnStage(text)·createNewDragon(돌려줌 드래곤 UUID)·updateDragon(id)·setDragonKilled(id)·tryRespawn(Boolean)·respawnDragon(ids, Boolean)·
+     * onCrystalDestroyed(id, hurt). 엔티티가 전투 region 에 없으면 IllegalArgumentException.
+     */
+    record DragonFightCall(String op, java.util.UUID id, java.util.List<java.util.UUID> ids, org.domi.furnace.api.world.BlockPos pos, String text, boolean flag, EntityOverrides.Hurt hurt) {
+        public DragonFightCall { java.util.Objects.requireNonNull(op, "op"); }
+
+        public DragonFightCall(String op) { this(op, null, null, null, null, false, null); }
+
+        public DragonFightCall(String op, java.util.UUID id) { this(op, id, null, null, null, false, null); }
+    }
+
+    default Object dragonFightCallNow(org.domi.furnace.api.world.DragonFightAccess fight, DragonFightCall call) { throw new UnsupportedOperationException("dragonFightCallNow"); }
+
+    /**
      * 바닐라 {@code Raids#createOrExtendRaid}(player 가 있으면) 또는 {@code Raids#getOrCreateRaid}(player 가 null): 그 칸의 소유 스레드에서. 만들지 않으면 null.
      * getOrCreateRaid 가 새로 만든 습격은 바닐라처럼 목록에 넣지 않는다 — 그래서 보기로 비출 수 없어 이미 있는 습격만 돌려주고, 없으면 IllegalStateException.
      */
@@ -932,6 +956,7 @@ public interface ChunkInternals {
     /**
      * 칸 (x, z) 의 주인 스레드(전역 빌림 포함). NMS 로 만든 엔티티(바닐라 {@code EntityType#create} 뒤 아직 월드에 없는 것)를 서버 엔티티로 만들어
      * ops 를 차례로 재생(바닐라 {@code Entity#load}·{@code absMoveTo}·{@code setUUID})하고, spawnReason(Bukkit 이름, null 이면 서버 기본)을 붙여 월드에 넣는다.
+     * spawnReason 은 스폰 이벤트에 실리고, 엔티티에 아직 이유가 없을 때만(저장에서 읽지도 플러그인이 정하지도 않음) 그 엔티티의 이유가 된다(Paper {@code addEntity}).
      * fireEvents 면 Paper {@code ServerLevel#addFreshEntity(entity, reason)} — 스폰 이벤트를 내고, 빈 아이템 엔티티는 넣지 않는다. 아니면 Paper
      * {@code EntityLookup#addNewEntity} — 이벤트 없이 넣는다. (x, z) 는 재생 뒤 자리여야 한다(아니면 ThreadOwnershipException).
      * 넣었으면 {@link NmsEntityAdd#added} 가 그 핸들, 넣지 못했으면(UUID 겹침·이벤트 취소·처리기가 지움·청크가 로드되지 않음) null 이고,
@@ -1327,6 +1352,28 @@ public interface ChunkInternals {
          */
         record VirtualCall(String method) implements EntityEdit {}
 
+        /**
+         * Paper {@code LivingEntity#addEffect(효과, 준 엔티티, 원인, fireEvent)}: fireEvent 가 거짓이면 EntityPotionEffectEvent 없이 건다. 효과를 돌리는 중이면 큐에 들어간다.
+         * 돌려줌: 바뀌었으면 참. 생물이 아니면 IllegalArgumentException.
+         */
+        record AddEffect(org.domi.furnace.api.entity.MobEffect effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause, boolean fireEvent) implements EntityEdit {
+            public AddEffect {
+                java.util.Objects.requireNonNull(effect, "effect");
+                java.util.Objects.requireNonNull(cause, "cause");
+            }
+        }
+
+        /**
+         * Paper {@code LivingEntity#removeEffectNoUpdate(종류, 원인)}: 이벤트를 내고 목록에서만 뺀다(속성·표시 정리는 부르는 쪽의 onEffectRemoved). 돌려줌: 뺀 효과
+         * ({@code MobEffect}) — 없거나 취소됐거나 효과를 돌리는 중이라 큐에 넣었으면 null.
+         */
+        record RemoveEffectNoUpdate(String type, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) implements EntityEdit {
+            public RemoveEffectNoUpdate {
+                java.util.Objects.requireNonNull(type, "type");
+                java.util.Objects.requireNonNull(cause, "cause");
+            }
+        }
+
         /** 바닐라 {@code Entity#load(tag)}. tag 의 UUID 가 지금과 다르면 IllegalArgumentException(살아 있는 엔티티의 UUID 는 바꾸지 않는다). 돌려줌: null. */
         record Load(org.domi.furnace.api.nbt.NbtCompound tag) implements EntityEdit {}
 
@@ -1540,7 +1587,8 @@ public interface ChunkInternals {
 
         /**
          * 엔더 드래곤 단계 관리자({@code EnderDragon.getPhaseManager()} 의 묶인 보기). op: {@code id}(지금 단계 id 0~10, Integer), {@code sitting}(id 단계의 isSitting, Boolean — 지금 단계가 아니어도 된다),
-         * {@code set}(id 단계로 바꾼다 — 같은 단계면 아무 일 없음, 바닐라 setPhase 처럼 끝 → 데이터 칸 → 시작, null),
+         * {@code hasFight}·{@code setFight}(id 1 이면 이 레벨의 전투, 0 이면 없음)·{@code closestNode}(vec 없으면 자기 자리, Integer)·{@code findPath}(id 시작 번호,
+         * vec 끝 번호와 마지막 노드 x·y·z — 없으면 끝 번호만, PathValue)·{@code checkWalls}(vec 상자 여섯 값, Boolean), {@code set}(id 단계로 바꾼다 — 같은 단계면 아무 일 없음, 바닐라 setPhase 처럼 끝 → 데이터 칸 → 시작, null),
          * {@code tick}·{@code begin}·{@code end}(id 단계 객체의 doServerTick·begin·end, null), {@code flySpeed}·{@code turnSpeed}(Float), {@code flyTarget}(double[3] 또는 null),
          * {@code setTarget}(StrafePlayer 단계의 공격 대상 = target 엔티티·플레이어 UUID, null), {@code setTargetVec}(ChargingPlayer 단계의 목표 = vec, null), {@code resetFlames}(SittingFlaming 의 불꽃 횟수 0, null),
          * {@code onHurt}(id 단계의 onHurt: type=피해 종류 키("minecraft:" 없는 id), target=직접 맞힌 엔티티 UUID 또는 null, vec[0]=피해량, 돌려줌 Float). 엔더 드래곤이 아니면 IllegalArgumentException, 모르는 op 도 같다.
@@ -1607,6 +1655,14 @@ public interface ChunkInternals {
         }
 
         /**
+         * 바닐라 {@code CombatTracker} 의 같은 이름 메서드 하나(플레이어 포함 모든 생물의 서버 전투 기록): {@code recordDamage}(source·amount 를 쓴다)·{@code getDeathMessage}
+         * (돌려줌: Text)·{@code getCombatDuration}(돌려줌: Integer)·{@code recheckStatus}.
+         */
+        record OnCombat(String op, EntityOverrides.Hurt source, float amount) implements EntityEdit {
+            public OnCombat { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
+        /**
          * 주민의 소문 표({@code Villager.gossips} 의 NMS 보기 — 서버 주민의 GossipContainer 하나, 주민만). op: {@code entries}(대상 UUID → int[5]{종류 선언 순서대로 값, 없으면 0} 사본),
          * {@code add}(target·type 에 value 를 더함 — 한도 규칙은 서버가 적용), {@code removeType}(target 의 type 을 지움, target 이 null 이면 모든 대상), {@code decay}(하루치),
          * {@code put}(target·type 의 값을 value 로 덮어씀, 0 이면 지움), {@code mergeMax}(target·type 의 값을 큰 쪽으로), {@code clear}(모두 지움).
@@ -1655,14 +1711,15 @@ public interface ChunkInternals {
             }
         }
 
-        /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null, 열거형 필드는 상수 이름 문자열, 벡터 필드는 {@code double[3]}, 차원과 자리는 {@code GlobalPos}). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
+        /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null, 열거형 필드는 상수 이름 문자열, 벡터 필드는 {@code double[3]}, 차원과 자리는 {@code GlobalPos}, final 배열 필드는 같은 크기의 배열 — 내용만 옮긴다). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
         record SetNamedField(String key, Object value) implements EntityEdit, EntityOp {
             public SetNamedField {
                 java.util.Objects.requireNonNull(key, "key");
                 if (!(value == null || value instanceof java.util.UUID || value instanceof String || value instanceof Boolean || value instanceof Byte || value instanceof Short || value instanceof Character || value instanceof Integer
-                        || value instanceof Long || value instanceof Float || value instanceof Double || value instanceof double[] || value instanceof org.domi.furnace.api.world.GlobalPos
-                        || value instanceof org.domi.furnace.api.world.BlockPos || value instanceof EntityOverrides.Hurt)) {
-                    throw new IllegalArgumentException(key + " takes a primitive, UUID, enum constant name, vector, position or damage source: " + value);
+                        || value instanceof Long || value instanceof Float || value instanceof Double || value instanceof double[] || value instanceof float[] || value instanceof double[][] || value instanceof org.domi.furnace.api.world.GlobalPos
+                        || value instanceof org.domi.furnace.api.world.BlockPos || value instanceof EntityOverrides.Hurt
+                        || value instanceof org.domi.furnace.api.item.ItemStack)) {
+                    throw new IllegalArgumentException(key + " takes a primitive, UUID, enum constant name, vector, array, position, damage source or item stack: " + value);
                 }
             }
         }

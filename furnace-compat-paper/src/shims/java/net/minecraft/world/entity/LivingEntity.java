@@ -352,6 +352,39 @@ class LivingEntity {
         furnaceVirtualCall("aiStep");
     }
 
+    /** 바닐라 {@code tickEffects()}: 서버 생물의 효과 틱 한 번({@link #aiStep} 과 같은 규칙). */
+    protected void tickEffects() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#tickEffects");
+        furnaceVirtualCall("tickEffects");
+    }
+
+    /**
+     * 바닐라 {@code refreshDirtyAttributes()}: 줄어든 최대 체력·최대 흡수로 넘친 값을 자른다. 바닐라는 바뀐 속성 표를 돌며 자르는데,
+     * 체력·흡수를 쓰는 자리가 늘 최대로 자르므로 넘친 값은 속성이 바뀐 뒤에만 있다 — 넘쳤는지만 봐도 결과가 같다.
+     */
+    private void refreshDirtyAttributes() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#refreshDirtyAttributes");
+        if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
+        float absorption = (float) getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MAX_ABSORPTION);   // getMaxAbsorption
+        if (getBukkitEntity().getAbsorptionAmount() > absorption) getBukkitEntity().setAbsorptionAmount(absorption);
+    }
+
+    /**
+     * Paper addEffect(효과, 준 엔티티, 원인, fireEvent): fireEvent 가 참이면 3개짜리와 같다. 거짓이면 이벤트 없이 거는데, 월드 밖과 접속한 플레이어는
+     * UnsupportedNmsCall 이다. 준 엔티티는 {@link #addEffect(net.minecraft.world.effect.MobEffectInstance, Entity)} 처럼 무시한다.
+     */
+    public boolean addEffect(net.minecraft.world.effect.MobEffectInstance effect, Entity source, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause, boolean fireEvent) {
+        if (fireEvent) return addEffect(effect, source, cause);
+        return org.domi.furnace.compat.nms.NmsMobEffectOps.addSilently(this, effect, cause);
+    }
+
+    /** Paper removeEffectNoUpdate(종류, 원인): 이벤트를 내고 목록에서만 뺀다. 없거나 취소되면 null. 월드 밖과 접속한 플레이어는 UnsupportedNmsCall. */
+    public net.minecraft.world.effect.MobEffectInstance removeEffectNoUpdate(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect,
+            org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#removeEffectNoUpdate");
+        return org.domi.furnace.compat.nms.NmsMobEffectOps.removeNoUpdate(this, effect, cause);
+    }
+
     /** 바닐라 {@code jumpFromGround()}: 서버 생물의 뛰기 한 번({@link #aiStep} 과 같은 규칙). */
     public void jumpFromGround() {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#jumpFromGround");

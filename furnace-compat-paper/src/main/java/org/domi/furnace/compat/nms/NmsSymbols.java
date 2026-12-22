@@ -123,9 +123,18 @@ public final class NmsSymbols {
     static final String UNIMPLEMENTED_INDEX = "META-INF/furnace/shim-unimplemented.txt";
 
     static Set<String> readUnimplemented(ClassLoader loader) {
+        Set<String> out = readLines(loader, UNIMPLEMENTED_INDEX);
+        out.removeAll(readLines(loader, REPLACED_STUBS));   // 껍데기 jar 가 Paper 몸통 자리로 바꾼 것
+        return Set.copyOf(out);
+    }
+
+    /** 껍데기 합치기가 떼어 낸 생성기 몸통(같은 줄 꼴 — 껍데기 jar 가 없으면 없다). */
+    static final String REPLACED_STUBS = "META-INF/furnace/full-shells/replaced-stubs.txt";
+
+    private static Set<String> readLines(ClassLoader loader, String index) {
         Set<String> out = new HashSet<>();
         try {
-            java.util.Enumeration<java.net.URL> urls = loader == null ? ClassLoader.getSystemResources(UNIMPLEMENTED_INDEX) : loader.getResources(UNIMPLEMENTED_INDEX);
+            java.util.Enumeration<java.net.URL> urls = loader == null ? ClassLoader.getSystemResources(index) : loader.getResources(index);
             while (urls.hasMoreElements()) {
                 try (InputStream in = urls.nextElement().openStream()) {
                     for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
@@ -134,9 +143,9 @@ public final class NmsSymbols {
                 }
             }
         } catch (IOException e) {
-            throw new java.io.UncheckedIOException("cannot read the shim index: " + UNIMPLEMENTED_INDEX, e);
+            throw new java.io.UncheckedIOException("cannot read the shim index: " + index, e);
         }
-        return Set.copyOf(out);
+        return out;
     }
 
     /** 이 클래스의 바로 위 클래스(없거나 모르면 null). */
