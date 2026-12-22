@@ -243,6 +243,7 @@ final class BodyCopies {
 
     private void run() {
         addSyntheticFields();
+        addInnerAccess();
         addSwitchMaps();
         markHandAncestors();
         planCtorFills();   // 손 shim 에 없는 생성자 전용 불변 필드(CtorFills) — 필드를 모델에 미리 넣고, 그 값 조각을 후보로
@@ -429,6 +430,45 @@ final class BodyCopies {
             }, 0);
             out.put(n, cw.toByteArray());
             syntheticFields += add.size();
+        }
+    }
+
+    /**
+     * 안쪽 클래스가 바깥 클래스의 물려받은 보호 멤버(다른 꾸러미 상위의 것)를 쓰는 통로 {@code access$숫자}(2026-12-22, 벌·벡스 목표의 길찾기·움직임 제어): 컴파일러가 만든
+     * 정적 메서드라 서명표에 없어 안쪽 클래스 몸통이 전부 막혔다. 던지는 껍데기로 더해 두면 보통 메서드처럼 Paper 몸통을 받는다.
+     */
+    private void addInnerAccess() {
+        for (String n : List.copyOf(out.keySet())) {
+            if (!copyScope(n)) continue;
+            ClassNode pc = paperNode(n);
+            if (pc == null || (pc.access & Opcodes.ACC_INTERFACE) != 0) continue;
+            if (pc.methods.stream().noneMatch(m -> m.name.startsWith("access$"))) continue;
+            Set<String> have = declared(n);
+            List<MethodNode> add = new ArrayList<>();
+            for (MethodNode m : pc.methods) {
+                if (m.name.startsWith("access$") && (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC)) == (Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC)
+                        && !have.contains(m.name + m.desc)) add.add(m);
+            }
+            if (add.isEmpty()) continue;
+            ClassReader cr = new ClassReader(out.get(n));
+            ClassWriter cw = new ClassWriter(cr, 0);
+            cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
+                @Override
+                public void visitEnd() {
+                    for (MethodNode m : add) {
+                        MethodVisitor mv = super.visitMethod(m.access, m.name, m.desc, null, null);
+                        mv.visitAnnotation(FullShells.SHELL_MEMBER, false).visitEnd();
+                        mv.visitCode();
+                        mv.visitLdcInsn(n.replace('/', '.') + "#" + m.name + m.desc);
+                        mv.visitMethodInsn(Opcodes.INVOKESTATIC, FullShells.SHELL_HELPER, "unsupported", "(Ljava/lang/String;)Ljava/lang/RuntimeException;", false);
+                        mv.visitInsn(Opcodes.ATHROW);
+                        mv.visitMaxs(1, (Type.getArgumentsAndReturnSizes(m.desc) >> 2) - 1);
+                        mv.visitEnd();
+                    }
+                    super.visitEnd();
+                }
+            }, 0);
+            out.put(n, cw.toByteArray());
         }
     }
 
@@ -690,6 +730,8 @@ final class BodyCopies {
         }
         if (!(prev instanceof MethodInsnNode mi)) return false;
         String o = mi.owner, nm = mi.name;
+        // Arrays.asList 에 문자열 상수만 담은 목록(인자 종류의 EXAMPLES): 크기는 못 바뀌고 채우는 곳도 초기화뿐이다
+        if (o.equals("java/util/Arrays") && nm.equals("asList")) return stringLiteralArray(code, i);
         if (o.startsWith("com/google/common/collect/Immutable")) {
             return mi.getOpcode() == Opcodes.INVOKESTATIC ? !nm.equals("builder") && !nm.startsWith("builderWith") : nm.equals("build") || nm.equals("buildOrThrow") || nm.equals("buildKeepingLast");
         }
@@ -702,6 +744,20 @@ final class BodyCopies {
         }
         if (o.equals("java/util/Collections")) return nm.startsWith("unmodifiable") || nm.startsWith("empty") || nm.equals("singleton") || nm.equals("singletonList") || nm.equals("singletonMap");
         return o.equals("java/util/stream/Stream") && nm.equals("toList");
+    }
+
+    /** put 앞 명령이 문자열 상수 배열 하나를 만들어 Arrays.asList 에 넘기는 것뿐인가. */
+    private static boolean stringLiteralArray(List<AbstractInsnNode> code, int put) {
+        boolean array = false;
+        for (int j = 0; j < put; j++) {
+            AbstractInsnNode in = code.get(j);
+            int op = in.getOpcode();
+            if (op < 0 || op == Opcodes.DUP || op == Opcodes.AASTORE || intConst(in) != null) continue;
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode t && op == Opcodes.ANEWARRAY && t.desc.equals("java/lang/String")) array = true;
+            else if (in instanceof LdcInsnNode l && l.cst instanceof String) continue;
+            else if (!(in instanceof MethodInsnNode mi && mi.owner.equals("java/util/Arrays"))) return false;
+        }
+        return array;
     }
 
     /**
@@ -1405,6 +1461,8 @@ final class BodyCopies {
             return d;
         }
         if (!sameAsVanilla(k, mn)) paperDiffers++;
+        // 몹 목표: 손 Goal(·상위 목표)이 서버 보기를 맡는 메서드 — 보기면 상위로, 플러그인이 만든 목표만 Paper 몸통
+        if (goalOverride(k, mn)) d.viewGuard = true;
         sliceBody = mn;
         if (isSlice(k)) {
             String lib = missingLib(mn);
@@ -1462,6 +1520,12 @@ final class BodyCopies {
             }
         }
         return d;
+    }
+
+    private boolean goalOverride(Key k, MethodNode mn) {
+        if (!menus.isGoal(k.owner()) || (mn.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) != 0 || k.name().startsWith("<")) return false;
+        String key = k.name() + k.desc();
+        return key.equals(OwnGoals.CAN_USE) || menus.handSuper(k.owner(), key) != null;
     }
 
     /**
@@ -2130,8 +2194,52 @@ final class BodyCopies {
                 throw new java.io.UncheckedIOException(x);
             }
         }
+        if (cn != null) goalTwins(cn);
         paperNodes.put(n, cn);
         return cn;
+    }
+
+    /** {@code Goal} 의 하위 클래스인가(껍데기 전용 클래스 포함, {@code Goal}·{@code WrappedGoal} 자신은 뺀다). */
+    private boolean ownGoal(String n) {
+        if (n.equals(OwnGoals.WRAPPED) || n.equals(OwnGoals.ROOT)) return false;
+        for (String s = n; s != null; ) {
+            if (s.equals(OwnGoals.ROOT)) return true;
+            Model m = model(s);
+            if (m == null || m.library) return false;
+            s = m.superName;
+        }
+        return false;
+    }
+
+    /** 손 생성자가 서버 목표를 만드는 목표 클래스 owner 의 생성자 desc 인가(그 쌍둥이가 Paper 몸통을 갖는다). */
+    private boolean hasGoalTwin(String owner, String desc) {
+        if (!menus.isGoal(owner) || OwnGoals.isTwin(desc)) return false;
+        return goalCtors.computeIfAbsent(owner, this::declared).contains("<init>" + OwnGoals.twin(desc));
+    }
+
+    private final Map<String, Set<String>> goalCtors = new HashMap<>();
+
+    /** 지금 결과 바이트가 선언한 메서드(이름+서술자). 계획 앞 단계에서 쓰므로 {@link #model} 을 부르지 않는다(모델은 채움이 다 붙은 뒤에 읽어 굳힌다). */
+    private Set<String> declared(String n) {
+        byte[] b = out.get(n);
+        if (b == null) return Set.of();
+        ClassNode cn = new ClassNode();
+        new ClassReader(b).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        Set<String> have = new HashSet<>();
+        for (MethodNode m : cn.methods) have.add(m.name + m.desc);
+        return have;
+    }
+
+    /** 몹 목표(2026-12-22, OwnGoals): 상위 생성자 부름을 쌍둥이로 돌리고, 이 클래스의 손 생성자마다 Paper 몸통의 쌍둥이를 더한다. */
+    private void goalTwins(ClassNode cn) {
+        if (cn.superName == null || !cn.superName.startsWith("net/minecraft/")) return;
+        List<MethodNode> twins = new ArrayList<>();
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("<init>") || mn.instructions.size() == 0) continue;
+            OwnGoals.toTwins(mn, this::hasGoalTwin);
+            if (hasGoalTwin(cn.name, mn.desc)) twins.add(OwnGoals.twinOf(mn));
+        }
+        cn.methods.addAll(twins);
     }
 
     /** 보고용: 같은 이름의 바닐라 몸통(서명표 해시)이 없으므로 Paper 만의 클래스 이름 공간(org/bukkit·io/papermc 참조)을 쓰는지로만 가른다. */
@@ -2301,9 +2409,17 @@ final class BodyCopies {
             boolean clinitEdit = !sl.isEmpty() || !ec.isEmpty();
             boolean[] hadClinit = {false};
             Set<String> present = new HashSet<>();
+            boolean inheritableGoal = ownGoal(n) && e.getValue().stream().anyMatch(k -> k.name().equals("<init>"));
             ClassReader cr = new ClassReader(out.get(n));
             ClassWriter cw = new ClassWriter(cr, 0);
             cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
+                @Override
+                public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                    super.visit(version, access, name, signature, superName, interfaces);
+                    // 몹 목표(2026-12-22): Paper 생성자 몸통이 살아 있으면 플러그인이 상속할 수 있다(없는 생성자는 연결기가 그 생성자만 덫으로)
+                    if (inheritableGoal) super.visitAnnotation("L" + ShimGenerator.INHERITABLE.replace('.', '/') + ";", false).visitEnd();
+                }
+
                 @Override
                 public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
                     FieldVisitor fv = super.visitField(access, name, descriptor, signature, value);
@@ -2581,7 +2697,8 @@ final class BodyCopies {
             if (in.getOpcode() >= 0) break;
         }
         mv.visitCode();
-        String up = menus.handSuper(owner, mn.name + mn.desc) == null ? null : model(owner).superName;
+        String up = menus.isGoal(owner) && (mn.name + mn.desc).equals(OwnGoals.CAN_USE) ? OwnGoals.VIEW_CAN_USE
+                : menus.handSuper(owner, mn.name + mn.desc) == null ? null : model(owner).superName;
         ServerViewMenus.guard(mv, owner, mn.name, mn.desc, !frameAtStart, up);
         copy.instructions.accept(mv);
         for (TryCatchBlockNode tc : copy.tryCatchBlocks) tc.accept(mv);

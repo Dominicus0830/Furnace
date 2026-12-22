@@ -1,0 +1,67 @@
+{
+ "name": "auraskills",
+ "plugins": [
+  "auraskills"
+ ],
+ "setup": [
+  "op Tester"
+ ],
+ "steps": [
+  {
+   "chat": "/skills",
+   "wait": 3000
+  },
+  {
+   "click": {
+    "slot": 20
+   },
+   "wait": 2000
+  },
+  {
+   "close": true
+  },
+  {
+   "console": "setblock 2 -60 0 stone",
+   "wait": 1500
+  },
+  {
+   "dig": [
+    2,
+    -60,
+    0
+   ],
+   "wait": 4000
+  },
+  {
+   "console": "setblock 2 -59 0 oak_log",
+   "wait": 1500
+  },
+  {
+   "dig": [
+    2,
+    -59,
+    0
+   ],
+   "wait": 5000
+  },
+  {
+   "chat": "/stats",
+   "wait": 3000
+  },
+  {
+   "close": true
+  },
+  {
+   "chat": "/skills rank",
+   "wait": 2500
+  },
+  {
+   "chat": "/skills skill add Tester mining 500",
+   "wait": 3000
+  },
+  {
+   "chat": "/skills level",
+   "wait": 2500
+  }
+ ]
+}

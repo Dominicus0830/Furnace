@@ -20,6 +20,8 @@ public final class NmsServerState {
     /** {@code MinecraftServer.motd}: 서버 접속 목록 소개글(Paper 는 글 객체). */
     public static net.kyori.adventure.text.Component motd(MinecraftServer self) { return CraftServer.INSTANCE.motd(); }
 
+    public static void motd(MinecraftServer self, net.kyori.adventure.text.Component value) { CraftServer.INSTANCE.motd(value); }
+
     /** {@code MinecraftServer.localIp}: {@code server-ip}(바닐라 {@code DedicatedServerProperties#serverIp}, 기본 빈 글). */
     public static String localIp(MinecraftServer self) { return Internals.get().serverProperties().getProperty("server-ip", ""); }
 

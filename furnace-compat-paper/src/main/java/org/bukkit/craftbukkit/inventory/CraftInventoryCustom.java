@@ -66,12 +66,22 @@ public class CraftInventoryCustom extends CraftInventory {
         return create(menuType(type), type, owner, title);
     }
 
+    /**
+     * 메뉴가 살아 있는 동안 Bukkit 인벤토리도 살려 둔다. 창을 열고 인벤토리를 안 쥐는 플러그인(AuraSkills)은 GC 뒤
+     * 이벤트에서 다른 객체(쓸 수 없는 사본)를 받았다. Paper 는 창이 인벤토리를 쥔다.
+     */
+    private static void bind(Menu menu, CraftInventoryCustom inv) {
+        synchronized (BY_MENU) { BY_MENU.put(menu, new WeakReference<>(inv)); }
+        // 람다가 inv 를 잡아 쥔다. 중첩 클래스를 따로 두면 Paper 에 없는 craftbukkit 선언이 된다(CraftHierarchyTest)
+        menu.addListener((m, slot, item) -> java.util.Objects.requireNonNull(inv));
+    }
+
     private static CraftInventoryCustom create(MenuType mt, InventoryType type, InventoryHolder owner, net.kyori.adventure.text.Component title) {
         if (title == null) return create(mt, type, owner, type.getDefaultTitle());
         String raw = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(title);
         Menu menu = Menu.of(mt, org.domi.furnace.compat.paper.AdventureBridge.text(title)).storage(true).onClick(c -> c.allow());
         CraftInventoryCustom inv = new CraftInventoryCustom(menu, type, owner, raw);
-        synchronized (BY_MENU) { BY_MENU.put(menu, new WeakReference<>(inv)); }
+        bind(menu, inv);
         return inv;
     }
 
@@ -96,7 +106,7 @@ public class CraftInventoryCustom extends CraftInventory {
         String t = title == null ? InventoryType.CHEST.getDefaultTitle() : title;
         Menu menu = Menu.of(mt, Compat.text(t)).storage(true).onClick(c -> c.allow());   // 취소는 Bukkit 처리기가 정한다
         CraftInventoryCustom inv = new CraftInventoryCustom(menu, type, owner, t);
-        synchronized (BY_MENU) { BY_MENU.put(menu, new WeakReference<>(inv)); }
+        bind(menu, inv);
         return inv;
     }
 

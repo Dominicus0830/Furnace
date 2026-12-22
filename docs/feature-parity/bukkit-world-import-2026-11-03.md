@@ -32,7 +32,7 @@ Furnace 는 바닐라 배치만 읽어서, Paper 서버 폴더를 그대로 옮�
 `world/storage/BukkitWorldReport` 가 `BukkitWorldImport.run` 직후 `<universe>/furnace-world-import-report.txt` 를 한 번 쓰고 로그에 요약한다(설정 가져오기는 [paper-config-import-2026-11-07.md](paper-config-import-2026-11-07.md)).
 Paper 흔적(`bukkit.yml`·`spigot.yml`·`config/paper-global.yml`·`paper.yml`, 또는 `<level>_nether`·`<level>_the_end` 폴더)이 없으면 아무것도 하지 않는다. 보고서가 있으면 다시 쓰지 않고, 새로 가져온 차원이 생기면 갱신한다.
 
-- **가져오지 않은 것**: 네더·엔드의 시간·날씨·스폰·월드 보더(주 월드 것을 씀), `<level>_nether`·`_the_end` 의 `level.dat` 게임 규칙이 주 월드와 다르면 규칙 이름과 값, 날씨가 다르면 알림, 월드별 `paper-world.yml`, 모르는 최상위 파일.
+- **가져오지 않은 것**: 네더·엔드의 월드 보더(주 월드 것을 씀. 규칙·시간·날씨·스폰은 2026-12-22 부터 가져온다), 월드별 `paper-world.yml`, 모르는 최상위 파일.
 - **추가 Bukkit 월드**: 서버 폴더 바로 아래에서 `level.dat` 와 청크 폴더(`region` · `DIM-1/region` · `DIM1/region`)가 있고 Furnace 설명서(`furnace:world`)가 없는 폴더를 찾는다(주 월드·`_nether`·`_the_end`·`plugins` 등은 제외).
   Bukkit 과 Furnace(W1)의 추가 월드 폴더 배치가 같아서(NORMAL=`<이름>/region`, NETHER=`<이름>/DIM-1/region`, THE_END=`<이름>/DIM1/region`) **복사하지 않고 그 자리에서 올린다.** 합쳐 옮길 것이 없다 —
   Bukkit 의 `<이름>_nether` 는 `<이름>` 과 별개의 월드(NETHER 환경)이기 때문이다. 자동으로 올리지는 않는다: `/worlds load <이름>` 이나 `furnace.properties` 의 `worlds.autoload` 에 넣는다
@@ -42,7 +42,7 @@ Paper 흔적(`bukkit.yml`·`spigot.yml`·`config/paper-global.yml`·`paper.yml`,
 - 이름이 월드 이름 규칙(영문·숫자·`_ . -` 1~64자)에 안 맞는 폴더(예: 공백·한글)는 "올릴 수 없다"로 보고한다.
 
 ## 가져오지 않는 것
-- `<level>_nether/level.dat`, `<level>_the_end/level.dat` 의 DragonFight 외 값(Bukkit 월드별 게임 규칙·날씨·시간). 바닐라처럼 주 level.dat 하나를 쓴다.
+- `<level>_nether/level.dat`, `<level>_the_end/level.dat` 의 DragonFight 외 값(Bukkit 월드별 게임 규칙·날씨·시간). 바닐라처럼 주 level.dat 하나를 쓴다. → 2026-12-22 부터 주 월드와 다른 규칙·시간·날씨·스폰은 `furnace:dimension_state` 로 가져온다(`context-notes/2026-12-22-per-world-state.md`).
 - `paper-world.yml`·`uid.dat` 등 Bukkit 전용 파일.
 - 반대 방향(Furnace → Paper) 변환. Paper 는 처음 켤 때 스스로 바닐라 배치를 옮긴다.
 - 청크 안의 Paper 전용 NBT 는 따로 다루지 않는다(일반 청크 읽기와 같음).
