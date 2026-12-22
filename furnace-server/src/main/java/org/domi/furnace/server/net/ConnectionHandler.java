@@ -138,6 +138,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private volatile int clientSkinParts, clientMainArm = 1;   // ClientInformation 의 스킨 부위·주 손(플레이어 생성 전에도 받는다)
     private int chatVisibility = org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_FULL;
     private int velocityMessageId;
+    /** 플러그인 로그인 질의(PlayerConnection#loginQuery)의 번호 → 기다리는 응답. */
+    private final java.util.Map<Integer, java.util.concurrent.CompletableFuture<java.util.Optional<byte[]>>> loginQueries = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile java.net.InetSocketAddress forwardedAddress;   // Velocity·BungeeCord 포워딩으로 받은 실제 주소
     private org.domi.furnace.server.net.auth.BungeeForwarding.Forwarded bungeeForwarded;   // BungeeCord 핸드셰이크에서 꺼낸 UUID·속성          // 상태 요청은 연결당 1회(바닐라 ServerStatusPacketListenerImpl)
     private boolean transferred;            // 전송(intent 3)으로 들어온 연결
@@ -901,6 +903,16 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** Velocity 포워딩 응답: 서명 확인 → 실제 주소·프로필로 로그인 검사 진행. 그 밖의 질의 응답은 바닐라처럼 끊는다. */
     private void handleCustomQueryAnswer(ChannelHandlerContext ctx, ByteBuf frame) {
         int messageId = Types.readVarInt(frame);
+        var pending = loginQueries.remove(messageId);
+        if (pending != null) {
+            byte[] answer = null;
+            if (frame.readBoolean()) {
+                answer = new byte[frame.readableBytes()];
+                frame.readBytes(answer);
+            }
+            completeAsync(pending, java.util.Optional.ofNullable(answer), null);
+            return;
+        }
         if (login.velocity == null || loginPhase != LoginPhase.KEY || messageId != velocityMessageId) {
             disconnect(ctx, Text.translatable("multiplayer.disconnect.unexpected_query_response"));
             return;
@@ -3097,6 +3109,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 바닐라 handleInteract: 6칸(제곱 36) 안의 엔티티만. 공격(1)은 때리고, 상호작용(0·2)은 주민이면 거래 화면을 연다. */
     private void handleInteractEntity(org.domi.furnace.server.world.Region region, Player p, int entityId, int action, int hand, double hitY) {
+        if (action != 1 && p.followsBehaviorUse(hand, false)) {   // 플러그인 아이템 동작이 받아들인 클릭에 딸려 온 왼손 패킷
+            org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
+            return;
+        }
         Player tp = region.players().get(entityId);
         if (tp != null) {   // 다른 플레이어: 공격만(상호작용은 플레이어에게 할 것이 없다). 관전자는 공격 대신 시점이라 넘어간다
             double dx = p.x() - tp.x(), dy = p.y() + 1.62 - tp.y(), dz = p.z() - tp.z();
@@ -3104,6 +3120,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 // ServerPlayer.attack: 관전자는 때리지 않고 그 대상의 시점으로
                 if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) { if (tp != p) region.setCamera(p, tp); }
                 else region.attackPlayer(p, tp);
+            } else if (action == 0 && tp != p && dx * dx + dy * dy + dz * dz < 36.0) {
+                region.useItemOnEntity(p, hand, tp);   // 플러그인 아이템 동작(Item.interactLivingEntity)
             }
             return;
         }
@@ -3136,6 +3154,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (action == 0 && hooks != null && hooks.interact(p, hand)) {   // 사용자 엔티티 종류의 상호작용(Entity#interact 재정의)
             interactedWith(p, heldBefore, e);
             return;
+        }
+        // 플러그인 아이템 동작(Item.interactLivingEntity). 갑옷 거치대는 클라이언트가 위치 상호작용(2)에서 멈춰 0 을 보내지 않는다(이름표를 들었을 때만 0)
+        int itemAction = e instanceof org.domi.furnace.server.entity.ArmorStand
+                && !org.domi.furnace.server.item.ItemTools.itemName(heldBefore).equals("minecraft:name_tag") ? 2 : 0;
+        if (action == itemAction) {
+            var r = region.useItemOnEntity(p, hand, e);
+            if (r.consumesAction()) interactedWith(p, heldBefore, e);
+            if (r != org.domi.furnace.server.block.InteractionResult.PASS) return;
         }
         if (action == 1 && p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) {
             // ServerPlayer.attack: 관전자의 왼쪽 클릭은 공격 대신 그 엔티티의 시점으로
@@ -5107,6 +5133,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         actor.name(), hit.x(), hit.y(), hit.z(), pos.toShortString());
                 return;
             }
+            if (actor.followsBehaviorUse(hand, false)) {   // 플러그인 아이템 동작이 받아들인 클릭에 딸려 온 왼손 패킷: 클라이언트 예측만 되돌린다
+                sendBlockState(actor, region, pos);
+                sendBlockState(actor, region, pos.relative(face));
+                org.domi.furnace.server.plugin.ClientResync.hand(actor, hand);
+                return;
+            }
             int maxY = level.maxBuildHeight();
             if (bp[1] < maxY) {
                 org.domi.furnace.server.ServerCore c = login.core;
@@ -5552,6 +5584,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         for (var e : pluginPacks.entrySet()) {
             if (pluginPacks.remove(e.getKey(), e.getValue())) completeAsync(e.getValue().future(), null, closed);
         }
+        for (var e : loginQueries.entrySet()) {
+            if (loginQueries.remove(e.getKey(), e.getValue())) completeAsync(e.getValue(), null, closed);
+        }
         for (var e : pendingCookies.entrySet()) {
             if (pendingCookies.remove(e.getKey(), e.getValue())) completeAsync(e.getValue(), null, closed);
         }
@@ -5644,6 +5679,32 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         java.util.Objects.requireNonNull(key, "key");
         if (key.length() > 32767 || !COOKIE_KEY.matcher(key).matches()) throw new IllegalArgumentException("a cookie key must look like namespace:path: " + key);
         return key;
+    }
+
+    java.util.concurrent.CompletableFuture<java.util.Optional<byte[]>> apiLoginQuery(String channel, byte[] data) {
+        java.util.Objects.requireNonNull(channel, "channel");
+        if (channel.length() > 32767 || !COOKIE_KEY.matcher(channel).matches()) throw new IllegalArgumentException("a login query channel must look like namespace:path: " + channel);
+        byte[] payload = java.util.Objects.requireNonNull(data, "data").clone();
+        if (payload.length > 1_048_576) throw new IllegalArgumentException("login query data is larger than 1048576 bytes: " + payload.length);
+        ChannelHandlerContext c = this.ctx;
+        if (c == null || !c.channel().isActive()) return java.util.concurrent.CompletableFuture.failedFuture(new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
+        if (state != ConnectionState.LOGIN || playerName == null) return notAllowed("A login query can only be used during login, after the client sent its name: " + state);
+        var fresh = new java.util.concurrent.CompletableFuture<java.util.Optional<byte[]>>();
+        int id;
+        do id = java.util.concurrent.ThreadLocalRandom.current().nextInt(); while (id == velocityMessageId || loginQueries.putIfAbsent(id, fresh) != null);
+        int queryId = id;
+        if (!eventLoopRun(c, () -> {
+            if (!c.channel().isActive() || state != ConnectionState.LOGIN) {
+                loginQueries.remove(queryId, fresh);
+                fresh.completeExceptionally(new org.domi.furnace.api.net.ConnectionClosedException("the login is over"));
+                return;
+            }
+            send(c, new org.domi.furnace.server.net.protocol.login.LoginPluginRequest(queryId, channel, payload));
+        })) {
+            loginQueries.remove(queryId, fresh);
+            fresh.completeExceptionally(new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
+        }
+        return fresh;
     }
 
     java.util.concurrent.CompletableFuture<byte[]> apiRequestCookie(String key) {

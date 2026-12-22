@@ -239,6 +239,9 @@ public final class NmsEntityFields {
     /** Paper {@code Player.cooldowns}(private final): 아이템 재사용 대기 표 — 서버 플레이어의 표에 묶인 보기(플레이어마다 같은 객체). */
     public static net.minecraft.world.item.ItemCooldowns cooldowns(net.minecraft.world.entity.player.Player self) { return NmsLinkedItemCooldowns.of(self); }
 
+    /** Paper {@code Villager.gossips}(private final): 소문 표 — 서버 주민의 표에 묶인 보기(주민마다 같은 객체). */
+    public static net.minecraft.world.entity.ai.gossip.GossipContainer gossips(net.minecraft.world.entity.npc.Villager self) { return NmsLinkedGossipContainer.of(self); }
+
     /** Paper {@code Entity.portalProcess}: 머무는 포털의 처리 상태 — 서버 처리기에 묶인 보기(없으면 null, 플레이어 포함). */
     public static net.minecraft.world.entity.PortalProcessor portalProcess(net.minecraft.world.entity.Entity self) { return NmsLinkedPortalProcessor.read(self); }
 

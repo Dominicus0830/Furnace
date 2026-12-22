@@ -215,4 +215,79 @@ class WorldBackupTest {
         assertFalse(r.ok());
         assertFalse(w.ticksHeld(), "실패해도 틱을 놓는다");
     }
+
+    /** 저장 백엔드: 기준점 저장이 백엔드에 쓰인 뒤에 기준점을 잡아, 백업에는 그때의 데이터가 백엔드가 쓴 파일로 들어가고 뒤의 저장은 빠진다. */
+    @Test
+    void backupIncludesPluginStorageAsOfTheCut(@TempDir Path tmp) throws Exception {
+        Path worldDir = tmp.resolve("world");
+        World w = world(worldDir);
+        var db = new java.util.concurrent.ConcurrentHashMap<String, byte[]>();
+        var closed = new java.util.concurrent.atomic.AtomicInteger();
+        var backend = new org.domi.furnace.api.storage.ChunkStorage() {
+            @Override public byte[] read(Kind kind, int x, int z) { return db.get(kind + "." + x + "." + z); }
+            @Override public void write(Kind kind, int x, int z, byte[] nbt) { db.put(kind + "." + x + "." + z, nbt); }
+            @Override public org.domi.furnace.api.storage.StorageSnapshot beginBackup() {
+                var cut = new java.util.HashMap<>(db);
+                return new org.domi.furnace.api.storage.StorageSnapshot() {
+                    @Override public void writeTo(Path dir) throws java.io.IOException {
+                        for (var e : cut.entrySet()) Files.write(dir.resolve(e.getKey()), e.getValue());
+                    }
+                    @Override public void close() { closed.incrementAndGet(); }
+                };
+            }
+        };
+        var anvil = (AnvilWorldSource) w.worldSource();
+        org.domi.furnace.server.world.anvil.PluginChunkStorage.of("test:db", backend,
+                new org.domi.furnace.api.storage.WorldStorageContext("world", "minecraft:overworld", 7L, worldDir))
+                .bind(anvil.store(), anvil.entityStore(), null);
+        w.awaitChunk(CP);
+        setBlock(w, "oak_planks");
+        ExecutorService playerIo = Executors.newSingleThreadExecutor();
+        closers.add(playerIo::shutdownNow);
+        var opts = new MaintenanceOptions(0, true, 0, tmp.resolve("backups"), 10, MaintenanceOptions.BackupFormat.ZIP, true, 10);
+        WorldBackup b = backup(w, worldDir, opts, playerIo);
+        var atCut = new byte[1][];
+        b.afterReleaseForTest(() -> {
+            try {
+                atCut[0] = db.get("CHUNK.1.1");
+                setBlock(w, "stone");
+                onRegion(w, r -> { r.saveDirtyChunks(); return null; });
+                w.ioBarrier().get(30, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        WorldBackup.Result r = b.run("test");
+        assertTrue(r.ok(), r.message());
+        assertNotNull(atCut[0], "기준점 저장이 백엔드에 쓰였다");
+        assertFalse(java.util.Arrays.equals(atCut[0], db.get("CHUNK.1.1")), "뒤의 저장은 백엔드에 간다");
+        Path out = unzip(r.output(), tmp.resolve("out"));
+        assertArrayEquals(atCut[0], Files.readAllBytes(out.resolve("world/plugin-storage/CHUNK.1.1")), "백업에는 기준점 때의 것");
+        assertEquals(1, closed.get());
+    }
+
+    /** 플레이어 저장 백엔드: 기준점 때의 데이터가 주 월드의 plugin-player-storage/ 에 담긴다. */
+    @Test
+    void backupIncludesPluginPlayerStorage(@TempDir Path tmp) throws Exception {
+        Path worldDir = tmp.resolve("world");
+        World w = world(worldDir);
+        var storage = new org.domi.furnace.api.storage.PlayerStorage() {
+            @Override public byte[] read(Kind kind, java.util.UUID player) { return null; }
+            @Override public void write(Kind kind, java.util.UUID player, byte[] data) { }
+            @Override public List<java.util.UUID> list(Kind kind) { return List.of(); }
+            @Override public org.domi.furnace.api.storage.StorageSnapshot beginBackup() {
+                return dir -> Files.writeString(dir.resolve("players.db"), "rows");
+            }
+        };
+        org.domi.furnace.server.entity.PlayerStorages.bind(worldDir, "test:players", storage);
+        closers.add(org.domi.furnace.server.entity.PlayerStorages::closeAndUnbind);
+        w.awaitChunk(CP);
+        ExecutorService playerIo = Executors.newSingleThreadExecutor();
+        closers.add(playerIo::shutdownNow);
+        var opts = new MaintenanceOptions(0, true, 0, tmp.resolve("backups"), 10, MaintenanceOptions.BackupFormat.ZIP, true, 10);
+        WorldBackup.Result r = backup(w, worldDir, opts, playerIo).run("test");
+        assertTrue(r.ok(), r.message());
+        Path out = unzip(r.output(), tmp.resolve("out"));
+        assertEquals("rows", Files.readString(out.resolve("world/plugin-player-storage/players.db")));
+    }
 }

@@ -28,6 +28,11 @@ Furnace 는 region 마다 따로 틱한다. 이 문서는 플러그인이 그 �
 - **무작위 틱 속도**: 구역 청크만 게임 규칙 대신 그 값으로 `tickChunk` 를 돈다(0..4096). 겹치면 나중에 만든 구역 값.
 - 바꾼 값은 그 구역을 가진 region 의 다음 틱부터 걸린다.
 
+### 진행(step)과 활성 범위
+
+- `TickZone#step(N)`: 얼린 구역을 region 의 틱으로 N 번 돌리고 다시 얼린다(`/tick step` 의 구역판). `stopStepping()` 으로 곧바로 멈춘다. 월드 전체 `/tick freeze` 중에는 세지 않는다.
+- `TickZone#setEntityActivationRange(blocks)`: 그 구역 안 엔티티는 종류별 설정 대신 이 거리로 활성을 판정한다. 0 은 늘 활성, `FOLLOW_CONFIG`(-1)는 설정. 활성 범위 기능이 꺼져 있으면 뜻이 없다. 겹치면 나중에 만든 구역이 이긴다.
+
 ### 스레드 설계
 
 - 장부(`TickZonesImpl`)는 한 객체 잠금 안에서만 바꾼다. 바꿀 때마다 그 차원의 불변 사본 `TickZoneSet` 을 새로 만들어 `World` 의 volatile 칸에 건다.
@@ -38,3 +43,9 @@ Furnace 는 region 마다 따로 틱한다. 이 문서는 플러그인이 그 �
 ## 시험
 
 `RegionTickHooksTest`(이벤트 차례·스레드·닫힘·정지·처리기 예외·늘 활성), `TickZonesTest`(사본 규칙·API 검사·주인 정리·얼린 구역 안팎 엔티티·예약 틱·inhabitedTime, 풀면 남은 예약이 돎).
+
+## 엔티티별 추적 거리·갱신 간격
+
+- `Entity#setTrackingRange(int blocks)` / `EntityState#setTrackingRange`: 이 엔티티를 플레이어에게 보내는 거리. `-1` 은 서버 기본(종류·설정), `0` 은 보내지 않음. 방송 거리 비율은 곱해지고 플레이어 시야 거리를 넘지 않는다.
+- `setTrackingInterval(int ticks)`: 위치·속도 갱신 간격. `0` 은 종류 기본.
+- 둘 다 저장되지 않는다. 부르지 않으면 바닐라·Paper 와 똑같이 돈다.
