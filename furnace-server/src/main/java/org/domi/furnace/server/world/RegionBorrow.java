@@ -202,6 +202,11 @@ public final class RegionBorrow {
         return claim(() -> e.level() instanceof RegionLevel rl ? rl.region() : null);
     }
 
+    /** 그 region 을 도는 스레드가 전역 스레드의 결과를 막고 기다리는가(GlobalWait) — 전역 스레드가 그 region 을 기다리면 둘 다 선다. */
+    public static boolean waitsOnGlobal(Region r) {
+        return r != null && org.domi.furnace.api.concurrent.GlobalWait.isWaiting(r.tickThread);
+    }
+
     /** 관측: (빌린 횟수, 기다린 시간 합 ns, 못 빌린 횟수 — 한도 초과·서로 기다림, 빌려 받은 횟수). */
     public static long[] stats() { return new long[] {BORROWS.get(), WAIT_SUM.get(), TIMEOUTS.get(), LOANS.get()}; }
 
