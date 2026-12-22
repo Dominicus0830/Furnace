@@ -78,6 +78,18 @@ public interface EntityState extends EntityValues {
     /** {@link Entity#setAlwaysTickActive} 의 동기판(저장되지 않는다). */
     default void setAlwaysTickActive(boolean alwaysActive) { throw new UnsupportedOperationException("setAlwaysTickActive"); }
 
+    /** {@link Entity#trackingRange()} 의 지금 값. */
+    default int trackingRange() { throw new UnsupportedOperationException("trackingRange"); }
+
+    /** {@link Entity#setTrackingRange} 의 동기판(저장되지 않는다). */
+    default void setTrackingRange(int blocks) { throw new UnsupportedOperationException("setTrackingRange"); }
+
+    /** {@link Entity#trackingInterval()} 의 지금 값. */
+    default int trackingInterval() { throw new UnsupportedOperationException("trackingInterval"); }
+
+    /** {@link Entity#setTrackingInterval} 의 동기판(저장되지 않는다). */
+    default void setTrackingInterval(int ticks) { throw new UnsupportedOperationException("setTrackingInterval"); }
+
     /** 지금 자세. */
     default Pose pose() { throw new UnsupportedOperationException("pose"); }
 

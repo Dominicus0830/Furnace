@@ -39,6 +39,9 @@ public final class DataPackManager implements AutoCloseable {
     private final List<java.util.function.BiConsumer<DataPackManager, org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause>> reloadListeners =
             new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /** 플러그인이 코드로 등록·고친 전리품 표 — 리로드마다 다시 겹친다. */
+    private final org.domi.furnace.server.loot.LootEdits lootEdits = new org.domi.furnace.server.loot.LootEdits();
+
     private DataPackManager(PackRepository repository, LevelData levelData) {
         this.repository = repository;
         this.levelData = levelData;
@@ -110,6 +113,14 @@ public final class DataPackManager implements AutoCloseable {
         }
         return m;
     }
+
+    /** 플러그인 전리품 표 등록(needsBase 거짓)·고치기(참). 잘못된 JSON·없는 표면 IllegalArgumentException. */
+    public void editLootTable(Object owner, String key, boolean needsBase, java.util.function.UnaryOperator<String> op) {
+        lootEdits.add(owner, key, needsBase, op, resources, loot);
+    }
+
+    /** owner 의 전리품 편집(key 가 null 이면 전부)을 되돌린다. */
+    public boolean removeLootEdits(Object owner, String key) { return lootEdits.remove(owner, key, resources, loot); }
 
     /** 시작 때 읽은 동기화 레지스트리(데이터 팩·플러그인 항목 포함). */
     public DynamicRegistries dynamicRegistries() { return dynamic; }
@@ -208,7 +219,7 @@ public final class DataPackManager implements AutoCloseable {
         TagSet t = TagSet.of(tagIds);
         // 바닐라 ReloadableServerRegistries: 전리품 표·조건·아이템 수정자. 인챈트 정의는 시작 때 고정된 레지스트리에서.
         var loot = org.domi.furnace.server.loot.LootData.load(rm, new org.domi.furnace.server.loot.LootRegistries(tagRegistries, tagIds),
-                dynamic.definitions("minecraft:enchantment"));
+                dynamic.definitions("minecraft:enchantment"), lootEdits);
         var recipeCtx = new org.domi.furnace.server.recipe.RecipeContext() {
             public Integer itemId(ResourceId item) { return tagRegistries.id("minecraft:item", item); }
             public int[] itemTag(ResourceId tag) { return t.ids("minecraft:item", tag.toString()); }
@@ -260,6 +271,7 @@ public final class DataPackManager implements AutoCloseable {
         org.domi.furnace.server.entity.spawn.StructureSpawnOverrides.install(l.rm());
         org.domi.furnace.server.world.gen.structure.template.TemplateManager.installDataPacks(l.rm());
         loot = l.loot();
+        lootEdits.refresh(resources, loot);   // 읽는 동안 더해진 플러그인 편집
         functions = l.functions();
         advancements = l.advancements();
         if (old != null) old.close();

@@ -59,7 +59,7 @@ public final class ClientResync {
 
     /** 블록 하나를 서버 값으로 — 블록 상태와, 갱신 패킷이 있는 블록 엔티티(표지판 글·배너 무늬·머리 등)까지. */
     public static void block(Player p, BlockLevel level, Pos pos) {
-        p.send(new BlockUpdate(pos.x(), pos.y(), pos.z(), level.getBlockState(pos)));
+        p.send(new BlockUpdate(pos.x(), pos.y(), pos.z(), level.clientBlockState(pos)));
         if (level.getBlockEntity(pos) instanceof BlockEntity be && be.hasUpdatePacket()) {
             p.send(new BlockEntityDataPacket(pos.x(), pos.y(), pos.z(), be.typeId(), be.sentUpdateTag()));
         }

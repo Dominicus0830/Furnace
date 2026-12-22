@@ -12,6 +12,23 @@ import org.domi.furnace.api.item.ItemStack;
  */
 public interface LootTables {
 
+    /**
+     * table 표를 json(데이터 팩 {@code loot_table} 파일과 같은 모양)으로 새로 만들거나 덮는다. 몹 드롭·상자·{@code /loot} 처럼 그 표를 쓰는 곳이 모두 이 내용을 본다.
+     * 등록은 플러그인 몫이며 {@code /reload} 뒤에도 남고, 플러그인이 꺼지면 되돌아간다. json 이 표로 읽히지 않으면 IllegalArgumentException. 아무 스레드.
+     */
+    default void register(org.domi.furnace.api.plugin.FurnacePlugin plugin, String table, String json) { throw new UnsupportedOperationException("register"); }
+
+    /**
+     * 있는 표를 고친다: editor 는 지금 JSON(데이터 팩과 앞서 걸린 등록·고치기를 겹친 것)을 받아 새 JSON 을 돌려준다. {@code /reload} 때 다시 부르므로
+     * 같은 입력에 같은 결과를 내는 순수 함수여야 한다. 표가 없거나 결과가 표로 읽히지 않으면 IllegalArgumentException. 아무 스레드.
+     */
+    default void modify(org.domi.furnace.api.plugin.FurnacePlugin plugin, String table, java.util.function.UnaryOperator<String> editor) {
+        throw new UnsupportedOperationException("modify");
+    }
+
+    /** 이 플러그인이 table 에 건 등록·고치기를 되돌린다. 되돌린 것이 있으면 true. */
+    default boolean unregister(org.domi.furnace.api.plugin.FurnacePlugin plugin, String table) { throw new UnsupportedOperationException("unregister"); }
+
     /** 그 키의 표가 지금 데이터 팩에 있는가. */
     boolean exists(String table);
 

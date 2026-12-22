@@ -198,7 +198,7 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
     public record Read(String namespace, boolean spigotNamed, Set<String> own, List<byte[]> candidates, boolean nmsReference) {
         /**
          * 이 jar 에 Spigot → Mojang 이름 대응표가 필요한가: 매니페스트에 {@code paperweight-mappings-namespace: mojang} 이 없고(Paper 와 같은 판정 —
-         * 속성이 없으면 Spigot 이름으로 본다) NMS 이름을 담은 클래스가 하나라도 있다.
+         * 속성이 없으면 Spigot 이름으로 본다. 단 루트에 paper-plugin.yml 이 있으면 Mojang 이름) NMS 이름을 담은 클래스가 하나라도 있다.
          */
         public boolean needsSpigotMappings() { return spigotNamed && nmsReference; }
     }
@@ -258,8 +258,10 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
         try (JarFile jf = new JarFile(jar.toFile(), false, java.util.zip.ZipFile.OPEN_READ, Runtime.version())) {
             var man = jf.getManifest();
             String ns = man == null ? null : man.getMainAttributes().getValue("paperweight-mappings-namespace");
-            spigotNamed = ns == null || ns.equalsIgnoreCase("spigot");
-            namespace = ns == null ? NAMESPACE_ASSUMED : ns.equalsIgnoreCase("mojang") ? "Mojang" : ns.equalsIgnoreCase("spigot") ? "Spigot" : ns;
+            // Paper PluginRemapper: 속성이 없어도 루트에 paper-plugin.yml 이 있으면 Mojang 이름으로 보고 다시 매기지 않는다
+            boolean paperPlugin = ns == null && jf.getEntry("paper-plugin.yml") != null;
+            spigotNamed = !paperPlugin && (ns == null || ns.equalsIgnoreCase("spigot"));
+            namespace = paperPlugin ? "Mojang" : ns == null ? NAMESPACE_ASSUMED : ns.equalsIgnoreCase("mojang") ? "Mojang" : ns.equalsIgnoreCase("spigot") ? "Spigot" : ns;
             Enumeration<JarEntry> en = jf.entries();
             while (en.hasMoreElements()) {
                 JarEntry e = en.nextElement();

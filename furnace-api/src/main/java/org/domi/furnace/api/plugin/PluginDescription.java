@@ -17,11 +17,12 @@ import org.domi.furnace.api.permission.PermissionDefault;
  * @param prefix     로그 접두어(없으면 이름)
  * @param bootstrapper 부트스트랩 클래스(PluginBootstrap 구현, 없으면 null). 레지스트리·데이터 팩·월드 전에 불린다
  * @param libraries  자동으로 받아 올 Maven 라이브러리(서버 설정 plugins.libraries.enabled=true 일 때만 받는다)
+ * @param provides   이 플러그인이 대신 내놓는 다른 플러그인 이름(Bukkit {@code provides} — 그 이름을 depend 로 적은 플러그인의 필수 의존을 채운다)
  */
 public record PluginDescription(String name, String version, String main, String description, List<String> authors, String website,
                                 String apiVersion, List<String> depend, List<String> softDepend, List<String> loadBefore, String prefix,
                                 Map<String, CommandInfo> commands, List<Permission> permissions,
-                                String bootstrapper, List<Library> libraries) {
+                                String bootstrapper, List<Library> libraries, List<String> provides) {
 
     /**
      * 설명 파일의 라이브러리 항목(Maven Central 좌표). 설명 파일에는 문자열 {@code "그룹:아티팩트:버전"}(분류자가 있으면 {@code :분류자})
@@ -63,12 +64,20 @@ public record PluginDescription(String name, String version, String main, String
         }
     }
 
+    /** provides 없이 만든 설명(옛 생성자). */
+    public PluginDescription(String name, String version, String main, String description, List<String> authors, String website,
+                             String apiVersion, List<String> depend, List<String> softDepend, List<String> loadBefore, String prefix,
+                             Map<String, CommandInfo> commands, List<Permission> permissions, String bootstrapper, List<Library> libraries) {
+        this(name, version, main, description, authors, website, apiVersion, depend, softDepend, loadBefore, prefix, commands, permissions,
+                bootstrapper, libraries, List.of());
+    }
+
     /** 라이브러리 없이 만든 설명(옛 생성자). */
     public PluginDescription(String name, String version, String main, String description, List<String> authors, String website,
                              String apiVersion, List<String> depend, List<String> softDepend, List<String> loadBefore, String prefix,
                              Map<String, CommandInfo> commands, List<Permission> permissions, String bootstrapper) {
         this(name, version, main, description, authors, website, apiVersion, depend, softDepend, loadBefore, prefix, commands, permissions,
-                bootstrapper, List.of());
+                bootstrapper, List.of(), List.of());
     }
 
     /** 설명 파일의 명령 항목. 실제 실행기는 코드에서 등록하고, 설명·별칭·권한은 여기서 채워진다. */
@@ -85,6 +94,7 @@ public record PluginDescription(String name, String version, String main, String
         commands = Map.copyOf(commands);
         permissions = List.copyOf(permissions);
         libraries = List.copyOf(libraries);
+        provides = List.copyOf(provides);
     }
 
     /** 로그에 쓰는 이름(prefix 가 있으면 그것). */
@@ -136,7 +146,7 @@ public record PluginDescription(String name, String version, String main, String
         }
         return new PluginDescription(name, version, main, s.getString("description", ""), authors, s.getString("website", null),
                 s.getString("api-version", null), strings(s, "depend"), strings(s, "softdepend"), strings(s, "loadbefore"),
-                s.getString("prefix", null), commands, permissions, s.getString("bootstrapper", null), readLibraries(s));
+                s.getString("prefix", null), commands, permissions, s.getString("bootstrapper", null), readLibraries(s), strings(s, "provides"));
     }
 
     /** libraries: 문자열 또는 {coordinate, sha256} 항목의 목록. 잘못된 항목은 IllegalArgumentException. */

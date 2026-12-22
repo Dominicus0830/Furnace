@@ -22,13 +22,57 @@ public final class PersistentDataType<T> {
     private final Class<T> javaType;
     private final PersistentDataType<?> element;
 
+    /** 사용자 종류의 저장 종류·변환(아니면 null). */
+    private final PersistentDataType<?> storage;
+    private final java.util.function.Function<T, ?> encode;
+    private final java.util.function.Function<?, T> decode;
+
     private PersistentDataType(String name, Class<T> javaType) { this(name, javaType, null); }
 
     private PersistentDataType(String name, Class<T> javaType, PersistentDataType<?> element) {
         this.name = name;
         this.javaType = javaType;
         this.element = element;
+        this.storage = null;
+        this.encode = null;
+        this.decode = null;
     }
+
+    private <P> PersistentDataType(String name, Class<T> javaType, PersistentDataType<P> storage,
+                                   java.util.function.Function<T, P> encode, java.util.function.Function<P, T> decode) {
+        this.name = name;
+        this.javaType = javaType;
+        this.element = null;
+        this.storage = storage;
+        this.encode = encode;
+        this.decode = decode;
+    }
+
+    /**
+     * 사용자 종류: 값을 storage 종류로 바꿔 저장하고 읽을 때 되돌린다(Bukkit 의 직접 만든 PersistentDataType 과 같은 쓰임). 저장 꼴은 storage 그대로라
+     * 플러그인이 없어져도 데이터는 읽힌다. decode 가 null 을 돌려주면 그 종류의 값이 아닌 것으로 본다.
+     * <pre>{@code PersistentDataType<UUID> UUIDS = PersistentDataType.mapped("uuid", UUID.class, STRING, UUID::toString, UUID::fromString);}</pre>
+     */
+    public static <T, P> PersistentDataType<T> mapped(String name, Class<T> javaType, PersistentDataType<P> storage,
+                                                      java.util.function.Function<T, P> encode, java.util.function.Function<P, T> decode) {
+        java.util.Objects.requireNonNull(name, "name");
+        java.util.Objects.requireNonNull(javaType, "javaType");
+        java.util.Objects.requireNonNull(storage, "storage");
+        java.util.Objects.requireNonNull(encode, "encode");
+        java.util.Objects.requireNonNull(decode, "decode");
+        return new PersistentDataType<>(name, javaType, storage, encode, decode);
+    }
+
+    /** 사용자 종류면 저장 종류, 아니면 null. */
+    public PersistentDataType<?> storageType() { return storage; }
+
+    /** 사용자 종류의 값 → 저장 값. */
+    @SuppressWarnings("unchecked")
+    public Object toStorage(T value) { return ((java.util.function.Function<T, Object>) encode).apply(value); }
+
+    /** 사용자 종류의 저장 값 → 값. */
+    @SuppressWarnings("unchecked")
+    public T fromStorage(Object stored) { return ((java.util.function.Function<Object, T>) decode).apply(stored); }
 
     /**
      * 같은 종류 값의 목록(NBT 리스트로 저장, Paper 의 PersistentDataType.LIST 와 같은 꼴). 읽은 목록은 고칠 수 없다.

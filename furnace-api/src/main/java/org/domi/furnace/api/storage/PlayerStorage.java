@@ -45,6 +45,12 @@ public interface PlayerStorage {
     /** 마지막으로 쓴 때(밀리초, 모르면 0 — Bukkit getLastPlayed 의 예비 값). 기본은 0. */
     default long lastModified(Kind kind, UUID player) throws IOException { return 0L; }
 
+    /**
+     * 서버 백업의 기준점. 플레이어 저장 스레드에서, 기준점까지의 저장 뒤·그 뒤 저장 앞에 불리고 바로 이어 {@link StorageSnapshot#writeTo} 가 불린다.
+     * null(기본)이면 플레이어 데이터는 서버 백업에 들어가지 않는다(경고를 남긴다).
+     */
+    default StorageSnapshot beginBackup() throws IOException { return null; }
+
     /** 서버가 멈출 때 마지막에 한 번. 기본은 아무것도 하지 않는다. */
     default void close() throws IOException {}
 }

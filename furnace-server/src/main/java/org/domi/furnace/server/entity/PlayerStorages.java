@@ -78,6 +78,15 @@ public final class PlayerStorages {
             }
         }
 
+        /** 백업 기준점. 백엔드가 지원하지 않으면 null. */
+        public org.domi.furnace.api.storage.StorageSnapshot beginBackup() throws IOException {
+            try {
+                return storage.beginBackup();
+            } catch (RuntimeException e) {
+                throw new IOException("player storage " + key + " failed: beginBackup", e);
+            }
+        }
+
         public long lastModified(PlayerStorage.Kind kind, UUID id) throws IOException {
             try {
                 return storage.lastModified(kind, id);

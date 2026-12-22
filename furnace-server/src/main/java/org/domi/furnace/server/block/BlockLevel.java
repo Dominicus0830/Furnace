@@ -411,6 +411,9 @@ public interface BlockLevel {
     /** 블록 엔티티(없으면 null — 블록 엔티티 체계가 들어오기 전에는 상자만). */
     Object getBlockEntity(Pos pos);
 
+    /** 클라이언트에 보낼 그 칸의 상태(다른 모양으로 보이는 사용자 블록이면 그 모양 — 되돌려 보내기 패킷용). */
+    default int clientBlockState(Pos pos) { return CustomBlockHooks.clientState(this, pos, getBlockState(pos)); }
+
     /** 그 칸의 사용자 블록 표시(공개 API CustomBlocks), 없거나 이 레벨이 표시를 들지 않으면 null. */
     default CustomBlockEntry customBlockAt(Pos pos) { return null; }
 
