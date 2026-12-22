@@ -2567,6 +2567,22 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public volatile org.domi.furnace.server.world.Region ownerRegion;
     private final java.util.concurrent.ConcurrentLinkedQueue<Runnable> ownerTasks = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
+    /** 접속해서 스폰 청크를 기다리는 동안만 있는, 그만 기다리고 region 에 넣어 달라는 부탁(연결이 건다). 편입하면 null. */
+    private volatile Runnable joinHurry;
+
+    public void joinHurry(Runnable r) { this.joinHurry = r; }
+
+    /**
+     * 접속했지만 아직 어느 region 에도 들어가지 않았으면 스폰 청크를 더 기다리지 말고 넣어 달라고 부탁하고 참(아무 스레드나, 여러 번 불러도 된다).
+     * 바닐라는 접속하자마자 플레이어가 레벨에 있고 청크는 그 뒤에 온다 — 청크가 아직이어도 명령·플러그인이 플레이어를 바로 다룰 수 있어야 한다.
+     */
+    public boolean hurryJoin() {
+        Runnable r = joinHurry;
+        if (r == null) return false;
+        r.run();
+        return true;
+    }
+
     /** 지금 이 스레드가 이 플레이어를 가진 region 스레드인가(플러그인 API 손잡이의 소유 스레드 확인). */
     public boolean isOnOwnerThread() {
         var r = ownerRegion;

@@ -158,6 +158,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     // 스폰 게이트 해제 조건: confirm 왕복과 스폰 청크 배치 전송 완료 둘 다 필요(둘 다 채널 이벤트루프에서만 갱신 — 레이스 없음).
     private boolean spawnConfirmReceived = false;
     private boolean spawnChunksDelivered = false;
+    // 스폰 청크 묶음을 마무리하는 일(보내고 region 에 넣기) — 묶음을 부탁한 뒤부터 마무리할 때까지만 있다. spawnWaitCut: 기다리지 말고 바로 마무리하라는
+    // 부탁을 받았다(묶음을 부탁하기 전일 수도 있다). 둘 다 연결 스레드 전용.
+    private Runnable finishSpawnChunks;
+    private boolean spawnWaitCut;
     /** 플레이어 인벤토리(창 칸 0..45·든 칸·커서) — play 진입 때 Player 에 넘겨 region 스레드와 함께 쓴다. */
     private final org.domi.furnace.server.entity.PlayerInventory inv = new org.domi.furnace.server.entity.PlayerInventory();
     private int nextContainerId = 1;         // 체스트 세션 id(1..100 순환, 0은 플레이어 자기 인벤 예약)
@@ -1931,12 +1935,22 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (t.length >= 5) { iyaw = (float) t[3]; ipitch = (float) t[4]; }
             teleportPlayer(ctx, t[0], t[1], t[2]);
         }));
+        p.joinHurry(() -> {
+            try {
+                onLoop(ctx, this::cutSpawnWait);
+            } catch (java.util.concurrent.RejectedExecutionException ignored) {   // 이벤트 루프가 닫혔다(끊기는 중) — 들어갈 일이 없다
+            }
+        });
         p.connectionTasks(r -> onLoop(ctx, r));   // 텔레포트 뒤에 이어 할 일(탈것째 관문을 건넌 승객 편입)
         // 플러그인 다른 월드 텔레포트: 조인 이벤트 안(이 연결 스레드)이면 Paper 처럼 그 자리에서 옮기고 접속 순서를 목적 월드에서 잇는다.
         // 그 밖에는 소유 region 이 다음 틱에 떼어 보낸다(목적 region 이 changeForPlugin 으로 돌려준다).
         p.worldTeleporter(req -> {
-            if (joinEventRunning && onConnectionThread()) joinWorldChange(ctx, req);
-            else p.requestWorldTeleport(req);
+            if (joinEventRunning && onConnectionThread()) {
+                joinWorldChange(ctx, req);
+            } else {
+                p.requestWorldTeleport(req);
+                p.hurryJoin();   // 아직 region 에 없으면 꺼내 줄 region 이 생기게
+            }
         });
         p.profileRefresher(v -> onLoop(ctx, () -> refreshAfterProfileChange(ctx, v)));   // setPlayerProfile 뒤 본인 화면(Paper refreshPlayer)
         // 차원 이동 도착(목적 region 스레드에서 부른다): 연결 스레드에서 리스폰 패킷부터 보내고 목적 region 에 넣는다.
@@ -2111,8 +2125,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
-    /** 스폰 청크를 비동기로 수거 후 event loop에서 batch 전송 — Netty 스레드 블로킹(future.get) 제거.
-     *  재접속처럼 gen이 2초를 넘겨도 TimeoutException 없이, 완료되면 전송. 완료 후 region에 adopt. */
     /** 서버 아이템 → 전리품 스택(조건 비교용) — 컴포넌트 패치까지. */
     private org.domi.furnace.server.loot.LootStack lootStack(ItemStack s) {
         var items = world.itemRegistry();
@@ -2157,48 +2169,86 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return items.nameOf(s.itemId());
     }
 
+    /**
+     * 스폰 청크를 비동기로 수거한 뒤 연결 스레드에서 한 묶음으로 보내고 region 에 넣는다(연결 스레드를 세우지 않는다). 청크 생성이 오래 걸리면 그만큼
+     * 늦게 들어가는데, 그동안 플레이어를 옮기는 등 region 이 할 일이 오면({@link Player#hurryJoin}) 다 된 청크만 보내고 바로 넣는다 —
+     * 나머지는 바닐라처럼 region 이 되는 대로 보낸다.
+     */
     private void sendSpawnChunkBatchAsync(ChannelHandlerContext ctx, Player p,
             java.util.List<ChunkPos> spawnChunks,
             java.util.Map<ChunkPos, World.Subscription> subs,
             java.util.List<java.util.concurrent.CompletableFuture<byte[]>> futs,
             double sx, double sz) {
+        finishSpawnChunks = () -> finishSpawnChunkBatch(ctx, p, spawnChunks, subs, futs, sx, sz);
+        if (spawnWaitCut) {   // 부탁이 먼저 왔다 — 접속 순서를 마친 뒤 바로
+            onLoop(ctx, this::cutSpawnWait);
+            return;
+        }
         java.util.concurrent.CompletableFuture
                 .allOf(futs.toArray(new java.util.concurrent.CompletableFuture[0]))
-                .whenComplete((v, err) -> {
-                    if (!ctx.channel().isActive()) {
-                        // adopt 전이라 region이 구독을 정리해 주지 않는다 — 직접 해제해 누수를 막는다.
-                        for (ChunkPos cp : spawnChunks) world.unsubscribeChunk(cp, p);
-                        return;
-                    }
-                    onLoop(ctx, () -> {
-                        p.chunkSendRate().batchSent(spawnChunks.size());   // 이 배치의 chunk_batch_received 도 센다
-                        send(ctx, new ChunkBatchStart());
-                        int sent = 0;
-                        for (int i = 0; i < spawnChunks.size(); i++) {
-                            ChunkPos cp = spawnChunks.get(i);
-                            try {
-                                byte[] bodyBytes = futs.get(i).getNow(null);
-                                if (bodyBytes == null) { world.unsubscribeChunk(cp, p); continue; }
-                                send(ctx, LevelChunkWithLight.ofShared(bodyBytes));
-                                p.loadedChunks().add(cp);
-                                world.chunkDelivered(cp, p, subs.get(cp));   // 청크를 쓴 뒤 보류된 변경을 흘려보낸다
-                                sent++;
-                            } catch (Exception e) {
-                                world.unsubscribeChunk(cp, p);
-                                log.warn(Lang.t("net.spawn-chunk-send-failed", cp), e);
-                            }
-                        }
-                        send(ctx, new ChunkBatchFinished(sent));
-                        final var savedRoot = joinSavedRoot;
-                        joinSavedRoot = null;
-                        world.runAt(sx, sz, r -> {
-                            r.adopt(p);
-                            org.domi.furnace.server.entity.PlayerVehicleSave.restore(p, r.level(), savedRoot);   // placeNewPlayer 의 RootVehicle
-                        });
-                        spawnChunksDelivered = true;
-                        maybeReleaseSpawnGate();
-                    });
-                });
+                .whenComplete((v, err) -> onLoop(ctx, this::cutSpawnWait));
+    }
+
+    /** 스폰 청크를 더 기다리지 않고 마무리한다(연결 스레드, 한 번만). 아직 부탁하기 전이면 부탁하자마자 마무리하게 적어 둔다. */
+    private void cutSpawnWait() {
+        spawnWaitCut = true;
+        Runnable finish = finishSpawnChunks;
+        finishSpawnChunks = null;
+        if (finish != null) finish.run();
+    }
+
+    /** 다 된 스폰 청크를 한 묶음으로 보내고(안 된 것은 구독을 푼다 — 편입 뒤 region 이 다시 구독해 보낸다) region 에 넣는다. */
+    private void finishSpawnChunkBatch(ChannelHandlerContext ctx, Player p,
+            java.util.List<ChunkPos> spawnChunks,
+            java.util.Map<ChunkPos, World.Subscription> subs,
+            java.util.List<java.util.concurrent.CompletableFuture<byte[]>> futs,
+            double sx, double sz) {
+        if (!ctx.channel().isActive()) {
+            // 편입 전이라 region 이 구독을 정리해 주지 않는다 — 직접 해제해 누수를 막는다
+            for (ChunkPos cp : spawnChunks) world.unsubscribeChunk(cp, p);
+            return;
+        }
+        java.util.List<byte[]> bodies = new java.util.ArrayList<>(spawnChunks.size());
+        int ready = 0;
+        for (int i = 0; i < spawnChunks.size(); i++) {
+            byte[] body = null;
+            try {
+                body = futs.get(i).getNow(null);
+            } catch (Exception e) {
+                log.warn(Lang.t("net.spawn-chunk-send-failed", spawnChunks.get(i)), e);
+            }
+            bodies.add(body);
+            if (body == null) world.unsubscribeChunk(spawnChunks.get(i), p);
+            else ready++;
+        }
+        if (ready > 0) {
+            p.chunkSendRate().batchSent(ready);   // 이 배치의 chunk_batch_received 도 센다
+            send(ctx, new ChunkBatchStart());
+            int sent = 0;
+            for (int i = 0; i < spawnChunks.size(); i++) {
+                if (bodies.get(i) == null) continue;
+                ChunkPos cp = spawnChunks.get(i);
+                try {
+                    send(ctx, LevelChunkWithLight.ofShared(bodies.get(i)));
+                    p.loadedChunks().add(cp);
+                    world.chunkDelivered(cp, p, subs.get(cp));   // 청크를 쓴 뒤 보류된 변경을 흘려보낸다
+                    sent++;
+                } catch (Exception e) {
+                    world.unsubscribeChunk(cp, p);
+                    log.warn(Lang.t("net.spawn-chunk-send-failed", cp), e);
+                }
+            }
+            send(ctx, new ChunkBatchFinished(sent));
+        }
+        final var savedRoot = joinSavedRoot;
+        joinSavedRoot = null;
+        world.runAt(sx, sz, r -> {
+            r.adopt(p);
+            p.joinHurry(null);
+            org.domi.furnace.server.entity.PlayerVehicleSave.restore(p, r.level(), savedRoot);   // placeNewPlayer 의 RootVehicle
+        });
+        spawnChunksDelivered = true;
+        maybeReleaseSpawnGate();
     }
 
     /** confirm과 스폰 청크 전송 완료 둘 다 충족했을 때만 게이트 해제. 채널 이벤트루프에서만 호출됨. */
@@ -2251,6 +2301,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (p != null) placeServerPosition(p);   // Paper: 이벤트 안 getLocation() 이 곧바로 목적지
         } else {
             onLoop(ctx, r);
+            Player p = player;
+            if (p != null) p.hurryJoin();   // 스폰 청크를 기다리는 중이면 떠난 자리의 청크를 더 기다리지 않는다
         }
     }
 
