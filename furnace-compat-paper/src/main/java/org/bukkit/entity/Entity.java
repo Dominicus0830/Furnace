@@ -357,6 +357,12 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     /** 이 엔티티가 생긴 까닭. 아직 월드에 안 들어갔으면 null 일 수 있다. */
     org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason getEntitySpawnReason();
 
+    /** 스포너에서 생겼는가. */
+    default boolean fromMobSpawner() { return getEntitySpawnReason() == org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER; }
+
+    /** 지금 틱을 받는 청크에 있는가. */
+    boolean isTicking();
+
     /** 이 엔티티가 처음 월드에 들어간 자리. 아직 안 들어갔으면 null. */
     @org.jetbrains.annotations.Nullable
     Location getOrigin();

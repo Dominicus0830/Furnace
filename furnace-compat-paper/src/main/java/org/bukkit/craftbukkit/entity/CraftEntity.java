@@ -138,6 +138,13 @@ public class CraftEntity implements Entity {
     }
 
     @Override
+    public boolean isTicking() {
+        Location l = getLocation();
+        var world = ((org.bukkit.craftbukkit.CraftWorld) l.getWorld()).furnaceHandle();
+        return world.chunkLoadLevelNow(l.getBlockX() >> 4, l.getBlockZ() >> 4) == org.domi.furnace.api.world.ChunkLoadLevel.ENTITY_TICKING;
+    }
+
+    @Override
     public Location getOrigin() {
         double[] o;
         java.util.UUID world;

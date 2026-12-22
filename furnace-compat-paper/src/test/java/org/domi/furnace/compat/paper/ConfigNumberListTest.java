@@ -9,6 +9,21 @@ import org.junit.jupiter.api.Test;
 /** Bukkit MemorySection 의 byte·short·float·char 목록 읽기. */
 class ConfigNumberListTest {
 
+    static class Exposed extends YamlConfiguration {
+        java.util.Set<String> childKeys(org.bukkit.configuration.ConfigurationSection s) {
+            var out = new java.util.LinkedHashSet<String>();
+            mapChildrenKeys(out, s, true);
+            return out;
+        }
+    }
+
+    @Test
+    void childKeysAreRelativeToThisSection() throws Exception {
+        var c = new Exposed();
+        c.loadFromString("a:\n  b: 1\n  c:\n    d: 2\n");
+        assertEquals(java.util.Set.of("a.b", "a.c", "a.c.d"), c.childKeys(c.getConfigurationSection("a")));
+    }
+
     @Test
     void numberListsSkipUnreadableEntries() throws Exception {
         var c = new YamlConfiguration();

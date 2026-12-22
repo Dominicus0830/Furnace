@@ -180,6 +180,27 @@ public class MemorySection implements ConfigurationSection {
 
     // ------------------------------------------------------------------ 조회
 
+    /** Bukkit MemorySection: section 의 자기 키(기본값 제외)를 이 구역 기준 경로로 넣는다. */
+    protected void mapChildrenKeys(Set<String> output, ConfigurationSection section, boolean deep) {
+        if (section instanceof MemorySection s) for (String k : s.ownKeys(deep)) output.add(relative(s) + k);
+    }
+
+    /** {@link #mapChildrenKeys} 의 값 판. */
+    protected void mapChildrenValues(Map<String, Object> output, ConfigurationSection section, boolean deep) {
+        if (!(section instanceof MemorySection s)) return;
+        for (String k : s.ownKeys(deep)) {
+            output.remove(relative(s) + k);
+            output.put(relative(s) + k, s.get(k));
+        }
+    }
+
+    private String relative(MemorySection section) {
+        if (section == this) return "";
+        String mine = getCurrentPath(), theirs = section.getCurrentPath();
+        if (!mine.isEmpty() && theirs.startsWith(mine + root.options().pathSeparator())) theirs = theirs.substring(mine.length() + 1);
+        return theirs.isEmpty() ? "" : theirs + root.options().pathSeparator();
+    }
+
     @Override
     public Set<String> getKeys(boolean deep) {
         // Paper 처럼 copyDefaults 면 기본값 구역 키를 먼저 넣고 자기 키를 잇는다 — 보기만 합치고 데이터는 바꾸지 않는다(A15-11)
