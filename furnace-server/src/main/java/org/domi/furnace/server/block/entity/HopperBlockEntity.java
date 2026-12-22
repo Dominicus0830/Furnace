@@ -159,6 +159,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
             ItemStack rest = addItem(self, target, moving, dir);
             if (rest.isEmpty()) {
                 target.setChanged();
+                level.gameEvents().inventoryMoved(level.dimension(), pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, tp.x() + 0.5, tp.y() + 0.5, tp.z() + 0.5, moving);
                 return true;
             }
             self.put(i, s.withCount(count));   // 바닐라: 같은 스택의 수를 되돌린다
@@ -223,6 +224,8 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
             ItemStack rest = addItem(source, hopper, moving, -1);
             if (rest.isEmpty()) {
                 source.setChanged();
+                level.gameEvents().inventoryMoved(level.dimension(), sourcePos.x() + 0.5, sourcePos.y() + 0.5, sourcePos.z() + 0.5,
+                        h.levelX(), h.levelY(), h.levelZ(), moving);
                 return true;
             }
             source.put(slot, s.withCount(count));

@@ -1154,7 +1154,13 @@ public abstract non-sealed class Entity implements Rider {
 
     public void igniteForTicks(int ticks) { if (remainingFireTicks < ticks) setRemainingFireTicks(ticks); }
 
-    public void setRemainingFireTicks(int t) { remainingFireTicks = t; }
+    public void setRemainingFireTicks(int t) { remainingFireTicks = fireTicksChange(this, level == null ? null : level.gameEvents(), remainingFireTicks, t, fireImmune()); }
+
+    /** 저절로 줄어드는 것(-1, 불 면역이면 -4)과 안 타는 값끼리의 변화는 빼고 플러그인 EntityFireTicksChangeEvent 를 거친다. */
+    static int fireTicksChange(Object holder, org.domi.furnace.server.plugin.GameEvents events, int old, int t, boolean immune) {
+        if (events == null || t == old || t == old - 1 || (immune && t == old - 4) || (t <= 0 && old <= 0)) return t;
+        return events.fireTicksChange(holder, old, t);
+    }
 
     public int remainingFireTicks() { return remainingFireTicks; }
 

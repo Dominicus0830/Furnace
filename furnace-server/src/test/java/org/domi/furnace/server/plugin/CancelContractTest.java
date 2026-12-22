@@ -43,6 +43,13 @@ class CancelContractTest {
 
     static {
         // --- 블록
+        TABLE.put("EntityPlaceEvent", new Entry(Kind.CLIENT_PREDICTED, "plugin.CancelResyncE2ETest#entityPlaceCancelKeepsArmorStandItem"));
+        TABLE.put("PlayerCauldronWashEvent", new Entry(Kind.CLIENT_PREDICTED, "plugin.CancelResyncE2ETest#cauldronWashCancelKeepsItemAndWater"));
+        TABLE.put("BlockExtinguishEvent", new Entry(Kind.CLIENT_PREDICTED, "plugin.CancelResyncE2ETest#candleExtinguishCancelKeepsFlame"));
+        TABLE.put("EntityFireTicksChangeEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.CancelResyncE2ETest#fireTicksChangeCancelKeepsOldValue"));
+        TABLE.put("EntityCollideEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.CancelResyncE2ETest#collideCancelKeepsMobsStill"));
+        TABLE.put("PlayerOpenBookEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.CancelResyncE2ETest#openBookCancelSendsNoBookScreen"));
+        TABLE.put("PrivateMessageEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.CancelResyncE2ETest#privateMessageCancelAndCommandExecutedIsReported"));
         TABLE.put("CrafterCraftEvent", new Entry(Kind.SERVER_DRIVEN, "block.CrafterBlockEntityTest#crafterCraftEventCancelKeepsIngredients"));
         TABLE.put("BlockBreakEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "blockBreakCancelKeepsBlockAndResendsIt", E2E + "blockBreakCancelResendsBlockEntityToo"));
         TABLE.put("BlockPlaceEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "blockPlaceCancelKeepsWorldAndResendsHandAndBlock"));

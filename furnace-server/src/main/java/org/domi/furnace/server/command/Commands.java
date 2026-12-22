@@ -151,6 +151,17 @@ public final class Commands {
             sendSyntaxFailure(source, e, command);
             return CompletableFuture.completedFuture(null);
         }
+        if (!server.events().hasSubscribers(org.domi.furnace.api.event.server.CommandExecutedEvent.class)) return enqueue(source, command, chain);
+        CommandResult.Recorder rec = new CommandResult.Recorder();
+        CommandSource tracked = source.withCallback(rec, ResultCallback::chain);
+        return enqueue(tracked, command, chain).whenComplete((v, ex) -> {
+            CommandResult r = rec.snapshot();
+            org.domi.furnace.api.entity.Player who = tracked.entity() instanceof org.domi.furnace.server.entity.Player p ? server.plugins().player(p) : null;
+            server.events().call(new org.domi.furnace.api.event.server.CommandExecutedEvent(tracked.getTextName(), who, command, ex == null && r.success(), r.result()));
+        });
+    }
+
+    private CompletableFuture<Void> enqueue(CommandSource source, String command, ContextChain<CommandSource> chain) {
         return queue.enqueue(source, command,
                 ctx -> ExecutionContext.queueInitialCommandExecution(ctx, command, chain, source, ResultCallback.EMPTY));
     }

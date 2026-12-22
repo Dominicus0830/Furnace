@@ -220,6 +220,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wAttackCooldownReset;
     private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook, wLecternPageChange, wInsertLecternBook, wPlayerTrade, wPlayerPurchase, wPlayerFailMove, wToggleGlide, wToggleSwim, wEntityDamageItem, wStopUsingItem, wRiptide, wFireworkExplode;
     private final EventBusImpl.Flag wVaultState, wTrialSpawnerState, wSnifferState, wCrafterCraft;
+    private final EventBusImpl.Flag wItemMoved, wExtinguish, wFireTicks, wEntityPlace, wCollide, wCauldronWash, wOpenBook, wBowNoArrow;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -418,6 +419,14 @@ public final class PluginGameEvents implements GameEvents {
         wCampfireStart = b.flag(CampfireStartEvent.class);
         wVehicleEnter = b.flag(VehicleEnterEvent.class);
         wEntityMount = b.flag(EntityMountEvent.class);
+        wItemMoved = b.flag(org.domi.furnace.api.event.inventory.InventoryItemMovedEvent.class);
+        wExtinguish = b.flag(org.domi.furnace.api.event.block.BlockExtinguishEvent.class);
+        wFireTicks = b.flag(org.domi.furnace.api.event.entity.EntityFireTicksChangeEvent.class);
+        wEntityPlace = b.flag(org.domi.furnace.api.event.entity.EntityPlaceEvent.class);
+        wCollide = b.flag(org.domi.furnace.api.event.entity.EntityCollideEvent.class);
+        wCauldronWash = b.flag(org.domi.furnace.api.event.player.PlayerCauldronWashEvent.class);
+        wOpenBook = b.flag(org.domi.furnace.api.event.player.PlayerOpenBookEvent.class);
+        wBowNoArrow = b.flag(org.domi.furnace.api.event.player.PlayerBowWithoutArrowEvent.class);
         wVaultState = b.flag(org.domi.furnace.api.event.block.VaultStateChangeEvent.class);
         wTrialSpawnerState = b.flag(org.domi.furnace.api.event.block.TrialSpawnerStateChangeEvent.class);
         wSnifferState = b.flag(org.domi.furnace.api.event.entity.SnifferStateChangeEvent.class);
@@ -823,9 +832,17 @@ public final class PluginGameEvents implements GameEvents {
 
     @Override
     public int foodLevelChange(Player p, int newLevel, ItemStack item) {
+        return foodLevelChange(p, newLevel, item, new float[1]);
+    }
+
+    @Override
+    public int foodLevelChange(Player p, int newLevel, ItemStack item, float[] saturation) {
         if (!wFoodLevelChange.on()) return newLevel;
-        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerFoodLevelChangeEvent(host.player(p), newLevel,
-                item == null ? null : ApiConvert.item(item, items())));
+        var ev = new org.domi.furnace.api.event.player.PlayerFoodLevelChangeEvent(host.player(p), newLevel,
+                item == null ? null : ApiConvert.item(item, items()));
+        ev.setSaturation(saturation[0]);
+        ev = bus().call(ev);
+        saturation[0] = ev.saturation();
         return ev.isCancelled() ? FOOD_CANCELLED : ev.foodLevel();
     }
 
@@ -2264,6 +2281,66 @@ public final class PluginGameEvents implements GameEvents {
         var mount = EntityHandle.of(host, vehicle);
         if (ve && bus().call(new VehicleEnterEvent(mount, who)).isCancelled()) return false;
         return !me || !bus().call(new EntityMountEvent(who, mount)).isCancelled();
+    }
+
+    private org.domi.furnace.api.entity.Entity apiHolder(Object o) {
+        return o instanceof Player p ? host.player(p) : EntityHandle.of(host, (Entity) o);
+    }
+
+    @Override
+    public void inventoryMoved(String dimension, double sx, double sy, double sz, double dx, double dy, double dz, ItemStack item) {
+        if (!wItemMoved.on()) return;
+        bus().call(new org.domi.furnace.api.event.inventory.InventoryItemMovedEvent(new Location(dimension, sx, sy, sz), new Location(dimension, dx, dy, dz),
+                ApiConvert.item(item, items())));
+    }
+
+    @Override
+    public boolean blockExtinguish(String dimension, org.domi.furnace.server.block.Pos pos, Object player) {
+        if (!wExtinguish.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.block.BlockExtinguishEvent(dimension, bp(pos), player instanceof Player p ? host.player(p) : null)).isCancelled();
+    }
+
+    @Override
+    public int fireTicksChange(Object holder, int oldTicks, int newTicks) {
+        if (!wFireTicks.on()) return newTicks;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityFireTicksChangeEvent(apiHolder(holder), oldTicks, newTicks));
+        return ev.isCancelled() ? oldTicks : ev.newTicks();
+    }
+
+    @Override
+    public boolean entityPlace(Object player, Entity entity) {
+        if (!wEntityPlace.on() || !(player instanceof Player p)) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityPlaceEvent(EntityHandle.of(host, entity), host.player(p))).isCancelled();
+    }
+
+    @Override
+    public boolean watchesCollide() { return wCollide.on(); }
+
+    @Override
+    public boolean entityCollide(Entity pusher, Object other) {
+        if (!wCollide.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityCollideEvent(EntityHandle.of(host, pusher), apiHolder(other))).isCancelled();
+    }
+
+    @Override
+    public boolean cauldronWash(Object player, org.domi.furnace.server.block.Pos pos, ItemStack item) {
+        if (!wCauldronWash.on() || !(player instanceof Player p)) return true;
+        return !bus().call(new org.domi.furnace.api.event.player.PlayerCauldronWashEvent(host.player(p), bp(pos), ApiConvert.item(item, items()))).isCancelled();
+    }
+
+    @Override
+    public boolean playerOpenBook(Player p, int hand) {
+        if (!wOpenBook.on()) return true;
+        var h = hand == 0 ? org.domi.furnace.api.entity.Hand.MAIN_HAND : org.domi.furnace.api.entity.Hand.OFF_HAND;
+        var book = ApiConvert.item(p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), items());
+        return !bus().call(new org.domi.furnace.api.event.player.PlayerOpenBookEvent(host.player(p), h, book)).isCancelled();
+    }
+
+    @Override
+    public boolean bowWithoutArrow(Player p, int hand) {
+        if (!wBowNoArrow.on()) return false;
+        var h = hand == 0 ? org.domi.furnace.api.entity.Hand.MAIN_HAND : org.domi.furnace.api.entity.Hand.OFF_HAND;
+        return bus().call(new org.domi.furnace.api.event.player.PlayerBowWithoutArrowEvent(host.player(p), h)).allowed();
     }
 
     @Override

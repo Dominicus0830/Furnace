@@ -66,10 +66,25 @@ public final class PushScratch {
         return n;
     }
 
+    /** EntityCollideEvent 를 듣는 곳이 있을 때만 게임 이벤트 자리, 없으면 null. */
+    private static org.domi.furnace.server.plugin.GameEvents watcher(LivingEntity pusher) {
+        var level = pusher.level();
+        if (level == null) return null;
+        var ge = level.gameEvents();
+        return ge.watchesCollide() ? ge : null;
+    }
+
     /** 생물 pusher 가 후보마다 doPush(후보)(기본 후보.push(pusher)). 플레이어 후보는 클라이언트 권위라 pusher 쪽 몫만 받는다. */
     public void pushAllBy(LivingEntity pusher) {
-        for (int i = 0, c = entities.size(); i < c; i++) pusher.doPush(entities.get(i));
-        for (int i = 0, c = players.size(); i < c; i++) pusher.doPush(players.get(i));
+        var watch = watcher(pusher);
+        for (int i = 0, c = entities.size(); i < c; i++) {
+            Entity e = entities.get(i);
+            if (watch == null || watch.entityCollide(pusher, e)) pusher.doPush(e);
+        }
+        for (int i = 0, c = players.size(); i < c; i++) {
+            Player p = players.get(i);
+            if (watch == null || watch.entityCollide(pusher, p)) pusher.doPush(p);
+        }
     }
 
     /**
@@ -80,17 +95,18 @@ public final class PushScratch {
      */
     public void pushCappedBy(LivingEntity pusher, int max) {
         pusher.numCollisions = Math.max(0, pusher.numCollisions - max);
+        var watch = watcher(pusher);
         for (int i = 0, c = entities.size(); i < c && pusher.numCollisions < max; i++) {
             Entity e = entities.get(i);
             e.numCollisions++;
             pusher.numCollisions++;
-            pusher.doPush(e);
+            if (watch == null || watch.entityCollide(pusher, e)) pusher.doPush(e);
         }
         for (int i = 0, c = players.size(); i < c && pusher.numCollisions < max; i++) {
             Player p = players.get(i);
             countPlayer(p);
             pusher.numCollisions++;
-            pusher.doPush(p);
+            if (watch == null || watch.entityCollide(pusher, p)) pusher.doPush(p);
         }
     }
 

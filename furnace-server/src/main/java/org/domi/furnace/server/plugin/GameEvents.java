@@ -433,6 +433,34 @@ public interface GameEvents {
     default org.domi.furnace.server.entity.ItemStack crafterCraft(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.data.ResourceId recipe,
                                                                   org.domi.furnace.server.entity.ItemStack[] matrix, org.domi.furnace.server.entity.ItemStack result) { return result; }
 
+    default void inventoryMoved(String dimension, double sx, double sy, double sz, double dx, double dy, double dz, org.domi.furnace.server.entity.ItemStack item) {}
+
+    /** false 면 양초를 끄지 않는다. player 는 끈 쪽(없으면 null). */
+    default boolean blockExtinguish(String dimension, org.domi.furnace.server.block.Pos pos, Object player) { return true; }
+
+    /** 남은 불 시간이 바뀌기 직전. 반환: 쓸 값(취소면 old). holder 는 Entity 나 Player. */
+    default int fireTicksChange(Object holder, int oldTicks, int newTicks) { return newTicks; }
+
+    /** false 면 놓지 않는다. */
+    default boolean entityPlace(Object player, org.domi.furnace.server.entity.Entity entity) { return true; }
+
+    /** EntityCollideEvent 를 듣는 곳이 있는가(틱마다 읽는다). */
+    default boolean watchesCollide() { return false; }
+
+    default boolean entityCollide(org.domi.furnace.server.entity.Entity pusher, Object other) { return true; }
+
+    default boolean cauldronWash(Object player, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.entity.ItemStack item) { return true; }
+
+    default boolean playerOpenBook(org.domi.furnace.server.entity.Player p, int hand) { return true; }
+
+    /** true 면 화살 없이도 활을 당긴다. */
+    default boolean bowWithoutArrow(org.domi.furnace.server.entity.Player p, int hand) { return false; }
+
+    /** 음식 먹기의 허기 변화. saturation[0] 은 더해질 포만감(바꿀 수 있다). */
+    default int foodLevelChange(org.domi.furnace.server.entity.Player p, int newLevel, org.domi.furnace.server.entity.ItemStack item, float[] saturation) {
+        return foodLevelChange(p, newLevel, item);
+    }
+
     default int entityDamageItem(org.domi.furnace.server.entity.Entity e, org.domi.furnace.server.entity.ItemStack item, int damage, org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) { return damage; }
 
     /** Paper EntityToggleGlideEvent·EntityToggleSwimEvent: 상태가 바뀌기 직전. 취소(거짓)면 바꾸지 않는다. */

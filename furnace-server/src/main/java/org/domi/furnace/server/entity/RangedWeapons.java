@@ -134,7 +134,7 @@ public final class RangedWeapons {
         if (Tridents.isTrident(weapon)) return Tridents.use(level, actor, p, hand) ? "CONSUME" : "FAIL";
         if (isBow(weapon)) {   // BowItem#use: 탄약이 있거나 무한 재료면 시작, 아니면 fail
             boolean has = !projectile(p, actor, weapon).stack().isEmpty();
-            if (!p.hasInfiniteMaterials() && !has) return "FAIL";
+            if (!p.hasInfiniteMaterials() && !has && !p.vitals().env().gameEvents().bowWithoutArrow(p, hand)) return "FAIL";
             start(p, hand, BOW_USE_TICKS);
             return "CONSUME";
         }

@@ -10,6 +10,7 @@ public final class PlayerFoodLevelChangeEvent extends PlayerEvent implements Can
     private final ItemStack item;
     private int foodLevel;
     private boolean cancelled;
+    private float saturation;
 
     @Override
     public boolean isCancelled() { return cancelled; }
@@ -28,6 +29,11 @@ public final class PlayerFoodLevelChangeEvent extends PlayerEvent implements Can
     public int foodLevel() { return foodLevel; }
 
     public void setFoodLevel(int foodLevel) { this.foodLevel = foodLevel; }
+
+    /** 음식을 먹을 때 더해질 포만감(굶주림이면 0). 바꾸면 그 값이 더해진다. */
+    public float saturation() { return saturation; }
+
+    public void setSaturation(float saturation) { this.saturation = saturation; }
 
     /** 먹은 음식, 굶주림 등 아이템 없는 변화면 null. */
     public ItemStack item() { return item; }
