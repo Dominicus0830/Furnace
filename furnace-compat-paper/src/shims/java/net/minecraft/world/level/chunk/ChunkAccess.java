@@ -559,6 +559,11 @@ class ChunkAccess {
         return furnaceBlockEntityField(view, what, h -> NmsChunks.bridge().blockEntityCommandBlockNow(furnaceWorld, h, op));
     }
 
+    /** 호환 모듈 전용 — 전리품 용기 블록 엔티티 보기의 다시 채우기 기록 조작 하나(PaperLootableInventoryData 묶인 보기, op 는 EntityEdit.OnLootable). 스레드 규칙은 {@link #furnaceBlockEntityNamedField} 와 같다. */
+    public Object furnaceBlockEntityLootable(net.minecraft.world.level.block.entity.BlockEntity view, String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnLootable op) {
+        return furnaceBlockEntityField(view, what, h -> NmsChunks.bridge().blockEntityLootableNow(furnaceWorld, h, op));
+    }
+
     private Object furnaceBlockEntityField(net.minecraft.world.level.block.entity.BlockEntity view, String what,
                                            java.util.function.Function<Object, Object> op) {
         var p = view.getBlockPos();

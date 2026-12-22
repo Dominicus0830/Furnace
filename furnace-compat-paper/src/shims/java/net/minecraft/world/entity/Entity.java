@@ -689,6 +689,26 @@ class Entity {
         return furnaceEdit(what, op);
     }
 
+    /** 전리품 용기 엔티티(상자 수레·상자 배)의 lootableData 보기(엔티티마다 같은 객체 — {@link #furnaceCommandBlockView} 와 같은 까닭으로 엔티티 자신의 칸). */
+    private volatile Object furnaceLootableView;
+
+    /** 호환 모듈 전용: 이 엔티티의 lootableData 보기(없으면 make 로 한 번 만든다). */
+    public Object furnaceLootableView(java.util.function.Function<Entity, Object> make) {
+        Object v = furnaceLootableView;
+        if (v == null) {
+            synchronized (this) {
+                v = furnaceLootableView;
+                if (v == null) furnaceLootableView = v = make.apply(this);
+            }
+        }
+        return v;
+    }
+
+    /** 호환 모듈 전용: 전리품 용기 엔티티의 다시 채우기 기록 조작 하나(op 는 EntityEdit.OnLootable, 스레드 규칙은 {@link #furnaceEdit}). 월드 밖이면 UnsupportedNmsCall — 보기가 부르지 않는다. */
+    public Object furnaceLootableEdit(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnLootable op) {
+        return furnaceEdit(what, op);
+    }
+
     /** 호환 모듈 전용: 아직 월드에 없는 엔티티가 지금까지 기록한 조작의 사본(월드에 있으면 null). 서버가 같은 엔티티를 버리는 용도로 한 번 더 만들 때 쓴다. */
     public java.util.List<org.domi.furnace.api.internal.ChunkInternals.EntityOp> furnaceDetachedOps() {
         Detached d = detached;
