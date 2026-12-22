@@ -3076,7 +3076,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch, String cause, int flags,
                                   java.util.function.Function<String, org.domi.furnace.server.world.World> worlds) {
         if (isDisconnected() || !hasTeleporter() || vitals().health() <= 0.0F) return false;   // 죽은 플레이어는 이벤트 없이 false(CraftPlayer#teleport)
-        if (isVehicle() && (flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_PASSENGERS) == 0) return false;   // 승객이 있으면 이벤트 없이 false
+        if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_PASSENGERS) == 0 && passengersBlockTeleport(dimension(), x, y, z, yaw, pitch)) return false;
         int rel = flags & (org.domi.furnace.api.entity.Entity.TP_RELATIVE_X | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z
                 | org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW | org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH);
         // CraftPlayer#teleport: PlayerTeleportEvent 를 부르고 통과하면 event.getTo() 로 간다(처리기가 setTo 로 바꾼 자리). 상대 축 집합은 요청한 그대로.
@@ -3161,6 +3161,16 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         return pluginTeleportToWorld(target, x, y, z, yaw, pitch, cause, flags, done, null);
     }
 
+    /**
+     * 승객 때문에 플러그인 텔레포트를 거절하는가. Paper 는 조용히 거절한다 — Furnace 는 EntityTeleportBlockedEvent 로 알리고, 처리기가 승객을 내렸거나
+     * 데려가라고 하면(같은 월드만) 이어 간다.
+     */
+    private boolean passengersBlockTeleport(String world, double x, double y, double z, float yaw, float pitch) {
+        if (!isVehicle()) return false;
+        boolean keep = vitals().env().gameEvents().teleportBlockedByPassengers(this, new org.domi.furnace.api.world.Location(world, x, y, z, yaw, pitch));
+        return isDisconnected() || isVehicle() && (!keep || !world.equals(dimension()));
+    }
+
     /** worlds: 처리기가 도착 월드를 바꿨을 때 찾는 곳(null 이면 바꾼 월드로는 못 가 false). */
     public boolean pluginTeleportToWorld(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, String cause,
                                          int flags, java.util.function.Consumer<Boolean> done,
@@ -3168,7 +3178,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         var wt = worldTeleporter;
         if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE) != 0 && vehicle != null) return false;
         if (isDisconnected() || wt == null || vitals().health() <= 0.0F) return false;
-        if (isVehicle()) return false;   // 승객을 태운 채로는 RETAIN_PASSENGERS 여도 다른 월드로 못 간다
+        if (passengersBlockTeleport(target.dimension(), x, y, z, yaw, pitch)) return false;   // RETAIN_PASSENGERS 여도 다른 월드로는 못 데려간다
         var t = vitals().env().gameEvents().playerTeleportTarget(this, target.dimension(), x, y, z, yaw, pitch, cause, 0);
         if (t == null) return false;
         if (t.dimension().equals(target.dimension())) return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, done);
