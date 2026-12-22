@@ -1002,6 +1002,29 @@ public interface GameEvents {
     /** 뼛가루로 자란 블록 목록을 듣는 처리기(StructureGrowEvent·BlockFertilizeEvent)가 있는가. */
     default boolean wantsBonemealGrow() { return false; }
 
+    /** 블록을 놓을 수 있는지 판정한 뒤(BlockCanBuildEvent): 처리기가 정한 값. who 는 플레이어가 아니면 null. */
+    default boolean blockCanBuild(String dimension, org.domi.furnace.server.block.Pos pos, Object who, int state, boolean canBuild, int hand) { return canBuild; }
+
+    /** 가위로 블록을 깎기 직전(PlayerShearBlockEvent): 떨어질 아이템, 취소면 null. */
+    default java.util.List<ItemStack> shearBlock(String dimension, org.domi.furnace.server.block.Pos pos, Player who, ItemStack shears, int hand,
+                                                 java.util.List<ItemStack> drops) {
+        return drops;
+    }
+
+    /** 진동을 받기 직전(BlockReceiveGameEvent): 받을지. at 은 듣는 곳의 칸, source 는 일으킨 엔티티. */
+    default boolean blockReceiveGameEvent(String dimension, org.domi.furnace.server.block.Pos at, String event, Object source, boolean canReceive) {
+        return canReceive;
+    }
+
+    /** 스컬크 덩어리가 생기기 직전(SculkBloomEvent): 처리기가 정한 전하, 취소면 -1. */
+    default int sculkBloom(String dimension, org.domi.furnace.server.block.Pos at, int charge) { return charge; }
+
+    /** 스펀지 흡수를 듣는 처리기가 있는가. */
+    default boolean wantsSpongeAbsorb() { return false; }
+
+    /** 스펀지가 바꿀 칸 {x,y,z,상태}: 처리기가 고친 목록, 취소면 null. */
+    default java.util.List<long[]> spongeAbsorb(String dimension, org.domi.furnace.server.block.Pos sponge, java.util.List<long[]> blocks) { return blocks; }
+
     /**
      * 뼛가루(플레이어·발사기)가 자라게 한 블록 목록 {x,y,z,상태}: 나무면(treeType) StructureGrowEvent, 이어서 같은 목록으로 BlockFertilizeEvent.
      * 적용할 목록을 돌려준다. null 이면 취소(아무것도 안 바뀐다).

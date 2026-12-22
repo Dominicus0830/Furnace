@@ -169,6 +169,10 @@ class CancelContractTest {
         TABLE.put("BellRevealRaiderEvent", new Entry(Kind.SERVER_DRIVEN, "block.BellRingEventTest#cancelledRingMakesNoSoundAndReportsFalse"));
         TABLE.put("BlockDispenseArmorEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#dispenseArmorEventCancelDropsItemAndChangedItemKeepsStack"));
         TABLE.put("BlockFertilizeEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#dispenserBoneMealGrowsThroughCaptureAndFertilizeEventCanCancel"));
+        TABLE.put("SpongeAbsorbEvent", new Entry(Kind.SERVER_DRIVEN, "block.SpongeAbsorbCancelTest#cancelledAbsorbKeepsWaterAndDrySponge"));
+        TABLE.put("PlayerShearBlockEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "shearingAPumpkinCanBeCancelledOrDropSomethingElse"));
+        TABLE.put("BlockReceiveGameEvent", new Entry(Kind.SERVER_DRIVEN, "world.gameevent.SculkSensorVibrationTest#blockReceiveGameEventCancelLeavesSensorQuiet"));
+        TABLE.put("SculkBloomEvent", new Entry(Kind.SERVER_DRIVEN, "block.types.SculkSpreaderTest#sculkBloomEventCanRechargeOrCancelNewCursors"));
         TABLE.put("StructureGrowEvent", new Entry(Kind.SERVER_DRIVEN, "world.PluginFeaturePlacementTest#gatedPlacementCanCancelDropCellsOrChangeStates"));
         TABLE.put("SignChangeEvent", new Entry(Kind.SERVER_DRIVEN, "block.SignChangeEventTest#cancelKeepsTextAndChangedLinesAreApplied"));
         TABLE.put("EntityCompostItemEvent", new Entry(Kind.SERVER_DRIVEN, "block.ComposterEventTest#compostEventsCanCancelOrChangeTheLevelRaise"));

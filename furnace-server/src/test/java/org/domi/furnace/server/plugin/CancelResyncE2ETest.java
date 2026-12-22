@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import org.domi.furnace.api.event.block.BlockBreakEvent;
+import org.domi.furnace.api.event.block.BlockCanBuildEvent;
 import org.domi.furnace.api.event.block.BlockPlaceEvent;
 import org.domi.furnace.api.event.entity.EntitySpawnEvent;
 import org.domi.furnace.api.event.entity.ProjectileLaunchEvent;
@@ -290,6 +291,41 @@ class CancelResyncE2ETest {
         assertEquals(AIR, blockAt(gx, GY + 1, gz), "취소하면 블록이 놓이지 않는다");
         assertEquals(5, count(HOT0), "취소하면 아이템이 줄지 않는다");
         assertEquals(List.of("minecraft:stone"), log);
+    }
+
+    @Test
+    void blockCanBuildCanRefusePlacement() throws Exception {
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(BlockCanBuildEvent.class, e -> { log.add(e.data().type() + "|" + e.isBuildable() + "|" + e.offHand()); e.setBuildable(false); });
+        give(HOT0, "minecraft:stone", 5);
+        useItemOn(0, gx, GY, gz, 1, 7);
+        await(BlockChangedAck.ID, k -> true, "ack");
+        assertEquals(AIR, blockAt(gx, GY + 1, gz), "못 놓는다고 하면 놓이지 않는다");
+        assertEquals(5, count(HOT0));
+        assertEquals(List.of("minecraft:stone|true|false"), log);
+    }
+
+    @Test
+    void shearingAPumpkinCanBeCancelledOrDropSomethingElse() throws Exception {
+        var cancel = new java.util.concurrent.atomic.AtomicBoolean(true);
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.block.PlayerShearBlockEvent.class, e -> {
+            log.add(e.item().type() + "|" + e.drops().get(0).type() + "x" + e.drops().get(0).amount());
+            e.setCancelled(cancel.get());
+            e.setDrops(List.of());
+        });
+        give(HOT0, "minecraft:pumpkin", 1);
+        useItemOn(0, gx, GY, gz, 1, 7);
+        await(BlockChangedAck.ID, k -> true, "ack");
+        give(HOT0, "minecraft:shears", 1);
+        useItemOn(0, gx, GY + 1, gz, 4, 8);
+        await(BlockChangedAck.ID, k -> true, "ack 2");
+        assertEquals(B.defaultState("minecraft:pumpkin"), blockAt(gx, GY + 1, gz), "취소하면 그대로");
+        cancel.set(false);
+        useItemOn(0, gx, GY + 1, gz, 4, 9);
+        await(BlockChangedAck.ID, k -> true, "ack 3");
+        assertTrue(blockAt(gx, GY + 1, gz) != B.defaultState("minecraft:pumpkin"), "깎인다");
+        assertEquals(List.of("minecraft:shears|minecraft:pumpkin_seedsx4", "minecraft:shears|minecraft:pumpkin_seedsx4"), log);
     }
 
     @Test
