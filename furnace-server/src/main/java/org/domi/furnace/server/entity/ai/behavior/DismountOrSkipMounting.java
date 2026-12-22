@@ -11,15 +11,15 @@ import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
 public final class DismountOrSkipMounting {
     private DismountOrSkipMounting() {}
 
-    public static <E extends Mob> OneShot<E> create(int maxWalkDistToRideTarget, BiPredicate<E, Entity> dontRideIf) {
+    public static <E extends Mob> OneShot<E> create(int maxWalkDistToRideTarget, BiPredicate<E, org.domi.furnace.server.entity.Rider> dontRideIf) {
         return new OneShot<>() {
             @Override
             protected boolean trigger(ChunkLevel level, E mob, long gameTime) {
                 if (!registered(mob, MemoryModuleType.RIDE_TARGET)) return false;
-                Entity vehicle = mob.vehicle();
+                var vehicle = mob.vehicle();
                 Entity target = mob.getBrain().getMemory(MemoryModuleType.RIDE_TARGET).orElse(null);
                 if (vehicle == null && target == null) return false;
-                Entity e = vehicle == null ? target : vehicle;
+                var e = vehicle == null ? target : vehicle;
                 if (isWithinDistance(mob, e, maxWalkDistToRideTarget) && !dontRideIf.test(mob, e)) return false;
                 mob.stopRiding();
                 mob.getBrain().eraseMemory(MemoryModuleType.RIDE_TARGET);
@@ -28,7 +28,8 @@ public final class DismountOrSkipMounting {
         };
     }
 
-    private static boolean isWithinDistance(Mob mob, Entity e, int dist) {
-        return e.isAlive() && Mount.closerThan(e, mob, dist) && e.level() == mob.level();
+    private static boolean isWithinDistance(Mob mob, org.domi.furnace.server.entity.Rider e, int dist) {
+        boolean alive = e instanceof org.domi.furnace.server.entity.Player p ? p.isAlive() : ((Entity) e).isAlive();
+        return alive && Mount.closerThan(e, mob, dist) && e.levelNow() == mob.level();
     }
 }

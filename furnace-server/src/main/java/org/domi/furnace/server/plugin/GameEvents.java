@@ -979,7 +979,7 @@ public interface GameEvents {
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 탈것
 
     /** 탈것에 타기 직전(탈것의 region 스레드). false 면 취소. */
-    default boolean entityMount(org.domi.furnace.server.entity.Rider rider, Entity vehicle) { return true; }
+    default boolean entityMount(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle) { return true; }
 
     /** 플레이어가 엔티티를 보기 시작한다(스폰 묶음을 보내기 바로 전, Paper PlayerTrackEntityEvent 자리). 엔티티 소유 region 스레드에서. */
     default void playerTrackEntity(Player viewer, Entity e) {}
@@ -988,7 +988,7 @@ public interface GameEvents {
     default void playerShowPlayer(Player viewer, Player shown) {}
 
     /** 탈것에서 내리기 직전(cancellable 이 false 면 취소해도 소용없다 — 호출한 쪽이 반환값을 무시한다). false 면 취소. */
-    default boolean entityDismount(org.domi.furnace.server.entity.Rider rider, Entity vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) { return true; }
+    default boolean entityDismount(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) { return true; }
 
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 낚시·차원문·책
 

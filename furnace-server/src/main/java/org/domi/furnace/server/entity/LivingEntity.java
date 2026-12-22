@@ -938,17 +938,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** LivingEntity.stopRiding: 탈것이 바뀌었으면 내릴 자리로 옮긴다(dismountVehicle). */
     @Override
     public void stopRiding() {
-        Entity v = vehicle();
+        Rider v = vehicle();
         super.stopRiding();
         if (v != null && v != vehicle()) dismountVehicle(v);
     }
 
     /** dismountVehicle: 지워졌으면 그 자리, 탈것이 있고 차원문 블록 위가 아니면 탈것이 정한 자리, 아니면 둘 중 높은 y. */
-    protected void dismountVehicle(Entity v) {
-        Vec3 p;
-        if (isRemoved()) p = new Vec3(x(), y(), z());
-        else if (!v.isRemoved() && !B.isTag(level.getBlockState(v.blockPosition()), "minecraft:portals")) p = v.getDismountLocationForPassenger(this);
-        else p = new Vec3(x(), Math.max(y(), v.y()), z());
+    protected void dismountVehicle(Rider v) {
+        Vec3 p = dismountSpot(this, v);
         dismountTo(p.x(), p.y(), p.z());
     }
 
@@ -1525,7 +1522,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                     }
                 }
                 // 바닐라 btn.aw 오프셋 487~512: 눈이 물에 잠긴 승객은 탈것이 dismounts_underwater(말·돼지·거미 등)면 내린다
-                Entity v = vehicle();
+                Entity v = vehicleEntity();   // 플레이어 종류는 이 태그에 없다
                 if (v != null && v.dismountsUnderwaterEntry()) dismount(this, org.domi.furnace.api.event.entity.DismountReason.UNDERWATER);
             } else if (getAirSupply() < maxAirSupplyNow()) {
                 setAirSupply(increaseAirSupply(getAirSupply()));

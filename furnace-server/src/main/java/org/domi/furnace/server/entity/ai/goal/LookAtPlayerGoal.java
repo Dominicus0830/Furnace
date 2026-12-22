@@ -35,7 +35,7 @@ public class LookAtPlayerGoal extends Goal {
 
     /** EntitySelector.notRiding(mob): 대상이 (탈것을 거슬러 올라가며) 이 몹을 타고 있지 않다. */
     static boolean notRiding(Mob mob, Targetable target) {
-        Entity v = target instanceof Player p ? p.vehicle() : target instanceof Entity e ? e.vehicle() : null;
+        org.domi.furnace.server.entity.Rider v = target instanceof org.domi.furnace.server.entity.Rider r ? r.vehicle() : null;
         for (; v != null; v = v.vehicle()) if (v == mob) return false;
         return true;
     }

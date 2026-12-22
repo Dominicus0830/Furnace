@@ -2312,18 +2312,18 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     /** CraftBukkit Vehicle: 보트·광산 수레. 이벤트는 타는 쪽이 살아 있는 것(플레이어 포함)일 때만. */
-    private static boolean isVehicleEvent(org.domi.furnace.server.entity.Rider rider, Entity vehicle) {
+    private static boolean isVehicleEvent(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle) {
         return (vehicle instanceof org.domi.furnace.server.entity.Boat || vehicle instanceof org.domi.furnace.server.entity.AbstractMinecart)
                 && (rider instanceof Player || rider instanceof LivingEntity);
     }
 
     @Override
-    public boolean entityMount(org.domi.furnace.server.entity.Rider rider, Entity vehicle) {
+    public boolean entityMount(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle) {
         boolean ve = wVehicleEnter.on() && isVehicleEvent(rider, vehicle);
         boolean me = wEntityMount.on();
         if (!ve && !me) return true;
         var who = api(rider);
-        var mount = EntityHandle.of(host, vehicle);
+        var mount = api(vehicle);
         if (ve && bus().call(new VehicleEnterEvent(mount, who)).isCancelled()) return false;
         return !me || !bus().call(new EntityMountEvent(who, mount)).isCancelled();
     }
@@ -2433,12 +2433,12 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean entityDismount(org.domi.furnace.server.entity.Rider rider, Entity vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) {
+    public boolean entityDismount(org.domi.furnace.server.entity.Rider rider, org.domi.furnace.server.entity.Rider vehicle, boolean cancellable, org.domi.furnace.api.event.entity.DismountReason reason) {
         boolean ve = wVehicleExit.on() && isVehicleEvent(rider, vehicle);
         boolean me = wEntityDismount.on();
         if (!ve && !me) return true;
         var who = api(rider);
-        var mount = EntityHandle.of(host, vehicle);
+        var mount = api(vehicle);
         if (ve && bus().call(new VehicleExitEvent(mount, who, cancellable, reason)).isCancelled() && cancellable) return false;
         return !me || !bus().call(new EntityDismountEvent(who, mount, cancellable, reason)).isCancelled() || !cancellable;
     }
