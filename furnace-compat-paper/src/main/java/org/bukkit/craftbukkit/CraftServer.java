@@ -844,7 +844,9 @@ public final class CraftServer implements Server {
     }
 
     @Override
-    public boolean isPrimaryThread() { return org.domi.furnace.compat.thread.PrimaryThread.isPrimary(); }
+    public boolean isPrimaryThread() {
+        return org.domi.furnace.compat.thread.PrimaryThread.isPrimary() || org.domi.furnace.compat.thread.PrimaryThread.inRegionEvent();
+    }
 
     private final org.bukkit.Server.Spigot spigot = new org.bukkit.Server.Spigot();
 
