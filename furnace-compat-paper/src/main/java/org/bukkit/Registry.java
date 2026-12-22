@@ -206,6 +206,14 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
 
     Stream<T> stream();
 
+    /** Paper: 그 이름의 태그가 있는가. 태그가 없는 레지스트리는 UnsupportedOperationException. */
+    default boolean hasTag(io.papermc.paper.registry.tag.TagKey<T> key) { throw new UnsupportedOperationException(this + " doesn't have tags"); }
+
+    /** Paper: 이름 붙은 태그. 없으면 NoSuchElementException, 태그가 없는 레지스트리면 UnsupportedOperationException. */
+    default io.papermc.paper.registry.tag.Tag<T> getTag(io.papermc.paper.registry.tag.TagKey<T> key) {
+        throw new UnsupportedOperationException(this + " doesn't have tags");
+    }
+
     /** 사람이 쓴 이름("Diamond Sword"·"minecraft:stone")으로 찾기: 소문자로, 공백 묶음은 '_' 로 바꿔 키로 읽는다. 없으면 null. */
     default T match(String input) {
         if (input == null) throw new IllegalArgumentException("input must not be null");
@@ -241,5 +249,17 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         public Iterator<T> iterator() { return map.values().iterator(); }
 
         public Class<T> getType() { return type; }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public boolean hasTag(io.papermc.paper.registry.tag.TagKey<T> key) { return Bukkit.getUnsafe().getTag(key) != null; }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public io.papermc.paper.registry.tag.Tag<T> getTag(io.papermc.paper.registry.tag.TagKey<T> key) {
+            io.papermc.paper.registry.tag.Tag<T> tag = Bukkit.getUnsafe().getTag(key);
+            if (tag == null) throw new java.util.NoSuchElementException("No tag " + key + " found");
+            return tag;
+        }
     }
 }
