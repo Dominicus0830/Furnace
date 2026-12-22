@@ -378,6 +378,22 @@ public final class PacketShimGenerator {
     /** 서버 코덱이 읽는 연결 상태(play). */
     private static final List<String> PLAY_STATES = List.of("game", "common", "cookie", "ping");
 
+    /**
+     * 버퍼 생성자를 만들지 않는 종류: 서버 코덱 다리가 못 바꾸는 본문이라 Paper 몸통(전체 껍데기)이 직접 읽어야 한다. 만들어 두면 그 몸통이 안 옮겨진다.
+     */
+    private static final Set<String> PAPER_BUFFER_CTOR = Set.of("game/clientbound/animate", "game/clientbound/boss_event", "game/clientbound/commands",
+            "game/clientbound/level_particles", "game/clientbound/recipe", "common/clientbound/update_tags");
+
+    /**
+     * {@code STREAM_CODEC} 을 서버 코덱 다리로 채우는 종류 → 버퍼 형식. Paper 의 정적 초기화 조각이 전체 껍데기에서 돌 수 없어(안쪽 값의 읽기·쓰기 몸통이 손 shim) 상수가
+     * null 로 남는 것들이다. 나머지 종류의 상수는 껍데기 합치기가 Paper 몸통으로 채운다.
+     */
+    static final Map<String, String> BRIDGED_CODECS = Map.of(
+            "game/clientbound/disguised_chat", "RegistryFriendlyByteBuf", "game/clientbound/player_chat", "RegistryFriendlyByteBuf",
+            "game/clientbound/game_event", "FriendlyByteBuf", "game/clientbound/set_entity_data", "RegistryFriendlyByteBuf",
+            "game/clientbound/set_equipment", "RegistryFriendlyByteBuf", "game/serverbound/interact", "FriendlyByteBuf",
+            "game/serverbound/use_item", "FriendlyByteBuf", "game/serverbound/use_item_on", "FriendlyByteBuf");
+
     private String packet(PacketDef p) {
         String name = simple(p.binaryName());
         String pkg = p.javaPackage();
@@ -405,7 +421,7 @@ public final class PacketShimGenerator {
                 if (!p.fields().isEmpty()) ctor(sb, name, p.fields(), pkg, p.publicConstructor() ? "public" : "private");
                 if (p.direction() == PacketDirection.CLIENTBOUND && PLAY_STATES.contains(p.state()) && p.superType() == null && !p.fields().isEmpty()
                         && !(p.fields().size() == 1 && java(p.fields().get(0).type(), pkg).endsWith("FriendlyByteBuf"))
-                        && !extra.contains("FriendlyByteBuf buf)")) {
+                        && !extra.contains("FriendlyByteBuf buf)") && !PAPER_BUFFER_CTOR.contains(key)) {
                     bufCtor(sb, name, key, p.fields(), pkg);
                 }
                 getters(sb, p.fields(), pkg);
@@ -413,6 +429,10 @@ public final class PacketShimGenerator {
                     values = schema.struct(schema.resolve(p.superType().name(), pkg)).orElseThrow().fields();
                 }
             }
+        }
+        if (BRIDGED_CODECS.containsKey(key)) {
+            sb.append("\n    public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.").append(BRIDGED_CODECS.get(key)).append(", ").append(name)
+                    .append("> STREAM_CODEC = org.domi.furnace.compat.nms.NmsPacketCodecs.bridge(\"").append(key).append("\");\n");
         }
         sb.append("\n    @Override\n    public String schemaKey() { return \"").append(key).append("\"; }\n");
         sb.append("\n    @Override\n    public Object[] schemaValues() { return new Object[] {");

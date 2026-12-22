@@ -21,6 +21,10 @@ import org.domi.furnace.compat.nms.NmsPacket;
  */
 class ClientboundPlayerInfoUpdatePacket implements NmsPacket {
 
+    /** 본문 코덱: 서버 코덱 다리(칸 읽기·쓰기 몸통이 손 shim 이라 Paper 몸통이 돌 수 없다). */
+    public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, ClientboundPlayerInfoUpdatePacket> STREAM_CODEC =
+            org.domi.furnace.compat.nms.NmsPacketCodecs.bridge("game/clientbound/player_info_update");
+
     private final EnumSet<Action> actions;
     private final List<Entry> entries;
 

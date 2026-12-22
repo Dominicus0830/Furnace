@@ -6,20 +6,42 @@ package net.minecraft.world.level.dimension;
  */
 public final class DimensionType implements org.domi.furnace.compat.nms.port.PortPeer {
 
-    private final org.domi.furnace.api.world.World world;
+    /** 이 타입을 쓰는 월드(값은 거기서 읽는다). 레지스트리 항목은 처음 읽을 때 찾는다 — 월드를 붙잡지 않게 약하게 든다. */
+    private volatile java.lang.ref.WeakReference<org.domi.furnace.api.world.World> world;
+    private final String typeKey;
 
     /** 호환 모듈 전용. */
-    public DimensionType(org.domi.furnace.api.world.World world) { this.world = world; }
+    public DimensionType(org.domi.furnace.api.world.World world) {
+        this.world = new java.lang.ref.WeakReference<>(world);
+        this.typeKey = world.dimensionType();
+    }
+
+    private DimensionType(String typeKey) { this.typeKey = typeKey; }
+
+    /** 레지스트리 항목(호환 모듈 전용): 그 타입을 쓰는 월드가 있어야 값을 읽을 수 있다. */
+    public static DimensionType furnaceOf(String typeKey) { return new DimensionType(typeKey); }
+
+    private org.domi.furnace.api.world.World world() {
+        var ref = world;
+        var w = ref == null ? null : ref.get();
+        if (w != null) return w;
+        for (var each : org.domi.furnace.api.Furnace.server().worlds()) {
+            if (!typeKey.equals(each.dimensionType())) continue;
+            world = new java.lang.ref.WeakReference<>(each);
+            return each;
+        }
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("DimensionType(" + typeKey + ")", "its values are read from a world of that type and none is loaded");
+    }
 
     /** 이식 다리 짝 열쇠: 이 월드(서버가 그 월드의 차원 타입을 찾는다). */
     @Override
-    public Object furnacePortKey() { return world; }
+    public Object furnacePortKey() { return world(); }
 
     /** 이 값의 월드(호환 모듈 전용). */
-    public org.domi.furnace.api.world.World furnaceWorld() { return world; }
+    public org.domi.furnace.api.world.World furnaceWorld() { return world(); }
 
     /** 차원 타입 키(minecraft:overworld …). */
-    public String furnaceTypeKey() { return world.dimensionType(); }
+    public String furnaceTypeKey() { return typeKey; }
 
     // 아래 읽기들은 이식 줄(5-level-chunk-storage.ports, value:v2·check=any)로 서버 차원 타입 값을 읽는다.
     public float ambientLight() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.DimensionType$ambientLight(this); }
@@ -61,7 +83,7 @@ public final class DimensionType implements org.domi.furnace.compat.nms.port.Por
 
     private org.domi.furnace.api.internal.ChunkInternals.DimensionTypeExtras extras() {
         var e = extras;
-        if (e == null) extras = e = org.domi.furnace.compat.nms.NmsChunks.bridge().dimensionTypeExtras(world);
+        if (e == null) extras = e = org.domi.furnace.compat.nms.NmsChunks.bridge().dimensionTypeExtras(world());
         return e;
     }
 
@@ -98,13 +120,13 @@ public final class DimensionType implements org.domi.furnace.compat.nms.port.Por
     /** 바닐라 monsterSpawnLightTest: 몬스터가 스폰할 수 있는 가장 밝은 빛을 고른다. */
     public net.minecraft.util.valueproviders.IntProvider monsterSpawnLightTest() { return monsterSettings().monsterSpawnLightTest(); }
 
-    public boolean hasCeiling() { return org.domi.furnace.compat.nms.NmsChunks.bridge().hasCeiling(world); }
+    public boolean hasCeiling() { return org.domi.furnace.compat.nms.NmsChunks.bridge().hasCeiling(world()); }
 
-    public int minY() { return org.domi.furnace.compat.nms.NmsChunks.bridge().minY(world); }
+    public int minY() { return org.domi.furnace.compat.nms.NmsChunks.bridge().minY(world()); }
 
-    public int height() { return org.domi.furnace.compat.nms.NmsChunks.bridge().height(world); }
+    public int height() { return org.domi.furnace.compat.nms.NmsChunks.bridge().height(world()); }
 
-    public boolean hasSkyLight() { return org.domi.furnace.compat.nms.NmsChunks.bridge().hasSkyLight(world); }
+    public boolean hasSkyLight() { return org.domi.furnace.compat.nms.NmsChunks.bridge().hasSkyLight(world()); }
 
-    public boolean ultraWarm() { return org.domi.furnace.compat.nms.NmsChunks.bridge().ultraWarm(world); }
+    public boolean ultraWarm() { return org.domi.furnace.compat.nms.NmsChunks.bridge().ultraWarm(world()); }
 }
