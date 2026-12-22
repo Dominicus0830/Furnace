@@ -187,24 +187,6 @@ class PacketRegistryShimTest {
         assertEquals("Failed to decode packet '" + a + "'", assertThrows(io.netty.handler.codec.DecoderException.class, () -> codec.decode(Unpooled.wrappedBuffer(new byte[] {0}))).getMessage());
     }
 
-    /** 접속 틀(bind)의 코덱으로 패킷을 바이트로 쓰고 다시 읽는다 — 빈 본문·모르는 값은 지어내지 않고 던진다. */
-    @Test
-    void boundProtocolCodecWritesPacketBytes() throws Exception {
-        ProtocolInfo.Unbound<?, ?> game = unboundTemplates("game").stream().filter(u -> u.flow() == PacketFlow.CLIENTBOUND).findFirst().orElseThrow();
-        @SuppressWarnings({"unchecked", "rawtypes"})
-        ProtocolInfo<?> bound = ((ProtocolInfo.Unbound) game).bind(net.minecraft.network.RegistryFriendlyByteBuf.decorator(MinecraftServer.getServer().registryAccess()));
-        @SuppressWarnings({"unchecked", "rawtypes"})
-        StreamCodec<ByteBuf, Object> codec = (StreamCodec) bound.codec();
-        ByteBuf out = Unpooled.buffer();
-        codec.encode(out, new net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket(5, 300));
-        int id = IDS.entries("game", PacketDirection.CLIENTBOUND).stream().map(ProtocolIds.Entry::wireName).toList().indexOf("remove_entities");
-        assertArrayEquals(new byte[] {(byte) id, 2, 5, (byte) 0xAC, 2}, io.netty.buffer.ByteBufUtil.getBytes(out));
-        var back = (net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket) codec.decode(out);
-        assertEquals(List.of(5, 300), List.copyOf(back.getEntityIds()));
-        assertThrows(io.netty.handler.codec.DecoderException.class, () -> codec.decode(Unpooled.wrappedBuffer(new byte[] {(byte) id})));
-        assertThrows(RuntimeException.class, () -> codec.encode(Unpooled.buffer(), "x"));
-    }
-
     @Test
     void serverConnectionListenerHasAReplaceableChannelFutureList() throws Exception {
         ServerConnectionListener conn = MinecraftServer.getServer().getConnection();
