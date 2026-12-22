@@ -160,16 +160,10 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     @NotNull
     org.bukkit.entity.LightningStrike strikeLightningEffect(@NotNull Location loc);
 
-    /**
-     * clazz 형의 엔티티를 만든다(spawnEntity 와 같은 경로·스레드 규칙). Furnace 가 그 형으로 감싸는 종류(ArmorStand·Pig)만 된다 —
-     * Entity·LivingEntity 처럼 종류가 정해지지 않은 형은 IllegalArgumentException(Paper 와 같다), 그 밖의 Bukkit 형은 UnsupportedFeature.
-     */
+    /** clazz 형의 엔티티를 만들어 CUSTOM 으로 넣는다(Paper 와 같다). 종류가 정해지지 않는 형은 IllegalArgumentException. */
     <T extends Entity> T spawn(Location location, Class<T> clazz);
 
-    /**
-     * spawn 뒤 같은 스레드에서 곧바로 function 을 부른다 — 같은 틱 안이라 보는 플레이어는 고친 뒤 모습을 처음부터 본다.
-     * Paper 는 월드에 넣기 전에 부르므로 스폰 이벤트 처리기가 고친 모습을 보지만 여기서는 고치기 전 모습을 본다.
-     */
+    /** function 은 월드에 넣기 전(스폰 이벤트 전)에 부른다(Paper 와 같다). */
     <T extends Entity> T spawn(Location location, Class<T> clazz, java.util.function.Consumer<? super T> function);
 
     /** loc 둘레(x·y·z 반 길이 상자)와 충돌 상자가 겹치는 엔티티(플레이어 포함, Paper 와 같다). 소유 스레드 조건은 {@link #getNearbyEntities(org.bukkit.util.BoundingBox)} 와 같다. */

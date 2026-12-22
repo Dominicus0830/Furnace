@@ -890,6 +890,25 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return spawnOn(r, cp, id, at, reason, randomizeData);
     }
 
+    @Override
+    public Entity spawnWithSetupNow(String type, Location at, String reason, boolean randomizeData, java.util.function.Consumer<Entity> beforeAdd) {
+        String id = spawnableId(type, at);
+        ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
+        Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "spawnWithSetupNow");
+        if (r == null || !r.chunkLoaded(cp)) throw new IllegalStateException("the chunk is not loaded: " + cp);
+        var level = r.level();
+        var e = org.domi.furnace.server.entity.PaperSpawnEntities.create(level, id, at.x(), at.y(), at.z(), at.yaw(), at.pitch(), randomizeData);
+        if (e == null) throw new IllegalArgumentException("entity type that cannot be created: " + id);
+        if (randomizeData && e instanceof org.domi.furnace.server.entity.Mob mob) {
+            if (mob instanceof org.domi.furnace.server.entity.Villager v) v.setFinalizeReason(org.domi.furnace.server.entity.spawn.SpawnReason.COMMAND);
+            mob.finalizeSpawnGroup(level.random(), level.getCurrentDifficultyAt(mob.blockPosition()), null);
+        }
+        Entity out = EntityHandle.of(host, e);
+        if (beforeAdd != null) beforeAdd.accept(out);
+        level.addFreshEntity(e.spawnReason(reason));   // Paper addEntityToWorld: 승객 없이 이 엔티티만, 결과는 보지 않는다
+        return out;
+    }
+
     /** Paper CraftWorld#createExplosion: 원인 엔티티·플레이어를 서버 쪽으로 풀고 ServerLevel.explode 와 같이 폭발한다. 취소되지 않았으면 true. */
     @Override
     public boolean createExplosionNow(Entity source, double x, double y, double z, float power, boolean fire,
