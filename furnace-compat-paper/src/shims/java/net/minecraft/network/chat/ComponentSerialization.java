@@ -105,6 +105,8 @@ class ComponentSerialization {
             if (key != null && BOOLEAN_KEYS.contains(key)) return new JsonPrimitive(n.byteValue() != 0);
             return new JsonPrimitive(n);
         }
+        var bool = ops.getBooleanValue(input);   // JsonOps 의 참·거짓은 수가 아니다(예: italic=false)
+        if (bool.isSuccess()) return new JsonPrimitive(bool.result().get());
         throw new IllegalArgumentException("Not a component value: " + input);
     }
 }

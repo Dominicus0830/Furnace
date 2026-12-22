@@ -143,7 +143,8 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
 
         ItemEnchantments ench = r.get(ItemComponents.ENCHANTMENTS);
         if (flags.contains(ItemFlag.HIDE_ENCHANTS)) {
-            r = r.with(ItemComponents.ENCHANTMENTS, (ench == null ? ItemEnchantments.EMPTY : ench).withShowInTooltip(false));
+            // Paper: 마법 부여 칸이 없으면 숨김 플래그만으로는 빈 칸을 만들지 않는다
+            if (ench != null) r = r.with(ItemComponents.ENCHANTMENTS, ench.withShowInTooltip(false));
         } else if (ench != null && !ench.showInTooltip()) {
             r = ench.isEmpty() ? r.without(ItemComponents.ENCHANTMENTS) : r.with(ItemComponents.ENCHANTMENTS, ench.withShowInTooltip(true));
         }

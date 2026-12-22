@@ -286,6 +286,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void setSprinting(boolean sprinting) { p.sprinting(sprinting); }
 
     @Override
+    public boolean isCollidable() { return p.collides; }
+
+    @Override
+    public void setCollidable(boolean collidable) { p.collides = collidable; }
+
+    @Override
     public float saturation() { return p.vitals().saturation(); }
 
     @Override

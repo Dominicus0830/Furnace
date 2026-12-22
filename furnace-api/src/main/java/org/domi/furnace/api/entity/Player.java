@@ -228,6 +228,11 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 질주 상태를 바꾼다(바닐라 setSprinting — 질주 속도 수정자 포함). */
     default void setSprinting(boolean sprinting) { throw new UnsupportedOperationException("setSprinting"); }
 
+    /** 다른 엔티티에 밀리고 미는가(Paper LivingEntity#isCollidable). 기본 true 이며 저장되지 않는다. */
+    default boolean isCollidable() { return true; }
+
+    default void setCollidable(boolean collidable) { throw new UnsupportedOperationException("setCollidable"); }
+
     // ---- 허기 값(바닐라 FoodData 필드 + Paper 회복·굶주림 주기 — 범위 검사 없음)
 
     default float saturation() { throw new UnsupportedOperationException("saturation"); }

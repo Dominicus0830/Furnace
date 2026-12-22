@@ -12,6 +12,13 @@ import org.bukkit.craftbukkit.inventory.CraftInventoryPlayer;
 @org.bukkit.configuration.serialization.DelegateDeserialization(org.bukkit.craftbukkit.CraftOfflinePlayer.class)
 public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.furnace.compat.paper.FurnacePermissibleSource {
 
+    // 플레이어는 엔티티 상태 손잡이가 없어 LivingEntity 것 대신 플레이어 손잡이를 쓴다.
+    @Override
+    public void setCollidable(boolean collidable) { handle.setCollidable(collidable); }
+
+    @Override
+    public boolean isCollidable() { return handle.isCollidable(); }
+
     private final org.domi.furnace.api.entity.Player handle;
 
     /** 호환 모듈 전용(Compat 캐시가 만든다). 접속마다 새 Furnace 플레이어 핸들이므로 새 CraftPlayer 다. */
