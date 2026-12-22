@@ -17,7 +17,38 @@ public final class NmsParrotSounds {
             "husk", "illusioner", "magma_cube", "phantom", "piglin", "piglin_brute", "pillager", "ravager", "shulker", "silverfish", "skeleton",
             "slime", "spider", "stray", "vex", "vindicator", "warden", "witch", "wither", "wither_skeleton", "zoglin", "zombie", "zombie_villager"};
 
-    public static Map<EntityType<?>, SoundEvent> map() {
+    /** 처음 쓸 때 채워지는 표 — 클래스 초기화(엔티티 데이터 칸 번호 읽기)는 서버 없이도 되어야 한다. 바닐라처럼 고칠 수 있다. */
+    public static Map<EntityType<?>, SoundEvent> map() { return new Table(); }
+
+    private static final class Table extends java.util.AbstractMap<EntityType<?>, SoundEvent> {
+        private volatile Map<EntityType<?>, SoundEvent> filled;
+
+        private Map<EntityType<?>, SoundEvent> filled() {
+            Map<EntityType<?>, SoundEvent> m = filled;
+            if (m != null) return m;
+            synchronized (this) {
+                if (filled == null) filled = fill();
+                return filled;
+            }
+        }
+
+        @Override
+        public java.util.Set<Entry<EntityType<?>, SoundEvent>> entrySet() { return filled().entrySet(); }
+
+        @Override
+        public SoundEvent get(Object type) { return filled().get(type); }
+
+        @Override
+        public boolean containsKey(Object type) { return filled().containsKey(type); }
+
+        @Override
+        public SoundEvent put(EntityType<?> type, SoundEvent sound) { return filled().put(type, sound); }
+
+        @Override
+        public SoundEvent remove(Object type) { return filled().remove(type); }
+    }
+
+    private static Map<EntityType<?>, SoundEvent> fill() {
         Map<EntityType<?>, SoundEvent> out = new HashMap<>();
         for (String name : SAME_NAME) put(out, name, name);
         put(out, "cave_spider", "spider");
