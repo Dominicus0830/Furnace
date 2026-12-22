@@ -2360,9 +2360,9 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean teleportBlockedByPassengers(Entity entity, Location to) {
+    public boolean teleportBlockedByPassengers(org.domi.furnace.server.entity.Rider vehicle, Location to) {
         if (!wTeleportBlocked.on()) return false;
-        return bus().call(new org.domi.furnace.api.event.entity.EntityTeleportBlockedEvent(EntityHandle.of(host, entity), to)).retainPassengers();
+        return bus().call(new org.domi.furnace.api.event.entity.EntityTeleportBlockedEvent(api(vehicle), to)).retainPassengers();
     }
 
     @Override

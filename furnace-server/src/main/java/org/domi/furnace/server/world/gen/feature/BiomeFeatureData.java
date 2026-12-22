@@ -13,8 +13,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.OptionalInt;
+import org.domi.furnace.server.i18n.Lang;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.gen.WorldgenData;
+import org.domi.furnace.server.world.gen.WorldgenPacks;
 import org.domi.furnace.server.world.gen.feature.decorator.CocoaDecorator;
 import org.domi.furnace.server.world.gen.feature.decorator.BeehiveDecorator;
 import org.domi.furnace.server.world.gen.feature.decorator.LeaveVineDecorator;
@@ -70,7 +72,8 @@ public final class BiomeFeatureData {
         "minecraft:netherrack_replace_blobs", "minecraft:basalt_columns", "minecraft:basalt_pillar", "minecraft:delta_feature",
         "minecraft:glowstone_blob",
         "minecraft:end_spike", "minecraft:end_island", "minecraft:end_gateway", "minecraft:chorus_plant", "minecraft:end_platform",
-        "minecraft:void_start_platform", "minecraft:bonus_chest"
+        "minecraft:void_start_platform", "minecraft:bonus_chest",
+        "minecraft:no_op", "minecraft:replace_single_block", "minecraft:fill_layer"
     );
 
     private final Map<String, List<List<PlacedFeature>>> biomeFeatures; // 삽입(=load) 순서 보존
@@ -166,6 +169,7 @@ public final class BiomeFeatureData {
         Loader loader = new Loader(data, registry, biomeTemps, biomeFrozen, genMinY, genDepth, seaLevel);
         Map<String, List<List<PlacedFeature>>> loaded = new LinkedHashMap<>();
         for (String biomeId : biomeIds) {
+            loader.biome = biomeId;
             List<List<Object>> custom = stepsOf == null ? null : stepsOf.apply(biomeId);
             JsonArray features = custom != null ? null : data.biome(biomeId).getAsJsonArray("features");
             ArrayList<List<PlacedFeature>> steps = new ArrayList<>(STEP_COUNT);
@@ -177,14 +181,15 @@ public final class BiomeFeatureData {
                     }
                 } else if (features != null && step < features.size()) {
                     // 미구현 feature도 placeholder로 유지 — index parity 보존(vanilla와 동일 순서).
-                    for (JsonElement featureId : features.get(step).getAsJsonArray()) {
-                        stepFeatures.add(loader.placedFeature(featureId.getAsString()));
+                    for (JsonElement ref : stepRefs(features.get(step))) {
+                        stepFeatures.add(loader.stepFeature(ref));
                     }
                 }
                 steps.add(List.copyOf(stepFeatures));
             }
             loaded.put(biomeId, List.copyOf(steps));
         }
+        loader.biome = null;
         IdentityHashMap<PlacedFeature, String> idByFeature = new IdentityHashMap<>();
         loader.placedCache.forEach((id, pf) -> idByFeature.put(pf, id));
 
@@ -216,11 +221,14 @@ public final class BiomeFeatureData {
 
     private Loader loader;
 
+    /** 바이옴 features 의 한 단계(HolderSet): 목록이거나, 데이터 팩은 이름 하나만 적을 수도 있다. */
+    static Iterable<JsonElement> stepRefs(JsonElement step) { return step.isJsonArray() ? step.getAsJsonArray() : List.of(step); }
+
     /** id 로 placed feature 를 얻는다(구조물 jigsaw feature_pool_element 용). 미지원이면 null. */
     public PlacedFeature placedFeatureById(String id) {
         if (loader == null) return null;
         synchronized (loader) {
-            return loader.placedFeature(id.contains(":") ? id : "minecraft:" + id);
+            return loader.placedFeature(id);
         }
     }
 
@@ -269,8 +277,14 @@ public final class BiomeFeatureData {
             JsonArray features = biome.getAsJsonArray("features");
             if (features == null) return null;
             for (JsonElement step : features) {
-                for (JsonElement placed : step.getAsJsonArray()) {
-                    JsonObject flower = firstFlower(placedJson(placed));
+                for (JsonElement placed : stepRefs(step)) {
+                    JsonObject flower;
+                    try {
+                        flower = firstFlower(placedJson(placed));
+                    } catch (RuntimeException e) {
+                        if (!loader.fromPacks) throw e;
+                        continue;   // 읽지 못하는 팩 지형지물은 놓이지도 않는다(그때 이미 알렸다)
+                    }
                     if (flower == null) continue;
                     ConfiguredFeature f = loader.parseConfiguredPublic(flower);
                     return f instanceof RandomPatchFeature rp ? rp.feature() : null;
@@ -280,12 +294,15 @@ public final class BiomeFeatureData {
         }
     }
 
+    /** 데이터 팩은 "minecraft:" 를 뺄 수 있다. */
+    static String id(String name) { return name.indexOf(':') < 0 ? "minecraft:" + name : name; }
+
     private JsonObject placedJson(JsonElement el) {
-        return el.isJsonPrimitive() ? loader.data.placedFeature(el.getAsString()) : el.getAsJsonObject();
+        return el.isJsonPrimitive() ? loader.data.placedFeature(id(el.getAsString())) : el.getAsJsonObject();
     }
 
     private JsonObject configuredJson(JsonElement el) {
-        return el.isJsonPrimitive() ? loader.data.configuredFeature(el.getAsString()) : el.getAsJsonObject();
+        return el.isJsonPrimitive() ? loader.data.configuredFeature(id(el.getAsString())) : el.getAsJsonObject();
     }
 
     /** placed feature json → getFeatures() 펼침에서 처음 나오는 flower 타입 configured json. */
@@ -347,6 +364,11 @@ public final class BiomeFeatureData {
         private final Map<String, ConfiguredFeature> configuredCache = new HashMap<>();
 
         private final int genMinY, genDepth, seaLevel;
+        private final StateProps props;
+        /** 데이터 팩이 바이옴·지형지물을 바꾸는가 — 그때만 읽지 못한 것 하나를 알리고 빼고 이어 간다(내장 자료의 실패는 코드 잘못이라 그대로 던진다). */
+        private final boolean fromPacks;
+        /** 지금 읽는 바이옴(알림용). */
+        private String biome;
 
         Loader(WorldgenData data, BlockRegistry registry, float[] biomeTemps, boolean[] biomeFrozen, int genMinY, int genDepth, int seaLevel) {
             this.seaLevel = seaLevel;
@@ -356,11 +378,45 @@ public final class BiomeFeatureData {
             this.registry = registry;
             this.biomeTemps = biomeTemps;
             this.biomeFrozen = biomeFrozen;
+            this.props = new StateProps(registry);
+            this.fromPacks = data.packs().touches(WorldgenPacks.Kind.BIOME, WorldgenPacks.Kind.PLACED_FEATURE, WorldgenPacks.Kind.CONFIGURED_FEATURE);
         }
 
-        PlacedFeature placedFeature(String id) {
+        PlacedFeature placedFeature(String name) {
+            String id = id(name);
             PlacedFeature cached = placedCache.get(id);
             if (cached != null || placedCache.containsKey(id)) return cached;
+            if (!fromPacks) return readPlacedFeature(id);
+            PlacedFeature created;
+            try {
+                created = readPlacedFeature(id);
+            } catch (RuntimeException e) {
+                failed(id, e);
+                // 빼면 뒤 지형지물의 번호(장식 난수에 들어간다)가 밀린다 — 아무것도 안 놓는 자리로 둔다
+                created = new PlacedFeature(NoopFeature.INSTANCE, List.of());
+            }
+            placedCache.put(id, created);
+            return created;
+        }
+
+        private void failed(String id, RuntimeException e) {
+            String reason = e.getMessage() == null ? e.toString() : e.getMessage();
+            data.packs().warnOnce("placed_feature " + id, () -> Lang.t("worldgen-packs.placed-feature-failed", id, biome == null ? "-" : biome, reason));
+        }
+
+        /** 바이옴의 한 단계에 적힌 것 하나: 이름, 또는 (데이터 팩) 바로 적은 placed feature. 태그는 쓸 수 없다 — 알리고 빈 자리로 둔다. */
+        PlacedFeature stepFeature(JsonElement ref) {
+            if (ref.isJsonPrimitive() && !ref.getAsString().startsWith("#")) return placedFeature(ref.getAsString());
+            try {
+                if (ref.isJsonPrimitive()) throw new IllegalArgumentException("placed feature tags are not supported");
+                return parseInlinePlacedFeature(ref);
+            } catch (RuntimeException e) {
+                failed(ref.isJsonPrimitive() ? ref.getAsString() : "(inline)", e);
+                return new PlacedFeature(NoopFeature.INSTANCE, List.of());
+            }
+        }
+
+        private PlacedFeature readPlacedFeature(String id) {
             JsonObject json = data.placedFeature(id);
             JsonElement target = json.get("feature");
             // 데이터 팩은 configured feature 를 이름 대신 바로 적을 수 있다(바닐라 Holder 코덱)
@@ -390,7 +446,8 @@ public final class BiomeFeatureData {
 
         PlacedFeature parseInlinePlacedFeaturePublic(JsonElement json) { return parseInlinePlacedFeature(json); }
 
-        ConfiguredFeature configuredFeature(String id) {
+        ConfiguredFeature configuredFeature(String name) {
+            String id = id(name);
             ConfiguredFeature cached = configuredCache.get(id);
             if (cached != null || configuredCache.containsKey(id)) return cached;
             ConfiguredFeature created = parseConfigured(data.configuredFeature(id));
@@ -459,9 +516,7 @@ public final class BiomeFeatureData {
                 return new ForestRockFeature(
                     parseState(config.getAsJsonObject("state")),
                     buildTreeDirtStates(),
-                    Set.copyOf(states(
-                        "minecraft:stone", "minecraft:granite", "minecraft:diorite",
-                        "minecraft:andesite", "minecraft:tuff", "minecraft:deepslate")));
+                    Set.copyOf(tagStates("minecraft:base_stone_overworld")));
             }
             if (type.equals("minecraft:vines")) {
                 return parseVines();
@@ -469,7 +524,6 @@ public final class BiomeFeatureData {
             if (type.equals("minecraft:huge_red_mushroom") || type.equals("minecraft:huge_brown_mushroom")) {
                 StateProvider cap = parseToPlaceProvider(config.getAsJsonObject("cap_provider"));
                 StateProvider stem = parseToPlaceProvider(config.getAsJsonObject("stem_provider"));
-                if (cap == null || stem == null) return NoopFeature.INSTANCE;
                 return new HugeMushroomFeature(
                     type.equals("minecraft:huge_red_mushroom") ? HugeMushroomFeature.Kind.RED : HugeMushroomFeature.Kind.BROWN,
                     cap, stem, config.has("foliage_radius") ? config.get("foliage_radius").getAsInt() : 2, registry);
@@ -487,13 +541,9 @@ public final class BiomeFeatureData {
                     config.get("max_distance_from_center_affecting_height_bias").getAsInt());
             }
             if (type.equals("minecraft:large_dripstone")) {
-                TreeIntProvider radius = treeIntProvider(config.get("column_radius"), 1);
-                if (!(radius instanceof TreeIntProvider.Uniform uniform)) {
-                    throw new IllegalArgumentException("large_dripstone column_radius supports only uniform: " + config.get("column_radius"));
-                }
                 return new DripstoneFeatures.Large(dripstone(),
                     config.has("floor_to_ceiling_search_range") ? config.get("floor_to_ceiling_search_range").getAsInt() : 30,
-                    uniform, FeatureFloatProvider.fromJson(config.get("height_scale")),
+                    treeIntProvider(config.get("column_radius"), 1), FeatureFloatProvider.fromJson(config.get("height_scale")),
                     config.get("max_column_radius_to_cave_height_ratio").getAsFloat(),
                     FeatureFloatProvider.fromJson(config.get("stalactite_bluntness")),
                     FeatureFloatProvider.fromJson(config.get("stalagmite_bluntness")),
@@ -557,18 +607,11 @@ public final class BiomeFeatureData {
                 return new DesertWellFeature(registry);
             }
             if (type.equals("minecraft:root_system")) {
-                PlacedFeature tree;
-                try {
-                    tree = parseInlinePlacedFeature(config.get("feature"));
-                } catch (RuntimeException e) {
-                    return NoopFeature.INSTANCE;   // 진달래 나무(가중 잎·bending 줄기) 미지원 — 거짓 parity 방지
-                }
+                PlacedFeature tree = parseInlinePlacedFeature(config.get("feature"));
                 StateProvider rootSp = parseToPlaceProvider(config.getAsJsonObject("root_state_provider"));
                 StateProvider hangSp = parseToPlaceProvider(config.getAsJsonObject("hanging_root_state_provider"));
-                if (tree == null || tree.feature() instanceof NoopFeature || rootSp == null || hangSp == null) return NoopFeature.INSTANCE;
-                String rr = config.get("root_replaceable").getAsString();
                 return new RootSystemFeature(tree, config.get("required_vertical_space_for_tree").getAsInt(), config.get("root_radius").getAsInt(),
-                    Set.copyOf(tagStates(rr.substring(1))), rootSp, config.get("root_placement_attempts").getAsInt(),
+                    blockStates(config.get("root_replaceable")), rootSp, config.get("root_placement_attempts").getAsInt(),
                     config.get("root_column_max_height").getAsInt(), config.get("hanging_root_radius").getAsInt(),
                     config.get("hanging_roots_vertical_span").getAsInt(), hangSp, config.get("hanging_root_placement_attempts").getAsInt(),
                     config.get("allowed_vertical_water_for_tree").getAsInt(), predicates().parse(config.getAsJsonObject("allowed_tree_position")), registry);
@@ -582,7 +625,7 @@ public final class BiomeFeatureData {
             }
             if (type.equals("minecraft:block_pile")) {
                 StateProvider sp = parseToPlaceProvider(config.getAsJsonObject("state_provider"));
-                return sp == null ? NoopFeature.INSTANCE : new BlockPileFeature(sp, registry);
+                return new BlockPileFeature(sp, registry);
             }
             if (type.equals("minecraft:lake")) {
                 return new LakeFeature(parseState(config.getAsJsonObject("fluid").getAsJsonObject("state")),
@@ -597,7 +640,6 @@ public final class BiomeFeatureData {
             }
             if (type.equals("minecraft:nether_forest_vegetation")) {
                 StateProvider provider = parseToPlaceProvider(config.getAsJsonObject("state_provider"));
-                if (provider == null) return NoopFeature.INSTANCE;
                 return new NetherForestVegetationFeature(provider, config.get("spread_width").getAsInt(),
                     config.get("spread_height").getAsInt(), registry, survival());
             }
@@ -634,7 +676,34 @@ public final class BiomeFeatureData {
             if (type.equals("minecraft:vegetation_patch") || type.equals("minecraft:waterlogged_vegetation_patch")) {
                 return parseVegetationPatch(config, type.equals("minecraft:waterlogged_vegetation_patch"));
             }
-            // 미구현 feature 타입 → placeholder. index parity 유지(Phase 2에서 실제 구현으로 교체).
+            if (type.equals("minecraft:no_op")) {
+                return (view, random, x, y, z) -> true;
+            }
+            if (type.equals("minecraft:replace_single_block")) {
+                List<OreFeature.Target> targets = parseTargets(config);
+                return (view, random, x, y, z) -> {
+                    for (OreFeature.Target t : targets) {
+                        if (!t.matches(view.getBlock(x, y, z), random)) continue;
+                        view.setBlock(x, y, z, t.stateId());
+                        break;
+                    }
+                    return true;
+                };
+            }
+            if (type.equals("minecraft:fill_layer")) {
+                int state = parseState(config.getAsJsonObject("state")), height = config.get("height").getAsInt();
+                return (view, random, x, y, z) -> {
+                    int ly = view.minBuildHeight() + height;
+                    for (int dx = 0; dx < 16; dx++) {
+                        for (int dz = 0; dz < 16; dz++) {
+                            if (TreeFeature.isAir(view.getBlock(x + dx, ly, z + dz))) view.setBlock(x + dx, ly, z + dz, state);
+                        }
+                    }
+                    return true;
+                };
+            }
+            // 바닐라 1.21.1 의 형식은 모두 위에 있다 — 남는 것은 모드 전용이거나 다른 판의 형식이다
+            if (fromPacks) throw new IllegalArgumentException("unknown feature type " + type);
             return NoopFeature.INSTANCE;
         }
 
@@ -643,7 +712,6 @@ public final class BiomeFeatureData {
             for (JsonElement el : config.getAsJsonArray("layers")) {
                 JsonObject layer = el.getAsJsonObject();
                 StateProvider provider = parseToPlaceProvider(layer.getAsJsonObject("provider"));
-                if (provider == null) return NoopFeature.INSTANCE;
                 layers.add(new BlockColumnFeature.Layer(treeIntProvider(layer.get("height"), 0), provider));
             }
             return new BlockColumnFeature(layers, direction(config.get("direction").getAsString()),
@@ -653,9 +721,7 @@ public final class BiomeFeatureData {
 
         private ConfiguredFeature parseVegetationPatch(JsonObject config, boolean waterlogged) {
             StateProvider ground = parseToPlaceProvider(config.getAsJsonObject("ground_state"));
-            if (ground == null) return NoopFeature.INSTANCE;   // 미지원 state provider — 거짓 parity 방지
-            String replaceable = config.get("replaceable").getAsString();
-            Set<Integer> replaceableStates = Set.copyOf(tagStates(replaceable.substring(1)));
+            Set<Integer> replaceableStates = blockStates(config.get("replaceable"));
             PlacedFeature vegetation = parseInlinePlacedFeature(config.get("vegetation_feature"));
             VegetationPatchFeature.Surface surface = "ceiling".equals(config.get("surface").getAsString())
                 ? VegetationPatchFeature.Surface.CEILING : VegetationPatchFeature.Surface.FLOOR;
@@ -670,19 +736,9 @@ public final class BiomeFeatureData {
         }
 
         private ConfiguredFeature parseRandomPatch(JsonObject config) {
-            // config.feature = 인라인 placed feature {feature: configured, placement: [...]}
-            JsonObject inlinePlaced = config.getAsJsonObject("feature");
-            ConfiguredFeature inner = parseConfigured(inlinePlaced.getAsJsonObject("feature"));
+            PlacedFeature innerPlaced = parseInlinePlacedFeature(config.get("feature"));
             // 미지원 inner → placeholder 유지(거짓 parity 방지)
-            if (inner instanceof NoopFeature) {
-                return NoopFeature.INSTANCE;
-            }
-            ArrayList<PlacementModifier> placement = new ArrayList<>();
-            JsonArray arr = inlinePlaced.getAsJsonArray("placement");
-            if (arr != null) {
-                for (JsonElement el : arr) parsePlacement(el.getAsJsonObject(), placement);
-            }
-            PlacedFeature innerPlaced = new PlacedFeature(inner, List.copyOf(placement));
+            if (innerPlaced == null || innerPlaced.feature() instanceof NoopFeature) return NoopFeature.INSTANCE;
             int tries = config.has("tries") ? config.get("tries").getAsInt() : 128;
             int xz = config.has("xz_spread") ? config.get("xz_spread").getAsInt() : 7;
             int y = config.has("y_spread") ? config.get("y_spread").getAsInt() : 3;
@@ -743,24 +799,7 @@ public final class BiomeFeatureData {
 
         private ConfiguredFeature parseSimpleBlock(JsonObject config) {
             StateProvider provider = parseToPlaceProvider(config.getAsJsonObject("to_place"));
-            if (provider == null) {
-                // 미지원 provider(weighted/dual_noise/noise) → placeholder(거짓 parity 방지).
-                return NoopFeature.INSTANCE;
-            }
-            // 바닐라는 to_place가 어떤 블록이든 canSurvive를 그 블록 규칙대로 적용한다 — 규칙 미구현 블록이 섞이면 거짓 parity 대신 placeholder.
-            if (!allBlocksSupported(config.getAsJsonObject("to_place"))) return NoopFeature.INSTANCE;
             return new SimpleBlockFeature(provider, survival());
-        }
-
-        private boolean allBlocksSupported(JsonElement el) {
-            if (el.isJsonObject()) {
-                JsonObject o = el.getAsJsonObject();
-                if (o.has("Name") && !survival().supportsBlock(o.get("Name").getAsString())) return false;
-                for (var e : o.entrySet()) if (!allBlocksSupported(e.getValue())) return false;
-            } else if (el.isJsonArray()) {
-                for (JsonElement c : el.getAsJsonArray()) if (!allBlocksSupported(c)) return false;
-            }
-            return true;
         }
 
         private DripstoneFeatures.Support dripstoneSupport;
@@ -777,13 +816,13 @@ public final class BiomeFeatureData {
             return survivalCache;
         }
 
-        /** simple_state_provider / noise_threshold_provider 지원. 그외 → null(미지원). */
+        /** 바닐라 BlockStateProvider 의 모든 형식. */
         private StateProvider parseToPlaceProvider(JsonObject toPlace) {
             String type = toPlace.has("type")
                 ? toPlace.get("type").getAsString() : "minecraft:simple_state_provider";
             switch (type) {
                 case "minecraft:simple_state_provider" -> {
-                    return new SimpleStateProvider(parseStateProvider(toPlace));
+                    return new SimpleStateProvider(parseState(toPlace.getAsJsonObject("state")));
                 }
                 case "minecraft:noise_threshold_provider" -> {
                     JsonObject noise = toPlace.getAsJsonObject("noise");
@@ -804,7 +843,6 @@ public final class BiomeFeatureData {
                 }
                 case "minecraft:randomized_int_state_provider" -> {
                     StateProvider source = parseToPlaceProvider(toPlace.getAsJsonObject("source"));
-                    if (source == null) return null;
                     return new RandomizedIntStateProvider(source, toPlace.get("property").getAsString(),
                         treeIntProvider(toPlace.get("values"), 0), registry);
                 }
@@ -841,20 +879,26 @@ public final class BiomeFeatureData {
                     JsonArray states = toPlace.getAsJsonArray("states");
                     JsonObject noise = toPlace.getAsJsonObject("noise");
                     JsonObject slow = toPlace.getAsJsonObject("slow_noise");
-                    JsonArray variety = toPlace.getAsJsonArray("variety");
+                    int[] variety = inclusiveRange(toPlace.get("variety"));
                     long seed = toPlace.get("seed").getAsLong();
                     return new DualNoiseProvider(
-                        variety.get(0).getAsInt(), variety.get(1).getAsInt(),
+                        variety[0], variety[1],
                         seed, slow.get("firstOctave").getAsInt(), amplitudeArray(slow),
                         toPlace.get("slow_scale").getAsFloat(),
                         seed, noise.get("firstOctave").getAsInt(), amplitudeArray(noise),
                         toPlace.get("scale").getAsFloat(),
                         blockStateArray(states));
                 }
-                default -> {
-                    return null;
-                }
+                default -> throw new IllegalArgumentException("unknown block state provider " + type);
             }
+        }
+
+        /** 바닐라 InclusiveRange 코덱: [최소, 최대], {"min_inclusive", "max_inclusive"}, 또는 수 하나. */
+        private static int[] inclusiveRange(JsonElement el) {
+            if (el.isJsonPrimitive()) return new int[]{el.getAsInt(), el.getAsInt()};
+            if (el.isJsonArray()) return new int[]{el.getAsJsonArray().get(0).getAsInt(), el.getAsJsonArray().get(1).getAsInt()};
+            JsonObject o = el.getAsJsonObject();
+            return new int[]{o.get("min_inclusive").getAsInt(), o.get("max_inclusive").getAsInt()};
         }
 
         private static double[] amplitudeArray(JsonObject noise) {
@@ -873,13 +917,7 @@ public final class BiomeFeatureData {
         }
 
         private OreFeature parseOre(JsonObject config) {
-            ArrayList<OreFeature.Target> targets = new ArrayList<>();
-            for (JsonElement el : config.getAsJsonArray("targets")) {
-                JsonObject targetObj = el.getAsJsonObject();
-                JsonObject test = targetObj.getAsJsonObject("target");
-                float probability = test.has("probability") ? test.get("probability").getAsFloat() : OreFeature.Target.ALWAYS;
-                targets.add(new OreFeature.Target(parseTargetPredicate(test), probability, parseState(targetObj.getAsJsonObject("state"))));
-            }
+            List<OreFeature.Target> targets = parseTargets(config);
             int size = config.get("size").getAsInt();
             float discard = config.has("discard_chance_on_air_exposure")
                 ? config.get("discard_chance_on_air_exposure").getAsFloat()
@@ -887,13 +925,24 @@ public final class BiomeFeatureData {
             return new OreFeature(targets, size, discard);
         }
 
+        private List<OreFeature.Target> parseTargets(JsonObject config) {
+            ArrayList<OreFeature.Target> targets = new ArrayList<>();
+            for (JsonElement el : config.getAsJsonArray("targets")) {
+                JsonObject targetObj = el.getAsJsonObject();
+                JsonObject test = targetObj.getAsJsonObject("target");
+                float probability = test.has("probability") ? test.get("probability").getAsFloat() : OreFeature.Target.ALWAYS;
+                targets.add(new OreFeature.Target(parseTargetPredicate(test), probability, parseState(targetObj.getAsJsonObject("state"))));
+            }
+            return targets;
+        }
+
         private SpringFeature parseSpring(JsonObject config) {
             return new SpringFeature(
                 parseState(config.getAsJsonObject("state")),
-                config.has("requires_block_below") && config.get("requires_block_below").getAsBoolean(),
+                !config.has("requires_block_below") || config.get("requires_block_below").getAsBoolean(),
                 config.has("rock_count") ? config.get("rock_count").getAsInt() : 4,
                 config.has("hole_count") ? config.get("hole_count").getAsInt() : 1,
-                parseBlockSet(config.get("valid_blocks")));
+                blockStates(config.get("valid_blocks")));
         }
 
         private SeagrassFeature parseSeagrass(JsonObject config) {
@@ -938,69 +987,37 @@ public final class BiomeFeatureData {
         }
 
         private ConfiguredFeature parseMultifaceGrowth(JsonObject config) {
-            String blockName = config.has("block") ? blockName(config.get("block")) : "minecraft:glow_lichen";
-            if ("minecraft:sculk_vein".equals(blockName)) {
-                boolean[] on = new boolean[registry.totalStateCount()];
-                for (JsonElement el : config.getAsJsonArray("can_be_placed_on")) for (int id : parseTagReference(el)) on[id] = true;
-                return new MultifaceGrowthFeature(sculkBlocks().veinSpreader,
-                    config.has("search_range") ? config.get("search_range").getAsInt() : 10,
-                    config.has("can_place_on_floor") && config.get("can_place_on_floor").getAsBoolean(),
-                    config.has("can_place_on_ceiling") && config.get("can_place_on_ceiling").getAsBoolean(),
-                    config.has("can_place_on_wall") && config.get("can_place_on_wall").getAsBoolean(),
-                    config.has("chance_of_spreading") ? config.get("chance_of_spreading").getAsFloat() : 0.5f, on);
-            }
-            if (!"minecraft:glow_lichen".equals(blockName)) {
-                return NoopFeature.INSTANCE;
-            }
-
-            int searchRange = config.has("search_range") ? config.get("search_range").getAsInt() : 20;
-            boolean canPlaceOnCeiling = !config.has("can_place_on_ceiling") || config.get("can_place_on_ceiling").getAsBoolean();
-            boolean canPlaceOnFloor = config.has("can_place_on_floor") && config.get("can_place_on_floor").getAsBoolean();
-            boolean canPlaceOnWall = !config.has("can_place_on_wall") || config.get("can_place_on_wall").getAsBoolean();
-            float chanceOfSpreading = config.has("chance_of_spreading") ? config.get("chance_of_spreading").getAsFloat() : 0.5f;
-            Set<Integer> canBePlacedOn = new HashSet<>();
-            JsonArray blocks = config.getAsJsonArray("can_be_placed_on");
-            if (blocks != null) {
-                for (JsonElement el : blocks) {
-                    canBePlacedOn.addAll(parseTagReference(el));
+            String block = config.has("block") ? id(config.get("block").getAsString()) : "minecraft:glow_lichen";
+            int searchRange = config.has("search_range") ? config.get("search_range").getAsInt() : 10;
+            boolean floor = config.has("can_place_on_floor") && config.get("can_place_on_floor").getAsBoolean();
+            boolean ceiling = config.has("can_place_on_ceiling") && config.get("can_place_on_ceiling").getAsBoolean();
+            boolean wall = config.has("can_place_on_wall") && config.get("can_place_on_wall").getAsBoolean();
+            float spreading = config.has("chance_of_spreading") ? config.get("chance_of_spreading").getAsFloat() : 0.5f;
+            Set<Integer> on = blockStates(config.get("can_be_placed_on"));
+            // 바닐라 코덱도 MultifaceBlock(발광 이끼·스컬크 정맥) 만 받는다
+            return switch (block) {
+                case "minecraft:sculk_vein" -> {
+                    boolean[] table = new boolean[registry.totalStateCount()];
+                    for (int id : on) table[id] = true;
+                    yield new MultifaceGrowthFeature(sculkBlocks().veinSpreader, searchRange, floor, ceiling, wall, spreading, table);
                 }
-            }
-            return new GlowLichenFeature(
-                searchRange,
-                canPlaceOnCeiling,
-                canPlaceOnFloor,
-                canPlaceOnWall,
-                chanceOfSpreading,
-                canBePlacedOn,
-                registry.stateIdOrAir("minecraft:glow_lichen"));
+                case "minecraft:glow_lichen" -> new GlowLichenFeature(searchRange, ceiling, floor, wall, spreading, on,
+                    registry.stateIdOrAir("minecraft:glow_lichen"));
+                default -> throw new IllegalArgumentException("growth block should be a multiface block: " + block);
+            };
         }
 
         private ConfiguredFeature parseDisk(JsonObject config) {
-            // state_provider = rule_based: rules[].if_true(matching_blocks, offset [0,-1,0]) + fallback(simple)
+            // state_provider = rule_based: rules[].if_true + fallback. rule_based가 아닌 옛 포맷(simple_state_provider 직접)도 허용 — rules 없음
             JsonObject sp = config.getAsJsonObject("state_provider");
-            // rule_based가 아닌 옛 포맷(simple_state_provider 직접)도 허용 — rules 없음
-            JsonObject fallback = sp.has("fallback") ? sp.getAsJsonObject("fallback") : sp;
-            if (!"minecraft:simple_state_provider".equals(fallback.get("type").getAsString())) {
-                return NoopFeature.INSTANCE;
-            }
-            int fallbackId = parseState(fallback.getAsJsonObject("state"));
-            java.util.List<DiskFeature.Rule> rules = new java.util.ArrayList<>();
+            StateProvider fallback = parseToPlaceProvider(sp.has("fallback") ? sp.getAsJsonObject("fallback") : sp);
+            List<DiskFeature.Rule> rules = new ArrayList<>();
             for (JsonElement rel : sp.has("rules") ? sp.getAsJsonArray("rules") : new JsonArray()) {
                 JsonObject rule = rel.getAsJsonObject();
-                JsonObject then = rule.getAsJsonObject("then");
-                if (!"minecraft:simple_state_provider".equals(then.get("type").getAsString())) {
-                    return NoopFeature.INSTANCE;
-                }
-                rules.add(new DiskFeature.Rule(
-                    predicates().parse(rule.getAsJsonObject("if_true")),
-                    parseState(then.getAsJsonObject("state"))));
+                rules.add(new DiskFeature.Rule(predicates().parse(rule.getAsJsonObject("if_true")), parseToPlaceProvider(rule.getAsJsonObject("then"))));
             }
-            return new DiskFeature(
-                fallbackId,
-                rules,
-                treeIntProvider(config.get("radius"), 2),
-                intProviderValue(config.get("half_height"), 1),
-                parseTargetBlocks(config.getAsJsonObject("target")));
+            return new DiskFeature(fallback, rules, treeIntProvider(config.get("radius"), 2), config.get("half_height").getAsInt(),
+                predicates().parse(config.getAsJsonObject("target")));
         }
 
         private GeodeFeature parseGeode(JsonObject config) {
@@ -1008,68 +1025,47 @@ public final class BiomeFeatureData {
             JsonObject layers = config.getAsJsonObject("layers");
             JsonObject crack = config.getAsJsonObject("crack");
             JsonArray placements = blocks.getAsJsonArray("inner_placements");
-            String[] placementNames = new String[placements.size()];
-            for (int i = 0; i < placements.size(); i++) {
-                placementNames[i] = blockName(placements.get(i));
-            }
+            int[][][] inner = new int[placements.size()][][];
+            for (int i = 0; i < inner.length; i++) inner[i] = GeodeFeature.placementStates(registry, parseState(placements.get(i).getAsJsonObject()));
+            // 빠진 칸은 바닐라 코덱의 기본값
             return new GeodeFeature(new GeodeFeature.GeodeConfig(
-                parseStateProvider(blocks.getAsJsonObject("filling_provider")),
-                parseStateProvider(blocks.getAsJsonObject("inner_layer_provider")),
-                parseStateProvider(blocks.getAsJsonObject("alternate_inner_layer_provider")),
-                parseStateProvider(blocks.getAsJsonObject("middle_layer_provider")),
-                parseStateProvider(blocks.getAsJsonObject("outer_layer_provider")),
-                placementNames,
-                parseTagReference(blocks.get("cannot_replace")),
-                parseTagReference(blocks.get("invalid_blocks")),
-                layers.get("filling").getAsDouble(),
-                layers.get("inner_layer").getAsDouble(),
-                layers.get("middle_layer").getAsDouble(),
-                layers.get("outer_layer").getAsDouble(),
-                crack.get("generate_crack_chance").getAsDouble(),
-                crack.get("base_crack_size").getAsDouble(),
-                crack.get("crack_point_offset").getAsInt(),
-                config.get("use_potential_placements_chance").getAsDouble(),
-                config.get("use_alternate_layer0_chance").getAsDouble(),
-                config.get("placements_require_layer0_alternate").getAsBoolean(),
-                intRange(config.getAsJsonObject("outer_wall_distance")),
-                intRange(config.getAsJsonObject("distribution_points")),
-                intRange(config.getAsJsonObject("point_offset")),
-                config.get("min_gen_offset").getAsInt(),
-                config.get("max_gen_offset").getAsInt(),
-                config.get("noise_multiplier").getAsDouble(),
+                parseToPlaceProvider(blocks.getAsJsonObject("filling_provider")),
+                parseToPlaceProvider(blocks.getAsJsonObject("inner_layer_provider")),
+                parseToPlaceProvider(blocks.getAsJsonObject("alternate_inner_layer_provider")),
+                parseToPlaceProvider(blocks.getAsJsonObject("middle_layer_provider")),
+                parseToPlaceProvider(blocks.getAsJsonObject("outer_layer_provider")),
+                inner,
+                blockStates(blocks.get("cannot_replace")),
+                blockStates(blocks.get("invalid_blocks")),
+                number(layers, "filling", 1.7),
+                number(layers, "inner_layer", 2.2),
+                number(layers, "middle_layer", 3.2),
+                number(layers, "outer_layer", 4.2),
+                number(crack, "generate_crack_chance", 1.0),
+                number(crack, "base_crack_size", 2.0),
+                (int) number(crack, "crack_point_offset", 2),
+                number(config, "use_potential_placements_chance", 0.35),
+                number(config, "use_alternate_layer0_chance", 0.0),
+                !config.has("placements_require_layer0_alternate") || config.get("placements_require_layer0_alternate").getAsBoolean(),
+                config.has("outer_wall_distance") ? treeIntProvider(config.get("outer_wall_distance"), 0) : new TreeIntProvider.Uniform(4, 5),
+                config.has("distribution_points") ? treeIntProvider(config.get("distribution_points"), 0) : new TreeIntProvider.Uniform(3, 4),
+                config.has("point_offset") ? treeIntProvider(config.get("point_offset"), 0) : new TreeIntProvider.Uniform(1, 2),
+                (int) number(config, "min_gen_offset", -16),
+                (int) number(config, "max_gen_offset", 16),
+                number(config, "noise_multiplier", 0.05),
                 config.get("invalid_blocks_threshold").getAsInt(),
-                registry.stateIdOrAir("minecraft:air"),
-                registry::stateIdOrAir));
+                registry.stateIdOrAir("minecraft:air")));
         }
 
+        private static double number(JsonObject o, String key, double fallback) { return o.has(key) ? o.get(key).getAsDouble() : fallback; }
+
         private ConfiguredFeature parseTree(JsonObject config) {
-            int trunkState = parseStateProvider(config.getAsJsonObject("trunk_provider"));
-            JsonObject foliageProvider = config.getAsJsonObject("foliage_provider");
-            int[][][] weightedLeaves = null;
-            int[] leafWeights = null;
-            String leafName;
-            if (foliageProvider.has("entries")) {   // weighted_state_provider
-                JsonArray entries = foliageProvider.getAsJsonArray("entries");
-                weightedLeaves = new int[entries.size()][][];
-                leafWeights = new int[entries.size()];
-                for (int i = 0; i < entries.size(); i++) {
-                    JsonObject en = entries.get(i).getAsJsonObject();
-                    weightedLeaves[i] = buildLeafStates(en.getAsJsonObject("data").get("Name").getAsString());
-                    leafWeights[i] = en.get("weight").getAsInt();
-                }
-                leafName = entries.get(0).getAsJsonObject().getAsJsonObject("data").get("Name").getAsString();
-            } else {
-                leafName = foliageProvider.getAsJsonObject("state").get("Name").getAsString();
-            }
-            int dirtState = config.has("dirt_provider")
-                ? parseStateProvider(config.getAsJsonObject("dirt_provider"))
-                : registry.stateIdOrAir("minecraft:dirt");
             buildVineNonAttachable();
             return new TreeFeature(new TreeConfig(
-                trunkState,
-                dirtState,
-                leafName,
-                buildLeafStates(leafName),
+                parseToPlaceProvider(config.getAsJsonObject("trunk_provider")),
+                parseToPlaceProvider(config.getAsJsonObject("dirt_provider")),
+                parseToPlaceProvider(config.getAsJsonObject("foliage_provider")),
+                props,
                 parseTrunkPlacer(config.getAsJsonObject("trunk_placer")),
                 parseFoliagePlacer(config.getAsJsonObject("foliage_placer")),
                 config.has("root_placer") ? parseRootPlacer(config.getAsJsonObject("root_placer")) : null,
@@ -1083,22 +1079,7 @@ public final class BiomeFeatureData {
                 buildLogStates(),
                 buildCocoaStates(),
                 buildVineStates(),
-                buildBeeNestState(),
-                weightedLeaves,
-                leafWeights));
-        }
-
-        private int[][] buildLeafStates(String leafName) {
-            int[][] ids = new int[2][7];
-            for (int water = 0; water <= 1; water++) {
-                for (int distance = 1; distance <= 7; distance++) {
-                    ids[water][distance - 1] = registry.stateIdOrAir(leafName, Map.of(
-                        "distance", Integer.toString(distance),
-                        "persistent", "false",
-                        "waterlogged", Boolean.toString(water == 1)));
-                }
-            }
-            return ids;
+                buildBeeNestState()));
         }
 
         private int[] buildCocoaStates() {
@@ -1176,16 +1157,7 @@ public final class BiomeFeatureData {
         }
 
         private Set<Integer> buildTreeDirtStates() {
-            return unionBlockStates(
-                "minecraft:dirt",
-                "minecraft:grass_block",
-                "minecraft:podzol",
-                "minecraft:coarse_dirt",
-                "minecraft:mycelium",
-                "minecraft:rooted_dirt",
-                "minecraft:moss_block",
-                "minecraft:mud",
-                "minecraft:muddy_mangrove_roots");
+            return Set.copyOf(tagStates("minecraft:dirt"));
         }
 
         private Set<Integer> buildTreeDirtReplaceExemptStates() {
@@ -1296,7 +1268,8 @@ public final class BiomeFeatureData {
                     baseHeight, randA, randB,
                     treeIntProvider(obj.get("extra_branch_steps"), 1),
                     obj.get("place_branch_per_log_probability").getAsFloat(),
-                    treeIntProvider(obj.get("extra_branch_length"), 0));
+                    treeIntProvider(obj.get("extra_branch_length"), 0),
+                    blockStates(obj.get("can_grow_through")));
                 case "minecraft:cherry_trunk_placer" -> new CherryTrunkPlacer(
                     baseHeight, randA, randB,
                     treeIntProvider(obj.get("branch_count"), 1),
@@ -1307,7 +1280,7 @@ public final class BiomeFeatureData {
                     baseHeight, randA, randB,
                     obj.has("min_height_for_leaves") ? obj.get("min_height_for_leaves").getAsInt() : 1,
                     treeIntProvider(obj.get("bend_length"), 1));
-                default -> new StraightTrunkPlacer(baseHeight, randA, randB);
+                default -> throw new IllegalArgumentException("unknown trunk placer " + obj.get("type"));
             };
         }
 
@@ -1334,7 +1307,7 @@ public final class BiomeFeatureData {
                     treeIntProvider(obj.get("foliage_height"), 2),
                     obj.get("leaf_placement_attempts").getAsInt());
                 case "minecraft:bush_foliage_placer" -> new BushFoliagePlacer(radius, offset, obj.get("height").getAsInt());
-                default -> new BlobFoliagePlacer(radius, offset, 3);
+                default -> throw new IllegalArgumentException("unknown foliage placer " + obj.get("type"));
             };
         }
 
@@ -1342,18 +1315,18 @@ public final class BiomeFeatureData {
             int minClippedHeight = obj.has("min_clipped_height") ? obj.get("min_clipped_height").getAsInt() : -1;
             return switch (obj.get("type").getAsString()) {
                 case "minecraft:two_layers_feature_size" -> new TwoLayersFeatureSize(
-                    obj.get("limit").getAsInt(),
-                    obj.get("lower_size").getAsInt(),
-                    obj.get("upper_size").getAsInt(),
+                    (int) number(obj, "limit", 1),
+                    (int) number(obj, "lower_size", 0),
+                    (int) number(obj, "upper_size", 1),
                     minClippedHeight);
                 case "minecraft:three_layers_feature_size" -> new ThreeLayersFeatureSize(
-                    obj.get("limit").getAsInt(),
-                    obj.get("upper_limit").getAsInt(),
-                    obj.get("lower_size").getAsInt(),
-                    obj.get("middle_size").getAsInt(),
-                    obj.get("upper_size").getAsInt(),
+                    (int) number(obj, "limit", 1),
+                    (int) number(obj, "upper_limit", 1),
+                    (int) number(obj, "lower_size", 0),
+                    (int) number(obj, "middle_size", 1),
+                    (int) number(obj, "upper_size", 1),
                     minClippedHeight);
-                default -> new TwoLayersFeatureSize(1, 0, 1, minClippedHeight);
+                default -> throw new IllegalArgumentException("unknown feature size " + obj.get("type"));
             };
         }
 
@@ -1368,38 +1341,15 @@ public final class BiomeFeatureData {
                     case "minecraft:trunk_vine" -> decorators.add(new TrunkVineDecorator());
                     case "minecraft:leave_vine" -> decorators.add(new LeaveVineDecorator(obj.get("probability").getAsFloat()));
                     case "minecraft:alter_ground" -> decorators.add(new AlterGroundDecorator(
-                        parseStateProvider(obj.getAsJsonObject("provider"))));
+                        parseToPlaceProvider(obj.getAsJsonObject("provider"))));
                     case "minecraft:attached_to_leaves" -> decorators.add(parseAttachedToLeaves(obj));
-                    default -> {
-                    }
+                    default -> throw new IllegalArgumentException("unknown tree decorator " + obj.get("type"));
                 }
             }
             return List.copyOf(decorators);
         }
 
-        // attached_to_leaves의 block_provider는 mangrove 데이터에서 항상 randomized_int_state_provider
-        // (source=mangrove_propagule, property=age, values=uniform) — age별 state id 배열로 전개한다.
         private AttachedToLeavesDecorator parseAttachedToLeaves(JsonObject obj) {
-            JsonObject provider = obj.getAsJsonObject("block_provider");
-            JsonObject sourceState = provider.getAsJsonObject("source").getAsJsonObject("state");
-            String blockName = sourceState.get("Name").getAsString();
-            String property = provider.get("property").getAsString();
-            TreeIntProvider values = treeIntProvider(provider.get("values"), 0);
-
-            Map<String, String> baseProps = new LinkedHashMap<>();
-            if (sourceState.has("Properties")) {
-                for (Map.Entry<String, JsonElement> entry : sourceState.getAsJsonObject("Properties").entrySet()) {
-                    baseProps.put(entry.getKey(), entry.getValue().getAsString());
-                }
-            }
-            // values의 최대치까지 state id를 전개 — mangrove age는 uniform 0..4.
-            int maxValue = values instanceof TreeIntProvider.Uniform u ? u.maxInclusive() : 0;
-            int[] stateIds = new int[maxValue + 1];
-            for (int v = 0; v <= maxValue; v++) {
-                baseProps.put(property, Integer.toString(v));
-                stateIds[v] = registry.stateIdOrAir(blockName, Map.copyOf(baseProps));
-            }
-
             JsonArray dirs = obj.getAsJsonArray("directions");
             TreeFeature.Direction[] directions = new TreeFeature.Direction[dirs.size()];
             for (int i = 0; i < dirs.size(); i++) {
@@ -1412,31 +1362,24 @@ public final class BiomeFeatureData {
                 obj.get("exclusion_radius_y").getAsInt(),
                 obj.get("required_empty_blocks").getAsInt(),
                 directions,
-                values,
-                stateIds);
+                parseToPlaceProvider(obj.getAsJsonObject("block_provider")));
         }
 
         private MangroveRootPlacer parseRootPlacer(JsonObject obj) {
             JsonObject mangrove = obj.getAsJsonObject("mangrove_root_placement");
             JsonObject above = obj.has("above_root_placement") ? obj.getAsJsonObject("above_root_placement") : null;
 
-            HashSet<Integer> muddyIn = new HashSet<>();
-            for (JsonElement el : mangrove.getAsJsonArray("muddy_roots_in")) {
-                muddyIn.addAll(registry.stateIdsForBlock(el.getAsString()));
-            }
-            muddyIn.remove(0);
-
             return new MangroveRootPlacer(
                 treeIntProvider(obj.get("trunk_offset_y"), 0),
-                registry.stateIdOrAir("minecraft:mangrove_roots", Map.of("waterlogged", "false")),
-                registry.stateIdOrAir("minecraft:mangrove_roots", Map.of("waterlogged", "true")),
+                parseToPlaceProvider(obj.getAsJsonObject("root_provider")),
                 above != null ? above.get("above_root_placement_chance").getAsFloat() : 0.0f,
-                above != null ? parseStateProvider(above.getAsJsonObject("above_root_provider")) : 0,
+                above != null ? parseToPlaceProvider(above.getAsJsonObject("above_root_provider")) : null,
                 mangrove.get("max_root_width").getAsInt(),
                 mangrove.get("max_root_length").getAsInt(),
                 mangrove.get("random_skew_chance").getAsFloat(),
-                Set.copyOf(muddyIn),
-                parseStateProvider(mangrove.getAsJsonObject("muddy_roots_provider")));
+                blockStates(mangrove.get("can_grow_through")),
+                blockStates(mangrove.get("muddy_roots_in")),
+                parseToPlaceProvider(mangrove.getAsJsonObject("muddy_roots_provider")));
         }
 
         private TreeIntProvider treeIntProvider(JsonElement el, int fallback) { return TreeIntProvider.parse(el, fallback); }
@@ -1446,28 +1389,32 @@ public final class BiomeFeatureData {
             String type = target.get("predicate_type").getAsString();
             return switch (type) {
                 case "minecraft:always_true" -> null;
-                case "minecraft:tag_match" -> tagStates(target.get("tag").getAsString());
-                case "minecraft:block_match", "minecraft:random_block_match" -> List.copyOf(stateIdsOf(blockName(target.get("block"))));
+                case "minecraft:tag_match" -> tagStates(id(target.get("tag").getAsString()));
+                case "minecraft:block_match", "minecraft:random_block_match" -> List.copyOf(statesOfBlock(target.get("block").getAsString()));
                 case "minecraft:blockstate_match", "minecraft:random_blockstate_match" -> List.of(parseState(target.getAsJsonObject("block_state")));
                 default -> throw new IllegalArgumentException("unknown rule test " + type);
             };
         }
 
-        private Set<Integer> parseTagReference(JsonElement el) {
-            if (el == null || el.isJsonNull() || !el.isJsonPrimitive()) return Set.of();
-            String raw = el.getAsString();
-            if (!raw.startsWith("#")) return Set.copyOf(registry.stateIdsForBlock(raw));
-            return Set.copyOf(tagStates(raw.substring(1)));
+        /** 바닐라 HolderSet&lt;Block&gt; 코덱: 이름 하나, "#태그", 또는 이름 목록 — 그 블록들의 모든 상태. */
+        private Set<Integer> blockStates(JsonElement el) {
+            HashSet<Integer> ids = new HashSet<>();
+            for (JsonElement e : stepRefs(el)) {
+                String name = e.getAsString();
+                ids.addAll(name.startsWith("#") ? tagStates(id(name.substring(1))) : statesOfBlock(name));
+            }
+            return Set.copyOf(ids);
         }
 
-        private GeodeFeature.IntRange intRange(JsonObject provider) {
-            return new GeodeFeature.IntRange(
-                provider.get("min_inclusive").getAsInt(),
-                provider.get("max_inclusive").getAsInt());
+        private Set<Integer> statesOfBlock(String name) {
+            Set<Integer> states = stateIdsOf(id(name));
+            if (states.isEmpty() && fromPacks) throw new IllegalArgumentException("unknown block " + name);
+            return states;
         }
 
         private int parseState(JsonObject state) {
-            String name = state.get("Name").getAsString();
+            String name = id(state.get("Name").getAsString());
+            if (fromPacks && stateIdsOf(name).isEmpty()) throw new IllegalArgumentException("unknown block " + name);   // 다른 판의 블록 이름
             if (!state.has("Properties")) {
                 return registry.stateIdOrAir(name);
             }
@@ -1475,107 +1422,6 @@ public final class BiomeFeatureData {
             java.util.TreeMap<String, String> map = new java.util.TreeMap<>();
             for (var e : props.entrySet()) map.put(e.getKey(), e.getValue().getAsString());
             return registry.stateIdOrAir(name, map);
-        }
-
-        private int parseStateProvider(JsonObject provider) {
-            JsonObject state = provider.getAsJsonObject("state");
-            if (state != null) return parseState(state);
-            JsonObject fallback = provider.getAsJsonObject("fallback");
-            if (fallback != null) return parseStateProvider(fallback);
-            return 0;
-        }
-
-        private static String blockName(JsonElement el) {
-            if (el.isJsonPrimitive()) return el.getAsString();
-            return el.getAsJsonObject().get("Name").getAsString();
-        }
-
-        private Set<Integer> parseTargetBlocks(JsonObject target) {
-            if (target == null) return Set.of();
-            if (target.has("blocks")) return parseBlockSet(target.get("blocks"));
-            if (target.has("block")) return parseBlockSet(target.get("block"));
-            return Set.of();
-        }
-
-        private Set<Integer> parseBlockSet(JsonElement el) {
-            if (el == null || el.isJsonNull()) return Set.of();
-            HashSet<Integer> ids = new HashSet<>();
-            if (el.isJsonArray()) {
-                for (JsonElement entry : el.getAsJsonArray()) {
-                    ids.add(registry.stateIdOrAir(blockName(entry)));
-                }
-                return ids;
-            }
-            ids.add(registry.stateIdOrAir(blockName(el)));
-            return ids;
-        }
-
-        // matching_blocks/matching_fluids predicate만 지원. 그외 타입은 null → modifier 생략(통과). random 미소비라 스트림 영향 없음.
-        /**
-         * block_predicate 트리 파서 — matching_blocks(offset 지원)/not/all_of/any_of 조합만.
-         * 지원하지 않는 하위 타입이 섞여 있으면 null(호출부에서 기존 폴백 경로 사용).
-         */
-        private PlacementModifier.BlockPred parseBlockPred(JsonObject predicate) {
-            if (predicate == null) return null;
-            String type = predicate.get("type").getAsString();
-            switch (type) {
-                case "minecraft:matching_blocks" -> {
-                    Set<Integer> matchStates = parseBlockSet(predicate.get("blocks"));
-                    if (matchStates == null) return null;
-                    int ox = 0;
-                    int oy = 0;
-                    int oz = 0;
-                    if (predicate.has("offset")) {
-                        JsonArray off = predicate.getAsJsonArray("offset");
-                        ox = off.get(0).getAsInt();
-                        oy = off.get(1).getAsInt();
-                        oz = off.get(2).getAsInt();
-                    }
-                    return new PlacementModifier.MatchingBlocksPred(Set.copyOf(matchStates), ox, oy, oz);
-                }
-                case "minecraft:not" -> {
-                    PlacementModifier.BlockPred inner = parseBlockPred(predicate.getAsJsonObject("predicate"));
-                    return inner == null ? null : new PlacementModifier.NotPred(inner);
-                }
-                case "minecraft:all_of", "minecraft:any_of" -> {
-                    ArrayList<PlacementModifier.BlockPred> children = new ArrayList<>();
-                    for (JsonElement el : predicate.getAsJsonArray("predicates")) {
-                        PlacementModifier.BlockPred child = parseBlockPred(el.getAsJsonObject());
-                        if (child == null) return null;
-                        children.add(child);
-                    }
-                    return type.equals("minecraft:all_of")
-                        ? new PlacementModifier.AllOfPred(List.copyOf(children))
-                        : new PlacementModifier.AnyOfPred(List.copyOf(children));
-                }
-                default -> {
-                    return null;
-                }
-            }
-        }
-
-        // matching_fluids: Furnace는 waterlogged 블록에 별도 fluid 레이어를 두지 않고 water를 단일 블록 상태로
-        // 등록하므로(blocks/1.21.1.txt: minecraft:water 단일 id), fluid 검사를 블록 상태 검사로 근사한다 —
-        // disk_sand/disk_clay/disk_gravel이 이 필터로 요구하는 "표면이 물"인지 확인에는 충분하다.
-        private Set<Integer> blockPredicateStates(JsonObject predicate) {
-            if (predicate == null) return null;
-            String type = predicate.get("type").getAsString();
-            if (type.equals("minecraft:matching_blocks")) {
-                return parseBlockSet(predicate.get("blocks"));
-            }
-            if (type.equals("minecraft:matching_fluids")) {
-                return parseBlockSet(predicate.get("fluids"));
-            }
-            return null;
-        }
-
-        private static int intProviderValue(JsonElement el, int fallback) {
-            if (el == null || el.isJsonNull()) return fallback;
-            if (el.isJsonPrimitive()) return el.getAsInt();
-            JsonObject obj = el.getAsJsonObject();
-            if (obj.has("value")) return obj.get("value").getAsInt();
-            if (obj.has("min_inclusive")) return obj.get("min_inclusive").getAsInt();
-            return fallback;
         }
 
         /** 태그의 모든 블록의 모든 state id(바닐라 BlockState.is(tag)와 같은 의미). */
@@ -1590,12 +1436,6 @@ public final class BiomeFeatureData {
         /** 블록 이름의 모든 state id(캐시). */
         private Set<Integer> stateIdsOf(String block) {
             return blockStateIdCache.computeIfAbsent(block, registry::stateIdsForBlock);
-        }
-
-        private List<Integer> states(String... names) {
-            ArrayList<Integer> ids = new ArrayList<>(names.length);
-            for (String name : names) ids.add(registry.stateIdOrAir(name));
-            return ids;
         }
 
         /** BlockPos 코덱: [x, y, z] 정수 배열. */
@@ -1664,7 +1504,6 @@ public final class BiomeFeatureData {
                 case "minecraft:carving_mask" -> out.add(new PlacementModifier.CarvingMaskPlacement(
                     json.has("step") ? json.get("step").getAsString() : "air"));
                 case "minecraft:surface_relative_threshold_filter" -> {
-                    String hmStr = json.has("heightmap") ? json.get("heightmap").getAsString() : "WORLD_SURFACE_WG";
                     int minRel = json.has("min_inclusive") ? json.get("min_inclusive").getAsInt() : Integer.MIN_VALUE;
                     int maxRel = json.has("max_inclusive") ? json.get("max_inclusive").getAsInt() : Integer.MAX_VALUE;
                     out.add(new PlacementModifier.SurfaceRelativeThresholdFilter(parseHeightmapType(json), minRel, maxRel));
@@ -1690,8 +1529,7 @@ public final class BiomeFeatureData {
         private BlockPredicate.Parser predicates() {
             if (predicateParser == null) {
                 FluidKinds fluids = new FluidKinds(registry);
-                predicateParser = new BlockPredicate.Parser(registry, tag -> Set.copyOf(tagStates(tag)),
-                    new BlockSurvival(registry, fluids), fluids);
+                predicateParser = new BlockPredicate.Parser(registry, this::blockStates, survival(), fluids);
             }
             return predicateParser;
         }
@@ -1701,32 +1539,46 @@ public final class BiomeFeatureData {
             return new PlacementModifier.ProviderCountPlacement(treeIntProvider(el, 1));
         }
 
+        private int anchorY(JsonElement el) { return PlacementModifier.worldgenYOrDefault(el, 0, genMinY, genDepth); }
+
         private PlacementModifier.HeightProvider heightProvider(JsonObject json) {
+            // 바닐라 HeightProvider 코덱: type 없는 앵커({"absolute": 5} 등)는 constant
+            if (!json.has("type")) return new PlacementModifier.ConstantHeight(anchorY(json));
             String type = json.get("type").getAsString();
-            int min = PlacementModifier.worldgenYOrDefault(json.get("min_inclusive"), 0, genMinY, genDepth);
-            int max = PlacementModifier.worldgenYOrDefault(json.get("max_inclusive"), 0, genMinY, genDepth);
+            int inner = json.has("inner") ? json.get("inner").getAsInt() : 1;
+            int min = anchorY(json.get("min_inclusive")), max = anchorY(json.get("max_inclusive"));
             return switch (type) {
                 case "minecraft:uniform" -> new PlacementModifier.UniformHeight(min, max);
-                case "minecraft:biased_to_bottom" -> new PlacementModifier.BiasedToBottomHeight(min, max,
-                    json.has("inner") ? json.get("inner").getAsInt() : 1);
-                case "minecraft:very_biased_to_bottom" -> new PlacementModifier.VeryBiasedToBottomHeight(min, max,
-                    json.has("inner") ? json.get("inner").getAsInt() : 1);
+                case "minecraft:biased_to_bottom" -> new PlacementModifier.BiasedToBottomHeight(min, max, inner);
+                case "minecraft:very_biased_to_bottom" -> new PlacementModifier.VeryBiasedToBottomHeight(min, max, inner);
                 case "minecraft:trapezoid" -> new PlacementModifier.TrapezoidHeight(min, max,
                     json.has("plateau") ? json.get("plateau").getAsInt() : 0);
-                case "minecraft:constant" -> new PlacementModifier.ConstantHeight(
-                    PlacementModifier.worldgenYOrDefault(json.get("value"), min, genMinY, genDepth));
-                default -> new PlacementModifier.UniformHeight(min, max);
+                case "minecraft:constant" -> new PlacementModifier.ConstantHeight(anchorY(json.get("value")));
+                case "minecraft:weighted_list" -> {
+                    JsonArray entries = json.getAsJsonArray("distribution");
+                    PlacementModifier.HeightProvider[] data = new PlacementModifier.HeightProvider[entries.size()];
+                    int[] weights = new int[data.length];
+                    for (int i = 0; i < data.length; i++) {
+                        JsonObject e = entries.get(i).getAsJsonObject();
+                        data[i] = heightProvider(e.getAsJsonObject("data"));
+                        weights[i] = e.get("weight").getAsInt();
+                    }
+                    yield new PlacementModifier.WeightedListHeight(data, weights);
+                }
+                default -> throw new IllegalArgumentException("unknown height provider " + type);
             };
         }
 
         private static PlacementModifier.HeightmapPlacement.Type parseHeightmapType(JsonObject json) {
-            String name = json.has("heightmap") ? json.get("heightmap").getAsString() : "WORLD_SURFACE_WG";
+            String name = json.get("heightmap").getAsString();
             return switch (name) {
                 case "OCEAN_FLOOR" -> PlacementModifier.HeightmapPlacement.Type.OCEAN_FLOOR;
                 case "OCEAN_FLOOR_WG" -> PlacementModifier.HeightmapPlacement.Type.OCEAN_FLOOR_WG;
                 case "MOTION_BLOCKING" -> PlacementModifier.HeightmapPlacement.Type.MOTION_BLOCKING;
                 case "MOTION_BLOCKING_NO_LEAVES" -> PlacementModifier.HeightmapPlacement.Type.MOTION_BLOCKING_NO_LEAVES;
-                default -> PlacementModifier.HeightmapPlacement.Type.WORLD_SURFACE_WG;
+                case "WORLD_SURFACE_WG" -> PlacementModifier.HeightmapPlacement.Type.WORLD_SURFACE_WG;
+                case "WORLD_SURFACE" -> PlacementModifier.HeightmapPlacement.Type.WORLD_SURFACE;
+                default -> throw new IllegalArgumentException("unknown heightmap " + name);
             };
         }
     }

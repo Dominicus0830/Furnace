@@ -369,14 +369,14 @@ public final class DripstoneFeatures {
         private final int minRadiusForWind;
         private final float minBluntnessForWind;
 
-        public Large(Support s, int search, TreeIntProvider.Uniform columnRadius, FeatureFloatProvider heightScale, float ratio,
+        public Large(Support s, int search, TreeIntProvider columnRadius, FeatureFloatProvider heightScale, float ratio,
                      FeatureFloatProvider stalactiteBluntness, FeatureFloatProvider stalagmiteBluntness, FeatureFloatProvider windSpeed,
                      int minRadiusForWind, float minBluntnessForWind) {
             this.s = s;
             this.floorToCeilingSearchRange = search;
             this.columnRadius = columnRadius;
-            this.radiusMin = columnRadius.minInclusive();
-            this.radiusMax = columnRadius.maxInclusive();
+            this.radiusMin = columnRadius.minValue();
+            this.radiusMax = columnRadius.maxValue();
             this.heightScale = heightScale;
             this.maxColumnRadiusToCaveHeightRatio = ratio;
             this.stalactiteBluntness = stalactiteBluntness;

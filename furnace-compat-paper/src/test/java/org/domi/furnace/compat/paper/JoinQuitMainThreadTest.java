@@ -74,7 +74,13 @@ class JoinQuitMainThreadTest {
 
     /** 퇴장 처리기가 인벤토리를 바꾸고 옮기면 그대로 저장돼 다음 접속에 보인다(Paper: 저장은 PlayerQuitEvent 뒤). */
     @Test
-    void quitHandlerChangesAreSaved() throws Exception {
+    void quitHandlerChangesAreSaved() throws Exception { quitAndRejoin(3); }
+
+    /** 들어오자마자 나가 플레이어가 아직 어느 region 에도 없을 때도 같다. */
+    @Test
+    void quitHandlerChangesAreSavedRightAfterJoining() throws Exception { quitAndRejoin(0); }
+
+    private void quitAndRejoin(int ticksOnline) throws Exception {
         List<String> back = new CopyOnWriteArrayList<>();
         RecorderPlugin.ACTIONS.put("PlayerQuitEvent", e -> {
             Player p = ((PlayerEvent) e).getPlayer();
@@ -86,7 +92,7 @@ class JoinQuitMainThreadTest {
         });
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar()).start()) {
             TestPlayer tp = server.join("Dana");
-            server.tick(3);
+            if (ticksOnline > 0) server.tick(ticksOnline);
             tp.close();
             for (int i = 0; i < 100 && log.isEmpty(); i++) server.tick(1);
             server.tick(3);

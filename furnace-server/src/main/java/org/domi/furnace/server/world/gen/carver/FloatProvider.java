@@ -11,6 +11,7 @@ public interface FloatProvider {
     static FloatProvider fromJson(JsonObject json) {
         String type = json.get("type").getAsString();
         return switch (type) {
+            case "minecraft:constant" -> constant(json.get("value").getAsFloat());
             case "minecraft:uniform" -> {
                 float min = json.get("min_inclusive").getAsFloat();
                 float max = json.get("max_exclusive").getAsFloat();
@@ -24,7 +25,7 @@ public interface FloatProvider {
             }
             case "minecraft:clamped_normal" -> {
                 float mean   = json.get("mean").getAsFloat();
-                float stddev = json.get("standard_deviation").getAsFloat();
+                float stddev = json.get("deviation").getAsFloat();
                 float minV   = json.get("min").getAsFloat();
                 float maxV   = json.get("max").getAsFloat();
                 yield new ClampedNormal(mean, stddev, minV, maxV);
@@ -54,18 +55,9 @@ public interface FloatProvider {
 
     record ClampedNormal(float mean, float stddev, float min, float max) implements FloatProvider {
         @Override public float sample(LegacyRandom r) {
-            float v;
-            do {
-                double v1, v2, s;
-                do {
-                    v1 = 2 * r.nextDouble() - 1;
-                    v2 = 2 * r.nextDouble() - 1;
-                    s  = v1 * v1 + v2 * v2;
-                } while (s >= 1 || s == 0);
-                double multiplier = Math.sqrt(-2 * Math.log(s) / s);
-                v = (float)(v1 * multiplier * stddev + mean);
-            } while (v < min || v > max);
-            return v;
+            // 바닐라 ClampedNormalFloat: Mth.clamp(Mth.normal(random, mean, deviation), min, max)
+            float v = mean + (float) r.nextGaussian() * stddev;
+            return v < min ? min : Math.min(v, max);
         }
     }
 }
