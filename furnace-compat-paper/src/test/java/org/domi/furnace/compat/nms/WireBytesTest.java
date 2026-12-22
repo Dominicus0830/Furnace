@@ -193,7 +193,7 @@ class WireBytesTest {
         try (TestPlayer p = server.join("Whole")) {
             settle(p);
             assertEquals(0, h.in.getFirst()[0], "첫 본문은 핸드셰이크(id 0)");
-            assertEquals(1, h.seen(h.in.subList(1, 2), "Whole"), "다음은 로그인 시작");
+            assertEquals(1, h.seen(List.of(h.in.get(1)), "Whole"), "다음은 로그인 시작");
             assertTrue(h.seen(h.out, "minecraft:worldgen/biome") >= 1, "구성 단계의 레지스트리도 지난다");
             assertEquals(1, h.threads.size(), "늘 그 접속의 네트워크 스레드다");
             assertSame(h.channel, connection("Whole").channel, "들어온 뒤의 Connection.channel 도 같은 채널이다");
@@ -436,7 +436,7 @@ class WireBytesTest {
         try (TestPlayer p = server.join("Accept")) {
             settle(p);
             assertEquals(0, h.in.getFirst()[0], "핸드셰이크부터");
-            assertEquals(1, h.seen(h.in.subList(1, 2), "Accept"));
+            assertEquals(1, h.seen(List.of(h.in.get(1)), "Accept"));
         }
         undo.run();
         undo = () -> { };
@@ -471,7 +471,7 @@ class WireBytesTest {
         };
         try (TestPlayer p = server.join("Child")) {
             settle(p);
-            assertEquals(1, h.seen(h.in.subList(1, 2), "Child"));
+            assertEquals(1, h.seen(List.of(h.in.get(1)), "Child"));
             assertTrue(p.isConnected());
         }
     }
