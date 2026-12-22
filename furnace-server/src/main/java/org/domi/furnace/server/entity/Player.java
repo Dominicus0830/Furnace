@@ -1,6 +1,7 @@
 // 플레이어 엔티티 상태(region 스레드 소유). 채널로 패킷 전송(eventLoop 마샬).
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.i18n.Lang;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
@@ -2582,6 +2583,29 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public boolean isOnOwnerThread() {
         var r = ownerRegion;
         return r != null && r.ownsPlayer(this);
+    }
+
+    /**
+     * 바닐라 LivingEntity.onEquipItem(slot, old, new) 의 플레이어 갈래 — 장비 칸 값이 바뀐 뒤(또는 바꾸기 직전)에 부른다.
+     * 둘 다 비었거나 같은 아이템·컴포넌트, 접속 후 첫 틱 전, 관전자면 아무것도 없다. 새 것이 이 칸에 입는 아이템이면 모두에게(본인 포함) 장착 소리,
+     * 방어구 칸(Player.doesEmitEquipEvent)은 equip/unequip 게임 이벤트. 플러그인의 인벤토리 쓰기는 Paper 처럼 이 길을 타지 않는다.
+     */
+    public void onEquipItem(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) {
+        if (org.domi.furnace.server.menu.Stacks.isSameItemSameComponents(oldItem, newItem) || oldItem.isEmpty() && newItem.isEmpty()) return;
+        if (vitals().tickCount() == 0 || gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
+        boolean sound = !newItem.isEmpty() && DispenserEquip.equipableSlot(newItem) == slot;
+        boolean event = slot.type() == EquipmentSlot.Type.HUMANOID_ARMOR;
+        if (!sound && !event) return;
+        if (sound) random().nextLong();   // playSeededSound 의 씨앗(엔티티 난수)
+        double x = x(), y = y(), z = z();
+        Runnable effect = () -> {
+            var level = currentLevel;
+            if (level == null) return;
+            if (sound) level.playSound(null, x, y, z, org.domi.furnace.server.block.ItemUse.equipSound(ItemTools.itemName(newItem)), "players", 1.0F, 1.0F);
+            if (event) DispenserEquip.equipEvent(level, x, y, z, this, newItem);
+        };
+        if (ownerRegion == null) effect.run();
+        else runOnOwner(effect);
     }
 
     /** 플레이어 소유 스레드에서 실행한다: 지금 주인 region 스레드면 바로, 아니면 다음 플레이어 틱에(순서 보존). */
