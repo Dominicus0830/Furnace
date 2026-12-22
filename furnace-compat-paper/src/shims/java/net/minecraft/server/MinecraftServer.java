@@ -161,6 +161,27 @@ class MinecraftServer {
         }
     }
 
+    /**
+     * CraftBukkit: 플러그인이 다음 틱 주 스레드 일을 바로 넣는 대기열. 넣는 즉시 {@link #execute}(전역 스레드)로 넘기므로 늘 비어 보인다
+     * (Paper 도 다음 틱에 비운다).
+     */
+    public final java.util.Queue<Runnable> processQueue = new org.domi.furnace.compat.nms.NmsProcessQueue(this::execute);
+
+    /** 바닐라 addTickable: 서버가 도는 동안 틱마다 전역 스레드에서 부른다(빼는 길은 바닐라에도 없다). */
+    public void addTickable(Runnable tickable) {
+        java.util.Objects.requireNonNull(tickable, "tickable");
+        org.domi.furnace.api.Furnace.server().scheduler().global().runAtFixedRate(tickable, 1, 1);
+    }
+
+    /** 바닐라 전용 서버가 넘기는 값: 나가는 접속에 프록시를 쓰지 않는다. */
+    public java.net.Proxy getProxy() { return java.net.Proxy.NO_PROXY; }
+
+    /** 바닐라 halt: 서버를 끈다. 끝날 때까지 기다리지 않는다(기다리기를 청해도 — 전역 스레드에서 기다리면 교착). */
+    public void halt(boolean waitForServer) { CraftServer.INSTANCE.shutdown(); }
+
+    /** 바닐라 executeIfPossible: {@link #execute} 와 같다(꺼지는 중이면 그 실행기가 거절한다). */
+    public void executeIfPossible(Runnable task) { execute(task); }
+
     /** 접속자 목록(2번 묶음). */
     public net.minecraft.server.players.PlayerList getPlayerList() { return DedicatedServer.INSTANCE.getPlayerList(); }
 
