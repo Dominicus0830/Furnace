@@ -112,7 +112,7 @@ public class CraftInventoryPlayer extends CraftInventory implements PlayerInvent
 
     /** 손 칸: 차 있으면 칸 거울, 비었으면 칸에 묶이지 않은 평범한 공기 스택(CraftBukkit 의 빈 손과 같다 — setType 해도 칸이 바뀌지 않고 setItemInMainHand 로 넣어야 한다). */
     private ItemStack hand(int slot) {
-        return readSlot(slot).isEmpty() ? CompatItems.copyOf(org.domi.furnace.api.item.ItemStack.EMPTY) : new ItemStack(mirror(slot));
+        return readSlot(slot).isEmpty() ? CompatItems.copyOf(org.domi.furnace.api.item.ItemStack.EMPTY) : CraftItemStack.furnaceMirror(mirror(slot));
     }
 
     @Override
