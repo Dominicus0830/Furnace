@@ -61,6 +61,7 @@ public final class ShimBlockEntityStateProbe {
                 part(out, "campfire", () -> campfire(out, w));
                 part(out, "single items", () -> singleItems(out, w));
                 part(out, "objects", () -> objects(out, w));
+                for (Object[] p : ShimBlockEntityPartsProbe.parts(out, w)) part(out, (String) p[0], (Part) p[1]);
                 return null;
             });
             server.tick(1);
@@ -97,6 +98,13 @@ public final class ShimBlockEntityStateProbe {
                 {Material.DECORATED_POT, "{LootTable:\"minecraft:pots/trial_chambers/corridor\",LootTableSeed:7L}"},
                 {Material.CAMPFIRE, "{Items:[{Slot:1b,id:\"minecraft:potato\",count:1}],CookingTimes:[I;1,2,3,4],CookingTotalTimes:[I;100,200,300,400]}"},
                 {Material.FURNACE, "{BurnTime:5s,CookTime:6s,CookTimeTotal:200s,RecipesUsed:{\"a:one\":2,\"a:two\":3}}"},
+                {Material.PLAYER_HEAD, "{profile:{name:\"Steve\"},note_block_sound:\"a:b\"}"},
+                {Material.BREWING_STAND, "{BrewTime:20s,Fuel:3b,Items:[{Slot:3b,id:\"minecraft:nether_wart\",count:2}]}"},
+                {Material.VAULT, "{config:{loot_table:\"a:b\",activation_range:2.0d,key_item:" + stack + "},server_data:{rewarded_players:[[I;1,2,3,4]],state_updating_resumes_at:9L,"
+                        + "items_to_eject:[" + stack + "]},shared_data:{display_item:" + stack + ",connected_players:[[I;5,6,7,8]],connected_particles_range:3.0d}}"},
+                {Material.SCULK_SENSOR, "{last_vibration_frequency:3,listener:{event:{game_event:\"minecraft:step\",distance:2.0f,pos:[1.0d,2.0d,3.0d]},"
+                        + "selector:{event:{game_event:\"minecraft:swim\",distance:1.0f,pos:[1.0d,2.0d,3.0d]},tick:12L},event_delay:2}}"},
+                {Material.SCULK_SHRIEKER, "{warning_level:2,listener:{selector:{tick:-1L},event_delay:0}}"},
         };
         for (Object[] r : rows) {
             Material m = (Material) r[0];

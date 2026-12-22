@@ -42,15 +42,19 @@ public final class NmsBlockEntityItems {
 
     // ------------------------------------------------------------------ 한 필드짜리
 
-    /** 서버 필드 key 하나(월드 밖은 저장 꼴 tag 하나). */
+    /** 서버 필드 key 하나(월드 밖은 저장 꼴 tag 하나, tag 가 없으면 {@link NmsDetachedFields} 의 칸). */
     private record Field(BlockEntity be, String key, String tag) implements Cell {
         @Override
         public org.domi.furnace.api.item.ItemStack get() {
+            if (tag == null) return (org.domi.furnace.api.item.ItemStack) NmsBlockEntityFields.named(be, key);
             return (org.domi.furnace.api.item.ItemStack) NmsBlockEntityState.read(be, key, n -> ItemNbtCodec.readOne(n, tag));
         }
 
         @Override
-        public void set(org.domi.furnace.api.item.ItemStack v) { NmsBlockEntityState.write(be, key, v, n -> ItemNbtCodec.writeOne(n, tag, v)); }
+        public void set(org.domi.furnace.api.item.ItemStack v) {
+            if (tag == null) NmsBlockEntityFields.setNamed(be, key, v);
+            else NmsBlockEntityState.write(be, key, v, n -> ItemNbtCodec.writeOne(n, tag, v));
+        }
 
         @Override
         public boolean swap(org.domi.furnace.api.item.ItemStack expect, org.domi.furnace.api.item.ItemStack next) {
@@ -76,6 +80,20 @@ public final class NmsBlockEntityItems {
     public static ItemStack jukebox(BlockEntity be) { return read(jukeboxCell(be)); }
 
     public static void jukebox(BlockEntity be, ItemStack v) { write(jukeboxCell(be), v); }
+
+    private static Cell lecternCell(BlockEntity be) { return new Field(be, "LecternBlockEntity#book", "Book"); }
+
+    /** 독서대의 책(값만 — 쪽·블록 상태는 Paper setBook·onBookItemRemove 몸통이 바꾼다). */
+    public static ItemStack lectern(BlockEntity be) { return read(lecternCell(be)); }
+
+    public static void lectern(BlockEntity be, ItemStack v) { write(lecternCell(be), v); }
+
+    private static Cell displayCell(BlockEntity be) { return new Field(be, "VaultSharedData#displayItem", null); }
+
+    /** 금고가 보여 주는 아이템. */
+    static ItemStack displayItem(BlockEntity be) { return read(displayCell(be)); }
+
+    static void displayItem(BlockEntity be, ItemStack v) { write(displayCell(be), v); }
 
     // ------------------------------------------------------------------ 칸 목록의 한 칸(전리품 표를 풀지 않는 날것)
 

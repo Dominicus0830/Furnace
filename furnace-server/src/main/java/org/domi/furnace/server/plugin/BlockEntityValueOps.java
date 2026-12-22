@@ -4,20 +4,31 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.entity.BannerBlockEntity;
+import org.domi.furnace.server.block.entity.BellBlockEntity;
 import org.domi.furnace.server.block.entity.BlockEntity;
+import org.domi.furnace.server.block.entity.BrewingStandBlockEntity;
 import org.domi.furnace.server.block.entity.CampfireBlockEntity;
 import org.domi.furnace.server.block.entity.ConduitBlockEntity;
 import org.domi.furnace.server.block.entity.ContainerBlockEntity;
 import org.domi.furnace.server.block.entity.DecoratedPotBlockEntity;
 import org.domi.furnace.server.block.entity.FurnaceBlockEntity;
+import org.domi.furnace.server.block.entity.JukeboxBlockEntity;
 import org.domi.furnace.server.block.entity.SkullBlockEntity;
-import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.block.entity.VaultBlockEntity;
+import org.domi.furnace.server.block.entity.VaultConfig;
+import org.domi.furnace.server.block.entity.VaultSharedData;
 import org.domi.furnace.server.data.ResourceId;
+import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.entity.LivingEntity;
 import org.domi.furnace.server.item.ComponentType;
 import org.domi.furnace.server.item.DataComponents;
-import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.item.ItemContext;
+import org.domi.furnace.server.item.JukeboxSongs;
 import org.domi.furnace.server.item.Snbt;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.world.gameevent.VibrationSystem.VibrationInfo;
 
 /**
  * 블록 엔티티 안쪽 상태(2026-12-22, 호환 NMS 필드 보기): 같은 이름 필드 하나로 못 옮기는 값 — 쓴 레시피 표, 칸 목록, 배너 무늬, 머리 주인, 단지 장식, 모닥불 배열, 도관 틀 칸.
@@ -30,6 +41,7 @@ final class BlockEntityValueOps {
     /** 이 클래스가 맡지 않는 열쇠. */
     static final Object PASS = new Object();
 
+    @SuppressWarnings("unchecked")
     static Object read(BlockEntity be, String key) {
         return switch (key) {
             case "ContainerBlockEntity#items" -> {
@@ -55,8 +67,83 @@ final class BlockEntityValueOps {
                 for (Pos p : effectBlocks(be, key)) out.add(new int[] {p.x(), p.y(), p.z()});
                 yield out;
             }
+            // 재생 중인 노래의 레지스트리 이름(없으면 null, 음반이 직접 정의한 노래면 빈 글자)
+            case "JukeboxBlockEntity#song" -> {
+                var song = (JukeboxSongs.Song) NamedBlockEntityFields.raw(as(be, JukeboxBlockEntity.class, key), "song");
+                if (song == null) yield null;
+                String name = JukeboxSongs.nameOf(song);
+                yield name == null ? "" : name;
+            }
+            case "VaultBlockEntity#config" -> ApiNbt.toApi(as(be, VaultBlockEntity.class, key).config().save());
+            case "VaultServerData#rewardedPlayers" -> new ArrayList<>(as(be, VaultBlockEntity.class, key).serverData().rewardedPlayers());
+            case "VaultServerData#itemsToEject" -> {
+                List<org.domi.furnace.api.item.ItemStack> out = new ArrayList<>();
+                for (ItemStack s : as(be, VaultBlockEntity.class, key).serverData().itemsToEject()) out.add(ApiConvert.item(s));
+                yield out;
+            }
+            case "VaultSharedData#connectedPlayers" -> new ArrayList<>(as(be, VaultBlockEntity.class, key).sharedData().connectedPlayers());
+            case "VaultSharedData#displayItem" -> ApiConvert.item(as(be, VaultBlockEntity.class, key).sharedData().displayItem());
+            // 진동: 저장 꼴(없으면 null). 선택기는 후보와 틱을 함께 담은 저장 꼴
+            case "Data#currentVibration" -> {
+                var v = vibration(be, key).getCurrentVibration();
+                yield v == null ? null : ApiNbt.toApi(v.save());
+            }
+            case "VibrationSelector#currentVibrationData" -> ApiNbt.toApi(vibration(be, key).getSelectionStrategy().save());
+            case "ConduitBlockEntity#destroyTarget" -> {
+                LivingEntity t = as(be, ConduitBlockEntity.class, key).destroyTarget();
+                yield t == null ? null : t.uuid();
+            }
+            case "BellBlockEntity#nearbyEntities" -> {
+                List<LivingEntity> l = (List<LivingEntity>) NamedBlockEntityFields.raw(as(be, BellBlockEntity.class, key), "nearbyEntities");
+                if (l == null) yield null;
+                List<java.util.UUID> out = new ArrayList<>();
+                for (LivingEntity e : l) out.add(e.uuid());
+                yield out;
+            }
+            // 재료 이름(아직 없으면 null)
+            case "BrewingStandBlockEntity#ingredient" -> {
+                int id = (Integer) NamedBlockEntityFields.raw(as(be, BrewingStandBlockEntity.class, key), "ingredientItem");
+                yield id < 0 ? null : ItemContext.name("minecraft:item", id);
+            }
+            case "BrewingStandBlockEntity#lastPotionCount" -> {
+                boolean[] a = (boolean[]) NamedBlockEntityFields.raw(as(be, BrewingStandBlockEntity.class, key), "lastPotionCount");
+                yield a == null ? null : a.clone();
+            }
             default -> PASS;
         };
+    }
+
+    private static org.domi.furnace.server.world.gameevent.VibrationSystem.Data vibration(BlockEntity be, String key) {
+        if (!(be instanceof org.domi.furnace.server.world.gameevent.VibrationSystem s)) throw new IllegalArgumentException(be.getClass().getSimpleName() + " has no " + key);
+        return s.getVibrationData();
+    }
+
+    private static NbtCompound compound(String key, Object value) {
+        if (!(value instanceof org.domi.furnace.api.nbt.NbtCompound c)) throw new IllegalArgumentException(key + " takes the saved compound: " + value);
+        return ApiNbt.toServer(c);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Collection<java.util.UUID> uuids(String key, Object value) {
+        if (!(value instanceof java.util.Collection<?> c) || c.stream().anyMatch(x -> !(x instanceof java.util.UUID)))
+            throw new IllegalArgumentException(key + " takes a collection of UUID: " + value);
+        return (java.util.Collection<java.util.UUID>) c;
+    }
+
+    private static List<ItemStack> itemList(String key, Object value) {
+        if (!(value instanceof List<?> l)) throw new IllegalArgumentException(key + " takes a list of items: " + value);
+        List<ItemStack> out = new ArrayList<>(l.size());
+        for (Object o : l) out.add(item(key, o));
+        return out;
+    }
+
+    /** API 엔티티 → 서버 생물(주인 스레드만). */
+    private static LivingEntity living(String key, Object value) {
+        if (value == null) return null;
+        if (!(value instanceof org.domi.furnace.api.entity.Entity e)) throw new IllegalArgumentException(key + " takes a living entity: " + value);
+        Object in = org.domi.furnace.api.Furnace.server().internals().entityNow(e, Object.class);
+        if (!(in instanceof LivingEntity l)) throw new IllegalArgumentException(key + " takes a living entity: " + value);
+        return l;
     }
 
     /** 맡은 열쇠면 쓰고 참. */
@@ -91,6 +178,43 @@ final class BlockEntityValueOps {
                 to.clear();
                 to.addAll(conv);
             }
+            case "JukeboxBlockEntity#song" -> {
+                JukeboxSongs.Song song = value == null ? null : JukeboxSongs.byName((String) value);
+                if (value != null && song == null) throw new IllegalArgumentException("unknown jukebox song " + value);
+                NamedBlockEntityFields.setRaw(as(be, JukeboxBlockEntity.class, key), "song", song);
+            }
+            case "VaultBlockEntity#config" -> {
+                VaultConfig c = VaultConfig.load(compound(key, value));
+                if (c == null) throw new IllegalArgumentException("the activation range of a vault cannot exceed its deactivation range: " + value);
+                as(be, VaultBlockEntity.class, key).setConfig(c);
+            }
+            case "VaultServerData#rewardedPlayers" -> as(be, VaultBlockEntity.class, key).serverData().replaceRewardedPlayers(uuids(key, value));
+            case "VaultServerData#itemsToEject" -> as(be, VaultBlockEntity.class, key).serverData().replaceItemsToEject(itemList(key, value));
+            case "VaultSharedData#connectedPlayers" -> as(be, VaultBlockEntity.class, key).sharedData().replaceConnectedPlayers(uuids(key, value));
+            case "VaultSharedData#displayItem" -> {   // 아이템 또는 {기대, 다음, boolean[1]}
+                VaultSharedData d = as(be, VaultBlockEntity.class, key).sharedData();
+                if (!(value instanceof Object[] a)) d.putDisplayItem(item(key, value));
+                else if (swaps(d.displayItem(), a[0], (boolean[]) a[2])) d.putDisplayItem(item(key, a[1]));
+            }
+            case "Data#currentVibration" -> {
+                VibrationInfo v = value == null ? null : VibrationInfo.load(compound(key, value));
+                if (value != null && v == null) throw new IllegalArgumentException("not a vibration: " + value);
+                vibration(be, key).setCurrentVibration(v);
+            }
+            case "VibrationSelector#currentVibrationData" -> vibration(be, key).getSelectionStrategy().replace(compound(key, value));
+            case "ConduitBlockEntity#destroyTarget" -> NamedBlockEntityFields.setRaw(as(be, ConduitBlockEntity.class, key), "destroyTarget", living(key, value));
+            case "BellBlockEntity#nearbyEntities" -> {
+                List<LivingEntity> out = value == null ? null : new ArrayList<>();
+                if (value != null) for (Object e : (List<?>) value) out.add(living(key, java.util.Objects.requireNonNull(e, key)));
+                NamedBlockEntityFields.setRaw(as(be, BellBlockEntity.class, key), "nearbyEntities", out);
+            }
+            case "BrewingStandBlockEntity#ingredient" -> {
+                Integer id = value == null ? Integer.valueOf(-1) : ItemContext.id("minecraft:item", (String) value);
+                if (id == null) throw new IllegalArgumentException("unknown item " + value);
+                NamedBlockEntityFields.setRaw(as(be, BrewingStandBlockEntity.class, key), "ingredientItem", (int) id);
+            }
+            case "BrewingStandBlockEntity#lastPotionCount" -> NamedBlockEntityFields.setRaw(as(be, BrewingStandBlockEntity.class, key), "lastPotionCount",
+                    value == null ? null : ((boolean[]) value).clone());
             default -> {
                 return false;
             }
