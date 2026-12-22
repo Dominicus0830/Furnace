@@ -541,10 +541,7 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
-    public <H> H entityNow(Entity entity, Class<H> type) { return ownedEntity(entity, type); }
-
-    /** 손잡이의 서버 엔티티·플레이어(그 주인 스레드만). 서버 안쪽에서는 api.internal 을 거치지 않고 이것을 부른다. */
-    static <H> H ownedEntity(Entity entity, Class<H> type) {
+    public <H> H entityNow(Entity entity, Class<H> type) {
         if (entity instanceof PlayerHandle ph) {
             Player p = ph.handle();
             org.domi.furnace.server.world.RegionBorrow.claim(() -> p.ownerRegion);   // 전역 빌림 구간이면 그 플레이어의 region 을 빌린다
