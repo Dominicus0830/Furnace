@@ -241,6 +241,9 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.block.BlockReceiveGameEvent.class, () -> new org.domi.furnace.api.event.block.BlockReceiveGameEvent(w, new BlockPos(1, 64, 2),
                     "minecraft:step", p, false));
             fire.put(org.bukkit.event.block.SculkBloomEvent.class, () -> new org.domi.furnace.api.event.block.SculkBloomEvent(w, new BlockPos(1, 64, 2), 5));
+            fire.put(com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent.class, () -> new org.domi.furnace.api.event.server.WhitelistVerifyEvent(
+                    p.uniqueId(), "Dana", true, false, false, null));
+            fire.put(io.papermc.paper.event.server.WhitelistStateUpdateEvent.class, () -> new org.domi.furnace.api.event.server.WhitelistUpdateEvent(p.uniqueId(), "Dana", true));
             fire.put(org.bukkit.event.block.BlockCookEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceSmeltEvent(w, bp, "minecraft:furnace",
                     org.domi.furnace.api.item.ItemStack.of("minecraft:iron_ore"), org.domi.furnace.api.item.ItemStack.of("minecraft:iron_ingot")));
 

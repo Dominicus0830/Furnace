@@ -112,8 +112,9 @@ public final class PlayerLists {
             }
             return t;
         }
-        if (!isWhiteListed(profile)) {
-            return org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.not_whitelisted");
+        var verdict = whitelistVerdict(profile);
+        if (!verdict.whitelisted()) {
+            return verdict.kickMessage() != null ? verdict.kickMessage() : org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.not_whitelisted");
         }
         IpBanListEntry ipBan = address != null && ipBans.isBanned(address) ? ipBans.get(address) : null;
         if (ipBan != null) {
@@ -130,8 +131,24 @@ public final class PlayerLists {
         return null;
     }
 
-    /** 화이트리스트를 쓰지 않거나, OP 이거나, 목록에 있으면 참. */
-    public boolean isWhiteListed(GameProfile profile) {
-        return !doWhiteList || ops.isListed(profile) || whitelist.isListed(profile);
+    /** 화이트리스트 판정을 바꿀 수 있는 곳(플러그인 이벤트). kickMessage 는 막을 때의 글(null 이면 기본 문구). */
+    public record WhitelistVerdict(boolean whitelisted, org.domi.furnace.api.text.Text kickMessage) {}
+
+    public interface WhitelistVerifier {
+        WhitelistVerdict verify(GameProfile profile, boolean enabled, boolean whitelisted, boolean op);
+    }
+
+    private volatile WhitelistVerifier verifier;
+
+    public void whitelistVerifier(WhitelistVerifier verifier) { this.verifier = verifier; }
+
+    /** 화이트리스트를 쓰지 않거나, OP 이거나, 목록에 있으면 참(듣는 쪽이 바꿀 수 있다 — Paper PlayerList.isWhiteListed). */
+    public boolean isWhiteListed(GameProfile profile) { return whitelistVerdict(profile).whitelisted(); }
+
+    private WhitelistVerdict whitelistVerdict(GameProfile profile) {
+        boolean op = ops.isListed(profile);
+        boolean listed = !doWhiteList || op || whitelist.isListed(profile);
+        var v = verifier;
+        return v == null ? new WhitelistVerdict(listed, null) : v.verify(profile, doWhiteList, listed, op);
     }
 }

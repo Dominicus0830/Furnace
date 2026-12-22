@@ -122,6 +122,7 @@
 | `PlayerShearBlockEvent` | `SERVER_DRIVEN` | - | 가위로 깎는 호박·벌집(블록·아이템·가위 내구도 그대로) |
 | `BlockReceiveGameEvent` | `SERVER_DRIVEN` | - | 진동을 받는 것(취소하면 감지체·워든이 반응하지 않는다) |
 | `SculkBloomEvent` | `SERVER_DRIVEN` | - | 스컬크 촉매의 새 덩어리(취소하면 안 생긴다) |
+| `WhitelistUpdateEvent` | `SERVER_DRIVEN` | - | 화이트리스트에 넣고 빼기(취소하면 목록 그대로) |
 | `SignChangeEvent` | `SERVER_DRIVEN` | - | 표지판 글(취소하면 그대로) |
 | `EntityCompostItemEvent` | `SERVER_DRIVEN` | - | 퇴비 아이템, 퇴비통 단계 |
 | `PlayerBedEnterEvent` | `SERVER_DRIVEN` | - | 잠자기, 침대 점유. (리스폰 지점은 바닐라처럼 이벤트 앞 단계에서 이미 정해진다. Paper 처럼 못 자는 이유(`result`)가 있어도 불리고, `useBed` ALLOW 는 그 이유를 무시하고 잠든다) |

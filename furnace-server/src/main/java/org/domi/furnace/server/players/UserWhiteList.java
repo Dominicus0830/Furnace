@@ -10,6 +10,23 @@ public final class UserWhiteList extends StoredUserList<GameProfile, UserWhiteLi
 
     public UserWhiteList(Path file) { super(file); }
 
+    /** 넣고(true) 빼기(false) 직전의 문: 거짓이면 그대로 둔다(Paper WhitelistStateUpdateEvent). */
+    private volatile java.util.function.BiPredicate<GameProfile, Boolean> gate;
+
+    public void gate(java.util.function.BiPredicate<GameProfile, Boolean> gate) { this.gate = gate; }
+
+    @Override
+    public void add(UserWhiteListEntry entry) {
+        var g = gate;
+        if (g == null || g.test(entry.getUser(), true)) super.add(entry);
+    }
+
+    @Override
+    public void remove(GameProfile profile) {
+        var g = gate;
+        if (g == null || g.test(profile, false)) super.remove(profile);
+    }
+
     @Override
     protected StoredUserEntry<GameProfile> createEntry(JsonObject json) { return new UserWhiteListEntry(json); }
 

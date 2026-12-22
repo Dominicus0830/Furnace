@@ -53,10 +53,22 @@ public final class ServerCore {
 
     private volatile SaveWorld saveWorld = w -> java.util.concurrent.CompletableFuture.completedFuture(null);
 
+    /** 화이트리스트 판정·변경을 플러그인 이벤트에 잇는다. */
+    private void wireWhitelistEvents() {
+        lists.whitelistVerifier((profile, enabled, listed, op) -> {
+            if (pluginHost == null || !events().hasSubscribers(org.domi.furnace.api.event.server.WhitelistVerifyEvent.class)) return new PlayerLists.WhitelistVerdict(listed, null);
+            var ev = events().call(new org.domi.furnace.api.event.server.WhitelistVerifyEvent(profile.id(), profile.name(), enabled, listed, op, null));
+            return new PlayerLists.WhitelistVerdict(ev.isWhitelisted(), ev.kickMessage());
+        });
+        lists.getWhiteList().gate((profile, added) -> pluginHost == null || !events().hasSubscribers(org.domi.furnace.api.event.server.WhitelistUpdateEvent.class)
+                || !events().call(new org.domi.furnace.api.event.server.WhitelistUpdateEvent(profile.id(), profile.name(), added)).isCancelled());
+    }
+
     public ServerCore(ServerPropertiesFile settings, PlayerLists lists, GameProfileCache profileCache, World world,
                       LevelData levelData, FurnaceScheduler scheduler) {
         this.settings = settings;
         this.lists = lists;
+        wireWhitelistEvents();
         this.profileCache = profileCache;
         // 이름·UUID 만 있는 머리의 스킨 확인(PlayerHeadItem.verifyComponentsAfterLoad) — 접속자·사용자 캐시·Mojang 이름 조회와 세션 서버. 서버가 멈출 때 closeProfileFill 이 뗀다.
         this.profileFill = org.domi.furnace.server.item.ProfileFill.install(new org.domi.furnace.server.players.HeadProfileBackend(

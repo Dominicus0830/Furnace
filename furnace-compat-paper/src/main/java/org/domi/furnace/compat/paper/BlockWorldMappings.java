@@ -223,5 +223,22 @@ final class BlockWorldMappings {
                 f -> new org.bukkit.event.block.SculkBloomEvent(Compat.block(f.world(), f.pos()), f.charge()),
                 (f, b) -> f.setCharge(b.getCharge()),
                 (f, b) -> b.setCharge(f.charge()));
+        // ProfileWhitelistVerifyEvent: 판정과 쫓아낼 글을 바꿀 수 있다
+        EventBridge.reg(org.domi.furnace.api.event.server.WhitelistVerifyEvent.class, com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent.class,
+                f -> new com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent(new com.destroystokyo.paper.profile.CraftPlayerProfile(f.uuid(), f.name()),
+                        f.isWhitelistEnabled(), f.isWhitelisted(), f.isOp(), f.kickMessage() == null ? null : AdventureBridge.component(f.kickMessage())),
+                (f, b) -> {
+                    f.setWhitelisted(b.isWhitelisted());
+                    f.setKickMessage(b.kickMessage() == null ? null : AdventureBridge.text(b.kickMessage()));
+                },
+                (f, b) -> {
+                    b.setWhitelisted(f.isWhitelisted());
+                    b.kickMessage(f.kickMessage() == null ? null : AdventureBridge.component(f.kickMessage()));
+                });
+        EventBridge.reg(org.domi.furnace.api.event.server.WhitelistUpdateEvent.class, io.papermc.paper.event.server.WhitelistStateUpdateEvent.class,
+                f -> new io.papermc.paper.event.server.WhitelistStateUpdateEvent(new com.destroystokyo.paper.profile.CraftPlayerProfile(f.uuid(), f.name()),
+                        f.isAdded() ? io.papermc.paper.event.server.WhitelistStateUpdateEvent.WhitelistStatus.ADDED
+                                : io.papermc.paper.event.server.WhitelistStateUpdateEvent.WhitelistStatus.REMOVED),
+                (f, b) -> {});
     }
 }
