@@ -309,7 +309,10 @@ public final class LevelData {
 
     public boolean ownState() { return raw.contains(FURNACE_OWN_STATE); }
 
-    public void markOwnState() { raw.put(FURNACE_OWN_STATE, (byte) 1); }
+    public void markOwnState() { raw.put(FURNACE_OWN_STATE, (byte) 2); }
+
+    /** 보더까지 이 월드 것인가(표식 2). 표식 1 은 규칙·시간·날씨만 따로이고 보더는 주 월드를 따라가던 때의 파일이다. */
+    public boolean ownBorder() { return raw.tags().get(FURNACE_OWN_STATE) instanceof Number n && n.intValue() >= 2; }
 
     /** 추가 월드 설명서(level.dat 의 furnace:world 사본, 없으면 null). */
     public NbtCompound furnaceWorld() {

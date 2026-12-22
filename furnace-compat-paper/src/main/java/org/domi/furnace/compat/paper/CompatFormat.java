@@ -150,6 +150,7 @@ public final class CompatFormat implements PluginFormat {
             // Paper: 부트스트랩 주인은 데이터 읽기(ReloadableServerResources.loadResources) 때, 일반 플러그인은 켠 뒤. Furnace 는 명령을 플러그인에 묶어 올리므로
             // 플러그인이 만들어진 뒤 같은 자리에서 부트스트랩 주인 → 일반 플러그인 순으로 부른다
             if (bootstrapped) org.domi.furnace.compat.lifecycle.LifecycleRunner.callReloadableRegistrarEvent(type, commands, io.papermc.paper.plugin.bootstrap.BootstrapContext.class, cause);
+            commands.setValid();   // 사건이 끝나면 등록기가 무효가 된다 — 다음 주인 몫에 다시 켠다(Paper 도 사건마다 켠다)
             org.domi.furnace.compat.lifecycle.LifecycleRunner.callReloadableRegistrarEvent(type, commands, org.bukkit.plugin.Plugin.class, cause);
         }
     }

@@ -200,7 +200,7 @@ class JavaPluginWiringTest {
             assertEquals(List.of("cmd:wire|wire|a,b|CONSOLE|primary=true", "cmd:wire|wi|x|CONSOLE|primary=true", "cmd:wire|wiring:wire|y|CONSOLE|primary=true"), WiringProbe.LOG);
             assertEquals(List.of("Usage: /wire <x>"), lines(server, "wire"), "false → usage (<command> 는 친 이름)");
             assertEquals(List.of("Usage: /wr <x>"), lines(server, "wr"));
-            assertEquals(List.of("An internal error occurred while attempting to perform this command"), lines(server, "plain"));
+            assertEquals(List.of(), lines(server, "plain"), "Paper: 콘솔에서 친 Bukkit 명령의 예외는 경고 로그만 남긴다");
         }
     }
 

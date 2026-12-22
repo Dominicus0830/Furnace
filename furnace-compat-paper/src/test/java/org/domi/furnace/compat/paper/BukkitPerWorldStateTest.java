@@ -123,6 +123,28 @@ class BukkitPerWorldStateTest {
         assertFalse(extra.getGameRuleValue(GameRule.KEEP_INVENTORY));
     }
 
+    @Test
+    void worldBorderIsPerWorld() {
+        settle();
+        home.clearReceived();
+        away.clearReceived();
+        extra.getWorldBorder().setSize(300);
+        extra.getWorldBorder().setCenter(8, -8);
+        settle();
+        assertEquals(300, extra.getWorldBorder().getSize());
+        assertEquals(300, ((CraftWorld) extra).getHandle().getWorldBorder().getSize());
+        assertTrue(main.getWorldBorder().getSize() > 1000);
+        assertFalse(away.received(PacketTypes.Clientbound.SET_BORDER_SIZE).isEmpty());
+        assertTrue(home.received(PacketTypes.Clientbound.SET_BORDER_SIZE).isEmpty(), "다른 월드 사람에게는 안 간다");
+
+        away.clearReceived();
+        main.getWorldBorder().setSize(4000);
+        settle();
+        assertTrue(away.received(PacketTypes.Clientbound.SET_BORDER_SIZE).isEmpty());
+        assertFalse(home.received(PacketTypes.Clientbound.SET_BORDER_SIZE).isEmpty());
+        assertEquals(300, extra.getWorldBorder().getSize());
+    }
+
     /** Paper: keepSpawnLoaded(FALSE) 로 만든 월드는 spawnChunkRadius 0 으로 시작한다. */
     @Test
     void creatorKeepSpawnLoadedFalse() {
