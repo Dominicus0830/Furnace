@@ -90,6 +90,11 @@ public final class EnchantEffects {
         return damaged;
     }
 
+    /** API 로 깎는 길: 까닭은 PLUGIN. */
+    static ItemStack hurtStack(ChunkLevel level, Object holder, ItemStack stack, int amount, boolean[] broke) {
+        return hurtStack(level, holder, stack, amount, broke, org.domi.furnace.api.event.entity.ItemDamageCause.PLUGIN, null);
+    }
+
     /** 장비 칸의 아이템을 깎는다(owner 가 크리에이티브 플레이어면 그대로). 부서지면 칸을 비우고 부서짐 이벤트. */
     static void damageEquipment(ChunkLevel level, Targetable owner, EquipmentSlot slot, ItemStack stack, int amount) {
         damageEquipment(level, owner, slot, stack, amount, org.domi.furnace.api.event.entity.ItemDamageCause.ENCHANTMENT, null);
