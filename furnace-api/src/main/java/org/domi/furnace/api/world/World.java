@@ -343,6 +343,12 @@ public interface World {
      */
     default Optional<Inventory> inventoryAtNow(BlockPos pos) { throw new UnsupportedOperationException("inventoryAtNow"); }
 
+    /** 그 청크의 로드 단계(티켓 단계). 그 청크를 가진 region 스레드에서만(아니면 ThreadOwnershipException). */
+    default ChunkLoadLevel chunkLoadLevelNow(int chunkX, int chunkZ) { throw new UnsupportedOperationException("chunkLoadLevelNow"); }
+
+    /** 그 칸의 바닐라 노이즈 라우터 값(읽기만, 시드와 좌표만의 함수라 아무 스레드). 노이즈 생성기 월드가 아니면(평지·플러그인 생성기) empty. */
+    default Optional<NoiseSample> noiseSample(int x, int y, int z) { throw new UnsupportedOperationException("noiseSample"); }
+
     // ------------------------------------------------------------------ 바이옴
 
     /**

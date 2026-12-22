@@ -138,6 +138,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private volatile int clientSkinParts, clientMainArm = 1;   // ClientInformation 의 스킨 부위·주 손(플레이어 생성 전에도 받는다)
     private int chatVisibility = org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_FULL;
     private int velocityMessageId;
+    /** 플러그인 로그인 질의(PlayerConnection#loginQuery)의 번호 → 기다리는 응답. */
+    private final java.util.Map<Integer, java.util.concurrent.CompletableFuture<java.util.Optional<byte[]>>> loginQueries = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile java.net.InetSocketAddress forwardedAddress;   // Velocity·BungeeCord 포워딩으로 받은 실제 주소
     private org.domi.furnace.server.net.auth.BungeeForwarding.Forwarded bungeeForwarded;   // BungeeCord 핸드셰이크에서 꺼낸 UUID·속성          // 상태 요청은 연결당 1회(바닐라 ServerStatusPacketListenerImpl)
     private boolean transferred;            // 전송(intent 3)으로 들어온 연결
@@ -901,6 +903,16 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** Velocity 포워딩 응답: 서명 확인 → 실제 주소·프로필로 로그인 검사 진행. 그 밖의 질의 응답은 바닐라처럼 끊는다. */
     private void handleCustomQueryAnswer(ChannelHandlerContext ctx, ByteBuf frame) {
         int messageId = Types.readVarInt(frame);
+        var pending = loginQueries.remove(messageId);
+        if (pending != null) {
+            byte[] answer = null;
+            if (frame.readBoolean()) {
+                answer = new byte[frame.readableBytes()];
+                frame.readBytes(answer);
+            }
+            completeAsync(pending, java.util.Optional.ofNullable(answer), null);
+            return;
+        }
         if (login.velocity == null || loginPhase != LoginPhase.KEY || messageId != velocityMessageId) {
             disconnect(ctx, Text.translatable("multiplayer.disconnect.unexpected_query_response"));
             return;
@@ -5545,6 +5557,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         for (var e : pluginPacks.entrySet()) {
             if (pluginPacks.remove(e.getKey(), e.getValue())) completeAsync(e.getValue().future(), null, closed);
         }
+        for (var e : loginQueries.entrySet()) {
+            if (loginQueries.remove(e.getKey(), e.getValue())) completeAsync(e.getValue(), null, closed);
+        }
         for (var e : pendingCookies.entrySet()) {
             if (pendingCookies.remove(e.getKey(), e.getValue())) completeAsync(e.getValue(), null, closed);
         }
@@ -5637,6 +5652,32 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         java.util.Objects.requireNonNull(key, "key");
         if (key.length() > 32767 || !COOKIE_KEY.matcher(key).matches()) throw new IllegalArgumentException("a cookie key must look like namespace:path: " + key);
         return key;
+    }
+
+    java.util.concurrent.CompletableFuture<java.util.Optional<byte[]>> apiLoginQuery(String channel, byte[] data) {
+        java.util.Objects.requireNonNull(channel, "channel");
+        if (channel.length() > 32767 || !COOKIE_KEY.matcher(channel).matches()) throw new IllegalArgumentException("a login query channel must look like namespace:path: " + channel);
+        byte[] payload = java.util.Objects.requireNonNull(data, "data").clone();
+        if (payload.length > 1_048_576) throw new IllegalArgumentException("login query data is larger than 1048576 bytes: " + payload.length);
+        ChannelHandlerContext c = this.ctx;
+        if (c == null || !c.channel().isActive()) return java.util.concurrent.CompletableFuture.failedFuture(new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
+        if (state != ConnectionState.LOGIN || playerName == null) return notAllowed("A login query can only be used during login, after the client sent its name: " + state);
+        var fresh = new java.util.concurrent.CompletableFuture<java.util.Optional<byte[]>>();
+        int id;
+        do id = java.util.concurrent.ThreadLocalRandom.current().nextInt(); while (id == velocityMessageId || loginQueries.putIfAbsent(id, fresh) != null);
+        int queryId = id;
+        if (!eventLoopRun(c, () -> {
+            if (!c.channel().isActive() || state != ConnectionState.LOGIN) {
+                loginQueries.remove(queryId, fresh);
+                fresh.completeExceptionally(new org.domi.furnace.api.net.ConnectionClosedException("the login is over"));
+                return;
+            }
+            send(c, new org.domi.furnace.server.net.protocol.login.LoginPluginRequest(queryId, channel, payload));
+        })) {
+            loginQueries.remove(queryId, fresh);
+            fresh.completeExceptionally(new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
+        }
+        return fresh;
     }
 
     java.util.concurrent.CompletableFuture<byte[]> apiRequestCookie(String key) {
