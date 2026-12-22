@@ -27,7 +27,7 @@ public final class YieldJobSite {
                 PoiType type = level.poiManager().getType(pos);
                 if (type == null) return true;
                 for (Targetable t : villager.getBrain().getMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES).get()) {
-                    if (t instanceof Villager v && v != villager && v.isAlive() && nearbyWantsJobsite(type, v, pos)) {
+                    if (t instanceof Villager v && v != villager && !present(v, MemoryModuleType.POTENTIAL_JOB_SITE) && v.isAlive() && nearbyWantsJobsite(type, v, pos)) {
                         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
                         villager.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
                         villager.getBrain().eraseMemory(MemoryModuleType.POTENTIAL_JOB_SITE);
@@ -43,8 +43,8 @@ public final class YieldJobSite {
         };
     }
 
+    /** 바닐라의 첫 조건(찾아 둔 직업 블록이 있으면 거절)은 부르는 쪽이 먼저 본다 — 대부분 여기서 걸러져 살아 있는지 묻지 않는다. */
     private static boolean nearbyWantsJobsite(PoiType type, Villager v, Pos pos) {
-        if (v.getBrain().getMemory(MemoryModuleType.POTENTIAL_JOB_SITE).isPresent()) return false;
         var job = v.getBrain().getMemory(MemoryModuleType.JOB_SITE);
         if (!Villager.heldJobSite(v.profession()).test(type)) return false;
         return job.isEmpty() ? canReachPos(v, pos, type) : job.get().pos().equals(pos);
