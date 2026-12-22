@@ -63,7 +63,10 @@ public class FurnaceMenu extends ContainerBackedMenu {
                     for (ResourceId id : used) owner.triggerRecipeCrafted(id, grid);
                     owner.awardRecipes(used);
                 }
-                for (int amount : xp) if (amount > 0) owner.awardExperience(amount);
+                for (int amount : xp) {
+                    int give = removeCount > 0 ? owner.furnaceExtract(stack, removeCount, amount, blockPos) : amount;
+                    if (give > 0) owner.awardExperience(give);
+                }
                 removeCount = 0;
             }
         });

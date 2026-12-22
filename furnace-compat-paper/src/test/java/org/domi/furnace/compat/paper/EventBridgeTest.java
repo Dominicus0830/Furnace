@@ -230,6 +230,8 @@ class EventBridgeTest {
             fire.put(io.papermc.paper.event.block.BlockLockCheckEvent.class, () -> lockCheck(p, w, bp));
             fire.put(org.bukkit.event.inventory.FurnaceBurnEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceBurnEvent(w, bp, "minecraft:furnace",
                     org.domi.furnace.api.item.ItemStack.of("minecraft:coal"), 1600));
+            fire.put(org.bukkit.event.block.BlockExpEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceExtractEvent(p, w, new BlockPos(1, 64, 2),
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:iron_ingot"), 1, 2));
             fire.put(org.bukkit.event.block.BlockCookEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceSmeltEvent(w, bp, "minecraft:furnace",
                     org.domi.furnace.api.item.ItemStack.of("minecraft:iron_ore"), org.domi.furnace.api.item.ItemStack.of("minecraft:iron_ingot")));
 

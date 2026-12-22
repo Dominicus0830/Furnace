@@ -133,6 +133,9 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wVehicleDamage;
     private final EventBusImpl.Flag wVehicleDestroy;
     private final EventBusImpl.Flag wCraftItem;
+    private final EventBusImpl.Flag wSmithItem;
+    private final EventBusImpl.Flag wInventoryCreative;
+    private final EventBusImpl.Flag wFurnaceExtract;
     private final EventBusImpl.Flag wInventoryClick;
     private final EventBusImpl.Flag wInventoryOpen;
     private final EventBusImpl.Flag wTradeSelect;
@@ -300,6 +303,9 @@ public final class PluginGameEvents implements GameEvents {
         wVehicleDamage = b.flag(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class);
         wVehicleDestroy = b.flag(org.domi.furnace.api.event.vehicle.VehicleDestroyEvent.class);
         wCraftItem = b.flag(CraftItemEvent.class);
+        wSmithItem = b.flag(org.domi.furnace.api.event.inventory.SmithItemEvent.class);
+        wInventoryCreative = b.flag(org.domi.furnace.api.event.inventory.InventoryCreativeEvent.class);
+        wFurnaceExtract = b.flag(org.domi.furnace.api.event.inventory.FurnaceExtractEvent.class);
         wInventoryClick = b.flag(InventoryClickEvent.class);
         wInventoryOpen = b.flag(InventoryOpenEvent.class);
         wTradeSelect = b.flag(org.domi.furnace.api.event.inventory.TradeSelectEvent.class);
@@ -1056,6 +1062,12 @@ public final class PluginGameEvents implements GameEvents {
             var cursor = ApiConvert.item(menu.getCarried(), items());
             return !bus().call(new CraftItemEvent(host.player(p), snap(menu), slot, button,
                     type.name().toLowerCase(java.util.Locale.ROOT), cursor, recipe.isEmpty() ? null : recipe)).isCancelled();
+        }
+        if (slot == 3 && type != ClickType.QUICK_CRAFT && menu instanceof org.domi.furnace.server.menu.SmithingMenu && menu.getSlot(3).hasItem()) {
+            if (!wSmithItem.on()) return true;   // 대장장이 결과 꺼내기는 하위 SmithItemEvent
+            var carried = ApiConvert.item(menu.getCarried(), items());
+            return !bus().call(new org.domi.furnace.api.event.inventory.SmithItemEvent(host.player(p), snap(menu), slot, button,
+                    type.name().toLowerCase(java.util.Locale.ROOT), carried)).isCancelled();
         }
         if (!wInventoryClick.on()) return true;
         var cursor = ApiConvert.item(menu.getCarried(), items());
@@ -1953,6 +1965,22 @@ public final class PluginGameEvents implements GameEvents {
         var given = ApiConvert.item(result, items());
         var ev = bus().call(new PrepareItemCraftEvent(host.player(p), snap(menu), recipe, given));
         return fromApi(ev.result(), given, result);
+    }
+
+    @Override
+    public CreativeSet creativeSlot(Player p, int slot, ItemStack stack) {
+        if (!wInventoryCreative.on()) return new CreativeSet(stack, false);
+        var given = ApiConvert.item(stack, items());
+        var ev = bus().call(new org.domi.furnace.api.event.inventory.InventoryCreativeEvent(host.player(p), snap(p.inventoryMenu()), slot, given));
+        return ev.isCancelled() ? null : new CreativeSet(fromApi(ev.item(), given, stack), ev.allowed());
+    }
+
+    @Override
+    public int furnaceExtract(Player p, ItemStack stack, int count, int experience, int[] blockPos) {
+        if (!wFurnaceExtract.on()) return experience;
+        var player = host.player(p);
+        return bus().call(new org.domi.furnace.api.event.inventory.FurnaceExtractEvent(player, player.world().name(),
+                new org.domi.furnace.api.world.BlockPos(blockPos[0], blockPos[1], blockPos[2]), ApiConvert.item(stack, items()), count, experience)).experience();
     }
 
     @Override

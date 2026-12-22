@@ -174,4 +174,9 @@ class ServerGamePacketListenerImpl {
     public void handleTeleportToEntityPacket(net.minecraft.network.protocol.game.ServerboundTeleportToEntityPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleUseItem(net.minecraft.network.protocol.game.ServerboundUseItemPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleUseItemOn(net.minecraft.network.protocol.game.ServerboundUseItemOnPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+
+    /** Paper chat: 그 플레이어가 친 채팅·명령처럼 처리한다. 서명 글은 쓰지 않고, {@code async} 와 상관없이 서버의 채팅 순서를 따른다. */
+    public void chat(String message, net.minecraft.network.chat.PlayerChatMessage original, boolean async) {
+        if (!message.isEmpty()) player.getBukkitEntity().chat(message);
+    }
 }
