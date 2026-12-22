@@ -44,7 +44,6 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   originWorld => org.domi.furnace.compat.nms.NmsEntityCommonFields.originWorld read=owner write
   visibleByDefault => org.domi.furnace.compat.nms.NmsEntityCommonFields.visibleByDefault read=owner write
   pistonDeltas => org.domi.furnace.compat.nms.NmsEntityCommonFields.pistonDeltas read=owner
-  bukkitEntity => org.domi.furnace.compat.nms.NmsEntityCommonFields.bukkitEntity read=owner
   spawnedViaMobSpawner:Z => server read=owner write
   fromNetherPortal:Z => server read=owner write
   yo:D => server read=owner write

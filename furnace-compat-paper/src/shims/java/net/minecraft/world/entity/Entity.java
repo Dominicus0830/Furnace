@@ -23,7 +23,7 @@ class Entity {
     }
 
     /** 월드의 엔티티면 그 Bukkit 객체. {@link EntityType#create} 로 만들어 아직 월드에 없으면 null — 넣는 순간 묶인다. */
-    private volatile CraftEntity bukkitEntity;   // Paper 와 같은 이름 — 플러그인이 리플렉션으로 제 CraftEntity 를 넣는다(그 객체도 같은 핸들을 감싼다)
+    @org.domi.furnace.compat.nms.NmsLinkedField private volatile CraftEntity bukkitEntity;   // Paper 와 같은 이름 — 플러그인이 리플렉션으로 제 CraftEntity 를 넣는다(그 객체도 같은 핸들을 감싼다)
     /** 아직 월드에 없는 엔티티의 상태(T-212). 월드에 넣으면 null. */
     private volatile Detached detached;
 
@@ -49,9 +49,6 @@ class Entity {
     public void furnaceSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason value) {
         furnaceSetNamedField("Entity#spawnReason", "Entity#spawnReason", value == null ? null : value.name());
     }
-
-    /** 호환 모듈 전용({@code bukkitEntity} 필드 읽기): 아직 안 만들었으면 null. */
-    public CraftEntity furnaceBukkitRaw() { return bukkit; }
 
     /** Paper 필드 {@code Entity.forceDrops} 의 저장 칸 — 서버에 같은 개념이 없는 Paper 쪽 상태라 엔티티마다 제 값을 쥔다(필드 리다이렉트로만 읽고 쓴다). */
     private volatile boolean furnaceForceDrops;

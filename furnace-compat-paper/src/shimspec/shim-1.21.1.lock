@@ -1053,7 +1053,6 @@ F	net/minecraft/world/entity/Entity	activatedTick	J	1	-
 F	net/minecraft/world/entity/Entity	bb	Lnet/minecraft/world/phys/AABB;	2	-
 F	net/minecraft/world/entity/Entity	blocksBuilding	Z	1	-
 F	net/minecraft/world/entity/Entity	boardingCooldown	I	4	-
-F	net/minecraft/world/entity/Entity	bukkitEntity	Lorg/bukkit/craftbukkit/entity/CraftEntity;	2	-
 F	net/minecraft/world/entity/Entity	collisionLoadChunks	Z	1	-
 F	net/minecraft/world/entity/Entity	crystalSoundIntensity	F	2	-
 F	net/minecraft/world/entity/Entity	dimensions	Lnet/minecraft/world/entity/EntityDimensions;	2	-

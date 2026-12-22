@@ -65,9 +65,6 @@ public final class NmsEntityCommonFields {
     /** {@code pistonDeltas}: 이번 틱에 피스톤이 민 축별 합(서버 배열 그 자체). */
     public static double[] pistonDeltas(Entity self) { return (double[]) self.furnaceArrayField("Entity#pistonDeltas", "Entity#pistonDeltas"); }
 
-    /** CraftBukkit {@code bukkitEntity}: 이미 만들어진 Bukkit 객체(아직이면 null — 만들려면 getBukkitEntity). */
-    public static org.bukkit.craftbukkit.entity.CraftEntity bukkitEntity(Entity self) { return self.furnaceBukkitRaw(); }
-
     // ---- LivingEntity
 
     /** {@code effectsDirty}: 서버가 효과를 바꿀 때마다 바로 갱신해 늘 거짓이다. 참을 쓰면 바닐라가 다음 틱에 할 갱신을 지금 한다. */
