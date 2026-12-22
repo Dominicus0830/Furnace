@@ -265,4 +265,29 @@ class WorldBackupTest {
         assertArrayEquals(atCut[0], Files.readAllBytes(out.resolve("world/plugin-storage/CHUNK.1.1")), "백업에는 기준점 때의 것");
         assertEquals(1, closed.get());
     }
+
+    /** 플레이어 저장 백엔드: 기준점 때의 데이터가 주 월드의 plugin-player-storage/ 에 담긴다. */
+    @Test
+    void backupIncludesPluginPlayerStorage(@TempDir Path tmp) throws Exception {
+        Path worldDir = tmp.resolve("world");
+        World w = world(worldDir);
+        var storage = new org.domi.furnace.api.storage.PlayerStorage() {
+            @Override public byte[] read(Kind kind, java.util.UUID player) { return null; }
+            @Override public void write(Kind kind, java.util.UUID player, byte[] data) { }
+            @Override public List<java.util.UUID> list(Kind kind) { return List.of(); }
+            @Override public org.domi.furnace.api.storage.StorageSnapshot beginBackup() {
+                return dir -> Files.writeString(dir.resolve("players.db"), "rows");
+            }
+        };
+        org.domi.furnace.server.entity.PlayerStorages.bind(worldDir, "test:players", storage);
+        closers.add(org.domi.furnace.server.entity.PlayerStorages::closeAndUnbind);
+        w.awaitChunk(CP);
+        ExecutorService playerIo = Executors.newSingleThreadExecutor();
+        closers.add(playerIo::shutdownNow);
+        var opts = new MaintenanceOptions(0, true, 0, tmp.resolve("backups"), 10, MaintenanceOptions.BackupFormat.ZIP, true, 10);
+        WorldBackup.Result r = backup(w, worldDir, opts, playerIo).run("test");
+        assertTrue(r.ok(), r.message());
+        Path out = unzip(r.output(), tmp.resolve("out"));
+        assertEquals("rows", Files.readString(out.resolve("world/plugin-player-storage/players.db")));
+    }
 }
