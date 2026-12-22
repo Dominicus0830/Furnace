@@ -3843,6 +3843,25 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public void resetLastActionTime() { this.lastActionTime = System.currentTimeMillis(); }
     public Map<Integer, double[]> tracked() { return tracked; }
+
+    /** 레벨에서 뗄 때 보이던 엔티티 — 클라이언트에는 아직 있다. 넘겨받은 스레드(연결·도착 region)가 바닐라 자리에서 지우라고 보낸다. */
+    private volatile int[] leftBehind;
+
+    /** 레벨에서 떼며 지우라고 보낼 엔티티를 더한다(떼는 region 의 스레드, {@link #takeLeftBehind}). */
+    public void leaveBehind(java.util.Collection<Integer> ids) {
+        if (ids.isEmpty()) return;
+        int[] before = leftBehind;
+        var now = ids.stream().mapToInt(Integer::intValue);
+        leftBehind = (before == null ? now : java.util.stream.IntStream.concat(java.util.Arrays.stream(before), now)).toArray();
+    }
+
+    /** 지우라고 보낼 패킷들(엔티티마다 하나 — ServerEntity.removePairing). 한 번 꺼내면 빈다. */
+    public java.util.List<org.domi.furnace.server.net.protocol.play.RemoveEntities> takeLeftBehind() {
+        int[] ids = leftBehind;
+        if (ids == null) return java.util.List.of();
+        leftBehind = null;
+        return java.util.Arrays.stream(ids).mapToObj(id -> new org.domi.furnace.server.net.protocol.play.RemoveEntities(java.util.List.of(id))).toList();
+    }
     public Map<Integer, Integer> missingTicks() { return missingTicks; }
     public Map<Integer, Listed> listed() { return listed; }
 
