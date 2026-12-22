@@ -94,6 +94,8 @@ class net.minecraft.world.level.block.ChorusFlowerBlock
   plant:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.plant pure
 class net.minecraft.world.level.block.BrushableBlock
   turnsInto:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.turnsInto pure
+class net.minecraft.world.level.block.CrossCollisionBlock
+  PROPERTY_BY_DIRECTION = org.domi.furnace.compat.nms.NmsBlockFields.horizontalProperties()
 class net.minecraft.world.level.block.StairBlock
   base:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.stairBase pure
   baseState:Lnet/minecraft/world/level/block/state/BlockState; => NmsBlockFields.stairBaseState pure

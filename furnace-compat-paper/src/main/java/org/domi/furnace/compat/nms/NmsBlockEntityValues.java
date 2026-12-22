@@ -156,4 +156,29 @@ public final class NmsBlockEntityValues {
     public static int pistonDeathTicks(BlockEntity be) { return (Integer) read(be, "PistonMovingBlockEntity#deathTicks"); }
 
     public static void pistonDeathTicks(BlockEntity be, int v) { write(be, "PistonMovingBlockEntity#deathTicks", v); }
+
+    /** 서버가 번호(3D 데이터 값, -1 은 없음)로 드는 방향 칸. */
+    private static net.minecraft.core.Direction direction(BlockEntity be, String key) {
+        int d = (Integer) read(be, key);
+        return d < 0 ? null : net.minecraft.core.Direction.from3DDataValue(d);
+    }
+
+    public static net.minecraft.core.Direction bellClickDirection(BlockEntity be) { return direction(be, "BellBlockEntity#clickDirection"); }
+
+    public static void bellClickDirection(BlockEntity be, net.minecraft.core.Direction v) { write(be, "BellBlockEntity#clickDirection", v == null ? -1 : v.get3DDataValue()); }
+
+    public static net.minecraft.core.Direction brushableHitDirection(BlockEntity be) { return direction(be, "BrushableBlockEntity#hitDirection"); }
+
+    public static void brushableHitDirection(BlockEntity be, net.minecraft.core.Direction v) { write(be, "BrushableBlockEntity#hitDirection", v == null ? -1 : v.get3DDataValue()); }
+
+    public static net.minecraft.core.Direction pistonDirection(BlockEntity be) { return direction(be, "PistonMovingBlockEntity#direction"); }
+
+    public static void pistonDirection(BlockEntity be, net.minecraft.core.Direction v) { write(be, "PistonMovingBlockEntity#direction", v.get3DDataValue()); }
+
+    /** 서버가 상태 번호로 드는 움직이는 블록. */
+    public static net.minecraft.world.level.block.state.BlockState pistonMovedState(BlockEntity be) {
+        return net.minecraft.world.level.block.Block.stateById((Integer) read(be, "PistonMovingBlockEntity#movedState"));
+    }
+
+    public static void pistonMovedState(BlockEntity be, net.minecraft.world.level.block.state.BlockState v) { write(be, "PistonMovingBlockEntity#movedState", v.furnaceStateId()); }
 }
