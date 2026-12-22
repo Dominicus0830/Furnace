@@ -70,6 +70,16 @@ class BukkitEntityLastDamageTest {
     }
 
     @Test
+    void spawnReasonIsKept() {
+        Cow cow = (Cow) server.onRegion(origin, () -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), EntityType.COW));
+        try {
+            assertEquals(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, server.onRegion(origin, cow::getEntitySpawnReason));
+        } finally {
+            server.onRegion(origin, () -> { cow.remove(); return null; });
+        }
+    }
+
+    @Test
     void originIsTheSpawnLocationAndSourceLocFollowsIt() {
         var at = new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5);
         var tnt = (org.bukkit.entity.TNTPrimed) server.onRegion(origin, () -> world.spawnEntity(at, EntityType.TNT));

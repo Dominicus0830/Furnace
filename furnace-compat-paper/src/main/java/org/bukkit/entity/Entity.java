@@ -354,6 +354,9 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     @org.jetbrains.annotations.Nullable
     org.bukkit.event.entity.EntityDamageEvent getLastDamageCause();
 
+    /** 이 엔티티가 생긴 까닭. 아직 월드에 안 들어갔으면 null 일 수 있다. */
+    org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason getEntitySpawnReason();
+
     /** 이 엔티티가 처음 월드에 들어간 자리. 아직 안 들어갔으면 null. */
     @org.jetbrains.annotations.Nullable
     Location getOrigin();
