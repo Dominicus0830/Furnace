@@ -1482,7 +1482,7 @@ public final class Region {
     /** POI 가 바뀌었으면 poi/ 에 쓴다(바닐라 SectionStorage.saveDirty — 자동 저장과 내릴 때). */
     private void savePoi(int cx, int cz, ChunkColumn col) {
         var poi = col.poi();
-        if (poi == null || !poi.dirty()) return;
+        if (poi == null || !poi.dirty() || !world.chunkSaving(cx, cz)) return;   // 저장 안 함이면 dirty 를 남겨 둔다
         var root = poi.save(org.domi.furnace.server.world.anvil.AnvilChunkCodec.DATA_VERSION);
         poi.clearDirty();
         if (root != null) world.savePoiAsync(cx, cz, root);
@@ -1591,6 +1591,14 @@ public final class Region {
             org.slf4j.LoggerFactory.getLogger(Region.class).error(Lang.t("world.chunk-save-lost-unloaded", cp));
             return;
         }
+        col.markDirty();
+        dirtyChunks.add(cp);
+    }
+
+    /** 저장을 다시 켠 청크 — 꺼 둔 동안의 변경이 다음 저장에 실리게(World#chunkSaving). */
+    void markForSave(ChunkPos cp) {
+        ChunkColumn col = world.loadedChunk(cp.x(), cp.z());
+        if (col == null) return;
         col.markDirty();
         dirtyChunks.add(cp);
     }
@@ -3894,7 +3902,7 @@ public final class Region {
         if (p.chunkBatchOpen()) return;
         int adaptive = p.chunkSendRate().nextBudget();   // 바닐라 PlayerChunkSender: 클라이언트가 알린 속도·미확인 배치 한도
         if (adaptive <= 0) return;
-        int budget = Math.min(Math.min(world.chunksPerTick(), adaptive), world.maxChunkSendsInFlight() - p.chunkSendsInFlight().get());
+        int budget = p.capChunkBudget(Math.min(Math.min(world.chunksPerTick(), adaptive), world.maxChunkSendsInFlight() - p.chunkSendsInFlight().get()));
         if (budget <= 0) return;
         List<ChunkPos> batch = new ArrayList<>(Math.min(budget, p.pendingChunks().size()));
         var it = p.pendingChunks().iterator();
@@ -3932,7 +3940,7 @@ public final class Region {
         // 겹치면 클라이언트가 재는 배치 시간(ChunkBatchSizeCalculator)이 어긋난다. 미리 불러오기는 계속한다.
         boolean batchOpen = p.chunkBatchOpen();
         int adaptive = p.chunkSendRate().nextBudget();   // 미확인 배치가 한도면 0 — 그래도 생성 요청은 계속 건다
-        int budget = batchOpen ? 0 : Math.min(Math.max(adaptive, 0), AUTO_MAX_CHUNKS_PER_TICK);
+        int budget = batchOpen ? 0 : p.capChunkBudget(Math.min(Math.max(adaptive, 0), AUTO_MAX_CHUNKS_PER_TICK));
         int genSlots = world.maxChunkSendsInFlight() - p.chunkPrefetches().size();
         // 생성 칸(T-170): 디스크에 없는 청크는 이 수까지만 건다. 다 차면 생성 거리를 넘긴 미리 불러오기 몇 개만 더 보고 그만 훑는다.
         int genFree = Integer.MIN_VALUE;   // 디스크에 없는 청크를 처음 만날 때 센다(원하기 시작한 사람을 바로 인원에 넣으려고)

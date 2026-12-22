@@ -141,6 +141,8 @@ public final class PlayerMovementEmission {
             var entry = level.customBlockAt(pos);
             if (entry != null && custom.playerStepOn(level, pos, entry, state, p)) return;
         }
+        var hook = org.domi.furnace.server.block.VanillaBlockHooks.of(state);
+        if (hook != null && hook.playerStepOn(level, pos, state, p)) return;
         int b = B.block(state);
         if (b == SCULK_SENSOR || b == CALIBRATED) {
             org.domi.furnace.server.block.types.SculkSensorBlock.stepOnBy(level, pos, state, p, new Vec3(x, y, z));

@@ -201,6 +201,20 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
 
     // ------------------------------------------------------------------ 구조물 몹(T-221)
 
+    /** 템플릿이 놓은 사용자 블록 칸(표시까지 옮길 것) — 실제 레벨에 반영하는 격자만 받는다. */
+    @FunctionalInterface
+    public interface CustomBlockSink {
+        /** state: 돌리지 않은 바탕 상태. row: CustomBlockEntry.write 꼴(고치지 않는다). */
+        void put(int x, int y, int z, int state, org.domi.furnace.server.net.io.nbt.NbtCompound row);
+    }
+
+    private CustomBlockSink customBlocks;
+
+    public void customBlocks(CustomBlockSink s) { this.customBlocks = s; }
+
+    /** null 이면 이 배치는 표시를 옮기지 않는다(월드젠·플러그인 레벨). */
+    public CustomBlockSink customBlocks() { return customBlocks; }
+
     /** 몹을 만들고 마무리할 world(배치 길마다 — 월드젠 장식·실제 레벨·플러그인 레벨). */
     private org.domi.furnace.server.world.gen.structure.StructureMobs.Env mobEnv;
 

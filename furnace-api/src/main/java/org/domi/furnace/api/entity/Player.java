@@ -378,6 +378,15 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 이 플레이어만의 보내는 거리(Paper setSendViewDistance, 음수면 정하지 않음). 서버 시야 거리보다 크면 잘리고 경고를 한 번 남긴다. 아무 스레드. */
     default void setSendViewDistance(int chunks) { throw new UnsupportedOperationException("setSendViewDistance"); }
 
+    /** {@link #setChunkSendLimit} 로 정한 값(0 = 정하지 않음). */
+    default int chunkSendLimit() { throw new UnsupportedOperationException("chunkSendLimit"); }
+
+    /**
+     * 이 플레이어에게 한 틱에 보내는 청크 수의 상한(느린 회선·대기실용). 0 이면 서버 설정 그대로다. 서버·클라이언트가 정한 속도보다
+     * 빠르게 만들지는 못한다. 접속을 끊으면 잊는다. 아무 스레드.
+     */
+    default void setChunkSendLimit(int chunksPerTick) { throw new UnsupportedOperationException("setChunkSendLimit"); }
+
     /** 이 플레이어 둘레에서 블록과 엔티티가 틱하는 거리. 지금은 늘 서버 시뮬레이션 거리다(플레이어별 틱 거리는 아직 없다). */
     default int simulationDistance() { throw new UnsupportedOperationException("simulationDistance"); }
 

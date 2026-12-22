@@ -38,6 +38,11 @@ public final class LootableData {
 
     public long lastFill() { return lastFill; }
 
+    /** 호환 필드 리다이렉트(Paper lastFill 대입)용 — 바닐라 필드 대입처럼 값만 바꾼다. */
+    public void setLastFill(long v) { this.lastFill = v; }
+
+    public void setNumRefills(int v) { this.numRefills = v; }
+
     public long nextRefill() { return nextRefill; }
 
     public int numRefills() { return numRefills; }

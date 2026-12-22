@@ -134,6 +134,29 @@ public interface World {
     /** 이 월드의 주기 저장을 켜거나 끈다. */
     default void setAutoSave(boolean value) { throw new UnsupportedOperationException("setAutoSave"); }
 
+    /** 그 청크를 디스크에 저장하는가(기본 true). 아무 스레드. */
+    default boolean isChunkSaving(int chunkX, int chunkZ) { throw new UnsupportedOperationException("isChunkSaving"); }
+
+    /**
+     * false 면 그 청크의 블록·블록 엔티티·엔티티·POI 를 디스크에 쓰지 않는다(주기 저장·내리기·종료 모두). 내려갔다 다시 올라오면
+     * 마지막으로 저장된 모습으로 돌아간다(저장된 적이 없으면 새로 생성). 서버가 켜져 있는 동안만 기억하고, 플러그인이 꺼져도 풀리지 않는다
+     * (종료 저장보다 플러그인 끄기가 먼저라). true 로 되돌리면 지금 모습이 다음 저장에 실린다. 아무 스레드.
+     * 저장 안 하는 청크에서 저장하는 청크로 옮긴 엔티티는 그쪽에 저장되고, 반대로 옮긴 엔티티는 다시 올릴 때 사라질 수 있다.
+     */
+    default void setChunkSaving(int chunkX, int chunkZ, boolean save) { throw new UnsupportedOperationException("setChunkSaving"); }
+
+    /** 이 월드가 도는 틱 속도(따로 정하지 않았으면 /tick rate 값, 기본 20). 아무 스레드. */
+    default float tickRate() { throw new UnsupportedOperationException("tickRate"); }
+
+    /**
+     * 이 월드만 1~10000 의 틱 속도로 돌린다. 그 월드의 region 틱(몹·블록·예약 틱·플레이어 처리)과 접속자 화면의 속도가 바뀐다.
+     * 시간·날씨와 전역 스케줄러는 서버 속도 그대로다. 정지(/tick freeze)는 서버 전체에 걸린다. 부르지 않으면 바닐라와 같다. 아무 스레드.
+     */
+    default void setTickRate(float rate) { throw new UnsupportedOperationException("setTickRate"); }
+
+    /** 서버 속도로 되돌린다. 아무 스레드. */
+    default void resetTickRate() { throw new UnsupportedOperationException("resetTickRate"); }
+
     /** 이 월드의 난이도(월드마다 따로 — level.dat). 아무 스레드. */
     default Difficulty difficulty() { throw new UnsupportedOperationException("difficulty"); }
 

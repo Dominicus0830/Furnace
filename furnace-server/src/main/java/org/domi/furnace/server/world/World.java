@@ -696,6 +696,18 @@ public final class World {
         return all;
     }
 
+    // 플러그인이 저장하지 말라고 한 청크(World#setChunkSaving). 비어 있는 동안은 저장 길에 값 하나 읽기만 더해진다. 디스크에 남기지 않는다.
+    private final java.util.Set<ChunkPos> unsavedChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    public boolean chunkSaving(int cx, int cz) { return unsavedChunks.isEmpty() || !unsavedChunks.contains(new ChunkPos(cx, cz)); }
+
+    /** 끄면 그 청크의 블록·엔티티·POI 를 디스크에 쓰지 않는다. 다시 켜면 지금 상태가 다음 저장에 실린다. 아무 스레드. */
+    public void chunkSaving(int cx, int cz, boolean save) {
+        ChunkPos cp = new ChunkPos(cx, cz);
+        if (!save) unsavedChunks.add(cp);
+        else if (unsavedChunks.remove(cp)) runAtChunk(cp, r -> r.markForSave(cp));
+    }
+
     /** owner 스레드서 스냅샷 뜬 뒤 IO 레인서 .mca write. worldSource가 AnvilWorldSource일 때만. */
     public void saveChunkAsync(ChunkSnapshot snap) {
         saveChunkAsync(snap, null);
@@ -707,6 +719,7 @@ public final class World {
      */
     public void saveChunkAsync(ChunkSnapshot snap, ChunkColumn col) {
         if (!(worldSource instanceof AnvilWorldSource anvil)) return;
+        if (!chunkSaving(snap.chunkX(), snap.chunkZ())) return;
         if (snap.light() != null && virtualLights.affects(snap.chunkX(), snap.chunkZ())) snap = snap.withoutLight();   // 가짜 빛은 디스크에 남기지 않는다
         final ChunkSnapshot snapF = snap;
         int cx = snap.chunkX(), cz = snap.chunkZ();
@@ -1006,7 +1019,7 @@ public final class World {
 
     /** owner 스레드서 만든 엔티티 묶음을 IO 레인서 entities/ 에 쓴다. 엔티티는 자동 저장마다 다시 쓰므로 되돌리기 없이 재시도만. */
     public void saveEntitiesAsync(int chunkX, int chunkZ, NbtCompound root) {
-        if (!(worldSource instanceof AnvilWorldSource anvil) || anvil.entityStore() == null) return;
+        if (!(worldSource instanceof AnvilWorldSource anvil) || anvil.entityStore() == null || !chunkSaving(chunkX, chunkZ)) return;
         ioLane(chunkX, chunkZ).execute(() -> {
             boolean ok = runWithRetry(() -> {
                 synchronized (anvil.entityLock(chunkX, chunkZ)) {   // 덧붙이기(읽고·쓰기)와 엇갈리지 않게
@@ -2135,7 +2148,31 @@ public final class World {
     public void tickState(TickState state) { this.tickState = state; }
 
     /** /tick rate: 이 월드 모든 region 의 틱 주기(ns). */
-    public void setTickNanos(long nanos) { regionizer.setTickNanos(nanos); }
+    public void setTickNanos(long nanos) {
+        synchronized (tickRateLock) {
+            if (tickRateOverride == 0) regionizer.setTickNanos(nanos);
+            else serverTickNanos = nanos;   // 따로 정한 월드는 서버 속도가 바뀌어도 그대로, 되돌릴 때 새 값을 쓴다
+        }
+    }
+
+    private final Object tickRateLock = new Object();
+    private volatile float tickRateOverride;   // 0 = 서버 속도(/tick rate)
+    private long serverTickNanos;
+
+    /** 이 월드가 도는 틱 속도. */
+    public float effectiveTickRate() {
+        float r = tickRateOverride;
+        return r == 0 ? tickState.rate() : r;
+    }
+
+    /** 이 월드만 다른 속도로(0 = 서버 속도로 되돌림). region 틱 주기만 바꾼다 — 시간·날씨를 돌리는 전역 틱은 서버 속도. */
+    public void tickRateOverride(float rate) {
+        synchronized (tickRateLock) {
+            if (tickRateOverride == 0) serverTickNanos = regionizer.tickNanos();
+            tickRateOverride = rate;
+            regionizer.setTickNanos(rate == 0 ? serverTickNanos : (long) (1.0E9F / rate));
+        }
+    }
 
     public long tickNanos() { return regionizer.tickNanos(); }
 
