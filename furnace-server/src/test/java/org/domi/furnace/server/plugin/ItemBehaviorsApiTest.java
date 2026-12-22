@@ -217,4 +217,45 @@ class ItemBehaviorsApiTest {
                 "mine minecraft:overworld " + new org.domi.furnace.api.world.BlockPos(1, 2, 3) + " minecraft:stone",
                 "tick 0 true", "tick 40 false", "tick 0 true", "tick 40 false"), seen);
     }
+
+    /** 마법부여 효과: 그 마법부여가 걸린 스택만, 레벨과 함께. 떼면 입구가 빈다. */
+    @Test
+    void enchantmentBehaviourRunsForEnchantedStacksOnly() throws Exception {
+        List<String> seen = new ArrayList<>();
+        var api = host.enchantmentBehaviors();
+        api.register(a, "sharpness", new org.domi.furnace.api.item.EnchantmentBehavior() {
+            @Override public void onAttack(org.domi.furnace.api.entity.Player attacker, org.domi.furnace.api.entity.Entity target,
+                                           org.domi.furnace.api.item.ItemStack weapon, int level) {
+                seen.add("attack " + target.type() + " " + level);
+            }
+            @Override public void onTick(org.domi.furnace.api.entity.Player player, org.domi.furnace.api.entity.EquipmentSlot slot,
+                                         org.domi.furnace.api.item.ItemStack stack, int level) {
+                seen.add("tick " + slot + " " + level);
+                throw new IllegalStateException("boom");
+            }
+        });
+        var sharp = ApiConvert.item(org.domi.furnace.api.item.ItemStack.of("minecraft:stick")
+                .with(org.domi.furnace.api.item.ItemComponents.ENCHANTMENTS, new org.domi.furnace.api.item.ItemEnchantments(java.util.Map.of("minecraft:sharpness", 3), true)),
+                core.world().itemRegistry());
+        PlayerInventory inv = new PlayerInventory();
+        inv.set(36, sharp);
+        inv.set(45, B.stack("minecraft:stick", 1));   // 왼손: 마법부여 없음
+        Player p = player(inv);
+        core.world().submitAtChunk(C00, r -> {
+            r.adopt(p);
+            var level = r.level();
+            var cow = new org.domi.furnace.server.entity.Cow(level, level.nextEntityId());
+            cow.moveTo(8, -50, 8, 0, 0);
+            level.addFreshEntity(cow);
+            var hooks = org.domi.furnace.server.block.EnchantmentHooks.get();
+            hooks.attack(p, cow, inv.get(36));
+            hooks.attack(p, cow, inv.get(45));
+            hooks.tick(p);
+            hooks.tick(p);
+            return null;
+        }).get(30, TimeUnit.SECONDS);
+        assertEquals(List.of("attack minecraft:cow 3", "tick MAIN_HAND 3", "tick MAIN_HAND 3"), seen);
+        assertTrue(api.unregister(a, "minecraft:sharpness"));
+        assertNull(org.domi.furnace.server.block.EnchantmentHooks.get());
+    }
 }

@@ -201,6 +201,8 @@ public final class PlayerMelee {
         Targetable entity = target instanceof EnderDragonPart part ? part.parent : target;
         int cost = isLiving(entity) ? weaponDurabilityCost(weapon) : 0;   // hurtEnemy → postHurtEnemy
         if (isLiving(entity)) MaceSmash.hurtEnemy(w, p, weapon, entity);   // Item.hurtEnemy → 철퇴 스매시
+        var enchantHooks = org.domi.furnace.server.block.EnchantmentHooks.get();   // 플러그인 마법부여 효과
+        if (enchantHooks != null && isLiving(entity)) enchantHooks.attack(p, target, weapon);
         var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작의 hurtEnemy
         if (itemHooks != null && isLiving(entity)) itemHooks.hurtEnemy(p, entity, weapon);
         postAttack(level, p, weapon, target);

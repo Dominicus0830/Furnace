@@ -187,6 +187,9 @@ public final class CompatRecipes {
                 }
                 return ms.isEmpty() ? RecipeChoice.empty() : new RecipeChoice.MaterialChoice(ms);
             }
+            case org.domi.furnace.api.recipe.RecipeChoice.Matching m -> {
+                return choice(m.base());   // Bukkit 에는 판정 코드가 없다: 바탕 재료로 보인다
+            }
         }
     }
 }
