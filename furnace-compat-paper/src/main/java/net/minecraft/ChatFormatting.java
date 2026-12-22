@@ -20,6 +20,8 @@ public enum ChatFormatting implements net.minecraft.util.StringRepresentable {
     public static final char PREFIX_CODE = '§';
     private static final Pattern STRIP_FORMATTING_PATTERN = Pattern.compile("(?i)§[0-9A-FK-OR]");
 
+    /** 바닐라 이름(상수 이름과 같다 — 열거형 자신의 name() 을 가린다). */
+    private final String name;
     private final char code;
     private final boolean isFormat;
     private final String toString;
@@ -31,6 +33,7 @@ public enum ChatFormatting implements net.minecraft.util.StringRepresentable {
     ChatFormatting(char code, boolean isFormat) { this(code, isFormat, -1, null); }
 
     ChatFormatting(char code, boolean isFormat, int id, Integer color) {
+        this.name = name();
         this.code = code;
         this.isFormat = isFormat;
         this.id = id;

@@ -3345,7 +3345,7 @@ public final class Region {
                 p.setAsInsidePortal(np, pos);
             } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock ep
                     && org.domi.furnace.server.block.types.EndPortalBlock.insideShape(box, pos)) {
-                if (world.dimensionType() == DimensionType.END && !p.seenCredits) {
+                if (world.dimensionType().sameLevel(DimensionType.END) && !p.seenCredits) {
                     showEndCredits(p);
                     return true;
                 }
@@ -3392,7 +3392,7 @@ public final class Region {
             var plan = pp.prepareTravel(level, org.domi.furnace.server.entity.Traveler.of(p));
             if (plan == null || plan.targetDimension().equals(world.dimension()) || !travel.isLevelEnabled(plan.targetDimension())) return false;
             if (!events.playerPortal(p, plan.targetDimension(), cause)) return false;   // 플러그인 PlayerPortalEvent 취소
-            if (world.dimensionType() == DimensionType.END && pp.portal() instanceof org.domi.furnace.server.block.types.EndPortalBlock) {
+            if (world.dimensionType().sameLevel(DimensionType.END) && pp.portal() instanceof org.domi.furnace.server.block.types.EndPortalBlock) {
                 sendAcrossToRespawn(p);   // findRespawnPositionAndUseSpawnBlock(false, DO_NOTHING)
                 return true;
             }

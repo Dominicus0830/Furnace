@@ -43,7 +43,13 @@ class ShellMergeTest {
             "#furnace-sig-table\t2\tpaper-server-test",
             "C\t33\tnet/minecraft/zz/Base\tjava/lang/Object\t-\t-\t-",
             "M\t1\tnet/minecraft/zz/Base\tinh\t()I\t-",
-            "C\t1057\tnet/minecraft/zz/Hand\tnet/minecraft/zz/Base\t-\t-\t-",
+            "C\t1057\tnet/minecraft/zz/Hand\tnet/minecraft/zz/Base\tnet/minecraft/zz/Shape,net/minecraft/zz/Lost\t-\t-",
+            // 손 shim 에 빠진 인터페이스: Shape 는 추상 메서드가 모두 있어 더하고, Lost 는 하나가 손 상위에도 없어 안 더한다
+            "C\t1537\tnet/minecraft/zz/Shape\tjava/lang/Object\t-\t-\t-",
+            "M\t1025\tnet/minecraft/zz/Shape\tkept\t()I\t-",
+            "M\t1025\tnet/minecraft/zz/Shape\tinh\t()I\t-",
+            "C\t1537\tnet/minecraft/zz/Lost\tjava/lang/Object\t-\t-\t-",
+            "M\t1025\tnet/minecraft/zz/Lost\tnowhere\t()I\t-",
             "F\t25\tnet/minecraft/zz/Hand\tLIMIT\tI\t-",
             "F\t25\tnet/minecraft/zz/Hand\tINSTANCE\tLnet/minecraft/zz/Hand;\t-",
             "F\t2\tnet/minecraft/zz/Hand\tcount\tI\t-",
@@ -89,14 +95,14 @@ class ShellMergeTest {
         return dir;
     }
 
-    private record Run(FullShells g, ShellMerge merge, Map<String, byte[]> merged, Path compat) {}
+    private record Run(FullShells g, ShellMerge merge, Map<String, byte[]> merged, Path compat, Map<String, byte[]> shells) {}
 
     private Run run() throws Exception {
         Path compat = hand();
         FullShells g = new FullShells(table(PAPER), table(EMPTY), table(EMPTY), new FullShells.Existing(List.of(compat)));
-        g.generate();
+        Map<String, byte[]> shells = g.generate();
         ShellMerge m = new ShellMerge(g, FullShells.Existing.classesIn(compat));
-        return new Run(g, m, m.merge(), compat);
+        return new Run(g, m, m.merge(), compat, shells);
     }
 
     @Test
@@ -124,7 +130,9 @@ class ShellMergeTest {
     void mergedClassesLoadAndBehave() throws Exception {
         Run r = run();
         Path out = tmp.resolve("shells");
-        for (Map.Entry<String, byte[]> e : r.merged().entrySet()) {
+        Map<String, byte[]> all = new java.util.TreeMap<>(r.shells());
+        all.putAll(r.merged());
+        for (Map.Entry<String, byte[]> e : all.entrySet()) {
             Path p = out.resolve(e.getKey() + ".class");
             Files.createDirectories(p.getParent());
             Files.write(p, e.getValue());
@@ -135,6 +143,8 @@ class ShellMergeTest {
             Object h = hand.getConstructor().newInstance();
             assertEquals(5, hand.getMethod("kept").invoke(h), "원래 멤버는 그대로 돈다");
             assertEquals(11, hand.getMethod("inh").invoke(h), "상위의 inh 를 가리지 않는다");
+            assertEquals(List.of("net.minecraft.zz.Shape"), java.util.Arrays.stream(hand.getInterfaces()).map(Class::getName).toList(), "Paper 가 구현하는 인터페이스를 더한다");
+            assertEquals(5, hand.getInterfaces()[0].getMethod("kept").invoke(h));
             assertEquals(7, hand.getField("LIMIT").getInt(null), "상수는 값 그대로");
             assertFalse(hasField(hand, "count"), "인스턴스 필드는 넣지 않는다(색인만)");
 

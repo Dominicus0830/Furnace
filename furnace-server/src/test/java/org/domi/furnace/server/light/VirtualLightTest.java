@@ -161,7 +161,7 @@ class VirtualLightTest {
         l.broadcastChanges();
         LightUpdate u = l.light.stream().filter(p -> p.chunkX() == 0 && p.chunkZ() == 0).findFirst().orElseThrow();
         int idx = (-40 >> 4) - (l.minBuildHeight() >> 4) + 1;
-        assertNotEquals(0, u.blockMask() & 1L << idx);
+        assertTrue(u.blockMask().get(idx));
     }
 
     @Test

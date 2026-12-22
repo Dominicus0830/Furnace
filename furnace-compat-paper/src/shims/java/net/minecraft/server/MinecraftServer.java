@@ -233,16 +233,11 @@ class MinecraftServer {
     private final net.minecraft.server.network.ServerConnectionListener connection = new net.minecraft.server.network.ServerConnectionListener();
 
     /**
-     * 서버 접속 수신(N3 2단계, 패킷 라이브러리가 소켓 채널 목록을 읽는 자리). 지금은 채널 목록이 비어 있다.
-     * 플러그인이 여기 들어오면 패킷 파이프라인에 끼어들려는 것이므로, 아직 가로채기·보내기가 이어지지 않았음을 한 번 알린다.
+     * 서버 접속 수신(패킷 라이브러리가 소켓 채널 목록을 읽는 자리).
      */
     public net.minecraft.server.network.ServerConnectionListener getConnection() {
-        warnPipelineNotBridged();
+        org.domi.furnace.compat.nms.ServerChannels.install();   // 이 객체는 하나뿐이고 서버는 새로 뜰 수 있다(시험) — 지금 서버에 건다
         return connection;
-    }
-
-    private static void warnPipelineNotBridged() {
-        org.domi.furnace.compat.nms.NmsCaller.warnOnce("pipeline", "compat.pipeline-not-bridged");
     }
 
     /** 바닐라 서버 버전 이름(1.21.1). */
@@ -292,6 +287,9 @@ class MinecraftServer {
 
     /** 바닐라: 혼자 하기 주인 프로필이 있는가 — 전용 서버는 없다. */
     public boolean isSingleplayer() { return false; }
+
+    /** 바닐라: 기본은 거짓, 전용 서버는 server.properties 의 debug 값. */
+    public boolean isDebugging() { return false; }
 
     /** 바닐라: 잠수 시간(분, 0 = 끔) — Furnace 서버의 server.properties 값. */
     public int getPlayerIdleTimeout() { return CraftServer.INSTANCE.getIdleTimeout(); }

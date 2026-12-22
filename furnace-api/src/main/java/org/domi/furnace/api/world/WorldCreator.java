@@ -89,6 +89,7 @@ public record WorldCreator(String name, String key, WorldEnvironment environment
         }
         key = full("key", key == null ? "minecraft:" + name.toLowerCase(Locale.ROOT) : key);
         Objects.requireNonNull(environment, "environment");
+        if (environment == WorldEnvironment.CUSTOM) throw new IllegalArgumentException("a CUSTOM world comes from a data pack and cannot be created");
         Objects.requireNonNull(generator, "generator");
         if ((generator == WorldGenerator.LARGE_BIOMES || generator == WorldGenerator.AMPLIFIED || generator == WorldGenerator.SINGLE_BIOME_SURFACE
                 || generator == WorldGenerator.DEBUG_ALL_BLOCK_STATES) && environment != WorldEnvironment.NORMAL) {
@@ -204,7 +205,7 @@ public record WorldCreator(String name, String key, WorldEnvironment environment
 
         /**
          * 바이옴 공급자(T-210 — CraftBukkit CustomWorldChunkManager 와 같은 자리). 노이즈 생성기(DEFAULT·LARGE_BIOMES·AMPLIFIED·
-         * SINGLE_BIOME_SURFACE, 모든 환경)와 오버월드 높이의 FLAT 만 받는다. 공급자 객체는 저장되지 않고 이름만 level.dat 에 남아,
+         * SINGLE_BIOME_SURFACE, 모든 환경)와 FLAT 만 받는다. 공급자 객체는 저장되지 않고 이름만 level.dat 에 남아,
          * 서버가 스스로 다시 열 때(worlds.autoload·/worlds load)는 공급자를 다시 줄 때까지 열지 않는다. null 이면 공급자와 표시를 지운다.
          */
         public Builder biomeProvider(org.domi.furnace.api.worldgen.BiomeProvider provider) {

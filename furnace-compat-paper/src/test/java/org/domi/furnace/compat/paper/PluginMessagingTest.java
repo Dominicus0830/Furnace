@@ -320,6 +320,20 @@ class PluginMessagingTest {
             // PlayerRegisterChannelEvent 만 받는 처리기에는 거둔 이벤트가 오지 않는다
             assertEquals(List.of("Modded mod:a", "Modded BungeeCord", "Modded mod:b"), MessagingPlugin.REGISTERED);
             assertEquals(Set.of("BungeeCord", "mod:b"), Bukkit.getPlayerExact("Modded").getListeningPluginChannels());
+
+            // CraftPlayer.addChannel·removeChannel: 클라이언트가 알리지 않은 채널을 플러그인이 넣는다(ViaVersion 이 반사로 부른다)
+            RecorderPlugin.SEEN.clear();
+            Player modded = Bukkit.getPlayerExact("Modded");
+            modded.getClass().getMethod("addChannel", String.class).invoke(modded, "vv:test");
+            modded.getClass().getMethod("addChannel", String.class).invoke(modded, "vv:test");
+            assertEquals(Set.of("BungeeCord", "mod:b", "vv:test"), modded.getListeningPluginChannels());
+            modded.getClass().getMethod("removeChannel", String.class).invoke(modded, "vv:test");
+            assertEquals(Set.of("BungeeCord", "mod:b"), modded.getListeningPluginChannels());
+            assertEquals(List.of("PlayerRegisterChannelEvent vv:test", "PlayerUnregisterChannelEvent vv:test"), RecorderPlugin.SEEN.stream()
+                    .filter(PlayerChannelEvent.class::isInstance).map(e -> e.getClass().getSimpleName() + " " + ((PlayerChannelEvent) e).getChannel()).toList());
+            for (int i = modded.getListeningPluginChannels().size(); i < 128; i++) modded.getClass().getMethod("addChannel", String.class).invoke(modded, "vv:c" + i);
+            var tooMany = assertThrows(java.lang.reflect.InvocationTargetException.class, () -> modded.getClass().getMethod("addChannel", String.class).invoke(modded, "vv:more"));
+            assertEquals(IllegalStateException.class, tooMany.getCause().getClass());
         }
     }
 }

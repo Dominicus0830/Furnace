@@ -32,6 +32,12 @@ public final class AdventureBridge {
         return Sound.sound(s.name().asString(), source(s.source()), s.volume(), s.pitch());
     }
 
+    /** Furnace 소리 → Adventure 소리. null 이면 null. */
+    public static net.kyori.adventure.sound.Sound sound(Sound s) {
+        return s == null ? null : net.kyori.adventure.sound.Sound.sound(net.kyori.adventure.key.Key.key(s.key()),
+                net.kyori.adventure.sound.Sound.Source.valueOf(s.source().name()), s.volume(), s.pitch());
+    }
+
     /** Adventure 소리 분류 → Furnace 분류(이름이 같다 — 둘 다 바닐라 SoundSource). null 이면 null. */
     public static Sound.Source source(net.kyori.adventure.sound.Sound.Source s) {
         return s == null ? null : Sound.Source.valueOf(s.name());

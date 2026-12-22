@@ -27,6 +27,7 @@ public final class BukkitDefaultWorlds {
             case NORMAL -> World.Environment.NORMAL;
             case NETHER -> World.Environment.NETHER;
             case THE_END -> World.Environment.THE_END;
+            case CUSTOM -> World.Environment.CUSTOM;
         };
         // 생성기·공급자의 WorldInfo(CraftWorldInfo 자리): 서버가 붙이기 직전 prepare 로 채우고, 붙인 뒤에는 그 CraftWorld 를 따른다
         var info = BukkitBiomeProviders.worldInfo(r.worldName(), env, r.seed(), r.minY(), r.maxY());

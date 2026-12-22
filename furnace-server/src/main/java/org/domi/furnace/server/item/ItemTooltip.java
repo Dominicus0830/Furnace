@@ -90,10 +90,7 @@ public final class ItemTooltip {
             int n = componentCount(s);
             if (n > 0) list.add(Text.translatable("item.components", n).color(NamedTextColor.DARK_GRAY));
         }
-        // Item.isEnabled(level.enabledFeatures()): 1.21.1 에서 실험 기능 아이템은 가방뿐(minecraft:bundle)
-        if (player != null && item.equals("minecraft:bundle") && !org.domi.furnace.server.data.FeatureFlags.isEnabled(org.domi.furnace.server.data.FeatureFlags.BUNDLE)) {
-            list.add(Text.translatable("item.disabled").color(NamedTextColor.RED));
-        }
+        // Item.isEnabled(level.enabledFeatures()): 1.21.1 에는 요구 기능이 있는 아이템이 없어(Items 등록 전부 VANILLA_SET) "비활성화됨" 줄은 안 나온다
         return list;
     }
 

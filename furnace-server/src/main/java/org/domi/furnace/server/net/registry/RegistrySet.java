@@ -25,15 +25,33 @@ public final class RegistrySet {
     private final Map<String, Map<String, NbtCompound>> data;
     // 늦은 꼬리: 시작 뒤(첫 접속 전) 플러그인이 끝에 붙인 항목. 같은 뿌리에서 나온 세트가 모두 같은 꼬리를 본다.
     private final LateTail tail;
+    // 바닐라 core 항목의 내용(없으면 null) — minecraft:core 를 모른다고 답한 클라에게만 보낸다. 처음 쓸 때 만든다.
+    private final CoreData core;
 
-    private RegistrySet(Map<String, List<String>> registries) {
-        this(registries, Map.of(), new LateTail());
+    /** 바닐라 core 항목의 전송 데이터. 모르는 항목(바닐라 데이터를 읽지 못한 환경)은 null. */
+    @FunctionalInterface
+    public interface CoreData {
+        NbtCompound data(String registry, String entry);
     }
 
-    private RegistrySet(Map<String, List<String>> registries, Map<String, Map<String, NbtCompound>> data, LateTail tail) {
+    private RegistrySet(Map<String, List<String>> registries) {
+        this(registries, Map.of(), new LateTail(), null);
+    }
+
+    private RegistrySet(Map<String, List<String>> registries, Map<String, Map<String, NbtCompound>> data, LateTail tail, CoreData core) {
         this.registries = registries;
         this.data = data;
         this.tail = tail;
+        this.core = core;
+    }
+
+    /** 바닐라 core 항목의 내용을 단 세트(나머지는 그대로). */
+    public RegistrySet withCore(CoreData coreData) { return new RegistrySet(registries, data, tail, coreData); }
+
+    /** 바닐라 core 항목까지 포함한 전송 데이터(클라가 minecraft:core 를 모를 때). 구할 수 없으면 null. */
+    public NbtCompound fullData(String registry, String entry) {
+        NbtCompound d = data(registry, entry);
+        return d != null || core == null ? d : core.data(registry, entry);
     }
 
     /** 늦게 붙일 수 있는 레지스트리(Paper 에서 플러그인이 얼림을 풀고 넣는 바이옴 — Terra 등). */
@@ -99,7 +117,7 @@ public final class RegistrySet {
             list.add(e.entry());
             extraData.computeIfAbsent(e.registry(), k -> new LinkedHashMap<>()).put(e.entry(), e.data());
         }
-        return new RegistrySet(map, extraData, tail);
+        return new RegistrySet(map, extraData, tail, core);
     }
 
     private boolean tailHas(String registry, String entry) {
@@ -140,7 +158,7 @@ public final class RegistrySet {
         Map<String, Map<String, NbtCompound>> d = new LinkedHashMap<>(data);
         if (entryData == null || entryData.isEmpty()) d.remove(registry);
         else d.put(registry, Map.copyOf(entryData));
-        return new RegistrySet(r, d, tail);
+        return new RegistrySet(r, d, tail, core);
     }
 
     /** 데이터를 실어 보내는 엔트리가 하나라도 있는가(늦은 항목은 늘 데이터를 싣는다). */
