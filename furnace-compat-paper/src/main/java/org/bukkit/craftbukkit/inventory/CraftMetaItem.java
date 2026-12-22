@@ -71,6 +71,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
         if (w.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) flags.add(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
         DyedColor dye = w.get(ItemComponents.DYED_COLOR);
         if (dye != null && !dye.showInTooltip()) flags.add(ItemFlag.HIDE_DYE);
+        CraftMetaEnchantedBook.flagsOf(w, flags);
         if (!adventureShows(w, "minecraft:can_break")) flags.add(ItemFlag.HIDE_DESTROYS);
         if (!adventureShows(w, "minecraft:can_place_on")) flags.add(ItemFlag.HIDE_PLACED_ON);
         return create(kind, w, flags, new ItemPdc(stack.persistentData()));
@@ -110,6 +111,16 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
         if (kind == MetaKind.WRITABLE_BOOK) return new CraftMetaBook(work, flags, pdc);
         if (kind == MetaKind.WRITTEN_BOOK) return new CraftMetaBookSigned(work, flags, pdc);
         if (kind == MetaKind.KNOWLEDGE_BOOK) return new CraftMetaKnowledgeBook(work, flags, pdc);
+        if (kind == MetaKind.ENCHANTED) return new CraftMetaEnchantedBook(work, flags, pdc);
+        if (kind == MetaKind.BUNDLE) return new CraftMetaBundle(work, flags, pdc);
+        if (kind == MetaKind.COMPASS) return new CraftMetaCompass(work, flags, pdc);
+        if (kind == MetaKind.CROSSBOW) return new CraftMetaCrossbow(work, flags, pdc);
+        if (kind == MetaKind.SUSPICIOUS_STEW) return new CraftMetaSuspiciousStew(work, flags, pdc);
+        if (kind == MetaKind.SPAWN_EGG) return new CraftMetaSpawnEgg(work, flags, pdc);
+        if (kind == MetaKind.TROPICAL_FISH_BUCKET) return new CraftMetaTropicalFishBucket(work, flags, pdc);
+        if (kind == MetaKind.AXOLOTL_BUCKET) return new CraftMetaAxolotlBucket(work, flags, pdc);
+        if (kind == MetaKind.OMINOUS_BOTTLE) return new CraftMetaOminousBottle(work, flags, pdc);
+        if (kind == MetaKind.MUSIC_INSTRUMENT) return new CraftMetaMusicInstrument(work, flags, pdc);
         return new CraftMetaItem(work, flags, pdc);
     }
 
