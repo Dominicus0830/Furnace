@@ -1526,7 +1526,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                 }
                 // 바닐라 btn.aw 오프셋 487~512: 눈이 물에 잠긴 승객은 탈것이 dismounts_underwater(말·돼지·거미 등)면 내린다
                 Entity v = vehicle();
-                if (v != null && v.dismountsUnderwaterEntry()) stopRiding();
+                if (v != null && v.dismountsUnderwaterEntry()) dismount(this, org.domi.furnace.api.event.entity.DismountReason.UNDERWATER);
             } else if (getAirSupply() < maxAirSupplyNow()) {
                 setAirSupply(increaseAirSupply(getAirSupply()));
             }
@@ -1912,7 +1912,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** startSleeping: 타고 있으면 내리고, 침대를 점유 상태로, 자는 자세, 침대 위(0.5, 0.6875, 0.5)로 옮기고 멈춘다. */
     public void startSleeping(org.domi.furnace.server.block.Pos pos) {
-        if (isPassenger()) stopRiding();
+        if (isPassenger()) dismount(this, org.domi.furnace.api.event.entity.DismountReason.SLEEP);
         int st = level.getBlockState(pos);
         if (B.isTag(st, "minecraft:beds")) level.setBlock(pos, B.prop("occupied").with(st, true), 3, 512);
         setPose(POSE_SLEEPING);

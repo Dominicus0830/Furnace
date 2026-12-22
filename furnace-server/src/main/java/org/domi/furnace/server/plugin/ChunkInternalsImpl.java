@@ -1120,7 +1120,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     if (r.vehicle() instanceof PlayerHandle) throw new IllegalArgumentException("riding a player is not supported");
                     return sp.startRiding(org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Entity.class), r.force());
                 }
-                if (edit instanceof EntityEdit.StopRiding) sp.stopRiding();   // 플레이어는 탈것이 될 수 없어 승객이 없다 — ejectPassengers 는 할 일이 없다
+                if (edit instanceof EntityEdit.StopRiding) org.domi.furnace.server.entity.Entity.dismount(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);   // 플레이어는 탈것이 될 수 없어 승객이 없다 — ejectPassengers 는 할 일이 없다
                 return null;
             }
             if (edit instanceof EntityEdit.OnCooldowns cd) {   // 아이템 재사용 대기 표(ItemCooldowns 보기)
@@ -1168,8 +1168,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var v = org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Entity.class);
                 return e.startRiding(v, r.force());
             }
-            case EntityEdit.StopRiding s -> e.stopRiding();
-            case EntityEdit.EjectPassengers s -> e.ejectPassengers();
+            case EntityEdit.StopRiding s -> org.domi.furnace.server.entity.Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
+            case EntityEdit.EjectPassengers s -> e.ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
             case EntityEdit.ClearContent s -> {
                 // 바닐라 ContainerEntity#clearChestVehicleContent: unpackChestVehicleLootTable(null) 뒤 칸 비우기
                 if (!(e instanceof org.domi.furnace.server.entity.ContainerEntity ce)) throw new IllegalArgumentException("not a container entity: " + e);

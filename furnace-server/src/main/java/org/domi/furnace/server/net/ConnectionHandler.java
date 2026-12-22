@@ -5256,6 +5256,21 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             saveOnLine(p);
             world.playerOffline(p.entityId());   // adopt 전에 끊긴 경우에도 접속자 집합에서 즉시 제거(누수 방지, 관찰자는 다음 틱에 탭 제거)
         }
+        fireConnectionClose(ctx, p != null, quit);
+    }
+
+    /** Paper PlayerConnectionCloseEvent: 인증을 마친 연결만(PlayerQuitEvent 뒤). */
+    private void fireConnectionClose(ChannelHandlerContext ctx, boolean joined, org.domi.furnace.api.net.QuitReason quit) {
+        org.domi.furnace.server.ServerCore core = login.core;
+        if (core == null || playerUuid == null
+                || !core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerConnectionCloseEvent.class)) return;
+        java.net.InetAddress addr = clientAddress(ctx) instanceof java.net.InetSocketAddress isa ? isa.getAddress() : null;
+        var phase = switch (state) {
+            case CONFIGURATION -> org.domi.furnace.api.net.ConnectionPhase.CONFIGURATION;
+            case PLAY -> org.domi.furnace.api.net.ConnectionPhase.PLAY;
+            default -> org.domi.furnace.api.net.ConnectionPhase.LOGIN;
+        };
+        core.events().call(new org.domi.furnace.api.event.player.PlayerConnectionCloseEvent(playerName, playerUuid, addr, phase, joined, quit));
     }
 
     /** 퇴장 저장이 인벤토리 줄에서 이만큼 안에 돌지 않으면(그 region 이 멈췄다) 아무 스레드에서나 뜬다. */

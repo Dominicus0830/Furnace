@@ -336,7 +336,7 @@ public final class RangedWeapons {
             if (!crossbow && !level.gameEvents().entityShootBow(p, weapon, ammo, proj, hand, speed)) return SHOT_CANCELLED;
             if (!level.addFreshEntity(proj)) continue;   // 플러그인이 발사를 취소: 이 발은 내구도도 쓰지 않는다
             launched++;
-            BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), crossbow && isFirework(ammo) ? 3 : 1);
+            BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), crossbow && isFirework(ammo) ? 3 : 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON, null);
             if (actor.itemInHand(hand).isEmpty()) break;
         }
         return launched;

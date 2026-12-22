@@ -609,6 +609,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     @Override public void setDismountForced(boolean forced) { dismountForced = forced; }
 
+    private org.domi.furnace.api.event.entity.DismountReason dismountReason;
+
+    @Override public org.domi.furnace.api.event.entity.DismountReason dismountReason() { return dismountReason; }
+
+    @Override public void setDismountReason(org.domi.furnace.api.event.entity.DismountReason reason) { dismountReason = reason; }
+
     /** ServerPlayer.stopRiding → LivingEntity.dismountVehicle → ServerPlayer.dismountTo(연결이 순간이동시킨다). */
     @Override
     public void stopRiding() {
@@ -744,7 +750,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public void rideTick() {
         double ox = x, oy = y, oz = z;   // ServerPlayer.rideTick: 전후 위치 차로 탑승 거리 통계
         if (sneaking && vehicle != null) {
-            stopRiding();
+            Entity.dismount(this, org.domi.furnace.api.event.entity.DismountReason.SNEAK);
             sneaking = false;
             return;
         }
@@ -1454,15 +1460,19 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /**
      * Player.hurtArmor → doHurtEquipment: 방어구(ArmorItem)마다 max(1, 피해/4) 내구도를 깎고 다 닳으면 부서진다(entity_event 49..52).
-     * TODO(내구성 인챈트·불 저항 아이템).
+     * TODO(불 저항 아이템).
      */
-    public void hurtArmor(float amount) { hurtEquipment(amount, 0, 3); }
+    public void hurtArmor(float amount) { hurtArmor(amount, null); }
+
+    public void hurtArmor(float amount, Object attacker) { hurtEquipment(amount, 0, 3, attacker); }
 
     /** Player.hurtHelmet(cmx.c) → doHurtEquipment(HEAD): 투구만 깎는다(떨어지는 모루·블록·종유석 — #damages_helmet). */
-    public void hurtHelmet(float amount) { hurtEquipment(amount, 0, 0); }
+    public void hurtHelmet(float amount) { hurtHelmet(amount, null); }
+
+    public void hurtHelmet(float amount, Object attacker) { hurtEquipment(amount, 0, 0, attacker); }
 
     /** doHurtEquipment: 방어구 칸 first..last(0 머리 .. 3 발) 중 방어구가 max(1, 피해/4) 내구도를 잃는다. */
-    private void hurtEquipment(float amount, int first, int last) {
+    private void hurtEquipment(float amount, int first, int last, Object attacker) {
         if (amount <= 0.0F) return;   // Inventory.hurtArmor: 피해 0(방패로 막음)이면 그대로
         amount /= 4.0F;
         if (amount < 1.0F) amount = 1.0F;
@@ -1473,15 +1483,17 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
             String name = stack.isEmpty() ? "" : org.domi.furnace.server.item.ItemTools.itemName(stack);
             boolean armorItem = name.endsWith("_helmet") || name.endsWith("_chestplate") || name.endsWith("_leggings") || name.endsWith("_boots");
             if (!armorItem || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
-            int nd = org.domi.furnace.server.item.ItemTools.damage(stack) + n;
-            AdvTriggers.durability(this, stack, nd);
-            if (nd >= org.domi.furnace.server.item.ItemTools.maxDamage(stack)) {
-                inventory.set(ws, ItemStack.EMPTY);
+            // ItemStack.hurtAndBreak: 내구성 인챈트 확률(레벨 난수)·PlayerItemDamageEvent·PlayerItemBreakEvent
+            boolean[] broke = {false};
+            ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);
+            if (result == stack) continue;
+            int nd = broke[0] ? org.domi.furnace.server.item.ItemTools.damage(stack) + n : org.domi.furnace.server.item.ItemTools.damage(result);
+            AdvTriggers.durability(this, stack, broke[0] ? Math.max(nd, org.domi.furnace.server.item.ItemTools.maxDamage(stack)) : nd);
+            inventory.set(ws, result);
+            if (broke[0]) {
                 var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(entityId, (byte) (49 + i));
                 send(ev);
                 vitals.broadcastToTrackers(ev);
-            } else {
-                inventory.set(ws, org.domi.furnace.server.item.ItemTools.withDamage(stack, nd));
             }
         }
     }
@@ -2951,7 +2963,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
             ih.closeContainerFromAnyThread(open, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.TELEPORT);
         }
         Runnable go = () -> {
-            if (!retainVehicle && vehicle != null) stopRiding();
+            if (!retainVehicle && vehicle != null) Entity.dismount(this, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
             relativeCorrectTo(x, y, z, yaw, pitch, rel);
         };
         if (vehicle != null && !retainVehicle) runOnOwner(go);
@@ -3090,7 +3102,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** CraftPlayer#teleport 의 탈것 내리기·깨우기(소유 region 스레드). */
     public void leaveSeatsForTeleport() {
-        if (vehicle != null) stopRiding();
+        if (vehicle != null) Entity.dismount(this, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
         if (sleepingPos != null) PlayerSleeping.stopSleepInBed(this, currentLevel, true, true);
     }
 

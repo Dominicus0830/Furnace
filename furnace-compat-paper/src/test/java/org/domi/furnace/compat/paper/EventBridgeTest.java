@@ -249,11 +249,17 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.block.BrewingStartEvent.class, () -> new org.domi.furnace.api.event.inventory.BrewingStartEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:nether_wart"), 400));
             // 이 시험 서버엔 레시피 데이터가 없어 레시피 조회를 바꿔 끼운다
-            InventoryResultMappings.recipeLookup = id -> CompatRecipes.toBukkit(id, new org.domi.furnace.api.recipe.Recipe.Cooking(
+            InventoryResultMappings.recipeLookup = id -> CompatRecipes.toBukkit(id, id.endsWith("planks") ? new org.domi.furnace.api.recipe.Recipe.Shapeless("",
+                    org.domi.furnace.api.recipe.RecipeCategory.MISC, List.of(org.domi.furnace.api.recipe.RecipeChoice.item("oak_log")),
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:oak_planks")) : new org.domi.furnace.api.recipe.Recipe.Cooking(
                     id.contains("campfire") ? org.domi.furnace.api.recipe.Recipe.CookingKind.CAMPFIRE : org.domi.furnace.api.recipe.Recipe.CookingKind.SMOKING,
                     org.domi.furnace.api.recipe.RecipeChoice.item("beef"), org.domi.furnace.api.item.ItemStack.of("minecraft:cooked_beef"), 0.35f));
             fire.put(org.bukkit.event.inventory.FurnaceStartSmeltEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceStartSmeltEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_smoking", 100));
+            fire.put(org.bukkit.event.block.CrafterCraftEvent.class, () -> new org.domi.furnace.api.event.block.CrafterCraftEvent(w, bp, "minecraft:oak_planks",
+                    new org.domi.furnace.api.item.ItemStack[0], org.domi.furnace.api.item.ItemStack.of("minecraft:oak_planks")));
+            fire.put(com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent.class, () -> new org.domi.furnace.api.event.player.PlayerConnectionCloseEvent("Dana",
+                    p.uniqueId(), null, org.domi.furnace.api.net.ConnectionPhase.PLAY, true, org.domi.furnace.api.net.QuitReason.DISCONNECTED));
             fire.put(org.bukkit.event.entity.SheepDyeWoolEvent.class, () -> new org.domi.furnace.api.event.entity.SheepDyeWoolEvent(sheep, p, 1));
             fire.put(com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTeleportEndGatewayEvent(p, p.location(), p.location(), gwPos));
             var launchSnow = server.await(server.overworld().spawnEntity("minecraft:snowball", p.location()));

@@ -1165,6 +1165,9 @@ final class Mappings {
     }
 
     private static void registerLogin() {
+        // Paper PlayerConnectionCloseEvent: 인증을 마친 연결이 닫힘(연결 스레드)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerConnectionCloseEvent.class, com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(f.uniqueId(), f.name(), f.address(), true), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.class, org.bukkit.event.player.AsyncPlayerPreLoginEvent.class,
                 f -> new org.bukkit.event.player.AsyncPlayerPreLoginEvent(f.name(), f.address(), f.address(), f.uniqueId(),
                         f.connection() != null && f.connection().isTransferred(), org.bukkit.Bukkit.createProfile(f.uniqueId(), f.name()), hostname(f.connection())),

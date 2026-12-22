@@ -240,6 +240,28 @@ class LoginPhaseEventsTest {
         assertEquals(List.of("Steve"), later, "취소된 연결은 로그인 단계 이벤트까지 가지 않는다");
     }
 
+    @Test
+    void connectionCloseFiresForLoginAndPlayConnections() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.PlayerConnectionCloseEvent.class, e -> log.add(e.name() + ":" + e.phase() + ":" + e.joined()));
+        try (TestClient c = TestClient.open(port)) {   // 핸드셰이크만 하고 끊긴 연결은 인증 전이라 부르지 않는다
+            handshake(c, "localhost", 25565);
+        }
+        try (TestClient c = TestClient.open(port)) {
+            handshake(c, "localhost", 25565);
+            c.write(0x00, b -> { Types.writeString(b, "Early"); Types.writeUuid(b, new UUID(0, 0)); });
+            c.await(0x02);
+        }
+        for (int i = 0; i < 500 && log.size() < 1; i++) Thread.sleep(20);
+        try (TestClient c = TestClient.open(port)) {
+            handshake(c, "localhost", 25565);
+            login(c, "Full");
+            awaitPlayer("Full");
+        }
+        for (int i = 0; i < 500 && log.size() < 2; i++) Thread.sleep(20);
+        assertEquals(List.of("Early:LOGIN:false", "Full:PLAY:true"), log);
+    }
+
     /** 종료 중(접속 이벤트 실행기가 닫힘)에 사전 로그인까지 온 연결은 "Server closed" 로 끊긴다(#402 검토 O1). */
     @Test
     void preLoginAfterLoginEventPoolClosedDisconnectsWithServerClosed() throws Exception {

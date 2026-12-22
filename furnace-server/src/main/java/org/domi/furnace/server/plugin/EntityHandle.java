@@ -319,7 +319,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         var t = events.entityTeleport(cur, new GameEvents.TeleportTarget(to.world(), to.x(), to.y(), to.z(), to.yaw(), to.pitch()));
         if (t == null) return false;
         if (t.dimension().equals(here)) {
-            if (!retainVehicle && cur.vehicle() != null) cur.stopRiding();
+            if (!retainVehicle && cur.vehicle() != null) org.domi.furnace.server.entity.Entity.dismount(cur, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
             cur.moveTo(t.x(), t.y(), t.z(), t.yaw(), t.pitch());
             cur.setDeltaMovement(0.0, 0.0, 0.0);   // Paper moveTo 처럼 텔레포트하면 속도를 지운다
             if (cur instanceof LivingEntity le) le.setYHeadRot(t.yaw());   // SPIGOT-619: 머리 방향도 맞춘다
@@ -330,7 +330,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
             return true;
         }
         if (host.core().world(t.dimension()) == null) return false;
-        if (cur.vehicle() != null) cur.stopRiding();
+        if (cur.vehicle() != null) org.domi.furnace.server.entity.Entity.dismount(cur, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
         if (!cur.isAlive()) {   // Paper changeDimension 맨 앞: 죽는 중이면 null(옮기지 않음) — teleport 는 true
             done.run();
             return true;

@@ -1036,14 +1036,14 @@ public final class PlayerVitals {
         if (isInvulnerableTo(type)) return false;
         float resisted = (float) -m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE];
         if (m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE] < 0.0) queueDamageStat("minecraft:damage_resisted", resisted);
-        if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) player.hurtHelmet(f);
+        if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) player.hurtHelmet(f, causing);
         if (!type.bypassesArmor()) {
             player.hurtArmor((float) (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] + m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING]
-                    + m[org.domi.furnace.api.event.entity.DamagePreview.HARD_HAT]));
+                    + m[org.domi.furnace.api.event.entity.DamagePreview.HARD_HAT]), causing);
         }
         double blocking = m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING];
         if (blocking < 0.0 && shield != null) {
-            Shields.hurtCurrentlyUsedShield(player, (float) -blocking, shield.level());
+            Shields.hurtCurrentlyUsedShield(player, (float) -blocking, shield.level(), causing);
             if (shield.directLiving() && shield.attacker() != null && distanceSqr(shield.attacker()) <= 40000.0) Shields.blockUsingShield(player, shield.attacker());
         }
         float absorbed = (float) -m[org.domi.furnace.api.event.entity.DamagePreview.ABSORPTION];
@@ -1735,7 +1735,7 @@ public final class PlayerVitals {
                     // 바닐라 LivingEntity.baseTick(btn.aw 487~512): 눈이 물에 잠긴 승객은 탈것이 dismounts_underwater 면 내린다(숨 피해 뒤)
                     after.add(() -> {
                         Entity v = player.vehicle();
-                        if (v != null && v.dismountsUnderwaterEntry()) player.stopRiding();
+                        if (v != null && v.dismountsUnderwaterEntry()) Entity.dismount(player, org.domi.furnace.api.event.entity.DismountReason.UNDERWATER);
                     });
                 } else if (air < maxAir) {
                     air = Math.min(air + 4, maxAir);

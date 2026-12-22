@@ -11,6 +11,7 @@ public final class EntityDismountEvent extends EntityEvent implements Cancellabl
 
     private final Entity dismounted;
     private final boolean cancellable;
+    private final DismountReason reason;
     private boolean cancelled;
 
     @Override
@@ -20,13 +21,21 @@ public final class EntityDismountEvent extends EntityEvent implements Cancellabl
     public void setCancelled(boolean cancelled) { this.cancelled = cancelled; }
 
     public EntityDismountEvent(Entity entity, Entity dismounted, boolean cancellable) {
+        this(entity, dismounted, cancellable, DismountReason.OTHER);
+    }
+
+    public EntityDismountEvent(Entity entity, Entity dismounted, boolean cancellable, DismountReason reason) {
         super(entity);
+        this.reason = reason;
         this.dismounted = dismounted;
         this.cancellable = cancellable;
     }
 
     /** 내리게 될 탈것. */
     public Entity dismounted() { return dismounted; }
+
+    /** 내리게 된 까닭. */
+    public DismountReason reason() { return reason; }
 
     /** false 면 취소해도 소용없다. */
     public boolean isCancellable() { return cancellable; }

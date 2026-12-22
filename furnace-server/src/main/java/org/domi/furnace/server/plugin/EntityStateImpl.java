@@ -269,21 +269,21 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (!writable()) return false;
         Rider r = rider(passenger);
         if (r == null || r.vehicle() != e) return false;
-        r.stopRiding();
+        org.domi.furnace.server.entity.Entity.dismount(r, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
         return true;
     }
 
     @Override
     public boolean ejectPassengers() {
         if (!writable() || !e.isVehicle()) return false;
-        e.ejectPassengers();
+        e.ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
         return true;
     }
 
     @Override
     public boolean leaveVehicle() {
         if (!writable() || e.vehicle() == null) return false;
-        e.stopRiding();
+        org.domi.furnace.server.entity.Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
         return true;
     }
 
