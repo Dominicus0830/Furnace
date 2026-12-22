@@ -46,6 +46,7 @@ public final class ShimDemandProbe {
             if (tp.received(PacketTypes.Clientbound.SET_DEFAULT_SPAWN_POSITION).size() <= spawn) out.add("no spawn packet");
             var got = tp.received(PacketTypes.Clientbound.GAME_EVENT);
             if (got.size() <= events) out.add("no game event packet");
+            definitions(out);
             java.lang.reflect.Method tick = sp.connection.getClass().getMethod("tick");
             server.onRegion(at, () -> {
                 try {
@@ -63,5 +64,23 @@ public final class ShimDemandProbe {
             server.close();
         }
         return out;
+    }
+
+    /** 아이템·블록 정의에서 오는 읽기 값(전체 껍데기의 Paper 몸통이 읽는 칸). */
+    private static void definitions(List<String> out) throws Exception {
+        Object wolf = item("WOLF_ARMOR"), egg = item("COW_SPAWN_EGG");
+        check(out, "armor body", "CANINE", wolf.getClass().getMethod("getBodyType").invoke(wolf).toString());
+        var byId = egg.getClass().getMethod("byId", Class.forName("net.minecraft.world.entity.EntityType"));
+        Object cow = Class.forName("net.minecraft.world.entity.EntityType").getField("COW").get(null);
+        check(out, "spawn egg by type", egg, byId.invoke(null, cow));
+        check(out, "minecart type", "HOPPER", org.domi.furnace.compat.nms.NmsItemFields.minecartType((net.minecraft.world.item.Item) item("HOPPER_MINECART")).toString());
+        check(out, "banner tag", "minecraft:pattern_item/flower",
+                org.domi.furnace.compat.nms.NmsItemFields.bannerPattern((net.minecraft.world.item.Item) item("FLOWER_BANNER_PATTERN")).location().toString());
+    }
+
+    private static Object item(String name) throws Exception { return Class.forName("net.minecraft.world.item.Items").getField(name).get(null); }
+
+    private static void check(List<String> out, String what, Object want, Object got) {
+        if (!java.util.Objects.equals(want, got)) out.add(what + ": expected " + want + " but was " + got);
     }
 }

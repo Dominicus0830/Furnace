@@ -49,6 +49,22 @@ class net.minecraft.world.level.block.GrowingPlantBlock
 # 3차(12-05): 블록 정의 인자(서버 블록 정의 보고서)·생성자 상수(Paper 바이트코드로 확인)
 class net.minecraft.world.level.block.GrowingPlantHeadBlock
   growPerTickProbability:D => NmsBlockFields.growPerTickProbability pure
+ref net.minecraft.world.level.block.MultifaceSpreader
+  <init>(Lnet/minecraft/world/level/block/MultifaceBlock;)V
+ref net.minecraft.world.level.block.state.pattern.BlockPattern
+class net.minecraft.world.level.block.GlowLichenBlock
+  spreader:Lnet/minecraft/world/level/block/MultifaceSpreader; => NmsBlockFields.lichenSpreader pure
+# 게으른 블록 무늬: Paper 도 처음엔 null 이고 getOrCreate… 가 짜 넣는다(쓰는 곳이 모두 Paper 몸통)
+class net.minecraft.world.level.block.CarvedPumpkinBlock
+  snowGolemBase:Lnet/minecraft/world/level/block/state/pattern/BlockPattern;
+  snowGolemFull:Lnet/minecraft/world/level/block/state/pattern/BlockPattern;
+  ironGolemBase:Lnet/minecraft/world/level/block/state/pattern/BlockPattern;
+  ironGolemFull:Lnet/minecraft/world/level/block/state/pattern/BlockPattern;
+class net.minecraft.world.level.block.WitherSkullBlock
+  witherPatternFull = null
+  witherPatternBase = null
+class net.minecraft.world.level.block.EndPortalFrameBlock
+  portalShape = null
 class net.minecraft.world.level.block.AbstractBannerBlock
   color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
 class net.minecraft.world.level.block.ShulkerBoxBlock

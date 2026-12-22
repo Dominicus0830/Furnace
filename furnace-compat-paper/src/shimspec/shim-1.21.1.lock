@@ -3149,6 +3149,16 @@ F	net/minecraft/world/entity/vehicle/AbstractMinecart	onRails	Z	2	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecart	slowWhenEmpty	Z	1	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecart	targetDeltaMovement	Lnet/minecraft/world/phys/Vec3;	2	-
 M	net/minecraft/world/entity/vehicle/AbstractMinecart	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/vehicle/AbstractMinecart$Type	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/entity/vehicle/AbstractMinecart$Type
+E	net/minecraft/world/entity/vehicle/AbstractMinecart$Type	7
+F	net/minecraft/world/entity/vehicle/AbstractMinecart$Type	CHEST	Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type;	16409	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart$Type	COMMAND_BLOCK	Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type;	16409	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart$Type	FURNACE	Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type;	16409	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart$Type	HOPPER	Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type;	16409	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart$Type	RIDEABLE	Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type;	16409	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart$Type	SPAWNER	Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type;	16409	-
+F	net/minecraft/world/entity/vehicle/AbstractMinecart$Type	TNT	Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type;	16409	-
 C	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	1057	net/minecraft/world/entity/vehicle/AbstractMinecart	net/minecraft/world/entity/vehicle/ContainerEntity	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	lootTableSeed	J	1	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	lootableData	Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	16	-
@@ -3278,6 +3288,12 @@ C	net/minecraft/world/inventory/StonecutterMenu	33	net/minecraft/world/inventory
 C	net/minecraft/world/item/AirItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/AirItem	block	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/item/AnimalArmorItem	33	net/minecraft/world/item/ArmorItem	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/AnimalArmorItem	bodyType	Lnet/minecraft/world/item/AnimalArmorItem$BodyType;	18	-
+C	net/minecraft/world/item/AnimalArmorItem$BodyType	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/item/AnimalArmorItem$BodyType;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/item/AnimalArmorItem$BodyType
+E	net/minecraft/world/item/AnimalArmorItem$BodyType	2
+F	net/minecraft/world/item/AnimalArmorItem$BodyType	CANINE	Lnet/minecraft/world/item/AnimalArmorItem$BodyType;	16409	-
+F	net/minecraft/world/item/AnimalArmorItem$BodyType	EQUESTRIAN	Lnet/minecraft/world/item/AnimalArmorItem$BodyType;	16409	-
 C	net/minecraft/world/item/ArmorItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/ArmorItem	material	Lnet/minecraft/core/Holder;	20	-
 F	net/minecraft/world/item/ArmorItem	type	Lnet/minecraft/world/item/ArmorItem$Type;	20	-
@@ -3294,6 +3310,7 @@ C	net/minecraft/world/item/ArrowItem	33	net/minecraft/world/item/Item	net/minecr
 C	net/minecraft/world/item/AxeItem	33	net/minecraft/world/item/DiggerItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/BannerItem	33	net/minecraft/world/item/StandingAndWallBlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/BannerPatternItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/BannerPatternItem	bannerPattern	Lnet/minecraft/tags/TagKey;	18	-
 C	net/minecraft/world/item/BedItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/BlockItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/BlockItem	block	Lnet/minecraft/world/level/block/Block;	131090	-
@@ -3349,6 +3366,7 @@ R	net/minecraft/world/item/Instrument	soundEvent	Lnet/minecraft/core/Holder;	Lne
 R	net/minecraft/world/item/Instrument	useDuration	I	-
 R	net/minecraft/world/item/Instrument	range	F	-
 C	net/minecraft/world/item/InstrumentItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/InstrumentItem	instruments	Lnet/minecraft/tags/TagKey;	18	Lnet/minecraft/tags/TagKey<Lnet/minecraft/world/item/Instrument;>;
 C	net/minecraft/world/item/Item	33	java/lang/Object	net/minecraft/world/flag/FeatureElement,net/minecraft/world/level/ItemLike	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/Item	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/item/Item;>;
 F	net/minecraft/world/item/Item	craftingRemainingItem	Lnet/minecraft/world/item/Item;	18	-
@@ -3383,6 +3401,7 @@ C	net/minecraft/world/item/MaceItem	33	net/minecraft/world/item/Item	-	-	-	paper
 C	net/minecraft/world/item/MapItem	33	net/minecraft/world/item/ComplexItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/MilkBucketItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/MinecartItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/MinecartItem	type	Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type;	16	-
 C	net/minecraft/world/item/MobBucketItem	33	net/minecraft/world/item/BucketItem	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/MobBucketItem	type	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
 C	net/minecraft/world/item/NameTagItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -3409,7 +3428,9 @@ C	net/minecraft/world/item/SignItem	33	net/minecraft/world/item/StandingAndWallB
 C	net/minecraft/world/item/SmithingTemplateItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SnowballItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SolidBucketItem	33	net/minecraft/world/item/BlockItem	net/minecraft/world/item/DispensibleContainerItem	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/SolidBucketItem	placeSound	Lnet/minecraft/sounds/SoundEvent;	18	-
 C	net/minecraft/world/item/SpawnEggItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/SpawnEggItem	BY_ID	Ljava/util/Map;	26	Ljava/util/Map<Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/Mob;>;Lnet/minecraft/world/item/SpawnEggItem;>;
 F	net/minecraft/world/item/SpawnEggItem	defaultType	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
 C	net/minecraft/world/item/SpectralArrowItem	33	net/minecraft/world/item/ArrowItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SplashPotionItem	33	net/minecraft/world/item/ThrowablePotionItem	-	-	-	paper-server-1.21.1
@@ -3797,6 +3818,10 @@ C	net/minecraft/world/level/block/CarpetBlock	33	net/minecraft/world/level/block
 C	net/minecraft/world/level/block/CarrotBlock	33	net/minecraft/world/level/block/CropBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CartographyTableBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CarvedPumpkinBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/CarvedPumpkinBlock	ironGolemBase	Lnet/minecraft/world/level/block/state/pattern/BlockPattern;	2	-
+F	net/minecraft/world/level/block/CarvedPumpkinBlock	ironGolemFull	Lnet/minecraft/world/level/block/state/pattern/BlockPattern;	2	-
+F	net/minecraft/world/level/block/CarvedPumpkinBlock	snowGolemBase	Lnet/minecraft/world/level/block/state/pattern/BlockPattern;	2	-
+F	net/minecraft/world/level/block/CarvedPumpkinBlock	snowGolemFull	Lnet/minecraft/world/level/block/state/pattern/BlockPattern;	2	-
 C	net/minecraft/world/level/block/CauldronBlock	33	net/minecraft/world/level/block/AbstractCauldronBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CaveVines	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CaveVinesBlock	33	net/minecraft/world/level/block/GrowingPlantHeadBlock	net/minecraft/world/level/block/BonemealableBlock,net/minecraft/world/level/block/CaveVines	-	-	paper-server-1.21.1
@@ -3856,6 +3881,7 @@ C	net/minecraft/world/level/block/EnchantingTableBlock	33	net/minecraft/world/le
 C	net/minecraft/world/level/block/EndGatewayBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/Portal	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/EndPortalBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/Portal	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/EndPortalFrameBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/EndPortalFrameBlock	portalShape	Lnet/minecraft/world/level/block/state/pattern/BlockPattern;	10	-
 C	net/minecraft/world/level/block/EndRodBlock	33	net/minecraft/world/level/block/RodBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/EnderChestBlock	33	net/minecraft/world/level/block/AbstractChestBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	Lnet/minecraft/world/level/block/AbstractChestBlock<Lnet/minecraft/world/level/block/entity/EnderChestBlockEntity;>;Lnet/minecraft/world/level/block/SimpleWaterloggedBlock;	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/EntityBlock	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -3886,6 +3912,7 @@ C	net/minecraft/world/level/block/FurnaceBlock	33	net/minecraft/world/level/bloc
 C	net/minecraft/world/level/block/GameMasterBlock	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/GlazedTerracottaBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/GlowLichenBlock	33	net/minecraft/world/level/block/MultifaceBlock	net/minecraft/world/level/block/BonemealableBlock,net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/GlowLichenBlock	spreader	Lnet/minecraft/world/level/block/MultifaceSpreader;	18	-
 C	net/minecraft/world/level/block/GrassBlock	33	net/minecraft/world/level/block/SpreadingSnowyDirtBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/GrindstoneBlock	33	net/minecraft/world/level/block/FaceAttachedHorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/GrowingPlantBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -3936,6 +3963,9 @@ C	net/minecraft/world/level/block/MangroveRootsBlock	33	net/minecraft/world/leve
 C	net/minecraft/world/level/block/MossBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MudBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MultifaceBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/block/MultifaceSpreader	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/MultifaceSpreader
+M	net/minecraft/world/level/block/MultifaceSpreader	<init>	(Lnet/minecraft/world/level/block/MultifaceBlock;)V	1	-
 C	net/minecraft/world/level/block/MushroomBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/MushroomBlock	feature	Lnet/minecraft/resources/ResourceKey;	18	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature<**>;>;
 C	net/minecraft/world/level/block/MyceliumBlock	33	net/minecraft/world/level/block/SpreadingSnowyDirtBlock	-	-	-	paper-server-1.21.1
@@ -4108,6 +4138,8 @@ F	net/minecraft/world/level/block/WeightedPressurePlateBlock	maxWeight	I	18	-
 C	net/minecraft/world/level/block/WetSpongeBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WitherRoseBlock	33	net/minecraft/world/level/block/FlowerBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WitherSkullBlock	33	net/minecraft/world/level/block/SkullBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/WitherSkullBlock	witherPatternBase	Lnet/minecraft/world/level/block/state/pattern/BlockPattern;	10	-
+F	net/minecraft/world/level/block/WitherSkullBlock	witherPatternFull	Lnet/minecraft/world/level/block/state/pattern/BlockPattern;	10	-
 C	net/minecraft/world/level/block/WitherWallSkullBlock	33	net/minecraft/world/level/block/WallSkullBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WoolCarpetBlock	33	net/minecraft/world/level/block/CarpetBlock	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/WoolCarpetBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
@@ -4428,6 +4460,8 @@ C	net/minecraft/world/level/block/state/BlockState	33	net/minecraft/world/level/
 C	net/minecraft/world/level/block/state/StateDefinition	33	java/lang/Object	-	<O:Ljava/lang/Object;S:Lnet/minecraft/world/level/block/state/StateHolder<TO;TS;>;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/state/StateHolder	1057	java/lang/Object	-	<O:Ljava/lang/Object;S:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/state/pattern/BlockInWorld	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/block/state/pattern/BlockPattern	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/state/pattern/BlockPattern
 C	net/minecraft/world/level/block/state/properties/AttachFace	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/state/properties/AttachFace;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
 E	net/minecraft/world/level/block/state/properties/AttachFace	3
 F	net/minecraft/world/level/block/state/properties/AttachFace	CEILING	Lnet/minecraft/world/level/block/state/properties/AttachFace;	16409	-
