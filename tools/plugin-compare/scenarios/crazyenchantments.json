@@ -1,0 +1,55 @@
+{
+ "name": "crazyenchantments",
+ "plugins": [
+  "crazyenchantments"
+ ],
+ "setup": [
+  "op Tester"
+ ],
+ "steps": [
+  {
+   "chat": "/ce",
+   "wait": 3000
+  },
+  {
+   "close": true
+  },
+  {
+   "chat": "/gkit",
+   "wait": 3000
+  },
+  {
+   "close": true
+  },
+  {
+   "chat": "/ce info",
+   "wait": 2500
+  },
+  {
+   "console": "give Tester diamond_sword",
+   "wait": 1500
+  },
+  {
+   "hold": 0
+  },
+  {
+   "chat": "/ce add Vampire 1",
+   "wait": 3000
+  },
+  {
+   "console": "data get entity Tester SelectedItem",
+   "wait": 2000
+  },
+  {
+   "chat": "/ce book Vampire 1 1 Tester",
+   "wait": 3000
+  },
+  {
+   "chat": "/tinkerer",
+   "wait": 3000
+  },
+  {
+   "close": true
+  }
+ ]
+}

@@ -1956,8 +1956,14 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
 
     private static final Map<String, Material> BY_KEY = new HashMap<>();
 
+    /** 상수 이름 → 상수. Paper 와 같은 이름의 필드 — 리플렉션으로 읽는 플러그인(OneBlock)이 있다. */
+    private static final Map<String, Material> BY_NAME = new HashMap<>();
+
     static {
-        for (Material m : values()) if (!m.legacy) BY_KEY.put(m.name().toLowerCase(Locale.ROOT), m);
+        for (Material m : values()) {
+            BY_NAME.put(m.name(), m);
+            if (!m.legacy) BY_KEY.put(m.name().toLowerCase(Locale.ROOT), m);
+        }
     }
 
     private final boolean block;
@@ -1972,6 +1978,8 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
     /** 옛 상수의 MaterialData 클래스(현대 상수는 null). */
     private final Class<? extends org.bukkit.material.MaterialData> dataClass;
     private java.lang.reflect.Constructor<? extends org.bukkit.material.MaterialData> dataCtor;
+    /** Paper: 블록 데이터 인터페이스(없으면 MaterialData). 플러그인이 직접 읽는다. */
+    public final Class<?> data;
 
     private static final int SOLID = 1, FLAMMABLE = 2, BURNABLE = 4, OCCLUDING = 8, GRAVITY = 16, TRANSPARENT = 32, COLLISION = 64,
             INTERACTABLE = 128, EDIBLE = 256, ITEM_KEY_BLOCK = 512;
@@ -1988,6 +1996,7 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
         this.legacyId = -1;
         this.legacy = false;
         this.dataClass = null;
+        this.data = MaterialDataClasses.of(name());
     }
 
     /** 옛 상수(LEGACY_*): 번호·최대 개수·내구도·MaterialData 클래스·블록 여부(Paper 가 같은 값을 준다). */
@@ -2005,6 +2014,7 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
         @SuppressWarnings("unchecked")
         Class<? extends org.bukkit.material.MaterialData> d = (Class<? extends org.bukkit.material.MaterialData>) data;
         this.dataClass = d;
+        this.data = d;
     }
 
     /** 한 칸에 쌓는 최대 개수(아이템이 아니면 64). */
@@ -2156,12 +2166,7 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
 
     /** 정확한 상수 이름으로만 찾는다(Bukkit 의 getMaterial). 없으면 null. */
     public static Material getMaterial(String name) {
-        if (name == null) return null;
-        try {
-            return valueOf(name);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+        return BY_NAME.get(name);
     }
 
     /** Paper: 옛(LEGACY_) 상수만 번호가 있다 — 지금 상수는 IllegalArgumentException("Cannot get ID of Modern Material"). */

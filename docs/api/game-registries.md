@@ -92,7 +92,9 @@ if (server().gameRules().get(arena)) { ... }
 - 이름은 `<플러그인 namespace>:<이름>`(이름은 영문·숫자·`_`). 불리언·정수만. `/gamerule myplugin:pvpArena false` 로 바꿀 수 있고
   level.dat `GameRules` 에 함께 저장된다. 클라이언트에는 명령 자동 완성에만 보인다.
 - 플러그인이 꺼지면 `/gamerule` 에서 빠지지만 값은 level.dat 에 남아 다시 등록하면 그 값으로 돌아온다.
-- 바닐라 규칙(`GameRule.bool("doDaylightCycle")`)도 같은 보기로 읽고 바꿀 수 있다(`/gamerule` 과 같은 효과).
+- 바닐라 규칙(`GameRule.bool("doDaylightCycle")`)도 같은 보기로 읽고 바꿀 수 있다.
+- 값은 월드마다 따로다. `gameRules().get(rule)` 은 오버월드 값을 읽고 `gameRules().set(rule, value)` 는 모든 월드를 바꾼다. 한 월드만 다루려면
+  `world.gameRule(rule)`·`world.setGameRule(rule, value)` 를 쓴다([worlds.md](worlds.md) 3장).
 - 바닐라 규칙만 있을 때 level.dat 결과는 바닐라와 같다(`:` 가 있는 키만 남겨 둔다).
 
 ## 5. 난이도 프로필

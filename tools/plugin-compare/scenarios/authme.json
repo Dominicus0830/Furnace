@@ -1,0 +1,43 @@
+{
+ "name": "authme",
+ "plugins": [
+  "authme"
+ ],
+ "setup": [
+  "op Tester"
+ ],
+ "steps": [
+  {
+   "chat": "/register secret123 secret123",
+   "wait": 2500
+  },
+  {
+   "chat": "hello after register",
+   "wait": 2500
+  },
+  {
+   "chat": "/logout",
+   "wait": 4000
+  },
+  {
+   "chat": "blocked message",
+   "wait": 2500
+  },
+  {
+   "chat": "/login wrongpass",
+   "wait": 4000
+  },
+  {
+   "chat": "/login secret123",
+   "wait": 4000
+  },
+  {
+   "chat": "/changepassword secret123 other456",
+   "wait": 2500
+  },
+  {
+   "chat": "/authme version",
+   "wait": 2500
+  }
+ ]
+}

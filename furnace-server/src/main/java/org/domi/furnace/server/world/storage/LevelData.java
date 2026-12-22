@@ -41,6 +41,12 @@ public final class LevelData {
      */
     public final java.util.concurrent.ConcurrentHashMap<String, Difficulty> dimensionDifficulty = new java.util.concurrent.ConcurrentHashMap<>();
     public static final String DIMENSION_DIFFICULTY = "furnace:dimension_difficulty";
+    /**
+     * 주 월드의 네더·엔드가 주 오버월드와 갈라진 상태(플러그인이 그 월드만 바꾼 규칙·시간·날씨·스폰, Paper 는 world_nether·world_the_end 의
+     * level.dat). 차원 → 갈라진 것만 든 compound({@link org.domi.furnace.server.world.DimensionState}). 갈라진 것이 없으면 키도 없다.
+     */
+    public final java.util.concurrent.ConcurrentHashMap<String, NbtCompound> dimensionState = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final String DIMENSION_STATE = "furnace:dimension_state";
     public boolean hardcore;
     /** 주 월드의 네더·엔드 hardcore(Paper: 그 차원 level.dat 의 hardcore). 없으면 주 월드 값. */
     public final java.util.concurrent.ConcurrentHashMap<String, Boolean> dimensionHardcore = new java.util.concurrent.ConcurrentHashMap<>();
@@ -143,6 +149,11 @@ public final class LevelData {
         if (data.contains(DIMENSION_DIFFICULTY)) {
             for (var e : data.getCompound(DIMENSION_DIFFICULTY).tags().entrySet()) {
                 if (e.getValue() instanceof Number n) d.dimensionDifficulty.put(e.getKey(), Difficulty.byId(n.intValue()));
+            }
+        }
+        if (data.contains(DIMENSION_STATE)) {
+            for (var e : data.getCompound(DIMENSION_STATE).tags().entrySet()) {
+                if (e.getValue() instanceof NbtCompound c) d.dimensionState.put(e.getKey(), c.copy());
             }
         }
         d.hardcore = bool(data, "hardcore", false);
@@ -290,6 +301,16 @@ public final class LevelData {
     /** Furnace 추가 월드 설명서 키(바닐라·Paper 는 모르는 키라 무시한다). */
     public static final String FURNACE_WORLD = "furnace:world";
 
+    /**
+     * 추가 월드 level.dat 의 GameRules·시간·날씨가 그 월드 것이라는 표시. 이 표시가 없는 Furnace 추가 월드 파일은 서버 전체 규칙·날씨를 쓰던 때의
+     * 것이라 규칙·날씨 칸이 처음 값 그대로다(WorldManager 가 올릴 때 주 월드 값으로 채운다).
+     */
+    public static final String FURNACE_OWN_STATE = "furnace:own_state";
+
+    public boolean ownState() { return raw.contains(FURNACE_OWN_STATE); }
+
+    public void markOwnState() { raw.put(FURNACE_OWN_STATE, (byte) 1); }
+
     /** 추가 월드 설명서(level.dat 의 furnace:world 사본, 없으면 null). */
     public NbtCompound furnaceWorld() {
         return raw.contains(FURNACE_WORLD) ? raw.getCompound(FURNACE_WORLD).copy() : null;
@@ -331,6 +352,12 @@ public final class LevelData {
             NbtCompound dims = new NbtCompound();
             new java.util.TreeMap<>(dimensionDifficulty).forEach((k, v) -> dims.put(k, (byte) v.id()));
             d.putCompound(DIMENSION_DIFFICULTY, dims);
+        }
+        d.tags().remove(DIMENSION_STATE);
+        if (!dimensionState.isEmpty()) {
+            NbtCompound dims = new NbtCompound();
+            new java.util.TreeMap<>(dimensionState).forEach((k, v) -> dims.putCompound(k, v.copy()));
+            d.putCompound(DIMENSION_STATE, dims);
         }
         if (!dimensionHardcore.isEmpty()) {
             NbtCompound dims = new NbtCompound();

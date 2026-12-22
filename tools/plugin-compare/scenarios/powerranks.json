@@ -1,0 +1,43 @@
+{
+ "name": "powerranks",
+ "plugins": [
+  "powerranks"
+ ],
+ "setup": [
+  "op Tester"
+ ],
+ "steps": [
+  {
+   "chat": "/pr createrank vip",
+   "wait": 3000
+  },
+  {
+   "chat": "/pr setprefix vip &6[VIP]",
+   "wait": 2500
+  },
+  {
+   "chat": "/pr setrank Tester vip",
+   "wait": 3000
+  },
+  {
+   "chat": "hello with rank",
+   "wait": 2500
+  },
+  {
+   "chat": "/pr listranks",
+   "wait": 2500
+  },
+  {
+   "chat": "/pr addperm vip minecraft.command.time",
+   "wait": 2500
+  },
+  {
+   "chat": "/pr listpermissions vip",
+   "wait": 2500
+  },
+  {
+   "chat": "/pr check Tester",
+   "wait": 2500
+  }
+ ]
+}

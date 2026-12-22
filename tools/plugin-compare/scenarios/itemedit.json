@@ -1,0 +1,46 @@
+{
+ "name": "itemedit",
+ "plugins": [
+  "itemedit"
+ ],
+ "setup": [
+  "op Tester"
+ ],
+ "steps": [
+  {
+   "console": "give Tester diamond_sword",
+   "wait": 1500
+  },
+  {
+   "hold": 0
+  },
+  {
+   "chat": "/ie rename &aFoo",
+   "wait": 2500
+  },
+  {
+   "chat": "/ie lore add &7first line",
+   "wait": 2500
+  },
+  {
+   "chat": "/ie enchant sharpness 3",
+   "wait": 2500
+  },
+  {
+   "chat": "/ie unbreakable",
+   "wait": 2500
+  },
+  {
+   "chat": "/ie amount 5",
+   "wait": 2500
+  },
+  {
+   "chat": "/iteminfo",
+   "wait": 2500
+  },
+  {
+   "console": "data get entity Tester Inventory",
+   "wait": 2000
+  }
+ ]
+}
