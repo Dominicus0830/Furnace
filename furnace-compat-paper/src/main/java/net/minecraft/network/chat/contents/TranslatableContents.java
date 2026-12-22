@@ -12,7 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
-import org.domi.furnace.api.text.Translators;
 
 /**
  * 번역 내용(Mojang 이름 shim). 틀(서버 언어 en_us, 없으면 fallback 그다음 키)을 {@code %s}·{@code %n$s}·{@code %%} 로 갈라
@@ -42,10 +41,9 @@ public class TranslatableContents implements ComponentContents {
 
     public Object[] getArgs() { return args; }
 
-    /** 바닐라 decompose: 틀을 조각 목록으로(형식 오류면 틀 통째로 한 조각). 언어는 하나뿐이라 캐시하지 않는다. */
+    /** 바닐라 decompose: 틀을 조각 목록으로(형식 오류면 틀 통째로 한 조각). 언어가 바뀔 수 있어 캐시하지 않는다. */
     private List<FormattedText> decompose() {
-        String template = Translators.translate(key, org.domi.furnace.api.text.Translators.SERVER_LOCALE);
-        if (template == null) template = fallback != null ? fallback : key;
+        String template = net.minecraft.locale.Language.getInstance().getOrDefault(key, fallback != null ? fallback : key);
         try {
             List<FormattedText> parts = new ArrayList<>();
             decomposeTemplate(template, parts::add);
