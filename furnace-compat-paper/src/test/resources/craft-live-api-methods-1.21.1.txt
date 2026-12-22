@@ -437,7 +437,7 @@ org/bukkit/craftbukkit/entity/CraftGuardian 335 aae936820112edf7
 org/bukkit/craftbukkit/entity/CraftHanging 156 18c28c1269942049
 org/bukkit/craftbukkit/entity/CraftHoglin 350 28dab0281915dedc
 org/bukkit/craftbukkit/entity/CraftHorse 373 f560ece14dd3c354
-org/bukkit/craftbukkit/entity/CraftHumanEntity 352 1e84ef96b7cfaec2
+org/bukkit/craftbukkit/entity/CraftHumanEntity 369 6b36f526dfd85f52
 org/bukkit/craftbukkit/entity/CraftHusk 355 bd7eb6666fc220a3
 org/bukkit/craftbukkit/entity/CraftIllager 342 af5a96d5ded08706
 org/bukkit/craftbukkit/entity/CraftIllusioner 348 a6fabeb734d18254

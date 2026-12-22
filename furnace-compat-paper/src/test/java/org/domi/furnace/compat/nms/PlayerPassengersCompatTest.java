@@ -33,7 +33,7 @@ class PlayerPassengersCompatTest {
         server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).gameRule("doMobSpawning", "false").plugin(CompatTestPlugin.class).start();
         Bukkit.setServer(CraftServer.INSTANCE);
         TestPlayer a = server.join("Base"), b = server.join("Rider");
-        server.tick(3);
+        server.awaitPlayersTicking();   // 정해진 틱 수로는 Rider 가 아직 region 에 붙기 전일 때가 있었다(주인 스레드가 아니라는 예외)
         a.sync();
         b.sync();
         base = (CraftPlayer) Compat.player(a.player());

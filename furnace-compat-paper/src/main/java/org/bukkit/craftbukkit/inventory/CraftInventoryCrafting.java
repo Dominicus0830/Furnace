@@ -20,6 +20,18 @@ public class CraftInventoryCrafting extends CraftInventory implements org.bukkit
                 org.domi.furnace.compat.nms.NmsContainerInventory.currentRecipe(matrix));
     }
 
+    private org.domi.furnace.compat.nms.NmsHandleCraftingContainer matrix;
+
+    /** Paper: 격자만(결과 칸은 다른 컨테이너). */
+    @Override
+    public net.minecraft.world.Container getInventory() {
+        if (handle instanceof org.domi.furnace.compat.nms.NmsContainerInventory c && c.more() != null) return c.more();   // 결과 칸 뒤에 이은 격자
+        var own = super.getInventory();
+        if (own instanceof net.minecraft.world.inventory.CraftingContainer) return own;   // NMS 격자를 감싼 것
+        if (matrix == null) matrix = new org.domi.furnace.compat.nms.NmsHandleCraftingContainer(this);
+        return matrix;
+    }
+
     @Override
     public ItemStack getResult() { return getItem(0); }   // Paper: 결과 칸 거울(그 자리 고침이 결과에 남는다)
 

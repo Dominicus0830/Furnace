@@ -519,6 +519,7 @@ public final class WorldManager {
             if (!spec.storage().isEmpty() && storageProvider == null) throw new NeedsStorageException(spec.name(), spec.storage());
             // 규칙·날씨가 서버 전체에 하나였을 때 만든 월드: 파일의 규칙·날씨 칸은 처음 값 그대로이고 실제로 쓰던 것은 주 월드 값이다
             if (!fresh && ld.furnaceWorld() != null && !ld.ownState()) adoptMainState(ld);
+            if (!fresh && ld.furnaceWorld() != null && !ld.ownBorder()) adoptMainBorder(ld, type.coordinateScale());
             ld.markOwnState();
             ld.furnaceWorld(specNbt(spec));
             long seed = ld.seed;
@@ -567,6 +568,7 @@ public final class WorldManager {
             // Paper CraftServer.createWorld: 추가 월드는 자기 level.dat 의 규칙·시간·날씨로 돈다(새 월드는 기본 규칙·시각 0·맑음)
             w.gameRules(GameRules.fromStrings(ld.gameRules));
             w.ownClock(WorldClock.of(spec.key(), ld));
+            w.ownBorder(ld.worldBorder);
             final LevelData level = ld;
             if ("minecraft:the_end".equals(type.typeKey())) {
                 // 바닐라 ServerLevel: 엔드 타입 레벨은 드래곤 전투를 가진다. 데이터는 이 월드 자신의 level.dat(CraftBukkit 과 같다 — 주 엔드와 섞이지 않게)
@@ -962,9 +964,23 @@ public final class WorldManager {
         ld.dayTime = dayTime;
     }
 
-    /** 추가 월드의 지금 규칙·시간·날씨·스폰(World#setSpawnLocation)을 level.dat 칸으로 옮긴다. */
+    /** 보더가 주 월드를 따라가던 때의 파일: 그동안 실제로 서 있던 보더를 이어받는다. 파일에 기본값이 아닌 보더가 있으면 Paper 에서 온 것이라 둔다. */
+    private void adoptMainBorder(LevelData ld, double scale) {
+        World main = dimensions.overworld();
+        var own = ld.worldBorder;
+        var def = WorldBorder.DEFAULT_SETTINGS;
+        boolean untouched = new WorldBorder.Settings(own.centerX(), own.centerZ(), own.damagePerBlock(), own.safeZone(), own.warningBlocks(),
+                own.warningTime(), own.size(), own.sizeLerpTime(), def.sizeLerpTarget()).equals(def);
+        if (main == null || !untouched) return;
+        var m = main.border().createSettings();
+        ld.worldBorder = new WorldBorder.Settings(m.centerX() / scale, m.centerZ() / scale, m.damagePerBlock(), m.safeZone(), m.warningBlocks(),
+                m.warningTime(), m.size(), m.sizeLerpTime(), m.sizeLerpTarget());
+    }
+
+    /** 추가 월드의 지금 규칙·시간·날씨·보더·스폰(World#setSpawnLocation)을 level.dat 칸으로 옮긴다. */
     private static void copyState(LevelData ld, World w) {
         w.clock().saveTo(ld);
+        ld.worldBorder = w.border().createSettings();
         ld.gameRules.clear();
         ld.gameRules.putAll(w.gameRules().toStrings());
         var sp = w.defaultSpawn();

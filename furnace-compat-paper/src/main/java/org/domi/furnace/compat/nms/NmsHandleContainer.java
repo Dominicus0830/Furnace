@@ -1,6 +1,5 @@
 package org.domi.furnace.compat.nms;
 
-import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
@@ -11,58 +10,70 @@ import org.bukkit.craftbukkit.inventory.CraftInventory;
  * Bukkit 인벤토리를 NMS 컨테이너로 보인다({@code CraftInventory.getInventory()}). 칸은 그 인벤토리의 지금 값을 읽고 쓰며, {@code getItem} 이 준 스택을 고치면 그 칸이
  * 아직 같은 값일 때 되쓴다(바닐라는 칸이 스택 객체를 그대로 든다). 읽기·쓰기 스레드 규칙은 Bukkit 인벤토리와 같다.
  */
-public final class NmsHandleContainer implements Container {
+public class NmsHandleContainer implements Container {
 
     private final CraftInventory inventory;
+    private final int offset, size;
 
-    public NmsHandleContainer(CraftInventory inventory) { this.inventory = inventory; }
+    public NmsHandleContainer(CraftInventory inventory) { this(inventory, 0, inventory.getSize()); }
 
-    private boolean valid(int slot) { return slot >= 0 && slot < inventory.getSize(); }
+    /** 인벤토리의 offset 칸부터 size 칸만(결과 칸을 뺀 재료 칸 — Paper 는 결과와 재료가 다른 컨테이너다). */
+    public NmsHandleContainer(CraftInventory inventory, int offset, int size) {
+        this.inventory = inventory;
+        this.offset = offset;
+        this.size = size;
+    }
+
+    private boolean valid(int slot) { return slot >= 0 && slot < size; }
+
+    private org.domi.furnace.api.item.ItemStack read(int slot) { return inventory.readSlot(offset + slot); }
+
+    private void write(int slot, org.domi.furnace.api.item.ItemStack stack, String what) { inventory.writeSlot(offset + slot, stack, what); }
 
     private java.util.function.BiPredicate<org.domi.furnace.api.item.ItemStack, org.domi.furnace.api.item.ItemStack> writer(int slot) {
         return (expect, next) -> {
-            if (!inventory.readSlot(slot).equals(expect)) return false;
-            inventory.writeSlot(slot, next, "Container#setItem");
+            if (!read(slot).equals(expect)) return false;
+            write(slot, next, "Container#setItem");
             return true;
         };
     }
 
     @Override
-    public int getContainerSize() { return inventory.getSize(); }
+    public int getContainerSize() { return size; }
 
     @Override
     public boolean isEmpty() {
-        for (int i = 0; i < getContainerSize(); i++) if (!inventory.readSlot(i).isEmpty()) return false;
+        for (int i = 0; i < getContainerSize(); i++) if (!read(i).isEmpty()) return false;
         return true;
     }
 
     @Override
-    public ItemStack getItem(int slot) { return valid(slot) ? ItemStack.liveContainerSlot(writer(slot), inventory.readSlot(slot)) : ItemStack.EMPTY; }
+    public ItemStack getItem(int slot) { return valid(slot) ? ItemStack.liveContainerSlot(writer(slot), read(slot)) : ItemStack.EMPTY; }
 
     @Override
     public ItemStack removeItem(int slot, int amount) {
         if (!valid(slot) || amount <= 0) return ItemStack.EMPTY;
-        var now = inventory.readSlot(slot);
+        var now = read(slot);
         if (now.isEmpty()) return ItemStack.EMPTY;
         ItemStack stack = ItemStack.fromFurnace(now, now.amount());
         ItemStack taken = stack.split(amount);
-        inventory.writeSlot(slot, stack.furnaceValue(), "Container#removeItem");
+        write(slot, stack.furnaceValue(), "Container#removeItem");
         return taken;
     }
 
     @Override
     public ItemStack removeItemNoUpdate(int slot) {
         if (!valid(slot)) return ItemStack.EMPTY;
-        var now = inventory.readSlot(slot);
+        var now = read(slot);
         if (now.isEmpty()) return ItemStack.EMPTY;
-        inventory.writeSlot(slot, org.domi.furnace.api.item.ItemStack.EMPTY, "Container#removeItemNoUpdate");
+        write(slot, org.domi.furnace.api.item.ItemStack.EMPTY, "Container#removeItemNoUpdate");
         return ItemStack.fromFurnace(now, now.amount());
     }
 
     @Override
     public void setItem(int slot, ItemStack stack) {
         if (!valid(slot)) return;
-        inventory.writeSlot(slot, stack.furnaceValue(), "Container#setItem");
+        write(slot, stack.furnaceValue(), "Container#setItem");
         stack.furnaceBindLive(writer(slot));
     }
 
@@ -74,14 +85,12 @@ public final class NmsHandleContainer implements Container {
 
     @Override
     public void clearContent() {
-        for (int i = 0; i < getContainerSize(); i++) inventory.writeSlot(i, org.domi.furnace.api.item.ItemStack.EMPTY, "Container#clearContent");
+        for (int i = 0; i < getContainerSize(); i++) write(i, org.domi.furnace.api.item.ItemStack.EMPTY, "Container#clearContent");
     }
 
     @Override
     public List<ItemStack> getContents() {
-        List<ItemStack> out = new ArrayList<>(getContainerSize());
-        for (int i = 0; i < getContainerSize(); i++) out.add(getItem(i));
-        return out;
+        return NmsContainerList.of(this);
     }
 
     @Override

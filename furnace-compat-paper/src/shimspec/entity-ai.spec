@@ -8,6 +8,7 @@ class net.minecraft.world.entity.ai.attributes.RangedAttribute
 class net.minecraft.world.entity.ai.attributes.Attributes
 class net.minecraft.world.entity.ai.attributes.AttributeMap
 class net.minecraft.world.entity.ai.attributes.AttributeInstance
+class net.minecraft.world.entity.ai.attributes.AttributeSupplier
 class net.minecraft.world.entity.ai.village.poi.PoiTypes
 class net.minecraft.world.level.chunk.storage.SectionStorage
 # 관심 지점 저장소(2026-12-18): Paper 처럼 SectionStorage 를 상속한다. 칸 데이터는 서버가 들고 있어 조회·티켓은 서버 PoiManager 로 가고(손 조각),

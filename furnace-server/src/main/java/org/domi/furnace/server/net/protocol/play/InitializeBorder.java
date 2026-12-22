@@ -17,7 +17,7 @@ public record InitializeBorder(double centerX, double centerZ, double oldSize, d
     /** 바닐라 ClientboundInitializeBorderPacket(WorldBorder): 현재 크기·보간 목표·남은 보간 시간을 한 순간의 상태로 싣는다. */
     public static InitializeBorder of(WorldBorder border) {
         synchronized (border) {
-            return new InitializeBorder(border.getCenterX(), border.getCenterZ(), border.getSize(), border.getLerpTarget(),
+            return new InitializeBorder(border.clientCenterX(), border.clientCenterZ(), border.getSize(), border.getLerpTarget(),
                     border.getLerpRemainingTime(), border.getAbsoluteMaxSize(), border.getWarningBlocks(), border.getWarningTime());
         }
     }
