@@ -280,6 +280,9 @@ public final class WorldManager {
     private boolean reservedName(String name) {
         String n = name.toLowerCase(Locale.ROOT);
         String main = mainLevelName.toLowerCase(Locale.ROOT);
+        for (World w : dimensions.all()) {   // 데이터 팩이 더한 차원의 이름
+            if (w.dimensionType().packLevel() && n.equals(PackDimensions.worldName(main, w.dimension()))) return true;
+        }
         return n.equals(main) || n.equals(main + "_nether") || n.equals(main + "_the_end")
                 || List.of("plugins", "logs", "libraries", "config", "cache", "crash-reports", "versions", "debug").contains(n);
     }
@@ -490,7 +493,6 @@ public final class WorldManager {
         }
         NoiseWorldSource.Dimension family = family(spec.environment());
         DimensionType type = resolveType(spec, family);
-        checkHeight(spec, type, family);
 
         Path dir = parts.universe().resolve(spec.name());
         LevelStorage storage = LevelStorage.open(dir);   // 다른 서버가 잡고 있으면 DirectoryLock.LockException
@@ -639,67 +641,45 @@ public final class WorldManager {
             case NORMAL -> NoiseWorldSource.Dimension.OVERWORLD;
             case NETHER -> NoiseWorldSource.Dimension.NETHER;
             case THE_END -> NoiseWorldSource.Dimension.END;
+            case CUSTOM -> throw new IllegalArgumentException("a CUSTOM world comes from a data pack and cannot be created");
         };
     }
 
-    /** 설명서의 차원 타입 → 서버 값(레벨 키는 그 월드 것). 바닐라 타입 또는 켜져 있는 플러그인 타입(W2)만. */
+    /** 설명서의 차원 타입 → 서버 값(레벨 키는 그 월드 것). 바닐라·데이터 팩 타입 또는 켜져 있는 플러그인 타입(W2)만. */
     private DimensionType resolveType(WorldCreator spec, NoiseWorldSource.Dimension family) {
         String key = spec.dimensionType();
-        DimensionType vanilla = DimensionType.vanillaType(key);
-        if (vanilla != null) return vanilla.forLevel(spec.key(), family);
+        // 환경의 기본 타입이면 기본 월드의 것(CraftServer.createWorld: 그 환경의 LevelStem) — 데이터 팩이 다른 타입으로 이었을 수 있다
+        DimensionType known = key.equals(family.levelId) ? DimensionType.byLevelKey(family.levelId) : DimensionType.byTypeKey(key);
+        if (known != null) return known.forLevel(spec.key(), family);
         var def = hooks.pluginDimensionType(key);
-        if (def == null) throw new IllegalArgumentException("unknown dimension type (neither vanilla nor registered by an enabled plugin): " + key);
+        if (def == null) throw new IllegalArgumentException("unknown dimension type (neither vanilla, in a data pack, nor registered by an enabled plugin): " + key);
         if (parts.registries().indexOf("minecraft:dimension_type", key) < 0) {
             throw new IllegalArgumentException("dimension type missing from the client registry (registered after server start?): " + key);
         }
         return DimensionType.fromDefinition(spec.key(), key, def, family);
     }
 
-    /** 노이즈 생성기는 그 계열 원래 높이(오버월드 -64..320, 네더·엔드 0..256)에서만 바닐라와 같은 지형을 만든다. 평지·빈 월드는 아무 높이. */
-    private static void checkHeight(WorldCreator spec, DimensionType type, NoiseWorldSource.Dimension family) {
-        boolean noise = spec.generator() != WorldGenerator.FLAT && spec.generator() != WorldGenerator.VOID
-                && spec.generator() != WorldGenerator.DEBUG_ALL_BLOCK_STATES;
-        if (noise && (type.minY() != family.minY || type.sectionCount() != family.sectionCount)) {
-            throw new IllegalArgumentException("the noise generator (" + spec.environment() + ") only works with dimension types of height " + family.minY + ".." + (family.minY + family.sectionCount * 16)
-                    + ": " + type.typeKey() + " is " + type.minY() + ".." + type.maxY() + " - use FLAT or VOID, or match the height");
-        }
-    }
-
     /**
-     * 그 월드의 생성기. 바이옴 공급자(T-210)는 노이즈 생성기(모든 환경)와 오버월드 높이의 FLAT 만 받는다 — CraftBukkit 이 바이옴 원천을 바꾸는
-     * 생성기가 NoiseBasedChunkGenerator·FlatLevelSource 둘뿐인 것과 같다(디버그·빈 월드·다른 높이의 평지는 거절).
+     * 그 월드의 생성기. 바이옴 공급자(T-210)는 노이즈 생성기(모든 환경)와 FLAT 만 받는다 — CraftBukkit 이 바이옴 원천을 바꾸는
+     * 생성기가 NoiseBasedChunkGenerator·FlatLevelSource 둘뿐인 것과 같다(디버그·빈 월드는 거절).
      */
     private WorldSource generator(WorldCreator spec, DimensionType type, NoiseWorldSource.Dimension family, long seed, LevelData ld) {
         var provider = spec.biomeProvider();
-        if (provider != null && (spec.generator() == WorldGenerator.VOID || spec.generator() == WorldGenerator.DEBUG_ALL_BLOCK_STATES
-                || (spec.generator() == WorldGenerator.FLAT && !overworldHeight(type)))) {
-            throw new IllegalArgumentException("a biome provider needs a noise generator or a FLAT world of overworld height (-64..320): "
-                    + spec.generator() + " " + type.typeKey() + " " + type.minY() + ".." + type.maxY());
+        if (provider != null && (spec.generator() == WorldGenerator.VOID || spec.generator() == WorldGenerator.DEBUG_ALL_BLOCK_STATES)) {
+            throw new IllegalArgumentException("a biome provider needs a noise generator or a FLAT world: " + spec.generator());
         }
+        var height = type.levelHeight();
         return switch (spec.generator()) {
-            case FLAT -> {
-                if (overworldHeight(type)) {
-                    // 바닐라 FlatLevelSource 와 같은 생성기(구조물·지형지물·호수·fill_layer) — 설정은 level.dat 의 평지 설정(바닐라의 진실)
-                    yield structures(NoiseWorldSource.flat(seed, parts.blocks(), parts.registries(), flatSpec(spec, ld), provider), spec);
-                }
-                List<SuperflatWorldSource.Layer> layers = new ArrayList<>();
-                for (var l : spec.flatLayers()) layers.add(new SuperflatWorldSource.Layer(l.block(), l.height()));
-                if (layers.isEmpty()) layers = SuperflatWorldSource.DEFAULT_LAYERS;
-                for (var l : layers) parts.blocks().defaultStateId(l.block());   // 모르는 블록이면 IllegalArgumentException
-                yield new SuperflatWorldSource(parts.blocks(), layers, biomeId(spec.flatBiome()), type.minY(), type.sectionCount());
-            }
+            // 바닐라 FlatLevelSource 와 같은 생성기(구조물·지형지물·호수·fill_layer) — 설정은 level.dat 의 평지 설정(바닐라의 진실)
+            case FLAT -> structures(NoiseWorldSource.flat(seed, parts.blocks(), parts.registries(), flatSpec(spec, ld), provider, height), spec);
             case VOID -> new SuperflatWorldSource(parts.blocks(), List.of(), biomeId("minecraft:the_void"), type.minY(), type.sectionCount());
-            case LARGE_BIOMES -> structures(NoiseWorldSource.create(family, "minecraft:large_biomes", seed, parts.blocks(), parts.registries(), null, provider), spec);
-            case AMPLIFIED -> structures(NoiseWorldSource.create(family, "minecraft:amplified", seed, parts.blocks(), parts.registries(), null, provider), spec);
+            case LARGE_BIOMES -> structures(NoiseWorldSource.create(family, "minecraft:large_biomes", seed, parts.blocks(), parts.registries(), null, provider, height), spec);
+            case AMPLIFIED -> structures(NoiseWorldSource.create(family, "minecraft:amplified", seed, parts.blocks(), parts.registries(), null, provider, height), spec);
             case SINGLE_BIOME_SURFACE -> structures(NoiseWorldSource.create(family, "minecraft:overworld", seed, parts.blocks(), parts.registries(),
-                    "minecraft:plains", provider), spec);
+                    "minecraft:plains", provider, height), spec);
             case DEBUG_ALL_BLOCK_STATES -> new DebugWorldSource(parts.blocks(), biomeId("minecraft:plains"), type.minY(), type.sectionCount());
-            case DEFAULT -> structures(NoiseWorldSource.create(family, family.noiseSettingsId(), seed, parts.blocks(), parts.registries(), null, provider), spec);
+            case DEFAULT -> structures(NoiseWorldSource.create(family, family.noiseSettingsId(), seed, parts.blocks(), parts.registries(), null, provider, height), spec);
         };
-    }
-
-    private static boolean overworldHeight(DimensionType type) {
-        return type.minY() == NoiseWorldSource.Dimension.OVERWORLD.minY && type.sectionCount() == NoiseWorldSource.Dimension.OVERWORLD.sectionCount;
     }
 
     /**

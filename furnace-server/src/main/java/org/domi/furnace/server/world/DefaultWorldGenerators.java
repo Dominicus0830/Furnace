@@ -35,12 +35,13 @@ public final class DefaultWorldGenerators {
         }
     }
 
-    /** Bukkit 식 기본 월드 이름(CraftBukkit loadWorld0: 오버월드는 level-name, 나머지는 level-name + "_" + 환경 소문자). */
+    /** Bukkit 식 기본 월드 이름(CraftBukkit loadWorld0: 오버월드는 level-name, 네더·엔드는 level-name + "_" + 환경 소문자, 팩이 더한 차원은 이름공간과 경로). */
     public static String worldName(String levelName, String levelKey) {
         return switch (levelKey) {
             case "minecraft:the_nether" -> levelName + "_nether";
             case "minecraft:the_end" -> levelName + "_the_end";
-            default -> levelName;
+            case "minecraft:overworld" -> levelName;
+            default -> PackDimensions.worldName(levelName, levelKey);
         };
     }
 

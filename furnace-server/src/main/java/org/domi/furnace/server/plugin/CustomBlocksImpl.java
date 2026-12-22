@@ -919,7 +919,6 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
 
         @Override public int getDirectSignal(int state, BlockLevel level, Pos pos, int dir) { return vanilla.getDirectSignal(state, level, pos, dir); }
 
-        @Override public boolean isRedstoneConductor(int state, BlockLevel level, Pos pos) { return vanilla.isRedstoneConductor(state, level, pos); }
 
         @Override public Shape getShape(int state, BlockLevel level, Pos pos) { return vanilla.getShape(state, level, pos); }
 

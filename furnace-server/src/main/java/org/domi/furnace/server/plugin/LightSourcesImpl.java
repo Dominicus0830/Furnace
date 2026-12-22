@@ -120,8 +120,11 @@ public final class LightSourcesImpl implements LightSources {
     public CompletableFuture<Optional<LightLevels>> lightAt(org.domi.furnace.api.world.World world, BlockPos pos) {
         World w = server(world);
         ChunkPos cp = new ChunkPos(pos.chunkX(), pos.chunkZ());
+        var type = w.dimensionType();
+        int lightMin = ChunkLight.frameMinSection(type.minY(), type.maxY()) * 16;
+        int lightMax = lightMin + ChunkLight.frameSections(type.minY(), type.maxY()) * 16;
         CompletableFuture<Optional<LightLevels>> f = w.submitAtOwnedChunk(cp, r -> {
-            if (!r.chunkLoaded(cp) || pos.y() < ChunkLight.MIN_Y || pos.y() >= ChunkLight.MAX_Y) return Optional.<LightLevels>empty();
+            if (!r.chunkLoaded(cp) || pos.y() < lightMin || pos.y() >= lightMax) return Optional.<LightLevels>empty();
             if (!r.level().hasLight(pos.chunkX(), pos.chunkZ())) return Optional.<LightLevels>empty();
             var le = r.level().lightEngine();
             return Optional.of(new LightLevels(le.blockLight(pos.x(), pos.y(), pos.z()), le.skyLight(pos.x(), pos.y(), pos.z())));

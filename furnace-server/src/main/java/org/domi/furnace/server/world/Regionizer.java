@@ -109,7 +109,7 @@ public final class Regionizer {
         this.tickNanos = tickNanos;
         if (STATS) log.info(Lang.t("world.tickstats-on"));
         // 차원마다 작업 스레드가 따로다(오버월드 furnace-region-N, 네더 furnace-region-the_nether-N …)
-        String dim = world.dimensionType() == DimensionType.OVERWORLD ? "" : world.dimension().substring(world.dimension().indexOf(':') + 1) + "-";
+        String dim = world.dimensionType().sameLevel(DimensionType.OVERWORLD) ? "" : world.dimension().substring(world.dimension().indexOf(':') + 1) + "-";
         this.pool = new SharedScheduler(threads, "furnace-region-" + dim);
         this.ownsPool = true;
         pool.register(this);
@@ -393,7 +393,7 @@ public final class Regionizer {
      * 결과를 기다리는 쪽이 있는 작업(World#submitAtChunk 등). region 이 닫혀 돌지 못한 채 버려지면 {@link #reject} 로 그 쪽에 알린다 —
      * 닫힌 월드(임시 월드 등)의 작업을 기다리다 영영 멈추지 않게.
      */
-    interface Rejectable {
+    public interface Rejectable {
         void reject(Throwable why);
     }
 

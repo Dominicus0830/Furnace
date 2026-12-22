@@ -57,6 +57,12 @@ class ComponentSerialization {
         public String toString() { return "ComponentSerialization.CODEC[Furnace]"; }
     }
 
+    /**
+     * Paper 의 언어별 코덱. Paper 는 adventure 글 조각(AdventureComponent)만 그 언어로 옮겨 적는다 — Furnace 의 글은 만들 때 이미 바닐라 글로 바뀌어 있어
+     * (접속자 언어로 옮기기는 서버가 보낼 때 한다) 어느 언어든 {@link #CODEC} 과 같다.
+     */
+    public static Codec<Component> localizedCodec(java.util.Locale locale) { return CODEC; }
+
     private static final Set<String> BOOLEAN_KEYS = Set.of("bold", "italic", "underlined", "strikethrough", "obfuscated", "interpret");
 
     private static <T> T toOps(DynamicOps<T> ops, JsonElement e) {

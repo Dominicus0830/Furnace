@@ -1,4 +1,7 @@
-// 청크 하나의 빛 데이터: 하늘빛·블록빛 섹션별 니블 배열(바닐라 DataLayer — 아래 -5 섹션부터 위 20 섹션까지 26개)과 열마다 하늘빛 원천 높이.
+// 청크 하나의 빛 데이터: 하늘빛·블록빛 섹션별 니블 배열(바닐라 DataLayer)과 열마다 하늘빛 원천 높이.
+//
+// 층 배열의 틀: 오버월드 높이(-64..320) 안에 드는 차원은 모두 같은 틀(아래 -5 섹션부터 26개)을 쓴다. 데이터 팩이 그 밖으로 넓힌 차원은
+// 그 차원의 빛 섹션(위·아래 한 칸 포함)만큼의 틀을 쓴다. 첨자는 언제나 이 객체의 sectionIndex·minSection 이나 baseIndex 로 구한다.
 //
 // 층은 처음에 공유 상수 ZERO(모두 0)이고, 처음 쓸 때 복사한다(쓰기 시 복사 — T-012/O07-05). 모두 15 인 층은 FULL 을 공유한다.
 // 공유 상수는 절대 고치지 않는다: 쓰기는 이 클래스의 writable*·set*·fill* 만 거치고, 밖에는 읽기용 층만 내준다(sky(i)·block(i)).
@@ -9,11 +12,8 @@ import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort("net.minecraft.world.level.chunk.DataLayer")
 public final class ChunkLight {
+    /** 기본 틀(오버월드 높이): 맨 아래 섹션과 섹션 수. */
     public static final int MIN_SECTION = -5, SECTIONS = 26;
-    public static final int MIN_Y = MIN_SECTION * 16;                 // -80
-    public static final int MAX_Y = (MIN_SECTION + SECTIONS) * 16;    // 336 (배타)
-    /** 열에서 막는 블록이 하나도 없을 때의 값(월드 바닥 − 1). 바깥에는 Integer.MIN_VALUE(모든 높이가 원천)로 보인다. */
-    public static final int NO_BLOCKER = -65;
     public static final int LAYER_BYTES = 2048;
 
     /** 모두 0 인 층(공유, 읽기 전용). */
@@ -23,6 +23,11 @@ public final class ChunkLight {
     static {
         Arrays.fill(FULL, (byte) 0xFF);
     }
+
+    /** 이 틀의 맨 아래 섹션·섹션 수, 블록 y 범위 [minY, maxY). */
+    public final int minSection, sections, minY, maxY;
+    /** 열에서 막는 블록이 하나도 없을 때의 원천 값(월드 바닥 − 1). 바깥에는 Integer.MIN_VALUE(모든 높이가 원천)로 보인다. */
+    public final int noBlocker;
 
     private final byte[][] sky;
     private final byte[][] block;
@@ -36,24 +41,53 @@ public final class ChunkLight {
      * (바닐라 DataLayerStorageMap.copyDataLayer). 원본은 빛 작업이 도는 동안 아무도 고치지 않는다 — 게시 때 region 스레드가 바꿔 끼운다.
      */
     private final ChunkLight base;
-    private long ownSky, ownBlock;   // 사본이 바꿔 가진 층(비트 = 층 번호) — 복사했거나 FULL 로 바꿔 끼운 층
     /**
-     * 공개 스냅샷(T-205)이 그대로 쥔 층(비트 = 층 번호, 보이는 쪽만). 이 층은 더 고치지 않는다 — 처음 쓸 때 복사한다(쓰기 시 복사). 스냅샷을 내지 않는
-     * 청크는 늘 0 이라 쓰기 길은 비트 검사 하나만 는다.
+     * 층마다의 표시. OWN: 사본이 바꿔 가진 층(복사했거나 FULL 로 바꿔 끼운 층). VIEW: 공개 스냅샷(T-205)이 그대로 쥔 층(보이는 쪽만) —
+     * 더 고치지 않고 처음 쓸 때 복사한다(쓰기 시 복사). 스냅샷을 내지 않는 청크는 늘 0 이라 쓰기 길은 표시 검사 하나만 는다.
      */
-    private long viewSky, viewBlock;
+    private final byte[] marks;
+    private static final byte OWN_SKY = 1, OWN_BLOCK = 2, VIEW_SKY = 4, VIEW_BLOCK = 8;
 
-    public ChunkLight() {
-        sky = new byte[SECTIONS][];
-        block = new byte[SECTIONS][];
+    /** 기본 틀(오버월드 높이)의 빈 빛. */
+    public ChunkLight() { this(MIN_SECTION, SECTIONS); }
+
+    private ChunkLight(int minSection, int sections) {
+        this.minSection = minSection;
+        this.sections = sections;
+        this.minY = minSection * 16;
+        this.maxY = (minSection + sections) * 16;
+        this.noBlocker = minY + 15;
+        sky = new byte[sections][];
+        block = new byte[sections][];
+        marks = new byte[sections];
         lowestSource = new int[256];
         base = null;
         Arrays.fill(sky, ZERO);
         Arrays.fill(block, ZERO);
-        Arrays.fill(lowestSource, NO_BLOCKER);
+        Arrays.fill(lowestSource, noBlocker);
     }
 
+    /** 블록 높이 [minY, maxY) 인 차원의 빈 빛. */
+    public static ChunkLight forHeight(int minY, int maxY) { return new ChunkLight(frameMinSection(minY, maxY), frameSections(minY, maxY)); }
+
+    private static boolean standard(int minY, int maxY) { return minY >= (MIN_SECTION + 1) * 16 && maxY <= (MIN_SECTION + SECTIONS - 1) * 16; }
+
+    /** 블록 높이 [minY, maxY) 인 차원이 쓰는 틀의 맨 아래 섹션. */
+    public static int frameMinSection(int minY, int maxY) { return standard(minY, maxY) ? MIN_SECTION : (minY >> 4) - 1; }
+
+    /** 블록 높이 [minY, maxY) 인 차원이 쓰는 틀의 섹션 수. */
+    public static int frameSections(int minY, int maxY) { return standard(minY, maxY) ? SECTIONS : ((maxY - minY) >> 4) + 2; }
+
+    /** 그 차원의 맨 아래 빛 섹션(월드 바닥 바로 아래)이 층 배열에서 앉는 자리. */
+    public static int baseIndex(int minY, int maxY) { return (minY >> 4) - 1 - frameMinSection(minY, maxY); }
+
     private ChunkLight(ChunkLight base) {
+        this.minSection = base.minSection;
+        this.sections = base.sections;
+        this.minY = base.minY;
+        this.maxY = base.maxY;
+        this.noBlocker = base.noBlocker;
+        this.marks = new byte[sections];
         this.base = base;
         this.sky = base.sky.clone();
         this.block = base.block.clone();
@@ -66,12 +100,17 @@ public final class ChunkLight {
 
     /** 쓰기 사본이 바꾼 것(바꾼 층·원천 높이·켜짐)을 원본에 넣는다 — 원본을 가진 스레드에서, 빛 작업이 끝난 뒤. */
     public void publishTo(ChunkLight visible) {
-        for (int i = 0; i < SECTIONS; i++) {
-            if ((ownSky & 1L << i) != 0) visible.sky[i] = sky[i];
-            if ((ownBlock & 1L << i) != 0) visible.block[i] = block[i];
+        for (int i = 0; i < sections; i++) {
+            // 바꿔 끼운 층은 스냅샷이 쥔 것이 아니다
+            if ((marks[i] & OWN_SKY) != 0) {
+                visible.sky[i] = sky[i];
+                visible.marks[i] &= ~VIEW_SKY;
+            }
+            if ((marks[i] & OWN_BLOCK) != 0) {
+                visible.block[i] = block[i];
+                visible.marks[i] &= ~VIEW_BLOCK;
+            }
         }
-        visible.viewSky &= ~ownSky;   // 바꿔 끼운 층은 스냅샷이 쥔 것이 아니다
-        visible.viewBlock &= ~ownBlock;
         System.arraycopy(lowestSource, 0, visible.lowestSource, 0, 256);
         visible.lightEnabled = lightEnabled;
     }
@@ -82,9 +121,9 @@ public final class ChunkLight {
      */
     public void adoptLayersFrom(ChunkLight fresh) {
         assert base == null && fresh.base == null : "쓰기 사본에는 끼우지 않는다";
-        System.arraycopy(fresh.sky, 0, sky, 0, SECTIONS);
-        System.arraycopy(fresh.block, 0, block, 0, SECTIONS);
-        viewSky = viewBlock = 0;
+        System.arraycopy(fresh.sky, 0, sky, 0, sections);
+        System.arraycopy(fresh.block, 0, block, 0, sections);
+        for (int i = 0; i < sections; i++) marks[i] &= ~(VIEW_SKY | VIEW_BLOCK);
     }
 
     /** 새로 계산한 빛의 하늘빛 원천 높이를 이 청크 것으로 복사한다 — 계산에 쓴 블록이 지금 블록과 같을 때만(T-197 설치의 빠른 길). */
@@ -96,25 +135,21 @@ public final class ChunkLight {
     public ChunkLight base() { return base; }
 
     /**
-     * 공개 스냅샷(T-205)에 지금 층을 복사 없이 넘긴다: sky·block(길이 SECTIONS)에 층 참조를 채우고, 넘긴 층은 이 청크가 더 고치지 않게 표시한다
+     * 공개 스냅샷(T-205)에 지금 층을 복사 없이 넘긴다: sky·block(길이 sections)에 층 참조를 채우고, 넘긴 층은 이 청크가 더 고치지 않게 표시한다
      * (다음 쓰기가 복사한다). 이 청크를 가진 스레드에서, 보이는 빛에만(쓰기 사본 아님).
      */
     public void shareLayersWithView(byte[][] skyOut, byte[][] blockOut) {
         assert base == null : "쓰기 사본은 공개하지 않는다";
-        System.arraycopy(sky, 0, skyOut, 0, SECTIONS);
-        System.arraycopy(block, 0, blockOut, 0, SECTIONS);
-        long s = 0, b = 0;
-        for (int i = 0; i < SECTIONS; i++) {
-            if (!isShared(sky[i])) s |= 1L << i;
-            if (!isShared(block[i])) b |= 1L << i;
+        System.arraycopy(sky, 0, skyOut, 0, sections);
+        System.arraycopy(block, 0, blockOut, 0, sections);
+        for (int i = 0; i < sections; i++) {
+            marks[i] = (byte) (marks[i] & ~(VIEW_SKY | VIEW_BLOCK) | (isShared(sky[i]) ? 0 : VIEW_SKY) | (isShared(block[i]) ? 0 : VIEW_BLOCK));
         }
-        viewSky = s;
-        viewBlock = b;
     }
 
     /** 지금 층이 그 참조들과 모두 같은가(바뀐 층은 쓰기 때 복사돼 참조가 달라진다 — 같으면 내용도 같다). */
     public boolean sameLayers(byte[][] skyRefs, byte[][] blockRefs) {
-        for (int i = 0; i < SECTIONS; i++) if (sky[i] != skyRefs[i] || block[i] != blockRefs[i]) return false;
+        for (int i = 0; i < sections; i++) if (sky[i] != skyRefs[i] || block[i] != blockRefs[i]) return false;
         return true;
     }
 
@@ -122,9 +157,16 @@ public final class ChunkLight {
      * 저장된 층으로 만든다(디스크 빛). null 이거나 길이가 2048 이 아닌 층은 0. 균일 층(모두 0·모두 15)은 공유 상수로 바꾸고, 나머지 배열은
      * 그대로 넘겨받는다(부르는 쪽은 넘긴 배열을 더 쓰지 않는다). 하늘빛 원천은 비어 있다 — 블록을 보고 따로 센다.
      */
-    public static ChunkLight fromLayers(byte[][] skyLayers, byte[][] blockLayers) {
-        ChunkLight l = new ChunkLight();
-        for (int i = 0; i < SECTIONS; i++) {
+    public static ChunkLight fromLayers(byte[][] skyLayers, byte[][] blockLayers) { return new ChunkLight().take(skyLayers, blockLayers); }
+
+    /** {@link #fromLayers(byte[][], byte[][])} 의 다른 높이 판 — 배열은 그 높이의 틀({@link #frameSections})을 따른다. */
+    public static ChunkLight fromLayers(int minY, int maxY, byte[][] skyLayers, byte[][] blockLayers) {
+        return forHeight(minY, maxY).take(skyLayers, blockLayers);
+    }
+
+    private ChunkLight take(byte[][] skyLayers, byte[][] blockLayers) {
+        ChunkLight l = this;
+        for (int i = 0; i < sections; i++) {
             l.sky[i] = adopt(skyLayers == null ? null : skyLayers[i]);
             l.block[i] = adopt(blockLayers == null ? null : blockLayers[i]);
         }
@@ -167,11 +209,10 @@ public final class ChunkLight {
      */
     public byte[] writableSky(int section) {
         byte[] l = sky[section];
-        long bit = 1L << section;
-        if (isShared(l) || base != null && (ownSky & bit) == 0 || (viewSky & bit) != 0) {
+        int m = marks[section];
+        if (isShared(l) || base != null && (m & OWN_SKY) == 0 || (m & VIEW_SKY) != 0) {
             sky[section] = l = l.clone();
-            ownSky |= bit;
-            viewSky &= ~bit;
+            marks[section] = (byte) (m & ~VIEW_SKY | OWN_SKY);
         }
         return l;
     }
@@ -179,11 +220,10 @@ public final class ChunkLight {
     /** 쓸 블록빛 층({@link #writableSky} 와 같은 규칙). */
     public byte[] writableBlock(int section) {
         byte[] l = block[section];
-        long bit = 1L << section;
-        if (isShared(l) || base != null && (ownBlock & bit) == 0 || (viewBlock & bit) != 0) {
+        int m = marks[section];
+        if (isShared(l) || base != null && (m & OWN_BLOCK) == 0 || (m & VIEW_BLOCK) != 0) {
             block[section] = l = l.clone();
-            ownBlock |= bit;
-            viewBlock &= ~bit;
+            marks[section] = (byte) (m & ~VIEW_BLOCK | OWN_BLOCK);
         }
         return l;
     }
@@ -191,22 +231,21 @@ public final class ChunkLight {
     /** 하늘빛 층 전체를 15 로(SkyLightEngine 의 Arrays.fill 0xFF) — 공유 FULL 로 바꿔 끼운다(쓰기 사본이면 게시 때 원본에도). */
     public void fillSkyFull(int section) {
         sky[section] = FULL;
-        ownSky |= 1L << section;
-        viewSky &= ~(1L << section);
+        marks[section] = (byte) (marks[section] & ~VIEW_SKY | OWN_SKY);
     }
 
     /** 균일해진 층을 공유 상수로 되돌린다(내용은 그대로). 생성 풀의 미리 계산 끝에 부른다. */
     public void compact() {
         assert base == null : "쓰기 사본은 되돌리지 않는다(게시할 층 표시를 잃는다)";
-        for (int i = 0; i < SECTIONS; i++) {
+        for (int i = 0; i < sections; i++) {
             byte[] s = uniform(sky[i]), b = uniform(block[i]);
             if (s != null) {
                 sky[i] = s;
-                viewSky &= ~(1L << i);
+                marks[i] &= ~VIEW_SKY;
             }
             if (b != null) {
                 block[i] = b;
-                viewBlock &= ~(1L << i);
+                marks[i] &= ~VIEW_BLOCK;
             }
         }
         assert sharedIntact() : "공유 빛 층이 바뀌었다";
@@ -221,14 +260,15 @@ public final class ChunkLight {
     /** 공유가 아닌(이 청크만 가진) 층 수 — 메모리 측정용. */
     public int ownedLayers() {
         int n = 0;
-        for (int i = 0; i < SECTIONS; i++) {
+        for (int i = 0; i < sections; i++) {
             if (!isShared(sky[i])) n++;
             if (!isShared(block[i])) n++;
         }
         return n;
     }
 
-    public static int sectionIndex(int y) { return (y >> 4) - MIN_SECTION; }
+    /** 그 y 가 든 섹션의 층 배열 자리. */
+    public int sectionIndex(int y) { return (y >> 4) - minSection; }
 
     private static int index(int x, int y, int z) { return (y & 15) << 8 | (z & 15) << 4 | (x & 15); }
 

@@ -1,7 +1,7 @@
-// 폭발 하나가 읽는 둘레 32³ 칸의 "공기 아님" 비트판(결과는 그대로, 읽기만 빠르게). 폭발 광선(1352개 × 최대 24걸음)과 가림 광선(대상마다 27개 이상)이
+// 폭발 하나가 읽는 둘레 32³ 칸(센 폭발은 64³)의 "공기 아님" 비트판(결과는 그대로, 읽기만 빠르게). 폭발 광선(1352개 × 최대 24걸음)과 가림 광선(대상마다 27개 이상)이
 // 칸마다 청크·팔레트를 따라가지 않고 비트 하나를 본다. 공기 칸은 바닐라에서도 두 광선 모두에 아무 일도 하지 않으므로(저항 없음·충돌 모양 없음)
 // 비트가 0 이면 건너뛰고, 1 이면 부른 쪽이 원래 길(블록 상태·모양)로 그 칸을 본다.
-// 비트는 구역(ChunkSection)이 들고 있는 것을 모은다. 레벨마다 하나를 돌려 쓰고(ChunkLevel.takeExplosionGrid), 폭발 안의 폭발(엔드 수정)은 새 것을 쓴다.
+// 비트는 구역(ChunkSection)이 들고 있는 것을 모은다. 레벨마다 크기별로 하나를 돌려 쓰고(ChunkLevel.takeExplosionGrid), 폭발 안의 폭발(엔드 수정)은 새 것을 쓴다.
 package org.domi.furnace.server.block;
 
 import java.util.Arrays;
@@ -9,21 +9,22 @@ import org.domi.furnace.server.entity.Entity;
 import org.domi.furnace.server.world.ChunkColumn;
 
 final class ExplosionGrid {
-    static final int SIZE = 32, CENTER = 16;
+    /** 한 변의 칸 수 = 1 << shift(5 또는 6), 가운데 칸 = size / 2. */
+    final int shift, size, center;
 
     /** 칸 (0,0,0) 의 월드 좌표. */
     int ox, oy, oz;
-    /** [y << 5 | z] 의 비트 x = 공기가 아니다. */
-    final int[] rows = new int[SIZE * SIZE];
+    /** [y << shift | z] 의 비트 x = 공기가 아니다. */
+    final long[] rows;
     /** rows 가 모두 0. */
     private boolean allAir;
     /** 누적합 범위([lo, hi) — 폭발 반경의 두 배 + 2칸) 안이 모두 공기. */
     private boolean nearAir;
     /** 광선 계산이 들른 칸(rows 와 같은 배치). */
-    final int[] visited = new int[SIZE * SIZE];
+    final long[] visited;
     /** 이번 폭발에서 저항을 읽은 칸(known 비트)과 그 값. */
-    final int[] known = new int[SIZE * SIZE];
-    final float[] resistance = new float[SIZE * SIZE * SIZE];
+    final long[] known;
+    final float[] resistance;
     /** 광선 1352개의 세기와 지금 자리. */
     final float[] floats = new float[1352];
     final double[] px = new double[1352], py = new double[1352], pz = new double[1352];
@@ -35,13 +36,23 @@ final class ExplosionGrid {
     private int lo, hi;
     private boolean summed;
 
+    ExplosionGrid(boolean big) {
+        shift = big ? 6 : 5;
+        size = 1 << shift;
+        center = size >> 1;
+        rows = new long[size * size];
+        visited = new long[size * size];
+        known = new long[size * size];
+        resistance = new float[size * size * size];
+    }
+
     /** 가운데 칸이 (cx, cy, cz) 인 둘레를 다시 읽는다. reach 는 누적합이 덮을 반폭(칸). */
     void load(ChunkLevel level, int cx, int cy, int cz, int reach) {
-        ox = cx - CENTER;
-        oy = cy - CENTER;
-        oz = cz - CENTER;
-        lo = Math.max(0, CENTER - reach);
-        hi = Math.min(SIZE, CENTER + reach + 1);
+        ox = cx - center;
+        oy = cy - center;
+        oz = cz - center;
+        lo = Math.max(0, center - reach);
+        hi = Math.min(size, center + reach + 1);
         summed = false;
         reload(level);
     }
@@ -52,11 +63,11 @@ final class ExplosionGrid {
         summed = false;
         boolean any = false;
         int minY = level.minBuildHeight(), maxY = level.maxBuildHeight();
-        for (int sz = oz >> 4; sz <= oz + SIZE - 1 >> 4; sz++) {
-            for (int sx = ox >> 4; sx <= ox + SIZE - 1 >> 4; sx++) {
+        for (int sz = oz >> 4; sz <= oz + size - 1 >> 4; sz++) {
+            for (int sx = ox >> 4; sx <= ox + size - 1 >> 4; sx++) {
                 ChunkColumn col = level.chunk(sx, sz);
                 if (col == null) continue;   // 안 올라온 청크는 void_air
-                for (int sy = Math.max(oy, minY) >> 4; sy <= Math.min(oy + SIZE, maxY) - 1 >> 4; sy++) {
+                for (int sy = Math.max(oy, minY) >> 4; sy <= Math.min(oy + size, maxY) - 1 >> 4; sy++) {
                     long[] bits = col.nonAirBits(sy);
                     if (bits == null) continue;   // 공기뿐
                     any |= copy(bits, (sx << 4) - ox, (sy << 4) - oy, (sz << 4) - oz);
@@ -66,8 +77,8 @@ final class ExplosionGrid {
         allAir = !any;
         nearAir = true;
         if (any) {
-            int mask = -1 << lo & -1 >>> SIZE - hi, or = 0;
-            for (int y = lo; y < hi; y++) for (int z = lo; z < hi; z++) or |= rows[y << 5 | z];
+            long mask = -1L << lo & -1L >>> 64 - hi, or = 0;
+            for (int y = lo; y < hi; y++) for (int z = lo; z < hi; z++) or |= rows[y << shift | z];
             nearAir = (or & mask) == 0;
         }
         stamp = stamp(level);
@@ -79,10 +90,10 @@ final class ExplosionGrid {
     private long stamp(ChunkLevel level) {
         long h = 0;
         int minY = level.minBuildHeight(), maxY = level.maxBuildHeight();
-        for (int sz = oz >> 4; sz <= oz + SIZE - 1 >> 4; sz++) {
-            for (int sx = ox >> 4; sx <= ox + SIZE - 1 >> 4; sx++) {
+        for (int sz = oz >> 4; sz <= oz + size - 1 >> 4; sz++) {
+            for (int sx = ox >> 4; sx <= ox + size - 1 >> 4; sx++) {
                 ChunkColumn col = level.chunk(sx, sz);
-                for (int sy = Math.max(oy, minY) >> 4; sy <= Math.min(oy + SIZE, maxY) - 1 >> 4; sy++) h = h * 0x9E3779B97F4A7C15L + (col == null ? 0 : col.sectionStamp(sy));
+                for (int sy = Math.max(oy, minY) >> 4; sy <= Math.min(oy + size, maxY) - 1 >> 4; sy++) h = h * 0x9E3779B97F4A7C15L + (col == null ? 0 : col.sectionStamp(sy));
             }
         }
         return h;
@@ -97,13 +108,14 @@ final class ExplosionGrid {
 
     /** 구역 비트(y*256+z*16+x)를 격자의 (dx, dy, dz) 자리에 얹는다. */
     private boolean copy(long[] bits, int dx, int dy, int dz) {
-        int any = 0;
-        for (int y = Math.max(0, -dy), y1 = Math.min(16, SIZE - dy); y < y1; y++) {
-            for (int z = Math.max(0, -dz), z1 = Math.min(16, SIZE - dz); z < z1; z++) {
-                int row = (int) (bits[y << 2 | z >> 2] >>> ((z & 3) << 4)) & 0xFFFF;
+        long any = 0;
+        for (int y = Math.max(0, -dy), y1 = Math.min(16, size - dy); y < y1; y++) {
+            for (int z = Math.max(0, -dz), z1 = Math.min(16, size - dz); z < z1; z++) {
+                long row = bits[y << 2 | z >> 2] >>> ((z & 3) << 4) & 0xFFFF;
                 if (row == 0) continue;
                 row = dx >= 0 ? row << dx : row >>> -dx;
-                rows[y + dy << 5 | z + dz] |= row;
+                if (size == 32) row &= 0xFFFFFFFFL;
+                rows[y + dy << shift | z + dz] |= row;
                 any |= row;
             }
         }
@@ -121,17 +133,17 @@ final class ExplosionGrid {
                 if (left < 0.0) continue;
                 double half = Math.sqrt(left);
                 int x0 = -floor(half + 0.5 - x) - ox, x1 = floor(x + half - 0.5) - ox;   // 올림(x - half - 0.5), 내림(x + half - 0.5)
-                if (x0 <= x1) visited[cy - oy << 5 | cz - oz] |= -1 << x0 & -1 >>> 31 - x1;
+                if (x0 <= x1) visited[cy - oy << shift | cz - oz] |= -1L << x0 & -1L >>> 63 - x1;
             }
         }
     }
 
-    /** 격자 칸 번호(y << 10 | z << 5 | x)의 월드 좌표. */
-    static Pos pos(int cell, int ox, int oy, int oz) { return new Pos(ox + (cell & 31), oy + (cell >> 10), oz + (cell >> 5 & 31)); }
+    /** 줄 번호(y << shift | z)와 x 가 가리키는 칸의 월드 좌표. */
+    Pos pos(int row, int x) { return new Pos(ox + x, oy + (row >> shift), oz + (row & size - 1)); }
 
     /** 월드 상자가 격자 안에 다 드는가(칸 하나 여유). */
     boolean covers(double x0, double y0, double z0, double x1, double y1, double z1) {
-        return x0 >= ox + 1 && y0 >= oy + 1 && z0 >= oz + 1 && x1 < ox + SIZE - 1 && y1 < oy + SIZE - 1 && z1 < oz + SIZE - 1;
+        return x0 >= ox + 1 && y0 >= oy + 1 && z0 >= oz + 1 && x1 < ox + size - 1 && y1 < oy + size - 1 && z1 < oz + size - 1;
     }
 
     /**
@@ -160,12 +172,12 @@ final class ExplosionGrid {
             int base = y * n * n, below = base - n * n;
             Arrays.fill(s, base, base + n, 0);
             for (int z = 1; z < n; z++) {
-                int row = rows[y - 1 + lo << 5 | z - 1 + lo] >>> lo;
+                long row = rows[y - 1 + lo << shift | z - 1 + lo] >>> lo;
                 int at = base + z * n, back = at - n, down = below + z * n, downBack = down - n;
                 int run = 0;
                 s[at] = 0;
                 for (int x = 1; x < n; x++, row >>>= 1) {
-                    run += row & 1;
+                    run += (int) row & 1;
                     s[at + x] = run + s[back + x] + s[down + x] - s[downBack + x];
                 }
             }

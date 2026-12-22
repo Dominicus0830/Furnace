@@ -296,15 +296,19 @@ public abstract class ChunkLevel implements BlockLevel {
     private ChunkColumn chunkAt(Pos pos) { return chunk(pos.x() >> 4, pos.z() >> 4); }
 
     /** 폭발이 돌려 쓰는 둘레 비트판(쓰는 동안 null — 폭발 안의 폭발은 새 것을 받는다). */
-    private ExplosionGrid explosionGrid;
+    private ExplosionGrid explosionGrid, bigExplosionGrid;
 
-    final ExplosionGrid takeExplosionGrid() {
-        ExplosionGrid g = explosionGrid;
-        explosionGrid = null;
-        return g != null ? g : new ExplosionGrid();
+    final ExplosionGrid takeExplosionGrid(boolean big) {
+        ExplosionGrid g = big ? bigExplosionGrid : explosionGrid;
+        if (big) bigExplosionGrid = null;
+        else explosionGrid = null;
+        return g != null ? g : new ExplosionGrid(big);
     }
 
-    final void giveBackExplosionGrid(ExplosionGrid g) { explosionGrid = g; }
+    final void giveBackExplosionGrid(ExplosionGrid g) {
+        if (g.size > 32) bigExplosionGrid = g;
+        else explosionGrid = g;
+    }
 
     /** 블록 읽기가 청크 그대로인가 — {@link #getBlockState} 를 바꿔 끼운 레벨(시험)은 거짓을 돌려 폭발이 비트판 없이 칸마다 묻게 한다. */
     protected boolean readsChunkBlocks() { return true; }
@@ -1161,9 +1165,7 @@ public abstract class ChunkLevel implements BlockLevel {
         if (other.lightEngine != null && other.lightEngine.hasWork()) other.lightEngine.moveChecksTo(lightEngine(), p -> true);
         if (other.lightEngine != null) other.lightEngine.moveHeldTo(lightEngine(), p -> true);   // 붙잡힌 검사(T-197)도 함께
         for (var e : other.lightChanges.entrySet()) {
-            long[] m = lightChanges.computeIfAbsent(e.getKey(), k -> new long[2]);
-            m[0] |= e.getValue()[0];
-            m[1] |= e.getValue()[1];
+            lightChanges.merge(e.getKey(), e.getValue(), org.domi.furnace.server.light.LightMarks::or);
         }
         other.lightChanges.clear();
         lightWorld.resetLast();
@@ -1229,9 +1231,7 @@ public abstract class ChunkLevel implements BlockLevel {
         while (lit.hasNext()) {
             var e = lit.next();
             if (inTarget.test((int) (e.getKey() >> 32), (int) (long) e.getKey())) {
-                long[] m = target.lightChanges.computeIfAbsent(e.getKey(), k -> new long[2]);
-                m[0] |= e.getValue()[0];
-                m[1] |= e.getValue()[1];
+                target.lightChanges.merge(e.getKey(), e.getValue(), org.domi.furnace.server.light.LightMarks::or);
                 lit.remove();
             }
         }
@@ -1253,7 +1253,7 @@ public abstract class ChunkLevel implements BlockLevel {
         changed.computeIfAbsent(key, k -> new SectionChanges()).add(local);
     }
 
-    /** 청크 키 → {하늘빛, 블록빛} 바뀐 빛 섹션 마스크(ChunkHolder.sectionLightChanged — 비트 = 섹션 y − 맨 아래 빛 섹션). */
+    /** 청크 키 → 바뀐 빛 섹션 표시(ChunkHolder.sectionLightChanged — {@link org.domi.furnace.server.light.LightMarks}, 번호 = 섹션 y − 맨 아래 빛 섹션). */
     private final java.util.HashMap<Long, long[]> lightChanges = new java.util.HashMap<>();
 
     /** 처음 빛을 만드는 청크(lightNewChunk 동안): 아직 안 보낸 청크라 변경을 표시하지 않는다(바닐라 sectionLightChanged 는 보낸 청크만). */
@@ -1269,9 +1269,9 @@ public abstract class ChunkLevel implements BlockLevel {
         }
         int idx = sy - ((minBuildHeight() >> 4) - 1);
         int count = ((maxBuildHeight() - minBuildHeight()) >> 4) + 2;
-        if (idx < 0 || idx >= count) return;
+        if (idx < 0 || idx >= count || lightWorld.alreadyMarked(sx, sy, sz, sky)) return;
         long key = (long) sx << 32 | (sz & 0xFFFFFFFFL);
-        lightChanges.computeIfAbsent(key, k -> new long[2])[sky ? 0 : 1] |= 1L << idx;
+        org.domi.furnace.server.light.LightMarks.set(lightChanges.computeIfAbsent(key, k -> org.domi.furnace.server.light.LightMarks.create(count)), idx, sky);
         // 나중에 이 청크를 처음 받는 플레이어가 캐시된 옛 빛을 받지 않게(바닐라는 청크 패킷을 보낼 때의 빛을 담는다)
         ChunkColumn col = chunk(sx, sz);
         if (col != null) {
@@ -1302,10 +1302,10 @@ public abstract class ChunkLevel implements BlockLevel {
         else lightEngine().recomputeSources(cx, cz);
         col.lightTouched();
         if (col.markLightDirty()) markDirty(cx, cz);
-        int lightBase = (minBuildHeight() >> 4) - 1 - org.domi.furnace.server.light.ChunkLight.MIN_SECTION;
+        int lightBase = org.domi.furnace.server.light.ChunkLight.baseIndex(minBuildHeight(), maxBuildHeight());
         int count = ((maxBuildHeight() - minBuildHeight()) >> 4) + 2;
-        long all = count >= 64 ? -1L : (1L << count) - 1;
-        broadcastFullLightToChunk(cx, cz, org.domi.furnace.server.net.protocol.play.LightUpdate.of(cx, cz, col.light(), hasSkyLight() ? all : 0L, all, lightBase, count));
+        long[] all = org.domi.furnace.server.light.LightMarks.all(count, hasSkyLight());
+        broadcastFullLightToChunk(cx, cz, org.domi.furnace.server.net.protocol.play.LightUpdate.of(cx, cz, col.light(), all, lightBase, count));
     }
 
     /** 빛 갱신 패킷을 그 청크를 보는 플레이어 중 시야 가장자리인 사람에게(바닐라 getPlayers(pos, true)). 기본은 버린다. */
@@ -1313,14 +1313,13 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** ChunkHolder.broadcastChanges 앞부분: 바뀐 빛 섹션이 있으면 그 섹션만 담은 빛 갱신(블록 변경보다 먼저). */
     private void broadcastLightChanges() {
-        int lightBase = (minBuildHeight() >> 4) - 1 - org.domi.furnace.server.light.ChunkLight.MIN_SECTION;
+        int lightBase = org.domi.furnace.server.light.ChunkLight.baseIndex(minBuildHeight(), maxBuildHeight());
         int count = ((maxBuildHeight() - minBuildHeight()) >> 4) + 2;
         for (var e : lightChanges.entrySet()) {
             int cx = (int) (e.getKey() >> 32), cz = (int) (long) e.getKey();
             ChunkColumn col = chunk(cx, cz);
             if (col == null || col.light() == null) continue;
-            long[] m = e.getValue();
-            broadcastLightToChunk(cx, cz, org.domi.furnace.server.net.protocol.play.LightUpdate.of(cx, cz, col.light(), m[0], m[1], lightBase, count));
+            broadcastLightToChunk(cx, cz, org.domi.furnace.server.net.protocol.play.LightUpdate.of(cx, cz, col.light(), e.getValue(), lightBase, count));
         }
         lightChanges.clear();
         lightWorld.resetLast();
@@ -2469,14 +2468,27 @@ public abstract class ChunkLevel implements BlockLevel {
     private final LightWorldImpl lightWorld = new LightWorldImpl();
 
     private final class LightWorldImpl implements org.domi.furnace.server.light.LightWorld {
-        // 빛 계산은 이웃 청크 칸을 번갈아 읽는다 — 한 계산 동안만 쓰는 4칸 직접 사상 캐시(청크 조회는 해시 맵이라 비싸다).
-        private final int[] cacheX = new int[4], cacheZ = new int[4];
-        private final ChunkColumn[] cacheCol = new ChunkColumn[4];
+        // 빛 계산은 이웃 청크 칸을 번갈아 읽는다 — 한 계산 동안만 쓰는 8×8 직접 사상 캐시(청크 조회는 해시 맵이라 비싸다).
+        private final int[] cacheX = new int[64], cacheZ = new int[64];
+        private final ChunkColumn[] cacheCol = new ChunkColumn[64];
+        // 이번 계산에서 이미 "빛이 바뀜"으로 적은 섹션(직접 사상). 섹션 경계의 칸은 둘레 섹션을 최대 8개씩 적어 같은 것을 수없이 다시 적는다.
+        // 한 계산 안에서는 적은 표시를 걷어 가거나 청크를 직렬화·저장하는 일이 없으므로 두 번째부터는 하는 일이 없다.
+        private final long[] marked = new long[128];
+
+        boolean alreadyMarked(int sx, int sy, int sz, boolean sky) {
+            if (depth == 0) return false;
+            int i = sx & 3 | (sz & 3) << 2 | (sy & 3) << 4 | (sky ? 64 : 0);
+            long k = org.domi.furnace.server.light.LightEngine.pack(sx, sy, sz);
+            if (marked[i] == k) return true;
+            marked[i] = k;
+            return false;
+        }
+
         private int depth;   // lightChunk 안에서 runUpdates 를 다시 부르므로 중첩 횟수로 센다
 
         private ChunkColumn col(int cx, int cz) {
             if (depth == 0) return chunk(cx, cz);
-            int i = (cx & 1) | (cz & 1) << 1;
+            int i = cx & 7 | (cz & 7) << 3;
             ChunkColumn c = cacheCol[i];
             if (c != null && cacheX[i] == cx && cacheZ[i] == cz) return c;
             c = chunk(cx, cz);
@@ -2491,6 +2503,7 @@ public abstract class ChunkLevel implements BlockLevel {
         public void begin() {
             if (depth++ == 0) {
                 java.util.Arrays.fill(cacheCol, null);
+                java.util.Arrays.fill(marked, Long.MIN_VALUE);
                 lastBlockedX = Integer.MIN_VALUE;
             }
         }
@@ -2549,7 +2562,10 @@ public abstract class ChunkLevel implements BlockLevel {
             for (int sx = x0; sx <= x1; sx++) for (int sy = y0; sy <= y1; sy++) for (int sz = z0; sz <= z1; sz++) markLightChanged(sx, sy, sz, sky);
         }
 
-        void resetLast() { lastX = Integer.MIN_VALUE; }
+        void resetLast() {
+            lastX = Integer.MIN_VALUE;
+            java.util.Arrays.fill(marked, Long.MIN_VALUE);
+        }
 
         private int lastBlockedX = Integer.MIN_VALUE, lastBlockedZ;
 
@@ -2944,10 +2960,8 @@ public abstract class ChunkLevel implements BlockLevel {
         lightBatchDone = null;
         lightBatchSeeds = null;
         if (failed == null) {
-            batch.publish((key, skyMask, blockMask) -> {
-                long[] m = lightChanges.computeIfAbsent(key, k -> new long[2]);
-                m[0] |= skyMask;
-                m[1] |= blockMask;
+            batch.publish((key, marks) -> {
+                lightChanges.merge(key, marks, org.domi.furnace.server.light.LightMarks::or);
                 int sx = (int) (key >> 32), sz = (int) key;
                 ChunkColumn col = chunk(sx, sz);
                 if (col != null) {
@@ -2987,7 +3001,7 @@ public abstract class ChunkLevel implements BlockLevel {
         if (!hasSkyLight()) return 0;   // 바닐라: 하늘이 없는 차원(네더·엔드)은 하늘빛 층이 DUMMY 라 늘 0
         ChunkColumn col = chunkAt(pos);
         if (col == null || col.light() == null) return BlockLevel.super.getSkyLight(pos);
-        if (pos.y() >= org.domi.furnace.server.light.ChunkLight.MAX_Y) return 15;
+        if (pos.y() >= col.light().maxY) return 15;
         return lightEngine().skyLight(pos.x(), pos.y(), pos.z());
     }
 

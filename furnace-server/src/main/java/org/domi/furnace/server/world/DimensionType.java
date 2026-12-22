@@ -1,4 +1,5 @@
-// 바닐라 DimensionType(1.21.1 내장 overworld / the_nether / the_end)과 차원 레벨 키·저장 폴더. 값은 data/minecraft/dimension_type/*.json 과 같다.
+// 바닐라 DimensionType(1.21.1 내장 overworld / the_nether / the_end)과 차원 레벨 키·저장 폴더. 상수 값은 data/minecraft/dimension_type/*.json 과 같고,
+// 데이터 팩이 바꾼 값은 levels()·byLevelKey()·byTypeKey() 로 읽는다.
 package org.domi.furnace.server.world;
 
 import java.util.List;
@@ -12,13 +13,14 @@ import org.domi.furnace.server.world.gen.NoiseWorldSource;
  * @param gen            생성기 계열 — 저장 폴더(오버월드 = 월드 폴더, 네더 DIM-1, 엔드 DIM1)와 노이즈 생성기의 원래 높이
  * @param infiniburn     영원히 타는 블록 태그(# 없이)
  * @param monsterSpawnLightMin monster_spawn_light_level 균등 범위의 아래(같으면 고정값 — 난수를 쓰지 않는다)
+ * @param folder         데이터 팩이 더한 차원의 저장 폴더(dimensions/이름공간/경로), 나머지는 null — gen 이 정한다
  */
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.dimension.DimensionType")
 public record DimensionType(String levelKey, String typeKey, int minY, int height, int logicalHeight, boolean hasSkyLight,
                             boolean hasCeiling, boolean ultraWarm, boolean natural, double coordinateScale, long fixedTime,
                             boolean bedWorks, boolean respawnAnchorWorks, boolean piglinSafe, NoiseWorldSource.Dimension gen,
                             String infiniburn, boolean hasRaids, int monsterSpawnLightMin, int monsterSpawnLightMax,
-                            int monsterSpawnBlockLightLimit, float ambientLight) {
+                            int monsterSpawnBlockLightLimit, float ambientLight, String folder) {
 
     /**
      * ambient_light 를 따로 받지 않는 호출(시험·기존 코드)용 — 바닐라 내장 차원 타입 JSON 의 값(네더 0.1, 오버월드·엔드·동굴 0.0)으로 채운다.
@@ -31,7 +33,7 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
                          int monsterSpawnBlockLightLimit) {
         this(levelKey, typeKey, minY, height, logicalHeight, hasSkyLight, hasCeiling, ultraWarm, natural, coordinateScale, fixedTime,
                 bedWorks, respawnAnchorWorks, piglinSafe, gen, infiniburn, hasRaids, monsterSpawnLightMin, monsterSpawnLightMax,
-                monsterSpawnBlockLightLimit, "minecraft:the_nether".equals(typeKey) ? 0.1F : 0.0F);
+                monsterSpawnBlockLightLimit, "minecraft:the_nether".equals(typeKey) ? 0.1F : 0.0F, null);
     }
 
     /** 바닐라 세 타입의 나머지 값은 typeKey 로 채운다(네더: 습격 없음·몬스터 빛 7 고정·블록 빛 15, 그 밖: 습격·0~7·0). */
@@ -96,34 +98,68 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
     /** 서버가 띄우는 차원(바닐라 createLevels 순서: 오버월드 → 네더 → 엔드 — LevelStem 레지스트리 순서). */
     public static final List<DimensionType> ALL = List.of(OVERWORLD, NETHER, END);
 
+    private record Levels(org.domi.furnace.server.world.gen.WorldgenPacks from, List<DimensionType> types) {}
+
+    private static volatile Levels levels;
+
+    /** 기본 차원 셋의 실제 타입 — 데이터 팩이 차원 타입이나 dimension/<차원>.json 의 type 을 바꿨으면 바뀐 것(높이·빛·좌표 비 등), 아니면 {@link #ALL}. */
+    public static List<DimensionType> levels() {
+        var packs = org.domi.furnace.server.world.gen.WorldgenPacks.current();
+        Levels l = levels;
+        if (l == null || l.from != packs) {
+            levels = l = new Levels(packs, ALL.stream().map(t -> PackDimensionTypes.level(packs, t)).toList());
+        }
+        return l.types;
+    }
+
+    /** 기본 차원의 타입({@link #levels}), 기본 차원이 아니면 null. */
     public static DimensionType byLevelKey(String key) {
-        for (DimensionType t : ALL) if (t.levelKey.equals(key)) return t;
+        for (DimensionType t : levels()) if (t.levelKey.equals(key)) return t;
         return null;
     }
+
+    /** 같은 레벨(차원 키)인가 — 데이터 팩이 타입 값을 바꿔도 오버월드는 오버월드다. */
+    public boolean sameLevel(DimensionType o) { return levelKey.equals(o.levelKey); }
 
     /** 바닐라 minecraft:overworld_caves(오버월드 + 천장). 레벨 키는 쓰는 월드가 정한다. */
     private static final DimensionType OVERWORLD_CAVES = new DimensionType("minecraft:overworld", "minecraft:overworld_caves", -64, 384, 384,
             true, true, false, true, 1.0, -1L, true, false, false, NoiseWorldSource.Dimension.OVERWORLD);
 
-    /** 바닐라 차원 타입 키(minecraft:overworld · the_nether · the_end · overworld_caves)의 값, 모르면 null. */
-    public static DimensionType vanillaType(String typeKey) {
+    /** 차원 타입 키의 값: 데이터 팩이 정의했으면 그것, 아니면 내장(overworld · the_nether · the_end · overworld_caves). 모르면 null. */
+    public static DimensionType byTypeKey(String typeKey) {
+        var d = PackDimensionTypes.definition(typeKey);
+        return d != null ? fromDefinition(typeKey, typeKey, d, NoiseWorldSource.Dimension.OVERWORLD) : builtin(typeKey);
+    }
+
+    static DimensionType builtin(String typeKey) {
         for (DimensionType t : ALL) if (t.typeKey.equals(typeKey)) return t;
         return OVERWORLD_CAVES.typeKey.equals(typeKey) ? OVERWORLD_CAVES : null;
     }
 
     /** 같은 타입 값을 다른 레벨 키·생성기 계열로(추가 월드 — 바닐라 LevelStem 이 차원 타입을 가리키는 것과 같다). */
-    public DimensionType forLevel(String levelKey, NoiseWorldSource.Dimension gen) {
-        return new DimensionType(levelKey, typeKey, minY, height, logicalHeight, hasSkyLight, hasCeiling, ultraWarm, natural, coordinateScale,
-                fixedTime, bedWorks, respawnAnchorWorks, piglinSafe, gen, infiniburn, hasRaids, monsterSpawnLightMin, monsterSpawnLightMax,
-                monsterSpawnBlockLightLimit, ambientLight);
+    public DimensionType forLevel(String levelKey, NoiseWorldSource.Dimension gen) { return forLevel(levelKey, gen, null); }
+
+    /** 같은 타입 값을 데이터 팩이 더한 차원으로 — 바닐라 DimensionType.getStorageFolder 의 dimensions/이름공간/경로 에 저장한다. */
+    DimensionType forPack(String levelKey, NoiseWorldSource.Dimension gen) {
+        var id = org.domi.furnace.server.data.ResourceId.parse(levelKey);
+        return forLevel(levelKey, gen, "dimensions/" + id.namespace() + "/" + id.path());
     }
 
-    /** 플러그인이 등록한 차원 타입 정의(W2)로 서버 값을 만든다. */
+    /** 데이터 팩이 더한 차원인가. */
+    public boolean packLevel() { return folder != null; }
+
+    private DimensionType forLevel(String levelKey, NoiseWorldSource.Dimension gen, String folder) {
+        return new DimensionType(levelKey, typeKey, minY, height, logicalHeight, hasSkyLight, hasCeiling, ultraWarm, natural, coordinateScale,
+                fixedTime, bedWorks, respawnAnchorWorks, piglinSafe, gen, infiniburn, hasRaids, monsterSpawnLightMin, monsterSpawnLightMax,
+                monsterSpawnBlockLightLimit, ambientLight, folder);
+    }
+
+    /** 플러그인이 등록하거나 데이터 팩이 적은 차원 타입 정의로 서버 값을 만든다. */
     public static DimensionType fromDefinition(String levelKey, String typeKey, org.domi.furnace.api.worldgen.DimensionTypeDefinition d,
                                                NoiseWorldSource.Dimension gen) {
         return new DimensionType(levelKey, typeKey, d.minY(), d.height(), d.logicalHeight(), d.hasSkyLight(), d.hasCeiling(), d.ultraWarm(),
                 d.natural(), d.coordinateScale(), d.fixedTime().orElse(-1L), d.bedWorks(), d.respawnAnchorWorks(), d.piglinSafe(), gen,
-                d.infiniburn(), d.hasRaids(), d.monsterSpawnLightMin(), d.monsterSpawnLightMax(), d.monsterSpawnBlockLightLimit(), d.ambientLight());
+                d.infiniburn(), d.hasRaids(), d.monsterSpawnLightMin(), d.monsterSpawnLightMax(), d.monsterSpawnBlockLightLimit(), d.ambientLight(), null);
     }
 
     /** 습격 파일 이름(바닐라 Raids.getFileId: 엔드 타입이면 raids_end). */
@@ -138,11 +174,14 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
     /** 블록 높이 상한(배타). */
     public int maxY() { return minY + height; }
 
+    /** 생성기에 넘기는 월드 높이. */
+    public NoiseWorldSource.LevelHeight levelHeight() { return new NoiseWorldSource.LevelHeight(minY, sectionCount()); }
+
     /** 섹션 수. */
     public int sectionCount() { return height >> 4; }
 
-    /** 저장 폴더(오버월드 = 월드 폴더, 네더 = DIM-1, 엔드 = DIM1). */
-    public java.nio.file.Path storageDir(java.nio.file.Path worldDir) { return gen.storageDir(worldDir); }
+    /** 저장 폴더(오버월드 = 월드 폴더, 네더 = DIM-1, 엔드 = DIM1, 팩이 더한 차원 = dimensions/이름공간/경로). */
+    public java.nio.file.Path storageDir(java.nio.file.Path worldDir) { return folder != null ? worldDir.resolve(folder) : gen.storageDir(worldDir); }
 
     /**
      * DimensionType.getTeleportationScale(from, to): from.coordinateScale / to.coordinateScale.

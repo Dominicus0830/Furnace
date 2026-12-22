@@ -68,7 +68,7 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | `PlayerLaunchProjectileEvent` | 플레이어가 아이템으로 발사체를 던질 때(Paper PlayerLaunchProjectileEvent): 눈덩이·달걀·엔더 진주·경험치 병·물약·바람 충격구·폭죽(블록 위)에서 발사체를 만들고 쏜 직후(월드에 넣기 전) 소유 region 스레드에서 불립니다. | ○ | `consumeItem` |
 | `PlayerLecternPageChangeEvent` | 플레이어가 독서대 화면의 "이전/다음 쪽" 버튼을 눌러 쪽이 바뀌기 직전에 불립니다(Paper PlayerLecternPageChangeEvent). 취소하면 쪽이 그대로입니다. newPage 를 바꾸면 그 쪽으로 갑니다. 쪽 번호를 직접 고르는 버튼(책 안 쪽 클릭)에는 불리지 않습니다. | ○ | `setNewPage` |
 | `PlayerLevelChangeEvent` | 경험치 레벨이 바뀐 뒤 플레이어를 가진 region 스레드에서 그 틱 끝에 한 번 불립니다. 한 틱에 여러 번 바뀌면 처음과 마지막 레벨을 알려 줍니다. |  |  |
-| `PlayerLinksSendEvent` | 구성 단계에서 서버 링크 목록을 접속자에게 보내기 직전(Paper/Bukkit PlayerLinksSendEvent). 연결 스레드에서 불립니다. links 는 이 접속자에게만 보낼 목록의 사본입니다 — 바꾸면 이 접속자의 목록만 바뀝니다(서버 전체 목록은 그대로). 비면 링크 패킷을 보내지 않습니다. |  | `links` |
+| `PlayerLinksSendEvent` | 구성 단계에서 서버 링크 목록을 접속자에게 보내기 직전(Paper/Bukkit PlayerLinksSendEvent). 전역 스레드에서 불립니다. links 는 이 접속자에게만 보낼 목록의 사본입니다 — 바꾸면 이 접속자의 목록만 바뀝니다(서버 전체 목록은 그대로). 비면 링크 패킷을 보내지 않습니다. |  | `links` |
 | `PlayerLocaleChangeEvent` | 접속 중인 플레이어가 client_information 으로 언어(locale)를 바꿨을 때, 서버가 새 값을 적용하기 전에 불립니다(Paper PlayerLocaleChangeEvent). 접속 때 처음 받는 언어에는 오지 않습니다. |  |  |
 | `PlayerLoginEvent` | 바닐라 접속 검사(밴, 화이트리스트, 인원) 결과를 플러그인이 보고 바꿀 수 있습니다. 연결 스레드에서 불립니다. |  | `disallow`·`allow` |
 | `PlayerMoveEvent` | 플레이어가 움직인 직후(서버 검증 통과 뒤)에 플레이어를 가진 region 스레드에서 불립니다. 취소하면 from 으로 되돌립니다(보정 텔레포트). | ○ | `to` |
@@ -80,7 +80,7 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | `PlayerPurchaseEvent` | 플레이어가 플러그인이 만든 상인(CustomMerchant)에서 거래 결과를 가져가기 직전에 불립니다(Paper PlayerPurchaseEvent). 취소하면 결과가 사라지고 지불 재료는 그대로입니다. | ○ | `setTrade`·`setRewardExp`·`setIncreaseUses` |
 | `PlayerQuitEvent` | 접속 종료. 퇴장 메시지를 바꾸거나 null 로 없앨 수 있습니다. 전역 스레드에서 불리고, 플레이어의 region 을 빌려 둔 채라 여기서 바꾼 인벤토리·위치 등이 그대로 저장됩니다(Paper 처럼 저장·월드에서 빼기는 이 이벤트 뒤). |  | `quitMessage` |
 | `PlayerResourcePackStatusEvent` | 플레이 중인 플레이어가 리소스 팩 요청에 응답했습니다(Bukkit PlayerResourcePackStatusEvent). 서버 팩·플러그인 팩·어떤 방법으로 보낸 팩이든, 중간 상태(ACCEPTED·DOWNLOADED)까지 응답마다 하나씩 옵니다. 필수 팩 거절로 내보내는 경우에도 내보낸 뒤 옵니다. |  |  |
-| `PlayerRespawnEvent` | 리스폰 직전에 연결 스레드에서 불립니다. 리스폰 위치를 바꿀 수 있습니다. |  | `respawnLocation` |
+| `PlayerRespawnEvent` | 리스폰 직전에 그 플레이어가 죽은 자리 region 의 틱 스레드에서 불립니다. 리스폰 위치를 바꿀 수 있습니다. |  | `respawnLocation` |
 | `PlayerRiptideEvent` | 플레이어가 급류 삼지창을 놓아 돌진하는 순간, 밀기 전에 불립니다(Paper PlayerRiptideEvent). 취소할 수 없습니다. velocity 는 서버가 플레이어에게 더할 돌진 속도(방향 × 급류 세기)다. |  |  |
 | `PlayerSetSpawnEvent` | 리스폰 지점이 바뀌기 직전의 2단계(Paper PlayerSetSpawnEvent). | ○ | `setLocation`·`setForced`·`setNotifyPlayer`·`setNotification` |
 | `PlayerShearEntityEvent` | 플레이어가 가위로 개체(양·버섯소·눈사람·보그드)를 깎을 때, 깎기 가능 확인 뒤 소리·깎임 처리 전에 플레이어의 region 스레드에서 불립니다(Paper PlayerShearEntityEvent). 취소하면 깎지 않고 가위도 닳지 않습니다. 깎기 전리품 목록 바꾸기는 아직 지원하지 않습니다. | ○ |  |
@@ -102,7 +102,7 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | `PlayerTrackEntityEvent` | 플레이어가 엔티티를 보기 시작하는 순간(스폰 묶음 add_entity, 메타데이터, 속성 등을 그 플레이어에게 보내기 바로 전)에 그 엔티티를 가진 region 스레드에서 불립니다. Paper PlayerTrackEntityEvent 와 같은 자리입니다. |  |  |
 | `PlayerTradeEvent` | 플레이어가 주민·떠돌이 상인에게서 거래 결과를 가져가기 직전에 불립니다(Paper PlayerTradeEvent). 취소하면 결과가 사라지고 지불 재료는 그대로입니다. | ○ | `setTrade`·`setRewardExp`·`setIncreaseUses` |
 | `PlayerVelocityEvent` | 서버가 플레이어에게 속도 패킷(set_entity_motion)을 보내기 직전, 플레이어를 가진 region 스레드에서 불립니다 (밀치기·폭발 등으로 hurtMarked 가 선 틱 머리, 근접 공격 뒤 즉시 보내기). 취소하면 보내지 않고 다음 틱에 다시 시도합니다. | ○ | `setVelocity` |
-| `PluginMessageEvent` | 클라이언트가 플레이 단계에서 보낸 커스텀 페이로드(바닐라 minecraft:brand 는 서버가 따로 읽고 이 이벤트로는 오지 않습니다). 그 플레이어의 연결(IO) 스레드에서 불립니다. 오래 걸리는 일은 넘기고, 게임 상태는 자기 스케줄러로 건드립니다. |  |  |
+| `PluginMessageEvent` | 클라이언트가 플레이 단계에서 보낸 커스텀 페이로드(바닐라 minecraft:brand 는 서버가 따로 읽고 이 이벤트로는 오지 않습니다). 전역 스레드에서 클라이언트가 보낸 순서대로 불립니다. 오래 걸리는 일은 넘깁니다. |  |  |
 
 ## 엔티티 이벤트
 
@@ -234,7 +234,7 @@ Furnace 의 이벤트는 모두 255개입니다. 사용법은 [이벤트](api:ev
 | `InventoryCloseEvent` | 창이 닫히기 직전(커서와 제작 격자를 돌려주기 전)에 닫기를 처리하는 스레드(접속이 끊겨 닫히면 전역 스레드)에서 불립니다. reason() 은 닫힌 까닭입니다(Paper InventoryCloseEvent.Reason 과 같은 값). |  |  |
 | `InventoryItemMovedEvent` | 깔때기가 아이템을 실제로 옮긴 뒤 블록의 region 스레드에서 불립니다(옮기기 전은 InventoryMoveItemEvent). 알림용이라 취소할 수 없습니다. |  |  |
 | `InventoryMoveItemEvent` | 깔때기(블록, 광산 수레)가 용기에서 용기로 아이템을 옮기기 직전에 깔때기의 region 스레드에서 불립니다. 취소하면 옮기지 않고, 블록 깔때기는 8 틱 쉽니다. setItem 으로 옮길 아이템을 바꿀 수 있습니다. 꺼낸 원래 아이템은 다른 것으로 바뀌어도 빠집니다(Bukkit 과 같습니다). | ○ | `setItem` |
-| `InventoryOpenEvent` | 창이 열리기 직전에 연결 이벤트 루프 스레드에서 불립니다. 취소하면 열지 않습니다. 블록 메뉴, 제작대, 플러그인 메뉴(Player#openMenu)에서 발화합니다. | ○ | `titleOverride` |
+| `InventoryOpenEvent` | 창이 열리기 직전에 그 플레이어가 선 region 의 틱 스레드에서 불립니다. 취소하면 열지 않습니다. 블록 메뉴, 제작대, 플러그인 메뉴(Player#openMenu)에서 발화합니다. | ○ | `titleOverride` |
 | `InventoryPickupItemEvent` | 깔때기(블록, 광산 수레)가 땅의 아이템 엔티티를 빨아들이기 직전에 깔때기의 region 스레드에서 불립니다(Paper InventoryPickupItemEvent). 취소하면 빨아들이지 않습니다(그 틱에는 다음 아이템을 봅니다). inventory 는 이벤트 시점 스냅샷입니다. | ○ |  |
 | `PrepareAnvilEvent` | 모루의 결과를 정한 직후(재료나 이름이 바뀔 때마다)에 메뉴를 처리하는 스레드에서 불립니다. 결과가 없어도(EMPTY) 불립니다. setResult 로 결과 칸에 둘 아이템을, setRepairCost 로 필요한 레벨을 바꿀 수 있습니다. 40 이상이어도 그대로 가져갈 수 있는지는 서버 규칙을 따릅니다. |  | `setResult`·`setRepairCost`·`setMaximumRepairCost` |
 | `PrepareItemCraftEvent` | 제작 격자가 바뀌어 결과 칸을 새로 정하기 직전(작업대, 인벤토리 2×2)에 메뉴를 처리하는 스레드에서 불립니다. 맞는 레시피가 없어도 불립니다(결과 EMPTY). inventory() 는 바뀐 격자를 포함한 창 스냅샷입니다(결과 칸은 아직 이전 값). |  | `setResult` |

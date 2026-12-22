@@ -109,6 +109,23 @@ class MultiWorldTest {
         assertEquals(WorldGenerator.VOID, manager.storedCreator("void1").generator());
     }
 
+    /** 데이터 팩이 더한 차원: 주 월드 안에 저장되고, 이름·환경은 Paper 처럼, 시계는 오버월드 것, 내리거나 같은 이름으로 만들 수 없다. */
+    @Test
+    void packDimensionBehavesLikeADefaultDimension() throws Exception {
+        DimensionType type = DimensionType.OVERWORLD.forPack("hp:sky", org.domi.furnace.server.world.gen.NoiseWorldSource.Dimension.OVERWORLD);
+        World w = manager.build(type, core.world().worldDir(), new org.domi.furnace.server.world.gen.DebugWorldSource(reg, 0, type.minY(), type.sectionCount())).world();
+        dims.register(w);
+        assertFalse(w.isExtraWorld());
+        assertSame(core.clockOf("minecraft:overworld"), core.clockOf("hp:sky"));
+        var handle = core.plugins().world("hp:sky");
+        assertEquals(core.levelData().levelName + "_hp_sky", handle.name());
+        assertEquals(WorldEnvironment.CUSTOM, handle.environment());
+        placeStone(w, 5, 200, 5);
+        assertInstanceOf(IllegalArgumentException.class, cause(assertThrows(ExecutionException.class, () -> manager.unload(w, true).get(60, TimeUnit.SECONDS))));
+        assertInstanceOf(IllegalArgumentException.class, cause(assertThrows(ExecutionException.class, () -> create(WorldCreator.named("world_hp_sky").build()))));
+        assertThrows(IllegalArgumentException.class, () -> WorldCreator.named("sky").environment(WorldEnvironment.CUSTOM).build());
+    }
+
     @Test
     void paperMadeNetherFolderWithoutDescriptorLoadsAsNether() throws Exception {
         // Paper/Multiverse 가 만든 네더 월드: 설명서(furnace:world) 없이 level.dat 와 DIM-1/region 만 있다
@@ -162,16 +179,17 @@ class MultiWorldTest {
     }
 
     @Test
-    void pluginDimensionTypeWithOtherHeightWorksForFlatButNotNoise() throws Exception {
+    void pluginDimensionTypeWithOtherHeightWorksForNoiseAndFlat() throws Exception {
         var def = DimensionTypeDefinition.overworld().heightRange(0, 128).bedWorks(false).build();
         manager.hooks(new WorldManager.Hooks() {
             @Override public void attach(World w) { core.attachWorld(w); }
             @Override public DimensionTypeDefinition pluginDimensionType(String key) { return "test:low".equals(key) ? def : null; }
         });
-        var noise = manager.create(WorldCreator.named("lownoise").dimensionType("test:low").build());
-        var ex = assertThrows(ExecutionException.class, () -> noise.get(60, TimeUnit.SECONDS));
-        assertInstanceOf(IllegalArgumentException.class, cause(ex));
-        assertFalse(Files.exists(tmp.resolve("lownoise/session.lock")) && core.world("minecraft:lownoise") != null);
+        World noise = create(WorldCreator.named("lownoise").dimensionType("test:low").build());
+        assertNotEquals(0, blockAt(noise, 0, 0, 0), "노이즈 지형은 월드 높이로 잘려 바닥부터 찬다");
+        var gen = org.domi.furnace.server.world.gen.NoiseWorldSource.of(noise.worldSource());
+        assertEquals(0, gen.levelMinY());
+        assertEquals(128, gen.levelMaxY());
 
         World w = create(WorldCreator.named("low").dimensionType("test:low").generator(WorldGenerator.FLAT)
                 .flatLayers(List.of(new WorldCreator.FlatLayer("minecraft:stone", 3))).build());
@@ -428,7 +446,7 @@ class MultiWorldTest {
         assertTrue(DimensionType.END.hasRaids());
         assertEquals("raids_end", DimensionType.END.raidsFileId());
         assertEquals("raids", DimensionType.OVERWORLD.raidsFileId());
-        var caves = DimensionType.vanillaType("minecraft:overworld_caves");
+        var caves = DimensionType.byTypeKey("minecraft:overworld_caves");
         assertTrue(caves.hasCeiling());
         assertTrue(caves.hasSkyLight());
         // 범위가 한 값이면 난수를 쓰지 않는다(ConstantInt), 아니면 0..7 균등

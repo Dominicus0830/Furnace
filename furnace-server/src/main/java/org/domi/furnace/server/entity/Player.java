@@ -227,8 +227,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** 열린 플러그인 Menu 의 제목을 바꾼다(같은 창 번호로 화면을 다시 열고 내용을 다시 보낸다). 연결 스레드에서 불러야 한다. */
         default void retitlePluginMenu(org.domi.furnace.server.plugin.MenuSession session, org.domi.furnace.api.text.Text title) {}
 
-        /** 이 플레이어의 연결 스레드에서 실행한다. 어느 스레드에서든. */
-        default void execute(Runnable task) { task.run(); }
+        /** 창을 여닫는 일을 부른 순서대로 실행한다(플러그인이 창 이벤트를 들으면 플레이어 region 의 틱 스레드에서). 어느 스레드에서든. */
+        default void menuTask(Runnable task) { task.run(); }
 
         /** Paper saveData: 지금 상태를 플레이어 파일(&lt;uuid&gt;.dat)에 쓴다(통계·발전 과제는 아니다). 다 쓰면 written 완료. 어느 스레드에서든. */
         default void saveData(java.util.concurrent.CompletableFuture<Void> written) {
@@ -974,6 +974,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 이벤트 루프에서 쓰는 순간 current 가 거짓이면 버린다(리스폰 전에 모은 낡은 상태 패킷이 Respawn 뒤에 가지 않게). */
     public void send(Packet packet, java.util.function.BooleanSupplier current) {
+        observeOutgoing(packet);   // Paper 처럼 부른 스레드에서 곧바로 — 이벤트 루프가 밀려도 보낸 직후 읽으면 새 값이다
         runOnLoop(() -> {
             if (!current.getAsBoolean()) return;
             if (writeViewed(packet) > 0) scheduleFlush();
@@ -1064,7 +1065,6 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     }
 
     private int writeViewed(Packet packet) {
-        observeOutgoing(packet);
         Object view = viewRewriter.rewrite(this, packet);   // 플레이어별 변장(규칙이 없으면 그대로)
         if (view == packet) return writeOne(packet) ? 1 : 0;
         if (view instanceof Packet[] many) {
@@ -2580,6 +2580,22 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 마지막으로 이 플레이어를 틱한 region(주인 판별용, 낡을 수 있다 — ownsPlayer 로 확인). */
     public volatile org.domi.furnace.server.world.Region ownerRegion;
     private final java.util.concurrent.ConcurrentLinkedQueue<Runnable> ownerTasks = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    /** 접속해서 스폰 청크를 기다리는 동안만 있는, 그만 기다리고 region 에 넣어 달라는 부탁(연결이 건다). 편입하면 null. */
+    private volatile Runnable joinHurry;
+
+    public void joinHurry(Runnable r) { this.joinHurry = r; }
+
+    /**
+     * 접속했지만 아직 어느 region 에도 들어가지 않았으면 스폰 청크를 더 기다리지 말고 넣어 달라고 부탁하고 참(아무 스레드나, 여러 번 불러도 된다).
+     * 바닐라는 접속하자마자 플레이어가 레벨에 있고 청크는 그 뒤에 온다 — 청크가 아직이어도 명령·플러그인이 플레이어를 바로 다룰 수 있어야 한다.
+     */
+    public boolean hurryJoin() {
+        Runnable r = joinHurry;
+        if (r == null) return false;
+        r.run();
+        return true;
+    }
 
     /** 지금 이 스레드가 이 플레이어를 가진 region 스레드인가(플러그인 API 손잡이의 소유 스레드 확인). */
     public boolean isOnOwnerThread() {

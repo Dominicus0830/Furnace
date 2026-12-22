@@ -3,35 +3,37 @@
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
+import java.util.BitSet;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.light.ChunkLight;
+import org.domi.furnace.server.light.LightMarks;
 import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.server.net.protocol.PacketIds;
 
 @VanillaPort("net.minecraft.network.protocol.game.ClientboundLightUpdatePacket")
-public record LightUpdate(int chunkX, int chunkZ, long skyMask, long blockMask, long emptySkyMask, long emptyBlockMask,
+public record LightUpdate(int chunkX, int chunkZ, BitSet skyMask, BitSet blockMask, BitSet emptySkyMask, BitSet emptyBlockMask,
                           byte[][] skyData, byte[][] blockData) implements Packet {
 
     public static final int ID = PacketIds.PLAY_CLIENTBOUND_LIGHT_UPDATE;
 
     /**
-     * 빛 섹션 i(0 = 맨 아래 빛 섹션)가 바뀐 마스크로 패킷을 만든다. lightBase 는 ChunkLight 배열에서 빛 섹션 0 의 첨자.
+     * 바뀐 빛 섹션 표시(0 = 맨 아래 빛 섹션)로 패킷을 만든다. lightBase 는 ChunkLight 배열에서 빛 섹션 0 의 첨자.
      * 데이터는 복사한다(패킷은 다른 스레드에서 쓰인다).
      */
-    public static LightUpdate of(int cx, int cz, ChunkLight light, long changedSky, long changedBlock, int lightBase, int count) {
-        long sm = 0, bm = 0, es = 0, eb = 0;
+    public static LightUpdate of(int cx, int cz, ChunkLight light, long[] changed, int lightBase, int count) {
+        BitSet sm = new BitSet(count), bm = new BitSet(count), es = new BitSet(count), eb = new BitSet(count);
         java.util.List<byte[]> sd = new java.util.ArrayList<>(), bd = new java.util.ArrayList<>();
         for (int i = 0; i < count; i++) {
             int a = lightBase + i;
-            if (a < 0 || a >= ChunkLight.SECTIONS) continue;
-            if ((changedSky & 1L << i) != 0) {
-                if (isZero(light.sky(a))) es |= 1L << i;
-                else { sm |= 1L << i; sd.add(light.sky(a).clone()); }
+            if (a < 0 || a >= light.sections) continue;
+            if (LightMarks.has(changed, i, true)) {
+                if (isZero(light.sky(a))) es.set(i);
+                else { sm.set(i); sd.add(light.sky(a).clone()); }
             }
-            if ((changedBlock & 1L << i) != 0) {
-                if (isZero(light.block(a))) eb |= 1L << i;
-                else { bm |= 1L << i; bd.add(light.block(a).clone()); }
+            if (LightMarks.has(changed, i, false)) {
+                if (isZero(light.block(a))) eb.set(i);
+                else { bm.set(i); bd.add(light.block(a).clone()); }
             }
         }
         return new LightUpdate(cx, cz, sm, bm, es, eb, sd.toArray(new byte[0][]), bd.toArray(new byte[0][]));
@@ -60,13 +62,10 @@ public record LightUpdate(int chunkX, int chunkZ, long skyMask, long blockMask, 
     }
 
     /** FriendlyByteBuf.writeBitSet: toLongArray(뒤쪽 0 long 은 빠진다 — 빈 집합은 길이 0). */
-    private static void writeBitSet(ByteBuf buf, long mask) {
-        if (mask == 0) {
-            Types.writeVarInt(buf, 0);
-        } else {
-            Types.writeVarInt(buf, 1);
-            buf.writeLong(mask);
-        }
+    static void writeBitSet(ByteBuf buf, BitSet mask) {
+        long[] words = mask.toLongArray();
+        Types.writeVarInt(buf, words.length);
+        for (long w : words) buf.writeLong(w);
     }
 
     private static void writeArrays(ByteBuf buf, byte[][] arrays) {
