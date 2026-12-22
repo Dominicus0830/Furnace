@@ -172,17 +172,6 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   hasGlowingTag:Z => server read=owner write
   invulnerable:Z => server read=owner write
   wasEyeInWater:Z => server read=owner write
-  xOld:D => server read=owner write
-  yOld:D => server read=owner write
-  zOld:D => server read=owner write
-  numCollisions:I => server read=owner write
-  persistentInvisibility:Z => server read=owner write
-  verticalCollisionBelow:Z => server read=owner write
-  walkDist:F => server read=owner write
-  wasOnFire:Z => server read=owner write
-  hasVisualFire:Z => server read=owner write
-  freezeLocked:Z => server read=owner write
-  xRot:F => server read=owner write
 # 최근 피해 기록(NmsLinkedCombatTracker 가 상속한다)
 ref net.minecraft.world.damagesource.CombatTracker
   <init>(Lnet/minecraft/world/entity/LivingEntity;)V
@@ -242,9 +231,9 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   autoSpinAttackDmg => org.domi.furnace.compat.nms.NmsEntityCommonFields.autoSpinAttackDmg read=owner write
   autoSpinAttackItemStack => org.domi.furnace.compat.nms.NmsEntityCommonFields.autoSpinAttackItemStack read=owner write
   oAttackAnim:F => server read=owner write
-  swimAmount:F => server read=owner write
+  swimAmount => org.domi.furnace.compat.nms.NmsEntityServerFields.livingEntitySwimAmount read=owner write
   swimAmountO:F => server read=owner write
-  fallFlyTicks:I => server read=owner write
+  fallFlyTicks => org.domi.furnace.compat.nms.NmsEntityServerFields.livingEntityFallFlyTicks read=owner write
   isAlive -> @hand read=snapshot
   isFallFlying -> @hand read=owner
   isUsingItem -> @hand read=owner
