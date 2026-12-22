@@ -52,6 +52,11 @@ public final class NmsAttributes {
         return r;
     }
 
+    /** 엔티티 종류의 기본 속성(속성 이름 → 기본값). 기본 속성이 없는 종류는 null. */
+    public static java.util.Map<String, Double> defaults(String entityType) {
+        return Furnace.server().gameRegistries().defaultEntityAttributes(entityType);
+    }
+
     /** Attributes 상수용: 이름의 등록된 손잡이. */
     public static Holder<Attribute> holder(String id) {
         return mapped().getHolder(ResourceLocation.parse(id)).orElseThrow(() -> new IllegalStateException("name missing from the server attribute registry: " + id));

@@ -9,6 +9,12 @@ import net.minecraft.network.PacketListener;
  */
 public interface Packet<T extends PacketListener> {
 
+    /** 바닐라: 이 패킷의 종류(상수 객체는 프로토콜 코덱의 번호표 키와 같은 것). */
+    @SuppressWarnings("unchecked")
+    default PacketType<? extends Packet<T>> type() {
+        return (PacketType<? extends Packet<T>>) (PacketType<?>) org.domi.furnace.compat.nms.PacketTypesByClass.of(getClass());
+    }
+
     /** 바닐라: 처리 중 예외가 나도 연결을 끊지 않아도 되는가. */
     default boolean isSkippable() { return false; }
 
