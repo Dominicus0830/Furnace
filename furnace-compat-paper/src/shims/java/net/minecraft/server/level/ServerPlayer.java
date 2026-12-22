@@ -308,14 +308,14 @@ class ServerPlayer {
                     furnaceOwnMove(t.x(), t.y(), t.z(), t.yRot(), Math.clamp(t.xRot(), -90.0F, 90.0F));
             case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetYHeadRot h -> furnaceOwnYHeadRot = h.yHeadRot();
             case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetFlag f -> {
-                switch (f.flag()) {
-                    case ON_FIRE -> furnaceOwnFlag(0, f.value());
-                    case INVISIBLE -> furnaceOwnFlag(5, f.value());
-                    case GLOWING_TAG -> furnaceOwnFlag(6, f.value());
-                    case CUSTOM_NAME_VISIBLE -> furnaceOwnSet(3, f.value());
-                    case SILENT -> furnaceOwnSet(4, f.value());
-                    case ON_GROUND -> { }   // 읽는 NMS 멤버가 없다
-                }
+                // 열거형 switch 는 쓰지 않는다: 컴파일러가 만드는 ServerPlayer$1 이 바닐라의 익명 클래스 이름과 겹친다(서명 관문)
+                var flag = f.flag();
+                if (flag == org.domi.furnace.api.internal.ChunkInternals.EntityFlag.ON_FIRE) furnaceOwnFlag(0, f.value());
+                else if (flag == org.domi.furnace.api.internal.ChunkInternals.EntityFlag.INVISIBLE) furnaceOwnFlag(5, f.value());
+                else if (flag == org.domi.furnace.api.internal.ChunkInternals.EntityFlag.GLOWING_TAG) furnaceOwnFlag(6, f.value());
+                else if (flag == org.domi.furnace.api.internal.ChunkInternals.EntityFlag.CUSTOM_NAME_VISIBLE) furnaceOwnSet(3, f.value());
+                else if (flag == org.domi.furnace.api.internal.ChunkInternals.EntityFlag.SILENT) furnaceOwnSet(4, f.value());
+                // ON_GROUND: 읽는 NMS 멤버가 없다
             }
             case org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetCustomName n -> furnaceOwnSet(2,
                     java.util.Optional.ofNullable(n.name() == null ? null : net.minecraft.network.chat.Component.fromFurnace(n.name())));
