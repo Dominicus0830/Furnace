@@ -62,7 +62,7 @@ public class PistonBaseBlock extends DirectionalBlock {
         return EXTENDED.with(withFacing(defaultState(), Dir.opposite(ctx.nearestLookingDirection())), false);
     }
 
-    private void checkIfExtend(BlockLevel level, Pos pos, int state) {
+    public void checkIfExtend(BlockLevel level, Pos pos, int state) {
         int dir = facing(state);
         boolean signal = getNeighborSignal(level, pos, dir);
         if (signal && !EXTENDED.is(state)) {

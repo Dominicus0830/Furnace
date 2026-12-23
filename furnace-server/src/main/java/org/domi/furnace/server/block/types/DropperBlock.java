@@ -17,7 +17,7 @@ public class DropperBlock extends DispenserBlock {
     public DropperBlock(int block) { super(block); }
 
     @Override
-    protected void dispenseFrom(BlockLevel level, int state, Pos pos) {
+    public void dispenseFrom(BlockLevel level, int state, Pos pos) {
         if (!(level.getBlockEntity(pos) instanceof DropperBlockEntity be)) return;   // 바닐라: 경고만
         int slot = be.getRandomSlot(level);
         if (slot < 0) {
