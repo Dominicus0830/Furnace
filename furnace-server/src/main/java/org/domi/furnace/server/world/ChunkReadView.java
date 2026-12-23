@@ -132,6 +132,8 @@ public final class ChunkReadView implements ChunkInternals.ChunkView {
 
     @Override public int[] sectionBiomes(int i) { return sec(i).biomeIds(); }
 
+    @Override public int biomeId(int i, int index) { return sec(i).biomes.get(index); }
+
     @Override
     public int firstAvailable(String heightmap, int localX, int localZ) {
         HeightmapType type = HeightmapType.byKey(heightmap.toLowerCase(java.util.Locale.ROOT));
@@ -154,6 +156,12 @@ public final class ChunkReadView implements ChunkInternals.ChunkView {
         int i = (y >> 4) - lightMinSection();
         if (i < 0 || i >= skyLayers.length) return -1;   // 서버 빛 배열 밖 — 자료 없음
         return org.domi.furnace.server.light.ChunkLight.get(sky ? skyLayers[i] : blockLayers[i], x, y, z);
+    }
+
+    /** {@link #light} 와 같되 빛 자료가 없으면 하늘빛 15·블록빛 0(BlockLevel 의 기본값). */
+    public int lightOr(boolean sky, int x, int y, int z) {
+        int v = light(sky, x, y, z);
+        return v >= 0 ? v : sky ? 15 : 0;
     }
 
     @Override

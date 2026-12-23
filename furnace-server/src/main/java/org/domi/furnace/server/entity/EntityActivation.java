@@ -131,7 +131,7 @@ public final class EntityActivation {
                 b[3] = pb.maxX() + r; b[4] = pb.maxY() + height; b[5] = pb.maxZ() + r;
             }
             AABB maxBB = pb.inflate(maxRange, height, maxRange);
-            for (Entity e : level.getEntities(null, maxBB, null)) activateEntity(e, st, s, now, pb, height);
+            level.entities().forEachInNoCopy(maxBB, e -> activateEntity(e, st, s, now, pb, height));
         }
     }
 

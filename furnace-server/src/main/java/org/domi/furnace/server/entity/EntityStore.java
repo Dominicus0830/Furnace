@@ -650,6 +650,23 @@ public final class EntityStore {
     }
 
     /**
+     * {@link #forEachIn(AABB, Consumer)} 과 같은 엔티티를 순서 없이 훑는다. 상자가 커서 볼 구역이 엔티티보다 많으면 엔티티를 훑는다
+     * (명령이 distance=..100000 처럼 아무 크기나 준다).
+     */
+    public void forEachInAnySize(AABB box, Consumer<Entity> out) {
+        double x0 = Math.floor((box.minX() - 2.0) / 16), y0 = Math.floor((box.minY() - 4.0) / 16), z0 = Math.floor((box.minZ() - 2.0) / 16);
+        double x1 = Math.floor((box.maxX() + 2.0) / 16), y1 = Math.floor(box.maxY() / 16), z1 = Math.floor((box.maxZ() + 2.0) / 16);
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) <= byId.size()) {
+            forEachIn(box, out);
+            return;
+        }
+        for (Entity e : byId.values()) {
+            int sx = Entity.floor(e.x()) >> 4, sy = Entity.floor(e.y()) >> 4, sz = Entity.floor(e.z()) >> 4;
+            if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1 && sz >= z0 && sz <= z1 && e.boundingBox().intersects(box)) out.accept(e);
+        }
+    }
+
+    /**
      * forEachIn 과 같은 순서로, 사본 없이 돈다(밀기용: 콜백이 저장소를 바꾸지 않아야 한다).
      */
     public void forEachInNoCopy(AABB box, Consumer<Entity> out) {

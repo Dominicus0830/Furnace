@@ -37,4 +37,27 @@ final class NmsCustomDataLiveTest {
         assertTrue(s.copy().get(DataComponents.CUSTOM_DATA).contains("itemsadder"), "복사본에도 이어진다");
         assertTrue(s.furnaceValue().components().get("minecraft:custom_data").contains("itemsadder"), "Furnace 값에도 이어진다");
     }
+
+    /** 바뀌었는지는 내용으로 본다 — 수 하나, 배열 칸 하나, 리스트 안 묶음, 되돌리기까지. */
+    @Test
+    void everyInPlaceEditIsSeen() {
+        ItemStack s = new ItemStack(net.minecraft.world.item.Items.PAPER);
+        CompoundTag t = new CompoundTag();
+        t.putDouble("d", 0.0);
+        t.putIntArray("i", new int[] {1, 2});
+        var list = new net.minecraft.nbt.ListTag();
+        list.add(new CompoundTag());
+        t.put("l", list);
+        s.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
+        String first = s.furnaceValue().components().get("minecraft:custom_data");
+        CompoundTag live = s.get(DataComponents.CUSTOM_DATA).getUnsafe();
+        live.putDouble("d", 2.5);
+        assertTrue(s.furnaceValue().components().get("minecraft:custom_data").contains("2.5"));
+        live.putDouble("d", 0.0);
+        assertEquals(first, s.furnaceValue().components().get("minecraft:custom_data"), "되돌리면 처음 값");
+        ((net.minecraft.nbt.IntArrayTag) live.get("i")).getAsIntArray()[1] = 9;
+        assertTrue(s.furnaceValue().components().get("minecraft:custom_data").contains("9"));
+        ((CompoundTag) ((net.minecraft.nbt.ListTag) live.get("l")).get(0)).putString("k", "v");
+        assertTrue(s.furnaceValue().components().get("minecraft:custom_data").contains("k"));
+    }
 }

@@ -181,6 +181,29 @@ class EntityWorldApiTest {
 
     // ------------------------------------------------------------------ 엔티티·이벤트
 
+    /** 스폰 이벤트 도중(아직 레벨 목록에 오르기 전)에도 영속 데이터와 서버 엔티티를 바로 읽고 쓴다(Paper 와 같다). 다른 스레드는 여전히 거절된다. */
+    @Test
+    void entityIsWritableInsideItsSpawnEvent() throws Exception {
+        List<String> log = new ArrayList<>();
+        var key = org.domi.furnace.api.persistence.PersistentDataType.INTEGER;
+        var seen = new org.domi.furnace.api.entity.Entity[1];
+        host.eventsImpl().subscribe(plugin, EntitySpawnEvent.class, e -> {
+            seen[0] = e.entity();
+            assertTrue(e.entity().editPersistentDataNow(c -> c.set("t:x", key, 7)));
+            log.add(host.internalsQuiet().entityNow(e.entity(), Object.class).getClass().getSimpleName());
+        });
+        Integer kept = core.world().submitAtChunk(C00, r -> {
+            var level = r.level();
+            var item = new ItemEntity(level, level.nextEntityId(), 8, -50, 8, new org.domi.furnace.server.entity.ItemStack(1, 1));
+            assertTrue(level.addFreshEntity(item));
+            return EntityHandle.of(host, item).persistentData().get("t:x", key);
+        }).get(30, TimeUnit.SECONDS);
+        assertEquals(7, kept);
+        assertEquals(List.of("ItemEntity"), log);
+        assertThrows(ThreadOwnershipException.class, () -> seen[0].editPersistentDataNow(c -> c.set("t:x", key, 8)));
+        assertThrows(ThreadOwnershipException.class, () -> host.internalsQuiet().entityNow(seen[0], Object.class));
+    }
+
     @Test
     void spawnDamageDeathEventsAndCancellation() throws Exception {
         List<String> log = new ArrayList<>();

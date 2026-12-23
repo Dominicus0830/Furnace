@@ -15,7 +15,6 @@ import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 import org.domi.furnace.api.internal.ScoreboardInternals;
 import org.domi.furnace.api.text.Text;
-import org.domi.furnace.api.text.serializer.JsonTextSerializer;
 import org.domi.furnace.api.text.serializer.LegacyTextSerializer;
 
 /**
@@ -36,7 +35,7 @@ public final class CraftScoreboard implements Scoreboard {
     // ------------------------------------------------------------------ 글 바꾸기(Paper PaperAdventure·CraftChatMessage 자리)
 
     static Text text(Component c) {
-        return c == null ? null : JsonTextSerializer.json().deserialize(net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(c));
+        return org.domi.furnace.compat.paper.AdventureBridge.text(c);
     }
 
     static Component adventure(Text t) {

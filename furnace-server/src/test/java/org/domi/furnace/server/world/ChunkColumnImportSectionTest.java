@@ -58,6 +58,27 @@ class ChunkColumnImportSectionTest {
         assertFalse(col.importedUnsaved(), "저장하면 내린다");
     }
 
+    /** 충돌 훑기가 기억한 "칸 밖으로 나가는 모양이 있을 수 있는가" 답은 들여오기·칸 쓰기 뒤 새 블록을 따른다. */
+    @Test
+    void collisionOverhangAnswerFollowsNewBlocks() {
+        ChunkColumn col = column();
+        int stone = stone(), mark = Blocks.get().defaultState("minecraft:oak_fence");
+        byte[] flags = new byte[mark + 1];
+        flags[mark] = 1;
+        assertFalse(col.sectionForRead(7).maybeOverhangs(flags, 1));
+        assertFalse(col.sectionForRead(7).maybeOverhangs(flags, 1), "기억한 답");
+        int[] states = new int[4096];
+        states[cell(2, 5, 3)] = mark;
+        col.importSection(7, states, null, null);
+        assertTrue(col.sectionForRead(7).maybeOverhangs(flags, 1), "들여온 블록에 울타리가 있다");
+        col.importSection(7, new int[4096], null, null);
+        assertFalse(col.sectionForRead(7).maybeOverhangs(flags, 1), "다시 비었다");
+        col.setBlock(2, col.minY() + 7 * 16 + 5, 3, stone);
+        assertFalse(col.sectionForRead(7).maybeOverhangs(flags, 1));
+        col.setBlock(2, col.minY() + 7 * 16 + 6, 3, mark);
+        assertTrue(col.sectionForRead(7).maybeOverhangs(flags, 1), "칸 쓰기로 울타리가 생겼다");
+    }
+
     /** 블록과 개수를 함께 들여오면 개수는 넘긴 값(FAWE 가 필드에 둔 값 — 음수 포함). */
     @Test
     void statesWithCountsTakeGivenCounts() {

@@ -65,6 +65,14 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     }
 
     @Override
+    public void drive(Player player, Runnable tick) {
+        if (!(player instanceof PlayerHandle ph) || !(ph.handle() instanceof org.domi.furnace.server.entity.DrivenPlayer driven)) {
+            throw new IllegalArgumentException("not a player made by detachedPlayer: " + player);
+        }
+        driven.body(tick);
+    }
+
+    @Override
     public boolean switchToConfig(Player player, Runnable inConfiguration) {
         var c = connection(player);
         return c != null && c.switchToConfig(inConfiguration);

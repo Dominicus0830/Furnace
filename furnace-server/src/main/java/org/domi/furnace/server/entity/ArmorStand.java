@@ -34,7 +34,7 @@ public class ArmorStand extends LivingEntity {
     @Override
     protected void pushEntities() {
         if (level == null) return;
-        for (Entity e : level.getEntities(this, boundingBox(), en -> en instanceof AbstractMinecart m && m.getMinecartType() == AbstractMinecart.Type.RIDEABLE)) {
+        for (Entity e : level.getEntitiesOfType(AbstractMinecart.class, boundingBox(), en -> ((AbstractMinecart) en).getMinecartType() == AbstractMinecart.Type.RIDEABLE)) {
             double dx = x() - e.x(), dy = y() - e.y(), dz = z() - e.z();
             if (dx * dx + dy * dy + dz * dz <= 0.2) e.push(this);
         }
