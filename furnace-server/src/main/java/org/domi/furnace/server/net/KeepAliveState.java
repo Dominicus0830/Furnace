@@ -15,6 +15,9 @@ public final class KeepAliveState {
     private volatile boolean pending;
     private volatile long challenge;
     private volatile Runnable onChange;
+    /** Paper closed·closedListenerTime: 닫는 중(새 keep-alive 를 보내지 않고 15초 뒤 시간 초과). */
+    private volatile boolean closed;
+    private volatile long closedTime;
 
     /** 바닐라 Util.getMillis 와 같은 시계(단조 시계의 밀리초). */
     public static long millis() { return System.nanoTime() / 1_000_000L; }
@@ -23,6 +26,9 @@ public final class KeepAliveState {
     public static KeepAliveState of(PlayerConnection connection) {
         return connection instanceof ConnectionInfo ci ? ci.keepAlive() : null;
     }
+
+    /** 그 연결의 사용 요청 제한({@code checkLimit}). 서버 연결이 아니면 참. */
+    public static boolean allowUse(PlayerConnection connection, long now) { return !(connection instanceof ConnectionInfo ci) || ci.allowUse(now); }
 
     /** 마지막으로 보낸 시각(밀리초). */
     public long time() { return time; }
@@ -38,6 +44,14 @@ public final class KeepAliveState {
     public void pending(boolean value) { pending = value; changed(); }
 
     public void challenge(long value) { challenge = value; changed(); }
+
+    public boolean closed() { return closed; }
+
+    public long closedTime() { return closedTime; }
+
+    public void closed(boolean value) { closed = value; changed(); }
+
+    public void closedTime(long millis) { closedTime = millis; changed(); }
 
     /** 새 것을 보낸다고 적는다(Paper keepConnectionAlive 와 같은 세 줄) — 판정 쪽이 부르므로 다시 잡지 않는다. */
     void sent(long now) {
@@ -59,8 +73,9 @@ public final class KeepAliveState {
      */
     long delayToNextCheck(long now) {
         long elapsed = now - time;
-        if (elapsed < INTERVAL_MS) return INTERVAL_MS - elapsed;
-        if (pending) return Math.max(0, LIMIT_MS - elapsed);
-        return 0;
+        if (pending) return elapsed < INTERVAL_MS ? INTERVAL_MS - elapsed : Math.max(0, LIMIT_MS - elapsed);
+        // 닫는 중에는 보낼 것이 없다 — 보내기 시각이 지났어도 닫은 지 15초가 될 때까지 기다린다(0 을 주면 쉬지 않고 다시 돈다)
+        if (closed) return Math.max(0, Math.max(INTERVAL_MS - elapsed, INTERVAL_MS - (now - closedTime)));
+        return Math.max(0, INTERVAL_MS - elapsed);
     }
 }

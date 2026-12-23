@@ -142,6 +142,9 @@ class ServerGamePacketListenerImpl {
     }
 
     // 받는 패킷 처리 메서드: 그 플레이어의 클라이언트가 보낸 것처럼 서버에 넣는다({@link org.domi.furnace.compat.nms.NmsInbound}).
+    /** Paper checkLimit: 서버의 사용 요청 제한과 같은 창을 쓴다. */
+    public boolean checkLimit(long timestamp) { return org.domi.furnace.api.internal.Internals.get().allowUse(furnacePlayer(), timestamp); }
+
     public void handleAcceptTeleportPacket(net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleAnimate(net.minecraft.network.protocol.game.ServerboundSwingPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleBlockEntityTagQuery(net.minecraft.network.protocol.game.ServerboundBlockEntityTagQueryPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
