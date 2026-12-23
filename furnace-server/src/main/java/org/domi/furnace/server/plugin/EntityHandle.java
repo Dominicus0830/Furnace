@@ -129,6 +129,13 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     @Override
     public UUID uniqueId() { return uuid; }
 
+    @Override
+    public void retainPluginView(Object view) {
+        Entity e = serverEntity();
+        if (e == null) e = lastServerEntity.get();
+        if (e != null) e.retainPluginView(view);
+    }
+
     /**
      * 엔티티 번호. 차원을 건너 새로 만든 엔티티가 이 핸들의 대기열을 이어 받았으면 그 엔티티의 번호다(Paper 는 CraftEntity 가 새 NMS 엔티티를 따라가
      * getEntityId 도 새 번호). 번호는 바뀌지 않는 값이라 아무 스레드에서 읽어도 된다.

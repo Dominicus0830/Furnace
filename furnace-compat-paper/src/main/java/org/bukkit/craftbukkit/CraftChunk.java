@@ -130,7 +130,8 @@ public final class CraftChunk implements Chunk {
         var w = furnace();
         if (!w.isChunkLoaded(x, z)) return new org.bukkit.entity.Entity[0];
         java.util.List<org.bukkit.entity.Entity> out = new java.util.ArrayList<>();
-        for (var e : w.entitiesInChunkNow(x, z)) out.add(Compat.entity(e));
+        // Paper CraftChunk#getEntities 는 AsyncCatcher 가 없다 — 비동기에서도 읽는다(FAWE 의 엔티티 복사)
+        for (var e : org.domi.furnace.compat.nms.NmsChunks.bridge().entitiesInChunkAnyThread(w, x, z)) out.add(Compat.entity(e));
         return out.toArray(new org.bukkit.entity.Entity[0]);
     }
 

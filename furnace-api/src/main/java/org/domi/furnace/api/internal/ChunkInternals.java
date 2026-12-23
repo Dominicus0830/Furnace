@@ -33,6 +33,15 @@ public interface ChunkInternals {
     /** 지금 스레드가 그 청크를 가진 region 스레드인가(전역 빌림 구간이면 빌려 본다). 아무 스레드. */
     boolean ownsChunk(World world, int chunkX, int chunkZ);
 
+    /**
+     * 그 청크의 살아 있는 엔티티(플레이어 포함). 아무 스레드 — Paper 의 {@code Chunk#getEntities}·{@code ChunkEntitySlices} 는 비동기에서도 읽는다.
+     * region 스레드·전역 빌림 구간이면 {@link World#entitiesInChunkNow} 와 같고, 그 밖의 스레드는 기다리지 않고 색인의 그 순간 사본을 돌려준다.
+     */
+    List<org.domi.furnace.api.entity.Entity> entitiesInChunkAnyThread(World world, int chunkX, int chunkZ);
+
+    /** 상자와 겹치는 엔티티. 아무 스레드 — Paper 의 NMS {@code Level#getEntities} 는 비동기에서도 읽는다. 스레드 규칙은 위와 같다. */
+    List<org.domi.furnace.api.entity.Entity> entitiesInBoxAnyThread(World world, org.domi.furnace.api.world.Aabb box);
+
     /** 그 칸의 블록 상태 번호. 높이 밖은 공기(0)를 돌려주지 않으므로 요청하지 말 것. 높이 밖은 부르는 쪽이 거른다. 로드돼 있지 않으면 -1. */
     int stateIdNow(World world, int x, int y, int z);
 
