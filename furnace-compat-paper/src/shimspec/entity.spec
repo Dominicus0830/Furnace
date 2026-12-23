@@ -220,6 +220,7 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   DATA_LIVING_ENTITY_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_LIVING_ENTITY_FLAGS")
   # <<< 엔티티 데이터 칸 상수
   lastClimbablePos => org.domi.furnace.compat.nms.NmsEntityFields.lastClimbablePos read=owner write
+  activeEffects:Ljava/util/Map; => org.domi.furnace.compat.nms.NmsMobEffectOps.activeEffects read=any   # 걸린 효과의 읽기 전용 보기(2026-12-23, GSit)
   frictionState => org.domi.furnace.compat.nms.NmsEntityFields.frictionState read=owner write
   useItem => org.domi.furnace.compat.nms.NmsEntityFields.useItem read=owner write
   shieldBlockingDelay => org.domi.furnace.compat.nms.NmsEntityFields.shieldBlockingDelay read=owner write

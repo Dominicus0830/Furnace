@@ -4568,6 +4568,35 @@ final class ChunkInternalsImpl implements ChunkInternals {
         if (a != null) a.save();
     }
 
+    private static org.domi.furnace.server.advancement.PlayerAdvancements advancementsOf(org.domi.furnace.api.entity.Player player) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);
+        return ph.handle().advancements();
+    }
+
+    @Override
+    public String advancementsData(org.domi.furnace.api.entity.Player player) {
+        var a = advancementsOf(player);
+        return a == null ? "{}" : a.progressJson();
+    }
+
+    @Override
+    public void advancementsApply(org.domi.furnace.api.entity.Player player, String json) {
+        var a = advancementsOf(player);
+        if (a != null) a.applyJson(json);
+    }
+
+    @Override
+    public void advancementsMarkVisibility(org.domi.furnace.api.entity.Player player, String id) {
+        var a = advancementsOf(player);
+        if (a != null) a.markVisibility(org.domi.furnace.server.data.ResourceId.parse(id));
+    }
+
+    @Override
+    public java.util.Set<String> advancementsVisible(org.domi.furnace.api.entity.Player player) {
+        var a = advancementsOf(player);
+        return a == null ? java.util.Set.of() : a.visibleIds();
+    }
+
     @Override
     public void advancementsReload(org.domi.furnace.api.entity.Player player) {
         if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);

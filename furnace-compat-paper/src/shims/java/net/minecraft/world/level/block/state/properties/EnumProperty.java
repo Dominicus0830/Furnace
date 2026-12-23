@@ -52,6 +52,22 @@ class EnumProperty {
     public String getName(T value) { return value.getSerializedName(); }
 
     @Override
+    public int getIdFor(T value) {
+        int i = 0;
+        for (T v : values) {
+            if (v == value) return i;
+            i++;
+        }
+        return -1;
+    }
+
+    /** Paper 가 옛 값 비교를 남긴 것. */
+    public boolean equals_unused(Object o) {
+        if (this == o) return true;
+        return o instanceof EnumProperty<?> p && super.equals(o) && values.equals(p.values) && names.equals(p.names);
+    }
+
+    @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         return o instanceof EnumProperty<?> p && super.equals(o) && values.equals(p.values) && names.equals(p.names);

@@ -139,7 +139,7 @@ class NmsBlockBufferTest {
                     throw new AssertionError(e);
                 }
             }
-            if (be != null && nbt != null) be.loadWithComponents(TagParser.parseTag(nbt), reg);
+            if (be != null && nbt != null) be.loadWithComponents(NmsBlockEntityWriteTest.snbt(nbt), reg);
             if (be != null && made != null) made.add(be);
         }
         if (section.hasOnlyAir() != wasAir) {
@@ -193,7 +193,7 @@ class NmsBlockBufferTest {
     /** 통 블록 엔티티(내용 nbt) — 칸에 넣기 전 객체. */
     BlockEntity barrel(BlockPos p, BlockState state, String nbt) {
         BlockEntity be = ((EntityBlock) state.getBlock()).newBlockEntity(p, state);
-        if (nbt != null) be.loadWithComponents(TagParser.parseTag(nbt), reg);
+        if (nbt != null) be.loadWithComponents(NmsBlockEntityWriteTest.snbt(nbt), reg);
         return be;
     }
 

@@ -43,6 +43,18 @@ class IntegerProperty {
     public String getName(Integer value) { return value.toString(); }
 
     @Override
+    public int getIdFor(Integer value) {
+        int v = value.intValue();
+        return v < min || v > max ? -1 : v - min;
+    }
+
+    /** Paper 가 옛 값 비교를 남긴 것. */
+    public boolean equals_unused(Object o) {
+        if (this == o) return true;
+        return o instanceof IntegerProperty p && super.equals(o) && values.equals(p.values);
+    }
+
+    @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         return o instanceof IntegerProperty p && super.equals(o) && values.equals(p.values);

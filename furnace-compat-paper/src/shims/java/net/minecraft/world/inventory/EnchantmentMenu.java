@@ -4,4 +4,6 @@ package net.minecraft.world.inventory;
 class EnchantmentMenu {
 
     public int getGoldCount() { return getSlot(1).getItem().getCount(); }
+
+    public void furnaceView$setEnchantmentSeed(int seed) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.EnchantmentMenu$setEnchantmentSeed(this, seed); }
 }

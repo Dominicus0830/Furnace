@@ -191,4 +191,12 @@ class NmsBlockFieldsTest {
         org.junit.jupiter.api.Assertions.assertNull(NmsBeaconBeams.beamColor("glass"));
         assertEquals(0xFF7F3F00, NmsBeaconBeams.average(0xFFFF0000, 0xFF007F00));
     }
+
+    @org.junit.jupiter.api.Test
+    void menuValueNames() {
+        org.junit.jupiter.api.Assertions.assertNull(NmsMenuValues.effect(""));
+        var speed = NmsMenuValues.effect("minecraft:speed");
+        assertEquals("minecraft:speed", NmsMenuValues.effectName(java.util.Optional.of(speed)));
+        assertEquals("", NmsMenuValues.effectName(java.util.Optional.empty()));
+    }
 }
