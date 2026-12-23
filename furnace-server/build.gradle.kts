@@ -646,12 +646,13 @@ tasks.register<Copy>("releaseJar") {
     group = "build"
     description = "공개 빌드 이름의 서버 jar 를 만든다"
     val version = rootProject.extra["furnaceBuildVersion"] as String
-    val fullShells = providers.gradleProperty("requireFullShells")
+    // 공개 jar 는 Paper 몸통 껍데기와 게임 값 표를 싣지 않고 첫 기동 때 만든다 — 싣는 설정으로는 만들지 않는다
+    val embeds = listOf("embedShells", "embedTables", "noFullShells").filter { fullShellsFlag(it) }
     doFirst {
         require(Regex("""[0-9]+(\.[0-9]+)+-((ember|smelt)\.)?[1-9][0-9]*""").matches(version)) {
             "releaseJar: '$version' 은 공개 빌드 이름이 아니다(태그 위에서 만들거나 -PfurnaceBuildVersion 을 준다)"
         }
-        require(fullShells.isPresent) { "releaseJar: -PrequireFullShells 가 있어야 한다(docs/ops/release.md)" }
+        require(embeds.isEmpty()) { "releaseJar: -P${embeds.joinToString()} 로는 공개 jar 를 만들지 않는다(docs/ops/release.md)" }
     }
     from(fatJar)
     into(layout.buildDirectory.dir("release"))
