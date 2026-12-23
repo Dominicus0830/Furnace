@@ -6,7 +6,7 @@ import java.util.Properties;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.dedicated.DedicatedServerProperties;
 import net.minecraft.server.dedicated.DedicatedServerSettings;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 전용 서버 {@code settings} 필드 리다이렉트(2026-12-17). Paper 의 {@code DedicatedServer} 몸통은 이 필드에서 {@code getProperties()} 로
@@ -29,7 +29,7 @@ public final class NmsDedicatedSettings {
 
     /** {@code DedicatedServer.settings} 읽기. */
     public static DedicatedServerSettings settings(DedicatedServer self) {
-        Properties now = Internals.get().serverProperties();
+        Properties now = CompatInternals.get().serverProperties();
         Cache c = cache;
         if (c == null || c.source() != now) cache = c = new Cache(now, build(now));
         return c.settings();

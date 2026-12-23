@@ -112,7 +112,7 @@ public final class PortGuards {
         // 월드에서 빠진(죽은) 몹: Paper 는 NMS 객체가 남아 마지막 값으로 답한다 — 소유 스레드가 없으니 그 객체로 바로 돌린다
         var gone = ((org.domi.furnace.server.plugin.EntityHandle) handle).removedServerEntity();
         if (gone != null) return task.apply(gone);
-        var internals = org.domi.furnace.api.Furnace.server().internals();
+        var internals = org.domi.furnace.server.plugin.PluginHost.currentInternals();
         if (handle.isOwnedByCurrentThread()) return task.apply(internals.entityNow(handle, org.domi.furnace.server.entity.Entity.class));
         return awaitOwner(handle, "entity", what, org.domi.furnace.server.entity.Entity.class, task);
     }
@@ -148,7 +148,7 @@ public final class PortGuards {
                     + " (that region may be waiting for the same lock); schedule it on its own scheduler (current thread: "
                     + Thread.currentThread().getName() + ")");
         }
-        var internals = org.domi.furnace.api.Furnace.server().internals();
+        var internals = org.domi.furnace.server.plugin.PluginHost.currentInternals();
         CompletableFuture<T> f;
         CommandDrainGate.enterScope();   // 기다리는 왕복이 명령 배수 예산을 쓴다(atPos 와 같다)
         try {
@@ -296,7 +296,7 @@ public final class PortGuards {
             if (gone != null) v = gone;
             else {
                 if (!handle.isOwnedByCurrentThread()) throw notOwnerArg(what, "entity", handle);   // 소유 검사가 빌린다(RegionBorrow.claimChunk)
-                v = org.domi.furnace.api.Furnace.server().internals().entityNow(handle, org.domi.furnace.server.entity.Entity.class);
+                v = org.domi.furnace.server.plugin.PluginHost.currentInternals().entityNow(handle, org.domi.furnace.server.entity.Entity.class);
             }
         } else {
             throw new PortRefused(what, "not an entity of this Furnace server (a detached or foreign handle): " + handle);

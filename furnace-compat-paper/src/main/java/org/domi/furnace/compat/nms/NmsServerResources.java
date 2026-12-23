@@ -3,6 +3,7 @@ package org.domi.furnace.compat.nms;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ReloadableServerResources;
 import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 필드 리다이렉트 {@code MinecraftServer.resources}(2026-12-20): 지금 켜진 데이터 팩의 자원 관리자와 관리자 묶음.
@@ -25,7 +26,7 @@ public final class NmsServerResources {
 
     /** 리다이렉트 접근자. 서버가 데이터 팩을 읽지 않았으면(데이터 없이 띄운 시험 서버) 자원이 없다. */
     public static MinecraftServer.ReloadableResources resources(MinecraftServer self) {
-        Internals.DataResources view = Internals.get().dataResources();
+        Internals.DataResources view = CompatInternals.get().dataResources();
         if (view == null) throw new UnsupportedNmsCall("MinecraftServer.resources", "the server has not loaded any data packs");
         Current c = current;
         if (c != null && c.view() == view) return c.resources();

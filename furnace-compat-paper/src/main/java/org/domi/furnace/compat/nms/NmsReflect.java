@@ -1,5 +1,6 @@
 package org.domi.furnace.compat.nms;
 
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.i18n.CompatLang;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -149,7 +150,7 @@ public final class NmsReflect {
     }
 
     private static void forwardServerPack(Object value) {
-        var internals = org.domi.furnace.api.internal.Internals.get();
+        var internals = CompatInternals.get();
         if (!(value instanceof java.util.Optional<?> o) || o.isEmpty()) {
             internals.setServerResourcePack(null, null, null, false, null);
             return;

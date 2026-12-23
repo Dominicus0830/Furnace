@@ -127,7 +127,7 @@ public final class CompatCommands {
             var adapter = new BukkitPluginAdapter(new org.bukkit.plugin.PluginDescriptionFile("minecraft", org.domi.furnace.api.GameVersion.MINECRAFT, "none"));
             java.nio.file.Path dir = java.nio.file.Path.of("");
             try {
-                dir = furnace.internals().serverDirectory();
+                dir = org.domi.furnace.compat.CompatInternals.of(furnace).serverDirectory();
             } catch (UnsupportedOperationException ignored) {
                 // 서버 폴더를 모르면 작업 폴더
             }

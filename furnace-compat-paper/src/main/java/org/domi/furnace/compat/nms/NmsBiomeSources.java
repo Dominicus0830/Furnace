@@ -27,7 +27,7 @@ public final class NmsBiomeSources {
     public static BiomeSource of(World world) {
         if (!NmsRandomStates.paperBodies() || !NmsDfu.visible()) return null;
         try {
-            String json = Furnace.server().internals().scratchWorlds().biomeSource(world);
+            String json = org.domi.furnace.compat.CompatInternals.get().scratchWorlds().biomeSource(world);
             if (json == null) return null;
             BiomeSource source = NmsFeatureCodecs.decodeBiomeSource(JsonParser.parseString(json).getAsJsonObject());
             source.furnaceBindWorld(world);
@@ -69,7 +69,7 @@ public final class NmsBiomeSources {
                 if (sampler != worldSampler()) return source.getNoiseBiome(sampler.sample(x, y, z));   // 플러그인이 만든 표본기
                 own = sampler;
             }
-            return NmsChunks.biome(Furnace.server().internals().generators().nativeNoiseBiome(world, x, y, z));
+            return NmsChunks.biome(org.domi.furnace.compat.CompatInternals.get().generators().nativeNoiseBiome(world, x, y, z));
         }
 
         private Climate.Sampler worldSampler() {

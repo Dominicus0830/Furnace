@@ -75,7 +75,7 @@ public final class NmsFeatures {
         }
         FeatureInternals.LevelSink sink = direct ? null : levelSink(level);
         try {
-            return Furnace.server().internals().features().placeNow(world, placed, id, origin.getX(), origin.getY(), origin.getZ(),
+            return org.domi.furnace.compat.CompatInternals.get().features().placeNow(world, placed, id, origin.getX(), origin.getY(), origin.getZ(),
                     new RandomSourceAsJava(random), sink);
         } catch (LevelFailure f) {
             throw (RuntimeException) f.getCause();

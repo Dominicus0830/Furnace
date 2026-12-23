@@ -15,7 +15,7 @@ public final class NmsBlockStates {
         var server = org.domi.furnace.api.Furnace.server();
         Cached c = cached;
         if (c == null || c.server != server) {
-            BlockStateInternals b = server.internals().blockStates();
+            BlockStateInternals b = org.domi.furnace.compat.CompatInternals.of(server).blockStates();
             cached = c = new Cached(server, b, b.table());
         }
         return c;

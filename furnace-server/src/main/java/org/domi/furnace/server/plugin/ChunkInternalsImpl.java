@@ -260,7 +260,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         if (entity == null) return null;
         Object internal;
         try {
-            internal = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, Object.class);
+            internal = PluginHost.currentInternals().entityNow(entity, Object.class);
         } catch (IllegalStateException e) {
             throw new IllegalArgumentException(what + ": " + e.getMessage(), e);   // 사라진 엔티티
         }
@@ -346,7 +346,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public Object raiderOutsideRaidNow(org.domi.furnace.api.entity.Entity raider) {
-        var raid = org.domi.furnace.api.Furnace.server().internals().entityNow(raider, org.domi.furnace.server.entity.Raider.class).getCurrentRaid();
+        var raid = PluginHost.currentInternals().entityNow(raider, org.domi.furnace.server.entity.Raider.class).getCurrentRaid();
         return raid == null || raid.outsideView() == null ? null : raid.outsideView().get();
     }
 
@@ -992,7 +992,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     /** 손잡이의 서버 엔티티·플레이어(그 주인 스레드만). */
-    static Object serverEntity(org.domi.furnace.api.entity.Entity e) { return org.domi.furnace.api.Furnace.server().internals().entityNow(e, Object.class); }
+    static Object serverEntity(org.domi.furnace.api.entity.Entity e) { return PluginHost.currentInternals().entityNow(e, Object.class); }
 
     /** 게임 이벤트의 원인: 이미 지워진 엔티티도 바닐라처럼 그대로 싣는다(부서진 갑옷 거치대의 entity_die). 서버 객체가 사라졌으면 원인 없이. */
     private static Object eventSource(org.domi.furnace.api.entity.Entity e) {
@@ -1253,7 +1253,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         if (breaker == null) return lv.destroyBlock(p, drop, null, maxUpdateDepth);
         Object internal;
         try {
-            internal = org.domi.furnace.api.Furnace.server().internals().entityNow(breaker, Object.class);
+            internal = PluginHost.currentInternals().entityNow(breaker, Object.class);
         } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException e) {
             throw new IllegalArgumentException("the breaking entity is not owned by this thread: " + e.getMessage(), e);
         } catch (IllegalStateException e) {
@@ -1282,7 +1282,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public org.domi.furnace.api.nbt.NbtCompound entitySaveNow(org.domi.furnace.api.entity.Entity entity) {
         Object internal;
         try {
-            internal = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, Object.class);
+            internal = PluginHost.currentInternals().entityNow(entity, Object.class);
         } catch (IllegalStateException gone) {
             return null;   // 사라진 엔티티: 바닐라도 지움 이유가 저장하지 않는 것(DISCARDED·KILLED)이면 거짓
         }
@@ -1320,17 +1320,17 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public Object entityEditNow(org.domi.furnace.api.entity.Entity entity, EntityEdit edit) {
         if (entity instanceof PlayerHandle ph) {
             if (edit instanceof EntityEdit.GetRandom) {   // 주인 검사(entityNow) 뒤 서버 플레이어 난수 그대로
-                return new ServerEntityRandom(org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class).random());
+                return new ServerEntityRandom(PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class).random());
             }
             if (edit instanceof EntityEdit.PlayerTick t) {
-                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 var region = sp.ownerRegion;
                 if (region == null) throw new IllegalStateException("the player is not in the world right now");
                 region.extraPlayerTick(sp, t.method());
                 return null;
             }
             if (edit instanceof EntityEdit.TeleportSameLevel t) {   // 바닐라 moveTo: 좌표·각도만 서버 쪽에서 바꾼다(클라이언트에 알리지 않음)
-                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 sp.setPosRaw(t.x(), t.y(), t.z());
                 sp.setRotRaw(t.yRot(), Math.clamp(t.xRot(), -90.0F, 90.0F));
                 return null;
@@ -1338,7 +1338,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             // 자리·각도 쓰기: Paper 처럼 서버 값만 바꾼다(클라이언트에는 안 알림 — 다음 이동 패킷을 PlayerMoveValidator 가 이 자리와 견줘 받거나 되돌린다)
             if (edit instanceof EntityEdit.SetPos || edit instanceof EntityEdit.SetPosRaw || edit instanceof EntityEdit.SetRot
                     || edit instanceof EntityEdit.SetYHeadRot || edit instanceof EntityEdit.TeleportTo) {
-                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 if (edit instanceof EntityEdit.SetPos p) sp.setPosRaw(p.x(), p.y(), p.z());
                 else if (edit instanceof EntityEdit.SetPosRaw p) sp.setPosRaw(p.x(), p.y(), p.z());
                 else if (edit instanceof EntityEdit.SetRot r) sp.setRotRaw(r.yRot() != null ? r.yRot() : sp.yaw(), r.xRot() != null ? r.xRot() : sp.pitch());
@@ -1348,7 +1348,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             if (edit instanceof EntityEdit.SetPose || edit instanceof EntityEdit.StartUsingItem || edit instanceof EntityEdit.StopUsingItem
                     || edit instanceof EntityEdit.AnimateHurt || edit instanceof EntityEdit.DefaultCall) {
-                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 if (edit instanceof EntityEdit.SetPose p) sp.nmsPose(p.pose());
                 else if (edit instanceof EntityEdit.StartUsingItem u) {
                     var held = sp.equipment(u.hand() == 1 ? org.domi.furnace.server.entity.EquipmentSlot.OFFHAND : org.domi.furnace.server.entity.EquipmentSlot.MAINHAND);
@@ -1370,45 +1370,45 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return null;
             }
             if (edit instanceof EntityEdit.StartRiding || edit instanceof EntityEdit.StopRiding || edit instanceof EntityEdit.EjectPassengers) {   // 바닐라 탑승 3종(서버 엔티티의 같은 조작)
-                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 if (edit instanceof EntityEdit.StartRiding r) {
-                    return sp.startRiding(org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Rider.class), r.force());
+                    return sp.startRiding(PluginHost.currentInternals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Rider.class), r.force());
                 }
                 if (edit instanceof EntityEdit.StopRiding s) org.domi.furnace.server.entity.Entity.leaveVehicle(sp, s.suppressCancellation(), s.unlinkOnly());
                 else org.domi.furnace.server.entity.Entity.ejectPassengers(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
                 return null;
             }
             if (edit instanceof EntityEdit.OnCooldowns cd) {   // 아이템 재사용 대기 표(ItemCooldowns 보기)
-                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 var w = ph.serverWorldNow();
                 return PlayerCooldownEdits.apply(cd, sp, (w != null ? w : host.core().world()).itemRegistry());
             }
             if (edit instanceof EntityEdit.OnCombat c) {   // 전투 기록(CombatTracker 보기)
-                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 var v = sp.vitals();
                 return combat(c, h -> v.recordCombat(damageSourceOf(sp.currentLevel, h), c.amount()), v::combatDeathMessage, v::combatDuration, v::recheckCombat);
             }
             if (edit instanceof EntityEdit.Die d) {
-                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 sp.vitals().dieFrom(damageSourceOf(sp.currentLevel, d.source()));
                 return null;
             }
             if (edit instanceof EntityEdit.OnPortal po) {   // 포털 처리 상태(플레이어 판 — 대기 시간은 플레이어 규칙)
-                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 return PortalEdits.apply(po, sp::portalProcess, sp::portalProcess,
                         (pp, can) -> pp.processPlayerPortalTeleportation(sp.currentLevel, sp.vitals().invulnerableAbility(), can));
             }
             if (edit instanceof EntityEdit.GetNamedField g) {
-                Object v = PlayerNamedFields.read(org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class), g.key());
+                Object v = PlayerNamedFields.read(PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class), g.key());
                 return v instanceof org.domi.furnace.server.entity.damage.DamageSource d ? hurtOf(host, d) : v;
             }
             if (edit instanceof EntityEdit.SetNamedField f) {
-                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 PlayerNamedFields.write(sp, f.key(), f.value() instanceof org.domi.furnace.api.internal.EntityOverrides.Hurt h ? damageSourceOf(sp.currentLevel, h) : f.value());
                 return null;
             }
             if (edit instanceof EntityEdit.SetFlag || edit instanceof EntityEdit.SetDataFlag || edit instanceof EntityEdit.SetTicksFrozen || edit instanceof EntityOp.SetData) {
-                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 if (edit instanceof EntityEdit.SetFlag f) playerFlag(sp, f);
                 else if (edit instanceof EntityEdit.SetDataFlag f) playerDataFlag(sp, f);
                 else if (edit instanceof EntityEdit.SetTicksFrozen t) sp.vitals().setTicksFrozen(t.ticks());
@@ -1421,7 +1421,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return ApiNbt.toApi(tag);
             }
             if (edit instanceof EntityEdit.ReadAdditional r) {
-                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 var now = org.domi.furnace.server.command.builtin.DataCommands.entityData(ph.handle());
                 PlayerDataReload.additional(sp, ApiNbt.toServer(r.tag()), now, ENTITY_KEYS, host.core().recipes());
                 return null;
@@ -1431,7 +1431,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             tag.tags().remove("SelectedItem");   // /data 비교용으로 붙이는 키 — 바닐라 Player#saveWithoutId 에는 없다
             return ApiNbt.toApi(tag);
         }
-        var e = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Entity.class);
+        var e = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Entity.class);
         switch (edit) {
             case EntityEdit.PlayerTick t -> throw new IllegalArgumentException("only a player has this tick method: " + t.method());
             case EntityEdit.SaveWithoutId s -> {
@@ -1486,7 +1486,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.setYHeadRot(h.yHeadRot());
             }
             case EntityEdit.StartRiding r -> {
-                var v = org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Rider.class);
+                var v = PluginHost.currentInternals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Rider.class);
                 return e.startRiding(v, r.force());
             }
             case EntityEdit.StopRiding s -> org.domi.furnace.server.entity.Entity.leaveVehicle(e, s.suppressCancellation(), s.unlinkOnly());
@@ -1873,14 +1873,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public MobGoals mobGoals(org.domi.furnace.api.entity.Entity entity) {
         if (entity instanceof PlayerHandle) return null;
-        var e = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Entity.class);
+        var e = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Entity.class);
         return e instanceof org.domi.furnace.server.entity.Mob m ? new MobGoalsImpl(m) : null;
     }
 
     @Override
     public WatchedEntityData watchEntityData(org.domi.furnace.api.entity.Entity entity) {
         if (entity instanceof PlayerHandle ph) return new WatchedPlayer(ph.handle());
-        var e = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Entity.class);
+        var e = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Entity.class);
         return e.entityData().watch(() -> new Watched(e.entityData()));
     }
 
@@ -2152,7 +2152,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             Object v = NamedGoalFields.readObject(goal0(goal), key);
             if (v instanceof org.domi.furnace.server.block.Pos p) return new int[] {p.x(), p.y(), p.z()};
             if (v instanceof List<?> l) return l.stream().map(o -> (org.domi.furnace.server.block.Pos) o).map(p -> new int[] {p.x(), p.y(), p.z()}).toList();
-            return v instanceof org.domi.furnace.server.entity.Entity e ? org.domi.furnace.api.Furnace.server().internals().wrapEntity(e) : v;
+            return v instanceof org.domi.furnace.server.entity.Entity e ? PluginHost.currentInternals().wrapEntity(e) : v;
         }
 
         @Override
@@ -2693,7 +2693,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public org.domi.furnace.api.nbt.NbtCompound entitySaveAsPassengerNow(org.domi.furnace.api.entity.Entity entity) {
         Object internal;
         try {
-            internal = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, Object.class);
+            internal = PluginHost.currentInternals().entityNow(entity, Object.class);
         } catch (IllegalStateException gone) {
             return null;
         }
@@ -2713,7 +2713,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var because = cause == null ? null : org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.valueOf(cause);
         Object internal;
         try {
-            internal = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, Object.class);
+            internal = PluginHost.currentInternals().entityNow(entity, Object.class);
         } catch (IllegalStateException gone) {
             return;
         }
@@ -2733,7 +2733,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         if (entity instanceof org.domi.furnace.api.entity.Player) throw new IllegalArgumentException("a player cannot be discarded: " + entity.uniqueId());
         Object internal;
         try {
-            internal = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, Object.class);
+            internal = PluginHost.currentInternals().entityNow(entity, Object.class);
         } catch (IllegalStateException gone) {
             return;   // 이미 지워졌다 — 바닐라도 다시 지우면 아무 일 없다
         }
@@ -3157,7 +3157,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             var test = g.test();
             // 후보 → API 핸들(주인 스레드가 쥔 엔티티만 — 아니면 wrapEntity 가 ThreadOwnershipException, 그 후보만 거짓)
             java.util.function.Predicate<org.domi.furnace.server.entity.Targetable> server =
-                    t -> test.test(org.domi.furnace.api.Furnace.server().internals().wrapEntity(t));
+                    t -> test.test(PluginHost.currentInternals().wrapEntity(t));
             return new CompatVanillaGoals.Entities(server, test, g.owner(), g.alive());
         }
         if (o instanceof ChunkInternals.GoalDamageTag g) return new CompatVanillaGoals.DamageTag(g.tag(), g.dynamic(), g.owner(), g.alive());
@@ -4560,7 +4560,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         if (e == null) return null;
         Object internal;
         try {
-            internal = org.domi.furnace.api.Furnace.server().internals().entityNow(e, Object.class);
+            internal = PluginHost.currentInternals().entityNow(e, Object.class);
         } catch (IllegalStateException gone) {
             throw new IllegalArgumentException(gone.getMessage(), gone);   // 사라진 엔티티
         }
@@ -5023,7 +5023,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     p.isSpectator(), host.core().profilePermissions(org.domi.furnace.server.ServerCore.profileOf(p)), v == null ? null : v.uuid(), riderIds(p),
                     p.bbWidth(), p.bbHeight(), p.eyeHeight(), p.livingFlagsNow());
         }
-        var e = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Entity.class);
+        var e = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Entity.class);
         double[] k = knownMovement(e);
         var v = e.vehicle();
         return new EntityLook(e.sharedFlagsByte(), e.getPose(), k[0], k[1], k[2], false, false, 0, v == null ? null : v.uuid(), riderIds(e),
@@ -6021,7 +6021,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         private static Rider rider(org.domi.furnace.api.entity.Entity e) {
             if (e == null) return null;
             if (e instanceof PlayerHandle ph) return ph.handle();
-            return (Rider) org.domi.furnace.api.Furnace.server().internals().entityNow(e, Object.class);
+            return (Rider) PluginHost.currentInternals().entityNow(e, Object.class);
         }
 
         private static LootEntity entity(org.domi.furnace.api.entity.Entity e) {
@@ -6081,7 +6081,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         org.domi.furnace.server.entity.Entity srcEntity = null;
         Player srcPlayer = null;
         if (q.source() != null) {
-            Object internal = host.internals().entityNow(q.source(), Object.class);
+            Object internal = host.internalsQuiet().entityNow(q.source(), Object.class);
             if (internal instanceof Player p) srcPlayer = p;
             else srcEntity = (org.domi.furnace.server.entity.Entity) internal;
         }
@@ -6091,7 +6091,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         if (srcPlayer != null) e.withSourcePlayer(srcPlayer);
         if (q.causingSet()) {
             org.domi.furnace.server.entity.Targetable causing = null;
-            if (q.causing() != null && host.internals().entityNow(q.causing(), Object.class) instanceof org.domi.furnace.server.entity.Targetable t) causing = t;
+            if (q.causing() != null && host.internalsQuiet().entityNow(q.causing(), Object.class) instanceof org.domi.furnace.server.entity.Targetable t) causing = t;
             e.withCausingExact(causing);
         }
         if (q.damage() != null) {
@@ -6101,7 +6101,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             int state = d.state() == null ? 0 : ApiConvert.stateId(d.state(), lv.world().blockRegistry());
             Pos block = d.block() == null ? null : new Pos(d.block().x(), d.block().y(), d.block().z());
             Pos statePos = d.statePos() == null ? null : new Pos(d.statePos().x(), d.statePos().y(), d.statePos().z());
-            var damager = d.customDamager() == null ? null : host.internals().entityNow(d.customDamager(), Object.class) instanceof org.domi.furnace.server.entity.Entity en ? en : null;
+            var damager = d.customDamager() == null ? null : host.internalsQuiet().entityNow(d.customDamager(), Object.class) instanceof org.domi.furnace.server.entity.Entity en ? en : null;
             // DamageCommand.hurt 처럼 직접 엔티티·명시 위치도 피해 이벤트에 싣는다(생물이 아닌 대상은 hurt 가 받지 못한다)
             e.withDamageSource(src, new org.domi.furnace.server.entity.damage.DamageContext.Extras(block, state == 0 ? null : statePos, state, damager,
                     src.direct(), d.flags(), false, d.position()));

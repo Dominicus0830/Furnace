@@ -37,7 +37,7 @@ public final class CustomPermissions {
         if (f.isAbsolute()) return f;
         java.nio.file.Path dir;
         try {
-            dir = Furnace.server().internals().serverDirectory();
+            dir = org.domi.furnace.compat.CompatInternals.get().serverDirectory();
         } catch (UnsupportedOperationException e) {
             dir = java.nio.file.Path.of("");
         }

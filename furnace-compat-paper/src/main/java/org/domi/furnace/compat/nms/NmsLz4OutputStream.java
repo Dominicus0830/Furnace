@@ -17,7 +17,7 @@ public final class NmsLz4OutputStream extends ByteArrayOutputStream {
         if (closed) return;
         closed = true;
         try (out) {
-            out.write(org.domi.furnace.api.Furnace.server().internals().chunks().lz4Stream(toByteArray(), true));
+            out.write(org.domi.furnace.compat.nms.NmsChunks.bridge().lz4Stream(toByteArray(), true));
         }
     }
 }

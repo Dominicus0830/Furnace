@@ -39,7 +39,7 @@ class ServerGamePacketListenerImpl {
         waitingForSwitchToConfig = true;   // 퇴장 처리가 연결의 가상 채널을 닫지 않게 먼저
         var owner = player;
         var link = connection;
-        if (!org.domi.furnace.api.Furnace.server().internals().lifecycle().switchToConfig(furnacePlayer(),
+        if (!org.domi.furnace.compat.CompatInternals.get().lifecycle().switchToConfig(furnacePlayer(),
                 () -> {
                     link.compatConfigurationListener(new ServerConfigurationPacketListenerImpl(owner, link));
                     var open = net.minecraft.server.MinecraftServer.getServer().getConnection().getConnections();
@@ -71,7 +71,7 @@ class ServerGamePacketListenerImpl {
     private void removePlayerFromWorld(net.kyori.adventure.text.Component quitMessage) { furnaceLeave(quitMessage, null); }
 
     private void furnaceLeave(net.kyori.adventure.text.Component quitMessage, org.domi.furnace.api.text.Text why) {
-        org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(player.getBukkitEntity().furnaceHandle(),
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().leave(player.getBukkitEntity().furnaceHandle(),
                 quitMessage == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(quitMessage), why, true);
     }
 
@@ -79,7 +79,7 @@ class ServerGamePacketListenerImpl {
     private io.papermc.paper.event.player.PlayerFailMoveEvent fireFailMove(io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason reason,
             double x, double y, double z, float yaw, float pitch, boolean warn) {
         org.bukkit.entity.Player bukkit = player.getBukkitEntity();
-        double[] base = org.domi.furnace.api.Furnace.server().internals().moveEventBase(player.getBukkitEntity().furnaceHandle());
+        double[] base = org.domi.furnace.compat.CompatInternals.get().moveEventBase(player.getBukkitEntity().furnaceHandle());
         org.bukkit.Location from = base == null ? bukkit.getLocation()
                 : new org.bukkit.Location(bukkit.getWorld(), base[0], base[1], base[2], (float) base[3], (float) base[4]);
         var event = new io.papermc.paper.event.player.PlayerFailMoveEvent(bukkit, reason, false, warn, from,
@@ -198,10 +198,10 @@ class ServerGamePacketListenerImpl {
 
     // 받는 패킷 처리 메서드: 그 플레이어의 클라이언트가 보낸 것처럼 서버에 넣는다({@link org.domi.furnace.compat.nms.NmsInbound}).
     /** Paper checkLimit: 서버의 사용 요청 제한과 같은 창을 쓴다. */
-    public boolean checkLimit(long timestamp) { return org.domi.furnace.api.internal.Internals.get().allowUse(furnacePlayer(), timestamp); }
+    public boolean checkLimit(long timestamp) { return org.domi.furnace.compat.CompatInternals.get().allowUse(furnacePlayer(), timestamp); }
 
     /** 바닐라 updateAwaitingTeleport: 순간이동 확인을 기다리는 중이면 참(그동안 이동 패킷을 받지 않는다). 다시 보내기는 서버가 한다. */
-    public boolean updateAwaitingTeleport() { return org.domi.furnace.api.internal.Internals.get().awaitingTeleport(furnacePlayer()); }
+    public boolean updateAwaitingTeleport() { return org.domi.furnace.compat.CompatInternals.get().awaitingTeleport(furnacePlayer()); }
 
     /** 바닐라 updateSignText: 그 글을 클라이언트가 보낸 것처럼 서버에 넣는다(이벤트·편집 권한 검사는 서버의 표지판 처리 그대로). */
     private void updateSignText(net.minecraft.network.protocol.game.ServerboundSignUpdatePacket packet, java.util.List<net.minecraft.server.network.FilteredText> signText) {
