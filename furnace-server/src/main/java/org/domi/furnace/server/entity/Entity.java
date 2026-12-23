@@ -502,6 +502,7 @@ public abstract non-sealed class Entity implements Rider {
         y = ny;
         z = nz;
         if (section != null) section.position(sectionSlot, nx, ny, nz);
+        if (store != null && this instanceof Mob) store.pathsChanged();
         int bx = floor(nx), by = floor(ny), bz = floor(nz);
         if (bx != blockX || by != blockY || bz != blockZ) {
             blockX = bx;

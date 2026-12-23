@@ -231,14 +231,21 @@ public final class StructureEngine {
 
     /** concentric_rings 배치(strongholds): ChunkGeneratorStructureState.getRingPositionsFor 결과에 들어 있는가. */
     private boolean ringsContain(StructureRegistry.SetDef set, int cx, int cz) {
-        long[] ring = ringPositions(set);
-        long key = ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
-        for (long k : ring) if (k == key) return true;
+        Rings ring = rings(set);
+        // 바이옴 쪽으로 옮기는 거리는 RING_SHIFT 청크까지라, 그보다 먼 자리는 옮긴 위치를 구하지 않아도 이 청크가 아니다
+        for (int n = 0; n < ring.count(); n++) {
+            if (Math.abs(cx - ring.rx[n]) <= RING_SHIFT && Math.abs(cz - ring.rz[n]) <= RING_SHIFT && ring.at(n) == packRing(cx, cz)) return true;
+        }
         return false;
     }
 
+    /** findBiomeHorizontal(반경 112 블록)이 옮길 수 있는 가장 먼 거리(청크): 자리 가운데(+8)에서 ±112 블록 → −7..+7. */
+    static final int RING_SHIFT = 7;
+
+    static long packRing(int cx, int cz) { return ((long) cx << 32) ^ (cz & 0xFFFFFFFFL); }
+
     private volatile TerrainAccess ringTerrain;
-    private final Map<String, long[]> ringCache = new ConcurrentHashMap<>();
+    private final Map<String, Rings> ringCache = new ConcurrentHashMap<>();
 
     /** 링 위치 계산에 쓸 바이옴 소스(월드 생성기). */
     public void setRingTerrain(TerrainAccess t) { this.ringTerrain = t; }
@@ -249,45 +256,72 @@ public final class StructureEngine {
 
     public void setConcentricRingsSeed(long s) { this.concentricRingsSeed = s; this.concentricRingsSeedSet = true; ringCache.clear(); }
 
-    /** ChunkGeneratorStructureState.generateRingPositions — 시드로 각도·거리, findBiomeHorizontal 로 선호 바이옴 쪽 보정. */
+    /** ChunkGeneratorStructureState.generateRingPositions — 링 위치 전부. 아직 안 구한 자리를 다 구하므로 몇 초 걸릴 수 있다(자리 하나면 {@link #rings}). */
     public long[] ringPositions(StructureRegistry.SetDef set) {
-        return ringCache.computeIfAbsent(set.id(), k -> computeRings(set.rings()));
+        Rings r = rings(set);
+        // 바이옴 탐색은 위치마다 독립(바닐라도 비동기 병렬) — 병렬로 계산
+        return java.util.stream.IntStream.range(0, r.count()).parallel().mapToLong(r::at).toArray();
     }
 
-    private long[] computeRings(StructureRegistry.ConcentricRings p) {
-        TerrainAccess terrain = ringTerrain;
-        if (p.count() == 0 || terrain == null) return new long[0];
-        int distance = p.distance(), count = p.count(), spread = p.spread();
-        org.domi.furnace.server.world.gen.carver.LegacyRandom random = new org.domi.furnace.server.world.gen.carver.LegacyRandom(concentricRingsSeedSet ? concentricRingsSeed : seed);
-        double angle = random.nextDouble() * Math.PI * 2.0;
-        int inRing = 0, ring = 0;
-        long[] out = new long[count];
-        int[] rxs = new int[count], rzs = new int[count];
-        long[] forks = new long[count];
-        for (int n = 0; n < count; n++) {
-            double dist = (double) (4 * distance + distance * ring * 6) + (random.nextDouble() - 0.5) * (double) distance * 2.5;
-            rxs[n] = (int) Math.round(Math.cos(angle) * dist);
-            rzs[n] = (int) Math.round(Math.sin(angle) * dist);
-            forks[n] = random.nextLong();   // randomsource.fork()
-            angle += (Math.PI * 2.0) / (double) spread;
-            inRing++;
-            if (inRing == spread) {
-                ring++;
-                inRing = 0;
-                spread += 2 * spread / (ring + 1);
-                spread = Math.min(spread, count - n);
-                angle += random.nextDouble() * Math.PI * 2.0;
+    Rings rings(StructureRegistry.SetDef set) {
+        return ringCache.computeIfAbsent(set.id(), k -> new Rings(set.rings(), ringTerrain, concentricRingsSeedSet ? concentricRingsSeed : seed));
+    }
+
+    /**
+     * 동심원 배치의 자리들. 각도·거리(난수만)는 바로 정하고, 선호 바이옴 쪽으로 옮긴 위치는 물어본 자리만 그때 구한다 — 자리 하나가 바이옴 3천여 칸을
+     * 읽어, 요새 128 곳을 첫 청크 생성 때 다 구하면 생성 스레드가 모두 몇 초 멈췄다. 자리마다 난수가 따로(fork)라 구하는 순서와 무관하게 값이 같다.
+     */
+    static final class Rings {
+        /** 옮기기 전 청크 좌표. */
+        final int[] rx, rz;
+        private final long[] forks;
+        private final Set<String> preferredBiomes;
+        private final TerrainAccess terrain;
+        /** 옮긴 위치(packRing). null 이면 아직 안 구했다 — 두 스레드가 같이 구해도 값이 같다. */
+        private final java.util.concurrent.atomic.AtomicReferenceArray<Long> found;
+
+        Rings(StructureRegistry.ConcentricRings p, TerrainAccess terrain, long ringsSeed) {
+            int count = terrain == null ? 0 : p.count();
+            this.terrain = terrain;
+            this.preferredBiomes = p.preferredBiomes();
+            this.rx = new int[count];
+            this.rz = new int[count];
+            this.forks = new long[count];
+            this.found = new java.util.concurrent.atomic.AtomicReferenceArray<>(count);
+            if (count == 0) return;
+            int distance = p.distance(), spread = p.spread();
+            var random = new org.domi.furnace.server.world.gen.carver.LegacyRandom(ringsSeed);
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            int inRing = 0, ring = 0;
+            for (int n = 0; n < count; n++) {
+                double dist = (double) (4 * distance + distance * ring * 6) + (random.nextDouble() - 0.5) * (double) distance * 2.5;
+                rx[n] = (int) Math.round(Math.cos(angle) * dist);
+                rz[n] = (int) Math.round(Math.sin(angle) * dist);
+                forks[n] = random.nextLong();   // randomsource.fork()
+                angle += (Math.PI * 2.0) / (double) spread;
+                inRing++;
+                if (inRing == spread) {
+                    ring++;
+                    inRing = 0;
+                    spread += 2 * spread / (ring + 1);
+                    spread = Math.min(spread, count - n);
+                    angle += random.nextDouble() * Math.PI * 2.0;
+                }
             }
         }
-        // 바이옴 탐색은 위치마다 독립(바닐라도 비동기 병렬) — 병렬로 계산
-        java.util.stream.IntStream.range(0, count).parallel().forEach(n -> {
-            org.domi.furnace.server.world.gen.carver.LegacyRandom fork = new org.domi.furnace.server.world.gen.carver.LegacyRandom(forks[n]);
-            int[] found = findBiomeHorizontal(terrain, rxs[n] * 16 + 8, 0, rzs[n] * 16 + 8, 112, p.preferredBiomes(), fork);
-            int fcx = found != null ? Math.floorDiv(found[0], 16) : rxs[n];
-            int fcz = found != null ? Math.floorDiv(found[1], 16) : rzs[n];
-            out[n] = ((long) fcx << 32) ^ (fcz & 0xFFFFFFFFL);
-        });
-        return out;
+
+        int count() { return rx.length; }
+
+        /** n 번째 자리의 시작 청크(packRing). */
+        long at(int n) {
+            Long v = found.get(n);
+            if (v == null) {
+                int[] b = findBiomeHorizontal(terrain, rx[n] * 16 + 8, 0, rz[n] * 16 + 8, 112, preferredBiomes, new org.domi.furnace.server.world.gen.carver.LegacyRandom(forks[n]));
+                v = b != null ? packRing(Math.floorDiv(b[0], 16), Math.floorDiv(b[1], 16)) : packRing(rx[n], rz[n]);
+                found.set(n, v);
+            }
+            return v;
+        }
     }
 
     /** BiomeSource.findBiomeHorizontal(x, y, z, radius, 1, predicate, random, findClosest=false) → {blockX, blockZ} 또는 null. */

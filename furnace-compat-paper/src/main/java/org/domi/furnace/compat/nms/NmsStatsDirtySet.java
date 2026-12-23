@@ -6,7 +6,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.stats.Stat;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * NMS {@code ServerStatsCounter.dirty}(클라이언트에 아직 안 보낸 통계 집합)의 서버 보기(12-21): 서버 통계 {@code PlayerStats} 의 바뀐 표시를 비춘다.
@@ -21,7 +21,7 @@ public final class NmsStatsDirtySet extends AbstractSet<Stat<?>> {
 
     private List<Stat<?>> snapshot() {
         List<Stat<?>> out = new ArrayList<>();
-        for (String name : Internals.get().stats().dirty(owner)) {
+        for (String name : CompatInternals.get().stats().dirty(owner)) {
             Stat<?> stat = NmsStatsMap.statOf(name);
             if (stat != null) out.add(stat);
         }
@@ -32,19 +32,19 @@ public final class NmsStatsDirtySet extends AbstractSet<Stat<?>> {
     public Iterator<Stat<?>> iterator() { return java.util.Collections.unmodifiableList(snapshot()).iterator(); }
 
     @Override
-    public int size() { return Internals.get().stats().dirty(owner).size(); }
+    public int size() { return CompatInternals.get().stats().dirty(owner).size(); }
 
     @Override
-    public boolean contains(Object o) { return o instanceof Stat<?> stat && Internals.get().stats().dirty(owner).contains(NmsStatsMap.serverName(stat)); }
+    public boolean contains(Object o) { return o instanceof Stat<?> stat && CompatInternals.get().stats().dirty(owner).contains(NmsStatsMap.serverName(stat)); }
 
     @Override
     public boolean add(Stat<?> stat) {
         String name = NmsStatsMap.serverName(stat);
-        boolean had = Internals.get().stats().dirty(owner).contains(name);
-        if (!had) Internals.get().stats().markDirty(owner, name);
-        return !had && Internals.get().stats().dirty(owner).contains(name);
+        boolean had = CompatInternals.get().stats().dirty(owner).contains(name);
+        if (!had) CompatInternals.get().stats().markDirty(owner, name);
+        return !had && CompatInternals.get().stats().dirty(owner).contains(name);
     }
 
     @Override
-    public void clear() { Internals.get().stats().clearDirty(owner); }
+    public void clear() { CompatInternals.get().stats().clearDirty(owner); }
 }

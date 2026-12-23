@@ -8,6 +8,7 @@ import java.util.OptionalInt;
 import net.kyori.adventure.text.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * Paper 전역 설정({@code GlobalConfiguration.get()}). Furnace 는 Paper 설정 파일을 읽지 않는다 — 구역 구조·기본값은 Paper 1.21.1 jar 의 필드 초기화 그대로이고
@@ -65,7 +66,7 @@ public class GlobalConfiguration extends ConfigurationPart {
     /** 호환 모듈 전용: 서버 설정을 비춘 새 값(서버가 없으면 Furnace 기본 설정의 값). */
     public static GlobalConfiguration furnaceCurrent() {
         var f = org.domi.furnace.api.Furnace.serverOrNull();
-        var g = f == null ? org.domi.furnace.api.internal.Internals.ServerGlobals.DEFAULT : org.domi.furnace.api.internal.Internals.get().serverGlobals();
+        var g = f == null ? org.domi.furnace.api.internal.Internals.ServerGlobals.DEFAULT : CompatInternals.get().serverGlobals();
         GlobalConfiguration c = new GlobalConfiguration();
         c.proxies.velocity.secret = g.velocitySecret();
         c.proxies.velocity.enabled = !g.velocitySecret().isEmpty();

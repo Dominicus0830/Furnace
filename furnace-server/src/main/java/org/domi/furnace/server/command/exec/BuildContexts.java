@@ -27,6 +27,9 @@ public class BuildContexts {
     public static final DynamicCommandExceptionType ERROR_FORK_LIMIT_REACHED =
             new DynamicCommandExceptionType(limit -> Text.translatable("command.forkLimit", limit));
 
+    /** 읽기만 하는 수정자가 한꺼번에 물어보는 소스 수의 상한. */
+    private static final int MAX_AHEAD = 256;
+
     private final String commandInput;
     private final ContextChain<CommandSource> command;
 
@@ -120,6 +123,9 @@ public class BuildContexts {
     /**
      * 비동기 수정자 한 단계: 소스를 순서대로 하나씩 적용하다 미완료 future 를 만나면 큐를 멈추고, 완료 때 전역 스레드에서 같은 자리부터 이어 간다.
      * 결과 순서는 소스 순서를 유지한다. 오류·포크 한도 규칙은 동기 수정자와 같다(비포크 오류는 체인 중단).
+     * 읽기만 하는 수정자({@link AsyncRedirectModifier#readsOnly})는 다음 소스들 것도 미리 물어 둔다 — 소스마다 region 을 한 번씩 왕복하면
+     * 엔티티 수만큼 왕복이 이어져 명령 하나가 여러 틱을 쓴다. 바닐라는 모두 한 순간에 읽으므로 함께 묻는 쪽이 오히려 가깝다.
+     * 소스 하나의 오류는 뒤 소스의 답에 영향이 없다(handleError 는 메시지와 추적만 — 바닐라도 콜백을 부르지 않는다).
      */
     private final class AsyncStage {
         private final CommandSource originalSource;
@@ -133,6 +139,9 @@ public class BuildContexts {
         private final boolean forkedMode;
         private final List<CommandSource> nextSources = new ArrayList<>();
         private int index;
+        /** 미리 물어 둔 답: ahead[(i - aheadFrom)] 이 소스 i 의 것. 비었으면 null. */
+        private List<CompletableFuture<Collection<CommandSource>>> ahead;
+        private int aheadFrom;
 
         AsyncStage(CommandSource originalSource, ContextChain<CommandSource> stage, CommandContext<CommandSource> modifier,
                    AsyncRedirectModifier<CommandSource> fn, ChainModifiers modifiers, List<CommandSource> sources, ExecutionContext context, Frame frame) {
@@ -152,7 +161,7 @@ public class BuildContexts {
                 CommandSource source = sources.get(index);
                 CompletableFuture<Collection<CommandSource>> f;
                 try {
-                    f = fn.applyAsync(modifier.copyFor(source));
+                    f = ask(source);
                 } catch (CommandSyntaxException e) {
                     source.handleError(e, forkedMode, context.tracer());
                     if (!forkedMode) return;
@@ -179,6 +188,23 @@ public class BuildContexts {
                 if (!accept(source, v, ex)) return;
             }
             runStages(originalSource, stage.nextStage(), modifiers, nextSources, context, frame);
+        }
+
+        /** 지금 소스의 답(읽기만 하는 수정자면 뒤 소스들 것도 함께 묻는다). 뒤 소스를 물을 때 난 오류는 그 차례에 다시 물어 낸다. */
+        private CompletableFuture<Collection<CommandSource>> ask(CommandSource source) throws CommandSyntaxException {
+            if (ahead != null && index - aheadFrom < ahead.size()) return ahead.get(index - aheadFrom);
+            if (!fn.readsOnly()) return fn.applyAsync(modifier.copyFor(source));
+            int n = Math.min(MAX_AHEAD, sources.size() - index);
+            List<CompletableFuture<Collection<CommandSource>>> asked = new ArrayList<>(n);
+            asked.add(fn.applyAsync(modifier.copyFor(source)));
+            try {
+                for (int i = 1; i < n; i++) asked.add(fn.applyAsync(modifier.copyFor(sources.get(index + i))));
+            } catch (CommandSyntaxException | RuntimeException e) {
+                // 그 소스 차례가 오면 다시 물어 같은 오류를 그 자리에서 낸다
+            }
+            ahead = asked;
+            aheadFrom = index;
+            return asked.get(0);
         }
 
         /** 소스 하나의 결과를 받는다. 이어 가도 되면 true(index 전진), 체인을 멈춰야 하면 false. */

@@ -14,7 +14,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.StatType;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * NMS {@code StatsCounter.stats}(통계 → 값 맵)의 서버 보기(12-21): 값은 서버 통계(world/stats/&lt;uuid&gt;.json 의 {@code PlayerStats})가 가진다.
@@ -83,30 +83,30 @@ public final class NmsStatsMap extends AbstractObject2IntMap<Stat<?>> {
 
     @Override
     public int getInt(Object key) {
-        return key instanceof Stat<?> stat ? Internals.get().stats().get(owner, serverName(stat)) : defRetValue;
+        return key instanceof Stat<?> stat ? CompatInternals.get().stats().get(owner, serverName(stat)) : defRetValue;
     }
 
     @Override
     public int put(Stat<?> key, int value) {
         String name = serverName(key);
-        int old = Internals.get().stats().get(owner, name);
-        Internals.get().stats().setValue(owner, name, value);
+        int old = CompatInternals.get().stats().get(owner, name);
+        CompatInternals.get().stats().setValue(owner, name, value);
         return old;
     }
 
     @Override
     public boolean containsKey(Object key) {
         if (!(key instanceof Stat<?> stat)) return false;
-        return Internals.get().stats().all(owner).containsKey(serverName(stat));
+        return CompatInternals.get().stats().all(owner).containsKey(serverName(stat));
     }
 
     @Override
-    public int size() { return Internals.get().stats().all(owner).size(); }
+    public int size() { return CompatInternals.get().stats().all(owner).size(); }
 
     @Override
     public ObjectSet<Entry<Stat<?>>> object2IntEntrySet() {
         List<Entry<Stat<?>>> snapshot = new ArrayList<>();
-        for (Map.Entry<String, Integer> e : Internals.get().stats().all(owner).entrySet()) {
+        for (Map.Entry<String, Integer> e : CompatInternals.get().stats().all(owner).entrySet()) {
             Stat<?> stat = statOf(e.getKey());
             if (stat != null) snapshot.add(new BasicEntry<>(stat, e.getValue()));
         }

@@ -21,7 +21,7 @@ public final class NmsFlatSettings {
 
     /** 그 월드의 평지 설정(부를 때의 서버 값으로 새로 만든다). */
     public static FlatLevelGeneratorSettings of(World world) {
-        var from = org.domi.furnace.api.Furnace.server().internals().generators().flatSettings(world);
+        var from = org.domi.furnace.compat.CompatInternals.get().generators().flatSettings(world);
         if (from == null) throw new UnsupportedNmsCall("FlatLevelSource#settings", "the world has no flat generator settings");
         Optional<HolderSet<StructureSet>> structures = Optional.empty();
         if (from.structureSets() != null) {

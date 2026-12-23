@@ -31,7 +31,7 @@ class FlatLevelSource {
     public net.minecraft.world.level.chunk.ChunkGeneratorStructureState createState(net.minecraft.core.HolderLookup<net.minecraft.world.level.levelgen.structure.StructureSet> structureSets,
             RandomState randomState, long seed, org.spigotmc.SpigotWorldConfig conf) {
         if (settings != null) return furnacePaperCreateState(structureSets, randomState, seed, conf);
-        var chosen = org.domi.furnace.api.Furnace.server().internals().generators().structureSets(furnaceWorld());
+        var chosen = org.domi.furnace.compat.CompatInternals.get().generators().structureSets(furnaceWorld());
         java.util.stream.Stream<net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.StructureSet>> sets = structureSets.listElements()
                 .filter(h -> chosen == null || chosen.contains(h.key().location().toString())).map(h -> h);
         return net.minecraft.world.level.chunk.ChunkGeneratorStructureState.createForFlat(randomState, seed, biomeSource, sets, conf);

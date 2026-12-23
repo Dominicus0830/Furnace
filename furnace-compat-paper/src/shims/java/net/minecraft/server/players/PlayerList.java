@@ -93,7 +93,7 @@ class PlayerList {
     public void reloadResources() { CraftServer.INSTANCE.updateResources(); }
 
     /** 바닐라 reloadTagData: 태그만 모두에게 다시 보낸다. */
-    public void reloadTagData() { org.domi.furnace.api.internal.Internals.get().broadcastTags(); }
+    public void reloadTagData() { org.domi.furnace.compat.CompatInternals.get().broadcastTags(); }
 
     /**
      * 전용 서버의 loadAndSaveFiles 순서(밴·IP 밴·운영자·허용 목록). 읽기에서 입출력 오류가 난 목록은 쓰지 않는다.
@@ -131,7 +131,7 @@ class PlayerList {
                                 org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason, org.bukkit.Location location) {
         var why = reason == null ? org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN
                 : org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.valueOf(reason.name());
-        org.domi.furnace.api.Furnace.server().internals().lifecycle().respawn(player.getBukkitEntity().furnaceHandle(), alive, removalReason.name(), why,
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().respawn(player.getBukkitEntity().furnaceHandle(), alive, removalReason.name(), why,
                 location == null ? null : org.domi.furnace.compat.paper.Compat.location(location));
         return location == null && player.hasDisconnected() ? null : player;
     }
@@ -148,7 +148,7 @@ class PlayerList {
     }
 
     private static net.kyori.adventure.text.Component furnaceRemove(ServerPlayer player, org.domi.furnace.api.text.Text message) {
-        var left = org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(player.getBukkitEntity().furnaceHandle(), message, null, false);
+        var left = org.domi.furnace.compat.CompatInternals.get().lifecycle().leave(player.getBukkitEntity().furnaceHandle(), message, null, false);
         return left == null ? null : org.domi.furnace.compat.paper.AdventureBridge.component(left);
     }
 
@@ -181,7 +181,7 @@ class PlayerList {
         var event = new org.bukkit.event.player.PlayerLoginEvent(bukkit, listener.connection.hostname,
                 ((java.net.InetSocketAddress) address).getAddress(),
                 ((java.net.InetSocketAddress) listener.connection.channel.remoteAddress()).getAddress());
-        var refusal = org.domi.furnace.api.Furnace.server().internals().lifecycle().loginRefusal(id, profile.getName(), address);
+        var refusal = org.domi.furnace.compat.CompatInternals.get().lifecycle().loginRefusal(id, profile.getName(), address);
         if (refusal != null) {
             event.disallow(org.bukkit.event.player.PlayerLoginEvent.Result.valueOf(refusal.result().name()), furnaceRefusalMessage(refusal.message()));
         }

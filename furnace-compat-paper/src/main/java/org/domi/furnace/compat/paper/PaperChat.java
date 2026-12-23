@@ -42,7 +42,7 @@ public final class PaperChat implements ChatInternals.Phase, ChatInternals.Decor
     /** 이 서버의 채팅 다리에 꽂는다(여러 번 불러도 같다). 다리가 없는 서버(시험용 가짜)면 아무 일도 없다. */
     public static void install(Furnace server) {
         try {
-            var chat = server.internals().chat();
+            var chat = org.domi.furnace.compat.CompatInternals.of(server).chat();
             chat.phase(INSTANCE);
             chat.decorator(INSTANCE);
             chat.spamExclusions(() -> org.spigotmc.SpigotConfig.spamExclusions);
@@ -204,7 +204,7 @@ public final class PaperChat implements ChatInternals.Phase, ChatInternals.Decor
 
         /** 서명 안 된 내용만 바꾼 보기(원문과 같으면 서명 안 된 내용 없음). */
         View withUnsigned(Component content) {
-            Object h = Furnace.server().internals().chat().withUnsignedContent(handle, AdventureBridge.textOrEmpty(content));
+            Object h = org.domi.furnace.compat.CompatInternals.get().chat().withUnsignedContent(handle, AdventureBridge.textOrEmpty(content));
             Text t = AdventureBridge.textOrEmpty(content);
             boolean same = t.toJson().equals(Text.text(signed.signedContent()).toJson());
             return new View(signed, h, same ? null : content);

@@ -64,6 +64,7 @@ public abstract class PathNavigation {
                 path = createPath(targetPos, reachRange);
                 timeLastRecompute = level.gameTime();
                 hasDelayedRecomputation = false;
+                mob.pathChanged();
             }
         } else {
             hasDelayedRecomputation = true;
@@ -79,6 +80,24 @@ public abstract class PathNavigation {
     public Path createPath(Pos target, int accuracy) { return createPath(Set.of(target), 8, false, accuracy); }
 
     public Path createPath(Pos target, int range, int accuracy) { return createPath(Set.of(target), range, false, accuracy); }
+
+    /**
+     * 몹이 한 자리에 선 채 블록이 바뀌지 않는 동안 길을 여러 번 찾는다 — 칸 판정을 한 번만 하도록 이어 쓴다. 플러그인이 끼어들 수 있으면
+     * (길찾기 사건 처리기·칸 판정 훅) 따로따로 찾는다.
+     */
+    public void batch(Runnable searches) {
+        if (level.gameEvents().listensToPathfind() || mob.pathTypeHook() != null) {
+            searches.run();
+            return;
+        }
+        NodeEvaluator e = nodeEvaluator;
+        e.beginBatch();
+        try {
+            searches.run();
+        } finally {
+            e.endBatch();
+        }
+    }
 
     public Path createPath(Targetable target, int accuracy) { return follow(target, () -> createPath(Set.of(target.blockPosition()), 16, true, accuracy)); }
 
@@ -142,6 +161,7 @@ public abstract class PathNavigation {
             return false;
         }
         if (!newPath.sameAs(path)) path = newPath;
+        mob.pathChanged();   // 아래 손질(trimPath)이 끝 노드를 바꾸는 것까지 — 그 사이에 블록은 바뀌지 않는다
         if (isDone()) return false;
         trimPath();
         if (path.getNodeCount() <= 0) return false;
@@ -296,6 +316,16 @@ public abstract class PathNavigation {
     public void setCanFloat(boolean v) { nodeEvaluator.setCanFloat(v); }
 
     public boolean canFloat() { return nodeEvaluator.canFloat(); }
+
+    /**
+     * {@link #shouldRecomputePath} 가 참일 수 있는 공 {x, y, z, 반지름}, 어디서도 참일 수 없으면 null. 반지름은 지나온 노드를 빼지 않아 넉넉하다 —
+     * 길을 따라가는 것({@link Path#advance})은 이 범위를 넓히지 않는다. 계산식은 shouldRecomputePath 와 같이 고친다.
+     */
+    public final double[] recomputeReach() {
+        if (hasDelayedRecomputation || path == null || path.getNodeCount() == 0) return null;
+        Node end = path.getEndNode();
+        return new double[] {(end.x + mob.x()) / 2.0, (end.y + mob.y()) / 2.0, (end.z + mob.z()) / 2.0, path.getNodeCount()};
+    }
 
     public boolean shouldRecomputePath(Pos pos) {
         if (hasDelayedRecomputation) return false;

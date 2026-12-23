@@ -107,13 +107,13 @@ public final class NmsNoiseData {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Holder<NoiseGeneratorSettings> worldSettings(org.domi.furnace.api.world.World world) {
-        String id = org.domi.furnace.api.Furnace.server().internals().scratchWorlds().noiseSettings(world);
+        String id = org.domi.furnace.compat.CompatInternals.get().scratchWorlds().noiseSettings(world);
         try {
             if (id == null) return Holder.direct(NoiseGeneratorSettings.dummy());
             Holder h = settingsHolder(id);
             if (h != null || !NmsDfu.visible()) return h;
             // 생성기 정의에 바로 적은 노이즈 설정: 바닐라도 이름 없는 손잡이다
-            String json = org.domi.furnace.api.Furnace.server().internals().scratchWorlds().noiseSettingsJson(world);
+            String json = org.domi.furnace.compat.CompatInternals.get().scratchWorlds().noiseSettingsJson(world);
             return Holder.direct(NmsFeatureCodecs.decodeNoiseSettings(com.google.gson.JsonParser.parseString(json).getAsJsonObject()));
         } catch (UnsupportedNmsCall e) {
             return null;
