@@ -167,6 +167,7 @@ public final class ShimEntityRestProbe {
             guarded(out, "displays", () -> displays(out));
             guarded(out, "damage events", () -> damageEvents(out));
             guarded(out, "books", () -> books(out, sp));
+            guarded(out, "texts", () -> texts(out));
             guarded(out, "player", () -> player(out, sp));
         } finally {
             server.close();
@@ -269,6 +270,17 @@ public final class ShimEntityRestProbe {
             zombie.discard();
             return null;
         });
+    }
+
+    /** 엔티티 설명 글의 줄(이름·종류·UUID)은 Paper 몸통이 만들어 둔다. */
+    private static void texts(List<String> out) {
+        var id = java.util.UUID.randomUUID();
+        var info = new net.minecraft.network.chat.HoverEvent.EntityTooltipInfo(EntityType.PIG, id, net.minecraft.network.chat.Component.literal("Babe"));
+        var lines = (List<?>) call(info, "getTooltipLines");
+        check(out, "tooltip lines", 3, lines.size());
+        check(out, "tooltip name", "Babe", ((net.minecraft.network.chat.Component) lines.get(0)).getString());
+        check(out, "tooltip id", id.toString(), ((net.minecraft.network.chat.Component) lines.get(2)).getString());
+        check(out, "made once", true, lines == call(info, "getTooltipLines"));
     }
 
     private static void books(List<String> out, ServerPlayer sp) {

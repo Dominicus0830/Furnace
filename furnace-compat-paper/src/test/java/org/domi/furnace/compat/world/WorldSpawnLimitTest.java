@@ -33,6 +33,8 @@ class WorldSpawnLimitTest {
         assertEquals(70, vanilla);
         w.setMonsterSpawnLimit(12);
         assertEquals(12, w.getSpawnLimit(SpawnCategory.MONSTER));
+        assertEquals(12, ((org.bukkit.craftbukkit.CraftWorld) w).getSpawnLimitUnsafe(SpawnCategory.MONSTER));
+        assertEquals(-1, ((org.bukkit.craftbukkit.CraftWorld) w).getSpawnLimitUnsafe(SpawnCategory.MISC));
         w.setAnimalSpawnLimit(3);
         assertEquals(3, w.getAnimalSpawnLimit());
         w.setWaterAnimalSpawnLimit(4);

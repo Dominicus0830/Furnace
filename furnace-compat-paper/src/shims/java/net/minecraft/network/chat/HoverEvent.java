@@ -121,6 +121,8 @@ class HoverEvent {
         public final net.minecraft.world.entity.EntityType<?> type;
         public final UUID id;
         public final Optional<Component> name;
+        /** 바닐라 getTooltipLines(Paper 몸통)가 처음 부를 때 채운다. */
+        private java.util.List<Component> linesCache;
 
         public EntityTooltipInfo(net.minecraft.world.entity.EntityType<?> type, UUID id, Optional<Component> name) {
             this.type = type;

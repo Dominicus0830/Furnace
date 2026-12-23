@@ -888,6 +888,11 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return policy.hasCategoryCap(c) ? policy.categoryCap(c) : org.bukkit.Bukkit.getServer().getSpawnLimit(category);
     }
 
+    /** 자연 스폰의 상한 계산(NaturalSpawner 의 Paper 몸통)이 부른다. Paper: 종류를 검사하지 않고, 상한이 없는 종류(MISC)는 -1. */
+    public final int getSpawnLimitUnsafe(org.bukkit.entity.SpawnCategory category) {
+        return category == org.bukkit.entity.SpawnCategory.MISC ? -1 : getSpawnLimit(category);
+    }
+
     /** 음수는 월드 값 지움(Paper 도 음수면 서버 기본값을 쓴다). 큰 값도 Paper 처럼 그대로 쓴다. */
     @Override
     public void setSpawnLimit(org.bukkit.entity.SpawnCategory category, int limit) {
