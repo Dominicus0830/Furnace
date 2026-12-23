@@ -18,7 +18,7 @@ class DrivenPlayerMethodTableTest {
     static final String TABLE = "/furnace-compat-nms/driven-player-1.21.1.tsv";
 
     /** 아직 잇지 않은 바깥 입구 수. 이으면 이 수도 줄인다. */
-    private static final int TODO = 435;
+    private static final int TODO = 432;
 
     private static final Set<String> STATUSES = Set.of("inner", "todo", "linked", "unused", "uncalled");
     private static final List<String> OWNERS = List.of("ServerPlayer", "Player", "LivingEntity", "Entity");
@@ -46,7 +46,7 @@ class DrivenPlayerMethodTableTest {
             if (r.status().equals("linked") || r.status().equals("unused")) assertTrue(!r.note().isBlank(), "needs a note: " + r);
         }
         Map<String, Long> count = rows.stream().collect(Collectors.groupingBy(Row::status, Collectors.counting()));
-        assertEquals(303, count.get("inner"));
+        assertEquals(302, count.get("inner"));
         assertEquals(116, count.get("uncalled"));
         assertEquals(TODO, count.getOrDefault("todo", 0L).intValue(), "todo rows only shrink; lower TODO with the table");
     }

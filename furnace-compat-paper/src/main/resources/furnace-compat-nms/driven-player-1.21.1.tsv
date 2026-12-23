@@ -327,7 +327,7 @@ LivingEntity	canAttack(Lnet/minecraft/world/entity/LivingEntity;)Z	todo
 LivingEntity	canAttack(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;)Z	uncalled
 LivingEntity	canAttackType(Lnet/minecraft/world/entity/EntityType;)Z	todo
 LivingEntity	canBeAffected(Lnet/minecraft/world/effect/MobEffectInstance;)Z	inner
-LivingEntity	canBeSeenByAnyone()Z	todo
+LivingEntity	canBeSeenByAnyone()Z	linked	DrivenPlayer#canBeSeenByAnyone
 LivingEntity	canCollideWithBukkit(Lnet/minecraft/world/entity/Entity;)Z	todo
 LivingEntity	canDisableShield()Z	inner
 LivingEntity	canFreeze()Z	inner
@@ -545,7 +545,7 @@ Player	blockActionRestricted(Lnet/minecraft/world/level/Level;Lnet/minecraft/cor
 Player	blockInteractionRange()D	todo
 Player	blockUsingShield(Lnet/minecraft/world/entity/LivingEntity;)V	inner
 Player	canBeHitByProjectile()Z	todo
-Player	canBeSeenAsEnemy()Z	todo
+Player	canBeSeenAsEnemy()Z	linked	DrivenPlayer#canBeSeenAsEnemy
 Player	canEat(Z)Z	todo
 Player	canInteractWithBlock(Lnet/minecraft/core/BlockPos;D)Z	todo
 Player	canInteractWithEntity(Lnet/minecraft/world/entity/Entity;D)Z	todo
@@ -763,7 +763,7 @@ ServerPlayer	initMenu(Lnet/minecraft/world/inventory/AbstractContainerMenu;)V	in
 ServerPlayer	isChangingDimension()Z	todo
 ServerPlayer	isCreative()Z	todo
 ServerPlayer	isImmobile()Z	todo
-ServerPlayer	isInvulnerableTo(Lnet/minecraft/world/damagesource/DamageSource;)Z	todo
+ServerPlayer	isInvulnerableTo(Lnet/minecraft/world/damagesource/DamageSource;)Z	linked	DrivenVitals#isInvulnerableTo
 ServerPlayer	isRespawnForced()Z	inner
 ServerPlayer	isSpectator()Z	todo
 ServerPlayer	isTextFilteringEnabled()Z	todo

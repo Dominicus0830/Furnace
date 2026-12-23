@@ -56,7 +56,9 @@ public interface PlayerLifecycle {
     void drive(Player player, Runnable tick, Hooks hooks);
 
     /** 객체가 재정의한 메서드(재정의하지 않은 것은 null). 주인 region 스레드에서 부른다. */
-    record Hooks(EntityOverrides hurt, Knockback knockback, Die die, java.util.function.BooleanSupplier pushable) {}
+    record Hooks(EntityOverrides hurt, Knockback knockback, Die die, java.util.function.BooleanSupplier pushable,
+                 java.util.function.Predicate<EntityOverrides.Hurt> invulnerableTo, java.util.function.BooleanSupplier seenAsEnemy,
+                 java.util.function.BooleanSupplier seenByAnyone) {}
 
     /** 재정의한 {@code die(DamageSource)}. 안의 {@code super.die} 는 서버 죽음 처리를 한 번 돈다. */
     interface Die {

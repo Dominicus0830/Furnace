@@ -76,6 +76,13 @@ public final class ShimPluginNpcProbe {
             super.die(source);
         }
 
+        public volatile boolean invulnerable;
+
+        // 손 shim 에는 없는 메서드라 @Override·super 를 못 쓴다(전체 껍데기에는 있다)
+        public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+            return invulnerable;
+        }
+
         @Override
         public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
             hurts.incrementAndGet();
@@ -226,6 +233,12 @@ public final class ShimPluginNpcProbe {
             walker.knockbacks.set(0);
             server.onRegion(at(walker), () -> { walker.getBukkitEntity().knockback(0.4, 1.0, 0.0); return null; });
             check(out, "knockback override is asked", 1, walker.knockbacks.get());
+            walker.invulnerable = true;
+            server.tick(30);
+            double before5 = walker.getBukkitEntity().getHealth();
+            server.onRegion(at(walker), () -> { walker.getBukkitEntity().damage(4.0); return null; });
+            check(out, "invulnerable override blocks damage", before5, walker.getBukkitEntity().getHealth());
+            walker.invulnerable = false;
             server.onRegion(at(walker), () -> { walker.getBukkitEntity().damage(100.0); return null; });
             server.tick(3);
             check(out, "die override is asked once", 1, walker.deaths.get());

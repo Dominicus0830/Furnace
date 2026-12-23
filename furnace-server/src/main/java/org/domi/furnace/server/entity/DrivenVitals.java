@@ -45,6 +45,21 @@ final class DrivenVitals extends PlayerVitals {
         }
     }
 
+    /** 무적 판정 재정의를 부르는 중. 주인 region 스레드. */
+    private boolean askingInvulnerable;
+
+    @Override
+    boolean isInvulnerableTo(DamageType type, Rider causing) {
+        var hook = driven.invulnerableHook();
+        if (hook == null || askingInvulnerable) return super.isInvulnerableTo(type, causing);
+        askingInvulnerable = true;
+        try {
+            return hook.test(new DamageSource(type, causing, causing, null));
+        } finally {
+            askingInvulnerable = false;
+        }
+    }
+
     boolean hurtDefault(Object replay, java.util.function.Supplier<DamageSource> source, float amount) {
         defaultDepth++;
         try {

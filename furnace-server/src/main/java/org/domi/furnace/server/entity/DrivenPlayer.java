@@ -68,11 +68,41 @@ public final class DrivenPlayer extends Player {
 
     public void pushableHook(java.util.function.BooleanSupplier hook) { pushableHook = hook; }
 
-    @Override
-    public boolean isPushableByEntities() {
-        var hook = pushableHook;
-        return hook == null ? super.isPushableByEntities() : hook.getAsBoolean();
+    private volatile java.util.function.BooleanSupplier enemyHook, anyoneHook;
+    private volatile java.util.function.Predicate<DamageSource> invulnerableHook;
+
+    public void seenHooks(java.util.function.BooleanSupplier asEnemy, java.util.function.BooleanSupplier byAnyone) {
+        enemyHook = asEnemy;
+        anyoneHook = byAnyone;
     }
+
+    public void invulnerableHook(java.util.function.Predicate<DamageSource> hook) { invulnerableHook = hook; }
+
+    java.util.function.Predicate<DamageSource> invulnerableHook() { return invulnerableHook; }
+
+    /** 판정 재정의를 부르는 중인 것(비트): 안의 {@code super} 가 서버 판정으로 돌아와도 다시 재정의로 가지 않는다. */
+    private final ThreadLocal<int[]> asking = ThreadLocal.withInitial(() -> new int[1]);
+
+    private boolean ask(java.util.function.BooleanSupplier hook, int bit, java.util.function.BooleanSupplier body) {
+        if (hook == null) return body.getAsBoolean();
+        int[] held = asking.get();
+        if ((held[0] & bit) != 0) return body.getAsBoolean();
+        held[0] |= bit;
+        try {
+            return hook.getAsBoolean();
+        } finally {
+            held[0] &= ~bit;
+        }
+    }
+
+    @Override
+    public boolean isPushableByEntities() { return ask(pushableHook, 1, () -> super.isPushableByEntities()); }
+
+    @Override
+    public boolean canBeSeenAsEnemy() { return ask(enemyHook, 2, () -> super.canBeSeenAsEnemy()); }
+
+    @Override
+    public boolean canBeSeenByAnyone() { return ask(anyoneHook, 4, () -> super.canBeSeenByAnyone()); }
 
     /** 재정의 안의 {@code super.hurt}: 가로채지 않고 서버 피해를 돈다. replay 는 {@link HurtHook} 이 받은 것(같은 종류면 원래 값 그대로), 아니면 null. */
     public boolean hurtDefault(Object replay, java.util.function.Supplier<org.domi.furnace.server.entity.damage.DamageSource> source, float amount) {

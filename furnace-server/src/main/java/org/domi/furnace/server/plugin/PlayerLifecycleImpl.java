@@ -84,16 +84,19 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
                 }
             });
         }
-        if (pushable != null) {
-            driven.pushableHook(() -> {
-                try {
-                    return pushable.getAsBoolean();
-                } catch (RuntimeException | LinkageError | AssertionError | StackOverflowError e) {
-                    LOG.warn(org.domi.furnace.server.i18n.Lang.t("entity.driven-override-failed", driven.name(), "isPushable"), e);
-                    return false;
-                }
+        var invulnerable = hooks.invulnerableTo();
+        if (invulnerable != null) {
+            driven.invulnerableHook(source -> {
+                String key = source.type().key().indexOf(':') < 0 ? "minecraft:" + source.type().key() : source.type().key();
+                return answer(driven, "isInvulnerableTo", () -> invulnerable.test(new org.domi.furnace.api.internal.EntityOverrides.Hurt(
+                        key, 0.0F, apiOf(source.causing()), apiOf(source.direct()), null, source)));
             });
         }
+        var enemy = hooks.seenAsEnemy();
+        var anyone = hooks.seenByAnyone();
+        driven.seenHooks(enemy == null ? null : () -> answer(driven, "canBeSeenAsEnemy", enemy),
+                anyone == null ? null : () -> answer(driven, "canBeSeenByAnyone", anyone));
+        if (pushable != null) driven.pushableHook(() -> answer(driven, "isPushable", pushable));
         if (knockback != null) {
             driven.knockbackHook((strength, dx, dz, attacker, cause) -> {
                 try {
@@ -140,6 +143,16 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
                 return false;
             }
         };
+    }
+
+    /** 플러그인 판정 재정의 한 번. 던지면 콘솔에 남기고 거짓. */
+    private static boolean answer(org.domi.furnace.server.entity.DrivenPlayer player, String method, java.util.function.BooleanSupplier override) {
+        try {
+            return override.getAsBoolean();
+        } catch (RuntimeException | LinkageError | AssertionError | StackOverflowError e) {
+            LOG.warn(org.domi.furnace.server.i18n.Lang.t("entity.driven-override-failed", player.name(), method), e);
+            return false;
+        }
     }
 
     private org.domi.furnace.api.entity.Entity apiOf(Object who) {
