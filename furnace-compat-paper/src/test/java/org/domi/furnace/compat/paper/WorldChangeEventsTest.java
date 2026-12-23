@@ -324,9 +324,9 @@ class WorldChangeEventsTest {
         }
     }
 
-    /** Paper 는 투사체·탈것·번개를 EntitySpawnEvent 로 내지 않는다 — 몹 수 제한류 플러그인이 화살·보트를 막으면 안 된다. */
+    /** Paper 는 탈것·번개를 EntitySpawnEvent 로 내지 않는다. 투사체는 ProjectileLaunchEvent 로 내고, 처리기 목록이 같아 EntitySpawnEvent 리스너도 받는다. */
     @Test
-    void projectilesVehiclesAndLightningAreNotBukkitEntitySpawnEvents() throws Exception {
+    void vehiclesAndLightningAreNotBukkitEntitySpawnEvents() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             var p = server.join("Dana").player();
             server.tick(2);
@@ -351,8 +351,6 @@ class WorldChangeEventsTest {
 
             RecorderPlugin.reset();
             RecorderPlugin.ACTIONS.put("EntitySpawnEvent", e -> ((org.bukkit.event.Cancellable) e).setCancelled(true));
-            // 투사체 발사(서버는 ProjectileLaunchEvent 로 낸다 — EntitySpawnEvent 의 하위)
-            assertFalse(bus.call(new org.domi.furnace.api.event.entity.ProjectileLaunchEvent(pig)).isCancelled(), "투사체 발사는 Bukkit EntitySpawnEvent 로 막히지 않는다");
             for (var e : vehicles) {
                 assertFalse(bus.call(new org.domi.furnace.api.event.entity.EntitySpawnEvent(e)).isCancelled(), e.type() + " 는 EntitySpawnEvent 로 막히지 않는다");
             }

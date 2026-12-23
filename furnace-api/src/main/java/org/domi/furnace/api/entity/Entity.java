@@ -21,6 +21,11 @@ public interface Entity {
     UUID uniqueId();
 
     /**
+     * 호환 계층 전용: 서버 엔티티가 살아 있는 동안 {@code view} 를 함께 붙잡는다(Paper 의 NMS 엔티티가 Bukkit 감싸개를 쥐는 것과 같다). 아무 스레드.
+     */
+    default void retainPluginView(Object view) {}
+
+    /**
      * 네트워크 엔티티 id. 패킷이 엔티티를 가리키는 번호이며 Bukkit/Paper 의 getEntityId 와 같다.
      * 핸들을 만든 뒤에도 바뀌지 않고, 서버가 살아 있는 동안 서버 전체(모든 차원)에서 다른 엔티티와 겹치지 않는다. 플레이어도 마찬가지다.
      */
