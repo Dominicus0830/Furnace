@@ -5,4 +5,8 @@ public interface Codec<A> extends Encoder<A>, Decoder<A> {
 
     /** 실행 때는 진짜 DFU 의 같은 메서드(이름 붙은 칸 하나로 감싼 맵 코덱). */
     default MapCodec<A> fieldOf(String name) { throw new UnsupportedOperationException("dfu stub"); }
+
+    default <S> Codec<S> xmap(java.util.function.Function<? super A, ? extends S> to, java.util.function.Function<? super S, ? extends A> from) {
+        throw new UnsupportedOperationException("dfu stub");
+    }
 }

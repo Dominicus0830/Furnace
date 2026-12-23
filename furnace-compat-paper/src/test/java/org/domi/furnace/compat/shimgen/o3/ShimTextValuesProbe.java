@@ -58,6 +58,18 @@ public final class ShimTextValuesProbe {
         }
     }
 
+    /** adventure 글을 감싼 NMS 글의 코덱: 그 글이 그대로 부호화되고 다시 읽힌다. */
+    private static void adventureText() {
+        var component = net.kyori.adventure.text.Component.text("hi").color(net.kyori.adventure.text.format.NamedTextColor.RED);
+        var wrapped = io.papermc.paper.adventure.PaperAdventure.asVanilla(component);
+        var tag = net.minecraft.network.chat.ComponentSerialization.CODEC.encodeStart(NbtOps.INSTANCE, wrapped).getOrThrow();
+        check("adventure text round trip", "hi", net.minecraft.network.chat.ComponentSerialization.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow().getString());
+        var localized = io.papermc.paper.adventure.PaperAdventure.localizedCodec(java.util.Locale.US);
+        check("localized codec", "hi", io.papermc.paper.adventure.PaperAdventure.asVanilla(
+                localized.parse(NbtOps.INSTANCE, localized.encodeStart(NbtOps.INSTANCE, component).getOrThrow()).getOrThrow()).getString());
+        check("no translations registered", false, io.papermc.paper.adventure.PaperAdventure.hasAnyTranslations());
+    }
+
     public static List<String> run() {
         OUT.clear();
         try {
@@ -66,6 +78,7 @@ public final class ShimTextValuesProbe {
             var world = (CraftWorld) Bukkit.getWorlds().get(0);
             var player = server.join("TextValues");
             server.awaitPlayersTicking();
+            part("adventure text", ShimTextValuesProbe::adventureText);
             part("style", ShimTextValuesProbe::style);
             part("hover", ShimTextValuesProbe::hover);
             part("registries", ShimTextValuesProbe::registries);
