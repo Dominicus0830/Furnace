@@ -65,7 +65,7 @@ final class ConnectionInternalsImpl implements ConnectionInternals {
         public boolean wantsInbound(PacketType<?> type) { return tap.wantsInbound(type); }
 
         @Override
-        public ClientboundPacket outbound(ClientboundPacket packet) { return tap.outbound(packet); }
+        public ClientboundPacket outbound(ClientboundPacket packet, byte[] body) { return tap.outbound(packet, body); }
 
         @Override
         public List<?> outboundBundle(List<Item> items) {
