@@ -461,7 +461,7 @@ LivingEntity	isVisuallySwimming()Z	inner
 LivingEntity	jumpInLiquid(Lnet/minecraft/tags/TagKey;)V	inner
 LivingEntity	kill()V	todo
 LivingEntity	knockback(DDD)V	uncalled
-LivingEntity	knockback(DDDLnet/minecraft/world/entity/Entity;Lio/papermc/paper/event/entity/EntityKnockbackEvent$Cause;)V	todo
+LivingEntity	knockback(DDDLnet/minecraft/world/entity/Entity;Lio/papermc/paper/event/entity/EntityKnockbackEvent$Cause;)V	linked	DrivenPlayer#knockback
 LivingEntity	lerpHeadRotationStep(ID)V	inner
 LivingEntity	lerpHeadTo(FI)V	uncalled
 LivingEntity	lerpTargetX()D	uncalled

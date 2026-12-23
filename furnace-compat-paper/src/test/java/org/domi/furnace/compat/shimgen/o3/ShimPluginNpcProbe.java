@@ -60,6 +60,14 @@ public final class ShimPluginNpcProbe {
         /** hurt 재정의의 흔한 쓰임: 막거나(true), super 로 넘긴다. */
         public volatile boolean shielded = true;
 
+        public final java.util.concurrent.atomic.AtomicInteger knockbacks = new java.util.concurrent.atomic.AtomicInteger();
+
+        // 손 shim 에는 없고 전체 껍데기(Paper 몸통)에 있는 메서드라 @Override 를 못 단다
+        public void knockback(double strength, double dx, double dz, net.minecraft.world.entity.Entity attacker,
+                              io.papermc.paper.event.entity.EntityKnockbackEvent.Cause cause) {
+            knockbacks.incrementAndGet();   // 넉백을 막는 NPC: super 를 부르지 않는다
+        }
+
         @Override
         public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
             hurts.incrementAndGet();
@@ -207,6 +215,9 @@ public final class ShimPluginNpcProbe {
             server.onRegion(at(walker), () -> { walker.getBukkitEntity().damage(3.0); return null; });
             check(out, "hurt override asked again, once", 2, walker.hurts.get());
             check(out, "super.hurt damages once", health - 3.0, walker.getBukkitEntity().getHealth());
+            walker.knockbacks.set(0);
+            server.onRegion(at(walker), () -> { walker.getBukkitEntity().knockback(0.4, 1.0, 0.0); return null; });
+            check(out, "knockback override is asked", 1, walker.knockbacks.get());
             return out;
         } finally {
             server.close();

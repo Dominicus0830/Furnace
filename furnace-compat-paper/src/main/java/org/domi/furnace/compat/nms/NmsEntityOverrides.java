@@ -65,6 +65,32 @@ public final class NmsEntityOverrides extends EntityOverrides {
         return (info.mask() & HURT) == 0 ? null : new NmsEntityOverrides(info, shim);
     }
 
+    private static final Class<?>[] KNOCKBACK = {double.class, double.class, double.class, net.minecraft.world.entity.Entity.class,
+            io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.class};
+
+    /** 접속시킨 플러그인 플레이어의 {@code knockback} 걸개(재정의하지 않았으면 null). */
+    public static org.domi.furnace.api.internal.PlayerLifecycle.Knockback playerKnockback(net.minecraft.server.level.ServerPlayer shim) {
+        Method override = null;
+        for (Class<?> k = shim.getClass(); override == null && k != null && pluginClass(k); k = k.getSuperclass()) override = declared(k, "knockback", KNOCKBACK);
+        if (override == null) return null;
+        MethodHandle call;
+        try {
+            override.setAccessible(true);
+            call = MethodHandles.lookup().unreflect(override);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw new IllegalStateException("cannot call knockback of " + shim.getClass().getName() + " for the server: " + e, e);
+        }
+        return (strength, dx, dz, attacker, cause) -> {
+            try {
+                call.invoke(shim, strength, dx, dz, nms(attacker), io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.valueOf(cause));
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable e) {
+                throw new IllegalStateException(e);
+            }
+        };
+    }
+
     /** 그 클래스가 재정의한 걸개 비트(시험용). */
     static int maskOf(Class<?> type) { return INFOS.get(type).mask(); }
 
@@ -159,7 +185,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
     public static void warnPlacedPlayer(Class<?> type) {
         if (pluginClass(type) && PLACED_WARNED.add(type)) {
             // 접속시킨 플레이어에게 서버가 부르는(또는 Paper 도 부르지 않는) 것: tick·aiStep·hurt
-            warnUnhooked(type, Set.of(key("tick", new Class<?>[0]), key("aiStep", new Class<?>[0]),
+            warnUnhooked(type, Set.of(key("tick", new Class<?>[0]), key("aiStep", new Class<?>[0]), key("knockback", KNOCKBACK),
                     key("hurt", new Class<?>[] {net.minecraft.world.damagesource.DamageSource.class, float.class})));
         }
     }

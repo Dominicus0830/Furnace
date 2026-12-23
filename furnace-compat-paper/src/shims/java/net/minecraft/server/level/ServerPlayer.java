@@ -65,7 +65,8 @@ class ServerPlayer {
         connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
         transferCookieConnection = connection;
         org.domi.furnace.compat.CompatInternals.get().lifecycle().drive(cp.furnaceHandle(), furnaceBody(),
-                org.domi.furnace.compat.nms.NmsEntityOverrides.playerHurt(this));
+                org.domi.furnace.compat.nms.NmsEntityOverrides.playerHurt(this),
+                org.domi.furnace.compat.nms.NmsEntityOverrides.playerKnockback(this));
         var placed = org.domi.furnace.compat.CompatInternals.get().lifecycle().place(cp.furnaceHandle());
         if (placed.isCompletedExceptionally()) placed.join();   // Paper 처럼 부른 쪽으로 던진다
         // 보통은 여기서 이미 끝났다 — 그 자리에서 해 오류가 부른 쪽에 보이게 한다. 앞 사람을 내보내야 했던 때처럼 늦게 끝나면 뒤에서 한다.

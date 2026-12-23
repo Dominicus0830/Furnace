@@ -64,12 +64,21 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     }
 
     @Override
-    public void drive(Player player, Runnable tick, org.domi.furnace.api.internal.EntityOverrides hurt) {
+    public void drive(Player player, Runnable tick, org.domi.furnace.api.internal.EntityOverrides hurt, Knockback knockback) {
         if (!(player instanceof PlayerHandle ph) || !(ph.handle() instanceof org.domi.furnace.server.entity.DrivenPlayer driven)) {
             throw new IllegalArgumentException("not a player made by detachedPlayer: " + player);
         }
         driven.body(tick);
         if (hurt != null) driven.hurtHook(hurtHook(driven, hurt));
+        if (knockback != null) {
+            driven.knockbackHook((strength, dx, dz, attacker, cause) -> {
+                try {
+                    knockback.knockback(strength, dx, dz, apiOf(attacker), cause);
+                } catch (RuntimeException | LinkageError | AssertionError | StackOverflowError e) {   // 플러그인 코드
+                    LOG.warn(org.domi.furnace.server.i18n.Lang.t("entity.driven-knockback-failed", player.name()), e);
+                }
+            });
+        }
     }
 
     @Override
