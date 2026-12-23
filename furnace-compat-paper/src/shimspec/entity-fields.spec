@@ -822,6 +822,7 @@ ref net.minecraft.util.random.WeightedEntry$Wrapper
   data()Ljava/lang/Object;
 ref net.minecraft.util.random.WeightedRandomList
   unwrap
+  create(Ljava/util/List;)Lnet/minecraft/util/random/WeightedRandomList;
 ref net.minecraft.util.random.SimpleWeightedRandomList
   empty
   single

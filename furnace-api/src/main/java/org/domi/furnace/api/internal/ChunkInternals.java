@@ -201,6 +201,33 @@ public interface ChunkInternals {
      */
     default Object raidsCallNow(World world, String op) { throw new UnsupportedOperationException("raidsCallNow"); }
 
+    /** 블록 엔티티 틱 목록의 한 칸(바닐라 {@code TickingBlockEntity}): 칸, 종류 이름({@code minecraft:hopper}), 플러그인이 넣은 것이면 그 객체(아니면 null). */
+    record TickerInfo(int x, int y, int z, String type, PluginTicker plugin) {}
+
+    /** 플러그인이 틱 목록에 넣은 것(바닐라 {@code Level#addBlockEntityTicker}). 그 칸을 가진 region 의 스레드에서 불린다. */
+    interface PluginTicker {
+        int x();
+
+        int y();
+
+        int z();
+
+        boolean removed();
+
+        void tick();
+    }
+
+    /** 월드의 블록 엔티티 틱 목록(바닐라 {@code Level.blockEntityTickers}) 사본: region 마다 도는 순서대로. 다른 region 의 것은 그 region 이 채우면 끝난다. */
+    default java.util.concurrent.CompletableFuture<List<TickerInfo>> blockEntityTickers(World world) { throw new UnsupportedOperationException("blockEntityTickers"); }
+
+    /** 바닐라 {@code Level#addBlockEntityTicker}: 그 칸의 region 틱 목록 끝에 넣는다(그 칸을 가진 스레드에서). region 이 없으면 false. */
+    default boolean addBlockEntityTickerNow(World world, PluginTicker ticker) { throw new UnsupportedOperationException("addBlockEntityTickerNow"); }
+
+    /**
+     * 바닐라 {@code ChunkHolder#sectionLightChanged}: 그 청크 구역의 빛을 이번 틱 끝에 보는 사람들에게 다시 보낸다(그 청크를 가진 스레드에서). 로드돼 있지 않으면 false.
+     */
+    default boolean markLightChangedNow(World world, int chunkX, int sectionY, int chunkZ, boolean sky) { throw new UnsupportedOperationException("markLightChangedNow"); }
+
     /**
      * 드래곤 전투의 바닐라 필드 하나({@code World.editDragonFightNow} 콜백 안, 12-22). 원시형은 상자 값, {@code respawnStage} 는 상수 이름(없으면 null),
      * {@code dragonUUID} 는 UUID, {@code portalLocation} 은 API BlockPos, {@code respawnCrystals} 는 수정 UUID 목록(부활 중이 아니면 null).
@@ -3001,9 +3028,38 @@ public interface ChunkInternals {
          */
         record TickCarriedBy(org.domi.furnace.api.entity.Player player, org.domi.furnace.api.item.ItemStack stack, int[] frame) implements MapEdit {}
 
-        /** 바닐라 locked() 사본을 {@link #mapPut} 으로 둔 뒤 함께 옮길 표식·깃발·개수(바닐라 locked 가 복사하는 값). */
-        record Adopt(java.util.Map<String, MapCursorInfo> decorations, List<MapBannerInfo> banners, int trackedCount) implements MapEdit {}
+        /** 서버에 없던 지도(바닐라 locked() 사본, load() 로 읽은 것)를 {@link #mapPut} 으로 둔 뒤 함께 옮길 표식·깃발·액자·개수. */
+        record Adopt(java.util.Map<String, MapCursorInfo> decorations, List<MapBannerInfo> banners, List<MapFrameInfo> frames, int trackedCount) implements MapEdit {}
+
+        /** 바닐라 trackedDecorationCount 를 이 값으로(addClientSideDecorations 가 표식을 통째로 바꾼 뒤 새로 센 수). */
+        record TrackedCount(int count) implements MapEdit {}
     }
+
+    /** 지도에 적힌 액자 하나(바닐라 MapFrame): 위치, 방향*90, 엔티티 번호. */
+    record MapFrameInfo(int x, int y, int z, int rotation, int entityId) {}
+
+    /** 저장 파일 한 장에 든 것 전부(바닐라 MapItemSavedData 의 save·load 가 다루는 값과 load 가 거기서 만드는 표식). */
+    record MapContents(MapInfo info, byte[] colors, java.util.Map<String, MapCursorInfo> decorations, List<MapBannerInfo> banners, List<MapFrameInfo> frames, int trackedCount) {}
+
+    /**
+     * 플레이어에게 보낼 바뀐 조각(바닐라 HoldingPlayer.nextUpdatePacket 이 만드는 패킷의 값). decorations 는 표식을 보낼 때가 아니면 null, patch 는 {시작 x, 시작 y, 너비, 높이}이고
+     * 바뀐 색이 없으면 null(그때 colors 도 null).
+     */
+    record MapUpdate(byte scale, boolean locked, List<MapCursorInfo> decorations, int[] patch, byte[] colors) {}
+
+    /** 그 번호 지도의 모든 값의 사본. 없는 지도면 null. 아무 스레드. */
+    default MapContents mapContents(int mapId) { throw new UnsupportedOperationException("mapContents"); }
+
+    /** 바닐라 MapItemSavedData.load: 저장 꼴(data 안쪽 묶음)을 읽은 값. dimension 은 문자열이어야 한다. 서버에 두지 않는다. 아무 스레드. */
+    default MapContents mapRead(org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("mapRead"); }
+
+    /** 바닐라 MapItemSavedData.save: {@link #mapRead} 의 반대. 아무 스레드. */
+    default org.domi.furnace.api.nbt.NbtCompound mapWrite(MapContents contents) { throw new UnsupportedOperationException("mapWrite"); }
+
+    /**
+     * 바닐라 getUpdatePacket(mapId, player): 그 플레이어에게 아직 안 보낸 것을 꺼낸다(꺼내면 서버도 보낸 것으로 친다). 든 사람이 아니거나 보낼 것이 없으면 null. 그 플레이어의 주인 스레드.
+     */
+    default MapUpdate mapTakeUpdate(int mapId, org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("mapTakeUpdate"); }
 
     /** 그 번호 지도에 표식 쓰기를 한다(돌려주는 값은 각 쓰기 설명). 없는 지도면 null. */
     default Object mapEdit(int mapId, MapEdit edit) { throw new UnsupportedOperationException("mapEdit"); }
@@ -3016,6 +3072,12 @@ public interface ChunkInternals {
 
     /** 바닐라 getHoldingPlayer: 그 플레이어를 든 사람으로 올린다(이미 있으면 그대로). 없는 지도면 아무 일도 없다. 그 플레이어의 주인 스레드. */
     default void mapHold(int mapId, org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("mapHold"); }
+
+    /** 바닐라 {@code HoldingPlayer#markColorsDirty}·{@code markDecorationsDirty}: 그 사람에게만 그 칸의 색을(x 가 음수면 표식을) 다시 보낸다. 든 사람이 아니면 할 일이 없다. */
+    default void mapMarkHolder(int mapId, org.domi.furnace.api.entity.Player player, int x, int y) { throw new UnsupportedOperationException("mapMarkHolder"); }
+
+    /** 그 사람에게 아직 안 보낸 색 사각형(바닐라 {@code HoldingPlayer} 의 더러운 칸): 시작 x·y, 너비, 높이. 든 사람이 아니면 지도 전체. */
+    default int[] mapHolderRect(int mapId, org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("mapHolderRect"); }
 
     /** 그 번호 지도의 깃발 표식(바닐라 getBanners — bannerMarkers 값). 없는 지도면 빈 목록. 아무 스레드. */
     default List<MapBannerInfo> mapBanners(int mapId) { throw new UnsupportedOperationException("mapBanners"); }

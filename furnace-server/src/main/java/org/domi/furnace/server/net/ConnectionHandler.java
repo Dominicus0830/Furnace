@@ -95,6 +95,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             org.domi.furnace.server.net.registry.TagSet.load("registries/tags-" + GameVersion.RESOURCE_TAG + ".txt");
 
     private final ServerLoginContext login;
+    /** 이 접속에 보낸 열쇠 — 로그인하는 사이에 서버 열쇠가 바뀌어도 보낸 것으로 푼다. */
+    private java.security.KeyPair loginKeys;
     private final String serverName;
     private final int compressionThreshold;
     private final FurnaceScheduler scheduler;
@@ -744,7 +746,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                             new byte[]{org.domi.furnace.server.net.auth.VelocityForwarding.MAX_SUPPORTED_FORWARDING_VERSION}));
                 } else if (login.onlineMode) {
                     loginPhase = LoginPhase.KEY;
-                    send(ctx, new EncryptionRequest("", login.keyPair.getPublic().getEncoded(), verifyToken, true));
+                    loginKeys = login.keyPair;
+                    send(ctx, new EncryptionRequest("", loginKeys.getPublic().getEncoded(), verifyToken, true));
                 } else if (bungeeForwarded != null) {
                     // Spigot initUUID: 이름은 클라이언트가 보낸 것, UUID·속성은 프록시가 알려 준 것.
                     startVerifying(ctx, new org.domi.furnace.server.players.GameProfile(bungeeForwarded.uuid(), playerName,
@@ -1224,13 +1227,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         String serverIdHash;
         try {
             EncryptionResponse resp = EncryptionResponse.read(frame);
-            java.security.PrivateKey priv = login.keyPair.getPrivate();
+            java.security.KeyPair keys = loginKeys;
+            java.security.PrivateKey priv = keys.getPrivate();
             byte[] token = org.domi.furnace.server.net.auth.Crypt.decryptUsingKey(priv, resp.verifyToken());
             if (!java.util.Arrays.equals(verifyToken, token)) throw new IllegalStateException("Protocol error");
             javax.crypto.SecretKey secret = org.domi.furnace.server.net.auth.Crypt.decryptByteToSecretKey(priv, resp.sharedSecret());
             javax.crypto.Cipher decrypt = org.domi.furnace.server.net.auth.Crypt.getCipher(javax.crypto.Cipher.DECRYPT_MODE, secret);
             javax.crypto.Cipher encrypt = org.domi.furnace.server.net.auth.Crypt.getCipher(javax.crypto.Cipher.ENCRYPT_MODE, secret);
-            serverIdHash = org.domi.furnace.server.net.auth.Crypt.serverIdHash("", login.keyPair.getPublic(), secret);
+            serverIdHash = org.domi.furnace.server.net.auth.Crypt.serverIdHash("", keys.getPublic(), secret);
             loginPhase = LoginPhase.AUTHENTICATING;
             // 암호는 가장 바깥: 수신은 프레임 분리 전에 풀고, 송신은 프레임(·압축) 뒤에 감싼다.
             ctx.pipeline().addBefore("frameDecoder", "decrypt", new org.domi.furnace.server.net.auth.CipherDecoder(decrypt));

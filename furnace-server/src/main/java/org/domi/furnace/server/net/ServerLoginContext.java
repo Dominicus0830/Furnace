@@ -32,8 +32,9 @@ public final class ServerLoginContext {
     static final GameProfile ANONYMOUS = new GameProfile(new UUID(0L, 0L), "Anonymous Player");
     private static final int MAX_SAMPLE = 12;
 
-    final boolean onlineMode;
-    final boolean preventProxyConnections;
+    /** 정품 확인·프록시 막기·로그인 열쇠 — 서버를 켠 뒤에도 플러그인이 바꾼다(바닐라 MinecraftServer 의 세터). 바꾼 뒤 시작하는 로그인부터 쓰인다. */
+    volatile boolean onlineMode;
+    volatile boolean preventProxyConnections;
     final boolean acceptsTransfers;
     final boolean enableStatus;
     final boolean hideOnlinePlayers;
@@ -42,7 +43,7 @@ public final class ServerLoginContext {
     /** 접속 가능 인원·MOTD 원문 — 서버를 켠 뒤에도 플러그인이 바꾼다(Bukkit setMaxPlayers·setMotd). 바꾼 값은 저장하지 않는다(바닐라·Paper 처럼 server.properties 는 그대로). */
     volatile int maxPlayers;
     volatile String motd;
-    final KeyPair keyPair;
+    volatile KeyPair keyPair;
     final SessionService sessions;
     final PlayerLists lists;
     final GameProfileCache profileCache;
@@ -59,6 +60,17 @@ public final class ServerLoginContext {
     public int maxPlayers() { return maxPlayers; }
 
     public void maxPlayers(int max) { this.maxPlayers = max; }
+
+    public void onlineMode(boolean value) { this.onlineMode = value; }
+
+    public boolean preventProxyConnections() { return preventProxyConnections; }
+
+    public void preventProxyConnections(boolean value) { this.preventProxyConnections = value; }
+
+    /** 로그인 암호화에 쓰는 서버 열쇠 쌍. */
+    public KeyPair keyPair() { return keyPair; }
+
+    public void keyPair(KeyPair keys) { this.keyPair = java.util.Objects.requireNonNull(keys, "keyPair"); }
 
     /** MOTD 원문(motd-format 에 따라 해석되기 전의 문자열). */
     public String motd() { return motd; }

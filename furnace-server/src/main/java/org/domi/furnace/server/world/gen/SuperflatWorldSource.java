@@ -24,6 +24,7 @@ public final class SuperflatWorldSource implements WorldSource {
     public static final List<Layer> DEFAULT_LAYERS = List.of(new Layer("minecraft:bedrock", 1), new Layer("minecraft:dirt", 2),
             new Layer("minecraft:grass_block", 1));
 
+    private final List<Layer> layers;
     private final int[] column;   // 월드 최저 높이부터 층별로 펼친 상태
     private final int biomeId;
     private final int minY, sectionCount, directBits;   // 차원 높이(기본 오버월드 -64, 24 구역)
@@ -38,6 +39,7 @@ public final class SuperflatWorldSource implements WorldSource {
 
     /** 높이가 다른 차원 타입(추가 월드 — 플러그인 차원 타입)의 평지·빈 월드. 층은 그 차원 최저 높이부터 쌓고 위로 넘치면 자른다. */
     public SuperflatWorldSource(BlockRegistry reg, List<Layer> layers, int biomeId, int minY, int sectionCount) {
+        this.layers = List.copyOf(layers);
         List<Integer> col = new ArrayList<>();
         for (Layer l : layers) {
             int state = reg.defaultStateId(l.block());
@@ -51,6 +53,7 @@ public final class SuperflatWorldSource implements WorldSource {
     }
 
     private SuperflatWorldSource(SuperflatWorldSource from, GenHooks hooks) {
+        this.layers = from.layers;
         this.column = from.column;   // 고치지 않는다
         this.biomeId = from.biomeId;
         this.minY = from.minY;
@@ -75,6 +78,16 @@ public final class SuperflatWorldSource implements WorldSource {
     public void generationHooks(GenHooks hooks) { this.genHooks = hooks; }
 
     public GenHooks generationHooks() { return genHooks; }
+
+    /** 쌓는 층(아래부터). */
+    public List<Layer> layers() { return layers; }
+
+    /** 월드 생성기에서 단순 평지 생성기(디스크 래퍼면 그 안쪽). 아니면 null. */
+    public static SuperflatWorldSource of(WorldSource s) {
+        if (s instanceof AnvilWorldSource a) s = a.base();
+        if (s instanceof ScratchWorldSource t) s = t.base();
+        return s instanceof SuperflatWorldSource f ? f : null;
+    }
 
     /** FixedBiomeSource 의 바이옴 레지스트리 id. */
     public int biomeId() { return biomeId; }

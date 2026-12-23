@@ -22,6 +22,8 @@ public enum Direction implements net.minecraft.util.StringRepresentable {
     private final AxisDirection axisDirection;
     private final Axis axis;
     private final Vec3i normal;
+    /** 값이 하나뿐인 번호(Moonrise). 바닐라 순서 번호를 두 번 섞은 값이다. */
+    private final int id = it.unimi.dsi.fastutil.HashCommon.murmurHash3(it.unimi.dsi.fastutil.HashCommon.murmurHash3(ordinal() + 0x78422820) + 0x78422820);
 
     Direction(int data3d, int opposite, int data2d, String name, AxisDirection dir, Axis axis, Vec3i normal) {
         this.data3d = data3d;
@@ -38,6 +40,22 @@ public enum Direction implements net.minecraft.util.StringRepresentable {
     public int get2DDataValue() { return data2d; }
 
     public AxisDirection getAxisDirection() { return axisDirection; }
+
+    /** 위(UP)를 이 방향으로 돌리는 회전. 부를 때마다 새 값이라 받은 쪽이 고쳐도 된다. */
+    public org.joml.Quaternionf getRotation() {
+        float half = (float) (Math.PI / 2);
+        var turn = new org.joml.Quaternionf();
+        return switch (this) {
+            case DOWN -> turn.rotationX((float) Math.PI);
+            case UP -> turn;
+            case NORTH -> turn.rotationXYZ(half, 0.0F, (float) Math.PI);
+            case SOUTH -> turn.rotationX(half);
+            case WEST -> turn.rotationXYZ(half, 0.0F, half);
+            case EAST -> turn.rotationXYZ(half, 0.0F, -half);
+        };
+    }
+
+    public final int moonrise$uniqueId() { return id; }
 
     public Direction getOpposite() { return from3DDataValue(oppositeIndex); }
 

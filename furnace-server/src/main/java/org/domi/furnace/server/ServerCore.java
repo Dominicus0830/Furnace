@@ -1016,6 +1016,47 @@ public final class ServerCore {
 
     public void enforceWhitelist(boolean value) { this.enforceWhitelistOverride = value; }
 
+    private volatile Boolean allowFlightOverride;
+    private volatile Boolean onlineModeOverride;
+    private volatile Boolean pvpSettingOverride;
+
+    /** 바닐라 MinecraftServer.isPvpAllowed: 플러그인이 바꿨으면 그 값, 아니면 server.properties. 월드의 PVP 는 월드마다 따로라 이 값을 바꿔도 그대로다(Paper 와 같음). */
+    public boolean pvpSetting() {
+        Boolean o = pvpSettingOverride;
+        return o != null ? o : settings().get().pvp;
+    }
+
+    /** null 이면 server.properties 값으로 되돌린다. */
+    public void pvpSetting(Boolean value) { this.pvpSettingOverride = value; }
+
+    /** allow-flight — 플러그인이 바꿨으면 그 값, 아니면 server.properties(바닐라 MinecraftServer.isFlightAllowed). 다음 틱의 날기 검사부터 쓰인다. */
+    public boolean allowFlight() {
+        Boolean o = allowFlightOverride;
+        return o != null ? o : settings().get().allowFlight;
+    }
+
+    /** null 이면 server.properties 값으로 되돌린다(/reload config — Paper 도 다시 읽은 값을 넣는다). */
+    public void allowFlight(Boolean value) { this.allowFlightOverride = value; }
+
+    /** online-mode — 플러그인이 바꿨으면 그 값, 아니면 server.properties(바닐라 MinecraftServer.usesAuthentication). server.properties 가 없는 시험 서버는 오프라인. */
+    public boolean onlineMode() {
+        Boolean o = onlineModeOverride;
+        return o != null ? o : settings != null && settings.get().onlineMode;
+    }
+
+    /** 바꾼 뒤 시작하는 로그인부터 정품 확인을 하거나 하지 않는다. */
+    public void onlineMode(boolean value) {
+        requireLogin().onlineMode(value);
+        this.onlineModeOverride = value;
+    }
+
+    /** 접속 처리가 쓰는 로그인 맥락. 네트워크가 뜨기 전이면 예외. */
+    public org.domi.furnace.server.net.ServerLoginContext requireLogin() {
+        var l = login;
+        if (l == null) throw new IllegalStateException("the network is not up yet");
+        return l;
+    }
+
     public PlayerLists lists() { return lists; }
 
     private volatile java.util.List<org.domi.furnace.api.net.ServerLinks.Link> serverLinks;
@@ -2009,7 +2050,7 @@ public final class ServerCore {
         public int simulationDistance() { return ServerCore.this.simulationDistance(); }
         public int playerIdleTimeoutMinutes() { return settings.get().playerIdleTimeout.get(); }
         public int entityBroadcastRangePercentage() { return settings.get().entityBroadcastRangePercentage; }
-        public boolean flightAllowed() { return settings.get().allowFlight; }
+        public boolean flightAllowed() { return allowFlight(); }
         public boolean tickRunsNormally() { return !tickState().frozen(); }
         public Object recipes() { return ServerCore.this.recipes(); }
         public org.domi.furnace.server.loot.LootData loot() {

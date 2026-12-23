@@ -99,6 +99,17 @@ class LevelChunkSection {
         this(biomeRegistry);
     }
 
+    /** Moonrise: 이 구역에서 무작위 틱을 받는 칸들. Paper 는 쓰기마다 고치지만 여기서는 부를 때 훑어 만든다(칸 번호 순). */
+    public final ca.spottedleaf.moonrise.common.list.IBlockDataList moonrise$getTickingBlockList() {
+        var out = new ca.spottedleaf.moonrise.common.list.IBlockDataList();
+        if (!isRandomlyTickingBlocks()) return out;
+        for (int i = 0; i < SECTION_SIZE; i++) {
+            BlockState state = states.get(i);
+            if (state.isRandomlyTicking()) out.add(i, state);
+        }
+        return out;
+    }
+
     private LevelChunkSection(ChunkAccess chunk, int index, int[] counts) {
         this.furnaceChunk = chunk;
         this.furnaceIndex = index;
@@ -340,6 +351,13 @@ class LevelChunkSection {
     /** 블록 상태 컨테이너(떨어진 섹션은 진짜, 보기는 읽기 전용 보기 — 늘 같은 객체). */
     public PalettedContainer<BlockState> getStates() { return states; }
 
+    /** Paper(moonrise): 한 칸보다 큰 충돌 상자를 가졌거나 움직이는 피스톤인 칸의 수. 물을 때 센다. */
+    public final int moonrise$getSpecialCollidingBlocks() {
+        int[] n = new int[1];
+        states.count((state, k) -> { if (org.domi.furnace.compat.nms.NmsBlockStateFields.shapeExceedsCube(state) || state.is(Blocks.MOVING_PISTON)) n[0] += k; });
+        return n[0];
+    }
+
     /** 바이옴 컨테이너(4×4×4). */
     public PalettedContainerRO<Holder<Biome>> getBiomes() { return biomes; }
 
@@ -364,18 +382,21 @@ class LevelChunkSection {
     }
 
     /** 바닐라 직렬화. 붙은 보기는 개수·블록·바이옴을 한 판에서(주인 스레드면 서버 섹션의 바닐라 nonEmptyBlockCount, 그 밖은 공개 스냅샷 하나와 필드). */
-    public void write(FriendlyByteBuf buf) {
+    public void write(FriendlyByteBuf buf) { write(buf, null, 0); }
+
+    /** Paper: 블록 컨테이너를 쓸 때 청크 패킷 정보도 적는다(바이옴은 적지 않는다). */
+    public void write(FriendlyByteBuf buf, com.destroystokyo.paper.antixray.ChunkPacketInfo<BlockState> info, int section) {
         ChunkAccess c = liveChunk();
         if (c != null && biomes instanceof PalettedContainer<?> pb && pb.furnaceLiveNow() && furnaceOwnsBiomeSource(pb)) {
             boolean owner = c.furnaceOwner();
             int[][] d = c.furnaceSectionData(furnaceIndex);
             buf.writeShort(owner ? d[0][0] : nonEmptyBlockCount);
-            PalettedContainer.furnaceFromIds(Block.BLOCK_STATE_REGISTRY, PalettedContainer.Strategy.SECTION_STATES, d[1]).write(buf);
+            PalettedContainer.furnaceFromIds(Block.BLOCK_STATE_REGISTRY, PalettedContainer.Strategy.SECTION_STATES, d[1]).write(buf, info, section);
             PalettedContainer.furnaceFromIds(NmsChunks.BIOME_IDS, PalettedContainer.Strategy.SECTION_BIOMES, d[2]).write(buf);
             return;
         }
         buf.writeShort(nonEmptyBlockCount);
-        states.write(buf);
+        states.write(buf, info, section);
         biomes.write(buf);
     }
 

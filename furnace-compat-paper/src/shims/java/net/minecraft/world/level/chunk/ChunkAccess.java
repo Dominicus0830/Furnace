@@ -64,6 +64,9 @@ class ChunkAccess {
     private volatile boolean[] skyEmptinessMap;
     private volatile boolean[] blockEmptinessMap;
 
+    /** CraftBukkit 필드: 플러그인 영속 데이터. 월드에 올라온 청크면 그 칸의 살아 있는 값({@code Chunk#getPersistentDataContainer} 와 같은 자리), 아니면 이 객체의 것. */
+    public final org.bukkit.craftbukkit.persistence.DirtyCraftPersistentDataContainer persistentDataContainer;
+
     /** Furnace: 플러그인이 직접 만든 청크의 구조물 시작점·참조, 머문 시간, 저장 표시(서버 청크는 서버 값을 본다). */
     private final java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, net.minecraft.world.level.levelgen.structure.StructureStart> furnaceStarts;
     private final java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, it.unimi.dsi.fastutil.longs.LongSet> furnaceReferences;
@@ -84,6 +87,8 @@ class ChunkAccess {
     /** 호환 모듈 전용: fixed 가 있으면 월드에 올라오지 않은 청크의 내용(위 {@link #furnaceFixedView}). */
     ChunkAccess(World furnaceWorld, int chunkX, int chunkZ, org.domi.furnace.api.internal.ChunkInternals.ChunkView fixed) {
         this.furnaceFixedView = fixed;
+        this.persistentDataContainer = fixed == null ? org.domi.furnace.compat.paper.PdcViews.craftDirty(
+                new org.domi.furnace.compat.paper.ChunkPdc(furnaceWorld.dimension(), chunkX, chunkZ)) : org.domi.furnace.compat.paper.PdcViews.looseDirty();
         this.furnaceWorld = java.util.Objects.requireNonNull(furnaceWorld, "world");
         this.pos = new ChunkPos(chunkX, chunkZ);
         this.chunkPos = this.pos;
@@ -110,6 +115,7 @@ class ChunkAccess {
      */
     protected ChunkAccess(World furnaceWorld, int chunkX, int chunkZ, boolean generating) {
         this.furnaceFixedView = null;
+        this.persistentDataContainer = org.domi.furnace.compat.paper.PdcViews.looseDirty();
         this.furnaceWorld = java.util.Objects.requireNonNull(furnaceWorld, "world");
         this.pos = new ChunkPos(chunkX, chunkZ);
         this.chunkPos = this.pos;
@@ -134,6 +140,7 @@ class ChunkAccess {
                        net.minecraft.core.Registry<Biome> biomeRegistry, long inhabitedTime, LevelChunkSection[] sections,
                        net.minecraft.world.level.levelgen.blending.BlendingData blendingData) {
         this.furnaceFixedView = null;
+        this.persistentDataContainer = org.domi.furnace.compat.paper.PdcViews.looseDirty();
         this.furnaceWorld = null;
         this.furnaceMirror = null;
         this.pos = pos;
@@ -156,10 +163,32 @@ class ChunkAccess {
             else org.slf4j.LoggerFactory.getLogger(ChunkAccess.class).warn("Could not set level chunk sections, array length is {} instead of {}", sections.length, this.sections.length);
         }
         for (int i = 0; i < this.sections.length; i++) if (this.sections[i] == null) this.sections[i] = new LevelChunkSection(biomeRegistry);
-        if (!(this instanceof ImposterProtoChunk)) {
-            starlight$setBlockNibbles(furnaceEmptyLight(heightAccessor));
-            starlight$setSkyNibbles(furnaceEmptyLight(heightAccessor));
-        }
+        starlight$setBlockNibbles(furnaceEmptyLight(heightAccessor));
+        starlight$setSkyNibbles(furnaceEmptyLight(heightAccessor));
+    }
+
+    /** 호환 모듈 전용: 다 만든 청크를 감싸는 덮개({@link ImposterProtoChunk}) — 섹션·표·거울까지 감싼 청크의 것을 그대로 쓴다. */
+    ChunkAccess(ChunkAccess wrapped) {
+        this.furnaceFixedView = wrapped.furnaceFixedView;
+        this.persistentDataContainer = wrapped.persistentDataContainer;
+        this.furnaceWorld = wrapped.furnaceWorld;
+        this.furnaceMirror = wrapped.furnaceMirror;
+        this.pos = wrapped.pos;
+        this.chunkPos = wrapped.pos;
+        this.locX = wrapped.locX;
+        this.locZ = wrapped.locZ;
+        this.coordinateKey = wrapped.coordinateKey;
+        this.upgradeData = UpgradeData.EMPTY;
+        this.levelHeightAccessor = wrapped.levelHeightAccessor;
+        this.blendingData = wrapped.getBlendingData();
+        this.isLightCorrect = wrapped.isLightCorrect;
+        this.furnaceInhabited = wrapped.furnaceInhabited;
+        this.furnaceStarts = wrapped.furnaceStarts;
+        this.furnaceReferences = wrapped.furnaceReferences;
+        this.blockEntities = wrapped.blockEntities;
+        this.sections = wrapped.sections;
+        this.postProcessing = wrapped.postProcessing;
+        this.heightmaps.putAll(wrapped.heightmaps);
     }
 
     /** 호환 모듈 전용: 플러그인이 직접 만든, 서버와 이어지지 않는 청크인가. */

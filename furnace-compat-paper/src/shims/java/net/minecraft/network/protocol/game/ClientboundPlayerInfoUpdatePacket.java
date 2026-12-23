@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.RemoteChatSession;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,6 +53,29 @@ class ClientboundPlayerInfoUpdatePacket implements NmsPacket {
         this.entries = List.of(entry);
     }
 
+    /** Paper 비공개 생성자: 본문을 동작 비트와 항목 목록으로 읽는다. */
+    private ClientboundPlayerInfoUpdatePacket(RegistryFriendlyByteBuf buf) {
+        int bits = buf.readUnsignedByte();   // 바닐라 writeEnumSet: 여섯 비트라 한 바이트
+        this.actions = EnumSet.noneOf(Action.class);
+        for (Action action : Action.values()) if ((bits & 1 << action.ordinal()) != 0) this.actions.add(action);
+        this.entries = buf.readList(in -> {
+            EntryBuilder builder = new EntryBuilder(in.readUUID());
+            for (Action action : this.actions) action.reader.read(builder, (RegistryFriendlyByteBuf) in);
+            return builder.build();
+        });
+    }
+
+    /** Paper 비공개 {@code write}: 서버 코덱(STREAM_CODEC)과 같은 바이트다(PlayerInfoWireTest). */
+    private void write(RegistryFriendlyByteBuf buf) {
+        int bits = 0;
+        for (Action action : this.actions) bits |= 1 << action.ordinal();
+        buf.writeByte(bits);
+        buf.writeCollection(this.entries, (out, entry) -> {
+            out.writeUUID(entry.profileId());
+            for (Action action : this.actions) action.writer.write((RegistryFriendlyByteBuf) out, entry);
+        });
+    }
+
     /** 이 모듈 전용: 동작·항목으로 만든다(Furnace 패킷에서 되돌릴 때). */
     public static ClientboundPlayerInfoUpdatePacket of(EnumSet<Action> actions, List<Entry> entries) {
         return new ClientboundPlayerInfoUpdatePacket(actions, entries);
@@ -78,9 +102,65 @@ class ClientboundPlayerInfoUpdatePacket implements NmsPacket {
 
     // 안쪽 클래스 순서는 상수 풀 첫 참조 순서다(위 설명) — PlayerInfoShimTest 가 [Entry, Action] 을 지킨다
 
-    /** 바닐라: 동작(와이어 비트 순서). */
+    /** 바닐라: 동작(와이어 비트 순서). 상수마다 항목의 그 칸을 읽고 쓰는 함수를 가진다. */
     public enum Action {
-        ADD_PLAYER, INITIALIZE_CHAT, UPDATE_GAME_MODE, UPDATE_LISTED, UPDATE_LATENCY, UPDATE_DISPLAY_NAME;
+        ADD_PLAYER((builder, buf) -> builder.profile = read(builder, buf, "ADD_PLAYER").profile(), (buf, entry) -> write(buf, entry, "ADD_PLAYER")),
+        INITIALIZE_CHAT((builder, buf) -> builder.chatSession = read(builder, buf, "INITIALIZE_CHAT").chatSession(), Action::writeChat),
+        UPDATE_GAME_MODE((builder, buf) -> builder.gameMode = read(builder, buf, "UPDATE_GAME_MODE").gameMode(),
+                (buf, entry) -> write(buf, entry, "UPDATE_GAME_MODE")),
+        UPDATE_LISTED((builder, buf) -> builder.listed = read(builder, buf, "UPDATE_LISTED").listed(), (buf, entry) -> write(buf, entry, "UPDATE_LISTED")),
+        UPDATE_LATENCY((builder, buf) -> builder.latency = read(builder, buf, "UPDATE_LATENCY").latency(), (buf, entry) -> write(buf, entry, "UPDATE_LATENCY")),
+        UPDATE_DISPLAY_NAME((builder, buf) -> builder.displayName = read(builder, buf, "UPDATE_DISPLAY_NAME").displayName(),
+                (buf, entry) -> write(buf, entry, "UPDATE_DISPLAY_NAME"));
+
+        final Action.Reader reader;
+        final Action.Writer writer;
+
+        Action(Action.Reader reader, Action.Writer writer) {
+            this.reader = reader;
+            this.writer = writer;
+        }
+
+        // 칸 하나의 바이트는 서버 코덱이 낸 것 그대로다(PlayerInfoBridge) — 여기서 선 위 형식을 다시 적지 않는다
+        private static Entry read(EntryBuilder builder, RegistryFriendlyByteBuf buf, String action) {
+            return org.domi.furnace.compat.nms.PlayerInfoBridge.readField(buf, Action.valueOf(action), builder.profileId);
+        }
+
+        private static void write(RegistryFriendlyByteBuf buf, Entry entry, String action) {
+            org.domi.furnace.compat.nms.PlayerInfoBridge.writeField(buf, Action.valueOf(action), entry);
+        }
+
+        /** Paper: 공개 키가 만료된 세션은 없는 것으로 쓴다. */
+        private static void writeChat(RegistryFriendlyByteBuf buf, Entry entry) {
+            RemoteChatSession.Data session = entry.chatSession();
+            if (session != null && session.profilePublicKey().hasExpired()) {
+                entry = new Entry(entry.profileId(), entry.profile(), entry.listed(), entry.latency(), entry.gameMode(), entry.displayName(), null);
+            }
+            write(buf, entry, "INITIALIZE_CHAT");
+        }
+
+        public interface Reader {
+            void read(EntryBuilder builder, RegistryFriendlyByteBuf buf);
+        }
+
+        public interface Writer {
+            void write(RegistryFriendlyByteBuf buf, Entry entry);
+        }
+    }
+
+    /** Paper: 읽는 동안 항목을 모으는 객체. */
+    static class EntryBuilder {
+        final UUID profileId;
+        com.mojang.authlib.GameProfile profile;
+        boolean listed;
+        int latency;
+        GameType gameMode = GameType.DEFAULT_MODE;
+        Component displayName;
+        RemoteChatSession.Data chatSession;
+
+        EntryBuilder(UUID profileId) { this.profileId = profileId; }
+
+        Entry build() { return new Entry(profileId, profile, listed, latency, gameMode, displayName, chatSession); }
     }
 
     /**

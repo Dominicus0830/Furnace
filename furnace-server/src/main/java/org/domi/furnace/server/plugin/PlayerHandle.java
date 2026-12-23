@@ -124,6 +124,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public Location location() { return new Location(p.dimension(), p.x(), p.y(), p.z(), p.yaw(), p.pitch()); }
 
     @Override
+    public float headYaw() { return p.headYaw(); }
+
+    @Override
     public RespawnPoint respawnPoint() {
         var v = p.vitals();
         int[] rp = v.respawnPos();

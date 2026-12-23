@@ -174,6 +174,37 @@ class BlockBehaviour {
         /** Paper(Moonrise): {@code cache != null} — 캐시는 동적 모양이 아닌 블록의 상태에만 있다. */
         public final boolean moonrise$hasCache() { return furnaceCached(); }
 
+        /** Paper(Moonrise) 번호의 섞는 값. */
+        private static final int FURNACE_ID_SALT = 704237939;
+
+        private static int furnaceUniqueId(int n) {
+            return it.unimi.dsi.fastutil.HashCommon.murmurHash3(it.unimi.dsi.fastutil.HashCommon.murmurHash3(n + FURNACE_ID_SALT) + FURNACE_ID_SALT);
+        }
+
+        /** Paper(Moonrise): 상태마다 다른 번호 두 개(면 비교 캐시의 열쇠). 값 자체는 Paper 에서도 상태가 만들어진 순서에 달려 뜻이 없다. */
+        public final int moonrise$uniqueId1() { return furnaceUniqueId(furnaceStateId * 2); }
+
+        public final int moonrise$uniqueId2() { return furnaceUniqueId(furnaceStateId * 2 + 1); }
+
+        /** Paper(Moonrise): 충돌 모양이 한 칸을 다 가리는가(캐시 있는 상태만 참일 수 있다). 바닐라 상태에서는 꽉 찬 모양과 같은 뜻이다(모두 견줌). */
+        public final boolean moonrise$occludesFullBlock() { return furnaceCached() && isCollisionShapeFullBlock(null, null); }
+
+        /**
+         * Paper(Moonrise): 어디서 누가 물어도 같은 충돌 모양. 캐시 없는 상태(모양이 자리에 달렸다)와 액체(위에 선 엔티티를 보고 정한다)는 null —
+         * 바닐라 상태를 모두 물어 확인했다(캐시 있는 26,505개 중 액체 32개만 null, 나머지는 캐시 모양과 같다).
+         */
+        public final net.minecraft.world.phys.shapes.VoxelShape moonrise$getConstantCollisionShape() {
+            return furnaceCached() && !(getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) ? getCollisionShape(null, null) : null;
+        }
+
+        /** Paper(Moonrise): 위 모양이 상자 하나면 그 상자. */
+        public final net.minecraft.world.phys.AABB moonrise$getConstantCollisionAABB() {
+            var s = moonrise$getConstantCollisionShape();
+            if (s == null) return null;
+            double[] b = s.furnaceBoxes();
+            return b.length == 6 ? new net.minecraft.world.phys.AABB(b[0], b[1], b[2], b[3], b[4], b[5]) : null;
+        }
+
         /** 바닐라: 캐시 있으면 빈 세계(EmptyBlockGetter·ZERO)에서 블록에 한 번 물은 값, 없으면 그 칸에 묻는다. */
         public boolean propagatesSkylightDown(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
             if (!furnaceCached()) return org.domi.furnace.compat.nms.NmsBlockStateCache.propagatesSkylightDownAt(asState(), level, pos);

@@ -1796,6 +1796,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 사용 중 비트(1)·손 비트(2)·회전 공격 비트(4) — LivingEntity.DATA_LIVING_ENTITY_FLAGS(8). 손 비트는 바닐라처럼 사용이 끝나도 남는다. */
     public byte livingFlags() {
         if (usingHand >= 0) usedOffhand = usingHand == 1;
+        if (nmsLivingFlags >= 0) return (byte) nmsLivingFlags;
         return (byte) ((usingHand >= 0 ? 1 : 0) | (usedOffhand ? 2 : 0) | (autoSpinAttackTicks > 0 ? 4 : 0));
     }
 
@@ -1951,15 +1952,45 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     private byte sentSharedFlags;
     private int sentPose;
+    private boolean sentSilent, sentNoGravity, sentCustomNameVisible;
+    private int sentScore;
+
+    // 플러그인 NMS 대입 가운데 바닐라가 다음 틱에 다시 계산해 덮는 칸: 다음 동기(syncEntityData)까지만 남는다.
+    private volatile float nmsHeadYaw = Float.NaN, nmsHeadYawO = Float.NaN, nmsSpeed = Float.NaN;
+    private volatile Boolean nmsFireFlag;
+    private volatile int nmsPose = -1, nmsLivingFlags = -1;
+
+    /** yHeadRot: 따로 넣은 값이 없으면 보는 각도. */
+    public float headYaw() { float v = nmsHeadYaw; return Float.isNaN(v) ? yaw() : v; }
+
+    public void setHeadYaw(float v) { nmsHeadYaw = v; }
+
+    public float headYawO() { float v = nmsHeadYawO; return Float.isNaN(v) ? motion.oldYaw() : v; }
+
+    public void setHeadYawO(float v) { nmsHeadYawO = v; }
+
+    /** 플러그인이 넣은 speed(없으면 NaN). */
+    public float nmsSpeed() { return nmsSpeed; }
+
+    public void nmsSpeed(float v) { nmsSpeed = v; }
+
+    public void nmsFireFlag(boolean v) { nmsFireFlag = v; }
+
+    public void nmsPose(int v) { nmsPose = v; }
+
+    public void nmsLivingFlags(int v) { nmsLivingFlags = v & 0xFF; }
 
     /** Entity.DATA_SHARED_FLAGS(0): 불(1)·웅크림(2)·질주(8)·수영(0x10)·투명(0x20)·발광(0x40)·겉날개 비행(0x80). */
     public byte sharedFlags() {
-        return (byte) ((isOnFire() || vitals.visualFire() ? 1 : 0) | (sneaking ? 2 : 0) | (sprinting ? 8 : 0) | (swimming ? 0x10 : 0)
+        Boolean fire = nmsFireFlag;
+        return (byte) (((fire != null ? fire : isOnFire() || vitals.visualFire()) ? 1 : 0) | (sneaking ? 2 : 0) | (sprinting ? 8 : 0) | (swimming ? 0x10 : 0)
                 | (isInvisible() ? 0x20 : 0) | (isCurrentlyGlowing() ? 0x40 : 0) | (fallFlying ? 0x80 : 0));
     }
 
     /** Player.updatePlayerPose: 겉날개 비행 FALL_FLYING(1), 잠 2, 수영 3, 회전 공격 SPIN_ATTACK(4), 웅크림 CROUCHING(5), 아니면 STANDING(0). 수영·기어가기·끼임 검사는 {@link PlayerPose}. */
     public int pose() {
+        int n = nmsPose;
+        if (n >= 0) return n;
         int o = poseOverride;
         return o >= 0 ? o : computedPose();
     }
@@ -1983,6 +2014,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 서버가 굴리는 deltaMovement(비행 중에만 갱신 — 충돌 피해·로켓 가속에 쓴다). */
     public double flyVx, flyVy, flyVz;
     private boolean sharedFlagsForce;
+
+    public void setJumping(boolean v) { inputJumping = v; }
 
     public boolean isFallFlying() { return fallFlying; }
 
@@ -2146,6 +2179,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public int mainArm() { return mainArm; }
 
     /** ServerPlayer.updateOptions: 스킨 부위 비트와 주 손(0 왼손, 1 오른손). */
+    public void setMainArm(int arm) { mainArm = (byte) (arm == 0 ? 0 : 1); }
+
     public void clientOptions(int skinParts, int mainArm) {
         this.skinParts = (byte) skinParts;
         this.mainArm = (byte) (mainArm == 0 ? 0 : 1);
@@ -2161,12 +2196,23 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
             sentEffectParticles = java.util.List.of(); sentEffectAmbient = false;
             sentArrowCount = 0; sentStingerCount = 0;
             sentTicksFrozen = 0;
+            sentSilent = sentNoGravity = sentCustomNameVisible = false; sentScore = 0;
         }
         byte shared = sharedFlags(), f = livingFlags();
         int pose = pose();
+        // 다음 틱 값은 다시 계산한 것
+        nmsHeadYaw = nmsHeadYawO = nmsSpeed = Float.NaN;
+        nmsFireFlag = null;
+        nmsPose = nmsLivingFlags = -1;
+        boolean silent = vitals.silent(), noGravity = vitals.noGravity(), nameVisible = vitals.customNameVisible();
+        int score = vitals.score();
         var items = new java.util.ArrayList<org.domi.furnace.server.net.protocol.play.SetEntityData.Item>(3);
         if (shared != sentSharedFlags || sharedFlagsForce) items.add(flagItem(0, shared));
         sharedFlagsForce = false;
+        if (nameVisible != sentCustomNameVisible) items.add(booleanItem(3, nameVisible));
+        if (silent != sentSilent) items.add(booleanItem(4, silent));
+        if (noGravity != sentNoGravity) items.add(booleanItem(5, noGravity));
+        if (score != sentScore) items.add(scoreItem(score));
         if (pose != sentPose) items.add(poseItem(pose));
         int frozen = vitals.ticksFrozen();
         if (frozen != sentTicksFrozen) items.add(ticksFrozenItem(frozen));
@@ -2193,6 +2239,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
             return;
         }
         sentSharedFlags = shared;
+        sentCustomNameVisible = nameVisible;
+        sentSilent = silent;
+        sentNoGravity = noGravity;
+        sentScore = score;
         sentPose = pose;
         sentLivingFlags = f;
         sentEffectParticles = ep;
@@ -2566,9 +2616,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.AIR_SUPPLY,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 300));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(2, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_OPTIONAL_COMPONENT, null));
-        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(3, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, false));
-        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(4, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, false));
-        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(5, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, false));
+        items.add(booleanItem(3, false));
+        items.add(booleanItem(4, false));
+        items.add(booleanItem(5, false));
         items.add(poseItem(0));
         items.add(ticksFrozenItem(0));
         items.add(flagItem(LivingEntity.DATA_LIVING_FLAGS, (byte) 0));
@@ -2583,13 +2633,33 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         items.add(sleepingPosItem(null));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.PLAYER_ABSORPTION,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, 0.0f));
-        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.SCORE,
-                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0));
+        items.add(scoreItem(0));
         items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 0));
         items.add(flagItem(DATA_PLAYER_MAIN_HAND, (byte) 1));
         items.add(shoulderItem(DATA_SHOULDER_LEFT, null));
         items.add(shoulderItem(DATA_SHOULDER_RIGHT, null));
         return items;
+    }
+
+    private static org.domi.furnace.server.net.protocol.play.SetEntityData.Item booleanItem(int index, boolean v) {
+        return new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(index, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, v);
+    }
+
+    private static org.domi.furnace.server.net.protocol.play.SetEntityData.Item scoreItem(int v) {
+        return new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.SCORE,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, v);
+    }
+
+    /** 장비 동기의 마지막 값(LivingEntity.lastEquipmentItems) — 플러그인 NMS 읽기·쓰기. */
+    public ItemStack lastEquipment(EquipmentSlot slot) { return lastEquipment[slot.ordinal()]; }
+
+    public void lastEquipment(EquipmentSlot slot, ItemStack s) { lastEquipment[slot.ordinal()] = s; }
+
+    /** ServerPlayer.animateHurt: 흔들림 패킷을 자기에게 보낸다. */
+    public void animateHurtSelf() {
+        vitals.hurtTime(10);
+        vitals.hurtDuration(10);
+        send(new org.domi.furnace.server.net.protocol.play.HurtAnimation(entityId, vitals.hurtDir()));
     }
 
     /**
@@ -2603,9 +2673,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.AIR_SUPPLY,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, vitals.air()));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(2, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_OPTIONAL_COMPONENT, null));
-        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(3, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, false));
-        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(4, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, false));
-        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(5, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, false));
+        items.add(booleanItem(3, vitals.customNameVisible()));
+        items.add(booleanItem(4, vitals.silent()));
+        items.add(booleanItem(5, vitals.noGravity()));
         items.add(poseItem(pose()));
         items.add(ticksFrozenItem(vitals.ticksFrozen()));
         items.add(flagItem(LivingEntity.DATA_LIVING_FLAGS, livingFlags()));
@@ -2620,8 +2690,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         items.add(sleepingPosItem(sleepingPos));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.PLAYER_ABSORPTION,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, vitals.absorption()));
-        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.SCORE,
-                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0));
+        items.add(scoreItem(vitals.score()));
         items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, skinParts));
         items.add(flagItem(DATA_PLAYER_MAIN_HAND, mainArm));
         items.add(shoulderItem(DATA_SHOULDER_LEFT, shoulderLeft()));

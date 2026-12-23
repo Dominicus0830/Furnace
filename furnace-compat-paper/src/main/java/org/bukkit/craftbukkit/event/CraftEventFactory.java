@@ -506,6 +506,16 @@ public class CraftEventFactory {
         return event;
     }
 
+    /** Paper: 폭발 때문에 불붙음 — 터뜨린 엔티티가 있으면 함께. */
+    public static org.bukkit.event.block.BlockIgniteEvent callBlockIgniteEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos,
+                                                                             net.minecraft.world.level.Explosion explosion) {
+        org.bukkit.entity.Entity igniter = explosion.source == null ? null : explosion.source.getBukkitEntity();
+        var event = new org.bukkit.event.block.BlockIgniteEvent(world.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()),
+                org.bukkit.event.block.BlockIgniteEvent.IgniteCause.EXPLOSION, igniter);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
     // ---- 12-17: 엔티티·아이템 이벤트 호출(Paper CraftEventFactory 와 같은 순서·같은 인자). 몸통 복사가 부르는 곳이다.
 
     private static EquipmentSlot slotOf(InteractionHand hand) {

@@ -510,6 +510,8 @@ class NmsLinkerTest {
                 for (var m : k.getDeclaredMethods()) {
                     int mod = m.getModifiers();
                     if (!java.lang.reflect.Modifier.isFinal(mod) || java.lang.reflect.Modifier.isStatic(mod) || java.lang.reflect.Modifier.isPrivate(mod)) continue;
+                    // Paper 1.21.1 의 Level·ServerLevel 은 moonrise$ 메서드가 모두 final 이다(jar 대조)
+                    if (m.getName().startsWith("moonrise$") && (k == net.minecraft.world.level.Level.class || k == net.minecraft.server.level.ServerLevel.class)) continue;
                     assertTrue(vanillaFinal.contains(k.getSimpleName() + "#" + m.getName()), "바닐라와 다른 final: " + k.getName() + "#" + m.getName());
                 }
             }
