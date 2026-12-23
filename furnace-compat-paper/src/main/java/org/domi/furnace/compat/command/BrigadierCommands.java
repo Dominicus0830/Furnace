@@ -55,6 +55,7 @@ import org.domi.furnace.api.command.CommandRegistry;
 import org.domi.furnace.api.command.CommandSourceView;
 import org.domi.furnace.api.plugin.FurnacePlugin;
 import org.domi.furnace.api.text.Text;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.lifecycle.CompatRegistrar;
 import org.domi.furnace.compat.thread.PrimaryThread;
 
@@ -641,7 +642,7 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
     private final class NmsShadowNode extends ShadowNode {
         NmsShadowNode(String name) {
             super(name, context -> executeLine(context.getInput().substring(context.getRange().getStart()), context.getSource()),
-                    source -> org.domi.furnace.api.internal.Internals.get().canUseCommand(name, view(source), permissionOf(source)));
+                    source -> CompatInternals.get().canUseCommand(name, view(source), permissionOf(source)));
         }
 
         @Override
@@ -678,7 +679,7 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
     /** 명령 한 줄(앞 '/' 없이)을 서버 트리로 그 자리에서 읽고 실행한다(바닐라 디스패처 execute). */
     static int executeLine(String line, CommandSourceStack source) throws CommandSyntaxException {
         try {
-            return org.domi.furnace.api.internal.Internals.get().executeCommand(line, view(source), permissionOf(source), silentOf(source));
+            return CompatInternals.get().executeCommand(line, view(source), permissionOf(source), silentOf(source));
         } catch (CommandParseException e) {
             throw syntaxError(e);
         }
@@ -686,7 +687,7 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
 
     /** 명령 한 줄을 서버 명령 큐로(바닐라 Commands#performPrefixedCommand — 실패는 출처에 빨간 문구). */
     public static void performLine(String line, CommandSourceStack source) {
-        org.domi.furnace.api.internal.Internals.get().performCommand(line, view(source), permissionOf(source), silentOf(source));
+        CompatInternals.get().performCommand(line, view(source), permissionOf(source), silentOf(source));
     }
 
     /**
@@ -713,7 +714,7 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
             com.mojang.brigadier.context.CommandContextBuilder<CommandSourceStack> ctx =
                     new com.mojang.brigadier.context.CommandContextBuilder<>(this, source, getRoot(), start);
             StringReader reader = new StringReader(command);
-            CommandParseException error = org.domi.furnace.api.internal.Internals.get().parseCommand(line, view(source), permissionOf(source));
+            CommandParseException error = CompatInternals.get().parseCommand(line, view(source), permissionOf(source));
             if (error == null) {
                 if (rootChild != null) ctx.withNode(rootChild, StringRange.between(start, input.length()));
                 ctx.withCommand(c -> executeLine(c.getInput().substring(c.getRange().getStart()), c.getSource()));
@@ -748,7 +749,7 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
             int start = parse.getContext().getRange().getStart();
             CommandSourceStack source = parse.getContext().getSource();
             String line = input.substring(start, Math.max(start, Math.min(cursor, input.length())));
-            return org.domi.furnace.api.internal.Internals.get().suggestCommand(line, line.length(), view(source), permissionOf(source))
+            return CompatInternals.get().suggestCommand(line, line.length(), view(source), permissionOf(source))
                     .thenApply(list -> {
                         List<CommandBuilder.Suggestion> shifted = new ArrayList<>(list.size());
                         for (CommandBuilder.Suggestion x : list) {

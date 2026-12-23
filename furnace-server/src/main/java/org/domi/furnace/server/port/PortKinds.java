@@ -245,7 +245,7 @@ public final class PortKinds {
         if (!(e instanceof org.domi.furnace.server.entity.Entity) && !(e instanceof org.domi.furnace.server.entity.Player)) {
             throw new PortRefused(what, "the server returned a " + e.getClass().getSimpleName() + ", not an entity");
         }
-        return org.domi.furnace.api.Furnace.server().internals().wrapEntity(e);
+        return org.domi.furnace.server.plugin.PluginHost.currentInternals().wrapEntity(e);
     }
 
     /** random kind(V4, 설계 4.4): 플러그인 난수 콜백을 서버 난수로. 부를 때마다 그 객체로 간다(복사하지 않는다 — 수열·호출 순서가 바닐라와 같다). */

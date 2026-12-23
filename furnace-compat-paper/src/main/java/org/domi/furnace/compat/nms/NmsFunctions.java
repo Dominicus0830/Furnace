@@ -20,6 +20,7 @@ import net.minecraft.server.ServerFunctionLibrary;
 import net.minecraft.server.ServerFunctionManager;
 import org.domi.furnace.api.command.CommandSourceView;
 import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.paper.Compat;
 
 /**
@@ -72,7 +73,7 @@ public final class NmsFunctions {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(NmsFunctions.class);
 
     static void run(ResourceLocation id, CompoundTag args, CommandSourceStack source) {
-        Internals.get().runFunction(id.toString(), args == null ? null : args.furnace(), where(source),
+        CompatInternals.get().runFunction(id.toString(), args == null ? null : args.furnace(), where(source),
                 NmsServerFields.stackPermissionLevel(source), source.furnaceSilentOverride());
     }
 
@@ -100,7 +101,7 @@ public final class NmsFunctions {
 
         Library() { super(2, null); }
 
-        private static Internals in() { return Internals.get(); }
+        private static Internals in() { return CompatInternals.get(); }
 
         @Override
         public Optional<CommandFunction<CommandSourceStack>> getFunction(ResourceLocation id) {
@@ -149,7 +150,7 @@ public final class NmsFunctions {
          */
         @Override
         public void execute(CommandFunction<CommandSourceStack> function, CommandSourceStack source) {
-            if (!Internals.get().runFunction(function.id().toString(), null, where(source),
+            if (!CompatInternals.get().runFunction(function.id().toString(), null, where(source),
                     NmsServerFields.stackPermissionLevel(source), source.furnaceSilentOverride())) {
                 LOG.warn("Failed to execute function {}", function.id());
             }
