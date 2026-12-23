@@ -399,6 +399,9 @@ jobs:
       # T-260: 서명표에서 Paper 내부 클래스 전부의 껍데기를 만들고(지문 src/shimspec/full-shells-<판>.fp 와 표가 같아야 함) 전부 올려 초기화해 본다
       - name: 전체 껍데기 (T-260)
         run: ./gradlew -PskipOracle=true :furnace-compat-paper:fullShellsTest
+      # 배포 jar 는 껍데기 jar 를 싣지 않고 첫 기동 때 만든다 — 그 생성기를 돌려(PaperMC 에서 받음) 위에서 만든 것과 항목 하나하나 같은지 본다
+      - name: 첫 기동 껍데기 = 빌드 껍데기
+        run: ./gradlew -PskipOracle=true -PrequireFullShells=true :furnace-compat-paper:runtimeShellsCheck
       # T-252: 바닐라 jar 에서 패킷 와이어 모양을 다시 뽑아 커밋된 잠금(protocol-767.layout)과 같은지 본다(추출기가 바뀌었거나 잠금이 낡았으면 실패)
       - name: 패킷 와이어 모양 잠금 (T-252)
         run: ./gradlew -PskipOracle=true :vanilla-extract:run -Pmc=$(sed -n 's/^mc.version=//p' gradle/minecraft.properties) -Pmode=packet-layout -PlayoutVerify=true

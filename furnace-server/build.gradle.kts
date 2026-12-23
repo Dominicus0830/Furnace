@@ -421,10 +421,19 @@ val fullShellsTablesPresent: Boolean = run {
     val v = (rootProject.extra["mc"] as java.util.Properties).getProperty("mc.version")
     listOf("sig-table-paper-server.tsv.gz", "sig-table.tsv.gz", "sig-table-paper-api.tsv.gz").all { file("$cache/$v/$it").isFile }
 }
+// 껍데기 jar 는 Paper 몸통(Mojang 코드 섞임)을 담으므로 기본으로 싣지 않고, 생성기를 실어 첫 기동 때 만든다(RuntimeShells).
+// -PembedShells 는 예전처럼 빌드 때 만든 껍데기 jar 를 싣는다(서명표 캐시 필요, 개발·시험용 — 배포하지 않는다). -PnoFullShells 는 둘 다 뺀다.
+val shellgen by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+val generateShellsAtStart = !fullShellsFlag("noFullShells") && !fullShellsFlag("embedShells")
+if (generateShellsAtStart) dependencies { shellgen(project(path = ":furnace-compat-paper", configuration = "shellgenElements")) }
 when {
     fullShellsFlag("noFullShells") -> {
         if (fullShellsFlag("requireFullShells")) throw GradleException("-PnoFullShells and -PrequireFullShells contradict each other")
     }
+    !fullShellsFlag("embedShells") -> {}
     fullShellsTablesPresent || fullShellsFlag("requireFullShells") ->   // 표가 없는데 요구하면 생성기가 없는 표를 이름 대며 실패한다
         dependencies { compatShells(project(path = ":furnace-compat-paper", configuration = "fullShellsElements")) }
     else -> logger.warn("T-260: signature tables not in the cache - building without the full shells jar (run tools/compat/sig-tables.sh, or -PrequireFullShells to fail instead)")
@@ -445,7 +454,7 @@ val compatIndex = tasks.register("compatIndex") {
         // 껍데기 jar 를 맨 앞에(T-261: 빠진 멤버를 합친 손 shim 이 같은 이름의 원래 클래스를 이긴다 — 나머지 껍데기는 이름이 겹치지 않는다),
         // 그다음 호환 모듈 jar(공유 로더 앞쪽 — 이름이 겹치면 호환 계층이 이긴다), 나머지는 이름순
         val names = compatJars().files.map { it.name }.sortedWith(compareBy<String>({ it != "furnace-compat-shells.jar" }, { !it.startsWith("furnace-compat") }, { it }))
-        f.writeText(names.joinToString("\n", postfix = "\n"))
+        f.writeText(((if (generateShellsAtStart) listOf("furnace-compat-shells.jar") else emptyList()) + names).joinToString("\n", postfix = "\n"))
     }
 }
 // 서버 jar 에 jar 그대로 싣는 서버 제공 라이브러리(사용자 결정 5 정정, 2026-11-12): Guava·failureaccess·SnakeYAML.
@@ -490,6 +499,7 @@ val compatEmbeddedJar = tasks.register<Jar>("compatEmbeddedJar") {
     destinationDirectory = layout.buildDirectory.dir("compat-embedded")
     into("META-INF/furnace/compat") { from({ compatJars() }) }
     from(layout.buildDirectory.dir("compat-index"))
+    into("META-INF/furnace/shellgen") { from(shellgen) }
 }
 distributions { main { contents { into("lib") { from(bundledLibrariesJar); from(compatEmbeddedJar) } } } }
 val fatJar = tasks.register<Jar>("fatJar") {
@@ -524,6 +534,7 @@ val fatJar = tasks.register<Jar>("fatJar") {
     })
     into("META-INF/furnace/compat") { from({ compatJars() }) }
     from(layout.buildDirectory.dir("compat-index"))
+    into("META-INF/furnace/shellgen") { from(shellgen) }
     into("META-INF/furnace/libraries") { from(bundledLibraries) }
     // 실린 라이브러리의 라이선스 고지(Apache 2.0) — 저장소 최상위 NOTICE·LICENSE-APACHE-2.0 과 같은 파일
     into("META-INF/furnace/libraries") { from(rootProject.file("NOTICE")); from(rootProject.file("licenses/LICENSE-APACHE-2.0.txt")) }
