@@ -30,6 +30,11 @@ public final class NmsShell {
         return new UnsupportedNmsCall(target, WHY);
     }
 
+    /** 옮긴 Paper 몸통이 서버를 끄려던 자리(생성기가 {@code System.exit} 대신 넣는다): 자료를 읽던 플러그인에게만 실패를 알린다. */
+    public static void refuseExit(int status) {
+        throw new IllegalStateException("the data was refused and Paper would stop the server here (exit " + status + "); Furnace keeps running");
+    }
+
     /**
      * 클래스 초기화가 껍데기 덫으로 실패한 것인가(첫 번째는 {@link UnsupportedNmsLink.Klass}, 그다음부터는 JVM 의 NoClassDefFoundError —
      * 둘 다 NoClassDefFoundError). 이름의 클래스(또는 그 상위)에 덫 표지가 있어야 한다 — 다른 정적 초기화 실패는 그대로 둔다.

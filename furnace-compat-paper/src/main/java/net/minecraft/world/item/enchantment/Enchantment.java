@@ -40,7 +40,16 @@ public final class Enchantment {
     /** 호환 모듈 전용. */
     public Enchantment(ResourceLocation id) { this.id = id; }
 
-    /** 호환 모듈 전용 — 이 마법 부여의 이름. */
+    /**
+     * 바닐라 레코드 생성자(2026-12-23): 플러그인이 코덱·{@code Builder#build} 로 만든, 서버에 없는 마법 부여. 칸 넷을 그대로 들고 이름이 없다({@link #furnaceId} 는 null).
+     */
+    public Enchantment(Component description, EnchantmentDefinition definition, HolderSet<Enchantment> exclusiveSet, DataComponentMap effects) {
+        this.id = null;
+        this.resolved = new Resolved(description, definition, exclusiveSet);
+        this.effects = effects;
+    }
+
+    /** 호환 모듈 전용 — 이 마법 부여의 이름(플러그인이 만든 것은 null). */
     public ResourceLocation furnaceId() { return id; }
 
     public Component description() { return resolve().description(); }
@@ -111,8 +120,17 @@ public final class Enchantment {
         throw new IllegalStateException("unknown equipment slot group " + name);
     }
 
+    /** 서버의 마법 부여는 이름마다 객체 하나라 정체성으로, 플러그인이 만든 것은 바닐라 레코드처럼 칸으로 견준다. */
     @Override
-    public String toString() { return "Enchantment{" + id + "}"; }
+    public boolean equals(Object o) {
+        return this == o || id == null && o instanceof Enchantment e && e.id == null && resolved.equals(e.resolved) && java.util.Objects.equals(effects, e.effects);
+    }
+
+    @Override
+    public int hashCode() { return id != null ? System.identityHashCode(this) : 31 * resolved.hashCode() + java.util.Objects.hashCode(effects); }
+
+    @Override
+    public String toString() { return id != null ? "Enchantment{" + id + "}" : resolved.description().getString(); }
 
     /** 바닐라 레코드 그대로(Paper 몸통이 칸을 읽는다). */
     public record EnchantmentDefinition(HolderSet<Item> supportedItems, Optional<HolderSet<Item>> primaryItems, int weight, int maxLevel,

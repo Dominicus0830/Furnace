@@ -67,12 +67,11 @@ class Raids {
         return java.util.Collections.unmodifiableMap(out);
     }
 
-    /** 바닐라: 번호의 습격. 월드의 목록에서는 중심 칸의 region 이 습격을 들어 번호만으로는 찾을 수 없다 — 이 보기가 이미 비춘 습격만 돌려준다. */
+    /** 바닐라: 번호의 습격(없으면 null). 월드의 목록에서 이미 비춘 것이 아니면 모든 region 에 물어 찾는다. */
     public Raid get(int id) {
         if (own != null) return own.get(id);
         Raid known = furnaceViews.get(id);
-        if (known != null) return known;
-        throw new UnsupportedNmsCall("Raids#get(" + id + ")", "Furnace finds a raid by its position (getNearbyRaid / ServerLevel#getRaidAt)");
+        return known != null ? known : furnaceRaidMap().get(id);
     }
 
     /** 바닐라 tick: 월드의 목록이면 서버 목록의 틱 한 번 더(이 스레드가 돌리는 region 의 습격만 — 다른 region 의 습격은 그 region 이 돌린다). */

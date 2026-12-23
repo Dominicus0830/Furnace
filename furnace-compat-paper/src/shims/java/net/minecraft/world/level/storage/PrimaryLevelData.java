@@ -15,7 +15,8 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 
 /**
  * 바닐라 주 레벨 데이터(level.dat, Mojang 이름, T-203): {@code ServerLevel#serverLevelData}. 서버 월드의 것은 그 월드에서 그때그때 읽고
- * (시드·구조물·평지/디버그), 플러그인이 만든 것(Paper 의 따로 떨어진 레벨에 넘기는 것)은 받은 값 그대로다. 저장 형식(NBT)은 없다.
+ * (시드·구조물·평지/디버그), 플러그인이 만든 것(Paper 의 따로 떨어진 레벨에 넘기는 것)은 받은 값 그대로다. 저장 형식(level.dat 의 Data 묶음)은
+ * {@link #parse}·{@link #createTag} 가 바닐라와 같은 칸으로 읽고 쓴다(12-23).
  */
 class PrimaryLevelData {
 
@@ -28,6 +29,16 @@ class PrimaryLevelData {
     private final SpecialWorldProperty specialWorldProperty;
     private final org.bukkit.craftbukkit.CraftWorld live;
     private final Lifecycle lifecycle;
+    /** Paper: 플러그인이 만든 레벨의 차원 줄기 목록(없으면 서버 것). */
+    public net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem> customDimensions;
+    /** Paper: 이 데이터를 쓰는 레벨과, 그 레벨이 정해지기 전에 읽은 월드 꼬리표(BukkitValues). */
+    private net.minecraft.server.level.ServerLevel world;
+    protected net.minecraft.nbt.Tag pdc;
+    /** 읽은 레벨 데이터에만 있는 값(플러그인이 만든 것). */
+    private CompoundTag scratchPlayer;
+    private int scratchVersion = ANVIL_VERSION_ID;
+    private boolean scratchModded;
+    private Set<String> scratchBrands = new java.util.LinkedHashSet<>(), scratchRemovedFeatures = new java.util.HashSet<>();
     /** 플러그인이 만든 레벨 데이터의 시간·날씨·스폰 칸(서버 월드는 그 월드에서 읽는다). */
     private long scratchGameTime, scratchDayTime;
     private boolean scratchRaining, scratchThundering, scratchInitialized;
@@ -52,6 +63,123 @@ class PrimaryLevelData {
         this.lifecycle = worldGenSettingsLifecycle;
         this.scratchGameType = settings.gameType();
         this.scratchDifficulty = settings.difficulty();
+    }
+
+    /** Paper 의 비공개 생성자({@link #parse} 가 읽은 값 전부). */
+    private PrimaryLevelData(CompoundTag playerData, boolean modded, BlockPos spawnPos, float spawnAngle, long time, long timeOfDay, int version, int clearWeatherTime,
+                             int rainTime, boolean raining, int thunderTime, boolean thundering, boolean initialized, boolean difficultyLocked,
+                             net.minecraft.world.level.border.WorldBorder.Settings worldBorder, int wanderingTraderSpawnDelay, int wanderingTraderSpawnChance, UUID wanderingTraderId,
+                             Set<String> serverBrands, Set<String> removedFeatures, net.minecraft.world.level.timers.TimerQueue<net.minecraft.server.MinecraftServer> scheduledEvents,
+                             CompoundTag customBossEvents, net.minecraft.world.level.dimension.end.EndDragonFight.Data dragonFight, LevelSettings levelInfo, WorldOptions generatorOptions,
+                             SpecialWorldProperty specialProperty, Lifecycle lifecycle) {
+        this(levelInfo, generatorOptions, specialProperty, lifecycle);
+        this.scratchPlayer = playerData;
+        this.scratchModded = modded;
+        this.scratchSpawn = spawnPos;
+        this.scratchSpawnAngle = spawnAngle;
+        this.scratchGameTime = time;
+        this.scratchDayTime = timeOfDay;
+        this.scratchVersion = version;
+        this.scratchClearTime = clearWeatherTime;
+        this.scratchRainTime = rainTime;
+        this.scratchRaining = raining;
+        this.scratchThunderTime = thunderTime;
+        this.scratchThundering = thundering;
+        this.scratchInitialized = initialized;
+        this.scratchDifficultyLocked = difficultyLocked;
+        this.scratchBorder = worldBorder;
+        this.scratchTraderDelay = wanderingTraderSpawnDelay;
+        this.scratchTraderChance = wanderingTraderSpawnChance;
+        this.scratchTraderId = wanderingTraderId;
+        this.scratchBrands = serverBrands;
+        this.scratchRemovedFeatures = removedFeatures;
+        this.scheduled = scheduledEvents;
+        this.scratchBossEvents = customBossEvents;
+        this.scratchDragonFight = dragonFight;
+    }
+
+    /** 바닐라: level.dat 의 Data 묶음에서 읽는다. */
+    public static <T> PrimaryLevelData parse(com.mojang.serialization.Dynamic<T> dynamic, LevelSettings info, SpecialWorldProperty specialProperty,
+                                             WorldOptions generatorOptions, Lifecycle lifecycle) {
+        var d = org.domi.furnace.compat.nms.NmsLevelCodecs.levelDat(dynamic);
+        return new PrimaryLevelData(d.player(), d.modded(), d.spawn(), d.spawnAngle(), d.gameTime(), d.dayTime(), d.version(), d.clearTime(), d.rainTime(), d.raining(),
+                d.thunderTime(), d.thundering(), d.initialized(), d.difficultyLocked(), d.border(), d.traderDelay(), d.traderChance(), d.traderId(), d.brands(),
+                d.removedFeatures(), d.events(), d.bossEvents(), d.dragonFight(), info, generatorOptions, specialProperty, lifecycle);
+    }
+
+    /** CraftBukkit: 이 데이터를 쓰는 레벨을 한 번 정하고, 읽어 둔 월드 꼬리표를 넘긴다. 서버 월드의 것은 이미 정해져 있다. */
+    public void setWorld(net.minecraft.server.level.ServerLevel world) {
+        if (live != null || this.world != null) return;
+        this.world = world;
+        world.getWorld().readBukkitValues(pdc);
+        pdc = null;
+    }
+
+    /** 바닐라 createTag: level.dat 의 Data 묶음. 서버 월드의 것은 그때 읽은 값으로 짠다. */
+    public CompoundTag createTag(net.minecraft.core.RegistryAccess registryManager, CompoundTag playerNbt) {
+        CompoundTag tag = new CompoundTag();
+        setTagData(registryManager, tag, playerNbt != null ? playerNbt : getLoadedPlayerTag());
+        return tag;
+    }
+
+    private void setTagData(net.minecraft.core.RegistryAccess registryManager, CompoundTag levelNbt, CompoundTag playerNbt) {
+        levelNbt.put("ServerBrands", stringCollectionToTag(getKnownServerBrands()));
+        levelNbt.putBoolean("WasModded", wasModded());
+        if (!getRemovedFeatureFlags().isEmpty()) levelNbt.put("removed_features", stringCollectionToTag(getRemovedFeatureFlags()));
+        CompoundTag version = new CompoundTag();
+        var now = net.minecraft.SharedConstants.getCurrentVersion();
+        version.putString("Name", now.getName());
+        version.putInt("Id", now.getDataVersion().getVersion());
+        version.putBoolean("Snapshot", !now.isStable());
+        version.putString("Series", now.getDataVersion().getSeries());
+        levelNbt.put("Version", version);
+        levelNbt.putInt("DataVersion", now.getDataVersion().getVersion());
+        if (live == null) {
+            org.domi.furnace.compat.nms.NmsLevelCodecs.putWorldGen(levelNbt, registryManager, worldOptions, customDimensions);
+        } else {
+            var saved = org.domi.furnace.compat.nms.NmsLevels.savedWorldGen(live.furnaceHandle());   // 월드 생성 설정은 월드를 만든 뒤 바뀌지 않는다
+            if (saved != null) levelNbt.put("WorldGenSettings", saved);
+        }
+        levelNbt.putInt("GameType", getGameType().getId());
+        BlockPos spawn = getSpawnPos();
+        levelNbt.putInt("SpawnX", spawn.getX());
+        levelNbt.putInt("SpawnY", spawn.getY());
+        levelNbt.putInt("SpawnZ", spawn.getZ());
+        levelNbt.putFloat("SpawnAngle", getSpawnAngle());
+        levelNbt.putLong("Time", getGameTime());
+        levelNbt.putLong("DayTime", getDayTime());
+        levelNbt.putLong("LastPlayed", System.currentTimeMillis());
+        levelNbt.putString("LevelName", settings.levelName());
+        levelNbt.putInt("version", ANVIL_VERSION_ID);
+        levelNbt.putInt("clearWeatherTime", getClearWeatherTime());
+        levelNbt.putInt("rainTime", getRainTime());
+        levelNbt.putBoolean("raining", isRaining());
+        levelNbt.putInt("thunderTime", getThunderTime());
+        levelNbt.putBoolean("thundering", isThundering());
+        levelNbt.putBoolean("hardcore", settings.hardcore());
+        levelNbt.putBoolean("allowCommands", settings.allowCommands());
+        levelNbt.putBoolean("initialized", isInitialized());
+        getWorldBorder().write(levelNbt);
+        levelNbt.putByte("Difficulty", (byte) getDifficulty().getId());
+        levelNbt.putBoolean("DifficultyLocked", isDifficultyLocked());
+        levelNbt.put("GameRules", settings.gameRules().createTag());
+        levelNbt.put("DragonFight", org.domi.furnace.compat.nms.NmsLevelCodecs.dragonFightTag(endDragonFightData()));
+        if (playerNbt != null) levelNbt.put("Player", playerNbt);
+        org.domi.furnace.compat.nms.NmsLevelCodecs.putDataConfiguration(levelNbt, settings.getDataConfiguration());
+        if (getCustomBossEvents() != null) levelNbt.put("CustomBossEvents", getCustomBossEvents());
+        levelNbt.put("ScheduledEvents", getScheduledEvents().store());
+        levelNbt.putInt("WanderingTraderSpawnDelay", getWanderingTraderSpawnDelay());
+        levelNbt.putInt("WanderingTraderSpawnChance", getWanderingTraderSpawnChance());
+        if (getWanderingTraderId() != null) levelNbt.putUUID("WanderingTraderId", getWanderingTraderId());
+        levelNbt.putString("Bukkit.Version", org.bukkit.Bukkit.getName() + "/" + org.bukkit.Bukkit.getVersion() + "/" + org.bukkit.Bukkit.getBukkitVersion());
+        if (live != null) live.storeBukkitValues(levelNbt);
+        else if (world != null) world.getWorld().storeBukkitValues(levelNbt);
+    }
+
+    private static net.minecraft.nbt.ListTag stringCollectionToTag(Set<String> strings) {
+        var out = new net.minecraft.nbt.ListTag();
+        for (String s : strings) out.add(net.minecraft.nbt.StringTag.valueOf(s));
+        return out;
     }
 
     private PrimaryLevelData(org.bukkit.craftbukkit.CraftWorld world) {
@@ -271,7 +399,9 @@ class PrimaryLevelData {
     /** 바닐라 getWorldBorder: 저장하는 월드 경계 값. */
     @Override
     public net.minecraft.world.level.border.WorldBorder.Settings getWorldBorder() {
-        return live == null ? scratchBorder : live.getHandle().getWorldBorder().createSettings();
+        if (live != null) return live.getHandle().getWorldBorder().createSettings();
+        if (scratchBorder == null) scratchBorder = net.minecraft.world.level.border.WorldBorder.DEFAULT_SETTINGS;   // 처음 물을 때(생성자에서 경계 클래스를 켜지 않는다)
+        return scratchBorder;
     }
 
     @Override
@@ -340,26 +470,35 @@ class PrimaryLevelData {
 
     @Override
     public void setDataConfiguration(WorldDataConfiguration configuration) {
+        if (live == null) {
+            settings = new LevelSettings(settings.levelName(), settings.gameType(), settings.hardcore(), settings.difficulty(), settings.allowCommands(), settings.gameRules(), configuration);
+            return;
+        }
         throw new UnsupportedNmsCall("PrimaryLevelData#setDataConfiguration", "the enabled feature set is fixed by the server");
     }
 
     /** Furnace 서버는 바닐라 데이터 팩만 쓰는 서버로 알린다(수정된 서버 표시를 저장하지 않는다). */
     @Override
-    public boolean wasModded() { return false; }
+    public boolean wasModded() { return live == null && scratchModded; }
 
     @Override
-    public Set<String> getKnownServerBrands() { return Set.of(); }
+    public Set<String> getKnownServerBrands() { return live == null ? Set.copyOf(scratchBrands) : Set.of(); }
 
     @Override
-    public Set<String> getRemovedFeatureFlags() { return Set.of(); }
+    public Set<String> getRemovedFeatureFlags() { return live == null ? Set.copyOf(scratchRemovedFeatures) : Set.of(); }
 
     @Override
     public void setModdedInfo(String brand, boolean modded) {
+        if (live == null) {
+            scratchBrands.add(brand);
+            scratchModded |= modded;
+            return;
+        }
         throw new UnsupportedNmsCall("PrimaryLevelData#setModdedInfo", "Furnace does not save a modded-server marker");
     }
 
     @Override
-    public CompoundTag getLoadedPlayerTag() { return null; }
+    public CompoundTag getLoadedPlayerTag() { return scratchPlayer; }
 
     @Override
     public CompoundTag getCustomBossEvents() { return scratchBossEvents; }
@@ -370,7 +509,7 @@ class PrimaryLevelData {
     }
 
     @Override
-    public int getVersion() { return ANVIL_VERSION_ID; }
+    public int getVersion() { return scratchVersion; }
 
     @Override
     public Lifecycle worldGenSettingsLifecycle() { return lifecycle; }

@@ -2626,6 +2626,21 @@ public final class Region {
         return new int[] {chunks, blockEntities};
     }
 
+    /** 이 region 구역에 로드된 청크마다 {x, z, {@link #fullChunkStatus}} 를 이어 붙인 배열. 이 region 스레드에서만. */
+    public int[] chunkStages() {
+        world.assertOwns(this);
+        int[] all = world.loadedChunkCoords();
+        int[] out = new int[all.length / 2 * 3];
+        int n = 0;
+        for (int i = 0; i < all.length; i += 2) {
+            if (ownedChunk(all[i], all[i + 1]) == null) continue;
+            out[n++] = all[i];
+            out[n++] = all[i + 1];
+            out[n++] = fullChunkStatus(all[i], all[i + 1]);
+        }
+        return java.util.Arrays.copyOf(out, n);
+    }
+
     /** 레벨 31 티켓(/forceload·플러그인 ticking)이 체비셰프 r 안에 있는가. */
     private boolean ticking31Within(int cx, int cz, int r) {
         var forced = world.forcedChunksOrNull();

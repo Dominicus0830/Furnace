@@ -131,6 +131,13 @@ class GameRules {
 
     public int getInt(Key<IntegerValue> key) { return getRule(key).get(); }
 
+    /** 바닐라: 규칙 이름 → 값 글. */
+    public net.minecraft.nbt.CompoundTag createTag() {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        rules.forEach((key, value) -> tag.putString(key.id, value.serialize()));
+        return tag;
+    }
+
     /** 바닐라 규칙 갈래(만들기 화면의 묶음). */
     public enum Category {
         PLAYER("gamerule.category.player"),

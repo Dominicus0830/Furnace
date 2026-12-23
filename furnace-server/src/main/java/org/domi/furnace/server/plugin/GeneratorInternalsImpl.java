@@ -80,6 +80,20 @@ final class GeneratorInternalsImpl implements GeneratorInternals {
     public Set<String> structureSets(org.domi.furnace.api.world.World world) { return noise(world).structureEngine().allowedSets(); }
 
     @Override
+    public FlatSettings flatSettings(org.domi.furnace.api.world.World world) {
+        if (world instanceof WorldHandle h) {
+            var simple = org.domi.furnace.server.world.gen.SuperflatWorldSource.of(h.handle().worldSource());   // 층만 쌓는 평지: 지형지물·구조물이 없다
+            if (simple != null) {
+                return new FlatSettings(simple.layers().stream().map(l -> new FlatLayer(l.block(), l.height())).toList(), h.biomeName(simple.biomeId()), false, false, java.util.List.of());
+            }
+        }
+        var spec = noise(world).flatSpec();
+        if (spec == null) return null;
+        return new FlatSettings(spec.layers().stream().map(l -> new FlatLayer(l.block(), l.height())).toList(), spec.biome(), spec.features(), spec.lakes(),
+                spec.structureOverrides() == null ? null : java.util.List.copyOf(spec.structureOverrides()));
+    }
+
+    @Override
     public int genDepth(org.domi.furnace.api.world.World world) { return noise(world).genDepth(); }
 
     @Override

@@ -8,33 +8,33 @@ class XoroshiroRandomSource {
     private static final float FLOAT_SCALE = 5.9604645E-8F;
     private static final double DOUBLE_SCALE = 1.1102230246251565E-16;
 
-    private Xoroshiro128PlusPlus generator;
-    private final MarsagliaPolarGaussian gaussian = new MarsagliaPolarGaussian(this);
+    private Xoroshiro128PlusPlus randomNumberGenerator;
+    private final MarsagliaPolarGaussian gaussianSource = new MarsagliaPolarGaussian(this);
 
-    public XoroshiroRandomSource(long seed) { this.generator = new Xoroshiro128PlusPlus(RandomSupport.upgradeSeedTo128bit(seed)); }
+    public XoroshiroRandomSource(long seed) { this.randomNumberGenerator = new Xoroshiro128PlusPlus(RandomSupport.upgradeSeedTo128bit(seed)); }
 
-    public XoroshiroRandomSource(RandomSupport.Seed128bit seed) { this.generator = new Xoroshiro128PlusPlus(seed); }
+    public XoroshiroRandomSource(RandomSupport.Seed128bit seed) { this.randomNumberGenerator = new Xoroshiro128PlusPlus(seed); }
 
-    public XoroshiroRandomSource(long seedLo, long seedHi) { this.generator = new Xoroshiro128PlusPlus(seedLo, seedHi); }
+    public XoroshiroRandomSource(long seedLo, long seedHi) { this.randomNumberGenerator = new Xoroshiro128PlusPlus(seedLo, seedHi); }
 
-    private XoroshiroRandomSource(Xoroshiro128PlusPlus generator) { this.generator = generator; }
+    private XoroshiroRandomSource(Xoroshiro128PlusPlus randomNumberGenerator) { this.randomNumberGenerator = randomNumberGenerator; }
 
     @Override
-    public RandomSource fork() { return new XoroshiroRandomSource(this.generator.nextLong(), this.generator.nextLong()); }
+    public RandomSource fork() { return new XoroshiroRandomSource(this.randomNumberGenerator.nextLong(), this.randomNumberGenerator.nextLong()); }
 
     @Override
     public PositionalRandomFactory forkPositional() {
-        return new XoroshiroPositionalRandomFactory(this.generator.nextLong(), this.generator.nextLong());
+        return new XoroshiroPositionalRandomFactory(this.randomNumberGenerator.nextLong(), this.randomNumberGenerator.nextLong());
     }
 
     @Override
     public void setSeed(long seed) {
-        this.generator = new Xoroshiro128PlusPlus(RandomSupport.upgradeSeedTo128bit(seed));
-        this.gaussian.reset();
+        this.randomNumberGenerator = new Xoroshiro128PlusPlus(RandomSupport.upgradeSeedTo128bit(seed));
+        this.gaussianSource.reset();
     }
 
     @Override
-    public int nextInt() { return (int) this.generator.nextLong(); }
+    public int nextInt() { return (int) this.randomNumberGenerator.nextLong(); }
 
     @Override
     public int nextInt(int bound) {
@@ -53,10 +53,10 @@ class XoroshiroRandomSource {
     }
 
     @Override
-    public long nextLong() { return this.generator.nextLong(); }
+    public long nextLong() { return this.randomNumberGenerator.nextLong(); }
 
     @Override
-    public boolean nextBoolean() { return (this.generator.nextLong() & 1L) != 0L; }
+    public boolean nextBoolean() { return (this.randomNumberGenerator.nextLong() & 1L) != 0L; }
 
     @Override
     public float nextFloat() { return (float) this.nextBits(24) * FLOAT_SCALE; }
@@ -65,14 +65,14 @@ class XoroshiroRandomSource {
     public double nextDouble() { return (double) this.nextBits(53) * DOUBLE_SCALE; }
 
     @Override
-    public double nextGaussian() { return this.gaussian.nextGaussian(); }
+    public double nextGaussian() { return this.gaussianSource.nextGaussian(); }
 
     @Override
     public void consumeCount(int count) {
-        for (int i = 0; i < count; i++) this.generator.nextLong();
+        for (int i = 0; i < count; i++) this.randomNumberGenerator.nextLong();
     }
 
-    private long nextBits(int bits) { return this.generator.nextLong() >>> 64 - bits; }
+    private long nextBits(int bits) { return this.randomNumberGenerator.nextLong() >>> 64 - bits; }
 
     /** 바닐라 XoroshiroPositionalRandomFactory: 위치 씨앗은 아래 절반에, 이름 해시는 128비트에 섞는다. */
     public static class XoroshiroPositionalRandomFactory implements PositionalRandomFactory {

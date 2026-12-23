@@ -40,6 +40,10 @@ class ChunkMap {
     private final ThreadedLevelLightEngine lightEngine;
     private final net.minecraft.world.entity.ai.village.poi.PoiManager poiManager;
 
+    /** 바닐라: 오버월드의 저장 데이터(옛 구조물 자료를 청크를 올릴 때 읽는다). */
+    private final java.util.function.Supplier<net.minecraft.world.level.storage.DimensionDataStorage> overworldDataStorage =
+            () -> MinecraftServer.getServer().overworld().getChunkSource().getDataStorage();
+
     /** 바닐라 저장된 청크 종류 표. Paper(moonrise)는 불러오기를 다른 길로 옮겨 이 표를 스스로 채우지 않는다 — {@code markPosition} 류가 쓰는 이 객체의 표. */
     private final it.unimi.dsi.fastutil.longs.Long2ByteMap chunkTypeCache = new it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap();
 
@@ -169,6 +173,37 @@ class ChunkMap {
 
         @Override
         protected ChunkHolder updateChunkScheduling(long pos, int level, ChunkHolder holder, int oldLevel) { throw new UnsupportedOperationException(); }
+    }
+
+    /** 바닐라: 이 청크 가운데에서 128칸 안에 관전자 아닌 플레이어가 있는가. */
+    public boolean anyPlayerCloseEnoughForSpawning(ChunkPos pos) { return anyPlayerCloseEnoughForSpawning(pos, false); }
+
+    /** Paper: reducedRange 면 거리를 플레이어마다의 스폰 반경(이벤트가 바꾼 값, 없으면 월드 설정)으로 본다. 취소된 플레이어를 만나면 거짓이다(Paper 와 같다). */
+    boolean anyPlayerCloseEnoughForSpawning(ChunkPos pos, boolean reducedRange) {
+        int radius = Math.min(Math.min(level.spigotConfig.mobSpawnRange, level.spigotConfig.viewDistance), 8);
+        double cx = (pos.x << 4) + 8, cz = (pos.z << 4) + 8;
+        for (ServerPlayer p : level.players()) {
+            double range = 16384.0;
+            if (reducedRange) {
+                var event = p.playerNaturallySpawnedEvent;
+                if (event != null && event.isCancelled()) return false;
+                int blocks = (event == null ? radius : event.getSpawnRadius()) << 4;
+                range = (double) blocks * blocks;
+            }
+            if (p.isSpectator()) continue;
+            double dx = cx - p.getX(), dz = cz - p.getZ();
+            if (dx * dx + dz * dz < range) return true;
+        }
+        return false;
+    }
+
+    /** 바닐라 randomState: 이 월드 생성기의 난수 상태. */
+    protected net.minecraft.world.level.levelgen.RandomState randomState() { return level.getChunkSource().randomState(); }
+
+    /** Paper: 이 플레이어 둘레의 그 종류 몹 수(쉬는 수를 더한 것). 이번 틱에 아직 안 셌으면 먼저 센다. */
+    public int getMobCountNear(ServerPlayer player, net.minecraft.world.entity.MobCategory category) {
+        level.getChunkSource().getLastSpawnState();
+        return player.mobCounts[category.ordinal()] + player.mobBackoffCounts[category.ordinal()];
     }
 
     /**

@@ -175,6 +175,30 @@ class LevelChunk {
 
     // ------------------------------------------------------------------ 블록 엔티티(N2b-6 읽기, T-198 쓰기)
 
+    /** Moonrise: 이 청크와 그 자리의 짝. 청크마다 하나라 목록에서 같은 것인지 볼 수 있다. */
+    private volatile net.minecraft.server.level.ServerChunkCache.ChunkAndHolder chunkAndHolder;
+    private volatile boolean postProcessingDone;
+
+    public final net.minecraft.server.level.ServerChunkCache.ChunkAndHolder moonrise$getChunkAndHolder() {
+        var held = chunkAndHolder;
+        if (held == null && !furnaceLoose() && furnaceFixedView == null && level instanceof net.minecraft.server.level.ServerLevel server) {
+            synchronized (this) {
+                held = chunkAndHolder;
+                if (held == null) {
+                    chunkAndHolder = held = new net.minecraft.server.level.ServerChunkCache.ChunkAndHolder(this, server.getChunkSource().chunkMap.getVisibleChunkIfPresent(getPos().toLong()));
+                }
+            }
+        }
+        return held;
+    }
+
+    public final void moonrise$setChunkAndHolder(net.minecraft.server.level.ServerChunkCache.ChunkAndHolder holder) { chunkAndHolder = holder; }
+
+    /** Moonrise: 생성 뒤 마무리(미룬 모양 맞추기)가 끝났는가. 서버의 청크는 틱 단계에 오르기 전에 서버가 끝낸다. */
+    public final boolean moonrise$isPostProcessingDone() {
+        return postProcessingDone || !furnaceLoose() && furnaceFixedView == null && getFullStatus().isOrAfter(net.minecraft.server.level.FullChunkStatus.BLOCK_TICKING);
+    }
+
     /** 바닐라 LevelChunk.EntityCreationType: IMMEDIATE 는 없으면 만들고, QUEUED·CHECK 는 있는 것만(1.21.1 서버에서 둘은 같다). */
     public enum EntityCreationType {
         IMMEDIATE, QUEUED, CHECK
@@ -187,30 +211,7 @@ class LevelChunk {
      */
     public final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity> blockEntities;
 
-    private java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity> furnaceLiveTable() { return new java.util.AbstractMap<>() {
-        @Override
-        public java.util.Set<Entry<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity>> entrySet() {
-            return java.util.Collections.unmodifiableMap(getBlockEntities()).entrySet();
-        }
-
-        @Override
-        public net.minecraft.world.level.block.entity.BlockEntity get(Object key) {
-            return key instanceof net.minecraft.core.BlockPos p ? getBlockEntity(p) : null;
-        }
-
-        @Override
-        public boolean containsKey(Object key) { return get(key) != null; }
-
-        @Override
-        public net.minecraft.world.level.block.entity.BlockEntity remove(Object key) {
-            return key instanceof net.minecraft.core.BlockPos p ? furnaceRemoveBlockEntity(p) : null;
-        }
-
-        @Override
-        public net.minecraft.world.level.block.entity.BlockEntity put(net.minecraft.core.BlockPos key, net.minecraft.world.level.block.entity.BlockEntity value) {
-            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LevelChunk#blockEntities.put", "putting into the chunk table directly skips the setBlockEntity checks; use addAndRegisterBlockEntity");
-        }
-    }; }
+    private java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity> furnaceLiveTable() { return new FurnaceLiveBlockEntities(this); }
 
     /**
      * 바닐라 getBlockEntities: 이 청크의 블록 엔티티(칸 → 블록 엔티티 보기, 새 표 — 고쳐도 청크에 닿지 않는다). 아무 스레드(다른 스레드는 공개 판 + 자기 쓰기).

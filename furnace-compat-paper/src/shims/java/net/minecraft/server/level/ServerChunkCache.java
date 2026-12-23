@@ -32,12 +32,72 @@ class ServerChunkCache {
         this.distanceManager = chunkMap.getDistanceManager();
     }
 
+    /** Paper: 청크와 그 자리의 짝({@code LevelChunk#moonrise$getChunkAndHolder}). */
+    public record ChunkAndHolder(LevelChunk chunk, ChunkHolder holder) {}
+
+    private volatile org.domi.furnace.compat.nms.NmsSpawning.Counted furnaceSpawns;
+    private final java.util.concurrent.locks.ReentrantLock furnaceCounting = new java.util.concurrent.locks.ReentrantLock();
+
+    /**
+     * 바닐라: 마지막 틱의 자연 스폰 셈(종류마다의 몹 수, 스폰할 수 있는 청크 수). 서버는 region 마다 따로 세므로 틱마다 처음 물을 때 이 월드 전체를 센다.
+     * 다른 스레드가 세는 중이면 앞서 센 것을 준다(처음이면 null — 바닐라도 첫 틱 전에는 null).
+     */
+    public net.minecraft.world.level.NaturalSpawner.SpawnState getLastSpawnState() {
+        int tick = net.minecraft.server.MinecraftServer.currentTick;
+        var last = furnaceSpawns;
+        if ((last == null || last.tick() != tick) && !furnaceCounting.isHeldByCurrentThread()) {
+            org.domi.furnace.compat.nms.NmsLevels.bridge().claimWorld(level.getWorld().furnaceHandle());   // 잠그기 전에 — 잠근 채 region 을 기다리지 않는다
+            if (furnaceCounting.tryLock()) {
+                try {
+                    furnaceSpawns = last = org.domi.furnace.compat.nms.NmsSpawning.count(level, tick);
+                } finally {
+                    furnaceCounting.unlock();
+                }
+            }
+        }
+        return last == null ? null : last.state();
+    }
+
     /** 바닐라 ServerChunkCache.MainThreadExecutor 자리: 맡긴 일을 Furnace 전역 스레드에서 돌린다. */
     public static final class MainThreadExecutor implements java.util.concurrent.Executor {
+        private final java.util.concurrent.atomic.AtomicInteger waiting = new java.util.concurrent.atomic.AtomicInteger();
+
         private MainThreadExecutor() {}
 
         @Override
-        public void execute(Runnable task) { org.domi.furnace.api.Furnace.server().scheduler().global().execute(task); }
+        public void execute(Runnable task) {
+            waiting.incrementAndGet();
+            try {
+                org.domi.furnace.api.Furnace.server().scheduler().global().execute(() -> {
+                    waiting.decrementAndGet();
+                    task.run();
+                });
+            } catch (RuntimeException e) {
+                waiting.decrementAndGet();
+                throw e;
+            }
+        }
+    }
+
+    /** 바닐라: 주 스레드 실행기에 맡기고 아직 안 돈 일의 수. */
+    public int getPendingTasksCount() { return mainThreadProcessor.waiting.get(); }
+
+    /** 바닐라의 "마지막에 물은 청크 네 개". Furnace 는 청크를 물을 때 이 표를 읽지 않으므로 {@code storeInCache}·{@code clearCache} 만 쓰는 이 객체의 표다. */
+    private final long[] lastChunkPos = new long[4];
+    private final ChunkStatus[] lastChunkStatus = new ChunkStatus[4];
+    private final ChunkAccess[] lastChunk = new ChunkAccess[4];
+
+    /** Paper: 그 청크를 불러와 기다린다. 다른 region 의 청크면 기다리지 않고 예외({@link #getChunk}). */
+    private ChunkAccess syncLoad(int chunkX, int chunkZ, ChunkStatus toStatus) {
+        ChunkAccess c = getChunk(chunkX, chunkZ, toStatus, true);
+        if (c == null) throw new IllegalStateException("Chunk not loaded when requested");
+        return c;
+    }
+
+    /** 바닐라: 그 구역의 빛이 바뀌었음을 청크 자리에 알린다(보는 사람에게 다시 보낸다). 아무 스레드. */
+    public void onLightUpdate(net.minecraft.world.level.LightLayer type, net.minecraft.core.SectionPos pos) {
+        ChunkHolder holder = chunkMap.getVisibleChunkIfPresent(pos.chunk().toLong());
+        if (holder != null) holder.sectionLightChanged(type, pos.y());
     }
 
     /**

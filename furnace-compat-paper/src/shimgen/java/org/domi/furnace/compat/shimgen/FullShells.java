@@ -183,7 +183,10 @@ public final class FullShells {
         }
         SigTable paper = SigTable.read(paperTable);
         SigTable vanilla = SigTable.read(vanillaTable);
-        FullShells g = new FullShells(paper, vanilla, SigTable.read(apiTable), new Existing(existingRoots));
+        Map<String, byte[]> whole = WholeClasses.read(System.getProperty(BodyCopies.PAPER_JAR_PROP, ""));
+        Existing existing = new Existing(existingRoots);
+        existing.whole.putAll(whole);
+        FullShells g = new FullShells(paper, vanilla, SigTable.read(apiTable), existing);
         if (fillPath != null) {
             g.fillTable = FillTable.read(fillPath).intersect(FillTable.read(paperFillPath));
             if (fillFp != null) checkFillFingerprint(fillPath, paperFillPath, fillFp, writeFp);
@@ -222,6 +225,10 @@ public final class FullShells {
             return c == null ? null : c.interfaces();
         });
         System.out.println("[full-shells] Paper-internal interfaces restored: " + internalInterfaces);
+        List<String> gone = WholeClasses.missing(existing.whole, n -> classes.containsKey(n) ? classes.get(n) : existing.bytesOf(n));
+        if (!gone.isEmpty()) throw new IllegalStateException("packages carried whole (WholeClasses) use members missing from the shim world:\n" + String.join("\n", gone));
+        classes.putAll(existing.whole);
+        System.out.println("[full-shells] classes carried whole: " + existing.whole.size());
         return merge;
     }
 
@@ -258,7 +265,7 @@ public final class FullShells {
         if (merge != null) {
             write(out.resolve(ShellMerge.INSTANCE_FIELDS), String.join("\n", merge.instanceFields) + "\n");
             List<String> merged = new ArrayList<>();
-            for (String n : classes.keySet()) if (!g.shells.contains(n)) merged.add(n);
+            for (String n : classes.keySet()) if (!g.shells.contains(n) && !g.existing.whole.containsKey(n)) merged.add(n);
             write(out.resolve(ShellMerge.MERGED), String.join("\n", merged) + "\n");
             write(out.resolve(ShellMerge.REPLACED_STUBS), String.join("\n", merge.replacedStubs) + "\n");
             write(out.resolve(VALUE_BODIES), String.join("\n", g.valueFilled) + "\n");
@@ -1183,6 +1190,8 @@ public final class FullShells {
         record Info(boolean isInterface, boolean isFinal, String superName, Set<String> finalMethods) {}
 
         private final Map<String, Path> dirFiles = new HashMap<>();
+        /** Paper 에서 통째로 옮기는 클래스({@link WholeClasses}) — 처음부터 있던 클래스처럼 보인다. */
+        final Map<String, byte[]> whole = new java.util.TreeMap<>();
         private final Map<String, ZipFile> jarOf = new HashMap<>();
         private final Map<String, Info> cache = new HashMap<>();
         /** 라이브러리(바닐라 서버가 싣는 jar)의 클래스 — 상위 형식으로는 있지만 "이미 있는 클래스"(껍데기 안 만듦)는 아니다. */
@@ -1269,7 +1278,7 @@ public final class FullShells {
         }
 
         /** 호환 계층에 이미 있는 클래스(껍데기를 만들지 않는다). 라이브러리는 넣지 않는다. */
-        boolean has(String n) { return !refs.contains(n) && (dirFiles.containsKey(n) || jarOf.containsKey(n) && !libraryClasses.contains(n)); }
+        boolean has(String n) { return !refs.contains(n) && (whole.containsKey(n) || dirFiles.containsKey(n) || jarOf.containsKey(n) && !libraryClasses.contains(n)); }
 
         /** 클래스 폴더(호환 계층 자신)의 클래스 이름들 — jar·라이브러리·틀은 빼고. */
         Set<String> dirClasses() {
@@ -1318,6 +1327,8 @@ public final class FullShells {
         }
 
         private byte[] rawBytes(String n) throws IOException {
+            byte[] w = whole.get(n);
+            if (w != null) return w;
             Path p = dirFiles.get(n);
             if (p != null) return Files.readAllBytes(p);
             ZipFile z = jarOf.get(n);

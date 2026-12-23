@@ -424,6 +424,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     private FlatSpec flatSpec;
     private GeneratorSpec levelSpec;
 
+    /** 평지 생성기의 설정(평지가 아니면 null). */
+    public FlatSpec flatSpec() { return flatSpec; }
+
     /**
      * 같은 설정·새 시드의 처음 상태 생성기(T-203 임시 월드). 시드에 매인 부분(노이즈 라우터·표면·지형지물·구조물 배치)은 새로 만들고,
      * 생성 풀은 이 생성기 것을 같이 쓴다. 구조물 켬/끔과 플러그인 월드젠 훅(새 시드로)을 옮긴다.

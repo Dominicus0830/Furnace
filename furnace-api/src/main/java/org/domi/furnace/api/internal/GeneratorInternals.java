@@ -97,6 +97,21 @@ public interface GeneratorInternals {
     /** 이 월드가 쓰는 구조물 묶음을 평지 설정이 골랐으면(structure_overrides) 그 이름들, 고르지 않았으면 null(등록된 것 전부). */
     default Set<String> structureSets(World world) { throw new UnsupportedOperationException("structureSets"); }
 
+    /**
+     * 평지 월드의 설정(바닐라 FlatLevelGeneratorSettings). 평지 생성기가 아니면 null.
+     *
+     * @param layers         아래부터 쌓는 층
+     * @param features       바이옴의 지형지물을 놓는가
+     * @param structureSets  고른 구조물 묶음, 고르지 않았으면 null(등록된 것 전부)
+     */
+    record FlatSettings(java.util.List<FlatLayer> layers, String biome, boolean features, boolean lakes, java.util.List<String> structureSets) {}
+
+    /** 평지의 층 하나(블록 이름, 두께). */
+    record FlatLayer(String block, int height) {}
+
+    /** 이 월드의 평지 설정({@link FlatSettings}). */
+    default FlatSettings flatSettings(World world) { throw new UnsupportedOperationException("flatSettings"); }
+
     /** 생성기 높이(바닐라 getGenDepth). */
     int genDepth(World world);
 

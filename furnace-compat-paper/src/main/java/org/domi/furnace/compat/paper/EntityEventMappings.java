@@ -357,7 +357,11 @@ final class EntityEventMappings {
                 f -> new org.bukkit.event.player.PlayerChangedMainHandEvent(p(f.player()), f.rightHanded() ? org.bukkit.inventory.MainHand.LEFT : org.bukkit.inventory.MainHand.RIGHT),
                 (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerNaturallySpawnCreaturesEvent.class, com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent.class,
-                f -> new com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent(p(f.player()), (byte) f.spawnRadius()),
+                f -> {
+                    var event = new com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent(p(f.player()), (byte) f.spawnRadius());
+                    ((org.bukkit.craftbukkit.entity.CraftPlayer) event.getPlayer()).getHandle().playerNaturallySpawnedEvent = event;   // Paper 처럼 플레이어에 걸어 둔다
+                    return event;
+                },
                 (f, b) -> f.spawnRadius(b.getSpawnRadius()), (f, b) -> b.setSpawnRadius((byte) f.spawnRadius()));
     }
 }

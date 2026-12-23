@@ -11,11 +11,11 @@ import org.domi.furnace.compat.nms.gen.FieldRedirects;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.test.FurnaceTestServer;
 
-/** ServerPlayer 필드 리다이렉트(ServerPlayer server·camera·chatVisibility·language, MinecraftServer onlineMode·singleplayerProfile) — 전체 껍데기 로더에서({@link PlayerFieldsShimTest}). */
+/** ServerPlayer 필드 리다이렉트(ServerPlayer server·camera·chatVisibility·language, MinecraftServer onlineMode) — 전체 껍데기 로더에서({@link PlayerFieldsShimTest}). */
 public final class PlayerFieldsProbe {
     private PlayerFieldsProbe() {}
 
-    public static List<String> run() {
+    public static List<String> run() throws Exception {
         FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
         List<String> out = new ArrayList<>();
         try {
@@ -27,7 +27,7 @@ public final class PlayerFieldsProbe {
             if (FieldRedirects.get$ServerPlayer$camera(sp) != sp) out.add("camera must be the player itself when not spectating");
             check(out, "chatVisibility", "FULL", String.valueOf(FieldRedirects.get$ServerPlayer$chatVisibility(sp)));
             check(out, "onlineMode", Compat.furnace().onlineMode(), FieldRedirects.get$MinecraftServer$onlineMode(MinecraftServer.getServer()));
-            check(out, "singleplayerProfile", null, FieldRedirects.get$MinecraftServer$singleplayerProfile(MinecraftServer.getServer()));
+            check(out, "singleplayerProfile", null, MinecraftServer.class.getMethod("getSingleplayerProfile").invoke(MinecraftServer.getServer()));
             // Player.sleepCounter·LivingEntity.frictionState: 서버 플레이어의 값(자는 틱 수·마찰 상태)
             check(out, "sleepCounter default", 0, FieldRedirects.get$Player$sleepCounter(sp));
             FieldRedirects.set$Player$sleepCounter(sp, 7);

@@ -96,7 +96,7 @@ public final class PlayerMoveValidator {
     }
 
     /** getMaximumFlyingTicks: 중력 속성이 0.08 보다 작을수록 길다. 0 에 가까우면 끝없이. */
-    static int maximumFlyingTicks(Player p) { return maximumFlyingTicks(PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.GRAVITY)); }
+    static int maximumFlyingTicks(Player p) { return p.vitals().noGravity() ? Integer.MAX_VALUE : maximumFlyingTicks(PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.GRAVITY)); }
 
     /** getMaximumFlyingTicks(entity): 그 엔티티의 중력(getGravity)으로. 탈것은 {@link VehicleMoves#gravityOf}. */
     static int maximumFlyingTicks(double g) {

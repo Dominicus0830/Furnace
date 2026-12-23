@@ -137,12 +137,8 @@ public final class ShimRaidProbe {
                 } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
                     // 서버 습격은 0..5 만 든다
                 }
-                try {
-                    ((net.minecraft.world.entity.raid.Raids) call(level, ServerLevel.class, "getRaids", net.minecraft.world.entity.raid.Raids.class, NONE)).get(77);
-                    out.add("get(77) did not refuse");
-                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
-                    // 번호만으로는 습격을 든 region 을 모른다
-                }
+                Object none = ((net.minecraft.world.entity.raid.Raids) call(level, ServerLevel.class, "getRaids", net.minecraft.world.entity.raid.Raids.class, NONE)).get(77);
+                if (none != null) out.add("get(77): no such raid, got " + none);
                 outside(out, level, view, serverRaid);
                 view.stop();
                 check(out, "server stopped", true, serverRaid.isStopped());

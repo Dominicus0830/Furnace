@@ -51,6 +51,8 @@ public final class ServerReload {
                 // 네트워크 전이면 MOTD 는 server.properties 새 값을 그대로 읽는다
             }
         }
+        core.pvpSetting(null);
+        core.allowFlight(null);   // Paper reload: 플러그인이 바꾼 값도 파일 값으로 되돌아간다
         if (before.difficulty != after.difficulty) core.setDifficulty(after.difficulty, true);
         // Paper reload: 밴 목록 두 개를 파일에서 다시 읽는다
         core.lists().reloadBans();
