@@ -177,7 +177,7 @@ class Raids {
 
     /** 바닐라 getOrCreateRaid(비공개): 월드의 그 칸 습격, 없으면 목록에 넣지 않은 새 습격. */
     private Raid getOrCreateRaid(ServerLevel world, BlockPos pos) {
-        Raid raid = world.getRaidAt(pos);
+        Raid raid = world.furnaceRaids().getNearbyRaid(pos, 9216);
         return raid != null ? raid : new Raid(getUniqueId(), world, pos);
     }
 }

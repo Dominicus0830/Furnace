@@ -507,6 +507,9 @@ class Entity {
         return new net.minecraft.world.phys.AABB(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
     }
 
+    /** 바닐라 {@code canBeCollidedWith}: 보통은 거짓이고 배·셜커가 재정의한다. */
+    public boolean canBeCollidedWith() { return false; }
+
     /** 바닐라 getBbWidth: 지금 몸 너비. */
     public final float getBbWidth() { org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getBbWidth"); return furnaceDims("Entity#getBbWidth")[0]; }
 

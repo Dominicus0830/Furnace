@@ -764,6 +764,8 @@ ref net.minecraft.world.entity.ItemBasedSteering
   boostTime:I => bound port write
 # 다른 레벨로 옮길 자리(Entity#changeDimension 의 인자, 2026-12-22)
 ref net.minecraft.world.level.portal.DimensionTransition
+  <init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/portal/DimensionTransition$PostDimensionTransition;)V
+  DO_NOTHING
   newLevel()
   pos()
   speed()
@@ -905,7 +907,7 @@ class net.minecraft.world.entity.monster.Pillager  owner=org.domi.furnace.compat
   inventory => org.domi.furnace.compat.nms.NmsEntityCommonFields.inventory read=owner
 
 # 화면 보간 값·뭍에서의 시간. entity-data.spec 은 도구가 통째로 다시 쓰므로 손 줄이 있는 클래스는 여기에 둔다.
-class net.minecraft.world.entity.Display
+class net.minecraft.world.entity.Display  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_POS_ROT_INTERPOLATION_DURATION_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Display.class, "DATA_POS_ROT_INTERPOLATION_DURATION_ID")
   # <<< 엔티티 데이터 칸 상수

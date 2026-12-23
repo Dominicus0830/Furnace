@@ -767,6 +767,9 @@ public final class ShimGenerator {
             sb.append(in).append(mark).append(methodHead(c, m, simple)).append(" {\n");
             // 생성자(손 하위 클래스가 껍데기의 진짜 생성자를 부르게 — 실행 때는 껍데기 몸통, 검사 2 가 살아 있는지 본다): 틀 상위가 shim 이면 생성기 전용 생성자로 잇는다
             if (m.name().equals("<init>") && isShim(c.superName())) sb.append(in).append("    super(").append(SHIM_CTOR).append(".TAG);\n");
+            // 레코드의 덧붙은 생성자는 자바 규칙상 다른 생성자를 먼저 불러야 한다 — 틀이라 돌지 않으니 빈 값으로 표준 생성자를
+            if (m.name().equals("<init>") && c.isRecord()) sb.append(in).append("    this(").append(lock.recordComponents.getOrDefault(n, List.of()).stream()
+                    .map(k -> blank(k.desc())).collect(java.util.stream.Collectors.joining(", "))).append(");\n");
             sb.append(in).append("    throw org.domi.furnace.compat.nms.NmsShell.unsupported(\"").append(n.replace('/', '.')).append('#').append(m.name()).append(m.desc()).append("\");\n");
             sb.append(in).append("}\n");
         }
@@ -831,6 +834,18 @@ public final class ShimGenerator {
     }
 
     /** 레코드에서 컴파일러가 만드는 멤버: 표준 생성자, 성분 접근자, equals·hashCode·toString. */
+    /** 그 서술자의 빈 값(자바 식). */
+    private static String blank(String desc) {
+        return switch (desc.charAt(0)) {
+            case 'Z' -> "false";
+            case 'B', 'S', 'C', 'I' -> "(" + switch (desc.charAt(0)) { case 'B' -> "byte"; case 'S' -> "short"; case 'C' -> "char"; default -> "int"; } + ") 0";
+            case 'J' -> "0L";
+            case 'F' -> "0F";
+            case 'D' -> "0D";
+            default -> "null";
+        };
+    }
+
     boolean isRecordAuto(String n, ShimLock.Member m) {
         if (m.kind() != 'M' || m.isStatic()) return false;
         List<ShimLock.Component> cs = lock.recordComponents.getOrDefault(n, List.of());

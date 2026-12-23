@@ -1381,7 +1381,7 @@ public class CraftEventFactory {
 
     // ------------------------------------------------------------------ 피해(NMS 엔티티 몸통이 부르는 것 — 서버의 피해 길은 EventBridge 가 옮긴다)
 
-    private static final com.google.common.base.Function<Double, Double> ZERO = com.google.common.base.Functions.constant(-0.0);
+    private static final com.google.common.base.Function<Double, Double> ZERO = damage -> -0.0;
 
     public static org.bukkit.event.entity.EntityDamageEvent handleLivingEntityDamageEvent(net.minecraft.world.entity.Entity damagee,
             net.minecraft.world.damagesource.DamageSource source, double rawDamage, double freezingModifier, double hardHatModifier, double blockingModifier,

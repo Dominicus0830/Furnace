@@ -3,7 +3,12 @@
 # 그래서 Paper 서버에서도 플러그인이 직접 쓰기 전까지 늘 처음 값이고, 여기서도 그렇다. 서버 틱이 바꾸는 필드는 여기 두지 않는다.
 ref net.minecraft.world.item.ItemDisplayContext
 ref net.minecraft.world.entity.SlotAccess
+  of
+ref com.mojang.math.Transformation
 ref net.minecraft.world.entity.Display$RenderState
+ref net.minecraft.world.entity.Display$GenericInterpolator
+ref net.minecraft.world.entity.Display$BillboardConstraints
+ref net.minecraft.world.entity.Display$FloatInterpolator
 ref net.minecraft.world.entity.Display$IntInterpolator
 ref net.minecraft.world.entity.Display$PosRotInterpolationTarget
 ref net.minecraft.world.entity.Display$BlockDisplay$BlockRenderState
