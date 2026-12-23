@@ -8,4 +8,6 @@ import org.bukkit.inventory.ItemStack;
 public class FurnaceSmeltEvent extends BlockCookEvent {
 
     public FurnaceSmeltEvent(Block furnace, ItemStack source, ItemStack result) { super(furnace, source, result); }
+
+    public FurnaceSmeltEvent(Block furnace, ItemStack source, ItemStack result, org.bukkit.inventory.CookingRecipe<?> recipe) { super(furnace, source, result, recipe); }
 }
