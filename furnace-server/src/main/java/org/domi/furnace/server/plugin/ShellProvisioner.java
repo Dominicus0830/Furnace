@@ -1,5 +1,5 @@
 // 첫 기동 때 전체 껍데기 jar(furnace-compat-shells.jar)를 만든다. 배포 jar 에는 Mojang 코드가 섞인 껍데기를 싣지 않고, 생성기와 그 입력
-// (META-INF/furnace/shellgen/)만 싣는다. 생성기(shimgen 의 RuntimeShells)는 공식 주소에서 원본을 받아 따로 된 JVM 에서 돈다.
+// (META-INF/furnace/shellgen/)만 싣는다. 생성기(furnace-shimgen.jar 의 Main-Class)는 공식 주소에서 원본을 받아 따로 된 JVM 에서 돈다.
 // 결과 이름은 입력(생성기·입력·호환 jar)의 sha256 이라 판이 바뀌면 새로 만들고, 생성기가 임시 파일에 쓴 뒤 옮기므로 있는 파일은 늘 다 만든 것이다.
 // 그래서 인터넷이 없는 서버는 다른 서버의 라이브러리 캐시(기본 plugins/.libraries/compat)를 복사해 와도 된다.
 package org.domi.furnace.server.plugin;
@@ -31,7 +31,6 @@ final class ShellProvisioner {
     /** 실린 생성기 파일 목록(한 줄에 하나). 이 자원이 있으면 껍데기 jar 를 만들 수 있다. */
     static final String DIR = "META-INF/furnace/shellgen/";
     static final String INDEX = DIR + "index.txt";
-    private static final String MAIN = "org.domi.furnace.compat.shimgen.RuntimeShells";
 
     private final ClassLoader source;
     private final Path serverDir;
@@ -64,12 +63,17 @@ final class ShellProvisioner {
         Path logFile = dir.resolve("shellgen.log");
         try {
             List<String> classpath = new ArrayList<>();
+            String main = null;
             for (String n : names) {
                 Path target = work.resolve("bundle").resolve(n);
                 Files.createDirectories(target.getParent());
                 Files.write(target, read(n));
-                if (n.startsWith("lib/")) classpath.add(target.toString());
+                if (n.startsWith("lib/")) {
+                    classpath.add(target.toString());
+                    if (main == null) main = mainClass(target);
+                }
             }
+            if (main == null) throw new IOException("no generator main class in " + DIR);
             List<String> cmd = new ArrayList<>();
             cmd.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
             cmd.add("-Xmx2g");
@@ -81,7 +85,7 @@ final class ShellProvisioner {
             }
             cmd.add("-cp");
             cmd.add(String.join(java.io.File.pathSeparator, classpath));
-            cmd.add(MAIN);
+            cmd.add(main);
             cmd.add(work.resolve("run").toString());
             cmd.add(VanillaData.expectedJar(serverDir).toAbsolutePath().toString());
             cmd.add(work.resolve("bundle/inputs").toString());
@@ -97,6 +101,16 @@ final class ShellProvisioner {
         removeOldVersions(dir, out);
         log.info(Lang.t("plugin.shells-done", String.valueOf((System.nanoTime() - start) / 1_000_000_000L)));
         return out;
+    }
+
+    /** jar 의 Main-Class, 없으면 null. */
+    private static String mainClass(Path jar) {
+        try (var j = new java.util.jar.JarFile(jar.toFile())) {
+            var m = j.getManifest();
+            return m == null ? null : m.getMainAttributes().getValue(java.util.jar.Attributes.Name.MAIN_CLASS);
+        } catch (IOException e) {
+            return null;   // jar 가 아닌 파일(라이브러리가 아니다)
+        }
     }
 
     private static int run(List<String> cmd, Path logFile) throws IOException {

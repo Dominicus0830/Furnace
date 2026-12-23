@@ -621,6 +621,8 @@ val fullShellsJar by tasks.registering(Jar::class) {
 val shimgenJar by tasks.registering(Jar::class) {
     from(shimgen.output)
     archiveFileName = "furnace-shimgen.jar"
+    // 서버는 이 표시로 시작 클래스를 찾는다(서버 클래스 파일은 호환 모듈 이름을 적지 않는다 — CompatIsolationStaticTest)
+    manifest { attributes["Main-Class"] = "org.domi.furnace.compat.shimgen.RuntimeShells" }
     destinationDirectory = layout.buildDirectory.dir("shimgen-jar")
 }
 val shimgenStubs by tasks.registering(JavaExec::class) {
