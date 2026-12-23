@@ -137,6 +137,10 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCraftItem;
     private final EventBusImpl.Flag wSmithItem;
     private final EventBusImpl.Flag wSpongeAbsorb;
+    private final EventBusImpl.Flag wHopperSearch;
+    private final EventBusImpl.Flag wBreakProgress, wDispenseLoot, wVaultDisplay, wBlockShear, wFluidLevel;
+    private final EventBusImpl.Flag wTntPrime;
+    private final EventBusImpl.Flag wPrepareResult;
     private final EventBusImpl.Flag wBlockReceive, wSculkBloom;
     private final EventBusImpl.Flag wShearBlock;
     private final EventBusImpl.Flag wCanBuild;
@@ -476,6 +480,14 @@ public final class PluginGameEvents implements GameEvents {
         wShearBlock = b.flag(org.domi.furnace.api.event.block.PlayerShearBlockEvent.class);
         wBlockReceive = b.flag(org.domi.furnace.api.event.block.BlockReceiveGameEvent.class);
         wSculkBloom = b.flag(org.domi.furnace.api.event.block.SculkBloomEvent.class);
+        wPrepareResult = b.flag(org.domi.furnace.api.event.inventory.PrepareResultEvent.class);
+        wTntPrime = b.flag(org.domi.furnace.api.event.block.TntPrimeEvent.class);
+        wBreakProgress = b.flag(org.domi.furnace.api.event.block.BlockBreakProgressUpdateEvent.class);
+        wDispenseLoot = b.flag(org.domi.furnace.api.event.block.BlockDispenseLootEvent.class);
+        wVaultDisplay = b.flag(org.domi.furnace.api.event.block.VaultDisplayItemEvent.class);
+        wBlockShear = b.flag(org.domi.furnace.api.event.block.BlockShearEntityEvent.class);
+        wFluidLevel = b.flag(org.domi.furnace.api.event.block.FluidLevelChangeEvent.class);
+        wHopperSearch = b.flag(org.domi.furnace.api.event.inventory.HopperInventorySearchEvent.class);
         wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
         wBlockDispenseArmor = b.flag(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class);
         wBlockPreDispense = b.flag(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class);
@@ -2544,6 +2556,14 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public ItemStack prepareResult(Player p, AbstractContainerMenu menu, ItemStack result) {
+        if (!wPrepareResult.on()) return null;
+        var given = ApiConvert.item(result, items());
+        var ev = bus().call(new org.domi.furnace.api.event.inventory.PrepareResultEvent(host.player(p), snap(menu), given));
+        return ev.result() == given ? null : fromApi(ev.result(), given, result);
+    }
+
+    @Override
     public AnvilPrepared prepareAnvil(Player p, AbstractContainerMenu menu, ItemStack result, int repairCost, int maximumRepairCost, String renameText) {
         if (!wPrepareAnvil.on()) return null;
         var given = ApiConvert.item(result, items());
@@ -2844,9 +2864,13 @@ public final class PluginGameEvents implements GameEvents {
         return out;
     }
 
+    /** 블록 쪽이 넘기는 "일으킨 쪽"은 PlayerActor 로 감싼 플레이어일 수 있다. */
+    private static Object unwrap(Object who) { return who instanceof org.domi.furnace.server.block.PlayerActor a ? a.player() : who; }
+
     @Override
     public boolean blockCanBuild(String dimension, org.domi.furnace.server.block.Pos pos, Object who, int state, boolean canBuild, int hand) {
         if (!wCanBuild.on()) return canBuild;
+        who = unwrap(who);
         var reg = host.core().world().blockRegistry();
         return bus().call(new org.domi.furnace.api.event.block.BlockCanBuildEvent(dimension, bp(pos), who instanceof Player p ? host.player(p) : null,
                 ApiConvert.block(state, reg), canBuild, hand == org.domi.furnace.server.block.BlockActor.OFF_HAND)).isBuildable();
@@ -2875,6 +2899,14 @@ public final class PluginGameEvents implements GameEvents {
         if (!wSculkBloom.on()) return charge;
         var ev = bus().call(new org.domi.furnace.api.event.block.SculkBloomEvent(dimension, bp(at), charge));
         return ev.isCancelled() ? -1 : ev.charge();
+    }
+
+    @Override
+    public boolean tntPrime(String dimension, org.domi.furnace.server.block.Pos pos, String cause, Object who, org.domi.furnace.server.block.Pos source) {
+        if (!wTntPrime.on()) return true;
+        org.domi.furnace.api.entity.Entity e = unwrap(who) instanceof Player pl ? host.player(pl) : who instanceof Entity en ? EntityHandle.of(host, en) : null;
+        return !bus().call(new org.domi.furnace.api.event.block.TntPrimeEvent(dimension, bp(pos),
+                org.domi.furnace.api.event.block.TntPrimeEvent.Cause.valueOf(cause), e, source == null ? null : bp(source))).isCancelled();
     }
 
     @Override
@@ -3296,5 +3328,74 @@ public final class PluginGameEvents implements GameEvents {
         if (!wPlayerEditBook.on()) return new BookEdit(pages, title);
         var ev = bus().call(new PlayerEditBookEvent(host.player(p), slot, previousPages, pages, title));
         return ev.isCancelled() ? null : new BookEdit(ev.pages(), ev.title(), ev.author(), ev.pageTexts());
+    }
+
+    @Override
+    public boolean wantsBlockBreakProgress() { return wBreakProgress.on(); }
+
+    @Override
+    public void blockBreakProgress(String dimension, org.domi.furnace.server.block.Pos pos, float progress, Object breaker) {
+        if (!wBreakProgress.on()) return;
+        org.domi.furnace.api.entity.Entity e = breaker instanceof Player p ? host.player(p) : breaker instanceof Entity en ? EntityHandle.of(host, en) : null;
+        if (e != null) bus().call(new org.domi.furnace.api.event.block.BlockBreakProgressUpdateEvent(dimension, bp(pos), progress, e));
+    }
+
+    @Override
+    public java.util.List<ItemStack> blockDispenseLoot(String dimension, org.domi.furnace.server.block.Pos pos, Object who, java.util.List<ItemStack> loot) {
+        if (!wDispenseLoot.on()) return loot;
+        var ev = bus().call(new org.domi.furnace.api.event.block.BlockDispenseLootEvent(dimension, bp(pos),
+                unwrap(who) instanceof Player p ? host.player(p) : null, apiItems(loot)));
+        return ev.isCancelled() ? null : serverItems(ev.loot());
+    }
+
+    @Override
+    public ItemStack vaultDisplayItem(String dimension, org.domi.furnace.server.block.Pos pos, ItemStack item) {
+        if (!wVaultDisplay.on()) return item;
+        var ev = bus().call(new org.domi.furnace.api.event.block.VaultDisplayItemEvent(dimension, bp(pos), ApiConvert.item(item, items())));
+        return ev.isCancelled() ? null : ApiConvert.item(ev.item(), items());
+    }
+
+    @Override
+    public boolean wantsBlockShear() { return wBlockShear.on(); }
+
+    @Override
+    public java.util.List<ItemStack> blockShearEntity(String dimension, org.domi.furnace.server.block.Pos dispenser, Entity target, ItemStack tool,
+                                                      java.util.List<ItemStack> drops) {
+        if (!wBlockShear.on()) return drops;
+        var ev = bus().call(new org.domi.furnace.api.event.block.BlockShearEntityEvent(dimension, bp(dispenser), EntityHandle.of(host, target),
+                ApiConvert.item(tool, items()), apiItems(drops)));
+        return ev.isCancelled() ? null : serverItems(ev.drops());
+    }
+
+    @Override
+    public int fluidLevelChange(String dimension, org.domi.furnace.server.block.Pos pos, int newState) {
+        if (!wFluidLevel.on()) return newState;
+        var reg = host.core().world().blockRegistry();
+        var ev = bus().call(new org.domi.furnace.api.event.block.FluidLevelChangeEvent(dimension, bp(pos), ApiConvert.block(newState, reg)));
+        return ev.isCancelled() ? -1 : ApiConvert.stateId(ev.newData(), reg);
+    }
+
+    private java.util.List<org.domi.furnace.api.item.ItemStack> apiItems(java.util.List<ItemStack> stacks) {
+        var out = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>(stacks.size());
+        for (ItemStack s : stacks) out.add(ApiConvert.item(s, items()));
+        return out;
+    }
+
+    private java.util.List<ItemStack> serverItems(java.util.List<org.domi.furnace.api.item.ItemStack> stacks) {
+        var out = new java.util.ArrayList<ItemStack>(stacks.size());
+        for (var s : stacks) if (!s.isEmpty()) out.add(ApiConvert.item(s, items()));
+        return out;
+    }
+
+    @Override
+    public org.domi.furnace.server.block.entity.HopperBlockEntity.Inv hopperSearch(String dimension, org.domi.furnace.server.block.Pos hopper,
+            org.domi.furnace.server.block.Pos search, boolean source, org.domi.furnace.server.block.entity.HopperBlockEntity.Inv found) {
+        if (!wHopperSearch.on()) return found;
+        var type = source ? org.domi.furnace.api.event.inventory.HopperInventorySearchEvent.ContainerType.SOURCE
+                : org.domi.furnace.api.event.inventory.HopperInventorySearchEvent.ContainerType.DESTINATION;
+        var ev = bus().call(new org.domi.furnace.api.event.inventory.HopperInventorySearchEvent(dimension, bp(hopper), bp(search), type,
+                found == null ? null : snapshot(found)));
+        if (ev.isNone()) return null;
+        return ev.menu() == null ? found : new MenuInv(ev.menu(), items());
     }
 }

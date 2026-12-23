@@ -100,10 +100,14 @@ public class SnowGolem extends AbstractGolem implements RangedAttackMob {
         return false;
     }
 
-    public void shear(String source) {
+    public void shear(String source) { shear(source, defaultDrops()); }
+
+    java.util.List<ItemStack> defaultDrops() { return java.util.List.of(new ItemStack(ItemContext.id("minecraft:item", "carved_pumpkin"), 1)); }
+
+    void shear(String source, java.util.List<ItemStack> drops) {
         level.playSound(null, this, "entity.snow_golem.shear", source, 1.0F, 1.0F);
         setPumpkin(false);
-        spawnAtLocation(new ItemStack(ItemContext.id("minecraft:item", "carved_pumpkin"), 1), 1.7F);
+        for (ItemStack drop : drops) spawnAtLocation(drop, 1.7F);
     }
 
     public boolean readyForShearing() { return isAlive() && hasPumpkin(); }

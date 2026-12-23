@@ -32,6 +32,11 @@ final class WorldChangeMappings {
                     // 아직 놓기 전이라 그 자리의 원래 블록이 교체될 블록이다(서버가 소유 스레드에서 읽어 알린다)
                     var replaced = f.replacedData() != null ? BlockStateSnapshots.of(f.world(), f.pos(), f.replacedData()) : liveOrAir(f.world(), f.pos());
                     var hand = f.isMainHand() ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND;
+                    var other = otherHalf(f.pos(), f.placedData());
+                    if (other != null) {   // 문·침대·두 칸 식물: Paper 는 BlockMultiPlaceEvent(교체될 두 칸)
+                        return new org.bukkit.event.block.BlockMultiPlaceEvent(java.util.List.of(replaced, liveOrAir(f.world(), other)),
+                                Compat.block(f.world(), f.against()), CompatItems.copyOf(f.item()), p(f.player()), true, hand);
+                    }
                     return new org.bukkit.event.block.BlockPlaceEvent(placed, replaced, Compat.block(f.world(), f.against()), CompatItems.copyOf(f.item()),
                             p(f.player()), true, hand);
                 },
@@ -219,6 +224,15 @@ final class WorldChangeMappings {
     }
 
     /** 서버가 원래 블록을 알리지 않은 옛 생성자의 이벤트: 소유 스레드면 월드의 지금 블록, 아니면(읽을 수 없으면) 공기로 본다. */
+    /** 두 칸 블록을 놓을 때 함께 놓이는 칸(위쪽 절반·침대 머리), 한 칸 블록이면 null. */
+    private static BlockPos otherHalf(BlockPos pos, org.domi.furnace.api.world.BlockData data) {
+        var props = data.properties();
+        if ("lower".equals(props.get("half"))) return new BlockPos(pos.x(), pos.y() + 1, pos.z());
+        if (!"foot".equals(props.get("part"))) return null;
+        var face = org.bukkit.block.BlockFace.valueOf(props.getOrDefault("facing", "north").toUpperCase(java.util.Locale.ROOT));
+        return new BlockPos(pos.x() + face.getModX(), pos.y(), pos.z() + face.getModZ());
+    }
+
     private static org.bukkit.craftbukkit.block.CraftBlockState liveOrAir(String world, BlockPos pos) {
         try {
             return BlockStateSnapshots.of(world, pos);

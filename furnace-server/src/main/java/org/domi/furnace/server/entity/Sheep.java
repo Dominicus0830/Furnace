@@ -149,12 +149,21 @@ public class Sheep extends Animal {
         return true;
     }
 
-    public void shear(String source) {
+    public void shear(String source) { shear(source, defaultDrops()); }
+
+    /** 깎으면 나오는 양털 1~3개(개체 난수를 쓴다). */
+    java.util.List<ItemStack> defaultDrops() {
+        int n = 1 + random.nextInt(3);
+        var out = new java.util.ArrayList<ItemStack>(n);
+        for (int i = 0; i < n; i++) out.add(new ItemStack(ItemContext.id("minecraft:item", getColor().key() + "_wool"), 1));
+        return out;
+    }
+
+    void shear(String source, java.util.List<ItemStack> drops) {
         level.playSound(null, this, "entity.sheep.shear", source, 1.0F, 1.0F);
         setSheared(true);
-        int n = 1 + random.nextInt(3);
-        for (int i = 0; i < n; i++) {
-            ItemEntity ie = spawnAtLocation(new ItemStack(ItemContext.id("minecraft:item", getColor().key() + "_wool"), 1));
+        for (ItemStack drop : drops) {
+            ItemEntity ie = spawnAtLocation(drop);
             if (ie != null) {
                 ie.setDeltaMovement(ie.vx() + (random.nextFloat() - random.nextFloat()) * 0.1F, ie.vy() + random.nextFloat() * 0.05F,
                         ie.vz() + (random.nextFloat() - random.nextFloat()) * 0.1F);

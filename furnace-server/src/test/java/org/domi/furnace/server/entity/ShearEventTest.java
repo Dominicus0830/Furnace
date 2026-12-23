@@ -34,6 +34,36 @@ class ShearEventTest {
     }
 
     @Test
+    void dispenserShearAsksWithTheDropsAndCancelSkipsTheSheep() {
+        var answers = new ArrayList<List<ItemStack>>();
+        var seen = new ArrayList<Integer>();
+        var level = new BlockPlacementTest.TestLevel() {
+            @Override public GameEvents gameEvents() {
+                return new GameEvents() {
+                    @Override public boolean wantsBlockShear() { return true; }
+                    @Override public List<ItemStack> blockShearEntity(String d, org.domi.furnace.server.block.Pos at, Entity target, ItemStack tool, List<ItemStack> drops) {
+                        seen.add(drops.size());
+                        return answers.isEmpty() ? null : answers.remove(0);
+                    }
+                };
+            }
+        };
+        var sheep = new Sheep(level, level.nextEntityId());
+        sheep.moveTo(1.5, -60, 0.5, 0, 0);
+        level.addFreshEntity(sheep);
+        var front = new org.domi.furnace.server.block.Pos(1, -60, 0);
+        var shears = new ItemStack(ItemContext.id("minecraft:item", "minecraft:shears"), 1);
+
+        assertFalse(DispenserEquip.shear(level, front, front, shears));
+        assertFalse(sheep.isSheared());
+        answers.add(List.of());
+        assertTrue(DispenserEquip.shear(level, front, front, shears));
+        assertTrue(sheep.isSheared());
+        assertEquals(2, seen.size());
+        assertTrue(seen.get(0) >= 1 && seen.get(0) <= 3);
+    }
+
+    @Test
     void cancelKeepsTheWoolAndTheShears() {
         var level = new Lvl();
         var p = new Player(9, java.util.UUID.randomUUID(), "Alex", new org.domi.furnace.server.ConcurrentEmbeddedChannel());

@@ -2,7 +2,6 @@ package org.domi.furnace.server.plugin;
 
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -33,10 +32,10 @@ class ApiConvertBlockCacheTest {
             assertEquals(want.toString(), first.toString(), "상태 " + i);
             assertSame(first, ApiConvert.block(i, blocks), "같은 번호는 같은 객체 " + i);
         }
-        // 다른 레지스트리는 다른 칸 — 같은 값이지만 객체는 따로(레지스트리와 함께 버려진다)
-        BlockRegistry other = registry();
-        assertEquals(ApiConvert.block(100, blocks), ApiConvert.block(100, other));
-        assertNotSame(ApiConvert.block(100, blocks), ApiConvert.block(100, other));
+        // 같은 자원은 표를 한 번만 읽어 같이 쓴다(3614cab19) — 다시 load 해도 캐시한 값이 그대로다
+        BlockRegistry again = registry();
+        assertSame(blocks, again);
+        assertSame(ApiConvert.block(100, blocks), ApiConvert.block(100, again));
     }
 
     @Test

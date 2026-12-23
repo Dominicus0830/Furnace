@@ -275,6 +275,10 @@ public final class DispenseBehaviors {
                     level.setBlockAndUpdate(p, LIT.with(state, true));
                     level.gameEvent("minecraft:block_change", p, null, -1);
                 } else if (B.behavior(state) instanceof TntBlock) {
+                    if (!TntBlock.allow(level, p, "DISPENSER", null, s.pos())) {
+                        setSuccess(false);
+                        return stack;
+                    }
                     TntBlock.prime(level, p, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.block(level.dimension(), s.pos(), s.state(), org.domi.furnace.api.event.cause.CauseEntry.DISPENSE, null) : null);
                     level.removeBlock(p, false);
                 } else {
@@ -564,7 +568,7 @@ public final class DispenseBehaviors {
         protected ItemStack execute(BlockSource s, ItemStack stack) {
             BlockLevel level = s.level();
             Pos p = s.front();
-            setSuccess(tryShearBeehive(level, p) || level instanceof ChunkLevel cl && DispenserEquip.shear(cl, p));
+            setSuccess(tryShearBeehive(level, p) || level instanceof ChunkLevel cl && DispenserEquip.shear(cl, s.pos(), p, stack));
             return isSuccess() ? hurtAndBreak(level, stack, 1) : stack;
         }
 
