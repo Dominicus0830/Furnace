@@ -498,6 +498,32 @@ class NmsEffectProfileAttributeTest {
     }
 
     @Test
+    void eventLoopQueueKeepsOrderAndCanBePolledOrDropped() {
+        class Loop extends net.minecraft.util.thread.BlockableEventLoop<Runnable> {
+            Loop() { super("test"); }
+            void drop() { dropAllTasks(); }
+        }
+        Loop loop = new Loop();
+        java.util.List<Integer> ran = new java.util.concurrent.CopyOnWriteArrayList<>();
+        server.onGlobal(() -> {   // 전역 스레드를 붙잡은 동안에는 맡긴 작업이 아직 돌지 않는다
+            loop.execute(() -> ran.add(1));
+            loop.execute(() -> { throw new IllegalStateException("boom"); });
+            loop.execute(() -> ran.add(2));
+            assertEquals(3, loop.getPendingTasksCount());
+            assertTrue(loop.pollTask());
+            assertEquals(java.util.List.of(1), ran);
+            assertTrue(loop.pollTask(), "예외를 던진 작업도 꺼낸 것이다");
+            assertTrue(loop.pollTask());
+            assertFalse(loop.pollTask());
+            assertEquals(java.util.List.of(1, 2), ran);
+            loop.execute(() -> ran.add(3));
+            loop.drop();
+            assertEquals(0, loop.getPendingTasksCount());
+            return null;
+        });
+    }
+
+    @Test
     void serverImplementsTheVanillaInterfaces() {
         MinecraftServer ms = MinecraftServer.getServer();
         assertTrue(ms instanceof net.minecraft.server.ServerInfo && ms instanceof net.minecraft.commands.CommandSource
