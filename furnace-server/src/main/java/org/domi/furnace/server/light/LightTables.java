@@ -18,8 +18,10 @@ public final class LightTables {
 
     private static final byte[] LIGHT_BLOCK;
     private static final boolean[] USE_SHAPE, CAN_OCCLUDE;
-    private static final double[][][] FACE_CACHE;
-    private static final boolean[][] FACE_DONE;
+    /** 상태별 여섯 면(처음 물을 때 만든다). final 칸이라 잠그지 않고 읽어도 다 만들어진 것만 보인다 — 겹쳐 만들어도 값이 같다. */
+    private record Faces(double[][] byDir) { }
+
+    private static final Faces[] FACE_CACHE;
 
     static {
         try (var in = org.domi.furnace.server.data.BuiltinResources.stream("blocks/blocklight_" + GameVersion.RESOURCE_TAG + ".txt")) {
@@ -34,8 +36,7 @@ public final class LightTables {
                 USE_SHAPE[i] = us.charAt(i) == '1';
                 CAN_OCCLUDE[i] = co.charAt(i) == '1';
             }
-            FACE_CACHE = new double[n][][];
-            FACE_DONE = new boolean[n][];
+            FACE_CACHE = new Faces[n];
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -62,18 +63,14 @@ public final class LightTables {
     /** LightEngine.getOcclusionShape(level, pos, state, dir): 면 모양(비었으면 null). */
     public static double[] faceShape(int state, int dir) {
         if (isEmptyShape(state)) return null;
-        synchronized (FACE_CACHE) {
-            boolean[] done = FACE_DONE[state];
-            if (done == null) {
-                done = FACE_DONE[state] = new boolean[6];
-                FACE_CACHE[state] = new double[6][];
-            }
-            if (!done[dir]) {
-                FACE_CACHE[state][dir] = computeFace(BlockInfo.get().occlusionShape(state), dir);
-                done[dir] = true;
-            }
-            return FACE_CACHE[state][dir];
+        Faces f = FACE_CACHE[state];
+        if (f == null) {
+            double[][] by = new double[6][];
+            Shape shape = BlockInfo.get().occlusionShape(state);
+            for (int d = 0; d < 6; d++) by[d] = computeFace(shape, d);
+            FACE_CACHE[state] = f = new Faces(by);
         }
+        return f.byDir()[dir];
     }
 
     private static double[] computeFace(Shape shape, int dir) {
