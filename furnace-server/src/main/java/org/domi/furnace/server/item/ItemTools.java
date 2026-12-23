@@ -215,7 +215,7 @@ public final class ItemTools {
         var d = defaultAttributes;
         if (d == null) {
             d = new java.util.HashMap<>();
-            try (var in = ItemTools.class.getClassLoader().getResourceAsStream("items/default_attributes_" + GameVersion.RESOURCE_TAG + ".txt")) {
+            try (var in = org.domi.furnace.server.data.BuiltinResources.stream("items/default_attributes_" + GameVersion.RESOURCE_TAG + ".txt")) {
                 if (in != null) {
                     var r = new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
                     String line;

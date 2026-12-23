@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.GZIPOutputStream;
 
-/** 도구를 실제로 돌린다: Java 도구는 도구마다 컴파일(javac)해 도구마다 새 JVM 으로, 파이썬 도구는 python 으로. */
+/** 도구를 실제로 돌린다: 도구마다 컴파일(javac)해 도구마다 새 JVM 으로. */
 public final class Runner {
     /** 도구 한 개의 결과 상태. */
     public enum Status {
@@ -38,7 +38,6 @@ public final class Runner {
     private final Options o;
     private final Prepared p;
     private Path classes;
-    private String python;
     /** 컴파일에 실패한 Java 도구(id → 오류 요약). */
     private final java.util.Map<String, String> compileFailures = new java.util.LinkedHashMap<>();
 
@@ -76,7 +75,6 @@ public final class Runner {
         Files.createDirectories(classes);
         String vanillaError = compileOne("Vanilla", src, logs);
         for (Tool t : tools) {
-            if (t.kind() != Tool.Kind.JAVA) continue;
             String simple = t.entry().substring("furnacetools.".length());
             String err = vanillaError != null ? "공용 도우미 Vanilla 컴파일 실패 — " + vanillaError : compileOne(simple, src, logs);
             if (err != null) {
@@ -140,22 +138,10 @@ public final class Runner {
             // 결과 목록이 없는 도구(shape-vectors)는 출력 파일을 {scratch} 아래에 두므로 그 폴더를 여기서 만든다.
             if (t.args().stream().anyMatch(a -> a.contains("{scratch}"))) Files.createDirectories(o.out.resolve("scratch"));
             List<String> args = args(t, toolPaths);
-            if (t.kind() == Tool.Kind.JAVA) {
-                List<String> cmd = new ArrayList<>(List.of(Procs.exe(o.javaHome, "java"), "-Dfurnace.repo=" + o.repo, "-Dfurnace.mc=" + o.mc,
-                        "-cp", classpath(true), t.entry()));
-                cmd.addAll(args);
-                Procs.run(cmd, o.repo);
-            } else {
-                Path script = o.cache.resolve(o.mc).resolve("python").resolve(t.entry());
-                Files.createDirectories(script.getParent());
-                try (InputStream in = Runner.class.getResourceAsStream("/python/" + t.entry())) {
-                    if (in == null) throw new IOException("파이썬 도구가 없다: " + t.entry());
-                    Files.copy(in, script, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                }
-                List<String> cmd = new ArrayList<>(List.of(python(), "-I", script.toString()));
-                cmd.addAll(args);
-                Procs.run(cmd, o.repo);
-            }
+            List<String> cmd = new ArrayList<>(List.of(Procs.exe(o.javaHome, "java"), "-Dfurnace.repo=" + o.repo, "-Dfurnace.mc=" + o.mc,
+                    "-cp", classpath(true), t.entry()));
+            cmd.addAll(args);
+            Procs.run(cmd, o.repo);
             for (int i = 0; i < outs.size(); i++) {
                 if (!t.outputs().get(i).gzipAfter()) continue;
                 gzip(toolPaths.get(i), outs.get(i));
@@ -193,19 +179,6 @@ public final class Runner {
         return res;
     }
 
-    private String python() throws IOException {
-        if (python != null) return python;
-        for (String c : o.python != null ? List.of(o.python) : List.of("python3", "python", "py")) {
-            try {
-                Process pr = new ProcessBuilder(c, "--version").redirectErrorStream(true).start();
-                pr.getInputStream().readAllBytes();
-                if (pr.waitFor() == 0) return python = c;
-            } catch (IOException | InterruptedException ignored) {
-                // 다음 후보
-            }
-        }
-        throw new IOException("python 을 찾지 못했다(--python <명령> 으로 준다)");
-    }
 
     static Path stripGz(Path p) {
         String n = p.getFileName().toString();

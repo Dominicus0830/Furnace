@@ -30,7 +30,7 @@ public final class BiomeSpawns {
     private static volatile Map<String, Settings> pack = Map.of();
 
     static {
-        try (var in = BiomeSpawns.class.getClassLoader().getResourceAsStream("entities/biome_spawners-" + GameVersion.RESOURCE_TAG + ".json")) {
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream("entities/biome_spawners-" + GameVersion.RESOURCE_TAG + ".json")) {
             JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             for (var e : root.entrySet()) {
                 JsonObject b = e.getValue().getAsJsonObject();

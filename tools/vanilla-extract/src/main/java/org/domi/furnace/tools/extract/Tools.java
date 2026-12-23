@@ -3,7 +3,6 @@ package org.domi.furnace.tools.extract;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.domi.furnace.tools.extract.Tool.Kind;
 import org.domi.furnace.tools.extract.Tool.Output;
 
 /** 추출 도구 목록(결과 위치는 지금 저장소에 커밋된 리소스 이름 그대로). */
@@ -17,11 +16,12 @@ public final class Tools {
     private static final Map<String, Tool> ALL = new LinkedHashMap<>();
 
     private static void java(String id, String cls, String what, Output... outs) {
-        ALL.put(id, new Tool(id, Kind.JAVA, "furnacetools." + cls, List.of(outs), List.of(), true, what));
+        ALL.put(id, new Tool(id, "furnacetools." + cls, List.of(outs), List.of(), true, what));
     }
 
-    private static void python(String id, String script, List<String> args, String what, Output out) {
-        ALL.put(id, new Tool(id, Kind.PYTHON, script, List.of(out), args, true, what));
+    /** 데이터 생성기 출력을 바꾸는 도구(ExportReports). 첫 인자가 종류다. */
+    private static void report(String id, List<String> args, String what, Output out) {
+        ALL.put(id, new Tool(id, "furnacetools.ExportReports", List.of(out), args, true, what));
     }
 
     static {
@@ -45,6 +45,22 @@ public final class Tools {
         java("stew-effects", "ExportStewEffects", "수상한 스튜 효과", Output.of(S + "items/stew_effects_{mc}.txt"));
         java("entity-type-props", "ExportEntityTypeProps", "엔티티 종류 고정 값(크기·추적·면역 블록·붙는 점)", Output.of(S + "entities/type_props_{mc}.txt"));
         java("entity-default-attributes", "ExportEntityDefaultAttributes", "엔티티 종류 기본 속성(DefaultAttributes)", Output.of(S + "entities/default_attributes_{mc}.txt"));
+        java("tables", "ExportTables", "블록·아이템·엔티티·바이옴 이름/번호 표",
+                Output.of(S + "blocks/{mc}.txt"),
+                Output.of(S + "blocks/blockstates_{mc}.txt"),
+                Output.of(S + "blocks/fire_{mc}.txt"),
+                Output.of(S + "items/{mc}.txt"),
+                Output.of(S + "items/spawn_egg_colors_{mc}.txt"),
+                Output.of(S + "entities/entity_meta-{mc}.txt"),
+                Output.of(S + "entities/painting_variants-{mc}.txt"),
+                Output.of(S + "registries/entity_types-{mc}.txt"),
+                Output.of(S + "registries/particle_types-{mc}.txt"),
+                Output.of(S + "worldgen/{mc}/biome_parameters.json"),
+                Output.of(S + "worldgen/{mc}/biome_parameters_nether.json"),
+                Output.of(S + "worldgen/{mc}/biome_temperatures.json"),
+                Output.of(S + "entities/biome_spawners-{mc}.json"),
+                Output.of(S + "registries/{mc}.txt"),
+                Output.of(S + "registries/client-registries-{mc}.txt"));
         // 호환(shim 생성기 T-231)
         java("kind-classes", "ExportKindClasses", "블록·아이템 종류 → 바닐라 클래스", Output.of(SPEC + "kind-classes-{mc}.txt"));
         java("entity-data", "ExportEntityData", "엔티티 메타데이터 칸 배치·주인 부류·칸 번호 표(V-04)",
@@ -57,23 +73,23 @@ public final class Tools {
         java("context-collision-shapes", "ExportContextCollisionShapes", "문맥별 충돌 모양(비계·물·용암) 정답표", Output.of(T + "collision/{mc}/context-shapes.tsv"));
         java("section-oracle", "ExportSectionOracle", "섹션 개수·하이트맵 정답표", Output.gz(T + "n2b/{mc}/section-oracle.txt.gz"));
         java("raw-write-oracle", "ExportRawWriteOracle", "원시 쓰기 뒤 하이트맵·섹션 개수 정답표", Output.gz(T + "n2b/{mc}/rawwrite-oracle.txt.gz"));
-        ALL.put("palette-oracle", new Tool("palette-oracle", Kind.JAVA, "furnacetools.ExportPaletteOracle",
+        ALL.put("palette-oracle", new Tool("palette-oracle", "furnacetools.ExportPaletteOracle",
                 List.of(Output.gz(C + "n2b/{mc}/palette-oracle.txt.gz")), List.of("{out0}", "{serverJar}"), true, "떨어진 PalettedContainer·섹션 직렬화 정답표"));
         // 데이터 생성기 출력(JSON)을 읽는 도구
-        python("tags", "extract_tags.py", List.of("{generated}", "{repo}/" + S + "registries/{mc}.txt", "{out0}", "{mc}"),
+        report("tags", List.of("tags", "{generated}", "{repo}/" + S + "registries/{mc}.txt", "{out0}", "{mc}"),
                 "Update Tags 리소스(숫자 id)", Output.of(S + "registries/tags-{mc}.txt"));
-        python("builtin-registries", "extract_builtin_registries.py", List.of("{generated}/reports/registries.json", "{out0}", "{mc}"),
+        report("builtin-registries", List.of("builtin", "{generated}/reports/registries.json", "{out0}", "{mc}"),
                 "내장 레지스트리 protocol_id 순서", Output.of(S + "registries/builtin-{mc}.txt"));
-        python("block-tags", "extract_block_tags.py", List.of("{generated}", "{out0}", "{mc}"),
+        report("block-tags", List.of("block-tags", "{generated}", "{out0}", "{mc}"),
                 "월드젠용 블록 태그(블록 이름)", Output.of(S + "worldgen/{mc}/block_tags.txt"));
-        python("item-components", "extract_item_components.py", List.of("{generated}/reports/items.json", "{out0}"),
+        report("item-components", List.of("item-components", "{generated}/reports/items.json", "{out0}"),
                 "아이템 기본 컴포넌트(gzip JSON)", Output.of(S + "items/components_{mc}.json.gz"));
-        python("block-definitions", "extract_block_definitions.py", List.of("{generated}/reports/blocks.json", "{out0}", "{mc}"),
+        report("block-definitions", List.of("block-definitions", "{generated}/reports/blocks.json", "{out0}", "{mc}"),
                 "블록 정의 종류·상태 범위·속성 배치", Output.of(S + "blocks/definitions_{mc}.txt"));
-        python("damage-types", "extract_damage_types.py", List.of("{generated}/data/minecraft/damage_type", "{out0}", "{mc}"),
+        report("damage-types", List.of("damage-types", "{generated}/data/minecraft/damage_type", "{out0}", "{mc}"),
                 "피해 유형 표", Output.of(S + "registries/damage_types-{mc}.txt"));
         // 재료를 따로 받는 도구(전체 실행에 넣지 않는다)
-        ALL.put("shape-vectors", new Tool("shape-vectors", Kind.JAVA, "furnacetools.ShapeVectors", List.of(), List.of("{scratch}/shape-vectors-{mc}.txt", "{tool-args}"), false,
+        ALL.put("shape-vectors", new Tool("shape-vectors", "furnacetools.ShapeVectors", List.of(), List.of("{scratch}/shape-vectors-{mc}.txt", "{tool-args}"), false,
                 "BlockState.updateShape 차분 시험 벡터(--tool-arg shape-vectors=<값> 을 차례로 4개: 블록들, 이웃 블록들, 상태당 시도 수, 시드. 출력은 build/out/<판>/scratch/ 에 쓴다)"));
     }
 

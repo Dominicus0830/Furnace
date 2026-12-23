@@ -43,7 +43,7 @@ public final class MapColor {
 
     /** 번호 표(blocks/mapcolors) 한 줄씩: 번호, RGB. */
     private static void forEachTableLine(java.util.function.BiConsumer<Integer, Integer> sink) {
-        try (InputStream in = MapColor.class.getClassLoader().getResourceAsStream("blocks/mapcolors_" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream("blocks/mapcolors_" + GameVersion.RESOURCE_TAG + ".txt")) {
             if (in == null) throw new IllegalStateException("map color table resource is missing");
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line;

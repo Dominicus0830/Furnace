@@ -18,7 +18,7 @@ public final class Pathfinding {
     private static final byte[] BITS = load();
 
     private static byte[] load() {
-        try (var in = Pathfinding.class.getClassLoader().getResourceAsStream("blocks/pathfindable_" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream("blocks/pathfindable_" + GameVersion.RESOURCE_TAG + ".txt")) {
             if (in == null) throw new IllegalStateException("blocks/pathfindable_" + GameVersion.RESOURCE_TAG + ".txt is missing");
             String line = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)).readLine();
             byte[] out = new byte[line.length()];
