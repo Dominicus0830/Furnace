@@ -1929,10 +1929,10 @@ public final class Region {
             if (players.get(p.entityId()) != p) continue;   // 맡긴 작업이 다른 region 의 탈것에 태웠다 — 남은 틱은 그 region 이
             var worldTp = p.takeWorldTeleport();
             if (worldTp != null && sendAcrossForPlugin(p, worldTp)) { players.remove(p.entityId()); continue; }
+            drivenDone: {   // 덤 틱 플레이어는 서버 몸통을 건너뛴다(고리를 메서드로 쪼개지 않는다 — 진짜 접속자 경로의 JIT 모양을 그대로 둔다)
             if (driven != null) {
                 tickDriven(driven);
-                finishPlayerTick(p, handoff);
-                continue;
+                break drivenDone;
             }
             if (level != null) org.domi.furnace.server.entity.PlayerSleeping.tick(p, level);   // Player.tick 머리의 잠 카운터·침대 확인
             tickVitals(p);
@@ -1971,7 +1971,22 @@ public final class Region {
             touchEntities(p);
             tickBreaking(p);
             broadcastInventory(p);
-            finishPlayerTick(p, handoff);
+            }
+            if (players.get(p.entityId()) != p) continue;
+            if (handoffChunk(p) != null) {
+                // 텔레포트 등으로 다른 region(또는 아무도 없는 곳)에 섰다 → 그 청크 주인에게 넘긴다
+                players.remove(p.entityId());
+                handoff.add(p);
+                continue;
+            }
+            if (p.chunkUntracked()) {
+                // 바닐라 ChunkMap.removeEntity(죽고 20틱 뒤 remove(KILLED) → onDestroyed): 청크 추적에서 빠졌다 — 더 보내지 않고 구독(=플레이어 티켓)을 푼다
+                if (!p.loadedChunks().isEmpty() || p.queuedCenter() != null || !p.pendingChunks().isEmpty()) dropChunkTracking(p);
+            } else {
+                updateChunks(p);
+                sendQueuedChunks(p);
+                loadCornerChunks(p);
+            }
         }
         if (level != null) {   // 플레이어를 뿌리로 둔 승객들(엔티티가 뿌리인 묶음은 엔티티 틱이 이미 돌았다)
             for (Player p : players.values().toArray(new Player[0])) {
@@ -3368,25 +3383,6 @@ public final class Region {
                     inWall, p.inPowderSnowThisTick(), groundNotAir);
         }
         return s;
-    }
-
-    /** 플레이어 틱의 끝: 다른 region 으로 넘기기, 청크 구독·보내기. */
-    private void finishPlayerTick(Player p, List<Player> handoff) {
-        if (players.get(p.entityId()) != p) return;
-        if (handoffChunk(p) != null) {
-            // 텔레포트 등으로 다른 region(또는 아무도 없는 곳)에 섰다 → 그 청크 주인에게 넘긴다
-            players.remove(p.entityId());
-            handoff.add(p);
-            return;
-        }
-        if (p.chunkUntracked()) {
-            // 바닐라 ChunkMap.removeEntity(죽고 20틱 뒤 remove(KILLED) → onDestroyed): 청크 추적에서 빠졌다 — 더 보내지 않고 구독(=플레이어 티켓)을 푼다
-            if (!p.loadedChunks().isEmpty() || p.queuedCenter() != null || !p.pendingChunks().isEmpty()) dropChunkTracking(p);
-        } else {
-            updateChunks(p);
-            sendQueuedChunks(p);
-            loadCornerChunks(p);
-        }
     }
 
     /** 플러그인이 만든 접속자의 틱: 객체의 tick()(docs/compat/plugin-made-player-tick-table-2026-12-23.md) 뒤에 서버가 가진 일(차원 이동·보임)만 한다. */
