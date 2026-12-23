@@ -43,6 +43,13 @@ public final class WorldDifficulty {
     /** 이 월드 level.dat 의 DifficultyLocked. 다른 차원은 늘 거짓(Paper: world_nether level.dat 의 잠금은 아무도 바꾸지 않는다). */
     public boolean locked() { return own != null && own.difficultyLocked; }
 
+    /** 잠금을 바꾼다. 다른 차원은 저장할 곳이 없어 거짓. */
+    public boolean setLocked(boolean locked) {
+        if (own == null) return false;
+        own.difficultyLocked = locked;
+        return true;
+    }
+
     public boolean hardcore() {
         if (own != null) return own.hardcore;
         Boolean h = main.dimensionHardcore.get(dimension);

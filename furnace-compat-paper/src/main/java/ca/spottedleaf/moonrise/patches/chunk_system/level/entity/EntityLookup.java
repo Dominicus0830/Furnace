@@ -5,7 +5,7 @@ import net.minecraft.world.entity.Entity;
 
 /**
  * Paper(Moonrise) 월드 엔티티 찾기 자리(N2b-6 — 플러그인이 쓰는 것만): {@code Level#moonrise$getEntityLookup()}. 청크별 엔티티 묶음
- * ({@link #getChunk})만 있고, 엔티티 넣기({@link #addNewEntity})는 아직 없다.
+ * ({@link #getChunk}), 엔티티 넣기({@link #addNewEntity}), 상자 안 찾기.
  */
 public class EntityLookup implements net.minecraft.world.level.entity.LevelEntityGetter<Entity> {
 
@@ -44,6 +44,49 @@ public class EntityLookup implements net.minecraft.world.level.entity.LevelEntit
      * 같은 UUID 가 이미 있거나 넣기 전에 지웠거나 이미 월드에 있으면 거짓. 스폰 이유·generation 필드는 건드리지 않는다(Paper 와 같다).
      */
     public boolean addNewEntity(Entity entity) { return entity.furnaceAddToWorld(level, null, false); }
+
+    /** Paper: 이 월드의 엔티티 수(부른 때의 스냅샷). */
+    public int getEntityCount() { return level.getWorld().furnaceHandle().entitiesSnapshot().size(); }
+
+    /** Paper: 색인 크기를 늘어놓은 문자열. 서버는 색인 하나라 id·UUID·올라온 수가 같고, 구역 표는 없다(0). */
+    public String getDebugInfo() {
+        int n = getEntityCount();
+        return "count_id:" + n + ",count_uuid:" + n + ",count_accessible:" + n + ",region_count:0";
+    }
+
+    /** Paper: 저장 파일에서 읽은 그 청크의 엔티티를 이벤트 없이 넣는다. 청크 밖에 있는 것은 넣지 않고 알린다. */
+    public void addLegacyChunkEntities(java.util.List<Entity> entities, net.minecraft.world.level.ChunkPos forChunk) { addChunkEntities(entities, forChunk); }
+
+    /** Paper: 월드 생성이 만든 그 청크의 엔티티를 이벤트 없이 넣는다(위와 같다). */
+    public void addWorldGenChunkEntities(java.util.List<Entity> entities, net.minecraft.world.level.ChunkPos forChunk) { addChunkEntities(entities, forChunk); }
+
+    private void addChunkEntities(java.util.List<Entity> entities, net.minecraft.world.level.ChunkPos forChunk) {
+        for (Entity e : entities) {
+            if (e.isPassenger()) continue;   // 탈것을 넣을 때 함께 들어간다
+            if (forChunk != null && !e.chunkPosition().equals(forChunk)) {
+                LOG.warn("Root entity {} is outside of serialized chunk {}", e, forChunk);
+                continue;
+            }
+            var at = e.position();
+            for (Entity rider : e.getIndirectPassengers()) {
+                if (forChunk == null || rider.chunkPosition().equals(forChunk)) continue;
+                LOG.warn("Passenger entity {} is outside of serialized chunk {}", rider, forChunk);
+                rider.setPosRaw(at.x, at.y, at.z);
+            }
+            for (Entity one : e.getSelfAndPassengers().toList()) addNewEntity(one);
+        }
+    }
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(EntityLookup.class);
+
+    /** Paper: 상자와 겹치는, 다른 엔티티가 뚫지 못하는 엔티티(보트·셜커 등 — except 가 부딪힐 수 있는 것). */
+    public void getHardCollidingEntities(Entity except, net.minecraft.world.phys.AABB box, java.util.List<Entity> into,
+                                         java.util.function.Predicate<? super Entity> predicate) {
+        ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.furnaceHardCollidingEntities(level, except, box, e -> {
+            if (predicate == null || predicate.test(e)) into.add(e);
+            return false;
+        });
+    }
 
     // ------------------------------------------------------------------ 상자 안 엔티티 찾기(Paper Level#getEntities·getEntitiesOfClass 몸통이 부른다)
     // 설계 docs/compat/level-shim-roots-design-2026-12-16.md 4.1. 서버 World#entitiesInBoxNow(바닐라 Level.getEntities(null, box) — 충돌 상자가 겹치는 것,

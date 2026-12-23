@@ -1377,6 +1377,7 @@ public final class PlayerVitals {
             }
             return;
         }
+        if (skipDropExperience) death.skipDropExperience();
         this.death = death;
         var ds = outcome.sound();
         if (ds.audible()) onOwnerThread(() -> {   // Paper playDeathSound: 이벤트가 취소되지 않았을 때, 본인을 빼고
@@ -1514,9 +1515,18 @@ public final class PlayerVitals {
     /** 지금 죽어 있는 사망 기록(없으면 null). */
     public Death death() { return death; }
 
+    /** 바닐라 LivingEntity.skipDropExperience: 다음 리스폰까지 죽어도 경험치 구슬을 내지 않는다. */
+    private volatile boolean skipDropExperience;
+
+    public void skipDropExperience() {
+        skipDropExperience = true;
+        var d = death;
+        if (d != null) d.consumed = true;
+    }
+
     public boolean wasExperienceConsumed() {
         var d = death;
-        return d != null && d.consumed;
+        return skipDropExperience || d != null && d.consumed;
     }
 
     /**
@@ -2401,6 +2411,7 @@ public final class PlayerVitals {
      * 게임 모드·스폰 지점·마지막 사망 위치·경험치 씨앗은 유지.
      */
     public synchronized void respawn() {
+        skipDropExperience = false;
         respawnEpoch++;
         boolean keepXp = keepLevelOnRespawn;   // Paper ServerPlayer.reset 은 keepLevel 만 본다(관전자는 죽을 때 keepLevel=true 로 미리 채워진다)
         keepLevelOnRespawn = false;

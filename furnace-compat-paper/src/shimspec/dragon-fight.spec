@@ -33,6 +33,7 @@ ref net.minecraft.world.level.dimension.end.EndDragonFight
   resetSpikeCrystals()V -> @bound
 ref net.minecraft.world.level.dimension.end.EndDragonFight$Data
   DEFAULT
+  CODEC
 ref net.minecraft.world.level.dimension.end.DragonRespawnAnimation
   START
   PREPARING_TO_SUMMON_PILLARS

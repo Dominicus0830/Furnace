@@ -26,10 +26,69 @@ class LevelChunk {
     /** 바닐라: 참이면 저장하지 않는다. Furnace 는 이 필드를 보지 않는다(받기만 한다 — 설계 3.8). */
     public boolean mustNotSave;
 
+    /** Furnace: 플러그인이 직접 만든 청크({@link #furnaceLoose()})의 예약 틱, 저장된 청크의 예약 틱(처음 물을 때 읽는다), 로드된 청크의 보기(처음 물을 때 만든다). */
+    private volatile net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.block.Block> furnaceBlockTicks;
+    private volatile net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.material.Fluid> furnaceFluidTicks;
+    /** Furnace: 월드에 없는 청크의 게임 이벤트 듣는 이(구역 → 목록). */
+    private java.util.Map<Integer, net.minecraft.world.level.gameevent.GameEventListenerRegistry> furnaceListeners;
+    /** Furnace: 직접 만든 청크에 넘긴 마무리 일과 단계. */
+    private PostLoadProcessor furnacePostLoad;
+    private java.util.function.Supplier<net.minecraft.server.level.FullChunkStatus> furnaceFullStatus;
+
+    /** 바닐라: 청크를 월드에 올린 뒤 한 번 하는 일. */
+    @FunctionalInterface
+    public interface PostLoadProcessor {
+        void run(LevelChunk chunk);
+    }
+
+    /** 바닐라 생성자 — 플러그인이 직접 만드는 빈 청크. 서버 청크와 이어지지 않는다({@link FurnaceLooseLevelChunk}). */
+    public LevelChunk(Level level, net.minecraft.world.level.ChunkPos pos) {
+        this(level, pos, UpgradeData.EMPTY, new net.minecraft.world.ticks.LevelChunkTicks<>(), new net.minecraft.world.ticks.LevelChunkTicks<>(), 0L, null, null, null);
+    }
+
+    /** 바닐라 생성자: 넘긴 섹션·예약 틱을 그대로 쥔 청크. */
+    public LevelChunk(Level level, net.minecraft.world.level.ChunkPos pos, UpgradeData upgradeData,
+                      net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.block.Block> blockTicks,
+                      net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.material.Fluid> fluidTicks, long inhabitedTime,
+                      LevelChunkSection[] sections, PostLoadProcessor postLoad, net.minecraft.world.level.levelgen.blending.BlendingData blendingData) {
+        super(pos, upgradeData, level, net.minecraft.server.MinecraftServer.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME),
+                inhabitedTime, sections, blendingData);
+        this.loaded = false;
+        this.level = (net.minecraft.server.level.ServerLevel) level;
+        this.furnaceBlockTicks = blockTicks;
+        this.furnaceFluidTicks = fluidTicks;
+        this.furnacePostLoad = postLoad;
+        this.blockEntities = super.blockEntities;
+        for (var t : net.minecraft.world.level.levelgen.Heightmap.Types.values()) {
+            if (t.keepAfterWorldgen()) heightmaps.put(t, new net.minecraft.world.level.levelgen.Heightmap(this, t));
+        }
+    }
+
+    /** 바닐라 생성자: 생성 중 청크를 다 만든 청크로 옮긴다(섹션·예약 틱·블록 엔티티·구조물·하이트맵·빛). */
+    public LevelChunk(net.minecraft.server.level.ServerLevel level, ProtoChunk from, PostLoadProcessor postLoad) {
+        this(level, from.getPos(), from.upgradeData, from.unpackBlockTicks(), from.unpackFluidTicks(), from.getInhabitedTime(), from.getSections(), postLoad,
+                from.getBlendingData());
+        for (var be : java.util.List.copyOf(from.getBlockEntities().values())) addAndRegisterBlockEntity(be);
+        pendingBlockEntities.putAll(from.getBlockEntityNbts());
+        System.arraycopy(from.postProcessing, 0, postProcessing, 0, postProcessing.length);
+        setAllStarts(from.getAllStarts());
+        setAllReferences(from.getAllReferences());
+        for (var e : from.getHeightmaps()) {
+            if (e.getKey().keepAfterWorldgen()) heightmaps.get(e.getKey()).setRawData(this, e.getKey(), e.getValue().getRawData());
+        }
+        setLightCorrect(from.isLightCorrect());
+        starlight$setBlockNibbles(from.starlight$getBlockNibbles());
+        starlight$setSkyNibbles(from.starlight$getSkyNibbles());
+        starlight$setSkyEmptinessMap(from.starlight$getSkyEmptinessMap());
+        starlight$setBlockEmptinessMap(from.starlight$getBlockEmptinessMap());
+        setUnsaved(true);
+    }
+
     private LevelChunk(Level level, int chunkX, int chunkZ, org.domi.furnace.api.internal.ChunkInternals.ChunkView fixed) {
         super(level.getWorld().furnaceHandle(), chunkX, chunkZ, fixed);
         this.loaded = fixed == null;
         this.level = (net.minecraft.server.level.ServerLevel) level;
+        this.blockEntities = furnaceLiveTable();
     }
 
     /** 호환 모듈 전용: 로드된 청크의 새 보기(로드 여부는 부르는 쪽이 확인한다). 정체성 캐시({@code NmsChunks.loadedChunk})만 부른다. */
@@ -53,6 +112,7 @@ class LevelChunk {
     public BlockState getBlockState(BlockPos pos) {
         int y = pos.getY();
         if (isOutsideBuildHeight(y)) return Blocks.AIR.defaultBlockState();
+        if (furnaceLoose()) return FurnaceLooseLevelChunk.getBlockState(this, pos);
         if (!furnaceMirror.dead() && furnaceOwner()) return NmsChunks.state(furnaceVanillaStateIdAt(pos.getX(), y, pos.getZ()));   // 맞춘 뒤 살아 있는 값
         // 다른 스레드·내린 청크: 바닐라처럼 섹션 배열을 거친다 — 플러그인이 넣은 섹션·자기 쓰기·떼어 낸 내용을 그대로 읽는다(N2b-4)
         LevelChunkSection s = sections[getSectionIndex(y)];
@@ -75,6 +135,7 @@ class LevelChunk {
     public BlockState setBlockState(BlockPos pos, BlockState state, boolean moved, boolean doPlace) {
         int y = pos.getY();
         if (isOutsideBuildHeight(y)) return null;
+        if (furnaceLoose()) return FurnaceLooseLevelChunk.setBlockState(this, pos, state);
         int slot = getSectionIndex(y);
         if (!furnaceMirror.dead() && furnaceOwner()) {
             furnaceMirror.ownerSync(slot);
@@ -103,7 +164,8 @@ class LevelChunk {
      * ThreadOwnershipException({@link org.domi.furnace.compat.nms.NmsOwner}).
      */
     public net.minecraft.server.level.FullChunkStatus getFullStatus() {
-        if (furnaceFixedView != null) return net.minecraft.server.level.FullChunkStatus.FULL;   // 바닐라: 단계를 묻는 자리가 아직 없으면 FULL
+        if (furnaceFullStatus != null) return furnaceFullStatus.get();
+        if (furnaceLoose() || furnaceFixedView != null) return net.minecraft.server.level.FullChunkStatus.FULL;   // 바닐라: 단계를 묻는 자리가 아직 없으면 FULL
         if (furnaceMirror.dead()) return net.minecraft.server.level.FullChunkStatus.INACCESSIBLE;
         var p = getPos();
         int s = org.domi.furnace.compat.nms.NmsOwner.call(furnaceWorld, p.getMinBlockX(), org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, p.getMinBlockZ(), "LevelChunk#getFullStatus",
@@ -123,7 +185,9 @@ class LevelChunk {
      * {@code remove(pos)} 는 {@link #removeBlockEntity} 처럼 그 칸의 블록 엔티티를 청크에서 떼고(지움 표시·틱·게임 이벤트까지 — FAWE 의 신호기 지우기가 뒤이어
      * 리스너·틱을 떼고 지움 필드를 세우는 것과 끝 상태가 같다) 뗀 것을 돌려준다. {@code put} 은 없다(UnsupportedNmsCall — 표에 바로 넣으면 setBlockEntity 의 판정·옛 것 지우기를 건너뛴다. 넣기는 {@link #addAndRegisterBlockEntity}).
      */
-    public final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity> blockEntities = new java.util.AbstractMap<>() {
+    public final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity> blockEntities;
+
+    private java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity> furnaceLiveTable() { return new java.util.AbstractMap<>() {
         @Override
         public java.util.Set<Entry<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity>> entrySet() {
             return java.util.Collections.unmodifiableMap(getBlockEntities()).entrySet();
@@ -146,24 +210,40 @@ class LevelChunk {
         public net.minecraft.world.level.block.entity.BlockEntity put(net.minecraft.core.BlockPos key, net.minecraft.world.level.block.entity.BlockEntity value) {
             throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LevelChunk#blockEntities.put", "putting into the chunk table directly skips the setBlockEntity checks; use addAndRegisterBlockEntity");
         }
-    };
+    }; }
 
     /**
      * 바닐라 getBlockEntities: 이 청크의 블록 엔티티(칸 → 블록 엔티티 보기, 새 표 — 고쳐도 청크에 닿지 않는다). 아무 스레드(다른 스레드는 공개 판 + 자기 쓰기).
      * 보기는 칸·서버 블록 엔티티마다 같은 객체다.
      */
-    public java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity> getBlockEntities() { return furnaceBlockEntities(); }
+    public java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity> getBlockEntities() { return furnaceLoose() ? blockEntities : furnaceBlockEntities(); }
 
     /** 바닐라 getBlockEntity(pos, 종류): IMMEDIATE 는 없고 블록이 블록 엔티티를 가지는 종류면 만든다(바닐라 Level#getBlockEntity 길). */
     public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(net.minecraft.core.BlockPos pos, EntityCreationType type) {
+        if (furnaceLoose()) return FurnaceLooseLevelChunk.getBlockEntity(this, pos, type == EntityCreationType.IMMEDIATE);
         return furnaceBlockEntity(pos, type == EntityCreationType.IMMEDIATE);
     }
+
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(net.minecraft.core.BlockPos pos) { return getBlockEntity(pos, EntityCreationType.CHECK); }
 
     /**
      * 바닐라 removeBlockEntity: 그 칸의 블록 엔티티를 청크에서 떼고 지움 표시, 틱·게임 이벤트에서 뺀다(블록은 그대로, 저장 표시 없음). 주인이 아닌 스레드
      * (FAWE 일꾼)는 거울 일지 — 주인이 다음 맞춤 지점에 그 순서대로 지운다(같은 맞추기에서 들여오는 섹션보다 먼저, Paper 의 FAWE 순서와 같다).
      */
-    public void removeBlockEntity(net.minecraft.core.BlockPos pos) { furnaceRemoveBlockEntity(pos); }
+    public void removeBlockEntity(net.minecraft.core.BlockPos pos) {
+        if (furnaceLoose()) {
+            var be = blockEntities.remove(pos);
+            if (be != null) be.setRemoved();
+            return;
+        }
+        furnaceRemoveBlockEntity(pos);
+    }
+
+    /** 바닐라 clearAllBlockEntities: 모든 블록 엔티티를 떼고 지움 표시한다(블록은 그대로). */
+    public void clearAllBlockEntities() {
+        for (var pos : java.util.List.copyOf(getBlockEntities().keySet())) removeBlockEntity(pos);
+    }
 
     /**
      * 바닐라 private 도우미(Paper 와 같은 이름·서명 — 어댑터가 리플렉션으로 찾아 부른다): 블록 엔티티의 게임 이벤트 청취를 청크에서 뗀다. Furnace 는 블록 엔티티를
@@ -171,7 +251,7 @@ class LevelChunk {
      * 리스너만 떼는 것은 없다(UnsupportedNmsCall).
      */
     private <T extends net.minecraft.world.level.block.entity.BlockEntity> void removeGameEventListener(T blockEntity, net.minecraft.server.level.ServerLevel level) {
-        if (blockEntity.isRemoved() || getBlockEntity(blockEntity.getBlockPos()) != blockEntity) return;
+        if (furnaceLoose() || blockEntity.isRemoved() || getBlockEntity(blockEntity.getBlockPos()) != blockEntity) return;
         throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LevelChunk#removeGameEventListener", "detaching only the game event listener of a block entity that stays in the chunk does not exist");
     }
 
@@ -203,6 +283,11 @@ class LevelChunk {
         }
         blockEntity.setLevel(level);
         blockEntity.clearRemoved();
+        if (furnaceLoose()) {
+            var old = blockEntities.put(at.immutable(), blockEntity);
+            if (old != null && old != blockEntity) old.setRemoved();
+            return;
+        }
         furnaceAddBlockEntity(blockEntity);
     }
 
@@ -216,7 +301,92 @@ class LevelChunk {
 
     /** 바닐라 private 도우미(위와 같은 규칙): 그 칸의 블록 엔티티 틱터를 뗀다. 그 칸에 블록 엔티티가 없으면(이미 뗐다) 할 일이 없다. 붙은 채 틱만 끄는 것은 없다. */
     private void removeBlockEntityTicker(net.minecraft.core.BlockPos pos) {
-        if (getBlockEntity(pos) == null) return;
+        if (furnaceLoose() || getBlockEntity(pos) == null) return;
         throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LevelChunk#removeBlockEntityTicker", "stopping the ticker of a block entity that stays in the chunk does not exist");
+    }
+
+    // ------------------------------------------------------------------ 예약 틱·게임 이벤트·올리기 마무리(2026-12-23)
+
+    private static final String FURNACE_NOT_IN_WORLD = "this chunk object is not a chunk of the world, so the server cannot run its ticks";
+
+    /** 바닐라 getBlockTicks: 이 청크의 블록 예약 틱. 로드된 청크는 서버 큐의 보기({@link org.domi.furnace.compat.nms.NmsChunkTicks}). */
+    public net.minecraft.world.ticks.TickContainerAccess<net.minecraft.world.level.block.Block> getBlockTicks() { return furnaceBlockTicks(); }
+
+    /** 바닐라 getFluidTicks: 이 청크의 유체 예약 틱(위와 같다). */
+    public net.minecraft.world.ticks.TickContainerAccess<net.minecraft.world.level.material.Fluid> getFluidTicks() { return furnaceFluidTicks(); }
+
+    public ChunkAccess.TicksToSave getTicksForSerialization() { return new ChunkAccess.TicksToSave(furnaceBlockTicks(), furnaceFluidTicks()); }
+
+    private net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.block.Block> furnaceBlockTicks() {
+        var t = furnaceBlockTicks;
+        if (t != null) return t;
+        if (furnaceFixedView != null) furnaceReadStoredTicks();
+        else furnaceBlockTicks = new org.domi.furnace.compat.nms.NmsChunkTicks<>(level, getPos(), false);
+        return furnaceBlockTicks;
+    }
+
+    private net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.material.Fluid> furnaceFluidTicks() {
+        var t = furnaceFluidTicks;
+        if (t != null) return t;
+        if (furnaceFixedView != null) furnaceReadStoredTicks();
+        else furnaceFluidTicks = new org.domi.furnace.compat.nms.NmsChunkTicks<>(level, getPos(), true);
+        return furnaceFluidTicks;
+    }
+
+    /** 저장된 청크: 저장 파일의 block_ticks·fluid_ticks 를 바닐라처럼 푼다({@link #unpackTicks} 전까지는 기다리는 예약이다). */
+    private synchronized void furnaceReadStoredTicks() {
+        if (furnaceBlockTicks != null) return;
+        var saved = org.domi.furnace.compat.nms.NmsLevelStorages.storedChunkTag(level, getPos());
+        furnaceFluidTicks = net.minecraft.world.ticks.LevelChunkTicks.load(saved.getList("fluid_ticks", 10), org.domi.furnace.compat.nms.NmsChunkTicks::fluid, getPos());
+        furnaceBlockTicks = net.minecraft.world.ticks.LevelChunkTicks.load(saved.getList("block_ticks", 10), org.domi.furnace.compat.nms.NmsChunkTicks::block, getPos());
+    }
+
+    /** 바닐라 unpackTicks: 저장된 예약의 남은 틱을 게임 시각으로 푼다. 로드된 청크는 서버가 이미 풀었다. */
+    public void unpackTicks(long gameTime) {
+        furnaceBlockTicks().unpack(gameTime);
+        furnaceFluidTicks().unpack(gameTime);
+    }
+
+    /** 바닐라: 이 청크의 예약 묶음을 레벨에 건다. 로드된 청크는 서버가 이미 걸었다. */
+    public void registerTickContainerInLevel(net.minecraft.server.level.ServerLevel level) {
+        if (furnaceLoose() || furnaceFixedView != null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LevelChunk#registerTickContainerInLevel", FURNACE_NOT_IN_WORLD);
+    }
+
+    /** 바닐라: 이 청크의 예약 묶음을 레벨에서 뗀다 — 월드에 없는 청크는 걸린 적이 없다. 로드된 청크의 예약만 멈추는 것은 없다. */
+    public void unregisterTickContainerFromLevel(net.minecraft.server.level.ServerLevel level) {
+        if (furnaceLoose() || furnaceFixedView != null || furnaceMirror.dead()) return;
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LevelChunk#unregisterTickContainerFromLevel", "the scheduled ticks of a loaded chunk cannot be detached from the server");
+    }
+
+    /**
+     * 바닐라 getListenerRegistry(구역 y): 그 구역에서 진동을 듣는 이들. 로드된 청크는 서버 목록의 보기({@link org.domi.furnace.compat.nms.NmsGameEventRegistry})라
+     * 넣으면 진동을 듣는다. 월드에 없는 청크는 자기 목록이다.
+     */
+    public net.minecraft.world.level.gameevent.GameEventListenerRegistry getListenerRegistry(int sectionY) {
+        if (!furnaceLoose() && furnaceFixedView == null) return new org.domi.furnace.compat.nms.NmsGameEventRegistry(level, getPos().x, sectionY, getPos().z);
+        synchronized (this) {
+            if (furnaceListeners == null) furnaceListeners = new java.util.HashMap<>();
+            return furnaceListeners.computeIfAbsent(sectionY, y -> new net.minecraft.world.level.gameevent.EuclideanGameEventListenerRegistry(level, y, this::removeGameEventListenerRegistry));
+        }
+    }
+
+    /** 바닐라 private 도우미: 빈 목록을 치운다. */
+    private synchronized void removeGameEventListenerRegistry(int sectionY) { if (furnaceListeners != null) furnaceListeners.remove(sectionY); }
+
+    /** 바닐라 private 도우미(Paper 와 같은 이름·서명): 블록 엔티티의 게임 이벤트 청취를 건다. 서버가 블록 엔티티를 붙일 때 이미 걸었다. */
+    private <T extends net.minecraft.world.level.block.entity.BlockEntity> void addGameEventListener(T blockEntity, net.minecraft.server.level.ServerLevel level) {}
+
+    /** 바닐라 runPostLoad: 청크를 올린 뒤 한 번 할 일을 한다. 서버 청크는 서버가 이미 했다. */
+    public void runPostLoad() {
+        PostLoadProcessor p = furnacePostLoad;
+        if (p == null) return;
+        p.run(this);
+        furnacePostLoad = null;
+    }
+
+    /** 바닐라 setFullStatus: 단계를 답할 자리를 건다. 서버 청크의 단계는 서버가 정한다. */
+    public void setFullStatus(java.util.function.Supplier<net.minecraft.server.level.FullChunkStatus> status) {
+        if (!furnaceLoose()) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LevelChunk#setFullStatus", "the ticket level of a loaded chunk decides its status");
+        furnaceFullStatus = status;
     }
 }

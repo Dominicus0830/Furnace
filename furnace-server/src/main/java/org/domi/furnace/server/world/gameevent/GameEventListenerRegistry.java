@@ -28,6 +28,14 @@ public final class GameEventListenerRegistry {
 
     public boolean isEmpty() { return listeners.isEmpty(); }
 
+    /** 지금 듣는 이들의 사본(도는 중 빠지기로 한 것은 뺀다). */
+    public List<GameEventListener> snapshot() {
+        List<GameEventListener> out = new ArrayList<>(listeners);
+        out.removeAll(listenersToRemove);
+        out.addAll(listenersToAdd);
+        return out;
+    }
+
     public void register(GameEventListener l) {
         if (processing) listenersToAdd.add(l);
         else listeners.add(l);
