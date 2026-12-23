@@ -768,6 +768,7 @@ F	net/minecraft/server/network/ServerCommonPacketListenerImpl	latency	I	2	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	processedDisconnect	Z	1	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	server	Lnet/minecraft/server/MinecraftServer;	20	-
 C	net/minecraft/server/network/ServerConnectionListener	33	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/server/network/ServerConnectionListener	server	Lnet/minecraft/server/MinecraftServer;	16	-
 C	net/minecraft/server/network/ServerGamePacketListenerImpl	33	net/minecraft/server/network/ServerCommonPacketListenerImpl	net/minecraft/network/protocol/game/ServerGamePacketListener,net/minecraft/server/network/ServerPlayerConnection,net/minecraft/network/TickablePacketListener	-	-	paper-server-1.21.1
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
 C	net/minecraft/server/network/ServerPlayerConnection	1537	java/lang/Object	-	-	-	paper-server-1.21.1
