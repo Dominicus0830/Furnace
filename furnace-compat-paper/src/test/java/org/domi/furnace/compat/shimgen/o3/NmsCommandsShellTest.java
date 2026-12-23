@@ -16,8 +16,24 @@ class NmsCommandsShellTest {
 
     private interface Body { void run(Class<?> probe) throws Exception; }
 
+    /** 서버처럼 Brigadier {@code CommandNode} 에 Paper 가 더한 멤버를 넣어 올린다. */
+    private static final class Patched extends URLClassLoader {
+        Patched(URL[] urls) { super("shim", urls, ClassLoader.getPlatformClassLoader()); }
+
+        @Override
+        protected Class<?> findClass(String name) throws ClassNotFoundException {
+            if (!name.equals("com.mojang.brigadier.tree.CommandNode")) return super.findClass(name);
+            try (var in = getResourceAsStream(name.replace('.', '/') + ".class")) {
+                byte[] b = new org.domi.furnace.compat.command.BrigadierPatch().apply(in.readAllBytes());
+                return defineClass(name, b, 0, b.length);
+            } catch (java.io.IOException e) {
+                throw new ClassNotFoundException(name, e);
+            }
+        }
+    }
+
     private static void withProbe(Body body) throws Exception {
-        try (URLClassLoader shim = new URLClassLoader("shim", ShimLoaderUrls.urls().toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
+        try (URLClassLoader shim = new Patched(ShimLoaderUrls.urls().toArray(URL[]::new))) {
             Class<?> p = Class.forName(ShimNmsCommandsProbe.class.getName(), true, shim);
             ClassLoader old = Thread.currentThread().getContextClassLoader();
             Thread.currentThread().setContextClassLoader(shim);
@@ -60,6 +76,14 @@ class NmsCommandsShellTest {
             assertEquals("profile=[Ana];profiles=[Ana];profileErr=Unknown selector type '@x' at position 1: @<--[HERE];dimension=world;message=hi Ana and a@b"
                     + ";anchor=EYES;anchorErr=Invalid entity anchor position nose at position 0: <--[HERE];time=72000,30;timeErr=Invalid unit at position 2: 5x<--[HERE]"
                     + ";timeMin=The tick count must not be less than 100, found 1 at position 2: 1t<--[HERE];style=true,false", p.getMethod("arguments").invoke(null));
+        });
+    }
+
+    @Test
+    void paperPrivateCommandBodiesRun() throws Exception {
+        withProbe(p -> {
+            p.getMethod("join", String.class).invoke(null, "Ana");
+            assertEquals("filled=true;unknown=true;null='';found=1;found=2", p.getMethod("internals").invoke(null));
         });
     }
 }

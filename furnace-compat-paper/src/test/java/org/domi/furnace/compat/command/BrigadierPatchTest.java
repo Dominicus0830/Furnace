@@ -37,6 +37,7 @@ class BrigadierPatchTest {
         }.define();
         Object instance = node.getConstructor().newInstance();
         node.getMethod("removeCommand", String.class).invoke(instance, "a");
+        assertEquals(node, node.getField("clientNode").getType(), "Paper 의 clientNode 필드");
         assertEquals(Set.of("b", "argument:b"), node.getMethod("names").invoke(instance));
         assertEquals(patched.length, new BrigadierPatch().apply(patched).length, "이미 있으면 다시 넣지 않는다");
     }
