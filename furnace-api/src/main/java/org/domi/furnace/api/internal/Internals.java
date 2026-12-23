@@ -375,7 +375,18 @@ public interface Internals {
         void pending(boolean value);
         long challenge();
         void challenge(long value);
+        /** 닫는 중인가(Paper closed)와 그 시각(closedListenerTime). */
+        boolean closed();
+        void closed(boolean value);
+        long closedTime();
+        void closedTime(long millis);
     }
+
+    /** 그 연결이 순간이동 확인을 기다리는 중인가. */
+    default boolean awaitingTeleport(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("awaitingTeleport"); }
+
+    /** 바닐라·Paper {@code checkLimit}: 그 시각의 사용 요청을 받아도 되는가. 서버 연결이 없으면 참. */
+    default boolean allowUse(org.domi.furnace.api.entity.Player player, long millis) { throw new UnsupportedOperationException("allowUse"); }
 
     /** <b>호환 어댑터 전용</b>: 플레이어 지연(밀리초)을 바로 정한다(바닐라 접속 처리기 latency 칸 쓰기 — 탭 목록 지연 갱신이 이 값을 보낸다). */
     default void setLatency(org.domi.furnace.api.entity.Player player, int millis) { throw new UnsupportedOperationException("setLatency"); }

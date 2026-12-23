@@ -6,3 +6,6 @@ ref net.minecraft.network.DisconnectionDetails
 ref net.minecraft.network.PacketSendListener
   onSuccess
   onFailure
+# 표지판 글(2026-12-23): ServerGamePacketListenerImpl#updateSignText 의 인자
+ref net.minecraft.server.network.FilteredText
+  raw()Ljava/lang/String;

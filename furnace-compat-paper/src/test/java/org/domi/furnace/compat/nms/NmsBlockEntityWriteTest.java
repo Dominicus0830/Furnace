@@ -156,7 +156,16 @@ class NmsBlockEntityWriteTest {
         }
     }
 
-    static boolean hasDiamonds(String save) { return save != null && hasDiamonds(TagParser.parseTag(save)); }
+    /** {@code TagParser.parseTag} — 검사 예외를 시험 실패로. */
+    static net.minecraft.nbt.CompoundTag snbt(String text) {
+        try {
+            return TagParser.parseTag(text);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new AssertionError(text, e);
+        }
+    }
+
+    static boolean hasDiamonds(String save) { return save != null && hasDiamonds(snbt(save)); }
 
     static boolean hasDiamonds(CompoundTag tag) {
         ListTag items = tag.getList("Items", 10);
@@ -186,7 +195,7 @@ class NmsBlockEntityWriteTest {
         onRun(p, () -> {
             region(p).level().setBlock(new org.domi.furnace.server.block.Pos(p.getX(), p.getY(), p.getZ()), Blocks.CHEST.defaultBlockState().furnaceStateId(), 3);
             var sb = col(p).blockEntityAt(p.getX(), p.getY(), p.getZ());
-            sb.loadWithBukkitValues(org.domi.furnace.server.plugin.ApiNbt.toServer(TagParser.parseTag(ITEMS).furnace()));
+            sb.loadWithBukkitValues(org.domi.furnace.server.plugin.ApiNbt.toServer(snbt(ITEMS).furnace()));
         });
         assertTrue(hasDiamonds(serverSave(p)), "준비: 서버 상자에 다이아몬드");
         server.tick(1);   // 다른 스레드는 주인이 틱 끝에 낸 공개 판을 읽는다(N2b-3)
@@ -324,7 +333,7 @@ class NmsBlockEntityWriteTest {
             assertTrue(NmsArrays.compareAndSet(OBJ, c.getSections(), si, existing, fresh));
             BlockEntity be = c.getBlockEntity(p, LevelChunk.EntityCreationType.IMMEDIATE);
             assertTrue(be instanceof ChestBlockEntity);
-            be.loadWithComponents(TagParser.parseTag(ITEMS), reg);
+            be.loadWithComponents(snbt(ITEMS), reg);
             assertSame(be, c.getBlockEntity(p), "자기 만들기는 바로 보인다");
             return be;
         });
@@ -349,7 +358,7 @@ class NmsBlockEntityWriteTest {
                 var fresh = freshWith(existing, p.getX() & 15, p.getY() & 15, p.getZ() & 15, Blocks.CHEST.defaultBlockState());
                 assertTrue(NmsArrays.compareAndSet(OBJ, c.getSections(), si, existing, fresh));
                 BlockEntity be = c.getBlockEntity(p, LevelChunk.EntityCreationType.IMMEDIATE);
-                be.loadWithComponents(TagParser.parseTag(ITEMS), reg);
+                be.loadWithComponents(snbt(ITEMS), reg);
             });
             assertNotNull(c.getBlockEntity(p), "주인: 맞춘 뒤 상자");   // 주인 맞춤(들여오기 → 미룬 만들기·싣기), 틱 끝 공개는 없다
         });
@@ -364,7 +373,7 @@ class NmsBlockEntityWriteTest {
         BlockPos p = at(2, 1, 5, 5);
         onRun(p, () -> {
             level.setBlock(p, Blocks.SPAWNER.defaultBlockState(), 3);
-            level.getBlockEntity(p).loadWithComponents(TagParser.parseTag("{SpawnData:{entity:{id:\"minecraft:zombie\"}}}"), reg);
+            level.getBlockEntity(p).loadWithComponents(snbt("{SpawnData:{entity:{id:\"minecraft:zombie\"}}}"), reg);
         });
         server.tick(1);
         CompoundTag stored = offThread(() -> {
@@ -379,7 +388,7 @@ class NmsBlockEntityWriteTest {
 
         onRun(p, () -> level.getBlockEntity(p).loadWithComponents(stored, reg));   // //undo·//paste 의 동기 작업
         String saved = serverSave(p);
-        assertEquals("minecraft:zombie", TagParser.parseTag(saved).getCompound("SpawnData").getCompound("entity").getString("id"), saved);
+        assertEquals("minecraft:zombie", snbt(saved).getCompound("SpawnData").getCompound("entity").getString("id"), saved);
     }
 
     /** 작업 스레드가 지운 타일들의 저장은 첫 하나만 주인을 기다린다 — 주인이 지우기를 재생하며 지운 것마다 꼴을 떠 둔다(검토 위험 1). */
@@ -618,7 +627,7 @@ class NmsBlockEntityWriteTest {
             assertTrue(NmsArrays.compareAndSet(OBJ, c.getSections(), si, existing, fresh));
             BlockEntity be = c.getBlockEntity(p, LevelChunk.EntityCreationType.IMMEDIATE);
             assertTrue(be instanceof ChestBlockEntity);
-            be.loadWithComponents(TagParser.parseTag(ITEMS), reg);
+            be.loadWithComponents(snbt(ITEMS), reg);
         }));
         eventually("주인이 상자 블록 엔티티를 만든다", () -> serverBe(p) != null);
         assertEquals("minecraft:chest", serverBe(p).type());
@@ -640,7 +649,7 @@ class NmsBlockEntityWriteTest {
                 c.removeBlockEntity(p);
                 BlockEntity nv = c.getBlockEntity(p, LevelChunk.EntityCreationType.IMMEDIATE);
                 assertNotNull(nv);
-                nv.loadWithComponents(TagParser.parseTag("{Items:[{Slot:0b,id:\"minecraft:emerald\",count:3}]}"), reg);
+                nv.loadWithComponents(snbt("{Items:[{Slot:0b,id:\"minecraft:emerald\",count:3}]}"), reg);
                 created.set(nv);
             });
             c.furnaceBindViews();   // = 맞춤과 공개 사이에 일지가 들어온 뒤의 공개
@@ -648,7 +657,7 @@ class NmsBlockEntityWriteTest {
         });
         eventually("새 서버 상자에 새 내용", () -> {
             String saved = serverSave(p);
-            return saved != null && TagParser.parseTag(saved).getList("Items", 10).getCompound(0).getString("id").equals("minecraft:emerald");
+            return saved != null && snbt(saved).getList("Items", 10).getCompound(0).getString("id").equals("minecraft:emerald");
         });
         assertSame(serverBe(p), created.get().furnaceHandle());
         assertFalse(created.get().isRemoved());
@@ -699,7 +708,7 @@ class NmsBlockEntityWriteTest {
         BlockPos p = at(0, 0, 9, 9);
         var chest = new ChestBlockEntity(p, Blocks.CHEST.defaultBlockState());
         assertFalse(hasDiamonds(chest.saveWithId(reg)));
-        chest.loadWithComponents(TagParser.parseTag(ITEMS), reg);
+        chest.loadWithComponents(snbt(ITEMS), reg);
         CompoundTag t = chest.saveWithId(reg);
         assertTrue(hasDiamonds(t));
         assertEquals("minecraft:chest", t.getString("id"));

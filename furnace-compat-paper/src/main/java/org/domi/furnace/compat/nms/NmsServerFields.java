@@ -48,6 +48,22 @@ public final class NmsServerFields {
 
     public static void keepAlivePending(ServerCommonPacketListenerImpl self, boolean value) { keepAlive(self).pending(value); }
 
+    /** {@code closed}·{@code closedListenerTime}: 닫는 중 — 서버 keep-alive 가 새 것을 보내지 않고 15초 뒤 끊는다. */
+    public static boolean closed(ServerCommonPacketListenerImpl self) { return keepAlive(self).closed(); }
+
+    public static void closed(ServerCommonPacketListenerImpl self, boolean value) { keepAlive(self).closed(value); }
+
+    public static long closedListenerTime(ServerCommonPacketListenerImpl self) { return keepAlive(self).closedTime(); }
+
+    public static void closedListenerTime(ServerCommonPacketListenerImpl self, long value) { keepAlive(self).closedTime(value); }
+
+    /** 접속자 지연 갱신까지 센 틱(바닐라 PlayerList.tick 의 수). 서버는 스스로 보내고, 이 수는 플러그인이 tick() 을 부를 때만 센다. */
+    private static int sendAllPlayerInfoIn;
+
+    public static int sendAllPlayerInfoIn(net.minecraft.server.players.PlayerList self) { return sendAllPlayerInfoIn; }
+
+    public static void sendAllPlayerInfoIn(net.minecraft.server.players.PlayerList self, int value) { sendAllPlayerInfoIn = value; }
+
     /** {@code ServerCommonPacketListenerImpl.keepAliveChallenge}: 기다리는 답의 값(이 값과 같은 답만 받는다). */
     public static long keepAliveChallenge(ServerCommonPacketListenerImpl self) { return keepAlive(self).challenge(); }
 

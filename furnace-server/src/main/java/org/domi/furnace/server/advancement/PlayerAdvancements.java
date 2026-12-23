@@ -129,28 +129,58 @@ public final class PlayerAdvancements {
         }
         if (opened != null) {
             try (Reader r = opened) {
-                JsonObject root = JsonParser.parseReader(r).getAsJsonObject();
-                List<Map.Entry<ResourceId, AdvancementProgress>> loaded = new ArrayList<>();
-                for (var e : root.entrySet()) {
-                    if (e.getKey().equals("DataVersion")) continue;
-                    loaded.add(Map.entry(ResourceId.parse(e.getKey()), readProgress(e.getValue().getAsJsonObject())));
-                }
-                loaded.sort(Map.Entry.comparingByValue());   // 바닐라 Data.forEachEntry: 처음 달성 시각 순(안정 정렬)
-                for (var e : loaded) {
-                    Advancement a = manager.get(e.getKey());
-                    if (a == null) {
-                        log.warn("Ignored advancement '{}' in progress file {} - it doesn't exist anymore?", e.getKey(), file);
-                        continue;
-                    }
-                    startProgress(a, e.getValue());
-                    progressChanged.add(a.id());
-                    markForVisibilityUpdate(a);
-                }
+                applyEntries(JsonParser.parseReader(r).getAsJsonObject());
             } catch (IOException | RuntimeException e) {
                 log.error("Couldn't parse player advancements in {}", file, e);
             }
         }
         for (Advancement a : manager.all()) registerListeners(a);
+    }
+
+    /** 바닐라 applyFrom: 과제마다 진행을 바꿔 넣는다(보상·알림·이벤트 없음). 리스너는 건드리지 않고 바꾼 과제들을 돌려준다. */
+    private List<Advancement> applyEntries(JsonObject root) {
+        List<Map.Entry<ResourceId, AdvancementProgress>> loaded = new ArrayList<>();
+        for (var e : root.entrySet()) {
+            if (e.getKey().equals("DataVersion")) continue;
+            loaded.add(Map.entry(ResourceId.parse(e.getKey()), readProgress(e.getValue().getAsJsonObject())));
+        }
+        loaded.sort(Map.Entry.comparingByValue());   // 바닐라 Data.forEachEntry: 처음 달성 시각 순(안정 정렬)
+        List<Advancement> applied = new ArrayList<>();
+        for (var e : loaded) {
+            Advancement a = manager.get(e.getKey());
+            if (a == null) {
+                log.warn("Ignored advancement '{}' in progress file {} - it doesn't exist anymore?", e.getKey(), file);
+                continue;
+            }
+            startProgress(a, e.getValue());
+            progressChanged.add(a.id());
+            markForVisibilityUpdate(a);
+            applied.add(a);
+        }
+        return applied;
+    }
+
+    /** 호환 계층: {@link #progressJson} 모양의 진행을 덮어 넣고 그 과제들의 리스너를 다시 맞춘다. */
+    public synchronized void applyJson(String json) {
+        for (Advancement a : applyEntries(JsonParser.parseString(json).getAsJsonObject())) {
+            unregisterListeners(a);
+            registerListeners(a);
+        }
+    }
+
+    /** 호환 계층(바닐라 asData): 하나라도 이룬 진행의 파일 모양(DataVersion 없음). */
+    public synchronized String progressJson() { return GSON.toJson(toJson()); }
+
+    public synchronized void markVisibility(ResourceId id) {
+        Advancement a = manager.get(id);
+        if (a != null) markForVisibilityUpdate(a);
+    }
+
+    /** 지금 클라이언트에 보이는 과제 id 의 사본. */
+    public synchronized java.util.Set<String> visibleIds() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (ResourceId id : visible) out.add(id.toString());
+        return out;
     }
 
     private static AdvancementProgress readProgress(JsonObject o) {
@@ -164,8 +194,7 @@ public final class PlayerAdvancements {
         return new AdvancementProgress(new HashMap<>(tmp));   // 바닐라: Collectors.toMap 다음 복사 생성자
     }
 
-    /** 바닐라 save — 하나라도 달성한 것만, progress 순서로, 마지막에 DataVersion. */
-    public synchronized void save() {
+    private JsonObject toJson() {
         JsonObject root = new JsonObject();
         for (var e : progress.entrySet()) {
             AdvancementProgress p = e.getValue();
@@ -179,6 +208,12 @@ public final class PlayerAdvancements {
             o.addProperty("done", p.isDone());
             root.add(e.getKey().toString(), o);
         }
+        return root;
+    }
+
+    /** 바닐라 save — 하나라도 달성한 것만, progress 순서로, 마지막에 DataVersion. */
+    public synchronized void save() {
+        JsonObject root = toJson();
         root.addProperty("DataVersion", DATA_VERSION);
         if (backend != null) {
             if (loadFailed) return;   // 읽지 못한 진행을 빈 것으로 덮지 않는다

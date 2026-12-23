@@ -114,7 +114,7 @@ class NmsValueShimsTest {
     }
 
     @Test
-    void nbtTreeConvertsAndReadsLikeVanilla() {
+    void nbtTreeConvertsAndReadsLikeVanilla() throws Exception {
         CompoundTag t = new CompoundTag();
         t.putInt("n", 7);
         t.putString("s", "hi");
@@ -160,7 +160,7 @@ class NmsValueShimsTest {
         assertEquals(7, parsed.getInt("n"));
         assertEquals("hi", parsed.getString("s"));
         assertEquals(1.5, parsed.getCompound("c").getDouble("d"));
-        assertThrows(UnsupportedNmsCall.class, () -> TagParser.parseTag("{n:"));
+        assertThrows(com.mojang.brigadier.exceptions.CommandSyntaxException.class, () -> TagParser.parseTag("{n:"));
     }
 
     @Test
