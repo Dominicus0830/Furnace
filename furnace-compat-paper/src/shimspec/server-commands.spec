@@ -166,6 +166,8 @@ class net.minecraft.server.network.ServerCommonPacketListenerImpl
   keepAliveChallenge:J => org.domi.furnace.compat.nms.NmsServerFields.keepAliveChallenge port write
   latency:I => org.domi.furnace.compat.nms.NmsServerFields.listenerLatency port write
 class net.minecraft.server.network.ServerConnectionListener
+  # 연결 수신기의 서버(2026-12-23): 서버 객체는 하나
+  server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.connectionListenerServer pure
 class net.minecraft.server.network.ServerGamePacketListenerImpl
   # 채팅 서명(2026-12-23, docs/compat/player-lifecycle-chat-signing-2026-12-23.md): 서버 값을 보는 하위 클래스. 바꾸는 일은 손 몸통(resetPlayerChatState)이 서버에 맡긴다
   chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsChatSigning.session read=any
