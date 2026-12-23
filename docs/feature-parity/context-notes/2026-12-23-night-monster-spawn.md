@@ -6,3 +6,4 @@
 - `Mob.getLightLevelDependentMagicValue` 는 차원의 기본 밝기(네더 0.1)를 빠뜨렸다.
 - 고친 방법: 모두 `BlockLevel.getPathfindingCostFromLightLevels`·`getLightLevelDependentMagicValue` 하나를 부른다. 식을 다시 베껴 쓰지 말 것.
 - 못 잡았던 까닭: 스폰 시험의 어두운 레벨이 밝기 0 이었다. `NaturalSpawnerTest.walkTargetValueFollowsVanillaLightCurve` 가 0~15 를 모두 본다.
+- 실제 서버 비교(평지, 한밤, 크리에이티브 봇 한 명, 48초 뒤 좀비·스켈레톤·크리퍼·거미 합): 바닐라 1.21.1 64마리, 고치기 전 Furnace 0마리, 고친 뒤 67마리. 동굴 거미 생성기: 바닐라 2, 고치기 전 0, 고친 뒤 3.
