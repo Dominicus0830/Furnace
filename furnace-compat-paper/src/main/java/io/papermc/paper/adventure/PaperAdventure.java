@@ -78,6 +78,25 @@ public final class PaperAdventure {
         return asVanilla(key);
     }
 
+    private static final java.util.Map<java.util.Locale, com.mojang.serialization.Codec<Component>> LOCALIZED_CODECS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Paper: adventure 글의 코덱. 언어가 있으면 부호화할 때 그 언어로 번역한다(읽을 때는 그대로). */
+    public static com.mojang.serialization.Codec<Component> localizedCodec(final java.util.Locale locale) {
+        final com.mojang.serialization.Codec<Component> plain = net.minecraft.network.chat.ComponentSerialization.CODEC
+                .xmap(PaperAdventure::asAdventure, PaperAdventure::asVanilla);
+        if (locale == null) return plain;
+        return LOCALIZED_CODECS.computeIfAbsent(locale, key -> plain.xmap(java.util.function.Function.identity(),
+                component -> net.kyori.adventure.translation.GlobalTranslator.render(component, key)));
+    }
+
+    /** Paper: 전역 번역기에 번역이 하나라도 있는가(번역 원본이 알 수 없다고 하면 있다고 본다). */
+    public static boolean hasAnyTranslations() {
+        for (var translator : net.kyori.adventure.translation.GlobalTranslator.translator().sources()) {
+            if (translator.hasAnyTranslations().toBooleanOrElse(true)) return true;
+        }
+        return false;
+    }
+
     /** null 은 빈 글. 글은 JSON 을 거쳐 옮긴다(AdventureBridge). Paper 는 거울 감싸개(AdventureComponent)로 늦게 옮기지만 값은 같다. */
     public static Component asAdventure(final net.minecraft.network.chat.Component component) {
         return component == null ? Component.empty() : org.domi.furnace.compat.paper.AdventureBridge.component(net.minecraft.network.chat.Component.furnace(component));

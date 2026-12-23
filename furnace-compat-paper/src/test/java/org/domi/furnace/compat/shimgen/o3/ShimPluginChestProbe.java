@@ -194,6 +194,35 @@ public final class ShimPluginChestProbe {
             }
             t.sendPacket(0x0F, b -> Types.writeVarInt(b, fid));
             server.tick(2);
+
+            // 4) 바닐라 클래스 그대로 만든 제작대 창: 닫으면 재료 칸의 아이템이 돌아온다(Paper removed)
+            int cid = sp.nextContainerCounter();
+            // 자리가 있는 접근(없으면 Paper 도 돌려주지 않는다)
+            Class<?> access = Class.forName("net.minecraft.world.inventory.ContainerLevelAccess");
+            Object here = access.getMethod("create", net.minecraft.world.level.Level.class, net.minecraft.core.BlockPos.class)
+                    .invoke(null, sp.level(), sp.blockPosition());
+            // 제작대 블록이 없으면 stillValid 가 false 라 서버가 곧바로 닫는다
+            p.getLocation().getBlock().setType(Material.CRAFTING_TABLE);
+            AbstractContainerMenu crafting = (AbstractContainerMenu) Class.forName("net.minecraft.world.inventory.CraftingMenu")
+                    .getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class, access)
+                    .newInstance(cid, sp.getInventory(), here);
+            FieldRedirects.set$Player$containerMenu(sp, crafting);
+            sp.initMenu(crafting);
+            server.tick(1);
+            // 시험 서버에는 데이터팩이 없어 조합표를 찾을 수 없다 — 칸 바뀜을 건너뛰고 재료만 놓는다
+            Object grid = crafting.getSlot(1).container;
+            @SuppressWarnings("unchecked")
+            java.util.List<ItemStack> contents = (java.util.List<ItemStack>) grid.getClass().getMethod("getContents").invoke(grid);
+            contents.set(0, new ItemStack(Items.EMERALD, 7));
+            crafting.setCarried(new ItemStack(Items.DIAMOND, 2));
+            server.tick(1);
+            t.sendPacket(0x0F, b -> Types.writeVarInt(b, cid));
+            server.tick(2);
+            check(out, "crafting input returned", true, p.getInventory().contains(Material.EMERALD, 7));
+            check(out, "crafting input not duplicated", 7, p.getInventory().all(Material.EMERALD).values().stream()
+                    .mapToInt(org.bukkit.inventory.ItemStack::getAmount).sum());
+            check(out, "cursor returned once", 2, p.getInventory().all(Material.DIAMOND).values().stream()
+                    .mapToInt(org.bukkit.inventory.ItemStack::getAmount).sum());
             t.close();
         } finally {
             server.close();

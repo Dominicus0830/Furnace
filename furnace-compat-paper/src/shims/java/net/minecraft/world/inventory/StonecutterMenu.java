@@ -10,4 +10,6 @@ class StonecutterMenu {
     public boolean furnaceView$isValidRecipeIndex(int index) {
         return index >= 0 && index < (int) org.domi.furnace.compat.nms.NmsMenuCalls.call(this, "getNumRecipes");
     }
+
+    public void furnaceView$removed(net.minecraft.world.entity.player.Player player) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.StonecutterMenu$removed(this, player); }
 }

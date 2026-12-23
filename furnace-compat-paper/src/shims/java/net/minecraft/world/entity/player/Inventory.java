@@ -186,6 +186,22 @@ class Inventory {
     public ItemStack getArmor(int index) { return armor.get(index); }
 
     /** 바닐라 add(ItemStack): 합치고 빈 칸에 넣는다. 다 못 넣으면 스택에 나머지 개수만 남고 거짓(하나라도 들어갔으면 참 — 크리에이티브면 아무것도 못 넣어도 참). */
+    /**
+     * 바닐라 {@code addResource(slot, stack)}(Paper {@code add(int, ItemStack)}·{@code placeItemBackInInventory} 가 부른다). 바닐라는 빈 칸에 0개짜리
+     * 사본을 넣고 그 객체를 늘리지만, 서버 칸에 잇는 저장소는 0개를 빈 칸으로 받아 늘린 것이 사라진다 — 빈 칸에는 개수를 채워 한 번에 쓴다.
+     */
+    private int addResource(int slot, ItemStack stack) {
+        int count = stack.getCount();
+        ItemStack item = getItem(slot);
+        boolean empty = item.isEmpty();
+        int room = empty ? Math.min(getMaxStackSize(), stack.getMaxStackSize()) : Math.min(getMaxStackSize(), item.getMaxStackSize()) - item.getCount();
+        int moved = Math.min(count, room);
+        if (moved <= 0) return count;
+        if (empty) setItem(slot, stack.copyWithCount(moved));
+        else item.grow(moved);
+        return count - moved;
+    }
+
     public boolean add(ItemStack stack) {
         sync();
         if (stack.isEmpty()) return false;

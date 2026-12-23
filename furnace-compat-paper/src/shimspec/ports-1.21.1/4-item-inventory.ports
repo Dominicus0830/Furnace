@@ -78,7 +78,7 @@ class net.minecraft.world.item.enchantment.EnchantmentHelper = item.EnchantTools
 class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu
   removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
 class net.minecraft.world.inventory.LecternMenu = menu.LecternMenu kind=menu
-  clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z -> clickMenuButton check=menu
+  clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z -> clickMenuButton check=menu hand
 class net.minecraft.world.inventory.LoomMenu = menu.LoomMenu kind=menu
   clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z -> clickMenuButton check=menu
 class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=menu
@@ -86,21 +86,21 @@ class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=
 class net.minecraft.world.inventory.EnchantmentMenu = menu.EnchantmentMenu kind=menu
   clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z -> clickMenuButton check=menu
 class net.minecraft.world.inventory.CraftingMenu = menu.CraftingMenu kind=menu
-  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu hand
 class net.minecraft.world.inventory.BeaconMenu = menu.BeaconMenu kind=menu
-  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu hand
 class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
-  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu hand
 class net.minecraft.world.inventory.CartographyTableMenu = menu.CartographyMenu kind=menu
-  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu hand
 class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=menu
-  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu hand
 class net.minecraft.world.inventory.GrindstoneMenu = menu.GrindstoneMenu kind=menu
-  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu hand
 class net.minecraft.world.inventory.LoomMenu = menu.LoomMenu kind=menu
-  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu hand
 class net.minecraft.world.inventory.EnchantmentMenu = menu.EnchantmentMenu kind=menu
-  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu hand
 class net.minecraft.world.inventory.ItemCombinerMenu = menu.ItemCombinerMenu kind=menu
   removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
 class net.minecraft.world.inventory.SmithingMenu = menu.SmithingMenu kind=menu
