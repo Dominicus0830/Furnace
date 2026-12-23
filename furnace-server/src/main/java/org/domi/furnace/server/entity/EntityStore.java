@@ -37,7 +37,21 @@ public final class EntityStore {
      * 경계 상자도 나란히 들고 있어(엔티티가 상자를 바꿀 때마다 고친다) 상자 조회가 겹치는 엔티티의 객체만 만진다.
      * 붐비는 구역은 1칸 너비 기둥 16×16 으로 나눈 색인을 더 둔다({@link #near}) — 한 구역에 수천이 몰려 서로를 훑으면 전부 견주기가 n² 이 된다. 찾은 것은 자리 번호로 정렬해 순서를 지킨다.
      */
-    static final class Section {
+    public static final class Section {
+        /** 이 구역의 청크 열. */
+        final int cx, cz;
+        /** 플레이어 칸({@link #trackSlot})마다 "이 구역의 추적 엔티티를 그 플레이어가" 모두 봄·하나도 안 봄·섞임. 0 은 모름(다시 봐야 한다). */
+        private byte[] seen = EMPTY_SEEN;
+        /** 마지막 전체 판정 때 든 추적기 거리의 최소·최대. */
+        private int minRange, maxRange;
+        /** 판정 한 번 동안의 집계. */
+        private int passSeen, passUnseen, passMin, passMax;
+
+        Section(long key) {
+            cx = (int) (key >> 42);
+            cz = (int) (key << 22 >> 42);
+        }
+
         /** 넣은 순서. 빠진 자리는 null(위치는 NaN — 어떤 거리 비교에도 걸리지 않는다). [0, size) 만 본다. */
         Entity[] all = new Entity[8];
         private double[] xs = new double[8], ys = new double[8], zs = new double[8];
@@ -58,6 +72,7 @@ public final class EntityStore {
             if (size == all.length) makeRoom();
             put(size++, e);
             live++;
+            forgetSeen();
             if (e instanceof EnderDragon) dragons++;
             for (int i = 0; i < classes.length; i++) if (classes[i].isInstance(e)) lists[i].add(e);
         }
@@ -121,6 +136,7 @@ public final class EntityStore {
             xs[i] = Double.NaN;
             x0[i] = Double.NaN;
             live--;
+            forgetSeen();
             if (indexed) unlink(i);
             if (live == 0) {
                 size = 0;
@@ -143,6 +159,59 @@ public final class EntityStore {
                 else hi = mid - 1;
             }
             list.remove(e);
+        }
+
+        // ---- 플레이어별 보임 기억(ChunkLevel.playerMovedCandidates)
+
+        private void forgetSeen() { if (seen.length != 0) java.util.Arrays.fill(seen, (byte) 0); }
+
+        private void forgetSeen(int slot) { if (slot < seen.length) seen[slot] = 0; }
+
+        /**
+         * 이 플레이어에 대해 구역 안 모든 엔티티의 updatePlayer 가 아무것도 바꾸지 않는 것이 확실한가. 지난 판정에서 모두 보였고 구역 네 귀퉁이가
+         * 여전히 추적 거리 안이면(청크도 받아 둔 채면) 모두 그대로 보이고, 하나도 안 보였고 가장 가까운 점이 거리 밖이면 모두 그대로 안 보인다.
+         * 엔티티가 들고 나거나 구역을 넘거나 추적 거리·보이기 규칙·보는 사람이 바뀌면 기억이 지워지므로 이 셋만 보면 된다.
+         */
+        public boolean unchangedFor(int slot, double px, double pz, int viewBlocks, java.util.function.BooleanSupplier chunkTracked) {
+            byte s = slot < seen.length ? seen[slot] : 0;
+            if (s == ALL_SEEN) {
+                double dx = Math.max(Math.abs(px - (cx << 4)), Math.abs(px - ((cx << 4) + 16)));
+                double dz = Math.max(Math.abs(pz - (cz << 4)), Math.abs(pz - ((cz << 4) + 16)));
+                double r = Math.min(minRange, viewBlocks);
+                return dx * dx + dz * dz <= r * r && chunkTracked.getAsBoolean();
+            }
+            if (s == NONE_SEEN) {
+                double dx = Math.max(0.0, Math.max((cx << 4) - px, px - ((cx << 4) + 16)));
+                double dz = Math.max(0.0, Math.max((cz << 4) - pz, pz - ((cz << 4) + 16)));
+                double r = Math.min(maxRange, viewBlocks);
+                return dx * dx + dz * dz > r * r;
+            }
+            return false;
+        }
+
+        public int cx() { return cx; }
+
+        public int cz() { return cz; }
+
+        public void beginPass() {
+            passSeen = passUnseen = passMax = 0;
+            passMin = Integer.MAX_VALUE;
+        }
+
+        /** 이 구역의 추적 엔티티 하나를 판정한 결과. */
+        public void passed(boolean sees, int range) {
+            if (sees) passSeen++;
+            else passUnseen++;
+            passMin = Math.min(passMin, range);
+            passMax = Math.max(passMax, range);
+        }
+
+        /** 이 구역의 추적 엔티티를 모두 판정했다 — 결과를 기억한다. */
+        public void endPass(int slot) {
+            minRange = passMin;
+            maxRange = passMax;
+            if (slot >= seen.length) seen = java.util.Arrays.copyOf(seen, Math.max(slot + 1, seen.length * 2));
+            seen[slot] = passUnseen == 0 ? ALL_SEEN : passSeen == 0 ? NONE_SEEN : MIXED;
         }
 
         // ---- 기둥 색인(붐비는 구역만, 처음 조회할 때 만든다)
@@ -300,7 +369,7 @@ public final class EntityStore {
             return out;
         }
 
-        void forEach(Consumer<Entity> out) {
+        public void forEach(Consumer<Entity> out) {
             for (int i = 0; i < size; i++) {
                 Entity e = all[i];
                 if (e != null) out.accept(e);
@@ -326,7 +395,7 @@ public final class EntityStore {
     private Section sectionOrNew(long key) {
         Section s = bySection.get(key);
         if (s == null) {
-            s = new Section();
+            s = new Section(key);
             bySection.put(key, s);
             sections.put(key, s);
         }
@@ -345,6 +414,64 @@ public final class EntityStore {
 
     /** 넣기·빼기·구역 이동 횟수(바뀌었는지만 본다). */
     public int modCount() { return modCount; }
+
+    // ------------------------------------------------------------------ 플레이어별 보임 기억
+
+    private static final byte[] EMPTY_SEEN = new byte[0];
+    private static final byte ALL_SEEN = 1, NONE_SEEN = 2, MIXED = 3;
+    /** 이 저장소에서 움직임을 판정한 플레이어 → 구역의 seen 배열 칸. 떠난 플레이어의 칸은 {@link #pruneTrackSlots} 가 비워 다시 쓴다. */
+    private final java.util.IdentityHashMap<Player, Integer> trackSlots = new java.util.IdentityHashMap<>();
+    private final java.util.BitSet usedSlots = new java.util.BitSet();
+    private int viewChanges;
+
+    public int trackSlot(Player p) {
+        Integer s = trackSlots.get(p);
+        if (s == null) {
+            s = usedSlots.nextClearBit(0);
+            usedSlots.set(s);
+            trackSlots.put(p, s);
+        }
+        return s;
+    }
+
+    /** present 가 아닌 플레이어의 기억을 지운다(돌아오면 처음부터 다시 본다). */
+    public void pruneTrackSlots(Predicate<Player> present) {
+        for (var it = trackSlots.entrySet().iterator(); it.hasNext(); ) {
+            var en = it.next();
+            if (present.test(en.getKey())) continue;
+            int slot = en.getValue();
+            for (Section s : sections.values()) s.forgetSeen(slot);
+            usedSlots.clear(slot);
+            it.remove();
+        }
+    }
+
+    /** 모든 구역의 기억을 지운다(보이기 규칙이 바뀜). */
+    public void forgetAllSeen() { for (Section s : sections.values()) s.forgetSeen(); }
+
+    /** 보는 사람·추적 거리가 바뀐 횟수 — 판정 도중 처리기가 다른 쌍을 바꿨는지 안다. */
+    public int viewChanges() { return viewChanges; }
+
+    /** p 가 e 를 보기 시작했거나 그만 본다(p 가 null 이면 여럿 또는 추적 거리가 바뀜). */
+    static void viewChanged(Entity e, Player p) {
+        EntityStore st = e.store;
+        Section s = e.section;
+        if (st == null || s == null) return;   // 저장소 밖 — 넣을 때 구역이 기억을 지운다
+        if (p == null) {
+            st.viewChanges += 2;   // 판정 중이면 언제나 "다른 것이 바뀜"
+            s.forgetSeen();
+        } else {
+            st.viewChanges++;
+            Integer slot = st.trackSlots.get(p);
+            if (slot != null) s.forgetSeen(slot);
+        }
+    }
+
+    /** 판정 결과를 엔티티의 구역에 센다(범위 밖 후보의 구역도 세지만 쓰지 않는다). */
+    public void passed(Entity e, boolean sees) { if (e.section != null) e.section.passed(sees, e.tracker.range()); }
+
+    /** 추적기를 새로 달았거나 거리를 바꿨다. */
+    public void trackingChanged(Entity e) { viewChanged(e, null); }
 
     /** contains 와 같은 답을 필드 하나로(추적 후보 거르기용). */
     public boolean holds(Entity e) { return e.store == this; }
@@ -432,10 +559,22 @@ public final class EntityStore {
         }
     }
 
-    private void columnRange(int sx, int z0, int z1, Consumer<Entity> out) {
+    private void columnRange(int sx, int z0, int z1, Consumer<Entity> out) { sectionRange(sx, z0, z1, sec -> sec.forEach(out)); }
+
+    private void sectionRange(int sx, int z0, int z1, Consumer<Section> out) {
         long from = Entity.sectionKey(sx, 0, z0), to = Entity.sectionKey(sx, -1, z1);   // y 마스크 0 이 가장 작고 -1 이 가장 크다
-        for (Section sec : sections.subMap(from, true, to, true).values()) {
-            sec.forEach(out);
+        for (Section sec : sections.subMap(from, true, to, true).values()) out.accept(sec);
+    }
+
+    /** 청크 열 cx0..cx1 × cz0..cz1 의 비지 않은 구역(같은 열끼리 잇달아 나온다). */
+    public void forEachSectionInColumns(int cx0, int cx1, int cz0, int cz1, Consumer<Section> out) {
+        for (int sx = cx0; sx <= cx1; sx++) {
+            if (cz0 < 0 && cz1 >= 0) {
+                sectionRange(sx, 0, cz1, out);
+                sectionRange(sx, cz0, -1, out);
+            } else {
+                sectionRange(sx, cz0, cz1, out);
+            }
         }
     }
 
@@ -600,6 +739,8 @@ public final class EntityStore {
             e.store = null;   // add 가 이쪽으로 다시 단다(같은 UUID 로 거부되면 어느 저장소에도 없다 — 옛 동작과 같은 뜻)
             add(e);
         }
+        other.trackSlots.clear();
+        other.usedSlots.clear();
         other.byId.clear();
         other.byUuid.clear();
         other.mobs.clear();

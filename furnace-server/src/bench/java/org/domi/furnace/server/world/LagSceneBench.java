@@ -96,14 +96,16 @@ class LagSceneBench {
         RegionPos rp = new RegionPos(0, 0);
         List<ConcurrentEmbeddedChannel> channels = new ArrayList<>();
         List<Player> players = new ArrayList<>();
-        int nPlayers = f[0].equals("players") ? Integer.parseInt(f[1]) : 1;
+        boolean many = List.of("players", "frames", "maps", "crowd", "pickup").contains(f[0]);   // <이름>:<사람 수>:<너비>:… 모두 걷는다
+        int nPlayers = many ? Integer.parseInt(f[1]) : 1;
         java.util.Random pr = new java.util.Random(7);
-        int pspan = f[0].equals("players") && f.length > 2 ? Integer.parseInt(f[2]) : 0;
+        int pspan = many && f.length > 2 ? Integer.parseInt(f[2]) : 0;
         int jump = Integer.getInteger("furnace.bench.jump", 0);   // players: 틱마다 1/jump 확률로 순간 이동
         var sent = new java.util.zip.CRC32[nPlayers];   // 플레이어끼리 보기 패킷(생성·제거·움직임)만 연결마다 차례대로
         java.util.Set<Integer> seenIds = java.util.Set.of(org.domi.furnace.server.net.protocol.play.MoveEntityPosRot.ID, org.domi.furnace.server.net.protocol.play.MoveEntityRot.ID,
                 org.domi.furnace.server.net.protocol.play.TeleportEntity.ID, org.domi.furnace.server.net.protocol.play.SetHeadRotation.ID,
-                org.domi.furnace.server.net.protocol.play.RemoveEntities.ID, org.domi.furnace.server.net.protocol.play.SpawnEntity.ID);
+                org.domi.furnace.server.net.protocol.play.RemoveEntities.ID, org.domi.furnace.server.net.protocol.play.SpawnEntity.ID,
+                org.domi.furnace.server.net.protocol.play.MapItemData.ID);
         long[] sentCount = new long[1];
         for (int i = 0; i < nPlayers; i++) {
             sent[i] = new java.util.zip.CRC32();
@@ -113,6 +115,8 @@ class LagSceneBench {
             p.inventory(new PlayerInventory());
             p.vitals().loadGameTypes(null, f[0].equals("chase") ? GameMode.SURVIVAL : GameMode.CREATIVE, false);
             double x = pspan > 0 ? pr.nextInt(pspan) - pspan / 2 + 0.5 : f[0].equals("chase") ? 0.5 : 24.5, z = pspan > 0 ? pr.nextInt(pspan) - pspan / 2 + 0.5 : 0.5;
+            if (f[0].equals("maps")) p.inventory().set(36, map(0));   // 모두 같은 지도를 손에
+            if (f[0].equals("pickup")) for (int k = 0; k < 36; k++) p.inventory().set(PlayerInventory.windowSlot(k), item("dirt", 64));   // 꽉 찬 인벤토리
             p.applyMove(x, Y, z, 0, 0, true);
             p.publishPosition(x, Y, z, 0, 0, true);
             players.add(p);
@@ -184,6 +188,7 @@ class LagSceneBench {
             }, "bench-drain", 1L << 30);
             dr.start();
             dr.join();
+            if (pspan > 0 && Boolean.getBoolean("furnace.bench.hashEach")) System.out.println("TICKSENT " + tt + " " + sentCount[0]);
             done = t + 1;
             if (t % Math.max(1, ticks / 20) == 0) trace.append(String.format(" t%d:%.0f/e%d", t, ns[t] / 1e6, left[0]));
             if (System.nanoTime() - start > capNs) { capped = done < ticks; break; }
@@ -253,6 +258,11 @@ class LagSceneBench {
 
     private static ItemStack item(String name, int count) { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:" + name), count); }
 
+    private static final java.util.Map<Integer, ItemStack> MAPS = new java.util.HashMap<>();
+
+    /** i 번째 시험 지도(가운데 0,0). */
+    private static ItemStack map(int i) { return MAPS.computeIfAbsent(i, k -> org.domi.furnace.server.map.MapItems.create("minecraft:overworld", 0, 0, (byte) 0, true, false)); }
+
     private static void box(RegionLevel l, int x0, int y0, int z0, int x1, int y1, int z1, int state, int flags) {
         for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) l.setBlock(new Pos(x, y, z), state, flags);
     }
@@ -271,7 +281,145 @@ class LagSceneBench {
     private static Action build(RegionLevel l, String[] f) {
         java.util.Random rnd = new java.util.Random(1);
         switch (f[0]) {
-            case "idle", "players" -> { return null; }
+            case "idle", "players", "maps" -> { return null; }
+            case "frames" -> {   // frames:<사람 수>:<너비>:<액자 수>:<same|each> — 지도 액자 벽을 여럿이 본다. same 은 지도 한 장, each 는 액자마다 다른 지도
+                int n = Integer.parseInt(f[3]);
+                for (int i = 0; i < n; i++) {
+                    Pos p = new Pos(-20 + i % 40, Y + 1 + i / 40, 5);
+                    l.setBlock(p.relative(org.domi.furnace.server.block.Dir.SOUTH), st("stone"), 2);
+                    var e = new org.domi.furnace.server.entity.ItemFrame(l, l.nextEntityId(), p, org.domi.furnace.server.block.Dir.NORTH, false);
+                    e.setItem(map(f.length > 4 && f[4].equals("each") ? i : 0), false, false);
+                    l.addFreshEntity(e);
+                }
+                return null;
+            }
+            case "crowd" -> {   // crowd:<사람 수>:<너비>:<몹>:<몹 수> — 사람도 몹도 많은 곳(추적기)
+                int n = Integer.parseInt(f[4]), span = Integer.parseInt(f[2]);
+                for (int i = 0; i < n; i++) {
+                    Entity e = Entities.create(l, "minecraft:" + f[3]);
+                    e.moveTo(-span / 2.0 + rnd.nextDouble() * span, Y, -span / 2.0 + rnd.nextDouble() * span, rnd.nextFloat() * 360, 0);
+                    l.addFreshEntity(e);
+                }
+                return null;
+            }
+            case "pickup" -> {   // pickup:<사람 수>:<너비>:<아이템 수> — 인벤토리가 꽉 찬 사람들이 아이템 더미 위를 걷는다
+                int n = Integer.parseInt(f[3]), span = Integer.parseInt(f[2]);
+                for (int i = 0; i < n; i++)
+                    l.addFreshEntity(new ItemEntity(l, l.nextEntityId(), -span / 2.0 + rnd.nextDouble() * span, Y, -span / 2.0 + rnd.nextDouble() * span, item("diamond_sword", 1)));
+                return null;
+            }
+            case "hall" -> {   // hall:<수> — 주민 거래소: 한 칸 방마다 주민 하나와 직업 블록
+                int n = Integer.parseInt(f[1]), glass = st("glass");
+                for (int i = 0; i < n; i++) {
+                    int x = -60 + i % 40 * 3, z = -60 + i / 40 * 3;
+                    box(l, x - 1, Y, z - 1, x + 1, Y + 2, z + 1, glass, 2);
+                    box(l, x, Y, z, x, Y + 1, z, st("air"), 2);
+                    l.setBlock(new Pos(x + 1, Y, z), st("lectern"), 3);
+                    Entity e = Entities.create(l, "minecraft:villager");
+                    e.moveTo(x + 0.5, Y, z + 0.5, 0, 0);
+                    l.addFreshEntity(e);
+                }
+                return null;
+            }
+            case "shoot" -> {   // shoot:<투사체>:<틱당 수>:<너비> — 틱마다 위로 쏜다(땅에 박히거나 부서진다)
+                int n = Integer.parseInt(f[2]), span = Integer.parseInt(f[3]);
+                return (lv, t) -> {
+                    for (int i = 0; i < n; i++) {
+                        Entity e = Entities.create(lv, "minecraft:" + f[1]);
+                        e.moveTo(-span / 2.0 + rnd.nextDouble() * span, Y + 2, -span / 2.0 + rnd.nextDouble() * span, 0, 0);
+                        e.setDeltaMovement(rnd.nextDouble() - 0.5, 0.5 + rnd.nextDouble(), rnd.nextDouble() - 0.5);
+                        lv.addFreshEntity(e);
+                    }
+                };
+            }
+            case "loop" -> {   // loop:<장치>:<수>:<주기> — 전원을 주기마다 켜고 끄는 장치들. 장치: repeater·comparator·redstone_lamp·dispenser·dropper·note_block·powered_rail·redstone_torch·crafter …
+                int n = Integer.parseInt(f[2]), period = Integer.parseInt(f[3]);
+                int rb = st("redstone_block"), stone = st("stone");
+                boolean torch = f[1].equals("redstone_torch");
+                for (int i = 0; i < n; i++) {
+                    int x = -60 + i % 40 * 3, z = -60 + i / 40 % 40 * 3, y = Y + 1 + i / 1600 * 3;
+                    int s = st(f[1]);
+                    if (f[1].equals("repeater") || f[1].equals("comparator")) s = B.prop("facing").with(s, "west");   // 입력이 서쪽
+                    l.setBlock(new Pos(x + 1, y - 1, z), stone, 2);
+                    l.setBlock(new Pos(x, y, z), stone, 2);
+                    l.setBlock(torch ? new Pos(x, y + 1, z) : new Pos(x + 1, y, z), s, 3);
+                    if (l.getBlockEntity(new Pos(x + 1, y, z)) instanceof ContainerBlockEntity c && !f[1].equals("crafter")) for (int k = 0; k < c.items.length; k++) c.items[k] = item(f.length > 4 ? f[4] : "cobblestone", 64);
+                }
+                return (lv, t) -> {
+                    if (t % period != 0) return;
+                    for (int i = 0; i < n; i++) lv.setBlock(new Pos(-60 + i % 40 * 3, Y + 1 + i / 1600 * 3, -60 + i / 40 % 40 * 3), t / period % 2 == 0 ? rb : stone, 3);
+                };
+            }
+            case "sculk" -> {   // sculk:<센서 수>:<소 수> — 센서 밭에 소가 걸어 다닌다
+                int n = Integer.parseInt(f[1]), cows = Integer.parseInt(f[2]), side = (int) Math.ceil(Math.sqrt(n));
+                for (int i = 0; i < n; i++) l.setBlock(new Pos(-side + i % side * 2, Y, -side + i / side * 2), st("sculk_sensor"), 3);
+                for (int i = 0; i < cows; i++) {
+                    Entity e = Entities.create(l, "minecraft:cow");
+                    e.moveTo(-side + rnd.nextDouble() * side * 2, Y + 1, -side + rnd.nextDouble() * side * 2, rnd.nextFloat() * 360, 0);
+                    l.addFreshEntity(e);
+                }
+                return null;
+            }
+            case "farm" -> {   // farm:<작물>:<한 변>:<층> — 작물 밭(무작위 틱은 -Dfurnace.bench.randomTicks=3)
+                int side = Integer.parseInt(f[2]), floors = Integer.parseInt(f[3]), hh = side / 2;
+                String soil = switch (f[1]) { case "wheat", "carrots", "potatoes", "beetroots", "melon_stem", "pumpkin_stem" -> "farmland"; case "cactus" -> "sand"; case "nether_wart" -> "soul_sand"; case "kelp" -> "stone"; case "chorus_flower" -> "end_stone"; default -> "grass_block"; };
+                int gap = f[1].equals("cactus") ? 2 : 1;
+                for (int k = 0; k < floors; k++) {
+                    int y = Y + 1 + k * 5;
+                    box(l, -hh, y - 1, -hh, side - hh - 1, y - 1, side - hh - 1, st(soil), 2);
+                    for (int x = -hh; x < side - hh; x++) for (int z = -hh; z < side - hh; z++) {
+                        if (f[1].equals("sugar_cane") && Math.floorMod(x, 3) == 0) l.setBlock(new Pos(x, y - 1, z), st("water"), 2);
+                        else if (soil.equals("farmland") && Math.floorMod(x, 9) == 4 && Math.floorMod(z, 9) == 4) l.setBlock(new Pos(x, y - 1, z), st("water"), 2);
+                        else if (Math.floorMod(x + z, gap) == 0) l.setBlock(new Pos(x, y, z), st(f[1]), 2);
+                    }
+                }
+                return null;
+            }
+            case "kill" -> {   // kill:<몹>:<수>:<너비> — 한꺼번에 죽인다(드롭·경험치·죽음 처리)
+                int n = Integer.parseInt(f[2]), span = Integer.parseInt(f[3]);
+                List<Entity> all = new ArrayList<>();
+                for (int i = 0; i < n; i++) {
+                    Entity e = Entities.create(l, "minecraft:" + f[1]);
+                    e.moveTo(-span / 2.0 + rnd.nextDouble() * span, Y, -span / 2.0 + rnd.nextDouble() * span, 0, 0);
+                    l.addFreshEntity(e);
+                    all.add(e);
+                }
+                return (lv, t) -> { if (t == 20) for (Entity e : all) e.kill(); };
+            }
+            case "rail" -> {   // rail:<수레 수>:<줄 수> — 전동 레일 왕복 선로에 수레를 가득
+                int n = Integer.parseInt(f[1]), lines = Integer.parseInt(f[2]);
+                int rail = with("powered_rail", "shape", "east_west", "powered", "true");
+                for (int i = 0; i < lines; i++) for (int x = -50; x <= 50; x++) {
+                    l.setBlock(new Pos(x, Y, -lines + i * 2), st("redstone_block"), 2);
+                    l.setBlock(new Pos(x, Y + 1, -lines + i * 2), Math.abs(x) == 50 ? st("stone") : rail, 2);
+                }
+                for (int i = 0; i < n; i++) {
+                    Entity e = Entities.create(l, "minecraft:minecart");
+                    e.moveTo(-49 + rnd.nextInt(98) + 0.5, Y + 1.0625, -lines + rnd.nextInt(lines) * 2 + 0.5, 0, 0);
+                    e.setDeltaMovement(rnd.nextBoolean() ? 0.3 : -0.3, 0, 0);
+                    l.addFreshEntity(e);
+                }
+                return null;
+            }
+            case "lit" -> {   // lit:<furnace|campfire|brewing_stand|hopper_items>:<수> — 실제로 일하는 블록 엔티티
+                int n = Integer.parseInt(f[2]);
+                for (int i = 0; i < n; i++) {
+                    Pos p = new Pos(-60 + i % 60 * 2, Y + 1 + i / 3600 * 2, -60 + i / 60 % 60 * 2);
+                    boolean hop = f[1].equals("hopper_items");
+                    l.setBlock(p, st(hop ? "hopper" : f[1]), 2);
+                    if (hop) l.addFreshEntity(new ItemEntity(l, l.nextEntityId(), p.x() + 0.5, p.y() + 1, p.z() + 0.5, item("diamond_sword", 1)));
+                    else if (l.getBlockEntity(p) instanceof ContainerBlockEntity c) {
+                        if (f[1].equals("brewing_stand")) {
+                            c.items[4] = item("blaze_powder", 64);
+                            c.items[3] = item("nether_wart", 64);
+                        } else {
+                            c.items[0] = item("raw_iron", 64);
+                            c.items[1] = item("coal", 64);
+                        }
+                    }
+                }
+                return null;
+            }
             case "mob", "chase" -> {   // mob:<종류>:<수>:<너비> — 우리 안에 몰아넣는다. chase 는 유리 상자 속 생존 플레이어를 쫓는다(닿지 못해 길찾기를 되풀이)
                 int n = Integer.parseInt(f[2]), span = Integer.parseInt(f[3]);
                 pen(l, span, 4);
