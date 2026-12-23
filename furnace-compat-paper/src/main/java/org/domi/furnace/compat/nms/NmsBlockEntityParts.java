@@ -150,8 +150,13 @@ public final class NmsBlockEntityParts {
     @SuppressWarnings("unchecked")
     private static <T> T part(BlockEntity be, String name, java.util.function.Supplier<T> make) { return (T) be.furnaceOwn("part:" + name, (java.util.function.Supplier<Object>) (Object) make); }
 
+    /** 촉매의 듣는 객체(Paper CatalystListener, 늘 같은 객체). 그 안의 덩어리 목록은 서버 것({@link NmsSculk}). */
+    public static net.minecraft.world.level.block.entity.SculkCatalystBlockEntity.CatalystListener catalystListener(BlockEntity be) {
+        return part(be, "catalystListener", () -> (net.minecraft.world.level.block.entity.SculkCatalystBlockEntity.CatalystListener) NmsSculk.listener(be));
+    }
+
     /** Paper 의 안쪽·익명 클래스 객체(바닐라 생성자가 만드는 그것). 전체 껍데기에만 있다. */
-    private static Object paper(String name, Object... args) {
+    static Object paper(String name, Object... args) {
         String full = "net.minecraft.world.level.block.entity." + name;
         try {
             for (Constructor<?> c : Class.forName(full, true, NmsBlockEntityParts.class.getClassLoader()).getDeclaredConstructors()) {
@@ -508,9 +513,11 @@ public final class NmsBlockEntityParts {
         if (v != hopperFacing(be)) throw new UnsupportedNmsCall("HopperBlockEntity#facing", "the facing follows the block state - change the block instead");
     }
 
-    /** 셜커 상자 색(물들이지 않은 것은 null). */
+    /** 셜커 상자 색(물들이지 않은 것은 null). 색을 받는 생성자로 만든 것은 받은 값, 그 밖은 블록의 색. */
     public static DyeColor shulkerColor(BlockEntity be) {
-        String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock()).getPath();
-        return id.endsWith("_shulker_box") ? DyeColor.byName(id.substring(0, id.length() - "_shulker_box".length()), null) : null;
+        return (DyeColor) be.furnaceOwn("color", () -> {
+            String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock()).getPath();
+            return id.endsWith("_shulker_box") ? DyeColor.byName(id.substring(0, id.length() - "_shulker_box".length()), null) : null;
+        });
     }
 }

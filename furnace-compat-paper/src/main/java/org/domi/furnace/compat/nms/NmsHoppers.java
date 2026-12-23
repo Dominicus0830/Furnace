@@ -21,7 +21,7 @@ public final class NmsHoppers {
         return owner != null ? owner.getInventory() : new CraftInventory(container);
     }
 
-    private static Container half(Container compound, String field) {
+    public static Container half(Object compound, String field) {
         try {
             return (Container) compound.getClass().getField(field).get(compound);
         } catch (ReflectiveOperationException e) {

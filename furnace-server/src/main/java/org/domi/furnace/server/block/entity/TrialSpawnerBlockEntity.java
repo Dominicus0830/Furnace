@@ -44,6 +44,15 @@ public class TrialSpawnerBlockEntity extends BlockEntity implements TrialSpawner
         if (level instanceof ChunkLevel cl) trialSpawner.tickServer(cl, pos, TrialSpawner.OMINOUS.is(blockState));
     }
 
+    @Override
+    public void attachLevel(BlockLevel level) { this.level = level; }
+
+    /** 플러그인이 NMS 틱커를 부를 때: 서버 틱 한 번(레벨에 놓이기 전이면 아무것도 안 한다). */
+    public void tickByPlugin() {
+        var lv = level;
+        if (lv != null) tick(lv);
+    }
+
     /** setEntityId(type, random): 스폰 알을 쓸 때. */
     public void setEntityId(String type, RandomSource random, BlockLevel level) {
         this.level = level;

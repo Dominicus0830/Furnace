@@ -34,6 +34,14 @@ public class CraftMerchantCustom implements CraftMerchant {
 
     public CustomMerchant furnaceHandle() { return handle; }
 
+    private org.domi.furnace.compat.nms.NmsLinkedOffers offers;
+
+    /** NMS {@code MerchantMenu#getOffers} 의 목록(상인마다 하나). */
+    public synchronized org.domi.furnace.compat.nms.NmsLinkedOffers furnaceOffers() {
+        if (offers == null) offers = new org.domi.furnace.compat.nms.NmsLinkedOffers(handle);
+        return offers;
+    }
+
     @Override
     public List<MerchantRecipe> getRecipes() {
         List<MerchantRecipe> out = new ArrayList<>();

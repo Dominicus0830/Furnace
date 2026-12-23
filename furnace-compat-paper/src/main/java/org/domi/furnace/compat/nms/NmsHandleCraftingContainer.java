@@ -20,4 +20,7 @@ public final class NmsHandleCraftingContainer extends NmsHandleContainer impleme
     public int getHeight() { return side; }
 
     public List<ItemStack> getItems() { return getContents(); }
+
+    @Override
+    public void fillStackedContents(net.minecraft.world.entity.player.StackedContents contents) { for (ItemStack s : getItems()) contents.accountSimpleStack(s); }
 }

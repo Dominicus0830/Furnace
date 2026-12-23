@@ -1253,6 +1253,13 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public org.domi.furnace.api.world.BlockPos openContainerPos() {
+        var m = p.containerMenu();
+        int[] at = m == null ? null : m.containerBlockPos();
+        return at == null ? null : new org.domi.furnace.api.world.BlockPos(at[0], at[1], at[2]);
+    }
+
+    @Override
     public org.domi.furnace.api.text.Text openContainerTitle() {
         var m = p.containerMenu();
         return m == null || m == p.inventoryMenu() ? null : m.titleText;

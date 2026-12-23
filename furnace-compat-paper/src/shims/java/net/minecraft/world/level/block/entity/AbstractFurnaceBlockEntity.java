@@ -1,7 +1,8 @@
-// 생성 조각 — tools/compat/gen-nms-block-entities.py 로 만든다(손으로 고치지 않는다).
 package net.minecraft.world.level.block.entity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.crafting.AbstractCookingRecipe;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -11,4 +12,13 @@ import net.minecraft.world.level.block.state.BlockState;
 class AbstractFurnaceBlockEntity {
 
     protected AbstractFurnaceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
+
+    /**
+     * 바닐라 생성자(플러그인의 하위 클래스가 부른다): 받은 레시피 종류를 이 객체가 든다 — {@code recipeType}·{@code quickCheck} 읽기가 그것을 쓴다. 칸·창 숫자·
+     * 쓴 레시피·굽는 속도의 처음 값은 월드 밖 블록 엔티티의 처음 값이 Paper 와 같다.
+     */
+    protected AbstractFurnaceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, RecipeType<? extends AbstractCookingRecipe> recipeType) {
+        this(type, pos, state);
+        furnaceOwn("recipeType", () -> recipeType);
+    }
 }

@@ -687,6 +687,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      */
     default String openContainerType() { return null; }
 
+    /** 지금 열린 블록 창(제작대·모루 등)이 매인 블록 자리. 블록에 매이지 않은 창이거나 열린 창이 없으면 null. */
+    default org.domi.furnace.api.world.BlockPos openContainerPos() { return null; }
+
     /** 열린 블록 창(제작대·모루 등)의 제목 번역 키(container.crafting 등). 모르거나 열린 창이 없으면 null. */
     default String openContainerTitleKey() { return null; }
 

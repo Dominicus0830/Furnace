@@ -30,6 +30,11 @@ public final class BuiltinResources {
         tablesRoot = root;
     }
 
+    /** 첫 기동에 만든 표 폴더. 표를 실은 빌드면 null. */
+    public static Path tablesRoot() {
+        return tablesRoot;
+    }
+
     /** 배포 jar 가 아니라서 바닐라 파일이 클래스패스에 들어 있는가. */
     public static boolean bundled() {
         return BuiltinResources.class.getClassLoader().getResource("lang/en_us.json") != null;

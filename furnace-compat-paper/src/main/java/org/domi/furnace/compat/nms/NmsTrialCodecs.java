@@ -13,6 +13,17 @@ final class NmsTrialCodecs {
         return net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerConfig.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).result();
     }
 
+    /** 스포너 통째의 저장 꼴(Paper {@code saveAdditional} 과 같은 {@code codec()}). */
+    static net.minecraft.nbt.Tag encodeSpawner(net.minecraft.world.level.block.entity.trialspawner.TrialSpawner spawner) {
+        try {
+            @SuppressWarnings("unchecked")
+            var codec = (com.mojang.serialization.Codec<net.minecraft.world.level.block.entity.trialspawner.TrialSpawner>) spawner.getClass().getMethod("codec").invoke(spawner);
+            return codec.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, spawner).getOrThrow();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("TrialSpawner#codec", e);
+        }
+    }
+
     static Optional<net.minecraft.nbt.Tag> encodeConfig(net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerConfig config) {
         return net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerConfig.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, config).result();
     }

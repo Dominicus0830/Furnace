@@ -27,6 +27,9 @@ class ServerConnectionListener {
         org.domi.furnace.compat.nms.ServerChannels.install();
     }
 
-    /** 바닐라: 지금 열린 연결들. */
-    public List<net.minecraft.network.Connection> getConnections() { return connections; }
+    /** 바닐라: 지금 열린 연결들. 지금은 설정 단계로 되돌려 잡아 둔 접속만 담는다({@code /debugconfig unconfig} 가 여기서 찾는다). */
+    public List<net.minecraft.network.Connection> getConnections() {
+        connections.removeIf(c -> c.getPacketListener() instanceof ServerConfigurationPacketListenerImpl held && !held.compatHeld());
+        return connections;
+    }
 }

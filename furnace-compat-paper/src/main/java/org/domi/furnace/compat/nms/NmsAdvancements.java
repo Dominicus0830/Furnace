@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
@@ -71,6 +72,47 @@ public final class NmsAdvancements {
         return a;
     }
 
+    /** 월드 밖 플레이어로 생성자가 만든 스스로 든 객체: 그 플레이어의 {@code advancements} 로 삼는다(Bukkit 진행 읽기·이벤트가 같은 진행을 본다). */
+    public static void detachedAdvancements(ServerPlayer self, PlayerAdvancements own) {
+        synchronized (DETACHED) {
+            DETACHED.put(self, new java.lang.ref.WeakReference<>(own));
+        }
+    }
+
+    /** 과제 번호로 NMS 묶음을 찾는 표(서버 표가 바뀌면 스스로 다시 만든다). */
+    private static final class Manager {
+        static final NmsAdvancementManager SHARED = new NmsAdvancementManager();
+    }
+
+    /** 월드 밖 플레이어의 {@code CraftPlayer.getAdvancementProgress}: 그 플레이어의 발전 과제 객체에서 읽고 쓴다. 모르는 과제면 null. */
+    public static org.bukkit.advancement.AdvancementProgress detachedProgress(ServerPlayer self, org.bukkit.advancement.Advancement advancement) {
+        var key = advancement.getKey();
+        AdvancementHolder holder = Manager.SHARED.get(ResourceLocation.fromNamespaceAndPath(key.getNamespace(), key.getKey()));
+        if (holder == null) return null;
+        PlayerAdvancements own = playerAdvancements(self);
+        return new org.bukkit.advancement.AdvancementProgress() {
+            @Override public org.bukkit.advancement.Advancement getAdvancement() { return advancement; }
+            @Override public boolean isDone() { return own.getOrStartProgress(holder).isDone(); }
+            @Override public boolean awardCriteria(String criteria) { return own.award(holder, criteria); }
+            @Override public boolean revokeCriteria(String criteria) { return own.revoke(holder, criteria); }
+
+            @Override
+            public java.util.Date getDateAwarded(String criteria) {
+                var one = own.getOrStartProgress(holder).getCriterion(criteria);
+                return one == null || one.getObtained() == null ? null : java.util.Date.from(one.getObtained());
+            }
+
+            @Override public Collection<String> getRemainingCriteria() { return names(own.getOrStartProgress(holder).getRemainingCriteria()); }
+            @Override public Collection<String> getAwardedCriteria() { return names(own.getOrStartProgress(holder).getCompletedCriteria()); }
+        };
+    }
+
+    private static Collection<String> names(Iterable<String> it) {
+        List<String> out = new ArrayList<>();
+        it.forEach(out::add);
+        return java.util.Collections.unmodifiableList(out);
+    }
+
     /**
      * 바닐라 stopListening 의 앞 절반: 등록된 트리거마다 {@code removePlayerListeners(advancements)}(Paper 몸통 — SimpleCriterionTrigger 는 criterionData 에서,
      * 플러그인 트리거는 자기 표에서 뗀다).
@@ -87,6 +129,39 @@ public final class NmsAdvancements {
             throw e;
         } catch (Throwable t) {
             throw new IllegalStateException("removePlayerListeners", t);
+        }
+    }
+
+    /** 스스로 든 객체의 registerListener·removeListener: 그 기준의 트리거에 리스너를 붙이거나 뗀다(트리거 형식은 전체 껍데기에만 있어 이름으로 부른다). */
+    public static void triggerListener(PlayerAdvancements advancements, AdvancementHolder holder, String name, Object criterion, boolean add) {
+        try {
+            ClassLoader loader = NmsAdvancements.class.getClassLoader();
+            Object trigger = criterion.getClass().getMethod("trigger").invoke(criterion);
+            Object instance = criterion.getClass().getMethod("triggerInstance").invoke(criterion);
+            Class<?> listener = Class.forName("net.minecraft.advancements.CriterionTrigger$Listener", false, loader);
+            Object one = listener.getConstructor(Class.forName("net.minecraft.advancements.CriterionTriggerInstance", false, loader), AdvancementHolder.class, String.class)
+                    .newInstance(instance, holder, name);
+            Class.forName("net.minecraft.advancements.CriterionTrigger", false, loader)
+                    .getMethod(add ? "addPlayerListener" : "removePlayerListener", PlayerAdvancements.class, listener).invoke(trigger, advancements, one);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error err) throw err;
+            throw new IllegalStateException("criterion listener", e);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("criterion listener", e);
+        }
+    }
+
+    /** 바닐라 AdvancementRewards.grant(전체 껍데기의 Paper 몸통). */
+    public static void grant(Object rewards, ServerPlayer player) {
+        try {
+            rewards.getClass().getMethod("grant", ServerPlayer.class).invoke(rewards, player);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error err) throw err;
+            throw new IllegalStateException("AdvancementRewards.grant", e);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("AdvancementRewards.grant", e);
         }
     }
 

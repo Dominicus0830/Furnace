@@ -41,6 +41,12 @@ class Inventory {
         /** 바닐라 {@code add(ItemStack)}: 합치고 빈 칸에 넣고, 못 넣은 나머지를 돌려준다. */
         ItemStack add(ItemStack stack, int selected);
 
+        /** 칸이 바뀐 횟수({@code getTimesChanged}). */
+        int timesChanged();
+
+        /** {@code setChanged}. */
+        void changed();
+
         /** 고른 핫바 칸을 서버에서 읽는다(제 칸이면 null — 필드가 그대로 값이다). */
         Integer heldSlot();
 
@@ -212,7 +218,10 @@ class Inventory {
     }
 
     @Override
-    public void setChanged() {}
+    public void setChanged() { store.changed(); }
+
+    /** 바닐라·Paper: 바뀐 횟수. 접속한 플레이어는 서버가 칸을 쓴 횟수라 바닐라의 수와 다를 수 있다(값이 달라졌는지 보는 데 쓴다). */
+    public int getTimesChanged() { return store.timesChanged(); }
 
     @Override
     public boolean stillValid(Player other) {
@@ -307,6 +316,12 @@ class Inventory {
         }
 
         @Override
+        public int timesChanged() { return bridge().inventoryChangesNow(handle); }
+
+        @Override
+        public void changed() {}   // 서버가 칸을 쓸 때마다 센다
+
+        @Override
         public Integer heldSlot() { return handle.heldSlot(); }
 
         @Override
@@ -317,6 +332,14 @@ class Inventory {
         private final ItemStack[] slots = new ItemStack[SIZE];
 
         LocalStore() { java.util.Arrays.fill(slots, ItemStack.EMPTY); }
+
+        private int timesChanged;
+
+        @Override
+        public synchronized int timesChanged() { return timesChanged; }
+
+        @Override
+        public synchronized void changed() { timesChanged++; }
 
         @Override
         public synchronized ItemStack get(int index) { return slots[index]; }

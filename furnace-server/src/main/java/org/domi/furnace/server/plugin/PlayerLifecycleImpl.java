@@ -2,6 +2,7 @@
 package org.domi.furnace.server.plugin;
 
 import org.domi.furnace.api.entity.Player;
+import org.domi.furnace.api.event.player.PlayerLoginEvent;
 import org.domi.furnace.api.event.player.PlayerRespawnEvent;
 import org.domi.furnace.api.internal.PlayerLifecycle;
 import org.domi.furnace.api.text.Text;
@@ -17,6 +18,23 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     private static org.domi.furnace.server.entity.Player.InventoryHost connection(Player player) {
         if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a player of this server: " + player);
         return ph.handle().isDisconnected() ? null : ph.handle().inventoryHost();
+    }
+
+    @Override
+    public LoginRefusal loginRefusal(java.util.UUID uniqueId, String name, java.net.SocketAddress address) {
+        var core = host.core();
+        var lists = core.lists();
+        if (lists == null) return null;
+        int online = 0;
+        for (var p : core.world().onlineArray()) if (!p.isDisconnected() && !p.uuid().equals(uniqueId)) online++;
+        var r = lists.loginRefusal(address, new org.domi.furnace.server.players.GameProfile(uniqueId, name), online, core.maxPlayers());
+        if (r == null) return null;
+        var result = switch (r.kind()) {
+            case BANNED -> PlayerLoginEvent.Result.KICK_BANNED;
+            case WHITELIST -> PlayerLoginEvent.Result.KICK_WHITELIST;
+            case FULL -> PlayerLoginEvent.Result.KICK_FULL;
+        };
+        return new LoginRefusal(result, r.message());
     }
 
     @Override
@@ -49,6 +67,23 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
             throw new IllegalArgumentException("not a player made by detachedPlayer: " + player);
         }
         driven.body(tick);
+    }
+
+    @Override
+    public boolean switchToConfig(Player player, Runnable inConfiguration) {
+        var c = connection(player);
+        return c != null && c.switchToConfig(inConfiguration);
+    }
+
+    @Override
+    public boolean isHeld(java.util.UUID uuid) { return host.core().heldConnections().containsKey(uuid); }
+
+    @Override
+    public boolean returnToWorld(java.util.UUID uuid) {
+        Runnable back = host.core().heldConnections().remove(uuid);
+        if (back == null) return false;
+        back.run();
+        return true;
     }
 
     @Override

@@ -91,6 +91,19 @@ spec_lines = ["# 블록 엔티티 종류 계층(영역 1 손 shim 이전). 생�
 
 # 안에 든 열거형(패킷 shim 이 이 클래스의 중첩 타입을 쓴다 — 손으로 쓴 클래스가 있으면 shimgen 은 그 바깥 클래스를 만들지 않는다)
 NESTED = {
+    "SkullBlockEntity": """
+    /**
+     * Paper fetchProfileById: Paper 의 세션 서비스 갈래는 그 클래스의 객체가 있을 때만 돈다. Furnace 의 세션 서비스는 authlib 인터페이스라 다른 갈래 —
+     * 프로필 일꾼에서 세션 서버에 묻는다(조회 이벤트는 서버가 부른다).
+     */
+    static java.util.concurrent.CompletableFuture<java.util.Optional<com.mojang.authlib.GameProfile>> fetchProfileById(
+            com.mojang.datafixers.util.Pair<java.util.UUID, com.mojang.authlib.GameProfile> key, net.minecraft.server.Services services,
+            java.util.function.BooleanSupplier uncached) {
+        return java.util.concurrent.CompletableFuture.supplyAsync(() -> uncached.getAsBoolean() ? java.util.Optional.empty()
+                : java.util.Optional.ofNullable(services.sessionService().fetchProfile(key.getFirst(), true))
+                        .map(com.mojang.authlib.yggdrasil.ProfileResult::profile), net.minecraft.Util.PROFILE_EXECUTOR);
+    }
+""",
     "HopperBlockEntity": """
     /** Paper: 플러그인 듣는 이가 없으면 건너뛰는 깃발(pushItemsTick 이 세운다, 처음 값은 false). */
     private static boolean skipPullModeEventFire;
@@ -141,7 +154,8 @@ MAIN = "furnace-compat-paper/src/main/java/"
 
 
 # 몸통을 손으로 쓴 조각(Container 몸통 — NmsBlockContainer 로 잇는다) — 이 스크립트는 명세 줄만 내고 조각 파일은 덮어쓰지 않는다
-HAND_FRAGMENT = {"BaseContainerBlockEntity", "DecoratedPotBlockEntity", "JukeboxBlockEntity", "ChiseledBookShelfBlockEntity", "SpawnerBlockEntity"}
+HAND_FRAGMENT = {"BaseContainerBlockEntity", "DecoratedPotBlockEntity", "JukeboxBlockEntity", "ChiseledBookShelfBlockEntity", "SpawnerBlockEntity",
+                 "AbstractFurnaceBlockEntity", "ShulkerBoxBlockEntity"}   # 뒤 둘은 생성자(2026-12-23)
 
 
 def write(path, text):

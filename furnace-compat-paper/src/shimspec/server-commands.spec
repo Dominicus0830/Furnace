@@ -178,6 +178,8 @@ class net.minecraft.server.network.ServerCommonPacketListenerImpl
   closed:Z => org.domi.furnace.compat.nms.NmsServerFields.closed port write
   closedListenerTime:J => org.domi.furnace.compat.nms.NmsServerFields.closedListenerTime port write
   latency:I => org.domi.furnace.compat.nms.NmsServerFields.listenerLatency port write
+# 설정 단계로 되돌린 접속의 처리자(2026-12-23): returnToWorld 만
+class net.minecraft.server.network.ServerConfigurationPacketListenerImpl
 class net.minecraft.server.network.ServerConnectionListener
   # 연결 수신기의 서버(2026-12-23): 서버 객체는 하나
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.connectionListenerServer pure
@@ -287,6 +289,10 @@ ref net.minecraft.server.players.ServerOpList
 ref net.minecraft.server.players.UserBanList
 ref net.minecraft.server.players.IpBanList
 ref net.minecraft.server.players.UserWhiteList
+# 접속 검사(2026-12-23): PlayerList.canPlayerLogin 이 읽는 연결과 거절할 때 부르는 끊기
+ref net.minecraft.server.network.ServerLoginPacketListenerImpl
+  connection
+  disconnect(Lnet/minecraft/network/chat/Component;)V
 # 서비스 묶음(2026-12-18): MinecraftServer.services 가 세션 서비스·공개키·프로필 저장소·사용자 캐시로 만든다
 # (레코드 틀은 정준 생성자만 — 마지막 칸 Paper 설정 형식은 손 클래스 io.papermc.paper.configuration.PaperConfigurations)
 ref net.minecraft.server.Services

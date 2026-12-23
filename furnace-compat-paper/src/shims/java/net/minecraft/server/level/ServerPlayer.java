@@ -121,6 +121,9 @@ class ServerPlayer {
                 info.textFilteringEnabled(), info.allowsListing());
     }
 
+    /** Paper: 인벤토리 창에 리스너·동기기를 잇는다. Furnace 는 접속 때 서버가 이미 잇는다 — 여기서는 NMS 쪽 창이 있게만 한다. */
+    public void initInventoryMenu() { furnaceRefreshMenus(); }
+
     private static CraftPlayer detachedCraftPlayer(ServerLevel level, com.mojang.authlib.GameProfile profile) {
         java.util.Objects.requireNonNull(level, "level");
         java.util.Objects.requireNonNull(profile, "profile");
@@ -601,6 +604,12 @@ class ServerPlayer {
                     + " its abilities to (vanilla and Paper throw NullPointerException)");
         }
         getAbilities().furnacePush(true);
+    }
+
+    /** Paper {@code resendItemInHands}: 두 손의 칸을 서버 값으로 다시 보낸다(클라이언트가 어긋났을 때). */
+    public void resendItemInHands() {
+        if (furnaceDetached) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#resendItemInHands", "a player that is not in a world has no client");
+        org.domi.furnace.compat.nms.NmsChunks.bridge().resendItemInHandsNow(getBukkitEntity().furnaceHandle());
     }
 
     /** 바닐라처럼 공개 필드(Paper 도 같다). 바닐라 생성자로 만든 플레이어는 null. */
