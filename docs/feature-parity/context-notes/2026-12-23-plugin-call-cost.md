@@ -51,3 +51,21 @@ API → 서버 쪽은 같은 아이템이라도 넣을 때마다·견줄 때마�
 | `ItemStack#serialize` | 2,194 | 15,048 | 2,526 |
 | NMS `get(CUSTOM_DATA)` | 19 | 7,854 | 221 |
 | `getRecipesFor` | 2,617,969 | 13,355,962 | 515,878 |
+
+## 3. 엔티티 목록과 소환 이벤트
+
+- 엔티티 손잡이 하나를 만들 때마다 자세 배열 복제(`Pose.values()`), 약한 참조, 상자 사본을 만들었다. `Pose.byId` 는 배열 하나를 쓰고, 약한 참조는 엔티티가 하나를 들고
+  (`Entity#weakSelf`), 상자는 물을 때 바꾼다.
+- 소환 이벤트(`ItemSpawnEvent`·`CreatureSpawnEvent` …) 도중의 엔티티는 아직 레벨 목록에 없다. 그래서 "이 스레드 것이 아니다"로 보아 영속 데이터·속도·NMS 저장이
+  예외였다(Paper 는 된다). 목록에 오르기 전이고 지워지지 않았으면 그 레벨을 도는 스레드의 것으로 본다(`EntityWorldApiTest#entityIsWritableInsideItsSpawnEvent`).
+- 소환 자체(약 45µs, Paper 29µs)는 이 고침으로 달라지지 않았다.
+
+측정 잡음이 커서 전·후 두 번씩 번갈아 재고 할당량을 함께 적는다.
+
+| 기능 | 전(ns) | 후(ns) | 할당 전 → 후 |
+|---|---|---|---|
+| `getNearbyEntities(5)` | 9,875 · 5,672 | 3,806 · 3,095 | 13.3KB → 7.7KB |
+| 〃 + 위치 읽기 | 14,939 · 4,652 | 5,758 · 3,866 | 15.7KB → 10.2KB |
+| `World#getEntities` | 6,170 · 3,670 | 3,544 · 4,267 | 12.2KB → 6.6KB |
+| `Entity#getNearbyEntities` | 2,557 · 4,245 | 1,946 · 1,879 | 7.6KB → 4.7KB |
+| `getNearbyPlayers` | 4,584 · 6,541 | 3,760 · 3,746 | 13.2KB → 7.7KB |
