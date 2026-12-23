@@ -18,7 +18,6 @@ final class PlayerRaidMappings {
     static void register() {
         recipes();
         players();
-        chunks();
         raids();
         EventBridge.reg(org.domi.furnace.api.event.server.ServerInternalErrorEvent.class, com.destroystokyo.paper.event.server.ServerExceptionEvent.class,
                 f -> new com.destroystokyo.paper.event.server.ServerExceptionEvent(
@@ -116,13 +115,6 @@ final class PlayerRaidMappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerUseUnknownEntityEvent.class, com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent.class,
                 f -> new com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent(Compat.player(f.player()), f.entityId(), f.attack(), hand(f.hand()),
                         f.clickedPosition() == null ? null : new org.bukkit.util.Vector(f.clickedPosition().x(), f.clickedPosition().y(), f.clickedPosition().z())), (f, b) -> {});
-    }
-
-    private static void chunks() {
-        EventBridge.reg(org.domi.furnace.api.event.player.PlayerChunkLoadEvent.class, io.papermc.paper.event.packet.PlayerChunkLoadEvent.class,
-                f -> new io.papermc.paper.event.packet.PlayerChunkLoadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), Compat.player(f.player())), (f, b) -> {});
-        EventBridge.reg(org.domi.furnace.api.event.player.PlayerChunkUnloadEvent.class, io.papermc.paper.event.packet.PlayerChunkUnloadEvent.class,
-                f -> new io.papermc.paper.event.packet.PlayerChunkUnloadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), Compat.player(f.player())), (f, b) -> {});
     }
 
     private static void raids() {

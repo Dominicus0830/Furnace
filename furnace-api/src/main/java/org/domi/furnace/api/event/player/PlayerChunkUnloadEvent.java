@@ -1,4 +1,6 @@
-// 시야를 벗어난 청크를 잊으라고 플레이어에게 알린 직후 플레이어를 가진 region 스레드에서 불린다. 월드를 옮기거나 되살아나거나 나갈 때는 클라이언트가 스스로 버리므로 불리지 않는다.
+// 플레이어가 받았던 청크를 더 보지 않게 된 바로 뒤 그 플레이어를 가진 region 스레드에서 불린다(Paper PlayerChunkUnloadEvent).
+// 시야에서 벗어났을 때(청크를 잊으라는 패킷을 보낸 뒤)와 퇴장, 차원 이동, 죽어서 월드에서 빠질 때 받았던 청크마다 한 번씩이다. 취소할 수 없다.
+// 구독자가 없으면 서버는 이 이벤트를 만들지 않는다.
 package org.domi.furnace.api.event.player;
 
 import org.domi.furnace.api.entity.Player;
@@ -6,8 +8,7 @@ import org.domi.furnace.api.entity.Player;
 public final class PlayerChunkUnloadEvent extends PlayerEvent {
 
     private final String world;
-    private final int chunkX;
-    private final int chunkZ;
+    private final int chunkX, chunkZ;
 
     public PlayerChunkUnloadEvent(Player player, String world, int chunkX, int chunkZ) {
         super(player);
@@ -16,18 +17,9 @@ public final class PlayerChunkUnloadEvent extends PlayerEvent {
         this.chunkZ = chunkZ;
     }
 
-    /** 청크가 있는 월드 키. */
     public String world() { return world; }
 
-    /** 청크 X. */
     public int chunkX() { return chunkX; }
 
-    /** 청크 Z. */
     public int chunkZ() { return chunkZ; }
-
-    /** 청크 핸들(월드가 없으면 null). */
-    public org.domi.furnace.api.world.Chunk chunk() {
-        var w = org.domi.furnace.api.Furnace.server().world(world);
-        return w == null ? null : w.chunkAt(chunkX, chunkZ);
-    }
 }

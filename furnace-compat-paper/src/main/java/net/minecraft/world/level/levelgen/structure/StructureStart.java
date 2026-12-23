@@ -114,7 +114,8 @@ public final class StructureStart {
             throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("StructureStart#placeInChunk(" + handle.structureId() + ")",
                     "its pieces were moved after the server generated them; build a new StructureStart from the changed pieces");
         }
-        org.domi.furnace.compat.nms.NmsStructures.placeInChunk(this.world, handle, world, structureAccessor, chunkGenerator, random, chunkBox, chunkPos);
+        org.domi.furnace.compat.nms.NmsStructures.placeInChunk(this.world, handle, world, structureAccessor, chunkGenerator, random, chunkBox, chunkPos,
+                org.domi.furnace.api.event.world.StructureGenerateEvent.Cause.valueOf(generationEventCause.name()));
     }
 
     @NmsPaperBody("placeInChunk")

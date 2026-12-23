@@ -739,23 +739,16 @@ public final class ChunkColumn {
         return be instanceof ChestBlockEntity c ? c : null;
     }
 
-    /** 월드젠이 남긴 상자 NBT(LootTable·LootTableSeed, 아이템 없음)를 처음 쓸 때 상자 블록 엔티티로 바꾼다. */
+    /** 월드젠이 남긴 상자 NBT 를 처음 쓸 때 상자 블록 엔티티로 바꾼다. */
     private ChestBlockEntity adoptGeneratedChest(int x, int y, int z) {
         long local = blockEntityKey(x & 15, y, z & 15);
         org.domi.furnace.server.net.io.nbt.NbtCompound nbt = generatedBlockEntities.get(local);
         if (nbt == null) return null;
         Object id = nbt.tags().get("id");
         if (!"minecraft:chest".equals(id) && !"minecraft:trapped_chest".equals(id)) return null;
-        if (nbt.contains("Items") && nbt.getList("Items").size() > 0) return null;   // 아이템이 든 생성 상자는 아직 해석하지 않는다
         ChestBlockEntity c = ChestBlockEntity.empty((String) id, x, y, z);
-        if (nbt.tags().get("LootTable") instanceof String t) {
-            c.lootTable = t;
-            c.lootableData().load(nbt);   // Paper tryLoadLootTable
-            c.lootSeed = nbt.tags().get("LootTableSeed") instanceof Long l ? l : 0L;
-        }
-        // 구조물 템플릿(데이터 팩·Paper 서버에서 저장한 것) 상자의 이름·잠금·컴포넌트·영속 데이터도 디스크 읽기와 같이 옮긴다
-        c.customName = nbt.tags().get("CustomName") instanceof String n ? n : null;
-        c.lock = nbt.tags().get("Lock") instanceof String lk && !lk.isEmpty() ? lk : null;
+        // 다른 용기의 디스크 읽기와 같이: 아이템·전리품 표·이름·잠금·컴포넌트·영속 데이터(구조물 템플릿, 생성 중 플러그인이 채운 상자)
+        c.load(nbt);
         c.readBukkitValues(nbt);
         c.loadComponents(nbt);
         generatedBlockEntities.remove(local);
@@ -824,7 +817,7 @@ public final class ChunkColumn {
 
     /**
      * LevelChunk.registerAllBlockEntitiesAfterLevelLoad 의 promotePendingBlockEntity 부분(청크를 올리기 전, 소유 스레드 밖에서 아직 공개 전인 청크에).
-     * 월드젠·저장 파일이 남긴 NBT 중 이식한 종류는 블록 엔티티로 바꾼다. 상자는 adoptGeneratedChest 로(아이템이 든 생성 상자는 아직 NBT 로 남는다).
+     * 월드젠·저장 파일이 남긴 NBT 중 이식한 종류는 블록 엔티티로 바꾼다. 상자는 adoptGeneratedChest 로.
      * 상자도 청크 패킷 block_entities 에 있어야 클라이언트가 그린다.
      * dummyScan 이면 바닐라 WorldGenRegion.setBlock 의 "DUMMY" NBT 처럼, 블록 엔티티가 있어야 할 칸에 없으면 newBlockEntity 로 만든다.
      * 침대·종은 블록 엔티티가 없으면 클라이언트가 그리지 않는다(사용자 테스트 D1·D3).

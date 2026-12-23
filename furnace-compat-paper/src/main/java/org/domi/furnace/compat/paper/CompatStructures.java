@@ -48,12 +48,12 @@ public final class CompatStructures {
         // Paper 는 CraftRegionAccessor 로 캐스트한다 — 월드와 생성 중 영역(LimitedRegion)
         org.bukkit.craftbukkit.CraftRegionAccessor accessor = (org.bukkit.craftbukkit.CraftRegionAccessor) regionAccessor;
         if (accessor instanceof org.bukkit.craftbukkit.CraftWorld world) {
-            Transformers t = Transformers.of(world, random, blockTransformers, entityTransformers);
+            Transformers t = Transformers.of(world, blockTransformers, entityTransformers);
             Compat.furnace().structures().placeTemplateNow(template, world.furnaceHandle(), pos, options, random, t);
             return;
         }
         CraftLimitedRegion limited = (CraftLimitedRegion) accessor;
-        Transformers t = Transformers.of(limited.getWorld(), random, blockTransformers, entityTransformers);
+        Transformers t = Transformers.of(limited.getWorld(), blockTransformers, entityTransformers);
         Compat.furnace().structures().placeTemplateInto(template, CraftAccess.limitedRegionHandle(limited), pos, options, random, t);
     }
 
@@ -61,21 +61,19 @@ public final class CompatStructures {
     static final class Transformers implements TemplateTransform {
 
         private final org.bukkit.World world;
-        private final Random random;
         private final BlockTransformer[] blockTransformers;
         private final EntityTransformer[] entityTransformers;
         private CraftLimitedRegion limitedRegion;
 
-        private Transformers(org.bukkit.World world, Random random, BlockTransformer[] blocks, EntityTransformer[] entities) {
+        private Transformers(org.bukkit.World world, BlockTransformer[] blocks, EntityTransformer[] entities) {
             this.world = world;
-            this.random = random;
             this.blockTransformers = blocks;
             this.entityTransformers = entities;
         }
 
-        static Transformers of(org.bukkit.World world, Random random, Collection<BlockTransformer> blocks, Collection<EntityTransformer> entities) {
+        static Transformers of(org.bukkit.World world, Collection<BlockTransformer> blocks, Collection<EntityTransformer> entities) {
             if (blocks.isEmpty() && entities.isEmpty()) return null;
-            return new Transformers(world, random, blocks.toArray(BlockTransformer[]::new), entities.toArray(EntityTransformer[]::new));
+            return new Transformers(world, blocks.toArray(BlockTransformer[]::new), entities.toArray(EntityTransformer[]::new));
         }
 
         private CraftLimitedRegion region(DecorationRegion handle) {
@@ -91,15 +89,14 @@ public final class CompatStructures {
             CraftLimitedRegion region = region(handle);
             var at = new org.domi.furnace.api.world.BlockPos(current.x(), current.y(), current.z());
             String dimension = world.getKey().toString();
-            // Paper placeInWorld: 놓을 상태의 사본(블록 엔티티면 NBT 를 싣고, 전리품을 가진 상자면 시드를 뽑아 둔다)
-            org.bukkit.craftbukkit.block.CraftBlockState originalState = CompatBlockStates.create(dimension, at, CompatBlockData.of(current.data()));
+            // Paper placeInWorld: 놓을 상태의 사본(블록 엔티티면 NBT 를 싣는다 — 전리품 상자의 시드는 서버가 뽑아 넣어 두었다)
+            org.bukkit.craftbukkit.block.CraftBlockState originalState = fresh(dimension, at, current.data());
             if (current.nbt() != null && originalState instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState entityState) {
                 entityState.furnaceLoadNbt(current.nbt());
-                if (originalState instanceof org.bukkit.craftbukkit.block.CraftLootable craftLootable) craftLootable.setSeed(random.nextLong());
             }
             BlockState blockState = originalState.copy();
             // 그 칸의 지금 월드 상태(생성 영역 읽기 — 블록 엔티티 내용은 아직 읽을 수 없다, T-218)
-            BlockState worldState = CompatBlockStates.create(dimension, at, CompatBlockData.of(handle.block(current.x(), current.y(), current.z())));
+            BlockState worldState = fresh(dimension, at, handle.block(current.x(), current.y(), current.z()));
             State transformationState = new State(originalState, worldState);
             for (BlockTransformer transformer : blockTransformers) {
                 blockState = Objects.requireNonNull(transformer.transform(region, current.x(), current.y(), current.z(), blockState, transformationState), "BlockState can't be null");
@@ -107,6 +104,11 @@ public final class CompatStructures {
             }
             NbtCompound nbt = blockState instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState e ? e.furnaceSnapshotCopy() : null;
             return new TemplateBlock(current.x(), current.y(), current.z(), ((CompatBlockData) blockState.getBlockData()).furnace(), nbt);
+        }
+
+        /** 실제 월드의 블록 엔티티를 읽지 않는 상태 — 그 칸은 아직 생성 중이라 월드에 없다(생성 스레드에서 읽을 수도 없다). */
+        private static org.bukkit.craftbukkit.block.CraftBlockState fresh(String dimension, org.domi.furnace.api.world.BlockPos at, org.domi.furnace.api.world.BlockData data) {
+            return org.bukkit.craftbukkit.block.CraftBlockEntityState.furnaceFresh(() -> CompatBlockStates.create(dimension, at, CompatBlockData.of(data)));
         }
 
         @Override
@@ -133,6 +135,28 @@ public final class CompatStructures {
             limitedRegion.saveEntities();
             limitedRegion.breakLink();
         }
+    }
+
+    /** 구조물 생성 이벤트에 단 변형기 묶음 — 처리기가 모두 끝난 뒤 처음 쓸 때 정한다(Paper 는 callEvent 뒤에 배열로 떠 둔다). */
+    static final class EventTransform implements TemplateTransform {
+
+        final org.bukkit.event.world.AsyncStructureGenerateEvent event;
+        private Transformers set;
+
+        EventTransform(org.bukkit.event.world.AsyncStructureGenerateEvent event) { this.event = event; }
+
+        private Transformers set() {
+            if (set == null) {
+                set = new Transformers(event.getWorld(), event.getBlockTransformers().values().toArray(BlockTransformer[]::new),
+                        event.getEntityTransformers().values().toArray(EntityTransformer[]::new));
+            }
+            return set;
+        }
+
+        @Override public boolean transformsBlocks() { return set().transformsBlocks(); }
+        @Override public TemplateBlock block(DecorationRegion region, TemplateBlock current) { return set().block(region, current); }
+        @Override public NbtCompound entity(DecorationRegion region, NbtCompound entity) { return set().entity(region, entity); }
+        @Override public void finish(DecorationRegion region) { set().finish(region); }
     }
 
     /** Paper CraftStructureTransformer.CraftTransformationState — 원래 상태·월드 상태의 사본을 변형기 하나 동안 캐시한다. */
