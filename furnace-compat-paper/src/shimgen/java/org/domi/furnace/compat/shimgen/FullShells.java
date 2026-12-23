@@ -51,7 +51,7 @@ public final class FullShells {
      * NoClassDefFoundError 가 난다(Adventure platform 의 MinecraftReflection, packetevents 등, 2026-12-21 실측).
      */
     static final List<String> PAPER_INTERNAL_PREFIXES = List.of("io/papermc/", "com/destroystokyo/", "ca/spottedleaf/", "alternate/current/");
-    /** Paper 내부 패치 인터페이스(moonrise 청크·추적) — Furnace 서버가 구현하지 않는다. NMS 껍데기의 상속 목록에서 뺀다(ShimLock 과 같은 규칙). */
+    /** Paper 내부 패치 인터페이스(moonrise 청크·추적) — Furnace 서버가 구현하지 않는다. NMS 껍데기의 상속 목록에서 뺀다(ShimLock 과 같은 규칙). 몸통이 부르는 것만 {@link InternalInterfaces} 가 되돌린다. */
     static final String DROPPED_SUPER_PREFIX = "ca/spottedleaf/";
 
     /** 범위 종류(보고용). API = paper-api 의 클래스 가운데 호환 계층이 아직 재구현하지 않은 것(CraftBukkit 이 그것을 구현하므로 함께 필요하다). */
@@ -215,8 +215,17 @@ public final class FullShells {
         System.out.println("[full-shells] " + abstracts.summary());
         // 묶인 보기 메서드(2026-12-16): 몸통(복사든 던지는 것이든) 앞에 "묶였으면 서버로" 머리
         System.out.println("[full-shells] " + BoundCalls.apply(classes, existing.boundCalls()));
+        // 옮겨 온 몸통이 부르는 Paper 내부 인터페이스를 상속 목록에 되돌린다(2026-12-23)
+        internalInterfaces = InternalInterfaces.apply(classes, existing::bytesOf, n -> {
+            SigTable.Cls c = paper.classes().get(n);
+            return c == null ? null : c.interfaces();
+        });
+        System.out.println("[full-shells] Paper-internal interfaces restored: " + internalInterfaces);
         return merge;
     }
+
+    /** 클래스 → 상속 목록에 되돌린 Paper 내부 인터페이스. */
+    Map<String, List<String>> internalInterfaces = Map.of();
 
     /** 몸통 복사 결과(안 돌았으면 null). */
     BodyCopies copies;

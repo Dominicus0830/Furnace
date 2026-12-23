@@ -83,6 +83,12 @@ class ChunkGenerator {
     /** 바닐라 getBiomeSource: 이 생성기의 바이옴 원천(같은 생성기는 같은 객체, T-211 2단계). */
     public net.minecraft.world.level.biome.BiomeSource getBiomeSource() { return biomeSource; }
 
+    /** 바닐라 createState: 이 생성기로 만드는 월드의 구조물 배치(묶음마다 어느 청크에 놓을지). 평지 생성기는 따로 고른다({@code FlatLevelSource}). */
+    public ChunkGeneratorStructureState createState(net.minecraft.core.HolderLookup<net.minecraft.world.level.levelgen.structure.StructureSet> structureSets,
+            net.minecraft.world.level.levelgen.RandomState randomState, long seed, org.spigotmc.SpigotWorldConfig conf) {
+        return ChunkGeneratorStructureState.createForNormal(randomState, seed, biomeSource, structureSets, conf);
+    }
+
     /** 서버 월드 생성기의 바이옴 원천. */
     private static final class WorldBiomes extends net.minecraft.world.level.biome.BiomeSource {
 

@@ -85,6 +85,7 @@ public final class ShimPluginWorldgenProbe {
             noiseGenerator(level);
             flatGenerator(level);
             structures(created, level);
+            placements(level);
             cellRules(server);
             level.clearBlockEvents(new net.minecraft.world.level.levelgen.structure.BoundingBox(-40, 0, -40, 40, 100, 40));   // 청크마다 나눠 넘긴다(서버 쪽은 DeferredBlockTicksTest)
         } catch (Throwable t) {
@@ -102,6 +103,55 @@ public final class ShimPluginWorldgenProbe {
             if (server != null) server.close();
         }
         return List.copyOf(OUT);
+    }
+
+    /** 묶음의 이름. Paper 는 spigot.yml 의 씨앗 숫자를 넣은 묶음을 이름 없는 새 묶음으로 바꾸므로 첫 구조물로 찾는다. */
+    private static String setName(org.domi.furnace.server.world.gen.structure.StructureEngine engine, net.minecraft.core.Holder<Object> set) throws Exception {
+        Object entry = ((List<?>) go(set.value(), "structures")).get(0);
+        String structure = ((net.minecraft.core.Holder<?>) go(entry, "structure")).unwrapKey().orElseThrow().location().toString();
+        for (var def : engine.registry().sets().values()) {
+            for (var e : def.entries()) if (e.structureId().equals(structure)) return def.id();
+        }
+        throw new java.util.NoSuchElementException(structure);
+    }
+
+    /** 구조물 묶음 등록표와 배치 상태: 어느 청크에 놓는지가 묶음마다 서버 생성기와 같다. */
+    @SuppressWarnings("unchecked")
+    private static void placements(ServerLevel level) throws Exception {
+        var engine = NoiseWorldSource.of(((org.domi.furnace.server.plugin.WorldHandle) level.getWorld().furnaceHandle()).handle().worldSource()).structureEngine();
+        net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<Object>> key =
+                net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/structure_set"));
+        var sets = level.registryAccess().registryOrThrow(key);
+        check("structure sets", engine.registry().sets().keySet(), sets.keySet().stream().map(Object::toString).collect(java.util.stream.Collectors.toSet()));
+        Object state = go(level.getChunkSource(), "getGeneratorState");
+        check("one state per level", true, state == go(level.getChunkSource(), "getGeneratorState"));
+        check("level seed", SEED, go(state, "getLevelSeed"));
+        List<net.minecraft.core.Holder<Object>> possible = (List<net.minecraft.core.Holder<Object>>) go(state, "possibleStructureSets");
+        var names = new ArrayList<String>();
+        for (var h : possible) names.add(setName(engine, h));
+        check("overworld sets", List.of(true, false, false), List.of(names.contains("minecraft:villages"), names.contains("minecraft:nether_complexes"), names.contains("minecraft:end_cities")));
+        int placed = 0;
+        for (var holder : possible) {
+            String name = setName(engine, holder);
+            var def = engine.registry().sets().get(name);
+            if (def.spread() == null) {   // 요새 고리
+                Object placement = go(holder.value(), "placement");
+                var rings = new java.util.TreeSet<String>();
+                for (var c : (List<net.minecraft.world.level.ChunkPos>) go(state, "getRingPositionsFor", placement)) rings.add(c.x + "," + c.z);
+                var expected = new java.util.TreeSet<String>();
+                for (long r : engine.ringPositions(def)) expected.add((int) (r >> 32) + "," + (int) r);
+                check("ring positions", expected, rings);
+                continue;
+            }
+            for (int x = -50; x < 50; x++) {
+                for (int z = -50; z < 50; z++) {
+                    boolean want = engine.isStructureChunk(def, x, z);
+                    if (want) placed++;
+                    if (want != (boolean) go(state, "hasStructureChunkInRange", holder, x, z, 0)) check(name + " at " + x + "," + z, want, !want);
+                }
+            }
+        }
+        check("some placements compared", true, placed > 100);
     }
 
     /** 플러그인이 만든 노이즈 생성기로 플러그인이 만든 청크를 채우면 서버가 만드는 지형과 같다. */

@@ -112,6 +112,8 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
      * preventPoiUpdated: 켜져 있으면 setBlock·destroyBlock 이 서버에서 관심 지점 갱신만 건너뛴다(Paper Level#notifyAndUpdatePhysics).
      */
     public java.util.List<net.minecraft.world.entity.item.ItemEntity> captureDrops;
+    /** 이웃 갱신기: 서버 갱신기에 넣는다. neighborChanged·updateNeighborsAtExceptFromFacing·neighborShapeChanged 의 Paper 몸통이 이것을 부른다. */
+    protected final net.minecraft.world.level.redstone.NeighborUpdater neighborUpdater = new org.domi.furnace.compat.nms.NmsNeighborUpdater(this);
     public boolean preventPoiUpdated;
 
     /** 이 호출에 적용할 captureDrops(전역 스레드가 아니거나 비어 있으면 null — 호환 모듈 전용). */

@@ -188,6 +188,28 @@ class net.minecraft.server.players.PlayerList
   players:Ljava/util/List; => org.domi.furnace.compat.nms.NmsServerFields.playerListPlayers read=any
   # 플레이어 저장 파일(2026-12-22): 접속하지 않은 플레이어를 읽고 고치는 플러그인(InvSee++ 꼴)
   playerIo:Lnet/minecraft/world/level/storage/PlayerDataStorage; => org.domi.furnace.compat.nms.NmsPlayerFiles.playerIo pure
+class net.minecraft.server.level.GenerationChunkHolder
+class net.minecraft.server.level.DistanceManager
+class net.minecraft.server.level.ChunkMap$ChunkDistanceManager
+ref net.minecraft.server.level.Ticket
+  <init>
+  compareTo(Lnet/minecraft/server/level/Ticket;)I
+ref net.minecraft.server.level.ChunkLevel
+  byStatus(Lnet/minecraft/server/level/FullChunkStatus;)I
+  byStatus(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)I
+# 관심 지점 묶음(2026-12-22): 올라온 청크·저장된 청크의 관심 지점을 Paper PoiChunk 로(NmsPoiChunks)
+ref ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk
+  <init>(Lnet/minecraft/server/level/ServerLevel;IIII[Lnet/minecraft/world/entity/ai/village/poi/PoiSection;)V
+  minSection
+  maxSection
+  getSection
+  save
+  parse
+ref net.minecraft.util.SortedArraySet
+  create(I)Lnet/minecraft/util/SortedArraySet;
+  first
+  iterator
+  size()I
 class net.minecraft.server.level.ChunkMap
   playerMap:Lnet/minecraft/server/level/PlayerMap; => org.domi.furnace.compat.nms.NmsServerFields.chunkMapPlayerMap pure
 class net.minecraft.server.level.ChunkHolder

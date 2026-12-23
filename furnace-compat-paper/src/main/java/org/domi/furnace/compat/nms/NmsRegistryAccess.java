@@ -63,7 +63,7 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             case "minecraft:chunk_status" -> BuiltInRegistries.CHUNK_STATUS;
             case "minecraft:point_of_interest_type" -> BuiltInRegistries.POINT_OF_INTEREST_TYPE;
             case "minecraft:loot_table", "minecraft:predicate", "minecraft:item_modifier" -> NmsLootRegistries.registry(key.location().toString());
-            case "minecraft:banner_pattern", "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:jukebox_song" ->
+            case "minecraft:banner_pattern", "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:jukebox_song", "minecraft:worldgen/structure_set" ->
                     NmsDataDrivenRegistries.registry(key.location().toString()).orElse(null);
             default -> builtIn().get(key.location().toString());
         };

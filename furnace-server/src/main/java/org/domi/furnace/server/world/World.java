@@ -2181,8 +2181,8 @@ public final class World {
         });
     }
 
-    /** 그 플레이어가 그 청크를 받았는가({@link #chunkDelivered} 까지 끝났는가). */
-    boolean chunkReceived(ChunkPos cp, Player p) {
+    /** 그 플레이어가 그 청크를 받았는가({@link #chunkDelivered} 까지 끝났는가). 아무 스레드. */
+    public boolean chunkReceived(ChunkPos cp, Player p) {
         Subscription s = subscriptionOf(cp, p);
         return s != null && s.received;
     }

@@ -10,6 +10,10 @@ ref net.minecraft.world.level.chunk.storage.ChunkScanAccess
 ref net.minecraft.world.level.levelgen.structure.StructureSpawnOverride
 ref net.minecraft.world.level.levelgen.structure.StructureSpawnOverride$BoundingBoxType
 ref net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
+ref net.minecraft.world.level.levelgen.structure.StructureSet
+ref net.minecraft.world.level.chunk.ChunkGeneratorStructureState
+  createForNormal
+  createForFlat
 ref net.minecraft.world.level.levelgen.structure.StructureCheck
   <init>
   checkStart

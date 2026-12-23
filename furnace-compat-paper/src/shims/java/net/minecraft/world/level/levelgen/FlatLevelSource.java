@@ -22,6 +22,21 @@ class FlatLevelSource {
         return settings;
     }
 
+    /** 바닐라 createState: 평지 설정이 고른 묶음만(고르지 않았으면 전부). 서버 월드는 서버가 읽은 평지 설정을 쓴다. */
+    @Override
+    public net.minecraft.world.level.chunk.ChunkGeneratorStructureState createState(net.minecraft.core.HolderLookup<net.minecraft.world.level.levelgen.structure.StructureSet> structureSets,
+            RandomState randomState, long seed, org.spigotmc.SpigotWorldConfig conf) {
+        if (settings != null) return furnacePaperCreateState(structureSets, randomState, seed, conf);
+        var chosen = org.domi.furnace.api.Furnace.server().internals().generators().structureSets(furnaceWorld());
+        java.util.stream.Stream<net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.StructureSet>> sets = structureSets.listElements()
+                .filter(h -> chosen == null || chosen.contains(h.key().location().toString())).map(h -> h);
+        return net.minecraft.world.level.chunk.ChunkGeneratorStructureState.createForFlat(randomState, seed, biomeSource, sets, conf);
+    }
+
+    @NmsPaperBody("createState")
+    private net.minecraft.world.level.chunk.ChunkGeneratorStructureState furnacePaperCreateState(net.minecraft.core.HolderLookup<net.minecraft.world.level.levelgen.structure.StructureSet> structureSets,
+            RandomState randomState, long seed, org.spigotmc.SpigotWorldConfig conf) { throw NmsGeneratorSwap.noPaperBody("createState"); }
+
     // ---- 원래 생성기 단계(생성기 바꿔 끼우기, 2026-12-16): 바꿔 끼운 플러그인 생성기가 이 원래 생성기 객체의 메서드를 부르는 자리다.
     //      그 청크를 만드는 동안만 서버의 그 단계를 돌리고, 그 밖의 때는 UnsupportedNmsCall(NmsGeneratorSwap).
 

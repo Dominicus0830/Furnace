@@ -21,12 +21,15 @@ class ServerChunkCache {
     /** 바닐라 주 스레드 실행기 — Furnace 는 전역 스레드에서 돈다(N2b-6). */
     public final MainThreadExecutor mainThreadProcessor = new MainThreadExecutor();
     private final ThreadedLevelLightEngine lightEngine;
+    /** 바닐라: 청크 지도의 거리(티켓) 관리자. */
+    private final DistanceManager distanceManager;
 
     /** 호환 모듈 전용(ServerLevel 이 만든다). */
     ServerChunkCache(ServerLevel level) {
         this.level = level;
         this.lightEngine = new ThreadedLevelLightEngine(level);
         this.chunkMap = new ChunkMap(level, lightEngine);
+        this.distanceManager = chunkMap.getDistanceManager();
     }
 
     /** 바닐라 ServerChunkCache.MainThreadExecutor 자리: 맡긴 일을 Furnace 전역 스레드에서 돌린다. */
@@ -64,6 +67,12 @@ class ServerChunkCache {
 
     /** 바닐라: 그 청크가 다 불러져(FULL) 있는가. */
     public boolean isChunkLoaded(int x, int z) { return hasChunk(x, z); }
+
+    /** 바닐라: {@link ChunkMap#move} — 플레이어 위치는 서버가 틱마다 스스로 반영한다. */
+    public void move(ServerPlayer player) { chunkMap.move(player); }
+
+    /** 바닐라: 몬스터·동물 자연 스폰을 켜고 끈다(Bukkit {@code World#setSpawnFlags} 와 같은 값). */
+    public void setSpawnSettings(boolean spawnMonsters, boolean spawnAnimals) { level.getWorld().setSpawnFlags(spawnMonsters, spawnAnimals); }
 
     /** 서버 빛 엔진({@link ThreadedLevelLightEngine} — 빛 다시 계산(T-197), 층 듣기·checkBlock(T-205)). */
     @Override

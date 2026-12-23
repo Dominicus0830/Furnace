@@ -94,6 +94,9 @@ public interface GeneratorInternals {
     /** 원래 생성기의 바이옴 원천이 낼 수 있는 바이옴. */
     Set<String> nativePossibleBiomes(World world);
 
+    /** 이 월드가 쓰는 구조물 묶음을 평지 설정이 골랐으면(structure_overrides) 그 이름들, 고르지 않았으면 null(등록된 것 전부). */
+    default Set<String> structureSets(World world) { throw new UnsupportedOperationException("structureSets"); }
+
     /** 생성기 높이(바닐라 getGenDepth). */
     int genDepth(World world);
 

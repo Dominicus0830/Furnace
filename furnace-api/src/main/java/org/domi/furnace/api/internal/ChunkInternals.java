@@ -297,6 +297,16 @@ public interface ChunkInternals {
             EFFECT_BLOCK_EVENT = 19;
     /** 그 칸부터 (a, b, c) 칸까지(같은 청크 안)의 기다리는 블록 이벤트를 버린다(바닐라 clearBlockEvents). */
     int EFFECT_CLEAR_BLOCK_EVENTS = 20;
+    /**
+     * 바닐라 갱신기({@code Level.neighborUpdater})에 넣는 넷 — 갱신이 도는 중이면 그 차례 뒤에 서고, 플러그인 BlockPhysicsEvent 를 거친다. 방향은 {@code Direction.ordinal}.
+     * <ul>
+     *   <li>UPDATER_NEIGHBORS(a 원천 블록, b 건너뛸 방향 또는 -1): updateNeighborsAtExceptFromFacing</li>
+     *   <li>UPDATER_NEIGHBOR(a 원천 블록, other 원천 칸): neighborChanged(pos, block, from) — 그 칸의 상태는 차례가 왔을 때 읽는다</li>
+     *   <li>UPDATER_NEIGHBOR_STATE(a 상태, b 원천 블록, c 피스톤 1/0, other 원천 칸): neighborChanged(state, pos, block, from, moved)</li>
+     *   <li>UPDATER_SHAPE(a 이웃 상태, b 플래그, c 남은 깊이 × 8 + 방향, other 이웃 칸): shapeUpdate</li>
+     * </ul>
+     */
+    int EFFECT_UPDATER_NEIGHBORS = 21, EFFECT_UPDATER_NEIGHBOR = 22, EFFECT_UPDATER_NEIGHBOR_STATE = 23, EFFECT_UPDATER_SHAPE = 24;
 
     /**
      * 그 칸의 주인 스레드에서 쪼갠 Level.setBlock 조각 하나를 서버의 같은 코드로 한다(T-204). 원점 칸의 청크가 로드돼 있지 않으면 -1, 값이 있는 종류는
@@ -2768,6 +2778,18 @@ public interface ChunkInternals {
      */
     default void setPlayerBorder(org.domi.furnace.api.entity.Player player, Object standaloneBorder) { throw new UnsupportedOperationException("setPlayerBorder"); }
 
+    /** 경계가 바뀐 것을 듣는 이(바닐라 BorderChangeListener 의 일곱 메서드를 한 번에). 뜻 없는 칸은 0. 바꾼 스레드에서 불린다. */
+    @FunctionalInterface
+    interface BorderListener {
+        /** SIZE(a 새 크기) · LERP(a 시작 크기, b 끝 크기, time 걸리는 ms) · CENTER(a x, b z) · WARNING_TIME(time 초) · WARNING_BLOCKS(time 블록 수) · DAMAGE(a) · SAFE_ZONE(a). */
+        int SIZE = 0, LERP = 1, CENTER = 2, WARNING_TIME = 3, WARNING_BLOCKS = 4, DAMAGE = 5, SAFE_ZONE = 6;
+
+        void changed(int kind, double a, double b, long time);
+    }
+
+    /** 경계({@link World} 면 그 월드의 경계, 아니면 {@link #newStandaloneBorder()} 열쇠)에 듣는 이를 단다. 서버가 단 것 뒤에 선 순서로 불린다. 아무 스레드. */
+    default void addBorderListener(Object worldOrStandalone, BorderListener listener) { throw new UnsupportedOperationException("addBorderListener"); }
+
     /** {@link #newStandaloneBorder()} 열쇠의 {@link #borderSnapshot(World)} 와 같은 묶음. */
     default double[] borderSnapshot(Object standaloneBorder) { throw new UnsupportedOperationException("borderSnapshot(Object)"); }
 
@@ -2951,6 +2973,12 @@ public interface ChunkInternals {
 
     /** 그 번호 지도의 세는 표식 수(바닐라 trackedDecorationCount). 없는 지도면 0. 아무 스레드. */
     default int mapTrackedCount(int mapId) { throw new UnsupportedOperationException("mapTrackedCount"); }
+
+    /** 그 번호 지도를 들고 있는(서버가 갱신을 보내는) 플레이어들 — 바닐라 carriedBy 순서의 사본. 없는 지도면 빈 목록. 아무 스레드. */
+    default List<org.domi.furnace.api.entity.Player> mapCarriers(int mapId) { throw new UnsupportedOperationException("mapCarriers"); }
+
+    /** 바닐라 getHoldingPlayer: 그 플레이어를 든 사람으로 올린다(이미 있으면 그대로). 없는 지도면 아무 일도 없다. 그 플레이어의 주인 스레드. */
+    default void mapHold(int mapId, org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("mapHold"); }
 
     /** 그 번호 지도의 깃발 표식(바닐라 getBanners — bannerMarkers 값). 없는 지도면 빈 목록. 아무 스레드. */
     default List<MapBannerInfo> mapBanners(int mapId) { throw new UnsupportedOperationException("mapBanners"); }

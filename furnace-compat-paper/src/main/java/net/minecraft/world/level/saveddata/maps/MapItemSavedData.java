@@ -11,7 +11,7 @@ import org.domi.furnace.compat.nms.NmsMapDecorationsView;
  * 지도 저장 데이터(Mojang 이름 shim). 서버 지도({@code MapStore})의 **살아 있는 보기**다: {@link #colors} 는 서버 지도가 쓰는 배열 그 자체라 쓰면 바로 서버 지도가 바뀌고
  * (바닐라와 같다 — 플러그인이 공개 배열에 직접 그린다), 직접 고친 칸은 {@link #setColorsDirty}로 알려 저장 대상에 올리고 지도를 든 플레이어에게 보낸다.
  * 중심·차원·배율·추적·잠금은 Paper 처럼 MapView 가 바꿀 수 있다(서버 지도에도 반영). 표식({@link #decorations})·깃발·액자·들고 있는 사람 쓰기는 서버 지도에
- * 바로 닿는다(표식 쓰기 다리 {@code ChunkInternals.MapEdit}). 들고 있는 사람 목록(carriedBy·HoldingPlayer)은 없다(없는 멤버 — 호출 위치에서 실패).
+ * 바로 닿는다(표식 쓰기 다리 {@code ChunkInternals.MapEdit}). 들고 있는 사람 목록(carriedBy·carriedByPlayers)은 서버 목록을 읽기만 하는 보기다.
  * <p>{@link #createFresh} 로 만든 지도는 아직 서버에 없는(번호 없는) 객체이고 {@code Level#setMapData} 로 서버에 둔 뒤 같은 배열을 공유한다.
  * {@code Level#getMapData} 는 부를 때마다 새 보기 객체를 주므로(같은 번호여도 객체가 다르다) 객체 동일성 비교는 하지 않는다.
  */
@@ -33,6 +33,11 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
      * ({@link NmsMapDecorationsView}).
      */
     public final java.util.Map<String, MapDecoration> decorations;
+    private final NmsMapCarriers carriers = new NmsMapCarriers(this);
+    /** 바닐라 공개 필드: 이 지도를 든 사람들. 서버 목록을 읽을 때마다 비춘다 — 넣고 빼는 것은 서버({@link #tickCarriedBy}·{@link #getHoldingPlayer})가 해서 직접 쓰면 UnsupportedOperationException. */
+    public final java.util.List<HoldingPlayer> carriedBy = carriers.list();
+    /** 바닐라 공개 필드: 플레이어 → 든 사람({@link #carriedBy} 와 같은 보기). */
+    public final java.util.Map<net.minecraft.world.entity.player.Player, HoldingPlayer> carriedByPlayers = carriers.map();
     /** 서버에 붙기 전({@link #locked} 사본)의 깃발·세는 표식 수 — 붙일 때 서버 지도로 옮긴다. */
     private java.util.List<ChunkInternals.MapBannerInfo> detachedBanners = java.util.List.of();
     private int detachedTrackedCount;
@@ -262,6 +267,21 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
         }
         d.decorations.putAll(decorations);
         return d;
+    }
+
+    /** 바닐라 getHoldingPlayer(player): 든 사람으로 올리고(이미 있으면 그대로) 그 객체. 그 플레이어의 주인 스레드. */
+    public HoldingPlayer getHoldingPlayer(net.minecraft.world.entity.player.Player player) {
+        org.domi.furnace.compat.nms.NmsChunks.bridge().mapHold(attachedId("getHoldingPlayer"), ((net.minecraft.server.level.ServerPlayer) player).getBukkitEntity().furnaceHandle());
+        return carriers.of(player);
+    }
+
+    /** 지도를 든 사람 하나. 무엇을 다시 보낼지는 서버가 세므로 여기에는 누구인지와 플러그인이 올리는 갱신 횟수만 있다. */
+    public class HoldingPlayer {
+        public final net.minecraft.world.entity.player.Player player;
+        /** 바닐라 step: 이 사람이 지도를 갱신한 횟수(MapItem#update 가 올린다). */
+        public int step;
+
+        HoldingPlayer(net.minecraft.world.entity.player.Player player) { this.player = player; }
     }
 
     /**

@@ -77,31 +77,98 @@ class ChunkMap {
     /** 바닐라 generator: 생성 문맥의 생성기(바꿔 끼웠으면 그 생성기 — Paper ServerChunkCache#getGenerator 와 같다). */
     protected net.minecraft.world.level.chunk.ChunkGenerator generator() { return worldGenContext.generator(); }
 
+    private volatile net.minecraft.world.level.chunk.ChunkGeneratorStructureState chunkGeneratorState;
+
+    /**
+     * 바닐라 generatorState: 이 레벨의 구조물 배치 상태(레벨을 만들 때의 생성기 것 — 뒤에 생성기를 바꿔 끼워도 그대로다). 같은 레벨은 같은 객체.
+     * 읽는 플러그인만 쓰므로 처음 부를 때 만든다. 요새 고리 자리는 바닐라처럼 물을 때 따로 계산한다.
+     */
+    protected net.minecraft.world.level.chunk.ChunkGeneratorStructureState generatorState() {
+        var s = chunkGeneratorState;
+        if (s != null) return s;
+        synchronized (this) {
+            if (chunkGeneratorState == null) {
+                net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<net.minecraft.world.level.levelgen.structure.StructureSet>> sets =
+                        net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/structure_set"));
+                chunkGeneratorState = furnaceNativeGenerator.createState(level.registryAccess().lookupOrThrow(sets), level.getChunkSource().randomState(), level.getSeed(), level.spigotConfig);
+            }
+            return chunkGeneratorState;
+        }
+    }
+
     /** 호환 모듈 전용: 레벨을 만들 때의 생성기(바꿔 끼우기 전). */
     public net.minecraft.world.level.chunk.ChunkGenerator furnaceNativeGenerator() { return furnaceNativeGenerator; }
 
     /** 로드된 청크의 자리(바닐라: 보이는 청크 자리 표). 아니면 null. 아무 스레드. */
     public ChunkHolder getVisibleChunkIfPresent(long pos) {
         int x = ChunkPos.getX(pos), z = ChunkPos.getZ(pos);
-        return level.getChunkSource().hasChunk(x, z) ? new ChunkHolder(level, new ChunkPos(x, z)) : null;
+        var holder = level.furnaceChunkScheduler().chunkHolderManager.getChunkHolder(x, z);
+        return holder == null ? null : holder.vanillaChunkHolder;
     }
 
     /** {@link #getVisibleChunkIfPresent} 와 같다(Furnace 는 갱신 중 자리 표를 따로 두지 않는다). */
     public ChunkHolder getUpdatingChunkIfPresent(long pos) { return getVisibleChunkIfPresent(pos); }
 
     /**
-     * 그 청크를 받고 있는 플레이어. Furnace 는 플레이어마다 받은 청크 목록을 내주지 않아, 그 월드에서 청크까지의 체비셰프 거리가 그 플레이어의 시야 거리
-     * 이하인 플레이어로 본다(가정 — 바닐라는 원형 시야 + 실제로 보낸 청크만). onlyOnWatchDistanceEdge 면 거리가 시야 거리와 같은 플레이어만.
+     * 그 청크를 받은 플레이어(서버가 접속마다 보낸 청크 목록 그대로). onlyOnWatchDistanceEdge 면 Paper 처럼 시야 끝인 플레이어만({@link #isChunkOnTrackedBorder}).
      */
     public List<ServerPlayer> getPlayers(ChunkPos pos, boolean onlyOnWatchDistanceEdge) {
         List<ServerPlayer> out = new ArrayList<>();
         for (var p : level.getWorld().getPlayers()) {
-            var loc = p.getLocation();
-            int d = Math.max(Math.abs((loc.getBlockX() >> 4) - pos.x), Math.abs((loc.getBlockZ() >> 4) - pos.z));
-            int view = p.getViewDistance();
-            if (onlyOnWatchDistanceEdge ? d == view : d <= view) out.add(((org.bukkit.craftbukkit.entity.CraftPlayer) p).getHandle());
+            ServerPlayer player = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).getHandle();
+            if (isChunkTracked(player, pos.x, pos.z) && (!onlyOnWatchDistanceEdge || isChunkOnTrackedBorder(player, pos.x, pos.z))) out.add(player);
         }
         return out;
+    }
+
+    /** 바닐라(Paper): 그 플레이어가 이 청크를 받았는가. 아무 스레드. */
+    boolean isChunkTracked(ServerPlayer player, int chunkX, int chunkZ) {
+        return player.level() == level && player.getBukkitEntity().isChunkSent(ChunkPos.asLong(chunkX, chunkZ));
+    }
+
+    /** Paper: 이 청크와 둘레 8개 가운데 안 받은 것이 있는가(시야의 끝). */
+    private boolean isChunkOnTrackedBorder(ServerPlayer player, int chunkX, int chunkZ) {
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (!isChunkTracked(player, chunkX + dx, chunkZ + dz)) return true;
+        return false;
+    }
+
+    /** 바닐라: 이 월드의 시야 거리를 바꾼다(2~32 로 맞춘다). */
+    public void setServerViewDistance(int watchDistance) {
+        int d = Math.max(MIN_VIEW_DISTANCE, Math.min(MAX_VIEW_DISTANCE, watchDistance));
+        if (d != serverViewDistance) level.getChunkSource().setViewDistance(d);
+    }
+
+    // ------------------------------------------------------------------ 플레이어 자리(서버가 스스로 따라간다)
+
+    /**
+     * 바닐라: 플레이어가 다른 구역으로 옮긴 것을 시야·추적에 반영한다. 서버가 플레이어 틱마다 스스로 하므로 접속 중인 플레이어면 할 일이 없다
+     * (플러그인이 위치를 바꾼 뒤 불러도 된다). 접속하지 않은 플레이어 객체는 청크를 받을 접속이 없다.
+     */
+    public void move(ServerPlayer player) {}
+
+    /** 이 레벨 청크들의 거리(티켓) 관리자. */
+    public final ChunkDistanceManager distanceManager = new ChunkDistanceManager(null, null);
+
+    public DistanceManager getDistanceManager() { return distanceManager; }
+
+    /** 바닐라: 청크 지도에 묶인 거리 관리자. 실행기는 쓰지 않는다(Paper 도 그렇다). */
+    public class ChunkDistanceManager extends DistanceManager {
+
+        protected ChunkDistanceManager(java.util.concurrent.Executor workerExecutor, java.util.concurrent.Executor mainThreadExecutor) {
+            super(workerExecutor, mainThreadExecutor);
+        }
+
+        @Override
+        public final ChunkMap moonrise$getChunkMap() { return ChunkMap.this; }
+
+        @Override
+        protected boolean isChunkToRemove(long pos) { throw new UnsupportedOperationException(); }
+
+        @Override
+        protected ChunkHolder getChunk(long pos) { return getUpdatingChunkIfPresent(pos); }
+
+        @Override
+        protected ChunkHolder updateChunkScheduling(long pos, int level, ChunkHolder holder, int oldLevel) { throw new UnsupportedOperationException(); }
     }
 
     /**
