@@ -1969,7 +1969,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
         var s = level.pushScratch;
         s.collect(level, this, boundingBox());
         int n = s.size();
-        if (n == 0) return;
+        if (n == 0) {
+            s.clear();   // 다음 밀기가 없으면 사라진 나를 계속 쥔다
+            return;
+        }
         int rule = level.gameRuleInt("maxEntityCramming");
         if (rule > 0 && n > rule - 1 && random.nextInt(4) == 0) {
             if (s.countNonPassengers() > rule - 1) hurt(Damage.CRAMMING, 6.0F);

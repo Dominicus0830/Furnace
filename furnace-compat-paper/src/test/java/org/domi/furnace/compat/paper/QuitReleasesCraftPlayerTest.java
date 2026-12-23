@@ -52,6 +52,64 @@ class QuitReleasesCraftPlayerTest {
         }
     }
 
+    /** 사람마다 다르게 그리는 지도 도구가 나간 사람을 붙들지 않고, 한 번만 그린 그림은 다시 들어와도 그대로다(Paper 와 같다). */
+    @Test
+    void mapViewKeepsThePictureButNotThePlayer() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
+            Bukkit.setServer(CraftServer.INSTANCE);
+            var view = (org.bukkit.craftbukkit.map.CraftMapView) Bukkit.createMap(Bukkit.getWorlds().get(0));
+            view.removeRenderer(view.getRenderers().get(0));
+            var drawn = new java.util.HashSet<java.util.UUID>();
+            view.addRenderer(new org.bukkit.map.MapRenderer(true) {
+                @Override
+                public void render(org.bukkit.map.MapView map, org.bukkit.map.MapCanvas canvas, Player player) {
+                    if (drawn.add(player.getUniqueId())) canvas.setPixel(3, 4, org.bukkit.map.MapPalette.RED);
+                }
+            });
+            WeakReference<Player> gone = lookAndQuit(server, view, "Viewer");
+            joinAndQuit(server, "Last");
+            assertTrue(await(() -> gone.get() == null), "지도 보기가 나간 사람을 붙들고 있다");
+            TestPlayer again = server.join("Viewer");
+            server.tick(2);
+            var data = view.render((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(again.player()));
+            assertEquals(org.bukkit.map.MapPalette.RED, data.buffer[4 * 128 + 3], "다시 들어온 사람에게 그려 둔 그림이 보인다");
+            assertEquals(1, drawn.size());
+            again.close();
+        }
+    }
+
+    private static WeakReference<Player> lookAndQuit(FurnaceTestServer server, org.bukkit.craftbukkit.map.CraftMapView view, String name) {
+        TestPlayer tp = server.join(name);
+        server.tick(2);
+        Player p = Compat.player(tp.player());
+        assertEquals(org.bukkit.map.MapPalette.RED, view.render((org.bukkit.craftbukkit.entity.CraftPlayer) p).buffer[4 * 128 + 3]);
+        tp.close();
+        server.tick(5);
+        return new WeakReference<>(p);
+    }
+
+    /** 다시 읽은 플러그인의 메타데이터는 Paper 의 reload 처럼 떨어진다. */
+    @Test
+    void reloadDropsMetadataOfThePlugin() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(org.domi.furnace.compat.paper.fixtures.Jars.bukkit(
+                java.nio.file.Files.createTempDirectory("meta").resolve("recorder.jar"), """
+                name: Recorder
+                version: '1'
+                main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
+                api-version: '1.21'
+                """, java.util.Map.of(), org.domi.furnace.compat.paper.fixtures.RecorderPlugin.class)).start()) {
+            var w = Bukkit.getWorlds().get(0);
+            var plugin = Bukkit.getPluginManager().getPlugin("Recorder");
+            w.setMetadata("lp", new org.bukkit.metadata.FixedMetadataValue(plugin, 1));
+            w.getBlockAt(0, 100, 0).setMetadata("lp", new org.bukkit.metadata.FixedMetadataValue(plugin, 1));
+            var done = server.api().plugins().reload("Recorder");
+            server.tick(3);
+            done.get(30, java.util.concurrent.TimeUnit.SECONDS);
+            assertEquals(List.of(), w.getMetadata("lp"));
+            assertEquals(List.of(), w.getBlockAt(0, 100, 0).getMetadata("lp"));
+        }
+    }
+
     @Test
     void heldPlayerStaysTheSameObjectAfterQuit() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {

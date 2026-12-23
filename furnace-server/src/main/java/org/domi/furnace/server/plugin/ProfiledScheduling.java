@@ -46,7 +46,12 @@ public final class ProfiledScheduling {
      */
     private static final class Epoch {
         volatile boolean dead;
+        /** 한참 뒤에야 차례가 오는 작업. 꺼지면 바로 손을 놓게 한다 — 안 그러면 다시 읽은 옛 플러그인이 그 작업의 차례까지 통째로 남는다. */
+        final java.util.Set<MeasuredRunnable> waiting = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
     }
+
+    /** 이보다 오래(틱) 기다리는 작업만 적어 둔다 — 짧은 것은 곧 차례가 와서 스스로 놓는다. */
+    private static final long LONG_WAIT_TICKS = 200;
 
     private final java.util.concurrent.ConcurrentHashMap<FurnacePlugin, Epoch> epochs = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -55,7 +60,13 @@ public final class ProfiledScheduling {
     /** 플러그인이 꺼질 때(PluginManagerImpl.disable): 그때까지 감싼 작업을 모두 죽은 것으로 한다. */
     void retire(FurnacePlugin p) {
         Epoch e = epochs.remove(p);
-        if (e != null) e.dead = true;
+        if (e == null) return;
+        e.dead = true;
+        List<MeasuredRunnable> left;
+        synchronized (e.waiting) {
+            left = List.copyOf(e.waiting);
+        }
+        for (MeasuredRunnable m : left) m.release();
     }
 
     // ------------------------------------------------------------------ 작업
@@ -66,6 +77,13 @@ public final class ProfiledScheduling {
         return p == null ? task : new MeasuredRunnable(this, p, kind, task);
     }
 
+    /** {@link #wrap(Runnable, Kind)} 의 TASK 를 delayTicks 뒤에 돌릴 때. */
+    Runnable wrapDelayed(Runnable task, long delayTicks) {
+        Runnable r = wrap(task, Kind.TASK);
+        if (delayTicks > LONG_WAIT_TICKS && r instanceof MeasuredRunnable m) m.watch();
+        return r;
+    }
+
     /**
      * 반복 작업을 감싸 건다: schedule 이 돌려준 손잡이를 감싼 작업에 알려 두어, 소유 플러그인이 꺼진 뒤 차례가 오면 스스로 취소한다
      * (다음 예약을 하지 않아 작업 객체·클래스로더가 풀린다). 플러그인 작업이 아니면 그대로 건다.
@@ -74,6 +92,7 @@ public final class ProfiledScheduling {
         FurnacePlugin p = ownerOf(task);
         if (p == null) return schedule.apply(task);
         MeasuredRunnable m = new MeasuredRunnable(this, p, kind, task);
+        m.watch();
         H h = schedule.apply(m);
         if (h != null) m.stop = canceller.apply(h);
         return h;
@@ -148,7 +167,8 @@ public final class ProfiledScheduling {
     }
 
     private static final class MeasuredRunnable implements Runnable {
-        private final Lazy lazy;
+        /** 꺼지면 task 와 함께 null(플러그인을 쥔다). */
+        private volatile Lazy lazy;
         /** 꺼진 뒤 손을 놓으려고 null 로 바꾼다(반복 작업 손잡이가 남아 있어도 플러그인 람다는 풀린다). */
         private volatile Runnable task;
         /** 반복 작업이면 그 손잡이의 취소. 소유 플러그인이 꺼진 뒤 차례가 오면 부른다. */
@@ -159,11 +179,25 @@ public final class ProfiledScheduling {
             this.task = task;
         }
 
+        /** 플러그인이 꺼질 때 바로 손을 놓게 적어 둔다. */
+        void watch() {
+            Lazy l = lazy;
+            if (l == null || l.epoch == null) return;
+            l.epoch.waiting.add(this);
+            if (l.epoch.dead) release();   // 적는 사이에 꺼졌다
+        }
+
+        void release() {
+            task = null;
+            lazy = null;
+        }
+
         @Override
         public void run() {
             Runnable task = this.task;
-            if (task == null || lazy.dead()) {
-                this.task = null;
+            Lazy lazy = this.lazy;
+            if (task == null || lazy == null || lazy.dead()) {
+                release();
                 Runnable s = stop;   // 손잡이를 알기 전에 꺼짐을 봤어도 다음 차례에 취소한다
                 if (s != null) s.run();
                 return;
@@ -213,7 +247,7 @@ public final class ProfiledScheduling {
         public <T> CompletableFuture<T> submit(Supplier<T> task) { return d.submit(p.wrap(task, Kind.TASK)); }
 
         @Override
-        public CompletableFuture<Void> executeDelayed(Runnable task, long delayTicks) { return d.executeDelayed(p.wrap(task, Kind.TASK), delayTicks); }
+        public CompletableFuture<Void> executeDelayed(Runnable task, long delayTicks) { return d.executeDelayed(p.wrapDelayed(task, delayTicks), delayTicks); }
 
         // 기본 구현은 작업을 Repeating/Once 로 감싼 뒤 executeDelayed 로 넘겨 클래스로더가 가려진다 — 먼저 감싸고 원래 것에 맡긴다
         @Override
@@ -222,7 +256,7 @@ public final class ProfiledScheduling {
         }
 
         @Override
-        public ScheduledTask runLater(Runnable task, long delayTicks) { return d.runLater(p.wrap(task, Kind.TASK), delayTicks); }
+        public ScheduledTask runLater(Runnable task, long delayTicks) { return d.runLater(p.wrapDelayed(task, delayTicks), delayTicks); }
 
         @Override
         public boolean isOwnerThread() { return d instanceof ThreadOwner o && o.isOwnerThread(); }

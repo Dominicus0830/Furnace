@@ -231,8 +231,15 @@ public final class Compat {
         State s = state;
         if (s == null || s.furnace != server) return;
         LegacyScheduler sc = s.scheduler;
-        if (sc == null) return;
-        sc.awaitAsyncWorkers(plugins, maxMillis);
+        if (sc != null) sc.awaitAsyncWorkers(plugins, maxMillis);
+        // Paper CraftServer.reload 처럼 메타데이터를 뗀다 — 값이 그 플러그인의 객체면 약한 표여도 옛 클래스로더가 영영 남는다
+        for (var p : plugins) {
+            if (!(p instanceof BukkitPluginAdapter a) || a.javaPlugin() == null) continue;
+            s.entityMetadata.removeAll(a.javaPlugin());
+            s.playerMetadata.removeAll(a.javaPlugin());
+            s.worldMetadata.removeAll(a.javaPlugin());
+            s.blockMetadata.removeAll(a.javaPlugin());
+        }
     }
 
     /** 호환 모듈 전용 — 지금 떠 있는 Furnace 서버. */
