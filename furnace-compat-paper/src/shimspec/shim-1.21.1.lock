@@ -188,6 +188,7 @@ E	net/minecraft/advancements/AdvancementType	3
 F	net/minecraft/advancements/AdvancementType	CHALLENGE	Lnet/minecraft/advancements/AdvancementType;	16409	-
 F	net/minecraft/advancements/AdvancementType	GOAL	Lnet/minecraft/advancements/AdvancementType;	16409	-
 F	net/minecraft/advancements/AdvancementType	TASK	Lnet/minecraft/advancements/AdvancementType;	16409	-
+M	net/minecraft/advancements/AdvancementType	createAnnouncement	(Lnet/minecraft/advancements/AdvancementHolder;Lnet/minecraft/server/level/ServerPlayer;)Lnet/minecraft/network/chat/MutableComponent;	1	-
 C	net/minecraft/advancements/CriterionProgress	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/advancements/CriterionProgress
 M	net/minecraft/advancements/CriterionProgress	<init>	()V	1	-

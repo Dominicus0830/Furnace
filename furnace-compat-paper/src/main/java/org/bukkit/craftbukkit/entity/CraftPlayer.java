@@ -2040,6 +2040,12 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public org.bukkit.advancement.AdvancementProgress getAdvancementProgress(org.bukkit.advancement.Advancement advancement) {
         com.google.common.base.Preconditions.checkArgument(advancement != null, "advancement");
+        var sp = getHandle();
+        if (sp.furnaceDetached()) {
+            var own = org.domi.furnace.compat.nms.NmsAdvancements.detachedProgress(sp, advancement);
+            com.google.common.base.Preconditions.checkState(own != null, "advancement %s has no progress for %s", advancement.getKey(), getName());
+            return own;
+        }
         var craft = (org.bukkit.craftbukkit.advancement.CraftAdvancement) advancement;
         var progress = org.domi.furnace.compat.paper.Compat.furnace().advancements().progress(handle, craft.getKey().toString());
         com.google.common.base.Preconditions.checkState(progress != null, "advancement %s has no progress for %s", craft.key(), getName());
