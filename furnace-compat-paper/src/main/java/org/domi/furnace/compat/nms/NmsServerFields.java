@@ -112,8 +112,40 @@ public final class NmsServerFields {
     /** {@code MinecraftServer.isDemo}: Furnace 서버는 체험판 모드가 없다(바닐라 {@code --demo} 를 주지 않은 서버와 같다). */
     public static boolean isDemo(MinecraftServer self) { return false; }
 
-    /** {@code MinecraftServer.ticksUntilAutosave}: 서버의 다음 자동 저장까지 남은 틱. */
-    public static int ticksUntilAutosave(MinecraftServer self) { return org.domi.furnace.api.internal.Internals.get().ticksUntilAutosave(); }
+    /**
+     * {@code MinecraftServer.ticksUntilAutosave}: Paper 처럼 처음 6000 에서 틱마다 1씩 주는 수일 뿐 저장 시각을 정하지 않는다(서버의 저장 예약과 따로).
+     * 적어 둔 값과 그때의 틱으로 셈하므로 틱마다 하는 일은 없다.
+     */
+    public static int ticksUntilAutosave(MinecraftServer self) {
+        Autosave a = autosave(self);
+        return a.value - (NmsServerState.tickCount(self) - a.atTick);
+    }
+
+    /** 바닐라 onTickRateChanged: 300초 어치의 틱(최소 100)이 남은 수보다 작으면 그것으로 줄인다. */
+    public static void onTickRateChanged(MinecraftServer self) {
+        var rate = self.tickRateManager();
+        float perSecond = rate.isSprinting() ? 1.0E9F / (float) (averageNanos(self.tickTimes5s.getTimes()) + 1) : rate.tickrate();
+        int interval = Math.max(100, (int) (perSecond * 300.0F));
+        synchronized (NmsServerFields.class) {
+            if (interval < ticksUntilAutosave(self)) autosave = new Autosave(self, interval, NmsServerState.tickCount(self));
+        }
+    }
+
+    /** 최근 100 틱 평균(바닐라 getAverageTickTimeNanos). */
+    private static long averageNanos(long[] ticks) {
+        long sum = 0;
+        for (long t : ticks) sum += t;
+        return ticks.length == 0 ? 0 : sum / ticks.length;
+    }
+
+    private record Autosave(MinecraftServer server, int value, int atTick) {}
+
+    private static volatile Autosave autosave;
+
+    private static Autosave autosave(MinecraftServer self) {
+        Autosave a = autosave;
+        return a != null && a.server == self ? a : new Autosave(self, 6000, 0);
+    }
 
     /** {@code ServerPlayer.seenCredits}: 엔드 크레딧을 본 적 있는가(저장되는 값). */
     public static boolean seenCredits(net.minecraft.server.level.ServerPlayer self) { return self.getBukkitEntity().furnaceHandle().seenCredits(); }
@@ -258,34 +290,26 @@ public final class NmsServerFields {
     }
 
     /**
-     * {@code ServerPlayer.chatSession}: 클라이언트가 보내 서버가 검증한 서명 채팅 세션(바닐라와 같은 값), 없으면 null(채팅 서명을 끈 클라이언트·월드 밖 플레이어).
+     * {@code ServerPlayer.chatSession}: 탭 목록에 알리는 서명 채팅 세션, 없으면 null(채팅 서명을 끈 클라이언트·월드 밖 플레이어). 보통 연결의 세션과 같다.
      * 세션이 같으면 같은 객체를 준다(키 서명 배열 때문에 레코드 equals 가 배열 동일성을 본다).
      */
     public static net.minecraft.network.chat.RemoteChatSession playerChatSession(ServerPlayer self) {
         if (self.furnaceDetached()) return null;
         var s = org.domi.furnace.api.internal.Internals.get().chatSession(self.getBukkitEntity().furnaceHandle());
-        if (s == null) {
-            CHAT_SESSIONS.remove(self);
-            return null;
-        }
         synchronized (CHAT_SESSIONS) {
-            var cached = CHAT_SESSIONS.get(self);
-            if (cached != null && cached.sessionId().equals(s.sessionId()) && cached.profilePublicKey().data().expiresAt().equals(s.expiresAt())
-                    && cached.profilePublicKey().data().key().equals(s.key())) {
-                return cached;
-            }
-            var made = new net.minecraft.network.chat.RemoteChatSession(s.sessionId(), new net.minecraft.world.entity.player.ProfilePublicKey(
-                    new net.minecraft.world.entity.player.ProfilePublicKey.Data(s.expiresAt(), s.key(), s.keySignature())));
-            CHAT_SESSIONS.put(self, made);
+            var made = NmsChatSigning.session(s, CHAT_SESSIONS.get(self));
+            if (made == null) CHAT_SESSIONS.remove(self);
+            else CHAT_SESSIONS.put(self, made);
             return made;
         }
     }
 
+    /** {@code ServerPlayer.setChatSession}: 다음에 보내는 탭 목록부터 이 세션으로 보인다(null 이면 서명 채팅을 안 쓰는 플레이어로). 해독은 그대로다. */
+    public static void playerChatSession(ServerPlayer self, net.minecraft.network.chat.RemoteChatSession value) {
+        if (self.furnaceDetached()) throw new UnsupportedNmsCall("ServerPlayer#setChatSession", "a player object without a connection - it has no tab list entry of its own on the server");
+        org.domi.furnace.api.Furnace.server().internals().chat().signing(self.getBukkitEntity().furnaceHandle()).announceSession(NmsChatSigning.session(value));
+    }
+
     private static final java.util.Map<ServerPlayer, net.minecraft.network.chat.RemoteChatSession> CHAT_SESSIONS =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
-
-    /** {@code ServerGamePacketListenerImpl.chatSession}: 그 접속의 플레이어 세션({@link #playerChatSession} 과 같은 객체). */
-    public static net.minecraft.network.chat.RemoteChatSession listenerChatSession(net.minecraft.server.network.ServerGamePacketListenerImpl self) {
-        return playerChatSession(self.player);
-    }
 }

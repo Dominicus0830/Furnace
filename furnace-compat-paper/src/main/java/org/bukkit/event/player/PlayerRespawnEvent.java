@@ -44,7 +44,7 @@ public class PlayerRespawnEvent extends PlayerEvent {
     /** 리스폰 정박기에서 되살아나는가. */
     public boolean isAnchorSpawn() { return isAnchorSpawn; }
 
-    /** 리스폰 이유(Furnace 는 죽음 뒤 리스폰만 이 이벤트로 낸다). */
+    /** 되살아나는 까닭: 죽음, 엔드에서 나가는 문, 플러그인. */
     public @NotNull RespawnReason getRespawnReason() { return respawnReason; }
 
     public Location getRespawnLocation() { return respawnLocation; }

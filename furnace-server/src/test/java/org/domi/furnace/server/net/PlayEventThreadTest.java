@@ -235,6 +235,27 @@ class PlayEventThreadTest {
         assertEquals(List.of("true"), block);
     }
 
+    /** 크레딧 화면을 닫고 돌아올 때도 PlayerRespawnEvent(END_PORTAL) — 지닌 것을 그대로 두고 처리기가 바꾼 자리로 간다. */
+    @Test
+    void closingTheCreditsAsksTheRespawnEvent() throws Exception {
+        List<String> seen = new CopyOnWriteArrayList<>();
+        on(PlayerRespawnEvent.class, e -> {
+            seen.add(e.reason() + " " + e.isWorldSpawn());
+            e.respawnLocation(new Location("minecraft:overworld", 40.5, -50, 44.5, 90f, 0f));
+        });
+        try (TestClient c = TestClient.join(port, "Alex")) {
+            Player p = online(c);
+            core.world().submitAtChunk(org.domi.furnace.server.world.ChunkPos.ofBlock(p.x(), p.z()), r -> {
+                p.vitals().setHealthValue(7f);
+                return p.wonGame = true;
+            }).get(15, TimeUnit.SECONDS);
+            respawn(c);
+            until(() -> !p.wonGame && Math.abs(p.x() - 40.5) < 0.01, "바꾼 자리로 돌아온다");
+            assertEquals(7f, p.vitals().health());
+        }
+        assertEquals(List.of("END_PORTAL true"), seen);
+    }
+
     /** 리스폰 처리기가 도는 중에 끊기면 리스폰이 끝난 뒤 퇴장이 돌고 접속자 목록에 남지 않는다. */
     @Test
     void closingDuringTheRespawnEventQuitsAfterwards() throws Exception {

@@ -63,4 +63,16 @@ public interface ChatInternals {
 
     /** 서명 없는 채팅(disguised_chat)을 채팅 타입 장식으로(Paper sendMessage(Component, ChatType.Bound)). 채팅을 모두 보는 설정일 때만. */
     void sendDisguised(Player receiver, Text message, String chatType, Text name, Text target);
+
+    /** 그 접속의 서명 상태(이 서버의 접속한 플레이어가 아니면 IllegalArgumentException). */
+    ChatSigning signing(Player player);
+
+    /** 값으로 서버 안쪽 메시지를 만든다(서명은 확인하지 않는다). */
+    Object message(ChatSigning.Message message);
+
+    /** 서버 안쪽 메시지의 값. */
+    ChatSigning.Message describe(Object handle);
+
+    /** 도배 셈에서 빼는 글머리(spigot.yml commands.spam-exclusions)를 물을 곳. */
+    void spamExclusions(java.util.function.Supplier<java.util.List<String>> prefixes);
 }

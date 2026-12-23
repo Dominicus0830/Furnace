@@ -31,9 +31,6 @@ class PacketCodecShellTest {
 
     /** 아직 못 바꾸는 값: 종류 → 실패 글의 한 토막(모두 까닭을 밝힌 거절이고, 틀린 바이트는 없다). 고쳐졌는데 남아 있으면 시험이 알려 준다. */
     private static final Map<String, String> GAPS = Map.of(
-            // 채팅 종류(ChatType.Bound)의 값 shim 이 비어 있다 — 글 꾸밈 코덱(Style.Serializer)부터 옮겨야 한다
-            "clientbound/disguised_chat", "clientbound/minecraft:disguised_chat",
-            "clientbound/player_chat", "clientbound/minecraft:player_chat",
             // 엔티티 데이터에 실린 진동 입자(바닐라 서버는 보내지 않는다)
             "clientbound/set_entity_data", "vibration particles need position sources",
             // 저장 코덱의 범위를 벗어난 구성 요소 값(최대 묶음 0 등) — 무작위 조각에만 나온다

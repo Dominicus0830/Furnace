@@ -44,6 +44,7 @@ public final class InternalsImpl implements Internals {
         this.scoreboards = new ScoreboardInternalsImpl(host);
         this.stats = new StatsInternalsImpl(host);
         this.chat = new ChatInternalsImpl(host);
+        this.lifecycle = new PlayerLifecycleImpl(host);
         this.packetCodec = new PacketCodecInternalsImpl(() -> host.packetsImpl().codec());
     }
 
@@ -219,6 +220,49 @@ public final class InternalsImpl implements Internals {
 
     @Override
     public boolean timeProfilerRunning() { return host.core().isTickProfiling(); }
+
+    @Override
+    public void startTimeProfiler() { host.core().requestTickProfile(); }
+
+    @Override
+    public long[] stopTimeProfiler() {
+        long[] r = host.core().stopTickProfile();
+        return r[0] == 0 && r[1] == 0 ? null : r;
+    }
+
+    @Override
+    public void startRecordingMetrics(java.util.function.Consumer<double[]> stopped, java.util.function.Consumer<java.nio.file.Path> report) {
+        var rec = host.core().perfRecorder();
+        rec.discard();
+        // 멈춤 알림은 Paper 처럼 서버 틱 스레드에서, 보고서 알림은 그 뒤에 온다(같은 줄에 차례로 넣는다)
+        var global = host.core().scheduler().global();
+        rec.start(r -> global.execute(() -> stopped.accept(new double[] {r.seconds(), r.ticks()})),
+                zip -> global.execute(() -> report.accept(zip)), e -> {});
+    }
+
+    @Override
+    public void stopRecordingMetrics() { host.core().perfRecorder().discard(); }
+
+    @Override
+    public void finishRecordingMetrics() { host.core().perfRecorder().finish(); }
+
+    @Override
+    public void cancelRecordingMetrics() { host.core().perfRecorder().cancel(); }
+
+    @Override
+    public void broadcastTags() { host.core().broadcastTags(); }
+
+    @Override
+    public void spawnCategoryAt(org.domi.furnace.api.world.World world, String category, BlockPos pos) {
+        ChunkPos cp = new ChunkPos(pos.chunkX(), pos.chunkZ());
+        worldHandle(world).handle().submitAtOwnedChunk(cp, r -> {
+            if (r.chunkLoaded(cp) && r.level() != null) {
+                org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnCategoryAt(org.domi.furnace.server.entity.spawn.MobCategory.valueOf(category),
+                        r.level(), new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z()));
+            }
+            return null;
+        });
+    }
 
     @Override
     public boolean recordingMetrics() { return host.core().perfRecorder().isRecording(); }
@@ -401,10 +445,7 @@ public final class InternalsImpl implements Internals {
     @Override
     public ChatSession chatSession(org.domi.furnace.api.entity.Player player) {
         if (!(player instanceof PlayerHandle ph)) return null;
-        var s = ph.handle().chat().session();
-        if (s == null) return null;
-        var k = s.profilePublicKey().data();
-        return new ChatSession(s.sessionId(), k.expiresAt(), k.key(), k.keySignature().clone());
+        return ChatSigningImpl.view(ph.handle().chat().announcedSession());
     }
 
     @Override
@@ -844,6 +885,7 @@ public final class InternalsImpl implements Internals {
     }
 
     private final ChatInternalsImpl chat;
+    private final PlayerLifecycleImpl lifecycle;
 
     private final RegistryInternalsImpl registries = new RegistryInternalsImpl(this::hostRef);
 
@@ -860,6 +902,9 @@ public final class InternalsImpl implements Internals {
 
     @Override
     public ChatInternalsImpl chat() { return chat; }
+
+    @Override
+    public PlayerLifecycleImpl lifecycle() { return lifecycle; }
 
     @Override
     public org.domi.furnace.api.internal.ConnectionInternals connection(org.domi.furnace.api.entity.Player player) {
@@ -918,6 +963,9 @@ public final class InternalsImpl implements Internals {
         return new PackPlacement(p.fixedPosition(), p.defaultPosition() == org.domi.furnace.server.data.Pack.Position.TOP,
                 p.metadata().activeOverlays(org.domi.furnace.server.data.PackRepository.DATA_PACK_FORMAT), known);
     }
+
+    @Override
+    public long playPacketsProcessed() { return org.domi.furnace.server.net.ConnectionHandler.playPacketsProcessed(); }
 
     @Override
     public PackFiles packOpen(String id) {

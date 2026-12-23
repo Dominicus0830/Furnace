@@ -175,6 +175,17 @@ public final class ServerCore {
         });
     }
 
+    /** 바닐라 PlayerList.reloadTagData: 지금 데이터 팩의 태그만 접속자에게 다시 보낸다. 아무 스레드(보내기는 스레드 안전). */
+    public void broadcastTags() {
+        var dp = dataPacks;
+        if (dp != null) sendTags(dp.tags());
+    }
+
+    private void sendTags(org.domi.furnace.server.net.registry.TagSet tags) {
+        var packet = new org.domi.furnace.server.net.protocol.play.UpdateTagsPlay(tags);
+        for (Player p : players()) p.send(packet);
+    }
+
     /**
      * 바닐라 PlayerList.reloadResources: 발전 과제를 저장한 뒤 새 매니저로 다시 읽고, 태그를 방송한 뒤 플레이어마다 레시피 목록·레시피 북을 보낸다.
      * /reload 가 끝났을 때와 호환 계층의 Server#updateResources 가 부른다(전역 스레드에서).
@@ -190,8 +201,7 @@ public final class ServerCore {
             }
         }
         // 바닐라 PlayerList.reloadResources: 태그 방송 → 플레이어마다 레시피 목록 + 레시피 북 INIT
-        var packet = new org.domi.furnace.server.net.protocol.play.UpdateTagsPlay(dp.tags());
-        for (Player p : players()) p.send(packet);
+        sendTags(dp.tags());
         var recipes = dp.recipes();
         if (recipes == null) return;
         if (pluginHost != null) pluginHost.recipes().reapply(recipes);   // 플러그인 레시피·제거 기록을 새 매니저에 입힌다(보내기 전에)
@@ -1921,7 +1931,13 @@ public final class ServerCore {
                     droppedExp, maxHealth).withKillingDamage(pluginHost.gameEvents() instanceof org.domi.furnace.server.plugin.PluginGameEvents pg
                             ? pg.killingDamage(killing, player.dimension()) : org.domi.furnace.api.event.entity.KillingDamage.GENERIC);
             made.deathSound(sound);
-            var ev = events.call(made);
+            player.inDeathEvent = true;
+            org.domi.furnace.api.event.player.PlayerDeathEvent ev;
+            try {
+                ev = events.call(made);
+            } finally {
+                player.inDeathEvent = false;
+            }
             if (ev.isCancelled()) {
                 return new org.domi.furnace.server.entity.PlayerVitals.DeathOutcome(message, keepInventory, keepInventory, drops, droppedExp,
                         0, 0, 0, java.util.List.of(), true, true, ev.reviveHealth(), ev.deathSound());
@@ -2812,20 +2828,54 @@ public final class ServerCore {
         }
     }
 
-    /** 바닐라 ServerPlayer.sendChatMessage: 채팅을 모두 보는 설정일 때만. 시스템 출처면 disguised_chat. */
+    /** 바닐라 ServerPlayer.sendChatMessage: 채팅을 모두 보는 설정일 때만. */
     public void sendChatMessage(Player receiver, org.domi.furnace.server.chat.PlayerChatMessage message, boolean filtered,
                                 org.domi.furnace.server.chat.ChatType.Bound bound) {
-        var chat = receiver.chat();
-        if (!chat.acceptsChatMessages()) return;
-        if (message.isSystem()) {
+        if (receiver.chat().acceptsChatMessages()) sendPlayerChatMessage(receiver, message, null, bound);
+    }
+
+    /**
+     * Paper ServerGamePacketListenerImpl.sendPlayerChatMessage: 보낸 이가 이 플레이어에게 보이는 접속자가 아니면(시스템 메시지, 숨긴 플레이어) 서명 없는 채팅으로 —
+     * 클라이언트는 탭 목록에 없는 이의 서명 채팅을 오류로 보여 준다. mask 는 가려진 글자 자리(보통 null).
+     */
+    public void sendPlayerChatMessage(Player receiver, org.domi.furnace.server.chat.PlayerChatMessage message, java.util.BitSet mask,
+                                      org.domi.furnace.server.chat.ChatType.Bound bound) {
+        UUID sender = message.sender();
+        if (!sender.equals(receiver.uuid()) && (playerByUuid(sender) == null
+                || !org.domi.furnace.server.entity.view.EntityViewRules.canSee(receiver, sender))) {
             receiver.send(new org.domi.furnace.server.net.protocol.play.DisguisedChatPacket(message.decoratedContent(), bound));
             return;
         }
-        boolean ok = chat.packAndTrack(message, cache -> {
-            receiver.send(new org.domi.furnace.server.net.protocol.play.PlayerChatPacket(message, cache, bound));
+        boolean ok = receiver.chat().packAndTrack(message, cache -> {
+            receiver.send(new org.domi.furnace.server.net.protocol.play.PlayerChatPacket(message, cache, bound, mask));
             return null;
         });
-        if (!ok) kickOnGlobal(receiver, Text.translatable("multiplayer.disconnect.too_many_pending_chats"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.TOO_MANY_PENDING_CHATS);
+        if (!ok) tooManyPendingChats(receiver);
+    }
+
+    /** 바닐라 resetPlayerChatState 의 끝: 플레이어의 세션을 바꾸고 모두의 탭 목록에 알린다. */
+    public void announceChatSession(Player p, org.domi.furnace.server.chat.RemoteChatSession session) {
+        p.chat().announce(session);
+        var packet = org.domi.furnace.server.net.protocol.play.PlayerInfoUpdate.initializeChat(p.uuid(), session.asData());
+        for (Player other : players()) other.send(packet);
+    }
+
+    /** 확인 안 된 서명 채팅이 너무 많이 쌓였다(바닐라 addPendingMessage). */
+    public void tooManyPendingChats(Player receiver) {
+        kickOnGlobal(receiver, Text.translatable("multiplayer.disconnect.too_many_pending_chats"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.TOO_MANY_PENDING_CHATS);
+    }
+
+    /** 도배 셈에서 빼는 글머리. 기본은 Spigot 의 commands.spam-exclusions 기본값, 호환 계층이 있으면 SpigotConfig.spamExclusions 의 지금 값. */
+    private volatile java.util.function.Supplier<java.util.List<String>> spamExclusions = () -> java.util.List.of("/skill");
+
+    public void spamExclusions(java.util.function.Supplier<java.util.List<String>> prefixes) { this.spamExclusions = prefixes; }
+
+    /** Paper detectRateSpam: 빼는 글머리로 시작하지 않으면 도배 셈을 올리고, 넘쳤으면 운영자가 아닌 플레이어를 끊는다. 아무 스레드. */
+    public void detectRateSpam(Player p, String message) {
+        for (String prefix : spamExclusions.get()) if (prefix != null && message.startsWith(prefix)) return;
+        if (p.chat().incrementSpamAndCheck() && !lists().isOp(profileOf(p))) {
+            kickOnGlobal(p, Text.translatable("disconnect.spam"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.SPAM);
+        }
     }
 
     /**

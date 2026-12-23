@@ -2432,34 +2432,56 @@ public final class PlayerVitals {
     }
 
     /**
+     * Paper ServerPlayer.reset 이 이 객체에서 바꾸는 것: 체력·허기·공기·낙하·전투 기록과 경험치. 효과·불·쓰던 아이템·화살·속도는 {@link Player#resetForPlugin}.
+     * 경험치를 그대로 두었으면(keepLevel) 참.
+     */
+    public synchronized boolean resetState() {
+        skipDropExperience = false;
+        boolean keepXp = keepLevelOnRespawn;   // Paper 는 keepLevel 만 본다(관전자는 죽을 때 keepLevel=true 로 미리 채워진다)
+        keepLevelOnRespawn = false;
+        health = maxHealthLocked();
+        food = new FoodData();
+        air = maxAir;
+        fallDistance = 0;
+        deathTime = 0;
+        combat = newCombat();
+        lastSentExp = -1;
+        if (keepXp) {
+            // keepLevel 이면 지금 레벨·총량을 new* 에 옮겨 둔다(다음 저장 "bukkit" 값도 같다). new* 는 지우지 않는다.
+            newTotalExp = xpTotal;
+            newLevel = xpLevel;
+            return true;
+        }
+        // 레벨·총량은 PlayerDeathEvent 의 newLevel·newTotalExp(기본 0), 진행도 0, 그 뒤 newExp 만큼 더한다.
+        xpLevel = Math.max(0, newLevel);
+        xpTotal = Math.max(0, newTotalExp);
+        xpProgress = 0;
+        if (newExp != 0) giveExperiencePoints(newExp);
+        return false;
+    }
+
+    /**
      * 바닐라 PlayerList.respawn 의 새 ServerPlayer + copyFrom(keepEverything=false): 체력·허기·공기·낙하·전투 기록 초기화,
      * 사망 때 정한 경험치 유지(keepInventory 게임룰 또는 PlayerDeathEvent.keepLevel)이거나 관전자였으면 경험치·점수 유지,
      * 게임 모드·스폰 지점·마지막 사망 위치·경험치 씨앗은 유지.
      */
     public synchronized void respawn() {
-        skipDropExperience = false;
         respawnEpoch++;
-        boolean keepXp = keepLevelOnRespawn;   // Paper ServerPlayer.reset 은 keepLevel 만 본다(관전자는 죽을 때 keepLevel=true 로 미리 채워진다)
-        keepLevelOnRespawn = false;
+        if (!resetState()) score = 0;
         // death 기록은 지우지 않는다: 주인 스레드로 밀린 entity_die·구슬 작업이 리스폰 뒤에 돌 수 있다. 다음 사망이 새 기록으로 덮는다.
         // 효과는 부르는 쪽이 먼저 removeAllEffects(DEATH) 로 지운다(Paper reset — 플러그인이 취소한 효과는 남는다)
         health = MAX_HEALTH;
         absorption = 0;
-        food = new FoodData();
-        air = maxAir;
         ticksFrozen = 0;
         frostModifier = null;
-        fallDistance = 0;
         invulnerableTime = 0;
         hurtTime = 0;
         hurtDuration = 0;
-        deathTime = 0;
         lastHurt = 0;
         lastDamage = new LastDamage(null, 0L);
         spawnInvulnerableTime = SPAWN_INVULNERABLE_TICKS;
         player.clearHurtRecords();
         player.runOnOwner(player::clearUserModifiersForRespawn);   // 바닐라 restoreFrom: 기본값만 옮기고 수정자는 사라진다
-        combat = newCombat();
         inWater = false;
         lastClimbable = null;
         lastClimbablePos = null;
@@ -2468,22 +2490,9 @@ public final class PlayerVitals {
         abilities.flyingSpeed = 0.05f;
         abilities.walkingSpeed = 0.1f;
         abilities.applyGameMode(gameMode);
-        if (!keepXp) {
-            // Paper ServerPlayer.reset: 레벨·총량은 PlayerDeathEvent 의 newLevel·newTotalExp(기본 0), 진행도 0, 그 뒤 newExp 만큼 더한다.
-            xpLevel = Math.max(0, newLevel);
-            xpTotal = Math.max(0, newTotalExp);
-            xpProgress = 0;
-            score = 0;
-            if (newExp != 0) giveExperiencePoints(newExp);
-        } else {
-            // Paper reset: keepLevel 이면 지금 레벨·총량을 new* 에 옮겨 둔다(다음 저장 "bukkit" 값도 같다). new* 는 지우지 않는다.
-            newTotalExp = xpTotal;
-            newLevel = xpLevel;
-        }
         lastSentHealth = -1.0e8f;
         lastSentFood = -99999999;
         lastFoodSaturationZero = true;
-        lastSentExp = -1;
         lastDataHealth = 1.0f;
         lastDataAir = MAX_AIR;
         lastDataAbsorption = 0.0f;

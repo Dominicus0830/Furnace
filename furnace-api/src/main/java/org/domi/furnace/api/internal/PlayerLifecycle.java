@@ -1,0 +1,33 @@
+// 접속자의 되살리기·내보내기 다리(호환 계층 전용) — 부른 자리에서 끝난다. 설계 docs/compat/player-lifecycle-chat-signing-2026-12-23.md.
+package org.domi.furnace.api.internal;
+
+import org.domi.furnace.api.entity.Player;
+import org.domi.furnace.api.event.player.PlayerRespawnEvent;
+import org.domi.furnace.api.text.Text;
+import org.domi.furnace.api.world.Location;
+
+/** <b>호환 어댑터 전용.</b> 불안정. */
+public interface PlayerLifecycle {
+
+    /**
+     * Paper {@code PlayerList#respawn}. 전역·비동기 스레드에서 부르면 보통 돌아오기 전에 끝난다(참). region 틱 안에서 부르거나 플레이어의 region·접속을 지금
+     * 빌릴 수 없으면 곧 이어서 한다(거짓). 살아 있어도 된다.
+     *
+     * @param keepAll 참이면 체력·효과·인벤토리를 그대로 지닌다(크레딧 뒤처럼), 거짓이면 처음 상태로(죽은 뒤처럼)
+     * @param removal 옛 월드에서 빠지는 까닭(바닐라 {@code Entity.RemovalReason} 이름)
+     * @param at      갈 자리 — 있으면 침대·정박기를 찾지 않고 {@link PlayerRespawnEvent} 도 없다. null 이면 바닐라대로 찾는다
+     */
+    boolean respawn(Player player, boolean keepAll, String removal, PlayerRespawnEvent.RespawnReason reason, Location at);
+
+    /** Paper {@code ServerPlayer#reset}: 되살아날 때처럼 체력·허기·효과·불·전투 기록·경험치를 처음으로. 자리는 그대로다. 플레이어의 주인 스레드에서 한다. */
+    void reset(Player player);
+
+    /**
+     * Paper {@code PlayerList#remove}(broadcast 거짓)·{@code onDisconnect}(참): 퇴장 처리를 하고 접속을 끊는다. 비동기 스레드면 전역 스레드에 맡기고 기다린다.
+     *
+     * @param message {@code PlayerQuitEvent} 에 넣을 퇴장 문구, null 이면 보통 문구
+     * @param why     기록에 남길 끊긴 까닭, null 이면 보통 까닭
+     * @return 이벤트가 정한 퇴장 문구. 없거나 이미 나갔으면 null
+     */
+    Text leave(Player player, Text message, Text why, boolean broadcast);
+}

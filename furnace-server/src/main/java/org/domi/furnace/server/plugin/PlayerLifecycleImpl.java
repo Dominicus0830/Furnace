@@ -1,0 +1,43 @@
+// 되살리기·내보내기 다리 구현 — 일은 그 플레이어의 접속(ConnectionHandler)이 한다.
+package org.domi.furnace.server.plugin;
+
+import org.domi.furnace.api.entity.Player;
+import org.domi.furnace.api.event.player.PlayerRespawnEvent;
+import org.domi.furnace.api.internal.PlayerLifecycle;
+import org.domi.furnace.api.text.Text;
+import org.domi.furnace.api.world.Location;
+import org.domi.furnace.server.entity.Entity;
+
+final class PlayerLifecycleImpl implements PlayerLifecycle {
+
+    private final PluginHost host;
+
+    PlayerLifecycleImpl(PluginHost host) { this.host = host; }
+
+    private static org.domi.furnace.server.entity.Player.InventoryHost connection(Player player) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a player of this server: " + player);
+        return ph.handle().isDisconnected() ? null : ph.handle().inventoryHost();
+    }
+
+    @Override
+    public boolean respawn(Player player, boolean keepAll, String removal, PlayerRespawnEvent.RespawnReason reason, Location at) {
+        var c = connection(player);
+        if (c == null) return false;
+        var to = at == null ? null : host.core().world(at.world());
+        if (at != null && to == null) throw new IllegalArgumentException("unknown world " + at.world());
+        return c.respawn(keepAll, Entity.RemovalReason.valueOf(removal), reason, to, at);
+    }
+
+    @Override
+    public void reset(Player player) {
+        connection(player);   // 이 서버의 플레이어인가
+        var p = ((PlayerHandle) player).handle();
+        p.runOnOwner(p::resetForPlugin);
+    }
+
+    @Override
+    public Text leave(Player player, Text message, Text why, boolean broadcast) {
+        var c = connection(player);
+        return c == null ? null : c.leave(message, why, broadcast);
+    }
+}

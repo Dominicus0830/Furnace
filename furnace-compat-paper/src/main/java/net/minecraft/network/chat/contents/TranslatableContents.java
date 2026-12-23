@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.FormattedText;
@@ -41,16 +42,34 @@ public class TranslatableContents implements ComponentContents {
 
     public Object[] getArgs() { return args; }
 
-    /** 바닐라 decompose: 틀을 조각 목록으로(형식 오류면 틀 통째로 한 조각). 언어가 바뀔 수 있어 캐시하지 않는다. */
-    private List<FormattedText> decompose() {
-        String template = net.minecraft.locale.Language.getInstance().getOrDefault(key, fallback != null ? fallback : key);
+    // Paper 는 decomposedWith 를 먼저, 조각을 나중에 쓴다. 이 객체는 여러 지역이 함께 읽으므로 둘을 불변 기록 하나로 묶어 한 번에 바꾼다.
+    // 필드 둘은 Paper 모양이라 남기고, 기록을 내놓기 전에 함께 쓴다(기록을 읽은 스레드는 필드도 본다).
+    private Language decomposedWith;
+    private List<FormattedText> decomposedParts;
+    private volatile Decomposed decomposed;
+
+    private record Decomposed(Language language, List<FormattedText> parts) {}
+
+    /** 바닐라 decompose: 틀을 조각 목록으로(형식 오류면 틀 통째로 한 조각). 언어 객체가 바뀌면 다시 만든다. */
+    private void decompose() { parts(); }
+
+    private List<FormattedText> parts() {
+        Language language = Language.getInstance();
+        Decomposed now = decomposed;
+        if (now != null && now.language == language) return now.parts;
+        String template = fallback != null ? language.getOrDefault(key, fallback) : language.getOrDefault(key);
+        List<FormattedText> parts;
         try {
-            List<FormattedText> parts = new ArrayList<>();
-            decomposeTemplate(template, parts::add);
-            return parts;
+            List<FormattedText> out = new ArrayList<>();
+            decomposeTemplate(template, out::add);
+            parts = List.copyOf(out);
         } catch (TranslatableFormatException e) {
-            return List.of(FormattedText.of(template));
+            parts = List.of(FormattedText.of(template));
         }
+        decomposedParts = parts;
+        decomposedWith = language;
+        decomposed = new Decomposed(language, parts);
+        return parts;
     }
 
     private void decomposeTemplate(String template, Consumer<FormattedText> out) {
@@ -99,7 +118,7 @@ public class TranslatableContents implements ComponentContents {
 
     @Override
     public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> consumer, Style style) {
-        for (FormattedText p : decompose()) {
+        for (FormattedText p : parts()) {
             Optional<T> r = p.visit(consumer, style);
             if (r.isPresent()) return r;
         }
@@ -108,7 +127,7 @@ public class TranslatableContents implements ComponentContents {
 
     @Override
     public <T> Optional<T> visit(FormattedText.ContentConsumer<T> consumer) {
-        for (FormattedText p : decompose()) {
+        for (FormattedText p : parts()) {
             Optional<T> r = p.visit(consumer);
             if (r.isPresent()) return r;
         }

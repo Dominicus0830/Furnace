@@ -11,9 +11,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.commands.arguments.ArgumentSignatures;
+import net.minecraft.network.chat.ChatType;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FilterMask;
 import net.minecraft.network.chat.LastSeenMessages;
 import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.network.chat.RemoteChatSession;
+import net.minecraft.network.chat.SignedMessageBody;
 import net.minecraft.world.entity.player.ProfilePublicKey;
 import org.domi.furnace.api.packet.PacketStruct;
 
@@ -81,6 +85,92 @@ final class ChatValues {
     static LastSeenMessages.Update lastSeenFrom(Object v, String at) {
         PacketStruct s = need((PacketStruct) v, at);
         return new LastSeenMessages.Update(((Number) s.get("offset")).intValue(), ackBits(((Number) s.get("acknowledged")).intValue()));
+    }
+
+    // ---- 보내는 채팅 패킷(player_chat·disguised_chat·delete_chat, 2026-12-23) ----
+
+    static PacketStruct packedSignature(Object v, String at) {
+        MessageSignature.Packed p = need((MessageSignature.Packed) v, at);
+        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        m.put("id", p.id());
+        m.put("full_signature", java.util.Optional.ofNullable(p.fullSignature()).map(MessageSignature::bytes));
+        return PacketStruct.of(m);
+    }
+
+    static MessageSignature.Packed packedSignatureFrom(Object v, String at) {
+        PacketStruct s = need((PacketStruct) v, at);
+        return new MessageSignature.Packed(((Number) s.get("id")).intValue(),
+                ((java.util.Optional<?>) s.get("full_signature")).map(b -> new MessageSignature((byte[]) b)).orElse(null));
+    }
+
+    static PacketStruct packedBody(Object v, String at) {
+        SignedMessageBody.Packed b = need((SignedMessageBody.Packed) v, at);
+        List<Object> seen = new ArrayList<>();
+        for (MessageSignature.Packed s : need(b.lastSeen(), at + ".lastSeen").entries()) seen.add(packedSignature(s, at + ".lastSeen[" + seen.size() + "]"));
+        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        m.put("content", need(b.content(), at + ".content"));
+        m.put("time_stamp", need(b.timeStamp(), at + ".timeStamp").toEpochMilli());
+        m.put("salt", b.salt());
+        m.put("last_seen", seen);
+        return PacketStruct.of(m);
+    }
+
+    static SignedMessageBody.Packed packedBodyFrom(Object v, String at) {
+        PacketStruct s = need((PacketStruct) v, at);
+        List<MessageSignature.Packed> seen = new ArrayList<>();
+        for (Object o : (List<?>) s.get("last_seen")) seen.add(packedSignatureFrom(o, at + ".last_seen"));
+        return new SignedMessageBody.Packed((String) s.get("content"), Instant.ofEpochMilli(((Number) s.get("time_stamp")).longValue()),
+                ((Number) s.get("salt")).longValue(), new LastSeenMessages.Packed(List.copyOf(seen)));
+    }
+
+    /** 종류와 자리는 바닐라에서 공개가 아니다 — 가린 자리만 와이어로 한 번 써서 읽는다. */
+    static PacketStruct filterMask(Object v, String at) {
+        FilterMask f = need((FilterMask) v, at);
+        BitSet partial = NmsChatSigning.partial(f);
+        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        m.put("type", partial != null ? "PARTIALLY_FILTERED" : f.isFullyFiltered() ? "FULLY_FILTERED" : "PASS_THROUGH");
+        m.put("mask", java.util.Optional.ofNullable(partial).map(BitSet::toLongArray));
+        return PacketStruct.of(m);
+    }
+
+    static FilterMask filterMaskFrom(Object v, String at) {
+        PacketStruct s = need((PacketStruct) v, at);
+        return switch ((String) s.get("type")) {
+            case "PASS_THROUGH" -> FilterMask.PASS_THROUGH;
+            case "FULLY_FILTERED" -> FilterMask.FULLY_FILTERED;
+            default -> {
+                BitSet bits = BitSet.valueOf((long[]) ((java.util.Optional<?>) s.get("mask")).orElseThrow());
+                FilterMask f = new FilterMask(bits.length());
+                bits.stream().forEach(f::setFiltered);
+                yield f;
+            }
+        };
+    }
+
+    static PacketStruct chatType(Object v, String at) {
+        ChatType.Bound b = need((ChatType.Bound) v, at);
+        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        m.put("chat_type", chatTypeKey(b, at));
+        m.put("name", Component.furnace(need(b.name(), at + ".name")));
+        m.put("target_name", need(b.targetName(), at + ".targetName").map(Component::furnace));
+        return PacketStruct.of(m);
+    }
+
+    /** 레지스트리 이름. 레지스트리에 없는 채팅 종류는 서버가 쓸 수 없다. */
+    static String chatTypeKey(ChatType.Bound b, String at) {
+        return need(b.chatType(), at + ".chatType").unwrapKey().orElseThrow(() -> new IllegalArgumentException(
+                at + ".chatType is not in the registry (the server only writes registered chat types)")).location().toString();
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static ChatType.Bound chatTypeFrom(Object v, String at) {
+        PacketStruct s = need((PacketStruct) v, at);
+        net.minecraft.core.Registry types = net.minecraft.server.MinecraftServer.getServer().registryAccess()
+                .registryOrThrow((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.CHAT_TYPE);
+        var key = net.minecraft.resources.ResourceKey.create((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.CHAT_TYPE,
+                net.minecraft.resources.ResourceLocation.parse((String) s.get("chat_type")));
+        return new ChatType.Bound((net.minecraft.core.Holder<ChatType>) types.getHolderOrThrow(key), Component.fromFurnace((org.domi.furnace.api.text.Text) s.get("name")),
+                ((java.util.Optional<?>) s.get("target_name")).map(t -> Component.fromFurnace((org.domi.furnace.api.text.Text) t)));
     }
 
     /** 20칸 비트 → 정수 마스크(비트 i = 최근 i 번째). */

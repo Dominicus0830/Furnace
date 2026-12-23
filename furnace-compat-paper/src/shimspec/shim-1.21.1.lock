@@ -76,12 +76,6 @@ M	co/aikar/timings/TimingHandler	startTiming	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	startTimingIfSync	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	stopTiming	()V	1	-
 M	co/aikar/timings/TimingHandler	stopTimingIfSync	()V	1	-
-C	com/destroystokyo/paper/antixray/ChunkPacketInfo	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
-Q	com/destroystokyo/paper/antixray/ChunkPacketInfo
-M	com/destroystokyo/paper/antixray/ChunkPacketInfo	setBits	(II)V	1	-
-M	com/destroystokyo/paper/antixray/ChunkPacketInfo	setIndex	(II)V	1	-
-M	com/destroystokyo/paper/antixray/ChunkPacketInfo	setPalette	(ILnet/minecraft/world/level/chunk/Palette;)V	1	(ILnet/minecraft/world/level/chunk/Palette<TT;>;)V
-M	com/destroystokyo/paper/antixray/ChunkPacketInfo	setPresetValues	(I[Ljava/lang/Object;)V	1	(I[TT;)V
 C	com/destroystokyo/paper/loottable/PaperLootableInventoryData	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	com/destroystokyo/paper/loottable/PaperLootableInventoryData
 F	com/destroystokyo/paper/loottable/PaperLootableInventoryData	lastFill	J	2	-
@@ -415,20 +409,43 @@ R	net/minecraft/network/chat/ChatType$Bound	targetName	Ljava/util/Optional;	Ljav
 C	net/minecraft/network/chat/ChatTypeDecoration	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/network/chat/ChatTypeDecoration
 R	net/minecraft/network/chat/ChatTypeDecoration	translationKey	Ljava/lang/String;	-
-R	net/minecraft/network/chat/ChatTypeDecoration	parameters	Ljava/util/List;	-
+R	net/minecraft/network/chat/ChatTypeDecoration	parameters	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/network/chat/ChatTypeDecoration$Parameter;>;
 R	net/minecraft/network/chat/ChatTypeDecoration	style	Lnet/minecraft/network/chat/Style;	-
+C	net/minecraft/network/chat/ChatTypeDecoration$Parameter	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/network/chat/ChatTypeDecoration$Parameter;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1
+Q	net/minecraft/network/chat/ChatTypeDecoration$Parameter
+E	net/minecraft/network/chat/ChatTypeDecoration$Parameter	3
 C	net/minecraft/network/chat/ClickEvent	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/CommonComponents	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/ComponentSerialization	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/ComponentUtils	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/FilterMask	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/network/chat/FilterMask
+F	net/minecraft/network/chat/FilterMask	FULLY_FILTERED	Lnet/minecraft/network/chat/FilterMask;	25	-
+F	net/minecraft/network/chat/FilterMask	PASS_THROUGH	Lnet/minecraft/network/chat/FilterMask;	25	-
+M	net/minecraft/network/chat/FilterMask	<init>	(I)V	1	-
+M	net/minecraft/network/chat/FilterMask	isEmpty	()Z	1	-
+M	net/minecraft/network/chat/FilterMask	isFullyFiltered	()Z	1	-
+M	net/minecraft/network/chat/FilterMask	setFiltered	(I)V	1	-
+M	net/minecraft/network/chat/FilterMask	write	(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/network/chat/FilterMask;)V	9	-
 C	net/minecraft/network/chat/HoverEvent	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/LastSeenMessages	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/network/chat/LastSeenMessages	entries	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/network/chat/MessageSignature;>;
+C	net/minecraft/network/chat/LastSeenMessagesValidator	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/chat/LastSeenMessagesValidator
+M	net/minecraft/network/chat/LastSeenMessagesValidator	<init>	(I)V	1	-
+M	net/minecraft/network/chat/LastSeenMessagesValidator	addPending	(Lnet/minecraft/network/chat/MessageSignature;)V	1	-
+M	net/minecraft/network/chat/LastSeenMessagesValidator	applyOffset	(I)Z	1	-
+M	net/minecraft/network/chat/LastSeenMessagesValidator	applyUpdate	(Lnet/minecraft/network/chat/LastSeenMessages$Update;)Ljava/util/Optional;	1	(Lnet/minecraft/network/chat/LastSeenMessages$Update;)Ljava/util/Optional<Lnet/minecraft/network/chat/LastSeenMessages;>;
+M	net/minecraft/network/chat/LastSeenMessagesValidator	trackedMessagesCount	()I	1	-
 C	net/minecraft/network/chat/MessageSignature	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/network/chat/MessageSignature	bytes	[B	-
 X	net/minecraft/network/chat/MessageSignature	equals,hashCode,toString
+C	net/minecraft/network/chat/MessageSignatureCache	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/chat/MessageSignatureCache
+M	net/minecraft/network/chat/MessageSignatureCache	<init>	(I)V	1	-
+M	net/minecraft/network/chat/MessageSignatureCache	pack	(Lnet/minecraft/network/chat/MessageSignature;)I	1	-
+M	net/minecraft/network/chat/MessageSignatureCache	push	(Lnet/minecraft/network/chat/SignedMessageBody;Lnet/minecraft/network/chat/MessageSignature;)V	1	-
+M	net/minecraft/network/chat/MessageSignatureCache	unpack	(I)Lnet/minecraft/network/chat/MessageSignature;	1	-
 C	net/minecraft/network/chat/PlayerChatMessage	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/network/chat/PlayerChatMessage
 R	net/minecraft/network/chat/PlayerChatMessage	link	Lnet/minecraft/network/chat/SignedMessageLink;	-
@@ -436,6 +453,7 @@ R	net/minecraft/network/chat/PlayerChatMessage	signature	Lnet/minecraft/network/
 R	net/minecraft/network/chat/PlayerChatMessage	signedBody	Lnet/minecraft/network/chat/SignedMessageBody;	-
 R	net/minecraft/network/chat/PlayerChatMessage	unsignedContent	Lnet/minecraft/network/chat/Component;	-
 R	net/minecraft/network/chat/PlayerChatMessage	filterMask	Lnet/minecraft/network/chat/FilterMask;	-
+M	net/minecraft/network/chat/PlayerChatMessage	signedContent	()Ljava/lang/String;	1	-
 C	net/minecraft/network/chat/RemoteChatSession	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/network/chat/RemoteChatSession	sessionId	Ljava/util/UUID;	-
 R	net/minecraft/network/chat/RemoteChatSession	profilePublicKey	Lnet/minecraft/world/entity/player/ProfilePublicKey;	-
@@ -444,12 +462,24 @@ R	net/minecraft/network/chat/SignedMessageBody	content	Ljava/lang/String;	-
 R	net/minecraft/network/chat/SignedMessageBody	timeStamp	Ljava/time/Instant;	-
 R	net/minecraft/network/chat/SignedMessageBody	salt	J	-
 R	net/minecraft/network/chat/SignedMessageBody	lastSeen	Lnet/minecraft/network/chat/LastSeenMessages;	-
+C	net/minecraft/network/chat/SignedMessageChain	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/chat/SignedMessageChain
+C	net/minecraft/network/chat/SignedMessageChain$DecodeException	33	net/minecraft/network/chat/ThrowingComponent	-	-	9	paper-server-1.21.1
+Q	net/minecraft/network/chat/SignedMessageChain$DecodeException
+M	net/minecraft/network/chat/SignedMessageChain$DecodeException	<init>	(Lnet/minecraft/network/chat/Component;Lorg/bukkit/event/player/PlayerKickEvent$Cause;)V	1	-
+C	net/minecraft/network/chat/SignedMessageChain$Decoder	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+Q	net/minecraft/network/chat/SignedMessageChain$Decoder
+A	net/minecraft/network/chat/SignedMessageChain$Decoder	Ljava/lang/FunctionalInterface;
+M	net/minecraft/network/chat/SignedMessageChain$Decoder	setChainBroken	()V	1	-
+M	net/minecraft/network/chat/SignedMessageChain$Decoder	unpack	(Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/network/chat/SignedMessageBody;)Lnet/minecraft/network/chat/PlayerChatMessage;	1025	-
 C	net/minecraft/network/chat/SignedMessageLink	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/network/chat/SignedMessageLink	index	I	-
 R	net/minecraft/network/chat/SignedMessageLink	sender	Ljava/util/UUID;	-
 R	net/minecraft/network/chat/SignedMessageLink	sessionId	Ljava/util/UUID;	-
 C	net/minecraft/network/chat/Style	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/TextColor	49	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/network/chat/ThrowingComponent	33	java/lang/Exception	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/chat/ThrowingComponent
 C	net/minecraft/network/chat/numbers/BlankFormat	33	java/lang/Object	net/minecraft/network/chat/numbers/NumberFormat	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/numbers/FixedFormat	33	java/lang/Object	net/minecraft/network/chat/numbers/NumberFormat	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/numbers/NumberFormat	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -841,7 +871,11 @@ F	net/minecraft/server/network/ServerCommonPacketListenerImpl	server	Lnet/minecr
 C	net/minecraft/server/network/ServerConnectionListener	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/server/network/ServerConnectionListener	server	Lnet/minecraft/server/MinecraftServer;	16	-
 C	net/minecraft/server/network/ServerGamePacketListenerImpl	33	net/minecraft/server/network/ServerCommonPacketListenerImpl	net/minecraft/network/protocol/game/ServerGamePacketListener,net/minecraft/server/network/ServerPlayerConnection,net/minecraft/network/TickablePacketListener	-	-	paper-server-1.21.1
+F	net/minecraft/server/network/ServerGamePacketListenerImpl	chatMessageChain	Lnet/minecraft/util/FutureChain;	18	-
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
+F	net/minecraft/server/network/ServerGamePacketListenerImpl	lastSeenMessages	Lnet/minecraft/network/chat/LastSeenMessagesValidator;	18	-
+F	net/minecraft/server/network/ServerGamePacketListenerImpl	messageSignatureCache	Lnet/minecraft/network/chat/MessageSignatureCache;	18	-
+F	net/minecraft/server/network/ServerGamePacketListenerImpl	signedMessageDecoder	Lnet/minecraft/network/chat/SignedMessageChain$Decoder;	2	-
 C	net/minecraft/server/network/ServerPlayerConnection	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/TextFilter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/network/TextFilter
@@ -965,6 +999,9 @@ C	net/minecraft/server/players/StoredUserEntry	1057	java/lang/Object	-	<T:Ljava/
 Q	net/minecraft/server/players/StoredUserEntry
 C	net/minecraft/server/players/StoredUserList	1057	java/lang/Object	-	<K:Ljava/lang/Object;V:Lnet/minecraft/server/players/StoredUserEntry<TK;>;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/server/players/StoredUserList
+M	net/minecraft/server/players/StoredUserList	getFile	()Ljava/io/File;	1	-
+M	net/minecraft/server/players/StoredUserList	load	()V	1	-
+M	net/minecraft/server/players/StoredUserList	save	()V	1	-
 C	net/minecraft/server/players/UserBanList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/players/UserBanList
 C	net/minecraft/server/players/UserWhiteList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
@@ -1021,6 +1058,11 @@ R	net/minecraft/util/ColorRGBA	rgba	I	-
 X	net/minecraft/util/ColorRGBA	toString
 M	net/minecraft/util/ColorRGBA	<init>	(I)V	1	-
 C	net/minecraft/util/DirectoryLock	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.21.1
+C	net/minecraft/util/FutureChain	33	java/lang/Object	net/minecraft/util/TaskChainer,java/lang/AutoCloseable	-	-	paper-server-1.21.1
+Q	net/minecraft/util/FutureChain
+M	net/minecraft/util/FutureChain	<init>	(Ljava/util/concurrent/Executor;)V	1	-
+M	net/minecraft/util/FutureChain	append	(Ljava/util/concurrent/CompletableFuture;Ljava/util/function/Consumer;)V	1	<T:Ljava/lang/Object;>(Ljava/util/concurrent/CompletableFuture<TT;>;Ljava/util/function/Consumer<TT;>;)V
+M	net/minecraft/util/FutureChain	close	()V	1	-
 C	net/minecraft/util/InclusiveRange	65585	java/lang/Record	-	<T::Ljava/lang/Comparable<TT;>;>Ljava/lang/Record;	-	paper-server-1.21.1
 Q	net/minecraft/util/InclusiveRange
 R	net/minecraft/util/InclusiveRange	minInclusive	Ljava/lang/Comparable;	TT;
@@ -1047,11 +1089,16 @@ F	net/minecraft/util/datafix/DataFixTypes	PLAYER	Lnet/minecraft/util/datafix/Dat
 F	net/minecraft/util/datafix/DataFixTypes	POI_CHUNK	Lnet/minecraft/util/datafix/DataFixTypes;	16409	-
 F	net/minecraft/util/datafix/DataFixTypes	WORLD_GEN_SETTINGS	Lnet/minecraft/util/datafix/DataFixTypes;	16409	-
 M	net/minecraft/util/datafix/DataFixTypes	updateToCurrentVersion	(Lcom/mojang/datafixers/DataFixer;Lcom/mojang/serialization/Dynamic;I)Lcom/mojang/serialization/Dynamic;	1	<T:Ljava/lang/Object;>(Lcom/mojang/datafixers/DataFixer;Lcom/mojang/serialization/Dynamic<TT;>;I)Lcom/mojang/serialization/Dynamic<TT;>;
+C	net/minecraft/util/profiling/EmptyProfileResults	33	java/lang/Object	net/minecraft/util/profiling/ProfileResults	-	-	paper-server-1.21.1
+Q	net/minecraft/util/profiling/EmptyProfileResults
+F	net/minecraft/util/profiling/EmptyProfileResults	EMPTY	Lnet/minecraft/util/profiling/EmptyProfileResults;	25	-
 C	net/minecraft/util/profiling/InactiveProfiler	33	java/lang/Object	net/minecraft/util/profiling/ProfileCollector	-	-	paper-server-1.21.1
 Q	net/minecraft/util/profiling/InactiveProfiler
 F	net/minecraft/util/profiling/InactiveProfiler	INSTANCE	Lnet/minecraft/util/profiling/InactiveProfiler;	25	-
 C	net/minecraft/util/profiling/ProfileCollector	1537	java/lang/Object	net/minecraft/util/profiling/ProfilerFiller	-	-	paper-server-1.21.1
 Q	net/minecraft/util/profiling/ProfileCollector
+C	net/minecraft/util/profiling/ProfileResults	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/profiling/ProfileResults
 C	net/minecraft/util/profiling/ProfilerFiller	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/util/profiling/ProfilerFiller
 M	net/minecraft/util/profiling/ProfilerFiller	endTick	()V	1025	-
@@ -1064,6 +1111,9 @@ M	net/minecraft/util/profiling/ProfilerFiller	popPush	(Ljava/util/function/Suppl
 M	net/minecraft/util/profiling/ProfilerFiller	push	(Ljava/lang/String;)V	1025	-
 M	net/minecraft/util/profiling/ProfilerFiller	push	(Ljava/util/function/Supplier;)V	1025	(Ljava/util/function/Supplier<Ljava/lang/String;>;)V
 M	net/minecraft/util/profiling/ProfilerFiller	startTick	()V	1025	-
+C	net/minecraft/util/profiling/ResultField	49	java/lang/Object	java/lang/Comparable	Ljava/lang/Object;Ljava/lang/Comparable<Lnet/minecraft/util/profiling/ResultField;>;	-	paper-server-1.21.1
+Q	net/minecraft/util/profiling/ResultField
+M	net/minecraft/util/profiling/ResultField	compareTo	(Lnet/minecraft/util/profiling/ResultField;)I	1	-
 C	net/minecraft/util/profiling/metrics/MetricCategory	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/util/profiling/metrics/MetricCategory;>;	-	paper-server-1.21.1
 E	net/minecraft/util/profiling/metrics/MetricCategory	9
 F	net/minecraft/util/profiling/metrics/MetricCategory	CHUNK_RENDERING	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
