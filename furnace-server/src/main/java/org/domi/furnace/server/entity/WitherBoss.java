@@ -266,7 +266,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
                     } else {
                         List<Targetable> list = new ArrayList<>();
                         AABB box = boundingBox().inflate(20.0, 8.0, 20.0);
-                        for (Entity e : level.getEntities(this, box, en -> en instanceof LivingEntity)) {
+                        for (Entity e : level.getEntitiesOfType(LivingEntity.class, box, en -> en != this)) {
                             if (TARGETING_CONDITIONS.test(this, (LivingEntity) e)) list.add((LivingEntity) e);
                         }
                         level.forEachPlayerIn(box, p -> { if (TARGETING_CONDITIONS.test(this, p)) list.add(p); });

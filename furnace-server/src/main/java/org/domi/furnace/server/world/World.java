@@ -66,8 +66,8 @@ public final class World {
     private volatile WorldBorder.Delegate borderFollow;
 
     // 로드된 청크와 로드 중인 청크(월드 공용). 청크 내용은 그 청크 구역을 가진 region 스레드만 만진다.
-    private final ConcurrentHashMap<Long, ChunkColumn> chunks = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Long, CompletableFuture<ChunkColumn>> loading = new ConcurrentHashMap<>();
+    private final LongTable<ChunkColumn> chunks = new LongTable<>();
+    private final LongTable<CompletableFuture<ChunkColumn>> loading = new LongTable<>();
 
     /**
      * 청크 구독 상태. 청크가 클라에 전달되기 전(ready=false)의 블록 변경은 pending에 쌓았다가 청크 뒤에 보낸다 —
@@ -285,8 +285,9 @@ public final class World {
      */
     void discardAfterClose() {
         if (!unloaded) throw new IllegalStateException("the world is still open");
-        for (var e : loading.entrySet()) {
-            if (loading.remove(e.getKey(), e.getValue())) e.getValue().completeExceptionally(new java.util.concurrent.CancellationException("the world was closed"));
+        for (long key : loading.keys()) {
+            CompletableFuture<ChunkColumn> f = loading.remove(key);
+            if (f != null) f.completeExceptionally(new java.util.concurrent.CancellationException("the world was closed"));
         }
         genTickets.clear();
         chunks.clear();
@@ -368,14 +369,10 @@ public final class World {
 
     // ------------------------------------------------------------------ 청크 저장소(주인 region 스레드에서 쓴다)
 
-    // chunks·loading 의 키는 청크 키를 섞은 값이다. Long.hashCode(x<<32|z) 는 x^z 라 가까운 청크끼리 해시가 겹쳐
-    // 버킷이 트리로 바뀌고 조회가 느려진다(매 블록 조회마다 탄다). 홀수 곱은 일대일이라 키 충돌은 없다. 순회하지 않는다.
-    private static Long mapKey(long key) { return key * 0x9E3779B97F4A7C15L; }
-
     /** 그 청크가 지금 로드돼 있는가(아무 스레드, 최근 값). */
     public boolean isChunkLoaded(int cx, int cz) { return loadedChunk(cx, cz) != null; }
 
-    ChunkColumn loadedChunk(int cx, int cz) { return chunks.get(mapKey(Regionizer.chunkKey(cx, cz))); }
+    ChunkColumn loadedChunk(int cx, int cz) { return chunks.get(Regionizer.chunkKey(cx, cz)); }
 
     /** 로드된 컬럼(아무 스레드, 최근 값). 주인이 아닌 스레드는 공개 스냅샷·shim 칸(ChunkColumn 의 volatile 칸)만 만진다(N2b-3). */
     public ChunkColumn loadedChunkColumn(int cx, int cz) { return loadedChunk(cx, cz); }
@@ -400,7 +397,7 @@ public final class World {
     }
 
     void putChunk(int cx, int cz, ChunkColumn c) {
-        chunks.put(mapKey(Regionizer.chunkKey(cx, cz)), c);
+        chunks.put(Regionizer.chunkKey(cx, cz), c);
         chunkSetVersion.incrementAndGet();
     }
 
@@ -408,28 +405,28 @@ public final class World {
     final java.util.concurrent.atomic.AtomicLong chunkSetVersion = new java.util.concurrent.atomic.AtomicLong();
 
     void removeChunk(int cx, int cz) {
-        chunks.remove(mapKey(Regionizer.chunkKey(cx, cz)));
+        chunks.remove(Regionizer.chunkKey(cx, cz));
         chunkSetVersion.incrementAndGet();
     }
 
-    CompletableFuture<ChunkColumn> loadingChunk(long key) { return loading.get(mapKey(key)); }
+    CompletableFuture<ChunkColumn> loadingChunk(long key) { return loading.get(key); }
 
     void putLoading(long key, CompletableFuture<ChunkColumn> f) {
-        loading.put(mapKey(key), f);
+        loading.put(key, f);
         // 닫힌 뒤 넣었다 — discardAfterClose 가 이미 훑었을 수 있다(unloaded 는 그 전에 서므로 둘 중 하나는 반드시 본다)
-        if (unloaded && loading.remove(mapKey(key), f)) f.completeExceptionally(new java.util.concurrent.CancellationException("the world was closed"));
+        if (unloaded && loading.remove(key, f)) f.completeExceptionally(new java.util.concurrent.CancellationException("the world was closed"));
     }
 
-    void removeLoading(long key, CompletableFuture<ChunkColumn> f) { loading.remove(mapKey(key), f); }
+    void removeLoading(long key, CompletableFuture<ChunkColumn> f) { loading.remove(key, f); }
 
     /** 진행 중 로드의 생성 요청 표(취소·고정, T-170). loading 과 같이 넣고 뺀다. */
-    private final ConcurrentHashMap<Long, GenQueue.Ticket> genTickets = new ConcurrentHashMap<>();
+    private final LongTable<GenQueue.Ticket> genTickets = new LongTable<>();
 
-    GenQueue.Ticket genTicket(long key) { return genTickets.get(mapKey(key)); }
+    GenQueue.Ticket genTicket(long key) { return genTickets.get(key); }
 
-    void putGenTicket(long key, GenQueue.Ticket t) { genTickets.put(mapKey(key), t); }
+    void putGenTicket(long key, GenQueue.Ticket t) { genTickets.put(key, t); }
 
-    void removeGenTicket(long key, GenQueue.Ticket t) { genTickets.remove(mapKey(key), t); }
+    void removeGenTicket(long key, GenQueue.Ticket t) { genTickets.remove(key, t); }
 
     /** 생성 실행기: 거리 순 대기열이면 위치를 단 실행기, 아니면(시험의 단순 풀) 그대로. */
     java.util.concurrent.Executor genExecutor(int cx, int cz, GenQueue.Ticket ticket) {
@@ -455,20 +452,12 @@ public final class World {
     /** 로드된 청크 수(테스트·모니터링). */
     public int loadedChunkCount() { return chunks.size(); }
 
-    /** mapKey 의 역(홀수 곱의 곱셈 역원, 뉴턴법). */
-    private static final long MAP_KEY_INVERSE;
-    static {
-        long c = 0x9E3779B97F4A7C15L, inv = c;
-        for (int i = 0; i < 5; i++) inv *= 2 - c * inv;
-        MAP_KEY_INVERSE = inv;
-    }
-
     /** 지금 로드된 청크 좌표(x, z 차례로 이어 붙임). 아무 스레드, 최근 값. */
     public int[] loadedChunkCoords() {
-        long[] keys = chunks.keySet().stream().mapToLong(Long::longValue).toArray();
+        long[] keys = chunks.keys();
         int[] out = new int[keys.length * 2];
         for (int i = 0; i < keys.length; i++) {
-            long k = keys[i] * MAP_KEY_INVERSE;
+            long k = keys[i];
             out[2 * i] = Regionizer.chunkX(k);
             out[2 * i + 1] = Regionizer.chunkZ(k);
         }
@@ -783,7 +772,7 @@ public final class World {
             col.lightStaleSeq(0);
         }
         final long staleSeqF = staleSeq;
-        ioLane(cx, cz).execute(() -> {
+        ioWriteLane(cx, cz).execute(() -> {
             boolean ok;
             try {
                 byte[] bytes = NbtIo.toBytes(anvil.codec().toNbt(snapF), "");
@@ -970,6 +959,16 @@ public final class World {
     /** 그 청크가 든 region 파일의 직렬 IO 레인. */
     public java.util.concurrent.Executor ioLane(int chunkX, int chunkZ) {
         return ioLanes == null ? Runnable::run : ioLanes.lane(chunkX, chunkZ);
+    }
+
+    /** 그 청크 하나만 쓰는 저장의 레인({@link #ioLane} 과 같은 순서). */
+    private java.util.concurrent.Executor ioWriteLane(int chunkX, int chunkZ) {
+        return ioLanes == null ? Runnable::run : ioLanes.writeLane(chunkX, chunkZ);
+    }
+
+    /** 그 청크만 읽는 작업의 레인 — 그 청크에 밀린 저장이 없으면 다른 청크의 밀린 저장을 앞지른다. */
+    java.util.concurrent.Executor ioReadLane(int chunkX, int chunkZ) {
+        return ioLanes == null ? Runnable::run : ioLanes.readLane(chunkX, chunkZ);
     }
 
     /** 끝내 못 쓴 저장을 플러그인에 알린다(Paper RegionFileStorage.write 자리). 파일 스레드에서 부른다. */
@@ -1182,13 +1181,13 @@ public final class World {
                 org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.entity-read-failed", chunkX, chunkZ), e);
                 return null;
             }
-        }, ioLane(chunkX, chunkZ));
+        }, ioReadLane(chunkX, chunkZ));
     }
 
     /** owner 스레드서 만든 엔티티 묶음을 IO 레인서 entities/ 에 쓴다. 엔티티는 자동 저장마다 다시 쓰므로 되돌리기 없이 재시도만. */
     public void saveEntitiesAsync(int chunkX, int chunkZ, NbtCompound root) {
         if (!(worldSource instanceof AnvilWorldSource anvil) || anvil.entityStore() == null || !chunkSaving(chunkX, chunkZ)) return;
-        ioLane(chunkX, chunkZ).execute(() -> {
+        ioWriteLane(chunkX, chunkZ).execute(() -> {
             boolean ok = runWithRetry(() -> {
                 synchronized (anvil.entityLock(chunkX, chunkZ)) {   // 덧붙이기(읽고·쓰기)와 엇갈리지 않게
                     anvil.writeEntities(chunkX, chunkZ, root);
@@ -1201,7 +1200,7 @@ public final class World {
     /** owner 스레드서 만든 POI 묶음을 IO 레인서 poi/ 에 쓴다. */
     public void savePoiAsync(int chunkX, int chunkZ, NbtCompound root) {
         if (!(worldSource instanceof AnvilWorldSource anvil) || anvil.poiStore() == null) return;
-        ioLane(chunkX, chunkZ).execute(() -> {
+        ioWriteLane(chunkX, chunkZ).execute(() -> {
             boolean ok = runWithRetry(() -> anvil.writePoi(chunkX, chunkZ, root), Lang.t("world.what-poi-save", chunkX, chunkZ), e -> reportSaveError("poi of chunk", chunkX, chunkZ, e));
             if (!ok) saveFailures.incrementAndGet();
         });
@@ -1210,7 +1209,7 @@ public final class World {
     /** 디스크의 그 청크 엔티티 묶음에 덧붙인다(읽고 → 더하고 → 쓰기, 그 청크 엔티티 잠금 안에서). */
     public void appendEntitiesAsync(int chunkX, int chunkZ, List<NbtCompound> tags) {
         if (!(worldSource instanceof AnvilWorldSource anvil) || anvil.entityStore() == null) return;
-        ioLane(chunkX, chunkZ).execute(() -> {
+        ioWriteLane(chunkX, chunkZ).execute(() -> {
             synchronized (anvil.entityLock(chunkX, chunkZ)) {
                 try {
                     anvil.appendEntities(chunkX, chunkZ, tags);
@@ -2071,7 +2070,7 @@ public final class World {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 if ((dx | dz) == 0) continue;
-                long k = mapKey(Regionizer.chunkKey(cx + dx, cz + dz));
+                long k = Regionizer.chunkKey(cx + dx, cz + dz);
                 if (loading.containsKey(k)) return true;
                 // 대기열 조회용 ChunkPos 는 이웃이 아직 안 올라왔을 때만 만든다(대부분은 올라와 있어 할당 없음)
                 if (upcoming != null && !chunks.containsKey(k) && upcoming.contains(new ChunkPos(cx + dx, cz + dz))) return true;
@@ -2274,7 +2273,7 @@ public final class World {
     // ------------------------------------------------------------------ 청크 티켓(바닐라 TicketType.PORTAL·DRAGON)
 
     /** 청크 키 → 이 gameTime 까지는 구독자가 없어도 내리지 않는다. */
-    private final ConcurrentHashMap<Long, Long> tickets = new ConcurrentHashMap<>();
+    private final LongTable<Long> tickets = new LongTable<>();
 
     /**
      * addRegionTicket: (cx, cz) 둘레 반경 radius 청크를 ticks 동안 올려 두고(없으면 올린다) 내리지 않는다. 바닐라 포털 티켓은
@@ -2299,7 +2298,7 @@ public final class World {
      * 티켓 레벨 33 − 거리 의 블록 틱 범위(TickingTracker 레벨 32 이하 — 예약 틱·블록 이벤트·블록 엔티티): 가운데에서 거리 − 1 청크 안.
      * 포털(3)은 반경 2, 드래곤(9)은 반경 8, 순간 이동 뒤 티켓(1)은 그 청크만.
      */
-    private final ConcurrentHashMap<Long, Long> blockTickets = new ConcurrentHashMap<>();
+    private final LongTable<Long> blockTickets = new LongTable<>();
 
     private void markBlockTicking(int cx, int cz, int radius, long until) {
         sweepExpired(blockTickets, blockSweepAt);
@@ -2313,10 +2312,10 @@ public final class World {
             entitySweepAt = new java.util.concurrent.atomic.AtomicInteger(256);
 
     /** 크기가 기준을 넘으면 지난 항목을 지우고 기준을 남은 크기의 두 배(최소 256)로 — 한 항목당 상수 비용. */
-    private void sweepExpired(ConcurrentHashMap<Long, Long> map, java.util.concurrent.atomic.AtomicInteger at) {
+    private void sweepExpired(LongTable<Long> map, java.util.concurrent.atomic.AtomicInteger at) {
         if (map.size() < at.get()) return;
         long now = gameTime();
-        map.values().removeIf(v -> v < now);
+        map.removeIf(v -> v < now);
         at.set(Math.max(256, map.size() * 2));
     }
 
@@ -2338,7 +2337,7 @@ public final class World {
      * 티켓 레벨 33 − 거리 의 엔티티 틱 범위(레벨 31 이하 = ENTITY_TICKING): 가운데에서 거리 − 2 청크 안. 포털 티켓(거리 3)은 반경 1,
      * 드래곤(9)은 반경 7. 그 청크는 플레이어가 없어도 엔티티·블록 엔티티가 틱을 받는다(엔더 진주가 관문·포털 너머에서 계속 난다).
      */
-    private final ConcurrentHashMap<Long, Long> entityTickets = new ConcurrentHashMap<>();
+    private final LongTable<Long> entityTickets = new LongTable<>();
 
     private void markEntityTicking(int cx, int cz, int radius, long until) {
         sweepExpired(entityTickets, entitySweepAt);
@@ -2468,9 +2467,9 @@ public final class World {
     // ------------------------------------------------------------------ 플러그인 청크 티켓(Paper addPluginChunkTicket 와 같은 의미)
 
     /** 청크 키 → 그 청크를 붙잡은 플러그인 티켓 수. 있는 동안 구독자가 없어도 내리지 않는다. */
-    private final ConcurrentHashMap<Long, Integer> pluginHolds = new ConcurrentHashMap<>();
+    private final LongTable<Integer> pluginHolds = new LongTable<>();
     /** 청크 키 → 엔티티·블록 엔티티 틱까지 주는 플러그인 티켓 수(/forceload 와 같은 단계). 붙잡기의 부분집합이다. */
-    private final ConcurrentHashMap<Long, Integer> pluginTicking = new ConcurrentHashMap<>();
+    private final LongTable<Integer> pluginTicking = new LongTable<>();
 
     /**
      * 플러그인 티켓 하나를 건다: (cx, cz) 둘레 반경 radius 청크(정사각형)를 붙잡고, ticking 이면 엔티티·블록 엔티티도 틱을 받게 한다.
@@ -2518,8 +2517,8 @@ public final class World {
         for (int cz = minCz; cz <= maxCz; cz++) {
             for (int cx = minCx; cx <= maxCx; cx++) {
                 long key = Regionizer.chunkKey(cx, cz);
-                pluginHolds.computeIfPresent(key, (k, v) -> v <= 1 ? null : v - 1);
-                if (ticking) pluginTicking.computeIfPresent(key, (k, v) -> v <= 1 ? null : v - 1);
+                pluginHolds.computeIfPresent(key, v -> v <= 1 ? null : v - 1);
+                if (ticking) pluginTicking.computeIfPresent(key, v -> v <= 1 ? null : v - 1);
             }
         }
     }

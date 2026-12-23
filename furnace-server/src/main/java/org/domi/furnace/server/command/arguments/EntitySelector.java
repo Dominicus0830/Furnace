@@ -11,6 +11,7 @@ import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.SimpleCommandExceptionType;
 import java.util.concurrent.CompletableFuture;
+import org.domi.furnace.server.entity.AABB;
 import org.domi.furnace.server.entity.Entity;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.Rider;
@@ -124,6 +125,7 @@ public final class EntitySelector {
             Rider self = source.entity();
             double sx = x != null ? x : source.x(), sy = y != null ? y : source.y(), sz = z != null ? z : source.z();
             if (self == null) return CompletableFuture.completedFuture(List.of());
+            if (unconditional()) return CompletableFuture.completedFuture(List.of(self));   // 볼 상태가 없으면 region 에 물을 것도 없다(바닐라도 그대로 돌려준다)
             Predicate<Rider> test = buildPredicate(source, sx, sy, sz);
             // 일반 엔티티는 소유 region 스레드에서 판정(nbt= 의 saveWithoutId 등). 플레이어는 지름길 그대로.
             if (self instanceof Entity) {
@@ -155,6 +157,7 @@ public final class EntitySelector {
         }
         double ox = x != null ? x : source.x(), oy = y != null ? y : source.y(), oz = z != null ? z : source.z();
         Predicate<Rider> test = buildPredicate(source, ox, oy, oz);
+        AABB near = searchBox(ox, oy, oz);
         List<Rider> players = new ArrayList<>();
         String here = source.level().dimension();
         for (Player p : server.players()) if ((!worldLimited || here.equals(p.dimension())) && test.test(p)) players.add(p);
@@ -166,7 +169,7 @@ public final class EntitySelector {
             CompletableFuture.allOf(w.forEachRegion(r -> {
                 var lvl = r.level();
                 if (lvl == null) return;
-                for (Entity e : lvl.entities().all()) if (!e.isRemoved() && test.test(e)) hits.add(e);
+                candidates(lvl.entities(), near, e -> { if (!e.isRemoved() && test.test(e)) hits.add(e); });
             }).toArray(new CompletableFuture[0])).whenComplete((v, ex) -> {
                 java.util.TreeMap<Integer, Entity> byId = new java.util.TreeMap<>();   // region 넘김 중 두 곳에 보인 엔티티는 한 번만
                 for (Entity e : hits) byId.putIfAbsent(e.id(), e);
@@ -211,6 +214,7 @@ public final class EntitySelector {
         }
         double ox = x != null ? x : source.x(), oy = y != null ? y : source.y(), oz = z != null ? z : source.z();
         Predicate<Rider> test = buildPredicate(source, ox, oy, oz);
+        AABB near = searchBox(ox, oy, oz);
         List<Rider> all = new ArrayList<>();
         String here = source.level().dimension();
         for (Player p : server.players()) if ((!worldLimited || here.equals(p.dimension())) && test.test(p)) all.add(p);
@@ -219,7 +223,7 @@ public final class EntitySelector {
             for (var r : w.regionizer().regionsSnapshot()) {
                 var lvl = claimedLevel(r);
                 if (lvl == null) continue;
-                for (Entity e : lvl.entities().all()) if (!e.isRemoved() && test.test(e)) byId.putIfAbsent(e.id(), e);
+                candidates(lvl.entities(), near, e -> { if (!e.isRemoved() && test.test(e)) byId.putIfAbsent(e.id(), e); });
             }
             all.addAll(byId.values());
         }
@@ -263,19 +267,41 @@ public final class EntitySelector {
             var server = source.getServer();
             for (var sp : serverPredicates) p = p.and(q -> sp.test(server, q));
         }
-        if (dx != null || dy != null || dz != null) {
-            double bx0 = ox, by0 = oy, bz0 = oz;
-            double bx1 = ox + (dx == null ? 0 : dx), by1 = oy + (dy == null ? 0 : dy), bz1 = oz + (dz == null ? 0 : dz);
-            double minX = Math.min(bx0, bx1), maxX = Math.max(bx0, bx1) + 1;
-            double minY = Math.min(by0, by1), maxY = Math.max(by0, by1) + 1;
-            double minZ = Math.min(bz0, bz1), maxZ = Math.max(bz0, bz1) + 1;
-            // 충돌 상자와 겹치는가
-            p = p.and(q -> q.boundingBox().intersects(minX, minY, minZ, maxX, maxY, maxZ));
-        }
+        AABB box = deltaBox(ox, oy, oz);
+        if (box != null) p = p.and(q -> q.boundingBox().intersects(box));   // 충돌 상자와 겹치는가
         if (!range.isAny()) {
             p = p.and(q -> range.matchesSqr(sq(q.x() - ox) + sq(q.y() - oy) + sq(q.z() - oz)));
         }
         return p;
+    }
+
+    /** 어떤 조건도 없는가(@s 가 상태를 볼 필요가 없는지). */
+    private boolean unconditional() {
+        return predicates.isEmpty() && boardPredicates.isEmpty() && serverPredicates.isEmpty() && range.isAny() && dx == null && dy == null && dz == null;
+    }
+
+    /** dx·dy·dz 상자(하나도 없으면 null). */
+    private AABB deltaBox(double ox, double oy, double oz) {
+        if (dx == null && dy == null && dz == null) return null;
+        double x1 = ox + (dx == null ? 0 : dx), y1 = oy + (dy == null ? 0 : dy), z1 = oz + (dz == null ? 0 : dz);
+        return new AABB(Math.min(ox, x1), Math.min(oy, y1), Math.min(oz, z1), Math.max(ox, x1) + 1, Math.max(oy, y1) + 1, Math.max(oz, z1) + 1);
+    }
+
+    /**
+     * 조건을 통과할 수 있는 엔티티가 모두 드는 상자(바닐라처럼 dx 상자, 없으면 distance 최대값 둘레). 좁힐 수 없으면 null.
+     * distance 는 발 위치로 재므로 몸통 상자가 발에서 조금 벗어난 것(그림·액자)도 들도록 넉넉히 넓힌다 — 정확한 판정은 조건이 한다.
+     */
+    private AABB searchBox(double ox, double oy, double oz) {
+        AABB box = deltaBox(ox, oy, oz);
+        if (box != null || range.max() == null) return box;
+        double d = Math.abs(range.max()) + 2.0;
+        return new AABB(ox - d, oy - d, oz - d, ox + d, oy + d, oz + d);
+    }
+
+    /** 상자가 있으면 그 둘레 구역만, 없으면 모두 훑는다. */
+    private static void candidates(org.domi.furnace.server.entity.EntityStore store, AABB box, java.util.function.Consumer<Entity> out) {
+        if (box == null) for (Entity e : store.all()) out.accept(e);
+        else store.forEachInAnySize(box, out);
     }
 
     private <T extends Rider> List<T> sortAndLimit(double ox, double oy, double oz, List<T> list) {

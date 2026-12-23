@@ -198,7 +198,7 @@ final class ExecuteConditions {
 
     /** 바닐라 addConditional(boolean): 포크는 참/거짓에 따라 소스를 남기고, 종단은 pass(1) 또는 fail. */
     private static <B extends ArgumentBuilder<CommandSource, B>> B bool(LiteralCommandNode<CommandSource> execute, B builder, boolean expected, BoolTest test) {
-        return builder.forkAsync(execute, c -> {
+        return builder.forkReading(execute, c -> {
             CommandSource s = c.getSource();
             return ExecuteCommands.<Boolean, Collection<CommandSource>>onGlobal(s, test.test(c), r -> r == expected ? List.of(s) : List.<CommandSource>of());
         }).executes(c -> {
@@ -213,7 +213,7 @@ final class ExecuteConditions {
 
     /** 바닐라 addConditional(count)/ blocks 의 a(…, masked): 포크는 있음/없음, 종단은 개수. */
     private static <B extends ArgumentBuilder<CommandSource, B>> B count(LiteralCommandNode<CommandSource> execute, B builder, boolean expected, CountTest test) {
-        return builder.forkAsync(execute, c -> {
+        return builder.forkReading(execute, c -> {
             CommandSource s = c.getSource();
             return ExecuteCommands.<OptionalInt, Collection<CommandSource>>onGlobal(s, test.test(c), n -> n.isPresent() == expected ? List.of(s) : List.<CommandSource>of());
         }).executes(c -> {

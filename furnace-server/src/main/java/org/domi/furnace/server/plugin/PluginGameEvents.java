@@ -862,6 +862,9 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public boolean listensToPathfind() { return wPathfind.on(); }
+
+    @Override
     public boolean entityPathfind(Entity mob, org.domi.furnace.server.block.Pos target, org.domi.furnace.server.entity.Rider follow) {
         return !wPathfind.on() || !bus().call(new org.domi.furnace.api.event.entity.EntityPathfindEvent(EntityHandle.of(host, mob),
                 new Location(mob.dimensionKey(), target.x(), target.y(), target.z(), 0.0F, 0.0F), riderHandle(follow))).isCancelled();

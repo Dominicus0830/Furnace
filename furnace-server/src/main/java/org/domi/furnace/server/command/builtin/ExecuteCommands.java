@@ -72,9 +72,9 @@ public final class ExecuteCommands {
         d.register(literal("execute").requires(s -> s.hasPermission(2))
                 .then(literal("run").redirect(d.getRoot()))
                 .then(literal("as").then(argument("targets", EntityArgument.entities())
-                        .forkAsync(execute, c -> entities(c, "targets", (s, e) -> s.withEntity(e.entity())))))
+                        .forkReading(execute, c -> entities(c, "targets", (s, e) -> s.withEntity(e.entity())))))
                 .then(literal("at").then(argument("targets", EntityArgument.entities())
-                        .forkAsync(execute, c -> entities(c, "targets", (s, e) -> {
+                        .forkReading(execute, c -> entities(c, "targets", (s, e) -> {
                             World w = s.getServer().world(e.dim());
                             return (w == null ? s : s.withLevel(w)).withPosition(e.x(), e.y(), e.z()).withRotation(e.yRot(), e.xRot());
                         }))))
@@ -84,19 +84,19 @@ public final class ExecuteCommands {
                             return c.getSource().withPosition(p[0], p[1], p[2]).withAnchor(EntityAnchorArgument.Anchor.FEET);
                         }))
                         .then(literal("as").then(argument("targets", EntityArgument.entities())
-                                .forkAsync(execute, c -> entities(c, "targets", (s, e) -> s.withPosition(e.x(), e.y(), e.z())))))
+                                .forkReading(execute, c -> entities(c, "targets", (s, e) -> s.withPosition(e.x(), e.y(), e.z())))))
                         .then(literal("over").then(argument("heightmap", HeightmapTypeArgument.heightmap())
-                                .redirectAsync(execute, ExecuteCommands::over))))
+                                .redirectReading(execute, ExecuteCommands::over))))
                 .then(literal("rotated")
                         .then(argument("rot", RotationArgument.rotation()).redirect(execute, c -> {
                             var v = RotationArgument.getRotation(c, "rot").get(c.getSource());   // x=pitch, y=yaw
                             return c.getSource().withRotation(v.y(), v.x());
                         }))
                         .then(literal("as").then(argument("targets", EntityArgument.entities())
-                                .forkAsync(execute, c -> entities(c, "targets", (s, e) -> s.withRotation(e.yRot(), e.xRot()))))))
+                                .forkReading(execute, c -> entities(c, "targets", (s, e) -> s.withRotation(e.yRot(), e.xRot()))))))
                 .then(literal("facing")
                         .then(literal("entity").then(argument("targets", EntityArgument.entities())
-                                .then(argument("anchor", EntityAnchorArgument.anchor()).forkAsync(execute, c -> {
+                                .then(argument("anchor", EntityAnchorArgument.anchor()).forkReading(execute, c -> {
                                     EntityAnchorArgument.Anchor anchor = EntityAnchorArgument.getAnchor(c, "anchor");
                                     return entities(c, "targets", (s, e) -> {
                                         double[] p = e.anchor(anchor);
@@ -146,7 +146,7 @@ public final class ExecuteCommands {
                 for (int i = 0; i < STORE_TYPES.length; i++) {
                     TagMaker maker = STORE_MAKERS[i];
                     path.then(literal(STORE_TYPES[i]).then(argument("scale", Arguments.doubleArg(-Double.MAX_VALUE, Double.MAX_VALUE))
-                            .redirectAsync(execute, c -> storeData(c, provider, maker, result))));
+                            .redirectReading(execute, c -> storeData(c, provider, maker, result))));
                 }
                 return node.then(path);
             });
@@ -156,7 +156,7 @@ public final class ExecuteCommands {
                         .then(literal("value").redirect(execute, c -> storeBossbar(c, true, result)))
                         .then(literal("max").redirect(execute, c -> storeBossbar(c, false, result)))))
                 .then(literal("score").then(argument("targets", ScoreHolderArgument.scoreHolders()).suggests(ScoreHolderArgument.SUGGEST_SCORE_HOLDERS)
-                .then(argument("objective", ScoreboardArguments.objective()).redirectAsync(execute, c -> {
+                .then(argument("objective", ScoreboardArguments.objective()).redirectReading(execute, c -> {
                     CommandSource source = c.getSource();
                     // 바닐라는 redirect 수정자에서 대상 목록을 한 번 풀고(빈 목록·기준 없음은 여기서 오류), 콜백은 명령 결과마다 그 목록에 쓴다
                     CompletableFuture<Collection<ScoreHolder>> holders = ScoreHolderArgument.getNamesWithDefaultWildcard(c, "targets");
@@ -309,14 +309,14 @@ public final class ExecuteCommands {
 
     private static LiteralArgumentBuilder<CommandSource> on(LiteralCommandNode<CommandSource> execute, LiteralArgumentBuilder<CommandSource> on) {
         return on
-                .then(literal("owner").forkAsync(execute, relation(ExecuteCommands::owner)))
-                .then(literal("leasher").forkAsync(execute, relation(r -> r instanceof Mob m ? one(m.getLeashHolder()) : List.of())))
-                .then(literal("target").forkAsync(execute, relation(r -> r instanceof Mob m ? one(m.getTarget()) : List.of())))
-                .then(literal("attacker").forkAsync(execute, relation(r -> one(lastHurtBy(r)))))
-                .then(literal("vehicle").forkAsync(execute, relation(r -> one(r.vehicle()))))
-                .then(literal("controller").forkAsync(execute, relation(r -> r instanceof Entity e ? one(e.getControllingPassenger()) : List.of())))
-                .then(literal("origin").forkAsync(execute, relation(ExecuteCommands::origin)))
-                .then(literal("passengers").forkAsync(execute, relation(r -> List.copyOf(r.passengers()))));
+                .then(literal("owner").forkReading(execute, relation(ExecuteCommands::owner)))
+                .then(literal("leasher").forkReading(execute, relation(r -> r instanceof Mob m ? one(m.getLeashHolder()) : List.of())))
+                .then(literal("target").forkReading(execute, relation(r -> r instanceof Mob m ? one(m.getTarget()) : List.of())))
+                .then(literal("attacker").forkReading(execute, relation(r -> one(lastHurtBy(r)))))
+                .then(literal("vehicle").forkReading(execute, relation(r -> one(r.vehicle()))))
+                .then(literal("controller").forkReading(execute, relation(r -> r instanceof Entity e ? one(e.getControllingPassenger()) : List.of())))
+                .then(literal("origin").forkReading(execute, relation(ExecuteCommands::origin)))
+                .then(literal("passengers").forkReading(execute, relation(r -> List.copyOf(r.passengers()))));
     }
 
     /** 소스 엔티티의 주인 region(플레이어는 그 자리)에서 관계 엔티티를 읽는다. 제거된 엔티티는 뺀다. */
