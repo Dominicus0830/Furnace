@@ -80,8 +80,28 @@ public final class ShimPlayerReceiverProbe {
         call("detectEquipmentUpdatesPublic");
         call("setPose", enumOf("net.minecraft.world.entity.Pose", "CROUCHING"));
         expect("pose", 5, p.pose());
+        call("setYBodyRot", 30.0F);
+        expect("yBodyRot", 30.0F, call("getVisualRotationYInDegrees"));
+        call("getAttackAnim", 1.0F);
+        call("getPreciseBodyRotation", 1.0F);
+        double x = p.x(), y = p.y(), z = p.z();
+        call("move", enumOf("net.minecraft.world.entity.MoverType", "SELF"), vec(0.3, 0.0, 0.0));
+        expect("moved", x + 0.3, p.x());
+        call("move", enumOf("net.minecraft.world.entity.MoverType", "SELF"), vec(0.0, -1.0, 0.0));
+        expect("stopped by ground", -60.0, p.y());   // 평지 월드의 땅
+        call("travel", vec(0.0, 0.0, 1.0));
+        p.setPosRaw(x, y, z);
         call("kill");   // hurt(genericKill) — 접속 직후 무적을 지난다
         expect("dead", true, p.vitals().isDeadOrDying());
+    }
+
+    private static Object vec(double x, double y, double z) {
+        try {
+            return Class.forName("net.minecraft.world.phys.Vec3", true, player.getClass().getClassLoader()).getConstructor(double.class, double.class, double.class).newInstance(x, y, z);
+        } catch (ReflectiveOperationException e) {
+            OUT.add("Vec3: " + e);
+            return null;
+        }
     }
 
     private static Object enumOf(String type, String name) {
