@@ -4219,6 +4219,7 @@ C	net/minecraft/world/inventory/Slot	33	java/lang/Object	-	-	-	paper-server-1.21
 C	net/minecraft/world/inventory/SmithingMenu	33	net/minecraft/world/inventory/ItemCombinerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/SmokerMenu	33	net/minecraft/world/inventory/AbstractFurnaceMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/StackedContentsCompatible	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+M	net/minecraft/world/inventory/StackedContentsCompatible	fillStackedContents	(Lnet/minecraft/world/entity/player/StackedContents;)V	1025	-
 C	net/minecraft/world/inventory/StonecutterMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/AirItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/AirItem	block	Lnet/minecraft/world/level/block/Block;	18	-
@@ -7186,7 +7187,6 @@ H	net/minecraft/world/inventory/CraftingContainer	getWidth	()I	1025	-
 H	net/minecraft/world/inventory/MenuConstructor	createMenu	(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/inventory/AbstractContainerMenu;	1025	-
 H	net/minecraft/world/inventory/RecipeCraftingHolder	getRecipeUsed	()Lnet/minecraft/world/item/crafting/RecipeHolder;	1025	()Lnet/minecraft/world/item/crafting/RecipeHolder<*>;
 H	net/minecraft/world/inventory/RecipeCraftingHolder	setRecipeUsed	(Lnet/minecraft/world/item/crafting/RecipeHolder;)V	1025	(Lnet/minecraft/world/item/crafting/RecipeHolder<*>;)V
-H	net/minecraft/world/inventory/StackedContentsCompatible	fillStackedContents	(Lnet/minecraft/world/entity/player/StackedContents;)V	1025	-
 H	net/minecraft/world/item/DispensibleContainerItem	emptyContents	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/BlockHitResult;)Z	1025	-
 H	net/minecraft/world/item/Equipable	getEquipmentSlot	()Lnet/minecraft/world/entity/EquipmentSlot;	1025	-
 H	net/minecraft/world/item/ProjectileItem	asProjectile	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/Position;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/Direction;)Lnet/minecraft/world/entity/projectile/Projectile;	1025	-

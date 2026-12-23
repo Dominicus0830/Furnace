@@ -81,3 +81,5 @@ class net.minecraft.world.inventory.ContainerListener
   slotChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;)V
   slotChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V -> @hand pure
   dataChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V
+class net.minecraft.world.inventory.StackedContentsCompatible
+  fillStackedContents(Lnet/minecraft/world/entity/player/StackedContents;)V

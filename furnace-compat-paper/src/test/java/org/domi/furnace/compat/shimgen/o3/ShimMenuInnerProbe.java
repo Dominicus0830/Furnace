@@ -110,6 +110,7 @@ public final class ShimMenuInnerProbe {
                 if (!log.contains("sync 0 " + Items.DIRT + " 3")) out.add("server synchronizer missed the change: " + log);
                 menu.setSynchronizer(null);
                 plugin(out);
+                factories(sp, out);
                 return null;
             });
             p.closeInventory();
@@ -193,6 +194,34 @@ public final class ShimMenuInnerProbe {
             server.close();
         }
         return out;
+    }
+
+    /** 바닐라 창 종류마다 MenuType#create. 대장장이 작업대는 플러그인 창이 없어 까닭을 적어 거절된다. */
+    private static void factories(ServerPlayer sp, List<String> out) {
+        try {
+            Class<?> type = Class.forName("net.minecraft.world.inventory.MenuType");
+            int id = 100;
+            for (var f : type.getFields()) {
+                if (f.getType() != type) continue;
+                Object value = f.get(null);
+                try {
+                    var menu = (AbstractContainerMenu) on(value, "create", id++, sp.getInventory());
+                    if (menu.slots.isEmpty()) out.add("create " + f.getName() + ": slots " + menu.slots.size());
+                    if (f.getName().equals("ANVIL")) {
+                        var make = Class.forName("net.minecraft.world.inventory.ItemCombinerMenu").getDeclaredMethod("createContainer", int.class);
+                        make.setAccessible(true);
+                        Object box = make.invoke(menu, 2);
+                        if ((int) call(box, "getContainerSize") != 2) out.add("createContainer size");
+                        call(box, "setChanged");
+                    }
+                } catch (Exception e) {
+                    Throwable c = e.getCause() == null ? e : e.getCause();
+                    if (!f.getName().equals("SMITHING")) out.add("create " + f.getName() + ": " + c);
+                }
+            }
+        } catch (Exception e) {
+            out.add("factories: " + trace(e));
+        }
     }
 
     /** 플러그인이 만든(서버 창이 없는) 창: 듣는 이·보내는 이·transferState 를 이 객체가 가진다. */
