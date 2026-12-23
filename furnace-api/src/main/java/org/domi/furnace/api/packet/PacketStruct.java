@@ -26,11 +26,20 @@ public final class PacketStruct {
             Boolean.class, String.class, UUID.class, Text.class, BlockPos.class, GlobalPos.class, BlockData.class, ItemStack.class, NbtCompound.class,
             byte[].class, int[].class, long[].class, List.class, Optional.class, PacketStruct.class);
 
-    private static final PacketStruct EMPTY = new PacketStruct(new LinkedHashMap<>());
+    /** 이보다 필드가 많으면 이름 찾기에 맵을 쓴다(적으면 차례로 견주는 쪽이 빠르다). */
+    private static final int LINEAR = 16;
 
-    private final Map<String, Object> fields;   // 바꾸지 않는다
+    private static final PacketStruct EMPTY = new PacketStruct(new String[0], new Object[0]);
 
-    private PacketStruct(LinkedHashMap<String, Object> fields) { this.fields = Collections.unmodifiableMap(fields); }
+    // 패킷마다 만들어지는 값이라 맵 대신 나란한 배열 둘로 든다. 둘 다 바꾸지 않는다
+    private final String[] names;
+    private final Object[] values;
+    private Map<String, Object> map;   // asMap 을 처음 부를 때 만든다(여러 스레드가 겹쳐 만들어도 내용이 같다)
+
+    private PacketStruct(String[] names, Object[] values) {
+        this.names = names;
+        this.values = values;
+    }
 
     /** 빈 묶음. */
     public static PacketStruct of() { return EMPTY; }
@@ -38,21 +47,57 @@ public final class PacketStruct {
     /** 이름과 값으로 만든다. 넣은 순서를 지키고, 배열·목록 값은 복사해 둔다. */
     public static PacketStruct of(Map<String, ?> fields) {
         Objects.requireNonNull(fields, "fields");
-        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
-        fields.forEach((k, v) -> m.put(Objects.requireNonNull(k, "name"), copyIn(k, v)));
-        return new PacketStruct(m);
+        Map.Entry<?, ?>[] es = fields.entrySet().toArray(new Map.Entry<?, ?>[0]);
+        String[] names = new String[es.length];
+        Object[] values = new Object[es.length];
+        for (int i = 0; i < es.length; i++) {
+            names[i] = (String) Objects.requireNonNull(es[i].getKey(), "name");
+            values[i] = copyIn(names[i], es[i].getValue());
+        }
+        return new PacketStruct(names, values);
+    }
+
+    /** 이름 목록과 같은 순서의 값으로 만든다({@link #of(Map)} 과 같은 결과). 개수가 다르거나 이름이 겹치면 IllegalArgumentException 을 던진다. */
+    public static PacketStruct of(List<String> names, List<?> values) {
+        int n = names.size();
+        if (values.size() != n) throw new IllegalArgumentException(n + " names but " + values.size() + " values");
+        PacketStruct s = new PacketStruct(new String[n], new Object[n]);
+        for (int i = 0; i < n; i++) {
+            s.names[i] = Objects.requireNonNull(names.get(i), "name");
+            s.values[i] = copyIn(s.names[i], values.get(i));
+        }
+        if (n > LINEAR ? s.asMap().size() != n : s.repeatsName()) throw new IllegalArgumentException("a name appears twice: " + names);
+        return s;
+    }
+
+    private boolean repeatsName() {
+        for (int i = 1; i < names.length; i++) if (scan(names[i], i) >= 0) return true;
+        return false;
+    }
+
+    private int scan(String name, int end) {
+        for (int i = 0; i < end; i++) if (names[i].equals(name)) return i;
+        return -1;
+    }
+
+    /** 값(없는 이름이면 null — 값에는 null 이 없다). */
+    private Object raw(String name) {
+        if (names.length > LINEAR) return asMap().get(name);
+        int i = scan(name, names.length);
+        return i < 0 ? null : values[i];
     }
 
     /** 필드 이름(순서대로). */
-    public List<String> names() { return List.copyOf(fields.keySet()); }
+    public List<String> names() { return List.of(names); }
 
-    public boolean has(String name) { return fields.containsKey(name); }
+    public boolean has(String name) { return raw(name) != null; }
 
     /** 필드 값. 없는 이름이면 IllegalArgumentException 을 던진다. 배열은 복사본을 준다. */
     public Object get(String name) {
         Objects.requireNonNull(name, "name");
-        if (!fields.containsKey(name)) throw new IllegalArgumentException("no such field: " + name + " (available: " + fields.keySet() + ")");
-        return copyOut(fields.get(name));
+        Object v = raw(name);
+        if (v == null) throw new IllegalArgumentException("no such field: " + name + " (available: " + Arrays.toString(names) + ")");
+        return copyOut(v);
     }
 
     /** 타입 있는 키로 읽는다. 값 종류가 다르면 IllegalArgumentException 을 던진다. */
@@ -71,25 +116,50 @@ public final class PacketStruct {
     public PacketStruct with(String name, Object value) {
         Objects.requireNonNull(name, "name");
         Object v = copyIn(name, value);
-        if (fields.containsKey(name)) {
-            Class<?> was = kindOf(fields.get(name)), now = kindOf(v);
+        int at = scan(name, names.length);
+        if (at >= 0) {
+            Class<?> was = kindOf(values[at]), now = kindOf(v);
             if (was != now) throw new IllegalArgumentException(name + " must be a " + was.getSimpleName() + " value: " + now.getSimpleName());
+            Object[] changed = values.clone();
+            changed[at] = v;
+            return new PacketStruct(names, changed);
         }
-        LinkedHashMap<String, Object> m = new LinkedHashMap<>(fields);
-        m.put(name, v);
-        return new PacketStruct(m);
+        int n = names.length;
+        String[] moreNames = Arrays.copyOf(names, n + 1);
+        Object[] moreValues = Arrays.copyOf(values, n + 1);
+        moreNames[n] = name;
+        moreValues[n] = v;
+        return new PacketStruct(moreNames, moreValues);
     }
 
     public <T> PacketStruct with(PacketField<T> field, T value) { return with(field.name(), value); }
 
     /** 읽기 전용 이름-값 보기. 배열과 NbtCompound 는 원본이므로 바꾸지 않는다. 바꿀 값은 get 으로 복사본을 받아 쓴다. */
-    public Map<String, Object> asMap() { return fields; }
+    public Map<String, Object> asMap() {
+        Map<String, Object> m = map;
+        if (m == null) {
+            LinkedHashMap<String, Object> l = LinkedHashMap.newLinkedHashMap(names.length);
+            for (int i = 0; i < names.length; i++) l.put(names[i], values[i]);
+            map = m = Collections.unmodifiableMap(l);
+        }
+        return m;
+    }
 
     // ------------------------------------------------------------------ 값
 
+    /** 클래스마다 한 번 찾아 둔 종류(쓸 수 없는 클래스면 null). */
+    private static final ClassValue<Class<?>> KINDS = new ClassValue<>() {
+        @Override
+        protected Class<?> computeValue(Class<?> type) {
+            for (Class<?> c : VALUE_KINDS) if (c.isAssignableFrom(type)) return c;
+            return null;
+        }
+    };
+
     /** 값의 종류(VALUE_KINDS 중 하나). 쓸 수 없는 값이면 IllegalArgumentException 을 던진다. */
     static Class<?> kindOf(Object v) {
-        for (Class<?> c : VALUE_KINDS) if (c.isInstance(v)) return c;
+        Class<?> kind = v == null ? null : KINDS.get(v.getClass());
+        if (kind != null) return kind;
         throw new IllegalArgumentException("kind that cannot be a packet field value: " + (v == null ? "null" : v.getClass().getName()));
     }
 
@@ -108,6 +178,7 @@ public final class PacketStruct {
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(name + ": " + e.getMessage());
         }
+        if (v instanceof Number || v instanceof String || v instanceof Boolean) return v;   // 가장 잦은 값
         return switch (v) {
             case byte[] a -> a.clone();
             case int[] a -> a.clone();
@@ -126,6 +197,7 @@ public final class PacketStruct {
 
     /** 꺼낼 때 바꿀 수 있는 값(배열·NbtCompound)은 복사본을 준다. 목록이나 Optional 안에 있어도 마찬가지다. */
     private static Object copyOut(Object v) {
+        if (v instanceof Number || v instanceof String || v instanceof Boolean) return v;
         return switch (v) {
             case byte[] a -> a.clone();
             case int[] a -> a.clone();
@@ -190,25 +262,25 @@ public final class PacketStruct {
 
     @Override
     public boolean equals(Object o) {
-        if (!(o instanceof PacketStruct s) || !s.fields.keySet().equals(fields.keySet())) return false;
-        if (!List.copyOf(s.fields.keySet()).equals(List.copyOf(fields.keySet()))) return false;
-        for (var e : fields.entrySet()) if (!same(e.getValue(), s.fields.get(e.getKey()))) return false;
+        if (o == this) return true;
+        if (!(o instanceof PacketStruct s) || !Arrays.equals(names, s.names)) return false;
+        for (int i = 0; i < values.length; i++) if (!same(values[i], s.values[i])) return false;
         return true;
     }
 
     @Override
     public int hashCode() {
         int h = 1;
-        for (var e : fields.entrySet()) h = 31 * h + (e.getKey().hashCode() ^ hash(e.getValue()));
+        for (int i = 0; i < names.length; i++) h = 31 * h + (names[i].hashCode() ^ hash(values[i]));
         return h;
     }
 
     @Override
     public String toString() {
         StringBuilder b = new StringBuilder("{");
-        for (var e : fields.entrySet()) {
-            if (b.length() > 1) b.append(", ");
-            b.append(e.getKey()).append('=').append(show(e.getValue()));
+        for (int i = 0; i < names.length; i++) {
+            if (i > 0) b.append(", ");
+            b.append(names[i]).append('=').append(show(values[i]));
         }
         return b.append('}').toString();
     }

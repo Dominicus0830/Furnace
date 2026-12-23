@@ -56,7 +56,9 @@ public final class PipelineTap implements ConnectionInternals.Tap {
         tick();
         Packet<?> shim = show(value);
         if (shim == null) return value;
+        Object[] shown = plainValues(shim);
         List<Packet<?>> left = pass(shim);
+        if (left.size() == 1 && left.getFirst() == shim && untouched(shim, shown)) return value;
         if (left.isEmpty()) return null;
         for (Packet<?> extra : left.subList(0, left.size() - 1)) send(extra);   // 처리기가 더 쓴 것 — 마지막 것 앞에 순서대로 나간다
         Packet<?> last = left.getLast();
@@ -86,6 +88,23 @@ public final class PipelineTap implements ConnectionInternals.Tap {
             return null;
         }
     }
+
+    /**
+     * shim 의 필드 값이 모두 바뀔 수 없는 간단한 값(숫자·글·참거짓·enum·UUID)이면 그 값들, 아니면 null. 이동·회전·속도처럼 가장 잦은 패킷이 여기에 든다.
+     * shim → Furnace 변환은 이 값들만 보므로, 처리기가 돌려준 것이 같은 shim 이고 값도 그대로면 되돌려 견주지 않아도 결과를 안다.
+     */
+    private static Object[] plainValues(Packet<?> shim) {
+        if (shim instanceof NmsPacket || !(shim instanceof SchemaPacket s)) return null;
+        Object[] values = s.schemaValues();
+        for (Object v : values) {
+            if (!(v instanceof Integer || v instanceof Short || v instanceof Byte || v instanceof Boolean || v instanceof Double || v instanceof Float || v instanceof Long
+                    || v instanceof String || v instanceof Enum<?> || v instanceof java.util.UUID)) return null;
+        }
+        return values;
+    }
+
+    /** 처리기를 지난 뒤에도 값이 {@link #plainValues} 로 적어 둔 것과 같은가(처리기가 리플렉션으로 필드를 고쳤을 수 있다). */
+    private static boolean untouched(Packet<?> shim, Object[] shown) { return shown != null && java.util.Arrays.equals(((SchemaPacket) shim).schemaValues(), shown); }
 
     /** 처리기를 지난 shim → Furnace. 손대지 않았으면 받은 값 그대로. */
     private ClientboundPacket restore(ClientboundPacket value, Packet<?> after) {
@@ -134,6 +153,7 @@ public final class PipelineTap implements ConnectionInternals.Tap {
         tick();
         List<Packet<? super ClientGamePacketListener>> shims = new ArrayList<>(items.size());
         Map<Packet<?>, ConnectionInternals.BundleItem> origin = new IdentityHashMap<>();
+        Map<Packet<?>, Object[]> shown = new IdentityHashMap<>();
         boolean opaque = false;
         for (ConnectionInternals.BundleItem i : items) {
             Packet<?> shim = i.packet() == null ? null : show(i.packet());
@@ -143,6 +163,8 @@ public final class PipelineTap implements ConnectionInternals.Tap {
             }
             shims.add((Packet<? super ClientGamePacketListener>) shim);
             origin.put(shim, i);
+            Object[] plain = plainValues(shim);
+            if (plain != null) shown.put(shim, plain);
         }
         if (opaque && connection.compatProxied()) return oneByOne(items);   // 패킷 라이브러리는 모르는 패킷 클래스를 받지 못한다
         List<Packet<?>> left = new ArrayList<>(shims.size());   // 처리기가 묶음을 풀어 따로 썼어도 한 묶음으로 나간다(순서는 같다)
@@ -158,6 +180,10 @@ public final class PipelineTap implements ConnectionInternals.Tap {
                     continue;
                 }
                 ConnectionInternals.BundleItem i = origin.get(p);
+                if (i != null && untouched(p, shown.get(p))) {
+                    out.add(i);
+                    continue;
+                }
                 ClientboundPacket was = i == null ? null : i.packet();
                 ClientboundPacket now = was == null ? PacketDelivery.convert(p) : restore(was, p);
                 out.add(was != null && now == was ? i : now);
