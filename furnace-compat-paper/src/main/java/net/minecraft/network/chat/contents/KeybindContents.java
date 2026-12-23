@@ -16,13 +16,13 @@ public class KeybindContents implements ComponentContents {
 
     public String getName() { return name; }
 
-    private Component nested() { return Component.translatable(name); }
+    private Component getNestedComponent() { return Component.translatable(name); }
 
     @Override
-    public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> consumer, Style style) { return nested().visit(consumer, style); }
+    public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> consumer, Style style) { return getNestedComponent().visit(consumer, style); }
 
     @Override
-    public <T> Optional<T> visit(FormattedText.ContentConsumer<T> consumer) { return nested().visit(consumer); }
+    public <T> Optional<T> visit(FormattedText.ContentConsumer<T> consumer) { return getNestedComponent().visit(consumer); }
 
     @Override
     public boolean equals(Object o) { return this == o || o instanceof KeybindContents k && name.equals(k.name); }

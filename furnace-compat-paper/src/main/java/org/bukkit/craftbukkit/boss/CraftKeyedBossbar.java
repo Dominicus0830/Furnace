@@ -24,6 +24,11 @@ public class CraftKeyedBossbar extends CraftBossBar implements KeyedBossBar {
         this.e = e;
     }
 
+    /** Paper 생성자({@code CustomBossEvent#getBukkitEntity} 가 쓴다): 그 이름의 서버 보스바를 비춘다. */
+    public CraftKeyedBossbar(net.minecraft.server.bossevents.CustomBossEvent bossEvent) {
+        this(org.domi.furnace.compat.paper.Compat.furnace().serverBossBars().get(bossEvent.getTextId().toString()));
+    }
+
     @Override
     public NamespacedKey getKey() { return NamespacedKey.fromString(e.key()); }
 

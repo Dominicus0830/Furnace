@@ -14,4 +14,16 @@ public interface Packet<T extends PacketListener> {
 
     /** 바닐라: 이 패킷 뒤로 프로토콜이 끝나는가(연결 끊기 패킷). */
     default boolean isTerminal() { return false; }
+
+    /**
+     * 바닐라: 처리기의 이 패킷용 메서드를 부른다. 서버 쪽 처리기면 {@code connection.handle…(packet)} 과 같이 그 플레이어가 보낸 것처럼 서버에 넣는다.
+     * 클라이언트 쪽 처리기는 이 서버에 없다.
+     */
+    default void handle(T listener) {
+        if (listener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl server) {
+            org.domi.furnace.compat.nms.NmsInbound.receive(server, this);
+            return;
+        }
+        throw new UnsupportedOperationException("Packet#handle needs a server-side packet listener: " + listener);
+    }
 }
