@@ -73,6 +73,14 @@ class NamedFieldsSpecTest {
             Map.entry("ChestLidController#shouldBeOpen", new String[] {"org.domi.furnace.server.block.entity.OpenersBlockEntity", "lidOpen"}),
             Map.entry("JukeboxSongPlayer#song", new String[] {"org.domi.furnace.server.block.entity.JukeboxBlockEntity", "song"}),
             Map.entry("JukeboxSongPlayer#ticksSinceSongStarted", new String[] {"org.domi.furnace.server.block.entity.JukeboxBlockEntity", "ticksSinceSongStarted"}),
+            // 스컬크 덩어리(12-23): 보기가 서버 SculkSpreader 를 NmsSculk 의 열쇠로 읽고 쓴다. level 은 서버에 칸이 없고 촉매의 월드만 받는다(다른 값은 호환 쪽이 거절)
+            Map.entry("SculkSpreader#cursors", new String[] {"org.domi.furnace.server.block.types.SculkSpreader", "cursors"}),
+            Map.entry("SculkSpreader#level", new String[] {"org.domi.furnace.server.block.entity.SculkCatalystBlockEntity", "catalystListener"}),
+            Map.entry("ChargeCursor#pos", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "pos"}),
+            Map.entry("ChargeCursor#charge", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "charge"}),
+            Map.entry("ChargeCursor#updateDelay", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "updateDelay"}),
+            Map.entry("ChargeCursor#decayDelay", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "decayDelay"}),
+            Map.entry("ChargeCursor#facings", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "facings"}),
             Map.entry("VibrationSelector#currentVibrationData", new String[] {"org.domi.furnace.server.world.gameevent.VibrationSystem$VibrationSelector", "candidate"}));
 
     private static final Map<Character, Class<?>> PRIMS = Map.of('Z', boolean.class, 'B', byte.class, 'C', char.class, 'S', short.class,
