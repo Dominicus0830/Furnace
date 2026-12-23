@@ -3041,6 +3041,79 @@ public final class Region {
         }.withInventory(inv);
     }
 
+    /**
+     * 플러그인의 {@code ServerPlayerGameMode#useItemOn}: 그 플레이어가 그 블록을 우클릭한 것의 게임 모드 몫(PlayerInteractEvent → 블록·아이템 반응).
+     * 패킷 처리 몫(거리·스폰 보호·팔 휘두르기·ack)은 하지 않는다. 창은 연결이 연다. 아이템 사용 통계·발전 과제 기준은 걸지 않는다.
+     */
+    public org.domi.furnace.server.block.InteractionResult useItemOnAsPlayer(Player p, int hand, org.domi.furnace.server.block.Hit hit) {
+        world.assertOwns(this);
+        Player.InventoryHost inv = p.inventoryHost();
+        var base = breakerActor(p);
+        ItemStack main = base.itemInHand(org.domi.furnace.server.block.BlockActor.MAIN_HAND), off = base.itemInHand(org.domi.furnace.server.block.BlockActor.OFF_HAND);
+        ItemStack before = hand == 0 ? main : off;
+        var pos = hit.pos();
+        var events = world.levelServices().gameEvents();
+        if (!events.playerInteract(p, hand, new int[]{pos.x(), pos.y(), pos.z()}, level().getBlockState(pos), hit.face(), before)) {
+            org.domi.furnace.server.plugin.ClientResync.hands(p);
+            org.domi.furnace.server.plugin.ClientResync.block(p, level(), pos);
+            return org.domi.furnace.server.block.InteractionResult.SUCCESS;   // Paper: 둘 다 거절된 이벤트
+        }
+        var actor = new org.domi.furnace.server.block.BreakerActor(p, main, off, base.equipment(5), inv == null ? 0 : inv.permissionLevel(), false,
+                base.heldWindowSlot()) {
+            @Override
+            public void drop(ItemStack stack) { playerDrop(p, stack, false, false); }
+
+            @Override
+            public void swing(int h) { p.swing(h, true); }
+
+            @Override
+            protected void brokenEvent(int h, ItemStack broken) { sendBroken(p, new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) (47 + h))); }
+
+            private void menu(org.domi.furnace.api.menu.BlockMenu kind, org.domi.furnace.server.block.Pos at) {
+                if (inv != null) inv.openBlockMenu(kind, at.x(), at.y(), at.z(), false, null, new java.util.concurrent.CompletableFuture<>());
+            }
+
+            @Override
+            public void openContainer(org.domi.furnace.server.block.Pos at) { if (inv != null) inv.openContainerAt(at.x(), at.y(), at.z()); }
+
+            @Override
+            public void openCraftingTable(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.CRAFTING_TABLE, at); }
+
+            @Override
+            public void openStonecutter(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.STONECUTTER, at); }
+
+            @Override
+            public void openGrindstone(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.GRINDSTONE, at); }
+
+            @Override
+            public void openAnvil(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.ANVIL, at); }
+
+            @Override
+            public void openEnchanting(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.ENCHANTING_TABLE, at); }
+
+            @Override
+            public void openSmithing(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.SMITHING_TABLE, at); }
+
+            @Override
+            public void openLoom(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.LOOM, at); }
+
+            @Override
+            public void openCartography(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.CARTOGRAPHY_TABLE, at); }
+
+            @Override
+            public boolean allowPlace(org.domi.furnace.server.block.Pos at, int state, org.domi.furnace.server.block.Pos against) {
+                if (!events.wantsBlockPlace()) return true;
+                boolean ok = events.blockPlace(p, at, state, level().getBlockState(at), against, before, hand == 0);
+                if (!ok) org.domi.furnace.server.plugin.ClientResync.hands(p);
+                return ok;
+            }
+        };
+        actor.withInventory(inv);
+        var result = org.domi.furnace.server.block.BlockPlacement.useItemOn(level(), actor, hand, hit);
+        writeBackHand(p, actor);
+        return result;
+    }
+
     /** 도구 부서짐 엔티티 이벤트를 자신과 이 region 의 추적자에게. */
     private void sendBroken(Player p, org.domi.furnace.server.net.protocol.play.EntityEvent pkt) {
         p.send(pkt);

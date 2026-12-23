@@ -28,6 +28,7 @@ public final class BuiltinResources {
 
     static void installTables(Path root) {
         tablesRoot = root;
+        org.domi.furnace.api.internal.BuiltinTables.install(root);   // 호환 계층이 읽는 길
     }
 
     /** 배포 jar 가 아니라서 바닐라 파일이 클래스패스에 들어 있는가. */

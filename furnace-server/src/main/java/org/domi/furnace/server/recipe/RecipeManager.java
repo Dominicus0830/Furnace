@@ -273,6 +273,12 @@ public final class RecipeManager {
     /**
      * 바닐라 getRecipesFor(STONECUTTING, input): 재료가 맞는 레시피를 결과 아이템의 번역 키(getDescriptionId) 순으로(같으면 레시피 맵 순서).
      */
+    /** 이 이름의 석재 절단 레시피(없으면 null). */
+    public StonecuttingEntry stonecutting(String id) {
+        for (StonecuttingEntry e : state.stonecutting) if (e.id().toString().equals(id)) return e;
+        return null;
+    }
+
     public List<StonecuttingEntry> findStonecutting(org.domi.furnace.server.entity.ItemStack input) {
         List<StonecuttingEntry> out = new ArrayList<>();
         for (StonecuttingEntry e : state.stonecutting) if (e.recipe().ingredient().test(input, ctx)) out.add(e);

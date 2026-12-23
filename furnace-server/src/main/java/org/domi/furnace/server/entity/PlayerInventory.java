@@ -38,6 +38,10 @@ public final class PlayerInventory {
 
     private final ItemStack[] slots = new ItemStack[SIZE];
     private int selected;
+    /** 칸이 바뀐 횟수(플러그인의 Inventory#getTimesChanged — 값이 달라졌는지 보는 용도). 잠금 안에서만 쓴다. */
+    private volatile int changes;
+
+    public int changes() { return changes; }
 
     public PlayerInventory() {
         Arrays.fill(slots, ItemStack.EMPTY);
@@ -98,6 +102,7 @@ public final class PlayerInventory {
      * 놓이는 칸에서 한다). 조회는 조회 풀에서 돌고 칸 갱신도 거기서 {@link #updateSlots} 으로 들어오므로 이 잠금 안에서 부르는 것이 안전하다.
      */
     private void stored(int windowSlot) {
+        changes++;
         ItemStack s = slots[windowSlot];
         if (!org.domi.furnace.server.item.ProfileFill.needsFill(s)) return;
         org.domi.furnace.server.item.ProfileFill.onStore(s, this::updateSlots);
@@ -142,6 +147,7 @@ public final class PlayerInventory {
         acquire();
         try {
             Arrays.fill(slots, ItemStack.EMPTY);
+            changes++;
         } finally {
             lock.unlock();
         }
@@ -205,6 +211,7 @@ public final class PlayerInventory {
             ItemStack t = slots[a];
             slots[a] = slots[b];
             slots[b] = t;
+            changes++;
         } finally {
             lock.unlock();
         }

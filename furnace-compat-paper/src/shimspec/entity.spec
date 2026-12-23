@@ -413,6 +413,12 @@ class net.minecraft.world.level.block.Rotation
   CLOCKWISE_90
   CLOCKWISE_180
   COUNTERCLOCKWISE_90
+# 뒤집기(구조물). symbol() 은 손 조각
+class net.minecraft.world.level.block.Mirror
+  NONE
+  LEFT_RIGHT
+  FRONT_BACK
+  symbol()Lnet/minecraft/network/chat/Component; -> @hand pure
 # 장비 칸(AxGraves·FancyNpcs 가 칸 번호·종류·이름으로 쓴다). 패킷 생성기가 빈 열거형으로 채우던 것을 명세로 옮겼다. 값은 Paper 1.21.1 javap(정적 초기화)
 class net.minecraft.world.entity.EquipmentSlot
   MAINHAND
