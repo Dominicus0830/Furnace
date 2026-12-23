@@ -54,6 +54,12 @@ public class BeaconBlockEntity extends BlockEntity {
     @Override
     public void attachLevel(BlockLevel level) { this.level = level; }
 
+    /** 플러그인이 NMS 틱·틱커를 부를 때: 서버 틱 한 번(레벨에 놓이기 전이면 아무것도 안 한다). */
+    public void tickByPlugin() {
+        var lv = level;
+        if (lv != null) tick(lv);
+    }
+
     /** Paper BeaconBlockEntity.setRemoved: 제거(블록이 사라지거나 청크가 내려갈 때)마다 BeaconDeactivatedEvent, 빛줄기가 살아 있었으면 끄는 소리. 같은 제거가 두 번 불려도 한 번만. */
     @Override
     public void setRemoved() {

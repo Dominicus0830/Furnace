@@ -11,7 +11,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import org.domi.furnace.compat.nms.NmsBlockEntityMisc;
+import org.domi.furnace.compat.nms.NmsFurnaceData;
+import org.domi.furnace.compat.nms.NmsRecipesUsed;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -61,6 +71,7 @@ public final class ShimBlockEntityStateProbe {
                 part(out, "campfire", () -> campfire(out, w));
                 part(out, "single items", () -> singleItems(out, w));
                 part(out, "objects", () -> objects(out, w));
+                part(out, "plugin constructors", () -> constructors(out, w));
                 for (Object[] p : ShimBlockEntityPartsProbe.parts(out, w)) part(out, (String) p[0], (Part) p[1]);
                 return null;
             });
@@ -69,6 +80,64 @@ public final class ShimBlockEntityStateProbe {
             server.close();
         }
         return out;
+    }
+
+    /** 플러그인의 하위 화로(바닐라 4인자 생성자) — 종류는 화로, 레시피는 용광로. */
+    static final class PluginFurnace extends AbstractFurnaceBlockEntity {
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        PluginFurnace(BlockState state, RecipeType recipes) { super(BlockEntityType.FURNACE, POS, state, recipes); }
+
+        @Override
+        public boolean stillValid(net.minecraft.world.entity.player.Player player) { return true; }
+
+        @Override
+        public void fillStackedContents(net.minecraft.world.entity.player.StackedContents contents) {}
+    }
+
+    /**
+     * 플러그인이 new 로 만드는 화로·셜커 상자(2026-12-23). 기댓값은 같은 객체를 Paper 1.21.1 서버 jar(빌드 133)에서 만들어 찍은 값이다
+     * (docs/compat/block-entity-constructors-2026-12-23.md).
+     */
+    static void constructors(List<String> out, World w) throws Exception {
+        ServerLevel level = ((CraftWorld) w).getHandle();
+        Object asked = RecipeType.class.getField("BLASTING").get(null);
+        RecipeType<?> blasting = (RecipeType<?>) asked;
+        BlockEntity f = new PluginFurnace(Blocks.FURNACE.defaultBlockState(), blasting);
+        check(out, "furnace recipe type", blasting, NmsBlockEntityMisc.furnaceRecipes(f));
+        check(out, "furnace check exists", true, NmsBlockEntityMisc.furnaceCheck(f) != null);
+        check(out, "furnace ints", "0 0 0 0", ints(f));
+        check(out, "furnace slots", "3 true", slots(f, "getItems"));
+        check(out, "furnace used", 0, ((java.util.Map<?, ?>) call(f, "getRecipesUsed")).size());
+        check(out, "furnace fresh save", nbt("{BurnTime:0s,CookTime:0s,CookTimeTotal:0s,Items:[],RecipesUsed:{}}"), serverSave(f, level));
+        String cooked = "{BurnTime:100s,CookTime:30s,CookTimeTotal:200s,Items:[{Slot:0b,count:3,id:\"minecraft:sand\"}],"
+                + "\"Paper.CookSpeedMultiplier\":2.0d,RecipesUsed:{\"minecraft:glass\":2}}";
+        f.loadWithComponents(nbt(cooked), level.registryAccess());
+        check(out, "furnace loaded ints", "100 0 30 200", ints(f));
+        check(out, "furnace loaded used", 2, NmsRecipesUsed.of(f).getInt(ResourceLocation.parse("minecraft:glass")));
+        check(out, "furnace loaded save", nbt(cooked), serverSave(f, level));
+        check(out, "furnace keeps recipe type", blasting, NmsBlockEntityMisc.furnaceRecipes(f));
+
+        BlockEntity red = new ShulkerBoxBlockEntity(DyeColor.RED, POS, Blocks.SHULKER_BOX.defaultBlockState());
+        check(out, "given color", DyeColor.RED, call(red, "getColor"));
+        check(out, "no color on a red block", null, call(new ShulkerBoxBlockEntity((DyeColor) null, POS, Blocks.RED_SHULKER_BOX.defaultBlockState()), "getColor"));
+        check(out, "color from block", DyeColor.LIGHT_BLUE, call(new ShulkerBoxBlockEntity(POS, Blocks.LIGHT_BLUE_SHULKER_BOX.defaultBlockState()), "getColor"));
+        check(out, "shulker slots", "27 true", slots(red, "getItems"));
+        check(out, "shulker lid", "true 0.0", call(red, "isClosed") + " " + call(red, "getProgress", 1.0F));
+        check(out, "shulker fresh save", nbt("{}"), serverSave(red, level));
+        String full = "{Items:[{Slot:4b,count:3,id:\"minecraft:apple\"}]}";
+        red.loadWithComponents(nbt(full), level.registryAccess());
+        check(out, "shulker loaded save", nbt(full), serverSave(red, level));
+        check(out, "color after load", DyeColor.RED, call(red, "getColor"));
+    }
+
+    private static String ints(BlockEntity f) {
+        var d = NmsFurnaceData.dataAccess(f);
+        return d.get(0) + " " + d.get(1) + " " + d.get(2) + " " + d.get(3);
+    }
+
+    private static String slots(BlockEntity be, String getter) throws Exception {
+        List<?> l = (List<?>) call(be, getter);
+        return l.size() + " " + l.stream().allMatch(i -> ((ItemStack) i).isEmpty());
     }
 
     static BlockEntity place(World w, Material m) {

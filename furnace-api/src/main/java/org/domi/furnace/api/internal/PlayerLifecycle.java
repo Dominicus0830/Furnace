@@ -2,12 +2,24 @@
 package org.domi.furnace.api.internal;
 
 import org.domi.furnace.api.entity.Player;
+import org.domi.furnace.api.event.player.PlayerLoginEvent;
 import org.domi.furnace.api.event.player.PlayerRespawnEvent;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.api.world.Location;
 
 /** <b>호환 어댑터 전용.</b> 불안정. */
 public interface PlayerLifecycle {
+
+    /** 접속 검사가 막은 까닭. */
+    record LoginRefusal(PlayerLoginEvent.Result result, Text message) {}
+
+    /**
+     * 바닐라 접속 검사(밴 → 화이트리스트 → IP 밴 → 인원)만 하고 아무도 끊지 않는다. {@code PlayerLoginEvent} 는 부르지 않는다(부른 쪽 몫).
+     * 인원은 같은 UUID 를 뺀 접속자 수로 센다(Paper {@code canPlayerLogin} 은 같은 계정을 먼저 내보낸다).
+     *
+     * @return 통과면 null
+     */
+    LoginRefusal loginRefusal(java.util.UUID uniqueId, String name, java.net.SocketAddress address);
 
     /**
      * Paper {@code PlayerList#respawn}. 전역·비동기 스레드에서 부르면 보통 돌아오기 전에 끝난다(참). region 틱 안에서 부르거나 플레이어의 region·접속을 지금
