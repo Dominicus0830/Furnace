@@ -1512,6 +1512,9 @@ public abstract non-sealed class Entity implements Rider {
     /** 월드에 들어왔다고 알렸는가(EntityAddToWorldEvent·EntityRemoveFromWorldEvent 를 짝 맞춘다). region 을 넘어도 그대로. */
     public boolean worldKnown;
 
+    /** 스폰 이벤트를 부르는 중(월드에 넣기 전): Paper 처럼 그동안 isValid·isInWorld 는 거짓이다. */
+    public boolean spawnPending;
+
     /** Paper spawnAtLocation(ItemEntity): EntityDropItemEvent 를 거쳐 넣는다. 취소면 null. */
     public ItemEntity dropItemEntity(ItemEntity item) {
         if (!level.gameEvents().entityDropItem(this, item)) return null;

@@ -434,8 +434,8 @@ class ProtectionEventsTest {
             // Paper 의 Projectile·ProjectileSource 메서드는 있고, Furnace 에 이을 곳이 없는 것은 큰 소리로 실패한다(AbstractMethodError 가 아니라)
             assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> hit.getEntity().hasLeftShooter(), "상태 읽기는 소유 스레드에서만(이제 Unsupported 가 아니다)");
             assertThrows(UnsupportedFeature.class, () -> hit.getEntity().hitEntity(hit.getEntity()));
-            assertThrows(UnsupportedFeature.class, () -> ((org.bukkit.entity.Player) hit.getEntity().getShooter()).launchProjectile(org.bukkit.entity.Projectile.class));
-            assertThrows(UnsupportedFeature.class, () -> ((org.bukkit.entity.Player) hit.getEntity().getShooter()).launchProjectile(org.bukkit.entity.Projectile.class, null, p -> {}));
+            assertThrows(IllegalArgumentException.class, () -> ((org.bukkit.entity.Player) hit.getEntity().getShooter()).launchProjectile(org.bukkit.entity.Projectile.class));
+            assertThrows(IllegalArgumentException.class, () -> ((org.bukkit.entity.Player) hit.getEntity().getShooter()).launchProjectile(org.bukkit.entity.Projectile.class, null, p -> {}));
 
             RecorderPlugin.ACTIONS.put("ProjectileHitEvent", e -> ((org.bukkit.event.entity.ProjectileHitEvent) e).setCancelled(true));
             assertTrue(bus.call(new org.domi.furnace.api.event.entity.ProjectileHitEvent(snowball, pig, null, null)).isCancelled());

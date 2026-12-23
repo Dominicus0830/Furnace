@@ -3344,7 +3344,7 @@ public abstract class ChunkLevel implements BlockLevel {
             }
         }
         if (e.overrides == null && e.customTypeKey() != null) gameEvents().customEntityAdded(e);   // 사용자 엔티티 종류: 저장된 동작 다시 달기
-        if (fireEvent && !gameEvents().entitySpawn(e)) {   // 플러그인 EntitySpawnEvent 취소: 추적·리스너 등록 전이라 목록과 레벨만 되돌린다
+        if (fireEvent && !spawnEvent(e)) {   // 플러그인 EntitySpawnEvent 취소: 추적·리스너 등록 전이라 목록과 레벨만 되돌린다
             entities.remove(e);
             indexEntity(e, false);   // 위에서 잡은 UUID 자리를 놓는다
             e.setLevel(before);
@@ -3370,6 +3370,15 @@ public abstract class ChunkLevel implements BlockLevel {
         e.worldKnown = true;
         gameEvents().entityInWorld(e, dimension(), true);   // Paper onTrackingStart 끝의 EntityAddToWorldEvent
         return ADDED;
+    }
+
+    private boolean spawnEvent(Entity e) {
+        e.spawnPending = true;
+        try {
+            return gameEvents().entitySpawn(e);
+        } finally {
+            e.spawnPending = false;
+        }
     }
 
     /** id → 엔티티 색인(월드마다 하나, 어느 스레드에서나 읽는다)에 넣거나 뺀다. 색인이 없는 레벨(시험 레벨)은 아무것도 안 한다. */
@@ -3412,7 +3421,7 @@ public abstract class ChunkLevel implements BlockLevel {
             before.add(x.level());
             x.setLevel(this);
             x.markOrigin(dimension());   // Paper Entity#getOrigin
-            if (!gameEvents().entitySpawn(x)) {
+            if (!spawnEvent(x)) {
                 for (int i = 0; i < eventsFired.size(); i++) {
                     eventsFired.get(i).setLevel(before.get(i));
                     retireApiTasks(eventsFired.get(i));
