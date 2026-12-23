@@ -216,6 +216,9 @@ public final class ShimMenuInnerProbe {
                 }
                 return null;
             });
+            p.closeInventory();
+            server.tick(2);
+            sculk(server, sp, spot, at, out);
             t.close();
         } finally {
             if (packs != null) packs.close();
@@ -250,6 +253,65 @@ public final class ShimMenuInnerProbe {
         } catch (Exception e) {
             out.add("factories: " + trace(e));
         }
+    }
+
+    /** 스컬크 촉매: 듣는 객체는 늘 같고, 덩어리는 서버 것이며, 서버 틱이 같은 객체를 고친다. 월드 밖 촉매는 덩어리를 제 저장 꼴로 오간다. */
+    private static void sculk(FurnaceTestServer server, ServerPlayer sp, org.domi.furnace.api.world.BlockPos spot, org.bukkit.Location at, List<String> out) {
+        Object[] held = new Object[2];
+        var pos = new net.minecraft.core.BlockPos(spot.x(), spot.y(), spot.z());
+        server.onRegion(spot, () -> {
+            at.getBlock().setType(Material.SCULK_CATALYST);
+            at.clone().add(0, -1, 0).getBlock().setType(Material.DIRT);
+            return null;
+        });
+        server.tick(2);
+        server.onRegion(spot, () -> {
+            try {
+                Object be = on(sp.level(), "getBlockEntity", pos);
+                Object listener = call(be, "getListener");
+                if (listener != call(be, "getListener")) out.add("listener is not the same object");
+                Object spreader = call(listener, "getSculkSpreader");
+                on(spreader, "addCursors", new net.minecraft.core.BlockPos(spot.x(), spot.y() - 1, spot.z()), 100);
+                List<?> cursors = (List<?>) call(spreader, "getCursors");
+                if (cursors.size() != 1) out.add("cursors after add: " + cursors.size());
+                Object cursor = cursors.get(0);
+                if (cursor != ((List<?>) call(spreader, "getCursors")).get(0)) out.add("cursor is not the same object");
+                if ((int) call(cursor, "getCharge") != 100) out.add("charge: " + call(cursor, "getCharge"));
+                held[0] = spreader;
+                held[1] = cursor;
+            } catch (Throwable e) {
+                out.add("sculk: " + trace(e.getCause() == null ? e : e.getCause()));
+            }
+            return null;
+        });
+        if (held[1] == null) return;
+        server.tick(4);
+        server.onRegion(spot, () -> {
+            try {
+                List<?> cursors = (List<?>) call(held[0], "getCursors");
+                if (!cursors.isEmpty() && cursors.get(0) != held[1]) out.add("cursor object changed after ticks");
+                Object be = on(sp.level(), "getBlockEntity", pos);
+                Class<?> catalyst = be.getClass();
+                for (var m : catalyst.getMethods()) if (m.getName().equals("serverTick")) m.invoke(null, sp.level(), pos, call(be, "getBlockState"), be);
+                call(held[0], "clear");
+                if (!((List<?>) call(held[0], "getCursors")).isEmpty()) out.add("clear did not reach the server");
+
+                Object loose = catalyst.getConstructor(net.minecraft.core.BlockPos.class, net.minecraft.world.level.block.state.BlockState.class)
+                        .newInstance(new net.minecraft.core.BlockPos(spot.x() + 50, spot.y(), spot.z()), call(be, "getBlockState"));
+                Object spreader = call(call(loose, "getListener"), "getSculkSpreader");
+                // addCursors 는 Paper 도 월드 없는 촉매에서 던진다(이벤트의 블록) — 목록에 바로 넣는다
+                @SuppressWarnings("unchecked")
+                List<Object> own = (List<Object>) call(spreader, "getCursors");
+                own.add(Class.forName("net.minecraft.world.level.block.SculkSpreader$ChargeCursor")
+                        .getConstructor(net.minecraft.core.BlockPos.class, int.class).newInstance(new net.minecraft.core.BlockPos(1, 2, 3), 40));
+                if (((List<?>) call(spreader, "getCursors")).size() != 1) out.add("loose cursors: " + call(spreader, "getCursors"));
+                Object saved = on(loose, "saveCustomOnly", call(sp.level(), "registryAccess"));
+                if (!String.valueOf(saved).contains("cursors")) out.add("loose save has no cursors: " + saved);
+            } catch (Throwable e) {
+                out.add("sculk ticks: " + trace(e.getCause() == null ? e : e.getCause()));
+            }
+            return null;
+        });
     }
 
     /** 창의 Bukkit 보기: 인벤토리 창, 플러그인이 만든 상자(한 칸짜리·큰 상자). */
