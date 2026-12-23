@@ -105,6 +105,14 @@ public final class FurnaceMain {
                 System.exit(1);
             }
         }
+        // 블록·아이템·엔티티 표도 배포 jar 에 없다 — 첫 기동 때 바닐라 jar 에서 만든다.
+        try {
+            org.domi.furnace.server.data.TableProvisioner.ensure(Path.of("."));
+        } catch (java.io.IOException e) {
+            log.error("{}", e.getMessage());
+            log.debug("Building the block and item tables failed", e);
+            System.exit(1);
+        }
         // 콘솔 편집기 설정(console.jline, console.history-size)은 콘솔을 여는 지금 읽는다 — 틀린 값이면 여기서 멈춘다.
         java.util.Properties consoleProps = org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties"));
         // 서버 메시지 언어(language): 이 줄부터 그 언어로 찍는다. 이전 줄은 실행 환경 언어를 따른다.

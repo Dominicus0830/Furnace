@@ -67,6 +67,16 @@ class ServerCommonPacketListenerImpl {
     /** 호환 모듈 전용: 이 접속의 Furnace 플레이어(패킷을 실제로 내보낼 곳). */
     public org.domi.furnace.api.entity.Player furnacePlayer() { return f(); }
 
+    /**
+     * Paper 비공개 disconnect0: 내보내기 이벤트 없이 끊는다(부르는 쪽이 이미 불렀다). 끊김 패킷을 보내고 퇴장 처리를 {@code quitMessage} 로 한다.
+     */
+    private void disconnect0(net.minecraft.network.DisconnectionDetails details, net.kyori.adventure.text.Component quitMessage) {
+        connection.compatDisconnectionDetails(details);
+        send(new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(details.reason()));
+        org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(f(),
+                quitMessage == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(quitMessage), Component.furnace(details.reason()), true);
+    }
+
     /** Paper(더는 쓰지 않음 표시): 원인 없이 부르면 UNKNOWN. */
     public void disconnect(Component reason) { disconnect(reason, org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN); }
 

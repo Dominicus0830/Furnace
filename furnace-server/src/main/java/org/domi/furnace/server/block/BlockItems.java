@@ -33,7 +33,7 @@ public final class BlockItems {
         synchronized (BlockItems.class) {
             if (loaded) return;
             Blocks b = Blocks.get();
-            try (InputStream in = BlockItems.class.getClassLoader().getResourceAsStream("items/itemblocks_" + GameVersion.RESOURCE_TAG + ".txt")) {
+            try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream("items/itemblocks_" + GameVersion.RESOURCE_TAG + ".txt")) {
                 if (in == null) throw new IllegalStateException("items/itemblocks_" + GameVersion.RESOURCE_TAG + ".txt is missing");
                 BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
                 String line;

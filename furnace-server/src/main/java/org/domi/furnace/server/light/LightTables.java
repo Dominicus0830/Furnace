@@ -22,7 +22,7 @@ public final class LightTables {
     private static final boolean[][] FACE_DONE;
 
     static {
-        try (var in = LightTables.class.getClassLoader().getResourceAsStream("blocks/blocklight_" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream("blocks/blocklight_" + GameVersion.RESOURCE_TAG + ".txt")) {
             var r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String lb = r.readLine(), us = r.readLine(), co = r.readLine();
             int n = lb.length();

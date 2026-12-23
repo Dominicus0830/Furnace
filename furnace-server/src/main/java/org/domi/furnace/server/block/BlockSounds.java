@@ -61,7 +61,7 @@ public final class BlockSounds {
         List<SoundType> types = new ArrayList<>();
         SoundType[] byBlock = new SoundType[blocks.blockCount()];
         java.util.Map<Integer, StateOverride> overrides = new java.util.HashMap<>();
-        try (var in = BlockSounds.class.getClassLoader().getResourceAsStream("blocks/soundtypes_" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream("blocks/soundtypes_" + GameVersion.RESOURCE_TAG + ".txt")) {
             if (in == null) throw new IllegalStateException("blocks/soundtypes_" + GameVersion.RESOURCE_TAG + ".txt is missing");
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line;
