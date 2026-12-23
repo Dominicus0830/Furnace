@@ -59,7 +59,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     private final int trackingRange;
     private final int trackingInterval;
     /** 충돌 상자(만든 순간 값). */
-    private final org.domi.furnace.api.world.Aabb boundingBox;
+    private final org.domi.furnace.server.entity.AABB boundingBox;
     /** 떨어진 아이템 엔티티의 아이템(불변이라 참조만 복사, API 값은 처음 물을 때 만든다)·줍기 지연. 아이템 엔티티가 아니면 null·0. */
     private final org.domi.furnace.server.entity.ItemStack droppedStack;
     private final int pickupDelay;
@@ -77,7 +77,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         this.customName = e.hasCustomName() ? e.getCustomName() : null;
         this.valid = !e.isRemoved();
         this.tasks = e.apiTasks();
-        this.lastServerEntity = new java.lang.ref.WeakReference<>(e);
+        this.lastServerEntity = e.weakSelf();
         this.persistentData = NbtPersistentData.snapshot(e.persistentData(false));
         this.origin = e.origin();
         this.pose = org.domi.furnace.api.entity.Pose.byId(e.getPose());
@@ -86,7 +86,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         this.alwaysTickActive = e.pluginAlwaysActive;
         this.trackingRange = e.pluginTrackingRange;
         this.trackingInterval = e.pluginTrackingInterval;
-        this.boundingBox = ApiBoxes.of(e.boundingBox());
+        this.boundingBox = e.boundingBox();
         if (e instanceof org.domi.furnace.server.entity.ItemEntity ie) {
             droppedStack = ie.getItem();
             pickupDelay = ie.pickupDelay();
@@ -193,7 +193,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     }
 
     @Override
-    public org.domi.furnace.api.world.Aabb boundingBox() { return boundingBox; }
+    public org.domi.furnace.api.world.Aabb boundingBox() { return ApiBoxes.of(boundingBox); }
 
     @Override
     public Text customName() { return customName; }
@@ -529,12 +529,8 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         if (!(tasks.owner() instanceof Entity e)) return false;
         if (inTransit(e)) throw inTransitError("call it inside editPersistentData or an entityScheduler() task");
         if (e.isRemoved()) return false;
-        World w = host.core().world(e.dimensionKey());
-        ChunkPos cp = ChunkPos.ofBlock(e.x(), e.z());
-        // 전역 빌림 구간이면 그 엔티티의 region 을 빌린다 — 기다리는 사이 경계를 넘었으면 옮겨 간 region 을(위치는 빌린 뒤 다시 읽는다)
-        if (org.domi.furnace.server.world.RegionBorrow.claimEntity(e)) cp = ChunkPos.ofBlock(e.x(), e.z());
-        Region r = w == null ? null : w.regionizer().ownerOf(cp.x(), cp.z());
-        if (r == null || !r.isOwnerThread() || r.level() == null || r.level().entities().get(e.uuid()) != e) {
+        // 전역 빌림 구간이면 그 엔티티의 region 을 빌린다. stateNow 와 같은 규칙 — 스폰 이벤트처럼 아직 레벨 목록에 오르기 전에도 된다(Paper 와 같다)
+        if (!org.domi.furnace.server.world.RegionBorrow.claimEntity(e) && !e.level().isOwnerThread()) {
             throw new org.domi.furnace.api.concurrent.ThreadOwnershipException("entity " + type() + " is not owned by this region thread (current thread: "
                     + Thread.currentThread().getName() + ") - call it inside editPersistentData or an entityScheduler() task");
         }

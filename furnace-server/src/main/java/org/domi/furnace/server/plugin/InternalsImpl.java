@@ -671,7 +671,10 @@ public final class InternalsImpl implements Internals {
         ChunkPos cp = ChunkPos.ofBlock(e.x(), e.z());
         org.domi.furnace.server.world.RegionBorrow.claimChunk(w, cp.x(), cp.z());   // 전역 빌림 구간이면 그 region 을 빌린다
         Region r = w.regionizer().ownerOf(cp.x(), cp.z());
-        return r != null && r.isOwnerThread() && r.level() != null && r.level().entities().get(e.uuid()) == e;
+        if (r == null || !r.isOwnerThread() || r.level() == null) return false;
+        var here = r.level().entities().get(e.uuid());
+        // 스폰 이벤트처럼 아직 레벨 목록에 오르기 전에도 그 레벨을 도는 스레드의 것이다(EntityHandle#stateNow 와 같다 — Paper 는 이때도 읽고 쓴다)
+        return here == e || here == null && !e.isRemoved() && e.level() == r.level();
     }
 
     @Override
