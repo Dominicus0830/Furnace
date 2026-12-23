@@ -44,6 +44,17 @@ public final class ShimBlockCacheProbe {
             check(out, "bottom slab up", true, faceEmpty(slab, Direction.UP));
             // 두 번째 물음은 같은 값(캐시)
             check(out, "stone skylight again", false, stone.propagatesSkylightDown(null, BlockPos.ZERO));
+            // 플러그인이 새로 만든 상태: 속성과 블록 성질을 읽을 수 있고 표준 객체는 아니다
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            var type = (net.minecraft.world.level.block.state.properties.Property) Blocks.OAK_SLAB.getStateDefinition().getProperty("type");
+            BlockState top = (BlockState) slab.cycle(type);
+            var values = new it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>>(top.getValues());
+            BlockState made = new BlockState(Blocks.OAK_SLAB, values, null);
+            check(out, "made state is new object", false, made == top);
+            check(out, "made block", Blocks.OAK_SLAB, made.getBlock());
+            check(out, "made type", top.getValue(type), made.getValue(type));
+            check(out, "made state id", top.furnaceStateId(), made.furnaceStateId());
+            check(out, "made face up", faceEmpty(top, Direction.UP), faceEmpty(made, Direction.UP));
         } finally {
             server.close();
         }

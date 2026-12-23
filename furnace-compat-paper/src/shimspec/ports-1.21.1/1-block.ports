@@ -403,3 +403,9 @@ class net.minecraft.world.level.block.piston.PistonBaseBlock = block.types.Pisto
   #145b872701(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> checkIfExtend check=pos
 class net.minecraft.world.level.block.RedStoneWireBlock = block.types.RedStoneWireBlock kind=block
   updateShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState; -> updateShape check=pos
+class net.minecraft.world.level.block.RedStoneWireBlock = block.types.RedStoneWireBlock kind=block
+  #f981fff1cc(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V -> updateSurroundingRedstone check=pos
+  #0f0f46b633(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> updatePowerStrength check=pos
+  #7d9f6cc97d(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I -> calculateTargetStrength check=pos
+class net.minecraft.world.level.block.RedstoneTorchBlock = block.types.RedstoneTorchBlock kind=block
+  static #24701460b1(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Z)Z -> isToggledTooFrequently check=pos
