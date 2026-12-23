@@ -45,6 +45,37 @@ class LegacySchedulerTest {
         }
     }
 
+    /** 긴 지연으로 걸고 취소한 작업은 원래 돌 틱까지 남지 않는다 — 몸통이 쥔 것(플레이어 등)이 바로 풀린다. */
+    @Test
+    void cancelledTasksAreCollected() throws Exception {
+        try (var server = start()) {
+            var p = server.plugin(CompatTestPlugin.class);
+            List<java.lang.ref.WeakReference<Object>> held = new ArrayList<>();
+            cancelMany(p, held);
+            for (int i = 0; i < 40 && held.stream().anyMatch(r -> r.get() != null); i++) {
+                System.gc();
+                Thread.sleep(25);
+            }
+            assertEquals(0, held.stream().filter(r -> r.get() != null).count(), "취소한 작업이 쥔 것이 남아 있다");
+        }
+    }
+
+    private static void cancelMany(CompatTestPlugin p, List<java.lang.ref.WeakReference<Object>> held) {
+        for (int i = 0; i < 6; i++) {
+            Object o = new byte[1024];
+            held.add(new java.lang.ref.WeakReference<>(o));
+            Runnable r = () -> o.hashCode();
+            switch (i) {
+                case 0 -> p.legacy.runTaskLater(p, r, 1_000_000).cancel();
+                case 1 -> p.legacy.runTaskTimer(p, r, 1_000_000, 1_000_000).cancel();
+                case 2 -> p.legacy.runTaskLaterAsynchronously(p, r, 1_000_000).cancel();
+                case 3 -> p.legacy.runTaskTimerAsynchronously(p, r, 1_000_000, 5).cancel();
+                case 4 -> p.server().scheduler().global().runLater(r, 1_000_000).cancel();
+                default -> p.server().scheduler().global().runAtFixedRate(r, 1_000_000, 5).cancel();
+            }
+        }
+    }
+
     /** T-219 검토: 서버 시작 중(월드를 감춘 동안)에는 박동이 틱을 세지도 작업을 돌리지도 않는다 — Paper 는 시작이 끝난 첫 서버 틱부터. */
     @Test
     void heldHeartbeatNeitherCountsNorRuns() {

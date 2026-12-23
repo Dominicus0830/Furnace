@@ -908,7 +908,7 @@ public final class PluginManagerImpl implements PluginManager {
         private final org.domi.furnace.api.plugin.ClassTransformer transformer;
         private final Path jarPath;
         private final URL jarUrl;
-        /** 변환기가 있을 때만 연다(클래스 바이트를 직접 읽는다). close 에서 닫는다. */
+        /** 처음 클래스를 찾을 때 연다(클래스 바이트를 직접 읽는다). close 에서 닫는다. */
         private java.util.jar.JarFile jarFile;
         /** libraries jar(이 순서로 찾는다)와 연 것들. */
         private final List<Path> libraries;
@@ -917,7 +917,7 @@ public final class PluginManagerImpl implements PluginManager {
         private boolean closed;
         private volatile boolean transformWarned;
 
-        /** libraries jar 하나(변환기가 있을 때만 연다, close 에서 닫는다). 닫혔으면 IOException. */
+        /** libraries jar 하나(처음 찾을 때 연다, close 에서 닫는다). 닫혔으면 IOException. */
         private synchronized java.util.jar.JarFile libraryJar(Path lib) throws IOException {
             if (closed) throw new IOException("closed plugin loader: " + jarPath.getFileName());
             java.util.jar.JarFile jf = libraryJars.get(lib);
@@ -939,10 +939,9 @@ public final class PluginManagerImpl implements PluginManager {
          * 이 jar 에서 찾는다. 변환기가 있으면 플러그인 jar 의 클래스 바이트를 읽어 변환기를 거쳐 정의한다 — 코드 출처(URL·서명자)와 패키지 정의는
          * URLClassLoader 와 같게 둔다(getProtectionDomain().getCodeSource() 로 자기 jar 를 찾는 플러그인이 있다).
          * libraries jar 의 클래스도 같은 변환기를 거친다(PR 690 검토 조건 1 — 필드 리다이렉트 거울을 라이브러리 리플렉션 도우미가 조용히 읽지 않게).
-         * 변환기가 바꿀 것이 없다고 하면(대부분) URLClassLoader 가 그대로 정의한다.
+         * 변환기가 없거나 바꿀 것이 없으면 원래 바이트로 정의한다. URLClassLoader 에 맡기지 않는 까닭은 {@link #domain}.
          */
         private Class<?> findOwn(String name) throws ClassNotFoundException {
-            if (transformer == null) return super.findClass(name);
             String path = name.replace('.', '/').concat(".class");
             java.util.jar.JarFile jf;
             java.util.jar.JarEntry entry;
@@ -959,7 +958,7 @@ public final class PluginManagerImpl implements PluginManager {
             return define(name, t != null ? t : raw, jf, jarUrl, entry);
         }
 
-        /** libraries jar(순서대로 — URLClassLoader 와 같은 순서)에서 찾아 변환기를 거친다. 바꿀 것이 없으면 URLClassLoader 그대로. */
+        /** libraries jar(순서대로 — URLClassLoader 와 같은 순서)에서 찾아 변환기를 거친다. 나머지 주소(jar 파일이 아닌 것)는 URLClassLoader 에 맡긴다. */
         private Class<?> findLibrary(String name, String path) throws ClassNotFoundException {
             for (Path lib : searchedJars()) {
                 java.util.jar.JarFile jf;
@@ -975,9 +974,8 @@ public final class PluginManagerImpl implements PluginManager {
                     throw new ClassNotFoundException(name, e);
                 }
                 byte[] t = transform(name, raw);
-                if (t == null) return super.findClass(name);
                 try {
-                    return define(name, t, jf, lib.toUri().toURL(), entry);
+                    return define(name, t != null ? t : raw, jf, lib.toUri().toURL(), entry);
                 } catch (MalformedURLException e) {
                     throw new ClassNotFoundException(name, e);
                 }
@@ -1014,6 +1012,7 @@ public final class PluginManagerImpl implements PluginManager {
 
         /** 변환기를 거친 바이트(바꿀 것이 없거나 변환기가 못 읽으면 null). 정의할 수 없는 클래스면 변환기의 거절을 그대로 던진다. */
         private byte[] transform(String name, byte[] raw) {
+            if (transformer == null) return null;
             try {
                 return transformer.transform(this::classFile, name, raw);
             } catch (UnsupportedOperationException refused) {
@@ -1047,7 +1046,17 @@ public final class PluginManagerImpl implements PluginManager {
                     }
                 }
             }
-            return defineClass(name, bytes, 0, bytes.length, new java.security.CodeSource(from, entry.getCodeSigners()));
+            return defineClass(name, bytes, 0, bytes.length, domain(new java.security.CodeSource(from, entry.getCodeSigners())));
+        }
+
+        private final Map<java.security.CodeSource, java.security.ProtectionDomain> domains = new ConcurrentHashMap<>();
+
+        /**
+         * 코드 출처마다 하나인 보호 영역. URLClassLoader 와 달리 로더 칸을 비운다 — 새 스레드는 만들 때 호출 스택에 있던 보호 영역을 평생 쥐므로
+         * (Thread.inheritedAccessControlContext), 플러그인이 부른 자리에서 서버·JDK 의 풀 스레드가 생기면 내린 플러그인이 그 스레드와 함께 남는다.
+         */
+        private java.security.ProtectionDomain domain(java.security.CodeSource cs) {
+            return domains.computeIfAbsent(cs, k -> new java.security.ProtectionDomain(k, getPermissions(k), null, null));
         }
 
         /**

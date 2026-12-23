@@ -59,12 +59,9 @@ public final class PluginTasks {
      */
     private ScheduledTask once(TaskScheduler on, Runnable task, long delayTicks) {
         Runnable g = guard(task, PluginProfiler.Kind.TASK);
-        OnceHandle h = new OnceHandle(tasks);
+        OnceHandle h = new OnceHandle(tasks, g);
         tasks.add(h);
-        on.executeDelayed(() -> {
-            if (!h.finish()) return;   // 그 사이 취소됨
-            g.run();
-        }, Math.max(0, delayTicks));
+        on.executeDelayed(h, Math.max(0, delayTicks));
         return h;
     }
 
@@ -77,23 +74,36 @@ public final class PluginTasks {
     }
 
     /** 한 번짜리 손잡이. finish 와 cancel 중 먼저 온 쪽이 이긴다. */
-    private static final class OnceHandle implements ScheduledTask {
-        private final Set<ScheduledTask> owner;
+    private static final class OnceHandle implements ScheduledTask, Runnable {
+        /** 끝나거나 취소하면 null — 스케줄러 대기열이나 플러그인이 이 손잡이를 더 쥐고 있어도 작업이 쥔 것은 놓는다. */
+        private volatile Set<ScheduledTask> owner;
+        private volatile Runnable body;
         /** 0 대기, 1 돌기 시작(끝남), 2 취소. */
         private final java.util.concurrent.atomic.AtomicInteger state = new java.util.concurrent.atomic.AtomicInteger();
 
-        OnceHandle(Set<ScheduledTask> owner) { this.owner = owner; }
+        OnceHandle(Set<ScheduledTask> owner, Runnable body) {
+            this.owner = owner;
+            this.body = body;
+        }
 
-        /** 돌 차례: 취소되지 않았으면 끝남으로 표시하고 추적에서 뺀 뒤 참. */
-        boolean finish() {
-            if (!state.compareAndSet(0, 1)) return false;
-            owner.remove(this);
-            return true;
+        /** 돌 차례: 취소되지 않았으면 끝남으로 표시하고 추적에서 뺀 뒤 돌린다. */
+        @Override
+        public void run() {
+            if (!state.compareAndSet(0, 1)) return;   // 그 사이 취소됨
+            Runnable b = body;
+            release();
+            b.run();
         }
 
         @Override
         public void cancel() {
-            if (state.compareAndSet(0, 2)) owner.remove(this);
+            if (state.compareAndSet(0, 2)) release();
+        }
+
+        private void release() {
+            owner.remove(this);
+            owner = null;
+            body = null;
         }
 
         @Override

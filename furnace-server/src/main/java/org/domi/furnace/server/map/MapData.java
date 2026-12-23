@@ -69,7 +69,33 @@ public final class MapData {
 
         /** holdsMap 과 같은 답을 칸 번호로(없으면 -1). hint 는 지난번에 찾은 칸 — 그 칸부터 보면 대부분 한 번에 끝난다. */
         default int findMap(Predicate<ItemStack> predicate, int hint) { return holdsMap(predicate) ? 0 : -1; }
+
+        /** 이 지도의 든 사람 목록에 들었다·빠졌다(지도의 잠금 안에서 불린다). */
+        default void mapHeld(MapData map) {}
+
+        default void mapDropped(MapData map) {}
     }
+
+    /** 서버를 떠난 사람의 자리. 다음에 이 지도를 든 사람이 갱신할 때 바닐라처럼 표식과 함께 빠진다. */
+    private record Gone(String name) implements Viewer {
+        @Override public boolean removed() { return true; }
+        @Override public String dimension() { return ""; }
+        @Override public double x() { return 0; }
+        @Override public double z() { return 0; }
+        @Override public float yaw() { return 0; }
+        @Override public boolean holdsMap(Predicate<ItemStack> predicate) { return false; }
+    }
+
+    /**
+     * 서버를 떠난 플레이어를 이름만 남긴 자리로 바꾼다. 바닐라는 다른 사람이 같은 지도를 갱신할 때까지 플레이어를 통째로 붙드는데,
+     * 자기만의 지도를 들고 나간 사람은 그때가 오지 않는다. 표식과 순서는 그대로다.
+     */
+    public synchronized void playerGone(Viewer player) {
+        Holding hp = carriedByPlayers.remove(player);
+        if (hp == null) return;
+        carriedBy.set(carriedBy.indexOf(hp), new Holding(new Gone(player.name())));
+    }
+
 
     // CraftBukkit(Paper) MapView 가 바꾸므로 final 이 아니다(바닐라 MapItemSavedData 의 공개 필드와 같다) — 읽는 쪽은 아무 스레드
     private volatile int centerX, centerZ;
@@ -459,6 +485,7 @@ public final class MapData {
             hp = new Holding(player);
             carriedByPlayers.put(player, hp);
             carriedBy.add(hp);
+            player.mapHeld(this);
         }
         Predicate<ItemStack> matcher = mapMatcher(stack, mapId);
         if (!hp.holds(matcher)) removeDecoration(player.name());
@@ -473,6 +500,7 @@ public final class MapData {
             } else {
                 carriedByPlayers.remove(h.player);
                 carriedBy.remove(i);
+                h.player.mapDropped(this);
                 removeDecoration(name);
                 dropped = true;
             }
@@ -504,6 +532,7 @@ public final class MapData {
             hp = new Holding(player);
             carriedByPlayers.put(player, hp);
             carriedBy.add(hp);
+            player.mapHeld(this);
         }
         return hp;
     }

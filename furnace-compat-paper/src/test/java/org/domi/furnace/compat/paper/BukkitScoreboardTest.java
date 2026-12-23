@@ -45,6 +45,34 @@ class BukkitScoreboardTest {
 
     private static int count(TestPlayer tp, org.domi.furnace.api.packet.PacketType<?> type) { return tp.received(type).size(); }
 
+    /** 지운 목표·팀은 거둬진다 — 점수판을 갈아 끼우듯 다시 그리는 플러그인이 주 점수판에 지운 목표를 끝없이 쌓았다. */
+    @Test
+    void unregisteredObjectivesAndTeamsAreCollected() throws Exception {
+        Scoreboard main = Bukkit.getScoreboardManager().getMainScoreboard();
+        List<java.lang.ref.WeakReference<Object>> gone = new java.util.ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            Objective o = main.registerNewObjective("gone" + i, Criteria.DUMMY, "x");
+            Team t = main.registerNewTeam("gone" + i);
+            assertSame(nms(o), nms(main.getObjective("gone" + i)), "살아 있는 동안은 같은 객체");
+            gone.add(new java.lang.ref.WeakReference<>(nms(o)));
+            gone.add(new java.lang.ref.WeakReference<>(nms(t)));
+            o.unregister();
+            t.unregister();
+        }
+        for (int i = 0; i < 100 && gone.stream().anyMatch(r -> r.get() != null); i++) {
+            System.gc();
+            Thread.sleep(30);
+        }
+        assertEquals(0, gone.stream().filter(r -> r.get() != null).count(), "지운 목표·팀을 아직 붙들고 있다");
+    }
+
+    /** Bukkit 객체가 감싼 것(CraftObjective.objective·CraftTeam.team). */
+    private static Object nms(Object craft) throws Exception {
+        java.lang.reflect.Field f = craft.getClass().getDeclaredField(craft instanceof Team ? "team" : "objective");
+        f.setAccessible(true);
+        return f.get(craft);
+    }
+
     @Test
     void criteriaAreNamedLikePaper() {
         assertEquals("dummy", Criteria.DUMMY.getName());

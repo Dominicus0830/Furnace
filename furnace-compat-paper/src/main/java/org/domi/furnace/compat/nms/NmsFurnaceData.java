@@ -1,8 +1,5 @@
 package org.domi.furnace.compat.nms;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -13,9 +10,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  */
 public final class NmsFurnaceData implements ContainerData {
 
-    private static final Map<BlockEntity, ContainerData> VIEWS = Collections.synchronizedMap(new WeakHashMap<>());
-
-    public static ContainerData dataAccess(BlockEntity self) { return VIEWS.computeIfAbsent(self, NmsFurnaceData::new); }
+    /** 보기는 블록 엔티티 자신의 칸에 둔다 — 보기가 블록 엔티티를 붙들어 전역 약한 맵에 두면 영영 안 지워진다. */
+    public static ContainerData dataAccess(BlockEntity self) { return (ContainerData) self.furnaceOwn("view:dataAccess", () -> new NmsFurnaceData(self)); }
 
     private final BlockEntity be;
 

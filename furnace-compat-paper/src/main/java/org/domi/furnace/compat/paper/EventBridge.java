@@ -249,10 +249,10 @@ public final class EventBridge {
                 org.domi.furnace.api.event.EventPriority.MONITOR, false, f -> {
                     if (f.isCancelled()) return;
                     var b = map.bukkitFor(f);
-                    if (b != null) Compat.lastDamageCause(f.entity().uniqueId(), b);
+                    if (b != null && Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e) e.setLastDamageCause(b);
                 });
         var respawn = events.subscribe(owner, org.domi.furnace.api.event.player.PlayerRespawnEvent.class,
-                org.domi.furnace.api.event.EventPriority.MONITOR, false, f -> Compat.lastDamageCause(f.player().uniqueId(), null));
+                org.domi.furnace.api.event.EventPriority.MONITOR, false, f -> Compat.player(f.player()).setLastDamageCause(null));
         return java.util.List.of(damage, respawn);
     }
 

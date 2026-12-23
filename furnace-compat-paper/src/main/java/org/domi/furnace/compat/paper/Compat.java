@@ -53,7 +53,7 @@ public final class Compat {
         final ConcurrentHashMap<String, java.lang.ref.WeakReference<CraftWorld>> scratch = new ConcurrentHashMap<>();
         final ConcurrentHashMap<UUID, CraftPlayer> players = new ConcurrentHashMap<>();
         /**
-         * 월드에 없는 플레이어(NMS 로 만든 ServerPlayer — T-212)의 CraftPlayer. 접속이 끊긴 것으로 보여 {@link #players} 정리에 지워지므로 따로 둔다.
+         * 월드에 없는 플레이어(NMS 로 만든 ServerPlayer — T-212, 접속이 끝난 플레이어)의 CraftPlayer. 접속이 끊긴 것으로 보여 {@link #players} 정리에 지워지므로 따로 둔다.
          * 그 ServerPlayer 를 만든 플러그인이 놓으면 함께 사라지게 키·값 모두 약하게 든다(CraftPlayer 가 핸들을 쥐어 값이 강하면 키가 안 사라진다).
          */
         final java.util.Map<org.domi.furnace.api.entity.Player, java.lang.ref.WeakReference<CraftPlayer>> detached =
@@ -81,15 +81,6 @@ public final class Compat {
                 entities.remove(r.key, r);
             }
         }
-        /**
-         * Entity#getLastDamageCause 의 값(엔티티 UUID → 마지막으로 취소되지 않은 피해 이벤트). 감싸개는 약한 참조라 거두어지므로 따로 둔다.
-         * 죽어 사라진 엔티티의 칸이 쌓이지 않게 가장 오래된 것부터 버리는 상한이 있다.
-         */
-        final java.util.Map<UUID, org.bukkit.event.entity.EntityDamageEvent> lastDamage = java.util.Collections.synchronizedMap(
-                new java.util.LinkedHashMap<>() {
-                    @Override
-                    protected boolean removeEldestEntry(java.util.Map.Entry<UUID, org.bukkit.event.entity.EntityDamageEvent> eldest) { return size() > 8192; }
-                });
         /** Bukkit 메타데이터(메모리에만, 서버마다 따로 — Paper 처럼 엔티티는 UUID·플레이어는 이름·월드는 UID·블록은 칸으로 가른다). */
         final org.bukkit.craftbukkit.metadata.EntityMetadataStore entityMetadata = new org.bukkit.craftbukkit.metadata.EntityMetadataStore();
         final org.bukkit.craftbukkit.metadata.PlayerMetadataStore playerMetadata = new org.bukkit.craftbukkit.metadata.PlayerMetadataStore();
@@ -217,8 +208,15 @@ public final class Compat {
         State s = state;
         if (s == null || s.furnace != server) return;
         LegacyScheduler sc = s.scheduler;
-        if (sc == null) return;
-        sc.awaitAsyncWorkers(plugins, maxMillis);
+        if (sc != null) sc.awaitAsyncWorkers(plugins, maxMillis);
+        // Paper CraftServer.reload 처럼 메타데이터를 뗀다 — 값이 그 플러그인의 객체면 약한 표여도 옛 클래스로더가 영영 남는다
+        for (var p : plugins) {
+            if (!(p instanceof BukkitPluginAdapter a) || a.javaPlugin() == null) continue;
+            s.entityMetadata.removeAll(a.javaPlugin());
+            s.playerMetadata.removeAll(a.javaPlugin());
+            s.worldMetadata.removeAll(a.javaPlugin());
+            s.blockMetadata.removeAll(a.javaPlugin());
+        }
     }
 
     /** 호환 모듈 전용 — 지금 떠 있는 Furnace 서버. */
@@ -251,15 +249,6 @@ public final class Compat {
     /** 지금 서버의 엔티티 메타데이터(CraftServer#getEntityMetadata). */
     public static org.bukkit.craftbukkit.metadata.EntityMetadataStore entityMetadata() { return state().entityMetadata; }
 
-    /** Entity#getLastDamageCause 의 저장 칸(없으면 null). */
-    public static org.bukkit.event.entity.EntityDamageEvent lastDamageCause(UUID entity) { return state().lastDamage.get(entity); }
-
-    /** Entity#setLastDamageCause — null 이면 지운다. */
-    public static void lastDamageCause(UUID entity, org.bukkit.event.entity.EntityDamageEvent event) {
-        if (event == null) state().lastDamage.remove(entity);
-        else state().lastDamage.put(entity, event);
-    }
-
     /** 지금 서버의 플레이어 메타데이터(CraftServer#getPlayerMetadata). */
     public static org.bukkit.craftbukkit.metadata.PlayerMetadataStore playerMetadata() { return state().playerMetadata; }
 
@@ -284,8 +273,13 @@ public final class Compat {
             return null;
         }
         if (w == null || w.furnaceHandle() != fw) {
-            w = new CraftWorld(fw);
+            CraftWorld made = w = new CraftWorld(fw);
             s.worlds.put(dimension, w);
+            // 내린 월드를 붙들지 않는다 — 다음에 그 이름을 물을 때까지 서버 월드(생성기·청크, 하나에 수십 MB)가 통째로 남았다
+            s.furnace.internals().whenUnloaded(fw, () -> {
+                s.worlds.remove(dimension, made);
+                s.blockMetadata.worldUnloaded(made);
+            });
         }
         return w;
     }
@@ -458,6 +452,7 @@ public final class Compat {
         if (!p.isOnline()) {   // 월드에 없는 플레이어면 그것을 만든 CraftPlayer(그 getHandle 이 플러그인의 ServerPlayer 객체)
             CraftPlayer d = detachedOf(s, p);
             if (d != null) return d;
+            if (s.detached.containsKey(p)) return afterGone(s, p);
         }
         CraftPlayer c = s.players.get(p.uniqueId());
         if (c != null && c.furnaceHandle() == p) return c;
@@ -497,6 +492,28 @@ public final class Compat {
                 continue;
             }
             if (made != null) made.recalculatePermissions();   // 월드 밖에서 만든 객체 — 접속자로서 다시 계산한다
+            // 접속이 끝나면 표가 놓는다 — 붙들고 있으면 나간 사람의 서버 플레이어(발전 과제·인벤토리 …)가 표를 훑을 때까지 통째로 남는다
+            s.furnace.internals().whenGone(p, () -> release(s, p));
+            return fresh;
+        }
+    }
+
+    /** 접속이 끝난 플레이어의 CraftPlayer 를 약하게만 든다: 플러그인이 아직 들고 있으면 늘 그 객체이고, 아무도 안 들면 거둬진다. */
+    private static void release(State s, org.domi.furnace.api.entity.Player p) {
+        CraftPlayer c = s.players.get(p.uniqueId());
+        if (c == null || c.furnaceHandle() != p) return;
+        s.detached.put(p, new java.lang.ref.WeakReference<>(c));   // 표에서 빼기 전에 — 그 사이 물어도 같은 객체
+        s.players.remove(p.uniqueId(), c);
+    }
+
+    /** 접속이 끝나 거둬진 CraftPlayer 를 다시 만든다(핸들만 들고 있던 플러그인이 물었다) — 표에 올리지 않고 약하게 든다. */
+    private static CraftPlayer afterGone(State s, org.domi.furnace.api.entity.Player p) {
+        CraftPlayer fresh = create(p);
+        fresh.clearPermissionState();   // 퇴장한 플레이어는 권한 구독이 없다(Paper disconnect)
+        synchronized (s.detached) {
+            CraftPlayer cur = detachedOf(s, p);
+            if (cur != null) return cur;
+            s.detached.put(p, new java.lang.ref.WeakReference<>(fresh));
             return fresh;
         }
     }
