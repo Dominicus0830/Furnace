@@ -29,6 +29,13 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     }
 
     @Override
+    public void reset(Player player) {
+        connection(player);   // 이 서버의 플레이어인가
+        var p = ((PlayerHandle) player).handle();
+        p.runOnOwner(p::resetForPlugin);
+    }
+
+    @Override
     public Text leave(Player player, Text message, Text why, boolean broadcast) {
         var c = connection(player);
         return c == null ? null : c.leave(message, why, broadcast);

@@ -2025,6 +2025,17 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** Paper ServerPlayer.reset(죽은 뒤 리스폰만): 박힌 화살 수를 이벤트(reset)를 거쳐 0 으로. 벌침과 엔드에서 돌아올 때의 화살은 Paper 처럼 남는다. */
     public void resetArrowsOnRespawn() { runOnOwner(() -> changeArrowCount(0, true)); }
 
+    /** Paper ServerPlayer.reset: 되살아날 때처럼 체력·허기·효과·불·전투 기록·경험치를 처음으로(소유 스레드). 자리·능력·속성 수정자는 그대로다. */
+    public void resetForPlugin() {
+        stopUsingItem();
+        setRemainingFireTicks(0);
+        vitals.resetState();
+        changeArrowCount(0, true);
+        vitals.removeAllEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.DEATH);
+        clearHurtRecords();
+        setDeltaMovement(0, 0, 0);
+    }
+
     /** CraftBukkit setArrowCount(int, boolean): ArrowBodyCountChangeEvent 뒤에 바꾼다(소유 스레드). */
     public void changeArrowCount(int n, boolean reset) {
         Integer now = gameEvents().arrowCountChange(this, arrowCount, n, reset);

@@ -80,7 +80,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `PlayerPurchaseEvent` | 플레이어가 플러그인이 만든 상인(CustomMerchant)에서 거래 결과를 가져가기 직전에 불립니다(Paper PlayerPurchaseEvent). 취소하면 결과가 사라지고 지불 재료는 그대로입니다. | ○ | `setTrade`·`setRewardExp`·`setIncreaseUses` |
 | `PlayerQuitEvent` | 접속 종료. 퇴장 메시지를 바꾸거나 null 로 없앨 수 있습니다. 전역 스레드에서 불리고, 플레이어의 region 을 빌려 둔 채라 여기서 바꾼 인벤토리·위치 등이 그대로 저장됩니다(Paper 처럼 저장·월드에서 빼기는 이 이벤트 뒤). |  | `quitMessage` |
 | `PlayerResourcePackStatusEvent` | 플레이 중인 플레이어가 리소스 팩 요청에 응답했습니다(Bukkit PlayerResourcePackStatusEvent). 서버 팩·플러그인 팩·어떤 방법으로 보낸 팩이든, 중간 상태(ACCEPTED·DOWNLOADED)까지 응답마다 하나씩 옵니다. 필수 팩 거절로 내보내는 경우에도 내보낸 뒤 옵니다. |  |  |
-| `PlayerRespawnEvent` | 리스폰 직전에 그 플레이어가 죽은 자리 region 의 틱 스레드에서 불립니다. 리스폰 위치를 바꿀 수 있습니다. |  | `respawnLocation` |
+| `PlayerRespawnEvent` | 되살아날 자리가 정해진 뒤, 옮기기 전에 떠나는 자리 region 의 틱 스레드에서 불립니다(플러그인이 전역 스레드에서 되살렸으면 그 스레드). 까닭(`reason()`)은 죽음·엔드에서 나가는 문·플러그인입니다. 다른 월드로도 바꿀 수 있습니다. |  | `respawnLocation` |
 | `PlayerRiptideEvent` | 플레이어가 급류 삼지창을 놓아 돌진하는 순간, 밀기 전에 불립니다(Paper PlayerRiptideEvent). 취소할 수 없습니다. velocity 는 서버가 플레이어에게 더할 돌진 속도(방향 × 급류 세기)다. |  |  |
 | `PlayerSetSpawnEvent` | 리스폰 지점이 바뀌기 직전의 2단계(Paper PlayerSetSpawnEvent). | ○ | `setLocation`·`setForced`·`setNotifyPlayer`·`setNotification` |
 | `PlayerLeashEntityEvent` | 플레이어가 엔티티(동물과 배)를 끈으로 매기 직전에 그 엔티티의 region 스레드에서 불립니다. 취소하면 매지 않고 끈 아이템도 줄지 않습니다. holder() 는 끈을 붙잡을 쪽(플레이어나 울타리 매듭)입니다. | ○ |  |

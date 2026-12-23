@@ -113,6 +113,24 @@ public final class PlayerLifecycleProbe {
             server.awaitPlayersTicking();
             check(out, "respawn in the death event", alive, state(p));
 
+            // reset: 체력·허기·불·효과·경험치가 처음으로, 자리는 그대로
+            LOG.clear();
+            a.player().scheduler().execute(() -> {
+                v.setHealthValue(3f);
+                p.setFireTicks(200);
+                p.setFoodLevel(2);
+                p.setLevel(12);
+                p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 1));
+            });
+            server.tickUntil(() -> p.getLevel() == 12 && !p.getActivePotionEffects().isEmpty(), "values changed");
+            double x = p.getLocation().getX();
+            a.player().scheduler().execute(sp::reset);
+            server.tickUntil(() -> p.getLevel() == 0, "reset");
+            check(out, "reset", "20.0 20 0 [] " + x, p.getHealth() + " " + p.getFoodLevel() + " " + p.getLevel() + " " + p.getActivePotionEffects() + " "
+                    + p.getLocation().getX());
+            check(out, "reset clears fire", true, p.getFireTicks() <= 0);
+            check(out, "reset fires no respawn event", List.of(), List.copyOf(LOG));
+
             // 내보내기: 돌아왔을 때 퇴장 이벤트가 끝났고 목록에 없다. 문구는 돌려주기만 한다
             LOG.clear();
             var bp = ((CraftPlayer) Bukkit.getPlayer(b.uuid())).getHandle();

@@ -19,6 +19,9 @@ public interface PlayerLifecycle {
      */
     boolean respawn(Player player, boolean keepAll, String removal, PlayerRespawnEvent.RespawnReason reason, Location at);
 
+    /** Paper {@code ServerPlayer#reset}: 되살아날 때처럼 체력·허기·효과·불·전투 기록·경험치를 처음으로. 자리는 그대로다. 플레이어의 주인 스레드에서 한다. */
+    void reset(Player player);
+
     /**
      * Paper {@code PlayerList#remove}(broadcast 거짓)·{@code onDisconnect}(참): 퇴장 처리를 하고 접속을 끊는다. 비동기 스레드면 전역 스레드에 맡기고 기다린다.
      *

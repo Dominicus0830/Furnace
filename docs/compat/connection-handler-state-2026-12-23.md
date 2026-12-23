@@ -1,7 +1,7 @@
 # 연결 처리기 상태 — 끊김·이동·설정 단계·요청 제한 설계 (2026-12-23)
 
-대상: 분류표(2026-12-23)의 묶음 B(끊김 상태)·C(접속 처리기 상태)와 `PlayerList#tick`. 24개 가운데 `onDisconnect` 둘과 `removePlayerFromWorld` 둘은
-`player-lifecycle-chat-signing-2026-12-23.md` 에서 이미 했다. 남은 것은 **20개**다.
+대상: 분류표(2026-12-23)의 묶음 B(끊김 상태)·C(접속 처리기 상태)와 `PlayerList#tick`. 23개 가운데 `onDisconnect` 둘과 `removePlayerFromWorld` 둘은
+`player-lifecycle-chat-signing-2026-12-23.md` 에서 이미 했다. 남은 것은 **19개**다.
 
 원칙은 앞 설계와 같다. 값의 주인은 서버 연결이고 shim 은 그 값을 비춘다. 연결 상태는 그 연결의 네트워크 스레드(`ConnectionHandler.onLoop`)에서만 바꾼다.
 플러그인 이벤트는 그 플레이어의 지역 스레드에서 부른다.
@@ -38,6 +38,9 @@ Paper 의 규칙(바이트코드로 확인):
 - `suspendFlushingOnServerThread` 는 `volatile boolean` 자리만 둔다. 서버는 읽지 않는다. 쓰기 묶기는 서버가 따로 하며 보내는 내용과 순서는 같다.
 
 ## 3. ② 사용 요청 제한 — 서버의 실제 차이
+
+**서버 쪽은 따로 낸 PR 에서 먼저 고친다**(`UseLimiter`, 설정 `limits.use-window-ms`). 여기 남는 일은 shim 의 `checkLimit`·`lastLimitedPacket`·`limitedPackets` 와
+`GlobalConfiguration.spamLimiter.incomingPacketThreshold` 를 그 값에 잇는 것이다.
 
 Paper 는 `use_item`·`use_item_on` 두 요청에서 `checkLimit(패킷을 받은 시각)` 이 거짓이면 그 요청을 버린다. 정한 시간(`spam-limiter.incoming-packet-threshold`,
 기본 300밀리초) 안에 온 요청이 8개를 넘으면 거짓이다. Furnace 에는 이 검사가 없다. 플러그인과 상관없이 결과가 다르므로 **서버에 넣는다.**

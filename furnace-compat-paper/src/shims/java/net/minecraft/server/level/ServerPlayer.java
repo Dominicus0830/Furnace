@@ -118,6 +118,11 @@ class ServerPlayer {
                 : org.domi.furnace.compat.nms.NmsMenus.view(org.domi.furnace.compat.nms.NmsMenus.open(handle, look.containerId()), getInventory(), look));
     }
 
+    /** Paper: 되살아날 때처럼 체력·허기·효과·불·전투 기록·경험치를 처음으로(PlayerList#respawn 이 부르는 조각). 다른 region 의 스레드에서 부르면 그 플레이어의 다음 차례에 한다. */
+    public void reset() {
+        org.domi.furnace.api.Furnace.server().internals().lifecycle().reset(getBukkitEntity().furnaceHandle());
+    }
+
     /**
      * Paper {@code ServerPlayer#changeDimension}: PlayerTeleportEvent 를 내고 그 자리로 옮긴다(Bukkit {@code teleport} 와 같은 서버 길). 자는 중이면 옮기지 않고 이
      * 객체, 지워졌거나 취소됐으면 null. 다른 레벨이면 닿는 것은 목적지 region 이 받을 때라 {@code postDimensionTransition} 도 그때 부른다. 다른 레벨로 갈 때 태운

@@ -25,6 +25,10 @@ Paper 1.21.1 서버의 바이트코드 순서를 읽고 정했다. 여기에는 
 6. 보낸 사람이 숨겨진(`hidePlayer`) 받는 이에게도 서명 채팅을 보냈다. Paper 는 서명 없는 채팅(disguised)으로 보낸다 —
    클라이언트는 탭 목록에 없는 사람의 서명 채팅을 오류로 보여 준다.
 7. 도배 셈에서 빼는 글머리(spigot.yml `commands.spam-exclusions`, 기본 `/skill`)를 보지 않았다.
+8. 크레딧 없이 엔드에서 나가는 문을 지날 때도 `PlayerRespawnEvent` 를 부르지 않았다.
+9. 되살아난 월드의 시야·시뮬레이션 거리를 클라이언트에 다시 알리지 않았다.
+10. NMS 채팅 종류 레지스트리(`Registries.CHAT_TYPE`)가 비어 있어 `ChatType.bind` 가 던졌다.
+11. 다른 차원에서 되살아날 때 발전 과제 changed_dimension 이 (떠난 곳 → 목적)으로 발동했다. CraftBukkit 은 (목적 → 목적)이다.
 
 ## 3. 채팅 서명
 
@@ -77,8 +81,8 @@ Paper 는 주 스레드 하나가 플레이어와 연결을 같이 가진다. Fu
 | 없음 | 참 | 크레딧 되살리기: 이벤트, 값 유지 |
 | 있음 | 참·거짓 | 그 자리로 옮기기만: 이벤트 없음, 값 유지, 같은 월드여도 되살아나기 패킷 |
 
-`reset()`·`restoreFrom()` 은 Paper 에서 되살리기의 한 조각이고 같은 객체에 부른다. `reset` 은 서버의 같은 일(효과·체력·배고픔·공기·불·추락 …
-처음으로)로 잇고, `restoreFrom` 은 자기 자신에게 부르면 Paper 와 같이 값이 그대로다. 다른 플레이어의 값을 옮기는 쓰임은 잇지 않는다(7장).
+`ServerPlayer#reset()` 은 Paper 에서 되살리기의 한 조각이다. 서버의 되살리기와 같은 코드(`PlayerVitals.resetState`)를 부르고, 능력·속성 수정자·자리는
+건드리지 않는다(Paper 와 같다).
 
 ## 6. 내보내기
 
@@ -92,10 +96,23 @@ Paper 는 주 스레드 하나가 플레이어와 연결을 같이 가진다. Fu
 
 ## 7. 하지 않는 것과 까닭
 
-- **가짜 플레이어 접속시키기**(`placeNewPlayer`): 구현하며 잰 결과를 8장에 적는다.
-- **다른 플레이어의 값을 옮기는 `restoreFrom`**: Paper 의 엔티티 쪽 몸통은 옛 엔티티의 Bukkit 객체를 새 엔티티에 옮긴다. Furnace 의 Bukkit
-  객체는 접속 하나에 묶여 있어 옮길 수 없다. 부르면 까닭과 함께 던진다.
+- **플러그인이 만든 접속 넣기**(`PlayerList#placeNewPlayer`·`onPlayerJoinFinish`·`canPlayerLogin`): Paper 에서는 플러그인이 만든 `Connection` 과
+  `ServerPlayer` 객체가 그대로 서버의 플레이어가 된다. Furnace 의 서버 플레이어는 shim 이 아니라 서버 객체이고 shim 은 그것을 보는 창이라, 플러그인이
+  만든(하위 클래스일 수도 있는) 객체를 플레이어로 삼을 수 없다. 고를 수 있는 길:
+  1. (추천) 가짜 플레이어를 Furnace API 로 만든다 — 서버 안에서 가짜 접속을 열어 진짜 접속과 같은 길로 들인다. shim 은 플러그인이 만든 객체의
+     이름·UUID 만 읽어 그 길로 넘기고, 재정의한 메서드는 무시된다.
+  2. 그대로 던진다(지금). 이 메서드를 부르는 플러그인은 100개 표본에 없다.
+- **설정 단계로 되돌리기**(`switchToConfig`, `DebugConfigCommand`): 연결 처리기 상태 묶음에서 따로 설계한다.
+- **`ServerPlayer#restoreFrom`·`Entity#restoreFrom`**: 새로 만든 플레이어 객체에 옛 값을 옮기는 일이다. Furnace 는 접속 내내 같은 객체라 옮길 상대가 없고,
+  Bukkit 객체도 접속에 묶여 있어 옮길 수 없다.
 
 ## 8. 결과
 
-(구현 뒤 채운다)
+- 껍데기에서 던지는 메서드: 988 → 948(기준 `81d226179`, `reset` 은 뒤에 더해 따로 셈). 최신 기준 브랜치를 합친 뒤 다시 잰 값은 838/58,588. 새로 던지는 것은 없다.
+- 부른 자리에서 끝나는 것: 전역 스레드와 비동기 스레드(전역에 맡기고 기다린다)의 `respawn`·`remove`·`onDisconnect`·`spigot().respawn()`.
+- Paper 와 다르게 남는 것:
+  - region 틱 안(사망 이벤트 처리기, 엔티티 스케줄러)에서 부른 `respawn` 은 그 메서드가 돌아온 뒤 곧 끝난다.
+  - `PlayerList#remove` 는 접속도 끊는다.
+  - 연결을 `BORROW_WAIT_MS` 안에 넘겨받지 못하면 되살리기는 비동기로 이어지고, 내보내기는 끊기만 하고 null 을 돌려준다(퇴장 처리는 곧 보통 길로 이어진다).
+- 시험: `ChatSigningShellTest`·`PlayerLifecycleShellTest`(전체 껍데기 로더에서 실제로 부름), `DimensionChangeTest`(엔드에서 나가는 문),
+  `PlayEventThreadTest`(크레딧 뒤).
