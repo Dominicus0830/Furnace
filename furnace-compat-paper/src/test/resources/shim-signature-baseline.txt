@@ -71,7 +71,6 @@ class-kind	net/minecraft/world/level/dimension/DimensionType	-	shim=class ref=re
 class-kind	net/minecraft/world/level/levelgen/feature/ConfiguredFeature	-	shim=class ref=record	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/Connection	<init>()V	기준=#919097418d2a	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/Connection	<init>(Lnet/minecraft/network/PacketListener;)V	기준=#919097418d2a	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/network/chat/SignedMessageBody$Packed	<init>()V	기준=#714721b5fab7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/MinecraftServer	<init>()V	기준=#a1afecae589a	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/PlayerAdvancements	<init>(Lnet/minecraft/server/level/ServerPlayer;)V	기준=#4ff8e727fcd7	플레이어 발전 과제 손 보기(12-18) — 진행·파일은 서버가 들어 바닐라 생성자의 파일 읽기 인자가 필요 없다, 호환 모듈만 만든다(ServerPlayer.advancements 리다이렉트)
 descriptor	net/minecraft/server/level/ServerLevel	<init>(Lorg/bukkit/craftbukkit/CraftWorld;)V	기준=#dc662cdd2622	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다

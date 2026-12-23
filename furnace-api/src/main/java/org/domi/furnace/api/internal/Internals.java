@@ -547,6 +547,9 @@ public interface Internals {
     /** 플레이어 통계 다리(호환 계층 전용). */
     default StatsInternals stats() { throw new UnsupportedOperationException("stats"); }
 
+    /** 접속자의 되살리기·내보내기 다리(호환 계층 전용). */
+    default PlayerLifecycle lifecycle() { throw new UnsupportedOperationException("lifecycle"); }
+
     /** 채팅 다리(호환 계층 전용). */
     default ChatInternals chat() { throw new UnsupportedOperationException("chat"); }
 

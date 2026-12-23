@@ -1,4 +1,5 @@
-// 리스폰 직전에 그 플레이어가 죽은 자리 region 의 틱 스레드에서 불린다. 리스폰 위치를 바꿀 수 있다.
+// 되살아날 자리가 정해진 뒤, 옮기기 전에 떠나는 자리 region 의 틱 스레드에서 불린다(플러그인이 전역 스레드에서 되살렸으면 그 스레드). 플레이어는 아직 옛 월드·옛
+// 자리에 있다. 자리는 다른 월드로도 바꿀 수 있다. 죽은 뒤, 크레딧 뒤, 엔드에서 나가는 문, 플러그인의 되살리기에서 난다.
 package org.domi.furnace.api.event.player;
 
 import org.domi.furnace.api.entity.Player;
@@ -10,6 +11,17 @@ public final class PlayerRespawnEvent extends PlayerEvent {
     private final boolean worldSpawn;
     private final boolean anchorSpawn;
     private final boolean bedSpawn;
+    private final RespawnReason reason;
+
+    /** 되살아나는 까닭. */
+    public enum RespawnReason {
+        /** 죽은 뒤 리스폰 단추(또는 즉시 리스폰). */
+        DEATH,
+        /** 엔드에서 나가는 문(크레딧 화면을 본 뒤 포함). */
+        END_PORTAL,
+        /** 플러그인이 불렀다. */
+        PLUGIN
+    }
 
     public PlayerRespawnEvent(Player player, Location respawnLocation, boolean worldSpawn) {
         this(player, respawnLocation, worldSpawn, false);
@@ -21,7 +33,12 @@ public final class PlayerRespawnEvent extends PlayerEvent {
 
     /** bedSpawn: 침대에서 되살아남(강제 지점·정박기·월드 스폰은 false). */
     public PlayerRespawnEvent(Player player, Location respawnLocation, boolean worldSpawn, boolean anchorSpawn, boolean bedSpawn) {
+        this(player, respawnLocation, worldSpawn, anchorSpawn, bedSpawn, RespawnReason.DEATH);
+    }
+
+    public PlayerRespawnEvent(Player player, Location respawnLocation, boolean worldSpawn, boolean anchorSpawn, boolean bedSpawn, RespawnReason reason) {
         super(player);
+        this.reason = java.util.Objects.requireNonNull(reason, "reason");
         this.bedSpawn = bedSpawn;
         this.respawnLocation = respawnLocation;
         this.worldSpawn = worldSpawn;
@@ -33,6 +50,8 @@ public final class PlayerRespawnEvent extends PlayerEvent {
 
     /** 침대에서 되살아나는가. */
     public boolean isBedSpawn() { return bedSpawn; }
+
+    public RespawnReason reason() { return reason; }
 
     public Location respawnLocation() { return respawnLocation; }
 

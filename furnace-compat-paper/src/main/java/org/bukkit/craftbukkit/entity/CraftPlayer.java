@@ -1050,6 +1050,12 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public boolean canSee(org.bukkit.entity.Entity entity) { return equals(entity) || handle.canSee(furnace(entity)); }
 
+    /** CraftBukkit: 그 UUID 의 접속자가 보이는가. 접속 안 했으면 false. */
+    public boolean canSeePlayer(java.util.UUID uuid) {
+        Player other = getServer().getPlayer(uuid);
+        return other != null && canSee(other);
+    }
+
     // ---- Adventure Audience(Paper CraftPlayer 와 같은 몸통·같은 패킷 순서). 접속이 없으면 아무 일도 없다
 
     /** Paper: showBossBar 로 보인 Adventure 보스바(없으면 null). */

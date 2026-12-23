@@ -52,6 +52,8 @@ class AdapterBoundaryStaticTest {
             Map.entry("org/domi/furnace/server/plugin/DragonFightCalls", "api.internal.ChunkInternals 의 드래곤 전투 부름을 서버 전투에 적용(다리)"),
             Map.entry("org/domi/furnace/server/plugin/CommandRegistryImpl", "api.internal.OverridesVanillaCommands 표지 읽기 — 어댑터 플러그인 명령은 바닐라 명령보다 먼저(Paper)"),
             Map.entry("org/domi/furnace/server/plugin/ChatInternalsImpl", "api.internal.ChatInternals 서버 쪽 구현(다리)"),
+            Map.entry("org/domi/furnace/server/plugin/PlayerLifecycleImpl", "api.internal.PlayerLifecycle 서버 쪽 구현(다리) — 되살리기·내보내기"),
+            Map.entry("org/domi/furnace/server/plugin/ChatSigningImpl", "api.internal.ChatSigning 서버 쪽 구현(다리) — 접속 하나의 채팅 서명 상태"),
             Map.entry("org/domi/furnace/server/plugin/ConnectionInternalsImpl", "api.internal.ConnectionInternals 서버 쪽 구현(다리) — 플러그인의 netty 처리기가 접속의 패킷을 보게"),
             Map.entry("org/domi/furnace/server/plugin/PacketCodecInternalsImpl", "api.internal.PacketCodecInternals 서버 쪽 구현(다리) — 플러그인의 NMS 패킷 코덱이 서버 코덱을 부르게"),
             Map.entry("org/domi/furnace/server/plugin/InternalsImpl", "api.internal.Internals 진입점 서버 쪽 구현(다리)"),

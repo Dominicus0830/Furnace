@@ -42,6 +42,7 @@ public final class InternalsImpl implements Internals {
         this.scoreboards = new ScoreboardInternalsImpl(host);
         this.stats = new StatsInternalsImpl(host);
         this.chat = new ChatInternalsImpl(host);
+        this.lifecycle = new PlayerLifecycleImpl(host);
         this.packetCodec = new PacketCodecInternalsImpl(() -> host.packetsImpl().codec());
     }
 
@@ -399,10 +400,7 @@ public final class InternalsImpl implements Internals {
     @Override
     public ChatSession chatSession(org.domi.furnace.api.entity.Player player) {
         if (!(player instanceof PlayerHandle ph)) return null;
-        var s = ph.handle().chat().session();
-        if (s == null) return null;
-        var k = s.profilePublicKey().data();
-        return new ChatSession(s.sessionId(), k.expiresAt(), k.key(), k.keySignature().clone());
+        return ChatSigningImpl.view(ph.handle().chat().announcedSession());
     }
 
     @Override
@@ -818,6 +816,7 @@ public final class InternalsImpl implements Internals {
     }
 
     private final ChatInternalsImpl chat;
+    private final PlayerLifecycleImpl lifecycle;
 
     private final RegistryInternalsImpl registries = new RegistryInternalsImpl(this::hostRef);
 
@@ -831,6 +830,9 @@ public final class InternalsImpl implements Internals {
 
     @Override
     public ChatInternalsImpl chat() { return chat; }
+
+    @Override
+    public PlayerLifecycleImpl lifecycle() { return lifecycle; }
 
     @Override
     public org.domi.furnace.api.internal.ConnectionInternals connection(org.domi.furnace.api.entity.Player player) {

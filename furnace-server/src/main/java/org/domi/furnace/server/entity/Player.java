@@ -215,6 +215,13 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** 플러그인이 부른 리스폰(client_command 0 과 같은 길). 어느 스레드에서든. */
         default void requestRespawn() {}
 
+        /** Paper PlayerList.respawn(플러그인): 전역 스레드에서 부르면 보통 돌아오기 전에 끝난다(참). at 이 있으면 그 월드의 spot 으로. 어느 스레드에서든. */
+        default boolean respawn(boolean keepAll, Entity.RemovalReason removal, org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason,
+                                org.domi.furnace.server.world.World at, org.domi.furnace.api.world.Location spot) { return false; }
+
+        /** Paper PlayerList.remove(broadcast 거짓)·onDisconnect(참): 퇴장 처리를 부른 자리에서 하고 퇴장 문구를 돌려준다(없거나 이미 나갔으면 null). */
+        default org.domi.furnace.api.text.Text leave(org.domi.furnace.api.text.Text message, org.domi.furnace.api.text.Text why, boolean broadcast) { return null; }
+
         /** 블록 없이 owner 의 엔더 인벤토리 창을 연다(연결 스레드에서 이뤄진다). 어느 스레드에서든. */
         default void openEnderChest(Player owner) {}
 
@@ -1299,6 +1306,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 바닐라 enteredNetherPosition: 오버월드에서 네더로 들어갈 때의 오버월드 위치(nether_travel 거리 기준). 아니면 null. */
     public volatile double[] enteredNetherPosition;
+    /** PlayerDeathEvent 처리기가 도는 중(사망 처리의 뒷부분이 아직 남았다) — 그 안의 되살리기는 사망 처리 뒤로 미룬다. */
+    public volatile boolean inDeathEvent;
 
     /** 발전 과제 진행(바닐라 ServerPlayer.getAdvancements). 데이터 팩 없이 뜬 서버면 null. */
     public org.domi.furnace.server.advancement.PlayerAdvancements advancements() { return advancements; }

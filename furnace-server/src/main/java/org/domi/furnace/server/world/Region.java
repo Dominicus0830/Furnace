@@ -4327,7 +4327,7 @@ public final class Region {
 
     /** 탭 항목(createPlayerInitializing): UUID 칸은 보통 엔티티 UUID, 프로필을 바꿔 다시 올릴 때만 새 프로필 id(Paper uuid 덮어쓰기). */
     public static PlayerInfoUpdate.Entry tabEntry(Player b, Player.ProfileState st, Player.ListName ln, UUID uuid) {
-        var session = b.chat().session();
+        var session = b.chat().announcedSession();
         return new PlayerInfoUpdate.Entry(uuid, st.profile().name(), st.profile().properties(), session == null ? null : session.asData(),
                 b.gameMode().id(), b.latencyMs(), ln.text());
     }

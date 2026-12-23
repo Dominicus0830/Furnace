@@ -5,6 +5,7 @@ ref net.minecraft.core.RegistrySynchronization
 ref net.minecraft.core.RegistrySynchronization$PackedRegistryEntry
 ref net.minecraft.network.chat.ChatType
 ref net.minecraft.network.chat.ChatType$Bound
+ref net.minecraft.network.chat.ChatTypeDecoration$Parameter
 ref net.minecraft.network.protocol.status.ServerStatus$Players
 ref net.minecraft.network.protocol.status.ServerStatus$Version
 ref net.minecraft.network.protocol.status.ServerStatus$Favicon
@@ -51,6 +52,13 @@ ref net.minecraft.world.level.ExplosionDamageCalculator
   getEntityDamageAmount
 ref net.minecraft.network.chat.ChatTypeDecoration
 ref net.minecraft.network.chat.FilterMask
+  <init>(I)V
+  setFiltered
+  FULLY_FILTERED
+  PASS_THROUGH
+  isEmpty
+  isFullyFiltered
+  write
 
 # 손 shim(상수만 있던 값)을 걷어낸 것
 ref net.minecraft.world.level.WorldDataConfiguration

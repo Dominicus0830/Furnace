@@ -57,7 +57,10 @@ public final class RespawnFinder {
      * findRespawnPositionAndUseSpawnBlock(keepAllPlayerData) 의 첫 단계: 리스폰 지점과 그 차원이 있으면 그 차원 region 에서 블록을 보고
      * done(결과) — 리스폰 지점이 없거나 차원이 없으면 바로 done(월드 스폰, 알림 없음). done 은 아무 스레드에서나 불린다.
      */
-    public static void find(World src, Player p, boolean keepAllPlayerData, Consumer<Outcome> done) {
+    public static void find(World src, Player p, boolean keepAllPlayerData, Consumer<Outcome> done) { find(src, p, keepAllPlayerData, false, done); }
+
+    /** here: 부른 스레드에서 바로 계산하고 done 까지 부른 뒤 돌아온다({@link #readyHere} 가 참이었을 때만). */
+    public static void find(World src, Player p, boolean keepAllPlayerData, boolean here, Consumer<Outcome> done) {
         var v = p.vitals();
         int[] rp = v.respawnPos();
         float angle = v.respawnAngle();
@@ -80,7 +83,7 @@ public final class RespawnFinder {
                 seed[0] = level.random().nextLong();
             }
             return new DimensionTransition(level, s.x(), s.y(), s.z(), 0, 0, 0, s.yaw(), 0.0F);
-        }), (level, t) -> done.accept(t == null ? new Outcome(null, null, true, null) : new Outcome(target, t, false, seed[0], kind[0])));
+        }), here, (level, t) -> done.accept(t == null ? new Outcome(null, null, true, null) : new Outcome(target, t, false, seed[0], kind[0])));
     }
 
     /** 월드 스폰 흩뿌리기에서 미리 올릴 최대 반경(블록). 이보다 큰 spawnRadius 는 올라와 있는 청크 안에서만 고른다(바닐라는 필요할 때 불러온다). */
@@ -94,6 +97,11 @@ public final class RespawnFinder {
      */
     public static void worldSpawn(World over, int spawnRadius, boolean worldAdventure, org.domi.furnace.server.block.CollisionContext self,
                                   double selfX, double selfZ, Consumer<Spot> done) {
+        worldSpawn(over, spawnRadius, worldAdventure, self, selfX, selfZ, false, done);
+    }
+
+    public static void worldSpawn(World over, int spawnRadius, boolean worldAdventure, org.domi.furnace.server.block.CollisionContext self,
+                                  double selfX, double selfZ, boolean here, Consumer<Spot> done) {
         SpawnPoint spawn = over.defaultSpawn();
         Spot fallback = new Spot(spawn.playerX(), spawn.playerY(), spawn.playerZ(), 0.0F);
         Spot[] out = new Spot[1];
@@ -103,7 +111,21 @@ public final class RespawnFinder {
             Spot s = new Spot(p.x() + 0.5, p.y(), p.z() + 0.5, 0.0F);
             out[0] = s;
             return new DimensionTransition(level, s.x(), s.y(), s.z(), 0, 0, 0, 0.0F, 0.0F);
-        }), (level, t) -> done.accept(out[0] != null ? out[0] : fallback));
+        }), here, (level, t) -> done.accept(out[0] != null ? out[0] : fallback));
+    }
+
+    /**
+     * 전역 스레드의 빌림 구간에서: 이 플레이어의 리스폰 지점 둘레와 오버월드 월드 스폰 둘레를 이 스레드가 바로 볼 수 있게 올리고 빌린다. 거짓이면
+     * (빌릴 수 없거나 청크가 아직 한 region 에 모이지 않았다) 아무 부작용도 없다 — 비동기 길로 한다.
+     */
+    public static boolean readyHere(World src, Player p) {
+        World over = overworld(src);
+        SpawnPoint spawn = over.defaultSpawn();
+        int pre = Math.min(Math.max(0, over.levelServices().gameRuleInt("spawnRadius")), MAX_SPAWN_PRELOAD);
+        if (!over.travelReadyHere(spawn.x(), spawn.z(), pre)) return false;
+        int[] rp = p.vitals().respawnPos();
+        World target = rp == null ? null : worldFor(src, p.vitals().respawnDimension());
+        return target == null || target.travelReadyHere(rp[0], rp[2], 2);
     }
 
     /**

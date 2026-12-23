@@ -259,11 +259,28 @@ final class SchemaPacketReverse {
             case "set_equipment" -> SchemaPacketReverse::equipment;
             case "section_blocks_update" -> SchemaPacketReverse::sectionBlocks;
             case "damage_event" -> SchemaPacketReverse::damageEvent;
+            case "player_chat" -> SchemaPacketReverse::playerChat;
             case "update_attributes" -> SchemaPacketReverse::attributes;
             case "award_stats" -> SchemaPacketReverse::awardStats;
             case "s:container_click" -> SchemaPacketReverse::containerClick;
             default -> null;   // set_player_team·set_objective·map_item_data 는 2b-4
         };
+    }
+
+    /** 서명 채팅(SchemaPacketBridge.playerChat 의 반대). */
+    private static Object[] playerChat(PacketStruct m, Back b, String at) {
+        Object[] out = new Object[b.names().size()];
+        for (int i = 0; i < out.length; i++) {
+            String n = b.names().get(i);
+            Object v = m.get(n);
+            out[i] = switch (n) {
+                case "signature" -> ((java.util.Optional<?>) v).map(s -> new net.minecraft.network.chat.MessageSignature((byte[]) s)).orElse(null);
+                case "body" -> ChatValues.packedBodyFrom(v, at + ".body");
+                case "filter_mask" -> ChatValues.filterMaskFrom(v, at + ".filter_mask");
+                default -> b.invs().get(i).apply(v, at + "." + n);
+            };
+        }
+        return out;
     }
 
     /** 목록 {type, value, amount} → Object2IntMap&lt;Stat&gt;(레지스트리에 없는 통계는 거절, 같은 통계는 마지막 값). */
@@ -573,6 +590,8 @@ final class SchemaPacketReverse {
                 case "argument_signatures" -> ChatValues::argumentSignaturesFrom;
                 case "chat_session" -> ChatValues::chatSessionFrom;
                 case "last_seen_update" -> ChatValues::lastSeenFrom;
+                case "message_signature_packed" -> ChatValues::packedSignatureFrom;
+                case "chat_type_bound" -> ChatValues::chatTypeFrom;
                 default -> throw new NoBridge(bin.substring(bin.lastIndexOf('.') + 1) + " value shim is still an empty shell");
             };
         }

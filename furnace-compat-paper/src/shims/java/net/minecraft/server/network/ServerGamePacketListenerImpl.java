@@ -179,4 +179,26 @@ class ServerGamePacketListenerImpl {
     public void chat(String message, net.minecraft.network.chat.PlayerChatMessage original, boolean async) {
         if (!message.isEmpty()) player.getBukkitEntity().chat(message);
     }
+
+    // ---- 채팅 서명(docs/compat/player-lifecycle-chat-signing-2026-12-23.md): 값의 주인은 서버다 ----
+
+    private org.domi.furnace.compat.nms.NmsChatSigning.Views furnaceChat;
+
+    /** 호환 모듈 전용: 이 접속의 채팅 서명 보기(하나). */
+    public synchronized org.domi.furnace.compat.nms.NmsChatSigning.Views furnaceChat() {
+        if (furnaceChat == null) furnaceChat = new org.domi.furnace.compat.nms.NmsChatSigning.Views(this);
+        return furnaceChat;
+    }
+
+    /** Paper: 보낸 이가 안 보이면 서명 없는 채팅으로, 아니면 줄이기·보내기·기억하기를 한 번에(서버 잠금 안에서). */
+    public void sendPlayerChatMessage(net.minecraft.network.chat.PlayerChatMessage message, net.minecraft.network.chat.ChatType.Bound params) {
+        org.domi.furnace.compat.nms.NmsChatSigning.send(this, message, params);
+    }
+
+    /** 바닐라: 보낸 것으로 치고 서명을 기억한다. 확인 안 된 것이 너무 많으면 끊는다. */
+    public void addPendingMessage(net.minecraft.network.chat.PlayerChatMessage message) { org.domi.furnace.compat.nms.NmsChatSigning.track(this, message); }
+
+    private void detectRateSpam(String message) { org.domi.furnace.compat.nms.NmsChatSigning.detectSpam(this, message); }
+
+    private void resetPlayerChatState(net.minecraft.network.chat.RemoteChatSession session) { org.domi.furnace.compat.nms.NmsChatSigning.reset(this, session); }
 }

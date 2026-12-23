@@ -66,6 +66,9 @@ import org.domi.furnace.server.net.protocol.status.StatusResponse;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.config.Config;
 import org.domi.furnace.server.entity.EntityIdAllocator;
+import org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason;
+import org.domi.furnace.server.entity.DimensionTransition;
+import org.domi.furnace.server.entity.Entity.RemovalReason;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.world.ChunkPos;
 import org.domi.furnace.server.world.ChunkTrackingView;
@@ -377,6 +380,63 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         } catch (java.util.concurrent.RejectedExecutionException closed) {
             back.run();   // 이벤트 루프가 끝났다(서버 종료) — 남은 일(퇴장 처리)을 여기서 마저 한다
         }
+    }
+
+    /** 부른 자리에서 하려는 스레드가 이 연결의 상태를 넘겨받으려고 기다리는 한도. 이벤트 루프가 바쁘거나 서로 기다리면 넘는다 — 그때는 예전처럼 넘겨 두고 돌아간다. */
+    private static final long BORROW_WAIT_MS = 1_000L;
+
+    /**
+     * 부른 스레드(전역 스레드)에서 이 연결의 상태를 잠깐 넘겨받아 work 를 하고 돌려준다 — Paper 처럼 부른 자리에서 끝나야 하는 일(되살리기·내보내기).
+     * {@link #handToMain} 과 방향만 반대다: 이벤트 루프가 맡겨 주고(그동안 온 일은 모아 둔다) 이 스레드가 하고 돌려준다. 이미 다른 스레드가 맡고 있거나
+     * 한도 안에 못 받으면 아무것도 하지 않고 거짓. work 의 예외는 부른 쪽으로 나간다.
+     */
+    private boolean runHere(ChannelHandlerContext c, Runnable work) {
+        Thread me = Thread.currentThread();
+        if (mainRunner == me) {   // 맡은 일 안에서 다시 불렀다(이벤트 처리기 안)
+            work.run();
+            return true;
+        }
+        if (c.executor().inEventLoop()) {
+            if (handedOver) return false;
+            work.run();
+            return true;
+        }
+        final int waiting = 0, granted = 1, refused = 2;
+        var state = new java.util.concurrent.atomic.AtomicInteger(waiting);
+        var answered = new java.util.concurrent.CountDownLatch(1);
+        try {
+            c.executor().execute(() -> {
+                if (!handedOver && state.compareAndSet(waiting, granted)) {
+                    mainRunner = me;
+                    handedOver = true;
+                } else {
+                    state.compareAndSet(waiting, refused);
+                }
+                answered.countDown();
+            });
+        } catch (java.util.concurrent.RejectedExecutionException closed) {
+            return false;   // 이벤트 루프가 끝났다(서버 종료)
+        }
+        try {
+            if (!answered.await(BORROW_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) && state.compareAndSet(waiting, refused)) return false;
+            if (state.get() == granted) answered.await();   // 막 받았다 — 표시가 다 바뀔 때까지
+        } catch (InterruptedException e) {
+            me.interrupt();
+            if (state.compareAndSet(waiting, refused)) return false;
+        }
+        if (state.get() != granted) return false;
+        try {
+            work.run();
+        } finally {
+            mainRunner = null;
+            Runnable back = () -> takeBack(null, none -> { });
+            try {
+                c.executor().execute(back);
+            } catch (java.util.concurrent.RejectedExecutionException closed) {
+                back.run();
+            }
+        }
+        return true;
     }
 
     private void takeBack(Throwable failed, java.util.function.Consumer<Throwable> after) {
@@ -740,13 +800,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         login.core.kickOnGlobal(p, Text.translatable("disconnect.spam"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.SPAM);
     }
 
-    /** 바닐라 detectRateSpam. */
-    private void detectRateSpam() {
+    /** Paper detectRateSpam(글 — 명령이면 '/' 부터). */
+    private Runnable detectRateSpam(String message) {
         Player p = player;
         org.domi.furnace.server.ServerCore core = login.core;
-        if (p.chat().incrementSpamAndCheck() && !core.lists().isOp(org.domi.furnace.server.ServerCore.profileOf(p))) {
-            core.kickOnGlobal(p, Text.translatable("disconnect.spam"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.SPAM);   // 채팅 스레드에서 불릴 수 있다 — 킥 이벤트는 전역에서(Paper disconnectAsync)
-        }
+        return () -> core.detectRateSpam(p, message);   // 채팅 스레드에서 불릴 수 있다 — 킥 이벤트는 전역에서(Paper disconnectAsync)
     }
 
     private java.util.Optional<org.domi.furnace.server.chat.LastSeenMessages> unpackAndApplyLastSeen(
@@ -793,6 +851,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var update = org.domi.furnace.server.chat.LastSeenMessages.Update.read(frame);
         var lastSeen = unpackAndApplyLastSeen(update);
         if (lastSeen.isEmpty()) return;
+        Runnable spam = detectRateSpam(message);
         // 채팅 실행기 스레드에서: 서명 풀기 → AsyncChatEvent → 방송. 처리기가 막혀도 전역 틱은 멈추지 않는다(T-035).
         tryHandleChat(message, chain -> chain.appendThen(() -> {
             org.domi.furnace.server.chat.PlayerChatMessage msg;
@@ -804,7 +863,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 return null;
             }
             if (dropIfOutOfOrder()) return null;
-            return deliverChat(core, p, msg, message, this::detectRateSpam);
+            return deliverChat(core, p, msg, message, spam);
         }));
     }
 
@@ -830,9 +889,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var session = data.validate(p.profile().id(), validator);   // 키 검증만 프로필 id(Paper handleChatSessionUpdate) — 디코더·INITIALIZE_CHAT 는 엔티티 UUID
             // 채팅 사슬에서(전역 스레드) — 앞서 온 채팅은 옛 세션으로, 뒤에 온 채팅은 새 세션으로 풀린다(T-035)
             boolean queued = p.chat().chain().appendGlobal(core.scheduler().global(), () -> {
-                p.chat().resetSession(session);
-                var packet = org.domi.furnace.server.net.protocol.play.PlayerInfoUpdate.initializeChat(p.uuid(), session.asData());
-                for (Player other : core.players()) other.send(packet);
+                p.chat().decodeWith(session);
+                core.announceChatSession(p, session);
             });
             if (!queued) chatChainOverflow(p);
         } catch (org.domi.furnace.server.chat.ProfilePublicKey.ValidationException e) {
@@ -912,7 +970,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Player p = player;
         org.domi.furnace.server.ServerCore core = login.core;
         if (p == null || core == null) return;
-        tryHandleChat(rawCommand, chain -> chain.appendGlobal(core.scheduler().global(), () -> runChatCommand(core, p, rawCommand, this::detectRateSpam)));
+        Runnable spam = detectRateSpam("/" + rawCommand);
+        tryHandleChat(rawCommand, chain -> chain.appendGlobal(core.scheduler().global(), () -> runChatCommand(core, p, rawCommand, spam)));
     }
 
     /** 명령 한 줄('/' 없이)을 이 플레이어로 실행한다: 이벤트 → 서명 검사 → 실행. 전역 스레드에서 부른다. */
@@ -966,6 +1025,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var update = org.domi.furnace.server.chat.LastSeenMessages.Update.read(frame);
         var lastSeen = unpackAndApplyLastSeen(update);
         if (lastSeen.isEmpty()) return;
+        Runnable spam = detectRateSpam("/" + command);
         tryHandleChat(command, chain -> chain.appendGlobal(core.scheduler().global(), () -> {
             if (p.isDisconnected()) return;   // 막힌 채팅 뒤에 줄 섰다가 그사이 나갔다 — 실행하지 않는다(CraftBukkit SPIGOT-7346)
             log.info("{} issued server command: /{}", p.name(), command);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
@@ -982,7 +1042,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (dropIfOutOfOrder()) return;
             // 서명 체인은 원문으로 진행했다 — 플러그인이 취소했으면 여기서 끝, 바꿨으면 서명 없이 바뀐 명령을 실행한다.
             if (changed == null) {
-                detectRateSpam();
+                spam.run();
                 return;
             }
             if (!changed.equals(command)) {
@@ -991,7 +1051,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 // 서명된 인자를 담은 소스로 다시 파싱한다(바닐라 Commands.mapSource 와 같은 효과).
                 core.commands().performCommand(core.commands().getDispatcher().parse(command, source.withSignedArguments(signed)), command);
             }
-            detectRateSpam();
+            spam.run();
         }));
     }
 
@@ -1960,7 +2020,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
             public void menuTask(Runnable task) { ConnectionHandler.this.queueMenuTask(ctx, p, task); }
 
-            public void requestRespawn() { onLoop(ctx, () -> ConnectionHandler.this.requestRespawn(ctx)); }
+            public void requestRespawn() { onLoop(ctx, () -> ConnectionHandler.this.requestRespawn(ctx, true)); }
+
+            public boolean respawn(boolean keepAll, RemovalReason removal, RespawnReason reason, World at, org.domi.furnace.api.world.Location spot) {
+                return respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot);
+            }
+
+            public Text leave(Text message, Text why, boolean broadcast) { return leaveForPlugin(ctx, p, message, why, broadcast); }
 
             public void saveData(java.util.concurrent.CompletableFuture<Void> written) {
                 onConnection(() -> {   // 위치(ix…)는 이 연결 스레드의 것
@@ -2727,7 +2793,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND -> { // client_command: 0 = 리스폰, 1 = 통계 요청
                 touchLastAction();
                 int action = Types.readVarInt(frame);
-                if (action == 0) requestRespawn(ctx);
+                if (action == 0) requestRespawn(ctx, false);
                 else if (action == 1) {   // REQUEST_STATS: 바뀐 통계를 award_stats 로
                     Player sp = player;
                     if (sp != null && sp.stats() != null) sp.send(sp.stats().takeDirtyPacket());
@@ -4859,97 +4925,259 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /**
-     * client_command 0: 죽어 있으면 리스폰 위치를 정해(RespawnFinder — 리스폰 차원 region 이 침대·정박기·강제 지점을 본다) 리스폰한다.
-     * 리스폰 차원이 지금 차원과 다르면 지금 차원 region 에서 떼어 낸 뒤 보낸다(바닐라 PlayerList.respawn — 리스폰 차원 레벨에 새로).
+     * client_command 0(또는 플러그인의 되살리기 요청): 크레딧 화면이면 저장 데이터를 모두 지닌 채, 죽어 있으면 처음 상태로 되살린다. 아니면 아무것도 하지 않는다.
+     * Paper handleClientCommand 의 까닭은 END_PORTAL·DEATH, 플러그인이 불렀으면 PLUGIN.
      */
-    private void requestRespawn(ChannelHandlerContext ctx) {
+    private void requestRespawn(ChannelHandlerContext ctx, boolean byPlugin) {
         Player p = player;
-        if (p != null && p.wonGame && !respawnPending) {   // 크레딧 끝: PlayerList.respawn(player, true, CHANGED_DIMENSION)
-            respawnPending = true;
-            p.wonGame = false;
-            World over = login.core != null ? login.core.world() : org.domi.furnace.server.world.RespawnFinder.overworld(world);
-            World end = world;
-            org.domi.furnace.server.world.RespawnFinder.travel(end, p, true, (level, t) -> onLoop(ctx, () -> {
-                respawnPending = false;
-                if (t == null || !(level instanceof org.domi.furnace.server.world.RegionLevel rl)) {
-                    SpawnPoint spawn = over.defaultSpawn();
-                    respawnOnRegion(ctx, p.x(), p.z(), () -> finishWinRespawn(ctx, over, new org.domi.furnace.server.entity.DimensionTransition(null,
-                            spawn.playerX(), spawn.playerY(), spawn.playerZ(), 0, 0, 0, 0f, 0f)));
-                } else {
-                    respawnOnRegion(ctx, p.x(), p.z(), () -> finishWinRespawn(ctx, rl.world(), t));
-                }
-            }));
-            return;
+        if (p == null || respawnPending) return;
+        var plugin = byPlugin ? RespawnReason.PLUGIN : null;
+        if (p.wonGame) {
+            new Respawning(ctx, p, true, RemovalReason.CHANGED_DIMENSION, plugin != null ? plugin : RespawnReason.END_PORTAL, false).start();
+        } else if (p.vitals().isDeadOrDying()) {
+            new Respawning(ctx, p, false, RemovalReason.KILLED, plugin != null ? plugin : RespawnReason.DEATH, false).start();
         }
-        if (p == null || !p.vitals().isDeadOrDying() || respawnPending) return;
-        respawnPending = true;
-        World from = world;
-        Runnable find = () -> org.domi.furnace.server.world.RespawnFinder.find(from, p, false, o -> onLoop(ctx, () -> respawnResolved(ctx, from, o)));
-        if (!p.vitals().hasAnyEffect()) {
-            find.run();
-            return;
-        }
-        // PlayerList.respawn: removePlayerImmediately(KILLED) 가 먼저 — 죽은 자리 region 에서 효과 발동(돌풍·거미줄·슬라임) 뒤 리스폰 위치를 찾는다
-        from.runAt(p.x(), p.z(), r -> {
-            try {
-                org.domi.furnace.server.effect.MobEffectTriggers.triggerOnDeath(r.level(), p, org.domi.furnace.server.entity.Entity.RemovalReason.KILLED);
-            } finally {
-                onLoop(ctx, find);
-            }
-        });
-    }
-
-    /** 리스폰 위치가 정해졌다(연결 스레드): 다른 차원이면 지금 차원에서 떼어 낸 뒤, 리스폰을 보낸다. */
-    private void respawnResolved(ChannelHandlerContext ctx, World from, org.domi.furnace.server.world.RespawnFinder.Outcome o) {
-        Player p = player;
-        if (p == null || !ctx.channel().isActive() || world != from) {
-            respawnPending = false;
-            return;
-        }
-        if (o.transition() != null) {
-            respawnAt(ctx, from, o, o.world(), o.transition().x(), o.transition().y(), o.transition().z(), o.transition().yRot());
-            return;
-        }
-        // 리스폰 블록 없음: 오버월드 월드 스폰에서 흩뿌린 자리(adjustSpawnLocation — 블록을 읽으므로 오버월드 region 에서)
-        World over = login.core != null ? login.core.world() : org.domi.furnace.server.world.RespawnFinder.overworld(world);
-        org.domi.furnace.server.world.RespawnFinder.worldSpawn(over, over.levelServices().gameRuleInt("spawnRadius"), over.levelServices().worldAdventure(),
-                org.domi.furnace.server.block.CollisionContext.of(p).snapshot(), p.x(), p.z(), s -> onLoop(ctx, () -> {
-                    if (player != p || !ctx.channel().isActive() || world != from) {
-                        respawnPending = false;
-                        return;
-                    }
-                    respawnAt(ctx, from, o, over, s.x(), s.y(), s.z(), s.yaw());
-                }));
-    }
-
-    private void respawnAt(ChannelHandlerContext ctx, World from, org.domi.furnace.server.world.RespawnFinder.Outcome o, World target,
-                           double x, double y, double z, float yaw) {
-        Player p = player;
-        boolean worldSpawn = o.transition() == null, missing = o.missing();
-        Long seed = o.depleteSoundSeed();
-        int kind = o.kind();
-        if (target == from) {
-            respawnOnRegion(ctx, p.x(), p.z(), () -> finishRespawn(ctx, x, y, z, yaw, missing, worldSpawn, seed, kind));
-            return;
-        }
-        java.util.concurrent.CompletableFuture.allOf(from.forEachRegion(r -> r.removeForDimensionChange(p))
-                .toArray(new java.util.concurrent.CompletableFuture[0])).whenComplete((v, e) -> onLoop(ctx, () -> {
-                    respawnFrom = from.dimension();
-                    world = target;
-                    p.dimension(target.dimension());
-                    respawnOnRegion(ctx, x, z, () -> finishRespawn(ctx, x, y, z, yaw, missing, worldSpawn, seed, kind));
-                }));
     }
 
     /**
-     * 연결 스레드에서(뒤에 할 일 없이 마지막에 부른다): 리스폰을 — 도중에 나는 이벤트를 듣는 플러그인이 있으면 지금 월드의 (x, z) region 틱 스레드에 이 연결을
-     * 맡겨서. Paper 는 주 스레드에서 되살리고, 처리기는 거기서 블록·엔티티를 동기로 만진다.
+     * 플러그인이 부른 Paper PlayerList.respawn(플레이어, keepAll, removal, reason, at). 전역 스레드에서 부르면 돌아가기 전에 다 끝낸다: 플레이어의 region 과
+     * 되살아날 자리의 청크를 먼저 빌리고(부작용 전에) 연결 상태를 넘겨받아 그 자리에서 한다. 참이면 끝났다. 거짓이면 연결 스레드에 넘겼다 — region 틱 안
+     * (사망 처리 중 포함)·비동기 스레드이거나 그 region·연결을 지금 받을 수 없을 때. at 이 있으면 그 자리로 가고 PlayerRespawnEvent 는 없다.
      */
-    private void respawnOnRegion(ChannelHandlerContext ctx, double x, double z, Runnable respawn) {
-        if (anySubscriber(org.domi.furnace.api.event.player.PlayerRespawnEvent.class, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class,
-                org.domi.furnace.api.event.player.PlayerSetSpawnEvent.class)
-                && handToRegion(ctx, world, x, z, () -> { respawn.run(); return true; }, t -> { if (t != null) exceptionCaught(ctx, t); })) return;
-        respawn.run();
+    private boolean respawnForPlugin(ChannelHandlerContext ctx, Player p, boolean keepAll, RemovalReason removal, RespawnReason reason,
+                                     World at, org.domi.furnace.api.world.Location spot) {
+        if (p.isDisconnected()) return false;
+        if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread() && !p.inDeathEvent) {
+            boolean[] ran = new boolean[1];
+            try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
+                boolean mine = p.ownerRegion == null || org.domi.furnace.server.world.RegionBorrow.claim(() -> p.ownerRegion);
+                if (mine && (at != null || org.domi.furnace.server.world.RespawnFinder.readyHere(login.core.world(p.dimension()), p))) {
+                    boolean got = runHere(ctx, () -> {
+                        if (player != p || respawnPending || p.isDisconnected()) return;
+                        ran[0] = true;
+                        if (p.ownerRegion != null) p.runOwnerTasks();   // 앞서 미뤄 둔 쓰기부터
+                        begin(ctx, p, keepAll, removal, reason, at, spot, true);
+                    });
+                    if (got) return ran[0];
+                }
+            }
+        }
+        onLoop(ctx, () -> {
+            if (player == p && !respawnPending && !p.isDisconnected()) begin(ctx, p, keepAll, removal, reason, at, spot, false);
+        });
+        return false;
+    }
+
+    private void begin(ChannelHandlerContext ctx, Player p, boolean keepAll, RemovalReason removal, RespawnReason reason, World at,
+                       org.domi.furnace.api.world.Location spot, boolean here) {
+        var r = new Respawning(ctx, p, keepAll, removal, reason, here);
+        if (at == null) r.start();
+        else r.startAt(at, spot);
+    }
+
+    /**
+     * 되살리기 한 번(Paper PlayerList.respawn): 탈것에서 내리고 효과의 죽음 발동 → 자리 찾기 → PlayerRespawnEvent(아직 떠나온 월드에서, 떠나온 region 의
+     * 스레드) → 이벤트가 정한 월드로 옮기며 패킷. here 면 모든 단계를 부른 스레드에서 이어서 한다(그 스레드가 연결과 region 을 빌려 두었다), 아니면 단계마다
+     * 연결 스레드·region 스레드를 오간다. 모든 메서드는 따로 적지 않으면 연결 스레드에서.
+     */
+    private final class Respawning {
+        final ChannelHandlerContext ctx;
+        final Player p;
+        final boolean keepAll, here, wasDead;
+        final RemovalReason removal;
+        final RespawnReason reason;
+        final World from = world;
+
+        Respawning(ChannelHandlerContext ctx, Player p, boolean keepAll, RemovalReason removal, RespawnReason reason, boolean here) {
+            this.ctx = ctx;
+            this.p = p;
+            this.keepAll = keepAll;
+            this.removal = removal;
+            this.reason = reason;
+            this.here = here;
+            this.wasDead = p.vitals().isDeadOrDying();
+        }
+
+        void start() {
+            respawnPending = true;
+            p.wonGame = false;
+            leaving(this::find);
+        }
+
+        /** 정한 자리로(이벤트 없음). */
+        void startAt(World target, org.domi.furnace.api.world.Location l) {
+            respawnPending = true;
+            p.wonGame = false;
+            leaving(() -> target.completeTravel(new org.domi.furnace.server.entity.PortalTravel(target.dimension(), l.blockX(), l.blockZ(), 0, 0,
+                    lvl -> new DimensionTransition(lvl, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())), here, (lvl, t) -> loop(() -> {
+                        if (gone()) return;
+                        move(() -> arriveAt(target, t != null ? t : new DimensionTransition(null, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())));
+                    })));
+        }
+
+        /** 연결 스레드에서 이어서. */
+        private void loop(Runnable next) {
+            if (here) next.run();
+            else onLoop(ctx, next);
+        }
+
+        /** 이벤트가 나는 일을 그 월드 (x, z) region 의 스레드에서(듣는 플러그인이 있을 때만 넘긴다 — Paper 는 주 스레드). */
+        private void hand(World w, double x, double z, Runnable work) {
+            if (!here && anySubscriber(org.domi.furnace.api.event.player.PlayerRespawnEvent.class, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class,
+                    org.domi.furnace.api.event.player.PlayerSetSpawnEvent.class)
+                    && handToRegion(ctx, w, x, z, () -> { work.run(); return true; }, t -> {
+                        if (t == null) return;
+                        respawnPending = false;
+                        exceptionCaught(ctx, t);
+                    })) return;
+            work.run();
+        }
+
+        /** 이 일을 그만둬야 하는가(그사이 나갔거나 월드가 바뀌었다). */
+        private boolean gone() {
+            if (player == p && ctx.channel().isActive() && world == from) return false;
+            respawnPending = false;
+            return true;
+        }
+
+        /** 떠나는 자리에서 하는 일(그 region 의 스레드): 살아 있으면 탈것·침대에서 내리고, 죽거나 버려지는 까닭이면 효과가 발동한다(돌풍·거미줄·슬라임). */
+        private void leaving(Runnable next) {
+            boolean effects = (removal == RemovalReason.KILLED || removal == RemovalReason.DISCARDED) && p.vitals().hasAnyEffect();
+            if (p.ownerRegion == null || wasDead && !effects) {
+                next.run();
+                return;
+            }
+            java.util.function.Consumer<org.domi.furnace.server.world.Region> leave = r -> {
+                if (!wasDead) p.leaveSeatsForTeleport();
+                if (effects) org.domi.furnace.server.effect.MobEffectTriggers.triggerOnDeath(r.level(), p, removal);
+            };
+            if (here) {
+                leave.accept(p.ownerRegion);
+                next.run();
+                return;
+            }
+            from.runAt(p.x(), p.z(), r -> {
+                try {
+                    leave.accept(r);
+                } finally {
+                    onLoop(ctx, next);
+                }
+            });
+        }
+
+        private void find() {
+            if (gone()) return;
+            org.domi.furnace.server.world.RespawnFinder.find(from, p, keepAll, here, o -> loop(() -> found(o)));
+        }
+
+        private void found(org.domi.furnace.server.world.RespawnFinder.Outcome o) {
+            if (gone()) return;
+            if (o.transition() != null) {
+                var t = o.transition();
+                ask(o, o.world(), t.x(), t.y(), t.z(), t.yRot());
+                return;
+            }
+            // 리스폰 블록 없음: 오버월드 월드 스폰에서 흩뿌린 자리(adjustSpawnLocation — 블록을 읽으므로 오버월드 region 에서)
+            World over = login.core != null ? login.core.world() : org.domi.furnace.server.world.RespawnFinder.overworld(world);
+            org.domi.furnace.server.world.RespawnFinder.worldSpawn(over, over.levelServices().gameRuleInt("spawnRadius"), over.levelServices().worldAdventure(),
+                    org.domi.furnace.server.block.CollisionContext.of(p).snapshot(), p.x(), p.z(), here, s -> loop(() -> {
+                        if (!gone()) ask(o, over, s.x(), s.y(), s.z(), s.yaw());
+                    }));
+        }
+
+        /** 자리가 정해졌다: PlayerRespawnEvent 를 떠나온 자리에서 부르고(플레이어는 아직 옛 월드·옛 자리로 보인다) 그 결과로 간다. */
+        private void ask(org.domi.furnace.server.world.RespawnFinder.Outcome o, World target, double x, double y, double z, float yaw) {
+            if (wasDead && !keepAll && !p.vitals().isDeadOrDying()) {   // 찾는 사이 플러그인이 살렸다
+                respawnPending = false;
+                return;
+            }
+            hand(from, p.x(), p.z(), () -> {
+                Landing at = respawnEvent(p, new Landing(target, x, y, z, yaw, 0f, o.missing(), o.depleteSoundSeed(), o.transition() == null, o.kind()), reason);
+                if (p.isDisconnected() || !ctx.channel().isActive()) {   // 처리기가 끊었다 — 퇴장이 곧 뒤따른다
+                    respawnPending = false;
+                    return;
+                }
+                if (!keepAll && at.world() == from) finishRespawn(ctx, at, null, here);
+                else loop(() -> move(() -> {
+                    if (keepAll) hand(from, p.x(), p.z(), () -> finishWinRespawn(ctx, at, here));
+                    else hand(at.world(), at.x(), at.z(), () -> finishRespawn(ctx, at, from.dimension(), here));
+                }));
+            });
+        }
+
+        /** 떠나온 월드의 region 에서 뗀 뒤 next. */
+        private void move(Runnable next) {
+            if (gone()) return;
+            if (here) {
+                var r = p.ownerRegion;
+                if (r != null) {
+                    r.removeForDimensionChange(p);
+                    p.ownerRegion = null;
+                }
+                next.run();
+                return;
+            }
+            java.util.concurrent.CompletableFuture.allOf(from.forEachRegion(r -> r.removeForDimensionChange(p))
+                    .toArray(new java.util.concurrent.CompletableFuture[0])).whenComplete((v, e) -> onLoop(ctx, () -> {
+                        if (!gone()) next.run();
+                    }));
+        }
+
+        /** 정한 자리로 되살리는 길의 뒷부분 — 플러그인 다른 월드 텔레포트와 같은 패킷 순서({@link #sendPluginWorldChange}). */
+        private void arriveAt(World target, DimensionTransition t) {
+            respawnPending = false;
+            World arrived = sendPluginWorldChange(ctx, p, target, t.x(), t.y(), t.z(), t.yRot(), t.xRot(),
+                    keepAll ? org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ATTRIBUTES : (byte) 0);
+            DimensionTransition tr = arrived != target ? spawnTransition(arrived) : t;
+            ChunkPos c = ChunkPos.ofBlock(tr.x(), tr.z());
+            send(ctx, new SetCenterChunk(c.x(), c.z()));
+            p.lastCenter(c);
+            if (!keepAll) sendDepleteSound(ctx, depleteSeed(arrived, tr.x(), tr.y(), tr.z()), tr.x(), tr.y(), tr.z());
+            sendPluginWorldChangeTail(ctx, p);
+            String left = from.dimension();
+            adoptAt(arrived, tr.x(), tr.z(), here, r -> r.adoptAfterDimensionChange(p, tr, arrived.dimension(), left));
+        }
+    }
+
+    /** 되살아날 자리: 월드·위치, 리스폰 블록이 없어졌는가, 정박기 소리 씨앗, 월드 스폰인가, 자리 종류. */
+    private record Landing(World world, double x, double y, double z, float yaw, float pitch, boolean missing, Long depleteSeed, boolean worldSpawn, int kind) {}
+
+    /** PlayerRespawnEvent 를 부르고 처리기가 정한 자리를 돌려준다(다른 월드로 바꿀 수도 있다). */
+    private Landing respawnEvent(Player p, Landing at, RespawnReason reason) {
+        org.domi.furnace.server.ServerCore core = login.core;
+        if (core == null || !core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerRespawnEvent.class)) return at;
+        var first = new org.domi.furnace.api.world.Location(at.world().dimension(), at.x(), at.y(), at.z(), at.yaw(), at.pitch());
+        var l = core.events().call(new org.domi.furnace.api.event.player.PlayerRespawnEvent(core.plugins().player(p), first, at.worldSpawn(),
+                at.kind() == org.domi.furnace.server.world.RespawnFinder.KIND_ANCHOR, at.kind() == org.domi.furnace.server.world.RespawnFinder.KIND_BED,
+                reason)).respawnLocation();
+        if (l.equals(first)) return at;
+        World to = core.world(l.world());
+        if (to == null || worldGone(core, to)) return at;   // 그사이 내린 월드
+        return new Landing(to, l.x(), l.y(), l.z(), l.yaw(), l.pitch(), at.missing(), depleteSeed(to, l.x(), l.y(), l.z()), at.worldSpawn(), at.kind());
+    }
+
+    /** PlayerList.respawn: 되살아나는 칸이 정박기면 그 소리의 씨앗(레벨 난수). 그 칸을 지금 읽을 수 없으면(안 올라왔거나 남의 region) 소리 없음. */
+    private static Long depleteSeed(World w, double x, double y, double z) {
+        var pos = new org.domi.furnace.server.block.Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+        int cx = pos.x() >> 4, cz = pos.z() >> 4;
+        if (!w.isChunkLoaded(cx, cz) || !org.domi.furnace.server.world.RegionBorrow.claimChunk(w, cx, cz)) return null;
+        var level = w.regionizer().ownerOf(cx, cz).level();
+        return org.domi.furnace.server.block.B.is(level.getBlockState(pos), "minecraft:respawn_anchor") ? level.random().nextLong() : null;
+    }
+
+    private void sendDepleteSound(ChannelHandlerContext ctx, Long seed, double x, double y, double z) {
+        if (seed == null) return;   // 리스폰 자리 칸이 정박기: 그 칸 좌표에서 deplete 소리(본인에게만)
+        send(ctx, new org.domi.furnace.server.net.protocol.play.SoundPacket(
+                org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", "minecraft:block.respawn_anchor.deplete"), null,
+                org.domi.furnace.server.net.protocol.play.SoundPacket.source("blocks"), Math.floor(x), Math.floor(y), Math.floor(z), 1.0F, 1.0F, seed));
+    }
+
+    /** 편입: here 면 그 칸 region 을 빌려 이 자리에서, 못 빌리거나 here 가 아니면 그 region 의 다음 차례에. */
+    private static void adoptAt(World w, double x, double z, boolean here, java.util.function.Consumer<org.domi.furnace.server.world.Region> adopt) {
+        ChunkPos c = ChunkPos.ofBlock(x, z);
+        if (here) org.domi.furnace.server.world.RegionBorrow.loadChunkForPrimary(w, c.x(), c.z());
+        if (here && org.domi.furnace.server.world.RegionBorrow.claimChunk(w, c.x(), c.z())) adopt.accept(w.regionizer().ownerOf(c.x(), c.z()));
+        else w.runAt(x, z, adopt);
     }
 
     private boolean respawnPending;
@@ -4957,8 +5185,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     static final long FIRST_SPAWN_TIMEOUT_MS = 5000;
     /** 처음 들어오는 플레이어의 스폰 자리(beginEnterPlay 가 정하고 onEnterPlay 가 한 번 쓴다). 이벤트루프 전용. */
     private org.domi.furnace.server.world.RespawnFinder.Spot firstSpawn;
-    /** 다른 차원에서 리스폰해 오는 중이면 원래 차원(리스폰을 다 보낸 뒤 오버월드 region 에 넣는다). */
-    private String respawnFrom;
 
     /** 바닐라 sendLevelInfo(그 레벨): 보더(오버월드 것) → 시간 → 공유 스폰 → [비] → 청크 대기 → 틱 상태. */
     private void sendLevelInfo(ChannelHandlerContext ctx, World level) {
@@ -5146,6 +5372,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 가는 사이 내린 추가 월드면 오버월드 스폰으로 간다. 실제로 간 월드를 돌려준다.
      */
     private World sendPluginWorldChange(ChannelHandlerContext ctx, Player p, World target, double x, double y, double z, float yaw, float pitch) {
+        return sendPluginWorldChange(ctx, p, target, x, y, z, yaw, pitch, org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ATTRIBUTES);
+    }
+
+    private World sendPluginWorldChange(ChannelHandlerContext ctx, Player p, World target, double x, double y, double z, float yaw, float pitch, byte keep) {
         org.domi.furnace.server.ServerCore core = login.core;
         if (worldGone(core, target)) {
             log.warn(Lang.t("net.target-world-unloaded", p.name(), target.dimension()));
@@ -5159,8 +5389,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(target), target.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), target.isDebugLevel(), target.isFlatLevel(),
-                vitals.lastDeathDimension(), vitals.lastDeathPos(), p.portalCooldown,
-                org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ATTRIBUTES));
+                vitals.lastDeathDimension(), vitals.lastDeathPos(), p.portalCooldown, keep));
         send(ctx, new org.domi.furnace.server.net.protocol.play.SetChunkCacheRadius(target.viewDistance()));   // Spigot 월드 시야
         send(ctx, new org.domi.furnace.server.net.protocol.play.SetSimulationDistance(
                 core != null ? core.simulationDistance() : target.viewDistance()));
@@ -5274,21 +5503,24 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** 바닐라 PlayerList.respawn 이 보내는 순서대로 — 능력, (스폰 블록 없음), Respawn, 위치, 스폰 지점, 난이도, 경험치, 레벨 정보, 권한, 인벤토리. */
-    private void finishRespawn(ChannelHandlerContext ctx, double x, double y, double z, float yaw, boolean missingRespawnBlock, boolean worldSpawn,
-                               Long depleteSoundSeed, int spawnKind) {
+    private void finishRespawn(ChannelHandlerContext ctx, Landing at, String changedFrom, boolean here) {
         respawnPending = false;
         Player p = player;
-        if (p == null || !ctx.channel().isActive() || !p.vitals().isDeadOrDying()) return;
-        for (Packet removed : p.takeLeftBehind()) send(ctx, removed);   // 다른 차원에서 왔다 — PlayerList.respawn: removePlayerImmediately 가 맨 먼저
+        if (p == null || !ctx.channel().isActive()) return;
         org.domi.furnace.server.ServerCore core = login.core;
-        float pitch = 0f;
-        if (core != null && core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerRespawnEvent.class)) {
-            var ev = core.events().call(new org.domi.furnace.api.event.player.PlayerRespawnEvent(core.plugins().player(p),
-                    new org.domi.furnace.api.world.Location(world.dimension(), x, y, z, yaw, 0f), worldSpawn, spawnKind == org.domi.furnace.server.world.RespawnFinder.KIND_ANCHOR,
-                    spawnKind == org.domi.furnace.server.world.RespawnFinder.KIND_BED));
-            var l = ev.respawnLocation();
-            x = l.x(); y = l.y(); z = l.z(); yaw = l.yaw(); pitch = l.pitch();
+        if (changedFrom != null) {   // 다른 차원에서 왔다(어느 region 에도 없다)
+            if (worldGone(core, at.world())) {
+                var sp = spawnTransition(core.world());
+                at = new Landing(core.world(), sp.x(), sp.y(), sp.z(), sp.yRot(), sp.xRot(), at.missing(), null, true, at.kind());
+            }
+            world = at.world();
+            p.dimension(world.dimension());
+            p.viewDistance(effectiveViewDistance());
         }
+        final double x = at.x(), y = at.y(), z = at.z();
+        final float yaw = at.yaw(), pitch = at.pitch();
+        boolean missingRespawnBlock = at.missing();
+        for (Packet removed : p.takeLeftBehind()) send(ctx, removed);   // PlayerList.respawn: removePlayerImmediately 가 맨 먼저
         var vitals = p.vitals();
         // Paper ServerPlayer.reset: 효과는 removeAllEffects(DEATH) 로 지운다(효과마다 EntityPotionEffectEvent — 취소된 효과는 리스폰 뒤에도 남는다)
         vitals.removeAllEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.DEATH);
@@ -5307,6 +5539,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(world), world.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), world.isDebugLevel(), world.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), 0, (byte) 0));
+        sendViewDistances(ctx, core);
         // 서버가 정한 위치로 텔레포트 — 확인 전까지 클라 이동은 받지 않는다.
         p.clearMoves();
         ix = x; iy = y; iz = z; iyaw = yaw; ipitch = pitch; ig = false;
@@ -5344,54 +5577,54 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (core != null) core.sendPlayerPermissionLevel(p);
         try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
         send(ctx, new SetHeldSlot(inv.selected()));
-        if (depleteSoundSeed != null) {   // 리스폰 자리 칸이 정박기: 그 칸 좌표에서 deplete 소리(본인에게만)
-            send(ctx, new org.domi.furnace.server.net.protocol.play.SoundPacket(
-                    org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", "minecraft:block.respawn_anchor.deplete"), null,
-                    org.domi.furnace.server.net.protocol.play.SoundPacket.source("blocks"), Math.floor(x), Math.floor(y), Math.floor(z), 1.0F, 1.0F,
-                    depleteSoundSeed));
-        }
+        sendDepleteSound(ctx, at.depleteSeed(), x, y, z);
+        if (here) placeServerPosition(p);   // 부른 쪽이 돌아가자마자 보는 위치
         if (core != null && core.difficultyOf(core.world()).hardcore()) {   // handleClientCommand: 하드코어에서 죽으면 관전자로
             vitals.setGameMode(org.domi.furnace.server.world.GameMode.SPECTATOR, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH, null);
             core.setGameRule(world, "spectatorsGenerateChunks", 0);
         }
-        if (respawnFrom != null) {   // 다른 차원에서 왔다 — 이제 이 차원 region 에 넣는다
-            String changedFrom = respawnFrom;
-            respawnFrom = null;
-            var t = new org.domi.furnace.server.entity.DimensionTransition(null, x, y, z, 0, 0, 0, yaw, pitch);
-            final String dim = world.dimension();
-            final float fyaw = yaw, fpitch = pitch;
-            final double fx = x, fy = y, fz = z;
-            // PlayerChangedWorldEvent 다음에 PlayerPostRespawnEvent(Paper PlayerList.respawn 맨 끝)
-            world.runAt(x, z, r -> {
-                r.adoptAfterDimensionChange(p, t, null, changedFrom);
-                world.levelServices().gameEvents().playerPostRespawn(p, dim, fx, fy, fz, fyaw, fpitch);
+        final String dim = world.dimension();
+        var events = world.levelServices().gameEvents();
+        if (changedFrom != null) {   // 이제 이 차원 region 에 넣는다
+            var t = new DimensionTransition(null, x, y, z, 0, 0, 0, yaw, pitch);
+            // PlayerChangedWorldEvent 다음에 PlayerPostRespawnEvent(Paper PlayerList.respawn 맨 끝). 발전 과제는 CraftBukkit 처럼 (목적 → 목적)
+            adoptAt(world, x, z, here, r -> {
+                r.adoptAfterDimensionChange(p, t, dim, changedFrom);
+                events.playerPostRespawn(p, dim, x, y, z, yaw, pitch);
             });
         } else {
-            final String dim = world.dimension();
-            final float fyaw = yaw, fpitch = pitch;
-            final double fx = x, fy = y, fz = z;
             p.runOnOwner(() -> {
-                var events = world.levelServices().gameEvents();
                 p.worldKnown(null, events);   // 20틱이 지나기 전에 되살아났으면 아직 들어 있다
                 p.worldKnown(dim, events);
-                events.playerPostRespawn(p, dim, fx, fy, fz, fyaw, fpitch);
+                org.domi.furnace.server.world.Region.triggerDimensionChange(p, dim, dim);
+                events.playerPostRespawn(p, dim, x, y, z, yaw, pitch);
             });
         }
+    }
+
+    /** Paper PlayerList.respawn: 되살아난 월드의 시야와 시뮬레이션 거리(월드마다 다를 수 있다). */
+    private void sendViewDistances(ChannelHandlerContext ctx, org.domi.furnace.server.ServerCore core) {
+        send(ctx, new org.domi.furnace.server.net.protocol.play.SetChunkCacheRadius(world.viewDistance()));
+        send(ctx, new org.domi.furnace.server.net.protocol.play.SetSimulationDistance(core != null ? core.simulationDistance() : world.viewDistance()));
     }
 
     /**
      * 크레딧 뒤 리스폰(PlayerList.respawn(keepAll = true)): 저장 데이터를 모두 유지한 채 리스폰 차원으로. [리스폰 블록 없음] → respawn(속성
      * 보존 1) → 위치 → 공유 스폰 → 난이도 → 경험치 → sendLevelInfo → 권한 → 인벤토리 → 효과 → 체력. 그 뒤 목적 region 이 편입한다.
      */
-    private void finishWinRespawn(ChannelHandlerContext ctx, World target, org.domi.furnace.server.entity.DimensionTransition t) {
+    private void finishWinRespawn(ChannelHandlerContext ctx, Landing at, boolean here) {
+        respawnPending = false;
         Player p = player;
         if (p == null || p.isDisconnected() || !ctx.channel().isActive()) return;
         org.domi.furnace.server.ServerCore core = login.core;
         var vitals = p.vitals();
         String from = world.dimension();
+        World target = worldGone(core, at.world()) ? core.world() : at.world();
+        var t = target != at.world() ? spawnTransition(target) : new DimensionTransition(null, at.x(), at.y(), at.z(), 0, 0, 0, at.yaw(), at.pitch());
+        for (Packet removed : p.takeLeftBehind()) send(ctx, removed);
         p.bumpSpawnGeneration();   // 바닐라: 새 ServerPlayer — 관찰자가 지웠다 다시 스폰한다
         p.markEntityDataResend();
-        if (t.missingRespawnBlock()) {
+        if (at.missing()) {
             send(ctx, new GameEvent(GameEvent.NO_RESPAWN_BLOCK_AVAILABLE, 0f));
             vitals.setRespawnPosition(null, null, 0.0F, false, false, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLAYER_RESPAWN);   // 리스폰 지점을 이어받지 않는다
         }
@@ -5402,6 +5635,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), 0,
                 org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ATTRIBUTES));
         world = target;
+        sendViewDistances(ctx, core);
+        p.viewDistance(effectiveViewDistance());
         p.dimension(target.dimension());
         target.playerRespawned(p);   // PlayerList.respawn: 차원 목록 끝에(같은 차원이어도)
         placeAfterDimensionChange(ctx, p, target, t.x(), t.y(), t.z(), t.yRot(), t.xRot());
@@ -5414,8 +5649,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
         send(ctx, new SetHeldSlot(inv.selected()));
         for (Packet effectPacket : vitals.effectPackets()) send(ctx, effectPacket);
-        target.runAt(t.x(), t.z(), r -> {
-            r.adoptAfterDimensionChange(p, t, from);
+        if (here) placeServerPosition(p);
+        adoptAt(target, t.x(), t.z(), here, r -> {
+            r.adoptAfterDimensionChange(p, t, target.dimension(), from);
             // Paper PlayerList.respawn(keepAll): 위치를 정하지 않은 길이라 PlayerChangedWorldEvent 다음에 PlayerPostRespawnEvent 도 부른다
             target.levelServices().gameEvents().playerPostRespawn(p, target.dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot());
         });
@@ -5940,13 +6176,66 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             fireConnectionClose(ctx, false, quit);
             return;
         }
+        if (left) return;   // 플러그인이 이미 내보냈다(leaveForPlugin)
         // 저장을 뜨기 전에 같은 UUID 가 다시 들어와 옛 데이터를 읽거나 종료(PlayerData.awaitIo)가 저장을 앞지르지 않게 자리부터 잡는다 — 저장이 IO 에 들어가면 푼다
         var quitSave = org.domi.furnace.server.entity.PlayerData.reserveQuitSave(world.worldDir(), p);
         if (anySubscriber(org.domi.furnace.api.event.player.PlayerQuitEvent.class, org.domi.furnace.api.event.inventory.InventoryCloseEvent.class,
                 org.domi.furnace.api.event.player.PlayerConnectionCloseEvent.class, org.domi.furnace.api.event.player.PlayerStatisticIncrementEvent.class)
-                && handToMain(ctx, () -> leave(ctx, p, quit, quitSave),
+                && handToMain(ctx, () -> leave(ctx, p, quit, quitSave, null),
                         t -> { if (t != null) log.error(Lang.t("net.quit-failed", p.name()), t); })) return;
-        leave(ctx, p, quit, quitSave);
+        leave(ctx, p, quit, quitSave, null);
+    }
+
+    /** 퇴장 처리를 했다(두 번 하지 않는다). 연결 스레드 전용. */
+    private boolean left;
+
+    /** 플러그인이 부른 내보내기: message 는 PlayerQuitEvent 에 넣을 퇴장 문구(null 이면 보통 문구), broadcast 면 그 문구를 여기서 알린다. result 는 이벤트가 정한 문구. */
+    private static final class PluginLeave {
+        final Text message, why;
+        final boolean broadcast;
+        Text result;
+
+        PluginLeave(Text message, Text why, boolean broadcast) {
+            this.message = message;
+            this.why = why;
+            this.broadcast = broadcast;
+        }
+    }
+
+    /**
+     * 플러그인이 부른 Paper PlayerList.remove(broadcast 거짓)·onDisconnect(참): 부른 자리에서 퇴장 처리(통계 → 창 닫기 → PlayerQuitEvent → 저장 → 목록에서 빼기)를
+     * 다 하고 퇴장 문구를 돌려준다. 끝나면 접속도 끊는다 — Paper 의 remove 는 접속을 남기지만 월드에 없는 플레이어의 접속은 다음 패킷에서 오류가 난다.
+     * 전역 스레드와 region 틱 스레드는 그 자리에서, 다른 스레드는 전역 스레드에 맡기고 기다린다. 지금 연결을 받을 수 없으면(다른 스레드가 이 접속의 일을 하는 중)
+     * 끊기만 하고 null — 퇴장 처리와 알림은 곧 보통 길로 이어진다. 이미 나갔으면 null.
+     */
+    private Text leaveForPlugin(ChannelHandlerContext ctx, Player p, Text message, Text why, boolean broadcast) {
+        if (!org.domi.furnace.server.sched.GlobalThread.isGlobalThread() && !org.domi.furnace.server.world.Regionizer.isRegionWorkerThread()) {
+            try {
+                return login.core.scheduler().global().submit(() -> leaveForPlugin(ctx, p, message, why, broadcast)).get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return null;
+            } catch (java.util.concurrent.ExecutionException e) {
+                throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+            } catch (java.util.concurrent.RejectedExecutionException closed) {
+                ctx.close();
+                return null;
+            }
+        }
+        var call = new PluginLeave(message, why, broadcast);
+        boolean[] done = new boolean[1];
+        try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
+            if (p.ownerRegion == null || org.domi.furnace.server.world.RegionBorrow.claim(() -> p.ownerRegion)) {
+                runHere(ctx, () -> {
+                    if (player != p || left || p.isDisconnected()) return;
+                    var quitSave = org.domi.furnace.server.entity.PlayerData.reserveQuitSave(world.worldDir(), p);
+                    done[0] = leave(ctx, p, finalQuitReason(), quitSave, call);
+                    if (!done[0]) quitSave.release();
+                });
+            }
+        }
+        ctx.close();
+        return done[0] ? call.result : null;
     }
 
     /**
@@ -5955,13 +6244,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * leave_game 통계 → 열린 창 닫기(InventoryCloseEvent DISCONNECT) → PlayerQuitEvent → 저장 → 월드·접속자 목록에서 빼기 → 퇴장 알림 → PlayerConnectionCloseEvent.
      */
     private boolean leave(ChannelHandlerContext ctx, Player p, org.domi.furnace.api.net.QuitReason quit,
-                          org.domi.furnace.server.entity.PlayerData.QuitSave quitSave) {
+                          org.domi.furnace.server.entity.PlayerData.QuitSave quitSave, PluginLeave plugin) {
         boolean saving = false, windows = false;
         Text msg;
         // 전역 스레드면 저장까지 플레이어의 region 을 빌려 둔다(연결 스레드에서는 빈 손잡이). Paper 처럼 처리기의 플레이어 쓰기(인벤토리·체력 …)가 다음 틱으로
         // 밀리지 않고 그 자리에서 적용돼 저장에 남고, 그 region 의 틱과 메뉴 잠금을 두고 서로 기다리지 않는다.
         try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
-            boolean mine = org.domi.furnace.server.world.RegionBorrow.active()
+            boolean mine = (org.domi.furnace.server.world.RegionBorrow.active() || org.domi.furnace.server.world.Regionizer.isRegionWorkerThread())
                     && org.domi.furnace.server.world.RegionBorrow.claim(() -> p.ownerRegion);
             // 그 region 이 창 클릭 안에서 전역 결과(월드 만들기 등)를 기다린다 — 메뉴 잠금을 쥐었을 수 있다. 여기서 그 잠금을 기다리면 둘 다 영영 서므로
             // 전역 스레드를 놓아 그 일부터 끝나게 한다.
@@ -5979,25 +6268,27 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
             }
             if (mine) p.runOwnerTasks();   // 끊기기 전에 미뤄 둔 쓰기부터(넣은 순서) — 처리기의 쓰기가 그 뒤에서 바로 적용된다
-            msg = leaveEvents(p, quit);
+            left = true;
+            msg = leaveEvents(p, quit, plugin);
             saving = true;
             saveOnLine(p, quitSave);
         } finally {
             if (windows) org.domi.furnace.server.menu.PluginWindowGate.leave();
             if (!saving) quitSave.release();   // 저장까지 못 갔다 — 다시 접속·종료가 이 자리를 끝없이 기다리지 않게
         }
-        removeFromServer(ctx, p, quit, msg);
+        if (plugin != null) plugin.result = msg;
+        removeFromServer(ctx, p, quit, plugin == null || plugin.broadcast ? msg : null);
         return true;
     }
 
     /** 퇴장의 저장 앞부분. 돌려주는 값은 알릴 퇴장 메시지(없으면 null). */
-    private Text leaveEvents(Player p, org.domi.furnace.api.net.QuitReason quit) {
+    private Text leaveEvents(Player p, org.domi.furnace.api.net.QuitReason quit, PluginLeave plugin) {
         org.domi.furnace.server.ServerCore core = login.core;
         Text msg = null;
         final int teleports = teleportId;
         if (core != null) {
-            Text why = kickReason != null ? kickReason : p.kickReason() != null ? p.kickReason() : Text.translatable("disconnect.disconnected");
-            log.info("{} lost connection: {}", p.name(), why.getString());
+            Text why = plugin != null && plugin.why != null ? plugin.why : kickReason != null ? kickReason : p.kickReason() != null ? p.kickReason() : Text.translatable("disconnect.disconnected");
+            if (plugin == null || plugin.broadcast) log.info("{} lost connection: {}", p.name(), why.getString());
         }
         p.awardStat("minecraft:leave_game", 1);
         if (menus != null && p.inventoryMenu() != null) {
@@ -6006,7 +6297,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         }
         if (core != null) {
-            msg = p.hasKickLeaveMessage() ? p.kickLeaveMessage()   // 플러그인 PlayerKickEvent#leaveMessage
+            msg = plugin != null && plugin.message != null ? plugin.message : p.hasKickLeaveMessage() ? p.kickLeaveMessage()   // 플러그인 PlayerKickEvent#leaveMessage
                     : Text.translatable("multiplayer.player.left", p.displayName()).color(org.domi.furnace.api.text.NamedTextColor.YELLOW);
             if (core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerQuitEvent.class)) {
                 quitEventRunning = true;

@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.domi.furnace.api.Furnace;
 
 /**
- * 값 클래스가 Paper 몸통에만 있는 데이터 팩 레지스트리(2026-12-20): 깃발 무늬·갑옷 장식 재료·장식 무늬·주크박스 음악.
+ * 값 클래스가 Paper 몸통에만 있는 데이터 팩 레지스트리(2026-12-20): 깃발 무늬·갑옷 장식 재료·장식 무늬·주크박스 음악·채팅 종류.
  * 항목 순서는 서버가 클라에 보내는 순서({@code entries}), 값은 서버가 받아들인 정의 JSON({@code definitionJson})을 그 값 클래스의
  * {@code DIRECT_CODEC} 으로 읽은 것 — Paper 가 데이터 팩을 읽을 때와 같은 코덱이다. 아이템 코덱(예: 깃발 무늬 구성요소가 붙은 발전 과제 아이콘)이
  * 이 레지스트리를 찾는다. 값 클래스가 없는 얇은 호환 모듈에서는 레지스트리가 없다(바닐라 {@code Missing registry}).
@@ -22,16 +22,19 @@ public final class NmsDataDrivenRegistries {
 
     private NmsDataDrivenRegistries() {}
 
+    private static final String CHAT_TYPE = "minecraft:chat_type";
+
     /** 레지스트리 이름 → 값 클래스(그 클래스의 DIRECT_CODEC 으로 정의를 읽는다). */
     static final Map<String, String> VALUE_CLASSES = Map.of(
+            CHAT_TYPE, "net.minecraft.network.chat.ChatType",
             "minecraft:banner_pattern", "net.minecraft.world.level.block.entity.BannerPattern",
             "minecraft:trim_material", "net.minecraft.world.item.armortrim.TrimMaterial",
             "minecraft:trim_pattern", "net.minecraft.world.item.armortrim.TrimPattern",
             "minecraft:jukebox_song", "net.minecraft.world.item.JukeboxSong",
             "minecraft:worldgen/structure_set", "net.minecraft.world.level.levelgen.structure.StructureSet");
 
-    /** registries() 순서(바닐라 RegistryDataLoader.WORLDGEN_REGISTRIES 의 이 다섯 순서). */
-    static final List<String> ORDER = List.of("minecraft:worldgen/structure_set", "minecraft:trim_pattern", "minecraft:trim_material", "minecraft:banner_pattern", "minecraft:jukebox_song");
+    /** registries() 순서(바닐라 RegistryDataLoader.WORLDGEN_REGISTRIES 의 이 여섯 순서). */
+    static final List<String> ORDER = List.of(CHAT_TYPE, "minecraft:worldgen/structure_set", "minecraft:trim_pattern", "minecraft:trim_material", "minecraft:banner_pattern", "minecraft:jukebox_song");
 
     private static final String WORLDGEN = "minecraft:worldgen/";
     private static final String JUKEBOX_SONG = "minecraft:jukebox_song";
@@ -44,10 +47,12 @@ public final class NmsDataDrivenRegistries {
     /** 만드는 중인 레지스트리(이 클래스 자물쇠 안에서만): 정의가 같은 레지스트리의 다른 항목을 가리키면(구조물 묶음의 떨어뜨리기 규칙) 먼저 읽은 것을 준다. */
     private static final Map<String, Registry<Object>> BUILDING = new java.util.HashMap<>();
 
+    private static boolean hasClass(String name) { return NmsDataDrivenRegistries.class.getClassLoader().getResource(name.replace('.', '/') + ".class") != null; }
+
     /** 그 레지스트리(값 클래스가 없으면 empty). */
     public static Optional<Registry<Object>> registry(String name) {
         String valueClass = VALUE_CLASSES.get(name);
-        if (valueClass == null || !Lib.hasCodec(valueClass) && !name.equals(JUKEBOX_SONG)) return Optional.empty();
+        if (valueClass == null || !Lib.hasCodec(valueClass) && !name.equals(JUKEBOX_SONG) && !(name.equals(CHAT_TYPE) && hasClass(valueClass))) return Optional.empty();
         Furnace server = Furnace.server();
         var regs = server.gameRegistries();
         List<String> ids = name.startsWith(WORLDGEN) ? List.copyOf(regs.worldgen(name).keySet()) : regs.entries(name);
@@ -82,6 +87,7 @@ public final class NmsDataDrivenRegistries {
             for (String id : ids) {
                 var def = name.startsWith(WORLDGEN) ? regs.worldgenJson(name, id) : regs.definitionJson(name, id);
                 // 서버가 바닐라 데이터를 못 읽어 정의 없이 내장 동기화 값만 든 경우(시험 서버 등): 값을 만들 수 없으니 레지스트리가 없는 것으로 둔다
+                if (def.isEmpty() && name.equals(CHAT_TYPE)) def = NmsChatTypes.builtIn(id);   // 바닐라 기본 종류는 서버도 정의를 스스로 안다
                 if (def.isEmpty()) return null;
                 later.put(id, def.get());
             }
@@ -95,7 +101,7 @@ public final class NmsDataDrivenRegistries {
                         var json = com.google.gson.JsonParser.parseString(e.getValue());
                         String other = otherSet(json.getAsJsonObject());
                         if (other != null && later.containsKey(other)) continue;
-                        Object value = codec == null ? NmsJukeboxSongs.read(json.getAsJsonObject())   // 글 코덱이 막혀 있는 동안
+                        Object value = codec == null ? handRead(name, json.getAsJsonObject())   // 글 코덱이 막혀 있는 동안
                                 : codec.parse(ops, json).getOrThrow(m -> new IllegalStateException("Failed to read " + name + " " + e.getKey() + ": " + m));
                         r.add(ResourceLocation.parse(e.getKey()), value);
                         it.remove();
@@ -106,6 +112,10 @@ public final class NmsDataDrivenRegistries {
                 BUILDING.remove(name);
             }
             return r;
+        }
+
+        private static Object handRead(String name, com.google.gson.JsonObject json) {
+            return name.equals(CHAT_TYPE) ? NmsChatTypes.read(json) : NmsJukeboxSongs.read(json);
         }
 
         /** 구조물 묶음 정의가 떨어뜨리기 규칙으로 가리키는 다른 묶음(없으면 null). */
