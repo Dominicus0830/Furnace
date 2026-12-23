@@ -1303,6 +1303,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 else if (edit instanceof EntityEdit.AnimateHurt) sp.animateHurtSelf();
                 else {
                     var c = (EntityEdit.DefaultCall) edit;
+                    if (c.hook() == org.domi.furnace.server.entity.EntityHooks.MOVE && c.args().size() == 4) {   // Entity.move(type, x, y, z)
+                        int type = (Integer) c.args().get(0);   // MoverType: SELF 0, PLAYER 1
+                        sp.motion().pluginMove(sp.currentLevel, (Double) c.args().get(1), (Double) c.args().get(2), (Double) c.args().get(3), type <= 1);
+                        return null;
+                    }
                     if (c.hook() != org.domi.furnace.server.entity.EntityHooks.HURT || !(c.args().get(0) instanceof org.domi.furnace.api.internal.EntityOverrides.Hurt h)) {
                         throw new IllegalArgumentException("a connected player has no default body for hook " + c.hook());
                     }

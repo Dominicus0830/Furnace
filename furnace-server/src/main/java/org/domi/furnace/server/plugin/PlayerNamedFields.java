@@ -66,9 +66,20 @@ public final class PlayerNamedFields {
         put("LivingEntity#lastHurtByMob", p -> BrainValues.uuidOf(p.getLastHurtByMob()), null);
         put("LivingEntity#yHeadRot", Player::headYaw, (p, v) -> p.setHeadYaw((Float) v));
         put("LivingEntity#yHeadRotO", Player::headYawO, (p, v) -> p.setHeadYawO((Float) v));
+        put("LivingEntity#yBodyRot", Player::yBodyRot, (p, v) -> p.setYBodyRot((Float) v));
+        put("LivingEntity#yBodyRotO", Player::yBodyRotO, (p, v) -> p.setYBodyRotO((Float) v));
+        put("LivingEntity#attackAnim", Player::attackAnim, (p, v) -> p.setAttackAnim((Float) v));
+        put("LivingEntity#oAttackAnim", Player::oAttackAnim, (p, v) -> p.setOAttackAnim((Float) v));
         put("Entity#removalReason", p -> !p.isRemoved() ? null : p.vitals().isDeadOrDying() ? "KILLED" : "CHANGED_DIMENSION", (p, v) -> {
             if (v != null) throw new IllegalArgumentException("a connected player is not removed by writing removalReason");
         });
+        // 서버 travel·move 가 마지막으로 낸 충돌
+        put("Entity#horizontalCollision", p -> p.motion().horizontalCollision(),
+                (p, v) -> p.motion().setCollision((Boolean) v, p.motion().verticalCollision(), p.motion().verticalCollisionBelow()));
+        put("Entity#verticalCollision", p -> p.motion().verticalCollision(),
+                (p, v) -> p.motion().setCollision(p.motion().horizontalCollision(), (Boolean) v, p.motion().verticalCollisionBelow()));
+        put("Entity#verticalCollisionBelow", p -> p.motion().verticalCollisionBelow(),
+                (p, v) -> p.motion().setCollision(p.motion().horizontalCollision(), p.motion().verticalCollision(), (Boolean) v));
         put("Entity#wasOnFire", Player::isOnFire, null);
         put("Entity#noPhysics", Player::isSpectator, null);   // Player.tick: noPhysics = isSpectator()
         for (var slot : org.domi.furnace.server.entity.EquipmentSlot.values()) {

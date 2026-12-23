@@ -1940,6 +1940,7 @@ public final class Region {
                     if (m.shadowMoved()) serverTravelEmission(p, m, sx, sy, sz);
                 }
             }
+            p.tickBodyRotation(p.motion().shadowMoved() ? p.motion().shadowX() - p.x() : 0.0, p.motion().shadowMoved() ? p.motion().shadowZ() - p.z() : 0.0);
             // Entity.checkInsideBlocks 의 포털 칸 + baseTick 의 handlePortal(차원을 옮기면 이 region 에서 빠진다)
             if (players.get(p.entityId()) != p) continue;
             if (level != null && checkInsidePortals(p)) { players.remove(p.entityId()); continue; }
