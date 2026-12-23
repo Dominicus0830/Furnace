@@ -175,6 +175,25 @@ public final class PerfRecorder {
         }
     }
 
+    /** 보고서도 콜백도 없이 버린다(Paper stopRecordingMetrics, 그리고 기록 중 다시 시작). 버린 기록의 멈춤 콜백을 돌려준다(없었으면 null). */
+    public synchronized Consumer<Result> discard() {
+        if (!recording) return null;
+        recording = false;
+        sections = null;
+        if (sampler != null) sampler.cancel(false);
+        if (deadline != null) deadline.cancel(false);
+        return onStopped;
+    }
+
+    /** 바닐라 ActiveMetricsRecorder.cancel: 보고서 없이 버리고 멈춤 콜백만 빈 결과로 부른다(부른 스레드에서). */
+    public void cancel() {
+        Consumer<Result> stopped = discard();
+        if (stopped != null) stopped.accept(new Result(0, 0));
+    }
+
+    /** 바닐라 ActiveMetricsRecorder.end: 곧 멈춘다(보고서는 타이머 스레드에서 쓴다). */
+    public void finish() { timer.execute(this::stop); }
+
     public void shutdown() {
         stop();
         if (ownsTimer) timer.shutdownNow();

@@ -249,6 +249,11 @@ public final class NaturalSpawner {
         return cx == (pos.x() >> 4) && cz == (pos.z() >> 4) || level.isNaturalSpawningAllowed(pos.x() >> 4, pos.z() >> 4);
     }
 
+    /** 바닐라 spawnCategoryForPosition(종류, 월드, 자리): 상한 셈 없이 이 자리에서 한 번(디버그 명령·플러그인). 자리를 가진 스레드에서. */
+    public static void spawnCategoryAt(MobCategory cat, ChunkLevel level, Pos at) {
+        spawnCategoryForPosition(cat, level, at.x() >> 4, at.z() >> 4, at, null);
+    }
+
     private static void spawnCategoryForPosition(MobCategory cat, ChunkLevel level, int cx, int cz, Pos start, SpawnState state) {
         int y = start.y();
         int at = level.getBlockState(start);
@@ -280,8 +285,8 @@ public final class NaturalSpawner {
                 var pre = level.gameEvents().preCreatureSpawn(level.dimension(), x, y, z, data.type(), "NATURAL");   // Paper: 자리 검사보다 앞
                 if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.ABORT) return;
                 if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.SKIP) continue;
-                if (!isValidSpawnPositionForType(level, cat, data, pos, distSqr, biome) || !state.canSpawn(data.type(), pos, level, cx, cz)
-                        || !state.filtersAllow(cat, data.type(), level, pos, player)) continue;
+                if (!isValidSpawnPositionForType(level, cat, data, pos, distSqr, biome)
+                        || state != null && (!state.canSpawn(data.type(), pos, level, cx, cz) || !state.filtersAllow(cat, data.type(), level, pos, player))) continue;
                 Mob mob = getMobForSpawn(level, data.type());
                 if (mob == null) return;
                 mob.moveTo(px, y, pz, rnd.nextFloat() * 360.0F, 0.0F);
@@ -290,7 +295,7 @@ public final class NaturalSpawner {
                     spawned++;
                     inCluster++;
                     level.addFreshEntityWithPassengers(mob.spawnReason("NATURAL"));
-                    state.afterSpawn(mob, level, cx, cz);
+                    if (state != null) state.afterSpawn(mob, level, cx, cz);
                     if (spawned >= mob.getMaxSpawnClusterSize()) return;
                     if (mob.isMaxGroupSizeReached(inCluster)) break;
                 }
