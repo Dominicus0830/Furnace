@@ -28,9 +28,12 @@ class FieldBackedPacketTest {
 
     private final ProtocolTable table = new ProtocolTable(() -> null);
 
-    /** 아래 바이트 기대값의 등록 번호는 내장 목록 것이다 — 같은 JVM 에서 먼저 돈 시험이 데이터 팩 목록을 걸어 둔 채 끝났을 수 있다. */
+    /** 바이트 기대값의 등록 번호는 바닐라 표의 것이다 — 앞서 돈 시험이 데이터 팩(paper:raw 등)을 더한 표를 전역 ItemContext 에 남겨도 바닐라 표로. */
     @org.junit.jupiter.api.BeforeEach
-    void builtInRegistries() { org.domi.furnace.server.data.DynamicRegistries.install(null); }
+    void vanillaRegistries() {
+        org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
+                org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt")));
+    }
 
     private byte[] body(FieldBacked p) {
         ByteBuf o = Unpooled.buffer();
