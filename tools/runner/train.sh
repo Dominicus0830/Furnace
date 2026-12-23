@@ -18,7 +18,7 @@ LAPS=$LOGD/laps.tsv                                       # 바퀴마다 한 줄
 # 같은 묶음을 환경 탓(힙·제한시간·네트워크)으로 한 번 더 돌려 보는 표시. 키는 PR 번호들.
 declare -A RETRIED
 # 환경 탓 실패로 보는 글자: PR 잘못이 아니므로 PR 을 빼지 않고 한 번 다시 돈다(수리 3, 12-17~19 단독 실패 19번 중 힙 부족 3).
-INFRA='OutOfMemoryError|Java heap space|GC overhead|단계 제한시간|No space left|Connection reset|Read timed out|Could not (resolve|GET|HEAD)|Gradle daemon disappeared|Daemon.*(crashed|disappeared)'
+INFRA='OutOfMemoryError|Java heap space|GC overhead|단계 제한시간|No space left|Connection reset|Read timed out|Could not (resolve|GET|HEAD)|Gradle daemon disappeared|Daemon.*(crashed|disappeared)|daemon disappeared|daemon has been stopped'   # 12-23 도미니코 허락: 빌드 데몬이 꺼진 실패도 환경 탓(같은 묶음 한 번만 다시)
 api() { curl -s -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
 say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOGD/train.log"; }
 comment() {   # comment <PR> <본문>
