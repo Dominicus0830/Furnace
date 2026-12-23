@@ -243,3 +243,16 @@ ref net.minecraft.world.level.block.state.BlockBehaviour$OffsetType
   NONE
   XZ
   XYZ
+class net.minecraft.world.level.block.AmethystClusterBlock
+  height:F => NmsBlockFields.amethystHeight pure
+  aabbOffset:F => NmsBlockFields.amethystAabbOffset pure
+ref net.minecraft.util.ColorRGBA
+  <init>(I)V
+class net.minecraft.world.level.block.ColoredFallingBlock
+  dustColor:Lnet/minecraft/util/ColorRGBA; => NmsBlockFields.dustColor pure
+class net.minecraft.world.level.block.CandleCakeBlock
+  candleBlock:Lnet/minecraft/world/level/block/CandleBlock; => NmsBlockFields.candleBlock pure
+class net.minecraft.world.level.block.MultifaceBlock
+  canRotate:Z => NmsBlockFields.multifaceTurns pure
+  canMirrorX:Z => NmsBlockFields.multifaceTurns pure
+  canMirrorZ:Z => NmsBlockFields.multifaceTurns pure

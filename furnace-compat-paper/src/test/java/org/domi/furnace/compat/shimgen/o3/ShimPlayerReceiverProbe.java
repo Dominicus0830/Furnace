@@ -94,8 +94,27 @@ public final class ShimPlayerReceiverProbe {
         for (String method : new String[] {"tick", "baseTick", "rideTick", "doTick", "aiStep"}) {
             expect("fake " + method, "ok", fake(method));
         }
+        connectedTicks(p);
         call("kill");   // hurt(genericKill) — 접속 직후 무적을 지난다
         expect("dead", true, p.vitals().isDeadOrDying());
+    }
+
+    /** 접속한 플레이어의 덤 틱: 부를 때마다 그 메서드의 몫만 한 번 더 돈다(tickCount 는 그대로). */
+    private static void connectedTicks(org.domi.furnace.server.entity.Player p) {
+        var speed = org.domi.furnace.server.effect.MobEffect.SPEED;
+        p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(speed, 200));
+        int ticks = p.vitals().tickCount(), strength = p.attackStrengthTicker;
+        call("tick");
+        expect("tick keeps effects", 200, p.vitals().getEffect(speed).duration());
+        call("baseTick");
+        expect("baseTick effect", 199, p.vitals().getEffect(speed).duration());
+        call("aiStep");
+        expect("aiStep keeps effects", 199, p.vitals().getEffect(speed).duration());
+        call("doTick");
+        expect("doTick effect", 198, p.vitals().getEffect(speed).duration());
+        expect("doTick attack strength", strength + 1, p.attackStrengthTicker);
+        call("rideTick");
+        expect("tickCount", ticks, p.vitals().tickCount());
     }
 
     private static Object vec(double x, double y, double z) {

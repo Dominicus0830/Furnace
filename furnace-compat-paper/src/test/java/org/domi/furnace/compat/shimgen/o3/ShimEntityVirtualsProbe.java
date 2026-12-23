@@ -168,7 +168,8 @@ public final class ShimEntityVirtualsProbe {
         check(out, "food after read", 9, sp.getBukkitEntity().getFoodLevel());
         check(out, "enchantment seed after read", 4242, on(() -> FieldRedirects.get$Player$enchantmentSeed(sp)));
         check(out, "fall distance is not part of it", 2.5F, sp.getBukkitEntity().getFallDistance());
-        check(out, "aiStep of a connected player", "UnsupportedNmsCall", thrown(() -> on(() -> { sp.aiStep(); return null; })));
+        // 도미니코 12-23: 접속자의 aiStep 은 Paper 처럼 한 번 더 돈다(ShimPlayerReceiverProbe 가 몫을 잰다)
+        check(out, "aiStep of a connected player", "nothing", thrown(() -> on(() -> { sp.aiStep(); return null; })));
     }
 
     private static void playerFields(List<String> out, ServerPlayer sp) throws Exception {

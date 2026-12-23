@@ -3219,7 +3219,67 @@ public final class Region {
         p.vitals().onServerTravel(dx, dy, dz, m.serverOnGround(), p.sprinting(), p.sneaking(), p.wasTouchingWater, eyeInWater, p.onClimbable ? "climbable" : null);
     }
 
-    private void tickVitals(Player p) {
+    private void vitalsStep(Player p, PlayerVitals.Surroundings s, PlayerVitals.TickParts parts) {
+        boolean removedBefore = p.vitals().removedAfterDeath();
+        p.vitals().tick(s, parts);
+        // LivingEntity.tickDeath: 죽고 20틱 뒤 remove(KILLED) → 차원 레벨 목록에서 빠진다(잠 비율·사라짐·스폰 판정에서 제외)
+        if (!removedBefore && p.vitals().removedAfterDeath()) {
+            p.dropPassengersOnRemoval();   // Entity.setRemoved: 위에 탄 것이 내린다
+            world.playerRemovedFromLevel(p, true);
+            p.worldKnown(null, world.levelServices().gameEvents());
+        }
+    }
+
+    /** 바닐라 Player.tick 의 시간 통계(time_since_rest 는 깨어 있을 때만). */
+    private void awardTimeStats(Player p) {
+        if (p.stats() == null) return;
+        p.awardStat("minecraft:play_time", 1);
+        p.awardStat("minecraft:total_world_time", 1);
+        if (!p.vitals().isDeadOrDying()) p.awardStat("minecraft:time_since_death", 1);
+        if (p.sneaking()) p.awardStat("minecraft:sneak_time", 1);
+        if (!p.isSleeping()) p.awardStat("minecraft:time_since_rest", 1);
+    }
+
+    /**
+     * 플러그인이 접속한 플레이어의 틱 메서드를 직접 불렀을 때의 덤 틱(도미니코 12-23: Paper 처럼 한 번 더). 이 region 의 주인 스레드에서만 부른다.
+     * method: {@code tick}(Paper {@code ServerPlayer#tick}), {@code baseTick}, {@code aiStep}, {@code doTick}(뒤의 둘을 부른 다음의 나머지).
+     * 이동은 여기서 하지 않는다 — {@code aiStep} 의 travel 은 호환 계층이 객체 메서드로 부른다.
+     */
+    public void extraPlayerTick(Player p, String method) {
+        var owned = p.currentLevel;
+        if (players.get(p.entityId()) != p || owned == null) throw new IllegalStateException("the player is not in the world right now");
+        switch (method) {
+            case "tick" -> {
+                p.vitals().tickTimers();
+                p.wardenSpawnTracker().tick();
+                tickCamera(p);
+            }
+            case "baseTick" -> {
+                p.startExtraBaseTick();
+                PlayerVitals.Surroundings s = surroundings(p);
+                if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, owned, s.inWater());
+                vitalsStep(p, s, PlayerVitals.TickParts.BASE);
+            }
+            case "aiStep" -> {
+                p.tickSwing();
+                vitalsStep(p, surroundings(p), PlayerVitals.TickParts.AI_STEP);
+                org.domi.furnace.server.entity.PlayerShoulders.tick(p);
+                org.domi.furnace.server.entity.ElytraFlight.tick(p, owned);
+            }
+            case "doTick" -> {
+                org.domi.furnace.server.entity.PlayerSleeping.tick(p, owned);
+                vitalsStep(p, surroundings(p), PlayerVitals.TickParts.FOOD);
+                awardTimeStats(p);
+                p.tickAttackStrength();
+                p.tickCooldowns();
+                if (world.probe() != null) org.domi.furnace.server.entity.PlayerPose.update(p, owned, world.probe(), blocks);
+                p.tickBodyRotation(0.0, 0.0);
+            }
+            default -> throw new IllegalArgumentException("unknown tick method " + method);
+        }
+    }
+
+    private PlayerVitals.Surroundings surroundings(Player p) {
         PlayerProbe probe = world.probe();
         PlayerVitals.Surroundings s;
         double x = p.x(), y = p.y(), z = p.z();
@@ -3239,28 +3299,20 @@ public final class Region {
                     probe.climbable(blocks, x, y, z), probe.stuckInBlock(blocks, x, y, z, height), world.dimensionType().minY(),
                     inWall, p.inPowderSnowThisTick(), groundNotAir);
         }
+        return s;
+    }
+
+    private void tickVitals(Player p) {
+        PlayerVitals.Surroundings s = surroundings(p);
         if (s.inWater() && !p.wasTouchingWater && p.waterStateKnown && s.chunkLoaded() && level != null) playerWaterSplash(p);
         p.waterStateKnown = s.chunkLoaded();
         p.wasTouchingWater = s.inWater();
         p.onClimbable = s.climbable() != null;
         if (level != null && s.chunkLoaded()) level.raids().tickOmens(p);   // 나쁜 징조·습격 징조(효과 틱 직전)
         if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, level, s.inWater());   // Entity.baseTick 의 불: 물에서 꺼짐·20틱마다 1 피해·용암
-        boolean removedBefore = p.vitals().removedAfterDeath();
-        p.vitals().tick(s);
-        // LivingEntity.tickDeath: 죽고 20틱 뒤 remove(KILLED) → 차원 레벨 목록에서 빠진다(잠 비율·사라짐·스폰 판정에서 제외)
-        if (!removedBefore && p.vitals().removedAfterDeath()) {
-            p.dropPassengersOnRemoval();   // Entity.setRemoved: 위에 탄 것이 내린다
-            world.playerRemovedFromLevel(p, true);
-            p.worldKnown(null, world.levelServices().gameEvents());
-        }
+        vitalsStep(p, s, PlayerVitals.TickParts.FULL);
         p.wardenSpawnTracker().tick();   // ServerPlayer.tick
-        if (p.stats() != null) {   // 바닐라 Player.tick 의 시간 통계(time_since_rest 는 깨어 있을 때만)
-            p.awardStat("minecraft:play_time", 1);
-            p.awardStat("minecraft:total_world_time", 1);
-            if (!p.vitals().isDeadOrDying()) p.awardStat("minecraft:time_since_death", 1);
-            if (p.sneaking()) p.awardStat("minecraft:sneak_time", 1);
-            if (!p.isSleeping()) p.awardStat("minecraft:time_since_rest", 1);
-        }
+        awardTimeStats(p);
         var adv = p.advancements();
         if (adv != null) {
             var v = p.vitals();
