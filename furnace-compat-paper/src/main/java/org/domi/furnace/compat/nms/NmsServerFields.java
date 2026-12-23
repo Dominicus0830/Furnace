@@ -28,12 +28,14 @@ public final class NmsServerFields {
      * 서버는 연결이 닫히면 퇴장 처리(퇴장 이벤트·저장)를 하고 끊긴 이유를 남긴다 — 이유가 있으면 처리된 것이다.
      */
     public static boolean processedDisconnect(ServerCommonPacketListenerImpl self) {
+        if (self.compatOwn()) return false;
         var c = self.furnacePlayer().connection();
         return c != null && c.quitReason() != null;
     }
 
     /** 그 접속의 keep-alive 상태(서버 판정에 쓰는 값). 접속이 이미 없으면 던진다 — Paper 의 칸이 사라진 처리기와 달리 값이 없다. */
     private static org.domi.furnace.api.internal.Internals.KeepAlive keepAlive(ServerCommonPacketListenerImpl self) {
+        if (self.compatOwn()) return self.compatKeepAlive();
         var k = CompatInternals.get().keepAlive(self.furnacePlayer());
         if (k == null) throw new IllegalStateException("no server connection for " + self.furnacePlayer().name());
         return k;
@@ -71,9 +73,13 @@ public final class NmsServerFields {
     public static void keepAliveChallenge(ServerCommonPacketListenerImpl self, long value) { keepAlive(self).challenge(value); }
 
     /** {@code ServerCommonPacketListenerImpl.latency}: 평활한 지연(밀리초) — 탭 목록 지연과 같은 값. */
-    public static int listenerLatency(ServerCommonPacketListenerImpl self) { return self.furnacePlayer().ping(); }
+    public static int listenerLatency(ServerCommonPacketListenerImpl self) { return self.compatOwn() ? self.compatLatency() : self.furnacePlayer().ping(); }
 
     public static void listenerLatency(ServerCommonPacketListenerImpl self, int value) {
+        if (self.compatOwn()) {
+            self.compatLatency(value);
+            return;
+        }
         CompatInternals.get().setLatency(self.furnacePlayer(), value);
     }
 
@@ -331,4 +337,24 @@ public final class NmsServerFields {
 
     private static final java.util.Map<ServerPlayer, net.minecraft.network.chat.RemoteChatSession> CHAT_SESSIONS =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** 떨어진 처리기의 keep-alive 칸: 바닐라 생성자처럼 만든 때를 마지막 보낸 시각으로 시작한다. */
+    public static final class DetachedKeepAlive implements org.domi.furnace.api.internal.Internals.KeepAlive {
+        private volatile long time = net.minecraft.Util.getMillis();
+        private volatile boolean pending;
+        private volatile long challenge;
+        private volatile boolean closed;
+        private volatile long closedTime;
+
+        @Override public long time() { return time; }
+        @Override public void time(long millis) { time = millis; }
+        @Override public boolean pending() { return pending; }
+        @Override public void pending(boolean value) { pending = value; }
+        @Override public long challenge() { return challenge; }
+        @Override public void challenge(long value) { challenge = value; }
+        @Override public boolean closed() { return closed; }
+        @Override public void closed(boolean value) { closed = value; }
+        @Override public long closedTime() { return closedTime; }
+        @Override public void closedTime(long millis) { closedTime = millis; }
+    }
 }
