@@ -41,6 +41,7 @@ class AdapterBoundaryStaticTest {
             Map.entry("org/domi/furnace/server/plugin/ChunkInternalsImpl", "api.internal.ChunkInternals 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/FeatureInternalsImpl", "api.internal.FeatureInternals 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/GeneratorInternalsImpl", "api.internal.GeneratorInternals 서버 쪽 구현(다리)"),
+            Map.entry("org/domi/furnace/server/plugin/LevelInternalsImpl", "api.internal.LevelInternals 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/RegistryInternalsImpl", "api.internal.RegistryInternals 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/ScoreboardInternalsImpl", "api.internal.ScoreboardInternals 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/StatsInternalsImpl", "api.internal.StatsInternals 서버 쪽 구현(다리)"),

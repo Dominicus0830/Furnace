@@ -967,7 +967,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     /** 주인 스레드의 로드된 그 칸 레벨(아니면 null — 소유 스레드가 아니면 ThreadOwnershipException). */
-    private static RegionLevel ownedLevel(org.domi.furnace.api.world.World world, int x, int z, String what) {
+    static RegionLevel ownedLevel(org.domi.furnace.api.world.World world, int x, int z, String what) {
         Region r = ownedLoaded(world, x >> 4, z >> 4, what);
         return r == null || !r.chunkLoaded(new ChunkPos(x >> 4, z >> 4)) ? null : r.level();
     }
@@ -1281,6 +1281,17 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 sp.setRotRaw(t.yRot(), Math.clamp(t.xRot(), -90.0F, 90.0F));
                 return null;
             }
+            // 자리·각도 쓰기: Paper 처럼 서버 값만 바꾼다(클라이언트에는 안 알림 — 다음 이동 패킷을 PlayerMoveValidator 가 이 자리와 견줘 받거나 되돌린다)
+            if (edit instanceof EntityEdit.SetPos || edit instanceof EntityEdit.SetPosRaw || edit instanceof EntityEdit.SetRot
+                    || edit instanceof EntityEdit.SetYHeadRot || edit instanceof EntityEdit.TeleportTo) {
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                if (edit instanceof EntityEdit.SetPos p) sp.setPosRaw(p.x(), p.y(), p.z());
+                else if (edit instanceof EntityEdit.SetPosRaw p) sp.setPosRaw(p.x(), p.y(), p.z());
+                else if (edit instanceof EntityEdit.SetRot r) sp.setRotRaw(r.yRot() != null ? r.yRot() : sp.yaw(), r.xRot() != null ? r.xRot() : sp.pitch());
+                else if (edit instanceof EntityEdit.TeleportTo t) sp.teleportTo(t.x(), t.y(), t.z());   // Paper ServerPlayer.teleportTo: 클라이언트 보정
+                // SetYHeadRot: 플레이어 머리 각도는 몸 각도를 그대로 쓰는 값이라 따로 둘 칸이 없다(Paper 도 다음 틱에 yRot 로 덮는다)
+                return null;
+            }
             if (edit instanceof EntityEdit.StartRiding || edit instanceof EntityEdit.StopRiding || edit instanceof EntityEdit.EjectPassengers) {   // 바닐라 탑승 3종(서버 엔티티의 같은 조작)
                 var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 if (edit instanceof EntityEdit.StartRiding r) {
@@ -1317,6 +1328,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
             if (edit instanceof EntityEdit.SetNamedField f) {
                 var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 PlayerNamedFields.write(sp, f.key(), f.value() instanceof org.domi.furnace.api.internal.EntityOverrides.Hurt h ? damageSourceOf(sp.currentLevel, h) : f.value());
+                return null;
+            }
+            if (edit instanceof EntityEdit.SetFlag || edit instanceof EntityEdit.SetDataFlag || edit instanceof EntityEdit.SetTicksFrozen || edit instanceof EntityOp.SetData) {
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                if (edit instanceof EntityEdit.SetFlag f) playerFlag(sp, f);
+                else if (edit instanceof EntityEdit.SetDataFlag f) playerDataFlag(sp, f);
+                else if (edit instanceof EntityEdit.SetTicksFrozen t) sp.vitals().setTicksFrozen(t.ticks());
+                else return playerData(sp, (EntityOp.SetData) edit);
                 return null;
             }
             if (edit instanceof EntityEdit.SaveAdditional) {
@@ -1654,6 +1673,80 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
         }
         return null;
+    }
+
+    // ------------------------------------------------------------------ 접속한 플레이어의 데이터 칸·깃발 쓰기
+    // 서버 플레이어는 칸 객체 없이 제 상태에서 칸을 만들어 보내므로 그 칸이 비추는 상태를 바꾼다(다음 틱에 나간다). 비추는 상태가 없는 칸은 거절.
+
+    private static final int BIT_FIRE = 1, BIT_SHIFT = 2, BIT_SPRINT = 8, BIT_SWIM = 0x10, BIT_INVISIBLE = 0x20, BIT_GLOW = 0x40, BIT_GLIDE = 0x80;
+
+    private static void playerFlag(org.domi.furnace.server.entity.Player p, EntityEdit.SetFlag f) {
+        switch (f.flag()) {
+            case INVISIBLE -> p.vitals().setPersistentInvisibility(f.value());
+            case GLOWING_TAG -> p.setGlowingTag(f.value());
+            case ON_GROUND -> p.applyRotation(p.yaw(), p.pitch(), f.value());   // 바닐라처럼 다음 이동 패킷이 덮는다
+            default -> throw new IllegalArgumentException("a connected player has no state behind " + f.flag());
+        }
+    }
+
+    /** 바이트 칸의 깃발 하나 — 0번(공유 깃발)만. */
+    private static void playerDataFlag(org.domi.furnace.server.entity.Player p, EntityEdit.SetDataFlag f) {
+        if (f.index() != 0) throw noPlayerSlot(f.index());
+        int now = p.sharedFlags() & 0xFF;
+        playerShared(p, now, f.value() ? now | f.mask() : now & ~f.mask());
+    }
+
+    /** 돌려줌: 바뀌었는가. */
+    private static boolean playerData(org.domi.furnace.server.entity.Player p, EntityOp.SetData d) {
+        Object v = d.value().asObject();
+        switch (d.index()) {
+            case 0 -> {
+                int now = p.sharedFlags() & 0xFF, next = (Byte) v & 0xFF;
+                playerShared(p, now, next);
+                return now != next;
+            }
+            case 1 -> {
+                int before = p.vitals().air();
+                p.vitals().changeAir((Integer) v);
+                return before != (Integer) v;
+            }
+            case 7 -> {
+                int before = p.vitals().ticksFrozen();
+                p.vitals().setTicksFrozen((Integer) v);
+                return before != (Integer) v;
+            }
+            case 12 -> {
+                int before = p.arrowCount();
+                p.setArrowCount((Integer) v);
+                return before != (Integer) v;
+            }
+            case 13 -> {
+                int before = p.stingerCount();
+                p.setStingerCount((Integer) v);
+                return before != (Integer) v;
+            }
+            case 15 -> {
+                float before = p.vitals().absorption();
+                p.vitals().setAbsorption((Float) v);
+                return before != p.vitals().absorption();
+            }
+            default -> throw noPlayerSlot(d.index());
+        }
+    }
+
+    private static void playerShared(org.domi.furnace.server.entity.Player p, int now, int next) {
+        int changed = now ^ next;
+        if ((changed & BIT_FIRE) != 0) throw new IllegalArgumentException("the on-fire flag of a connected player follows its fire ticks (set them instead)");
+        if ((changed & BIT_SHIFT) != 0) p.sneaking((next & BIT_SHIFT) != 0);
+        if ((changed & BIT_SPRINT) != 0) p.sprinting((next & BIT_SPRINT) != 0);
+        if ((changed & BIT_SWIM) != 0) p.swimming = (next & BIT_SWIM) != 0;
+        if ((changed & BIT_INVISIBLE) != 0) p.vitals().setPersistentInvisibility((next & BIT_INVISIBLE) != 0);
+        if ((changed & BIT_GLOW) != 0) p.setGlowingTag((next & BIT_GLOW) != 0);
+        if ((changed & BIT_GLIDE) != 0) p.setFallFlying((next & BIT_GLIDE) != 0);
+    }
+
+    private static IllegalArgumentException noPlayerSlot(int index) {
+        return new IllegalArgumentException("data slot " + index + " of a connected player cannot be written");
     }
 
     @Override

@@ -54,6 +54,18 @@ public final class NmsLevelStorages {
                 : net.minecraft.world.level.storage.LevelStorageSource.getStorageFolder(levelFolder, access.dimensionType).resolve(FOLDERS[kind]);
     }
 
+    /** 디스크에 저장된 그 청크의 데이터(없으면 빈 것). 읽을 때까지 기다린다(Paper RegionFileIOThread.loadData 와 같은 규칙). */
+    public static net.minecraft.nbt.CompoundTag storedChunkTag(ServerLevel level, ChunkPos pos) {
+        try {
+            var tag = ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.loadData(level, pos.x, pos.z,
+                    ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA,
+                    ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.getIOBlockingPriorityForCurrentThread());
+            return tag == null ? new net.minecraft.nbt.CompoundTag() : tag;
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     /** 저장소가 무엇의 것인지(바닐라: 저장 손잡이의 레벨 이름·차원 키·종류). */
     public static RegionStorageInfo info(ServerLevel level, String type) {
         var access = level.convertable;

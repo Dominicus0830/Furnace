@@ -30,6 +30,7 @@ public final class InternalsImpl implements Internals {
     private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
 
     private final ChunkInternalsImpl chunks;
+    private final LevelInternalsImpl levels;
     private final BlockStateInternalsImpl blockStates = new BlockStateInternalsImpl();
     private final PacketCodecInternalsImpl packetCodec;
 
@@ -39,6 +40,7 @@ public final class InternalsImpl implements Internals {
     InternalsImpl(PluginHost host) {
         this.host = host;
         this.chunks = new ChunkInternalsImpl(host);
+        this.levels = new LevelInternalsImpl(host);
         this.scoreboards = new ScoreboardInternalsImpl(host);
         this.stats = new StatsInternalsImpl(host);
         this.chat = new ChatInternalsImpl(host);
@@ -827,6 +829,9 @@ public final class InternalsImpl implements Internals {
 
     @Override
     public org.domi.furnace.api.internal.GeneratorInternals generators() { return generators; }
+
+    @Override
+    public org.domi.furnace.api.internal.LevelInternals levels() { return levels; }
 
     @Override
     public ChatInternalsImpl chat() { return chat; }

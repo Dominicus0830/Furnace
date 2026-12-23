@@ -67,6 +67,8 @@ class net.minecraft.network.protocol.common.ClientboundDisconnectPacket
 class net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 # 진동 입자 목적지 형식(2026-12-22 패킷 코덱) — Paper 껍데기가 이긴다
 ref net.minecraft.world.level.gameevent.PositionSource
+  getPosition
+  getType
 ref net.minecraft.network.chat.PlayerChatMessage
   signedContent
 # 채팅 서명(2026-12-23): 서버 값을 보는 하위 클래스(NmsChatSigning)의 상위

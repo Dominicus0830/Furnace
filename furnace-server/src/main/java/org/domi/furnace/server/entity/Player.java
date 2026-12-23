@@ -55,6 +55,15 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         lastHurtByPlayerTime = 100;
     }
 
+    /** 바닐라 setLastHurtByPlayer: 플레이어 기록만 바꾸고 100 틱(몹 기록은 그대로). */
+    public void setLastHurtByPlayerOnly(Player p) {
+        lastHurtByPlayer = p;
+        lastHurtByPlayerTime = 100;
+    }
+
+    /** 바닐라 discardFriction. 플레이어의 이동은 클라이언트가 정해 서버 물리에는 쓰이지 않고, 플러그인이 쓴 값을 든다. */
+    public volatile boolean discardFriction;
+
     /** 마지막으로 때린 플레이어(없으면 null). */
     public Player lastHurtByPlayer() { return lastHurtByPlayer; }
 

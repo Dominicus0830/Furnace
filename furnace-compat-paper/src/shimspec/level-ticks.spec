@@ -11,3 +11,58 @@ ref net.minecraft.world.ticks.ScheduledTick
   pos()Lnet/minecraft/core/BlockPos;
   triggerTick()J
   priority()Lnet/minecraft/world/ticks/TickPriority;
+  <init>(Ljava/lang/Object;Lnet/minecraft/core/BlockPos;JLnet/minecraft/world/ticks/TickPriority;J)V
+# 청크마다의 예약 틱(LevelChunk.getBlockTicks·getFluidTicks, 2026-12-23) — 로드된 청크는 서버 큐의 보기(NmsChunkTicks), 저장된 청크는 Paper 몸통 그대로
+ref net.minecraft.world.ticks.LevelChunkTicks
+  <init>()V
+  <init>(Ljava/util/List;)V
+  schedule
+  setOnTickAdded
+  peek
+  poll
+  hasScheduledTick
+  removeIf
+  getAll
+  count
+  save(JLjava/util/function/Function;)Lnet/minecraft/nbt/ListTag;
+  unpack
+  load
+# 게임 이벤트 듣는 이(LevelChunk.getListenerRegistry, 2026-12-23) — 서버 구역 목록의 보기(NmsGameEventRegistry)
+ref net.minecraft.world.level.gameevent.GameEventListenerRegistry
+  isEmpty
+  register
+  unregister
+  visitInRangeListeners
+ref net.minecraft.world.level.gameevent.GameEventListenerRegistry$ListenerVisitor
+  visit
+class net.minecraft.world.level.gameevent.GameEventListener
+  getListenerSource
+  getListenerRadius
+  handleGameEvent
+  getDeliveryMode -> @hand pure
+ref net.minecraft.world.level.gameevent.GameEventListener$DeliveryMode
+  UNSPECIFIED
+  BY_DISTANCE
+# 빛 엔진 한 층(2026-12-23) — 플러그인이 직접 만든 엔진이 쥐는 형식들
+class net.minecraft.world.level.lighting.LightEngine
+ref net.minecraft.world.level.lighting.DataLayerStorageMap
+ref net.minecraft.world.level.lighting.LayerLightSectionStorage
+# 예약 함수(PrimaryLevelData.getScheduledEvents, 2026-12-23) — 서버 큐의 보기(NmsScheduledEvents)
+ref net.minecraft.world.level.timers.TimerQueue
+  <init>(Lnet/minecraft/world/level/timers/TimerCallbacks;)V
+  schedule
+  remove
+  getEventsIds
+  store
+  tick
+ref net.minecraft.world.level.timers.TimerCallbacks
+  SERVER_CALLBACKS
+  serialize
+  deserialize
+ref net.minecraft.world.level.timers.TimerCallback
+ref net.minecraft.world.level.border.WorldBorder$Settings
+  <init>(Lnet/minecraft/world/level/border/WorldBorder;)V
+# 포털 찾기(ServerLevel.getPortalForcer, 2026-12-23) — Paper 몸통이 관심 지점·블록을 레벨로 읽는다
+ref net.minecraft.world.level.portal.PortalForcer
+  <init>
+ref net.minecraft.world.level.gameevent.PositionSourceType
