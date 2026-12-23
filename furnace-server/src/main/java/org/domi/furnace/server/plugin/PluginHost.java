@@ -685,6 +685,12 @@ public final class PluginHost implements Furnace {
 
     private volatile OnlineSnapshot onlineSnapshot;
 
+    /** 지금 접속자 배열의 것이 아닌 목록을 놓는다({@code ServerCore#dropStaleRoster}). */
+    public void dropStaleOnlineSnapshot() {
+        OnlineSnapshot s = onlineSnapshot;
+        if (s != null && s.source != core.world().onlineArray()) onlineSnapshot = null;
+    }
+
     /**
      * 접속 중(끊기지 않은) 플레이어, 서버 접속 순(Paper getOnlinePlayers 와 같다 — 리스폰한 플레이어는 끝으로).
      *

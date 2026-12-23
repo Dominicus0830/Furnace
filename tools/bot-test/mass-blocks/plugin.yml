@@ -1,0 +1,5 @@
+name: MassBench
+version: 1
+main: b.MassBench
+api-version: '1.21'
+softdepend: [WorldEdit, FastAsyncWorldEdit]

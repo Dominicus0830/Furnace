@@ -31,3 +31,7 @@
 ## 남은 확인
 - Paper 실제 jar 와 `tick`·`travel`·`aiStep` 횟수·차례를 견주는 일(러너).
 - `jumpFromGround` 를 플레이어에게 직접 부르는 길(지금 `LivingEntity` 몸통 그대로).
+
+## 5단계(행동 입구) 진행
+- `hurt`: 객체가 재정의했으면 서버의 모든 피해 입구(`PlayerVitals#hurt`)가 무적·난이도 확인 전에 객체를 먼저 부른다. `super.hurt` 는 서버 피해를 한 번 돈다. 재정의가 `false` 를 돌려주고 `super` 를 안 부르면 피해도 넉백도 없다.
+- `knockback(세기, dx, dz, 공격자, 까닭)`: 객체가 재정의했으면 서버 넉백이 객체를 부른다. `super.knockback` 은 객체 위에서 Paper 몸통(이벤트 포함)이 돈다.

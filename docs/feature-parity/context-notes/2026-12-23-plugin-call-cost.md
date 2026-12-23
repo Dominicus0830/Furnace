@@ -93,3 +93,38 @@ API → 서버 쪽은 같은 아이템이라도 넣을 때마다·견줄 때마�
 | `Material.values()` | 5,330 | 30,742 · 57,074 | 1,363 | 22KB → 6KB |
 
 **버린 후보**: `updateCommands`(1.5~4ms)는 접속·권한 변경 때 한 번뿐이다. `Block#getBreakSpeed`(약 1.5~3µs)와 `getTileEntities`(약 40µs, Paper 37µs)는 자주 부르는 곳이 없거나 Paper 와 같다.
+
+## 5. 플러그인 처리기를 거치는 패킷
+
+ViaVersion·TAB 처럼 접속의 netty 파이프라인에 처리기를 다는 플러그인이 있으면 보내는 패킷마다 풀기 → shim → 처리기 → 되돌려 견주기 → 바이트를 거친다.
+
+- 바이트 비교(`WireLink#unchanged`)는 `ByteBufUtil.equals` 대신 NIO 버퍼 비교(벡터 명령)를 쓴다. 고치기 전 네트워크 스레드 표본의 3분의 1이 여기였다.
+- 같은 이동 패킷이 보는 플레이어 수만큼 나간다 → 푼 값을 네트워크 스레드마다 256칸에 기억한다. **내용이 기본형뿐인 레코드만**이다(아이템·메타데이터는 만든 뒤 바뀔 수 있다).
+- 필드가 숫자·글·enum 뿐인 shim 은 처리기를 지난 뒤 값이 그대로인지만 보면 된다(`PipelineTap#plainValues`). 처리기가 같은 객체의 필드를 리플렉션으로 고치는 일이 흔하므로
+  **객체가 같다는 것만으로 넘기면 안 된다**(`editingNumbersInsideTheSamePacketObjectReachesTheClient`).
+- `PacketStruct` 는 맵 대신 배열 둘로 든다. 색 글자(`#RRGGBB`)는 `String.format` 없이 만든다.
+- 접속한 플레이어에게 `isCustomNameVisible`·`isSilent`·`hasGravity` 를 물으면 "지원하지 않는 기능" 예외였다. CoreProtect 가 플레이어가 죽을 때마다 여기서 실패했다 → 실제 값을 준다.
+
+## 6. 명령 목록 보내기
+
+되살아나거나 차원을 옮길 때마다 명령 목록을 region 스레드에서 만들고, 이벤트를 받는 플러그인이 있으면 다른 스레드의 처리기까지 기다렸다(플러그인 14개에서 한 번에 약 20ms).
+이제 Paper 처럼 별도 스레드에서 만들고 이벤트만 전역 스레드에서 부른다. `PlayerCommandSendEvent` 는 언제나 전역 스레드다(전에는 region 틱에서 시킨 때만 그 region 스레드).
+두 스레드가 만들므로 나중에 시작한 목록이 이미 나갔으면 앞의 것은 버린다(`Player#sendCommandTree`).
+
+플러그인 14개(EssentialsX·LuckPerms·WorldEdit·WorldGuard·GriefPrevention·TAB·ViaVersion·CoreProtect 등)와 움직이고 캐고 놓고 말하는 봇 15명, 150초 데운 뒤 40초. 컨테이너가 시간대에 따라 1.4배쯤
+느려져서 **같은 시간대에 잰 값끼리만** 견준다. 단위는 1초에 쓴 CPU ms.
+
+| 20:00~20:16 UTC | 전체 | 네트워크 스레드 | 게임 스레드 | 틱 P50 · P95 |
+|---|---|---|---|---|
+| 5절 고치기 전 | 2,013 | 562 | 228 | 6.6 · 15.5ms |
+| 5절만 | 1,818 | 362 | 205 | 6.5 · 32.8ms |
+| 5·6절 + 청크 좌표 표(다른 PR) | 1,802 | 353 | 204 | 6.6 · 15.5ms |
+| Paper | 1,646 | 261 | 268 | 4.0 · 8.7ms |
+
+틱 P95 는 표본이 100틱뿐이라 실행마다 13~33ms 로 흔들린다 — 이 표로는 6절의 효과를 말할 수 없다. 표본으로는 게임 스레드의 명령 목록 몫이 262 중 19에서 0이 됐다.
+
+**고칠 것이 없던 것**(ns, Paper · Furnace): 예약 작업 2만 개를 매 틱 돌리기 하나당 272 · 583, 등록 1,234 · 2,446, 취소 42,151 · 339. `hasPermission` 25~105 · 171~233,
+`getEffectivePermissions` 1,398 · 515, 명령 이름 탭 완성 42,307 · 1,953, 인자 탭 완성 104 · 681, 명령 실행 101 · 71. 켜는 시간은 플러그인 14개에서 Paper 34~49초, Furnace 24~29초(호환 껍데기를 새로 만드는
+첫 실행은 53~58초).
+
+**남은 차이**(부를 때마다 몇 µs 라 이번에는 두었다): `Inventory#contains` 477 · 6,429, `getContents` 575 · 4,158, `ItemStack#serialize` 1,063 · 19,717, `Entity#setVelocity` 27 · 4,454(바로 패킷을 보내는 값 포함).

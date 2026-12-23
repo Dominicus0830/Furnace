@@ -154,6 +154,59 @@ class CommandRegionDrainTest {
         assertTrue(ratio < 0.75, "commands.region-drain=false 면 예전처럼 접근 한 줄이 한 틱씩 걸린다(약 1/3): " + ratio);
     }
 
+    // ---------------------------------------------------------------- 짧은 작업을 그 자리에서(Regionizer.runIdleNow)
+
+    @Test
+    void shortCommandWorkRunsOnTheGlobalThreadWhenTheRegionIsIdle() throws Exception {
+        boolean here = false;
+        for (int i = 0; i < 200 && !here; i++) {   // region 이 틱 중이면 예전처럼 보낸다 — 쉬는 때를 만날 때까지
+            var ran = new java.util.concurrent.CompletableFuture<Boolean>();
+            sched.global().execute(() -> {
+                Thread global = Thread.currentThread();
+                CommandDrainGate.newGlobalTick();
+                CommandDrainGate.inCommandScope(() -> core.world().runAtNowIfIdle(0, 0, r -> ran.complete(Thread.currentThread() == global && r.isOwnerThread())));
+            });
+            here = ran.get(10, TimeUnit.SECONDS);
+        }
+        assertTrue(here, "쉬는 region 의 짧은 작업은 전역 스레드가 region 을 쥐고 바로 돈다");
+        assertNull(core.world().regionizer().ownedByCurrentThread());
+        assertEquals(1, run("setblock 0 70 0 minecraft:gold_block").result(), "돌려준 뒤에도 region 이 보통으로 돈다");
+    }
+
+    @Test
+    void shortCommandWorkNeverOvertakesWorkSentEarlier() throws Exception {
+        for (int i = 0; i < 200; i++) {
+            List<Integer> order = java.util.Collections.synchronizedList(new ArrayList<>());
+            var done = new java.util.concurrent.CompletableFuture<Void>();
+            sched.global().execute(() -> {
+                CommandDrainGate.newGlobalTick();
+                CommandDrainGate.inCommandScope(() -> {
+                    core.world().runAt(0, 0, r -> order.add(1));
+                    core.world().runAtNowIfIdle(0, 0, r -> {
+                        order.add(2);
+                        done.complete(null);
+                    });
+                });
+            });
+            done.get(10, TimeUnit.SECONDS);
+            assertEquals(List.of(1, 2), order);
+        }
+    }
+
+    @Test
+    void longSetblockFunctionLeavesTheSameBlocks() throws Exception {
+        List<String> lines = new ArrayList<>();
+        for (int i = 0; i < 3000; i++) lines.add("setblock " + (i & 15) + " " + (70 + (i >> 8)) + " " + (i >> 4 & 15) + " minecraft:" + (i % 3 == 0 ? "stone" : "dirt"));
+        lines.add("execute store result score #last o if block 7 81 11 minecraft:dirt");
+        fn("many", lines.toArray(String[]::new));
+        load();
+        run("function t:many");   // return 이 없는 함수라 결과값은 없다
+        assertEquals(1, score("#last"), "마지막 줄은 앞의 setblock 이 모두 끝난 뒤 돈다");
+        for (int i = 0; i < 3000; i += 97) {
+            assertTrue(run("execute if block " + (i & 15) + " " + (70 + (i >> 8)) + " " + (i >> 4 & 15) + " minecraft:" + (i % 3 == 0 ? "stone" : "dirt")).success());
+        }
+    }
+
     // ---------------------------------------------------------------- 결과 동일성
 
     private static final String[] ORDER_SENSITIVE = {

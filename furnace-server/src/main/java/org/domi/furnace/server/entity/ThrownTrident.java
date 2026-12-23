@@ -16,6 +16,7 @@ public class ThrownTrident extends AbstractArrow {
     public ThrownTrident(ChunkLevel level, int id) {
         super(EntityType.TRIDENT, level, id);
         setSoundEvent("item.trident.hit_ground");
+        setBaseDamage(8.0);   // Paper: 삼지창 기본 피해
     }
 
     public ThrownTrident(ChunkLevel level, int id, Targetable owner, ItemStack stack) {
@@ -85,7 +86,7 @@ public class ThrownTrident extends AbstractArrow {
     @Override
     protected void onHitEntity(Hit hit) {
         Targetable target = hit.target();
-        float damage = 8.0F + impalingBonus(target);
+        float damage = (float) getBaseDamage() + impalingBonus(target);   // Paper: 기본 8.0, 플러그인 setDamage 가 바꾼다
         Targetable owner = getOwner();
         Damage dmg = new Damage("trident", false, false, false);
         dealtDamage = true;

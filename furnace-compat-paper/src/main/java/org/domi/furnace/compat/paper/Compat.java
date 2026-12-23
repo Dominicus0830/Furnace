@@ -86,15 +86,6 @@ public final class Compat {
                 entities.remove(r.key, r);
             }
         }
-        /**
-         * Entity#getLastDamageCause 의 값(엔티티 UUID → 마지막으로 취소되지 않은 피해 이벤트). 감싸개는 약한 참조라 거두어지므로 따로 둔다.
-         * 죽어 사라진 엔티티의 칸이 쌓이지 않게 가장 오래된 것부터 버리는 상한이 있다.
-         */
-        final java.util.Map<UUID, org.bukkit.event.entity.EntityDamageEvent> lastDamage = java.util.Collections.synchronizedMap(
-                new java.util.LinkedHashMap<>() {
-                    @Override
-                    protected boolean removeEldestEntry(java.util.Map.Entry<UUID, org.bukkit.event.entity.EntityDamageEvent> eldest) { return size() > 8192; }
-                });
         /** Bukkit 메타데이터(메모리에만, 서버마다 따로 — Paper 처럼 엔티티는 UUID·플레이어는 이름·월드는 UID·블록은 칸으로 가른다). */
         final org.bukkit.craftbukkit.metadata.EntityMetadataStore entityMetadata = new org.bukkit.craftbukkit.metadata.EntityMetadataStore();
         final org.bukkit.craftbukkit.metadata.PlayerMetadataStore playerMetadata = new org.bukkit.craftbukkit.metadata.PlayerMetadataStore();
@@ -222,8 +213,15 @@ public final class Compat {
         State s = state;
         if (s == null || s.furnace != server) return;
         LegacyScheduler sc = s.scheduler;
-        if (sc == null) return;
-        sc.awaitAsyncWorkers(plugins, maxMillis);
+        if (sc != null) sc.awaitAsyncWorkers(plugins, maxMillis);
+        // Paper CraftServer.reload 처럼 메타데이터를 뗀다 — 값이 그 플러그인의 객체면 약한 표여도 옛 클래스로더가 영영 남는다
+        for (var p : plugins) {
+            if (!(p instanceof BukkitPluginAdapter a) || a.javaPlugin() == null) continue;
+            s.entityMetadata.removeAll(a.javaPlugin());
+            s.playerMetadata.removeAll(a.javaPlugin());
+            s.worldMetadata.removeAll(a.javaPlugin());
+            s.blockMetadata.removeAll(a.javaPlugin());
+        }
     }
 
     /** 호환 모듈 전용 — 지금 떠 있는 Furnace 서버. */
@@ -255,15 +253,6 @@ public final class Compat {
 
     /** 지금 서버의 엔티티 메타데이터(CraftServer#getEntityMetadata). */
     public static org.bukkit.craftbukkit.metadata.EntityMetadataStore entityMetadata() { return state().entityMetadata; }
-
-    /** Entity#getLastDamageCause 의 저장 칸(없으면 null). */
-    public static org.bukkit.event.entity.EntityDamageEvent lastDamageCause(UUID entity) { return state().lastDamage.get(entity); }
-
-    /** Entity#setLastDamageCause — null 이면 지운다. */
-    public static void lastDamageCause(UUID entity, org.bukkit.event.entity.EntityDamageEvent event) {
-        if (event == null) state().lastDamage.remove(entity);
-        else state().lastDamage.put(entity, event);
-    }
 
     /** 지금 서버의 플레이어 메타데이터(CraftServer#getPlayerMetadata). */
     public static org.bukkit.craftbukkit.metadata.PlayerMetadataStore playerMetadata() { return state().playerMetadata; }

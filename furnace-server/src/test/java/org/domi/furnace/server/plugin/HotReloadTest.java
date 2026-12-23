@@ -278,6 +278,65 @@ class HotReloadTest {
         assertNull(ref.get(), "서버 쪽에 옛 플러그인 클래스를 붙잡는 참조가 남으면 안 된다");
     }
 
+    /** 한참 뒤에 돌 작업을 걸어 둔 채 다시 읽어도 옛 플러그인이 그 작업의 차례까지 남지 않는다. */
+    @Test
+    void longDelayedTasksDoNotKeepOldClassLoader() throws Exception {
+        String src = """
+                package hot;
+                public final class Main extends org.domi.furnace.api.plugin.FurnacePlugin {
+                    @Override public void onEnable() {
+                        var s = server().scheduler().global();
+                        s.executeDelayed(() -> name(), 1_000_000);
+                        s.runLater(() -> name(), 1_000_000);
+                        s.runAtFixedRate(() -> name(), 1_000_000, 1_000_000);
+                        tasks().runGlobal(() -> name(), 1_000_000);
+                        tasks().runGlobalRepeating(() -> name(), 1_000_000, 1_000_000);
+                        s.runLater(() -> name(), 1_000_000).cancel();
+                    }
+                }
+                """;
+        pluginJar("hot.jar", "name: Hot\nversion: 1\nmain: hot.Main\n", Map.of("hot/Main.java", src), List.of());
+        start(DEV);
+        WeakReference<ClassLoader> ref = new WeakReference<>(host.plugins().plugin("Hot").getClass().getClassLoader());
+        reload("Hot");
+        for (int i = 0; i < 40 && ref.get() != null; i++) {
+            System.gc();
+            Thread.sleep(50);
+        }
+        assertNull(ref.get(), "대기열의 작업이 옛 플러그인을 붙잡고 있다");
+    }
+
+    /** 플러그인 코드가 부른 자리에서 태어난 오래 사는 스레드(서버·JDK 의 풀)가 옛 플러그인을 붙잡지 않는다. */
+    @Test
+    void threadsBornUnderPluginCodeDoNotKeepOldClassLoader() throws Exception {
+        String src = """
+                package hot;
+                public final class Main extends org.domi.furnace.api.plugin.FurnacePlugin {
+                    @Override public void onEnable() {
+                        ((java.util.concurrent.ThreadPoolExecutor) System.getProperties().get("hotreload.pool")).prestartAllCoreThreads();
+                        if (getClass().getProtectionDomain().getCodeSource().getLocation() == null) throw new IllegalStateException("no code source");
+                    }
+                }
+                """;
+        var pool = new java.util.concurrent.ThreadPoolExecutor(1, 1, 1, TimeUnit.HOURS, new java.util.concurrent.LinkedBlockingQueue<>());
+        System.getProperties().put("hotreload.pool", pool);
+        try {
+            pluginJar("hot.jar", "name: Hot\nversion: 1\nmain: hot.Main\n", Map.of("hot/Main.java", src), List.of());
+            start(DEV);
+            assertEquals(1, pool.getPoolSize());
+            WeakReference<ClassLoader> ref = new WeakReference<>(host.plugins().plugin("Hot").getClass().getClassLoader());
+            reload("Hot");
+            for (int i = 0; i < 40 && ref.get() != null; i++) {
+                System.gc();
+                Thread.sleep(50);
+            }
+            assertNull(ref.get(), "풀 스레드가 옛 플러그인을 붙잡고 있다");
+        } finally {
+            System.getProperties().remove("hotreload.pool");
+            pool.shutdownNow();
+        }
+    }
+
     @Test
     void dependentsAreReloadedTooButOthersAreNot() throws Exception {
         Path hot = hotJar("v1");

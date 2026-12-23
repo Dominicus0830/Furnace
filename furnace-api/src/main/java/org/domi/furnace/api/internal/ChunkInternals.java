@@ -372,6 +372,18 @@ public interface ChunkInternals {
      */
     int blockEffectNow(World world, int kind, int x, int y, int z, int a, int b, int c, long other);
 
+    /**
+     * 그 조각이 상태 a 에는 아무 일도 하지 않는가(이웃 갱신에 반응 없는 블록에 보낸 이웃 갱신) — 부르는 쪽이 맞춤 지점까지 건너뛴다. 아무 스레드.
+     */
+    default boolean blockEffectInert(int kind, int a) { return false; }
+
+    /**
+     * 이 스레드가 이미 가진 region 에 올라온 청크들의 shim 을 한 번에: (chunkX+dx, chunkZ+dz), dx·dz = -radius..radius 를 z 먼저 순서로 out 에 넣는다(붙은 shim 이
+     * 없으면 null). 돌려주는 값은 이 길로 답하지 못한 칸(다른 region 이거나 안 올라온 청크)의 비트. 가운데 청크부터 답하지 못하면 -1 — 부르는 쪽이
+     * {@link #isLoaded}·{@link #ownsChunk}·{@link #chunkShim} 으로 간다.
+     */
+    default int ownedChunkShims(World world, int chunkX, int chunkZ, int radius, Object[] out) { return -1; }
+
     /** 관심 지점 조회의 종류({@link #poiQueryNow}): 반경 안 기록 목록. */
     int POI_RANGE = 0, POI_SQUARE = 1, POI_CHUNK = 2, POI_TAKE = 3, POI_RELEASE = 4, POI_EXISTS = 5, POI_TYPE = 6, POI_FREE_TICKETS = 7, POI_SECTIONS_TO_VILLAGE = 8;
 

@@ -101,14 +101,25 @@ public final class EntityOps {
     /** 그 좌표 청크의 주인 region 에서 task 를 돌리고 결과(오류 포함)를 future 로 돌려준다. 메시지는 이 안에서 보내지 말고 PostMessages 에 모은다. */
     public static <T> CompletableFuture<T> atRegion(org.domi.furnace.server.world.World world, double blockX, double blockZ, RegionTask<T> task) {
         CompletableFuture<T> f = new CompletableFuture<>();
-        world.runAt(blockX, blockZ, region -> {
+        world.runAt(blockX, blockZ, completing(f, task));
+        return f;
+    }
+
+    /** {@link #atRegion} 과 같되 짧은 작업(칸 몇 개)용: 그 region 이 쉬고 있으면 보내지 않고 이 스레드에서 돌려 이미 끝난 future 를 준다. */
+    public static <T> CompletableFuture<T> atRegionQuick(org.domi.furnace.server.world.World world, double blockX, double blockZ, RegionTask<T> task) {
+        CompletableFuture<T> f = new CompletableFuture<>();
+        world.runAtNowIfIdle(blockX, blockZ, completing(f, task));
+        return f;
+    }
+
+    private static <T> java.util.function.Consumer<org.domi.furnace.server.world.Region> completing(CompletableFuture<T> f, RegionTask<T> task) {
+        return region -> {
             try {
                 f.complete(task.run(region));
             } catch (Throwable t) {
                 f.completeExceptionally(t);
             }
-        });
-        return f;
+        };
     }
 
     /** r 의 주인 스레드에서 fn 을 돌린다. 플레이어는 지금 스레드에서 바로 돌린다. */

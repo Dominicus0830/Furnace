@@ -657,7 +657,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         }
     }
     /** 퇴장 때 탈것 처리를 마쳤다(두 번 하지 않는다). */
-    boolean quitMountHandled;
+    volatile boolean quitMountHandled;
 
     /** 나가거나 다시 태어나 옛 플레이어가 사라진 경우(바닐라는 옛 ServerPlayer 를 지운다): 내릴 자리 없이 연결만 끊는다. */
     public void detachFromVehicle() { Entity.unlinkVehicle(this); }
@@ -916,6 +916,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         bumpRoster();
         org.domi.furnace.server.entity.view.EntityViewRules.playerGone(this);   // 이 접속으로 건 보이기·변장 규칙
         apiTasks.retire();   // 플러그인 EntityScheduler: 접속 종료 = 엔티티가 사라짐
+        for (var m : heldMaps) release(m);
     }
 
     // ------------------------------------------------------------------ 플러그인(EntityScheduler·영속 데이터)
@@ -1356,6 +1357,21 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void advancements(org.domi.furnace.server.advancement.PlayerAdvancements a) { this.advancements = a; }
 
+    private final java.util.concurrent.atomic.AtomicInteger commandTreesAsked = new java.util.concurrent.atomic.AtomicInteger();
+    private int commandTreeSent;   // 이벤트 루프에서만
+
+    /** 명령 트리를 새로 만들기 시작한다. 돌려준 차례를 {@link #sendCommandTree} 에 넘긴다. 아무 스레드. */
+    public int askCommandTree() { return commandTreesAsked.incrementAndGet(); }
+
+    /** 만든 명령 트리를 보낸다. 트리는 여러 스레드에서 만들어지므로 나중에 시작한 것이 이미 나갔으면 버린다(낡은 권한의 트리가 마지막에 남지 않게). */
+    public void sendCommandTree(int ticket, Packet tree) {
+        send(tree, () -> {
+            if (ticket - commandTreeSent <= 0) return false;
+            commandTreeSent = ticket;
+            return true;
+        });
+    }
+
     /** 레시피 북(바닐라 ServerRecipeBook). */
     public org.domi.furnace.server.recipe.RecipeBook recipeBook() { return recipeBook; }
 
@@ -1485,7 +1501,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     @Override
     public org.domi.furnace.server.block.Pos blockPosition() { return new org.domi.furnace.server.block.Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)); }
 
-    @Override public boolean isAlive() { return !vitals.isDeadOrDying(); }
+    /** LivingEntity.isAlive: 제거되지 않았고(퇴장 처리 뒤·엔드 크레딧 중이면 거짓) 체력이 있다 — 나간 플레이어를 몹이 계속 노리지 않는다. */
+    @Override public boolean isAlive() { return !removedFromLevel && !quitMountHandled && !vitals.isDeadOrDying(); }
 
     /** Player.canBeSeenAsEnemy: 무적 능력(크리에이티브·관전자)이 없고 살아 있다. */
     @Override
@@ -3330,6 +3347,23 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     // ---- 지도(MapData.Viewer)
     @Override public boolean removed() { return disconnected; }
+
+    /** 나를 든 사람으로 적어 둔 지도들 — 나갈 때 지도 쪽에서 나를 놓게 한다. */
+    private final java.util.Set<org.domi.furnace.server.map.MapData> heldMaps = java.util.concurrent.ConcurrentHashMap.newKeySet(1);
+
+    @Override
+    public void mapHeld(org.domi.furnace.server.map.MapData map) {
+        heldMaps.add(map);
+        if (disconnected) release(map);   // 나가는 중에 region 이 한 번 더 갱신했다(다른 지도의 잠금은 잡지 않는다)
+    }
+
+    @Override
+    public void mapDropped(org.domi.furnace.server.map.MapData map) { heldMaps.remove(map); }
+
+    private void release(org.domi.furnace.server.map.MapData map) {
+        heldMaps.remove(map);
+        map.playerGone(this);
+    }
 
     // 지금 있는 차원(레벨 키). 차원 이동 때 연결 스레드가 바꾸고 어디서나 읽는다.
     private volatile String dimension = "minecraft:overworld";

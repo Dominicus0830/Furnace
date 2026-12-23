@@ -210,7 +210,8 @@ class OfflinePlayerServiceApiTest {
         core.world().playerOnline(p);
         var op = host.offlinePlayer(id);
         op.setOpLevel(2);
-        ch.runPendingTasks();
+        // 명령 트리는 전역 스레드를 거쳐 나중에 나간다
+        for (long end = System.nanoTime() + 10_000_000_000L; ch.outboundMessages().size() < 2 && System.nanoTime() < end; Thread.sleep(5)) ch.runPendingTasks();
         int afterOp = ch.outboundMessages().size();
         assertTrue(afterOp >= 2, "권한 레벨·명령 트리를 다시 보낸다: " + afterOp);
         op.ban("bye");

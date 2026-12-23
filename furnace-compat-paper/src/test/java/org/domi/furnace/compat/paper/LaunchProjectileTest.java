@@ -72,16 +72,36 @@ class LaunchProjectileTest {
                 assertEquals("Projectile (org.bukkit.entity.FishHook) not supported", no.getMessage());
                 assertThrows(IllegalArgumentException.class, () -> player.launchProjectile(Projectile.class));
 
+                Trident trident = player.launchProjectile(Trident.class);
+                assertEquals(8.0, trident.getDamage());
+                trident.remove();
+
+                // 발사기: Paper 가 발사 아이템을 고르지 못하는 형은 거절한다
+                var cellBlock = player.getWorld().getBlockAt(cell.x(), cell.y() + 3, cell.z());
+                cellBlock.setType(org.bukkit.Material.DISPENSER);
+                var dispenser = ((org.bukkit.block.Dispenser) cellBlock.getState()).getBlockProjectileSource();
+                for (var kind : List.<Class<? extends Projectile>>of(Trident.class, AbstractArrow.class, Fireball.class, LargeFireball.class, WitherSkull.class, BreezeWindCharge.class)) {
+                    assertThrows(IllegalArgumentException.class, () -> dispenser.launchProjectile(kind), kind.getSimpleName());
+                }
+                dispenser.launchProjectile(SmallFireball.class).remove();
+                cellBlock.setType(org.bukkit.Material.AIR);
+
                 // EntitySpawnEvent 리스너도 투사체를 받고 취소할 수 있다. 이벤트 도중에는 아직 월드에 없다
                 RecorderPlugin.reset();
                 List<String> during = new ArrayList<>();
                 RecorderPlugin.ACTIONS.put("ProjectileLaunchEvent", e -> {
                     var spawn = (EntitySpawnEvent) e;
-                    during.add(spawn.getEntity().isValid() + " " + spawn.getEntity().isInWorld());
+                    during.add(spawn.getEntity().isValid() + " " + spawn.getEntity().isInWorld() + " " + spawn.getEntity().isDead());
                     spawn.setCancelled(true);
                 });
                 Arrow cancelled = player.launchProjectile(Arrow.class);
-                assertEquals(List.of("false false"), during);
+                // Paper: 취소돼도 돌려받은 투사체는 지워진 상태로 계속 읽고 쓸 수 있다
+                assertTrue(cancelled.isDead());
+                assertTrue(cancelled.getVelocity().lengthSquared() > 1.0);
+                assertEquals(AbstractArrow.PickupStatus.ALLOWED, cancelled.getPickupStatus());
+                cancelled.setVelocity(new Vector(0.0, 1.0, 0.0));
+                assertEquals(new Vector(0.0, 1.0, 0.0), cancelled.getVelocity());
+                assertEquals(List.of("false false false"), during);
                 assertNotNull(cancelled);
                 assertFalse(cancelled.isValid(), "취소되면 월드에 들어가지 않는다");
                 return null;

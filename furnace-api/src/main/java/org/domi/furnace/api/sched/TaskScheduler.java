@@ -40,7 +40,8 @@ public interface TaskScheduler {
     /** {@link #runAtFixedRate} 구현. */
     final class Repeating implements Runnable, ScheduledTask {
         private final TaskScheduler owner;
-        private final Runnable task;
+        /** 취소하면 null — 대기열의 이 껍데기는 원래 돌 틱까지 남으므로, 작업이 쥔 플레이어·플러그인은 바로 놓는다. */
+        private volatile Runnable task;
         private final long period;
         private volatile boolean cancelled;
 
@@ -52,7 +53,8 @@ public interface TaskScheduler {
 
         @Override
         public void run() {
-            if (cancelled) return;
+            Runnable task = this.task;
+            if (cancelled || task == null) return;
             try {
                 task.run();
             } catch (Throwable t) {
@@ -62,7 +64,10 @@ public interface TaskScheduler {
         }
 
         @Override
-        public void cancel() { cancelled = true; }
+        public void cancel() {
+            cancelled = true;
+            task = null;
+        }
 
         @Override
         public boolean isCancelled() { return cancelled; }
@@ -70,16 +75,23 @@ public interface TaskScheduler {
 
     /** {@link #runLater} 구현. */
     final class Once implements Runnable, ScheduledTask {
-        private final Runnable task;
+        /** 취소하면 null({@link Repeating} 과 같은 까닭). */
+        private volatile Runnable task;
         private volatile boolean cancelled;
 
         Once(Runnable task) { this.task = task; }
 
         @Override
-        public void run() { if (!cancelled) task.run(); }
+        public void run() {
+            Runnable task = this.task;
+            if (!cancelled && task != null) task.run();
+        }
 
         @Override
-        public void cancel() { cancelled = true; }
+        public void cancel() {
+            cancelled = true;
+            task = null;
+        }
 
         @Override
         public boolean isCancelled() { return cancelled; }

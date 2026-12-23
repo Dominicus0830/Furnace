@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Level;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import org.bukkit.Bukkit;
@@ -24,9 +25,13 @@ import org.domi.furnace.compat.nms.NmsChunks;
  */
 public final class CraftMapView implements MapView {
 
-    private final Map<CraftPlayer, RenderData> renderCache = new HashMap<>();
+    /**
+     * 사람별 판의 열쇠는 UUID 다(사람을 안 가리는 판은 null). Paper 는 CraftPlayer 를 열쇠로 들어 한 번 본 사람이 나가도 통째로 남는다.
+     * 판 자체는 Paper 처럼 남긴다 — 한 번만 그리는 도구가 다시 들어온 사람에게 같은 그림을 보여 줘야 한다.
+     */
+    private final Map<UUID, RenderData> renderCache = new HashMap<>();
     private final List<MapRenderer> renderers = new ArrayList<>();
-    private final Map<MapRenderer, Map<CraftPlayer, CraftMapCanvas>> canvases = new HashMap<>();
+    private final Map<MapRenderer, Map<UUID, CraftMapCanvas>> canvases = new HashMap<>();
     protected final MapItemSavedData worldMap;
 
     public CraftMapView(MapItemSavedData worldMap) {
@@ -124,7 +129,7 @@ public final class CraftMapView implements MapView {
     public boolean removeRenderer(MapRenderer renderer) {
         if (renderers.contains(renderer)) {
             renderers.remove(renderer);
-            for (Map.Entry<CraftPlayer, CraftMapCanvas> entry : canvases.get(renderer).entrySet()) {
+            for (Map.Entry<UUID, CraftMapCanvas> entry : canvases.get(renderer).entrySet()) {
                 for (int x = 0; x < 128; ++x) {
                     for (int y = 0; y < 128; ++y) {
                         entry.getValue().setPixel(x, y, (byte) -1);
@@ -147,10 +152,11 @@ public final class CraftMapView implements MapView {
 
     public RenderData render(CraftPlayer player) {
         boolean context = isContextual();
-        RenderData render = renderCache.get(context ? player : null);
+        UUID id = player == null ? null : player.getUniqueId();
+        RenderData render = renderCache.get(context ? id : null);
         if (render == null) {
             render = new RenderData();
-            renderCache.put(context ? player : null, render);
+            renderCache.put(context ? id : null, render);
         }
         if (context && renderCache.containsKey(null)) renderCache.remove(null);
 
@@ -158,10 +164,10 @@ public final class CraftMapView implements MapView {
         render.cursors.clear();
 
         for (MapRenderer renderer : renderers) {
-            CraftMapCanvas canvas = canvases.get(renderer).get(renderer.isContextual() ? player : null);
+            CraftMapCanvas canvas = canvases.get(renderer).get(renderer.isContextual() ? id : null);
             if (canvas == null) {
                 canvas = new CraftMapCanvas(this);
-                canvases.get(renderer).put(renderer.isContextual() ? player : null, canvas);
+                canvases.get(renderer).put(renderer.isContextual() ? id : null, canvas);
             }
 
             canvas.setBase(render.buffer);

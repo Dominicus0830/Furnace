@@ -21,6 +21,9 @@ public interface EntityState extends EntityValues {
     /** 아직 월드에 있는가. */
     boolean isValid();
 
+    /** 스폰 이벤트 도중(아직 월드에 오르기 전)인가. 이때 isValid 는 false 지만 죽은 것은 아니다(Paper isDead false). */
+    default boolean isSpawning() { return false; }
+
     /** 엔티티를 지운다(바닐라 discard). 곧바로 isValid 가 false 가 된다. 이미 사라졌으면 아무 일도 하지 않는다. */
     void remove();
 

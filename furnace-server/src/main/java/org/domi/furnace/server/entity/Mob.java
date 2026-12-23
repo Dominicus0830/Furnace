@@ -859,6 +859,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** LivingEntity.hasLineOfSight: 눈에서 눈까지(128칸 안) 충돌 모양에 안 막힌다. */
     private boolean rayHasLineOfSight(Targetable t) {
+        if (t instanceof Player p && !level.dimension().equals(p.dimension())) return false;   // 다른 레벨로 간 플레이어(엔티티는 건너가면 새 객체다)
         double dx = t.x() - x(), dy = t.eyeY() - eyeY(), dz = t.z() - z();
         if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 128.0) return false;
         return org.domi.furnace.server.block.Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(this), x(), eyeY(), z(), t.x(), t.eyeY(), t.z()).miss();

@@ -854,6 +854,21 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     default void setGlowingTag(boolean glowing) { throw new UnsupportedOperationException("setGlowingTag"); }
 
+    /** 소리를 내지 않는가(NBT Silent). 어느 스레드에서나 읽고 쓴다. 아래 두 표시도 같다. */
+    default boolean isSilent() { throw new UnsupportedOperationException("isSilent"); }
+
+    default void setSilent(boolean silent) { throw new UnsupportedOperationException("setSilent"); }
+
+    /** 중력을 받지 않는가(NBT NoGravity). 플레이어의 움직임은 클라이언트가 이 값을 보고 계산한다. */
+    default boolean isNoGravity() { throw new UnsupportedOperationException("isNoGravity"); }
+
+    default void setNoGravity(boolean noGravity) { throw new UnsupportedOperationException("setNoGravity"); }
+
+    /** 이름이 늘 보이는 표시(NBT CustomNameVisible). 플레이어 이름은 이 값과 관계없이 보인다. */
+    default boolean isCustomNameVisible() { throw new UnsupportedOperationException("isCustomNameVisible"); }
+
+    default void setCustomNameVisible(boolean visible) { throw new UnsupportedOperationException("setCustomNameVisible"); }
+
     /** 남은 불 틱(바닐라 Entity.getRemainingFireTicks). */
     default int fireTicks() { throw new UnsupportedOperationException("fireTicks"); }
 

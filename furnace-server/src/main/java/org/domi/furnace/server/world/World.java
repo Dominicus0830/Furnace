@@ -530,6 +530,12 @@ public final class World {
         regionizer.enqueue(Regionizer.chunkKey(cp.x(), cp.z()), task);
     }
 
+    /** 명령 큐의 짧은 작업: 주인 region 이 쉬고 있으면 이 스레드에서 곧바로 돌리고, 아니면 보낸다(Regionizer.runIdleNow). 결과·순서는 {@link #runAt} 과 같다. */
+    public void runAtNowIfIdle(double blockX, double blockZ, java.util.function.Consumer<Region> task) {
+        ChunkPos cp = ChunkPos.ofBlock(blockX, blockZ);
+        if (unloaded || !regionizer.runIdleNow(Regionizer.chunkKey(cp.x(), cp.z()), task)) runAtChunk(cp, task);
+    }
+
     /** 그 블록 좌표의 청크 주인 region 에서. */
     public void runAt(double blockX, double blockZ, java.util.function.Consumer<Region> task) {
         runAtChunk(ChunkPos.ofBlock(blockX, blockZ), task);
@@ -581,6 +587,15 @@ public final class World {
         CompletableFuture<T> f = new CompletableFuture<>();
         boolean sent = regionizer.enqueueIfOwned(Regionizer.chunkKey(cp.x(), cp.z()), new Submitted<>(f, task));
         return sent ? f : null;
+    }
+
+    /** {@link #submitAtOwnedChunk} 과 같되 짧은 읽기용: 명령 큐에서 부르고 그 region 이 쉬고 있으면 이 스레드에서 돌려 이미 끝난 future 를 준다(Regionizer.runIdleNow). */
+    public <T> CompletableFuture<T> submitQuickAtOwnedChunk(ChunkPos cp, java.util.function.Function<Region, T> task) {
+        if (!unloaded) {
+            CompletableFuture<T> f = new CompletableFuture<>();
+            if (regionizer.runIdleNow(Regionizer.chunkKey(cp.x(), cp.z()), new Submitted<>(f, task))) return f;
+        }
+        return submitAtOwnedChunk(cp, task);
     }
 
     /** 살아 있는 region 마다 한 번씩(저장·종료 정리). */
