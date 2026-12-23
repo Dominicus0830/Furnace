@@ -27,7 +27,7 @@ public final class Language implements org.domi.furnace.api.text.Translator {
             synchronized (Language.class) {
                 if (table == null) {
                     Map<String, String> m = new HashMap<>();
-                    var in = Language.class.getClassLoader().getResourceAsStream("lang/en_us.json");
+                    var in = org.domi.furnace.server.data.BuiltinResources.stream("lang/en_us.json");
                     if (in != null) {
                         try (var r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
                             JsonObject o = JsonParser.parseReader(r).getAsJsonObject();

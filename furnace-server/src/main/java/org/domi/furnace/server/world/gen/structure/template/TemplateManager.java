@@ -286,7 +286,7 @@ public final class TemplateManager {
     private Optional<StructureTemplate> loadBuiltin(ResourceId id) {
         if (!"minecraft".equals(id.namespace())) return Optional.empty();
         String res = "worldgen/" + GameVersion.RESOURCE_TAG + "/structure/" + id.path() + EXT;
-        try (InputStream in = TemplateManager.class.getClassLoader().getResourceAsStream(res)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(res)) {
             if (in == null) return Optional.empty();
             return Optional.of(read(id, NbtIo.readGzip(in), "builtin"));
         } catch (IOException | RuntimeException e) {

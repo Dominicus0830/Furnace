@@ -81,7 +81,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
         return slot == 1 ? j * 2 / 3 + 1 : Math.max(j, power * 2);
     }
 
-    private List<Enchantments.TableEnchant> getEnchantmentList(ItemStack stack, int slot, int cost) {
+    public List<Enchantments.TableEnchant> getEnchantmentList(ItemStack stack, int slot, int cost) {
         var regs = owner.lootRegistries();
         if (regs == null) return new ArrayList<>();
         random.setSeed((long) (enchantmentSeed.get() + slot));

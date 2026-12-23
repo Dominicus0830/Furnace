@@ -13,7 +13,7 @@ public final class EntityMeta {
     private static final Map<String, Info> BY_NAME = new HashMap<>();
 
     static {
-        try (var in = EntityMeta.class.getClassLoader().getResourceAsStream("entities/entity_meta-" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream("entities/entity_meta-" + GameVersion.RESOURCE_TAG + ".txt")) {
             for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                 String[] p = line.trim().split(" ");
                 if (p.length != 5) continue;

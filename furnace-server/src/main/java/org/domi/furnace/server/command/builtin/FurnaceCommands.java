@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import org.domi.furnace.api.BuildVersion;
 import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.plugin.FurnacePlugin;
 import org.domi.furnace.api.plugin.PluginManager;
@@ -28,7 +29,11 @@ public final class FurnaceCommands {
     public static void register(CommandDispatcher<CommandSource> d, Furnace server) {
         // Paper 와 같은 별칭: /ver·/about, /pl
         for (String name : new String[] {"version", "ver", "about"}) d.register(literal(name).executes(c -> {
-            c.getSource().sendSuccess(() -> Text.text(versionLine(server)), false);
+            CommandSource source = c.getSource();
+            source.sendSuccess(() -> Text.text(versionLine(server)), false);
+            var running = BuildVersion.current();
+            UpdateCheck.newerThan(running).thenAccept(newer -> newer.ifPresent(v -> source.sendSuccess(
+                    () -> Text.text(Lang.t("cmd.furnace.version-outdated", versionName(v), v.number() - running.orElseThrow().number())), false)));
             return 1;
         })
                 // Paper·Bukkit 의 /version <플러그인>: 이름이 같은 플러그인(없으면 이름에 그 글자가 든 플러그인 전부)의 버전·설명·웹사이트·작성자
@@ -125,7 +130,13 @@ public final class FurnaceCommands {
     }
 
     public static String versionLine(Furnace server) {
-        return server.name() + " " + server.version() + " (Minecraft " + server.minecraftVersion() + ")";
+        return server.name() + " " + server.version() + " (Minecraft " + server.minecraftVersion()
+                + BuildVersion.gitCommit().filter(c -> !c.isEmpty()).map(c -> ", " + c).orElse("") + ")";
+    }
+
+    private static String versionName(BuildVersion v) {
+        String stage = v.stage() == BuildVersion.Stage.STABLE ? "" : v.stage().name().toLowerCase(Locale.ROOT) + ".";
+        return v.minecraft() + "-" + stage + v.number();
     }
 
     /** "플러그인 (2): A, B" 한 줄. 꺼진 플러그인은 이름 뒤에 (꺼짐). */

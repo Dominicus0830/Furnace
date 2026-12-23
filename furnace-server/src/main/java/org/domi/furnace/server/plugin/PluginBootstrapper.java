@@ -805,7 +805,7 @@ public final class PluginBootstrapper {
             try {
                 LibrarySettings ls = settings.libraries();
                 Path cache = ls.cache() != null ? ls.cache() : dir.resolve(LibrarySettings.DEFAULT_CACHE_DIR);
-                files = compatJars.extract(cache.resolve("compat"));
+                files = compatJars.extract(cache.resolve("compat"), new ShellProvisioner(PluginHost.class.getClassLoader(), Path.of(".")));
                 for (int i = 0; i < files.size(); i++) {
                     Path j = files.get(i);
                     loader.add(j);

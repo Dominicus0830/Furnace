@@ -56,10 +56,20 @@ final class CompatJars {
      * (이미 열린 옛 파일을 덮어쓰지 않는다).
      */
     List<Path> extract(Path dir) throws IOException {
+        return extract(dir, null);
+    }
+
+    /** 껍데기 jar 가 서버 jar 에 없으면(배포 판) shells 로 만든다. */
+    List<Path> extract(Path dir, ShellProvisioner shells) throws IOException {
         Files.createDirectories(dir);
         List<Path> out = new ArrayList<>(names.size());
+        int generate = -1;
         for (int i = 0; i < names.size(); i++) {
             String name = names.get(i);
+            if (name.equals(SHELLS) && shells != null && source.getResource(DIR + name) == null && shells.available()) {
+                generate = i;
+                continue;
+            }
             byte[] bytes;
             try (InputStream in = source.getResourceAsStream(DIR + name)) {
                 if (in == null) throw new IOException("compat jar listed in the index is missing: " + name);
@@ -75,6 +85,12 @@ final class CompatJars {
                 Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             }
             out.add(target);
+        }
+        if (generate >= 0) {
+            Path module = null;
+            for (Path p : out) if (p.getFileName().toString().startsWith("furnace-compat-paper-")) module = p;
+            if (module == null) throw new IOException("compat module jar is missing from the index");
+            out.add(generate, shells.provide(dir, module));
         }
         return out;
     }

@@ -50,7 +50,7 @@ public final class Blocks {
 
     private static Blocks load() {
         List<Line> lines = new ArrayList<>();
-        try (InputStream in = Blocks.class.getClassLoader().getResourceAsStream("blocks/definitions_" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream("blocks/definitions_" + GameVersion.RESOURCE_TAG + ".txt")) {
             if (in == null) throw new IllegalStateException("blocks/definitions_" + GameVersion.RESOURCE_TAG + ".txt is missing");
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line;

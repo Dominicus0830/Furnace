@@ -136,6 +136,34 @@ public final class NmsPluginMenus {
 
     static int overrides(Class<?> type) { return OVERRIDES.get(type); }
 
+    /**
+     * 서버 창이 몰고 가는 창의 비트: 바닐라 창 클래스 그대로인 것도 Paper 가 그 클래스에 둔 닫기·버튼·칸 바뀜 몸통을 서버가 불러야 한다
+     * (재료 칸 돌려주기 등). 빈칸 보고는 플러그인 클래스만 — {@link #overrides} 가 한다.
+     */
+    static int drivenOverrides(Class<?> type) { return OVERRIDES.get(type) | VANILLA_DECLARED.get(type); }
+
+    private static final java.util.Set<String> VANILLA_HOOKS = java.util.Set.of("removed", "clickMenuButton", "canTakeItemForPickAll", "broadcastChanges", "slotsChanged");
+
+    /** 버튼의 Paper 몸통이 아직 살아나지 않은 창(고른 것 이벤트 클래스가 막는다) — 켜면 눌렀을 때 던진다. */
+    private static final java.util.Set<String> BUTTON_BODY_MISSING = java.util.Set.of("StonecutterMenu", "LoomMenu", "EnchantmentMenu");
+
+    private static final ClassValue<Integer> VANILLA_DECLARED = new ClassValue<>() {
+        @Override
+        protected Integer computeValue(Class<?> type) {
+            int bits = 0;
+            for (Class<?> c = type; c != null && c != AbstractContainerMenu.class; c = c.getSuperclass()) {
+                if (!c.getName().startsWith("net.minecraft.")) continue;
+                for (Method m : c.getDeclaredMethods()) {
+                    if (Modifier.isStatic(m.getModifiers()) || Modifier.isPrivate(m.getModifiers()) || m.isSynthetic() || m.isBridge()) continue;
+                    if (m.getName().equals("clickMenuButton") && BUTTON_BODY_MISSING.contains(c.getSimpleName())) continue;
+                    Integer bit = VANILLA_HOOKS.contains(m.getName()) ? HOOKS.get(signature(m)) : null;
+                    if (bit != null) bits |= bit;
+                }
+            }
+            return bits;
+        }
+    };
+
     private static String signature(Method m) {
         StringBuilder b = new StringBuilder(m.getName()).append('(');
         Class<?>[] ps = m.getParameterTypes();
@@ -399,7 +427,7 @@ public final class NmsPluginMenus {
         DrivenHooksImpl(AbstractContainerMenu menu, java.util.List<net.minecraft.world.Container> containers) {
             this.menu = menu;
             this.containers = java.util.List.copyOf(containers);
-            this.overrides = NmsPluginMenus.overrides(menu.getClass());
+            this.overrides = NmsPluginMenus.drivenOverrides(menu.getClass());
         }
 
         private static net.minecraft.world.entity.player.Player nms(org.domi.furnace.api.entity.Player p) { return HooksImpl.nms(p); }

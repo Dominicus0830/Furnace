@@ -183,7 +183,7 @@ public final class BlockShapes {
 
     private static byte[] loadWallTests(int n) {
         byte[] t = new byte[n];
-        try (InputStream raw = BlockShapes.class.getClassLoader().getResourceAsStream("blocks/blockwalltests_" + GameVersion.RESOURCE_TAG + ".txt.gz")) {
+        try (InputStream raw = org.domi.furnace.server.data.BuiltinResources.stream("blocks/blockwalltests_" + GameVersion.RESOURCE_TAG + ".txt.gz")) {
             if (raw == null) throw new IllegalStateException("fence test resource is missing");
             BufferedReader r = new BufferedReader(new InputStreamReader(new GZIPInputStream(raw), StandardCharsets.UTF_8));
             String line;
@@ -199,7 +199,7 @@ public final class BlockShapes {
     }
 
     private void loadSupports() {
-        try (InputStream raw = BlockShapes.class.getClassLoader().getResourceAsStream("blocks/blocksupports_" + GameVersion.RESOURCE_TAG + ".txt.gz")) {
+        try (InputStream raw = org.domi.furnace.server.data.BuiltinResources.stream("blocks/blocksupports_" + GameVersion.RESOURCE_TAG + ".txt.gz")) {
             if (raw == null) throw new IllegalStateException("support mask resource is missing");
             BufferedReader r = new BufferedReader(new InputStreamReader(new GZIPInputStream(raw), StandardCharsets.UTF_8));
             String line;

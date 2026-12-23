@@ -728,7 +728,34 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     }
 
     /** 바닐라: 끊는 이유 묶음으로 끊는다 — 이유 글은 {@link #disconnect(Component)} 와 같은 길로 간다. */
-    public void disconnect(DisconnectionDetails details) { disconnect(details.reason()); }
+    public void disconnect(DisconnectionDetails details) {
+        this.disconnectionDetails = details;
+        disconnect(details.reason());
+    }
+
+    private volatile DisconnectionDetails disconnectionDetails;
+
+    /** 호환 모듈 전용: 이쪽에서 이벤트 없이 끊을 때 까닭을 남긴다. */
+    public void compatDisconnectionDetails(DisconnectionDetails details) { this.disconnectionDetails = details; }
+
+    /** 바닐라: 끊긴 까닭. 연결돼 있고 이쪽에서 끊은 적이 없으면 null, 상대가 닫았으면 endOfStream. 한 번 만들면 같은 객체. */
+    public synchronized DisconnectionDetails getDisconnectionDetails() {
+        if (disconnectionDetails == null && (closed || !isConnected())) {
+            disconnectionDetails = new DisconnectionDetails(Component.translatable("disconnect.endOfStream"), java.util.Optional.empty(), java.util.Optional.empty());
+        }
+        return disconnectionDetails;
+    }
+
+    /**
+     * 바닐라 handleDisconnection: 서버 연결의 끊김은 서버가 한 번만 처리한다. 채널이 닫혔는데 아직 퇴장하지 않았으면 그 퇴장을 지금 한다
+     * (Paper 몸통을 돌리면 퇴장이 두 번 난다).
+     */
+    public void handleDisconnection() {
+        if (isConnected()) return;
+        if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l) {
+            org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(l.furnacePlayer(), null, null, true);
+        }
+    }
 
     /** 호환 모듈 전용: 접속이 끝났다 — 가상 채널을 닫는다(패킷 라이브러리가 자기 처리기·프록시를 걷는다). */
     public void disconnected() {
