@@ -66,6 +66,9 @@ public final class MapData {
 
         /** inventory.contains(predicate) — 칸 전체(갑옷·왼손 포함)에서 하나라도 맞는가. */
         boolean holdsMap(Predicate<ItemStack> predicate);
+
+        /** holdsMap 과 같은 답을 칸 번호로(없으면 -1). hint 는 지난번에 찾은 칸 — 그 칸부터 보면 대부분 한 번에 끝난다. */
+        default int findMap(Predicate<ItemStack> predicate, int hint) { return holdsMap(predicate) ? 0 : -1; }
     }
 
     // CraftBukkit(Paper) MapView 가 바꾸므로 final 이 아니다(바닐라 MapItemSavedData 의 공개 필드와 같다) — 읽는 쪽은 아무 스레드
@@ -80,6 +83,8 @@ public final class MapData {
     private final Map<String, Decoration> decorations = new LinkedHashMap<>();
     private final Map<String, Frame> frameMarkers = new java.util.HashMap<>();
     private int trackedDecorationCount;
+    /** setDecorationsDirty 를 부를 때마다 오른다 — 든 사람 모두의 표시를 하나씩 켜는 대신 Holding 이 마지막에 보낸 값과 비교한다. */
+    private long decorationsVersion = 1;
     private volatile boolean dirty;
 
     private MapData(int x, int z, byte scale, boolean tracking, boolean unlimited, boolean locked, String dimension) {
@@ -278,7 +283,7 @@ public final class MapData {
     /** 바닐라 setDecorationsDirty(): 저장 표시 + 들고 있는 사람 모두에게 표식을 다시 보내게 한다. */
     public synchronized void setDecorationsDirty() {
         setDirty();
-        for (Holding h : carriedBy) h.markDecorationsDirty();
+        decorationsVersion++;
     }
 
     /** checkBanners(level, x, z): 그 열의 깃발이 사라졌으면 표식을 지운다. bannerAt 은 그 칸에 지금 깃발 블록이 있는가. */
@@ -439,7 +444,16 @@ public final class MapData {
      * tickCarriedBy(player, stack): 이 플레이어를 들고 있는 사람으로 등록하고, 같은 지도를 가진 사람마다 위치 표식을 갱신하며,
      * 안 가진/사라진 사람은 뺀다. frame 이 있으면 액자 속 지도(액자 표식 갱신, 플레이어 표식은 안 단다). stackMarkers 는 스택의 map_decorations.
      */
-    public synchronized void tickCarriedBy(Viewer player, ItemStack stack, Integer mapId, Frame frame, Long dayTime, Map<String, Marker> stackMarkers) {
+    public void tickCarriedBy(Viewer player, ItemStack stack, Integer mapId, Frame frame, Long dayTime, Map<String, Marker> stackMarkers) {
+        tickCarriedBy(player, stack, mapId, frame, dayTime, stackMarkers, true);
+    }
+
+    /**
+     * 위와 같다. 액자 하나를 보는 사람마다 잇달아 부를 때(MapItems.tickFrame) 앞 부름이 사라진 사람을 하나도 못 찾았으면 scanRemoved 를 거짓으로 준다
+     * — 그 사이 늘어난 사람은 player 뿐이라 전체를 다시 훑지 않는다. 사라진 사람을 뺐으면 참(뺀 자리 다음 사람은 이번에 건너뛰므로 다음 부름이 봐야 한다).
+     */
+    synchronized boolean tickCarriedBy(Viewer player, ItemStack stack, Integer mapId, Frame frame, Long dayTime, Map<String, Marker> stackMarkers,
+            boolean scanRemoved) {
         Holding hp = carriedByPlayers.get(player);
         if (hp == null) {
             hp = new Holding(player);
@@ -447,19 +461,20 @@ public final class MapData {
             carriedBy.add(hp);
         }
         Predicate<ItemStack> matcher = mapMatcher(stack, mapId);
-        if (!player.holdsMap(matcher)) removeDecoration(player.name());
-        boolean framed = frame != null;
-        for (int i = 0; i < carriedBy.size(); i++) {
+        if (!hp.holds(matcher)) removeDecoration(player.name());
+        boolean framed = frame != null, dropped = false;
+        if (scanRemoved || player.removed()) for (int i = 0; i < carriedBy.size(); i++) {
             Holding h = carriedBy.get(i);
             String name = h.player.name();
-            if (!h.player.removed() && (h.player.holdsMap(matcher) || framed)) {
+            if (!h.player.removed() && (framed || h.holds(matcher))) {   // 액자면 인벤토리(41칸)를 볼 것도 없다
                 if (!framed && h.player.dimension().equals(dimension) && trackingPosition) {
                     addDecoration(MapDecorationType.PLAYER, dayTime, name, h.player.x(), h.player.z(), h.player.yaw(), null);
                 }
             } else {
                 carriedByPlayers.remove(h.player);
-                carriedBy.remove(h);
+                carriedBy.remove(i);
                 removeDecoration(name);
+                dropped = true;
             }
         }
         if (framed && trackingPosition) {
@@ -479,6 +494,7 @@ public final class MapData {
                 }
             }
         }
+        return dropped;
     }
 
     /** 이 플레이어의 들고 있는 상태(없으면 만든다 — 갱신 격자 단계 step 을 올릴 때). */
@@ -525,7 +541,10 @@ public final class MapData {
         public final Viewer player;
         private boolean dirtyData = true;
         private int minDirtyX = 0, minDirtyY = 0, maxDirtyX = 127, maxDirtyY = 127;
-        private boolean dirtyDecorations = true;
+        /** 이 사람에게 마지막으로 표식을 보낼 때의 decorationsVersion. 0 이면 아직(또는 다시 보내야 함). */
+        private long sentDecorations;
+        /** 이 지도를 지난번에 찾은 인벤토리 칸. */
+        private int mapSlot = -1;
         private int tick;
         /** 이 플레이어가 이 지도를 갱신한 횟수 — 열 격자 (x & 15) == (step & 15) 에 쓴다. */
         public int step;
@@ -563,7 +582,7 @@ public final class MapData {
             }
             List<Decoration> decos;
             if (tick++ % 5 == 0) {
-                dirtyDecorations = false;
+                sentDecorations = decorationsVersion;
                 decos = new ArrayList<>(rendered.cursors());
             } else {
                 decos = null;
@@ -582,8 +601,8 @@ public final class MapData {
                 patch = null;
             }
             List<Decoration> decos;
-            if (dirtyDecorations && tick++ % 5 == 0) {
-                dirtyDecorations = false;
+            if (sentDecorations != decorationsVersion && tick++ % 5 == 0) {
+                sentDecorations = decorationsVersion;
                 decos = new ArrayList<>(decorations.values());
             } else {
                 decos = null;
@@ -606,6 +625,13 @@ public final class MapData {
             }
         }
 
-        void markDecorationsDirty() { dirtyDecorations = true; }
+        void markDecorationsDirty() { sentDecorations = 0; }
+
+        boolean holds(Predicate<ItemStack> matcher) {
+            int slot = player.findMap(matcher, mapSlot);
+            if (slot < 0) return false;
+            mapSlot = slot;
+            return true;
+        }
     }
 }
