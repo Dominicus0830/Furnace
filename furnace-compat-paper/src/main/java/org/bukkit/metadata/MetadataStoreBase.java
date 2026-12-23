@@ -59,7 +59,7 @@ public abstract class MetadataStoreBase<T> {
         }
     }
 
-    /** 그 플러그인이 붙인 값을 모두 뗀다(Paper 는 /reload 때 부른다). */
+    /** 그 플러그인이 붙인 값을 모두 뗀다(Paper 는 /reload 때 부른다. 여기서는 플러그인 하나를 다시 읽을 때도). */
     public void removeAll(Plugin owningPlugin) {
         if (owningPlugin == null) throw new IllegalArgumentException("Plugin cannot be null");
         for (Iterator<Map<Plugin, MetadataValue>> it = metadataMap.values().iterator(); it.hasNext(); ) {
