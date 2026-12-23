@@ -146,7 +146,7 @@ class ServerLevel {
             // 서버가 이미 내려갔거나 바뀌었다(시험 서버 교체 등) — 종료 훅이 닫았다. 그 밖의 실패는 부른 쪽(명시적 close)에 그대로 간다.
             var server = org.domi.furnace.api.Furnace.serverOrNull();
             if (server == null) return;
-            var scratchWorlds = server.internals().scratchWorlds();
+            var scratchWorlds = org.domi.furnace.compat.CompatInternals.of(server).scratchWorlds();
             if (scratchWorlds.isScratch(world)) scratchWorlds.close(world);
         }
     }
@@ -184,7 +184,7 @@ class ServerLevel {
         }
         org.domi.furnace.api.world.World fw;
         try {
-            fw = org.domi.furnace.api.Furnace.server().internals().scratchWorlds().create(original, seed, name, biomes);
+            fw = org.domi.furnace.compat.CompatInternals.get().scratchWorlds().create(original, seed, name, biomes);
         } catch (org.domi.furnace.compat.paper.UnsupportedFeature e) {
             throw e;
         } catch (UnsupportedOperationException e) {
@@ -229,7 +229,7 @@ class ServerLevel {
     }
 
     /** 바닐라 updateSleepingPlayerList: 서버 잠 상태를 다시 세어 바뀌었으면 그 차원에 알린다(서버 잠자기와 같은 길). */
-    public void updateSleepingPlayerList() { org.domi.furnace.api.internal.Internals.get().updateSleepingPlayerList(getWorld().furnaceHandle()); }
+    public void updateSleepingPlayerList() { org.domi.furnace.compat.CompatInternals.get().updateSleepingPlayerList(getWorld().furnaceHandle()); }
 
     private volatile net.minecraft.world.ticks.LevelTicks<net.minecraft.world.level.block.Block> blockTicks;
     private volatile net.minecraft.world.ticks.LevelTicks<net.minecraft.world.level.material.Fluid> fluidTicks;

@@ -130,7 +130,7 @@ class ServerCommonPacketListenerImpl {
     private void disconnect0(net.minecraft.network.DisconnectionDetails details, net.kyori.adventure.text.Component quitMessage) {
         connection.compatDisconnectionDetails(details);
         send(new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(details.reason()));
-        org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(f(),
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().leave(f(),
                 quitMessage == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(quitMessage), Component.furnace(details.reason()), true);
     }
 

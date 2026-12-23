@@ -982,7 +982,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         org.domi.furnace.server.entity.Entity srcEntity = null;
         org.domi.furnace.server.entity.Player srcPlayer = null;
         if (source != null) {
-            Object internal = host.internals().entityNow(source, Object.class);
+            Object internal = host.internalsQuiet().entityNow(source, Object.class);
             if (internal instanceof org.domi.furnace.server.entity.Player p) srcPlayer = p;
             else srcEntity = (org.domi.furnace.server.entity.Entity) internal;
         }
@@ -1004,7 +1004,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         org.domi.furnace.server.entity.Entity srcEntity = null;
         org.domi.furnace.server.entity.Player srcPlayer = null;
         if (spec.source() != null) {
-            Object internal = host.internals().entityNow(spec.source(), Object.class);
+            Object internal = host.internalsQuiet().entityNow(spec.source(), Object.class);
             if (internal instanceof org.domi.furnace.server.entity.Player p) srcPlayer = p;
             else srcEntity = (org.domi.furnace.server.entity.Entity) internal;
         }
@@ -1081,7 +1081,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public java.util.Optional<org.domi.furnace.api.world.EntityRayHit> targetEntityNow(Entity viewer, int maxDistance) {
         if (maxDistance < 1 || maxDistance > 120) throw new IllegalArgumentException("maxDistance must be between 1-120");
-        Object internal = host.internals().entityNow(viewer, Object.class);
+        Object internal = host.internalsQuiet().entityNow(viewer, Object.class);
         if (!(internal instanceof org.domi.furnace.server.entity.Targetable self)) return java.util.Optional.empty();
         double[] dir;
         if (internal instanceof org.domi.furnace.server.entity.Player p) dir = org.domi.furnace.server.block.Clip.viewVector(p.pitch(), p.yaw());

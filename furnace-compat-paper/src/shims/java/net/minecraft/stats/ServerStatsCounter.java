@@ -4,7 +4,6 @@ import java.util.UUID;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import org.domi.furnace.api.internal.Internals;
 
 /**
  * 플레이어 통계 보기(Mojang 이름 shim, 12-17): 값은 서버 통계(world/stats/&lt;uuid&gt;.json 의 {@code PlayerStats})가 가진다 — 읽기·쓰기를 그 길로 보낸다.
@@ -57,12 +56,12 @@ class ServerStatsCounter {
         return "minecraft:custom".equals(typeKey.toString()) ? valueKey.toString() : typeKey + ":" + valueKey;
     }
 
-    public int getValue(Stat<?> stat) { return Internals.get().stats().get(owner, serverName(stat)); }
+    public int getValue(Stat<?> stat) { return org.domi.furnace.compat.CompatInternals.get().stats().get(owner, serverName(stat)); }
 
     public void setValue(net.minecraft.world.entity.player.Player player, Stat<?> stat, int value) {
         if (org.spigotmc.SpigotConfig.disableStatSaving) return;
         if (isCustom(stat) && stat.getValue() instanceof ResourceLocation id && org.spigotmc.SpigotConfig.forcedStats.get(id) != null) return;
-        Internals.get().stats().setValue(owner, serverName(stat), value);
+        org.domi.furnace.compat.CompatInternals.get().stats().setValue(owner, serverName(stat), value);
     }
 
     /** 서버가 통계를 스스로 저장한다. */

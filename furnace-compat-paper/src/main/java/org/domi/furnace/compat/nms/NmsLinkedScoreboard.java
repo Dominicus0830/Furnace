@@ -31,9 +31,9 @@ import net.minecraft.world.scores.ScoreAccess;
 import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Team;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
-import org.domi.furnace.api.internal.Internals;
 import org.domi.furnace.api.internal.ScoreboardInternals;
 import org.domi.furnace.api.text.Text;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * NMS {@code MinecraftServer#getScoreboard}: 서버 주 점수판(바닐라 ServerScoreboard 이식)에 잇는 손 하위 클래스. 목표·점수·팀·표시 칸은 전부 서버 값이고,
@@ -47,7 +47,7 @@ import org.domi.furnace.api.text.Text;
 public final class NmsLinkedScoreboard extends ServerScoreboard {
 
     /** 서버 주 점수판(같은 서버 점수판이면 같은 객체). */
-    public static NmsLinkedScoreboard main() { return of(Internals.get().scoreboards().main()); }
+    public static NmsLinkedScoreboard main() { return of(CompatInternals.get().scoreboards().main()); }
 
     /** 서버 점수판 하나에 잇는 NMS 점수판(Paper CraftScoreboard#getHandle — 같은 점수판이면 같은 객체). */
     public static NmsLinkedScoreboard of(ScoreboardInternals.Board b) {
