@@ -53,4 +53,10 @@ class ServerPlayerGameMode {
      * 로드되지 않은 칸은 IllegalStateException(Paper 는 그 자리에서 불러온다).
      */
     public boolean destroyBlock(BlockPos pos) { return org.domi.furnace.compat.nms.NmsBreaking.destroyBlock(player, pos); }
+
+    /** 바닐라 {@code useItemOn}: 그 플레이어가 손에 든 것으로 그 블록을 우클릭한 것({@link org.domi.furnace.compat.nms.NmsInteract}). */
+    public net.minecraft.world.InteractionResult useItemOn(ServerPlayer player, net.minecraft.world.level.Level world, net.minecraft.world.item.ItemStack stack,
+            net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hitResult) {
+        return org.domi.furnace.compat.nms.NmsInteract.useItemOn(player, world, stack, hand, hitResult);
+    }
 }

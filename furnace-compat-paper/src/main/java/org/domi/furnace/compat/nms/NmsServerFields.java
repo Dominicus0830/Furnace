@@ -232,6 +232,7 @@ public final class NmsServerFields {
     /** {@code StatsCounter.stats}: 서버 통계를 비추는 맵 보기(통계 보기마다 하나). 서버에 주인이 없는 통계 객체는 이 서버에서 만들어지지 않는다. */
     public static it.unimi.dsi.fastutil.objects.Object2IntMap statsMap(net.minecraft.stats.StatsCounter self) {
         if (self instanceof net.minecraft.stats.ServerStatsCounter server) return server.furnaceStatsView();
+        if (self.furnaceOwnStats() != null) return self.furnaceOwnStats();   // new StatsCounter(): 서버와 무관한 제 표
         throw new UnsupportedOperationException("StatsCounter.stats: not a view of the server statistics");
     }
 
@@ -263,17 +264,18 @@ public final class NmsServerFields {
 
     /** {@code RecipeBook.known}: 서버 레시피 책이면 발견 목록의 산 보기, 아니면 빈 집합. */
     public static java.util.Set<net.minecraft.resources.ResourceLocation> recipeBookKnown(net.minecraft.stats.RecipeBook self) {
-        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.furnaceKnown() : NO_KEYS;
+        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.furnaceKnown() : self.furnaceOwnKnown() != null ? self.furnaceOwnKnown() : NO_KEYS;
     }
 
     /** {@code RecipeBook.highlight}. */
     public static java.util.Set<net.minecraft.resources.ResourceLocation> recipeBookHighlight(net.minecraft.stats.RecipeBook self) {
-        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.furnaceHighlight() : NO_KEYS;
+        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.furnaceHighlight() : self.furnaceOwnHighlight() != null ? self.furnaceOwnHighlight() : NO_KEYS;
     }
 
     /** {@code RecipeBook.bookSettings}: 서버 설정을 모은 사본(바꿔도 서버에 안 들어간다 — 바꾸는 길은 {@code setBookSetting}). */
     public static net.minecraft.stats.RecipeBookSettings recipeBookSettings(net.minecraft.stats.RecipeBook self) {
-        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.getBookSettings() : new net.minecraft.stats.RecipeBookSettings();
+        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.getBookSettings()
+                : self.furnaceOwnSettings() != null ? self.furnaceOwnSettings() : new net.minecraft.stats.RecipeBookSettings();
     }
 
     /** {@code ServerPlayer.textFilter}: Furnace 는 채팅 필터 서비스를 쓰지 않아 바닐라·Paper 의 "필터 없음" 값(DUMMY)이다. */
