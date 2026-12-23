@@ -183,4 +183,12 @@ class NmsBlockFieldsTest {
         assertEquals(new net.minecraft.util.ColorRGBA(0x00DBD3A0), NmsBlockFields.dustColor(b("sand")));
         assertSame(b("candle"), NmsBlockFields.candleBlock(b("candle_cake")));
     }
+
+    @org.junit.jupiter.api.Test
+    void beaconBeamColors() {
+        assertEquals(net.minecraft.world.item.DyeColor.WHITE, NmsBeaconBeams.beamColor("beacon"));
+        assertEquals(net.minecraft.world.item.DyeColor.LIGHT_BLUE, NmsBeaconBeams.beamColor("light_blue_stained_glass_pane"));
+        org.junit.jupiter.api.Assertions.assertNull(NmsBeaconBeams.beamColor("glass"));
+        assertEquals(0xFF7F3F00, NmsBeaconBeams.average(0xFFFF0000, 0xFF007F00));
+    }
 }

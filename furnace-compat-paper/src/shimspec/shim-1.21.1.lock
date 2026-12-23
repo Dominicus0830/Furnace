@@ -5131,6 +5131,7 @@ C	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	1057	net/minec
 F	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	lockKey	Lnet/minecraft/world/LockCode;	1	-
 F	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	name	Lnet/minecraft/network/chat/Component;	1	-
 C	net/minecraft/world/level/block/entity/BeaconBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/MenuProvider,net/minecraft/world/Nameable	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/BeaconBlockEntity	beamSections	Ljava/util/List;	0	Ljava/util/List<Lnet/minecraft/world/level/block/entity/BeaconBlockEntity$BeaconBeamSection;>;
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	dataAccess	Lnet/minecraft/world/inventory/ContainerData;	18	-
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	effectRange	D	2	-
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	lastCheckY	I	2	-
@@ -5139,6 +5140,9 @@ F	net/minecraft/world/level/block/entity/BeaconBlockEntity	lockKey	Lnet/minecraf
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	name	Lnet/minecraft/network/chat/Component;	1	-
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	primaryPower	Lnet/minecraft/core/Holder;	1	Lnet/minecraft/core/Holder<Lnet/minecraft/world/effect/MobEffect;>;
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	secondaryPower	Lnet/minecraft/core/Holder;	1	Lnet/minecraft/core/Holder<Lnet/minecraft/world/effect/MobEffect;>;
+C	net/minecraft/world/level/block/entity/BeaconBlockEntity$BeaconBeamSection	33	java/lang/Object	-	-	9	paper-server-1.21.1
+Q	net/minecraft/world/level/block/entity/BeaconBlockEntity$BeaconBeamSection
+M	net/minecraft/world/level/block/entity/BeaconBlockEntity$BeaconBeamSection	<init>	(I)V	1	-
 C	net/minecraft/world/level/block/entity/BedBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BedBlockEntity	color	Lnet/minecraft/world/item/DyeColor;	1	-
 C	net/minecraft/world/level/block/entity/BeehiveBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
