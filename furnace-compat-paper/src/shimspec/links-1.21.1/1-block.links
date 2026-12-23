@@ -20,3 +20,6 @@ class net.minecraft.world.level.block.CrossCollisionBlock
 class net.minecraft.world.level.block.WallBlock
   getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.outline api via=hand proof=review
   getCollisionShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.collision api via=hand proof=review
+# 손 줄(2026-12-23): 깔때기 이벤트용 인벤토리(큰 상자 생성자가 껍데기라 손 다리로)
+class net.minecraft.world.level.block.entity.HopperBlockEntity
+  #a789b1f29c(Lnet/minecraft/world/Container;)Lorg/bukkit/inventory/Inventory; -> org.domi.furnace.compat.nms.NmsHoppers.inventory api via=hand proof=review

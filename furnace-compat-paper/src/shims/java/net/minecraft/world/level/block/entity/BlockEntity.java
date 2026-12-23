@@ -31,6 +31,8 @@ class BlockEntity {
     /** 바닐라 필드(지움 표시) — FAWE 는 리플렉션으로 직접 세운다. */
     protected boolean remove;
     private BlockState blockState;
+    /** Paper: 깔때기가 칸을 넣는 동안만 true(껍데기의 setChanged 는 보지 않는다). */
+    public static boolean ignoreTileUpdates;
 
     // ---- 월드의 보기(T-198)
     /** 이 보기를 준 청크 shim(떨어진 블록 엔티티는 null). */
