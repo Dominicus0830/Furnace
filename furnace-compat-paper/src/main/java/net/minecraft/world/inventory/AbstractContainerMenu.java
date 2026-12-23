@@ -43,6 +43,10 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
     /** 플러그인이 직접 만든 창이 서버 창에 붙었으면 그 끈(docs/roadmap/plugin-menus-2026-12-19.md 6장) — 커서·상태 번호·동기화·클릭은 그 서버 창. */
     private volatile org.domi.furnace.compat.nms.NmsPluginMenus.Driven furnaceDriven;
 
+    /** 듣는 이·보내는 이(처음 쓸 때 만든다). */
+    private volatile org.domi.furnace.compat.nms.NmsMenuSync furnaceSync;
+    private boolean furnaceSuppressRemote;
+
     protected AbstractContainerMenu(MenuType<?> menuType, int containerId) {
         this.menuType = menuType;
         this.containerId = containerId;
@@ -89,6 +93,7 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
         this.furnaceDriven = link;
         this.carried = ItemStack.EMPTY;
         if (!held.isEmpty()) setCarried(held);
+        if (furnaceSync != null) furnaceSync.adopt(this, stateId, furnaceSuppressRemote);
     }
 
     /**
@@ -246,12 +251,28 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
             org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$broadcastChanges(this);
             return;
         }
-        for (DataSlot d : furnaceDataSlots) d.checkAndClearUpdateFlag();
+        if (furnaceSync == null) {
+            for (DataSlot d : furnaceDataSlots) d.checkAndClearUpdateFlag();
+            return;
+        }
+        for (int i = 0; i < slots.size(); i++) {
+            ItemStack now = slots.get(i).getItem();
+            furnaceSync.triggerSlot(this, i, now, now::copy);
+            furnaceSync.syncSlot(this, i, now, now::copy, furnaceSuppressRemote);
+        }
+        furnaceSync.syncCarried(this, furnaceSuppressRemote);
+        for (int i = 0; i < furnaceDataSlots.size(); i++) {
+            DataSlot d = furnaceDataSlots.get(i);
+            int value = d.get();
+            if (d.checkAndClearUpdateFlag()) furnaceSync.dataListeners(this, i, value);
+            furnaceSync.syncData(this, i, value, furnaceSuppressRemote);
+        }
     }
 
     /** 바닐라 sendAllDataToRemote: 칸·커서·데이터 칸 전부를 동기화 상대에 보낸다. 아직 붙지 않은 플러그인 창은 동기화 상대가 없어 보낼 곳이 없다. */
     public void sendAllDataToRemote() {
         if (furnaceServerWindow()) org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$sendAllDataToRemote(this);
+        else if (furnaceSync != null) furnaceSync.sendAllData(this);
     }
 
     /**
@@ -274,8 +295,77 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
             org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$broadcastFullState(this);
             return;
         }
-        for (DataSlot d : furnaceDataSlots) d.checkAndClearUpdateFlag();
+        if (furnaceSync == null) {
+            for (DataSlot d : furnaceDataSlots) d.checkAndClearUpdateFlag();
+        } else {
+            for (int i = 0; i < slots.size(); i++) {
+                ItemStack now = slots.get(i).getItem();
+                furnaceSync.triggerSlot(this, i, now, now::copy);
+            }
+            for (int i = 0; i < furnaceDataSlots.size(); i++) {
+                DataSlot d = furnaceDataSlots.get(i);
+                if (d.checkAndClearUpdateFlag()) furnaceSync.dataListeners(this, i, d.get());
+            }
+        }
         sendAllDataToRemote();
+    }
+
+    // ------------------------------------------------------------------ 듣는 이·보내는 이(Paper)
+
+    /** 호환 모듈 전용 — 동기 상태(없으면 만든다). */
+    public final org.domi.furnace.compat.nms.NmsMenuSync furnaceSync() {
+        synchronized (slots) {
+            if (furnaceSync == null) furnaceSync = new org.domi.furnace.compat.nms.NmsMenuSync();
+            return furnaceSync;
+        }
+    }
+
+    public void addSlotListener(ContainerListener listener) { furnaceSync().addListener(this, listener); }
+
+    public void removeSlotListener(ContainerListener listener) { furnaceSync().removeListener(this, listener); }
+
+    public void setSynchronizer(ContainerSynchronizer handler) { furnaceSync().setSynchronizer(this, handler); }
+
+    private void triggerSlotListeners(int slot, ItemStack stack, java.util.function.Supplier<ItemStack> copy) {
+        furnaceSync().triggerSlot(this, slot, stack, copy);
+    }
+
+    private void synchronizeSlotToRemote(int slot, ItemStack stack, java.util.function.Supplier<ItemStack> copy) {
+        furnaceSync().syncSlot(this, slot, stack, copy, furnaceSuppressRemote);
+    }
+
+    private void synchronizeDataSlotToRemote(int id, int value) { furnaceSync().syncData(this, id, value, furnaceSuppressRemote); }
+
+    private void updateDataSlotListeners(int id, int value) { furnaceSync().dataListeners(this, id, value); }
+
+    private void synchronizeCarriedToRemote() { furnaceSync().syncCarried(this, furnaceSuppressRemote); }
+
+    /** Paper: 플레이어의 느슨한 비교 설정은 Furnace 에 없어 보통 비교와 같다. */
+    private boolean matchesRemote(ItemStack a, ItemStack b) { return ItemStack.matches(a, b); }
+
+    public void transferState(AbstractContainerMenu handler) { org.domi.furnace.compat.nms.NmsMenuSync.transfer(this, handler); }
+
+    public void initializeContents(int revision, java.util.List<ItemStack> stacks, ItemStack cursorStack) {
+        Runnable fill = () -> {
+            for (int i = 0; i < stacks.size(); i++) getSlot(i).set(stacks.get(i));
+            setCarried(cursorStack);
+            if (furnaceServerWindow()) {
+                org.domi.furnace.compat.nms.NmsPluginMenus.port().menuInner(furnacePortPlayer(), furnacePortContainerId(), "setStateId", revision, null);
+            }
+            stateId = revision;
+        };
+        if (furnaceServerWindow()) {   // 매 틱 동기화가 반쯤 바뀐 창을 보내지 않게 메뉴 잠금 한 번 안에서
+            org.domi.furnace.compat.nms.NmsPluginMenus.port().menuInner(furnacePortPlayer(), furnacePortContainerId(), "locked", fill, null);
+        } else {
+            fill.run();
+        }
+    }
+
+    private void doClick(int slotIndex, int button, ClickType type, Player player) {
+        if (!furnaceServerWindow() && player instanceof net.minecraft.server.level.ServerPlayer sp && !sp.furnaceDetached()) {
+            org.domi.furnace.compat.nms.NmsPluginMenus.drive(sp, this);
+        }
+        furnaceServerClick(slotIndex, button, type, player);
     }
 
     /** 바닐라 slotsChanged: 바뀐 칸 알리기. 창 종류의 하위 클래스가 결과 셈을 얹고 여기로 올라온다. */
@@ -288,7 +378,10 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
      * 바닐라 클릭 처리. 서버 창(서버가 연 창의 보기·서버 창에 붙은 플러그인 창)이면 서버 창의 클릭 몸통 — 칸 동작은 플러그인 Slot 의 가상 호출로 돌아온다.
      * 붙지 않은 플러그인 창은 서버 창이 없어 {@code UnsupportedNmsCall}.
      */
-    public void clicked(int slotIndex, int button, ClickType type, Player player) {
+    public void clicked(int slotIndex, int button, ClickType type, Player player) { furnaceServerClick(slotIndex, button, type, player); }
+
+    /** 서버 창의 클릭 몸통(플러그인의 {@code clicked} 재정의를 다시 타지 않는다). */
+    private void furnaceServerClick(int slotIndex, int button, ClickType type, Player player) {
         if (!furnaceServerWindow()) {
             throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#clicked", "a menu object a plugin created is not a window of the server until it is a player's containerMenu");
         }

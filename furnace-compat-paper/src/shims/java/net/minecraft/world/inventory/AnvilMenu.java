@@ -89,8 +89,12 @@ class AnvilMenu {
     // 서버 창이 가상 호출하는 멤버: 이 몸통은 서버 몸통이다(짝이면 갈고리를 타지 않는 super 길, 서버가 연 창의 보기면 그 창)
 
     public void slotsChanged(net.minecraft.world.Container container) {
-        if (furnacePaired()) furnacePort().superSlotsChanged(furnaceOwner(), furnacePortContainerId(), furnaceContainerNo(container));
-        else org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$slotsChanged(this, container);
+        if (furnacePaired()) {
+            int no = furnaceContainerNo(container);
+            // 이 창의 입력·결과 칸이 아닌 컨테이너(createContainer 로 새로 만든 것 등): Paper 는 바뀐 칸 알리기만 한다
+            if (no == org.domi.furnace.api.internal.port.PluginMenuPort.CONTAINER_OTHER) broadcastChanges();
+            else furnacePort().superSlotsChanged(furnaceOwner(), furnacePortContainerId(), no);
+        } else org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$slotsChanged(this, container);
     }
 
     public void removed(net.minecraft.world.entity.player.Player player) {

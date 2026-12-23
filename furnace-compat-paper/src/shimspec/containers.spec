@@ -71,3 +71,16 @@ ref net.minecraft.world.inventory.PlayerEnderChestContainer
 # 거래 창 칸(Paper MerchantContainer, 2026-12-22): 거래 창 Bukkit 인벤토리의 getInventory 는 그 칸에 묶인 하위 클래스를 준다
 ref net.minecraft.world.inventory.MerchantContainer
   <init>(Lnet/minecraft/world/item/trading/Merchant;)V
+# 창 듣는 이·보내는 이(docs/compat/menu-listeners-and-sync-2026-12-23.md): 손 AbstractContainerMenu 가 플러그인 객체를 받아 부른다
+ref net.minecraft.world.inventory.ContainerSynchronizer
+  sendInitialData
+  sendSlotChange
+  sendCarriedChange
+  sendDataChange
+class net.minecraft.world.inventory.ContainerListener
+  slotChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;)V
+  slotChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V -> @hand pure
+  dataChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V
+class net.minecraft.world.inventory.StackedContentsCompatible
+  fillStackedContents(Lnet/minecraft/world/entity/player/StackedContents;)V
+ref net.minecraft.world.CompoundContainer

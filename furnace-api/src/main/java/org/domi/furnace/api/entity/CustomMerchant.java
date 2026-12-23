@@ -21,5 +21,8 @@ public interface CustomMerchant {
     /** 호환 계층이 자기 쪽 객체를 붙여 두는 자리(같은 상인에는 늘 같은 객체를 돌려주려고). */
     Object attachment();
 
+    /** 서버가 거래 목록을 읽기 직전에 부를 일을 하나 둔다(호환 계층이 플러그인이 고친 NMS 목록을 되쓰는 자리). */
+    default void furnaceOffersHook(Runnable pull) {}
+
     void attach(Object attachment);
 }
