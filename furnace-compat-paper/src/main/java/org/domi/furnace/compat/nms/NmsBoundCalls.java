@@ -25,7 +25,10 @@ public final class NmsBoundCalls {
         @Override
         protected java.lang.reflect.Field computeValue(Class<?> type) {
             for (Class<?> c = type; c != null; c = c.getSuperclass()) {
-                for (java.lang.reflect.Field f : c.getDeclaredFields()) if (f.getName().equals("furnace$bound")) return f;
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) if (f.getName().equals("furnace$bound")) {
+                        f.setAccessible(true);   // BeeData 는 공개 클래스가 아니다
+                        return f;
+                    }
             }
             return null;
         }
