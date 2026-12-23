@@ -81,6 +81,24 @@ public abstract class PathNavigation {
 
     public Path createPath(Pos target, int range, int accuracy) { return createPath(Set.of(target), range, false, accuracy); }
 
+    /**
+     * 몹이 한 자리에 선 채 블록이 바뀌지 않는 동안 길을 여러 번 찾는다 — 칸 판정을 한 번만 하도록 이어 쓴다. 플러그인이 끼어들 수 있으면
+     * (길찾기 사건 처리기·칸 판정 훅) 따로따로 찾는다.
+     */
+    public void batch(Runnable searches) {
+        if (level.gameEvents().listensToPathfind() || mob.pathTypeHook() != null) {
+            searches.run();
+            return;
+        }
+        NodeEvaluator e = nodeEvaluator;
+        e.beginBatch();
+        try {
+            searches.run();
+        } finally {
+            e.endBatch();
+        }
+    }
+
     public Path createPath(Targetable target, int accuracy) { return follow(target, () -> createPath(Set.of(target.blockPosition()), 16, true, accuracy)); }
 
     /** 길을 만드는 동안 따라가는 대상을 적어 둔다 — EntityPathfindEvent 의 targetEntity. */

@@ -2,8 +2,6 @@
 package org.domi.furnace.server.entity.ai.navigation;
 
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Set;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockBehaviors;
@@ -23,8 +21,6 @@ public class WalkNodeEvaluator extends NodeEvaluator {
     private static final int[] DX = {0, 1, 0, -1}, DZ = {-1, 0, 1, 0};
     private static final Prop OPEN = B.prop("open");
 
-    private final Map<Long, PathType> pathTypesByPosCache = new HashMap<>();
-    private final Map<AABB, Boolean> collisionCache = new HashMap<>();
     private final Node[] reusableNeighbors = new Node[4];
 
     @Override
@@ -36,8 +32,6 @@ public class WalkNodeEvaluator extends NodeEvaluator {
     @Override
     public void done() {
         mob.onPathfindingDone();   // eqa.done: 캐시를 비우기 전에 부른다
-        pathTypesByPosCache.clear();
-        collisionCache.clear();
         super.done();
     }
 
@@ -108,7 +102,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
         if (mob.getPathfindingMalus(above) >= 0.0F && here != PathType.STICKY_HONEY) {
             maxYStep = (int) Math.floor(Math.max(1.0F, mob.getStepHeight()));
         }
-        double floor = getFloorLevel(new Pos(node.x, node.y, node.z));
+        double floor = floorLevel(node.x, node.y, node.z);
         for (int d = 0; d < 4; d++) {
             Node n = findAcceptedNode(node.x + DX[d], node.y, node.z + DZ[d], maxYStep, floor, d, here);
             reusableNeighbors[d] = n;
@@ -158,6 +152,15 @@ public class WalkNodeEvaluator extends NodeEvaluator {
         return true;
     }
 
+    /** getFloorLevel 을 탐색 동안 칸마다 한 번만. */
+    protected final double floorLevel(int x, int y, int z) {
+        PathScratch s = scratch();
+        int cell = s.cell(new Pos(x, y, z).asLong());
+        double f = s.floor(cell);
+        if (Double.isNaN(f)) s.floor(cell, f = getFloorLevel(new Pos(x, y, z)));
+        return f;
+    }
+
     protected double getFloorLevel(Pos pos) {
         return (canFloat() || isAmphibious()) && Fluids.isWater(level.getFluidState(pos)) ? pos.y() + 0.5 : getFloorLevel(level, pos);
     }
@@ -165,15 +168,14 @@ public class WalkNodeEvaluator extends NodeEvaluator {
     public static double getFloorLevel(org.domi.furnace.server.block.ChunkLevel level, Pos pos) {
         Pos below = pos.below();
         int s = level.getBlockState(below);
-        double[] b = BlockBehaviors.of(s).getCollisionShape(s, level, below, org.domi.furnace.server.block.CollisionContext.EMPTY).bounds();
-        return below.y() + (b == null ? 0.0 : b[4]);
+        return below.y() + BlockBehaviors.of(s).getCollisionShape(s, level, below, org.domi.furnace.server.block.CollisionContext.EMPTY).maxY();
     }
 
     protected boolean isAmphibious() { return false; }
 
     protected Node findAcceptedNode(int x, int y, int z, int maxYStep, double nodeFloorLevel, int dir, PathType pathTypeOfCurrent) {
         Node result = null;
-        double floor = getFloorLevel(new Pos(x, y, z));
+        double floor = floorLevel(x, y, z);
         if (floor - nodeFloorLevel > getMobJumpHeight()) return null;
         PathType type = getCachedPathType(x, y, z);
         float malus = mob.getPathfindingMalus(type);
@@ -225,8 +227,8 @@ public class WalkNodeEvaluator extends NodeEvaluator {
         if (up.type != PathType.OPEN && up.type != PathType.WALKABLE) return up;
         double cx = x - (dir < 0 ? 0 : DX[dir]) + 0.5, cz = z - (dir < 0 ? 0 : DZ[dir]) + 0.5;   // 위·아래(dir < 0)는 걸음 폭이 0
         double half = mob.bbWidth() / 2.0;
-        AABB bb = new AABB(cx - half, getFloorLevel(new Pos(floor(cx), y + 1, floor(cz))) + 0.001, cz - half,
-                cx + half, mob.bbHeight() + getFloorLevel(new Pos(up.x, up.y, up.z)) - 0.002, cz + half);
+        AABB bb = new AABB(cx - half, floorLevel(floor(cx), y + 1, floor(cz)) + 0.001, cz - half,
+                cx + half, mob.bbHeight() + floorLevel(up.x, up.y, up.z) - 0.002, cz + half);
         return hasCollisions(bb) ? null : up;
     }
 
@@ -255,47 +257,52 @@ public class WalkNodeEvaluator extends NodeEvaluator {
     }
 
     /** 바닐라 noCollision(mob, box) — PathNavigationRegion 위라 엔티티 충돌은 없고 블록(mob 문맥)·월드 보더만 본다. */
-    private boolean hasCollisions(AABB box) { return collisionCache.computeIfAbsent(box, b -> !level.noCollisionIgnoringEntities(mob, b)); }
-
-    protected PathType getCachedPathType(int x, int y, int z) {
-        long key = new Pos(x, y, z).asLong();
-        PathType cached = pathTypesByPosCache.get(key);
-        if (cached == null) {
-            cached = hooked(x, y, z, getPathTypeOfMob(new PathfindingContext(level, mob), x, y, z, mob));
-            pathTypesByPosCache.put(key, cached);
-        }
-        return cached;
-    }
+    private boolean hasCollisions(AABB box) { return scratch().collisions.computeIfAbsent(box, b -> !level.noCollisionIgnoringEntities(mob, b)); }
 
     @Override
     public PathType getPathTypeOfMob(PathfindingContext ctx, int x, int y, int z, Mob mob) {
-        Set<PathType> types = getPathTypeWithinMobBB(ctx, x, y, z);
-        if (types.contains(PathType.FENCE)) return PathType.FENCE;
-        if (types.contains(PathType.UNPASSABLE_RAIL)) return PathType.UNPASSABLE_RAIL;
+        int types = typesWithinMobBB(ctx, x, y, z);
+        if ((types & 1 << PathType.FENCE.ordinal()) != 0) return PathType.FENCE;
+        if ((types & 1 << PathType.UNPASSABLE_RAIL.ordinal()) != 0) return PathType.UNPASSABLE_RAIL;
         PathType best = PathType.BLOCKED;
-        for (PathType t : types) {
-            if (mob.getPathfindingMalus(t) < 0.0F) return t;
-            if (mob.getPathfindingMalus(t) >= mob.getPathfindingMalus(best)) best = t;
+        float bestMalus = mob.getPathfindingMalus(best);
+        for (int left = types; left != 0; left &= left - 1) {   // EnumSet 과 같은 차례(선언 순서)
+            PathType t = TYPES[Integer.numberOfTrailingZeros(left)];
+            float malus = mob.getPathfindingMalus(t);
+            if (malus < 0.0F) return t;
+            if (malus >= bestMalus) {
+                best = t;
+                bestMalus = malus;
+            }
         }
-        return entityWidth <= 1 && best != PathType.OPEN && mob.getPathfindingMalus(best) == 0.0F && getPathType(ctx, x, y, z) == PathType.OPEN ? PathType.OPEN : best;
+        return entityWidth <= 1 && best != PathType.OPEN && bestMalus == 0.0F && getPathType(ctx, x, y, z) == PathType.OPEN ? PathType.OPEN : best;
     }
 
     public Set<PathType> getPathTypeWithinMobBB(PathfindingContext ctx, int x, int y, int z) {
         EnumSet<PathType> set = EnumSet.noneOf(PathType.class);
+        for (int left = typesWithinMobBB(ctx, x, y, z); left != 0; left &= left - 1) set.add(TYPES[Integer.numberOfTrailingZeros(left)]);
+        return set;
+    }
+
+    private static final PathType[] TYPES = PathType.values();
+
+    /** getPathTypeWithinMobBB 를 종류 번호의 비트로. */
+    private int typesWithinMobBB(PathfindingContext ctx, int x, int y, int z) {
+        int set = 0;
+        Pos mobPos = mob.blockPosition();
+        boolean doors = canPassDoors();
         for (int dx = 0; dx < entityWidth; dx++) {
             for (int dy = 0; dy < entityHeight; dy++) {
                 for (int dz = 0; dz < entityDepth; dz++) {
                     int px = dx + x, py = dy + y, pz = dz + z;
                     PathType t = getPathType(ctx, px, py, pz);
-                    Pos mobPos = mob.blockPosition();
-                    boolean doors = canPassDoors();
                     if (t == PathType.DOOR_WOOD_CLOSED && canOpenDoors() && doors) t = PathType.WALKABLE_DOOR;
                     if (t == PathType.DOOR_OPEN && !doors) t = PathType.BLOCKED;
                     if (t == PathType.RAIL && getPathType(ctx, mobPos.x(), mobPos.y(), mobPos.z()) != PathType.RAIL
                             && getPathType(ctx, mobPos.x(), mobPos.y() - 1, mobPos.z()) != PathType.RAIL) {
                         t = PathType.UNPASSABLE_RAIL;
                     }
-                    set.add(t);
+                    set |= 1 << t.ordinal();
                 }
             }
         }
