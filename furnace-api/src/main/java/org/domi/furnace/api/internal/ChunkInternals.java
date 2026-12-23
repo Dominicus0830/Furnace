@@ -3229,6 +3229,20 @@ public interface ChunkInternals {
     /** 바닐라 PlayerAdvancements.stopListening: 그 플레이어의 트리거 리스너를 모두 뗀다(다시 붙이는 것은 reload). */
     default void advancementsStopListening(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("advancementsStopListening"); }
 
+    /** 바닐라 asData: 하나라도 이룬 진행의 파일 모양 JSON(발전 과제가 없는 플레이어는 "{}"). */
+    default String advancementsData(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("advancementsData"); }
+
+    /** 바닐라 applyFrom·startProgress: 그 JSON 의 진행을 덮어 넣는다(보상·알림·이벤트 없음). */
+    default void advancementsApply(org.domi.furnace.api.entity.Player player, String json) { throw new UnsupportedOperationException("advancementsApply"); }
+
+    /** 바닐라 markForVisibilityUpdate: 그 과제의 뿌리를 "보임 다시 셀 것"에 넣는다. */
+    default void advancementsMarkVisibility(org.domi.furnace.api.entity.Player player, String id) {
+        throw new UnsupportedOperationException("advancementsMarkVisibility");
+    }
+
+    /** 지금 그 플레이어에게 보이는 과제 id. */
+    default java.util.Set<String> advancementsVisible(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("advancementsVisible"); }
+
     // ---- 폭발 결과 다리(NMS Level#explode — 2026-12-20) ----
 
     /**

@@ -153,6 +153,7 @@ M	net/minecraft/advancements/AdvancementNode	parent	()Lnet/minecraft/advancement
 M	net/minecraft/advancements/AdvancementNode	root	()Lnet/minecraft/advancements/AdvancementNode;	1	-
 C	net/minecraft/advancements/AdvancementProgress	33	java/lang/Object	java/lang/Comparable	Ljava/lang/Object;Ljava/lang/Comparable<Lnet/minecraft/advancements/AdvancementProgress;>;	-	paper-server-1.21.1
 Q	net/minecraft/advancements/AdvancementProgress
+F	net/minecraft/advancements/AdvancementProgress	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/advancements/AdvancementProgress;>;
 M	net/minecraft/advancements/AdvancementProgress	<init>	()V	1	-
 M	net/minecraft/advancements/AdvancementProgress	compareTo	(Lnet/minecraft/advancements/AdvancementProgress;)I	1	-
 M	net/minecraft/advancements/AdvancementProgress	getCompletedCriteria	()Ljava/lang/Iterable;	1	()Ljava/lang/Iterable<Ljava/lang/String;>;
@@ -614,6 +615,10 @@ M	net/minecraft/server/MinecraftServer$ReloadableResources	close	()V	1	-
 M	net/minecraft/server/MinecraftServer$ReloadableResources	managers	()Lnet/minecraft/server/ReloadableServerResources;	1	-
 M	net/minecraft/server/MinecraftServer$ReloadableResources	resourceManager	()Lnet/minecraft/server/packs/resources/CloseableResourceManager;	1	-
 C	net/minecraft/server/PlayerAdvancements	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/server/PlayerAdvancements$Data	65584	java/lang/Record	-	-	26	paper-server-1.21.1
+Q	net/minecraft/server/PlayerAdvancements$Data
+R	net/minecraft/server/PlayerAdvancements$Data	map	Ljava/util/Map;	Ljava/util/Map<Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/advancements/AdvancementProgress;>;
+F	net/minecraft/server/PlayerAdvancements$Data	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/server/PlayerAdvancements$Data;>;
 C	net/minecraft/server/ReloadableServerRegistries	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/ReloadableServerRegistries
 C	net/minecraft/server/ReloadableServerRegistries$Holder	33	java/lang/Object	-	-	9	paper-server-1.21.1
@@ -690,6 +695,13 @@ R	net/minecraft/server/Services	profileCache	Lnet/minecraft/server/players/GameP
 R	net/minecraft/server/Services	paperConfigurations	Lio/papermc/paper/configuration/PaperConfigurations;	-
 M	net/minecraft/server/Services	<init>	(Lcom/mojang/authlib/minecraft/MinecraftSessionService;Lcom/mojang/authlib/yggdrasil/ServicesKeySet;Lcom/mojang/authlib/GameProfileRepository;Lnet/minecraft/server/players/GameProfileCache;Lio/papermc/paper/configuration/PaperConfigurations;)V	1	-
 C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper-server-1.21.1
+C	net/minecraft/server/advancements/AdvancementVisibilityEvaluator	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/advancements/AdvancementVisibilityEvaluator
+M	net/minecraft/server/advancements/AdvancementVisibilityEvaluator	evaluateVisibility	(Lnet/minecraft/advancements/AdvancementNode;Ljava/util/function/Predicate;Lnet/minecraft/server/advancements/AdvancementVisibilityEvaluator$Output;)V	9	(Lnet/minecraft/advancements/AdvancementNode;Ljava/util/function/Predicate<Lnet/minecraft/advancements/AdvancementNode;>;Lnet/minecraft/server/advancements/AdvancementVisibilityEvaluator$Output;)V
+C	net/minecraft/server/advancements/AdvancementVisibilityEvaluator$Output	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+Q	net/minecraft/server/advancements/AdvancementVisibilityEvaluator$Output
+A	net/minecraft/server/advancements/AdvancementVisibilityEvaluator$Output	Ljava/lang/FunctionalInterface;
+M	net/minecraft/server/advancements/AdvancementVisibilityEvaluator$Output	accept	(Lnet/minecraft/advancements/AdvancementNode;Z)V	1025	-
 C	net/minecraft/server/bossevents/CustomBossEvent	33	net/minecraft/server/level/ServerBossEvent	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/bossevents/CustomBossEvent
 M	net/minecraft/server/bossevents/CustomBossEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/chat/Component;)V	1	-
