@@ -1846,8 +1846,27 @@ public final class PlayerVitals {
      * 매 틱(소유 region): 무적 틱 감소 → 물·사다리 상태 → 공허·보더·익사 → 사망 틱 → 평화 회복 → 허기 → 변경 전송.
      * 순서는 바닐라 ServerPlayer.tick + doTick(Player.tick → LivingEntity.baseTick → aiStep → FoodData.tick).
      */
-    public void tick(Surroundings s) {
-        player.combatTick();
+    public void tick(Surroundings s) { tick(s, TickParts.FULL); }
+
+    /**
+     * 틱에서 돌 부분. 서버 틱은 {@link #FULL}, 플러그인이 틱 메서드를 직접 부른 덤 틱은 Paper 처럼 그 메서드의 몫만 돈다 —
+     * {@code baseTick}(숨·허공·효과·죽음), {@code aiStep}(얼기·평화 회복), {@code doTick} 의 나머지(허기). tickCount 와 무적 시간은 덤 틱에서 줄지 않는다(Paper 의 doTick 도 안 줄인다).
+     */
+    public record TickParts(boolean clock, boolean base, boolean ai, boolean food) {
+        public static final TickParts FULL = new TickParts(true, true, true, true);
+        public static final TickParts BASE = new TickParts(false, true, false, false);
+        public static final TickParts AI_STEP = new TickParts(false, false, true, false);
+        public static final TickParts FOOD = new TickParts(false, false, false, true);
+    }
+
+    /** Paper {@code ServerPlayer#tick} 머리의 두 시계(스폰 무적·피격 무적). */
+    public synchronized void tickTimers() {
+        if (invulnerableTime > 0) invulnerableTime--;
+        if (spawnInvulnerableTime > 0) spawnInvulnerableTime--;
+    }
+
+    public void tick(Surroundings s, TickParts parts) {
+        if (parts.clock()) player.combatTick();
         java.util.List<Runnable> after = new java.util.ArrayList<>(2);
         boolean freezeHurt = false;
         java.util.List<MobEffectInstance> expiring = null;
@@ -1857,71 +1876,75 @@ public final class PlayerVitals {
         // 읽혀 왔으면(바닐라 load 는 자르지 않는다) 40틱 피해 판정이 canFreeze 를 보므로 늘 검사한다.
         boolean freezeImmuneWear = wearsFreezeImmune();
         synchronized (this) {
-            tickCount++;
-            if (impulseGrace > 0) impulseGrace--;
-            if (invulnerableTime > 0) invulnerableTime--;
-            if (spawnInvulnerableTime > 0) spawnInvulnerableTime--;
-            boolean alive = health > 0.0f;
-            wasUnderwater = s.chunkLoaded() && s.eyeInWater();
-            if (s.chunkLoaded()) {
-                inWater = s.inWater() && gameMode != GameMode.SPECTATOR;
-                if (inWater) fallDistance = 0.0f;
-                if (s.climbable() != null && gameMode != GameMode.SPECTATOR) {
-                    lastClimbable = s.climbable();
-                    lastClimbablePos = new org.domi.furnace.server.block.Pos(
-                            (int) Math.floor(player.x()), (int) Math.floor(player.y()), (int) Math.floor(player.z()));
-                    fallDistance = 0.0f;   // travel → handleOnClimbable → resetFallDistance
-                }
-                if (s.stuckInBlock()) fallDistance = 0.0f;   // 거미줄·가루눈·달콤한 열매 덤불: makeStuckInBlock
+            if (parts.clock()) {
+                tickCount++;
+                if (impulseGrace > 0) impulseGrace--;
+                if (invulnerableTime > 0) invulnerableTime--;
+                if (spawnInvulnerableTime > 0) spawnInvulnerableTime--;
             }
-            var voidRules = env.toggles(player.dimension());   // Paper Entity.checkBelowWorld: 켜져 있고 최소 높이 + 오프셋 아래면 LivingEntity.onBelowWorld(허공 피해량)
-            if (voidRules.voidEnabled() && player.y() < s.minBuildHeight() + voidRules.voidOffset()) after.add(() -> hurt(DamageType.OUT_OF_WORLD, voidRules.voidAmount()));
-            if (alive) {
-                // btn.aw: 질식 블록 속이면 in_wall 1, 아니면(플레이어만) 월드 보더 밖 피해 — 둘은 같은 틱에 겹치지 않는다
-                if (s.inWall() && gameMode != GameMode.SPECTATOR) {
-                    after.add(() -> hurt(DamageType.IN_WALL, 1.0f));
-                } else {
-                    float border = env.borderDamage(player, player.x(), player.y(), player.z());
-                    if (border > 0) after.add(() -> hurt(DamageType.OUTSIDE_BORDER, border));
+            boolean alive = health > 0.0f;
+            if (parts.base()) {
+                wasUnderwater = s.chunkLoaded() && s.eyeInWater();
+                if (s.chunkLoaded()) {
+                    inWater = s.inWater() && gameMode != GameMode.SPECTATOR;
+                    if (inWater) fallDistance = 0.0f;
+                    if (s.climbable() != null && gameMode != GameMode.SPECTATOR) {
+                        lastClimbable = s.climbable();
+                        lastClimbablePos = new org.domi.furnace.server.block.Pos(
+                                (int) Math.floor(player.x()), (int) Math.floor(player.y()), (int) Math.floor(player.z()));
+                        fallDistance = 0.0f;   // travel → handleOnClimbable → resetFallDistance
+                    }
+                    if (s.stuckInBlock()) fallDistance = 0.0f;   // 거미줄·가루눈·달콤한 열매 덤불: makeStuckInBlock
                 }
-                // 숨: MobEffectUtil.hasWaterBreathing(물숨쉬기·전도체의 힘) 이나 무적 능력이면 줄지 않는다(물속에서는 차오르지도 않는다 — 바닐라 그대로)
-                if (s.chunkLoaded() && s.eyeInWater() && !s.eyeInBubbleColumn()) {
-                    if (!abilities.invulnerable && !effects.containsKey(MobEffect.WATER_BREATHING) && !effects.containsKey(MobEffect.CONDUIT_POWER)) {
-                        if (env.gameEvents().listensAirChange()) {   // 이벤트는 값 잠금 밖에서
-                            int next = decreaseAirSupply(air);
-                            after.add(() -> {
-                                changeAir(next);
-                                if (air() == -20) {
-                                    changeAir(0);
-                                    hurt(DamageType.DROWN, 2.0f);
+                var voidRules = env.toggles(player.dimension());   // Paper Entity.checkBelowWorld: 켜져 있고 최소 높이 + 오프셋 아래면 LivingEntity.onBelowWorld(허공 피해량)
+                if (voidRules.voidEnabled() && player.y() < s.minBuildHeight() + voidRules.voidOffset()) after.add(() -> hurt(DamageType.OUT_OF_WORLD, voidRules.voidAmount()));
+                if (alive) {
+                    // btn.aw: 질식 블록 속이면 in_wall 1, 아니면(플레이어만) 월드 보더 밖 피해 — 둘은 같은 틱에 겹치지 않는다
+                    if (s.inWall() && gameMode != GameMode.SPECTATOR) {
+                        after.add(() -> hurt(DamageType.IN_WALL, 1.0f));
+                    } else {
+                        float border = env.borderDamage(player, player.x(), player.y(), player.z());
+                        if (border > 0) after.add(() -> hurt(DamageType.OUTSIDE_BORDER, border));
+                    }
+                    // 숨: MobEffectUtil.hasWaterBreathing(물숨쉬기·전도체의 힘) 이나 무적 능력이면 줄지 않는다(물속에서는 차오르지도 않는다 — 바닐라 그대로)
+                    if (s.chunkLoaded() && s.eyeInWater() && !s.eyeInBubbleColumn()) {
+                        if (!abilities.invulnerable && !effects.containsKey(MobEffect.WATER_BREATHING) && !effects.containsKey(MobEffect.CONDUIT_POWER)) {
+                            if (env.gameEvents().listensAirChange()) {   // 이벤트는 값 잠금 밖에서
+                                int next = decreaseAirSupply(air);
+                                after.add(() -> {
+                                    changeAir(next);
+                                    if (air() == -20) {
+                                        changeAir(0);
+                                        hurt(DamageType.DROWN, 2.0f);
+                                    }
+                                });
+                            } else {
+                                air = decreaseAirSupply(air);
+                                if (air == -20) {
+                                    air = 0;
+                                    after.add(() -> hurt(DamageType.DROWN, 2.0f));
                                 }
-                            });
-                        } else {
-                            air = decreaseAirSupply(air);
-                            if (air == -20) {
-                                air = 0;
-                                after.add(() -> hurt(DamageType.DROWN, 2.0f));
                             }
                         }
+                        // 바닐라 LivingEntity.baseTick(btn.aw 487~512): 눈이 물에 잠긴 승객은 탈것이 dismounts_underwater 면 내린다(숨 피해 뒤)
+                        after.add(() -> {
+                            Entity v = player.vehicleEntity();
+                            if (v != null && v.dismountsUnderwaterEntry()) Entity.dismount(player, org.domi.furnace.api.event.entity.DismountReason.UNDERWATER);
+                        });
+                    } else if (air < maxAir) {
+                        int next = Math.min(air + 4, maxAir);
+                        if (env.gameEvents().listensAirChange()) after.add(() -> changeAir(next));
+                        else air = next;
                     }
-                    // 바닐라 LivingEntity.baseTick(btn.aw 487~512): 눈이 물에 잠긴 승객은 탈것이 dismounts_underwater 면 내린다(숨 피해 뒤)
-                    after.add(() -> {
-                        Entity v = player.vehicleEntity();
-                        if (v != null && v.dismountsUnderwaterEntry()) Entity.dismount(player, org.domi.furnace.api.event.entity.DismountReason.UNDERWATER);
-                    });
-                } else if (air < maxAir) {
-                    int next = Math.min(air + 4, maxAir);
-                    if (env.gameEvents().listensAirChange()) after.add(() -> changeAir(next));
-                    else air = next;
                 }
+                if (hurtTime > 0) hurtTime--;
+                if (alive) expiring = tickEffectsLocked(toSelf);
             }
-            if (hurtTime > 0) hurtTime--;
-            if (alive) expiring = tickEffectsLocked(toSelf);
-            if (expiring == null) freezeHurt = tickAfterEffectsLocked(s, freezeImmuneWear, toSelf, toTrackers);
+            if (expiring == null) freezeHurt = tickAfterEffectsLocked(s, parts, freezeImmuneWear, toSelf, toTrackers);
         }
         if (expiring != null) {   // 끝난 효과의 EntityPotionEffectEvent 는 잠금 밖에서 내고, 남은 틱은 그 뒤에(Paper 처럼 효과 틱 안에서 지운 뒤 이어진다)
             expireEffects(expiring, toSelf);
-            synchronized (this) { freezeHurt = tickAfterEffectsLocked(s, freezeImmuneWear, toSelf, toTrackers); }
+            synchronized (this) { freezeHurt = tickAfterEffectsLocked(s, parts, freezeImmuneWear, toSelf, toTrackers); }
         }
         for (Runnable r : after) r.run();
         if (effectsExpired) {   // 끝난 효과마다 바닐라는 onEffectRemoved 에서 effects_changed — 잠금 밖에서 한 번
@@ -2707,24 +2730,24 @@ public final class PlayerVitals {
     }
 
     /** 효과 틱 뒤 aiStep 나머지(느린 낙하·공중 부양 낙하 초기화, 냉각, 죽음 시간, 평화로움 회복, 허기). 잠금 안에서. 돌려줌: 냉각 피해를 줄지. */
-    private boolean tickAfterEffectsLocked(Surroundings s, boolean freezeImmuneWear, java.util.List<Packet> toSelf, java.util.List<Packet> toTrackers) {
+    private boolean tickAfterEffectsLocked(Surroundings s, TickParts parts, boolean freezeImmuneWear, java.util.List<Packet> toSelf, java.util.List<Packet> toTrackers) {
         if (effects.containsKey(MobEffect.SLOW_FALLING) || effects.containsKey(MobEffect.LEVITATION)) fallDistance = 0.0f;
-        boolean freezeHurt = tickFreezingLocked(s, freezeImmuneWear);   // aiStep: travel 바로 뒤
+        boolean freezeHurt = parts.ai() && tickFreezingLocked(s, freezeImmuneWear);   // aiStep: travel 바로 뒤
         if (health <= 0.0f) {
-            if (++deathTime >= 20 && !removedAfterDeath) {
+            if (parts.base() && ++deathTime >= 20 && !removedAfterDeath) {
                 removedAfterDeath = true;
                 toSelf.add(new EntityEvent(player.entityId(), (byte) 60));
                 toTrackers.add(new EntityEvent(player.entityId(), (byte) 60));
             }
         } else {
             Difficulty difficulty = env.difficulty(player.dimension());
-            if (difficulty == Difficulty.PEACEFUL && env.gameRule(player.dimension(), "naturalRegeneration")) {
+            if (parts.ai() && difficulty == Difficulty.PEACEFUL && env.gameRule(player.dimension(), "naturalRegeneration")) {
                 if (health < maxHealthLocked() && tickCount % 20 == 0) heal(1.0f, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.REGEN, false);
                 if (food.saturationLevel() < 20.0f && tickCount % 20 == 0) food.saturationLevel(food.saturationLevel() + 1.0f);
                 if (food.needsFood() && tickCount % 10 == 0) food.foodLevel(food.foodLevel() + 1);
             }
-            food.tick(foodOwner);
-            combat.recheckStatus(tickCount, true);
+            if (parts.food()) food.tick(foodOwner);
+            if (parts.clock()) combat.recheckStatus(tickCount, true);
         }
         return freezeHurt;
     }

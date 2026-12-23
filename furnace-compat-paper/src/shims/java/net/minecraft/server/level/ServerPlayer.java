@@ -327,33 +327,71 @@ class ServerPlayer {
         org.domi.furnace.compat.nms.NmsChunks.bridge().tickDetachedPlayer(getBukkitEntity().furnaceHandle(), method);
     }
 
+    /*
+     * 틱 계열: 월드 밖 플레이어는 제 카운터만, 접속한 플레이어는 Paper 처럼 덤 틱 한 번(서버 틱과 따로 더 돈다).
+     * doTick·aiStep 은 안쪽 단계를 객체 메서드로 불러 플러그인 하위 클래스의 재정의가 Paper 처럼 불린다.
+     */
     @Override
     public void tick() {
         if (furnaceDetached) furnaceTickDetached("tick");
-        else super.tick();
+        else furnacePlayerTick("tick");
     }
 
     @Override
     public void baseTick() {
         if (furnaceDetached) furnaceTickDetached("baseTick");
-        else super.baseTick();
+        else furnacePlayerTick("baseTick");
     }
 
+    /** 바닐라 Player#rideTick → Entity#rideTick: 웅크리면 내리고, 아니면 속도를 0 으로 놓고 tick(). 탄 자리는 서버가 맞춘다. */
     @Override
     public void rideTick() {
-        if (furnaceDetached) tick();   // 바닐라 Entity#rideTick 은 tick() 을 부른다
-        else super.rideTick();
+        if (furnaceDetached) {
+            tick();
+        } else if (isPassenger() && getBukkitEntity().isSneaking()) {
+            stopRiding();
+        } else {
+            setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            tick();
+        }
     }
 
     @Override
     public void aiStep() {
-        if (furnaceDetached) furnaceTickDetached("aiStep");
-        else super.aiStep();
+        if (furnaceDetached) {
+            furnaceTickDetached("aiStep");
+            return;
+        }
+        furnacePlayerTick("aiStep");
+        furnaceTravel(net.minecraft.world.phys.Vec3.ZERO);   // 걷는 접속자의 서버 쪽 입력(xxa·zza)은 Paper 에서도 0 이다
     }
 
+    /** Paper {@code ServerPlayer#doTick} → {@code Player#tick}: baseTick·aiStep 을 객체 메서드로 부르고 나머지(허기·통계·쿨다운·자세)를 돈다. */
     public void doTick() {
-        if (!furnaceDetached) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#doTick", "the server ticks a connected player itself");
-        furnaceTickDetached("doTick");
+        if (furnaceDetached) {
+            furnaceTickDetached("doTick");
+            return;
+        }
+        baseTick();
+        aiStep();
+        furnacePlayerTick("doTick");
+    }
+
+    /** travel 은 Paper 몸통 복사라 여기서 컴파일할 때는 안 보인다. 가상 호출이라 하위 클래스의 재정의가 불린다. */
+    private void furnaceTravel(net.minecraft.world.phys.Vec3 input) {
+        try {
+            java.lang.invoke.MethodHandles.lookup().findVirtual(net.minecraft.world.entity.LivingEntity.class, "travel",
+                    java.lang.invoke.MethodType.methodType(void.class, net.minecraft.world.phys.Vec3.class)).invoke(this, input);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void furnacePlayerTick(String method) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#" + method);
+        furnaceEditOf("ServerPlayer#" + method, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.PlayerTick(method));
     }
 
     private void outsideOnly(String what) {

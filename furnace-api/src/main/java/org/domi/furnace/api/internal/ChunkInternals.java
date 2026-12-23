@@ -1775,6 +1775,9 @@ public interface ChunkInternals {
             }
         }
 
+        /** 접속한 플레이어의 덤 틱(플러그인이 {@code ServerPlayer} 의 틱 메서드를 직접 부름). method: tick·baseTick·aiStep·doTick. 돌려줌: null. */
+        record PlayerTick(String method) implements EntityEdit {}
+
         /**
          * 걸개 메서드 하나의 서버 기본 몸통(T-237): 플러그인 하위 클래스 재정의 안의 {@code super.x()} 처럼, 그 엔티티의 걸개({@link EntityOverrides})를 거치지 않고
          * 서버 몸통을 한 번 돈다(재진입 없음 — 그 안에서 바닐라가 가상 호출하는 다른 메서드는 여전히 걸개를 본다). hook 은 {@link EntityOverrides#TICK} 같은
