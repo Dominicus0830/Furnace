@@ -291,8 +291,8 @@ public final class PacketServiceImpl implements PacketService {
         if (p.channel().attr(PacketTap.KEY).get() instanceof Tap t) t.connection = tap;
     }
 
-    /** 푼 패킷 하나. */
-    private record Decoded(org.domi.furnace.server.net.protocol.Packet packet, ClientboundPacket value) {}
+    /** 푼 패킷 하나. body 는 푸느라 쓴 본문(담아 둘 때는 null). */
+    private record Decoded(org.domi.furnace.server.net.protocol.Packet packet, ClientboundPacket value, byte[] body) {}
 
     /**
      * 네트워크 스레드마다 최근에 푼 패킷. 엔티티 이동 하나는 보는 플레이어 수만큼 같은 객체로 나가므로 접속마다 다시 풀지 않는다.
@@ -343,17 +343,18 @@ public final class PacketServiceImpl implements PacketService {
         }
 
         /** 걸개에 보일 값. 풀 수 없거나 보지 않는 종류면 null. */
-        private ClientboundPacket tapValue(ConnectionTap c, org.domi.furnace.server.net.protocol.Packet p) {
+        private Decoded tapValue(ConnectionTap c, org.domi.furnace.server.net.protocol.Packet p) {
             PacketType<?> type = codec.clientboundType(p.id());
             if (type == null || !codec.readable(type) || !c.wantsOutbound(type)) return null;
-            if (p instanceof RawPacket r && r.source() instanceof ClientboundPacket src) return src;
+            if (p instanceof RawPacket r && r.source() instanceof ClientboundPacket src) return new Decoded(p, src, null);
             Decoded[] seen = PLAIN.get(p.getClass()) ? DECODED.get() : null;
             int slot = seen == null ? 0 : System.identityHashCode(p) & seen.length - 1;
-            if (seen != null && seen[slot] instanceof Decoded d && d.packet == p) return d.value;
+            if (seen != null && seen[slot] instanceof Decoded d && d.packet == p) return d;
             try {
-                ClientboundPacket value = (ClientboundPacket) codec.decode(type, p.id(), Unpooled.wrappedBuffer(bytesOf(p)));
-                if (seen != null) seen[slot] = new Decoded(p, value);
-                return value;
+                byte[] body = bytesOf(p);
+                ClientboundPacket value = (ClientboundPacket) codec.decode(type, p.id(), Unpooled.wrappedBuffer(body));
+                if (seen != null) seen[slot] = new Decoded(p, value, null);
+                return new Decoded(p, value, body);
             } catch (RuntimeException e) {
                 log.debug("Decode failed ({}), sending it without showing it to the pipeline handlers: {}", type, e.toString());
                 return null;
@@ -361,11 +362,12 @@ public final class PacketServiceImpl implements PacketService {
         }
 
         private org.domi.furnace.server.net.protocol.Packet tapped(ConnectionTap c, org.domi.furnace.server.net.protocol.Packet p) {
-            ClientboundPacket value = tapValue(c, p);
-            if (value == null) return p;
+            Decoded seen = tapValue(c, p);
+            if (seen == null) return p;
+            ClientboundPacket value = seen.value;
             ClientboundPacket out;
             try {
-                out = c.outbound(value);
+                out = c.outbound(value, seen.body);
             } catch (RuntimeException | Error e) {
                 log.error(Lang.t("packet.listener-error", "netty", value.type()), e);
                 return p;
@@ -396,7 +398,10 @@ public final class PacketServiceImpl implements PacketService {
             ConnectionTap c = connection;
             if (c == null || skip || sent.isEmpty()) return sent;
             List<ConnectionTap.Item> items = new ArrayList<>(sent.size());
-            for (var p : sent) items.add(new ConnectionTap.Item(p, tapValue(c, p)));
+            for (var p : sent) {
+                Decoded seen = tapValue(c, p);
+                items.add(new ConnectionTap.Item(p, seen == null ? null : seen.value));
+            }
             List<org.domi.furnace.server.net.protocol.Packet> out;
             try {
                 List<?> kept = c.outboundBundle(items);

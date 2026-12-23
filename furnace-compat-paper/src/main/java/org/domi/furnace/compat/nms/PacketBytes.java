@@ -48,19 +48,37 @@ final class PacketBytes {
         return kind(t);
     }
 
-    static Packet<?> fromFurnace(org.domi.furnace.api.packet.Packet p) {
-        Kind k = need(p.type(), "fromFurnace(" + p.type() + ")");
-        ByteBuf in = Unpooled.wrappedBuffer(codec().encode(p).body());
+    static Packet<?> fromFurnace(org.domi.furnace.api.packet.Packet p) { return read(p.type(), write(p)); }
+
+    /** Furnace 패킷의 본문. */
+    static byte[] write(org.domi.furnace.api.packet.Packet p) {
+        need(p.type(), "fromFurnace(" + p.type() + ")");
+        return codec().encode(p).body();
+    }
+
+    /** 본문 → NMS 패킷. */
+    static Packet<?> read(PacketType<?> t, byte[] body) {
+        Kind k = need(t, "fromFurnace(" + t + ")");
+        ByteBuf in = Unpooled.wrappedBuffer(body);
         Packet<?> out = k.codec.decode(registries(in));
-        if (in.isReadable()) throw new IllegalArgumentException(p.type() + ": " + in.readableBytes() + " bytes were left unread");
+        if (in.isReadable()) throw new IllegalArgumentException(t + ": " + in.readableBytes() + " bytes were left unread");
         return out;
     }
 
-    static org.domi.furnace.api.packet.Packet toFurnace(PacketType<?> t, Packet<?> p) {
+    static org.domi.furnace.api.packet.Packet toFurnace(PacketType<?> t, Packet<?> p) { return toFurnace(t, write(t, p)); }
+
+    /** 본문 → Furnace 패킷. */
+    static org.domi.furnace.api.packet.Packet toFurnace(PacketType<?> t, byte[] body) {
+        Kind k = need(t, "toFurnace(" + t + ")");
+        return codec().decode(k.def.direction(), k.id, body).packet();
+    }
+
+    /** NMS 패킷의 본문. */
+    static byte[] write(PacketType<?> t, Packet<?> p) {
         Kind k = need(t, "toFurnace(" + p.getClass().getName() + ")");
         ByteBuf out = Unpooled.buffer();
         k.codec.encode(registries(out), p);
-        return codec().decode(k.def.direction(), k.id, ByteBufUtil.getBytes(out)).packet();
+        return ByteBufUtil.getBytes(out);
     }
 
     /** 보내는 패킷 클래스 → Furnace 종류(play 단계에 없으면 null). */

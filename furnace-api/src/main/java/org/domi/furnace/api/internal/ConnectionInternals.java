@@ -50,6 +50,9 @@ public interface ConnectionInternals {
          */
         ClientboundPacket outbound(ClientboundPacket packet);
 
+        /** {@link #outbound(ClientboundPacket)} 와 같다. body 는 이미 써 둔 본문(id 빼고, 고치지 말 것) — 없으면 null. */
+        default ClientboundPacket outbound(ClientboundPacket packet, byte[] body) { return outbound(packet); }
+
         /**
          * 서버가 보내는 번들 하나. 풀 수 없거나 보지 않는 종류는 {@link BundleItem#packet} 이 null 이다.
          *
