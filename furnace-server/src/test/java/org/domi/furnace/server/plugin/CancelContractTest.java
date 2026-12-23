@@ -173,6 +173,11 @@ class CancelContractTest {
         TABLE.put("PlayerShearBlockEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "shearingAPumpkinCanBeCancelledOrDropSomethingElse"));
         TABLE.put("BlockReceiveGameEvent", new Entry(Kind.SERVER_DRIVEN, "world.gameevent.SculkSensorVibrationTest#blockReceiveGameEventCancelLeavesSensorQuiet"));
         TABLE.put("SculkBloomEvent", new Entry(Kind.SERVER_DRIVEN, "block.types.SculkSpreaderTest#sculkBloomEventCanRechargeOrCancelNewCursors"));
+        TABLE.put("BlockDispenseLootEvent", new Entry(Kind.SERVER_DRIVEN, "block.entity.VaultBlockEntityTest#cancelledLootAndDisplayEventsKeepTheVaultAsItIs"));
+        TABLE.put("VaultDisplayItemEvent", new Entry(Kind.SERVER_DRIVEN, "block.entity.VaultBlockEntityTest#cancelledLootAndDisplayEventsKeepTheVaultAsItIs"));
+        TABLE.put("BlockShearEntityEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ShearEventTest#dispenserShearAsksWithTheDropsAndCancelSkipsTheSheep"));
+        TABLE.put("FluidLevelChangeEvent", new Entry(Kind.SERVER_DRIVEN, "block.FluidLevelChangeEventTest#cancelKeepsTheWaterAndTheAnswerReplacesIt"));
+        TABLE.put("TntPrimeEvent", new Entry(Kind.SERVER_DRIVEN, "block.TntPrimeCancelTest#cancelledPrimeKeepsTheTntBlock"));
         TABLE.put("StructureGrowEvent", new Entry(Kind.SERVER_DRIVEN, "world.PluginFeaturePlacementTest#gatedPlacementCanCancelDropCellsOrChangeStates"));
         TABLE.put("SignChangeEvent", new Entry(Kind.SERVER_DRIVEN, "block.SignChangeEventTest#cancelKeepsTextAndChangedLinesAreApplied"));
         TABLE.put("EntityCompostItemEvent", new Entry(Kind.SERVER_DRIVEN, "block.ComposterEventTest#compostEventsCanCancelOrChangeTheLevelRaise"));

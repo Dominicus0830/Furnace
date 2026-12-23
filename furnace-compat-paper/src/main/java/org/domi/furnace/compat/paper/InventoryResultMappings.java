@@ -41,6 +41,7 @@ final class InventoryResultMappings {
         registerEnchant();
         registerBrew();
         registerMove();
+        registerHopperSearch();
         registerPickup();
         registerCrafter();
     }
@@ -82,6 +83,23 @@ final class InventoryResultMappings {
     }
 
     private static void registerAnvil() {
+        // 숫돌·대장장이·석재 절단기·베틀·지도 제작대: 창 종류에 따라 Paper 가 만드는 이벤트 클래스를 고른다
+        EventBridge.reg(org.domi.furnace.api.event.inventory.PrepareResultEvent.class, org.bukkit.event.inventory.PrepareInventoryResultEvent.class,
+                f -> {
+                    org.bukkit.inventory.InventoryView view = CompatInventories.view(f.player(), f.inventory(), f.menu(), null,
+                            new CompatInventories.Extras(null, false, null, null, null));
+                    var result = bukkitOrNull(f.result());
+                    var top = view.getTopInventory();
+                    if (top.getType() == org.bukkit.event.inventory.InventoryType.GRINDSTONE) return new org.bukkit.event.inventory.PrepareGrindstoneEvent(view, result);
+                    if (top.getType() == org.bukkit.event.inventory.InventoryType.SMITHING) return new org.bukkit.event.inventory.PrepareSmithingEvent(view, result);
+                    return new com.destroystokyo.paper.event.inventory.PrepareResultEvent(view, result);
+                },
+                (f, b) -> {
+                    ItemStack r = furnace(b.getResult());
+                    if (!r.equals(f.result())) f.setResult(r);
+                }, (f, b) -> {
+                    if (!furnace(b.getResult()).equals(f.result())) b.setResult(bukkitOrNull(f.result()));
+                });
         // Paper: PrepareAnvilEvent 는 PrepareInventoryResultEvent 의 처리기 목록을 쓴다. 결과는 이벤트 값, 비용은 AnvilView 값
         EventBridge.reg(org.domi.furnace.api.event.inventory.PrepareAnvilEvent.class, org.bukkit.event.inventory.PrepareInventoryResultEvent.class,
                 f -> {
@@ -392,6 +410,22 @@ final class InventoryResultMappings {
                 f -> Compat.entity(f.item()) instanceof org.bukkit.entity.Item it
                         ? new org.bukkit.event.inventory.InventoryPickupItemEvent(container(f.inventory(), f.location()), it) : null,
                 (f, b) -> {});
+    }
+
+    /** setInventory: null 은 용기 없음, 플러그인이 만든 인벤토리는 그 칸을 용기로. 블록 인벤토리로 바꾸는 것은 아직 못 한다(찾은 용기를 그대로 쓴다). */
+    private static void registerHopperSearch() {
+        EventBridge.reg(org.domi.furnace.api.event.inventory.HopperInventorySearchEvent.class, org.bukkit.event.inventory.HopperInventorySearchEvent.class,
+                f -> {
+                    var at = new org.domi.furnace.api.world.Location(f.world(), f.searchPos().x(), f.searchPos().y(), f.searchPos().z());
+                    return new org.bukkit.event.inventory.HopperInventorySearchEvent(f.found() == null ? null : container(f.found(), at),
+                            org.bukkit.event.inventory.HopperInventorySearchEvent.ContainerType.valueOf(f.containerType().name()),
+                            Compat.block(f.world(), f.hopper()), Compat.block(f.world(), f.searchPos()));
+                },
+                (f, b) -> {
+                    var chosen = b.getInventory();
+                    if (chosen == null) f.useNone();
+                    else if (chosen instanceof org.bukkit.craftbukkit.inventory.CraftInventoryCustom custom) f.useMenu(custom.menu());
+                });
     }
 
     private static void registerMove() {

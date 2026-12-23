@@ -18,6 +18,11 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class CraftingMenuTest {
 
     static class Player implements MenuPlayer {
+        /** PrepareResultEvent 처리기 흉내: null 이면 그대로. */
+        java.util.function.UnaryOperator<ItemStack> prepare;
+
+        @Override public ItemStack prepareResult(AbstractContainerMenu menu, ItemStack result) { return prepare == null ? null : prepare.apply(result); }
+
         final PlayerInventory inv;
         final RecipeManager recipes;
         final List<ItemStack> dropped = new ArrayList<>();

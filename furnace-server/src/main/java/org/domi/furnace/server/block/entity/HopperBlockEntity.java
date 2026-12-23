@@ -140,7 +140,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
     private boolean ejectItems(BlockLevel level, int state, Inv self) {
         int facing = facing(state);
         Pos tp = pos.relative(facing);
-        Inv target = getContainerAt(level, tp);
+        Inv target = level.gameEvents().hopperSearch(level.dimension(), pos, tp, false, getContainerAt(level, tp));   // 플러그인 HopperInventorySearchEvent
         if (target == null) return false;
         int dir = Dir.opposite(facing);
         if (isFullContainer(target, dir)) return false;
@@ -192,7 +192,9 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         Pos above = new Pos((int) Math.floor(hopper.levelX()), (int) Math.floor(hopper.levelY() + 1.0), (int) Math.floor(hopper.levelZ()));   // BlockPos.containing
         int state = level.getBlockState(above);
         Inv self = hopper.hopperInv(level);
-        Inv source = getContainerAt(level, above, state, hopper.levelX(), hopper.levelY() + 1.0, hopper.levelZ());
+        Inv source = level.gameEvents().hopperSearch(level.dimension(),
+                new Pos((int) Math.floor(hopper.levelX()), (int) Math.floor(hopper.levelY()), (int) Math.floor(hopper.levelZ())), above, true,
+                getContainerAt(level, above, state, hopper.levelX(), hopper.levelY() + 1.0, hopper.levelZ()));
         if (source != null) {
             for (int slot : getSlots(source, Dir.DOWN)) {
                 if (tryTakeInItemFromSlot(level, hopper, self, source, above, slot, Dir.DOWN)) return true;   // 취소돼도 다음 칸을 본다(CraftBukkit)

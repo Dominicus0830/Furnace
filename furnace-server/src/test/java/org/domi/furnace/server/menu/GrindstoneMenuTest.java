@@ -51,6 +51,13 @@ class GrindstoneMenuTest {
     }
 
     @Test
+    void prepareResultHandlerCanReplaceTheResult() {
+        player.prepare = r -> TestRecipes.item("dirt", 1);
+        menu.getSlot(0).set(ench(TestRecipes.item("diamond_sword", 1), "minecraft:sharpness", "3"));
+        assertEquals(TestRecipes.item("dirt", 1), menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem());
+    }
+
+    @Test
     void plainUnenchantedItemGivesNothing() {
         menu.getSlot(0).set(TestRecipes.item("diamond_sword", 1));
         assertTrue(menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem().isEmpty());

@@ -214,6 +214,25 @@ class InventoryResultEventsTest {
     }
 
     @Test
+    void prepareResultArrivesAsTheClassOfItsWindow() throws Exception {
+        withServer((server, p) -> {
+            List<String> log = new CopyOnWriteArrayList<>();
+            java.util.function.Consumer<org.bukkit.event.Event> seen = e -> {
+                var r = (org.bukkit.event.inventory.PrepareInventoryResultEvent) e;
+                log.add(r.getClass().getSimpleName() + "," + r.getResult().getType());
+                r.setResult(new org.bukkit.inventory.ItemStack(org.bukkit.Material.DIRT));
+            };
+            for (String n : List.of("PrepareGrindstoneEvent", "PrepareSmithingEvent", "PrepareResultEvent")) RecorderPlugin.ACTIONS.put(n, seen::accept);
+            for (String[] w : new String[][] {{"minecraft:grindstone", "3"}, {"minecraft:smithing", "4"}, {"minecraft:stonecutter", "2"}}) {
+                var f = new org.domi.furnace.api.event.inventory.PrepareResultEvent(p, window(w[0], Integer.parseInt(w[1]), Map.of()), item("minecraft:iron_sword", 1));
+                server.api().events().call(f);
+                assertEquals("minecraft:dirt", f.result().type(), w[0]);
+            }
+            assertEquals(List.of("PrepareGrindstoneEvent,IRON_SWORD", "PrepareSmithingEvent,IRON_SWORD", "PrepareResultEvent,IRON_SWORD"), log.stream().distinct().toList());
+        });
+    }
+
+    @Test
     void enchantingOffersAndAppliedEnchantsAreWrittenBack() throws Exception {
         withServer((server, p) -> {
             var bp = new BlockPos(3, 64, 4);
