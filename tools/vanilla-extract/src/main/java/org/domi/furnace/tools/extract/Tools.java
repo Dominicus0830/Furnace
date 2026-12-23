@@ -45,6 +45,22 @@ public final class Tools {
         java("stew-effects", "ExportStewEffects", "수상한 스튜 효과", Output.of(S + "items/stew_effects_{mc}.txt"));
         java("entity-type-props", "ExportEntityTypeProps", "엔티티 종류 고정 값(크기·추적·면역 블록·붙는 점)", Output.of(S + "entities/type_props_{mc}.txt"));
         java("entity-default-attributes", "ExportEntityDefaultAttributes", "엔티티 종류 기본 속성(DefaultAttributes)", Output.of(S + "entities/default_attributes_{mc}.txt"));
+        java("tables", "ExportTables", "블록·아이템·엔티티·바이옴 이름/번호 표",
+                Output.of(S + "blocks/{mc}.txt"),
+                Output.of(S + "blocks/blockstates_{mc}.txt"),
+                Output.of(S + "blocks/fire_{mc}.txt"),
+                Output.of(S + "items/{mc}.txt"),
+                Output.of(S + "items/spawn_egg_colors_{mc}.txt"),
+                Output.of(S + "entities/entity_meta-{mc}.txt"),
+                Output.of(S + "entities/painting_variants-{mc}.txt"),
+                Output.of(S + "registries/entity_types-{mc}.txt"),
+                Output.of(S + "registries/particle_types-{mc}.txt"),
+                Output.of(S + "worldgen/{mc}/biome_parameters.json"),
+                Output.of(S + "worldgen/{mc}/biome_parameters_nether.json"),
+                Output.of(S + "worldgen/{mc}/biome_temperatures.json"),
+                Output.of(S + "entities/biome_spawners-{mc}.json"),
+                Output.of(S + "registries/{mc}.txt"),
+                Output.of(S + "registries/client-registries-{mc}.txt"));
         // 호환(shim 생성기 T-231)
         java("kind-classes", "ExportKindClasses", "블록·아이템 종류 → 바닐라 클래스", Output.of(SPEC + "kind-classes-{mc}.txt"));
         java("entity-data", "ExportEntityData", "엔티티 메타데이터 칸 배치·주인 부류·칸 번호 표(V-04)",
