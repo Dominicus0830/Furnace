@@ -54,6 +54,9 @@ public final class ChatChain {
     /** 지금 단계를 돌리는 중이거나 돌리기로 예약됐다(큐를 비울 주인이 있다). this 잠금 아래에서만. */
     private boolean running;
 
+    /** 사슬 밖에서 비동기 채팅 이벤트를 부를 때 쓰는 같은 실행기. */
+    public static Executor executor() { return EXECUTOR; }
+
     public ChatChain() { this(EXECUTOR); }
 
     /** 시험용: 실행기를 바꿔 끼운다. */

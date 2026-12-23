@@ -140,7 +140,7 @@ public final class PlayerSleeping {
         stopSleeping(p, level);
         if (updateLevelList && level != null) level.updateSleepingPlayerList();
         p.sleepCounter(wakeImmediately ? 0 : 100);
-        p.teleportTo(p.x(), p.y(), p.z(), p.yaw(), p.pitch());
+        p.teleportTo(p.x(), p.y(), p.z(), p.yaw(), p.pitch(), "EXIT_BED");
         if (wasSleeping) p.vitals().env().gameEvents().playerBedLeave(p, level != null ? level.dimension() : p.dimension(), bed);   // 플러그인 PlayerBedLeaveEvent
     }
 

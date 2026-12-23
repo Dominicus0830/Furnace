@@ -128,8 +128,17 @@ public final class Raids {
         }
         Pos center = i > 0 ? new Pos((int) Math.floor(x * (1.0 / i)), (int) Math.floor(y * (1.0 / i)), (int) Math.floor(z * (1.0 / i))) : pos;
         Raid raid = getOrCreateRaid(center);
-        if (!raid.isStarted() && !raids.containsKey(raid.id())) raids.put(raid.id(), raid);
-        if (!raid.isStarted() || raid.raidOmenLevel() < raid.maxRaidOmenLevel()) raid.absorbRaidOmen(player);
+        // CraftBukkit: 아직 시작 전이거나 진행 중이고 단계가 최대 미만일 때만 이벤트를 묻고 흡수한다(이긴·진 습격은 키우지 않는다)
+        if (!raid.isStarted() || raid.status() == Raid.Status.ONGOING && raid.raidOmenLevel() < raid.maxRaidOmenLevel()) {
+            // Paper 는 이벤트 뒤에 목록에 넣는다. 여기서는 이벤트 안의 쓰기(단계·PDC)가 번호로 습격을 찾으므로 먼저 넣고, 막으면 뺀다
+            boolean fresh = !raid.isStarted() && raids.putIfAbsent(raid.id(), raid) == null;
+            if (!level.gameEvents().raidTrigger(raid, player)) {
+                if (fresh) raids.remove(raid.id());
+                player.vitals().removeEffect(MobEffect.RAID_OMEN);
+                return null;
+            }
+            raid.absorbRaidOmen(player);
+        }
         return raid;
     }
 

@@ -1207,7 +1207,7 @@ public interface ChunkInternals {
     }
 
     /** 바닐라 {@code Player#causeFoodExhaustion}: 소모를 더한다(바닐라처럼 최대 40, 무적 능력이면 무시). 아무 스레드. */
-    default void causeFoodExhaustionNow(org.domi.furnace.api.entity.Player player, float amount) {
+    default void causeFoodExhaustionNow(org.domi.furnace.api.entity.Player player, float amount, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason reason) {
         throw new UnsupportedOperationException("causeFoodExhaustionNow");
     }
 

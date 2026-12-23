@@ -3836,8 +3836,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
-    public void causeFoodExhaustionNow(org.domi.furnace.api.entity.Player player, float amount) {
-        serverPlayer0(player).vitals().causeFoodExhaustion(amount);
+    public void causeFoodExhaustionNow(org.domi.furnace.api.entity.Player player, float amount, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason reason) {
+        serverPlayer0(player).vitals().causeFoodExhaustion(amount, reason);
     }
 
     private static org.domi.furnace.server.entity.Player serverPlayer0(org.domi.furnace.api.entity.Player player) {

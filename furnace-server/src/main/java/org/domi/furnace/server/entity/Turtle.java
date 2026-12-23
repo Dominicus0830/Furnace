@@ -301,16 +301,19 @@ public class Turtle extends Animal {
 
         @Override
         protected void breed() {
+            Integer xp = turtle.fertilizeEgg(partner);
+            if (xp != null && xp < 0) return;
+            Player cause = turtle.loveCausePlayer();   // 내 사랑 원인, 없으면 짝의
+            if (cause == null) cause = partner.loveCausePlayer();
+            turtle.creditBreeding(cause, partner, null);
             turtle.setHasEgg(true);
             turtle.setAge(6000);
             partner.setAge(6000);
             turtle.resetLove();
             partner.resetLove();
             ChunkLevel level = turtle.level();
-            if (level.gameRule("doMobLoot")) {
-                Player cause = turtle.loveCausePlayer();   // Paper: 내 사랑 원인, 없으면 짝의
-                if (cause == null) cause = partner.loveCausePlayer();
-                level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), turtle.x(), turtle.y(), turtle.z(), turtle.random().nextInt(7) + 1,
+            if (level.gameRule("doMobLoot") && (xp == null || xp > 0)) {
+                level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), turtle.x(), turtle.y(), turtle.z(), xp != null ? xp : turtle.random().nextInt(7) + 1,
                         ExperienceOrb.BREED, ExperienceOrb.uuidOf(cause), null));
             }
         }

@@ -648,6 +648,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setArrowCount(int count) { if (writable()) le.setArrowCount(count); }
 
+        @Override public void changeArrowCount(int count) { if (writable()) le.changeArrowCount(count); }
+
         @Override public int removeArrowTime() { check(); return le.removeArrowTime; }
 
         @Override public void setRemoveArrowTime(int ticks) { if (writable()) le.removeArrowTime = ticks; }

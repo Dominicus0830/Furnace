@@ -212,13 +212,13 @@ public class SimpleCommandMap implements CommandMap {
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
         if (PrimaryThread.isPrimary()) {
             try (PrimaryThread.Scope ignored = PrimaryThread.enter()) {
-                runTarget(target, sender, sentCommandLabel, rest, commandLine);
+                runTarget(target, sender, sentCommandLabel, rest, commandLine, args);
             }
         } else {
             // 주 스레드가 아니다(region 스레드·비동기). 옛 코드는 주 스레드에서 돈다고 믿으므로 전역으로 넘기고 접수한 것으로 본다(H2 문서 dispatchCommand)
             Furnace.server().scheduler().global().execute(() -> {
                 try (PrimaryThread.Scope ignored = PrimaryThread.enter()) {
-                    runTarget(target, sender, sentCommandLabel, rest, commandLine);
+                    runTarget(target, sender, sentCommandLabel, rest, commandLine, args);
                 } catch (RuntimeException e) {
                     java.util.logging.Logger.getLogger("Minecraft").log(Level.SEVERE, e.getMessage(), e.getCause() != null ? e.getCause() : e);
                     sender.sendMessage("§cAn internal error occurred while attempting to perform this command");
@@ -228,12 +228,14 @@ public class SimpleCommandMap implements CommandMap {
         return true;
     }
 
-    private static void runTarget(Command target, CommandSender sender, String label, String[] args, String commandLine) {
+    private static void runTarget(Command target, CommandSender sender, String label, String[] args, String commandLine, String[] words) {
         try {
             target.execute(sender, label, args);
         } catch (CommandException ex) {
+            org.domi.furnace.compat.paper.ServerExceptions.command(target, sender, words, ex);
             throw ex;
         } catch (Throwable ex) {
+            org.domi.furnace.compat.paper.ServerExceptions.command(target, sender, words, ex);
             throw new CommandException("Unhandled exception executing '" + commandLine + "' in " + target, ex);
         }
     }
@@ -273,7 +275,9 @@ public class SimpleCommandMap implements CommandMap {
         } catch (CommandException ex) {
             throw ex;
         } catch (Throwable ex) {
-            throw new CommandException("Unhandled exception executing tab-completer for '" + cmdLine + "' in " + target, ex);
+            String message = "Unhandled exception executing tab-completer for '" + cmdLine + "' in " + target;
+            org.domi.furnace.compat.paper.ServerExceptions.tabComplete(target, sender, args, message, ex);
+            throw new CommandException(message, ex);
         }
     }
 

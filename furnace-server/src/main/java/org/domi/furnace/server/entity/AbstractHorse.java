@@ -230,6 +230,7 @@ public abstract class AbstractHorse extends Animal {
 
     /** handleStartJump(power): 점프 시작 — 뒷발 서기·점프 소리(점프 자체는 클라이언트가 한다). */
     public void handleStartJump(int power) {
+        if (!level.gameEvents().horseJump(this, power >= 90 ? 1.0F : 0.4F + 0.4F * power / 90.0F)) return;   // HorseJumpEvent(바꾼 힘은 Paper 도 쓰지 않는다)
         allowStandSliding = true;
         standIfPossible();
         playSound("entity.horse.jump", 0.4F, 1.0F);

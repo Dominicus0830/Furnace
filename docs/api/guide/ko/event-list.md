@@ -3,7 +3,7 @@ title = "이벤트 전체 목록"
 description = "Furnace 의 모든 이벤트: 언제 불리는지, 취소할 수 있는지, 무엇을 바꿀 수 있는지."
 +++
 
-Furnace 의 이벤트는 모두 339개입니다. 사용법은 [이벤트](api:events)를, 각 메서드의 자세한 설명은 [이벤트 레퍼런스](ref:event)를 참고하세요.
+Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:events)를, 각 메서드의 자세한 설명은 [이벤트 레퍼런스](ref:event)를 참고하세요.
 
 - **취소** 열의 ○ 는 `setCancelled(true)` 로 동작을 막을 수 있는 이벤트입니다.
 - **바꿀 수 있는 것** 열은 핸들러에서 결과를 바꾸는 메서드입니다. 이벤트가 돌려주는 목록처럼 객체를 직접 고쳐 바꾸는 값은 설명에 적혀 있습니다.
@@ -96,7 +96,7 @@ Furnace 의 이벤트는 모두 339개입니다. 사용법은 [이벤트](api:ev
 | `PlayerSwapHandItemsEvent` | 두 손의 아이템을 바꾸기 직전(F 키)에 플레이어를 가진 region 스레드에서 불립니다. 취소하면 바꾸지 않습니다. 바꾼 뒤 각 손에 들어갈 아이템을 고칠 수 있습니다(null 은 빈 손). | ○ | `setMainHandItem`·`setOffHandItem` |
 | `PlayerTakeLecternBookEvent` | 플레이어가 독서대 화면의 "책 꺼내기" 버튼을 눌러 책을 가져가기 직전(건축 권한을 확인한 뒤)에 불립니다(Paper PlayerTakeLecternBookEvent). 취소하면 책이 독서대에 남습니다. | ○ |  |
 | `PlayerTeleportEndGatewayEvent` | 플레이어가 엔드 관문으로 건널 때(Paper PlayerTeleportEndGatewayEvent) 도착 위치가 정해진 뒤, 그 플레이어를 가진 region 스레드에서 불립니다. 취소하거나 to 를 null 로 두면 옮기지 않고, to 를 바꾸면 그 좌표·방향으로 갑니다(월드는 지금 월드 그대로입니다). | ○ | `to` |
-| `PlayerTeleportEvent` | 서버가 플레이어를 옮기기 직전에 텔레포트를 요청한 스레드에서 불립니다. region 소유 스레드가 아닐 수 있습니다. 취소하면 옮기지 않습니다. 같은 차원 안 이동과 플러그인의 다른 월드 텔레포트(to 의 월드가 다릅니다)에 불립니다. 차원문으로 넘어갈 때는 도착 자리가 정해진 뒤 떠나온 region 스레드에서 불립니다. | ○ | `to` |
+| `PlayerTeleportEvent` | 서버가 플레이어를 옮기기 직전에 텔레포트를 요청한 스레드에서 불립니다. region 소유 스레드가 아닐 수 있습니다. 취소하면 옮기지 않습니다. 같은 차원 안 이동과 플러그인의 다른 월드 텔레포트(to 의 월드가 다릅니다)에 불립니다. 차원문으로 넘어갈 때는 도착 자리가 정해진 뒤 떠나온 region 스레드에서 불립니다. `to` 를 바꾸면 서버가 스스로 옮기는 이동(엔더 진주, 후렴과, /tp, 침대에서 일어나기)도 그 자리로 갑니다. 이미 그 자리·그 시선이면 불리지 않습니다. | ○ | `to` |
 | `PlayerToggleFlightEvent` | 크리에이티브 등 비행 가능 플레이어가 날기를 켜거나 끌 때(클라이언트 패킷) 플레이어를 가진 region 스레드에서 불립니다. 취소하면 서버 쪽 날기 상태를 바꾸지 않습니다. | ○ |  |
 | `PlayerToggleSneakEvent` | 웅크림(Shift)을 누르거나 뗀 직후(클라이언트 패킷)에 플레이어를 가진 region 스레드에서 불립니다. 취소하면 서버 쪽 웅크리기 상태를 바꾸지 않습니다. | ○ |  |
 | `PlayerToggleSprintEvent` | 달리기를 시작하거나 멈출 때(클라이언트 패킷) 플레이어를 가진 region 스레드에서 불립니다. 취소하면 서버 쪽 달리기 상태를 바꾸지 않습니다. | ○ |  |
@@ -124,6 +124,13 @@ Furnace 의 이벤트는 모두 339개입니다. 사용법은 [이벤트](api:ev
 | `PlayerNaturallySpawnCreaturesEvent` | 틱마다 플레이어 둘레의 자연 스폰을 하기 전에 플레이어마다 불립니다. 스폰 반경을 줄이거나 취소할 수 있습니다. 취소하면 그 플레이어 둘레에서는 이번 틱에 몹이 저절로 생기지 않습니다(다른 플레이어 둘레면 생깁니다). 플레이어의 region 스레드에서 불립니다. | ○ | `spawnRadius` |
 | `PlayerShieldDisableEvent` | 도끼에 맞아 플레이어의 방패를 잠시 못 쓰게 되기 직전. 시간을 바꾸거나 취소할 수 있습니다. 플레이어의 region 스레드에서 불립니다. | ○ | `cooldown` |
 | `PlayerPreLoginEvent` | AsyncPlayerPreLoginEvent 다음에 전역 스레드에서 한 번 더 묻습니다. 처음 값은 앞 이벤트의 결과이고, 구독자가 있으면 이 이벤트의 결과가 접속을 정합니다. 구독자가 있는 동안 모든 접속이 전역 스레드를 거칩니다. 새 코드는 AsyncPlayerPreLoginEvent 를 씁니다(Bukkit 의 옛 PlayerPreLoginEvent 자리). |  | `allow`, `disallow` |
+| `PlayerBucketEntityEvent` | 플레이어가 물 양동이로 물고기, 올챙이, 아홀로틀을 담기 직전에 그 엔티티를 가진 region 스레드에서 불립니다. 받을 양동이를 바꿀 수 있고, 취소하면 담지 않습니다. | ○ | `entityBucket` |
+| `PlayerExhaustionEvent` | 움직임, 전투, 회복 같은 까닭으로 플레이어의 허기 소모가 쌓이기 직전에 플레이어를 가진 region 스레드에서 불립니다. 양을 바꿀 수 있고, 취소하면 쌓이지 않습니다. 걷기와 웅크리기는 양이 0 이어도 불립니다. 창조와 관전 모드에서는 불리지 않습니다. | ○ | `exhaustion` |
+| `PlayerHarvestBlockEvent` | 플레이어가 달콤한 열매 덤불이나 동굴 덩굴의 열매를 손으로 따기 직전에 그 칸의 region 스레드에서 불립니다. 떨어질 물건 목록을 바꿀 수 있고, 취소하면 따지 않습니다. | ○ |  |
+| `PlayerRecipeBookClickEvent` | 플레이어가 조합법 책에서 조합법을 눌러 재료를 채우기 직전에 플레이어를 가진 region 스레드에서 불립니다. 조합법과 모두 채우기를 바꿀 수 있고, 취소하면 채우지 않습니다. | ○ | `recipe`, `makeAll` |
+| `PlayerRecipeBookSettingsChangeEvent` | 플레이어가 조합법 책을 여닫거나 만들 수 있는 것만 보기를 바꿀 때, 값이 바뀌기 직전에 플레이어를 가진 region 스레드에서 불립니다. 취소할 수 없습니다. |  |  |
+| `PlayerRecipeDiscoverEvent` | 플레이어가 모르던 조합법을 배우기 직전에 조합법마다 플레이어를 가진 region 스레드에서 불립니다. 취소하면 그 조합법은 배우지 않습니다. | ○ |  |
+| `PlayerUseUnknownEntityEvent` | 플레이어가 서버에 없는 엔티티 번호를 누르거나 때렸을 때 플레이어를 가진 region 스레드에서 불립니다. 플러그인이 패킷으로만 보여 준 가짜 엔티티의 클릭을 받을 때 씁니다. |  |  |
 
 ## 엔티티 이벤트
 
@@ -166,7 +173,7 @@ Furnace 의 이벤트는 모두 339개입니다. 사용법은 [이벤트](api:ev
 | `EntityTameEvent` | 늑대, 고양이, 앵무새, 말 등을 길들이기 직전에(길들이기 확률에 성공한 뒤) 그 엔티티의 region 스레드에서 불립니다. 취소하면 실패로 처리합니다(연기 입자). | ○ |  |
 | `EntityTargetEvent` | 몹의 공격 대상이 바뀌기 직전(새 대상이 생기거나 대상을 잃을 때)에 몹의 region 스레드에서 불립니다. 취소하면 대상을 바꾸지 않습니다. 같은 대상을 다시 정할 때는 부르지 않습니다. 브레인으로 움직이는 몹(피글린, 호글린, 워든 등)의 공격 기억은 아직 해당하지 않습니다. | ○ | `target` |
 | `EntityTeleportBlockedEvent` | 승객이 타고 있어 개체·플레이어의 플러그인 텔레포트가 거절되기 직전에 불립니다. |  | `setRetainPassengers` |
-| `EntityTeleportEvent` | 플레이어가 아닌 엔티티를 플러그인이 teleport 로 옮기기 직전에 엔티티의 region 스레드에서 불립니다. 다른 월드로 가는 이동은 Paper 처럼 두 번 불립니다: 처음엔 요청한 위치로, 두 번째는 차원을 건너기 직전(Entity#changeDimension) 도착 위치로. | ○ | `to` |
+| `EntityTeleportEvent` | 플레이어가 아닌 엔티티를 플러그인이 teleport 로 옮기기 직전에 엔티티의 region 스레드에서 불립니다. 다른 월드로 가는 이동은 Paper 처럼 두 번 불립니다: 처음엔 요청한 위치로, 두 번째는 차원을 건너기 직전(Entity#changeDimension) 도착 위치로. 엔티티가 스스로 순간이동할 때(엔더맨, 셜커, 주인을 따라가는 길들인 동물, 후렴과를 먹은 몹)와 /tp 로 옮길 때도 불립니다. | ○ | `to` |
 | `EntityToggleGlideEvent` | 겉날개 활공이 시작되거나 끝나기 직전에 불립니다(Paper·Bukkit EntityToggleGlideEvent). 취소하면 상태를 바꾸지 않습니다. | ○ |  |
 | `EntityToggleSitEvent` | 길들인 동물(늑대·고양이·앵무새)이나 여우가 앉거나 일어서기 직전에(Paper EntityToggleSitEvent) 그 엔티티의 region 스레드에서 불립니다. 취소하면 앉은 자세가 그대로입니다. 저장된 엔티티를 불러올 때는 내지 않습니다. | ○ |  |
 | `EntityToggleSwimEvent` | 헤엄(수영 자세 깃발)이 시작되거나 끝나기 직전에 불립니다(Paper·Bukkit EntityToggleSwimEvent). 취소하면 상태를 바꾸지 않습니다. | ○ |  |
@@ -225,6 +232,25 @@ Furnace 의 이벤트는 모두 339개입니다. 사용법은 [이벤트](api:ev
 | `TurtleGoHomeEvent` | 거북이 태어난 곳으로 돌아가기 시작하기 직전(알을 밴 거북에는 부르지 않습니다). 거북의 region 스레드에서 불립니다. | ○ |  |
 | `WardenAngerChangeEvent` | 워든이 어떤 엔티티에게 더 화나기 직전. 새 화남 값(0~150)을 바꾸거나 취소할 수 있습니다. 워든의 region 스레드에서 불립니다. | ○ | `newAnger` |
 | `WitchThrowPotionEvent` | 마녀가 던질 물약을 고른 뒤, 던지기 직전. 물약을 바꾸거나 취소할 수 있습니다. 마녀의 region 스레드에서 불립니다. | ○ | `potion` |
+| `AreaEffectCloudApplyEvent` | 효과 구름이 안에 든 생물들에게 효과를 걸기 직전에 구름을 가진 region 스레드에서 불립니다. 목록에서 빼면 그 생물에게는 걸지 않습니다. 취소하면 아무에게도 걸지 않습니다. | ○ |  |
+| `ArrowBodyCountChangeEvent` | 몸에 박힌 화살 수가 바뀌기 직전에 그 region 스레드에서 불립니다. 수를 바꿀 수 있고, 취소하면 그대로 남습니다. | ○ | `newAmount` |
+| `BatToggleSleepEvent` | 박쥐가 매달려 자거나 깨어나기 직전에 박쥐를 가진 region 스레드에서 불립니다. 취소하면 지금 상태로 남습니다. | ○ |  |
+| `EntityEnterLoveModeEvent` | 동물이 사랑 모드에 들어가기 직전에 동물을 가진 region 스레드에서 불립니다. 취소하면 들어가지 않습니다. 먹이는 그래도 줄어듭니다. | ○ | `ticksInLove` |
+| `EntityFertilizeEggEvent` | 거북, 개구리, 스니퍼가 짝짓기로 알을 갖기 직전에 어미를 가진 region 스레드에서 불립니다. 취소하면 알을 갖지 않고 둘 다 사랑 모드가 풀립니다. | ○ | `experience` |
+| `EntitySpellCastEvent` | 소환사 같은 주문 쓰는 우민이 준비를 끝내고 주문을 쓰기 직전에 그 region 스레드에서 불립니다. 취소하면 이번 주문을 쓰지 않습니다. | ○ |  |
+| `EntityZapEvent` | 번개를 맞은 돼지나 주민이 다른 몹으로 바뀌기 직전에 그 region 스레드에서 불립니다. 취소하면 바뀌지 않습니다. 바뀐 몹은 아직 월드에 없습니다. | ○ |  |
+| `ExpBottleEvent` | 경험치 병이 깨져 경험치를 떨어뜨리기 직전에 병을 가진 region 스레드에서 불립니다. 취소할 수 없고, 경험치를 0 으로 두면 떨어뜨리지 않습니다. |  | `experience`, `showEffect` |
+| `HorseJumpEvent` | 탄 사람이 말 종류를 뛰게 하려 할 때 말을 가진 region 스레드에서 불립니다. 취소하면 앞발을 들지 않고 뛰는 소리도 나지 않습니다. 실제 높이는 탄 사람의 클라이언트가 정합니다. 낙타는 불리지 않습니다. | ○ | `power` |
+| `LingeringPotionSplashEvent` | 지속 물약이 깨져 효과 구름을 월드에 넣기 직전에 물약을 가진 region 스레드에서 불립니다. 취소하면 구름이 생기지 않고 깨지는 입자도 나오지 않습니다. 물약은 그래도 사라집니다. 효과가 없는 물약은 allowsEmptyCreation 을 켜야 구름이 생깁니다. | ○ | `allowsEmptyCreation` |
+| `PiglinBarterEvent` | 피글린이 물물교환으로 받은 금괴의 답례를 던지기 직전에 피글린을 가진 region 스레드에서 불립니다. 답례 목록을 바꿀 수 있고, 취소하면 아무것도 던지지 않습니다. | ○ |  |
+| `PotionSplashEvent` | 투척 물약이 깨져 둘레 생물에게 효과를 걸기 직전에 물약을 가진 region 스레드에서 불립니다. 생물마다 세기(0~1)를 바꿀 수 있고, 0 으로 두면 그 생물에게는 걸지 않습니다. 취소하면 아무에게도 걸지 않고 깨지는 입자도 나오지 않습니다. 물약은 그래도 사라집니다. 물이 든 물약은 WaterBottleSplashEvent 로 불립니다. | ○ | `intensity` |
+| `ProjectileCollideEvent` | 투사체가 엔티티에 부딪쳤을 때 ProjectileHitEvent 바로 앞에 투사체를 가진 region 스레드에서 불립니다. 취소하면 뒤이은 ProjectileHitEvent 가 취소된 채로 시작합니다. | ○ |  |
+| `SpawnerSpawnEvent` | 스포너가 만든 엔티티를 월드에 넣기 직전에 그 region 스레드에서 불립니다. 취소하면 넣지 않고 스포너는 다음 차례를 기다립니다. 뒤이어 CreatureSpawnEvent 같은 스폰 이벤트가 따로 불립니다. | ○ |  |
+| `StriderTemperatureChangeEvent` | 스트라이더가 추워서 떨기 시작하거나 멈추기 직전에 그 region 스레드에서 불립니다. 취소하면 지금 상태로 남습니다. | ○ |  |
+| `TrialSpawnerSpawnEvent` | 시련 스포너가 만든 엔티티를 월드에 넣기 직전에 그 region 스레드에서 불립니다. 취소하면 이번에는 넣지 않습니다. 뒤이어 CreatureSpawnEvent 같은 스폰 이벤트가 따로 불립니다. | ○ |  |
+| `VillagerCareerChangeEvent` | 주민이 직업을 얻거나 잃기 직전에 주민을 가진 region 스레드에서 불립니다. 취소하면 직업이 그대로 남습니다. | ○ | `profession` |
+| `WaterBottleSplashEvent` | 물이 든 투척 물약이 깨져 둘레 생물을 적시기 직전에 물약을 가진 region 스레드에서 불립니다. 다칠 생물(물에 약한 몹), 불이 꺼질 생물, 물기를 채울 아홀로틀을 바꿀 수 있습니다. 취소하면 아무도 적시지 않고 깨지는 입자도 나오지 않습니다. 물약은 그래도 사라지고 둘레 블록의 불은 이미 꺼진 뒤입니다. | ○ |  |
+| `WitchReadyPotionEvent` | 마녀가 물약을 손에 쥐고 마시기 시작하기 직전에 마녀를 가진 region 스레드에서 불립니다. 물약을 바꿀 수 있고, 취소하면 빈손이 됩니다. | ○ | `potion` |
 
 ## 블록 이벤트
 
@@ -350,6 +376,10 @@ Furnace 의 이벤트는 모두 339개입니다. 사용법은 [이벤트](api:ev
 | `WorldLoadEvent` | 추가 월드가 올라와 틱을 돌기 시작한 직후(Bukkit WorldLoadEvent). 서버 시작 때의 기본 세 차원에는 오지 않습니다. 그때는 ServerLoadEvent 가 불립니다. |  |  |
 | `WorldSaveEvent` | 월드를 저장하기 시작할 때(저장 명령·플러그인의 World#save·자동 저장 주기·월드 내리기 저장) 불립니다(Bukkit WorldSaveEvent). Paper 는 ServerLevel.save 맨 앞에서 부릅니다. 취소할 수 없습니다. |  |  |
 | `WorldUnloadEvent` | 추가 월드를 내리기 직전(Bukkit WorldUnloadEvent). 취소하면 내리지 않습니다. 이때 월드 안에 플레이어는 없습니다. | ○ |  |
+| `RaidFinishEvent` | 습격이 승리나 패배로 끝난 직후 습격을 가진 region 스레드에서 불립니다. 취소할 수 없습니다. raid().status() 가 결과입니다. |  |  |
+| `RaidSpawnWaveEvent` | 습격의 파도 하나가 다 나온 직후 습격을 가진 region 스레드에서 불립니다. 취소할 수 없습니다. |  |  |
+| `RaidStopEvent` | 습격이 사라지기 직전에 습격을 가진 region 스레드에서 불립니다. 취소할 수 없습니다. 게임 규칙 disableRaids 로 멈출 때는 불리지 않습니다. |  |  |
+| `RaidTriggerEvent` | 습격 징조가 있는 플레이어가 마을에서 습격을 일으키거나 진행 중인 습격의 단계를 올리기 직전에 그 region 스레드에서 불립니다. 취소하면 습격이 생기거나 커지지 않고, 플레이어의 습격 징조 효과가 사라집니다. | ○ |  |
 
 ## 서버 이벤트
 
@@ -384,6 +414,7 @@ Furnace 의 이벤트는 모두 339개입니다. 사용법은 [이벤트](api:ev
 | `ServerQueryEvent` | GameSpy4 질의(enable-query)에 답하기 직전에 불립니다. 처리기는 답에 실을 값을 바꿀 수 있습니다. 전체 정보(FULL) 답은 5초 동안 다시 쓰이므로 그 사이의 질의에는 불리지 않습니다. 비동기 이벤트입니다(질의 전용 스레드). 오래 걸리면 그동안 다른 질의가 답을 못 받습니다. |  | `motd`, `map`, `currentPlayers`, `maxPlayers`, `port`, `hostname`, `gameVersion`, `serverVersion`, `plugins`, `players` |
 | `WhitelistStateUpdateEvent` | 화이트리스트에 누군가를 넣거나 빼기 직전에 불립니다(명령·API 모두). 취소하면 목록이 그대로다 — 명령의 답은 바닐라 성공 문구 그대로 나갑니다(Paper 와 같습니다). 바꾸는 스레드(명령이면 전역 스레드)에서 불립니다. | ○ |  |
 | `WhitelistToggleEvent` | 화이트리스트를 켜거나 끄기 직전에 불립니다(명령·API 모두). 막을 수는 없습니다. 바꾸는 스레드(명령이면 전역 스레드)에서 불립니다. |  |  |
+| `ServerInternalErrorEvent` | 서버가 스스로 넘기고 계속 도는 안쪽 오류(엔티티·블록 엔티티 틱 실패, 저장 실패)를 로그에 남긴 직후에 불립니다. 취소할 수 없습니다. 틱 오류는 그 region 스레드에서(isAsync()==false), 저장 오류는 파일 스레드에서(isAsync()==true) 불립니다. |  |  |
 
 ## 탈것 이벤트
 

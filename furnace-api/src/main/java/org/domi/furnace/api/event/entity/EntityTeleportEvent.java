@@ -2,6 +2,7 @@
 // 다른 월드로 가는 이동은 Paper 처럼 두 번 불린다: 처음엔 요청한 위치로, 두 번째는 차원을 건너기 직전(Entity#changeDimension) 도착 위치로.
 // 차원문(지옥문, 엔드 포털, 엔드 관문)으로 건너는 엔티티에도 도착 위치가 정해진 뒤 한 번 불린다(Paper Entity#changeDimension). 엔드 관문이면
 // gateway 가 그 관문 칸이다(Paper EntityTeleportEndGatewayEvent).
+// 엔티티가 스스로 순간이동할 때(엔더맨, 셜커, 주인을 따라가는 길들인 동물, 후렴과를 먹은 몹)와 /tp 로 옮길 때도 불린다.
 // 취소하거나 to 를 null 로 두면 옮기지 않는다. to 를 바꾸면(다른 월드로도) 그 위치로 간다.
 package org.domi.furnace.api.event.entity;
 

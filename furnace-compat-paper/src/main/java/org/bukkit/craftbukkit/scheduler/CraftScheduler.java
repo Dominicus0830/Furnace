@@ -24,7 +24,10 @@ import org.domi.furnace.compat.paper.CompatPluginManager;
 
 public class CraftScheduler implements BukkitScheduler {
 
-    public CraftScheduler() {}
+    public CraftScheduler() {
+        LegacyScheduler.failureHook((task, message, error) ->
+                org.domi.furnace.compat.paper.ServerExceptions.task(wrap(task), task.isSync() ? message : null, error));
+    }
 
     private static LegacyScheduler core() { return Compat.scheduler(); }
 

@@ -845,8 +845,13 @@ public final class PlayerVitals {
     public synchronized void eat(int nutrition, float saturationModifier) { food.eat(nutrition, saturationModifier); }
 
     /** 바닐라 Player.causeFoodExhaustion: 무적 능력이면 무시. */
-    public synchronized void causeFoodExhaustion(float amount) {
-        if (!abilities.invulnerable) food.addExhaustion(amount);
+    public synchronized void causeFoodExhaustion(float amount) { causeFoodExhaustion(amount, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.UNKNOWN); }
+
+    /** Paper Player.causeFoodExhaustion(amount, reason): EntityExhaustionEvent 가 정한 양을 더한다(취소면 더하지 않는다). */
+    public synchronized void causeFoodExhaustion(float amount, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason reason) {
+        if (abilities.invulnerable) return;
+        float a = player.isDetached() ? amount : env.gameEvents().exhaustion(player, reason, amount);
+        if (!Float.isNaN(a)) food.addExhaustion(a);
     }
 
     /** 바닐라 Player.isInvulnerableTo(+ Entity): 무적 플래그(원인이 창조 모드 플레이어면 뚫린다)·게임룰(익사·낙하·불·동결 피해). */
@@ -1157,7 +1162,7 @@ public final class PlayerVitals {
             if ((float) -blocking > 0.0f && (float) -blocking < 3.4028235E37F) queueStat("minecraft:damage_blocked_by_shield", Math.round(base * 10.0f));
             return true;
         }
-        if (!abilities.invulnerable) food.addExhaustion(type.exhaustion());
+        causeFoodExhaustion(type.exhaustion(), org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.DAMAGED);
         if (f < 3.4028235E37F) queueStat("minecraft:damage_taken", Math.round(f * 10.0f));
         combat.recordDamage(type, f, fallLocation(), fallDistance, tickCount, health > 0, DamageSource.nameOf(causing), DamageSource.nameOf(direct),
                 causing instanceof Player || causing instanceof LivingEntity);
@@ -1592,7 +1597,7 @@ public final class PlayerVitals {
             landed = false;
             if (wasOnGround && !onGround && dy > 0.0) {   // jumpFromGround: jump 통계 → 허기 소모
                 queueStat("minecraft:jump", 1);
-                causeFoodExhaustionLocked(sprinting ? 0.2f : 0.05f);
+                causeFoodExhaustion(sprinting ? 0.2f : 0.05f, sprinting ? org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP_SPRINT : org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP);
             }
             if (waterOnPath && fallDistance != 0.0f && dx * dx + dy * dy + dz * dz >= 1.0) fallDistance = 0.0f;
             if (landingBlock != null) fallDamage = checkFallDamage(dy, onGround, inWaterNow, landingBlock, sneaking);
@@ -1653,10 +1658,6 @@ public final class PlayerVitals {
         if (amount > 0.0f && amount < 3.4028235E37F) queueStat(stat, Math.round(amount * 10.0f));
     }
 
-    private void causeFoodExhaustionLocked(float amount) {
-        if (!abilities.invulnerable) food.addExhaustion(amount);
-    }
-
     /**
      * 바닐라 ServerPlayer.checkMovementStatistics(aqv.b): 탈것을 타고 있으면 아무것도 안 하고, 아니면 한 분기만 탄다 —
      * 헤엄 → 눈이 물속 → 물 안 → 오르는 중 → 땅 위 → 겉날개 → 그 밖(공중). 분기마다 통계와 허기 소모를 함께 낸다.
@@ -1672,17 +1673,17 @@ public final class PlayerVitals {
         if (player.swimming) {
             if (cm3 > 0) {
                 queueStat("minecraft:swim_one_cm", cm3);
-                causeFoodExhaustionLocked(0.01f * cm3 * 0.01f);
+                causeFoodExhaustion(0.01f * cm3 * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.SWIM);
             }
         } else if (eyeInWater) {
             if (cm3 > 0) {
                 queueStat("minecraft:walk_under_water_one_cm", cm3);
-                causeFoodExhaustionLocked(0.01f * cm3 * 0.01f);
+                causeFoodExhaustion(0.01f * cm3 * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.WALK_UNDERWATER);
             }
         } else if (inWaterNow) {
             if (cmH > 0) {
                 queueStat("minecraft:walk_on_water_one_cm", cmH);
-                causeFoodExhaustionLocked(0.01f * cmH * 0.01f);
+                causeFoodExhaustion(0.01f * cmH * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.WALK_ON_WATER);
             }
         } else if (climbable != null) {
             if (dy > 0.0) queueStat("minecraft:climb_one_cm", (int) Math.round(dy * 100.0));   // 오르기: 위로만, 소모 없음
@@ -1690,13 +1691,13 @@ public final class PlayerVitals {
             if (cmH > 0) {
                 if (sprinting) {
                     queueStat("minecraft:sprint_one_cm", cmH);
-                    causeFoodExhaustionLocked(0.1f * cmH * 0.01f);
+                    causeFoodExhaustion(0.1f * cmH * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.SPRINT);
                 } else if (isCrouching(sneaking)) {
                     queueStat("minecraft:crouch_one_cm", cmH);
-                    causeFoodExhaustionLocked(0.0f * cmH * 0.01f);
+                    causeFoodExhaustion(0.0f * cmH * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.CROUCH);
                 } else {
                     queueStat("minecraft:walk_one_cm", cmH);
-                    causeFoodExhaustionLocked(0.0f * cmH * 0.01f);
+                    causeFoodExhaustion(0.0f * cmH * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.WALK);
                 }
             }
         } else if (player.isFallFlying()) {
@@ -2131,6 +2132,7 @@ public final class PlayerVitals {
         // 틱 잠금 밖에서 피해를 줘야 사망 처리(패킷·메시지)가 잠금을 오래 쥐지 않는다 — 그래도 순서는 같은 틱 안이다.
         public void starve() { pendingStarve = true; }
         public int foodLevelChange(int newLevel) { return env.gameEvents().foodLevelChange(player, newLevel, null); }
+        public void exhaustRegen(float amount) { causeFoodExhaustion(amount, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.REGEN); }
     };
     private boolean pendingStarve;
 
@@ -2481,7 +2483,7 @@ public final class PlayerVitals {
 
         public boolean isPlayer() { return true; }
 
-        public void causeFoodExhaustion(float amount) { causeFoodExhaustionLocked(amount); }
+        public void causeFoodExhaustion(float amount) { PlayerVitals.this.causeFoodExhaustion(amount, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.HUNGER_EFFECT); }
 
         public void eat(int nutrition, float saturationModifier) { food.eat(nutrition, saturationModifier); }
 
@@ -2596,6 +2598,9 @@ public final class PlayerVitals {
     private volatile boolean effectsExpired;
 
     /** 마시기 같은 즉시 효과(근접도 1.0). */
+    /** 즉시 효과가 이 플레이어를 때릴 양(피해가 아니면 -1) — 때리는 쪽이 원인(물약·주인)을 붙여 때린다. */
+    public int instantHarmAmount(MobEffect effect, int amplifier, double proximity) { return effect.instantHarmAmount(effectHost, amplifier, proximity); }
+
     public void applyInstantaneousEffect(MobEffect effect, int amplifier, double proximity) {
         synchronized (this) { effect.applyInstantenousEffect(effectHost, amplifier, proximity); }
         runPendingEffectHurts();

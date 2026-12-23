@@ -463,10 +463,16 @@ class ServerPlayer {
     /** Paper: 쿠키·전송 요청을 받는 연결. PacketEvents(GrimAC)가 이 타입의 필드를 찾아 플레이어 연결을 읽는다. */
     public CraftPlayer.TransferCookieConnection transferCookieConnection;
 
-    /** 바닐라 {@code Player#causeFoodExhaustion}: 소모를 더한다(무적 능력이면 무시, 최대 40). Paper 가 내는 소모 이벤트는 내지 않는다. */
+    /** 바닐라 {@code Player#causeFoodExhaustion}: 소모를 더한다(무적 능력이면 무시, 최대 40). 까닭 없이 부르면 UNKNOWN(Paper). */
     public void causeFoodExhaustion(float amount) {
+        causeFoodExhaustion(amount, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.UNKNOWN);
+    }
+
+    /** Paper {@code Player#causeFoodExhaustion}: EntityExhaustionEvent 가 정한 양을 더한다. */
+    public void causeFoodExhaustion(float amount, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason reason) {
         if (furnaceDetached) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Player#causeFoodExhaustion", "a player that is not in a world has no food");
-        org.domi.furnace.compat.nms.NmsChunks.bridge().causeFoodExhaustionNow(getBukkitEntity().furnaceHandle(), amount);
+        org.domi.furnace.compat.nms.NmsChunks.bridge().causeFoodExhaustionNow(getBukkitEntity().furnaceHandle(), amount,
+                org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.valueOf(reason.name()));
     }
 
     /** CraftBukkit/Paper {@code getTabListDisplayName}: 탭 목록 표시 이름(setPlayerListName 으로 정한 것). 정하지 않았으면 null. */

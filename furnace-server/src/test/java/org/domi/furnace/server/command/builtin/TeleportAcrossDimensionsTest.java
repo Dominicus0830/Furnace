@@ -18,7 +18,6 @@ import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.entity.Cow;
-import org.domi.furnace.server.entity.DimensionTransition;
 import org.domi.furnace.server.entity.Entity;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
@@ -156,11 +155,14 @@ class TeleportAcrossDimensionsTest {
         assertEquals(6.5, moved.x(), 1e-9);
         assertEquals(6.5, moved.z(), 1e-9);
 
-        // 플레이어: 차원 변경 경로(속도 0, 도착 뒤 처리 없음)로 넘긴다
+        // 플레이어: 플러그인 텔레포트와 같은 길(Paper CraftPlayer.teleport)로 연결에 맡긴다
         var p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "Steve", new ConcurrentEmbeddedChannel());
         p.applyMove(0.5, -60, 0.5, 0, 0, true);
-        var changes = new LinkedBlockingQueue<Object[]>();
-        p.dimensionChanger((target, t, cd) -> changes.add(new Object[] {target, t}));
+        var changes = new LinkedBlockingQueue<Player.WorldTeleport>();
+        p.worldTeleporter(t -> {
+            changes.add(t);
+            t.done().accept(true);   // 실제로는 연결이 도착시킨 뒤 끝낸다
+        });
         p.teleporter(m -> fail("같은 차원 보정 텔레포트가 아니어야 한다"));
         var adopted = new CountDownLatch(1);
         core.world().runAt(0.5, 0.5, r -> {
@@ -170,18 +172,13 @@ class TeleportAcrossDimensionsTest {
         assertTrue(adopted.await(10, TimeUnit.SECONDS));
         var src = CommandSource.player(core, p).withPermission(2);
         assertEquals(1, core.commands().performPrefixedCommandAsync(src, "execute in minecraft:the_nether run tp @s 3.5 -59 -2.5 90 5").join().result());
-        Object[] c = changes.poll(10, TimeUnit.SECONDS);
-        assertNotNull(c, "차원 변경이 오지 않았다");
-        assertSame(nether, c[0]);
-        DimensionTransition t = (DimensionTransition) c[1];
+        Player.WorldTeleport t = changes.poll(10, TimeUnit.SECONDS);
+        assertNotNull(t, "다른 월드 텔레포트가 오지 않았다");
+        assertSame(nether, t.target());
         assertEquals(3.5, t.x(), 1e-9);
         assertEquals(-59, t.y(), 1e-9);
         assertEquals(-2.5, t.z(), 1e-9);
-        assertEquals(0, t.vx(), 0);
-        assertEquals(90, t.yRot(), 1e-6);
-        assertEquals(5, t.xRot(), 1e-6);
-        assertFalse(t.portalSound());
-        assertNull(t.ticketPos());
-        assertFalse(core.world().submitAtChunk(new ChunkPos(0, 0), r -> r.players().containsKey(p.entityId())).get(), "원래 region 에서 떼어 냈다");
+        assertEquals(90, t.yaw(), 1e-6);
+        assertEquals(5, t.pitch(), 1e-6);
     }
 }

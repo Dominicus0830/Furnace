@@ -236,7 +236,8 @@ public final class PiglinAi {
         if (piglin.isAdult()) {
             boolean bartering = isBarterCurrency(off, piglin);
             if (shouldBarter && bartering) {
-                throwItems(piglin, getBarterResponseItems(piglin));
+                List<ItemStack> outcome = piglin.level().gameEvents().piglinBarter(piglin, off, getBarterResponseItems(piglin));   // PiglinBarterEvent
+                if (outcome != null) throwItems(piglin, outcome);
             } else if (!bartering) {
                 boolean equipped = !piglin.equipItemIfPossible(off).isEmpty();
                 if (!equipped) putInInventory(piglin, off);

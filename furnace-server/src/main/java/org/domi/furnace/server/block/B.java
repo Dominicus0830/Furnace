@@ -95,6 +95,12 @@ public final class B {
         return actor == null || !(actor.handle() instanceof org.domi.furnace.server.entity.Rider who) || entityChange(level, who, pos, newState, false);
     }
 
+    /** 플레이어가 손으로 열매를 따기 직전(PlayerHarvestBlockEvent). 떨어뜨릴 것들, 취소면 null. 플레이어가 아니면 묻지 않는다. */
+    public static java.util.List<org.domi.furnace.server.entity.ItemStack> harvest(BlockLevel level, BlockActor actor, Pos pos, org.domi.furnace.server.entity.ItemStack drop) {
+        return actor != null && actor.handle() instanceof org.domi.furnace.server.entity.Player p
+                ? level.gameEvents().harvestBlock(p, level.dimension(), pos, level.getBlockState(pos), java.util.List.of(drop)) : java.util.List.of(drop);
+    }
+
     /** Paper 의 "state.getFluidState().createLegacyBlock()" — 블록을 없앨 때 이벤트에 알리는 새 상태(잠긴 블록이면 물, 아니면 공기). */
     public static int fluidLeftover(int state) { return Fluids.createLegacyBlock(behavior(state).getFluidState(state)); }
 

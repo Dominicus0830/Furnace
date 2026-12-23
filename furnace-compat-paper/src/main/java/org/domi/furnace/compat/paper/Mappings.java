@@ -27,6 +27,8 @@ final class Mappings {
         PaperEventMappings.register();
         PlayerEntityEventMappings.register();
         EntityEventMappings.register();
+        PotionMobMappings.register();
+        PlayerRaidMappings.register();
         InventoryResultMappings.register();
         registerEntityInteract();
         registerInteractAndBlocks();

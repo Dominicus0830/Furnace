@@ -321,4 +321,47 @@ class PaperChatEventTest {
             assertInstanceOf(ChatRenderer.Default.class, ChatRenderer.defaultRenderer());
         }
     }
+
+    /** 명령의 메시지 인자 꾸밈(Paper MessageArgument): 처리기 목록이 채팅 꾸밈과 따로이고, 바꾼 글이 나가며, 취소하면 원래 글, 콘솔이면 플레이어가 없다. */
+    @Test
+    void commandMessagesAreDecoratedThroughTheirOwnEvent() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            TestPlayer dana = server.join("Dana");
+            server.tick(2);
+            List<String> log = new CopyOnWriteArrayList<>();
+            listen(new Listener() {
+                @EventHandler
+                public void command(io.papermc.paper.event.player.AsyncChatCommandDecorateEvent e) {
+                    log.add((e.player() == null ? "-" : e.player().getName()) + ":" + plain(e.originalMessage()) + ":" + e.isAsynchronous());
+                    e.result(Component.text("<" + plain(e.result()) + ">"));
+                    if (plain(e.originalMessage()).equals("keep")) e.setCancelled(true);
+                }
+
+                @EventHandler
+                public void chat(AsyncChatDecorateEvent e) { log.add("chat"); }
+            });
+            dana.command("me waves");
+            await(server, () -> disguised(dana, "<waves>"));
+            assertTrue(disguised(dana, "<waves>"), dana.received(PacketTypes.Clientbound.DISGUISED_CHAT).toString());
+            server.execute("say hello");
+            await(server, () -> disguised(dana, "<hello>"));
+            assertTrue(disguised(dana, "<hello>"), dana.received(PacketTypes.Clientbound.DISGUISED_CHAT).toString());
+            server.execute("say keep");
+            await(server, () -> disguised(dana, "keep"));
+            assertTrue(disguised(dana, "keep") && !disguised(dana, "<keep>"), dana.received(PacketTypes.Clientbound.DISGUISED_CHAT).toString());
+            assertEquals(List.of("Dana:waves:true", "-:hello:true", "-:keep:true"), log);
+        }
+    }
+
+    /** 명령의 메시지는 위장 채팅 패킷으로 온다. */
+    private static boolean disguised(TestPlayer p, String text) {
+        return p.received(PacketTypes.Clientbound.DISGUISED_CHAT).stream().anyMatch(x -> x.toString().contains(text));
+    }
+
+    private static void await(FurnaceTestServer server, java.util.function.BooleanSupplier done) throws Exception {
+        for (int i = 0; i < 100 && !done.getAsBoolean(); i++) {
+            server.tick();
+            Thread.sleep(10);
+        }
+    }
 }

@@ -58,8 +58,9 @@ public class Witch extends Raider implements RangedAttackMob {
 
     /** Paper Witch.setDrinkingPotion: 주손에 쥐고 사용 시간·소리·느려짐을 시작한다(물약 아니면 비운다). */
     public void setDrinkingPotion(ItemStack stack) {
+        stack = level.gameEvents().witchReadyPotion(this, stack);   // Paper WitchReadyPotionEvent
         setItemSlot(EquipmentSlot.MAINHAND, stack);
-        usingTime = stack.isEmpty() ? 0 : 32;
+        usingTime = getUseDuration(stack);
         setUsingItemFlag(true);
         if (!isSilent()) level.playSound(null, x(), y(), z(), "entity.witch.drink", soundSource(), 1.0F, 0.8F + random.nextFloat() * 0.4F);
         var speed = attributes().get(Attribute.MOVEMENT_SPEED);
@@ -108,13 +109,7 @@ public class Witch extends Raider implements RangedAttackMob {
                 if (potion != null) {
                     ItemStack stack = ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "potion"), 1), "minecraft:potion_contents",
                             java.util.Map.of("potion", potion));
-                    setItemSlot(EquipmentSlot.MAINHAND, stack);
-                    usingTime = 32;   // 물약 사용 시간
-                    setUsingItemFlag(true);
-                    if (!isSilent()) level.playSound(null, x(), y(), z(), "entity.witch.drink", soundSource(), 1.0F, 0.8F + random.nextFloat() * 0.4F);
-                    var speed = attributes().get(Attribute.MOVEMENT_SPEED);
-                    speed.removeModifier(SPEED_MODIFIER_DRINKING_ID);
-                    speed.addOrReplaceTransientModifier(SPEED_MODIFIER_DRINKING);
+                    setDrinkingPotion(stack);
                 }
             }
             if (random.nextFloat() < 7.5E-4F) broadcastEntityEvent((byte) 15);
