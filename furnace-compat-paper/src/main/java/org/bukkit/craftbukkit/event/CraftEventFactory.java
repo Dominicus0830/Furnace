@@ -109,6 +109,36 @@ public class CraftEventFactory {
         return event;
     }
 
+    /**
+     * Paper {@code handleBlockDispenseEvent}: 발사기 동작 안에서 BlockDispenseEvent 를 부른다. 그대로 진행하면 null, 처리했으면(취소·다른 아이템의 동작) 원래 스택.
+     */
+    public static net.minecraft.world.item.ItemStack handleBlockDispenseEvent(net.minecraft.core.dispenser.BlockSource source, net.minecraft.core.BlockPos to,
+            net.minecraft.world.item.ItemStack stack, net.minecraft.core.dispenser.DispenseItemBehavior behavior) {
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(source.level(), source.pos());
+        org.bukkit.inventory.ItemStack item = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack.copyWithCount(1));
+        org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, item.clone(),
+                org.bukkit.craftbukkit.util.CraftVector.toBukkit(to));
+        if (!net.minecraft.world.level.block.DispenserBlock.eventFired && !event.callEvent()) return stack;
+        if (!event.getItem().equals(item)) {
+            net.minecraft.world.item.ItemStack changed = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
+            Object other = net.minecraft.world.level.block.DispenserBlock.DISPENSER_REGISTRY.get(changed.getItem());
+            if (other != noopDispense() && other != behavior) {
+                ((net.minecraft.core.dispenser.DispenseItemBehavior) other).dispense(source, changed);
+                return stack;
+            }
+        }
+        return null;
+    }
+
+    /** {@code DispenseItemBehavior.NOOP}: 참조 틀에는 인터페이스 필드를 적지 못해 이름으로 읽는다. */
+    private static Object noopDispense() {
+        try {
+            return net.minecraft.core.dispenser.DispenseItemBehavior.class.getField("NOOP").get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CraftEventFactory#handleBlockDispenseEvent", "needs the full shell jar");
+        }
+    }
+
     public static boolean handleBlockPreDispenseEvent(ServerLevel serverLevel, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack itemStack, int slot) {
         Block block = org.bukkit.craftbukkit.block.CraftBlock.at(serverLevel, pos);
         io.papermc.paper.event.block.BlockPreDispenseEvent event = new io.papermc.paper.event.block.BlockPreDispenseEvent(block,

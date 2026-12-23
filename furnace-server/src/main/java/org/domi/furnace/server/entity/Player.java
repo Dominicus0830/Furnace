@@ -144,6 +144,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 인벤토리를 가진 쪽(연결)이 내주는 통로. 인벤토리는 연결 스레드 것이라 region 은 사본을 읽고, 바꿀 때는 이 통로로 맡긴다. */
     public interface InventoryHost {
+        /** 플러그인의 설정 단계 되돌리기(Paper switchToConfig). 할 수 없으면 거짓. */
+        default boolean switchToConfig(Runnable held) { return false; }
+
         /** 창 칸(0 결과, 5..8 머리·가슴·다리·발, 9..35 주, 36..44 핫바, 45 왼손)의 지금 스택. */
         ItemStack slot(int windowSlot);
 
