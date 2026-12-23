@@ -53,6 +53,10 @@ class net.minecraft.world.item.SpawnEggItem
   BY_ID = org.domi.furnace.compat.nms.NmsItemFields.spawnEggs()
 class net.minecraft.world.item.BucketItem
   content:Lnet/minecraft/world/level/material/Fluid; => NmsItemFields.bucketContent pure
+  # 게으른 정적 칸: Paper 도 처음엔 null 이고 쓰는 곳이 모두 Paper 몸통(양동이 비우기 이벤트가 잠깐 담는다)
+  itemLeftInHandAfterPlayerBucketEmptyEvent = null
+class net.minecraft.world.item.SignItem
+  openSign = null
 class net.minecraft.world.item.MobBucketItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.mobBucketType pure
 ref net.minecraft.world.item.AnimalArmorItem$BodyType
