@@ -379,7 +379,7 @@ public final class ChunkSection {
         return scratch != null || blocks.maybeHas(p);
     }
 
-    /** maybeOverhangs 의 답(마지막 비트)과 그때의 version. 한 칸이라 다른 스레드가 읽어도 짝이 어긋나지 않는다. */
+    /** maybeOverhangs 의 답(마지막 비트)과 그때의 version — 블록을 바꾸는 길은 모두 version 을 올리므로 저절로 버려진다. 주인 스레드. */
     private long overhang = -1;
 
     /**
