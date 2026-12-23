@@ -20,4 +20,10 @@ class ItemEntity {
         var stack = handle.droppedItem();
         return stack == null || stack.isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : net.minecraft.world.item.ItemStack.fromFurnace(stack, stack.amount());
     }
+
+    /**
+     * Paper restoreFrom: 저장 데이터를 옮기면 던진 사람 UUID("Thrower")가 따라온다. Paper 가 더 옮기는 {@code cachedThrower} 는 여기서 늘 그 UUID 로 찾는 값이라 따로 없다.
+     */
+    @Override
+    public void restoreFrom(Entity original) { super.restoreFrom(original); }
 }

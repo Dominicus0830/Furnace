@@ -2,7 +2,9 @@
 package org.domi.furnace.server;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.domi.furnace.api.sched.FurnaceScheduler;
 import org.domi.furnace.server.command.Commands;
@@ -269,8 +271,9 @@ public final class ServerCore {
             int[] q = org.domi.furnace.server.world.BiomeZoom.quart(biomeZoomSeed(world), x, y, z);
             int cx = q[0] >> 2, cz = q[2] >> 2;
             var names = dp.loot().registries().entries("minecraft:worldgen/biome");
-            if (world.ownsChunkOnCurrentThread(cx, cz)) {
-                int id = world.regionizer().ownerOf(cx, cz).biomeIdAtQuart(q[0], q[1], q[2]);
+            var here = world.regionOnCurrentThread(cx, cz);
+            if (here != null) {
+                int id = here.biomeIdAtQuart(q[0], q[1], q[2]);
                 if (id >= 0) return id < names.size() ? names.get(id) : null;
             }
             return generatorBiome(world, q[0], q[1], q[2], names);
@@ -281,8 +284,9 @@ public final class ServerCore {
             var dp = dataPacks;
             if (dp == null || dp.loot() == null) return null;
             int cx = x >> 4, cz = z >> 4;
-            if (!world.ownsChunkOnCurrentThread(cx, cz)) return null;
-            int id = world.regionizer().ownerOf(cx, cz).noiseBiomeIdAtBlock(x, y, z);
+            var here = world.regionOnCurrentThread(cx, cz);
+            if (here == null) return null;
+            int id = here.noiseBiomeIdAtBlock(x, y, z);
             var names = dp.loot().registries().entries("minecraft:worldgen/biome");
             return id >= 0 && id < names.size() ? names.get(id) : null;
         }
@@ -2728,14 +2732,29 @@ public final class ServerCore {
      * 현재(프로필) 이름 앞부분 일치는 호환의 {@code Bukkit.getPlayer(이름)} 이 {@code Player.name()} 으로 따로 훑는다.
      */
     public Player playerByName(String name) {
-        for (Player p : players()) if (p.joinName().equalsIgnoreCase(name)) return p;
+        for (Player p : world.onlineArray()) if (!p.isDisconnected() && p.joinName().equalsIgnoreCase(name)) return p;
         return null;
     }
 
     public Player playerByUuid(UUID id) {
-        for (Player p : players()) if (p.uuid().equals(id)) return p;
+        Player[] src = world.onlineArray();
+        ByUuid s = byUuid;
+        if (s == null || s.source != src) {
+            Map<UUID, Player> m = new HashMap<>(src.length * 2);
+            for (Player p : src) m.putIfAbsent(p.uuid(), p);
+            byUuid = s = new ByUuid(src, m);
+        }
+        Player p = s.map.get(id);
+        if (p == null || !p.isDisconnected()) return p;
+        // 같은 UUID 의 끊긴 접속이 목록에 아직 남았다 — 뒤에 새 접속이 있을 수 있어 순서대로 다시 본다
+        for (Player q : src) if (!q.isDisconnected() && q.uuid().equals(id)) return q;
         return null;
     }
+
+    /** 접속자 배열(접속·퇴장마다 다른 배열) 하나에 맞춘 UUID 색인. 경합하면 둘이 만들 수 있지만 내용이 같다. */
+    private record ByUuid(Player[] source, Map<UUID, Player> map) {}
+
+    private volatile ByUuid byUuid;
 
     /** 플레이어의 지금 게임 프로필(Paper getGameProfile) — op·화이트리스트·밴·권한은 엔티티 UUID 가 아니라 이것으로 본다. */
     public static GameProfile profileOf(Player p) { return p.profile(); }

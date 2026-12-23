@@ -643,17 +643,18 @@ public final class InternalsImpl implements Internals {
     public <H> H entityNow(Entity entity, Class<H> type) {
         if (entity instanceof PlayerHandle ph) {
             Player p = ph.handle();
+            if (p.isDetached()) return type.isInstance(p) ? type.cast(p) : cast(p, type, "player " + p.name());   // 플러그인이 만든 월드 밖 플레이어는 어느 region 의 것도 아니다
             org.domi.furnace.server.world.RegionBorrow.claim(() -> p.ownerRegion);   // 전역 빌림 구간이면 그 플레이어의 region 을 빌린다
             Region r = p.ownerRegion;
             if (r == null || !r.ownsPlayer(p)) throw notOwner("player " + p.name());
-            return cast(p, type, "player " + p.name());
+            return type.isInstance(p) ? type.cast(p) : cast(p, type, "player " + p.name());
         }
         if (entity instanceof EntityHandle eh) {
             if (!(eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e) || e.isRemoved()) {
                 throw new IllegalStateException("the entity is gone: " + eh.uniqueId());
             }
             if (!ownsOnCurrentThread(e)) throw notOwner("entity " + eh.type());
-            return cast(e, type, "entity " + eh.type());
+            return type.isInstance(e) ? type.cast(e) : cast(e, type, "entity " + eh.type());
         }
         throw ChunkInternalsImpl.ForeignEntity.reject(entity, "not an entity handle created by the Furnace server");
     }

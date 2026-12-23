@@ -164,6 +164,7 @@ public final class B {
 
     /** Block.updateFromNeighbourShapes(state, level, pos) — 모양 갱신 순서로 이웃마다 updateShape. */
     public static int updateFromNeighbourShapes(int state, BlockLevel level, Pos pos) {
+        if ((BlockBehaviors.inert(state) & BlockBehaviors.SHAPE_INERT) != 0) return state;   // 이웃을 볼 것도 없다
         int s = state;
         for (int d : Dir.SHAPE_ORDER) {
             Pos n = pos.relative(d);

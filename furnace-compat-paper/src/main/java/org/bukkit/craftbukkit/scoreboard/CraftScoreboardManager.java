@@ -3,8 +3,8 @@ package org.bukkit.craftbukkit.scoreboard;
 import com.google.common.base.Preconditions;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
-import org.domi.furnace.api.internal.Internals;
 import org.domi.furnace.api.internal.ScoreboardInternals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * Paper CraftScoreboardManager 와 같은 동작. 플레이어별 점수판·통계 기준 갱신·점수판 패킷 대상은 서버가 Paper 와 같게 맡는다
@@ -18,7 +18,7 @@ public final class CraftScoreboardManager implements ScoreboardManager {
 
     public static CraftScoreboardManager get() { return INSTANCE; }
 
-    private static ScoreboardInternals bridge() { return Internals.get().scoreboards(); }
+    private static ScoreboardInternals bridge() { return CompatInternals.get().scoreboards(); }
 
     @Override
     public CraftScoreboard getMainScoreboard() { return CraftScoreboard.of(bridge().main()); }

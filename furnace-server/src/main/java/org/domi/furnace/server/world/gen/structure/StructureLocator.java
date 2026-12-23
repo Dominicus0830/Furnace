@@ -78,17 +78,50 @@ public final class StructureLocator {
     private Found nearestInRings(Set<String> ids, StructureRegistry.SetDef set, int ox, int oy, int oz, boolean skipKnown) {
         Found best = null;
         double bestDist = Double.MAX_VALUE;
-        for (long key : engine.ringPositions(set)) {
-            int rcx = (int) (key >> 32), rcz = (int) key;
-            // 링 위치는 청크 가운데·y 32 로 거리를 잰다
-            double dx = (rcx << 4) + 8 - ox, dy = 32 - oy, dz = (rcz << 4) + 8 - oz;
-            double d = dx * dx + dy * dy + dz * dz;
-            if (best == null || d < bestDist) {
-                Found f = structureAt(ids, set, rcx, rcz, skipKnown);
-                if (f != null) { best = f; bestDist = d; }
+        if (skipKnown) {   // 더 가까운 후보를 찾을 때마다 가리킨 수를 올리므로 바닐라 순서 그대로 다 본다
+            for (long key : engine.ringPositions(set)) {
+                double d = ringDistSqr(key, ox, oy, oz);
+                if (best == null || d < bestDist) {
+                    Found f = structureAt(ids, set, (int) (key >> 32), (int) key, true);
+                    if (f != null) { best = f; bestDist = d; }
+                }
+            }
+            return best;
+        }
+        // 답은 구조물이 있는 자리 중 가장 가까운 것(같으면 앞 번호)이다. 옮기기 전 자리로 잰 최소 거리가 가까운 것부터 보면
+        // 지금 답보다 가까울 수 없는 자리는 옮긴 위치(바이옴 3천여 칸 읽기)를 구하지 않아도 된다.
+        StructureEngine.Rings rings = engine.rings(set);
+        int count = rings.count();
+        double[] least = new double[count];
+        Integer[] order = new Integer[count];
+        for (int n = 0; n < count; n++) {
+            double dx = least(rings.rx[n], ox), dz = least(rings.rz[n], oz), dy = 32 - oy;
+            least[n] = dx * dx + dy * dy + dz * dz;
+            order[n] = n;
+        }
+        java.util.Arrays.sort(order, java.util.Comparator.comparingDouble(n -> least[n]));
+        int bestN = -1;
+        for (int n : order) {
+            if (best != null && least[n] > bestDist) break;
+            long key = rings.at(n);
+            double d = ringDistSqr(key, ox, oy, oz);
+            if (best == null || d < bestDist || d == bestDist && n < bestN) {
+                Found f = structureAt(ids, set, (int) (key >> 32), (int) key, false);
+                if (f != null) { best = f; bestDist = d; bestN = n; }
             }
         }
         return best;
+    }
+
+    /** 링 위치는 청크 가운데·y 32 로 거리를 잰다. */
+    private static double ringDistSqr(long key, int ox, int oy, int oz) {
+        double dx = ((int) (key >> 32) << 4) + 8 - ox, dy = 32 - oy, dz = ((int) key << 4) + 8 - oz;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    /** 옮기기 전 청크 좌표 r 의 자리가 옮긴 뒤 o(블록)에서 한 축으로 떨어질 수 있는 가장 짧은 거리. */
+    private static double least(int r, int o) {
+        return Math.max(0, Math.abs((double) (r << 4) + 8 - o) - (StructureEngine.RING_SHIFT << 4));
     }
 
     private Found nearestInSpreadRing(Set<String> ids, StructureRegistry.SetDef set, int cx, int cz, int r, boolean skipKnown) {

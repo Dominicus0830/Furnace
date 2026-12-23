@@ -140,14 +140,14 @@ public final class MyBootstrap implements PluginBootstrap {
 
 ## 개발 모드
 
-`furnace.properties` 에서 `plugins.dev-mode=true` 로 설정하면, 서버를 끄지 않고 플러그인 하나만 다시 불러올 수 있습니다.
+플러그인 하나는 서버를 끄지 않고 다시 불러올 수 있습니다. 코드를 고치면서 반복할 때는 `furnace.properties` 에서 `plugins.dev-mode=true` 를 켜세요. jar 의 사본을 불러오므로 서버가 켜진 채로 원본 jar 를 덮어쓸 수 있습니다.
 
-- 콘솔이나 권한 레벨 3 이상에서 `/plugins reload <이름>` 을 실행하거나, 코드에서 `server().plugins().reload(name)` 을 호출합니다.
+- 콘솔이나 권한 레벨 3 이상에서 `/reload plugin <이름>`(또는 `/plugins reload <이름>`)을 실행하거나, 코드에서 `server().plugins().reload(name)` 을 호출합니다.
 - `plugins.dev-mode.auto-reload=true` 를 함께 설정하면 `plugins/*.jar` 파일이 바뀔 때 자동으로 다시 불러옵니다. 파일 복사가 끝날 때까지 기다린 뒤 불러옵니다.
 - 대상 플러그인과 함께, 그 플러그인을 `depend`·`softdepend` 로 지정했거나 실제로 그 클래스를 사용하는 플러그인도 다시 불러옵니다. 관계없는 플러그인에는 영향이 없습니다.
 - 이전 클래스로더가 회수되지 않으면(다른 플러그인의 static 필드, 종료되지 않은 스레드 등) 경고를 출력합니다.
 
-개발 모드는 운영 서버에서 켜지 마세요. 기본 설정에서는 이 명령이 표시되지도 않습니다.
+개발 모드는 운영 서버에서 켜지 마세요.
 
 ## 플러그인 채널
 

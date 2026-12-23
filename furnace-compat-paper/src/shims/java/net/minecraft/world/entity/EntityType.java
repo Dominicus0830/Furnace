@@ -236,7 +236,7 @@ class EntityType {
 
     private org.domi.furnace.api.internal.Internals.EntityTypeMeta furnaceMeta() {
         var m = furnaceMeta;
-        if (m == null) furnaceMeta = m = org.domi.furnace.api.internal.Internals.get().entityTypeMeta(key.toString());
+        if (m == null) furnaceMeta = m = org.domi.furnace.compat.CompatInternals.get().entityTypeMeta(key.toString());
         return m;
     }
 

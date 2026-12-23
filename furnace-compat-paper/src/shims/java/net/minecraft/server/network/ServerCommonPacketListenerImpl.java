@@ -35,7 +35,25 @@ class ServerCommonPacketListenerImpl {
         this.player = player;
         this.connection = java.util.Objects.requireNonNull(connection, "connection");
         this.furnaceOwn = true;
+        this.furnaceKeepAlive = new org.domi.furnace.compat.nms.NmsServerFields.DetachedKeepAlive();
+        this.furnaceLatency = clientData == null ? 0 : clientData.latency();
     }
+
+    /** 떨어진 처리기의 keep-alive 칸(서버 접속이 없어 이 객체가 든다). 그 밖에는 null. */
+    private org.domi.furnace.api.internal.Internals.KeepAlive furnaceKeepAlive;
+    private int furnaceLatency;
+
+    /** 호환 모듈 전용. */
+    public boolean compatOwn() { return furnaceOwn; }
+
+    /** 호환 모듈 전용. */
+    public org.domi.furnace.api.internal.Internals.KeepAlive compatKeepAlive() { return furnaceKeepAlive; }
+
+    /** 호환 모듈 전용: 떨어진 처리기의 지연. */
+    public int compatLatency() { return furnaceLatency; }
+
+    /** 호환 모듈 전용. */
+    public void compatLatency(int value) { furnaceLatency = value; }
 
     protected ServerCommonPacketListenerImpl(ServerPlayer owner) {
         this.player = owner;
@@ -112,7 +130,7 @@ class ServerCommonPacketListenerImpl {
     private void disconnect0(net.minecraft.network.DisconnectionDetails details, net.kyori.adventure.text.Component quitMessage) {
         connection.compatDisconnectionDetails(details);
         send(new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(details.reason()));
-        org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(f(),
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().leave(f(),
                 quitMessage == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(quitMessage), Component.furnace(details.reason()), true);
     }
 
@@ -121,7 +139,24 @@ class ServerCommonPacketListenerImpl {
 
     /** Paper: 원인과 함께 연결을 끊는다 — 내보내기 이벤트의 원인 칸. 이름이 없는 원인은 UNKNOWN. */
     public void disconnect(Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        if (furnaceOwn) {
+            furnaceDisconnect(reason, cause);
+            return;
+        }
         f().kick(Component.furnace(reason), furnaceCause(cause));
+    }
+
+    /** 떨어진 처리기 끊기: 서버 접속이 없어 내보내기 이벤트 뒤에 플러그인 채널에 끊김 패킷을 쓰고 닫는다. */
+    private void furnaceDisconnect(Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        var text = io.papermc.paper.adventure.PaperAdventure.asAdventure(reason);
+        var legacy = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection();
+        var event = new org.bukkit.event.player.PlayerKickEvent(player.getBukkitEntity(), legacy.serialize(text), "", cause);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) return;
+        furnaceWrite(new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(
+                io.papermc.paper.adventure.PaperAdventure.asVanilla(event.reason())));
+        io.netty.channel.Channel ch = connection.channel;
+        if (ch != null) ch.close();
     }
 
     /** Paper adventure: 원인 없이 부르면 UNKNOWN. */
@@ -185,7 +220,7 @@ class ServerCommonPacketListenerImpl {
     public void kickPlayer(Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) { disconnect(reason, cause); }
 
     /** 바닐라: 지연(ms). */
-    public int latency() { return f().ping(); }
+    public int latency() { return furnaceOwn ? furnaceLatency : f().ping(); }
 
     @Override
     public boolean isAcceptingMessages() { return f().isOnline(); }

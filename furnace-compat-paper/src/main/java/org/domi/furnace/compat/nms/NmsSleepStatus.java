@@ -6,7 +6,7 @@ import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.SleepStatus;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 서버 레벨의 잠 상태(바닐라 {@code ServerLevel.sleepStatus}, 2026-12-18): 그 차원 서버 잠 상태(서버 밤 건너뛰기·"N/M 명 자는 중" 알림이 보는 것)를
@@ -32,15 +32,15 @@ public final class NmsSleepStatus extends SleepStatus {
 
     /** 바닐라: sleepingPlayers ≥ sleepersNeeded(percentage). */
     @Override public boolean areEnoughSleeping(int percentage) {
-        int[] c = Internals.get().sleepCounts(world());
+        int[] c = CompatInternals.get().sleepCounts(world());
         return c[1] >= needed(c[0], percentage);
     }
 
     @Override public boolean areEnoughDeepSleeping(int percentage, List<ServerPlayer> players) {
-        return Internals.get().sleepEnoughDeep(world(), percentage, ids(players));
+        return CompatInternals.get().sleepEnoughDeep(world(), percentage, ids(players));
     }
 
-    @Override public int sleepersNeeded(int percentage) { return needed(Internals.get().sleepCounts(world())[0], percentage); }
+    @Override public int sleepersNeeded(int percentage) { return needed(CompatInternals.get().sleepCounts(world())[0], percentage); }
 
     /** 바닐라 sleepersNeeded: max(1, Mth.ceil(activePlayers * percentage / 100.0F)). */
     private static int needed(int active, int percentage) {
@@ -49,9 +49,9 @@ public final class NmsSleepStatus extends SleepStatus {
         return Math.max(1, f > i ? i + 1 : i);
     }
 
-    @Override public void removeAllSleepers() { Internals.get().sleepRemoveAll(world()); }
+    @Override public void removeAllSleepers() { CompatInternals.get().sleepRemoveAll(world()); }
 
-    @Override public int amountSleeping() { return Internals.get().sleepCounts(world())[1]; }
+    @Override public int amountSleeping() { return CompatInternals.get().sleepCounts(world())[1]; }
 
-    @Override public boolean update(List<ServerPlayer> players) { return Internals.get().sleepUpdate(world(), ids(players)); }
+    @Override public boolean update(List<ServerPlayer> players) { return CompatInternals.get().sleepUpdate(world(), ids(players)); }
 }

@@ -1,5 +1,6 @@
 package org.bukkit.craftbukkit;
 
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.i18n.CompatLang;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -194,7 +195,7 @@ public final class CraftServer implements Server {
     @Override
     public void setMotd(String motd) {
         com.google.common.base.Preconditions.checkArgument(motd != null, "motd");
-        org.domi.furnace.api.internal.Internals.get().setMotd(motd);
+        CompatInternals.get().setMotd(motd);
     }
 
     /** Paper: Component 를 § 서식 글자로 바꿔 MOTD 원문으로 둔다. */
@@ -204,10 +205,10 @@ public final class CraftServer implements Server {
     }
 
     @Override
-    public void setMaxPlayers(int maxPlayers) { org.domi.furnace.api.internal.Internals.get().setMaxPlayers(maxPlayers); }
+    public void setMaxPlayers(int maxPlayers) { CompatInternals.get().setMaxPlayers(maxPlayers); }
 
     @Override
-    public void setWhitelistEnforced(boolean value) { org.domi.furnace.api.internal.Internals.get().setWhitelistEnforced(value); }
+    public void setWhitelistEnforced(boolean value) { CompatInternals.get().setWhitelistEnforced(value); }
 
     @Override
     public org.bukkit.util.CachedServerIcon loadServerIcon(java.io.File file) throws Exception {
@@ -233,7 +234,7 @@ public final class CraftServer implements Server {
 
     @Override
     public org.bukkit.util.CachedServerIcon getServerIcon() {
-        byte[] png = org.domi.furnace.api.internal.Internals.get().serverIconPng();
+        byte[] png = CompatInternals.get().serverIconPng();
         return png == null ? null : new org.bukkit.craftbukkit.util.CraftIconCache(png);
     }
 
@@ -325,7 +326,7 @@ public final class CraftServer implements Server {
 
     /** Paper CraftServer#checkSaveState: 자동 저장이 켜진 서버에서 플러그인이 부른 첫 저장에 경고 한 번. */
     public void checkSaveState() {
-        if (playerCommandState || printSaveWarning || org.domi.furnace.api.internal.Internals.get().autosavePeriodTicks() <= 0) return;
+        if (playerCommandState || printSaveWarning || CompatInternals.get().autosavePeriodTicks() <= 0) return;
         printSaveWarning = true;
         getLogger().log(java.util.logging.Level.WARNING, "A manual (plugin-induced) save has been detected while server is configured to auto-save. This may affect performance.", (Throwable) null);
     }
@@ -911,7 +912,7 @@ public final class CraftServer implements Server {
 
     // ---- 서버 설정 조회(Paper CraftServer — server.properties·실행 값)
 
-    private static org.domi.furnace.api.internal.Internals.ServerSettings settings() { return org.domi.furnace.api.internal.Internals.get().serverSettings(); }
+    private static org.domi.furnace.api.internal.Internals.ServerSettings settings() { return CompatInternals.get().serverSettings(); }
 
     @Override
     public int getPort() { return settings().port(); }
@@ -960,7 +961,7 @@ public final class CraftServer implements Server {
     public int getIdleTimeout() { return settings().idleTimeout(); }
 
     @Override
-    public void setIdleTimeout(int threshold) { org.domi.furnace.api.internal.Internals.get().setIdleTimeout(threshold); }
+    public void setIdleTimeout(int threshold) { CompatInternals.get().setIdleTimeout(threshold); }
 
     @Override
     public int getSpawnRadius() { return settings().spawnProtection(); }
@@ -981,7 +982,7 @@ public final class CraftServer implements Server {
     @Override
     public void setDefaultGameMode(org.bukkit.GameMode mode) {
         com.google.common.base.Preconditions.checkArgument(mode != null, "GameMode cannot be null");
-        org.domi.furnace.api.internal.Internals.get().setDefaultGameMode(mode.name().toLowerCase(Locale.ROOT));
+        CompatInternals.get().setDefaultGameMode(mode.name().toLowerCase(Locale.ROOT));
     }
 
     @Override
@@ -1003,7 +1004,7 @@ public final class CraftServer implements Server {
     @Override
     public java.io.File getWorldContainer() {
         var w = f().world("minecraft:overworld");
-        java.nio.file.Path dir = w != null ? w.folder() : org.domi.furnace.api.internal.Internals.get().serverDirectory().resolve("world");
+        java.nio.file.Path dir = w != null ? w.folder() : CompatInternals.get().serverDirectory().resolve("world");
         java.nio.file.Path parent = dir.toAbsolutePath().getParent();
         return (parent != null ? parent : dir.toAbsolutePath()).toFile();
     }

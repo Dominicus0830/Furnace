@@ -31,7 +31,7 @@ public final class NmsBiomeDefs {
     private static Cached cache() {
         var server = org.domi.furnace.api.Furnace.server();
         Cached c = cached;
-        if (c == null || c.server != server) cached = c = new Cached(server, server.internals().registries(), new ConcurrentHashMap<>());
+        if (c == null || c.server != server) cached = c = new Cached(server, org.domi.furnace.compat.CompatInternals.of(server).registries(), new ConcurrentHashMap<>());
         return c;
     }
 

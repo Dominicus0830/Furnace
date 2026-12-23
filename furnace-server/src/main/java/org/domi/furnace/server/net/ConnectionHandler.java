@@ -127,6 +127,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private io.netty.util.concurrent.ScheduledFuture<?> rateTick;
     // 지금 단계에 허용된 시간(connection.<단계>.timeout-seconds). 단계가 바뀌면 다시 건다.
     private io.netty.util.concurrent.ScheduledFuture<?> stateDeadline;
+    /** 다음 자동 저장. 끊기면 취소한다 — 이벤트 루프의 예약 줄에 남으면 나간 플레이어 전체를 저장 주기(기본 5분)만큼 붙든다. */
+    private volatile io.netty.util.concurrent.ScheduledFuture<?> autosaveTimer;
+
+    private void cancelAutosave() {
+        var t = autosaveTimer;
+        if (t != null) { t.cancel(false); autosaveTimer = null; }
+    }
     // 이동 예산: 버스트 400블록, 초당 400블록 회복(합법적 최고 속도 약 100~200블록/초의 2배 이상). 초과 이동은 보정 텔레포트.
     private final TokenBucket moveBucket = new TokenBucket(400, 400);
     private boolean loginSuccessSent;       // Login Start 처리 후에만 Login Acknowledged 수락
@@ -944,7 +951,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 detectSpam.run();
             });
         }
-        var chatBridge = core.plugins().internals().chat();
+        var chatBridge = core.plugins().internalsQuiet().chat();
         msg = msg.withUnsignedContent(chatBridge.decorate(p, msg.decoratedContent()));   // 채팅 꾸밈(Paper AsyncChatDecorateEvent 자리)
         var events = core.events();
         org.domi.furnace.api.event.player.ChatRenderer renderer = null;
@@ -1734,9 +1741,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         World over = login.core.world();
                         java.util.concurrent.atomic.AtomicBoolean once = new java.util.concurrent.atomic.AtomicBoolean();
                         SpawnPoint ws = over.defaultSpawn();
+                        var spawnTimer = new io.netty.util.concurrent.ScheduledFuture<?>[1];
                         var plain = new org.domi.furnace.server.world.RespawnFinder.Spot(ws.playerX(), ws.playerY(), ws.playerZ(), 0.0F);
                         try {
-                            ctx.executor().schedule(() -> {
+                            spawnTimer[0] = ctx.executor().schedule(() -> {
                                 if (!once.compareAndSet(false, true)) return;
                                 log.warn(Lang.t("net.first-spawn-timeout", FIRST_SPAWN_TIMEOUT_MS, playerName));
                                 firstSpawn = plain;
@@ -1755,6 +1763,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                                     try {
                                         onLoop(ctx, () -> {
                                             if (!once.compareAndSet(false, true)) return;
+                                            spawnTimer[0].cancel(false);   // 남겨 두면 곧 나간 플레이어를 시한까지 붙든다
                                             firstSpawn = spot;
                                             finishEnterPlay(ctx, null, null);
                                         });
@@ -6323,6 +6332,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         org.domi.furnace.api.net.QuitReason quit = finalQuitReason();
         if (stateDeadline != null) { stateDeadline.cancel(false); stateDeadline = null; }
         if (rateTick != null) { rateTick.cancel(false); rateTick = null; }
+        cancelAutosave();
         java.util.ArrayDeque<Object[]> queued = pendingPlayFrames;
         if (queued != null) {   // 저장 데이터 읽는 중에 끊김 — 보관 패킷 해제(finishEnterPlay 는 비활성 채널이라 진입하지 않는다)
             pendingPlayFrames = null;
@@ -6502,6 +6512,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         next.reconfigured = true;
         if (stateDeadline != null) { stateDeadline.cancel(false); stateDeadline = null; }
         if (rateTick != null) { rateTick.cancel(false); rateTick = null; }
+        cancelAutosave();
         info.handler(next);
         ctx.pipeline().replace(this, ctx.name(), next);
         ChannelHandlerContext c = next.ctx;
@@ -6767,7 +6778,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void scheduleAutosave(ChannelHandlerContext c) {
         long periodMs = Math.max(50L, (long) Math.min(world.autosaveTicks(), Integer.MAX_VALUE / 100) * 50L);
         if (world.autosaveTicks() == Integer.MAX_VALUE) return;   // 비활성(테스트 기본)
-        c.executor().schedule(() -> {
+        autosaveTimer = c.executor().schedule(() -> {
             if (!c.channel().isActive() || switching) return;   // 설정 단계로 되돌리면 퇴장 저장이 마지막이다
             savePlayerSnapshot();
             Player p = player;   // 탈것(RootVehicle)은 주인 region 이 떠서 덧쓴다
@@ -6795,11 +6806,18 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (!keepAliveStarted || keepAliveKicking) return;
         int gen = keepAliveGen.incrementAndGet();
         long delay = Math.max(minDelayMs, keepAlive.delayToNextCheck(KeepAliveState.millis()));
+        // 약한 참조: 열린 연결은 파이프라인이 이 처리기를 붙들고, 끊긴 연결은 최대 15초 남는 이 예약이 플레이어를 붙들지 않는다
+        var self = new java.lang.ref.WeakReference<>(this);
         org.domi.furnace.server.sched.GlobalThread.executeAfterMillis(scheduler.global(), () -> {
-            ChannelHandlerContext c = ctx;
-            if (c == null || !c.channel().isActive() || keepAliveGen.get() != gen) return;
-            onLoop(c, () -> { if (keepAliveGen.get() == gen) checkKeepAlive(); });
+            ConnectionHandler h = self.get();
+            if (h != null) h.keepAliveDue(gen);
         }, delay);
+    }
+
+    private void keepAliveDue(int gen) {
+        ChannelHandlerContext c = ctx;
+        if (c == null || !c.channel().isActive() || keepAliveGen.get() != gen) return;
+        onLoop(c, () -> { if (keepAliveGen.get() == gen) checkKeepAlive(); });
     }
 
     /** Paper keepConnectionAlive: 15초가 지났으면 기다리는 중일 때 한도(기본 30초)를 넘으면 끊고, 아니면 새 것을 보낸다. */

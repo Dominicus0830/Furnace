@@ -70,7 +70,7 @@ class ObjectiveCriteria {
         ObjectiveCriteria c = CRITERIA_CACHE.get(name);
         if (c != null) return Optional.of(c);
         if (name.indexOf(':') < 0) return Optional.empty();
-        var known = org.domi.furnace.api.internal.Internals.get().scoreboards().criteria(name);
+        var known = org.domi.furnace.compat.CompatInternals.get().scoreboards().criteria(name);
         if (known == null) return Optional.empty();
         synchronized (CRITERIA_CACHE) {
             ObjectiveCriteria ex = CRITERIA_CACHE.get(known.name());

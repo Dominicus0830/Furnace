@@ -101,8 +101,8 @@ Paper 는 주 스레드 하나가 플레이어와 연결을 같이 가진다. Fu
   만든(하위 클래스일 수도 있는) 객체를 플레이어로 삼을 수 없다. 도미니코가 Paper 처럼 그대로
   받기로 정했다(2026-12-23). 설계와 단계는 `plugin-made-player-2026-12-23.md`. 그 3단계 전까지는 던진다.
 - **설정 단계로 되돌리기**(`switchToConfig`, `DebugConfigCommand`): 연결 처리기 상태 묶음에서 따로 설계한다.
-- **`ServerPlayer#restoreFrom`·`Entity#restoreFrom`**: 새로 만든 플레이어 객체에 옛 값을 옮기는 일이다. Furnace 는 접속 내내 같은 객체라 옮길 상대가 없고,
-  Bukkit 객체도 접속에 묶여 있어 옮길 수 없다.
+- **`ServerPlayer#restoreFrom`·`Entity#restoreFrom`**: 서버의 되살리기는 부르지 않는다. 플러그인이 직접 부르는 길은 뒤에 따로 채웠다
+  (`../feature-parity/context-notes/2026-12-23-restore-from.md`).
 
 ## 8. 결과
 

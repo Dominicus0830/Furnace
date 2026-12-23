@@ -150,6 +150,11 @@ public final class PlayerNamedFields {
         own("ServerPlayer#levitationStartTime", Player::advancements, PlayerAdvancements.class, "levitationStartTick");
         own("ServerPlayer#startingToFallPosition", Player::advancements, PlayerAdvancements.class, "fallStart");
         own("ServerPlayer#enteredLavaOnVehiclePosition", Player::advancements, PlayerAdvancements.class, "lavaStart");
+        // ServerPlayer#restoreFrom 이 옮기는 점수와 스킨 부위(바뀌면 다음 틱에 보는 사람에게 간다)
+        // 속성 기본값을 바꾼 바로 뒤에 체력을 넣을 때: 최대 체력 입력을 다음 틱을 기다리지 않고 지금 맞춘다
+        put("Player#syncAttributes", p -> null, (p, v) -> p.syncAttributes());
+        put("Player#score", p -> p.vitals().score(), (p, v) -> p.vitals().setScore((Integer) v));
+        put("Player#skinParts", Player::skinPartsBits, (p, v) -> p.clientOptions((Integer) v, p.mainArm()));
         // 워든 경고 추적
         put("WardenSpawnTracker#ticksSinceLastWarning", p -> p.wardenSpawnTracker().ticksSinceLastWarning(), (p, v) -> p.wardenSpawnTracker().ticksSinceLastWarning((Integer) v));
         put("WardenSpawnTracker#warningLevel", p -> p.wardenSpawnTracker().getWarningLevel(), (p, v) -> p.wardenSpawnTracker().setWarningLevel((Integer) v));

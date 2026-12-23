@@ -64,8 +64,8 @@ class ServerPlayer {
         // Paper placeNewPlayer 는 늘 새 처리기를 단다(플러그인이 미리 단 것은 갈아 끼운다)
         connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
         transferCookieConnection = connection;
-        org.domi.furnace.api.Furnace.server().internals().lifecycle().drive(cp.furnaceHandle(), furnaceBody());
-        var placed = org.domi.furnace.api.Furnace.server().internals().lifecycle().place(cp.furnaceHandle());
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().drive(cp.furnaceHandle(), furnaceBody());
+        var placed = org.domi.furnace.compat.CompatInternals.get().lifecycle().place(cp.furnaceHandle());
         if (placed.isCompletedExceptionally()) placed.join();   // Paper 처럼 부른 쪽으로 던진다
         // 보통은 여기서 이미 끝났다 — 그 자리에서 해 오류가 부른 쪽에 보이게 한다. 앞 사람을 내보내야 했던 때처럼 늦게 끝나면 뒤에서 한다.
         if (placed.isDone()) {
@@ -191,7 +191,7 @@ class ServerPlayer {
 
     /** Paper: 되살아날 때처럼 체력·허기·효과·불·전투 기록·경험치를 처음으로(PlayerList#respawn 이 부르는 조각). 다른 region 의 스레드에서 부르면 그 플레이어의 다음 차례에 한다. */
     public void reset() {
-        org.domi.furnace.api.Furnace.server().internals().lifecycle().reset(getBukkitEntity().furnaceHandle());
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().reset(getBukkitEntity().furnaceHandle());
     }
 
     /**
@@ -684,4 +684,37 @@ class ServerPlayer {
 
     /** Paper resetPlayerWeather: 플레이어 날씨를 없애고 월드 날씨로 돌린다. */
     public void resetPlayerWeather() { getBukkitEntity().furnaceHandle().resetPlayerWeather(); }
+
+    /** Paper 필드 {@code lastSectionPos} 에 플러그인이 쓴 값과 그때의 자리. */
+    private record LastSection(net.minecraft.core.SectionPos section, double x, double y, double z) {}
+
+    private volatile LastSection furnaceLastSection;
+
+    /**
+     * Paper {@code getLastSectionPos}: 청크 지도가 마지막으로 등록한 구역. 지도는 움직일 때마다 지금 구역으로 고치므로, 월드의 플레이어는 지금 구역이고
+     * 플러그인이 쓴 값은 다음에 움직일 때까지만 남는다. 월드에 없는 플레이어는 쓴 값(없으면 Paper 처음 값 0,0,0).
+     */
+    public net.minecraft.core.SectionPos getLastSectionPos() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "ServerPlayer#getLastSectionPos");
+        LastSection set = furnaceLastSection;
+        if (!furnaceInWorld()) return set != null ? set.section() : net.minecraft.core.SectionPos.of(0, 0, 0);
+        double x = getX(), y = getY(), z = getZ();
+        if (set != null && set.x() == x && set.y() == y && set.z() == z) return set.section();
+        return net.minecraft.core.SectionPos.of((int) Math.floor(x) >> 4, (int) Math.floor(y) >> 4, (int) Math.floor(z) >> 4);
+    }
+
+    public void setLastSectionPos(net.minecraft.core.SectionPos section) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#setLastSectionPos");
+        furnaceLastSection = new LastSection(section, getX(), getY(), getZ());
+    }
+
+    /**
+     * Paper {@code ServerPlayer#restoreFrom(oldPlayer, alive)}: 되살릴 때 옛 플레이어 객체의 값을 옮긴다(순서는 Paper 몸통과 같다). Furnace 서버의 되살리기는
+     * 이 메서드를 부르지 않는다 — 플러그인이 플레이어끼리(제가 만든 가짜 플레이어 포함) 값을 옮길 때 쓴다. Paper 는 옛 객체를 버리므로 객체(허기·경고 추적·
+     * 엔더 상자)를 그대로 넘기지만 여기서는 값을 베낀다. 채팅 세션(서명 열쇠)은 접속의 것이라 옮기지 않고, 청크 보기 범위는 서버가 정한다.
+     */
+    public void restoreFrom(ServerPlayer old, boolean alive) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#restoreFrom");
+        org.domi.furnace.compat.nms.NmsPlayerRestore.restore(this, old, alive);
+    }
 }

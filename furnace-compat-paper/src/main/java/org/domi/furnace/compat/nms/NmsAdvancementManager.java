@@ -16,6 +16,7 @@ import net.minecraft.advancements.TreeNodePosition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.ServerAdvancementManager;
 import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 서버 발전 과제 표를 비추는 Paper {@code ServerAdvancementManager}(2026-12-20, {@code MinecraftServer.resources} 다리).
@@ -38,7 +39,7 @@ public final class NmsAdvancementManager extends ServerAdvancementManager {
     }
 
     private Snapshot snapshot() {
-        Internals.DataSources src = Internals.get().advancementSources();
+        Internals.DataSources src = CompatInternals.get().advancementSources();
         Snapshot s = snapshot;
         if (s != null && s.sources() == src) return s;
         synchronized (this) {

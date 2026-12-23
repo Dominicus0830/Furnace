@@ -7,6 +7,7 @@ import org.bukkit.Location;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.EntityPdc;
 import org.domi.furnace.compat.paper.EntityStates;
@@ -96,6 +97,9 @@ public class CraftEntity implements Entity {
         if (entity == null) entity = shim;
     }
 
+    /** 호환 모듈 전용(Paper restoreFrom 의 setHandle): 이 Bukkit 객체의 NMS 엔티티를 바꾼다. */
+    public synchronized void furnaceShim(net.minecraft.world.entity.Entity shim) { entity = shim; }
+
     /** 이 엔티티 종류의 바닐라 클래스로 shim 을 만든다(T-232, 종류 표). 플레이어는 CraftPlayer 가 ServerPlayer 를 준다. */
     protected net.minecraft.world.entity.Entity createHandle() { return org.domi.furnace.compat.nms.NmsEntityKinds.create(this); }
 
@@ -120,7 +124,7 @@ public class CraftEntity implements Entity {
     @Override
     public java.util.Set<org.bukkit.entity.Player> getTrackedBy() {
         java.util.Set<org.bukkit.entity.Player> out = new java.util.LinkedHashSet<>();
-        for (java.util.UUID id : org.domi.furnace.api.internal.Internals.get().trackingPlayers(furnaceHandle())) {
+        for (java.util.UUID id : CompatInternals.get().trackingPlayers(furnaceHandle())) {
             org.bukkit.entity.Player p = org.bukkit.Bukkit.getPlayer(id);
             if (p != null) out.add(p);
         }

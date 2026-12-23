@@ -941,7 +941,7 @@ public final class Region {
         if (old.readView() != null) fresh.publishReadView(cx, cz);   // 설치 전에 — 바꿔 넣는 사이 다른 스레드가 판 없음을 보지 않게(검토 N2)
         world.putChunk(cx, cz, fresh);
         if (old.readView() != null) publishReadViewNow(cx, cz);   // 지켜보기 대상에 넣는다(판은 위에서 낸 것 그대로)
-        lv.chunkUnloaded();   // 청크 조회 캐시가 옛 객체를 들고 있지 않게
+        lv.chunkUnloaded(cx, cz);   // 청크 조회 캐시가 옛 객체를 들고 있지 않게
         if (fresh.extraNbt() != null && (fresh.extraNbt().contains("block_ticks") || fresh.extraNbt().contains("fluid_ticks"))) {
             lv.loadChunkTicks(fresh.extraNbt(), cx, cz);   // 청크를 넣자마자(위 설치 경로와 같은 이유)
         }
@@ -1550,12 +1550,12 @@ public final class Region {
             }
             world.removeChunk(cx, cz);
             // 이벤트 처리기 안의 조회·예약(scheduleTick 의 청크 있음 검사)이 내린 청크를 캐시로 보지 않게 먼저 비운다
-            if (level != null) level.chunkUnloaded();
+            if (level != null) level.chunkUnloaded(cx, cz);
             boolean save = world.levelServices().gameEvents().chunkUnload(world.dimension(), cx, cz);   // 플러그인 ChunkUnloadEvent
             if (saveSnap != null && save) world.saveChunkAsync(saveSnap, col);
         }
         if (level != null) level.raids().park(cx, cz);   // 중심 청크가 내려간 습격은 저장소로
-        if (level != null) level.chunkUnloaded();
+        if (level != null) level.chunkUnloaded(cx, cz);
         evictGrace.remove(cp);
         dirtyChunks.remove(cp);
         rz().release(this, cx, cz);
@@ -2311,7 +2311,7 @@ public final class Region {
         for (long key : present.snapshot()) {
             int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
             if (!closeToPlayer(cx, cz, NATURAL_SPAWN_RANGE)) continue;
-            ChunkColumn col = ownedChunk(cx, cz);
+            ChunkColumn col = cachedChunk(cx, cz);
             if (col == null || !naturalSpawningAllowed(cx, cz) || readyLevel(cx, cz) < 3) continue;   // 바닐라: 엔티티 틱 단계에 오른 청크만
             if (zones != null && zones.frozenAt(cx, cz)) continue;   // 얼린 틱 구역: /tick freeze 처럼 tickChunks 를 통째로 건너뛴다(inhabitedTime 도)
             col.inhabitedTime(col.inhabitedTime() + 1);   // LevelChunk.incrementInhabitedTime(1)

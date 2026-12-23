@@ -382,6 +382,8 @@ public final class ChunkPipeline {
         boolean decorated;   // 이 origin 의 장식을 마쳤다
         boolean spilled;     // 이웃(또는 자신)의 장식이 이 청크에 썼을 수 있다 — 버리면 다시 만들 수 없다
         boolean finalized;   // 완성돼 월드로 넘어갔다(col 은 읽기용 복사본)
+        boolean packed;      // 섹션을 팔레트로 압축해 두었다(pack)
+        boolean[] opened;    // 압축할 때 펼쳐져 있던 섹션 — 완성할 때 그 섹션만 다시 압축해 미리 압축하지 않은 것과 똑같이 만든다
         long lastUse;
 
         Proto(int cx, int cz, ChunkColumn col, int[] biomeIds, Set<String> biomeNames) {
@@ -491,12 +493,15 @@ public final class ChunkPipeline {
         ChunkColumn out = c.col;
         finishFluidTicks(out, cx, cz, postFluids);
         out.structures(structuresOf(cx, cz));
-        c.col = out.copy();          // 이웃 장식이 읽을 블록 복사본 — 넘긴 객체는 월드 스레드가 고친다
+        out.compactSections(c.opened);
+        c.opened = null;
+        c.col = out.copy();          // 이웃 장식이 읽을 블록 복사본 — 넘긴 객체는 월드 스레드가 고친다. 압축한 뒤에 떠야 작다(펼친 섹션은 하나에 16KB)
+        c.packed = true;
         c.finalized = true;
         finalizedKeys.add(ck);
-        out.compactSections();
         out.clearDirty();
         evictShared();
+        armIdlePack();
         return out;
     }
 
@@ -611,6 +616,7 @@ public final class ChunkPipeline {
             int n = Math.min(parkable.size(), store.size() - target);
             for (int i = 0; i < n; i++) park(parkable.get(i));
         }
+        for (Proto p : store.values()) if (p.lastUse <= recent) pack(p);   // 남은 것 가운데 식은 청크
         if (store.size() > SHARED_HARD_CAP) {
             // 최근 것까지 꽉 찼다(아주 넓은 시야·여러 플레이어) — 오래된 것부터 보관함으로
             List<Proto> rest = new ArrayList<>(store.values());
@@ -677,8 +683,44 @@ public final class ChunkPipeline {
     private void park(Proto p) {
         long k = chunkKey(p.cx, p.cz);
         store.remove(k);
-        p.col.compactSections();
+        pack(p);
         parked.put(k, p);
+    }
+
+    /** 펼친 섹션을 팔레트로 압축한다(청크당 약 180KB → 25KB). 블록은 그대로라 장식 결과가 같다. */
+    private static void pack(Proto p) {
+        if (p.packed) return;
+        p.packed = true;
+        p.opened = p.col.openSections();
+        p.col.compactSections();
+    }
+
+    /** 생성이 이만큼 멎으면 저장소에 남은 청크를 모두 압축한다 — 탐험이 끝난 월드가 펼친 청크 수천 개(수백 MB)를 계속 들고 있지 않게. */
+    volatile long idlePackMillis = 10_000;
+    private boolean idlePackArmed;   // 장식 레인 전용
+
+    private void armIdlePack() {
+        if (idlePackArmed) return;
+        idlePackArmed = true;
+        long seen = finalizes;
+        CompletableFuture.delayedExecutor(idlePackMillis, java.util.concurrent.TimeUnit.MILLISECONDS, lane).execute(() -> {
+            idlePackArmed = false;
+            if (finalizes != seen) armIdlePack();
+            else for (Proto p : store.values()) pack(p);
+        });
+    }
+
+    /** 시험용: 저장소를 지금 모두 압축한다. */
+    void packAllNow() { CompletableFuture.runAsync(() -> { for (Proto p : store.values()) pack(p); }, lane).join(); }
+
+    /** 시험용: 저장소·보관함에 펼친 섹션이 남은 청크 수(장식 레인에서 센다). */
+    int unpackedProtos() {
+        return CompletableFuture.supplyAsync(() -> {
+            int n = 0;
+            for (Proto p : store.values()) if (p.col.anyScratchOpen()) n++;
+            for (Proto p : parked.values()) if (p.col.anyScratchOpen()) n++;
+            return n;
+        }, lane).join();
     }
 
     private void drop(Proto p) {

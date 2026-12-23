@@ -37,7 +37,7 @@ public final class BlockCommands {
     private static final Dynamic2CommandExceptionType FILL_TOO_BIG =
             new Dynamic2CommandExceptionType((max, given) -> Text.translatable("commands.fill.toobig", max, given));
 
-    private enum Mode { REPLACE, OUTLINE, HOLLOW, DESTROY }
+    enum Mode { REPLACE, OUTLINE, HOLLOW, DESTROY }
 
     // ------------------------------------------------------------------ setblock
 
@@ -120,36 +120,43 @@ public final class BlockCommands {
                         if (!level.hasChunkAt(new Pos(cx << 4, minY, cz << 4))) throw BlockPosArgument.ERROR_NOT_LOADED.create();
                     }
                 }
-                List<Pos> changed = new ArrayList<>();
-                int count = 0;
-                int air = B.defaultState("minecraft:air");
-                for (int z = minZ; z <= maxZ; z++) for (int y = minY; y <= maxY; y++) for (int x = minX; x <= maxX; x++) {   // BlockPos.betweenClosed
-                    Pos pos = new Pos(x, y, z);
-                    if (filter != null && !filter.test(level, pos)) continue;
-                    boolean edge = x == minX || x == maxX || y == minY || y == maxY || z == minZ || z == maxZ;
-                    BlockStateArgument.BlockInput what = switch (mode) {
-                        case REPLACE -> input;
-                        case OUTLINE -> edge ? input : null;
-                        case HOLLOW -> edge ? input : new BlockStateArgument.BlockInput(air, null);
-                        case DESTROY -> {
-                            level.destroyBlock(pos, true);
-                            yield input;
-                        }
-                    };
-                    if (what == null) continue;
-                    CloneCommand.tryClear(level, pos);
-                    if (place(level, pos, what, 2)) {
-                        changed.add(pos);
-                        count++;
-                    }
-                }
-                for (Pos pos : changed) level.blockUpdated(pos, B.block(level.getBlockState(pos)));
+                int count = fillArea(level, minX, minY, minZ, maxX, maxY, maxZ, mode, filter, input);
                 if (count == 0) throw FILL_FAILED.create();
                 int n = count;
                 post.success(source, () -> Text.translatable("commands.fill.success", n), true);
                 return n;
             }
         }));
+    }
+
+    /** 바닐라 fillBlocks 본문: 상자를 z → y → x 순으로 놓은 뒤 바뀐 칸마다 blockUpdated. 바뀐 칸 수. 상자 전체가 이 region 에 로드돼 있어야 한다. */
+    static int fillArea(RegionLevel level, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Mode mode,
+                        BlockPredicateArgument.Predicate filter, BlockStateArgument.BlockInput input) {
+        List<Pos> changed = new ArrayList<>();
+        int count = 0;
+        int air = B.defaultState("minecraft:air");
+        for (int z = minZ; z <= maxZ; z++) for (int y = minY; y <= maxY; y++) for (int x = minX; x <= maxX; x++) {   // BlockPos.betweenClosed
+            Pos pos = new Pos(x, y, z);
+            if (filter != null && !filter.test(level, pos)) continue;
+            boolean edge = x == minX || x == maxX || y == minY || y == maxY || z == minZ || z == maxZ;
+            BlockStateArgument.BlockInput what = switch (mode) {
+                case REPLACE -> input;
+                case OUTLINE -> edge ? input : null;
+                case HOLLOW -> edge ? input : new BlockStateArgument.BlockInput(air, null);
+                case DESTROY -> {
+                    level.destroyBlock(pos, true);
+                    yield input;
+                }
+            };
+            if (what == null) continue;
+            CloneCommand.tryClear(level, pos);
+            if (place(level, pos, what, 2)) {
+                changed.add(pos);
+                count++;
+            }
+        }
+        for (Pos pos : changed) level.blockUpdated(pos, B.block(level.getBlockState(pos)));
+        return count;
     }
 
     // ------------------------------------------------------------------ 공통

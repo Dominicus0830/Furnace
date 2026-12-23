@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 필드 리다이렉트 대상(명세 {@code =>} 줄 — 서버·명령·속성 영역, 읽기 전용): 서버에 같은 상태가 있는 NMS 인스턴스 필드를 보여 준다.
@@ -27,13 +28,15 @@ public final class NmsServerFields {
      * 서버는 연결이 닫히면 퇴장 처리(퇴장 이벤트·저장)를 하고 끊긴 이유를 남긴다 — 이유가 있으면 처리된 것이다.
      */
     public static boolean processedDisconnect(ServerCommonPacketListenerImpl self) {
+        if (self.compatOwn()) return false;
         var c = self.furnacePlayer().connection();
         return c != null && c.quitReason() != null;
     }
 
     /** 그 접속의 keep-alive 상태(서버 판정에 쓰는 값). 접속이 이미 없으면 던진다 — Paper 의 칸이 사라진 처리기와 달리 값이 없다. */
     private static org.domi.furnace.api.internal.Internals.KeepAlive keepAlive(ServerCommonPacketListenerImpl self) {
-        var k = org.domi.furnace.api.Furnace.server().internals().keepAlive(self.furnacePlayer());
+        if (self.compatOwn()) return self.compatKeepAlive();
+        var k = CompatInternals.get().keepAlive(self.furnacePlayer());
         if (k == null) throw new IllegalStateException("no server connection for " + self.furnacePlayer().name());
         return k;
     }
@@ -70,10 +73,14 @@ public final class NmsServerFields {
     public static void keepAliveChallenge(ServerCommonPacketListenerImpl self, long value) { keepAlive(self).challenge(value); }
 
     /** {@code ServerCommonPacketListenerImpl.latency}: 평활한 지연(밀리초) — 탭 목록 지연과 같은 값. */
-    public static int listenerLatency(ServerCommonPacketListenerImpl self) { return self.furnacePlayer().ping(); }
+    public static int listenerLatency(ServerCommonPacketListenerImpl self) { return self.compatOwn() ? self.compatLatency() : self.furnacePlayer().ping(); }
 
     public static void listenerLatency(ServerCommonPacketListenerImpl self, int value) {
-        org.domi.furnace.api.Furnace.server().internals().setLatency(self.furnacePlayer(), value);
+        if (self.compatOwn()) {
+            self.compatLatency(value);
+            return;
+        }
+        CompatInternals.get().setLatency(self.furnacePlayer(), value);
     }
 
     /** {@code PlayerList.players}: 지금 접속자의 사본(바꿀 수 없음). */
@@ -174,7 +181,7 @@ public final class NmsServerFields {
     public static void wonGame(net.minecraft.server.level.ServerPlayer self, boolean value) { NmsEntityFields.setNamed(self, "ServerPlayer#wonGame", value); }
 
     /** {@code MinecraftServer.isSaving}: 저장이 돌거나 줄에서 기다리는 동안 참. */
-    public static boolean isSaving(MinecraftServer self) { return org.domi.furnace.api.internal.Internals.get().isSaving(); }
+    public static boolean isSaving(MinecraftServer self) { return CompatInternals.get().isSaving(); }
 
     /** {@code ServerPlayerGameMode.level}: 그 플레이어가 있는 월드(바닐라는 월드를 옮길 때 이 필드를 맞춘다). */
     public static ServerLevel gameModeLevel(ServerPlayerGameMode self) { return self.compatPlayer().serverLevel(); }
@@ -242,7 +249,7 @@ public final class NmsServerFields {
     /** {@code ServerStatsCounter.file}: 그 플레이어의 통계 파일(world/stats/&lt;uuid&gt;.json). 저장 폴더가 없는 서버(시험)는 파일 이름만. */
     public static java.io.File statsFile(net.minecraft.stats.ServerStatsCounter self) {
         java.util.UUID owner = self.furnaceOwner();
-        java.nio.file.Path path = org.domi.furnace.api.internal.Internals.get().stats().file(owner);
+        java.nio.file.Path path = CompatInternals.get().stats().file(owner);
         return path != null ? path.toFile() : new java.io.File(owner + ".json");
     }
 
@@ -313,7 +320,7 @@ public final class NmsServerFields {
      */
     public static net.minecraft.network.chat.RemoteChatSession playerChatSession(ServerPlayer self) {
         if (self.furnaceDetached()) return null;
-        var s = org.domi.furnace.api.internal.Internals.get().chatSession(self.getBukkitEntity().furnaceHandle());
+        var s = CompatInternals.get().chatSession(self.getBukkitEntity().furnaceHandle());
         synchronized (CHAT_SESSIONS) {
             var made = NmsChatSigning.session(s, CHAT_SESSIONS.get(self));
             if (made == null) CHAT_SESSIONS.remove(self);
@@ -325,9 +332,29 @@ public final class NmsServerFields {
     /** {@code ServerPlayer.setChatSession}: 다음에 보내는 탭 목록부터 이 세션으로 보인다(null 이면 서명 채팅을 안 쓰는 플레이어로). 해독은 그대로다. */
     public static void playerChatSession(ServerPlayer self, net.minecraft.network.chat.RemoteChatSession value) {
         if (self.furnaceDetached()) throw new UnsupportedNmsCall("ServerPlayer#setChatSession", "a player object without a connection - it has no tab list entry of its own on the server");
-        org.domi.furnace.api.Furnace.server().internals().chat().signing(self.getBukkitEntity().furnaceHandle()).announceSession(NmsChatSigning.session(value));
+        CompatInternals.get().chat().signing(self.getBukkitEntity().furnaceHandle()).announceSession(NmsChatSigning.session(value));
     }
 
     private static final java.util.Map<ServerPlayer, net.minecraft.network.chat.RemoteChatSession> CHAT_SESSIONS =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** 떨어진 처리기의 keep-alive 칸: 바닐라 생성자처럼 만든 때를 마지막 보낸 시각으로 시작한다. */
+    public static final class DetachedKeepAlive implements org.domi.furnace.api.internal.Internals.KeepAlive {
+        private volatile long time = net.minecraft.Util.getMillis();
+        private volatile boolean pending;
+        private volatile long challenge;
+        private volatile boolean closed;
+        private volatile long closedTime;
+
+        @Override public long time() { return time; }
+        @Override public void time(long millis) { time = millis; }
+        @Override public boolean pending() { return pending; }
+        @Override public void pending(boolean value) { pending = value; }
+        @Override public long challenge() { return challenge; }
+        @Override public void challenge(long value) { challenge = value; }
+        @Override public boolean closed() { return closed; }
+        @Override public void closed(boolean value) { closed = value; }
+        @Override public long closedTime() { return closedTime; }
+        @Override public void closedTime(long millis) { closedTime = millis; }
+    }
 }
