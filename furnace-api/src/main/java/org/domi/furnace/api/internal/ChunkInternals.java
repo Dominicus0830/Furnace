@@ -1086,6 +1086,14 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("renumberDetachedPlayer");
     }
 
+    /**
+     * 월드에 없는 가짜 플레이어의 틱 메서드({@code tick}·{@code doTick}·{@code baseTick}·{@code aiStep}) 한 번: 그 플레이어 자신의 카운터만 진행한다
+     * (월드를 읽거나 쓰지 않아 어느 스레드에서나).
+     */
+    default void tickDetachedPlayer(org.domi.furnace.api.entity.Player player, String method) {
+        throw new UnsupportedOperationException("tickDetachedPlayer");
+    }
+
     default void moveDetachedPlayer(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yRot, float xRot) {
         throw new UnsupportedOperationException("moveDetachedPlayer");
     }

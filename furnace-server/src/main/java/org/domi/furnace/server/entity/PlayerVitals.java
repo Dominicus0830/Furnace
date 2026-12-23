@@ -2034,6 +2034,10 @@ public final class PlayerVitals {
     }
 
     /** 엔티티 NBT "Invulnerable"(바닐라 Entity.invulnerable) — 플러그인 setInvulnerable. */
+    public synchronized void tickSpawnInvulnerable() {
+        if (spawnInvulnerableTime > 0) spawnInvulnerableTime--;
+    }
+
     public synchronized boolean invulnerableFlag() { return invulnerableFlag; }
 
     private volatile boolean silent, noGravity, customNameVisible;

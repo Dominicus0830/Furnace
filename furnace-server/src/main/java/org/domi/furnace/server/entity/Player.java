@@ -1914,6 +1914,38 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public void setOAttackAnim(float v) { oAttackAnim = v; }
 
     /**
+     * 월드에 없는 가짜 플레이어의 틱 메서드 한 번. Paper 의 그 메서드가 하는 일 가운데 플레이어 자신의 카운터만 진행한다: tick = 스폰 무적·워든 추적,
+     * doTick = 공격 쿨다운·아이템 재사용 대기·피격 틱·팔 휘두름·몸통 각도, baseTick = 피격 틱, aiStep = 팔 휘두름. 물리 이동·효과·피해는 월드가 있어야
+     * 해서 하지 않는다.
+     */
+    public synchronized void tickDetached(String method) {
+        switch (method) {
+            case "tick" -> {
+                vitals.tickSpawnInvulnerable();
+                wardenSpawnTracker().tick();
+            }
+            case "doTick" -> {
+                tickAttackStrength();
+                tickCooldowns();
+                tickDetachedHurt();
+                tickSwing();
+                tickBodyRotation(0.0, 0.0);
+            }
+            case "baseTick" -> {
+                oAttackAnim = attackAnim;
+                tickDetachedHurt();
+            }
+            case "aiStep" -> tickSwing();
+            default -> throw new IllegalArgumentException("tickDetached: " + method);
+        }
+    }
+
+    private void tickDetachedHurt() {
+        int hurt = vitals.hurtTime();
+        if (hurt > 0) vitals.hurtTime(hurt - 1);
+    }
+
+    /**
      * LivingEntity.tick 의 몸통 각도: 서버 travel 이 옮긴 방향(dx·dz)으로, 휘두르는 중이면 보는 방향으로 0.3 씩 돌고 머리와 50도 넘게 벌어지지 않는다
      * (tickHeadTurn). 서버 플레이어는 연결 틱 머리에 xo = x 라 dx·dz 는 그 틱의 서버 travel 몫이다. 매 틱, 몇 번의 실수 셈.
      */

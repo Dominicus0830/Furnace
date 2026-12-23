@@ -91,6 +91,9 @@ public final class ShimPlayerReceiverProbe {
         expect("stopped by ground", -60.0, p.y());   // 평지 월드의 땅
         call("travel", vec(0.0, 0.0, 1.0));
         p.setPosRaw(x, y, z);
+        for (String method : new String[] {"tick", "baseTick", "rideTick", "doTick", "aiStep"}) {
+            expect("fake " + method, "ok", fake(method));
+        }
         call("kill");   // hurt(genericKill) — 접속 직후 무적을 지난다
         expect("dead", true, p.vitals().isDeadOrDying());
     }
@@ -101,6 +104,27 @@ public final class ShimPlayerReceiverProbe {
         } catch (ReflectiveOperationException e) {
             OUT.add("Vec3: " + e);
             return null;
+        }
+    }
+
+    /** 접속시키지 않고 만든 플레이어에게 틱 메서드를 부른다. */
+    private static String fake(String method) {
+        try {
+            ClassLoader l = player.getClass().getClassLoader();
+            Class<?> server = Class.forName("net.minecraft.server.MinecraftServer", true, l);
+            Class<?> info = Class.forName("net.minecraft.server.level.ClientInformation", true, l);
+            Object level = player.getClass().getMethod("serverLevel").invoke(player);
+            var ctor = player.getClass().getConstructor(server, level.getClass(), com.mojang.authlib.GameProfile.class, info);
+            Object fake = ctor.newInstance(server.getMethod("getServer").invoke(null), level,
+                    new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "fake"), info.getMethod("createDefault").invoke(null));
+            var m = fake.getClass().getMethod(method);
+            m.setAccessible(true);
+            m.invoke(fake);
+            return "ok";
+        } catch (InvocationTargetException e) {
+            return String.valueOf(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            return "setup " + e;
         }
     }
 
