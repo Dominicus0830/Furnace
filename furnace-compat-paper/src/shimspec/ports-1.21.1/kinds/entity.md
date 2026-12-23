@@ -12,3 +12,6 @@
   (`CraftEntity#getHandle` — Paper 처럼 같은 엔티티는 같은 객체). null 은 null. 월드에서 빠진 엔티티를 돌려주면 거절(Paper 는 남은 객체를 준다).
 - 줄 예: `2-entity-core.ports` — `Entity#hasPassenger`·`getFirstPassenger`·`getRootVehicle`·`isPassengerOfSameVehicle`, `Mob`·`Pig`·`AbstractHorse`·`Strider#getControllingPassenger`.
 - 시험: `PortSpecEntityArgTest`(규칙·생성물 모양), `PortBridgeEntityArgsTest`(서버와 같은 값, 같은 NMS 객체, 플레이어 인자, 다른 region 빌림), 예전 `PortBridgeEntityArgTest`(check=pos).
+- **`players` 표시(2026-12-23):** `kind=entity check=entity` 줄 끝에 `players` 를 붙이면 접속한 플레이어 받는 쪽도 된다. 서버 플레이어는 서버 `Entity` 의 하위가 아니라서,
+  생성 구현이 `PortGuards.onPlayer` 로 주인 스레드에 간 뒤 `server.port.PlayerLines` 의 같은 이름 정적 메서드(첫 인자 = 서버 플레이어, 바닐라 ServerPlayer 의 재정의 순서)를 부른다.
+  표시가 없는 줄은 지금처럼 플레이어를 거절한다. 시험: `PortBridgePlayerReceiverTest`(`Entity`·`LivingEntity` 스텁을 전부 플레이어에게 불러 본다).

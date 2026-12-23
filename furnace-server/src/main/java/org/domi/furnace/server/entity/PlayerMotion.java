@@ -87,6 +87,13 @@ public final class PlayerMotion implements MotionBody {
 
     public double oldZ() { return Double.isNaN(oldZ) ? p.z() : oldZ; }
 
+    /** 바닐라 {@code yRotO, xRotO}: 틱이 시작할 때의 방향. 첫 틱 전에는 NaN 이라 지금 방향을 돌려준다. */
+    private volatile float oldYaw = Float.NaN, oldPitch = Float.NaN;
+
+    public float oldYaw() { return Float.isNaN(oldYaw) ? p.yaw() : oldYaw; }
+
+    public float oldPitch() { return Float.isNaN(oldPitch) ? p.pitch() : oldPitch; }
+
     public void setOldX(double v) { oldX = v; }
 
     public void setOldY(double v) { oldY = v; }
@@ -211,6 +218,8 @@ public final class PlayerMotion implements MotionBody {
         oldX = p.x();   // 바닐라 baseTick 맨 앞의 setOldPosAndRot: 이 틱이 시작할 때의 자리
         oldY = p.y();
         oldZ = p.z();
+        oldYaw = p.yaw();
+        oldPitch = p.pitch();
         shadowMoved = false;   // 조기 반환(차량·겉날개·관전자)에서도 낡은 그림자 자리를 남기지 않는다
         honeySlidePos = null;
         try {

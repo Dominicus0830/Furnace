@@ -326,6 +326,13 @@ public final class PortGen {
                 String call = run + "(e, " + names(args.subList(1, args.size())) + ")";
                 if (args.size() == 1) call = run + "(e)";
                 String guard = recv == Recv.PLAYER ? "PortGuards.onPlayer" : "PortGuards.onEntity";
+                if (m.flags().contains("players")) {
+                    // 플레이어 받는 쪽: 서버 플레이어는 Entity 하위가 아니라 port.PlayerLines 의 같은 이름 메서드가 바닐라 동작을 한다
+                    String playerCall = run + "$player(e" + (args.size() > 1 ? ", " + names(args.subList(1, args.size())) : "") + ")";
+                    b.append("        if (self instanceof org.domi.furnace.server.plugin.PlayerHandle ph) {\n            ").append(isVoid ? "" : "return ")
+                            .append("PortGuards.onPlayer(ph, ").append(w).append(", e -> ").append(isVoid ? "{ " + playerCall + "; return null; }" : playerCall)
+                            .append(");\n").append(isVoid ? "            return;\n" : "").append("        }\n");
+                }
                 b.append("        ").append(isVoid ? "" : "return ").append(guard).append("(self, ").append(w).append(", e -> ")
                         .append(isVoid ? "{ " + call + "; return null; }" : call).append(");\n");
             }
@@ -448,6 +455,15 @@ public final class PortGen {
             });
         }
         call.append(')').append(retOpen.isEmpty() ? "" : m.rk() == Kind.ENTITY_ARG ? ", " + w + ")" : ")");
+        String playerMethod = "";
+        if (m.flags().contains("players")) {
+            // 같은 인자·반환 바꾸기, 받는 쪽만 port.PlayerLines 의 정적 메서드(첫 인자 = 서버 플레이어)
+            String tail = retOpen.isEmpty() ? ")" : m.rk() == Kind.ENTITY_ARG ? "), " + w + ")" : "))";
+            int from = call.indexOf("." + m.serverName() + "(") + m.serverName().length() + 2;
+            String passed = call.substring(from, call.length() - tail.length());
+            playerMethod = "\n    private static " + ret + " " + run + "$player(" + SERVER_PLAYER + " e" + (runArgs.isEmpty() ? "" : ", ") + params(runArgs) + ") {\n        "
+                    + (isVoid ? "" : "return ") + retOpen + "org.domi.furnace.server.port.PlayerLines." + m.serverName() + "(e" + (passed.isEmpty() ? "" : ", " + passed) + tail + ";\n    }\n";
+        }
         b.setLength(b.length() - 8);   // 머리 뒤 들여쓰기("        ")를 되돌리고 줄마다 쓴다
         StringBuilder body = new StringBuilder();
         if (inout.isEmpty()) {
@@ -473,6 +489,7 @@ public final class PortGen {
         if (argScope) b.append(ind, 0, ind.length() - 4).append("}\n");
         if (menuLock) b.append("        }\n");
         b.append("    }\n");
+        b.append(playerMethod);
     }
 
     /** inout=<번호> 단 인자 번호들(NBT 인자만 — PortSpec 이 확인). */

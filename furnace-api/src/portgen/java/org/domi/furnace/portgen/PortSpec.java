@@ -461,7 +461,7 @@ public final class PortSpec {
                     problems.add(where + ": unknown check " + w.substring(6) + " (pure, pos, any, menu, entity, detached)");
                     return null;
                 }
-            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.equals("write") || w.equals("hand") || w.startsWith("live=") || w.startsWith("inout=") || w.startsWith("null=") || w.startsWith("outside=")) flags.add(w);
+            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.equals("write") || w.equals("hand") || w.equals("players") || w.startsWith("live=") || w.startsWith("inout=") || w.startsWith("null=") || w.startsWith("outside=")) flags.add(w);
             else {
                 problems.add(where + ": unknown word " + w);
                 return null;
@@ -538,6 +538,9 @@ public final class PortSpec {
         if (m.check() == Check.MENU && recv != Recv.MENU && recv != Recv.CONTAINER) problems.add(w + ": check=menu needs an instance line on a kind=menu or kind=container class");
         if (m.check() == Check.ENTITY && recv != Recv.ENTITY && recv != Recv.CHILD && recv != Recv.PLAYER) {
             problems.add(w + ": check=entity needs an instance line on a kind=entity, kind=child or kind=player class");
+        }
+        if (m.flags().contains("players") && (recv != Recv.ENTITY || m.check() != Check.ENTITY || m.isStatic())) {
+            problems.add(w + ": players only goes on instance check=entity lines of a kind=entity class");
         }
         if (recv == Recv.PLAYER && !PLAYER_SERVER.equals(cls.server())) problems.add(w + ": kind=player needs server class " + PLAYER_SERVER + ", not " + cls.server());
         // kind=item 되쓰기: 서버 정적 메서드가 새 서버 ItemStack 을 돌려주고 호환이 그 NMS 스택에 되쓴다 — 바닐라 반환이 없는(void) 멤버만
