@@ -3506,14 +3506,37 @@ public final class Region {
         final int cooldown = p.portalCooldown;
         detachForDimensionChange(p);
         World src = world;
-        RespawnFinder.travel(src, p, false, (target, t) -> {
-            if (target instanceof RegionLevel rl && t != null && rl.world() == src) {
-                src.runAt(p.x(), p.z(), r -> r.adopt(p));
-                p.teleportTo(t.x(), t.y(), t.z(), t.yRot(), t.xRot());
-            } else {
-                askThenArrive(src, p, target, t, cooldown, "UNKNOWN");   // Paper: 리스폰 자리의 전이에는 원인이 없다
+        RespawnFinder.travel(src, p, false, (target, t, worldSpawn, kind) -> {
+            var events = src.levelServices().gameEvents();
+            if (!(target instanceof RegionLevel rl) || t == null || !events.listensPlayerRespawn()) {
+                arriveAtRespawn(src, p, target, t, cooldown);
+                return;
             }
+            src.runAt(p.x(), p.z(), r -> {   // Paper findRespawnPositionAndUseSpawnBlock: 자리를 정한 뒤 아직 떠나는 월드에서 PlayerRespawnEvent
+                var first = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(rl.world().dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot());
+                var to = events.playerRespawn(p, first, worldSpawn, kind, org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL);
+                if (p.isDisconnected() || !src.travelService().isLevelEnabled(to.dimension())) {
+                    r.adopt(p);
+                    return;
+                }
+                if (to.equals(first)) {
+                    arriveAtRespawn(src, p, target, t, cooldown);
+                    return;
+                }
+                src.travelService().travel(new org.domi.furnace.server.entity.PortalTravel(to.dimension(), org.domi.furnace.server.entity.Entity.floor(to.x()),
+                        org.domi.furnace.server.entity.Entity.floor(to.z()), 0, 0, lvl -> t.redirected(lvl, to.x(), to.y(), to.z(), t.vx(), t.vy(), t.vz(), to.yaw(), to.pitch())),
+                        (lvl, t2) -> arriveAtRespawn(src, p, lvl, t2, cooldown));
+            });
         });
+    }
+
+    private static void arriveAtRespawn(World src, Player p, org.domi.furnace.server.block.ChunkLevel target, org.domi.furnace.server.entity.DimensionTransition t, int cooldown) {
+        if (target instanceof RegionLevel rl && t != null && rl.world() == src) {
+            src.runAt(p.x(), p.z(), r -> r.adopt(p));
+            p.teleportTo(t.x(), t.y(), t.z(), t.yRot(), t.xRot());
+        } else {
+            askThenArrive(src, p, target, t, cooldown, "UNKNOWN");   // Paper: 리스폰 자리의 전이에는 원인이 없다
+        }
     }
 
     /**

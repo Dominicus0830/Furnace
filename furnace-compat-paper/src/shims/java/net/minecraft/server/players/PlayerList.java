@@ -99,6 +99,41 @@ class PlayerList {
         return p.isOp() || p.isWhitelisted();
     }
 
+    /** Paper: 되살아날 자리를 찾고 PlayerRespawnEvent(그 까닭)를 부른 뒤 되살린다. */
+    public ServerPlayer respawn(ServerPlayer player, boolean alive, net.minecraft.world.entity.Entity.RemovalReason removalReason,
+                                org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason) {
+        return respawn(player, alive, removalReason, reason, null);
+    }
+
+    /**
+     * Paper: location 이 있으면 자리를 찾지도 이벤트를 부르지도 않고 그리로 보낸다. 바닐라는 새 ServerPlayer 를 만들어 돌려주지만 Furnace 는 접속 내내 같은 객체다.
+     * 이벤트 처리기가 그 플레이어를 끊었으면 바닐라처럼 null. region 틱 안에서 부르면 이 메서드가 돌아온 뒤 곧 끝난다(플레이어의 새 자리가 그 스레드 것이 아닐 수 있다).
+     */
+    public ServerPlayer respawn(ServerPlayer player, boolean alive, net.minecraft.world.entity.Entity.RemovalReason removalReason,
+                                org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason, org.bukkit.Location location) {
+        var why = reason == null ? org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN
+                : org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.valueOf(reason.name());
+        org.domi.furnace.api.Furnace.server().internals().lifecycle().respawn(player.getBukkitEntity().furnaceHandle(), alive, removalReason.name(), why,
+                location == null ? null : org.domi.furnace.compat.paper.Compat.location(location));
+        return location == null && player.hasDisconnected() ? null : player;
+    }
+
+    /** Paper: 보통 퇴장 문구("… 나갔습니다")로 아래를 부른다. */
+    public net.kyori.adventure.text.Component remove(ServerPlayer player) { return furnaceRemove(player, null); }
+
+    /**
+     * Paper: 퇴장 통계·창 닫기 → PlayerQuitEvent(leaveMessage) → 저장 → 월드·목록·탭에서 빼고, 이벤트가 정한 퇴장 문구를 돌려준다(알리지는 않는다).
+     * Paper 와의 차이: 접속도 끊는다 — 월드에 없는 플레이어의 접속을 남기면 다음 패킷에서 오류가 난다. 이미 나갔으면 null.
+     */
+    public net.kyori.adventure.text.Component remove(ServerPlayer player, net.kyori.adventure.text.Component leaveMessage) {
+        return furnaceRemove(player, org.domi.furnace.compat.paper.AdventureBridge.textOrEmpty(leaveMessage));
+    }
+
+    private static net.kyori.adventure.text.Component furnaceRemove(ServerPlayer player, org.domi.furnace.api.text.Text message) {
+        var left = org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(player.getBukkitEntity().furnaceHandle(), message, null, false);
+        return left == null ? null : org.domi.furnace.compat.paper.AdventureBridge.component(left);
+    }
+
     /** 바닐라 getPlayerAdvancements: 그 플레이어의 발전 과제(같은 플레이어면 같은 객체). */
     public net.minecraft.server.PlayerAdvancements getPlayerAdvancements(ServerPlayer player) {
         return org.domi.furnace.compat.nms.NmsAdvancements.playerAdvancements(player);

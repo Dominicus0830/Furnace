@@ -16,6 +16,23 @@ class ServerGamePacketListenerImpl {
 
     public ServerPlayer getPlayer() { return player; }
 
+    /** 바닐라: 접속이 끊겼을 때의 처리(보통 퇴장 문구). */
+    public void onDisconnect(net.minecraft.network.DisconnectionDetails info) { onDisconnect(info, null); }
+
+    /** Paper: 끊긴 까닭을 기록하고 이 퇴장 문구(null 이면 보통 문구)로 내보내며 알린다. 이미 했으면 아무것도 하지 않는다. */
+    public void onDisconnect(net.minecraft.network.DisconnectionDetails info, net.kyori.adventure.text.Component quitMessage) {
+        furnaceLeave(quitMessage, org.domi.furnace.compat.paper.AdventureBridge.text(io.papermc.paper.adventure.PaperAdventure.asAdventure(info.reason())));
+    }
+
+    private void removePlayerFromWorld() { removePlayerFromWorld(null); }
+
+    private void removePlayerFromWorld(net.kyori.adventure.text.Component quitMessage) { furnaceLeave(quitMessage, null); }
+
+    private void furnaceLeave(net.kyori.adventure.text.Component quitMessage, org.domi.furnace.api.text.Text why) {
+        org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(player.getBukkitEntity().furnaceHandle(),
+                quitMessage == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(quitMessage), why, true);
+    }
+
     /**
      * 바닐라: seq 번 블록 요청까지 처리했다고 알린다(NMS shim 5d — Axiom 블록 놓기). 알림은 그 플레이어가 선 칸의 region 틱 끝, 그 틱의 블록 변경 방송 뒤에
      * 나간다(바닐라: 다음 연결 틱 첫머리 — 같은 차례). 아무 스레드. 음수면 바닐라처럼 IllegalArgumentException.

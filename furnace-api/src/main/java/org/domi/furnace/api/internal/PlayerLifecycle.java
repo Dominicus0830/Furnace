@@ -10,7 +10,7 @@ import org.domi.furnace.api.world.Location;
 public interface PlayerLifecycle {
 
     /**
-     * Paper {@code PlayerList#respawn}. 전역 스레드에서 부르면 보통 돌아오기 전에 끝난다(참). region 틱 안·비동기 스레드에서 부르거나 플레이어의 region·접속을 지금
+     * Paper {@code PlayerList#respawn}. 전역·비동기 스레드에서 부르면 보통 돌아오기 전에 끝난다(참). region 틱 안에서 부르거나 플레이어의 region·접속을 지금
      * 빌릴 수 없으면 곧 이어서 한다(거짓). 살아 있어도 된다.
      *
      * @param keepAll 참이면 체력·효과·인벤토리를 그대로 지닌다(크레딧 뒤처럼), 거짓이면 처음 상태로(죽은 뒤처럼)

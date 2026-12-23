@@ -182,6 +182,13 @@ public interface GameEvents {
         return ok ? new TeleportTarget(dimension, x, y, z, yaw, pitch) : null;
     }
 
+    /** PlayerRespawnEvent 를 듣는가. */
+    default boolean listensPlayerRespawn() { return false; }
+
+    /** PlayerRespawnEvent: 되살아날 자리(at)를 처리기가 정한 자리로 돌려준다(다른 월드일 수 있다). kind 는 {@code RespawnFinder.KIND_*}. */
+    default TeleportTarget playerRespawn(Player p, TeleportTarget at, boolean worldSpawn, int kind,
+                                         org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason) { return at; }
+
     /** PlayerTeleportEvent 를 듣는가 — 차원문 이동이 목적지를 정한 뒤 떠나온 region 에 돌아와 물을지 정한다. */
     default boolean listensPlayerTeleport() { return false; }
 

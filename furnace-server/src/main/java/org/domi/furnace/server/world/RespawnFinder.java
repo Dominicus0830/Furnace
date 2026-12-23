@@ -2,7 +2,6 @@
 // (정박기 충전을 쓰고) 하므로 그 차원 region 스레드에서 계산한다. 리스폰 블록이 없으면 오버월드 월드 스폰(no_respawn_block_available).
 package org.domi.furnace.server.world;
 
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -128,16 +127,17 @@ public final class RespawnFinder {
         return target == null || target.travelReadyHere(rp[0], rp[2], 2);
     }
 
-    /**
-     * find 뒤 월드 스폰까지 이어 목적지를 정한다(엔드 귀환·크레딧 뒤 리스폰): arrive(목적 레벨, 목적지)를 목적 region 스레드에서.
-     * 못 정하면 arrive(null, null).
-     */
-    public static void travel(World src, Player p, boolean keepAllPlayerData, BiConsumer<ChunkLevel, DimensionTransition> arrive) {
+    /** {@link #travel} 의 도착: 목적 레벨과 목적지(못 정하면 둘 다 null), 월드 스폰인가, 자리 종류({@code KIND_*}). */
+    @FunctionalInterface
+    public interface Arrival { void at(ChunkLevel level, DimensionTransition t, boolean worldSpawn, int kind); }
+
+    /** find 뒤 월드 스폰까지 이어 목적지를 정한다(엔드 귀환): arrive 를 목적 region 스레드에서. */
+    public static void travel(World src, Player p, boolean keepAllPlayerData, Arrival arrive) {
         final double selfX = p.x(), selfZ = p.z();   // adjustSpawnLocation 의 보더 판정·블록 문맥은 떠나기 전 플레이어로
         final var self = org.domi.furnace.server.block.CollisionContext.of(p).snapshot();
         find(src, p, keepAllPlayerData, o -> {
             if (o.transition() != null) {
-                arrive.accept(o.transition().newLevel(), o.transition());
+                arrive.at(o.transition().newLevel(), o.transition(), false, o.kind());
                 return;
             }
             World over = overworld(src);
@@ -147,7 +147,7 @@ public final class RespawnFinder {
             over.completeTravel(new PortalTravel(over.dimension(), spawn.x(), spawn.z(), 0, Math.min(Math.max(0, radius), MAX_SPAWN_PRELOAD), level -> {
                 Pos at = org.domi.furnace.server.block.SpawnLocation.adjust(level, new Pos(spawn.x(), spawn.y(), spawn.z()), radius, adventure, self, selfX, selfZ);
                 return new DimensionTransition(level, at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0, 0, 0.0F, 0.0F, false, null, o.missing());
-            }), arrive);
+            }), (level, t) -> arrive.at(level, t, true, KIND_FORCED));
         });
     }
 

@@ -4941,12 +4941,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /**
      * 플러그인이 부른 Paper PlayerList.respawn(플레이어, keepAll, removal, reason, at). 전역 스레드에서 부르면 돌아가기 전에 다 끝낸다: 플레이어의 region 과
-     * 되살아날 자리의 청크를 먼저 빌리고(부작용 전에) 연결 상태를 넘겨받아 그 자리에서 한다. 참이면 끝났다. 거짓이면 연결 스레드에 넘겼다 — region 틱 안
-     * (사망 처리 중 포함)·비동기 스레드이거나 그 region·연결을 지금 받을 수 없을 때. at 이 있으면 그 자리로 가고 PlayerRespawnEvent 는 없다.
+     * 되살아날 자리의 청크를 먼저 빌리고(부작용 전에) 연결 상태를 넘겨받아 그 자리에서 한다(비동기 스레드면 전역 스레드에 맡기고 기다린다). 참이면 끝났다.
+     * 거짓이면 연결 스레드에 넘겼다 — region 틱 안(사망 처리 중 포함)이거나 그 region·연결을 지금 받을 수 없을 때. at 이 있으면 그 자리로 가고 PlayerRespawnEvent 는 없다.
      */
     private boolean respawnForPlugin(ChannelHandlerContext ctx, Player p, boolean keepAll, RemovalReason removal, RespawnReason reason,
                                      World at, org.domi.furnace.api.world.Location spot) {
         if (p.isDisconnected()) return false;
+        if (offTick(ctx)) return onGlobal(() -> respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot), () -> false);
         if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread() && !p.inDeathEvent) {
             boolean[] ran = new boolean[1];
             try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
@@ -5145,13 +5146,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** PlayerRespawnEvent 를 부르고 처리기가 정한 자리를 돌려준다(다른 월드로 바꿀 수도 있다). */
     private Landing respawnEvent(Player p, Landing at, RespawnReason reason) {
         org.domi.furnace.server.ServerCore core = login.core;
-        if (core == null || !core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerRespawnEvent.class)) return at;
-        var first = new org.domi.furnace.api.world.Location(at.world().dimension(), at.x(), at.y(), at.z(), at.yaw(), at.pitch());
-        var l = core.events().call(new org.domi.furnace.api.event.player.PlayerRespawnEvent(core.plugins().player(p), first, at.worldSpawn(),
-                at.kind() == org.domi.furnace.server.world.RespawnFinder.KIND_ANCHOR, at.kind() == org.domi.furnace.server.world.RespawnFinder.KIND_BED,
-                reason)).respawnLocation();
+        if (core == null || !pluginEvents().listensPlayerRespawn()) return at;
+        var first = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(at.world().dimension(), at.x(), at.y(), at.z(), at.yaw(), at.pitch());
+        var l = pluginEvents().playerRespawn(p, first, at.worldSpawn(), at.kind(), reason);
         if (l.equals(first)) return at;
-        World to = core.world(l.world());
+        World to = core.world(l.dimension());
         if (to == null || worldGone(core, to)) return at;   // 그사이 내린 월드
         return new Landing(to, l.x(), l.y(), l.z(), l.yaw(), l.pitch(), at.missing(), depleteSeed(to, l.x(), l.y(), l.z()), at.worldSpawn(), at.kind());
     }
@@ -6186,6 +6185,26 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         leave(ctx, p, quit, quitSave, null);
     }
 
+    /** 틱 스레드(전역·region)도 이 연결의 스레드도 아닌가 — 전역 스레드에 맡기고 기다려도 되는 자리. */
+    private static boolean offTick(ChannelHandlerContext ctx) {
+        return !org.domi.furnace.server.sched.GlobalThread.isGlobalThread() && !org.domi.furnace.server.world.Regionizer.isRegionWorkerThread()
+                && !ctx.executor().inEventLoop();
+    }
+
+    /** 전역 스레드에서 하고 결과를 기다린다. 서버가 닫혔으면 closed. */
+    private <T> T onGlobal(java.util.function.Supplier<T> work, java.util.function.Supplier<T> closed) {
+        try {
+            return login.core.scheduler().global().submit(work).get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return closed.get();
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            return closed.get();
+        }
+    }
+
     /** 퇴장 처리를 했다(두 번 하지 않는다). 연결 스레드 전용. */
     private boolean left;
 
@@ -6209,19 +6228,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 끊기만 하고 null — 퇴장 처리와 알림은 곧 보통 길로 이어진다. 이미 나갔으면 null.
      */
     private Text leaveForPlugin(ChannelHandlerContext ctx, Player p, Text message, Text why, boolean broadcast) {
-        if (!org.domi.furnace.server.sched.GlobalThread.isGlobalThread() && !org.domi.furnace.server.world.Regionizer.isRegionWorkerThread()) {
-            try {
-                return login.core.scheduler().global().submit(() -> leaveForPlugin(ctx, p, message, why, broadcast)).get();
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return null;
-            } catch (java.util.concurrent.ExecutionException e) {
-                throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
-            } catch (java.util.concurrent.RejectedExecutionException closed) {
-                ctx.close();
-                return null;
-            }
-        }
+        if (offTick(ctx)) return onGlobal(() -> leaveForPlugin(ctx, p, message, why, broadcast), () -> {
+            ctx.close();
+            return null;
+        });
         var call = new PluginLeave(message, why, broadcast);
         boolean[] done = new boolean[1];
         try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {

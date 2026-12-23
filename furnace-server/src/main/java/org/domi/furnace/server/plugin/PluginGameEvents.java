@@ -117,7 +117,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCreatureSpawn;
     private final EventBusImpl.Flag wEntitySpawn;
     private final EventBusImpl.Flag wPlayerMove, wPlayerJump, wPlayerVelocity;
-    private final EventBusImpl.Flag wPlayerTeleport, wEntityPortalEnter, wEntityPortalReady;
+    private final EventBusImpl.Flag wPlayerTeleport, wPlayerRespawn, wEntityPortalEnter, wEntityPortalReady;
     private final EventBusImpl.Flag wPlayerInteract;
     private final EventBusImpl.Flag wBlockLockCheck;
     private final EventBusImpl.Flag wPlayerInteractEntity, wPlayerInteractAtEntity, wArmorStandManipulate, wAirChange, wTrack, wUntrack;
@@ -309,6 +309,7 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerJump = b.flag(org.domi.furnace.api.event.player.PlayerJumpEvent.class);
         wPlayerVelocity = b.flag(org.domi.furnace.api.event.player.PlayerVelocityEvent.class);
         wPlayerTeleport = b.flag(PlayerTeleportEvent.class);
+        wPlayerRespawn = b.flag(org.domi.furnace.api.event.player.PlayerRespawnEvent.class);
         wPlayerInteract = b.flag(PlayerInteractEvent.class);
         wBlockLockCheck = b.flag(org.domi.furnace.api.event.block.BlockLockCheckEvent.class);
         wPlayerInteractEntity = b.flag(PlayerInteractEntityEvent.class);
@@ -1147,6 +1148,19 @@ public final class PluginGameEvents implements GameEvents {
         Location t = ev.to();
         if (ev.isCancelled() || t == null) return null;
         return new TeleportTarget(t.world(), t.x(), t.y(), t.z(), t.yaw(), t.pitch());
+    }
+
+    @Override
+    public boolean listensPlayerRespawn() { return wPlayerRespawn.on(); }
+
+    @Override
+    public TeleportTarget playerRespawn(Player p, TeleportTarget at, boolean worldSpawn, int kind,
+                                        org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason) {
+        if (!wPlayerRespawn.on()) return at;
+        Location l = bus().call(new org.domi.furnace.api.event.player.PlayerRespawnEvent(host.player(p),
+                new Location(at.dimension(), at.x(), at.y(), at.z(), at.yaw(), at.pitch()), worldSpawn,
+                kind == org.domi.furnace.server.world.RespawnFinder.KIND_ANCHOR, kind == org.domi.furnace.server.world.RespawnFinder.KIND_BED, reason)).respawnLocation();
+        return new TeleportTarget(l.world(), l.x(), l.y(), l.z(), l.yaw(), l.pitch());
     }
 
     @Override

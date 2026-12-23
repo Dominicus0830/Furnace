@@ -310,7 +310,14 @@ final class Mappings {
                     if (!after.equals(b.getAfter())) b.setAfter(after);
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerRespawnEvent.class, org.bukkit.event.player.PlayerRespawnEvent.class,
-                f -> new org.bukkit.event.player.PlayerRespawnEvent(p(f.player()), Compat.location(f.respawnLocation()), f.isBedSpawn(), f.isAnchorSpawn()),
+                f -> {
+                    var flags = com.google.common.collect.ImmutableSet.<org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag>builder();
+                    if (f.reason() == org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL) {
+                        flags.add(org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag.END_PORTAL);
+                    }
+                    return new org.bukkit.event.player.PlayerRespawnEvent(p(f.player()), Compat.location(f.respawnLocation()), f.isBedSpawn(), f.isAnchorSpawn(),
+                            org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.valueOf(f.reason().name()), flags);
+                },
                 (f, b) -> {
                     var loc = Compat.location(b.getRespawnLocation());
                     if (!loc.equals(f.respawnLocation())) f.respawnLocation(loc);
