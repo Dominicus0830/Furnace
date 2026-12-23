@@ -269,8 +269,9 @@ public final class ServerCore {
             int[] q = org.domi.furnace.server.world.BiomeZoom.quart(biomeZoomSeed(world), x, y, z);
             int cx = q[0] >> 2, cz = q[2] >> 2;
             var names = dp.loot().registries().entries("minecraft:worldgen/biome");
-            if (world.ownsChunkOnCurrentThread(cx, cz)) {
-                int id = world.regionizer().ownerOf(cx, cz).biomeIdAtQuart(q[0], q[1], q[2]);
+            var here = world.regionOnCurrentThread(cx, cz);
+            if (here != null) {
+                int id = here.biomeIdAtQuart(q[0], q[1], q[2]);
                 if (id >= 0) return id < names.size() ? names.get(id) : null;
             }
             return generatorBiome(world, q[0], q[1], q[2], names);
@@ -281,8 +282,9 @@ public final class ServerCore {
             var dp = dataPacks;
             if (dp == null || dp.loot() == null) return null;
             int cx = x >> 4, cz = z >> 4;
-            if (!world.ownsChunkOnCurrentThread(cx, cz)) return null;
-            int id = world.regionizer().ownerOf(cx, cz).noiseBiomeIdAtBlock(x, y, z);
+            var here = world.regionOnCurrentThread(cx, cz);
+            if (here == null) return null;
+            int id = here.noiseBiomeIdAtBlock(x, y, z);
             var names = dp.loot().registries().entries("minecraft:worldgen/biome");
             return id >= 0 && id < names.size() ? names.get(id) : null;
         }
