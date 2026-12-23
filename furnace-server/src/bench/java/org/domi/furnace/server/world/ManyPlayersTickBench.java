@@ -67,6 +67,10 @@ class ManyPlayersTickBench {
                 blocks.directBits(), 7, io, gen);
         w.configurePersistence(Integer.MAX_VALUE, Integer.MAX_VALUE);
         w.setRegistries(blocks, ItemRegistry.load("items/1.21.1.txt"));
+        // 플러그인이 만든 플레이어가 있는 상태(하위 클래스가 실림) — 설계 7장 C
+        for (int i = 0; i < Integer.getInteger("furnace.bench.driven", 0); i++) {
+            Player.detached(w.entityIds().next(), new UUID(1L, i + 1L), "D" + i, java.util.List.of(), "minecraft:overworld");
+        }
         var drainers = Executors.newFixedThreadPool(DRAINERS);
         Player[] ps = new Player[n];
         EmbeddedChannel[] chs = new EmbeddedChannel[n];
