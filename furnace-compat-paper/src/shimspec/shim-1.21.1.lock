@@ -873,6 +873,11 @@ M	net/minecraft/server/level/Ticket	<init>	(Lnet/minecraft/server/level/TicketTy
 M	net/minecraft/server/level/Ticket	compareTo	(Lnet/minecraft/server/level/Ticket;)I	1	(Lnet/minecraft/server/level/Ticket<*>;)I
 C	net/minecraft/server/level/TicketType	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/server/level/progress/ChunkProgressListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/server/network/FilteredText	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/network/FilteredText
+R	net/minecraft/server/network/FilteredText	raw	Ljava/lang/String;	-
+R	net/minecraft/server/network/FilteredText	mask	Lnet/minecraft/network/chat/FilterMask;	-
+M	net/minecraft/server/network/FilteredText	raw	()Ljava/lang/String;	1	-
 C	net/minecraft/server/network/ServerCommonPacketListenerImpl	1057	java/lang/Object	net/minecraft/network/protocol/common/ServerCommonPacketListener,org/bukkit/craftbukkit/entity/CraftPlayer$TransferCookieConnection	-	-	paper-server-1.21.1
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	closed	Z	2	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	closedListenerTime	J	2	-

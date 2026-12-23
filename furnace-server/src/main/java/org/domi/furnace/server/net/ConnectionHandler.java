@@ -160,7 +160,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private Player player; // play 진입 후 생성
     // 스폰 텔레포트 게이트 ID(-1=해제). 설정 중엔 클라 이동 무시(vanilla awaitingPositionFromClient식) — 청크 로드 갭 중 떨어진 위치 수용 방지.
     // confirm이 아니라 스폰 청크 도착 후(타이머)에 해제 + 위치 재확정.
-    private int pendingTeleportId = -1;
+    private volatile int pendingTeleportId = -1;
     // 스폰 게이트 해제 조건: confirm 왕복과 스폰 청크 배치 전송 완료 둘 다 필요(둘 다 채널 이벤트루프에서만 갱신 — 레이스 없음).
     private boolean spawnConfirmReceived = false;
     private boolean spawnChunksDelivered = false;
@@ -180,7 +180,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private float iyaw, ipitch;
     private boolean ig = true;
     // 서버가 보낸 보정 텔레포트의 id(-1=없음). 보정 중엔 클라가 confirm할 때까지 위치 패킷을 무시한다(옛 위치 패킷이 연쇄 보정을 부르지 않게).
-    private int correctionTpId = -1;
+    private volatile int correctionTpId = -1;
     // 마지막으로 보낸 텔레포트 id. 스폰이 1(SPAWN_TELEPORT_ID)을 쓰고, 그 뒤 서버가 보내는 텔레포트(게이트 재고정 포함)는 모두 ++teleportId —
     // 보낸 순서대로 커진다. 게이트 해제 때 아직 1 이면 그 사이 서버 텔레포트가 없었다.
     private int teleportId = SPAWN_TELEPORT_ID;
@@ -3335,6 +3335,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** 바닐라 ServerPlayer.resetLastActionTime — player-idle-timeout 의 기준. 이동 패킷은 갱신하지 않는다. */
+    /** Paper awaitingPositionFromClient != null(호환 계층이 읽는다): 순간이동 확인을 기다리는 중. 아무 스레드. */
+    boolean awaitingTeleport() { return correctionTpId != -1 || pendingTeleportId != -1; }
+
     /** Paper checkLimit(호환 계층이 부른다): 패킷 처리와 같은 창을 쓴다. */
     boolean allowUse(long now) { return useLimiter.allow(now, limits().useWindowMs()); }
 

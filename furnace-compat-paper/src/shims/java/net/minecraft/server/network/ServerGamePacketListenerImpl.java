@@ -145,6 +145,20 @@ class ServerGamePacketListenerImpl {
     /** Paper checkLimit: 서버의 사용 요청 제한과 같은 창을 쓴다. */
     public boolean checkLimit(long timestamp) { return org.domi.furnace.api.internal.Internals.get().allowUse(furnacePlayer(), timestamp); }
 
+    /** 바닐라 updateAwaitingTeleport: 순간이동 확인을 기다리는 중이면 참(그동안 이동 패킷을 받지 않는다). 다시 보내기는 서버가 한다. */
+    public boolean updateAwaitingTeleport() { return org.domi.furnace.api.internal.Internals.get().awaitingTeleport(furnacePlayer()); }
+
+    /** 바닐라 updateSignText: 그 글을 클라이언트가 보낸 것처럼 서버에 넣는다(이벤트·편집 권한 검사는 서버의 표지판 처리 그대로). */
+    private void updateSignText(net.minecraft.network.protocol.game.ServerboundSignUpdatePacket packet, java.util.List<net.minecraft.server.network.FilteredText> signText) {
+        org.domi.furnace.compat.nms.NmsInbound.receive(this, new net.minecraft.network.protocol.game.ServerboundSignUpdatePacket(packet.getPos(), packet.isFrontText(),
+                signText.get(0).raw(), signText.get(1).raw(), signText.get(2).raw(), signText.get(3).raw()));
+    }
+
+    /** Paper sendServerSuggestions: 서버의 추천 처리(깊이 검사·AsyncPlayerSendSuggestionsEvent)로 보낸다. reader 는 패킷의 글에서 다시 만들어진다. */
+    private void sendServerSuggestions(net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet, com.mojang.brigadier.StringReader reader) {
+        org.domi.furnace.compat.nms.NmsInbound.receive(this, packet);
+    }
+
     public void handleAcceptTeleportPacket(net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleAnimate(net.minecraft.network.protocol.game.ServerboundSwingPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleBlockEntityTagQuery(net.minecraft.network.protocol.game.ServerboundBlockEntityTagQueryPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }

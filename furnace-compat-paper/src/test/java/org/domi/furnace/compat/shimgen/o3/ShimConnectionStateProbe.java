@@ -34,6 +34,18 @@ public final class ShimConnectionStateProbe {
         server.awaitPlayersTicking();
         Object listener = ((CraftPlayer) Bukkit.getPlayerExact("CloseProbe")).getHandle().connection;
 
+        check(out, "awaiting teleport", false, (boolean) call(listener, "updateAwaitingTeleport"));
+        var suggestion = new net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket(1, "/he");
+        call(listener, "sendServerSuggestions", suggestion, new com.mojang.brigadier.StringReader("/he"));
+        var sign = new net.minecraft.network.protocol.game.ServerboundSignUpdatePacket(new net.minecraft.core.BlockPos(1, 80, 1), true, "a", "b", "c", "d");
+        var text = new ArrayList<Object>();
+        for (String line : List.of("a", "b", "c", "d")) {
+            text.add(Class.forName("net.minecraft.server.network.FilteredText").getMethod("passThrough", String.class).invoke(null, line));
+        }
+        call(listener, "updateSignText", sign, text);
+        server.tick(2);
+        check(out, "still online after the requests", true, Bukkit.getPlayerExact("CloseProbe") != null);
+
         long t = 1_000_000L;
         int accepted = 0;
         for (int i = 0; i < 12; i++) if ((boolean) call(listener, "checkLimit", t)) accepted++;
