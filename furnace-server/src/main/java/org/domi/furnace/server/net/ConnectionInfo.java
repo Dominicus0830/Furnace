@@ -122,4 +122,6 @@ final class ConnectionInfo implements PlayerConnection {
 
     /** 이 연결의 keep-alive 상태(NMS 접속 처리기 다리가 읽고 쓴다). */
     KeepAliveState keepAlive() { return handler.keepAlive; }
+
+    public boolean allowUse(long now) { return handler.allowUse(now); }
 }

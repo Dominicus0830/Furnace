@@ -174,6 +174,9 @@ class net.minecraft.server.network.ServerCommonPacketListenerImpl
   keepAliveTime:J => org.domi.furnace.compat.nms.NmsServerFields.keepAliveTime port write
   keepAlivePending:Z => org.domi.furnace.compat.nms.NmsServerFields.keepAlivePending port write
   keepAliveChallenge:J => org.domi.furnace.compat.nms.NmsServerFields.keepAliveChallenge port write
+  # 닫는 중(2026-12-23): close·checkIfClosed·keepConnectionAlive 의 Paper 몸통이 읽고 쓴다
+  closed:Z => org.domi.furnace.compat.nms.NmsServerFields.closed port write
+  closedListenerTime:J => org.domi.furnace.compat.nms.NmsServerFields.closedListenerTime port write
   latency:I => org.domi.furnace.compat.nms.NmsServerFields.listenerLatency port write
 class net.minecraft.server.network.ServerConnectionListener
   # 연결 수신기의 서버(2026-12-23): 서버 객체는 하나
@@ -197,6 +200,7 @@ class net.minecraft.server.packs.repository.PackCompatibility
 class net.minecraft.server.packs.repository.PackSource
 class net.minecraft.server.packs.repository.RepositorySource
 class net.minecraft.server.players.PlayerList
+  sendAllPlayerInfoIn:I => org.domi.furnace.compat.nms.NmsServerFields.sendAllPlayerInfoIn port write
   ops:Lnet/minecraft/server/players/ServerOpList; => org.domi.furnace.compat.nms.NmsStoredLists.ops pure
   bans:Lnet/minecraft/server/players/UserBanList; => org.domi.furnace.compat.nms.NmsStoredLists.bans pure
   ipBans:Lnet/minecraft/server/players/IpBanList; => org.domi.furnace.compat.nms.NmsStoredLists.ipBans pure
