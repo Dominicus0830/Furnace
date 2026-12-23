@@ -18,6 +18,14 @@ public class CraftEnchantmentView extends CraftInventoryView implements org.bukk
         this.offers = offers;
     }
 
+    /** Paper 생성자: 플러그인이 만든 마법 부여대 창의 {@code getBukkitView()} 가 부른다. 제안은 창 안에 있어 알 수 없다. */
+    public CraftEnchantmentView(org.bukkit.entity.HumanEntity player, org.bukkit.inventory.EnchantingInventory viewing,
+                                net.minecraft.world.inventory.EnchantmentMenu container) {
+        super(player, viewing, container);
+        this.top = (CraftInventoryEnchanting) viewing;
+        this.offers = null;
+    }
+
     @Override
     public org.bukkit.inventory.EnchantingInventory getTopInventory() { return top; }
 
