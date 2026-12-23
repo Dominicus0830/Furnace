@@ -34,7 +34,10 @@ class net.minecraft.world.level.block.entity.BannerBlockEntity
 class net.minecraft.world.level.block.entity.BarrelBlockEntity
   openersCounter:Lnet/minecraft/world/level/block/entity/ContainerOpenersCounter; => org.domi.furnace.compat.nms.NmsBlockEntityParts.barrelOpeners port   # 여는 사람 수(서버 값에 묶인 Paper 세개, 12-22 2차)
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
+ref net.minecraft.world.level.block.entity.BeaconBlockEntity$BeaconBeamSection
+  <init>(I)V
 class net.minecraft.world.level.block.entity.BeaconBlockEntity
+  beamSections:Ljava/util/List; => org.domi.furnace.compat.nms.NmsBeaconBeams.sections pure   # 색 구간은 서버에 없어 물을 때 블록을 훑는다
   dataAccess:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsBlockEntityParts.beaconData port   # 창 숫자(12-22 2차)
   primaryPower:Lnet/minecraft/core/Holder; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary port write   # 서버 신호기 효과(12-22)
   secondaryPower:Lnet/minecraft/core/Holder; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.secondary port write

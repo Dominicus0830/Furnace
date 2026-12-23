@@ -409,6 +409,27 @@ class MinecraftServer {
     /** 바닐라 isTimeProfilerRunning: /debug start 가 요청됐거나 진행 중인가. */
     public boolean isTimeProfilerRunning() { return org.domi.furnace.api.internal.Internals.get().timeProfilerRunning(); }
 
+    /** 바닐라 startTimeProfiler: /debug start 와 같은 상태다(다음 틱부터 잰다). */
+    public void startTimeProfiler() { org.domi.furnace.api.internal.Internals.get().startTimeProfiler(); }
+
+    /** 바닐라 stopTimeProfiler: 돌고 있지 않으면 빈 결과. */
+    public net.minecraft.util.profiling.ProfileResults stopTimeProfiler() { return org.domi.furnace.compat.nms.NmsServerProfiler.stopTimeProfiler(); }
+
+    /** 바닐라 startRecordingMetrics: /perf 와 같은 기록기. Paper 는 다음 틱부터지만 여기서는 바로 기록 중이 된다. */
+    public void startRecordingMetrics(java.util.function.Consumer<net.minecraft.util.profiling.ProfileResults> stopped,
+                                      java.util.function.Consumer<java.nio.file.Path> finished) {
+        org.domi.furnace.compat.nms.NmsServerProfiler.startRecording(stopped, finished);
+    }
+
+    public void stopRecordingMetrics() { org.domi.furnace.api.internal.Internals.get().stopRecordingMetrics(); }
+
+    public void finishRecordingMetrics() { org.domi.furnace.api.internal.Internals.get().finishRecordingMetrics(); }
+
+    public void cancelRecordingMetrics() { org.domi.furnace.api.internal.Internals.get().cancelRecordingMetrics(); }
+
+    /** 바닐라 onTickRateChanged: 자동 저장까지 남은 틱이 새 간격보다 크면 줄인다. Paper 처럼 이 수는 저장 시각을 정하지 않는다. */
+    public void onTickRateChanged() { org.domi.furnace.compat.nms.NmsServerFields.onTickRateChanged(this); }
+
     /** 바닐라 isRecordingMetrics: /perf start 기록이 진행 중인가. */
     public boolean isRecordingMetrics() { return org.domi.furnace.api.internal.Internals.get().recordingMetrics(); }
 
