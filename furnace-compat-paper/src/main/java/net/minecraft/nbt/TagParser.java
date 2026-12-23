@@ -2,8 +2,8 @@ package net.minecraft.nbt;
 
 /**
  * SNBT 읽기(Mojang 이름 shim, H7b). 문법은 바닐라 TagParser 1.21.1 과 같다(Furnace {@link org.domi.furnace.api.nbt.Snbt}).
- * 바닐라는 틀린 글에 brigadier {@code CommandSyntaxException}(검사 예외)을 던지지만 이 서버는 brigadier 를 싣지 않는다 —
- * 대신 {@link org.domi.furnace.compat.nms.UnsupportedNmsCall} 에 읽기 오류를 담아 던진다(조용히 빈 값을 주지 않는다).
+ * 틀린 글에는 바닐라처럼 brigadier {@code CommandSyntaxException}(검사 예외)을 던진다. Brigadier 를 쓰는 플러그인이 없어 그 클래스가 없는 서버에서만
+ * {@link org.domi.furnace.compat.nms.UnsupportedNmsCall} 에 읽기 오류를 담아 던진다.
  */
 public final class TagParser {
 
@@ -24,10 +24,16 @@ public final class TagParser {
     /** 바닐라 readValue: 지금 자리부터 공백을 건너 태그 하나(묶음·목록·배열·값)를 읽고 그 뒤로 커서를 옮긴다. 오류는 {@link #readStruct} 와 같다. */
     public Tag readValue() throws com.mojang.brigadier.exceptions.CommandSyntaxException { return Lib.readValue(reader); }
 
-    public static CompoundTag parseTag(String snbt) {
+    /** 바닐라 parseTag: 묶음 하나, 뒤에는 공백만. 틀리면 {@link #readStruct} 와 같은 Brigadier 명령 오류. */
+    public static CompoundTag parseTag(String snbt) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         try {
             return CompoundTag.fromFurnace(org.domi.furnace.api.nbt.NbtCompound.parse(snbt));
         } catch (org.domi.furnace.api.nbt.SnbtParseException e) {
+            try {
+                Lib.fail(snbt, e);   // Brigadier 예외를 여기서 던지면 검증 때 그 클래스를 읽어, 던지는 코드는 Lib 에 둔다
+            } catch (NoClassDefFoundError noBrigadier) {
+                // Brigadier 를 쓰는 플러그인이 하나도 없는 서버
+            }
             throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CommandSyntaxException of TagParser#parseTag",
                     "Invalid SNBT (" + e.getMessage() + ") - vanilla throws a brigadier CommandSyntaxException, but this server has no brigadier");
         }
@@ -41,6 +47,12 @@ public final class TagParser {
                 new com.mojang.brigadier.exceptions.DynamicCommandExceptionType(m -> new com.mojang.brigadier.LiteralMessage(String.valueOf(m)));
 
         private Lib() {}
+
+        static void fail(String snbt, org.domi.furnace.api.nbt.SnbtParseException e) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+            var reader = new com.mojang.brigadier.StringReader(snbt);
+            reader.setCursor(Math.min(e.position(), reader.getTotalLength()));
+            throw ERROR.createWithContext(reader, e.reason());
+        }
 
         static CompoundTag readStruct(com.mojang.brigadier.StringReader reader) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
             try {

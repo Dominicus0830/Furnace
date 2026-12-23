@@ -179,6 +179,12 @@ public final class AdvancementsProbe {
             server.onRegion(apiAt, () -> { trigger("TAME_ANIMAL", sp, cow); return null; });
             server.tick(2);
             check(out, "tamed", true, api.progress(tp.player(), "minecraft:husbandry/tame_an_animal").isDone());
+
+            server.onRegion(apiAt, () -> {
+                ShimBlockEntityStateProbe.part(out, "plugin calls", () -> pluginCalls(out, sp, level, cow, at));
+                return null;
+            });
+            server.tick(1);
         } catch (Throwable t) {
             out.add("probe threw: " + t);
             java.io.StringWriter sw = new java.io.StringWriter();
@@ -191,6 +197,80 @@ public final class AdvancementsProbe {
             packs = null;
         }
         return out;
+    }
+
+    /** 표본 플러그인이 부르는 모양 그대로(2026-12-23): DiscordSRV·GSit·ImageFrame·AxGraves·FancyHolograms·Dynmap·LagFixer. */
+    static void pluginCalls(List<String> out, ServerPlayer sp, ServerLevel level, net.minecraft.world.entity.animal.Animal cow, BlockPos at) throws Exception {
+        // DiscordSRV: CraftAdvancement#getHandle 을 반사로 → value().display() 의 제목
+        var bukkit = Bukkit.getAdvancement(org.bukkit.NamespacedKey.minecraft("story/mine_stone"));
+        var holder = (AdvancementHolder) bukkit.getClass().getMethod("getHandle").invoke(bukkit);
+        Object table = ShimBlockComponentsProbe.call(ShimBlockComponentsProbe.call(sp, "getServer"), "getAdvancements");
+        check(out, "getHandle is the server holder", true, holder == ShimBlockComponentsProbe.call(table, "get", holder.id()));
+        Object display = ((java.util.Optional<?>) ShimBlockComponentsProbe.call(ShimBlockComponentsProbe.call(holder, "value"), "display")).orElseThrow();
+        check(out, "title", "Stone Age", ((net.minecraft.network.chat.Component) ShimBlockComponentsProbe.call(display, "getTitle")).getString());
+        check(out, "toBukkit", bukkit, ShimBlockComponentsProbe.call(holder, "toBukkit"));
+
+        // GSit: ServerPlayer.activeEffects 필드를 직접 읽는다
+        @SuppressWarnings("unchecked")
+        var effects = (java.util.Map<Object, Object>) (java.util.Map<?, ?>) FieldRedirects.get$LivingEntity$activeEffects(sp);   // 플러그인 GETFIELD 가 바뀌는 접근자
+        var invisibility = net.minecraft.world.effect.MobEffects.INVISIBILITY;
+        check(out, "no effect yet", false, effects.containsKey(invisibility));
+        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(invisibility, 200));
+        check(out, "live effect", true, effects.containsKey(invisibility));
+        check(out, "effect count", 1, effects.size());
+        try {
+            effects.clear();
+            out.add("writing the effect map must be refused");
+        } catch (UnsupportedOperationException expected) {
+            // 속성·패킷을 건너뛰는 직접 쓰기
+        }
+        sp.removeEffect(invisibility);
+        check(out, "removed", false, effects.containsKey(invisibility));
+
+        // AxGraves·WolfyUtils: 잘못된 SNBT 는 CommandSyntaxException 으로 잡는다
+        check(out, "parseTag", 3, net.minecraft.nbt.TagParser.parseTag(" {a:3} ").getInt("a"));
+        for (String bad : List.of("{a:", "{a:1} x")) {
+            try {
+                net.minecraft.nbt.TagParser.parseTag(bad);
+                out.add("parseTag must fail for " + bad);
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {
+                check(out, "error marks the place: " + bad, true, expected.getMessage().contains("<--[HERE]"));
+            }
+        }
+
+        // FancyHolograms: invokeinterface Tag#toString
+        net.minecraft.nbt.Tag number = net.minecraft.nbt.IntTag.valueOf(3);
+        check(out, "Tag#toString", "3", number.toString());
+
+        // GSit: Level 로 보고 부른 getEntities
+        Object lookup = Level.class.getMethod("getEntities").invoke(level);
+        check(out, "Level#getEntities", true, cow == ShimBlockComponentsProbe.call(lookup, "get", cow.getId()));
+
+        // Dynmap: ChunkMap 이 물려받은 ChunkStorage#read
+        Object chunkMap = ServerLevel.class.getMethod("getChunkSource").invoke(level);
+        chunkMap = chunkMap.getClass().getField("chunkMap").get(chunkMap);
+        Object read = ShimBlockComponentsProbe.call(chunkMap.getClass().getSuperclass().getMethod("read", net.minecraft.world.level.ChunkPos.class), "invoke", chunkMap,
+                new Object[] {new net.minecraft.world.level.ChunkPos(at.getX() >> 4, at.getZ() >> 4)});
+        check(out, "ChunkMap#read", true, ((java.util.concurrent.CompletableFuture<?>) read).join() instanceof java.util.Optional<?>);
+
+        // ImageFrame: MapItemSavedData.bannerMarkers 필드
+        var world = level.getWorld();
+        var view = Bukkit.createMap(world);
+        var mapData = level.getMapData(new net.minecraft.world.level.saveddata.maps.MapId(view.getId()));
+        Object markers = mapData.getClass().getField("bannerMarkers").get(mapData);
+        check(out, "no banners", 0, ((java.util.Map<?, ?>) markers).size());
+        var spot = world.getBlockAt(at.getX() + 1, at.getY(), at.getZ());
+        spot.setType(org.bukkit.Material.RED_BANNER);
+        BlockPos banner = new BlockPos(spot.getX(), spot.getY(), spot.getZ());
+        check(out, "banner added", true, mapData.toggleBanner(level, banner));
+        check(out, "bannerMarkers", java.util.Set.of("banner-" + banner.getX() + "," + banner.getY() + "," + banner.getZ()), ((java.util.Map<?, ?>) markers).keySet());
+
+        // LagFixer: 상자 수레 getItem·setItem(전리품 다시 채우기 기록을 거친다)
+        var cart = (net.minecraft.world.Container) EntityType.CHEST_MINECART.create(level);
+        ((net.minecraft.world.entity.Entity) cart).setPos(new Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5));
+        level.addFreshEntity((net.minecraft.world.entity.Entity) cart, SpawnReason.CUSTOM);
+        cart.setItem(0, item("minecraft:apple"));
+        check(out, "minecart item", true, cart.getItem(0).is(net.minecraft.world.item.Items.APPLE));
     }
 
     static ItemStack item(String id) { return ItemStack.fromFurnace(org.domi.furnace.api.item.ItemStack.of(id), 1); }
