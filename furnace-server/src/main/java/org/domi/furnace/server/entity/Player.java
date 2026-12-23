@@ -108,7 +108,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private final UUID uuid;
     /** 접속 때의 이름(바뀌지 않는다) — Paper adventure$displayName 의 처음 값. 채팅 기본 표시 이름에 쓴다(설계 §3 R4). */
     private final String joinName;
-    private final Channel channel;
+    /** 접속 통로. 플러그인이 만든 플레이어만 뒤에 생긴다({@link DrivenPlayer#attach}). */
+    private Channel channel;
 
     private volatile double x, y, z; // volatile — region 외 스레드(청크 전송 완료 콜백)서 chunkPos 읽음
     private float yaw, pitch;
@@ -351,6 +352,14 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** {@link #detached} 로 만든, 월드에 없는 플레이어인가. */
     public boolean isDetached() { return detached; }
+
+    /** 월드 밖 플레이어를 접속자로 만든다 — 접속자 목록에 올리기 전에 한 번(올림이 이 쓰기를 다른 스레드에 보이게 한다). */
+    final void bindChannel(Channel ch) {
+        if (!detached) throw new IllegalStateException("only a detached player can be placed: " + name());
+        channel = ch;
+        detached = false;
+        disconnected = false;
+    }
 
     /** 월드에 없는 플레이어가 아이템을 쓰는 중(쓰는 동안 그 레벨을 잠깐 가진다 — 두 region 이 겹쳐 쓰지 않게). */
     private final java.util.concurrent.atomic.AtomicBoolean detachedUse = new java.util.concurrent.atomic.AtomicBoolean();

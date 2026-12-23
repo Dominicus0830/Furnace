@@ -618,7 +618,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     private void startRateWatch(ChannelHandlerContext ctx) {
         int limit = limits().vanillaRateLimit();
-        if (limit <= 0 || rateWatch != null) return;
+        if (limit <= 0 || rateWatch != null || driven) return;
         ReceiveRateWatch watch = new ReceiveRateWatch(limit);
         rateWatch = watch;
         rateTick = ctx.executor().scheduleAtFixedRate(() -> {
@@ -1393,6 +1393,54 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      */
     private Player earlyPlayer;
 
+    /** 플러그인이 만든 플레이어의 접속인가(통로가 {@link DrivenChannel}). 생존 확인·수신 속도 감시가 없다(Paper 도 돌지 않는다). */
+    private boolean driven;
+    /** 플러그인이 만든 플레이어가 다 들어왔는가를 기다리는 쪽. */
+    private java.util.concurrent.CompletableFuture<Void> drivenEntered;
+
+    /**
+     * 플러그인이 만든 플레이어를 접속시키는 처리기를 만든다(docs/compat/plugin-made-player-2026-12-23.md 5·6장). 돌려받은 처리기를 새 {@link DrivenChannel}
+     * 파이프라인에 넣고 그 이벤트 루프에서 {@link #enterDriven} 을 부른다.
+     */
+    void prepareDriven(org.domi.furnace.server.entity.DrivenPlayer p, java.util.concurrent.CompletableFuture<Void> entered) {
+        driven = true;
+        state = ConnectionState.PLAY;
+        playerUuid = p.uuid();
+        playerName = p.name();
+        profileProperties = p.profileProperties();
+        earlyPlayer = p;
+        drivenEntered = entered;
+    }
+
+    /** 이벤트 루프에서: 같은 UUID 로 접속 중인 사람을 내보낸 뒤 저장 파일을 읽어 들어간다(접속자 목록·추적은 UUID 하나를 전제한다). */
+    void enterDriven(ChannelHandlerContext ctx) {
+        java.util.List<Player> dupes = duplicateSessions(playerUuid);
+        if (dupes.isEmpty()) {
+            beginEnterPlay(ctx);
+            return;
+        }
+        for (Player other : dupes) {
+            if (other.isDisconnected()) continue;
+            var global = login.core != null ? login.core.scheduler().global() : null;
+            Runnable kick = () -> other.kick(new Disconnect(Text.translatable("multiplayer.disconnect.duplicate_login")),
+                    org.domi.furnace.api.event.player.PlayerKickEvent.Cause.DUPLICATE_LOGIN);
+            if (global == null) kick.run();
+            else global.execute(kick);
+        }
+        awaitDrivenDuplicates(ctx, dupes, System.nanoTime() + DUPLICATE_WAIT_NANOS);
+    }
+
+    private void awaitDrivenDuplicates(ChannelHandlerContext ctx, java.util.List<Player> dupes, long deadline) {
+        if (!ctx.channel().isActive()) return;
+        if (dupes.stream().allMatch(o -> o.isDisconnected() && !world.onlinePlayers().contains(o))) {
+            beginEnterPlay(ctx);
+        } else if (System.nanoTime() - deadline >= 0) {
+            disconnect(ctx, Text.translatable("multiplayer.disconnect.slow_login"));
+        } else {
+            ctx.executor().schedule(() -> awaitDrivenDuplicates(ctx, dupes, deadline), 10, java.util.concurrent.TimeUnit.MILLISECONDS);
+        }
+    }
+
     private Player earlyPlayer(ChannelHandlerContext ctx) {
         Player p = earlyPlayer;
         if (p == null) {
@@ -1814,6 +1862,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 이벤트루프에서: 진입이 끝났다(실패면 failed) — 보관한 패킷을 도착 순서대로 처리한다. */
     private void replayPendingFrames(ChannelHandlerContext ctx, Throwable failed) {
+        completeDriven(failed);
         java.util.ArrayDeque<Object[]> queued = pendingPlayFrames;
         pendingPlayFrames = null;
         try {
@@ -1842,6 +1891,16 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         } finally {
             releasePendingFrames(queued);
         }
+    }
+
+    /** 들어오기가 끝났다(실패면 failed, 끊겨서 못 들어왔으면 그 사실). */
+    private void completeDriven(Throwable failed) {
+        var f = drivenEntered;
+        if (f == null) return;
+        drivenEntered = null;
+        if (failed != null) f.completeExceptionally(failed);
+        else if (player == null) f.completeExceptionally(new IllegalStateException("could not place player " + playerName));
+        else f.complete(null);
     }
 
     private static void releasePendingFrames(java.util.ArrayDeque<Object[]> queued) {
@@ -2409,7 +2468,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         java.util.List<java.util.concurrent.CompletableFuture<byte[]>> futs =
                 spawnChunks.stream().map(world::serializedChunkBody).toList();
         sendSpawnChunkBatchAsync(ctx, p, spawnChunks, subs, futs, cx, cz);
-        scheduleKeepAlive();
+        if (!driven) scheduleKeepAlive();
         scheduleAutosave(ctx);
         final ChannelHandlerContext saveCtx = ctx;
         p.saveRequest(() -> {   // save-all·백업: 이벤트 루프에서 스냅샷 → 플레이어 데이터 실행기(넣은 뒤 완료)
@@ -6181,6 +6240,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     @Override
     public void channelInactive(ChannelHandlerContext ctx) {
+        if (drivenEntered != null && !handedOver) completeDriven(new IllegalStateException("disconnected while joining: " + playerName));
         releaseWaiters();   // 기다리던 리소스 팩·쿠키 Future 와 구성 이벤트 처리기를 풀어 준다(스레드가 매달리지 않게)
         if (handedOver) held.add(() -> onClosed(ctx));   // 접속 이벤트가 전역 스레드에서 도는 중 — 다 들어온 뒤에 나간다(Paper: 같은 주 스레드)
         else onClosed(ctx);

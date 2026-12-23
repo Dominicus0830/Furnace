@@ -103,6 +103,32 @@ public final class NetworkServer {
         }
     }
 
+    /**
+     * 플러그인이 만든 플레이어를 소켓 없는 통로로 접속시킨다(Paper {@code PlayerList#placeNewPlayer}). 돌려주는 약속은 접속 이벤트와 접속자 목록까지
+     * 끝나면 이루어지고, 월드 편입은 곧 뒤따른다. 종료 때는 보통 접속처럼 내보낸다.
+     */
+    public java.util.concurrent.CompletableFuture<Void> placeDriven(org.domi.furnace.server.entity.DrivenPlayer player) {
+        var entered = new java.util.concurrent.CompletableFuture<Void>();
+        ConnectionHandler handler = new ConnectionHandler(loginContext, compressionThreshold, scheduler, world, idAllocator);
+        handler.prepareDriven(player, entered);
+        DrivenChannel ch = new DrivenChannel();
+        player.attach(ch);
+        ch.pipeline().addLast("handler", handler);
+        allChannels.add(ch);
+        workerGroup.register(ch).addListener(f -> {
+            if (!f.isSuccess()) entered.completeExceptionally(f.cause());
+            else ch.eventLoop().execute(() -> {
+                try {
+                    handler.enterDriven(ch.pipeline().context(handler));
+                } catch (Throwable t) {
+                    entered.completeExceptionally(t);
+                    ch.close();
+                }
+            });
+        });
+        return entered;
+    }
+
     /** 서버 기동. 실제 바인딩된 포트 반환(port=0이면 OS 배정 포트). */
     public int start() {
         org.domi.furnace.server.net.io.SharedChunkFrames.precompressThreshold(compressionThreshold);   // 청크 풀에서 본문을 미리 압축(M12)
