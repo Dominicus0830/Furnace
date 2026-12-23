@@ -394,6 +394,9 @@ public class Turtle extends Animal {
         public boolean shouldRecalculatePath() { return tryTicks % 160 == 0; }
 
         @Override
+        protected java.util.function.IntPredicate targetStates() { return s -> B.is(s, "minecraft:water"); }
+
+        @Override
         protected boolean isValidTarget(BlockLevel level, Pos pos) { return B.is(level.getBlockState(pos), "minecraft:water"); }
     }
 

@@ -90,10 +90,18 @@ public abstract class MoveToBlockGoal extends Goal {
     protected boolean findNearestBlock() {
         int r = searchRange, v = verticalSearchRange;
         Pos origin = mob.blockPosition();
+        java.util.function.IntPredicate wanted = targetStates();
+        org.domi.furnace.server.block.SectionMask mask = null;
+        if (wanted != null) {   // 목표 블록이 없는 구역은 칸을 읽지 않는다(좀비의 거북 알 찾기는 15,463칸)
+            mask = mob.level().sectionsMaybeHaving(wanted, origin.x() - r + 1, origin.y() + Math.min(verticalSearchStart, -v) - 1, origin.z() - r + 1,
+                    origin.x() + r - 1, origin.y() + Math.max(verticalSearchStart, v) - 1, origin.z() + r - 1);
+            if (mask == null) return false;
+        }
         for (int k = verticalSearchStart; k <= v; k = k > 0 ? -k : 1 - k) {
             for (int l = 0; l < r; l++) {
                 for (int i1 = 0; i1 <= l; i1 = i1 > 0 ? -i1 : 1 - i1) {
                     for (int j1 = i1 < l && i1 > -l ? l : 0; j1 <= l; j1 = j1 > 0 ? -j1 : 1 - j1) {
+                        if (mask != null && !mask.at(origin.x() + i1, origin.y() + k - 1, origin.z() + j1)) continue;
                         Pos p = new Pos(origin.x() + i1, origin.y() + k - 1, origin.z() + j1);
                         if (mob.isWithinRestriction(p) && isValidTarget(mob.level(), p)) {
                             blockPos = p;
@@ -108,4 +116,10 @@ public abstract class MoveToBlockGoal extends Goal {
     }
 
     protected abstract boolean isValidTarget(BlockLevel level, Pos pos);
+
+    /**
+     * {@link #isValidTarget} 이 참이려면 그 칸의 상태가 꼭 만족해야 하는 조건(더 넓어도 된다), 없으면 null. 조건이 거짓인 칸에서 isValidTarget 은
+     * 늘 거짓이고 아무것도 바꾸지 않아야 한다 — 그런 구역은 묻지 않고 건너뛴다.
+     */
+    protected java.util.function.IntPredicate targetStates() { return null; }
 }

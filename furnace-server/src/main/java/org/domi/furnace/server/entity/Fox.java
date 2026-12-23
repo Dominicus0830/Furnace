@@ -849,6 +849,11 @@ public class Fox extends Animal {
         @Override public boolean shouldRecalculatePath() { return tryTicks % 100 == 0; }
 
         @Override
+        protected java.util.function.IntPredicate targetStates() {
+            return s -> B.is(s, "minecraft:sweet_berry_bush") || B.is(s, "minecraft:cave_vines") || B.is(s, "minecraft:cave_vines_plant");
+        }
+
+        @Override
         protected boolean isValidTarget(BlockLevel level, Pos pos) {
             int s = level.getBlockState(pos);
             return B.is(s, "minecraft:sweet_berry_bush") && BERRY_AGE.intValue(s) >= 2 || B.is(s, "minecraft:cave_vines") && B.prop("berries").is(s)
