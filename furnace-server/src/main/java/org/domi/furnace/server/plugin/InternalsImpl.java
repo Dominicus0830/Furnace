@@ -643,6 +643,7 @@ public final class InternalsImpl implements Internals {
     public <H> H entityNow(Entity entity, Class<H> type) {
         if (entity instanceof PlayerHandle ph) {
             Player p = ph.handle();
+            if (p.isDetached()) return cast(p, type, "player " + p.name());   // 플러그인이 만든 월드 밖 플레이어는 어느 region 의 것도 아니다
             org.domi.furnace.server.world.RegionBorrow.claim(() -> p.ownerRegion);   // 전역 빌림 구간이면 그 플레이어의 region 을 빌린다
             Region r = p.ownerRegion;
             if (r == null || !r.ownsPlayer(p)) throw notOwner("player " + p.name());

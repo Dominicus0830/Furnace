@@ -96,6 +96,9 @@ public class CraftEntity implements Entity {
         if (entity == null) entity = shim;
     }
 
+    /** 호환 모듈 전용(Paper restoreFrom 의 setHandle): 이 Bukkit 객체의 NMS 엔티티를 바꾼다. */
+    public synchronized void furnaceShim(net.minecraft.world.entity.Entity shim) { entity = shim; }
+
     /** 이 엔티티 종류의 바닐라 클래스로 shim 을 만든다(T-232, 종류 표). 플레이어는 CraftPlayer 가 ServerPlayer 를 준다. */
     protected net.minecraft.world.entity.Entity createHandle() { return org.domi.furnace.compat.nms.NmsEntityKinds.create(this); }
 

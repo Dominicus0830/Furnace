@@ -25,4 +25,11 @@ class Projectile {
         else furnaceEditOf("Projectile#setOwner", op);
         furnaceOwnerObject = entity;
     }
+
+    /** Paper restoreFrom: 주인 UUID 는 저장 데이터가 옮기고, 아직 월드에 없는 주인도 찾도록 주인 객체(cachedOwner)를 함께 옮긴다. */
+    @Override
+    public void restoreFrom(Entity original) {
+        super.restoreFrom(original);
+        if (original instanceof Projectile p) furnaceOwnerObject = p.furnaceOwnerObject;
+    }
 }

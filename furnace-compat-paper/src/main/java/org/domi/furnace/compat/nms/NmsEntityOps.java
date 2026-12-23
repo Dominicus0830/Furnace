@@ -16,4 +16,24 @@ public final class NmsEntityOps {
                                                                     net.minecraft.world.level.portal.DimensionTransition transition) {
         return self.furnaceChangeDimension(transition);
     }
+
+    /** 벡스의 {@code restoreFrom}: 엔티티 몫 뒤에 Paper 처럼 주인(저장되지 않는 값)을 옮긴다. */
+    public static void restoreVex(net.minecraft.world.entity.monster.Vex self, net.minecraft.world.entity.Entity original) {
+        self.furnaceRestoreBase(original);
+        if (!(original instanceof net.minecraft.world.entity.monster.Vex vex)) return;
+        try {
+            // getOwner·setOwner 는 전체 껍데기에만 있다
+            var lookup = java.lang.invoke.MethodHandles.publicLookup();
+            Class<net.minecraft.world.entity.Mob> mob = net.minecraft.world.entity.Mob.class;
+            Class<net.minecraft.world.entity.monster.Vex> type = net.minecraft.world.entity.monster.Vex.class;
+            Object owner = lookup.findVirtual(type, "getOwner", java.lang.invoke.MethodType.methodType(mob)).invoke(vex);
+            lookup.findVirtual(type, "setOwner", java.lang.invoke.MethodType.methodType(void.class, mob)).invoke(self, (net.minecraft.world.entity.Mob) owner);
+        } catch (NoSuchMethodException | IllegalAccessException e) {
+            throw new UnsupportedNmsCall("Vex#restoreFrom", "this build has no Paper bodies for the shell classes");
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
 }
