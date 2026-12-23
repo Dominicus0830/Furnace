@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
+import org.domi.furnace.api.entity.CustomMerchant;
 import org.domi.furnace.api.entity.MerchantRecipe;
 
 /**
@@ -19,16 +20,48 @@ import org.domi.furnace.api.entity.MerchantRecipe;
  */
 public final class NmsLinkedOffers {
 
-    private final Mob owner;
+    /** 거래 목록의 주인: 월드의 상인 엔티티 또는 플러그인이 만든 상인. */
+    private interface Owner {
+        boolean linked();
+
+        Object edit(String op, List<MerchantRecipe> value, Runnable pull);
+    }
+
+    private final Owner owner;
     private final MerchantOffers list = new MerchantOffers();
     /** 서버와 마지막으로 맞춘 값(껍데기 목록이 이 값과 다르면 플러그인이 고친 것). */
     private List<MerchantRecipe> synced;
     private boolean hooked;
     private boolean pushing;
 
-    public NmsLinkedOffers(Mob owner) { this.owner = owner; }
+    public NmsLinkedOffers(Mob mob) {
+        this.owner = new Owner() {
+            @Override public boolean linked() { return mob.furnaceHandleOrNull() != null; }
 
-    private boolean linked() { return owner.furnaceHandleOrNull() != null; }
+            @Override public Object edit(String op, List<MerchantRecipe> value, Runnable pull) {
+                return mob.furnaceOffersEdit("AbstractVillager#offers", op, value, pull);
+            }
+        };
+    }
+
+    public NmsLinkedOffers(CustomMerchant merchant) {
+        this.owner = new Owner() {
+            @Override public boolean linked() { return true; }
+
+            @Override public Object edit(String op, List<MerchantRecipe> value, Runnable pull) {
+                switch (op) {
+                    case "read" -> { return merchant.trades(); }
+                    case "hook" -> merchant.furnaceOffersHook(pull);
+                    case "write" -> merchant.setTrades(value);
+                    case "reset" -> merchant.setTrades(List.of());
+                    default -> throw new IllegalArgumentException(op);
+                }
+                return null;
+            }
+        };
+    }
+
+    private boolean linked() { return owner.linked(); }
 
     /** 필드 읽기: 고친 것은 서버로 되쓰고, 서버가 바꾼 것은 가져온다. */
     public synchronized MerchantOffers view() {
@@ -37,7 +70,7 @@ public final class NmsLinkedOffers {
         List<MerchantRecipe> mine = recipes(list);
         if (synced != null && !mine.equals(synced)) { push(mine); return list; }
         @SuppressWarnings("unchecked")
-        List<MerchantRecipe> server = (List<MerchantRecipe>) owner.furnaceOffersEdit("AbstractVillager#offers", "read", null, null);
+        List<MerchantRecipe> server = (List<MerchantRecipe>) owner.edit("read", null, null);
         if (!server.equals(synced)) {
             list.clear();
             for (MerchantRecipe r : server) list.add(offer(r));
@@ -49,7 +82,7 @@ public final class NmsLinkedOffers {
     /** 필드 쓰기: 받은 목록의 내용을 서버 거래 목록으로 삼는다(같은 객체면 되쓰기만). null 은 버리고 다시 만든다. */
     public synchronized void assign(MerchantOffers value) {
         if (value == null) {
-            if (linked()) { owner.furnaceOffersEdit("AbstractVillager#offers", "reset", null, null); synced = null; }
+            if (linked()) { owner.edit("reset", null, null); synced = null; }
             list.clear();
             return;
         }
@@ -60,7 +93,7 @@ public final class NmsLinkedOffers {
     private void hook() {
         if (hooked) return;
         hooked = true;
-        owner.furnaceOffersEdit("AbstractVillager#offers", "hook", null, this::pull);
+        owner.edit("hook", null, this::pull);
     }
 
     /** 서버가 거래 목록을 읽기 직전: 고친 것이 있으면 되쓴다(서버 스레드에서 불린다). */
@@ -76,7 +109,7 @@ public final class NmsLinkedOffers {
     private void push(List<MerchantRecipe> mine) {
         pushing = true;
         try {
-            owner.furnaceOffersEdit("AbstractVillager#offers", "write", mine, null);
+            owner.edit("write", mine, null);
             synced = mine;
         } finally {
             pushing = false;

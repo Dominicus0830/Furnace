@@ -8,6 +8,14 @@ class MerchantMenu {
     /** 거래 소리는 서버 창이 스스로 낸다(Paper 의 서버 쪽 호출도 들리는 효과가 없다). */
     public void furnaceView$playTradeSound() {}
 
+    public net.minecraft.world.item.trading.MerchantOffers furnaceView$getOffers() {
+        return (net.minecraft.world.item.trading.MerchantOffers) org.domi.furnace.compat.nms.NmsMenuInner.offers(this);
+    }
+
+    public void furnaceView$moveFromInventoryToPaymentSlot(int slot, net.minecraft.world.item.trading.ItemCost cost) {
+        org.domi.furnace.compat.nms.NmsMenuInner.payment(this, slot, cost);
+    }
+
     public void furnaceView$tryMoveItems(int index) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.MerchantMenu$tryMoveItems(this, index); }
 
     public void furnaceView$removed(net.minecraft.world.entity.player.Player player) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.MerchantMenu$removed(this, player); }

@@ -20,5 +20,7 @@ class StonecutterMenu {
         org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.StonecutterMenu$furnaceRecipeList(this, stack.isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : container.getItem(0));
     }
 
+    public java.util.List furnaceView$getRecipes() { return org.domi.furnace.compat.nms.NmsMenuInner.recipes(this); }
+
     public void furnaceView$registerUpdateListener(Runnable listener) { org.domi.furnace.compat.nms.NmsMenuInner.updateListener(this, listener); }
 }
