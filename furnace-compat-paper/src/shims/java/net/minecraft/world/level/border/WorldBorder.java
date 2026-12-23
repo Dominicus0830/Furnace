@@ -134,4 +134,7 @@ class WorldBorder implements org.domi.furnace.compat.nms.port.PortPeer {
         double d = Math.max(Math.max(Math.abs(box.maxX - box.minX), Math.abs(box.maxZ - box.minZ)), 1.0);
         return getDistanceToBorder(entity.getX(), entity.getZ()) < d * 2.0 && isWithinBounds(entity.getX(), entity.getZ(), d);
     }
+
+    /** 바닐라 createSettings: 지금 값의 저장 꼴. */
+    public Settings createSettings() { return new Settings(this); }
 }

@@ -360,10 +360,12 @@ ref net.minecraft.world.level.gameevent.vibrations.VibrationSelector
   currentVibrationData:Ljava/util/Optional; => bound port write
 # 게임 이벤트(12-22): 원인과 블록 상태만 읽어 서버로 넘긴다(NmsGameEvents)
 ref net.minecraft.world.level.gameevent.GameEvent
+  CODEC
   JUKEBOX_PLAY
   notificationRadius()I
 ref net.minecraft.world.level.gameevent.DynamicGameEventListener
   <init>(Lnet/minecraft/world/level/gameevent/GameEventListener;)V
 ref net.minecraft.world.level.gameevent.GameEvent$Context
+  <init>(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/block/state/BlockState;)V
   sourceEntity()Lnet/minecraft/world/entity/Entity;
   affectedState()Lnet/minecraft/world/level/block/state/BlockState;

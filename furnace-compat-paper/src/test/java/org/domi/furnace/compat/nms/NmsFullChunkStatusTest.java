@@ -154,13 +154,19 @@ class NmsFullChunkStatusTest {
         Thread t = new Thread(() -> {
             try {
                 LevelChunk c = (LevelChunk) level.getChunkSource().getChunk(fx, fz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, true);
-                holder[0] = c.getFullStatus();
+                // forceload 바로 뒤에는 둘레 청크가 덜 올라와 FULL 일 수 있다 — 단계에 닿을 때까지 이 스레드에서 다시 읽는다.
+                long until = System.nanoTime() + 30_000_000_000L;
+                do {
+                    holder[0] = c.getFullStatus();
+                    if (holder[0] == FullChunkStatus.ENTITY_TICKING) return;
+                    Thread.sleep(5);
+                } while (System.nanoTime() < until);
             } catch (Throwable e) {
                 err[0] = e;
             }
         }, "worker");
         t.start();
-        for (int i = 0; i < 200 && t.isAlive(); i++) {
+        for (int i = 0; i < 1600 && t.isAlive(); i++) {
             server.tick();
             t.join(20);
         }

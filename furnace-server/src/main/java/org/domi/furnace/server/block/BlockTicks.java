@@ -371,6 +371,22 @@ public final class BlockTicks {
         return c == null ? new ArrayList<>() : c.savedViews();
     }
 
+    /** 바닐라 LevelChunkTicks.removeIf: 그 청크의 예약 중 술어가 참인 것을 버린다. 다음 시각은 바닐라처럼 다음 훑기 때 맞춘다. */
+    public int removeIf(int chunkX, int chunkZ, java.util.function.Predicate<Scheduled> remove) {
+        Container c = containers.get(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));
+        if (c == null) return 0;
+        int n = 0;
+        for (var it = c.queue.iterator(); it.hasNext(); ) {
+            Tick t = it.next();
+            if (!remove.test(t.view())) continue;
+            it.remove();
+            c.keys.remove(t.pos, t.type);
+            n++;
+        }
+        size -= n;
+        return n;
+    }
+
     /** 청크를 내릴 때 그 청크의 예약을 꺼낸다(저장용, {@link #chunkTicks} 와 같은 순서). 컨테이너도 내려 놓는다(바닐라 removeContainer). */
     public List<Scheduled> removeChunk(int chunkX, int chunkZ) {
         Container c = containers.get(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));

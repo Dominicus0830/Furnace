@@ -572,6 +572,9 @@ public interface Internals {
     /** 생성기 덮어쓰기 다리(호환 계층 전용 — NMS ChunkMap.worldGenContext 생성기 바꿔 끼우기). */
     default GeneratorInternals generators() { throw new UnsupportedOperationException("generators"); }
 
+    /** <b>호환 어댑터 전용</b>: 레벨·레벨 데이터의 작은 자리들(예약 틱·게임 이벤트 듣는 이·예약 함수 등). 불안정. */
+    default LevelInternals levels() { throw new UnsupportedOperationException("levels"); }
+
     /**
      * 데이터 팩 하나의 고르는 규칙·내용 정보(호환 계층의 NMS {@code Pack} 용): 고정 자리인가, 기본 자리가 위인가, 이 판에서 켜지는 overlay 폴더,
      * 클라이언트와 서로 아는 팩이면 그 이름(바닐라 KnownPack — 이름공간 minecraft, 없으면 null).
