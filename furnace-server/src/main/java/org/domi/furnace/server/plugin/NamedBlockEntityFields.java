@@ -234,6 +234,11 @@ public final class NamedBlockEntityFields {
         if (be instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity hive && writeHive(hive, key, value)) return;
         if (be instanceof org.domi.furnace.server.block.entity.SculkCatalystBlockEntity catalyst && writeSculk(catalyst, key, value)) return;
         Object in = inner(be, key);
+        if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && key.equals("TrialSpawner#load")) {
+            if (!(value instanceof org.domi.furnace.api.nbt.NbtCompound tag)) throw new IllegalArgumentException(key + " takes the saved spawner compound: " + value);
+            ts.load(ApiNbt.toServer(tag));
+            return;
+        }
         if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && isConfig(key)) {
             if (!(value instanceof org.domi.furnace.api.nbt.NbtCompound tag)) throw new IllegalArgumentException(key + " takes the saved config compound: " + value);
             var c = org.domi.furnace.server.block.entity.TrialSpawnerConfig.load(ApiNbt.toServer(tag));
