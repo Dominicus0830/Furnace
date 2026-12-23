@@ -584,7 +584,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
             "Level#scheduleTick(Block)", "Level#scheduleTick(Fluid)",
             "PoiManager#add", "PoiManager#remove",
             "LevelTicks#hasScheduledTick(Block)", "LevelTicks#willTickThisTick(Block)", "LevelTicks#hasScheduledTick(Fluid)", "LevelTicks#willTickThisTick(Fluid)",
-            "ServerLevel#blockEvent", "ServerLevel#clearBlockEvents"};
+            "ServerLevel#blockEvent", "ServerLevel#clearBlockEvents",
+            "NeighborUpdater#updateNeighborsAtExceptFromFacing", "NeighborUpdater#neighborChanged", "NeighborUpdater#neighborChanged(BlockState)", "NeighborUpdater#shapeUpdate"};
 
     /** T-204: 쪼갠 Level.setBlock 조각 — 서버 setBlock 과 같은 코드(ChunkLevel·BlockBehavior·B). */
     @Override
@@ -636,7 +637,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             return 0;
         }
         if (kind != EFFECT_BLOCK_CHANGED) checkState(a);
-        if (kind == EFFECT_SEND_BLOCK_UPDATED || kind == EFFECT_POI || kind == EFFECT_ON_PLACE || kind == EFFECT_NEIGHBOR_CHANGED) checkState(b);
+        if (kind == EFFECT_SEND_BLOCK_UPDATED || kind == EFFECT_POI || kind == EFFECT_ON_PLACE || kind == EFFECT_NEIGHBOR_CHANGED || kind == EFFECT_UPDATER_NEIGHBOR_STATE) checkState(b);
         Pos p = new Pos(x, y, z);
         var beh = org.domi.furnace.server.block.BlockBehaviors.of(kind == EFFECT_BLOCK_CHANGED ? 0 : a);
         switch (kind) {
@@ -647,6 +648,17 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EFFECT_POI -> lv.poiManager().onBlockStateChange(p, a, b);
             case EFFECT_ON_PLACE -> beh.onPlace(a, lv, p, b, c != 0);
             case EFFECT_NEIGHBOR_CHANGED -> beh.neighborChanged(a, lv, p, org.domi.furnace.server.block.B.block(b), Pos.of(other), c != 0);
+            case EFFECT_UPDATER_NEIGHBORS -> {
+                if (b < -1 || b > 5) throw new IllegalArgumentException("unknown direction " + b);
+                lv.updateNeighborsAtExceptFromFacing(p, org.domi.furnace.server.block.B.block(a), b);
+            }
+            case EFFECT_UPDATER_NEIGHBOR -> lv.neighborChanged(p, org.domi.furnace.server.block.B.block(a), Pos.of(other));
+            case EFFECT_UPDATER_NEIGHBOR_STATE -> lv.neighborChanged(a, p, org.domi.furnace.server.block.B.block(b), Pos.of(other), c != 0);
+            case EFFECT_UPDATER_SHAPE -> {
+                int dir = Math.floorMod(c, 8);
+                if (dir > 5) throw new IllegalArgumentException("unknown direction " + dir);
+                lv.neighborShapeChanged(dir, a, p, Pos.of(other), b, Math.floorDiv(c, 8));
+            }
             case EFFECT_NEIGHBOUR_SHAPES -> org.domi.furnace.server.block.B.updateNeighbourShapes(a, lv, p, b, c);
             case EFFECT_INDIRECT_SHAPES -> beh.updateIndirectNeighbourShapes(a, lv, p, b, c);
             case EFFECT_TRIGGER_EVENT -> { return beh.triggerEvent(a, lv, p, b, c) ? 1 : 0; }
@@ -4074,6 +4086,30 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public double[] borderSnapshot(org.domi.furnace.api.world.World world) { return snapshotOf(handle(world).handle().border()); }
 
+    @Override
+    public void addBorderListener(Object worldOrStandalone, BorderListener l) {
+        java.util.Objects.requireNonNull(l, "listener");
+        org.domi.furnace.server.world.WorldBorder border;
+        if (worldOrStandalone instanceof org.domi.furnace.api.world.World w) border = handle(w).handle().border();
+        else if (worldOrStandalone instanceof org.domi.furnace.server.world.WorldBorder b) border = b;
+        else throw new IllegalArgumentException("not a border: " + worldOrStandalone);
+        border.addListener(new org.domi.furnace.server.world.WorldBorder.Listener() {
+            @Override public void onSizeSet(org.domi.furnace.server.world.WorldBorder b, double size) { l.changed(BorderListener.SIZE, size, 0, 0); }
+
+            @Override public void onSizeLerping(org.domi.furnace.server.world.WorldBorder b, double from, double to, long ms) { l.changed(BorderListener.LERP, from, to, ms); }
+
+            @Override public void onCenterSet(org.domi.furnace.server.world.WorldBorder b, double x, double z) { l.changed(BorderListener.CENTER, x, z, 0); }
+
+            @Override public void onWarningTimeSet(org.domi.furnace.server.world.WorldBorder b, int seconds) { l.changed(BorderListener.WARNING_TIME, 0, 0, seconds); }
+
+            @Override public void onWarningBlocksSet(org.domi.furnace.server.world.WorldBorder b, int blocks) { l.changed(BorderListener.WARNING_BLOCKS, 0, 0, blocks); }
+
+            @Override public void onDamagePerBlockSet(org.domi.furnace.server.world.WorldBorder b, double damage) { l.changed(BorderListener.DAMAGE, damage, 0, 0); }
+
+            @Override public void onDamageSafeZoneSet(org.domi.furnace.server.world.WorldBorder b, double zone) { l.changed(BorderListener.SAFE_ZONE, zone, 0, 0); }
+        });
+    }
+
     private static double[] snapshotOf(org.domi.furnace.server.world.WorldBorder b) {
         synchronized (b) {
             return new double[] {b.getCenterX(), b.getCenterZ(), b.getSize(), b.getMinX(), b.getMinZ(), b.getMaxX(), b.getMaxZ(),
@@ -4438,6 +4474,21 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public int mapTrackedCount(int mapId) {
         var d = org.domi.furnace.server.map.MapStore.get(mapId);
         return d == null ? 0 : d.trackedDecorationCount();
+    }
+
+    @Override
+    public List<org.domi.furnace.api.entity.Player> mapCarriers(int mapId) {
+        var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        if (d == null) return List.of();
+        var out = new java.util.ArrayList<org.domi.furnace.api.entity.Player>();
+        for (var v : d.carriers()) if (v instanceof org.domi.furnace.server.entity.Player p) out.add(host.player(p));
+        return out;
+    }
+
+    @Override
+    public void mapHold(int mapId, org.domi.furnace.api.entity.Player player) {
+        var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        if (d != null) d.holding(serverPlayer(player, "MapItemSavedData#getHoldingPlayer"));
     }
 
     @Override

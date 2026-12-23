@@ -1698,24 +1698,22 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         return f;
     }
 
+    /** 받았는지는 월드의 청크 구독이 안다(아무 스레드에서나 읽는다) — region 스레드에서 다른 region 의 플레이어를 물어도 기다리지 않는다. */
     @Override
     public java.util.Set<Long> sentChunkKeys() {
-        try {
-            return onOwner(() -> {
-            var out = new java.util.HashSet<Long>();
-            for (var cp : p.loadedChunks()) {
-                if (!p.pendingChunks().contains(cp)) out.add((cp.x() & 0xFFFFFFFFL) | ((cp.z() & 0xFFFFFFFFL) << 32));
-            }
-            return java.util.Collections.unmodifiableSet(out);
-        }).get(10, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (java.util.concurrent.ExecutionException e) {
-            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException(e);
-        } catch (java.util.concurrent.TimeoutException e) {
-            throw new IllegalStateException("sent chunk read did not finish in time", e);
+        var world = serverWorldNow();
+        if (world == null) return java.util.Set.of();
+        var out = new java.util.HashSet<Long>();
+        for (var cp : p.loadedChunks()) {
+            if (world.chunkReceived(cp, p)) out.add((cp.x() & 0xFFFFFFFFL) | ((cp.z() & 0xFFFFFFFFL) << 32));
         }
+        return java.util.Collections.unmodifiableSet(out);
+    }
+
+    @Override
+    public boolean hasSentChunk(int chunkX, int chunkZ) {
+        var world = serverWorldNow();
+        return world != null && world.chunkReceived(new org.domi.furnace.server.world.ChunkPos(chunkX, chunkZ), p);
     }
 
     @Override

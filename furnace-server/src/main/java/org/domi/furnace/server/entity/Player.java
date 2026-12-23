@@ -105,7 +105,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     private boolean onGround;
 
     private ChunkPos lastCenter;                 // 마지막으로 SetCenterChunk 보낸 청크(null=미전송)
-    private final Set<ChunkPos> loadedChunks = new HashSet<>();
+    /** 시야에 든 청크(보낸 것과 대기 중인 것). region 스레드가 쓰고, 보낸 청크를 묻는 쪽은 아무 스레드에서나 훑는다. */
+    private final Set<ChunkPos> loadedChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Entity.random — 엔티티 자신의 난수(RandomSource.create()). 주인 열쇠 = 엔티티 id. */
     private final org.domi.furnace.server.block.LegacyRandomSource random;
     private final Set<ChunkPos> pendingChunks = new LinkedHashSet<>(); // 시야 진입했으나 아직 전송 안 한 청크(순서 보존). region 스레드 전용.

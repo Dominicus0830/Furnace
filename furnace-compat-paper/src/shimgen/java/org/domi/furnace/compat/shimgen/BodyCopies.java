@@ -420,7 +420,9 @@ final class BodyCopies {
             // 구조물 확인이 청크마다 적어 두는 잠금 걸린 표 두 가지, Bukkit 난수를 바닐라 난수로 감싼 것, 스레드의 호출 기록을 로그에 적는 것
             "ca/spottedleaf/moonrise/common/map/SynchronisedLong2ObjectMap", "ca/spottedleaf/moonrise/common/map/SynchronisedLong2BooleanMap",
             "org/bukkit/craftbukkit/util/RandomSourceWrapper", "org/bukkit/craftbukkit/util/RandomSourceWrapper$RandomWrapper",
-            "io/papermc/paper/util/TraceUtil");
+            "io/papermc/paper/util/TraceUtil",
+            // 청크 하나의 관심 지점 구역 묶음(배열과 표시 두 칸, NBT 읽고 쓰기)
+            "ca/spottedleaf/moonrise/patches/chunk_system/level/poi/PoiChunk");
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 

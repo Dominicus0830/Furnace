@@ -32,6 +32,7 @@ public final class WorldgenIndex {
             "minecraft:worldgen/configured_feature", BASE + "configured_feature",
             "minecraft:worldgen/placed_feature", BASE + "placed_feature",
             "minecraft:worldgen/structure", BASE + "structure",
+            "minecraft:worldgen/structure_set", BASE + "structure_set",
             "minecraft:worldgen/configured_carver", "worldgen/1.21.1/configured_carver",
             "minecraft:worldgen/biome", BASE + "biome",
             "minecraft:worldgen/processor_list", BASE + "processor_list");
@@ -43,6 +44,7 @@ public final class WorldgenIndex {
     private static WorldgenPacks.Kind packKind(String registry) {
         return switch (registry) {
             case "minecraft:worldgen/structure" -> WorldgenPacks.Kind.STRUCTURE;
+            case "minecraft:worldgen/structure_set" -> WorldgenPacks.Kind.STRUCTURE_SET;
             case "minecraft:worldgen/processor_list" -> WorldgenPacks.Kind.PROCESSOR_LIST;
             case "minecraft:worldgen/placed_feature" -> WorldgenPacks.Kind.PLACED_FEATURE;
             case "minecraft:worldgen/configured_feature" -> WorldgenPacks.Kind.CONFIGURED_FEATURE;
@@ -77,7 +79,7 @@ public final class WorldgenIndex {
     }
 
     /**
-     * 항목 하나의 JSON 글(서버 생성기가 읽는 내장 1.21.1 데이터 그대로, 데이터 팩 항목이면 그것). 레지스트리는 DIRS 의 것(설정된·배치된 지형지물·구조물·카버·바이옴·처리 목록).
+     * 항목 하나의 JSON 글(서버 생성기가 읽는 내장 1.21.1 데이터 그대로, 데이터 팩 항목이면 그것). 레지스트리는 DIRS 의 것(설정된·배치된 지형지물·구조물·구조물 묶음·카버·바이옴·처리 목록).
      * 모르는 레지스트리·없는 항목이면 null.
      */
     public static String json(String registry, String id) {

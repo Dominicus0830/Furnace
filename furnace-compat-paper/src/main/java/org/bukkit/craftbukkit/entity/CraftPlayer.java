@@ -1780,7 +1780,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         return out;
     }
 
-    @Override public boolean isChunkSent(long chunkKey) { return handle.sentChunkKeys().contains(chunkKey); }
+    @Override public boolean isChunkSent(long chunkKey) { return handle.hasSentChunk((int) chunkKey, (int) (chunkKey >> 32)); }
 
     @Override public int getExpCooldown() { return handle.expCooldown(); }
 

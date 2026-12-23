@@ -102,10 +102,15 @@ class PoiManager {
         for (int[] r : rows) {
             Holder<PoiType> type = NmsPoiTypes.holder(r[3]);
             PoiRecord rec = new PoiRecord(new BlockPos(r[0], r[1], r[2]), type, () -> { });
-            for (int used = type.value().maxTickets() - r[4]; used > 0; used--) rec.acquireTicket();
+            furnaceUse(rec, type.value().maxTickets() - r[4]);
             out.add(rec);
         }
         return out;
+    }
+
+    /** 호환 모듈 전용: 기록에 자리 used 개를 잡아 둔다. */
+    public static void furnaceUse(PoiRecord rec, int used) {
+        for (; used > 0; used--) rec.acquireTicket();
     }
 
     // ------------------------------------------------------------------ Paper 의 공개 메서드

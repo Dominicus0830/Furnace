@@ -20,6 +20,14 @@ class net.minecraft.world.level.border.BorderStatus
   GROWING
   SHRINKING
   STATIONARY
+ref net.minecraft.world.level.border.BorderChangeListener
+  onBorderSizeSet
+  onBorderSizeLerping
+  onBorderCenterSet
+  onBorderSetWarningTime
+  onBorderSetWarningBlocks
+  onBorderSetDamagePerBlock
+  onBorderSetDamageSafeZOne
 class net.minecraft.world.level.border.WorldBorder
 # 블렌딩 자료(옛 판 청크 이어 붙이기) — Furnace 는 옛 판 청크를 받지 않아 늘 없다(ChunkAccess#getBlendingData 의 반환 형식)
 ref net.minecraft.world.level.levelgen.blending.BlendingData
@@ -154,6 +162,11 @@ ref net.minecraft.util.profiling.ProfilerFiller
   incrementCounter(Ljava/util/function/Supplier;I)V
 ref net.minecraft.util.profiling.InactiveProfiler
   INSTANCE
+ref net.minecraft.world.level.redstone.NeighborUpdater
+  shapeUpdate
+  neighborChanged(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;)V
+  neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V
+  updateNeighborsAtExceptFromFacing
 class net.minecraft.world.level.Level
   # 물리 갱신이 스택을 넘친 자리(감시 스레드가 읽는 진단 값): 쓰는 몸통도 읽는 몸통도 껍데기 쪽이라 평범한 정적 필드
   lastPhysicsProblem = null

@@ -18,7 +18,7 @@ public class CraftWorldBorder implements WorldBorder {
 
     public CraftWorldBorder(CraftWorld world) {
         this.world = world;
-        this.handle = new net.minecraft.world.level.border.WorldBorder(world.furnaceHandle());
+        this.handle = world.getHandle().getWorldBorder();   // Paper 와 같은 한 객체 — 어느 쪽으로 단 듣는 이든 같은 목록에 있다
     }
 
     /** Paper CraftWorldBorder(WorldBorder): 월드에 묶이지 않은 가상 경계(Server#createWorldBorder). */

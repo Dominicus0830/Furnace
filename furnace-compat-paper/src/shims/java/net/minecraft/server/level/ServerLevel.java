@@ -18,6 +18,13 @@ class ServerLevel {
 
     private final ServerChunkCache chunkSource;
 
+    /** Paper(Moonrise): 이 레벨의 청크 스케줄러 — 자리·티켓을 서버 청크로 옮기는 보기 하나(2026-12-22). */
+    private final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler =
+            ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.furnaceFor(this);
+
+    /** 호환 모듈 전용({@code moonrise$getChunkTaskScheduler} 는 전체 껍데기에만 있다). */
+    public ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler furnaceChunkScheduler() { return chunkTaskScheduler; }
+
     /**
      * Paper 의 BlockPhysicsEvent 구독자 표지. Paper 는 틱마다 구독자가 있는지로 정하지만(없으면 이벤트를 만들지 않는 최적화)
      * 구독자가 없을 때 이벤트를 불러도 관측 결과는 같으므로(취소할 쪽이 없다) 늘 참이다.
