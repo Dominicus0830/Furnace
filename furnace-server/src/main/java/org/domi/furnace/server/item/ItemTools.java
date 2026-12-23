@@ -82,12 +82,22 @@ public final class ItemTools {
     private static final Map<Object, Tool> TOOL_CACHE = new ConcurrentHashMap<>();
     private static final Tool NONE = new Tool(new Rule[0], 1.0F, 0);
 
+    /**
+     * 최근에 푼 컴포넌트 값 객체 → Tool. TOOL_CACHE 의 키는 큰 맵이라 찾을 때마다 통째로 해시하는데(약 3µs), 종류 기본값은 늘 같은 객체다.
+     * 칸은 바뀌지 않는 값이라 여러 스레드가 겹쳐 써도 된다(진 쪽은 다음에 다시 찾는다).
+     */
+    private record Recent(Object component, Tool tool) {}
+
+    private static final Recent[] RECENT = new Recent[256];
+
     /** 그 스택의 Tool(없으면 null). */
     public static Tool tool(ItemStack s) {
         Object v = component(s, TOOL);
         if (!(v instanceof Map<?, ?> m)) return null;
-        Tool t = TOOL_CACHE.computeIfAbsent(m, ItemTools::parseTool);
-        return t == NONE ? null : t;
+        int slot = System.identityHashCode(m) >>> 4 & RECENT.length - 1;
+        Recent r = RECENT[slot];
+        if (r == null || r.component != m) RECENT[slot] = r = new Recent(m, TOOL_CACHE.computeIfAbsent(m, ItemTools::parseTool));
+        return r.tool == NONE ? null : r.tool;
     }
 
     private static Tool parseTool(Object o) {
