@@ -79,5 +79,7 @@ class ProjectileSolidTargetTest {
         a.setOwner(zombie);
         fire(level, a);
         assertTrue(fireball.vx() < 0, "쏜 쪽의 시선(서쪽)으로 튕긴다: " + fireball.vx());
+        assertFalse(a.isRemoved(), "불덩이는 피해를 받지 않아 화살은 튕겨 남는다(바닐라 Fireball.hurt)");
+        assertTrue(a.vx() < 0, "튕긴 화살: " + a.vx());
     }
 }

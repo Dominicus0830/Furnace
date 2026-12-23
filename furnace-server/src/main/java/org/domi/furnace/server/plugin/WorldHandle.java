@@ -956,7 +956,10 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         }
         Entity out = EntityHandle.of(host, proj);
         if (beforeAdd != null) beforeAdd.accept(out);
-        level.addFreshEntity(proj);   // Paper 는 결과를 보지 않는다(취소돼도 만든 투사체를 돌려준다)
+        if (!level.addFreshEntity(proj)) {   // Paper: 취소돼도 만든 투사체를 돌려주고, 그것은 지워진 상태다(값은 계속 읽고 쓴다)
+            if (!proj.isRemoved()) proj.discard();
+            proj.apiTasks().keep(proj);
+        }
         return out;
     }
 
