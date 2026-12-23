@@ -513,9 +513,11 @@ public final class NmsBlockEntityParts {
         if (v != hopperFacing(be)) throw new UnsupportedNmsCall("HopperBlockEntity#facing", "the facing follows the block state - change the block instead");
     }
 
-    /** 셜커 상자 색(물들이지 않은 것은 null). */
+    /** 셜커 상자 색(물들이지 않은 것은 null). 색을 받는 생성자로 만든 것은 받은 값, 그 밖은 블록의 색. */
     public static DyeColor shulkerColor(BlockEntity be) {
-        String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock()).getPath();
-        return id.endsWith("_shulker_box") ? DyeColor.byName(id.substring(0, id.length() - "_shulker_box".length()), null) : null;
+        return (DyeColor) be.furnaceOwn("color", () -> {
+            String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock()).getPath();
+            return id.endsWith("_shulker_box") ? DyeColor.byName(id.substring(0, id.length() - "_shulker_box".length()), null) : null;
+        });
     }
 }
