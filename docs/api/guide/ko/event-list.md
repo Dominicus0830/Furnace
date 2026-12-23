@@ -3,7 +3,7 @@ title = "이벤트 전체 목록"
 description = "Furnace 의 모든 이벤트: 언제 불리는지, 취소할 수 있는지, 무엇을 바꿀 수 있는지."
 +++
 
-Furnace 의 이벤트는 모두 361개입니다. 사용법은 [이벤트](api:events)를, 각 메서드의 자세한 설명은 [이벤트 레퍼런스](ref:event)를 참고하세요.
+Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:events)를, 각 메서드의 자세한 설명은 [이벤트 레퍼런스](ref:event)를 참고하세요.
 
 - **취소** 열의 ○ 는 `setCancelled(true)` 로 동작을 막을 수 있는 이벤트입니다.
 - **바꿀 수 있는 것** 열은 핸들러에서 결과를 바꾸는 메서드입니다. 이벤트가 돌려주는 목록처럼 객체를 직접 고쳐 바꾸는 값은 설명에 적혀 있습니다.
@@ -48,7 +48,7 @@ Furnace 의 이벤트는 모두 361개입니다. 사용법은 [이벤트](api:ev
 | `PlayerExpChangeEvent` | 경험치 구슬을 주워 경험치를 받기 직전(수선으로 쓰고 남은 양)에 구슬이 있는 region 스레드에서 불립니다. 받을 양을 바꿀 수 있습니다(0 이면 받지 않습니다). /xp 명령·발전 과제 보상은 해당하지 않습니다(Bukkit 과 같습니다). |  | `setAmount` |
 | `PlayerExpCooldownChangeEvent` | 경험치 구슬 줍기 쿨다운(takeXpDelay)이 바뀌기 직전(구슬 줍기·플러그인 setExpCooldown)에 그 플레이어 쪽 스레드에서 불립니다. 새 값을 바꿀 수 있습니다. 틱마다 1씩 줄어드는 것에는 불리지 않습니다(Paper 와 같습니다). |  | `setNewCooldown` |
 | `PlayerFailMoveEvent` | 플레이어의 이동 패킷이 서버 검사(너무 빠름·충돌로 어긋남·벽 속으로 들어감)에 걸렸을 때 불립니다(Paper PlayerFailMoveEvent). 처리기가 setAllowed(true)로 두면 그 검사를 통과한 것으로 칩니다. logWarning 은 콘솔 경고를 낼집니다. |  | `setAllowed`·`setLogWarning` |
-| `PlayerFishEvent` | 낚시 상태가 바뀔 때(낚시찌를 던질 때, 물고기가 다가오고 물 때, 거둘 때) 낚시찌의 region 스레드에서 불립니다. FISHING: 낚싯대를 던지기 직전입니다. 취소하면 낚시찌가 생기지 않습니다. LURED: 물고기가 다가오기 시작할 때입니다. 취소하면 이번 입질은 건너뜁니다. BITE: 물고기가 물 때입니다. | ○ | `setExpToDrop` |
+| `PlayerFishEvent` | 낚시 상태가 바뀔 때(낚시찌를 던질 때, 물고기가 다가오고 물 때, 거둘 때) 낚시찌의 region 스레드에서 불립니다. FISHING: 낚싯대를 던지기 직전입니다. 취소하면 낚시찌가 생기지 않습니다. LURED: 물고기가 다가오기 시작할 때입니다. 취소하면 이번 입질은 건너뜁니다. BITE: 물고기가 물 때입니다. | ○ | `setExperience` |
 | `PlayerFoodLevelChangeEvent` | 플레이어의 허기 수치가 바뀌기 직전(음식·케이크 먹기, 포화 효과, 굶주림)에 플레이어를 가진 region 스레드에서 불립니다. 취소하면 수치가 바뀌지 않고, 새 수치는 바꿀 수 있습니다(Paper FoodLevelChangeEvent). | ○ | `setFoodLevel`·`setSaturation` |
 | `PlayerGameModeChangeEvent` | 게임 모드가 바뀌기 직전에 바꾸는 쪽 스레드(명령 등)에서 불립니다. 취소할 수 있습니다. | ○ |  |
 | `PlayerHandshakeEvent` | 로그인하려는 연결의 핸드셰이크를 받은 직후(버전과 포워딩 검사를 통과한 뒤, Login Start 전)에 연결의 네트워크 스레드에서 불립니다. 가상 호스트(hostname)별로 거르거나, 버전과 주소를 보고 미리 끊을 때 씁니다. 블로킹 작업은 하지 않습니다. 그 스레드의 다른 연결이 멈춥니다. | ○ | `kickMessage`·`disallow` |
@@ -264,13 +264,13 @@ Furnace 의 이벤트는 모두 361개입니다. 사용법은 [이벤트](api:ev
 | `BellResonateEvent` | 종이 울린 뒤 40틱 만에 근처 습격자(48칸 안)를 빛나게 하기 직전 그 블록의 region 스레드에서 불립니다(Bukkit BellResonateEvent). 취소는 없습니다. resonated 에서 빼면 그 습격자는 빛나지 않습니다(고칠 수 있는 목록). |  |  |
 | `BellRevealRaiderEvent` | 종이 울려 습격자 하나를 빛나게 하기 직전(습격자마다) 그 블록의 region 스레드에서 불립니다(Paper BellRevealRaiderEvent). 취소하면 그 습격자만 빛나지 않습니다. | ○ |  |
 | `BellRingEvent` | 종이 울리기 직전(플레이어가 치거나 투사체가 맞거나 레드스톤 신호를 받을 때) 그 블록의 region 스레드에서 불립니다(Bukkit/Paper BellRingEvent). 취소하면 울리지 않습니다(소리·흔들림·통계 없음). entity 는 울린 쪽(없으면 null). | ○ |  |
-| `BlockBreakBlockEvent` | 유체(물)가 흘러들거나 피스톤이 밀어 블록이 부서질 때, 드롭이 정해진 뒤 월드에 놓기 전에 그 칸 region 스레드에서 불립니다 (Paper BlockBreakBlockEvent). 취소는 없습니다. 드롭 목록과 경험치를 처리기가 바꿀 수 있고, 바뀐 값대로 떨어집니다. |  | `setExpToDrop` |
-| `BlockBreakEvent` | 플레이어가 블록을 부수기 직전에 그 블록을 소유한 region 스레드에서 불립니다. 그 자리에서 월드를 안전하게 볼 수 있습니다. 취소하면 블록이 돌아옵니다. | ○ | `setDropItems`·`setExpToDrop` |
+| `BlockBreakBlockEvent` | 유체(물)가 흘러들거나 피스톤이 밀어 블록이 부서질 때, 드롭이 정해진 뒤 월드에 놓기 전에 그 칸 region 스레드에서 불립니다 (Paper BlockBreakBlockEvent). 취소는 없습니다. 드롭 목록과 경험치를 처리기가 바꿀 수 있고, 바뀐 값대로 떨어집니다. |  | `setExperience` |
+| `BlockBreakEvent` | 플레이어가 블록을 부수기 직전에 그 블록을 소유한 region 스레드에서 불립니다. 그 자리에서 월드를 안전하게 볼 수 있습니다. 취소하면 블록이 돌아옵니다. | ○ | `setDropItems`·`setExperience` |
 | `BlockBurnEvent` | 불이 옆 블록을 태워 없애거나 불로 바꾸기 직전에 불의 region 스레드에서 불립니다. 취소하면 그 블록은 타지 않습니다(TNT 도 점화되지 않습니다). | ○ |  |
 | `BlockCauldronLevelChangeEvent` | 가마솥의 내용물(물·가루눈·용암 양이나 종류)이 바뀌기 직전에 그 블록의 region 스레드에서 불립니다(Bukkit CauldronLevelChangeEvent). | ○ | `setNewData` |
 | `BlockDamageAbortEvent` | 플레이어가 블록 부수기를 도중에 그만뒀을 때 그 칸 region 스레드에서 불립니다(Bukkit BlockDamageAbortEvent). 취소할 수 없습니다. |  |  |
 | `BlockDamageEvent` | 플레이어가 블록을 부수기 시작할 때(생존 모드), 부수는 속도를 정한 뒤 그 칸 region 스레드에서 불립니다(Bukkit BlockDamageEvent). 취소하면 부수기가 시작되지 않습니다. instaBreak 는 한 번에 부술 수 있는가이고, 처리기가 켜면 바로 부숩니다. | ○ | `setInstaBreak` |
-| `BlockDestroyEvent` | 블록이 "부서져" 사라지기 직전(바닐라 Level#destroyBlock 을 타는 모든 길 — 선인장·사탕수수가 받침을 잃을 때, 물이 덮칠 때, 엔티티가 부술 때, /setblock … destroy, 플러그인 destroyBlock 등). 플레이어가 손으로 부수는 것은 BlockBreakEvent 다. | ○ | `setEffectData`·`setPlayEffect`·`setWillDrop`·`setExpToDrop` |
+| `BlockDestroyEvent` | 블록이 "부서져" 사라지기 직전(바닐라 Level#destroyBlock 을 타는 모든 길 — 선인장·사탕수수가 받침을 잃을 때, 물이 덮칠 때, 엔티티가 부술 때, /setblock … destroy, 플러그인 destroyBlock 등). 플레이어가 손으로 부수는 것은 BlockBreakEvent 다. | ○ | `setEffectData`·`setPlayEffect`·`setWillDrop`·`setExperience` |
 | `BlockDispenseArmorEvent` | 발사기가 앞 칸 생물에게 갑옷(장착 아이템)을 입히기 직전, 입을 생물을 고른 뒤 그 칸 region 스레드에서 불립니다(Bukkit BlockDispenseArmorEvent). 취소하면 입히지 않고 아이템을 앞으로 던집니다. | ○ | `setItem` |
 | `BlockDispenseEvent` | 발사기가 아이템을 앞으로 던질 때, 아이템 개체를 만든 뒤 놓기 전에 그 칸 region 스레드에서 불립니다(Bukkit BlockDispenseEvent, 기본 던지기 동작). 취소하면 던지지 않고 아이템도 그대로입니다. 아이템 종류를 바꾸면 바뀐 아이템의 발사 동작이 대신 돕니다. | ○ | `setItem`·`setVelocity` |
 | `BlockDropItemEvent` | 플레이어가 블록을 부수고 떨어질 아이템이 정해진 뒤(월드에 들어가기 전) 그 블록의 region 스레드에서 불립니다. 취소하면 아무것도 떨구지 않습니다. items 에서 빼면 그 아이템은 안 떨어집니다. BlockBreakEvent#setDropItems(false) 면 부르지 않습니다. | ○ |  |
@@ -301,6 +301,17 @@ Furnace 의 이벤트는 모두 361개입니다. 사용법은 [이벤트](api:ev
 | `TargetHitEvent` | 투사체가 과녁 블록에 맞아 신호를 정한 뒤 켜기 앞에 그 블록의 region 스레드에서 불립니다(Paper TargetHitEvent). 취소하면 신호도 발전 과제·통계도 없습니다. 신호 세기(1~15)를 바꾸면 그 세기로 켜집니다. | ○ | `setSignalStrength` |
 | `TrialSpawnerStateChangeEvent` | 시련 생성기 블록의 상태가 바뀐 직후 블록의 region 스레드에서 불립니다. 알림용이라 취소할 수 없습니다. |  |  |
 | `VaultStateChangeEvent` | 금고(Vault·불길한 Vault) 블록의 상태가 바뀐 직후 블록의 region 스레드에서 불립니다. 알림용이라 취소할 수 없습니다. |  |  |
+| `BlockBreakProgressUpdateEvent` | 블록을 부수는 금이 바뀔 때 region 스레드에서 불립니다. |  |  |
+| `BlockCanBuildEvent` | 블록을 놓을 수 있는지 서버가 판정한 뒤에 불립니다. |  | `setBuildable` |
+| `BlockDispenseLootEvent` | 금고·시련 생성기가 보상을 내기 직전에 불립니다. 취소해도 금고에 넣은 열쇠는 이미 쓰였습니다. | ○ | `setLoot` |
+| `BlockReceiveGameEvent` | 스컬크 감지체 등이 진동을 받기 직전에 불립니다. | ○ |  |
+| `BlockShearEntityEvent` | 발사기의 가위가 동물을 깎기 직전에 불립니다. | ○ | `setDrops` |
+| `FluidLevelChangeEvent` | 흐르는 액체의 양이 바뀌기 직전에 불립니다. | ○ | `setNewData` |
+| `PlayerShearBlockEvent` | 플레이어가 벌집·호박을 가위로 깎기 직전에 불립니다. | ○ | `setDrops` |
+| `SculkBloomEvent` | 스컬크가 퍼질 덩어리를 새로 만들기 직전에 불립니다. | ○ | `setCharge` |
+| `SpongeAbsorbEvent` | 스펀지가 물을 빨아들이기 직전에 불립니다. | ○ | `setBlocks` |
+| `TntPrimeEvent` | TNT 에 불이 붙기 직전에 불립니다. | ○ |  |
+| `VaultDisplayItemEvent` | 금고의 전시 아이템을 바꾸기 직전에 불립니다. | ○ | `setItem` |
 
 ## 인벤토리 이벤트
 
@@ -328,6 +339,11 @@ Furnace 의 이벤트는 모두 361개입니다. 사용법은 [이벤트](api:ev
 | `PrepareItemCraftEvent` | 제작 격자가 바뀌어 결과 칸을 새로 정하기 직전(작업대, 인벤토리 2×2)에 메뉴를 처리하는 스레드에서 불립니다. 맞는 레시피가 없어도 불립니다(결과 EMPTY). inventory() 는 바뀐 격자를 포함한 창 스냅샷입니다(결과 칸은 아직 이전 값). |  | `setResult` |
 | `PrepareItemEnchantEvent` | 마법 부여대의 제안 세 가지를 정한 뒤 클라이언트에 보내기 직전에 메뉴를 처리하는 스레드에서 불립니다. offers() 는 칸 0~2 의 제안입니다(제안이 없으면 null). 목록 안에서 바꾸면 그대로 보입니다. 취소하면 세 칸 모두 제안이 없습니다. | ○ |  |
 | `TradeSelectEvent` | 거래 창에서 플레이어가 왼쪽 목록의 다른 거래를 눌렀을 때(Bukkit TradeSelectEvent). 서버가 재료를 지불 칸으로 옮기기 전에 불립니다. index 가 새로 고른 거래 번호이고, 창(inventory)의 selectedIndex 는 아직 이전 번호입니다. | ○ |  |
+| `FurnaceExtractEvent` | 화로에서 결과를 꺼내 경험치를 줄 때 불립니다. |  | `setExperience` |
+| `HopperInventorySearchEvent` | 깔때기가 옮길 상대 용기를 찾은 뒤에 불립니다. |  | `useMenu`·`useNone` |
+| `InventoryCreativeEvent` | 크리에이티브 플레이어가 칸을 바꾸기 직전에 불립니다. | ○ | `setItem` |
+| `PrepareResultEvent` | 작업대류 창의 결과 칸이 정해질 때 불립니다. |  | `setResult` |
+| `SmithItemEvent` | 대장장이 작업대에서 결과를 꺼내기 직전에 불립니다. | ○ |  |
 
 ## 월드와 청크 이벤트
 

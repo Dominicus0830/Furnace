@@ -65,6 +65,7 @@ public class GrindstoneMenu extends AbstractContainerMenu {
     public void slotsChanged(Container container) {
         super.slotsChanged(container);
         if (container == repairSlots) createResult();
+        firePrepareResult(owner, slots.get(2));
     }
 
     private void createResult() {

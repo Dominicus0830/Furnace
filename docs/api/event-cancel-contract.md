@@ -122,6 +122,11 @@
 | `PlayerShearBlockEvent` | `SERVER_DRIVEN` | - | 가위로 깎는 호박·벌집(블록·아이템·가위 내구도 그대로) |
 | `BlockReceiveGameEvent` | `SERVER_DRIVEN` | - | 진동을 받는 것(취소하면 감지체·워든이 반응하지 않는다) |
 | `SculkBloomEvent` | `SERVER_DRIVEN` | - | 스컬크 촉매의 새 덩어리(취소하면 안 생긴다) |
+| `TntPrimeEvent` | `SERVER_DRIVEN` | - | TNT 점화(취소하면 TNT 블록이 남는다) |
+| `BlockDispenseLootEvent` | `SERVER_DRIVEN` | - | 보상을 내지 않는다(금고에 넣은 열쇠는 이미 쓰였다) |
+| `VaultDisplayItemEvent` | `SERVER_DRIVEN` | - | 금고의 전시 아이템을 바꾸지 않는다 |
+| `BlockShearEntityEvent` | `SERVER_DRIVEN` | - | 그 동물을 깎지 않고 다음 동물을 본다 |
+| `FluidLevelChangeEvent` | `SERVER_DRIVEN` | - | 액체가 그대로이고 그 틱에는 퍼지지 않는다 |
 | `SignChangeEvent` | `SERVER_DRIVEN` | - | 표지판 글(취소하면 그대로) |
 | `EntityCompostItemEvent` | `SERVER_DRIVEN` | - | 퇴비 아이템, 퇴비통 단계 |
 | `PlayerBedEnterEvent` | `SERVER_DRIVEN` | - | 잠자기, 침대 점유. (리스폰 지점은 바닐라처럼 이벤트 앞 단계에서 이미 정해진다. Paper 처럼 못 자는 이유(`result`)가 있어도 불리고, `useBed` ALLOW 는 그 이유를 무시하고 잠든다) |

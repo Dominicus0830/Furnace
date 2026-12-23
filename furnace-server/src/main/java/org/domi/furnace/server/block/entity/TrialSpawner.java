@@ -416,6 +416,8 @@ public final class TrialSpawner {
     void ejectReward(ChunkLevel level, Pos pos, String lootTable) {
         List<ItemStack> items = level.lootItems(lootTable, null, null, 0.0F, 0L, null);
         if (items.isEmpty()) return;
+        items = level.gameEvents().blockDispenseLoot(level.dimension(), pos, null, items);   // Paper BlockDispenseLootEvent
+        if (items == null) return;
         for (ItemStack item : items) {
             org.domi.furnace.server.block.types.CrafterBlock.spawnItem(level, item, 2, Dir.UP, pos.x() + 0.5, pos.y() + 1.2, pos.z() + 0.5);
         }

@@ -141,11 +141,15 @@ public final class FluidTicker {
             int delay = spreadDelay(level, pos, state, newFluid, water);
             if (Fluids.isEmpty(newFluid)) {
                 state = newFluid;
-                level.setBlock(pos, B.defaultState("minecraft:air"), 3);
+                int air = level.gameEvents().fluidLevelChange(level.dimension(), pos, B.defaultState("minecraft:air"));
+                if (air < 0) return;
+                level.setBlock(pos, air, 3);
             } else if (newFluid != state) {
                 state = newFluid;
                 int bs = Fluids.createLegacyBlock(newFluid);
-                level.setBlock(pos, bs, 2);
+                int next = level.gameEvents().fluidLevelChange(level.dimension(), pos, bs);
+                if (next < 0) return;
+                level.setBlock(pos, next, 2);
                 level.scheduleFluidTick(pos, Fluids.type(newFluid), delay);
                 level.updateNeighborsAt(pos, B.block(bs));
             }

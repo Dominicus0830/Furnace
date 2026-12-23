@@ -51,15 +51,17 @@ public class Bogged extends AbstractSkeleton {
     }
 
     /** Bogged.shear(source)(cjn): 소리 → 깎기 전리품(shearing/bogged, 버섯 2개)을 몸 높이에서 떨어뜨림 → 깎임. */
-    public void shear(String source) {
+    public void shear(String source) { shear(source, defaultDrops()); }
+
+    void shear(String source, java.util.List<ItemStack> drops) {
         level.playSound(null, x(), y(), z(), "entity.bogged.shear", source, 1.0F, 1.0F);
-        spawnShearedMushrooms();
+        for (ItemStack s : drops) spawnAtLocation(s, bbHeight());
         setSheared(true);
     }
 
-    /** spawnShearedMushrooms: 표 shearing/bogged(origin=위치, this_entity=나, 난수는 표의 random_sequence). */
-    private void spawnShearedMushrooms() {
-        for (ItemStack s : level.giftLoot("minecraft:shearing/bogged", lootEntity(), x(), y(), z())) spawnAtLocation(s, bbHeight());
+    /** defaultDrops: 표 shearing/bogged(origin=위치, this_entity=나, 난수는 표의 random_sequence). */
+    java.util.List<ItemStack> defaultDrops() {
+        return level.giftLoot("minecraft:shearing/bogged", lootEntity(), x(), y(), z());
     }
 
     @Override protected void prepareArrow(Arrow arrow) { arrow.addEffect(new MobEffectInstance(MobEffect.POISON, 100)); }

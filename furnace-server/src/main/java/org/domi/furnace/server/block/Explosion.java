@@ -824,6 +824,10 @@ public final class Explosion {
                 int state = level.getBlockState(pos);
                 if (BlockInfo.get().isAir(state)) continue;
                 BlockBehavior b = BlockBehaviors.at(level, pos, state);
+                if (b instanceof org.domi.furnace.server.block.types.TntBlock && !org.domi.furnace.server.block.types.TntBlock.allow(level, pos, "EXPLOSION", source, null)) {
+                    level.sendBlockUpdated(pos);   // 클라이언트는 폭발 패킷으로 이미 지웠다
+                    continue;
+                }
                 if (b.dropFromExplosion() && !interactionTriggerOnly()) {
                     Object be = level.getBlockEntity(pos);
                     Float rad = yield < 1.0F ? 1.0F / yield : null;   // Paper BlockBehaviour.onExplosionHit: yield < 1 일 때만 EXPLOSION_RADIUS = 1/yield
