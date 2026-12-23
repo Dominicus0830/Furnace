@@ -82,10 +82,26 @@ public final class CompatInventories {
                 return new CraftEnchantmentView(p, new CraftInventoryEnchanting(cells), title, cursor, extras.offers());
             }
             case BREWING -> {
-                return new CraftInventoryView(p, new CraftInventoryBrewer(cells, () -> null), type, title, cursor);
+                return new org.bukkit.craftbukkit.inventory.view.CraftBrewingStandView(p, new CraftInventoryBrewer(cells, () -> null), title, cursor);
             }
             case FURNACE, BLAST_FURNACE, SMOKER -> {
-                return new CraftInventoryView(p, new CraftInventoryFurnace(cells, type, BlockInventories.cookingKind(type), () -> null), type, title, cursor);
+                return new org.bukkit.craftbukkit.inventory.view.CraftFurnaceView(p,
+                        new CraftInventoryFurnace(cells, type, BlockInventories.cookingKind(type), () -> null), type, title, cursor);
+            }
+            case BEACON -> {
+                return new org.bukkit.craftbukkit.inventory.view.CraftBeaconView(p, new org.bukkit.craftbukkit.inventory.CraftInventoryBeacon(cells), title, cursor);
+            }
+            case LECTERN -> {
+                return new org.bukkit.craftbukkit.inventory.view.CraftLecternView(p, new org.bukkit.craftbukkit.inventory.CraftInventoryLectern(cells), title, cursor);
+            }
+            case CRAFTER -> {
+                return new org.bukkit.craftbukkit.inventory.view.CraftCrafterView(p, new org.bukkit.craftbukkit.inventory.CraftInventoryCrafter(cells), title, cursor);
+            }
+            case LOOM -> {
+                return new org.bukkit.craftbukkit.inventory.view.CraftLoomView(p, new org.bukkit.craftbukkit.inventory.CraftInventoryLoom(cells), title, cursor);
+            }
+            case STONECUTTER -> {
+                return new org.bukkit.craftbukkit.inventory.view.CraftStonecutterView(p, new org.bukkit.craftbukkit.inventory.CraftInventoryStonecutter(cells), title, cursor);
             }
             case GRINDSTONE -> {
                 return new CraftInventoryView(p, new org.bukkit.craftbukkit.inventory.CraftInventoryGrindstone(SnapshotInventory.slots(key, contents, top)), type, title, cursor);

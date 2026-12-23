@@ -51,6 +51,31 @@ public final class ShimPluginChestProbe {
             check(out, "view getContainer is the window container", view.getSlot(0).container, ChestMenu.class.getMethod("getContainer").invoke(view));
             p.closeInventory();
             server.tick(2);
+            // 서버가 연 창의 종류별 보기: getOpenInventory 와 NMS getBukkitView 가 같은 종류
+            var at = p.getLocation().add(1, 0, 0);
+            var spot = new org.domi.furnace.api.world.BlockPos(at.getBlockX(), at.getBlockY(), at.getBlockZ());
+            CraftPlayer viewer = p;
+            server.onRegion(spot, () -> {
+                at.getBlock().setType(Material.BREWING_STAND);
+                return null;
+            });
+            server.tick(2);
+            // 블록 창은 오른쪽 클릭(use_item_on)으로 연다
+            t.sendPacket(0x38, b -> {
+                Types.writeVarInt(b, 0);
+                b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
+                Types.writeVarInt(b, 1);
+                b.writeFloat(0.5F); b.writeFloat(1.0F); b.writeFloat(0.5F);
+                b.writeBoolean(false);
+                Types.writeVarInt(b, 1);
+            });
+            server.tick(3);
+            check(out, "server brewing view type", true, p.getOpenInventory() instanceof org.bukkit.inventory.view.BrewingStandView);
+            Object serverView = AbstractContainerMenu.class.getMethod("getBukkitView").invoke(FieldRedirects.get$Player$containerMenu(sp));
+            check(out, "server brewing NMS view", true, serverView instanceof org.bukkit.inventory.view.BrewingStandView);
+            check(out, "server brewing fuel", 0, ((org.bukkit.inventory.view.BrewingStandView) serverView).getFuelLevel());
+            p.closeInventory();
+            server.tick(2);
 
             t.close();
             server.tick(2);

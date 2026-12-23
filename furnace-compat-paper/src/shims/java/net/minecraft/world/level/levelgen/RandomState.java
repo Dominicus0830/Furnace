@@ -39,6 +39,9 @@ class RandomState {
     /** 이 상태를 가진 월드(호환 모듈 전용). Paper {@code create} 로 만든 객체는 만든 뒤 {@link #furnaceBindWorld} 로 묶는다. */
     public org.domi.furnace.api.world.World furnaceWorld() { return world; }
 
+    /** 바닐라 {@code sampler()} 와 같은 값(그 메서드는 전체 껍데기의 몸통 복사가 준다 — 호환 코드가 컴파일로 부를 자리). */
+    public net.minecraft.world.level.biome.Climate.Sampler furnaceSampler() { return sampler; }
+
     /** 호환 모듈 전용 — {@link org.domi.furnace.compat.nms.NmsRandomStates} 가 Paper 생성자로 만든 상태에 월드를 묶는다. */
     public void furnaceBindWorld(org.domi.furnace.api.world.World world) { this.world = world; }
 }

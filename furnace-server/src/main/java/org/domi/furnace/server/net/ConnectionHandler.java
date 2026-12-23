@@ -121,6 +121,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     // 패킷 속도 제한(Paper packet-limiter 대응): 단계마다 토큰 버킷(기본 버스트 400개, 초당 200개 회복, ConnectionLimits). 초과 시 킥.
     // 단계가 바뀔 때 그 단계의 버킷으로 바꾼다. null 이면 이 단계는 제한 없음.
     private TokenBucket packetBucket;
+    private final UseLimiter useLimiter = new UseLimiter();
     // server.properties rate-limit(바닐라 RateKickingConnection): 초당 평균 수신 패킷 수. 0 이면 없음.
     private ReceiveRateWatch rateWatch;
     private io.netty.util.concurrent.ScheduledFuture<?> rateTick;
@@ -3092,7 +3093,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     break;
                 }
                 Player actor = player;
-                if (actor != null) { actor.resetLastActionTime(); handleUseItemOn(ctx, actor, hand, bp, face, cx, cy, cz, inside, seq); }
+                if (actor == null || !acceptsUse(actor)) break;
+                actor.resetLastActionTime();
+                handleUseItemOn(ctx, actor, hand, bp, face, cx, cy, cz, inside, seq);
             }
             case PacketIds.PLAY_SERVERBOUND_SIGN_UPDATE -> { // sign_update: pos, 앞면인가, 줄 4개(각 384자)
                 touchLastAction();
@@ -3104,7 +3107,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (actor != null) handleSignUpdate(actor, bp, front, lines);
             }
             case PacketIds.PLAY_SERVERBOUND_USE_ITEM -> { // Use Item: hand, sequence, yRot, xRot
-                touchLastAction();
                 int hand = Types.readVarInt(frame);
                 int seq = Types.readVarInt(frame);
                 float yRot = frame.readFloat(), xRot = frame.readFloat();
@@ -3117,7 +3119,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     break;
                 }
                 Player actor = player;
-                if (actor != null) onLine(actor, region -> region.handleUseItem(actor, hand, seq, yRot, xRot));   // 손의 아이템을 쓴다 — 인벤토리 줄(A04)
+                if (actor == null || !acceptsUse(actor)) break;
+                actor.resetLastActionTime();
+                onLine(actor, region -> region.handleUseItem(actor, hand, seq, yRot, xRot));   // 손의 아이템을 쓴다 — 인벤토리 줄(A04)
             }
             case PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK -> { // Container Click: containerId, stateId, slotNum, button, clickType, changedSlots, carried
                 touchLastAction();
@@ -3325,6 +3329,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** 바닐라 ServerPlayer.resetLastActionTime — player-idle-timeout 의 기준. 이동 패킷은 갱신하지 않는다. */
+    /** Paper handleUseItem·handleUseItemOn 의 머리: 죽었거나 자는 플레이어의 요청과 너무 잦은 요청은 블록 확인(ack)도 하지 않고 버린다. */
+    private boolean acceptsUse(Player p) {
+        return !p.vitals().isDeadOrDying() && !p.isSleeping() && useLimiter.allow(System.currentTimeMillis(), limits().useWindowMs());
+    }
+
     private void touchLastAction() {
         Player p = player;
         if (p != null) p.resetLastActionTime();

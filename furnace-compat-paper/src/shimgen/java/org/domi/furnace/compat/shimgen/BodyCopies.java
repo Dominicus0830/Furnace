@@ -75,13 +75,13 @@ final class BodyCopies {
     static final String VANILLA_JAR_PROP = "furnace.copies.vanillaJar";
     /**
      * 몸통을 바닐라 jar 에서 읽는 꾸러미(2026-12-05 완화 — 서버 몸통이 바닐라와 다르면 바닐라 동작을 옮겨도 된다).
-     * 모양 격자(VoxelShape·Shapes·DiscreteVoxelShape …): Paper 판은 moonrise 충돌 라이브러리(ca/spottedleaf — shim 세계 밖)에 묶여 몸통을 옮길 수 없다.
-     * 클래스 단위로 통째 바닐라 몸통이라 한 클래스 안에서 Paper·바닐라 몸통이 섞이지 않는다(Paper 만의 캐시 필드는 쓰지 않는다 — 그 필드를 읽는 Paper 만의 메서드는 껍데기로 남는다).
+     * 클래스 단위로 통째 바닐라 몸통이라 한 클래스 안에서 Paper·바닐라 몸통이 섞이지 않는다. 모양 격자(phys/shapes)는 12-23 부터 여기 없다 —
+     * Paper 판이 기대는 충돌 계산(CollisionUtil 과 캐시 레코드)을 {@link #PAPER_PURE} 로 함께 옮겨 Paper 몸통 그대로 돈다.
      * "/" 로 끝나면 꾸러미, 아니면 그 클래스와 안쪽 클래스($).
      * GameEvent: Paper 는 등록을 PaperRegistryListenerManager(플러그인 레지스트리 이벤트 — shim 세계 밖)로 돌리는 것만 다르다(멤버 같음). 듣는 플러그인이 없을 때
      * Paper 결과는 바닐라 Registry.registerForHolder 와 같다.
      */
-    static final List<String> VANILLA_BODIED = List.of("net/minecraft/world/phys/shapes/", "net/minecraft/world/level/gameevent/GameEvent");
+    static final List<String> VANILLA_BODIED = List.of("net/minecraft/world/level/gameevent/GameEvent");
     /** true 면 복사를 끈다(-PnoBodyCopies). */
     static final String OFF_PROP = "furnace.copies.off";
 
@@ -276,7 +276,7 @@ final class BodyCopies {
                 if (name.equals("<clinit>") || ServerVirtuals.staysShell(n, k)) continue;
                 Key key = new Key(n, name, k.substring(p));
                 // 열거형 생성자는 상수 만들기 전용(FullShells.enumSupport) — 상수 조각을 다 옮길 수 있는 열거형만 Paper 몸통으로
-                if (isEnum && name.equals("<init>") && !enumCtors.contains(key)) continue;
+                if (isEnum && name.equals("<init>") && !enumCtors.contains(key) && !handEnumCtor(m, key)) continue;
                 if (paperMethod(key) == null) continue;
                 String sub = overrideHole(key, acc);
                 if (sub != null) {
@@ -439,7 +439,12 @@ final class BodyCopies {
             "ca/spottedleaf/moonrise/common/misc/SingleUserAreaMap", "ca/spottedleaf/moonrise/common/misc/NearbyPlayers", "ca/spottedleaf/moonrise/common/misc/NearbyPlayers$NearbyMapType",
             "ca/spottedleaf/moonrise/common/misc/NearbyPlayers$TrackedChunk", "ca/spottedleaf/moonrise/common/misc/NearbyPlayers$TrackedPlayer",
             // 폭발이 칸마다 적어 두는 값(필드뿐)과, 청크 패킷 하나의 구역 배치 기록(배열과 쓰기·읽기뿐)
-            "ca/spottedleaf/moonrise/patches/collisions/ExplosionBlockCache", "com/destroystokyo/paper/antixray/ChunkPacketInfo");
+            "ca/spottedleaf/moonrise/patches/collisions/ExplosionBlockCache", "com/destroystokyo/paper/antixray/ChunkPacketInfo",
+            // 모양 격자의 합치기·견주기 계산과 모양마다 적어 두는 값(배열·레코드뿐, 레벨을 읽는 셋은 손 CollisionUtil 이 갖는다)
+            "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil", "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil$MergedVoxelCoordinateList",
+            "ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData", "ca/spottedleaf/moonrise/patches/collisions/shape/CachedToAABBs",
+            "ca/spottedleaf/moonrise/patches/collisions/shape/MergedORCache",
+            "ca/spottedleaf/moonrise/common/util/FlatBitsetUtil", "ca/spottedleaf/moonrise/common/util/MixinWorkarounds");
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 
@@ -913,6 +918,21 @@ final class BodyCopies {
             ctors.add(k.substring(6));
         }
         return ctors.isEmpty() ? null : ctors;
+    }
+
+    /**
+     * 손 열거형의 Paper 생성자(2026-12-23): 상수는 손 클래스가 스스로 만들고, Paper 생성자가 채우는 필드를 손 클래스가 모두 든다 — 상수를 리플렉션으로 더하는
+     * 플러그인만 부르므로 본문을 그대로 쓴다. 필드가 하나라도 없으면 그 필드를 읽는 몸통이 손 상수의 빈 값을 읽게 되니 옮기지 않는다.
+     */
+    private boolean handEnumCtor(Model m, Key k) {
+        MethodNode mn = m.hand ? paperMethod(k) : null;
+        if (mn == null) return false;
+        for (AbstractInsnNode in : mn.instructions) {
+            if (!(in instanceof FieldInsnNode fi) || fi.getOpcode() != Opcodes.PUTFIELD) continue;
+            String f = fi.name + ":" + fi.desc;
+            if (!m.fields.containsKey(f) || m.shellFields.contains(f)) return false;
+        }
+        return true;
     }
 
     /** 열거형 n 의 상수 몸통 클래스들(Paper 가 n 의 익명 하위로 만들고, 껍데기도 같은 상위로 있는 것). */

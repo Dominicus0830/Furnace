@@ -5,7 +5,7 @@ import java.lang.invoke.MethodType;
 
 /**
  * 모양 도우미(Mojang 이름 shim, N2b-6 · 모양 격자 2026-12-05) — 빈 모양·꽉 찬 블록 상수. 전체 껍데기 jar 가 실리면 상수는 바닐라 격자 모양이고
- * 연산(create·box·or·join …)은 생성기가 바닐라 jar 몸통을 이 클래스에 합친다(BodyCopies.VANILLA_BODIED). 축소 빌드는 상자 목록 모양 상수만.
+ * 연산(create·box·or·join …)은 생성기가 Paper jar 몸통을 이 클래스에 합친다. 축소 빌드는 상자 목록 모양 상수만.
  */
 public final class Shapes {
 
@@ -33,7 +33,7 @@ public final class Shapes {
     public static boolean furnaceIsFullBlock(VoxelShape shape) { return shape.furnaceIsFullBlock(); }
 
     /**
-     * 껍데기가 있을 때 바닐라 Shapes 정적 초기화와 같은 상수: BLOCK = 1×1×1 격자 칸 하나를 채운 CubeVoxelShape, EMPTY = 0×0×0 격자와 좌표 [0] 의
+     * 껍데기가 있을 때 Shapes 정적 초기화와 같은 상수: BLOCK = 1×1×1 격자 칸 하나를 채운 CubeVoxelShape, EMPTY = 0×0×0 격자와 좌표 [0] 의
      * ArrayVoxelShape. 격자 클래스는 전체 껍데기에만 있어(손 코드가 이름으로 짓지 못한다 — 틀은 생성자를 갖지 않는다) 같은 꾸러미 조회로 생성자를 부른다.
      */
     private static VoxelShape furnaceVanilla(boolean block) {

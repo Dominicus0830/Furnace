@@ -500,6 +500,9 @@ class net.minecraft.world.entity.animal.goat.Goat  owner=org.domi.furnace.compat
   removeHorns -> @hand write
   isLoweringHead:Z => client
   lowerHeadTick:I => client
+# 주인이 있는 엔티티: level() 은 Entity#level 을 다른 반환형으로 부르는 자리(바닐라는 컴파일러가 만든 다리 메서드)
+class net.minecraft.world.entity.OwnableEntity
+  getOwnerUUID
 # 앉은 자세(FancyNpcs 는 이벤트 없는 꼴로 부른다): Paper 처럼 한 인자 꼴은 EntityToggleSitEvent 를 내고, 두 인자 꼴은 고른다. 서버 엔티티가 하고 월드 밖은 기록·재생
 class net.minecraft.world.entity.TamableAnimal  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)

@@ -134,6 +134,9 @@ class PaperConfigImportTest {
                 author: 8192
                 page: 16384
                 title: 8192
+            spam-limiter:
+              incoming-packet-threshold: 150
+              tab-spam-limit: 500
             packet-limiter:
               kick-message: <red><lang:disconnect.exceeded_packet_rate>
               all-packets:
@@ -200,6 +203,7 @@ class PaperConfigImportTest {
         assertEquals("12000", r.toWrite().get("autosave-ticks"), "paper 는 default 라 bukkit.yml ticks-per.autosave 를 따른다");
         assertEquals("600", r.toWrite().get("chunk-eviction-grace-ticks"), "30s = 600틱");
         assertEquals("4000", r.toWrite().get("limits.item.display-name"));
+        assertEquals("150", r.toWrite().get("limits.use-window-ms"));
         // Paper 기본값과 같은 것은 옮기지 않고 DEFAULT 로만 남긴다
         assertFalse(r.toWrite().containsKey("limits.item.lore-line"));
         assertFalse(r.toWrite().containsKey("limits.item.book-page"));
@@ -208,7 +212,7 @@ class PaperConfigImportTest {
         assertTrue(has(r, Kind.DEFAULT, "paper-global.yml", "item-validation.lore-line"));
         assertTrue(has(r, Kind.DEFAULT, "paper-global.yml", "item-validation.book.page"));
         // 옮기지 않는 키는 쓰지 않는다
-        assertEquals(List.of("autosave-ticks", "bungeecord", "chunk-eviction-grace-ticks", "io-threads", "limits.item.display-name", "proxy-protocol"),
+        assertEquals(List.of("autosave-ticks", "bungeecord", "chunk-eviction-grace-ticks", "io-threads", "limits.item.display-name", "limits.use-window-ms", "proxy-protocol"),
                 r.toWrite().keySet().stream().sorted().toList());
     }
 

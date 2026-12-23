@@ -19,6 +19,62 @@ final class NbtBinary {
 
     private NbtBinary() {}
 
+    /** 길이가 정해진 종류의 몸통 바이트 수(끝 태그 0), 아니면 -1. */
+    private static int fixedSize(int id) {
+        return switch (id) {
+            case Tag.TAG_END -> 0;
+            case Tag.TAG_BYTE -> 1;
+            case Tag.TAG_SHORT -> 2;
+            case Tag.TAG_INT, Tag.TAG_FLOAT -> 4;
+            case Tag.TAG_LONG, Tag.TAG_DOUBLE -> 8;
+            default -> -1;
+        };
+    }
+
+    /** 바닐라 TagType#skip: 몸통 하나를 지나간다. 바이트는 세지 않고 리스트·묶음의 깊이만 센다. */
+    static void skip(int id, DataInput in, NbtAccounter acc) throws IOException {
+        int fixed = fixedSize(id);
+        if (fixed >= 0) {
+            if (fixed > 0) in.skipBytes(fixed);
+            return;
+        }
+        switch (id) {
+            case Tag.TAG_BYTE_ARRAY -> in.skipBytes(in.readInt());
+            case Tag.TAG_INT_ARRAY -> in.skipBytes(in.readInt() * 4);
+            case Tag.TAG_LONG_ARRAY -> in.skipBytes(in.readInt() * 8);
+            case Tag.TAG_STRING -> in.skipBytes(in.readUnsignedShort());
+            case Tag.TAG_LIST -> {
+                acc.pushDepth();
+                try {
+                    TagType<?> type = TagTypes.getType(in.readByte());
+                    type.skip(in, in.readInt(), acc);
+                } finally {
+                    acc.popDepth();
+                }
+            }
+            case Tag.TAG_COMPOUND -> {
+                acc.pushDepth();
+                try {
+                    byte type;
+                    while ((type = in.readByte()) != Tag.TAG_END) {
+                        in.skipBytes(in.readUnsignedShort());   // 키
+                        TagTypes.getType(type).skip(in, acc);
+                    }
+                } finally {
+                    acc.popDepth();
+                }
+            }
+            default -> throw new IOException("Invalid tag id: " + id);
+        }
+    }
+
+    /** 바닐라 TagType#skip(개수): 길이가 정해진 종류는 한 번에, 나머지는 하나씩. */
+    static void skip(int id, DataInput in, int count, NbtAccounter acc) throws IOException {
+        int fixed = fixedSize(id);
+        if (fixed > 0) in.skipBytes(fixed * count);
+        else if (fixed < 0) for (int i = 0; i < count; i++) skip(id, in, acc);
+    }
+
     static Tag load(int id, DataInput in, NbtAccounter acc) throws IOException {
         switch (id) {
             case Tag.TAG_END -> { acc.accountBytes(8); return EndTag.INSTANCE; }

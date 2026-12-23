@@ -118,7 +118,7 @@ public interface GameRegistries {
 
     /**
      * 월드젠 항목 하나의 JSON 글 — 서버 생성기가 장식·카버에 쓰는 내장 데이터 그대로(레지스트리 minecraft:worldgen/biome · configured_feature ·
-     * placed_feature · configured_carver · structure). 없는 항목·모르는 레지스트리면 empty. NMS 호환용(바이옴 생성 설정·배치 조건).
+     * placed_feature · configured_carver · structure · structure_set · processor_list · template_pool). 없는 항목·모르는 레지스트리면 empty. NMS 호환용(바이옴 생성 설정·배치 조건).
      */
     default java.util.Optional<String> worldgenJson(String registry, String id) { throw new UnsupportedOperationException("worldgenJson"); }
 

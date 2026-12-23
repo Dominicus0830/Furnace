@@ -138,6 +138,35 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
         return h;
     }
 
+    /** 만들 때만 — 값 없는 손잡이를 다음 번호로 넣는다. 서로를 가리키는 정의(구조물 조각 목록)를 읽을 때 먼저 모두 넣고 {@link #bind} 로 값을 채운다. */
+    final void reserve(ResourceLocation location) {
+        @SuppressWarnings("unchecked")
+        ResourceKey<T> k = ResourceKey.create((ResourceKey<Registry<T>>) (ResourceKey<?>) key, location);
+        @SuppressWarnings("unchecked")
+        Holder.Reference<T> h = Holder.Reference.createStandAlone((net.minecraft.core.HolderOwner<T>) ANY_OWNER, k);
+        byId.add(h);
+        byLocation.put(location, h);
+    }
+
+    /** 값을 나중에 채우는 손잡이의 주인: 채우기 전에는 바닐라처럼 묶이지 않은 손잡이로 보이고(밀도 함수가 이것을 묻는다), 쓰기는 다른 서버 손잡이처럼 어디서나 된다. */
+    private static final net.minecraft.core.HolderOwner<Object> ANY_OWNER = new AnyOwner();
+
+    private static final class AnyOwner implements net.minecraft.core.HolderOwner<Object> {
+        @Override
+        public boolean canSerializeIn(net.minecraft.core.HolderOwner<Object> owner) { return true; }
+
+        @Override
+        public String toString() { return "the server registries"; }
+    }
+
+    /** {@link #reserve} 로 넣은 자리에 값을 채운다(손잡이 객체는 그대로). */
+    final void bind(ResourceLocation location, T value) {
+        Holder.Reference<T> h = byLocation.get(location);
+        h.furnaceBind(value);
+        idOf.put(value, byId.indexOf(h));
+        holderOf.put(value, h);
+    }
+
     /**
      * 만들 때만 — 이미 만든 손잡이를 다음 번호로 넣는다(바이옴처럼 다른 shim 이 같은 손잡이 객체를 쥐고 있어야 할 때, 정체성 비교가 맞게).
      * 손잡이의 키는 이 레지스트리 키여야 한다.
