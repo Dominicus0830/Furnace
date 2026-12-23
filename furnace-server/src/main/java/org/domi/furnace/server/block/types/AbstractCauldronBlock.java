@@ -37,7 +37,7 @@ public abstract class AbstractCauldronBlock extends BlockBehavior {
 
     @Override
     public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        return interactions.get(stack).interact(state, level, pos, player, hand, stack);
+        return interactions.get(stack).interact(state, level, pos, player, hand, stack, hit.face());
     }
 
     public abstract boolean isFull(int state);
