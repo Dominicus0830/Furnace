@@ -1,0 +1,31 @@
+package org.bukkit.craftbukkit.inventory.view;
+
+import org.bukkit.craftbukkit.inventory.CraftInventoryView;
+import org.bukkit.entity.HumanEntity;
+import org.domi.furnace.compat.nms.NmsMenuCalls;
+
+/** CrafterMenu 의 창(Paper 와 같은 이름): 값은 창의 Paper 몸통이 읽고 쓴다. 플러그인이 만든 창의 {@code getBukkitView()} 가 만든다. */
+public class CraftCrafterView extends CraftInventoryView implements org.bukkit.inventory.view.CrafterView {
+
+    public CraftCrafterView(HumanEntity player, org.bukkit.inventory.CrafterInventory viewing, net.minecraft.world.inventory.CrafterMenu container) {
+        super(player, viewing, container);
+    }
+
+    @Override
+    public org.bukkit.inventory.CrafterInventory getTopInventory() { return (org.bukkit.inventory.CrafterInventory) super.getTopInventory(); }
+
+    @Override
+    public boolean isSlotDisabled(int slot) { if (getHandle().furnaceServerView()) return (boolean) NmsMenuCalls.call(getHandle(), "isSlotDisabled", int.class, slot);
+        return slot >= 0 && slot < 9 && getHandle().furnaceDataSlots().get(slot).get() == 1; }
+
+    @Override
+    public boolean isPowered() { if (getHandle().furnaceServerView()) return (boolean) NmsMenuCalls.call(getHandle(), "isPowered");
+        return getHandle().furnaceDataSlots().get(9).get() == 1; }
+
+    @Override
+    public void setSlotDisabled(int slot, boolean disabled) {
+        if (slot < 0 || slot >= 9) throw new IllegalArgumentException("Invalid slot index " + slot + " for Crafter");
+        if (getHandle().furnaceServerView()) NmsMenuCalls.call(getHandle(), "setSlotState", new Class<?>[] {int.class, boolean.class}, slot, disabled);
+        else NmsMenuCalls.setData(getHandle(), slot, disabled ? 1 : 0);
+    }
+}

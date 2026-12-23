@@ -54,6 +54,13 @@ public final class ShimPluginChestProbe {
 
             t.close();
             server.tick(2);
+            // NMS 컨테이너를 감싸는 Craft 인벤토리 생성자
+            var wrapped = new ShimPluginDrivenProbe.Box();
+            Class<?> beacon = Class.forName("org.bukkit.craftbukkit.inventory.CraftInventoryBeacon");
+            var beaconInventory = (org.bukkit.inventory.Inventory) beacon.getConstructor(net.minecraft.world.Container.class).newInstance(wrapped);
+            check(out, "beacon wrapper type", org.bukkit.event.inventory.InventoryType.BEACON, beaconInventory.getType());
+            check(out, "wrapper size is the container's", wrapped.items.length, beaconInventory.getSize());
+
             // 2) 플러그인이 만든 상자 창(9칸 상자 + 플레이어 36칸) — 새 플레이어로
             t = server.join("ChestMenu2");
             server.tick(3);
@@ -99,6 +106,13 @@ public final class ShimPluginChestProbe {
             var sent = t.received(org.domi.furnace.api.packet.PacketTypes.Clientbound.CONTAINER_SET_DATA);
             check(out, "furnace data sent", true, sent.stream().anyMatch(d -> d.containerId() == fid && d.id() == 2 && d.value() == 37));
             check(out, "furnace data only the changed slot", 1L, sent.stream().filter(d -> d.containerId() == fid).count());
+            // 플러그인이 만든 창의 getBukkitView: Paper 처럼 종류별 보기, 값은 창의 데이터 칸(화로 창은 Paper 도 화로 블록 엔티티로 형 변환해 독서대로 본다)
+            AbstractContainerMenu lectern = (AbstractContainerMenu) Class.forName("net.minecraft.world.inventory.LecternMenu")
+                    .getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class).newInstance(sp.nextContainerCounter(), sp.getInventory());
+            var lecternView = (org.bukkit.inventory.view.LecternView) AbstractContainerMenu.class.getMethod("getBukkitView").invoke(lectern);
+            lecternView.setPage(3);
+            check(out, "lectern view page", 3, lecternView.getPage());
+            check(out, "lectern view top", org.bukkit.event.inventory.InventoryType.LECTERN, lecternView.getTopInventory().getType());
             try {
                 java.lang.invoke.MethodHandles.privateLookupIn(AbstractContainerMenu.class, java.lang.invoke.MethodHandles.lookup())
                         .findVirtual(AbstractContainerMenu.class, "addDataSlot", java.lang.invoke.MethodType.methodType(

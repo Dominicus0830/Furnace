@@ -2289,6 +2289,7 @@ final class BodyCopies {
         }
         // 손 shim: 손으로 선언한 필드만(합치기는 인스턴스 필드를 더하지 않는다), 감싸개 클래스(ShimCtor) 는 연결 객체 필드 읽기만
         if (m.clientFields.contains(name + ":" + desc)) return;
+        if (LAZY_CACHES.contains(f.owner + "." + name)) return;   // 빈 값에서 처음 쓸 때 짜 넣는 캐시 — 감싸개 객체도 같은 처음 상태
         if (m.shimCtor && !m.frameCtorOnly) {
             if (op != Opcodes.GETFIELD || !m.linkedFields.contains(name + ":" + desc)) d.dead("instance field of a wrapper hand shim", f.owner + "." + name + ":" + desc);
         }
@@ -3068,6 +3069,14 @@ final class BodyCopies {
         mv.visitMaxs(Math.max(mn.maxStack, 3), mn.maxLocals);
         mv.visitEnd();
     }
+
+    /**
+     * 어느 생성자도 쓰지 않고 Paper 몸통의 "비었으면 짜 넣기" 만 쓰는 인스턴스 필드(2026-12-23): 감싸개 객체(ShimCtor)도 Paper 객체의 처음 상태와 같아
+     * 그 몸통을 그대로 돌릴 수 있다. 서버가 따로 바꾸는 상태는 여기 넣지 않는다.
+     */
+    private static final java.util.Set<String> LAZY_CACHES = java.util.Set.of(
+            "net/minecraft/world/level/block/CarvedPumpkinBlock.snowGolemBase", "net/minecraft/world/level/block/CarvedPumpkinBlock.snowGolemFull",
+            "net/minecraft/world/level/block/CarvedPumpkinBlock.ironGolemBase", "net/minecraft/world/level/block/CarvedPumpkinBlock.ironGolemFull");
 
     /**
      * 손 shim 의 늘 던지는 생성자: 새 블록·아이템 종류. Paper 도 서버가 뜬 뒤에는 얼린 레지스트리의 createIntrusiveHolder 에서 던지고, 손 생성자도 같은 호출 뒤

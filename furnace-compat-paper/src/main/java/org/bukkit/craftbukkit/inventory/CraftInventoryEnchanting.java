@@ -8,6 +8,11 @@ public class CraftInventoryEnchanting extends CraftInventory implements org.bukk
         super(handle, org.bukkit.event.inventory.InventoryType.ENCHANTING, () -> null);
     }
 
+    /** Paper: NMS 컨테이너를 감싼다(플러그인이 만든 창). */
+    public CraftInventoryEnchanting(net.minecraft.world.Container inventory) {
+        this(new org.domi.furnace.compat.nms.NmsContainerInventory(inventory));
+    }
+
     @Override
     public void setItem(ItemStack item) { setItem(0, item); }
 
