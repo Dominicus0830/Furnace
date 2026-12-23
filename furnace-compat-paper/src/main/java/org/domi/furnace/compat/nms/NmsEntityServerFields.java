@@ -221,6 +221,15 @@ public final class NmsEntityServerFields {
 
     public static void playerClientBrandName(net.minecraft.server.level.ServerPlayer self, String value) { NmsEntityFields.setNamed(self, "ServerPlayer#clientBrandName", value); }
 
+    /** Paper {@code EndCrystal.generatedByDragonFight}: 드래곤 싸움이 기둥에 놓은 수정인가. */
+    public static boolean endCrystalGeneratedByDragonFight(net.minecraft.world.entity.boss.enderdragon.EndCrystal self) {
+        return (Boolean) NmsEntityFields.named(self, "EndCrystal#generatedByDragonFight");
+    }
+
+    public static void endCrystalGeneratedByDragonFight(net.minecraft.world.entity.boss.enderdragon.EndCrystal self, boolean value) {
+        NmsEntityFields.setNamed(self, "EndCrystal#generatedByDragonFight", value);
+    }
+
     /** Paper {@code Entity.lastDamageCancelled}: 마지막 피해 이벤트가 취소됐나. */
     public static boolean entityLastDamageCancelled(net.minecraft.world.entity.Entity self) { return (Boolean) NmsEntityFields.named(self, "Entity#lastDamageCancelled"); }
 

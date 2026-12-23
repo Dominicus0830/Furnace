@@ -308,7 +308,7 @@ class net.minecraft.world.entity.boss.wither.WitherBoss  owner=org.domi.furnace.
   yRotOHeads:[F => org.domi.furnace.compat.nms.NmsEntityFields.witherBossYRotOHeads read=owner   # 서버 배열 그 자체
 class net.minecraft.world.entity.boss.enderdragon.EndCrystal  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   time:I => server read=owner write
-  generatedByDragonFight:Z => server read=owner write
+  generatedByDragonFight:Z => org.domi.furnace.compat.nms.NmsEntityServerFields.endCrystalGeneratedByDragonFight read=owner write
 class net.minecraft.world.entity.animal.TropicalFish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   isSchool:Z => server read=owner write
 class net.minecraft.world.entity.animal.Squid  owner=org.domi.furnace.compat.nms.NmsEntityOwner

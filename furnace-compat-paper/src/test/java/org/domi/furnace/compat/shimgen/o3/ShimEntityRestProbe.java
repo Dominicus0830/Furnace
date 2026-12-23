@@ -217,6 +217,14 @@ public final class ShimEntityRestProbe {
             item.discard();
             return null;
         });
+        Entity crystal = spawn(EntityType.END_CRYSTAL, 1.5, 1.5);
+        on(() -> {
+            check(out, "a placed crystal is not from the fight", false, get(crystal, "EndCrystal$generatedByDragonFight"));
+            set(crystal, "EndCrystal$generatedByDragonFight", true);
+            check(out, "the server crystal holds the mark", true, get(crystal, "EndCrystal$generatedByDragonFight"));
+            crystal.discard();
+            return null;
+        });
     }
 
     /** 이벤트 하나를 잠깐 듣는다. */

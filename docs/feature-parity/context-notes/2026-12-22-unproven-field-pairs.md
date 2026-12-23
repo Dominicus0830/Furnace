@@ -51,6 +51,7 @@
 | Entity pluginRemoved | Paper 는 `CraftEntity#remove`, 서버는 API `EntityState#remove` 가 씀(서로 다른 층) | 서버 `Entity.pluginRemoved`. 끈이 끊길 때·저장할 때 읽는 자리를 눈으로 견줬다. 플레이어는 늘 거짓 |
 | Mob·Boat leashData | 서버는 객체 하나가 아니라 붙잡은 쪽·못 이은 끈 두 칸 | [끈 정보 설계](../../compat/entity-attributes-leash-2026-12-22.md) |
 | Entity lastDamageCancelled | Paper 는 `CraftEventFactory` 와 `Explosion` 이 씀 | 서버는 피해 이벤트를 부르는 자리(`LivingEntity`·`PlayerVitals`·`Entity`)와 `Explosion` 이 쓴다. 뜻과 순서(피해 앞에서 지우고 뒤에 읽음)는 같음 |
+| EndCrystal generatedByDragonFight | Paper 는 지형 생성 `SpikeFeature` 도 씀 | 서버 지형 생성은 엔티티 객체 없이 저장 태그(`Paper.GeneratedByDragonFight`)로 적고 읽을 때 같은 필드가 된다 |
 | ServerPlayer clientBrandName | Paper 는 패킷 처리기가 씀 | 서버 `Player.clientBrand`. 연결 처리기가 같은 채널(`minecraft:brand`)에서 채운다 |
 | Entity chunkStatus·updatingSectionStatus·isHardColliding | 서버에 같은 칸이 없음 | 읽기만. 단계는 지금 청크에 묻고, 단단한 충돌은 Paper 와 같은 식으로 센다 |
 | Display cullingBoundingBox, ItemDisplay slot | 위치·크기와 아이템에서 늘 다시 나오는 값 | `NmsDisplays` 가 그때 만든다 |
