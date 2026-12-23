@@ -140,6 +140,26 @@ public final class ShimLevelRestProbe {
         part("light engine", () -> lightEngine(level));
         part("lookup", () -> at(server, level, 3, 3, () -> lookup(world, level)));
         part("region accessor", () -> at(server, level, 3, 3, () -> regionAccessor(world, level)));
+        server.loadChunk(125, 125);
+        check("two regions", true, server.internals().world().regionizer().ownerOf(3, 3) != server.internals().world().regionizer().ownerOf(125, 125));
+        part("whole world", () -> at(server, level, 3, 3, () -> wholeWorld(world)));
+        part("whole world on the global thread", () -> {
+            CompletableFuture<Void> done = new CompletableFuture<>();
+            var global = org.domi.furnace.api.Furnace.server().scheduler().global();
+            global.execute(() -> {
+                try (var access = global.openRegionAccess()) {   // Bukkit 동기 작업·명령이 여는 구간
+                    wholeWorld(world);
+                    done.complete(null);
+                } catch (Throwable t) {
+                    done.completeExceptionally(t);
+                }
+            });
+            for (int i = 0; i < 200 && !done.isDone(); i++) {
+                server.tick(1);
+                Thread.sleep(5);
+            }
+            done.get(10, TimeUnit.SECONDS);
+        });
         part("tree", () -> at(server, level, 4, 4, () -> tree(world)));
         part("portal", () -> at(server, level, 3, 3, () -> portal(level)));
     }
@@ -497,6 +517,17 @@ public final class ShimLevelRestProbe {
         }
         check("only once", true, twice);
         added.remove();
+    }
+
+    /** 월드 전체를 더하는 Bukkit 읽기는 어느 서버 스레드에서 불러도 바로 답한다(멀리 떨어진 region 이 따로 있어도). */
+    private static void wholeWorld(CraftWorld world) {
+        check("entities", world.getEntities().size(), world.getEntityCount());
+        check("chunks", true, world.getChunkCount() >= 0);
+        check("tickers", true, world.getTileEntityCount() >= 0 && world.getTickableTileEntityCount() >= 0);
+        check("no raids", List.of(), world.getRaids());
+        check("no raid", null, world.getRaid(1));
+        check("no raid near", null, world.locateNearestRaid(new Location(world, 2000, 70, 2000), 64));
+        world.sendGameEvent(null, org.bukkit.GameEvent.BLOCK_PLACE, new org.bukkit.util.Vector(2000, 70, 2000));
     }
 
     private static void tree(CraftWorld world) {

@@ -1327,7 +1327,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             @Override
             public <T> CompletableFuture<T> run(java.util.function.Function<OwnedInventory.Slots, T> op) {
                 // 그 칸을 가진 region 스레드면 곧바로(Bukkit 블록 인벤토리처럼 동기로 읽고 쓰는 호출자용) — 결과는 끝난 Future
-                if (((ThreadOwner) world.chunkScheduler(cp.x(), cp.z())).isOwnerThread()) {
+                if (world.ownsChunkOnCurrentThread(cp.x(), cp.z())) {
                     Region here = world.regionizer().ownerOf(cp.x(), cp.z());
                     if (here == null) return CompletableFuture.failedFuture(new IllegalStateException("the chunk is not loaded: " + cp));
                     try {
@@ -1477,7 +1477,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public CompletableFuture<org.domi.furnace.api.world.EntityCounts> entityCounts() {
         EntityTally total = new EntityTally();
-        List<CompletableFuture<Void>> fs = world.forEachRegion(r -> {
+        List<CompletableFuture<Void>> fs = world.forEachRegionOwnedNow(r -> {
             EntityTally local = new EntityTally();
             for (var e : r.level().entities().all()) if (!e.isRemoved()) local.add(e);
             for (var p : r.players().values()) if (!p.isDisconnected()) local.addPlayer();
@@ -1489,7 +1489,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public CompletableFuture<int[]> blockEntityCounts() {
         int[] sum = new int[3];
-        List<CompletableFuture<Void>> fs = world.forEachRegion(r -> {
+        List<CompletableFuture<Void>> fs = world.forEachRegionOwnedNow(r -> {
             int[] st = r.tickingChunkStats();
             int tickers = r.level().tickerCount();
             synchronized (sum) { sum[0] += st[0]; sum[1] += st[1]; sum[2] += tickers; }
@@ -1523,7 +1523,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
      */
     private <T> CompletableFuture<T> onBlock(BlockPos pos, java.util.function.BiFunction<Region, Pos, T> task, T notLoaded) {
         ChunkPos cp = new ChunkPos(pos.chunkX(), pos.chunkZ());
-        if (((ThreadOwner) world.chunkScheduler(cp.x(), cp.z())).isOwnerThread()) {
+        if (world.ownsChunkOnCurrentThread(cp.x(), cp.z())) {
             Region r = world.regionizer().ownerOf(cp.x(), cp.z());
             try {
                 return RegionFuture.wrap(CompletableFuture.completedFuture(r != null && r.chunkLoaded(cp) ? task.apply(r, new Pos(pos.x(), pos.y(), pos.z())) : notLoaded));
@@ -1586,7 +1586,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public CompletableFuture<List<org.domi.furnace.api.world.RaidInfo>> raids() {
         List<org.domi.furnace.api.world.RaidInfo> all = java.util.Collections.synchronizedList(new ArrayList<>());
-        List<CompletableFuture<Void>> fs = world.forEachRegion(r -> {
+        List<CompletableFuture<Void>> fs = world.forEachRegionOwnedNow(r -> {
             for (var raid : r.level().raids().all().values()) if (raid.isActive() && !raid.isStopped()) all.add(toApi(raid));
         });
         return RegionFuture.wrap(CompletableFuture.allOf(fs.toArray(new CompletableFuture[0])).thenApply(v -> {
@@ -1607,7 +1607,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public CompletableFuture<List<org.domi.furnace.api.world.RaidInfo>> allRaids() {
         List<org.domi.furnace.api.world.RaidInfo> all = java.util.Collections.synchronizedList(new ArrayList<>());
-        List<CompletableFuture<Void>> fs = world.forEachRegion(r -> {
+        List<CompletableFuture<Void>> fs = world.forEachRegionOwnedNow(r -> {
             for (var raid : r.level().raids().all().values()) all.add(toApi(raid));
         });
         return RegionFuture.wrap(CompletableFuture.allOf(fs.toArray(new CompletableFuture[0])).thenApply(v -> {
@@ -1628,7 +1628,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public CompletableFuture<Boolean> stopRaid(int id) {
         java.util.concurrent.atomic.AtomicBoolean found = new java.util.concurrent.atomic.AtomicBoolean();
-        List<CompletableFuture<Void>> fs = world.forEachRegion(r -> {
+        List<CompletableFuture<Void>> fs = world.forEachRegionOwnedNow(r -> {
             var raid = r.level().raids().get(id);
             if (raid != null && !raid.isStopped()) {
                 raid.stop();
@@ -1687,7 +1687,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return hinted.thenCompose(found -> {
             if (found) return CompletableFuture.completedFuture(true);
             java.util.concurrent.atomic.AtomicBoolean any = new java.util.concurrent.atomic.AtomicBoolean();
-            List<CompletableFuture<Void>> fs = world.forEachRegion(r -> {
+            List<CompletableFuture<Void>> fs = world.forEachRegionOwnedNow(r -> {
                 var raid = r.level().raids().get(id);
                 if (raid != null) {
                     edit.accept(new RaidAccessImpl(raid, this::toApi));

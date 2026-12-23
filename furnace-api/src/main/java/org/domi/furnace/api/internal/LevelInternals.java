@@ -75,6 +75,12 @@ public interface LevelInternals {
     /** 그 월드의 비·천둥을 바꾼다(null 이면 그대로). cause 는 날씨 이벤트에 실을 까닭(WeatherChangeEvent.Cause 이름). */
     void changeWeather(World world, Boolean raining, Boolean thundering, String cause);
 
+    /**
+     * 그 월드의 region 을 모두 이 스레드가 갖게 한다(빌림 — 바쁜 region 은 틱이 끝나기를 기다린다). 월드 전체를 더해 바로 돌려주는 Bukkit 읽기용.
+     * 비동기 스레드처럼 region 을 가질 수 없는 곳이면 거짓(그 스레드는 Future 를 기다릴 수 있다).
+     */
+    boolean claimWorld(World world);
+
     /** 마지막으로 저장한 드래곤 전투 값(바닐라 EndDragonFight.Data 의 NBT). 전투가 없는 월드면 null. */
     NbtCompound savedDragonFight(World world);
 }

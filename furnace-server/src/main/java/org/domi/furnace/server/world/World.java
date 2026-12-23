@@ -599,6 +599,11 @@ public final class World {
         return regionizer.forEachRegion(task);
     }
 
+    /** {@link #forEachRegion} 과 같되 이 스레드가 이미 가진 region 은 그 자리에서 돌린다(부른 쪽이 기다려야 하는 읽기). */
+    public List<CompletableFuture<Void>> forEachRegionOwnedNow(java.util.function.Consumer<Region> task) {
+        return regionizer.forEachRegionOwnedNow(task);
+    }
+
     /** 그 청크 주인 region 에서 도는 스케줄러(플러그인 region 스케줄러). */
     public org.domi.furnace.api.sched.TaskScheduler chunkScheduler(int cx, int cz) { return new ChunkScheduler(cx, cz); }
 

@@ -231,4 +231,7 @@ final class LevelInternalsImpl implements LevelInternals {
         var d = world(world).savedDragonFight();
         return d == null ? null : ApiNbt.toApi(d);
     }
+
+    @Override
+    public boolean claimWorld(World world) { return org.domi.furnace.server.world.RegionBorrow.claimAll(world(world)); }
 }
