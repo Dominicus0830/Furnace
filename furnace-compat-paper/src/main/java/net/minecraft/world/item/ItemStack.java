@@ -96,6 +96,8 @@ public final class ItemStack {
     private net.minecraft.world.item.component.CustomData liveCustom;
     private String liveCustomRaw;
     private String liveCustomEnc;
+    /** liveCustomEnc 를 만들 때의 내용(사본) — 안 바뀌었으면 SNBT 를 다시 쓰지 않고 안다. */
+    private net.minecraft.nbt.CompoundTag liveCustomSeen;
     private boolean syncingCustom;
     /** 접속한 플레이어의 손 칸에 묶인 보기면 값이 있다({@link #liveHand}) — 바꾸면 그 칸에 되쓴다. */
     private LiveSlot live;
@@ -504,6 +506,7 @@ public final class ItemStack {
         liveCustom = created;
         liveCustomRaw = raw;
         liveCustomEnc = k.toFurnace(created);
+        liveCustomSeen = created.copyTag();
         return created;
     }
 
@@ -512,8 +515,10 @@ public final class ItemStack {
     private void syncLiveCustom() {
         var c = liveCustom;
         if (c == null || syncingCustom || this == EMPTY) return;
+        if (c.getUnsafe().equals(liveCustomSeen)) return;
         var k = (net.minecraft.core.component.DataComponents.Type<String, net.minecraft.world.item.component.CustomData>) net.minecraft.core.component.DataComponents.CUSTOM_DATA;
         String enc = k.toFurnace(c);
+        liveCustomSeen = c.copyTag();
         if (enc.equals(liveCustomEnc)) return;
         syncingCustom = true;
         try {

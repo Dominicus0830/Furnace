@@ -1561,9 +1561,13 @@ public final class CraftServer implements Server {
         com.google.common.base.Preconditions.checkArgument(result != null, "ItemStack cannot be null");
         List<org.bukkit.inventory.Recipe> out = new ArrayList<>();
         var registry = recipes();
+        // 결과 종류가 다르면 isSimilar 가 거짓이다 — Bukkit 레시피를 만들기 전에 거른다(옛 이름 Material 은 거르지 않는다)
+        String type = result.getType().isLegacy() ? null : result.getType().getKey().toString();
         for (String key : registry.keys()) {
             var r = registry.get(key);
             if (r.isEmpty() || r.get() instanceof org.domi.furnace.api.recipe.Recipe.Special) continue;
+            var made = r.get().result();
+            if (type != null && !made.isEmpty() && !made.type().equals(type)) continue;
             org.bukkit.inventory.Recipe b = org.domi.furnace.compat.paper.CompatRecipes.toBukkit(key, r.get());
             if (b != null && b.getResult().isSimilar(result)) out.add(b);
         }

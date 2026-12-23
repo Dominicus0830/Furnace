@@ -173,8 +173,7 @@ public class Turtle extends Animal {
     public float getWalkTargetValue(Pos pos, ChunkLevel level) {
         if (!isGoingHome() && Fluids.isWater(level.getFluidState(pos))) return 10.0F;
         if (TurtleEggBlock.onSand(level, pos)) return 10.0F;
-        float f = level.getMaxLocalRawBrightness(pos) / 15.0F;
-        return f / (4.0F - 3.0F * f);   // getPathfindingCostFromLightLevels
+        return level.getPathfindingCostFromLightLevels(pos);
     }
 
     @Override

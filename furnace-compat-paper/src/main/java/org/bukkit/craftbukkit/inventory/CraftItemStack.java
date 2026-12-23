@@ -37,11 +37,14 @@ public final class CraftItemStack extends ItemStack {
     private CraftItemStack(net.minecraft.world.item.ItemStack handle) { this(new Mirror(), handle); }
 
     /** 호환 모듈 전용: 칸을 비추는 CraftItemStack(Paper 의 {@code asCraftMirror(칸의 NMS 스택)}). */
-    public static CraftItemStack furnaceMirror(ItemSlot backing) {
+    public static CraftItemStack furnaceMirror(ItemSlot backing) { return furnaceMirror(backing, backing.get()); }
+
+    /** 방금 읽은 칸 값을 알 때(칸을 두 번 읽지 않는다). */
+    public static CraftItemStack furnaceMirror(ItemSlot backing, org.domi.furnace.api.item.ItemStack now) {
         var mirror = new Mirror();
         mirror.backing = Objects.requireNonNull(backing, "backing");
         var out = new CraftItemStack(mirror);
-        mirror.sync(backing.get());
+        mirror.sync(now);
         return out;
     }
 

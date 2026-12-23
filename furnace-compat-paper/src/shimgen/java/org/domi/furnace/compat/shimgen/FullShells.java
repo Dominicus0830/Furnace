@@ -225,6 +225,7 @@ public final class FullShells {
             return c == null ? null : c.interfaces();
         });
         System.out.println("[full-shells] Paper-internal interfaces restored: " + internalInterfaces);
+        System.out.println("[full-shells] " + FieldOrder.apply(classes, System.getProperty(BodyCopies.PAPER_JAR_PROP, "")));
         List<String> gone = WholeClasses.missing(existing.whole, n -> classes.containsKey(n) ? classes.get(n) : existing.bytesOf(n));
         if (!gone.isEmpty()) throw new IllegalStateException("packages carried whole (WholeClasses) use members missing from the shim world:\n" + String.join("\n", gone));
         classes.putAll(existing.whole);

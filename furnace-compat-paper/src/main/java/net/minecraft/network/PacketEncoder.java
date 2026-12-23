@@ -15,7 +15,8 @@ import org.domi.furnace.compat.nms.NmsPacketCodecs;
  */
 public class PacketEncoder<T extends PacketListener> extends MessageToByteEncoder<Packet<T>> {
 
-    private final ProtocolInfo<T> protocolInfo;
+    /** 바닐라에서는 단계마다 처리기를 새로 만든다. 여기서는 한 처리기가 {@link Connection} 이 알려 주는 단계를 따라간다. */
+    volatile ProtocolInfo<T> protocolInfo;
 
     public PacketEncoder(ProtocolInfo<T> protocolInfo) { this.protocolInfo = protocolInfo; }
 

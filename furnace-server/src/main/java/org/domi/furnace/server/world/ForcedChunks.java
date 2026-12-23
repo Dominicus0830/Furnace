@@ -9,8 +9,6 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.i18n.Lang;
@@ -23,7 +21,7 @@ public final class ForcedChunks {
     private static final int DATA_VERSION = GameVersion.DATA_VERSION;
 
     private final Path file;
-    private final Set<Long> chunks = ConcurrentHashMap.newKeySet();
+    private final LongTable<Boolean> chunks = new LongTable<>();
     private volatile boolean dirty;
     private final Object writeLock = new Object();
 
@@ -51,26 +49,26 @@ public final class ForcedChunks {
         try (InputStream in = Files.newInputStream(file)) {
             NbtCompound root = NbtIo.readGzip(in);
             NbtCompound data = root.contains("data") ? root.getCompound("data") : root;
-            if (data.tags().get("Forced") instanceof long[] forced) for (long k : forced) chunks.add(k);
+            if (data.tags().get("Forced") instanceof long[] forced) for (long k : forced) chunks.put(k, true);
         } catch (IOException | RuntimeException e) {
             LOG.warn(Lang.t("forced.read-failed"), e);
         }
     }
 
-    public boolean contains(int x, int z) { return chunks.contains(asLong(x, z)); }
+    public boolean contains(int x, int z) { return chunks.containsKey(asLong(x, z)); }
 
     public int size() { return chunks.size(); }
 
     /** 정렬한 키 목록(바닐라 목록 출력 순서: 부호 있는 long 오름차순). */
     public long[] sortedKeys() {
-        long[] a = chunks.stream().mapToLong(Long::longValue).toArray();
+        long[] a = chunks.keys();
         java.util.Arrays.sort(a);
         return a;
     }
 
     /** 바닐라 ServerLevel.setChunkForced 의 집합 부분: 바뀌었으면 참. */
     public boolean set(int x, int z, boolean forced) {
-        boolean changed = forced ? chunks.add(asLong(x, z)) : chunks.remove(asLong(x, z));
+        boolean changed = forced ? chunks.put(asLong(x, z), true) == null : chunks.remove(asLong(x, z)) != null;
         if (changed) dirty = true;
         return changed;
     }

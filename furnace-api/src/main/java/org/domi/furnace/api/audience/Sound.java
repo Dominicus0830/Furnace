@@ -3,11 +3,8 @@
 package org.domi.furnace.api.audience;
 
 import java.util.Objects;
-import java.util.regex.Pattern;
 
 public record Sound(String key, Source source, float volume, float pitch) {
-
-    private static final Pattern KEY = Pattern.compile("([a-z0-9_.-]+:)?[a-z0-9_./-]+");
 
     /** 바닐라 SoundSource(선언 순서 = 네트워크 번호). */
     public enum Source { MASTER, MUSIC, RECORD, WEATHER, BLOCK, HOSTILE, NEUTRAL, PLAYER, AMBIENT, VOICE }
@@ -30,7 +27,14 @@ public record Sound(String key, Source source, float volume, float pitch) {
     public static boolean isValidKey(String key) {
         if (key == null) return false;
         int len = key.length() + (key.indexOf(':') < 0 ? "minecraft:".length() : 0);
-        return len <= MAX_KEY_LENGTH && KEY.matcher(key).matches();
+        if (len > MAX_KEY_LENGTH) return false;
+        int colon = key.indexOf(':');
+        for (int i = 0; i < key.length(); i++) {
+            char c = key.charAt(i);
+            boolean ok = c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '.' || c == '-' || c == '/' && i > colon || i == colon && i > 0;
+            if (!ok) return false;
+        }
+        return key.length() > colon + 1;
     }
 
     /** 크기 1, 높이 1. */

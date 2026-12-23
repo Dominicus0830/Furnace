@@ -60,7 +60,7 @@ public class ItemFrame extends HangingEntity {
         int behind = level.getBlockState(blockPos.relative(Dir.opposite(direction)));
         boolean solid = org.domi.furnace.server.block.B.isSolid(behind)
                 || Dir.axis(direction) != Dir.AXIS_Y && org.domi.furnace.server.block.types.DiodeBlock.isDiode(behind);
-        return solid && level.getEntities(this, boundingBox(), e -> e instanceof HangingEntity).isEmpty();
+        return solid && level.getEntitiesOfType(HangingEntity.class, boundingBox(), e -> e != this).isEmpty();
     }
 
     @Override

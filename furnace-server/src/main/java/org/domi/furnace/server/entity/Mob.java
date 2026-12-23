@@ -654,12 +654,10 @@ public abstract class Mob extends LivingEntity implements Leashable {
         return finalizeSpawnGroup(r, difficulty, group);
     }
 
-    /** Entity.getLightLevelDependentMagicValue: 눈 높이 칸의 밝기(청크가 없으면 0). 오버월드는 ambientLight 0 → 곡선 f/(4-3f). */
+    /** Entity.getLightLevelDependentMagicValue: 눈 높이 칸의 밝기 곡선(차원의 기본 밝기 포함 — 네더 0.1). 청크가 없으면 0. */
     public float getLightLevelDependentMagicValue() {
         Pos pos = new Pos((int) Math.floor(x()), (int) Math.floor(eyeY()), (int) Math.floor(z()));
-        int light = level.getMaxLocalRawBrightness(pos);
-        float f = light / 15.0F;
-        return f / (4.0F - 3.0F * f);
+        return level.hasChunkAt(pos) ? level.getLightLevelDependentMagicValue(pos) : 0.0F;
     }
 
     /** Mob.isSunBurnTick: 낮에 하늘이 뚫린 곳에서 비·물에 젖지 않았을 때 가끔 참. */

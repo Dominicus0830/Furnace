@@ -118,7 +118,9 @@ public final class Region {
     boolean relightHeldRun;
     private int latencyCounter;
     private final Map<Integer, Player> players = new HashMap<>();
-    private final Map<ChunkPos, Integer> evictGrace = new HashMap<>();
+    /** 유예 중인 청크 → 아무도 안 붙잡은 연속 틱 수(한 칸짜리 배열 — 매 틱 그 자리에서 올린다). */
+    private final LongTable<int[]> evictGrace = new LongTable<>();
+    private final TicketCover ticketCover = new TicketCover();
     private final Set<ChunkPos> dirtyChunks = new HashSet<>();
     private int autosaveCounter;
     private RegionLevel level;
@@ -345,6 +347,13 @@ public final class Region {
         return col.publishReadView(cx, cz);
     }
 
+    /** 이 region 스레드에서: 그 청크의 지금 내용 사본(공개하지 않는다). 로드돼 있지 않으면 null. */
+    public ChunkReadView captureNow(int cx, int cz) {
+        world.assertOwns(this);
+        ChunkColumn col = ownedChunk(cx, cz);
+        return col == null ? null : col.buildReadView(cx, cz);
+    }
+
     /**
      * 이 region 스레드에서(틱 중): done 이 참이 될 때까지, 작업 큐에서 전역(명령) 스레드가 보낸 작업만 골라 돌리며 기다린다.
      * 명령 블록이 바닐라처럼 명령을 그 자리에서 끝내게 하는 길 — 명령이 이 region 의 칸·엔티티를 만지는 왕복이 기다리는 동안 처리된다.
@@ -512,7 +521,7 @@ public final class Region {
         o.observedPlayers = 0;
         dirtyChunks.addAll(o.dirtyChunks);
         o.dirtyChunks.clear();
-        evictGrace.putAll(o.evictGrace);
+        for (long k : o.evictGrace.keys()) evictGrace.put(k, o.evictGrace.get(k));
         o.evictGrace.clear();
         if (o.level != null) level().absorbFrom(o.level);
         mergeStepsFrom(o);
@@ -586,13 +595,9 @@ public final class Region {
                 it.remove();
             }
         }
-        for (var it = evictGrace.entrySet().iterator(); it.hasNext(); ) {
-            var e = it.next();
-            Region t = targetOf.apply(Regionizer.chunkKey(e.getKey().x(), e.getKey().z()));
-            if (t != null) {
-                t.evictGrace.put(e.getKey(), e.getValue());
-                it.remove();
-            }
+        for (long k : evictGrace.keys()) {
+            Region t = targetOf.apply(k);
+            if (t != null) t.evictGrace.put(k, evictGrace.remove(k));
         }
         for (Region t : created) {
             t.tickCount = tickCount;
@@ -751,7 +756,7 @@ public final class Region {
         java.util.concurrent.Executor genExec = world.genExecutor(cp.x(), cp.z(), ticket);
         CompletableFuture<ChunkColumn> sourceFuture =
                 world.worldSource() instanceof org.domi.furnace.server.world.gen.AnvilWorldSource anvil
-                        ? anvil.loadChunkAsync(cp.x(), cp.z(), world.ioLane(cp.x(), cp.z()), world.ioDecodeExecutor(), genExec, ticket::tryStart)
+                        ? anvil.loadChunkAsync(cp.x(), cp.z(), world.ioReadLane(cp.x(), cp.z()), world.ioDecodeExecutor(), genExec, ticket::tryStart)
                         : CompletableFuture.supplyAsync(() -> {
                             if (!ticket.tryStart()) throw new java.util.concurrent.CancellationException("generation request cancelled: out of view");
                             ChunkColumn made = world.worldSource().generate(cp.x(), cp.z());
@@ -1497,17 +1502,39 @@ public final class Region {
         return ticketPlayerWithin(cp.x(), cp.z(), Math.clamp(world.viewDistance(), 2, 32) + 2) || ticking31Within(cp.x(), cp.z(), 2);
     }
 
+    /** heldByPlayerTicket 의 플레이어 몫({@link #ticketPlayerWithin})을 이번 틱 치 격자로 그린다. 너무 흩어져 있으면 null. */
+    private TicketCover playerTicketCover() {
+        TicketCover c = ticketCover;
+        c.reset();
+        boolean spectators = players.isEmpty() || world.levelServices().gameRule("spectatorsGenerateChunks");
+        for (Player p : players.values()) {
+            if (p.chunkUntracked() || !spectators && p.gameMode() == GameMode.SPECTATOR) continue;
+            c.add((int) Math.floor(p.x()) >> 4, (int) Math.floor(p.z()) >> 4);
+        }
+        return c.paint(Math.clamp(world.viewDistance(), 2, 32) + 2) ? c : null;
+    }
+
+    /** 유휴 정리가 이 청크를 두어야 하는가. cover 는 {@link #playerTicketCover}. 대부분의 청크는 격자 비트 하나로 끝난다. */
+    private boolean heldFromEviction(long key, TicketCover cover) {
+        int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
+        if (cover != null && cover.covers(cx, cz)) return true;
+        return world.loadingChunk(key) != null || world.ticketed(key) || !world.subscribers(new ChunkPos(cx, cz)).isEmpty()
+                || cover == null && ticketPlayerWithin(cx, cz, Math.clamp(world.viewDistance(), 2, 32) + 2) || ticking31Within(cx, cz, 2);
+    }
+
     /** 구독자 0인 "있는 청크"를 grace 후 퇴출(dirty면 저장). 로드 중인 청크는 끝날 때까지 둔다. 매 틱 호출. */
     private void evictIdleChunks() {
         List<Long> drop = null;
+        TicketCover cover = playerTicketCover();
+        int graceTicks = world.chunkEvictionGraceTicks();
         for (long key : present.snapshot()) {
-            ChunkPos cp = new ChunkPos(Regionizer.chunkX(key), Regionizer.chunkZ(key));
-            if (!world.subscribers(cp).isEmpty() || world.loadingChunk(key) != null || world.ticketed(key) || heldByPlayerTicket(cp)) {
-                if (!evictGrace.isEmpty()) evictGrace.remove(cp);   // 유예 중인 청크가 없으면 지울 것도 없다(X1)
+            if (heldFromEviction(key, cover)) {
+                if (!evictGrace.isEmpty()) evictGrace.remove(key);   // 유예 중인 청크가 없으면 지울 것도 없다(X1)
                 continue;
             }
-            int g = evictGrace.merge(cp, 1, Integer::sum);
-            if (g >= world.chunkEvictionGraceTicks()) {
+            int[] g = evictGrace.get(key);
+            if (g == null) evictGrace.put(key, g = new int[1]);
+            if (++g[0] >= graceTicks) {
                 if (drop == null) drop = new ArrayList<>();
                 drop.add(key);
             }
@@ -1556,7 +1583,7 @@ public final class Region {
         }
         if (level != null) level.raids().park(cx, cz);   // 중심 청크가 내려간 습격은 저장소로
         if (level != null) level.chunkUnloaded(cx, cz);
-        evictGrace.remove(cp);
+        evictGrace.remove(key);
         dirtyChunks.remove(cp);
         rz().release(this, cx, cz);
     }
