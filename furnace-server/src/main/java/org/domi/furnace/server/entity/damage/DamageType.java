@@ -74,7 +74,7 @@ public final class DamageType {
 
     private static Map<String, DamageType> load() {
         Map<String, DamageType> m = new LinkedHashMap<>();
-        try (InputStream in = DamageType.class.getClassLoader().getResourceAsStream("registries/damage_types-" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream("registries/damage_types-" + GameVersion.RESOURCE_TAG + ".txt")) {
             if (in == null) throw new IllegalStateException("registries/damage_types-" + GameVersion.RESOURCE_TAG + ".txt is missing");
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (String line; (line = r.readLine()) != null; ) {

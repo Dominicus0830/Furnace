@@ -63,7 +63,7 @@ public class NoteBlock extends BlockBehavior {
     private static final Instrument[] BY_BLOCK = new Instrument[B.BLOCKS.blockCount()];
     static {
         java.util.Arrays.fill(BY_BLOCK, Instrument.HARP);
-        try (var in = NoteBlock.class.getClassLoader().getResourceAsStream("blocks/instruments_" + GameVersion.RESOURCE_TAG + ".txt");
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream("blocks/instruments_" + GameVersion.RESOURCE_TAG + ".txt");
              var r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String line;
             while ((line = r.readLine()) != null) {

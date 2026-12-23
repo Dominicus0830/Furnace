@@ -18,11 +18,16 @@ public final class BuiltinResources {
 
     private static final String WORLDGEN = "worldgen/" + GameVersion.RESOURCE_TAG + "/";
     private static volatile Path vanillaRoot;
+    private static volatile Path tablesRoot;
 
     private BuiltinResources() {}
 
     static void install(Path root) {
         vanillaRoot = root;
+    }
+
+    static void installTables(Path root) {
+        tablesRoot = root;
     }
 
     /** 배포 jar 가 아니라서 바닐라 파일이 클래스패스에 들어 있는가. */
@@ -61,6 +66,8 @@ public final class BuiltinResources {
         if (resource.equals("lang/en_us.json")) return "assets/minecraft/lang/en_us.json";
         if (!resource.startsWith(WORLDGEN)) return null;
         String rest = resource.substring(WORLDGEN.length());
+        if (rest.startsWith("structure_set_") && rest.endsWith(".json"))
+            return "data/minecraft/worldgen/structure_set/" + rest.substring("structure_set_".length());
         int slash = rest.indexOf('/');
         String head = slash < 0 ? rest : rest.substring(0, slash);
         return switch (head) {
@@ -71,7 +78,10 @@ public final class BuiltinResources {
         };
     }
 
+    /** 첫 기동에 만든 표가 먼저, 그다음 바닐라 jar 에서 푼 파일. */
     private static Path extracted(String resource) {
+        Path tables = tablesRoot;
+        if (tables != null && Files.isRegularFile(tables.resolve(resource))) return tables.resolve(resource);
         Path root = vanillaRoot;
         String path = vanillaPath(resource);
         return root == null || path == null ? null : root.resolve(path);

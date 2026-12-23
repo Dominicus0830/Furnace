@@ -28,7 +28,7 @@ public final class TagSet {
 
     public static TagSet load(String resourcePath) {
         Map<String, Map<String, int[]>> map = new LinkedHashMap<>();
-        try (InputStream in = TagSet.class.getClassLoader().getResourceAsStream(resourcePath)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(resourcePath)) {
             if (in == null) throw new IllegalStateException("tag resource is missing: " + resourcePath);
             try (BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
                 String line;

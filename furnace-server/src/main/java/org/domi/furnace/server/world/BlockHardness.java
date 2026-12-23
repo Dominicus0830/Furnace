@@ -31,7 +31,7 @@ public final class BlockHardness {
 
     private static BlockHardness load() {
         Map<String, Float> m = new HashMap<>();
-        var in = BlockHardness.class.getClassLoader().getResourceAsStream("blocks/hardness_" + GameVersion.RESOURCE_TAG + ".txt");
+        var in = org.domi.furnace.server.data.BuiltinResources.stream("blocks/hardness_" + GameVersion.RESOURCE_TAG + ".txt");
         if (in == null) throw new IllegalStateException("blocks/hardness_" + GameVersion.RESOURCE_TAG + ".txt is missing");
         try (BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String line;

@@ -30,6 +30,7 @@
 | `MojangMappings`·`ClassHierarchy`·`JarRemapper` | ProGuard 형식 대응표 읽기, 하위 클래스 이름으로 부른 멤버를 부모에서 찾기, ASM 으로 클래스·필드·메서드(람다 invokedynamic 포함) 이름 풀기, 서명 파일 제거 |
 | `Tools` | 도구 목록: 소스, 결과 저장소 경로(`{mc}`·`{protocol}` 자리), 인자 틀 |
 | `Runner` | Java 도구 소스를 도구마다 컴파일(`javac`)하고 도구마다 새 JVM 으로 실행(실패는 도구별로 기록), `.gz` 묶기 |
+| `TableGen` | 배포 jar 의 첫 기동 표 만들기: 빌드 때 추출기를 컴파일해 싣고(`compileExporters`), 서버가 따로 된 JVM 으로 돌린다. 결과 리소스 아래로만 쓰는 도구가 대상(`-PembedTables=true` 면 예전처럼 저장소의 표를 싣는다) |
 | `Verifier` | 새 결과와 커밋된 파일을 견줌(`.gz` 는 푼 내용, `soundtypes` 는 소리 내용) |
 | `Legacy`·`PortCheck` | 옛(난독화 이름) 도구를 git 기록에서 꺼내 같은 jar 에 돌려 전후 비교, 옛 바이트코드를 이름 풀어 새 도구와 호출 단위로 견줌 |
 | `src/main/resources/exporters/furnacetools/` | **Mojang 이름으로 쓴 도구 소스**(`Vanilla.java` 가 부트스트랩·판 이름·저장소 위치를 한곳에서 줌) |

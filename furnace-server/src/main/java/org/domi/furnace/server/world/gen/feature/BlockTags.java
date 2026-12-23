@@ -36,7 +36,7 @@ public final class BlockTags {
 
     private static BlockTags load() {
         Map<String, List<String>> map = new HashMap<>();
-        try (InputStream in = BlockTags.class.getClassLoader().getResourceAsStream(RESOURCE)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(RESOURCE)) {
             if (in == null) throw new IllegalStateException("block tag resource is missing: " + RESOURCE);
             try (BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
                 String line;

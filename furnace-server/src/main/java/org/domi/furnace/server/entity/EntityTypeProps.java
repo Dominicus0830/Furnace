@@ -25,7 +25,7 @@ public final class EntityTypeProps {
 
     private static Map<String, Info> load() {
         Map<String, Info> out = new HashMap<>();
-        try (var in = EntityTypeProps.class.getClassLoader().getResourceAsStream("entities/type_props_" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream("entities/type_props_" + GameVersion.RESOURCE_TAG + ".txt")) {
             for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] p = line.trim().split(" ");

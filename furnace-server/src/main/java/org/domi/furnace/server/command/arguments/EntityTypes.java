@@ -15,7 +15,7 @@ public final class EntityTypes {
     public static java.util.Set<String> all() { return KNOWN; }
 
     private static Set<String> load() {
-        var in = EntityTypes.class.getClassLoader().getResourceAsStream("registries/entity_types-" + GameVersion.RESOURCE_TAG + ".txt");
+        var in = org.domi.furnace.server.data.BuiltinResources.stream("registries/entity_types-" + GameVersion.RESOURCE_TAG + ".txt");
         if (in == null) return Set.of("minecraft:player");
         try (var r = new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
             return Set.copyOf(r.lines().map(String::strip).filter(s -> !s.isEmpty()).toList());

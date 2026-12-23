@@ -113,7 +113,7 @@ public sealed interface ParticleOptions {
         private static final Map<String, Integer> IDS = new HashMap<>();
 
         static {
-            try (var in = Registry.class.getClassLoader().getResourceAsStream("registries/particle_types-" + GameVersion.RESOURCE_TAG + ".txt")) {
+            try (var in = org.domi.furnace.server.data.BuiltinResources.stream("registries/particle_types-" + GameVersion.RESOURCE_TAG + ".txt")) {
                 if (in == null) throw new IllegalStateException("registries/particle_types-" + GameVersion.RESOURCE_TAG + ".txt is missing");
                 var r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
                 for (String line; (line = r.readLine()) != null; ) {

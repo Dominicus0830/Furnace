@@ -139,7 +139,7 @@ public final class EntityData767 {
 
     private static Map<String, java.util.Set<String>> loadOwners() {
         Map<String, java.util.Set<String>> m = new HashMap<>();
-        try (var in = EntityData767.class.getClassLoader().getResourceAsStream("entity_data/owners-" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream("entity_data/owners-" + GameVersion.RESOURCE_TAG + ".txt")) {
             if (in == null) throw new IllegalStateException("entity_data/owners-" + GameVersion.RESOURCE_TAG + ".txt is missing");
             var r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (String line; (line = r.readLine()) != null; ) {
@@ -156,7 +156,7 @@ public final class EntityData767 {
 
     private static Map<String, EntityDataType<?>[]> loadLayouts() {
         Map<String, EntityDataType<?>[]> m = new HashMap<>();
-        try (var in = EntityData767.class.getClassLoader().getResourceAsStream("entity_data/layouts-" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream("entity_data/layouts-" + GameVersion.RESOURCE_TAG + ".txt")) {
             if (in == null) throw new IllegalStateException("entity_data/layouts-" + GameVersion.RESOURCE_TAG + ".txt is missing");
             var r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (String line; (line = r.readLine()) != null; ) {

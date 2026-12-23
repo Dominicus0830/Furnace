@@ -29,7 +29,7 @@ public final class DefaultAttributes {
         if (t != null) return t;
         Map<String, Map<String, Double>> m = new HashMap<>();
         String res = "entities/default_attributes_" + GameVersion.RESOURCE_TAG + ".txt";
-        try (var in = DefaultAttributes.class.getClassLoader().getResourceAsStream(res)) {
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream(res)) {
             if (in == null) throw new IllegalStateException("missing resource " + res);
             var r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line;

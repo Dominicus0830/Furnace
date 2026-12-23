@@ -26,7 +26,7 @@ public final class StewEffects {
         Map<String, List<Object>> t = table;
         if (t != null) return t;
         t = new HashMap<>();
-        try (InputStream in = StewEffects.class.getResourceAsStream("/items/stew_effects_" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream("items/stew_effects_" + GameVersion.RESOURCE_TAG + ".txt")) {
             if (in == null) throw new IllegalStateException("items/stew_effects_" + GameVersion.RESOURCE_TAG + ".txt is missing");
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (String line; (line = r.readLine()) != null; ) {

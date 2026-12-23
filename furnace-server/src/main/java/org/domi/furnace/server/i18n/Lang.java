@@ -134,7 +134,7 @@ public final class Lang {
 
     private static Properties load(String language) {
         Properties p = new Properties();
-        try (InputStream in = Lang.class.getResourceAsStream("/furnace-lang/" + language + ".properties")) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream("furnace-lang/" + language + ".properties")) {
             if (in != null) p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         } catch (IOException e) {
             log.warn("Could not read the language file {}: {}", language, e.toString());
