@@ -17,22 +17,22 @@ final class EntitySchedulerImpl implements EntityScheduler {
         this.profiled = profiled;
     }
 
-    private Runnable w(Runnable r) { return r == null ? null : profiled.wrap(r, PluginProfiler.Kind.TASK); }
+    private Runnable w(Runnable r, long delayTicks) { return r == null ? null : profiled.wrapDelayed(r, delayTicks); }
 
     @Override
     public boolean execute(Runnable task, Runnable retired, long delayTicks) {
-        return tasks.schedule(w(task), w(retired), delayTicks, 0) != null;
+        return tasks.schedule(w(task, delayTicks), w(retired, delayTicks), delayTicks, 0) != null;
     }
 
     @Override
     public ScheduledTask runDelayed(Runnable task, Runnable retired, long delayTicks) {
-        return handle(tasks.schedule(w(task), w(retired), delayTicks, 0));
+        return handle(tasks.schedule(w(task, delayTicks), w(retired, delayTicks), delayTicks, 0));
     }
 
     @Override
     public ScheduledTask runAtFixedRate(Runnable task, Runnable retired, long initialDelayTicks, long periodTicks) {
         if (periodTicks <= 0) throw new IllegalArgumentException("periodTicks must be at least 1: " + periodTicks);
-        Runnable r = w(retired);
+        Runnable r = w(retired, Long.MAX_VALUE);   // 반복이라 언제 차례가 올지 모른다
         return handle(profiled.scheduleRepeating(task, PluginProfiler.Kind.TASK,
                 t -> tasks.schedule(t, r, initialDelayTicks, periodTicks), e -> e::cancel));
     }
