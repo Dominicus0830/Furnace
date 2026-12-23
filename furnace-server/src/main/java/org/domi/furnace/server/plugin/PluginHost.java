@@ -302,7 +302,9 @@ public final class PluginHost implements Furnace {
 
     /** 내린 월드의 손잡이를 걷는다(다시 같은 키로 올리면 새 손잡이). */
     public void worldDetached(org.domi.furnace.server.world.World w) {
-        worldHandles.computeIfPresent(w.dimension(), (k, h) -> h.handle() == w ? null : h);
+        var h = worldHandles.get(w.dimension());
+        if (h == null || h.handle() != w || !worldHandles.remove(w.dimension(), h)) return;
+        h.gone.run();
     }
 
     /** 켜져 있는 플러그인이 등록한 차원 타입 정의(W2), 없거나 꺼졌으면 null. */

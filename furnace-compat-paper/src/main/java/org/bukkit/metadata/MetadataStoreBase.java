@@ -71,6 +71,9 @@ public abstract class MetadataStoreBase<T> {
         }
     }
 
+    /** {@link #disambiguate} 가 prefix 로 시작하는 문자열을 준 값을 모두 버린다. */
+    protected final void removePrefix(String prefix) { metadataMap.keySet().removeIf(k -> k.startsWith(prefix)); }
+
     /** 대상과 열쇠를 저장소 안에서 겹치지 않는 문자열 하나로. */
     protected abstract String disambiguate(T subject, String metadataKey);
 }

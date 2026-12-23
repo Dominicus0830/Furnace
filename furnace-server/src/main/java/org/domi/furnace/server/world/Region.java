@@ -754,11 +754,13 @@ public final class Region {
         final GenQueue.Ticket ticket = background ? GenQueue.Ticket.forBackground() : new GenQueue.Ticket(prefetch, keepAlive, owner);
         world.putGenTicket(key, ticket);
         java.util.concurrent.Executor genExec = world.genExecutor(cp.x(), cp.z(), ticket);
+        // 내린 월드의 남은 요청은 만들지 않는다 — 스폰 청크를 준비하다 내리면 그 수십 개를 다 만드는 동안 월드를 통째로 붙들었다
+        java.util.function.BooleanSupplier start = () -> !world.isUnloaded() && ticket.tryStart();
         CompletableFuture<ChunkColumn> sourceFuture =
                 world.worldSource() instanceof org.domi.furnace.server.world.gen.AnvilWorldSource anvil
-                        ? anvil.loadChunkAsync(cp.x(), cp.z(), world.ioReadLane(cp.x(), cp.z()), world.ioDecodeExecutor(), genExec, ticket::tryStart)
+                        ? anvil.loadChunkAsync(cp.x(), cp.z(), world.ioReadLane(cp.x(), cp.z()), world.ioDecodeExecutor(), genExec, start)
                         : CompletableFuture.supplyAsync(() -> {
-                            if (!ticket.tryStart()) throw new java.util.concurrent.CancellationException("generation request cancelled: out of view");
+                            if (!start.getAsBoolean()) throw new java.util.concurrent.CancellationException("generation request cancelled: out of view");
                             ChunkColumn made = world.worldSource().generate(cp.x(), cp.z());
                             if (made != null) made.newlyCreated(true);   // 저장소가 없는 월드 소스는 늘 새로 만든다
                             return made;

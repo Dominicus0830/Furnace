@@ -38,6 +38,9 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         this.spawnPolicy = new SpawnPolicyImpl(world.spawnPolicy());
     }
 
+    /** 월드를 내리면 할 일(호환 계층이 월드마다 만든 것을 놓는다). */
+    final GoneTasks gone = new GoneTasks();
+
     public World handle() { return world; }
 
     private ServerCore core() { return host.core(); }
