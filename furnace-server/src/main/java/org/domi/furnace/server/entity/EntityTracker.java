@@ -106,7 +106,10 @@ public final class EntityTracker {
     public int range() { return range; }
 
     /** 추적 거리를 바꾼다(플러그인). 보임은 부른 쪽이 {@link #updatePlayers} 로 다시 정한다. */
-    public void setRange(int range) { this.range = range; }
+    public void setRange(int range) {
+        this.range = range;
+        EntityStore.viewChanged(entity, null);
+    }
 
     /** 갱신 간격을 바꾼다(플러그인, 1 이상). */
     public void setUpdateInterval(int ticks) { this.updateInterval = ticks; }
@@ -122,24 +125,28 @@ public final class EntityTracker {
         for (Player p : players) updatePlayer(p, v);
     }
 
+    /** 지금 자리·청크·규칙으로 p 에게 보여야 하는가(붙잡기는 뺀다). */
+    public boolean visibleTo(Player p, Viewers v) {
+        double dx = p.x() - entity.x(), dz = p.z() - entity.z();
+        double r = Math.min(range, v.viewDistance(p) * 16);
+        return dx * dx + dz * dz <= r * r && entity.broadcastToPlayer(p) && v.chunkTracked(p, entity.chunkX(), entity.chunkZ())
+                && org.domi.furnace.server.entity.view.EntityViewRules.canSee(p, entity.uuid());   // 플러그인 숨기기(규칙이 없으면 바로 참)
+    }
+
     /** 보임을 다시 정한다. 끝난 뒤 p 가 이 엔티티를 보는가(seenBy 에 있는가)를 돌려준다. */
     public boolean updatePlayer(Player p, Viewers v) {
         if (p.isDisconnected()) {
             if (seenBy.remove(p) != null) {
-                publish();
+                publish(p);
                 untracked(p);
             }
             return false;
         }
-        double dx = p.x() - entity.x(), dz = p.z() - entity.z();
-        double r = Math.min(range, v.viewDistance(p) * 16);
-        boolean visible = dx * dx + dz * dz <= r * r && entity.broadcastToPlayer(p) && v.chunkTracked(p, entity.chunkX(), entity.chunkZ())
-                && org.domi.furnace.server.entity.view.EntityViewRules.canSee(p, entity.uuid());   // 플러그인 숨기기(규칙이 없으면 바로 참)
-        if (visible) {
+        if (visibleTo(p, v)) {
             if (!seenBy.containsKey(p)) {
                 if (v.held(p, entity)) return false;
                 seenBy.put(p, 0);
-                publish();
+                publish(p);
                 v.startedSeeing(p, entity);
                 addPairing(p);
             } else {
@@ -147,7 +154,7 @@ public final class EntityTracker {
             }
             return true;
         } else if (seenBy.remove(p) != null) {
-            publish();
+            publish(p);
             removePairing(p);
         }
         return false;
@@ -174,7 +181,7 @@ public final class EntityTracker {
                 e.setValue(e.getValue() + 1);
             }
         }
-        if (seenBy.size() != before) publish();
+        if (seenBy.size() != before) publish(null);
     }
 
     /** 엔티티가 없어졌다(broadcastRemoved) — 보는 사람 모두에게 지운다. */
@@ -185,7 +192,7 @@ public final class EntityTracker {
             stoppedSeeing(p);
         }
         seenBy.clear();
-        publish();
+        publish(null);
     }
 
     /** 바닐라 TrackedEntity.broadcastRemoved 그대로: 보는 사람 모두에게 지우되 seenBy 는 그대로 둔다(다시 보이게 하지 않는다). */
@@ -198,7 +205,7 @@ public final class EntityTracker {
 
     public void removePlayer(Player p) {
         if (seenBy.remove(p) != null) {
-            publish();
+            publish(p);
             removePairing(p);
         }
     }
@@ -209,12 +216,16 @@ public final class EntityTracker {
     /** 보는 사람 사본(바닐라 seenBy) — 아무 스레드. 주인 스레드의 마지막 변경까지 보인다. */
     public List<Player> viewersAnyThread() { return viewers; }
 
-    private void publish() { viewers = List.copyOf(seenBy.keySet()); }
+    /** seenBy 가 바뀌었다(p 하나, 여럿이면 null) — 사본을 다시 만들고 구역의 보임 기억에서 뺀다. */
+    private void publish(Player p) {
+        viewers = List.copyOf(seenBy.keySet());
+        EntityStore.viewChanged(entity, p);
+    }
 
     /** 패킷 없이 보는 사람에서 뺀다(차원 이동 — 지우라는 패킷은 {@link Player#takeLeftBehind} 로 나간다). 보고 있었으면 참. */
     public boolean forgetPlayer(Player p) {
         if (seenBy.remove(p) == null) return false;
-        publish();
+        publish(p);
         stoppedSeeing(p);
         return true;
     }

@@ -1108,6 +1108,25 @@ public final class ChunkColumn {
         for (ChunkSection section : sections) section.compact();
     }
 
+    /** {@link #compactSections()} 이면서, opened 로 표시한 섹션은 이미 압축돼 있어도 처음부터 다시 압축한다(안 쓰는 팔레트 항목이 빠지고 개수는 다시 센다). */
+    public void compactSections(boolean[] opened) {
+        if (opened != null) for (int i = 0; i < opened.length; i++) if (opened[i]) ownSection(i).openScratch();
+        compactSections();
+    }
+
+    /** 지금 펼친(scratch) 섹션. */
+    public boolean[] openSections() {
+        boolean[] open = new boolean[sections.length];
+        for (int i = 0; i < open.length; i++) open[i] = sections[i].scratchOpen();
+        return open;
+    }
+
+    /** 펼친(scratch) 섹션이 하나라도 있는가. */
+    public boolean anyScratchOpen() {
+        for (ChunkSection section : sections) if (section.scratchOpen()) return true;
+        return false;
+    }
+
     /** worldY 절대좌표에 블록 설정. */
     public void setBlock(int x, int worldY, int z, int stateId) {
         int local = worldY - minY;
