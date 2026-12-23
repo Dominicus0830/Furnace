@@ -16,7 +16,7 @@ class BukkitPlayerSentChunksTest {
             var a = server.join("Rhea");
             server.tick(40);
             Player p = Compat.player(a.player());
-            // 청크 목록은 소유 스레드 것이라 다른 스레드에서 부르면 넘겨 기다린다 — 시험 스레드는 틱을 돌려 준다
+            assertTrue(p.isChunkSent(own(p)), "보낸 청크인지는 틱이 돌지 않아도 어느 스레드에서나 안다");
             var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
             var fut = pool.submit(() -> new Object[] {p.getSentChunkKeys(), p.getSentChunks(), p.isChunkSent(own(p))});
             while (!fut.isDone()) server.tick(1);

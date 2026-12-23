@@ -485,6 +485,13 @@ public final class MapData {
         return hp;
     }
 
+    /** 지금 들고 있는 사람들(carriedBy 순서의 사본). 아무 스레드. */
+    public synchronized List<Viewer> carriers() {
+        var out = new ArrayList<Viewer>(carriedBy.size());
+        for (Holding h : carriedBy) out.add(h.player);
+        return out;
+    }
+
     /** getUpdatePacket(mapId, player): 이 플레이어가 아직 이 지도를 든 것으로 등록돼 있지 않으면 null. */
     public synchronized MapItemData getUpdatePacket(int mapId, Viewer player) {
         Holding hp = carriedByPlayers.get(player);

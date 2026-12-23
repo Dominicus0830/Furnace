@@ -77,6 +77,9 @@ final class GeneratorInternalsImpl implements GeneratorInternals {
     public Set<String> nativePossibleBiomes(org.domi.furnace.api.world.World world) { return noise(world).nativePossibleBiomeNames(); }
 
     @Override
+    public Set<String> structureSets(org.domi.furnace.api.world.World world) { return noise(world).structureEngine().allowedSets(); }
+
+    @Override
     public int genDepth(org.domi.furnace.api.world.World world) { return noise(world).genDepth(); }
 
     @Override

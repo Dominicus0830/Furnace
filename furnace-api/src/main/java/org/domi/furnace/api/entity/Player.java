@@ -802,9 +802,12 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /**
      * 클라이언트에 이미 보낸 청크 키 전부(Paper getSentChunkKeys). 키는 {@code (x & 0xFFFFFFFFL) | (z & 0xFFFFFFFFL) << 32}.
-     * 보내려고 대기열에 올렸지만 아직 안 보낸 청크는 뺀다. 소유 스레드가 아니면 소유 스레드로 넘겨 기다린다.
+     * 보내려고 대기열에 올렸지만 아직 안 보낸 청크는 뺀다. 아무 스레드에서나 부를 수 있고 기다리지 않는다.
      */
     default java.util.Set<Long> sentChunkKeys() { throw new UnsupportedOperationException("sentChunkKeys"); }
+
+    /** 그 청크를 클라이언트에 이미 보냈는가(Paper isChunkSent). 아무 스레드에서나 부를 수 있고 기다리지 않는다. */
+    default boolean hasSentChunk(int chunkX, int chunkZ) { return sentChunkKeys().contains((chunkX & 0xFFFFFFFFL) | ((chunkZ & 0xFFFFFFFFL) << 32)); }
 
     /** 이 플레이어가 던져 둔 낚시찌의 UUID, 없으면 null(Paper getFishHook). */
     default java.util.UUID fishHook() { return null; }

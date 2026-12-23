@@ -42,11 +42,14 @@ class net.minecraft.world.entity.ai.village.poi.PoiManager
 ref net.minecraft.world.entity.ai.village.poi.PoiSection
   <init>(Ljava/lang/Runnable;)V
   codec
+  getRecords
+  add(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;)V
 ref net.minecraft.world.entity.ai.village.poi.PoiRecord
   <init>(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;Ljava/lang/Runnable;)V
   acquireTicket
   hasSpace
   isOccupied
+  getFreeTickets
   getPos
   getPoiType
 # 순수 값 클래스(서버 상태 없음, 바닐라 몸통은 javap 로 확인) — 몸통은 조각, 대조는 vanilla-diff-targets.txt

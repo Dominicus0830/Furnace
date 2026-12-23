@@ -15,6 +15,7 @@ import org.domi.furnace.api.Furnace;
  * {@code DIRECT_CODEC} 으로 읽은 것 — Paper 가 데이터 팩을 읽을 때와 같은 코덱이다. 아이템 코덱(예: 깃발 무늬 구성요소가 붙은 발전 과제 아이콘)이
  * 이 레지스트리를 찾는다. 값 클래스가 없는 얇은 호환 모듈에서는 레지스트리가 없다(바닐라 {@code Missing registry}).
  * 서버가 정의 JSON 을 갖지 않은 항목이 있으면(바닐라 데이터 없이 띄운 시험 서버) 레지스트리가 없는 것으로 본다.
+ * 구조물 묶음(structure_set)은 클라에 보내지 않으므로 항목과 정의를 서버 생성기가 읽는 월드젠 데이터에서 가져온다({@code worldgen}·{@code worldgenJson}).
  * 정의는 서버 시작 때 고정되므로 보통 한 번 만들지만, 항목 목록이 바뀌면(정의 설치 전에 불렸을 때) 다시 만든다.
  */
 public final class NmsDataDrivenRegistries {
@@ -26,11 +27,13 @@ public final class NmsDataDrivenRegistries {
             "minecraft:banner_pattern", "net.minecraft.world.level.block.entity.BannerPattern",
             "minecraft:trim_material", "net.minecraft.world.item.armortrim.TrimMaterial",
             "minecraft:trim_pattern", "net.minecraft.world.item.armortrim.TrimPattern",
-            "minecraft:jukebox_song", "net.minecraft.world.item.JukeboxSong");
+            "minecraft:jukebox_song", "net.minecraft.world.item.JukeboxSong",
+            "minecraft:worldgen/structure_set", "net.minecraft.world.level.levelgen.structure.StructureSet");
 
-    /** registries() 순서(바닐라 RegistryDataLoader.WORLDGEN_REGISTRIES 의 이 넷 순서). */
-    static final List<String> ORDER = List.of("minecraft:trim_pattern", "minecraft:trim_material", "minecraft:banner_pattern", "minecraft:jukebox_song");
+    /** registries() 순서(바닐라 RegistryDataLoader.WORLDGEN_REGISTRIES 의 이 다섯 순서). */
+    static final List<String> ORDER = List.of("minecraft:worldgen/structure_set", "minecraft:trim_pattern", "minecraft:trim_material", "minecraft:banner_pattern", "minecraft:jukebox_song");
 
+    private static final String WORLDGEN = "minecraft:worldgen/";
     private static final String JUKEBOX_SONG = "minecraft:jukebox_song";
 
     private record Synced(Furnace server, List<String> ids, Registry<Object> registry) {
@@ -38,6 +41,8 @@ public final class NmsDataDrivenRegistries {
     }
 
     private static final Map<String, Synced> CACHE = new ConcurrentHashMap<>();
+    /** 만드는 중인 레지스트리(이 클래스 자물쇠 안에서만): 정의가 같은 레지스트리의 다른 항목을 가리키면(구조물 묶음의 떨어뜨리기 규칙) 먼저 읽은 것을 준다. */
+    private static final Map<String, Registry<Object>> BUILDING = new java.util.HashMap<>();
 
     /** 그 레지스트리(값 클래스가 없으면 empty). */
     public static Optional<Registry<Object>> registry(String name) {
@@ -45,12 +50,14 @@ public final class NmsDataDrivenRegistries {
         if (valueClass == null || !Lib.hasCodec(valueClass) && !name.equals(JUKEBOX_SONG)) return Optional.empty();
         Furnace server = Furnace.server();
         var regs = server.gameRegistries();
-        List<String> ids = regs.entries(name);
+        List<String> ids = name.startsWith(WORLDGEN) ? List.copyOf(regs.worldgen(name).keySet()) : regs.entries(name);
         Synced c = CACHE.get(name);
         if (c != null && c.current(server, ids)) return Optional.of(c.registry());
         synchronized (NmsDataDrivenRegistries.class) {
             c = CACHE.get(name);
             if (c != null && c.current(server, ids)) return Optional.of(c.registry());
+            Registry<Object> partial = BUILDING.get(name);
+            if (partial != null) return Optional.of(partial);
             Registry<Object> r = Lib.build(name, valueClass, ids, regs);
             if (r == null) return Optional.empty();
             CACHE.put(name, new Synced(server, ids, r));
@@ -71,16 +78,40 @@ public final class NmsDataDrivenRegistries {
             @SuppressWarnings({"unchecked", "rawtypes"})
             NmsMappedRegistry<Object> r = new NmsMappedRegistry<>((ResourceKey) ResourceKey.createRegistryKey(ResourceLocation.parse(name)));
             var ops = net.minecraft.resources.RegistryOps.create(jsonOps(), net.minecraft.core.RegistryAccess.SERVER);
+            var later = new java.util.LinkedHashMap<String, String>();
             for (String id : ids) {
-                var def = regs.definitionJson(name, id);
+                var def = name.startsWith(WORLDGEN) ? regs.worldgenJson(name, id) : regs.definitionJson(name, id);
                 // 서버가 바닐라 데이터를 못 읽어 정의 없이 내장 동기화 값만 든 경우(시험 서버 등): 값을 만들 수 없으니 레지스트리가 없는 것으로 둔다
                 if (def.isEmpty()) return null;
-                Object value = codec == null ? NmsJukeboxSongs.read(com.google.gson.JsonParser.parseString(def.get()).getAsJsonObject())   // 글 코덱이 막혀 있는 동안
-                        : codec.parse(ops, com.google.gson.JsonParser.parseString(def.get()))
-                        .getOrThrow(e -> new IllegalStateException("Failed to read " + name + " " + id + ": " + e));
-                r.add(ResourceLocation.parse(id), value);
+                later.put(id, def.get());
+            }
+            BUILDING.put(name, r);
+            try {
+                // 다른 항목을 가리키는 정의(exclusion_zone)는 가리키는 것 뒤에 읽는다. 한 바퀴에 하나도 못 읽으면 서로 물고 있는 것이다
+                while (!later.isEmpty()) {
+                    int before = later.size();
+                    for (var it = later.entrySet().iterator(); it.hasNext(); ) {
+                        var e = it.next();
+                        var json = com.google.gson.JsonParser.parseString(e.getValue());
+                        String other = otherSet(json.getAsJsonObject());
+                        if (other != null && later.containsKey(other)) continue;
+                        Object value = codec == null ? NmsJukeboxSongs.read(json.getAsJsonObject())   // 글 코덱이 막혀 있는 동안
+                                : codec.parse(ops, json).getOrThrow(m -> new IllegalStateException("Failed to read " + name + " " + e.getKey() + ": " + m));
+                        r.add(ResourceLocation.parse(e.getKey()), value);
+                        it.remove();
+                    }
+                    if (later.size() == before) throw new IllegalStateException("Circular references in " + name + ": " + later.keySet());
+                }
+            } finally {
+                BUILDING.remove(name);
             }
             return r;
+        }
+
+        /** 구조물 묶음 정의가 떨어뜨리기 규칙으로 가리키는 다른 묶음(없으면 null). */
+        private static String otherSet(com.google.gson.JsonObject json) {
+            if (!(json.get("placement") instanceof com.google.gson.JsonObject p) || !(p.get("exclusion_zone") instanceof com.google.gson.JsonObject z)) return null;
+            return ResourceLocation.parse(z.get("other_set").getAsString()).toString();
         }
 
         /** DFU JsonOps.INSTANCE — 호환 모듈은 DFU 대역(JsonOps 없음)으로 컴파일하므로 실행 때 붙은 진짜 DFU 에서 반사로 읽는다. */

@@ -1,5 +1,6 @@
 package org.domi.furnace.compat.nms;
 
+import ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import net.minecraft.server.level.FullChunkStatus;
@@ -45,7 +46,19 @@ public final class NmsChunkLoads {
 
     /** 다 만든 청크를 월드에 올려 준다(없고 gen 이 거짓이면 null). 주인 region 스레드에서 끝난다. */
     private static CompletableFuture<LevelChunk> full(ServerLevel level, int x, int z, boolean gen) {
-        return world(level).loadChunkAsync(x, z, gen).thenApply(ok -> ok ? level.getChunkSource().getChunkNow(x, z) : null);
+        CompletableFuture<LevelChunk> out = new CompletableFuture<>();
+        world(level).loadChunkAsync(x, z, gen).whenComplete((ok, err) -> {
+            if (err != null) out.completeExceptionally(NmsStorage.unwrap(err));
+            else if (!ok) out.complete(null);
+            else onOwner(level, x, z, () -> {
+                try {
+                    out.complete(level.getChunkSource().getChunkNow(x, z));
+                } catch (Throwable t) {
+                    out.completeExceptionally(t);
+                }
+            });
+        });
+        return out;
     }
 
     /** EMPTY 단계: 올라와 있으면 그 청크, 아니면 저장된 내용 또는 빈 청크(null 이 아니다). */
@@ -87,7 +100,11 @@ public final class NmsChunkLoads {
         CompletableFuture<ChunkAccess> f = addTicket || NmsChunks.bridge().isLoaded(world(level), x, z)
                 ? load(level, x, z, status, gen && addTicket) : CompletableFuture.completedFuture(null);
         f.whenComplete((c, err) -> {
-            if (err == null && (addTicket || c instanceof LevelChunk)) {
+            if (err == null && c instanceof LevelChunk) {
+                onOwner(level, x, z, () -> deliver(level, x, z, c, onComplete));
+                return;
+            }
+            if (err == null && addTicket) {
                 deliver(level, x, z, c, onComplete);
                 return;
             }
@@ -110,31 +127,37 @@ public final class NmsChunkLoads {
         if (!addTicket) {
             var holder = level.getChunkSource().chunkMap.getVisibleChunkIfPresent(net.minecraft.world.level.ChunkPos.asLong(x, z));
             if (holder == null) onPrimary(() -> deliver(level, x, z, null, onComplete));
-            else full(level, x, z, false).whenComplete((c, err) -> {
+            else full(level, x, z, false).whenComplete((c, err) -> onOwner(level, x, z, () -> {
                 if (err != null) failed(level, x, z, err);
                 deliver(level, x, z, c != null && c.getFullStatus().isOrAfter(toStatus) ? c : null, onComplete);
-            });
+            }));
             return;
         }
         World w = world(level);
         var pos = new net.minecraft.world.level.ChunkPos(x, z);
-        Long id = TICKET_IDS.incrementAndGet();
-        NmsTickets.add(level, CHUNK_LOAD, pos, 33 - ring, id);
+        Long id = ChunkTaskScheduler.getNextChunkLoadId();
+        NmsTickets.add(level, ChunkTaskScheduler.CHUNK_LOAD, pos, 33 - ring, id);
         CompletableFuture<?>[] around = new CompletableFuture<?>[(2 * ring + 1) * (2 * ring + 1)];
         int n = 0;
         for (int dx = -ring; dx <= ring; dx++) for (int dz = -ring; dz <= ring; dz++) around[n++] = w.loadChunkAsync(x + dx, z + dz, true);
-        CompletableFuture.allOf(around).thenCompose(v -> full(level, x, z, true)).whenComplete((c, err) -> {
+        CompletableFuture.allOf(around).thenCompose(v -> full(level, x, z, true)).whenComplete((c, err) -> onOwner(level, x, z, () -> {
             try {
                 if (err != null) failed(level, x, z, err);
                 deliver(level, x, z, c, onComplete);
             } finally {
-                NmsTickets.remove(level, CHUNK_LOAD, pos, 33 - ring, id);
+                NmsTickets.remove(level, ChunkTaskScheduler.CHUNK_LOAD, pos, 33 - ring, id);
             }
-        });
+        }));
     }
 
-    private static final java.util.concurrent.atomic.AtomicLong TICKET_IDS = new java.util.concurrent.atomic.AtomicLong();
-    private static final net.minecraft.server.level.TicketType<Long> CHUNK_LOAD = net.minecraft.server.level.TicketType.create("chunk_load", Long::compareTo);
+    /**
+     * 주인 스레드면 바로, 아니면 주인에게 넘겨 돌린다. 이어 붙이기 전에 앞 단계가 먼저 끝나면 뒤 단계는 부른 스레드에서 돌고, 그 스레드에서는
+     * 방금 올라온 청크의 공개본이 아직 없어 "없음"으로 보인다.
+     */
+    private static void onOwner(ServerLevel level, int x, int z, Runnable task) {
+        if (ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level, x, z)) task.run();
+        else runAtChunk(level, x, z, task);
+    }
 
     /** 그 청크의 주인 region 스레드에서 돌린다(moonrise {@code scheduleChunkTask} — Paper 는 주 스레드). */
     public static void runAtChunk(ServerLevel level, int x, int z, Runnable task) {
@@ -150,7 +173,7 @@ public final class NmsChunkLoads {
         }
     }
 
-    private static void failed(ServerLevel level, int x, int z, Throwable err) {
+    static void failed(ServerLevel level, int x, int z, Throwable err) {
         LoggerFactory.getLogger("FurnaceCompat").error(CompatLang.t("compat.chunk-load.failed", x, z, level.getWorld().getName()), NmsStorage.unwrap(err));
     }
 
