@@ -15,6 +15,7 @@ import org.domi.furnace.server.menu.AbstractContainerMenu;
 import org.domi.furnace.server.menu.AnvilMenu;
 import org.domi.furnace.server.menu.ItemCombinerMenu;
 import org.domi.furnace.server.menu.MenuPlayer;
+import org.domi.furnace.server.plugin.ApiConvert;
 import org.domi.furnace.server.plugin.PlayerHandle;
 
 /**
@@ -129,6 +130,30 @@ public final class PluginMenus implements PluginMenuPort {
             }
             world.runAt(at[0], at[2], region -> org.domi.furnace.server.world.MenuBlockContext.runIn(region, () -> blocks.anvilUsed(infiniteMaterials)));
         }
+    }
+
+    @Override
+    public Object menuInner(Player owner, int id, String what, Object a, Object b) {
+        return on(owner, id, what, m -> {
+            if (m instanceof org.domi.furnace.server.menu.LoomMenu loom) {
+                switch (what) {
+                    case "loomPatterns": return java.util.List.copyOf(loom.selectablePatterns());
+                    case "loomPatternsFor": return java.util.List.copyOf(loom.getSelectablePatterns(ApiConvert.item((ItemStack) a)));
+                    case "loomResult": loom.setupResultSlot((String) a); return null;
+                    case "updateListener": loom.setUpdateListener((Runnable) a); return null;
+                    default: break;
+                }
+            } else if (m instanceof org.domi.furnace.server.menu.StonecutterMenu cutter && what.equals("updateListener")) {
+                cutter.setUpdateListener((Runnable) a);
+                return null;
+            } else if (m instanceof org.domi.furnace.server.menu.EnchantmentMenu table && what.equals("enchantments")) {
+                int[] at = (int[]) b;
+                java.util.List<Object[]> out = new java.util.ArrayList<>();
+                for (var e : table.getEnchantmentList(ApiConvert.item((ItemStack) a), at[0], at[1])) out.add(new Object[] {e.id(), e.level()});
+                return out;
+            }
+            throw new PortRefused(what, "this window has no " + what + ": " + m);
+        });
     }
 
     // ------------------------------------------------------------------ 창 찾기

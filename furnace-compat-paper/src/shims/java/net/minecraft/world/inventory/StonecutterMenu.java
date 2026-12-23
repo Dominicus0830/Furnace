@@ -19,4 +19,6 @@ class StonecutterMenu {
     public void furnaceView$setupRecipeList(net.minecraft.world.Container container, net.minecraft.world.item.ItemStack stack) {
         org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.StonecutterMenu$furnaceRecipeList(this, stack.isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : container.getItem(0));
     }
+
+    public void furnaceView$registerUpdateListener(Runnable listener) { org.domi.furnace.compat.nms.NmsMenuInner.updateListener(this, listener); }
 }
