@@ -15,7 +15,7 @@ import org.domi.furnace.api.Furnace;
  * {@code DIRECT_CODEC} 으로 읽은 것 — Paper 가 데이터 팩을 읽을 때와 같은 코덱이다. 아이템 코덱(예: 깃발 무늬 구성요소가 붙은 발전 과제 아이콘)이
  * 이 레지스트리를 찾는다. 값 클래스가 없는 얇은 호환 모듈에서는 레지스트리가 없다(바닐라 {@code Missing registry}).
  * 서버가 정의 JSON 을 갖지 않은 항목이 있으면(바닐라 데이터 없이 띄운 시험 서버) 레지스트리가 없는 것으로 본다.
- * 구조물 묶음(structure_set)은 클라에 보내지 않으므로 항목과 정의를 서버 생성기가 읽는 월드젠 데이터에서 가져온다({@code worldgen}·{@code worldgenJson}).
+ * 구조물 묶음(structure_set)과 구조물 조각 목록(template_pool)은 클라에 보내지 않으므로 항목과 정의를 서버 생성기가 읽는 월드젠 데이터에서 가져온다({@code worldgen}·{@code worldgenJson}).
  * 정의는 서버 시작 때 고정되므로 보통 한 번 만들지만, 항목 목록이 바뀌면(정의 설치 전에 불렸을 때) 다시 만든다.
  */
 public final class NmsDataDrivenRegistries {
@@ -23,17 +23,28 @@ public final class NmsDataDrivenRegistries {
     private NmsDataDrivenRegistries() {}
 
     /** 레지스트리 이름 → 값 클래스(그 클래스의 DIRECT_CODEC 으로 정의를 읽는다). */
-    static final Map<String, String> VALUE_CLASSES = Map.of(
-            "minecraft:banner_pattern", "net.minecraft.world.level.block.entity.BannerPattern",
-            "minecraft:trim_material", "net.minecraft.world.item.armortrim.TrimMaterial",
-            "minecraft:trim_pattern", "net.minecraft.world.item.armortrim.TrimPattern",
-            "minecraft:jukebox_song", "net.minecraft.world.item.JukeboxSong",
-            "minecraft:worldgen/structure_set", "net.minecraft.world.level.levelgen.structure.StructureSet");
+    static final Map<String, String> VALUE_CLASSES = Map.ofEntries(
+            Map.entry("minecraft:chat_type", "net.minecraft.network.chat.ChatType"),
+            Map.entry("minecraft:banner_pattern", "net.minecraft.world.level.block.entity.BannerPattern"),
+            Map.entry("minecraft:trim_material", "net.minecraft.world.item.armortrim.TrimMaterial"),
+            Map.entry("minecraft:trim_pattern", "net.minecraft.world.item.armortrim.TrimPattern"),
+            Map.entry("minecraft:jukebox_song", "net.minecraft.world.item.JukeboxSong"),
+            Map.entry("minecraft:worldgen/structure_set", "net.minecraft.world.level.levelgen.structure.StructureSet"),
+            Map.entry("minecraft:worldgen/template_pool", "net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool"),
+            Map.entry("minecraft:worldgen/noise_settings", "net.minecraft.world.level.levelgen.NoiseGeneratorSettings"),
+            Map.entry("minecraft:worldgen/noise", "net.minecraft.world.level.levelgen.synth.NormalNoise$NoiseParameters"),
+            Map.entry("minecraft:worldgen/density_function", "net.minecraft.world.level.levelgen.DensityFunction"),
+            Map.entry("minecraft:worldgen/multi_noise_biome_source_parameter_list", "net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList"));
 
-    /** registries() 순서(바닐라 RegistryDataLoader.WORLDGEN_REGISTRIES 의 이 다섯 순서). */
-    static final List<String> ORDER = List.of("minecraft:worldgen/structure_set", "minecraft:trim_pattern", "minecraft:trim_material", "minecraft:banner_pattern", "minecraft:jukebox_song");
+    /** registries() 순서(바닐라 RegistryDataLoader.WORLDGEN_REGISTRIES 의 이것들의 순서). */
+    static final List<String> ORDER = List.of("minecraft:chat_type", "minecraft:worldgen/structure_set", "minecraft:worldgen/template_pool", "minecraft:worldgen/noise_settings", "minecraft:worldgen/noise",
+            "minecraft:worldgen/density_function", "minecraft:trim_pattern", "minecraft:trim_material", "minecraft:worldgen/multi_noise_biome_source_parameter_list",
+            "minecraft:banner_pattern", "minecraft:jukebox_song");
 
     private static final String WORLDGEN = "minecraft:worldgen/";
+    /** 같은 레지스트리의 다른 항목을 이름으로 가리키는 것 — 이름부터 모두 넣고 값을 채운다. */
+    private static final java.util.Set<String> SELF_REFERENCING = java.util.Set.of("minecraft:worldgen/template_pool", "minecraft:worldgen/density_function");
+    private static final String NOISE_SETTINGS = "minecraft:worldgen/noise_settings";
     private static final String JUKEBOX_SONG = "minecraft:jukebox_song";
 
     private record Synced(Furnace server, List<String> ids, Registry<Object> registry) {
@@ -41,7 +52,7 @@ public final class NmsDataDrivenRegistries {
     }
 
     private static final Map<String, Synced> CACHE = new ConcurrentHashMap<>();
-    /** 만드는 중인 레지스트리(이 클래스 자물쇠 안에서만): 정의가 같은 레지스트리의 다른 항목을 가리키면(구조물 묶음의 떨어뜨리기 규칙) 먼저 읽은 것을 준다. */
+    /** 만드는 중인 레지스트리(자물쇠 안에서만): 정의가 같은 레지스트리의 다른 항목을 가리키면(구조물 묶음의 떨어뜨리기 규칙) 먼저 읽은 것을 준다. */
     private static final Map<String, Registry<Object>> BUILDING = new java.util.HashMap<>();
 
     /** 그 레지스트리(값 클래스가 없으면 empty). */
@@ -53,13 +64,14 @@ public final class NmsDataDrivenRegistries {
         List<String> ids = name.startsWith(WORLDGEN) ? List.copyOf(regs.worldgen(name).keySet()) : regs.entries(name);
         Synced c = CACHE.get(name);
         if (c != null && c.current(server, ids)) return Optional.of(c.registry());
-        synchronized (NmsDataDrivenRegistries.class) {
+        // 구조물 → 조각 목록 → 지형지물, 구조물 묶음 → 구조물로 서로를 읽으며 만들어지므로 NmsWorldgen 과 같은 자물쇠를 쓴다(따로 쓰면 엇갈려 멈춘다)
+        synchronized (NmsWorldgen.class) {
             c = CACHE.get(name);
             if (c != null && c.current(server, ids)) return Optional.of(c.registry());
             Registry<Object> partial = BUILDING.get(name);
             if (partial != null) return Optional.of(partial);
             Registry<Object> r = Lib.build(name, valueClass, ids, regs);
-            if (r == null) return Optional.empty();
+            if (r == null) return name.equals(NmsBootstrapRegistries.CHAT_TYPE) ? NmsBootstrapRegistries.registry(name) : Optional.empty();
             CACHE.put(name, new Synced(server, ids, r));
             return Optional.of(r);
         }
@@ -85,6 +97,9 @@ public final class NmsDataDrivenRegistries {
                 if (def.isEmpty()) return null;
                 later.put(id, def.get());
             }
+            // 조각 목록은 다음 목록을 이름으로 가리키고 서로 물리기도 한다(empty 는 자기 자신). 밀도 함수도 다른 밀도 함수를 이름으로 부른다
+            boolean named = SELF_REFERENCING.contains(name);
+            if (named) ids.forEach(id -> r.reserve(ResourceLocation.parse(id)));
             BUILDING.put(name, r);
             try {
                 // 다른 항목을 가리키는 정의(exclusion_zone)는 가리키는 것 뒤에 읽는다. 한 바퀴에 하나도 못 읽으면 서로 물고 있는 것이다
@@ -92,16 +107,18 @@ public final class NmsDataDrivenRegistries {
                     int before = later.size();
                     for (var it = later.entrySet().iterator(); it.hasNext(); ) {
                         var e = it.next();
-                        var json = com.google.gson.JsonParser.parseString(e.getValue());
-                        String other = otherSet(json.getAsJsonObject());
+                        var json = com.google.gson.JsonParser.parseString(e.getValue());   // 밀도 함수는 숫자 하나일 수 있다
+                        String other = json.isJsonObject() ? otherSet(json.getAsJsonObject()) : null;
                         if (other != null && later.containsKey(other)) continue;
                         Object value = codec == null ? NmsJukeboxSongs.read(json.getAsJsonObject())   // 글 코덱이 막혀 있는 동안
                                 : codec.parse(ops, json).getOrThrow(m -> new IllegalStateException("Failed to read " + name + " " + e.getKey() + ": " + m));
-                        r.add(ResourceLocation.parse(e.getKey()), value);
+                        if (named) r.bind(ResourceLocation.parse(e.getKey()), value);
+                        else r.add(ResourceLocation.parse(e.getKey()), value);
                         it.remove();
                     }
                     if (later.size() == before) throw new IllegalStateException("Circular references in " + name + ": " + later.keySet());
                 }
+                if (name.equals(NOISE_SETTINGS)) NmsNoiseData.addMissingSettings(r);
             } finally {
                 BUILDING.remove(name);
             }

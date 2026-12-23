@@ -159,6 +159,9 @@ public interface Holder<T> {
             this.value = value;
         }
 
+        /** 호환 모듈 전용 — 서로를 가리키는 정의를 읽을 때 이름만 넣어 둔 손잡이에 값을 채운다. */
+        public void furnaceBind(T value) { bindValue(value); }
+
         public ResourceKey<T> key() {
             if (key == null) throw new IllegalStateException("Trying to access unbound value '" + value + "' from registry" + (owner == null ? "" : " " + owner));
             return key;

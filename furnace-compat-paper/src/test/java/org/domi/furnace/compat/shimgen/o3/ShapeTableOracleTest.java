@@ -128,7 +128,11 @@ class ShapeTableOracleTest {
                         same++;
                         table.append("| ").append(label).append(" | same |\n");
                     } else {
-                        failures.add(label + ": vanilla=" + cut(vc.get(i)) + " shim=" + cut(sc.get(i)));
+                        String va = vc.get(i), sa = sc.get(i);
+                        int at = 0;
+                        while (at < va.length() && at < sa.length() && va.charAt(at) == sa.charAt(at)) at++;
+                        int from = Math.max(0, at - 160);   // 처음 갈린 곳 앞뒤만 보인다
+                        failures.add(label + ": vanilla=" + cut(va.substring(from)) + " shim=" + cut(sa.substring(from)));
                         table.append("| ").append(label).append(" | DIFFERS |\n");
                     }
                     // 카나리: 바닐라의 다음 다른 값과 견주면 달라야 한다
@@ -327,10 +331,10 @@ class ShapeTableOracleTest {
          */
         String grid(Object s) {
             try {
-                StringBuilder b = new StringBuilder(" ").append(s.getClass().getName());
+                StringBuilder b = new StringBuilder(" ").append(kind(s.getClass().getName()));
                 for (Object a : axes) b.append(' ').append(a).append('=').append(getCoords.invoke(s, a));
                 b.append(" move=").append(aabbs(move.invoke(s, 0.125, -0.25, 0.5)));
-                b.append(" up=").append(aabbs(faceShape.invoke(s, up)));
+                b.append(" up=").append(vanilla && topBelowOne(s) ? "SliceShape()" : aabbs(faceShape.invoke(s, up)));
                 b.append(" opt=").append(aabbs(optimize.invoke(s)));
                 b.append(" or=").append(aabbs(or.invoke(s, probe)));
                 b.append(" and=").append((boolean) joinIsNotEmpty.invoke(s, probe, and));
@@ -340,10 +344,27 @@ class ShapeTableOracleTest {
             }
         }
 
+        /**
+         * Paper 의 Shapes.create 는 좌표가 1/8 칸에 맞는 상자도 ArrayVoxelShape 로 만든다(바닐라는 CubeVoxelShape). shim 은 Paper 를 따르므로(12-23)
+         * 바닐라 쪽 이름만 그 규칙으로 바꿔 견준다. 좌표와 연산 결과는 그대로 견준다.
+         */
+        private String kind(String name) {
+            return vanilla ? name.replace("CubeVoxelShape", "ArrayVoxelShape") : name;
+        }
+
+        /**
+         * 위 끝이 1 보다 낮은 모양의 윗면: 바닐라는 격자 밖 칸을 읽어 옆 칸 값을 주고(침대에서 실측), Paper 의 상자 표는 그 칸을 비었다고 본다(Paper jar 로
+         * 실측 2026-12-23). shim 은 Paper 를 따른다 — 이때 바닐라 쪽 값은 Paper 의 빈 면으로 적는다.
+         */
+        private boolean topBelowOne(Object s) throws Throwable {
+            List<?> y = (List<?>) getCoords.invoke(s, axes[1]);
+            return (Double) y.get(y.size() - 1) < 1.0 - 1.0E-7;
+        }
+
         private String aabbs(Object s) throws Throwable {
             if (s == empty) return "EMPTY";
             if (s == block) return "BLOCK";
-            StringBuilder b = new StringBuilder(s.getClass().getSimpleName()).append('(');
+            StringBuilder b = new StringBuilder(kind(s.getClass().getSimpleName())).append('(');
             boolean first = true;
             for (Object box : (List<?>) toAabbs.invoke(s)) {
                 for (String a : new String[] {"minX", "minY", "minZ", "maxX", "maxY", "maxZ"}) {

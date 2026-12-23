@@ -29,6 +29,31 @@ M	ca/spottedleaf/moonrise/patches/chunk_system/level/poi/PoiChunk	<init>	(Lnet/m
 M	ca/spottedleaf/moonrise/patches/chunk_system/level/poi/PoiChunk	getSection	(I)Lnet/minecraft/world/entity/ai/village/poi/PoiSection;	1	-
 M	ca/spottedleaf/moonrise/patches/chunk_system/level/poi/PoiChunk	parse	(Lnet/minecraft/server/level/ServerLevel;IILnet/minecraft/nbt/CompoundTag;)Lca/spottedleaf/moonrise/patches/chunk_system/level/poi/PoiChunk;	9	-
 M	ca/spottedleaf/moonrise/patches/chunk_system/level/poi/PoiChunk	save	()Lnet/minecraft/nbt/CompoundTag;	1	-
+C	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	sizeX	I	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	sizeY	I	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	sizeZ	I	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	voxelSet	[J	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	minFullX	I	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	minFullY	I	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	minFullZ	I	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	maxFullX	I	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	maxFullY	I	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	maxFullZ	I	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	isEmpty	Z	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData	hasSingleAABB	Z	-
+C	ca/spottedleaf/moonrise/patches/collisions/shape/CachedToAABBs	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	ca/spottedleaf/moonrise/patches/collisions/shape/CachedToAABBs
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedToAABBs	aabbs	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/world/phys/AABB;>;
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedToAABBs	isOffset	Z	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedToAABBs	offX	D	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedToAABBs	offY	D	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/CachedToAABBs	offZ	D	-
+C	ca/spottedleaf/moonrise/patches/collisions/shape/MergedORCache	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	ca/spottedleaf/moonrise/patches/collisions/shape/MergedORCache
+R	ca/spottedleaf/moonrise/patches/collisions/shape/MergedORCache	key	Lnet/minecraft/world/phys/shapes/VoxelShape;	-
+R	ca/spottedleaf/moonrise/patches/collisions/shape/MergedORCache	result	Lnet/minecraft/world/phys/shapes/VoxelShape;	-
 C	ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray	49	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray
 M	ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray	<init>	([B)V	1	-
@@ -1847,6 +1872,7 @@ C	net/minecraft/world/entity/OminousItemSpawner	33	net/minecraft/world/entity/En
 F	net/minecraft/world/entity/OminousItemSpawner	spawnItemAfterTicks	J	1	-
 M	net/minecraft/world/entity/OminousItemSpawner	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/OminousItemSpawner;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/OwnableEntity	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+M	net/minecraft/world/entity/OwnableEntity	getOwnerUUID	()Ljava/util/UUID;	1025	-
 C	net/minecraft/world/entity/PathfinderMob	1057	net/minecraft/world/entity/Mob	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/PathfinderMob	movingTarget	Lnet/minecraft/core/BlockPos;	1	-
 M	net/minecraft/world/entity/PathfinderMob	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/PathfinderMob;>;Lnet/minecraft/world/level/Level;)V
@@ -4612,6 +4638,15 @@ R	net/minecraft/world/level/biome/Climate$Sampler	erosion	Lnet/minecraft/world/l
 R	net/minecraft/world/level/biome/Climate$Sampler	depth	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
 R	net/minecraft/world/level/biome/Climate$Sampler	weirdness	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
 R	net/minecraft/world/level/biome/Climate$Sampler	spawnTarget	Ljava/util/List;	-
+M	net/minecraft/world/level/biome/Climate$Sampler	sample	(III)Lnet/minecraft/world/level/biome/Climate$TargetPoint;	1	-
+C	net/minecraft/world/level/biome/Climate$TargetPoint	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/world/level/biome/Climate$TargetPoint
+R	net/minecraft/world/level/biome/Climate$TargetPoint	temperature	J	-
+R	net/minecraft/world/level/biome/Climate$TargetPoint	humidity	J	-
+R	net/minecraft/world/level/biome/Climate$TargetPoint	continentalness	J	-
+R	net/minecraft/world/level/biome/Climate$TargetPoint	erosion	J	-
+R	net/minecraft/world/level/biome/Climate$TargetPoint	depth	J	-
+R	net/minecraft/world/level/biome/Climate$TargetPoint	weirdness	J	-
 C	net/minecraft/world/level/biome/FeatureSorter	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/biome/FeatureSorter
 M	net/minecraft/world/level/biome/FeatureSorter	buildFeaturesPerStep	(Ljava/util/List;Ljava/util/function/Function;Z)Ljava/util/List;	9	<T:Ljava/lang/Object;>(Ljava/util/List<TT;>;Ljava/util/function/Function<TT;Ljava/util/List<Lnet/minecraft/core/HolderSet<Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;>;>;>;Z)Ljava/util/List<Lnet/minecraft/world/level/biome/FeatureSorter$StepFeatureData;>;
@@ -4633,6 +4668,10 @@ F	net/minecraft/world/level/biome/MobSpawnSettings$SpawnerData	maxCount	I	17	-
 F	net/minecraft/world/level/biome/MobSpawnSettings$SpawnerData	minCount	I	17	-
 F	net/minecraft/world/level/biome/MobSpawnSettings$SpawnerData	type	Lnet/minecraft/world/entity/EntityType;	17	Lnet/minecraft/world/entity/EntityType<*>;
 M	net/minecraft/world/level/biome/MobSpawnSettings$SpawnerData	<init>	(Lnet/minecraft/world/entity/EntityType;III)V	1	(Lnet/minecraft/world/entity/EntityType<*>;III)V
+C	net/minecraft/world/level/biome/MultiNoiseBiomeSource	33	net/minecraft/world/level/biome/BiomeSource	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/biome/MultiNoiseBiomeSource
+M	net/minecraft/world/level/biome/MultiNoiseBiomeSource	getNoiseBiome	(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder;	1	(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/biome/Biome;>;
+M	net/minecraft/world/level/biome/MultiNoiseBiomeSource	getNoiseBiome	(Lnet/minecraft/world/level/biome/Climate$TargetPoint;)Lnet/minecraft/core/Holder;	1	(Lnet/minecraft/world/level/biome/Climate$TargetPoint;)Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/biome/Biome;>;
 C	net/minecraft/world/level/block/AbstractBannerBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/AbstractBannerBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/AbstractCandleBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -6951,8 +6990,6 @@ H	net/minecraft/world/entity/NeutralMob	setRemainingPersistentAngerTime	(I)V	102
 H	net/minecraft/world/entity/NeutralMob	setTarget	(Lnet/minecraft/world/entity/LivingEntity;)V	1025	-
 H	net/minecraft/world/entity/NeutralMob	setTarget	(Lnet/minecraft/world/entity/LivingEntity;Lorg/bukkit/event/entity/EntityTargetEvent$TargetReason;Z)Z	1025	-
 H	net/minecraft/world/entity/NeutralMob	startPersistentAngerTimer	()V	1025	-
-H	net/minecraft/world/entity/OwnableEntity	getOwnerUUID	()Ljava/util/UUID;	1025	-
-H	net/minecraft/world/entity/OwnableEntity	level	()Lnet/minecraft/world/level/EntityGetter;	1025	-
 H	net/minecraft/world/entity/PlayerRideableJumping	canJump	()Z	1025	-
 H	net/minecraft/world/entity/PlayerRideableJumping	handleStartJump	(I)V	1025	-
 H	net/minecraft/world/entity/PlayerRideableJumping	handleStopJump	()V	1025	-

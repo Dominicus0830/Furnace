@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -22,8 +21,8 @@ import org.domi.furnace.compat.nms.UnsupportedNmsCall;
  * 설계 docs/compat/level-shim-roots-design-2026-12-16.md 4.2.
  * <ul>
  *   <li>상자 수학(isEmpty·voxelShapeIntersect·collide·offset/expand/cut·perform*Collisions·isCollidingWithBorder)은 Paper 1.21.1 바이트코드를 그대로 옮겼다(12-05 완화 범위).</li>
- *   <li>모양 격자 연산(collideX/Y/Z(VoxelShape)·voxelShapeIntersectNoEmpty)은 Paper 가 Moonrise 가 VoxelShape 에 더한 캐시로 푸는 것을 바닐라 격자(getCoords·칸 채움)와
- *       바닐라 {@code VoxelShape#collide} 로 같은 값을 낸다 — 전체 껍데기가 있어야 한다(축소 빌드의 상자 목록 모양은 UnsupportedNmsCall).</li>
+ *   <li>모양 격자 연산(collideX/Y/Z(VoxelShape)·voxelShapeIntersectNoEmpty·joinOptimized·equals …)과 그것을 쓰는 perform* 는 여기 없다 — 전체 껍데기가 Paper 몸통을
+ *       이 클래스에 합친다(BodyCopies.PAPER_PURE, 2026-12-23). 손 코드는 {@link NmsShapes} 로 부른다.</li>
  *   <li>레벨을 읽는 셋(getCollisionsForBlocksOrWorldBorder·getEntityHardCollisions·getCollisions)은 서버 엔티티 이동이 쓰는 같은 충돌 수집({@code ChunkInternals#blockCollisionsNow}·
  *       {@code entityCollidersNow})을 받아 Paper 와 같은 기준(1e-7 엄격 겹침·술어·CHECK_ONLY·보더·불러오지 않은 청크)으로 거른다. 블록 문맥은 엔티티가 월드에 있으면 그 서버 엔티티,
  *       월드 밖 엔티티면 빈 문맥(서버 엔티티가 없다).</li>
@@ -123,65 +122,6 @@ public final class CollisionUtil {
         return source_move;
     }
 
-    // ------------------------------------------------------------------ 모양 격자(바닐라 격자로 같은 값)
-
-    /** coords[i] <= value 인 가장 큰 i(없으면 start-1) — Paper findFloor 그대로(이진 탐색, [start, end] 범위). */
-    private static int findFloor(it.unimi.dsi.fastutil.doubles.DoubleList coords, double value, int start, int end) {
-        do {
-            int middle = (start + end) >>> 1;
-            double middleVal = coords.getDouble(middle);
-            if (value < middleVal) end = middle - 1;
-            else start = middle + 1;
-        } while (start <= end);
-        return start - 1;
-    }
-
-    /**
-     * 비지 않은 모양의 채운 칸 가운데 box 와 세 축 모두 1e-7 넘게 겹치는 것이 있는가(Paper 판정 — 칸 범위는 box 를 1e-7 좁혀 찾는다).
-     * 바닐라 격자의 좌표 목록(getCoords — 옮긴 모양은 옮긴 좌표)과 칸 채움으로 같은 칸을 본다.
-     */
-    public static boolean voxelShapeIntersectNoEmpty(VoxelShape voxel, AABB aabb) {
-        if (voxel.isEmpty()) return false;
-        if (voxel.shape == null) throw new UnsupportedNmsCall("CollisionUtil#voxelShapeIntersectNoEmpty", "needs the full shells (vanilla shape grid)");
-        var cx = voxel.getCoords(Direction.Axis.X);
-        var cy = voxel.getCoords(Direction.Axis.Y);
-        var cz = voxel.getCoords(Direction.Axis.Z);
-        int sizeX = cx.size() - 1, sizeY = cy.size() - 1, sizeZ = cz.size() - 1;
-        int minX = Math.max(0, findFloor(cx, aabb.minX + COLLISION_EPSILON, 0, sizeX));
-        if (minX >= sizeX) return false;
-        int maxX = Math.min(sizeX, findFloor(cx, aabb.maxX - COLLISION_EPSILON, minX, sizeX) + 1);
-        if (minX >= maxX) return false;
-        int minY = Math.max(0, findFloor(cy, aabb.minY + COLLISION_EPSILON, 0, sizeY));
-        if (minY >= sizeY) return false;
-        int maxY = Math.min(sizeY, findFloor(cy, aabb.maxY - COLLISION_EPSILON, minY, sizeY) + 1);
-        if (minY >= maxY) return false;
-        int minZ = Math.max(0, findFloor(cz, aabb.minZ + COLLISION_EPSILON, 0, sizeZ));
-        if (minZ >= sizeZ) return false;
-        int maxZ = Math.min(sizeZ, findFloor(cz, aabb.maxZ - COLLISION_EPSILON, minZ, sizeZ) + 1);
-        if (minZ >= maxZ) return false;
-        for (int x = minX; x < maxX; x++) {
-            for (int y = minY; y < maxY; y++) {
-                for (int z = minZ; z < maxZ; z++) {
-                    if (voxel.shape.isFull(x, y, z)) return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** 모양에 막혀 x 로 갈 수 있는 거리 — 바닐라 {@code VoxelShape#collide}(Paper 의 캐시 판과 같은 값; 이동량이 1e-7 미만이면 바닐라는 0). */
-    public static double collideX(VoxelShape shape, AABB source, double source_move) {
-        return NmsShapes.collide(shape, Direction.Axis.X, source, source_move);
-    }
-
-    public static double collideY(VoxelShape shape, AABB source, double source_move) {
-        return NmsShapes.collide(shape, Direction.Axis.Y, source, source_move);
-    }
-
-    public static double collideZ(VoxelShape shape, AABB source, double source_move) {
-        return NmsShapes.collide(shape, Direction.Axis.Z, source, source_move);
-    }
-
     // ------------------------------------------------------------------ 상자 옮기기·넓히기·자르기(Paper 그대로)
 
     public static AABB offsetX(AABB box, double dx) { return new AABB(box.minX + dx, box.minY, box.minZ, box.maxX + dx, box.maxY, box.maxZ); }
@@ -240,49 +180,6 @@ public final class CollisionUtil {
         return value;
     }
 
-    public static double performVoxelCollisionsX(AABB currentBoundingBox, double value, List<VoxelShape> potentialCollisions) {
-        for (int i = 0, len = potentialCollisions.size(); i < len; ++i) {
-            if (Math.abs(value) < COLLISION_EPSILON) return 0.0;
-            value = collideX(potentialCollisions.get(i), currentBoundingBox, value);
-        }
-        return value;
-    }
-
-    public static double performVoxelCollisionsY(AABB currentBoundingBox, double value, List<VoxelShape> potentialCollisions) {
-        for (int i = 0, len = potentialCollisions.size(); i < len; ++i) {
-            if (Math.abs(value) < COLLISION_EPSILON) return 0.0;
-            value = collideY(potentialCollisions.get(i), currentBoundingBox, value);
-        }
-        return value;
-    }
-
-    public static double performVoxelCollisionsZ(AABB currentBoundingBox, double value, List<VoxelShape> potentialCollisions) {
-        for (int i = 0, len = potentialCollisions.size(); i < len; ++i) {
-            if (Math.abs(value) < COLLISION_EPSILON) return 0.0;
-            value = collideZ(potentialCollisions.get(i), currentBoundingBox, value);
-        }
-        return value;
-    }
-
-    public static Vec3 performVoxelCollisions(Vec3 moveVector, AABB axisalignedbb, List<VoxelShape> potentialCollisions) {
-        double x = moveVector.x, y = moveVector.y, z = moveVector.z;
-        if (y != 0.0) {
-            y = performVoxelCollisionsY(axisalignedbb, y, potentialCollisions);
-            if (y != 0.0) axisalignedbb = offsetY(axisalignedbb, y);
-        }
-        boolean xSmaller = Math.abs(x) < Math.abs(z);
-        if (xSmaller && z != 0.0) {
-            z = performVoxelCollisionsZ(axisalignedbb, z, potentialCollisions);
-            if (z != 0.0) axisalignedbb = offsetZ(axisalignedbb, z);
-        }
-        if (x != 0.0) {
-            x = performVoxelCollisionsX(axisalignedbb, x, potentialCollisions);
-            if (!xSmaller && x != 0.0) axisalignedbb = offsetX(axisalignedbb, x);
-        }
-        if (!xSmaller && z != 0.0) z = performVoxelCollisionsZ(axisalignedbb, z, potentialCollisions);
-        return new Vec3(x, y, z);
-    }
-
     public static Vec3 performAABBCollisions(Vec3 moveVector, AABB axisalignedbb, List<AABB> potentialCollisions) {
         double x = moveVector.x, y = moveVector.y, z = moveVector.z;
         if (y != 0.0) {
@@ -299,32 +196,6 @@ public final class CollisionUtil {
             if (!xSmaller && x != 0.0) axisalignedbb = offsetX(axisalignedbb, x);
         }
         if (!xSmaller && z != 0.0) z = performAABBCollisionsZ(axisalignedbb, z, potentialCollisions);
-        return new Vec3(x, y, z);
-    }
-
-    public static Vec3 performCollisions(Vec3 moveVector, AABB axisalignedbb, List<VoxelShape> voxels, List<AABB> aabbs) {
-        if (voxels.isEmpty()) return performAABBCollisions(moveVector, axisalignedbb, aabbs);
-        double x = moveVector.x, y = moveVector.y, z = moveVector.z;
-        if (y != 0.0) {
-            y = performAABBCollisionsY(axisalignedbb, y, aabbs);
-            y = performVoxelCollisionsY(axisalignedbb, y, voxels);
-            if (y != 0.0) axisalignedbb = offsetY(axisalignedbb, y);
-        }
-        boolean xSmaller = Math.abs(x) < Math.abs(z);
-        if (xSmaller && z != 0.0) {
-            z = performAABBCollisionsZ(axisalignedbb, z, aabbs);
-            z = performVoxelCollisionsZ(axisalignedbb, z, voxels);
-            if (z != 0.0) axisalignedbb = offsetZ(axisalignedbb, z);
-        }
-        if (x != 0.0) {
-            x = performAABBCollisionsX(axisalignedbb, x, aabbs);
-            x = performVoxelCollisionsX(axisalignedbb, x, voxels);
-            if (!xSmaller && x != 0.0) axisalignedbb = offsetX(axisalignedbb, x);
-        }
-        if (!xSmaller && z != 0.0) {
-            z = performAABBCollisionsZ(axisalignedbb, z, aabbs);
-            z = performVoxelCollisionsZ(axisalignedbb, z, voxels);
-        }
         return new Vec3(x, y, z);
     }
 
@@ -389,7 +260,7 @@ public final class CollisionUtil {
                         return true;
                     }
                     VoxelShape shape = VoxelShape.furnaceOf(boxes);
-                    if (!voxelShapeIntersectNoEmpty(shape, aabb)) return true;
+                    if (!NmsShapes.intersects(shape, aabb)) return true;
                     if (predicate != null && !predicate.test(Block.stateById(state), new BlockPos(x, y, z))) return true;
                     hit[0] = true;
                     if (checkOnly) {
