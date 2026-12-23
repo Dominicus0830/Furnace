@@ -847,23 +847,28 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     public org.domi.furnace.server.world.gen.structure.Beardifier beardifierFor(int cx, int cz) {
         List<org.domi.furnace.server.world.gen.structure.StructureStart> refs = new ArrayList<>();
         int minX = cx * 16, minZ = cz * 16;
-        for (int dz = -8; dz <= 8; dz++) {
-            for (int dx = -8; dx <= 8; dx++) {
-                int nx = cx + dx, nz = cz + dz;
-                List<org.domi.furnace.server.world.gen.structure.StructureStart> starts = beardStartCache.get(chunkKey(nx, nz));
-                if (starts == null) {
-                    starts = structureStartsFresh(nx, nz);
-                    beardStartCache.put(chunkKey(nx, nz), starts);
-                }
-                for (var s : starts) {
-                    if ("none".equals(s.terrainAdaptation())) continue;
-                    var b = s.boundingBox();
-                    if (b.maxX() >= minX && b.minX() <= minX + 15 && b.maxZ() >= minZ && b.minZ() <= minZ + 15) refs.add(s);
-                }
+        // 옆 청크를 만드는 스레드와 훑는 칸이 거의 같다 — 남이 계산 중인 칸은 건너뛰어 나눠 계산하고, 다 돈 뒤에 그 칸들만 기다린다.
+        List<List<org.domi.furnace.server.world.gen.structure.StructureStart>> around = new ArrayList<>(17 * 17);
+        for (int i = 0; i < 17 * 17; i++) around.add(beardStarts(cx - 8 + i % 17, cz - 8 + i / 17, false));
+        for (int i = 0; i < 17 * 17; i++) {
+            List<org.domi.furnace.server.world.gen.structure.StructureStart> starts = around.get(i);
+            if (starts == null) starts = beardStarts(cx - 8 + i % 17, cz - 8 + i / 17, true);
+            for (var s : starts) {
+                if ("none".equals(s.terrainAdaptation())) continue;
+                var b = s.boundingBox();
+                if (b.maxX() >= minX && b.minX() <= minX + 15 && b.maxZ() >= minZ && b.minZ() <= minZ + 15) refs.add(s);
             }
         }
         if (refs.isEmpty()) return null;
         return org.domi.furnace.server.world.gen.structure.Beardifier.forChunk(refs, cx, cz);
+    }
+
+    /** Beardifier 용 시작점. 다른 스레드가 그 청크를 계산하고 있으면 wait 일 때만 기다리고, 아니면 null. */
+    private List<org.domi.furnace.server.world.gen.structure.StructureStart> beardStarts(int cx, int cz, boolean wait) {
+        long key = chunkKey(cx, cz);
+        List<org.domi.furnace.server.world.gen.structure.StructureStart> starts = beardStartCache.get(key);
+        if (starts != null) return starts;
+        return startsOnce(cx, cz, true, wait);
     }
 
     /** 월드젠 단계 훅을 건다(null 이면 뗀다). 이미 만든 청크·캐시는 그대로다 — 월드를 열 때 처음 청크를 만들기 전에 건다. */
@@ -1198,13 +1203,56 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     public List<org.domi.furnace.server.world.gen.structure.StructureStart> structureStartsFresh(int cx, int cz) {
         long key = chunkKey(cx, cz);
         List<org.domi.furnace.server.world.gen.structure.StructureStart> cached = sharedStarts.get(key);
-        if (cached != null) return cached;
+        return cached != null ? cached : startsOnce(cx, cz, false, true);
+    }
+
+    /** 지금 시작점을 계산하는 청크들. 여러 스레드가 같은 청크를 겹쳐 계산하지 않게 한다. */
+    private final java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.CompletableFuture<Void>> startsInFlight =
+        new java.util.concurrent.ConcurrentHashMap<>();
+    /** 이 스레드가 시작점을 계산하는 중인가 — 그 안에서 또 물으면 기다리지 않고 직접 계산한다(서로 기다려 멈추지 않게). */
+    private static final ThreadLocal<Boolean> COMPUTING_STARTS = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * 시작점을 계산한다. 다른 스레드가 같은 청크를 계산하고 있으면 끝나기를 기다려 그 결과를 쓴다(wait 가 거짓이면 null). 기다린 결과가 나눠 쓸 수 없는 것이면
+     * ({@link #shareable}) 자기 것을 새로 만든다. beard 면 결과를 {@link #beardStartCache} 에 넣고, 거기 있는 것을 써도 된다.
+     * 플러그인 코드가 끼는 월드(훅·바뀐 생성기·구조물 이벤트)는 그 코드가 무엇을 기다릴지 몰라 예전처럼 각자 계산한다.
+     */
+    private List<org.domi.furnace.server.world.gen.structure.StructureStart> startsOnce(int cx, int cz, boolean beard, boolean wait) {
+        if (genHooks != null || override != null || structureEngine.askingStarts() || COMPUTING_STARTS.get()) return computeStarts(cx, cz, beard);
+        long key = chunkKey(cx, cz);
+        var mine = new java.util.concurrent.CompletableFuture<Void>();
+        var other = startsInFlight.putIfAbsent(key, mine);
+        if (other != null) {
+            if (!wait) return null;
+            other.join();
+            var done = knownStarts(key, beard);
+            return done != null ? done : computeStarts(cx, cz, beard);
+        }
+        COMPUTING_STARTS.set(true);
+        try {
+            var done = knownStarts(key, beard);   // 표를 본 뒤 여기 오기 전에 끝난 계산
+            return done != null ? done : computeStarts(cx, cz, beard);
+        } finally {
+            COMPUTING_STARTS.set(false);
+            startsInFlight.remove(key, mine);
+            mine.complete(null);   // 실패해도 푼다 — 기다리던 쪽이 직접 계산하고 같은 예외를 만난다
+        }
+    }
+
+    private List<org.domi.furnace.server.world.gen.structure.StructureStart> knownStarts(long key, boolean beard) {
+        var shared = sharedStarts.get(key);
+        return shared != null || !beard ? shared : beardStartCache.get(key);
+    }
+
+    private List<org.domi.furnace.server.world.gen.structure.StructureStart> computeStarts(int cx, int cz, boolean beard) {
+        long key = chunkKey(cx, cz);
         List<org.domi.furnace.server.world.gen.structure.StructureStart> starts = applyStructureStarts(cx, cz);
         if (shareable(starts)) {
             if (sharedStarts.size() >= SHARED_START_CACHE_LIMIT) sharedStarts.clear();
             starts = List.copyOf(starts);
             sharedStarts.put(key, starts);
         }
+        if (beard) beardStartCache.put(key, starts);
         return starts;
     }
 
