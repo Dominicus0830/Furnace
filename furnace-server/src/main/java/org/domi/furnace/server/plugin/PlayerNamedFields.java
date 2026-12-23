@@ -42,7 +42,7 @@ public final class PlayerNamedFields {
         put("Entity#portalCooldown", p -> p.portalCooldown, (p, v) -> p.portalCooldown = (Integer) v);
         put("Entity#hasGlowingTag", Player::hasGlowingTag, (p, v) -> p.setGlowingTag((Boolean) v));
         put("Entity#invulnerable", p -> p.vitals().invulnerableFlag(), (p, v) -> p.vitals().setInvulnerableFlag((Boolean) v));
-        put("Entity#onGround", Player::onGround, null);
+        put("Entity#onGround", Player::onGround, (p, v) -> p.applyRotation(p.yaw(), p.pitch(), (Boolean) v));   // setOnGroundWithMovement
         put("Entity#yRot", Player::yaw, null);
         // 틱 시작 때의 자리·방향(바닐라 xo·xRotO)
         put("Entity#xOld", p -> p.motion().oldX(), (p, v) -> p.motion().setOldX((Double) v));

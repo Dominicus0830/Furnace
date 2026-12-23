@@ -666,6 +666,11 @@ class Entity {
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetDataFlag
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetTicksFrozen
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityOp.SetData
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPos
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPosRaw
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetRot
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetYHeadRot
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportTo
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCombat)) {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }
@@ -1728,6 +1733,21 @@ class Entity {
     /** 바닐라 {@code Entity#absMoveTo(x, y, z, yRot, xRot)}. 아직 월드에 없는 엔티티에만 된다({@link #load} 와 같은 규칙). */
     public void absMoveTo(double x, double y, double z, float yRot, float xRot) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#absMoveTo");
+        if (detached == null && f() instanceof org.domi.furnace.api.entity.Player) {   // Paper: 서버 자리·각도만 바꾸고 이전 값도 맞춘다
+            setPos(Math.clamp(x, -3.0E7, 3.0E7), y, Math.clamp(z, -3.0E7, 3.0E7));
+            setYRot(yRot % 360.0F);
+            setXRot(Math.clamp(xRot, -90.0F, 90.0F) % 360.0F);
+            // setOldPosAndRot: 서버의 틱 시작 자리도 같이 맞춘다
+            furnaceSetNamedField("Entity#xOld", "Entity#xOld", getX());
+            furnaceSetNamedField("Entity#yOld", "Entity#yOld", getY());
+            furnaceSetNamedField("Entity#zOld", "Entity#zOld", getZ());
+            xo = getX();
+            yo = getY();
+            zo = getZ();
+            yRotO = getYRot();
+            xRotO = getXRot();
+            return;
+        }
         Detached d = detachedFor("Entity#absMoveTo");
         d.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.AbsMoveTo(x, y, z, yRot, xRot));
         d.x = Math.clamp(x, -3.0E7, 3.0E7);

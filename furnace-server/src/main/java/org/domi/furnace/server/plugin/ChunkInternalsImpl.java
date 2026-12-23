@@ -1281,6 +1281,17 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 sp.setRotRaw(t.yRot(), Math.clamp(t.xRot(), -90.0F, 90.0F));
                 return null;
             }
+            // 자리·각도 쓰기: Paper 처럼 서버 값만 바꾼다(클라이언트에는 안 알림 — 다음 이동 패킷을 PlayerMoveValidator 가 이 자리와 견줘 받거나 되돌린다)
+            if (edit instanceof EntityEdit.SetPos || edit instanceof EntityEdit.SetPosRaw || edit instanceof EntityEdit.SetRot
+                    || edit instanceof EntityEdit.SetYHeadRot || edit instanceof EntityEdit.TeleportTo) {
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                if (edit instanceof EntityEdit.SetPos p) sp.setPosRaw(p.x(), p.y(), p.z());
+                else if (edit instanceof EntityEdit.SetPosRaw p) sp.setPosRaw(p.x(), p.y(), p.z());
+                else if (edit instanceof EntityEdit.SetRot r) sp.setRotRaw(r.yRot() != null ? r.yRot() : sp.yaw(), r.xRot() != null ? r.xRot() : sp.pitch());
+                else if (edit instanceof EntityEdit.TeleportTo t) sp.teleportTo(t.x(), t.y(), t.z());   // Paper ServerPlayer.teleportTo: 클라이언트 보정
+                // SetYHeadRot: 플레이어 머리 각도는 몸 각도를 그대로 쓰는 값이라 따로 둘 칸이 없다(Paper 도 다음 틱에 yRot 로 덮는다)
+                return null;
+            }
             if (edit instanceof EntityEdit.StartRiding || edit instanceof EntityEdit.StopRiding || edit instanceof EntityEdit.EjectPassengers) {   // 바닐라 탑승 3종(서버 엔티티의 같은 조작)
                 var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 if (edit instanceof EntityEdit.StartRiding r) {
@@ -1673,6 +1684,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         switch (f.flag()) {
             case INVISIBLE -> p.vitals().setPersistentInvisibility(f.value());
             case GLOWING_TAG -> p.setGlowingTag(f.value());
+            case ON_GROUND -> p.applyRotation(p.yaw(), p.pitch(), f.value());   // 바닐라처럼 다음 이동 패킷이 덮는다
             default -> throw new IllegalArgumentException("a connected player has no state behind " + f.flag());
         }
     }
