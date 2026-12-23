@@ -1046,6 +1046,10 @@ public interface GameEvents {
     /** 흐르는 액체의 양이 바뀌기 직전(FluidLevelChangeEvent): 놓을 블록 상태, 취소면 -1. */
     default int fluidLevelChange(String dimension, org.domi.furnace.server.block.Pos pos, int newState) { return newState; }
 
+    /** 깔때기가 상대 용기를 찾은 뒤(HopperInventorySearchEvent): 쓸 용기, 없으면 null. source 는 꺼내는 쪽. */
+    default org.domi.furnace.server.block.entity.HopperBlockEntity.Inv hopperSearch(String dimension, org.domi.furnace.server.block.Pos hopper,
+            org.domi.furnace.server.block.Pos search, boolean source, org.domi.furnace.server.block.entity.HopperBlockEntity.Inv found) { return found; }
+
     /** 스펀지 흡수를 듣는 처리기가 있는가. */
     default boolean wantsSpongeAbsorb() { return false; }
 

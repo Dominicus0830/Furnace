@@ -41,6 +41,7 @@ final class InventoryResultMappings {
         registerEnchant();
         registerBrew();
         registerMove();
+        registerHopperSearch();
         registerPickup();
         registerCrafter();
     }
@@ -409,6 +410,22 @@ final class InventoryResultMappings {
                 f -> Compat.entity(f.item()) instanceof org.bukkit.entity.Item it
                         ? new org.bukkit.event.inventory.InventoryPickupItemEvent(container(f.inventory(), f.location()), it) : null,
                 (f, b) -> {});
+    }
+
+    /** setInventory: null 은 용기 없음, 플러그인이 만든 인벤토리는 그 칸을 용기로. 블록 인벤토리로 바꾸는 것은 아직 못 한다(찾은 용기를 그대로 쓴다). */
+    private static void registerHopperSearch() {
+        EventBridge.reg(org.domi.furnace.api.event.inventory.HopperInventorySearchEvent.class, org.bukkit.event.inventory.HopperInventorySearchEvent.class,
+                f -> {
+                    var at = new org.domi.furnace.api.world.Location(f.world(), f.searchPos().x(), f.searchPos().y(), f.searchPos().z());
+                    return new org.bukkit.event.inventory.HopperInventorySearchEvent(f.found() == null ? null : container(f.found(), at),
+                            org.bukkit.event.inventory.HopperInventorySearchEvent.ContainerType.valueOf(f.containerType().name()),
+                            Compat.block(f.world(), f.hopper()), Compat.block(f.world(), f.searchPos()));
+                },
+                (f, b) -> {
+                    var chosen = b.getInventory();
+                    if (chosen == null) f.useNone();
+                    else if (chosen instanceof org.bukkit.craftbukkit.inventory.CraftInventoryCustom custom) f.useMenu(custom.menu());
+                });
     }
 
     private static void registerMove() {
