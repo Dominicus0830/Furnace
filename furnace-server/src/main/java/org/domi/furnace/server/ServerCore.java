@@ -969,6 +969,11 @@ public final class ServerCore {
     /** 플러그인이 접속 통로에 끼어들 때만 거는 걸개(없으면 null). */
     private volatile org.domi.furnace.server.net.ChannelHooks channelHooks;
 
+    /** 설정 단계에 붙들어 둔 접속(UUID → 다시 월드로 보내기). 아무 스레드. */
+    private final java.util.concurrent.ConcurrentHashMap<java.util.UUID, Runnable> heldConnections = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public java.util.concurrent.ConcurrentHashMap<java.util.UUID, Runnable> heldConnections() { return heldConnections; }
+
     public void channelHooks(org.domi.furnace.server.net.ChannelHooks hooks) { this.channelHooks = hooks; }
 
     public org.domi.furnace.server.net.ChannelHooks channelHooks() { return channelHooks; }

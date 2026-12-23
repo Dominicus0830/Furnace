@@ -18,7 +18,7 @@ final class ConnectionInfo implements PlayerConnection {
     private static final AtomicLong IDS = new AtomicLong();
 
     private final long id = IDS.incrementAndGet();
-    private final ConnectionHandler handler;
+    private volatile ConnectionHandler handler;
     volatile String hostname;
     volatile int hostPort;
     volatile int protocolVersion = -1;
@@ -27,6 +27,9 @@ final class ConnectionInfo implements PlayerConnection {
     volatile UUID uniqueId;
 
     ConnectionInfo(ConnectionHandler handler) { this.handler = handler; }
+
+    /** 설정 단계로 되돌리며 같은 접속을 새 처리기가 이어받는다(플러그인이 든 객체는 그대로 산다). */
+    void handler(ConnectionHandler next) { this.handler = next; }
 
     /** 핸드셰이크 주소 칸 → 가상 호스트: 첫 NUL 앞(FML 표식·BungeeCord 포워딩 칸 제거), 끝의 점 제거. */
     static String hostnameOf(String serverAddress) {
