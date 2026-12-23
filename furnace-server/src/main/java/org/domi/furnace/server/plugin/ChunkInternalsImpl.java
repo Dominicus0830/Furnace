@@ -3690,6 +3690,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public void tickDetachedPlayer(org.domi.furnace.api.entity.Player player, String method) {
+        if (!(player instanceof PlayerHandle ph) || !ph.handle().isDetached()) {
+            throw new IllegalArgumentException("not a detached player made by detachedPlayer: " + player);
+        }
+        ph.handle().tickDetached(method);
+    }
+
+    @Override
     public void moveDetachedPlayer(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yRot, float xRot) {
         if (!(player instanceof PlayerHandle ph) || !ph.handle().isDetached()) {
             throw new IllegalArgumentException("not a detached player made by detachedPlayer: " + player);
