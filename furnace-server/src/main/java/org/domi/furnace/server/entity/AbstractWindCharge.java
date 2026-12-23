@@ -5,7 +5,7 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Explosion;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge")
-public abstract class AbstractWindCharge extends AbstractHurtingProjectile {
+public abstract class AbstractWindCharge extends AbstractHurtingProjectile implements ProjectileSolid {
     public static final int GUST_EMITTER_LARGE = 25, GUST_EMITTER_SMALL = 26;
     public static final String BURST_SOUND = "minecraft:entity.wind_charge.wind_burst";
 
@@ -39,7 +39,7 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile {
     protected void onHitEntity(Hit hit) {
         Targetable owner = getOwner();
         Damage dmg = new Damage("wind_charge", false, false, false);
-        if (hit.target() instanceof LivingEntity le) le.hurtByVia(dmg, 1.0F, owner, this);
+        if (EntityTarget.unwrap(hit.target()) instanceof Entity le) le.hurtByVia(dmg, 1.0F, owner, this);
         else org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> hit.target().hurtByMob(dmg, 1.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
         explode(x(), y(), z());
     }

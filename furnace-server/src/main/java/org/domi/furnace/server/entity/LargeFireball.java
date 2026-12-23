@@ -5,7 +5,7 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.projectile.LargeFireball")
-public class LargeFireball extends Fireball {
+public class LargeFireball extends Fireball implements ProjectileSolid {
     private int explosionPower = 1;
 
     public LargeFireball(ChunkLevel level, int id) {
@@ -34,7 +34,7 @@ public class LargeFireball extends Fireball {
         Targetable target = hit.target();
         Targetable owner = getOwner();
         Damage dmg = new Damage("fireball", true, false, false);
-        if (target instanceof LivingEntity le) le.hurtByVia(dmg, 6.0F, owner, this);
+        if (EntityTarget.unwrap(target) instanceof Entity le) le.hurtByVia(dmg, 6.0F, owner, this);
         else org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> target.hurtByMob(dmg, 6.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
     }
 

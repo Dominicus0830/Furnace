@@ -467,8 +467,8 @@ class EntityNbtDisplayTest {
         var arrow = new Arrow(level, level.nextEntityId(), 0.5, -59, 0.5);
         arrow.setOwner(rider);
         level.addFreshEntity(arrow);
-        assertFalse(arrow.canHitTarget(new AbstractArrow.CartTarget(cart)), "같은 탈것은 소유자를 벗어나기 전엔 못 맞힌다");
-        assertTrue(arrow.canHitTarget(new AbstractArrow.CartTarget(other)));
+        assertFalse(arrow.canHitTarget(new EntityTarget(cart)), "같은 탈것은 소유자를 벗어나기 전엔 못 맞힌다");
+        assertTrue(arrow.canHitTarget(new EntityTarget(other)));
     }
 
     @Test

@@ -265,52 +265,6 @@ public abstract class AbstractArrow extends Projectile {
 
     protected float waterInertia() { return 0.6F; }
 
-    /** 투사체가 Targetable 이 아닌 광산 수레를 맞출 때 쓰는 껍데기(Hit 는 Targetable 만 가진다). */
-    static final class CartTarget implements Targetable {
-        final AbstractMinecart cart;
-
-        CartTarget(AbstractMinecart cart) { this.cart = cart; }
-
-        @Override public int id() { return cart.id(); }
-        @Override public double x() { return cart.x(); }
-        @Override public double y() { return cart.y(); }
-        @Override public double z() { return cart.z(); }
-        @Override public double eyeY() { return cart.eyeY(); }
-        @Override public float bbWidth() { return cart.bbWidth(); }
-        @Override public float bbHeight() { return cart.bbHeight(); }
-        @Override public AABB boundingBox() { return cart.boundingBox(); }
-        @Override public Pos blockPosition() { return cart.blockPosition(); }
-        @Override public boolean isAlive() { return !cart.isRemoved(); }
-        @Override public boolean canBeSeenAsEnemy() { return false; }
-        @Override public boolean canBeSeenByAnyone() { return false; }   // LivingEntity 가 아니라 대상 조건에 들 수 없다
-        @Override public double visibilityPercent(Entity looker) { return 1.0; }
-        @Override public boolean isPlayer() { return false; }
-        @Override public boolean hurtByMob(Entity.Damage source, float amount, Mob attacker) { return cart.hurtBy(source, amount, attacker); }
-        @Override public void knockback(double strength, double dx, double dz) {}
-        @Override public org.domi.furnace.api.text.Text displayName() { return cart.displayName(); }
-        @Override public boolean isPickable() { return cart.isPickable(); }
-    }
-
-    /** 바닐라 화살은 맞출 수 있는 엔티티 아무거나 맞춘다. 지금은 Targetable 이 아닌 것 중 광산 수레만 더 본다. */
-    @Override
-    protected Hit findHitEntity(double fx, double fy, double fz, double tx, double ty, double tz) {
-        Hit best = super.findHitEntity(fx, fy, fz, tx, ty, tz);
-        AABB box = boundingBox().expandTowards(vx(), vy(), vz()).inflate(1.0);
-        double bestD = best == null ? Double.MAX_VALUE : (best.x() - fx) * (best.x() - fx) + (best.y() - fy) * (best.y() - fy) + (best.z() - fz) * (best.z() - fz);
-        for (Entity e : level.getEntitiesOfType(AbstractMinecart.class, box, Entity::isPickable)) {
-            CartTarget ct = new CartTarget((AbstractMinecart) e);
-            if (!canHitTarget(ct) || !shouldHit(ct)) continue;
-            double[] p = clipTarget(ct, fx, fy, fz, tx, ty, tz);
-            if (p == null) continue;
-            double d = (p[0] - fx) * (p[0] - fx) + (p[1] - fy) * (p[1] - fy) + (p[2] - fz) * (p[2] - fz);
-            if (d < bestD) {
-                bestD = d;
-                best = new Hit(ct, null, 0, p[0], p[1], p[2]);
-            }
-        }
-        return best;
-    }
-
     protected String defaultHitGroundSound() { return "entity.arrow.hit"; }
 
     /** 스스로가 아닌 이동(피스톤 등)으로 박힌 곳에서 떨어지면 떨어지기 시작한다. */
@@ -363,13 +317,13 @@ public abstract class AbstractArrow extends Projectile {
             damage = (int) Math.min(extra + damage, Integer.MAX_VALUE);
         }
         Targetable owner = getOwner();
-        if (owner instanceof LivingEntity le && !(target instanceof CartTarget)) le.setLastHurtMob(target);
+        if (owner instanceof LivingEntity le && !(target instanceof EntityTarget)) le.setLastHurtMob(target);
         else if (owner instanceof Player op) {   // 길들인 늑대가 주인이 쏜 대상을 문다(다른 region 의 플레이어일 수 있다)
             Targetable victim = target instanceof LivingEntity || target instanceof Player ? target : null;
             op.runOnOwnerOrNow(() -> op.setLastHurtMob(victim));
         }
         boolean enderman = target instanceof Entity e && e.type().name().equals("minecraft:enderman");
-        Entity burnTarget = target instanceof Entity e ? e : target instanceof CartTarget c ? c.cart : null;   // 수레도 불이 붙는다
+        Entity burnTarget = EntityTarget.unwrap(target) instanceof Entity e ? e : null;   // 생물이 아닌 것도 불이 붙는다
         int oldFire = burnTarget != null ? burnTarget.remainingFireTicks() : 0;
         if (isOnFire() && !enderman && burnTarget != null) Combust.byEntity(level, burnTarget, this, 5.0F);   // Paper EntityCombustByEntityEvent(화살, 대상)
         Player burnPlayer = target instanceof Player pl ? pl : null;
@@ -380,7 +334,7 @@ public abstract class AbstractArrow extends Projectile {
         float amount = (float) damage;
         // Paper: 치명타 화살이면 damageSource.critical()(플러그인 EntityDamageByEntityEvent.isCritical), 직접 엔티티는 이 화살
         boolean hurt = org.domi.furnace.server.entity.damage.DamageContext.run(new org.domi.furnace.server.entity.damage.DamageContext.Extras(null, null, 0, null, this, isCritArrow() ? org.domi.furnace.server.entity.damage.DamageContext.CRITICAL : 0, false, null), () -> {
-            if (target instanceof CartTarget ct) return ct.cart.hurtByVia(dmg, amount, owner, this);   // 직접 원인(화살)을 넘긴다
+            if (target instanceof EntityTarget w) return w.entity.hurtByVia(dmg, amount, owner, this);   // 직접 원인(화살)을 넘긴다
             if (target instanceof LivingEntity le) return le.hurtByVia(dmg, amount, owner, this);
             if (target instanceof Player pl) return pl.hurtByVia(dmg, amount, owner, this);   // 막기 방향·관통은 화살로, 주인이 플레이어면 pvp 를 본다
             return target.hurtByMob(dmg, amount, attacker);
