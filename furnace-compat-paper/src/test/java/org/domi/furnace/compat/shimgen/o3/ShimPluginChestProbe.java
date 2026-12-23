@@ -77,7 +77,8 @@ public final class ShimPluginChestProbe {
             p.closeInventory();
             server.tick(2);
             // 서버 창 보기의 값 메서드(furnaceView$…): 베틀 무늬, 신호기 효과, 마법 부여 씨앗, 석재 절단기 번호
-            for (Material block : new Material[] {Material.LOOM, Material.BEACON, Material.ENCHANTING_TABLE, Material.STONECUTTER, Material.CRAFTING_TABLE, Material.FURNACE}) {
+            for (Material block : new Material[] {Material.LOOM, Material.BEACON, Material.ENCHANTING_TABLE, Material.STONECUTTER, Material.CRAFTING_TABLE, Material.FURNACE,
+                    Material.GRINDSTONE, Material.CARTOGRAPHY_TABLE, Material.SMITHING_TABLE}) {
                 server.onRegion(spot, () -> {
                     at.getBlock().setType(block);
                     return null;
@@ -113,7 +114,22 @@ public final class ShimPluginChestProbe {
                         menu.getClass().getMethod("clearCraftingContent").invoke(menu);
                         check(out, "server crafting cleared", true, window.getSlot(1).getItem().isEmpty());
                     }
+                } else if (block == Material.GRINDSTONE) {
+                    var window = (net.minecraft.world.inventory.AbstractContainerMenu) menu;
+                    declared(menu, "createResult");
+                    check(out, "server grindstone empty result", true, window.getSlot(2).getItem().isEmpty());
+                } else if (block == Material.CARTOGRAPHY_TABLE) {
+                    var empty = net.minecraft.world.item.ItemStack.EMPTY;
+                    declared(menu, "setupResultSlot", new Class<?>[] {empty.getClass(), empty.getClass(), empty.getClass()}, empty, empty, empty);
+                } else if (block == Material.SMITHING_TABLE) {
+                    var dirt = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 1);
+                    check(out, "server smithing no slot for dirt", java.util.OptionalInt.empty(),
+                            declared(menu, "findSlotToQuickMoveTo", new Class<?>[] {dirt.getClass()}, dirt));
                 } else {
+                    declared(menu, "setupResultSlot");
+                    var none = net.minecraft.world.item.ItemStack.EMPTY;
+                    declared(menu, "setupRecipeList", new Class<?>[] {net.minecraft.world.Container.class, none.getClass()},
+                            new net.minecraft.world.SimpleContainer(1), none);
                     check(out, "server stonecutter index", false, invokeDeclared(menu, "isValidRecipeIndex", 0));
                 }
                 p.closeInventory();
@@ -228,6 +244,14 @@ public final class ShimPluginChestProbe {
             server.close();
         }
         return out;
+    }
+
+    private static Object declared(Object menu, String name) throws Exception { return declared(menu, name, new Class<?>[0]); }
+
+    private static Object declared(Object menu, String name, Class<?>[] types, Object... args) throws Exception {
+        var m = menu.getClass().getDeclaredMethod(name, types);
+        m.setAccessible(true);
+        return m.invoke(menu, args);
     }
 
     private static Object invokeDeclared(Object menu, String name, int arg) throws Exception {

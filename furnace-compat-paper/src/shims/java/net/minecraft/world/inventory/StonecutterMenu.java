@@ -12,4 +12,11 @@ class StonecutterMenu {
     }
 
     public void furnaceView$removed(net.minecraft.world.entity.player.Player player) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.StonecutterMenu$removed(this, player); }
+
+    public void furnaceView$setupResultSlot() { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.StonecutterMenu$furnaceSetupResult(this); }
+
+    /** 바닐라는 비었는지를 넘긴 스택으로, 레시피 찾기를 입력 칸으로 한다. */
+    public void furnaceView$setupRecipeList(net.minecraft.world.Container container, net.minecraft.world.item.ItemStack stack) {
+        org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.StonecutterMenu$furnaceRecipeList(this, stack.isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : container.getItem(0));
+    }
 }
