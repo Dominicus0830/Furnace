@@ -18,6 +18,17 @@ import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackCompatibility;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.PackSource;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.nio.charset.StandardCharsets;
+import java.io.InputStreamReader;
+import java.io.InputStream;
+import java.io.IOException;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
+import net.minecraft.server.packs.resources.IoSupplier;
+import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.RepositorySource;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
@@ -31,6 +42,8 @@ import org.domi.furnace.compat.paper.Compat;
  * 다시 읽기는 {@code MinecraftServer.reloadResources}). 팩 하나는 같은 내용이면 같은 {@code Pack} 객체다(서버가 다시 찾아 내용이 바뀌면 새 객체).
  */
 public final class NmsPackRepository extends PackRepository {
+
+    private static final System.Logger LOG = System.getLogger("Furnace");
 
     private static volatile NmsPackRepository instance;
 
@@ -118,10 +131,25 @@ public final class NmsPackRepository extends PackRepository {
         public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) { return new Opened(location.id(), location); }
     }
 
-    /** 연 팩(이름만 — 자원은 서버가 읽는다). 자원 보기({@link NmsResourceManager})의 출처로도 쓴다. */
-    record Opened(String packId, PackLocationInfo known) implements PackResources {
+    /**
+     * 연 팩: 파일 읽기는 서버 팩 읽기({@link Internals#packOpen})로 가며 처음 읽을 때 열고 {@link #close} 에서 닫는다(닫은 뒤 읽으면 다시 연다).
+     * 자원 보기({@link NmsResourceManager})의 출처로도 쓴다. 서버 팩은 데이터 팩이라 클라이언트 리소스 쪽은 비어 있다.
+     */
+    static final class Opened implements PackResources {
+        private final String packId;
+        private final PackLocationInfo known;
+        private Internals.PackFiles files;
+
         /** 자리를 아직 모르는 팩(이름만) — 물을 때 저장소에서 찾는다. */
         Opened(String packId) { this(packId, null); }
+
+        Opened(String packId, PackLocationInfo known) {
+            this.packId = packId;
+            this.known = known;
+        }
+
+        @Override
+        public String packId() { return packId; }
 
         /** 저장소에서 빠진 팩이면 이름만으로 만든 자리다. */
         @Override
@@ -131,8 +159,72 @@ public final class NmsPackRepository extends PackRepository {
             return pack != null ? pack.location() : new PackLocationInfo(packId, Component.literal(packId), PackSource.DEFAULT, Optional.empty());
         }
 
+        private synchronized Internals.PackFiles files() {
+            if (files == null) files = Internals.get().packOpen(packId);
+            return files;
+        }
+
+        /** 바닐라 {@code FileUtil.validatePath}: 비었거나 {@code . ..}·구분자가 든 마디는 거절한다. */
+        private static boolean safe(String segment) {
+            return !segment.isEmpty() && !segment.equals(".") && !segment.equals("..") && segment.indexOf('/') < 0 && segment.indexOf('\\') < 0;
+        }
+
+        private static boolean safePath(String path) {
+            for (String segment : path.split("/", -1)) if (!safe(segment)) return false;
+            return true;
+        }
+
         @Override
-        public void close() {}
+        public IoSupplier<InputStream> getRootResource(String... path) {
+            if (path.length == 0) throw new IllegalArgumentException("Path must have at least one element");
+            for (String segment : path) {
+                if (!safe(segment)) throw new IllegalArgumentException("Illegal segment " + segment + " in path " + java.util.Arrays.toString(path));
+            }
+            var f = files();
+            return f == null ? null : NmsResourceManager.supplier(f.root(String.join("/", path)));
+        }
+
+        @Override
+        public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {
+            if (type != PackType.SERVER_DATA || !safe(id.getNamespace()) || !safePath(id.getPath())) return null;
+            var f = files();
+            return f == null ? null : NmsResourceManager.supplier(f.resource(id.getNamespace(), id.getPath()));
+        }
+
+        @Override
+        public void listResources(PackType type, String namespace, String path, PackResources.ResourceOutput output) {
+            if (type != PackType.SERVER_DATA || !safe(namespace) || !safePath(path)) return;
+            var f = files();
+            if (f != null) f.list(namespace, path, (id, open) -> output.accept(ResourceLocation.parse(id), NmsResourceManager.supplier(open)));
+        }
+
+        @Override
+        public Set<String> getNamespaces(PackType type) {
+            var f = type == PackType.SERVER_DATA ? files() : null;
+            return f == null ? Set.of() : new LinkedHashSet<>(f.namespaces());
+        }
+
+        /** 바닐라 {@code AbstractPackResources.getMetadataSection}: pack.mcmeta 에 그 칸이 없거나 못 읽으면 null. */
+        @Override
+        public <T> T getMetadataSection(MetadataSectionSerializer<T> serializer) throws IOException {
+            IoSupplier<InputStream> meta = getRootResource("pack.mcmeta");
+            if (meta == null) return null;
+            try (InputStream in = meta.get()) {
+                JsonObject all = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+                String name = serializer.getMetadataSectionName();
+                return all.has(name) ? serializer.fromJson(all.getAsJsonObject(name)) : null;
+            } catch (RuntimeException e) {
+                LOG.log(System.Logger.Level.ERROR, "Couldn't load " + serializer.getMetadataSectionName() + " metadata", e);
+                return null;
+            }
+        }
+
+        @Override
+        public synchronized void close() {
+            if (files == null) return;
+            files.close();
+            files = null;
+        }
     }
 
     // ---- 바닐라 PackRepository ----

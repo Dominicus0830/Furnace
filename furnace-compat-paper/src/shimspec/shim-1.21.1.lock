@@ -839,6 +839,10 @@ C	net/minecraft/server/packs/PackType	16433	java/lang/Enum	-	Ljava/lang/Enum<Lne
 E	net/minecraft/server/packs/PackType	2
 F	net/minecraft/server/packs/PackType	CLIENT_RESOURCES	Lnet/minecraft/server/packs/PackType;	16409	-
 F	net/minecraft/server/packs/PackType	SERVER_DATA	Lnet/minecraft/server/packs/PackType;	16409	-
+C	net/minecraft/server/packs/metadata/MetadataSectionSerializer	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/metadata/MetadataSectionSerializer
+M	net/minecraft/server/packs/metadata/MetadataSectionSerializer	fromJson	(Lcom/google/gson/JsonObject;)Ljava/lang/Object;	1025	(Lcom/google/gson/JsonObject;)TT;
+M	net/minecraft/server/packs/metadata/MetadataSectionSerializer	getMetadataSectionName	()Ljava/lang/String;	1025	-
 C	net/minecraft/server/packs/repository/KnownPack	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/server/packs/repository/KnownPack	namespace	Ljava/lang/String;	-
 R	net/minecraft/server/packs/repository/KnownPack	id	Ljava/lang/String;	-

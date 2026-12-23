@@ -27,6 +27,34 @@ public final class PlayerInfoBridge {
 
     private PlayerInfoBridge() {}
 
+    private static final int HEADER = 1 + 1 + 16;   // 동작 비트, 항목 수 1, UUID
+
+    /** 동작 하나의 칸을 선에서 읽는다: 그 동작만 든 항목 하나짜리 머리를 앞에 붙여 서버 코덱으로 읽고, 칸만큼만 {@code buf} 를 넘긴다. */
+    public static net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry readField(net.minecraft.network.RegistryFriendlyByteBuf buf,
+            net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action action, java.util.UUID id) {
+        var head = io.netty.buffer.Unpooled.buffer(HEADER);
+        head.writeByte(1 << action.ordinal());
+        head.writeByte(1);
+        head.writeLong(id.getMostSignificantBits());
+        head.writeLong(id.getLeastSignificantBits());
+        var all = io.netty.buffer.Unpooled.wrappedBuffer(head.array(), io.netty.buffer.ByteBufUtil.getBytes(buf));
+        var in = new net.minecraft.network.RegistryFriendlyByteBuf(all, buf.registryAccess());
+        var packet = net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.STREAM_CODEC.decode(in);
+        buf.skipBytes(all.readerIndex() - HEADER);
+        return packet.entries().get(0);
+    }
+
+    /** 동작 하나의 칸을 서버 코덱이 쓰는 그대로 쓴다. */
+    public static void writeField(net.minecraft.network.RegistryFriendlyByteBuf buf,
+            net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action action,
+            net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry entry) {
+        var out = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), buf.registryAccess());
+        net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.STREAM_CODEC.encode(out,
+                net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.of(EnumSet.of(action), List.of(entry)));
+        out.skipBytes(HEADER);
+        buf.writeBytes(out);
+    }
+
     /** 되돌리지 못하는 까닭(되면 null). */
     static String irreversibleReason() { return Profiles.available() ? null : Profiles.missing(); }
 
