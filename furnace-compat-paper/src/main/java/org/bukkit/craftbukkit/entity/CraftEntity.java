@@ -261,7 +261,15 @@ public class CraftEntity implements Entity {
     }
 
     @Override
-    public boolean isDead() { return !isValid(); }
+    public boolean isDead() {
+        if (isValid()) return false;
+        if (!EntityStates.live(handle)) return true;
+        try {
+            return !EntityStates.read(handle, EntityState.class, EntityState::isSpawning, false, "Entity#isDead");
+        } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException | UnsupportedFeature raced) {
+            return true;
+        }
+    }
 
     /** Paper isInWorld: 월드에 붙어 있으면 true(죽는 중이라도 지워지기 전까지). */
     @Override

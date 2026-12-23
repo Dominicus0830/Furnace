@@ -557,13 +557,14 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     @Override
     public Optional<org.domi.furnace.api.entity.EntityState> stateNow() {
         // 엔티티를 따라가는 대기열이 지금의 엔티티를 쥐고 있다 — 스폰 이벤트처럼 아직 레벨 목록에 오르기 전에도 찾는다(aiNow 와 같다)
-        if (!(tasks.owner() instanceof Entity e)) return Optional.empty();
+        Entity e = tasks.owner() instanceof Entity now ? now : tasks.kept();
+        if (e == null) return Optional.empty();
         if (inTransit(e)) throw inTransitError("use editState");
         if (!org.domi.furnace.server.world.RegionBorrow.claimEntity(e) && !e.level().isOwnerThread()) {
             throw new org.domi.furnace.api.concurrent.ThreadOwnershipException("stateNow() is for entity " + type() + " and can only be called from the region thread that owns it (current thread: "
                     + Thread.currentThread().getName() + ") - use editState");
         }
-        return e.isRemoved() ? Optional.empty() : Optional.of(EntityStateImpl.of(host, e));
+        return e.isRemoved() && e != tasks.kept() ? Optional.empty() : Optional.of(EntityStateImpl.of(host, e));
     }
 
     @Override
