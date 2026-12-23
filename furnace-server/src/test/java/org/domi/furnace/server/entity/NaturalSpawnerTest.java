@@ -73,6 +73,36 @@ class NaturalSpawnerTest {
         }
     }
 
+    /** 모든 칸의 밝기가 light 인 땅(밤의 땅 위는 하늘빛 15 − 11 = 4). */
+    private static final class Lit extends BlockPlacementTest.TestLevel {
+        int light;
+        @Override public int getRawBrightness(Pos pos, int skyDarken) { return light; }
+    }
+
+    /**
+     * 바닐라 Monster.getWalkTargetValue = −(밝기 곡선 − 0.5), 동물·거북은 밝기 곡선 − 0.5, 물속 가디언은 10 을 더한다. checkSpawnRules 는 0 이상이면
+     * 참이라 괴물은 밝기 0 이 아니라 11 까지 자리를 받아들인다(밤의 땅 위·생성기). 예전엔 0.5 가 빠져 밝기 0 에서만 났다.
+     */
+    @Test
+    void walkTargetValueFollowsVanillaLightCurve() {
+        var level = new Lit();
+        Pos stone = new Pos(5, -61, 5), at = new Pos(5, -60, 5), water = new Pos(9, -60, 9);
+        level.setBlock(stone, B.defaultState(B.id("minecraft:stone")), 3);
+        level.setBlock(water, B.defaultState(B.id("minecraft:water")), 2);
+        Mob zombie = (Mob) Entities.create(level, "minecraft:zombie"), turtle = (Mob) Entities.create(level, "minecraft:turtle");
+        Mob guardian = (Mob) Entities.create(level, "minecraft:guardian"), cow = (Mob) Entities.create(level, "minecraft:cow");
+        zombie.moveTo(5.5, -60, 5.5, 0, 0);
+        for (int l = 0; l <= 15; l++) {
+            level.light = l;
+            float f = l / 15.0F, cost = f / (4.0F - 3.0F * f) - 0.5F;
+            assertEquals(-cost, ((PathfinderMob) zombie).getWalkTargetValue(at, level), 1e-6F, "좀비, 밝기 " + l);
+            assertEquals(cost, ((PathfinderMob) turtle).getWalkTargetValue(at, level), 1e-6F, "거북, 밝기 " + l);
+            assertEquals(cost, ((PathfinderMob) cow).getWalkTargetValue(at, level), 1e-6F, "소, 밝기 " + l);
+            assertEquals(10.0F + cost, ((PathfinderMob) guardian).getWalkTargetValue(water, level), 1e-6F, "물속 가디언, 밝기 " + l);
+            if (l != 12) assertEquals(l < 12, zombie.checkSpawnRules(level, SpawnReason.NATURAL), "좀비 스폰 자리, 밝기 " + l);   // 12 는 딱 경계(곡선 0.5)
+        }
+    }
+
     @Test
     void spawnsAnimalsInDaylightAtLeast24BlocksFromPlayer() {
         var level = new Arena();

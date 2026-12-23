@@ -148,6 +148,49 @@ class ProtocolLibBridgeTest {
         }
     }
 
+    /** 번들을 듣는 동안만 번들이 통째로 라이브러리를 지난다. 다른 패킷은 그때도 듣는 종류만 보인다. */
+    @Test
+    void bundlesAreSeenWholeWhileTheyAreListenedTo() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            TestPlayer tp = server.join("Bun");
+            server.tick(2);
+            tp.sync();
+            Set<Class<?>> listened = new CopyOnWriteArraySet<>(List.of(net.minecraft.network.protocol.game.ClientboundBundlePacket.class));
+            ProtocolLibBridge bridge = ProtocolLibBridge.start(owner(), () -> (Collection<Class<?>>) (Collection<?>) listened);
+            try {
+                Connection c = connectionOf("Bun");
+                bridge.resync();
+                assertTrue(c.compatHandlersSeeOutbound());
+                List<Seen> seen = install(c, packet -> {
+                    if (!(packet instanceof net.minecraft.network.protocol.game.ClientboundBundlePacket b)) return packet;
+                    var kept = new java.util.ArrayList<Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>>();
+                    for (var p : b.subPackets()) if (((net.minecraft.network.protocol.game.ClientboundSetTimePacket) p).getGameTime() != 2L) kept.add(p);
+                    return new net.minecraft.network.protocol.game.ClientboundBundlePacket(kept);
+                });
+                tp.clearReceived();
+                Furnace.server().packets().sendBundle(tp.player(), List.of(new ClientboundSetTimePacket(1L, 1L), new ClientboundSetTimePacket(2L, 2L)));
+                Furnace.server().packets().send(tp.player(), new ClientboundSetTimePacket(42L, 42L));
+                tp.awaitPacket(PacketTypes.Clientbound.SET_TIME, t -> t.gameTime() == 42L);
+                assertEquals(List.of(1L, 42L), received(tp), "묶음에서 하나를 뺐다");
+                assertEquals(1, seen.size(), "묶음 하나만 — 듣지 않는 종류는 보이지 않는다: " + seen);
+                assertTrue(seen.getFirst().primary());
+
+                listened.clear();
+                bridge.resync();
+                assertFalse(c.compatHandlersSeeOutbound(), "듣는 것이 없으면 걸개도 없다");
+                Furnace.server().packets().sendBundle(tp.player(), List.of(new ClientboundSetTimePacket(1L, 1L), new ClientboundSetTimePacket(2L, 2L)));
+                tp.awaitPacket(PacketTypes.Clientbound.SET_TIME, t -> t.gameTime() == 2L);
+                assertEquals(1, seen.size());
+            } finally {
+                bridge.stop();
+            }
+        }
+    }
+
+    private static List<Long> received(TestPlayer tp) {
+        return tp.received(PacketTypes.Clientbound.SET_TIME).stream().map(ClientboundSetTimePacket::gameTime).filter(t -> t == 1L || t == 2L || t == 42L).toList();
+    }
+
     private static List<Long> times(List<Seen> seen) {
         return seen.stream().filter(s -> s.packet() instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket)
                 .map(s -> ((net.minecraft.network.protocol.game.ClientboundSetTimePacket) s.packet()).getGameTime()).filter(t -> t == 1L || t == 2L || t == 42L).toList();

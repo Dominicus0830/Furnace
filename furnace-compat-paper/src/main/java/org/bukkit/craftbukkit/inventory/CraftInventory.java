@@ -67,7 +67,8 @@ public class CraftInventory implements Inventory {
             InventoryParts.Pending p = pending.get(index);
             if (p != null) return p.stack();
         }
-        return Owned.read(handle.get(index), "Inventory#getItem(" + index + ")");
+        var f = handle.get(index);
+        return f.isDone() && !f.isCompletedExceptionally() ? f.join() : Owned.read(f, "Inventory#getItem(" + index + ")");
     }
 
     private List<org.domi.furnace.api.item.ItemStack> readAll() {
@@ -176,7 +177,8 @@ public class CraftInventory implements Inventory {
     @Override
     public ItemStack getItem(int index) {
         check(index);
-        return readSlot(index).isEmpty() ? null : CraftItemStack.furnaceMirror(mirror(index));
+        var now = readSlot(index);
+        return now.isEmpty() ? null : CraftItemStack.furnaceMirror(mirror(index), now);
     }
 
     @Override
@@ -196,7 +198,7 @@ public class CraftInventory implements Inventory {
     private ItemStack[] slice(int from, int to) {
         List<org.domi.furnace.api.item.ItemStack> all = readAll();
         ItemStack[] out = new ItemStack[to - from];
-        for (int i = from; i < to; i++) out[i - from] = all.get(i).isEmpty() ? null : CraftItemStack.furnaceMirror(mirror(i));
+        for (int i = from; i < to; i++) out[i - from] = all.get(i).isEmpty() ? null : CraftItemStack.furnaceMirror(mirror(i), all.get(i));
         return out;
     }
 

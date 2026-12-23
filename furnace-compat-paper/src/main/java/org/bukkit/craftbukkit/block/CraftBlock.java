@@ -456,12 +456,21 @@ public class CraftBlock implements Block {
         return org.domi.furnace.compat.nms.NmsChunks.bridge().setBlockNow(world, pos.x(), pos.y(), pos.z(), state, 2 | 16 | 1024, 512);
     }
 
+    /** 지금 칸이 그 상태인가. 공기뿐인 구역에 다른 종류의 공기를 놓으면 바닐라는 조용히 그대로 둔다(LevelChunk.setBlockState) — 그것도 된 것으로 본다. */
     private static boolean sameAsNow(org.domi.furnace.api.world.Block block, org.domi.furnace.api.world.BlockData want) {
         try {
-            return block.data().equals(want);
+            var now = block.data();
+            return now.equals(want) || isAir(now) && isAir(want);
         } catch (IllegalStateException notLoaded) {
             return false;
         }
+    }
+
+    private static boolean isAir(org.domi.furnace.api.world.BlockData d) {
+        return switch (d.type()) {
+            case "minecraft:air", "minecraft:cave_air", "minecraft:void_air" -> true;
+            default -> false;
+        };
     }
 
     @Override

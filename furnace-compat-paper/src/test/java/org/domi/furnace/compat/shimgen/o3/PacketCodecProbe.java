@@ -11,6 +11,8 @@ import net.minecraft.network.protocol.game.GameProtocols;
 import net.minecraft.server.MinecraftServer;
 import org.domi.furnace.api.packet.schema.PacketSchema;
 import org.domi.furnace.compat.CompatTestPlugin;
+import org.domi.furnace.compat.nms.PacketDelivery;
+import org.domi.furnace.compat.nms.ServerboundBridge;
 import org.domi.furnace.test.FurnaceTestServer;
 
 /** {@link PacketCodecShellTest} 의 shim 쪽: 플러그인이 쓰는 바로 그 코덱({@code GameProtocols…bind(…).codec()})으로 읽고 다시 쓴다. 전체 껍데기 로더에서 돈다. */
@@ -51,6 +53,56 @@ public final class PacketCodecProbe {
             StackTraceElement at = root.getStackTrace().length == 0 ? null : root.getStackTrace()[0];
             return root.getClass().getSimpleName() + ": " + root.getMessage() + " @" + at;
         }
+    }
+
+    /**
+     * 서버가 주고받는 패킷을 리스너에게 보여 주고 되돌리는 길: 조각 → 서버 패킷 → NMS 패킷 → 서버 패킷 → 조각. 다시 쓴 바이트(실패하면 까닭 글)이고,
+     * 손대지 않았을 때 "안 바뀜"으로 알아보는지도 본다. 서버가 스스로는 만들지 않는 값(범위를 벗어난 무작위 조각)이면 null.
+     */
+    public static Object shown(boolean cb, byte[] frame) {
+        var codec = org.domi.furnace.api.internal.Internals.get().packetCodec();
+        var dir = cb ? org.domi.furnace.api.packet.PacketDirection.CLIENTBOUND : org.domi.furnace.api.packet.PacketDirection.SERVERBOUND;
+        org.domi.furnace.api.packet.Packet value;
+        try {
+            ByteBuf in = Unpooled.wrappedBuffer(frame);
+            int id = net.minecraft.network.VarInt.read(in);
+            value = codec.decode(dir, id, ByteBufUtil.getBytes(in)).packet();
+            codec.encode(value);
+        } catch (IllegalArgumentException refused) {
+            return null;
+        }
+        try {
+            org.domi.furnace.api.packet.Packet back;
+            if (cb) {
+                back = PacketDelivery.convert(PacketDelivery.fromFurnace(value));
+                if (!back.equals(PacketDelivery.convert(PacketDelivery.fromFurnace(value)))) return "two conversions of the same packet differ";
+            } else {
+                var v = (org.domi.furnace.api.packet.ServerboundPacket) value;
+                var b = ServerboundBridge.toFurnace(ServerboundBridge.fromFurnace(v));
+                if (!ServerboundBridge.same(b, ServerboundBridge.toFurnace(ServerboundBridge.fromFurnace(v)))) return "two conversions of the same packet differ";
+                back = b;
+            }
+            var e = codec.encode(back);
+            ByteBuf out = Unpooled.buffer();
+            net.minecraft.network.VarInt.write(out, e.id());
+            return ByteBufUtil.getBytes(out.writeBytes(e.body()));
+        } catch (Throwable t) {
+            return t.getClass().getSimpleName() + ": " + t.getMessage();
+        }
+    }
+
+    /** 리스너에게 보여 줄 수 없는 play 종류("방향/이름" → 까닭). */
+    public static Map<String, String> notShown() {
+        Map<String, String> out = new TreeMap<>();
+        for (var d : PacketSchema.current().packets()) {
+            if (!java.util.Set.of("game", "common", "cookie", "ping").contains(d.state())) continue;
+            var t = org.domi.furnace.api.packet.PacketTypes.byName(d.direction(), "minecraft:" + d.wireName());
+            if (t == null) continue;
+            boolean cb = d.direction() == org.domi.furnace.api.packet.PacketDirection.CLIENTBOUND;
+            String why = cb ? PacketDelivery.irreversibleReason(t) : ServerboundBridge.refusal(t);
+            if (why != null) out.put((cb ? "clientbound/" : "serverbound/") + d.wireName(), why);
+        }
+        return out;
     }
 
     /** 이 조각을 읽고 남기는 바이트 수(못 읽으면 -1). 본문 뒤에 군더더기가 붙은 패킷을 가려낼 수 있나 본다. */

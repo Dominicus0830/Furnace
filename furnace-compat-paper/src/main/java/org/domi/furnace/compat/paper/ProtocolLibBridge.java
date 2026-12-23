@@ -15,6 +15,8 @@
 //   Furnace 패킷 → shim(ServerboundBridge.fromFurnace) → 연결 파이프라인 머리에서 읽기(Connection#compatReceive) → ProtocolLib 받는 처리기 → shim' → Furnace 패킷
 // 으로 돌려 바꾸기·취소를 되돌린다. 받는 쪽은 주 스레드 표시를 하지 않는다 — ProtocolLib 받는 리스너는 기본이 Netty 스레드(isAsync)이고
 // SYNC 리스너만 라이브러리가 스스로 주 스레드로 미룬다(Paper 와 같다, 결정 기록 docs/user-todo/entries/2026-11-15-protocollib-t180.md).
+// 게임에 들어가기 전(핸드셰이크·상태 조회·로그인·설정 단계)의 패킷은 여기를 지나지 않는다. 라이브러리가 새 접속 통로에 단 처리기에 접속 통로(WireLink·
+// Connection#compatDecoded)가 바로 보여 주고, 이 다리는 무엇을 듣는지만 알린다(WirePackets#listen).
 // 리스너가 다른 종류로 바꾼 패킷·receiveClientPacket 은 PacketService.receive 로 넣고, 리스너 안이라 서버가 그 자리에서 처리한다(뒤 패킷보다 먼저).
 package org.domi.furnace.compat.paper;
 
@@ -131,6 +133,21 @@ public final class ProtocolLibBridge {
     /** 라이브러리 자신의 파이프라인 처리기는 이 다리가 듣는 종류만 보여 주면 된다 — 접속 걸개(모든 종류)를 켜지 않게 알린다. */
     private static void coverHandlers(ClassLoader library) {
         net.minecraft.network.Connection.compatCoverHandlersOf(library);
+        rescan();
+    }
+
+    /** 라이브러리가 번들을 듣는가(전역 스레드 전용). */
+    private boolean bundles;
+
+    /** 번들을 듣는 동안은 접속 걸개가 켜져 번들이 통째로 라이브러리를 지난다. 안 들으면 걸개 없이 듣는 종류만 보여 준다. */
+    private void coverBundles(boolean listened) {
+        if (listened == bundles) return;
+        bundles = listened;
+        net.minecraft.network.Connection.compatCoverBundles(listened);
+        rescan();
+    }
+
+    private static void rescan() {
         for (var p : Furnace.server().onlinePlayers()) {
             net.minecraft.network.Connection c = connection(p);
             if (c != null) c.compatRescanHandlers();
@@ -141,6 +158,7 @@ public final class ProtocolLibBridge {
         stopped = true;
         if (active == this) {
             active = null;
+            net.minecraft.network.Connection.compatCoverBundles(false);
             coverHandlers(null);
         }
         ScheduledTask t = periodic;
@@ -157,6 +175,7 @@ public final class ProtocolLibBridge {
         }
         held.clear();
         DeliveredPackets.watch(Set.of());
+        org.domi.furnace.compat.nms.WirePackets.listen(List.of());
     }
 
     private void resyncSoon() {
@@ -194,6 +213,8 @@ public final class ProtocolLibBridge {
             if (warned.add("listeners")) owner.logger().log(Level.WARNING, org.domi.furnace.compat.i18n.CompatLang.t("compat.protocollib-listeners-failed"), e);
             return;
         }
+        org.domi.furnace.compat.nms.WirePackets.listen(classes);   // 게임에 들어가기 전 단계는 접속 통로가 바로 보여 준다
+        coverBundles(classes.contains(net.minecraft.network.protocol.game.ClientboundBundlePacket.class));
         Set<PacketType<?>> want = new LinkedHashSet<>();
         Set<PacketType<?>> wantIn = new LinkedHashSet<>();
         Set<String> missing = new TreeSet<>();
@@ -211,7 +232,7 @@ public final class ProtocolLibBridge {
                 continue;
             }
             PacketType<?> t = furnaceType(c);
-            if (t == null) continue;   // play 단계 패킷이 아닌 것(로그인·상태·번들 등) — Furnace 패킷 API 범위 밖
+            if (t == null) continue;   // play 단계 패킷이 아닌 것(로그인·상태 등 — 접속 통로가 보여 준다)과 번들({@link #coverBundles})
             if (!packets.isSupported(t)) continue;
             String why = PacketDelivery.irreversibleReason(t);
             if (why == null && !t.typed() && !packets.isReadable(t)) why = org.domi.furnace.compat.i18n.CompatLang.t("compat.unreadable-kind");
@@ -373,7 +394,7 @@ public final class ProtocolLibBridge {
         ServerboundPacket before;
         try {
             shim = ServerboundBridge.fromFurnace((ServerboundPacket) value);
-            before = ServerboundBridge.toFurnace(shim);   // 비교 기준
+            before = ServerboundBridge.untouched((ServerboundPacket) value, shim);   // 비교 기준
         } catch (RuntimeException ex) {
             warnOnce("in-from:" + value.type(), "compat.pl-in-show-failed", value.type().name(), ex.getMessage());
             return;
@@ -426,8 +447,8 @@ public final class ProtocolLibBridge {
 
     private static net.minecraft.network.Connection connection(org.domi.furnace.api.entity.Player p) {
         org.bukkit.craftbukkit.entity.CraftPlayer cp = Compat.existingPlayer(p);
-        if (cp == null) return null;   // 아직 감싸지 않은 플레이어 — ProtocolLib 도 주입하지 않았다
-        return cp.peekHandle() instanceof net.minecraft.server.level.ServerPlayer sp ? sp.connection.compatConnection() : null;
+        if (cp != null && cp.peekHandle() instanceof net.minecraft.server.level.ServerPlayer sp) return sp.connection.compatConnection();
+        return org.domi.furnace.compat.nms.ServerChannels.connectionOf(() -> p);   // 막 들어오는 플레이어 — 라이브러리는 접속이 열릴 때 이미 주입했다
     }
 
     private void warnOnce(String key, String i18nKey, Object... args) {

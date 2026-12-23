@@ -7,6 +7,7 @@ import io.netty.buffer.Unpooled;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.domi.furnace.api.item.FrozenComponents;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
@@ -24,6 +25,8 @@ public final class ComponentPatch {
      * 그 필드가 가리키는 맵·집합은 생성자 전에 다 채워진다 — final 필드 규칙(JLS 17.5)으로 경합 공개된 참조로도 다 채운 내용이 보인다.
      */
     private ApiForm api;
+    /** 이 패치를 푼 API 모양. 다시 만든 모양이 이것과 같으면 이것을 그대로 준다 — 읽고 도로 넣기를 되풀이해도 새 모양·새 패치가 생기지 않는다. */
+    private ApiForm source;
 
     private ComponentPatch(LinkedHashMap<String, Object> entries) {
         this.entries = Collections.unmodifiableMap(entries);
@@ -44,6 +47,63 @@ public final class ComponentPatch {
         }
         return new ComponentPatch(out);
     }
+
+    /**
+     * API 아이템의 컴포넌트 모양 → 패치. 맵이 {@link FrozenComponents} 면 푼 결과를 맵에 붙여 두고 다시 쓴다(패치·정규 값은 불변이라 스택끼리 나눠도 된다).
+     * 큰 모양은 {@link #API_FORM_CACHE_LIMIT} 과 같은 까닭으로 붙이지 않는다. 틀린 값이면 부를 때마다 같은 예외.
+     */
+    public static ComponentPatch fromApi(Map<String, String> components, java.util.Set<String> removed) {
+        if (components.isEmpty() && removed.isEmpty()) return EMPTY;
+        Object context = ItemContext.regsOrNull();
+        if (components instanceof FrozenComponents f && f.compiled() instanceof Compiled c && c.context == context && c.removed.equals(removed)) return c.patch;
+        LinkedHashMap<String, Object> raw = new LinkedHashMap<>();
+        long chars = 0;
+        for (var e : components.entrySet()) {
+            raw.put(e.getKey(), Snbt.parse(e.getValue()));
+            chars += e.getValue().length();
+        }
+        for (String r : removed) raw.put(r, null);
+        ComponentPatch p = of(raw);
+        if (components instanceof FrozenComponents f && chars <= API_FORM_CACHE_LIMIT) {
+            java.util.Set<String> gone = java.util.Collections.unmodifiableSet(new java.util.TreeSet<>(removed));
+            p.source = new ApiForm(f, gone);
+            f.compiled(new Compiled(context, gone, p));
+        }
+        return p;
+    }
+
+    /**
+     * 그 컴포넌트의 풀어 둔 정규 값(없으면 null — 부른 쪽이 하나만 푼다). 같은 맵을 여러 번 읽으면 그때 통째로 풀어 둔다:
+     * 고치는 중이라 한두 번 읽고 버리는 맵까지 통째로 풀지 않게.
+     */
+    public static Object knownValue(Map<String, String> components, java.util.Set<String> removed, String name) {
+        if (!(components instanceof FrozenComponents f)) return null;
+        if (!(f.compiled() instanceof Compiled c) || c.context != ItemContext.regsOrNull()) {
+            if (f.compiled() == ONE_BY_ONE || f.countRead() < 3) return null;
+            try {
+                fromApi(components, removed);
+            } catch (RuntimeException wrongElsewhere) {
+                // 다른 컴포넌트가 틀렸다 — 이 값은 부른 쪽이 따로 푼다
+            }
+            if (!(f.compiled() instanceof Compiled now)) {
+                f.compiled(ONE_BY_ONE);
+                return null;
+            }
+            return now.patch.entries.get(name);
+        }
+        return c.patch.entries.get(name);
+    }
+
+    /** 그 컴포넌트 정규 값의 SNBT(풀어 둔 것이 없으면 null). */
+    public static String knownSnbt(Map<String, String> components, java.util.Set<String> removed, String name) {
+        if (!(components instanceof FrozenComponents f) || !(f.compiled() instanceof Compiled c) || c.context != ItemContext.regsOrNull()) return null;
+        return c.patch.apiForm().components().get(name);
+    }
+
+    /** 통째로 풀어 둘 수 없는 맵(너무 크거나 틀린 값이 있다) 표시. */
+    private static final Object ONE_BY_ONE = new Object();
+
+    private record Compiled(Object context, java.util.Set<String> removed, ComponentPatch patch) {}
 
     public boolean isEmpty() { return entries.isEmpty(); }
 
@@ -212,8 +272,8 @@ public final class ComponentPatch {
      * 플러그인 API 아이템의 컴포넌트 모양: 붙은 것 이름 → SNBT, 지운 것 이름 — 둘 다 이름순, 읽기 전용.
      * 패치가 불변이라 한 번 만든 모양을 계속 쓴다(인챈트·이름 아이템 변환 때마다 Snbt.write 를 하던 비용).
      */
-    public record ApiForm(java.util.SortedMap<String, String> components, java.util.SortedSet<String> removed) {
-        static final ApiForm EMPTY = new ApiForm(Collections.emptySortedMap(), Collections.emptySortedSet());
+    public record ApiForm(Map<String, String> components, java.util.Set<String> removed) {
+        static final ApiForm EMPTY = new ApiForm(Map.of(), java.util.Set.of());
     }
 
     /**
@@ -242,7 +302,9 @@ public final class ComponentPatch {
                     comps.put(e.getKey(), snbt);
                 }
             }
-            a = new ApiForm(Collections.unmodifiableSortedMap(comps), Collections.unmodifiableSortedSet(removed));
+            a = new ApiForm(FrozenComponents.adopt(comps), removed.isEmpty() ? java.util.Set.of() : Collections.unmodifiableSet(removed));
+            if (a.equals(source)) a = source;
+            source = null;
             if (chars <= API_FORM_CACHE_LIMIT) api = a;
         }
         return a;

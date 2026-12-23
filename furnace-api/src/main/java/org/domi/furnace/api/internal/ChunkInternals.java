@@ -630,6 +630,12 @@ public interface ChunkInternals {
      */
     ChunkView publishChunkViewNow(World world, int chunkX, int chunkZ);
 
+    /** 주인 스레드. 그 청크의 지금 내용 사본이다. {@link #publishChunkViewNow} 와 달리 공개하지 않는다(한 번 뜨는 청크 사본용). 로드돼 있지 않으면 null. */
+    default ChunkCells chunkCellsNow(World world, int chunkX, int chunkZ) { throw new UnsupportedOperationException("chunkCellsNow"); }
+
+    /** {@link #chunkCellsNow} 의 결과. biomeNames 는 바이옴 번호 순서의 이름이다(바뀌지 않는 목록). */
+    record ChunkCells(ChunkView view, int minY, int height, boolean hasSkyLight, java.util.List<String> biomeNames) {}
+
     // ------------------------------------------------------------------ 블록 엔티티(T-198) — 서버 블록 엔티티 객체를 불투명 손잡이(Object)로 주고받는다
 
     /**
@@ -2789,6 +2795,9 @@ public interface ChunkInternals {
 
         /** 바이옴 번호 64개(새 배열). */
         int[] sectionBiomes(int sectionIndex);
+
+        /** {@link #sectionBiomes} 의 index 번째 하나(배열을 만들지 않는다). */
+        default int biomeId(int sectionIndex, int index) { return sectionBiomes(sectionIndex)[index]; }
 
         /** {@link #firstAvailableNow} 와 같은 값(청크 안 x·z 0~15). 모르는 키면 IllegalArgumentException. */
         int firstAvailable(String heightmap, int localX, int localZ);

@@ -33,6 +33,9 @@ public final class DeliveredPackets {
         if (types.isEmpty()) MARKS.clear();
     }
 
+    /** 다리가 듣는 종류인가. */
+    static boolean watched(PacketType<?> type) { return watched.contains(type); }
+
     static void mark(org.domi.furnace.api.packet.ClientboundPacket p) {
         if (watched.contains(p.type())) MARKS.put(new Key(p), System.nanoTime());
     }

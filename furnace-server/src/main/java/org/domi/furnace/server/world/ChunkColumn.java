@@ -325,8 +325,15 @@ public final class ChunkColumn {
 
     /** 주인 스레드: 지금 판을 낸다(바뀐 것이 없으면 앞 판 그대로). 부탁 표시를 내린다. */
     ChunkReadView publishReadView(int chunkX, int chunkZ) {
-        ChunkReadView prev = readView;
         viewRequested = 0;
+        ChunkReadView v = buildReadView(chunkX, chunkZ);
+        readView = v;
+        return v;
+    }
+
+    /** 주인 스레드: 지금 내용의 사본. 공개하지 않으므로(지켜보기·판 이어 내기 없음) 플러그인이 한 번 뜨는 청크 사본에 쓴다. 공개된 판이 있으면 안 바뀐 섹션은 나눠 쓴다. */
+    ChunkReadView buildReadView(int chunkX, int chunkZ) {
+        ChunkReadView prev = readView;
         ChunkSection[] secs = sections;
         org.domi.furnace.server.light.ChunkLight cl = light;
         if (prev != null && prev.modCount == modCount && prev.loadToken() == loadToken && prev.sectionCount() == secs.length && prev.sameLight(cl)) {
@@ -349,10 +356,8 @@ public final class ChunkColumn {
             blockLayers = new byte[cl.sections][];
             cl.shareLayersWithView(skyLayers, blockLayers);
         }
-        ChunkReadView v = new ChunkReadView(loadToken, ++viewVersion, minY, out, heights, bePos, modCount,
+        return new ChunkReadView(loadToken, ++viewVersion, minY, out, heights, bePos, modCount,
                 cl != null && cl.lightEnabled, skyLayers, blockLayers, inhabitedTime);
-        readView = v;
-        return v;
     }
 
     /** 블록 엔티티 칸(바닐라 getBlockEntitiesPos, BlockPos.asLong 꼴). 주인 스레드. */

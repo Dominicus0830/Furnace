@@ -35,6 +35,18 @@ public final class PluginRecipes implements RecipeRegistry {
     /** remove 로 내린 데이터 팩 레시피(되돌리기용 원본). */
     private final Map<ResourceId, Recipe> removed = new LinkedHashMap<>();
 
+    /** 만들어 둔 API 모양(서버·API 레시피 모두 불변) — 플러그인이 레시피를 통째로 훑을 때마다 천여 개를 새로 만들지 않게. 매니저가 바뀌면 버린다. */
+    private record Made(RecipeManager manager, Map<Same, org.domi.furnace.api.recipe.Recipe> byRecipe) {}
+
+    /** 같은 객체인가로 견주는 열쇠. */
+    private record Same(Recipe recipe) {
+        @Override public boolean equals(Object o) { return o instanceof Same s && s.recipe == recipe; }
+
+        @Override public int hashCode() { return System.identityHashCode(recipe); }
+    }
+
+    private volatile Made made;
+
     PluginRecipes(PluginHost host) { this.host = host; }
 
     private RecipeManager manager() {
@@ -187,7 +199,10 @@ public final class PluginRecipes implements RecipeRegistry {
         ResourceId id = ResourceId.tryParse(key);
         if (rm == null || id == null) return Optional.empty();
         Recipe r = rm.recipe(id);
-        return r == null ? Optional.empty() : Optional.of(ApiRecipes.toApi(r, rm.context(), toApi()));
+        if (r == null) return Optional.empty();
+        Made made = this.made;
+        if (made == null || made.manager != rm) this.made = made = new Made(rm, new java.util.concurrent.ConcurrentHashMap<>());
+        return Optional.of(made.byRecipe.computeIfAbsent(new Same(r), k -> ApiRecipes.toApi(r, rm.context(), toApi())));
     }
 
     @Override
