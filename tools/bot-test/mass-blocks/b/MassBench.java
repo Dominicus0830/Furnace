@@ -23,6 +23,7 @@ public class MassBench extends JavaPlugin {
         if (how[k].equals("we")) { if (!Bukkit.getPluginManager().isPluginEnabled("WorldEdit") && !Bukkit.getPluginManager().isPluginEnabled("FastAsyncWorldEdit")) { verify(k + 1); return; } We.mix(this); }
         else if (how[k].equals("function")) cmd("function mb:mix");
         else for (int y = Y + 1; y < Y + 7; y++) for (int z = 0; z < 32; z++) for (int x = 0; x < 32; x++) w.getBlockAt(x, y, z).setBlockData(Bukkit.createBlockData("minecraft:" + mix(x, y, z)), k == 0);
+        if (Boolean.getBoolean("mb.trace")) for (int t = 0; t < 100; t++) { int at = t; Bukkit.getScheduler().runTaskLater(this, () -> trace(how[k], at), t + 1); }
         Bukkit.getScheduler().runTaskLater(this, () -> {
             long h = 7; int n = 0; StringBuilder dump = new StringBuilder(); Map<String, Integer> c = new TreeMap<>();
             for (int y = Y - 3; y < Y + 14; y++) for (int z = -16; z < 56; z++) for (int x = -16; x < 56; x++) { String t = w.getBlockAt(x, y, z).getBlockData().getAsString(); h = h * 1000003 + t.hashCode(); if (Boolean.getBoolean("mb.dump")) dump.append(x).append(' ').append(y).append(' ').append(z).append(' ').append(t).append('\n'); if (!t.contains("air")) n++; if (t.contains("water") || t.contains("sand") || t.contains("fence") || t.contains("wire")) c.merge(t.replaceAll("\\[.*", ""), 1, Integer::sum); }
@@ -30,11 +31,21 @@ public class MassBench extends JavaPlugin {
             System.out.println("MB HASH " + how[k] + " " + Long.toHexString(h) + " n=" + n + " " + c); verify(k + 1);
         }, 100);
     }
+    /** 틱마다 바뀐 칸을 trace-<방법>.txt 에 남긴다 — 다른 서버와 처음 갈라지는 틱을 찾을 때. */
+    final Map<Long, String> seen = new HashMap<>();
+    void trace(String how, int at) {
+        StringBuilder out = new StringBuilder(); if (at == 0) seen.clear();
+        for (int y = Y - 3; y < Y + 14; y++) for (int z = -16; z < 56; z++) for (int x = -16; x < 56; x++) {
+            String t = w.getBlockAt(x, y, z).getBlockData().getAsString(); long key = (y + 64L) << 40 | (z + 64L) << 20 | x + 64;
+            if (!t.equals(seen.put(key, t)) && at > 0) out.append(at).append(' ').append(x).append(' ').append(y).append(' ').append(z).append(' ').append(t).append('\n');
+        }
+        try { java.nio.file.Files.writeString(java.nio.file.Path.of("trace-" + how + ".txt"), out, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (java.io.IOException e) { e.printStackTrace(); }
+    }
     void begin() {
         w = Bukkit.getWorlds().get(0);
         cmd("forceload add -32 -32 159 159"); cmd("gamerule doMobSpawning false"); cmd("gamerule maxCommandChainLength 1000000"); cmd("gamerule commandModificationBlockLimit 1000000");
         BlockData stone = Material.STONE.createBlockData(), air = Material.AIR.createBlockData();
-        if (Boolean.getBoolean("mb.verify")) { cmd("gamerule randomTickSpeed 0"); cmd("gamerule doTileDrops false"); Bukkit.getScheduler().runTaskLater(this, () -> verify(0), 60); return; }
+        if (Boolean.getBoolean("mb.verify")) { cmd("gamerule randomTickSpeed 0"); cmd("gamerule doTileDrops false"); Bukkit.getScheduler().runTaskLater(this, () -> verify(Integer.getInteger("mb.from", 0)), 60); return; }
         scenes.add(new Scene("settype", i -> { Material m = i % 2 == 0 ? Material.STONE : Material.AIR; for (int y = Y; y < Y + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) w.getBlockAt(x, y, z).setType(m); }));
         scenes.add(new Scene("nophysics", i -> area(false, i % 2 == 0 ? stone : air)));
         scenes.add(new Scene("gettype", i -> { int n = 0; for (int y = Y; y < Y + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) if (w.getBlockAt(x, y, z).getType() == Material.STONE) n++; if (n < 0) System.out.println(n); }));

@@ -44,7 +44,10 @@ public abstract class BaseRailBlock extends BlockBehavior {
     /** updateState(state, level, pos, moved): 모양을 다시 잡고, 곧은 레일이면 자기 자리에 이웃 알림. */
     protected int updateState(int state, BlockLevel level, Pos pos, boolean moved) {
         state = updateDir(level, pos, state, true);
-        if (isStraight) level.neighborChanged(state, pos, block, pos, moved);
+        if (isStraight) {
+            level.neighborChanged(state, pos, block, pos, moved);
+            state = level.getBlockState(pos);   // Paper: 방금 알림이 켜거나 떨궜을 수 있다
+        }
         return state;
     }
 
