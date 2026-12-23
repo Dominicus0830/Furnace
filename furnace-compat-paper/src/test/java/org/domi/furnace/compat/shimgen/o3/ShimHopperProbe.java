@@ -37,8 +37,17 @@ public final class ShimHopperProbe {
             Bukkit.setServer(CraftServer.INSTANCE);
             World w = Bukkit.getWorlds().get(0);
             server.loadChunk(0, 0);
+            // 화로·모닥불 틱은 레시피가 필요하다
+            var version = org.domi.furnace.api.GameVersion.MINECRAFT;
+            var level = org.domi.furnace.server.world.storage.LevelData.create("world", 1234L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL, false,
+                    org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of());
+            server.internals().dataPacks(org.domi.furnace.server.data.DataPackManager.start(java.nio.file.Path.of("../tools/vanilla-data/server-" + version),
+                    java.nio.file.Files.createTempDirectory("hopper-packs"), level,
+                    org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of()));
             server.onRegion(new org.domi.furnace.api.world.BlockPos(3, 120, 3), () -> {
                 ShimBlockEntityStateProbe.part(out, "hopper", () -> hopper(out, w));
+                ShimBlockEntityStateProbe.part(out, "furnace tick", () -> furnaceTick(out, w));
+                ShimBlockEntityStateProbe.part(out, "campfire tick", () -> campfireTick(out, w));
                 return null;
             });
             server.tick(1);
@@ -134,5 +143,46 @@ public final class ShimHopperProbe {
         } finally {
             org.bukkit.event.HandlerList.unregisterAll(listener);
         }
+    }
+
+    private static Class<?> nms(String name) throws Exception { return Class.forName("net.minecraft.world.level.block." + name, true, ShimHopperProbe.class.getClassLoader()); }
+
+    /** 플러그인이 화로의 서버 틱을 NMS 로 부른다(Paper 몸통). */
+    private static void furnaceTick(List<String> out, World w) throws Exception {
+        ServerLevel level = ((CraftWorld) w).getHandle();
+        Container furnace = at(w, 3, 120, Material.FURNACE);
+        BlockPos pos = new BlockPos(3, 120, 3);
+        furnace.setItem(0, new ItemStack(Items.RAW_IRON, 1));
+        furnace.setItem(1, new ItemStack(Items.COAL, 2));
+        List<org.bukkit.event.inventory.FurnaceBurnEvent> burns = new ArrayList<>();
+        var listener = new org.bukkit.event.Listener() {};
+        Bukkit.getPluginManager().registerEvent(org.bukkit.event.inventory.FurnaceBurnEvent.class, listener, org.bukkit.event.EventPriority.NORMAL,
+                (l, e) -> burns.add((org.bukkit.event.inventory.FurnaceBurnEvent) e), Bukkit.getPluginManager().getPlugin("Order"));
+        try {
+            call(nms("entity.AbstractFurnaceBlockEntity"), "serverTick", level, pos, level.getBlockState(pos), furnace);
+        } finally {
+            org.bukkit.event.HandlerList.unregisterAll(listener);
+        }
+        check(out, "one burn event", 1, burns.size());
+        check(out, "fuel used", 1, count(furnace, 1));
+        check(out, "lit on the server", true, ((org.bukkit.block.Furnace) w.getBlockAt(3, 120, 3).getState()).getBurnTime() > 0);
+        check(out, "cooking on the server", (short) 1, ((org.bukkit.block.Furnace) w.getBlockAt(3, 120, 3).getState()).getCookTime());
+    }
+
+    private static void campfireTick(List<String> out, World w) throws Exception {
+        ServerLevel level = ((CraftWorld) w).getHandle();
+        w.getBlockAt(3, 120, 3).setType(Material.AIR);
+        w.getBlockAt(3, 120, 3).setType(Material.CAMPFIRE);
+        BlockPos pos = new BlockPos(3, 120, 3);
+        Object be = level.getBlockEntity(pos);
+        check(out, "placed", true, call(be, "placeFood", null, new ItemStack(Items.POTATO, 1), 2));
+        check(out, "on the campfire", false, ((ItemStack) ((java.util.List<?>) call(be, "getItems")).get(0)).isEmpty());
+        var cf = (org.bukkit.block.Campfire) w.getBlockAt(3, 120, 3).getState();
+        cf.setCookTimeTotal(0, 2);
+        cf.update();
+        call(nms("entity.CampfireBlockEntity"), "cookTick", level, pos, level.getBlockState(pos), be);
+        call(nms("entity.CampfireBlockEntity"), "cookTick", level, pos, level.getBlockState(pos), be);
+        var items = (java.util.List<?>) call(be, "getItems");
+        check(out, "cooked food left the campfire", true, ((ItemStack) items.get(0)).isEmpty());
     }
 }

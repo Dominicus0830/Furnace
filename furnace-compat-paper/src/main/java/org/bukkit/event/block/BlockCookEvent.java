@@ -24,12 +24,24 @@ public class BlockCookEvent extends BlockEvent implements Cancellable {
     public void setCancelled(boolean cancel) { this.cancelled = cancel; }
     private final ItemStack source;
     private ItemStack result;
+    private final org.bukkit.inventory.CookingRecipe<?> recipe;
 
     public BlockCookEvent(Block block, ItemStack source, ItemStack result) {
         super(block);
         this.source = source;
         this.result = result;
+        this.recipe = null;
     }
+
+    public BlockCookEvent(Block block, ItemStack source, ItemStack result, org.bukkit.inventory.CookingRecipe<?> recipe) {
+        super(block);
+        this.source = source;
+        this.result = result;
+        this.recipe = recipe;
+    }
+
+    /** 구운 레시피. 서버가 부른 이벤트에는 아직 없다(null). */
+    public org.bukkit.inventory.CookingRecipe<?> getRecipe() { return recipe; }
 
     public ItemStack getSource() { return source; }
 
