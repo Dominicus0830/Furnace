@@ -10,6 +10,13 @@ public final class BlockBehaviors {
 
     private static final Map<String, IntFunction<BlockBehavior>> FACTORIES = new HashMap<>();
     private static volatile BlockBehavior[] byBlock;
+    /** 상태별 이웃 반응 없음 표({@link #SHAPE_INERT}·{@link #NEIGHBOR_INERT}). byBlock 보다 먼저 채운다. */
+    private static byte[] inert;
+
+    /** updateShape·updateIndirectNeighbourShapes 를 재정의하지 않은 블록: 이웃 모양이 바뀌어도 자기 상태 그대로고 아무 일도 하지 않는다. */
+    public static final int SHAPE_INERT = 1;
+    /** neighborChanged 를 재정의하지 않은 블록: 이웃 갱신을 받아도 아무 일도 하지 않는다. */
+    public static final int NEIGHBOR_INERT = 2;
 
     /** 정의 종류(예 "minecraft:stair")에 동작 생성자를 등록한다. */
     static void register(String type, IntFunction<BlockBehavior> factory) { FACTORIES.put(type, factory); }
@@ -26,6 +33,7 @@ public final class BlockBehaviors {
                         IntFunction<BlockBehavior> f = FACTORIES.get(b.type(i));
                         arr[i] = f != null ? f.apply(i) : new BlockBehavior(i);
                     }
+                    inert = inertTable(arr);
                     byBlock = arr;
                     installRandomTicking(arr);
                 }
@@ -51,6 +59,32 @@ public final class BlockBehaviors {
         }
         org.domi.furnace.server.world.ChunkSection.fluidTables(present, lava);
         org.domi.furnace.server.world.ChunkSection.randomTickingTable(t);
+    }
+
+    private static byte[] inertTable(BlockBehavior[] arr) {
+        Blocks b = Blocks.get();
+        Map<Class<?>, Byte> byClass = new HashMap<>();
+        byte[] out = new byte[b.stateCount()];
+        for (int s = 0; s < out.length; s++) {
+            out[s] = byClass.computeIfAbsent(arr[b.blockOf(s)].getClass(), c -> (byte) (
+                    (overrides(c, "updateShape") || overrides(c, "updateIndirectNeighbourShapes") ? 0 : SHAPE_INERT)
+                    | (overrides(c, "neighborChanged") ? 0 : NEIGHBOR_INERT)));
+        }
+        return out;
+    }
+
+    /** c 나 그 윗 클래스(BlockBehavior 앞까지)가 이 이름의 메서드를 갖는가 — 인자가 다른 것도 있다고 본다(안전한 쪽). */
+    private static boolean overrides(Class<?> c, String method) {
+        for (Class<?> k = c; k != BlockBehavior.class; k = k.getSuperclass()) {
+            for (var m : k.getDeclaredMethods()) if (m.getName().equals(method)) return true;
+        }
+        return false;
+    }
+
+    /** 이 상태 블록의 이웃 반응 없음 표시(바닐라 블록 동작 기준 — 사용자 블록·블록 걸개·이벤트는 부르는 쪽이 따로 본다). */
+    public static int inert(int state) {
+        if (byBlock == null) table();
+        return inert[state];
     }
 
     /** 상태의 블록 동작. */

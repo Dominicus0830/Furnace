@@ -95,7 +95,7 @@ public final class MessageArgument implements ArgumentType<MessageArgument.Messa
             CommandContext<CommandSource> ctx, String name, int result,
             java.util.function.Consumer<org.domi.furnace.server.chat.PlayerChatMessage> callback) {
         return resolveChatMessage(ctx.getSource(), ctx.getArgument(name, Message.class), name).thenApply(m -> {
-            var chat = ctx.getSource().getServer().plugins().internals().chat();
+            var chat = ctx.getSource().getServer().plugins().internalsQuiet().chat();
             if (chat.decoratesCommands()) decorateThen(ctx.getSource(), chat, m, ctx.getSource().signedArgument(name) != null, callback);
             else callback.accept(m);
             return result;

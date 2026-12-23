@@ -213,7 +213,7 @@ public class AreaEffectCloud extends Entity {
             return;
         }
         List<Object> targets = new ArrayList<>();
-        for (Entity e : level.getEntities(this, boundingBox(), en -> en instanceof LivingEntity le && le.isAffectedByPotions())) targets.add(e);
+        for (Entity e : level.getEntitiesOfType(LivingEntity.class, boundingBox(), en -> ((LivingEntity) en).isAffectedByPotions())) targets.add(e);
         level.forEachPlayerIn(boundingBox(), p -> { if (!(p.vitals().health() <= 0.0F)) targets.add(p); });   // 죽어 가는 대상은 건너뜀(isAffectedByPotions)
         List<Rider> hit = new ArrayList<>();
         for (Object t : targets) {

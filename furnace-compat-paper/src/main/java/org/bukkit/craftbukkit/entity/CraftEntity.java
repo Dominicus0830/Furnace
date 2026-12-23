@@ -7,6 +7,7 @@ import org.bukkit.Location;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.EntityPdc;
 import org.domi.furnace.compat.paper.EntityStates;
@@ -123,7 +124,7 @@ public class CraftEntity implements Entity {
     @Override
     public java.util.Set<org.bukkit.entity.Player> getTrackedBy() {
         java.util.Set<org.bukkit.entity.Player> out = new java.util.LinkedHashSet<>();
-        for (java.util.UUID id : org.domi.furnace.api.internal.Internals.get().trackingPlayers(furnaceHandle())) {
+        for (java.util.UUID id : CompatInternals.get().trackingPlayers(furnaceHandle())) {
             org.bukkit.entity.Player p = org.bukkit.Bukkit.getPlayer(id);
             if (p != null) out.add(p);
         }

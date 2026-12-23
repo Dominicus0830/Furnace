@@ -97,7 +97,7 @@ final class CustomEntitiesImpl implements CustomEntities {
 
     @Override
     public Optional<CustomEntity> ofNow(Entity entity) {
-        Object internal = host.internals().entityNow(entity, Object.class);
+        Object internal = host.internalsQuiet().entityNow(entity, Object.class);
         return internal instanceof org.domi.furnace.server.entity.Entity e && e.overrides instanceof CustomEntityHooks h ? Optional.ofNullable(h.current()) : Optional.empty();
     }
 

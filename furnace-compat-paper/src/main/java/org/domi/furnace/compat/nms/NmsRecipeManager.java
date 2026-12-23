@@ -26,6 +26,7 @@ import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.inventory.CraftRecipe;
 import org.bukkit.inventory.RecipeChoice;
 import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.CompatRecipes;
 
@@ -54,7 +55,7 @@ public final class NmsRecipeManager extends RecipeManager {
     }
 
     private Snapshot snapshot() {
-        Internals.DataSources src = Internals.get().recipeSources();
+        Internals.DataSources src = CompatInternals.get().recipeSources();
         Snapshot s = snapshot;
         if (s != null && s.sources() == src) return s;
         synchronized (this) {

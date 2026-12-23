@@ -11,6 +11,7 @@ import net.minecraft.server.network.ServerPlayerConnection;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 엔티티 추적 3단계(E3, 2026-12-18): {@code ChunkMap$TrackedEntity.serverEntity} — 껍데기 {@code ServerEntity}(Paper 몸통)의 하위 클래스로
@@ -34,7 +35,7 @@ public final class NmsServerEntity extends net.minecraft.server.level.ServerEnti
 
     private NmsServerEntity(ServerLevel level, Entity entity, Consumer<Packet<?>> broadcast, Set<ServerPlayerConnection> seenBy) {
         super(level, entity, NmsEntityTypeFields.updateInterval(entity.getType()),
-                Internals.get().entityTrackDeltas(entity.getType().furnaceKey().toString()), broadcast, seenBy);
+                CompatInternals.get().entityTrackDeltas(entity.getType().furnaceKey().toString()), broadcast, seenBy);
         this.level = level;
         this.entity = entity;
     }
@@ -69,7 +70,7 @@ public final class NmsServerEntity extends net.minecraft.server.level.ServerEnti
         }
         org.domi.furnace.api.entity.Player fv = v;
         onOwner(what, () -> {
-            Internals.get().trackerEdit(handle, fv, op);
+            CompatInternals.get().trackerEdit(handle, fv, op);
             return null;
         });
     }
@@ -88,14 +89,14 @@ public final class NmsServerEntity extends net.minecraft.server.level.ServerEnti
     public void sendPairingData(ServerPlayer player, Consumer<Packet<ClientGamePacketListener>> consumer) {
         var handle = entity.furnaceHandleOrNull();
         if (handle == null) return;
-        List<org.domi.furnace.api.packet.ClientboundPacket> packets = onOwner("ServerEntity#sendPairingData", () -> Internals.get().trackerPairing(handle));
+        List<org.domi.furnace.api.packet.ClientboundPacket> packets = onOwner("ServerEntity#sendPairingData", () -> CompatInternals.get().trackerPairing(handle));
         if (packets == null) return;
         for (var p : packets) consumer.accept((Packet<ClientGamePacketListener>) PacketDelivery.fromFurnace(p));
     }
 
     private double[] sent() {
         var handle = entity.furnaceHandleOrNull();
-        return handle == null ? null : onOwner("ServerEntity#getLastSent", () -> Internals.get().trackerSentState(handle));
+        return handle == null ? null : onOwner("ServerEntity#getLastSent", () -> CompatInternals.get().trackerSentState(handle));
     }
 
     /** 바닐라: 마지막으로 보낸 자리. 추적하지 않으면 지금 자리. */

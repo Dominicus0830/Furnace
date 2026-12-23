@@ -633,14 +633,24 @@ public abstract class ChunkLevel implements BlockLevel {
         int now = getBlockState(pos);
         if (now == state) {
             if ((flags & UPDATE_CLIENTS) != 0) sendBlockUpdated(pos, old, state);
+            boolean shapes = (flags & UPDATE_KNOWN_SHAPE) == 0 && recursionLeft > 0;
+            // 둘레가 모두 반응 없는 블록이면 이웃 갱신도 모양 갱신도 아무 일을 하지 않는다. 그 사이에 다른 칸을 건드릴 수 있는 것(비교기 알림, 옛 블록의
+            // 대각 모양 갱신)이 끼면 모양 갱신은 원래대로 한다.
+            boolean still = ((flags & UPDATE_NEIGHBORS) != 0 || shapes) && neighborUpdater.nothingAround(pos);
             if ((flags & UPDATE_NEIGHBORS) != 0) {
-                blockUpdated(pos, blocks.blockOf(old));
-                if (BlockBehaviors.at(this, pos, state).hasAnalogOutputSignal(state)) updateNeighbourForOutputSignal(pos, blocks.blockOf(state));
+                if (!still) blockUpdated(pos, blocks.blockOf(old));
+                if (BlockBehaviors.at(this, pos, state).hasAnalogOutputSignal(state)) {
+                    updateNeighbourForOutputSignal(pos, blocks.blockOf(state));
+                    still = false;
+                }
             }
-            if ((flags & UPDATE_KNOWN_SHAPE) == 0 && recursionLeft > 0) {
+            if (shapes) {
                 int f = flags & ~(UPDATE_NEIGHBORS | UPDATE_SUPPRESS_DROPS);
-                BlockBehaviors.of(old).updateIndirectNeighbourShapes(old, this, pos, f, recursionLeft - 1);
-                B.updateNeighbourShapes(state, this, pos, f, recursionLeft - 1);
+                if ((BlockBehaviors.inert(old) & BlockBehaviors.SHAPE_INERT) == 0) {
+                    BlockBehaviors.of(old).updateIndirectNeighbourShapes(old, this, pos, f, recursionLeft - 1);
+                    still = false;
+                }
+                if (!still) B.updateNeighbourShapes(state, this, pos, f, recursionLeft - 1);
                 BlockBehaviors.of(state).updateIndirectNeighbourShapes(state, this, pos, f, recursionLeft - 1);
             }
             if (!preventPoiUpdated) poiManager.onBlockStateChange(pos, old, now);   // 바닐라 onBlockStateChange(server.execute 로 미루지 않고 바로)
@@ -673,7 +683,7 @@ public abstract class ChunkLevel implements BlockLevel {
         if (mobs.isEmpty()) return;
         Shape before = BlockBehaviors.of(old).getCollisionShape(old, this, pos, CollisionContext.EMPTY);
         Shape after = BlockBehaviors.of(now).getCollisionShape(now, this, pos, CollisionContext.EMPTY);
-        if (!Shape.differs(before, after)) return;
+        if (!Shape.differs(before, after) || !entities.mayRecomputePath(pos)) return;
         java.util.ArrayList<org.domi.furnace.server.entity.ai.navigation.PathNavigation> list = null;
         for (var mob : mobs) {
             var nav = mob.getNavigation();
@@ -1212,6 +1222,7 @@ public abstract class ChunkLevel implements BlockLevel {
         subTickCount = Math.max(subTickCount, other.subTickCount);
         for (var e : other.changed.entrySet()) changed.computeIfAbsent(e.getKey(), k -> new SectionChanges()).addAll(e.getValue());
         other.changed.clear();
+        other.lastChanged = null;
         blockEvents.addAll(other.blockEvents);
         other.blockEvents.clear();
         blockEntityTickers.addAll(other.blockEntityTickers);
@@ -1251,6 +1262,7 @@ public abstract class ChunkLevel implements BlockLevel {
         java.util.function.LongPredicate byChunk = key -> inTarget.test((int) (key >> 32), (int) key);   // ChunkPredicateMemo.chunkKey
         blockTicks.moveTo(target.blockTicks, byChunk, 0);
         fluidTicks.moveTo(target.fluidTicks, byChunk, 0);
+        lastChanged = null;
         var it = changed.entrySet().iterator();
         while (it.hasNext()) {
             var e = it.next();
@@ -1321,11 +1333,21 @@ public abstract class ChunkLevel implements BlockLevel {
 
     // ------------------------------------------------------------------ 변경 방송(바닐라 ChunkHolder.blockChanged / broadcastChanges)
 
+    /** 마지막에 표시한 구역 — 한 번에 많은 칸이 바뀌면 거의 늘 같은 구역이다. changed 에서 무엇이든 빠지면 비운다. */
+    private SectionChanges lastChanged;
+    private long lastChangedKey;
+
     private void markChanged(Pos pos) {
         int cx = pos.x() >> 4, cz = pos.z() >> 4, sy = pos.y() >> 4;
         long key = ((long) cx & 0x3FFFFF) << 42 | ((long) cz & 0x3FFFFF) << 20 | (long) sy & 0xFFFFF;
         short local = (short) ((pos.x() & 15) << 8 | (pos.z() & 15) << 4 | pos.y() & 15);
-        changed.computeIfAbsent(key, k -> new SectionChanges()).add(local);
+        SectionChanges c = lastChanged;
+        if (c == null || key != lastChangedKey) {
+            c = changed.computeIfAbsent(key, k -> new SectionChanges());
+            lastChanged = c;
+            lastChangedKey = key;
+        }
+        c.add(local);
     }
 
     /** 청크 키 → 바뀐 빛 섹션 표시(ChunkHolder.sectionLightChanged — {@link org.domi.furnace.server.light.LightMarks}, 번호 = 섹션 y − 맨 아래 빛 섹션). */
@@ -1406,6 +1428,7 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 그 청크의 아직 안 보낸 칸 변경을 버린다 — 청크를 통째로 다시 보낼 때(빠른 블록 쓰기 CHUNKS). 빛 변경은 남긴다. */
     public void discardChanges(int chunkX, int chunkZ) {
         if (changed.isEmpty()) return;
+        lastChanged = null;
         int lo = (minBuildHeight() >> 4), hi = (maxBuildHeight() - 1) >> 4;
         for (int sy = lo; sy <= hi; sy++) {
             changed.remove(((long) chunkX & 0x3FFFFF) << 42 | ((long) chunkZ & 0x3FFFFF) << 20 | (long) sy & 0xFFFFF);
@@ -1416,6 +1439,7 @@ public abstract class ChunkLevel implements BlockLevel {
     public void broadcastChanges() {
         if (!lightChanges.isEmpty()) broadcastLightChanges();
         if (changed.isEmpty()) return;
+        lastChanged = null;
         for (var e : changed.entrySet()) {
             long key = e.getKey();
             int cx = (int) (key >> 42), cz = (int) (key << 22 >> 42), sy = (int) (key << 44 >> 44);
@@ -4249,6 +4273,11 @@ public abstract class ChunkLevel implements BlockLevel {
                     int ly = local & 15;
                     int bx = (cx0 + ci) << 4;
                     int xs = Math.max(x0, bx), xe = Math.min(x1, bx + 15);
+                    if (!sec.maybeOverhangs(flags, CollisionTable.LARGE | CollisionTable.PISTON)) {   // 가장자리 칸은 칸 밖으로 나가는 모양만 본다 — 이 구역엔 없다
+                        if (yzEdges > 0) continue;
+                        xs = Math.max(xs, x0 + 1);
+                        xe = Math.min(xe, x1 - 1);
+                    }
                     for (int x = xs; x <= xe; x++) {
                         int edges = yzEdges + (x == x0 || x == x1 ? 1 : 0);
                         if (edges == 3) continue;

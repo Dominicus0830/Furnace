@@ -99,7 +99,7 @@ public class ThrownPotion extends ThrowableProjectile {
     private boolean applyWater(Hit hit) {
         AABB box = boundingBox().inflate(4.0, 2.0, 4.0);
         java.util.List<Rider> damage = new java.util.ArrayList<>(), rehydrate = new java.util.ArrayList<>(), extinguish = new java.util.ArrayList<>();
-        for (Entity e : level.getEntities(this, box, x -> x instanceof LivingEntity)) {
+        for (Entity e : level.getEntitiesOfType(LivingEntity.class, box, null)) {
             LivingEntity le = (LivingEntity) e;
             if (le instanceof Axolotl) rehydrate.add(le);
             if (distSqr(le.x(), le.y(), le.z()) >= 16.0) continue;
@@ -135,7 +135,7 @@ public class ThrownPotion extends ThrowableProjectile {
         AABB box = boundingBox().inflate(4.0, 2.0, 4.0);
         Targetable direct = hit != null && hit.isEntity() ? hit.target() : null;
         java.util.Map<Rider, Double> affected = new java.util.LinkedHashMap<>();
-        for (Entity e : level.getEntities(this, box, x -> x instanceof LivingEntity le && le.isAffectedByPotions())) {
+        for (Entity e : level.getEntitiesOfType(LivingEntity.class, box, x -> ((LivingEntity) x).isAffectedByPotions())) {
             double d = distSqr(e.x(), e.y(), e.z());
             if (d < 16.0) affected.put(e, e == direct ? 1.0 : 1.0 - Math.sqrt(d) / 4.0);
         }

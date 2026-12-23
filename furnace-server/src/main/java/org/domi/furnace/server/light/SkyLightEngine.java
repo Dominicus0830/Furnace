@@ -135,81 +135,65 @@ public final class SkyLightEngine extends LightEngine {
     protected void checkNode(long pos) {
         int x = px(pos), y = py(pos), z = pz(pos);
         ChunkLight cl = world.light(x >> 4, z >> 4);
-        int lowest = cl != null && cl.lightEnabled ? lowestAt(x, z, Integer.MAX_VALUE) : Integer.MAX_VALUE;
-        if (lowest != Integer.MAX_VALUE) updateSourcesInColumn(x, z, lowest);
-        if (storing(pos)) {
-            if (y >= lowest) {
-                enqueueDecrease(pos, DECREASE_SKIP_UP_15);
-                enqueueIncrease(pos, INCREASE_SKIP_UP_15);
+        if (cl == null) return;   // 안 올라온 청크: 원천도 저장된 빛도 없다
+        int lowest = cl.lightEnabled ? reported(cl.lowestSource[(x & 15) + (z & 15) * 16]) : Integer.MAX_VALUE;
+        if (lowest != Integer.MAX_VALUE) updateSourcesInColumn(cl, x, z, lowest);
+        if (y < lightMinY || y >= lightMaxY) return;
+        if (y >= lowest) {
+            enqueueDecrease(pos, DECREASE_SKIP_UP_15);
+            enqueueIncrease(pos, INCREASE_SKIP_UP_15);
+        } else {
+            int stored = ChunkLight.get(cl.sky(cl.sectionIndex(y)), x, y, z);
+            if (stored > 0) {
+                setLevel(cl, x, y, z, 0);
+                enqueueDecrease(pos, decreaseAllDirections(stored));
             } else {
-                int stored = level(pos);
-                if (stored > 0) {
-                    setLevel(pos, 0);
-                    enqueueDecrease(pos, decreaseAllDirections(stored));
-                } else {
-                    enqueueDecrease(pos, CHECK_NODE);
-                }
+                enqueueDecrease(pos, CHECK_NODE);
             }
         }
     }
 
-    private void updateSourcesInColumn(int x, int z, int lowest) {
+    private void updateSourcesInColumn(ChunkLight cl, int x, int z, int lowest) {
         int bottomY = lightMinY;
         // 낮아진 원천 아래 15 였던 칸을 지운다
         if (lowest > bottomY) {
             for (int y = lowest - 1; y >= bottomY; y--) {
-                long p = pack(x, y, z);
-                if (level(p) != 15) break;
-                setLevel(p, 0);
-                enqueueDecrease(p, y == lowest - 1 ? DECREASE_ALL_15 : DECREASE_SKIP_UP_15);
+                if (ChunkLight.get(cl.sky(cl.sectionIndex(y)), x, y, z) != 15) break;
+                setLevel(cl, x, y, z, 0);
+                enqueueDecrease(pack(x, y, z), y == lowest - 1 ? DECREASE_ALL_15 : DECREASE_SKIP_UP_15);
             }
         }
         // 높아진/새 원천 위를 15 로 채운다
+        int start = Math.max(lowest, bottomY);
+        if (start >= lightMaxY || ChunkLight.get(cl.sky(cl.sectionIndex(start)), x, start, z) == 15) return;   // 이미 15 — 이웃 열을 볼 것도 없다
         int neighborMax = Math.max(Math.max(lowestAt(x - 1, z, Integer.MIN_VALUE), lowestAt(x + 1, z, Integer.MIN_VALUE)),
                 Math.max(lowestAt(x, z - 1, Integer.MIN_VALUE), lowestAt(x, z + 1, Integer.MIN_VALUE)));
-        int start = Math.max(lowest, bottomY);
         for (int y = start; y < lightMaxY; y++) {
-            long p = pack(x, y, z);
-            if (level(p) == 15) return;
-            setLevel(p, 15);
-            if (y < neighborMax || y == lowest) enqueueIncrease(p, INCREASE_SKIP_UP_15);
-        }
-    }
-
-    @Override
-    protected void propagateIncrease(long pos, long flags, int level) {
-        Integer from = null;
-        for (int dir = 0; dir < 6; dir++) {
-            if (!shouldPropagateInDirection(flags, dir)) continue;
-            long np = offset(pos, dir);
-            if (!storing(np)) continue;
-            int nl = level(np);
-            if (level - 1 <= nl) continue;
-            int ns = stateAt(np);
-            int cand = level - opacity(ns);
-            if (cand <= nl) continue;
-            if (from == null) from = isFromEmptyShape(flags) ? 0 : stateAt(pos);
-            if (!shapeOccludes(from, ns, dir)) {
-                setLevel(np, cand);
-                if (cand > 1) enqueueIncrease(np, increaseSkipOneDirection(cand, LightTables.isEmptyShape(ns), dir ^ 1));
-            }
+            if (ChunkLight.get(cl.sky(cl.sectionIndex(y)), x, y, z) == 15) return;
+            setLevel(cl, x, y, z, 15);
+            if (y < neighborMax || y == lowest) enqueueIncrease(pack(x, y, z), INCREASE_SKIP_UP_15);
         }
     }
 
     @Override
     protected void propagateDecrease(long pos, long flags) {
         int lvl = fromLevel(flags);
+        int x = px(pos), y = py(pos), z = pz(pos), cx = x >> 4, cz = z >> 4;
+        ChunkLight home = world.light(cx, cz);
         for (int dir = 0; dir < 6; dir++) {
             if (!shouldPropagateInDirection(flags, dir)) continue;
-            long np = offset(pos, dir);
-            if (!storing(np)) {
-                decreaseBlocked(np);
+            int nx = x + DX[dir], ny = y + DY[dir], nz = z + DZ[dir];
+            if (ny < lightMinY || ny >= lightMaxY) continue;
+            ChunkLight cl = lightNear(home, cx, cz, nx, nz);
+            if (cl == null) {
+                world.decreaseBlocked(nx, ny, nz);
                 continue;
             }
-            int nl = level(np);
+            int nl = ChunkLight.get(cl.sky(cl.sectionIndex(ny)), nx, ny, nz);
             if (nl == 0) continue;
+            long np = pack(nx, ny, nz);
             if (nl <= lvl - 1) {
-                setLevel(np, 0);
+                setLevel(cl, nx, ny, nz, 0);
                 enqueueDecrease(np, decreaseSkipOneDirection(nl, dir ^ 1));
             } else {
                 enqueueIncrease(np, increaseOnlyOneDirection(nl, false, dir ^ 1));
