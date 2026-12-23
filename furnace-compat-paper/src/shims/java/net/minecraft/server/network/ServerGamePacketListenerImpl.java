@@ -29,7 +29,11 @@ class ServerGamePacketListenerImpl {
         var owner = player;
         var link = connection;
         if (!org.domi.furnace.api.Furnace.server().internals().lifecycle().switchToConfig(furnacePlayer(),
-                () -> link.compatConfigurationListener(new ServerConfigurationPacketListenerImpl(owner, link)))) {
+                () -> {
+                    link.compatConfigurationListener(new ServerConfigurationPacketListenerImpl(owner, link));
+                    var open = net.minecraft.server.MinecraftServer.getServer().getConnection().getConnections();
+                    if (!open.contains(link)) open.add(link);
+                })) {
             waitingForSwitchToConfig = false;
         }
     }

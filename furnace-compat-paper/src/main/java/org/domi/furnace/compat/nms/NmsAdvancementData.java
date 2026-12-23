@@ -32,6 +32,14 @@ public final class NmsAdvancementData {
         return codec.parse(ops(), JsonParser.parseString(json)).getOrThrow();
     }
 
+    public static <T> T parse(Codec<T> codec, JsonElement json) {
+        return codec.parse(ops(), json).getOrThrow();
+    }
+
+    public static <T> JsonElement encode(Codec<T> codec, T data) {
+        return codec.encodeStart(ops(), data).getOrThrow();
+    }
+
     public static <T> void apply(Codec<T> codec, org.domi.furnace.api.entity.Player player, T data) {
         if (player != null) NmsChunks.bridge().advancementsApply(player, codec.encodeStart(ops(), data).getOrThrow().toString());
     }

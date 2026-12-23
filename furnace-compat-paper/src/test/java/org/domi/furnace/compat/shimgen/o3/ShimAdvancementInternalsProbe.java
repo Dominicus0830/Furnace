@@ -73,5 +73,27 @@ public final class ShimAdvancementInternalsProbe {
         Set<Object> added = new HashSet<>(), removed = new HashSet<>();
         call(b, "updateTreeVisibility", root, added, removed);
         check(out, "visibility computed", true, added.size() + removed.size() >= 0);
+
+        // 스스로 든 객체: 월드 밖 플레이어로 생성자를 부른다(설계 2장·4장)
+        var craftLevel = ((org.bukkit.craftbukkit.CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
+        var npc = new net.minecraft.server.level.ServerPlayer(craftLevel.getServer(), craftLevel,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Npc"), net.minecraft.server.level.ClientInformation.createDefault());
+        var file = java.nio.file.Files.createTempDirectory("advancement-own").resolve("sub/npc.json");
+        var ctor = java.util.Arrays.stream(PlayerAdvancements.class.getConstructors()).filter(c -> c.getParameterCount() == 5).findFirst().orElseThrow();
+        Object playerList = call(net.minecraft.server.MinecraftServer.getServer(), "getPlayerList");
+        Object own = ctor.newInstance(null, playerList, manager, file, npc);
+        for (String criterion : bukkitAdvancement.getCriteria()) check(out, "own award " + criterion, true, (boolean) call(own, "award", holder, criterion));
+        check(out, "own done", true, (boolean) call(call(own, "getOrStartProgress", holder), "isDone"));
+        call(own, "flushDirty", npc);
+        call(own, "save");
+        check(out, "own file written", true, java.nio.file.Files.readString(file).contains("\"DataVersion\": 3955"));
+        Object again = ctor.newInstance(null, playerList, manager, file, npc);
+        check(out, "own reload", true, (boolean) call(call(again, "getOrStartProgress", holder), "isDone"));
+        check(out, "own revoke", true, (boolean) call(again, "revoke", holder, "a"));
+        check(out, "server progress untouched", true, (boolean) call(call(a, "getOrStartProgress", holder), "isDone"));
+        java.nio.file.Files.writeString(file, "{broken");
+        Object broken = ctor.newInstance(null, playerList, manager, file, npc);
+        call(broken, "save");
+        check(out, "broken file kept", "{broken", java.nio.file.Files.readString(file));
     }
 }
