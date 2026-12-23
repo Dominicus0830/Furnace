@@ -91,6 +91,12 @@ spec_lines = ["# 블록 엔티티 종류 계층(영역 1 손 shim 이전). 생�
 
 # 안에 든 열거형(패킷 shim 이 이 클래스의 중첩 타입을 쓴다 — 손으로 쓴 클래스가 있으면 shimgen 은 그 바깥 클래스를 만들지 않는다)
 NESTED = {
+    "HopperBlockEntity": """
+    /** Paper: 플러그인 듣는 이가 없으면 건너뛰는 깃발(pushItemsTick 이 세운다, 처음 값은 false). */
+    private static boolean skipPullModeEventFire;
+    private static boolean skipPushModeEventFire;
+    public static boolean skipHopperEvents;
+""",
     "JigsawBlockEntity": """
     /** 바닐라 JigsawBlockEntity.JointType(직소 블록 이음 종류). */
     public enum JointType {

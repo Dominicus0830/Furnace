@@ -14,4 +14,9 @@ class HopperBlockEntity {
 
     /** 하위 종류가 쓴다(바닐라는 HopperBlockEntity 이 종류를 받는 생성자를 둔다). */
     protected HopperBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
+
+    /** Paper: 플러그인 듣는 이가 없으면 건너뛰는 깃발(pushItemsTick 이 세운다, 처음 값은 false). */
+    private static boolean skipPullModeEventFire;
+    private static boolean skipPushModeEventFire;
+    public static boolean skipHopperEvents;
 }
