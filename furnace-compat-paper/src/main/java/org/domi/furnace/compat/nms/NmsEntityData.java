@@ -99,7 +99,7 @@ public final class NmsEntityData {
             if (ids != null) return ids;
             String res = "entity_data/ids-" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt";
             java.util.Map<String, String[]> out = new java.util.HashMap<>();
-            try (var in = NmsEntityData.class.getClassLoader().getResourceAsStream(res)) {
+            try (var in = org.domi.furnace.api.internal.BuiltinTables.stream(res)) {   // 배포 jar 는 표가 cache/ 에 있다
                 if (in == null) throw new IllegalStateException(res + " is missing");
                 for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                     String[] p = l.trim().split(" ");
