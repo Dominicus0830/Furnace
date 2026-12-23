@@ -4094,6 +4094,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
         serverPlayer0(player).vitals().causeFoodExhaustion(amount, reason);
     }
 
+    @Override
+    public void resendItemInHandsNow(org.domi.furnace.api.entity.Player player) {
+        ClientResync.hands(serverPlayer0(player));
+    }
+
     private static org.domi.furnace.server.entity.Player serverPlayer0(org.domi.furnace.api.entity.Player player) {
         if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);
         return ph.handle();

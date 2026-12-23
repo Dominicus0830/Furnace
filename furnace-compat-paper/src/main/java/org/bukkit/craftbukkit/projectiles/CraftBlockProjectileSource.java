@@ -26,6 +26,11 @@ public class CraftBlockProjectileSource implements BlockProjectileSource {
 
     public CraftBlockProjectileSource(Block block) { this.block = block; }
 
+    /** Paper 모양: 발사기 블록 엔티티로 만든다(플러그인의 ProjectileDispenseBehavior 가 지나는 길). */
+    public CraftBlockProjectileSource(net.minecraft.world.level.block.entity.DispenserBlockEntity dispenser) {
+        this(org.bukkit.craftbukkit.block.CraftBlock.at(dispenser.getLevel(), dispenser.getBlockPos()));
+    }
+
     @Override
     public Block getBlock() { return block; }
 

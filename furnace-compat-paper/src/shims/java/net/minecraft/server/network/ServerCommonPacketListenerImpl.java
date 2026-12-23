@@ -25,6 +25,15 @@ class ServerCommonPacketListenerImpl {
         this.connection = net.minecraft.network.Connection.compatFor(this);
     }
 
+    /** 호환 모듈 전용: 같은 연결을 이어받는 처리자(설정 단계). */
+    protected ServerCommonPacketListenerImpl(ServerPlayer owner, net.minecraft.network.Connection link) {
+        this.player = owner;
+        this.connection = link;
+    }
+
+    /** Paper: 이 접속의 프로필. */
+    public com.mojang.authlib.GameProfile getOwner() { return player.getGameProfile(); }
+
     private org.domi.furnace.api.entity.Player f() { return player.getBukkitEntity().furnaceHandle(); }
 
     /**
