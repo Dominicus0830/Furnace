@@ -13,4 +13,7 @@ public final class MinecraftTimings {
 
     /** Paper: {@code Timings.ofSafe("## Sensor - " + name + " (Default rate: " + rate + ")")} — 꺼진 시간 측정에서는 재지 않는다. */
     public static Timing getSensorTimings(String name, int rate) { return NullTimingHandler.NULL; }
+
+    /** Paper: {@code Timings.ofSafe("Minecraft", "## tickTileEntity - " + type)} — 꺼진 시간 측정에서는 재지 않는다. */
+    public static Timing getTileEntityTimings(net.minecraft.world.level.block.entity.BlockEntity entity) { return NullTimingHandler.NULL; }
 }

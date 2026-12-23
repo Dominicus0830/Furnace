@@ -141,7 +141,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-public final class GameEvent implements Keyed {
+/** 값은 모두 {@link org.bukkit.craftbukkit.CraftGameEvent}(Paper 와 같다). */
+public abstract class GameEvent implements Keyed {
 
     private static final Map<NamespacedKey, GameEvent> BY_KEY = new LinkedHashMap<>();
 """]
@@ -150,30 +151,17 @@ public final class GameEvent implements Keyed {
     for alias, target in GAME_EVENT_ALIASES.items():
         assert target in events, target
         out.append(f'    /** 옛 이름 — {target.upper()} 과 같다. */\n    @Deprecated\n    public static final GameEvent {alias} = {target.upper()};\n')
-    out.append("""    private final NamespacedKey key;
-    private final int range;
-    private final int vibrationLevel;
-
-    private GameEvent(NamespacedKey key, int range, int vibrationLevel) {
-        this.key = key;
-        this.range = range;
-        this.vibrationLevel = vibrationLevel;
-    }
-
-    private static GameEvent register(String path, int range, int vibrationLevel) {
-        GameEvent e = new GameEvent(NamespacedKey.minecraft(path), range, vibrationLevel);
-        BY_KEY.put(e.key, e);
+    out.append("""    private static GameEvent register(String path, int range, int vibrationLevel) {
+        GameEvent e = org.bukkit.craftbukkit.CraftGameEvent.furnaceOf(NamespacedKey.minecraft(path), range, vibrationLevel);
+        BY_KEY.put(e.getKey(), e);
         return e;
     }
 
-    @Override
-    public NamespacedKey getKey() { return key; }
-
     /** 알림 반경(바닐라 notificationRadius, 블록). */
-    public int getRange() { return range; }
+    public abstract int getRange();
 
     /** 진동 세기 1..15(VibrationSystem 의 빈도, 진동 표에 없으면 0). */
-    public int getVibrationLevel() { return vibrationLevel; }
+    public abstract int getVibrationLevel();
 
     /**
      * 플러그인이 Paper 의 RegistryEvents.GAME_EVENT 고정 사건에서 더한 게임 이벤트(진동 세기 0). 서버 시작 때만 불린다. 키가 이미 있으면 IllegalArgumentException.
@@ -181,7 +169,7 @@ public final class GameEvent implements Keyed {
     public static GameEvent registerPlugin(NamespacedKey key, int range) {
         synchronized (BY_KEY) {
             if (BY_KEY.containsKey(key)) throw new IllegalArgumentException("Tried to register a duplicate key: " + key);
-            GameEvent e = new GameEvent(key, range, 0);
+            GameEvent e = org.bukkit.craftbukkit.CraftGameEvent.furnaceOf(key, range, 0);
             BY_KEY.put(key, e);
             return e;
         }
@@ -192,9 +180,6 @@ public final class GameEvent implements Keyed {
 
     /** 전부(바꿀 수 없다). */
     public static Collection<GameEvent> values() { return Collections.unmodifiableCollection(BY_KEY.values()); }
-
-    @Override
-    public String toString() { return "GameEvent{key=" + key + "}"; }
 }
 """)
     return "\n".join(out)

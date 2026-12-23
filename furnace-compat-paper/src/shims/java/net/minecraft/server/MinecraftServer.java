@@ -28,6 +28,10 @@ class MinecraftServer {
      */
     private static MinecraftServer SERVER;
 
+    /** 싱글플레이·공유 서버의 값 — 전용 서버는 채우지 않아 플러그인이 넣기 전까지 null 이다(바닐라와 같음). */
+    private com.mojang.authlib.GameProfile singleplayerProfile;
+    private String serverId;
+
     /** Paper: 최근 5·10·60초 틱 소요 시간(TabTPS·spark 식 플러그인이 리플렉션으로 읽는다). 서버의 틱 표본을 그대로 보인다. */
     public final TickTimes tickTimes5s = new TickTimes(100);
     public final TickTimes tickTimes10s = new TickTimes(200);
@@ -215,7 +219,7 @@ class MinecraftServer {
                 secureChat);
     }
 
-    private boolean onlineModeNow() { return org.domi.furnace.compat.nms.NmsServerFields.onlineMode(this); }
+    private boolean onlineModeNow() { return org.domi.furnace.compat.nms.NmsServerState.onlineMode(this); }
 
     /** 바닐라 getStatus: 서버 목록 답. Furnace 는 부를 때마다 새로 만든다. */
     public net.minecraft.network.protocol.status.ServerStatus getStatus() { return buildServerStatus(); }
@@ -326,7 +330,7 @@ class MinecraftServer {
     /** 서버 레지스트리 묶음(H7b). Component·데이터 컴포넌트 직렬화 인자로만 쓰인다 — 레지스트리 내용은 내보내지 않는다. */
     public net.minecraft.core.RegistryAccess.Frozen registryAccess() { return net.minecraft.core.RegistryAccess.SERVER; }
 
-    private static final net.minecraft.core.LayeredRegistryAccess<RegistryLayer> LAYERED = new net.minecraft.core.LayeredRegistryAccess<>(List.of(RegistryLayer.values()));
+    private static final net.minecraft.core.LayeredRegistryAccess<RegistryLayer> LAYERED = net.minecraft.core.LayeredRegistryAccess.furnaceServer();
 
     /** 바닐라: 층으로 쌓은 서버 레지스트리({@code compositeAccess()} 가 {@link #registryAccess()} 와 같은 묶음). */
     public net.minecraft.core.LayeredRegistryAccess<RegistryLayer> registries() { return LAYERED; }
@@ -407,6 +411,9 @@ class MinecraftServer {
 
     /** 바닐라 isRecordingMetrics: /perf start 기록이 진행 중인가. */
     public boolean isRecordingMetrics() { return org.domi.furnace.api.internal.Internals.get().recordingMetrics(); }
+
+    /** Moonrise: 틱 사이에 청크 일을 조금 돌본다. 이 서버의 청크 일은 제 스레드들이 쉬지 않고 하므로 여기서 할 것이 없다. */
+    public final void moonrise$executeMidTickTasks() {}
 
     /** 그 차원 키의 월드(없으면 null). */
     public net.minecraft.server.level.ServerLevel getLevel(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key) {

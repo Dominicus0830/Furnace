@@ -17,7 +17,36 @@ class Style {
 
     private final org.domi.furnace.api.text.Style s;
 
-    private Style(org.domi.furnace.api.text.Style s) { this.s = s; }
+    /** 바닐라 칸들: 직렬화 코덱(Paper 몸통 {@code Style$Serializer})이 "정하지 않음"(null)을 여기서 읽는다. 값은 {@link #s} 와 늘 같다(불변). */
+    final Boolean bold;
+    final Boolean italic;
+    final Boolean underlined;
+    final Boolean strikethrough;
+    final Boolean obfuscated;
+    final ResourceLocation font;
+
+    private Style(org.domi.furnace.api.text.Style s) {
+        this.s = s;
+        this.bold = flag(TextDecoration.BOLD);
+        this.italic = flag(TextDecoration.ITALIC);
+        this.underlined = flag(TextDecoration.UNDERLINED);
+        this.strikethrough = flag(TextDecoration.STRIKETHROUGH);
+        this.obfuscated = flag(TextDecoration.OBFUSCATED);
+        this.font = s.font() == null ? null : ResourceLocation.parse(s.font());
+    }
+
+    /** 바닐라의 비공개 생성자(코덱이 읽은 칸들). null 은 정하지 않음. */
+    private Style(TextColor color, Boolean bold, Boolean italic, Boolean underlined, Boolean strikethrough, Boolean obfuscated, ClickEvent clickEvent,
+                  HoverEvent hoverEvent, String insertion, ResourceLocation font) {
+        this(org.domi.furnace.api.text.Style.empty().color(color == null ? null : color.furnace())
+                .decoration(TextDecoration.BOLD, state(bold)).decoration(TextDecoration.ITALIC, state(italic))
+                .decoration(TextDecoration.UNDERLINED, state(underlined)).decoration(TextDecoration.STRIKETHROUGH, state(strikethrough))
+                .decoration(TextDecoration.OBFUSCATED, state(obfuscated))
+                .clickEvent(clickEvent == null ? null : clickEvent.furnace()).hoverEvent(hoverEvent == null ? null : hoverEvent.furnace())
+                .insertion(insertion).font(font == null ? null : font.toString()));
+    }
+
+    private static TriState state(Boolean v) { return v == null ? TriState.NOT_SET : v ? TriState.TRUE : TriState.FALSE; }
 
     /** 호환 모듈 전용. 빈 스타일은 EMPTY(바닐라처럼 isEmpty 가 정체성으로 맞는다). */
     public static Style fromFurnace(org.domi.furnace.api.text.Style s) { return s.isEmpty() ? EMPTY : new Style(s); }
@@ -32,25 +61,25 @@ class Style {
         return t == TriState.NOT_SET ? null : t == TriState.TRUE;
     }
 
-    private Style flag(TextDecoration d, Boolean v) { return with(s.decoration(d, v == null ? TriState.NOT_SET : v ? TriState.TRUE : TriState.FALSE)); }
+    private Style flag(TextDecoration d, Boolean v) { return with(s.decoration(d, state(v))); }
 
     public TextColor getColor() { return TextColor.fromFurnace(s.color()); }
 
-    public boolean isBold() { return Boolean.TRUE.equals(flag(TextDecoration.BOLD)); }
+    public boolean isBold() { return bold == Boolean.TRUE; }
 
-    public boolean isItalic() { return Boolean.TRUE.equals(flag(TextDecoration.ITALIC)); }
+    public boolean isItalic() { return italic == Boolean.TRUE; }
 
-    public boolean isStrikethrough() { return Boolean.TRUE.equals(flag(TextDecoration.STRIKETHROUGH)); }
+    public boolean isStrikethrough() { return strikethrough == Boolean.TRUE; }
 
-    public boolean isUnderlined() { return Boolean.TRUE.equals(flag(TextDecoration.UNDERLINED)); }
+    public boolean isUnderlined() { return underlined == Boolean.TRUE; }
 
-    public boolean isObfuscated() { return Boolean.TRUE.equals(flag(TextDecoration.OBFUSCATED)); }
+    public boolean isObfuscated() { return obfuscated == Boolean.TRUE; }
 
     public boolean isEmpty() { return this == EMPTY; }
 
     public String getInsertion() { return s.insertion(); }
 
-    public ResourceLocation getFont() { return s.font() != null ? ResourceLocation.parse(s.font()) : DEFAULT_FONT; }
+    public ResourceLocation getFont() { return font != null ? font : DEFAULT_FONT; }
 
     public Style withColor(TextColor c) { return with(s.color(c == null ? null : c.furnace())); }
 

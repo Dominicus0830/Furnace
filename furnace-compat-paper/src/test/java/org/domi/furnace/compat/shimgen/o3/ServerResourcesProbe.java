@@ -16,6 +16,10 @@ import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerAdvancementManager;
+import net.minecraft.server.packs.PackResources;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -67,6 +71,41 @@ public final class ServerResourcesProbe {
     }
 
     @SuppressWarnings("unchecked")
+    /** 연 팩의 파일 읽기(PackResources) — 서버 팩 읽기와 같은 바이트, 경로 검사, pack.mcmeta 조각. */
+    static void packFiles(List<String> out, PackRepository repo, String planks) throws Exception {
+        ResourceLocation id = ResourceLocation.parse("minecraft:recipe/oak_planks.json");
+        try (PackResources pack = repo.getPack("vanilla").open()) {
+            try (InputStream in = pack.getResource(PackType.SERVER_DATA, id).get()) {
+                check(out, "pack bytes", planks, new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            }
+            check(out, "pack missing", null, pack.getResource(PackType.SERVER_DATA, ResourceLocation.parse("minecraft:recipe/none.json")));
+            check(out, "pack path escape", null, pack.getResource(PackType.SERVER_DATA, ResourceLocation.parse("minecraft:../minecraft/recipe/oak_planks.json")));
+            check(out, "pack client side", true, pack.getNamespaces(PackType.CLIENT_RESOURCES).isEmpty());
+            check(out, "pack namespaces", true, pack.getNamespaces(PackType.SERVER_DATA).contains("minecraft"));
+            List<String> listed = new ArrayList<>();
+            pack.listResources(PackType.SERVER_DATA, "minecraft", "recipe", (rid, open) -> listed.add(rid.toString()));
+            check(out, "pack list", true, listed.contains(id.toString()));
+            String bad;
+            try {
+                pack.getRootResource("..", "x");
+                bad = "no exception";
+            } catch (IllegalArgumentException e) {
+                bad = "refused";
+            }
+            check(out, "pack root escape", "refused", bad);
+        }
+        MetadataSectionSerializer<String> format = new MetadataSectionSerializer<>() {
+            @Override
+            public String getMetadataSectionName() { return "pack"; }
+
+            @Override
+            public String fromJson(com.google.gson.JsonObject json) { return json.get("pack_format").getAsString(); }
+        };
+        try (PackResources paper = repo.getPack("paper").open()) {
+            check(out, "pack metadata", "41", paper.getMetadataSection(format));
+        }
+    }
+
     public static List<String> run() {
         List<String> out = new ArrayList<>();
         try {
@@ -174,6 +213,8 @@ public final class ServerResourcesProbe {
             }
             check(out, "list recipes", true, rsm.listResources("recipe", p -> p.getPath().endsWith(".json")).size() >= all.size());
             check(out, "namespaces", true, rsm.getNamespaces().contains("minecraft"));
+            packFiles(out, (PackRepository) lookup.findVirtual(MinecraftServer.class, "getPackRepository", MethodType.methodType(PackRepository.class)).invoke(ms),
+                    Files.readString(vanilla.resolve("data/minecraft/recipe/oak_planks.json")));
             server.close();
         } catch (Throwable t) {
             var sw = new java.io.StringWriter();

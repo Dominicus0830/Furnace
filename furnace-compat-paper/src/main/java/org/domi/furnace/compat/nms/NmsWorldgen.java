@@ -418,7 +418,7 @@ public final class NmsWorldgen {
     }
 
     /** 처음 읽을 때 만드는 지도(만들지 못하면 읽을 때마다 {@link UnsupportedNmsCall}). */
-    private static final class LazyMap<K, V> extends java.util.AbstractMap<K, V> {
+    static final class LazyMap<K, V> extends java.util.AbstractMap<K, V> {
         private final String what;
         private java.util.function.Supplier<java.util.Map<K, V>> source;
         private volatile java.util.Map<K, V> value;

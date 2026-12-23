@@ -16,6 +16,25 @@ class net.minecraft.world.level.biome.BiomeSource
   getNoiseBiome                                            # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 바이옴 원천을 부른다)
 class net.minecraft.world.level.biome.BiomeSpecialEffects
 class net.minecraft.world.level.biome.Biomes
+# 청크 패킷 정보(2026-12-23): 구역·컨테이너의 쓰기가 배치를 적는다
+ref com.destroystokyo.paper.antixray.ChunkPacketInfo
+  setBits
+  setPalette
+  setIndex
+  setPresetValues
+# 바이옴 몹 스폰(2026-12-23): 서버 정의와 바닐라 목록 사이는 NmsMobSpawns
+class net.minecraft.world.level.biome.MobSpawnSettings
+ref net.minecraft.util.random.WeightedEntry$IntrusiveBase
+  getWeight
+ref net.minecraft.world.level.biome.MobSpawnSettings$SpawnerData
+  <init>(Lnet/minecraft/world/entity/EntityType;III)V
+  type
+  minCount
+  maxCount
+ref net.minecraft.world.level.biome.MobSpawnSettings$MobSpawnCost
+  <init>(DD)V
+  energyBudget()D
+  charge()D
 class net.minecraft.world.level.border.BorderStatus
   GROWING
   SHRINKING
@@ -79,6 +98,12 @@ class net.minecraft.world.level.storage.DataVersion
 class net.minecraft.world.level.storage.LevelData
 class net.minecraft.world.level.storage.LevelResource
 class net.minecraft.world.level.storage.LevelStorageSource
+# 플러그인이 만든 월드 폴더(12-23): 폴더 잠금과 심볼릭 링크 검사
+class net.minecraft.util.DirectoryLock
+class net.minecraft.world.level.validation.DirectoryValidator
+ref net.minecraft.world.level.validation.PathAllowList
+  matches
+  readPlain
 # 플레이어 저장 파일(PlayerList.playerIo, 2026-12-22): 읽기·쓰기는 서버 저장 줄로(NmsPlayerFiles)
 class net.minecraft.world.level.storage.PlayerDataStorage
 # 디스크 저장소(2026-12-22, 설계 docs/compat/level-region-storage-2026-12-22.md): 플러그인이 만든 것은 Paper 그대로, 서버 월드의 것은 서버 저장에 묶는다(NmsLevelStorages)
@@ -116,12 +141,21 @@ ref net.minecraft.world.level.levelgen.structure.LegacyStructureDataHandler
 # 저장 데이터 Factory 의 자료 고침 종류(DimensionDataStorage)
 ref net.minecraft.util.datafix.DataFixTypes
   POI_CHUNK
+  LEVEL
+  PLAYER
+  WORLD_GEN_SETTINGS
+  updateToCurrentVersion(Lcom/mojang/datafixers/DataFixer;Lcom/mojang/serialization/Dynamic;I)Lcom/mojang/serialization/Dynamic;
 # 월드 저장 손잡이의 레벨 폴더(Paper 몸통이 경로를 푼다)
 ref net.minecraft.world.level.storage.LevelStorageSource$LevelDirectory
   <init>
   path()Ljava/nio/file/Path;
   directoryName
   iconFile
+  dataFile
+  oldDataFile
+  corruptedDataFile
+  lockFile
+  resourcePath
 class net.minecraft.world.level.storage.PrimaryLevelData
 class net.minecraft.world.level.storage.ServerLevelData
 class net.minecraft.world.level.storage.WorldData
@@ -176,6 +210,17 @@ class net.minecraft.world.level.Level
   # Paper PlayerList.sendLevelInfo 등이 읽는 날씨 세기(보간 전 값, 하늘빛 없는 차원은 0) — 서버 날씨 시계 값, 읽기만
   rainLevel:F => NmsLevelFields.rainLevel read=any
   thunderLevel:F => NmsLevelFields.thunderLevel read=any
+  # Paper: 한 틱 동안만 쓰는 폭발 가림 값(optimize-explosions). 플러그인이 만든 폭발이 읽고 쓴다(2026-12-23)
+  explosionDensityCache:Ljava/util/Map; => NmsLevelFields.explosionDensityCache pure
+  # 블록 엔티티 틱 목록(2026-12-23): 읽으면 region 목록들을 이은 사본, 넣으면 그 자리 region 이 돌린다
+  blockEntityTickers:Ljava/util/List; => org.domi.furnace.compat.nms.NmsBlockTickers.of read=any
+  # 종류마다 스폰을 해 보는 간격 — 서버 월드 값에서 만들고, 넣으면 월드 값도 바뀐다
+  ticksPerSpawnCategory:Lit/unimi/dsi/fastutil/objects/Object2LongOpenHashMap; => org.domi.furnace.compat.nms.NmsSpawning.ticksPerSpawnCategory read=any
+ref net.minecraft.world.level.block.entity.TickingBlockEntity
+  tick
+  isRemoved
+  getPos
+  getType
 class net.minecraft.world.level.chunk.ChunkSource
 class net.minecraft.world.level.storage.loot.parameters.LootContextParam
 class net.minecraft.world.level.storage.loot.parameters.LootContextParams

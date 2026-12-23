@@ -38,6 +38,15 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return p;
     }
 
+    /** CraftBukkit: 이 월드의 꼬리표(PDC)를 level.dat 의 BukkitValues 칸으로. */
+    public void storeBukkitValues(net.minecraft.nbt.CompoundTag c) {
+        if (getPersistentDataContainer() instanceof org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer p && !p.isEmpty()) c.put("BukkitValues", p.toTagCompound());
+    }
+
+    public void readBukkitValues(net.minecraft.nbt.Tag c) {
+        if (c instanceof net.minecraft.nbt.CompoundTag tag && getPersistentDataContainer() instanceof org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer p) p.putAll(tag);
+    }
+
     private volatile org.bukkit.WorldBorder worldBorder;
 
     @Override

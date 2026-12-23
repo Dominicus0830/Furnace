@@ -22,24 +22,24 @@ class net.minecraft.commands.arguments.blocks.BlockPredicateArgument
 class net.minecraft.commands.arguments.blocks.BlockStateParser
 class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
-  allowFlight:Z => org.domi.furnace.compat.nms.NmsServerState.allowFlight pure
+  allowFlight:Z => org.domi.furnace.compat.nms.NmsServerState.allowFlight port write
   isRestarting:Z => org.domi.furnace.compat.nms.NmsServerState.isRestarting pure
-  pvp:Z => org.domi.furnace.compat.nms.NmsServerState.pvp pure
+  pvp:Z => org.domi.furnace.compat.nms.NmsServerState.pvp port write
   playerIdleTimeout:I => org.domi.furnace.compat.nms.NmsServerState.playerIdleTimeout port write
   motd:Lnet/kyori/adventure/text/Component; => org.domi.furnace.compat.nms.NmsServerState.motd port write
   customBossEvents:Lnet/minecraft/server/bossevents/CustomBossEvents; => org.domi.furnace.compat.nms.NmsCustomBossEvents.customBossEvents pure
-  localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp pure
-  preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections pure
+  localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp port write
+  preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections port write
   profiler:Lnet/minecraft/util/profiling/ProfilerFiller; => org.domi.furnace.compat.nms.NmsServerFields.profiler pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
   functionManager:Lnet/minecraft/server/ServerFunctionManager; => org.domi.furnace.compat.nms.NmsFunctions.functionManager pure
   ticksUntilAutosave:I => org.domi.furnace.compat.nms.NmsServerFields.ticksUntilAutosave pure
   isSaving:Z => org.domi.furnace.compat.nms.NmsServerFields.isSaving pure
-  onlineMode:Z => org.domi.furnace.compat.nms.NmsServerFields.onlineMode pure
+  onlineMode:Z => org.domi.furnace.compat.nms.NmsServerState.onlineMode port write
   packRepository:Lnet/minecraft/server/packs/repository/PackRepository; => org.domi.furnace.compat.nms.NmsPackRepository.packRepository pure
-  port:I => org.domi.furnace.compat.nms.NmsServerFields.port pure
-  singleplayerProfile:Lcom/mojang/authlib/GameProfile; => org.domi.furnace.compat.nms.NmsServerFields.singleplayerProfile pure
+  port:I => org.domi.furnace.compat.nms.NmsServerState.port port write
+  keyPair:Ljava/security/KeyPair; => org.domi.furnace.compat.nms.NmsServerState.keyPair port write
   services:Lnet/minecraft/server/Services; => org.domi.furnace.compat.nms.NmsServerState.services pure
   # 틱 반복 상태(2026-12-18)
   tickCount:I => org.domi.furnace.compat.nms.NmsServerState.tickCount pure
@@ -63,6 +63,9 @@ class net.minecraft.server.MinecraftServer
   metricsRecorder:Lnet/minecraft/util/profiling/metrics/profiling/MetricsRecorder; => org.domi.furnace.compat.nms.NmsMetrics.metricsRecorder port write
   # 다시 읽히는 데이터(2026-12-20): 서버 데이터 팩 자원·레시피·발전 과제·함수·명령을 비추는 묶음(NmsServerResources)
   resources:Lnet/minecraft/server/MinecraftServer$ReloadableResources; => org.domi.furnace.compat.nms.NmsServerResources.resources pure
+  # 불러온 월드 표·양조 목록(2026-12-23): 표에 바닐라 addLevel 처럼 이미 있는 월드를 다시 넣는 것만 받는다. 양조 목록은 서버 양조와 이어진 객체 하나(NmsPotionBrewing)
+  levels:Ljava/util/Map; => org.domi.furnace.compat.nms.NmsServerState.levels port write
+  potionBrewing:Lnet/minecraft/world/item/alchemy/PotionBrewing; => org.domi.furnace.compat.nms.NmsPotionBrewing.potionBrewing pure
 class net.minecraft.server.ServerInfo
 class net.minecraft.server.ServerTickRateManager
 class net.minecraft.world.TickRateManager
@@ -71,6 +74,9 @@ class net.minecraft.server.PlayerAdvancements
 class net.minecraft.server.dedicated.DedicatedPlayerList
 class net.minecraft.server.dedicated.DedicatedServer
   settings:Lnet/minecraft/server/dedicated/DedicatedServerSettings; => org.domi.furnace.compat.nms.NmsDedicatedSettings.settings pure
+  serverLinks:Lnet/minecraft/server/ServerLinks; => org.domi.furnace.compat.nms.NmsServerState.serverLinks pure
+  # 글 거르기 서버는 없다(바닐라도 text-filtering-config 가 비었으면 null)
+  textFilterClient:Lnet/minecraft/server/network/TextFilterClient; => org.domi.furnace.compat.nms.NmsServerState.textFilterClient pure
 class net.minecraft.server.level.ChunkResult
 class net.minecraft.server.level.FullChunkStatus
   INACCESSIBLE
@@ -79,8 +85,12 @@ class net.minecraft.server.level.FullChunkStatus
   ENTITY_TICKING
 class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
+  wireHandler:Lalternate/current/wire/WireHandler; => org.domi.furnace.compat.nms.NmsLevelFields.wireHandler pure
+  structureCheck:Lnet/minecraft/world/level/levelgen/structure/StructureCheck; => org.domi.furnace.compat.nms.NmsLevelFields.structureCheck pure
   sleepStatus:Lnet/minecraft/server/players/SleepStatus; => org.domi.furnace.compat.nms.NmsServerFields.levelSleepStatus pure
   dragonFight:Lnet/minecraft/world/level/dimension/end/EndDragonFight; => org.domi.furnace.compat.nms.NmsDragonFight.of port write   # 레벨마다 하나, 서버 전투에 묶인 보기(12-22)
+ref alternate.current.wire.WireHandler
+  <init>
 ref net.minecraft.server.level.ChunkTrackingView
 class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   changeDimension -> @hand write
@@ -201,6 +211,7 @@ class net.minecraft.server.players.PlayerList
   playerIo:Lnet/minecraft/world/level/storage/PlayerDataStorage; => org.domi.furnace.compat.nms.NmsPlayerFiles.playerIo pure
 class net.minecraft.server.level.GenerationChunkHolder
 class net.minecraft.server.level.DistanceManager
+  playersPerChunk:Lit/unimi/dsi/fastutil/longs/Long2ObjectMap; => org.domi.furnace.compat.nms.NmsLevelFields.playersPerChunk pure
 class net.minecraft.server.level.ChunkMap$ChunkDistanceManager
 ref net.minecraft.server.level.Ticket
   <init>
@@ -293,3 +304,7 @@ ref net.minecraft.server.level.PlayerMap
   addPlayer
   getAllPlayers
   ignored
+# PackResources#getMetadataSection 의 인자(2026-12-23)
+ref net.minecraft.server.packs.metadata.MetadataSectionSerializer
+  getMetadataSectionName
+  fromJson
