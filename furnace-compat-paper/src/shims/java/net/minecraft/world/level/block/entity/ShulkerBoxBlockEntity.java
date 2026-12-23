@@ -1,7 +1,7 @@
-// 생성 조각 — tools/compat/gen-nms-block-entities.py 로 만든다(손으로 고치지 않는다).
 package net.minecraft.world.level.block.entity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -11,6 +11,12 @@ import net.minecraft.world.level.block.state.BlockState;
 class ShulkerBoxBlockEntity {
 
     public ShulkerBoxBlockEntity(BlockPos pos, BlockState state) { this(BlockEntityType.furnaceOf("minecraft:shulker_box"), pos, state); }
+
+    /** 바닐라 생성자: 색은 블록 상태와 상관없이 받은 값이다(null 은 물들이지 않은 것). */
+    public ShulkerBoxBlockEntity(DyeColor color, BlockPos pos, BlockState state) {
+        this(pos, state);
+        furnaceOwn("color", () -> color);
+    }
 
     /** 하위 종류가 쓴다(바닐라는 ShulkerBoxBlockEntity 이 종류를 받는 생성자를 둔다). */
     protected ShulkerBoxBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
