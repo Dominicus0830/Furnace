@@ -68,6 +68,24 @@ public final class RegionBorrow {
         return a;
     }
 
+    /**
+     * 전역 스레드가 이미 쥔(ticking·borrowed) region 하나로 작업을 돌리고 돌려준다. 그동안의 구간은 region 틱에서 저절로 열리는 것과 같은 한도로 남의 region 을 기다린다.
+     * 구간이 열려 있지 않을 때만 부른다.
+     */
+    static void runHeld(Region held, Runnable body) {
+        Scope s = enter(false);
+        globalScope = s;
+        s.maxWaitNanos = WAIT_NANOS;
+        s.depth = 1;
+        s.held.add(new Hold(held, null));
+        try {
+            body.run();
+        } finally {
+            s.depth = 0;
+            s.close();
+        }
+    }
+
     private static Scope enter(boolean tick) {
         Scope s = new Scope(Thread.currentThread(), tick);
         CURRENT.set(s);

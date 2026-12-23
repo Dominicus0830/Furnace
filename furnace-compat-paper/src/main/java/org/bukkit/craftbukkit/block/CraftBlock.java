@@ -443,14 +443,17 @@ public class CraftBlock implements Block {
     private void setWithoutPhysics(CompatBlockData d) {
         int state = Compat.furnace().blockTypes().stateId(d.furnace());
         var world = furnaceWorld();
-        Runnable write = () -> org.domi.furnace.compat.nms.NmsChunks.bridge().setBlockNow(world, pos.x(), pos.y(), pos.z(), state, 2 | 16 | 1024, 512);
         try {
-            write.run();
+            if (writeWithoutPhysics(world, state)) return;   // 바뀌었다 — 거짓이면 이미 그 상태거나 못 놓은 것이라 아래에서 가린다
         } catch (ThreadOwnershipException notOwner) {
-            Owned.write(world.scheduler(pos).execute(write), "Block#setBlockData" + pos);
+            Owned.write(world.scheduler(pos).execute(() -> writeWithoutPhysics(world, state)), "Block#setBlockData" + pos);
             return;
         }
         if (!sameAsNow(furnaceBlock(), d.furnace())) throw new IllegalStateException("could not change the block - the chunk is not loaded or the height is out of range (Furnace does not load chunks synchronously): " + pos);
+    }
+
+    private boolean writeWithoutPhysics(org.domi.furnace.api.world.World world, int state) {
+        return org.domi.furnace.compat.nms.NmsChunks.bridge().setBlockNow(world, pos.x(), pos.y(), pos.z(), state, 2 | 16 | 1024, 512);
     }
 
     /** 지금 칸이 그 상태인가. 공기뿐인 구역에 다른 종류의 공기를 놓으면 바닐라는 조용히 그대로 둔다(LevelChunk.setBlockState) — 그것도 된 것으로 본다. */

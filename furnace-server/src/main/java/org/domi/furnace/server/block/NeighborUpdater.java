@@ -154,6 +154,15 @@ public final class NeighborUpdater {
         return true;
     }
 
+    /** B.updateNeighbourShapes 와 같다 — 모양 갱신에 반응 없는 이웃은 좌표 객체도 요청도 만들지 않고 지난다. */
+    void updateNeighbourShapes(int state, Pos pos, int flags, int recursionLeft) {
+        boolean plain = count == 0 && maxChained != 0 && !level.gameEvents().wantsBlockPhysics();
+        for (int d : Dir.SHAPE_ORDER) {
+            if (plain && inert(level.getBlockState(pos.x() + Dir.DX[d], pos.y() + Dir.DY[d], pos.z() + Dir.DZ[d]), BlockBehaviors.SHAPE_INERT)) continue;
+            shapeUpdate(Dir.opposite(d), state, pos.relative(d), pos, flags, recursionLeft);
+        }
+    }
+
     /** 그 상태의 칸이 kinds 갱신을 모두 흘려버리는가(사용자 블록의 바탕이거나 블록 걸개가 있으면 아니다). */
     private static boolean inert(int state, int kinds) {
         if ((BlockBehaviors.inert(state) & kinds) != kinds) return false;
