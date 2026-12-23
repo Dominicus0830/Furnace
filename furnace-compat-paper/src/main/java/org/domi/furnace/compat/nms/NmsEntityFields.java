@@ -42,6 +42,45 @@ public final class NmsEntityFields {
     /** 바닐라 {@code Mob.navigation}: 서버 몹 길찾기에 잇는 보기(손 getNavigation 과 같은 객체 — 탈것 조종 때는 다르다). */
     public static net.minecraft.world.entity.ai.navigation.PathNavigation navigation(net.minecraft.world.entity.Mob self) { return self.furnaceNavigationField(); }
 
+    /** {@code Mob.navigation} 쓰기: 익사체가 쥔 물·땅 길찾기로 바꾸기({@link NmsLinkedNavigation#use}). */
+    public static void navigation(net.minecraft.world.entity.Mob self, net.minecraft.world.entity.ai.navigation.PathNavigation value) { NmsLinkedNavigation.use(self, value); }
+
+    public static net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation drownedWaterNavigation(net.minecraft.world.entity.monster.Drowned self) { return NmsLinkedNavigation.water(self); }
+
+    public static net.minecraft.world.entity.ai.navigation.GroundPathNavigation drownedGroundNavigation(net.minecraft.world.entity.monster.Drowned self) { return NmsLinkedNavigation.ground(self); }
+
+    /** {@code AbstractChestedHorse.babyDimensions}(final): 종류의 몸 크기에서 탈 자리만 키 - 0.15625 로 바꾸고 반으로 줄인 것(바닐라 생성자의 계산). */
+    public static net.minecraft.world.entity.EntityDimensions babyDimensions(net.minecraft.world.entity.animal.horse.AbstractChestedHorse self) {
+        return self.furnacePaperValue("babyDimensions", () -> {
+            var d = NmsEntityTypeFields.dimensions(self.getType());
+            return d.withAttachments(net.minecraft.world.entity.EntityAttachments.builder().attach(net.minecraft.world.entity.EntityAttachment.PASSENGER,
+                    new net.minecraft.world.phys.Vec3(0.0, d.height() - 0.15625F, 0.0))).scale(0.5F, 0.5F);
+        });
+    }
+
+    /** 워든 자세 애니메이션 하나: Paper 서버는 자세가 바뀔 때 {@code start(tickCount)} 만 한다. 서버의 새 시작 틱을 보면 그때 시작시킨다. */
+    private static final class PoseAnimation {
+        final net.minecraft.world.entity.AnimationState state = new net.minecraft.world.entity.AnimationState();
+        int seen = -1;
+
+        synchronized net.minecraft.world.entity.AnimationState at(int started) {
+            if (started != seen) state.start(seen = started);
+            return state;
+        }
+    }
+
+    private static net.minecraft.world.entity.AnimationState poseAnimation(net.minecraft.world.entity.monster.warden.Warden self, int i) {
+        return self.furnacePaperValue("poseAnimation/" + i, PoseAnimation::new).at(((int[]) named(self, "Warden#poseStarts"))[i]);
+    }
+
+    public static net.minecraft.world.entity.AnimationState wardenEmerge(net.minecraft.world.entity.monster.warden.Warden self) { return poseAnimation(self, 0); }
+
+    public static net.minecraft.world.entity.AnimationState wardenDigging(net.minecraft.world.entity.monster.warden.Warden self) { return poseAnimation(self, 1); }
+
+    public static net.minecraft.world.entity.AnimationState wardenRoar(net.minecraft.world.entity.monster.warden.Warden self) { return poseAnimation(self, 2); }
+
+    public static net.minecraft.world.entity.AnimationState wardenSniff(net.minecraft.world.entity.monster.warden.Warden self) { return poseAnimation(self, 3); }
+
     /** 바닐라 {@code Mob.moveControl}: 서버 몹 이동 제어에 묶인 보기(손 getMoveControl 과 같은 객체 — 탈것 조종 때는 다르다). */
     public static net.minecraft.world.entity.ai.control.MoveControl moveControl(net.minecraft.world.entity.Mob self) {
         return (net.minecraft.world.entity.ai.control.MoveControl) self.furnaceControlField(0);
@@ -1084,6 +1123,40 @@ public final class NmsEntityFields {
     public static void fishingHookApplyLure(net.minecraft.world.entity.projectile.FishingHook self, boolean value) { setNamed(self, "FishingHook#applyLure", value); }
 
     public static int fishingHookLureSpeed(net.minecraft.world.entity.projectile.FishingHook self) { return (Integer) named(self, "FishingHook#lureSpeed"); }
+
+    public static void fishingHookLureSpeed(net.minecraft.world.entity.projectile.FishingHook self, int value) { setNamed(self, "FishingHook#lureSpeed", value); }
+
+    /** {@code ItemEntity.frictionState}: 서버는 번호로 든다(0 NOT_SET, 1 FALSE, 2 TRUE). */
+    public static net.kyori.adventure.util.TriState itemFriction(net.minecraft.world.entity.item.ItemEntity self) {
+        return net.kyori.adventure.util.TriState.values()[(Integer) named(self, "ItemEntity#frictionState")];
+    }
+
+    public static void itemFriction(net.minecraft.world.entity.item.ItemEntity self, net.kyori.adventure.util.TriState value) { setNamed(self, "ItemEntity#frictionState", value.ordinal()); }
+
+    /**
+     * {@code Entity.noCulling}(그리기에만 쓰는 값): 넣은 값, 없으면 Paper 생성자가 정하는 값 — 낚시찌·드래곤·번개는 참, 표시 엔티티는 너비나 높이가 0 이면 참.
+     */
+    public static boolean noCulling(net.minecraft.world.entity.Entity self) {
+        if (self.furnacePaperValue("Entity#noCulling") instanceof Boolean set) return set;
+        if (self instanceof net.minecraft.world.entity.Display d) return (Float) d.getEntityData().get(DisplaySize.WIDTH) == 0.0F || (Float) d.getEntityData().get(DisplaySize.HEIGHT) == 0.0F;
+        return self instanceof net.minecraft.world.entity.projectile.FishingHook || self instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
+                || self instanceof net.minecraft.world.entity.LightningBolt;
+    }
+
+    public static void noCulling(net.minecraft.world.entity.Entity self, boolean value) { self.furnaceSetPaperValue("Entity#noCulling", value); }
+
+    private static final class DisplaySize {
+        static final net.minecraft.network.syncher.EntityDataAccessor<Float> WIDTH = NmsEntityData.accessor(net.minecraft.world.entity.Display.class, "DATA_WIDTH_ID"),
+                HEIGHT = NmsEntityData.accessor(net.minecraft.world.entity.Display.class, "DATA_HEIGHT_ID");
+    }
+
+    /** {@code MinecartSpawner.spawner}(final): {@code getSpawner()} 와 같은 보기. */
+    public static net.minecraft.world.level.BaseSpawner cartSpawner(net.minecraft.world.entity.vehicle.MinecartSpawner self) { return self.getSpawner(); }
+
+    /** {@code MinecartSpawner.ticker}(final): 수레 자리에서 스포너를 한 틱 돌린다. */
+    public static Runnable cartSpawnerTicker(net.minecraft.world.entity.vehicle.MinecartSpawner self) {
+        return self.furnacePaperValue("MinecartSpawner#ticker", () -> () -> self.getSpawner().serverTick((net.minecraft.server.level.ServerLevel) self.level(), self.blockPosition()));
+    }
 
     public static float fishingHookMaxLureAngle(net.minecraft.world.entity.projectile.FishingHook self) { return (Float) named(self, "FishingHook#maxLureAngle"); }
 

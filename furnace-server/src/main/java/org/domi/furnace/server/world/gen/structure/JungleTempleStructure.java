@@ -211,14 +211,13 @@ public final class JungleTempleStructure {
         private boolean createDispenser(PostCtx c, BoundingBox b, int x, int y, int z, String facing, String loot) {
             int wx = getWorldX(x, z), wy = getWorldY(y), wz = getWorldZ(x, z);
             if (!b.isInside(wx, wy, wz) || c.table().name(c.view.getBlock(wx, wy, wz)).equals("minecraft:dispenser")) return false;
-            placeBlock(c, c.engine.state("minecraft:dispenser[facing=" + facing + "]"), x, y, z, b);
             long seed = c.random.nextLong();
             org.domi.furnace.server.net.io.nbt.NbtCompound nbt = new org.domi.furnace.server.net.io.nbt.NbtCompound();
             nbt.putString("id", "minecraft:dispenser");
             nbt.putInt("x", wx); nbt.putInt("y", wy); nbt.putInt("z", wz);
             nbt.putString("LootTable", loot);
             nbt.putLong("LootTableSeed", seed);
-            c.view.putGeneratedBlockEntity(wx, wy, wz, nbt);
+            c.view.setBlockEntity(wx, wy, wz, turned(c, c.engine.state("minecraft:dispenser[facing=" + facing + "]")), nbt);
             return true;
         }
     }

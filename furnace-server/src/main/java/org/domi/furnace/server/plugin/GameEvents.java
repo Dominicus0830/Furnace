@@ -294,6 +294,40 @@ public interface GameEvents {
      */
     default void customEntityAdded(org.domi.furnace.server.entity.Entity e) {}
 
+    /** 플레이어가 청크를 받는 이벤트를 듣는 처리기가 있는가. */
+    default boolean wantsPlayerChunkLoad() { return false; }
+
+    /** 청크 패킷을 보낸 바로 뒤, 새로 받은 청크마다 한 번(Paper PlayerChunkLoadEvent). 청크 소유 region 스레드에서. */
+    default void playerChunkLoad(Player p, String dimension, int cx, int cz) {}
+
+    /** 플레이어가 청크를 잊는 이벤트를 듣는 처리기가 있는가. */
+    default boolean wantsPlayerChunkUnload() { return false; }
+
+    /** 받았던 청크를 더 보지 않게 된 바로 뒤(Paper PlayerChunkUnloadEvent). 플레이어 소유 region 스레드에서. */
+    default void playerChunkUnload(Player p, String dimension, int cx, int cz) {}
+
+    /** 구조물 시작점 이벤트를 듣는 처리기가 있는가. */
+    default boolean wantsStructureStart() { return false; }
+
+    /** 새 시작점을 받아들이는가(Paper AsyncStructureSpawnEvent). 청크 생성 스레드에서. */
+    default boolean structureStart(String dimension, org.domi.furnace.server.world.gen.structure.StructureStart start) { return true; }
+
+    /** 구조물 배치 이벤트를 듣는 처리기가 있는가. */
+    default boolean wantsStructureGenerate() { return false; }
+
+    /** 구조물을 청크 하나에 놓기 직전(Paper AsyncStructureGenerateEvent): 플러그인이 더한 변형기, 없으면 null. box 는 지금 쓸 수 있는 상자. */
+    default org.domi.furnace.server.world.gen.structure.template.PlaceHook structureGenerate(String dimension,
+            org.domi.furnace.server.world.gen.feature.FeatureWorldView view, org.domi.furnace.server.world.gen.structure.StructureStart start,
+            org.domi.furnace.api.event.world.StructureGenerateEvent.Cause cause, org.domi.furnace.server.world.gen.structure.BoundingBox box, int cx, int cz) {
+        return null;
+    }
+
+    /** 구조물을 찾기 직전(Paper StructuresLocateEvent): 처리기가 고친 찾기, 듣는 이가 없으면 받은 그대로. */
+    default org.domi.furnace.server.world.gen.WorldLocate.StructureSearch structuresLocate(String dimension,
+                                                                                          org.domi.furnace.server.world.gen.WorldLocate.StructureSearch search) {
+        return search;
+    }
+
     /** 청크 엔티티 로드 이벤트를 듣는 처리기가 있는가. */
     default boolean wantsEntitiesLoad() { return false; }
 

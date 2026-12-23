@@ -151,14 +151,13 @@ public final class OceanRuinStructure extends StructureType {
             if ("chest".equals(marker)) {
                 boolean water = c.engine.hasWaterFluid(c.view.getBlock(x, y, z));
                 int chest = c.table().with(c.blocks().defaultStateId("minecraft:chest"), "waterlogged", water);
-                c.view.setBlock(x, y, z, chest);
                 long seed = c.random.nextLong();
                 org.domi.furnace.server.net.io.nbt.NbtCompound nbt = new org.domi.furnace.server.net.io.nbt.NbtCompound();
                 nbt.putString("id", "minecraft:chest");
                 nbt.putInt("x", x); nbt.putInt("y", y); nbt.putInt("z", z);
                 nbt.putString("LootTable", large ? "minecraft:chests/underwater_ruin_big" : "minecraft:chests/underwater_ruin_small");
                 nbt.putLong("LootTableSeed", seed);
-                c.view.putGeneratedBlockEntity(x, y, z, nbt);
+                c.view.setBlockEntity(x, y, z, chest, nbt);
             } else if ("drowned".equals(marker)) {
                 // create → setPersistenceRequired → moveTo(pos, 0, 0)(블록 중심) → finalizeSpawn(STRUCTURE) → addFreshEntityWithPassengers
                 c.view.addStructureMob("minecraft:drowned", x + 0.5, y, z + 0.5, org.domi.furnace.server.entity.Mob::setPersistenceRequired, "DEFAULT");

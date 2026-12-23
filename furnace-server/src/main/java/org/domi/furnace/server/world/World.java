@@ -77,6 +77,8 @@ public final class World {
     public static final class Subscription {
         /** 소유 region 스레드가 쓴다. 이웃 region 의 빛 가장자리 판정이 읽으므로 volatile. */
         volatile boolean ready;
+        /** 이 플레이어가 이 청크를 받았다고 플러그인에게 알릴 때가 지났다(PlayerChunkLoadEvent 는 청크마다 한 번 — 다시 보내기는 이 값을 물려받는다). */
+        volatile boolean received;
         final List<Packet> pending = new ArrayList<>();
     }
 
@@ -125,7 +127,26 @@ public final class World {
         this.border = new WorldBorder(type.coordinateScale());
         this.worldSource = worldSource;
         var noise = org.domi.furnace.server.world.gen.NoiseWorldSource.of(worldSource);
-        if (noise != null) noise.bindLevelServices(this::levelServices);   // 구조물 몹 finalizeSpawn 의 난이도·시간(T-221)
+        if (noise != null) {
+            noise.bindLevelServices(this::levelServices);   // 구조물 몹 finalizeSpawn 의 난이도·시간(T-221)
+            noise.structureEngine().startGate(new org.domi.furnace.server.world.gen.structure.StructureEngine.StartGate() {
+                @Override public boolean active() { return levelServices().gameEvents().wantsStructureStart(); }
+
+                @Override public boolean allow(org.domi.furnace.server.world.gen.structure.StructureStart start) {
+                    return levelServices().gameEvents().structureStart(dimension(), start);
+                }
+            });
+            noise.structureEngine().placeGate(new org.domi.furnace.server.world.gen.structure.StructureEngine.PlaceGate() {
+                @Override public boolean active() { return levelServices().gameEvents().wantsStructureGenerate(); }
+
+                @Override
+                public org.domi.furnace.server.world.gen.structure.template.PlaceHook open(org.domi.furnace.server.world.gen.feature.FeatureWorldView view,
+                        org.domi.furnace.server.world.gen.structure.StructureStart start, org.domi.furnace.api.event.world.StructureGenerateEvent.Cause cause,
+                        org.domi.furnace.server.world.gen.structure.BoundingBox box, int cx, int cz) {
+                    return levelServices().gameEvents().structureGenerate(dimension(), view, start, cause, box, cx, cz);
+                }
+            });
+        }
         this.ioPool = ioPool;
         this.ioLanes = ioPool == null ? null : new org.domi.furnace.server.world.anvil.IoLanes(ioPool, IO_LANES);
         this.genPool = genPool;
@@ -2109,7 +2130,9 @@ public final class World {
         Subscription sub = new Subscription();
         boolean[] done = new boolean[1];
         chunkSubscribers.computeIfPresent(cp, (k, m) -> {
-            if (m.containsKey(p)) {
+            Subscription old = m.get(p);
+            if (old != null) {
+                sub.received = old.received;
                 m.put(p, sub);
                 done[0] = true;
             }
@@ -2152,7 +2175,16 @@ public final class World {
             sub.ready = true;
             for (Packet u : sub.pending) p.send(u);
             sub.pending.clear();
+            if (sub.received) return;
+            sub.received = true;
+            levelServices().gameEvents().playerChunkLoad(p, dimension(), cp.x(), cp.z());
         });
+    }
+
+    /** 그 플레이어가 그 청크를 받았는가({@link #chunkDelivered} 까지 끝났는가). */
+    boolean chunkReceived(ChunkPos cp, Player p) {
+        Subscription s = subscriptionOf(cp, p);
+        return s != null && s.received;
     }
 
     /** 청크 소유 region 스레드서 호출 — 전달 완료(ready)된 구독자에겐 즉시, 아닌 구독자에겐 청크 뒤로 보류. */

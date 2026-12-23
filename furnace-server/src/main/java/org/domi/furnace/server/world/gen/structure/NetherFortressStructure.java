@@ -1067,8 +1067,7 @@ public final class NetherFortressStructure extends StructureType {
                 int wx = getWorldX(3, 5), wy = getWorldY(5), wz = getWorldZ(3, 5);
                 if (bb.isInside(wx, wy, wz)) {
                     hasPlacedSpawner = true;
-                    c.view.setBlock(wx, wy, wz, s.SPAWNER);
-                    c.view.putGeneratedBlockEntity(wx, wy, wz, spawnerNbt(wx, wy, wz));
+                    c.view.setBlockEntity(wx, wy, wz, s.SPAWNER, spawnerNbt(wx, wy, wz));
                 }
             }
 

@@ -100,6 +100,8 @@ Furnace 의 이벤트는 모두 339개입니다. 사용법은 [이벤트](api:ev
 | `PlayerToggleFlightEvent` | 크리에이티브 등 비행 가능 플레이어가 날기를 켜거나 끌 때(클라이언트 패킷) 플레이어를 가진 region 스레드에서 불립니다. 취소하면 서버 쪽 날기 상태를 바꾸지 않습니다. | ○ |  |
 | `PlayerToggleSneakEvent` | 웅크림(Shift)을 누르거나 뗀 직후(클라이언트 패킷)에 플레이어를 가진 region 스레드에서 불립니다. 취소하면 서버 쪽 웅크리기 상태를 바꾸지 않습니다. | ○ |  |
 | `PlayerToggleSprintEvent` | 달리기를 시작하거나 멈출 때(클라이언트 패킷) 플레이어를 가진 region 스레드에서 불립니다. 취소하면 서버 쪽 달리기 상태를 바꾸지 않습니다. | ○ |  |
+| `PlayerChunkLoadEvent` | 청크 패킷을 그 플레이어에게 보낸 바로 뒤 그 청크를 가진 region 스레드에서 불립니다(Paper PlayerChunkLoadEvent). 새로 받은 청크마다 한 번입니다. |  |  |
+| `PlayerChunkUnloadEvent` | 플레이어가 받았던 청크를 더 보지 않게 된 바로 뒤 그 플레이어를 가진 region 스레드에서 불립니다(Paper PlayerChunkUnloadEvent). 시야에서 벗어났을 때와 퇴장, 차원 이동, 죽어서 월드에서 빠질 때 받았던 청크마다 한 번씩입니다. |  |  |
 | `PlayerTrackEntityEvent` | 플레이어가 엔티티(다른 플레이어 포함)를 보기 시작하는 순간(스폰 묶음 add_entity, 메타데이터, 속성 등을 그 플레이어에게 보내기 바로 전)에 region 스레드에서 불립니다. Paper PlayerTrackEntityEvent 와 같은 자리입니다. 취소하면 스폰 묶음을 보내지 않아 그 플레이어에게 보이지 않습니다(추적은 이어지므로 시야를 벗어났다 돌아오면 다시 불립니다). 구독자가 없으면 서버는 이 이벤트를 만들지 않습니다. | ○ |  |
 | `PlayerTradeEvent` | 플레이어가 주민·떠돌이 상인에게서 거래 결과를 가져가기 직전에 불립니다(Paper PlayerTradeEvent). 취소하면 결과가 사라지고 지불 재료는 그대로입니다. | ○ | `setTrade`·`setRewardExp`·`setIncreaseUses` |
 | `PlayerVelocityEvent` | 서버가 플레이어에게 속도 패킷(set_entity_motion)을 보내기 직전, 플레이어를 가진 region 스레드에서 불립니다 (밀치기·폭발 등으로 hurtMarked 가 선 틱 머리, 근접 공격 뒤 즉시 보내기). 취소하면 보내지 않고 다음 틱에 다시 시도합니다. | ○ | `setVelocity` |
@@ -334,6 +336,9 @@ Furnace 의 이벤트는 모두 339개입니다. 사용법은 [이벤트](api:ev
 | `LootableReplenishEvent` | 전리품 용기를 다시 채우기 직전(Paper LootableInventoryReplenishEvent 와 같은 자리). lootables.auto-replenish 가 켜져 있고 다음 채우기 때가 지난 용기를 플레이어가 열 때만 불립니다. 그 플레이어가 털 수 없으면(이미 털어 감) 취소된 채로 시작합니다. | ○ |  |
 | `PortalCreateEvent` | 차원문 블록이 만들어지기 직전에 그 칸의 region 스레드에서 불립니다. Paper PortalCreateEvent 의 세 원인을 모두 알립니다. FIRE: 불로 틀 안을 점화해 지옥문이 만들어질 때. blocks 는 채워질 지옥문 블록(축까지 정해진 값)입니다. | ○ |  |
 | `SpawnChangeEvent` | 월드 스폰 위치가 바뀐 직후(/setworldspawn, World#setSpawnLocation) 접속자에게 알리기 전에 불립니다(Bukkit SpawnChangeEvent). 위치가 그대로면 부르지 않습니다. 취소할 수 없습니다. |  |  |
+| `StructuresLocateEvent` | 가장 가까운 구조물을 찾기 직전에 찾기를 부른 스레드에서 불립니다(Paper StructuresLocateEvent). /locate structure, 엔더의 눈, 탐험 지도, 돌고래, 플러그인의 찾기가 모두 거칩니다. 취소하면 못 찾은 것이 되고, setResult 로 답을 정하면 찾지 않고 그 답을 씁니다. | ○ | `setStructures`·`setRadius`·`setFindUnexplored`·`setResult` |
+| `StructureGenerateEvent` | 구조물이 청크 하나에 놓이기 직전에 불립니다(Bukkit AsyncStructureGenerateEvent). 월드 생성이면 청크 생성 스레드에서(비동기), 명령·플러그인 배치면 region 스레드에서 불립니다. 변형기를 더하면 이 청크에 놓는 블록·엔티티를 하나씩 바꾸거나 뺄 수 있습니다. 여러 청크에 걸친 구조물은 청크마다 한 번씩 불립니다. 취소할 수 없습니다. |  | `addTransform` |
+| `StructureStartEvent` | 월드 생성이 구조물의 시작점을 만든 뒤 받아들이기 직전에 청크 생성 스레드에서 불립니다(비동기, Paper AsyncStructureSpawnEvent). 취소하면 그 구조물은 생기지 않습니다. 시작점마다 한 번만 묻고 답은 월드에 남습니다. | ○ |  |
 | `StructureGrowEvent` | 묘목이 자연스럽게 나무로 자랄 때, 놓일 블록을 다 정한 뒤 적용 전에 그 칸 region 스레드에서 불립니다(Paper/Bukkit StructureGrowEvent). 취소하면 아무것도 놓이지 않고 묘목이 그대로입니다. blocks 에서 항목을 빼거나 바꾸면 남은 것만 놓입니다. | ○ | `setBlocks` |
 | `ThunderChangeEvent` | 천둥이 켜지거나 꺼지기 직전에 불립니다(Paper ThunderChangeEvent). 값이 이미 같으면 부르지 않습니다. 취소하면 값이 바뀌지 않습니다. | ○ |  |
 | `TimeSkipEvent` | 하루 시각이 건너뛰기 직전에 불립니다(Paper TimeSkipEvent). 취소하면 시각이 바뀌지 않습니다(밤 건너뛰기는 깨우기도 하지 않습니다). skipAmount 를 바꾸면 그만큼만 건너뜁니다. | ○ | `setSkipAmount` |

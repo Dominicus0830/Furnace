@@ -21,8 +21,6 @@ public final class PlaceSettings {
     public LegacyRandom random;
     /** Paper StructurePlaceSettings.palette: 0 이상이면 그 팔레트(범위 밖이면 IllegalArgumentException), 아니면 바닐라처럼 난수로 고른다. */
     public int palette = -1;
-    /** Paper 구조물 변형기(플러그인 Structure#place) — 없으면 null. */
-    public PlaceHook hook;
     public final List<Processor> processors = new ArrayList<>();
 
     public PlaceSettings copy() {
@@ -37,7 +35,6 @@ public final class PlaceSettings {
         c.finalizeEntities = finalizeEntities;
         c.random = random;
         c.palette = palette;
-        c.hook = hook;
         c.processors.addAll(processors);
         return c;
     }

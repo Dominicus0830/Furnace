@@ -34,7 +34,6 @@ import org.domi.furnace.server.world.LiveGrid;
 import org.domi.furnace.server.world.RegionLevel;
 import org.domi.furnace.server.world.World;
 import org.domi.furnace.server.world.block.BlockShapes;
-import org.domi.furnace.server.world.gen.NoiseWorldSource;
 import org.domi.furnace.server.world.gen.carver.LegacyRandom;
 import org.domi.furnace.server.world.gen.structure.StructureRegistry;
 import org.domi.furnace.server.world.gen.structure.template.BlockStateTable;
@@ -536,35 +535,15 @@ public final class StructuresImpl implements Structures {
         st.processors.add(new Processors.BlockRot(null, o.integrity()));
         st.random = rs;
         st.palette = o.palette();
-        if (transform != null) st.hook = new TransformHook(transform, region, mgr.registry());
         BlockStateTable table = mgr.table();
         int ox = origin.x(), oy = origin.y(), oz = origin.z();
+        TransformHook hook = transform == null ? null : new TransformHook(List.of(transform), region, mgr.registry(), false);
+        var before = view.placeHook(hook);
         try {
-            boolean ok = TemplatePlacer.placeInWorld(t, view, BlockShapes.of(mgr.registry()), table, new Processor.Ctx(view, table), ox, oy, oz, ox, oy, oz, st, rs, 2);
-            if (transform != null) transform.finish(region);
-            return ok;
+            return TemplatePlacer.placeInWorld(t, view, BlockShapes.of(mgr.registry()), table, new Processor.Ctx(view, table), ox, oy, oz, ox, oy, oz, st, rs, 2);
         } finally {
-            if (region != null) org.domi.furnace.server.world.gen.GenHooks.close(region);
-        }
-    }
-
-    /** API 변형기를 배치기 갈고리로. */
-    private record TransformHook(org.domi.furnace.api.structure.TemplateTransform transform, org.domi.furnace.api.worldgen.DecorationRegion region,
-                                 org.domi.furnace.server.world.BlockRegistry registry) implements org.domi.furnace.server.world.gen.structure.template.PlaceHook {
-
-        @Override public boolean transformsBlocks() { return transform.transformsBlocks(); }
-
-        @Override
-        public StructureTemplate.BlockInfo block(StructureTemplate.BlockInfo c) {
-            var in = new org.domi.furnace.api.structure.TemplateBlock(c.x(), c.y(), c.z(), ApiConvert.block(c.state(), registry), c.nbt() == null ? null : ApiNbt.toApi(c.nbt()));
-            var out = Objects.requireNonNull(transform.block(region, in), "BlockState can't be null");
-            return new StructureTemplate.BlockInfo(c.x(), c.y(), c.z(), ApiConvert.stateId(out.data(), registry), out.nbt() == null ? null : ApiNbt.toServer(out.nbt()));
-        }
-
-        @Override
-        public org.domi.furnace.server.net.io.nbt.NbtCompound entity(org.domi.furnace.server.net.io.nbt.NbtCompound entity) {
-            NbtCompound out = transform.entity(region, ApiNbt.toApi(entity));
-            return out == null ? null : ApiNbt.toServer(out);
+            view.placeHook(before);
+            if (hook != null) hook.finish();
         }
     }
 
@@ -607,11 +586,10 @@ public final class StructuresImpl implements Structures {
         World w = server(world);
         List<String> ids = resolve(structures);
         int r = Math.max(1, Math.min(MAX_LOCATE_RADIUS, radius));
-        NoiseWorldSource gen = NoiseWorldSource.of(w.worldSource());
-        if (gen == null) return CompletableFuture.completedFuture(Optional.empty());
+        var search = org.domi.furnace.server.world.gen.WorldLocate.begin(w, ids, from.x(), from.y(), from.z(), r, false);
         return RegionFuture.wrap(CompletableFuture.supplyAsync(() -> {
             try {
-                var f = gen.structureLocator().findNearest(ids, from.x(), from.y(), from.z(), r);
+                var f = org.domi.furnace.server.world.gen.WorldLocate.run(w, search);
                 return f == null ? Optional.<StructureLocation>empty() : Optional.of(new StructureLocation(f.structureId(), f.x(), f.y(), f.z()));
             } catch (RuntimeException e) {
                 log.warn(Lang.t("structures.find-failed"), e);

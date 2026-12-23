@@ -508,8 +508,13 @@ public abstract non-sealed class Entity implements Rider {
         boundingBox(makeBb(nx, ny, nz));
     }
 
-    /** moveTo(x, y, z, yRot, xRot): 이전 위치까지 맞춘다. */
+    /** Paper {@code Entity.preserveMotion}: 참이면 다음 {@link #moveTo} 한 번은 속도를 남긴다(처음 자리를 잡을 때 — 저장하지 않는다). */
+    public boolean preserveMotion = true;
+
+    /** moveTo(x, y, z, yRot, xRot): 이전 위치까지 맞춘다. Paper 처럼 처음 한 번이 아니면 속도를 지운다(순간이동하면 멈춘다). */
     public void moveTo(double nx, double ny, double nz, float yr, float xr) {
+        if (preserveMotion) preserveMotion = false;
+        else setDeltaMovement(0.0, 0.0, 0.0);
         setPosRaw(nx, ny, nz);
         setYRot(yr);
         setXRot(xr);

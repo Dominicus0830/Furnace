@@ -255,6 +255,8 @@
 | `PlayerFishEvent` | `SERVER_DRIVEN` | - | 낚시찌 연결·낚싯대 내구도 |
 | `LootGenerateEvent` | `SERVER_DRIVEN` | - | 전리품 컨테이너 채우기(굴린 뒤·쪼개기 전 발사, 취소하면 칸 그대로) |
 | `LootableReplenishEvent` | `SERVER_DRIVEN` | - | 전리품 용기 다시 채우기(lootables.auto-replenish, 털 수 없으면 취소된 채로 시작, 취소하면 채우지 않음) |
+| `StructuresLocateEvent` | `SERVER_DRIVEN` | - | 구조물 찾기(취소하면 못 찾은 것, 답을 정하면 찾지 않고 그 답) |
+| `StructureStartEvent` | `SERVER_DRIVEN` | - | 월드 생성의 구조물 시작점(취소하면 그 구조물이 생기지 않고, 다른 후보로 바뀌지도 않는다. 거절은 월드에 남는다) |
 | `WorldBorderCenterChangeEvent` | `SERVER_DRIVEN` | - | 월드 경계 중심 바꾸기(취소하면 중심 그대로, 처리기가 고친 새 중심이 쓰임) |
 | `WorldBorderBoundsChangeEvent` | `SERVER_DRIVEN` | - | 월드 경계 크기 바꾸기(취소하면 크기 그대로, 고친 새 크기·시간이 쓰임) |
 | `PlayerHandshakeEvent` | `SERVER_DRIVEN` | - | 로그인(끊기 패킷만 나가고 Player 도 만들어지지 않는다) |

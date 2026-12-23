@@ -89,9 +89,11 @@ final class ShimSpec {
     /** 엔티티 종류 클래스의 바닐라 생성자 서술자({@link Body#FRESH}). */
     static final String FRESH_CTOR_DESC = "(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V";
 
-    /** 멤버 줄. desc 는 적힌 만큼(없으면 null, 메서드는 "(…)" 만 적어도 된다). write 는 리다이렉트 줄의 쓰기 허용({@code write} 낱말). */
-    record Member(String name, String desc, Body body, String target, Kind kind, String file, int line, boolean write) {
+    /** 멤버 줄. desc 는 적힌 만큼(없으면 null, 메서드는 "(…)" 만 적어도 된다). write 는 리다이렉트 줄의 쓰기 허용({@code write} 낱말), finalWrite 는 바닐라 final 필드의 생성자 쓰기({@code write-final}). */
+    record Member(String name, String desc, Body body, String target, Kind kind, String file, int line, boolean write, boolean finalWrite) {
         Member(String name, String desc, Body body, String target, Kind kind, String file, int line) { this(name, desc, body, target, kind, file, line, false); }
+
+        Member(String name, String desc, Body body, String target, Kind kind, String file, int line, boolean write) { this(name, desc, body, target, kind, file, line, write, false); }
 
         String where() { return file + ":" + line; }
 
@@ -439,8 +441,13 @@ final class ShimSpec {
             }
         }
         Kind read = null;
-        boolean write = false;
+        boolean write = false, finalWrite = false;
         for (int k = 1; k < w.length; k++) {
+            if (w[k].equals("write-final")) {
+                if (read == null || write || k != w.length - 1) throw err(file, no, "write-final comes last, after the read check, instead of write: " + t);
+                write = finalWrite = true;
+                continue;
+            }
             Kind kk = Kind.of(w[k]);
             if (kk == null) throw err(file, no, "unknown attribute: " + w[k] + " (one read check of pure, read=any, read=snapshot, read=owner, port, then optional write)");
             if (kk == Kind.WRITE) {
@@ -453,7 +460,7 @@ final class ShimSpec {
             read = kk;
         }
         if (read == null) throw err(file, no, "a redirect line needs a read check (pure, read=any, read=snapshot, read=owner, port), then optional write: " + t);
-        return new Member(name, desc, Body.REDIRECT, tgt, read, file, no, write);
+        return new Member(name, desc, Body.REDIRECT, tgt, read, file, no, write, finalWrite);
     }
 
     private static String resolve(Map<String, String> imports, String name) {

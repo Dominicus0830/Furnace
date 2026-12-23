@@ -72,6 +72,15 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** 바닐라 {@code Mob.navigation} 필드 그대로(탄 탈것 것이 아니라 이 몹의 것 — 호환 필드 리다이렉트). */
     public PathNavigation navigationField() { return navigation; }
 
+    /** 몹이 따로 쥔 길찾기(익사체의 물·땅)의 필드 이름들. 없으면 빈 목록. */
+    public java.util.List<String> heldNavigations() { return java.util.List.of(); }
+
+    /** {@link #heldNavigations} 의 길찾기 하나. */
+    public PathNavigation heldNavigation(String field) { throw new IllegalArgumentException(type().name() + " holds no navigation " + field); }
+
+    /** 바닐라 {@code navigation} 대입: 몹이 쥔 길찾기 하나로 바꾼다. */
+    public void useNavigation(String field) { navigation = heldNavigation(field); }
+
     public PathNavigation getNavigation() { return getControlledVehicle() instanceof Mob m ? m.getNavigation() : navigation; }
 
     /** Mob.getControllingPassenger: AI 가 있고 첫 승객이 조종할 수 있는 몹이면 그 몹. */

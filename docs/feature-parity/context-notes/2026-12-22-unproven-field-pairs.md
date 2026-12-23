@@ -26,6 +26,7 @@
 | ShulkerBullet targetDeltaX·Y·Z | 0 상수 대 `?` | 서버는 `a = b = c = 0.0` 으로 이어 써서 상수로 안 보임. 같은 값 |
 | Entity numCollisions | 서버는 `PushScratch` 가 씀 | Paper `pushEntities` 와 같은 식. 다른 region 의 플레이어만 안 센다(문서화된 규칙) |
 | Entity verticalCollisionBelow·wasOnFire | 이름 있는 짝 메서드의 인자 모양이 다름 | `move` 안의 같은 자리·같은 식 |
+| Entity preserveMotion | Paper `DragonStrafePlayerPhase.doServerTick` 의 서버 짝 클래스가 다름 | 서버는 드래곤 단계를 한 클래스(`DragonPhase`)에 모았다. 불덩이를 쏘는 같은 자리에서 같은 값 |
 | Entity xRot | Paper `saveWithoutId` 가 NaN 이면 0 으로 고쳐 씀 | 서버 `setXRot` 은 유한한 값만 받는다 |
 | LivingEntity skipDropExperience | Paper `ServerPlayer.reset` 이 되살아날 때 끔 | 서버 플레이어는 죽음마다 새 기록(`PlayerVitals` 의 죽음 객체)이라 끌 것이 없다 |
 | LivingEntity lastDamageStamp | Paper `handleDamageEvent` | 클라이언트만 부르는 메서드 |

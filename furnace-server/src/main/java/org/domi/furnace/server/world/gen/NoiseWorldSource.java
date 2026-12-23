@@ -1133,10 +1133,16 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     public List<org.domi.furnace.server.world.gen.structure.StructureStart> applyStructureStarts(int cx, int cz) {
         GenHooks hooks = genHooks;
         // 바뀐 생성기는 바닐라 ChunkGenerator.createStructures 를 물려받는다 — Bukkit 구조물 훅(CustomChunkGenerator)을 거치지 않는다
-        if (hooks == null || override != null) return structureEngine.createStarts(cx, cz, this);
+        if (hooks == null || override != null) return accepted(structureEngine.createStarts(cx, cz, this));
         if (!hooks.vanilla(org.domi.furnace.api.worldgen.GenerationStage.STRUCTURES, cx, cz)) return new ArrayList<>();
         List<org.domi.furnace.server.world.gen.structure.StructureStart> starts = structureEngine.createStarts(cx, cz, this);
         starts.removeIf(st -> !hooks.structure(st.structureId(), cx, cz));
+        return accepted(starts);
+    }
+
+    /** 플러그인이 거절한 시작점을 뺀다(StructureStartEvent). */
+    private List<org.domi.furnace.server.world.gen.structure.StructureStart> accepted(List<org.domi.furnace.server.world.gen.structure.StructureStart> starts) {
+        structureEngine.dropRefused(starts);
         return starts;
     }
 

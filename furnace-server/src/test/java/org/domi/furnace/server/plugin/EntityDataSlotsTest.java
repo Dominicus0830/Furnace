@@ -28,7 +28,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * 어댑터 다리 entityDataDefaults·detachedEntityData(엔티티 데이터 설계 3.1·3.2): 128종(EntityType.create 로 만들 수 있는 종류)의 칸이 배치와 같고,
+ * 어댑터 다리 entityDataDefaults·detachedEntityData(엔티티 데이터 설계 3.1·3.2): 129종(EntityType.create 로 만들 수 있는 128종과 생성자로 만드는 낚시찌)의 칸이 배치와 같고,
  * API 값으로 바꿔 다시 서버 값으로 돌려도 바닐라 정답표와 같으며, 만드는 일이 전역 엔티티 번호·월드 난수를 쓰지 않는다. 기록한 조작은 차례대로 재생된다.
  */
 class EntityDataSlotsTest {
@@ -48,10 +48,6 @@ class EntityDataSlotsTest {
         int kinds = 0;
         for (var e : EntityDataDefaultsTest.vanillaTable().entrySet()) {
             String kind = e.getKey();
-            if (kind.equals("minecraft:fishing_bobber")) {   // 바닐라도 EntityType.create 가 null(낚싯대가 만든다)
-                assertThrows(IllegalArgumentException.class, () -> BRIDGE.entityDataDefaults(kind));
-                continue;
-            }
             kinds++;
             List<EntityDataSlot> slots = BRIDGE.entityDataDefaults(kind);
             assertSame(slots, BRIDGE.entityDataDefaults(kind), "종류마다 한 번 만든다");
@@ -68,7 +64,7 @@ class EntityDataSlotsTest {
                 if (want[1] != null && !EntityDataDefaultsTest.matches(now, want[1])) bad.add(kind + " 칸 " + i + " 값 " + now + " (바닐라 " + want[1] + ")");
             }
         }
-        assertEquals(128, kinds);
+        assertEquals(129, kinds);
         assertThrows(IllegalArgumentException.class, () -> BRIDGE.entityDataDefaults("minecraft:player"));
         if (!bad.isEmpty()) fail(bad.size() + " 곳:\n  " + String.join("\n  ", bad));
     }
@@ -80,7 +76,6 @@ class EntityDataSlotsTest {
         long seed = seed(world.random());
         int before = world.nextEntityId();
         for (String kind : EntityDataDefaultsTest.vanillaTable().keySet()) {
-            if (kind.equals("minecraft:fishing_bobber")) continue;
             BRIDGE.detachedEntityData(kind, List.of());
             BRIDGE.detachedEntityData(kind, List.of(new EntityOp.AbsMoveTo(10.5, 64, 10.5, 90.0F, 0.0F), new EntityEdit.SetFlag(org.domi.furnace.api.internal.ChunkInternals.EntityFlag.INVISIBLE, true)));
         }

@@ -136,11 +136,12 @@ public final class EndSpikeFeature implements ConfiguredFeature {
 
         // EndCrystal 생성: setBeamTarget → setInvulnerable → moveTo(x+0.5, height+1, z+0.5, random.nextFloat()*360, 0) → addFreshEntity
         float yaw = random.nextFloat() * 360.0F;
-        NbtCompound crystal = view.addEntity("minecraft:end_crystal", cx + 0.5, height + 1, cz + 0.5, yaw, 0.0F);
-        // Entity.saveWithoutId 의 Invulnerable + EndCrystal.addAdditionalSaveData(beam_target, ShowBottom=기본 true)
-        crystal.putByte("Invulnerable", (byte) (crystalInvulnerable ? 1 : 0));
-        if (crystalBeamTarget != null) crystal.put("beam_target", new int[]{crystalBeamTarget[0], crystalBeamTarget[1], crystalBeamTarget[2]});
-        crystal.putByte("ShowBottom", (byte) 1);
+        view.addEntity("minecraft:end_crystal", cx + 0.5, height + 1, cz + 0.5, yaw, 0.0F, crystal -> {
+            // Entity.saveWithoutId 의 Invulnerable + EndCrystal.addAdditionalSaveData(beam_target, ShowBottom=기본 true)
+            crystal.putByte("Invulnerable", (byte) (crystalInvulnerable ? 1 : 0));
+            if (crystalBeamTarget != null) crystal.put("beam_target", new int[]{crystalBeamTarget[0], crystalBeamTarget[1], crystalBeamTarget[2]});
+            crystal.putByte("ShowBottom", (byte) 1);
+        });
         // 엔티티 blockPosition() = (cx, height+1, cz): 아래에 기반암, 그 자리에 불.
         view.setBlock(cx, height, cz, bedrock);
         view.setBlock(cx, height + 1, cz, fire);
