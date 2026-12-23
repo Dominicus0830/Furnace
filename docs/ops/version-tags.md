@@ -65,8 +65,6 @@ tools/release/furnace-tag.sh create base/1.21.1/20261116-1 <커밋> -m "6조각+
 - 새 버전 포팅 작업은 기준 브랜치 위에서 한다. 필요하면 `dev/<MC>`.
 
 ## 7. 배포 빌드 (전체 껍데기 포함, T-260 — 2026-11-23)
-- 배포·출시용 서버 jar(배포 저장소에 올리는 것, 장비 스레드가 만드는 것 포함)는 **반드시** 아래 순서로 만든다. 서명표가 없는 PC 에서 그냥 빌드하면 경고 한 줄만 남기고 Paper 내부 클래스 껍데기가 빠진 jar 가 나온다.
-  1. `tools/compat/sig-tables.sh` — 서명표 셋(바닐라·Paper 서버·paper-api)을 캐시에 만든다(Paper 서버 칸은 오라클을 켠다).
-  2. `./gradlew -PrequireFullShells :furnace-server:fatJar` — 표가 없거나 지문(`furnace-compat-paper/src/shimspec/full-shells-<판>.fp`)과 다르면 **실패**한다.
-  3. 확인: `unzip -l furnace-server/build/libs/furnace-server.jar | grep furnace-compat-shells.jar` 이 한 줄 나와야 한다.
-- 개발 실행(`start.sh`·`installDist`)·CI `light` 는 표가 없으면 껍데기 없이 빌드된다(그 서버는 껍데기 없던 때와 같다). 설계 `docs/roadmap/full-shells-2026-11-23.md`.
+- 배포·출시용 서버 jar 는 `./gradlew :furnace-server:releaseJar`(또는 `fatJar`)로 만든다. Paper 몸통 껍데기와 블록·아이템 표는 싣지 않고 서버가 첫 기동 때 만든다(2026-12-23 결정). 서명표는 필요 없고, 빌드 때 바닐라 서버 jar 를 Mojang 에서 받는다.
+- `-PembedShells`·`-PembedTables` 는 개발·시험용이다. 이렇게 만든 jar 는 배포하지 않는다(`releaseJar` 가 거부한다). 껍데기를 빌드 때 실으려면 `tools/compat/sig-tables.sh` 로 서명표 셋을 먼저 만든다.
+- 러너 관문의 `-PrequireFullShells` 는 시험용 껍데기 jar(`fullShellsTest`)에 그대로 쓴다. 설계 `docs/roadmap/full-shells-2026-11-23.md`.
