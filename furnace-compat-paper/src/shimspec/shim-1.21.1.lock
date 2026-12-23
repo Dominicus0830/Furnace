@@ -4175,6 +4175,7 @@ M	net/minecraft/world/inventory/ContainerSynchronizer	sendSlotChange	(Lnet/minec
 C	net/minecraft/world/inventory/CrafterMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	net/minecraft/world/inventory/ContainerListener	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CraftingContainer	1537	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CraftingMenu	33	net/minecraft/world/inventory/RecipeBookMenu	-	Lnet/minecraft/world/inventory/RecipeBookMenu<Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/world/item/crafting/CraftingRecipe;>;	-	paper-server-1.21.1
+F	net/minecraft/world/inventory/CraftingMenu	access	Lnet/minecraft/world/inventory/ContainerLevelAccess;	17	-
 C	net/minecraft/world/inventory/DataSlot	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/inventory/DataSlot
 M	net/minecraft/world/inventory/DataSlot	<init>	()V	1	-
@@ -4280,6 +4281,8 @@ R	net/minecraft/world/item/CreativeModeTab$ItemDisplayParameters	holders	Lnet/mi
 C	net/minecraft/world/item/CreativeModeTabs	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/CreativeModeTabs	CACHED_PARAMETERS	Lnet/minecraft/world/item/CreativeModeTab$ItemDisplayParameters;	10	-
 C	net/minecraft/world/item/CrossbowItem	33	net/minecraft/world/item/ProjectileWeaponItem	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/CrossbowItem	midLoadSoundPlayed	Z	2	-
+F	net/minecraft/world/item/CrossbowItem	startSoundPlayed	Z	2	-
 C	net/minecraft/world/item/DebugStickItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/DiggerItem	33	net/minecraft/world/item/TieredItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/DiscFragmentItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -4543,6 +4546,7 @@ R	net/minecraft/world/item/trading/ItemCost	itemStack	Lnet/minecraft/world/item/
 M	net/minecraft/world/item/trading/ItemCost	<init>	(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPredicate;Lnet/minecraft/world/item/ItemStack;)V	1	(Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;ILnet/minecraft/core/component/DataComponentPredicate;Lnet/minecraft/world/item/ItemStack;)V
 M	net/minecraft/world/item/trading/ItemCost	itemStack	()Lnet/minecraft/world/item/ItemStack;	1	-
 C	net/minecraft/world/item/trading/Merchant	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+M	net/minecraft/world/item/trading/Merchant	getCraftMerchant	()Lorg/bukkit/craftbukkit/inventory/CraftMerchant;	1025	-
 C	net/minecraft/world/item/trading/MerchantOffer	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/item/trading/MerchantOffer
 F	net/minecraft/world/item/trading/MerchantOffer	baseCostA	Lnet/minecraft/world/item/trading/ItemCost;	1	-
@@ -5073,6 +5077,7 @@ C	net/minecraft/world/level/block/PumpkinBlock	33	net/minecraft/world/level/bloc
 C	net/minecraft/world/level/block/RailBlock	33	net/minecraft/world/level/block/BaseRailBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/RedStoneOreBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/RedStoneWireBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/RedStoneWireBlock	crossState	Lnet/minecraft/world/level/block/state/BlockState;	18	-
 C	net/minecraft/world/level/block/RedstoneLampBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/RedstoneTorchBlock	33	net/minecraft/world/level/block/BaseTorchBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/RedstoneWallTorchBlock	33	net/minecraft/world/level/block/RedstoneTorchBlock	-	-	-	paper-server-1.21.1
@@ -7217,18 +7222,6 @@ H	net/minecraft/world/item/DispensibleContainerItem	emptyContents	(Lnet/minecraf
 H	net/minecraft/world/item/Equipable	getEquipmentSlot	()Lnet/minecraft/world/entity/EquipmentSlot;	1025	-
 H	net/minecraft/world/item/ProjectileItem	asProjectile	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/Position;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/Direction;)Lnet/minecraft/world/entity/projectile/Projectile;	1025	-
 H	net/minecraft/world/item/SignApplicator	tryApplyToSign	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/SignBlockEntity;ZLnet/minecraft/world/entity/player/Player;)Z	1025	-
-H	net/minecraft/world/item/trading/Merchant	getCraftMerchant	()Lorg/bukkit/craftbukkit/inventory/CraftMerchant;	1025	-
-H	net/minecraft/world/item/trading/Merchant	getNotifyTradeSound	()Lnet/minecraft/sounds/SoundEvent;	1025	-
-H	net/minecraft/world/item/trading/Merchant	getOffers	()Lnet/minecraft/world/item/trading/MerchantOffers;	1025	-
-H	net/minecraft/world/item/trading/Merchant	getTradingPlayer	()Lnet/minecraft/world/entity/player/Player;	1025	-
-H	net/minecraft/world/item/trading/Merchant	getVillagerXp	()I	1025	-
-H	net/minecraft/world/item/trading/Merchant	isClientSide	()Z	1025	-
-H	net/minecraft/world/item/trading/Merchant	notifyTrade	(Lnet/minecraft/world/item/trading/MerchantOffer;)V	1025	-
-H	net/minecraft/world/item/trading/Merchant	notifyTradeUpdated	(Lnet/minecraft/world/item/ItemStack;)V	1025	-
-H	net/minecraft/world/item/trading/Merchant	overrideOffers	(Lnet/minecraft/world/item/trading/MerchantOffers;)V	1025	-
-H	net/minecraft/world/item/trading/Merchant	overrideXp	(I)V	1025	-
-H	net/minecraft/world/item/trading/Merchant	setTradingPlayer	(Lnet/minecraft/world/entity/player/Player;)V	1025	-
-H	net/minecraft/world/item/trading/Merchant	showProgressBar	()Z	1025	-
 H	net/minecraft/world/level/BlockAndTintGetter	getLightEngine	()Lnet/minecraft/world/level/lighting/LevelLightEngine;	1025	-
 H	net/minecraft/world/level/BlockAndTintGetter	getShade	(Lnet/minecraft/core/Direction;Z)F	1025	-
 H	net/minecraft/world/level/CollisionGetter	getChunkForCollisions	(II)Lnet/minecraft/world/level/BlockGetter;	1025	-
