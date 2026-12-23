@@ -327,6 +327,41 @@ class ServerPlayer {
         getBukkitEntity().setExtraData(tag);
     }
 
+    // ------------------------------------------------------------------ 틱 메서드: 월드 밖 가짜 플레이어는 Paper 처럼 부를 수 있다(NPC 플러그인)
+
+    private void furnaceTickDetached(String method) {
+        org.domi.furnace.compat.nms.NmsChunks.bridge().tickDetachedPlayer(getBukkitEntity().furnaceHandle(), method);
+    }
+
+    @Override
+    public void tick() {
+        if (furnaceDetached) furnaceTickDetached("tick");
+        else super.tick();
+    }
+
+    @Override
+    public void baseTick() {
+        if (furnaceDetached) furnaceTickDetached("baseTick");
+        else super.baseTick();
+    }
+
+    @Override
+    public void rideTick() {
+        if (furnaceDetached) tick();   // 바닐라 Entity#rideTick 은 tick() 을 부른다
+        else super.rideTick();
+    }
+
+    @Override
+    public void aiStep() {
+        if (furnaceDetached) furnaceTickDetached("aiStep");
+        else super.aiStep();
+    }
+
+    public void doTick() {
+        if (!furnaceDetached) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#doTick", "the server ticks a connected player itself");
+        furnaceTickDetached("doTick");
+    }
+
     private void outsideOnly(String what) {
         if (!furnaceDetached) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the server manages the world and the saved data of a connected player");
     }

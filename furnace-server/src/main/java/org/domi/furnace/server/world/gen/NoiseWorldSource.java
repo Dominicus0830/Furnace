@@ -409,6 +409,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         source.levelSections = lv.sectionCount();
         surfaceSystem.attachChunkBiomes(source.chunkBiomeSource(), lv.minY(), lv.height());
         source.flatLayers = flatLayers;
+        source.biomeSourceJson = source0 != null ? source0.source() : biomeSourceJson(dim, fixedBiome);
         source.fixedBiomeName = provided != null ? null : fixedBiome;
         source.biomeProvider = biomeProvider;
         if (flatLayers != null) source.flatBiomeId = registries.indexOf("minecraft:worldgen/biome", flat.biome());
@@ -423,6 +424,32 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     private RegistrySet registries;
     private FlatSpec flatSpec;
     private GeneratorSpec levelSpec;
+    private JsonObject biomeSourceJson;
+
+    /** 바닐라 생성기 정의의 biome_source(바이옴 원천 코덱의 꼴). 플러그인 바이옴 공급자가 있어도 그 밑의 원래 원천이다. */
+    public JsonObject biomeSourceJson() { return biomeSourceJson; }
+
+    /** 생성기 정의가 없는 월드의 biome_source: 바이옴 하나로 고정했으면 fixed, 아니면 그 차원의 바닐라 프리셋. */
+    private static JsonObject biomeSourceJson(Dimension dim, String fixedBiome) {
+        return fixedBiome != null ? fixedBiomeSourceJson(fixedBiome) : switch (dim) {
+            case OVERWORLD -> biomeSourceJson("multi_noise", "preset", "minecraft:overworld");
+            case NETHER -> biomeSourceJson("multi_noise", "preset", "minecraft:nether");
+            case END -> biomeSourceJson("the_end", null, null);
+        };
+    }
+
+    /** 바이옴 하나로 고정한 바이옴 원천(바닐라 FixedBiomeSource). */
+    public static JsonObject fixedBiomeSourceJson(String biome) { return biomeSourceJson("fixed", "biome", biome); }
+
+    private static JsonObject biomeSourceJson(String type, String key, String value) {
+        JsonObject o = new JsonObject();
+        o.addProperty("type", "minecraft:" + type);
+        if (key != null) o.addProperty(key, value);
+        return o;
+    }
+
+    /** 이 생성기가 읽은 노이즈 설정 JSON(생성기 정의에 바로 적은 것이면 그것). */
+    public JsonObject noiseSettingsJson() { return worldgenData.noiseSettings(noiseSettingsId); }
 
     /** 평지 생성기의 설정(평지가 아니면 null). */
     public FlatSpec flatSpec() { return flatSpec; }

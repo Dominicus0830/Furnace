@@ -2,9 +2,9 @@ package net.minecraft.world.phys.shapes;
 
 /**
  * 블록 모양(Mojang 이름 shim, N2b-6 · 모양 격자 2026-12-05).
- * 전체 껍데기 jar 가 실리면 바닐라 격자({@link #shape}) 모양이고, 연산 몸통(toAabbs·bounds·move·or·join …)은 생성기가 바닐라 jar 에서 옮겨 이 클래스에
- * 합친다(BodyCopies.VANILLA_BODIED — Paper 판은 moonrise 충돌 라이브러리에 묶여 옮길 수 없다). 껍데기 없는 축소 빌드는 서버가 바닐라에서 뽑은 상자 목록
- * (겹치지 않는 최적화된 꼴)을 그대로 들고 isEmpty·꽉 찬 블록 판정만 한다.
+ * 전체 껍데기 jar 가 실리면 바닐라 격자({@link #shape}) 모양이고, 연산 몸통(toAabbs·bounds·move·or·join …)은 생성기가 Paper jar 에서 옮겨 이 클래스에
+ * 합친다(2026-12-23. 아래 캐시 필드는 그 몸통이 쓴다 — 하위 클래스의 생성자가 끝에 moonrise$initCache 로 채운다). 껍데기 없는 축소 빌드는 서버가
+ * 바닐라에서 뽑은 상자 목록(겹치지 않는 최적화된 꼴)을 그대로 들고 isEmpty·꽉 찬 블록 판정만 한다.
  */
 public abstract class VoxelShape {
 
@@ -12,6 +12,22 @@ public abstract class VoxelShape {
     public final DiscreteVoxelShape shape;
     /** 바닐라 면 모양 캐시(getFaceShape). */
     private VoxelShape[] faces;
+    // Paper 의 캐시 필드(이름·형식 그대로, 옮긴 몸통만 읽고 쓴다)
+    private double offsetX;
+    private double offsetY;
+    private double offsetZ;
+    private net.minecraft.world.phys.AABB singleAABBRepresentation;
+    private double[] rootCoordinatesX;
+    private double[] rootCoordinatesY;
+    private double[] rootCoordinatesZ;
+    private ca.spottedleaf.moonrise.patches.collisions.shape.CachedShapeData cachedShapeData;
+    private boolean isEmpty;
+    private ca.spottedleaf.moonrise.patches.collisions.shape.CachedToAABBs cachedToAABBs;
+    private net.minecraft.world.phys.AABB cachedBounds;
+    private Boolean isFullBlock;
+    private Boolean occludesFullBlock;
+    private ca.spottedleaf.moonrise.patches.collisions.shape.MergedORCache[] mergedORCache;
+    private VoxelShape[] faceShapeClampedCache;
     /** 축소 빌드의 상자 목록(상자마다 minX,minY,minZ,maxX,maxY,maxZ). 격자 모양이면 null. */
     private final double[] furnaceBoxList;
 
@@ -50,11 +66,6 @@ public abstract class VoxelShape {
     /** 호환 모듈 전용 — 서버 상자 목록에서 만든다(껍데기가 있으면 바닐라 격자, 없으면 상자 목록 모양). */
     public static VoxelShape furnaceOf(double[] boxes) {
         if (org.domi.furnace.compat.nms.NmsShellRefCheck.shellsLoaded()) return org.domi.furnace.compat.nms.NmsShapes.of(boxes);
-        return new VoxelShape(boxes) {
-            @Override
-            public it.unimi.dsi.fastutil.doubles.DoubleList getCoords(net.minecraft.core.Direction.Axis axis) {
-                throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("VoxelShape#getCoords", "box-list shape without full shells");
-            }
-        };
+        return new FurnaceBoxShape(boxes);
     }
 }

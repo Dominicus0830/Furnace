@@ -24,9 +24,9 @@ import org.domi.furnace.server.net.registry.RegistrySet;
 public record GeneratorSpec(String settingsId, JsonObject inlineSettings, Biomes biomes, NoiseWorldSource.FlatSpec flat) {
 
     /**
-     * 바이옴 원천. params 는 biome_parameters 형식의 목록(checkerboard·the_end 는 biome 만), scale 은 checkerboard 의 칸 크기.
+     * 바이옴 원천. params 는 biome_parameters 형식의 목록(checkerboard·the_end 는 biome 만), scale 은 checkerboard 의 칸 크기, source 는 정의에 적힌 그대로의 biome_source.
      */
-    record Biomes(Kind kind, JsonArray params, int scale) {
+    record Biomes(Kind kind, JsonArray params, int scale, JsonObject source) {
         enum Kind { MULTI_NOISE, CHECKERBOARD, THE_END }
     }
 
@@ -95,10 +95,10 @@ public record GeneratorSpec(String settingsId, JsonObject inlineSettings, Biomes
             case "minecraft:multi_noise" -> {
                 JsonArray params = source.has("preset") ? preset(id(source.get("preset")), data) : points(source.getAsJsonArray("biomes"), data, registries);
                 if (params.isEmpty()) throw new IllegalArgumentException("no usable biome in the biome source");
-                yield new Biomes(Biomes.Kind.MULTI_NOISE, params, 0);
+                yield new Biomes(Biomes.Kind.MULTI_NOISE, params, 0, source);
             }
-            case "minecraft:fixed" -> new Biomes(Biomes.Kind.MULTI_NOISE, NoiseWorldSource.fixedBiomeParameters(known(id(source.get("biome")), registries)), 0);
-            case "minecraft:the_end" -> new Biomes(Biomes.Kind.THE_END, NoiseWorldSource.endBiomeList(), 0);
+            case "minecraft:fixed" -> new Biomes(Biomes.Kind.MULTI_NOISE, NoiseWorldSource.fixedBiomeParameters(known(id(source.get("biome")), registries)), 0, source);
+            case "minecraft:the_end" -> new Biomes(Biomes.Kind.THE_END, NoiseWorldSource.endBiomeList(), 0, source);
             case "minecraft:checkerboard" -> {
                 JsonArray list = new JsonArray();
                 for (String b : biomeSet(source.get("biomes"))) {
@@ -109,7 +109,7 @@ public record GeneratorSpec(String settingsId, JsonObject inlineSettings, Biomes
                 if (list.isEmpty()) throw new IllegalArgumentException("no biome in the checkerboard biome source");
                 int scale = source.has("scale") ? source.get("scale").getAsInt() : 2;
                 if (scale < 0 || scale > 62) throw new IllegalArgumentException("checkerboard scale " + scale + " is outside 0..62");
-                yield new Biomes(Biomes.Kind.CHECKERBOARD, list, scale);
+                yield new Biomes(Biomes.Kind.CHECKERBOARD, list, scale, source);
             }
             default -> throw new IllegalArgumentException("unsupported biome source type " + type);
         };

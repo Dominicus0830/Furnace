@@ -1,6 +1,7 @@
 // 플레이어 엔티티 상태(region 스레드 소유). 채널로 패킷 전송(eventLoop 마샬).
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.entity.ai.control.Mth;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.i18n.Lang;
 import io.netty.buffer.ByteBuf;
@@ -1892,6 +1893,79 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         return fatigue != null ? 6 + (1 + fatigue.amplifier()) * 2 : 6;
     }
 
+    // ------------------------------------------------------------------ 몸통 각도·팔 휘두름 비율(LivingEntity.tick) — 플러그인이 읽는다
+
+    private volatile float yBodyRot, yBodyRotO, attackAnim, oAttackAnim;
+
+    public float yBodyRot() { return yBodyRot; }
+
+    public float yBodyRotO() { return yBodyRotO; }
+
+    public float attackAnim() { return attackAnim; }
+
+    public float oAttackAnim() { return oAttackAnim; }
+
+    public void setYBodyRot(float v) { yBodyRot = v; }
+
+    public void setYBodyRotO(float v) { yBodyRotO = v; }
+
+    public void setAttackAnim(float v) { attackAnim = v; }
+
+    public void setOAttackAnim(float v) { oAttackAnim = v; }
+
+    /**
+     * 월드에 없는 가짜 플레이어의 틱 메서드 한 번. Paper 의 그 메서드가 하는 일 가운데 플레이어 자신의 카운터만 진행한다: tick = 스폰 무적·워든 추적,
+     * doTick = 공격 쿨다운·아이템 재사용 대기·피격 틱·팔 휘두름·몸통 각도, baseTick = 피격 틱, aiStep = 팔 휘두름. 물리 이동·효과·피해는 월드가 있어야
+     * 해서 하지 않는다.
+     */
+    public synchronized void tickDetached(String method) {
+        switch (method) {
+            case "tick" -> {
+                vitals.tickSpawnInvulnerable();
+                wardenSpawnTracker().tick();
+            }
+            case "doTick" -> {
+                tickAttackStrength();
+                tickCooldowns();
+                tickDetachedHurt();
+                tickSwing();
+                tickBodyRotation(0.0, 0.0);
+            }
+            case "baseTick" -> {
+                oAttackAnim = attackAnim;
+                tickDetachedHurt();
+            }
+            case "aiStep" -> tickSwing();
+            default -> throw new IllegalArgumentException("tickDetached: " + method);
+        }
+    }
+
+    private void tickDetachedHurt() {
+        int hurt = vitals.hurtTime();
+        if (hurt > 0) vitals.hurtTime(hurt - 1);
+    }
+
+    /**
+     * LivingEntity.tick 의 몸통 각도: 서버 travel 이 옮긴 방향(dx·dz)으로, 휘두르는 중이면 보는 방향으로 0.3 씩 돌고 머리와 50도 넘게 벌어지지 않는다
+     * (tickHeadTurn). 서버 플레이어는 연결 틱 머리에 xo = x 라 dx·dz 는 그 틱의 서버 travel 몫이다. 매 틱, 몇 번의 실수 셈.
+     */
+    public void tickBodyRotation(double dx, double dz) {
+        float yaw = yaw(), body = yBodyRot, target = body;
+        yBodyRotO = body;
+        if (dx * dx + dz * dz > 0.0025000002F) {
+            float dir = (float) (Mth.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F;
+            float diff = Math.abs(Mth.wrapDegrees(yaw) - dir);
+            target = 95.0F < diff && diff < 265.0F ? dir - 180.0F : dir;
+        }
+        if (attackAnim > 0.0F) target = yaw;
+        body += Mth.wrapDegrees(target - body) * 0.3F;
+        float head = Mth.wrapDegrees(yaw - body);
+        if (Math.abs(head) > 50.0F) body += head - Math.signum(head) * 50.0F;
+        yBodyRot = body;
+        while (body - yBodyRotO < -180.0F) yBodyRotO -= 360.0F;
+        while (body - yBodyRotO >= 180.0F) yBodyRotO += 360.0F;
+    }
+
     /**
      * LivingEntity.swing(hand, updateSelf): 휘두르는 중 절반을 넘겼거나 아니면 새로 휘두르고, 보는 플레이어에게 animate(주 손 0, 보조 손 3).
      * updateSelf 면 본인에게도(broadcastAndSend), 아니면 본인 제외(broadcast). 소유 region 스레드에서 부른다.
@@ -1910,14 +1984,18 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** LivingEntity.updateSwingTime(Player.aiStep): 휘두르는 중이면 한 틱 진행, 길이를 채우면 끝. */
     public void tickSwing() {
+        oAttackAnim = attackAnim;
         if (swinging) {
+            int duration = currentSwingDuration();
             swingTime++;
-            if (swingTime >= currentSwingDuration()) {
+            if (swingTime >= duration) {
                 swingTime = 0;
                 swinging = false;
             }
+            attackAnim = (float) swingTime / duration;
         } else {
             swingTime = 0;
+            attackAnim = 0.0F;
         }
     }
 

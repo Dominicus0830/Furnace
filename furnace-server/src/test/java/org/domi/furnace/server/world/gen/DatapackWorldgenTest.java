@@ -147,6 +147,25 @@ class DatapackWorldgenTest {
         assertEquals("minecraft:emerald_block", at(gen.generate(1, 1), 8, TOP - 1, 8));
     }
 
+    /** 호환 계층이 바닐라 클래스로 푸는 정의: 바이옴 원천·노이즈 설정은 팩에 적힌 것, 노이즈 레지스트리 목록에는 내장 것과 팩 것이 함께 있다. */
+    @Test
+    void definitionsReachTheCompatLayer() throws Exception {
+        assertEquals("{\"type\":\"minecraft:multi_noise\",\"preset\":\"minecraft:overworld\"}", NoiseWorldSource.overworld(1L, REG, REGS).biomeSourceJson().toString());
+        assertEquals("{\"type\":\"minecraft:the_end\"}", NoiseWorldSource.end(1L, REG, REGS).biomeSourceJson().toString());
+        slab("{\"type\":\"checkerboard\",\"scale\":0,\"biomes\":[\"land:meadow\",\"minecraft:desert\"]}");
+        put("land/worldgen/biome/meadow", biome());
+        start();
+        NoiseWorldSource gen = overworld();
+        assertEquals("[\"land:meadow\",\"minecraft:desert\"]", gen.biomeSourceJson().get("biomes").toString());
+        assertEquals("iron_block", gen.noiseSettingsJson().getAsJsonObject("default_block").get("Name").getAsString().replace("minecraft:", ""));
+        assertEquals("0.5", WorldgenIndex.json("minecraft:worldgen/density_function", "land:half"));
+        var settings = WorldgenIndex.entries("minecraft:worldgen/noise_settings").keySet();
+        assertTrue(settings.containsAll(List.of("land:slab", "minecraft:overworld", "minecraft:nether")), settings.toString());
+        assertEquals(List.of("minecraft:nether", "minecraft:overworld"),
+                List.copyOf(WorldgenIndex.entries("minecraft:worldgen/multi_noise_biome_source_parameter_list").keySet()));
+        assertEquals("{\"preset\":\"minecraft:nether\"}", WorldgenIndex.json("minecraft:worldgen/multi_noise_biome_source_parameter_list", "minecraft:nether"));
+    }
+
     /** 없는 바이옴은 알리고 빼고, 나머지에서 가장 가까운 것을 고른다. */
     @Test
     void multiNoiseListSkipsMissingBiomes() throws Exception {

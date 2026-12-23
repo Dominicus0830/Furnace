@@ -29,9 +29,12 @@ public final class NmsWorldgen {
 
     private NmsWorldgen() {}
 
-    private record Built(Furnace server, Registry<ConfiguredFeature<?, ?>> configured, Registry<PlacedFeature> placed, Registry<Structure> structures) {}
+    private record Built(Furnace server, Registry<ConfiguredFeature<?, ?>> configured, Registry<PlacedFeature> placed) {}
+
+    private record Structures(Furnace server, Registry<Structure> registry) {}
 
     private static volatile Built built;
+    private static volatile Structures structures;
 
     private static Built built() {
         var server = Furnace.server();
@@ -61,11 +64,7 @@ public final class NmsWorldgen {
                 pf.add(ResourceLocation.parse(id), new PlacedFeature(target, placementOf(id)));
             }
 
-            NmsMappedRegistry<Structure> st = new NmsMappedRegistry<>(Registries.STRUCTURE);
-            for (Map.Entry<String, String> e : g.worldgen("minecraft:worldgen/structure").entrySet()) {
-                st.add(ResourceLocation.parse(e.getKey()), new FurnaceStructure(e.getValue()));
-            }
-            built = b = new Built(server, cf, pf, st);
+            built = b = new Built(server, cf, pf);
             return b;
         }
     }
@@ -74,7 +73,33 @@ public final class NmsWorldgen {
 
     public static Registry<PlacedFeature> placedFeatures() { return built().placed; }
 
-    public static Registry<Structure> structures() { return built().structures; }
+    /**
+     * 구조물 레지스트리. 전체 껍데기가 있으면 서버의 구조물 JSON 을 Paper 코덱으로 풀어 바닐라와 같은 클래스(JigsawStructure 등)의 객체로 만든다. 생성은 전과
+     * 같이 서버가 한다({@link NmsStructures#generate} 는 레지스트리 이름으로 찾는다). 코덱이 없거나 서버만 아는 꼴이면 종류 이름만 아는 {@link FurnaceStructure}.
+     * 지형지물 레지스트리와 따로 만든다 — 직소 구조물을 풀 때 그 레지스트리들을 다시 묻는다.
+     */
+    public static Registry<Structure> structures() {
+        var server = Furnace.server();
+        Structures b = structures;
+        if (b != null && b.server == server) return b.registry;
+        synchronized (NmsWorldgen.class) {
+            b = structures;
+            if (b != null && b.server == server) return b.registry;
+            var g = server.gameRegistries();
+            NmsMappedRegistry<Structure> st = new NmsMappedRegistry<>(Registries.STRUCTURE);
+            for (Map.Entry<String, String> e : g.worldgen(STRUCTURE).entrySet()) {
+                Structure s = null;
+                try {
+                    s = NmsFeatureCodecs.decodeStructure(json(g, STRUCTURE, e.getKey()));
+                } catch (RuntimeException | LinkageError ignored) {
+                    // 축소 빌드(코덱 없음)나 Paper 코덱이 모르는 종류 — 이름만 아는 객체로
+                }
+                st.add(ResourceLocation.parse(e.getKey()), s != null ? s : new FurnaceStructure(e.getValue()));
+            }
+            structures = new Structures(server, st);
+            return st;
+        }
+    }
 
     private static final String STRUCTURE = "minecraft:worldgen/structure";
 

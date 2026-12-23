@@ -10,8 +10,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 서버 상자 목록 ↔ 바닐라 모양 격자(2026-12-05). 껍데기가 실리면 VoxelShape·Shapes 연산 몸통은 생성기가 바닐라 jar 에서 옮겨 손 shim 에 합친 것이다
- * (BodyCopies.VANILLA_BODIED) — 손 코드는 그 멤버를 이름으로 부를 수 없어(손 shim 선언에 없다) 메서드 핸들로 잇는다. 껍데기가 있을 때만 쓴다.
+ * 서버 상자 목록 ↔ 바닐라 모양 격자(2026-12-05). 껍데기가 실리면 VoxelShape·Shapes 연산 몸통은 생성기가 Paper jar 에서 옮겨 손 shim 에 합친 것이다(2026-12-23)
+ * — 손 코드는 그 멤버를 이름으로 부를 수 없어(손 shim 선언에 없다) 메서드 핸들로 잇는다. 껍데기가 있을 때만 쓴다.
  */
 public final class NmsShapes {
 
@@ -33,17 +33,18 @@ public final class NmsShapes {
         }
     }
 
-    /** 충돌 연산(moonrise CollisionUtil 이 쓴다) — 바닐라 VoxelShape#collide·Shapes.join. 껍데기가 없으면 null 칸(부르면 UnsupportedNmsCall). */
+    /** 충돌 연산 — CollisionUtil 의 모양 판정·Shapes.join. 껍데기가 없으면 null 칸. */
     private static final class Collide {
-        static final MethodHandle COLLIDE, JOIN, BOX;
+        static final MethodHandle INTERSECTS, JOIN, BOX;
         static final Object ONLY_FIRST;
 
         static {
-            MethodHandle collide = null, join = null, box = null;
+            MethodHandle intersects = null, join = null, box = null;
             Object onlyFirst = null;
             try {
                 var lk = MethodHandles.publicLookup();
-                collide = lk.findVirtual(VoxelShape.class, "collide", MethodType.methodType(double.class, Direction.Axis.class, AABB.class, double.class));
+                intersects = lk.findStatic(ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.class, "voxelShapeIntersectNoEmpty",
+                        MethodType.methodType(boolean.class, VoxelShape.class, AABB.class));
                 Class<?> op = Class.forName("net.minecraft.world.phys.shapes.BooleanOp", true, VoxelShape.class.getClassLoader());
                 join = lk.findStatic(Shapes.class, "join", MethodType.methodType(VoxelShape.class, VoxelShape.class, VoxelShape.class, op))
                         .asType(MethodType.methodType(VoxelShape.class, VoxelShape.class, VoxelShape.class, Object.class));
@@ -53,18 +54,19 @@ public final class NmsShapes {
             } catch (Throwable e) {
                 // 껍데기 없음(축소 빌드) — 격자 연산 없음
             }
-            COLLIDE = collide;
+            INTERSECTS = intersects;
             JOIN = join;
             BOX = box;
             ONLY_FIRST = onlyFirst;
         }
     }
 
-    /** 바닐라 {@code shape.collide(axis, box, move)}(격자 모양만 — 축소 빌드의 상자 목록 모양은 UnsupportedNmsCall). */
-    public static double collide(VoxelShape shape, Direction.Axis axis, AABB box, double move) {
-        if (Collide.COLLIDE == null || shape.shape == null) throw new UnsupportedNmsCall("VoxelShape#collide", "needs the full shells (vanilla shape grid)");
+    /** Paper {@code CollisionUtil.voxelShapeIntersectNoEmpty}: 비지 않은 모양의 채운 칸이 상자와 세 축 모두 1e-7 넘게 겹치는가(격자 모양만). */
+    public static boolean intersects(VoxelShape shape, AABB box) {
+        if (shape.isEmpty()) return false;
+        if (Collide.INTERSECTS == null || shape.shape == null) throw new UnsupportedNmsCall("CollisionUtil#voxelShapeIntersectNoEmpty", "needs the full shells (vanilla shape grid)");
         try {
-            return (double) Collide.COLLIDE.invokeExact(shape, axis, box, move);
+            return (boolean) Collide.INTERSECTS.invokeExact(shape, box);
         } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable t) {

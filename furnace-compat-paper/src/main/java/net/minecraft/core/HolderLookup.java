@@ -25,11 +25,17 @@ public interface HolderLookup<T> extends HolderGetter<T> {
 
         ResourceKey<? extends Registry<? extends T>> key();
 
+        /** 바닐라 registryLifecycle: 서버 레지스트리는 모두 안정이다(실험 데이터 팩의 레지스트리도 서버는 나누지 않는다). */
+        default com.mojang.serialization.Lifecycle registryLifecycle() { return com.mojang.serialization.Lifecycle.stable(); }
+
         default RegistryLookup<T> filterElements(java.util.function.Predicate<T> filter) {
             RegistryLookup<T> self = this;
             class FurnaceFiltered implements RegistryLookup<T> {
                 @Override
                 public ResourceKey<? extends Registry<? extends T>> key() { return self.key(); }
+
+                @Override
+                public com.mojang.serialization.Lifecycle registryLifecycle() { return self.registryLifecycle(); }
 
                 @Override
                 public Stream<Holder.Reference<T>> listElements() { return self.listElements().filter(h -> filter.test(h.value())); }

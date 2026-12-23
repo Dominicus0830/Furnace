@@ -11,6 +11,11 @@ public class CraftBrewingStandView extends CraftInventoryView implements org.buk
         super(player, viewing, container);
     }
 
+    /** 서버가 연 창(그리고 창 이벤트)의 보기: 값은 그 플레이어의 열린 창에 묻는다. */
+    public CraftBrewingStandView(org.bukkit.craftbukkit.entity.CraftPlayer player, org.bukkit.inventory.BrewerInventory top, String title, org.domi.furnace.api.item.ItemStack cursor) {
+        super(player, top, org.bukkit.event.inventory.InventoryType.BREWING, title, cursor);
+    }
+
     @Override
     public org.bukkit.inventory.BrewerInventory getTopInventory() { return (org.bukkit.inventory.BrewerInventory) super.getTopInventory(); }
 
