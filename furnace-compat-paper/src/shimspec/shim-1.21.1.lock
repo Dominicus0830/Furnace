@@ -1056,6 +1056,7 @@ C	net/minecraft/stats/RecipeBook	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/stats/RecipeBook	bookSettings	Lnet/minecraft/stats/RecipeBookSettings;	18	-
 F	net/minecraft/stats/RecipeBook	highlight	Ljava/util/Set;	20	Ljava/util/Set<Lnet/minecraft/resources/ResourceLocation;>;
 F	net/minecraft/stats/RecipeBook	known	Ljava/util/Set;	17	Ljava/util/Set<Lnet/minecraft/resources/ResourceLocation;>;
+M	net/minecraft/stats/RecipeBook	<init>	()V	1	-
 C	net/minecraft/stats/RecipeBookSettings	49	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/stats/RecipeBookSettings
 M	net/minecraft/stats/RecipeBookSettings	<init>	()V	1	-
@@ -1078,6 +1079,7 @@ M	net/minecraft/stats/StatType	getRegistry	()Lnet/minecraft/core/Registry;	1	()L
 M	net/minecraft/stats/StatType	iterator	()Ljava/util/Iterator;	1	()Ljava/util/Iterator<Lnet/minecraft/stats/Stat<TT;>;>;
 C	net/minecraft/stats/StatsCounter	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/stats/StatsCounter	stats	Lit/unimi/dsi/fastutil/objects/Object2IntMap;	20	Lit/unimi/dsi/fastutil/objects/Object2IntMap<Lnet/minecraft/stats/Stat<*>;>;
+M	net/minecraft/stats/StatsCounter	<init>	()V	1	-
 C	net/minecraft/tags/TagEntry	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/tags/TagEntry
 C	net/minecraft/tags/TagKey	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
@@ -2475,6 +2477,7 @@ F	net/minecraft/world/entity/ai/goal/Goal$Flag	MOVE	Lnet/minecraft/world/entity/
 F	net/minecraft/world/entity/ai/goal/Goal$Flag	TARGET	Lnet/minecraft/world/entity/ai/goal/Goal$Flag;	16409	-
 F	net/minecraft/world/entity/ai/goal/Goal$Flag	UNKNOWN_BEHAVIOR	Lnet/minecraft/world/entity/ai/goal/Goal$Flag;	16409	-
 C	net/minecraft/world/entity/ai/goal/GoalSelector	33	java/lang/Object	-	-	-	paper-server-1.21.1
+M	net/minecraft/world/entity/ai/goal/GoalSelector	<init>	(Ljava/util/function/Supplier;)V	1	(Ljava/util/function/Supplier<Lnet/minecraft/util/profiling/ProfilerFiller;>;)V
 M	net/minecraft/world/entity/ai/goal/GoalSelector	addGoal	(ILnet/minecraft/world/entity/ai/goal/Goal;)V	1	-
 M	net/minecraft/world/entity/ai/goal/GoalSelector	disableControlFlag	(Lnet/minecraft/world/entity/ai/goal/Goal$Flag;)V	1	-
 M	net/minecraft/world/entity/ai/goal/GoalSelector	enableControlFlag	(Lnet/minecraft/world/entity/ai/goal/Goal$Flag;)V	1	-
