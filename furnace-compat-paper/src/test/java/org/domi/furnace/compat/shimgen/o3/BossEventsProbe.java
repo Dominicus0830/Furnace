@@ -49,6 +49,10 @@ public final class BossEventsProbe {
             check(out, "events", true, events.getEvents().contains(bar));
             check(out, "starts at 0", 0.0F, bar.getProgress());
 
+            Object keyed = MethodHandles.publicLookup()
+                    .findVirtual(CustomBossEvent.class, "getBukkitEntity", MethodType.methodType(org.bukkit.boss.KeyedBossBar.class)).bindTo(bar).invoke();
+            check(out, "bukkit entity is the same bar", key, ((org.bukkit.boss.KeyedBossBar) keyed).getKey());
+
             bar.setValue(30);
             bar.setMax(60);
             check(out, "value", 30, bar.getValue());
