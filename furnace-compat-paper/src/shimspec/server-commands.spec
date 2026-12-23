@@ -270,6 +270,9 @@ ref net.minecraft.server.dedicated.DedicatedServerSettings
 # 관리자·차단·IP 차단·허용 목록(2026-12-17): PlayerList 목록 필드가 서버 목록을 비추는 Paper 목록 객체를 준다(NmsStoredLists).
 ref net.minecraft.server.players.StoredUserEntry
 ref net.minecraft.server.players.StoredUserList
+  load()V
+  save()V
+  getFile()Ljava/io/File;
 ref net.minecraft.server.players.ServerOpList
 ref net.minecraft.server.players.UserBanList
 ref net.minecraft.server.players.IpBanList
@@ -302,3 +305,9 @@ ref net.minecraft.server.level.PlayerMap
 ref net.minecraft.server.packs.metadata.MetadataSectionSerializer
   getMetadataSectionName
   fromJson
+# 프로파일러 결과(2026-12-23): MinecraftServer 의 /debug·/perf 메서드가 돌려준다
+ref net.minecraft.util.profiling.ProfileResults
+ref net.minecraft.util.profiling.ResultField
+  compareTo(Lnet/minecraft/util/profiling/ResultField;)I
+ref net.minecraft.util.profiling.EmptyProfileResults
+  EMPTY

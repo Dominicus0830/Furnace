@@ -175,6 +175,17 @@ public final class ServerCore {
         });
     }
 
+    /** 바닐라 PlayerList.reloadTagData: 지금 데이터 팩의 태그만 접속자에게 다시 보낸다. 아무 스레드(보내기는 스레드 안전). */
+    public void broadcastTags() {
+        var dp = dataPacks;
+        if (dp != null) sendTags(dp.tags());
+    }
+
+    private void sendTags(org.domi.furnace.server.net.registry.TagSet tags) {
+        var packet = new org.domi.furnace.server.net.protocol.play.UpdateTagsPlay(tags);
+        for (Player p : players()) p.send(packet);
+    }
+
     /**
      * 바닐라 PlayerList.reloadResources: 발전 과제를 저장한 뒤 새 매니저로 다시 읽고, 태그를 방송한 뒤 플레이어마다 레시피 목록·레시피 북을 보낸다.
      * /reload 가 끝났을 때와 호환 계층의 Server#updateResources 가 부른다(전역 스레드에서).
@@ -190,8 +201,7 @@ public final class ServerCore {
             }
         }
         // 바닐라 PlayerList.reloadResources: 태그 방송 → 플레이어마다 레시피 목록 + 레시피 북 INIT
-        var packet = new org.domi.furnace.server.net.protocol.play.UpdateTagsPlay(dp.tags());
-        for (Player p : players()) p.send(packet);
+        sendTags(dp.tags());
         var recipes = dp.recipes();
         if (recipes == null) return;
         if (pluginHost != null) pluginHost.recipes().reapply(recipes);   // 플러그인 레시피·제거 기록을 새 매니저에 입힌다(보내기 전에)

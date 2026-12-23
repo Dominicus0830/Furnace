@@ -251,6 +251,31 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 바닐라 {@code MinecraftServer#isRecordingMetrics} — /perf start 기록이 진행 중인가. */
     default boolean recordingMetrics() { return false; }
 
+    /** /debug start 와 같은 상태: 다음 서버 틱 머리에서 틱 프로파일을 시작한다. */
+    default void startTimeProfiler() { throw new UnsupportedOperationException("startTimeProfiler"); }
+
+    /** /debug stop 과 같은 상태: {걸린 nanos, 틱 수}. 돌고 있지 않았으면 null. */
+    default long[] stopTimeProfiler() { throw new UnsupportedOperationException("stopTimeProfiler"); }
+
+    /** /perf 와 같은 기록기로 새로 시작한다(하던 기록은 버린다). stopped 는 {초, 틱 수}, report 는 보고서 압축 파일. 둘 다 서버 틱 스레드에서. */
+    default void startRecordingMetrics(java.util.function.Consumer<double[]> stopped, java.util.function.Consumer<java.nio.file.Path> report) {
+        throw new UnsupportedOperationException("startRecordingMetrics");
+    }
+
+    default void stopRecordingMetrics() { throw new UnsupportedOperationException("stopRecordingMetrics"); }
+
+    default void finishRecordingMetrics() { throw new UnsupportedOperationException("finishRecordingMetrics"); }
+
+    default void cancelRecordingMetrics() { throw new UnsupportedOperationException("cancelRecordingMetrics"); }
+
+    /** 지금 데이터 팩의 태그를 접속자에게 다시 보낸다. */
+    default void broadcastTags() { throw new UnsupportedOperationException("broadcastTags"); }
+
+    /** 그 자리에서 자연 생성 한 번(상한 셈 없음, 종류는 MobCategory 이름). 자리의 지역 스레드에서 돈다. */
+    default void spawnCategoryAt(org.domi.furnace.api.world.World world, String category, org.domi.furnace.api.world.BlockPos pos) {
+        throw new UnsupportedOperationException("spawnCategoryAt");
+    }
+
     /**
      * <b>호환 어댑터 전용</b>: /perf 기록 중이면 플러그인 프로파일러 구간을 연다(바닐라 {@code ProfilerFiller#push} — Paper 는 기록 중 getProfiler 가
      * 활성 프로파일러다). 기록 중이 아니면 아무것도 안 한다. 아무 스레드(스레드마다 경로를 따로 쌓는다).

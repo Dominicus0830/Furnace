@@ -138,7 +138,7 @@ class NmsServerFieldTest {
         int before = NmsServerFields.ticksUntilAutosave(mc);
         server.tick(5);
         int after = NmsServerFields.ticksUntilAutosave(mc);
-        assertTrue(before >= 0 && after >= 0 && after <= before, "남은 틱은 줄어들기만 한다(주기가 끝나면 다시 채워짐): " + before + " -> " + after);
+        assertEquals(before - 5, after, "Paper 처럼 틱마다 1씩 준다");
         assertFalse(NmsServerFields.isSaving(mc), "저장이 없는 동안은 거짓");
     }
 
