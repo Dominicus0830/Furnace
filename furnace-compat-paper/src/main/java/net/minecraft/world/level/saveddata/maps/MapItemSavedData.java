@@ -38,15 +38,22 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
     public final java.util.List<HoldingPlayer> carriedBy = carriers.list();
     /** 바닐라 공개 필드: 플레이어 → 든 사람({@link #carriedBy} 와 같은 보기). */
     public final java.util.Map<net.minecraft.world.entity.player.Player, HoldingPlayer> carriedByPlayers = carriers.map();
-    /** 서버에 붙기 전({@link #locked} 사본)의 깃발·세는 표식 수 — 붙일 때 서버 지도로 옮긴다. */
+    /** 서버에 붙기 전({@link #locked} 사본, {@link #load} 로 읽은 것)의 깃발·액자·세는 표식 수 — 붙일 때 서버 지도로 옮긴다. */
     private java.util.List<ChunkInternals.MapBannerInfo> detachedBanners = java.util.List.of();
+    private java.util.List<ChunkInternals.MapFrameInfo> detachedFrames = java.util.List.of();
     private int detachedTrackedCount;
+
+    /** CraftBukkit 이 더한 필드: 그 차원 월드의 UUID(저장할 때 채운다). */
+    public java.util.UUID uniqueId;
+    /** Paper 가 더한 필드: 이 지도의 번호(아직 서버에 없으면 null). */
+    public MapId id;
 
     /** 서버 지도의 번호(아직 서버에 없으면 -1). */
     private volatile int furnaceId;
 
     private MapItemSavedData(int id, int centerX, int centerZ, ResourceKey<Level> dimension, byte scale, boolean tracking, boolean unlimited, boolean locked, byte[] colors) {
         this.furnaceId = id;
+        this.id = id < 0 ? null : new MapId(id);
         this.centerX = centerX;
         this.centerZ = centerZ;
         this.dimension = dimension;
@@ -57,6 +64,106 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
         this.colors = colors;
         this.decorations = new NmsMapDecorationsView(this::furnaceId);
         this.mapView = new CraftMapView(this);
+    }
+
+    /** 바닐라의 비공개 생성자: 아직 서버에 없는 빈 지도. */
+    private MapItemSavedData(int centerX, int centerZ, byte scale, boolean tracking, boolean unlimited, boolean locked, ResourceKey<Level> dimension) {
+        this(-1, centerX, centerZ, dimension, scale, tracking, unlimited, locked, new byte[128 * 128]);
+    }
+
+    /** 바닐라 createForClient: 받는 쪽이 만드는 빈 지도(중심 0·0, 추적 없음). 번호가 없다. */
+    public static MapItemSavedData createForClient(byte scale, boolean locked, ResourceKey<Level> dimension) {
+        return new MapItemSavedData(0, 0, scale, false, false, locked, dimension);
+    }
+
+    /**
+     * 바닐라 load: 저장 꼴을 읽은, 아직 서버에 없는 지도(표식·깃발·액자까지). 차원은 이름이거나 옛 번호(-1·0·1), CraftBukkit 이 번호로 적은 플러그인 월드(10 이상 + UUID)다.
+     */
+    public static MapItemSavedData load(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        net.minecraft.nbt.CompoundTag read = tag.copy();
+        read.putString("dimension", dimensionName(tag));
+        ChunkInternals.MapContents c = org.domi.furnace.compat.nms.NmsChunks.bridge().mapRead(read.furnace());
+        ChunkInternals.MapInfo i = c.info();
+        MapItemSavedData d = new MapItemSavedData(-1, i.centerX(), i.centerZ(), dimensionOf(i.dimension()), i.scale(), i.trackingPosition(), i.unlimitedTracking(), i.locked(), c.colors());
+        for (var e : c.decorations().entrySet()) d.decorations.put(e.getKey(), NmsMapDecorationsView.toNms(e.getValue()));
+        d.detachedBanners = c.banners();
+        d.detachedFrames = c.frames();
+        d.detachedTrackedCount = c.trackedCount();
+        return d;
+    }
+
+    /** 저장 꼴의 dimension 칸을 차원 이름으로(Paper load 의 앞부분). 읽을 수 없으면 바닐라처럼 예외. */
+    private static String dimensionName(net.minecraft.nbt.CompoundTag tag) {
+        net.minecraft.nbt.Tag raw = tag.get("dimension");
+        if (raw instanceof net.minecraft.nbt.NumericTag n) {
+            int number = n.getAsInt();
+            if (number >= 10) {
+                long least = tag.getLong("UUIDLeast"), most = tag.getLong("UUIDMost");
+                org.bukkit.World world = least != 0L && most != 0L ? org.bukkit.Bukkit.getWorld(new java.util.UUID(most, least)) : null;
+                return world == null ? "bukkit:_invalidworld_" : "minecraft:" + world.getName().toLowerCase(java.util.Locale.ENGLISH);
+            }
+            if (number == -1) return "minecraft:the_nether";
+            if (number == 0) return "minecraft:overworld";
+            if (number == 1) return "minecraft:the_end";
+        } else if (raw instanceof net.minecraft.nbt.StringTag s) {
+            ResourceLocation name = ResourceLocation.tryParse(s.getAsString());
+            if (name != null) return name.toString();
+        }
+        throw new IllegalArgumentException("Invalid map dimension: " + raw);
+    }
+
+    /** 바닐라 save: 이 지도의 모든 값을 tag 에 적고 그 tag 를 돌려준다. 서버에 둔 지도는 지금 서버 값이다. 월드 UUID 는 Paper 처럼 덧붙인다. */
+    public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        var bridge = org.domi.furnace.compat.nms.NmsChunks.bridge();
+        int id = furnaceId;
+        ChunkInternals.MapContents now = id >= 0 ? bridge.mapContents(id) : null;
+        if (now == null) {
+            var decos = new java.util.LinkedHashMap<String, ChunkInternals.MapCursorInfo>();
+            for (var e : decorations.entrySet()) decos.put(e.getKey(), NmsMapDecorationsView.toInfo(e.getValue()));
+            now = new ChunkInternals.MapContents(furnaceInfo(), colors, decos, detachedBanners, detachedFrames, detachedTrackedCount);
+        }
+        // 겉모양(중심·차원·배율·추적·잠금)은 이 객체의 공개 필드가 바닐라 값이다
+        now = new ChunkInternals.MapContents(furnaceInfo(), now.colors(), now.decorations(), now.banners(), now.frames(), now.trackedCount());
+        net.minecraft.nbt.CompoundTag made = net.minecraft.nbt.CompoundTag.fromFurnace(bridge.mapWrite(now));
+        for (String key : made.getAllKeys()) tag.put(key, made.get(key));
+        if (uniqueId == null) {
+            for (org.bukkit.World w : org.bukkit.Bukkit.getWorlds()) {
+                if (((org.bukkit.craftbukkit.CraftWorld) w).getHandle().dimension() == dimension) {
+                    uniqueId = w.getUID();
+                    break;
+                }
+            }
+        }
+        if (uniqueId != null) {
+            tag.putLong("UUIDLeast", uniqueId.getLeastSignificantBits());
+            tag.putLong("UUIDMost", uniqueId.getMostSignificantBits());
+        }
+        return tag;
+    }
+
+    /** 바닐라 getUpdatePacket: 이 플레이어에게 아직 안 보낸 색 조각·표식(없으면 null, 든 사람이 아니어도 null). 꺼낸 것은 서버도 보낸 것으로 친다. 그 플레이어의 주인 스레드. */
+    public net.minecraft.network.protocol.Packet<?> getUpdatePacket(MapId mapId, net.minecraft.world.entity.player.Player player) {
+        int id = furnaceId;
+        if (id < 0) return null;   // 서버에 없는 지도는 든 사람이 없다
+        var u = org.domi.furnace.compat.nms.NmsChunks.bridge().mapTakeUpdate(id, ((net.minecraft.server.level.ServerPlayer) player).getBukkitEntity().furnaceHandle());
+        if (u == null) return null;
+        java.util.List<MapDecoration> decos = u.decorations() == null ? null : u.decorations().stream().map(NmsMapDecorationsView::toNms).toList();
+        int[] p = u.patch();
+        return new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(mapId, u.scale(), u.locked(), decos, p == null ? null : new MapPatch(p[0], p[1], p[2], p[3], u.colors()));
+    }
+
+    /** 바닐라 addClientSideDecorations: 표식을 이 목록으로 통째로 바꾸고(이름 icon-번호) 세는 표식 수를 다시 센다. */
+    public void addClientSideDecorations(java.util.List<MapDecoration> icons) {
+        decorations.clear();
+        int tracked = 0;
+        for (int i = 0; i < icons.size(); i++) {
+            MapDecoration d = icons.get(i);
+            decorations.put("icon-" + i, d);
+            if (d.type().value().trackCount()) tracked++;
+        }
+        int id = furnaceId;
+        if (id < 0) detachedTrackedCount = tracked;
+        else edit(id, new ChunkInternals.MapEdit.TrackedCount(tracked));
     }
 
     private static ResourceKey<Level> dimensionOf(String name) {
@@ -113,11 +220,13 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
         var view = (NmsMapDecorationsView) decorations;
         var decos = new java.util.LinkedHashMap<String, ChunkInternals.MapCursorInfo>();
         for (var e : view.detachedEntries().entrySet()) decos.put(e.getKey(), NmsMapDecorationsView.toInfo(e.getValue()));
-        org.domi.furnace.compat.nms.NmsChunks.bridge().mapEdit(id, new ChunkInternals.MapEdit.Adopt(decos, detachedBanners, detachedTrackedCount));
+        org.domi.furnace.compat.nms.NmsChunks.bridge().mapEdit(id, new ChunkInternals.MapEdit.Adopt(decos, detachedBanners, detachedFrames, detachedTrackedCount));
         view.detachedEntries().clear();
         detachedBanners = java.util.List.of();
+        detachedFrames = java.util.List.of();
         detachedTrackedCount = 0;
         this.furnaceId = id;
+        this.id = new MapId(id);
         VIEWS.put(id, this);
         mapView.furnaceSyncRenderer();   // 서버에 두기 전에 플러그인이 더한 그리기 도구를 서버에 알린다
     }
@@ -282,6 +391,25 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
         public int step;
 
         HoldingPlayer(net.minecraft.world.entity.player.Player player) { this.player = player; }
+
+        private org.domi.furnace.api.entity.Player handle() { return ((net.minecraft.server.level.ServerPlayer) player).getBukkitEntity().furnaceHandle(); }
+
+        /** 바닐라 markColorsDirty: 이 사람에게만 그 칸의 색을 다시 보낸다. */
+        void markColorsDirty(int x, int y) { org.domi.furnace.compat.nms.NmsChunks.bridge().mapMarkHolder(attachedId("HoldingPlayer#markColorsDirty"), handle(), x, y); }
+
+        /** 바닐라 markDecorationsDirty: 이 사람에게만 표식을 다시 보낸다. */
+        private void markDecorationsDirty() { org.domi.furnace.compat.nms.NmsChunks.bridge().mapMarkHolder(attachedId("HoldingPlayer#markDecorationsDirty"), handle(), -1, -1); }
+
+        /** 바닐라 createPatch: 이 사람에게 아직 안 보낸 사각형을 넘긴 색에서 잘라 낸다. */
+        private MapPatch createPatch(byte[] buffer) {
+            int[] r = org.domi.furnace.compat.nms.NmsChunks.bridge().mapHolderRect(attachedId("HoldingPlayer#createPatch"), handle());
+            byte[] cut = new byte[r[2] * r[3]];
+            for (int y = 0; y < r[3]; y++) System.arraycopy(buffer, r[0] + (r[1] + y) * 128, cut, y * r[2], r[2]);
+            return new MapPatch(r[0], r[1], r[2], r[3], cut);
+        }
+
+        /** 바닐라 nextUpdatePacket: 이 사람에게 아직 안 보낸 것({@link MapItemSavedData#getUpdatePacket}). */
+        net.minecraft.network.protocol.Packet<?> nextUpdatePacket(MapId mapId) { return MapItemSavedData.this.getUpdatePacket(mapId, player); }
     }
 
     /**

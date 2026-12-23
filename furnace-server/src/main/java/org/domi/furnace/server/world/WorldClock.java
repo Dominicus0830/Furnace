@@ -131,6 +131,12 @@ public final class WorldClock {
 
     public synchronized float thunderLevel() { return thunderLevel; }
 
+    /** Level.setRainLevel·setThunderLevel: 0~1 로 자르고 지난 틱 값도 같이 바꾼다. 음수면 그대로 둔다. */
+    public synchronized void setStrength(float rain, float thunder) {
+        if (rain >= 0f) rainLevel = oRainLevel = Math.min(rain, 1f);
+        if (thunder >= 0f) thunderLevel = oThunderLevel = Math.min(thunder, 1f);
+    }
+
     /** 지난 틱의 비 세기(바닐라 oRainLevel). */
     public synchronized float previousRainLevel() { return oRainLevel; }
 

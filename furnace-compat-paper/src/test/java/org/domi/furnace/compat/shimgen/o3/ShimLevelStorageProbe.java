@@ -95,8 +95,7 @@ public final class ShimLevelStorageProbe {
             // 서버가 쥔 level.dat·잠금은 건드리지 않는다
             String r;
             if ((r = refusal("restoreLevelDataFromOld", a::restoreLevelDataFromOld)) != null) out.add(r);
-            if ((r = refusal("createPlayerStorage", () -> call(a, "createPlayerStorage", Class.forName("net.minecraft.world.level.storage.PlayerDataStorage",
-                    false, ShimLevelStorageProbe.class.getClassLoader()), new Class<?>[0]))) != null) out.add(r);
+            check(out, "player storage is the server's own", org.domi.furnace.compat.nms.NmsPlayerFiles.playerIo(null), a.createPlayerStorage());
             if ((r = refusal("deleteLevel", () -> call(a, "deleteLevel", void.class, new Class<?>[0]))) != null) out.add(r);
             if ((r = refusal("renameLevel", () -> call(a, "renameLevel", void.class, new Class<?>[] {String.class}, "x"))) != null) out.add(r);
             check(out, "folder kept", true, Files.isDirectory(folder));

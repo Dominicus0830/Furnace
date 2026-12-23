@@ -3,6 +3,14 @@
 ref net.minecraft.world.level.levelgen.Aquifer
 ref net.minecraft.world.level.levelgen.Aquifer$FluidPicker
 ref net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings
+  <init>(Ljava/util/Optional;Lnet/minecraft/core/Holder;Ljava/util/List;)V
+  createLakesList
+  getLayersInfo
+  setDecoration
+  setAddLakes
+  updateLayers
+ref net.minecraft.world.level.levelgen.flat.FlatLayerInfo
+  <init>
 ref net.minecraft.world.level.biome.FeatureSorter
   buildFeaturesPerStep
 ref net.minecraft.world.level.biome.FeatureSorter$StepFeatureData

@@ -60,6 +60,8 @@ class net.minecraft.world.level.block.CarvedPumpkinBlock
   snowGolemFull:Lnet/minecraft/world/level/block/state/pattern/BlockPattern;
   ironGolemBase:Lnet/minecraft/world/level/block/state/pattern/BlockPattern;
   ironGolemFull:Lnet/minecraft/world/level/block/state/pattern/BlockPattern;
+class net.minecraft.world.level.block.SaplingBlock
+  treeType = null
 class net.minecraft.world.level.block.WitherSkullBlock
   witherPatternFull = null
   witherPatternBase = null

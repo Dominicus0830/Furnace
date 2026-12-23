@@ -82,7 +82,7 @@ public final class NmsBiomeDefs {
                 Optional.ofNullable(music).map(m -> new Music(sound(m.sound()), m.minDelay(), m.maxDelay(), m.replaceCurrentMusic())));
     }
 
-    /** 바이옴 shim → 서버 정의(기후·효과·스폰). 스폰은 빌더가 받은 MobSpawnSettings 가 든 정의(보통 부모 바이옴)에서. */
+    /** 바이옴 shim → 서버 정의(기후·효과·스폰). 스폰은 빌더가 받은 MobSpawnSettings 에서(부모 바이옴 것이든 바닐라 빌더로 만든 것이든). */
     public static BiomeDefinition toDefinition(Biome b) {
         BiomeDefinition.Builder d = BiomeDefinition.builder();
         var c = b.climateSettings;
@@ -109,9 +109,6 @@ public final class NmsBiomeDefs {
         b.getBackgroundMusic().ifPresent(m -> d.music(new BiomeDefinition.Music(soundId(m.getEvent()), m.getMinDelay(), m.getMaxDelay(),
                 m.replaceCurrentMusic())));
         BiomeDefinition spawns = b.getMobSettings().furnaceSource();
-        // 바닐라 MobSpawnSettings.Builder 로 만든 스폰은 목록 형식이 껍데기에만 있어 아직 서버 정의로 못 옮긴다 — 조용히 비우지 않고 알린다
-        if (spawns == null) throw new UnsupportedOperationException("Furnace cannot register a biome with MobSpawnSettings built by the vanilla builder yet;"
-                + " pass the spawn settings of an existing biome");
         d.creatureSpawnProbability(spawns.creatureSpawnProbability());
         spawns.spawners().forEach((cat, list) -> list.forEach(s -> d.spawner(cat, s)));
         spawns.spawnCosts().forEach((type, cost) -> d.spawnCost(type, cost.energyBudget(), cost.charge()));

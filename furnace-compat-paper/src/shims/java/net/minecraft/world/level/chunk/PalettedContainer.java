@@ -613,36 +613,20 @@ class PalettedContainer {
         for (int i = 0; i < target.length; i++) target[i] = buf.readLong();
     }
 
-    /** Paper: 쓰면서 자리표를 채운다(2026-12-23). */
+    @Override
+    public void write(FriendlyByteBuf buf) { write(buf, null, 0); }
+
+    /** Paper: 쓰면서 청크 패킷 정보에 이 구역의 배치(비트 수·팔레트·자리)를 적는다(info 가 null 이면 쓰기만). */
     public void write(FriendlyByteBuf buf, com.destroystokyo.paper.antixray.ChunkPacketInfo<T> info, int section) {
-        if (info == null) {
-            write(buf);
-            return;
-        }
         FurnaceSource src = liveSource();
         if (src != null) {
             furnaceMaterialize(src).write(buf, info, section);
-        } else {
-            acquire();
-            try {
-                data.write(buf, info, section);
-            } finally {
-                release();
-            }
-        }
-        info.setPresetValues(section, presetValues);
-    }
-
-    @Override
-    public void write(FriendlyByteBuf buf) {
-        FurnaceSource src = liveSource();
-        if (src != null) {
-            furnaceMaterialize(src).write(buf);
             return;
         }
         acquire();
         try {
-            data.write(buf);
+            data.write(buf, info, section);
+            if (info != null) info.setPresetValues(section, presetValues);
         } finally {
             release();
         }
@@ -874,13 +858,8 @@ class PalettedContainer {
             return 1 + palette.getSerializedSize() + FriendlyByteBuf.getVarIntSize(storage.getRaw().length) + storage.getRaw().length * 8;
         }
 
-        public void write(FriendlyByteBuf buf) {
-            buf.writeByte(storage.getBits());
-            palette.write(buf);
-            buf.writeLongArray(storage.getRaw());
-        }
+        public void write(FriendlyByteBuf buf) { write(buf, null, 0); }
 
-        /** Paper: 자료 배열(long)이 시작하는 버퍼 자리를 자리표에 적는다. */
         public void write(FriendlyByteBuf buf, com.destroystokyo.paper.antixray.ChunkPacketInfo<T> info, int section) {
             buf.writeByte(storage.getBits());
             palette.write(buf);

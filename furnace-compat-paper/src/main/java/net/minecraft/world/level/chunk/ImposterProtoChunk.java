@@ -11,7 +11,7 @@ public class ImposterProtoChunk extends ProtoChunk {
     private final boolean allowWrites;
 
     public ImposterProtoChunk(LevelChunk wrapped, boolean allowWrites) {
-        super(wrapped.furnaceWorld(), wrapped.getPos().x, wrapped.getPos().z, wrapped.furnaceFixedView);
+        super(wrapped);
         this.wrapped = wrapped;
         this.allowWrites = allowWrites;
     }

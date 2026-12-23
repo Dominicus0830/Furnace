@@ -55,14 +55,26 @@ public final class PlayerNamedFields {
         put("Entity#yo", p -> p.motion().oldY(), (p, v) -> p.motion().setOldY((Double) v));
         put("Entity#zo", p -> p.motion().oldZ(), (p, v) -> p.motion().setOldZ((Double) v));
         put("Entity#firstTick", p -> p.vitals().tickCount() == 0, null);
-        put("Entity#hasImpulse", p -> p.motion().hasImpulse(), null);
-        put("Entity#onGroundNoBlocks", p -> p.motion().onGroundNoBlocks(), null);
-        put("LivingEntity#jumping", Player::inputJumping, null);
-        put("LivingEntity#speed", p -> (float) org.domi.furnace.server.entity.PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED), null);
+        put("Entity#hasImpulse", p -> p.motion().hasImpulse(), (p, v) -> p.motion().setHasImpulse((Boolean) v));
+        put("Entity#onGroundNoBlocks", p -> p.motion().onGroundNoBlocks(), (p, v) -> p.motion().setOnGroundNoBlocks((Boolean) v));
+        put("LivingEntity#jumping", Player::inputJumping, (p, v) -> p.setJumping((Boolean) v));
+        put("LivingEntity#speed", p -> Float.isNaN(p.nmsSpeed())
+                ? (float) org.domi.furnace.server.entity.PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED) : p.nmsSpeed(),
+                (p, v) -> p.nmsSpeed((Float) v));
         put("LivingEntity#collides", p -> p.collides, (p, v) -> p.collides = (Boolean) v);
         put("LivingEntity#discardFriction", p -> p.discardFriction, (p, v) -> p.discardFriction = (Boolean) v);
         put("LivingEntity#lastHurtByMob", p -> BrainValues.uuidOf(p.getLastHurtByMob()), null);
-        put("LivingEntity#yHeadRot", Player::yaw, null);   // 서버 플레이어의 머리 각도는 보는 각도와 같다
+        put("LivingEntity#yHeadRot", Player::headYaw, (p, v) -> p.setHeadYaw((Float) v));
+        put("LivingEntity#yHeadRotO", Player::headYawO, (p, v) -> p.setHeadYawO((Float) v));
+        put("Entity#removalReason", p -> !p.isRemoved() ? null : p.vitals().isDeadOrDying() ? "KILLED" : "CHANGED_DIMENSION", (p, v) -> {
+            if (v != null) throw new IllegalArgumentException("a connected player is not removed by writing removalReason");
+        });
+        put("Entity#wasOnFire", Player::isOnFire, null);
+        put("Entity#noPhysics", Player::isSpectator, null);   // Player.tick: noPhysics = isSpectator()
+        for (var slot : org.domi.furnace.server.entity.EquipmentSlot.values()) {
+            put("LivingEntity#lastEquipment/" + slot.name(), p -> ApiConvert.item(p.lastEquipment(slot)),
+                    (p, v) -> p.lastEquipment(slot, ApiConvert.item((org.domi.furnace.api.item.ItemStack) v)));
+        }
         put("LivingEntity#absorptionAmount", p -> p.vitals().absorption(), (p, v) -> p.vitals().setAbsorption((Float) v));
         put("Entity#lastDamageCancelled", p -> p.lastDamageCancelled, (p, v) -> p.lastDamageCancelled = (Boolean) v);
         put("Entity#preserveMotion", p -> false, null);   // 접속할 때 이미 한 번 자리를 잡았다

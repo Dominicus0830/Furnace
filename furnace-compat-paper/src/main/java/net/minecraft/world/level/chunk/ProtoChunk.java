@@ -60,6 +60,16 @@ public class ProtoChunk extends ChunkAccess {
         this.fluidTicks = null;
     }
 
+    /** 호환 모듈 전용: 다 만든 청크의 덮개({@link ImposterProtoChunk}). */
+    ProtoChunk(LevelChunk wrapped) {
+        super(wrapped);
+        this.status = ChunkStatus.FULL;
+        this.entities = new java.util.ArrayList<>();
+        this.carvingMasks = new it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap<>();
+        this.blockTicks = furnaceTicks();
+        this.fluidTicks = furnaceTicks();
+    }
+
     /** 호환 모듈 전용: 월드에 올라오지 않은 청크의 내용(null 이면 서버 청크의 보기). */
     ProtoChunk(org.domi.furnace.api.world.World furnaceWorld, int chunkX, int chunkZ, org.domi.furnace.api.internal.ChunkInternals.ChunkView fixed) {
         super(furnaceWorld, chunkX, chunkZ, fixed);

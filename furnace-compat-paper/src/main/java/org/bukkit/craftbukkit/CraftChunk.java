@@ -21,6 +21,16 @@ public final class CraftChunk implements Chunk {
         this.pinned = null;
     }
 
+    /** CraftBukkit 생성자: 그 레벨의 청크 자리(임시 월드면 그 월드를 쥔다). */
+    public CraftChunk(net.minecraft.server.level.ServerLevel worldServer, int x, int z) {
+        this.dimension = worldServer.getWorld().furnaceHandle().dimension();
+        this.x = x;
+        this.z = z;
+        this.pinned = worldServer.furnaceScratch() ? worldServer.getWorld() : null;
+    }
+
+    public CraftChunk(net.minecraft.world.level.chunk.LevelChunk chunk) { this(chunk.level, chunk.getPos().x, chunk.getPos().z); }
+
     /** 호환 모듈 전용: 그 월드를 쥔 청크(임시 월드). */
     public CraftChunk(CraftWorld world, int x, int z) {
         this.dimension = world.furnaceHandle().dimension();
