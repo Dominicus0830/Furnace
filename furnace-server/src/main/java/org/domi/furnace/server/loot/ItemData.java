@@ -39,7 +39,7 @@ public final class ItemData {
     private static ItemData load() {
         ItemData d = new ItemData();
         ClassLoader cl = ItemData.class.getClassLoader();
-        try (InputStream in = cl.getResourceAsStream("items/components_" + GameVersion.RESOURCE_TAG + ".json.gz")) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream("items/components_" + GameVersion.RESOURCE_TAG + ".json.gz")) {
             if (in == null) throw new IllegalStateException("items/components_" + GameVersion.RESOURCE_TAG + ".json.gz is missing");
             JsonObject root = JsonParser.parseReader(new InputStreamReader(new GZIPInputStream(in), StandardCharsets.UTF_8)).getAsJsonObject();
             for (var e : root.entrySet()) {
@@ -50,7 +50,7 @@ public final class ItemData {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        try (InputStream in = cl.getResourceAsStream("items/properties_" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream("items/properties_" + GameVersion.RESOURCE_TAG + ".txt")) {
             if (in == null) throw new IllegalStateException("items/properties_" + GameVersion.RESOURCE_TAG + ".txt is missing");
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line;

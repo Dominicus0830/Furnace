@@ -438,6 +438,15 @@ when {
         dependencies { compatShells(project(path = ":furnace-compat-paper", configuration = "fullShellsElements")) }
     else -> logger.warn("T-260: signature tables not in the cache - building without the full shells jar (run tools/compat/sig-tables.sh, or -PrequireFullShells to fail instead)")
 }
+// 블록·아이템·엔티티 표도 배포 jar 에 싣지 않고, 표 만드는 도구(vanilla-extract + 미리 컴파일한 추출기)를 실어 첫 기동 때 만든다(TableProvisioner).
+// -PembedTables 는 예전처럼 저장소의 표를 싣는다. 빌드에 바닐라 jar 내려받기가 필요하다(추출기 컴파일).
+val tablegen by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+val generateTablesAtStart = !fullShellsFlag("embedTables")
+if (generateTablesAtStart) dependencies { tablegen(project(path = ":vanilla-extract", configuration = "tablegenElements")) }
+val tableNames = lazy { tablegen.singleFile.resolve("exporters/furnace-tables.txt").readLines().toSet() }
 // 호환 모듈 jar 와 그 런타임 의존(ASM) — furnace-api 는 서버 로더에 이미 있으므로 빼고, 호환 모듈 자신은 넣는다. 껍데기 jar 순서는 색인(compatIndex)이 정한다.
 fun compatJars() = compatBundle.filter { it.name.endsWith(".jar") && (!it.name.startsWith("furnace-") || it.name.startsWith("furnace-compat")) } + compatShells
 // 호환 jar 이름 색인(N-lib-1) — 서버는 이 자원이 있으면 jar 를 꺼내 서버 제공 라이브러리 로더의 첫 항목으로 붙인다(CompatJars).
@@ -513,6 +522,7 @@ val fatJar = tasks.register<Jar>("fatJar") {
     dependsOn(compatBundle)
     dependsOn(compatShells)
     dependsOn(compatIndex)
+    dependsOn(tablegen)
     description = "서버와 모든 런타임 의존성을 담은 단일 실행 jar"
     archiveFileName = "furnace-server.jar"
     // Implementation-Version = Furnace 빌드 버전(루트 build.gradle.kts, 태그 규칙은 docs/ops/version-tags.md). 마크 버전은 별도 상수.
@@ -528,6 +538,8 @@ val fatJar = tasks.register<Jar>("fatJar") {
         exclude("lang/en_us.json", "lang")
         for (dir in listOf("structure", "tags", "worldgen", "noise", "density_function", "noise_settings", "configured_carver"))
             exclude("worldgen/*/$dir/**")
+        exclude("worldgen/*/structure_set_*.json")
+        if (generateTablesAtStart) exclude { it.relativePath.pathString in tableNames.value }
     }
     from({
         configurations.runtimeClasspath.get().filter { it.name.endsWith(".jar") }.map { zipTree(it) }
@@ -535,6 +547,7 @@ val fatJar = tasks.register<Jar>("fatJar") {
     into("META-INF/furnace/compat") { from({ compatJars() }) }
     from(layout.buildDirectory.dir("compat-index"))
     into("META-INF/furnace/shellgen") { from(shellgen) }
+    into("META-INF/furnace/tablegen") { from(tablegen) }
     into("META-INF/furnace/libraries") { from(bundledLibraries) }
     // 실린 라이브러리의 라이선스 고지(Apache 2.0) — 저장소 최상위 NOTICE·LICENSE-APACHE-2.0 과 같은 파일
     into("META-INF/furnace/libraries") { from(rootProject.file("NOTICE")); from(rootProject.file("licenses/LICENSE-APACHE-2.0.txt")) }
@@ -633,12 +646,13 @@ tasks.register<Copy>("releaseJar") {
     group = "build"
     description = "공개 빌드 이름의 서버 jar 를 만든다"
     val version = rootProject.extra["furnaceBuildVersion"] as String
-    val fullShells = providers.gradleProperty("requireFullShells")
+    // 공개 jar 는 Paper 몸통 껍데기와 게임 값 표를 싣지 않고 첫 기동 때 만든다 — 싣는 설정으로는 만들지 않는다
+    val embeds = listOf("embedShells", "embedTables", "noFullShells").filter { fullShellsFlag(it) }
     doFirst {
         require(Regex("""[0-9]+(\.[0-9]+)+-((ember|smelt)\.)?[1-9][0-9]*""").matches(version)) {
             "releaseJar: '$version' 은 공개 빌드 이름이 아니다(태그 위에서 만들거나 -PfurnaceBuildVersion 을 준다)"
         }
-        require(fullShells.isPresent) { "releaseJar: -PrequireFullShells 가 있어야 한다(docs/ops/release.md)" }
+        require(embeds.isEmpty()) { "releaseJar: -P${embeds.joinToString()} 로는 공개 jar 를 만들지 않는다(docs/ops/release.md)" }
     }
     from(fatJar)
     into(layout.buildDirectory.dir("release"))

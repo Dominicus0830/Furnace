@@ -28,7 +28,7 @@ public class FireBlock extends BaseFireBlock {
 
     static {
         for (int d = Dir.UP; d <= Dir.EAST; d++) SIDE[d] = B.prop(Dir.NAME[d]);
-        try (var in = FireBlock.class.getClassLoader().getResourceAsStream("blocks/fire_" + GameVersion.RESOURCE_TAG + ".txt");
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream("blocks/fire_" + GameVersion.RESOURCE_TAG + ".txt");
              var r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String line;
             while ((line = r.readLine()) != null) {

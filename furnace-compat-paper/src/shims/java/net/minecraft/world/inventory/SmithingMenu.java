@@ -6,4 +6,9 @@ class SmithingMenu {
     public boolean canTakeItemForPickAll(net.minecraft.world.item.ItemStack stack, Slot slot) {
         return slot.container != getSlot(3).container;
     }
+
+    public java.util.OptionalInt furnaceView$findSlotToQuickMoveTo(net.minecraft.world.item.ItemStack stack) {
+        int slot = org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.SmithingMenu$furnaceFirstFree(this, stack);
+        return slot < 0 ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(slot);
+    }
 }

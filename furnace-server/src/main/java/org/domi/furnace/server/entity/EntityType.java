@@ -371,7 +371,7 @@ public record EntityType(String name, int id, float width, float height, float e
 
     private static Map<String, Integer> loadIds() {
         Map<String, Integer> ids = new HashMap<>();
-        var in = EntityType.class.getClassLoader().getResourceAsStream("registries/entity_types-" + GameVersion.RESOURCE_TAG + ".txt");
+        var in = org.domi.furnace.server.data.BuiltinResources.stream("registries/entity_types-" + GameVersion.RESOURCE_TAG + ".txt");
         if (in == null) throw new IllegalStateException("registries/entity_types-" + GameVersion.RESOURCE_TAG + ".txt is missing");
         try (BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String line;

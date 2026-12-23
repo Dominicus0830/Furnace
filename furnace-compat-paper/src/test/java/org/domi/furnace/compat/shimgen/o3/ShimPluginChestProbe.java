@@ -77,7 +77,8 @@ public final class ShimPluginChestProbe {
             p.closeInventory();
             server.tick(2);
             // 서버 창 보기의 값 메서드(furnaceView$…): 베틀 무늬, 신호기 효과, 마법 부여 씨앗, 석재 절단기 번호
-            for (Material block : new Material[] {Material.LOOM, Material.BEACON, Material.ENCHANTING_TABLE, Material.STONECUTTER, Material.CRAFTING_TABLE, Material.FURNACE}) {
+            for (Material block : new Material[] {Material.LOOM, Material.BEACON, Material.ENCHANTING_TABLE, Material.STONECUTTER, Material.CRAFTING_TABLE, Material.FURNACE,
+                    Material.GRINDSTONE, Material.CARTOGRAPHY_TABLE, Material.SMITHING_TABLE}) {
                 server.onRegion(spot, () -> {
                     at.getBlock().setType(block);
                     return null;
@@ -95,6 +96,20 @@ public final class ShimPluginChestProbe {
                 Object menu = FieldRedirects.get$Player$containerMenu(sp);
                 if (block == Material.LOOM) {
                     check(out, "server loom index", false, invokeDeclared(menu, "isValidPatternIndex", 0));
+                    var loom = (net.minecraft.world.inventory.AbstractContainerMenu) menu;
+                    var calls = new java.util.concurrent.atomic.AtomicInteger();
+                    declared(menu, "registerUpdateListener", new Class<?>[] {Runnable.class}, (Runnable) calls::incrementAndGet);
+                    loom.getSlot(0).set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHITE_BANNER, 1));
+                    loom.getSlot(1).set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RED_DYE, 1));
+                    check(out, "server loom listener", true, calls.get() >= 2);
+                    var patterns = (java.util.List<?>) declared(menu, "getSelectablePatterns");
+                    // 시험 서버에는 무늬 태그 자료가 없으면 빈 목록이다 — 있으면 무늬를 골라 결과까지 본다
+                    check(out, "server loom patterns for no item", patterns, declared(menu, "getSelectablePatterns",
+                            new Class<?>[] {net.minecraft.world.item.ItemStack.class}, net.minecraft.world.item.ItemStack.EMPTY));
+                    if (!patterns.isEmpty()) {
+                        declared(menu, "setupResultSlot", new Class<?>[] {net.minecraft.core.Holder.class}, patterns.get(0));
+                        check(out, "server loom result", false, loom.getSlot(3).getItem().isEmpty());
+                    }
                 } else if (block == Material.BEACON) {
                     check(out, "server beacon effect", null, menu.getClass().getMethod("getPrimaryEffect").invoke(menu));
                     menu.getClass().getMethod("updateEffects", java.util.Optional.class, java.util.Optional.class).invoke(menu, java.util.Optional.empty(), java.util.Optional.empty());
@@ -113,8 +128,28 @@ public final class ShimPluginChestProbe {
                         menu.getClass().getMethod("clearCraftingContent").invoke(menu);
                         check(out, "server crafting cleared", true, window.getSlot(1).getItem().isEmpty());
                     }
+                } else if (block == Material.GRINDSTONE) {
+                    var window = (net.minecraft.world.inventory.AbstractContainerMenu) menu;
+                    declared(menu, "createResult");
+                    check(out, "server grindstone empty result", true, window.getSlot(2).getItem().isEmpty());
+                } else if (block == Material.CARTOGRAPHY_TABLE) {
+                    var empty = net.minecraft.world.item.ItemStack.EMPTY;
+                    declared(menu, "setupResultSlot", new Class<?>[] {empty.getClass(), empty.getClass(), empty.getClass()}, empty, empty, empty);
+                } else if (block == Material.SMITHING_TABLE) {
+                    var dirt = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 1);
+                    check(out, "server smithing no slot for dirt", java.util.OptionalInt.empty(),
+                            declared(menu, "findSlotToQuickMoveTo", new Class<?>[] {dirt.getClass()}, dirt));
                 } else {
+                    declared(menu, "setupResultSlot");
+                    var none = net.minecraft.world.item.ItemStack.EMPTY;
+                    declared(menu, "setupRecipeList", new Class<?>[] {net.minecraft.world.Container.class, none.getClass()},
+                            new net.minecraft.world.SimpleContainer(1), none);
                     check(out, "server stonecutter index", false, invokeDeclared(menu, "isValidRecipeIndex", 0));
+                    var calls = new java.util.concurrent.atomic.AtomicInteger();
+                    declared(menu, "registerUpdateListener", new Class<?>[] {Runnable.class}, (Runnable) calls::incrementAndGet);
+                    ((net.minecraft.world.inventory.AbstractContainerMenu) menu).getSlot(0)
+                            .set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE, 1));
+                    check(out, "server stonecutter listener", true, calls.get() >= 1);
                 }
                 p.closeInventory();
                 server.tick(2);
@@ -228,6 +263,14 @@ public final class ShimPluginChestProbe {
             server.close();
         }
         return out;
+    }
+
+    private static Object declared(Object menu, String name) throws Exception { return declared(menu, name, new Class<?>[0]); }
+
+    private static Object declared(Object menu, String name, Class<?>[] types, Object... args) throws Exception {
+        var m = menu.getClass().getDeclaredMethod(name, types);
+        m.setAccessible(true);
+        return m.invoke(menu, args);
     }
 
     private static Object invokeDeclared(Object menu, String name, int arg) throws Exception {

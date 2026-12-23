@@ -8,22 +8,21 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 
-/** 상태마다 BlockState.isPathfindable(PathComputationType) — 땅·물·공중 한 글자씩. 인자: <출력>. */
+/** 상태마다 BlockState.isPathfindable(PathComputationType) 비트(땅 1·물 2·공중 4) 한 글자, 전체가 한 줄. 인자: <출력>. */
 public class ExportPathfindable {
     public static void main(String[] a) throws Exception {
         Vanilla.boot();
         PrintStream out = new PrintStream(new FileOutputStream(a[0]), false, "UTF-8");
         Registry<Block> reg = BuiltInRegistries.BLOCK;
         int id = 0;
-        out.println("# id key land water air  (BlockState.isPathfindable(PathComputationType))");
         for (Block block : reg) {
-            String key = reg.getKey(block).toString();
             for (BlockState st : block.getStateDefinition().getPossibleStates()) {
-                out.println(id + " " + key + " " + (st.isPathfindable(PathComputationType.LAND) ? 1 : 0) + (st.isPathfindable(PathComputationType.WATER) ? 1 : 0)
-                        + (st.isPathfindable(PathComputationType.AIR) ? 1 : 0));
+                out.print((st.isPathfindable(PathComputationType.LAND) ? 1 : 0) + (st.isPathfindable(PathComputationType.WATER) ? 2 : 0)
+                        + (st.isPathfindable(PathComputationType.AIR) ? 4 : 0));
                 id++;
             }
         }
+        out.print("\n");
         out.close();
         System.out.println("exported " + id);
     }

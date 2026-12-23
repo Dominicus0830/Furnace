@@ -50,7 +50,7 @@ public final class SoundCommands {
         java.util.List<String> l = soundNames;
         if (l == null) {
             java.util.List<String> out = new java.util.ArrayList<>();
-            try (var in = SoundCommands.class.getClassLoader().getResourceAsStream("registries/builtin-" + GameVersion.RESOURCE_TAG + ".txt")) {
+            try (var in = org.domi.furnace.server.data.BuiltinResources.stream("registries/builtin-" + GameVersion.RESOURCE_TAG + ".txt")) {
                 if (in != null) {
                     var r = new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
                     String line;
