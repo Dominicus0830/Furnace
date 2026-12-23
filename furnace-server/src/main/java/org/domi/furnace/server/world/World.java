@@ -390,6 +390,13 @@ public final class World {
         if (c != null && c.mirrorPending()) r.syncMirror(c);
     }
 
+    /** 플러그인 API 손잡이({@code PluginHost#handleFor} 가 한 번 넣는다). */
+    private volatile Object apiHandle;
+
+    public Object apiHandle() { return apiHandle; }
+
+    public void apiHandle(Object h) { apiHandle = h; }
+
     /** 로드된 청크의 이번 로드를 나타내는 불투명 객체(컬럼이 아닌 전용 표시 — 쥐어도 청크 내용을 붙잡지 않는다), 없으면 null. 아무 스레드. */
     public Object loadedChunkToken(int cx, int cz) {
         ChunkColumn c = loadedChunk(cx, cz);

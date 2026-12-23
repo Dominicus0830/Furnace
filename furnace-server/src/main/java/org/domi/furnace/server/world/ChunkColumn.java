@@ -783,7 +783,7 @@ public final class ChunkColumn {
 
     /** 그 칸의 블록 엔티티(상자 포함, 없으면 null). 월드젠이 남긴 NBT 는 포함하지 않는다. */
     public org.domi.furnace.server.block.entity.BlockEntity blockEntityAt(int x, int y, int z) {
-        return blockEntities.get(blockEntityKey(x, y, z));
+        return blockEntities.isEmpty() ? null : blockEntities.get(blockEntityKey(x, y, z));
     }
 
     /** 블록 엔티티를 그 칸에 둔다(같은 칸의 월드젠 NBT 는 지운다 — 바닐라 setBlockEntity 가 이전 것을 갈아 치우듯). */

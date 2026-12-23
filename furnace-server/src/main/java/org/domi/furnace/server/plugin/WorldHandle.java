@@ -38,6 +38,8 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         this.spawnPolicy = new SpawnPolicyImpl(world.spawnPolicy());
     }
 
+    PluginHost host() { return host; }
+
     public World handle() { return world; }
 
     private ServerCore core() { return host.core(); }
@@ -115,7 +117,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return out;
     }
 
-    private boolean inHeight(int y) { return y >= world.dimensionType().minY() && y < world.dimensionType().maxY(); }
+    boolean inHeight(int y) { return y >= world.dimensionType().minY() && y < world.dimensionType().maxY(); }
 
     private Optional<BlockSnapshot> read(Region r, BlockPos pos) {
         ChunkPos cp = new ChunkPos(pos.chunkX(), pos.chunkZ());
