@@ -48,7 +48,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `PlayerExpChangeEvent` | 경험치 구슬을 주워 경험치를 받기 직전(수선으로 쓰고 남은 양)에 구슬이 있는 region 스레드에서 불립니다. 받을 양을 바꿀 수 있습니다(0 이면 받지 않습니다). /xp 명령·발전 과제 보상은 해당하지 않습니다(Bukkit 과 같습니다). |  | `setAmount` |
 | `PlayerExpCooldownChangeEvent` | 경험치 구슬 줍기 쿨다운(takeXpDelay)이 바뀌기 직전(구슬 줍기·플러그인 setExpCooldown)에 그 플레이어 쪽 스레드에서 불립니다. 새 값을 바꿀 수 있습니다. 틱마다 1씩 줄어드는 것에는 불리지 않습니다(Paper 와 같습니다). |  | `setNewCooldown` |
 | `PlayerFailMoveEvent` | 플레이어의 이동 패킷이 서버 검사(너무 빠름·충돌로 어긋남·벽 속으로 들어감)에 걸렸을 때 불립니다(Paper PlayerFailMoveEvent). 처리기가 setAllowed(true)로 두면 그 검사를 통과한 것으로 칩니다. logWarning 은 콘솔 경고를 낼집니다. |  | `setAllowed`·`setLogWarning` |
-| `PlayerFishEvent` | 낚시 상태가 바뀔 때(낚시찌를 던질 때, 물고기가 다가오고 물 때, 거둘 때) 낚시찌의 region 스레드에서 불립니다. FISHING: 낚싯대를 던지기 직전입니다. 취소하면 낚시찌가 생기지 않습니다. LURED: 물고기가 다가오기 시작할 때입니다. 취소하면 이번 입질은 건너뜁니다. BITE: 물고기가 물 때입니다. | ○ | `setExperience` |
+| `PlayerFishEvent` | 낚시 상태가 바뀔 때(낚시찌를 던질 때, 물고기가 다가오고 물 때, 거둘 때) 낚시찌의 region 스레드에서 불립니다. FISHING: 낚싯대를 던지기 직전입니다. 취소하면 낚시찌가 생기지 않습니다. LURED: 물고기가 다가오기 시작할 때입니다. 취소하면 이번 입질은 건너뜁니다. BITE: 물고기가 물 때입니다. | ○ | `setExpToDrop` |
 | `PlayerFoodLevelChangeEvent` | 플레이어의 허기 수치가 바뀌기 직전(음식·케이크 먹기, 포화 효과, 굶주림)에 플레이어를 가진 region 스레드에서 불립니다. 취소하면 수치가 바뀌지 않고, 새 수치는 바꿀 수 있습니다(Paper FoodLevelChangeEvent). | ○ | `setFoodLevel`·`setSaturation` |
 | `PlayerGameModeChangeEvent` | 게임 모드가 바뀌기 직전에 바꾸는 쪽 스레드(명령 등)에서 불립니다. 취소할 수 있습니다. | ○ |  |
 | `PlayerHandshakeEvent` | 로그인하려는 연결의 핸드셰이크를 받은 직후(버전과 포워딩 검사를 통과한 뒤, Login Start 전)에 연결의 네트워크 스레드에서 불립니다. 가상 호스트(hostname)별로 거르거나, 버전과 주소를 보고 미리 끊을 때 씁니다. 블로킹 작업은 하지 않습니다. 그 스레드의 다른 연결이 멈춥니다. | ○ | `kickMessage`·`disallow` |
