@@ -1303,8 +1303,16 @@ public final class PluginGameEvents implements GameEvents {
 
     @Override
     public boolean entityPickup(Player who, org.domi.furnace.server.entity.ItemEntity item, int remaining, boolean precancelled) {
-        if (!wEntityPickupItem.on()) return !precancelled;
-        var ev = new org.domi.furnace.api.event.entity.EntityPickupItemEvent(host.player(who), EntityHandle.of(host, item), remaining);
+        return !wEntityPickupItem.on() ? !precancelled : callPickup(host.player(who), item, remaining, precancelled);
+    }
+
+    @Override
+    public boolean mobPickup(org.domi.furnace.server.entity.Mob who, org.domi.furnace.server.entity.ItemEntity item, int remaining, boolean precancelled) {
+        return !wEntityPickupItem.on() ? !precancelled : callPickup(EntityHandle.of(host, who), item, remaining, precancelled);
+    }
+
+    private boolean callPickup(org.domi.furnace.api.entity.Entity who, org.domi.furnace.server.entity.ItemEntity item, int remaining, boolean precancelled) {
+        var ev = new org.domi.furnace.api.event.entity.EntityPickupItemEvent(who, EntityHandle.of(host, item), remaining);
         if (precancelled) ev.setCancelled(true);
         return !bus().call(ev).isCancelled();
     }
@@ -2160,10 +2168,10 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, float force) {
+    public boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
         if (!wEntityShootBow.on()) return true;
         return !bus().call(new org.domi.furnace.api.event.entity.EntityShootBowEvent(EntityHandle.of(host, shooter), ApiConvert.item(bow, items()), ApiConvert.item(ammo, items()),
-                EntityHandle.of(host, projectile), true, force)).isCancelled();
+                EntityHandle.of(host, projectile), hand == 0, force)).isCancelled();
     }
 
     @Override
@@ -2403,6 +2411,27 @@ public final class PluginGameEvents implements GameEvents {
         if (!wBlockIgnite.on()) return true;
         return !bus().call(new BlockIgniteEvent(dimension, bp(pos), IGNITE_CAUSES[cause], ignitingPos == null ? null : bp(ignitingPos),
                 player == null ? null : host.player(player))).isCancelled();
+    }
+
+    @Override
+    public boolean blockIgnite(String dimension, org.domi.furnace.server.block.Pos pos, Entity igniter) {
+        if (!wBlockIgnite.on()) return true;
+        var cause = switch (igniter.type().name()) {
+            case "minecraft:end_crystal" -> BlockIgniteEvent.Cause.ENDER_CRYSTAL;
+            case "minecraft:lightning_bolt" -> BlockIgniteEvent.Cause.LIGHTNING;
+            case "minecraft:small_fireball", "minecraft:fireball" -> BlockIgniteEvent.Cause.FIREBALL;
+            case "minecraft:arrow" -> BlockIgniteEvent.Cause.ARROW;
+            default -> BlockIgniteEvent.Cause.FLINT_AND_STEEL;
+        };
+        org.domi.furnace.api.entity.Entity who = igniter instanceof org.domi.furnace.server.entity.Projectile p && p.getOwner() != null ? handleOf(p.getOwner()) : EntityHandle.of(host, igniter);
+        return !bus().call(new BlockIgniteEvent(dimension, bp(pos), cause, null, who)).isCancelled();
+    }
+
+    @Override
+    public boolean blockIgniteByExplosion(String dimension, org.domi.furnace.server.block.Pos pos, Entity source, Player sourcePlayer) {
+        if (!wBlockIgnite.on()) return true;
+        org.domi.furnace.api.entity.Entity who = source != null ? EntityHandle.of(host, source) : sourcePlayer != null ? host.player(sourcePlayer) : null;
+        return !bus().call(new BlockIgniteEvent(dimension, bp(pos), BlockIgniteEvent.Cause.EXPLOSION, null, who)).isCancelled();
     }
 
     @Override

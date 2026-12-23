@@ -155,7 +155,7 @@ public final class PlayerMovementEmission {
         } else if (B.behavior(state) instanceof org.domi.furnace.server.block.types.RedStoneOreBlock) {
             org.domi.furnace.server.block.types.RedStoneOreBlock.stepOnBy(level, pos, state, p.sneaking(), p);
         } else if (B.behavior(state) instanceof org.domi.furnace.server.block.types.TurtleEggBlock egg) {
-            egg.stepOnPlayer(level, pos, state, p.sneaking());
+            egg.stepOnPlayer(level, pos, state, p.sneaking(), p);
         }
     }
 }

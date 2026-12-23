@@ -1,4 +1,4 @@
-// 플레이어의 허기 수치가 바뀌기 직전(음식 먹기·굶주림)에 플레이어를 가진 region 스레드에서 불린다. 취소하면 수치가 바뀌지 않고, 새 수치는 바꿀 수 있다(Paper FoodLevelChangeEvent).
+// 플레이어의 허기 수치가 바뀌기 직전(음식·케이크 먹기, 포화 효과, 굶주림)에 플레이어를 가진 region 스레드에서 불린다. 취소하면 수치가 바뀌지 않고, 새 수치는 바꿀 수 있다(Paper FoodLevelChangeEvent).
 package org.domi.furnace.api.event.player;
 
 import org.domi.furnace.api.entity.Player;

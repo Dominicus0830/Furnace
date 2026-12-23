@@ -122,6 +122,7 @@ public abstract class Raider extends Monster {
         ItemStack item = ie.getItem();
         boolean hasLeader = hasActiveRaid() && currentRaid.getLeader(wave) != null;
         if (hasActiveRaid() && !hasLeader && matches(item, leaderBanner())) {
+            if (!level.gameEvents().mobPickup(this, ie, 0, false)) return;
             ItemStack cur = getItemBySlot(EquipmentSlot.HEAD);
             double d = getEquipmentDropChance(EquipmentSlot.HEAD);
             if (!cur.isEmpty() && Math.max(random.nextFloat() - 0.1F, 0.0F) < d) spawnAtLocation(cur);

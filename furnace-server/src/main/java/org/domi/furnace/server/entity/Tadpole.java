@@ -136,7 +136,16 @@ public class Tadpole extends AbstractFish {
         frog.moveTo(x(), y(), z(), yRot(), xRot());
         frog.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(frog.blockPosition()));
         frog.setNoAi(isNoAi());
+        if (hasCustomName()) {
+            frog.setCustomName(getCustomName());
+            frog.setCustomNameVisible(isCustomNameVisible());
+        }
         frog.persistenceRequired = true;
+        if (!level.gameEvents().entityTransform(this, frog, "METAMORPHOSIS")) {   // CraftBukkit: 막히면 나이를 되돌린다
+            setAge(0);
+            return;
+        }
+        frog.fudgePositionAfterSizeChange(bbWidth(), bbHeight());
         playSound("entity.tadpole.grow_up", 0.15F, 1.0F);
         level.addFreshEntity(frog.spawnReason("METAMORPHOSIS"));
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);

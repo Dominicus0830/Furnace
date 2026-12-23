@@ -227,7 +227,6 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 
     @Override
     protected void pickUpItem(ItemEntity ie) {
-        onItemPickup(ie);
         PiglinAi.pickUpItem(this, ie);
     }
 

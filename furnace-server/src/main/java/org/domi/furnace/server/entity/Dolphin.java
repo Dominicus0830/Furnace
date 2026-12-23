@@ -127,6 +127,8 @@ public class Dolphin extends WaterAnimal {
         if (getItemBySlot(EquipmentSlot.MAINHAND).isEmpty()) {
             ItemStack stack = ie.getItem();
             if (canHoldItem(stack)) {
+                if (!level.gameEvents().mobPickup(this, ie, 0, false)) return;
+                stack = ie.getItem();   // 처리기가 바꿨을 수 있다
                 onItemPickup(ie);
                 setItemSlot(EquipmentSlot.MAINHAND, stack);
                 setDropChance(EquipmentSlot.MAINHAND, 2.0F);
