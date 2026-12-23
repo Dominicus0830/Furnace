@@ -28,6 +28,7 @@ final class ServerViewMenus {
     /** 손 AbstractContainerMenu 의 판정 메서드: 서버가 연 창의 보기인가. */
     static final String VIEW_TEST = "furnaceServerView";
     private static final String BUKKIT_VIEW_PACKAGE = "org/bukkit/craftbukkit/inventory/";
+    private static final String PLAYER = "net/minecraft/world/entity/player/Player";
     private static final String SHIM_CTOR_PREFIX = "<init>(Lorg/domi/furnace/compat/nms/ShimCtor;";
 
     private final Function<String, byte[]> existing;
@@ -173,6 +174,7 @@ final class ServerViewMenus {
             mv.visitInsn(Opcodes.ARETURN);
         }
         else if (superName != null) superCall(mv, superName, name, desc);   // 손 상위가 서버 창 보기를 맡는 메서드(stillValid·quickMoveStack 등)
+        else if (name.equals("removed") && desc.equals("(L" + PLAYER + ";)V")) superCall(mv, MENU_ROOT, name, desc);   // 창 뿌리의 removed 연결 줄이 서버 창을 닫는다(컨테이너 stopOpen 도 서버가)
         else {
             mv.visitLdcInsn(owner.replace('/', '.') + "#" + name + desc);
             mv.visitMethodInsn(Opcodes.INVOKESTATIC, FullShells.SHELL_HELPER, "unsupported", "(Ljava/lang/String;)Ljava/lang/RuntimeException;", false);

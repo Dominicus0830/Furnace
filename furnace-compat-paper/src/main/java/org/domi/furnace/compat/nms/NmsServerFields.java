@@ -112,8 +112,40 @@ public final class NmsServerFields {
     /** {@code MinecraftServer.isDemo}: Furnace 서버는 체험판 모드가 없다(바닐라 {@code --demo} 를 주지 않은 서버와 같다). */
     public static boolean isDemo(MinecraftServer self) { return false; }
 
-    /** {@code MinecraftServer.ticksUntilAutosave}: 서버의 다음 자동 저장까지 남은 틱. */
-    public static int ticksUntilAutosave(MinecraftServer self) { return org.domi.furnace.api.internal.Internals.get().ticksUntilAutosave(); }
+    /**
+     * {@code MinecraftServer.ticksUntilAutosave}: Paper 처럼 처음 6000 에서 틱마다 1씩 주는 수일 뿐 저장 시각을 정하지 않는다(서버의 저장 예약과 따로).
+     * 적어 둔 값과 그때의 틱으로 셈하므로 틱마다 하는 일은 없다.
+     */
+    public static int ticksUntilAutosave(MinecraftServer self) {
+        Autosave a = autosave(self);
+        return a.value - (NmsServerState.tickCount(self) - a.atTick);
+    }
+
+    /** 바닐라 onTickRateChanged: 300초 어치의 틱(최소 100)이 남은 수보다 작으면 그것으로 줄인다. */
+    public static void onTickRateChanged(MinecraftServer self) {
+        var rate = self.tickRateManager();
+        float perSecond = rate.isSprinting() ? 1.0E9F / (float) (averageNanos(self.tickTimes5s.getTimes()) + 1) : rate.tickrate();
+        int interval = Math.max(100, (int) (perSecond * 300.0F));
+        synchronized (NmsServerFields.class) {
+            if (interval < ticksUntilAutosave(self)) autosave = new Autosave(self, interval, NmsServerState.tickCount(self));
+        }
+    }
+
+    /** 최근 100 틱 평균(바닐라 getAverageTickTimeNanos). */
+    private static long averageNanos(long[] ticks) {
+        long sum = 0;
+        for (long t : ticks) sum += t;
+        return ticks.length == 0 ? 0 : sum / ticks.length;
+    }
+
+    private record Autosave(MinecraftServer server, int value, int atTick) {}
+
+    private static volatile Autosave autosave;
+
+    private static Autosave autosave(MinecraftServer self) {
+        Autosave a = autosave;
+        return a != null && a.server == self ? a : new Autosave(self, 6000, 0);
+    }
 
     /** {@code ServerPlayer.seenCredits}: 엔드 크레딧을 본 적 있는가(저장되는 값). */
     public static boolean seenCredits(net.minecraft.server.level.ServerPlayer self) { return self.getBukkitEntity().furnaceHandle().seenCredits(); }
