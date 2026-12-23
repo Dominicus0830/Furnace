@@ -1027,14 +1027,14 @@ final class BodyCopies {
 
     /**
      * 바뀌는 모음 정적 필드 F(예: 클래스 초기화가 register 로 채우는 HashMap)는 Paper 에서 F 를 채우는 곳이 전부 이 클래스 초기화 안일 때만 옮긴다:
-     * F 에 닿는 클래스가 자기뿐이고, F 를 바꾸거나 밖으로 내보내는 메서드(쓰는 쪽)는 자기 클래스 초기화(나 다른 쓰는 쪽)에서만 불리며, 초기화 안에서 F 를
+     * F 에 닿는 다른 클래스는 읽기만 하고({@code VillagerTrades.TRADES.get(…)}), F 를 바꾸거나 밖으로 내보내는 메서드(쓰는 쪽)는 자기 클래스 초기화(나 다른 쓰는 쪽)에서만 불리며, 초기화 안에서 F 를
      * 바꾸는 자리는 전부 조각에 들어 있어야 한다. 그러면 F 를 만드는 조각은 그 조각들과 쓰는 쪽 메서드가 모두 복사될 때만 산다(하나라도 빠지면 덜 찬 모음).
      */
     private void checkMutableGroup(String n, String f, Key slice) {
         String fk = n + "." + f;
         String fname = f.substring(0, f.indexOf(':')), fdesc = f.substring(f.indexOf(':') + 1);
         boolean own = ownState(n, fname);   // 초기화 안에서 채우는 문장만 다 옮기면 된다(그 밖의 쓰기는 Paper 처럼 나중에 일어나는 일)
-        boolean ok = own || Set.of(n).equals(jarIndex().fieldUsers.getOrDefault(fk, Set.of()));
+        boolean ok = own || onlyReadElsewhere(n, fname, fdesc, jarIndex().fieldUsers.getOrDefault(fk, Set.of()));
         String why = ok ? null : "other classes touch it";
         ClassNode pc = paperNode(n);
         Set<String> writers = new HashSet<>();
@@ -1143,6 +1143,21 @@ final class BodyCopies {
         List<AbstractInsnNode> real = code.stream().filter(x -> x.getOpcode() >= 0).toList();
         return !real.isEmpty() && real.get(0) instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETSTATIC && f.owner.equals(n) && ownState(n, f.name) && mutableState(f.desc)
                 && real.stream().noneMatch(x -> x.getOpcode() == Opcodes.PUTSTATIC);
+    }
+
+    /** 자기 밖의 Paper 클래스가 F 를 읽기만 하는가(바꾸는 호출·내보내기·따라가지 못하는 자리가 하나도 없다). */
+    private boolean onlyReadElsewhere(String n, String fname, String fdesc, Set<String> users) {
+        if (!users.contains(n)) return false;
+        for (String u : users) {
+            if (u.equals(n)) continue;
+            ClassNode c = paperNode(u);
+            if (c == null) return false;
+            for (MethodNode mn : c.methods) {
+                List<AbstractInsnNode> w = fieldEscapes(n, mn, fname, fdesc);
+                if (w == null || !w.isEmpty()) return false;
+            }
+        }
+        return true;
     }
 
     /** 쓰는 쪽 호출 문장을 조각으로 만든다(모음을 만드는 조각 main 이 살아야 산다). 이미 만들었으면 그 조각. */
@@ -1949,10 +1964,13 @@ final class BodyCopies {
 
     /**
      * Paper 생성자가 늘 같은 처음 상태의 새 객체를 넣는 final 필드 가운데 접근자의 보기도 새 엔티티에서 바로 그 상태인 것(2026-12-22): 생성자의 쓰기를 거울
-     * 칸에 그대로 둔다(거울은 아무도 읽지 않는다). {@code new PaperLootableInventoryData()} 는 인자가 없다.
+     * 칸에 그대로 둔다(거울은 아무도 읽지 않는다). {@code new PaperLootableInventoryData()} 는 인자가 없다. 수레의 명령 블록·스포너·틱 함수와 주민의
+     * 소문 표도 자기 자신만 받아 빈 상태로 시작한다.
      */
     private static final Set<String> CTOR_FRESH_VIEWS = Set.of(
-            "net/minecraft/world/entity/vehicle/AbstractMinecartContainer.lootableData", "net/minecraft/world/entity/vehicle/ChestBoat.lootableData");
+            "net/minecraft/world/entity/vehicle/AbstractMinecartContainer.lootableData", "net/minecraft/world/entity/vehicle/ChestBoat.lootableData",
+            "net/minecraft/world/entity/vehicle/MinecartCommandBlock.commandBlock", "net/minecraft/world/entity/vehicle/MinecartSpawner.spawner",
+            "net/minecraft/world/entity/vehicle/MinecartSpawner.ticker", "net/minecraft/world/entity/npc/Villager.gossips");
 
     /** 필드 접근: 바로 읽고 쓸 수 없으면(손 shim 에 없는 필드 등) Paper 의 단순 접근자(getX/setX — 몸통이 그 필드 읽기·쓰기 하나뿐)로 바꿔 본다. */
     /** 지금 훑는 생성자에서 상위·this 생성자 호출을 지났는가(필드 쓰기 판정용). */

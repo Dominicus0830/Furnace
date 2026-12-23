@@ -875,6 +875,12 @@ public interface ChunkInternals {
          */
         default MobGoals mobGoals() { return null; }
 
+        /**
+         * 샌드박스 몹 길찾기의 읽기 하나({@link NavEdit.Kind}·{@code Held}·{@code Test}·{@code Get}·{@code GetNamedField}, 또는 그것을 감싼 {@code On}). 바꾸는 조작은 {@link EntityEdit.OnNav} 를
+         * {@link #apply} 로. 월드가 필요한 조작(길 찾기·움직이기)이면 IllegalArgumentException.
+         */
+        default Object navigation(NavEdit read) { throw new UnsupportedOperationException("navigation"); }
+
         /** 목표 조작의 ref 에 묶인 샌드박스 서버 객체(없으면 null). */
         default Object goalRef(Object ref) { return null; }
 
@@ -1556,7 +1562,7 @@ public interface ChunkInternals {
         }
 
         /** 몹 길찾기 조작({@link NavEdit} — 바닐라 {@code PathNavigation} 의 같은 이름 메서드, 호환 {@code Mob.navigation}). 서버 몹의 지금 길찾기에. 몹이 아니면 IllegalArgumentException. */
-        record OnNav(NavEdit edit) implements EntityEdit {
+        record OnNav(NavEdit edit) implements EntityEdit, EntityOp {
             public OnNav { java.util.Objects.requireNonNull(edit, "edit"); }
         }
 
@@ -1788,6 +1794,12 @@ public interface ChunkInternals {
     sealed interface NavEdit {
         /** 길찾기 종류: "ground"·"wall_climber"·"flying"·"water"·"amphibious". */
         record Kind() implements NavEdit {}
+        /** 지금 길찾기가 몹이 따로 쥔 것(익사체의 {@code waterNavigation}·{@code groundNavigation})이면 그 필드 이름, 아니면 null. */
+        record Held() implements NavEdit {}
+        /** 몹이 쥔 길찾기 {@code field} 를 지금 길찾기로 삼는다(바닐라 {@code navigation} 대입). 돌려줌: null. */
+        record Select(String field) implements NavEdit {}
+        /** {@code edit} 를 지금 길찾기가 아니라 몹이 쥔 길찾기 {@code field} 에 한다. */
+        record On(String field, NavEdit edit) implements NavEdit {}
         /** {@code moveTo(x, y, z, accuracy, speed)}. 돌려줌: Boolean. */
         record MoveTo(double x, double y, double z, int accuracy, double speed) implements NavEdit {}
         /** {@code moveTo(entity, speed)} — 같은 레벨의 엔티티·플레이어(없으면 IllegalArgumentException). 돌려줌: Boolean. */
@@ -2455,6 +2467,9 @@ public interface ChunkInternals {
 
         /** 바닐라 {@code Entity#absMoveTo(x, y, z, yRot, xRot)}. */
         record AbsMoveTo(double x, double y, double z, float yRot, float xRot) implements EntityOp {}
+
+        /** Paper {@code Entity#moveTo(x, y, z, yRot, xRot)}: 이전 자리도 맞추고, 처음 한 번({@code preserveMotion})이 아니면 속도를 지운다. */
+        record MoveTo(double x, double y, double z, float yRot, float xRot) implements EntityOp {}
 
         /** 바닐라 {@code Entity#setUUID(uuid)}. */
         record SetUuid(java.util.UUID uuid) implements EntityOp {}

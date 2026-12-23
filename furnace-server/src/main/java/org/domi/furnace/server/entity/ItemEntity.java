@@ -36,7 +36,7 @@ public final class ItemEntity extends Entity {
     public int frictionState;
     private UUID thrower;
     private UUID target;
-    public final float bobOffs;
+    public float bobOffs;
 
     public ItemEntity(ChunkLevel level, int id) {
         super(EntityType.ITEM, level, id);

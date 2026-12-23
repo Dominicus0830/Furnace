@@ -342,7 +342,7 @@ public final class NmsBlockEntityParts {
     public static VibrationSystem.User shriekerUser(BlockEntity be) { return part(be, "vibrationUser", () -> (VibrationSystem.User) paper("SculkShriekerBlockEntity$VibrationUser", be)); }
 
     /** 선택기 저장 꼴 {event?, tick} → Optional&lt;Pair&lt;진동, 틱&gt;&gt;. */
-    private static Object candidate(NbtCompound saved) {
+    static Object candidate(NbtCompound saved) {
         if (!(saved.get("event") instanceof NbtCompound e)) return Optional.empty();
         try {
             return Optional.of(Class.forName("org.apache.commons.lang3.tuple.Pair").getMethod("of", Object.class, Object.class)
@@ -352,7 +352,7 @@ public final class NmsBlockEntityParts {
         }
     }
 
-    private static NbtCompound candidate(Optional<?> v) {
+    static NbtCompound candidate(Optional<?> v) {
         NbtCompound n = new NbtCompound().putLong("tick", -1L);
         if (v.isPresent()) {
             Map.Entry<?, ?> p = (Map.Entry<?, ?>) v.get();   // Pair 는 Map.Entry 다

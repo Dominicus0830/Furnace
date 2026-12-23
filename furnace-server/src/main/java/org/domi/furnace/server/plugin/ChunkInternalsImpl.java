@@ -1422,8 +1422,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return BrainBridge.apply(mob, b.edit());
             }
             case EntityEdit.OnNav n -> {
-                if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
-                return NavBridge.apply(mob, n.edit());
+                return NavBridge.apply(mobOf(e), n.edit());
             }
             case EntityEdit.OnMalus m -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
@@ -2564,7 +2563,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             lead++;
         }
         final EntityOp.EntityRandom fseed = seed;
-        java.util.function.Supplier<org.domi.furnace.server.entity.Entity> make = () -> org.domi.furnace.server.entity.Entities.create(lv, id);
+        // 낚시찌는 종류만으로는 못 만들지만(바닐라 공장이 null) 생성자는 공개다: new FishingHook(player, level, luck, lureSpeed) — 주인·자리·속도는 뒤따르는 조작이 정한다
+        java.util.function.Supplier<org.domi.furnace.server.entity.Entity> make = id.equals("minecraft:fishing_bobber")
+                ? () -> new org.domi.furnace.server.entity.FishingHook(lv, lv.nextEntityId()) : () -> org.domi.furnace.server.entity.Entities.create(lv, id);
         java.util.function.Supplier<org.domi.furnace.server.entity.Entity> withSeed = fseed == null ? make
                 : () -> org.domi.furnace.server.entity.Entity.withRandomSeed(fseed.seed(), make);
         var e = fixedId != null ? org.domi.furnace.server.block.ChunkLevel.withEntityId(fixedId.id(), entityIdCount(id), withSeed)
@@ -2778,6 +2779,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
     }
 
+    private static org.domi.furnace.server.entity.Mob mobOf(org.domi.furnace.server.entity.Entity e) {
+        if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
+        return mob;
+    }
+
     /** 낙타 자세 조작(EntityEdit.CamelPose). */
     private static void camelPose(org.domi.furnace.server.entity.Entity e, int action, long gameTime) {
         if (!(e instanceof org.domi.furnace.server.entity.Camel camel)) throw new IllegalArgumentException("camel pose on an entity that is not a camel: " + e.type().name());
@@ -2802,6 +2808,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityOp.SetPersistentData p -> e.replacePersistentData(ApiNbt.toServer(p.values()));
             case EntityOp.Load l -> e.load((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(l.tag())));
             case EntityOp.AbsMoveTo m -> e.absMoveTo(m.x(), m.y(), m.z(), m.yRot(), m.xRot());
+            case EntityOp.MoveTo m -> e.moveTo(m.x(), m.y(), m.z(), m.yRot(), m.xRot());
+            case EntityEdit.OnNav n -> {
+                if (!NavBridge.setting(n.edit())) throw new IllegalArgumentException("navigation needs a world: " + n.edit());
+                NavBridge.apply(mobOf(e), n.edit());
+            }
             case EntityOp.SetUuid u -> e.setUuid(u.uuid());
             case EntityOp.SetYHeadRot h -> {
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.setYHeadRot(h.yHeadRot());
@@ -3178,7 +3189,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 // 몹 목표 조작의 거절은 몹을 바꾸기 전에 난다(생성자 검사·지원 안 하는 생성자·모르는 ref·몹이 아님) — 그 조작만 실패하고 재생 상태는 그대로 쓴다(몹 목표 설계 M3)
                 // 상태 호출(StateCall)의 거절도 같다 — 인자 검사가 바꾸기 전에 난다(모르는 효과 이름·없는 속성·종류에 맞지 않는 호출)
                 boolean rejected = (goalEdit(op) && (op instanceof EntityOp.GoalCreate || ex instanceof IllegalArgumentException || ex instanceof UnsupportedOperationException))
-                        || op instanceof EntityOp.StateCall;
+                        || op instanceof EntityOp.StateCall || op instanceof EntityEdit.OnNav && ex instanceof IllegalArgumentException;   // 길찾기 조작의 거절도 바꾸기 전에 난다
                 if (!rejected) failed = ex;
                 throw ex;
             } catch (Error ex) {
@@ -3211,6 +3222,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public synchronized Object field(org.domi.furnace.api.internal.ChunkInternals.EntityField field) {
             rethrowIfFailed();
             return readField(entity, field);
+        }
+
+        @Override
+        public synchronized Object navigation(ChunkInternals.NavEdit read) {
+            rethrowIfFailed();
+            if (!NavBridge.reading(read)) throw new IllegalArgumentException("navigation needs a world: " + read);
+            return NavBridge.apply(mobOf(entity), read);
         }
 
         @Override
@@ -4976,8 +4994,37 @@ final class ChunkInternalsImpl implements ChunkInternals {
     static final class NavBridge {
         private NavBridge() {}
 
+        /** 월드 없이 되는 읽기(길찾기 자신의 값만 본다). */
+        static boolean reading(ChunkInternals.NavEdit edit) {
+            return switch (edit) {
+                case ChunkInternals.NavEdit.Kind k -> true;
+                case ChunkInternals.NavEdit.Held h -> true;
+                case ChunkInternals.NavEdit.Test t -> true;
+                case ChunkInternals.NavEdit.Get g -> true;
+                case ChunkInternals.NavEdit.GetPath g -> true;
+                case ChunkInternals.NavEdit.GetNamedField g -> true;
+                case ChunkInternals.NavEdit.On on -> reading(on.edit());
+                default -> false;
+            };
+        }
+
+        /** 월드 없이 되는 쓰기(길찾기 자신의 값만 바꾼다). */
+        static boolean setting(ChunkInternals.NavEdit edit) {
+            return switch (edit) {
+                case ChunkInternals.NavEdit.SetFlag f -> true;
+                case ChunkInternals.NavEdit.SetNumber n -> true;
+                case ChunkInternals.NavEdit.SetNamedField f -> true;
+                case ChunkInternals.NavEdit.Select f -> true;
+                case ChunkInternals.NavEdit.On on -> setting(on.edit());
+                default -> false;
+            };
+        }
+
         static Object apply(org.domi.furnace.server.entity.Mob mob, ChunkInternals.NavEdit edit) {
-            var nav = mob.navigationField();
+            return edit instanceof ChunkInternals.NavEdit.On on ? apply(mob, mob.heldNavigation(on.field()), on.edit()) : apply(mob, mob.navigationField(), edit);
+        }
+
+        private static Object apply(org.domi.furnace.server.entity.Mob mob, org.domi.furnace.server.entity.ai.navigation.PathNavigation nav, ChunkInternals.NavEdit edit) {
             if (nav == null) throw new IllegalArgumentException("mob has no navigation: " + mob.type().name());
             var ground = nav instanceof org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation g ? g : null;
             switch (edit) {
@@ -4991,6 +5038,15 @@ final class ChunkInternalsImpl implements ChunkInternals {
                         default -> throw new IllegalArgumentException("navigation kind " + nav.getClass().getSimpleName());
                     };
                 }
+                case ChunkInternals.NavEdit.Held h -> {
+                    for (String f : mob.heldNavigations()) if (mob.heldNavigation(f) == nav) return f;
+                    return null;
+                }
+                case ChunkInternals.NavEdit.Select s -> {
+                    mob.useNavigation(s.field());
+                    return null;
+                }
+                case ChunkInternals.NavEdit.On on -> throw new IllegalArgumentException("nested navigation " + on.field());
                 case ChunkInternals.NavEdit.MoveTo m -> { return nav.moveTo(m.x(), m.y(), m.z(), m.accuracy(), m.speed()); }
                 case ChunkInternals.NavEdit.MoveToEntity m -> { return nav.moveTo(target(mob, m.target()), m.speed()); }
                 case ChunkInternals.NavEdit.MoveToPath m -> { return nav.moveTo(fromValue(m.path()), m.speed()); }
