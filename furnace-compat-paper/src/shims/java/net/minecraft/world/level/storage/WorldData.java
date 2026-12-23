@@ -11,7 +11,7 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 
 /**
  * 바닐라 월드 데이터(level.dat 의 윗면, Mojang 이름 shim, 효과·프로필·속성 묶음). {@code MinecraftServer#getWorldData()} 가 주고 구현은 {@link PrimaryLevelData} 다.
- * 끝 용 싸움 데이터({@code endDragonFightData})·충돌 보고서 칸·{@code enabledFeatures}·{@code createTag}·보스바 NBT 는 shim 이 그 형식을 갖지 않거나 저장 형식(NBT)이
+ * 충돌 보고서 칸·{@code enabledFeatures}·{@code createTag}·보스바 NBT 는 shim 이 그 형식을 갖지 않거나 저장 형식(NBT)이
  * 없어 두지 않았다(부르면 없는 멤버).
  */
 interface WorldData {
@@ -40,6 +40,10 @@ interface WorldData {
     CompoundTag getCustomBossEvents();
 
     void setCustomBossEvents(CompoundTag tag);
+
+    net.minecraft.world.level.dimension.end.EndDragonFight.Data endDragonFightData();
+
+    void setEndDragonFightData(net.minecraft.world.level.dimension.end.EndDragonFight.Data data);
 
     String getLevelName();
 

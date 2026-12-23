@@ -38,6 +38,11 @@ class PrimaryLevelData {
     private GameType scratchGameType;
     private Difficulty scratchDifficulty;
     private boolean scratchDifficultyLocked;
+    private net.minecraft.world.level.border.WorldBorder.Settings scratchBorder;
+    private net.minecraft.world.level.dimension.end.EndDragonFight.Data scratchDragonFight;
+    private CompoundTag scratchBossEvents;
+    /** 예약 함수: 서버 월드는 서버 큐의 보기({@link org.domi.furnace.compat.nms.NmsScheduledEvents}), 플러그인이 만든 것은 자기 큐. 처음 물을 때 만든다. */
+    private net.minecraft.world.level.timers.TimerQueue<net.minecraft.server.MinecraftServer> scheduled;
 
     public PrimaryLevelData(LevelSettings settings, WorldOptions worldOptions, SpecialWorldProperty specialWorldProperty, Lifecycle worldGenSettingsLifecycle) {
         this.settings = settings;
@@ -136,6 +141,15 @@ class PrimaryLevelData {
         else live.setThundering(thundering);
     }
 
+    /** Paper: 까닭을 실어 천둥을 바꾼다(ThunderChangeEvent 가 취소하면 그대로). */
+    public void setThundering(boolean thundering, org.bukkit.event.weather.ThunderChangeEvent.Cause cause) {
+        if (live == null) scratchThundering = thundering;
+        else org.domi.furnace.compat.nms.NmsLevels.bridge().changeWeather(live.furnaceHandle(), null, thundering, weatherCause(cause.name()));
+    }
+
+    /** 서버 날씨 이벤트에 없는 까닭(UNKNOWN)은 플러그인이 부른 것이다. */
+    private static String weatherCause(String cause) { return cause.equals("UNKNOWN") ? "PLUGIN" : cause; }
+
     @Override
     public boolean isRaining() { return live == null ? scratchRaining : live.hasStorm(); }
 
@@ -143,6 +157,12 @@ class PrimaryLevelData {
     public void setRaining(boolean raining) {
         if (live == null) scratchRaining = raining;
         else live.setStorm(raining);
+    }
+
+    /** Paper: 까닭을 실어 비를 바꾼다(WeatherChangeEvent 가 취소하면 그대로). */
+    public void setRaining(boolean raining, org.bukkit.event.weather.WeatherChangeEvent.Cause cause) {
+        if (live == null) scratchRaining = raining;
+        else org.domi.furnace.compat.nms.NmsLevels.bridge().changeWeather(live.furnaceHandle(), raining, null, weatherCause(cause.name()));
     }
 
     @Override
@@ -172,34 +192,57 @@ class PrimaryLevelData {
         else live.setClearWeatherDuration(time);
     }
 
+    // 떠돌이 상인 값은 상인이 오는 월드(주 오버월드)만 갖는다. 다른 월드는 바닐라 level.dat 의 처음 값(0·0·없음)이고 바꿀 수 없다.
+
+    private org.domi.furnace.api.internal.LevelInternals.TraderValues trader() {
+        var v = org.domi.furnace.compat.nms.NmsLevels.bridge().wanderingTrader(live.furnaceHandle());
+        return v == null ? new org.domi.furnace.api.internal.LevelInternals.TraderValues(0, 0, null) : v;
+    }
+
+    private void trader(String what, int delay, int chance, UUID id) {
+        if (!org.domi.furnace.compat.nms.NmsLevels.bridge().setWanderingTrader(live.furnaceHandle(),
+                new org.domi.furnace.api.internal.LevelInternals.TraderValues(delay, chance, id))) {
+            throw new UnsupportedNmsCall("PrimaryLevelData#" + what, "wandering traders only come to the main overworld");
+        }
+    }
+
     @Override
-    public int getWanderingTraderSpawnDelay() { return live == null ? scratchTraderDelay : unsupported("getWanderingTraderSpawnDelay"); }
+    public int getWanderingTraderSpawnDelay() { return live == null ? scratchTraderDelay : trader().spawnDelay(); }
 
     @Override
     public void setWanderingTraderSpawnDelay(int delay) {
-        if (live != null) unsupported("setWanderingTraderSpawnDelay");
-        scratchTraderDelay = delay;
+        if (live == null) {
+            scratchTraderDelay = delay;
+            return;
+        }
+        var v = trader();
+        trader("setWanderingTraderSpawnDelay", delay, v.spawnChance(), v.traderId());
     }
 
     @Override
-    public int getWanderingTraderSpawnChance() { return live == null ? scratchTraderChance : unsupported("getWanderingTraderSpawnChance"); }
+    public int getWanderingTraderSpawnChance() { return live == null ? scratchTraderChance : trader().spawnChance(); }
 
     @Override
     public void setWanderingTraderSpawnChance(int chance) {
-        if (live != null) unsupported("setWanderingTraderSpawnChance");
-        scratchTraderChance = chance;
+        if (live == null) {
+            scratchTraderChance = chance;
+            return;
+        }
+        var v = trader();
+        trader("setWanderingTraderSpawnChance", v.spawnDelay(), chance, v.traderId());
     }
 
     @Override
-    public UUID getWanderingTraderId() {
-        if (live != null) unsupported("getWanderingTraderId");
-        return scratchTraderId;
-    }
+    public UUID getWanderingTraderId() { return live == null ? scratchTraderId : trader().traderId(); }
 
     @Override
     public void setWanderingTraderId(UUID id) {
-        if (live != null) unsupported("setWanderingTraderId");
-        scratchTraderId = id;
+        if (live == null) {
+            scratchTraderId = id;
+            return;
+        }
+        var v = trader();
+        trader("setWanderingTraderId", v.spawnDelay(), v.spawnChance(), id);
     }
 
     @Override
@@ -210,9 +253,40 @@ class PrimaryLevelData {
         if (live == null) scratchInitialized = initialized;
     }
 
-    private static int unsupported(String what) {
-        throw new UnsupportedNmsCall("PrimaryLevelData#" + what, "this value of a server world is kept by the server and is not exposed yet");
+    private boolean mainWorld() { return live.equals(org.bukkit.Bukkit.getWorlds().get(0)); }
+
+    /** 바닐라 getScheduledEvents: /schedule 로 건 함수. */
+    @Override
+    public synchronized net.minecraft.world.level.timers.TimerQueue<net.minecraft.server.MinecraftServer> getScheduledEvents() {
+        if (scheduled == null) {
+            scheduled = live == null ? new net.minecraft.world.level.timers.TimerQueue<>(net.minecraft.world.level.timers.TimerCallbacks.SERVER_CALLBACKS)
+                    : new org.domi.furnace.compat.nms.NmsScheduledEvents(mainWorld());
+        }
+        return scheduled;
     }
+
+    // 월드 경계·드래곤 전투·보스바의 저장 값: 바닐라는 월드를 저장할 때마다 살아 있는 값으로 덮어쓰고 월드를 켤 때만 읽는다. 서버 월드의 쓰기는 그 덮어쓰기가 바로
+    // 일어난 것과 같아 남지 않는다(살아 있는 값은 ServerLevel 의 경계·전투로 바꾼다).
+
+    /** 바닐라 getWorldBorder: 저장하는 월드 경계 값. */
+    @Override
+    public net.minecraft.world.level.border.WorldBorder.Settings getWorldBorder() {
+        return live == null ? scratchBorder : live.getHandle().getWorldBorder().createSettings();
+    }
+
+    @Override
+    public void setWorldBorder(net.minecraft.world.level.border.WorldBorder.Settings settings) { if (live == null) scratchBorder = settings; }
+
+    /** 바닐라 endDragonFightData: 마지막으로 저장한 드래곤 전투(전투가 없는 월드는 처음 값). */
+    @Override
+    public net.minecraft.world.level.dimension.end.EndDragonFight.Data endDragonFightData() {
+        if (live == null) return scratchDragonFight == null ? net.minecraft.world.level.dimension.end.EndDragonFight.Data.DEFAULT : scratchDragonFight;
+        var saved = org.domi.furnace.compat.nms.NmsLevels.bridge().savedDragonFight(live.furnaceHandle());
+        return saved == null ? net.minecraft.world.level.dimension.end.EndDragonFight.Data.DEFAULT : org.domi.furnace.compat.nms.NmsLevelCodecs.dragonFight(saved);
+    }
+
+    @Override
+    public void setEndDragonFightData(net.minecraft.world.level.dimension.end.EndDragonFight.Data data) { if (live == null) scratchDragonFight = data; }
 
     @Override
     public boolean isHardcore() { return settings.hardcore(); }
@@ -225,8 +299,8 @@ class PrimaryLevelData {
 
     @Override
     public void setDifficulty(Difficulty difficulty) {
-        if (live != null) throw new UnsupportedNmsCall("PrimaryLevelData#setDifficulty", "change the difficulty through the Bukkit world or the /difficulty command");
-        scratchDifficulty = difficulty;
+        if (live == null) scratchDifficulty = difficulty;
+        else live.setDifficulty(org.bukkit.Difficulty.getByValue(difficulty.getId()));
     }
 
     @Override
@@ -234,8 +308,11 @@ class PrimaryLevelData {
 
     @Override
     public void setDifficultyLocked(boolean locked) {
-        if (live != null) throw new UnsupportedNmsCall("PrimaryLevelData#setDifficultyLocked", "the difficulty lock of a server world is not exposed yet");
-        scratchDifficultyLocked = locked;
+        if (live == null) {
+            scratchDifficultyLocked = locked;
+        } else if (!org.domi.furnace.compat.nms.NmsLevels.bridge().setDifficultyLocked(live.furnaceHandle(), locked)) {
+            throw new UnsupportedNmsCall("PrimaryLevelData#setDifficultyLocked", "this world does not store a difficulty lock of its own");
+        }
     }
 
     @Override
@@ -243,8 +320,13 @@ class PrimaryLevelData {
 
     @Override
     public void setGameType(GameType type) {
-        if (live != null) throw new UnsupportedNmsCall("PrimaryLevelData#setGameType", "the default game mode of a server world is set in server.properties");
-        scratchGameType = type;
+        if (live == null) {
+            scratchGameType = type;
+        } else if (mainWorld()) {   // 바닐라: 서버의 기본 게임 모드는 주 월드의 값이다
+            org.domi.furnace.api.internal.Internals.get().setDefaultGameMode(type.getName());
+        } else if (type != getGameType()) {
+            throw new UnsupportedNmsCall("PrimaryLevelData#setGameType", "the default game mode belongs to the main world");
+        }
     }
 
     @Override
@@ -280,11 +362,11 @@ class PrimaryLevelData {
     public CompoundTag getLoadedPlayerTag() { return null; }
 
     @Override
-    public CompoundTag getCustomBossEvents() { return null; }
+    public CompoundTag getCustomBossEvents() { return scratchBossEvents; }
 
     @Override
     public void setCustomBossEvents(CompoundTag tag) {
-        throw new UnsupportedNmsCall("PrimaryLevelData#setCustomBossEvents", "boss events are saved by the server");
+        if (live == null) scratchBossEvents = tag;
     }
 
     @Override

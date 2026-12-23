@@ -75,6 +75,7 @@ class CompatLinkTest {
             if (n.equals("org.domi.furnace.compat.nms.NmsTrialCodecs")) continue;   // DFU 의 DynamicOps 를 직접 씀 — 시련 스포너 설정을 부를 때만 올라간다
             if (n.equals("org.domi.furnace.compat.nms.NmsBlockEntityCodecs")) continue;   // DFU 의 DynamicOps 를 직접 씀 — 금고 설정·스컬크 진동을 부를 때만 올라간다
             if (n.equals("org.domi.furnace.compat.nms.NmsBeeCodecs")) continue;   // DFU 의 DynamicOps 를 직접 씀 — 벌집 벌을 부를 때만 올라간다
+            if (n.equals("org.domi.furnace.compat.nms.NmsLevelCodecs")) continue;   // DFU 의 DynamicOps 를 직접 씀 — 드래곤 전투 저장 값·게임 이벤트 묶음을 부를 때만 올라간다
             if (n.equals("org.domi.furnace.compat.nms.NmsStateCodec")) continue;   // DataFixerUpper 의 MapCodec 을 상속 — NmsDfu.visible() 일 때만 올린다
             // DataFixerUpper 의 Codec 을 구현(5e-2) — BlockState.CODEC 은 NmsDfu.visible() 일 때만, 나머지는 DFU 를 쓰는 플러그인이 부를 때만 올린다
             if (n.equals("org.domi.furnace.compat.nms.NmsCodecs") || n.startsWith("org.domi.furnace.compat.nms.NmsCodecs$")) continue;

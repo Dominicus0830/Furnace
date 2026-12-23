@@ -526,4 +526,24 @@ class ServerLevel {
             net.minecraft.world.level.gameevent.GameEvent.Context context) {
         org.domi.furnace.compat.nms.NmsGameEvents.post(this, event, pos, context.sourceEntity(), context.affectedState());
     }
+
+    private net.minecraft.world.level.portal.PortalForcer furnacePortalForcer;
+
+    /** 바닐라 getPortalForcer: 네더 포털 찾기·만들기(처음 물을 때 만든다). */
+    public synchronized net.minecraft.world.level.portal.PortalForcer getPortalForcer() {
+        if (furnacePortalForcer == null) furnacePortalForcer = new net.minecraft.world.level.portal.PortalForcer(this);
+        return furnacePortalForcer;
+    }
+
+    /** 바닐라 getEntityOrPart: 네트워크 id 의 엔티티, 없으면 그 id 의 드래곤 부위(부위 id 는 드래곤 id 바로 뒤 여덟 개다). */
+    @Deprecated
+    public net.minecraft.world.entity.Entity getEntityOrPart(int id) {
+        var e = getEntity(id);
+        if (e != null) return e;
+        for (int k = 1; k <= 8; k++) {
+            if (!(getEntity(id - k) instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon)) continue;
+            for (var part : dragon.getSubEntities()) if (part.getId() == id) return part;
+        }
+        return null;
+    }
 }

@@ -4,7 +4,7 @@ import java.util.UUID;
 import net.minecraft.world.level.GameType;
 
 /**
- * 바닐라 서버 레벨 데이터(Mojang 이름 shim, {@link PrimaryLevelData} 가 구현). 예약 일정({@code getScheduledEvents})·월드 보더 설정·충돌 보고서 칸은 shim 이
+ * 바닐라 서버 레벨 데이터(Mojang 이름 shim, {@link PrimaryLevelData} 가 구현). 충돌 보고서 칸은 shim 이
  * 그 형식을 갖지 않아 두지 않았다.
  */
 interface ServerLevelData {
@@ -50,4 +50,10 @@ interface ServerLevelData {
     void setGameTime(long time);
 
     void setDayTime(long time);
+
+    net.minecraft.world.level.border.WorldBorder.Settings getWorldBorder();
+
+    void setWorldBorder(net.minecraft.world.level.border.WorldBorder.Settings settings);
+
+    net.minecraft.world.level.timers.TimerQueue<net.minecraft.server.MinecraftServer> getScheduledEvents();
 }

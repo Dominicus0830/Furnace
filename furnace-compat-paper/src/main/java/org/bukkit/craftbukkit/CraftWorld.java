@@ -393,6 +393,39 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return spawn0(location, clazz, function, reason, randomizeData);
     }
 
+    // ---- RegionAccessor 의 읽기(2026-12-23, Paper CraftRegionAccessor 본문과 같은 규칙)
+
+    @Override
+    public org.bukkit.block.BlockState getBlockState(int x, int y, int z) { return getBlockAt(x, y, z).getState(); }
+
+    @Override
+    public io.papermc.paper.block.fluid.FluidData getFluidData(int x, int y, int z) {
+        return io.papermc.paper.block.fluid.PaperFluidData.createData(getHandle().getFluidState(new net.minecraft.core.BlockPos(x, y, z)));
+    }
+
+    @Override
+    public io.papermc.paper.world.MoonPhase getMoonPhase() { return io.papermc.paper.world.MoonPhase.getPhase(getFullTime() / 24000L); }
+
+    /** Paper: 두 자리 사이를 블록 충돌 상자가 가로막지 않는가(다른 월드거나 128칸보다 멀면 거짓, 유체는 보지 않는다). */
+    @Override
+    public boolean lineOfSightExists(org.bukkit.Location from, org.bukkit.Location to) {
+        com.google.common.base.Preconditions.checkArgument(from != null, "from parameter in lineOfSightExists cannot be null");
+        com.google.common.base.Preconditions.checkArgument(to != null, "to parameter in lineOfSightExists cannot be null");
+        if (from.getWorld() != to.getWorld()) return false;
+        var way = to.toVector().subtract(from.toVector());
+        double far = way.lengthSquared();
+        if (far > 128.0 * 128.0) return false;
+        return far == 0.0 || rayTraceBlocks(from, way, Math.sqrt(far), org.bukkit.FluidCollisionMode.NEVER, true) == null;
+    }
+
+    /** Paper: 그 상자에 블록 충돌 상자나 부딪히는 엔티티(보트·셜커)가 있는가. 월드 경계는 보지 않는다. */
+    @Override
+    public boolean hasCollisionsIn(org.bukkit.util.BoundingBox box) {
+        var at = new net.minecraft.world.phys.AABB(box.getMinX(), box.getMinY(), box.getMinZ(), box.getMaxX(), box.getMaxY(), box.getMaxZ());
+        return ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.getCollisions(getHandle(), null, at, null, null,
+                ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_FLAG_CHECK_ONLY, null, null);
+    }
+
     private <T extends org.bukkit.entity.Entity> T spawn0(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, boolean randomizeData) {
         com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
@@ -647,20 +680,21 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         java.util.Objects.requireNonNull(data, "data");
         java.util.Objects.requireNonNull(position, "position");
         java.util.UUID src = sourceEntity == null ? null : sourceEntity.getUniqueId();   // Paper: (CraftEntity) 캐스트
-        awaitFor(handle.sendGameEvent(data.getKey().toString(), new BlockPos(position.getBlockX(), position.getBlockY(), position.getBlockZ()), src), 10);
+        BlockPos at = new BlockPos(position.getBlockX(), position.getBlockY(), position.getBlockZ());
+        awaitFor(owned(at).sendGameEvent(data.getKey().toString(), at, src), 10);
     }
 
     @Override
-    public int getEntityCount() { return awaitFor(handle.entityCounts(), 10).total(); }
+    public int getEntityCount() { return awaitFor(whole().entityCounts(), 10).total(); }
 
     @Override
-    public int getTileEntityCount() { return awaitFor(handle.blockEntityCounts(), 10)[1]; }
+    public int getTileEntityCount() { return awaitFor(whole().blockEntityCounts(), 10)[1]; }
 
     @Override
-    public int getTickableTileEntityCount() { return awaitFor(handle.blockEntityCounts(), 10)[2]; }
+    public int getTickableTileEntityCount() { return awaitFor(whole().blockEntityCounts(), 10)[2]; }
 
     @Override
-    public int getChunkCount() { return awaitFor(handle.blockEntityCounts(), 10)[0]; }
+    public int getChunkCount() { return awaitFor(whole().blockEntityCounts(), 10)[0]; }
 
     @Override
     public boolean refreshChunk(int x, int z) { return handle.refreshChunk(x, z); }
@@ -700,6 +734,21 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public boolean hasRaids() { return handle.hasRaids(); }
 
     // ---- 습격(Paper CraftWorld#getRaid·getRaids·locateNearestRaid) — 습격은 region 이 들고 있어 소유 스레드로 넘겨 기다린다(최대 10초)
+
+    /**
+     * 그 칸의 region 을 먼저 이 스레드가 갖게 한 핸들(서버 스레드면 빌린다) — 이어 부르는 서버 메서드가 그 자리에서 끝나 {@link #awaitFor} 가 기다리지 않는다.
+     * 비동기 스레드는 갖지 못하고 예전처럼 기다린다.
+     */
+    private org.domi.furnace.api.world.World owned(BlockPos at) {
+        ((org.domi.furnace.api.concurrent.ThreadOwner) handle.scheduler(at)).isOwnerThread();
+        return handle;
+    }
+
+    /** {@link #owned} 의 월드 전체 판 — region 을 모두 갖게 한 핸들(Paper 는 주 스레드가 월드를 다 갖고 있다). */
+    private org.domi.furnace.api.world.World whole() {
+        org.domi.furnace.compat.nms.NmsLevels.bridge().claimWorld(handle);
+        return handle;
+    }
 
     private static <T> T awaitRaids(java.util.concurrent.CompletableFuture<T> f) { return awaitFor(f, 10); }
 
@@ -764,14 +813,14 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public org.bukkit.Raid getRaid(int id) {
-        for (var info : awaitRaids(handle.allRaids())) if (info.id() == id) return new CraftRaid(info);
+        for (var info : awaitRaids(whole().allRaids())) if (info.id() == id) return new CraftRaid(info);
         return null;
     }
 
     @Override
     public java.util.List<org.bukkit.Raid> getRaids() {
         java.util.List<org.bukkit.Raid> out = new java.util.ArrayList<>();
-        for (var info : awaitRaids(handle.allRaids())) out.add(new CraftRaid(info));
+        for (var info : awaitRaids(whole().allRaids())) out.add(new CraftRaid(info));
         return out;
     }
 
@@ -779,8 +828,8 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public org.bukkit.Raid locateNearestRaid(org.bukkit.Location location, int radius) {
         com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
         com.google.common.base.Preconditions.checkArgument(radius >= 0, "Radius value cannot be negative");
-        var found = awaitRaids(handle.raidNear(new org.domi.furnace.api.world.BlockPos((int) Math.floor(location.getX()), (int) Math.floor(location.getY()),
-                (int) Math.floor(location.getZ())), radius));
+        BlockPos at = new BlockPos((int) Math.floor(location.getX()), (int) Math.floor(location.getY()), (int) Math.floor(location.getZ()));
+        var found = awaitRaids(owned(at).raidNear(at, radius));
         return found.isPresent() ? new CraftRaid(found.get()) : null;
     }
     @Override
@@ -1232,6 +1281,29 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public boolean generateTree(org.bukkit.Location location, java.util.Random random, org.bukkit.TreeType type) {
         return placeTree(location, random, type, true).placed();
+    }
+
+    @Override
+    public boolean generateTree(org.bukkit.Location location, java.util.Random random, org.bukkit.TreeType type,
+            java.util.function.Consumer<? super org.bukkit.block.BlockState> stateConsumer) {
+        return generateTree(location, random, type, stateConsumer == null ? null : (java.util.function.Predicate<org.bukkit.block.BlockState>) state -> {
+            stateConsumer.accept(state);
+            return true;
+        });
+    }
+
+    /** Paper: 나무를 월드에 놓지 않고 센 뒤, 칸마다 술어가 참인 것만 놓는다. 술어가 null 이면 그냥 키운다. */
+    @Override
+    public boolean generateTree(org.bukkit.Location location, java.util.Random random, org.bukkit.TreeType type,
+            java.util.function.Predicate<? super org.bukkit.block.BlockState> statePredicate) {
+        if (statePredicate == null) return generateTree(location, random, type);
+        var r = placeTree(location, random, type, false);
+        for (var w : r.writes()) {
+            org.bukkit.block.BlockState state = getBlockAt(w.pos().x(), w.pos().y(), w.pos().z()).getState();
+            state.setBlockData(org.domi.furnace.compat.paper.CompatBlockData.of(w.data()));
+            if (statePredicate.test(state)) state.update(true, true);
+        }
+        return r.placed();
     }
 
     @Override

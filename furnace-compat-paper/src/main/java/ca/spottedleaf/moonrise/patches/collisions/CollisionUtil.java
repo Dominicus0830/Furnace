@@ -421,20 +421,26 @@ public final class CollisionUtil {
      */
     public static boolean getEntityHardCollisions(Level world, Entity entity, AABB aabb, List<AABB> into, int collisionFlags, Predicate<Entity> predicate) {
         boolean checkOnly = (collisionFlags & COLLISION_FLAG_CHECK_ONLY) != 0;
-        boolean ret = false;
         AABB q = new AABB(aabb.minX + COLLISION_EPSILON, aabb.minY + COLLISION_EPSILON, aabb.minZ + COLLISION_EPSILON,
                 aabb.maxX - COLLISION_EPSILON, aabb.maxY - COLLISION_EPSILON, aabb.maxZ - COLLISION_EPSILON);   // inflate(-ε) — 생성자가 min·max 를 정렬하는 것까지 같다
-        var found = NmsChunks.bridge().entityCollidersNow(world.getWorld().furnaceHandle(), serverHandle(entity),
-                new double[] {q.minX, q.minY, q.minZ, q.maxX, q.maxY, q.maxZ});
-        for (var handle : found) {
-            Entity other = ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(handle)).getHandle();
-            if (other == entity) continue;
-            if (predicate != null && !predicate.test(other)) continue;
+        int before = into == null ? 0 : into.size();
+        boolean stopped = furnaceHardCollidingEntities(world, entity, q, other -> {
+            if (predicate != null && !predicate.test(other)) return false;
             if (checkOnly) return true;
             into.add(other.getBoundingBox());
-            ret = true;
+            return false;
+        });
+        return stopped || !checkOnly && into.size() > before;
+    }
+
+    /** 호환 모듈 전용: 상자와 겹치는, entity 가 뚫지 못하는 엔티티마다 부른다(참을 돌려주면 멈추고 참). 차례는 서버 차례. */
+    public static boolean furnaceHardCollidingEntities(Level world, Entity entity, AABB box, Predicate<Entity> each) {
+        for (var handle : NmsChunks.bridge().entityCollidersNow(world.getWorld().furnaceHandle(), serverHandle(entity),
+                new double[] {box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ})) {
+            Entity other = ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(handle)).getHandle();
+            if (other != entity && each.test(other)) return true;
         }
-        return ret;
+        return false;
     }
 
     /** 블록·보더 다음 엔티티. CHECK_ONLY 면 앞쪽이 참이면 엔티티는 보지 않는다. */
