@@ -1,5 +1,7 @@
 // 바닐라 CollectingNeighborUpdater: 처음 요청은 바로 실행하고, 실행 중에 생긴 요청은 층마다 모아 요청 순서대로 스택에 올려
 // 깊이 우선으로 처리한다. 한 연쇄의 전체 요청 수는 max-chained-neighbor-updates(기본 1000000, 음수면 무제한)로 자른다.
+// 처음 요청은 상자에 담아 스택에 올리지 않고 바로 실행한다 — 대부분은 새 요청을 만들지 않고 끝나서, 한 번에 수만 칸을 바꿀 때 칸마다 여남은 개씩
+// 만들던 객체가 없어진다. 실행 순서와 요청 수 세기는 스택에 올렸을 때와 같다.
 package org.domi.furnace.server.block;
 
 import java.util.ArrayDeque;
@@ -45,10 +47,12 @@ public final class NeighborUpdater {
         private final int skip;
         private int idx;
 
-        MultiNeighborUpdate(Pos sourcePos, int sourceBlock, int skip) {
+        /** from: 이어 갈 차례(처음이면 0). */
+        MultiNeighborUpdate(Pos sourcePos, int sourceBlock, int skip, int from) {
             this.sourcePos = sourcePos;
             this.sourceBlock = sourceBlock;
             this.skip = skip;
+            this.idx = from;
             if (Dir.UPDATE_ORDER[idx] == skip) idx++;
         }
 
@@ -72,20 +76,102 @@ public final class NeighborUpdater {
     }
 
     public void shapeUpdate(int dir, int neighborState, Pos pos, Pos neighborPos, int flags, int recursionLeft) {
-        addAndRun(pos, new ShapeUpdate(dir, neighborState, pos, neighborPos, flags, recursionLeft));
+        if (!begin()) {
+            addAndRun(pos, new ShapeUpdate(dir, neighborState, pos, neighborPos, flags, recursionLeft));
+            return;
+        }
+        try {
+            executeShapeUpdate(level, dir, neighborState, pos, neighborPos, flags, recursionLeft);
+            drain();
+        } finally {
+            end();
+        }
     }
 
     public void neighborChanged(Pos pos, int block, Pos fromPos) {
-        addAndRun(pos, new SimpleNeighborUpdate(pos, block, fromPos));
+        if (!begin()) {
+            addAndRun(pos, new SimpleNeighborUpdate(pos, block, fromPos));
+            return;
+        }
+        try {
+            executeUpdate(level, level.getBlockState(pos), pos, block, fromPos, false);
+            drain();
+        } finally {
+            end();
+        }
     }
 
     public void neighborChanged(int state, Pos pos, int block, Pos fromPos, boolean moved) {
-        addAndRun(pos, new FullNeighborUpdate(state, pos, block, fromPos, moved));
+        if (!begin()) {
+            addAndRun(pos, new FullNeighborUpdate(state, pos, block, fromPos, moved));
+            return;
+        }
+        try {
+            executeUpdate(level, state, pos, block, fromPos, moved);
+            drain();
+        } finally {
+            end();
+        }
     }
 
     /** skipDir < 0 이면 건너뛰는 방향 없음. */
     public void updateNeighborsAtExceptFromFacing(Pos pos, int block, int skipDir) {
-        addAndRun(pos, new MultiNeighborUpdate(pos, block, skipDir));
+        if (!begin()) {
+            addAndRun(pos, new MultiNeighborUpdate(pos, block, skipDir, 0));
+            return;
+        }
+        try {
+            boolean watched = level.gameEvents().wantsBlockPhysics();
+            for (int i = 0; i < 6; i++) {
+                int d = Dir.UPDATE_ORDER[i];
+                if (d == skipDir) continue;
+                int s = level.getBlockState(pos.x() + Dir.DX[d], pos.y() + Dir.DY[d], pos.z() + Dir.DZ[d]);
+                if (!watched && inert(s, BlockBehaviors.NEIGHBOR_INERT)) continue;
+                executeUpdate(level, s, pos.relative(d), block, pos, false);
+                if (!addedThisLayer.isEmpty()) {   // 새 요청이 먼저다 — 남은 방향은 스택 맨 아래에 두고 이어 간다
+                    if (hasNext(i + 1, skipDir)) stack.push(new MultiNeighborUpdate(pos, block, skipDir, i + 1));
+                    drain();
+                    return;
+                }
+            }
+        } finally {
+            end();
+        }
+    }
+
+    private static boolean hasNext(int idx, int skip) { return idx < 5 || idx == 5 && Dir.UPDATE_ORDER[5] != skip; }
+
+    /**
+     * 지금 pos 둘레 여섯 칸에 이웃 갱신·모양 갱신을 보내도 아무 일도 없는가: 여섯 칸 모두 두 반응이 없는 블록이고, 지켜보는 플러그인(BlockPhysicsEvent·
+     * 사용자 블록·블록 걸개)도 없다. 연쇄 도중이면 거짓 — 요청 수를 세어야 한다. 돌·흙 덩어리를 한꺼번에 바꿀 때 칸마다 요청 열둘을 만들지 않는다.
+     */
+    boolean nothingAround(Pos pos) {
+        if (count > 0 || maxChained == 0 || level.gameEvents().wantsBlockPhysics()) return false;
+        for (int d = 0; d < 6; d++) {
+            int s = level.getBlockState(pos.x() + Dir.DX[d], pos.y() + Dir.DY[d], pos.z() + Dir.DZ[d]);
+            if (!inert(s, BlockBehaviors.SHAPE_INERT | BlockBehaviors.NEIGHBOR_INERT)) return false;
+        }
+        return true;
+    }
+
+    /** 그 상태의 칸이 kinds 갱신을 모두 흘려버리는가(사용자 블록의 바탕이거나 블록 걸개가 있으면 아니다). */
+    private static boolean inert(int state, int kinds) {
+        if ((BlockBehaviors.inert(state) & kinds) != kinds) return false;
+        var custom = CustomBlockHooks.get();
+        return (custom == null || !custom.carrier(state)) && VanillaBlockHooks.of(state) == null;
+    }
+
+    /** 연쇄의 처음 요청이면 요청 하나로 세고 참(바로 실행한다). 도는 중이거나 하나도 허락하지 않는 설정이면 거짓. */
+    private boolean begin() {
+        if (count > 0 || maxChained == 0) return false;
+        count = 1;
+        return true;
+    }
+
+    private void end() {
+        if (!stack.isEmpty()) stack.clear();
+        if (!addedThisLayer.isEmpty()) addedThisLayer.clear();
+        count = 0;
     }
 
     private void addAndRun(Pos pos, Entry e) {
@@ -103,21 +189,23 @@ public final class NeighborUpdater {
 
     private void runUpdates() {
         try {
-            while (!stack.isEmpty() || !addedThisLayer.isEmpty()) {
-                for (int i = addedThisLayer.size() - 1; i >= 0; i--) stack.push(addedThisLayer.get(i));
-                addedThisLayer.clear();
-                Entry top = stack.peek();
-                while (addedThisLayer.isEmpty()) {
-                    if (!top.runNext(level)) {
-                        stack.pop();
-                        break;
-                    }
+            drain();
+        } finally {
+            end();
+        }
+    }
+
+    private void drain() {
+        while (!stack.isEmpty() || !addedThisLayer.isEmpty()) {
+            for (int i = addedThisLayer.size() - 1; i >= 0; i--) stack.push(addedThisLayer.get(i));
+            addedThisLayer.clear();
+            Entry top = stack.peek();
+            while (addedThisLayer.isEmpty()) {
+                if (!top.runNext(level)) {
+                    stack.pop();
+                    break;
                 }
             }
-        } finally {
-            stack.clear();
-            addedThisLayer.clear();
-            count = 0;
         }
     }
 

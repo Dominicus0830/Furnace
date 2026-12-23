@@ -23,9 +23,12 @@ public final class RegionLevel extends ChunkLevel {
     // 같은 청크 연속 조회를 싸게(퇴출·주인 변경 때 비운다)
     // 1024칸 직접 사상 캐시 — 충돌·경로·스폰이 이웃 청크를 번갈아 읽으므로 한 칸짜리로는 해시 맵(소유 확인 + 로드 맵)을 두 번씩 타게 된다.
     // 좀비의 마을 거리(sectionsToVillage)는 13×13 청크를 훑으므로 64칸·약한 해시로는 거의 다 빗나갔다(perf-entity-2026-11-06).
-    private static final int CACHE = 1024;
-    private final int[] cacheX = new int[CACHE], cacheZ = new int[CACHE];
-    private final ChunkColumn[] cacheCol = new ChunkColumn[CACHE];
+    // 한 변 2^cacheBits 청크 안에서는 칸이 겹치지 않는다. 틱하는 청크가 많은 region(플레이어 수십 명)은 64×64 로 키운다 — 1024칸으로는
+    // 청크 3천여 개를 차례로 훑을 때 서로 밀어내 거의 다 빗나갔다.
+    private static final int SMALL_BITS = 5, LARGE_BITS = 6, LARGE_FROM = 512;
+    private int cacheBits = SMALL_BITS;
+    private int[] cacheX = new int[1 << 2 * SMALL_BITS], cacheZ = new int[1 << 2 * SMALL_BITS];
+    private ChunkColumn[] cacheCol = new ChunkColumn[1 << 2 * SMALL_BITS];
 
     RegionLevel(Region region, World world) {
         super(world.levelServices().maxChainedNeighborUpdates(), RandomSeeds.world(world.dimension(), world.levelName()));
@@ -53,11 +56,20 @@ public final class RegionLevel extends ChunkLevel {
         return chunk(chunkX, chunkZ) != null && region.naturalSpawningAllowed(chunkX, chunkZ) && region.readyLevel(chunkX, chunkZ) >= 3;
     }
 
+    /** 조회 캐시 칸: 2^bits 정사각형 안의 자리에 정사각형 번호를 섞은 값을 XOR 한다(정사각형 안에서는 겹치지 않는다). */
+    static int cacheSlot(int chunkX, int chunkZ, int bits) {
+        int m = (1 << bits) - 1;
+        return ((chunkX & m) << bits | chunkZ & m) ^ ((chunkX >> bits) * 0x9E3779B9 + (chunkZ >> bits)) * 0x85EBCA6B >>> 32 - 2 * bits;
+    }
+
     @Override
     protected ChunkColumn chunk(int chunkX, int chunkZ) {
-        int i = (chunkX * 0x9E3779B9 + chunkZ) * 0x85EBCA6B >>> 22;   // 상위 10비트(CACHE = 1024)
+        int i = cacheSlot(chunkX, chunkZ, cacheBits);
         ChunkColumn hit = cacheCol[i];
-        if (hit != null && cacheX[i] == chunkX && cacheZ[i] == chunkZ) return hit;
+        if (hit != null && cacheX[i] == chunkX && cacheZ[i] == chunkZ) {
+            assert region.ownedChunk(chunkX, chunkZ) == hit : "청크 조회 캐시가 낡았다: " + chunkX + "," + chunkZ;
+            return hit;
+        }
         ChunkColumn c = region.ownedChunk(chunkX, chunkZ);
         if (c != null) {
             cacheX[i] = chunkX;
@@ -85,8 +97,11 @@ public final class RegionLevel extends ChunkLevel {
     /** Region 이 쓰는 같은 조회(캐시 경유) — 이 region 소유 로드 청크, 아니면 null. */
     ChunkColumn chunkCached(int chunkX, int chunkZ) { return chunk(chunkX, chunkZ); }
 
-    /** 청크가 내려가거나 주인이 바뀌면 조회 캐시를 비운다. */
+    /** 주인이 바뀌었을 수 있으면 조회 캐시를 비운다. */
     void chunkUnloaded() { clearChunkCache(); }
+
+    /** 이 청크가 내려가거나 다른 객체로 바뀌었다 — 조회 캐시에서 그 칸만 비운다(다른 청크의 주인은 그대로다). */
+    void chunkUnloaded(int chunkX, int chunkZ) { cacheCol[cacheSlot(chunkX, chunkZ, cacheBits)] = null; }
 
     private void clearChunkCache() { java.util.Arrays.fill(cacheCol, null); }
 
@@ -359,7 +374,12 @@ public final class RegionLevel extends ChunkLevel {
                     java.util.function.LongPredicate entitySectionTicking,
                     java.util.function.LongPredicate entityTicking, java.util.function.Predicate<Player> inRegion, Iterable<Player> regionPlayers, boolean frozen,
                     TickZoneSet zones) {
-        clearChunkCache();   // 틱 사이에 합치기·나누기가 있었을 수 있다
+        if (count >= LARGE_FROM && cacheBits == SMALL_BITS) {
+            cacheBits = LARGE_BITS;
+            cacheX = new int[1 << 2 * LARGE_BITS];
+            cacheZ = new int[1 << 2 * LARGE_BITS];
+            cacheCol = new ChunkColumn[1 << 2 * LARGE_BITS];
+        }   // 캐시는 틱을 넘겨 쓴다 — 합치기(absorbFrom)·나누기(splitInto)·빌림·청크 내리기가 저마다 비운다
         java.util.function.LongPredicate zoneFrozen = null;
         if (zones != null && zones.anyFrozen()) {   // 얼린 구역의 청크는 블록 틱 범위 밖처럼 — 예약은 남아 있다가 풀리면 돈다
             zoneFrozen = zones::frozenAt;

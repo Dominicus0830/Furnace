@@ -21,7 +21,6 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.FutureChain;
 import net.minecraft.world.entity.player.ProfilePublicKey;
 import org.bukkit.event.player.PlayerKickEvent;
-import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.internal.ChatInternals;
 import org.domi.furnace.api.internal.ChatSigning;
 import org.domi.furnace.api.internal.Internals;
@@ -103,7 +102,7 @@ public final class NmsChatSigning {
         }
     }
 
-    private static ChatInternals chat() { return Furnace.server().internals().chat(); }
+    private static ChatInternals chat() { return org.domi.furnace.compat.CompatInternals.get().chat(); }
 
     // ------------------------------------------------------------------ 칸(=> 줄)
 

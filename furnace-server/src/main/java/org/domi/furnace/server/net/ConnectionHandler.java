@@ -984,7 +984,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 detectSpam.run();
             });
         }
-        var chatBridge = core.plugins().internals().chat();
+        var chatBridge = core.plugins().internalsQuiet().chat();
         msg = msg.withUnsignedContent(chatBridge.decorate(p, msg.decoratedContent()));   // 채팅 꾸밈(Paper AsyncChatDecorateEvent 자리)
         var events = core.events();
         org.domi.furnace.api.event.player.ChatRenderer renderer = null;

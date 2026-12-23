@@ -10,6 +10,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.domi.furnace.api.concurrent.ThreadOwnershipException;
 import org.domi.furnace.api.world.BlockPos;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.CompatBlockData;
 import org.domi.furnace.compat.paper.CompatBlockStates;
@@ -198,7 +199,7 @@ public class CraftBlock implements Block {
 
     private int stateId() { return Compat.furnace().blockTypes().stateId(currentData()); }
 
-    private static org.domi.furnace.api.internal.BlockStateInternals states() { return org.domi.furnace.api.internal.Internals.get().blockStates(); }
+    private static org.domi.furnace.api.internal.BlockStateInternals states() { return CompatInternals.get().blockStates(); }
 
     private boolean flag(int bit) {
         int id = stateId();

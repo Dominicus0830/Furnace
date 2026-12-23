@@ -14,64 +14,50 @@ public final class BlockLightEngine extends LightEngine {
 
     @Override protected boolean isSky() { return false; }
 
-    private int emission(long pos, int state) {
-        int e = Math.max(LightTables.lightEmission(state), world.extraEmission(px(pos), py(pos), pz(pos)));
-        ChunkLight cl = world.light(px(pos) >> 4, pz(pos) >> 4);
-        return e > 0 && cl != null && cl.lightEnabled ? e : 0;
+    private int emission(ChunkLight cl, int x, int y, int z, int state) {
+        if (!cl.lightEnabled) return 0;
+        return Math.max(0, Math.max(LightTables.lightEmission(state), world.extraEmission(x, y, z)));
     }
 
     @Override
     protected void checkNode(long pos) {
-        if (storing(pos)) {
-            int state = stateAt(pos);
-            int em = emission(pos, state);
-            int stored = level(pos);
-            if (em < stored) {
-                setLevel(pos, 0);
-                enqueueDecrease(pos, decreaseAllDirections(stored));
-            } else {
-                enqueueDecrease(pos, CHECK_NODE);
-            }
-            if (em > 0) enqueueIncrease(pos, increaseLightFromEmission(em, LightTables.isEmptyShape(state)));
+        int x = px(pos), y = py(pos), z = pz(pos);
+        if (y < lightMinY || y >= lightMaxY) return;
+        ChunkLight cl = world.light(x >> 4, z >> 4);
+        if (cl == null) return;
+        int state = world.state(x, y, z);
+        int em = emission(cl, x, y, z, state);
+        int stored = ChunkLight.get(cl.block(cl.sectionIndex(y)), x, y, z);
+        if (em < stored) {
+            setLevel(cl, x, y, z, 0);
+            enqueueDecrease(pos, decreaseAllDirections(stored));
+        } else {
+            enqueueDecrease(pos, CHECK_NODE);
         }
-    }
-
-    @Override
-    protected void propagateIncrease(long pos, long flags, int level) {
-        Integer from = null;
-        for (int dir = 0; dir < 6; dir++) {
-            if (!shouldPropagateInDirection(flags, dir)) continue;
-            long np = offset(pos, dir);
-            if (!storing(np)) continue;
-            int nl = level(np);
-            if (level - 1 <= nl) continue;
-            int ns = stateAt(np);
-            int cand = level - opacity(ns);
-            if (cand <= nl) continue;
-            if (from == null) from = isFromEmptyShape(flags) ? 0 : stateAt(pos);
-            if (!shapeOccludes(from, ns, dir)) {
-                setLevel(np, cand);
-                if (cand > 1) enqueueIncrease(np, increaseSkipOneDirection(cand, LightTables.isEmptyShape(ns), dir ^ 1));
-            }
-        }
+        if (em > 0) enqueueIncrease(pos, increaseLightFromEmission(em, LightTables.isEmptyShape(state)));
     }
 
     @Override
     protected void propagateDecrease(long pos, long flags) {
         int lvl = fromLevel(flags);
+        int x = px(pos), y = py(pos), z = pz(pos), cx = x >> 4, cz = z >> 4;
+        ChunkLight home = world.light(cx, cz);
         for (int dir = 0; dir < 6; dir++) {
             if (!shouldPropagateInDirection(flags, dir)) continue;
-            long np = offset(pos, dir);
-            if (!storing(np)) {
-                decreaseBlocked(np);
+            int nx = x + DX[dir], ny = y + DY[dir], nz = z + DZ[dir];
+            if (ny < lightMinY || ny >= lightMaxY) continue;
+            ChunkLight cl = lightNear(home, cx, cz, nx, nz);
+            if (cl == null) {
+                world.decreaseBlocked(nx, ny, nz);
                 continue;
             }
-            int nl = level(np);
+            int nl = ChunkLight.get(cl.block(cl.sectionIndex(ny)), nx, ny, nz);
             if (nl == 0) continue;
+            long np = pack(nx, ny, nz);
             if (nl <= lvl - 1) {
-                int ns = stateAt(np);
-                int em = emission(np, ns);
-                setLevel(np, 0);
+                int ns = world.state(nx, ny, nz);
+                int em = emission(cl, nx, ny, nz, ns);
+                setLevel(cl, nx, ny, nz, 0);
                 if (em < nl) enqueueDecrease(np, decreaseSkipOneDirection(nl, dir ^ 1));
                 if (em > 0) enqueueIncrease(np, increaseLightFromEmission(em, LightTables.isEmptyShape(ns)));
             } else {

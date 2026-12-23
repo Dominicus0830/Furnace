@@ -21,7 +21,7 @@ import net.minecraft.server.players.StoredUserList;
 import net.minecraft.server.players.UserBanList;
 import net.minecraft.server.players.UserWhiteList;
 import org.domi.furnace.api.Furnace;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 플레이어 목록의 관리자·차단·IP 차단·허용 목록 필드 리다이렉트(2026-12-17, {@code PlayerList.ops·bans·ipBans·whitelist}).
@@ -99,7 +99,7 @@ public final class NmsStoredLists {
             b = BUILT.get(name);
             if (b != null && b.server() == server) return b.list();
             StoredUserList<?, ?> list = (StoredUserList<?, ?>) NmsBoundBehaviors.allocate(type);
-            File file = Internals.get().serverDirectory().resolve(name + ".json").toFile();
+            File file = CompatInternals.get().serverDirectory().resolve(name + ".json").toFile();
             set(list, "file", file);
             set(list, "map", new View(name, list));
             BUILT.put(name, new Built(server, list));
@@ -164,17 +164,17 @@ public final class NmsStoredLists {
         @Override
         public Object get(Object key) {
             if (!(key instanceof String k)) return null;
-            String json = Internals.get().storedUserEntry(name, k);
+            String json = CompatInternals.get().storedUserEntry(name, k);
             return json == null ? null : paper(json);
         }
 
         @Override
-        public boolean containsKey(Object key) { return key instanceof String k && Internals.get().storedUserEntry(name, k) != null; }
+        public boolean containsKey(Object key) { return key instanceof String k && CompatInternals.get().storedUserEntry(name, k) != null; }
 
         @Override
         public Object put(String key, Object value) {
             Object old = get(key);
-            Internals.get().putStoredUserEntry(name, key, json(value));
+            CompatInternals.get().putStoredUserEntry(name, key, json(value));
             return old;
         }
 
@@ -182,7 +182,7 @@ public final class NmsStoredLists {
         public Object remove(Object key) {
             if (!(key instanceof String k)) return null;
             Object old = get(k);
-            if (old != null) Internals.get().removeStoredUserEntry(name, k);
+            if (old != null) CompatInternals.get().removeStoredUserEntry(name, k);
             return old;
         }
 
@@ -190,7 +190,7 @@ public final class NmsStoredLists {
         @Override
         public void clear() {
             try {
-                Internals.get().reloadStoredUserList(name);
+                CompatInternals.get().reloadStoredUserList(name);
             } catch (java.io.IOException | RuntimeException e) {
                 // Paper load 가 이어서 같은 파일을 읽다 같은 까닭으로 던진다
             }
@@ -201,7 +201,7 @@ public final class NmsStoredLists {
             return new AbstractSet<>() {
                 @Override
                 public Iterator<Entry<String, Object>> iterator() {
-                    Map<String, String> snap = new LinkedHashMap<>(Internals.get().storedUserEntries(name));
+                    Map<String, String> snap = new LinkedHashMap<>(CompatInternals.get().storedUserEntries(name));
                     Iterator<Map.Entry<String, String>> it = snap.entrySet().iterator();
                     return new Iterator<>() {
                         String last;
@@ -219,19 +219,19 @@ public final class NmsStoredLists {
                         @Override
                         public void remove() {
                             if (last == null) throw new IllegalStateException();
-                            Internals.get().removeStoredUserEntry(name, last);
+                            CompatInternals.get().removeStoredUserEntry(name, last);
                             last = null;
                         }
                     };
                 }
 
                 @Override
-                public int size() { return Internals.get().storedUserEntries(name).size(); }
+                public int size() { return CompatInternals.get().storedUserEntries(name).size(); }
             };
         }
 
         @Override
-        public int size() { return Internals.get().storedUserEntries(name).size(); }
+        public int size() { return CompatInternals.get().storedUserEntries(name).size(); }
     }
 
     private static RuntimeException rethrow(Throwable t) {

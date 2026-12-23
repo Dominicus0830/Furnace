@@ -68,13 +68,11 @@ public abstract class LightEngine {
 
     public static int pz(long p) { return (int) (p << 26 >> 38); }
 
-    static long offset(long p, int dir) { return pack(px(p) + DX[dir], py(p) + DY[dir], pz(p) + DZ[dir]); }
-
     // ------------------------------------------------------------------ 상태
 
     protected final LightWorld world;
-    /** 검사할 칸(넣은 순서 유지, 중복 없음 — 옛 LinkedHashSet<Long> 과 같은 순서, 박싱 없음). */
-    private final LongLinkedSet checks = new LongLinkedSet();
+    /** 검사할 칸(넣은 순서 유지, 중복 없음). */
+    private final PosLinkedSet checks = new PosLinkedSet();
     protected final LongQueue increase = new LongQueue(), decrease = new LongQueue();
 
     /** 이 세계 청크의 빛 틀이 담는 블록 y 범위 [lightMinY, lightMaxY)와 원천 없음 값({@link ChunkLight#noBlocker}). */
@@ -88,19 +86,6 @@ public abstract class LightEngine {
         this.noBlocker = lightMinY + 15;
     }
 
-    /** 그 칸의 블록 상태(안 올라온 청크는 기반암). */
-    protected int stateAt(long pos) {
-        int x = px(pos), y = py(pos), z = pz(pos);
-        ChunkLight cl = world.light(x >> 4, z >> 4);
-        return cl == null ? world.unloadedState() : world.state(x, y, z);
-    }
-
-    /** 그 칸이 빛을 저장하는 섹션에 있는가(올라온 청크이고 높이가 범위 안). */
-    protected boolean storing(long pos) {
-        int y = py(pos);
-        return y >= lightMinY && y < lightMaxY && world.light(px(pos) >> 4, pz(pos) >> 4) != null;
-    }
-
     /** 이 엔진의 층(읽기용 — 공유 상수일 수 있다). */
     protected abstract byte[] layer(ChunkLight cl, int section);
 
@@ -109,27 +94,10 @@ public abstract class LightEngine {
 
     protected abstract boolean isSky();
 
-    protected int level(long pos) {
-        int x = px(pos), y = py(pos), z = pz(pos);
-        ChunkLight cl = world.light(x >> 4, z >> 4);
-        return ChunkLight.get(layer(cl, cl.sectionIndex(y)), x, y, z);
-    }
-
-    protected void setLevel(long pos, int v) {
-        int x = px(pos), y = py(pos), z = pz(pos);
-        ChunkLight cl = world.light(x >> 4, z >> 4);
+    /** 그 칸(청크 빛 cl)의 밝기를 쓰고 바뀐 것을 알린다. */
+    protected final void setLevel(ChunkLight cl, int x, int y, int z, int v) {
         ChunkLight.set(writableLayer(cl, cl.sectionIndex(y)), x, y, z, v);
         world.lightChanged(x, y, z, isSky());
-    }
-
-    /**
-     * 감소 전파가 안 올라온 청크 칸에서 멈췄다 — 그 청크의 디스크 빛에는 지금 지운 빛이 남아 있을 수 있다(바닐라는 이웃이 늘 올라와 있어
-     * 이런 일이 없다). 세계에 알려 그 청크를 다음에 올릴 때 저장 빛을 믿지 않게 한다. 높이 밖이면 아무것도 안 한다.
-     */
-    protected void decreaseBlocked(long np) {
-        int y = py(np);
-        if (y < lightMinY || y >= lightMaxY) return;
-        world.decreaseBlocked(px(np), y, pz(np));
     }
 
     protected static int opacity(int state) { return Math.max(1, LightTables.lightBlock(state)); }
@@ -179,14 +147,7 @@ public abstract class LightEngine {
             n++;
         }
         while (!increase.isEmpty()) {
-            long pos = increase.dequeue(), flags = increase.dequeue();
-            int stored = level(pos);
-            int lvl = fromLevel(flags);
-            if (isIncreaseFromEmission(flags) && stored < lvl) {
-                setLevel(pos, lvl);
-                stored = lvl;
-            }
-            if (stored == lvl) propagateIncrease(pos, flags, stored);
+            propagateIncrease(increase.dequeue(), increase.dequeue());
             n++;
         }
         return n;
@@ -237,7 +198,43 @@ public abstract class LightEngine {
 
     protected abstract void checkNode(long pos);
 
-    protected abstract void propagateIncrease(long pos, long flags, int level);
+    // 전파는 칸마다 이웃 여섯을 보는데 그 이웃은 거의 늘 같은 청크다 — 청크 빛은 자기 칸 것을 한 번만 찾고 청크를 넘을 때만 다시 찾는다.
+
+    /** 이웃 칸 (nx, nz) 의 청크 빛: 자기 칸의 청크(home = cx, cz)와 같으면 다시 찾지 않는다. 안 올라왔으면 null. */
+    protected final ChunkLight lightNear(ChunkLight home, int cx, int cz, int nx, int nz) {
+        int ncx = nx >> 4, ncz = nz >> 4;
+        return ncx == cx && ncz == cz ? home : world.light(ncx, ncz);
+    }
+
+    /** 블록빛·하늘빛 공통(두 바닐라 엔진의 propagateIncrease 가 같다): 저장된 밝기가 대기열에 넣은 때와 같을 때만 번진다. */
+    private void propagateIncrease(long pos, long flags) {
+        int x = px(pos), y = py(pos), z = pz(pos), cx = x >> 4, cz = z >> 4;
+        ChunkLight home = world.light(cx, cz);
+        int stored = ChunkLight.get(layer(home, home.sectionIndex(y)), x, y, z), level = fromLevel(flags);
+        if (isIncreaseFromEmission(flags) && stored < level) {
+            setLevel(home, x, y, z, level);
+            stored = level;
+        }
+        if (stored != level) return;
+        int from = -1;
+        for (int dir = 0; dir < 6; dir++) {
+            if (!shouldPropagateInDirection(flags, dir)) continue;
+            int nx = x + DX[dir], ny = y + DY[dir], nz = z + DZ[dir];
+            if (ny < lightMinY || ny >= lightMaxY) continue;
+            ChunkLight cl = lightNear(home, cx, cz, nx, nz);
+            if (cl == null) continue;
+            int nl = ChunkLight.get(layer(cl, cl.sectionIndex(ny)), nx, ny, nz);
+            if (level - 1 <= nl) continue;
+            int ns = world.state(nx, ny, nz);
+            int cand = level - opacity(ns);
+            if (cand <= nl) continue;
+            if (from < 0) from = isFromEmptyShape(flags) ? 0 : world.state(x, y, z);
+            if (!shapeOccludes(from, ns, dir)) {
+                setLevel(cl, nx, ny, nz, cand);
+                if (cand > 1) enqueueIncrease(pack(nx, ny, nz), increaseSkipOneDirection(cand, LightTables.isEmptyShape(ns), dir ^ 1));
+            }
+        }
+    }
 
     protected abstract void propagateDecrease(long pos, long flags);
 
@@ -268,15 +265,26 @@ public abstract class LightEngine {
         }
     }
 
-    /** 넣은 순서를 지키는 long 집합(중복 무시). 열린 주소 해시 + 순서 배열. */
-    static final class LongLinkedSet {
-        private static final long EMPTY = Long.MIN_VALUE;   // 빈 칸 표시. 이 값 자체도 키가 될 수 있어(x = -2^25) hasEmptyKey 로 따로 센다
-        private long[] table = newTable(64);
+    /**
+     * 넣은 순서를 지키는 칸 좌표({@link #pack}) 집합(중복 무시): 순서 배열 + 구역(16³)마다 비트판. 한꺼번에 바뀌는 칸은 거의 늘 방금 넣은 칸과 같은
+     * 구역이라 마지막 구역의 비트만 본다 — 칸마다 큰 해시표의 흩어진 자리를 읽으면 수십만 칸에서 캐시 빗나감이 블록 쓰기보다 비싸다.
+     */
+    static final class PosLinkedSet {
+        private static final long LOCAL = 15L << 38 | 15L << 12 | 15L;
+        private static final long EMPTY = -1L;   // 구역 키는 LOCAL 비트가 늘 0 이라 겹치지 않는다
+        private static final int KEEP = 64;   // 비운 뒤에도 남겨 다시 쓰는 비트판 수
+
+        private long[] keys = newKeys(16);
+        private long[][] bits = new long[16][];
+        private int sections;
+        private long lastKey = EMPTY;
+        private long[] lastBits;
+        private final long[][] spare = new long[KEEP][];
+        private int spares;
         private long[] order = new long[64];
         private int size;
-        private boolean hasEmptyKey;
 
-        private static long[] newTable(int n) {
+        private static long[] newKeys(int n) {
             long[] t = new long[n];
             java.util.Arrays.fill(t, EMPTY);
             return t;
@@ -293,36 +301,45 @@ public abstract class LightEngine {
 
         /** 새로 넣었으면 true. */
         boolean add(long k) {
-            if (k == EMPTY) {
-                if (hasEmptyKey) return false;
-                hasEmptyKey = true;
-            } else {
-                int mask = table.length - 1;
-                int i = mix(k) & mask;
-                long t;
-                while ((t = table[i]) != EMPTY) {
-                    if (t == k) return false;
-                    i = i + 1 & mask;
-                }
-                table[i] = k;
-            }
+            long key = k & ~LOCAL;
+            long[] b = key == lastKey ? lastBits : section(key);
+            int local = (int) (k >> 38 & 15) << 8 | (int) (k >> 12 & 15) << 4 | (int) k & 15;
+            long bit = 1L << local;
+            if ((b[local >> 6] & bit) != 0) return false;
+            b[local >> 6] |= bit;
             if (size == order.length) order = java.util.Arrays.copyOf(order, size * 2);
             order[size++] = k;
-            if (size * 2 > table.length) rehash();
             return true;
         }
 
-        private void rehash() {
-            long[] t = newTable(table.length * 2);
-            int mask = t.length - 1;
-            for (int n = 0; n < size; n++) {
-                long k = order[n];
-                if (k == EMPTY) continue;
-                int i = mix(k) & mask;
-                while (t[i] != EMPTY) i = i + 1 & mask;
-                t[i] = k;
+        private long[] section(long key) {
+            int mask = keys.length - 1, i = mix(key) & mask;
+            while (keys[i] != EMPTY && keys[i] != key) i = i + 1 & mask;
+            if (keys[i] == EMPTY) {
+                keys[i] = key;
+                bits[i] = spares > 0 ? spare[--spares] : new long[64];
+                lastBits = bits[i];
+                if (++sections * 2 > keys.length) rehash();
+            } else {
+                lastBits = bits[i];
             }
-            table = t;
+            lastKey = key;
+            return lastBits;
+        }
+
+        private void rehash() {
+            long[] ok = keys;
+            long[][] ob = bits;
+            int n = ok.length * 2, mask = n - 1;
+            keys = newKeys(n);
+            bits = new long[n][];
+            for (int j = 0; j < ok.length; j++) {
+                if (ok[j] == EMPTY) continue;
+                int i = mix(ok[j]) & mask;
+                while (keys[i] != EMPTY) i = i + 1 & mask;
+                keys[i] = ok[j];
+                bits[i] = ob[j];
+            }
         }
 
         /** 넣은 순서대로 본다(비우지 않는다). */
@@ -330,17 +347,26 @@ public abstract class LightEngine {
             for (int n = 0; n < size; n++) c.accept(order[n]);
         }
 
-        /** 넣은 순서대로 꺼내고 비운다. 큰 표는 줄여 둔다. */
+        /** 넣은 순서대로 꺼내고 비운다. 커진 배열은 돌려놓는다. */
         long[] drain() {
             long[] out = java.util.Arrays.copyOf(order, size);
-            if (table.length > 4096) {
-                table = newTable(64);
-                order = new long[64];
-            } else {
-                java.util.Arrays.fill(table, EMPTY);
+            for (int i = 0; i < keys.length && spares < KEEP; i++) {
+                if (bits[i] == null) continue;
+                java.util.Arrays.fill(bits[i], 0L);
+                spare[spares++] = bits[i];
             }
+            if (keys.length > 128) {
+                keys = newKeys(16);
+                bits = new long[16][];
+            } else {
+                java.util.Arrays.fill(keys, EMPTY);
+                java.util.Arrays.fill(bits, null);
+            }
+            if (order.length > 4096) order = new long[64];
+            sections = 0;
             size = 0;
-            hasEmptyKey = false;
+            lastKey = EMPTY;
+            lastBits = null;
             return out;
         }
     }

@@ -79,7 +79,18 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public PathNavigation heldNavigation(String field) { throw new IllegalArgumentException(type().name() + " holds no navigation " + field); }
 
     /** 바닐라 {@code navigation} 대입: 몹이 쥔 길찾기 하나로 바꾼다. */
-    public void useNavigation(String field) { navigation = heldNavigation(field); }
+    public void useNavigation(String field) { switchNavigation(heldNavigation(field)); }
+
+    /** 쓰는 길찾기를 바꾼다. */
+    protected final void switchNavigation(PathNavigation to) {
+        navigation = to;
+        pathChanged();
+    }
+
+    /** 이 몹 길찾기의 길이 바뀌었거나 다시 찾기 대상이 됐다 — 저장소가 모아 둔 범위({@link PathNavigation#recomputeReach})를 버리게 한다. */
+    public final void pathChanged() {
+        if (store != null) store.pathsChanged();
+    }
 
     public PathNavigation getNavigation() { return getControlledVehicle() instanceof Mob m ? m.getNavigation() : navigation; }
 

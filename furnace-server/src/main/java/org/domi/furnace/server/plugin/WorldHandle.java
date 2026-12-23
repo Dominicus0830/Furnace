@@ -145,13 +145,15 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return RegionFuture.wrap(f != null ? f : CompletableFuture.completedFuture(false));
     }
 
-    /** 소유 스레드에서: 그 칸을 state 로 바꾸고 방송한다(청크가 없거나 높이 밖이면 false). */
+    /**
+     * 소유 스레드에서: 그 칸을 state 로 바꾼다(청크가 없거나 높이 밖이면 false). 클라이언트에는 바닐라·Paper 처럼 틱 끝에 구역별로 묶어 보낸다 —
+     * 여기서 바로 보내면 칸마다 패킷이 하나씩 나간다.
+     */
     private boolean placeOwned(Region r, BlockPos pos, int state) {
-        if (!inHeight(pos.y()) || !r.chunkLoaded(new ChunkPos(pos.chunkX(), pos.chunkZ()))) return false;
+        if (!inHeight(pos.y())) return false;
         var level = r.level();
-        boolean ok = level.setBlock(new Pos(pos.x(), pos.y(), pos.z()), state, 11);
-        level.broadcastChanges();
-        return ok;
+        Pos p = new Pos(pos.x(), pos.y(), pos.z());
+        return level.hasChunkAt(p) && level.setBlock(p, state, 11);
     }
 
     // ------------------------------------------------------------------ 빠른 블록 쓰기(E7)
@@ -982,7 +984,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         org.domi.furnace.server.entity.Entity srcEntity = null;
         org.domi.furnace.server.entity.Player srcPlayer = null;
         if (source != null) {
-            Object internal = host.internals().entityNow(source, Object.class);
+            Object internal = host.internalsQuiet().entityNow(source, Object.class);
             if (internal instanceof org.domi.furnace.server.entity.Player p) srcPlayer = p;
             else srcEntity = (org.domi.furnace.server.entity.Entity) internal;
         }
@@ -1004,7 +1006,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         org.domi.furnace.server.entity.Entity srcEntity = null;
         org.domi.furnace.server.entity.Player srcPlayer = null;
         if (spec.source() != null) {
-            Object internal = host.internals().entityNow(spec.source(), Object.class);
+            Object internal = host.internalsQuiet().entityNow(spec.source(), Object.class);
             if (internal instanceof org.domi.furnace.server.entity.Player p) srcPlayer = p;
             else srcEntity = (org.domi.furnace.server.entity.Entity) internal;
         }
@@ -1081,7 +1083,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public java.util.Optional<org.domi.furnace.api.world.EntityRayHit> targetEntityNow(Entity viewer, int maxDistance) {
         if (maxDistance < 1 || maxDistance > 120) throw new IllegalArgumentException("maxDistance must be between 1-120");
-        Object internal = host.internals().entityNow(viewer, Object.class);
+        Object internal = host.internalsQuiet().entityNow(viewer, Object.class);
         if (!(internal instanceof org.domi.furnace.server.entity.Targetable self)) return java.util.Optional.empty();
         double[] dir;
         if (internal instanceof org.domi.furnace.server.entity.Player p) dir = org.domi.furnace.server.block.Clip.viewVector(p.pitch(), p.yaw());
@@ -2469,7 +2471,6 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             if (behavior instanceof org.domi.furnace.server.block.types.IceBlock ice) ice.afterDestroy(level, p, nms);
             else if (behavior instanceof org.domi.furnace.server.block.types.TurtleEggBlock egg) egg.decreaseEggs(level, p, state);
         }
-        level.broadcastChanges();
         return destroyed && result;
     }
 

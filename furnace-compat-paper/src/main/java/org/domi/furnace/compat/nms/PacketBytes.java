@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.api.internal.PacketCodecInternals;
 import org.domi.furnace.api.packet.PacketDirection;
 import org.domi.furnace.api.packet.PacketType;
@@ -75,5 +75,5 @@ final class PacketBytes {
         return new RegistryFriendlyByteBuf(b, net.minecraft.server.MinecraftServer.getServer().registryAccess());
     }
 
-    private static PacketCodecInternals codec() { return Internals.get().packetCodec(); }
+    private static PacketCodecInternals codec() { return CompatInternals.get().packetCodec(); }
 }

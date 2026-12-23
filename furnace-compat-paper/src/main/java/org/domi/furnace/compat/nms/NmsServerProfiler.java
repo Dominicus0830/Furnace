@@ -3,7 +3,6 @@ package org.domi.furnace.compat.nms;
 import net.minecraft.util.profiling.EmptyProfileResults;
 import net.minecraft.util.profiling.ProfileResults;
 import net.minecraft.util.profiling.ResultField;
-import org.domi.furnace.api.internal.Internals;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,6 +13,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import org.domi.furnace.compat.CompatInternals;
 
 /** {@code MinecraftServer} 의 프로파일러 메서드를 서버의 {@code /debug}·{@code /perf} 기록기로 잇는다. */
 public final class NmsServerProfiler {
@@ -21,12 +21,12 @@ public final class NmsServerProfiler {
     private NmsServerProfiler() {}
 
     public static ProfileResults stopTimeProfiler() {
-        long[] r = Internals.get().stopTimeProfiler();
+        long[] r = CompatInternals.get().stopTimeProfiler();
         return r == null ? EmptyProfileResults.EMPTY : new Results(r[0], (int) r[1]);
     }
 
     public static void startRecording(Consumer<ProfileResults> stopped, Consumer<Path> finished) {
-        Internals.get().startRecordingMetrics(
+        CompatInternals.get().startRecordingMetrics(
                 r -> stopped.accept(r[0] == 0 && r[1] == 0 ? EmptyProfileResults.EMPTY : new Results((long) (r[0] * 1.0E9), (int) r[1])),
                 zip -> finished.accept(unpack(zip)));
     }
