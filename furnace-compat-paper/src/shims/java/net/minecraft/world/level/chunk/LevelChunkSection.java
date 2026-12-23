@@ -364,18 +364,22 @@ class LevelChunkSection {
     }
 
     /** 바닐라 직렬화. 붙은 보기는 개수·블록·바이옴을 한 판에서(주인 스레드면 서버 섹션의 바닐라 nonEmptyBlockCount, 그 밖은 공개 스냅샷 하나와 필드). */
-    public void write(FriendlyByteBuf buf) {
+    public void write(FriendlyByteBuf buf) { write(buf, null, 0); }
+
+    /** Paper: 블록 컨테이너만 자리표를 채운다(바이옴은 안 채운다). */
+    public void write(FriendlyByteBuf buf, com.destroystokyo.paper.antixray.ChunkPacketInfo<BlockState> info, int section) {
         ChunkAccess c = liveChunk();
         if (c != null && biomes instanceof PalettedContainer<?> pb && pb.furnaceLiveNow() && furnaceOwnsBiomeSource(pb)) {
             boolean owner = c.furnaceOwner();
             int[][] d = c.furnaceSectionData(furnaceIndex);
             buf.writeShort(owner ? d[0][0] : nonEmptyBlockCount);
-            PalettedContainer.furnaceFromIds(Block.BLOCK_STATE_REGISTRY, PalettedContainer.Strategy.SECTION_STATES, d[1]).write(buf);
+            PalettedContainer<BlockState> blocks = PalettedContainer.furnaceFromIds(Block.BLOCK_STATE_REGISTRY, PalettedContainer.Strategy.SECTION_STATES, d[1]);
+            blocks.write(buf, info, section);
             PalettedContainer.furnaceFromIds(NmsChunks.BIOME_IDS, PalettedContainer.Strategy.SECTION_BIOMES, d[2]).write(buf);
             return;
         }
         buf.writeShort(nonEmptyBlockCount);
-        states.write(buf);
+        states.write(buf, info, section);
         biomes.write(buf);
     }
 

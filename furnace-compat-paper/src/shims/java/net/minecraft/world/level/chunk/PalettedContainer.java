@@ -613,6 +613,26 @@ class PalettedContainer {
         for (int i = 0; i < target.length; i++) target[i] = buf.readLong();
     }
 
+    /** Paper: 쓰면서 자리표를 채운다(2026-12-23). */
+    public void write(FriendlyByteBuf buf, com.destroystokyo.paper.antixray.ChunkPacketInfo<T> info, int section) {
+        if (info == null) {
+            write(buf);
+            return;
+        }
+        FurnaceSource src = liveSource();
+        if (src != null) {
+            furnaceMaterialize(src).write(buf, info, section);
+        } else {
+            acquire();
+            try {
+                data.write(buf, info, section);
+            } finally {
+                release();
+            }
+        }
+        info.setPresetValues(section, presetValues);
+    }
+
     @Override
     public void write(FriendlyByteBuf buf) {
         FurnaceSource src = liveSource();
@@ -857,6 +877,18 @@ class PalettedContainer {
         public void write(FriendlyByteBuf buf) {
             buf.writeByte(storage.getBits());
             palette.write(buf);
+            buf.writeLongArray(storage.getRaw());
+        }
+
+        /** Paper: 자료 배열(long)이 시작하는 버퍼 자리를 자리표에 적는다. */
+        public void write(FriendlyByteBuf buf, com.destroystokyo.paper.antixray.ChunkPacketInfo<T> info, int section) {
+            buf.writeByte(storage.getBits());
+            palette.write(buf);
+            if (info != null) {
+                info.setBits(section, configuration.bits());
+                info.setPalette(section, palette);
+                info.setIndex(section, buf.writerIndex() + FriendlyByteBuf.getVarIntSize(storage.getRaw().length));
+            }
             buf.writeLongArray(storage.getRaw());
         }
 
