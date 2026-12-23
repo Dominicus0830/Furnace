@@ -4815,6 +4815,7 @@ F	net/minecraft/world/level/block/CropBlock	AGE	Lnet/minecraft/world/level/block
 F	net/minecraft/world/level/block/CropBlock	MAX_AGE	I	25	-
 C	net/minecraft/world/level/block/CrossCollisionBlock	1057	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/CrossCollisionBlock	PROPERTY_BY_DIRECTION	Ljava/util/Map;	28	Ljava/util/Map<Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/properties/BooleanProperty;>;
+F	net/minecraft/world/level/block/CrossCollisionBlock	stateToIndex	Lit/unimi/dsi/fastutil/objects/Object2IntMap;	18	Lit/unimi/dsi/fastutil/objects/Object2IntMap<Lnet/minecraft/world/level/block/state/BlockState;>;
 C	net/minecraft/world/level/block/CryingObsidianBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DaylightDetectorBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DeadBushBlock	33	net/minecraft/world/level/block/BushBlock	-	-	-	paper-server-1.21.1
@@ -4909,6 +4910,7 @@ C	net/minecraft/world/level/block/LightBlock	33	net/minecraft/world/level/block/
 C	net/minecraft/world/level/block/LightningRodBlock	33	net/minecraft/world/level/block/RodBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/LiquidBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/BucketPickup	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/LiquidBlock	fluid	Lnet/minecraft/world/level/material/FlowingFluid;	20	-
+F	net/minecraft/world/level/block/LiquidBlock	stateCache	Ljava/util/List;	18	Ljava/util/List<Lnet/minecraft/world/level/material/FluidState;>;
 C	net/minecraft/world/level/block/LiquidBlockContainer	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/LoomBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MagmaBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1

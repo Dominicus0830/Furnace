@@ -41,6 +41,7 @@ class net.minecraft.world.level.block.FlowerPotBlock
 class net.minecraft.world.level.block.DispenserBlock
   DISPENSER_REGISTRY = org.domi.furnace.compat.nms.NmsDispenserRegistry.create()   # 아이템 → 발사기 동작: 플러그인 put 은 서버 발사기에 후크로, get 은 서버 동작 감싸개(12-20)
 class net.minecraft.world.level.block.LiquidBlock
+  stateCache:Ljava/util/List; => NmsBlockFields.liquidStates pure
   fluid:Lnet/minecraft/world/level/material/FlowingFluid; => NmsBlockFields.fluid pure
 class net.minecraft.world.level.block.GrowingPlantBlock
   growthDirection:Lnet/minecraft/core/Direction; => NmsBlockFields.growthDirection pure
@@ -113,6 +114,7 @@ class net.minecraft.world.level.block.ChorusFlowerBlock
 class net.minecraft.world.level.block.BrushableBlock
   turnsInto:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.turnsInto pure
 class net.minecraft.world.level.block.CrossCollisionBlock
+  stateToIndex:Lit/unimi/dsi/fastutil/objects/Object2IntMap; => NmsBlockFields.crossIndexes pure
   PROPERTY_BY_DIRECTION = org.domi.furnace.compat.nms.NmsBlockFields.horizontalProperties()
 class net.minecraft.world.level.block.StairBlock
   base:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.stairBase pure
