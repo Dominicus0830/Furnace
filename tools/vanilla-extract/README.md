@@ -20,7 +20,7 @@
 - 캐시 기본 위치 `~/.cache/furnace-vanilla-extract`(환경변수 `FURNACE_VANILLA_CACHE` 로 바꿈). 판마다 `server.jar`(sha1 확인), `server_mappings.txt`, 이름 푼 jar, 바닐라 데이터 생성기 출력(`generated/`)이 쌓이고, 입력이 같으면 다시 만들지 않는다.
 - 내려받기는 `piston-meta.mojang.com` 에서 한다(version_manifest_v2 → 판 version.json → 서버 jar·대응표). 오프라인이면 `-PserverJar` 와 `-Pmappings` 로 파일을 직접 준다.
 - 26.x 는 Java 25 가 필요하다고 알려져 있으므로(가정) `-PjavaHome=<JDK 25 위치>` 를 준다. 도구마다 새 JVM 으로 돈다.
-- 파이썬 도구는 `python3`(또는 `python`, `py`)가 PATH 에 있어야 한다(`--python` 으로 지정).
+- 옛 도구 비교(`Legacy`)의 일부만 `python3` 가 필요하다(`--python` 으로 지정).
 
 ## 구성
 
@@ -29,14 +29,13 @@
 | `Preparer` | version.json → jar·대응표 내려받기 → `ServerBundle`(번들러 풀기) → `JarRemapper`(이름 풀기) → 바닐라 데이터 생성기(`net.minecraft.data.Main --all`) |
 | `MojangMappings`·`ClassHierarchy`·`JarRemapper` | ProGuard 형식 대응표 읽기, 하위 클래스 이름으로 부른 멤버를 부모에서 찾기, ASM 으로 클래스·필드·메서드(람다 invokedynamic 포함) 이름 풀기, 서명 파일 제거 |
 | `Tools` | 도구 목록: 소스, 결과 저장소 경로(`{mc}`·`{protocol}` 자리), 인자 틀 |
-| `Runner` | Java 도구 소스를 도구마다 컴파일(`javac`)하고 도구마다 새 JVM 으로 실행(실패는 도구별로 기록), 파이썬 도구 실행, `.gz` 묶기 |
+| `Runner` | Java 도구 소스를 도구마다 컴파일(`javac`)하고 도구마다 새 JVM 으로 실행(실패는 도구별로 기록), `.gz` 묶기 |
 | `Verifier` | 새 결과와 커밋된 파일을 견줌(`.gz` 는 푼 내용, `soundtypes` 는 소리 내용) |
 | `Legacy`·`PortCheck` | 옛(난독화 이름) 도구를 git 기록에서 꺼내 같은 jar 에 돌려 전후 비교, 옛 바이트코드를 이름 풀어 새 도구와 호출 단위로 견줌 |
 | `src/main/resources/exporters/furnacetools/` | **Mojang 이름으로 쓴 도구 소스**(`Vanilla.java` 가 부트스트랩·판 이름·저장소 위치를 한곳에서 줌) |
 | `scripts/compare-without-column.py` | 열 하나만 빼고 두 결과를 견준다(`block-attrs` destroy 열 차이 확인용, user-todo 참고) |
-| `src/main/resources/python/` | 데이터 생성기 JSON 을 읽는 파이썬 도구(`<판>` 을 마지막 인자로 받음) |
 
-도구 목록(28개, `--list`): Java 22개 — 블록 10(`block-attrs`·`block-hardness`·`block-light`·`block-props`·`block-shapes`·`block-transforms`·`block-sound-types`·`map-colors`·`note-instruments`·`pathfindable`), 아이템 5(`item-props`·`item-blocks`·`item-default-attributes`·`craft-remainders`·`stew-effects`), 프로토콜 1(`protocol-ids`), 호환 1(`kind-classes` — 블록·아이템 종류 → 바닐라 클래스, shim 생성기 T-231 이 읽는다), 시험 정답표 4(`context-collision-shapes`·`section-oracle`·`raw-write-oracle`·`palette-oracle`), 시험 벡터 1(`shape-vectors`, 재료를 따로 받아 전체 실행에 안 들어감) / 파이썬 6개 — `tags`·`builtin-registries`·`block-tags`·`item-components`·`block-definitions`·`damage-types`.
+도구 목록(`--list`): 블록 10(`block-attrs`·`block-hardness`·`block-light`·`block-props`·`block-shapes`·`block-transforms`·`block-sound-types`·`map-colors`·`note-instruments`·`pathfindable`), 아이템 5(`item-props`·`item-blocks`·`item-default-attributes`·`craft-remainders`·`stew-effects`), 프로토콜 1(`protocol-ids`), 호환 1(`kind-classes` — 블록·아이템 종류 → 바닐라 클래스, shim 생성기 T-231 이 읽는다), 시험 정답표 4(`context-collision-shapes`·`section-oracle`·`raw-write-oracle`·`palette-oracle`), 시험 벡터 1(`shape-vectors`, 재료를 따로 받아 전체 실행에 안 들어감) / 데이터 생성기 출력을 바꾸는 6개(`ExportReports`) — `tags`·`builtin-registries`·`block-tags`·`item-components`·`block-definitions`·`damage-types` / 이름·번호 표 묶음 `tables`(`ExportTables`).
 
 ## 서명표 (T-227)
 

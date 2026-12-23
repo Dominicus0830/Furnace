@@ -28,7 +28,7 @@ public final class Main {
         }
         if (o.list) {
             for (Tool t : Tools.all().values()) {
-                System.out.printf("%-26s %-6s %s%s%n", t.id(), t.kind() == Tool.Kind.JAVA ? "java" : "python", t.what(), t.byDefault() ? "" : "  (전체 실행에 안 들어감)");
+                System.out.printf("%-26s %s%s%n", t.id(), t.what(), t.byDefault() ? "" : "  (전체 실행에 안 들어감)");
             }
             return;
         }
@@ -178,13 +178,15 @@ public final class Main {
     static boolean baselineable(Tool t, Options o) {
         if (t.id().equals("block-sound-types") || t.id().equals("protocol-ids")) return true;
         if (t.id().equals("shape-vectors")) return !o.toolArgs.getOrDefault("shape-vectors", List.of()).isEmpty();
-        return t.kind() == Tool.Kind.JAVA && t.byDefault();
+        // 옛(난독화 이름) 도구가 없던 것은 견줄 기준이 없다
+        if (t.entry().equals("furnacetools.ExportReports") || t.entry().equals("furnacetools.ExportTables")) return false;
+        return t.byDefault();
     }
 
     /** 모든 Java 도구(기본 선택 여부와 무관). 포팅 점검·증명 모드에서 컴파일 대상이다. */
     static List<Tool> javaTools() {
         List<Tool> res = new ArrayList<>();
-        for (Tool t : Tools.all().values()) if (t.kind() == Tool.Kind.JAVA) res.add(t);
+        res.addAll(Tools.all().values());
         return res;
     }
 
