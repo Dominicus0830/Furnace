@@ -218,7 +218,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public org.bukkit.ChunkSnapshot getEmptyChunkSnapshot(int x, int z, boolean includeBiome, boolean includeBiomeTempRain) {
         var cap = handle.emptyChunkCapture(x, z, includeBiome || includeBiomeTempRain);
-        return new CraftChunkSnapshot(x, z, getName(), cap, true, includeBiome, includeBiomeTempRain, getFullTime());
+        return new CraftChunkSnapshot(x, z, getName(), org.domi.furnace.compat.paper.SnapshotCells.of(cap), true, includeBiome, includeBiomeTempRain, getFullTime());
     }
 
     @Override

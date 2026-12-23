@@ -347,6 +347,13 @@ public final class Region {
         return col.publishReadView(cx, cz);
     }
 
+    /** 이 region 스레드에서: 그 청크의 지금 내용 사본(공개하지 않는다). 로드돼 있지 않으면 null. */
+    public ChunkReadView captureNow(int cx, int cz) {
+        world.assertOwns(this);
+        ChunkColumn col = ownedChunk(cx, cz);
+        return col == null ? null : col.buildReadView(cx, cz);
+    }
+
     /**
      * 이 region 스레드에서(틱 중): done 이 참이 될 때까지, 작업 큐에서 전역(명령) 스레드가 보낸 작업만 골라 돌리며 기다린다.
      * 명령 블록이 바닐라처럼 명령을 그 자리에서 끝내게 하는 길 — 명령이 이 region 의 칸·엔티티를 만지는 왕복이 기다리는 동안 처리된다.

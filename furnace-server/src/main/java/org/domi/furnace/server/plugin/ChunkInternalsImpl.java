@@ -840,6 +840,15 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public ChunkCells chunkCellsNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        WorldHandle h = handle(world);
+        var view = h.captureViewNow(chunkX, chunkZ, "chunkCellsNow(" + chunkX + "," + chunkZ + ")");
+        if (view == null) return null;
+        var dim = h.handle().dimensionType();
+        return new ChunkCells(view, dim.minY(), dim.maxY() - dim.minY(), dim.hasSkyLight(), h.biomeNames());
+    }
+
+    @Override
     public ChunkView publishChunkViewNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
         Region r = ownedLoaded(world, chunkX, chunkZ, "publishing a chunk");
         return r == null ? null : r.publishReadViewNow(chunkX, chunkZ);

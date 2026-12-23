@@ -69,3 +69,27 @@ API → 서버 쪽은 같은 아이템이라도 넣을 때마다·견줄 때마�
 | `World#getEntities` | 6,170 · 3,670 | 3,544 · 4,267 | 12.2KB → 6.6KB |
 | `Entity#getNearbyEntities` | 2,557 · 4,245 | 1,946 · 1,879 | 7.6KB → 4.7KB |
 | `getNearbyPlayers` | 4,584 · 6,541 | 3,760 · 3,746 | 13.2KB → 7.7KB |
+
+## 4. 글 보내기, 청크 사본, 이름 읽기
+
+- Adventure 글을 서버 글로 옮길 때 JSON 으로 적었다가 다시 읽었다 → `AdventureTexts` 가 글자·번역 키 마디를 바로 옮긴다. 점수·선택자·NBT·아이템 호버와 플러그인이 만든
+  Component 구현은 그 마디째 전처럼 JSON 을 거친다. **결과가 JSON 길과 같아야 한다**: 바꾸면 `AdventureTextsTest`(무작위 글 2만 개)를 돌린다.
+  글 호버의 내용이 `{`·`[`·`"` 로 시작하는 맨 글자면 읽는 쪽이 옛 형식으로 다시 읽으므로 그것도 JSON 길로 보낸다.
+- `Chunk#getChunkSnapshot` 은 칸 98,304개를 하나씩 읽어 펼쳤다 → 섹션 저장소 사본(`ChunkReadView`, 다른 스레드 읽기용으로 있던 것)을 공개하지 않고 떠서 들고, 읽을 때 한 칸씩 푼다.
+  팔레트에는 이제 없는 상태가 남을 수 있어 `contains` 는 칸까지 본다.
+- `createBlockData(글)` 은 읽은 결과를 기억하고 복제해 준다(Paper 의 stringDataCache). 하위 클래스 생성자도 한 번만 찾는다.
+- 옛 플러그인의 `Material.values()` 다리는 거른 배열을 한 번만 만든다. 소리 이름은 정규식 대신 글자마다 본다(같은 규칙인지 20만 개 차분 시험).
+- 도구 찾기(`ItemTools.tool`)는 컴포넌트 맵을 부를 때마다 통째로 해시했다 → 같은 객체면 바로 준다.
+- 공기뿐인 구역에 `cave_air` 를 놓으면 `Block#setBlockData` 가 예외였다. 바닐라·Paper 는 조용히 공기로 둔다 → 같게 고쳤다.
+
+| 기능 | Paper(ns) | 전(ns) | 후(ns) | 할당 전 → 후 |
+|---|---|---|---|---|
+| `Chunk#getChunkSnapshot` | 3,799 | 3,930,388 · 3,947,309 | 11,659 | 2.98MB → 12KB |
+| `sendActionBar`(같은 글) | 108 | 10,705 · 8,326 | 390 · 257 | 3.4KB → 52B |
+| `sendMessage`(같은 글) | 635 | 61,489 · 14,876 | 1,911 · 1,157 | 4.8KB → 484B |
+| `sendMessage`(매번 다른 글) | 1,770 | 29,489 · 14,782 | 5,975 · 10,161 | 5.2KB → 2.4KB |
+| 탭 머리글·꼬리글 | 105 | 15,070 · 9,991 | 390 · 184 | 6.7KB → 52B |
+| `createBlockData(글)` | 36 | 1,770 · 1,357 | 36 | 1.8KB → 48B |
+| `Material.values()` | 5,330 | 30,742 · 57,074 | 1,363 | 22KB → 6KB |
+
+**버린 후보**: `updateCommands`(1.5~4ms)는 접속·권한 변경 때 한 번뿐이다. `Block#getBreakSpeed`(약 1.5~3µs)와 `getTileEntities`(약 40µs, Paper 37µs)는 자주 부르는 곳이 없거나 Paper 와 같다.

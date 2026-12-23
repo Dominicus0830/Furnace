@@ -278,8 +278,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void displayName(net.kyori.adventure.text.Component displayName) {
         net.kyori.adventure.text.Component c = displayName != null ? displayName : net.kyori.adventure.text.Component.text(getName());
-        handle.customDisplayName(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
-                net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(c)));
+        handle.customDisplayName(AdventureBridge.text(c));
     }
 
     @Override
@@ -319,8 +318,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     /** Paper playerListName(Component): null 이면 기본 이름으로 되돌린다. */
     @Override
     public void playerListName(net.kyori.adventure.text.Component name) {
-        handle.listName(name == null ? null
-                : org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(name)));
+        handle.listName(AdventureBridge.text(name));
     }
 
     @Override
@@ -449,9 +447,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     /** Paper kick(Component, Cause): 이유 글을 JSON 으로 옮겨 원인과 함께 내보낸다(null 이유는 빈 글). */
     @Override
     public void kick(net.kyori.adventure.text.Component message, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
-        handle.kick(message == null ? org.domi.furnace.api.text.Text.empty()
-                : org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
-                        net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(message)),
+        handle.kick(AdventureBridge.textOrEmpty(message),
                 org.domi.furnace.api.event.player.PlayerKickEvent.Cause.valueOf(cause.name()));
     }
 

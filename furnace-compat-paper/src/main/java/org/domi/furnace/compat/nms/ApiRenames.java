@@ -123,7 +123,12 @@ public final class ApiRenames {
 
     /** {@code Material.values()} 다리 — 옛 상수를 뺀 새 배열. */
     public static org.bukkit.Material[] valuesMaterial() {
-        return java.util.Arrays.stream(org.bukkit.Material.values()).filter(m -> !m.isLegacy()).toArray(org.bukkit.Material[]::new);
+        return ModernMaterials.ALL.clone();
+    }
+
+    /** 처음 부를 때 한 번 거른다(enum 값은 바뀌지 않는다). 플러그인마다 돌며 부르는 일이 잦다. */
+    private static final class ModernMaterials {
+        static final org.bukkit.Material[] ALL = java.util.Arrays.stream(org.bukkit.Material.values()).filter(m -> !m.isLegacy()).toArray(org.bukkit.Material[]::new);
     }
 
     /** {@code Material.valueOf} 다리 — 옛 상수 이름은 없는 이름으로 본다. */
