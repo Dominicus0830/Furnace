@@ -45,6 +45,9 @@ public final class ItemContext {
 
     public static boolean installed() { return regs != null; }
 
+    /** 지금 깔린 레지스트리(없으면 null) — 풀어 둔 아이템 값이 이 레지스트리의 것인지 견줄 때. */
+    public static TagRegistries regsOrNull() { return regs; }
+
     private static volatile org.domi.furnace.server.net.registry.TagSet tags;
 
     /** 데이터 팩 리로드마다 지금 태그(아이템·블록 등)를 건다. */

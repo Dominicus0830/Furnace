@@ -12,10 +12,6 @@ public final class Snbt {
     private static final Pattern DOUBLE_NS = Pattern.compile("[-+]?(?:[0-9]+[.]|[0-9]*[.][0-9]+)(?:e[-+]?[0-9]+)?", Pattern.CASE_INSENSITIVE);
     private static final Pattern DOUBLE = Pattern.compile("[-+]?(?:[0-9]+[.]?|[0-9]*[.][0-9]+)(?:e[-+]?[0-9]+)?d", Pattern.CASE_INSENSITIVE);
     private static final Pattern FLOAT = Pattern.compile("[-+]?(?:[0-9]+[.]?|[0-9]*[.][0-9]+)(?:e[-+]?[0-9]+)?f", Pattern.CASE_INSENSITIVE);
-    private static final Pattern BYTE = Pattern.compile("[-+]?(?:0|[1-9][0-9]*)b", Pattern.CASE_INSENSITIVE);
-    private static final Pattern LONG = Pattern.compile("[-+]?(?:0|[1-9][0-9]*)l", Pattern.CASE_INSENSITIVE);
-    private static final Pattern SHORT = Pattern.compile("[-+]?(?:0|[1-9][0-9]*)s", Pattern.CASE_INSENSITIVE);
-    private static final Pattern INT = Pattern.compile("[-+]?(?:0|[1-9][0-9]*)");
     private static final int MAX_DEPTH = 512;
 
     private final String s;
@@ -156,20 +152,45 @@ public final class Snbt {
 
     /** 바닐라 TagParser.type: 수 모양이면 그 종류, 아니면 문자열. */
     private static Object type(String u) {
-        try {
-            if (FLOAT.matcher(u).matches()) return Float.parseFloat(u.substring(0, u.length() - 1));
-            if (BYTE.matcher(u).matches()) return Byte.parseByte(u.substring(0, u.length() - 1));
-            if (LONG.matcher(u).matches()) return Long.parseLong(u.substring(0, u.length() - 1));
-            if (SHORT.matcher(u).matches()) return Short.parseShort(u.substring(0, u.length() - 1));
-            if (INT.matcher(u).matches()) return Integer.parseInt(u);
-            if (DOUBLE.matcher(u).matches()) return Double.parseDouble(u.substring(0, u.length() - 1));
-            if (DOUBLE_NS.matcher(u).matches()) return Double.parseDouble(u);
+        if (u.isEmpty()) return u;
+        char head = u.charAt(0);
+        if (head > '9' || head < '+') {   // 수는 부호·숫자·점으로만 시작한다 — 낱말에 정규식을 돌리지 않는다
             if ("true".equalsIgnoreCase(u)) return (byte) 1;
             if ("false".equalsIgnoreCase(u)) return (byte) 0;
+            return u;
+        }
+        int last = u.length() - 1;
+        try {
+            // 종류는 마지막 글자가 정한다(정규식마다 끝 글자가 정해져 있다)
+            switch (u.charAt(last)) {
+                case 'f', 'F' -> { if (FLOAT.matcher(u).matches()) return Float.parseFloat(u.substring(0, last)); }
+                case 'b', 'B' -> { if (integer(u, last)) return Byte.parseByte(u.substring(0, last)); }
+                case 'l', 'L' -> { if (integer(u, last)) return Long.parseLong(u.substring(0, last)); }
+                case 's', 'S' -> { if (integer(u, last)) return Short.parseShort(u.substring(0, last)); }
+                case 'd', 'D' -> { if (DOUBLE.matcher(u).matches()) return Double.parseDouble(u.substring(0, last)); }
+                default -> {
+                    if (integer(u, last + 1)) return Integer.parseInt(u);
+                    if (DOUBLE_NS.matcher(u).matches()) return Double.parseDouble(u);
+                }
+            }
         } catch (NumberFormatException ignored) {
             // 범위를 넘는 수는 문자열로 남는다(바닐라와 같다)
         }
         return u;
+    }
+
+    /** {@code [-+]?(?:0|[1-9][0-9]*)} 가 u 의 처음부터 end 앞까지 맞는가. */
+    private static boolean integer(String u, int end) {
+        int k = u.charAt(0) == '-' || u.charAt(0) == '+' ? 1 : 0;
+        if (k >= end) return false;
+        if (u.charAt(k) == '0') return k + 1 == end;
+        for (; k < end; k++) if (u.charAt(k) < '0' || u.charAt(k) > '9') return false;
+        return true;
+    }
+
+    private static boolean simpleKey(String k) {
+        for (int j = 0; j < k.length(); j++) if (!unquotedChar(k.charAt(j))) return false;
+        return !k.isEmpty();
     }
 
     private Object listOrArray() {
@@ -259,7 +280,6 @@ public final class Snbt {
         return b.toString();
     }
 
-    private static final Pattern SIMPLE_KEY = Pattern.compile("[A-Za-z0-9._+-]+");
 
     private static void write(Object v, StringBuilder b) {
         switch (v) {
@@ -286,7 +306,7 @@ public final class Snbt {
                 for (String k : keys) {
                     if (!first) b.append(',');
                     first = false;
-                    if (SIMPLE_KEY.matcher(k).matches()) b.append(k);
+                    if (simpleKey(k)) b.append(k);
                     else quote(k, b);
                     b.append(':');
                     write(c.get(k), b);
