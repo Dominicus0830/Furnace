@@ -334,6 +334,9 @@ public final class PlayerVitals {
             }
         }
         invulnerableFlag = tag.getBoolean("Invulnerable");
+        silent = tag.getBoolean("Silent");
+        noGravity = tag.getBoolean("NoGravity");
+        customNameVisible = tag.getBoolean("CustomNameVisible");
         player.setGlowingTag(tag.getBoolean("Glowing"));
         xpProgress = tag.getFloat("XpP");
         xpLevel = tag.getIntOr0("XpLevel");
@@ -433,6 +436,9 @@ public final class PlayerVitals {
         }
         tag.putBoolean("FallFlying", player.isFallFlying());
         tag.putBoolean("Invulnerable", invulnerableFlag);
+        if (silent) tag.putBoolean("Silent", true);   // Entity.saveWithoutId: 참일 때만
+        if (noGravity) tag.putBoolean("NoGravity", true);
+        if (customNameVisible) tag.putBoolean("CustomNameVisible", true);
         if (player.hasGlowingTag()) tag.putBoolean("Glowing", true);   // 바닐라는 켜졌을 때만 쓴다
         else tag.tags().remove("Glowing");
         tag.putFloat("XpP", xpProgress);
@@ -2029,6 +2035,22 @@ public final class PlayerVitals {
 
     /** 엔티티 NBT "Invulnerable"(바닐라 Entity.invulnerable) — 플러그인 setInvulnerable. */
     public synchronized boolean invulnerableFlag() { return invulnerableFlag; }
+
+    private volatile boolean silent, noGravity, customNameVisible;
+
+    public boolean silent() { return silent; }
+
+    public void setSilent(boolean v) { silent = v; }
+
+    public boolean noGravity() { return noGravity; }
+
+    public void setNoGravity(boolean v) { noGravity = v; }
+
+    public boolean customNameVisible() { return customNameVisible; }
+
+    public void setCustomNameVisible(boolean v) { customNameVisible = v; }
+
+    public synchronized void setScore(int v) { score = v; }
 
     public synchronized void setInvulnerableFlag(boolean v) { invulnerableFlag = v; }
 

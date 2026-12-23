@@ -140,6 +140,10 @@ public final class PlayerMotion implements MotionBody {
 
     public boolean hasImpulse() { return published.hasImpulse(); }
 
+    public void setHasImpulse(boolean v) { hasImpulse = v; publish(); }
+
+    public void setOnGroundNoBlocks(boolean v) { onGroundNoBlocks = v; }
+
     /** 이번 틱 서버 move 의 소리 시점 속도(주인 스레드, tick 뒤에 읽는다). */
     public double[] moveVelocity() { return new double[] {moveVx, moveVy, moveVz}; }
 
