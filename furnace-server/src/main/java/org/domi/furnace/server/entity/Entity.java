@@ -2729,6 +2729,15 @@ public abstract non-sealed class Entity implements Rider {
     /** 플러그인 영속 데이터(BukkitValues) — 소유 region 스레드에서만. 없으면 null. */
     private NbtCompound persistentData;
 
+    private java.lang.ref.WeakReference<Entity> weakSelf;
+
+    /** 자기를 가리키는 약한 참조 하나 — 플러그인 손잡이를 만들 때마다 새로 만들지 않는다(소유 스레드). */
+    public java.lang.ref.WeakReference<Entity> weakSelf() {
+        var w = weakSelf;
+        if (w == null) weakSelf = w = new java.lang.ref.WeakReference<>(this);
+        return w;
+    }
+
     /** 플러그인 작업 대기열(처음 부를 때 만든다, 아무 스레드). */
     public EntityTasks apiTasks() {
         EntityTasks t = apiTasks;
