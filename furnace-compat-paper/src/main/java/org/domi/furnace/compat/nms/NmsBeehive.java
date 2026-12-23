@@ -33,7 +33,7 @@ public final class NmsBeehive {
     private static final Map<BlockEntity, List<Object>> VIEWS = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** 서버 벌 → 묶인 Paper BeeData(서버 벌이 버려지면 같이 사라진다). */
-    private static final Map<Object, Object> BEES = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, java.lang.ref.WeakReference<Object>> BEES = Collections.synchronizedMap(new WeakHashMap<>());
 
     public static List<Object> stored(BlockEntity self) { return VIEWS.computeIfAbsent(self, Stored::new); }
 
@@ -80,11 +80,12 @@ public final class NmsBeehive {
     /** 서버 벌에 묶인 Paper BeeData(같은 서버 벌이면 같은 객체). */
     private static Object view(BlockEntity be, Object token) {
         synchronized (BEES) {
-            Object v = BEES.get(token);
+            var held = BEES.get(token);   // 값을 약하게 — BeeData 의 손잡이가 토큰(열쇠)을 붙든다
+            Object v = held == null ? null : held.get();
             if (v == null) {
                 v = NmsBoundBehaviors.allocate(beeDataClass());
                 NmsBoundCalls.bind(v, new Bee(be, token));
-                BEES.put(token, v);
+                BEES.put(token, new java.lang.ref.WeakReference<>(v));
             }
             return v;
         }
@@ -154,7 +155,7 @@ public final class NmsBeehive {
             if (!(NmsBoundCalls.view(bee) instanceof Bee)) {
                 Object token = tokens().get(index);
                 NmsBoundCalls.bind(bee, new Bee(be, token));
-                BEES.put(token, bee);
+                BEES.put(token, new java.lang.ref.WeakReference<>(bee));
             }
         }
     }

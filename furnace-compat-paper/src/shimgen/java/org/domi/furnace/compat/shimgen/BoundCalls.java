@@ -30,6 +30,37 @@ final class BoundCalls {
 
     private BoundCalls() {}
 
+    /** 블록 엔티티에 딸려 묶이는 객체의 클래스. 손잡이를 전역 표가 아니라 객체의 칸에 둔다({@code NmsBoundCalls#bind}) — 전역 표에 두면 손잡이가 블록 엔티티를 붙들어 영영 안 지워진다. */
+    private static final List<String> SLOT_CLASSES = List.of(
+            "net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData",
+            "net/minecraft/world/level/block/entity/ContainerOpenersCounter",
+            "net/minecraft/world/level/block/entity/ChestLidController",
+            "net/minecraft/world/item/JukeboxSongPlayer",
+            "net/minecraft/world/level/block/entity/vault/VaultServerData",
+            "net/minecraft/world/level/block/entity/vault/VaultSharedData",
+            "net/minecraft/world/level/gameevent/vibrations/VibrationSystem$Data",
+            "net/minecraft/world/level/gameevent/vibrations/VibrationSelector",
+            "net/minecraft/world/level/block/entity/trialspawner/TrialSpawner",
+            "net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData");
+
+    /** 위 클래스에 손잡이 칸(합성 필드 {@code furnace$bound})을 더한다. 없는 클래스는 생성 실패. */
+    static void slots(Map<String, byte[]> classes) {
+        for (String n : SLOT_CLASSES) {
+            byte[] b = classes.get(n);
+            if (b == null) throw new IllegalStateException("bound slot class not in the shell jar: " + n);
+            ClassReader cr = new ClassReader(b);
+            ClassWriter cw = new ClassWriter(cr, 0);
+            cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
+                @Override
+                public void visitEnd() {
+                    super.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC | Opcodes.ACC_TRANSIENT, "furnace$bound", "Ljava/lang/Object;", null, null).visitEnd();
+                    super.visitEnd();
+                }
+            }, 0);
+            classes.put(n, cw.toByteArray());
+        }
+    }
+
     /** lines: "클래스\t이름\t서술자". 없는 클래스·메서드, 정적·추상 메서드는 생성 실패. 돌려줌: 요약 한 줄. */
     static String apply(Map<String, byte[]> classes, List<String> lines) {
         Map<String, Set<String>> want = new HashMap<>();

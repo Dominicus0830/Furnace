@@ -215,6 +215,7 @@ public final class FullShells {
         System.out.println("[full-shells] " + abstracts.summary());
         // 묶인 보기 메서드(2026-12-16): 몸통(복사든 던지는 것이든) 앞에 "묶였으면 서버로" 머리
         System.out.println("[full-shells] " + BoundCalls.apply(classes, existing.boundCalls()));
+        BoundCalls.slots(classes);
         return merge;
     }
 

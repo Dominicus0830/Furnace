@@ -17,17 +17,55 @@ public final class NmsBoundCalls {
     /** 할당 보기 → 서버 쪽 손잡이. 보기가 버려지면 같이 사라진다(바닐라 행동은 equals·hashCode 를 덮지 않는다 — 같음이 곧 같은 객체). */
     private static final Map<Object, NmsBoundView> ALLOCATED = Collections.synchronizedMap(new WeakHashMap<>());
 
+    /**
+     * 객체에 손잡이 칸이 있는 클래스(생성기 BoundCalls#slots)의 그 칸. 블록 엔티티 부품의 손잡이는 블록 엔티티를 붙들고 블록 엔티티는 부품을 붙들므로,
+     * 전역 표에 두면 값이 열쇠를 붙들어 지워지지 않는다. 객체에 두면 셋이 함께 버려진다.
+     */
+    private static final ClassValue<java.lang.reflect.Field> SLOT = new ClassValue<>() {
+        @Override
+        protected java.lang.reflect.Field computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) if (f.getName().equals("furnace$bound")) return f;
+            }
+            return null;
+        }
+    };
+
     private NmsBoundCalls() {}
 
     /** 할당 보기를 묶는다. */
-    public static void bind(Object view, NmsBoundView handle) { ALLOCATED.put(view, handle); }
+    public static void bind(Object view, NmsBoundView handle) {
+        java.lang.reflect.Field slot = SLOT.get(view.getClass());
+        if (slot == null) ALLOCATED.put(view, handle);
+        else set(slot, view, handle);
+    }
 
     /** 묶음을 푼다(그 뒤로는 제 필드의 값). */
-    public static void unbind(Object view) { ALLOCATED.remove(view); }
+    public static void unbind(Object view) {
+        java.lang.reflect.Field slot = SLOT.get(view.getClass());
+        if (slot == null) ALLOCATED.remove(view);
+        else set(slot, view, null);
+    }
+
+    private static void set(java.lang.reflect.Field slot, Object view, Object handle) {
+        try {
+            slot.set(view, handle);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     /** self 가 묶인 보기면 그 손잡이, 아니면 null. */
     public static NmsBoundView view(Object self) {
         if (self instanceof NmsBoundView v) return v.furnaceBound() ? v : null;
+        java.lang.reflect.Field slot = SLOT.get(self.getClass());
+        if (slot != null) {
+            try {
+                return (NmsBoundView) slot.get(self);
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        }
         return ALLOCATED.isEmpty() ? null : ALLOCATED.get(self);
     }
 
