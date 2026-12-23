@@ -804,7 +804,8 @@ class NmsDetachedBukkitEntityTest {
     void everyStateMethodHasExactlyOnePolicy() {
         List<String> missing = new ArrayList<>();
         List<String> known = new ArrayList<>();
-        for (Class<?> c : new Class<?>[] {EntityState.class, org.domi.furnace.api.entity.EntityValues.class, LivingEntityState.class, org.domi.furnace.api.entity.LivingValues.class, ArmorStandState.class, org.domi.furnace.api.entity.MobState.class, org.domi.furnace.api.entity.ExplosiveState.class, AttributeInstance.class}) {
+        for (Class<?> c : new Class<?>[] {EntityState.class, org.domi.furnace.api.entity.EntityValues.class, LivingEntityState.class, org.domi.furnace.api.entity.LivingValues.class, ArmorStandState.class, org.domi.furnace.api.entity.MobState.class, org.domi.furnace.api.entity.ExplosiveState.class, AttributeInstance.class,
+                org.domi.furnace.api.entity.AreaEffectCloudState.class, org.domi.furnace.api.entity.DisplayState.class, org.domi.furnace.api.entity.EvokerFangsState.class, org.domi.furnace.api.entity.ExperienceOrbState.class, org.domi.furnace.api.entity.LeashableState.class, org.domi.furnace.api.entity.LightningState.class, org.domi.furnace.api.entity.ObjectState.class, org.domi.furnace.api.entity.ProjectileState.class, org.domi.furnace.api.entity.VehicleState.class}) {
             for (Method m : c.getDeclaredMethods()) {
                 if (Modifier.isStatic(m.getModifiers())) continue;
                 String k = DetachedEntityHandle.key(m);
