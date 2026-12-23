@@ -139,3 +139,14 @@ class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContain
   quickMoveStack(Lnet/minecraft/world/entity/player/Player;I)Lnet/minecraft/world/item/ItemStack; -> quickMoveStack check=menu copy hand
 class net.minecraft.world.inventory.InventoryMenu = menu.InventoryMenu kind=menu
   clearCraftingContent()V -> clearCraftingContent check=menu hand
+
+# 창 묶음 5(2026-12-23): 몸통이 어느 창에서도 안 돌던 것만. 플러그인이 만든 창에서 Paper 몸통이 도는 메서드에는 줄을 넣지 않는다(줄이 그 몸통을 덮는다).
+class net.minecraft.world.inventory.InventoryMenu = menu.InventoryMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu
+  broadcastCarriedItem()V -> broadcastCarriedItem check=menu
+  setRemoteCarried(Lnet/minecraft/world/item/ItemStack;)V -> setRemoteCarried check=menu
+class net.minecraft.world.inventory.SmithingMenu = menu.SmithingMenu kind=menu
+  createResult()V -> createResult check=menu
+class net.minecraft.world.inventory.CrafterMenu = menu.CrafterMenu kind=menu
+  #d1ca0c5e1a()V -> refreshRecipeResult check=menu
