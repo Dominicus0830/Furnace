@@ -9,4 +9,6 @@ class MerchantMenu {
     public void furnaceView$playTradeSound() {}
 
     public void furnaceView$tryMoveItems(int index) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.MerchantMenu$tryMoveItems(this, index); }
+
+    public void furnaceView$removed(net.minecraft.world.entity.player.Player player) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.MerchantMenu$removed(this, player); }
 }

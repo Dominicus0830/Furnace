@@ -6,4 +6,6 @@ class EnchantmentMenu {
     public int getGoldCount() { return getSlot(1).getItem().getCount(); }
 
     public void furnaceView$setEnchantmentSeed(int seed) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.EnchantmentMenu$setEnchantmentSeed(this, seed); }
+
+    public void furnaceView$removed(net.minecraft.world.entity.player.Player player) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.EnchantmentMenu$removed(this, player); }
 }

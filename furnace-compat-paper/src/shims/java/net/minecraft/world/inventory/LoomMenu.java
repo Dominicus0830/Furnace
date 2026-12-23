@@ -12,4 +12,6 @@ class LoomMenu {
     public Slot getResultSlot() { return getSlot(3); }
 
     public boolean furnaceView$isValidPatternIndex(int index) { return index >= 0 && index < org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.LoomMenu$furnacePatternCount(this); }
+
+    public void furnaceView$removed(net.minecraft.world.entity.player.Player player) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.LoomMenu$removed(this, player); }
 }
