@@ -66,6 +66,9 @@
 **빠뜨리지 않는 장치.** 741개마다 한 줄인 표를 둔다: `안쪽`(저절로 됨) / `이음`(어느 서버 메서드) / `쓸 자리 없음`(까닭) / `아직`. `아직` 수는 늘어나면 시험이
 실패한다. 플러그인이 `아직` 메서드를 재정의했으면 클래스마다 한 번 콘솔에 이름을 알린다(지금 `NmsEntityOverrides` 의 알림과 같다). 조용히 무시하지 않는다.
 
+표는 `furnace-compat-paper/src/main/resources/furnace-compat-nms/driven-player-1.21.1.tsv`(857줄)다. 상태 `todo` 수는 `DrivenPlayerMethodTableTest`, 껍데기와 빠짐없이
+맞는지는 `DrivenPlayerShellMethodsTest`(fullShellsTest)가 본다. 위 콘솔 알림은 가짜 플레이어가 접속자가 되는 3단계에서 붙인다(2단계까지는 서버가 그 객체를 부를 일이 없다).
+
 ## 5. 접속과 패킷
 
 - 가짜 접속도 `ConnectionHandler` 하나를 가진다. 창·인벤토리·퇴장·저장이 거기 있기 때문이다. 통로는 소켓 없이 네티 이벤트 루프에 등록한 `DrivenChannel` 이다.

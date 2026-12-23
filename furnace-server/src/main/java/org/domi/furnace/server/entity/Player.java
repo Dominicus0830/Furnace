@@ -18,7 +18,7 @@ import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.server.world.ChunkPos;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.player.Player")
-public final class Player implements Targetable, Rider, org.domi.furnace.server.map.MapData.Viewer {
+public sealed class Player implements Targetable, Rider, org.domi.furnace.server.map.MapData.Viewer permits DrivenPlayer {
     /** Paper Entity.lastLavaContact: 마지막 용암 훑기에서 닿은 칸(용암 피해의 블록), 용암 밖이면 null. 소유 region 스레드만. */
     org.domi.furnace.server.block.Pos lastLavaContact;
 
@@ -339,7 +339,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
      */
     public static Player detached(int entityId, UUID uuid, String name, java.util.List<org.domi.furnace.server.players.GameProfile.Property> properties,
                                   String dimension) {
-        Player p = new Player(entityId, uuid, name, null);
+        Player p = new DrivenPlayer(entityId, uuid, name);
         if (!properties.isEmpty()) p.profileProperties(properties);
         p.dimension = dimension;
         p.detached = true;
@@ -1306,7 +1306,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public java.util.List<org.domi.furnace.server.players.GameProfile.Property> profileProperties() { return profileState.profile().properties(); }
 
     // 생존 상태(게임 모드·체력·허기·경험치·사망). 스레드 안전.
-    private final PlayerVitals vitals = new PlayerVitals(this);
+    private final PlayerVitals vitals = newVitals();
+
+    /** 생존 상태를 만든다({@link DrivenPlayer} 만 다른 것을 준다). 생성 중에 불리므로 하위 클래스는 제 필드를 읽지 않는다. */
+    PlayerVitals newVitals() { return new PlayerVitals(this); }
 
     public PlayerVitals vitals() { return vitals; }
 

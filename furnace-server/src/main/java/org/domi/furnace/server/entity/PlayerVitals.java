@@ -27,7 +27,7 @@ import org.domi.furnace.server.net.protocol.play.SetHealth;
 import org.domi.furnace.server.world.Difficulty;
 import org.domi.furnace.server.world.GameMode;
 
-public final class PlayerVitals {
+public class PlayerVitals {
 
     public static final float MAX_HEALTH = 20.0f;
     public static final int MAX_AIR = 300;
