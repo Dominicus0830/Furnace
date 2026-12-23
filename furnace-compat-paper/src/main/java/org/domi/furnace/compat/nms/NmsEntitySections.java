@@ -36,6 +36,28 @@ public final class NmsEntitySections {
     /** Paper {@code moonrise$isHardCollidingUncached}: 다른 엔티티가 밟거나 부딪혀 멈추는 종류. Paper 는 만들 때 한 번 재어 둔다. */
     public static boolean isHardColliding(Entity self) {
         return self instanceof net.minecraft.world.entity.vehicle.Boat || self instanceof net.minecraft.world.entity.vehicle.AbstractMinecart
-                || self instanceof net.minecraft.world.entity.monster.Shulker || self.canBeCollidedWith();
+                || self instanceof net.minecraft.world.entity.monster.Shulker || CollidedWith.of(self);
+    }
+
+    /** {@code Entity#canBeCollidedWith()}: 껍데기에만 있는 메서드라(배·셜커가 재정의) 핸들로 부른다. */
+    private static final class CollidedWith {
+        private static final java.lang.invoke.MethodHandle CALL;
+        static {
+            try {
+                CALL = java.lang.invoke.MethodHandles.publicLookup().findVirtual(Entity.class, "canBeCollidedWith", java.lang.invoke.MethodType.methodType(boolean.class));
+            } catch (ReflectiveOperationException e) {
+                throw new UnsupportedNmsCall("Entity#canBeCollidedWith", "this build has no Paper bodies for the shell classes");
+            }
+        }
+
+        static boolean of(Entity self) {
+            try {
+                return (boolean) CALL.invokeExact(self);
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable e) {
+                throw new IllegalStateException(e);
+            }
+        }
     }
 }

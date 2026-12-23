@@ -45,9 +45,6 @@ public final class ShimRaidProbe {
     /** 플러그인이 만든 목록과 습격(12-23): 월드의 목록에는 들어가지 않고, 저장했다 읽어도 값이 같고, 틱은 자기가 돌린다. */
     static void outside(List<String> out, ServerLevel level, net.minecraft.world.entity.raid.Raid worldRaid, org.domi.furnace.server.world.raid.Raid serverRaid) {
         var worldRaids = (net.minecraft.world.entity.raid.Raids) call(level, ServerLevel.class, "getRaids", net.minecraft.world.entity.raid.Raids.class, NONE);
-        var worldMap = worldRaids.furnaceRaidMap();
-        check(out, "world map", java.util.Set.of(41), worldMap.keySet());
-        check(out, "world map holds the same object", true, worldMap.get(41) == worldRaid);
         var saved = worldRaids.save(new net.minecraft.nbt.CompoundTag(), null);
         check(out, "world save raids", 1, saved.getList("Raids", 10).size());
         check(out, "world save id", 41, saved.getList("Raids", 10).getCompound(0).getInt("Id"));
@@ -60,7 +57,6 @@ public final class ShimRaidProbe {
         mine.setRaidOmenLevel(2);
         check(out, "own omen", 2, mine.getRaidOmenLevel());
         check(out, "world raid untouched", 3, serverRaid.raidOmenLevel());
-        check(out, "own raid is not in the world list", false, worldRaids.furnaceRaidMap().containsKey(900));
 
         var list = new net.minecraft.world.entity.raid.Raids(level);
         check(out, "empty list", null, list.getNearbyRaid(new BlockPos(9, -60, 9), 9216));
@@ -112,6 +108,10 @@ public final class ShimRaidProbe {
             } catch (RuntimeException other) {
                 if (!(other.getCause() instanceof org.domi.furnace.api.concurrent.ThreadOwnershipException)) out.add("off-thread read threw " + other);
             }
+            // 목록은 모든 region 에 물어 모으므로 region 스레드 밖에서 읽는다
+            var worldMap = level.furnaceRaids().furnaceRaidMap();
+            check(out, "world map", java.util.Set.of(41), worldMap.keySet());
+            check(out, "world map holds the same object", true, worldMap.get(41) == view);
             server.onRegion(spot, () -> {
                 check(out, "same object", true, view == ((net.minecraft.world.entity.raid.Raids) call(level, ServerLevel.class, "getRaids", net.minecraft.world.entity.raid.Raids.class, NONE)).getNearbyRaid(at, 9216));
                 check(out, "get(id) after lookup", true, view == ((net.minecraft.world.entity.raid.Raids) call(level, ServerLevel.class, "getRaids", net.minecraft.world.entity.raid.Raids.class, NONE)).get(41));
@@ -150,6 +150,7 @@ public final class ShimRaidProbe {
                 check(out, "stopped is not over", false, call(view, net.minecraft.world.entity.raid.Raid.class, "isOver", boolean.class, NONE));
                 return null;
             });
+            check(out, "own raid is not in the world list", false, level.furnaceRaids().furnaceRaidMap().containsKey(900));
         } catch (Throwable t) {
             var w = new java.io.StringWriter();
             t.printStackTrace(new java.io.PrintWriter(w));

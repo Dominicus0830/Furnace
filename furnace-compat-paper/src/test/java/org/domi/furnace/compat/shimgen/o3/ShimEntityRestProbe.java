@@ -55,6 +55,15 @@ public final class ShimEntityRestProbe {
         }
     }
 
+    /** 서버에 잇지 않은(처음 값 그대로인) 껍데기 필드. */
+    private static Object field(Object self, String name) {
+        try {
+            return self.getClass().getField(name).get(self);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static void set(Object self, String field, Object value) {
         try {
             for (Method m : FieldRedirects.class.getMethods()) {
@@ -288,7 +297,7 @@ public final class ShimEntityRestProbe {
             pig.discard();
             set(sp, "ServerPlayer$clientBrandName", "probe");
             check(out, "brand", "probe", sp.getBukkitEntity().getClientBrandName());
-            check(out, "patrol delay", 0, get(sp, "ServerPlayer$patrolSpawnDelay"));
+            check(out, "patrol delay", 0, field(sp, "patrolSpawnDelay"));
             return null;
         });
     }

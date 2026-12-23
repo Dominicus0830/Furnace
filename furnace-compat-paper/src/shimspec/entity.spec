@@ -95,7 +95,6 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   isInvisible -> @hand read=owner
   hasPermissions -> @hand read=owner
   getKnownMovement -> @hand read=owner
-  canBeCollidedWith -> @hand pure
   getBbWidth -> @hand read=owner
   getBbHeight -> @hand read=owner
   getEyeHeight() -> @hand read=owner
