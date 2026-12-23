@@ -34,7 +34,7 @@ class RunnerCompileTest {
     }
 
     private static Tool tool(String id, String cls) {
-        return new Tool(id, Tool.Kind.JAVA, "furnacetools." + cls, List.of(Tool.Output.of("out/" + id + "-{mc}.txt")), List.of(), true, id);
+        return new Tool(id, "furnacetools." + cls, List.of(Tool.Output.of("out/" + id + "-{mc}.txt")), List.of(), true, id);
     }
 
     private static Runner runner(Path dir, Map<String, String> sources) {
@@ -91,7 +91,7 @@ class RunnerCompileTest {
                 }
                 """;
         Runner r = runner(dir, Map.of("Vanilla", VANILLA, "Scratchy", writer));
-        Tool t = new Tool("shape-vectors", Tool.Kind.JAVA, "furnacetools.Scratchy", List.of(), List.of("{scratch}/shape-vectors-{mc}.txt", "{tool-args}"), false, "x");
+        Tool t = new Tool("shape-vectors", "furnacetools.Scratchy", List.of(), List.of("{scratch}/shape-vectors-{mc}.txt", "{tool-args}"), false, "x");
         r.compile(List.of(t));
         Runner.Result res = r.run(t);
         assertEquals(Runner.Status.OK, res.status(), res.error());

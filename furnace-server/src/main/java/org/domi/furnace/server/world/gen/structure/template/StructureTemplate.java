@@ -172,7 +172,7 @@ public final class StructureTemplate {
     public static StructureTemplate load(BlockRegistry registry, String id) {
         String path = id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id;
         String res = "worldgen/" + GameVersion.RESOURCE_TAG + "/structure/" + path + ".nbt";
-        try (InputStream in = StructureTemplate.class.getClassLoader().getResourceAsStream(res)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(res)) {
             // 바닐라 StructureTemplateManager.getOrCreate: 없는 템플릿은 빈 템플릿(크기 0, 팔레트 없음)으로 대신한다
             // (예: 1.21.1 ancient_city/walls/no_corners 풀이 가리키는 intact_horizontal_wall_stairs_5 는 jar 에 없다).
             if (in == null) return new StructureTemplate(0, 0, 0, List.of(), List.of());

@@ -139,6 +139,57 @@ public final class ShimNmsCommandsProbe {
         return out.toString();
     }
 
+    /** 명령 트리 안쪽(2026-12-23): 비공개 메서드·NULL 출처·선택자의 종류 조건. */
+    public static String internals() throws Exception {
+        var ms = net.minecraft.server.MinecraftServer.getServer();
+        var commands = ms.getCommands();
+        var stack = console();
+        StringBuilder out = new StringBuilder();
+        var root = new com.mojang.brigadier.tree.RootCommandNode<net.minecraft.commands.CommandSourceStack>();
+        var from = new com.mojang.brigadier.tree.RootCommandNode<net.minecraft.commands.CommandSourceStack>();
+        var lit = com.mojang.brigadier.builder.LiteralArgumentBuilder.<net.minecraft.commands.CommandSourceStack>literal("abc")
+                .then(com.mojang.brigadier.builder.LiteralArgumentBuilder.<net.minecraft.commands.CommandSourceStack>literal("def")).build();
+        from.addChild(lit);
+        var map = new java.util.HashMap<>();
+        map.put(from, root);
+        invoke(commands, "fillUsableCommands", from, root, stack, map);
+        out.append("filled=").append(root.getChild("abc") != null && root.getChild("abc").getChild("def") != null);
+        var player = ms.getPlayerList().getPlayers().get(0);
+        invoke(commands, "runSync", player, new ArrayList<>(List.of("abc")), root);
+        invoke(commands, "sendAsync", player);
+        server.tick(2);
+        var parse = commands.getDispatcher().parse("nothing here", stack);
+        Object chain = invoke(commands, "finishParsing", parse, "nothing here", stack, "nothing here");
+        out.append(";unknown=").append(chain == null);
+        var nullSource = Class.forName("net.minecraft.commands.CommandSource").getField("NULL");
+        nullSource.setAccessible(true);
+        var get = Class.forName("net.minecraft.commands.CommandSource").getMethod("getBukkitSender", net.minecraft.commands.CommandSourceStack.class);
+        get.setAccessible(true);
+        out.append(";null='").append(((org.bukkit.command.CommandSender) get.invoke(nullSource.get(null), stack)).getName()).append('\'');
+        var bukkit = player.getBukkitEntity();
+        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "execute at " + bukkit.getName() + " run summon minecraft:pig ~ ~ ~");
+        for (int i = 0; i < 100 && bukkit.getWorld().getEntities().size() < 2; i++) server.tick(1);
+        Class<?> ea = Class.forName("net.minecraft.commands.arguments.EntityArgument");
+        var type = (com.mojang.brigadier.arguments.ArgumentType<?>) ea.getMethod("entities").invoke(null);
+        for (String text : new String[] {"@e[type=minecraft:pig]", "@e"}) {
+            var found = new ArrayList<>();
+            invoke(type.parse(new com.mojang.brigadier.StringReader(text)), "addEntities", found, player.serverLevel(), null,
+                    (java.util.function.Predicate<net.minecraft.world.entity.Entity>) e -> true);
+            out.append(";found=").append(found.size());
+        }
+        return out.toString();
+    }
+
+    private static Object invoke(Object target, String name, Object... args) throws Exception {
+        for (var m : target.getClass().getDeclaredMethods()) {
+            if (m.getName().equals(name) && m.getParameterCount() == args.length) {
+                m.setAccessible(true);
+                return m.invoke(target, args);
+            }
+        }
+        throw new NoSuchMethodException(name);
+    }
+
     private interface Parse { Object run() throws Exception; }
 
     private static String error(Parse p) {

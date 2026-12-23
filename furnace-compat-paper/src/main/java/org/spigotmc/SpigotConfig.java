@@ -21,6 +21,10 @@ public class SpigotConfig {
     public static boolean logCommands = true;
     /** commands.tab-complete */
     public static int tabComplete = 0;
+    /** commands.send-namespaced — Furnace 의 같은 설정({@code /reload} 때 다시 읽는다). */
+    public static boolean sendNamespaced = true;
+    /** messages.unknown-command(Paper 기본 문구) */
+    public static String unknownCommandMessage = "Unknown command. Type \"/help\" for help.";
     /** commands.spam-exclusions */
     public static java.util.List<String> spamExclusions = java.util.Arrays.asList("/skill");
     /** world-settings.default.below-zero-generation-in-existing-chunks — 옛 판 청크의 y 0 아래를 새로 만들지(청크 변환기가 읽는다) */
@@ -54,6 +58,7 @@ public class SpigotConfig {
     static {
         org.domi.furnace.api.Furnace f = org.domi.furnace.api.Furnace.serverOrNull();
         bungee = f != null && f.bungeeCordForwarding();
+        sendNamespaced = f == null || f.sendNamespacedCommands();
         config = new YamlConfiguration();
         config.set("settings.bungeecord", bungee);
     }

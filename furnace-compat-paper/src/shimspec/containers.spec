@@ -35,6 +35,8 @@ ref net.minecraft.world.item.crafting.CustomRecipe
 ref net.minecraft.world.entity.player.StackedContents
   <init>()V
   accountStack(Lnet/minecraft/world/item/ItemStack;I)V
+  accountStack(Lnet/minecraft/world/item/ItemStack;)V
+  accountSimpleStack
   contents
   getStackingIndex
   take

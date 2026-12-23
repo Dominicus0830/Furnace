@@ -218,7 +218,7 @@ public final class StructureRegistry {
         String path = tag.contains(":") ? tag.substring(tag.indexOf(':') + 1) : tag;
         if (!ns.equals("minecraft")) return null;
         String res = "worldgen/" + GameVersion.RESOURCE_TAG + "/tags/worldgen/structure/" + path + ".json";
-        if (StructureRegistry.class.getClassLoader().getResource(res) == null) return null;
+        if (org.domi.furnace.server.data.BuiltinResources.url(res) == null) return null;
         java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
         for (JsonElement v : readResource(res).getAsJsonArray("values")) {
             String s = v.isJsonObject() ? v.getAsJsonObject().get("id").getAsString() : v.getAsString();
@@ -270,7 +270,7 @@ public final class StructureRegistry {
         String tag = ref.substring(1);
         if (!tag.startsWith("minecraft:")) return;   // 내장 자료에 없는 태그(데이터 팩 태그) — 바닐라도 묶이지 않은 태그는 빈 집합이다
         String path = "worldgen/" + GameVersion.RESOURCE_TAG + "/tags/worldgen/biome/" + tag.substring("minecraft:".length()) + ".json";
-        if (StructureRegistry.class.getClassLoader().getResource(path) == null) return;
+        if (org.domi.furnace.server.data.BuiltinResources.url(path) == null) return;
         JsonObject j = readResource(path);
         for (JsonElement v : j.getAsJsonArray("values")) {
             String s = v.isJsonObject() ? v.getAsJsonObject().get("id").getAsString() : v.getAsString();
@@ -302,7 +302,7 @@ public final class StructureRegistry {
     private static JsonObject readJson(String rel) { return readResource("worldgen/" + GameVersion.RESOURCE_TAG + "/" + rel); }
 
     private static JsonObject readResource(String path) {
-        try (InputStream in = StructureRegistry.class.getClassLoader().getResourceAsStream(path)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(path)) {
             if (in == null) throw new IllegalArgumentException("resource is missing: " + path);
             return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (IOException e) {

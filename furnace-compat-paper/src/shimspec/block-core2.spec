@@ -63,6 +63,7 @@ class net.minecraft.world.level.block.CarvedPumpkinBlock
   ironGolemFull:Lnet/minecraft/world/level/block/state/pattern/BlockPattern;
 class net.minecraft.world.level.block.SaplingBlock
   treeType = null
+  treeGrower:Lnet/minecraft/world/level/block/grower/TreeGrower; => NmsBlockFields.treeGrower pure
 class net.minecraft.world.level.block.WitherSkullBlock
   witherPatternFull = null
   witherPatternBase = null
@@ -103,6 +104,14 @@ class net.minecraft.world.level.block.piston.PistonBaseBlock
   isSticky:Z => NmsBlockFields.pistonSticky pure
 class net.minecraft.world.level.block.FlowerBlock
   suspiciousStewEffects:Lnet/minecraft/world/item/component/SuspiciousStewEffects; => NmsBlockFields.stewEffects pure
+class net.minecraft.world.level.block.AbstractCauldronBlock
+  interactions:Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap; => NmsBlockFields.cauldronInteractions pure
+class net.minecraft.core.cauldron.CauldronInteraction
+  INTERACTIONS = new it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap<>()
+  EMPTY = org.domi.furnace.compat.nms.NmsCauldrons.newMap("empty")
+  WATER = org.domi.furnace.compat.nms.NmsCauldrons.newMap("water")
+  LAVA = org.domi.furnace.compat.nms.NmsCauldrons.newMap("lava")
+  POWDER_SNOW = org.domi.furnace.compat.nms.NmsCauldrons.newMap("powder_snow")
 class net.minecraft.world.level.block.LayeredCauldronBlock
   precipitationType:Lnet/minecraft/world/level/biome/Biome$Precipitation; => NmsBlockFields.precipitation pure
 class net.minecraft.world.level.block.CoralWallFanBlock
@@ -258,3 +267,9 @@ class net.minecraft.world.level.block.MultifaceBlock
   canRotate:Z => NmsBlockFields.multifaceTurns pure
   canMirrorX:Z => NmsBlockFields.multifaceTurns pure
   canMirrorZ:Z => NmsBlockFields.multifaceTurns pure
+class net.minecraft.world.level.block.SculkVeinBlock
+  veinSpreader:Lnet/minecraft/world/level/block/MultifaceSpreader; => NmsBlockFields.veinSpreader pure
+  sameSpaceSpreader:Lnet/minecraft/world/level/block/MultifaceSpreader; => NmsBlockFields.sameSpaceSpreader pure
+# 블록 코덱이 쓰는 형(12-23)
+ref net.minecraft.world.level.block.grower.TreeGrower
+ref net.minecraft.core.cauldron.CauldronInteraction$InteractionMap

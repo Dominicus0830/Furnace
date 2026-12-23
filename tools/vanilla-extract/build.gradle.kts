@@ -128,3 +128,42 @@ tasks.register<JavaExec>("signatureGate") {
     (findProperty("cache") as String?)?.let { a += listOf("--cache", it) }
     args = a
 }
+
+// 첫 기동 표 만들기: 배포 jar 에는 표 대신 이 모듈과 미리 컴파일한 추출기를 싣는다(furnace-server fatJar). 컴파일에 바닐라 jar 가 필요해
+// 빌드 때 Mojang 에서 내려받는다(결과 class 에는 Mojang 코드가 없다). 캐시 위치는 -Pcache 또는 FURNACE_VANILLA_CACHE.
+val mcVersion = (rootProject.extra["mc"] as java.util.Properties).getProperty("mc.version")
+val exporterClasses = layout.buildDirectory.dir("tablegen/exporters")
+val compileExporters = tasks.register<JavaExec>("compileExporters") {
+    description = "표 추출기를 컴파일한다"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("org.domi.furnace.tools.extract.TableGen")
+    val cache = (findProperty("cache") as String?) ?: System.getenv("FURNACE_VANILLA_CACHE")
+        ?: "${System.getProperty("user.home")}/.cache/furnace-vanilla-extract"
+    args = listOf("compile", mcVersion, cache, exporterClasses.get().asFile.absolutePath)
+    inputs.files(sourceSets["main"].runtimeClasspath)
+    inputs.property("mc", mcVersion)
+    outputs.dir(exporterClasses)
+}
+
+tasks.jar {
+    manifest { attributes("Main-Class" to "org.domi.furnace.tools.extract.TableGen") }
+}
+
+val tablegenBundle = tasks.register<Sync>("tablegenBundle") {
+    into(layout.buildDirectory.dir("tablegen/bundle"))
+    into("lib") {
+        from(tasks.jar)
+        from(configurations.runtimeClasspath)
+    }
+    into("exporters") { from(compileExporters) }
+    // 서버가 실린 자원을 하나씩 꺼낼 수 있게 파일 목록을 함께 쓴다(lib 의 첫 jar 가 이 모듈이어야 Main-Class 를 찾는다)
+    doLast {
+        val root = destinationDir
+        val names = root.walkTopDown().filter { it.isFile && it.name != "index.txt" }
+            .map { it.relativeTo(root).invariantSeparatorsPath }.sorted().toList()
+        root.resolve("index.txt").writeText(names.joinToString("\n", postfix = "\n"))
+    }
+}
+
+val tablegenElements by configurations.creating { isCanBeConsumed = true; isCanBeResolved = false }
+artifacts { add(tablegenElements.name, layout.buildDirectory.dir("tablegen/bundle")) { builtBy(tablegenBundle) } }

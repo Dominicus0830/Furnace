@@ -16,9 +16,7 @@ class ToolsTest {
     void everyToolHasItsSourceResource() throws IOException {
         assertTrue(Tools.all().size() >= 25);
         for (Tool t : Tools.all().values()) {
-            String res = t.kind() == Tool.Kind.JAVA
-                    ? "/exporters/furnacetools/" + t.entry().substring("furnacetools.".length()) + ".java"
-                    : "/python/" + t.entry();
+            String res = "/exporters/furnacetools/" + t.entry().substring("furnacetools.".length()) + ".java";
             try (InputStream in = ToolsTest.class.getResourceAsStream(res)) {
                 assertNotNull(in, t.id() + " 의 소스가 없다: " + res);
             }
@@ -50,7 +48,6 @@ class ToolsTest {
     @Test
     void javaToolsSourceDeclaresTheirClass() throws IOException {
         for (Tool t : Tools.all().values()) {
-            if (t.kind() != Tool.Kind.JAVA) continue;
             String simple = t.entry().substring("furnacetools.".length());
             try (InputStream in = ToolsTest.class.getResourceAsStream("/exporters/furnacetools/" + simple + ".java")) {
                 String src = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);

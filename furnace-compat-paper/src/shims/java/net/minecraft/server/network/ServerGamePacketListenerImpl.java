@@ -15,12 +15,14 @@ class ServerGamePacketListenerImpl {
     }
 
     /**
-     * 바닐라 생성자(플러그인이 직접 만든다). Paper 와 다른 점: 넘긴 {@code connection} 은 아직 쓰지 않고 이 플레이어의 연결을 쓴다({@code placeNewPlayer} 는
-     * 어느 쪽이든 {@code player.connection} 이 이미 있으면 그대로 둔다).
+     * 바닐라 생성자(플러그인이 직접 만들거나 상속한다). 월드 밖 플레이어에게 {@code player.connection} 으로 단다. {@code placeNewPlayer} 는 Paper 처럼
+     * 새 처리기로 바꿔 단다.
      */
     public ServerGamePacketListenerImpl(net.minecraft.server.MinecraftServer server, net.minecraft.network.Connection connection, ServerPlayer player,
                                         CommonListenerCookie clientData) {
-        this(player);
+        super(server, connection, clientData, player);
+        this.player = player;
+        player.connection = this;
     }
 
     public ServerPlayer getPlayer() { return player; }
@@ -40,6 +42,19 @@ class ServerGamePacketListenerImpl {
     private void furnaceLeave(net.kyori.adventure.text.Component quitMessage, org.domi.furnace.api.text.Text why) {
         org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(player.getBukkitEntity().furnaceHandle(),
                 quitMessage == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(quitMessage), why, true);
+    }
+
+    /** Paper 비공개 fireFailMove: 마지막으로 {@code PlayerMoveEvent} 를 견준 자리(없으면 지금 자리)에서 시도한 자리로의 실패 이벤트를 부른다. */
+    private io.papermc.paper.event.player.PlayerFailMoveEvent fireFailMove(io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason reason,
+            double x, double y, double z, float yaw, float pitch, boolean warn) {
+        org.bukkit.entity.Player bukkit = player.getBukkitEntity();
+        double[] base = org.domi.furnace.api.Furnace.server().internals().moveEventBase(player.getBukkitEntity().furnaceHandle());
+        org.bukkit.Location from = base == null ? bukkit.getLocation()
+                : new org.bukkit.Location(bukkit.getWorld(), base[0], base[1], base[2], (float) base[3], (float) base[4]);
+        var event = new io.papermc.paper.event.player.PlayerFailMoveEvent(bukkit, reason, false, warn, from,
+                new org.bukkit.Location(bukkit.getWorld(), x, y, z, yaw, pitch));
+        event.callEvent();
+        return event;
     }
 
     /**

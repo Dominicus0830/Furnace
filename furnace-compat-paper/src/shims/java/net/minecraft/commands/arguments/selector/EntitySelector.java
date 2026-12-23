@@ -15,6 +15,13 @@ class EntitySelector {
     public static final int INFINITE = Integer.MAX_VALUE;
     public static final java.util.function.BiConsumer<net.minecraft.world.phys.Vec3, List<? extends Entity>> ORDER_ARBITRARY = (pos, list) -> {};
 
+    /** 바닐라 ANY_TYPE: 종류를 가리지 않는다. */
+    private static final net.minecraft.world.level.entity.EntityTypeTest<Entity, ?> ANY_TYPE = new net.minecraft.world.level.entity.EntityTypeTest<Entity, Entity>() {
+        public Entity tryCast(Entity entity) { return entity; }
+
+        public Class<? extends Entity> getBaseClass() { return Entity.class; }
+    };
+
     private final int maxResults;
     private final boolean includesEntities;
     private final boolean worldLimited;
@@ -26,7 +33,7 @@ class EntitySelector {
     private final boolean currentEntity;
     private final String playerName;
     private final java.util.UUID entityUUID;
-    private final Object type;
+    private final net.minecraft.world.level.entity.EntityTypeTest<Entity, ?> type;
     private final boolean usesSelector;
 
     /** 서버 선택자(여럿 고르는 판 — 하나만 고르는 판의 오류는 아래 find* 가 바닐라처럼 낸다). 없으면 서버가 읽지 않은 선택자. */
@@ -48,16 +55,32 @@ class EntitySelector {
         this.currentEntity = currentEntity;
         this.playerName = playerName;
         this.entityUUID = entityUUID;
-        this.type = type;
+        this.type = type == null ? ANY_TYPE : type;
         this.usesSelector = usesSelector;
     }
 
     /** 서버 선택자를 든 선택자(개수 한도·엔티티 포함·자기 자신·선택자 쓰임은 바닐라 게터용). */
     public static EntitySelector furnaceOf(org.domi.furnace.api.command.VanillaArg.Selector selector, int maxResults, boolean includesEntities, boolean currentEntity, boolean usesSelector) {
         EntitySelector s = new EntitySelector(maxResults, includesEntities, false, List.of(), null, java.util.function.Function.identity(), null, ORDER_ARBITRARY,
-                currentEntity, null, null, null, usesSelector);
+                currentEntity, null, null, selector.onlyType() == null ? null : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                        .get(net.minecraft.resources.ResourceLocation.parse(selector.onlyType())), usesSelector);
         s.furnaceSelector = selector;
         return s;
+    }
+
+    /** Paper 비공개 addEntities: 그 월드(상자가 있으면 그 안)에서 종류·조건이 맞는 엔티티를 한도까지 담는다(Paper 의 월드 전체 훑기는 청크 시스템 것이라 Bukkit 목록으로). */
+    private void addEntities(List<Entity> result, net.minecraft.server.level.ServerLevel world, net.minecraft.world.phys.AABB box, java.util.function.Predicate<Entity> predicate) {
+        int limit = this.order == ORDER_ARBITRARY ? this.maxResults : Integer.MAX_VALUE;
+        if (result.size() >= limit) return;
+        var found = this.aabb == null ? world.getWorld().getEntities()
+                : world.getWorld().getNearbyEntities(new org.bukkit.util.BoundingBox(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ));
+        for (org.bukkit.entity.Entity bukkit : found) {
+            Entity entity = ((org.bukkit.craftbukkit.entity.CraftEntity) bukkit).getHandle();
+            if ((this.type == ANY_TYPE || entity.getType() == this.type) && predicate.test(entity)) {
+                result.add(entity);
+                if (result.size() >= limit) return;
+            }
+        }
     }
 
     public int getMaxResults() { return this.maxResults; }

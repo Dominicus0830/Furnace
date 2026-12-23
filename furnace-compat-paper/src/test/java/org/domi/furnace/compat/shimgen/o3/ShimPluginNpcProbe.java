@@ -58,7 +58,9 @@ public final class ShimPluginNpcProbe {
         npc.absMoveTo(at.getX(), at.getY(), at.getZ(), 90.0F, 0.0F);
         var connection = new Connection(PacketFlow.SERVERBOUND);
         var cookie = CommonListenerCookie.createInitial(profile, false);
-        npc.connection = new ServerGamePacketListenerImpl(server, connection, npc, cookie);
+        var own = new ServerGamePacketListenerImpl(server, connection, npc, cookie);
+        if (npc.connection != own) throw new AssertionError("the constructor attaches itself to the player");
+        own.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));   // 이어지지 않은 연결 — 조용히 버린다
         server.getPlayerList().placeNewPlayer(connection, npc, cookie);
         return npc;
     }
@@ -97,6 +99,17 @@ public final class ShimPluginNpcProbe {
             check(out, "keeps the item set before placement", 5, bukkit.getInventory().getItem(3) == null ? 0 : bukkit.getInventory().getItem(3).getAmount());
             check(out, "NMS inventory is the live one", 5, npc.getInventory().getItem(3).getCount());
             check(out, "listed in the world", true, bukkit.getWorld().getPlayers().contains(bukkit));
+
+            boolean refused = server.onGlobal(() -> {
+                try {
+                    new ServerGamePacketListenerImpl(MinecraftServer.getServer(), new Connection(PacketFlow.SERVERBOUND), npc,
+                            CommonListenerCookie.createInitial(npc.getGameProfile(), false));
+                    return false;
+                } catch (UnsupportedOperationException expected) {
+                    return true;
+                }
+            });
+            check(out, "a connected player keeps the server listener", true, refused);
 
             server.onGlobal(() -> {
                 MinecraftServer.getServer().getPlayerList().remove(npc);

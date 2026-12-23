@@ -152,6 +152,15 @@ Paper 의 차례를 지킨다: 저장 읽기 → 자리 정하기와 `PlayerSpaw
 | 6 | `Connection`·처리기 재정의와 패킷 | 시험 플러그인이 받은 패킷 종류·차례가 Paper 와 같음 |
 | 7 | 값을 묻는 입구와 남은 것, 전체 다시 재기 | `아직` 0(또는 까닭이 적힌 것만), 300·500명 B·C 통과 |
 
+남은 shim 표(`fillable-by-owner-2026-12-23.tsv`)에서 이 작업 몫으로 적힌 13개의 자리: (2026-12-23: `canPlayerLogin`·`onPlayerJoinFinish`·`restoreFrom`·`LastSectionPos` 는 다른 스레드가 맡는다)
+
+| 메서드 | 단계 |
+|---|---|
+| `PlayerList#placeNewPlayer` | 3 (PR 1552) |
+| `Player#aiStep`·`jumpFromGround` | 4 |
+| `PlayerList#canPlayerLogin`·`onPlayerJoinFinish` | 6 (로그인 처리기 쪽) |
+| `restoreFrom` 6개(`Entity`·`ItemEntity`·`PrimedTnt`·`Vex`·`Projectile`·`ServerPlayer`), `ServerPlayer#get/setLastSectionPos` | 7 (가짜 플레이어 전용이 아니다. 원래 단계에 없어 더함) |
+
 3단계까지면 재정의 없는 가짜 플레이어가 접속자로 보이고, 4단계부터 봇이 움직인다. 3단계 전까지는 지금처럼 예외를 던진다. 반쯤 되는 접속을 켜 두지 않는다.
 
 ## 9. 시험

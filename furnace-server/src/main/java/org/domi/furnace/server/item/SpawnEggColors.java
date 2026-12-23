@@ -22,7 +22,7 @@ public final class SpawnEggColors {
         if (t != null) return t;
         t = new HashMap<>();
         String path = "/items/spawn_egg_colors_" + GameVersion.RESOURCE_TAG + ".txt";
-        try (InputStream in = SpawnEggColors.class.getResourceAsStream(path)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(path.substring(1))) {
             if (in == null) throw new IllegalStateException(path + " is missing");
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (String line; (line = r.readLine()) != null; ) {

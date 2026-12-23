@@ -60,7 +60,7 @@ public final class ProcessorLists {
             throw new IllegalArgumentException("no such processor_list: " + id);
         }
         String res = "worldgen/" + GameVersion.RESOURCE_TAG + "/worldgen/processor_list/" + name + ".json";
-        try (InputStream in = ProcessorLists.class.getClassLoader().getResourceAsStream(res)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(res)) {
             if (in == null) throw new IllegalArgumentException("no such processor_list: " + name);
             return parseList(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
         } catch (IOException e) {

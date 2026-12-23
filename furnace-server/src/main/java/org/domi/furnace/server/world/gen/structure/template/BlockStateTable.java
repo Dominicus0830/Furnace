@@ -59,7 +59,7 @@ public final class BlockStateTable {
 
     private static int[][] loadTransforms(int stateCount) {
         int[][] t = new int[stateCount][];
-        try (InputStream raw = BlockStateTable.class.getClassLoader().getResourceAsStream("blocks/blocktransforms_" + GameVersion.RESOURCE_TAG + ".txt.gz")) {
+        try (InputStream raw = org.domi.furnace.server.data.BuiltinResources.stream("blocks/blocktransforms_" + GameVersion.RESOURCE_TAG + ".txt.gz")) {
             if (raw == null) throw new IllegalStateException("block conversion table resource is missing");
             BufferedReader r = new BufferedReader(new InputStreamReader(new GZIPInputStream(raw), StandardCharsets.UTF_8));
             String line;
