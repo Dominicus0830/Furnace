@@ -544,6 +544,12 @@ class ServerPlayer {
         getAbilities().furnacePush(true);
     }
 
+    /** Paper {@code resendItemInHands}: 두 손의 칸을 서버 값으로 다시 보낸다(클라이언트가 어긋났을 때). */
+    public void resendItemInHands() {
+        if (furnaceDetached) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#resendItemInHands", "a player that is not in a world has no client");
+        org.domi.furnace.compat.nms.NmsChunks.bridge().resendItemInHandsNow(getBukkitEntity().furnaceHandle());
+    }
+
     /** 바닐라처럼 공개 필드(Paper 도 같다). 바닐라 생성자로 만든 플레이어는 null. */
     public net.minecraft.server.network.ServerGamePacketListenerImpl connection;
 
