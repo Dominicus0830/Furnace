@@ -1319,6 +1319,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 PlayerNamedFields.write(sp, f.key(), f.value() instanceof org.domi.furnace.api.internal.EntityOverrides.Hurt h ? damageSourceOf(sp.currentLevel, h) : f.value());
                 return null;
             }
+            if (edit instanceof EntityEdit.SetFlag || edit instanceof EntityEdit.SetDataFlag || edit instanceof EntityEdit.SetTicksFrozen || edit instanceof EntityOp.SetData) {
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                if (edit instanceof EntityEdit.SetFlag f) playerFlag(sp, f);
+                else if (edit instanceof EntityEdit.SetDataFlag f) playerDataFlag(sp, f);
+                else if (edit instanceof EntityEdit.SetTicksFrozen t) sp.vitals().setTicksFrozen(t.ticks());
+                else return playerData(sp, (EntityOp.SetData) edit);
+                return null;
+            }
             if (edit instanceof EntityEdit.SaveAdditional) {
                 var tag = org.domi.furnace.server.command.builtin.DataCommands.entityData(ph.handle());
                 tag.tags().keySet().removeAll(ENTITY_KEYS);
@@ -1654,6 +1662,79 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
         }
         return null;
+    }
+
+    // ------------------------------------------------------------------ 접속한 플레이어의 데이터 칸·깃발 쓰기
+    // 서버 플레이어는 칸 객체 없이 제 상태에서 칸을 만들어 보내므로 그 칸이 비추는 상태를 바꾼다(다음 틱에 나간다). 비추는 상태가 없는 칸은 거절.
+
+    private static final int BIT_FIRE = 1, BIT_SHIFT = 2, BIT_SPRINT = 8, BIT_SWIM = 0x10, BIT_INVISIBLE = 0x20, BIT_GLOW = 0x40, BIT_GLIDE = 0x80;
+
+    private static void playerFlag(org.domi.furnace.server.entity.Player p, EntityEdit.SetFlag f) {
+        switch (f.flag()) {
+            case INVISIBLE -> p.vitals().setPersistentInvisibility(f.value());
+            case GLOWING_TAG -> p.setGlowingTag(f.value());
+            default -> throw new IllegalArgumentException("a connected player has no state behind " + f.flag());
+        }
+    }
+
+    /** 바이트 칸의 깃발 하나 — 0번(공유 깃발)만. */
+    private static void playerDataFlag(org.domi.furnace.server.entity.Player p, EntityEdit.SetDataFlag f) {
+        if (f.index() != 0) throw noPlayerSlot(f.index());
+        int now = p.sharedFlags() & 0xFF;
+        playerShared(p, now, f.value() ? now | f.mask() : now & ~f.mask());
+    }
+
+    /** 돌려줌: 바뀌었는가. */
+    private static boolean playerData(org.domi.furnace.server.entity.Player p, EntityOp.SetData d) {
+        Object v = d.value().asObject();
+        switch (d.index()) {
+            case 0 -> {
+                int now = p.sharedFlags() & 0xFF, next = (Byte) v & 0xFF;
+                playerShared(p, now, next);
+                return now != next;
+            }
+            case 1 -> {
+                int before = p.vitals().air();
+                p.vitals().changeAir((Integer) v);
+                return before != (Integer) v;
+            }
+            case 7 -> {
+                int before = p.vitals().ticksFrozen();
+                p.vitals().setTicksFrozen((Integer) v);
+                return before != (Integer) v;
+            }
+            case 12 -> {
+                int before = p.arrowCount();
+                p.setArrowCount((Integer) v);
+                return before != (Integer) v;
+            }
+            case 13 -> {
+                int before = p.stingerCount();
+                p.setStingerCount((Integer) v);
+                return before != (Integer) v;
+            }
+            case 15 -> {
+                float before = p.vitals().absorption();
+                p.vitals().setAbsorption((Float) v);
+                return before != p.vitals().absorption();
+            }
+            default -> throw noPlayerSlot(d.index());
+        }
+    }
+
+    private static void playerShared(org.domi.furnace.server.entity.Player p, int now, int next) {
+        int changed = now ^ next;
+        if ((changed & BIT_FIRE) != 0) throw new IllegalArgumentException("the on-fire flag of a connected player follows its fire ticks (set them instead)");
+        if ((changed & BIT_SHIFT) != 0) p.sneaking((next & BIT_SHIFT) != 0);
+        if ((changed & BIT_SPRINT) != 0) p.sprinting((next & BIT_SPRINT) != 0);
+        if ((changed & BIT_SWIM) != 0) p.swimming = (next & BIT_SWIM) != 0;
+        if ((changed & BIT_INVISIBLE) != 0) p.vitals().setPersistentInvisibility((next & BIT_INVISIBLE) != 0);
+        if ((changed & BIT_GLOW) != 0) p.setGlowingTag((next & BIT_GLOW) != 0);
+        if ((changed & BIT_GLIDE) != 0) p.setFallFlying((next & BIT_GLIDE) != 0);
+    }
+
+    private static IllegalArgumentException noPlayerSlot(int index) {
+        return new IllegalArgumentException("data slot " + index + " of a connected player cannot be written");
     }
 
     @Override

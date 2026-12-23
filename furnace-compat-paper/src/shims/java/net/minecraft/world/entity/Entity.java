@@ -662,6 +662,10 @@ class Entity {
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCooldowns
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.Die
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetFlag
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetDataFlag
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetTicksFrozen
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityOp.SetData
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCombat)) {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }

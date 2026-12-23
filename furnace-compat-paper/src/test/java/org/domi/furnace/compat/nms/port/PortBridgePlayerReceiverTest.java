@@ -107,6 +107,26 @@ class PortBridgePlayerReceiverTest {
         });
     }
 
+    /** 손 shim 의 깃발·칸 쓰기와 이어진 필드 읽기가 접속한 플레이어에게 된다. */
+    @Test
+    void handWrittenWritesAndFieldReadsReachTheServerPlayer() {
+        on(() -> {
+            player.setInvisible(true);
+            assertTrue(bukkit.isInvisible());
+            player.setInvisible(false);
+            assertFalse(bukkit.isInvisible());
+            player.setGlowingTag(true);
+            assertTrue(bukkit.isGlowing());
+            player.setGlowingTag(false);
+            player.setTicksFrozen(30);
+            assertEquals(30, bukkit.getFreezeTicks());
+            player.setTicksFrozen(0);
+            var p = serverPlayer();
+            assertEquals(p.motion().oldX(), org.domi.furnace.compat.nms.NmsEntityServerFields.entityXOld(player));
+            return null;
+        });
+    }
+
     /** {@code Entity}·{@code LivingEntity} 스텁을 플레이어에게 전부 불러 본다: 하나도 거절되지 않는다. */
     @Test
     void everyEntityStubAcceptsAPlayer() {

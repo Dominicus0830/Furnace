@@ -76,6 +76,9 @@ public final class PlayerMotion implements MotionBody {
     /** 바닐라 {@code xo, yo, zo}: 서버 틱이 시작할 때의 플레이어 자리(바닐라 baseTick 의 setOldPosAndRot). 첫 틱 전에는 NaN 이라 지금 자리를 돌려준다. */
     private volatile double oldX = Double.NaN, oldY = Double.NaN, oldZ = Double.NaN;
 
+    /** 바닐라 onGroundNoBlocks(Entity.checkSupportingBlock). */
+    public boolean onGroundNoBlocks() { return onGroundNoBlocks; }
+
     public double oldX() { return Double.isNaN(oldX) ? p.x() : oldX; }
 
     public double oldY() { return Double.isNaN(oldY) ? p.y() : oldY; }
