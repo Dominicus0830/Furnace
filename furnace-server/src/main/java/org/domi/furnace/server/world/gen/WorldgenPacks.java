@@ -313,8 +313,8 @@ public final class WorldgenPacks {
     /** 내장 폴더(classpath) 아래 태그 파일들. */
     public static Map<ResourceId, JsonObject> builtinJson(String dir) {
         Map<ResourceId, JsonObject> out = new HashMap<>();
-        for (String path : WorldgenIndex.listIds(WorldgenPacks.class.getClassLoader(), dir)) {
-            try (InputStream in = WorldgenPacks.class.getClassLoader().getResourceAsStream(dir + "/" + path + EXT)) {
+        for (String path : WorldgenIndex.listIds(dir)) {
+            try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(dir + "/" + path + EXT)) {
                 out.put(new ResourceId("minecraft", path), JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject());
             } catch (java.io.IOException ex) {
                 throw new java.io.UncheckedIOException(ex);
