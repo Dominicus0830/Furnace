@@ -40,6 +40,9 @@ class NamedFieldsSpecTest {
     /** 서버에 칸이 없고 보기가 Paper 의 늘 같은 값을 주는 칸(읽기 전용) — 시련 스포너 엔티티 고르기(Paper 블록 엔티티가 늘 SELECT_FROM_LEVEL). */
     private static final java.util.Set<String> VIEW_ONLY = java.util.Set.of("TrialSpawner#entitySelector");
 
+    /** 서버에 칸이 없고 보기가 스스로 답하는 칸 — 퍼지는 덩어리의 월드는 그 촉매의 월드다(NmsSculk, 다른 월드 쓰기는 거절). */
+    private static final java.util.Set<String> VIEW_SERVED = java.util.Set.of("SculkSpreader#level");
+
     /** 서버에 같은 이름 클래스가 없고 다른 서버 객체의 칸을 보기가 조작으로 읽고 쓰는 칸 → 그 서버 클래스·필드(있는지만 본다). ItemCooldowns 는 서버 플레이어가 표를 든다(2026-12-21). */
     private static final Map<String, String[]> ELSEWHERE = Map.ofEntries(
             // 드래곤 전투: 형이 다른 값은 DragonFightCalls 가 바꿔 읽고 쓴다
@@ -73,15 +76,14 @@ class NamedFieldsSpecTest {
             Map.entry("ChestLidController#shouldBeOpen", new String[] {"org.domi.furnace.server.block.entity.OpenersBlockEntity", "lidOpen"}),
             Map.entry("JukeboxSongPlayer#song", new String[] {"org.domi.furnace.server.block.entity.JukeboxBlockEntity", "song"}),
             Map.entry("JukeboxSongPlayer#ticksSinceSongStarted", new String[] {"org.domi.furnace.server.block.entity.JukeboxBlockEntity", "ticksSinceSongStarted"}),
-            // 스컬크 덩어리(12-23): 보기가 서버 SculkSpreader 를 NmsSculk 의 열쇠로 읽고 쓴다. level 은 서버에 칸이 없고 촉매의 월드만 받는다(다른 값은 호환 쪽이 거절)
+            Map.entry("VibrationSelector#currentVibrationData", new String[] {"org.domi.furnace.server.world.gameevent.VibrationSystem$VibrationSelector", "candidate"}),
+            // 촉매의 퍼지는 덩어리(2026-12-23): 서버 SculkSpreader 는 block.types 에 있고 보기가 NamedBlockEntityFields 의 조작으로 읽고 쓴다
             Map.entry("SculkSpreader#cursors", new String[] {"org.domi.furnace.server.block.types.SculkSpreader", "cursors"}),
-            Map.entry("SculkSpreader#level", new String[] {"org.domi.furnace.server.block.entity.SculkCatalystBlockEntity", "catalystListener"}),
             Map.entry("ChargeCursor#pos", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "pos"}),
             Map.entry("ChargeCursor#charge", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "charge"}),
             Map.entry("ChargeCursor#updateDelay", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "updateDelay"}),
             Map.entry("ChargeCursor#decayDelay", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "decayDelay"}),
-            Map.entry("ChargeCursor#facings", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "facings"}),
-            Map.entry("VibrationSelector#currentVibrationData", new String[] {"org.domi.furnace.server.world.gameevent.VibrationSystem$VibrationSelector", "candidate"}));
+            Map.entry("ChargeCursor#facings", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "facings"}));
 
     private static final Map<Character, Class<?>> PRIMS = Map.of('Z', boolean.class, 'B', byte.class, 'C', char.class, 'S', short.class,
             'I', int.class, 'J', long.class, 'F', float.class, 'D', double.class);
@@ -116,6 +118,7 @@ class NamedFieldsSpecTest {
                     String binary = cls.substring(cls.lastIndexOf('.') + 1);
                     String simple = binary.substring(binary.lastIndexOf('$') + 1);
                     String where = f.getFileName() + ": " + simple + "#" + name;
+                    if (VIEW_SERVED.contains(simple + "#" + name)) continue;
                     if (VIEW_ONLY.contains(simple + "#" + name)) {
                         if (List.of(rhs).contains("write")) problems.add(where + " — 보기만의 칸은 읽기 전용");
                         continue;
