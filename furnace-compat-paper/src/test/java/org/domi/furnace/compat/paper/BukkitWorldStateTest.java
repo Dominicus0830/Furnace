@@ -149,7 +149,8 @@ class BukkitWorldStateTest {
             assertTrue(world.getEntitiesByClasses(Item.class, Pig.class).stream().anyMatch(e -> e.getUniqueId().equals(pig.getUniqueId())));
 
             Chunk chunk = world.getChunkAt(origin.chunkX(), origin.chunkZ());
-            assertThrows(ThreadOwnershipException.class, chunk::getEntities, "청크 안 엔티티는 소유 스레드에서만");
+            // Paper CraftChunk#getEntities 는 AsyncCatcher 가 없다 — 어느 스레드에서나 읽는다
+            assertTrue(Arrays.stream(chunk.getEntities()).anyMatch(e -> e.getUniqueId().equals(pig.getUniqueId())));
             Entity[] inChunk = owner(chunk::getEntities);
             assertTrue(Arrays.stream(inChunk).anyMatch(e -> e.getUniqueId().equals(pig.getUniqueId())));
             Entity[] other = owner(() -> world.getChunkAt(origin.chunkX() + 1, origin.chunkZ()).getEntities());
