@@ -299,7 +299,12 @@ public final class CraftServer implements Server {
     public String getName() { return "Furnace"; }
 
     @Override
-    public String getVersion() { return f().minecraftVersion() + "-Furnace-" + f().version() + " (MC: " + f().minecraftVersion() + ")"; }
+    public String getVersion() {
+        // Paper 처럼 "-" 앞이 마크 버전이다. 공개 빌드 이름은 이미 마크 버전으로 시작한다.
+        String mc = f().minecraftVersion();
+        String build = f().version();
+        return (build.startsWith(mc + "-") ? build : mc + "-DEV") + " (MC: " + mc + ")";
+    }
 
     @Override
     public String getBukkitVersion() { return f().minecraftVersion() + "-R0.1-SNAPSHOT"; }

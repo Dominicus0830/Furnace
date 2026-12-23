@@ -502,6 +502,7 @@ val fatJar = tasks.register<Jar>("fatJar") {
     manifest {
         attributes["Main-Class"] = "org.domi.furnace.server.FurnaceMain"
         attributes["Implementation-Version"] = rootProject.extra["furnaceBuildVersion"] as String
+        attributes["Git-Commit"] = rootProject.extra["furnaceGitCommit"] as String
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(sourceSets.main.get().output)
@@ -594,4 +595,21 @@ tasks.register<Test>("vanillaReportsTest") {
     afterSuite(KotlinClosure2<TestDescriptor, TestResult, Unit>({ d, r ->
         if (d.parent == null && r.testCount == 0L) throw GradleException("vanillaReportsTest 가 시험을 하나도 돌리지 않았다(태그 vanilla-reports 확인)")
     }))
+}
+
+// 공개 빌드 jar(build/release/furnace-<버전>.jar). 순서는 docs/ops/release.md.
+tasks.register<Copy>("releaseJar") {
+    group = "build"
+    description = "공개 빌드 이름의 서버 jar 를 만든다"
+    val version = rootProject.extra["furnaceBuildVersion"] as String
+    val fullShells = providers.gradleProperty("requireFullShells")
+    doFirst {
+        require(Regex("""[0-9]+(\.[0-9]+)+-((ember|smelt)\.)?[1-9][0-9]*""").matches(version)) {
+            "releaseJar: '$version' 은 공개 빌드 이름이 아니다(태그 위에서 만들거나 -PfurnaceBuildVersion 을 준다)"
+        }
+        require(fullShells.isPresent) { "releaseJar: -PrequireFullShells 가 있어야 한다(docs/ops/release.md)" }
+    }
+    from(fatJar)
+    into(layout.buildDirectory.dir("release"))
+    rename { "furnace-$version.jar" }
 }
