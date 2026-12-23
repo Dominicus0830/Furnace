@@ -46,9 +46,7 @@ public abstract class Monster extends PathfinderMob implements Enemy {
 
     @Override
     public float getWalkTargetValue(Pos pos, ChunkLevel level) {
-        int light = level.getMaxLocalRawBrightness(pos);
-        float f = light / 15.0F;
-        return -(f / (4.0F - 3.0F * f));
+        return -level.getPathfindingCostFromLightLevels(pos);
     }
 
     @Override public String soundSource() { return "hostile"; }
