@@ -76,6 +76,38 @@ class HopperTransferTest {
     }
 
     @Test
+    void searchEventCanHideTheContainerOrSwapIt() {
+        var other = new BarrelBlockEntity[1];
+        var mode = new String[] {"none"};
+        var level = new PoiManagerTest.Lvl[1];
+        var l = new PoiManagerTest.Lvl() {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override public HopperBlockEntity.Inv hopperSearch(String d, Pos hopper, Pos search, boolean source, HopperBlockEntity.Inv found) {
+                        if (source) return found;
+                        return mode[0].equals("none") ? null : HopperBlockEntity.containerOf(level[0], other[0]);
+                    }
+                };
+            }
+        };
+        level[0] = l;
+        Pos hp = new Pos(0, -50, 0), bp = new Pos(0, -51, 0), op = new Pos(5, -51, 0);
+        l.setBlock(bp, B.defaultState("barrel"), 3);
+        l.setBlock(op, B.defaultState("barrel"), 3);
+        var under = (BarrelBlockEntity) l.getBlockEntity(bp);
+        other[0] = (BarrelBlockEntity) l.getBlockEntity(op);
+        var h = placeHopper(l, hp, "down");
+        h.items[0] = stack("stone", 2);
+
+        h.tick(l);
+        assertEquals(2, h.items[0].count(), "용기가 없는 것처럼");
+        mode[0] = "other";
+        for (int t = 0; t < 10; t++) h.tick(l);
+        assertTrue(under.items[0] == null || under.items[0].isEmpty());
+        assertTrue(other[0].items[0].count() > 0);
+    }
+
+    @Test
     void disabledHopperDoesNothing() {
         var l = new PoiManagerTest.Lvl();
         Pos hp = new Pos(0, -50, 0), bp = new Pos(0, -51, 0);

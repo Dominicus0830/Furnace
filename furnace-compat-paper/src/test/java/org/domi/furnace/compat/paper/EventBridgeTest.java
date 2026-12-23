@@ -586,6 +586,8 @@ class EventBridgeTest {
                     () -> new org.domi.furnace.api.event.block.VaultDisplayItemEvent(w, bp, wool));
             fire.put(org.bukkit.event.block.BlockShearEntityEvent.class,
                     () -> new org.domi.furnace.api.event.block.BlockShearEntityEvent(w, bp, pig, shearStack, List.of(wool)));
+            fire.put(org.bukkit.event.inventory.HopperInventorySearchEvent.class, () -> new org.domi.furnace.api.event.inventory.HopperInventorySearchEvent(w, bp,
+                    new BlockPos(1, 65, 2), org.domi.furnace.api.event.inventory.HopperInventorySearchEvent.ContainerType.SOURCE, null));
             fire.put(org.bukkit.event.block.FluidLevelChangeEvent.class,
                     () -> new org.domi.furnace.api.event.block.FluidLevelChangeEvent(w, bp, org.domi.furnace.api.world.BlockData.of("minecraft:water")));
             fire.put(org.bukkit.event.entity.EntityAirChangeEvent.class, () -> new org.domi.furnace.api.event.entity.EntityAirChangeEvent(pig, 100));

@@ -137,6 +137,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCraftItem;
     private final EventBusImpl.Flag wSmithItem;
     private final EventBusImpl.Flag wSpongeAbsorb;
+    private final EventBusImpl.Flag wHopperSearch;
     private final EventBusImpl.Flag wBreakProgress, wDispenseLoot, wVaultDisplay, wBlockShear, wFluidLevel;
     private final EventBusImpl.Flag wTntPrime;
     private final EventBusImpl.Flag wPrepareResult;
@@ -486,6 +487,7 @@ public final class PluginGameEvents implements GameEvents {
         wVaultDisplay = b.flag(org.domi.furnace.api.event.block.VaultDisplayItemEvent.class);
         wBlockShear = b.flag(org.domi.furnace.api.event.block.BlockShearEntityEvent.class);
         wFluidLevel = b.flag(org.domi.furnace.api.event.block.FluidLevelChangeEvent.class);
+        wHopperSearch = b.flag(org.domi.furnace.api.event.inventory.HopperInventorySearchEvent.class);
         wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
         wBlockDispenseArmor = b.flag(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class);
         wBlockPreDispense = b.flag(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class);
@@ -3383,5 +3385,17 @@ public final class PluginGameEvents implements GameEvents {
         var out = new java.util.ArrayList<ItemStack>(stacks.size());
         for (var s : stacks) if (!s.isEmpty()) out.add(ApiConvert.item(s, items()));
         return out;
+    }
+
+    @Override
+    public org.domi.furnace.server.block.entity.HopperBlockEntity.Inv hopperSearch(String dimension, org.domi.furnace.server.block.Pos hopper,
+            org.domi.furnace.server.block.Pos search, boolean source, org.domi.furnace.server.block.entity.HopperBlockEntity.Inv found) {
+        if (!wHopperSearch.on()) return found;
+        var type = source ? org.domi.furnace.api.event.inventory.HopperInventorySearchEvent.ContainerType.SOURCE
+                : org.domi.furnace.api.event.inventory.HopperInventorySearchEvent.ContainerType.DESTINATION;
+        var ev = bus().call(new org.domi.furnace.api.event.inventory.HopperInventorySearchEvent(dimension, bp(hopper), bp(search), type,
+                found == null ? null : snapshot(found)));
+        if (ev.isNone()) return null;
+        return ev.menu() == null ? found : new MenuInv(ev.menu(), items());
     }
 }
