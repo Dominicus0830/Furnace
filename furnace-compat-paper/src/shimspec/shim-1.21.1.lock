@@ -5043,6 +5043,8 @@ C	net/minecraft/world/level/block/SculkCatalystBlock	33	net/minecraft/world/leve
 C	net/minecraft/world/level/block/SculkSensorBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SculkShriekerBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SculkVeinBlock	33	net/minecraft/world/level/block/MultifaceBlock	net/minecraft/world/level/block/SculkBehaviour,net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/SculkVeinBlock	sameSpaceSpreader	Lnet/minecraft/world/level/block/MultifaceSpreader;	18	-
+F	net/minecraft/world/level/block/SculkVeinBlock	veinSpreader	Lnet/minecraft/world/level/block/MultifaceSpreader;	18	-
 C	net/minecraft/world/level/block/SeaPickleBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock,net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SeagrassBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock,net/minecraft/world/level/block/LiquidBlockContainer	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/ShulkerBoxBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
