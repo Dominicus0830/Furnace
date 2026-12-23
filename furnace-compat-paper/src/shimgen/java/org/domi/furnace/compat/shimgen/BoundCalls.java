@@ -30,7 +30,7 @@ final class BoundCalls {
 
     private BoundCalls() {}
 
-    /** 블록 엔티티나 월드에 딸려 묶이는 객체의 클래스. 손잡이를 전역 표가 아니라 객체의 칸에 둔다({@code NmsBoundCalls#bind}) — 전역 표에 두면 손잡이가 블록 엔티티를 붙들어 영영 안 지워진다. */
+    /** 블록 엔티티나 월드에 딸려 묶이는 객체의 클래스. 손잡이를 전역 표가 아니라 객체의 칸에 둔다({@code NmsBoundCalls#bind}) — 전역 표에 두면 손잡이가 블록 엔티티를 붙들어 영영 안 지워지고, 보기가 사라져도 다음에 표를 만질 때까지 손잡이(와 내린 월드)가 남는다. */
     private static final List<String> SLOT_CLASSES = List.of(
             "net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData",
             "net/minecraft/world/level/block/entity/ContainerOpenersCounter",
@@ -42,7 +42,11 @@ final class BoundCalls {
             "net/minecraft/world/level/gameevent/vibrations/VibrationSelector",
             "net/minecraft/world/level/block/entity/trialspawner/TrialSpawner",
             "net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData",
-            "net/minecraft/world/level/biome/MultiNoiseBiomeSource");
+            "net/minecraft/world/level/biome/MultiNoiseBiomeSource",
+            "net/minecraft/world/level/block/SculkSpreader",
+            "net/minecraft/world/level/dimension/end/EndDragonFight",
+            "net/minecraft/world/level/chunk/storage/RegionFileStorage",
+            "net/minecraft/world/level/chunk/storage/RegionFile");
 
     /** 위 클래스에 손잡이 칸(합성 필드 {@code furnace$bound})을 더한다. 없는 클래스는 생성 실패. */
     static void slots(Map<String, byte[]> classes) {

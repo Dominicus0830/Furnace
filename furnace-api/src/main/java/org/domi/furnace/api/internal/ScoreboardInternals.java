@@ -136,6 +136,9 @@ public interface ScoreboardInternals {
 
     /** 서버 목표 손잡이. 지워진 목표의 쓰기도 서버 객체에 간다(바닐라처럼 점수판에는 안 보인다). */
     interface Objective {
+        /** 이 객체에 딸린 호환 계층 보기 하나(처음이면 make 로 만든다). 보기는 이 객체를 붙들어도 된다 — 함께 버려진다. */
+        <T> T view(Class<T> type, java.util.function.Supplier<T> make);
+
         String name();
 
         String criteria();
@@ -165,6 +168,9 @@ public interface ScoreboardInternals {
 
     /** 서버 팀 손잡이. */
     interface Team {
+        /** 이 객체에 딸린 호환 계층 보기 하나(처음이면 make 로 만든다). 보기는 이 객체를 붙들어도 된다 — 함께 버려진다. */
+        <T> T view(Class<T> type, java.util.function.Supplier<T> make);
+
         String name();
 
         Text displayName();

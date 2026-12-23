@@ -1,9 +1,6 @@
 package org.domi.furnace.compat.nms;
 
 import java.util.AbstractList;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -18,9 +15,9 @@ public final class NmsBlockItems {
 
     private NmsBlockItems() {}
 
-    private static final Map<BlockEntity, NonNullList<ItemStack>> VIEWS = Collections.synchronizedMap(new WeakHashMap<>());
-
-    public static NonNullList<ItemStack> items(BlockEntity self) { return VIEWS.computeIfAbsent(self, View::new); }
+    /** 보기는 블록 엔티티 자신의 칸에 둔다 — 보기가 블록 엔티티를 붙들어 전역 약한 맵에 두면 영영 안 지워진다. */
+    @SuppressWarnings("unchecked")
+    public static NonNullList<ItemStack> items(BlockEntity self) { return (NonNullList<ItemStack>) self.furnaceOwn("view:items", () -> new View(self)); }
 
     public static void items(BlockEntity self, NonNullList<ItemStack> list) { NmsBlockEntityItems.assign(self, list); }
 
