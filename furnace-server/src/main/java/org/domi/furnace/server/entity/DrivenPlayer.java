@@ -2,6 +2,7 @@
 package org.domi.furnace.server.entity;
 
 import java.util.UUID;
+import org.domi.furnace.server.entity.damage.DamageSource;
 
 /**
  * 플러그인이 NMS 로 만든 플레이어의 서버 쪽 객체 — 월드 밖일 때부터 이 클래스다({@link Player#detached}). 서버가 바깥에서 부르는 입구를
@@ -56,6 +57,21 @@ public final class DrivenPlayer extends Player {
         var hook = knockbackHook;
         if (hook == null) super.knockback(strength, dx, dz, attacker, cause);
         else runOnOwnerOrNow(() -> hook.knockback(strength, dx, dz, attacker, cause));
+    }
+
+    private volatile java.util.function.Consumer<DamageSource> dieHook;
+    private volatile java.util.function.BooleanSupplier pushableHook;
+
+    public void dieHook(java.util.function.Consumer<DamageSource> hook) { dieHook = hook; }
+
+    java.util.function.Consumer<DamageSource> dieHook() { return dieHook; }
+
+    public void pushableHook(java.util.function.BooleanSupplier hook) { pushableHook = hook; }
+
+    @Override
+    public boolean isPushableByEntities() {
+        var hook = pushableHook;
+        return hook == null ? super.isPushableByEntities() : hook.getAsBoolean();
     }
 
     /** 재정의 안의 {@code super.hurt}: 가로채지 않고 서버 피해를 돈다. replay 는 {@link HurtHook} 이 받은 것(같은 종류면 원래 값 그대로), 아니면 null. */

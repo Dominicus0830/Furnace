@@ -452,7 +452,7 @@ LivingEntity	isHolding(Lnet/minecraft/world/item/Item;)Z	todo
 LivingEntity	isInWall()Z	inner
 LivingEntity	isInvertedHealAndHarm()Z	todo
 LivingEntity	isPickable()Z	todo
-LivingEntity	isPushable()Z	todo
+LivingEntity	isPushable()Z	linked	DrivenPlayer#isPushableByEntities
 LivingEntity	isSensitiveToWater()Z	todo
 LivingEntity	isSleeping()Z	todo
 LivingEntity	isSuppressingSlidingDownLadder()Z	inner
@@ -716,7 +716,7 @@ ServerPlayer	copyRespawnPosition(Lnet/minecraft/server/level/ServerPlayer;)V	unc
 ServerPlayer	createCommonSpawnInfo(Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/network/protocol/game/CommonPlayerSpawnInfo;	todo
 ServerPlayer	createItemCooldowns()Lnet/minecraft/world/item/ItemCooldowns;	inner
 ServerPlayer	crit(Lnet/minecraft/world/entity/Entity;)V	inner
-ServerPlayer	die(Lnet/minecraft/world/damagesource/DamageSource;)V	inner
+ServerPlayer	die(Lnet/minecraft/world/damagesource/DamageSource;)V	linked	DrivenVitals#die
 ServerPlayer	disconnect()V	todo
 ServerPlayer	dismountTo(DDD)V	inner
 ServerPlayer	displayClientMessage(Lnet/minecraft/network/chat/Component;Z)V	todo

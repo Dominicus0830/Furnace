@@ -64,18 +64,42 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     }
 
     @Override
-    public void drive(Player player, Runnable tick, org.domi.furnace.api.internal.EntityOverrides hurt, Knockback knockback) {
+    public void drive(Player player, Runnable tick, Hooks hooks) {
         if (!(player instanceof PlayerHandle ph) || !(ph.handle() instanceof org.domi.furnace.server.entity.DrivenPlayer driven)) {
             throw new IllegalArgumentException("not a player made by detachedPlayer: " + player);
         }
         driven.body(tick);
+        var hurt = hooks.hurt();
+        var knockback = hooks.knockback();
+        var die = hooks.die();
+        var pushable = hooks.pushable();
         if (hurt != null) driven.hurtHook(hurtHook(driven, hurt));
+        if (die != null) {
+            driven.dieHook(source -> {
+                String key = source.type().key().indexOf(':') < 0 ? "minecraft:" + source.type().key() : source.type().key();
+                try {
+                    die.die(new org.domi.furnace.api.internal.EntityOverrides.Hurt(key, 0.0F, apiOf(source.causing()), apiOf(source.direct()), null, source));
+                } catch (RuntimeException | LinkageError | AssertionError | StackOverflowError e) {   // 플러그인 코드
+                    LOG.warn(org.domi.furnace.server.i18n.Lang.t("entity.driven-override-failed", driven.name(), "die"), e);
+                }
+            });
+        }
+        if (pushable != null) {
+            driven.pushableHook(() -> {
+                try {
+                    return pushable.getAsBoolean();
+                } catch (RuntimeException | LinkageError | AssertionError | StackOverflowError e) {
+                    LOG.warn(org.domi.furnace.server.i18n.Lang.t("entity.driven-override-failed", driven.name(), "isPushable"), e);
+                    return false;
+                }
+            });
+        }
         if (knockback != null) {
             driven.knockbackHook((strength, dx, dz, attacker, cause) -> {
                 try {
                     knockback.knockback(strength, dx, dz, apiOf(attacker), cause);
                 } catch (RuntimeException | LinkageError | AssertionError | StackOverflowError e) {   // 플러그인 코드
-                    LOG.warn(org.domi.furnace.server.i18n.Lang.t("entity.driven-knockback-failed", player.name()), e);
+                    LOG.warn(org.domi.furnace.server.i18n.Lang.t("entity.driven-override-failed", driven.name(), "knockback"), e);
                 }
             });
         }

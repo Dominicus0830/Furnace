@@ -68,6 +68,14 @@ public final class ShimPluginNpcProbe {
             knockbacks.incrementAndGet();   // 넉백을 막는 NPC: super 를 부르지 않는다
         }
 
+        public final java.util.concurrent.atomic.AtomicInteger deaths = new java.util.concurrent.atomic.AtomicInteger();
+
+        @Override
+        public void die(net.minecraft.world.damagesource.DamageSource source) {
+            deaths.incrementAndGet();
+            super.die(source);
+        }
+
         @Override
         public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
             hurts.incrementAndGet();
@@ -218,6 +226,10 @@ public final class ShimPluginNpcProbe {
             walker.knockbacks.set(0);
             server.onRegion(at(walker), () -> { walker.getBukkitEntity().knockback(0.4, 1.0, 0.0); return null; });
             check(out, "knockback override is asked", 1, walker.knockbacks.get());
+            server.onRegion(at(walker), () -> { walker.getBukkitEntity().damage(100.0); return null; });
+            server.tick(3);
+            check(out, "die override is asked once", 1, walker.deaths.get());
+            check(out, "super.die kills", 0.0, walker.getBukkitEntity().getHealth());
             return out;
         } finally {
             server.close();

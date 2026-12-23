@@ -59,36 +59,47 @@ public final class NmsEntityOverrides extends EntityOverrides {
         return info.mask() == 0 ? null : new NmsEntityOverrides(info, shim);
     }
 
-    /** 접속시킨 플러그인 플레이어의 {@code hurt} 걸개(재정의하지 않았으면 null — 서버 피해가 바로 돈다). */
-    public static EntityOverrides playerHurt(net.minecraft.server.level.ServerPlayer shim) {
-        Info info = INFOS.get(shim.getClass());
-        return (info.mask() & HURT) == 0 ? null : new NmsEntityOverrides(info, shim);
-    }
-
     private static final Class<?>[] KNOCKBACK = {double.class, double.class, double.class, net.minecraft.world.entity.Entity.class,
             io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.class};
+    private static final Class<?>[] DIE = {net.minecraft.world.damagesource.DamageSource.class};
 
-    /** 접속시킨 플러그인 플레이어의 {@code knockback} 걸개(재정의하지 않았으면 null). */
-    public static org.domi.furnace.api.internal.PlayerLifecycle.Knockback playerKnockback(net.minecraft.server.level.ServerPlayer shim) {
-        Method override = null;
-        for (Class<?> k = shim.getClass(); override == null && k != null && pluginClass(k); k = k.getSuperclass()) override = declared(k, "knockback", KNOCKBACK);
-        if (override == null) return null;
-        MethodHandle call;
-        try {
-            override.setAccessible(true);
-            call = MethodHandles.lookup().unreflect(override);
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            throw new IllegalStateException("cannot call knockback of " + shim.getClass().getName() + " for the server: " + e, e);
-        }
-        return (strength, dx, dz, attacker, cause) -> {
+    /** 접속시킨 플러그인 플레이어가 재정의한 메서드의 걸개(재정의하지 않은 것은 null). */
+    public static org.domi.furnace.api.internal.PlayerLifecycle.Hooks playerHooks(net.minecraft.server.level.ServerPlayer shim) {
+        Info info = INFOS.get(shim.getClass());
+        EntityOverrides hurt = (info.mask() & HURT) == 0 ? null : new NmsEntityOverrides(info, shim);
+        MethodHandle knockback = override(shim, "knockback", KNOCKBACK), die = override(shim, "die", DIE), pushable = override(shim, "isPushable");
+        return new org.domi.furnace.api.internal.PlayerLifecycle.Hooks(hurt,
+                knockback == null ? null : (strength, dx, dz, attacker, cause) ->
+                        invoke(() -> knockback.invoke(shim, strength, dx, dz, nms(attacker), io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.valueOf(cause))),
+                die == null ? null : source -> invoke(() -> die.invoke(shim, sourceOf(source))),
+                pushable == null ? null : () -> (Boolean) invoke(() -> pushable.invoke(shim)));
+    }
+
+    /** 플러그인 클래스 사슬이 재정의한 메서드 손잡이(없으면 null). */
+    private static MethodHandle override(net.minecraft.server.level.ServerPlayer shim, String name, Class<?>... params) {
+        for (Class<?> k = shim.getClass(); k != null && pluginClass(k); k = k.getSuperclass()) {
+            Method m = declared(k, name, params);
+            if (m == null) continue;
             try {
-                call.invoke(shim, strength, dx, dz, nms(attacker), io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.valueOf(cause));
-            } catch (RuntimeException | Error e) {
-                throw e;
-            } catch (Throwable e) {
-                throw new IllegalStateException(e);
+                m.setAccessible(true);
+                return MethodHandles.lookup().unreflect(m);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                throw new IllegalStateException("cannot call " + k.getName() + "#" + name + " for the server: " + e, e);
             }
-        };
+        }
+        return null;
+    }
+
+    private interface Call { Object run() throws Throwable; }
+
+    private static Object invoke(Call call) {
+        try {
+            return call.run();
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** 그 클래스가 재정의한 걸개 비트(시험용). */
@@ -185,7 +196,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
     public static void warnPlacedPlayer(Class<?> type) {
         if (pluginClass(type) && PLACED_WARNED.add(type)) {
             // 접속시킨 플레이어에게 서버가 부르는(또는 Paper 도 부르지 않는) 것: tick·aiStep·hurt
-            warnUnhooked(type, Set.of(key("tick", new Class<?>[0]), key("aiStep", new Class<?>[0]), key("knockback", KNOCKBACK),
+            warnUnhooked(type, Set.of(key("tick", new Class<?>[0]), key("aiStep", new Class<?>[0]), key("knockback", KNOCKBACK), key("die", DIE), key("isPushable", new Class<?>[0]),
                     key("hurt", new Class<?>[] {net.minecraft.world.damagesource.DamageSource.class, float.class})));
         }
     }
