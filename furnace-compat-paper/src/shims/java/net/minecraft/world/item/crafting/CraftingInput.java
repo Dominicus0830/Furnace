@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * 바닐라 CraftingInput(Mojang 이름 shim, 손 조각): 제작 격자 입력. 격자에서 빈 가장자리를 잘라 낸 넓이·높이와 칸 목록, 빈 칸이 아닌 재료 수를 든다.
- * 바닐라 {@code ofPositioned} 의 자르기를 그대로 옮겼다. {@code stackedContents()} 는 StackedContents 몸통이 아직 없어 껍데기(던짐)로 둔다.
+ * 바닐라 {@code ofPositioned} 의 자르기를 그대로 옮겼다. {@code stackedContents()} 는 처음 물을 때 만든다(서버 제작 경로가 만드는 입력마다 셀 필요가 없다).
  */
 class CraftingInput {
 
@@ -16,6 +16,8 @@ class CraftingInput {
     private final int height;
     private final List<ItemStack> items;
     private final int ingredientCount;
+
+    private volatile net.minecraft.world.entity.player.StackedContents stackedContents;
 
     private CraftingInput(int width, int height, List<ItemStack> items) {
         this.width = width;
@@ -67,6 +69,16 @@ class CraftingInput {
     public boolean isEmpty() { return ingredientCount == 0; }
 
     public List<ItemStack> items() { return items; }
+
+    public net.minecraft.world.entity.player.StackedContents stackedContents() {
+        net.minecraft.world.entity.player.StackedContents c = stackedContents;
+        if (c == null) {
+            c = new net.minecraft.world.entity.player.StackedContents();
+            for (ItemStack s : items) if (!s.isEmpty()) c.accountStack(s, 1);
+            stackedContents = c;
+        }
+        return c;
+    }
 
     public int ingredientCount() { return ingredientCount; }
 
