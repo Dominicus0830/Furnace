@@ -13,6 +13,9 @@ public final class DrivenPlayer extends Player {
         super(entityId, uuid, name, null);
     }
 
+    /** 접속자로 넣는다(placeNewPlayer): 통로를 달고 월드 밖 표시를 뗀다. */
+    public void attach(io.netty.channel.Channel channel) { bindChannel(channel); }
+
     @Override
     PlayerVitals newVitals() { return new DrivenVitals(this); }
 }

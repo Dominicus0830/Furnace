@@ -94,6 +94,16 @@ Paper 의 차례를 지킨다: 저장 읽기 → 자리 정하기와 `PlayerSpaw
 - 되살아나기는 이미 같은 객체를 다시 쓰므로(`player-lifecycle-chat-signing-2026-12-23.md`) 재정의가 그대로 남는다.
 - 플러그인이 꺼지면 그 플러그인 클래스로 만든 플레이어를 내보낸다. 안 그러면 닫힌 클래스 로더를 매 틱 부른다. Paper 에는 없는 안전장치다.
 
+### 3단계에서 실제로 된 것과 Paper 와 다른 점 (2026-12-23)
+
+- 서버: 소켓 없는 `DrivenChannel` 과 보통 접속 길(`ConnectionHandler#onEnterPlay`)을 그대로 쓴다. 틱 스레드(전역·region)에서 부르면 돌아올 때 접속자 목록·접속 이벤트까지 끝나 있고, 월드(region) 편입은 곧 뒤따른다. 그 밖의 스레드는 전역 스레드가 끝낼 때까지 기다린다.
+- region 틱에서 불러도 그 자리에서 한다(위 표의 "다른 region" 도 같다 — 편입은 뒤따른다). 접속 이벤트는 부른 스레드에서 난다.
+- 같은 UUID 가 접속 중이거나 그 저장이 아직 나가는 중이면 앞 사람을 내보낸 뒤 들어가며, 이때는 돌아온 뒤에 끝난다(틱 스레드는 기다리지 않는다).
+- 플러그인이 넘긴 `Connection` 객체는 아직 쓰지 않는다. `player.connection` 은 Furnace 가 만든 것이다(6단계).
+- 하위 클래스의 재정의는 아직 서버가 부르지 않는다. 접속 때 클래스마다 한 번 콘솔에 알린다. 그 전까지 서버는 이 플레이어를 보통 플레이어처럼 틱한다(4단계가 바꾼다).
+- Paper `placeNewPlayer` 처럼 Bukkit `PlayerLoginEvent` 는 부르지 않는다. Furnace `PlayerCreateEvent` 는 부르며 `pluginMade()` 로 구별한다.
+- 플러그인이 꺼질 때 내보내는 안전장치는 서버가 플러그인 클래스를 부르기 시작하는 4단계에서 넣는다.
+
 ## 7. 진짜 플레이어 300~500명일 때 느려지지 않는지
 
 **느려질 수 있는 곳은 셋이다.** ① 틱 고리 머리의 검사 한 번(플레이어마다 틱마다), ② `Player.send` 의 검사 한 번, ③ `final` 을 떼어 생기는 가상 호출. ③은 하위 클래스가 실리지
@@ -142,6 +152,15 @@ Paper 의 차례를 지킨다: 저장 읽기 → 자리 정하기와 `PlayerSpaw
 | 5 | 일을 하는 입구: 피해·죽음·밀기·타기·아이템·효과(여러 PR) | 표의 `아직` 이 줄어듦, 갈래마다 Paper 와 견줌 |
 | 6 | `Connection`·처리기 재정의와 패킷 | 시험 플러그인이 받은 패킷 종류·차례가 Paper 와 같음 |
 | 7 | 값을 묻는 입구와 남은 것, 전체 다시 재기 | `아직` 0(또는 까닭이 적힌 것만), 300·500명 B·C 통과 |
+
+남은 shim 표(`fillable-by-owner-2026-12-23.tsv`)에서 이 작업 몫으로 적힌 13개의 자리: (2026-12-23: `canPlayerLogin`·`onPlayerJoinFinish`·`restoreFrom`·`LastSectionPos` 는 다른 스레드가 맡는다)
+
+| 메서드 | 단계 |
+|---|---|
+| `PlayerList#placeNewPlayer` | 3 (PR 1552) |
+| `Player#aiStep`·`jumpFromGround` | 4 |
+| `PlayerList#canPlayerLogin`·`onPlayerJoinFinish` | 6 (로그인 처리기 쪽) |
+| `restoreFrom` 6개(`Entity`·`ItemEntity`·`PrimedTnt`·`Vex`·`Projectile`·`ServerPlayer`), `ServerPlayer#get/setLastSectionPos` | 7 (가짜 플레이어 전용이 아니다. 원래 단계에 없어 더함) |
 
 3단계까지면 재정의 없는 가짜 플레이어가 접속자로 보이고, 4단계부터 봇이 움직인다. 3단계 전까지는 지금처럼 예외를 던진다. 반쯤 되는 접속을 켜 두지 않는다.
 

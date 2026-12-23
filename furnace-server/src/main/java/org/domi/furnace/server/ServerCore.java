@@ -2650,6 +2650,19 @@ public final class ServerCore {
 
     public void onSaveAll(SaveAll s) { this.saveAll = s; }
 
+    private volatile java.util.function.Function<org.domi.furnace.server.entity.DrivenPlayer, java.util.concurrent.CompletableFuture<Void>> drivenPlacer;
+
+    /** 네트워크 서버가 플러그인이 만든 플레이어의 접속을 맡는다(기동 때 한 번). */
+    public void onPlaceDriven(java.util.function.Function<org.domi.furnace.server.entity.DrivenPlayer, java.util.concurrent.CompletableFuture<Void>> placer) {
+        this.drivenPlacer = placer;
+    }
+
+    public java.util.concurrent.CompletableFuture<Void> placeDriven(org.domi.furnace.server.entity.DrivenPlayer player) {
+        var placer = drivenPlacer;
+        if (placer == null) throw new IllegalStateException("the network server is not running");
+        return placer.apply(player);
+    }
+
     public void onSaveWorld(SaveWorld s) { this.saveWorld = s; }
 
     private volatile java.util.function.BooleanSupplier savingState = () -> false;

@@ -13,7 +13,7 @@ import org.bukkit.craftbukkit.entity.CraftPlayer;
 class ServerPlayer {
 
     /** 바닐라 생성자로 만든, 월드·접속자 목록에 없는 플레이어인가. */
-    private final boolean furnaceDetached;
+    private volatile boolean furnaceDetached;
 
     /** 바닐라처럼 공개 필드(Paper 도 같다): 게임 모드·블록 부수기(NMS shim 3번 묶음). */
     public final ServerPlayerGameMode gameMode;
@@ -37,15 +37,55 @@ class ServerPlayer {
      * 바닐라 생성자(T-212 다 묶음). Paper 처럼 서버에 플레이어를 만들되 월드·접속자 목록에는 넣지 않는다: 그 월드의 공용 스폰 자리·각도에 서고,
      * {@code getBukkitEntity()} 는 이 객체를 {@code getHandle()} 로 주는 {@link CraftPlayer}({@code isOnline()} 거짓)이며, {@link #connection} 은
      * null 이다(바닐라도 목록에 넣을 때 정한다). 이 플레이어로 낸 이벤트의 플레이어 칸도 같은 CraftPlayer 다.
-     * <p>Paper 와 다른 점: 통계·발전 과제를 들지 않고 그 UUID 의 파일을 읽거나 쓰지 않는다(결정 S3). clientInformation(언어·주 손 등)은 쓰지 않는다
-     * — 바닐라는 {@code updateOptions} 로 넣는데, 이 shim 에는 그 값을 읽는 멤버가 없다.
+     * <p>Paper 와 다른 점: 통계·발전 과제를 들지 않고 그 UUID 의 파일을 읽거나 쓰지 않는다(결정 S3). clientInformation(언어·주 손 등)은 바닐라처럼 넣는다.
      */
     public ServerPlayer(net.minecraft.server.MinecraftServer server, ServerLevel level, com.mojang.authlib.GameProfile profile, ClientInformation clientInformation) {
         super(org.domi.furnace.compat.nms.ShimCtor.carrying(detachedCraftPlayer(level, profile)));
         this.furnaceDetached = true;
         this.gameMode = new ServerPlayerGameMode(this);
         getBukkitEntity().adoptHandle(this);   // 플러그인 하위 클래스가 재정의했으면 제 CraftPlayer 를 여기서 만든다(Paper 생성자도 부른다)
+        if (clientInformation != null) furnaceApply(clientInformation);   // 바닐라 생성자의 updateOptions
         furnaceRefreshMenus();   // 바닐라처럼 inventoryMenu·containerMenu 가 처음부터 있다(제 칸의 인벤토리 창)
+    }
+
+    /**
+     * 호환 모듈 전용 — Paper {@code PlayerList#placeNewPlayer}: 플러그인이 만든(월드 밖) 플레이어를 접속자로 만든다. 이 객체와 그 CraftPlayer 가 그대로 접속자의 손잡이다.
+     * 틱 스레드(전역·region)에서 부르면 돌아올 때 접속 이벤트와 접속자 목록까지 끝나 있고 월드 편입은 곧 뒤따른다. 다른 스레드는 전역 스레드가 끝낼 때까지 기다린다.
+     * Paper 와 다른 점: 넘긴 {@code Connection} 객체는 아직 쓰지 않는다(패킷은 {@link #connection} 으로만 간다).
+     */
+    public synchronized void furnacePlace() {
+        if (!furnaceDetached) throw new IllegalStateException("only a player made with the ServerPlayer constructor can be placed: " + getBukkitEntity().getName());
+        org.domi.furnace.compat.nms.NmsEntityOverrides.warnPlacedPlayer(getClass());
+        CraftPlayer cp = getBukkitEntity();
+        boolean hadSave = cp.hasPlayedBefore();
+        var old = furnaceForgetContainers();
+        menuToken = null;
+        furnaceDetached = false;
+        // Paper placeNewPlayer 는 늘 새 처리기를 단다(플러그인이 미리 단 것은 갈아 끼운다)
+        connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
+        transferCookieConnection = connection;
+        var placed = org.domi.furnace.api.Furnace.server().internals().lifecycle().place(cp.furnaceHandle());
+        if (placed.isCompletedExceptionally()) placed.join();   // Paper 처럼 부른 쪽으로 던진다
+        // 보통은 여기서 이미 끝났다 — 그 자리에서 해 오류가 부른 쪽에 보이게 한다. 앞 사람을 내보내야 했던 때처럼 늦게 끝나면 뒤에서 한다.
+        if (placed.isDone()) {
+            furnaceAfterPlaced(old, hadSave);
+        } else {
+            placed.thenRun(() -> furnaceAfterPlaced(old, hadSave)).exceptionally(e -> {
+                org.slf4j.LoggerFactory.getLogger("furnace.compat").warn("placeNewPlayer {} failed", cp.getName(), e);
+                return null;
+            });
+        }
+    }
+
+    /** 접속이 끝난 뒤: 저장이 없던 플레이어는 접속 전에 플러그인이 넣어 둔 물건을 서버 인벤토리에 옮긴다(Paper 는 같은 인벤토리 객체다). */
+    private void furnaceAfterPlaced(net.minecraft.world.entity.player.Inventory old, boolean hadSave) {
+        if (old != null && !hadSave) {
+            var live = getInventory();
+            for (int i = 0; i < old.getContainerSize(); i++) {
+                var stack = old.getItem(i);
+                if (!stack.isEmpty()) live.setItem(i, stack);
+            }
+        }
     }
 
     /**
@@ -54,6 +94,10 @@ class ServerPlayer {
      */
     public void updateOptionsNoEvents(ClientInformation info) {
         if (furnaceDetached) return;
+        furnaceApply(info);
+    }
+
+    private void furnaceApply(ClientInformation info) {
         getBukkitEntity().furnaceHandle().applyClientInformation(info.language(), info.viewDistance(), info.chatVisibility().ordinal(),
                 info.chatColors(), info.modelCustomisation(), info.mainHand() == net.minecraft.world.entity.HumanoidArm.LEFT ? 0 : 1,
                 info.textFilteringEnabled(), info.allowsListing());

@@ -103,6 +103,55 @@ public final class NetworkServer {
         }
     }
 
+    /**
+     * 플러그인이 만든 플레이어를 소켓 없는 통로로 접속시킨다(Paper {@code PlayerList#placeNewPlayer}). 틱 스레드(전역·region)에서 부르면 돌아올 때 접속 이벤트와
+     * 접속자 목록까지 끝나 있고(약속도 이미 이루어져 있다), 그 밖의 스레드는 전역 스레드에 맡기고 기다린 뒤 돌려받는다. 월드 편입은 곧 뒤따른다.
+     * 앞 사람을 내보내야 하는 때처럼 부른 자리에서 못 끝내면 약속이 나중에 이루어진다 — 틱 스레드는 기다리지 않는다. 종료 때는 보통 접속처럼 내보낸다.
+     */
+    public java.util.concurrent.CompletableFuture<Void> placeDriven(org.domi.furnace.server.entity.DrivenPlayer player) {
+        if (loginContext.core != null && !org.domi.furnace.server.sched.GlobalThread.isGlobalThread()
+                && !org.domi.furnace.server.world.Regionizer.isRegionWorkerThread()) {
+            try {
+                return loginContext.core.scheduler().global().submit(() -> placeDriven(player)).get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return java.util.concurrent.CompletableFuture.failedFuture(e);
+            } catch (java.util.concurrent.ExecutionException e) {
+                if (e.getCause() instanceof RuntimeException r) throw r;   // 틱 스레드에서 부른 것처럼 그대로 던진다
+                return java.util.concurrent.CompletableFuture.failedFuture(e.getCause());
+            } catch (java.util.concurrent.RejectedExecutionException e) {
+                return java.util.concurrent.CompletableFuture.failedFuture(e);
+            }
+        }
+        var entered = new java.util.concurrent.CompletableFuture<Void>();
+        ConnectionHandler handler = new ConnectionHandler(loginContext, compressionThreshold, scheduler, world, idAllocator);
+        handler.prepareDriven(player, entered);
+        DrivenChannel ch = new DrivenChannel();
+        player.attach(ch);
+        ch.pipeline().addLast("handler", handler);
+        allChannels.add(ch);
+        var registered = workerGroup.register(ch).awaitUninterruptibly();   // 이벤트 루프는 전역·region 스레드를 기다리지 않는다
+        if (!registered.isSuccess()) {
+            entered.completeExceptionally(registered.cause());
+            return entered;
+        }
+        try {
+            var ctx = ch.pipeline().context(handler);
+            if (!handler.enterDrivenHere(ctx)) ch.eventLoop().execute(() -> {
+                try {
+                    handler.enterDriven(ctx);
+                } catch (Throwable t) {
+                    entered.completeExceptionally(t);
+                    ch.close();
+                }
+            });
+        } catch (Throwable t) {
+            entered.completeExceptionally(t);
+            ch.close();
+        }
+        return entered;
+    }
+
     /** 서버 기동. 실제 바인딩된 포트 반환(port=0이면 OS 배정 포트). */
     public int start() {
         org.domi.furnace.server.net.io.SharedChunkFrames.precompressThreshold(compressionThreshold);   // 청크 풀에서 본문을 미리 압축(M12)

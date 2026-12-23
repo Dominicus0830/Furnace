@@ -633,6 +633,7 @@ public final class FurnaceMain {
         NetworkServer network = new NetworkServer(
                 config.port(), config.compressionThreshold(), loginContext, scheduler,
                 world, idAllocator);
+        core.onPlaceDriven(network::placeDriven);
         network.useNativeTransport(props.useNativeTransport);
         network.useIoUring(org.domi.furnace.server.net.TransportOptions.load(furnaceProps).ioUring());
         CountDownLatch shutdown = new CountDownLatch(1);

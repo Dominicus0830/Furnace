@@ -69,6 +69,13 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** 호환 모듈 전용. */
     protected Connection() { this((PacketListener) null); }
 
+    /**
+     * 바닐라 생성자(플러그인이 만든 플레이어용 연결 — {@code placeNewPlayer} 에 넘긴다). 아무 데도 이어지지 않은 연결이며 {@link #channel} 은 플러그인이 바꿔 끼울 수 있다.
+     */
+    public Connection(PacketFlow side) {
+        this((PacketListener) null);
+    }
+
     /** 호환 모듈 전용: 이 연결을 쓰는 서버 쪽 처리자. */
     public Connection(PacketListener packetListener) {
         this.packetListener = packetListener;

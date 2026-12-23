@@ -14,6 +14,17 @@ class ServerGamePacketListenerImpl {
         this.player = player;
     }
 
+    /**
+     * 바닐라 생성자(플러그인이 직접 만들거나 상속한다). 월드 밖 플레이어에게 {@code player.connection} 으로 단다. {@code placeNewPlayer} 는 Paper 처럼
+     * 새 처리기로 바꿔 단다.
+     */
+    public ServerGamePacketListenerImpl(net.minecraft.server.MinecraftServer server, net.minecraft.network.Connection connection, ServerPlayer player,
+                                        CommonListenerCookie clientData) {
+        super(server, connection, clientData, player);
+        this.player = player;
+        player.connection = this;
+    }
+
     public ServerPlayer getPlayer() { return player; }
 
     /** Paper 필드: 설정 단계로 되돌리는 중. */
