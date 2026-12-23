@@ -21,6 +21,21 @@ public interface CauldronInteraction {
 
     ItemInteractionResult interact(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack stack);
 
+    /** 맞은 면까지 아는 부르기(Paper 의 Direction 인자) — 양동이 동작만 쓴다. */
+    default ItemInteractionResult interact(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack stack, int face) {
+        return interact(state, level, pos, player, hand, stack);
+    }
+
+    /** 양동이 동작: 플러그인 양동이 이벤트에 맞은 면이 들어간다. 면 없이 부르면 윗면. */
+    @FunctionalInterface
+    interface Sided extends CauldronInteraction {
+        @Override ItemInteractionResult interact(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack stack, int face);
+
+        @Override default ItemInteractionResult interact(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack stack) {
+            return interact(state, level, pos, player, hand, stack, org.domi.furnace.server.block.Dir.UP);
+        }
+    }
+
     /** 아이템 번호 → 동작. */
     final class Table {
         final String name;
@@ -80,8 +95,8 @@ public interface CauldronInteraction {
                 }
                 case "water" -> {
                     addDefaultInteractions(t);
-                    t.put("bucket", (state, level, pos, player, hand, stack) ->
-                            fillBucket(state, level, pos, player, hand, stack, B.stack("water_bucket", 1), s -> LEVEL.get(s) == 3, "minecraft:item.bucket.fill"));
+                    t.put("bucket", (Sided) (state, level, pos, player, hand, stack, face) ->
+                            fillBucket(state, level, pos, player, hand, stack, face, B.stack("water_bucket", 1), s -> LEVEL.get(s) == 3, "minecraft:item.bucket.fill"));
                     t.put("glass_bottle", (state, level, pos, player, hand, stack) -> {
                         if (!LayeredCauldronBlock.lowerFillLevel(state, level, pos, player.handle(), "BOTTLE_FILL")) return ItemInteractionResult.SUCCESS;   // Paper CauldronLevelChangeEvent
                         player.setItemInHand(hand, player.createFilledResult(stack, waterPotion()));
@@ -111,13 +126,13 @@ public interface CauldronInteraction {
                     }
                 }
                 case "lava" -> {
-                    t.put("bucket", (state, level, pos, player, hand, stack) ->
-                            fillBucket(state, level, pos, player, hand, stack, B.stack("lava_bucket", 1), s -> true, "minecraft:item.bucket.fill_lava"));
+                    t.put("bucket", (Sided) (state, level, pos, player, hand, stack, face) ->
+                            fillBucket(state, level, pos, player, hand, stack, face, B.stack("lava_bucket", 1), s -> true, "minecraft:item.bucket.fill_lava"));
                     addDefaultInteractions(t);
                 }
                 case "powder_snow" -> {
-                    t.put("bucket", (state, level, pos, player, hand, stack) ->
-                            fillBucket(state, level, pos, player, hand, stack, B.stack("powder_snow_bucket", 1), s -> LEVEL.get(s) == 3, "minecraft:item.bucket.fill_powder_snow"));
+                    t.put("bucket", (Sided) (state, level, pos, player, hand, stack, face) ->
+                            fillBucket(state, level, pos, player, hand, stack, face, B.stack("powder_snow_bucket", 1), s -> LEVEL.get(s) == 3, "minecraft:item.bucket.fill_powder_snow"));
                     addDefaultInteractions(t);
                 }
                 default -> throw new IllegalArgumentException(name);
@@ -177,18 +192,25 @@ public interface CauldronInteraction {
 
         /** addDefaultInteractions: 용암·물·가루눈 양동이를 비워 그 가마솥(가득)으로. */
         private static void addDefaultInteractions(Table t) {
-            t.put("lava_bucket", (state, level, pos, player, hand, stack) ->
-                    emptyBucket(level, pos, player, hand, stack, B.defaultState("lava_cauldron"), "minecraft:item.bucket.empty_lava"));
-            t.put("water_bucket", (state, level, pos, player, hand, stack) ->
-                    emptyBucket(level, pos, player, hand, stack, LayeredCauldronBlock.waterCauldronFull(), "minecraft:item.bucket.empty"));
-            t.put("powder_snow_bucket", (state, level, pos, player, hand, stack) ->
-                    emptyBucket(level, pos, player, hand, stack, LEVEL.with(B.defaultState("powder_snow_cauldron"), 3), "minecraft:item.bucket.empty_powder_snow"));
+            t.put("lava_bucket", (Sided) (state, level, pos, player, hand, stack, face) ->
+                    emptyBucket(level, pos, player, hand, stack, face, B.defaultState("lava_cauldron"), "minecraft:item.bucket.empty_lava"));
+            t.put("water_bucket", (Sided) (state, level, pos, player, hand, stack, face) ->
+                    emptyBucket(level, pos, player, hand, stack, face, LayeredCauldronBlock.waterCauldronFull(), "minecraft:item.bucket.empty"));
+            t.put("powder_snow_bucket", (Sided) (state, level, pos, player, hand, stack, face) ->
+                    emptyBucket(level, pos, player, hand, stack, face, LEVEL.with(B.defaultState("powder_snow_cauldron"), 3), "minecraft:item.bucket.empty_powder_snow"));
         }
 
         /** fillBucket: 조건이 맞으면 양동이를 채우고 빈 가마솥으로. */
-        static ItemInteractionResult fillBucket(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack empty, ItemStack filled,
+        static ItemInteractionResult fillBucket(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack empty, int face, ItemStack filled,
                                                 IntPredicate full, String sound) {
             if (!full.test(state)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            if (player.handle() instanceof org.domi.furnace.server.entity.Player pl) {   // Paper PlayerBucketFillEvent: 가마솥을 바꾸기 전, 돌려받은 아이템을 쥐여 준다
+                filled = level.gameEvents().bucketFill(pl, level.dimension(), pos, face, hand, empty, filled);
+                if (filled == null) {
+                    player.resyncHands();
+                    return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                }
+            }
             if (!LayeredCauldronBlock.changeLevel(state, level, pos, B.defaultState(CAULDRON), player.handle(), "BUCKET_FILL", false)) return ItemInteractionResult.SUCCESS;   // Paper CauldronLevelChangeEvent
             player.setItemInHand(hand, player.createFilledResult(empty, filled));
             player.awardStat("minecraft:use_cauldron");
@@ -199,9 +221,18 @@ public interface CauldronInteraction {
         }
 
         /** emptyBucket: 양동이를 비우고 그 가마솥 상태로. */
-        static ItemInteractionResult emptyBucket(BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack filled, int newState, String sound) {
+        static ItemInteractionResult emptyBucket(BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack filled, int face, int newState, String sound) {
+            ItemStack left = B.stack("bucket", 1);
+            if (player.handle() instanceof org.domi.furnace.server.entity.Player pl) {   // Paper PlayerBucketEmptyEvent: 가마솥을 바꾸기 전
+                var r = level.gameEvents().bucketEmpty(pl, level.dimension(), pos, pos, face, hand, filled);
+                if (r.cancelled()) {
+                    player.resyncHands();
+                    return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                }
+                if (r.replaced()) left = r.left();
+            }
             if (!LayeredCauldronBlock.changeLevel(level.getBlockState(pos), level, pos, newState, player.handle(), "BUCKET_EMPTY", false)) return ItemInteractionResult.SUCCESS;   // Paper CauldronLevelChangeEvent
-            player.setItemInHand(hand, player.createFilledResult(filled, B.stack("bucket", 1)));
+            player.setItemInHand(hand, player.createFilledResult(filled, left));
             player.awardStat("minecraft:fill_cauldron");
             player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(filled));
             level.playSound(null, pos, sound, "blocks", 1.0F, 1.0F);

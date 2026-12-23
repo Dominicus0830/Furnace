@@ -269,8 +269,11 @@ public final class DispenseBehaviors {
                 Pos p = s.front();
                 int state = level.getBlockState(p);
                 if (BaseFireBlock.canBePlacedAt(level, p, dir)) {
-                    level.setBlockAndUpdate(p, BaseFireBlock.getState(level, p));
-                    level.gameEvent("minecraft:block_place", p, null, -1);
+                    // 플러그인 BlockIgniteEvent: 취소하면 불만 안 붙고 내구도는 닳는다(CraftBukkit)
+                    if (level.gameEvents().blockIgnite(level.dimension(), p, org.domi.furnace.server.plugin.GameEvents.IGNITE_FLINT_AND_STEEL, s.pos(), null)) {
+                        level.setBlockAndUpdate(p, BaseFireBlock.getState(level, p));
+                        level.gameEvent("minecraft:block_place", p, null, -1);
+                    }
                 } else if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state)) {
                     level.setBlockAndUpdate(p, LIT.with(state, true));
                     level.gameEvent("minecraft:block_change", p, null, -1);
