@@ -12,6 +12,18 @@ public class CraftInventoryFurnace extends CraftInventory implements org.bukkit.
         this.kind = kind;
     }
 
+    /** Paper: 화로 블록 엔티티를 감싼다. */
+    public CraftInventoryFurnace(net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity furnace) {
+        this(new org.domi.furnace.compat.nms.NmsContainerInventory(furnace),
+                furnace instanceof net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity ? org.bukkit.event.inventory.InventoryType.BLAST_FURNACE
+                        : furnace instanceof net.minecraft.world.level.block.entity.SmokerBlockEntity ? org.bukkit.event.inventory.InventoryType.SMOKER
+                        : org.bukkit.event.inventory.InventoryType.FURNACE,
+                furnace instanceof net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity ? org.domi.furnace.api.recipe.Recipe.CookingKind.BLASTING
+                        : furnace instanceof net.minecraft.world.level.block.entity.SmokerBlockEntity ? org.domi.furnace.api.recipe.Recipe.CookingKind.SMOKING
+                        : org.domi.furnace.api.recipe.Recipe.CookingKind.SMELTING,
+                furnace::getOwner);
+    }
+
     @Override
     public org.bukkit.inventory.ItemStack getResult() { return getItem(2); }
 

@@ -199,6 +199,11 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
         throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#getBukkitView", "a menu object a plugin created is not a window of the server");
     }
 
+    /** 호환 모듈 전용 — 서버가 연 창의 보기가 덮어쓴 Paper {@code getBukkitView()}(공변 반환형)의 몫: 그 플레이어가 지금 보는 Bukkit 창. */
+    public final org.bukkit.craftbukkit.inventory.CraftInventoryView furnaceServerBukkitView() {
+        return (org.bukkit.craftbukkit.inventory.CraftInventoryView) org.domi.furnace.compat.nms.NmsMenus.bukkitView(mirror.inventory().player, mirror.live());
+    }
+
     /**
      * CraftBukkit·Paper: 보는 사람 장부를 이 창에서 other 로 옮긴다 — Paper 는 두 창의 Bukkit 보기({@link #getBukkitView})를 만들고 그 위·아래 인벤토리의 NMS
      * 컨테이너에 {@code onClose}·{@code onOpen} 을 부른다. Furnace 에서 서버 창의 보는 사람은 서버가 실제로 창을 열고 닫을 때 정하므로(보기의
