@@ -42,8 +42,26 @@ public final class PlayerNamedFields {
         put("Entity#portalCooldown", p -> p.portalCooldown, (p, v) -> p.portalCooldown = (Integer) v);
         put("Entity#hasGlowingTag", Player::hasGlowingTag, (p, v) -> p.setGlowingTag((Boolean) v));
         put("Entity#invulnerable", p -> p.vitals().invulnerableFlag(), (p, v) -> p.vitals().setInvulnerableFlag((Boolean) v));
-        put("Entity#onGround", Player::onGround, null);
+        put("Entity#onGround", Player::onGround, (p, v) -> p.applyRotation(p.yaw(), p.pitch(), (Boolean) v));   // setOnGroundWithMovement
         put("Entity#yRot", Player::yaw, null);
+        // 틱 시작 때의 자리·방향(바닐라 xo·xRotO)
+        put("Entity#xOld", p -> p.motion().oldX(), (p, v) -> p.motion().setOldX((Double) v));
+        put("Entity#yOld", p -> p.motion().oldY(), (p, v) -> p.motion().setOldY((Double) v));
+        put("Entity#zOld", p -> p.motion().oldZ(), (p, v) -> p.motion().setOldZ((Double) v));
+        put("Entity#yRotO", p -> p.motion().oldYaw(), (p, v) -> p.motion().setOldYaw((Float) v));
+        put("Entity#xRotO", p -> p.motion().oldPitch(), (p, v) -> p.motion().setOldPitch((Float) v));
+        // 플레이어는 xo 와 xOld 를 따로 두지 않는다(틱 시작 자리 하나)
+        put("Entity#xo", p -> p.motion().oldX(), (p, v) -> p.motion().setOldX((Double) v));
+        put("Entity#yo", p -> p.motion().oldY(), (p, v) -> p.motion().setOldY((Double) v));
+        put("Entity#zo", p -> p.motion().oldZ(), (p, v) -> p.motion().setOldZ((Double) v));
+        put("Entity#firstTick", p -> p.vitals().tickCount() == 0, null);
+        put("Entity#hasImpulse", p -> p.motion().hasImpulse(), null);
+        put("Entity#onGroundNoBlocks", p -> p.motion().onGroundNoBlocks(), null);
+        put("LivingEntity#jumping", Player::inputJumping, null);
+        put("LivingEntity#speed", p -> (float) org.domi.furnace.server.entity.PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED), null);
+        put("LivingEntity#collides", p -> p.collides, (p, v) -> p.collides = (Boolean) v);
+        put("LivingEntity#discardFriction", p -> p.discardFriction, (p, v) -> p.discardFriction = (Boolean) v);
+        put("LivingEntity#lastHurtByMob", p -> BrainValues.uuidOf(p.getLastHurtByMob()), null);
         put("LivingEntity#yHeadRot", Player::yaw, null);   // 서버 플레이어의 머리 각도는 보는 각도와 같다
         put("LivingEntity#absorptionAmount", p -> p.vitals().absorption(), (p, v) -> p.vitals().setAbsorption((Float) v));
         put("Entity#lastDamageCancelled", p -> p.lastDamageCancelled, (p, v) -> p.lastDamageCancelled = (Boolean) v);

@@ -662,6 +662,15 @@ class Entity {
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCooldowns
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.Die
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetFlag
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetDataFlag
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetTicksFrozen
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityOp.SetData
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPos
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPosRaw
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetRot
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetYHeadRot
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportTo
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCombat)) {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }
@@ -1724,6 +1733,18 @@ class Entity {
     /** 바닐라 {@code Entity#absMoveTo(x, y, z, yRot, xRot)}. 아직 월드에 없는 엔티티에만 된다({@link #load} 와 같은 규칙). */
     public void absMoveTo(double x, double y, double z, float yRot, float xRot) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#absMoveTo");
+        if (detached == null && f() instanceof org.domi.furnace.api.entity.Player) {   // Paper: 서버 자리·각도만 바꾸고 이전 값도 맞춘다
+            setPos(Math.clamp(x, -3.0E7, 3.0E7), y, Math.clamp(z, -3.0E7, 3.0E7));
+            setYRot(yRot % 360.0F);
+            setXRot(Math.clamp(xRot, -90.0F, 90.0F) % 360.0F);
+            // setOldPosAndRot: 틱 시작 자리·각도도 맞춘다(이름 있는 칸으로 — 껍데기의 xo 등은 서버를 비추지 않는다)
+            furnaceSetNamedField("Entity#xOld", "Entity#xOld", getX());
+            furnaceSetNamedField("Entity#yOld", "Entity#yOld", getY());
+            furnaceSetNamedField("Entity#zOld", "Entity#zOld", getZ());
+            furnaceSetNamedField("Entity#yRotO", "Entity#yRotO", getYRot());
+            furnaceSetNamedField("Entity#xRotO", "Entity#xRotO", getXRot());
+            return;
+        }
         Detached d = detachedFor("Entity#absMoveTo");
         d.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.AbsMoveTo(x, y, z, yRot, xRot));
         d.x = Math.clamp(x, -3.0E7, 3.0E7);
