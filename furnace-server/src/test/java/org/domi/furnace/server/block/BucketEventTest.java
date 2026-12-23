@@ -103,4 +103,37 @@ class BucketEventTest {
         assertEquals("minecraft:lava_bucket", ItemTools.itemName(u.hands[0]));
         assertTrue(B.isAir(level.getBlockState(ABOVE)));
     }
+
+    @Test
+    void cauldronBucketsFireTheSameEvents() {
+        var level = new Lvl();
+        level.setBlock(ABOVE, B.defaultState("cauldron"), 3);
+        var u = new User();
+        var water = item("water_bucket");
+        u.hands[0] = water;
+        var hit = new Hit(ABOVE, Dir.UP, 0.5, -59.0, 0.5, false);
+
+        level.cancel = true;
+        var r = use(level, u, hit);
+        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, r);
+        assertEquals("minecraft:water_bucket", ItemTools.itemName(u.hands[0]));
+        assertEquals(B.defaultState("cauldron"), level.getBlockState(ABOVE));
+
+        level.cancel = false;
+        use(level, u, hit);
+        assertEquals("minecraft:bucket", ItemTools.itemName(u.hands[0]));
+        assertNotEquals(B.defaultState("cauldron"), level.getBlockState(ABOVE));
+
+        level.fillResult = item("lava_bucket");   // 돌려받은 아이템을 쥐여 준다
+        use(level, u, hit);
+        assertEquals("minecraft:lava_bucket", ItemTools.itemName(u.hands[0]));
+        assertEquals(B.defaultState("cauldron"), level.getBlockState(ABOVE));
+        assertEquals(List.of("empty:" + ABOVE + ":" + ABOVE + ":minecraft:water_bucket", "empty:" + ABOVE + ":" + ABOVE + ":minecraft:water_bucket",
+                "fill:" + ABOVE + ":minecraft:bucket>minecraft:water_bucket"), level.log);
+    }
+
+    private static ItemInteractionResult use(Lvl level, User u, Hit hit) {
+        int state = level.getBlockState(hit.pos());
+        return BlockBehaviors.at(level, hit.pos(), state).useItemOn(u.hands[0], state, level, hit.pos(), u, 0, hit);
+    }
 }

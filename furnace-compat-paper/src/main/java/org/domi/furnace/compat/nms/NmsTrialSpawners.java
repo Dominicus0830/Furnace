@@ -1,9 +1,7 @@
 package org.domi.furnace.compat.nms;
 
-import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
-import java.util.WeakHashMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -28,12 +26,11 @@ public final class NmsTrialSpawners {
 
     private NmsTrialSpawners() {}
 
-    private static final Map<BlockEntity, TrialSpawner> VIEWS = Collections.synchronizedMap(new WeakHashMap<>());
-
+    /** 블록 엔티티마다 하나. 블록 엔티티가 든다(바닐라 final 필드처럼) — 전역 표에 두면 값이 열쇠를 붙들어 지워지지 않는다. */
     public static TrialSpawner trialSpawner(BlockEntity self) {
-        return VIEWS.computeIfAbsent(self, be -> {
+        return (TrialSpawner) self.furnaceOwn("part:trialSpawner", () -> {
             TrialSpawner v = (TrialSpawner) NmsBoundBehaviors.allocate(TrialSpawner.class);
-            NmsBoundCalls.bind(v, new Handle(be));
+            NmsBoundCalls.bind(v, new Handle(self));
             return v;
         });
     }

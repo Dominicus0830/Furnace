@@ -67,6 +67,36 @@ class DispenserEventTest {
         assertEquals(0, DispenserBlockTest.entities(l, ItemEntity.class).size());
     }
 
+    @Test
+    void flintDispenseAsksBlockIgniteAndCancelStillWearsTheTool() {
+        java.util.List<String> asked = new java.util.ArrayList<>();
+        boolean[] cancel = {true};
+        var l = new DispenserBlockTest.Lvl() {
+            @Override public GameEvents gameEvents() {
+                return new GameEvents() {
+                    @Override public boolean blockIgnite(String dimension, Pos pos, int cause, Pos ignitingPos, org.domi.furnace.server.entity.Player player) {
+                        asked.add(pos + ":" + cause + ":" + ignitingPos + ":" + player);
+                        return !cancel[0];
+                    }
+                };
+            }
+        };
+        var be = DispenserBlockTest.place(l, "dispenser", "east");
+        Pos front = DispenserBlockTest.POS.relative(Dir.EAST);
+        l.setBlock(front.below(), B.defaultState("stone"), 3);
+        be.items[4] = DispenserBlockTest.item("flint_and_steel", 1);
+
+        DispenserBlockTest.fire(l);
+        assertTrue(B.isAir(l.getBlockState(front)), "취소: 불이 안 붙는다");
+        assertEquals(1, org.domi.furnace.server.item.ItemTools.damage(be.items[4]));
+        assertEquals(java.util.List.of(front + ":" + GameEvents.IGNITE_FLINT_AND_STEEL + ":" + DispenserBlockTest.POS + ":null"), asked);
+
+        cancel[0] = false;
+        DispenserBlockTest.fire(l);
+        assertFalse(B.isAir(l.getBlockState(front)));
+        assertEquals(2, org.domi.furnace.server.item.ItemTools.damage(be.items[4]));
+    }
+
     /** 기록 상자를 지원하는 시험 레벨(ChunkLevel 과 같은 규칙: 기록 중이면 월드에 안 쓴다). */
     static class CapLvl extends DispenserBlockTest.Lvl {
         BlockCapture cap;

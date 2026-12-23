@@ -36,6 +36,7 @@ final class ShimBlockEntityPartsProbe {
                 {"menus", (ShimBlockEntityStateProbe.Part) () -> menus(out, w)},
                 {"values", (ShimBlockEntityStateProbe.Part) () -> values(out, w)},
                 {"profiles", (ShimBlockEntityStateProbe.Part) () -> profiles(out)},
+                {"release", (ShimBlockEntityStateProbe.Part) () -> release(out, w)},
         };
     }
 
@@ -43,6 +44,31 @@ final class ShimBlockEntityPartsProbe {
         var f = self.getClass().getDeclaredField(name);
         f.setAccessible(true);
         return f.get(self);
+    }
+
+    /** 부품을 쓴 블록 엔티티 보기가 버려지면 보기도 지워진다(손잡이가 보기를 붙들지 않는다). */
+    static void release(List<String> out, World w) throws Exception {
+        List<java.lang.ref.WeakReference<BlockEntity>> seen = new java.util.ArrayList<>();
+        for (Material m : new Material[] {Material.CHEST, Material.TRIAL_SPAWNER, Material.VAULT}) seen.add(used(w, m));
+        place(w, Material.BARREL);   // 마지막에 놓은 것을 누가 잠깐 들고 있어도 상관없게
+        for (int i = 0; i < 50 && seen.stream().anyMatch(r -> r.get() != null); i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        for (int i = 0; i < seen.size(); i++) check(out, "view " + i + " with parts is collected", true, seen.get(i).get() == null);
+    }
+
+    private static java.lang.ref.WeakReference<BlockEntity> used(World w, Material m) throws Exception {
+        BlockEntity be = place(w, m);
+        if (m == Material.CHEST) {
+            call(NmsBlockEntityParts.chestOpeners(be), "getOpenerCount");
+            NmsBlockEntityParts.lid(be);
+        } else if (m == Material.TRIAL_SPAWNER) {
+            org.domi.furnace.compat.nms.NmsTrialSpawners.trialSpawner(be);
+        } else {
+            NmsBlockEntityParts.vaultServer(be);
+        }
+        return new java.lang.ref.WeakReference<>(be);
     }
 
     static void openers(List<String> out, World w) throws Exception {

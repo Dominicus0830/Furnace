@@ -215,6 +215,7 @@ public final class FullShells {
         System.out.println("[full-shells] " + abstracts.summary());
         // 묶인 보기 메서드(2026-12-16): 몸통(복사든 던지는 것이든) 앞에 "묶였으면 서버로" 머리
         System.out.println("[full-shells] " + BoundCalls.apply(classes, existing.boundCalls()));
+        BoundCalls.slots(classes);
         // 옮겨 온 몸통이 부르는 Paper 내부 인터페이스를 상속 목록에 되돌린다(2026-12-23)
         internalInterfaces = InternalInterfaces.apply(classes, existing::bytesOf, n -> {
             SigTable.Cls c = paper.classes().get(n);
