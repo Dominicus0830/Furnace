@@ -10,4 +10,15 @@ class CraftingMenu {
     public boolean canTakeItemForPickAll(net.minecraft.world.item.ItemStack stack, Slot slot) {
         return slot.container != getSlot(0).container;
     }
+
+    public void furnaceView$fillCraftSlotsStackedContents(net.minecraft.world.entity.player.StackedContents contents) {
+        for (int i = 1; i <= 9; i++) contents.accountSimpleStack(getSlot(i).getItem());
+    }
+
+    public void furnaceView$clearCraftingContent() {
+        for (int i = 0; i <= 9; i++) getSlot(i).set(net.minecraft.world.item.ItemStack.EMPTY);
+    }
+
+    /** 서버 창은 칸이 바뀔 때 스스로 결과를 다시 고른다. */
+    public void furnaceView$finishPlacingRecipe(net.minecraft.world.item.crafting.RecipeHolder<?> recipe) {}
 }

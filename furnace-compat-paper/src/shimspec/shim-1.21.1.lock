@@ -3822,6 +3822,8 @@ C	net/minecraft/world/entity/player/StackedContents	33	java/lang/Object	-	-	-	pa
 Q	net/minecraft/world/entity/player/StackedContents
 F	net/minecraft/world/entity/player/StackedContents	contents	Lit/unimi/dsi/fastutil/ints/Int2IntMap;	17	-
 M	net/minecraft/world/entity/player/StackedContents	<init>	()V	1	-
+M	net/minecraft/world/entity/player/StackedContents	accountSimpleStack	(Lnet/minecraft/world/item/ItemStack;)V	1	-
+M	net/minecraft/world/entity/player/StackedContents	accountStack	(Lnet/minecraft/world/item/ItemStack;)V	1	-
 M	net/minecraft/world/entity/player/StackedContents	accountStack	(Lnet/minecraft/world/item/ItemStack;I)V	1	-
 M	net/minecraft/world/entity/player/StackedContents	getStackingIndex	(Lnet/minecraft/world/item/ItemStack;)I	9	-
 M	net/minecraft/world/entity/player/StackedContents	put	(II)V	1	-
@@ -4225,6 +4227,15 @@ C	net/minecraft/world/item/BundleItem	33	net/minecraft/world/item/Item	-	-	-	pap
 C	net/minecraft/world/item/ChorusFruitItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/CompassItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ComplexItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/CreativeModeTab	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/CreativeModeTab
+C	net/minecraft/world/item/CreativeModeTab$ItemDisplayParameters	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/world/item/CreativeModeTab$ItemDisplayParameters
+R	net/minecraft/world/item/CreativeModeTab$ItemDisplayParameters	enabledFeatures	Lnet/minecraft/world/flag/FeatureFlagSet;	-
+R	net/minecraft/world/item/CreativeModeTab$ItemDisplayParameters	hasPermissions	Z	-
+R	net/minecraft/world/item/CreativeModeTab$ItemDisplayParameters	holders	Lnet/minecraft/core/HolderLookup$Provider;	-
+C	net/minecraft/world/item/CreativeModeTabs	33	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/CreativeModeTabs	CACHED_PARAMETERS	Lnet/minecraft/world/item/CreativeModeTab$ItemDisplayParameters;	10	-
 C	net/minecraft/world/item/CrossbowItem	33	net/minecraft/world/item/ProjectileWeaponItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/DebugStickItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/DiggerItem	33	net/minecraft/world/item/TieredItem	-	-	-	paper-server-1.21.1
@@ -4913,6 +4924,8 @@ C	net/minecraft/world/level/block/FlowerPotBlock	33	net/minecraft/world/level/bl
 F	net/minecraft/world/level/block/FlowerPotBlock	POTTED_BY_CONTENT	Ljava/util/Map;	26	Ljava/util/Map<Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/Block;>;
 F	net/minecraft/world/level/block/FlowerPotBlock	potted	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/FrogspawnBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/FrogspawnBlock	maxHatchTickDelay	I	10	-
+F	net/minecraft/world/level/block/FrogspawnBlock	minHatchTickDelay	I	10	-
 C	net/minecraft/world/level/block/FrostedIceBlock	33	net/minecraft/world/level/block/IceBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FungusBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/FungusBlock	feature	Lnet/minecraft/resources/ResourceKey;	18	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature<**>;>;

@@ -7,6 +7,10 @@ class AbstractFurnaceMenu {
 
     public int getGridHeight() { return 1; }
 
+    public void furnaceView$fillCraftSlotsStackedContents(net.minecraft.world.entity.player.StackedContents contents) {
+        for (int i = 0; i < 3; i++) contents.accountStack(getSlot(i).getItem());
+    }
+
     public RecipeBookType getRecipeBookType() {
         if (this instanceof BlastFurnaceMenu) return RecipeBookType.BLAST_FURNACE;
         return this instanceof SmokerMenu ? RecipeBookType.SMOKER : RecipeBookType.FURNACE;

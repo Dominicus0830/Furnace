@@ -77,7 +77,7 @@ public final class ShimPluginChestProbe {
             p.closeInventory();
             server.tick(2);
             // 서버 창 보기의 값 메서드(furnaceView$…): 베틀 무늬, 신호기 효과, 마법 부여 씨앗, 석재 절단기 번호
-            for (Material block : new Material[] {Material.LOOM, Material.BEACON, Material.ENCHANTING_TABLE, Material.STONECUTTER}) {
+            for (Material block : new Material[] {Material.LOOM, Material.BEACON, Material.ENCHANTING_TABLE, Material.STONECUTTER, Material.CRAFTING_TABLE, Material.FURNACE}) {
                 server.onRegion(spot, () -> {
                     at.getBlock().setType(block);
                     return null;
@@ -101,6 +101,18 @@ public final class ShimPluginChestProbe {
                 } else if (block == Material.ENCHANTING_TABLE) {
                     menu.getClass().getMethod("setEnchantmentSeed", int.class).invoke(menu, 1234);
                     check(out, "server enchant seed", 1234, menu.getClass().getMethod("getEnchantmentSeed").invoke(menu));
+                } else if (block == Material.CRAFTING_TABLE || block == Material.FURNACE) {
+                    var window = (net.minecraft.world.inventory.AbstractContainerMenu) menu;
+                    var apple = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE, 3);
+                    window.getSlot(block == Material.FURNACE ? 0 : 1).set(apple);
+                    var contents = new net.minecraft.world.entity.player.StackedContents();
+                    menu.getClass().getMethod("fillCraftSlotsStackedContents", net.minecraft.world.entity.player.StackedContents.class).invoke(menu, contents);
+                    check(out, "server " + block + " stacked apples", true,
+                            !contents.contents.isEmpty());
+                    if (block == Material.CRAFTING_TABLE) {
+                        menu.getClass().getMethod("clearCraftingContent").invoke(menu);
+                        check(out, "server crafting cleared", true, window.getSlot(1).getItem().isEmpty());
+                    }
                 } else {
                     check(out, "server stonecutter index", false, invokeDeclared(menu, "isValidRecipeIndex", 0));
                 }
