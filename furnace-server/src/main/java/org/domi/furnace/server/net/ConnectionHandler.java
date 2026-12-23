@@ -2569,7 +2569,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.publishPosition(ix, iy, iz, iyaw, ipitch, ig);
     }
 
+    /** 서버가 처리한 플레이 패킷 수(감시·충돌 보고서용 — 호환 계층의 {@code PacketUtils#getTotalProcessedPackets}). */
+    private static final java.util.concurrent.atomic.LongAdder PLAY_PACKETS = new java.util.concurrent.atomic.LongAdder();
+
+    public static long playPacketsProcessed() { return PLAY_PACKETS.sum(); }
+
     private void handlePlay(ChannelHandlerContext ctx, int packetId, ByteBuf frame) {
+        PLAY_PACKETS.increment();
         switch (packetId) {
             case PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION -> { // Confirm Teleportation: 스폰 텔포 confirm이면 spawn 좌표로 재고정+게이트 해제.
                 // bare 해제(pendingTeleportId=-1)만 하면 갭 중 클라 추락이 보정 안 됨 → 땅 끼임.
