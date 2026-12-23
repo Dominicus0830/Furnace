@@ -399,6 +399,10 @@ final class BodyCopies {
     static final Set<String> PAPER_PURE = Set.of("io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe",
             // 전리품 용기 다시 채우기 기록(2026-12-22): 필드 세 칸만 호환 보기(NmsLinkedLootableData)가 서버에 묶는다 — 판정·난수·NBT 몸통은 Paper 그대로
             "com/destroystokyo/paper/loottable/PaperLootableInventoryData", "com/destroystokyo/paper/loottable/PaperLootableInventoryData$1", "com/destroystokyo/paper/loottable/PaperLootableInventoryData$2",
+            // 충돌 문맥을 처음 물을 때 만드는 감싸개(필드 둘과 바닐라 CollisionContext 호출뿐, 12-23)
+            "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil$LazyEntityCollisionContext",
+            // 마을 지점(POI)을 가까운 순서로 찾는 계산(정적 메서드뿐 — PoiManager·PoiSection 만 읽는다, 12-23)
+            "io/papermc/paper/util/PoiAccess",
             // 정수 비트 계산(정적 메서드뿐, 상태 없음): GoalSelector 의 깃발 훑기
             "ca/spottedleaf/concurrentutil/util/IntegerUtil",
             // SNBT 파서의 깊이 제한 예외: TagParser.increaseDepth 가 던진다(정적 예외 종류 하나뿐)

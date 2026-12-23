@@ -393,51 +393,51 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return spawn0(location, clazz, function, reason, randomizeData);
     }
 
-    /** Bukkit 형 → 종류(Paper CraftEntityTypes 의 등록 표와 같다: 종류마다 getEntityClass). */
-    private static final java.util.Map<Class<?>, org.bukkit.entity.EntityType> SPAWN_TYPES = spawnTypes();
-
-    private static java.util.Map<Class<?>, org.bukkit.entity.EntityType> spawnTypes() {
-        java.util.Map<Class<?>, org.bukkit.entity.EntityType> out = new java.util.HashMap<>();
-        for (var t : org.bukkit.entity.EntityType.values()) {
-            if (t.getEntityClass() != null && t != org.bukkit.entity.EntityType.PLAYER && t != org.bukkit.entity.EntityType.FISHING_BOBBER) out.put(t.getEntityClass(), t);
-        }
-        return out;
-    }
-
     private <T extends org.bukkit.entity.Entity> T spawn0(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, boolean randomizeData) {
         com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
         com.google.common.base.Preconditions.checkArgument(clazz != null, "Entity class cannot be null");
-        // Paper createEntity: 묶음 형은 대표 종류로 바꾼다
-        Class<?> target = clazz;
-        java.util.function.Consumer<org.bukkit.entity.Entity> prepare = null;
-        if (clazz == org.bukkit.entity.AbstractArrow.class) target = org.bukkit.entity.Arrow.class;
-        else if (clazz == org.bukkit.entity.AbstractHorse.class) target = org.bukkit.entity.Horse.class;
-        else if (clazz == org.bukkit.entity.Fireball.class || clazz == org.bukkit.entity.SizedFireball.class) target = org.bukkit.entity.LargeFireball.class;
-        else if (clazz == org.bukkit.entity.LingeringPotion.class) {
-            target = org.bukkit.entity.ThrownPotion.class;
-            prepare = e -> ((org.bukkit.entity.ThrownPotion) e).setItem(new org.bukkit.inventory.ItemStack(org.bukkit.Material.LINGERING_POTION, 1));
-        } else if (clazz == org.bukkit.entity.Minecart.class) target = org.bukkit.entity.minecart.RideableMinecart.class;
-        else if (clazz == org.bukkit.entity.SplashPotion.class) target = org.bukkit.entity.ThrownPotion.class;
-        else if (clazz == org.bukkit.entity.TippedArrow.class) {
-            target = org.bukkit.entity.Arrow.class;
-            prepare = e -> ((org.bukkit.entity.Arrow) e).setBasePotionType(org.bukkit.potion.PotionType.WATER);
-        }
-        org.bukkit.entity.EntityType type = SPAWN_TYPES.get(target);
-        if (type == null) {
-            if (org.bukkit.craftbukkit.entity.CraftEntity.class.isAssignableFrom(target)) {
-                throw new IllegalArgumentException(String.format("Cannot spawn an entity from its CraftBukkit implementation class '%s' use the Bukkit class instead. You can get the Bukkit representation via Entity#getType()#getEntityClass()", target.getName()));
-            }
-            throw new IllegalArgumentException("Cannot spawn an entity for " + target.getName());
-        }
-        if (!type.isEnabledByFeature(this)) throw new IllegalArgumentException("Cannot spawn an entity for " + target.getName() + " because it is not an enabled feature");
-        var before = prepare;
-        org.domi.furnace.api.entity.Entity e = handle.spawnWithSetupNow(type.getKey().toString(), Compat.location(location), reason.name(), randomizeData, made -> {
+        SpawnTarget target = spawnTarget(clazz);
+        var before = target.prepare();
+        org.domi.furnace.api.entity.Entity e = handle.spawnWithSetupNow(target.type().getKey().toString(), Compat.location(location), reason.name(), randomizeData, made -> {
             org.bukkit.entity.Entity bukkit = Compat.entity(made);
             if (before != null) before.accept(bukkit);
             if (function != null) function.accept(clazz.cast(bukkit));
         });
         return clazz.cast(Compat.entity(e));
+    }
+
+    /** Paper CraftRegionAccessor#createEntity(location, clazz): 만들기만 한다. 월드에는 {@link #addEntity} 로 넣는다. */
+    @Override
+    public <T extends org.bukkit.entity.Entity> T createEntity(org.bukkit.Location location, Class<T> clazz) throws IllegalArgumentException {
+        @SuppressWarnings("unchecked") T out = (T) makeEntity(location, clazz).getBukkitEntity();
+        return out;
+    }
+
+    /** 만드는 일은 {@link #spawn} 과 같은 서버 길(종류별 생성자)이 하고, 그 엔티티의 NBT 로 월드 밖 엔티티를 만든다. location 칸을 가진 region 스레드에서만 된다. */
+    @Override
+    public net.minecraft.world.entity.Entity makeEntity(org.bukkit.Location location, Class<? extends org.bukkit.entity.Entity> clazz) throws IllegalArgumentException {
+        com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
+        com.google.common.base.Preconditions.checkArgument(clazz != null, "Entity class cannot be null");
+        SpawnTarget target = spawnTarget(clazz);
+        var data = handle.createEntityDataNow(target.type().getKey().toString(), Compat.location(location), true);
+        net.minecraft.world.entity.Entity made = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(data), getHandle())
+                .orElseThrow(() -> new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName()));
+        if (target.prepare() != null) target.prepare().accept(made.getBukkitEntity());
+        return made;
+    }
+
+    /** Paper CraftRegionAccessor#addEntity(entity): 스폰 이유 CUSTOM 으로 승객과 함께 넣는다. */
+    @Override
+    public <T extends org.bukkit.entity.Entity> T addEntity(T entity) {
+        com.google.common.base.Preconditions.checkArgument(!entity.isInWorld(), "Entity has already been added to a world");
+        net.minecraft.world.entity.Entity nms = ((org.bukkit.craftbukkit.entity.CraftEntity) entity).getHandle();
+        if (nms.level() != getHandle()) {
+            nms = nms.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(getHandle(), nms, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+        }
+        getHandle().tryAddFreshEntityWithPassengers(nms, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM);
+        @SuppressWarnings("unchecked") T out = (T) nms.getBukkitEntity();
+        return out;
     }
 
     // ---- 메타데이터(월드 UID 로)

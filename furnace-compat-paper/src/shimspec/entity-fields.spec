@@ -308,6 +308,7 @@ class net.minecraft.world.entity.boss.wither.WitherBoss  owner=org.domi.furnace.
   yRotOHeads:[F => org.domi.furnace.compat.nms.NmsEntityFields.witherBossYRotOHeads read=owner   # 서버 배열 그 자체
 class net.minecraft.world.entity.boss.enderdragon.EndCrystal  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   time:I => server read=owner write
+  generatedByDragonFight:Z => server read=owner write
 class net.minecraft.world.entity.animal.TropicalFish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   isSchool:Z => server read=owner write
 class net.minecraft.world.entity.animal.Squid  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -912,6 +913,9 @@ class net.minecraft.world.entity.Display
   interpolationDuration:I => client
   lastProgress:F => client
   posRotInterpolationTarget => client
+  renderState => client
+  # 위치와 크기에서 늘 다시 나오는 값(12-23)
+  cullingBoundingBox => org.domi.furnace.compat.nms.NmsDisplays.cullingBoundingBox read=owner write
 class net.minecraft.world.entity.Display$TextDisplay
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_BACKGROUND_COLOR_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Display.TextDisplay.class, "DATA_BACKGROUND_COLOR_ID")

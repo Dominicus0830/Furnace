@@ -92,6 +92,13 @@ public final class Raid {
     private final org.domi.furnace.server.net.io.nbt.NbtCompound bukkitValues = new org.domi.furnace.server.net.io.nbt.NbtCompound();
     private final Set<Player> barPlayers = new LinkedHashSet<>();
 
+    /** 플러그인이 만든 목록 밖 습격이면 그것을 비추는 호환 객체의 그릇(목록의 습격은 null). */
+    private java.util.concurrent.atomic.AtomicReference<Object> outsideView;
+
+    public java.util.concurrent.atomic.AtomicReference<Object> outsideView() { return outsideView; }
+
+    public void outsideView(java.util.concurrent.atomic.AtomicReference<Object> view) { outsideView = view; }
+
     public Raid(int id, ChunkLevel level, Pos center) {
         this.id = id;
         this.random = RandomSource.createFor(id, RandomSeeds.Purpose.RAID);
@@ -183,7 +190,7 @@ public final class Raid {
     /** 바닐라 Raid.setCenter. */
     public void setCenter(Pos v) { center = v; }
 
-    void level(ChunkLevel l) { this.level = l; }
+    public void level(ChunkLevel l) { this.level = l; }
 
     public ChunkLevel level() { return level; }
 

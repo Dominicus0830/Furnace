@@ -2,6 +2,8 @@
 # 고른 기준: Paper 1.21.1 바이트코드에서 그 필드를 쓰는 자리가 모두 isClientSide 안이거나, 서버가 부르지 않는 메서드(lerpTo·handleEntityEvent·setInput …) 안이다.
 # 그래서 Paper 서버에서도 플러그인이 직접 쓰기 전까지 늘 처음 값이고, 여기서도 그렇다. 서버 틱이 바꾸는 필드는 여기 두지 않는다.
 ref net.minecraft.world.item.ItemDisplayContext
+ref net.minecraft.world.entity.SlotAccess
+ref net.minecraft.world.entity.Display$RenderState
 ref net.minecraft.world.entity.Display$IntInterpolator
 ref net.minecraft.world.entity.Display$PosRotInterpolationTarget
 ref net.minecraft.world.entity.Display$BlockDisplay$BlockRenderState
@@ -11,6 +13,7 @@ ref net.minecraft.world.entity.Display$TextDisplay$CachedInfo
 class net.minecraft.world.entity.Display$BlockDisplay  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   blockRenderState:Lnet/minecraft/world/entity/Display$BlockDisplay$BlockRenderState; => client
 class net.minecraft.world.entity.Display$ItemDisplay  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  slot => org.domi.furnace.compat.nms.NmsDisplays.slot read=any
   itemRenderState:Lnet/minecraft/world/entity/Display$ItemDisplay$ItemRenderState; => client
 class net.minecraft.world.entity.ambient.Bat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   flyAnimationState => client = new net.minecraft.world.entity.AnimationState()

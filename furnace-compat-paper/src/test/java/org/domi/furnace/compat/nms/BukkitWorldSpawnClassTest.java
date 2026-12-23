@@ -83,6 +83,47 @@ class BukkitWorldSpawnClassTest {
         });
     }
 
+    /** createEntity 는 만들기만 하고, addEntity 가 넣는다(12-23). 종류마다 spawn 과 같은 형이 나온다. */
+    @Test
+    void createEntityMakesEveryKindWithoutAddingIt() {
+        List<String> wrong = new ArrayList<>();
+        for (EntityType type : EntityType.values()) {
+            if (type == EntityType.UNKNOWN || type == EntityType.PLAYER || type == EntityType.FISHING_BOBBER) continue;
+            on(() -> {
+                try {
+                    var e = world.createEntity(loc(), type.getEntityClass());
+                    if (!type.getEntityClass().isInstance(e) || e.getType() != type) wrong.add(type + " -> " + e.getType() + " " + e.getClass().getSimpleName());
+                    if (e.isInWorld()) wrong.add(type + " is already in the world");
+                } catch (Throwable t) {
+                    wrong.add(type + ": " + t);
+                }
+                return null;
+            });
+        }
+        assertEquals(List.of(), wrong);
+    }
+
+    @Test
+    void addEntityPutsTheCreatedEntityIn() {
+        on(() -> {
+            var cow = world.createEntity(loc(), org.bukkit.entity.Cow.class);
+            cow.setCustomName("나중에");
+            assertEquals(at.x() + 0.5, cow.getLocation().getX());
+            assertEquals(90f, cow.getLocation().getYaw());
+            assertFalse(world.getEntities().stream().anyMatch(x -> x.getUniqueId().equals(cow.getUniqueId())));
+            var added = world.addEntity(cow);
+            assertEquals(cow.getUniqueId(), added.getUniqueId());
+            assertTrue(added.isInWorld());
+            assertEquals("나중에", added.getCustomName());
+            assertTrue(world.getEntities().stream().anyMatch(x -> x.getUniqueId().equals(cow.getUniqueId())));
+            assertThrows(IllegalArgumentException.class, () -> world.addEntity(added));
+            added.remove();
+            assertEquals(Material.LINGERING_POTION, world.createEntity(loc(), org.bukkit.entity.LingeringPotion.class).getItem().getType());
+            assertThrows(IllegalArgumentException.class, () -> world.createEntity(loc(), org.bukkit.entity.Monster.class));
+            return null;
+        });
+    }
+
     @Test
     void functionRunsBeforeTheEntityIsAdded() {
         on(() -> {

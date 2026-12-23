@@ -1081,7 +1081,10 @@ class Entity {
     }
 
     /** 바닐라 {@code setPosRaw}: 자리만 바꾼다(이전 자리·회전은 그대로). */
-    public final void setPosRaw(double x, double y, double z) {
+    public final void setPosRaw(double x, double y, double z) { setPosRaw(x, y, z, false); }
+
+    /** Paper {@code setPosRaw(x, y, z, force)}: 자리가 그대로여도 force 면 충돌 상자를 다시 잰다. */
+    public final void setPosRaw(double x, double y, double z, boolean force) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setPosRaw");
         Detached d = detached;
         if (d != null) {   // 아직 월드에 없는 엔티티: 자리만 기억하고 넣을 때 옮긴다(FancyNpcs 의 플레이어 아닌 NPC)
@@ -1091,7 +1094,7 @@ class Entity {
             d.add(new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPos(x, y, z));
             return;
         }
-        furnaceEdit("Entity#setPosRaw", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPosRaw(x, y, z));
+        furnaceEdit("Entity#setPosRaw", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPosRaw(x, y, z, force));
     }
 
     /**

@@ -17,7 +17,7 @@ import org.domi.furnace.compat.paper.RaidRef;
  * 습격 shim(Mojang 이름, 설계 docs/compat/level-shim-roots-design-2026-12-16.md 1.2). 서버 습격 한 건을 비추는 보기 — 값은 {@link RaidRef} 로 그 습격을 든
  * region 스레드에서 곧바로 읽고 쓴다(다른 스레드면 ThreadOwnershipException, Paper 도 주 스레드 밖 접근은 잘못이다). 습격이 내려가 사라졌으면 마지막 모습을 읽는다.
  * 같은 습격은 늘 같은 객체다({@link Raids} 가 번호별로 든다). 습격 틱·파도 소환·습격자 넣고 빼기·저장은 서버 습격의 같은 메서드로 보낸다(RaidCall, 12-22).
- * 플러그인이 습격을 새로 만드는 Paper 생성자는 없다(서버 습격 목록 밖 습격은 거짓 상태).
+ * Paper 생성자로 만든 습격은 서버 습격 객체를 하나 만들되 월드 습격 목록에는 넣지 않는다(바닐라와 같다 — 목록 틱도 저장도 받지 않고, {@link #tick} 을 부르면 돈다, 12-23).
  * 몸통이 이 클래스 메서드만 부르는 Paper 메서드(isOver·getEnchantOdds 등)는 생성기가 Paper 몸통으로 합친다.
  */
 class Raid {
@@ -36,6 +36,29 @@ class Raid {
         this.level = java.util.Objects.requireNonNull(level, "level");
         RaidInfo info = ref.info();
         this.numGroups = info.totalWaves() - (info.omenLevel() > 1 ? 1 : 0);
+    }
+
+    /** 바닐라 생성자: 목록 밖 새 습격. 중심 칸의 소유 스레드에서. */
+    public Raid(int id, ServerLevel level, BlockPos center) {
+        this(level, id, new org.domi.furnace.api.world.BlockPos(center.getX(), center.getY(), center.getZ()), null, new java.util.concurrent.atomic.AtomicReference<>());
+    }
+
+    /** 바닐라 생성자: 저장된 태그의 습격(목록 밖). 태그가 적은 중심 칸의 소유 스레드에서. */
+    public Raid(ServerLevel level, net.minecraft.nbt.CompoundTag nbt) {
+        this(level, 0, null, nbt.furnace(), new java.util.concurrent.atomic.AtomicReference<>());
+    }
+
+    private Raid(ServerLevel level, int id, org.domi.furnace.api.world.BlockPos center, org.domi.furnace.api.nbt.NbtCompound tag, java.util.concurrent.atomic.AtomicReference<Object> view) {
+        this(outside(level, id, center, tag, view), level);
+        view.set(this);
+    }
+
+    private static RaidRef outside(ServerLevel level, int id, org.domi.furnace.api.world.BlockPos center, org.domi.furnace.api.nbt.NbtCompound tag, java.util.concurrent.atomic.AtomicReference<Object> view) {
+        try {
+            return RaidRef.outside(level.getWorld().furnaceHandle(), id, center, tag, view);
+        } catch (IllegalStateException refused) {
+            throw new UnsupportedNmsCall("Raid#<init>", refused.getMessage());
+        }
     }
 
     /** 호환 모듈 전용 — 비추는 서버 습격. */
@@ -180,6 +203,11 @@ class Raid {
 
     /** 바닐라 tick: 서버 습격의 틱 한 번(서버가 매 틱 도는 것에 더해 — Paper 에서 직접 부른 것과 같다). */
     public void tick() { call("tick"); }
+
+    /** 호환 모듈 전용: 바닐라 absorbRaidOmen — 플레이어의 습격 징조를 이 습격의 단계에 더한다. */
+    boolean furnaceAbsorbOmen(net.minecraft.server.level.ServerPlayer player) {
+        return (Boolean) call(new org.domi.furnace.api.internal.ChunkInternals.RaidCall("absorbRaidOmen", 0, 0, player.getUUID(), null, false));
+    }
 
     public void updateBossbar() { call("updateBossbar"); }
 

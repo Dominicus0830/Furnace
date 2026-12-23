@@ -3,12 +3,15 @@ package org.bukkit.craftbukkit.event;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageTypes;
 import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
+import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
@@ -1353,5 +1356,171 @@ public class CraftEventFactory {
         var event = new org.bukkit.event.inventory.PrepareItemCraftEvent(inventory, lastCraftView, isRepair);
         Bukkit.getPluginManager().callEvent(event);
         return org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getInventory().getResult());
+    }
+
+    // ------------------------------------------------------------------ 책 쓰기(NMS ServerGamePacketListenerImpl#updateBookContents·signBook)
+
+    /** Paper: 서명이면 손에 든 책을 서명된 책으로 바꾸고 이벤트가 정한 메타를 넣는다. 취소면 손을 다시 보낸다. 돌려주는 것은 언제나 넘겨받은 스택이다. */
+    public static net.minecraft.world.item.ItemStack handleEditBookEvent(net.minecraft.server.level.ServerPlayer player, int itemInHandIndex,
+            net.minecraft.world.item.ItemStack itemInHand, net.minecraft.world.item.ItemStack newBookItem) {
+        var event = new org.bukkit.event.player.PlayerEditBookEvent(player.getBukkitEntity(), itemInHandIndex >= 0 && itemInHandIndex <= 8 ? itemInHandIndex : -1,
+                (org.bukkit.inventory.meta.BookMeta) org.bukkit.craftbukkit.inventory.CraftItemStack.getItemMeta(itemInHand),
+                (org.bukkit.inventory.meta.BookMeta) org.bukkit.craftbukkit.inventory.CraftItemStack.getItemMeta(newBookItem),
+                newBookItem.getItem() == net.minecraft.world.item.Items.WRITTEN_BOOK);
+        Bukkit.getPluginManager().callEvent(event);
+        if (itemInHand != null && itemInHand.getItem() == net.minecraft.world.item.Items.WRITABLE_BOOK) {   // 처리기가 손의 책을 치웠을 수 있다
+            if (!event.isCancelled()) {
+                if (event.isSigning()) itemInHand.setItem(net.minecraft.world.item.Items.WRITTEN_BOOK);
+                org.bukkit.craftbukkit.inventory.CraftItemStack.setItemMeta(itemInHand, event.getNewBookMeta());
+            } else {
+                player.getBukkitEntity().updateInventory();
+            }
+        }
+        return itemInHand;
+    }
+
+    // ------------------------------------------------------------------ 피해(NMS 엔티티 몸통이 부르는 것 — 서버의 피해 길은 EventBridge 가 옮긴다)
+
+    private static final com.google.common.base.Function<Double, Double> ZERO = com.google.common.base.Functions.constant(-0.0);
+
+    public static org.bukkit.event.entity.EntityDamageEvent handleLivingEntityDamageEvent(net.minecraft.world.entity.Entity damagee,
+            net.minecraft.world.damagesource.DamageSource source, double rawDamage, double freezingModifier, double hardHatModifier, double blockingModifier,
+            double armorModifier, double resistanceModifier, double magicModifier, double absorptionModifier,
+            com.google.common.base.Function<Double, Double> freezing, com.google.common.base.Function<Double, Double> hardHat,
+            com.google.common.base.Function<Double, Double> blocking, com.google.common.base.Function<Double, Double> armor,
+            com.google.common.base.Function<Double, Double> resistance, com.google.common.base.Function<Double, Double> magic,
+            com.google.common.base.Function<Double, Double> absorption) {
+        var modifiers = new java.util.EnumMap<DamageModifier, Double>(DamageModifier.class);
+        var functions = new java.util.EnumMap<DamageModifier, com.google.common.base.Function<? super Double, Double>>(DamageModifier.class);
+        modifiers.put(DamageModifier.BASE, rawDamage);
+        functions.put(DamageModifier.BASE, ZERO);
+        if (source.is(net.minecraft.world.damagesource.DamageTypes.FREEZE)) {
+            modifiers.put(DamageModifier.FREEZING, freezingModifier);
+            functions.put(DamageModifier.FREEZING, freezing);
+        }
+        if (source.is(net.minecraft.tags.DamageTypeTags.DAMAGES_HELMET)) {
+            modifiers.put(DamageModifier.HARD_HAT, hardHatModifier);
+            functions.put(DamageModifier.HARD_HAT, hardHat);
+        }
+        if (damagee instanceof net.minecraft.world.entity.player.Player) {
+            modifiers.put(DamageModifier.BLOCKING, blockingModifier);
+            functions.put(DamageModifier.BLOCKING, blocking);
+        }
+        modifiers.put(DamageModifier.ARMOR, armorModifier);
+        functions.put(DamageModifier.ARMOR, armor);
+        modifiers.put(DamageModifier.RESISTANCE, resistanceModifier);
+        functions.put(DamageModifier.RESISTANCE, resistance);
+        modifiers.put(DamageModifier.MAGIC, magicModifier);
+        functions.put(DamageModifier.MAGIC, magic);
+        modifiers.put(DamageModifier.ABSORPTION, absorptionModifier);
+        functions.put(DamageModifier.ABSORPTION, absorption);
+        return handleEntityDamageEvent(damagee, source, modifiers, functions, false);
+    }
+
+    /** 이벤트가 취소됐거나, cancelOnZeroDamage 인데 피해가 0 이면 참. */
+    public static boolean handleNonLivingEntityDamageEvent(net.minecraft.world.entity.Entity entity, net.minecraft.world.damagesource.DamageSource source, double damage) {
+        return handleNonLivingEntityDamageEvent(entity, source, damage, true);
+    }
+
+    public static boolean handleNonLivingEntityDamageEvent(net.minecraft.world.entity.Entity entity, net.minecraft.world.damagesource.DamageSource source, double damage,
+            boolean cancelOnZeroDamage) {
+        return handleNonLivingEntityDamageEvent(entity, source, damage, cancelOnZeroDamage, false);
+    }
+
+    public static boolean handleNonLivingEntityDamageEvent(net.minecraft.world.entity.Entity entity, net.minecraft.world.damagesource.DamageSource source, double damage,
+            boolean cancelOnZeroDamage, boolean cancelled) {
+        var event = callNonLivingEntityDamageEvent(entity, source, damage, cancelled);
+        return event != null && (event.isCancelled() || cancelOnZeroDamage && event.getDamage() == 0);
+    }
+
+    public static org.bukkit.event.entity.EntityDamageEvent callNonLivingEntityDamageEvent(net.minecraft.world.entity.Entity entity,
+            net.minecraft.world.damagesource.DamageSource source, double damage, boolean cancelled) {
+        var modifiers = new java.util.EnumMap<DamageModifier, Double>(DamageModifier.class);
+        var functions = new java.util.EnumMap<DamageModifier, com.google.common.base.Function<? super Double, Double>>(DamageModifier.class);
+        modifiers.put(DamageModifier.BASE, damage);
+        functions.put(DamageModifier.BASE, ZERO);
+        return handleEntityDamageEvent(entity, source, modifiers, functions, cancelled);
+    }
+
+    /** Paper: 피해 출처에서 까닭(DamageCause)과 때린 것을 골라 세 이벤트(엔티티가·블록이·그 밖) 가운데 하나를 부른다. 고르는 차례까지 그대로다. */
+    private static org.bukkit.event.entity.EntityDamageEvent handleEntityDamageEvent(net.minecraft.world.entity.Entity entity, net.minecraft.world.damagesource.DamageSource source,
+            java.util.Map<DamageModifier, Double> modifiers, java.util.Map<DamageModifier, com.google.common.base.Function<? super Double, Double>> functions, boolean cancelled) {
+        var bukkitSource = new org.bukkit.craftbukkit.damage.CraftDamageSource(source);
+        net.minecraft.world.entity.Entity damager = source.getCustomEventDamager();
+        if (source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) {
+            if (damager == null) return callBlockDamage(source, entity, DamageCause.BLOCK_EXPLOSION, bukkitSource, modifiers, functions, cancelled);
+            DamageCause cause = damager.getBukkitEntity() instanceof org.bukkit.entity.TNTPrimed ? DamageCause.BLOCK_EXPLOSION : DamageCause.ENTITY_EXPLOSION;
+            return callEntityDamage(damager, entity, cause, bukkitSource, modifiers, functions, cancelled, source.isCritical());
+        }
+        if (damager != null || source.getDirectEntity() != null) {
+            DamageCause cause = source.isSweep() ? DamageCause.ENTITY_SWEEP_ATTACK : DamageCause.ENTITY_ATTACK;
+            if (damager instanceof net.minecraft.world.entity.projectile.Projectile) {
+                if (damager.getBukkitEntity() instanceof org.bukkit.entity.ThrownPotion) cause = DamageCause.MAGIC;
+                else if (damager.getBukkitEntity() instanceof org.bukkit.entity.Projectile) cause = DamageCause.PROJECTILE;
+            } else if (source.is(DamageTypes.THORNS)) cause = DamageCause.THORNS;
+            else if (source.is(DamageTypes.SONIC_BOOM)) cause = DamageCause.SONIC_BOOM;
+            else if (source.is(DamageTypes.FALLING_STALACTITE) || source.is(DamageTypes.FALLING_BLOCK) || source.is(DamageTypes.FALLING_ANVIL)) cause = DamageCause.FALLING_BLOCK;
+            else if (source.is(DamageTypes.LIGHTNING_BOLT)) cause = DamageCause.LIGHTNING;
+            else if (source.is(DamageTypes.FALL)) cause = DamageCause.FALL;
+            else if (source.is(DamageTypes.DRAGON_BREATH)) cause = DamageCause.DRAGON_BREATH;
+            else if (source.is(DamageTypes.MAGIC)) cause = DamageCause.MAGIC;
+            return callEntityDamage(damager, entity, cause, bukkitSource, modifiers, functions, cancelled, source.isCritical());
+        }
+        if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) return callBlockDamage(source, entity, DamageCause.VOID, bukkitSource, modifiers, functions, cancelled);
+        if (source.is(DamageTypes.LAVA)) return callBlockDamage(source, entity, DamageCause.LAVA, bukkitSource, modifiers, functions, cancelled);
+        if (source.getDirectBlock() != null) {
+            DamageCause cause;
+            if (source.is(DamageTypes.CACTUS) || source.is(DamageTypes.SWEET_BERRY_BUSH) || source.is(DamageTypes.STALAGMITE)
+                    || source.is(DamageTypes.FALLING_STALACTITE) || source.is(DamageTypes.FALLING_ANVIL)) cause = DamageCause.CONTACT;
+            else if (source.is(DamageTypes.HOT_FLOOR)) cause = DamageCause.HOT_FLOOR;
+            else if (source.is(DamageTypes.MAGIC)) cause = DamageCause.MAGIC;
+            else if (source.is(DamageTypes.IN_FIRE)) cause = DamageCause.FIRE;
+            else if (source.is(DamageTypes.CAMPFIRE)) cause = DamageCause.CAMPFIRE;
+            else throw new IllegalStateException(String.format("Unhandled damage of %s by %s from %s [%s]", entity, source.getDirectBlock(), source.getMsgId(),
+                    source.typeHolder().getRegisteredName()));
+            return callBlockDamage(source, entity, cause, bukkitSource, modifiers, functions, cancelled);
+        }
+        DamageCause cause;
+        if (source.is(DamageTypes.IN_FIRE)) cause = DamageCause.FIRE;
+        else if (source.is(DamageTypes.STARVE)) cause = DamageCause.STARVATION;
+        else if (source.is(DamageTypes.WITHER)) cause = DamageCause.WITHER;
+        else if (source.is(DamageTypes.IN_WALL)) cause = DamageCause.SUFFOCATION;
+        else if (source.is(DamageTypes.DROWN)) cause = DamageCause.DROWNING;
+        else if (source.is(DamageTypes.ON_FIRE)) cause = DamageCause.FIRE_TICK;
+        else if (source.isMelting()) cause = DamageCause.MELTING;
+        else if (source.isPoison()) cause = DamageCause.POISON;
+        else if (source.is(DamageTypes.MAGIC)) cause = DamageCause.MAGIC;
+        else if (source.is(DamageTypes.FALL)) cause = DamageCause.FALL;
+        else if (source.is(DamageTypes.FLY_INTO_WALL)) cause = DamageCause.FLY_INTO_WALL;
+        else if (source.is(DamageTypes.CRAMMING)) cause = DamageCause.CRAMMING;
+        else if (source.is(DamageTypes.DRY_OUT)) cause = DamageCause.DRYOUT;
+        else if (source.is(DamageTypes.FREEZE)) cause = DamageCause.FREEZE;
+        else if (source.is(DamageTypes.GENERIC_KILL)) cause = DamageCause.KILL;
+        else if (source.is(DamageTypes.OUTSIDE_BORDER)) cause = DamageCause.WORLD_BORDER;
+        else cause = DamageCause.CUSTOM;
+        return callEntityDamage(null, entity, cause, bukkitSource, modifiers, functions, cancelled, source.isCritical());
+    }
+
+    private static org.bukkit.event.entity.EntityDamageEvent callEntityDamage(net.minecraft.world.entity.Entity damager, net.minecraft.world.entity.Entity damagee, DamageCause cause,
+            org.bukkit.damage.DamageSource source, java.util.Map<DamageModifier, Double> modifiers,
+            java.util.Map<DamageModifier, com.google.common.base.Function<? super Double, Double>> functions, boolean cancelled, boolean critical) {
+        return callDamage(damager != null
+                ? new org.bukkit.event.entity.EntityDamageByEntityEvent(damager.getBukkitEntity(), damagee.getBukkitEntity(), cause, source, modifiers, functions, critical)
+                : new org.bukkit.event.entity.EntityDamageEvent(damagee.getBukkitEntity(), cause, source, modifiers, functions), damagee, cancelled);
+    }
+
+    private static org.bukkit.event.entity.EntityDamageEvent callBlockDamage(net.minecraft.world.damagesource.DamageSource from, net.minecraft.world.entity.Entity damagee, DamageCause cause,
+            org.bukkit.damage.DamageSource source, java.util.Map<DamageModifier, Double> modifiers,
+            java.util.Map<DamageModifier, com.google.common.base.Function<? super Double, Double>> functions, boolean cancelled) {
+        return callDamage(new org.bukkit.event.entity.EntityDamageByBlockEvent(from.getDirectBlock(), from.getDirectBlockState(), damagee.getBukkitEntity(), cause, source, modifiers, functions),
+                damagee, cancelled);
+    }
+
+    private static org.bukkit.event.entity.EntityDamageEvent callDamage(org.bukkit.event.entity.EntityDamageEvent event, net.minecraft.world.entity.Entity damagee, boolean cancelled) {
+        event.setCancelled(cancelled);
+        Bukkit.getPluginManager().callEvent(event);
+        if (!event.isCancelled()) event.getEntity().setLastDamageCause(event);
+        else org.domi.furnace.compat.nms.NmsEntityServerFields.entityLastDamageCancelled(damagee, true);
+        return event;
     }
 }

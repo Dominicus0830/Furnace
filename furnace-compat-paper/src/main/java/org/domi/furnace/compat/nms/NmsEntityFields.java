@@ -231,6 +231,7 @@ public final class NmsEntityFields {
     /** Paper {@code Raider.raid}: 속한 습격(서버 습격자의 현재 습격 — 레벨의 습격 보기에서 같은 객체, 없으면 null). */
     public static net.minecraft.world.entity.raid.Raid raid(net.minecraft.world.entity.raid.Raider self) {
         var info = self.furnaceRaidEdit("Raider#raid");
+        if (info != null && NmsChunks.bridge().raiderOutsideRaidNow(self.furnaceHandle()) instanceof net.minecraft.world.entity.raid.Raid mine) return mine;
         return info != null && self.level() instanceof net.minecraft.server.level.ServerLevel l ? l.furnaceRaids().furnaceViewOf(info) : null;
     }
 
