@@ -76,6 +76,7 @@ ref net.minecraft.core.RegistrationInfo
 # 발전 과제 진행(2026-12-18): Paper 값 클래스 그대로 — 손 PlayerAdvancements.getOrStartProgress 의 NmsAdvancementProgress 가 하위 클래스로 서버 진행을 비춘다.
 # 하위 클래스가 덮는 멤버(Comparable.compareTo 포함 — 틀이 인터페이스 추상 메서드를 갖춰야 컴파일된다)를 적는다.
 ref net.minecraft.advancements.AdvancementProgress
+  CODEC
   <init>()V
   update(Lnet/minecraft/advancements/AdvancementRequirements;)V
   isDone()Z
@@ -97,6 +98,13 @@ ref net.minecraft.advancements.CriterionProgress
   getObtained()Ljava/time/Instant;
   serializeToNetwork(Lnet/minecraft/network/FriendlyByteBuf;)V
 # PlayerAdvancements.reload 의 인자 형식(과제 표는 서버 것이라 손 몸통은 인자를 쓰지 않는다). 2026-12-20: 서버 과제 표를 비추는 하위 클래스(NmsAdvancementManager)가 덮는 것
+# 발전 과제 비공개 메서드(2026-12-23): 진행 묶음 코덱과 보임 판정 몸통
+ref net.minecraft.server.PlayerAdvancements$Data
+  CODEC
+ref net.minecraft.server.advancements.AdvancementVisibilityEvaluator
+  evaluateVisibility(Lnet/minecraft/advancements/AdvancementNode;Ljava/util/function/Predicate;Lnet/minecraft/server/advancements/AdvancementVisibilityEvaluator$Output;)V
+ref net.minecraft.server.advancements.AdvancementVisibilityEvaluator$Output
+  accept(Lnet/minecraft/advancements/AdvancementNode;Z)V
 ref net.minecraft.server.ServerAdvancementManager
   <init>
   get
