@@ -105,7 +105,8 @@ class PluginApiBlockDestroyTest {
             var l = rg.level();
             l.setBlock(p, SPAWNER, 3);
             boolean ok = l.destroyBlock(p, false);
-            int xp = l.entities().tickSnapshot().stream().filter(x -> x instanceof ExperienceOrb).mapToInt(x -> ((ExperienceOrb) x).value()).sum();
+            // 5 는 3+1+1 로 갈라지고, 같은 값 구슬은 1/40 확률로 하나로 합쳐져 개수만 는다(바닐라) — 값 × 개수로 센다
+            int xp = l.entities().tickSnapshot().stream().filter(x -> x instanceof ExperienceOrb).mapToInt(x -> ((ExperienceOrb) x).value() * ((ExperienceOrb) x).count()).sum();
             return new Object[] {ok, BL.describe(l.getBlockState(p)), xp};
         });
         assertEquals(List.of("minecraft:spawner true false true"), saw, "효과 블록은 부서지는 블록, 떨굼은 부른 쪽 값, 경험치는 스포너 15..43");
