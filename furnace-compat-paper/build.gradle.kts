@@ -617,6 +617,66 @@ val fullShellsJar by tasks.registering(Jar::class) {
     archiveFileName = "furnace-compat-shells.jar"
     destinationDirectory = layout.buildDirectory.dir("full-shells")
 }
+// 첫 기동 생성(RuntimeShells): 배포 서버 jar 는 껍데기 jar 대신 생성기(lib/)와 그 입력(inputs/)을 싣는다. 서명표 캐시 없이 만들어진다.
+val shimgenJar by tasks.registering(Jar::class) {
+    from(shimgen.output)
+    archiveFileName = "furnace-shimgen.jar"
+    destinationDirectory = layout.buildDirectory.dir("shimgen-jar")
+}
+val shimgenStubs by tasks.registering(JavaExec::class) {
+    description = "첫 기동 생성기가 보는 라이브러리 선언 jar"
+    classpath = shimgen.runtimeClasspath
+    mainClass.set("org.domi.furnace.compat.shimgen.StubJar")
+    val libs = fullShellsServerLibs
+    val main = fullShellsMain.runtimeClasspath.filter { it.name.endsWith(".jar") }
+    val out = layout.buildDirectory.file("shellgen-stubs/existing-stubs.jar")
+    inputs.files(libs, main).withNormalizer(ClasspathNormalizer::class)
+    outputs.file(out)
+    argumentProviders.add(CommandLineArgumentProvider { listOf(out.get().asFile.absolutePath) + (main.files + libs.files).map { it.absolutePath } })
+}
+val shellgenBundle by tasks.registering(Sync::class) {
+    dependsOn(generatePorts)
+    into(layout.buildDirectory.dir("shellgen"))
+    into("lib") {
+        from(shimgenJar)
+        from(shimgen.runtimeClasspath.filter { it.name.endsWith(".jar") })
+    }
+    into("inputs") {
+        from(shimgenStubs)
+        from(fullShellsFp) { rename { "full-shells.fp" } }
+        from(fullShellsFillFp) { rename { "fill-tables.fp" } }
+        from(fullShellsDataSlots) { rename { "data-slots.txt" } }
+        into("links") { from(fullShellsLinks) }
+        into("ports-links") { from(portsLinksDir) }
+    }
+    val dir = layout.buildDirectory.dir("shellgen")
+    doLast {
+        val root = dir.get().asFile
+        val names = root.walkTopDown().filter { it.isFile && it.name != "index.txt" }.map { it.relativeTo(root).invariantSeparatorsPath }.sorted()
+        root.resolve("index.txt").writeText(names.joinToString("\n", postfix = "\n"))
+    }
+}
+val shellgenElements by configurations.creating {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
+artifacts.add(shellgenElements.name, shellgenBundle.map { layout.buildDirectory.dir("shellgen").get().asFile }) { builtBy(shellgenBundle) }
+// 생성기를 그대로 돌려(공식 주소에서 받음) 빌드가 만든 껍데기 jar 와 클래스 하나하나 같은지 본다 — CI vanilla-gates.
+val runtimeShellsCheck by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "첫 기동 생성 결과가 fullShellsJar 와 같은지 확인"
+    dependsOn(shellgenBundle, fullShellsJar, tasks.named("jar"))
+    classpath = files(shimgen.runtimeClasspath)
+    mainClass.set("org.domi.furnace.compat.shimgen.RuntimeShellsCheck")
+    maxHeapSize = "3g"
+    val work = layout.buildDirectory.dir("runtime-shells-check")
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf(work.get().asFile.absolutePath, "$fullShellsCache/$mcVersion/server.jar", layout.buildDirectory.dir("shellgen/inputs").get().asFile.absolutePath,
+            tasks.named<Jar>("jar").get().archiveFile.get().asFile.absolutePath,
+            fullShellsJar.get().archiveFile.get().asFile.absolutePath)
+    })
+}
+
 val fullShellsElements by configurations.creating {
     isCanBeConsumed = true
     isCanBeResolved = false
