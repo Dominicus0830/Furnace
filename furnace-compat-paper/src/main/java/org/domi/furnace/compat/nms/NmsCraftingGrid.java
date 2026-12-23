@@ -31,6 +31,9 @@ public final class NmsCraftingGrid implements CraftingContainer {
     public List<ItemStack> getItems() { return getContents(); }
 
     @Override
+    public void fillStackedContents(net.minecraft.world.entity.player.StackedContents contents) { for (ItemStack s : getItems()) contents.accountSimpleStack(s); }
+
+    @Override
     public int getContainerSize() { return width * height; }
 
     @Override

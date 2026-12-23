@@ -194,6 +194,23 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         return c;
     }
 
+    /** 호환 모듈 전용: 게임 중 설정 단계로 넘어갔다 — 처리자를 바꾼다. */
+    public void compatConfigurationListener(net.minecraft.server.network.ServerCommonPacketListenerImpl listener) {
+        synchronized (this) {
+            compatUntap();   // 다시 들어온 플레이어의 패킷에도 플러그인 처리기를 새로 걸게
+        }
+        this.packetListener = listener;
+    }
+
+    private void compatUntap() {
+        seesOutbound = false;
+        seesInbound = false;
+        if (virtual.loop() instanceof TapLoop tapped) {
+            tapped.net.tap(null);
+            virtual.loop(wire);
+        }
+    }
+
     // ------------------------------------------------------------------ 플러그인이 파이프라인에 단 처리기
 
     static final String SINK = "furnace_sink";
@@ -768,12 +785,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     public void disconnected() {
         synchronized (this) {
             closed = true;
-            seesOutbound = false;
-            seesInbound = false;
-            if (virtual.loop() instanceof TapLoop tapped) {
-                tapped.net.tap(null);
-                virtual.loop(wire);
-            }
+            compatUntap();
         }
         virtual.disconnected();
     }

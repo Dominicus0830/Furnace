@@ -53,6 +53,8 @@ final class PluginMerchantHandle implements CustomMerchant {
 
     @Override public void attach(Object attachment) { this.attachment = attachment; }
 
+    @Override public void furnaceOffersHook(Runnable pull) { merchant.beforeRead = pull; }
+
     /** 거래 창의 상대를 플러그인 쪽 손잡이로(없으면 null). */
     static MerchantLink link(PluginHost host, MerchantMenu menu) {
         var trader = menu.trader();

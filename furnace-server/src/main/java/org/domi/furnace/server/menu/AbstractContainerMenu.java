@@ -117,6 +117,9 @@ public abstract class AbstractContainerMenu {
         this.stateId = stateId;
     }
 
+    /** Paper {@code initializeContents} 의 상태 번호. */
+    public void setStateId(int state) { stateId = state; }
+
     public int incrementStateId() {
         stateId = stateId + 1 & 32767;
         return stateId;
@@ -186,11 +189,11 @@ public abstract class AbstractContainerMenu {
         sendAllDataToRemote();
     }
 
-    private void updateDataSlotListeners(int id, int value) {
+    public void updateDataSlotListeners(int id, int value) {
         for (MenuListener l : containerListeners) l.dataChanged(this, id, value);
     }
 
-    private void triggerSlotListeners(int index, ItemStack cur) {
+    public void triggerSlotListeners(int index, ItemStack cur) {
         ItemStack last = lastSlots.get(index);
         if (!Stacks.matches(last, cur)) {
             lastSlots.set(index, cur);
@@ -198,7 +201,7 @@ public abstract class AbstractContainerMenu {
         }
     }
 
-    private void synchronizeSlotToRemote(int index, ItemStack cur) {
+    public void synchronizeSlotToRemote(int index, ItemStack cur) {
         if (!suppressRemoteUpdates) {
             ItemStack remote = remoteSlots.get(index);
             if (!Stacks.matches(remote, cur)) {
@@ -208,7 +211,7 @@ public abstract class AbstractContainerMenu {
         }
     }
 
-    private void synchronizeDataSlotToRemote(int id, int value) {
+    public void synchronizeDataSlotToRemote(int id, int value) {
         if (!suppressRemoteUpdates) {
             int remote = remoteDataSlots[id];
             if (remote != value) {
@@ -218,7 +221,7 @@ public abstract class AbstractContainerMenu {
         }
     }
 
-    private void synchronizeCarriedToRemote() {
+    public void synchronizeCarriedToRemote() {
         if (!suppressRemoteUpdates) {
             if (!Stacks.matches(carried, remoteCarried)) {
                 remoteCarried = carried;
@@ -657,6 +660,31 @@ public abstract class AbstractContainerMenu {
     }
 
     public void slotsChanged(Container container) { broadcastChanges(); }
+
+    // ------------------------------------------------------------------ 플러그인이 보는 동기 상태(docs/compat/menu-listeners-and-sync-2026-12-23.md)
+
+    /** 듣는 이에게 마지막으로 알린 값·클라이언트가 안다고 여기는 값과 같은가. */
+    public boolean lastMatches(int index, ItemStack stack) { return Stacks.matches(lastSlots.get(index), stack); }
+
+    public boolean remoteMatches(int index, ItemStack stack) { return Stacks.matches(remoteSlots.get(index), stack); }
+
+    public ItemStack lastSlot(int index) { return lastSlots.get(index); }
+
+    public ItemStack remoteSlot(int index) { return remoteSlots.get(index); }
+
+    /** 다른 창에서 이어받은 값(알리지 않는다). */
+    public void setSyncSlot(int index, ItemStack last, ItemStack remote) {
+        lastSlots.set(index, last);
+        remoteSlots.set(index, remote);
+    }
+
+    /** 서버 창에 붙기 전 플러그인 창이 가졌던 상태를 옮긴다. */
+    public void adoptSync(int state, ItemStack remoteCarriedStack, int[] remoteData, boolean suppressed) {
+        stateId = state;
+        remoteCarried = remoteCarriedStack;
+        for (int i = 0; i < remoteData.length && i < remoteDataSlots.length; i++) remoteDataSlots[i] = remoteData[i];
+        suppressRemoteUpdates = suppressed;
+    }
 
     /** transferState: 다른 메뉴가 닫히며 같은 컨테이너·번호를 가진 칸의 동기 상태를 이어받는다. */
     public void transferState(AbstractContainerMenu other) {

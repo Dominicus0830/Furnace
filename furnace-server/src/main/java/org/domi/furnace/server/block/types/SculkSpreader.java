@@ -61,6 +61,16 @@ public final class SculkSpreader {
 
     public void clear() { cursors.clear(); }
 
+    /**
+     * 플러그인 보기의 목록 대입(이벤트 없음 — Paper 몸통이 이미 불렀다). 원소는 이 목록의 {@link ChargeCursor} 그대로이거나
+     * 새 덩어리의 값 {위치 int[3], 전하, 두 지연(update, decay), 방향 번호 목록·null}.
+     */
+    public void replaceCursors(List<?> values) {
+        List<ChargeCursor> next = new ArrayList<>(values.size());
+        for (Object o : values) next.add(o instanceof ChargeCursor c ? c : ChargeCursor.of((Object[]) o));
+        cursors = next;
+    }
+
     /** load: "cursors" 목록이 있으면 비우고 앞에서부터 32개까지(형식이 틀린 항목은 버린다 — resultOrPartial). */
     public void load(NbtCompound tag) {
         if (!(tag.tags().get("cursors") instanceof NbtList list)) return;
@@ -222,6 +232,42 @@ public final class SculkSpreader {
             if (SculkBehaviour.isSculkBehaviour(state)) facings = availableFaces(state);
             decayDelay = sb.updateDecayDelay(decayDelay);
             updateDelay = sb.getSculkSpreadDelay();
+        }
+
+        /** 값 {위치 int[3], 전하, update, decay, 방향 번호 목록·null} 의 새 덩어리. */
+        static ChargeCursor of(Object[] v) {
+            ChargeCursor c = new ChargeCursor(new Pos(0, 0, 0), 0);
+            for (int i = 0; i < FIELDS.length; i++) c.set(FIELDS[i], v[i]);
+            return c;
+        }
+
+        private static final String[] FIELDS = {"pos", "charge", "updateDelay", "decayDelay", "facings"};
+
+        /** 지금 값(위 차례). */
+        public Object[] values() {
+            return new Object[] {new int[] {pos.x(), pos.y(), pos.z()}, charge, updateDelay, decayDelay, facings == null ? null : new ArrayList<>(facings)};
+        }
+
+        /** 값 하나 바꾸기(바닐라 필드 대입 — 검사 없음). */
+        public void set(String field, Object value) {
+            switch (field) {
+                case "pos" -> {
+                    int[] p = (int[]) value;
+                    pos = new Pos(p[0], p[1], p[2]);
+                }
+                case "charge" -> charge = (Integer) value;
+                case "updateDelay" -> updateDelay = (Integer) value;
+                case "decayDelay" -> decayDelay = (Integer) value;
+                case "facings" -> {
+                    if (value == null) facings = null;
+                    else {
+                        TreeSet<Integer> f = new TreeSet<>();
+                        for (Object o : (Collection<?>) value) f.add((Integer) o);
+                        facings = f;
+                    }
+                }
+                default -> throw new IllegalArgumentException(field);
+            }
         }
 
         void mergeWith(ChargeCursor c) {

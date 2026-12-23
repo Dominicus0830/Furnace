@@ -82,6 +82,23 @@ public final class NamedBlockEntityFields {
      * {@code BeeData#ticksInHive}·{@code #exitTickCounter} 는 {서버 BeeData, Integer}, {@code BeeData#read} 는 {서버 BeeData, Object[3] 받을 칸} — 받을 칸에
      * {ticksInHive, exitTickCounter, occupant 저장 꼴 API NBT}를 채운다(벌 객체 하나를 그 칸의 주인 스레드에서 읽는 길). 그런 칸이 아니면 거짓.
      */
+    /**
+     * 스컬크 촉매의 덩어리(호환 NMS 보기): {@code SculkSpreader#cursors} 는 새 목록, {@code ChargeCursor#read} 는 {서버 덩어리, Object[1] 받을 칸},
+     * {@code ChargeCursor#<필드>} 는 {서버 덩어리, 값}.
+     */
+    private static boolean writeSculk(org.domi.furnace.server.block.entity.SculkCatalystBlockEntity catalyst, String key, Object value) {
+        if (key.equals("SculkSpreader#cursors")) {
+            catalyst.getSculkSpreader().replaceCursors((java.util.List<?>) value);
+            return true;
+        }
+        if (!key.startsWith("ChargeCursor#")) return false;
+        Object[] a = (Object[]) value;
+        var cursor = (org.domi.furnace.server.block.types.SculkSpreader.ChargeCursor) a[0];
+        if (key.equals("ChargeCursor#read")) ((Object[]) a[1])[0] = cursor.values();
+        else cursor.set(key.substring(key.indexOf('#') + 1), a[1]);
+        return true;
+    }
+
     private static boolean writeHive(org.domi.furnace.server.block.entity.BeehiveBlockEntity hive, String key, Object value) {
         switch (key) {
             case "BeehiveBlockEntity#stored" -> {
@@ -164,6 +181,9 @@ public final class NamedBlockEntityFields {
             for (int i = 0; i < data.length; i++) data[i] = c.dataValue(i);
             return data;
         }
+        if (be instanceof org.domi.furnace.server.block.entity.SculkCatalystBlockEntity catalyst && key.equals("SculkSpreader#cursors")) {
+            return new java.util.ArrayList<Object>(catalyst.getSculkSpreader().getCursors());
+        }
         if (be instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity hive) {
             if (key.equals("BeehiveBlockEntity#stored")) return hive.storedTokens();
             if (key.equals("BeehiveBlockEntity#savedFlowerPos")) {
@@ -212,7 +232,13 @@ public final class NamedBlockEntityFields {
             return;
         }
         if (be instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity hive && writeHive(hive, key, value)) return;
+        if (be instanceof org.domi.furnace.server.block.entity.SculkCatalystBlockEntity catalyst && writeSculk(catalyst, key, value)) return;
         Object in = inner(be, key);
+        if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && key.equals("TrialSpawner#load")) {
+            if (!(value instanceof org.domi.furnace.api.nbt.NbtCompound tag)) throw new IllegalArgumentException(key + " takes the saved spawner compound: " + value);
+            ts.load(ApiNbt.toServer(tag));
+            return;
+        }
         if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && isConfig(key)) {
             if (!(value instanceof org.domi.furnace.api.nbt.NbtCompound tag)) throw new IllegalArgumentException(key + " takes the saved config compound: " + value);
             var c = org.domi.furnace.server.block.entity.TrialSpawnerConfig.load(ApiNbt.toServer(tag));

@@ -14,6 +14,8 @@ public final class PluginMerchant implements Merchant {
     private volatile MenuPlayer tradingPlayer;
     /** 플러그인 쪽 손잡이(같은 상인에 늘 같은 객체). */
     public volatile Object apiHandle;
+    /** 거래 목록을 읽기 직전에 부른다(플러그인이 고친 값 되쓰기). 없으면 null. */
+    public volatile Runnable beforeRead;
 
     public PluginMerchant(Text title) {
         this.title = java.util.Objects.requireNonNull(title, "Title cannot be null");
@@ -26,7 +28,12 @@ public final class PluginMerchant implements Merchant {
     @Override public MenuPlayer tradingPlayer() { return tradingPlayer; }
 
     /** 지금 거래 목록(메뉴가 이 객체의 거래를 읽고 사용 횟수를 올린다). */
-    @Override public MerchantOffers offers() { return offers; }
+    @Override
+    public MerchantOffers offers() {
+        Runnable pull = beforeRead;
+        if (pull != null) pull.run();
+        return offers;
+    }
 
     public void setOffers(MerchantOffers next) { this.offers = java.util.Objects.requireNonNull(next); }
 

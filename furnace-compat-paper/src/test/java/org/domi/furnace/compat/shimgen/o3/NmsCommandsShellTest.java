@@ -60,6 +60,11 @@ class NmsCommandsShellTest {
     }
 
     @Test
+    void paperConstructorRegistersVanillaCommandsAgain() throws Exception {
+        withProbe(p -> assertEquals("roots=true;can=true;run=1", p.getMethod("vanillaRegistry").invoke(null)));
+    }
+
+    @Test
     void paperEntityArgumentHelpersReadServerSelectors() throws Exception {
         withProbe(p -> {
             p.getMethod("join", String.class).invoke(null, "Ana");

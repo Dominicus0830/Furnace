@@ -14,4 +14,16 @@ class SkullBlockEntity {
 
     /** 하위 종류가 쓴다(바닐라는 SkullBlockEntity 이 종류를 받는 생성자를 둔다). */
     protected SkullBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
+
+    /**
+     * Paper fetchProfileById: Paper 의 세션 서비스 갈래는 그 클래스의 객체가 있을 때만 돈다. Furnace 의 세션 서비스는 authlib 인터페이스라 다른 갈래 —
+     * 프로필 일꾼에서 세션 서버에 묻는다(조회 이벤트는 서버가 부른다).
+     */
+    static java.util.concurrent.CompletableFuture<java.util.Optional<com.mojang.authlib.GameProfile>> fetchProfileById(
+            com.mojang.datafixers.util.Pair<java.util.UUID, com.mojang.authlib.GameProfile> key, net.minecraft.server.Services services,
+            java.util.function.BooleanSupplier uncached) {
+        return java.util.concurrent.CompletableFuture.supplyAsync(() -> uncached.getAsBoolean() ? java.util.Optional.empty()
+                : java.util.Optional.ofNullable(services.sessionService().fetchProfile(key.getFirst(), true))
+                        .map(com.mojang.authlib.yggdrasil.ProfileResult::profile), net.minecraft.Util.PROFILE_EXECUTOR);
+    }
 }

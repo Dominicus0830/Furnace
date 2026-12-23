@@ -22,6 +22,9 @@ class ItemCombinerMenu {
     /** 바닐라: 입력이 비었으면 0, 아니면 첫 입력 칸 — 두 창(모루·대장장이) 모두 첫 입력 칸이 0 이다. */
     public int getSlotToQuickMoveTo(net.minecraft.world.item.ItemStack stack) { return 0; }
 
+    /** Paper createContainer(비공개, 생성자 안에서만 부른다): 바뀌면 slotsChanged 를 부르는 새 컨테이너. */
+    private net.minecraft.world.SimpleContainer createContainer(int size) { return new org.domi.furnace.compat.nms.NmsCombinerContainer(this, size); }
+
     /** 생성기 전용: 서버가 연 창의 보기(바닐라 종류 클래스 AnvilMenu·SmithingMenu 의 객체). */
     protected ItemCombinerMenu(org.domi.furnace.compat.nms.ShimCtor tag) {
         super(tag);

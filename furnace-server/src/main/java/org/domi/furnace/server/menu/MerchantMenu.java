@@ -2,7 +2,6 @@
 package org.domi.furnace.server.menu;
 
 import org.domi.furnace.server.entity.ItemStack;
-import org.domi.furnace.server.trade.ItemCost;
 import org.domi.furnace.server.trade.Merchant;
 import org.domi.furnace.server.trade.MerchantOffer;
 import org.domi.furnace.server.VanillaPort;
@@ -126,12 +125,13 @@ public class MerchantMenu extends AbstractContainerMenu {
         }
         if (tradeContainer.get(0).isEmpty() && tradeContainer.get(1).isEmpty()) {
             MerchantOffer offer = offers.get(index);
-            moveFromInventoryToPaymentSlot(0, offer.baseCostA(), offer.costACount());
-            offer.costB().ifPresent(c -> moveFromInventoryToPaymentSlot(1, c, c.count()));
+            moveFromInventoryToPaymentSlot(0, offer.baseCostA()::test);
+            offer.costB().ifPresent(c -> moveFromInventoryToPaymentSlot(1, c::test));
         }
     }
 
-    private void moveFromInventoryToPaymentSlot(int paymentSlot, ItemCost cost, int unused) {
+    /** 값 판정을 인자로 받는다 — 플러그인이 넘긴 NMS {@code ItemCost} 의 조건은 호환 쪽이 그대로 판정한다. */
+    public void moveFromInventoryToPaymentSlot(int paymentSlot, java.util.function.Predicate<ItemStack> cost) {
         for (int i = INV_SLOT_START; i < USE_ROW_END; i++) {
             Slot sl = slots.get(i);
             ItemStack stack = sl.getItem();

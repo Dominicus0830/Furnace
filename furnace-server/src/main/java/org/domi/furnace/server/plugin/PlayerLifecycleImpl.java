@@ -44,6 +44,23 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     }
 
     @Override
+    public boolean switchToConfig(Player player, Runnable inConfiguration) {
+        var c = connection(player);
+        return c != null && c.switchToConfig(inConfiguration);
+    }
+
+    @Override
+    public boolean isHeld(java.util.UUID uuid) { return host.core().heldConnections().containsKey(uuid); }
+
+    @Override
+    public boolean returnToWorld(java.util.UUID uuid) {
+        Runnable back = host.core().heldConnections().remove(uuid);
+        if (back == null) return false;
+        back.run();
+        return true;
+    }
+
+    @Override
     public Text leave(Player player, Text message, Text why, boolean broadcast) {
         var c = connection(player);
         return c == null ? null : c.leave(message, why, broadcast);

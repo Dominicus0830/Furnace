@@ -208,6 +208,18 @@ class net.minecraft.world.level.block.piston.PistonMovingBlockEntity
   lastTicked:J => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonLastTicked port write
   deathTicks:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonDeathTicks port write
 class net.minecraft.world.level.block.entity.SculkCatalystBlockEntity
+  catalystListener:Lnet/minecraft/world/level/block/entity/SculkCatalystBlockEntity$CatalystListener; => org.domi.furnace.compat.nms.NmsBlockEntityParts.catalystListener port
+# 촉매의 퍼지는 덩어리: 목록·덩어리 값은 서버 촉매 것(NmsSculk). 월드 밖 촉매의 목록은 그 객체가 든다
+ref net.minecraft.world.level.block.entity.SculkCatalystBlockEntity$CatalystListener
+ref net.minecraft.world.level.block.SculkSpreader
+  cursors:Ljava/util/List; => bound port write
+  level:Lnet/minecraft/world/level/Level; => bound port write
+ref net.minecraft.world.level.block.SculkSpreader$ChargeCursor
+  pos:Lnet/minecraft/core/BlockPos; => bound port write
+  charge:I => bound port write
+  updateDelay:I => bound port write
+  decayDelay:I => bound port write
+  facings:Ljava/util/Set; => bound port write
 class net.minecraft.world.level.block.entity.SculkShriekerBlockEntity
   vibrationData:Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$Data; => org.domi.furnace.compat.nms.NmsBlockEntityParts.vibrationData port write   # 진동 자료(서버 값에 묶인 보기)·듣개·사용자(12-22 2차)
   vibrationListener:Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$Listener; => org.domi.furnace.compat.nms.NmsBlockEntityParts.vibrationListener port
@@ -256,7 +268,7 @@ class net.minecraft.world.level.block.entity.StructureBlockEntity$UpdateType
   LOAD_AREA
   SCAN_AREA
 class net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity
-  trialSpawner:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner; => org.domi.furnace.compat.nms.NmsTrialSpawners.trialSpawner port   # 서버 시련 스포너에 묶인 보기(12-20 1단계)
+  trialSpawner:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner; => org.domi.furnace.compat.nms.NmsTrialSpawners.trialSpawner port write   # 서버 시련 스포너에 묶인 보기(12-20 1단계), 대입(loadAdditional)은 저장 꼴로 서버가 다시 읽는다
 # 시련 스포너(12-20 1단계, 설계 docs/compat/trial-spawner-bridge-2026-12-20.md): 묶인 보기는 정수·참거짓 필드를 서버 시련 스포너에서 읽고 쓴다
 class net.minecraft.world.level.block.entity.trialspawner.TrialSpawner
   requiredPlayerRange:I => bound port write

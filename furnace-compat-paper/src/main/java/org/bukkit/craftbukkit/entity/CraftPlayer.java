@@ -1916,7 +1916,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     /** 호환 모듈 전용 — 접속이 끝났다: NMS 연결의 가상 채널을 닫는다(이미 만든 shim 이 있을 때만). */
     public void disconnected() {
         // 바닐라 생성자로 만든 월드에 없는 플레이어는 연결이 없다(connection null)
-        if (peekHandle() instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null) sp.connection.compatDisconnected();
+        if (peekHandle() instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null && !sp.connection.compatSwitchingToConfig()) {
+            sp.connection.compatDisconnected();   // 설정 단계로 되돌리는 중이면 접속이 남는다
+        }
         var t = conversations;
         if (t != null) t.abandonAllConversations();   // CraftBukkit PlayerList.remove: 퇴장하면 대화를 모두 끝낸다
     }
@@ -2038,6 +2040,12 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public org.bukkit.advancement.AdvancementProgress getAdvancementProgress(org.bukkit.advancement.Advancement advancement) {
         com.google.common.base.Preconditions.checkArgument(advancement != null, "advancement");
+        var sp = getHandle();
+        if (sp.furnaceDetached()) {
+            var own = org.domi.furnace.compat.nms.NmsAdvancements.detachedProgress(sp, advancement);
+            com.google.common.base.Preconditions.checkState(own != null, "advancement %s has no progress for %s", advancement.getKey(), getName());
+            return own;
+        }
         var craft = (org.bukkit.craftbukkit.advancement.CraftAdvancement) advancement;
         var progress = org.domi.furnace.compat.paper.Compat.furnace().advancements().progress(handle, craft.getKey().toString());
         com.google.common.base.Preconditions.checkState(progress != null, "advancement %s has no progress for %s", craft.key(), getName());
