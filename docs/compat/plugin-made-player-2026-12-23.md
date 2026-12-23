@@ -99,7 +99,7 @@ Paper 의 차례를 지킨다: 저장 읽기 → 자리 정하기와 `PlayerSpaw
 - 서버: 소켓 없는 `DrivenChannel` 과 보통 접속 길(`ConnectionHandler#onEnterPlay`)을 그대로 쓴다. 틱 스레드(전역·region)에서 부르면 돌아올 때 접속자 목록·접속 이벤트까지 끝나 있고, 월드(region) 편입은 곧 뒤따른다. 그 밖의 스레드는 전역 스레드가 끝낼 때까지 기다린다.
 - region 틱에서 불러도 그 자리에서 한다(위 표의 "다른 region" 도 같다 — 편입은 뒤따른다). 접속 이벤트는 부른 스레드에서 난다.
 - 같은 UUID 가 접속 중이거나 그 저장이 아직 나가는 중이면 앞 사람을 내보낸 뒤 들어가며, 이때는 돌아온 뒤에 끝난다(틱 스레드는 기다리지 않는다).
-- 플러그인이 넘긴 `Connection` 객체는 아직 쓰지 않는다. `player.connection` 은 Furnace 가 만든 것이다(6단계).
+- 플러그인이 넘긴 `Connection` 객체는 `send` 를 재정의했을 때만 서버 패킷을 받는다(6단계, `PluginConnectionTap`). 부르는 곳은 그 접속의 이벤트 루프다(Paper 는 보내는 스레드). `player.connection` 은 Furnace 가 만든 것이고, 플러그인이 나중에 자기 처리기로 바꿔도 서버는 그 `send` 를 부르지 않는다.
 - 하위 클래스의 재정의는 아직 서버가 부르지 않는다. 접속 때 클래스마다 한 번 콘솔에 알린다. 그 전까지 서버는 이 플레이어를 보통 플레이어처럼 틱한다(4단계가 바꾼다).
 - Paper `placeNewPlayer` 처럼 Bukkit `PlayerLoginEvent` 는 부르지 않는다. Furnace `PlayerCreateEvent` 는 부르며 `pluginMade()` 로 구별한다.
 - 플러그인이 꺼질 때 내보내는 안전장치는 서버가 플러그인 클래스를 부르기 시작하는 4단계에서 넣는다.

@@ -112,6 +112,16 @@ public final class ShimPluginNpcProbe {
         return new org.domi.furnace.api.world.BlockPos(l.getBlockX(), l.getBlockY(), l.getBlockZ());
     }
 
+    /** 보내는 패킷을 적는 플러그인 접속. */
+    public static final class Recording extends Connection {
+        public final List<String> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        Recording() { super(PacketFlow.SERVERBOUND); }
+
+        @Override
+        public void send(net.minecraft.network.protocol.Packet<?> packet) { sent.add(packet.getClass().getSimpleName()); }
+    }
+
     /** NPC 플러그인이 하는 일: 프로필 → ServerPlayer → Connection → 처리자 → placeNewPlayer. */
     private static ServerPlayer place(String name, Location at) {
         MinecraftServer server = MinecraftServer.getServer();
@@ -243,6 +253,26 @@ public final class ShimPluginNpcProbe {
             server.tick(3);
             check(out, "die override is asked once", 1, walker.deaths.get());
             check(out, "super.die kills", 0.0, walker.getBukkitEntity().getHealth());
+            // 6단계: send 를 재정의한 접속은 서버가 보내는 패킷을 받는다
+            Recording recording = new Recording();
+            ServerPlayer listened = server.onGlobal(() -> {
+                var profile = new GameProfile(UUID.nameUUIDFromBytes("npc:Heard".getBytes()), "Heard");
+                var npc3 = new ServerPlayer(MinecraftServer.getServer(), ((CraftWorld) high.getWorld()).getHandle(), profile, ClientInformation.createDefault());
+                npc3.absMoveTo(at.getX(), at.getY(), at.getZ(), 0.0F, 0.0F);
+                MinecraftServer.getServer().getPlayerList().placeNewPlayer(recording, npc3, CommonListenerCookie.createInitial(profile, false));
+                return npc3;
+            });
+            server.tick(3);
+            recording.sent.clear();
+            server.onGlobal(() -> {
+                listened.getBukkitEntity().sendMessage("hi");
+                listened.getBukkitEntity().setPlayerListHeader("head");
+                listened.getBukkitEntity().sendActionBar("bar");
+                return null;
+            });
+            server.tick(10);
+            check(out, "the plugin connection receives the chat packet " + recording.sent.stream().distinct().toList(), true,
+                    recording.sent.contains("ClientboundSystemChatPacket"));
             return out;
         } finally {
             server.close();

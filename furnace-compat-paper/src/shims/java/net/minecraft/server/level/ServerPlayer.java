@@ -51,9 +51,9 @@ class ServerPlayer {
     /**
      * 호환 모듈 전용 — Paper {@code PlayerList#placeNewPlayer}: 플러그인이 만든(월드 밖) 플레이어를 접속자로 만든다. 이 객체와 그 CraftPlayer 가 그대로 접속자의 손잡이다.
      * 틱 스레드(전역·region)에서 부르면 돌아올 때 접속 이벤트와 접속자 목록까지 끝나 있고 월드 편입은 곧 뒤따른다. 다른 스레드는 전역 스레드가 끝낼 때까지 기다린다.
-     * Paper 와 다른 점: 넘긴 {@code Connection} 객체는 아직 쓰지 않는다(패킷은 {@link #connection} 으로만 간다).
+     * 넘긴 {@code Connection} 객체는 {@code send} 를 재정의했을 때만 서버 패킷을 받는다({@code PluginConnectionTap}).
      */
-    public synchronized void furnacePlace() {
+    public synchronized void furnacePlace(net.minecraft.network.Connection given) {
         if (!furnaceDetached) throw new IllegalStateException("only a player made with the ServerPlayer constructor can be placed: " + getBukkitEntity().getName());
         org.domi.furnace.compat.nms.NmsEntityOverrides.warnPlacedPlayer(getClass());
         CraftPlayer cp = getBukkitEntity();
@@ -68,11 +68,12 @@ class ServerPlayer {
                 org.domi.furnace.compat.nms.NmsEntityOverrides.playerHooks(this));
         var placed = org.domi.furnace.compat.CompatInternals.get().lifecycle().place(cp.furnaceHandle());
         if (placed.isCompletedExceptionally()) placed.join();   // Paper 처럼 부른 쪽으로 던진다
+        var tap = org.domi.furnace.compat.nms.PluginConnectionTap.of(given);
         // 보통은 여기서 이미 끝났다 — 그 자리에서 해 오류가 부른 쪽에 보이게 한다. 앞 사람을 내보내야 했던 때처럼 늦게 끝나면 뒤에서 한다.
         if (placed.isDone()) {
-            furnaceAfterPlaced(old, hadSave);
+            furnaceAfterPlaced(old, hadSave, tap);
         } else {
-            placed.thenRun(() -> furnaceAfterPlaced(old, hadSave)).exceptionally(e -> {
+            placed.thenRun(() -> furnaceAfterPlaced(old, hadSave, tap)).exceptionally(e -> {
                 org.slf4j.LoggerFactory.getLogger("furnace.compat").warn("placeNewPlayer {} failed", cp.getName(), e);
                 return null;
             });
@@ -97,7 +98,11 @@ class ServerPlayer {
     }
 
     /** 접속이 끝난 뒤: 저장이 없던 플레이어는 접속 전에 플러그인이 넣어 둔 물건을 서버 인벤토리에 옮긴다(Paper 는 같은 인벤토리 객체다). */
-    private void furnaceAfterPlaced(net.minecraft.world.entity.player.Inventory old, boolean hadSave) {
+    private void furnaceAfterPlaced(net.minecraft.world.entity.player.Inventory old, boolean hadSave, org.domi.furnace.compat.nms.PluginConnectionTap tap) {
+        if (tap != null) {
+            var net = org.domi.furnace.compat.CompatInternals.get().connection(getBukkitEntity().furnaceHandle());
+            if (net != null) net.tap(tap);
+        }
         if (old != null && !hadSave) {
             var live = getInventory();
             for (int i = 0; i < old.getContainerSize(); i++) {
