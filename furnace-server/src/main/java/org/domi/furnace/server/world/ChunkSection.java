@@ -379,6 +379,23 @@ public final class ChunkSection {
         return scratch != null || blocks.maybeHas(p);
     }
 
+    /** maybeOverhangs 의 답(마지막 비트)과 그때의 version. 한 칸이라 다른 스레드가 읽어도 짝이 어긋나지 않는다. */
+    private long overhang = -1;
+
+    /**
+     * flags[상태] 에 mask 비트가 켜진 상태가 있을 수도 있는가(팔레트만 본다 — 거짓이면 확실히 없다). 구역이 바뀔 때까지 답을 기억하므로 언제나 같은
+     * flags·mask 로만 부른다(충돌 훑기: 칸 밖으로 나가는 모양).
+     */
+    public boolean maybeOverhangs(byte[] flags, int mask) {
+        if (scratch != null) return true;
+        int v = version;
+        long o = overhang;
+        if (o >= 0 && (int) (o >>> 1) == v) return (o & 1) != 0;
+        boolean has = blocks.maybeHas(s -> s >= flags.length || (flags[s] & mask) != 0);
+        overhang = (v & 0xFFFFFFFFL) << 1 | (has ? 1 : 0);
+        return has;
+    }
+
     public void fillBiome(int biomeId) {
         version++;
         for (int i = 0; i < 64; i++) biomes.set(i, biomeId);

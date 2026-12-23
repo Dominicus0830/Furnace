@@ -4249,6 +4249,11 @@ public abstract class ChunkLevel implements BlockLevel {
                     int ly = local & 15;
                     int bx = (cx0 + ci) << 4;
                     int xs = Math.max(x0, bx), xe = Math.min(x1, bx + 15);
+                    if (!sec.maybeOverhangs(flags, CollisionTable.LARGE | CollisionTable.PISTON)) {   // 가장자리 칸은 칸 밖으로 나가는 모양만 본다 — 이 구역엔 없다
+                        if (yzEdges > 0) continue;
+                        xs = Math.max(xs, x0 + 1);
+                        xe = Math.min(xe, x1 - 1);
+                    }
                     for (int x = xs; x <= xe; x++) {
                         int edges = yzEdges + (x == x0 || x == x1 ? 1 : 0);
                         if (edges == 3) continue;
