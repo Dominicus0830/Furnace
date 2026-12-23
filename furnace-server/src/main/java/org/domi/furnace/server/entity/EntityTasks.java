@@ -40,6 +40,12 @@ public final class EntityTasks {
     /** 이 대기열의 엔티티(Entity 또는 Player). retire 하면 null — 플러그인이 핸들을 쥐고 있어도 지운 엔티티를 붙잡지 않는다. */
     private volatile Object owner;
 
+    /**
+     * 엔티티가 사는 동안 함께 붙들어 둘 호환 어댑터의 객체({@code Internals#keepWithEntity}, 없으면 null). 대기열은 차원을 옮겨도 엔티티를 따라가고
+     * 엔티티와 그 손잡이만 가리키므로, 이 객체가 엔티티를 도로 가리켜도 엔티티와 함께 거둬진다.
+     */
+    public volatile Object kept;
+
     public EntityTasks(Object owner) { this.owner = owner; }
 
     /** 이 대기열의 엔티티 — 작업 안(소유 스레드)에서 쓴다. retire 뒤면 null. */

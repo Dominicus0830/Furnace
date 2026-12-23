@@ -294,6 +294,11 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public void keepWithEntity(Entity entity, Object value) {
+        if (entity instanceof EntityHandle eh) eh.tasks().kept = value;
+    }
+
+    @Override
     public void whenUnloaded(org.domi.furnace.api.world.World world, Runnable task) {
         if (world instanceof WorldHandle wh) wh.gone.add(task);
     }
