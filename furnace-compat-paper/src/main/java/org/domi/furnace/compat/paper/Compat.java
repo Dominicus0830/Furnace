@@ -562,7 +562,7 @@ public final class Compat {
     /** 로그인·구성 단계의 플레이어인가. */
     public static boolean isEntering(org.domi.furnace.api.entity.Player p) {
         try {
-            return org.domi.furnace.api.internal.Internals.get().lifecycle().isEntering(p);
+            return org.domi.furnace.compat.CompatInternals.get().lifecycle().isEntering(p);
         } catch (UnsupportedOperationException e) {
             return false;   // 접속 단계가 없는 서버(시험용 가짜 등)
         }
