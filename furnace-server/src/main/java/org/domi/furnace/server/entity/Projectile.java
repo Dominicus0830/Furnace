@@ -104,7 +104,7 @@ public abstract class Projectile extends Entity {
 
     /**
      * Projectile.hitTargetOrDeflectSelf: 맞은 엔티티가 튕기는 쪽(브리즈)이면 이 투사체가 튕겨 나가고 onHit 은 부르지 않는다. 튕겼으면 true.
-     * 그 밖에는 redirectable_projectile 을 맞췄을 때 그쪽을 시선 방향으로 튕긴 뒤 onHit(엔티티 적중: 이 투사체는 Targetable 이 아닌 투사체를 아직 못 맞춘다).
+     * 그 밖에는 redirectable_projectile 을 맞췄을 때 그쪽을 시선 방향으로 튕긴 뒤 onHit.
      */
     protected boolean hitTargetOrDeflectSelf(Hit hit) {
         hitCancelled = !pluginAllowsHit(hit);
@@ -116,6 +116,8 @@ public abstract class Projectile extends Entity {
                 if (t != lastDeflectedBy && deflect(d, t, getOwner(), false)) lastDeflectedBy = t;
                 return true;
             }
+            // 바닐라: redirectable_projectile(불덩이·바람 돌격)을 맞히면 그것을 쏜 쪽의 시선 방향으로 튕긴 뒤 onHit
+            if (EntityTarget.unwrap(t) instanceof Projectile other && other.isRedirectable()) other.deflect(Deflection.AIM, getOwner(), getOwner(), true);
         }
         onHit(hit);
         return false;
@@ -128,7 +130,7 @@ public abstract class Projectile extends Entity {
         var ge = level.gameEvents();
         if (!ge.has(org.domi.furnace.api.event.entity.ProjectileHitEvent.class) && !ge.has(org.domi.furnace.api.event.entity.ProjectileCollideEvent.class)) return true;
         Targetable t = hit.target();
-        Entity hitEntity = t instanceof EnderDragonPart part ? part.parent : t instanceof Entity e ? e : null;
+        Entity hitEntity = t instanceof EnderDragonPart part ? part.parent : EntityTarget.unwrap(t) instanceof Entity e ? e : null;
         Player hitPlayer = t instanceof Player p ? p : null;
         Pos bp = hit.isEntity() ? null : hit.blockPos();
         return ge.projectileHit(this, hitEntity, hitPlayer, bp, bp == null ? 0 : level.getBlockState(bp), hit.face());
@@ -196,7 +198,7 @@ public abstract class Projectile extends Entity {
     /** getRootVehicle: 탈것이 없으면 자기 자신. */
     static Object rootOf(Object x) {
         if (x instanceof Entity e) return e.rootVehicle();
-        if (x instanceof AbstractArrow.CartTarget c) return c.cart.rootVehicle();
+        if (x instanceof EntityTarget w) return w.entity.rootVehicle();
         if (x instanceof Player p) return p.rootVehicle();
         return x;
     }
@@ -227,7 +229,7 @@ public abstract class Projectile extends Entity {
     public final boolean canHitEntity(Rider r) { return canHit(r); }
 
     /**
-     * 바닐라 canHitEntity 의 몸통. t 는 찾기가 넘기는 Targetable(생물·플레이어·광산 수레 표지) 또는 그 밖의 Entity 다.
+     * 바닐라 canHitEntity 의 몸통. t 는 찾기가 넘기는 Targetable(생물·플레이어·{@link EntityTarget} 껍데기) 또는 그 밖의 Entity 다.
      * canBeHitByProjectile(살아 있고 맞출 수 있음) → Paper: 소유자·대상이 둘 다 플레이어이고 소유자가 대상을 못 보면(플러그인 숨김) 거짓 →
      * 소유자와 같은 탈것(뿌리 탈것이 같음)인 대상은 소유자를 한 번 벗어나기 전에는 못 맞힌다.
      */
@@ -242,7 +244,7 @@ public abstract class Projectile extends Entity {
     /** 대상 엔티티의 noPhysics(플레이어는 관전자일 때 — 그때는 이미 맞출 수 없다). */
     static boolean targetNoPhysics(Object t) {
         if (t instanceof Entity e) return e.noPhysics;
-        if (t instanceof AbstractArrow.CartTarget c) return c.cart.noPhysics;
+        if (t instanceof EntityTarget w) return w.entity.noPhysics;
         return false;
     }
 
@@ -304,6 +306,7 @@ public abstract class Projectile extends Entity {
             cands.add((Targetable) e);
             if (e instanceof EnderDragon d) java.util.Collections.addAll(cands, d.subEntities);
         }
+        for (Entity e : level.getEntitiesOfType(ProjectileSolid.class, box, x -> x != this)) cands.add(new EntityTarget(e));
         for (Targetable t : cands) {
             if (!canHitTarget(t) || !shouldHit(t)) continue;
             double[] p = clipTarget(t, fx, fy, fz, tx, ty, tz);

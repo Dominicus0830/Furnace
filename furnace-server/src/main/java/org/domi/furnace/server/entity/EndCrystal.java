@@ -8,7 +8,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.boss.enderdragon.EndCrystal")
-public class EndCrystal extends Entity {
+public class EndCrystal extends Entity implements ProjectileSolid {
     public static final int DATA_BEAM_TARGET = EntityDataIds.EndCrystal_DATA_BEAM_TARGET, DATA_SHOW_BOTTOM = EntityDataIds.EndCrystal_DATA_SHOW_BOTTOM;
     public int time;
     /** Paper: 엔드 기둥(월드 생성·드래곤 되살리기)이 만든 수정인가. 저장 이름 Paper.GeneratedByDragonFight. */

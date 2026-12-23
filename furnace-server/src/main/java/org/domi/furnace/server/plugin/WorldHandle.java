@@ -942,6 +942,25 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public Entity launchProjectileNow(Entity shooter, String kind, double[] velocity, java.util.function.Consumer<Entity> beforeAdd) {
+        var at = shooter.location();
+        Region r = loadedOwnedRegion(new BlockPos((int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())), "launchProjectileNow");
+        if (r == null) throw new IllegalStateException("the chunk is not loaded: " + at);
+        var level = r.level();
+        var internal = (org.domi.furnace.server.entity.Targetable) host.internals().entityNow(shooter, Object.class);
+        var proj = org.domi.furnace.server.entity.ProjectileLaunching.create(level, internal, kind);
+        if (proj == null) return null;
+        if (velocity != null) {
+            proj.setDeltaMovement(velocity[0], velocity[1], velocity[2]);
+            proj.hurtMarked = true;
+        }
+        Entity out = EntityHandle.of(host, proj);
+        if (beforeAdd != null) beforeAdd.accept(out);
+        level.addFreshEntity(proj);   // Paper 는 결과를 보지 않는다(취소돼도 만든 투사체를 돌려준다)
+        return out;
+    }
+
+    @Override
     public Entity spawnWithSetupNow(String type, Location at, String reason, boolean randomizeData, java.util.function.Consumer<Entity> beforeAdd) {
         String id = spawnableId(type, at);
         ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
