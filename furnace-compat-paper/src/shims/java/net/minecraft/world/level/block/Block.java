@@ -141,6 +141,19 @@ class Block {
         return states[local + (next - cur) * strides[i]];
     }
 
+    /** 호환 모듈 전용 — 그 속성값들의 상태 번호. 빠진 속성은 기본 상태의 값, 블록에 없는 속성은 안 본다. */
+    @SuppressWarnings("unchecked")
+    public int furnaceStateIdOf(java.util.Map<Property<?>, Comparable<?>> values) {
+        int local = 0;
+        for (int i = 0; i < properties.size(); i++) {
+            Property<?> p = properties.get(i);
+            Comparable<?> v = values.get(p);
+            if (v == null) v = defaultBlockState().getValue((Property) p);
+            local += indexOf(p, v) * strides[i];
+        }
+        return baseStateId + local;
+    }
+
     /** 호환 모듈 전용 — 레지스트리 키(minecraft:stone). */
     public ResourceLocation furnaceKey() { return key; }
 
