@@ -546,6 +546,8 @@ C	net/minecraft/network/protocol/game/ServerPacketListener	1537	java/lang/Object
 C	net/minecraft/network/protocol/game/VecDeltaCodec	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/network/protocol/game/VecDeltaCodec
 M	net/minecraft/network/protocol/game/VecDeltaCodec	<init>	()V	1	-
+C	net/minecraft/network/protocol/login/ServerLoginPacketListener	1537	java/lang/Object	net/minecraft/network/protocol/cookie/ServerCookiePacketListener,net/minecraft/network/protocol/game/ServerPacketListener	-	-	paper-server-1.21.1
+Q	net/minecraft/network/protocol/login/ServerLoginPacketListener
 C	net/minecraft/network/protocol/ping/ServerPingPacketListener	1537	java/lang/Object	net/minecraft/network/PacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/status/ServerStatus	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/network/protocol/status/ServerStatus
@@ -905,6 +907,10 @@ F	net/minecraft/server/network/ServerGamePacketListenerImpl	chatSession	Lnet/min
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	lastSeenMessages	Lnet/minecraft/network/chat/LastSeenMessagesValidator;	18	-
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	messageSignatureCache	Lnet/minecraft/network/chat/MessageSignatureCache;	18	-
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	signedMessageDecoder	Lnet/minecraft/network/chat/SignedMessageChain$Decoder;	2	-
+C	net/minecraft/server/network/ServerLoginPacketListenerImpl	33	java/lang/Object	net/minecraft/network/protocol/login/ServerLoginPacketListener,net/minecraft/network/TickablePacketListener,org/bukkit/craftbukkit/entity/CraftPlayer$TransferCookieConnection	-	-	paper-server-1.21.1
+Q	net/minecraft/server/network/ServerLoginPacketListenerImpl
+F	net/minecraft/server/network/ServerLoginPacketListenerImpl	connection	Lnet/minecraft/network/Connection;	17	-
+M	net/minecraft/server/network/ServerLoginPacketListenerImpl	disconnect	(Lnet/minecraft/network/chat/Component;)V	1	-
 C	net/minecraft/server/network/ServerPlayerConnection	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/TextFilter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/network/TextFilter
