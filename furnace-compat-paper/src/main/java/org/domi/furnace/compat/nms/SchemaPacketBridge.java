@@ -68,6 +68,8 @@ public final class SchemaPacketBridge {
     }
 
     private static final Map<String, Plan> PLANS = new ConcurrentHashMap<>();
+    /** 스키마 키 → 보내기 계획(PLANS 와 같은 계획). */
+    private static final Map<String, Plan> BY_KEY = new ConcurrentHashMap<>();
 
     /** 계획을 만들 수 없는 타입(그 까닭). */
     private static final class NoBridge extends RuntimeException {
@@ -758,9 +760,12 @@ public final class SchemaPacketBridge {
      * 값이 바닐라 모양이 아니면(필수 필드가 null 등) IllegalArgumentException.
      */
     public static org.domi.furnace.api.packet.ClientboundPacket toFurnace(SchemaPacket packet) {
-        PacketDef d = def(packet.schemaKey()).orElseThrow(() -> new UnsupportedNmsCall("send(" + packet.getClass().getName() + ")", "packet not in the schema"));
-        Plan p = plan(d);
-        PacketStruct fields = convert(packet, d, p, "ServerCommonPacketListenerImpl#send(" + d.binaryName() + ")");
+        Plan p = BY_KEY.get(packet.schemaKey());   // 보내는 패킷마다 지난다 — 키를 쪼개 정의를 찾는 일은 종류마다 한 번만
+        if (p == null) {
+            PacketDef d = def(packet.schemaKey()).orElseThrow(() -> new UnsupportedNmsCall("send(" + packet.getClass().getName() + ")", "packet not in the schema"));
+            BY_KEY.put(packet.schemaKey(), p = plan(d));
+        }
+        PacketStruct fields = convert(packet, p.def(), p, "ServerCommonPacketListenerImpl#send");
         // 필드 기반 타입 레코드 종류는 레코드로(필드 묶음은 같다)
         return p.type().fieldBacked() ? (org.domi.furnace.api.packet.ClientboundPacket) p.type().ofFields(fields) : generic(p, fields);
     }
@@ -772,15 +777,15 @@ public final class SchemaPacketBridge {
     public static GenericPacket toFurnaceReceived(SchemaPacket packet) {
         PacketDef d = def(packet.schemaKey()).orElseThrow(() -> new UnsupportedNmsCall("read(" + packet.getClass().getName() + ")", "packet not in the schema"));
         Plan p = planReceived(d);
-        return generic(p, convert(packet, d, p, "Connection#read(" + d.binaryName() + ")"));
+        return generic(p, convert(packet, d, p, "Connection#read"));
     }
 
     @SuppressWarnings("unchecked")
     private static GenericPacket generic(Plan p, PacketStruct fields) { return GenericPacket.of((PacketType<GenericPacket>) p.type(), fields); }
 
-    private static PacketStruct convert(SchemaPacket packet, PacketDef d, Plan p, String call) {
-        if (p.refusal() != null) throw new UnsupportedNmsCall(call, p.refusal());
-        if (!Furnace.server().packets().isReadable(p.type())) throw new UnsupportedNmsCall(call, "this server version cannot use this packet");
+    private static PacketStruct convert(SchemaPacket packet, PacketDef d, Plan p, String method) {
+        if (p.refusal() != null) throw new UnsupportedNmsCall(method + "(" + d.binaryName() + ")", p.refusal());
+        if (!Furnace.server().packets().isReadable(p.type())) throw new UnsupportedNmsCall(method + "(" + d.binaryName() + ")", "this server version cannot use this packet");
         Object[] values = packet.schemaValues();
         if (values.length != p.convs().size()) throw new IllegalStateException(d.binaryName() + " shim value count differs from the schema");
         LinkedHashMap<String, Object> m;

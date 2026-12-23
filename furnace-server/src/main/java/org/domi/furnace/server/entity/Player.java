@@ -1339,6 +1339,21 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void advancements(org.domi.furnace.server.advancement.PlayerAdvancements a) { this.advancements = a; }
 
+    private final java.util.concurrent.atomic.AtomicInteger commandTreesAsked = new java.util.concurrent.atomic.AtomicInteger();
+    private int commandTreeSent;   // 이벤트 루프에서만
+
+    /** 명령 트리를 새로 만들기 시작한다. 돌려준 차례를 {@link #sendCommandTree} 에 넘긴다. 아무 스레드. */
+    public int askCommandTree() { return commandTreesAsked.incrementAndGet(); }
+
+    /** 만든 명령 트리를 보낸다. 트리는 여러 스레드에서 만들어지므로 나중에 시작한 것이 이미 나갔으면 버린다(낡은 권한의 트리가 마지막에 남지 않게). */
+    public void sendCommandTree(int ticket, Packet tree) {
+        send(tree, () -> {
+            if (ticket - commandTreeSent <= 0) return false;
+            commandTreeSent = ticket;
+            return true;
+        });
+    }
+
     /** 레시피 북(바닐라 ServerRecipeBook). */
     public org.domi.furnace.server.recipe.RecipeBook recipeBook() { return recipeBook; }
 

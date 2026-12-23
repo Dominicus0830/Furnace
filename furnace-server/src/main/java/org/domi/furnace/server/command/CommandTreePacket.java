@@ -45,36 +45,17 @@ public final class CommandTreePacket implements Packet {
      * (Paper spigot.yml commands.send-namespaced=false — 서버에서는 계속 실행된다).
      */
     public static CommandTreePacket forSource(RootCommandNode<CommandSource> root, CommandSource source, boolean sendNamespaced) {
-        return forSource(root, source, sendNamespaced, null);
+        return fromClient(toClient(root, source, sendNamespaced));
     }
 
     /**
-     * rootNames 가 있으면 사용 가능한 최상위 명령 이름(트리 순서)을 변경 가능한 집합으로 넘기고, 돌아온 뒤 집합에 없는 최상위 노드를 루트의 자식에서 뺀다
-     * (CraftBukkit Commands.sendCommands: PlayerCommandSendEvent 뒤 rootcommandnode.removeCommand). 뺀 노드가 다른 노드의 리다이렉트 대상이면 트리에는 그대로 실린다
-     * (바닐라는 루트에서만 지우고 번호 매기기가 리다이렉트를 따라가므로) — 번호는 빼고 난 뒤 너비 우선으로 매긴다.
+     * 최상위 명령 이름(트리 순서, 새 집합). 처리기가 뺀 이름은 {@link ClientCommandNode#removeChild} 로 루트에서만 뺀다(CraftBukkit Commands.sendCommands:
+     * PlayerCommandSendEvent 뒤 rootcommandnode.removeCommand) — 뺀 노드가 다른 노드의 리다이렉트 대상이면 트리에는 그대로 실린다(번호 매기기가 리다이렉트를 따라간다).
      */
-    public static CommandTreePacket forSource(RootCommandNode<CommandSource> root, CommandSource source, boolean sendNamespaced,
-                                              java.util.function.Consumer<java.util.Set<String>> rootNames) {
-        return forSource(root, source, sendNamespaced, null, rootNames);
-    }
-
-    /**
-     * editor 가 있으면 걸러 만든 클라이언트 트리를 넘겨 고치게 한다(Paper AsyncPlayerSendCommandsEvent 자리). 최상위 이름 모음(rootNames)은 고치기 전의 트리에서 잡고,
-     * 처리기가 뺀 이름은 고친 트리에서 뺀다(CraftBukkit: for orig in bukkit → !event.contains(orig) → removeCommand).
-     */
-    public static CommandTreePacket forSource(RootCommandNode<CommandSource> root, CommandSource source, boolean sendNamespaced,
-                                              java.util.function.Consumer<ClientCommandNode> editor,
-                                              java.util.function.Consumer<java.util.Set<String>> rootNames) {
-        ClientCommandNode client = toClient(root, source, sendNamespaced);
-        java.util.Set<String> orig = new java.util.LinkedHashSet<>();
-        if (rootNames != null) for (ClientCommandNode c : client.children()) orig.add(c.name());
-        if (editor != null) editor.accept(client);
-        if (rootNames != null) {
-            java.util.Set<String> names = new java.util.LinkedHashSet<>(orig);
-            rootNames.accept(names);
-            for (String o : orig) if (!names.contains(o)) client.removeChild(o);
-        }
-        return fromClient(client);
+    static java.util.Set<String> rootNames(ClientCommandNode client) {
+        java.util.Set<String> names = new java.util.LinkedHashSet<>();
+        for (ClientCommandNode c : client.children()) names.add(c.name());
+        return names;
     }
 
     /** source 가 쓸 수 있는 노드만 남긴 클라이언트 트리(바닐라 fillUsableCommands). 같은 서버 노드는 같은 클라이언트 노드가 된다. */

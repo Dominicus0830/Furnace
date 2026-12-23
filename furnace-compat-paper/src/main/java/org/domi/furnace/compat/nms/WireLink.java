@@ -179,7 +179,10 @@ public final class WireLink extends ChannelDuplexHandler implements VirtualChann
         byte[] was = f.body();
         int id = ByteBufs.varIntSize(f.packetId());
         if (body.readableBytes() != id + was.length || ByteBufs.getVarInt(body, body.readerIndex()) != f.packetId()) return false;
-        return ByteBufUtil.equals(body, body.readerIndex() + id, io.netty.buffer.Unpooled.wrappedBuffer(was), 0, was.length);
+        int at = body.readerIndex() + id;
+        // 청크 본문은 수만 바이트다 — ByteBufUtil 은 8바이트씩 범위 검사를 하며 읽고, ByteBuffer 비교는 JDK 가 한꺼번에 견준다
+        if (body.nioBufferCount() == 1) return body.nioBuffer(at, was.length).equals(java.nio.ByteBuffer.wrap(was));
+        return ByteBufUtil.equals(body, at, io.netty.buffer.Unpooled.wrappedBuffer(was), 0, was.length);
     }
 
     public void flushSocket() { ctx.flush(); }
