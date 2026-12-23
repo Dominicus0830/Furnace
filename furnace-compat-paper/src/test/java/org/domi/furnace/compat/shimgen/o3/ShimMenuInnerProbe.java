@@ -219,6 +219,7 @@ public final class ShimMenuInnerProbe {
             p.closeInventory();
             server.tick(2);
             sculk(server, sp, spot, at, out);
+            values(sp, spot, server, out);
             t.close();
         } finally {
             if (packs != null) packs.close();
@@ -253,6 +254,31 @@ public final class ShimMenuInnerProbe {
         } catch (Exception e) {
             out.add("factories: " + trace(e));
         }
+    }
+
+    /** 갑옷 기본 속성, 울타리 가림 모양, 뒤집기 이름. */
+    private static void values(ServerPlayer sp, org.domi.furnace.api.world.BlockPos spot, FurnaceTestServer server, List<String> out) {
+        server.onRegion(spot, () -> {
+            try {
+                String armor = String.valueOf(call(Items.NETHERITE_CHESTPLATE, "getDefaultAttributeModifiers"));
+                for (String part : new String[] {"armor.chestplate", "amount=8.0", "amount=3.0", "amount=0.1"}) {
+                    if (!armor.contains(part)) out.add("netherite chestplate modifiers miss " + part + ": " + armor);
+                }
+                Class<?> blocks = Class.forName("net.minecraft.world.level.block.Blocks");
+                Object fence = blocks.getField("OAK_FENCE").get(null);
+                var get = fence.getClass().getDeclaredMethod("getOcclusionShape", net.minecraft.world.level.block.state.BlockState.class,
+                        Class.forName("net.minecraft.world.level.BlockGetter"), net.minecraft.core.BlockPos.class);
+                get.setAccessible(true);
+                Object shape = get.invoke(fence, call(fence, "defaultBlockState"), sp.level(), new net.minecraft.core.BlockPos(0, 64, 0));
+                if (shape == null || (boolean) call(shape, "isEmpty")) out.add("fence occlusion shape: " + shape);
+                Object mirror = Class.forName("net.minecraft.world.level.block.Mirror").getField("LEFT_RIGHT").get(null);
+                String symbol = String.valueOf(call(mirror, "symbol"));
+                if (!symbol.contains("mirror.left_right")) out.add("mirror symbol: " + symbol);
+            } catch (Throwable e) {
+                out.add("values: " + trace(e.getCause() == null ? e : e.getCause()));
+            }
+            return null;
+        });
     }
 
     /** 스컬크 촉매: 듣는 객체는 늘 같고, 덩어리는 서버 것이며, 서버 틱이 같은 객체를 고친다. 월드 밖 촉매는 덩어리를 제 저장 꼴로 오간다. */

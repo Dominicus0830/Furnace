@@ -4437,6 +4437,10 @@ R	net/minecraft/world/item/alchemy/PotionContents	customColor	Ljava/util/Optiona
 R	net/minecraft/world/item/alchemy/PotionContents	customEffects	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/world/effect/MobEffectInstance;>;
 C	net/minecraft/world/item/component/CustomModelData	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/item/component/CustomModelData	value	I	-
+C	net/minecraft/world/item/component/ItemAttributeModifiers	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/component/ItemAttributeModifiers
+R	net/minecraft/world/item/component/ItemAttributeModifiers	modifiers	Ljava/util/List;	-
+R	net/minecraft/world/item/component/ItemAttributeModifiers	showInTooltip	Z	-
 C	net/minecraft/world/item/component/ResolvableProfile	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/item/component/ResolvableProfile	name	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/String;>;
 R	net/minecraft/world/item/component/ResolvableProfile	id	Ljava/util/Optional;	Ljava/util/Optional<Ljava/util/UUID;>;
@@ -5027,6 +5031,12 @@ C	net/minecraft/world/level/block/MagmaBlock	33	net/minecraft/world/level/block/
 C	net/minecraft/world/level/block/MangroveLeavesBlock	33	net/minecraft/world/level/block/LeavesBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MangrovePropaguleBlock	33	net/minecraft/world/level/block/SaplingBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MangroveRootsBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/block/Mirror	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/Mirror;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
+E	net/minecraft/world/level/block/Mirror	3
+F	net/minecraft/world/level/block/Mirror	FRONT_BACK	Lnet/minecraft/world/level/block/Mirror;	16409	-
+F	net/minecraft/world/level/block/Mirror	LEFT_RIGHT	Lnet/minecraft/world/level/block/Mirror;	16409	-
+F	net/minecraft/world/level/block/Mirror	NONE	Lnet/minecraft/world/level/block/Mirror;	16409	-
+M	net/minecraft/world/level/block/Mirror	symbol	()Lnet/minecraft/network/chat/Component;	1	-
 C	net/minecraft/world/level/block/MossBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MudBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MultifaceBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
