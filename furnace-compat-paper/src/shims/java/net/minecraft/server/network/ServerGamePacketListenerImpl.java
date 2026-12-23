@@ -16,6 +16,33 @@ class ServerGamePacketListenerImpl {
 
     public ServerPlayer getPlayer() { return player; }
 
+    /** Paper 필드: 설정 단계로 되돌리는 중. */
+    private boolean waitingForSwitchToConfig;
+
+    /**
+     * 바닐라 switchToConfig: 퇴장 처리(PlayerQuitEvent·저장)를 하고 접속은 남긴 채 설정 단계로 보낸다. 클라이언트가 넘어오면 {@code connection} 의 처리기가
+     * {@link ServerConfigurationPacketListenerImpl} 이 된다 — 그 {@code returnToWorld()} 로 다시 들여보낸다.
+     */
+    public void switchToConfig() {
+        if (waitingForSwitchToConfig) return;
+        waitingForSwitchToConfig = true;   // 퇴장 처리가 연결의 가상 채널을 닫지 않게 먼저
+        var owner = player;
+        var link = connection;
+        if (!org.domi.furnace.api.Furnace.server().internals().lifecycle().switchToConfig(furnacePlayer(),
+                () -> link.compatConfigurationListener(new ServerConfigurationPacketListenerImpl(owner, link)))) {
+            waitingForSwitchToConfig = false;
+        }
+    }
+
+    /** 호환 모듈 전용: 설정 단계로 되돌리는 중이라 접속이 남는다. */
+    public boolean compatSwitchingToConfig() { return waitingForSwitchToConfig; }
+
+    /** 바닐라: 설정 단계로 되돌리는 중에는 그 확인만 받는다. */
+    public boolean shouldHandleMessage(net.minecraft.network.protocol.Packet<?> packet) {
+        return isAcceptingMessages() || waitingForSwitchToConfig && connection.isConnected()
+                && packet instanceof net.minecraft.network.protocol.game.ServerboundConfigurationAcknowledgedPacket;
+    }
+
     /** 바닐라: 접속이 끊겼을 때의 처리(보통 퇴장 문구). */
     public void onDisconnect(net.minecraft.network.DisconnectionDetails info) { onDisconnect(info, null); }
 

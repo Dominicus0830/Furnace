@@ -348,6 +348,17 @@ R	net/minecraft/core/component/TypedDataComponent	type	Lnet/minecraft/core/compo
 R	net/minecraft/core/component/TypedDataComponent	value	Ljava/lang/Object;	TT;
 X	net/minecraft/core/component/TypedDataComponent	toString
 M	net/minecraft/core/component/TypedDataComponent	createUnchecked	(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Lnet/minecraft/core/component/TypedDataComponent;	9	<T:Ljava/lang/Object;>(Lnet/minecraft/core/component/DataComponentType<TT;>;Ljava/lang/Object;)Lnet/minecraft/core/component/TypedDataComponent<TT;>;
+C	net/minecraft/core/dispenser/BlockSource	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/core/dispenser/BlockSource
+R	net/minecraft/core/dispenser/BlockSource	level	Lnet/minecraft/server/level/ServerLevel;	-
+R	net/minecraft/core/dispenser/BlockSource	pos	Lnet/minecraft/core/BlockPos;	-
+R	net/minecraft/core/dispenser/BlockSource	state	Lnet/minecraft/world/level/block/state/BlockState;	-
+R	net/minecraft/core/dispenser/BlockSource	blockEntity	Lnet/minecraft/world/level/block/entity/DispenserBlockEntity;	-
+M	net/minecraft/core/dispenser/BlockSource	level	()Lnet/minecraft/server/level/ServerLevel;	1	-
+M	net/minecraft/core/dispenser/BlockSource	pos	()Lnet/minecraft/core/BlockPos;	1	-
+C	net/minecraft/core/dispenser/DispenseItemBehavior	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/core/dispenser/DispenseItemBehavior
+M	net/minecraft/core/dispenser/DispenseItemBehavior	dispense	(Lnet/minecraft/core/dispenser/BlockSource;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	1025	-
 C	net/minecraft/data/worldgen/BootstrapContext	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/data/worldgen/BootstrapContext
 M	net/minecraft/data/worldgen/BootstrapContext	lookup	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/HolderGetter;	1025	<S:Ljava/lang/Object;>(Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<+TS;>;>;)Lnet/minecraft/core/HolderGetter<TS;>;
@@ -521,6 +532,7 @@ C	net/minecraft/network/protocol/common/ClientboundDisconnectPacket	65585	java/l
 R	net/minecraft/network/protocol/common/ClientboundDisconnectPacket	reason	Lnet/minecraft/network/chat/Component;	-
 C	net/minecraft/network/protocol/common/ServerCommonPacketListener	1537	java/lang/Object	net/minecraft/network/protocol/cookie/ServerCookiePacketListener,net/minecraft/network/protocol/game/ServerPacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/common/custom/CustomPacketPayload	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener	1537	java/lang/Object	net/minecraft/network/protocol/common/ServerCommonPacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/cookie/ServerCookiePacketListener	1537	java/lang/Object	net/minecraft/network/protocol/game/ServerPacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/game/ClientboundClearTitlesPacket	33	java/lang/Object	net/minecraft/network/protocol/Packet	Ljava/lang/Object;Lnet/minecraft/network/protocol/Packet<Lnet/minecraft/network/protocol/game/ClientGamePacketListener;>;	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	33	java/lang/Object	net/minecraft/network/protocol/Packet	Ljava/lang/Object;Lnet/minecraft/network/protocol/Packet<Lnet/minecraft/network/protocol/game/ClientGamePacketListener;>;	-	paper-server-1.21.1
@@ -897,6 +909,7 @@ F	net/minecraft/server/network/ServerCommonPacketListenerImpl	keepAliveTime	J	2	
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	latency	I	2	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	processedDisconnect	Z	1	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	server	Lnet/minecraft/server/MinecraftServer;	20	-
+C	net/minecraft/server/network/ServerConfigurationPacketListenerImpl	33	net/minecraft/server/network/ServerCommonPacketListenerImpl	net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener,net/minecraft/network/TickablePacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/ServerConnectionListener	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/server/network/ServerConnectionListener	server	Lnet/minecraft/server/MinecraftServer;	16	-
 C	net/minecraft/server/network/ServerGamePacketListenerImpl	33	net/minecraft/server/network/ServerCommonPacketListenerImpl	net/minecraft/network/protocol/game/ServerGamePacketListener,net/minecraft/server/network/ServerPlayerConnection,net/minecraft/network/TickablePacketListener	-	-	paper-server-1.21.1
@@ -4939,7 +4952,8 @@ C	net/minecraft/world/level/block/DiodeBlock	1057	net/minecraft/world/level/bloc
 C	net/minecraft/world/level/block/DirectionalBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DirtPathBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DispenserBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
-F	net/minecraft/world/level/block/DispenserBlock	DISPENSER_REGISTRY	Ljava/util/Map;	25	-
+F	net/minecraft/world/level/block/DispenserBlock	DISPENSER_REGISTRY	Ljava/util/Map;	25	Ljava/util/Map<Lnet/minecraft/world/item/Item;Lnet/minecraft/core/dispenser/DispenseItemBehavior;>;
+F	net/minecraft/world/level/block/DispenserBlock	eventFired	Z	9	-
 C	net/minecraft/world/level/block/DoorBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/DoorBlock	type	Lnet/minecraft/world/level/block/state/properties/BlockSetType;	18	-
 C	net/minecraft/world/level/block/DoublePlantBlock	33	net/minecraft/world/level/block/BushBlock	-	-	-	paper-server-1.21.1
@@ -7061,6 +7075,8 @@ H	net/minecraft/network/protocol/common/ServerCommonPacketListener	handleCustomP
 H	net/minecraft/network/protocol/common/ServerCommonPacketListener	handleKeepAlive	(Lnet/minecraft/network/protocol/common/ServerboundKeepAlivePacket;)V	1025	-
 H	net/minecraft/network/protocol/common/ServerCommonPacketListener	handlePong	(Lnet/minecraft/network/protocol/common/ServerboundPongPacket;)V	1025	-
 H	net/minecraft/network/protocol/common/ServerCommonPacketListener	handleResourcePackResponse	(Lnet/minecraft/network/protocol/common/ServerboundResourcePackPacket;)V	1025	-
+H	net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener	handleConfigurationFinished	(Lnet/minecraft/network/protocol/configuration/ServerboundFinishConfigurationPacket;)V	1025	-
+H	net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener	handleSelectKnownPacks	(Lnet/minecraft/network/protocol/configuration/ServerboundSelectKnownPacks;)V	1025	-
 H	net/minecraft/network/protocol/cookie/ServerCookiePacketListener	handleCookieResponse	(Lnet/minecraft/network/protocol/cookie/ServerboundCookieResponsePacket;)V	1025	-
 H	net/minecraft/network/protocol/game/ServerGamePacketListener	handleAcceptTeleportPacket	(Lnet/minecraft/network/protocol/game/ServerboundAcceptTeleportationPacket;)V	1025	-
 H	net/minecraft/network/protocol/game/ServerGamePacketListener	handleAnimate	(Lnet/minecraft/network/protocol/game/ServerboundSwingPacket;)V	1025	-

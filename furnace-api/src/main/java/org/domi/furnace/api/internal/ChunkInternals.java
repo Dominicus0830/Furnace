@@ -1273,6 +1273,11 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("addExhaustionNow");
     }
 
+    /** 두 손의 칸을 서버 값으로 클라이언트에 다시 보낸다(Paper {@code ServerPlayer#resendItemInHands}). 아무 스레드. */
+    default void resendItemInHandsNow(org.domi.furnace.api.entity.Player player) {
+        throw new UnsupportedOperationException("resendItemInHandsNow");
+    }
+
     /** 바닐라 {@code Player#causeFoodExhaustion}: 소모를 더한다(바닐라처럼 최대 40, 무적 능력이면 무시). 아무 스레드. */
     default void causeFoodExhaustionNow(org.domi.furnace.api.entity.Player player, float amount, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason reason) {
         throw new UnsupportedOperationException("causeFoodExhaustionNow");

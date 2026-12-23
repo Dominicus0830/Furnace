@@ -113,7 +113,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     private volatile ConnectionState state = ConnectionState.HANDSHAKE;   // volatile: 플러그인 PlayerConnection.phase() 가 다른 스레드에서 읽는다
     /** 플러그인이 보는 이 연결(접속 단계 이벤트·Player.connection() 이 같은 객체). */
-    private final ConnectionInfo info = new ConnectionInfo(this);
+    private ConnectionInfo info = new ConnectionInfo(this);   // 설정 단계로 되돌리면 새 처리기가 같은 객체를 넘겨받는다
     private boolean configureEventFired;    // AsyncPlayerConfigureEvent 는 처음 구성 때 한 번
     private volatile boolean awaitingConfigure;   // 플러그인 구성 이벤트가 끝나기를 기다리는 중(구성 keep-alive 를 보낸다)
     private static final int PROTOCOL_VERSION = GameVersion.PROTOCOL;
@@ -204,8 +204,26 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         this.compressionThreshold = compressionThreshold;
         this.scheduler = scheduler;
         this.world = world;
+        this.homeWorld = world;
         this.idAllocator = idAllocator;
     }
+
+    // ------------------------------------------------------------------ 설정 단계로 되돌리기(Paper switchToConfig)
+    // 옛 처리기는 퇴장까지 하고 StartConfiguration 을 보낸다. 확인이 오면 같은 통로에 새 처리기를 달고 물러난다(접속 한 번을 가정한 값이 많아
+    // 되감지 않는다). 새 처리기는 {@link #returnToWorld} 까지 설정 단계에 머문다.
+
+    /** 새 접속이 처음 서는 월드({@link #world} 는 차원을 옮기면 바뀐다). */
+    private final World homeWorld;
+    /** 설정 단계로 되돌리는 중(옛 처리기) — 받은 play 패킷은 확인 말고 버리고 타이머는 멈춘다. */
+    private volatile boolean switching;
+    /** StartConfiguration 을 보냈다(이벤트 루프) — 확인을 받고, play 패킷은 더 쓰지 않는다. */
+    private boolean awaitingConfigAck;
+    /** 확인을 받아 설정 단계에 붙들려 있다(새 처리기). */
+    private volatile boolean heldInConfiguration;
+    /** 설정 단계를 거쳐 다시 들어오는 처리기. */
+    private boolean reconfigured;
+    /** 설정 단계에 붙들린 때 알릴 곳(옛 처리기). */
+    private Runnable onHeld;
 
     // ------------------------------------------------------------------ 접속·퇴장을 전역("주") 스레드에 맡기기
     // Paper 는 접속(placeNewPlayer)과 퇴장(removePlayerFromWorld)을 주 스레드에서 하고, 플러그인 처리기는 거기서 블록·엔티티를 동기로 만진다.
@@ -493,6 +511,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     private void dispatch(ChannelHandlerContext ctx, int packetId, ByteBuf frame) {
+        if (switching) {   // Paper shouldHandleMessage: 설정 확인만 받는다
+            if (awaitingConfigAck && packetId == PacketIds.PLAY_SERVERBOUND_CONFIGURATION_ACKNOWLEDGED) holdInConfiguration(ctx);
+            return;
+        }
         switch (state) {
             case HANDSHAKE -> handleHandshake(ctx, packetId, frame);
             case STATUS -> handleStatus(ctx, packetId, frame);
@@ -599,7 +621,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         packetBucket = sl.packetsPerSecond() > 0 ? new TokenBucket(sl.packetsBurst(), sl.packetsPerSecond()) : null;
         if (stateDeadline != null) { stateDeadline.cancel(false); stateDeadline = null; }
-        if (sl.timeoutSeconds() > 0 && ctx.channel().isActive()) {
+        if (sl.timeoutSeconds() > 0 && ctx.channel().isActive() && !heldInConfiguration) {   // 붙들어 둔 연결은 keep-alive 응답(읽기 시간 초과)만 본다
             ConnectionState armed = state;
             stateDeadline = ctx.executor().schedule(() -> {
                 // 이미 끊긴 연결(밴·포워딩 거절 등)에 사유를 한 번 더 찍지 않는다
@@ -1607,6 +1629,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 퇴장 저장(savePlayerSnapshot)도 같은 단일 스레드 실행기라, 먼저 제출된 저장이 끝난 뒤에 읽는다(청크 IO 대기열과도 분리).
      */
     private void beginEnterPlay(ChannelHandlerContext ctx) {
+        if (reconfigured) {
+            if (!duplicateSessions(playerUuid).isEmpty()) {   // 붙들려 있는 동안 같은 계정이 새로 들어왔다
+                disconnect(ctx, Text.translatable("multiplayer.disconnect.duplicate_login"));
+                return;
+            }
+            if (ctx.pipeline().get(ReconfigurationGate.NAME) != null) ctx.pipeline().remove(ReconfigurationGate.NAME);
+        }
         java.util.concurrent.Executor io = world.playerIo();
         java.nio.file.Path dir = world.worldDir();
         java.util.UUID uuid = playerUuid;
@@ -2032,6 +2061,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
 
             public Text leave(Text message, Text why, boolean broadcast) { return leaveForPlugin(ctx, p, message, why, broadcast); }
+
+            public boolean switchToConfig(Runnable held) { return switchToConfigForPlugin(ctx, p, held); }
 
             public void saveData(java.util.concurrent.CompletableFuture<Void> written) {
                 onConnection(() -> {   // 위치(ix…)는 이 연결 스레드의 것
@@ -2597,7 +2628,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     private void releaseSpawnGate() {
-        if (pendingTeleportId == -1) return;
+        if (pendingTeleportId == -1 || switching) return;
         pendingTeleportId = -1;
         // 게이트 동안 서버가 다시 옮겼으면(조인 이벤트·접속 직후 플러그인 텔레포트 등) 그 텔레포트가 최종 위치다 — 재고정하지 않는다.
         // Paper 에는 게이트가 없어 그 텔레포트가 남는다. 클라 이동은 그 텔레포트 확인(correctionTpId) 뒤부터 받는다.
@@ -3229,7 +3260,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      */
     private void scheduleConfigKeepAlive(ChannelHandlerContext c) {
         c.executor().schedule(() -> {
-            if (!(awaitingPack || awaitingConfigure) || !c.channel().isActive() || state != ConnectionState.CONFIGURATION) return;
+            if (!(awaitingPack || awaitingConfigure || heldInConfiguration) || !c.channel().isActive() || state != ConnectionState.CONFIGURATION) return;
             send(c, new org.domi.furnace.server.net.protocol.configuration.ConfigKeepAlive(System.nanoTime()));
             scheduleConfigKeepAlive(c);
         }, CONFIG_KEEPALIVE_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
@@ -6182,6 +6213,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     @Override
     public void channelInactive(ChannelHandlerContext ctx) {
         releaseWaiters();   // 기다리던 리소스 팩·쿠키 Future 와 구성 이벤트 처리기를 풀어 준다(스레드가 매달리지 않게)
+        if (reconfigured && login.core != null) login.core.heldConnections().remove(playerUuid);
         if (handedOver) held.add(() -> onClosed(ctx));   // 접속 이벤트가 전역 스레드에서 도는 중 — 다 들어온 뒤에 나간다(Paper: 같은 주 스레드)
         else onClosed(ctx);
     }
@@ -6200,7 +6232,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             fireConnectionClose(ctx, false, quit);
             return;
         }
-        if (left) return;   // 플러그인이 이미 내보냈다(leaveForPlugin)
+        if (left) {   // 플러그인이 이미 내보냈다(leaveForPlugin)
+            if (switching) fireConnectionClose(ctx, true, quit);   // 되돌리는 중에 끊김 — 퇴장 때는 접속을 남겨 알리지 않았다
+            return;
+        }
         // 저장을 뜨기 전에 같은 UUID 가 다시 들어와 옛 데이터를 읽거나 종료(PlayerData.awaitIo)가 저장을 앞지르지 않게 자리부터 잡는다 — 저장이 IO 에 들어가면 푼다
         var quitSave = org.domi.furnace.server.entity.PlayerData.reserveQuitSave(world.worldDir(), p);
         if (anySubscriber(org.domi.furnace.api.event.player.PlayerQuitEvent.class, org.domi.furnace.api.event.inventory.InventoryCloseEvent.class,
@@ -6237,6 +6272,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private static final class PluginLeave {
         final Text message, why;
         final boolean broadcast;
+        boolean keepConnection;   // 설정 단계로 되돌리기: 접속은 남는다
         Text result;
 
         PluginLeave(Text message, Text why, boolean broadcast) {
@@ -6271,6 +6307,129 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         ctx.close();
         return done[0] ? call.result : null;
+    }
+
+    /**
+     * 플러그인이 부른 Paper {@code ServerGamePacketListenerImpl.switchToConfig}: 퇴장(removePlayerFromWorld — PlayerQuitEvent·저장·알림)은 하되 접속은
+     * 남기고 StartConfiguration 을 보낸다. 스레드 규칙은 {@link #leaveForPlugin} 과 같다. 지금 할 수 없으면(이미 나감·연결 닫힘) 거짓.
+     */
+    private boolean switchToConfigForPlugin(ChannelHandlerContext ctx, Player p, Runnable held) {
+        if (offTick(ctx)) return onGlobal(() -> switchToConfigForPlugin(ctx, p, held), () -> false);
+        boolean[] done = new boolean[1];
+        try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
+            if (p.ownerRegion == null || org.domi.furnace.server.world.RegionBorrow.claim(() -> p.ownerRegion)) {
+                runHere(ctx, () -> {
+                    if (player != p || left || switching || closing || p.isDisconnected() || !ctx.channel().isActive()) return;
+                    if (joinEventRunning) {   // 접속 이벤트 안: 들어오기를 마친 뒤에
+                        onLoop(ctx, () -> switchToConfigForPlugin(ctx, p, held));
+                        done[0] = true;
+                        return;
+                    }
+                    var call = new PluginLeave(null, null, true);
+                    call.keepConnection = true;
+                    var quitSave = org.domi.furnace.server.entity.PlayerData.reserveQuitSave(world.worldDir(), p);
+                    switching = true;
+                    done[0] = leave(ctx, p, org.domi.furnace.api.net.QuitReason.DISCONNECTED, quitSave, call);
+                    if (!done[0]) {
+                        switching = false;
+                        quitSave.release();
+                        return;
+                    }
+                    stopPlayTimers();
+                    onHeld = held;
+                    // 앞서 channel.write 를 부른 패킷이 모두 나간 뒤에 문을 닫고, 문을 지나지 않는 ctx.write 로 StartConfiguration 을 보낸다
+                    ctx.executor().execute(() -> {
+                        ctx.pipeline().addLast(ReconfigurationGate.NAME, new ReconfigurationGate());
+                        ctx.executor().execute(() -> sendStartConfiguration(ctx));
+                    });
+                });
+            }
+        }
+        return done[0];
+    }
+
+    private void stopPlayTimers() {
+        keepAliveStarted = false;
+        keepAliveGen.incrementAndGet();
+    }
+
+    private void sendStartConfiguration(ChannelHandlerContext ctx) {
+        if (!ctx.channel().isActive() || closing) return;
+        send(ctx, new org.domi.furnace.server.net.protocol.play.StartConfiguration());
+        ctx.flush();
+        awaitingConfigAck = true;
+        ctx.channel().attr(PacketTap.KEY).set(null);   // 옛 플레이어의 패킷 리스너가 설정 단계 패킷을 play 로 읽지 않게 — 다시 들어올 때 새로 단다
+        if (stateDeadline != null) stateDeadline.cancel(false);
+        int seconds = limits().of(ConnectionState.CONFIGURATION).timeoutSeconds();
+        stateDeadline = ctx.executor().schedule(() -> kick(ctx, Text.translatable("disconnect.timeout"), org.domi.furnace.api.net.QuitReason.TIMED_OUT),
+                seconds > 0 ? seconds : 30, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /** 설정 확인을 받았다(이벤트 루프): 이 통로를 새 처리기에 넘긴다. 접속 신원·클라이언트 설정·{@link #info} 만 옮긴다. */
+    private void holdInConfiguration(ChannelHandlerContext ctx) {
+        var next = new ConnectionHandler(login, compressionThreshold, scheduler, homeWorld, idAllocator);
+        next.info = info;
+        next.state = ConnectionState.CONFIGURATION;
+        next.loginPhase = LoginPhase.ACCEPTED;
+        next.loginSuccessSent = true;
+        next.statusHandled = statusHandled;
+        next.transferred = transferred;
+        next.playerName = playerName;
+        next.playerUuid = playerUuid;
+        next.profileProperties = profileProperties;
+        next.forwardedAddress = forwardedAddress;
+        next.knownPacksHandled = true;      // 레지스트리는 다시 보내지 않는다(Paper returnToWorld 는 구성 끝만 보낸다)
+        next.configureEventFired = true;
+        next.clientAllowsListing = clientAllowsListing;
+        next.clientRawViewDistance = clientRawViewDistance;
+        next.clientChatColors = clientChatColors;
+        next.clientTextFiltering = clientTextFiltering;
+        next.clientLocale = clientLocale;
+        next.clientSkinParts = clientSkinParts;
+        next.clientMainArm = clientMainArm;
+        next.chatVisibility = chatVisibility;
+        next.clientViewDistance = clientViewDistance;
+        next.clientBrand = clientBrand;
+        next.lastPackStatus = lastPackStatus;
+        next.pluginPacks.putAll(pluginPacks);
+        next.pendingCookies.putAll(pendingCookies);
+        next.packCallbacks.putAll(packCallbacks);
+        pluginPacks.clear();
+        pendingCookies.clear();
+        packCallbacks.clear();
+        next.heldInConfiguration = true;
+        next.reconfigured = true;
+        if (stateDeadline != null) { stateDeadline.cancel(false); stateDeadline = null; }
+        if (rateTick != null) { rateTick.cancel(false); rateTick = null; }
+        info.handler(next);
+        ctx.pipeline().replace(this, ctx.name(), next);
+        ChannelHandlerContext c = next.ctx;
+        next.scheduleConfigKeepAlive(c);
+        if (login.core != null) login.core.heldConnections().put(playerUuid, next::returnToWorld);
+        if (onHeld != null) {
+            try {
+                onHeld.run();
+            } catch (RuntimeException e) {
+                log.warn(Lang.t("net.connection-error", e.toString()), e);
+            }
+        }
+    }
+
+    /** Paper {@code ServerConfigurationPacketListenerImpl.returnToWorld}: 구성 끝을 보내 다시 들어오게 한다. 아무 스레드. */
+    private void returnToWorld() {
+        ChannelHandlerContext c = this.ctx;
+        if (c == null) return;
+        try {
+            onLoop(c, () -> {
+                if (!heldInConfiguration || closing || !c.channel().isActive()) return;
+                heldInConfiguration = false;
+                applyStateLimits(c);   // 구성 단계 시간 제한을 다시 건다
+                sendFinishConfiguration(c);
+                c.flush();
+            });
+        } catch (java.util.concurrent.RejectedExecutionException closed) {
+            // 이벤트 루프가 끝났다(서버 종료)
+        }
     }
 
     /**
@@ -6313,6 +6472,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         if (plugin != null) plugin.result = msg;
         removeFromServer(ctx, p, quit, plugin == null || plugin.broadcast ? msg : null);
+        if (plugin == null || !plugin.keepConnection) fireConnectionClose(ctx, true, quit);
         return true;
     }
 
@@ -6323,7 +6483,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         final int teleports = teleportId;
         if (core != null) {
             Text why = plugin != null && plugin.why != null ? plugin.why : kickReason != null ? kickReason : p.kickReason() != null ? p.kickReason() : Text.translatable("disconnect.disconnected");
-            if (plugin == null || plugin.broadcast) log.info("{} lost connection: {}", p.name(), why.getString());
+            if (plugin == null || plugin.broadcast && !plugin.keepConnection) log.info("{} lost connection: {}", p.name(), why.getString());
         }
         p.awardStat("minecraft:leave_game", 1);
         if (menus != null && p.inventoryMenu() != null) {
@@ -6376,7 +6536,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // 접속자 집합에서 즉시 뺀다 — adopt 전에 끊긴 경우의 누수를 막고(관찰자는 다음 틱에 탭 제거), 퇴장자는 자기 퇴장 메시지를 받지 않는다(바닐라)
         world.playerOffline(p.entityId());
         if (core != null && msg != null) core.broadcastSystemMessage(msg, false);
-        fireConnectionClose(ctx, true, quit);
     }
 
     /** Paper PlayerConnectionCloseEvent: 인증을 마친 연결만(PlayerQuitEvent 뒤). */
@@ -6497,7 +6656,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** 바닐라처럼 20틱(1초)마다 월드 시간을 보낸다 — 모든 플레이어가 같은 시계를 본다. */
     private void scheduleTimeUpdate(ChannelHandlerContext c) {
         c.executor().schedule(() -> {
-            if (!c.channel().isActive()) return;
+            if (!c.channel().isActive() || switching) return;
             send(c, new SetTime(world.gameTime(), world.dayTime()));
             scheduleTimeUpdate(c);
         }, 1000, java.util.concurrent.TimeUnit.MILLISECONDS);
@@ -6508,7 +6667,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         long periodMs = Math.max(50L, (long) Math.min(world.autosaveTicks(), Integer.MAX_VALUE / 100) * 50L);
         if (world.autosaveTicks() == Integer.MAX_VALUE) return;   // 비활성(테스트 기본)
         c.executor().schedule(() -> {
-            if (!c.channel().isActive()) return;
+            if (!c.channel().isActive() || switching) return;   // 설정 단계로 되돌리면 퇴장 저장이 마지막이다
             savePlayerSnapshot();
             Player p = player;   // 탈것(RootVehicle)은 주인 region 이 떠서 덧쓴다
             if (p != null) {
@@ -6603,6 +6762,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     private void write(ChannelHandlerContext ctx, Packet packet) {
+        if (awaitingConfigAck) return;   // 클라이언트는 설정 단계로 넘어간다 — 늦게 온 play 패킷은 버린다
         Object msg = org.domi.furnace.server.net.io.SharedChunkFrames.encode(ctx.channel(), packet);
         if (msg == null) return;   // 플러그인 패킷 리스너가 취소
         ctx.write(msg);
@@ -6945,6 +7105,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             return;
         }
         if (closing) return;   // 이미 사유를 보내는 중(바닐라 Double fault 는 사유 없이 닫는다 — 여기선 첫 사유가 나가도록 둔다)
+        if (awaitingConfigAck) {   // 어느 단계의 사유 패킷인지 알 수 없는 사이 — 사유 없이 닫는다
+            closing = true;
+            markQuit(why);
+            closeFlushed(ctx);
+            return;
+        }
         closing = true;
         ctx.channel().config().setAutoRead(false);
         markQuit(why);
