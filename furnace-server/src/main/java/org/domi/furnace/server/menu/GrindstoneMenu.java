@@ -68,7 +68,7 @@ public class GrindstoneMenu extends AbstractContainerMenu {
         firePrepareResult(owner, slots.get(2));
     }
 
-    public void createResult() {
+    private void createResult() {
         resultSlots.set(0, computeResult(repairSlots.get(0), repairSlots.get(1)));
         broadcastChanges();
     }

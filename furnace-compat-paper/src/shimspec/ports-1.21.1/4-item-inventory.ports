@@ -140,34 +140,13 @@ class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContain
 class net.minecraft.world.inventory.InventoryMenu = menu.InventoryMenu kind=menu
   clearCraftingContent()V -> clearCraftingContent check=menu hand
 
-# 창 묶음 5(2026-12-23): 닫기·칸 비우기·거래 옮기기 등 — 서버에 같은 동작이 있는 것
-class net.minecraft.world.inventory.ChestMenu = menu.ChestMenu kind=menu
-  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
-class net.minecraft.world.inventory.DispenserMenu = menu.DispenserMenu kind=menu
-  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
-class net.minecraft.world.inventory.HopperMenu = menu.HopperMenu kind=menu
-  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
-class net.minecraft.world.inventory.ShulkerBoxMenu = menu.ShulkerBoxMenu kind=menu
-  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+# 창 묶음 5(2026-12-23): 몸통이 어느 창에서도 안 돌던 것만. 플러그인이 만든 창에서 Paper 몸통이 도는 메서드에는 줄을 넣지 않는다(줄이 그 몸통을 덮는다).
 class net.minecraft.world.inventory.InventoryMenu = menu.InventoryMenu kind=menu
   removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
-class net.minecraft.world.inventory.CraftingMenu = menu.CraftingMenu kind=menu
-  clearCraftingContent()V -> clearCraftingContent check=menu
-class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
-  tryMoveItems(I)V -> tryMoveItems check=menu
-class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=menu
-  #5b748215b0(I)Z -> isValidRecipeIndex check=menu
-  #a67c2e7bd2()V -> setupResultSlot check=menu
-class net.minecraft.world.inventory.LoomMenu = menu.LoomMenu kind=menu
-  #efad98a031(I)Z -> isValidPatternIndex check=menu
-class net.minecraft.world.inventory.EnchantmentMenu = menu.EnchantmentMenu kind=menu
-  setEnchantmentSeed(I)V -> setEnchantmentSeed check=menu
 class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu
   broadcastCarriedItem()V -> broadcastCarriedItem check=menu
   setRemoteCarried(Lnet/minecraft/world/item/ItemStack;)V -> setRemoteCarried check=menu
 class net.minecraft.world.inventory.SmithingMenu = menu.SmithingMenu kind=menu
   createResult()V -> createResult check=menu
-class net.minecraft.world.inventory.GrindstoneMenu = menu.GrindstoneMenu kind=menu
-  #01d0b68a66()V -> createResult check=menu
 class net.minecraft.world.inventory.CrafterMenu = menu.CrafterMenu kind=menu
   #d1ca0c5e1a()V -> refreshRecipeResult check=menu

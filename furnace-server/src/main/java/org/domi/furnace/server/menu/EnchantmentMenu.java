@@ -231,9 +231,6 @@ public class EnchantmentMenu extends AbstractContainerMenu {
         clearContainer(player, enchantSlots);
     }
 
-    /** 바닐라 {@code EnchantmentMenu#setEnchantmentSeed}. */
-    public void setEnchantmentSeed(int seed) { enchantmentSeed.set(seed); }
-
     /** 바닐라 {@code EnchantmentMenu#getEnchantmentSeed}. */
     public int getEnchantmentSeed() { return enchantmentSeed.get(); }
 }
