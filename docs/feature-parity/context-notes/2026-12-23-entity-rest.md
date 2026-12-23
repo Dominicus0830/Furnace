@@ -7,3 +7,5 @@
 - **월드 밖 습격(`new Raid(…)`)은 서버 습격 객체를 하나 만들지만 목록에 넣지 않는다.** 그래서 저절로 틱을 돌지 않고 저장되지도 않는다(바닐라와 같다). 이런 습격이 낸 Bukkit 이벤트의 `Raid` 는 번호로 찾으므로 월드 목록의 습격과 번호가 겹치면 그쪽을 가리킬 수 있다.
 - **엔드 기둥 수정:** Paper 는 `Paper.GeneratedByDragonFight` 표시를 달고, 되살리기 의식 밖에서 무적으로 남은 수정을 틱에서 되돌린다(`fix-invulnerable-end-crystal-exploit` 기본 켜짐).
 - **일부러 막아 둔 것:** `Entity#restoreFrom` 은 Bukkit 객체를 새 엔티티로 옮겨 다는데 여기 Bukkit 객체는 서버 엔티티 하나에 묶여 있다. 값만 옮기면 플러그인이 쥔 객체가 조용히 옛 엔티티를 가리키므로 던지게 둔다.
+- `CraftPlayerProfile.asBukkitMirror(GameProfile)` 는 속성 표를 그대로 비춘다. 이름이나 UUID 를 바꾸면 Paper 는 새 프로필을 만들어 속성을 옮기므로 그때부터 원래 프로필과 따로 논다.
+- 남긴 것과 까닭: `PlayerAdvancements` 의 저장·보이기 안쪽(서버가 한다), `PlayerList.tick`(부르면 핑 갱신이 두 번 나간다), 로그인 중 쿠키 응답(서버 연결 처리기가 받는다), 플러그인이 `new CustomBossEvent` 로 만든 보스바의 Bukkit 객체, `EntitySelector.addEntities`(서버가 읽은 선택자는 종류를 들고 있지 않아 모든 종류로 잘못 찾는다).
