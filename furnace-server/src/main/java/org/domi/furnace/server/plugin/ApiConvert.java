@@ -1,7 +1,6 @@
 // 서버 내부 값 ↔ 플러그인 API 값 변환. 숫자 id 는 이 경계 안에서만 쓰고 API 로는 이름만 내보낸다.
 package org.domi.furnace.server.plugin;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
 import org.domi.furnace.api.event.LazyList;
@@ -9,7 +8,6 @@ import org.domi.furnace.api.inventory.InventorySnapshot;
 import org.domi.furnace.api.world.BlockData;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ComponentPatch;
-import org.domi.furnace.server.item.Snbt;
 import org.domi.furnace.server.menu.AbstractContainerMenu;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.ItemRegistry;
@@ -52,10 +50,7 @@ public final class ApiConvert {
     }
 
     private static ItemStack withComponents(int id, org.domi.furnace.api.item.ItemStack a) {
-        Map<String, Object> raw = new LinkedHashMap<>();
-        for (var e : a.components().entrySet()) raw.put(e.getKey(), Snbt.parse(e.getValue()));
-        for (String r : a.removedComponents()) raw.put(r, null);
-        return new ItemStack(id, a.amount(), raw.isEmpty() ? ComponentPatch.EMPTY : ComponentPatch.of(raw));
+        return new ItemStack(id, a.amount(), ComponentPatch.fromApi(a.components(), a.removedComponents()));
     }
 
     // ------------------------------------------------------------------ 블록

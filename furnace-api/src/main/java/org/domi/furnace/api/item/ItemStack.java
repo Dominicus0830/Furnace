@@ -19,7 +19,7 @@ public record ItemStack(String type, int amount, Map<String, String> components,
         Objects.requireNonNull(type, "type");
         if (type.indexOf(':') < 0) type = "minecraft:" + type;
         if (amount < 0) throw new IllegalArgumentException("amount must be at least 0: " + amount);
-        components = components.isEmpty() ? Map.of() : java.util.Collections.unmodifiableMap(new TreeMap<>(components));
+        components = FrozenComponents.of(components);
         removedComponents = removedComponents.isEmpty() ? Set.of() : java.util.Collections.unmodifiableSet(new TreeSet<>(removedComponents));
     }
 
@@ -38,7 +38,7 @@ public record ItemStack(String type, int amount, Map<String, String> components,
         m.put(key, snbt);
         TreeSet<String> r = new TreeSet<>(removedComponents);
         r.remove(key);
-        return new ItemStack(type, amount, m, r);
+        return new ItemStack(type, amount, FrozenComponents.adopt(m), r);
     }
 
     public ItemStack withoutComponent(String id) {
@@ -47,7 +47,7 @@ public record ItemStack(String type, int amount, Map<String, String> components,
         m.remove(key);
         TreeSet<String> r = new TreeSet<>(removedComponents);
         r.add(key);
-        return new ItemStack(type, amount, m, r);
+        return new ItemStack(type, amount, FrozenComponents.adopt(m), r);
     }
 
     private static String key(String id) {

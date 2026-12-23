@@ -322,7 +322,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     // ------------------------------------------------------------------ 바이옴
 
-    private List<String> biomeNames() {
+    List<String> biomeNames() {
         var regs = core().registries();
         if (regs == null) {
             var dp = core().dataPacks();
@@ -1883,56 +1883,59 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return Optional.of(out);
     }
 
+    /** 청크 사본의 바탕(소유 region 스레드, 로드돼 있지 않으면 null). */
+    org.domi.furnace.server.world.ChunkReadView captureViewNow(int chunkX, int chunkZ, String what) {
+        var origin = new BlockPos(chunkX << 4, 0, chunkZ << 4);
+        Region r = ownedRegion(origin, what);
+        return r == null || !r.chunkLoaded(new ChunkPos(chunkX, chunkZ)) ? null : r.captureNow(chunkX, chunkZ);
+    }
+
     @Override
     public Optional<org.domi.furnace.api.world.ChunkCapture> chunkCaptureNow(int chunkX, int chunkZ, boolean includeLight) {
-        var origin = new BlockPos(chunkX << 4, 0, chunkZ << 4);
-        Region r = ownedRegion(origin, "chunkCaptureNow(" + chunkX + "," + chunkZ + ")");
-        var level = ownedLevelAt(origin, "chunkCaptureNow(" + chunkX + "," + chunkZ + ")");
-        if (r == null || level == null || !r.chunkLoaded(new ChunkPos(chunkX, chunkZ))) return Optional.empty();
+        var view = captureViewNow(chunkX, chunkZ, "chunkCaptureNow(" + chunkX + "," + chunkZ + ")");
+        if (view == null) return Optional.empty();
         int minY = world.dimensionType().minY(), height = world.dimensionType().maxY() - minY;
         int[] blocks = new int[height * 256];
         List<org.domi.furnace.api.world.BlockData> palette = new ArrayList<>();
         java.util.Map<Integer, Integer> index = new java.util.HashMap<>();
-        byte[] sky = includeLight ? new byte[blocks.length] : null, blk = includeLight ? new byte[blocks.length] : null;
-        int[] highest = new int[256];
         boolean[] empty = new boolean[height >> 4];
-        java.util.Arrays.fill(empty, true);
-        int airState = level.getBlockState(new Pos(chunkX << 4, minY, chunkZ << 4));
-        int bx = chunkX << 4, bz = chunkZ << 4;
-        for (int z = 0; z < 16; z++) {
-            for (int x = 0; x < 16; x++) {
-                highest[z * 16 + x] = level.getWorldSurfaceHeight(bx + x, bz + z) - 1;
-                for (int yy = 0; yy < height; yy++) {
-                    int y = minY + yy, i = (yy * 16 + z) * 16 + x;
-                    int state = r.getBlock(bx + x, y, bz + z);
-                    Integer pi = index.get(state);
-                    if (pi == null) {
-                        pi = palette.size();
-                        index.put(state, pi);
-                        palette.add(ApiConvert.block(state, world.blockRegistry()));
-                    }
-                    blocks[i] = pi;
-                    if (!palette.get(pi).type().endsWith("air")) empty[yy >> 4] = false;
-                    if (includeLight) {
-                        var pos = new Pos(bx + x, y, bz + z);
-                        sky[i] = (byte) level.getSkyLight(pos);
-                        blk[i] = (byte) level.getBlockLight(pos);
-                    }
-                }
-            }
-        }
-        List<String> biomes = new ArrayList<>();
-        java.util.Map<String, Integer> biomeIndex = new java.util.HashMap<>();
-        int[] biomeIds = new int[(height >> 2) * 16];
-        for (int cy = 0; cy < height >> 2; cy++) {
-            for (int cz = 0; cz < 4; cz++) {
-                for (int cx = 0; cx < 4; cx++) {
-                    String name = biomeName(r.noiseBiomeIdAtBlock(bx + cx * 4, minY + cy * 4, bz + cz * 4));
-                    biomeIds[(cy * 4 + cz) * 4 + cx] = biomeIndex.computeIfAbsent(String.valueOf(name), n -> {
-                        biomes.add(n);
-                        return biomes.size() - 1;
+        for (int s = 0; s < empty.length; s++) {
+            empty[s] = view.sectionNonAir(s) == 0;
+            int[] states = view.sectionStates(s);
+            int last = -1, lastIndex = 0;
+            for (int i = 0; i < 4096; i++) {
+                int state = states[i];
+                if (state != last) {
+                    last = state;
+                    lastIndex = index.computeIfAbsent(state, k -> {
+                        palette.add(ApiConvert.block(k, world.blockRegistry()));
+                        return palette.size() - 1;
                     });
                 }
+                blocks[s << 12 | i] = lastIndex;
+            }
+        }
+        byte[] sky = includeLight ? new byte[blocks.length] : null, blk = includeLight ? new byte[blocks.length] : null;
+        if (includeLight) {
+            boolean hasSky = world.dimensionType().hasSkyLight();
+            for (int i = 0; i < blocks.length; i++) {
+                int x = i & 15, z = i >> 4 & 15, y = minY + (i >> 8);
+                sky[i] = (byte) (hasSky ? view.lightOr(true, x, y, z) : 0);
+                blk[i] = (byte) view.lightOr(false, x, y, z);
+            }
+        }
+        int[] highest = new int[256];
+        for (int i = 0; i < 256; i++) highest[i] = view.firstAvailable("WORLD_SURFACE", i & 15, i >> 4) - 1;
+        List<String> biomes = new ArrayList<>(), names = biomeNames();
+        java.util.Map<Integer, Integer> biomeIndex = new java.util.HashMap<>();
+        int[] biomeIds = new int[(height >> 2) * 16];
+        for (int s = 0; s < empty.length; s++) {
+            int[] ids = view.sectionBiomes(s);
+            for (int i = 0; i < 64; i++) {
+                biomeIds[s << 6 | i] = biomeIndex.computeIfAbsent(ids[i], id -> {
+                    biomes.add(id >= 0 && id < names.size() ? names.get(id) : "null");
+                    return biomes.size() - 1;
+                });
             }
         }
         return Optional.of(new org.domi.furnace.api.world.ChunkCapture(minY, height, blocks, palette, sky, blk, highest, biomeIds, biomes, empty));
