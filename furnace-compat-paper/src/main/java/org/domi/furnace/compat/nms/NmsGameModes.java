@@ -10,7 +10,7 @@ import net.minecraft.world.level.GameType;
 import org.bukkit.GameMode;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerGameModeChangeEvent.Cause;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 게임 모드 바꾸기(Paper {@code ServerPlayer#setGameMode(mode, cause, message)} 와 {@code ServerPlayerGameMode#changeGameModeForPlayer})와
@@ -55,7 +55,7 @@ public final class NmsGameModes {
         Call outer = CALLS.put(bukkit.getUniqueId(), call);
         Boolean changed;
         try {
-            changed = Internals.get().changeGameMode(bukkit.furnaceHandle(), org.domi.furnace.api.entity.GameMode.valueOf(mode.name()),
+            changed = CompatInternals.get().changeGameMode(bukkit.furnaceHandle(), org.domi.furnace.api.entity.GameMode.valueOf(mode.name()),
                     org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause.valueOf(cause.name()), whole);
         } finally {
             if (outer == null) CALLS.remove(bukkit.getUniqueId(), call);

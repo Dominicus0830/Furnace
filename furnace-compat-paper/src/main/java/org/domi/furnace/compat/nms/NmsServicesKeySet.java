@@ -10,7 +10,7 @@ import java.security.Signature;
 import java.util.Base64;
 import java.util.Collection;
 import java.util.List;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,7 +28,7 @@ public final class NmsServicesKeySet implements ServicesKeySet {
 
     @Override
     public Collection<ServicesKeyInfo> keys(ServicesKeyType type) {
-        return Internals.get().servicesPublicKeys(type == ServicesKeyType.PROFILE_KEY).stream().<ServicesKeyInfo>map(KeyInfo::new).toList();
+        return CompatInternals.get().servicesPublicKeys(type == ServicesKeyType.PROFILE_KEY).stream().<ServicesKeyInfo>map(KeyInfo::new).toList();
     }
 
     /** authlib YggdrasilServicesKeyInfo. */
@@ -68,7 +68,7 @@ public final class NmsServicesKeySet implements ServicesKeySet {
     }
 
     /** 시험용: 키 목록이 비었는지(서버가 아직 못 받았으면 참). */
-    static boolean empty(ServicesKeyType type) { return Internals.get().servicesPublicKeys(type == ServicesKeyType.PROFILE_KEY).isEmpty(); }
+    static boolean empty(ServicesKeyType type) { return CompatInternals.get().servicesPublicKeys(type == ServicesKeyType.PROFILE_KEY).isEmpty(); }
 
-    static List<PublicKey> raw(ServicesKeyType type) { return Internals.get().servicesPublicKeys(type == ServicesKeyType.PROFILE_KEY); }
+    static List<PublicKey> raw(ServicesKeyType type) { return CompatInternals.get().servicesPublicKeys(type == ServicesKeyType.PROFILE_KEY); }
 }

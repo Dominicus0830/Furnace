@@ -49,7 +49,7 @@ public final class Regionizer {
     private final java.util.concurrent.locks.Condition borrowable = lock.newCondition();
     private int borrowWaiters;
     /** 구역 키 → 구역. 쓰기는 잠금 안, 읽기(주인 조회)는 어디서나. */
-    private final SectionTable sections = new SectionTable();
+    private final LongTable<Section> sections = new LongTable<>();
     /** 살아 있는 region(잠금 안). */
     private final Set<Region> regions = new LinkedHashSet<>();
     /** 틱 대기열(잠금 안, 지연 삭제 — 꺼낼 때 상태를 다시 본다). */

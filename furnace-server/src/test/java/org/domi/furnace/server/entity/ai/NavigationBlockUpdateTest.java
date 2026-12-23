@@ -156,4 +156,48 @@ class NavigationBlockUpdateTest {
         return REG.stateIdOrAir("minecraft:oak_door", java.util.Map.of("facing", "west", "half", half, "hinge", "left",
                 "open", open ? "true" : "false", "powered", "false"));
     }
+
+    /** 모아 둔 범위(EntityStore.mayRecomputePath)가 거짓이면 어느 몹도 다시 찾지 않는다 — 몹이 움직이고 길이 바뀌고 들고 나도. */
+    @Test
+    void gatheredReachNeverMissesAMob() {
+        var level = new Clocked();
+        var rnd = new java.util.Random(3);
+        var mobs = new java.util.ArrayList<Walker>();
+        for (int i = 0; i < 30; i++) {
+            var w = new Walker(level, level.nextEntityId());
+            w.moveTo(rnd.nextInt(60) - 28 + 0.5, -60, rnd.nextInt(60) - 28 + 0.5, 0, 0);
+            w.setOnGround(true);
+            assertTrue(level.addFreshEntity(w));
+            mobs.add(w);
+        }
+        int near = 0, skipped = 0;
+        for (int round = 0; round < 400; round++) {
+            Walker w = mobs.get(rnd.nextInt(mobs.size()));
+            var nav = w.getNavigation();
+            switch (rnd.nextInt(6)) {
+                case 0, 1 -> nav.moveTo(w.x() + rnd.nextInt(21) - 10, -60, w.z() + rnd.nextInt(21) - 10, 1.0);
+                case 2 -> w.setPos(rnd.nextInt(60) - 28 + 0.5, -60, rnd.nextInt(60) - 28 + 0.5);
+                case 3 -> nav.stop();
+                case 4 -> {
+                    level.time += rnd.nextInt(30);
+                    nav.recomputePath();
+                }
+                default -> {
+                    if (level.entities().mobs().contains(w)) level.entities().remove(w);
+                    else level.entities().add(w);
+                }
+            }
+            for (int i = 0; i < 40; i++) {
+                Pos p = new Pos(rnd.nextInt(70) - 33, -62 + rnd.nextInt(6), rnd.nextInt(70) - 33);
+                boolean any = level.entities().mobs().stream().anyMatch(m -> m.getNavigation().shouldRecomputePath(p));
+                boolean may = level.entities().mayRecomputePath(p);
+                if (any) {
+                    near++;
+                    assertTrue(may, "round " + round + " " + p);
+                }
+                if (!may) skipped++;
+            }
+        }
+        assertTrue(near > 300 && skipped > 3000, near + " / " + skipped);
+    }
 }

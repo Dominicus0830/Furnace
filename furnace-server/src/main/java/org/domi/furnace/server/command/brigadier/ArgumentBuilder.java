@@ -57,6 +57,14 @@ public abstract class ArgumentBuilder<S, T extends ArgumentBuilder<S, T>> {
         return forward(target, m, false);
     }
 
+    /** 상태를 읽기만 하는 비동기 단일 리다이렉트({@link AsyncRedirectModifier#readsOnly}). */
+    public T redirectReading(CommandNode<S> target, AsyncSingleRedirectModifier<S> modifier) {
+        return forward(target, AsyncRedirectModifier.<S>reading(o -> modifier.apply(o).thenApply(s -> (Collection<S>) List.of(s))), false);
+    }
+
+    /** 상태를 읽기만 하는 비동기 포크({@link AsyncRedirectModifier#readsOnly}). */
+    public T forkReading(CommandNode<S> target, AsyncRedirectModifier<S> modifier) { return forward(target, AsyncRedirectModifier.reading(modifier), true); }
+
     /** 비동기 포크(Furnace 확장). */
     public T forkAsync(CommandNode<S> target, AsyncRedirectModifier<S> modifier) { return forward(target, modifier, true); }
 

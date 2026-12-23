@@ -59,7 +59,7 @@ class RegionFileVersion {
     /** Paper 는 lz4-java 의 블록 스트림을 쓴다 — 같은 형식을 서버 구현이 만들고 푼다(닫을 때 한꺼번에). */
     private static InputStream lz4(InputStream in) throws IOException {
         try (in) {
-            return new ByteArrayInputStream(org.domi.furnace.api.Furnace.server().internals().chunks().lz4Stream(in.readAllBytes(), false));
+            return new ByteArrayInputStream(org.domi.furnace.compat.nms.NmsChunks.bridge().lz4Stream(in.readAllBytes(), false));
         }
     }
 
@@ -76,7 +76,7 @@ class RegionFileVersion {
 
     /** Paper: 새 지역 파일의 종류(Paper 설정) — Furnace 에서는 서버가 쓰는 종류. */
     public static RegionFileVersion getCompressionFormat() {
-        RegionFileVersion v = fromId(org.domi.furnace.api.Furnace.server().internals().chunks().regionFileCompression());
+        RegionFileVersion v = fromId(org.domi.furnace.compat.nms.NmsChunks.bridge().regionFileCompression());
         return v == null || v == VERSION_CUSTOM ? DEFAULT : v;
     }
 

@@ -266,7 +266,7 @@ class ChunkMap {
             return;
         }
         var players = MinecraftServer.getServer().getPlayerList();
-        for (java.util.UUID id : org.domi.furnace.api.internal.Internals.get().trackingPlayers(handle)) {
+        for (java.util.UUID id : org.domi.furnace.compat.CompatInternals.get().trackingPlayers(handle)) {
             ServerPlayer p = players.getPlayer(id);
             if (p != null) p.connection.send(packet);
         }
@@ -332,7 +332,7 @@ class ChunkMap {
 
         private List<java.util.UUID> trackers() {
             var handle = entity.furnaceHandleOrNull();
-            return handle == null ? List.of() : org.domi.furnace.api.internal.Internals.get().trackingPlayers(handle);
+            return handle == null ? List.of() : org.domi.furnace.compat.CompatInternals.get().trackingPlayers(handle);
         }
 
         /**
@@ -348,7 +348,7 @@ class ChunkMap {
                 if (!(viewer.furnaceHandleOrNull() instanceof org.domi.furnace.api.entity.Player vp)) return;   // 접속하지 않은 플레이어 — 보는 사람이 될 수 없다
                 v = vp;
             }
-            var internals = org.domi.furnace.api.internal.Internals.get();
+            var internals = org.domi.furnace.compat.CompatInternals.get();
             if (entity instanceof ServerPlayer) {
                 internals.trackerEdit(handle, v, op);
                 return;
@@ -378,7 +378,7 @@ class ChunkMap {
             var handle = entity.furnaceHandleOrNull();
             if (handle == null) return out;
             var players = MinecraftServer.getServer().getPlayerList();
-            for (java.util.UUID id : org.domi.furnace.api.internal.Internals.get().trackingPlayers(handle)) {
+            for (java.util.UUID id : org.domi.furnace.compat.CompatInternals.get().trackingPlayers(handle)) {
                 ServerPlayer p = players.getPlayer(id);
                 if (p != null && p.connection != null) out.add(p.connection);
             }

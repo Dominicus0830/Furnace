@@ -4,7 +4,7 @@ import java.util.stream.Stream;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.CommandStorage;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 바닐라 {@code MinecraftServer#getCommandStorage}(명령 저장소 — /data storage·loot 의 storage 값·글 요소 storage 가 읽는 곳)를 서버 명령 저장소에 잇는다.
@@ -30,11 +30,11 @@ public final class NmsCommandStorage extends CommandStorage {
     }
 
     @Override
-    public CompoundTag get(ResourceLocation id) { return CompoundTag.fromFurnace(Internals.get().commandStorageGet(id.toString())); }
+    public CompoundTag get(ResourceLocation id) { return CompoundTag.fromFurnace(CompatInternals.get().commandStorageGet(id.toString())); }
 
     @Override
-    public void set(ResourceLocation id, CompoundTag tag) { Internals.get().commandStorageSet(id.toString(), tag.furnace()); }
+    public void set(ResourceLocation id, CompoundTag tag) { CompatInternals.get().commandStorageSet(id.toString(), tag.furnace()); }
 
     @Override
-    public Stream<ResourceLocation> keys() { return Internals.get().commandStorageKeys().stream().map(ResourceLocation::parse); }
+    public Stream<ResourceLocation> keys() { return CompatInternals.get().commandStorageKeys().stream().map(ResourceLocation::parse); }
 }

@@ -36,6 +36,52 @@ class ChunkIoPipelineBench {
         return new double[]{(c1 - c0) / 1000.0 / n, (a1 - a0) / 1024.0 / n};
     }
 
+    /**
+     * 같은 .mca 에 저장 256개(부호화·압축·쓰기)가 밀린 채 다른 청크 32개를 불러올 때, 청크마다 걸린 시간: 저장 뒤에 줄 서기(예전 lane) / 다른 청크 저장
+     * 앞지르기(지금 readLane). 바탕 풀 4스레드.
+     */
+    @Test
+    void readsBehindSaves() throws Exception {
+        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.1.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.21.1.txt");
+        var biomes = registries.entries("minecraft:worldgen/biome");
+        AnvilChunkCodec codec = new AnvilChunkCodec(blocks, ItemRegistry.load("items/1.21.1.txt"), biomes, biomes.indexOf("minecraft:plains"),
+                ChunkColumn.MIN_Y, ChunkColumn.SECTION_COUNT);
+        NoiseWorldSource source = NoiseWorldSource.overworld(12345L, blocks, registries);
+        ChunkSnapshot[] snaps = new ChunkSnapshot[16];
+        for (int i = 0; i < snaps.length; i++) snaps[i] = ChunkSnapshot.forSave(i & 3, i >> 2, source.generateWithFeatures(i & 3, i >> 2));
+        Path wdir = Files.createTempDirectory("readahead");
+        RegionFileStore seed = new RegionFileStore(wdir);
+        for (int i = 0; i < 1024; i++) seed.writeChunk(i & 31, i >> 5, NbtIo.toBytes(codec.toNbt(snaps[i & 15]), ""));
+        seed.closeAll();
+        for (int round = 0; round < 6; round++) {
+            for (boolean ahead : new boolean[] {false, true}) {
+                RegionFileStore st = new RegionFileStore(wdir);
+                var src = new org.domi.furnace.server.world.gen.AnvilWorldSource(wdir, st, codec, (x, z) -> { throw new AssertionError(); });
+                var pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+                IoLanes lanes = new IoLanes(pool, 16);
+                for (int i = 0; i < 256; i++) {
+                    int x = i & 31, z = i >> 5;
+                    ChunkSnapshot snap = snaps[i & 15];
+                    lanes.writeLane(x, z).execute(() -> {
+                        try { st.writeChunk(x, z, NbtIo.toBytes(codec.toNbt(snap), "")); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+                    });
+                }
+                long t0 = System.nanoTime();
+                List<java.util.concurrent.CompletableFuture<Double>> fs = new ArrayList<>();
+                for (int i = 0; i < 32; i++) {
+                    fs.add(src.loadChunkAsync(i, 20, ahead ? lanes.readLane(i, 20) : lanes.lane(i, 20), pool, pool).thenApply(c -> (System.nanoTime() - t0) / 1e6));
+                }
+                double[] ms = fs.stream().mapToDouble(java.util.concurrent.CompletableFuture::join).sorted().toArray();
+                lanes.barrier().join();
+                double all = (System.nanoTime() - t0) / 1e6;
+                pool.shutdown();
+                st.closeAll();
+                System.out.printf("[BENCH] readahead round=%d %s first %.1f ms p50 %.1f ms last %.1f ms | saves done %.1f ms%n", round, ahead ? "ahead" : "fifo", ms[0], ms[16], ms[31], all);
+            }
+        }
+    }
+
     @Test
     void bench() throws Exception {
         BlockRegistry blocks = BlockRegistry.load("blocks/1.21.1.txt");

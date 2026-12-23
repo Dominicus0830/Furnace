@@ -55,7 +55,7 @@ public final class BungeeChat {
             @Override
             public void respawn() {
                 if (!p.isOnline() || p.getHealth() > 0) return;
-                org.domi.furnace.api.Furnace.server().internals().lifecycle().respawn(p.furnaceHandle(), false, "KILLED",
+                org.domi.furnace.compat.CompatInternals.get().lifecycle().respawn(p.furnaceHandle(), false, "KILLED",
                         org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN, null);
             }
 

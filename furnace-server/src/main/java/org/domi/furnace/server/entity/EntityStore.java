@@ -22,6 +22,8 @@ public final class EntityStore {
     private final LongMap<Section> bySection = new LongMap<>();
     /** 몹만(바닐라 ServerLevel.navigatingMobs — 추적 시작한 Mob 전부). 블록 충돌 모양이 바뀔 때 길 다시 찾기 후보를 훑는다. */
     private final LinkedHashMap<Integer, Mob> mobs = new LinkedHashMap<>();
+    /** 진행 중인 길찾기의 범위 기억({@link #mayRecomputePath}). */
+    private final PathReach pathReach = new PathReach();
     /** 다음 순번(byId 의 넣은 순서와 같은 차례로 늘어난다 — orderAndDedupe 가 쓴다). */
     private long nextSeq;
     /** 넣기·빼기·구역 이동마다 는다(추적 후보 판정이 도중 변경을 알아챈다). */
@@ -488,7 +490,10 @@ public final class EntityStore {
         e.store = this;
         modCount++;
         byUuid.put(e.uuid(), e);
-        if (e instanceof Mob m) mobs.put(e.id(), m);
+        if (e instanceof Mob m) {
+            mobs.put(e.id(), m);
+            pathReach.changed();
+        }
         e.storedSection = e.sectionKey();
         sectionOrNew(e.storedSection).add(e);
         return true;
@@ -500,7 +505,10 @@ public final class EntityStore {
         if (had.store == this) had.store = null;
         modCount++;
         byUuid.remove(e.uuid());
-        if (e instanceof Mob) mobs.remove(e.id());
+        if (e instanceof Mob) {
+            mobs.remove(e.id());
+            pathReach.changed();
+        }
         // 목록에 넣을 때의 구역 키로 뺀다 — 추적기가 없는 동안(스폰 이벤트 처리기 안 등)에는 setPosRaw 가 구역 이동을 알리지 않아
         // e.sectionKey() 가 이미 새 구역이면 옛 구역 목록에 지운 엔티티가 남는다
         removeFromSection(e, e.storedSection);
@@ -534,6 +542,15 @@ public final class EntityStore {
 
     /** 이 레벨의 몹(넣은 순서, 바닐라 navigatingMobs). 훑는 동안 넣거나 빼면 안 된다. */
     public java.util.Collection<Mob> mobs() { return mobs.values(); }
+
+    /** 몹이 움직였거나 길찾기의 길·미룬 표시가 바뀌었다({@link #mayRecomputePath} 의 기억을 버린다). */
+    public void pathsChanged() { pathReach.changed(); }
+
+    /**
+     * pos 의 충돌 모양이 바뀌면 길을 다시 찾을 몹이 있을 수 있는가. 거짓이면 {@link #mobs} 를 훑어도 shouldRecomputePath 가 모두 거짓이다.
+     * 한꺼번에 많은 칸을 바꾸는 동안(몹은 가만히 있다)에는 칸마다 모든 몹을 훑지 않고 진행 중인 길의 범위만 본다.
+     */
+    public boolean mayRecomputePath(org.domi.furnace.server.block.Pos pos) { return pathReach.mayReach(mobs.values(), pos); }
 
     /** 청크 열(cx, cz)의 구역 minSy..maxSy 에 든 엔티티를 훑는다(지워진 것 포함 — 부른 쪽이 거른다). 목록을 복사하지 않는다. */
     public void forEachInColumn(int cx, int cz, int minSy, int maxSy, Consumer<Entity> out) {
@@ -629,6 +646,23 @@ public final class EntityStore {
                     if (hit != null) for (Entity ent : hit) out.accept(ent);
                 }
             }
+        }
+    }
+
+    /**
+     * {@link #forEachIn(AABB, Consumer)} 과 같은 엔티티를 순서 없이 훑는다. 상자가 커서 볼 구역이 엔티티보다 많으면 엔티티를 훑는다
+     * (명령이 distance=..100000 처럼 아무 크기나 준다).
+     */
+    public void forEachInAnySize(AABB box, Consumer<Entity> out) {
+        double x0 = Math.floor((box.minX() - 2.0) / 16), y0 = Math.floor((box.minY() - 4.0) / 16), z0 = Math.floor((box.minZ() - 2.0) / 16);
+        double x1 = Math.floor((box.maxX() + 2.0) / 16), y1 = Math.floor(box.maxY() / 16), z1 = Math.floor((box.maxZ() + 2.0) / 16);
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) <= byId.size()) {
+            forEachIn(box, out);
+            return;
+        }
+        for (Entity e : byId.values()) {
+            int sx = Entity.floor(e.x()) >> 4, sy = Entity.floor(e.y()) >> 4, sz = Entity.floor(e.z()) >> 4;
+            if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1 && sz >= z0 && sz <= z1 && e.boundingBox().intersects(box)) out.accept(e);
         }
     }
 
@@ -744,6 +778,7 @@ public final class EntityStore {
         other.byId.clear();
         other.byUuid.clear();
         other.mobs.clear();
+        other.pathReach.changed();
         other.sections.clear();
         other.bySection.clear();
     }

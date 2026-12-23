@@ -64,7 +64,7 @@ class ServerPlayer {
         // Paper placeNewPlayer 는 늘 새 처리기를 단다(플러그인이 미리 단 것은 갈아 끼운다)
         connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
         transferCookieConnection = connection;
-        var placed = org.domi.furnace.api.Furnace.server().internals().lifecycle().place(cp.furnaceHandle());
+        var placed = org.domi.furnace.compat.CompatInternals.get().lifecycle().place(cp.furnaceHandle());
         if (placed.isCompletedExceptionally()) placed.join();   // Paper 처럼 부른 쪽으로 던진다
         // 보통은 여기서 이미 끝났다 — 그 자리에서 해 오류가 부른 쪽에 보이게 한다. 앞 사람을 내보내야 했던 때처럼 늦게 끝나면 뒤에서 한다.
         if (placed.isDone()) {
@@ -173,7 +173,7 @@ class ServerPlayer {
 
     /** Paper: 되살아날 때처럼 체력·허기·효과·불·전투 기록·경험치를 처음으로(PlayerList#respawn 이 부르는 조각). 다른 region 의 스레드에서 부르면 그 플레이어의 다음 차례에 한다. */
     public void reset() {
-        org.domi.furnace.api.Furnace.server().internals().lifecycle().reset(getBukkitEntity().furnaceHandle());
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().reset(getBukkitEntity().furnaceHandle());
     }
 
     /**

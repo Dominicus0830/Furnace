@@ -79,4 +79,84 @@ class IoLanesTest {
         lanes.lane(0, 0).execute(() -> seen.add(2));
         assertEquals(List.of(1, 2), seen);
     }
+
+    /** 청크 읽기는 다른 청크의 밀린 저장을 앞지르고, 그 청크의 저장(도는 중이어도)·기준점은 앞지르지 않는다. */
+    @Test
+    void read_passesOtherSaves_butNotItsOwnChunk() throws Exception {
+        var pool = Executors.newFixedThreadPool(2);
+        IoLanes lanes = new IoLanes(pool, 4);
+        CountDownLatch gate = new CountDownLatch(1);
+        List<String> order = Collections.synchronizedList(new ArrayList<>());
+        lanes.writeLane(0, 0).execute(() -> {   // 도는 중인 저장
+            try { gate.await(); } catch (InterruptedException e) { throw new RuntimeException(e); }
+            order.add("w0");
+        });
+        lanes.writeLane(1, 0).execute(() -> order.add("w1"));
+        lanes.writeLane(2, 0).execute(() -> order.add("w2"));
+        lanes.readLane(0, 0).execute(() -> order.add("r0"));
+        lanes.readLane(2, 0).execute(() -> order.add("r2"));
+        lanes.readLane(3, 0).execute(() -> order.add("r3"));
+        lanes.readLane(4, 0).execute(() -> order.add("r4"));
+        lanes.writeLane(3, 0).execute(() -> order.add("w3"));   // r3 뒤에 넣은 같은 청크 저장
+        gate.countDown();
+        lanes.barrier().get(5, TimeUnit.SECONDS);
+        assertEquals(List.of("w0", "r3", "r4", "w1", "w2", "r0", "r2", "w3"), order);
+        order.clear();
+        lanes.readLane(0, 0).execute(() -> order.add("r0"));   // 저장이 다 끝났으면 센 것도 0 으로 돌아온다
+        lanes.barrier().get(5, TimeUnit.SECONDS);
+        assertEquals(List.of("r0"), order);
+        pool.shutdown();
+    }
+
+    @Test
+    void read_waitsBehindMarkersAndUnknownTasks() throws Exception {
+        var pool = Executors.newFixedThreadPool(2);
+        IoLanes lanes = new IoLanes(pool, 1);
+        CountDownLatch gate = new CountDownLatch(1);
+        List<String> order = Collections.synchronizedList(new ArrayList<>());
+        lanes.writeLane(0, 0).execute(() -> {
+            try { gate.await(); } catch (InterruptedException e) { throw new RuntimeException(e); }
+            order.add("w0");
+        });
+        lanes.markers(i -> () -> order.add("marker"));
+        lanes.readLane(5, 5).execute(() -> order.add("r5"));
+        gate.countDown();
+        lanes.barrier().get(5, TimeUnit.SECONDS);
+        assertEquals(List.of("w0", "marker", "r5"), order);
+        pool.shutdown();
+    }
+
+    /** 여러 스레드가 섞어 넣어도, 청크마다 읽기는 자기보다 먼저 넣은 저장을 모두 본다. */
+    @Test
+    void read_alwaysSeesEarlierSavesOfItsChunk() throws Exception {
+        var pool = Executors.newFixedThreadPool(4);
+        IoLanes lanes = new IoLanes(pool, 2);
+        int chunks = 64;
+        var disk = new java.util.concurrent.atomic.AtomicIntegerArray(chunks);
+        var stale = new java.util.concurrent.atomic.AtomicInteger();
+        Thread[] ts = new Thread[4];
+        for (int n = 0; n < ts.length; n++) {
+            int from = n * chunks / ts.length, to = (n + 1) * chunks / ts.length;
+            long seed = n;
+            ts[n] = new Thread(() -> {
+                java.util.Random r = new java.util.Random(seed);
+                int[] last = new int[chunks];
+                for (int i = 0; i < 20_000; i++) {
+                    int c = r.nextInt(from, to), v = i + 1;
+                    if (r.nextInt(3) > 0) {
+                        last[c] = v;
+                        lanes.writeLane(c, 0).execute(() -> disk.set(c, v));
+                    } else {
+                        int want = last[c];
+                        lanes.readLane(c, 0).execute(() -> { if (disk.get(c) != want) stale.incrementAndGet(); });
+                    }
+                }
+            });
+            ts[n].start();
+        }
+        for (Thread t : ts) t.join();
+        lanes.barrier().get(30, TimeUnit.SECONDS);
+        assertEquals(0, stale.get());
+        pool.shutdown();
+    }
 }

@@ -3,6 +3,7 @@ package org.domi.furnace.compat.nms;
 import net.minecraft.server.MinecraftServer;
 import org.bukkit.craftbukkit.CraftServer;
 import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 필드 리다이렉트 대상(명세 {@code =>} 줄 — 서버 영역): {@code MinecraftServer} 의 설정성 필드를 서버 값으로 보여 준다.
@@ -29,7 +30,7 @@ public final class NmsServerState {
     /** {@code MinecraftServer.localIp}: {@code server-ip}(바닐라 {@code DedicatedServerProperties#serverIp}, 기본 빈 글). */
     public static String localIp(MinecraftServer self) {
         var set = localIp;
-        return set != null ? set.orElse(null) : Internals.get().serverProperties().getProperty("server-ip", "");
+        return set != null ? set.orElse(null) : CompatInternals.get().serverProperties().getProperty("server-ip", "");
     }
 
     public static void localIp(MinecraftServer self, String value) { localIp = java.util.Optional.ofNullable(value); }
@@ -37,27 +38,27 @@ public final class NmsServerState {
     /** {@code MinecraftServer.port}: 서버가 듣는 포트(바닐라 전용 서버는 시작 때 설정 값으로 맞춘다). */
     public static int port(MinecraftServer self) {
         Integer set = port;
-        return set != null ? set : Internals.get().serverSettings().port();
+        return set != null ? set : CompatInternals.get().serverSettings().port();
     }
 
     public static void port(MinecraftServer self, int value) { port = value; }
 
     /** {@code MinecraftServer.keyPair}: 로그인 암호화에 쓰는 서버 열쇠 쌍. 바꾸면 그 뒤에 시작하는 로그인부터 쓴다. */
-    public static java.security.KeyPair keyPair(MinecraftServer self) { return Internals.get().loginKeyPair(); }
+    public static java.security.KeyPair keyPair(MinecraftServer self) { return CompatInternals.get().loginKeyPair(); }
 
-    public static void keyPair(MinecraftServer self, java.security.KeyPair value) { Internals.get().setLoginKeyPair(value); }
+    public static void keyPair(MinecraftServer self, java.security.KeyPair value) { CompatInternals.get().setLoginKeyPair(value); }
 
     /** {@code MinecraftServer.onlineMode}: 정품 확인(server.properties online-mode). 바꾸면 그 뒤에 시작하는 로그인부터 쓴다. */
     public static boolean onlineMode(MinecraftServer self) { return org.domi.furnace.compat.paper.Compat.furnace().onlineMode(); }
 
-    public static void onlineMode(MinecraftServer self, boolean value) { Internals.get().setOnlineMode(value); }
+    public static void onlineMode(MinecraftServer self, boolean value) { CompatInternals.get().setOnlineMode(value); }
 
     /** {@code MinecraftServer.preventProxyConnections}: {@code prevent-proxy-connections}(기본 false). */
     public static boolean preventProxyConnections(MinecraftServer self) {
-        return Internals.get().preventProxyConnections();
+        return CompatInternals.get().preventProxyConnections();
     }
 
-    public static void preventProxyConnections(MinecraftServer self, boolean value) { Internals.get().setPreventProxyConnections(value); }
+    public static void preventProxyConnections(MinecraftServer self, boolean value) { CompatInternals.get().setPreventProxyConnections(value); }
 
     private static volatile net.minecraft.server.Services services;
 
@@ -111,14 +112,14 @@ public final class NmsServerState {
     /** {@code MinecraftServer.allowFlight}: {@code allow-flight}(바닐라 {@code DedicatedServerProperties#allowFlight}). */
     public static boolean allowFlight(MinecraftServer self) { return CraftServer.INSTANCE.getAllowFlight(); }
 
-    public static void allowFlight(MinecraftServer self, boolean value) { Internals.get().setAllowFlight(value); }
+    public static void allowFlight(MinecraftServer self, boolean value) { CompatInternals.get().setAllowFlight(value); }
 
     /** {@code MinecraftServer.pvp}: {@code pvp}(기본 true). */
     public static boolean pvp(MinecraftServer self) {
-        return Internals.get().pvpSetting();
+        return CompatInternals.get().pvpSetting();
     }
 
-    public static void pvp(MinecraftServer self, boolean value) { Internals.get().setPvpSetting(value); }
+    public static void pvp(MinecraftServer self, boolean value) { CompatInternals.get().setPvpSetting(value); }
 
     /** {@code PlayerList.viewDistance}: 서버 시야 거리(Furnace 서버의 현재 값). */
     public static int viewDistance(net.minecraft.server.players.PlayerList self) { return CraftServer.INSTANCE.getViewDistance(); }
@@ -159,13 +160,13 @@ public final class NmsServerState {
     private static final Object STOP_LOCK = new Object();
 
     /** {@code MinecraftServer.serverThread}: 서버 틱을 도는 스레드(Furnace 전역 틱 스레드). */
-    public static Thread serverThread(MinecraftServer self) { return Internals.get().serverThread(); }
+    public static Thread serverThread(MinecraftServer self) { return CompatInternals.get().serverThread(); }
 
     /** {@code MinecraftServer.nextTickTimeNanos}: 다음 서버 틱 마감({@code System.nanoTime} 기준). */
-    public static long nextTickTimeNanos(MinecraftServer self) { return Internals.get().nextTickNanos(); }
+    public static long nextTickTimeNanos(MinecraftServer self) { return CompatInternals.get().nextTickNanos(); }
 
     /** Paper {@code MinecraftServer.lastTick}: 마지막 서버 틱이 시작한 시각({@code System.nanoTime}). */
-    public static long lastTick(MinecraftServer self) { return Internals.get().lastTickStartNanos(); }
+    public static long lastTick(MinecraftServer self) { return CompatInternals.get().lastTickStartNanos(); }
 
     /** {@code MinecraftServer.fixerUpper}: {@code DataFixers.getDataFixer()} 와 같은 객체. */
     public static com.mojang.datafixers.DataFixer fixerUpper(MinecraftServer self) { return net.minecraft.util.datafix.DataFixers.getDataFixer(); }

@@ -1,4 +1,4 @@
-// 구역 표: 넣기·빼기·다시 넣기를 섞어도 HashMap 과 같은 답을 주고, 쓰는 동안 잠금 없이 읽어도 남아 있는 구역을 놓치지 않는다.
+// long 키 표: 넣기·빼기·다시 넣기를 섞어도 HashMap 과 같은 답을 주고, 쓰는 동안 잠금 없이 읽어도 남아 있는 구역을 놓치지 않는다.
 package org.domi.furnace.server.world;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -12,13 +12,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 
-class SectionTableTest {
+class LongTableTest {
 
     private static Regionizer.Section section(long key) { return new Regionizer.Section(key, null); }
 
     @Test
     void matchesHashMap() {
-        SectionTable t = new SectionTable();
+        LongTable<Regionizer.Section> t = new LongTable<>();
         Map<Long, Regionizer.Section> want = new HashMap<>();
         Random r = new Random(7);
         for (int step = 0; step < 200_000; step++) {
@@ -43,8 +43,42 @@ class SectionTableTest {
     }
 
     @Test
+    void conditionalAndBulkOperationsMatchConcurrentHashMap() {
+        LongTable<Long> t = new LongTable<>();
+        var want = new java.util.concurrent.ConcurrentHashMap<Long, Long>();
+        Random r = new Random(5);
+        for (int step = 0; step < 100_000; step++) {
+            long key = Regionizer.chunkKey(r.nextInt(-9, 9), r.nextInt(-9, 9)), v = 1000 + r.nextInt(4);
+            switch (r.nextInt(6)) {
+                case 0 -> assertEquals(want.put(key, v), t.put(key, v));
+                case 1 -> assertEquals(want.remove(key), t.remove(key));
+                case 2 -> assertEquals(want.remove(key, v), t.remove(key, Long.valueOf(v)));
+                case 3 -> assertEquals(want.merge(key, v, Math::max), t.merge(key, v, Math::max));
+                case 4 -> {
+                    want.computeIfPresent(key, (k, x) -> x <= 1000 ? null : x - 1);
+                    t.computeIfPresent(key, x -> x <= 1000 ? null : x - 1);
+                }
+                default -> {
+                    if (r.nextInt(500) != 0) break;
+                    want.values().removeIf(x -> x == v);
+                    t.removeIf(x -> x == v);
+                }
+            }
+            if (r.nextInt(20_000) == 0) {
+                want.clear();
+                t.clear();
+            }
+            assertEquals(want.get(key), t.get(key));
+            assertEquals(want.size(), t.size());
+        }
+        long[] keys = t.keys();
+        java.util.Arrays.sort(keys);
+        assertArrayEquals(want.keySet().stream().mapToLong(Long::longValue).sorted().toArray(), keys);
+    }
+
+    @Test
     void farthestCoordinates() {
-        SectionTable t = new SectionTable();
+        LongTable<Regionizer.Section> t = new LongTable<>();
         int far = Integer.MIN_VALUE >> 4 >> 1;   // 블록 좌표 끝의 청크를 가장 작은 구역으로 나눈 것
         for (int x : new int[] {far, -1, 0, -far - 1}) for (int z : new int[] {far, -1, 0, -far - 1}) {
             long key = Regionizer.chunkKey(x, z);
@@ -58,7 +92,7 @@ class SectionTableTest {
 
     @Test
     void readersNeverMissKeptSections() throws Exception {
-        SectionTable t = new SectionTable();
+        LongTable<Regionizer.Section> t = new LongTable<>();
         for (int i = 0; i < 40; i++) t.put(Regionizer.chunkKey(i, -i), section(Regionizer.chunkKey(i, -i)));
         AtomicBoolean stop = new AtomicBoolean();
         AtomicLong bad = new AtomicLong();
