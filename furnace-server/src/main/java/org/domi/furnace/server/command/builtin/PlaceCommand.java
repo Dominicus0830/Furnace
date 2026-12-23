@@ -374,7 +374,7 @@ public final class PlaceCommand {
     private static final class Resources {
         static boolean has(String path, ResourceId id) {
             if (!"minecraft".equals(id.namespace())) return false;
-            try (InputStream in = PlaceCommand.class.getClassLoader().getResourceAsStream(path)) {
+            try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(path)) {
                 return in != null;
             } catch (IOException e) {
                 return false;
@@ -403,7 +403,7 @@ public final class PlaceCommand {
         return LISTINGS.computeIfAbsent(dir + "|" + ext, k -> {
             TreeSet<String> out = new TreeSet<>();
             try {
-                URL url = PlaceCommand.class.getClassLoader().getResource(dir);
+                URL url = org.domi.furnace.server.data.BuiltinResources.url(dir);
                 if (url == null) return List.of();
                 URI uri = url.toURI();
                 if ("jar".equals(uri.getScheme())) {

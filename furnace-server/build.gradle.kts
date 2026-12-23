@@ -470,6 +470,13 @@ val bundledLibrariesJar = tasks.register<Jar>("bundledLibrariesJar") {
     destinationDirectory = layout.buildDirectory.dir("bundled-libraries")
     into("META-INF/furnace/libraries") { from(bundledLibraries) }
     into("META-INF/furnace/libraries") { from(rootProject.file("NOTICE")); from(rootProject.file("licenses/LICENSE-APACHE-2.0.txt")) }
+    // Furnace(GPL-3.0)·furnace-api(MIT)·제3자 라이선스 전문. 의존 jar 의 같은 이름 파일은 하나만 남으므로 여기 따로 싣는다.
+    into("META-INF/furnace/licenses") {
+        from(rootProject.file("LICENSE"))
+        from(rootProject.file("furnace-api/LICENSE")) { rename { "LICENSE-furnace-api-MIT" } }
+        from(rootProject.file("NOTICE"))
+        from(rootProject.file("licenses"))
+    }
 }
 // 같은 이유로 Bukkit·Paper 호환 계층도 jar 하나(META-INF/furnace/compat/ 색인 + jar 그대로)로 lib/ 에 넣는다 — 없으면 start.sh/start.bat 실행에서
 // 호환 어댑터가 클래스패스에 없어 Bukkit 플러그인이 안 올라간다(2026-11-12 결정: 폴더에 넣으면 바로 작동). 클래스를 풀지 않으므로 서버 로더는 호환 클래스를 보지 않고,
@@ -505,7 +512,13 @@ val fatJar = tasks.register<Jar>("fatJar") {
         attributes["Git-Commit"] = rootProject.extra["furnaceGitCommit"] as String
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    from(sourceSets.main.get().output)
+    // Mojang 서버 jar 에 있는 파일과 같은 자원은 싣지 않는다 — 첫 기동 때 받은 jar 에서 읽는다(BuiltinResources.vanillaPath 와 짝).
+    // 폴더 항목까지 빠져야 한다(빈 폴더가 남으면 그것이 바닐라 폴더보다 먼저 잡힌다).
+    from(sourceSets.main.get().output) {
+        exclude("lang/en_us.json", "lang")
+        for (dir in listOf("structure", "tags", "worldgen", "noise", "density_function", "noise_settings", "configured_carver"))
+            exclude("worldgen/*/$dir/**")
+    }
     from({
         configurations.runtimeClasspath.get().filter { it.name.endsWith(".jar") }.map { zipTree(it) }
     })
@@ -514,6 +527,13 @@ val fatJar = tasks.register<Jar>("fatJar") {
     into("META-INF/furnace/libraries") { from(bundledLibraries) }
     // 실린 라이브러리의 라이선스 고지(Apache 2.0) — 저장소 최상위 NOTICE·LICENSE-APACHE-2.0 과 같은 파일
     into("META-INF/furnace/libraries") { from(rootProject.file("NOTICE")); from(rootProject.file("licenses/LICENSE-APACHE-2.0.txt")) }
+    // Furnace(GPL-3.0)·furnace-api(MIT)·제3자 라이선스 전문. 의존 jar 의 같은 이름 파일은 하나만 남으므로 여기 따로 싣는다.
+    into("META-INF/furnace/licenses") {
+        from(rootProject.file("LICENSE"))
+        from(rootProject.file("furnace-api/LICENSE")) { rename { "LICENSE-furnace-api-MIT" } }
+        from(rootProject.file("NOTICE"))
+        from(rootProject.file("licenses"))
+    }
     inputs.file(serverLibrariesSource)
     // 서명 파일이 남으면 합친 jar 가 SecurityException 으로 실행되지 않는다
     exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/MANIFEST.MF", "module-info.class")

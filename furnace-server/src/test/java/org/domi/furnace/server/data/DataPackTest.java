@@ -150,7 +150,7 @@ class DataPackTest {
             Path root = VanillaData.ensure(tmp);
             assertTrue(Files.isRegularFile(root.resolve("data/minecraft/recipe/stone.json")));
             assertTrue(Files.isRegularFile(root.resolve("data/minecraft/datapacks/bundle/pack.mcmeta")));
-            assertEquals(VanillaData.SERVER_JAR_SHA1, Files.readString(root.resolve(".complete")).trim());
+            assertEquals(VanillaData.MARKER, Files.readString(root.resolve(".complete")).trim());
             long t = System.nanoTime();
             assertEquals(root, VanillaData.ensure(tmp));   // 두 번째는 바로 돌아온다
             assertTrue(System.nanoTime() - t < 2_000_000_000L);

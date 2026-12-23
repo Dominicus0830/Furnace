@@ -137,7 +137,7 @@ public final class OverworldCarvers {
     }
 
     private static JsonObject loadJson(Gson gson, String path) {
-        try (var in = OverworldCarvers.class.getClassLoader().getResourceAsStream(path)) {
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream(path)) {
             if (in == null) throw new IllegalStateException("Resource not found: " + path);
             return gson.fromJson(new InputStreamReader(in), JsonObject.class);
         } catch (Exception e) {
