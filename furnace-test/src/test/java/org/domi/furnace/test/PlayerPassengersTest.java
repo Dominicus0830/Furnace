@@ -187,6 +187,7 @@ class PlayerPassengersTest {
 
         Region old = on(base, r -> r);
         assertTrue(finish(base.player().teleport(far, "PLUGIN", Entity.TP_RETAIN_PASSENGERS)));
+        arrived(b, x0 + 3000);
         server.tick(5);
         assertEquals(x0 + 3000, b.x(), 1e-6);
         assertSame(b, p.vehicle());
@@ -227,6 +228,7 @@ class PlayerPassengersTest {
         log.clear();
         mode[0] = "retain";
         assertTrue(check(base, r -> base.player().teleportNow(near)));
+        arrived(b, x + 2);
         server.tick(2);
         assertEquals(List.of("blocked true minecraft:overworld", "teleport"), log);
         assertEquals(x + 2, b.x(), 1e-6);
@@ -235,6 +237,7 @@ class PlayerPassengersTest {
         log.clear();
         mode[0] = "eject";
         assertTrue(check(base, r -> base.player().teleportNow(new Location("minecraft:overworld", x, b.y(), b.z(), 0f, 0f))));
+        arrived(b, x);
         server.tick(2);
         assertEquals("blocked true minecraft:overworld", log.get(0));
         assertTrue(log.contains("teleport"));
@@ -262,6 +265,7 @@ class PlayerPassengersTest {
                 moves.add(vehicles[i].player().teleport(new Location("minecraft:overworld", xs[(i + round) % 2], y, z, 0f, 0f), "PLUGIN", Entity.TP_RETAIN_PASSENGERS));
             }
             for (var m : moves) assertTrue(finish(m));
+            for (int i = 0; i < 2; i++) arrived(nms(vehicles[i]), xs[(i + round) % 2]);
             server.tick(2);
             for (int i = 0; i < 2; i++) {
                 Player v = nms(vehicles[i]);
@@ -283,6 +287,7 @@ class PlayerPassengersTest {
         TestPlayer rider = join("Rider");
         Player b = nms(base), p = nms(rider);
         assertTrue(finish(rider.player().teleport(new Location("minecraft:overworld", b.x() + 3000, b.y(), b.z(), 0f, 0f))));
+        arrived(p, b.x() + 3000);
         server.tick(5);
         assertNotSame(on(base, r -> r), on(rider, r -> r));
         var w = server.internals().world();
@@ -342,6 +347,14 @@ class PlayerPassengersTest {
         assertFalse(pig.isRemoved());
         second.sync();
         assertTrue(second.isConnected());
+    }
+
+    /**
+     * 같은 월드 텔레포트의 결과는 받아들였다는 뜻이고, 위치는 연결 스레드가 보정 패킷을 보낸 다음 틱에 바뀐다. 틱을 직접 돌리는 시험에서는
+     * 연결 스레드가 늦으면 정해진 틱 수가 먼저 지나가므로 도착을 기다린다.
+     */
+    private void arrived(Player p, double x) {
+        server.tickUntil(() -> Math.abs(p.x() - x) < 1e-6, p.name() + " at x=" + x);
     }
 
     private <T> T finish(java.util.concurrent.CompletableFuture<T> f) {
