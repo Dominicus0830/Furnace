@@ -395,7 +395,10 @@ public abstract non-sealed class Entity implements Rider {
     public float getViewYRot(float partialTick) { return partialTick == 1.0F ? yRot : yRotO + partialTick * (yRot - yRotO); }
 
     /** calculateViewVector(xRot, yRot). */
-    public final Vec3 calculateViewVector(float xRot, float yRot) {
+    public final Vec3 calculateViewVector(float xRot, float yRot) { return rotationVector(xRot, yRot); }
+
+    /** 바닐라 Entity.calculateViewVector — 서버 플레이어(Entity 가 아니다)도 같은 식을 쓴다. */
+    public static Vec3 rotationVector(float xRot, float yRot) {
         float f = xRot * (float) (Math.PI / 180.0), g = -yRot * (float) (Math.PI / 180.0);
         float h = org.domi.furnace.server.block.Dir.cos(g), i = org.domi.furnace.server.block.Dir.sin(g);
         float j = org.domi.furnace.server.block.Dir.cos(f), k = org.domi.furnace.server.block.Dir.sin(f);

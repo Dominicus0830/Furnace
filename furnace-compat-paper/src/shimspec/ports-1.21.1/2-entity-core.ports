@@ -2,10 +2,10 @@
 # 이식 줄 — 엔티티 영역(첫 판: 받는 쪽 kind=entity, check=entity). 형식: src/shimspec/ports-<판>/README.md
 # 근거(2026-12-04): 바닐라·Paper 1.21.1 javap 와 서버 메서드 몸통을 줄마다 견줬다 — isDeadOrDying(health<=0), hasRestriction(restrictRadius != -1), setAggressive(몹 깃발 4).
 class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
-  isDeadOrDying()Z -> isDeadOrDying check=entity
-  isSleeping()Z -> isSleeping check=entity
-  canBeSeenAsEnemy()Z -> canBeSeenAsEnemy check=entity
-  getAgeScale()F -> getAgeScale check=entity
+  isDeadOrDying()Z -> isDeadOrDying check=entity players
+  isSleeping()Z -> isSleeping check=entity players
+  canBeSeenAsEnemy()Z -> canBeSeenAsEnemy check=entity players
+  getAgeScale()F -> getAgeScale check=entity players
 class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   hasRestriction()Z -> hasRestriction check=entity
   clearRestriction()V -> clearRestriction check=entity
@@ -20,8 +20,8 @@ class net.minecraft.world.entity.Mob = entity.Mob kind=entity
 #   ZombieVillager.getVoicePitch·Rabbit.setJumping(Rabbit 은 getSoundVolume 1.0)·Slime.getJumpDelay(MagmaCube ×4 는 가상 호출로)·Zombie.randomizeReinforcementsChance(ZombifiedPiglin 0 도 가상 호출로)·
 #   EnderMan.teleport(첫 소리 자리를 바닐라처럼 옮긴 뒤 xo 로 고침).
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
-  playSwimSound(F)V -> playSwimSound check=entity
-  playEntityOnFireExtinguishedSound()V -> playEntityOnFireExtinguishedSound check=entity
+  playSwimSound(F)V -> playSwimSound check=entity players
+  playEntityOnFireExtinguishedSound()V -> playEntityOnFireExtinguishedSound check=entity players
 class net.minecraft.world.entity.AgeableMob = entity.AgeableMob kind=entity
   setBaby(Z)V -> setBaby check=entity
   ageUp(IZ)V -> ageUp check=entity
@@ -212,10 +212,10 @@ class net.minecraft.world.entity.vehicle.AbstractMinecart = entity.AbstractMinec
 #   견줬으나 뺀 것: Entity.getDimensionChangingDelay·setPortalCooldown()(Paper 는 첫 승객 플레이어 값 재귀, 서버는 상수 300), Entity.setAirSupply(Paper 는 EntityAirChangeEvent — 이벤트 다리 뒤),
 #   Piglin.canHunt(서버·Paper 모두 protected — 공개 대상만 가능), Parrot.getVoicePitch·MagmaCube.isDealsDamage(protected 사슬), LivingEntity·Mob 나머지(영역 3 몫).
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
-  isInvulnerable()Z -> isInvulnerable check=entity
-  setInvulnerable(Z)V -> setInvulnerable check=entity
-  isOnPortalCooldown()Z -> isOnPortalCooldown check=entity
-  setRemainingFireTicks(I)V -> setRemainingFireTicks check=entity
+  isInvulnerable()Z -> isInvulnerable check=entity players
+  setInvulnerable(Z)V -> setInvulnerable check=entity players
+  isOnPortalCooldown()Z -> isOnPortalCooldown check=entity players
+  setRemainingFireTicks(I)V -> setRemainingFireTicks check=entity players
 class net.minecraft.world.entity.item.ItemEntity = entity.ItemEntity kind=entity
   setNoPickUpDelay()V -> setNoPickUpDelay check=entity
   setPickUpDelay(I)V -> setPickUpDelay check=entity
@@ -236,7 +236,7 @@ class net.minecraft.world.entity.monster.Slime = entity.Slime kind=entity
 # 값 kind 첫 줄(2026-12-05, 설계 docs/roadmap/port-kinds-batch-2026-12-05.md): pos·dir 반환. 바닐라·서버 몸통 — getOnPos() = getOnPos(1.0E-5F),
 #   getMotionDirection = flipped ? 방향.반대.시계 : 방향.시계(방향 = fromYRot(yRot)), getRestrictCenter = restrictCenter 필드(처음 값 ZERO 같음).
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
-  getOnPos()Lnet/minecraft/core/BlockPos; -> getOnPos check=entity
+  getOnPos()Lnet/minecraft/core/BlockPos; -> getOnPos check=entity players
 class net.minecraft.world.entity.vehicle.AbstractMinecart = entity.AbstractMinecart kind=entity
   getMotionDirection()Lnet/minecraft/core/Direction; -> getMotionDirection check=entity
 class net.minecraft.world.entity.Mob = entity.Mob kind=entity
@@ -343,27 +343,27 @@ class net.minecraft.world.entity.AreaEffectCloud = entity.AreaEffectCloud kind=e
   setRadiusPerTick(F)V -> setRadiusPerTick check=entity
   setWaitTime(I)V -> setWaitTime check=entity
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
-  getRemainingFireTicks()I -> remainingFireTicks check=entity
-  hasGlowingTag()Z -> hasGlowingTag check=entity
-  setIsInPowderSnow(Z)V -> setIsInPowderSnow check=entity
-  clearFire()V -> clearFire check=entity
-  hasControllingPassenger()Z -> hasControllingPassenger check=entity
-  igniteForTicks(I)V -> igniteForTicks check=entity
-  setShiftKeyDown(Z)V -> setShiftKeyDown check=entity
-  setSprinting(Z)V -> setSprinting check=entity
-  fireImmune()Z -> fireImmune check=entity
+  getRemainingFireTicks()I -> remainingFireTicks check=entity players
+  hasGlowingTag()Z -> hasGlowingTag check=entity players
+  setIsInPowderSnow(Z)V -> setIsInPowderSnow check=entity players
+  clearFire()V -> clearFire check=entity players
+  hasControllingPassenger()Z -> hasControllingPassenger check=entity players
+  igniteForTicks(I)V -> igniteForTicks check=entity players
+  setShiftKeyDown(Z)V -> setShiftKeyDown check=entity players
+  setSprinting(Z)V -> setSprinting check=entity players
+  fireImmune()Z -> fireImmune check=entity players
 class net.minecraft.world.entity.ExperienceOrb = entity.ExperienceOrb kind=entity
   getValue()I -> value check=entity
 class net.minecraft.world.entity.LightningBolt = entity.LightningBolt kind=entity
   getBlocksSetOnFire()I -> blocksSetOnFire check=entity
   setVisualOnly(Z)V -> setVisualOnly check=entity
 class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
-  getNoActionTime()I -> getNoActionTime check=entity
-  setNoActionTime(I)V -> setNoActionTime check=entity
-  getSpeed()F -> getSpeed check=entity
-  setDiscardFriction(Z)V -> setDiscardFriction check=entity
-  skipDropExperience()V -> skipDropExperience check=entity
-  wasExperienceConsumed()Z -> wasExperienceConsumed check=entity
+  getNoActionTime()I -> getNoActionTime check=entity players
+  setNoActionTime(I)V -> setNoActionTime check=entity players
+  getSpeed()F -> getSpeed check=entity players
+  setDiscardFriction(Z)V -> setDiscardFriction check=entity players
+  skipDropExperience()V -> skipDropExperience check=entity players
+  wasExperienceConsumed()Z -> wasExperienceConsumed check=entity players
 class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   getRestrictRadius()F -> getRestrictRadius check=entity
   canBeLeashed()Z -> canBeLeashed check=entity
@@ -436,17 +436,17 @@ class net.minecraft.world.entity.animal.TropicalFish = entity.TropicalFish kind=
 class net.minecraft.world.entity.vehicle.Boat = entity.Boat kind=entity
   isUnderWater()Z -> isUnderWater check=entity
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
-  isFreezing()Z -> isFreezing check=entity
-  isInBubbleColumn()Z -> isInBubbleColumn check=entity
-  isInWaterOrRain()Z -> isInWaterOrRain check=entity
-  isInWaterRainOrBubble()Z -> isInWaterRainOrBubble check=entity
-  isInWaterOrBubble()Z -> isInWaterOrBubble check=entity
-  setPortalCooldown()V -> setPortalCooldown check=entity
+  isFreezing()Z -> isFreezing check=entity players
+  isInBubbleColumn()Z -> isInBubbleColumn check=entity players
+  isInWaterOrRain()Z -> isInWaterOrRain check=entity players
+  isInWaterRainOrBubble()Z -> isInWaterRainOrBubble check=entity players
+  isInWaterOrBubble()Z -> isInWaterOrBubble check=entity players
+  setPortalCooldown()V -> setPortalCooldown check=entity players
 # 10차(12-05): 읽기 줄 + 서버가 같은 일을 하는 메서드가 없던 것을 바닐라 식으로 채움(LivingEntity.getAbsorptionAmount·getArmorValue, ItemEntity.hasPickUpDelay — Paper 바이트코드 확인).
 #   Armadillo·Villager·Entity 읽기 줄은 Paper 와 같음을 javap 로 확인. 뺀 것: Entity.isPushable(Paper 는 isCollidable(false) — 서버 몸통 다름), Villager.shouldRestock(재설정 부작용 몸통 따로 확인).
 class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
-  getAbsorptionAmount()F -> getAbsorptionAmount check=entity
-  getArmorValue()I -> getArmorValue check=entity
+  getAbsorptionAmount()F -> getAbsorptionAmount check=entity players
+  getArmorValue()I -> getArmorValue check=entity players
 class net.minecraft.world.entity.item.ItemEntity = entity.ItemEntity kind=entity
   hasPickUpDelay()Z -> hasPickUpDelay check=entity
 class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity
@@ -455,27 +455,27 @@ class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo k
 class net.minecraft.world.entity.npc.Villager = entity.Villager kind=entity
   wantsToSpawnGolem(J)Z -> wantsToSpawnGolem check=entity
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
-  isInWater()Z -> isInWater check=entity
+  isInWater()Z -> isInWater check=entity players
 # 11차(12-05): 서버에 같은 일을 하는 메서드가 없던 Entity 접근자를 Paper 바이트코드 그대로 채워(getX/Y/Z(scale)·getRandomX/Y/Z·canBeHitByProjectile·distanceToSqr·getFluidJumpThreshold·getGravity·isDescending·isDiscrete·isInLiquid·isUnderWater·showVehicleHealth·shouldShowName, LivingEntity.getDefaultGravity) 줄로 잇고,
 #   이미 있던 읽기(hasCustomName·isVehicle·isCurrentlyGlowing·Mob.isPersistenceRequired·setPersistenceRequired·setXxa/Yya/Zza·Bee.hasSavedFlowerPos)도 잇는다.
 #   뺀 것: Entity.isEffectiveAi(서버 LivingEntity·Mob 가 protected 로 따로 정의), Entity.isInWall·shouldBeSaved(충돌 도우미·청크 시스템 의존), isVisuallyCrawling(isVisuallySwimming 없음).
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
-  canBeHitByProjectile()Z -> canBeHitByProjectile check=entity
+  canBeHitByProjectile()Z -> canBeHitByProjectile check=entity players
   distanceToSqr(DDD)D -> distanceToSqr check=entity
-  getFluidJumpThreshold()D -> getFluidJumpThreshold check=entity
-  getGravity()D -> getGravity check=entity
-  getRandomX(D)D -> getRandomX check=entity
-  getRandomY()D -> getRandomY check=entity
-  getRandomZ(D)D -> getRandomZ check=entity
-  isDescending()Z -> isDescending check=entity
-  isDiscrete()Z -> isDiscrete check=entity
-  isInLiquid()Z -> isInLiquid check=entity
-  isUnderWater()Z -> isUnderWater check=entity
-  showVehicleHealth()Z -> showVehicleHealth check=entity
-  shouldShowName()Z -> shouldShowName check=entity
-  hasCustomName()Z -> hasCustomName check=entity
-  isVehicle()Z -> isVehicle check=entity
-  isCurrentlyGlowing()Z -> isCurrentlyGlowing check=entity
+  getFluidJumpThreshold()D -> getFluidJumpThreshold check=entity players
+  getGravity()D -> getGravity check=entity players
+  getRandomX(D)D -> getRandomX check=entity players
+  getRandomY()D -> getRandomY check=entity players
+  getRandomZ(D)D -> getRandomZ check=entity players
+  isDescending()Z -> isDescending check=entity players
+  isDiscrete()Z -> isDiscrete check=entity players
+  isInLiquid()Z -> isInLiquid check=entity players
+  isUnderWater()Z -> isUnderWater check=entity players
+  showVehicleHealth()Z -> showVehicleHealth check=entity players
+  shouldShowName()Z -> shouldShowName check=entity players
+  hasCustomName()Z -> hasCustomName check=entity players
+  isVehicle()Z -> isVehicle check=entity players
+  isCurrentlyGlowing()Z -> isCurrentlyGlowing check=entity players
 class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   isPersistenceRequired()Z -> isPersistenceRequired check=entity
   setPersistenceRequired()V -> setPersistenceRequired check=entity
@@ -485,21 +485,21 @@ class net.minecraft.world.entity.Mob = entity.Mob kind=entity
 class net.minecraft.world.entity.animal.Bee = entity.Bee kind=entity
   hasSavedFlowerPos()Z -> hasSavedFlowerPos check=entity
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
-  getEyePosition()Lnet/minecraft/world/phys/Vec3; -> getEyePosition check=entity
-  getEyePosition(F)Lnet/minecraft/world/phys/Vec3; -> getEyePosition check=entity
-  getPosition(F)Lnet/minecraft/world/phys/Vec3; -> getPosition check=entity
-  getViewVector(F)Lnet/minecraft/world/phys/Vec3; -> getViewVector check=entity
+  getEyePosition()Lnet/minecraft/world/phys/Vec3; -> getEyePosition check=entity players
+  getEyePosition(F)Lnet/minecraft/world/phys/Vec3; -> getEyePosition check=entity players
+  getPosition(F)Lnet/minecraft/world/phys/Vec3; -> getPosition check=entity players
+  getViewVector(F)Lnet/minecraft/world/phys/Vec3; -> getViewVector check=entity players
 # K5 엔티티 인자·반환(2026-12-05, 설계 docs/roadmap/port-kinds-batch-2026-12-05.md): 탈것·승객 읽기. 서버가 Rider(엔티티·플레이어)·Entity 로 받고 돌려준다 —
 # 인자 엔티티가 다른 region 이면 빌린다(PortGuards.entityArg), 반환은 api 핸들 → 같은 NMS 껍데기(Peers.entityOf). 카드 차이 없음·약한 차이(상수 이름)만.
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
-  canCollideWith(Lnet/minecraft/world/entity/Entity;)Z -> canCollideWith check=entity
-  canRide(Lnet/minecraft/world/entity/Entity;)Z -> canRide check=entity
-  getControlledVehicle()Lnet/minecraft/world/entity/Entity; -> getControlledVehicle check=entity
-  hasIndirectPassenger(Lnet/minecraft/world/entity/Entity;)Z -> hasIndirectPassenger check=entity
-  isPassengerOfSameVehicle(Lnet/minecraft/world/entity/Entity;)Z -> isPassengerOfSameVehicle check=entity
-  getFirstPassenger()Lnet/minecraft/world/entity/Entity; -> firstPassenger check=entity
-  getRootVehicle()Lnet/minecraft/world/entity/Entity; -> rootVehicle check=entity
-  hasPassenger(Lnet/minecraft/world/entity/Entity;)Z -> hasPassenger check=entity
+  canCollideWith(Lnet/minecraft/world/entity/Entity;)Z -> canCollideWith check=entity players
+  canRide(Lnet/minecraft/world/entity/Entity;)Z -> canRide check=entity players
+  getControlledVehicle()Lnet/minecraft/world/entity/Entity; -> getControlledVehicle check=entity players
+  hasIndirectPassenger(Lnet/minecraft/world/entity/Entity;)Z -> hasIndirectPassenger check=entity players
+  isPassengerOfSameVehicle(Lnet/minecraft/world/entity/Entity;)Z -> isPassengerOfSameVehicle check=entity players
+  getFirstPassenger()Lnet/minecraft/world/entity/Entity; -> firstPassenger check=entity players
+  getRootVehicle()Lnet/minecraft/world/entity/Entity; -> rootVehicle check=entity players
+  hasPassenger(Lnet/minecraft/world/entity/Entity;)Z -> hasPassenger check=entity players
 class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   getControllingPassenger()Lnet/minecraft/world/entity/LivingEntity; -> getControllingPassenger check=entity
 class net.minecraft.world.entity.animal.Pig = entity.Pig kind=entity
@@ -511,14 +511,14 @@ class net.minecraft.world.entity.monster.Strider = entity.Strider kind=entity
 class net.minecraft.world.entity.TamableAnimal = entity.TamableAnimal kind=entity
   isAlliedTo(Lnet/minecraft/world/entity/Entity;)Z -> isAlliedTo check=entity
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
-  getDismountLocationForPassenger(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/phys/Vec3; -> getDismountLocationForPassenger check=entity
+  getDismountLocationForPassenger(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/phys/Vec3; -> getDismountLocationForPassenger check=entity players
 class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
-  getKillCredit()Lnet/minecraft/world/entity/LivingEntity; -> getKillCredit check=entity
+  getKillCredit()Lnet/minecraft/world/entity/LivingEntity; -> getKillCredit check=entity players
   # getLastHurtByMob: 손 shim 이 이미 갖고 있어 줄을 두지 않는다(손 몸통이 스텁을 부르지 않음)
-  getLastHurtMob()Lnet/minecraft/world/entity/LivingEntity; -> getLastHurtMob check=entity
-  setLastHurtByMob(Lnet/minecraft/world/entity/LivingEntity;)V -> setLastHurtByMob check=entity
-  setLastHurtByPlayer(Lnet/minecraft/world/entity/player/Player;)V -> setLastHurtByPlayer check=entity
-  setLastHurtMob(Lnet/minecraft/world/entity/Entity;)V -> setLastHurtMob check=entity
+  getLastHurtMob()Lnet/minecraft/world/entity/LivingEntity; -> getLastHurtMob check=entity players
+  setLastHurtByMob(Lnet/minecraft/world/entity/LivingEntity;)V -> setLastHurtByMob check=entity players
+  setLastHurtByPlayer(Lnet/minecraft/world/entity/player/Player;)V -> setLastHurtByPlayer check=entity players
+  setLastHurtMob(Lnet/minecraft/world/entity/Entity;)V -> setLastHurtMob check=entity players
 class net.minecraft.world.entity.LightningBolt = entity.LightningBolt kind=entity
   setCause(Lnet/minecraft/server/level/ServerPlayer;)V -> setCause check=entity
 class net.minecraft.world.entity.monster.Vex = entity.Vex kind=entity
