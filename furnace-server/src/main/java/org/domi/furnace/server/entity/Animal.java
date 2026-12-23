@@ -33,8 +33,7 @@ public abstract class Animal extends AgeableMob {
     @Override
     public float getWalkTargetValue(Pos pos, ChunkLevel level) {
         if (org.domi.furnace.server.block.Blocks.get().nameOfState(level.getBlockState(pos.below())).equals("minecraft:grass_block")) return 10.0F;
-        float f = level.getMaxLocalRawBrightness(pos) / 15.0F;   // LevelReader.getPathfindingCostFromLightLevels (오버월드 ambientLight 0)
-        return f / (4.0F - 3.0F * f) - 0.5F;
+        return level.getPathfindingCostFromLightLevels(pos);
     }
 
     @Override
