@@ -48,6 +48,6 @@
 
 ## 남긴 것
 
-- `Entity#restoreFrom` 과 하위 넷: Paper 는 옛 객체와 새 객체가 함께 있는 동안 부른다. 여기는 객체가 하나라 같은 자리를 만들 수 없다.
+- `Entity#restoreFrom` 과 하위 넷은 2026-12-23 에 채웠다(`context-notes/2026-12-23-restore-from.md`).
 
 시험: `DimensionShellTest`(`ShimDimensionProbe`), `DimensionArrivalTest`, `MobSoundParityTest`, `MobDeathEffectsTest`, `BukkitDeathDropsTest`.

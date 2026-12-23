@@ -855,6 +855,11 @@ class Entity {
 
     /** 월드에 들어간 직후: 서버 쪽이 이제야 생긴 보기를 잇는다. */
     private void furnaceAttached() {
+        var portal = furnaceRestoredPortal;
+        if (portal != null) {
+            furnaceRestoredPortal = null;
+            furnaceRestorePortal(portal);
+        }
         furnaceDetachedArrays = null;
         org.domi.furnace.compat.nms.NmsLeashes.attached(this);
         if (furnacePaperValue("WitherBoss#bossEvent") instanceof org.domi.furnace.compat.nms.NmsLiveBossEvent bar) bar.attached(this);
@@ -1907,6 +1912,71 @@ class Entity {
     /** 걸개 메서드의 서버 기본 몸통 한 번({@code EntityEdit.DefaultCall}). */
     private Object furnaceDefaultCall(String what, int hook, Object... args) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.DefaultCall(hook, java.util.List.of(args)));
+    }
+
+    /**
+     * Paper {@code Entity#restoreFrom(original)}: original 의 Bukkit 객체가 이 엔티티를 따라오고, original 의 저장 데이터(UUID·PDC 포함, "Dimension" 빼고)를 읽고,
+     * 포털 처리 상태를 옮긴다. 저장 데이터를 먼저 읽는다 — 월드의 엔티티는 UUID 를 바꿀 수 없어 {@link #load} 가 거절하면 아무것도 바뀌지 않는다.
+     */
+    public void restoreFrom(Entity original) { furnaceRestoreBase(original); }
+
+    /** 호환 모듈 전용: {@link #restoreFrom} 의 몸통(하위 종류의 연결 함수가 {@code super.restoreFrom} 대신 부른다). */
+    public final void furnaceRestoreBase(Entity original) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#restoreFrom");
+        net.minecraft.nbt.CompoundTag tag = original.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        tag.remove("Dimension");
+        Object portal = original.furnacePortalEdit("Entity#portalProcess", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal("state", 0));
+        load(tag);
+        furnaceTakeBukkit(original);
+        furnaceRestorePortal((org.domi.furnace.api.internal.ChunkInternals.EntityEdit.PortalState) portal);
+    }
+
+    /** 월드 밖 엔티티에 옮긴 포털 처리 상태 — 넣을 때({@link #furnaceAttached}) 서버 처리기에 싣는다. */
+    private volatile org.domi.furnace.api.internal.ChunkInternals.EntityEdit.PortalState furnaceRestoredPortal;
+
+    private void furnaceRestorePortal(org.domi.furnace.api.internal.ChunkInternals.EntityEdit.PortalState s) {
+        if (detached != null) {
+            furnaceRestoredPortal = s;
+            return;
+        }
+        var op = s == null ? new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal("clear", 0)
+                : new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal("set", 0, s.portal(), s.x(), s.y(), s.z(), s.time(), s.inside());
+        furnacePortalEdit("Entity#portalProcess", op);
+    }
+
+    /**
+     * Paper restoreFrom 의 {@code CraftEntity#setHandle}: 플러그인이 쥔 original 의 Bukkit 객체가 이제 이 엔티티를 가리킨다. original shim 은 옛 서버 엔티티를
+     * 보는 새 Bukkit 객체를 따로 갖는다(Paper 는 옛 객체가 같은 Bukkit 객체를 계속 가리킨다 — 그러면 original 을 지우는 호출이 새 엔티티를 지우게 된다).
+     * 접속한 플레이어의 Bukkit 객체는 접속에 묶여 옮기지 않는다. 옛 엔티티에 이미 예약한 엔티티 스케줄러 작업은 옛 엔티티에 남는다(Paper 는 따라온다).
+     */
+    private void furnaceTakeBukkit(Entity original) {
+        if (original == this || this instanceof net.minecraft.world.entity.player.Player || original instanceof net.minecraft.world.entity.player.Player) return;
+        CraftEntity moved = original.bukkitEntity;
+        if (moved == null) return;
+        Detached from = original.detached, to = detached;
+        // 종류가 다르면 CraftEntity 의 클래스가 맞지 않는다(Paper 도 그 뒤 호출이 ClassCastException 이다) — 옮기지 않는다
+        if (getType() != original.getType()) return;
+        if (from != null) {   // 둘 다 월드 밖이거나, original 만 월드 밖
+            synchronized (from) {
+                from.craft = null;
+                from.handle = null;
+            }
+        } else {
+            CraftEntity kept = org.domi.furnace.compat.paper.Compat.detachedEntity(moved.furnaceHandle());
+            kept.adoptHandle(original);
+            original.bukkitEntity = kept;
+        }
+        if (to != null) {
+            synchronized (to) {
+                if (to.handle == null) to.handle = org.domi.furnace.compat.nms.DetachedEntityHandle.create(to);
+                to.craft = moved;
+                moved.furnaceHandle(to.handle);
+            }
+        } else {
+            org.domi.furnace.compat.paper.Compat.bindEntity(moved, f());
+            bukkitEntity = moved;
+        }
+        moved.furnaceShim(this);
     }
 
     /** 호환 모듈 전용: 이 엔티티가 고른 UUID(아직 월드에 없고 정하지 않았으면 null — 넣을 때 무작위로 정해진다). */
