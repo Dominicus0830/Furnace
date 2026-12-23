@@ -397,7 +397,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, boolean randomizeData) {
         com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
         com.google.common.base.Preconditions.checkArgument(clazz != null, "Entity class cannot be null");
-        SpawnTarget target = spawnTarget(clazz);
+        var target = org.domi.furnace.compat.paper.SpawnTarget.of(this, clazz);
         var before = target.prepare();
         org.domi.furnace.api.entity.Entity e = handle.spawnWithSetupNow(target.type().getKey().toString(), Compat.location(location), reason.name(), randomizeData, made -> {
             org.bukkit.entity.Entity bukkit = Compat.entity(made);
@@ -419,7 +419,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public net.minecraft.world.entity.Entity makeEntity(org.bukkit.Location location, Class<? extends org.bukkit.entity.Entity> clazz) throws IllegalArgumentException {
         com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
         com.google.common.base.Preconditions.checkArgument(clazz != null, "Entity class cannot be null");
-        SpawnTarget target = spawnTarget(clazz);
+        var target = org.domi.furnace.compat.paper.SpawnTarget.of(this, clazz);
         var data = handle.createEntityDataNow(target.type().getKey().toString(), Compat.location(location), true);
         net.minecraft.world.entity.Entity made = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(data), getHandle())
                 .orElseThrow(() -> new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName()));
