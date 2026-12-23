@@ -1031,7 +1031,8 @@ public class PlayerVitals {
 
     public void setLastDamage(LastDamage v) { lastDamage = v; }
 
-    private boolean hurt(DamageType type, float amount, Targetable attacker, Shields.Source shield, Rider causing, Rider direct, double[] pos, Entity eventDirect) {
+    /** 모든 피해 입구가 모이는 곳({@link DrivenVitals} 가 가로챈다). */
+    boolean hurt(DamageType type, float amount, Targetable attacker, Shields.Source shield, Rider causing, Rider direct, double[] pos, Entity eventDirect) {
         lastHurtFresh = false;
         // Paper: 플러그인 EntityDamageEvent 는 무적·사망·화염 저항·피해 쿨다운(invulnerableTime > 10 이고 amount <= lastHurt) 확인 뒤에 낸다.
         // 틱마다 두 번 도는 서버 move 의 불·모닥불이 무적 중에도 이벤트를 두 번 내지 않게(순서 점검 — 이벤트는 잠금 밖).

@@ -56,6 +56,23 @@ public final class ShimPluginNpcProbe {
         public final java.util.concurrent.atomic.AtomicInteger ticks = new java.util.concurrent.atomic.AtomicInteger();
         public final java.util.concurrent.atomic.AtomicInteger aiSteps = new java.util.concurrent.atomic.AtomicInteger();
         public volatile boolean physics;
+        public final java.util.concurrent.atomic.AtomicInteger hurts = new java.util.concurrent.atomic.AtomicInteger();
+        /** hurt 재정의의 흔한 쓰임: 막거나(true), super 로 넘긴다. */
+        public volatile boolean shielded = true;
+
+        public final java.util.concurrent.atomic.AtomicInteger knockbacks = new java.util.concurrent.atomic.AtomicInteger();
+
+        // 손 shim 에는 없고 전체 껍데기(Paper 몸통)에 있는 메서드라 @Override 를 못 단다
+        public void knockback(double strength, double dx, double dz, net.minecraft.world.entity.Entity attacker,
+                              io.papermc.paper.event.entity.EntityKnockbackEvent.Cause cause) {
+            knockbacks.incrementAndGet();   // 넉백을 막는 NPC: super 를 부르지 않는다
+        }
+
+        @Override
+        public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+            hurts.incrementAndGet();
+            return !shielded && super.hurt(source, amount);
+        }
 
         Walking(MinecraftServer server, net.minecraft.server.level.ServerLevel level, GameProfile profile) {
             super(server, level, profile, ClientInformation.createDefault());
@@ -73,6 +90,11 @@ public final class ShimPluginNpcProbe {
             aiSteps.incrementAndGet();
             super.aiStep();
         }
+    }
+
+    private static org.domi.furnace.api.world.BlockPos at(ServerPlayer p) {
+        var l = p.getBukkitEntity().getLocation();
+        return new org.domi.furnace.api.world.BlockPos(l.getBlockX(), l.getBlockY(), l.getBlockZ());
     }
 
     /** NPC 플러그인이 하는 일: 프로필 → ServerPlayer → Connection → 처리자 → placeNewPlayer. */
@@ -178,6 +200,24 @@ public final class ShimPluginNpcProbe {
             check(out, "aiStep once per doTick", 10, walker.aiSteps.get());
             check(out, "falls when the plugin calls doTick (was at " + y + ", now " + walker.getBukkitEntity().getLocation().getY() + ")",
                     true, walker.getBukkitEntity().getLocation().getY() < y - 0.5);
+            // 5단계: 서버가 주는 피해가 hurt 재정의로 먼저 가고, super.hurt 는 서버 피해를 한 번 돈다
+            double health = walker.getBukkitEntity().getHealth();
+            server.onGlobal(() -> {
+                walker.getBukkitEntity().setGameMode(org.bukkit.GameMode.SURVIVAL);
+                return null;
+            });
+            server.tick(70);   // 처음 들어온 뒤의 무적 시간
+            walker.hurts.set(0);
+            server.onRegion(at(walker), () -> { walker.getBukkitEntity().damage(3.0); return null; });
+            check(out, "hurt override is asked", 1, walker.hurts.get());
+            check(out, "no damage when the override does not call super", health, walker.getBukkitEntity().getHealth());
+            walker.shielded = false;
+            server.onRegion(at(walker), () -> { walker.getBukkitEntity().damage(3.0); return null; });
+            check(out, "hurt override asked again, once", 2, walker.hurts.get());
+            check(out, "super.hurt damages once", health - 3.0, walker.getBukkitEntity().getHealth());
+            walker.knockbacks.set(0);
+            server.onRegion(at(walker), () -> { walker.getBukkitEntity().knockback(0.4, 1.0, 0.0); return null; });
+            check(out, "knockback override is asked", 1, walker.knockbacks.get());
             return out;
         } finally {
             server.close();
