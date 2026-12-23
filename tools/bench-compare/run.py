@@ -565,6 +565,16 @@ def scene_tnt(c, side):
     return out
 
 
+# 틱 시간이 핵심인 장면은 차린 뒤 이만큼 돌리고 잰다. 켠 직후에는 JIT 컴파일이 섞인다(130초쯤 가라앉음).
+# 한 번 하고 끝나는 장면(채우기·TNT 등)은 가만히 기다려도 그 작업 코드가 데워지지 않고, 이동 장면은 만든 땅을 벗어나게 돼 넣지 않는다.
+TICK_WARMUP = 120
+WARMED = ('mobs', 'villagers', 'redstone', 'hoppers', 'items', 'crowd')
+
+
+def warm_up(c):
+    time.sleep(c.secs(TICK_WARMUP, 5))
+
+
 def scene_entities(c, kinds, night=False):
     """kinds: [(종류, 수, NBT)] — 96x96 울타리 안에 고루 소환."""
     rnd, lines = random.Random(7), []
@@ -577,7 +587,7 @@ def scene_entities(c, kinds, night=False):
     for side in ('-48 -60 -48 47 -58 -48', '-48 -60 47 47 -58 47', '-48 -60 -48 -48 -58 47', '47 -60 -48 47 -58 47'):
         srv.run(f'fill {side} minecraft:glass', FILLED)
     srv.run('function bench:spawn', r'Executed|Running', 900); srv.sync()
-    time.sleep(c.secs(15, 5))
+    warm_up(c)
     out, _ = measured(c, srv, b, 60)
     out['entities_after'] = sum(count_entities(srv, f'minecraft:{k}') for k, _, _ in kinds)
     out['entities_summoned'] = len(lines)
@@ -592,7 +602,7 @@ def scene_redstone(c):
                   f'setblock {x + 1} -60 {z} minecraft:observer[facing=east]', f'setblock {x + 2} -60 {z} minecraft:observer[facing=west]']
     srv, b = flat_stage(c, c.n(10), pos=(0, -45, 0), datapack={'redstone': lines})
     srv.run('function bench:redstone', r'Executed|Running', 900); srv.sync()
-    time.sleep(c.secs(10, 5))
+    warm_up(c)
     out, _ = measured(c, srv, b, 60)
     out['clocks'] = total
     return out
@@ -607,7 +617,7 @@ def scene_hoppers(c):
                   f'setblock {x} -60 {z} minecraft:hopper[facing=east]{{Items:[{{Slot:0b,id:"minecraft:cobblestone",count:64}}]}}']
     srv, b = flat_stage(c, c.n(10), pos=(0, -45, 0), datapack={'hoppers': lines})
     srv.run('function bench:hoppers', r'Executed|Running', 900); srv.sync()
-    time.sleep(c.secs(10, 5))
+    warm_up(c)
     out, _ = measured(c, srv, b, 60)
     out['hoppers'] = rings * 4
     return out
@@ -648,7 +658,7 @@ def scene_items(c):
              for i in range(count)]
     srv, b = flat_stage(c, c.n(10), pos=(0, -30, 0), datapack={'items': lines}, box=80)
     srv.run('function bench:items', r'Executed|Running', 900); srv.sync()
-    time.sleep(c.secs(10, 5))
+    warm_up(c)
     out, _ = measured(c, srv, b, 60)
     out['entities_after'] = count_entities(srv, 'minecraft:item')
     out['entities_summoned'] = count
@@ -661,7 +671,7 @@ def scene_crowd(c):
     b = c.join(n, joinMs=50)
     srv.send('gamemode creative @a')
     r = c.all_full(n, 600)
-    time.sleep(c.secs(10, 5))
+    warm_up(c)
     out, _ = measured(c, srv, b, 60)
     out.update(join_metrics(r, n))
     out['live_heap_mb'] = srv.live_heap_mb()
@@ -870,7 +880,9 @@ def cmd_report(args):
         rows[(r['scene'], r['server'], r['rep'])] = r       # 다시 잰 판은 뒤의 것
     env = json.loads((work / 'environment.json').read_text())
     md = ['# Furnace · Paper · Purpur 1.21.1 비교', '', '각 칸은 **중앙값 (최소~최대)** 이다. 실패한 판은 숫자에서 빼고 아래에 적는다.', '',
-          '## 조건', ''] + [f'- {k}: {v}' for k, v in env.items()] + ['']
+          '## 조건', ''] + [f'- {k}: {v}' for k, v in env.items()]
+    md += [f'- 데우기: {", ".join(f"`{n}`" for n in WARMED)} 장면은 차린 뒤 {max(5, TICK_WARMUP * env["scale"]):g}초 돌리고 잰다(모든 서버 똑같이). '
+           '나머지 장면은 데우지 않는다.', '']
     busy = [r for r in rows.values() if r.get('busy_pct', 0) > 10]
     md += [f'다른 일이 돌던 채(CPU 10% 넘게) 시작한 판: {len(busy)}/{len(rows)}' + (' — ' + ', '.join(f'{r["scene"]}·{LABEL[r["server"]]}·{r["rep"] + 1}' for r in busy) if busy else ''), '']
     for scene, (title, servers, _) in SCENES.items():
