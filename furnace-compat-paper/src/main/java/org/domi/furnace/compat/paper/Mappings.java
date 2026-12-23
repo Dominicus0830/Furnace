@@ -1206,10 +1206,15 @@ final class Mappings {
                 f -> new org.bukkit.event.inventory.FurnaceBurnEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.fuel()), f.burnTime()),
                 (f, b) -> {
                     if (b.getBurnTime() != f.burnTime()) f.setBurnTime(b.getBurnTime());
-                    if (b.isBurning() != f.isBurning()) f.setBurning(b.isBurning());
+                    // 서버의 burning 은 "연료를 쓸지" — Paper 의 willConsumeFuel 이 false 여도 연료를 남긴다
+                    boolean consume = b.isBurning() && b.willConsumeFuel();
+                    if (consume != f.isBurning()) f.setBurning(consume);
                 }, (f, b) -> {
                     if (b.getBurnTime() != f.burnTime()) b.setBurnTime(f.burnTime());
-                    if (b.isBurning() != f.isBurning()) b.setBurning(f.isBurning());
+                    if ((b.isBurning() && b.willConsumeFuel()) != f.isBurning()) {
+                        b.setBurning(f.isBurning());
+                        if (f.isBurning()) b.setConsumeFuel(true);
+                    }
                 });
         // FurnaceExtractEvent 는 자기 처리기 목록이 없어 BlockExpEvent 목록으로 간다
         EventBridge.reg(org.domi.furnace.api.event.inventory.FurnaceExtractEvent.class, org.bukkit.event.block.BlockExpEvent.class,
