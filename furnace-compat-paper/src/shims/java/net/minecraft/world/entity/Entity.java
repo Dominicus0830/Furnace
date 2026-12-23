@@ -1737,15 +1737,12 @@ class Entity {
             setPos(Math.clamp(x, -3.0E7, 3.0E7), y, Math.clamp(z, -3.0E7, 3.0E7));
             setYRot(yRot % 360.0F);
             setXRot(Math.clamp(xRot, -90.0F, 90.0F) % 360.0F);
-            // setOldPosAndRot: 서버의 틱 시작 자리도 같이 맞춘다
+            // setOldPosAndRot: 틱 시작 자리·각도도 맞춘다(이름 있는 칸으로 — 껍데기의 xo 등은 서버를 비추지 않는다)
             furnaceSetNamedField("Entity#xOld", "Entity#xOld", getX());
             furnaceSetNamedField("Entity#yOld", "Entity#yOld", getY());
             furnaceSetNamedField("Entity#zOld", "Entity#zOld", getZ());
-            xo = getX();
-            yo = getY();
-            zo = getZ();
-            yRotO = getYRot();
-            xRotO = getXRot();
+            furnaceSetNamedField("Entity#yRotO", "Entity#yRotO", getYRot());
+            furnaceSetNamedField("Entity#xRotO", "Entity#xRotO", getXRot());
             return;
         }
         Detached d = detachedFor("Entity#absMoveTo");

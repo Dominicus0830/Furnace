@@ -48,8 +48,12 @@ public final class PlayerNamedFields {
         put("Entity#xOld", p -> p.motion().oldX(), (p, v) -> p.motion().setOldX((Double) v));
         put("Entity#yOld", p -> p.motion().oldY(), (p, v) -> p.motion().setOldY((Double) v));
         put("Entity#zOld", p -> p.motion().oldZ(), (p, v) -> p.motion().setOldZ((Double) v));
-        put("Entity#yRotO", p -> p.motion().oldYaw(), null);
-        put("Entity#xRotO", p -> p.motion().oldPitch(), null);
+        put("Entity#yRotO", p -> p.motion().oldYaw(), (p, v) -> p.motion().setOldYaw((Float) v));
+        put("Entity#xRotO", p -> p.motion().oldPitch(), (p, v) -> p.motion().setOldPitch((Float) v));
+        // 플레이어는 xo 와 xOld 를 따로 두지 않는다(틱 시작 자리 하나)
+        put("Entity#xo", p -> p.motion().oldX(), (p, v) -> p.motion().setOldX((Double) v));
+        put("Entity#yo", p -> p.motion().oldY(), (p, v) -> p.motion().setOldY((Double) v));
+        put("Entity#zo", p -> p.motion().oldZ(), (p, v) -> p.motion().setOldZ((Double) v));
         put("Entity#firstTick", p -> p.vitals().tickCount() == 0, null);
         put("Entity#hasImpulse", p -> p.motion().hasImpulse(), null);
         put("Entity#onGroundNoBlocks", p -> p.motion().onGroundNoBlocks(), null);

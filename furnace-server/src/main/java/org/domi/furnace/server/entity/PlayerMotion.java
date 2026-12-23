@@ -97,6 +97,10 @@ public final class PlayerMotion implements MotionBody {
 
     public float oldPitch() { return Float.isNaN(oldPitch) ? p.pitch() : oldPitch; }
 
+    public void setOldYaw(float v) { oldYaw = v; }
+
+    public void setOldPitch(float v) { oldPitch = v; }
+
     public void setOldX(double v) { oldX = v; }
 
     public void setOldY(double v) { oldY = v; }
