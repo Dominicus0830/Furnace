@@ -273,6 +273,14 @@ public final class Shape {
         return false;
     }
 
+    /** 윗면 높이(빈 모양이면 0) — bounds()[4] 와 같지만 배열을 만들지 않는다. */
+    public double maxY() {
+        if (boxes.length == 0) return 0.0;
+        double y = boxes[4];
+        for (int i = 10; i < boxes.length; i += 6) y = Math.max(y, boxes[i]);
+        return y;
+    }
+
     /** 감싸는 상자(빈 모양이면 null). */
     public double[] bounds() {
         if (boxes.length == 0) return null;
