@@ -4161,6 +4161,15 @@ M	net/minecraft/world/inventory/ContainerLevelAccess	getPosition	()Lnet/minecraf
 M	net/minecraft/world/inventory/ContainerLevelAccess	getWorld	()Lnet/minecraft/world/level/Level;	1	-
 M	net/minecraft/world/inventory/ContainerLevelAccess	isBlock	()Z	1	-
 C	net/minecraft/world/inventory/ContainerListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+M	net/minecraft/world/inventory/ContainerListener	dataChanged	(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V	1025	-
+M	net/minecraft/world/inventory/ContainerListener	slotChanged	(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;)V	1025	-
+M	net/minecraft/world/inventory/ContainerListener	slotChanged	(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V	1	-
+C	net/minecraft/world/inventory/ContainerSynchronizer	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/inventory/ContainerSynchronizer
+M	net/minecraft/world/inventory/ContainerSynchronizer	sendCarriedChange	(Lnet/minecraft/world/inventory/AbstractContainerMenu;Lnet/minecraft/world/item/ItemStack;)V	1025	-
+M	net/minecraft/world/inventory/ContainerSynchronizer	sendDataChange	(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V	1025	-
+M	net/minecraft/world/inventory/ContainerSynchronizer	sendInitialData	(Lnet/minecraft/world/inventory/AbstractContainerMenu;Lnet/minecraft/core/NonNullList;Lnet/minecraft/world/item/ItemStack;[I)V	1025	(Lnet/minecraft/world/inventory/AbstractContainerMenu;Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;Lnet/minecraft/world/item/ItemStack;[I)V
+M	net/minecraft/world/inventory/ContainerSynchronizer	sendSlotChange	(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;)V	1025	-
 C	net/minecraft/world/inventory/CrafterMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	net/minecraft/world/inventory/ContainerListener	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CraftingContainer	1537	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CraftingMenu	33	net/minecraft/world/inventory/RecipeBookMenu	-	Lnet/minecraft/world/inventory/RecipeBookMenu<Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/world/item/crafting/CraftingRecipe;>;	-	paper-server-1.21.1
@@ -7171,8 +7180,6 @@ H	net/minecraft/world/entity/vehicle/ContainerEntity	position	()Lnet/minecraft/w
 H	net/minecraft/world/entity/vehicle/ContainerEntity	setLootTable	(Lnet/minecraft/resources/ResourceKey;)V	1025	(Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;)V
 H	net/minecraft/world/entity/vehicle/ContainerEntity	setLootTableSeed	(J)V	1025	-
 H	net/minecraft/world/flag/FeatureElement	requiredFeatures	()Lnet/minecraft/world/flag/FeatureFlagSet;	1025	-
-H	net/minecraft/world/inventory/ContainerListener	dataChanged	(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V	1025	-
-H	net/minecraft/world/inventory/ContainerListener	slotChanged	(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;)V	1025	-
 H	net/minecraft/world/inventory/CraftingContainer	getHeight	()I	1025	-
 H	net/minecraft/world/inventory/CraftingContainer	getItems	()Ljava/util/List;	1025	()Ljava/util/List<Lnet/minecraft/world/item/ItemStack;>;
 H	net/minecraft/world/inventory/CraftingContainer	getWidth	()I	1025	-

@@ -88,6 +88,30 @@ public final class ShimMenuInnerProbe {
                     throw new IllegalStateException(e);
                 }
             });
+            server.onRegion(spot, () -> {
+                AbstractContainerMenu menu = FieldRedirects.get$Player$containerMenu(sp);
+                List<String> log = new ArrayList<>();
+                var listener = recorder(log);
+                menu.addSlotListener(listener);
+                log.clear();
+                menu.getSlot(0).set(new ItemStack(Items.DIRT, 2));
+                menu.broadcastChanges();
+                if (!log.contains("slot 0 " + Items.DIRT + " 2")) out.add("server listener missed the change: " + log);
+                menu.removeSlotListener(listener);
+                log.clear();
+                menu.getSlot(0).set(new ItemStack(Items.STONE, 1));
+                menu.broadcastChanges();
+                if (!log.isEmpty()) out.add("removed listener still called: " + log);
+                menu.setSynchronizer(synchronizer(log));
+                if (!log.contains("initial " + menu.slots.size())) out.add("server synchronizer got no initial data: " + log);
+                log.clear();
+                menu.getSlot(0).set(new ItemStack(Items.DIRT, 3));
+                menu.broadcastChanges();
+                if (!log.contains("sync 0 " + Items.DIRT + " 3")) out.add("server synchronizer missed the change: " + log);
+                menu.setSynchronizer(null);
+                plugin(out);
+                return null;
+            });
             p.closeInventory();
             server.tick(2);
             org.bukkit.inventory.Merchant merchant = Bukkit.createMerchant("t");
@@ -125,6 +149,77 @@ public final class ShimMenuInnerProbe {
             server.close();
         }
         return out;
+    }
+
+    /** 플러그인이 만든(서버 창이 없는) 창: 듣는 이·보내는 이·transferState 를 이 객체가 가진다. */
+    private static void plugin(List<String> out) {
+        var box = new net.minecraft.world.SimpleContainer(3);
+        PluginWindow a = new PluginWindow(box);
+        List<String> log = new ArrayList<>();
+        a.addSlotListener(recorder(log));
+        log.clear();
+        box.setItem(1, new ItemStack(Items.STONE, 5));
+        a.broadcastChanges();
+        if (!log.equals(List.of("slot 1 " + Items.STONE + " 5"))) out.add("plugin listener: " + log);
+        log.clear();
+        a.setSynchronizer(synchronizer(log));
+        if (!log.equals(List.of("initial 3"))) out.add("plugin initial data: " + log);
+        log.clear();
+        box.setItem(2, new ItemStack(Items.DIRT, 2));
+        a.broadcastChanges();
+        if (!log.equals(List.of("slot 2 " + Items.DIRT + " 2", "sync 2 " + Items.DIRT + " 2"))) out.add("plugin change: " + log);
+        PluginWindow b = new PluginWindow(box);
+        b.transferState(a);
+        log.clear();
+        b.addSlotListener(recorder(log));
+        if (!log.isEmpty()) out.add("transferState did not carry the last values: " + log);
+        b.initializeContents(7, List.of(new ItemStack(Items.DIRT, 1)), new ItemStack(Items.STONE, 2));
+        if (box.getItem(0).getCount() != 1 || b.getCarried().getCount() != 2) out.add("initializeContents: " + box.getItem(0) + " " + b.getCarried());
+    }
+
+    private static final class PluginWindow extends AbstractContainerMenu {
+        PluginWindow(net.minecraft.world.Container box) {
+            super(null, 77);
+            for (int i = 0; i < 3; i++) addSlot(new net.minecraft.world.inventory.Slot(box, i, 0, 0));
+        }
+
+        @Override
+        public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int slot) { return ItemStack.EMPTY; }
+
+        @Override
+        public boolean stillValid(net.minecraft.world.entity.player.Player player) { return true; }
+    }
+
+    private static net.minecraft.world.inventory.ContainerListener recorder(List<String> log) {
+        return new net.minecraft.world.inventory.ContainerListener() {
+            @Override
+            public void slotChanged(AbstractContainerMenu menu, int slot, ItemStack stack) {
+                log.add("slot " + slot + " " + stack.getItem() + " " + stack.getCount());
+            }
+
+            @Override
+            public void dataChanged(AbstractContainerMenu menu, int id, int value) { log.add("data " + id + " " + value); }
+        };
+    }
+
+    private static net.minecraft.world.inventory.ContainerSynchronizer synchronizer(List<String> log) {
+        return new net.minecraft.world.inventory.ContainerSynchronizer() {
+            @Override
+            public void sendInitialData(AbstractContainerMenu menu, net.minecraft.core.NonNullList<ItemStack> stacks, ItemStack carried, int[] data) {
+                log.add("initial " + stacks.size());
+            }
+
+            @Override
+            public void sendSlotChange(AbstractContainerMenu menu, int slot, ItemStack stack) {
+                log.add("sync " + slot + " " + stack.getItem() + " " + stack.getCount());
+            }
+
+            @Override
+            public void sendCarriedChange(AbstractContainerMenu menu, ItemStack stack) { log.add("carried " + stack.getCount()); }
+
+            @Override
+            public void sendDataChange(AbstractContainerMenu menu, int id, int value) { log.add("syncdata " + id + " " + value); }
+        };
     }
 
     private static Object call(Object target, String name) throws Exception {

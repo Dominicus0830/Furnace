@@ -135,6 +135,7 @@ public final class PluginMenus implements PluginMenuPort {
     @Override
     public Object menuInner(Player owner, int id, String what, Object a, Object b) {
         return on(owner, id, what, m -> {
+            if (MenuSyncOps.WHAT.contains(what)) return MenuSyncOps.run(owner, m, what, a, b);
             if (m instanceof org.domi.furnace.server.menu.LoomMenu loom) {
                 switch (what) {
                     case "loomPatterns": return java.util.List.copyOf(loom.selectablePatterns());
