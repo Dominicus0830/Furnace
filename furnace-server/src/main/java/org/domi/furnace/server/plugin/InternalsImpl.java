@@ -289,6 +289,16 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public void whenGone(org.domi.furnace.api.entity.Player player, Runnable task) {
+        if (player instanceof PlayerHandle ph) ph.gone.add(task);
+    }
+
+    @Override
+    public void whenUnloaded(org.domi.furnace.api.world.World world, Runnable task) {
+        if (world instanceof WorldHandle wh) wh.gone.add(task);
+    }
+
+    @Override
     public java.util.List<java.util.UUID> trackingPlayers(Entity entity) {
         java.util.List<Player> viewers = java.util.List.of();
         if (entity instanceof PlayerHandle ph) {

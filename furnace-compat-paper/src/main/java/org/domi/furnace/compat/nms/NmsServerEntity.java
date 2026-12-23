@@ -1,9 +1,7 @@
 package org.domi.furnace.compat.nms;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -29,7 +27,8 @@ import org.domi.furnace.compat.CompatInternals;
  */
 public final class NmsServerEntity extends net.minecraft.server.level.ServerEntity {
 
-    private static final Map<Entity, NmsServerEntity> BY_ENTITY = new WeakHashMap<>();
+    /** 엔티티 자신의 칸(값이 엔티티를 붙들고, 엔티티의 해시는 월드에 들어가며 바뀌어 전역 약한 맵에 두면 영영 안 지워진다). */
+    private static final String VIEW = "view:serverEntity";
 
     private final ServerLevel level;
     private final Entity entity;
@@ -46,19 +45,11 @@ public final class NmsServerEntity extends net.minecraft.server.level.ServerEnti
      * 처음 만들기는 NMS 엔티티 읽기 규칙을 따른다({@link NmsEntities#call} — 주인 스레드면 바로, 틱 스레드가 아니면 넘겨 기다림). 그 뒤로는 같은 객체.
      */
     public static NmsServerEntity of(ServerLevel level, Entity entity, Consumer<Packet<?>> broadcast, Set<ServerPlayerConnection> seenBy) {
-        synchronized (BY_ENTITY) {
-            NmsServerEntity s = BY_ENTITY.get(entity);
-            if (s != null) return s;
-        }
+        if (entity.furnacePaperValue(VIEW) instanceof NmsServerEntity s) return s;
         var handle = entity.furnaceHandleOrNull();
         NmsServerEntity made = handle == null || entity instanceof ServerPlayer ? new NmsServerEntity(level, entity, broadcast, seenBy)   // 플레이어 읽기는 아무 스레드
                 : NmsEntities.call(level.getWorld().furnaceHandle(), handle, "ChunkMap$TrackedEntity#serverEntity", () -> new NmsServerEntity(level, entity, broadcast, seenBy));
-        synchronized (BY_ENTITY) {
-            NmsServerEntity s = BY_ENTITY.get(entity);
-            if (s != null) return s;   // 그 사이 다른 스레드가 만들었다 — 하나만 쓴다
-            BY_ENTITY.put(entity, made);
-            return made;
-        }
+        return entity.furnacePaperValue(VIEW, () -> made);   // 그 사이 다른 스레드가 만들었으면 그것 — 하나만 쓴다
     }
 
     /** 몹·물건은 엔티티를 가진 스레드에서, 플레이어 대상은 바로(서버가 관찰자·대상 주인 스레드로 넘긴다 — 플레이어 공개 값은 아무 스레드). */
