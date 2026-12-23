@@ -85,6 +85,8 @@ class OnlineLoginTest {
         return "http://127.0.0.1:" + session.getAddress().getPort();
     }
 
+    private ServerLoginContext login;
+
     private int startServer(String sessionHost, PlayerLists lists, int maxPlayers, boolean preventProxy) {
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
@@ -93,6 +95,7 @@ class OnlineLoginTest {
         world.worldDir(tmp);
         ServerLoginContext ctx = new ServerLoginContext(true, preventProxy, false, true, false, false, true, maxPlayers,
                 "A Minecraft Server", KEYS, new SessionService(sessionHost), lists, null, null);
+        login = ctx;
         server = new NetworkServer(0, -1, ctx, sched, world, new EntityIdAllocator());
         return server.start();
     }
@@ -161,6 +164,16 @@ class OnlineLoginTest {
     void preventProxyConnectionsSendsIp() throws Exception {
         int port = startServer(startSession(200), null, 20, true);
         loginOnline(port);
+        assertTrue(seenQuery.get().contains("ip=127.0.0.1"), seenQuery.get());
+    }
+
+    /** 플러그인이 켠 뒤에 바꾼 열쇠와 프록시 막기는 그 뒤에 시작하는 로그인부터 쓰인다. */
+    @Test
+    void keyAndProxyCheckCanChangeWhileRunning() throws Exception {
+        int port = startServer(startSession(200), null, 20, false);
+        login.keyPair(Crypt.generateKeyPair());
+        login.preventProxyConnections(true);
+        assertEquals(0x02, loginOnline(port)[0], "Login Success");
         assertTrue(seenQuery.get().contains("ip=127.0.0.1"), seenQuery.get());
     }
 

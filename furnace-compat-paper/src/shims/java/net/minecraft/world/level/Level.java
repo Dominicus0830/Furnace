@@ -41,6 +41,9 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     /** Paper Level#spigotConfig: 이 월드의 Spigot 월드 설정. Furnace 는 spigot.yml 을 읽지 않아 모든 값이 기본값이다. */
     public final org.spigotmc.SpigotWorldConfig spigotConfig;
 
+    /** Paper: 월드의 시간 측정 칸들. 시간 측정은 꺼져 있어(Paper 기본값) 시작·멈춤이 아무 일도 하지 않는다. */
+    public final co.aikar.timings.WorldTimingsHandler timings = new co.aikar.timings.WorldTimingsHandler(this);
+
     private volatile io.papermc.paper.configuration.WorldConfiguration furnacePaperConfig;
 
     /**
@@ -115,6 +118,8 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     /** 이웃 갱신기: 서버 갱신기에 넣는다. neighborChanged·updateNeighborsAtExceptFromFacing·neighborShapeChanged 의 Paper 몸통이 이것을 부른다. */
     protected final net.minecraft.world.level.redstone.NeighborUpdater neighborUpdater = new org.domi.furnace.compat.nms.NmsNeighborUpdater(this);
     public boolean preventPoiUpdated;
+    /** 호환 모듈 전용: 이번 틱의 폭발 가림 값(NmsLevelFields.explosionDensityCache). */
+    public volatile org.domi.furnace.compat.nms.NmsLevelFields.Densities furnaceDensities;
 
     /** 이 호출에 적용할 captureDrops(전역 스레드가 아니거나 비어 있으면 null — 호환 모듈 전용). */
     public java.util.List<net.minecraft.world.entity.item.ItemEntity> furnaceCaptureDrops() {
@@ -194,6 +199,14 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     /** Paper Level#getChunkIfLoadedImmediately: {@code chunkSource.getChunkAtIfLoadedImmediately} — 로드된 청크의 보기, 아니면 null. 아무 스레드. */
     @Override
     public final ChunkAccess getChunkIfLoadedImmediately(int x, int z) { return getChunkSource().getChunkNow(x, z); }
+
+    /** 바닐라: 그 자리의 블록 엔티티 틱 목록에 넣는다 — 서버가 그 region 의 블록 엔티티들 뒤에 돌린다. 그 자리의 청크가 올라와 있지 않으면 거절한다. */
+    public void addBlockEntityTicker(net.minecraft.world.level.block.entity.TickingBlockEntity blockEntityTicker) {
+        org.domi.furnace.compat.nms.NmsBlockTickers.add(this, blockEntityTicker);
+    }
+
+    /** 바닐라: 밤낮·날씨로 하늘 밝기 깎임을 다시 센다. 여기서는 {@code getSkyDarken} 이 물을 때마다 세므로 할 일이 없다. */
+    public void updateSkyBrightness() {}
 
     /** 바닐라 ServerLevel#enabledFeatures: 서버에 켜진 기능 플래그(데이터 팩 구성). 아무 스레드. */
     @Override
@@ -372,6 +385,19 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     /** Moonrise: 틱 중간에 청크 시스템 일을 돌린다. Furnace 에는 그 줄이 없다(청크 일은 region 스레드가 직접 한다) — 할 일 없음. */
     @Override
     public void moonrise$midTickTasks() {}
+
+    /** 바닐라: 비 세기(0~1)를 곧바로 정한다. 서버 날씨가 다음 틱부터 이 값에서 이어 간다. */
+    public void setRainLevel(float rainGradient) { org.domi.furnace.compat.nms.NmsLevels.bridge().weatherStrength(getWorld().furnaceHandle(), Math.max(rainGradient, 0.0F), -1.0F); }
+
+    /** 바닐라: 천둥 세기(0~1)를 곧바로 정한다. */
+    public void setThunderLevel(float thunderGradient) { org.domi.furnace.compat.nms.NmsLevels.bridge().weatherStrength(getWorld().furnaceHandle(), -1.0F, Math.max(thunderGradient, 0.0F)); }
+
+    /** 바닐라 prepareWeather: 비·천둥이 치는 중이면 세기를 1 로 시작한다(아니면 그대로). */
+    protected void prepareWeather() {
+        if (!getWorld().hasStorm()) return;
+        setRainLevel(1.0F);
+        if (getWorld().isThundering()) setThunderLevel(1.0F);
+    }
 
     public LevelChunk getChunk(int x, int z) { return (LevelChunk) getChunk(x, z, ChunkStatus.FULL, true); }
 

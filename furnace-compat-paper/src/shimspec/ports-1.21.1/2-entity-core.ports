@@ -456,12 +456,11 @@ class net.minecraft.world.entity.npc.Villager = entity.Villager kind=entity
   wantsToSpawnGolem(J)Z -> wantsToSpawnGolem check=entity
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
   isInWater()Z -> isInWater check=entity players
-# 11차(12-05): 서버에 같은 일을 하는 메서드가 없던 Entity 접근자를 Paper 바이트코드 그대로 채워(getX/Y/Z(scale)·getRandomX/Y/Z·canBeHitByProjectile·distanceToSqr·getFluidJumpThreshold·getGravity·isDescending·isDiscrete·isInLiquid·isUnderWater·showVehicleHealth·shouldShowName, LivingEntity.getDefaultGravity) 줄로 잇고,
+# 11차(12-05): 서버에 같은 일을 하는 메서드가 없던 Entity 접근자를 Paper 바이트코드 그대로 채워(getX/Y/Z(scale)·getRandomX/Y/Z·canBeHitByProjectile·getFluidJumpThreshold·getGravity·isDescending·isDiscrete·isInLiquid·isUnderWater·showVehicleHealth·shouldShowName, LivingEntity.getDefaultGravity) 줄로 잇고,
 #   이미 있던 읽기(hasCustomName·isVehicle·isCurrentlyGlowing·Mob.isPersistenceRequired·setPersistenceRequired·setXxa/Yya/Zza·Bee.hasSavedFlowerPos)도 잇는다.
-#   뺀 것: Entity.isEffectiveAi(서버 LivingEntity·Mob 가 protected 로 따로 정의), Entity.isInWall·shouldBeSaved(충돌 도우미·청크 시스템 의존), isVisuallyCrawling(isVisuallySwimming 없음).
+#   뺀 것: Entity.distanceToSqr(DDD)(받는 쪽이 플레이어일 때가 많은데 이 줄은 플레이어를 못 받는다 — Paper 몸통이 getX/Y/Z 로 센다), Entity.isEffectiveAi(서버 LivingEntity·Mob 가 protected 로 따로 정의), Entity.isInWall·shouldBeSaved(충돌 도우미·청크 시스템 의존), isVisuallyCrawling(isVisuallySwimming 없음).
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
   canBeHitByProjectile()Z -> canBeHitByProjectile check=entity players
-  distanceToSqr(DDD)D -> distanceToSqr check=entity
   getFluidJumpThreshold()D -> getFluidJumpThreshold check=entity players
   getGravity()D -> getGravity check=entity players
   getRandomX(D)D -> getRandomX check=entity players

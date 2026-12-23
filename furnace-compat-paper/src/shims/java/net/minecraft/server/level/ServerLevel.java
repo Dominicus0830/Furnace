@@ -336,6 +336,34 @@ class ServerLevel {
     public net.minecraft.world.level.GameRules getGameRules() { return serverLevelData.getGameRules(); }
 
     private volatile net.minecraft.world.level.StructureManager structureManager;
+    private volatile net.minecraft.world.level.levelgen.structure.StructureCheck furnaceStructureCheck;
+    private volatile alternate.current.wire.WireHandler furnaceWireHandler;
+    private static final long LAG_COMPENSATION_START = System.nanoTime();
+
+    /** Paper: 벽시계로 센 틱 번호(50밀리초마다 하나, 서버 틱이 밀려도 간다). Paper 는 틱마다 한 번 재 두고, 여기서는 물을 때 잰다. */
+    public long getLagCompensationTick() { return (System.nanoTime() - LAG_COMPENSATION_START) / 50_000_000L; }
+
+    /** Paper: 위 번호를 지금으로 — 물을 때 재므로 할 일이 없다. */
+    public void updateLagCompensationTick() {}
+
+    /** 호환 모듈 전용(필드 {@code wireHandler}). 처음 물을 때 만든다. */
+    public alternate.current.wire.WireHandler furnaceWireHandler() {
+        var h = furnaceWireHandler;
+        if (h != null) return h;
+        synchronized (this) {
+            return furnaceWireHandler == null ? furnaceWireHandler = new alternate.current.wire.WireHandler(this) : furnaceWireHandler;
+        }
+    }
+
+    /** 호환 모듈 전용(필드 {@code structureCheck}): 이 레벨의 구조물 확인 — 구조물 관리자가 쓰는 그 객체. 처음 물을 때 만든다. */
+    public net.minecraft.world.level.levelgen.structure.StructureCheck furnaceStructureCheck() {
+        var c = furnaceStructureCheck;
+        if (c != null) return c;
+        c = org.domi.furnace.compat.nms.NmsStructureCheck.of(this);
+        synchronized (this) {
+            return furnaceStructureCheck == null ? furnaceStructureCheck = c : furnaceStructureCheck;
+        }
+    }
 
     /** 바닐라 getStructureManager: 서버의 구조물 템플릿 관리자(서버에 하나, T-211 2단계). */
     public net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager getStructureManager() {
@@ -417,6 +445,49 @@ class ServerLevel {
     public net.minecraft.world.level.entity.LevelEntityGetter<Entity> getEntities() {
         // Paper(Moonrise): 엔티티 찾기가 EntityLookup 이다 — GSit 같은 어댑터가 instanceof EntityLookup 으로 Paper 길을 고른다
         return moonrise$getEntityLookup();
+    }
+
+    /** 바닐라: 플레이어 없는 월드가 엔티티 틱을 쉬기까지 세는 수를 처음으로. */
+    public void resetEmptyTime() { org.domi.furnace.compat.nms.NmsLevels.bridge().resetEmptyTime(getWorld().furnaceHandle()); }
+
+    /** Moonrise: 한 번에 청크 일을 나누는 구역의 크기(64칸, Paper 고정값). Furnace region 의 크기와는 다르다. */
+    public final int moonrise$getRegionChunkShift() { return 6; }
+
+    /** Moonrise: 틱 사이의 청크 일이 마지막으로 밀린 때(나노초). 이 서버는 청크 일을 틱 사이에 끼우지 않아 적는 쪽은 부른 플러그인뿐이다. */
+    private long lastMidTickFailure;
+    /** Paper: 예약 틱을 여덟 번 돌릴 때마다 청크 일을 돌보려고 세는 수. */
+    private long tickedBlocksOrFluids;
+
+    /**
+     * Moonrise: 로드된 청크, 그중 블록 틱·엔티티 틱 단계까지 오른 것. Paper 는 살아 있는 목록을 주지만 여기서는 부를 때마다 새 목록이다(넣고 빼도 서버는 안 바뀐다).
+     * 단계는 region 마다 그 region 에서 읽는다.
+     */
+    public final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getLoadedChunks() {
+        return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.INACCESSIBLE);
+    }
+
+    public final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getTickingChunks() {
+        return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.BLOCK_TICKING);
+    }
+
+    public final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getEntityTickingChunks() {
+        return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.ENTITY_TICKING);
+    }
+
+    private volatile org.domi.furnace.compat.nms.NmsSpawning.Near furnaceNear;
+
+    /** Moonrise: 청크마다 둘레의 플레이어를 적은 표. 틱마다 처음 물을 때 지금 자리로 새로 만든다. */
+    public final ca.spottedleaf.moonrise.common.misc.NearbyPlayers moonrise$getNearbyPlayers() {
+        int tick = MinecraftServer.currentTick;
+        var near = furnaceNear;
+        if (near == null || near.tick() != tick) furnaceNear = near = org.domi.furnace.compat.nms.NmsSpawning.near(this, tick);
+        return near.players();
+    }
+
+    /** Moonrise: 그 단계의 청크를 기다려 얻는다 — {@link #getChunk(int, int, net.minecraft.world.level.chunk.status.ChunkStatus, boolean)} 와 같은 규칙. */
+    public final net.minecraft.world.level.chunk.ChunkAccess moonrise$syncLoadNonFull(int chunkX, int chunkZ, net.minecraft.world.level.chunk.status.ChunkStatus status) {
+        if (status == null || status.isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.FULL)) throw new IllegalArgumentException("Status: " + status);
+        return getChunk(chunkX, chunkZ, status, true);
     }
 
     /** Paper {@code addFreshEntity(entity)} = 스폰 이유 DEFAULT. */

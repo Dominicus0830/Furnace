@@ -133,7 +133,9 @@ class NmsRegenTest {
             session.close();
             freshWorld.getChunkSource().getDataStorage().cache.clear();
             freshWorld.getChunkSource().close(false);
-            java.nio.file.Files.deleteIfExists(tempDir);
+            try (var walk = java.nio.file.Files.walk(tempDir)) {   // FAWE 도 폴더째 지운다(Paper createAccess 가 레벨 폴더와 session.lock 을 만든다)
+                for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) java.nio.file.Files.delete(p);
+            }
         }
     }
 

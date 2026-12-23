@@ -409,7 +409,18 @@ final class BodyCopies {
             "io/papermc/paper/inventory/BrewingSimpleContainerData", "io/papermc/paper/commands/DelegatingCommandSource",
             // 패킷에 넣을 아이템에서 남이 보면 안 되는 내용을 비우는 코덱(스레드마다 스위치 하나)과, 레지스트리 조회기를 감싼 값 바꾸개
             "io/papermc/paper/util/DataSanitizationUtil", "io/papermc/paper/util/DataSanitizationUtil$DataSanitizer", "io/papermc/paper/util/DataSanitizationUtil$DataSanitizationCodec",
-            "io/papermc/paper/registry/data/util/Conversions", "io/papermc/paper/adventure/WrapperAwareSerializer",
+            // 도는 중에 빼고 넣어도 되는 순서 있는 묶음(모음 자료 구조, 12-23): EntityTickList 가 쥔다
+            "ca/spottedleaf/moonrise/common/list/IteratorSafeOrderedReferenceSet", "ca/spottedleaf/moonrise/common/list/IteratorSafeOrderedReferenceSet$BaseIterator",
+            "ca/spottedleaf/moonrise/common/list/IteratorSafeOrderedReferenceSet$Iterator", "ca/spottedleaf/moonrise/common/list/IteratorSafeOrderedReferenceSet$1",
+            "io/papermc/paper/registry/data/util/Conversions",
+            // 빛 계산의 정적 도우미(빈 빛 배열 만들기)와 청크 저장 때 뜨는 값 묶음(12-23)
+            "ca/spottedleaf/moonrise/patches/starlight/light/StarLightEngine", "ca/spottedleaf/moonrise/patches/starlight/light/StarLightEngine$AxisDirection",
+            "ca/spottedleaf/moonrise/patches/starlight/util/SaveUtil", "ca/spottedleaf/moonrise/patches/chunk_system/async_save/AsyncChunkSaveData",
+            // 대체 레드스톤 계산기(레벨의 블록을 읽고 쓰기만 한다, 12-23)
+            "alternate/current/wire/WireHandler", "alternate/current/wire/WireHandler$Directions", "alternate/current/wire/WireHandler$NodeProvider", "alternate/current/wire/WireNode",
+            "alternate/current/wire/WireConnectionManager", "alternate/current/wire/WireConnection", "alternate/current/wire/UpdateOrder", "alternate/current/wire/UpdateOrder$1",
+            "alternate/current/wire/UpdateOrder$2", "alternate/current/wire/UpdateOrder$3", "alternate/current/wire/UpdateOrder$4", "alternate/current/wire/SimpleQueue",
+            "alternate/current/wire/SimpleQueue$SimpleIterator", "alternate/current/wire/PriorityQueue", "alternate/current/wire/Node", "alternate/current/wire/LevelHelper",
             // 구조물 조각이 상자·스포너를 놓을 때 레벨을 감싸는 것(넘겨주기와 플러그인 변형기 한 겹)과 그 변형기
             "org/bukkit/craftbukkit/util/DelegatedGeneratorAccess", "org/bukkit/craftbukkit/util/TransformerGeneratorAccess",
             "org/bukkit/craftbukkit/util/CraftStructureTransformer", "org/bukkit/craftbukkit/util/CraftStructureTransformer$CraftTransformationState",
@@ -422,7 +433,13 @@ final class BodyCopies {
             "org/bukkit/craftbukkit/util/RandomSourceWrapper", "org/bukkit/craftbukkit/util/RandomSourceWrapper$RandomWrapper",
             "io/papermc/paper/util/TraceUtil",
             // 청크 하나의 관심 지점 구역 묶음(배열과 표시 두 칸, NBT 읽고 쓰기)
-            "ca/spottedleaf/moonrise/patches/chunk_system/level/poi/PoiChunk");
+            "ca/spottedleaf/moonrise/patches/chunk_system/level/poi/PoiChunk",
+            // 값을 담는 통 두 가지(순서 있는 묶음, 구역의 무작위 틱 칸)와, 청크마다 둘레 플레이어를 적어 두는 표(2026-12-23)
+            "ca/spottedleaf/moonrise/common/list/ReferenceList", "ca/spottedleaf/moonrise/common/list/ReferenceList$1", "ca/spottedleaf/moonrise/common/list/IBlockDataList",
+            "ca/spottedleaf/moonrise/common/misc/SingleUserAreaMap", "ca/spottedleaf/moonrise/common/misc/NearbyPlayers", "ca/spottedleaf/moonrise/common/misc/NearbyPlayers$NearbyMapType",
+            "ca/spottedleaf/moonrise/common/misc/NearbyPlayers$TrackedChunk", "ca/spottedleaf/moonrise/common/misc/NearbyPlayers$TrackedPlayer",
+            // 폭발이 칸마다 적어 두는 값(필드뿐)과, 청크 패킷 하나의 구역 배치 기록(배열과 쓰기·읽기뿐)
+            "ca/spottedleaf/moonrise/patches/collisions/ExplosionBlockCache", "com/destroystokyo/paper/antixray/ChunkPacketInfo");
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 
@@ -654,6 +671,7 @@ final class BodyCopies {
             int h = cl.instructions.indexOf(tc.handler);
             for (int x = cl.instructions.indexOf(tc.start) + 1; x <= Math.max(h, cl.instructions.indexOf(tc.end)); x++) crossed[x] = true;
         }
+        joinLocals(n, cl, ins, crossed);
         Map<String, Integer> puts = new HashMap<>();
         for (AbstractInsnNode in : ins) {
             if (in instanceof FieldInsnNode fi && fi.getOpcode() == Opcodes.PUTSTATIC && fi.owner.equals(n)) puts.merge(fi.name + ":" + fi.desc, 1, Integer::sum);
@@ -705,6 +723,38 @@ final class BodyCopies {
         }
         if (enumCtor != null) enumConstGroup(n, m, enumCtor, consts, cl.maxStack);
         if (!effects.isEmpty()) fillGroups(n, pc, effects);
+    }
+
+    /**
+     * 지역 변수에 담아 채운 뒤 필드에 넣는 여러 문장(list = new …; for (…) list.add(…); F = list.toArray())을 한 문장으로 묶는다: 넣는 자리와 읽는 자리
+     * 사이는 경계가 아니다. 그 사이에 정적 필드를 넣는 문장이 있으면 그대로 둔다(따로 옮길 수 있는 값까지 한데 묶여 못 옮기게 된다).
+     * 묶은 문장이 필드에 넣지 않으면(표를 돌며 원소의 필드만 채우는 for) 묶지 않는다 — 읽기만 한 표까지 "못 옮기는 문장이 채우는 표"가 된다.
+     */
+    private static void joinLocals(String n, MethodNode cl, AbstractInsnNode[] ins, boolean[] crossed) {
+        boolean loads = false;
+        for (AbstractInsnNode in : ins) loads |= in instanceof VarInsnNode v && v.getOpcode() >= Opcodes.ILOAD && v.getOpcode() <= Opcodes.ALOAD;
+        if (!loads) return;
+        Frame<org.objectweb.asm.tree.analysis.SourceValue>[] fr;
+        try {
+            fr = new Analyzer<>(new org.objectweb.asm.tree.analysis.SourceInterpreter()).analyze(n, cl);
+        } catch (AnalyzerException e) {
+            return;
+        }
+        int[] putsBefore = new int[ins.length + 1];
+        for (int i = 0; i < ins.length; i++) putsBefore[i + 1] = putsBefore[i] + (ins[i].getOpcode() == Opcodes.PUTSTATIC ? 1 : 0);
+        boolean[] joined = crossed.clone();
+        for (int j = 0; j < ins.length; j++) {
+            if (fr[j] == null || !(ins[j] instanceof VarInsnNode v) || v.getOpcode() < Opcodes.ILOAD || v.getOpcode() > Opcodes.ALOAD) continue;
+            for (AbstractInsnNode store : fr[j].getLocal(v.var).insns) {
+                int i = cl.instructions.indexOf(store);
+                if (i < j && putsBefore[i] == putsBefore[j]) for (int x = i + 1; x <= j; x++) joined[x] = true;
+            }
+        }
+        for (int from = 0, i = 1; i <= ins.length; i++) {
+            if (i < ins.length && (joined[i] || ins[i].getOpcode() < 0 || fr[i] == null || fr[i].getStackSize() != 0)) continue;
+            if (putsBefore[from] < putsBefore[i]) System.arraycopy(joined, from, crossed, from, i - from);
+            from = i;
+        }
     }
 
     /**
@@ -1479,7 +1529,10 @@ final class BodyCopies {
             "net/minecraft/server/commands/data/DataCommands.TARGET_PROVIDERS", "net/minecraft/network/chat/ComponentSerialization.LOCALIZED_CODECS",
             "net/minecraft/network/chat/contents/KeybindResolver.keyResolver", "net/minecraft/server/ReloadableServerResources.DATA_RELOAD_INITIAL_TASK",
             "net/minecraft/server/rcon/thread/GenericThread.UNIQUE_THREAD_ID", "net/minecraft/util/MemoryReserve.reserve",
-            "net/minecraft/world/level/GrassColor.pixels", "net/minecraft/world/level/FoliageColor.pixels");
+            "net/minecraft/world/level/GrassColor.pixels", "net/minecraft/world/level/FoliageColor.pixels",
+            // 옛 청크 고침 표: 안쪽 열거형(BlockFixers)의 생성자가 처음 쓰일 때 채운다. 속성 번호는 이 객체들끼리만 견준다
+            "net/minecraft/world/level/chunk/UpgradeData.MAP", "net/minecraft/world/level/chunk/UpgradeData.CHUNKY_FIXERS",
+            "net/minecraft/world/level/block/state/properties/Property.ID_GENERATOR");
 
     static final Set<String> MUTABLE = Set.of(
             "java/util/Map", "java/util/HashMap", "java/util/LinkedHashMap", "java/util/TreeMap", "java/util/IdentityHashMap", "java/util/WeakHashMap", "java/util/EnumMap",
@@ -1888,7 +1941,15 @@ final class BodyCopies {
             "java/lang/System#setProperties", "java/lang/System#setSecurityManager", "java/lang/System#load", "java/lang/System#loadLibrary",
             "java/lang/Runtime#load", "java/lang/Runtime#loadLibrary", "java/lang/Runtime#exec", "java/lang/ProcessBuilder#start", "java/lang/Thread#stop");
 
+    /** 못 받아들일 자료를 만나면 서버를 끄는 몸통: 끄는 대신 부른 쪽에 예외를 준다({@code NmsShell.refuseExit}, 12-23). */
+    private static final Set<String> EXIT_THROWS = Set.of("net/minecraft/world/level/chunk/storage/ChunkSerializer");
+
+    private static boolean exitThrows(String owner, String callee, String name) {
+        return EXIT_THROWS.contains(owner) && callee.equals("java/lang/System") && name.equals("exit");
+    }
+
     private void method(Deps d, Key self, int op, String owner, String name, String desc) {
+        if (exitThrows(self.owner(), owner, name)) return;
         if (DENIED.contains(owner + "#" + name)) {
             d.dead("process-wide JDK call", owner + "#" + name);
             return;
@@ -3080,6 +3141,10 @@ final class BodyCopies {
                 if (chained != null) {
                     if (!chained.equals(o + "." + name + descriptor)) throw new IllegalStateException("field chain broken: expected " + chained + ", got " + o + "." + name + descriptor);
                     chained = null;
+                    return;
+                }
+                if (exitThrows(owner, o, name)) {
+                    super.visitMethodInsn(Opcodes.INVOKESTATIC, FullShells.SHELL_HELPER, "refuseExit", "(I)V", false);
                     return;
                 }
                 super.visitMethodInsn(opcode, o, o.equals(owner) && name.startsWith(LAMBDA_PREFIX) ? rename(name) : name, descriptor, isInterface);

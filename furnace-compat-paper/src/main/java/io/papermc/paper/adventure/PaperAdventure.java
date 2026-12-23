@@ -56,13 +56,7 @@ public final class PaperAdventure {
 
     /** Paper: 어드벤처 글 ↔ NMS 글 직렬기(AdventureComponent 감싸개가 늦게 옮길 때 쓴다). 여기선 AdventureBridge 로 옮긴다. */
     public static final net.kyori.adventure.text.serializer.ComponentSerializer<Component, Component, net.minecraft.network.chat.Component> WRAPPER_AWARE_SERIALIZER =
-            new net.kyori.adventure.text.serializer.ComponentSerializer<>() {
-                @Override
-                public Component deserialize(final net.minecraft.network.chat.Component input) { return asAdventure(input); }
-
-                @Override
-                public net.minecraft.network.chat.Component serialize(final Component component) { return asVanilla(component); }
-            };
+            new WrapperAwareSerializer(null);
 
     /** Paper: 색 값이 같은 옛 색 코드(16색이 아닌 색은 null). */
     public static net.minecraft.ChatFormatting asVanilla(final net.kyori.adventure.text.format.TextColor color) {

@@ -15,6 +15,9 @@ class FlowingFluid {
     public static final BooleanProperty FALLING = BooleanProperty.create("falling");
     public static final IntegerProperty LEVEL = IntegerProperty.create("level", 1, 8);
 
+    /** 바닐라: 상태마다 처음 물은 자리의 높이로 만든 모양(여러 region 이 함께 써서 동시 접근 표). */
+    private final java.util.Map<FluidState, net.minecraft.world.phys.shapes.VoxelShape> shapes = new java.util.concurrent.ConcurrentHashMap<>();
+
     @Override
     protected List<Property<?>> furnaceStateProperties() { return List.of(FALLING); }
 

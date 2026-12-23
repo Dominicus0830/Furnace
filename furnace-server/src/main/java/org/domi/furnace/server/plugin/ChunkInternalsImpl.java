@@ -353,6 +353,53 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public Object raidsCallNow(org.domi.furnace.api.world.World world, String op) { return handle(world).raidsCallNow(op); }
 
+    /** 플러그인이 넣은 틱 대상을 서버 틱 목록의 칸으로. */
+    private record PluginTickerEntry(ChunkInternals.PluginTicker ticker) implements org.domi.furnace.server.block.ChunkLevel.ExtraTicker {
+        @Override
+        public Pos pos() { return new Pos(ticker.x(), ticker.y(), ticker.z()); }
+
+        @Override
+        public boolean removed() { return ticker.removed(); }
+
+        @Override
+        public void tick() { ticker.tick(); }
+
+        @Override
+        public String toString() { return ticker.toString(); }
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<List<ChunkInternals.TickerInfo>> blockEntityTickers(org.domi.furnace.api.world.World world) {
+        var parts = new java.util.concurrent.ConcurrentLinkedQueue<List<ChunkInternals.TickerInfo>>();
+        var fs = handle(world).handle().forEachRegionOwnedNow(r -> {
+            List<ChunkInternals.TickerInfo> mine = new java.util.ArrayList<>(r.level().tickerCount());
+            r.level().forEachTicker(be -> mine.add(new ChunkInternals.TickerInfo(be.pos().x(), be.pos().y(), be.pos().z(), be.type(), null)),
+                    t -> {
+                        var plugin = ((PluginTickerEntry) t).ticker();
+                        mine.add(new ChunkInternals.TickerInfo(plugin.x(), plugin.y(), plugin.z(), null, plugin));
+                    });
+            parts.add(mine);
+        });
+        return java.util.concurrent.CompletableFuture.allOf(fs.toArray(new java.util.concurrent.CompletableFuture[0]))
+                .thenApply(v -> parts.stream().flatMap(List::stream).toList());
+    }
+
+    @Override
+    public boolean addBlockEntityTickerNow(org.domi.furnace.api.world.World world, ChunkInternals.PluginTicker ticker) {
+        Region r = ownedLoaded(world, ticker.x() >> 4, ticker.z() >> 4, "Level#addBlockEntityTicker");
+        if (r == null) return false;
+        r.level().addExtraTicker(new PluginTickerEntry(ticker));
+        return true;
+    }
+
+    @Override
+    public boolean markLightChangedNow(org.domi.furnace.api.world.World world, int chunkX, int sectionY, int chunkZ, boolean sky) {
+        Region r = ownedLoaded(world, chunkX, chunkZ, "ChunkHolder#sectionLightChanged");
+        if (r == null) return false;
+        r.level().markSectionLight(chunkX, sectionY, chunkZ, sky);
+        return true;
+    }
+
     @Override
     public org.domi.furnace.api.world.RaidInfo raidStartNow(org.domi.furnace.api.world.World world, java.util.UUID player, BlockPos pos) {
         return handle(world).raidStartNow(player, pos);
@@ -4542,18 +4589,62 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 Long dayTime = world == null ? null : world.dayTime();   // 바닐라 addDecoration(…, player.level(), …) 의 레벨 시각
                 d.tickCarriedBy(p, stack, mapId, frame, dayTime, org.domi.furnace.server.map.MapItems.markers(stack));
             }
-            case MapEdit.Adopt e -> {
-                var decos = new java.util.LinkedHashMap<String, org.domi.furnace.server.map.MapData.Decoration>();
-                for (var en : e.decorations().entrySet()) decos.put(en.getKey(), decoration(en.getValue()));
-                var banners = new java.util.ArrayList<org.domi.furnace.server.map.MapData.Banner>();
-                for (var b : e.banners()) {
-                    banners.add(new org.domi.furnace.server.map.MapData.Banner(b.x(), b.y(), b.z(), b.color(),
-                            b.name() == null ? null : org.domi.furnace.server.item.FlatText.stable(b.name())));
-                }
-                d.adoptMarkers(decos, banners, e.trackedCount());
-            }
+            case MapEdit.Adopt e -> adoptMarkers(d, e.decorations(), e.banners(), e.frames(), e.trackedCount());
+            case MapEdit.TrackedCount e -> d.trackedDecorationCount(e.count());
         }
         return null;
+    }
+
+    private static void adoptMarkers(org.domi.furnace.server.map.MapData d, java.util.Map<String, MapCursorInfo> decorations, List<MapBannerInfo> banners,
+                                     List<MapFrameInfo> frames, int trackedCount) {
+        var decos = new java.util.LinkedHashMap<String, org.domi.furnace.server.map.MapData.Decoration>();
+        for (var en : decorations.entrySet()) decos.put(en.getKey(), decoration(en.getValue()));
+        var bs = new java.util.ArrayList<org.domi.furnace.server.map.MapData.Banner>();
+        for (var b : banners) {
+            bs.add(new org.domi.furnace.server.map.MapData.Banner(b.x(), b.y(), b.z(), b.color(),
+                    b.name() == null ? null : org.domi.furnace.server.item.FlatText.stable(b.name())));
+        }
+        var fs = new java.util.ArrayList<org.domi.furnace.server.map.MapData.Frame>();
+        for (var f : frames) fs.add(new org.domi.furnace.server.map.MapData.Frame(f.x(), f.y(), f.z(), f.rotation(), f.entityId()));
+        d.adoptMarkers(decos, bs, fs, trackedCount);
+    }
+
+    @Override
+    public MapContents mapContents(int mapId) {
+        var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        return d == null ? null : contents(d);
+    }
+
+    @Override
+    public MapContents mapRead(org.domi.furnace.api.nbt.NbtCompound tag) { return contents(org.domi.furnace.server.map.MapData.load(ApiNbt.toServer(tag))); }
+
+    @Override
+    public org.domi.furnace.api.nbt.NbtCompound mapWrite(MapContents c) {
+        var i = c.info();
+        var d = org.domi.furnace.server.map.MapData.adopt(i.centerX(), i.centerZ(), i.scale(), i.trackingPosition(), i.unlimitedTracking(), i.locked(), i.dimension(), c.colors());
+        adoptMarkers(d, c.decorations(), c.banners(), c.frames(), c.trackedCount());
+        return ApiNbt.toApi(d.save());
+    }
+
+    private MapContents contents(org.domi.furnace.server.map.MapData d) {
+        synchronized (d) {
+            var decos = new java.util.LinkedHashMap<String, MapCursorInfo>();
+            for (var e : d.decorations().entrySet()) decos.put(e.getKey(), cursorInfo(e.getValue()));
+            var frames = new java.util.ArrayList<MapFrameInfo>();
+            for (var f : d.frames()) frames.add(new MapFrameInfo(f.x(), f.y(), f.z(), f.rotation(), f.entityId()));
+            var info = new MapInfo(d.centerX(), d.centerZ(), d.dimension(), d.scale(), d.trackingPosition(), d.unlimitedTracking(), d.locked());
+            return new MapContents(info, d.colors(), decos, bannerInfos(d), frames, d.trackedDecorationCount());
+        }
+    }
+
+    @Override
+    public MapUpdate mapTakeUpdate(int mapId, org.domi.furnace.api.entity.Player player) {
+        var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        var u = d == null ? null : d.getUpdatePacket(mapId, serverPlayer(player, "MapItemSavedData#getUpdatePacket"));
+        if (u == null) return null;
+        List<MapCursorInfo> decos = u.decorations() == null ? null : u.decorations().stream().map(ChunkInternalsImpl::cursorInfo).toList();
+        var p = u.patch();
+        return new MapUpdate(u.scale(), u.locked(), decos, p == null ? null : new int[] {p.startX(), p.startY(), p.width(), p.height()}, p == null ? null : p.colors());
     }
 
     /** 바닐라 MapBanner.fromWorld: 그 칸에 깃발 블록 엔티티가 있으면 그 색·이름의 깃발(없으면 null). */
@@ -4585,13 +4676,27 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public void mapMarkHolder(int mapId, org.domi.furnace.api.entity.Player player, int x, int y) {
+        var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        if (d != null) d.markHolderDirty(serverPlayer(player, "MapItemSavedData$HoldingPlayer"), x, y);
+    }
+
+    @Override
+    public int[] mapHolderRect(int mapId, org.domi.furnace.api.entity.Player player) {
+        var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        return d == null ? new int[] {0, 0, 128, 128} : d.holderDirtyRect(serverPlayer(player, "MapItemSavedData$HoldingPlayer"));
+    }
+
+    @Override
     public List<MapBannerInfo> mapBanners(int mapId) {
         var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        return d == null ? new java.util.ArrayList<>() : bannerInfos(d);
+    }
+
+    private static List<MapBannerInfo> bannerInfos(org.domi.furnace.server.map.MapData d) {
         var out = new java.util.ArrayList<MapBannerInfo>();
-        if (d != null) {
-            for (var b : d.banners()) {
-                out.add(new MapBannerInfo(b.x(), b.y(), b.z(), b.color(), b.nameJson() == null ? null : org.domi.furnace.server.item.FlatText.parse(b.nameJson())));
-            }
+        for (var b : d.banners()) {
+            out.add(new MapBannerInfo(b.x(), b.y(), b.z(), b.color(), b.nameJson() == null ? null : org.domi.furnace.server.item.FlatText.parse(b.nameJson())));
         }
         return out;
     }

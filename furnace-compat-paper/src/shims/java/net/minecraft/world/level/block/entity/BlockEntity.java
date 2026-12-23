@@ -73,6 +73,9 @@ class BlockEntity {
         for (var v : m.values()) if (v.orElse(null) instanceof org.domi.furnace.compat.nms.NmsDetachedPart p) op.accept(p);
     }
 
+    /** Paper 필드: 이 블록 엔티티의 틱을 재는 것(꺼진 시간 측정). */
+    public co.aikar.timings.Timing tickTimer = co.aikar.timings.MinecraftTimings.getTileEntityTimings(null);
+
     public BlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         this.type = type;
         this.worldPosition = pos.immutable();
