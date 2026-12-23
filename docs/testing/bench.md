@@ -47,6 +47,7 @@ python3 tools/bench/ab.py <바꾸기 전 나무> <바꾼 나무> --bench ManyPla
 - 장면 `furnace.bench.layout`: `crowd`(모두 한 region, 서로 보인다 — 패킷이 사람 수의 제곱), `spread`(10명씩 1024 블록 간격 — region 이 여럿이고 청크 틱이 대부분).
 - 값은 region 스레드의 CPU 시간·할당과 `tickstats` 의 플레이어 처리·보임 단계다. 소켓 쓰기는 들지 않는다. 플레이어 길만 보려면 `phasePlayer_*` 를 본다.
 - 차례는 A B B A 이고 실행마다 새 JVM 이다. 두 자리에 같은 나무를 주면 흔들림을 잰다. **B/A 의 차이가 '흔들림' 보다 작으면 아무 말도 할 수 없다** — 바퀴 수를 늘린다.
+- `-D furnace.bench.driven=1` 은 월드 밖의 플러그인 플레이어를 그만큼 만든다(`DrivenPlayer` 가 실린 상태 — 설계 7장의 C).
 
 ## 공용 장면 라이브러리 (T-003)
 장면 라이브러리(`docs/testing/scenes.md`)의 벤치 모드는 `SceneLibraryBench`(`--tests '*SceneLibraryBench*'`). `NoiseIdentityBench`·`PristineHashBench` 는 `src/bench` 로 옮겼다: `NoiseIdentityBench` 의 장면 부분(`configs`·`positions`·`hashColumn`·`hashRouter`·`record`)은 시험 소스 `world/gen/NoiseIdentityScene` 로 떼었고(평소 시험 `SceneLibraryTest` 의 `noise-quick` 이 쓴다), 타이밍·`main`·전체 판 금 파일 비교(`identityHash`)만 남았다. 옛 `NoiseIdentityGoldenTest` 는 `noise-quick` 으로 합쳤다.

@@ -35,6 +35,12 @@ public final class NmsTrialSpawners {
         });
     }
 
+    /** {@code this.trialSpawner = parsed}(Paper loadAdditional): 새 스포너의 저장 꼴을 서버 스포너가 다시 읽는다 — 필드가 주는 객체는 늘 서버에 묶인 보기다. */
+    public static void trialSpawner(BlockEntity self, TrialSpawner parsed) {
+        if (parsed == trialSpawner(self)) return;
+        NmsBlockEntityFields.setNamed(self, "TrialSpawner#load", ((CompoundTag) NmsTrialCodecs.encodeSpawner(parsed)).furnace());
+    }
+
     /** 서버가 아는 플레이어 감지(바닐라 상수 이름). */
     private static final String[] DETECTORS = {"NO_CREATIVE_PLAYERS", "INCLUDING_CREATIVE_PLAYERS"};
 

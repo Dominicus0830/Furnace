@@ -42,6 +42,9 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     }
 
     @Override
+    public boolean isHeld(java.util.UUID uuid) { return host.core().heldConnections().containsKey(uuid); }
+
+    @Override
     public boolean returnToWorld(java.util.UUID uuid) {
         Runnable back = host.core().heldConnections().remove(uuid);
         if (back == null) return false;

@@ -268,7 +268,7 @@ class net.minecraft.world.level.block.entity.StructureBlockEntity$UpdateType
   LOAD_AREA
   SCAN_AREA
 class net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity
-  trialSpawner:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner; => org.domi.furnace.compat.nms.NmsTrialSpawners.trialSpawner port   # 서버 시련 스포너에 묶인 보기(12-20 1단계)
+  trialSpawner:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner; => org.domi.furnace.compat.nms.NmsTrialSpawners.trialSpawner port write   # 서버 시련 스포너에 묶인 보기(12-20 1단계), 대입(loadAdditional)은 저장 꼴로 서버가 다시 읽는다
 # 시련 스포너(12-20 1단계, 설계 docs/compat/trial-spawner-bridge-2026-12-20.md): 묶인 보기는 정수·참거짓 필드를 서버 시련 스포너에서 읽고 쓴다
 class net.minecraft.world.level.block.entity.trialspawner.TrialSpawner
   requiredPlayerRange:I => bound port write

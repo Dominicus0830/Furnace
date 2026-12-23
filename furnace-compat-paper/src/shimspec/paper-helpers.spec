@@ -4,6 +4,7 @@ ref net.minecraft.advancements.AdvancementType
   TASK
   CHALLENGE
   GOAL
+  createAnnouncement
 ref net.minecraft.advancements.DisplayInfo
   getTitle
   getDescription
