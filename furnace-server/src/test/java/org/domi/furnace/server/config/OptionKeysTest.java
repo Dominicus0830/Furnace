@@ -74,6 +74,7 @@ class OptionKeysTest {
         assertEquals(Integer.toString(d.readTimeoutSeconds()), t.get("connection.read-timeout-seconds").def());
         assertEquals(Integer.toString(d.chatLength()), t.get("limits.chat-length").def());
         assertEquals(Integer.toString(d.commandLength()), t.get("limits.command-length").def());
+        assertEquals(Integer.toString(d.useWindowMs()), t.get("limits.use-window-ms").def());
         assertEquals(Integer.toString(d.displayNameLength()), t.get("limits.item.display-name").def());
         assertEquals(Integer.toString(d.bookAuthorLength()), t.get("limits.item.book-author").def());
         assertEquals(Boolean.toString(d.proxyProtocol()), t.get("proxy-protocol").def());

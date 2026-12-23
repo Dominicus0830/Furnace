@@ -473,6 +473,20 @@ public final class PaperConfigImport {
             itemLimit("item-validation.book.page", "limits.item.book-page", 16384, Lang.t("paperimport.limits-item-book-page"));
         }
 
+        private void useWindow() {
+            String key = "spam-limiter.incoming-packet-threshold", target = "limits.use-window-ms";
+            Object raw = val(PAPER_GLOBAL, key);
+            if (raw == null) return;
+            Long n = asLong(raw);
+            if (n == null) {
+                manual(PAPER_GLOBAL, key, raw, target, Lang.t("paperimport.not-a-number"));
+                return;
+            }
+            String value = Long.toString(Math.clamp(n, 0, 60_000));   // Paper 는 0 이하면 아무것도 버리지 않는다
+            if (value.equals("300")) keptDefault(PAPER_GLOBAL, key, raw, target, value, Lang.t("paperimport.use-window"));
+            else imp(PAPER_GLOBAL, key, raw, target, value, Lang.t("paperimport.use-window"));
+        }
+
         private void itemLimit(String key, String furnaceKey, long paperDefault, String note) {
             Object raw = val(PAPER_GLOBAL, key);
             if (raw == null) return;
@@ -685,6 +699,7 @@ public final class PaperConfigImport {
             }
             group(Kind.MANUAL, PAPER_GLOBAL, "packet-limiter", Lang.t("paperimport.packet-limiter"),
                     Lang.t("paperimport.packet-limiter-2"));
+            useWindow();
             unsupported(PAPER_GLOBAL, "spam-limiter", Lang.t("paperimport.spam-limiter"));
             group(Kind.MANUAL, BUKKIT, "chunk-gc", "chunk-eviction-grace-ticks", Lang.t("paperimport.bukkit-chunk-gc-note"));
             Object container = val(BUKKIT, "settings.world-container");

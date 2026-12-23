@@ -99,6 +99,7 @@
 | `connection.read-timeout-seconds` | 수 | 30 | 1~3600 | 읽기 무응답 제한(초) |  |
 | `limits.chat-length` | 수 | 256 | 1~256 | 채팅 최대 글자 수(바닐라 256) |  |
 | `limits.command-length` | 수 | 256 | 1~256 | 명령 최대 글자 수(바닐라 256) |  |
+| `limits.use-window-ms` | 수 | 300 | 0~60000 | 이 밀리초 안에 온 우클릭 요청이 9개를 넘으면 버림(Paper `spam-limiter.incoming-packet-threshold`, 0 = 바닐라, 제한 없음) |  |
 | `limits.item.display-name` | 수 | 0 | 0~1000000 | 아이템 표시 이름 글자 수 상한(0 = 바닐라, 상한 없음) |  |
 | `limits.item.item-name` | 수 | 0 | 0~1000000 | 아이템 기본 이름 글자 수 상한(0 = 상한 없음) |  |
 | `limits.item.lore-line` | 수 | 0 | 0~1000000 | 아이템 설명 한 줄 글자 수 상한(0 = 상한 없음) |  |

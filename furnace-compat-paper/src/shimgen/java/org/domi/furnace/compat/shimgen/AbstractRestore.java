@@ -23,7 +23,9 @@ import org.objectweb.asm.Opcodes;
  * <p>증명(클래스 계층 분석, 닫힌 세계): 그 클래스의 하위 형식 중 구체 클래스마다 JVM 메서드 선택(클래스 사슬의 구체 선언 → 가장 구체적인 기본 메서드)을
  * 그대로 따라가 이 몸통이 뽑히지 않고, 어디서도 {@code invokespecial} 로 이 몸통을 바로 부르지 않는다. 플러그인 클래스는 Paper 에 맞춰 컴파일됐으므로
  * Paper 에서 추상인 메서드를 스스로 구현한다(아니면 Paper 에서도 AbstractMethodError). 선택이 모호하거나 사슬이 호환 세계 밖 라이브러리로
- * 나가면 닿는다고 본다. 열거형·구체 클래스는 객체가 그 클래스 자신이라 늘 닿는다 — 손대지 않는다.
+ * 나가면 닿는다고 본다. 구체 클래스는 객체가 그 클래스 자신이라 늘 닿는다 — 손대지 않는다. 열거형은 모든 상수를 상수 몸통 클래스({@code X$1}…)로
+ * 만드는 것만 같은 방법으로 본다(2026-12-23). 이때 상수 하나가 만들다 던졌을 때 평범한 객체로 대신 만드는 길은, 까닭을 기록한 뒤 열거형 초기화가 실패하는
+ * 길이 된다(추상 클래스는 객체를 만들 수 없다).
  *
  * <p>결과: 닿지 않는 몸통은 Paper 와 같은 모양(추상)이 되고(셈에서 "Paper 와 같음"), 닿는 것은 그대로 던지는 몸통으로 남아 보고서에 이름이 남는다.
  */
@@ -51,7 +53,8 @@ final class AbstractRestore {
         }
         for (String n : new ArrayList<>(classes.keySet())) {
             Cls c = r.world.get(n);
-            if (c == null || (c.access() & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE)) == 0 || (c.access() & Opcodes.ACC_ENUM) != 0) continue;
+            if (c == null || ((c.access() & Opcodes.ACC_ENUM) != 0 ? !r.everyConstantHasBody(n, classes.get(n))
+                    : (c.access() & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE)) == 0)) continue;
             Set<String> targets = new LinkedHashSet<>();
             for (String md : throwing(classes.get(n))) {
                 int at = md.indexOf('(');
@@ -94,6 +97,32 @@ final class AbstractRestore {
             }
         }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         world.putIfAbsent(self, new Cls(self, cr.getSuperName(), cr.getInterfaces(), cr.getAccess(), ms));
+    }
+
+    /** 열거형의 상수 수만큼 상수 몸통 클래스(자기 하위)를 정적 초기화에서 하나씩 만드는가. */
+    private boolean everyConstantHasBody(String n, byte[] b) {
+        int[] constants = {0};
+        Set<String> made = new HashSet<>();
+        new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public org.objectweb.asm.FieldVisitor visitField(int access, String name, String desc, String sig, Object value) {
+                if ((access & Opcodes.ACC_ENUM) != 0) constants[0]++;
+                return null;
+            }
+
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                if (!name.equals("<clinit>")) return null;
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitTypeInsn(int op, String type) {
+                        Cls t = op == Opcodes.NEW ? world.get(type) : null;
+                        if (t != null && n.equals(t.sup())) made.add(type);
+                    }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return constants[0] > 0 && made.size() == constants[0];
     }
 
     /** 이 몸통을 고르는 구체 하위 클래스나 바로 부르는 곳(이유 글), 없으면 null. */
@@ -197,6 +226,11 @@ final class AbstractRestore {
         ClassReader cr = new ClassReader(b);
         ClassWriter cw = new ClassWriter(cr, 0);
         cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
+            @Override
+            public void visit(int version, int access, String name, String sig, String sup, String[] itfs) {
+                super.visit(version, access | Opcodes.ACC_ABSTRACT, name, sig, sup, itfs);   // 열거형 껍데기는 구체로 만들어져 있다
+            }
+
             @Override
             public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
                 if (!targets.contains(name + desc)) return super.visitMethod(access, name, desc, sig, ex);

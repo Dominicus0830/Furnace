@@ -44,7 +44,9 @@ public final class NmsRandomStates {
         if (c == null) return new RandomState(world);
         NoiseGeneratorSettings settings;
         try {
-            settings = NmsNoiseData.settings(Furnace.server().internals().scratchWorlds().noiseSettings(world));
+            net.minecraft.core.Holder<NoiseGeneratorSettings> held = NmsNoiseData.worldSettings(world);
+            if (held == null) return new RandomState(world);
+            settings = held.value();
         } catch (UnsupportedNmsCall e) {
             // 부트스트랩 몸통 하나가 껍데기에 없음(껍데기 판이 낡음) — 손잡이만으로(구조물 생성 같은 손 길은 산다)
             LOG.debug("RandomState: Paper worldgen bootstrap unavailable, keeping the world handle only", e);

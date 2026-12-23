@@ -54,6 +54,21 @@ final class NmsFeatureCodecs {
         return decode("net.minecraft.world.level.levelgen.structure.StructureSpawnOverride", "CODEC", json);
     }
 
+    /** 구조물 JSON 전체 → 종류의 진짜 클래스 객체(Paper {@code Structure.DIRECT_CODEC}). */
+    static net.minecraft.world.level.levelgen.structure.Structure decodeStructure(JsonObject json) {
+        return (net.minecraft.world.level.levelgen.structure.Structure) decode("net.minecraft.world.level.levelgen.structure.Structure", "DIRECT_CODEC", json);
+    }
+
+    /** 바이옴 원천 JSON(생성기 정의의 {@code biome_source}) → 종류의 진짜 클래스 객체(Paper {@code BiomeSource.CODEC}). */
+    static net.minecraft.world.level.biome.BiomeSource decodeBiomeSource(JsonObject json) {
+        return (net.minecraft.world.level.biome.BiomeSource) decode("net.minecraft.world.level.biome.BiomeSource", "CODEC", json);
+    }
+
+    /** 노이즈 설정 JSON → Paper {@code NoiseGeneratorSettings}(DIRECT_CODEC). */
+    static net.minecraft.world.level.levelgen.NoiseGeneratorSettings decodeNoiseSettings(JsonObject json) {
+        return (net.minecraft.world.level.levelgen.NoiseGeneratorSettings) decode("net.minecraft.world.level.levelgen.NoiseGeneratorSettings", "DIRECT_CODEC", json);
+    }
+
     @SuppressWarnings("unchecked")
     private static Object decode(String owner, String field, JsonObject json) {
         Codec<Object> codec;

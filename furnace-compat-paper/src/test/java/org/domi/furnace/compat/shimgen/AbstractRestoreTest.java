@@ -44,8 +44,8 @@ class AbstractRestoreTest {
         Path jar = Path.of(System.getProperty("furnace.fullShells.jar"));
         String report = Files.readString(jar.resolveSibling("report.md"));
         assertTrue(report.contains("## Paper abstract restore (AbstractRestore)"), "보고서에 되돌리기 절이 있어야 한다");
-        // Registry.bindTags 는 12-16 부터 손 기본 메서드(Terra 바이옴 태그) — 예로 다른 닿는 몸통을 본다
-        assertTrue(report.contains("- reachable net/minecraft/core/HolderLookup$RegistryLookup#registryLifecycle()Lcom/mojang/serialization/Lifecycle; <- "),
+        // 예는 일부러 막아 둔 몸통으로 든다: Feature.place 는 축소 빌드용 예비 객체(FurnaceFeature)만 고른다
+        assertTrue(report.contains("- reachable net/minecraft/world/level/levelgen/feature/Feature#place(Lnet/minecraft/world/level/levelgen/feature/FeaturePlaceContext;)Z <- "),
                 "닿는 몸통은 고르는 클래스와 함께 보고된다");
     }
 

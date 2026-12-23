@@ -19,7 +19,7 @@ class ChunkGenerator {
     public final java.util.function.Function<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>,
             net.minecraft.world.level.biome.BiomeGenerationSettings> generationSettingsGetter;
 
-    protected ChunkGenerator(org.domi.furnace.api.world.World world) { this(world, new WorldBiomes(world), h -> h.value().getGenerationSettings()); }
+    protected ChunkGenerator(org.domi.furnace.api.world.World world) { this(world, worldBiomes(world), h -> h.value().getGenerationSettings()); }
 
     /**
      * 바닐라 생성자: 플러그인이 만드는 생성기(Terra 의 생성기 바꿔 끼우기 — 월드에 묶이지 않는다, {@link #furnaceWorld()} 는 null). 바닐라처럼 받은 바이옴 원천을
@@ -89,7 +89,12 @@ class ChunkGenerator {
         return ChunkGeneratorStructureState.createForNormal(randomState, seed, biomeSource, structureSets, conf);
     }
 
-    /** 서버 월드 생성기의 바이옴 원천. */
+    private static net.minecraft.world.level.biome.BiomeSource worldBiomes(org.domi.furnace.api.world.World world) {
+        var paper = org.domi.furnace.compat.nms.NmsBiomeSources.of(world);
+        return paper != null ? paper : new WorldBiomes(world);
+    }
+
+    /** 서버 월드 생성기의 바이옴 원천 — 바닐라와 같은 클래스로 만들 수 없을 때(코덱 라이브러리나 Paper 몸통이 없을 때) 쓴다. */
     private static final class WorldBiomes extends net.minecraft.world.level.biome.BiomeSource {
 
         WorldBiomes(org.domi.furnace.api.world.World world) { super(world); }

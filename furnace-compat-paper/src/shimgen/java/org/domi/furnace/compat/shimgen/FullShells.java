@@ -977,7 +977,8 @@ public final class FullShells {
      */
     static boolean pureMath(String n) {
         return n.equals("com/mojang/math/Transformation") || n.equals("com/mojang/math/MatrixUtil") || n.equals("com/mojang/math/GivensParameters")
-                || n.equals("com/mojang/math/OctahedralGroup") || n.equals("com/mojang/math/SymmetricGroup3");
+                || n.equals("com/mojang/math/OctahedralGroup") || n.equals("com/mojang/math/SymmetricGroup3")
+                || n.equals("com/mojang/math/Axis") || n.equals("com/mojang/math/Divisor");
     }
 
     /** 이 껍데기의 클래스 초기화가 던지는가(NMS 밖 범위 + 값 없는 필드). shell() 과 같은 판단. */

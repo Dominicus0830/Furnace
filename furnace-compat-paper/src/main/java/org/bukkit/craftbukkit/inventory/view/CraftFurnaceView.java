@@ -11,6 +11,11 @@ public class CraftFurnaceView extends CraftInventoryView implements org.bukkit.i
         super(player, viewing, container);
     }
 
+    /** 서버가 연 창(그리고 창 이벤트)의 보기: 값은 그 플레이어의 열린 창에 묻는다. */
+    public CraftFurnaceView(org.bukkit.craftbukkit.entity.CraftPlayer player, org.bukkit.inventory.FurnaceInventory top, org.bukkit.event.inventory.InventoryType type, String title, org.domi.furnace.api.item.ItemStack cursor) {
+        super(player, top, type, title, cursor);
+    }
+
     @Override
     public org.bukkit.inventory.FurnaceInventory getTopInventory() { return (org.bukkit.inventory.FurnaceInventory) super.getTopInventory(); }
 
