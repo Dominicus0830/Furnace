@@ -604,11 +604,14 @@ public final class Regionizer {
      * 살아 있는 region 마다 한 번씩 작업(저장·종료 정리). 그 region 큐에 바로 넣는다 — 합쳐지면 흡수한 쪽에서 돌고,
      * 돌기 전에 나뉘면 나뉜 조각마다 한 번씩 돈다(future 는 모든 조각이 끝나야 완료).
      */
-    List<java.util.concurrent.CompletableFuture<Void>> forEachRegion(java.util.function.Consumer<Region> task) {
+    List<java.util.concurrent.CompletableFuture<Void>> forEachRegion(java.util.function.Consumer<Region> task) { return forEachRegion(r -> true, task); }
+
+    private List<java.util.concurrent.CompletableFuture<Void>> forEachRegion(java.util.function.Predicate<Region> which, java.util.function.Consumer<Region> task) {
         List<java.util.concurrent.CompletableFuture<Void>> out = new ArrayList<>();
         lock.lock();
         try {
             for (Region r : regions) {
+                if (!which.test(r)) continue;
                 long sk = r.sections.isEmpty() ? 0 : r.sections.iterator().next();
                 RegionWide w = new RegionWide(task);
                 boolean command = CommandDrainGate.inScope();
@@ -621,6 +624,38 @@ public final class Regionizer {
             lock.unlock();
         }
         return out;
+    }
+
+    /** {@link #forEachRegion} 과 같되 이 스레드가 이미 가진 region 은 그 자리에서 돌린다 — 부른 쪽이 결과를 기다려야 하는 읽기용(남은 region 이 없으면 모두 끝난 채 돌려준다). */
+    List<java.util.concurrent.CompletableFuture<Void>> forEachRegionOwnedNow(java.util.function.Consumer<Region> task) {
+        List<Region> mine = new ArrayList<>();
+        List<java.util.concurrent.CompletableFuture<Void>> out;
+        lock.lock();
+        try {
+            for (Region r : regions) if (r.isOwnerThread()) mine.add(r);
+            out = forEachRegion(r -> !mine.contains(r), task);
+        } finally {
+            lock.unlock();
+        }
+        for (Region r : mine) {   // 이 스레드가 가진 동안은 합쳐지거나 나뉘지 않는다
+            RegionWide w = new RegionWide(task);
+            w.accept(r);
+            out.add(w.done);
+        }
+        return out;
+    }
+
+    /** region 마다 그 안의 청크 하나({@link RegionBorrow#claimAll} 이 하나씩 빌린다). */
+    long[] oneChunkPerRegion() {
+        lock.lock();
+        try {
+            return regions.stream().filter(r -> !r.sections.isEmpty()).mapToLong(r -> {
+                long sk = r.sections.iterator().next();
+                return chunkKey(chunkX(sk) << shift, chunkZ(sk) << shift);
+            }).toArray();
+        } finally {
+            lock.unlock();
+        }
     }
 
     /** region 단위 작업: 청크 주인을 따지지 않고 받은 region 에서 돈다. 나누기 때 조각마다 복제된다. */

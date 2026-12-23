@@ -938,6 +938,16 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 이번 틱에 돌 유체 예약인가(바닐라 getFluidTicks().willTickThisTick). */
     public boolean willFluidTickThisTick(Pos pos, int fluidType) { return fluidTicks.willTickThisTick(pos, fluidType); }
 
+    /** 그 청크의 예약 가운데 술어가 참인 것을 버린다(바닐라 LevelChunkTicks.removeIf). */
+    public int removeChunkTicks(int chunkX, int chunkZ, boolean fluid, java.util.function.Predicate<BlockTicks.Scheduled> remove) {
+        int n = (fluid ? fluidTicks : blockTicks).removeIf(chunkX, chunkZ, remove);
+        if (n > 0) markDirty(chunkX, chunkZ);
+        return n;
+    }
+
+    /** 유체 예약 틱 저장소(블록은 {@link #blockTicks()}). */
+    public BlockTicks fluidTicks() { return fluidTicks; }
+
     /** 이 레벨의 예약 틱 수(바닐라 LevelTicks#count) — 주인 스레드. */
     public int scheduledTickCount(boolean fluid) { return (fluid ? fluidTicks : blockTicks).size(); }
 

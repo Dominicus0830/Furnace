@@ -85,6 +85,16 @@ public final class ScheduledEvents {
 
     public synchronized int size() { return queue.size(); }
 
+    /** 예약 하나의 보기. */
+    public record Entry(String name, long time, Callback callback) {}
+
+    /** 남은 예약 모두(실행 순서). */
+    public synchronized List<Entry> entries() {
+        List<Event> sorted = new ArrayList<>(queue);
+        sorted.sort(ORDER);
+        return sorted.stream().map(e -> new Entry(e.name(), e.time(), e.callback())).toList();
+    }
+
     // ------------------------------------------------------------------ 저장
 
     public synchronized NbtList save() {

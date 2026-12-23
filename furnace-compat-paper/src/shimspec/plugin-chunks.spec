@@ -8,6 +8,7 @@ ref net.minecraft.world.ticks.TickContainerAccess
 ref net.minecraft.world.ticks.SerializableTickContainer
 ref net.minecraft.world.ticks.ProtoChunkTicks
   <init>
+  scheduledTicks
 ref ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray
   <init>([B)V
   <init>([BZ)V
@@ -22,3 +23,10 @@ ref net.minecraft.world.level.chunk.status.ChunkStatusTasks
   initializeLight
   light
   generateSpawn
+# 플러그인이 직접 만든 LevelChunk(2026-12-23) — 월드에 없는 청크의 게임 이벤트 묶음과 저장할 예약 틱
+ref net.minecraft.world.level.gameevent.EuclideanGameEventListenerRegistry
+  <init>
+ref net.minecraft.world.level.gameevent.EuclideanGameEventListenerRegistry$OnEmptyAction
+  apply
+ref net.minecraft.world.level.chunk.ChunkAccess$TicksToSave
+  <init>

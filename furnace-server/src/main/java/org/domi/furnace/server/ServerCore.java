@@ -1736,6 +1736,13 @@ public final class ServerCore {
         sendDifficultyToAll();
     }
 
+    /** 그 월드 level.dat 의 잠금(Paper PrimaryLevelData.setDifficultyLocked — 바꾸고 접속자에게 알린다). 잠금이 없는 월드면 거짓. */
+    public boolean setDifficultyLocked(World w, boolean locked) {
+        if (!difficultyOf(w).setLocked(locked)) return false;
+        sendDifficultyToAll();
+        return true;
+    }
+
     /**
      * 바닐라 DedicatedServer.isUnderSpawnProtection(오버월드): OP 가 한 명이라도 있고, 이 플레이어가 OP 가 아니며,
      * spawn-protection > 0 이고 월드 스폰과의 체비셰프 거리가 그 이하인가.

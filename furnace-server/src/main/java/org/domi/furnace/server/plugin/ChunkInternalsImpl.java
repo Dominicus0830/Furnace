@@ -967,7 +967,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     /** 주인 스레드의 로드된 그 칸 레벨(아니면 null — 소유 스레드가 아니면 ThreadOwnershipException). */
-    private static RegionLevel ownedLevel(org.domi.furnace.api.world.World world, int x, int z, String what) {
+    static RegionLevel ownedLevel(org.domi.furnace.api.world.World world, int x, int z, String what) {
         Region r = ownedLoaded(world, x >> 4, z >> 4, what);
         return r == null || !r.chunkLoaded(new ChunkPos(x >> 4, z >> 4)) ? null : r.level();
     }

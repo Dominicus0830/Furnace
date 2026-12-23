@@ -126,6 +126,20 @@ public final class RegionBorrow {
         return false;
     }
 
+    /**
+     * 그 월드의 region 을 모두 이 스레드가 갖게 한다 — 월드 전체를 더해 바로 돌려주는 Bukkit 읽기(엔티티 수·습격 목록)용. Paper 는 주 스레드 하나가 월드를 다 갖고 있다.
+     * 빌림 구간을 가질 수 없는 스레드(비동기)나 못 빌린 region 이 있으면 거짓.
+     */
+    public static boolean claimAll(World w) {
+        Regionizer rz = w.regionizer();
+        boolean all = true;
+        for (long key : rz.oneChunkPerRegion()) {
+            int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
+            if (rz.ownerOf(cx, cz) != null && !claimChunk(w, cx, cz)) all = false;
+        }
+        return all;
+    }
+
     /** 전역 스레드가 청크를 동기로 올릴 때 기다리는 한도. Paper 는 끝까지 기다리지만 멈춘 생성이 전역 스레드를 영영 세우지 않게 둔다. */
     static final long SYNC_LOAD_NANOS = Long.getLong("furnace.syncChunkLoadMillis", 60_000L) * 1_000_000L;
     /** 동기로 올린 청크에 거는 시간 티켓(바닐라 getChunk 의 TicketType.UNKNOWN — 1틱, 그 뒤 쓰지 않으면 유예 뒤 내린다). */
