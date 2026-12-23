@@ -227,6 +227,7 @@ public final class FurnacePropertiesFile {
         }
         l.add(opt("limits.chat-length", c.chatLength(), "cfg.help.limits.chat-length"));
         l.add(opt("limits.command-length", c.commandLength(), "cfg.help.limits.command-length"));
+        l.add(opt("limits.use-window-ms", c.useWindowMs(), "cfg.help.limits.use-window-ms"));
         l.add(opt("limits.item.display-name", c.displayNameLength(), "cfg.help.limits.item.display-name"));
         l.add(opt("limits.item.item-name", c.itemNameLength(), "cfg.help.limits.item.item-name"));
         l.add(opt("limits.item.lore-line", c.loreLineLength(), "cfg.help.limits.item.lore-line"));

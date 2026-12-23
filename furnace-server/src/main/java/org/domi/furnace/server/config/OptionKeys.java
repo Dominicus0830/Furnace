@@ -83,6 +83,7 @@ public final class OptionKeys {
             new Option("connection.read-timeout-seconds", "number", "30"),
             new Option("limits.chat-length", "number", "256"),
             new Option("limits.command-length", "number", "256"),
+            new Option("limits.use-window-ms", "number", "300"),
             new Option("limits.item.display-name", "number", "0"),
             new Option("limits.item.item-name", "number", "0"),
             new Option("limits.item.lore-line", "number", "0"),
