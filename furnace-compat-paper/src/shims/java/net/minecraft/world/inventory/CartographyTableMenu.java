@@ -8,4 +8,6 @@ class CartographyTableMenu {
     }
 
     public void furnaceView$removed(net.minecraft.world.entity.player.Player player) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.CartographyTableMenu$removed(this, player); }
+
+    public void furnaceView$setupResultSlot(net.minecraft.world.item.ItemStack map, net.minecraft.world.item.ItemStack extra, net.minecraft.world.item.ItemStack current) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.CartographyTableMenu$furnaceMapResult(this, map, extra, current); }
 }
