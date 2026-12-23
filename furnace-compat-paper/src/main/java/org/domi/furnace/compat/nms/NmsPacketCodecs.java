@@ -51,7 +51,7 @@ public final class NmsPacketCodecs {
         return type.flow() == PacketFlow.CLIENTBOUND ? PacketDirection.CLIENTBOUND : PacketDirection.SERVERBOUND;
     }
 
-    private static PacketDef def(PacketType<?> type) { return BY_WIRE.get(new Kind(direction(type), type.id().getPath())); }
+    static PacketDef def(PacketType<?> type) { return BY_WIRE.get(new Kind(direction(type), type.id().getPath())); }
 
     // ------------------------------------------------------------------ 종류 찾기
 
@@ -122,21 +122,25 @@ public final class NmsPacketCodecs {
     // ------------------------------------------------------------------ 직렬화
 
     /** 이 종류의 본문 코덱(첫 사용 때 고른다 — 표를 만들 때 패킷 클래스 이백 개를 초기화하지 않는다). 버퍼는 묶을 때 준 함수로 감싸서 준다. */
-    static StreamCodec<ByteBuf, Packet<?>> serializer(PacketType<?> type, Function<ByteBuf, ByteBuf> buffers) { return new Lazy(type, buffers); }
+    static StreamCodec<ByteBuf, Packet<?>> serializer(net.minecraft.network.ConnectionProtocol stage, PacketType<?> type, Function<ByteBuf, ByteBuf> buffers) {
+        return new Lazy(stage, type, buffers);
+    }
 
     private static final class Lazy implements StreamCodec<ByteBuf, Packet<?>> {
+        private final net.minecraft.network.ConnectionProtocol stage;
         private final PacketType<?> type;
         private final Function<ByteBuf, ByteBuf> buffers;
         private volatile StreamCodec<ByteBuf, Packet<?>> codec;
 
-        Lazy(PacketType<?> type, Function<ByteBuf, ByteBuf> buffers) {
+        Lazy(net.minecraft.network.ConnectionProtocol stage, PacketType<?> type, Function<ByteBuf, ByteBuf> buffers) {
+            this.stage = stage;
             this.type = type;
             this.buffers = buffers;
         }
 
         private StreamCodec<ByteBuf, Packet<?>> codec() {
             var c = codec;
-            if (c == null) codec = c = choose(type);
+            if (c == null) codec = c = choose(stage, type);
             return c;
         }
 
@@ -145,20 +149,24 @@ public final class NmsPacketCodecs {
         @Override public void encode(ByteBuf out, Packet<?> value) { codec().encode(buffers.apply(out), value); }
     }
 
-    private static StreamCodec<ByteBuf, Packet<?>> choose(PacketType<?> type) {
+    private static StreamCodec<ByteBuf, Packet<?>> choose(net.minecraft.network.ConnectionProtocol stage, PacketType<?> type) {
         PacketDef d = def(type);
         if (d == null) return refused(type.toString(), "no packet class is known for this kind");
         if (d.wireName().equals("bundle_delimiter")) return DELIMITER;
         StreamCodec<ByteBuf, Packet<?>> own = declaredCodec(d.binaryName());
+        // 서버가 보내는 플러그인 메시지는 단계마다 코덱이 따로다(설정 단계는 서버 이름표를 값으로 푼다)
+        if (own == null && stage == net.minecraft.network.ConnectionProtocol.CONFIGURATION) own = declaredCodec(d.binaryName(), "CONFIG_STREAM_CODEC");
         if (own != null) return own;
         if (!PLAY_STATES.contains(d.state())) return refused(type.toString(), "the packet class has no STREAM_CODEC and the server codec bridge covers the play stage only");
         return bridge(d);
     }
 
+    private static StreamCodec<ByteBuf, Packet<?>> declaredCodec(String className) { return declaredCodec(className, "STREAM_CODEC"); }
+
     @SuppressWarnings("unchecked")
-    private static StreamCodec<ByteBuf, Packet<?>> declaredCodec(String className) {
+    private static StreamCodec<ByteBuf, Packet<?>> declaredCodec(String className, String field) {
         try {
-            var f = Class.forName(className, true, NmsPacketCodecs.class.getClassLoader()).getField("STREAM_CODEC");
+            var f = Class.forName(className, true, NmsPacketCodecs.class.getClassLoader()).getField(field);
             return (StreamCodec<ByteBuf, Packet<?>>) f.get(null);
         } catch (NoSuchFieldException e) {
             return null;
@@ -166,6 +174,15 @@ public final class NmsPacketCodecs {
             throw new IllegalStateException(className, e);
         }
     }
+
+    /** 패킷 클래스가 스스로 읽고 쓰는 코덱. 없거나 서버 코덱 다리({@link #bridge})면 null. */
+    static StreamCodec<ByteBuf, Packet<?>> ownCodec(PacketDef d) {
+        StreamCodec<ByteBuf, Packet<?>> c = declaredCodec(d.binaryName());
+        return c instanceof Bridge ? null : c;
+    }
+
+    /** 이 종류의 본문을 읽고 쓸 길이 있는가({@link #choose} 가 까닭을 밝혀 거절하는 종류가 아닌가). 전체 껍데기가 없으면 play 밖 단계의 종류는 없다. */
+    static boolean readable(PacketDef d) { return declaredCodec(d.binaryName()) != null || PLAY_STATES.contains(d.state()); }
 
     private static StreamCodec<ByteBuf, Packet<?>> refused(String what, String why) {
         return StreamCodec.of((out, v) -> { throw new UnsupportedNmsCall("packet codec " + what, why); },
@@ -188,24 +205,31 @@ public final class NmsPacketCodecs {
         return (StreamCodec<B, P>) (StreamCodec<?, ?>) bridge(d);
     }
 
-    private static StreamCodec<ByteBuf, Packet<?>> bridge(PacketDef d) {
-        boolean cb = d.direction() == PacketDirection.CLIENTBOUND;
-        return StreamCodec.of(
-                (out, v) -> out.writeBytes(codec().encode(cb ? PacketDelivery.convert(v) : ServerboundBridge.toFurnace(v)).body()),
-                in -> {
-                    byte[] body = new byte[in.readableBytes()];
-                    in.getBytes(in.readerIndex(), body);
-                    var read = codec().decode(d.direction(), wireId(d), body);
-                    in.skipBytes(read.length());   // 남은 바이트는 바닐라처럼 디코더가 보고 거절한다
-                    var p = read.packet();
-                    return cb ? PacketDelivery.fromFurnace(p) : ServerboundBridge.fromFurnace((ServerboundPacket) p);
-                });
+    private static StreamCodec<ByteBuf, Packet<?>> bridge(PacketDef d) { return new Bridge(d); }
+
+    private record Bridge(PacketDef d) implements StreamCodec<ByteBuf, Packet<?>> {
+        private boolean clientbound() { return d.direction() == PacketDirection.CLIENTBOUND; }
+
+        @Override
+        public void encode(ByteBuf out, Packet<?> v) {
+            out.writeBytes(codec().encode(clientbound() ? PacketDelivery.convert(v) : ServerboundBridge.toFurnace(v)).body());
+        }
+
+        @Override
+        public Packet<?> decode(ByteBuf in) {
+            byte[] body = new byte[in.readableBytes()];
+            in.getBytes(in.readerIndex(), body);
+            var read = codec().decode(d.direction(), wireId(d), body);
+            in.skipBytes(read.length());   // 남은 바이트는 바닐라처럼 디코더가 보고 거절한다
+            var p = read.packet();
+            return clientbound() ? PacketDelivery.fromFurnace(p) : ServerboundBridge.fromFurnace((ServerboundPacket) p);
+        }
     }
 
     private static PacketCodecInternals codec() { return Internals.get().packetCodec(); }
 
     /** 서버 코덱의 번호 = 바닐라 play 번호표의 자리. */
-    private static int wireId(PacketDef d) {
+    static int wireId(PacketDef d) {
         Integer id = (d.direction() == PacketDirection.CLIENTBOUND ? Ids.CLIENTBOUND : Ids.SERVERBOUND).get(d.wireName());
         if (id == null) throw new UnsupportedNmsCall("packet codec " + d.binaryName(), "this kind has no number in the play protocol");
         return id;

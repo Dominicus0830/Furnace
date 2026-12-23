@@ -6,10 +6,15 @@ import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.ChannelInitializer;
-import io.netty.channel.ChannelPipeline;
 import io.netty.channel.DefaultChannelId;
+import io.netty.channel.EventLoop;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.util.concurrent.GlobalEventExecutor;
+import io.netty.util.internal.logging.InternalLoggerFactory;
 import io.papermc.paper.network.ChannelInitializeListenerHolder;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -32,8 +37,42 @@ public final class ServerChannels {
 
     /** 바닐라 서버 소켓 채널 자리의 가상 채널. 플러그인이 {@code channelRead(새 접속 채널)} 을 가로챈다. */
     private static final class Listening extends EmbeddedChannel {
+        private final EventLoop immediate;
+
         Listening(ChannelHandler acceptor) {
             super(DefaultChannelId.newInstance(), acceptor);
+            EventLoop own = super.eventLoop();
+            immediate = (EventLoop) Proxy.newProxyInstance(EventLoop.class.getClassLoader(), new Class<?>[] {EventLoop.class}, (self, m, args) -> onLoop(own, self, m, args));
+        }
+
+        /** 접속 받는 스레드가 따로 없다 — 플러그인이 이벤트 루프에 올린 일(ProtocolLib 은 이렇게 처리기를 단다)은 올린 스레드가 차례로 바로 한다. */
+        @Override
+        public EventLoop eventLoop() {
+            EventLoop e = immediate;
+            return e != null ? e : super.eventLoop();   // 상위 생성자가 등록하는 동안에는 아직 없다
+        }
+
+        private Object onLoop(EventLoop own, Object self, Method m, Object[] args) throws Throwable {
+            try {
+                switch (m.getName()) {
+                    case "next": return self;
+                    case "equals": return self == args[0];
+                    case "schedule", "scheduleAtFixedRate", "scheduleWithFixedDelay": return m.invoke(GlobalEventExecutor.INSTANCE, args);   // 진짜 예약기
+                    default: break;
+                }
+                synchronized (this) {
+                    Object out = m.invoke(own, args);
+                    runPendingTasks();
+                    try {
+                        checkException();
+                    } catch (Throwable t) {   // netty 이벤트 루프처럼 적고 넘어간다
+                        InternalLoggerFactory.getInstance(ServerChannels.class).warn("A task raised an exception.", t);
+                    }
+                    return out;
+                }
+            } catch (InvocationTargetException e) {
+                throw e.getCause();
+            }
         }
 
         @Override
@@ -126,18 +165,11 @@ public final class ServerChannels {
         return link == null ? null : link.connection();
     }
 
-    /** 다른 다리(ProtocolLib)가 맡은 플러그인의 처리기는 새 접속 통로에 끼우지 않는다 — 이미 접속마다 따로 이어져 있다. */
+    /** 플러그인이 새 접속 통로에 끼어들려고 처리기를 달거나 바꿔 두었는가. */
     private static boolean intercepted() {
-        ChannelPipeline p = LISTENING.pipeline();
-        ClassLoader covered = Connection.compatCovered();
-        boolean any = ACCEPTOR.childHandler != ORIGINAL;
-        for (var e : p) {
-            ChannelHandler h = e.getValue();
-            if (h == ACCEPTOR) continue;
-            if (covered != null && h.getClass().getClassLoader() == covered) p.remove(h);
-            else any = true;
-        }
-        return any;
+        if (ACCEPTOR.childHandler != ORIGINAL) return true;
+        for (var e : LISTENING.pipeline()) if (e.getValue() != ACCEPTOR) return true;
+        return false;
     }
 
     /** 진짜 접속 채널이 만들어졌다(그 접속의 네트워크 스레드, 아직 아무것도 읽지 않았다). */

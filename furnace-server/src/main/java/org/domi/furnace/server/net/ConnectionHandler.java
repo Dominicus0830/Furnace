@@ -476,19 +476,45 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
+    /** 받은 패킷 하나를 속도 제한에 센다. 넘었으면 끊고 거짓. 모든 단계에 건다 — 로그인 전 단계에서 무제한으로 패킷을 처리하지 않게(바닐라 클라는 이 단계에 몇 개만 보낸다). */
+    private boolean countReceived(ChannelHandlerContext ctx) {
+        if (rateWatch != null) rateWatch.onPacket();
+        if (packetBucket == null || packetBucket.tryAcquire(1)) return true;
+        log.warn(Lang.t("net.rate-exceeded", loggableAddress(ctx), state));
+        dropInput = handedOver;
+        kick(ctx, Text.text("Too many packets"), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
+        return false;
+    }
+
+    /** 플러그인이 통로에 끼어든 접속 — 받은 패킷은 플러그인에 보이기 전에 {@link #admit} 이 센다(이벤트 루프 전용). */
+    private boolean countedBefore;
+
+    /** 서버가 쓴 마지막 패킷을 플러그인이 버렸다(이벤트 루프 전용). */
+    private boolean lastDropped;
+
+    // 아래 넷은 WireAccess 가 부른다
+
+    ConnectionState stage() { return state; }
+
+    boolean admit() {
+        countedBefore = true;
+        return !closing && !dropInput && countReceived(ctx);
+    }
+
+    boolean defer(Runnable task) {
+        if (!handedOver) return false;
+        held.add(task);
+        return true;
+    }
+
+    void dropped() { lastDropped = true; }
+
     @Override
     protected void channelRead0(ChannelHandlerContext ctx, ByteBuf frame) {
         this.ctx = ctx;
         if (closing || dropInput) return;   // 바닐라 setReadOnly: 끊기로 한 뒤 들어온 패킷은 처리하지 않는다
         int packetId = Types.readVarInt(frame);
-        // 속도 제한은 모든 단계에 건다 — 로그인 전 단계에서 무제한으로 패킷을 처리하지 않게(바닐라 클라는 이 단계에 몇 개만 보낸다)
-        if (rateWatch != null) rateWatch.onPacket();
-        if (packetBucket != null && !packetBucket.tryAcquire(1)) {
-            log.warn(Lang.t("net.rate-exceeded", loggableAddress(ctx), state));
-            dropInput = handedOver;
-            kick(ctx, Text.text("Too many packets"), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
-            return;
-        }
+        if (!countedBefore && !countReceived(ctx)) return;
         if (state == ConnectionState.PLAY && player == null && pendingPlayFrames == null && kickReason != null) return;   // 생성 거부로 닫는 중 — 플레이어 없는 플레이 패킷은 버린다
         if (pendingPlayFrames != null) {   // 플레이어 데이터 읽는 중 — 들어온 순서대로 보관
             pendingPlayFrames.add(new Object[]{packetId, frame.retain()});
@@ -655,6 +681,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     @Override
     public void handlerAdded(ChannelHandlerContext ctx) {
         this.ctx = ctx;
+        ctx.channel().attr(WireAccess.HANDLER).set(this);
         applyStateLimits(ctx);
         startRateWatch(ctx);
     }
@@ -1359,8 +1386,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             if (reason != null) { disconnect(ctx, reason); return; }
         }
-        if (compressionThreshold >= 0) {
-            send(ctx, new SetCompression(compressionThreshold)); // 비압축으로 나감
+        lastDropped = false;
+        if (compressionThreshold >= 0) send(ctx, new SetCompression(compressionThreshold)); // 비압축으로 나감
+        if (compressionThreshold >= 0 && !lastDropped) {   // 바닐라: 그 패킷이 나간 뒤에 압축을 켠다 — 플러그인이 버렸으면 켜지 않는다
             ctx.pipeline().addAfter("frameDecoder", "decompress", new CompressionDecoder(compressionThreshold));
             ctx.pipeline().addAfter("frameEncoder", "compress", new CompressionEncoder(compressionThreshold));
             ChannelHooks hook = login.core == null ? null : login.core.channelHooks();

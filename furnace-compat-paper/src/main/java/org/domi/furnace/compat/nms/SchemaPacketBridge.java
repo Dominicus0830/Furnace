@@ -585,6 +585,9 @@ public final class SchemaPacketBridge {
     /** 보낼 수 없는 까닭(보낼 수 있으면 null). 시험용. */
     static String refusal(PacketDef d) { return plan(d).refusal(); }
 
+    /** 이 shim 의 종류를 값끼리 바로 바꿔 보낼 수 있는가. */
+    static boolean sendable(SchemaPacket p) { return def(p.schemaKey()).map(SchemaPacketBridge::supports).orElse(false); }
+
     /** 받은 serverbound 패킷 정의를 이 다리가 Furnace 패킷으로 바꿀 수 있는가(2b-3). */
     static boolean supportsReceived(PacketDef d) { return planReceived(d).refusal() == null; }
 
