@@ -91,6 +91,12 @@ public abstract non-sealed class Entity implements Rider {
 
     protected final EntityType type;
     private final int id;
+    /** 플러그인 쪽 감싸개(호환 계층의 Bukkit 엔티티). 엔티티와 수명을 같이 한다 — 서버는 내용을 보지 않는다. */
+    private volatile Object pluginView;
+
+    public void retainPluginView(Object view) {
+        if (pluginView != view) pluginView = view;
+    }
     protected UUID uuid;
     protected ChunkLevel level;
     protected final RandomSource random;

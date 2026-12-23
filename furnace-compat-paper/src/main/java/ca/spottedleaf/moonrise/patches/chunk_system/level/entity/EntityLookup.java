@@ -90,12 +90,12 @@ public class EntityLookup implements net.minecraft.world.level.entity.LevelEntit
 
     // ------------------------------------------------------------------ 상자 안 엔티티 찾기(Paper Level#getEntities·getEntitiesOfClass 몸통이 부른다)
     // 설계 docs/compat/level-shim-roots-design-2026-12-16.md 4.1. 서버 World#entitiesInBoxNow(바닐라 Level.getEntities(null, box) — 충돌 상자가 겹치는 것,
-    // 경계만 닿는 것 제외)를 NMS shim 으로 바꿔 거른다. 스레드 규칙은 그 메서드 그대로(그 region 스레드·전역 빌림 구간). 차례는 서버(바닐라) 차례다
+    // 경계만 닿는 것 제외)를 NMS shim 으로 바꿔 거른다. region 스레드·전역 빌림 구간은 그 메서드 그대로, 비동기 스레드는 색인 사본(Paper 는 잡지 않는다). 차례는 서버(바닐라) 차례다
     // — Paper 는 청크·구역 차례(의도한 차이). 드래곤 부위는 서버가 주는 대로.
 
     /** 상자와 겹치는 이 월드의 NMS 엔티티(서버 차례). */
     private java.util.List<Entity> inBox(net.minecraft.world.phys.AABB box) {
-        var found = level.getWorld().furnaceHandle().entitiesInBoxNow(
+        var found = org.domi.furnace.compat.nms.NmsChunks.bridge().entitiesInBoxAnyThread(level.getWorld().furnaceHandle(),
                 new org.domi.furnace.api.world.Aabb(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ));
         java.util.List<Entity> out = new java.util.ArrayList<>(found.size());
         for (var e : found) out.add(((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(e)).getHandle());

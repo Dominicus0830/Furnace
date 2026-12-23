@@ -68,7 +68,7 @@ public final class Compat {
         volatile List<String> extraWorlds = List.of();
         /** 다음에 플레이어 표를 훑는 크기 문턱(T-073) — 훑은 뒤 남은 수의 2배(최소 {@link #PRUNE_AT}). 경쟁해도 정리 시점만 달라질 뿐이라 volatile 만. */
         volatile int playerPruneAt = PRUNE_AT;
-        /** 플레이어가 아닌 엔티티(H6: 같은 엔티티는 같은 CraftEntity → 같은 getHandle()). 아무도 안 들고 있으면 놓는다. */
+        /** 플레이어가 아닌 엔티티(H6: 같은 엔티티는 같은 CraftEntity → 같은 getHandle()). 서버 엔티티와 플러그인이 모두 놓으면 놓는다. */
         final ConcurrentHashMap<UUID, EntityRef> entities = new ConcurrentHashMap<>();
         /** 회수된 CraftEntity 의 {@link EntityRef} 가 오는 큐 — 놓칠 때 죽은 키만 걷는다(T-073: 살아 있는 감싸개가 많아도 전체를 훑지 않는다). */
         final java.lang.ref.ReferenceQueue<CraftEntity> entityQueue = new java.lang.ref.ReferenceQueue<>();
@@ -728,6 +728,7 @@ public final class Compat {
         CraftEntity c = ref == null ? null : ref.get();
         if (c != null && c.getClass() == kind) {
             c.furnaceHandle(e);   // 같은 엔티티의 새 스냅샷(옛 것이면 버린다)
+            e.retainPluginView(c);
             return c;
         }
         s.drainEntityQueue();   // 회수된 감싸개의 칸만 걷는다 — 크기와 무관하게 O(회수된 수)
@@ -743,6 +744,8 @@ public final class Compat {
             out[0] = newCraft(kind, e);
             return new EntityRef(k, out[0], s.entityQueue);
         });
+        // FAWE 처럼 감싸개를 약하게만 쥐는 플러그인이 있다 — 표도 약해서, 붙잡지 않으면 GC 한 번에 엔티티가 사라진 것으로 보인다
+        e.retainPluginView(out[0]);
         return out[0];
     }
 
@@ -765,6 +768,7 @@ public final class Compat {
             throw new IllegalStateException("the entity added to the world has another UUID than the one made before: " + fresh.uniqueId() + " != " + c.furnaceHandle().uniqueId());
         }
         c.furnaceHandle(fresh);
+        fresh.retainPluginView(c);
         Object[] previous = new Object[1];
         s.entities.compute(fresh.uniqueId(), (k, r) -> {
             previous[0] = r;
