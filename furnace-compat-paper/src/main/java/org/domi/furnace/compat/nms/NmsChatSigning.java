@@ -81,19 +81,41 @@ public final class NmsChatSigning {
         }
     }
 
+    /** 떨어진 처리기의 채팅 서명 칸(Paper 생성자가 만드는 것과 같다: 서명 없는 해독기·본 메시지 20개·새 서명 기억·새 사슬). */
+    public static final class Own {
+        final SignedMessageChain.Decoder decoder;
+        final LastSeenMessagesValidator lastSeen = new LastSeenMessagesValidator(20);
+        final MessageSignatureCache signatures = new MessageSignatureCache(128);
+        final FutureChain chain = new FutureChain(java.util.concurrent.ForkJoinPool.commonPool());
+
+        public Own(net.minecraft.server.level.ServerPlayer player) {
+            var sender = player.getUUID();
+            this.decoder = (signature, body) -> {
+                if (org.bukkit.Bukkit.getServer().isEnforcingSecureProfiles()) {
+                    throw Decoder.sneaky(new SignedMessageChain.DecodeException(
+                            net.minecraft.network.chat.Component.translatable("chat.disabled.missingProfileKey"),
+                            org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN));
+                }
+                // Paper PlayerChatMessage.unsigned(sender, content)
+                return new PlayerChatMessage(new SignedMessageLink(0, sender, new java.util.UUID(0L, 0L)), null,
+                        new SignedMessageBody(body.content(), java.time.Instant.now(), 0L, new LastSeenMessages(List.of())), null, FilterMask.PASS_THROUGH);
+            };
+        }
+    }
+
     private static ChatInternals chat() { return Furnace.server().internals().chat(); }
 
     // ------------------------------------------------------------------ 칸(=> 줄)
 
-    public static SignedMessageChain.Decoder decoder(ServerGamePacketListenerImpl self) { return self.furnaceChat().decoder(); }
+    public static SignedMessageChain.Decoder decoder(ServerGamePacketListenerImpl self) { return self.compatOwn() ? self.furnaceOwnChat().decoder : self.furnaceChat().decoder(); }
 
-    public static LastSeenMessagesValidator lastSeen(ServerGamePacketListenerImpl self) { return self.furnaceChat().lastSeen(); }
+    public static LastSeenMessagesValidator lastSeen(ServerGamePacketListenerImpl self) { return self.compatOwn() ? self.furnaceOwnChat().lastSeen : self.furnaceChat().lastSeen(); }
 
-    public static MessageSignatureCache signatures(ServerGamePacketListenerImpl self) { return self.furnaceChat().signatures(); }
+    public static MessageSignatureCache signatures(ServerGamePacketListenerImpl self) { return self.compatOwn() ? self.furnaceOwnChat().signatures : self.furnaceChat().signatures(); }
 
-    public static FutureChain chain(ServerGamePacketListenerImpl self) { return self.furnaceChat().chain(); }
+    public static FutureChain chain(ServerGamePacketListenerImpl self) { return self.compatOwn() ? self.furnaceOwnChat().chain : self.furnaceChat().chain(); }
 
-    public static RemoteChatSession session(ServerGamePacketListenerImpl self) { return self.furnaceChat().session(); }
+    public static RemoteChatSession session(ServerGamePacketListenerImpl self) { return self.compatOwn() ? null : self.furnaceChat().session(); }
 
     // ------------------------------------------------------------------ 손 몸통이 부르는 것
 

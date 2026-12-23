@@ -53,7 +53,15 @@ public final class EntityViewRules {
     /** 규칙이 하나라도 있는가(없으면 모든 조회가 기본값 — 추적기·연결이 먼저 보는 빠른 길). */
     public static boolean active() { return active; }
 
-    private static void updateActive() { active = !TARGETS.isEmpty(); }
+    /** 규칙이 바뀔 때마다 오른다 — 추적기가 "이 구역은 다시 볼 것 없음" 기억을 버릴 때를 안다. */
+    private static final java.util.concurrent.atomic.AtomicInteger VERSION = new java.util.concurrent.atomic.AtomicInteger();
+
+    public static int version() { return VERSION.get(); }
+
+    private static void updateActive() {
+        active = !TARGETS.isEmpty();
+        VERSION.incrementAndGet();
+    }
 
     // ------------------------------------------------------------------ 조회(아무 스레드)
 
