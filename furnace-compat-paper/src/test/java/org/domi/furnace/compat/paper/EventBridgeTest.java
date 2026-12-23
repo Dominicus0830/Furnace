@@ -813,7 +813,9 @@ class EventBridgeTest {
                 var click = events.call(new org.domi.furnace.api.event.player.PlayerRecipeBookClickEvent(p, "minecraft:stick", true));
                 assertEquals("minecraft:torch", click.recipe());
                 assertFalse(click.makeAll());
-                assertEquals(1, RecorderPlugin.SEEN.size());
+                // 그 사이 서버가 틱하면 다른 이벤트도 기록되므로 이 둘만 센다
+                assertEquals(1, seen(com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent.class).size());
+                assertEquals(0, seen(org.bukkit.event.player.PlayerRecipeBookClickEvent.class).size());
             } finally {
                 InventoryResultMappings.recipeLookup = lookup;
             }
