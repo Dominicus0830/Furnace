@@ -6,11 +6,13 @@ import io.netty.channel.SimpleChannelInboundHandler;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import org.domi.furnace.api.internal.WireInternals.Stage;
 import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.nms.NmsCaller;
 import org.domi.furnace.compat.nms.PacketDelivery;
 import org.domi.furnace.compat.nms.UnsupportedNmsCall;
 import org.domi.furnace.compat.nms.VirtualChannel;
+import org.domi.furnace.compat.nms.WirePackets;
 
 /**
  * 연결 shim(Mojang 이름, N3 2단계 → ProtocolLib 다리 2b): 바닐라 {@code Connection} 의 이름·모양과, 패킷 라이브러리가 끼어드는 두 자리.
@@ -25,6 +27,9 @@ import org.domi.furnace.compat.nms.VirtualChannel;
  * 플러그인이 채널을 갈아 끼우지 않고 파이프라인에 처리기만 달면(Paper 의 흔한 방법) {@link #compatRescanHandlers} 가 알아채고 이 접속에만 걸개
  * ({@link org.domi.furnace.compat.nms.PipelineTap})를 건다 — 그때부터 그 접속의 모든 패킷이 네트워크 스레드에서 {@link #compatPass}·{@link #compatPassInbound} 로
  * 파이프라인을 지난다. 처리기가 모두 빠지면 걸개를 떼고 원래의 빠른 길로 돌아간다.
+ * <p>
+ * 접속이 열릴 때 끼어든 플러그인이 있으면({@link org.domi.furnace.compat.nms.ServerChannels}) 핸드셰이크부터 이 연결이 있다. 게임에 들어가기 전 단계의 패킷은
+ * 서버가 값으로 주고받지 않으므로 본문 바이트를 여기서 패킷으로 풀어 같은 파이프라인을 지나게 한다({@link #compatWireWrite}·{@link #compatDecoded}).
  */
 public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 
@@ -89,8 +94,8 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         }
         this.channel = virtual;
         this.sink = new Sink();
-        this.decoder = new PacketDecoder<>(ProtocolInfos.SERVERBOUND);
-        this.encoder = new PacketEncoder<>(ProtocolInfos.CLIENTBOUND);
+        this.decoder = new PacketDecoder<>(WirePackets.info(Stage.PLAY, PacketFlow.SERVERBOUND));
+        this.encoder = new PacketEncoder<>(WirePackets.info(Stage.PLAY, PacketFlow.CLIENTBOUND));
         virtual.pipeline().addLast(SINK, sink);   // 쓰기의 끝 — 아래 Sink
         virtual.pipeline().addLast("decoder", decoder);
         virtual.pipeline().addLast("encoder", encoder);
@@ -118,9 +123,9 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         });
         this.channel = virtual;
         this.sink = new Sink();
-        this.decoder = new PacketDecoder<>(ProtocolInfos.SERVERBOUND);
-        this.encoder = new PacketEncoder<>(ProtocolInfos.CLIENTBOUND);
-        decoder.wire = wire;
+        this.decoder = new PacketDecoder<>(WirePackets.info(Stage.HANDSHAKE, PacketFlow.SERVERBOUND));
+        this.encoder = new PacketEncoder<>(WirePackets.info(Stage.HANDSHAKE, PacketFlow.CLIENTBOUND));
+        decoder.wired = this;
         encoder.bytesFlow = true;
         virtual.watch(this::compatRescanHandlers);
     }
@@ -161,8 +166,196 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** 호환 모듈 전용(네트워크 스레드): 한 번에 읽은 것이 끝났다. */
     public void compatWireReadComplete() { readFrom.fireChannelReadComplete(); }
 
-    /** 호환 모듈 전용(네트워크 스레드): 서버가 보내는 패킷 본문. 처리기가 던진 오류는 바닐라처럼 파이프라인 머리에서부터 알린다. */
+    /** {@code "decoder"}·{@code "encoder"} 가 알리고 있는 단계. 바꾸는 것은 네트워크 스레드뿐이다. */
+    private volatile Stage stage = Stage.HANDSHAKE;
+    /** 바이트를 보는 플러그인 처리기가 있는가. */
+    private volatile boolean bytesSeen = true;
+    /** 보내는·받는 패킷 객체를 보는 플러그인 처리기가 있는가({@link #seesOutbound} 는 게임 중 걸개가 걸렸는가다). */
+    private volatile boolean objectsOut, objectsIn;
+
+    /** 서버의 지금 단계. 바뀌었으면 {@code "decoder"}·{@code "encoder"} 도 맞춘다. 네트워크 스레드 전용. */
+    private Stage stage() {
+        Stage now = wire.server().stage();
+        if (now != stage) {
+            decoder.protocolInfo = WirePackets.info(now, PacketFlow.SERVERBOUND);
+            encoder.protocolInfo = WirePackets.info(now, PacketFlow.CLIENTBOUND);
+            stage = now;
+        }
+        return now;
+    }
+
+    /** 호환 모듈 전용(네트워크 스레드): 본문을 이 파이프라인에 흘릴 까닭이 없는가 — 게임 중이고 바이트를 보는 처리기가 없다(패킷 객체는 걸개·다리가 보여 준다). */
+    public boolean compatBytesUnseen() { return stage() == Stage.PLAY && !bytesSeen; }
+
+    /**
+     * 호환 모듈 전용(네트워크 스레드): 서버가 보내는 패킷 본문. 게임에 들어가기 전이고 이 종류를 볼 처리기가 있으면 패킷으로 풀어 파이프라인 끝에서부터
+     * 바닐라처럼 지나게 하고, 남은 것을 다시 본문으로 바꿔 바이트 자리를 지나 내보낸다. 손대지 않은 패킷은 원래 본문 그대로 나간다.
+     */
     public void compatWireWrite(io.netty.buffer.ByteBuf body, io.netty.channel.ChannelPromise done) {
+        Stage now = stage();
+        if (now == Stage.PLAY || !shows(now, PacketFlow.CLIENTBOUND, body)) {
+            writeBody(body, done);
+            return;
+        }
+        Packet<?> packet;
+        io.netty.buffer.ByteBuf before;
+        java.util.List<Packet<?>> left;
+        try {
+            packet = WirePackets.read(now, PacketFlow.CLIENTBOUND, body);
+        } catch (java.io.IOException | RuntimeException | LinkageError e) {
+            NmsCaller.warnOnceAs(now + " 0x" + Integer.toHexString(body.getByte(body.readerIndex())), "wire-out", "compat.pl-out-show-failed", String.valueOf(e));
+            writeBody(body, done);
+            return;
+        }
+        String name = packet.getClass().getSimpleName();
+        before = untouched(now, PacketFlow.CLIENTBOUND, body, "compat.pl-out-convert-back-failed");
+        // 게임 중 서버 패킷과 같다: 주 스레드에서 돌아야 하는 리스너도 이 자리에서 돌게 표시한다(나중으로 미루면 뒤 패킷보다 늦게 나간다).
+        // 상태 조회와 암호화 요청은 바닐라도 네트워크 스레드에서 보내므로 표시하지 않는다
+        boolean main = now != Stage.STATUS && !(packet instanceof net.minecraft.network.protocol.login.ClientboundHelloPacket);
+        try (var primary = main && compatProxied() ? org.domi.furnace.compat.thread.PrimaryThread.enter() : null) {
+            left = compatPass(packet);
+        } catch (RuntimeException e) {   // 처리기가 던졌다 — 게임 중과 같이 원래 패킷을 보낸다
+            NmsCaller.warnOnceAs(name, "wire-out-handler", "compat.pl-out-intercept-error", String.valueOf(e.getCause() == null ? e : e.getCause()));
+            left = java.util.List.of(packet);
+        }
+        boolean sent = false;
+        for (int i = 0; i < left.size(); i++) {
+            Packet<?> p = left.get(i);
+            io.netty.buffer.ByteBuf out = before == null && p == packet ? null : rewrite(now, PacketFlow.CLIENTBOUND, p, "compat.pl-out-convert-back-failed");
+            if (out == null ? p == packet || left.size() == 1 : out.equals(before) && p == packet) {
+                io.netty.util.ReferenceCountUtil.release(out);
+                out = body.retainedSlice();
+            }
+            if (out == null) continue;
+            sent = true;
+            writeBody(out, i == left.size() - 1 ? done : done.channel().newPromise());
+        }
+        io.netty.util.ReferenceCountUtil.release(before);
+        body.release();
+        if (!sent) wire.server().dropped();
+        if (!sent) done.trySuccess();
+    }
+
+    /** 이 단계의 본문을 패킷으로 풀어 보일 것인가: 패킷 라이브러리가 끼어 있고 그 종류를 듣거나, 패킷 객체를 보는 처리기가 달려 있다. */
+    private boolean shows(Stage now, PacketFlow flow, io.netty.buffer.ByteBuf body) {
+        boolean all = flow == PacketFlow.CLIENTBOUND ? objectsOut : objectsIn;
+        return (all || compatProxied()) && WirePackets.shows(now, flow, body, all);
+    }
+
+    /** 패킷 → 본문. 못 바꾸면 한 번 경고하고 null. */
+    private static io.netty.buffer.ByteBuf rewrite(Stage now, PacketFlow flow, Packet<?> packet, String warning) {
+        try {
+            return WirePackets.write(now, flow, packet);
+        } catch (RuntimeException | LinkageError e) {
+            NmsCaller.warnOnceAs(packet.getClass().getSimpleName(), "wire-back-" + flow, warning, String.valueOf(e));
+            return null;
+        }
+    }
+
+    /**
+     * 처리기가 손대지 않았으면 다시 썼을 때 나올 본문(비교 기준). 보여 줄 패킷이 아니라 따로 읽은 것을 쓴다 — 플러그인 메시지처럼 안에 버퍼를 담은 패킷은
+     * 한 번 쓰면 비워진다. 다시 쓸 수 없는 값이면 null(처리기는 보고 버릴 수만 있다).
+     */
+    private static io.netty.buffer.ByteBuf untouched(Stage now, PacketFlow flow, io.netty.buffer.ByteBuf body, String warning) {
+        try {
+            return rewrite(now, flow, WirePackets.read(now, flow, body), warning);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);   // 방금 같은 본문을 끝까지 읽었다
+        }
+    }
+
+    /** 처리기에 보이는 중인 받은 패킷 하나. 처리기를 지나 {@link #read} 에 닿으면 used. */
+    private static final class Reading {
+        final Packet<?> packet;
+        final io.netty.buffer.ByteBuf body, before;
+        boolean used;
+        Throwable failure;
+
+        Reading(Packet<?> packet, io.netty.buffer.ByteBuf body, io.netty.buffer.ByteBuf before) {
+            this.packet = packet;
+            this.body = body;
+            this.before = before;
+        }
+    }
+
+    /** 네트워크 스레드 전용. */
+    private Reading reading;
+
+    /**
+     * {@code "decoder"} 가 받은 본문(네트워크 스레드). 게임에 들어가기 전이고 이 종류를 볼 처리기가 뒤에 있으면 바닐라처럼 패킷으로 풀어 지나게 한다 —
+     * 끝({@link #read})에 닿은 것만 서버에 간다. 잘못된 패킷이면 바닐라처럼 던져 끊는다(처리기를 건너뛰어 서버에 닿을 길이 없게).
+     */
+    void compatDecoded(ChannelHandlerContext ctx, io.netty.buffer.ByteBuf body) throws Exception {
+        Stage now = stage();
+        if (now == Stage.PLAY || !shows(now, PacketFlow.SERVERBOUND, body)) {
+            wire.toServer(body);
+            return;
+        }
+        Packet<?> packet;
+        try {
+            packet = WirePackets.read(now, PacketFlow.SERVERBOUND, body);
+        } catch (LinkageError e) {
+            NmsCaller.warnOnceAs(now + " 0x" + Integer.toHexString(body.getByte(body.readerIndex())), "wire-in", "compat.pl-in-show-failed", String.valueOf(e));
+            wire.toServer(body);
+            return;
+        } catch (Exception e) {
+            body.release();
+            throw e instanceof io.netty.handler.codec.DecoderException ? e : new io.netty.handler.codec.DecoderException(e);
+        }
+        Reading outer = reading;
+        Reading r = new Reading(packet, body, untouched(now, PacketFlow.SERVERBOUND, body, "compat.pl-in-convert-back-failed"));
+        reading = r;
+        try {
+            ctx.fireChannelRead(packet);
+        } finally {
+            reading = outer;
+            io.netty.util.ReferenceCountUtil.release(r.before);
+            if (r.failure != null && !r.used) {   // 처리기가 던졌다 — 게임 중과 같이 원래 패킷을 처리한다
+                NmsCaller.warnOnceAs(packet.getClass().getSimpleName(), "wire-in-handler", "compat.pl-in-intercept-error", String.valueOf(r.failure));
+                wire.toServer(body);
+            } else {
+                body.release();
+            }
+        }
+    }
+
+    /** 처리기를 지난 받은 패킷이나 플러그인이 넣은 패킷을 게임에 들어가기 전의 서버에 넘긴다. 이 단계의 패킷이 아니면(미뤘다 늦게 온 것 등) 경고하고 버린다. */
+    private void toServer(Packet<?> packet) {
+        if (!wire.inNetworkThread()) {
+            wire.execute(() -> toServer(packet));
+            return;
+        }
+        Stage now = stage();
+        Reading r = reading;
+        if (r != null && r.packet == packet && !r.used) {
+            r.used = true;
+            io.netty.buffer.ByteBuf out = r.before == null ? null : rewrite(now, PacketFlow.SERVERBOUND, packet, "compat.pl-in-convert-back-failed");
+            if (out == null || out.equals(r.before)) {
+                io.netty.util.ReferenceCountUtil.release(out);
+                out = r.body.retainedSlice();
+            }
+            wire.toServer(out);
+            return;
+        }
+        io.netty.buffer.ByteBuf out = rewrite(now, PacketFlow.SERVERBOUND, packet, "compat.pl-in-inject-failed");
+        if (out != null) wire.toServer(out);
+    }
+
+    /** 플러그인이 게임에 들어가기 전의 접속에 보낸 패킷을 본문으로 바꿔 바이트 자리로 흘린다(네트워크 스레드). */
+    private void writeBeforePlay(Packet<?> packet, io.netty.channel.ChannelPromise promise) {
+        io.netty.buffer.ByteBuf body;
+        try {
+            body = WirePackets.write(stage(), PacketFlow.CLIENTBOUND, packet);
+        } catch (RuntimeException | LinkageError e) {
+            promise.tryFailure(e);
+            if (SENDING.get() == null) warnWrite(packet, e);
+            return;
+        }
+        writeFrom.write(body, promise);
+    }
+
+    /** 본문을 바이트 자리의 첫 처리기부터 흘린다. 처리기가 던진 오류는 바닐라처럼 파이프라인 머리에서부터 알린다. */
+    private void writeBody(io.netty.buffer.ByteBuf body, io.netty.channel.ChannelPromise done) {
         io.netty.channel.ChannelPromise p = writeFrom.newPromise();
         p.addListener(f -> {
             if (f.isSuccess()) {
@@ -199,6 +392,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     public void compatConfigurationListener(net.minecraft.server.network.ServerCommonPacketListenerImpl listener) {
         synchronized (this) {
             compatUntap();   // 다시 들어온 플레이어의 패킷에도 플러그인 처리기를 새로 걸게
+            if (wire != null) virtual.loop(wire);
         }
         this.packetListener = listener;
     }
@@ -236,8 +430,17 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** 호환 모듈 전용: {@link #compatCoverHandlersOf} 로 정한 로더(없으면 null). */
     public static ClassLoader compatCovered() { return covered; }
 
+    /** 패킷 라이브러리가 번들을 듣는가 — 번들은 통째로 보여야 하므로 걸개를 켠다. */
+    private static volatile boolean coveredBundles;
+
+    /** 호환 모듈 전용: 맡은 라이브러리({@link #compatCoverHandlersOf})가 번들을 듣는가. 바꾸면 부른 쪽이 {@link #compatRescanHandlers} 로 다시 훑는다. */
+    public static void compatCoverBundles(boolean listened) { coveredBundles = listened; }
+
     /** 호환 모듈 전용: 보내는 패킷이 모두 {@link #compatPass} 를 지나는 접속인가. */
     public boolean compatHandlersSeeOutbound() { return seesOutbound; }
+
+    /** 호환 모듈 전용: 보내는 패킷 객체를 보는 플러그인 처리기가 있는가(없이 걸개만 걸렸으면 라이브러리가 번들을 듣는 것이다). */
+    public boolean compatObjectsOut() { return objectsOut; }
 
     /** 호환 모듈 전용: 받는 패킷이 모두 {@link #compatPassInbound} 를 지나는 접속인가. */
     public boolean compatHandlersSeeInbound() { return seesInbound; }
@@ -251,13 +454,16 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
      * 건너뛰고 한 번 경고한다.
      */
     public void compatRescanHandlers() {
+        Scan now = scan();
+        if (wire != null) bytesSeen = now.bytes;
+        objectsOut = now.out;
+        objectsIn = now.in;
         if (!(packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l)) {
             // 게임에 들어가는 접속인데 아직 아무도 ServerPlayer#connection 을 읽지 않았다. 패킷 객체를 보는 처리기가 있으면 지금 만든다 —
             // 만들면서 compatFor 가 이 연결에 붙이고 다시 훑는다.
             org.domi.furnace.api.entity.Player p = entering;
             if (p == null) return;
-            Scan s = scan();
-            if (s.out || s.in) ((org.bukkit.craftbukkit.entity.CraftPlayer) org.domi.furnace.compat.paper.Compat.player(p)).getHandle();
+            if (now.out || now.in || coveredBundles) ((org.bukkit.craftbukkit.entity.CraftPlayer) org.domi.furnace.compat.paper.Compat.player(p)).getHandle();
             return;
         }
         synchronized (this) {
@@ -265,17 +471,28 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             Scan s = scan();
             if (s.byteWriter || s.byteReader != null) NmsCaller.warnOnce("byte-handler", "compat.netty-byte-handler");
             encoder.skipByteHandlers = s.byteWriter;
-            lastByteReader = wire == null ? s.byteReader : virtual.pipeline().context(decoder);
-            if (s.out == seesOutbound && s.in == seesInbound) return;
+            lastByteReader = wire == null ? s.byteReader : s.bytes ? virtual.pipeline().context(decoder) : null;
+            objectsOut = s.out;
+            boolean out = s.out || coveredBundles;
+            if (out == seesOutbound && s.in == seesInbound) {
+                if (!out && !s.in) virtual.loop(idleLoop(s));
+                return;
+            }
             org.domi.furnace.api.internal.ConnectionInternals net = CompatInternals.get().connection(l.furnacePlayer());
             if (net == null) return;   // 접속이 없는 가짜 플레이어 — 지나갈 패킷이 없다
-            boolean on = s.out || s.in;
-            virtual.loop(on ? new TapLoop(net) : wire);
-            seesOutbound = s.out;
+            boolean on = out || s.in;
+            virtual.loop(on ? new TapLoop(net) : idleLoop(s));
+            seesOutbound = out;
             seesInbound = s.in;
             net.tap(on ? new org.domi.furnace.compat.nms.PipelineTap(this, l.furnacePlayer()) : null);
         }
     }
+
+    /**
+     * 걸개가 없는 게임 중의 이벤트 루프. 바이트가 이 파이프라인을 지나면 진짜 네트워크 스레드, 아니면 부른 스레드에서 바로(null) — 플러그인이 보낸 패킷이
+     * 서버가 같은 스레드에서 보낸 패킷과 순서를 지킨다.
+     */
+    private VirtualChannel.Loop idleLoop(Scan s) { return s.bytes ? wire : null; }
 
     /** 게임에 들어가는 플레이어(접속이 열릴 때 만든 연결만). */
     private volatile org.domi.furnace.api.entity.Player entering;
@@ -293,15 +510,17 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
      * @param in         받는 패킷 객체를 보는 것이 있는가
      * @param byteWriter 바이트가 흐르지 않는 자리에 보내는 바이트 처리기가 있는가
      * @param byteReader 바이트가 흐르지 않는 자리의 마지막 받는 바이트 처리기(없으면 null)
+     * @param bytes      바이트가 흐르는 연결의 바이트 자리에 처리기가 있는가
      */
-    private record Scan(boolean out, boolean in, boolean byteWriter, ChannelHandlerContext byteReader) {}
+    private record Scan(boolean out, boolean in, boolean byteWriter, ChannelHandlerContext byteReader, boolean bytes) {}
 
     private Scan scan() {
         io.netty.channel.ChannelPipeline pipe = virtual.pipeline();
         java.util.List<String> names = pipe.names();   // 소켓 쪽 → 끝 쪽
         int decoderAt = names.indexOf("decoder"), encoderAt = names.indexOf("encoder"), endAt = names.indexOf("packet_handler");
         int splitterAt = names.indexOf("splitter"), prependerAt = names.indexOf("prepender");   // 바이트가 흐르는 연결에만 있다
-        boolean out = false, in = false, byteWriter = false;
+        boolean out = false, in = false, byteWriter = false, bytes = false;
+        if (encoderAt < 0) return new Scan(false, false, false, null, true);   // 아직 처리기를 달기 전
         ChannelHandlerContext byteReader = null;
         for (int i = 0; i < names.size(); i++) {
             ChannelHandlerContext ctx = pipe.context(names.get(i));
@@ -310,6 +529,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             if (h == this || h == sink || h == decoder || h == encoder || h instanceof Mark || h instanceof Exit) continue;
             ClassLoader c = covered;
             if (c != null && h.getClass().getClassLoader() == c) continue;
+            if (wire != null && i < encoderAt) bytes = true;
             if (overrides(h, "write", ChannelHandlerContext.class, Object.class, io.netty.channel.ChannelPromise.class)) {
                 if (i > encoderAt) out = true;
                 else if (i < prependerAt || wire == null) byteWriter = true;
@@ -319,7 +539,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
                 else if (i < endAt) in = true;
             }
         }
-        return new Scan(out, in, byteWriter, byteReader);
+        return new Scan(out, in, byteWriter, byteReader, bytes);
     }
 
     /** 걸개가 걸린 동안의 이벤트 루프: 작업 안에서 이 접속으로 보낸 패킷이 그 자리에서 나간다. */
@@ -383,6 +603,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
         Receive r = RECEIVE.get();
         if (r != null && r.connection == this && r.seen != null) r.failure = cause;
+        else if (reading != null && wire.inNetworkThread()) reading.failure = cause;
         else if (wire != null) wire.failed(cause);   // 바닐라처럼 까닭을 알리고 끊는다
         else ctx.fireExceptionCaught(cause);
     }
@@ -464,7 +685,9 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     public void send(Packet<?> packet) {
         if (packet == null) return;
         if (!(packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l)) {
-            throw new UnsupportedNmsCall("Connection#send", "this connection has no server-side handler to send with");
+            if (wire == null) throw new UnsupportedNmsCall("Connection#send", "this connection has no server-side handler to send with");
+            submit(packet, null);   // 게임에 들어가기 전 — 상태 조회·로그인 단계의 패킷
+            return;
         }
         if (channel == virtual && !seesOutbound) {
             PacketDelivery.deliver(l.furnacePlayer(), packet);
@@ -488,7 +711,9 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         }
         if (packet == null) return;
         if (!(packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l)) {
-            throw new UnsupportedNmsCall("Connection#send", "this connection has no server-side handler to send with");
+            if (wire == null) throw new UnsupportedNmsCall("Connection#send", "this connection has no server-side handler to send with");
+            submit(packet, listener);   // 게임에 들어가기 전 — 상태 조회·로그인 단계의 패킷
+            return;
         }
         if (channel == virtual && !seesOutbound) {
             try {
@@ -655,6 +880,10 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
                 }
                 return;
             }
+            if (msg instanceof Packet<?> p && wire != null) {
+                writeBeforePlay(p, promise);
+                return;
+            }
             boolean bytes = msg instanceof io.netty.buffer.ByteBuf;
             io.netty.util.ReferenceCountUtil.release(msg);
             String what = bytes ? "a byte wire packet (ProtocolLib sendWirePacket etc.)" : "a value that is not a packet: " + (msg == null ? "null" : msg.getClass().getName());
@@ -727,6 +956,10 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             return;
         }
         if (packet == null) return;
+        if (wire != null && !(packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl && wire.server().stage() == Stage.PLAY)) {
+            toServer(packet);
+            return;
+        }
         if (!(packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l)) {
             throw new UnsupportedNmsCall("Connection#read", "this connection has no server-side handler to read with");
         }
@@ -789,23 +1022,5 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             compatUntap();
         }
         virtual.disconnected();
-    }
-
-    /** 호환 모듈 전용: 단계·방향 표(파이프라인의 인코더·디코더가 들고 있다). */
-    private static final class ProtocolInfos {
-        static final ProtocolInfo<PacketListener> SERVERBOUND = play(net.minecraft.network.protocol.game.GameProtocols.SERVERBOUND_TEMPLATE);
-        static final ProtocolInfo<PacketListener> CLIENTBOUND = play(net.minecraft.network.protocol.game.GameProtocols.CLIENTBOUND_TEMPLATE);
-
-        private ProtocolInfos() {}
-
-        @SuppressWarnings("unchecked")
-        private static ProtocolInfo<PacketListener> play(ProtocolInfo.Unbound<?, io.netty.buffer.ByteBuf> template) {
-            return ((ProtocolInfo.Unbound<PacketListener, io.netty.buffer.ByteBuf>) template).bind(ProtocolInfos::buffer);
-        }
-
-        /** 바닐라처럼 play 단계의 버퍼는 레지스트리를 안다. 서버가 바뀔 수 있어 쓸 때 묻는다. */
-        private static io.netty.buffer.ByteBuf buffer(io.netty.buffer.ByteBuf b) {
-            return b instanceof RegistryFriendlyByteBuf ? b : new RegistryFriendlyByteBuf(b, net.minecraft.server.MinecraftServer.getServer().registryAccess());
-        }
     }
 }

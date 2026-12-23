@@ -39,7 +39,7 @@ public final class ShimProtocols {
         @Override
         public ProtocolInfo<T> bind(Function<ByteBuf, ByteBuf> bufferFactory) {
             IdDispatchCodec.Builder<ByteBuf, Packet<?>, PacketType<?>> builder = IdDispatchCodec.builder(NmsPacketCodecs.typeGetter(types));
-            for (PacketType<?> t : types) builder.add(t, NmsPacketCodecs.serializer(t, bufferFactory));
+            for (PacketType<?> t : types) builder.add(t, NmsPacketCodecs.serializer(id, t, bufferFactory));
             @SuppressWarnings("unchecked")
             StreamCodec<ByteBuf, Packet<? super T>> codec = (StreamCodec<ByteBuf, Packet<? super T>>) (StreamCodec<?, ?>) builder.build();
             return new BoundImpl<>(id, flow, codec);

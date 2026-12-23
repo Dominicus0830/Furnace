@@ -51,6 +51,30 @@ public final class ShimPluginNpcProbe {
         public void quit(PlayerQuitEvent e) { events.add("quit " + e.getPlayer().getName()); }
     }
 
+    /** NPC 플러그인의 흔한 모양: tick 을 재정의해 super 뒤에 doTick 을 부른다. */
+    public static final class Walking extends ServerPlayer {
+        public final java.util.concurrent.atomic.AtomicInteger ticks = new java.util.concurrent.atomic.AtomicInteger();
+        public final java.util.concurrent.atomic.AtomicInteger aiSteps = new java.util.concurrent.atomic.AtomicInteger();
+        public volatile boolean physics;
+
+        Walking(MinecraftServer server, net.minecraft.server.level.ServerLevel level, GameProfile profile) {
+            super(server, level, profile, ClientInformation.createDefault());
+        }
+
+        @Override
+        public void tick() {
+            ticks.incrementAndGet();
+            super.tick();
+            if (physics) doTick();
+        }
+
+        @Override
+        public void aiStep() {
+            aiSteps.incrementAndGet();
+            super.aiStep();
+        }
+    }
+
     /** NPC 플러그인이 하는 일: 프로필 → ServerPlayer → Connection → 처리자 → placeNewPlayer. */
     private static ServerPlayer place(String name, Location at) {
         MinecraftServer server = MinecraftServer.getServer();
@@ -131,6 +155,29 @@ public final class ShimPluginNpcProbe {
             other.getBukkitEntity().kickPlayer("bye");
             server.tick(5);
             check(out, "async: quit after kick", true, seen.events.contains("quit AsyncNpc"));
+            // 4단계: 서버가 region 틱마다 tick() 을 한 번 부르고 doTick·aiStep 은 부르지 않는다
+            var high = new Location(at.getWorld(), at.getX() + 3, at.getY() + 20, at.getZ());
+            Walking walker = server.onGlobal(() -> {
+                var profile = new GameProfile(UUID.nameUUIDFromBytes("npc:Walker".getBytes()), "Walker");
+                var npc2 = new Walking(MinecraftServer.getServer(), ((CraftWorld) high.getWorld()).getHandle(), profile);
+                npc2.absMoveTo(high.getX(), high.getY(), high.getZ(), 0.0F, 0.0F);
+                MinecraftServer.getServer().getPlayerList().placeNewPlayer(new Connection(PacketFlow.SERVERBOUND), npc2,
+                        CommonListenerCookie.createInitial(profile, false));
+                return npc2;
+            });
+            server.tick(5);
+            int before = walker.ticks.get();
+            server.tick(10);
+            check(out, "tick() once per server tick", 10, walker.ticks.get() - before);
+            check(out, "no aiStep from the server", 0, walker.aiSteps.get());
+            check(out, "stays in the air without doTick", high.getY(), Math.floor(walker.getBukkitEntity().getLocation().getY() * 100) / 100 >= high.getY() - 0.2
+                    ? high.getY() : walker.getBukkitEntity().getLocation().getY());
+            double y = walker.getBukkitEntity().getLocation().getY();
+            walker.physics = true;
+            server.tick(10);
+            check(out, "aiStep once per doTick", 10, walker.aiSteps.get());
+            check(out, "falls when the plugin calls doTick (was at " + y + ", now " + walker.getBukkitEntity().getLocation().getY() + ")",
+                    true, walker.getBukkitEntity().getLocation().getY() < y - 0.5);
             return out;
         } finally {
             server.close();

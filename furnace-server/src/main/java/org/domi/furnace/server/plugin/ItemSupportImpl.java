@@ -184,7 +184,8 @@ public final class ItemSupportImpl implements ItemSupport {
         String snbt = s.components().get(t.name());
         if (snbt == null) return ItemPrototypes.defaultValue(s.type(), t.name());
         if (t.isTransient()) return Snbt.parse(snbt);
-        return t.normalize(Snbt.parse(snbt));
+        Object known = org.domi.furnace.server.item.ComponentPatch.knownValue(s.components(), s.removedComponents(), t.name());
+        return known != null ? known : t.normalize(Snbt.parse(snbt));
     }
 
     @Override
@@ -196,7 +197,8 @@ public final class ItemSupportImpl implements ItemSupport {
             if (v == null) return null;
             if (component.isRaw()) {
                 if (t.isTransient()) throw new IllegalArgumentException(t.name() + " is a transient component and cannot be read as a string");
-                return (T) Snbt.write(t.persistent().toNbt(v));
+                String known = org.domi.furnace.server.item.ComponentPatch.knownSnbt(stack.components(), stack.removedComponents(), t.name());
+                return (T) (known != null ? known : Snbt.write(t.persistent().toNbt(v)));
             }
             return adapter(component).read().apply(v);
         } catch (CodecException | ClassCastException e) {
@@ -243,13 +245,7 @@ public final class ItemSupportImpl implements ItemSupport {
     @Override
     public org.domi.furnace.api.nbt.NbtCompound encodeComponentPatch(Map<String, String> components, Set<String> removed) {
         try {
-            Map<String, Object> raw = new LinkedHashMap<>();
-            for (var e : components.entrySet()) {
-                ComponentType t = DataComponents.require(e.getKey());
-                raw.put(t.name(), Snbt.parse(e.getValue()));
-            }
-            for (String id : removed) raw.put(DataComponents.require(id).name(), null);
-            return ApiNbt.toApi(org.domi.furnace.server.item.ComponentPatch.of(raw).toNbt());
+            return ApiNbt.toApi(org.domi.furnace.server.item.ComponentPatch.fromApi(components, removed).toNbt());
         } catch (CodecException | org.domi.furnace.api.nbt.SnbtParseException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
@@ -258,14 +254,8 @@ public final class ItemSupportImpl implements ItemSupport {
     @Override
     public Map<String, Object> encodeComponentPatchValues(Map<String, String> components, Set<String> removed) {
         try {
-            Map<String, Object> raw = new LinkedHashMap<>();
-            for (var e : components.entrySet()) {
-                ComponentType t = DataComponents.require(e.getKey());
-                raw.put(t.name(), Snbt.parse(e.getValue()));
-            }
-            for (String id : removed) raw.put(DataComponents.require(id).name(), null);
             @SuppressWarnings("unchecked")
-            Map<String, Object> tree = (Map<String, Object>) jsonTree(org.domi.furnace.server.item.ComponentPatch.of(raw).toCodecMap());
+            Map<String, Object> tree = (Map<String, Object>) jsonTree(org.domi.furnace.server.item.ComponentPatch.fromApi(components, removed).toCodecMap());
             return tree;
         } catch (CodecException | org.domi.furnace.api.nbt.SnbtParseException e) {
             throw new IllegalArgumentException(e.getMessage(), e);

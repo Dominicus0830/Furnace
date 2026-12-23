@@ -4,10 +4,9 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.domi.furnace.api.audience.Sound;
 import org.domi.furnace.api.text.Text;
-import org.domi.furnace.api.text.serializer.JsonTextSerializer;
 
 /**
- * Adventure 값 ↔ Furnace 값(Paper PaperAdventure 자리). 글은 JSON 을 거쳐 옮긴다 — 둘 다 바닐라 글 JSON 을 그대로 읽고 쓰므로 서식·클릭·번역 키가 그대로다.
+ * Adventure 값 ↔ Furnace 값(Paper PaperAdventure 자리). 글은 바닐라 글 JSON 과 같은 뜻으로 옮긴다({@link AdventureTexts}) — 서식·클릭·번역 키가 그대로다.
  * 이 클래스는 Adventure 를 닿으므로 Adventure 묶음이 있을 때만 올라간다(Bukkit 플러그인이 있으면 서버가 늘 준비한다 — compatCore).
  */
 public final class AdventureBridge {
@@ -16,7 +15,7 @@ public final class AdventureBridge {
 
     /** PaperAdventure.asVanilla: null 이면 null. */
     public static Text text(Component c) {
-        return c == null ? null : JsonTextSerializer.json().deserialize(GsonComponentSerializer.gson().serialize(c));
+        return c == null ? null : AdventureTexts.text(c);
     }
 
     /** PaperAdventure.asVanillaNullToEmpty. */

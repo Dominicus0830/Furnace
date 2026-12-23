@@ -50,6 +50,12 @@ public interface PlayerLifecycle {
     java.util.concurrent.CompletableFuture<Void> place(Player player);
 
     /**
+     * 접속시키기 전의 월드 밖 플레이어에게 틱 몸통을 건다: 접속자가 된 뒤 region 틱마다 {@code tick} 을 부르고 서버의 플레이어 틱(물리·체력·쿨다운)은 돌지 않는다
+     * (Paper 는 플러그인이 만든 플레이어의 {@code doTick} 을 부르지 않는다).
+     */
+    void drive(Player player, Runnable tick);
+
+    /**
      * 설정 단계로 되돌리기(Paper {@code switchToConfig}): 퇴장 처리(PlayerQuitEvent·저장·알림)를 하고 접속은 남긴 채 설정 단계로 보낸다.
      * 이미 나갔거나 접속이 없으면 거짓. 클라이언트가 설정 단계로 넘어오면 {@code inConfiguration} 을 그 접속의 네트워크 스레드에서 부른다.
      */

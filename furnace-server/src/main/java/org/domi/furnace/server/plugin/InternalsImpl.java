@@ -681,7 +681,10 @@ public final class InternalsImpl implements Internals {
         ChunkPos cp = ChunkPos.ofBlock(e.x(), e.z());
         org.domi.furnace.server.world.RegionBorrow.claimChunk(w, cp.x(), cp.z());   // 전역 빌림 구간이면 그 region 을 빌린다
         Region r = w.regionizer().ownerOf(cp.x(), cp.z());
-        return r != null && r.isOwnerThread() && r.level() != null && r.level().entities().get(e.uuid()) == e;
+        if (r == null || !r.isOwnerThread() || r.level() == null) return false;
+        var here = r.level().entities().get(e.uuid());
+        // 스폰 이벤트처럼 아직 레벨 목록에 오르기 전에도 그 레벨을 도는 스레드의 것이다(EntityHandle#stateNow 와 같다 — Paper 는 이때도 읽고 쓴다)
+        return here == e || here == null && !e.isRemoved() && e.level() == r.level();
     }
 
     @Override
@@ -959,6 +962,32 @@ public final class InternalsImpl implements Internals {
             @Override
             public void entering(io.netty.channel.Channel channel, org.domi.furnace.server.entity.Player player) { hook.entering(channel, host.player(player)); }
         });
+    }
+
+    @Override
+    public org.domi.furnace.api.internal.WireInternals wire(Object channel) {
+        var access = new org.domi.furnace.server.net.WireAccess((io.netty.channel.Channel) channel);
+        return new org.domi.furnace.api.internal.WireInternals() {
+            @Override
+            public Stage stage() {
+                return switch (access.stage()) {
+                    case HANDSHAKE -> Stage.HANDSHAKE;
+                    case STATUS -> Stage.STATUS;
+                    case LOGIN -> Stage.LOGIN;
+                    case CONFIGURATION -> Stage.CONFIGURATION;
+                    case PLAY -> Stage.PLAY;
+                };
+            }
+
+            @Override
+            public boolean admit() { return access.admit(); }
+
+            @Override
+            public boolean defer(Runnable task) { return access.defer(task); }
+
+            @Override
+            public void dropped() { access.dropped(); }
+        };
     }
 
     @Override

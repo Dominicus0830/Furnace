@@ -44,8 +44,7 @@ public class Mooshroom extends Cow {
     @Override
     public float getWalkTargetValue(org.domi.furnace.server.block.Pos pos, ChunkLevel level) {
         if (org.domi.furnace.server.block.B.is(level.getBlockState(pos.below()), "minecraft:mycelium")) return 10.0F;
-        float f = level.getMaxLocalRawBrightness(pos) / 15.0F;
-        return f / (4.0F - 3.0F * f) - 0.5F;
+        return level.getPathfindingCostFromLightLevels(pos);
     }
 
     @Override

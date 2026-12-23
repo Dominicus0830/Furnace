@@ -634,6 +634,9 @@ public interface Internals {
      */
     default void onChannelOpen(ChannelHook hook) { throw new UnsupportedOperationException("onChannelOpen"); }
 
+    /** <b>호환 어댑터 전용</b>: {@link #onChannelOpen} 의 채널 하나의 단계와 받기 제한. 불안정. */
+    default WireInternals wire(Object channel) { throw new UnsupportedOperationException("wire"); }
+
     /** {@link #onChannelOpen} 의 채널에서 서버의 접속 처리기 이름 — 이 바로 앞에 단 처리기가 압축을 푼 패킷 본문을 본다. */
     String PACKET_BYTES_BEFORE = "handler";
 

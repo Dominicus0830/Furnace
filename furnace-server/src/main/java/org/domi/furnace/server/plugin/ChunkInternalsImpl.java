@@ -840,6 +840,15 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public ChunkCells chunkCellsNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        WorldHandle h = handle(world);
+        var view = h.captureViewNow(chunkX, chunkZ, "chunkCellsNow(" + chunkX + "," + chunkZ + ")");
+        if (view == null) return null;
+        var dim = h.handle().dimensionType();
+        return new ChunkCells(view, dim.minY(), dim.maxY() - dim.minY(), dim.hasSkyLight(), h.biomeNames());
+    }
+
+    @Override
     public ChunkView publishChunkViewNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
         Region r = ownedLoaded(world, chunkX, chunkZ, "publishing a chunk");
         return r == null ? null : r.publishReadViewNow(chunkX, chunkZ);
@@ -3854,7 +3863,16 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case OLD_Z -> sp.motion().oldZ();
             case SHIELD_DELAY -> sp.vitals().shieldBlockingDelay();
             case EYE_HEIGHT -> sp.eyeHeight();
-            case IN_BLOCK_STATE -> sp.motion().inBlockState();
+            case IN_BLOCK_STATE -> {
+                // Paper getInBlockState 는 비어 있으면 그 자리에서 읽는다. 플러그인이 만든 접속자는 서버 물리가 돌지 않아 늘 그 자리에서 읽는다
+                int id = sp instanceof org.domi.furnace.server.entity.DrivenPlayer d && d.body() != null ? -1 : sp.motion().inBlockState();
+                var lvl = sp.currentLevel;
+                if (id < 0 && lvl != null) {
+                    id = lvl.getBlockState(new org.domi.furnace.server.block.Pos(org.domi.furnace.server.entity.Entity.floor(sp.x()),
+                            org.domi.furnace.server.entity.Entity.floor(sp.y()), org.domi.furnace.server.entity.Entity.floor(sp.z())));
+                }
+                yield id;
+            }
             case ATTACHED_POS -> throw new IllegalArgumentException("a player is not a block-attached entity");
             case SWINGING_ARM -> sp.swingingArmIndex();
             case TRADING_PLAYER -> throw new IllegalArgumentException("a player is not a merchant");
