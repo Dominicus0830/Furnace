@@ -87,7 +87,7 @@ class LagSceneBench {
         World w = new World(new SuperflatWorldSource(reg, 0), new ChunkWorkerPool(2), sched, sched.regionThreadCount(), 16, view, view, reg.directBits(), 7, ioPool, genPool);
         w.setRegistries(reg, ItemRegistry.load("items/1.21.1.txt"));
         w.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(w.levelServices()) {
-            @Override public boolean gameRule(String name) { return !name.equals("doMobSpawning") && super.gameRule(name); }
+            @Override public boolean gameRule(String name) { return (f[0].equals("natural") || !name.equals("doMobSpawning")) && super.gameRule(name); }
             @Override public int gameRuleInt(String name) {
                 return name.equals("randomTickSpeed") ? Integer.getInteger("furnace.bench.randomTicks", 0) : super.gameRuleInt(name);
             }
@@ -96,7 +96,8 @@ class LagSceneBench {
         RegionPos rp = new RegionPos(0, 0);
         List<ConcurrentEmbeddedChannel> channels = new ArrayList<>();
         List<Player> players = new ArrayList<>();
-        boolean many = List.of("players", "frames", "maps", "crowd", "pickup").contains(f[0]);   // <이름>:<사람 수>:<너비>:… 모두 걷는다
+        boolean many = List.of("players", "frames", "maps", "crowd", "pickup", "natural").contains(f[0]);   // <이름>:<사람 수>:<너비>:… 모두 걷는다
+        boolean sky = List.of("natural", "spawner", "raid").contains(f[0]);   // 하늘 밝기를 서버처럼 갱신한다(몹이 어두울 때만 생긴다). 나머지 장면은 예전 값과 견주려고 낮 밝기 그대로
         int nPlayers = many ? Integer.parseInt(f[1]) : 1;
         java.util.Random pr = new java.util.Random(7);
         int pspan = many && f.length > 2 ? Integer.parseInt(f[2]) : 0;
@@ -147,6 +148,7 @@ class LagSceneBench {
         for (int t = 0; t < ticks; t++) {
             final int tt = t;
             w.clock().tickTime(rules, pk -> { });
+            if (sky) w.updateSkyBrightness(w.clock());
             if (pspan > 0) for (int i = 0; i < nPlayers; i++) {   // 모두 천천히 걷는다
                 Player p = players.get(i);
                 double a = (t + i) * 0.05, x = p.x() + Math.cos(a) * 0.2, z = p.z() + Math.sin(a) * 0.2;
@@ -281,7 +283,7 @@ class LagSceneBench {
     private static Action build(RegionLevel l, String[] f) {
         java.util.Random rnd = new java.util.Random(1);
         switch (f[0]) {
-            case "idle", "players", "maps" -> { return null; }
+            case "idle", "players", "maps", "natural" -> { return null; }   // natural:<사람 수>:<너비> — 밤 평지에서 몹이 저절로 생긴다
             case "frames" -> {   // frames:<사람 수>:<너비>:<액자 수>:<same|each> — 지도 액자 벽을 여럿이 본다. same 은 지도 한 장, each 는 액자마다 다른 지도
                 int n = Integer.parseInt(f[3]);
                 for (int i = 0; i < n; i++) {
@@ -349,6 +351,32 @@ class LagSceneBench {
                     if (t % period != 0) return;
                     for (int i = 0; i < n; i++) lv.setBlock(new Pos(-60 + i % 40 * 3, Y + 1 + i / 1600 * 3, -60 + i / 40 % 40 * 3), t / period % 2 == 0 ? rb : stone, 3);
                 };
+            }
+            case "raid" -> {   // raid:<주민 수>:<불길한 징조 단계> — 침대가 있는 마을에서 습격(첫 물결까지 약 300틱)
+                int n = Integer.parseInt(f[1]), omen = Integer.parseInt(f[2]);
+                for (int i = 0; i < n; i++) {
+                    int x = -20 + i % 10 * 4, z = -20 + i / 10 * 4;
+                    l.setBlock(new Pos(x, Y, z), with("red_bed", "part", "foot", "facing", "north"), 2);
+                    l.setBlock(new Pos(x, Y, z - 1), with("red_bed", "part", "head", "facing", "north"), 3);
+                    Entity e = Entities.create(l, "minecraft:villager");
+                    e.moveTo(x + 1.5, Y, z + 0.5, 0, 0);
+                    l.addFreshEntity(e);
+                }
+                return (lv, t) -> {
+                    if (t != 100) return;
+                    Player p = lv.getNearestPlayer(0, Y, 0, 64, false);
+                    p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.RAID_OMEN, 600, omen - 1));
+                    System.out.println("RAID " + lv.raids().createOrExtendRaid(p, new Pos(0, Y, 0)).center());
+                };
+            }
+            case "spawner" -> {   // spawner:<몹>:<수> — 플레이어 둘레 16칸에 도는 몹 생성기
+                int n = Integer.parseInt(f[2]);
+                for (int i = 0; i < n; i++) {
+                    Pos p = new Pos(14 + i % 21, Y + 4 + i / 441, -10 + i / 21 % 21);
+                    l.setBlock(p, st("spawner"), 2);
+                    ((org.domi.furnace.server.block.entity.SpawnerBlockEntity) l.getBlockEntity(p)).setEntityId("minecraft:" + f[1], l);
+                }
+                return null;
             }
             case "sculk" -> {   // sculk:<센서 수>:<소 수> — 센서 밭에 소가 걸어 다닌다
                 int n = Integer.parseInt(f[1]), cows = Integer.parseInt(f[2]), side = (int) Math.ceil(Math.sqrt(n));
