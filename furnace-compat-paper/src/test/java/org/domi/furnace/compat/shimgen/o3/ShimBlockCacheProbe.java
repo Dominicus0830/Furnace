@@ -85,6 +85,8 @@ public final class ShimBlockCacheProbe {
             var sameSpace = call(Blocks.SCULK_VEIN, "getSameSpaceSpreader");
             check(out, "vein spreaders", true, spreader != null && sameSpace != null && spreader != sameSpace);
             check(out, "vein spreader same object", true, spreader == call(Blocks.SCULK_VEIN, "getSpreader"));
+            call(Blocks.STONE.defaultBlockState(), "initCache");
+            check(out, "stone skylight after rebuild", false, stone.propagatesSkylightDown(null, BlockPos.ZERO));
         } finally {
             server.close();
         }

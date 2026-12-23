@@ -5,5 +5,8 @@ class MerchantMenu {
 
     public boolean canTakeItemForPickAll(net.minecraft.world.item.ItemStack stack, Slot slot) { return false; }
 
+    /** 거래 소리는 서버 창이 스스로 낸다(Paper 의 서버 쪽 호출도 들리는 효과가 없다). */
+    public void furnaceView$playTradeSound() {}
+
     public void furnaceView$tryMoveItems(int index) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.MerchantMenu$tryMoveItems(this, index); }
 }
