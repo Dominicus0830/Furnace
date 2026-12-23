@@ -48,6 +48,7 @@ public class SpigotConfig {
 
     /** messages.whitelist */
     public static String whitelistMessage = "You are not whitelisted on this server!";
+    public static String serverFullMessage = "The server is full!";
     /** settings.user-cache-size */
     public static int userCacheCap = 1000;
     /** advancements.disabled */
