@@ -1,9 +1,7 @@
 package org.domi.furnace.compat.nms;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -79,7 +77,7 @@ public record NmsGameEventRegistry(ServerLevel level, int chunkX, int sectionY, 
         @Override
         public boolean handle(String event, double x, double y, double z, Entity source, int state) {
             var from = source == null ? null : ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(source)).getHandle();
-            return listener.handleGameEvent(level, holder(event), new GameEvent.Context(from, state < 0 ? null : NmsChunks.state(state)), new Vec3(x, y, z));
+            return listener.handleGameEvent(level, NmsLevelCodecs.gameEvent(event), new GameEvent.Context(from, state < 0 ? null : NmsChunks.state(state)), new Vec3(x, y, z));
         }
 
         @Override public String toString() { return listener.toString(); }
@@ -115,15 +113,5 @@ public record NmsGameEventRegistry(ServerLevel level, int chunkX, int sectionY, 
             return tap.handle(name, pos.x, pos.y, pos.z, source == null ? null : source.furnaceHandleOrNull(),
                     context.affectedState() == null ? -1 : context.affectedState().furnaceStateId());
         }
-    }
-
-    private static final Map<String, Holder<GameEvent>> HOLDERS = new ConcurrentHashMap<>();
-
-    /** 이벤트 이름 → 등록표 묶음(Paper 의 GameEvent 코덱이 서버 등록표에서 찾는다). */
-    private static Holder<GameEvent> holder(String name) {
-        return HOLDERS.computeIfAbsent(name, n -> {
-            var ops = net.minecraft.server.MinecraftServer.getServer().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
-            return GameEvent.CODEC.parse(ops, net.minecraft.nbt.StringTag.valueOf(n)).getOrThrow(m -> new IllegalStateException("unknown game event " + n + ": " + m));
-        });
     }
 }

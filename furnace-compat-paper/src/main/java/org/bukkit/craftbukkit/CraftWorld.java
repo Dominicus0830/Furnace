@@ -404,10 +404,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return out;
     }
 
-    /** 소환할 종류와 만든 직후 할 일(없으면 null). */
-    private record SpawnKind(org.bukkit.entity.EntityType type, java.util.function.Consumer<org.bukkit.entity.Entity> prepare) {}
-
-    private SpawnKind spawnKind(org.bukkit.Location location, Class<?> clazz) {
+    private org.domi.furnace.compat.paper.SpawnKind spawnKind(org.bukkit.Location location, Class<?> clazz) {
         com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
         com.google.common.base.Preconditions.checkArgument(clazz != null, "Entity class cannot be null");
         // Paper createEntity: 묶음 형은 대표 종류로 바꾼다
@@ -433,7 +430,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             throw new IllegalArgumentException("Cannot spawn an entity for " + target.getName());
         }
         if (!type.isEnabledByFeature(this)) throw new IllegalArgumentException("Cannot spawn an entity for " + target.getName() + " because it is not an enabled feature");
-        return new SpawnKind(type, prepare);
+        return new org.domi.furnace.compat.paper.SpawnKind(type, prepare);
     }
 
     /**
@@ -442,7 +439,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
      */
     @Override
     public <T extends org.bukkit.entity.Entity> T createEntity(org.bukkit.Location location, Class<T> clazz) {
-        SpawnKind kind = spawnKind(location, clazz);
+        org.domi.furnace.compat.paper.SpawnKind kind = spawnKind(location, clazz);
         if (org.bukkit.entity.Hanging.class.isAssignableFrom(kind.type().getEntityClass())) {
             throw new UnsupportedFeature("RegionAccessor#createEntity(" + clazz.getSimpleName() + ")", "a hanging entity needs a wall in the world; use World#spawn");
         }
@@ -504,7 +501,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     private <T extends org.bukkit.entity.Entity> T spawn0(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, boolean randomizeData) {
-        SpawnKind kind = spawnKind(location, clazz);
+        org.domi.furnace.compat.paper.SpawnKind kind = spawnKind(location, clazz);
         var before = kind.prepare();
         org.domi.furnace.api.entity.Entity e = handle.spawnWithSetupNow(kind.type().getKey().toString(), Compat.location(location), reason.name(), randomizeData, made -> {
             org.bukkit.entity.Entity bukkit = Compat.entity(made);
