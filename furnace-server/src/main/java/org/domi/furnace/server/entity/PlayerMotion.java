@@ -138,6 +138,16 @@ public final class PlayerMotion implements MotionBody {
         publish();
     }
 
+    /** 마지막 move 의 세로 충돌(주인 스레드 값). */
+    public boolean verticalCollision() { return verticalCollision; }
+
+    public void setCollision(boolean horizontal, boolean vertical, boolean below) {
+        horizontalCollision = horizontal;
+        verticalCollision = vertical;
+        verticalCollisionBelow = below;
+        publish();
+    }
+
     public boolean hasImpulse() { return published.hasImpulse(); }
 
     public void setHasImpulse(boolean v) { hasImpulse = v; publish(); }
@@ -426,8 +436,33 @@ public final class PlayerMotion implements MotionBody {
         publish();
     }
 
+    /**
+     * 플러그인이 부른 바닐라 {@code Entity.move(type, vec)}: 지금 자리에서 충돌을 보고 서버 자리를 옮긴다(클라이언트에는 알리지 않는다 — 다음 이동 패킷을
+     * 이동 검증이 이 자리와 견줘 받거나 되돌린다, {@code setPos} 와 같다). 낙하 피해는 플레이어는 이동 패킷에서 받으므로 주지 않는다. 주인 스레드만.
+     *
+     * @param backOff 웅크린 가장자리 멈춤(Player.maybeBackOffFromEdge — SELF·PLAYER 이동만)
+     */
+    public void pluginMove(ChunkLevel lvl, double dx, double dy, double dz, boolean backOff) {
+        if (lvl == null) return;
+        level = lvl;
+        try {
+            sx = p.x();
+            sy = p.y();
+            sz = p.z();
+            moveSelf(dx, dy, dz, backOff);
+            shadowMoved = false;   // 틱의 끝 처리(칸 순회·소리)는 틱이 따로 한다
+            p.setPosRaw(sx, sy, sz);
+            if (p.gameMode() != GameMode.SPECTATOR) p.applyRotation(p.yaw(), p.pitch(), onGround);
+        } finally {
+            level = null;
+            publish();
+        }
+    }
+
     @Override
-    public void moveSelf(double dx, double dy, double dz) {
+    public void moveSelf(double dx, double dy, double dz) { moveSelf(dx, dy, dz, true); }
+
+    private void moveSelf(double dx, double dy, double dz, boolean backOff) {
         boolean spectator = p.gameMode() == GameMode.SPECTATOR;   // noPhysics
         if (spectator) {
             sx += dx;
@@ -444,9 +479,11 @@ public final class PlayerMotion implements MotionBody {
         }
         var box = box();
         float step = (float) p.attributes().value(Attribute.STEP_HEIGHT);
-        double[] back = PlayerMoveValidator.maybeBackOffFromEdge(level, p, box, onGround, step, dx, dy, dz);
-        dx = back[0];
-        dz = back[2];
+        if (backOff) {
+            double[] back = PlayerMoveValidator.maybeBackOffFromEdge(level, p, box, onGround, step, dx, dy, dz);
+            dx = back[0];
+            dz = back[2];
+        }
         double[] m = Entity.collideMove(level, p, box, onGround, step, dx, dy, dz);
         double lenSqr = m[0] * m[0] + m[1] * m[1] + m[2] * m[2];
         double nx = sx, ny = sy, nz = sz;

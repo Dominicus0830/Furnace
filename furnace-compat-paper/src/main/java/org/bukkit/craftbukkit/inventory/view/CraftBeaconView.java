@@ -13,6 +13,11 @@ public class CraftBeaconView extends CraftInventoryView implements org.bukkit.in
         super(player, viewing, container);
     }
 
+    /** 서버가 연 창(그리고 창 이벤트)의 보기: 값은 그 플레이어의 열린 창에 묻는다. */
+    public CraftBeaconView(org.bukkit.craftbukkit.entity.CraftPlayer player, org.bukkit.inventory.BeaconInventory top, String title, org.domi.furnace.api.item.ItemStack cursor) {
+        super(player, top, org.bukkit.event.inventory.InventoryType.BEACON, title, cursor);
+    }
+
     @Override
     public org.bukkit.inventory.BeaconInventory getTopInventory() { return (org.bukkit.inventory.BeaconInventory) super.getTopInventory(); }
 

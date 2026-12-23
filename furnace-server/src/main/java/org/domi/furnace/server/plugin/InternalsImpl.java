@@ -922,6 +922,9 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public long playPacketsProcessed() { return org.domi.furnace.server.net.ConnectionHandler.playPacketsProcessed(); }
+
+    @Override
     public PackFiles packOpen(String id) {
         var repo = packs();
         var p = repo == null ? null : repo.pack(java.util.Objects.requireNonNull(id, "id"));

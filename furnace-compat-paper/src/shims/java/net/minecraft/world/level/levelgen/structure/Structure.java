@@ -20,7 +20,7 @@ class Structure {
     protected Structure(StructureSettings settings) { this.typeId = null; this.settings = settings; }
 
     /** Furnace: 이 구조물의 종류 id(JSON 의 type). */
-    public final String furnaceTypeId() { return typeId; }
+    public final String furnaceTypeId() { return typeId != null ? typeId : type().furnaceKey(); }
 
     /** 바닐라 Structure#type — 이 구조물의 종류. */
     public StructureType<?> type() { return FurnaceStructureType.of(typeId); }

@@ -27,7 +27,7 @@ final class ServerViewMenus {
     static final String MENU_ROOT = "net/minecraft/world/inventory/AbstractContainerMenu";
     /** 손 AbstractContainerMenu 의 판정 메서드: 서버가 연 창의 보기인가. */
     static final String VIEW_TEST = "furnaceServerView";
-    private static final String BUKKIT_VIEW = "org/bukkit/craftbukkit/inventory/CraftInventoryView";
+    private static final String BUKKIT_VIEW_PACKAGE = "org/bukkit/craftbukkit/inventory/";
     private static final String SHIM_CTOR_PREFIX = "<init>(Lorg/domi/furnace/compat/nms/ShimCtor;";
 
     private final Function<String, byte[]> existing;
@@ -164,9 +164,12 @@ final class ServerViewMenus {
         mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, VIEW_TEST, "()Z", false);
         mv.visitJumpInsn(Opcodes.IFEQ, go);
         if (OwnGoals.VIEW_CAN_USE.equals(superName)) OwnGoals.serverCanUse(mv);   // 목표의 canUse: Goal 에서 추상이라 상위 대신 서버 목표에 바로 묻는다
-        else if (superName == null && name.equals("getBukkitView") && desc.equals("()L" + BUKKIT_VIEW + ";")) {   // 서버 창의 Bukkit 보기는 손 상위가 안다
+        else if (superName == null && name.equals("getBukkitView") && desc.startsWith("()L" + BUKKIT_VIEW_PACKAGE)) {   // 서버 창의 Bukkit 보기는 손 상위가 안다(종류별 보기는 형 변환)
+            String result = desc.substring(3, desc.length() - 1);
             mv.visitVarInsn(Opcodes.ALOAD, 0);
-            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, "furnaceServerBukkitView", desc, false);
+            mv.visitLdcInsn(org.objectweb.asm.Type.getObjectType(result));
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, "furnaceServerBukkitView", "(Ljava/lang/Class;)Ljava/lang/Object;", false);
+            mv.visitTypeInsn(Opcodes.CHECKCAST, result);
             mv.visitInsn(Opcodes.ARETURN);
         }
         else if (superName != null) superCall(mv, superName, name, desc);   // 손 상위가 서버 창 보기를 맡는 메서드(stillValid·quickMoveStack 등)

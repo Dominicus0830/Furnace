@@ -2,6 +2,13 @@ package net.minecraft.network.protocol.game;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.destroystokyo.paper.antixray.ChunkPacketInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.LongArrayTag;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -22,8 +29,48 @@ public class ClientboundLevelChunkPacketData {
     private final CompoundTag heightmaps;
     private final byte[] buffer;
     private final List<BlockEntityInfo> blockEntitiesData;
-    /** Paper: 블록 엔티티가 너무 많아 따로 보내는 패킷 — Furnace 는 나누지 않아 늘 비어 있다. */
+    /** Paper: 블록 엔티티가 {@code Paper.excessiveTELimit} 을 넘으면 갱신 패킷이 있는 것은 따로 보낸다. */
     private final java.util.List<net.minecraft.network.protocol.Packet<?>> extraPackets = new java.util.ArrayList<>();
+
+    private static final int TE_LIMIT = Integer.getInteger("Paper.excessiveTELimit", 750);
+
+    public ClientboundLevelChunkPacketData(LevelChunk chunk) { this(chunk, (ChunkPacketInfo<BlockState>) null); }
+
+    /**
+     * 바닐라·Paper: 불러온 청크에서 본문을 만든다(2026-12-23). 크기를 먼저 재지 않고 늘어나는 버퍼에 쓴 뒤 자른다 — 다른 스레드에서 읽는 사이
+     * 청크가 바뀌어도 길이가 어긋나지 않는다. 읽기 규칙은 {@code LevelChunkSection#write} 를 따른다.
+     */
+    public ClientboundLevelChunkPacketData(LevelChunk chunk, ChunkPacketInfo<BlockState> info) {
+        this.heightmaps = new CompoundTag();
+        for (var entry : chunk.getHeightmaps()) {
+            if (entry.getKey().sendToClient()) heightmaps.put(entry.getKey().getSerializationKey(), new LongArrayTag(entry.getValue().getRawData().clone()));
+        }
+        var out = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        extractChunkData(out, chunk, info);
+        this.buffer = io.netty.buffer.ByteBufUtil.getBytes(out);
+        if (info != null) info.setBuffer(buffer);
+        this.blockEntitiesData = new ArrayList<>();
+        int total = 0;
+        for (var entry : chunk.getBlockEntities().entrySet()) {
+            BlockEntity be = entry.getValue();
+            var update = be.getUpdatePacket();
+            if (++total > TE_LIMIT && update != null) {
+                extraPackets.add(update);
+                continue;
+            }
+            CompoundTag tag = update instanceof ClientboundBlockEntityDataPacket data ? be.sanitizeSentNbt(data.getTag()) : null;
+            BlockPos pos = be.getBlockPos();
+            blockEntitiesData.add(new BlockEntityInfo((pos.getX() & 15) << 4 | (pos.getZ() & 15), pos.getY(), be.getType(),
+                    tag == null || tag.isEmpty() ? null : tag));
+        }
+    }
+
+    public static void extractChunkData(FriendlyByteBuf buf, LevelChunk chunk) { extractChunkData(buf, chunk, null); }
+
+    public static void extractChunkData(FriendlyByteBuf buf, LevelChunk chunk, ChunkPacketInfo<BlockState> info) {
+        LevelChunkSection[] sections = chunk.getSections();
+        for (int i = 0; i < sections.length; i++) sections[i].write(buf, info, i);
+    }
 
     /**
      * 바닐라: 바이트에서 읽기. 하이트맵 NBT 가 없으면(태그 0) 빈 compound 로 받는다 — 패킷 라이브러리가 빈 자료를 0 버퍼로 만들 때

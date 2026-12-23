@@ -45,6 +45,7 @@ class net.minecraft.world.item.AirItem
   block:Lnet/minecraft/world/level/block/Block; => NmsItemFields.block pure
 class net.minecraft.world.item.StandingAndWallBlockItem
   wallBlock:Lnet/minecraft/world/level/block/Block; => NmsItemFields.wallBlock pure
+  attachmentDirection:Lnet/minecraft/core/Direction; => NmsItemFields.attachmentDirection pure
 class net.minecraft.world.item.DyeItem
   dyeColor:Lnet/minecraft/world/item/DyeColor; => NmsItemFields.dyeColor pure
   ITEM_BY_COLOR = org.domi.furnace.compat.nms.NmsItemFields.dyeByColor()   # 색 → 염료(Paper 는 생성자가 채운다, 12-20)
@@ -59,6 +60,7 @@ class net.minecraft.world.item.SignItem
   openSign = null
 class net.minecraft.world.item.MobBucketItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.mobBucketType pure
+  emptySound:Lnet/minecraft/sounds/SoundEvent; => NmsItemFields.mobBucketSound pure
 ref net.minecraft.world.item.AnimalArmorItem$BodyType
   EQUESTRIAN
   CANINE
@@ -72,6 +74,18 @@ ref net.minecraft.world.entity.vehicle.AbstractMinecart$Type
   COMMAND_BLOCK
 class net.minecraft.world.item.AnimalArmorItem
   bodyType:Lnet/minecraft/world/item/AnimalArmorItem$BodyType; => NmsItemFields.armorBodyType pure
+  textureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorTexture pure
+  overlayTextureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorOverlayTexture pure
+class net.minecraft.world.item.BoatItem
+  hasChest:Z => NmsItemFields.boatHasChest pure
+class net.minecraft.world.item.SmithingTemplateItem
+  appliesTo:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.appliesTo pure
+  ingredients:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.ingredients pure
+  upgradeDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.upgradeDescription pure
+  baseSlotDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.baseSlotDescription pure
+  additionsSlotDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.additionsSlotDescription pure
+  baseSlotEmptyIcons:Ljava/util/List; => org.domi.furnace.compat.nms.NmsSmithingTemplates.baseSlotIcons pure
+  additionalSlotEmptyIcons:Ljava/util/List; => org.domi.furnace.compat.nms.NmsSmithingTemplates.additionalSlotIcons pure
 class net.minecraft.world.item.BannerPatternItem
   bannerPattern:Lnet/minecraft/tags/TagKey; => NmsItemFields.bannerPattern pure
 class net.minecraft.world.item.InstrumentItem

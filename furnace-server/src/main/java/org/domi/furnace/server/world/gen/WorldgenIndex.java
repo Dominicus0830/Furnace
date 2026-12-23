@@ -28,14 +28,22 @@ public final class WorldgenIndex {
 
     private static final String BASE = "worldgen/1.21.1/worldgen/";
     // 설정된 카버는 노이즈·밀도 함수처럼 worldgen/ 밖(서버 카버 OverworldCarvers 가 읽는 자리)
-    private static final Map<String, String> DIRS = Map.of(
-            "minecraft:worldgen/configured_feature", BASE + "configured_feature",
-            "minecraft:worldgen/placed_feature", BASE + "placed_feature",
-            "minecraft:worldgen/structure", BASE + "structure",
-            "minecraft:worldgen/structure_set", BASE + "structure_set",
-            "minecraft:worldgen/configured_carver", "worldgen/1.21.1/configured_carver",
-            "minecraft:worldgen/biome", BASE + "biome",
-            "minecraft:worldgen/processor_list", BASE + "processor_list");
+    private static final Map<String, String> DIRS = Map.ofEntries(
+            Map.entry("minecraft:worldgen/configured_feature", BASE + "configured_feature"),
+            Map.entry("minecraft:worldgen/placed_feature", BASE + "placed_feature"),
+            Map.entry("minecraft:worldgen/structure", BASE + "structure"),
+            Map.entry("minecraft:worldgen/structure_set", BASE + "structure_set"),
+            Map.entry("minecraft:worldgen/configured_carver", "worldgen/1.21.1/configured_carver"),
+            Map.entry("minecraft:worldgen/biome", BASE + "biome"),
+            Map.entry("minecraft:worldgen/processor_list", BASE + "processor_list"),
+            Map.entry("minecraft:worldgen/template_pool", BASE + "template_pool"),
+            Map.entry("minecraft:worldgen/noise", "worldgen/1.21.1/noise"),
+            Map.entry("minecraft:worldgen/density_function", "worldgen/1.21.1/density_function"),
+            Map.entry("minecraft:worldgen/noise_settings", "worldgen/1.21.1/noise_settings"));
+    /** 바닐라 바이옴 매개변수 목록 둘 — 정의가 코드에 든 프리셋 이름 하나뿐이다(값은 biome_parameters*.json). */
+    private static final String PARAMETER_LIST = "minecraft:worldgen/multi_noise_biome_source_parameter_list";
+    private static final Map<String, String> PARAMETER_LISTS = Collections.unmodifiableMap(new java.util.TreeMap<>(Map.of("minecraft:nether", "", "minecraft:overworld", "")));
+
     private static final Map<String, Map<String, String>> CACHE = new ConcurrentHashMap<>();
 
     private WorldgenIndex() {}
@@ -45,11 +53,16 @@ public final class WorldgenIndex {
         return switch (registry) {
             case "minecraft:worldgen/structure" -> WorldgenPacks.Kind.STRUCTURE;
             case "minecraft:worldgen/structure_set" -> WorldgenPacks.Kind.STRUCTURE_SET;
+            case "minecraft:worldgen/template_pool" -> WorldgenPacks.Kind.TEMPLATE_POOL;
             case "minecraft:worldgen/processor_list" -> WorldgenPacks.Kind.PROCESSOR_LIST;
             case "minecraft:worldgen/placed_feature" -> WorldgenPacks.Kind.PLACED_FEATURE;
             case "minecraft:worldgen/configured_feature" -> WorldgenPacks.Kind.CONFIGURED_FEATURE;
             case "minecraft:worldgen/configured_carver" -> WorldgenPacks.Kind.CONFIGURED_CARVER;
             case "minecraft:worldgen/biome" -> WorldgenPacks.Kind.BIOME;
+            case "minecraft:worldgen/noise" -> WorldgenPacks.Kind.NOISE;
+            case "minecraft:worldgen/density_function" -> WorldgenPacks.Kind.DENSITY_FUNCTION;
+            case "minecraft:worldgen/noise_settings" -> WorldgenPacks.Kind.NOISE_SETTINGS;
+            case PARAMETER_LIST -> WorldgenPacks.Kind.PARAMETER_LIST;
             default -> null;
         };
     }
@@ -60,8 +73,8 @@ public final class WorldgenIndex {
      */
     public static Map<String, String> entries(String registry) {
         String dir = DIRS.get(registry);
-        if (dir == null) return Map.of();
-        Map<String, String> builtin = CACHE.computeIfAbsent(dir, WorldgenIndex::load);
+        if (dir == null && !registry.equals(PARAMETER_LIST)) return Map.of();
+        Map<String, String> builtin = dir == null ? PARAMETER_LISTS : CACHE.computeIfAbsent(dir, WorldgenIndex::load);
         WorldgenPacks packs = WorldgenPacks.current();
         WorldgenPacks.Kind kind = packKind(registry);
         if (kind == null || !packs.active()) return builtin;
@@ -79,12 +92,12 @@ public final class WorldgenIndex {
     }
 
     /**
-     * 항목 하나의 JSON 글(서버 생성기가 읽는 내장 1.21.1 데이터 그대로, 데이터 팩 항목이면 그것). 레지스트리는 DIRS 의 것(설정된·배치된 지형지물·구조물·구조물 묶음·카버·바이옴·처리 목록).
+     * 항목 하나의 JSON 글(서버 생성기가 읽는 내장 1.21.1 데이터 그대로, 데이터 팩 항목이면 그것). 레지스트리는 DIRS 의 것(설정된·배치된 지형지물·구조물·구조물 묶음·카버·바이옴·처리 목록·조각 목록·노이즈·밀도 함수·노이즈 설정·바이옴 매개변수 목록).
      * 모르는 레지스트리·없는 항목이면 null.
      */
     public static String json(String registry, String id) {
         String dir = DIRS.get(registry);
-        if (dir == null || id == null) return null;
+        if (dir == null && !PARAMETER_LIST.equals(registry) || id == null) return null;
         WorldgenPacks packs = WorldgenPacks.current();
         WorldgenPacks.Kind kind = packKind(registry);
         if (kind != null && packs.active()) {
@@ -96,6 +109,7 @@ public final class WorldgenIndex {
         int colon = id.indexOf(':');
         if (colon >= 0 && !id.startsWith("minecraft:")) return null;   // 내장 데이터는 minecraft 이름뿐
         String path = colon >= 0 ? id.substring(colon + 1) : id;
+        if (dir == null) return PARAMETER_LISTS.containsKey("minecraft:" + path) ? "{\"preset\":\"minecraft:" + path + "\"}" : null;
         try (var in = WorldgenIndex.class.getClassLoader().getResourceAsStream(dir + "/" + path + ".json")) {
             return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException ex) {

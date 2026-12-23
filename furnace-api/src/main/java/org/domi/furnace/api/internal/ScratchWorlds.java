@@ -31,6 +31,17 @@ public interface ScratchWorlds {
      */
     default String noiseSettings(World world) { throw new UnsupportedOperationException("noiseSettings"); }
 
+    /**
+     * 그 노이즈 설정의 JSON 글(서버 생성기가 읽은 것 — 데이터 팩이 바꿨으면 바꾼 것, 생성기 정의에 바로 적었으면 그것). {@link #noiseSettings} 가 null 이면 null. 아무 스레드.
+     */
+    default String noiseSettingsJson(World world) { throw new UnsupportedOperationException("noiseSettingsJson"); }
+
+    /**
+     * 월드 생성기의 바이옴 원천(바닐라 생성기 정의의 {@code biome_source} JSON 글, 예: {@code {"type":"minecraft:multi_noise","preset":"minecraft:overworld"}}).
+     * 플러그인 바이옴 공급자가 있는 월드는 그 밑의 원래 원천이다. 서버가 모르는 생성기면 null. 아무 스레드.
+     */
+    default String biomeSource(World world) { throw new UnsupportedOperationException("biomeSource"); }
+
     /** 서버 기본 게임 모드 이름(server.properties gamemode: "survival" 등) — 임시 월드의 레벨 설정에 옮긴다. 아무 스레드. */
     String defaultGameType();
 

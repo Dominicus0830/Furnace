@@ -29,6 +29,7 @@ public final class ConfigPresets {
         vanilla.put("gravity-block-portal-dupe", "true");
         vanilla.put("limits.chat-length", "256");
         vanilla.put("limits.command-length", "256");
+        vanilla.put("limits.use-window-ms", "0");   // 기본은 Paper 값(300) — 바닐라에는 우클릭 제한이 없다
         for (String k : new String[]{"display-name", "item-name", "lore-line", "book-page", "book-author"}) vanilla.put("limits.item." + k, "0");
         vanilla.put("plugins.dev-mode", "false");
         vanilla.put("idle-pause.empty-seconds", "0");

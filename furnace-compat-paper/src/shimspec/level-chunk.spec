@@ -16,12 +16,6 @@ class net.minecraft.world.level.biome.BiomeSource
   getNoiseBiome                                            # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 바이옴 원천을 부른다)
 class net.minecraft.world.level.biome.BiomeSpecialEffects
 class net.minecraft.world.level.biome.Biomes
-# 청크 패킷 정보(2026-12-23): 구역·컨테이너의 쓰기가 배치를 적는다
-ref com.destroystokyo.paper.antixray.ChunkPacketInfo
-  setBits
-  setPalette
-  setIndex
-  setPresetValues
 # 바이옴 몹 스폰(2026-12-23): 서버 정의와 바닐라 목록 사이는 NmsMobSpawns
 class net.minecraft.world.level.biome.MobSpawnSettings
 ref net.minecraft.util.random.WeightedEntry$IntrusiveBase

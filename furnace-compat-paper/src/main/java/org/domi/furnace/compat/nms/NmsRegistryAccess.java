@@ -63,8 +63,12 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             case "minecraft:chunk_status" -> BuiltInRegistries.CHUNK_STATUS;
             case "minecraft:point_of_interest_type" -> BuiltInRegistries.POINT_OF_INTEREST_TYPE;
             case "minecraft:loot_table", "minecraft:predicate", "minecraft:item_modifier" -> NmsLootRegistries.registry(key.location().toString());
-            case "minecraft:banner_pattern", "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:jukebox_song", "minecraft:chat_type", "minecraft:worldgen/structure_set" ->
+            case "minecraft:chat_type", "minecraft:banner_pattern", "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:jukebox_song", "minecraft:worldgen/structure_set",
+                    "minecraft:worldgen/template_pool", "minecraft:worldgen/noise_settings", "minecraft:worldgen/noise", "minecraft:worldgen/density_function",
+                    "minecraft:worldgen/multi_noise_biome_source_parameter_list" ->
                     NmsDataDrivenRegistries.registry(key.location().toString()).orElse(null);
+            case "minecraft:worldgen/world_preset", "minecraft:worldgen/flat_level_generator_preset", "minecraft:enchantment_provider", "minecraft:dimension" ->
+                    NmsBootstrapRegistries.registry(key.location().toString()).orElse(null);
             default -> builtIn().get(key.location().toString());
         };
         return Optional.ofNullable((Registry<E>) r);
@@ -96,8 +100,8 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
     @Override
     public Stream<RegistryEntry<?>> registries() {
         // 값 클래스가 Paper 몸통에만 있는 데이터 팩 레지스트리는 전체 껍데기에서만 있다(NmsDataDrivenRegistries)
-        Stream<ResourceKey<? extends Registry<?>>> dataDriven = NmsDataDrivenRegistries.ORDER.stream()
-                .filter(n -> NmsDataDrivenRegistries.registry(n).isPresent())
+        Stream<ResourceKey<? extends Registry<?>>> dataDriven = Stream.concat(NmsDataDrivenRegistries.ORDER.stream().filter(n -> NmsDataDrivenRegistries.registry(n).isPresent()),
+                        NmsBootstrapRegistries.LISTED.stream().filter(n -> NmsBootstrapRegistries.registry(n).isPresent()))
                 .map(n -> ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.parse(n)));
         return Stream.of(KEYS.stream(), dataDriven, RELOADABLE.stream()).flatMap(x -> x).<RegistryEntry<?>>map(this::entry);
     }

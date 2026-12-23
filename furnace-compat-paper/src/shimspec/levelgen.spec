@@ -139,6 +139,12 @@ ref net.minecraft.world.level.levelgen.SurfaceRules$RuleSource
 ref net.minecraft.world.level.levelgen.SurfaceSystem
 ref net.minecraft.world.level.biome.Climate
 ref net.minecraft.world.level.biome.Climate$Sampler
+  sample(III)Lnet/minecraft/world/level/biome/Climate$TargetPoint;
+ref net.minecraft.world.level.biome.Climate$TargetPoint
+# 서버 월드의 바이옴 원천(NmsBiomeSources): 그 월드의 기후 표본기로 물으면 서버 생성기가 고른 바이옴이다
+ref net.minecraft.world.level.biome.MultiNoiseBiomeSource
+  getNoiseBiome(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder; -> @bound
+  getNoiseBiome(Lnet/minecraft/world/level/biome/Climate$TargetPoint;)Lnet/minecraft/core/Holder;
 ref net.minecraft.world.level.levelgen.NoiseGeneratorSettings
   bootstrap
   dummy

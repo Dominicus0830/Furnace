@@ -20,7 +20,8 @@ import net.minecraft.world.level.levelgen.NoiseRouterData;
 /**
  * 바닐라 월드젠 노이즈 레지스트리 셋 — 노이즈 매개변수({@code worldgen/noise})·밀도 함수({@code worldgen/density_function})·노이즈 설정({@code worldgen/noise_settings}).
  * 값은 Paper 의 내장 부트스트랩 코드({@code NoiseData}·{@code NoiseRouterData}·{@code NoiseGeneratorSettings#bootstrap}, 전체 껍데기가 몸통을 옮겨 온 것)를 그 차례대로 돌려 만든다 —
- * 바닐라 서버가 내장 데이터 팩을 만드는 코드와 같고, Furnace 서버가 읽는 추출 JSON 도 이 코드가 낸 것이다. 데이터 팩 덮어쓰기는 서버도 읽지 않는다.
+ * 바닐라 서버가 내장 데이터 팩을 만드는 코드와 같고, Furnace 서버가 읽는 추출 JSON 도 이 코드가 낸 것이다.
+ * 코덱 라이브러리가 붙어 있으면 이 코드 대신 서버가 읽은 정의(데이터 팩 덮어쓰기 포함)를 코덱으로 푼 레지스트리({@link NmsDataDrivenRegistries})를 먼저 쓴다.
  * 전체 껍데기에서만 산다(껍데기 없으면 부트스트랩 틀이 던진다). JVM 마다 한 번 만든다(시드·서버와 상관없는 값).
  */
 public final class NmsNoiseData {
@@ -58,11 +59,35 @@ public final class NmsNoiseData {
 
     /** 노이즈 매개변수 조회기(바닐라 {@code registryAccess().lookupOrThrow(Registries.NOISE)} 자리). */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static <T> HolderGetter<T> noises() { return (HolderGetter) built().noises; }
+    public static <T> HolderGetter<T> noises() {
+        var served = served(NOISE);
+        return served != null ? (HolderGetter) served.asLookup() : (HolderGetter) built().noises;
+    }
 
     /** 밀도 함수 조회기(바닐라 {@code Registries.DENSITY_FUNCTION}). */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static <T> HolderGetter<T> densityFunctions() { return (HolderGetter) built().densityFunctions; }
+    public static <T> HolderGetter<T> densityFunctions() {
+        var served = served(DENSITY_FUNCTION);
+        return served != null ? (HolderGetter) served.asLookup() : (HolderGetter) built().densityFunctions;
+    }
+
+    /** 서버가 읽은 정의로 만든 레지스트리. 코덱 라이브러리나 값 클래스가 없으면 null. */
+    private static Registry<Object> served(ResourceKey<Registry<Object>> key) {
+        return NmsDfu.visible() ? NmsDataDrivenRegistries.registry(key.location().toString()).orElse(null) : null;
+    }
+
+    /** 서버 자료에 없는 바닐라 노이즈 설정(caves·floating_islands — 서버 생성기는 쓰지 않는다)을 바닐라 코드의 값으로 채운다. */
+    static void addMissingSettings(NmsMappedRegistry<Object> into) {
+        built().settings.values.forEach((k, h) -> {
+            if (!into.containsKey(k.location())) into.add(k.location(), h.value());
+        });
+    }
+
+    private static Holder.Reference<Object> settingsHolder(String id) {
+        ResourceLocation at = ResourceLocation.parse(id);
+        var served = served(NOISE_SETTINGS);
+        return served != null ? served.getHolder(at).orElse(null) : built().settings.values.get(ResourceKey.create(NOISE_SETTINGS, at));
+    }
 
     /**
      * 노이즈 설정 id 의 값. null 이면 바닐라 {@code NoiseGeneratorSettings.dummy()}(평지·디버그 생성기 — 바닐라 ChunkMap 과 같다).
@@ -71,7 +96,7 @@ public final class NmsNoiseData {
      */
     public static NoiseGeneratorSettings settings(String id) {
         if (id == null) return NoiseGeneratorSettings.dummy();
-        Holder.Reference<Object> h = built().settings.values.get(ResourceKey.create(NOISE_SETTINGS, ResourceLocation.parse(id)));
+        Holder.Reference<Object> h = settingsHolder(id);
         if (h == null) throw new IllegalArgumentException("unknown noise settings: " + id);
         return (NoiseGeneratorSettings) h.value();
     }
@@ -85,7 +110,11 @@ public final class NmsNoiseData {
         String id = org.domi.furnace.api.Furnace.server().internals().scratchWorlds().noiseSettings(world);
         try {
             if (id == null) return Holder.direct(NoiseGeneratorSettings.dummy());
-            return (Holder) built().settings.values.get(ResourceKey.create(NOISE_SETTINGS, ResourceLocation.parse(id)));
+            Holder h = settingsHolder(id);
+            if (h != null || !NmsDfu.visible()) return h;
+            // 생성기 정의에 바로 적은 노이즈 설정: 바닐라도 이름 없는 손잡이다
+            String json = org.domi.furnace.api.Furnace.server().internals().scratchWorlds().noiseSettingsJson(world);
+            return Holder.direct(NmsFeatureCodecs.decodeNoiseSettings(com.google.gson.JsonParser.parseString(json).getAsJsonObject()));
         } catch (UnsupportedNmsCall e) {
             return null;
         }

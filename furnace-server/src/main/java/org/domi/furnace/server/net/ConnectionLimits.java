@@ -40,6 +40,7 @@ public final class ConnectionLimits {
     private int vanillaRateLimit;        // server.properties rate-limit(0 = 끔)
     private int chatLength = VANILLA_CHAT_LENGTH;
     private int commandLength = VANILLA_CHAT_LENGTH;
+    private int useWindowMs = 300;       // Paper spam-limiter.incoming-packet-threshold. 0 = 끔(바닐라)
     private int displayNameLength;       // 0 = 바닐라(추가 상한 없음)
     private int itemNameLength;
     private int loreLineLength;
@@ -65,6 +66,8 @@ public final class ConnectionLimits {
     public int vanillaRateLimit() { return vanillaRateLimit; }
     public int chatLength() { return chatLength; }
     public int commandLength() { return commandLength; }
+    /** 우클릭 요청을 세는 창(밀리초). 이 안에 아홉 개를 넘으면 버린다({@link UseLimiter}). 0 = 끔. */
+    public int useWindowMs() { return useWindowMs; }
     public int displayNameLength() { return displayNameLength; }
     public int itemNameLength() { return itemNameLength; }
     public int loreLineLength() { return loreLineLength; }
@@ -93,6 +96,7 @@ public final class ConnectionLimits {
         c.vanillaRateLimit = vanillaRateLimit;
         c.chatLength = chatLength;
         c.commandLength = commandLength;
+        c.useWindowMs = useWindowMs;
         c.displayNameLength = displayNameLength;
         c.itemNameLength = itemNameLength;
         c.loreLineLength = loreLineLength;
@@ -113,7 +117,7 @@ public final class ConnectionLimits {
     /** furnace.properties 에 있을 수 있는 접속 방어 키(설정 점검·오타 경고용). */
     public static Set<String> knownKeys() {
         List<String> keys = new ArrayList<>(List.of("connection.read-timeout-seconds",
-                "limits.chat-length", "limits.command-length",
+                "limits.chat-length", "limits.command-length", "limits.use-window-ms",
                 "limits.item.display-name", "limits.item.item-name", "limits.item.lore-line",
                 "limits.item.book-page", "limits.item.book-author",
                 "proxy-protocol", "proxy-protocol.trusted"));
@@ -151,6 +155,7 @@ public final class ConnectionLimits {
         }
         c.chatLength = intKey(p, "limits.chat-length", VANILLA_CHAT_LENGTH, 1, VANILLA_CHAT_LENGTH);
         c.commandLength = intKey(p, "limits.command-length", VANILLA_CHAT_LENGTH, 1, VANILLA_CHAT_LENGTH);
+        c.useWindowMs = intKey(p, "limits.use-window-ms", 300, 0, 60_000);
         c.displayNameLength = intKey(p, "limits.item.display-name", 0, 0, 1_000_000);
         c.itemNameLength = intKey(p, "limits.item.item-name", 0, 0, 1_000_000);
         c.loreLineLength = intKey(p, "limits.item.lore-line", 0, 0, 1_000_000);

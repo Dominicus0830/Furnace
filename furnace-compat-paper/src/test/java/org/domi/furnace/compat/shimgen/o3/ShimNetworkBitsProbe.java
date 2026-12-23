@@ -32,10 +32,61 @@ public final class ShimNetworkBitsProbe {
             ShimBlockEntityStateProbe.part(out, "language", () -> language(out));
             ShimBlockEntityStateProbe.part(out, "nests", () -> nests(out));
             ShimBlockEntityStateProbe.part(out, "rotation", () -> rotation(out));
+            ShimBlockEntityStateProbe.part(out, "packet thread", () -> packetThread(out, server));
         } finally {
             server.close();
         }
         return out;
+    }
+
+    /** PacketUtils: 다른 스레드에서 부르면 플레이어의 지역 스레드로 넘기고 던진다. handleCustomPayload 도 같은 길이다. */
+    static void packetThread(List<String> out, FurnaceTestServer server) throws Exception {
+        var tp = server.join("Payload");
+        server.tick(3);
+        var player = ((org.bukkit.craftbukkit.entity.CraftPlayer) Bukkit.getPlayer("Payload")).getHandle();
+        var listener = player.connection;
+        var ran = new java.util.concurrent.CompletableFuture<Boolean>();
+        var during = new java.util.concurrent.atomic.AtomicInteger(-1);
+        net.minecraft.network.protocol.Packet<net.minecraft.network.PacketListener> packet = new net.minecraft.network.protocol.Packet<net.minecraft.network.PacketListener>() {
+            public net.minecraft.network.protocol.PacketType<net.minecraft.network.protocol.Packet<net.minecraft.network.PacketListener>> type() { return null; }
+
+            @Override
+            public void handle(net.minecraft.network.PacketListener l) {
+                during.set(net.minecraft.network.protocol.PacketUtils.getCurrentPacketProcessors().size());
+                var at = tp.player().location();
+                ran.complete(org.domi.furnace.api.internal.Internals.get().chunks().ownsChunk(tp.player().world(), at.blockX() >> 4, at.blockZ() >> 4));
+            }
+        };
+        long before = net.minecraft.network.protocol.PacketUtils.getTotalProcessedPackets();
+        boolean thrown = false;
+        try {
+            net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, listener, player.serverLevel());
+        } catch (net.minecraft.server.RunningOnDifferentThreadException e) {
+            thrown = true;
+        }
+        check(out, "thrown off thread", true, thrown);
+        for (int i = 0; i < 40 && !ran.isDone(); i++) server.tick(1);
+        check(out, "ran on the player thread", true, ran.getNow(null));
+        check(out, "listed while running", 1, during.get());
+        server.tick(1);
+        check(out, "list empty after", 0, net.minecraft.network.protocol.PacketUtils.getCurrentPacketProcessors().size());
+        check(out, "counted", true, net.minecraft.network.protocol.PacketUtils.getTotalProcessedPackets() > before);
+
+        // handleCustomPayload: 시험 스레드에서 부르면 던지고, 지역 스레드에서 브랜드를 적는다
+        Class<?> payloadType = Class.forName("net.minecraft.network.protocol.common.custom.CustomPacketPayload");
+        Object brand = Class.forName("net.minecraft.network.protocol.common.custom.BrandPayload").getConstructor(String.class).newInstance("probe-brand");
+        Object custom = Class.forName("net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket").getConstructor(payloadType).newInstance(brand);
+        var payload = custom;
+        server.onRegion(tp.player().location().blockPos(), () -> {
+            try {
+                call(listener, "handleCustomPayload", payload);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+            return null;
+        });
+        for (int i = 0; i < 20 && !"probe-brand".equals(((org.bukkit.entity.Player) Bukkit.getPlayer("Payload")).getClientBrandName()); i++) server.tick(1);
+        check(out, "brand set on the player thread", "probe-brand", Bukkit.getPlayer("Payload").getClientBrandName());
     }
 
     static ByteBuf text(String s) { return Unpooled.copiedBuffer(s, StandardCharsets.UTF_8); }
