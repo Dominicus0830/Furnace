@@ -1289,7 +1289,25 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 else if (edit instanceof EntityEdit.SetPosRaw p) sp.setPosRaw(p.x(), p.y(), p.z());
                 else if (edit instanceof EntityEdit.SetRot r) sp.setRotRaw(r.yRot() != null ? r.yRot() : sp.yaw(), r.xRot() != null ? r.xRot() : sp.pitch());
                 else if (edit instanceof EntityEdit.TeleportTo t) sp.teleportTo(t.x(), t.y(), t.z());   // Paper ServerPlayer.teleportTo: 클라이언트 보정
-                // SetYHeadRot: 플레이어 머리 각도는 몸 각도를 그대로 쓰는 값이라 따로 둘 칸이 없다(Paper 도 다음 틱에 yRot 로 덮는다)
+                else if (edit instanceof EntityEdit.SetYHeadRot h) sp.setHeadYaw(h.yHeadRot());   // 다음 틱에 yRot 로 덮인다(Paper Player.aiStep)
+                return null;
+            }
+            if (edit instanceof EntityEdit.SetPose || edit instanceof EntityEdit.StartUsingItem || edit instanceof EntityEdit.StopUsingItem
+                    || edit instanceof EntityEdit.AnimateHurt || edit instanceof EntityEdit.DefaultCall) {
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                if (edit instanceof EntityEdit.SetPose p) sp.nmsPose(p.pose());
+                else if (edit instanceof EntityEdit.StartUsingItem u) {
+                    var held = sp.equipment(u.hand() == 1 ? org.domi.furnace.server.entity.EquipmentSlot.OFFHAND : org.domi.furnace.server.entity.EquipmentSlot.MAINHAND);
+                    if (u.force() || (!held.isEmpty() && sp.usingHand < 0)) sp.startUsingItem(u.hand(), org.domi.furnace.server.entity.MobItemUse.duration(held));
+                } else if (edit instanceof EntityEdit.StopUsingItem) sp.stopUsingItem();
+                else if (edit instanceof EntityEdit.AnimateHurt) sp.animateHurtSelf();
+                else {
+                    var c = (EntityEdit.DefaultCall) edit;
+                    if (c.hook() != org.domi.furnace.server.entity.EntityHooks.HURT || !(c.args().get(0) instanceof org.domi.furnace.api.internal.EntityOverrides.Hurt h)) {
+                        throw new IllegalArgumentException("a connected player has no default body for hook " + c.hook());
+                    }
+                    return sp.vitals().hurt(damageSourceOf(sp.currentLevel, h), h.amount());
+                }
                 return null;
             }
             if (edit instanceof EntityEdit.StartRiding || edit instanceof EntityEdit.StopRiding || edit instanceof EntityEdit.EjectPassengers) {   // 바닐라 탑승 3종(서버 엔티티의 같은 조작)
@@ -1685,7 +1703,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case INVISIBLE -> p.vitals().setPersistentInvisibility(f.value());
             case GLOWING_TAG -> p.setGlowingTag(f.value());
             case ON_GROUND -> p.applyRotation(p.yaw(), p.pitch(), f.value());   // 바닐라처럼 다음 이동 패킷이 덮는다
-            default -> throw new IllegalArgumentException("a connected player has no state behind " + f.flag());
+            case SILENT -> p.vitals().setSilent(f.value());
+            case CUSTOM_NAME_VISIBLE -> p.vitals().setCustomNameVisible(f.value());
+            case ON_FIRE -> p.nmsFireFlag(f.value());
         }
     }
 
@@ -1730,13 +1750,54 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 p.vitals().setAbsorption((Float) v);
                 return before != p.vitals().absorption();
             }
+            case 3 -> {
+                boolean before = p.vitals().customNameVisible();
+                p.vitals().setCustomNameVisible((Boolean) v);
+                return before != (Boolean) v;
+            }
+            case 4 -> {
+                boolean before = p.vitals().silent();
+                p.vitals().setSilent((Boolean) v);
+                return before != (Boolean) v;
+            }
+            case 5 -> {
+                boolean before = p.vitals().noGravity();
+                p.vitals().setNoGravity((Boolean) v);
+                return before != (Boolean) v;
+            }
+            case 6 -> {
+                int before = p.pose(), next = ((org.domi.furnace.api.entity.Pose) v).ordinal();
+                p.nmsPose(next);
+                return before != next;
+            }
+            case 8 -> {
+                byte before = p.livingFlags();
+                p.nmsLivingFlags((Byte) v);
+                return before != (Byte) v;
+            }
+            case 14 -> {
+                var before = p.sleepingPos();
+                var at = (org.domi.furnace.api.world.BlockPos) ((java.util.Optional<?>) v).orElse(null);
+                p.setSleepingPos(at == null ? null : new org.domi.furnace.server.block.Pos(at.x(), at.y(), at.z()));
+                return !java.util.Objects.equals(before, p.sleepingPos());
+            }
+            case 16 -> {
+                int before = p.vitals().score();
+                p.vitals().setScore((Integer) v);
+                return before != (Integer) v;
+            }
+            case 18 -> {
+                int before = p.mainArm(), next = ((Number) v).intValue();
+                p.setMainArm(next);
+                return before != next;
+            }
             default -> throw noPlayerSlot(d.index());
         }
     }
 
     private static void playerShared(org.domi.furnace.server.entity.Player p, int now, int next) {
         int changed = now ^ next;
-        if ((changed & BIT_FIRE) != 0) throw new IllegalArgumentException("the on-fire flag of a connected player follows its fire ticks (set them instead)");
+        if ((changed & BIT_FIRE) != 0) p.nmsFireFlag((next & BIT_FIRE) != 0);
         if ((changed & BIT_SHIFT) != 0) p.sneaking((next & BIT_SHIFT) != 0);
         if ((changed & BIT_SPRINT) != 0) p.sprinting((next & BIT_SPRINT) != 0);
         if ((changed & BIT_SWIM) != 0) p.swimming = (next & BIT_SWIM) != 0;
