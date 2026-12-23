@@ -2,7 +2,7 @@
 
 이름·태그 규칙은 `version-tags.md`. **SHIM 100% 에 도달하고 도미니코가 시작을 말하기 전에는 아래를 하지 않는다.**
 
-배포 저장소(Furnace-MC/Furnace)는 `claude` 이름·표시가 든 커밋을 받지 않는다. 작성자는 `Dominicus0830 <dev@dominicus.kr>`. 클라우드에서는 쓰기가 안 되므로 PC 에서 한다. `claude/*`, `CLAUDE.md`, `docs/`, `ci.yml` 은 올리지 않는다.
+배포 저장소(Furnace-MC/Furnace)는 `claude` 이름·표시가 든 커밋을 받지 않는다. 작성자는 `Dominicus0830 <dev@dominicus.kr>`. 클라우드에서는 쓰기가 안 되므로 러너에서 한다. `claude/*`, `CLAUDE.md`, `docs/`, `ci.yml` 은 올리지 않는다.
 
 ## 처음 한 번
 1. 옛 `1.21.1` 태그와 브랜치를 지운다(둘 다 `main` 의 조상이라 코드는 남는다. 지우기 전에 `git merge-base --is-ancestor` 로 확인한다). `main`, `oracle`, `tools` 는 둔다.
