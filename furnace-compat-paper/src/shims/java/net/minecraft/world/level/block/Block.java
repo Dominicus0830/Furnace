@@ -141,6 +141,9 @@ class Block {
         return states[local + (next - cur) * strides[i]];
     }
 
+    /** Paper 시간 측정(1.21.1 에서 더는 재지 않는다). */
+    public co.aikar.timings.Timing getTiming() { return co.aikar.timings.NullTimingHandler.NULL; }
+
     /** 호환 모듈 전용 — 그 속성값들의 상태 번호. 빠진 속성은 기본 상태의 값, 블록에 없는 속성은 안 본다. */
     @SuppressWarnings("unchecked")
     public int furnaceStateIdOf(java.util.Map<Property<?>, Comparable<?>> values) {

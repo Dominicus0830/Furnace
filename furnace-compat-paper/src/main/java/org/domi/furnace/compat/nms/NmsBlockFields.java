@@ -122,6 +122,20 @@ public final class NmsBlockFields {
 
     public static float amethystAabbOffset(Block self) { return Float.parseFloat(param(self, "aabb_offset")); }
 
+    /** 담장·유리판의 모양 번호 기억표. 값은 Paper 몸통이 상태에서 계산해 넣으므로 빈 표면 된다. */
+    public static it.unimi.dsi.fastutil.objects.Object2IntMap<net.minecraft.world.level.block.state.BlockState> crossIndexes(Block self) {
+        return new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<>();
+    }
+
+    /** 바닐라 LiquidBlock.stateCache: level 0..8 의 유체 상태. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.List<net.minecraft.world.level.material.FluidState> liquidStates(Block self) {
+        net.minecraft.world.level.block.state.properties.Property level = self.getStateDefinition().getProperty("level");
+        java.util.List<net.minecraft.world.level.material.FluidState> out = new java.util.ArrayList<>(9);
+        for (int n = 0; n <= 8; n++) out.add(((net.minecraft.world.level.block.state.BlockState) self.defaultBlockState().setValue(level, (Comparable) n)).getFluidState());
+        return out;
+    }
+
     /** 정의 인자 falling_dust_color({@code #AARRGGBB}). */
     public static net.minecraft.util.ColorRGBA dustColor(Block self) {
         return new net.minecraft.util.ColorRGBA(Integer.parseUnsignedInt(param(self, "falling_dust_color").substring(1), 16));
