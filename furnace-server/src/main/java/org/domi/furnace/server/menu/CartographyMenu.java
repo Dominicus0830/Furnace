@@ -17,8 +17,11 @@ public class CartographyMenu extends AbstractContainerMenu {
     private final Container container;
     private final ResultContainer resultContainer;
 
+    private final MenuPlayer owner;
+
     public CartographyMenu(int containerId, Container playerInventory, MenuPlayer owner, int[] blockPos, BlockAccess access) {
         super("minecraft:cartography_table", containerId);
+        this.owner = owner;
         this.blockPos = blockPos;
         this.access = access;
         this.container = new SimpleContainer(2) {
@@ -77,6 +80,7 @@ public class CartographyMenu extends AbstractContainerMenu {
         } else {
             resultContainer.removeNoUpdate(0);
         }
+        firePrepareResult(owner, slots.get(RESULT_SLOT));
     }
 
     private void setupResultSlot(ItemStack map, ItemStack aux, ItemStack current) {

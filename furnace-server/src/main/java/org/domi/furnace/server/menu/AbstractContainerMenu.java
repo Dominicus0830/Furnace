@@ -648,6 +648,14 @@ public abstract class AbstractContainerMenu {
     }
 
     /** slotsChanged: 컨테이너가 바뀌었다(제작 격자 등이 재정의). */
+    /** 결과 칸이 정해진 뒤 플러그인 PrepareResultEvent(Paper callPrepareResultEvent). */
+    protected final void firePrepareResult(MenuPlayer player, Slot result) {
+        ItemStack changed = player.prepareResult(this, result.getItem());
+        if (changed == null) return;
+        result.set(changed);
+        broadcastChanges();
+    }
+
     public void slotsChanged(Container container) { broadcastChanges(); }
 
     /** transferState: 다른 메뉴가 닫히며 같은 컨테이너·번호를 가진 칸의 동기 상태를 이어받는다. */

@@ -65,6 +65,9 @@ public interface MenuPlayer {
     }
 
     /** 플러그인 PrepareAnvilEvent: 바꾼 값, null 이면 그대로. */
+    /** 플러그인 PrepareResultEvent: 바뀐 결과, 그대로면 null. */
+    default ItemStack prepareResult(AbstractContainerMenu menu, ItemStack result) { return null; }
+
     default org.domi.furnace.server.plugin.GameEvents.AnvilPrepared prepareAnvil(AbstractContainerMenu menu, ItemStack result, int repairCost, int maximumRepairCost, String renameText) { return null; }
 
     /** 바닐라 ItemStack.onCraftedBy(level, player, count) — crafted 통계와 아이템 훅. */

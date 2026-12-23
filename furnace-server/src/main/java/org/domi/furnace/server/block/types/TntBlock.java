@@ -21,7 +21,7 @@ public class TntBlock extends BlockBehavior {
 
     @Override
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {
-        if (!B.is(oldState, B.block(state)) && level.hasNeighborSignal(pos)) {
+        if (!B.is(oldState, B.block(state)) && level.hasNeighborSignal(pos) && allow(level, pos, "REDSTONE", null, null)) {
             prime(level, pos, redstone(level, pos, state));
             level.removeBlock(pos, false);
         }
@@ -29,10 +29,15 @@ public class TntBlock extends BlockBehavior {
 
     @Override
     public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
-        if (level.hasNeighborSignal(pos)) {
+        if (level.hasNeighborSignal(pos) && allow(level, pos, "REDSTONE", null, sourcePos)) {
             prime(level, pos, redstone(level, pos, state));
             level.removeBlock(pos, false);
         }
+    }
+
+    /** 플러그인 TNTPrimeEvent. who 는 플레이어·엔티티(없으면 null). */
+    public static boolean allow(BlockLevel level, Pos pos, String cause, Object who, Pos source) {
+        return level.gameEvents().tntPrime(level.dimension(), pos, cause, who, source);
     }
 
     /** 원인 사슬 [이 TNT 칸 redstone](추적이 꺼져 있으면 null). 신호를 낸 칸은 따라가지 않는다. */
@@ -42,7 +47,7 @@ public class TntBlock extends BlockBehavior {
 
     @Override
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
-        if (!player.isCreative() && UNSTABLE.is(state)) prime(level, pos, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.of(player.handle(), org.domi.furnace.api.event.cause.CauseEntry.BREAK) : null);   // 주인은 바닐라처럼 없음
+        if (!player.isCreative() && UNSTABLE.is(state) && allow(level, pos, "BLOCK_BREAK", player.handle(), null)) prime(level, pos, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.of(player.handle(), org.domi.furnace.api.event.cause.CauseEntry.BREAK) : null);   // 주인은 바닐라처럼 없음
         return super.playerWillDestroy(level, pos, state, player);
     }
 
@@ -52,6 +57,7 @@ public class TntBlock extends BlockBehavior {
      */
     @Override
     public void wasExploded(BlockLevel level, Pos pos, org.domi.furnace.server.block.Explosion explosion) {
+        if (!allow(level, pos, "EXPLODED", explosion.indirectSourceEntity(), null)) return;
         level.spawnPrimedTntOwned(pos, explosion.indirectSourceEntity(), -2, org.domi.furnace.server.plugin.Causes.tracking(level) ? explosion.cause() : null);
     }
 
@@ -73,6 +79,7 @@ public class TntBlock extends BlockBehavior {
         if (!B.holds(stack, "minecraft:flint_and_steel") && !B.holds(stack, "minecraft:fire_charge")) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
+        if (!allow(level, pos, "PLAYER", player.handle(), null)) return ItemInteractionResult.CONSUME;
         explode(level, pos, player, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.of(player.handle(), org.domi.furnace.api.event.cause.CauseEntry.IGNITE) : null);
         level.setBlock(pos, B.defaultState("air"), 11);
         // 부싯돌은 내구도 1, 화염구는 1개 소모(크리에이티브는 둘 다 그대로), 어느 쪽이든 통계 used
@@ -92,10 +99,11 @@ public class TntBlock extends BlockBehavior {
         Pos pos = hit.blockPos();
         org.domi.furnace.server.entity.Targetable owner = projectile.getOwner();
         if (projectile.isOnFire() && projectile.mayInteract(level, pos)) {
-            // CraftBukkit(+Paper 새 상태): EntityChangeBlockEvent 를 막으면 점화하지 않는다(TNTPrimeEvent 는 아직 없다)
+            // CraftBukkit(+Paper 새 상태): EntityChangeBlockEvent 를 막으면 점화하지 않는다
             if (!org.domi.furnace.server.block.B.entityChange(level, projectile, pos, org.domi.furnace.server.block.B.fluidLeftover(state))) return;
             boolean living = owner instanceof org.domi.furnace.server.entity.LivingEntity || owner instanceof org.domi.furnace.server.entity.Player;
             org.domi.furnace.server.entity.Targetable igniter = living ? owner : null;
+            if (!allow(level, pos, "PROJECTILE", projectile, null)) return;
             level.spawnPrimedTntOwned(pos, igniter, -1, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.of(projectile, org.domi.furnace.api.event.cause.CauseEntry.HIT) : null);
             level.playSound(null, pos.x() + 0.5, pos.y(), pos.z() + 0.5, "minecraft:entity.tnt.primed", "blocks", 1.0F, 1.0F);
             level.gameEventFrom("minecraft:prime_fuse", pos, igniter, -1);

@@ -112,7 +112,16 @@ public class Mooshroom extends Cow {
     }
 
     /** Shearable.shear(source): 소리 → 소로 바뀌고 버섯 5개. */
-    public void shear(String source) {
+    public void shear(String source) { shear(source, defaultDrops()); }
+
+    java.util.List<ItemStack> defaultDrops() {
+        String item = mushroomType().equals("red") ? "red_mushroom" : "brown_mushroom";
+        var out = new java.util.ArrayList<ItemStack>(5);
+        for (int i = 0; i < 5; i++) out.add(new ItemStack(ItemContext.id("minecraft:item", item), 1));
+        return out;
+    }
+
+    void shear(String source, java.util.List<ItemStack> drops) {
         level.playSound(null, this, "entity.mooshroom.shear", source, 1.0F, 1.0F);
         Cow cow = new Cow(level, level.nextEntityId());
         cow.moveTo(x(), y(), z(), yRot(), xRot());
@@ -122,9 +131,8 @@ public class Mooshroom extends Cow {
         cow.setAge(getAge());
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
         level.addFreshEntity(cow.spawnReason("SHEARED"));
-        String item = mushroomType().equals("red") ? "red_mushroom" : "brown_mushroom";
-        for (int i = 0; i < 5; i++) {
-            dropItemEntity(new ItemEntity(level, level.nextEntityId(), x(), y() + dimH, z(), new ItemStack(ItemContext.id("minecraft:item", item), 1)));
+        for (ItemStack drop : drops) {
+            dropItemEntity(new ItemEntity(level, level.nextEntityId(), x(), y() + dimH, z(), drop));
         }
     }
 
