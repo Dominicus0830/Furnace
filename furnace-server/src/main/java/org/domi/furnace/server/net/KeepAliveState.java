@@ -30,6 +30,9 @@ public final class KeepAliveState {
     /** 그 연결의 사용 요청 제한({@code checkLimit}). 서버 연결이 아니면 참. */
     public static boolean allowUse(PlayerConnection connection, long now) { return !(connection instanceof ConnectionInfo ci) || ci.allowUse(now); }
 
+    /** 그 연결이 순간이동 확인을 기다리는 중인가. 서버 연결이 아니면 거짓. */
+    public static boolean awaitingTeleport(PlayerConnection connection) { return connection instanceof ConnectionInfo ci && ci.awaitingTeleport(); }
+
     /** 마지막으로 보낸 시각(밀리초). */
     public long time() { return time; }
 

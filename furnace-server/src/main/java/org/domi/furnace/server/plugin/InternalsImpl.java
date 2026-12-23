@@ -430,6 +430,11 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public boolean awaitingTeleport(org.domi.furnace.api.entity.Player player) {
+        return player instanceof PlayerHandle ph && org.domi.furnace.server.net.KeepAliveState.awaitingTeleport(ph.handle().connection());
+    }
+
+    @Override
     public void setLatency(org.domi.furnace.api.entity.Player player, int millis) {
         if (player instanceof PlayerHandle ph) ph.handle().setLatencyMs(millis);
     }

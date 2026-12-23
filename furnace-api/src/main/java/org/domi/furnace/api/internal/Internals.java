@@ -357,6 +357,9 @@ public interface Internals {
         void closedTime(long millis);
     }
 
+    /** 그 연결이 순간이동 확인을 기다리는 중인가. */
+    default boolean awaitingTeleport(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("awaitingTeleport"); }
+
     /** 바닐라·Paper {@code checkLimit}: 그 시각의 사용 요청을 받아도 되는가. 서버 연결이 없으면 참. */
     default boolean allowUse(org.domi.furnace.api.entity.Player player, long millis) { throw new UnsupportedOperationException("allowUse"); }
 
