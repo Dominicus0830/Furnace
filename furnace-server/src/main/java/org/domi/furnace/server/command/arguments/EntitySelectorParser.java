@@ -37,6 +37,7 @@ public final class EntitySelectorParser {
     private final boolean allowSelectors;
     private int maxResults;
     private boolean includesEntities;
+    private String onlyType;
     private boolean worldLimited;
     private MinMaxBounds distance = MinMaxBounds.ANY;
     private Double x, y, z, deltaX, deltaY, deltaZ;
@@ -67,8 +68,10 @@ public final class EntitySelectorParser {
         } else {
             parseNameOrUUID();
         }
-        return new EntitySelector(maxResults, includesEntities, worldLimited, List.copyOf(predicates), List.copyOf(boardPredicates), List.copyOf(serverPredicates), distance, x, y, z,
+        EntitySelector selector = new EntitySelector(maxResults, includesEntities, worldLimited, List.copyOf(predicates), List.copyOf(boardPredicates), List.copyOf(serverPredicates), distance, x, y, z,
                 deltaX, deltaY, deltaZ, order, currentEntity, playerName, entityUUID, usesSelectors);
+        selector.onlyType = onlyType;
+        return selector;
     }
 
     private void parseNameOrUUID() throws CommandSyntaxException {
@@ -94,9 +97,9 @@ public final class EntitySelectorParser {
         int start = reader.getCursor();
         char c = reader.read();
         switch (c) {
-            case 'p' -> { maxResults = 1; includesEntities = false; order = EntitySelector.Order.NEAREST; typeLimited = true; }
-            case 'a' -> { maxResults = Integer.MAX_VALUE; includesEntities = false; order = EntitySelector.Order.ARBITRARY; typeLimited = true; }
-            case 'r' -> { maxResults = 1; includesEntities = false; order = EntitySelector.Order.RANDOM; typeLimited = true; }
+            case 'p' -> { maxResults = 1; includesEntities = false; order = EntitySelector.Order.NEAREST; typeLimited = true; onlyType = "minecraft:player"; }
+            case 'a' -> { maxResults = Integer.MAX_VALUE; includesEntities = false; order = EntitySelector.Order.ARBITRARY; typeLimited = true; onlyType = "minecraft:player"; }
+            case 'r' -> { maxResults = 1; includesEntities = false; order = EntitySelector.Order.RANDOM; typeLimited = true; onlyType = "minecraft:player"; }
             case 's' -> { maxResults = 1; includesEntities = true; currentEntity = true; }
             case 'e' -> { maxResults = Integer.MAX_VALUE; includesEntities = true; }
             case 'n' -> { maxResults = 1; includesEntities = true; order = EntitySelector.Order.NEAREST; }
@@ -268,6 +271,7 @@ public final class EntitySelectorParser {
                     boolean isPlayer = full.equals("minecraft:player");
                     if (isPlayer && !invert) includesEntities = false;
                     if (!invert) typeLimited = true;
+                    if (!invert) onlyType = full;
                     predicates.add(p -> p.typeName().equals(full) != invert);
                 }
             }

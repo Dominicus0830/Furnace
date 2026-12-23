@@ -1224,7 +1224,7 @@ public final class CraftServer implements Server {
     @Override
     public void reload() {
         reloadCount++;
-        f().reload().exceptionally(t -> {
+        f().reload().thenRun(() -> org.spigotmc.SpigotConfig.sendNamespaced = f().sendNamespacedCommands()).exceptionally(t -> {
             LOG.log(java.util.logging.Level.SEVERE, CompatLang.t("compat.reload-failed"), t);
             return null;
         });
