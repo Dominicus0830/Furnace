@@ -28,6 +28,25 @@ final class ScratchWorldsImpl implements ScratchWorlds {
         return n == null || n.isFlat() ? null : n.noiseSettingsId();
     }
 
+    @Override
+    public String noiseSettingsJson(org.domi.furnace.api.world.World world) {
+        if (!(world instanceof WorldHandle wh)) throw new IllegalArgumentException("not a world of this server: " + world);
+        var n = org.domi.furnace.server.world.gen.NoiseWorldSource.of(wh.handle().worldSource());
+        return n == null || n.isFlat() ? null : n.noiseSettingsJson().toString();
+    }
+
+    @Override
+    public String biomeSource(org.domi.furnace.api.world.World world) {
+        if (!(world instanceof WorldHandle wh)) throw new IllegalArgumentException("not a world of this server: " + world);
+        var src = wh.handle().worldSource();
+        var n = org.domi.furnace.server.world.gen.NoiseWorldSource.of(src);
+        if (n != null) return n.biomeSourceJson().toString();
+        var flat = org.domi.furnace.server.world.gen.SuperflatWorldSource.of(src);
+        if (flat != null) return org.domi.furnace.server.world.gen.NoiseWorldSource.fixedBiomeSourceJson(wh.biomeName(flat.biomeId())).toString();
+        // 디버그 월드: 바닐라 DebugLevelSource 는 평원 하나로 고정한 원천을 쓴다
+        return generatorKind(world).equals("debug") ? org.domi.furnace.server.world.gen.NoiseWorldSource.fixedBiomeSourceJson("minecraft:plains").toString() : null;
+    }
+
     /** 살아 있는 임시 월드의 손잡이(서버 월드 → 손잡이). 닫으면 뺀다. */
     private final ConcurrentHashMap<World, WorldHandle> open = new ConcurrentHashMap<>();
 
