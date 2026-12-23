@@ -47,7 +47,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `PlayerElytraBoostEvent` | 겉날개로 날면서 폭죽을 써 가속할 때(Paper PlayerElytraBoostEvent): 폭죽 엔티티를 만든 직후(월드에 넣기 전) 소유 region 스레드에서 불립니다. firework 는 아직 월드에 없는 엔티티의 핸들(스폰 이벤트와 같습니다). 취소하면 폭죽을 넣지 않습니다. | ○ | `consumeItem` |
 | `PlayerExpChangeEvent` | 경험치 구슬을 주워 경험치를 받기 직전(수선으로 쓰고 남은 양)에 구슬이 있는 region 스레드에서 불립니다. 받을 양을 바꿀 수 있습니다(0 이면 받지 않습니다). /xp 명령·발전 과제 보상은 해당하지 않습니다(Bukkit 과 같습니다). |  | `setAmount` |
 | `PlayerExpCooldownChangeEvent` | 경험치 구슬 줍기 쿨다운(takeXpDelay)이 바뀌기 직전(구슬 줍기·플러그인 setExpCooldown)에 그 플레이어 쪽 스레드에서 불립니다. 새 값을 바꿀 수 있습니다. 틱마다 1씩 줄어드는 것에는 불리지 않습니다(Paper 와 같습니다). |  | `setNewCooldown` |
-| `PlayerFailMoveEvent` | 플레이어의 이동 패킷이 서버 검사(너무 빠름·충돌로 어긋남·벽 속으로 들어감)에 걸렸을 때 불립니다(Paper PlayerFailMoveEvent). 처리기가 setAllowed(true)로 두면 그 검사를 통과한 것으로 칩니다. logWarning 은 콘솔 경고를 낼집니다. |  | `setAllowed`·`setLogWarning` |
+| `PlayerFailMoveEvent` | 플레이어의 이동 패킷이 서버 검사(너무 빠름·충돌로 어긋남·벽 속으로 들어감)에 걸렸을 때 불립니다(Paper PlayerFailMoveEvent). 처리기가 setAllowed(true)로 두면 그 검사를 통과한 것으로 칩니다. logWarning 은 콘솔 경고를 낼지 정합니다. |  | `setAllowed`·`setLogWarning` |
 | `PlayerFishEvent` | 낚시 상태가 바뀔 때(낚시찌를 던질 때, 물고기가 다가오고 물 때, 거둘 때) 낚시찌의 region 스레드에서 불립니다. FISHING: 낚싯대를 던지기 직전입니다. 취소하면 낚시찌가 생기지 않습니다. LURED: 물고기가 다가오기 시작할 때입니다. 취소하면 이번 입질은 건너뜁니다. BITE: 물고기가 물 때입니다. | ○ | `setExpToDrop` |
 | `PlayerFoodLevelChangeEvent` | 플레이어의 허기 수치가 바뀌기 직전(음식·케이크 먹기, 포화 효과, 굶주림)에 플레이어를 가진 region 스레드에서 불립니다. 취소하면 수치가 바뀌지 않고, 새 수치는 바꿀 수 있습니다(Paper FoodLevelChangeEvent). | ○ | `setFoodLevel`·`setSaturation` |
 | `PlayerGameModeChangeEvent` | 게임 모드가 바뀌기 직전에 바꾸는 쪽 스레드(명령 등)에서 불립니다. 취소할 수 있습니다. | ○ |  |
@@ -82,12 +82,12 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `PlayerResourcePackStatusEvent` | 플레이 중인 플레이어가 리소스 팩 요청에 응답했습니다(Bukkit PlayerResourcePackStatusEvent). 서버 팩·플러그인 팩·어떤 방법으로 보낸 팩이든, 중간 상태(ACCEPTED·DOWNLOADED)까지 응답마다 하나씩 옵니다. 필수 팩 거절로 내보내는 경우에도 내보낸 뒤 옵니다. |  |  |
 | `PlayerRespawnEvent` | 되살아날 자리가 정해진 뒤, 옮기기 전에 떠나는 자리 region 의 틱 스레드에서 불립니다(플러그인이 전역 스레드에서 되살렸으면 그 스레드). 까닭(`reason()`)은 죽음·엔드에서 나가는 문·플러그인입니다. 다른 월드로도 바꿀 수 있습니다. |  | `respawnLocation` |
 | `PlayerRiptideEvent` | 플레이어가 급류 삼지창을 놓아 돌진하는 순간, 밀기 전에 불립니다(Paper PlayerRiptideEvent). 취소할 수 없습니다. velocity 는 서버가 플레이어에게 더할 돌진 속도(방향 × 급류 세기)다. |  |  |
-| `PlayerSetSpawnEvent` | 리스폰 지점이 바뀌기 직전의 2단계(Paper PlayerSetSpawnEvent). | ○ | `setLocation`·`setForced`·`setNotifyPlayer`·`setNotification` |
+| `PlayerSetSpawnEvent` | 리스폰 지점이 바뀌기 직전의 두 번째 단계. PlayerSpawnChangeEvent 의 결과로 시작하고 이 이벤트가 끝난 값이 그대로 적용됩니다. 취소하면 옛 지점을 유지하고, location 이 null 이면 지점을 지웁니다. | ○ | `setLocation`·`setForced`·`setNotifyPlayer`·`setNotification` |
 | `PlayerLeashEntityEvent` | 플레이어가 엔티티(동물과 배)를 끈으로 매기 직전에 그 엔티티의 region 스레드에서 불립니다. 취소하면 매지 않고 끈 아이템도 줄지 않습니다. holder() 는 끈을 붙잡을 쪽(플레이어나 울타리 매듭)입니다. | ○ |  |
 | `PlayerShearEntityEvent` | 플레이어가 가위로 개체(양·버섯소·눈사람·보그드)를 깎을 때, 깎기 가능 확인 뒤 소리·깎임 처리 전에 플레이어의 region 스레드에서 불립니다(Paper PlayerShearEntityEvent). 취소하면 깎지 않고 가위도 닳지 않습니다. 깎기 전리품 목록 바꾸기는 아직 지원하지 않습니다. | ○ |  |
 | `PlayerShowEntityEvent` | 플레이어에게 엔티티가 다시 보이게 됐습니다(Paper·Bukkit PlayerShowEntityEvent 와 같은 자리): 플러그인이 숨김을 거둬 보이게 됐을 때(EntityViews.show· setVisibleByDefault) 그 호출 스레드에서, 다른 플레이어가 프로필을 바꿔(Player#profile(ProfileData)) 탭·엔티티를 다시 올릴 때 관찰자 region 스레드에서 불립니다(본인도 받습니다). |  |  |
 | `PlayerSignCommandPreprocessEvent` | 표지판 클릭(run_command)이 명령을 실행하기 직전에 불립니다. PlayerCommandPreprocessEvent 의 하위 이벤트라서 그 처리기도 받습니다(Paper 1.21.1 과 같습니다). 취소하면 명령을 돌리지 않고, 메시지를 바꾸면 바뀐 명령으로 돕니다. | ○ |  |
-| `PlayerSpawnChangeEvent` | 리스폰 지점이 바뀌기 직전의 1단계(Bukkit PlayerSpawnChangeEvent). 모든 처리기가 끝난 뒤 그 결과(자리·강제·취소)를 이어받아 PlayerSetSpawnEvent 가 불립니다 — 최종 결정은 그쪽입니다. | ○ | `setNewSpawn`·`setForced` |
+| `PlayerSpawnChangeEvent` | 리스폰 지점이 바뀌기 직전의 첫 단계. 모든 처리기가 끝난 뒤 그 결과(자리·강제·취소)를 이어받아 PlayerSetSpawnEvent 가 불립니다 — 최종 결정은 그쪽입니다. | ○ | `setNewSpawn`·`setForced` |
 | `PlayerSpawnLocationEvent` | 접속할 때 첫 위치를 정하기 직전(PlayerCreateEvent 다음, 클라이언트에게 차원을 알리기 전)에 전역 스레드에서 불립니다. 기본값은 바닐라와 같습니다. 저장된 위치이고, 없으면 월드 스폰 근처입니다. 이 서버에 있는 다른 차원, 좌표, 시선으로 바꿀 수 있습니다. |  | `spawnLocation` |
 | `PlayerStartSpectatingEntityEvent` | 관전자가 시점을 다른 엔티티로 옮기기 직전(관전 대상 클릭·/spectate·플러그인)에 그 플레이어의 region 스레드에서 불립니다. 취소하면 시점이 그대로입니다. 지금 시점이 자기 자신일 때 current 는 그 플레이어 자신입니다(Paper 와 같습니다). | ○ |  |
 | `PlayerStatisticIncrementEvent` | 플레이어 통계가 늘어날 때(Bukkit PlayerStatisticIncrementEvent). 이동·시간 같은 잦은 통계는 호환 계층이 거릅니다. stat 은 "minecraft:커스텀" 또는 "minecraft:종류:값". 취소하면 통계는 그대로입니다. 플레이어를 소유한 region 스레드에서 불립니다. | ○ |  |
@@ -145,13 +145,13 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `EnderDragonChangePhaseEvent` | 엔더 드래곤이 단계를 바꾸기 직전(Paper EnderDragonChangePhaseEvent)에 그 드래곤의 region 스레드에서 불립니다. 이미 그 단계면 내지 않습니다. 이전 단계는 이미 끝났습니다(바닐라: end() 뒤에 이벤트). 취소하면 단계는 그대로(새 단계는 시작하지 않습니다). | ○ | `newPhase` |
 | `EntityBreakDoorEvent` | 좀비류가 문을 부수기 직전에 불립니다. EntityChangeBlockEvent 의 하위 이벤트라 그 이벤트 구독자도 받습니다. 취소하면 문은 그대로이고 부수기를 처음부터 다시 셉니다. | ○ |  |
 | `EntityBreedEvent` | 두 동물이나 주민이 번식해 새끼를 낳기 직전에 부모의 region 스레드에서 불립니다. entity() 는 아직 월드에 없는 새끼입니다. 취소하면 새끼를 낳지 않고 부모의 사랑 상태도 그대로 둡니다(다음 틱에 다시 시도할 수 있습니다). | ○ | `setExperience` |
-| `EntityChangeBlockEvent` | 엔티티(플레이어 포함)가 블록 하나를 바꾸기 직전에 불립니다. 다음 경우가 해당합니다(Paper 1.21.1 의 EntityChangeBlockEvent 자리). | ○ |  |
+| `EntityChangeBlockEvent` | 엔티티(플레이어 포함)가 블록 하나를 바꾸기 직전에 그 블록을 가진 region 스레드에서 불립니다. 엔더맨, 떨어지는 블록, 풀을 먹는 양, 좀벌레, 여우, 벌, 주민, 파괴수, 위더, 블록을 깨는 투사체, 구리를 벗기는 번개가 해당합니다. 게임 규칙(mobGriefing)이 이미 막는 경우에는 취소된 채로 불리고, 취소를 풀면 바뀝니다. | ○ |  |
 | `EntityCollideEvent` | 살아 있는 개체가 겹친 상대를 밀기 직전에 그 개체의 region 스레드에서 불립니다. 취소하면 그 둘 사이의 밀기만 없습니다. 겹쳐 있는 동안 틱마다 불리므로 처리기는 가볍게 둡니다. entity() 가 미는 쪽, other() 가 상대입니다(플레이어가 미는 쪽인 밀림은 클라이언트가 정해 부르지 않습니다). | ○ |  |
 | `EntityCombustEvent` | 엔티티가 불붙기 직전에, 그 엔티티(또는 불붙인 쪽)를 가진 region 스레드에서 불립니다(Paper EntityCombustEvent·ByBlockEvent·ByEntityEvent). 불붙이는 시간(초)을 바꾸거나 취소할 수 있습니다. | ○ | `setDuration` |
 | `EntityDamageCalculateEvent` | 엔티티가 받을 피해를 단계별로 줄여 가는 계산. 맞는 엔티티를 가진 region 스레드에서, 피해 이벤트(EntityDamageEvent) 뒤·체력을 깎기 직전에 불립니다. |  | `setBase`·`setReduction`·`setApplied` |
 | `EntityDamageEvent` | 엔티티가 피해를 받기 직전에 맞는 엔티티를 가진 region 스레드에서 불립니다. 취소하면 피해를 받지 않습니다. damage 는 방어력과 인챈트를 적용하기 전의 원본 피해입니다. | ○ | `setModifier`·`setModifiers`·`setDamage` |
 | `EntityDamageItemEvent` | 플레이어가 아닌 살아 있는 개체가 든·입은 내구도 있는 아이템이 깎이기 직전에 불립니다(Paper EntityDamageItemEvent). damage 는 내구성(unbreaking) 확률로 줄인 뒤의 피해량입니다. 바꿀 수 있고(0 이하면 안 깎입니다) 취소하면 안 깎입니다. | ○ | `setDamage` |
-| `EntityDeathEvent` | 몹(플레이어가 아닌 생물)이 죽을 때 그 엔티티를 가진 region 스레드에서 불립니다. 플레이어는 PlayerDeathEvent 가 맡습니다. 떨어뜨릴 아이템({@link #drops())은 전리품 표, 장비 드롭, 안장 등 죽을 때 나올 아이템 목록입니다. 사망 소리(`deathSound`)를 바꾸거나 끌 수 있습니다. | ○ | `droppedExp`·`reviveHealth` |
+| `EntityDeathEvent` | 몹(플레이어가 아닌 생물)이 죽을 때 그 엔티티를 가진 region 스레드에서 불립니다. 플레이어는 PlayerDeathEvent 가 맡습니다. `drops()` 는 전리품 표, 장비 드롭, 안장 등 죽을 때 나올 아이템 목록입니다. 사망 소리(`deathSound`)를 바꾸거나 끌 수 있습니다. | ○ | `droppedExp`·`reviveHealth` |
 | `EntityUnleashEvent` | 끈에 묶인 엔티티(동물과 배)의 끈이 풀리기 직전에 그 엔티티의 region 스레드에서 불립니다. 플레이어가 풀면 player() 와 hand() 가 있습니다. 취소하면 끈이 그대로입니다. 다만 묶인 쪽이나 붙잡은 쪽이 없어진 때와 다른 차원으로 옮긴 때는 취소해도 풀립니다. | ○ | `setDropLead(boolean)` |
 | `EntityDismountEvent` | 엔티티(플레이어 포함)가 탈것에서 내리기 직전에 탈것의 region 스레드에서 불립니다. entity() 가 내리는 쪽입니다. 스스로 내리는 경우(웅크림, AI, 명령)만 취소할 수 있습니다. | ○ |  |
 | `EntityExplodeEvent` | 엔티티(크리퍼, TNT, 화염구, 위더 등)가 일으킨 폭발이 블록을 부수기 직전에 폭발 region 스레드에서 불립니다. 엔티티 피해와 밀림은 이미 끝났습니다(Bukkit 과 같습니다). blocks() 는 고칠 수 있는 목록입니다. 취소하면 블록을 하나도 부수지 않고 폭발 패킷도 보내지 않습니다. | ○ | `setYield` |
@@ -167,7 +167,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `EntityPotionEffectEvent` | 살아 있는 엔티티(플레이어 포함)의 상태 효과가 걸리거나 바뀌거나 지워지기 직전에(Paper EntityPotionEffectEvent) 그 엔티티의 소유 스레드에서 불립니다. 취소하면 그 변경이 없던 일이 됩니다. 이미 같은 종류가 있을 때 override 를 바꾸면 새 값으로 덮을지를 플러그인이 정합니다. | ○ | `override` |
 | `EntityRegainHealthEvent` | 생물(플레이어 포함)이 체력을 되찾기 직전(Paper LivingEntity.heal 의 EntityRegainHealthEvent)에 그 생물의 region 스레드에서 불립니다. 취소하면 회복하지 않고, 양을 바꾸면 그만큼 회복합니다(지금 체력 + 양, 최대 체력으로 자름). | ○ | `amount` |
 | `EntityRemoveEvent` | 엔티티가 월드에서 빠질 때(Paper EntityRemoveEvent) 그 엔티티의 소유 스레드에서, 빠지기 직전에 불립니다. 취소할 수 없습니다. 플레이어는 내지 않고, 원인이 없는 지우기(바닐라 discard·차원 이동 등)도 내지 않습니다(Paper 와 같습니다). |  |  |
-| `EntityResurrectEvent` | 살아 있는 것이 치명상을 입어 죽기 직전(bypasses_invulnerability 피해는 제외) 그 개체의 region 스레드에서 불립니다(Paper EntityResurrectEvent). | ○ |  |
+| `EntityResurrectEvent` | 살아 있는 것이 치명상을 입어 죽기 직전(bypasses_invulnerability 피해는 제외) 그 개체의 region 스레드에서 불립니다. 불사의 토템이 없으면 취소된 채로 불리고, 취소를 풀면 토템 없이 되살아납니다. 토템이 있을 때 취소하면 토템을 쓰지 않고 죽습니다. | ○ |  |
 | `EntityShootBowEvent` | 살아 있는 것이 활이나 쇠뇌로 쏠 때, 발사체를 만든 뒤 월드에 넣기 전에 쏜 쪽의 region 스레드에서 불립니다(Paper EntityShootBowEvent). force 는 Paper 처럼 발사 속도(활은 힘 × 3)다. 취소하면 발사체를 없애고 쏜 화살은 이미 소비된 채 남습니다(Paper 와 같습니다). | ○ |  |
 | `EntitySpawnEvent` | 엔티티가 월드에 들어가기 직전에 넣는 레벨의 region 스레드에서 불립니다. 취소하면 넣지 않습니다. 청크 로드로 복원되는 엔티티는 해당하지 않습니다. 투사체는 ProjectileLaunchEvent 로, 떨어진 아이템은 ItemSpawnEvent 로 옵니다. | ○ |  |
 | `EntityTameEvent` | 늑대, 고양이, 앵무새, 말 등을 길들이거나 오실롯이 플레이어를 믿게 되기 직전에(길들이기 확률에 성공한 뒤) 그 엔티티의 region 스레드에서 불립니다. 취소하면 실패로 처리합니다(연기 입자). | ○ |  |
@@ -177,7 +177,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `EntityToggleGlideEvent` | 겉날개 활공이 시작되거나 끝나기 직전에 불립니다(Paper·Bukkit EntityToggleGlideEvent). 취소하면 상태를 바꾸지 않습니다. | ○ |  |
 | `EntityToggleSitEvent` | 길들인 동물(늑대·고양이·앵무새)이나 여우가 앉거나 일어서기 직전에(Paper EntityToggleSitEvent) 그 엔티티의 region 스레드에서 불립니다. 취소하면 앉은 자세가 그대로입니다. 저장된 엔티티를 불러올 때는 내지 않습니다. | ○ |  |
 | `EntityToggleSwimEvent` | 헤엄(수영 자세 깃발)이 시작되거나 끝나기 직전에 불립니다(Paper·Bukkit EntityToggleSwimEvent). 취소하면 상태를 바꾸지 않습니다. | ○ |  |
-| `EntityTransformEvent` | 몹이 다른 몹으로 바뀌기 직전(좀비 → 드라운드, 주민 → 좀비 주민, 돼지 → 좀비 피글린, 해골 → 스트레이, 올챙이 → 개구리, 털 깎은 무시룸 → 소 등)에 그 몹의 region 스레드에서 불립니다(Paper EntityTransformEvent). | ○ |  |
+| `EntityTransformEvent` | 몹이 다른 몹으로 바뀌기 직전(좀비 → 드라운드, 주민 → 좀비 주민, 돼지 → 좀비 피글린, 해골 → 스트레이, 올챙이 → 개구리, 털 깎은 무시룸 → 소 등)에 그 몹의 region 스레드에서 불립니다. transformedEntity() 는 아직 월드에 없는 새 몹입니다. 취소하면 옛 몹이 그대로 남습니다. | ○ |  |
 | `ExplosionPrimeEvent` | 엔티티가 터지기 직전(Paper ExplosionPrimeEvent)에 그 엔티티의 region 스레드에서 불립니다. 크리퍼·점화된 TNT·TNT 수레·큰 불덩이· 위더 해골·위더 탄생·엔드 수정이 냅니다. | ○ | `radius`·`fire` |
 | `FireworkExplodeEvent` | 불꽃 로켓이 터지기 직전(수명이 다했거나 맞았을 때)에 그 개체의 region 스레드에서 불립니다(Bukkit FireworkExplodeEvent). 취소하면 터지지 않고 계속 날아갑니다. | ○ |  |
 | `ItemDespawnEvent` | 바닥 아이템이 나이가 차서(기본 6000틱) 사라지기 직전에 그 아이템의 region 스레드에서 불립니다(Paper ItemDespawnEvent). 취소하면 사라지지 않고 나이를 0 으로 되돌려 처음부터 다시 셉니다. | ○ |  |
@@ -325,7 +325,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `BrewingStartEvent` | 양조대가 양조를 시작할 때(연료 1 소모 직후) 양조대의 region 스레드에서 불립니다. 취소할 수 없습니다(Paper 와 같습니다). brewingTime 은 남은 양조 틱(기본 400), recipeBrewTime 은 레시피 전체 시간(기본 400, 저장 안 됨). |  | `setBrewingTime`·`setRecipeBrewTime` |
 | `CampfireStartEvent` | 모닥불에 음식을 올려 굽기 시작할 때(칸을 채우기 직전) 블록의 region 스레드에서 불립니다. 취소할 수 없습니다(Paper 와 같습니다). totalCookTime 은 그 칸의 굽는 목표 틱입니다. |  | `setTotalCookTime` |
 | `CraftItemEvent` | 플레이어가 제작 결과 칸(작업대, 인벤토리 2×2)을 클릭해 꺼내기 직전에 불립니다. InventoryClickEvent 의 하위 이벤트라 그 구독자도 받습니다. 취소하면 꺼내지 않고 창을 다시 보냅니다(재료도 줄지 않습니다). | ○ |  |
-| `EnchantItemEvent` | 플레이어가 마법 부여대의 제안을 눌러 마법을 부여하기 직전에 메뉴를 처리하는 스레드에서 불립니다. enchants() 는 부여될 마법(id 와 레벨)이며, 이 맵을 고치면 그대로 부여됩니다. 다음 경우에는 아무 일도 없습니다(레벨과 청금석도 그대로). | ○ | `setExpLevelCost` |
+| `EnchantItemEvent` | 플레이어가 마법 부여대의 제안을 눌러 마법을 부여하기 직전에 메뉴를 처리하는 스레드에서 불립니다. enchants() 는 부여될 마법(id 와 레벨)이며, 이 맵을 고치면 그대로 부여됩니다. 취소하거나, 맵을 비우거나, 바꾼 레벨 비용이 플레이어 레벨보다 크면 아무 일도 없고 레벨과 청금석도 그대로입니다. | ○ | `setExpLevelCost` |
 | `FurnaceBurnEvent` | 화로(화로, 용광로, 훈연기)가 연료 하나를 태우기 시작하기 직전에 화로의 region 스레드에서 불립니다. 취소하면 연료를 쓰지 않고 불도 켜지지 않습니다. burnTime 을 바꿀 수 있고, setBurning(false) 면 불은 켜지되 연료는 줄지 않습니다. | ○ | `setBurnTime`·`setBurning` |
 | `FurnaceSmeltEvent` | 화로가 재료 하나를 구워 결과 칸에 넣기 직전에 화로의 region 스레드에서 불립니다. 취소하면 재료도 그대로이고 결과도 생기지 않습니다(진행도는 처음부터 다시 셉니다). setResult 로 나올 아이템을 바꿀 수 있습니다. 결과 칸의 아이템과 합칠 수 없으면 굽지 않습니다. | ○ | `setResult` |
 | `FurnaceStartSmeltEvent` | 화로·훈연기·용광로가 한 재료를 굽기 시작할 때(진행 0 에서 처음 한 틱 전) 블록의 region 스레드에서 불립니다. 취소할 수 없습니다(Paper 와 같습니다). totalCookTime 을 바꾸면 그 틱부터 쓰입니다. |  | `setTotalCookTime` |
@@ -360,7 +360,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `GenericGameEvent` | 게임 이벤트(발소리·블록 열림·폭발 등 진동이 되는 일)가 퍼지기 직전(Paper GenericGameEvent) 그 이벤트가 난 칸을 가진 region 스레드에서 불립니다. 매우 자주 불리므로 구독자가 있을 때만 만듭니다. | ○ | `radius` |
 | `LootGenerateEvent` | 전리품 표가 컨테이너를 채우기 직전(표를 굴린 뒤, 칸에 나누기 전)에 그 컨테이너를 가진 스레드에서 불립니다(Paper LootGenerateEvent 와 같은 자리). 취소하면 컨테이너는 채워지지 않습니다. loot 를 고치면 고친 목록이 칸에 나뉩니다(null 은 빈 스택으로 봅니다). | ○ | `setLoot` |
 | `LootableReplenishEvent` | 전리품 용기를 다시 채우기 직전(Paper LootableInventoryReplenishEvent 와 같은 자리). lootables.auto-replenish 가 켜져 있고 다음 채우기 때가 지난 용기를 플레이어가 열 때만 불립니다. 그 플레이어가 털 수 없으면(이미 털어 감) 취소된 채로 시작합니다. | ○ |  |
-| `PortalCreateEvent` | 차원문 블록이 만들어지기 직전에 그 칸의 region 스레드에서 불립니다. Paper PortalCreateEvent 의 세 원인을 모두 알립니다. FIRE: 불로 틀 안을 점화해 지옥문이 만들어질 때. blocks 는 채워질 지옥문 블록(축까지 정해진 값)입니다. | ○ |  |
+| `PortalCreateEvent` | 차원문 블록이 만들어지기 직전에 그 칸의 region 스레드에서 불립니다. FIRE: 불로 틀 안을 점화해 지옥문이 만들어질 때. NETHER_PAIR: 도착 쪽에 지옥문을 새로 만들 때. END_PLATFORM: 엔드로 들어간 엔티티를 위해 흑요석 발판을 만들 때. blocks 는 놓일 블록입니다. | ○ |  |
 | `SpawnChangeEvent` | 월드 스폰 위치가 바뀐 직후(/setworldspawn, World#setSpawnLocation) 접속자에게 알리기 전에 불립니다(Bukkit SpawnChangeEvent). 위치가 그대로면 부르지 않습니다. 취소할 수 없습니다. |  |  |
 | `StructuresLocateEvent` | 가장 가까운 구조물을 찾기 직전에 찾기를 부른 스레드에서 불립니다(Paper StructuresLocateEvent). /locate structure, 엔더의 눈, 탐험 지도, 돌고래, 플러그인의 찾기가 모두 거칩니다. 취소하면 못 찾은 것이 되고, setResult 로 답을 정하면 찾지 않고 그 답을 씁니다. | ○ | `setStructures`·`setRadius`·`setFindUnexplored`·`setResult` |
 | `StructureGenerateEvent` | 구조물이 청크 하나에 놓이기 직전에 불립니다(Bukkit AsyncStructureGenerateEvent). 월드 생성이면 청크 생성 스레드에서(비동기), 명령·플러그인 배치면 region 스레드에서 불립니다. 변형기를 더하면 이 청크에 놓는 블록·엔티티를 하나씩 바꾸거나 뺄 수 있습니다. 여러 청크에 걸친 구조물은 청크마다 한 번씩 불립니다. 취소할 수 없습니다. |  | `addTransform` |
@@ -385,7 +385,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 
 | 이벤트 | 언제 불리는가 | 취소 | 바꿀 수 있는 것 |
 |---|---|:-:|---|
-| `AsyncTabCompleteEvent` | 명령 자동완성 요청. 비동기 이벤틉니다(Paper AsyncTabCompleteEvent). 플레이어가 Tab 을 눌러 서버에 후보를 물으면, 서버가 명령 트리를 보기 전에 불립니다. 처리기가 후보를 채우거나 handled 로 표시하면 서버는 그 후보만 보냅니다. | ○ | `setHandled` |
+| `AsyncTabCompleteEvent` | 명령 자동완성 요청. 비동기 이벤트입니다(Paper AsyncTabCompleteEvent). 플레이어가 Tab 을 눌러 서버에 후보를 물으면, 서버가 명령 트리를 보기 전에 불립니다. 처리기가 후보를 채우거나 handled 로 표시하면 서버는 그 후보만 보냅니다. | ○ | `setHandled` |
 | `CommandExecutedEvent` | 명령 실행이 끝난 뒤 전역 스레드에서 불립니다. 문법 오류로 실행되지 않은 명령은 부르지 않습니다(UnknownCommandEvent). 알림용입니다. |  |  |
 | `DataPacksReloadedEvent` | 데이터 팩을 다시 읽어 새 데이터(태그·레시피·함수·명령 트리)를 다 적용한 뒤 전역 스레드에서 불립니다(Paper ServerResourcesReloadedEvent 자리). |  |  |
 | `FunctionCommandEvent` | 데이터 팩 함수 안의 명령 한 줄 실행 직전에 전역 스레드(명령 큐)에서 불립니다. 취소하면 그 줄만 건너뜁니다(뒷줄은 그대로 실행합니다). 함수 줄은 틱마다 수천 번 돌 수 있으니 핸들러는 가볍게 씁니다. | ○ |  |
@@ -400,7 +400,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `ServerCommandEvent` | 콘솔 명령 실행 직전에 콘솔 입력 스레드에서 불립니다. 취소하거나 바꿀 수 있습니다. | ○ | `command` |
 | `ServerListPingEvent` | 서버 목록(멀티플레이 화면)이 상태를 물을 때 네트워크 스레드에서 불립니다. 월드 상태를 직접 보지 않습니다. 응답의 MOTD 와 인원을 바꿀 수 있습니다. | ○ | `setMotd`·`setNumPlayers`·`setMaxPlayers`·`setHidePlayers`·`setVersionName`·`setProtocol` |
 | `ServerLoadEvent` | 서버 시작 완료("Done") 직후, 모든 플러그인이 켜진 뒤에 한 번 시작 스레드에서 불립니다. 전체 다시 읽기(/reload confirm·Server.reload) 끝에도 전역 스레드에서 불립니다. |  |  |
-| `ServerShutdownEvent` | 서버 종료가 시작될 때 플러그인을 끄기 전에 한 번 불립니다. 종료를 시작한 스레드(종료 스레드)에서 불립니다. 이 시점에는 모든 것이 아직 살아 있습니다. 접속자는 접속해 있고, region 스레드는 틱을 돌며, 스케줄러가 작업을 받습니다. 종료 순서 계약(docs/api/lifecycle.md)은 다음 순서입니다. |  |  |
+| `ServerShutdownEvent` | 서버 종료가 시작될 때 플러그인을 끄기 전에 한 번 불립니다. 종료를 시작한 스레드(종료 스레드)에서 불립니다. 이 시점에는 모든 것이 아직 살아 있습니다. 접속자는 접속해 있고, region 스레드는 틱을 돌며, 스케줄러가 작업을 받습니다. 이어서 플러그인을 끄고, 접속자를 내보내고, 청크와 플레이어를 저장합니다. |  |  |
 | `ServerTickEndEvent` | 서버(전역) 틱이 끝날 때 전역 스레드에서 불립니다(Paper ServerTickEndEvent). |  |  |
 | `ServerTickStartEvent` | 서버(전역) 틱이 시작될 때 전역 스레드에서 불립니다(Paper ServerTickStartEvent). |  |  |
 | `ServiceRegisterEvent` | 서비스 제공자가 등록된 직후에 불립니다. 등록을 부른 스레드에서 불리므로 전역 스레드가 아닐 수 있습니다. |  |  |
