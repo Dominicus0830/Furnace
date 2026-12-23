@@ -404,8 +404,10 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return out;
     }
 
-    private <T extends org.bukkit.entity.Entity> T spawn0(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
-            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, boolean randomizeData) {
+    /** 소환할 종류와 만든 직후 할 일(없으면 null). */
+    private record SpawnKind(org.bukkit.entity.EntityType type, java.util.function.Consumer<org.bukkit.entity.Entity> prepare) {}
+
+    private SpawnKind spawnKind(org.bukkit.Location location, Class<?> clazz) {
         com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
         com.google.common.base.Preconditions.checkArgument(clazz != null, "Entity class cannot be null");
         // Paper createEntity: 묶음 형은 대표 종류로 바꾼다
@@ -431,8 +433,80 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             throw new IllegalArgumentException("Cannot spawn an entity for " + target.getName());
         }
         if (!type.isEnabledByFeature(this)) throw new IllegalArgumentException("Cannot spawn an entity for " + target.getName() + " because it is not an enabled feature");
-        var before = prepare;
-        org.domi.furnace.api.entity.Entity e = handle.spawnWithSetupNow(type.getKey().toString(), Compat.location(location), reason.name(), randomizeData, made -> {
+        return new SpawnKind(type, prepare);
+    }
+
+    /**
+     * Paper createEntity: 월드에 아직 없는 엔티티를 만든다(이벤트 없음, 몹 무작위 꾸미기 없음). 넣기는 {@link #addEntity}. 걸개·그림·매듭은 붙을 벽을 월드에서 골라야 하는데
+     * 월드 밖 객체는 그 자리를 갖지 않아 아직 만들지 못한다(UnsupportedFeature — {@code spawn} 은 된다).
+     */
+    @Override
+    public <T extends org.bukkit.entity.Entity> T createEntity(org.bukkit.Location location, Class<T> clazz) {
+        SpawnKind kind = spawnKind(location, clazz);
+        if (org.bukkit.entity.Hanging.class.isAssignableFrom(kind.type().getEntityClass())) {
+            throw new UnsupportedFeature("RegionAccessor#createEntity(" + clazz.getSimpleName() + ")", "a hanging entity needs a wall in the world; use World#spawn");
+        }
+        var made = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse(kind.type().getKey().toString())).create(getHandle());
+        com.google.common.base.Preconditions.checkArgument(made != null, "Cannot spawn an entity for %s", clazz.getName());
+        made.absMoveTo(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
+        if (made instanceof net.minecraft.world.entity.LivingEntity living) living.setYHeadRot(location.getYaw());
+        org.bukkit.entity.Entity bukkit = made.getBukkitEntity();
+        if (bukkit instanceof org.bukkit.entity.Item item) {   // Paper: 빈손 아이템 대신 돌 하나
+            item.setItemStack(new org.bukkit.inventory.ItemStack(org.bukkit.Material.STONE));
+            item.setPickupDelay(10);
+        }
+        if (kind.prepare() != null) kind.prepare().accept(bukkit);
+        return clazz.cast(bukkit);
+    }
+
+    /** Paper addEntity: {@link #createEntity} 로 만든 엔티티를 스폰 이유 CUSTOM 으로 넣는다. 이미 월드에 있으면 IllegalArgumentException. */
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T extends org.bukkit.entity.Entity> T addEntity(T entity) {
+        com.google.common.base.Preconditions.checkArgument(!entity.isInWorld(), "Entity has already been added to a world");
+        var nmsEntity = ((org.bukkit.craftbukkit.entity.CraftEntity) entity).getHandle();
+        getHandle().tryAddFreshEntityWithPassengers(nmsEntity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM);
+        return (T) nmsEntity.getBukkitEntity();
+    }
+
+    // ---- RegionAccessor 의 읽기(2026-12-23, Paper CraftRegionAccessor 본문과 같은 규칙)
+
+    @Override
+    public org.bukkit.block.BlockState getBlockState(int x, int y, int z) { return getBlockAt(x, y, z).getState(); }
+
+    @Override
+    public io.papermc.paper.block.fluid.FluidData getFluidData(int x, int y, int z) {
+        return io.papermc.paper.block.fluid.PaperFluidData.createData(getHandle().getFluidState(new net.minecraft.core.BlockPos(x, y, z)));
+    }
+
+    @Override
+    public io.papermc.paper.world.MoonPhase getMoonPhase() { return io.papermc.paper.world.MoonPhase.getPhase(getFullTime() / 24000L); }
+
+    /** Paper: 두 자리 사이를 블록 충돌 상자가 가로막지 않는가(다른 월드거나 128칸보다 멀면 거짓, 유체는 보지 않는다). */
+    @Override
+    public boolean lineOfSightExists(org.bukkit.Location from, org.bukkit.Location to) {
+        com.google.common.base.Preconditions.checkArgument(from != null, "from parameter in lineOfSightExists cannot be null");
+        com.google.common.base.Preconditions.checkArgument(to != null, "to parameter in lineOfSightExists cannot be null");
+        if (from.getWorld() != to.getWorld()) return false;
+        var way = to.toVector().subtract(from.toVector());
+        double far = way.lengthSquared();
+        if (far > 128.0 * 128.0) return false;
+        return far == 0.0 || rayTraceBlocks(from, way, Math.sqrt(far), org.bukkit.FluidCollisionMode.NEVER, true) == null;
+    }
+
+    /** Paper: 그 상자에 블록 충돌 상자나 부딪히는 엔티티(보트·셜커)가 있는가. 월드 경계는 보지 않는다. */
+    @Override
+    public boolean hasCollisionsIn(org.bukkit.util.BoundingBox box) {
+        var at = new net.minecraft.world.phys.AABB(box.getMinX(), box.getMinY(), box.getMinZ(), box.getMaxX(), box.getMaxY(), box.getMaxZ());
+        return ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.getCollisions(getHandle(), null, at, null, null,
+                ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_FLAG_CHECK_ONLY, null, null);
+    }
+
+    private <T extends org.bukkit.entity.Entity> T spawn0(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
+            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, boolean randomizeData) {
+        SpawnKind kind = spawnKind(location, clazz);
+        var before = kind.prepare();
+        org.domi.furnace.api.entity.Entity e = handle.spawnWithSetupNow(kind.type().getKey().toString(), Compat.location(location), reason.name(), randomizeData, made -> {
             org.bukkit.entity.Entity bukkit = Compat.entity(made);
             if (before != null) before.accept(bukkit);
             if (function != null) function.accept(clazz.cast(bukkit));
@@ -1227,6 +1301,29 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public boolean generateTree(org.bukkit.Location location, java.util.Random random, org.bukkit.TreeType type) {
         return placeTree(location, random, type, true).placed();
+    }
+
+    @Override
+    public boolean generateTree(org.bukkit.Location location, java.util.Random random, org.bukkit.TreeType type,
+            java.util.function.Consumer<? super org.bukkit.block.BlockState> stateConsumer) {
+        return generateTree(location, random, type, stateConsumer == null ? null : (java.util.function.Predicate<org.bukkit.block.BlockState>) state -> {
+            stateConsumer.accept(state);
+            return true;
+        });
+    }
+
+    /** Paper: 나무를 월드에 놓지 않고 센 뒤, 칸마다 술어가 참인 것만 놓는다. 술어가 null 이면 그냥 키운다. */
+    @Override
+    public boolean generateTree(org.bukkit.Location location, java.util.Random random, org.bukkit.TreeType type,
+            java.util.function.Predicate<? super org.bukkit.block.BlockState> statePredicate) {
+        if (statePredicate == null) return generateTree(location, random, type);
+        var r = placeTree(location, random, type, false);
+        for (var w : r.writes()) {
+            org.bukkit.block.BlockState state = getBlockAt(w.pos().x(), w.pos().y(), w.pos().z()).getState();
+            state.setBlockData(org.domi.furnace.compat.paper.CompatBlockData.of(w.data()));
+            if (statePredicate.test(state)) state.update(true, true);
+        }
+        return r.placed();
     }
 
     @Override

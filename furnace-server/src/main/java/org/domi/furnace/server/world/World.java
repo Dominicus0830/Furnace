@@ -2554,7 +2554,15 @@ public final class World {
     }
 
     /** 이 월드(엔드)에 드래곤 전투를 단다 — 저장된 EndDragonFight.Data 로 시작. */
-    public void enableDragonFight(NbtCompound data) { this.dragonFightData = data == null ? new NbtCompound() : data; }
+    public void enableDragonFight(NbtCompound data) {
+        this.dragonFightData = data == null ? new NbtCompound() : data;
+        this.savedDragonFight = this.dragonFightData;
+    }
+
+    private volatile NbtCompound savedDragonFight;
+
+    /** 마지막으로 읽거나 저장한 전투 상태(바닐라 PrimaryLevelData.endDragonFightData). 고치지 않는다. 전투가 없는 월드면 null. */
+    public NbtCompound savedDragonFight() { return savedDragonFight; }
 
     /** 드래곤 전투(없거나 아직 중앙 청크 주인이 만들지 않았으면 null). */
     public org.domi.furnace.server.entity.EndDragonFight dragonFight() { return dragonFight; }
@@ -2601,7 +2609,9 @@ public final class World {
     void snapshotDragonFight(Region r, java.util.function.Consumer<NbtCompound> out) {
         var f = dragonFight;
         if (f == null || !regionizer.owns(r, 0, 0)) return;
-        out.accept(f.save());
+        NbtCompound now = f.save();
+        savedDragonFight = now;
+        out.accept(now);
     }
 
     private volatile java.util.function.Consumer<NbtCompound> dragonFightSaver;

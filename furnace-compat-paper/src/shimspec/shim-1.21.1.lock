@@ -5568,11 +5568,19 @@ F	net/minecraft/world/level/border/BorderStatus	GROWING	Lnet/minecraft/world/lev
 F	net/minecraft/world/level/border/BorderStatus	SHRINKING	Lnet/minecraft/world/level/border/BorderStatus;	16409	-
 F	net/minecraft/world/level/border/BorderStatus	STATIONARY	Lnet/minecraft/world/level/border/BorderStatus;	16409	-
 C	net/minecraft/world/level/border/WorldBorder	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/border/WorldBorder$Settings	33	java/lang/Object	-	-	9	paper-server-1.21.1
+Q	net/minecraft/world/level/border/WorldBorder$Settings
+M	net/minecraft/world/level/border/WorldBorder$Settings	<init>	(Lnet/minecraft/world/level/border/WorldBorder;)V	0	-
 C	net/minecraft/world/level/chunk/BlockColumn	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/chunk/BlockColumn
 C	net/minecraft/world/level/chunk/CarvingMask	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/chunk/CarvingMask
 C	net/minecraft/world/level/chunk/ChunkAccess	1057	java/lang/Object	net/minecraft/world/level/BlockGetter,net/minecraft/world/level/biome/BiomeManager$NoiseBiomeSource,net/minecraft/world/level/chunk/LightChunk,net/minecraft/world/level/chunk/StructureAccess	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/chunk/ChunkAccess$TicksToSave	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/world/level/chunk/ChunkAccess$TicksToSave
+R	net/minecraft/world/level/chunk/ChunkAccess$TicksToSave	blocks	Lnet/minecraft/world/ticks/SerializableTickContainer;	Lnet/minecraft/world/ticks/SerializableTickContainer<Lnet/minecraft/world/level/block/Block;>;
+R	net/minecraft/world/level/chunk/ChunkAccess$TicksToSave	fluids	Lnet/minecraft/world/ticks/SerializableTickContainer;	Lnet/minecraft/world/ticks/SerializableTickContainer<Lnet/minecraft/world/level/material/Fluid;>;
+M	net/minecraft/world/level/chunk/ChunkAccess$TicksToSave	<init>	(Lnet/minecraft/world/ticks/SerializableTickContainer;Lnet/minecraft/world/ticks/SerializableTickContainer;)V	1	(Lnet/minecraft/world/ticks/SerializableTickContainer<Lnet/minecraft/world/level/block/Block;>;Lnet/minecraft/world/ticks/SerializableTickContainer<Lnet/minecraft/world/level/material/Fluid;>;)V
 C	net/minecraft/world/level/chunk/ChunkGenerator	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/level/chunk/ChunkGenerator	applyCarvers	(Lnet/minecraft/server/level/WorldGenRegion;JLnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/biome/BiomeManager;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/GenerationStep$Carving;)V	1025	-
 M	net/minecraft/world/level/chunk/ChunkGenerator	buildSurface	(Lnet/minecraft/server/level/WorldGenRegion;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/chunk/ChunkAccess;)V	1025	-
@@ -5734,6 +5742,7 @@ R	net/minecraft/world/level/dimension/end/EndDragonFight$Data	isRespawning	Z	-
 R	net/minecraft/world/level/dimension/end/EndDragonFight$Data	dragonUUID	Ljava/util/Optional;	Ljava/util/Optional<Ljava/util/UUID;>;
 R	net/minecraft/world/level/dimension/end/EndDragonFight$Data	exitPortalLocation	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/core/BlockPos;>;
 R	net/minecraft/world/level/dimension/end/EndDragonFight$Data	gateways	Ljava/util/Optional;	Ljava/util/Optional<Ljava/util/List<Ljava/lang/Integer;>;>;
+F	net/minecraft/world/level/dimension/end/EndDragonFight$Data	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/world/level/dimension/end/EndDragonFight$Data;>;
 F	net/minecraft/world/level/dimension/end/EndDragonFight$Data	DEFAULT	Lnet/minecraft/world/level/dimension/end/EndDragonFight$Data;	25	-
 C	net/minecraft/world/level/entity/EntityAccess	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/entity/EntityTypeTest	1537	java/lang/Object	-	<B:Ljava/lang/Object;T:TB;>Ljava/lang/Object;	-	paper-server-1.21.1
@@ -5741,21 +5750,53 @@ C	net/minecraft/world/level/entity/LevelEntityGetter	1537	java/lang/Object	-	<T:
 C	net/minecraft/world/level/gameevent/DynamicGameEventListener	33	java/lang/Object	-	<T::Lnet/minecraft/world/level/gameevent/GameEventListener;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/world/level/gameevent/DynamicGameEventListener
 M	net/minecraft/world/level/gameevent/DynamicGameEventListener	<init>	(Lnet/minecraft/world/level/gameevent/GameEventListener;)V	1	(TT;)V
+C	net/minecraft/world/level/gameevent/EuclideanGameEventListenerRegistry	33	java/lang/Object	net/minecraft/world/level/gameevent/GameEventListenerRegistry	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/gameevent/EuclideanGameEventListenerRegistry
+M	net/minecraft/world/level/gameevent/EuclideanGameEventListenerRegistry	<init>	(Lnet/minecraft/server/level/ServerLevel;ILnet/minecraft/world/level/gameevent/EuclideanGameEventListenerRegistry$OnEmptyAction;)V	1	-
+C	net/minecraft/world/level/gameevent/EuclideanGameEventListenerRegistry$OnEmptyAction	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+Q	net/minecraft/world/level/gameevent/EuclideanGameEventListenerRegistry$OnEmptyAction
+A	net/minecraft/world/level/gameevent/EuclideanGameEventListenerRegistry$OnEmptyAction	Ljava/lang/FunctionalInterface;
+M	net/minecraft/world/level/gameevent/EuclideanGameEventListenerRegistry$OnEmptyAction	apply	(I)V	1025	-
 C	net/minecraft/world/level/gameevent/GameEvent	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/gameevent/GameEvent
 R	net/minecraft/world/level/gameevent/GameEvent	notificationRadius	I	-
+F	net/minecraft/world/level/gameevent/GameEvent	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/gameevent/GameEvent;>;>;
 F	net/minecraft/world/level/gameevent/GameEvent	JUKEBOX_PLAY	Lnet/minecraft/core/Holder$Reference;	25	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/level/gameevent/GameEvent;>;
 M	net/minecraft/world/level/gameevent/GameEvent	notificationRadius	()I	1	-
 C	net/minecraft/world/level/gameevent/GameEvent$Context	65585	java/lang/Record	-	-	25	paper-server-1.21.1
 Q	net/minecraft/world/level/gameevent/GameEvent$Context
 R	net/minecraft/world/level/gameevent/GameEvent$Context	sourceEntity	Lnet/minecraft/world/entity/Entity;	-
 R	net/minecraft/world/level/gameevent/GameEvent$Context	affectedState	Lnet/minecraft/world/level/block/state/BlockState;	-
+M	net/minecraft/world/level/gameevent/GameEvent$Context	<init>	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/block/state/BlockState;)V	1	-
 M	net/minecraft/world/level/gameevent/GameEvent$Context	affectedState	()Lnet/minecraft/world/level/block/state/BlockState;	1	-
 M	net/minecraft/world/level/gameevent/GameEvent$Context	sourceEntity	()Lnet/minecraft/world/entity/Entity;	1	-
 C	net/minecraft/world/level/gameevent/GameEventListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+M	net/minecraft/world/level/gameevent/GameEventListener	getDeliveryMode	()Lnet/minecraft/world/level/gameevent/GameEventListener$DeliveryMode;	1	-
+M	net/minecraft/world/level/gameevent/GameEventListener	getListenerRadius	()I	1025	-
+M	net/minecraft/world/level/gameevent/GameEventListener	getListenerSource	()Lnet/minecraft/world/level/gameevent/PositionSource;	1025	-
+M	net/minecraft/world/level/gameevent/GameEventListener	handleGameEvent	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z	1025	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/gameevent/GameEvent;>;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z
+C	net/minecraft/world/level/gameevent/GameEventListener$DeliveryMode	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/gameevent/GameEventListener$DeliveryMode;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/level/gameevent/GameEventListener$DeliveryMode
+E	net/minecraft/world/level/gameevent/GameEventListener$DeliveryMode	2
+F	net/minecraft/world/level/gameevent/GameEventListener$DeliveryMode	BY_DISTANCE	Lnet/minecraft/world/level/gameevent/GameEventListener$DeliveryMode;	16409	-
+F	net/minecraft/world/level/gameevent/GameEventListener$DeliveryMode	UNSPECIFIED	Lnet/minecraft/world/level/gameevent/GameEventListener$DeliveryMode;	16409	-
 C	net/minecraft/world/level/gameevent/GameEventListener$Provider	1537	java/lang/Object	-	<T::Lnet/minecraft/world/level/gameevent/GameEventListener;>Ljava/lang/Object;	1545	paper-server-1.21.1
+C	net/minecraft/world/level/gameevent/GameEventListenerRegistry	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/gameevent/GameEventListenerRegistry
+M	net/minecraft/world/level/gameevent/GameEventListenerRegistry	isEmpty	()Z	1025	-
+M	net/minecraft/world/level/gameevent/GameEventListenerRegistry	register	(Lnet/minecraft/world/level/gameevent/GameEventListener;)V	1025	-
+M	net/minecraft/world/level/gameevent/GameEventListenerRegistry	unregister	(Lnet/minecraft/world/level/gameevent/GameEventListener;)V	1025	-
+M	net/minecraft/world/level/gameevent/GameEventListenerRegistry	visitInRangeListeners	(Lnet/minecraft/core/Holder;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/level/gameevent/GameEventListenerRegistry$ListenerVisitor;)Z	1025	(Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/gameevent/GameEvent;>;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/level/gameevent/GameEventListenerRegistry$ListenerVisitor;)Z
+C	net/minecraft/world/level/gameevent/GameEventListenerRegistry$ListenerVisitor	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+Q	net/minecraft/world/level/gameevent/GameEventListenerRegistry$ListenerVisitor
+A	net/minecraft/world/level/gameevent/GameEventListenerRegistry$ListenerVisitor	Ljava/lang/FunctionalInterface;
+M	net/minecraft/world/level/gameevent/GameEventListenerRegistry$ListenerVisitor	visit	(Lnet/minecraft/world/level/gameevent/GameEventListener;Lnet/minecraft/world/phys/Vec3;)V	1025	-
 C	net/minecraft/world/level/gameevent/PositionSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/gameevent/PositionSource
+M	net/minecraft/world/level/gameevent/PositionSource	getPosition	(Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	1025	(Lnet/minecraft/world/level/Level;)Ljava/util/Optional<Lnet/minecraft/world/phys/Vec3;>;
+M	net/minecraft/world/level/gameevent/PositionSource	getType	()Lnet/minecraft/world/level/gameevent/PositionSourceType;	1025	()Lnet/minecraft/world/level/gameevent/PositionSourceType<+Lnet/minecraft/world/level/gameevent/PositionSource;>;
+C	net/minecraft/world/level/gameevent/PositionSourceType	1537	java/lang/Object	-	<T::Lnet/minecraft/world/level/gameevent/PositionSource;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/gameevent/PositionSourceType
 C	net/minecraft/world/level/gameevent/vibrations/VibrationInfo	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/gameevent/vibrations/VibrationInfo
 R	net/minecraft/world/level/gameevent/vibrations/VibrationInfo	gameEvent	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/gameevent/GameEvent;>;
@@ -6228,8 +6269,13 @@ Q	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$
 M	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$Palette	blocks	()Ljava/util/List;	1	-
 C	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$StructureEntityInfo	33	java/lang/Object	-	-	9	paper-server-1.21.1
 Q	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$StructureEntityInfo
+C	net/minecraft/world/level/lighting/DataLayerStorageMap	1057	java/lang/Object	-	<M:Lnet/minecraft/world/level/lighting/DataLayerStorageMap<TM;>;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/lighting/DataLayerStorageMap
 C	net/minecraft/world/level/lighting/LayerLightEventListener	1537	java/lang/Object	net/minecraft/world/level/lighting/LightEventListener	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/lighting/LayerLightSectionStorage	1057	java/lang/Object	-	<M:Lnet/minecraft/world/level/lighting/DataLayerStorageMap<TM;>;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/lighting/LayerLightSectionStorage
 C	net/minecraft/world/level/lighting/LevelLightEngine	33	java/lang/Object	net/minecraft/world/level/lighting/LightEventListener	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/lighting/LightEngine	1057	java/lang/Object	net/minecraft/world/level/lighting/LayerLightEventListener	<M:Lnet/minecraft/world/level/lighting/DataLayerStorageMap<TM;>;S:Lnet/minecraft/world/level/lighting/LayerLightSectionStorage<TM;>;>Ljava/lang/Object;Lnet/minecraft/world/level/lighting/LayerLightEventListener;	-	paper-server-1.21.1
 C	net/minecraft/world/level/lighting/LightEventListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/material/EmptyFluid	33	net/minecraft/world/level/material/Fluid	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/material/FlowingFluid	1057	net/minecraft/world/level/material/Fluid	-	-	-	paper-server-1.21.1
@@ -6294,6 +6340,9 @@ C	net/minecraft/world/level/portal/DimensionTransition$PostDimensionTransition	1
 Q	net/minecraft/world/level/portal/DimensionTransition$PostDimensionTransition
 A	net/minecraft/world/level/portal/DimensionTransition$PostDimensionTransition	Ljava/lang/FunctionalInterface;
 M	net/minecraft/world/level/portal/DimensionTransition$PostDimensionTransition	onTransition	(Lnet/minecraft/world/entity/Entity;)V	1025	-
+C	net/minecraft/world/level/portal/PortalForcer	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/portal/PortalForcer
+M	net/minecraft/world/level/portal/PortalForcer	<init>	(Lnet/minecraft/server/level/ServerLevel;)V	1	-
 C	net/minecraft/world/level/redstone/NeighborUpdater	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/redstone/NeighborUpdater
 M	net/minecraft/world/level/redstone/NeighborUpdater	neighborChanged	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;)V	1025	-
@@ -6367,6 +6416,22 @@ C	net/minecraft/world/level/storage/loot/parameters/LootContextParam	33	java/lan
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParamSet	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParamSets	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParams	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/timers/TimerCallback	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/timers/TimerCallback
+A	net/minecraft/world/level/timers/TimerCallback	Ljava/lang/FunctionalInterface;
+C	net/minecraft/world/level/timers/TimerCallbacks	33	java/lang/Object	-	<C:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/timers/TimerCallbacks
+F	net/minecraft/world/level/timers/TimerCallbacks	SERVER_CALLBACKS	Lnet/minecraft/world/level/timers/TimerCallbacks;	25	Lnet/minecraft/world/level/timers/TimerCallbacks<Lnet/minecraft/server/MinecraftServer;>;
+M	net/minecraft/world/level/timers/TimerCallbacks	deserialize	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/timers/TimerCallback;	1	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/timers/TimerCallback<TC;>;
+M	net/minecraft/world/level/timers/TimerCallbacks	serialize	(Lnet/minecraft/world/level/timers/TimerCallback;)Lnet/minecraft/nbt/CompoundTag;	1	<T::Lnet/minecraft/world/level/timers/TimerCallback<TC;>;>(TT;)Lnet/minecraft/nbt/CompoundTag;
+C	net/minecraft/world/level/timers/TimerQueue	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/timers/TimerQueue
+M	net/minecraft/world/level/timers/TimerQueue	<init>	(Lnet/minecraft/world/level/timers/TimerCallbacks;)V	1	(Lnet/minecraft/world/level/timers/TimerCallbacks<TT;>;)V
+M	net/minecraft/world/level/timers/TimerQueue	getEventsIds	()Ljava/util/Set;	1	()Ljava/util/Set<Ljava/lang/String;>;
+M	net/minecraft/world/level/timers/TimerQueue	remove	(Ljava/lang/String;)I	1	-
+M	net/minecraft/world/level/timers/TimerQueue	schedule	(Ljava/lang/String;JLnet/minecraft/world/level/timers/TimerCallback;)V	1	(Ljava/lang/String;JLnet/minecraft/world/level/timers/TimerCallback<TT;>;)V
+M	net/minecraft/world/level/timers/TimerQueue	store	()Lnet/minecraft/nbt/ListTag;	1	-
+M	net/minecraft/world/level/timers/TimerQueue	tick	(Ljava/lang/Object;J)V	1	(TT;J)V
 C	net/minecraft/world/phys/shapes/CollisionContext	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/phys/shapes/CollisionContext
 C	net/minecraft/world/phys/shapes/DiscreteVoxelShape	1057	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -6526,6 +6591,21 @@ F	net/minecraft/world/scores/Team$Visibility	NEVER	Lnet/minecraft/world/scores/T
 C	net/minecraft/world/scores/criteria/ObjectiveCriteria	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/ticks/ContainerSingleItem	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
 C	net/minecraft/world/ticks/ContainerSingleItem$BlockContainerSingleItem	1537	java/lang/Object	net/minecraft/world/ticks/ContainerSingleItem	-	1545	paper-server-1.21.1
+C	net/minecraft/world/ticks/LevelChunkTicks	33	java/lang/Object	net/minecraft/world/ticks/SerializableTickContainer,net/minecraft/world/ticks/TickContainerAccess	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/ticks/SerializableTickContainer<TT;>;Lnet/minecraft/world/ticks/TickContainerAccess<TT;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/ticks/LevelChunkTicks
+M	net/minecraft/world/ticks/LevelChunkTicks	<init>	()V	1	-
+M	net/minecraft/world/ticks/LevelChunkTicks	<init>	(Ljava/util/List;)V	1	-
+M	net/minecraft/world/ticks/LevelChunkTicks	count	()I	1	-
+M	net/minecraft/world/ticks/LevelChunkTicks	getAll	()Ljava/util/stream/Stream;	1	()Ljava/util/stream/Stream<Lnet/minecraft/world/ticks/ScheduledTick<TT;>;>;
+M	net/minecraft/world/ticks/LevelChunkTicks	hasScheduledTick	(Lnet/minecraft/core/BlockPos;Ljava/lang/Object;)Z	1	(Lnet/minecraft/core/BlockPos;TT;)Z
+M	net/minecraft/world/ticks/LevelChunkTicks	load	(Lnet/minecraft/nbt/ListTag;Ljava/util/function/Function;Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/world/ticks/LevelChunkTicks;	9	<T:Ljava/lang/Object;>(Lnet/minecraft/nbt/ListTag;Ljava/util/function/Function<Ljava/lang/String;Ljava/util/Optional<TT;>;>;Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/world/ticks/LevelChunkTicks<TT;>;
+M	net/minecraft/world/ticks/LevelChunkTicks	peek	()Lnet/minecraft/world/ticks/ScheduledTick;	1	()Lnet/minecraft/world/ticks/ScheduledTick<TT;>;
+M	net/minecraft/world/ticks/LevelChunkTicks	poll	()Lnet/minecraft/world/ticks/ScheduledTick;	1	()Lnet/minecraft/world/ticks/ScheduledTick<TT;>;
+M	net/minecraft/world/ticks/LevelChunkTicks	removeIf	(Ljava/util/function/Predicate;)V	1	(Ljava/util/function/Predicate<Lnet/minecraft/world/ticks/ScheduledTick<TT;>;>;)V
+M	net/minecraft/world/ticks/LevelChunkTicks	save	(JLjava/util/function/Function;)Lnet/minecraft/nbt/ListTag;	1	(JLjava/util/function/Function<TT;Ljava/lang/String;>;)Lnet/minecraft/nbt/ListTag;
+M	net/minecraft/world/ticks/LevelChunkTicks	schedule	(Lnet/minecraft/world/ticks/ScheduledTick;)V	1	(Lnet/minecraft/world/ticks/ScheduledTick<TT;>;)V
+M	net/minecraft/world/ticks/LevelChunkTicks	setOnTickAdded	(Ljava/util/function/BiConsumer;)V	1	(Ljava/util/function/BiConsumer<Lnet/minecraft/world/ticks/LevelChunkTicks<TT;>;Lnet/minecraft/world/ticks/ScheduledTick<TT;>;>;)V
+M	net/minecraft/world/ticks/LevelChunkTicks	unpack	(J)V	1	-
 C	net/minecraft/world/ticks/LevelTickAccess	1537	java/lang/Object	net/minecraft/world/ticks/TickAccess	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/ticks/TickAccess<TT;>;	-	paper-server-1.21.1
 Q	net/minecraft/world/ticks/LevelTickAccess
 C	net/minecraft/world/ticks/LevelTicks	33	java/lang/Object	net/minecraft/world/ticks/LevelTickAccess	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/ticks/LevelTickAccess<TT;>;	-	paper-server-1.21.1
@@ -6538,6 +6618,7 @@ M	net/minecraft/world/ticks/LevelTicks	willTickThisTick	(Lnet/minecraft/core/Blo
 C	net/minecraft/world/ticks/ProtoChunkTicks	33	java/lang/Object	net/minecraft/world/ticks/SerializableTickContainer,net/minecraft/world/ticks/TickContainerAccess	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/ticks/SerializableTickContainer<TT;>;Lnet/minecraft/world/ticks/TickContainerAccess<TT;>;	-	paper-server-1.21.1
 Q	net/minecraft/world/ticks/ProtoChunkTicks
 M	net/minecraft/world/ticks/ProtoChunkTicks	<init>	()V	1	-
+M	net/minecraft/world/ticks/ProtoChunkTicks	scheduledTicks	()Ljava/util/List;	1	-
 C	net/minecraft/world/ticks/ScheduledTick	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
 Q	net/minecraft/world/ticks/ScheduledTick
 R	net/minecraft/world/ticks/ScheduledTick	type	Ljava/lang/Object;	TT;
@@ -6545,6 +6626,7 @@ R	net/minecraft/world/ticks/ScheduledTick	pos	Lnet/minecraft/core/BlockPos;	-
 R	net/minecraft/world/ticks/ScheduledTick	triggerTick	J	-
 R	net/minecraft/world/ticks/ScheduledTick	priority	Lnet/minecraft/world/ticks/TickPriority;	-
 R	net/minecraft/world/ticks/ScheduledTick	subTickOrder	J	-
+M	net/minecraft/world/ticks/ScheduledTick	<init>	(Ljava/lang/Object;Lnet/minecraft/core/BlockPos;JLnet/minecraft/world/ticks/TickPriority;J)V	1	(TT;Lnet/minecraft/core/BlockPos;JLnet/minecraft/world/ticks/TickPriority;J)V
 M	net/minecraft/world/ticks/ScheduledTick	pos	()Lnet/minecraft/core/BlockPos;	1	-
 M	net/minecraft/world/ticks/ScheduledTick	priority	()Lnet/minecraft/world/ticks/TickPriority;	1	-
 M	net/minecraft/world/ticks/ScheduledTick	triggerTick	()J	1	-
@@ -6816,9 +6898,6 @@ H	net/minecraft/world/level/chunk/StructureAccess	setAllReferences	(Ljava/util/M
 H	net/minecraft/world/level/chunk/StructureAccess	setStartForStructure	(Lnet/minecraft/world/level/levelgen/structure/Structure;Lnet/minecraft/world/level/levelgen/structure/StructureStart;)V	1025	-
 H	net/minecraft/world/level/entity/EntityTypeTest	getBaseClass	()Ljava/lang/Class;	1025	()Ljava/lang/Class<+TB;>;
 H	net/minecraft/world/level/entity/EntityTypeTest	tryCast	(Ljava/lang/Object;)Ljava/lang/Object;	1025	(TB;)TT;
-H	net/minecraft/world/level/gameevent/GameEventListener	getListenerRadius	()I	1025	-
-H	net/minecraft/world/level/gameevent/GameEventListener	getListenerSource	()Lnet/minecraft/world/level/gameevent/PositionSource;	1025	-
-H	net/minecraft/world/level/gameevent/GameEventListener	handleGameEvent	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z	1025	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/gameevent/GameEvent;>;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z
 H	net/minecraft/world/level/gameevent/GameEventListener$Provider	getListener	()Lnet/minecraft/world/level/gameevent/GameEventListener;	1025	()TT;
 H	net/minecraft/world/level/gameevent/vibrations/VibrationSystem	getVibrationData	()Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$Data;	1025	-
 H	net/minecraft/world/level/gameevent/vibrations/VibrationSystem	getVibrationUser	()Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$User;	1025	-

@@ -184,6 +184,12 @@ public final class WorldClock {
         if (clearWeatherTime != null) this.clearWeatherTime = clearWeatherTime;
     }
 
+    /** 비·천둥만 바꾼다(null 이면 그대로). cause 는 날씨 이벤트에 실을 까닭(Paper PrimaryLevelData.setRaining(값, 까닭)). */
+    public synchronized void changeWeather(String dim, Boolean raining, Boolean thundering, int cause) {
+        if (raining != null) changeRaining(dim, raining, cause);
+        if (thundering != null) changeThundering(dim, thundering, cause);
+    }
+
     public Random random() { return random; }
 
     /** 한 틱. broadcast 는 모든 플레이어에게 보낼 패킷 수신자. */

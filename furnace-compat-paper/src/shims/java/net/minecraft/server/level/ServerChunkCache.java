@@ -120,6 +120,9 @@ class ServerChunkCache {
     @Override
     public LevelChunk getChunkNow(int x, int z) { return NmsChunks.loadedChunk(level, x, z); }
 
+    /** Paper(Moonrise): 다 만들어 올라온 청크, 없으면 null. */
+    public final LevelChunk moonrise$getFullChunkIfLoaded(int x, int z) { return getChunkNow(x, z); }
+
     /** Paper: 로드된 다 만든 청크면 그 청크, 아니면 null. 아무 스레드. */
     public LevelChunk getChunkAtIfLoadedImmediately(int x, int z) { return getChunkNow(x, z); }
 

@@ -1517,8 +1517,20 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     // ------------------------------------------------------------------ 마을·POI·습격
 
+    /**
+     * 그 칸 주인 region 에서 task 를 돌린다. 부른 스레드가 이미 주인이면(이벤트 처리기 등) 그 자리에서 돌려 끝난 Future 를 준다 — 줄에 세우면 부른 쪽이
+     * 기다릴 수 없어(RegionFuture) Bukkit 의 바로 돌려주는 메서드(World#sendGameEvent·locateNearestRaid)가 예외가 된다.
+     */
     private <T> CompletableFuture<T> onBlock(BlockPos pos, java.util.function.BiFunction<Region, Pos, T> task, T notLoaded) {
         ChunkPos cp = new ChunkPos(pos.chunkX(), pos.chunkZ());
+        if (((ThreadOwner) world.chunkScheduler(cp.x(), cp.z())).isOwnerThread()) {
+            Region r = world.regionizer().ownerOf(cp.x(), cp.z());
+            try {
+                return RegionFuture.wrap(CompletableFuture.completedFuture(r != null && r.chunkLoaded(cp) ? task.apply(r, new Pos(pos.x(), pos.y(), pos.z())) : notLoaded));
+            } catch (RuntimeException e) {
+                return RegionFuture.wrap(CompletableFuture.failedFuture(e));
+            }
+        }
         CompletableFuture<T> f = world.submitAtOwnedChunk(cp, r -> r.chunkLoaded(cp) ? task.apply(r, new Pos(pos.x(), pos.y(), pos.z())) : notLoaded);
         return RegionFuture.wrap(f != null ? f : CompletableFuture.completedFuture(notLoaded));
     }
