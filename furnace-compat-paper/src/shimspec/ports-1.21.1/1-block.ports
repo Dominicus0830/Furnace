@@ -362,3 +362,34 @@ class net.minecraft.world.level.block.SmallDripleafBlock = block.types.SmallDrip
   mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> mayPlaceOn check=pos
 class net.minecraft.world.level.block.TallSeagrassBlock = block.types.TallSeagrassBlock kind=block
   mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> mayPlaceOn check=pos
+# 블록 동작(2026-12-23): 서버 블록에 같은 몸통이 있는 신호·놓기·이웃·틱 메서드
+class net.minecraft.world.level.block.RedStoneWireBlock = block.types.RedStoneWireBlock kind=block
+  getDirectSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getDirectSignal check=pos
+  getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getSignal check=pos
+  isSignalSource(Lnet/minecraft/world/level/block/state/BlockState;)Z -> isSignalSource check=pure
+  neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
+  onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
+  onRemove(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onRemove check=pos
+class net.minecraft.world.level.block.piston.PistonBaseBlock = block.types.PistonBaseBlock kind=block
+  neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
+  onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
+class net.minecraft.world.level.block.CrafterBlock = block.types.CrafterBlock kind=block
+  tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> tick check=pos
+class net.minecraft.world.level.block.CactusBlock = block.types.CactusBlock kind=block
+  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
+class net.minecraft.world.level.block.CarvedPumpkinBlock = block.types.CarvedPumpkinBlock kind=block
+  onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
+class net.minecraft.world.level.block.FrogspawnBlock = block.types.FrogspawnBlock kind=block
+  onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
+class net.minecraft.world.level.block.HopperBlock = block.types.HopperBlock kind=block
+  entityInside(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;)V -> entityInside check=pos
+class net.minecraft.world.level.block.NoteBlock = block.types.NoteBlock kind=block
+  triggerEvent(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;II)Z -> triggerEvent check=pos
+class net.minecraft.world.level.block.RedstoneTorchBlock = block.types.RedstoneTorchBlock kind=block
+  tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> tick check=pos
+class net.minecraft.world.level.block.SaplingBlock = block.types.SaplingBlock kind=block
+  advanceTree(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)V -> advanceTree check=pos
+class net.minecraft.world.level.block.MushroomBlock = block.types.MushroomBlock kind=block
+  growMushroom(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)Z -> growMushroom check=pos
+class net.minecraft.world.level.block.FungusBlock = block.types.FungusBlock kind=block
+  performBonemeal(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> performBonemeal check=pos
