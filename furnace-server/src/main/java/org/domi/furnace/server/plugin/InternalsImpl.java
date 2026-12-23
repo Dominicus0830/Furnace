@@ -460,7 +460,21 @@ public final class InternalsImpl implements Internals {
             @Override public void pending(boolean value) { k.pending(value); }
             @Override public long challenge() { return k.challenge(); }
             @Override public void challenge(long value) { k.challenge(value); }
+            @Override public boolean closed() { return k.closed(); }
+            @Override public void closed(boolean value) { k.closed(value); }
+            @Override public long closedTime() { return k.closedTime(); }
+            @Override public void closedTime(long millis) { k.closedTime(millis); }
         };
+    }
+
+    @Override
+    public boolean allowUse(org.domi.furnace.api.entity.Player player, long millis) {
+        return !(player instanceof PlayerHandle ph) || org.domi.furnace.server.net.KeepAliveState.allowUse(ph.handle().connection(), millis);
+    }
+
+    @Override
+    public boolean awaitingTeleport(org.domi.furnace.api.entity.Player player) {
+        return player instanceof PlayerHandle ph && org.domi.furnace.server.net.KeepAliveState.awaitingTeleport(ph.handle().connection());
     }
 
     @Override

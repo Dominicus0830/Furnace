@@ -7,8 +7,9 @@ final class UseLimiter {
     /** 한 창 안에서 첫 요청 뒤로 받아 주는 수(Paper 8). */
     static final int EXTRA_PER_WINDOW = 8;
 
-    private long windowStart = -1;
-    private int extra;
+    // 쓰는 곳은 네트워크 스레드지만 플러그인의 checkLimit 이 다른 스레드에서 부를 수 있다
+    private volatile long windowStart = -1;
+    private volatile int extra;
 
     /**
      * {@code now}(벽시계 밀리초)에 받은 요청을 처리해도 되는가. 창은 그 안의 첫 요청에서 열리고, 창 안에서는 첫 요청과 그 뒤 여덟 개까지 받는다.

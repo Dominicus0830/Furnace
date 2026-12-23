@@ -861,7 +861,14 @@ M	net/minecraft/server/level/Ticket	<init>	(Lnet/minecraft/server/level/TicketTy
 M	net/minecraft/server/level/Ticket	compareTo	(Lnet/minecraft/server/level/Ticket;)I	1	(Lnet/minecraft/server/level/Ticket<*>;)I
 C	net/minecraft/server/level/TicketType	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/server/level/progress/ChunkProgressListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/server/network/FilteredText	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/network/FilteredText
+R	net/minecraft/server/network/FilteredText	raw	Ljava/lang/String;	-
+R	net/minecraft/server/network/FilteredText	mask	Lnet/minecraft/network/chat/FilterMask;	-
+M	net/minecraft/server/network/FilteredText	raw	()Ljava/lang/String;	1	-
 C	net/minecraft/server/network/ServerCommonPacketListenerImpl	1057	java/lang/Object	net/minecraft/network/protocol/common/ServerCommonPacketListener,org/bukkit/craftbukkit/entity/CraftPlayer$TransferCookieConnection	-	-	paper-server-1.21.1
+F	net/minecraft/server/network/ServerCommonPacketListenerImpl	closed	Z	2	-
+F	net/minecraft/server/network/ServerCommonPacketListenerImpl	closedListenerTime	J	2	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	keepAliveChallenge	J	2	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	keepAlivePending	Z	2	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	keepAliveTime	J	2	-
@@ -981,6 +988,7 @@ F	net/minecraft/server/players/PlayerList	ipBans	Lnet/minecraft/server/players/I
 F	net/minecraft/server/players/PlayerList	ops	Lnet/minecraft/server/players/ServerOpList;	18	-
 F	net/minecraft/server/players/PlayerList	playerIo	Lnet/minecraft/world/level/storage/PlayerDataStorage;	17	-
 F	net/minecraft/server/players/PlayerList	players	Ljava/util/List;	17	Ljava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;
+F	net/minecraft/server/players/PlayerList	sendAllPlayerInfoIn	I	2	-
 F	net/minecraft/server/players/PlayerList	simulationDistance	I	2	-
 F	net/minecraft/server/players/PlayerList	viewDistance	I	2	-
 F	net/minecraft/server/players/PlayerList	whitelist	Lnet/minecraft/server/players/UserWhiteList;	18	-
