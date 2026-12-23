@@ -78,6 +78,39 @@ class ZombieCombatTest {
         assertTrue(p.vitals().health() < before, "맞았다: " + p.vitals().health());
     }
 
+    /** 바닐라 LivingEntity.isAlive 는 제거된 엔티티에 거짓이다 — 나간 플레이어가 서 있던 자리를 계속 노리지 않는다. */
+    @Test
+    void zombieForgetsPlayerWhoLeft() {
+        var level = new ArenaLevel();
+        var p = player(level, 12.5, GameMode.SURVIVAL);
+        var z = new Zombie(level, level.nextEntityId());
+        z.moveTo(0.5, -60, 0.5, 0, 0);
+        z.setOnGround(true);
+        for (int i = 0; i < 100 && z.getTarget() == null; i++) run(level, z, 1);
+        assertSame(p, z.getTarget());
+        PlayerVehicleSave.onDisconnect(p, Runnable::run, null);
+        level.player = null;
+        assertFalse(p.isAlive());
+        run(level, z, 3);
+        assertNull(z.getTarget(), "나간 플레이어를 아직 노린다");
+    }
+
+    /** 바닐라 LivingEntity.hasLineOfSight: 다른 레벨이면 거짓 — 차원을 건너간 플레이어는 3초쯤 뒤 잊는다. */
+    @Test
+    void zombieForgetsPlayerInAnotherDimension() {
+        var level = new ArenaLevel();
+        var p = player(level, 12.5, GameMode.SURVIVAL);
+        var z = new Zombie(level, level.nextEntityId());
+        z.moveTo(0.5, -60, 0.5, 0, 0);
+        z.setOnGround(true);
+        for (int i = 0; i < 100 && z.getTarget() == null; i++) run(level, z, 1);
+        assertSame(p, z.getTarget());
+        level.player = null;
+        p.dimension("minecraft:the_nether");
+        run(level, z, 130);
+        assertNull(z.getTarget(), "다른 차원의 플레이어를 아직 노린다");
+    }
+
     @Test
     void zombieIgnoresCreativePlayer() {
         var level = new ArenaLevel();

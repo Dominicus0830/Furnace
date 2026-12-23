@@ -657,7 +657,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         }
     }
     /** 퇴장 때 탈것 처리를 마쳤다(두 번 하지 않는다). */
-    boolean quitMountHandled;
+    volatile boolean quitMountHandled;
 
     /** 나가거나 다시 태어나 옛 플레이어가 사라진 경우(바닐라는 옛 ServerPlayer 를 지운다): 내릴 자리 없이 연결만 끊는다. */
     public void detachFromVehicle() { Entity.unlinkVehicle(this); }
@@ -1484,7 +1484,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     @Override
     public org.domi.furnace.server.block.Pos blockPosition() { return new org.domi.furnace.server.block.Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)); }
 
-    @Override public boolean isAlive() { return !vitals.isDeadOrDying(); }
+    /** LivingEntity.isAlive: 제거되지 않았고(퇴장 처리 뒤·엔드 크레딧 중이면 거짓) 체력이 있다 — 나간 플레이어를 몹이 계속 노리지 않는다. */
+    @Override public boolean isAlive() { return !removedFromLevel && !quitMountHandled && !vitals.isDeadOrDying(); }
 
     /** Player.canBeSeenAsEnemy: 무적 능력(크리에이티브·관전자)이 없고 살아 있다. */
     @Override
