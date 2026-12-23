@@ -76,12 +76,6 @@ M	co/aikar/timings/TimingHandler	startTiming	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	startTimingIfSync	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	stopTiming	()V	1	-
 M	co/aikar/timings/TimingHandler	stopTimingIfSync	()V	1	-
-C	com/destroystokyo/paper/antixray/ChunkPacketInfo	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
-Q	com/destroystokyo/paper/antixray/ChunkPacketInfo
-M	com/destroystokyo/paper/antixray/ChunkPacketInfo	setBits	(II)V	1	-
-M	com/destroystokyo/paper/antixray/ChunkPacketInfo	setIndex	(II)V	1	-
-M	com/destroystokyo/paper/antixray/ChunkPacketInfo	setPalette	(ILnet/minecraft/world/level/chunk/Palette;)V	1	(ILnet/minecraft/world/level/chunk/Palette<TT;>;)V
-M	com/destroystokyo/paper/antixray/ChunkPacketInfo	setPresetValues	(I[Ljava/lang/Object;)V	1	(I[TT;)V
 C	com/destroystokyo/paper/loottable/PaperLootableInventoryData	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	com/destroystokyo/paper/loottable/PaperLootableInventoryData
 F	com/destroystokyo/paper/loottable/PaperLootableInventoryData	lastFill	J	2	-
