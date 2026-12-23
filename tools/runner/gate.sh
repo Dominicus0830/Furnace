@@ -4,6 +4,7 @@
 #   generate: 껍데기 잠금(shimLock)을 다시 써서 바뀐 생성 파일을 패치로 남긴다(토큰이 있으면 PR 브랜치에 커밋·푸시).
 # 저장소 사본은 /work/gate/repo(작업용 /work/Furnace 와 따로). 서명표는 /sigcache. 다른 서비스는 건드리지 않는다.
 set -uo pipefail
+unset RUNNER_TRACKING_ID   # 12-23 도미니코 허락: 다른 러너 작업이 끝날 때 러너가 그 작업 표지가 붙은 프로세스를 정리하며, 함께 쓰던 gradle 데몬까지 꺼 버렸다
 G=/work/gate; SLOT=${GATE_SLOT:-1}; R=$G/repo; [ "$SLOT" != 1 ] && R=$G/repo-$SLOT; BASE=claude/quirky-wright-lra834; REPO=Dominicus0830/Furnace
 REF=$1; MODE=${2:-verify}
 # 러너 작업·수동 실행이 같은 사본을 동시에 쓰지 않게 하나씩(먼저 온 것이 끝날 때까지 기다린다)
