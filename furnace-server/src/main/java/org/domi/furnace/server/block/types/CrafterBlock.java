@@ -101,7 +101,7 @@ public class CrafterBlock extends BaseEntityBlock {
     }
 
     /** dispenseFrom: 레시피를 찾지 못하거나 결과가 비면 1050. */
-    protected void dispenseFrom(int state, BlockLevel level, Pos pos) {
+    public void dispenseFrom(int state, BlockLevel level, Pos pos) {
         if (!(level.getBlockEntity(pos) instanceof CrafterBlockEntity be)) return;
         var input = be.asCraftInput();
         var rm = level.recipes() instanceof org.domi.furnace.server.recipe.RecipeManager m ? m : null;
