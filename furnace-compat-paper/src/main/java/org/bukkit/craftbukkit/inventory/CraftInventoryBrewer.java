@@ -8,6 +8,11 @@ public class CraftInventoryBrewer extends CraftInventory implements org.bukkit.i
         super(handle, org.bukkit.event.inventory.InventoryType.BREWING, holder);
     }
 
+    /** Paper: NMS 컨테이너를 감싼다(플러그인이 만든 창). */
+    public CraftInventoryBrewer(net.minecraft.world.Container inventory) {
+        this(new org.domi.furnace.compat.nms.NmsContainerInventory(inventory), inventory::getOwner);
+    }
+
     @Override
     public org.bukkit.inventory.ItemStack getIngredient() { return getItem(3); }
 
