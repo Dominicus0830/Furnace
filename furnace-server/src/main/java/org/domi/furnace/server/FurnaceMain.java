@@ -95,6 +95,16 @@ public final class FurnaceMain {
             log.info("You need to agree to the EULA in order to run the server. Go to eula.txt for more info.");
             return;
         }
+        // 구조물·데이터 팩 기본값·영어 언어 파일은 jar 에 없고 Mojang 서버 jar 에서 푼다 — 무엇이든 읽기 전에(EULA 동의 뒤).
+        try {
+            org.domi.furnace.server.data.VanillaData.ensure(Path.of("."));
+        } catch (java.io.IOException e) {
+            if (!org.domi.furnace.server.data.BuiltinResources.bundled()) {   // 배포 jar: 없이는 월드를 만들 수 없다
+                log.error(Lang.t("data.vanilla-required", e.getMessage(), org.domi.furnace.server.data.VanillaData.expectedJar(Path.of("."))));
+                log.debug("Preparing the vanilla data failed", e);
+                System.exit(1);
+            }
+        }
         // 콘솔 편집기 설정(console.jline, console.history-size)은 콘솔을 여는 지금 읽는다 — 틀린 값이면 여기서 멈춘다.
         java.util.Properties consoleProps = org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties"));
         // 서버 메시지 언어(language): 이 줄부터 그 언어로 찍는다. 이전 줄은 실행 환경 언어를 따른다.

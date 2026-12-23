@@ -37,6 +37,8 @@ public final class VanillaData {
     public static final String VERSION = GameVersion.MINECRAFT;
     /** 공식 1.21.1 서버 jar(번들러) sha1 — 버전 메타데이터의 downloads.server.sha1 과 같다. */
     static final String SERVER_JAR_SHA1 = "59353fb40c36d304f2035d51e7d6e6baa98dc05c";
+    /** 푼 폴더의 완료 표시. 푸는 범위를 바꾸면 끝의 번호를 올린다(2: 영어 언어 파일 추가). */
+    static final String MARKER = SERVER_JAR_SHA1 + " 2";
     private static final String MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 
     private VanillaData() {}
@@ -52,7 +54,10 @@ public final class VanillaData {
         Path cache = serverDir.toAbsolutePath().normalize().resolve("cache");
         Path out = cache.resolve("vanilla-data-" + VERSION);
         Path marker = out.resolve(".complete");
-        if (Files.isRegularFile(marker) && SERVER_JAR_SHA1.equals(Files.readString(marker).trim())) return out;
+        if (Files.isRegularFile(marker) && MARKER.equals(Files.readString(marker).trim())) {
+            BuiltinResources.install(out);
+            return out;
+        }
 
         Files.createDirectories(cache);
         Path jar = cache.resolve("mojang_" + VERSION + ".jar");
@@ -68,7 +73,8 @@ public final class VanillaData {
             }
         }
         extract(jar, out);
-        Files.writeString(marker, SERVER_JAR_SHA1);
+        Files.writeString(marker, MARKER);
+        BuiltinResources.install(out);
         return out;
     }
 
@@ -137,7 +143,7 @@ public final class VanillaData {
             while (it.hasMoreElements()) {
                 ZipEntry e = it.nextElement();
                 String name = e.getName();
-                if (e.isDirectory() || !(name.startsWith("data/") || name.equals("version.json"))) continue;
+                if (e.isDirectory() || !(name.startsWith("data/") || name.equals("version.json") || name.equals("assets/minecraft/lang/en_us.json"))) continue;
                 Path target = work.resolve(name).normalize();
                 if (!target.startsWith(work)) throw new IOException("invalid path: " + name);
                 Files.createDirectories(target.getParent());

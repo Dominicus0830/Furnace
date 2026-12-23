@@ -88,7 +88,7 @@ public final class JigsawPools {
         String path = rid.path();
         String res = "worldgen/" + GameVersion.RESOURCE_TAG + "/worldgen/template_pool/" + path + ".json";
         JsonObject root;
-        try (InputStream in = JigsawPools.class.getClassLoader().getResourceAsStream(res)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(res)) {
             if (in == null) return null;
             root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (IOException e) {

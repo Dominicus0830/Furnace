@@ -751,6 +751,9 @@ public final class PluginHost implements Furnace {
     public boolean bungeeCordForwarding() { return core.bungeeCordForwarding(); }
 
     @Override
+    public boolean sendNamespacedCommands() { return org.domi.furnace.server.config.OperatorOptions.current().sendNamespacedCommands(); }
+
+    @Override
     public void consoleInputHandler(java.util.function.Consumer<String> handler) { core.consoleInputHandler(handler); }
 
     @Override
