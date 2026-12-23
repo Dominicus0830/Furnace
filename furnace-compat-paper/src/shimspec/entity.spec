@@ -24,6 +24,9 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   sectionX:I => org.domi.furnace.compat.nms.NmsEntitySections.sectionX read=owner
   sectionY:I => org.domi.furnace.compat.nms.NmsEntitySections.sectionY read=owner
   sectionZ:I => org.domi.furnace.compat.nms.NmsEntitySections.sectionZ read=owner
+  chunkStatus => org.domi.furnace.compat.nms.NmsEntitySections.chunkStatus read=owner
+  updatingSectionStatus:Z => org.domi.furnace.compat.nms.NmsEntitySections.updatingSectionStatus read=any
+  isHardColliding:Z => org.domi.furnace.compat.nms.NmsEntitySections.isHardColliding read=any
   valid => org.domi.furnace.compat.nms.NmsEntityFields.valid read=any write
   inWorld => org.domi.furnace.compat.nms.NmsEntityFields.inWorld read=any write
   dimensions => org.domi.furnace.compat.nms.NmsEntityFields.dimensions read=owner write
@@ -109,6 +112,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   discard() -> @hand write
   remove(Lnet/minecraft/world/entity/Entity$RemovalReason;)V -> @hand write
   setPosRaw(DDD)V -> @hand write
+  setPosRaw(DDDZ)V -> @hand write
   teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z -> @hand write
   # 다른 레벨로 옮기기·지움 표시(2026-12-22, docs/compat/entity-dimension-2026-12-22.md)
   changeDimension -> @hand write
@@ -193,6 +197,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   yOld => org.domi.furnace.compat.nms.NmsEntityServerFields.entityYOld read=owner write
   zOld => org.domi.furnace.compat.nms.NmsEntityServerFields.entityZOld read=owner write
   numCollisions => org.domi.furnace.compat.nms.NmsEntityServerFields.entityNumCollisions read=owner write
+  # 피해 이벤트가 취소됐나 — 폭발이 밀지 말지 본다(12-23)
+  lastDamageCancelled:Z => org.domi.furnace.compat.nms.NmsEntityServerFields.entityLastDamageCancelled read=owner write
   persistentInvisibility => org.domi.furnace.compat.nms.NmsEntityServerFields.entityPersistentInvisibility read=owner write
   verticalCollisionBelow => org.domi.furnace.compat.nms.NmsEntityServerFields.entityVerticalCollisionBelow read=owner write
   walkDist => org.domi.furnace.compat.nms.NmsEntityServerFields.entityWalkDist read=owner write

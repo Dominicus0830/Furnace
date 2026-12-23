@@ -46,6 +46,7 @@ public final class PlayerNamedFields {
         put("Entity#yRot", Player::yaw, null);
         put("LivingEntity#yHeadRot", Player::yaw, null);   // 서버 플레이어의 머리 각도는 보는 각도와 같다
         put("LivingEntity#absorptionAmount", p -> p.vitals().absorption(), (p, v) -> p.vitals().setAbsorption((Float) v));
+        put("Entity#lastDamageCancelled", p -> p.lastDamageCancelled, (p, v) -> p.lastDamageCancelled = (Boolean) v);
         put("Entity#preserveMotion", p -> false, null);   // 접속할 때 이미 한 번 자리를 잡았다
         put("Entity#pluginRemoved", p -> false, null);   // Paper 도 플레이어는 remove 로 못 지운다
         put("LivingEntity#attributesToSync", p -> CommonNamedFields.names(p.attributes().pendingSync()), (p, v) -> p.attributes().pendingSync(CommonNamedFields.attributes(v)));
@@ -80,6 +81,7 @@ public final class PlayerNamedFields {
             if (v != null && !(hook instanceof org.domi.furnace.server.entity.FishingHook)) throw new IllegalArgumentException("Player#fishing: no fishing hook " + v + " in this region");
             p.fishing = (org.domi.furnace.server.entity.FishingHook) hook;
         });
+        put("ServerPlayer#clientBrandName", Player::clientBrand, (p, v) -> p.clientBrand((String) v));
         put("ServerPlayer#wonGame", p -> p.wonGame, (p, v) -> p.wonGame = (Boolean) v);
         put("ServerPlayer#enteredNetherPosition", p -> p.enteredNetherPosition == null ? null : p.enteredNetherPosition.clone(),
                 (p, v) -> p.enteredNetherPosition = v == null ? null : ((double[]) v).clone());

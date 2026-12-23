@@ -116,7 +116,9 @@ public final class PlayerMelee {
         float g = (f + enchantDamageBonus(weapon, new Raw(target))) - f;
         g *= p.attackStrengthScale(0.5F);
         ChunkLevel level = target.level();
-        return level != null && Float.isNaN(level.gameEvents().nonLivingDamage(target, "player_attack", g, p, p, false));
+        if (level == null || !Float.isNaN(level.gameEvents().nonLivingDamage(target, "player_attack", g, p, p, false))) return false;
+        target.lastDamageCancelled = true;
+        return true;
     }
 
     /** Player.attack(target). 주 손 무기는 p.inventory() 의 들고 있는 칸. */

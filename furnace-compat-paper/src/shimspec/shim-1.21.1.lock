@@ -55,6 +55,8 @@ M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterfac
 M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface	hasLootTable	(Ljava/lang/Object;)Z	1025	(TT;)Z
 M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface	paperConfig	(Ljava/lang/Object;)Lio/papermc/paper/configuration/WorldConfiguration;	1025	(TT;)Lio/papermc/paper/configuration/WorldConfiguration;
 M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface	setSeed	(Ljava/lang/Object;J)V	1025	(TT;J)V
+C	com/mojang/math/Transformation	49	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	com/mojang/math/Transformation
 C	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe	1057	java/lang/Object	net/minecraft/world/item/crafting/Recipe	<C::Lnet/minecraft/world/item/crafting/RecipeInput;>Ljava/lang/Object;Lnet/minecraft/world/item/crafting/Recipe<TC;>;	-	paper-server-1.21.1
 Q	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe
 C	io/papermc/paper/plugin/lifecycle/event/types/AbstractLifecycleEventType	1057	java/lang/Object	io/papermc/paper/plugin/lifecycle/event/types/LifecycleEventType	<O::Lio/papermc/paper/plugin/lifecycle/event/LifecycleEventOwner;E::Lio/papermc/paper/plugin/lifecycle/event/LifecycleEvent;C::Lio/papermc/paper/plugin/lifecycle/event/handler/configuration/LifecycleEventHandlerConfiguration<TO;>;>Ljava/lang/Object;Lio/papermc/paper/plugin/lifecycle/event/types/LifecycleEventType<TO;TE;TC;>;	-	paper-server-1.21.1
@@ -695,6 +697,7 @@ F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Ent
 F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/entity/player/ChatVisiblity;	2	-
 F	net/minecraft/server/level/ServerPlayer	chunkTrackingView	Lnet/minecraft/server/level/ChunkTrackingView;	2	-
+F	net/minecraft/server/level/ServerPlayer	clientBrandName	Ljava/lang/String;	1	-
 F	net/minecraft/server/level/ServerPlayer	containerCounter	I	2	-
 F	net/minecraft/server/level/ServerPlayer	enteredLavaOnVehiclePosition	Lnet/minecraft/world/phys/Vec3;	2	-
 F	net/minecraft/server/level/ServerPlayer	enteredNetherPosition	Lnet/minecraft/world/phys/Vec3;	2	-
@@ -712,6 +715,7 @@ F	net/minecraft/server/level/ServerPlayer	listName	Lnet/minecraft/network/chat/C
 F	net/minecraft/server/level/ServerPlayer	newExp	I	1	-
 F	net/minecraft/server/level/ServerPlayer	newLevel	I	1	-
 F	net/minecraft/server/level/ServerPlayer	newTotalExp	I	1	-
+F	net/minecraft/server/level/ServerPlayer	patrolSpawnDelay	I	1	-
 F	net/minecraft/server/level/ServerPlayer	pluginRainPosition	F	2	-
 F	net/minecraft/server/level/ServerPlayer	pluginRainPositionPrevious	F	2	-
 F	net/minecraft/server/level/ServerPlayer	recipeBook	Lnet/minecraft/stats/ServerRecipeBook;	18	-
@@ -1133,22 +1137,34 @@ M	net/minecraft/world/entity/AreaEffectCloud	<init>	(Lnet/minecraft/world/level/
 C	net/minecraft/world/entity/Attackable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/Display	1057	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/Display	DATA_POS_ROT_INTERPOLATION_DURATION_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;
+F	net/minecraft/world/entity/Display	cullingBoundingBox	Lnet/minecraft/world/phys/AABB;	2	-
 F	net/minecraft/world/entity/Display	interpolationDuration	I	2	-
 F	net/minecraft/world/entity/Display	interpolationStartClientTick	J	2	-
 F	net/minecraft/world/entity/Display	lastProgress	F	2	-
 F	net/minecraft/world/entity/Display	posRotInterpolationTarget	Lnet/minecraft/world/entity/Display$PosRotInterpolationTarget;	2	-
+F	net/minecraft/world/entity/Display	renderState	Lnet/minecraft/world/entity/Display$RenderState;	2	-
 M	net/minecraft/world/entity/Display	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/Display$BillboardConstraints	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/entity/Display$BillboardConstraints;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1
+Q	net/minecraft/world/entity/Display$BillboardConstraints
+E	net/minecraft/world/entity/Display$BillboardConstraints	4
 C	net/minecraft/world/entity/Display$BlockDisplay	33	net/minecraft/world/entity/Display	-	-	9	paper-server-1.21.1
 F	net/minecraft/world/entity/Display$BlockDisplay	blockRenderState	Lnet/minecraft/world/entity/Display$BlockDisplay$BlockRenderState;	2	-
 M	net/minecraft/world/entity/Display$BlockDisplay	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/Display$BlockDisplay$BlockRenderState	65585	java/lang/Record	-	-	25	paper-server-1.21.1
 Q	net/minecraft/world/entity/Display$BlockDisplay$BlockRenderState
 R	net/minecraft/world/entity/Display$BlockDisplay$BlockRenderState	blockState	Lnet/minecraft/world/level/block/state/BlockState;	-
+C	net/minecraft/world/entity/Display$FloatInterpolator	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+Q	net/minecraft/world/entity/Display$FloatInterpolator
+A	net/minecraft/world/entity/Display$FloatInterpolator	Ljava/lang/FunctionalInterface;
+C	net/minecraft/world/entity/Display$GenericInterpolator	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	1545	paper-server-1.21.1
+Q	net/minecraft/world/entity/Display$GenericInterpolator
+A	net/minecraft/world/entity/Display$GenericInterpolator	Ljava/lang/FunctionalInterface;
 C	net/minecraft/world/entity/Display$IntInterpolator	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
 Q	net/minecraft/world/entity/Display$IntInterpolator
 A	net/minecraft/world/entity/Display$IntInterpolator	Ljava/lang/FunctionalInterface;
 C	net/minecraft/world/entity/Display$ItemDisplay	33	net/minecraft/world/entity/Display	-	-	9	paper-server-1.21.1
 F	net/minecraft/world/entity/Display$ItemDisplay	itemRenderState	Lnet/minecraft/world/entity/Display$ItemDisplay$ItemRenderState;	2	-
+F	net/minecraft/world/entity/Display$ItemDisplay	slot	Lnet/minecraft/world/entity/SlotAccess;	18	-
 M	net/minecraft/world/entity/Display$ItemDisplay	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/Display$ItemDisplay$ItemRenderState	65585	java/lang/Record	-	-	25	paper-server-1.21.1
 Q	net/minecraft/world/entity/Display$ItemDisplay$ItemRenderState
@@ -1156,6 +1172,14 @@ R	net/minecraft/world/entity/Display$ItemDisplay$ItemRenderState	itemStack	Lnet/
 R	net/minecraft/world/entity/Display$ItemDisplay$ItemRenderState	itemTransform	Lnet/minecraft/world/item/ItemDisplayContext;	-
 C	net/minecraft/world/entity/Display$PosRotInterpolationTarget	32	java/lang/Object	-	-	8	paper-server-1.21.1
 Q	net/minecraft/world/entity/Display$PosRotInterpolationTarget
+C	net/minecraft/world/entity/Display$RenderState	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/world/entity/Display$RenderState
+R	net/minecraft/world/entity/Display$RenderState	transformation	Lnet/minecraft/world/entity/Display$GenericInterpolator;	Lnet/minecraft/world/entity/Display$GenericInterpolator<Lcom/mojang/math/Transformation;>;
+R	net/minecraft/world/entity/Display$RenderState	billboardConstraints	Lnet/minecraft/world/entity/Display$BillboardConstraints;	-
+R	net/minecraft/world/entity/Display$RenderState	brightnessOverride	I	-
+R	net/minecraft/world/entity/Display$RenderState	shadowRadius	Lnet/minecraft/world/entity/Display$FloatInterpolator;	-
+R	net/minecraft/world/entity/Display$RenderState	shadowStrength	Lnet/minecraft/world/entity/Display$FloatInterpolator;	-
+R	net/minecraft/world/entity/Display$RenderState	glowColorOverride	I	-
 C	net/minecraft/world/entity/Display$TextDisplay	33	net/minecraft/world/entity/Display	-	-	9	paper-server-1.21.1
 F	net/minecraft/world/entity/Display$TextDisplay	DATA_BACKGROUND_COLOR_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;
 F	net/minecraft/world/entity/Display$TextDisplay	DATA_LINE_WIDTH_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;
@@ -1181,6 +1205,7 @@ F	net/minecraft/world/entity/Entity	activatedTick	J	1	-
 F	net/minecraft/world/entity/Entity	bb	Lnet/minecraft/world/phys/AABB;	2	-
 F	net/minecraft/world/entity/Entity	blocksBuilding	Z	1	-
 F	net/minecraft/world/entity/Entity	boardingCooldown	I	4	-
+F	net/minecraft/world/entity/Entity	chunkStatus	Lnet/minecraft/server/level/FullChunkStatus;	2	-
 F	net/minecraft/world/entity/Entity	collisionLoadChunks	Z	1	-
 F	net/minecraft/world/entity/Entity	crystalSoundIntensity	F	2	-
 F	net/minecraft/world/entity/Entity	dimensions	Lnet/minecraft/world/entity/EntityDimensions;	2	-
@@ -1205,8 +1230,10 @@ F	net/minecraft/world/entity/Entity	inBlockState	Lnet/minecraft/world/level/bloc
 F	net/minecraft/world/entity/Entity	inWorld	Z	1	-
 F	net/minecraft/world/entity/Entity	invulnerable	Z	2	-
 F	net/minecraft/world/entity/Entity	invulnerableTime	I	1	-
+F	net/minecraft/world/entity/Entity	isHardColliding	Z	18	-
 F	net/minecraft/world/entity/Entity	isInPowderSnow	Z	1	-
 F	net/minecraft/world/entity/Entity	lastCrystalSoundPlayTick	I	2	-
+F	net/minecraft/world/entity/Entity	lastDamageCancelled	Z	1	-
 F	net/minecraft/world/entity/Entity	lastLavaContact	Lnet/minecraft/core/BlockPos;	1	-
 F	net/minecraft/world/entity/Entity	mainSupportingBlockPos	Ljava/util/Optional;	1	Ljava/util/Optional<Lnet/minecraft/core/BlockPos;>;
 F	net/minecraft/world/entity/Entity	maxAirTicks	I	1	-
@@ -1241,6 +1268,7 @@ F	net/minecraft/world/entity/Entity	tags	Ljava/util/Set;	18	Ljava/util/Set<Ljava
 F	net/minecraft/world/entity/Entity	tickCount	I	1	-
 F	net/minecraft/world/entity/Entity	trackedEntity	Lnet/minecraft/server/level/ChunkMap$TrackedEntity;	2	-
 F	net/minecraft/world/entity/Entity	type	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
+F	net/minecraft/world/entity/Entity	updatingSectionStatus	Z	2	-
 F	net/minecraft/world/entity/Entity	valid	Z	1	-
 F	net/minecraft/world/entity/Entity	vehicle	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/world/entity/Entity	verticalCollision	Z	1	-
@@ -1330,6 +1358,7 @@ M	net/minecraft/world/entity/Entity	setOnGround	(Z)V	1	-
 M	net/minecraft/world/entity/Entity	setPos	(DDD)V	1	-
 M	net/minecraft/world/entity/Entity	setPos	(Lnet/minecraft/world/phys/Vec3;)V	17	-
 M	net/minecraft/world/entity/Entity	setPosRaw	(DDD)V	17	-
+M	net/minecraft/world/entity/Entity	setPosRaw	(DDDZ)V	17	-
 M	net/minecraft/world/entity/Entity	setPose	(Lnet/minecraft/world/entity/Pose;)V	1	-
 M	net/minecraft/world/entity/Entity	setRemoved	(Lnet/minecraft/world/entity/Entity$RemovalReason;)V	17	-
 M	net/minecraft/world/entity/Entity	setRemoved	(Lnet/minecraft/world/entity/Entity$RemovalReason;Lorg/bukkit/event/entity/EntityRemoveEvent$Cause;)V	17	-
@@ -1812,6 +1841,9 @@ M	net/minecraft/world/entity/RelativeMovement	unpack	(I)Ljava/util/Set;	9	(I)Lja
 C	net/minecraft/world/entity/ReputationEventHandler	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/Saddleable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/Shearable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/entity/SlotAccess	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/SlotAccess
+M	net/minecraft/world/entity/SlotAccess	of	(Ljava/util/function/Supplier;Ljava/util/function/Consumer;)Lnet/minecraft/world/entity/SlotAccess;	9	(Ljava/util/function/Supplier<Lnet/minecraft/world/item/ItemStack;>;Ljava/util/function/Consumer<Lnet/minecraft/world/item/ItemStack;>;)Lnet/minecraft/world/entity/SlotAccess;
 C	net/minecraft/world/entity/SpawnGroupData	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/SpawnGroupData
 C	net/minecraft/world/entity/TamableAnimal	1057	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/OwnableEntity	-	-	paper-server-1.21.1
@@ -3065,6 +3097,7 @@ F	net/minecraft/world/entity/boss/EnderDragonPart	size	Lnet/minecraft/world/enti
 M	net/minecraft/world/entity/boss/EnderDragonPart	getDimensions	(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;	1	-
 M	net/minecraft/world/entity/boss/EnderDragonPart	is	(Lnet/minecraft/world/entity/Entity;)Z	1	-
 C	net/minecraft/world/entity/boss/enderdragon/EndCrystal	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/boss/enderdragon/EndCrystal	generatedByDragonFight	Z	1	-
 F	net/minecraft/world/entity/boss/enderdragon/EndCrystal	time	I	1	-
 M	net/minecraft/world/entity/boss/enderdragon/EndCrystal	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/boss/enderdragon/EndCrystal;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/boss/enderdragon/EnderDragon	33	net/minecraft/world/entity/Mob	net/minecraft/world/entity/monster/Enemy	-	-	paper-server-1.21.1
@@ -3792,6 +3825,7 @@ F	net/minecraft/world/entity/raid/Raider	ticksOutsideRaid	I	2	-
 F	net/minecraft/world/entity/raid/Raider	wave	I	2	-
 M	net/minecraft/world/entity/raid/Raider	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/raid/Raider;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/raid/Raids	33	net/minecraft/world/level/saveddata/SavedData	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/raid/Raids	raidMap	Ljava/util/Map;	17	Ljava/util/Map<Ljava/lang/Integer;Lnet/minecraft/world/entity/raid/Raid;>;
 C	net/minecraft/world/entity/schedule/Activity	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/schedule/Activity
 M	net/minecraft/world/entity/schedule/Activity	getName	()Ljava/lang/String;	1	-
@@ -6282,6 +6316,8 @@ R	net/minecraft/world/level/portal/DimensionTransition	xRot	F	-
 R	net/minecraft/world/level/portal/DimensionTransition	missingRespawnBlock	Z	-
 R	net/minecraft/world/level/portal/DimensionTransition	postDimensionTransition	Lnet/minecraft/world/level/portal/DimensionTransition$PostDimensionTransition;	-
 R	net/minecraft/world/level/portal/DimensionTransition	cause	Lorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;	-
+F	net/minecraft/world/level/portal/DimensionTransition	DO_NOTHING	Lnet/minecraft/world/level/portal/DimensionTransition$PostDimensionTransition;	25	-
+M	net/minecraft/world/level/portal/DimensionTransition	<init>	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/portal/DimensionTransition$PostDimensionTransition;)V	1	-
 M	net/minecraft/world/level/portal/DimensionTransition	cause	()Lorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;	1	-
 M	net/minecraft/world/level/portal/DimensionTransition	missingRespawnBlock	()Z	1	-
 M	net/minecraft/world/level/portal/DimensionTransition	newLevel	()Lnet/minecraft/server/level/ServerLevel;	1	-

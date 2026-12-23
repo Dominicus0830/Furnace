@@ -749,7 +749,7 @@ class EventBridgeTest {
                     RecorderPlugin.SEEN.clear();
                     bus.call(new org.domi.furnace.api.event.block.BlockFormEvent(w, bp, org.domi.furnace.api.world.BlockData.of("minecraft:air"),
                             org.domi.furnace.api.world.BlockData.of("minecraft:snow"), pig));
-                    var formed = org.junit.jupiter.api.Assertions.assertInstanceOf(org.bukkit.event.block.EntityBlockFormEvent.class, RecorderPlugin.SEEN.get(0));
+                    var formed = org.junit.jupiter.api.Assertions.assertInstanceOf(org.bukkit.event.block.EntityBlockFormEvent.class, seen(org.bukkit.event.block.BlockFormEvent.class).get(0));
                     assertEquals(pig.uniqueId(), formed.getEntity().getUniqueId());
                     assertEquals(org.bukkit.Material.SNOW, formed.getNewState().getType());
                 }
@@ -1015,7 +1015,7 @@ class EventBridgeTest {
             RecorderPlugin.SEEN.clear();
             bus.call(new org.domi.furnace.api.event.block.BlockPlaceEvent("minecraft:overworld", new BlockPos(1, 64, 2), org.domi.furnace.api.world.BlockData.parse("minecraft:red_bed[part=foot,facing=east]"),
                     org.domi.furnace.api.world.BlockData.AIR, new BlockPos(1, 63, 2), p, org.domi.furnace.api.item.ItemStack.of("minecraft:red_bed"), true));
-            var multi = org.junit.jupiter.api.Assertions.assertInstanceOf(org.bukkit.event.block.BlockMultiPlaceEvent.class, RecorderPlugin.SEEN.get(0));
+            var multi = org.junit.jupiter.api.Assertions.assertInstanceOf(org.bukkit.event.block.BlockMultiPlaceEvent.class, seen(org.bukkit.event.block.BlockPlaceEvent.class).get(0));
             assertEquals(2, multi.getReplacedBlockStates().size());
             assertEquals(multi.getReplacedBlockStates().get(0).getX() + 1, multi.getReplacedBlockStates().get(1).getX(), "머리는 바라보는 쪽");
 

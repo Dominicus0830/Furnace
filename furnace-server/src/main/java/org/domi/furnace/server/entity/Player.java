@@ -25,6 +25,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public void setLastLavaContactPos(org.domi.furnace.server.block.Pos p) { lastLavaContact = p; }
 
+    /** {@link Entity#lastDamageCancelled} 의 플레이어판. */
+    public boolean lastDamageCancelled;
+
     private Targetable lastHurtByMob, lastHurtMob;
     private int combatTicks, lastHurtByMobTimestamp, lastHurtMobTimestamp;
 

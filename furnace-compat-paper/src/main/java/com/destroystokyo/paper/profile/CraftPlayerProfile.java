@@ -24,7 +24,7 @@ import org.domi.furnace.compat.paper.ProfileValue;
 /**
  * Paper 의 프로필 구현({@code Bukkit.createProfile}·머리 {@code getPlayerProfile} 가 준다). UUID·이름은 비어 있을 수 있고(null),
  * 속성은 순서가 있는 목록이다. 서버의 프로필 객체와 이어져 있지 않다 — 접속 중인 플레이어로 만들어도 속성은 복사본이다
- * (Paper 는 그 플레이어의 프로필 속성 객체를 그대로 비춘다).
+ * (Paper 는 그 플레이어의 프로필 속성 객체를 그대로 비춘다). authlib 프로필로 만든 것({@link #asBukkitMirror})만 그 프로필의 속성을 비춘다.
  */
 @SerializableAs("PlayerProfile")
 public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
@@ -34,7 +34,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
 
     private UUID id;       // null: 비어 있음
     private String name;   // null: 비어 있음("" 는 비어 있지 않은 빈 이름)
-    private final List<ProfileProperty> properties = new ArrayList<>();
+    private List<ProfileProperty> properties = new ArrayList<>();
     private final PropertySet propertySet = new PropertySet();
 
     public CraftPlayerProfile(CraftPlayer player) {
@@ -48,6 +48,49 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
         if (name != null && name.length() > 16) throw new IllegalArgumentException("Name cannot be longer than 16 characters");
         this.id = id;
         this.name = name;
+    }
+
+    /** Paper: 그 authlib 프로필을 비춘다 — 속성을 바꾸면 그 프로필이 바뀐다. UUID·이름을 바꾸면 Paper 처럼 새 프로필로 떨어진다. */
+    public CraftPlayerProfile(com.mojang.authlib.GameProfile profile) {
+        this.id = profile.getId();
+        this.name = profile.getName();
+        this.properties = new Mirrored(profile.getProperties());
+    }
+
+    public static PlayerProfile asBukkitMirror(com.mojang.authlib.GameProfile profile) { return new CraftPlayerProfile(profile); }
+
+    /** authlib 속성 표를 그대로 읽고 쓰는 목록(순서는 표의 순서). */
+    private static final class Mirrored extends java.util.AbstractList<ProfileProperty> {
+        private final com.mojang.authlib.properties.PropertyMap map;
+
+        Mirrored(com.mojang.authlib.properties.PropertyMap map) { this.map = map; }
+
+        private com.mojang.authlib.properties.Property at(int index) {
+            Objects.checkIndex(index, size());
+            var it = map.values().iterator();
+            for (int i = 0; i < index; i++) it.next();
+            return it.next();
+        }
+
+        private static ProfileProperty api(com.mojang.authlib.properties.Property p) { return new ProfileProperty(p.name(), p.value(), p.signature()); }
+
+        @Override
+        public ProfileProperty get(int index) { return api(at(index)); }
+
+        @Override
+        public int size() { return map.values().size(); }
+
+        @Override
+        public boolean add(ProfileProperty p) {
+            return map.put(p.getName(), new com.mojang.authlib.properties.Property(p.getName(), p.getValue(), p.getSignature()));
+        }
+
+        @Override
+        public ProfileProperty remove(int index) {
+            var p = at(index);
+            map.get(p.name()).remove(p);
+            return api(p);
+        }
     }
 
     /** 저장된 프로필 값으로(머리 블록 getPlayerProfile). */
@@ -82,6 +125,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
     @Deprecated(forRemoval = true)
     public UUID setId(UUID uuid) {
         UUID previous = id;
+        properties = new ArrayList<>(properties);   // 비추던 프로필에서 떨어진다(Paper 는 새 프로필을 만들어 속성을 옮긴다)
         id = uuid;
         return previous;
     }
@@ -95,6 +139,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
         if (name != null && name.length() > 16) throw new IllegalArgumentException("Name cannot be longer than 16 characters");
         String previous = this.name == null ? "" : this.name;   // Paper 는 이전 프로필의 이름(비어 있으면 "")을 돌려준다
         this.name = name;
+        properties = new ArrayList<>(properties);
         return previous;
     }
 

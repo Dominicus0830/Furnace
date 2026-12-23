@@ -141,6 +141,7 @@ public final class EndSpikeFeature implements ConfiguredFeature {
             crystal.putByte("Invulnerable", (byte) (crystalInvulnerable ? 1 : 0));
             if (crystalBeamTarget != null) crystal.put("beam_target", new int[]{crystalBeamTarget[0], crystalBeamTarget[1], crystalBeamTarget[2]});
             crystal.putByte("ShowBottom", (byte) 1);
+            crystal.putByte("Paper.GeneratedByDragonFight", (byte) 1);   // Paper: placeSpike 가 표시한다
         });
         // 엔티티 blockPosition() = (cx, height+1, cz): 아래에 기반암, 그 자리에 불.
         view.setBlock(cx, height, cz, bedrock);

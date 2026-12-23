@@ -83,7 +83,7 @@ public final class RaidStore {
     }
 
     /** Raids.save. */
-    NbtCompound saveData() {
+    public NbtCompound saveData() {
         NbtCompound data = new NbtCompound();
         data.putInt("NextAvailableID", nextId.get());
         data.putInt("Tick", tick.get());

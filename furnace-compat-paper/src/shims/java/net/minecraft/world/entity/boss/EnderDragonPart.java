@@ -11,8 +11,11 @@ class EnderDragonPart {
     private static final String[] FURNACE_NAMES = {"head", "neck", "body", "tail", "tail", "tail", "wing", "wing"};
     private static final float[][] FURNACE_SIZES = {{1.0F, 1.0F}, {3.0F, 3.0F}, {5.0F, 3.0F}, {2.0F, 2.0F}, {2.0F, 2.0F}, {2.0F, 2.0F}, {4.0F, 2.0F}, {4.0F, 2.0F}};
 
+    @org.domi.furnace.compat.nms.NmsLinkedField
     public final String name;
+    @org.domi.furnace.compat.nms.NmsLinkedField
     public final net.minecraft.world.entity.boss.enderdragon.EnderDragon parentMob;
+    @org.domi.furnace.compat.nms.NmsLinkedField
     private final net.minecraft.world.entity.EntityDimensions size;
 
     /** 생성기 전용: 재료는 그 부위의 Bukkit 객체(CraftEnderDragonPart). */

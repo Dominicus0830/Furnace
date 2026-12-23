@@ -328,7 +328,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
         Rider causing = attacker instanceof Rider r ? r : null;
         // 직접 엔티티는 바닐라 DamageSource.getDirectEntity: 따로 준 것, 없으면 원인 엔티티(근접), 원인만 있는 /damage 면 없음
         Rider eventDirect = pendingDirect != null ? pendingDirect : pendingDirectId == -2 ? null : causing;
-        if (!events.entityDamage(this, source.type(), causing, eventDirect, preview, m)) return false;   // 플러그인 EntityDamageEvent(취소)
+        if (!events.entityDamage(this, source.type(), causing, eventDirect, preview, m)) {   // 플러그인 EntityDamageEvent(취소)
+            lastDamageCancelled = true;
+            return false;
+        }
         float before = org.domi.furnace.server.entity.damage.ServerDamagePreview.beforeArmor(m);
         if (before > 0.0F && events.wantsDamageCalc()) {   // Furnace EntityDamageCalculateEvent: 기본값은 지금 단계 값
             var calc = events.entityDamageCalc(this, source.type(), causing, pendingDirect != null ? pendingDirect : causing, before, absorptionAmount, preview.rules(m));

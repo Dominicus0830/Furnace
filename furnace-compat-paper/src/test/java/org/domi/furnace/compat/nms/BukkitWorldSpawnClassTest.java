@@ -83,6 +83,87 @@ class BukkitWorldSpawnClassTest {
         });
     }
 
+    /** createEntity 는 만들기만 하고, addEntity 가 넣는다(12-23). 종류마다 spawn 과 같은 형이 나온다. */
+    @Test
+    void createEntityMakesEveryKindWithoutAddingIt() {
+        List<String> wrong = new ArrayList<>();
+        for (EntityType type : EntityType.values()) {
+            if (type == EntityType.UNKNOWN || type == EntityType.PLAYER || type == EntityType.FISHING_BOBBER) continue;
+            on(() -> {
+                try {
+                    var e = world.createEntity(loc(), type.getEntityClass());
+                    if (!type.getEntityClass().isInstance(e) || e.getType() != type) wrong.add(type + " -> " + e.getType() + " " + e.getClass().getSimpleName());
+                    if (e.isInWorld()) wrong.add(type + " is already in the world");
+                } catch (Throwable t) {
+                    wrong.add(type + ": " + t);
+                }
+                return null;
+            });
+        }
+        assertEquals(List.of(), wrong);
+    }
+
+    @Test
+    void addEntityPutsTheCreatedEntityIn() {
+        on(() -> {
+            var cow = world.createEntity(loc(), org.bukkit.entity.Cow.class);
+            cow.setCustomName("나중에");
+            assertEquals(at.x() + 0.5, cow.getLocation().getX());
+            assertEquals(90f, cow.getLocation().getYaw());
+            assertFalse(world.getEntities().stream().anyMatch(x -> x.getUniqueId().equals(cow.getUniqueId())));
+            var added = world.addEntity(cow);
+            assertEquals(cow.getUniqueId(), added.getUniqueId());
+            assertTrue(added.isInWorld());
+            assertEquals("나중에", added.getCustomName());
+            assertTrue(world.getEntities().stream().anyMatch(x -> x.getUniqueId().equals(cow.getUniqueId())));
+            assertThrows(IllegalArgumentException.class, () -> world.addEntity(added));
+            added.remove();
+            assertEquals(Material.LINGERING_POTION, world.createEntity(loc(), org.bukkit.entity.LingeringPotion.class).getItem().getType());
+            assertThrows(IllegalArgumentException.class, () -> world.createEntity(loc(), org.bukkit.entity.Monster.class));
+            return null;
+        });
+    }
+
+    /** 생물이 아닌 종류도 넣기 전에 정한 값이 들어간다. */
+    @Test
+    void valuesSetBeforeAddingStay() {
+        on(() -> {
+            var arrow = world.createEntity(loc(), org.bukkit.entity.Arrow.class);
+            arrow.setDamage(7.0);
+            arrow.setCritical(true);
+            assertEquals(7.0, arrow.getDamage());
+            assertEquals(7.0, world.addEntity(arrow).getDamage());
+            assertTrue(arrow.isCritical());
+            arrow.remove();
+
+            var text = world.createEntity(loc(), org.bukkit.entity.TextDisplay.class);
+            text.text(net.kyori.adventure.text.Component.text("hi"));
+            text.setLineWidth(50);
+            assertEquals(50, world.addEntity(text).getLineWidth());
+            assertEquals(net.kyori.adventure.text.Component.text("hi"), text.text());
+            text.remove();
+
+            var item = world.createEntity(loc(), org.bukkit.entity.Item.class);
+            item.setItemStack(new org.bukkit.inventory.ItemStack(Material.DIAMOND, 3));
+            item.setPickupDelay(77);
+            var dropped = world.addEntity(item);
+            assertEquals(3, dropped.getItemStack().getAmount());
+            assertEquals(77, dropped.getPickupDelay());
+            dropped.remove();
+
+            var potion = world.createEntity(loc(), org.bukkit.entity.ThrownPotion.class);
+            potion.setItem(new org.bukkit.inventory.ItemStack(Material.LINGERING_POTION));
+            var cart = world.createEntity(loc(), org.bukkit.entity.Minecart.class);
+            cart.setMaxSpeed(1.25);
+            assertEquals(1.25, world.addEntity(cart).getMaxSpeed());
+            cart.remove();
+
+            var charge = world.createEntity(loc(), org.bukkit.entity.WindCharge.class);
+            assertThrows(org.domi.furnace.compat.paper.UnsupportedFeature.class, charge::explode);
+            return null;
+        });
+    }
+
     @Test
     void functionRunsBeforeTheEntityIsAdded() {
         on(() -> {

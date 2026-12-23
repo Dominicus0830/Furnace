@@ -313,6 +313,16 @@ public abstract non-sealed class Entity implements Rider {
     /** 지금 위치로 경계 상자를 다시 만든다(상자 모양이 상태에 따라 바뀌는 몹용). */
     protected final void refreshBoundingBox() { boundingBox(makeBb(x, y, z)); }
 
+    /** Paper {@code Entity#setPosRaw(x, y, z, force)}: 자리를 바꾸고, 자리가 달라졌거나 force 면 충돌 상자도 다시 잰다(걸린 엔티티는 빼고). */
+    public final void setPosRaw(double nx, double ny, double nz, boolean force) {
+        boolean moved = x != nx || y != ny || z != nz;
+        setPosRaw(nx, ny, nz);
+        if ((moved || force) && !(this instanceof HangingEntity)) refreshBoundingBox();
+    }
+
+    /** Paper {@code Entity.lastDamageCancelled}: 마지막 피해 이벤트가 취소됐나. 폭발이 피해를 주기 전에 지우고 준 뒤에 봐서, 취소됐으면 밀지 않는다. */
+    public boolean lastDamageCancelled;
+
     protected AABB makeBb(double px, double py, double pz) {
         double hw = dimW / 2.0F;
         return new AABB(px - hw, py, pz - hw, px + hw, py + dimH, pz + hw);
@@ -1428,6 +1438,7 @@ public abstract non-sealed class Entity implements Rider {
         Rider causing = attacker instanceof Rider r ? r : null;
         Rider direct = this instanceof LivingEntity le && le.directCause() != null ? le.directCause() : causing;
         float d = level.gameEvents().nonLivingDamage(this, source.type(), amount, causing, direct, startCancelled);
+        if (Float.isNaN(d)) lastDamageCancelled = true;
         return Float.isNaN(d) || cancelOnZero && d == 0.0F;
     }
 

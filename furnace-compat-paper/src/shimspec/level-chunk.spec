@@ -215,6 +215,7 @@ class net.minecraft.world.entity.boss.EnderDragonPart  owner=org.domi.furnace.co
 class net.minecraft.world.entity.raid.Raid
   raidEvent:Lnet/minecraft/server/level/ServerBossEvent; => org.domi.furnace.compat.nms.NmsLiveBossEvent.raid port
 class net.minecraft.world.entity.raid.Raids
+  raidMap => org.domi.furnace.compat.nms.NmsRaids.raidMap read=any
 # 지도 깃발 표식(MapItemSavedData#getBanners 가 서버 깃발 목록으로 만든다 — 지도 표식 쓰기 다리 2026-12-20)
 ref net.minecraft.world.level.saveddata.maps.MapBanner
   <init>(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/DyeColor;Ljava/util/Optional;)V

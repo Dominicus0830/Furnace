@@ -334,6 +334,26 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public Object raidOutsideNow(org.domi.furnace.api.world.World world, int id, BlockPos center, org.domi.furnace.api.nbt.NbtCompound tag,
+                                 java.util.concurrent.atomic.AtomicReference<Object> view) {
+        return handle(world).raidOutsideNow(id, center, tag, view);
+    }
+
+    @Override
+    public void raidOutsideEditNow(org.domi.furnace.api.world.World world, Object raid, java.util.function.Consumer<org.domi.furnace.api.world.RaidAccess> edit) {
+        handle(world).raidOutsideEditNow((org.domi.furnace.server.world.raid.Raid) raid, edit);
+    }
+
+    @Override
+    public Object raiderOutsideRaidNow(org.domi.furnace.api.entity.Entity raider) {
+        var raid = org.domi.furnace.api.Furnace.server().internals().entityNow(raider, org.domi.furnace.server.entity.Raider.class).getCurrentRaid();
+        return raid == null || raid.outsideView() == null ? null : raid.outsideView().get();
+    }
+
+    @Override
+    public Object raidsCallNow(org.domi.furnace.api.world.World world, String op) { return handle(world).raidsCallNow(op); }
+
+    @Override
     public org.domi.furnace.api.world.RaidInfo raidStartNow(org.domi.furnace.api.world.World world, java.util.UUID player, BlockPos pos) {
         return handle(world).raidStartNow(player, pos);
     }
@@ -1344,7 +1364,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 }
                 org.domi.furnace.server.command.builtin.DataCommands.setEntityData(e, tag);   // 바닐라 load(같은 UUID 라 그대로)
             }
-            case EntityEdit.SetPosRaw m -> e.setPosRaw(m.x(), m.y(), m.z());
+            case EntityEdit.SetPosRaw m -> e.setPosRaw(m.x(), m.y(), m.z(), m.force());
             case EntityEdit.TeleportSameLevel t -> {
                 e.teleportSameLevel(t.x(), t.y(), t.z(), t.yRot(), t.xRot());
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.setYHeadRot(t.yRot());
