@@ -34,6 +34,7 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import org.domi.furnace.api.datapack.DataPacks;
 import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.paper.Compat;
 
 /**
@@ -73,7 +74,7 @@ public final class NmsPackRepository extends PackRepository {
     /** 서버 팩 보기 → 바닐라 Pack(같은 내용이면 같은 객체). */
     private Pack pack(DataPacks.Pack v) {
         DataPacks.Pack key = withEnabled(v, false);
-        Internals.PackPlacement placement = Internals.get().packPlacement(v.id());
+        Internals.PackPlacement placement = CompatInternals.get().packPlacement(v.id());
         synchronized (packs) {
             Cached c = packs.get(v.id());
             if (c != null && c.view.equals(key) && java.util.Objects.equals(c.placement, placement)) return c.pack;
@@ -160,7 +161,7 @@ public final class NmsPackRepository extends PackRepository {
         }
 
         private synchronized Internals.PackFiles files() {
-            if (files == null) files = Internals.get().packOpen(packId);
+            if (files == null) files = CompatInternals.get().packOpen(packId);
             return files;
         }
 
@@ -234,13 +235,13 @@ public final class NmsPackRepository extends PackRepository {
     public void reload() { api().refresh(); }
 
     @Override
-    public void setSelected(Collection<String> enabled) { Internals.get().packSetSelected(List.copyOf(enabled)); }
+    public void setSelected(Collection<String> enabled) { CompatInternals.get().packSetSelected(List.copyOf(enabled)); }
 
     @Override
-    public boolean addPack(String profile) { return Internals.get().packAdd(profile); }
+    public boolean addPack(String profile) { return CompatInternals.get().packAdd(profile); }
 
     @Override
-    public boolean removePack(String profile) { return Internals.get().packRemove(profile); }
+    public boolean removePack(String profile) { return CompatInternals.get().packRemove(profile); }
 
     @Override
     public Collection<String> getAvailableIds() {

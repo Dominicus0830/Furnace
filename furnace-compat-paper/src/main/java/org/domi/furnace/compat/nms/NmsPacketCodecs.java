@@ -10,12 +10,12 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.PacketType;
-import org.domi.furnace.api.internal.Internals;
 import org.domi.furnace.api.internal.PacketCodecInternals;
 import org.domi.furnace.api.packet.PacketDirection;
 import org.domi.furnace.api.packet.ServerboundPacket;
 import org.domi.furnace.api.packet.schema.PacketDef;
 import org.domi.furnace.api.packet.schema.PacketSchema;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * NMS 패킷 ↔ 와이어 바이트(번호 뺀 본문). {@code GameProtocols…codec()} 과 패킷 클래스의 {@code STREAM_CODEC} 을 부르는 플러그인이 바닐라 1.21.1 과 같은 바이트를 얻게 한다.
@@ -226,7 +226,7 @@ public final class NmsPacketCodecs {
         }
     }
 
-    private static PacketCodecInternals codec() { return Internals.get().packetCodec(); }
+    private static PacketCodecInternals codec() { return CompatInternals.get().packetCodec(); }
 
     /** 서버 코덱의 번호 = 바닐라 play 번호표의 자리. */
     static int wireId(PacketDef d) {

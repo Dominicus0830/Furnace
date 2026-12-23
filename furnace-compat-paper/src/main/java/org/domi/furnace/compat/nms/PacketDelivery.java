@@ -6,6 +6,7 @@ import net.minecraft.network.protocol.BundlePacket;
 import net.minecraft.network.protocol.Packet;
 import org.domi.furnace.api.entity.Player;
 import org.domi.furnace.api.packet.ClientboundPacket;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * shim 패킷 → Furnace 패킷으로 바꿔 한 플레이어에게 내보내는 마지막 걸음(ProtocolLib 다리). {@code ServerCommonPacketListenerImpl#send} 가
@@ -27,7 +28,7 @@ public final class PacketDelivery {
 
     /** {@link #deliver} 와 같지만 그 접속의 파이프라인 처리기를 이미 지난 패킷이다 — 처리기에 다시 보이지 않는다. */
     public static void deliverPastHandlers(Player p, Packet<?> packet) {
-        deliver(p, packet, org.domi.furnace.api.internal.Internals.get().connection(p));
+        deliver(p, packet, CompatInternals.get().connection(p));
     }
 
     /** past 가 있으면 처리기 걸개를 건너뛰어 보내고, 없으면 ProtocolLib 다리가 다시 보이지 않게 표지를 붙여 보낸다. */

@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import org.domi.furnace.api.concurrent.ThreadOwnershipException;
 import org.domi.furnace.api.entity.Entity;
 import org.domi.furnace.api.world.World;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 값을 돌려줘야 하는 NMS 엔티티 호출을 그 엔티티를 가진 스레드에서 돌리는 규칙(T-212). {@link NmsOwner} 의 엔티티판이다.
@@ -35,7 +36,7 @@ public final class NmsEntities {
         if (r == MOVED) {
             // 엔티티를 따라간다(다음 틱 머리). 받은 스레드는 그 엔티티의 주인이다. 그 사이 사라졌으면 주인 없이 돈다(작업이 "없음"을 처리한다)
             try {
-                r = await(org.domi.furnace.api.internal.Internals.get().withEntity(handle, Object.class, ignored -> (Object) task.get()), what, handle);
+                r = await(CompatInternals.get().withEntity(handle, Object.class, ignored -> (Object) task.get()), what, handle);
             } catch (IllegalStateException gone) {
                 if (handle.isOwnedByCurrentThread()) return task.get();
                 throw gone;

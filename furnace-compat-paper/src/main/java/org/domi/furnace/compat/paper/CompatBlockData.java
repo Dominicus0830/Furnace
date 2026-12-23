@@ -7,6 +7,7 @@ import java.util.TreeMap;
 import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.craftbukkit.block.data.CraftBlockData;
+import org.domi.furnace.compat.CompatInternals;
 
 /** Furnace BlockData(종류 + 이름 기반 속성) 위의 Bukkit BlockData. NMS 상태와는 상태 번호로 오간다({@link CraftBlockData}). */
 public class CompatBlockData extends CraftBlockData {
@@ -202,7 +203,7 @@ public class CompatBlockData extends CraftBlockData {
 
     // ---- 상태 속성(바닐라 상태 표 — BlockStateInternals)
 
-    private static org.domi.furnace.api.internal.BlockStateInternals states() { return org.domi.furnace.api.internal.Internals.get().blockStates(); }
+    private static org.domi.furnace.api.internal.BlockStateInternals states() { return CompatInternals.get().blockStates(); }
 
     /** 상태 번호(서버가 모르면 -1). */
     private int stateIdOrNeg() { return Compat.furnace().blockTypes().stateId(data); }

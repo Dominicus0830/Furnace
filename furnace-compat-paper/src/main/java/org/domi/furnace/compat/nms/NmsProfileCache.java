@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.entity.ProfileData;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * {@code MinecraftServer#getProfileCache} 의 서버 보기(2026-12-18): 껍데기 {@code GameProfileCache}(Paper 몸통)의 하위 클래스로 공개 메서드를 덮어
@@ -33,18 +33,18 @@ public final class NmsProfileCache extends net.minecraft.server.players.GameProf
 
     @Override
     public void add(GameProfile profile) {
-        Internals.get().profileCacheAdd(new ProfileData(profile.getId(), profile.getName(), Profiles.properties(profile)));
+        CompatInternals.get().profileCacheAdd(new ProfileData(profile.getId(), profile.getName(), Profiles.properties(profile)));
     }
 
     @Override
     public GameProfile getProfileIfCached(String name) {
-        return profile(Internals.get().profileCacheTouch(name)).orElse(null);
+        return profile(CompatInternals.get().profileCacheTouch(name)).orElse(null);
     }
 
     @Override
     public Optional<GameProfile> get(String name) {
         var server = Furnace.server();
-        Optional<ProfileData> found = Internals.get().profileCacheGet(name);
+        Optional<ProfileData> found = CompatInternals.get().profileCacheGet(name);
         if (found.isEmpty() && server.profileLookups()) found = server.fetchProfileByName(name).join();   // Paper lookupGameProfile: 막고 묻는다
         return profile(found);
     }
@@ -75,5 +75,5 @@ public final class NmsProfileCache extends net.minecraft.server.players.GameProf
     }
 
     @Override
-    public void save(boolean async) { Internals.get().profileCacheSave(); }
+    public void save(boolean async) { CompatInternals.get().profileCacheSave(); }
 }

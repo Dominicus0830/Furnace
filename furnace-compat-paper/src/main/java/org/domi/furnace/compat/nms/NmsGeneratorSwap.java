@@ -61,7 +61,7 @@ public final class NmsGeneratorSwap {
 
     private static final ThreadLocal<Bound> BOUND = new ThreadLocal<>();
 
-    private static GeneratorInternals generators() { return org.domi.furnace.api.Furnace.server().internals().generators(); }
+    private static GeneratorInternals generators() { return org.domi.furnace.compat.CompatInternals.get().generators(); }
 
     /**
      * 원래 생성기의 단계 메서드 몸통: 서버가 그 단계로 플러그인 생성기를 부르는 동안이면 서버의 그 단계를 돌린다(바닐라처럼 부를 때마다). 청크를 받는 단계는

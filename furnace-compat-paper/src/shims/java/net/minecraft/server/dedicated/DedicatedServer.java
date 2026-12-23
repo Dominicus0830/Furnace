@@ -23,16 +23,16 @@ class DedicatedServer {
     public boolean shouldInformAdmins() { return true; }
 
     /** 바닐라: server.properties sync-chunk-writes(지역 파일을 쓸 때마다 디스크에 내리는가). */
-    public boolean forceSynchronousWrites() { return org.domi.furnace.api.Furnace.server().internals().chunks().syncChunkWrites(); }
+    public boolean forceSynchronousWrites() { return org.domi.furnace.compat.nms.NmsChunks.bridge().syncChunkWrites(); }
 
     /** 바닐라: server.properties 의 debug(기본 false). */
     @Override
     public boolean isDebugging() {
-        return Boolean.parseBoolean(org.domi.furnace.api.internal.Internals.get().serverProperties().getProperty("debug", "false"));
+        return Boolean.parseBoolean(org.domi.furnace.compat.CompatInternals.get().serverProperties().getProperty("debug", "false"));
     }
 
     /** 바닐라: server.properties 의 white-list 만 저장한다 — Furnace 서버 설정 파일로(Paper 몸통은 따로 쥔 사본을 써서 서버가 모른다). */
-    public void storeUsingWhiteList(boolean value) { org.domi.furnace.api.internal.Internals.get().storeWhiteList(value); }
+    public void storeUsingWhiteList(boolean value) { org.domi.furnace.compat.CompatInternals.get().storeWhiteList(value); }
 
     /** 바닐라: 잠수 시간을 바꾸고 server.properties 에 저장한다 — Furnace 서버가 한 번에 한다(위와 같은 까닭으로 Paper 몸통을 막는다). */
     @Override

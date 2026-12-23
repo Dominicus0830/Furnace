@@ -17,6 +17,7 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 손 EntityType 의 바닐라 생성자 고정 필드 리다이렉트(dimensions·spawnDimensionsScale·immuneTo·clientTrackingRange·updateInterval·requiredFeatures).
@@ -34,7 +35,7 @@ public final class NmsEntityTypeFields {
     }
 
     private static Values build(ResourceLocation key) {
-        Internals.EntityTypeProps p = Internals.get().entityTypeProps(key.toString());
+        Internals.EntityTypeProps p = CompatInternals.get().entityTypeProps(key.toString());
         if (p == null) throw new IllegalStateException("no vanilla entity type values for " + key);
         // 바닐라 Builder.build: sized → (fixed) → eyeHeight → withAttachments. 붙는 점은 대체 점까지 표에 다 있어 build 가 채울 것이 없다.
         EntityDimensions d = p.fixed() ? EntityDimensions.fixed(p.width(), p.height()) : EntityDimensions.scalable(p.width(), p.height());

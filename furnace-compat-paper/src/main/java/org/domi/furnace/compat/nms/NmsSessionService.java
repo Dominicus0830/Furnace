@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.domi.furnace.api.entity.ProfileData;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -51,7 +51,7 @@ public final class NmsSessionService implements MinecraftSessionService {
     public void joinServer(UUID profileId, String authenticationToken, String serverId) throws AuthenticationException {
         String refused;
         try {
-            refused = Internals.get().sessionJoin(profileId, authenticationToken, serverId);
+            refused = CompatInternals.get().sessionJoin(profileId, authenticationToken, serverId);
         } catch (java.io.IOException e) {
             throw new AuthenticationUnavailableException("Cannot contact authentication server", e);
         }
@@ -62,7 +62,7 @@ public final class NmsSessionService implements MinecraftSessionService {
     public ProfileResult hasJoinedServer(String profileName, String serverId, InetAddress address) throws AuthenticationUnavailableException {
         ProfileData p;
         try {
-            p = Internals.get().sessionHasJoined(profileName, serverId, address);
+            p = CompatInternals.get().sessionHasJoined(profileName, serverId, address);
         } catch (java.io.IOException e) {
             throw new AuthenticationUnavailableException("Cannot contact authentication server", e);
         }
@@ -145,7 +145,7 @@ public final class NmsSessionService implements MinecraftSessionService {
 
     @Override
     public ProfileResult fetchProfile(UUID profileId, boolean requireSecure) {
-        ProfileData p = Internals.get().sessionFetchProfile(profileId, requireSecure);
+        ProfileData p = CompatInternals.get().sessionFetchProfile(profileId, requireSecure);
         return p == null ? null : new ProfileResult(profile(p));
     }
 

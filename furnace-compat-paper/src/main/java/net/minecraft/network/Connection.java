@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import org.domi.furnace.api.internal.WireInternals.Stage;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.nms.NmsCaller;
 import org.domi.furnace.compat.nms.PacketDelivery;
 import org.domi.furnace.compat.nms.UnsupportedNmsCall;
@@ -477,7 +478,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
                 if (!out && !s.in) virtual.loop(idleLoop(s));
                 return;
             }
-            org.domi.furnace.api.internal.ConnectionInternals net = org.domi.furnace.api.internal.Internals.get().connection(l.furnacePlayer());
+            org.domi.furnace.api.internal.ConnectionInternals net = CompatInternals.get().connection(l.furnacePlayer());
             if (net == null) return;   // 접속이 없는 가짜 플레이어 — 지나갈 패킷이 없다
             boolean on = out || s.in;
             virtual.loop(on ? new TapLoop(net) : idleLoop(s));
@@ -1010,7 +1011,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     public void handleDisconnection() {
         if (isConnected()) return;
         if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l) {
-            org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(l.furnacePlayer(), null, null, true);
+            CompatInternals.get().lifecycle().leave(l.furnacePlayer(), null, null, true);
         }
     }
 

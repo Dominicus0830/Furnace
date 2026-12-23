@@ -141,10 +141,10 @@ public class Drowned extends Zombie implements RangedAttackMob {
     protected void updateSwimming() {
         if (!isEffectiveAi()) return;
         if (isInWater() && wantsToSwim()) {
-            navigation = waterNavigation;
+            switchNavigation(waterNavigation);
             setSwimming(true);
         } else {
-            navigation = groundNavigation;
+            switchNavigation(groundNavigation);
             setSwimming(false);
         }
     }
@@ -212,7 +212,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
         @Override
         public void start() {
             drowned.setSearchingForLand(false);
-            drowned.navigation = drowned.groundNavigation;
+            drowned.switchNavigation(drowned.groundNavigation);
             super.start();
         }
     }

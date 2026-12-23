@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.level.block.Block;
 import org.domi.furnace.api.Furnace;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.nms.NmsCurrentResources;
 import org.domi.furnace.compat.nms.NmsTemplateRepository;
 
@@ -46,7 +46,7 @@ public class StructureTemplateManager {
         this.server = server;
         this.blockLookup = RegistryAccess.SERVER.registryOrThrow(Registries.BLOCK).asLookup();
         // 바닐라: 첫 월드 폴더의 것(차원이 함께 쓴다)
-        var store = Internals.get().templateStore(server.worlds().get(0));
+        var store = CompatInternals.get().templateStore(server.worlds().get(0));
         var repository = new NmsTemplateRepository(store, blockLookup);
         this.structureRepository = repository;
         this.fixerUpper = null;   // Paper 도 쥐기만 하고 읽지 않는다

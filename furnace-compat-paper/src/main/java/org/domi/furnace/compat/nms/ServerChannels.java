@@ -20,7 +20,7 @@ import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import net.minecraft.network.Connection;
 import org.domi.furnace.api.internal.ChannelHook;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 플러그인이 새 접속의 통로에 끼어드는 자리. Paper 에서 쓰는 두 길을 모두 받는다.
@@ -126,13 +126,13 @@ public final class ServerChannels {
 
     private static SocketAddress bound() {
         String ip = NmsServerState.localIp(null);
-        int port = org.domi.furnace.api.internal.Internals.get().serverSettings().port();
+        int port = CompatInternals.get().serverSettings().port();
         return ip == null || ip.isEmpty() ? new InetSocketAddress(port) : new InetSocketAddress(ip, port);
     }
 
     /** 새 접속을 받는 자리를 서버에 건다. 여러 번 불러도 된다. 서버가 없으면(모양만 보는 시험) 걸 곳이 없다. */
     public static void install() {
-        if (org.domi.furnace.api.Furnace.serverOrNull() != null) Internals.get().onChannelOpen(HOOK);
+        if (org.domi.furnace.api.Furnace.serverOrNull() != null) CompatInternals.get().onChannelOpen(HOOK);
     }
 
     static final ChannelHook HOOK = new ChannelHook() {
@@ -160,7 +160,7 @@ public final class ServerChannels {
     /** 이 플레이어 접속이 열릴 때 만든 연결(없으면 null). */
     public static Connection connectionOf(java.util.function.Supplier<org.domi.furnace.api.entity.Player> player) {
         if (!anyLink) return null;
-        org.domi.furnace.api.internal.ConnectionInternals net = Internals.get().connection(player.get());
+        org.domi.furnace.api.internal.ConnectionInternals net = CompatInternals.get().connection(player.get());
         WireLink link = net == null ? null : WireLink.of(net.channel());
         return link == null ? null : link.connection();
     }
