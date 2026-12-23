@@ -14,6 +14,17 @@ class ServerGamePacketListenerImpl {
         this.player = player;
     }
 
+    /**
+     * 바닐라 생성자(플러그인이 직접 만들거나 상속한다). 월드 밖 플레이어에게 {@code player.connection} 으로 단다. {@code placeNewPlayer} 는 Paper 처럼
+     * 새 처리기로 바꿔 단다.
+     */
+    public ServerGamePacketListenerImpl(net.minecraft.server.MinecraftServer server, net.minecraft.network.Connection connection, ServerPlayer player,
+                                        CommonListenerCookie clientData) {
+        super(server, connection, clientData, player);
+        this.player = player;
+        player.connection = this;
+    }
+
     public ServerPlayer getPlayer() { return player; }
 
     /** Paper 필드: 설정 단계로 되돌리는 중. */
@@ -28,7 +39,7 @@ class ServerGamePacketListenerImpl {
         waitingForSwitchToConfig = true;   // 퇴장 처리가 연결의 가상 채널을 닫지 않게 먼저
         var owner = player;
         var link = connection;
-        if (!org.domi.furnace.api.Furnace.server().internals().lifecycle().switchToConfig(furnacePlayer(),
+        if (!org.domi.furnace.compat.CompatInternals.get().lifecycle().switchToConfig(furnacePlayer(),
                 () -> {
                     link.compatConfigurationListener(new ServerConfigurationPacketListenerImpl(owner, link));
                     var open = net.minecraft.server.MinecraftServer.getServer().getConnection().getConnections();
@@ -60,7 +71,7 @@ class ServerGamePacketListenerImpl {
     private void removePlayerFromWorld(net.kyori.adventure.text.Component quitMessage) { furnaceLeave(quitMessage, null); }
 
     private void furnaceLeave(net.kyori.adventure.text.Component quitMessage, org.domi.furnace.api.text.Text why) {
-        org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(player.getBukkitEntity().furnaceHandle(),
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().leave(player.getBukkitEntity().furnaceHandle(),
                 quitMessage == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(quitMessage), why, true);
     }
 
@@ -68,7 +79,7 @@ class ServerGamePacketListenerImpl {
     private io.papermc.paper.event.player.PlayerFailMoveEvent fireFailMove(io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason reason,
             double x, double y, double z, float yaw, float pitch, boolean warn) {
         org.bukkit.entity.Player bukkit = player.getBukkitEntity();
-        double[] base = org.domi.furnace.api.Furnace.server().internals().moveEventBase(player.getBukkitEntity().furnaceHandle());
+        double[] base = org.domi.furnace.compat.CompatInternals.get().moveEventBase(player.getBukkitEntity().furnaceHandle());
         org.bukkit.Location from = base == null ? bukkit.getLocation()
                 : new org.bukkit.Location(bukkit.getWorld(), base[0], base[1], base[2], (float) base[3], (float) base[4]);
         var event = new io.papermc.paper.event.player.PlayerFailMoveEvent(bukkit, reason, false, warn, from,
@@ -103,7 +114,26 @@ class ServerGamePacketListenerImpl {
      * 바닐라 연결 틱. Furnace 는 서버가 이 연결의 몫(블록 변경 확인 알림·이동 검증 기준 맞추기·플레이어 틱·방치 확인)을 매 틱 스스로 하므로 따로 할 일이 없다.
      * 플러그인(GSit 등)은 텔레포트 직후에 부른다. Paper 와의 차이: 이 호출만큼 플레이어가 한 틱 더 돌지는 않는다(docs/user-todo/entries/2026-12-22-nms-connection-tick.md).
      */
-    public void tick() {}
+    public void tick() {
+        if (furnaceOwn) furnaceKeepConnectionAlive();   // 떨어진 처리기: 서버가 돌리지 않으므로 keep-alive 판정만(이동 검증은 없다)
+    }
+
+    /** Paper keepConnectionAlive(전체 껍데기의 몸통) — 하위 클래스가 덮었으면 그것이 불린다. */
+    private void furnaceKeepConnectionAlive() {
+        try {
+            var method = ServerCommonPacketListenerImpl.class.getDeclaredMethod("keepConnectionAlive");
+            method.setAccessible(true);
+            method.invoke(this);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error err) throw err;
+            throw new IllegalStateException("keepConnectionAlive", e);
+        } catch (NoSuchMethodException e) {
+            // 전체 껍데기가 없는 구성: 부를 몸통이 없다
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("keepConnectionAlive", e);
+        }
+    }
 
     /** 바닐라: 이동 검증의 처음·마지막 좋은 위치를 지금 위치로 맞춘다(플러그인이 플레이어를 탈것에 태운 직후 불러 되돌림 판정을 막는다). */
     public void resetPosition() {
@@ -187,10 +217,10 @@ class ServerGamePacketListenerImpl {
 
     // 받는 패킷 처리 메서드: 그 플레이어의 클라이언트가 보낸 것처럼 서버에 넣는다({@link org.domi.furnace.compat.nms.NmsInbound}).
     /** Paper checkLimit: 서버의 사용 요청 제한과 같은 창을 쓴다. */
-    public boolean checkLimit(long timestamp) { return org.domi.furnace.api.internal.Internals.get().allowUse(furnacePlayer(), timestamp); }
+    public boolean checkLimit(long timestamp) { return org.domi.furnace.compat.CompatInternals.get().allowUse(furnacePlayer(), timestamp); }
 
     /** 바닐라 updateAwaitingTeleport: 순간이동 확인을 기다리는 중이면 참(그동안 이동 패킷을 받지 않는다). 다시 보내기는 서버가 한다. */
-    public boolean updateAwaitingTeleport() { return org.domi.furnace.api.internal.Internals.get().awaitingTeleport(furnacePlayer()); }
+    public boolean updateAwaitingTeleport() { return org.domi.furnace.compat.CompatInternals.get().awaitingTeleport(furnacePlayer()); }
 
     /** 바닐라 updateSignText: 그 글을 클라이언트가 보낸 것처럼 서버에 넣는다(이벤트·편집 권한 검사는 서버의 표지판 처리 그대로). */
     private void updateSignText(net.minecraft.network.protocol.game.ServerboundSignUpdatePacket packet, java.util.List<net.minecraft.server.network.FilteredText> signText) {
@@ -261,6 +291,13 @@ class ServerGamePacketListenerImpl {
     // ---- 채팅 서명(docs/compat/player-lifecycle-chat-signing-2026-12-23.md): 값의 주인은 서버다 ----
 
     private org.domi.furnace.compat.nms.NmsChatSigning.Views furnaceChat;
+    private org.domi.furnace.compat.nms.NmsChatSigning.Own furnaceOwnChat;
+
+    /** 호환 모듈 전용: 떨어진 처리기의 채팅 서명 칸(서버에 물을 접속이 없어 바닐라 생성자처럼 새로 만든다). */
+    public synchronized org.domi.furnace.compat.nms.NmsChatSigning.Own furnaceOwnChat() {
+        if (furnaceOwnChat == null) furnaceOwnChat = new org.domi.furnace.compat.nms.NmsChatSigning.Own(player);
+        return furnaceOwnChat;
+    }
 
     /** 호환 모듈 전용: 이 접속의 채팅 서명 보기(하나). */
     public synchronized org.domi.furnace.compat.nms.NmsChatSigning.Views furnaceChat() {

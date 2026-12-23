@@ -4,8 +4,8 @@ import java.util.UUID;
 import org.bukkit.Material;
 import org.bukkit.Statistic;
 import org.bukkit.entity.EntityType;
-import org.domi.furnace.api.internal.Internals;
 import org.domi.furnace.api.internal.StatsInternals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * Bukkit 통계 읽기·쓰기(Paper CraftStatistic 자리). 검사 순서·문구는 Paper 와 같다. 늘리기는 "지금 값 + n" 을 정하기로(포화 없음 — Paper 와 같다),
@@ -16,7 +16,7 @@ public final class BukkitStatistics {
 
     private BukkitStatistics() {}
 
-    private static StatsInternals bridge() { return Internals.get().stats(); }
+    private static StatsInternals bridge() { return CompatInternals.get().stats(); }
 
     private static void check(boolean ok, String message) {
         if (!ok) throw new IllegalArgumentException(message);

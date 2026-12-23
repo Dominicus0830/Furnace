@@ -479,20 +479,25 @@ public final class Compat {
         while (true) {
             CraftPlayer cur = s.players.get(p.uniqueId());
             if (cur != null && cur.furnaceHandle() == p) {
-                if (fresh != null) {   // 동시에 만든 쪽이 먼저 올렸다
+                if (fresh != null && fresh != cur) {   // 동시에 만든 쪽이 먼저 올렸다
                     fresh.retire();
                     // 진 쪽은 이긴 쪽과 equals 가 같아(같은 UUID·핸들) 생성자의 clearPermissions·retire 가 이긴 쪽의 구독 칸을 지웠을 수 있다 — 이긴 객체 키로 다시 건다
                     cur.recalculatePermissions();
                 }
                 return cur;
             }
-            if (fresh == null) fresh = create(p);
+            // 플러그인이 만들어 접속시킨 플레이어(placeNewPlayer)는 플러그인의 CraftPlayer 가 그대로 손잡이다(Paper). 표에 없을 때만 찾으므로 빠른 길은 그대로다
+            CraftPlayer made = fresh == null ? detachedOf(s, p) : null;
+            if (fresh == null) fresh = made != null ? made : create(p);
             if (cur == null) {
-                if (s.players.putIfAbsent(p.uniqueId(), fresh) == null) return fresh;
+                if (s.players.putIfAbsent(p.uniqueId(), fresh) != null) continue;
             } else if (s.players.replace(p.uniqueId(), cur, fresh)) {
                 cur.retire();   // 옛 접속의 권한 구독·거울을 걷는다(새 객체는 다른 핸들이라 영향 없다)
-                return fresh;
+            } else {
+                continue;
             }
+            if (made != null) made.recalculatePermissions();   // 월드 밖에서 만든 객체 — 접속자로서 다시 계산한다
+            return fresh;
         }
     }
 

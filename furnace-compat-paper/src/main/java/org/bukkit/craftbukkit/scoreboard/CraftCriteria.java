@@ -4,8 +4,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.RenderType;
-import org.domi.furnace.api.internal.Internals;
 import org.domi.furnace.api.internal.ScoreboardInternals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * Paper CraftCriteria 와 같은 동작: 이름마다 객체 하나(같은 이름이면 같은 객체 — Bukkit {@code Criteria.TRIGGER} 를 {@code ==} 로 견준다), 모르는 이름은
@@ -23,7 +23,7 @@ public final class CraftCriteria implements Criteria {
         this.criteria = criteria;
     }
 
-    private static ScoreboardInternals bridge() { return Internals.get().scoreboards(); }
+    private static ScoreboardInternals bridge() { return CompatInternals.get().scoreboards(); }
 
     static CraftCriteria getFromNMS(ScoreboardInternals.Objective objective) { return getFromNMS(objective.criteria()); }
 

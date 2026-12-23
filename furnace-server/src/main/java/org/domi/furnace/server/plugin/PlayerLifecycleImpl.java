@@ -54,6 +54,14 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     }
 
     @Override
+    public java.util.concurrent.CompletableFuture<Void> place(Player player) {
+        if (!(player instanceof PlayerHandle ph) || !(ph.handle() instanceof org.domi.furnace.server.entity.DrivenPlayer driven) || !driven.isDetached()) {
+            throw new IllegalArgumentException("not a detached player made by detachedPlayer: " + player);
+        }
+        return host.core().placeDriven(driven);
+    }
+
+    @Override
     public boolean switchToConfig(Player player, Runnable inConfiguration) {
         var c = connection(player);
         return c != null && c.switchToConfig(inConfiguration);

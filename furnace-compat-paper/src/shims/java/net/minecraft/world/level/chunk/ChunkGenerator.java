@@ -102,19 +102,19 @@ class ChunkGenerator {
         /** 바닐라 getNoiseBiome: 그 월드 생성기의 바이옴(quart 좌표). 기후 표본기는 보지 않는다(서버 생성기의 것). */
         @Override
         public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> getNoiseBiome(int x, int y, int z, net.minecraft.world.level.biome.Climate.Sampler sampler) {
-            return org.domi.furnace.compat.nms.NmsChunks.biome(org.domi.furnace.api.Furnace.server().internals().generators().nativeNoiseBiome(furnaceWorld(), x, y, z));
+            return org.domi.furnace.compat.nms.NmsChunks.biome(org.domi.furnace.compat.CompatInternals.get().generators().nativeNoiseBiome(furnaceWorld(), x, y, z));
         }
 
         @Override
         protected java.util.stream.Stream<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> collectPossibleBiomes() {
-            return org.domi.furnace.api.Furnace.server().internals().generators().nativePossibleBiomes(furnaceWorld()).stream()
+            return org.domi.furnace.compat.CompatInternals.get().generators().nativePossibleBiomes(furnaceWorld()).stream()
                     .map(org.domi.furnace.compat.nms.NmsChunks::biome);
         }
     }
 
     /** 호환 모듈 전용: 그 월드의 생성기 종류에 맞는 바닐라 클래스로. */
     public static ChunkGenerator of(org.domi.furnace.api.world.World world) {
-        return switch (org.domi.furnace.api.Furnace.server().internals().scratchWorlds().generatorKind(world)) {
+        return switch (org.domi.furnace.compat.CompatInternals.get().scratchWorlds().generatorKind(world)) {
             case "flat" -> new net.minecraft.world.level.levelgen.FlatLevelSource(world);
             case "debug" -> new net.minecraft.world.level.levelgen.DebugLevelSource(world);
             default -> new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(world);

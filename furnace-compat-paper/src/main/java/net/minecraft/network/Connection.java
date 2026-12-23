@@ -6,6 +6,7 @@ import io.netty.channel.SimpleChannelInboundHandler;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.nms.NmsCaller;
 import org.domi.furnace.compat.nms.PacketDelivery;
 import org.domi.furnace.compat.nms.UnsupportedNmsCall;
@@ -68,6 +69,13 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 
     /** 호환 모듈 전용. */
     protected Connection() { this((PacketListener) null); }
+
+    /**
+     * 바닐라 생성자(플러그인이 만든 플레이어용 연결 — {@code placeNewPlayer} 에 넘긴다). 아무 데도 이어지지 않은 연결이며 {@link #channel} 은 플러그인이 바꿔 끼울 수 있다.
+     */
+    public Connection(PacketFlow side) {
+        this((PacketListener) null);
+    }
 
     /** 호환 모듈 전용: 이 연결을 쓰는 서버 쪽 처리자. */
     public Connection(PacketListener packetListener) {
@@ -259,7 +267,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             encoder.skipByteHandlers = s.byteWriter;
             lastByteReader = wire == null ? s.byteReader : virtual.pipeline().context(decoder);
             if (s.out == seesOutbound && s.in == seesInbound) return;
-            org.domi.furnace.api.internal.ConnectionInternals net = org.domi.furnace.api.internal.Internals.get().connection(l.furnacePlayer());
+            org.domi.furnace.api.internal.ConnectionInternals net = CompatInternals.get().connection(l.furnacePlayer());
             if (net == null) return;   // 접속이 없는 가짜 플레이어 — 지나갈 패킷이 없다
             boolean on = s.out || s.in;
             virtual.loop(on ? new TapLoop(net) : wire);
@@ -770,7 +778,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     public void handleDisconnection() {
         if (isConnected()) return;
         if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l) {
-            org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(l.furnacePlayer(), null, null, true);
+            CompatInternals.get().lifecycle().leave(l.furnacePlayer(), null, null, true);
         }
     }
 

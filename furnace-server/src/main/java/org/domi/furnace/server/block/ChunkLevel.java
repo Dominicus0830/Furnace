@@ -633,14 +633,24 @@ public abstract class ChunkLevel implements BlockLevel {
         int now = getBlockState(pos);
         if (now == state) {
             if ((flags & UPDATE_CLIENTS) != 0) sendBlockUpdated(pos, old, state);
+            boolean shapes = (flags & UPDATE_KNOWN_SHAPE) == 0 && recursionLeft > 0;
+            // 둘레가 모두 반응 없는 블록이면 이웃 갱신도 모양 갱신도 아무 일을 하지 않는다. 그 사이에 다른 칸을 건드릴 수 있는 것(비교기 알림, 옛 블록의
+            // 대각 모양 갱신)이 끼면 모양 갱신은 원래대로 한다.
+            boolean still = ((flags & UPDATE_NEIGHBORS) != 0 || shapes) && neighborUpdater.nothingAround(pos);
             if ((flags & UPDATE_NEIGHBORS) != 0) {
-                blockUpdated(pos, blocks.blockOf(old));
-                if (BlockBehaviors.at(this, pos, state).hasAnalogOutputSignal(state)) updateNeighbourForOutputSignal(pos, blocks.blockOf(state));
+                if (!still) blockUpdated(pos, blocks.blockOf(old));
+                if (BlockBehaviors.at(this, pos, state).hasAnalogOutputSignal(state)) {
+                    updateNeighbourForOutputSignal(pos, blocks.blockOf(state));
+                    still = false;
+                }
             }
-            if ((flags & UPDATE_KNOWN_SHAPE) == 0 && recursionLeft > 0) {
+            if (shapes) {
                 int f = flags & ~(UPDATE_NEIGHBORS | UPDATE_SUPPRESS_DROPS);
-                BlockBehaviors.of(old).updateIndirectNeighbourShapes(old, this, pos, f, recursionLeft - 1);
-                B.updateNeighbourShapes(state, this, pos, f, recursionLeft - 1);
+                if ((BlockBehaviors.inert(old) & BlockBehaviors.SHAPE_INERT) == 0) {
+                    BlockBehaviors.of(old).updateIndirectNeighbourShapes(old, this, pos, f, recursionLeft - 1);
+                    still = false;
+                }
+                if (!still) B.updateNeighbourShapes(state, this, pos, f, recursionLeft - 1);
                 BlockBehaviors.of(state).updateIndirectNeighbourShapes(state, this, pos, f, recursionLeft - 1);
             }
             if (!preventPoiUpdated) poiManager.onBlockStateChange(pos, old, now);   // 바닐라 onBlockStateChange(server.execute 로 미루지 않고 바로)
@@ -673,7 +683,7 @@ public abstract class ChunkLevel implements BlockLevel {
         if (mobs.isEmpty()) return;
         Shape before = BlockBehaviors.of(old).getCollisionShape(old, this, pos, CollisionContext.EMPTY);
         Shape after = BlockBehaviors.of(now).getCollisionShape(now, this, pos, CollisionContext.EMPTY);
-        if (!Shape.differs(before, after)) return;
+        if (!Shape.differs(before, after) || !entities.mayRecomputePath(pos)) return;
         java.util.ArrayList<org.domi.furnace.server.entity.ai.navigation.PathNavigation> list = null;
         for (var mob : mobs) {
             var nav = mob.getNavigation();
@@ -1212,6 +1222,7 @@ public abstract class ChunkLevel implements BlockLevel {
         subTickCount = Math.max(subTickCount, other.subTickCount);
         for (var e : other.changed.entrySet()) changed.computeIfAbsent(e.getKey(), k -> new SectionChanges()).addAll(e.getValue());
         other.changed.clear();
+        other.lastChanged = null;
         blockEvents.addAll(other.blockEvents);
         other.blockEvents.clear();
         blockEntityTickers.addAll(other.blockEntityTickers);
@@ -1251,6 +1262,7 @@ public abstract class ChunkLevel implements BlockLevel {
         java.util.function.LongPredicate byChunk = key -> inTarget.test((int) (key >> 32), (int) key);   // ChunkPredicateMemo.chunkKey
         blockTicks.moveTo(target.blockTicks, byChunk, 0);
         fluidTicks.moveTo(target.fluidTicks, byChunk, 0);
+        lastChanged = null;
         var it = changed.entrySet().iterator();
         while (it.hasNext()) {
             var e = it.next();
@@ -1321,11 +1333,21 @@ public abstract class ChunkLevel implements BlockLevel {
 
     // ------------------------------------------------------------------ 변경 방송(바닐라 ChunkHolder.blockChanged / broadcastChanges)
 
+    /** 마지막에 표시한 구역 — 한 번에 많은 칸이 바뀌면 거의 늘 같은 구역이다. changed 에서 무엇이든 빠지면 비운다. */
+    private SectionChanges lastChanged;
+    private long lastChangedKey;
+
     private void markChanged(Pos pos) {
         int cx = pos.x() >> 4, cz = pos.z() >> 4, sy = pos.y() >> 4;
         long key = ((long) cx & 0x3FFFFF) << 42 | ((long) cz & 0x3FFFFF) << 20 | (long) sy & 0xFFFFF;
         short local = (short) ((pos.x() & 15) << 8 | (pos.z() & 15) << 4 | pos.y() & 15);
-        changed.computeIfAbsent(key, k -> new SectionChanges()).add(local);
+        SectionChanges c = lastChanged;
+        if (c == null || key != lastChangedKey) {
+            c = changed.computeIfAbsent(key, k -> new SectionChanges());
+            lastChanged = c;
+            lastChangedKey = key;
+        }
+        c.add(local);
     }
 
     /** 청크 키 → 바뀐 빛 섹션 표시(ChunkHolder.sectionLightChanged — {@link org.domi.furnace.server.light.LightMarks}, 번호 = 섹션 y − 맨 아래 빛 섹션). */
@@ -1406,6 +1428,7 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 그 청크의 아직 안 보낸 칸 변경을 버린다 — 청크를 통째로 다시 보낼 때(빠른 블록 쓰기 CHUNKS). 빛 변경은 남긴다. */
     public void discardChanges(int chunkX, int chunkZ) {
         if (changed.isEmpty()) return;
+        lastChanged = null;
         int lo = (minBuildHeight() >> 4), hi = (maxBuildHeight() - 1) >> 4;
         for (int sy = lo; sy <= hi; sy++) {
             changed.remove(((long) chunkX & 0x3FFFFF) << 42 | ((long) chunkZ & 0x3FFFFF) << 20 | (long) sy & 0xFFFFF);
@@ -1416,6 +1439,7 @@ public abstract class ChunkLevel implements BlockLevel {
     public void broadcastChanges() {
         if (!lightChanges.isEmpty()) broadcastLightChanges();
         if (changed.isEmpty()) return;
+        lastChanged = null;
         for (var e : changed.entrySet()) {
             long key = e.getKey();
             int cx = (int) (key >> 42), cz = (int) (key << 22 >> 42), sy = (int) (key << 44 >> 44);
@@ -3433,6 +3457,7 @@ public abstract class ChunkLevel implements BlockLevel {
         int range = effectiveTrackingRange(e);
         if (range == 0) return;
         e.tracker = new EntityTracker(e, range);
+        entities.trackingChanged(e);
         maxTrackRange = Math.max(maxTrackRange, e.tracker.range());
         e.tracker.updatePlayers(trackingPlayers(), viewers);
     }
@@ -3674,13 +3699,24 @@ public abstract class ChunkLevel implements BlockLevel {
     public void trackEntities(java.util.function.LongPredicate ticking, java.util.function.Predicate<Player> present) {
         if (entities.isEmpty()) {
             seenIndex.clear();
+            entities.pruneTrackSlots(p -> false);
             return;
         }
+        // 보는 사람이 모두 이 region 에 있고 지난 틱에도 그랬으면(없던 틱 수가 모두 0) 엔티티마다 보는 사람을 훑을 것이 없다
+        boolean absent = false;
+        for (Player p : seenIndex.keySet()) {
+            if (p.isDisconnected() || !present.test(p)) {
+                absent = true;
+                break;
+            }
+        }
+        boolean checkAbsent = absent || graceOpen;
+        graceOpen = absent;
         Iterable<Player> players = null;
         for (Entity e : entities.tickSnapshot()) {
             EntityTracker t = e.tracker;
             if (t == null || e.isRemoved()) continue;
-            t.dropAbsent(present, 3);
+            if (checkAbsent) t.dropAbsent(present, 3);
             boolean changed = t.lastSectionKey != e.sectionKey();
             if (changed) {
                 if (players == null) players = trackingPlayers();
@@ -3690,21 +3726,20 @@ public abstract class ChunkLevel implements BlockLevel {
             if (changed || ticking.test((long) e.chunkX() << 32 | e.chunkZ() & 0xFFFFFFFFL)) t.sendChanges();
         }
         pruneAbsentSeen(present);
+        entities.pruneTrackSlots(p -> present.test(p) && !p.isDisconnected());
         recheckHeldTracks(players == null ? trackingPlayers() : players);
     }
 
     /**
      * ChunkMap.move(player): 플레이어가 움직였다 — 엔티티마다 그 플레이어를 다시 본다(바닐라는 모든 엔티티를 돈다).
      * 결과가 바뀔 수 있는 엔티티는 (a) 지금 p 를 보는 것과 (b) p 에서 추적 거리 안에 있는 것뿐이다 — 둘 다 아니면 updatePlayer 는
-     * 거리 판정에서 "안 보임"이 되고 seenBy 에 p 가 없어 아무것도 하지 않는다. 그래서 엔티티가 많고 p 가 그 일부만 볼 때는
-     * (a)∪(b) 만 틱 목록 순서로 돈다(T-017). 보내는 패킷·순서·seenBy 는 전체 훑기와 같다(EntityTrackerCandidatesIdentityTest).
+     * 거리 판정에서 "안 보임"이 되고 seenBy 에 p 가 없어 아무것도 하지 않는다. 그래서 엔티티가 많으면
+     * (a)∪(b) 가운데 달라질 수 있는 것만 틱 목록 순서로 돈다(T-017). 보내는 패킷·순서·seenBy 는 전체 훑기와 같다(EntityTrackerCandidatesIdentityTest).
      */
     public void playerMoved(Player p) {
         if (VERIFY_TRACK_CANDIDATES && !seenIndexCovers(p)) throw new AssertionError("tracking reverse index is missing an entity: " + p);
         int n = entities.size();
-        SeenList seen = seenIndex.get(p);
-        // 엔티티가 적거나, p 가 이미 절반 넘게 본다(몰림 — 후보가 거의 전부라 모으고 늘어놓는 값만 더 든다)면 전체 훑기
-        if (n < CANDIDATE_MIN_ENTITIES || seen != null && seen.size * 2 >= n || !playerMovedCandidates(p)) playerMovedFullScan(p);
+        if (n < CANDIDATE_MIN_ENTITIES || !playerMovedCandidates(p)) playerMovedFullScan(p);
     }
 
     /**
@@ -3749,68 +3784,108 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /**
-     * 후보 길: (a) 역색인 + (b) 추적 거리 안 청크 열의 엔티티를 틱 목록 순서로 늘어놓고 겹친 것을 지워 updatePlayer.
-     * 범위가 너무 넓으면(좌표가 유한하지 않거나 열이 아주 많음) 아무것도 하지 않고 거짓 — 부른 쪽이 전체를 훑는다.
+     * 후보 길: (a) 역색인 가운데 추적 거리 밖으로 나간 것 + (b) 추적 거리 안 청크 열의 구역 중 지난 판정에서 달라질 수 있는 것
+     * ({@link org.domi.furnace.server.entity.EntityStore.Section#unchangedFor})의 엔티티를 틱 목록 순서로 늘어놓아 updatePlayer.
+     * 사람과 엔티티가 함께 몰린 곳에서는 거의 모든 구역이 "모두 보임" 그대로라 사람 × 엔티티 대신 사람 × 구역만 본다.
+     * 끊긴 플레이어이거나 범위가 너무 넓으면(좌표가 유한하지 않거나 열이 아주 많음) 아무것도 하지 않고 거짓 — 부른 쪽이 전체를 훑는다.
      */
     public boolean playerMovedCandidates(Player p) {
         double px = p.x(), pz = p.z();
         int vd = viewDistanceFor(p);
         // updatePlayer 의 거리 r = min(엔티티 추적 거리, 시야 × 16) ≤ 이 값. 1 블록은 부동소수 경계 여유
         double reach = Math.min(vd * 16.0, maxTrackRange) + 1.0;
-        if (!(Math.abs(px) < 3.0E7) || !(Math.abs(pz) < 3.0E7)) return false;
+        if (p.isDisconnected() || !(Math.abs(px) < 3.0E7) || !(Math.abs(pz) < 3.0E7)) return false;
         int cx0 = Entity.floor(px - reach) >> 4, cx1 = Entity.floor(px + reach) >> 4;
         int cz0 = Entity.floor(pz - reach) >> 4, cz1 = Entity.floor(pz + reach) >> 4;
         if (cx1 - cx0 > MAX_CANDIDATE_COLUMNS || cz1 - cz0 > MAX_CANDIDATE_COLUMNS) return false;
-        SeenList fresh = takeSeenList(p);   // 옛 목록을 후보로 읽은 뒤 같은 배열에 새 목록을 쓴다
-        Entity[] buf = candBuf;
-        int n = 0;
-        boolean done = false;
-        passPlayer = p;
-        try {
-            candN = 0;
-            for (int i = 0; i < fresh.size; i++) {
-                Entity e = fresh.items[i];
+        int rules = org.domi.furnace.server.entity.view.EntityViewRules.version();
+        if (rules != viewRulesVersion) {
+            viewRulesVersion = rules;
+            entities.forgetAllSeen();
+        }
+        int slot = entities.trackSlot(p);
+        candN = 0;
+        SeenList list = seenIndex.get(p);
+        if (list != null) {   // 범위 안의 것은 열 훑기가 맡으니 목록에 남기고, 밖의 것만 떼어 후보로
+            int m = 0;
+            for (int i = 0; i < list.size; i++) {
+                Entity e = list.items[i];
+                if (e.tracker == null || e.isRemoved() || !entities.holds(e)) continue;
                 int ecx = e.chunkX(), ecz = e.chunkZ();
-                if (ecx >= cx0 && ecx <= cx1 && ecz >= cz0 && ecz <= cz1) continue;   // 범위 안이면 열 훑기가 찾는다(저장소에 있다면)
-                if (e.tracker != null && !e.isRemoved() && entities.holds(e)) addCandidate(e);
+                if (ecx >= cx0 && ecx <= cx1 && ecz >= cz0 && ecz <= cz1) list.items[m++] = e;
+                else addCandidate(e);
             }
-            fresh.size = 0;
-            entities.forEachInColumns(cx0, cx1, cz0, cz1, candidateSink);
-            buf = candBuf;
-            n = entities.orderAndDedupe(buf, candN);
-            candN = 0;
-            if (VERIFY_TRACK_CANDIDATES && !candidatesComplete(p, buf, n)) throw new AssertionError("tracking candidates are missing an entity: " + p);
+            java.util.Arrays.fill(list.items, m, list.size, null);
+            list.size = m;
+        }
+        int outside = candN;
+        passSections.clear();
+        entities.forEachSectionInColumns(cx0, cx1, cz0, cz1, new java.util.function.Consumer<>() {
+            private int cx, cz;
+            private byte tracked;   // 이 열의 청크를 받았는가: 0 아직 안 물음, 1 예, 2 아니오
+
+            private boolean chunkTracked() {
+                if (tracked == 0) tracked = (byte) (chunkTrackedBy(p, cx, cz) ? 1 : 2);
+                return tracked == 1;
+            }
+
+            @Override
+            public void accept(org.domi.furnace.server.entity.EntityStore.Section s) {
+                if (s.cx() != cx || s.cz() != cz) {
+                    cx = s.cx();
+                    cz = s.cz();
+                    tracked = 0;
+                }
+                if (s.unchangedFor(slot, px, pz, vd * 16, this::chunkTracked)) return;
+                s.beginPass();
+                passSections.add(s);
+                s.forEach(candidateSink);
+            }
+        });
+        Entity[] buf = candBuf;
+        int n = entities.orderAndDedupe(buf, candN);
+        candN = 0;
+        if (VERIFY_TRACK_CANDIDATES && !candidatesComplete(p, buf, n)) throw new AssertionError("tracking candidates are missing an entity: " + p);
+        boolean done = false, clean = true;
+        try {
             long mods = entities.modCount();
             for (int i = 0; i < n; i++) {
                 Entity e = buf[i];
-                passEntity = e;
-                if (e.tracker != null && !e.isRemoved() && e.tracker.updatePlayer(p, viewers)) fresh.add(e);
+                if (e.tracker != null && !e.isRemoved()) {
+                    int before = entities.viewChanges();
+                    boolean sees = e.tracker.updatePlayer(p, viewers);
+                    if (entities.viewChanges() - before > 1) clean = false;   // 이 쌍 말고도 바뀌었다(처리기) — 센 것을 믿지 않는다
+                    if (e.tracker != null) entities.passed(e, sees);
+                }
                 // 판정 도중 처리기(플러그인 PlayerTrackEntityEvent·onStartSeenBy)가 엔티티를 넣고 빼거나 옮겼거나 p 를 옮겼으면
                 // 미리 정한 후보가 더는 맞지 않는다 — 옛 길처럼 이 엔티티 뒤(틱 목록 순서)를 모두 돈다
                 if (entities.modCount() != mods || p.x() != px || p.z() != pz || viewDistanceFor(p) != vd) {
+                    clean = false;
                     long after = org.domi.furnace.server.entity.EntityStore.orderKey(e);
                     for (Entity x : entities.all()) {
                         if (org.domi.furnace.server.entity.EntityStore.orderKey(x) <= after) continue;
-                        passEntity = x;
-                        if (x.tracker != null && !x.isRemoved() && x.tracker.updatePlayer(p, viewers)) fresh.add(x);
+                        if (x.tracker != null && !x.isRemoved()) x.tracker.updatePlayer(p, viewers);
                     }
                     break;
                 }
             }
+            if (clean) for (int i = 0; i < passSections.size(); i++) passSections.get(i).endPass(slot);
             done = true;
         } finally {
-            passPlayer = null;
-            passEntity = null;
-            java.util.Arrays.fill(buf, 0, n, null);
-            candN = 0;
-            if (!done) {   // 도중 예외: p 를 보는 것을 빠짐없이 다시 모은다(역색인을 잃으면 먼 엔티티의 제거 패킷을 놓친다)
-                fresh.size = 0;
-                for (Entity e : entities.all()) if (e.tracker != null && e.tracker.isSeenBy(p)) fresh.add(e);
+            // 떼어 냈던 범위 밖 엔티티 가운데 아직 보는 것(처리기가 p 를 옮겼거나 도중 예외)은 색인에 돌려놓는다
+            if (outside > 0 && !(done && clean)) for (int i = 0; i < n; i++) {
+                Entity e = buf[i];
+                if (e.tracker != null && e.tracker.isSeenBy(p)) noteSeen(p, e);
             }
-            putSeenList(p, fresh);
+            java.util.Arrays.fill(buf, 0, n, null);
+            passSections.clear();
         }
         return true;
     }
+
+    /** 이번 판정에서 엔티티를 하나씩 다시 보는 구역. */
+    private final java.util.ArrayList<org.domi.furnace.server.entity.EntityStore.Section> passSections = new java.util.ArrayList<>();
+    private int viewRulesVersion = org.domi.furnace.server.entity.view.EntityViewRules.version();
 
     /** 시야 32 청크(512 블록) × 2 를 넉넉히 넘는 열 수 — 이보다 넓으면 전체 훑기. */
     private static final int MAX_CANDIDATE_COLUMNS = 80;
@@ -3835,6 +3910,9 @@ public abstract class ChunkLevel implements BlockLevel {
     private Entity passEntity;
     /** 이 레벨에 들어온 추적기 거리의 최댓값(블록). 줄지 않는다 — 후보 범위의 상한으로만 쓴다. */
     private int maxTrackRange;
+
+    /** 없던 틱 수가 0 이 아닌 보는 사람이 있을 수 있다(지난 틱에 없던 사람이 있었거나 다른 레벨에서 추적 상태째 왔다). */
+    private boolean graceOpen = true;
 
     private static final class SeenList {
         Entity[] items = new Entity[8];
@@ -3891,11 +3969,13 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 다른 레벨에서 추적 상태째 들어온 엔티티: 보는 사람을 이 레벨 색인에 올린다. */
     private void adoptTracker(Entity e) {
+        graceOpen = true;
         maxTrackRange = Math.max(maxTrackRange, e.tracker.range());
         e.tracker.forEachViewer(p -> noteSeen(p, e));
     }
 
     private void absorbSeenIndex(ChunkLevel other) {
+        graceOpen = true;
         maxTrackRange = Math.max(maxTrackRange, other.maxTrackRange);
         for (var en : other.seenIndex.entrySet()) {
             SeenList src = en.getValue();
@@ -3927,16 +4007,14 @@ public abstract class ChunkLevel implements BlockLevel {
         return true;
     }
 
-    /** 단언용: updatePlayer 가 무엇이든 바꿀 수 있는 엔티티(p 를 보거나 시야 거리 안)가 모두 후보(순서대로 정렬됨)에 있는가. */
+    /** 단언용: updatePlayer 가 보임을 바꿀 엔티티가 모두 후보(순서대로 정렬됨)에 있는가. */
     private boolean candidatesComplete(Player p, Entity[] buf, int n) {
         long[] keys = new long[n];
         for (int i = 0; i < n; i++) keys[i] = org.domi.furnace.server.entity.EntityStore.orderKey(buf[i]);
         for (int i = 1; i < n; i++) if (keys[i] <= keys[i - 1]) return false;
         for (Entity e : entities.all()) {
             if (e.tracker == null || e.isRemoved()) continue;
-            double r = Math.min(e.tracker.range(), viewDistanceFor(p) * 16);   // updatePlayer 와 같은 식
-            double dx = p.x() - e.x(), dz = p.z() - e.z();
-            boolean mayChange = e.tracker.isSeenBy(p) || dx * dx + dz * dz <= r * r;
+            boolean mayChange = e.tracker.isSeenBy(p) != e.tracker.visibleTo(p, viewers);
             if (mayChange && java.util.Arrays.binarySearch(keys, org.domi.furnace.server.entity.EntityStore.orderKey(e)) < 0) return false;
         }
         return true;
@@ -4195,6 +4273,11 @@ public abstract class ChunkLevel implements BlockLevel {
                     int ly = local & 15;
                     int bx = (cx0 + ci) << 4;
                     int xs = Math.max(x0, bx), xe = Math.min(x1, bx + 15);
+                    if (!sec.maybeOverhangs(flags, CollisionTable.LARGE | CollisionTable.PISTON)) {   // 가장자리 칸은 칸 밖으로 나가는 모양만 본다 — 이 구역엔 없다
+                        if (yzEdges > 0) continue;
+                        xs = Math.max(xs, x0 + 1);
+                        xe = Math.min(xe, x1 - 1);
+                    }
                     for (int x = xs; x <= xe; x++) {
                         int edges = yzEdges + (x == x0 || x == x1 ? 1 : 0);
                         if (edges == 3) continue;

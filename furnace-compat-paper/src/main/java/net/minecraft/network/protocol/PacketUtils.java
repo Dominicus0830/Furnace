@@ -10,6 +10,7 @@ import net.minecraft.server.RunningOnDifferentThreadException;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 import net.minecraft.util.thread.BlockableEventLoop;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.nms.NmsServerFields;
 
 /**
@@ -27,7 +28,7 @@ public class PacketUtils {
 
     /** 서버가 처리한 플레이 패킷 + 여기를 거쳐 넘긴 패킷. */
     public static long getTotalProcessedPackets() {
-        return org.domi.furnace.api.internal.Internals.get().playPacketsProcessed() + totalMainThreadPacketsProcessed.get();
+        return CompatInternals.get().playPacketsProcessed() + totalMainThreadPacketsProcessed.get();
     }
 
     public static List<PacketListener> getCurrentPacketProcessors() { return new ArrayList<>(packetProcessing); }
@@ -53,7 +54,7 @@ public class PacketUtils {
     /** 그 플레이어가 지금 있는 청크를 가진 지역 스레드인가(서버의 플레이어 핸들은 {@code isOwnedByCurrentThread} 를 답하지 않는다). */
     private static boolean ownsNow(org.domi.furnace.api.entity.Player player) {
         var at = player.location();
-        return org.domi.furnace.api.internal.Internals.get().chunks().ownsChunk(player.world(), at.blockX() >> 4, at.blockZ() >> 4);
+        return org.domi.furnace.compat.nms.NmsChunks.bridge().ownsChunk(player.world(), at.blockX() >> 4, at.blockZ() >> 4);
     }
 
     private static <T extends PacketListener> void process(Packet<T> packet, T listener) {

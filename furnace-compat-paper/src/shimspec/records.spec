@@ -16,6 +16,7 @@ class net.minecraft.world.entity.decoration.PaintingVariant
 class net.minecraft.world.entity.animal.FrogVariant
 class net.minecraft.world.entity.animal.CatVariant
 class net.minecraft.server.level.ClientInformation
+class net.minecraft.server.network.CommonListenerCookie
 class net.minecraft.world.item.component.ResolvableProfile
 class net.minecraft.world.item.crafting.RecipeHolder
 class net.minecraft.world.entity.ai.village.poi.PoiType

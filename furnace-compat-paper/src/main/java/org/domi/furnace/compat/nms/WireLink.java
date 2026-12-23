@@ -12,6 +12,7 @@ import java.util.concurrent.RejectedExecutionException;
 import net.minecraft.network.Connection;
 import org.domi.furnace.api.internal.Internals;
 import org.domi.furnace.api.internal.SharedFrame;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 진짜 접속 채널과 플러그인이 보는 가상 채널({@link VirtualChannel})을 잇는 처리기. 압축·암호화 안쪽(서버 접속 처리기 바로 앞)에 달려, 패킷 하나의 본문
@@ -99,7 +100,7 @@ public final class WireLink extends ChannelDuplexHandler implements VirtualChann
     @Override
     public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) {
         ByteBuf body;
-        SharedFrame frame = msg instanceof ByteBuf ? null : Internals.get().sharedFrame(msg);
+        SharedFrame frame = msg instanceof ByteBuf ? null : CompatInternals.get().sharedFrame(msg);
         if (msg instanceof ByteBuf b) {
             body = b;
         } else if (frame != null) {

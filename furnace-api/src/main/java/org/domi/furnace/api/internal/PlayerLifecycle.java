@@ -44,6 +44,12 @@ public interface PlayerLifecycle {
     Text leave(Player player, Text message, Text why, boolean broadcast);
 
     /**
+     * Paper {@code PlayerList#placeNewPlayer}: 월드 밖 플레이어({@code ChunkInternals#detachedPlayer})를 접속자로 만든다. 틱 스레드에서 부르면 보통 돌아올 때 이미
+     * 이루어진 약속이고(월드 편입은 곧 뒤따른다), 다른 스레드는 전역 스레드가 끝낼 때까지 기다린 뒤 돌려받는다.
+     */
+    java.util.concurrent.CompletableFuture<Void> place(Player player);
+
+    /**
      * 설정 단계로 되돌리기(Paper {@code switchToConfig}): 퇴장 처리(PlayerQuitEvent·저장·알림)를 하고 접속은 남긴 채 설정 단계로 보낸다.
      * 이미 나갔거나 접속이 없으면 거짓. 클라이언트가 설정 단계로 넘어오면 {@code inConfiguration} 을 그 접속의 네트워크 스레드에서 부른다.
      */

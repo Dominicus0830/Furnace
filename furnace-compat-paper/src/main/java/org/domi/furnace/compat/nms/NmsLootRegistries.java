@@ -106,7 +106,7 @@ public final class NmsLootRegistries {
     }
 
     private static Map<String, String> json(Furnace server, String dir) {
-        return server == null ? Map.of() : server.internals().registries().dataPackJson(dir);
+        return server == null ? Map.of() : org.domi.furnace.compat.CompatInternals.of(server).registries().dataPackJson(dir);
     }
 
     @SuppressWarnings("unchecked")

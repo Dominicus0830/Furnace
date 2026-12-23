@@ -20,14 +20,51 @@ class ServerCommonPacketListenerImpl {
     /** 바닐라: 이 접속의 연결(패킷 라이브러리가 형식으로 이 필드를 찾는다). */
     public final net.minecraft.network.Connection connection;   // Paper 는 public(접근 변환)
 
+    /** 호환 모듈 전용: 서버 접속의 처리기가 아니라 플러그인이 월드 밖 플레이어에게 만들어 단 처리기인가(바닐라 생성자). */
+    protected final boolean furnaceOwn;
+
+    /**
+     * 바닐라 생성자(가짜 플레이어 플러그인이 상속해 빈 연결로 만든다 — docs/compat/connection-handler-state-2026-12-23.md ⑤). 서버를 건드리지 않고 넘긴
+     * 연결을 그대로 든다. 월드 밖 플레이어에게만 쓴다 — 접속한 플레이어에게 새 처리기를 붙이면 서버 연결과 어긋난다.
+     */
+    public ServerCommonPacketListenerImpl(net.minecraft.server.MinecraftServer server, net.minecraft.network.Connection connection,
+                                          CommonListenerCookie clientData, ServerPlayer player) {
+        if (!player.furnaceOutsideWorld()) {
+            throw new UnsupportedOperationException("a connected player keeps the server's own packet listener; this constructor is only for a player made with the ServerPlayer constructor");
+        }
+        this.player = player;
+        this.connection = java.util.Objects.requireNonNull(connection, "connection");
+        this.furnaceOwn = true;
+        this.furnaceKeepAlive = new org.domi.furnace.compat.nms.NmsServerFields.DetachedKeepAlive();
+        this.furnaceLatency = clientData == null ? 0 : clientData.latency();
+    }
+
+    /** 떨어진 처리기의 keep-alive 칸(서버 접속이 없어 이 객체가 든다). 그 밖에는 null. */
+    private org.domi.furnace.api.internal.Internals.KeepAlive furnaceKeepAlive;
+    private int furnaceLatency;
+
+    /** 호환 모듈 전용. */
+    public boolean compatOwn() { return furnaceOwn; }
+
+    /** 호환 모듈 전용. */
+    public org.domi.furnace.api.internal.Internals.KeepAlive compatKeepAlive() { return furnaceKeepAlive; }
+
+    /** 호환 모듈 전용: 떨어진 처리기의 지연. */
+    public int compatLatency() { return furnaceLatency; }
+
+    /** 호환 모듈 전용. */
+    public void compatLatency(int value) { furnaceLatency = value; }
+
     protected ServerCommonPacketListenerImpl(ServerPlayer owner) {
         this.player = owner;
+        this.furnaceOwn = false;
         this.connection = net.minecraft.network.Connection.compatFor(this);
     }
 
     /** 호환 모듈 전용: 같은 연결을 이어받는 처리자(설정 단계). */
     protected ServerCommonPacketListenerImpl(ServerPlayer owner, net.minecraft.network.Connection link) {
         this.player = owner;
+        this.furnaceOwn = false;
         this.connection = link;
     }
 
@@ -41,7 +78,14 @@ class ServerCommonPacketListenerImpl {
      * 실행되면 Furnace 패킷으로 바뀌어 나간다({@link org.domi.furnace.compat.nms.PacketDelivery}: 묶음·변환 규칙·오류).
      */
     public void send(Packet<?> packet) {
-        connection.send(packet);
+        if (furnaceOwn) furnaceWrite(packet);
+        else connection.send(packet);
+    }
+
+    /** 떨어진 처리기: 플러그인이 끼운 채널이 열려 있으면 거기에 쓰고, 없으면 버린다(Paper 도 이어지지 않은 연결로는 보내지 않는다). */
+    private void furnaceWrite(Packet<?> packet) {
+        io.netty.channel.Channel ch = connection.channel;
+        if (packet != null && ch != null && ch.isActive()) ch.writeAndFlush(packet);
     }
 
     /**
@@ -49,6 +93,10 @@ class ServerCommonPacketListenerImpl {
      * Paper 처럼 끊김 처리가 끝난 접속이면 아무것도 하지 않는다.
      */
     public void send(Packet<?> packet, net.minecraft.network.PacketSendListener listener) {
+        if (furnaceOwn) {
+            furnaceWrite(packet);
+            return;
+        }
         if (packet == null || org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect(this)) return;
         connection.send(packet, listener);
     }
@@ -82,7 +130,7 @@ class ServerCommonPacketListenerImpl {
     private void disconnect0(net.minecraft.network.DisconnectionDetails details, net.kyori.adventure.text.Component quitMessage) {
         connection.compatDisconnectionDetails(details);
         send(new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(details.reason()));
-        org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(f(),
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().leave(f(),
                 quitMessage == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(quitMessage), Component.furnace(details.reason()), true);
     }
 
@@ -91,7 +139,24 @@ class ServerCommonPacketListenerImpl {
 
     /** Paper: 원인과 함께 연결을 끊는다 — 내보내기 이벤트의 원인 칸. 이름이 없는 원인은 UNKNOWN. */
     public void disconnect(Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        if (furnaceOwn) {
+            furnaceDisconnect(reason, cause);
+            return;
+        }
         f().kick(Component.furnace(reason), furnaceCause(cause));
+    }
+
+    /** 떨어진 처리기 끊기: 서버 접속이 없어 내보내기 이벤트 뒤에 플러그인 채널에 끊김 패킷을 쓰고 닫는다. */
+    private void furnaceDisconnect(Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        var text = io.papermc.paper.adventure.PaperAdventure.asAdventure(reason);
+        var legacy = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection();
+        var event = new org.bukkit.event.player.PlayerKickEvent(player.getBukkitEntity(), legacy.serialize(text), "", cause);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) return;
+        furnaceWrite(new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(
+                io.papermc.paper.adventure.PaperAdventure.asVanilla(event.reason())));
+        io.netty.channel.Channel ch = connection.channel;
+        if (ch != null) ch.close();
     }
 
     /** Paper adventure: 원인 없이 부르면 UNKNOWN. */
@@ -155,7 +220,7 @@ class ServerCommonPacketListenerImpl {
     public void kickPlayer(Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) { disconnect(reason, cause); }
 
     /** 바닐라: 지연(ms). */
-    public int latency() { return f().ping(); }
+    public int latency() { return furnaceOwn ? furnaceLatency : f().ping(); }
 
     @Override
     public boolean isAcceptingMessages() { return f().isOnline(); }

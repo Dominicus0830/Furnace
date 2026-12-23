@@ -5,7 +5,7 @@
 #   1) jvm.args 파일: 한 줄에 옵션 하나 (# 로 시작하는 줄은 주석)
 #   2) 환경변수 JAVA_OPTS
 #   3) 앞쪽 인자 중 -X, -D 로 시작하는 것은 JVM 옵션으로 간다 (그 뒤부터 서버 인자)
-#      예) ./start.sh -Xmx4G -Dfurnace.sharedRegionPool=true --nogui
+#      예) ./start.sh -Xmx4G -Dfurnace.sharedRegionPool=true
 # -Xmx 를 아무 데서도 안 주면 기본 6G (FURNACE_XMX=4G 로 기본값만 바꿀 수도 있다).
 # 리눅스에서는 -XX:ThreadPriorityPolicy=1 을 자동으로 붙인다(월드 생성 스레드의 낮은 우선순위가 실제로 적용된다).
 # 끄려면 FURNACE_THREAD_PRIORITY=0, 직접 지정한 ThreadPriorityPolicy 가 있으면 그대로 둔다. 자세한 설명은 jvm.args.example.

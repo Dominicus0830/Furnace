@@ -165,7 +165,7 @@ public abstract class HangingEntity extends Entity {
                 }
             }
         }
-        return level.getEntities(this, boundingBox(), e -> e instanceof HangingEntity).isEmpty();
+        return level.getEntitiesOfType(HangingEntity.class, boundingBox(), e -> e != this).isEmpty();
     }
 
     /** 부서질 때 아이템을 떨군다(attacker 는 때린 쪽, 없으면 null). */

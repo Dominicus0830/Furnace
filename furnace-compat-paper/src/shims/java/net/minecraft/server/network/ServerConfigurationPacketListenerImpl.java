@@ -17,11 +17,11 @@ class ServerConfigurationPacketListenerImpl {
     }
 
     /** 호환 모듈 전용: 아직 설정 단계에 잡혀 있나. */
-    public boolean compatHeld() { return org.domi.furnace.api.Furnace.server().internals().lifecycle().isHeld(furnaceOwner.getUUID()); }
+    public boolean compatHeld() { return org.domi.furnace.compat.CompatInternals.get().lifecycle().isHeld(furnaceOwner.getUUID()); }
 
     /** 바닐라 returnToWorld: 구성 끝을 보내 월드로 다시 들여보낸다(PlayerJoinEvent 가 다시 난다). */
     public void returnToWorld() {
-        org.domi.furnace.api.Furnace.server().internals().lifecycle().returnToWorld(furnaceOwner.getUUID());
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().returnToWorld(furnaceOwner.getUUID());
     }
 
     /** 설정 단계에는 내보내기 이벤트를 낼 플레이어가 없다 — 접속을 끊는다. */

@@ -49,7 +49,7 @@ public final class Regionizer {
     private final java.util.concurrent.locks.Condition borrowable = lock.newCondition();
     private int borrowWaiters;
     /** 구역 키 → 구역. 쓰기는 잠금 안, 읽기(주인 조회)는 어디서나. */
-    private final ConcurrentHashMap<Long, Section> sections = new ConcurrentHashMap<>();
+    private final LongTable<Section> sections = new LongTable<>();
     /** 살아 있는 region(잠금 안). */
     private final Set<Region> regions = new LinkedHashSet<>();
     /** 틱 대기열(잠금 안, 지연 삭제 — 꺼낼 때 상태를 다시 본다). */
@@ -240,12 +240,12 @@ public final class Regionizer {
         java.util.LinkedHashSet<Region> out = new java.util.LinkedHashSet<>();
         long span = ((long) (maxCx >> shift) - (minCx >> shift) + 1) * ((long) (maxCz >> shift) - (minCz >> shift) + 1);
         if (span > 4096) {   // 아주 큰 상자는 있는 구역만 훑는다
-            for (var e : sections.entrySet()) {
-                int sx = chunkX(e.getKey()), sz = chunkZ(e.getKey());
-                if (sx < minCx >> shift || sx > maxCx >> shift || sz < minCz >> shift || sz > maxCz >> shift) continue;
-                Region r = resolve(e.getValue().owner);
+            sections.forEach(s -> {
+                int sx = chunkX(s.key), sz = chunkZ(s.key);
+                if (sx < minCx >> shift || sx > maxCx >> shift || sz < minCz >> shift || sz > maxCz >> shift) return;
+                Region r = resolve(s.owner);
                 if (r != null && r.alive) out.add(r);
-            }
+            });
             return new ArrayList<>(out);
         }
         for (int sx = minCx >> shift; sx <= maxCx >> shift; sx++) {
@@ -1777,7 +1777,8 @@ public final class Regionizer {
                 for (Region p : r.pendingMerges) b.append(p.id).append(p.alive ? "" : "(dead)").append(',');
                 b.append('\n');
             }
-            b.append("queue=").append(queue.size()).append(" sections=").append(sections.keySet());
+            b.append("queue=").append(queue.size()).append(" sections=");
+            sections.forEach(s -> b.append(s.key).append(','));
             return b.toString();
         } finally {
             lock.unlock();

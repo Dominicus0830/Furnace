@@ -47,7 +47,7 @@ public class AmphibiousNodeEvaluator extends WalkNodeEvaluator {
         PathType above = getCachedPathType(node.x, node.y + 1, node.z);
         PathType here = getCachedPathType(node.x, node.y, node.z);
         int maxYStep = mob.getPathfindingMalus(above) >= 0.0F && here != PathType.STICKY_HONEY ? (int) Math.floor(Math.max(1.0F, mob.getStepHeight())) : 0;
-        double floor = getFloorLevel(new Pos(node.x, node.y, node.z));
+        double floor = floorLevel(node.x, node.y, node.z);
         Node up = findAcceptedNode(node.x, node.y + 1, node.z, Math.max(0, maxYStep - 1), floor, -1, here);
         Node down = findAcceptedNode(node.x, node.y - 1, node.z, maxYStep, floor, -1, here);
         if (isValidWaterNeighbor(up, node)) out[count++] = up;

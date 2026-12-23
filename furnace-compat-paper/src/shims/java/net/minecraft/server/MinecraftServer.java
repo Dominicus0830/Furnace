@@ -208,9 +208,9 @@ class MinecraftServer {
 
     /** 바닐라 buildServerStatus: 서버 목록에 답하는 값(설명·인원·버전·아이콘·서명 채팅 강제)을 지금 값으로 만든다. */
     public net.minecraft.network.protocol.status.ServerStatus buildServerStatus() {
-        byte[] png = org.domi.furnace.api.internal.Internals.get().serverIconPng();
+        byte[] png = org.domi.furnace.compat.CompatInternals.get().serverIconPng();
         boolean secureChat = onlineModeNow() && Boolean.parseBoolean(
-                org.domi.furnace.api.internal.Internals.get().serverProperties().getProperty("enforce-secure-profile", "true"));
+                org.domi.furnace.compat.CompatInternals.get().serverProperties().getProperty("enforce-secure-profile", "true"));
         return new net.minecraft.network.protocol.status.ServerStatus(
                 io.papermc.paper.adventure.PaperAdventure.asVanilla(CraftServer.INSTANCE.motd()),
                 java.util.Optional.of(buildPlayerStatus()),
@@ -231,7 +231,7 @@ class MinecraftServer {
     private net.minecraft.network.protocol.status.ServerStatus.Players buildPlayerStatus() {
         var online = getPlayerList().getPlayers();
         List<com.mojang.authlib.GameProfile> sample = new ArrayList<>();
-        if (!Boolean.parseBoolean(org.domi.furnace.api.internal.Internals.get().serverProperties().getProperty("hide-online-players", "false"))) {
+        if (!Boolean.parseBoolean(org.domi.furnace.compat.CompatInternals.get().serverProperties().getProperty("hide-online-players", "false"))) {
             List<net.minecraft.server.level.ServerPlayer> shuffled = new ArrayList<>(online);
             java.util.Collections.shuffle(shuffled);
             for (var p : shuffled.subList(0, Math.min(12, shuffled.size()))) {
@@ -304,7 +304,7 @@ class MinecraftServer {
      */
     public java.util.concurrent.CompletableFuture<Void> reloadResources(java.util.Collection<String> dataPacks,
                                                                          io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause cause) {
-        return org.domi.furnace.api.internal.Internals.get().reloadDataPacks(java.util.List.copyOf(dataPacks),
+        return org.domi.furnace.compat.CompatInternals.get().reloadDataPacks(java.util.List.copyOf(dataPacks),
                 cause == io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause.PLUGIN);
     }
 
@@ -407,10 +407,10 @@ class MinecraftServer {
     }
 
     /** 바닐라 isTimeProfilerRunning: /debug start 가 요청됐거나 진행 중인가. */
-    public boolean isTimeProfilerRunning() { return org.domi.furnace.api.internal.Internals.get().timeProfilerRunning(); }
+    public boolean isTimeProfilerRunning() { return org.domi.furnace.compat.CompatInternals.get().timeProfilerRunning(); }
 
     /** 바닐라 startTimeProfiler: /debug start 와 같은 상태다(다음 틱부터 잰다). */
-    public void startTimeProfiler() { org.domi.furnace.api.internal.Internals.get().startTimeProfiler(); }
+    public void startTimeProfiler() { org.domi.furnace.compat.CompatInternals.get().startTimeProfiler(); }
 
     /** 바닐라 stopTimeProfiler: 돌고 있지 않으면 빈 결과. */
     public net.minecraft.util.profiling.ProfileResults stopTimeProfiler() { return org.domi.furnace.compat.nms.NmsServerProfiler.stopTimeProfiler(); }
@@ -421,17 +421,17 @@ class MinecraftServer {
         org.domi.furnace.compat.nms.NmsServerProfiler.startRecording(stopped, finished);
     }
 
-    public void stopRecordingMetrics() { org.domi.furnace.api.internal.Internals.get().stopRecordingMetrics(); }
+    public void stopRecordingMetrics() { org.domi.furnace.compat.CompatInternals.get().stopRecordingMetrics(); }
 
-    public void finishRecordingMetrics() { org.domi.furnace.api.internal.Internals.get().finishRecordingMetrics(); }
+    public void finishRecordingMetrics() { org.domi.furnace.compat.CompatInternals.get().finishRecordingMetrics(); }
 
-    public void cancelRecordingMetrics() { org.domi.furnace.api.internal.Internals.get().cancelRecordingMetrics(); }
+    public void cancelRecordingMetrics() { org.domi.furnace.compat.CompatInternals.get().cancelRecordingMetrics(); }
 
     /** 바닐라 onTickRateChanged: 자동 저장까지 남은 틱이 새 간격보다 크면 줄인다. Paper 처럼 이 수는 저장 시각을 정하지 않는다. */
     public void onTickRateChanged() { org.domi.furnace.compat.nms.NmsServerFields.onTickRateChanged(this); }
 
     /** 바닐라 isRecordingMetrics: /perf start 기록이 진행 중인가. */
-    public boolean isRecordingMetrics() { return org.domi.furnace.api.internal.Internals.get().recordingMetrics(); }
+    public boolean isRecordingMetrics() { return org.domi.furnace.compat.CompatInternals.get().recordingMetrics(); }
 
     /** Moonrise: 틱 사이에 청크 일을 조금 돌본다. 이 서버의 청크 일은 제 스레드들이 쉬지 않고 하므로 여기서 할 것이 없다. */
     public final void moonrise$executeMidTickTasks() {}

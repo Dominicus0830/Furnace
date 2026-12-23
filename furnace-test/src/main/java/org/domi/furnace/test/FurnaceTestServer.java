@@ -174,6 +174,10 @@ public final class FurnaceTestServer implements AutoCloseable {
                 this.worldManager = m;
             }
             this.host = core.plugins();
+            core.onPlaceDriven(p -> {
+                ensureNetwork();
+                return network.placeDriven(p);
+            });
             core.addConsoleListener(t -> { synchronized (consoleLog) { consoleLog.add(t); } });
             this.ownsFurnaceHolder = TestHolder.claim(host);
             host.pluginsImpl().directory(pluginsDir);

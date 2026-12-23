@@ -22,6 +22,13 @@ class PlayerList {
 
     public MinecraftServer getServer() { return MinecraftServer.getServer(); }
 
+    /** Paper placeNewPlayer: 플러그인이 만든 플레이어를 접속시킨다({@link ServerPlayer#furnacePlace}). */
+    public void placeNewPlayer(net.minecraft.network.Connection connection, ServerPlayer player,
+                               net.minecraft.server.network.CommonListenerCookie clientData) {
+        java.util.Objects.requireNonNull(player, "player");
+        player.furnacePlace();   // cookie 의 클라이언트 설정은 Paper 처럼 쓰지 않는다(ServerPlayer 생성자가 받은 것이 든다)
+    }
+
     /** 지금 접속한 플레이어들(접속 순서와 무관한 서버 순서)의 사본. */
     public List<ServerPlayer> getPlayers() {
         List<ServerPlayer> out = new ArrayList<>();
@@ -86,7 +93,7 @@ class PlayerList {
     public void reloadResources() { CraftServer.INSTANCE.updateResources(); }
 
     /** 바닐라 reloadTagData: 태그만 모두에게 다시 보낸다. */
-    public void reloadTagData() { org.domi.furnace.api.internal.Internals.get().broadcastTags(); }
+    public void reloadTagData() { org.domi.furnace.compat.CompatInternals.get().broadcastTags(); }
 
     /**
      * 전용 서버의 loadAndSaveFiles 순서(밴·IP 밴·운영자·허용 목록). 읽기에서 입출력 오류가 난 목록은 쓰지 않는다.
@@ -124,7 +131,7 @@ class PlayerList {
                                 org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason, org.bukkit.Location location) {
         var why = reason == null ? org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN
                 : org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.valueOf(reason.name());
-        org.domi.furnace.api.Furnace.server().internals().lifecycle().respawn(player.getBukkitEntity().furnaceHandle(), alive, removalReason.name(), why,
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().respawn(player.getBukkitEntity().furnaceHandle(), alive, removalReason.name(), why,
                 location == null ? null : org.domi.furnace.compat.paper.Compat.location(location));
         return location == null && player.hasDisconnected() ? null : player;
     }
@@ -141,7 +148,7 @@ class PlayerList {
     }
 
     private static net.kyori.adventure.text.Component furnaceRemove(ServerPlayer player, org.domi.furnace.api.text.Text message) {
-        var left = org.domi.furnace.api.Furnace.server().internals().lifecycle().leave(player.getBukkitEntity().furnaceHandle(), message, null, false);
+        var left = org.domi.furnace.compat.CompatInternals.get().lifecycle().leave(player.getBukkitEntity().furnaceHandle(), message, null, false);
         return left == null ? null : org.domi.furnace.compat.paper.AdventureBridge.component(left);
     }
 
@@ -174,7 +181,7 @@ class PlayerList {
         var event = new org.bukkit.event.player.PlayerLoginEvent(bukkit, listener.connection.hostname,
                 ((java.net.InetSocketAddress) address).getAddress(),
                 ((java.net.InetSocketAddress) listener.connection.channel.remoteAddress()).getAddress());
-        var refusal = org.domi.furnace.api.Furnace.server().internals().lifecycle().loginRefusal(id, profile.getName(), address);
+        var refusal = org.domi.furnace.compat.CompatInternals.get().lifecycle().loginRefusal(id, profile.getName(), address);
         if (refusal != null) {
             event.disallow(org.bukkit.event.player.PlayerLoginEvent.Result.valueOf(refusal.result().name()), furnaceRefusalMessage(refusal.message()));
         }
