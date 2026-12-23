@@ -1202,6 +1202,9 @@ public interface GameEvents {
     /** 몹이 target 칸으로 길을 찾기 직전(Paper EntityPathfindEvent). follow = 따라가는 대상, 없으면 null. false 면 그 칸을 뺀다. */
     default boolean entityPathfind(Entity mob, Pos target, org.domi.furnace.server.entity.Rider follow) { return true; }
 
+    /** entityPathfind 를 듣는 플러그인이 있는가(없으면 길찾기 사이에 월드가 바뀌지 않는다). */
+    default boolean listensToPathfind() { return false; }
+
     /** 엔티티가 월드에 들어왔다·빠졌다(Paper EntityAddToWorldEvent·EntityRemoveFromWorldEvent). region 사이를 넘을 때는 부르지 않는다. */
     default void entityInWorld(org.domi.furnace.server.entity.Rider e, String dimension, boolean added) {}
 

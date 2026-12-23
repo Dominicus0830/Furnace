@@ -18,7 +18,7 @@ public class DragonFireball extends AbstractHurtingProjectile {
     protected void onHit(Hit hit) {
         super.onHit(hit);
         if (hit.isEntity() && ownedBy(hit.target())) return;
-        List<Entity> near = level.getEntities(this, boundingBox().inflate(4.0, 2.0, 4.0), e -> e instanceof LivingEntity);
+        List<Entity> near = level.getEntitiesOfType(LivingEntity.class, boundingBox().inflate(4.0, 2.0, 4.0), null);
         AreaEffectCloud cloud = new AreaEffectCloud(level, level.nextEntityId());
         cloud.moveTo(x(), y(), z(), 0.0F, 0.0F);
         Targetable owner = getOwner();

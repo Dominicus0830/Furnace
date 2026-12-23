@@ -1,8 +1,6 @@
 // 바닐라 SwimNodeEvaluator: 물속 몹의 노드 평가 — 6방향 + 수평 대각 이웃, 물 칸(WATER)과 물 위 숨쉬는 칸(BREACH, 돌고래만)만 지나간다.
 package org.domi.furnace.server.entity.ai.navigation;
 
-import java.util.HashMap;
-import java.util.Map;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Fluids;
@@ -20,21 +18,8 @@ public class SwimNodeEvaluator extends NodeEvaluator {
     private static final int[] CLOCKWISE = {5, 3, 4, 2};
 
     private final boolean allowBreaching;
-    private final Map<Long, PathType> pathTypesByPosCache = new HashMap<>();
 
     public SwimNodeEvaluator(boolean allowBreaching) { this.allowBreaching = allowBreaching; }
-
-    @Override
-    public void prepare(ChunkLevel level, Mob mob) {
-        super.prepare(level, mob);
-        pathTypesByPosCache.clear();
-    }
-
-    @Override
-    public void done() {
-        super.done();
-        pathTypesByPosCache.clear();
-    }
 
     @Override
     public Node getStart() {
@@ -81,10 +66,6 @@ public class SwimNodeEvaluator extends NodeEvaluator {
             }
         }
         return node;
-    }
-
-    protected PathType getCachedPathType(int x, int y, int z) {
-        return pathTypesByPosCache.computeIfAbsent(new Pos(x, y, z).asLong(), k -> hooked(x, y, z, getPathType(new PathfindingContext(level, mob), x, y, z)));
     }
 
     @Override
