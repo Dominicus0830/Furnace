@@ -171,7 +171,7 @@ public final class RegistrySet {
     public static RegistrySet load(String resourcePath) {
         Map<String, List<String>> map = new LinkedHashMap<>();
         ClassLoader cl = RegistrySet.class.getClassLoader();
-        try (InputStream in = cl.getResourceAsStream(resourcePath)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(resourcePath)) {
             if (in == null) {
                 throw new IllegalStateException("registry resource is missing: " + resourcePath);
             }

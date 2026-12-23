@@ -1,0 +1,228 @@
+package furnacetools;
+
+import com.google.gson.Gson;
+import com.mojang.datafixers.util.Pair;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.resources.RegistryDataLoader;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+
+/**
+ * 도구가 없던 표들. 인자: 출력 경로 15개 —
+ * blocks blockstates fire items spawn_egg_colors entity_meta painting_variants entity_types particle_types biome_parameters biome_parameters_nether
+ * biome_temperatures biome_spawners registries client-registries.
+ */
+public class ExportTables {
+    public static void main(String[] a) throws Exception {
+        Vanilla.boot();
+        HolderLookup.Provider data = VanillaRegistries.createLookup();
+        int i = 0;
+        blocks(a[i++], a[i++]);
+        fire(a[i++]);
+        items(a[i++], a[i++]);
+        entityMeta(a[i++]);
+        paintings(data, a[i++]);
+        try (PrintStream out = open(a[i++])) {
+            for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE) out.print(BuiltInRegistries.ENTITY_TYPE.getKey(t) + "\n");
+        }
+        try (PrintStream out = open(a[i++])) {
+            for (var t : BuiltInRegistries.PARTICLE_TYPE) out.print(BuiltInRegistries.PARTICLE_TYPE.getKey(t) + "\n");
+        }
+        biomes(data, a[i++], a[i++], a[i++], a[i++]);
+        registries(data, a[i++], a[i]);
+    }
+
+    static PrintStream open(String path) throws IOException {
+        return new PrintStream(new FileOutputStream(path), false, "UTF-8");
+    }
+
+    static void blocks(String maxIds, String states) throws IOException {
+        Map<String, Integer> max = new TreeMap<>();
+        int total = Block.BLOCK_STATE_REGISTRY.size();
+        try (PrintStream out = open(states)) {
+            out.print("# states " + total + "\n");
+            for (Block block : BuiltInRegistries.BLOCK) {
+                String name = BuiltInRegistries.BLOCK.getKey(block).toString();
+                max.put(name, Block.getId(block.defaultBlockState()));
+                for (BlockState st : block.getStateDefinition().getPossibleStates()) {
+                    int id = Block.getId(st);
+                    StringBuilder line = new StringBuilder(name);
+                    char sep = ';';
+                    for (var e : new TreeMap<>(properties(st)).entrySet()) {
+                        line.append(sep).append(e.getKey()).append('=').append(e.getValue());
+                        sep = ',';
+                    }
+                    out.print(line.append(' ').append(id).append('\n'));
+                }
+            }
+        }
+        try (PrintStream out = open(maxIds)) {
+            out.print("# states " + total + "\n");
+            max.forEach((k, v) -> out.print(k + " " + v + "\n"));
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static Map<String, String> properties(BlockState st) {
+        Map<String, String> m = new java.util.LinkedHashMap<>();
+        for (Property p : st.getProperties()) m.put(p.getName(), p.getName((Comparable) st.getValue(p)));
+        return m;
+    }
+
+    /** FireBlock 의 불붙음·타 없어짐 표(비공개 필드). 블록 등록 순. */
+    static void fire(String path) throws Exception {
+        FireBlock.bootStrap();
+        List<Map<Block, Integer>> maps = new ArrayList<>();
+        for (Field f : FireBlock.class.getDeclaredFields()) {
+            f.setAccessible(true);
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) && it.unimi.dsi.fastutil.objects.Object2IntMap.class.isAssignableFrom(f.getType()))
+                maps.add((Map<Block, Integer>) f.get(Blocks.FIRE));
+        }
+        // 선언 순서: igniteOdds, burnOdds
+        try (PrintStream out = open(path)) {
+            out.print("# 바닐라 FireBlock.bootStrap 의 setFlammable(블록, 불붙음 확률, 타 없어짐 확률). 블록 이름 ignite burn\n");
+            for (Block b : BuiltInRegistries.BLOCK)
+                if (maps.get(0).containsKey(b))
+                    out.print(BuiltInRegistries.BLOCK.getKey(b).getPath() + " " + maps.get(0).get(b) + " " + maps.get(1).get(b) + "\n");
+        }
+    }
+
+    static void items(String ids, String eggs) throws IOException {
+        Map<String, Integer> byName = new TreeMap<>();
+        for (Item item : BuiltInRegistries.ITEM) byName.put(BuiltInRegistries.ITEM.getKey(item).toString(), BuiltInRegistries.ITEM.getId(item));
+        try (PrintStream out = open(ids)) {
+            byName.forEach((k, v) -> out.print(k + " " + v + "\n"));
+        }
+        try (PrintStream out = open(eggs)) {
+            out.print("# 스폰 알 색(바닐라 1.21.1 Items 의 SpawnEggItem 생성자 인자, Paper 서버 jar 바이트코드에서 추출): 엔티티종류 배경색 점색(0xRRGGBB)\n");
+            for (Item item : BuiltInRegistries.ITEM)
+                if (item instanceof SpawnEggItem egg)
+                    out.print(BuiltInRegistries.ENTITY_TYPE.getKey(egg.getType(new net.minecraft.world.item.ItemStack(egg))) + " "
+                            + (egg.getColor(0) & 0xFFFFFF) + " " + (egg.getColor(1) & 0xFFFFFF) + "\n");
+        }
+    }
+
+    /** 종류 분류 canSummon canSpawnFarFromPlayer fireImmune. 레지스트리 순. */
+    static void entityMeta(String path) throws IOException {
+        try (PrintStream out = open(path)) {
+            for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE)
+                out.print(BuiltInRegistries.ENTITY_TYPE.getKey(t).getPath() + " " + t.getCategory().getName() + " " + bit(t.canSummon()) + " "
+                        + bit(t.canSpawnFarFromPlayer()) + " " + bit(t.fireImmune()) + "\n");
+        }
+    }
+
+    static int bit(boolean b) {
+        return b ? 1 : 0;
+    }
+
+    static void paintings(HolderLookup.Provider data, String path) throws IOException {
+        Map<String, String> rows = new TreeMap<>();
+        data.lookupOrThrow(Registries.PAINTING_VARIANT).listElements().forEach(h ->
+                rows.put(h.key().location().getPath(), h.value().width() + " " + h.value().height()));
+        try (PrintStream out = open(path)) {
+            rows.forEach((k, v) -> out.print(k + " " + v + "\n"));
+        }
+    }
+
+    static void biomes(HolderLookup.Provider data, String overworld, String nether, String temperatures, String spawners) throws IOException {
+        var presets = MultiNoiseBiomeSourceParameterList.knownPresets();
+        TreeSet<String> overworldBiomes = new TreeSet<>();
+        for (var e : presets.entrySet()) {
+            boolean isNether = e.getKey().id().getPath().equals("nether");
+            List<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> list = e.getValue().values();
+            try (PrintStream out = open(isNether ? nether : overworld)) {
+                out.print("[\n");
+                for (int n = 0; n < list.size(); n++) {
+                    Climate.ParameterPoint p = list.get(n).getFirst();
+                    String biome = list.get(n).getSecond().location().toString();
+                    if (!isNether) overworldBiomes.add(biome);
+                    out.print("  {\"biome\":\"" + biome + "\",\"temperature\":" + range(p.temperature()) + ",\"humidity\":" + range(p.humidity())
+                            + ",\"continentalness\":" + range(p.continentalness()) + ",\"erosion\":" + range(p.erosion()) + ",\"depth\":" + range(p.depth())
+                            + ",\"weirdness\":" + range(p.weirdness()) + ",\"offset\":" + p.offset() + "}" + (n + 1 < list.size() ? "," : "") + "\n");
+                }
+                out.print("]\n");
+            }
+        }
+        HolderLookup.RegistryLookup<Biome> biomes = data.lookupOrThrow(Registries.BIOME);
+        Map<String, Biome> all = new TreeMap<>();
+        biomes.listElements().forEach(h -> all.put(h.key().location().toString(), h.value()));
+        try (PrintStream out = open(temperatures)) {
+            out.print("{\n");
+            int n = 0;
+            for (String name : overworldBiomes)
+                out.print("  \"" + name + "\": " + all.get(name).getBaseTemperature() + (++n < overworldBiomes.size() ? "," : "") + "\n");
+            out.print("}\n");
+        }
+        Map<String, Object> json = new TreeMap<>();
+        all.forEach((name, biome) -> {
+            MobSpawnSettings s = biome.getMobSettings();
+            Map<String, Object> costs = new TreeMap<>();
+            for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE) {
+                MobSpawnSettings.MobSpawnCost c = s.getMobSpawnCost(t);
+                if (c != null) costs.put(BuiltInRegistries.ENTITY_TYPE.getKey(t).toString(), new TreeMap<>(Map.of("charge", c.charge(), "energy_budget", c.energyBudget())));
+            }
+            Map<String, Object> lists = new TreeMap<>();
+            for (MobCategory cat : MobCategory.values()) {
+                List<Object> entries = new ArrayList<>();
+                for (MobSpawnSettings.SpawnerData d : s.getMobs(cat).unwrap())
+                    entries.add(new TreeMap<>(Map.of("type", BuiltInRegistries.ENTITY_TYPE.getKey(d.type).toString(),
+                            "weight", d.getWeight().asInt(), "minCount", d.minCount, "maxCount", d.maxCount)));
+                lists.put(cat.getName(), entries);
+            }
+            json.put(name, new TreeMap<>(Map.of("costs", costs, "prob", s.getCreatureProbability(), "spawners", lists)));
+        });
+        try (PrintStream out = open(spawners)) {
+            out.print(new Gson().toJson(json));
+        }
+    }
+
+    /** 접속 때 보내는 동기화 레지스트리의 항목, 그리고 클라이언트가 아는 레지스트리 이름 전부. */
+    static void registries(HolderLookup.Provider data, String synced, String client) throws IOException {
+        TreeSet<String> names = new TreeSet<>();
+        for (var r : BuiltInRegistries.REGISTRY) names.add(r.key().location().toString());
+        TreeSet<String> remote = new TreeSet<>();
+        try (PrintStream out = open(synced)) {
+            for (var reg : RegistryDataLoader.SYNCHRONIZED_REGISTRIES) {
+                String name = reg.key().location().toString();
+                remote.add(name);
+                TreeSet<String> elements = new TreeSet<>();
+                data.lookupOrThrow(reg.key()).listElementIds().forEach(k -> elements.add(k.location().toString()));
+                for (String e : elements) out.print(name + " " + e + "\n");
+            }
+        }
+        try (PrintStream out = open(client)) {
+            out.print("# 바닐라 1.21.1 클라이언트가 가진 레지스트리 이름(RegistryAccess 정적 층 + 원격 층). 명령 인자 registry_key·update_tags 쓰기 검사용.\n");
+            out.print("# 정적 78개: 바닐라 서버 jar 의 BuiltInRegistries.REGISTRY 를 돌려 뽑음. 동기화 11개: RegistrySynchronization.NETWORKABLE_REGISTRIES(= registries/1.21.1.txt 의 첫 열).\n");
+            for (String n : names) out.print(n + "\n");
+            for (String n : remote) out.print(n + "\n");
+        }
+    }
+
+    static String range(Climate.Parameter p) {
+        return "[" + p.min() + "," + p.max() + "]";
+    }
+}

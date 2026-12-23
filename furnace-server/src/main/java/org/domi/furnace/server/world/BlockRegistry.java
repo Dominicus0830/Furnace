@@ -39,7 +39,7 @@ public final class BlockRegistry {
         Map<String, Integer> ids = new HashMap<>();
         int total = 0;
         ClassLoader cl = BlockRegistry.class.getClassLoader();
-        try (InputStream in = cl.getResourceAsStream(resourcePath)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(resourcePath)) {
             if (in == null) {
                 throw new IllegalStateException("block resource is missing: " + resourcePath);
             }
@@ -77,7 +77,7 @@ public final class BlockRegistry {
     /** full blockstate 테이블. 리소스 없으면 빈 맵(back-compat: default 경로만). */
     private static Map<String, Integer> loadStateIds(String resourcePath, ClassLoader cl) {
         Map<String, Integer> map = new HashMap<>();
-        try (InputStream in = cl.getResourceAsStream(resourcePath)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(resourcePath)) {
             if (in == null) return map;
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line;

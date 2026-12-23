@@ -87,6 +87,9 @@ class BlockBehaviour {
         @Override
         public BlockState furnaceDefaultState() { return owner.defaultBlockState(); }
 
+        /** 상태의 계산 값은 처음 물을 때 채우고 서버 표는 바뀌지 않아 다시 만들 것이 없다. */
+        public void initCache() {}
+
         public Block getBlock() { return owner; }
 
         public Holder<Block> getBlockHolder() { return owner.builtInRegistryHolder(); }

@@ -38,6 +38,15 @@ public final class ShimBlockCacheProbe {
     }
 
     @SuppressWarnings("unchecked")
+    /** 블록을 그 블록의 코덱으로 쓴 JSON — 코덱의 getter 가 값을 읽는다. */
+    private static String encoded(Object block) throws Exception {
+        Object codec = call(call(block, "codec"), "codec");
+        Object ops = Class.forName("com.mojang.serialization.JsonOps").getField("INSTANCE").get(null);
+        var encode = Class.forName("com.mojang.serialization.Encoder").getMethod("encodeStart", Class.forName("com.mojang.serialization.DynamicOps"), Object.class);
+        Object result = encode.invoke(codec, ops, block);
+        return String.valueOf(Class.forName("com.mojang.serialization.DataResult").getMethod("getOrThrow").invoke(result));
+    }
+
     public static List<String> run() throws Exception {
         FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start();
         List<String> out = new ArrayList<>();
@@ -85,6 +94,19 @@ public final class ShimBlockCacheProbe {
             var sameSpace = call(Blocks.SCULK_VEIN, "getSameSpaceSpreader");
             check(out, "vein spreaders", true, spreader != null && sameSpace != null && spreader != sameSpace);
             check(out, "vein spreader same object", true, spreader == call(Blocks.SCULK_VEIN, "getSpreader"));
+            call(Blocks.STONE.defaultBlockState(), "initCache");
+            check(out, "stone skylight after rebuild", false, stone.propagatesSkylightDown(null, BlockPos.ZERO));
+
+            // 블록 코덱: 아무것도 부르지 않은 채 표를 먼저 읽어도 채워져 있어야 한다
+            Class<?> cauldron = Class.forName("net.minecraft.core.cauldron.CauldronInteraction");
+            var water = cauldron.getField("WATER").get(null);
+            var table = (java.util.Map<?, ?>) call(water, "map");
+            check(out, "water table filled", true, table.containsKey(net.minecraft.world.item.Items.BUCKET));
+            check(out, "water cauldron encodes", true, encoded(Blocks.WATER_CAULDRON).contains("\"interactions\":\"water\""));
+            check(out, "sapling encodes", true, encoded(Blocks.OAK_SAPLING).contains("\"tree\":\"oak\""));
+            check(out, "sapling codec", true, call(Blocks.OAK_SAPLING, "codec") != null);
+            check(out, "propagule codec", true, call(Blocks.MANGROVE_PROPAGULE, "codec") != null);
+            check(out, "cauldron codec", true, call(Blocks.WATER_CAULDRON, "codec") != null);
         } finally {
             server.close();
         }

@@ -315,6 +315,16 @@ R	net/minecraft/core/RegistrySynchronization$PackedRegistryEntry	data	Ljava/util
 C	net/minecraft/core/UUIDUtil	49	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/core/UUIDUtil
 F	net/minecraft/core/UUIDUtil	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Ljava/util/UUID;>;
+C	net/minecraft/core/cauldron/CauldronInteraction	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/core/cauldron/CauldronInteraction	EMPTY	Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;	25	-
+F	net/minecraft/core/cauldron/CauldronInteraction	INTERACTIONS	Ljava/util/Map;	25	Ljava/util/Map<Ljava/lang/String;Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;>;
+F	net/minecraft/core/cauldron/CauldronInteraction	LAVA	Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;	25	-
+F	net/minecraft/core/cauldron/CauldronInteraction	POWDER_SNOW	Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;	25	-
+F	net/minecraft/core/cauldron/CauldronInteraction	WATER	Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;	25	-
+C	net/minecraft/core/cauldron/CauldronInteraction$InteractionMap	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/core/cauldron/CauldronInteraction$InteractionMap
+R	net/minecraft/core/cauldron/CauldronInteraction$InteractionMap	name	Ljava/lang/String;	-
+R	net/minecraft/core/cauldron/CauldronInteraction$InteractionMap	map	Ljava/util/Map;	Ljava/util/Map<Lnet/minecraft/world/item/Item;Lnet/minecraft/core/cauldron/CauldronInteraction;>;
 C	net/minecraft/core/component/DataComponentHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/core/component/DataComponentMap	1537	java/lang/Object	java/lang/Iterable	Ljava/lang/Object;Ljava/lang/Iterable<Lnet/minecraft/core/component/TypedDataComponent<*>;>;	-	paper-server-1.21.1
 Q	net/minecraft/core/component/DataComponentMap
@@ -339,6 +349,17 @@ R	net/minecraft/core/component/TypedDataComponent	type	Lnet/minecraft/core/compo
 R	net/minecraft/core/component/TypedDataComponent	value	Ljava/lang/Object;	TT;
 X	net/minecraft/core/component/TypedDataComponent	toString
 M	net/minecraft/core/component/TypedDataComponent	createUnchecked	(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Lnet/minecraft/core/component/TypedDataComponent;	9	<T:Ljava/lang/Object;>(Lnet/minecraft/core/component/DataComponentType<TT;>;Ljava/lang/Object;)Lnet/minecraft/core/component/TypedDataComponent<TT;>;
+C	net/minecraft/core/dispenser/BlockSource	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/core/dispenser/BlockSource
+R	net/minecraft/core/dispenser/BlockSource	level	Lnet/minecraft/server/level/ServerLevel;	-
+R	net/minecraft/core/dispenser/BlockSource	pos	Lnet/minecraft/core/BlockPos;	-
+R	net/minecraft/core/dispenser/BlockSource	state	Lnet/minecraft/world/level/block/state/BlockState;	-
+R	net/minecraft/core/dispenser/BlockSource	blockEntity	Lnet/minecraft/world/level/block/entity/DispenserBlockEntity;	-
+M	net/minecraft/core/dispenser/BlockSource	level	()Lnet/minecraft/server/level/ServerLevel;	1	-
+M	net/minecraft/core/dispenser/BlockSource	pos	()Lnet/minecraft/core/BlockPos;	1	-
+C	net/minecraft/core/dispenser/DispenseItemBehavior	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/core/dispenser/DispenseItemBehavior
+M	net/minecraft/core/dispenser/DispenseItemBehavior	dispense	(Lnet/minecraft/core/dispenser/BlockSource;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	1025	-
 C	net/minecraft/data/worldgen/BootstrapContext	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/data/worldgen/BootstrapContext
 M	net/minecraft/data/worldgen/BootstrapContext	lookup	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/HolderGetter;	1025	<S:Ljava/lang/Object;>(Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<+TS;>;>;)Lnet/minecraft/core/HolderGetter<TS;>;
@@ -4787,6 +4808,7 @@ C	net/minecraft/world/level/block/AbstractBannerBlock	1057	net/minecraft/world/l
 F	net/minecraft/world/level/block/AbstractBannerBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/AbstractCandleBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AbstractCauldronBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/AbstractCauldronBlock	interactions	Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;	20	-
 C	net/minecraft/world/level/block/AbstractChestBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	-	<E:Lnet/minecraft/world/level/block/entity/BlockEntity;>Lnet/minecraft/world/level/block/BaseEntityBlock;	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/AbstractChestBlock	blockEntityType	Ljava/util/function/Supplier;	20	Ljava/util/function/Supplier<Lnet/minecraft/world/level/block/entity/BlockEntityType<+TE;>;>;
 C	net/minecraft/world/level/block/AbstractFurnaceBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
@@ -4913,7 +4935,8 @@ C	net/minecraft/world/level/block/DiodeBlock	1057	net/minecraft/world/level/bloc
 C	net/minecraft/world/level/block/DirectionalBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DirtPathBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DispenserBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
-F	net/minecraft/world/level/block/DispenserBlock	DISPENSER_REGISTRY	Ljava/util/Map;	25	-
+F	net/minecraft/world/level/block/DispenserBlock	DISPENSER_REGISTRY	Ljava/util/Map;	25	Ljava/util/Map<Lnet/minecraft/world/item/Item;Lnet/minecraft/core/dispenser/DispenseItemBehavior;>;
+F	net/minecraft/world/level/block/DispenserBlock	eventFired	Z	9	-
 C	net/minecraft/world/level/block/DoorBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/DoorBlock	type	Lnet/minecraft/world/level/block/state/properties/BlockSetType;	18	-
 C	net/minecraft/world/level/block/DoublePlantBlock	33	net/minecraft/world/level/block/BushBlock	-	-	-	paper-server-1.21.1
@@ -5059,6 +5082,7 @@ F	net/minecraft/world/level/block/Rotation	CLOCKWISE_90	Lnet/minecraft/world/lev
 F	net/minecraft/world/level/block/Rotation	COUNTERCLOCKWISE_90	Lnet/minecraft/world/level/block/Rotation;	16409	-
 F	net/minecraft/world/level/block/Rotation	NONE	Lnet/minecraft/world/level/block/Rotation;	16409	-
 C	net/minecraft/world/level/block/SaplingBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/SaplingBlock	treeGrower	Lnet/minecraft/world/level/block/grower/TreeGrower;	20	-
 F	net/minecraft/world/level/block/SaplingBlock	treeType	Lorg/bukkit/TreeType;	9	-
 C	net/minecraft/world/level/block/ScaffoldingBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SculkBehaviour	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -5567,6 +5591,8 @@ F	net/minecraft/world/level/block/entity/vault/VaultState	ACTIVE	Lnet/minecraft/
 F	net/minecraft/world/level/block/entity/vault/VaultState	EJECTING	Lnet/minecraft/world/level/block/entity/vault/VaultState;	16409	-
 F	net/minecraft/world/level/block/entity/vault/VaultState	INACTIVE	Lnet/minecraft/world/level/block/entity/vault/VaultState;	16409	-
 F	net/minecraft/world/level/block/entity/vault/VaultState	UNLOCKING	Lnet/minecraft/world/level/block/entity/vault/VaultState;	16409	-
+C	net/minecraft/world/level/block/grower/TreeGrower	49	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/grower/TreeGrower
 C	net/minecraft/world/level/block/piston/MovingPistonBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/piston/PistonBaseBlock	33	net/minecraft/world/level/block/DirectionalBlock	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/piston/PistonBaseBlock	isSticky	Z	18	-

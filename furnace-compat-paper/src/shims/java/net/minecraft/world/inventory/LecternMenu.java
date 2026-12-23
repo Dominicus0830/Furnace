@@ -4,4 +4,6 @@ package net.minecraft.world.inventory;
 class LecternMenu {
 
     public net.minecraft.world.item.ItemStack getBook() { return getSlot(0).getItem(); }
+
+    public boolean furnaceView$clickMenuButton(net.minecraft.world.entity.player.Player player, int id) { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.LecternMenu$clickMenuButton(this, player, id); }
 }

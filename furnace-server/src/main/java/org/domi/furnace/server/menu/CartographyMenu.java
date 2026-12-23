@@ -83,7 +83,7 @@ public class CartographyMenu extends AbstractContainerMenu {
         firePrepareResult(owner, slots.get(RESULT_SLOT));
     }
 
-    private void setupResultSlot(ItemStack map, ItemStack aux, ItemStack current) {
+    public void setupResultSlot(ItemStack map, ItemStack aux, ItemStack current) {
         BlockAccess.MapInfo data = access.mapInfo(map);
         if (data == null) return;
         ItemStack out;

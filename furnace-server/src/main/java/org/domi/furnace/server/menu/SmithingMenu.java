@@ -75,7 +75,7 @@ public class SmithingMenu extends ItemCombinerMenu {
     @Override protected int getSlotToQuickMoveTo(ItemStack stack) { return Math.max(firstFreeAccepting(stack), 0); }
 
     /** 바닐라 findSlotToQuickMoveTo: 그 아이템을 받는 첫 칸(거푸집 → 밑감 → 재료 중) 가운데 비어 있는 것. */
-    private int firstFreeAccepting(ItemStack stack) {
+    public int firstFreeAccepting(ItemStack stack) {
         RecipeManager rm = player.recipes();
         if (rm == null) return -1;
         for (var e : rm.smithingRecipes()) {

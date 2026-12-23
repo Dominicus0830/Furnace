@@ -12,4 +12,16 @@ class LoomMenu {
     public Slot getResultSlot() { return getSlot(3); }
 
     public boolean furnaceView$isValidPatternIndex(int index) { return index >= 0 && index < org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.LoomMenu$furnacePatternCount(this); }
+
+    public void furnaceView$removed(net.minecraft.world.entity.player.Player player) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.LoomMenu$removed(this, player); }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public java.util.List furnaceView$getSelectablePatterns() { return org.domi.furnace.compat.nms.NmsMenuInner.loomPatterns(this); }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public java.util.List furnaceView$getSelectablePatterns(net.minecraft.world.item.ItemStack stack) { return org.domi.furnace.compat.nms.NmsMenuInner.loomPatternsFor(this, stack); }
+
+    public void furnaceView$setupResultSlot(net.minecraft.core.Holder<?> pattern) { org.domi.furnace.compat.nms.NmsMenuInner.loomResult(this, pattern); }
+
+    public void furnaceView$registerUpdateListener(Runnable listener) { org.domi.furnace.compat.nms.NmsMenuInner.updateListener(this, listener); }
 }

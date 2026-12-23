@@ -29,7 +29,7 @@ public final class TagRegistries {
 
     public TagRegistries(RegistrySet dynamic) {
         this.dynamic = dynamic;
-        try (InputStream in = TagRegistries.class.getClassLoader().getResourceAsStream("registries/builtin-" + GameVersion.RESOURCE_TAG + ".txt")) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream("registries/builtin-" + GameVersion.RESOURCE_TAG + ".txt")) {
             if (in == null) throw new IllegalStateException("registries/builtin-" + GameVersion.RESOURCE_TAG + ".txt is missing");
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line;

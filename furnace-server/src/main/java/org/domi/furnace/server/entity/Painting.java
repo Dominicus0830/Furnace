@@ -24,7 +24,7 @@ public class Painting extends HangingEntity {
         static final java.util.Map<String, int[]> SIZES = new java.util.HashMap<>();
 
         static {
-            try (var in = Painting.class.getClassLoader().getResourceAsStream("entities/painting_variants-" + GameVersion.RESOURCE_TAG + ".txt")) {
+            try (var in = org.domi.furnace.server.data.BuiltinResources.stream("entities/painting_variants-" + GameVersion.RESOURCE_TAG + ".txt")) {
                 for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                     String[] p = line.trim().split(" ");
                     if (p.length == 3) SIZES.put("minecraft:" + p[0], new int[] {Integer.parseInt(p[1]), Integer.parseInt(p[2])});
