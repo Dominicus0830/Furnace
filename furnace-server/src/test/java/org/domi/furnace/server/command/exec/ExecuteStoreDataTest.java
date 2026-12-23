@@ -46,7 +46,10 @@ class ExecuteStoreDataTest {
     }
 
     @AfterEach
-    void tearDown() { sched.close(); }
+    void tearDown() {
+        org.domi.furnace.server.config.OperatorOptions.install(null);
+        sched.close();
+    }
 
     private CommandResult run(String command) {
         messages.clear();
@@ -117,6 +120,7 @@ class ExecuteStoreDataTest {
 
     @Test
     void deferredResultIsStoredBeforeTheNextCommandStarts() {
+        CommandRegionDrainTest.drain(false);   // 켜져 있으면 region 을 쥐고 그 자리에서 끝낸다(CommandHold) — 여기서는 늦게 오는 결과의 순서를 본다
         // data get entity @e 는 region 왕복(지연 결과). 콜백 저장이 끝난 뒤에야 다음 최상위 명령이 시작해야 한다.
         var busy = new java.util.concurrent.CompletableFuture<Boolean>();
         sched.global().execute(() -> {

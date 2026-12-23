@@ -84,7 +84,7 @@ class CommandRegionDrainTest {
         sched.global().execute(() -> { }).get(10, TimeUnit.SECONDS);   // replaceLibrary 홉이 끝나기를 기다린다
     }
 
-    private static void drain(boolean on) {
+    static void drain(boolean on) {
         var d = OperatorOptions.DEFAULT;
         OperatorOptions.install(new OperatorOptions(d.strictChatOrder(), d.unsignedChatAsSystem(), d.serverBrand(), d.announceSleepStatus(),
                 d.confirmInterrupt(), d.interruptConfirmSeconds(), d.motdFormat(), d.gravityBlockPortalDupe(), d.sendNamespacedCommands(), on));

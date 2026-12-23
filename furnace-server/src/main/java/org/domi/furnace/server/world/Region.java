@@ -368,6 +368,8 @@ public final class Region {
         Thread prev = urgentWaiter;
         urgentWaiter = Thread.currentThread();
         URGENT_WAITERS.incrementAndGet();
+        long stack = RegionBorrow.stackSignature();
+        boolean clean = RegionBorrow.knownClean(stack);
         try {
             while (true) {
                 runUrgentTasks(0L);
@@ -375,7 +377,11 @@ public final class Region {
                 if (Regionizer.helpDrainAny()) continue;   // 워커가 모자라 못 돈 남의 급한 작업(예: @e 가 도는 다른 region)
                 long now = System.nanoTime();
                 if (now - deadline >= 0) return false;
-                java.util.concurrent.locks.LockSupport.parkNanos(this, Math.min(deadline - now, 1_000_000L));
+                // 함수가 이 region 을 끝까지 쥐겠다고 하면 빌려 준다(CommandHold)
+                if (RegionBorrow.parkLending(this, Math.min(deadline - now, 1_000_000L), clean) && !clean) {
+                    clean = true;
+                    RegionBorrow.rememberClean(stack);
+                }
             }
         } finally {
             URGENT_WAITERS.decrementAndGet();
@@ -468,6 +474,29 @@ public final class Region {
             runTask(task);
         } finally {
             betweenTicks = false;
+        }
+    }
+
+    /** 명령 큐가 쥔 region 에서 작업 하나(CommandHold). 쥔 동안 합치기·나누기가 없으므로 칸 조회 캐시는 그대로 쓴다(빌릴 때 비웠다). */
+    void runHeldTask(Consumer<Region> task) {
+        boolean was = betweenTicks;
+        betweenTicks = true;
+        try {
+            runTask(task);
+        } finally {
+            betweenTicks = was;
+        }
+    }
+
+    /** 쥐자마자: 먼저 와 있던 급한 작업(전역 스레드·명령이 앞서 보낸 것)을 순서대로 돌린다. */
+    void runEarlierUrgent() {
+        if (inbox.isEmpty()) return;
+        boolean was = betweenTicks;
+        betweenTicks = true;
+        try {
+            runUrgentTasks(0L);
+        } finally {
+            betweenTicks = was;
         }
     }
 

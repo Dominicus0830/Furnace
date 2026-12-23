@@ -89,7 +89,10 @@ public final class EntityOps {
      */
     public static java.util.concurrent.Executor commandGlobal(CommandSource source) {
         var global = source.getServer().scheduler().global();
-        return r -> global.execute(() -> org.domi.furnace.server.world.CommandDrainGate.inCommandScope(r));
+        return r -> {
+            Runnable in = () -> org.domi.furnace.server.world.CommandDrainGate.inCommandScope(r);
+            if (!org.domi.furnace.server.world.CommandHold.defer(in)) global.execute(in);   // 함수를 도는 중이면 돌아가는 길도 그 자리에서 잇는다
+        };
     }
 
     /** region 작업: 오류를 던질 수 있다. */

@@ -35,7 +35,10 @@ class ExecuteStoreScoreTest {
     }
 
     @AfterEach
-    void tearDown() { sched.close(); }
+    void tearDown() {
+        org.domi.furnace.server.config.OperatorOptions.install(null);
+        sched.close();
+    }
 
     private CommandResult run(String command) {
         return core.commands().performPrefixedCommandAsync(CommandSource.console(core), command).orTimeout(20, TimeUnit.SECONDS).join();
@@ -123,6 +126,7 @@ class ExecuteStoreScoreTest {
 
     @Test
     void storeSavesAsyncEntityDataValue() {
+        CommandRegionDrainTest.drain(false);   // 켜져 있으면 region 을 쥐고 그 자리에서 끝낸다(CommandHold) — 여기서는 늦게 오는 결과의 순서를 본다
         var busy = new java.util.concurrent.CompletableFuture<Boolean>();
         sched.global().execute(() -> {
             core.commands().performPrefixedCommand(CommandSource.console(core), "execute store result score #h o run data get entity @e[type=cow,limit=1] Health");
