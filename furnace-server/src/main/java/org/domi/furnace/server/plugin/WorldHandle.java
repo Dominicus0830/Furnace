@@ -958,6 +958,19 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return out;
     }
 
+    @Override
+    public org.domi.furnace.api.nbt.NbtCompound createEntityDataNow(String type, Location at, boolean randomizeData) {
+        String id = spawnableId(type, at);
+        ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
+        Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "createEntityDataNow");
+        if (r == null || !r.chunkLoaded(cp)) throw new IllegalStateException("the chunk is not loaded: " + cp);
+        var e = org.domi.furnace.server.entity.PaperSpawnEntities.create(r.level(), id, at.x(), at.y(), at.z(), at.yaw(), at.pitch(), randomizeData);
+        if (e == null) throw new IllegalArgumentException("entity type that cannot be created: " + id);
+        var tag = e.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound());   // 저장하지 않는 종류(번개·끈 매듭)도 만들 수 있어 save 대신
+        tag.putString("id", id);
+        return ApiNbt.toApi(tag);
+    }
+
     /** Paper CraftWorld#createExplosion: 원인 엔티티·플레이어를 서버 쪽으로 풀고 ServerLevel.explode 와 같이 폭발한다. 취소되지 않았으면 true. */
     @Override
     public boolean createExplosionNow(Entity source, double x, double y, double z, float power, boolean fire,
@@ -2030,6 +2043,49 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         if (who == null) throw new IllegalStateException("player " + player + " is not in the region of " + pos);
         var raid = level.raids().createOrExtendRaid(who, p);
         return raid == null ? null : toApi(raid);
+    }
+
+    /** 습격 목록에 없는 습격(플러그인이 바닐라 생성자로 만든 것). 이 습격은 목록 틱도 저장도 받지 않는다(바닐라와 같다). */
+    org.domi.furnace.server.world.raid.Raid raidOutsideNow(int id, BlockPos center, org.domi.furnace.api.nbt.NbtCompound tag, java.util.concurrent.atomic.AtomicReference<Object> view) {
+        var nbt = tag == null ? null : ApiNbt.toServer(tag);
+        BlockPos at = nbt == null ? center : new BlockPos(nbt.getIntOr0("CX"), nbt.getIntOr0("CY"), nbt.getIntOr0("CZ"));
+        var level = raidLevel(at, "new Raid(" + at + ")");
+        var raid = nbt == null ? new org.domi.furnace.server.world.raid.Raid(id, level, new Pos(at.x(), at.y(), at.z())) : new org.domi.furnace.server.world.raid.Raid(level, nbt);
+        raid.outsideView(java.util.Objects.requireNonNull(view, "view"));
+        return raid;
+    }
+
+    void raidOutsideEditNow(org.domi.furnace.server.world.raid.Raid raid, java.util.function.Consumer<org.domi.furnace.api.world.RaidAccess> edit) {
+        var c = raid.center();
+        raid.level(raidLevel(new BlockPos(c.x(), c.y(), c.z()), "Raid " + raid.id()));   // region 이 합쳐지거나 나뉘었을 수 있다
+        edit.accept(new RaidAccessImpl(raid, this::toApi));
+    }
+
+    private org.domi.furnace.server.world.RegionLevel raidLevel(BlockPos center, String what) {
+        Region r = ownedRegion(center, what);
+        if (r == null || r.level() == null) throw new IllegalStateException("no loaded chunk at " + center);
+        return r.level();
+    }
+
+    Object raidsCallNow(String op) {
+        switch (op) {
+            case "nextId" -> { return world.raidStore().nextId(); }
+            case "save" -> {
+                for (Region r : world.regionizer().regionsSnapshot()) if (r.isOwnerThread() && r.level() != null) r.level().raids().publishSnapshots();
+                return ApiNbt.toApi(world.raidStore().saveData());
+            }
+            case "tick" -> {   // 이 스레드가 가진 region 모두(Paper 의 주 스레드 자리에서는 월드 전체)
+                boolean any = false;
+                for (Region r : world.regionizer().regionsSnapshot()) {
+                    if (!r.isOwnerThread() || r.level() == null) continue;
+                    any = true;
+                    r.level().raids().tick();
+                }
+                if (!any) throw new ThreadOwnershipException("Raids#tick can only be called on a region thread of " + world.dimension());
+                return null;
+            }
+            default -> throw new IllegalArgumentException("unknown raids call: " + op);
+        }
     }
 
     private org.domi.furnace.server.world.RegionLevel ownedLevelAt(BlockPos pos, String what) {

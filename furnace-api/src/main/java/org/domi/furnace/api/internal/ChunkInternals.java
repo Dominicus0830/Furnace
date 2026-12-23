@@ -180,6 +180,28 @@ public interface ChunkInternals {
     default Object raidCallNow(org.domi.furnace.api.world.RaidAccess raid, RaidCall call) { throw new UnsupportedOperationException("raidCallNow"); }
 
     /**
+     * 습격 목록에 없는 습격 하나(바닐라 {@code new Raid(id, level, center)} 와, tag 가 있으면 {@code new Raid(level, tag)} — 그때 id·center 는 태그의 것). 중심 칸의 소유 스레드에서.
+     * view 는 {@link #raiderOutsideRaidNow} 가 돌려줄 호환 객체를 담는 그릇이다. 돌려준 것은 {@link #raidOutsideEditNow} 에만 쓴다. 그 칸에 region 이 없으면 IllegalStateException.
+     */
+    default Object raidOutsideNow(World world, int id, org.domi.furnace.api.world.BlockPos center, org.domi.furnace.api.nbt.NbtCompound tag, java.util.concurrent.atomic.AtomicReference<Object> view) {
+        throw new UnsupportedOperationException("raidOutsideNow");
+    }
+
+    /** {@link #raidOutsideNow} 가 만든 습격을 읽고 고친다. 지금 중심 칸의 소유 스레드에서(아니면 ThreadOwnershipException). */
+    default void raidOutsideEditNow(World world, Object raid, java.util.function.Consumer<org.domi.furnace.api.world.RaidAccess> edit) {
+        throw new UnsupportedOperationException("raidOutsideEditNow");
+    }
+
+    /** 그 습격자가 {@link #raidOutsideNow} 로 만든 습격에 들어 있으면 그 습격의 view 값, 아니면 null. 습격자의 소유 스레드에서. */
+    default Object raiderOutsideRaidNow(org.domi.furnace.api.entity.Entity raider) { throw new UnsupportedOperationException("raiderOutsideRaidNow"); }
+
+    /**
+     * 월드 습격 목록의 바닐라 메서드 하나: tick(지금 이 스레드가 가진 region 의 습격만 한 틱 더 — 하나도 없으면 ThreadOwnershipException), nextId(바닐라 getUniqueId, Integer),
+     * save(raids.dat 의 data 태그, NbtCompound — 다른 region 의 습격은 마지막으로 올린 모습).
+     */
+    default Object raidsCallNow(World world, String op) { throw new UnsupportedOperationException("raidsCallNow"); }
+
+    /**
      * 드래곤 전투의 바닐라 필드 하나({@code World.editDragonFightNow} 콜백 안, 12-22). 원시형은 상자 값, {@code respawnStage} 는 상수 이름(없으면 null),
      * {@code dragonUUID} 는 UUID, {@code portalLocation} 은 API BlockPos, {@code respawnCrystals} 는 수정 UUID 목록(부활 중이 아니면 null).
      */
@@ -1409,7 +1431,7 @@ public interface ChunkInternals {
         record Load(org.domi.furnace.api.nbt.NbtCompound tag) implements EntityEdit {}
 
         /** 바닐라 {@code Entity#setPosRaw}. 돌려줌: null. */
-        record SetPosRaw(double x, double y, double z) implements EntityEdit {}
+        record SetPosRaw(double x, double y, double z, boolean force) implements EntityEdit {}
 
         /** 바닐라 {@code Entity#teleportTo(같은 레벨, x, y, z, 상대, yRot, xRot)}: moveTo·승객 자리·머리 각도. 돌려줌: null. */
         record TeleportSameLevel(double x, double y, double z, float yRot, float xRot) implements EntityEdit {}

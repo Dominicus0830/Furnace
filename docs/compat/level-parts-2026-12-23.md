@@ -39,8 +39,7 @@
 
 ## Bukkit 쪽 빈칸 (`CraftWorld`)
 
-`hasCollisionsIn`, `lineOfSightExists`, `getFluidData`, `getMoonPhase`, `getBlockState(int, int, int)`, `createEntity`, `addEntity`, 칸을 고르는 `generateTree` 둘을 채웠다.
-걸개·그림·매듭은 붙을 벽을 월드에서 찾아야 해서 `createEntity` 로 만들 수 없다(`spawn` 은 된다).
+`hasCollisionsIn`, `lineOfSightExists`, `getFluidData`, `getMoonPhase`, `getBlockState(int, int, int)`, 칸을 고르는 `generateTree` 둘을 채웠다.
 
 ## 함께 고친 버그
 

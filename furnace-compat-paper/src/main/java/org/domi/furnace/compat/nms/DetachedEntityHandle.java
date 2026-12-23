@@ -330,6 +330,8 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         WRITE,
         /** 이 클래스가 직접 답한다. */
         OVERRIDE,
+        /** 월드에 일을 벌이거나 월드의 다른 엔티티를 찾아야 해서 월드 밖에서는 못 한다(넣은 뒤에는 서버 엔티티로 간다). */
+        WORLD,
         /** 탈것·승객: 월드 밖에서 서로 태운 연결을 읽는다(넣은 뒤에는 서버에서). */
         LINKS
     }
@@ -408,6 +410,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         }
         for (String n : new String[] {"attribute", "defaultValue", "baseValue", "value", "modifiers", "modifier", "hasModifier", "isPermanent"}) POLICY.put(ai + n, Policy.READ);
         for (String n : new String[] {"setBaseValue", "addModifier", "addTransientModifier", "setModifier", "removeModifier", "clearModifiers"}) POLICY.put(ai + n, Policy.WRITE);
+        DetachedStatePolicies.fill(POLICY);
     }
 
     static String key(Method m) { return m.getDeclaringClass().getSimpleName() + "#" + m.getName(); }
@@ -461,6 +464,11 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 case LINKS:
                     if (src.target() != null) return wrap(call(path, false), path);
                     return m.getName().equals("passengers") ? src.linkedPassengers() : Optional.ofNullable(src.linkedVehicle());
+                case WORLD:
+                    if (src.target() == null) {
+                        throw new UnsupportedFeature(key(m) + " of an entity that is not in a world", "it acts on the world or on another entity there - add the entity first");
+                    }
+                    return call(path, true);
                 case READ:
                     return wrap(call(path, false), path);
                 case WRITE:

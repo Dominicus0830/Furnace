@@ -1041,7 +1041,10 @@ public final class PlayerVitals {
         // Paper LivingEntity.hurt: 방패로 막는지(반환값·damage_event 갈림)는 이벤트 앞 받은 값으로
         boolean blocked = gate.base() > 0.0f && preview.blocked();
         double[] m = preview.initial(gate.base());
-        if (!events.playerDamage(player, type.key(), causing, eventDirect != null ? eventDirect : direct, preview, m)) return false;   // 플러그인 EntityDamageEvent(취소)
+        if (!events.playerDamage(player, type.key(), causing, eventDirect != null ? eventDirect : direct, preview, m)) {   // 플러그인 EntityDamageEvent(취소)
+            player.lastDamageCancelled = true;
+            return false;
+        }
         float before = org.domi.furnace.server.entity.damage.ServerDamagePreview.beforeArmor(m);
         if (before > 0.0f && events.wantsDamageCalc()) {   // Furnace EntityDamageCalculateEvent: 기본값은 지금 단계 값
             var calc = events.playerDamageCalc(player, type.key(), causing, direct, before, absorption, preview.rules(m));

@@ -205,6 +205,16 @@ class Player {
     }
 
     /**
+     * 바닐라 {@code attack}: 서버의 근접 공격이 한다(이벤트·쿨다운·휩쓸기·마법 부여까지 접속 플레이어가 때릴 때와 같은 길 — Bukkit {@code LivingEntity#attack} 과 같다).
+     * 월드에 없는 플레이어는 때리는 쪽 상태가 서버에 없어 던진다.
+     */
+    public void attack(net.minecraft.world.entity.Entity target) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Player#attack");
+        if (furnaceOutsideWorld()) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Player#attack", "a player outside the world cannot attack");
+        getBukkitEntity().attack(target.getBukkitEntity());
+    }
+
+    /**
      * 바닐라 필드 쓰기: 자리·방향은 서버의 월드 밖 플레이어에({@code getBukkitEntity().getLocation()} 도 같이 본다), 표시 값은 제 칸에 쓴다.
      * Paper 처럼 어느 스레드에서든 되고 아무에게도 보내지 않는다(보여 주려면 플러그인이 패킷을 만든다).
      */

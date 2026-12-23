@@ -251,6 +251,12 @@ public interface World {
     }
 
     /**
+     * spawnWithSetupNow 의 만들기만: 종류별 생성자로 만든 엔티티의 NBT(id·UUID 포함)를 돌려주고 월드에는 넣지 않는다. 몹의 finalizeSpawn 은 하지 않는다.
+     * at 칸을 가진 region 스레드에서만 되고, 청크가 로드돼 있지 않으면 IllegalStateException 이다.
+     */
+    default org.domi.furnace.api.nbt.NbtCompound createEntityDataNow(String type, Location at, boolean randomizeData) { throw new UnsupportedOperationException("createEntityDataNow"); }
+
+    /**
      * Paper BlockProjectileSource#launchProjectile: at 의 발사기에서 item(투사체 아이템)의 투사체를 발사기 방향으로 쏜다. 발사기 내용물은 줄지 않는다.
      * velocity(x,y,z)가 있으면 속도를 덮고, beforeAdd 는 월드에 넣기 전에 부른다. 발사기가 아니면 IllegalArgumentException.
      */

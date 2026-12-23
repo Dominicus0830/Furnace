@@ -78,7 +78,10 @@ public class Interaction extends Entity {
     public boolean skipAttackInteraction(Player attacker) {
         // Paper: 플레이어 공격 피해 1 로 피해 이벤트(BASE 하나)를 부르고, 취소면 기록 없이 공격을 건너뛴다. 발전 과제의 받은 피해는 이벤트 최종 피해
         float taken = level == null ? 1.0F : level.gameEvents().nonLivingDamage(this, "player_attack", 1.0F, attacker, attacker, false);
-        if (Float.isNaN(taken)) return true;
+        if (Float.isNaN(taken)) {
+            lastDamageCancelled = true;
+            return true;
+        }
         attackPlayer = uuidInts(attacker.uuid());
         attackTime = level.gameTime();
         var adv = attacker.advancements();

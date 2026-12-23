@@ -111,6 +111,9 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   enteredLavaOnVehiclePosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.enteredLavaOnVehiclePosition read=owner write
   wardenSpawnTracker:Lnet/minecraft/world/entity/monster/warden/WardenSpawnTracker; => org.domi.furnace.compat.nms.NmsLinkedWardenTracker.of read=any
   isChangingDimension => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerIsChangingDimension read=any write   # 포털로 옮긴 뒤 클라이언트가 위치를 확인할 때까지(12-22)
+  clientBrandName => org.domi.furnace.compat.nms.NmsEntityServerFields.playerClientBrandName read=any write
+  # Paper 는 순찰대를 플레이어마다 세는 설정(기본 꺼짐)일 때만 쓴다. 그 설정이 없어 늘 처음 값이다(12-23)
+  patrolSpawnDelay:I => client
   wonGame:Z => org.domi.furnace.compat.nms.NmsServerFields.wonGame read=any write
   enteredNetherPosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.enteredNetherPosition read=owner write
   # 열린 창 닫기(Player.containerMenu 리다이렉트와 짝 — 서버가 창을 닫고 필드를 맞춘다, 2026-12-17)

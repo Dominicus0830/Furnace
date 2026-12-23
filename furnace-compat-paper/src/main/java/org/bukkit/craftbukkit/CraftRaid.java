@@ -31,6 +31,9 @@ public final class CraftRaid implements Raid {
     /** Paper CraftRaid(Raid): NMS 습격 보기가 비추는 서버 습격(같은 습격이면 같은 값을 읽는다). */
     public CraftRaid(net.minecraft.world.entity.raid.Raid handle) { this.ref = handle.furnaceRef(); }
 
+    /** 호환 모듈 전용: 마지막으로 본 모습(소유 스레드가 아니어도 된다). */
+    public RaidInfo furnaceSeen() { return ref.seen(); }
+
     @Override
     public boolean isStarted() { return ref.info().started(); }
 
@@ -103,7 +106,7 @@ public final class CraftRaid implements Raid {
         if (this == obj) return true;
         if (obj == null || getClass() != obj.getClass()) return false;
         CraftRaid other = (CraftRaid) obj;
-        return ref.id() == other.ref.id() && ref.dimension().equals(other.ref.dimension());
+        return ref.same(other.ref);
     }
 
     @Override

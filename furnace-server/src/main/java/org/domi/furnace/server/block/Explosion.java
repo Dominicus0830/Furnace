@@ -699,6 +699,9 @@ public final class Explosion {
         double d10 = (1.0 - dist) * seen;
         float damage = (float) ((d10 * d10 + d10) / 2.0 * 7.0 * f2 + 1.0);
         Object dmgTarget = target instanceof org.domi.furnace.server.entity.EnderDragonPart part ? part.parent : target;   // 파트는 부모 종류로 판정
+        // Paper: 피해 이벤트가 취소된 대상은 밀지도 않는다(Entity.lastDamageCancelled — 피해를 주기 전에 지우고 준 뒤에 본다)
+        if (dmgTarget instanceof Player p) p.lastDamageCancelled = false;
+        else if (dmgTarget instanceof Entity e) e.lastDamageCancelled = false;
         if (calculator != null && calculator.full()) {
             // 플러그인 계산기(바닐라·Paper 몸통): 플레이어도 같은 판정, 피해량도 계산기가 정한다
             if (calculator.shouldDamageTarget(dmgTarget)) {
@@ -708,6 +711,7 @@ public final class Explosion {
         } else if (calculator == null || !(dmgTarget instanceof Entity te) || calculator.shouldDamageEntity(te)) {
             if (!(calculator != null && target instanceof Player)) hurtTarget(target, damage);
         }
+        if (dmgTarget instanceof Player p ? p.lastDamageCancelled : dmgTarget instanceof Entity e && e.lastDamageCancelled) return null;
         return new double[] {dx, dy, dz, d10};
     }
 

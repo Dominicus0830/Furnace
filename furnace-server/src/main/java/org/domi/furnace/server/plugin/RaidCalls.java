@@ -19,6 +19,11 @@ final class RaidCalls {
             case "updateRaiders" -> raid.updateRaiders();
             case "moveRaidCenterToNearbyVillageSection" -> raid.moveRaidCenterToNearbyVillageSection();
             case "shouldSpawnGroup" -> { return raid.shouldSpawnGroup(); }
+            case "absorbRaidOmen" -> {
+                var who = raid.level().playerByUuid(c.raider());
+                if (who == null) throw new IllegalArgumentException("player " + c.raider() + " is not in the region of this raid");
+                return raid.absorbRaidOmen(who);
+            }
             case "save" -> { return ApiNbt.toApi(raid.save()); }
             case "removeLeader" -> raid.removeLeader(c.wave());
             case "getValidSpawnPos" -> { return api(raid.getValidSpawnPos(c.wave())); }
