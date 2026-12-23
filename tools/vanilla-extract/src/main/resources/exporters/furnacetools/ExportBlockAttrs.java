@@ -21,26 +21,25 @@ public class ExportBlockAttrs {
         Registry<Block> reg = BuiltInRegistries.BLOCK;
         Direction[] dirs = Direction.values();
         int id = 0;
-        out.println("# id key air occlude replaceable light liquid blocksMotion solid solidRender collisionEmpty sturdyMask(DOWN,UP,NORTH,SOUTH,WEST,EAST) destroy collisionFullFaceMask(DOWN,UP,NORTH,SOUTH,WEST,EAST)");
+        int states = 0;
+        for (Block block : reg) states += block.getStateDefinition().getPossibleStates().size();
+        out.print("# states " + states + "\n");
+        out.print("# 자동 생성(tools/vanilla-data/ExportBlockAttrs.java, 바닐라 1.21.1 서버 코드로 export): 줄 하나 = state id 하나.\n");
+        out.print("# 필드: 비트(air occlude replaceable liquid blocksMotion solid solidRender collisionEmpty) 발광 면지지마스크(DOWN,UP,NORTH,SOUTH,WEST,EAST 비트0~5) 블록레지스트리순번 충돌모양면가득마스크(Block.isFaceFull(collisionShape,dir), 같은 비트순서)\n");
+        int ordinal = 0;
         for (Block block : reg) {
-            String key = reg.getKey(block).toString();
             for (BlockState st : block.getStateDefinition().getPossibleStates()) {
-                String s = st.toString();
-                int br = s.indexOf('[');
-                String props = br < 0 ? "" : s.substring(br + 1, s.length() - 1);
                 int mask = 0;
                 for (int i = 0; i < dirs.length; i++) if (st.isFaceSturdy(EmptyBlockGetter.INSTANCE, ZERO, dirs[i])) mask |= 1 << i;
                 int cmask = 0;
                 VoxelShape collision = st.getCollisionShape(EmptyBlockGetter.INSTANCE, ZERO);   // BlockState.getCollisionShape(level,pos) (캐시값)
                 for (int i = 0; i < dirs.length; i++) if (Block.isFaceFull(collision, dirs[i])) cmask |= 1 << i;
                 boolean collisionEmpty = collision.isEmpty();
-                float destroy;
-                try { destroy = st.getDestroySpeed(EmptyBlockGetter.INSTANCE, ZERO); } catch (Throwable t) { destroy = -2f; }
-                out.println(id + " " + key + " " + props.replace(' ', '_') + " " + b(st.isAir()) + b(st.canOcclude()) + b(st.canBeReplaced()) + " " + st.getLightEmission() + " "
-                        + b(st.liquid()) + b(st.blocksMotion()) + b(st.isSolid())
-                        + b(st.isSolidRender(EmptyBlockGetter.INSTANCE, ZERO)) + b(collisionEmpty) + " " + mask + " " + destroy + " " + cmask);
+                out.print(b(st.isAir()) + b(st.canOcclude()) + b(st.canBeReplaced()) + b(st.liquid()) + b(st.blocksMotion()) + b(st.isSolid())
+                        + b(st.isSolidRender(EmptyBlockGetter.INSTANCE, ZERO)) + b(collisionEmpty) + " " + st.getLightEmission() + " " + mask + " " + ordinal + " " + cmask + "\n");
                 id++;
             }
+            ordinal++;
         }
         out.close();
         System.out.println("exported " + id);
